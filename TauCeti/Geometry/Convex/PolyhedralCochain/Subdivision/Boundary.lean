@@ -100,7 +100,7 @@ theorem intrinsicInterior_subset_or_existsUnique_boundaryFacet (σ : OrientedCel
 
 /-- Every external piece of a signed boundary facet occurs in exactly one refined
 parent boundary, with its inherited orientation. -/
-theorem existsUnique_boundaryFacet_of_mem_subdivisionPieces (σ : OrientedCell h k)
+theorem existsUnique_mem_subdivisionPieces_mem_boundaryFacets (σ : OrientedCell h k)
     {C : FinitePolyhedralComplex h}
     (hQ : IsOrientedSubdivision σ (σ.subdivisionPieces C))
     {ω τ : OrientedCell h (k + 1)} (hω : ω ∈ σ.boundaryFacets)
@@ -132,10 +132,8 @@ theorem existsUnique_boundaryFacet_of_mem_subdivisionPieces (σ : OrientedCell h
     exact υ.boundaryFacet_mem_boundaryFacets he τ.nonempty hdf
   refine ⟨υ, ⟨hυ, hτmem⟩, ?_⟩
   intro ξ hξ
-  obtain ⟨hξC, _, hξo⟩ := (σ.mem_subdivisionPieces C ξ).mp hξ.1
-  exact C.eq_of_common_boundaryFacet hξC hP
-    ((hQ.affineSpan_eq hξ.1).trans (hQ.affineSpan_eq hυ).symm)
-    (hξo.trans hυo.symm) hξ.2 hτmem
+  exact C.eq_of_common_boundaryFacet ((σ.mem_subdivisionPieces C ξ).mp hξ.1).1 hP
+    (hQ.affineSpan_eq_of_mem hξ.1 hυ) (hQ.orientation_eq_of_mem hξ.1 hυ) hξ.2 hτmem
 
 /-- A complex subdividing a cell also subdivides each signed boundary facet,
 with its inherited orientation. -/
@@ -158,16 +156,16 @@ theorem isOrientedSubdivision_boundaryFacet_subdivisionPieces (σ : OrientedCell
 /-- Each external signed facet of a refined parent is a subdivision piece of
 exactly one signed coarse facet. This identifies its orientation as well as
 its support. -/
-theorem existsUnique_mem_subdivisionPieces_of_external_boundaryFacet
+theorem existsUnique_mem_boundaryFacets_mem_subdivisionPieces_of_subset_intrinsicFrontier
     (hτ : τ ∈ σ.subdivisionPieces C) (hυ : υ ∈ τ.boundaryFacets)
     (hfront : υ.carrier ⊆ intrinsicFrontier ℝ σ.carrier) :
     ∃! ω : OrientedCell h (k + 1), ω ∈ σ.boundaryFacets ∧
       υ ∈ ω.subdivisionPieces C := by
   have := h.finiteDimensional
   have hsub : υ.carrier ⊆ σ.carrier := by
-    obtain ⟨F, hF, _, _, rfl⟩ := (τ.mem_boundaryFacets υ).mp hυ
-    rw [boundaryFacet_carrier]
-    exact hF.subset.trans ((σ.mem_subdivisionPieces C τ).mp hτ).2.1
+    have hυτ := (τ.boundaryFacetsEquiv ⟨υ, hυ⟩).property.2.1.subset
+    rw [coe_boundaryFacetsEquiv_apply] at hυτ
+    exact hυτ.trans ((σ.mem_subdivisionPieces C τ).mp hτ).2.1
   have hnot : ¬intrinsicInterior ℝ υ.carrier ⊆ intrinsicInterior ℝ σ.carrier := by
     intro hinto
     obtain ⟨x, hx⟩ := υ.nonempty.intrinsicInterior υ.rational.convex
@@ -256,7 +254,7 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 
 /-- Refine the entire signed boundary sum into external pieces in a complex
 subdivision. Every summand is a signed facet of a refined parent, by
-`existsUnique_boundaryFacet_of_mem_subdivisionPieces`. -/
+`existsUnique_mem_subdivisionPieces_mem_boundaryFacets`. -/
 private theorem cellCoboundary_eq_sum_subdivisionPieces (σ : OrientedCell h k)
     {C : FinitePolyhedralComplex h}
     (hQ : IsOrientedSubdivision σ (σ.subdivisionPieces C)) (c : E) :
@@ -286,7 +284,7 @@ private theorem sum_external_boundaryFacets_eq_sum_subdivisionPieces
       y ∈ T ↔ y.1 ∈ σ.boundaryFacets ∧ y.2 ∈ y.1.subdivisionPieces C := by
     simp only [T, Finset.mem_sigma]
   have hex (x) (hx : x ∈ S) :=
-    existsUnique_mem_subdivisionPieces_of_external_boundaryFacet
+    existsUnique_mem_boundaryFacets_mem_subdivisionPieces_of_subset_intrinsicFrontier
       ((hS x).mp hx).1 ((hS x).mp hx).2.1 ((hS x).mp hx).2.2
   let f (x) (hx : x ∈ S) : Σ _ : OrientedCell h (k + 1), OrientedCell h (k + 1) :=
     ⟨(hex x hx).choose, x.2⟩
@@ -301,14 +299,12 @@ private theorem sum_external_boundaryFacets_eq_sum_subdivisionPieces
     have hp := C.eq_of_common_boundaryFacet
       ((σ.mem_subdivisionPieces C x.1).mp hxQ).1
       ((σ.mem_subdivisionPieces C y.1).mp hyQ).1
-      ((hQ.affineSpan_eq hxQ).trans (hQ.affineSpan_eq hyQ).symm)
-      ((hQ.orientation_eq _ hxQ).trans (hQ.orientation_eq _ hyQ).symm)
-      hxF (hxy ▸ hyF)
+      (hQ.affineSpan_eq_of_mem hxQ hyQ) (hQ.orientation_eq_of_mem hxQ hyQ) hxF (hxy ▸ hyF)
     exact Sigma.ext hp (heq_of_eq hxy)
   have hsurj (y) (hy : y ∈ T) : ∃ x hx, f x hx = y := by
     obtain ⟨hyF, hyQ⟩ := (hT y).mp hy
     obtain ⟨τ, ⟨hτ, hyτ⟩, _⟩ :=
-      σ.existsUnique_boundaryFacet_of_mem_subdivisionPieces hQ hyF hyQ
+      σ.existsUnique_mem_subdivisionPieces_mem_boundaryFacets hQ hyF hyQ
     have hfront : y.2.carrier ⊆ intrinsicFrontier ℝ σ.carrier := by
       rw [σ.intrinsicFrontier_eq_biUnion_boundaryFacets]
       exact (((y.1.mem_subdivisionPieces C y.2).mp hyQ).2.1).trans

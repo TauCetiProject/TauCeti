@@ -156,16 +156,14 @@ theorem existsUnique_reverse_mem_boundaryFacets
     (hmeet : (intrinsicInterior ℝ υ.carrier ∩ intrinsicInterior ℝ σ.carrier).Nonempty) :
     ∃! η : OrientedCell h k, η ∈ Q ∧ η ≠ τ ∧ υ.reverse ∈ η.boundaryFacets := by
   obtain ⟨η, hη, hne, hsub⟩ := hQ.exists_other_piece_of_mem_intrinsicInterior hQC hτ hυ hmeet
-  have hcarne : τ.carrier ≠ η.carrier := fun he =>
-    hne (OrientedCell.ext he.symm ((hQ.orientation_eq η hη).trans (hQ.orientation_eq τ hτ).symm))
+  have ho := hQ.orientation_eq_of_mem hτ hη
+  have hcarne : τ.carrier ≠ η.carrier := fun he => hne (OrientedCell.ext he ho).symm
   have hrev := C.reverse_mem_boundaryFacets_of_subset (hQC τ hτ) (hQC η hη) hcarne
-    ((hQ.affineSpan_eq hτ).trans (hQ.affineSpan_eq hη).symm)
-    ((hQ.orientation_eq τ hτ).trans (hQ.orientation_eq η hη).symm) hυ hsub
+    (hQ.affineSpan_eq_of_mem hτ hη) ho hυ hsub
   refine ⟨η, ⟨hη, hne, hrev⟩, ?_⟩
   rintro ξ ⟨hξ, _, hυξ⟩
   exact C.eq_of_common_boundaryFacet (hQC ξ hξ) (hQC η hη)
-    ((hQ.affineSpan_eq hξ).trans (hQ.affineSpan_eq hη).symm)
-    ((hQ.orientation_eq ξ hξ).trans (hQ.orientation_eq η hη).symm) hυξ hrev
+    (hQ.affineSpan_eq_of_mem hξ hη) (hQ.orientation_eq_of_mem hξ hη) hυξ hrev
 
 /-- Every boundary facet of a subdivision piece is supported on the coarse
 relative boundary or has exactly one other incident piece with the opposite
@@ -182,9 +180,9 @@ theorem carrier_subset_intrinsicFrontier_or_existsUnique_reverse_mem_boundaryFac
   right
   obtain ⟨y, hy, hyb⟩ := Set.not_subset.mp hb
   have hsub : υ.carrier ⊆ σ.carrier := by
-    obtain ⟨F, hF, _, _, rfl⟩ := (τ.mem_boundaryFacets υ).mp hυ
-    rw [boundaryFacet_carrier]
-    exact hF.subset.trans (hQ.carrier_subset hτ)
+    have hυτ := (τ.boundaryFacetsEquiv ⟨υ, hυ⟩).property.2.1.subset
+    rw [coe_boundaryFacetsEquiv_apply] at hυτ
+    exact hυτ.trans (hQ.carrier_subset hτ)
   have hyσ : y ∈ intrinsicInterior ℝ σ.carrier := by
     rw [← intrinsicClosure_sdiff_intrinsicFrontier]
     exact ⟨subset_intrinsicClosure (hsub hy), hyb⟩

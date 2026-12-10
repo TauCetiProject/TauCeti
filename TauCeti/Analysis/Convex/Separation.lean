@@ -338,9 +338,15 @@ theorem exists_separating_of_disjoint_intrinsicInterior (hP : Convex ℝ P)
   let : Nonempty A := ⟨qA⟩
   let e := AffineIsometryEquiv.vaddConst ℝ qA
   let a : A.direction →ᵃ[ℝ] V := A.subtype.comp e.toAffineEquiv.toAffineMap
-  have ha (v : A.direction) : a v = (v : V) + q := rfl
+  have ha_coe (v : A.direction) : a v = (e v : V) := by
+    simp only [a, AffineMap.comp_apply, AffineSubspace.subtype_apply,
+      AffineEquiv.coe_toAffineMap, AffineIsometryEquiv.coe_toAffineEquiv]
+  have ha (v : A.direction) : a v = (v : V) + q := by
+    simpa [e, qA, vadd_eq_add] using ha_coe v
   -- In these coordinates the relative interior is the ordinary interior.
-  have hpreimage (s : Set V) : a ⁻¹' s = e.toHomeomorph ⁻¹' ((↑) ⁻¹' s : Set A) := rfl
+  have hpreimage (s : Set V) : a ⁻¹' s = e.toHomeomorph ⁻¹' ((↑) ⁻¹' s : Set A) := by
+    ext v
+    simp only [mem_preimage, ha_coe, AffineIsometryEquiv.coe_toHomeomorph]
   have hint : interior (a ⁻¹' P) = a ⁻¹' intrinsicInterior ℝ P := by
     rw [hpreimage, ← e.toHomeomorph.preimage_interior, hpreimage]
     congr 1

@@ -152,7 +152,7 @@ theorem pairwiseDisjoint_subdivisionPieces (hQ : IsOrientedSubdivision σ Q)
     exact AffineSubspace.ext_of_direction_eq (η.direction_eq_of_subset τ hητ)
       ⟨y, subset_affineSpan ℝ _ hy, subset_affineSpan ℝ _ (hητ hy)⟩
   have hspanυ : affineSpan ℝ η.carrier = affineSpan ℝ υ.carrier :=
-    hspanτ.trans ((hQ.affineSpan_eq hτ).trans (hQ.affineSpan_eq hυ).symm)
+    hspanτ.trans (hQ.affineSpan_eq_of_mem hτ hυ)
   exact Set.disjoint_left.mp (hQ.pairwiseDisjoint hτ hυ hne)
     (TauCeti.intrinsicInterior_mono_of_affineSpan_eq hητ hspanτ hx)
     (TauCeti.intrinsicInterior_mono_of_affineSpan_eq hηυ hspanυ hx)

@@ -51,27 +51,20 @@ theorem exists_opposite_exposing {V : Type*} [NormedAddCommGroup V] [NormedSpace
     ⟨hF.subset hx, fun y hy => (hleP y hy).trans_eq (he x hx).symm⟩
   have hsubQ : F ⊆ (-l).toExposed Q := fun x hx =>
     ⟨hG.subset hx, fun y hy => by simpa only [neg_apply, neg_le_neg_iff, he x hx] using hleQ y hy⟩
-  have hproperP : l.toExposed P ≠ P := by
+  have hproper {S : Set V} (f : V →L[ℝ] ℝ)
+      (hf : f.toLinearMap.comp (vectorSpan ℝ S).subtype ≠ 0) : f.toExposed S ≠ S := by
     intro hwhole
-    apply hcomp
-    ext v
-    have hker := l.direction_affineSpan_le_ker_of_eq_toExposed hwhole.symm
-    rw [direction_affineSpan] at hker
-    exact LinearMap.mem_ker.mp (hker v.property)
+    apply hf ∘ LinearMap.le_ker_iff_comp_subtype_eq_zero.mp
+    simpa only [direction_affineSpan] using
+      f.direction_affineSpan_le_ker_of_eq_toExposed hwhole.symm
   have hdir : vectorSpan ℝ P = vectorSpan ℝ Q := by
     simpa only [direction_affineSpan] using congrArg AffineSubspace.direction hspan
-  have hproperQ : (-l).toExposed Q ≠ Q := by
-    intro hwhole
-    apply hcomp
-    ext v
-    have hker := (-l).direction_affineSpan_le_ker_of_eq_toExposed hwhole.symm
-    rw [direction_affineSpan, ← hdir] at hker
-    simpa only [ContinuousLinearMap.toLinearMap_neg, LinearMap.neg_apply, neg_eq_zero,
-      LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply]
-      using LinearMap.mem_ker.mp (hker v.property)
+  have hcomp_neg : (-l).toLinearMap.comp (vectorSpan ℝ Q).subtype ≠ 0 := by
+    rw [← hdir, ContinuousLinearMap.toLinearMap_neg, LinearMap.neg_comp]
+    exact neg_ne_zero.mpr hcomp
   exact ⟨l, hF.eq_of_subset_of_finrank_add_one ⟨q, hq⟩ hdim
-    ContinuousLinearMap.toExposed.isExposed hsubP hproperP,
+    ContinuousLinearMap.toExposed.isExposed hsubP (hproper l hcomp),
     hG.eq_of_subset_of_finrank_add_one ⟨q, hq⟩ (by rw [← hdir]; exact hdim)
-      ContinuousLinearMap.toExposed.isExposed hsubQ hproperQ⟩
+      ContinuousLinearMap.toExposed.isExposed hsubQ (hproper (-l) hcomp_neg)⟩
 
 end IsExposed
