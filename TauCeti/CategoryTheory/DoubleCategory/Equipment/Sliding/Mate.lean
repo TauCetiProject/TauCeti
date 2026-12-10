@@ -120,7 +120,7 @@ theorem slideConjointEquiv_eq_homEquiv₁_slideRestrictionEquiv_comp_associator 
   refine (congrArg (vcomp (slideRestrictionEquiv F G' α) ·
       (Category.id_comp f) (Category.id_comp g))
     (Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight F n G')).trans ?_
-  rw [← Restriction.ofCompanionConjoint_cell, slideRestrictionEquiv_vcomp_cell]
+  rw [← Restriction.ofCompanionConjoint_cell, slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell]
 
 /-- Sliding with two conjoints is the mate of sliding with two companions under the
 companion–conjoint adjunctions in `LooseBicat D`. -/
@@ -153,7 +153,7 @@ theorem slideConjointEquiv_eq_homEquiv₂_slideExtensionEquiv {a b c d : D}
       (f₁₂ := f) (g₁₂ := g) (f₂₃ := 𝟙 c) (g₂₃ := g)).symm.trans ?_
   exact (congrArg (vcomp · (slideExtensionEquiv F' G α) (Category.comp_id f) (Category.comp_id g))
     (Extension.ofConjointLeft_vcomp_ofCompanionRight_cell F' m G)).trans
-    (cell_vcomp_slideExtensionEquiv F' G α)
+    (Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv F' G α)
 
 end Interrelations
 
@@ -251,6 +251,8 @@ theorem framedMateEquiv_id_globular {a b : D}
   let n₁ : a' ⟶ b' := n; let n₁' : b' ⟶ a' := n'
   let adjM' : m₁ ⊣ m₁' := adjM; let adjN' : n₁ ⊣ n₁' := adjN
   let α' : m₁ ⟶ n₁ := α
+  -- After expanding conjugateEquiv, its outer unitors cancel. State that cancellation
+  -- in LooseBicat, then translate both sides with the explicit bridge lemmas below.
   have hm : Bicategory.mateEquiv adjN' adjM' ((λ_ m₁).hom ≫ α' ≫ (ρ_ n₁).inv) =
       (ρ_ n₁').hom ≫ ((ρ_ n₁').inv ≫
         Bicategory.mateEquiv adjN' adjM' ((λ_ m₁).hom ≫ α' ≫ (ρ_ n₁).inv) ≫ (λ_ m₁').hom) ≫
@@ -309,6 +311,8 @@ theorem framedMateEquiv_cast {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
       framedMateEquiv F' G' adjM adjN α := by
   subst hf hg
   simp only [framedMateEquiv_apply, slideConjointEquiv_cast]
+  -- For reflexive tight-boundary casts, Conjoint.cast leaves its loose-arrow projection
+  -- definitionally unchanged, so the implicit endpoints of mateEquiv agree.
   rfl
 
 /-- When both companions and conjoints are present, the framed mate equals the conjugate

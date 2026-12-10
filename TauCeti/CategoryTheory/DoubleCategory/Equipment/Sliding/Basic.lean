@@ -132,6 +132,10 @@ theorem slideCompanionEquiv_eq_iff {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (Category.id_comp f) (Category.comp_id g)) h).trans
       (Extension.ofCompanionRight_cell_vcomp_hcomp_counit G α)
 
+-- Apply the pasting rules before simp expands their binding-cell arguments.
+/-- The companion slide pasted with the left companion restriction cell gives
+`hcomp α G.counit` followed by `rightUnitor n`. -/
+@[simp↓]
 theorem slideCompanionEquiv_vcomp_ofCompanionLeft {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     {m : Loose a b} {n : Loose c d} (F : Companion f) (G : Companion g) (α : Cell m n f g) :
     vcomp (slideCompanionEquiv F G α) (Restriction.ofCompanionLeft F n).cell
@@ -139,6 +143,9 @@ theorem slideCompanionEquiv_vcomp_ofCompanionLeft {a b c d : D} {f : a ⟶ c} {g
       vcomp (hcomp α G.counit) (rightUnitor n) (Category.comp_id f) (Category.comp_id (𝟙 d)) :=
   (slideCompanionEquiv_eq_iff F G α _).mp rfl
 
+/-- The right companion extension cell followed by the companion slide equals the
+left companion restriction lift of the original cell. -/
+@[simp↓]
 theorem Extension.ofCompanionRight_cell_vcomp_slideCompanionEquiv {a b c d : D}
     {f : a ⟶ c} {g : b ⟶ d} {m : Loose a b} {n : Loose c d}
     (F : Companion f) (G : Companion g) (α : Cell m n f g) :
@@ -190,8 +197,10 @@ theorem slideRestrictionEquiv_eq_iff {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (Category.id_comp f) (Category.id_comp g) = α := by
   rw [← (slideRestrictionEquiv F G').eq_symm_apply, slideRestrictionEquiv_symm_apply, eq_comm]
 
-@[simp]
-theorem slideRestrictionEquiv_vcomp_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+/-- Pasting the restriction slide with the two-sided restriction cell recovers the
+original cell. -/
+@[simp↓]
+theorem slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     {m : Loose a b} {n : Loose c d} (F : Companion f) (G' : Conjoint g) (α : Cell m n f g) :
     vcomp (slideRestrictionEquiv F G' α) (Restriction.ofCompanionConjoint F n G').cell
         (Category.id_comp f) (Category.id_comp g) = α := by
@@ -238,9 +247,12 @@ theorem slideExtensionEquiv_eq_iff {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (Category.comp_id f) (Category.comp_id g) = α := by
   rw [← (slideExtensionEquiv F' G).eq_symm_apply, slideExtensionEquiv_symm_apply, eq_comm]
 
-@[simp]
-theorem cell_vcomp_slideExtensionEquiv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
-    {m : Loose a b} {n : Loose c d} (F' : Conjoint f) (G : Companion g) (α : Cell m n f g) :
+/-- The two-sided extension cell followed by the extension slide recovers the
+original cell. -/
+@[simp↓]
+theorem Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv {a b c d : D}
+    {f : a ⟶ c} {g : b ⟶ d} {m : Loose a b} {n : Loose c d}
+    (F' : Conjoint f) (G : Companion g) (α : Cell m n f g) :
     vcomp (Extension.ofConjointCompanion F' m G).cell (slideExtensionEquiv F' G α)
         (Category.comp_id f) (Category.comp_id g) = α :=
   (congrArg (vcomp (Extension.ofConjointCompanion F' m G).cell · _ _)
@@ -255,7 +267,8 @@ theorem slideExtensionEquiv_eq_unop_slideRestrictionEquiv {a b c d : D} {f : a �
         ((Conjoint.tightOpEquivCompanion g).symm G) (TightOp.Cell.op α)).unop := by
   refine (slideExtensionEquiv_eq_iff F' G α _).mpr ?_
   exact congrArg TightOp.Cell.unop
-    (slideRestrictionEquiv_vcomp_cell ((Companion.tightOpEquivConjoint f).symm F')
+    (slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell
+      ((Companion.tightOpEquivConjoint f).symm F')
       ((Conjoint.tightOpEquivCompanion g).symm G) (TightOp.Cell.op α))
 
 end SlideExtension
@@ -312,6 +325,8 @@ theorem slideConjointEquiv_eq_unlop_slideCompanionEquiv {a b c d : D} {f : a ⟶
         ((Companion.looseOpEquivConjoint f).symm F') (LooseOp.Cell.lop α)).unlop := by
   apply (slideConjointEquiv F' G').symm.injective
   rw [Equiv.symm_apply_apply]
+  -- The dual companions have loose arrows wrapped by lop/unlop; `erw` reduces
+  -- these wrappers to match the globular endpoints of the conjoint inverse formula.
   erw [slideConjointEquiv_symm_apply]
   have h := (slideCompanionEquiv ((Companion.looseOpEquivConjoint g).symm G')
     ((Companion.looseOpEquivConjoint f).symm F')).symm_apply_apply (LooseOp.Cell.lop α)
@@ -343,6 +358,9 @@ theorem slideConjointEquiv_eq_iff {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     have he := h.mpr (congrArg LooseOp.Cell.lop hβ)
     exact congrArg LooseOp.Cell.unlop he
 
+/-- The conjoint slide pasted with the right conjoint restriction cell gives
+`hcomp F'.counit α` followed by `leftUnitor n`. -/
+@[simp↓]
 theorem slideConjointEquiv_vcomp_ofConjointRight {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     {m : Loose a b} {n : Loose c d} (F' : Conjoint f) (G' : Conjoint g) (α : Cell m n f g) :
     vcomp (slideConjointEquiv F' G' α) (Restriction.ofConjointRight n G').cell
@@ -350,6 +368,9 @@ theorem slideConjointEquiv_vcomp_ofConjointRight {a b c d : D} {f : a ⟶ c} {g 
       vcomp (hcomp F'.counit α) (leftUnitor n) (Category.comp_id (𝟙 c)) (Category.comp_id g) :=
   (slideConjointEquiv_eq_iff F' G' α _).mp rfl
 
+/-- The left conjoint extension cell followed by the conjoint slide equals the
+right conjoint restriction lift of the original cell. -/
+@[simp↓]
 theorem Extension.ofConjointLeft_cell_vcomp_slideConjointEquiv {a b c d : D}
     {f : a ⟶ c} {g : b ⟶ d} {m : Loose a b} {n : Loose c d}
     (F' : Conjoint f) (G' : Conjoint g) (α : Cell m n f g) :
@@ -444,7 +465,7 @@ theorem slideRestrictionEquiv_vcomp_right {a b c d : D} {f : a ⟶ c} {g : b ⟶
   refine (PseudoDoubleCategory.vcomp_assoc (slideRestrictionEquiv F G' α)
       (Restriction.ofCompanionConjoint F n G').cell ψ (f₁₂ := f) (g₁₂ := g)
       (f₂₃ := f) (g₂₃ := g)).symm.trans ?_
-  rw [slideRestrictionEquiv_vcomp_cell]
+  rw [slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell]
 
 /-- Source naturality: precomposing by `φ` precomposes the extension slide by `φ`
 left-whiskered by `F'.loose` and then right-whiskered by `G.loose`. -/
@@ -710,7 +731,7 @@ theorem slideRestrictionEquiv_congr {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
       (Restriction.ofCompanionConjoint F₂ n G₂').cell _ _ _ _).trans ?_
   refine (congrArg (vcomp (slideRestrictionEquiv F₁ G₁' α) ·
       (Category.id_comp f) (Category.id_comp g)) ?_).trans
-    (slideRestrictionEquiv_vcomp_cell F₁ G₁' α)
+    (slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell F₁ G₁' α)
   rw [Restriction.ofCompanionConjoint_cell_eq F₂ n G₂',
     ← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor n) (f₁₂ := f) (g₁₂ := g),
     ← PseudoDoubleCategory.vcomp_assoc _ (hcomp (hcomp F₂.counit (cellId n)) G₂'.counit)
@@ -792,7 +813,7 @@ theorem slideRestrictionEquiv_cast {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ 
   exact Eq.trans
     (congrArg (vcomp _ · (Category.id_comp f) (Category.id_comp g))
       (Restriction.ofCompanionConjoint_cell_eq F n G').symm)
-    (slideRestrictionEquiv_vcomp_cell F G' α)
+    (slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell F G' α)
 
 /-- Transporting the input cell and both chosen companions or conjoints along the same
 tight-boundary equalities leaves the globular slide unchanged. -/
@@ -809,7 +830,7 @@ theorem slideExtensionEquiv_cast {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
   exact Eq.trans
     (congrArg (vcomp · (slideExtensionEquiv F' G α) (Category.comp_id f) (Category.comp_id g))
       (Extension.ofConjointCompanion_cell_eq F' m G).symm)
-    (cell_vcomp_slideExtensionEquiv F' G α)
+    (Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv F' G α)
 
 /-- Transporting the input cell and both chosen companions or conjoints along the same
 tight-boundary equalities leaves the globular slide unchanged. -/

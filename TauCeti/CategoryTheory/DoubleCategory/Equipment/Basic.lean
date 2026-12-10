@@ -28,6 +28,9 @@ and conjoints, and passing to the tight opposite `Dᵒᵖ` dualizes condition (1
 
 ## Main declarations
 
+* `TauCeti.Extension.ofConjointLeft` and `TauCeti.Extension.ofCompanionRight`: one-sided
+  extensions `f^* ⊙ m` and `m ⊙ g_!`, with their factorization and composition laws. Composing
+  them gives `TauCeti.Extension.ofConjointCompanion`.
 * `TauCeti.Restriction.ofCompanionConjoint` and `TauCeti.Extension.ofConjointCompanion`: explicit
   restriction and extension formulas `(f_! ⊙ n) ⊙ g^*` and `(f^* ⊙ m) ⊙ g_!`, packaged in
   `TauCeti.exists_restriction_of_companion_of_conjoint` and

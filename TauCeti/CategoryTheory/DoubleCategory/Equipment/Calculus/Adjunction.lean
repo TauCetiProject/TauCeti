@@ -42,21 +42,6 @@ private theorem adjunction_unit_vcomp_hcomp_counit {b d : D} {g : b ⟶ d}
     PseudoDoubleCategory.vcomp_id G.unit, G'.unit_vcomp_counit,
     ← PseudoDoubleCategory.rightUnitorInv_naturality G.unit]
 
-private theorem whiskerLeft_rightUnitorInv_vcomp_associatorInv_rightUnitor {a b d : D}
-    (m : Loose a b) (g : Loose b d) :
-    vcomp (hcomp (cellId m) (rightUnitorInv g))
-        (vcomp (associatorInv m g (looseId d)) (rightUnitor (m ⊙ g))
-          (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
-        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)) =
-      cellId (m ⊙ g) := by
-  rw [← PseudoDoubleCategory.rightUnitorInv_vcomp_associator,
-    PseudoDoubleCategory.vcomp_assoc _ _ _ (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 d),
-    ← PseudoDoubleCategory.vcomp_assoc (associator m g (looseId d))
-      (associatorInv m g (looseId d)) (rightUnitor (m ⊙ g))
-      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 d),
-    PseudoDoubleCategory.associator_vcomp_inv, PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.rightUnitorInv_vcomp]
-
 private theorem adjunction_unit_vcomp_ofConjointRight_cell {a b d : D} {g : b ⟶ d}
     (m : Loose a b) (G : Companion g) (G' : Conjoint g) :
     vcomp
@@ -67,6 +52,7 @@ private theorem adjunction_unit_vcomp_ofConjointRight_cell {a b d : D} {g : b �
         (Restriction.ofConjointRight (m ⊙ G.loose) G').cell
         (Category.id_comp (𝟙 a)) (Category.id_comp g) =
       (Extension.ofCompanionRight m G).cell := by
+  -- Expand the binding cells, then move the conjoint counit across the associator.
   rw [Restriction.ofConjointRight_cell, Extension.ofCompanionRight_cell]
   rw [Companion.adjunction_unit,
     ← PseudoDoubleCategory.vcomp_assoc _ (hcomp (cellId (m ⊙ G.loose)) G'.counit)
@@ -83,6 +69,7 @@ private theorem adjunction_unit_vcomp_ofConjointRight_cell {a b d : D} {g : b �
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
       (hh := Category.id_comp g),
     PseudoDoubleCategory.id_vcomp, adjunction_unit_vcomp_hcomp_counit]
+  -- The unit/counit pair has canceled; the remaining unitor coherence is general.
   conv_lhs =>
     rw [← PseudoDoubleCategory.vcomp_id (cellId m),
       PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
@@ -91,16 +78,13 @@ private theorem adjunction_unit_vcomp_ofConjointRight_cell {a b d : D} {g : b �
       (f₁₂ := 𝟙 a) (g₁₂ := g) (f₂₃ := 𝟙 a) (g₂₃ := g),
     PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) G.unit)
       (hcomp (cellId m) (rightUnitorInv G.loose)) (associatorInv m G.loose (looseId d))
-      (Category.id_comp _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)
-      (Category.id_comp _) (Category.comp_id _) (Category.id_comp _) (Category.comp_id _),
+      (f₁₂ := 𝟙 a) (g₁₂ := g) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 d),
     PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) G.unit) _ (rightUnitor (m ⊙ G.loose))
-      (Category.id_comp _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)
-      (Category.id_comp _) (Category.comp_id _) (Category.id_comp _) (Category.comp_id _),
+      (f₁₂ := 𝟙 a) (g₁₂ := g) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 d),
     PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) (rightUnitorInv G.loose))
       (associatorInv m G.loose (looseId d)) (rightUnitor (m ⊙ G.loose))
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _),
-    whiskerLeft_rightUnitorInv_vcomp_associatorInv_rightUnitor,
+      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 d) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 d),
+    PseudoDoubleCategory.whiskerLeft_rightUnitorInv_vcomp_associatorInv_rightUnitor,
     PseudoDoubleCategory.vcomp_id]
 
 private theorem hcomp_unit_vcomp_adjunction_counit {a c : D} {f : a ⟶ c}
@@ -119,20 +103,6 @@ private theorem hcomp_unit_vcomp_adjunction_counit {a c : D} {f : a ⟶ c}
     ← PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId,
     PseudoDoubleCategory.leftUnitor_naturality F.counit]
 
-private theorem leftUnitorInv_associatorInv_vcomp_whiskerRight_leftUnitor {a c d : D}
-    (f : Loose a c) (p : Loose c d) :
-    vcomp
-        (vcomp (leftUnitorInv (f ⊙ p)) (associatorInv (looseId a) f p)
-          (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
-        (hcomp (leftUnitor f) (cellId p))
-        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)) =
-      cellId (f ⊙ p) := by
-  rw [PseudoDoubleCategory.leftUnitorInv_vcomp_associatorInv,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-      (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp (𝟙 d)),
-    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.hcomp_cellId]
-
 private theorem ofConjointLeft_cell_vcomp_adjunction_counit {a c d : D} {f : a ⟶ c}
     (F : Companion f) (F' : Conjoint f) (p : Loose c d) :
     vcomp (Extension.ofConjointLeft F' (F.loose ⊙ p)).cell
@@ -142,6 +112,7 @@ private theorem ofConjointLeft_cell_vcomp_adjunction_counit {a c d : D} {f : a �
           (Category.id_comp _) (Category.id_comp _))
         (Category.comp_id f) (Category.comp_id (𝟙 d)) =
       (Restriction.ofCompanionLeft F p).cell := by
+  -- Interchange isolates the companion counit from the left-unitor coherence.
   have hleft :
       vcomp (hcomp (leftUnitor F.loose) (cellId p)) (hcomp F.counit (cellId p))
           (Category.id_comp f) (Category.id_comp (𝟙 d)) =
@@ -150,6 +121,7 @@ private theorem ofConjointLeft_cell_vcomp_adjunction_counit {a c d : D} {f : a �
     rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
         (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp (𝟙 d)),
       PseudoDoubleCategory.vcomp_id]
+  -- Move the conjoint unit across the associator and cancel the binding pair.
   rw [Extension.ofConjointLeft_cell, Restriction.ofCompanionLeft_cell, Companion.adjunction_counit]
   refine (PseudoDoubleCategory.vcomp_assoc (leftUnitorInv (F.loose ⊙ p))
       (hcomp F'.unit (cellId (F.loose ⊙ p))) _ (f₁₂ := f) (g₁₂ := 𝟙 d)
@@ -182,7 +154,8 @@ private theorem ofConjointLeft_cell_vcomp_adjunction_counit {a c d : D} {f : a �
   exact (congrArg (vcomp · (vcomp (hcomp F.counit (cellId p)) (leftUnitor p)
         (Category.comp_id f) (Category.id_comp (𝟙 d)))
       (Category.id_comp f) (Category.id_comp (𝟙 d)))
-    (leftUnitorInv_associatorInv_vcomp_whiskerRight_leftUnitor F.loose p)).trans
+    (PseudoDoubleCategory.leftUnitorInv_associatorInv_vcomp_whiskerRight_leftUnitor
+      F.loose p)).trans
     (PseudoDoubleCategory.id_vcomp _)
 
 /-- The right adjunction transpose followed by the conjoint restriction cell equals
