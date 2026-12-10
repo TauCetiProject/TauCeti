@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 public import TauCeti.Probability.Process.StoppedValue
-public import TauCeti.Topology.LimUnder
 
 /-!
 # Stopping times that may equal `−∞`
@@ -17,33 +14,35 @@ On a time set with no least element, such as `ℤ`, a stopping time may take the
 as `+∞`. We model such a random time as `τ : Ω → WithBot (WithTop ι)` and call it a two-sided
 stopping time for a filtration `ℱ` when every sublevel set `{τ ≤ i}` is `ℱ i`-measurable
 (`TauCeti.IsTwoSidedStoppingTime`). Mathlib's stopping times `σ : Ω → WithTop ι` are the
-two-sided stopping times that never equal `⊥`.
+two-sided stopping times that never equal `⊥` (`TauCeti.isTwoSidedStoppingTime_coe_iff`).
 
 A process stopped at `τ` needs a value on `{τ = ⊥}`, which no time of the process supplies. The
 stopped path `TauCeti.stoppedPath τ u f` takes the supplied value `u` there, intended to be the
 limit of `f j` as `j → −∞`, and agrees with Mathlib's `MeasureTheory.stoppedProcess` elsewhere
-(`TauCeti.stoppedPath_coe`). Stopping twice is stopping at the minimum
-(`TauCeti.stoppedPath_stoppedPath`), so stopping, starting and their combination are all
-differences of stopped paths.
+(`TauCeti.stoppedPath_coe`). Stopping twice, using the same supplied value at both stops, is
+stopping at the minimum (`TauCeti.stoppedPath_stoppedPath`), so stopping, starting and their
+combination are all differences of stopped paths.
 
-For integer time the increments of the stopped path are the increments of `f` on `{k ≤ τ}`, and
-those of the started path `f - f^τ` are the increments of `f` on `{τ < k}`
-(`TauCeti.stoppedPath_sub_stoppedPath_sub_one`,
-`TauCeti.sub_stoppedPath_sub_sub_stoppedPath_sub_one`).
+If `j` covers `i`, for instance `j = i + 1` in `ℤ`, the increment of the stopped path from `i` to
+`j` is the increment of `f` on `{j ≤ τ}`, and that of the started path `f - f^τ` is the increment
+of `f` on `{τ < j}` (`TauCeti.stoppedPath_sub_stoppedPath_of_covBy`,
+`TauCeti.sub_stoppedPath_sub_sub_stoppedPath_of_covBy`); the event `{j ≤ τ}` is known at time `i`
+(`TauCeti.IsTwoSidedStoppingTime.measurableSet_le_of_covBy`).
 
 Clamping `τ` below at a deterministic time `a` gives a Mathlib stopping time
 (`TauCeti.IsTwoSidedStoppingTime.isStoppingTime_max_unbotD`). As `a → −∞` the clamped stopped
 processes converge pointwise to the stopped path wherever `f j → u` on `{τ = ⊥}`
 (`TauCeti.tendsto_stoppedProcess_max_unbotD`). This is how norm bounds for stopped processes
-pass to stopped paths. On a countable time set without a least element the event `{τ = ⊥}`
-belongs to every `ℱ i`, so the stopped path of a strongly adapted process is strongly adapted
-when `u` is measurable for `⨅ i, ℱ i` (`MeasureTheory.StronglyAdapted.stoppedPath`), and a.e.
-strongly measurable whenever the supplied limit exists
-(`MeasureTheory.StronglyAdapted.aestronglyMeasurable_stoppedPath`). The backward limit
-`limUnder atBot (f · ω)` of a strongly adapted process is measurable for `⨅ i, ℱ i`
-(`MeasureTheory.StronglyAdapted.stronglyMeasurable_limUnder_atBot`), and stopped paths whose
-supplied values agree on `{τ = ⊥}` agree (`TauCeti.stoppedPath_congr_of_eq_bot`), so a supplied
-value which is only an a.e. limit may be replaced by this tail-measurable one.
+pass to stopped paths. For a two-sided stopping time with countable range on a time set without a
+least element the event `{τ = ⊥}` belongs to every `ℱ i`, so the stopped path of a strongly
+adapted process is strongly adapted when `u` is measurable for `⨅ i, ℱ i`
+(`MeasureTheory.StronglyAdapted.stoppedPath`). With values in a pseudo-metrizable space, it is
+a.e. strongly measurable whenever `f j → u` a.e. on `{τ = ⊥}`
+(`MeasureTheory.StronglyAdapted.aestronglyMeasurable_stoppedPath`). Stopped paths whose supplied
+values agree on `{τ = ⊥}` agree (`TauCeti.stoppedPath_congr_of_eq_bot`), so a supplied value which
+is only an a.e. limit may be replaced by the backward limit `limUnder atBot (f · ω)`
+(`MeasureTheory.stoppedPath_ae_eq_stoppedPath_limUnder_atBot`), which is tail measurable by
+`MeasureTheory.StronglyAdapted.stronglyMeasurable_limUnder_atBot`.
 
 ## References
 
@@ -87,6 +86,13 @@ theorem isTwoSidedStoppingTime_const (ℱ : Filtration ι m) (t : WithBot (WithT
     IsTwoSidedStoppingTime ℱ (fun _ : Ω ↦ t) :=
   fun _ ↦ MeasurableSet.const _
 
+/-- A random time with values in `WithTop ι`, viewed as a two-sided time that is never `⊥`, is a
+two-sided stopping time if and only if it is a Mathlib stopping time. -/
+@[simp]
+theorem isTwoSidedStoppingTime_coe_iff {σ : Ω → WithTop ι} :
+    IsTwoSidedStoppingTime ℱ (fun ω ↦ (σ ω : WithBot (WithTop ι))) ↔ IsStoppingTime ℱ σ := by
+  simp only [isTwoSidedStoppingTime_iff, WithBot.coe_le_coe, IsStoppingTime]
+
 end Preorder
 
 section LinearOrder
@@ -94,9 +100,18 @@ section LinearOrder
 variable [LinearOrder ι] {ℱ : Filtration ι m} {τ σ : Ω → WithBot (WithTop ι)}
 
 /-- The strict superlevel sets of a two-sided stopping time are measurable at their level. -/
-theorem IsTwoSidedStoppingTime.measurableSet_lt (hτ : IsTwoSidedStoppingTime ℱ τ) (i : ι) :
+theorem IsTwoSidedStoppingTime.measurableSet_gt (hτ : IsTwoSidedStoppingTime ℱ τ) (i : ι) :
     MeasurableSet[ℱ i] {ω | ((i : WithTop ι) : WithBot (WithTop ι)) < τ ω} := by
   simpa only [compl_ofPred, not_le] using (hτ.measurableSet_le i).compl
+
+/-- If `j` covers `i`, for instance `j = i + 1` in `ℤ`, the event `{j ≤ τ}` is known at time `i`:
+the stopped path moves between `i` and `j` on an `ℱ i`-measurable event. -/
+theorem IsTwoSidedStoppingTime.measurableSet_le_of_covBy (hτ : IsTwoSidedStoppingTime ℱ τ)
+    {i j : ι} (hij : i ⋖ j) :
+    MeasurableSet[ℱ i] {ω | ((j : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω} := by
+  have h : ((i : WithTop ι) : WithBot (WithTop ι)) ⋖ ((j : WithTop ι) : WithBot (WithTop ι)) :=
+    WithBot.coe_covBy_coe.2 (WithTop.coe_covBy_coe.2 hij)
+  simpa only [h.le_iff_lt_right] using hτ.measurableSet_gt i
 
 /-- The minimum of two two-sided stopping times is a two-sided stopping time. -/
 protected theorem IsTwoSidedStoppingTime.min (hτ : IsTwoSidedStoppingTime ℱ τ)
@@ -122,6 +137,7 @@ def stoppedPath (τ : Ω → WithBot (WithTop ι)) (u : Ω → E) (f : ι → Ω
 variable {u : Ω → E} {f : ι → Ω → E} {i : ι} {ω : Ω}
 
 /-- On `{τ = ⊥}` the stopped path is the supplied value. -/
+@[simp]
 theorem stoppedPath_of_eq_bot (h : τ ω = ⊥) : stoppedPath τ u f i ω = u ω := by
   simp [stoppedPath, h]
 
@@ -152,12 +168,7 @@ replacing `⊥` with `⊤`. -/
 theorem stoppedPath_of_ne_bot [Nonempty ι] (h : τ ω ≠ ⊥) :
     stoppedPath τ u f i ω = stoppedProcess f (fun ω ↦ (τ ω).unbotD ⊤) i ω := by
   obtain ⟨t, ht⟩ := WithBot.ne_bot_iff_exists.1 h
-  rw [stoppedPath_of_eq_coe ht.symm, stoppedProcess, ← ht, WithBot.unbotD_coe]
-  cases t using WithTop.recTopCoe with
-  | top => simp
-  | coe j =>
-    rw [← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe,
-      WithTop.untopD_coe, min_comm]
+  rw [stoppedPath_of_eq_coe ht.symm, stoppedProcess_of_eq (t := t) (by simp [← ht])]
 
 /-- Stopping at a Mathlib stopping time with values in `WithTop ι`, viewed as a two-sided time
 that is never `⊥`, is Mathlib's `stoppedProcess`; the supplied value plays no role. -/
@@ -175,7 +186,8 @@ theorem stoppedPath_congr_of_eq_bot {v : Ω → E} (h : τ ω = ⊥ → u ω = v
   | bot => rw [stoppedPath_of_eq_bot hτ, stoppedPath_of_eq_bot hτ, h hτ]
   | coe t => rw [stoppedPath_of_eq_coe hτ, stoppedPath_of_eq_coe hτ]
 
-/-- Stopping a stopped path at `σ` is stopping at `min σ τ`, with the same supplied value. -/
+/-- Stopping a stopped path at `σ` is stopping at `min σ τ`, with the same supplied value. This
+is the two-sided analogue of Mathlib's `MeasureTheory.stoppedProcess_stoppedProcess`. -/
 @[simp]
 theorem stoppedPath_stoppedPath :
     stoppedPath σ u (stoppedPath τ u f) = stoppedPath (fun ω ↦ min (σ ω) (τ ω)) u f := by
@@ -194,6 +206,45 @@ theorem stoppedPath_stoppedPath :
           min_top_left, min_top_right]
       ac_rfl
 
+/-- If `j` covers `i`, for instance `j = i + 1` in `ℤ`, the increment of a stopped path from `i`
+to `j` is the increment of the process on `{j ≤ τ}` and zero elsewhere. -/
+theorem stoppedPath_sub_stoppedPath_of_covBy [AddGroup E] {j : ι} (hij : i ⋖ j) :
+    stoppedPath τ u f j - stoppedPath τ u f i =
+      {ω | ((j : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω}.indicator (f j - f i) := by
+  ext ω
+  by_cases hj : ((j : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω
+  · have hi : ((i : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω :=
+      le_trans (WithBot.coe_le_coe.2 (WithTop.coe_le_coe.2 hij.le)) hj
+    rw [Pi.sub_apply, indicator_of_mem hj, stoppedPath_of_le hj, stoppedPath_of_le hi,
+      Pi.sub_apply]
+  · rw [Pi.sub_apply, indicator_of_notMem hj, sub_eq_zero]
+    have hi : τ ω ≤ ((i : WithTop ι) : WithBot (WithTop ι)) :=
+      (WithBot.coe_covBy_coe.2 (WithTop.coe_covBy_coe.2 hij)).le_of_lt (not_le.1 hj)
+    cases hω : τ ω using WithBot.recBotCoe with
+    | bot => rw [stoppedPath_of_eq_bot hω, stoppedPath_of_eq_bot hω]
+    | coe t =>
+      cases t using WithTop.recTopCoe with
+      | top => simp [hω] at hi
+      | coe k =>
+        have hki : k ≤ i := by simpa [hω] using hi
+        rw [stoppedPath_of_eq_of_le hω (hki.trans hij.le), stoppedPath_of_eq_of_le hω hki]
+
+/-- If `j` covers `i`, for instance `j = i + 1` in `ℤ`, the increment of a started path `f - f^τ`
+from `i` to `j` is the increment of the process on `{τ < j}` and zero elsewhere. -/
+theorem sub_stoppedPath_sub_sub_stoppedPath_of_covBy [AddGroup E] {j : ι} (hij : i ⋖ j) :
+    (f j - stoppedPath τ u f j) - (f i - stoppedPath τ u f i) =
+      {ω | τ ω < ((j : WithTop ι) : WithBot (WithTop ι))}.indicator (f j - f i) := by
+  ext ω
+  have h := congrFun (stoppedPath_sub_stoppedPath_of_covBy (τ := τ) (u := u) (f := f) hij) ω
+  simp only [Pi.sub_apply] at h ⊢
+  by_cases hj : ((j : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω
+  · have hi : ((i : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω :=
+      le_trans (WithBot.coe_le_coe.2 (WithTop.coe_le_coe.2 hij.le)) hj
+    rw [indicator_of_notMem (not_lt.2 hj), stoppedPath_of_le hj, stoppedPath_of_le hi, sub_self,
+      sub_self, sub_self]
+  · rw [indicator_of_notMem hj, sub_eq_zero] at h
+    rw [indicator_of_mem (not_le.1 hj), h, Pi.sub_apply, sub_sub_sub_cancel_right]
+
 /-- As the clamping time `a` tends to `−∞`, the processes stopped at `τ` clamped below at `a`
 converge to the stopped path at every point where `f j → u` as `j → −∞` in case `τ = ⊥`. -/
 theorem tendsto_stoppedProcess_max_unbotD [Nonempty ι] [TopologicalSpace E] (i : ι)
@@ -208,123 +259,64 @@ theorem tendsto_stoppedProcess_max_unbotD [Nonempty ι] [TopologicalSpace E] (i 
     simp [stoppedProcess, hτ, ha]
   | coe t =>
     rw [stoppedPath_of_eq_coe hτ]
-    cases t using WithTop.recTopCoe with
-    | top =>
-      refine tendsto_const_nhds.congr' (.of_forall fun a ↦ ?_)
-      have h : (i : WithTop ι) ≤ max (a : WithTop ι) ((τ ω).unbotD a) := by
-        rw [hτ, WithBot.unbotD_coe]
-        exact le_max_of_le_right le_top
-      dsimp only
-      rw [stoppedProcess_eq_of_le (τ := fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a)) h,
-        WithTop.untopD_top, min_self]
-    | coe j =>
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_le_atBot j] with a ha
-      have h : max (a : WithTop ι) ((τ ω).unbotD a) = j := by
-        rw [hτ, WithBot.unbotD_coe]
+    -- Once `a ≤ t`, clamping at `a` no longer changes `τ ω = t`.
+    have ht : ∀ᶠ a : ι in atBot, max (a : WithTop ι) t = t := by
+      cases t using WithTop.recTopCoe with
+      | top => exact .of_forall fun _ ↦ max_eq_right le_top
+      | coe j =>
+        filter_upwards [eventually_le_atBot j] with a ha
         exact max_eq_right (WithTop.coe_le_coe.2 ha)
-      simp only [stoppedProcess, h]
-      rw [← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe,
-        WithTop.untopD_coe, min_comm]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [ht] with a ha
+    rw [stoppedProcess_of_eq (t := t) (by rw [hτ, WithBot.unbotD_coe, ha])]
 
-section CountableNoMin
+section NoMinOrder
 
-variable [Countable ι] [NoMinOrder ι]
+variable [NoMinOrder ι]
 
-/-- On a countable time set without a least element, the event `{τ = ⊥}` is measurable at every
-time. -/
-theorem IsTwoSidedStoppingTime.measurableSet_eq_bot (hτ : IsTwoSidedStoppingTime ℱ τ) (i : ι) :
-    MeasurableSet[ℱ i] {ω | τ ω = ⊥} := by
-  have heq : {ω | τ ω = ⊥} =
-      ⋂ j : {j : ι // j ≤ i}, {ω | τ ω ≤ (((j : ι) : WithTop ι) : WithBot (WithTop ι))} := by
+/-- For a two-sided stopping time with countable range on a time set without a least element,
+the event `{τ = ⊥}` is measurable at every time. -/
+theorem IsTwoSidedStoppingTime.measurableSet_eq_bot (hτ : IsTwoSidedStoppingTime ℱ τ)
+    (hc : (range τ).Countable) (i : ι) : MeasurableSet[ℱ i] {ω | τ ω = ⊥} := by
+  -- The finite values of `τ`, each of which is excluded by a sublevel set at a smaller time.
+  set T := (fun k : ι ↦ ((k : WithTop ι) : WithBot (WithTop ι))) ⁻¹' range τ
+  have hT : T.Countable := hc.preimage (WithBot.coe_injective.comp WithTop.coe_injective)
+  choose g hg using fun k : ι ↦ exists_lt (min k i)
+  have heq : {ω | τ ω = ⊥} = {ω | τ ω ≤ ((i : WithTop ι) : WithBot (WithTop ι))} ∩
+      ⋂ k ∈ T, {ω | τ ω ≤ ((g k : WithTop ι) : WithBot (WithTop ι))} := by
     ext ω
-    simp only [mem_ofPred_eq, mem_iInter, Subtype.forall]
-    refine ⟨fun h j _ ↦ h ▸ bot_le, fun h ↦ ?_⟩
+    simp only [mem_inter_iff, mem_iInter, mem_ofPred_eq]
+    refine ⟨fun h ↦ ⟨h ▸ bot_le, fun _ _ ↦ h ▸ bot_le⟩, fun ⟨hi, hk⟩ ↦ ?_⟩
     cases hω : τ ω using WithBot.recBotCoe with
     | bot => rfl
     | coe t =>
       exfalso
       cases t using WithTop.recTopCoe with
-      | top => simpa [hω] using h i le_rfl
+      | top => simp [hω] at hi
       | coe k =>
-        obtain ⟨j, hj⟩ := exists_lt (min k i)
-        have hkj := h j (hj.le.trans (min_le_right _ _))
-        simp only [hω, WithBot.coe_le_coe, WithTop.coe_le_coe] at hkj
-        exact (hj.trans_le (min_le_left _ _)).not_ge hkj
+        have hkg := hk k ⟨ω, hω⟩
+        simp only [hω, WithBot.coe_le_coe, WithTop.coe_le_coe] at hkg
+        exact ((hg k).trans_le (min_le_left _ _)).not_ge hkg
   rw [heq]
-  exact MeasurableSet.iInter fun j ↦ ℱ.mono j.property _ (hτ.measurableSet_le j)
+  exact (hτ.measurableSet_le i).inter (.biInter hT fun k _ ↦
+    ℱ.mono ((hg k).le.trans (min_le_right _ _)) _ (hτ.measurableSet_le (g k)))
 
-/-- On a countable time set without a least element, forgetting the value `−∞` of a two-sided
-stopping time (replacing it by `+∞`) gives a stopping time with values in `WithTop ι`. -/
-theorem IsTwoSidedStoppingTime.isStoppingTime_unbotD_top (hτ : IsTwoSidedStoppingTime ℱ τ) :
-    IsStoppingTime ℱ (fun ω ↦ (τ ω).unbotD ⊤) := by
+/-- For a two-sided stopping time with countable range on a time set without a least element,
+forgetting the value `−∞` (replacing it by `+∞`) gives a stopping time with values in
+`WithTop ι`. -/
+theorem IsTwoSidedStoppingTime.isStoppingTime_unbotD_top (hτ : IsTwoSidedStoppingTime ℱ τ)
+    (hc : (range τ).Countable) : IsStoppingTime ℱ (fun ω ↦ (τ ω).unbotD ⊤) := by
   intro i
   have heq : {ω | (τ ω).unbotD ⊤ ≤ (i : WithTop ι)} =
       {ω | τ ω ≤ ((i : WithTop ι) : WithBot (WithTop ι))} \ {ω | τ ω = ⊥} := by
     ext ω
     cases h : τ ω using WithBot.recBotCoe <;> simp [h]
   rw [heq]
-  exact (hτ.measurableSet_le i).diff (hτ.measurableSet_eq_bot i)
+  exact (hτ.measurableSet_le i).diff (hτ.measurableSet_eq_bot hc i)
 
-end CountableNoMin
+end NoMinOrder
 
 end LinearOrder
-
-section Int
-
-variable {ℱ : Filtration ℤ m} {τ : Ω → WithBot (WithTop ℤ)} {u : Ω → E} {f : ℤ → Ω → E}
-
-/-- For integer time, `{k + 1 ≤ τ}` is known at time `k`: the stopped path moves between `k` and
-`k + 1` on an `ℱ k`-measurable event. -/
-theorem IsTwoSidedStoppingTime.measurableSet_add_one_le (hτ : IsTwoSidedStoppingTime ℱ τ)
-    (k : ℤ) :
-    MeasurableSet[ℱ k] {ω | (((k + 1 : ℤ) : WithTop ℤ) : WithBot (WithTop ℤ)) ≤ τ ω} := by
-  have heq : {ω | (((k + 1 : ℤ) : WithTop ℤ) : WithBot (WithTop ℤ)) ≤ τ ω} =
-      {ω | ((k : WithTop ℤ) : WithBot (WithTop ℤ)) < τ ω} := by
-    ext ω
-    simp only [mem_ofPred_eq]
-    cases τ ω using WithBot.recBotCoe with
-    | bot => simp only [le_bot_iff, WithBot.coe_ne_bot, not_lt_bot]
-    | coe t =>
-      rw [WithBot.coe_le_coe, WithBot.coe_lt_coe]
-      cases t using WithTop.recTopCoe with
-      | top => simp only [le_top, WithTop.coe_lt_top]
-      | coe j =>
-        rw [WithTop.coe_le_coe, WithTop.coe_lt_coe]
-        omega
-  rw [heq]
-  exact hτ.measurableSet_lt k
-
-/-- The increment of a stopped path at time `k` is the increment of the process on `{k ≤ τ}` and
-zero elsewhere. -/
-theorem stoppedPath_sub_stoppedPath_sub_one [AddGroup E] (k : ℤ) :
-    stoppedPath τ u f k - stoppedPath τ u f (k - 1) =
-      {ω | ((k : WithTop ℤ) : WithBot (WithTop ℤ)) ≤ τ ω}.indicator (f k - f (k - 1)) := by
-  ext ω
-  by_cases hk : ((k : WithTop ℤ) : WithBot (WithTop ℤ)) ≤ τ ω
-  · have hk1 : (((k - 1 : ℤ) : WithTop ℤ) : WithBot (WithTop ℤ)) ≤ τ ω :=
-      le_trans (WithBot.coe_le_coe.2 (WithTop.coe_le_coe.2 (Int.sub_le_self k zero_le_one))) hk
-    rw [Pi.sub_apply, indicator_of_mem hk, stoppedPath_of_le hk, stoppedPath_of_le hk1,
-      Pi.sub_apply]
-  · rw [Pi.sub_apply, indicator_of_notMem hk]
-    cases hω : τ ω using WithBot.recBotCoe with
-    | bot => rw [stoppedPath_of_eq_bot hω, stoppedPath_of_eq_bot hω, sub_self]
-    | coe t =>
-      cases t using WithTop.recTopCoe with
-      | top => simp [hω] at hk
-      | coe j =>
-        have hjk : j < k := by simpa [hω] using hk
-        rw [stoppedPath_of_eq_of_le hω hjk.le, stoppedPath_of_eq_of_le hω (by omega), sub_self]
-
-/-- The increment of a started path `f - f^τ` at time `k` is the increment of the process on
-`{τ < k}` and zero elsewhere. -/
-theorem sub_stoppedPath_sub_sub_stoppedPath_sub_one [AddCommGroup E] (k : ℤ) :
-    (f k - stoppedPath τ u f k) - (f (k - 1) - stoppedPath τ u f (k - 1)) =
-      {ω | τ ω < ((k : WithTop ℤ) : WithBot (WithTop ℤ))}.indicator (f k - f (k - 1)) := by
-  rw [sub_sub_sub_comm, stoppedPath_sub_stoppedPath_sub_one, ← indicator_compl, compl_ofPred]
-  simp only [not_le]
-
-end Int
 
 end TauCeti
 
@@ -333,22 +325,16 @@ namespace MeasureTheory
 open TauCeti
 
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} [LinearOrder ι] {ℱ : Filtration ι m}
-  {τ : Ω → WithBot (WithTop ι)} {u : Ω → E} {f : ι → Ω → E}
+  {τ : Ω → WithBot (WithTop ι)} {u : Ω → E} {f : ι → Ω → E} [TopologicalSpace E]
 
-/-- A Mathlib stopping time, viewed as a two-sided time that is never `⊥`, is a two-sided stopping
-time. -/
-theorem IsStoppingTime.isTwoSidedStoppingTime_coe {σ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ) :
-    IsTwoSidedStoppingTime ℱ (fun ω ↦ (σ ω : WithBot (WithTop ι))) := fun i ↦ by
-  simpa only [WithBot.coe_le_coe] using hσ.measurableSet_le i
-
-variable [Nonempty ι] [Countable ι] [NoMinOrder ι] [TopologicalSpace E]
-
-/-- On a countable time set without a least element, the path of a strongly adapted process
-stopped at a two-sided stopping time is strongly adapted, provided the value used on `{τ = ⊥}`
-is measurable for the tail σ-algebra `⨅ i, ℱ i`. -/
-theorem StronglyAdapted.stoppedPath (hf : StronglyAdapted ℱ f) (hτ : IsTwoSidedStoppingTime ℱ τ)
+/-- For a two-sided stopping time with countable range on a time set without a least element, the
+path of a strongly adapted process stopped at it is strongly adapted, provided the value used on
+`{τ = ⊥}` is measurable for the tail σ-algebra `⨅ i, ℱ i`. -/
+theorem StronglyAdapted.stoppedPath [NoMinOrder ι] (hf : StronglyAdapted ℱ f)
+    (hτ : IsTwoSidedStoppingTime ℱ τ) (hc : (range τ).Countable)
     (hu : StronglyMeasurable[⨅ i, ℱ i] u) : StronglyAdapted ℱ (TauCeti.stoppedPath τ u f) := by
   intro i
+  have : Nonempty ι := ⟨i⟩
   classical
   have heq : TauCeti.stoppedPath τ u f i =
       {ω | τ ω = ⊥}.piecewise u (MeasureTheory.stoppedProcess f (fun ω ↦ (τ ω).unbotD ⊤) i) := by
@@ -357,52 +343,35 @@ theorem StronglyAdapted.stoppedPath (hf : StronglyAdapted ℱ f) (hτ : IsTwoSid
     · rw [piecewise_eq_of_mem _ _ _ h, stoppedPath_of_eq_bot h]
     · rw [piecewise_eq_of_notMem _ _ _ h, stoppedPath_of_ne_bot h]
   rw [heq]
-  exact (hu.mono (iInf_le _ i)).piecewise (hτ.measurableSet_eq_bot i)
-    (hf.stoppedProcess_of_countable_range hτ.isStoppingTime_unbotD_top (to_countable _) i)
+  exact (hu.mono (iInf_le _ i)).piecewise (hτ.measurableSet_eq_bot hc i)
+    (hf.stoppedProcess_of_countable_range (hτ.isStoppingTime_unbotD_top hc)
+      (by rw [range_comp']; exact hc.image _) i)
 
-omit [NoMinOrder ι] in
-/-- On a countable time set, the limit `limUnder atBot (f · ω)` of a strongly adapted process as
-time tends to `−∞`, with its junk value where the limit does not exist, is measurable for the tail
-σ-algebra `⨅ i, ℱ i`. -/
-theorem StronglyAdapted.stronglyMeasurable_limUnder_atBot [Nonempty E]
-    [TopologicalSpace.IsCompletelyMetrizableSpace E] (hf : StronglyAdapted ℱ f) :
-    StronglyMeasurable[⨅ i, ℱ i] (fun ω ↦ limUnder atBot (f · ω)) := by
-  -- Before time `i` the process is `ℱ i`-measurable, and only those times matter at `−∞`.
-  have h (i : ι) : StronglyMeasurable[ℱ i] (fun ω ↦ limUnder atBot (f · ω)) := by
-    have heq : (fun ω ↦ limUnder atBot (f · ω)) =
-        fun ω ↦ limUnder atBot (fun j ↦ f (min j i) ω) :=
-      funext fun ω ↦ limUnder_congr ((eventually_le_atBot i).mono fun j hj ↦ by
-        simp only [min_eq_left hj])
-    rw [heq]
-    exact @StronglyMeasurable.limUnder _ _ _ (ℱ i) _ _ _ _ _ _ _
-      fun j ↦ (hf (min j i)).mono (ℱ.mono (min_le_right j i))
-  let := TopologicalSpace.upgradeIsCompletelyMetrizable E
-  borelize E
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, (h i).isSeparable_range⟩
-  exact MeasurableSpace.measurableSet_iInf.2 fun j ↦ (h j).measurable hs
-
-omit [Countable ι] [NoMinOrder ι] in
 /-- A stopped path whose supplied value is, almost everywhere on `{τ = ⊥}`, the limit of `f` as
 time tends to `−∞` agrees a.e. with the stopped path that uses the backward limit
 `limUnder atBot (f · ω)` instead. -/
-theorem stoppedPath_ae_eq_stoppedPath_limUnder_atBot [Nonempty E] [T2Space E] {μ : Measure Ω}
+theorem stoppedPath_ae_eq_stoppedPath_limUnder_atBot [Nonempty ι] [Nonempty E] [T2Space E]
+    {μ : Measure Ω}
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (i : ι) :
     TauCeti.stoppedPath τ u f i =ᵐ[μ] TauCeti.stoppedPath τ (fun ω ↦ limUnder atBot (f · ω)) f i :=
   hu.mono fun _ h ↦ stoppedPath_congr_of_eq_bot fun h' ↦ (h h').limUnder_eq.symm
 
-omit [NoMinOrder ι] in
-/-- On a countable time set, the path of a strongly adapted process
-stopped at a two-sided stopping time is a.e. strongly measurable at every time if, almost
-everywhere on `{τ = ⊥}`, the process converges to the supplied value as time tends to `−∞`. -/
+/-- For a two-sided stopping time with countable range, on a time set whose filter `atBot` is
+countably generated, the path of a strongly adapted process with values in a pseudo-metrizable
+space stopped at it is a.e. strongly measurable at every time if, almost everywhere on `{τ = ⊥}`,
+the process converges to the supplied value as time tends to `−∞`. -/
 theorem StronglyAdapted.aestronglyMeasurable_stoppedPath [TopologicalSpace.PseudoMetrizableSpace E]
-    {μ : Measure Ω} (hf : StronglyAdapted ℱ f) (hτ : IsTwoSidedStoppingTime ℱ τ)
+    [(atBot : Filter ι).IsCountablyGenerated] {μ : Measure Ω} (hf : StronglyAdapted ℱ f)
+    (hτ : IsTwoSidedStoppingTime ℱ τ) (hc : (range τ).Countable)
     (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (i : ι) :
     AEStronglyMeasurable (TauCeti.stoppedPath τ u f i) μ := by
+  have : Nonempty ι := ⟨i⟩
   have hm (a : ι) : AEStronglyMeasurable
-      (MeasureTheory.stoppedProcess f (fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a)) i) μ :=
-    ((hf.stoppedProcess_of_countable_range (hτ.isStoppingTime_max_unbotD a) (to_countable _)
-      i).mono (ℱ.le i)).aestronglyMeasurable
+      (MeasureTheory.stoppedProcess f (fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a)) i) μ := by
+    have hca : (range fun ω ↦ max (a : WithTop ι) ((τ ω).unbotD a)).Countable :=
+      (range_comp' (fun t ↦ max (a : WithTop ι) (t.unbotD a)) τ).symm ▸ hc.image _
+    exact ((hf.stoppedProcess_of_countable_range (hτ.isStoppingTime_max_unbotD a) hca i).mono
+      (ℱ.le i)).aestronglyMeasurable
   exact aestronglyMeasurable_of_tendsto_ae atBot hm
     (hu.mono fun ω hω ↦ tendsto_stoppedProcess_max_unbotD i hω)
 

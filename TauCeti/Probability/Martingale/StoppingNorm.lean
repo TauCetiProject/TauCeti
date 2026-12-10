@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.Probability.Martingale.OptionalSampling
-public import TauCeti.Probability.Process.StoppedValue
+public import TauCeti.Probability.Process.TwoSidedStopping
 
 /-!
 # Norm bounds for stopped and started martingales
@@ -18,15 +18,23 @@ order, optional sampling at a countable-range stopping time between two constant
 every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`.
 
 For an integer-indexed martingale, stopping before a terminal time contracts every `Lᵖ`
-seminorm. The difference of two stopped processes costs at most twice the terminal seminorm;
-this covers starting a martingale, or a stopped martingale, at a stopping time, and the two
-times need not be ordered.
+seminorm (`MeasureTheory.Martingale.eLpNorm_stoppedProcess_le_int`). The measure may be infinite
+and the stopping time, with values in `WithTop ℤ`, need not have a deterministic lower bound. In
+particular, its stopping σ-algebra need not be σ-finite. Lower truncation of the stopping time
+gives bounded optional sampling, and Fatou removes the truncation, including at `p = ∞`.
 
-The measure may be infinite and the stopping time need not have a deterministic lower bound.
-In particular, its stopping σ-algebra need not be σ-finite. Lower truncation of the stopping
-time gives bounded optional sampling, and Fatou removes the truncation, including at `p = ∞`.
-The stopping times take values in `WithTop ℤ`, so they may be unbounded below and no value at
-`−∞` is needed.
+The same holds for two-sided stopping times, which may also equal `−∞`
+(`TauCeti.IsTwoSidedStoppingTime`), and the stopped path `TauCeti.stoppedPath τ u f`, provided
+the value `u` used on `{τ = ⊥}` is the a.e. limit of the martingale at `−∞` there
+(`MeasureTheory.Martingale.eLpNorm_stoppedPath_le`): clamp `τ` below at a deterministic time `a`
+and let `a → −∞`, again by Fatou. The difference of two stopped paths costs at most twice the
+terminal seminorm (`MeasureTheory.Martingale.eLpNorm_stoppedPath_sub_stoppedPath_le`); this
+covers starting a martingale, or a stopped martingale, at a stopping time
+(`MeasureTheory.Martingale.eLpNorm_sub_stoppedPath_le`,
+`MeasureTheory.Martingale.eLpNorm_stoppedPath_sub_stoppedPath_stoppedPath_le`), and the two times
+need not be ordered. A stopping time `σ` with values in `WithTop ℤ` is the two-sided stopping
+time `fun ω ↦ (σ ω : WithBot (WithTop ℤ))` (`TauCeti.isTwoSidedStoppingTime_coe_iff`), whose
+stopped path is `MeasureTheory.stoppedProcess f σ` (`TauCeti.stoppedPath_coe`).
 
 ## References
 
@@ -38,7 +46,7 @@ public section
 
 noncomputable section
 
-open Filter Set
+open Filter Set TauCeti
 open scoped ENNReal Topology
 
 namespace MeasureTheory
@@ -117,53 +125,82 @@ theorem Martingale.eLpNorm_stoppedProcess_le_int (hf : Martingale f ℱ μ)
   exact hf.eLpNorm_stoppedValue_le_of_le_const_int ((isStoppingTime_const ℱ s).min hτ)
     (fun ω ↦ (min_le_left _ _).trans (WithTop.coe_le_coe.mpr hst)) hp
 
-/-- Only the terminal value of an integer-indexed martingale needs to lie in `Lᵖ` to obtain
-`Lᵖ` membership of its stopped process at earlier times, for `1 ≤ p ≤ ∞`. -/
-theorem Martingale.memLp_stoppedProcess_int (hf : Martingale f ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) (hst : s ≤ t) (hp : 1 ≤ p) (hft : MemLp (f t) p μ) :
-    MemLp (stoppedProcess f τ s) p μ := by
-  rw [stoppedProcess_eq_stoppedValue]
-  exact hf.memLp_stoppedValue_of_le_const_int ((isStoppingTime_const ℱ s).min hτ)
-    (fun ω ↦ (min_le_left _ _).trans (WithTop.coe_le_coe.mpr hst)) hp hft
+end Int
 
-/-- The difference of two stopped processes of an integer-indexed martingale at time `s ≤ t` has
-`Lᵖ` seminorm at most twice the terminal seminorm, for `1 ≤ p ≤ ∞`. The two stopping times
-need not be ordered. -/
-theorem Martingale.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int
-    (hf : Martingale f ℱ μ) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+section TwoSided
+
+variable {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} {u : Ω → E}
+  {τ σ : Ω → WithBot (WithTop ℤ)} {s t : ℤ} {p : ℝ≥0∞}
+
+/-- Stopping an integer-indexed martingale at a two-sided stopping time contracts every `Lᵖ`
+seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used on `{τ = ⊥}` is the a.e. limit of the
+martingale at `−∞` there. The measure may be infinite. -/
+theorem Martingale.eLpNorm_stoppedPath_le (hf : Martingale f ℱ μ)
+    (hτ : IsTwoSidedStoppingTime ℱ τ)
+    (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (hst : s ≤ t)
+    (hp : 1 ≤ p) : eLpNorm (stoppedPath τ u f s) p μ ≤ eLpNorm (f t) p μ := by
+  have hρ (a : ℤ) := hτ.isStoppingTime_max_unbotD a
+  exact Lp.eLpNorm_le_of_ae_tendsto (u := atBot)
+    (.of_forall fun a ↦ hf.eLpNorm_stoppedProcess_le_int (hρ a) hst hp)
+    (fun a ↦ ((hf.stronglyAdapted.stoppedProcess_of_countable_range (hρ a) (to_countable _)
+      s).mono (ℱ.le s)).aestronglyMeasurable)
+    (hf.stronglyAdapted.aestronglyMeasurable_stoppedPath hτ (to_countable _) hu s)
+    (hu.mono fun _ hω ↦ tendsto_stoppedProcess_max_unbotD s hω)
+
+/-- A terminal `Lᵖ` bound gives `Lᵖ` membership of the path stopped at a two-sided stopping time
+at every earlier time, `1 ≤ p ≤ ∞`, provided the value `u` used on `{τ = ⊥}` is the a.e. limit of
+the martingale at `−∞` there. -/
+theorem Martingale.memLp_stoppedPath (hf : Martingale f ℱ μ) (hτ : IsTwoSidedStoppingTime ℱ τ)
+    (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (hst : s ≤ t)
+    (hp : 1 ≤ p) (hft : MemLp (f t) p μ) : MemLp (stoppedPath τ u f s) p μ :=
+  memLp_iff.2 ((hf.eLpNorm_stoppedPath_le hτ hu hst hp).trans_lt hft.eLpNorm_lt_top)
+
+/-- The difference of the paths of an integer-indexed martingale stopped at two two-sided
+stopping times has `Lᵖ` seminorm at most twice the terminal seminorm, `1 ≤ p ≤ ∞`, provided the
+value `u` used on `{τ = ⊥} ∪ {σ = ⊥}` is the a.e. limit of the martingale at `−∞` there. The two
+times need not be ordered. -/
+theorem Martingale.eLpNorm_stoppedPath_sub_stoppedPath_le (hf : Martingale f ℱ μ)
+    (hτ : IsTwoSidedStoppingTime ℱ τ) (hσ : IsTwoSidedStoppingTime ℱ σ)
+    (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ ∨ σ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω)))
     (hst : s ≤ t) (hp : 1 ≤ p) :
-    eLpNorm (stoppedProcess f τ s - stoppedProcess f σ s) p μ ≤ 2 * eLpNorm (f t) p μ :=
+    eLpNorm (stoppedPath τ u f s - stoppedPath σ u f s) p μ ≤ 2 * eLpNorm (f t) p μ :=
   calc
-    eLpNorm (stoppedProcess f τ s - stoppedProcess f σ s) p μ
-        ≤ eLpNorm (stoppedProcess f τ s) p μ + eLpNorm (stoppedProcess f σ s) p μ :=
+    eLpNorm (stoppedPath τ u f s - stoppedPath σ u f s) p μ
+        ≤ eLpNorm (stoppedPath τ u f s) p μ + eLpNorm (stoppedPath σ u f s) p μ :=
       eLpNorm_sub_le hp
     _ ≤ eLpNorm (f t) p μ + eLpNorm (f t) p μ :=
-      add_le_add (hf.eLpNorm_stoppedProcess_le_int hτ hst hp)
-        (hf.eLpNorm_stoppedProcess_le_int hσ hst hp)
+      add_le_add (hf.eLpNorm_stoppedPath_le hτ (hu.mono fun _ h h' ↦ h (.inl h')) hst hp)
+        (hf.eLpNorm_stoppedPath_le hσ (hu.mono fun _ h h' ↦ h (.inr h')) hst hp)
     _ = 2 * eLpNorm (f t) p μ := (two_mul _).symm
 
-/-- Starting an integer-indexed martingale at a stopping time costs at most twice its terminal
-`Lᵖ` seminorm, for `1 ≤ p ≤ ∞`. -/
-theorem Martingale.eLpNorm_sub_stoppedProcess_le_int (hf : Martingale f ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) (hst : s ≤ t) (hp : 1 ≤ p) :
-    eLpNorm (f s - stoppedProcess f τ s) p μ ≤ 2 * eLpNorm (f t) p μ := by
+/-- Starting an integer-indexed martingale at a two-sided stopping time costs at most twice its
+terminal `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used on `{σ = ⊥}` is the a.e. limit
+of the martingale at `−∞` there. -/
+theorem Martingale.eLpNorm_sub_stoppedPath_le (hf : Martingale f ℱ μ)
+    (hσ : IsTwoSidedStoppingTime ℱ σ)
+    (hu : ∀ᵐ ω ∂μ, σ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (hst : s ≤ t)
+    (hp : 1 ≤ p) : eLpNorm (f s - stoppedPath σ u f s) p μ ≤ 2 * eLpNorm (f t) p μ := by
   -- Stopping at the constant time `s` leaves the value at time `s` unchanged.
-  have hs : stoppedProcess f (fun _ ↦ (s : WithTop ℤ)) s = f s := by
-    ext ω
-    simp [stoppedProcess]
-  simpa only [hs] using
-    hf.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int (isStoppingTime_const ℱ s) hτ hst hp
+  have hs : stoppedPath (fun _ ↦ ((s : WithTop ℤ) : WithBot (WithTop ℤ))) u f s = f s :=
+    funext fun _ ↦ stoppedPath_of_le le_rfl
+  simpa only [hs] using hf.eLpNorm_stoppedPath_sub_stoppedPath_le
+    (isTwoSidedStoppingTime_const ℱ ((s : WithTop ℤ) : WithBot (WithTop ℤ))) hσ
+    (hu.mono fun _ h h' ↦ h (h'.resolve_left WithBot.coe_ne_bot)) hst hp
 
-/-- Starting a stopped martingale has `Lᵖ` seminorm at most twice the original terminal
-seminorm. There is no ordering assumption between the stopping and starting times. -/
-theorem Martingale.eLpNorm_stoppedProcess_sub_stoppedProcess_stoppedProcess_le_int
-    (hf : Martingale f ℱ μ) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+/-- Starting a stopped path of an integer-indexed martingale at a second two-sided stopping time
+costs at most twice the original terminal `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, provided the value `u` used
+on `{τ = ⊥} ∪ {σ = ⊥}` is the a.e. limit of the martingale at `−∞` there. The two times need not
+be ordered. -/
+theorem Martingale.eLpNorm_stoppedPath_sub_stoppedPath_stoppedPath_le (hf : Martingale f ℱ μ)
+    (hτ : IsTwoSidedStoppingTime ℱ τ) (hσ : IsTwoSidedStoppingTime ℱ σ)
+    (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ ∨ σ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω)))
     (hst : s ≤ t) (hp : 1 ≤ p) :
-    eLpNorm (stoppedProcess f τ s - stoppedProcess (stoppedProcess f τ) σ s) p μ ≤
+    eLpNorm (stoppedPath τ u f s - stoppedPath σ u (stoppedPath τ u f) s) p μ ≤
       2 * eLpNorm (f t) p μ := by
-  rw [stoppedProcess_stoppedProcess]
-  exact hf.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int hτ (hσ.min hτ) hst hp
+  rw [stoppedPath_stoppedPath]
+  exact hf.eLpNorm_stoppedPath_sub_stoppedPath_le hτ (hσ.min hτ)
+    (hu.mono fun _ h h' ↦ h (h'.elim .inl fun h'' ↦ (min_eq_bot.1 h'').symm)) hst hp
 
-end Int
+end TwoSided
 
 end MeasureTheory
