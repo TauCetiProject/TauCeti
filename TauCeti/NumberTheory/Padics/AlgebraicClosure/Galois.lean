@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.NumberTheory.Padics.Complex.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.FieldTheory.Galois.IsometricAction

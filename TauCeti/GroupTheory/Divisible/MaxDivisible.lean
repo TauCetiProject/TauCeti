@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import TauCeti.GroupTheory.Divisible.DivisibleSubgroup
 public import TauCeti.GroupTheory.Divisible.Splitting
 public import Mathlib.GroupTheory.Exponent
 
@@ -21,10 +22,11 @@ abelian groups are injective `ℤ`-modules, every divisible subgroup is a direct
 `A ≃+ Div(A) × (A ⧸ Div(A))` noncanonically.
 
 The maximal divisible subgroup is the part of an abelian group that is invisible to finite
-coefficients and to completions: it lies in `⋂_{m ≥ 1} m A`. The file isolates the criterion
-used to identify it in computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
-`k ≠ 0`, then `w A = Div(A) = ⋂_{m ≥ 1} m A`, and if moreover `A ⧸ w A` is cyclic of order `w`
-then `A ≃+ Div(A) × ℤ/w`.
+coefficients and to completions: it lies in the subgroup `div A = ⋂_{m ≥ 1} m A`
+(`TauCeti.AddCommGroup.divisibleSubgroup`). The file isolates the criterion used to identify it in
+computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every `k ≠ 0`, then
+`w A = Div(A) = div A`, and if moreover `A ⧸ w A` is cyclic of order `w` then
+`A ≃+ Div(A) × ℤ/w`.
 
 ## Main definitions
 
@@ -40,9 +42,9 @@ then `A ≃+ Div(A) × ℤ/w`.
 * `TauCeti.AddCommGroup.map_maxDivisible_le`: functoriality under additive homomorphisms.
 * `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_exponentExists`: a group of bounded exponent, in
   particular a finite group, is reduced.
-* `TauCeti.AddCommGroup.maxDivisible_le_iInf_range_nsmul`: `Div(A) ≤ ⋂_{m ≥ 1} m A`.
+* `TauCeti.AddCommGroup.maxDivisible_le_divisibleSubgroup`: `Div(A) ≤ div A = ⋂_{m ≥ 1} m A`.
 * `TauCeti.AddCommGroup.range_nsmul_eq_maxDivisible`,
-  `TauCeti.AddCommGroup.maxDivisible_eq_iInf_range_nsmul`: the stabilization criterion.
+  `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
 * `TauCeti.AddCommGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: the splitting
   `A ≃+ Div(A) × ℤ/w` under the stabilization criterion with cyclic quotient.
 
@@ -139,6 +141,10 @@ theorem mem_maxDivisible_iff {x : A} :
 theorem exists_mem_maxDivisible_nsmul_eq {x : A} (hx : x ∈ maxDivisible A) {n : ℕ} (hn : n ≠ 0) :
     ∃ y ∈ maxDivisible A, n • y = x :=
   isDivisible_def.mp (isDivisible_maxDivisible A) n hn x hx
+
+/-- The maximal divisible subgroup is contained in `div A = ⋂_{m ≥ 1} m A`. -/
+theorem maxDivisible_le_divisibleSubgroup : maxDivisible A ≤ divisibleSubgroup A :=
+  le_divisibleSubgroup fun _ hx _ hn ↦ (exists_mem_maxDivisible_nsmul_eq hx hn).imp fun _ hy ↦ hy.2
 
 /-- The maximal divisible subgroup is the whole group exactly when the group is divisible. -/
 theorem maxDivisible_eq_top_iff :
@@ -247,12 +253,9 @@ section Exponent
 
 /-- An abelian group of bounded exponent has no nonzero divisible subgroup. -/
 theorem maxDivisible_eq_bot_of_exponentExists (h : AddMonoid.ExponentExists A) :
-    maxDivisible A = ⊥ := by
-  rw [eq_bot_iff]
-  intro x hx
-  obtain ⟨y, -, rfl⟩ := exists_mem_maxDivisible_nsmul_eq hx
-    (AddMonoid.exponent_ne_zero.2 h)
-  exact (mem_bot).2 (AddMonoid.exponent_nsmul_eq_zero y)
+    maxDivisible A = ⊥ :=
+  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans
+    (divisibleSubgroup_eq_bot_of_exponentExists h).le
 
 /-- A finite abelian group has no nonzero divisible subgroup. -/
 @[simp]
@@ -265,13 +268,8 @@ section Multiples
 
 /-- The maximal divisible subgroup is contained in every subgroup `n A` with `n ≠ 0`. -/
 theorem maxDivisible_le_range_nsmul {n : ℕ} (hn : n ≠ 0) :
-    maxDivisible A ≤ (nsmulAddMonoidHom (α := A) n).range := fun _ hx ↦
-  (exists_mem_maxDivisible_nsmul_eq hx hn).imp fun _ hy ↦ hy.2
-
-/-- The maximal divisible subgroup is contained in `⋂_{m ≥ 1} m A`. -/
-theorem maxDivisible_le_iInf_range_nsmul :
-    maxDivisible A ≤ ⨅ n : {n : ℕ // 0 < n}, (nsmulAddMonoidHom (α := A) n.val).range :=
-  le_iInf fun n ↦ maxDivisible_le_range_nsmul n.property.ne'
+    maxDivisible A ≤ (nsmulAddMonoidHom (α := A) n).range :=
+  maxDivisible_le_divisibleSubgroup.trans (divisibleSubgroup_le_range_nsmul hn)
 
 /-- **Stabilization criterion.** If `w A ≤ (w k) A` for every `k ≠ 0`, then `w A` is
 divisible. -/
@@ -294,14 +292,14 @@ theorem range_nsmul_eq_maxDivisible {w : ℕ} (hw : w ≠ 0)
   le_antisymm (isDivisible_range_nsmul h).le_maxDivisible (maxDivisible_le_range_nsmul hw)
 
 /-- **Stabilization criterion.** If `w ≠ 0` and `w A ≤ (w k) A` for every `k ≠ 0`, then the
-maximal divisible subgroup is `⋂_{m ≥ 1} m A`. -/
-theorem maxDivisible_eq_iInf_range_nsmul {w : ℕ} (hw : w ≠ 0)
+maximal divisible subgroup is `div A = ⋂_{m ≥ 1} m A`. -/
+theorem maxDivisible_eq_divisibleSubgroup {w : ℕ} (hw : w ≠ 0)
     (h : ∀ k : ℕ, k ≠ 0 →
       (nsmulAddMonoidHom (α := A) w).range ≤ (nsmulAddMonoidHom (α := A) (w * k)).range) :
-    maxDivisible A = ⨅ n : {n : ℕ // 0 < n}, (nsmulAddMonoidHom (α := A) n.val).range := by
-  refine le_antisymm maxDivisible_le_iInf_range_nsmul ?_
+    maxDivisible A = divisibleSubgroup A := by
+  refine le_antisymm maxDivisible_le_divisibleSubgroup ?_
   rw [← range_nsmul_eq_maxDivisible hw h]
-  exact iInf_le_of_le ⟨w, Nat.pos_of_ne_zero hw⟩ le_rfl
+  exact divisibleSubgroup_le_range_nsmul hw
 
 /-- **Splitting off a cyclic quotient.** If `w ≠ 0`, `w A ≤ (w k) A` for every `k ≠ 0`, and
 `A ⧸ w A` is cyclic of order `w`, then `A ≃+ Div(A) × ℤ/w`, noncanonically. -/
@@ -321,12 +319,8 @@ section Examples
 
 /-- The integers are reduced: `Div(ℤ) = 0`. -/
 @[simp]
-theorem maxDivisible_int : maxDivisible ℤ = ⊥ := by
-  rw [eq_bot_iff]
-  intro x hx
-  obtain ⟨y, -, hy⟩ := exists_mem_maxDivisible_nsmul_eq hx (Nat.add_one_ne_zero x.natAbs)
-  rw [nsmul_eq_mul] at hy
-  exact mem_bot.2 <| Int.eq_zero_of_dvd_of_natAbs_lt_natAbs ⟨y, hy.symm⟩ (by omega)
+theorem maxDivisible_int : maxDivisible ℤ = ⊥ :=
+  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans divisibleSubgroup_int.le
 
 end Examples
 

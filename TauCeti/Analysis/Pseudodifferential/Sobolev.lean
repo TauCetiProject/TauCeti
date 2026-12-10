@@ -124,6 +124,8 @@ families of operators.
   `TauCeti.Symbol.exists_norm_quantizeSobolev_le_sum_seminorm`: the decay of `â` and the operator
   norm of `Op(a)` are bounded by finitely many seminorms of the position derivatives of `a`,
   uniformly over the symbols vanishing outside a fixed compact set.
+  `TauCeti.Symbol.exists_forall_norm_quantizeSobolev_le` turns uniform seminorm bounds on a
+  family of such symbols into a uniform operator-norm bound.
 * `TauCeti.Symbol.quantizeSobolev_add`, `TauCeti.Symbol.quantizeSobolev_smul`,
   `TauCeti.Symbol.quantizeSobolev_sub`, `TauCeti.Symbol.toDistr_quantizeSobolev_sub_apply`:
   linearity of `Op(a)` in the symbol.
@@ -851,6 +853,20 @@ theorem exists_norm_quantizeSobolev_le_sum_seminorm (K : Compacts (CoordinateSpa
   rw [mul_assoc]
   exact norm_quantizeSobolev_le_of_eLpNorm_le ha s (mul_nonneg hD (mul_nonneg hC hP))
     (hE a.coefficient K C' _ a.contDiff_coefficient.continuous K.isCompact hC' haK (h a haK))
+
+/-- **Uniform operator bounds.** If the symbols `a_y` of order `m` all vanish at positions
+outside a fixed compact set `K` and their seminorms `p_{K,α,[]}(a_y)` are bounded uniformly in
+`y`, the operators `Op(a_y) : H^s → H^{s - m}` are bounded uniformly in `y`. -/
+theorem exists_forall_norm_quantizeSobolev_le {Y : Type*} (a : Y → Symbol n V W m)
+    {K : Compacts (CoordinateSpace n)} (haK : ∀ y, ∀ x ∉ K, ∀ ξ, (a y).coefficient (x, ξ) = 0)
+    (ha : ∀ α, BddAbove (Set.range fun y ↦ Symbol.seminorm K α [] (a y))) (s : ℝ) :
+    ∃ M, ∀ y, ‖(a y).quantizeSobolev
+      (hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK y⟩) s‖ ≤ M := by
+  obtain ⟨t, C, hC0, hop⟩ := exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W)
+    (m := m) K s
+  choose B hB using ha
+  refine ⟨C * ∑ α ∈ t, B α, fun y ↦ (hop _ _ (haK y)).trans ?_⟩
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hB α ⟨y, rfl⟩) hC0
 
 /-- **Uniform Sobolev bounds for a bounded family of symbols.** Let `a i` be symbols of order `m`
 whose position-derivative seminorms `p_{K,α,[]}(a i)` on a compact set `K` are bounded uniformly
