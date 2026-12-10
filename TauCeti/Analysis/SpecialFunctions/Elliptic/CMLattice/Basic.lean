@@ -37,6 +37,8 @@ All three conditions depend only on the lattice of the period pair
 ## Main results
 
 * `TauCeti.one_lt_norm_cmOmega`: `|ω| > 1` for `d ≥ 7`.
+* `PeriodPair.IsCMPoint.exists_isIsogeny`: for `b = ω` or `b = conj(ω)`, multiplication by `b`
+  is an isogeny of degree `|b|²` from a lattice with a CM point to itself.
 * `PeriodPair.exists_isCMPoint`: every lattice stable under `ω` has a CM point.
 * `PeriodPair.IsCMPoint.sub_mem_lattice`: for `d ≡ 7 mod 8`, a CM point is unique modulo the
   lattice; CM points exist only for `d ≡ 3 mod 4`
@@ -276,6 +278,19 @@ theorem mul_mem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega
     (hl : l ∈ L.lattice) : b * l ∈ L.lattice := by
   rcases hb with rfl | rfl
   exacts [h.cmOmega_mul_mem hl, h.conj_cmOmega_mul_mem hl]
+
+/-- If `t` is a CM point of `L` and `b` is `ω` or `conj(ω)`, multiplication by `b` is an isogeny
+from `L` to itself of degree `|b|²`. -/
+theorem exists_isIsogeny {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    ∃ M : ℕ, ZLattice.IsIsogeny L.lattice L.lattice b M ∧ (M : ℝ) = Complex.normSq b := by
+  obtain ⟨M, hM⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
+    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    exact h.mul_mem hb hl
+  refine ⟨M, hM, ?_⟩
+  have := hM.norm_sq_mul_covolume
+  rw [Complex.sq_norm] at this
+  exact (mul_right_cancel₀ (ZLattice.covolume_pos _ _).ne' this).symm
 
 /-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
 theorem mul_notMem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :

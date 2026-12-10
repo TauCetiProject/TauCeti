@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.ConjugateSection
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The Taylor series of the theta function of a conjugate CM lattice
@@ -36,8 +37,8 @@ and vanishes at the zeros of `z ↦ θ'(σ(a) z)`, which are simple. Both are th
 degree `N` of `L'`, so `B` is a multiple of `z ↦ θ'(σ(a) z)`, and comparing values at `0` gives
 equality; this gives `Q(σ(a) X) = Q ^ N`. For `a = ω` the degree is `N = |ω|²`. If `Q ≠ 1`, let
 `X ^ n` be the lowest term of `Q - 1`; comparing coefficients of `X ^ n` in
-`Q(ω X) - 1 = Q ^ N - 1` gives `ω ^ n = |ω|²`, so `n = 2` as `|ω| > 1`, and then `ω` is real,
-which is false.
+`Q(ω X) - 1 = Q ^ N - 1` gives `ω ^ n = |ω|²` (`PowerSeries.eq_one_of_rescale_eq_pow`), so `n = 2`
+as `|ω| > 1`, and then `ω` is real, which is false.
 
 ## References
 
@@ -114,38 +115,26 @@ theorem taylorSeries_translatedTheta_eq_map (hC : L.IsCMLattice d t a₁) (hd : 
   set Θ := PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries (L.translatedTheta t) 0)
   set Q := taylorSeries (L'.translatedTheta t') 0 * Θ⁻¹ with hQdef
   suffices hQ : Q = 1 by rw [← one_mul Θ, ← hQ, hQdef, mul_assoc, hΘ, mul_one]
-  by_contra hne
-  obtain ⟨n, W, hW, hfac⟩ := WfDvdMonoid.max_power_factor (sub_ne_zero.2 hne)
-    PowerSeries.irreducible_X
   set ω := cmOmega d
   -- `z ↦ ω z` is an isogeny of degree `N = |ω|²` of `L` and of `L'`.
   obtain ⟨N, hN, hNω⟩ := hC.isCMPoint.exists_isIsogeny (.inl rfl)
   obtain ⟨N', hN', hN'ω⟩ := hC'.isCMPoint.exists_isIsogeny (.inl rfl)
-  rw [show N' = N by exact_mod_cast hN'ω.trans hNω.symm] at hN'
+  have hNN : N' = N := by exact_mod_cast hN'ω.trans hNω.symm
+  rw [hNN] at hN'
   have hNωC : (N : ℂ) = ω * (starRingEnd ℂ) ω := by
     rw [Complex.mul_conj, ← hNω, Complex.ofReal_natCast]
   have hrescale := hC.rescale_taylorSeries_translatedTheta_mul_inv_map_eq_pow hd σ hC' hN
     (by simp [Complex.ext_iff]) (by rwa [hσ])
   rw [hσ] at hrescale
-  -- Compare the coefficients of `X ^ n` in `Q(ω X) - 1 = (Q - 1) ∑_{i < N} Q ^ i`.
-  have hseries : PowerSeries.rescale ω (PowerSeries.X ^ n * W) =
-      PowerSeries.X ^ n * (W * ∑ i ∈ Finset.range N, Q ^ i) := by
-    rw [← mul_assoc, ← hfac, mul_geom_sum, map_sub, map_one, hrescale]
   have hQ0 : PowerSeries.constantCoeff Q = 1 := by
     have hΘ0 : PowerSeries.constantCoeff Θ = 1 := by
       simp [Θ, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
         L.translatedTheta_zero hC.isNormalizedPointed.notMem]
     simp [Q, hΘ0, constantCoeff_taylorSeries,
       L'.translatedTheta_zero hC'.isNormalizedPointed.notMem]
-  have hcoeff := congrArg (PowerSeries.coeff n) hseries
-  rw [PowerSeries.coeff_rescale] at hcoeff
-  simp only [PowerSeries.coeff_X_pow_mul', le_refl, ite_true,
-    Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, map_mul, map_sum, map_pow, hQ0,
-    one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one] at hcoeff
-  have hW0 : PowerSeries.constantCoeff W ≠ 0 := mt PowerSeries.X_dvd_iff.2 hW
-  have hpow : ω ^ n = ω * (starRingEnd ℂ) ω :=
-    by rw [← hNωC]; exact mul_right_cancel₀ hW0 (hcoeff.trans (mul_comm _ _))
-  -- Taking norms, `n = 2` as `|ω| > 1`; then `ω = conj ω`, which is false.
+  refine PowerSeries.eq_one_of_rescale_eq_pow (fun n hn hpow ↦ ?_) hQ0 hrescale
+  -- If `ω ^ n = |ω|²`, taking norms gives `n = 2` as `|ω| > 1`; then `ω = conj ω`, false.
+  rw [hNωC] at hpow
   have hnorm : 1 < ‖ω‖ := TauCeti.one_lt_norm_cmOmega (by omega)
   obtain rfl : n = 2 := pow_right_injective₀ (by positivity) hnorm.ne' (by
     simp only [← norm_pow, hpow, norm_mul, Complex.norm_conj, sq])
@@ -153,7 +142,8 @@ theorem taylorSeries_translatedTheta_eq_map (hC : L.IsCMLattice d t a₁) (hd : 
   have hreal : (starRingEnd ℂ) ω = ω := (mul_left_cancel₀ hω0 (by rw [← hpow, sq])).symm
   have him := congrArg Complex.im hreal
   simp only [Complex.conj_im, ω, im_cmOmega] at him
-  have : (0 : ℝ) < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast (show 0 < d by omega))
+  have hdpos : 0 < d := by omega
+  have : (0 : ℝ) < √(d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hdpos)
   linarith
 
 /-- **Monomial sections of a conjugate CM lattice.** Under the hypotheses of
