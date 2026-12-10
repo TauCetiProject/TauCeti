@@ -375,7 +375,8 @@ theorem seminormalDiagonal_injective
   simp only [seminormalPiEquiv_seminormalDiagonal] at hblock
   exact congrFun (diagonal_injective hblock) U
 
-private theorem seminormalDiagonal_additiveContent
+/-- The diagonal function of the additive content of a label is its Jucys–Murphy element. -/
+theorem seminormalDiagonal_additiveContent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
     (i : Fin n) :
     seminormalDiagonal hn (fun t => additiveContent ((q : K) ^ 2) (labelContent t.2.toTableau
@@ -424,6 +425,13 @@ noncomputable def seminormalPathIdempotent
     (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     TypeAHeckeAlgebra K q n :=
   seminormalDiagonal hn (Pi.single t 1)
+
+/-- The path idempotent is the diagonal function supported at its tableau. -/
+theorem seminormalPathIdempotent_def
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalPathIdempotent hn t = seminormalDiagonal hn (Pi.single t 1) :=
+  (rfl)
 
 /-- In each seminormal block a path idempotent is diagonal, with a single entry `1`
 in the selected path's block and zero elsewhere. -/
@@ -502,6 +510,39 @@ theorem sum_seminormalPathIdempotent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
     ∑ t, seminormalPathIdempotent hn t = 1 :=
   (completeOrthogonalIdempotents_seminormalPathIdempotent hn).complete
+
+/-- The sum of the paths of a fixed shape is the identity in that split block and zero in
+every other block. -/
+theorem seminormalPiEquiv_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    seminormalPiEquiv hn (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) = Pi.single μ 1 := by
+  classical
+  rw [map_sum]
+  funext ν
+  simp only [Finset.sum_apply, seminormalPiEquiv_seminormalPathIdempotent]
+  by_cases h : ν = μ
+  · subst ν
+    ext a b
+    simp [diagonal_apply, Matrix.one_apply]
+  · ext a b
+    simp [h]
+
+/-- The sum of the path idempotents of a fixed shape commutes with every algebra element. -/
+theorem commute_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (x : TypeAHeckeAlgebra K q n) :
+    Commute (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) x := by
+  classical
+  rw [commute_iff_eq]
+  apply (seminormalPiEquiv hn).injective
+  simp only [map_mul, seminormalPiEquiv_sum_seminormalPathIdempotent]
+  funext ν
+  simp only [Pi.mul_apply]
+  by_cases h : ν = μ
+  · subst ν
+    simp only [Pi.single_eq_same, one_mul, mul_one]
+  · simp only [Pi.single_eq_of_ne h, zero_mul, mul_zero]
 
 /-- Left multiplication by an additive Jucys–Murphy element acts on a path idempotent by
 the additive content of the selected tableau at that label. -/

@@ -50,6 +50,8 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
   points is a morphism of schemes over `Spec R`.
 * `TauCeti.CommAlgCat.over_hom_ext_of_spec`: morphisms of schemes over `Spec R` are determined
   by their affine points.
+* `TauCeti.CommAlgCat.uliftYonedaIsoPointsSheaf`: the sheaf represented by an `R`-algebra `B` is
+  the sheaf of points of `Spec B`.
 * `TauCeti.CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map`: a morphism
   inducing a locally surjective map of fppf sheaves of points is surjective.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopology`: a faithfully flat, finitely
@@ -408,6 +410,44 @@ theorem surjective_of_isLocallySurjective_pointsSheafFunctor_map
   refine ⟨t.left (h.left z), ?_⟩
   rw [← Scheme.Hom.comp_apply, ← Over.comp_left, ht', Over.comp_left, Scheme.Hom.comp_apply]
   exact Scheme.fromSpecResidueField_apply _ _
+
+variable {R}
+
+/-- **The sheaf represented by an algebra is the sheaf of points of its spectrum.** On the affine
+fppf site, the sheaf represented by an `R`-algebra `B` sends `A` to the algebra maps `B ⟶ A`,
+and the sheaf of points of `Spec B` sends `A` to the morphisms `Spec A ⟶ Spec B` over `Spec R`.
+The relative spectrum functor identifies the two. -/
+noncomputable def uliftYonedaIsoPointsSheaf (B : CommAlgCat.{u} R) :
+    (fppfTopology R).uliftYoneda.{u + 1}.obj (op B) ≅
+      pointsSheaf ((Spec (CommRingCat.of B)).asOver (Spec (CommRingCat.of R))) :=
+  -- Mathlib's `Functor.FullyFaithful.homNatIso` is this comparison with values in `Type u`; the
+  -- sheaves here take values in `Type (u + 1)`, so the components are assembled directly.
+  (fullyFaithfulSheafToPresheaf _ _).preimageIso <| NatIso.ofComponents
+    (fun _ ↦ Equiv.toIso <| Equiv.ulift.trans <|
+      (algSpec.fullyFaithful (R := CommRingCat.of R)).homEquiv.trans Equiv.ulift.symm)
+    (fun _ ↦ by
+      ext ⟨_⟩
+      exact congrArg ULift.up ((algSpec (CommRingCat.of R)).map_comp _ _))
+
+/-- The comparison `uliftYonedaIsoPointsSheaf` sends an algebra map to the morphism of relative
+spectra it induces. -/
+@[simp]
+theorem uliftYonedaIsoPointsSheaf_hom_hom_app_apply (B : CommAlgCat.{u} R)
+    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) (f : A.unop ⟶ op B) :
+    dsimp% (uliftYonedaIsoPointsSheaf B).hom.hom.app A (ULift.up f) =
+      ULift.up ((algSpec (CommRingCat.of R)).map f) :=
+  (rfl)
+
+/-- The inverse of `uliftYonedaIsoPointsSheaf` sends a morphism `Spec A ⟶ Spec B` over `Spec R`
+to the algebra map inducing it. -/
+@[simp]
+theorem uliftYonedaIsoPointsSheaf_inv_hom_app_apply (B : CommAlgCat.{u} R)
+    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (p : (algSpec (CommRingCat.of R)).obj A.unop ⟶
+      (Spec (CommRingCat.of B)).asOver (Spec (CommRingCat.of R))) :
+    dsimp% (uliftYonedaIsoPointsSheaf B).inv.hom.app A (ULift.up p) =
+      ULift.up ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage p) :=
+  (rfl)
 
 end CommAlgCat
 

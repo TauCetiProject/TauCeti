@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
-public import TauCeti.Analysis.Complex.AppellHumbert.Basic
+public import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 
 /-!
 # Theta coordinates along a family of complex points
@@ -43,6 +43,15 @@ vanishing theta function of type `D'` is a system of theta coordinates of type `
   along the same family differ by a nowhere vanishing function.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.mul`: the product with a nowhere vanishing theta
   function of type `D'` is a system of theta coordinates of type `D' + D`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_mem_thetaSpace_sub_forall_eq_mul`: if the
+  `θ_i` have no common zero, the function by which a second system `θ'` of type `D'` differs from
+  `θ` is a theta function of type `D' - D`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_eq_mul_exp_mul`, with
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.riemannForm_eq` and
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.semichar_eq`: over a full lattice in a
+  finite-dimensional space, the types of two such systems have the same Riemann form and the same
+  semicharacter, and
+  `θ' z i = c * exp ((D'.form z z - D.form z z) / 2) * θ z i` for a constant `c ≠ 0`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.of_isSectionLift`,
   `TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_sections`: compatibility with a lift of a
   morphism of schemes, and with a reindexing of the sections, in particular with the choice of a
@@ -52,10 +61,12 @@ vanishing theta function of type `D'` is a system of theta coordinates of type `
 
 * D. Mumford, *Abelian Varieties*, §3, for theta functions as homogeneous coordinates of the
   points of a complex torus in a projective embedding.
-* Compare `New.HasThetaCoords` (`Lib/Shimura/Uniformisation/HolomorphicFamilies`, in the folder
-  `grh` of https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+* Compare `New.HasThetaCoords`, `New.HasThetaCoords.exists_theta_of_isSection` and
+  `New.HasThetaCoords.riemannForm_eq_of_isFrame`
+  (`Lib/Shimura/Uniformisation/HolomorphicFamilies`, in the folder `grh` of
+  https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207,
   Apache 2.0, Copyright 2026 Anthropic, PBC), cited for theta coordinates of a linear system along
-  a family of complex points.
+  a family of complex points and for the comparison of two systems of them.
 -/
 
 public section
@@ -152,6 +163,52 @@ theorem exists_eq_mul (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordi
   · exact ((u z).isUnit.map (Scheme.ΓSpecIso (.of ℂ)).hom.hom).ne_zero
   · have := congrArg (Scheme.ΓSpecIso (.of ℂ)).hom (hu z i)
     simpa only [map_mul, Iso.inv_hom_id_apply] using this
+
+/-- **The multiplier between two systems of theta coordinates is a theta function.** Let `θ` and
+`θ'` be systems of theta coordinates of types `D` and `D'` along the same family for the same
+sections, and suppose that the `θ_i` have no common zero. Then `θ' = u * θ` for a theta function
+`u` of type `D' - D`. -/
+theorem exists_mem_thetaSpace_sub_forall_eq_mul (h : HasThetaCoordinates M s φ D θ)
+    (h' : HasThetaCoordinates M s φ D' θ') (hθ : ∀ z, ∃ i, θ z i ≠ 0) :
+    ∃ u ∈ (D' - D).thetaSpace, ∀ z i, θ' z i = u z * θ z i := by
+  obtain ⟨v, -, hv⟩ := h.exists_eq_mul h'
+  obtain ⟨u, hu, huθ⟩ := AppellHumbertData.exists_mem_thetaSpace_sub_forall_eq_mul
+    h.mem_thetaSpace h'.mem_thetaSpace hθ fun i j z ↦ by rw [hv z j, hv z i]; ring
+  exact ⟨u, hu, fun z i ↦ congrFun (huθ i) z⟩
+
+/-- **Theta coordinates without common zero determine the Riemann form and the semicharacter.**
+Let `L` be a full lattice in a finite-dimensional space `V`, and let `θ` and `θ'` be systems of
+theta coordinates of types `D` and `D'` along the same family for the same sections, such that the
+`θ_i` have no common zero. Then `D` and `D'` have the same Riemann form and the same
+semicharacter, and `θ' z i = c * exp ((D'.form z z - D.form z z) / 2) * θ z i` for a constant
+`c ≠ 0`. The forms `D.form` and `D'.form` themselves may differ. -/
+theorem exists_ne_zero_forall_eq_mul_exp_mul [FiniteDimensional ℂ V] [DiscreteTopology L]
+    [IsZLattice ℝ L] (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordinates M s φ D' θ')
+    (hθ : ∀ z, ∃ i, θ z i ≠ 0) :
+    D.riemannForm = D'.riemannForm ∧ D.semichar = D'.semichar ∧ ∃ c : ℂ, c ≠ 0 ∧
+      ∀ z i, θ' z i = c * Complex.exp ((D'.form z z - D.form z z) / 2) * θ z i := by
+  obtain ⟨v, hv0, hv⟩ := h.exists_eq_mul h'
+  obtain ⟨hE, hχ, c, hc, hcθ⟩ := AppellHumbertData.exists_ne_zero_forall_eq_mul_exp_mul
+    h.mem_thetaSpace h'.mem_thetaSpace hθ
+    (fun z ↦ (hθ z).imp fun i hi ↦ hv z i ▸ mul_ne_zero (hv0 z) hi)
+    fun i j z ↦ by rw [hv z j, hv z i]; ring
+  exact ⟨hE, hχ, c, hc, fun z i ↦ hcθ i z⟩
+
+/-- Over a full lattice in a finite-dimensional space, two systems of theta coordinates along the
+same family for the same sections, the first of them, `θ`, without common zero, have types with
+the same Riemann form. -/
+theorem riemannForm_eq [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
+    (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordinates M s φ D' θ')
+    (hθ : ∀ z, ∃ i, θ z i ≠ 0) : D.riemannForm = D'.riemannForm :=
+  (h.exists_ne_zero_forall_eq_mul_exp_mul h' hθ).1
+
+/-- Over a full lattice in a finite-dimensional space, two systems of theta coordinates along the
+same family for the same sections, the first of them, `θ`, without common zero, have types with
+the same semicharacter. -/
+theorem semichar_eq [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
+    (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordinates M s φ D' θ')
+    (hθ : ∀ z, ∃ i, θ z i ≠ 0) : D.semichar = D'.semichar :=
+  (h.exists_ne_zero_forall_eq_mul_exp_mul h' hθ).2.1
 
 section Invertible
 
