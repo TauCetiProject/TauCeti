@@ -36,6 +36,14 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
+/-- Applying `(uliftCoyoneda.obj (Opposite.op c)).map f` postcomposes the underlying morphism with
+`f`. -/
+@[simp]
+lemma uliftCoyoneda_obj_map_down {c d d' : C} (f : d ⟶ d')
+    (g : (uliftCoyoneda.{w}.obj (Opposite.op c)).obj d) :
+    ((uliftCoyoneda.{w}.obj (Opposite.op c)).map f g).down = g.down ≫ f :=
+  rfl
+
 namespace Functor
 
 /-- For a section `s ∈ N(c)` of `N : C ⥤ AddCommGrpCat`, the subfunctor of the corepresentable

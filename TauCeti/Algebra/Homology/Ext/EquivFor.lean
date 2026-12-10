@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Morphisms inducing bijections on Ext with fixed coefficients
@@ -135,6 +136,23 @@ lemma isExtEquivFor_g_of_shortExact (hS : S.ShortExact)
     (h : ∀ n, Subsingleton (Ext.{t} S.X₁ F n)) : IsExtEquivFor F S.g := fun n ↦
   ⟨hS.precomp_mk₀_g_injective F fun m _ _ ↦ ⟨0, @Subsingleton.elim _ (h m) _ _⟩,
     fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h n) _ _)⟩
+
+/-- If `Ext*(kernel α, F)` and `Ext*(cokernel α, F)` both vanish, then `α` is an
+`Ext`-equivalence for `F`. -/
+lemma isExtEquivFor_of_subsingleton_ext_kernel_cokernel {X Y : 𝒜} (α : X ⟶ Y)
+    (hK : ∀ n, Subsingleton (Ext.{t} (kernel α) F n))
+    (hC : ∀ n, Subsingleton (Ext.{t} (cokernel α) F n)) :
+    IsExtEquivFor F α := by
+  have hK' (n : ℕ) : Subsingleton (Ext.{t} (kernel (factorThruImage α)) F n) := by
+    have := hK n
+    exact ((isExtEquivFor_of_isIso (kernelFactorThruImage α).inv).bijective n).injective
+      |>.subsingleton
+  have h₁ : IsExtEquivFor F (factorThruImage α) :=
+    isExtEquivFor_g_of_shortExact (TauCeti.kernelSequence_shortExact (factorThruImage α)) hK'
+  have h₂ : IsExtEquivFor F (Limits.image.ι α) :=
+    (isExtEquivFor_iff_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_π α)).mpr hC
+  rw [← Limits.image.fac α]
+  exact h₁.comp h₂
 
 /-- The objects `X` with `Extⁿ(X, F) = 0` for every `n` form a closed class. -/
 instance isClosedClass_forall_subsingleton_ext :

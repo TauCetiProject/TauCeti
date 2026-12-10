@@ -14,7 +14,6 @@ public import TauCeti.CategoryTheory.Subfunctor.Pullback
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
 
 /-!
@@ -97,8 +96,7 @@ theorem IsZariskiLocallyZero.isZariskiLocallyTop_annihilatorSubfunctor
   (Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun d f m hm ↦ by
     obtain ⟨a, ha, h⟩ := hN d (N.map f.down s) m hm
     refine ⟨a, ha, fun d' g hg ↦ (N.mem_annihilatorSubfunctor_iff s _).mpr ?_⟩
-    have hmap : ((uliftCoyoneda.{t}.obj (Opposite.op c)).map g f).down = f.down ≫ g := rfl
-    rw [hmap, Functor.map_comp, ConcreteCategory.comp_apply]
+    rw [uliftCoyoneda_obj_map_down, Functor.map_comp, ConcreteCategory.comp_apply]
     exact h d' g hg
 
 /-- `N` is Zariski-locally zero iff every section at every object lies in
@@ -111,8 +109,7 @@ theorem isZariskiLocallyZero_iff (N : C ⥤ AddCommGrpCat.{w}) :
     ((mem_zariskiLocallyZeroSubgroup_iff ..).mp (h c s)) c ⟨𝟙 c⟩ m hm
   refine ⟨a, ha, fun d f hfa ↦ ?_⟩
   have h0 := (N.mem_annihilatorSubfunctor_iff s _).mp (hf d f hfa)
-  have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f ⟨𝟙 c⟩).down = 𝟙 c ≫ f := rfl
-  rwa [hmap, Category.id_comp] at h0
+  rwa [uliftCoyoneda_obj_map_down, Category.id_comp] at h0
 
 /-- If the quotient map `N(c) ⟶ N(c) ⧸ zariskiLocallyZeroSubgroup ι N c` is zero for every `c`,
 then `N` is Zariski-locally zero. -/
@@ -168,21 +165,10 @@ theorem isExtEquivFor_of_isZariskiLocallyZero
     {M N : C ⥤ AddCommGrpCat.{max u v w}} (α : M ⟶ N)
     (hker : IsZariskiLocallyZero ι (kernel α))
     (hcoker : IsZariskiLocallyZero ι (cokernel α)) :
-    IsExtEquivFor.{t} F α := by
-  have hker_sub (n : ℕ) : Subsingleton (Ext.{t} (kernel α) F n) :=
-    subsingleton_ext_of_isZariskiLocallyZero ι hF hker n
-  have hcok_sub (n : ℕ) : Subsingleton (Ext.{t} (cokernel α) F n) :=
-    subsingleton_ext_of_isZariskiLocallyZero ι hF hcoker n
-  have hK_sub (n : ℕ) : Subsingleton (Ext.{t} (kernel (factorThruImage α)) F n) := by
-    have := hker_sub n
-    exact ((isExtEquivFor_of_isIso (kernelFactorThruImage α).inv).bijective n).injective
-      |>.subsingleton
-  have h₁ : IsExtEquivFor.{t} F (factorThruImage α) :=
-    isExtEquivFor_g_of_shortExact (TauCeti.kernelSequence_shortExact (factorThruImage α)) hK_sub
-  have h₂ : IsExtEquivFor.{t} F (Limits.image.ι α) :=
-    (isExtEquivFor_iff_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_π α)).mpr hcok_sub
-  rw [← Limits.image.fac α]
-  exact h₁.comp h₂
+    IsExtEquivFor.{t} F α :=
+  isExtEquivFor_of_subsingleton_ext_kernel_cokernel α
+    (subsingleton_ext_of_isZariskiLocallyZero ι hF hker)
+    (subsingleton_ext_of_isZariskiLocallyZero ι hF hcoker)
 
 end ZariskiLocallyZero
 
@@ -218,8 +204,7 @@ theorem isZariskiLocallyZero_cokernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
     obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff ι _).mp hsurj d₀ (Y.map f₀.down y) m hm
     refine ⟨a, ha, fun d f hf ↦ ?_⟩
     rw [Functor.mem_annihilatorSubfunctor_iff]
-    have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f f₀).down = f₀.down ≫ f := rfl
-    rw [hmap, ← NatTrans.naturality_apply πC,
+    rw [uliftCoyoneda_obj_map_down, ← NatTrans.naturality_apply πC,
       ← NatTrans.naturality_apply πY _ (AddCommGrpCat.freeMk y), Functor.comp_map,
       AddCommGrpCat.free_map_apply, Functor.map_comp, ConcreteCategory.comp_apply]
     rcases h d f hf with ⟨x, hx⟩ | hU
@@ -252,8 +237,8 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
     (Subfunctor.isZariskiLocallyTop_iff ι _).mp hinj d₀ ((fiberPairFunctor u).map f₀.down p) m hm
   refine ⟨a, ha, fun d f hf ↦ ?_⟩
   rw [Functor.mem_annihilatorSubfunctor_iff]
-  have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f f₀).down = f₀.down ≫ f := rfl
-  rw [hmap, map_sub, ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₁),
+  rw [uliftCoyoneda_obj_map_down, map_sub,
+    ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₁),
     ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₂), Functor.comp_map,
     AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
   have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf)
