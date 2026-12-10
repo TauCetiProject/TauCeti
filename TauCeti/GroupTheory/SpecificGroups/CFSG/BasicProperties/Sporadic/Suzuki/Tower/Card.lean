@@ -34,9 +34,11 @@ have the orders `2`, `16`, `2160`, `604800` and `251596800`, the last two being 
 Hall–Janko group and of `G₂(4)`; here only the upper bounds are proved, and no subgroup is
 identified.
 
-The index of `⟨a, b, c, d, e, f⟩` in the whole presented group is `1782` in `Suz`. With that
-bound, which this file does not prove, the presented group has order at most
-`448345497600 = 251596800 * 1782`, the order of `Suz`.
+The index of `⟨a, b, c, d, e, f⟩` in the whole presented group is `1782` in `Suz`. That bound is
+`TauCeti.Sporadic.index_closure_suzGen_abcdef_le`, proved in the module
+`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Seven`, and with it
+the presented group has order at most `448345497600 = 251596800 * 1782`, the order of `Suz`
+(`TauCeti.SporadicName.natCard_group_Suz_le`).
 
 ## Main results
 
