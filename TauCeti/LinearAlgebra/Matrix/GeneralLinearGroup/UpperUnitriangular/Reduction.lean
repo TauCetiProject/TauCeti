@@ -30,7 +30,7 @@ namespace TauCeti.UpperUnitriangularGroup
 
 variable {R m : Type*} [Ring R] [Fintype m] [LinearOrder m]
 
-/-- Reduce any finite set of strict upper entries by transvections, in decreasing row order. -/
+/-- Some element `g` of `Γ` puts the given strict upper entries of `x * g` in `D`. -/
 private theorem exists_mul_entries_mem (Γ : Subgroup (upperUnitriangularGroup m R))
     (L : AddSubmonoid R) {D : Set R}
     (hD : ∀ r : R, ∃ l : L, r + l ∈ D)
@@ -108,12 +108,13 @@ theorem existsUnique_forall_upperUnitriangularEntries_mul_mem
   have hmul : (x * g.val) * (g⁻¹ * h : Γ).val = x * h.val := by
     simp [mul_assoc]
   have he := eq_one_of_mul_entries_mem Γ L hD hΓ (g := g⁻¹ * h)
-    (fun p ↦ hg p (Finset.mem_univ p)) (hmul.symm ▸ hh)
+    (fun p ↦ hg p (Finset.mem_univ p)) (by rwa [← hmul] at hh)
   exact (inv_mul_eq_one.mp (Subtype.ext he)).symm
 
 /-- Suppose the range of `φ` has strict upper entries in `L` and contains every transvection
-with parameter in `L`. The multipliers `g` for which `x * (φ g)⁻¹` has strict upper entries in
-the residue domain `D` form one right coset of the kernel of `φ`. -/
+with parameter in `L`, and each translate `r + L` has exactly one point in `D`. The multipliers
+`g` for which `x * (φ g)⁻¹` has every strict upper entry in `D` form one right coset of the
+kernel of `φ`. -/
 theorem exists_forall_upperUnitriangularEntries_mul_inv_mem_iff_mul_inv_mem_ker
     {G : Type*} [Group G]
     (φ : G →* upperUnitriangularGroup m R) (L : AddSubmonoid R) {D : Set R}
