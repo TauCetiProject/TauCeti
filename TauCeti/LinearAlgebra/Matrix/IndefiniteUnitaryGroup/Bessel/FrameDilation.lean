@@ -68,27 +68,25 @@ end Semiring
 
 section Ring
 
-variable [CommRing R] [StarRing R]
+variable [Ring R] [StarRing R]
 
 /-- When the isotropic scales are self-adjoint, pulling back the split form along the dilation
-changes only the negative-line coefficient. -/
+changes only the negative-line coefficient, multiplying it by the starred scale on the left
+and by the scale on the right. -/
 theorem besselFrameDilation_conjTranspose_mul_mul
     (d : Fin (r + 1) → Rˣ) (hd : ∀ i : Fin r, star (d i.castSucc : R) = d i.castSucc) (N : R) :
     (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R)ᴴ *
         splitGram r (middleGram (κ := X) N) *
         (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R) =
-      splitGram r (middleGram (N * (star (d (Fin.last r) : R) * d (Fin.last r)))) := by
+      splitGram r (middleGram (star (d (Fin.last r) : R) * N * d (Fin.last r))) := by
   have hdi (i : Fin r) : star ((↑((d i.castSucc)⁻¹) : R)) = ↑((d i.castSucc)⁻¹) := by
-    rw [← Units.coe_star, star_inv, show star (d i.castSucc) = d i.castSucc from
-      Units.ext (by simpa only [Units.coe_star] using hd i)]
-  simp only [besselFrameDilation_coe, diagonal_conjTranspose]
+    -- Move self-adjointness to `Rˣ` so that `star_inv` applies.
+    have hunit : star (d i.castSucc) = d i.castSucc :=
+      Units.ext (by simpa only [Units.coe_star] using hd i)
+    rw [← Units.coe_star, star_inv, hunit]
+  rw [besselFrameDilation_coe, diagonal_conjTranspose]
   ext (i | (i | ⟨⟩) | i) (j | (j | ⟨⟩) | j) <;>
-    simp only [mul_diagonal, diagonal_mul, Pi.star_apply, Sum.elim_inl, Sum.elim_inr,
-      splitGram_inl_inl, splitGram_inl_middle, splitGram_middle_inl, splitGram_middle_middle,
-      splitGram_inl_eStar, splitGram_eStar_inl, splitGram_middle_eStar, splitGram_eStar_middle,
-      splitGram_eStar_eStar, middleGram_inl_inl, middleGram_inl_inr, middleGram_inr_inl,
-      middleGram_inr_inr, Matrix.one_apply, star_one, mul_zero, zero_mul, one_mul, mul_one] <;>
-    first | (split <;> simp_all) | ring
+    simp +contextual [mul_diagonal, diagonal_mul, hd, hdi, Matrix.one_apply, mul_ite, ite_mul]
 
 end Ring
 

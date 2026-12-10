@@ -116,7 +116,7 @@ private theorem exists_frameGram_eq_conjTranspose_mul
   have hC : Cᴴ * J * C = splitGram r
       (middleGram (κ := X) (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) := by
     rw [hCJ]
-    simpa only [one_mul] using besselFrameDilation_conjTranspose_mul_mul (X := X) d hd (1 : 𝕜)
+    simpa only [mul_one] using besselFrameDilation_conjTranspose_mul_mul (X := X) d hd (1 : 𝕜)
   refine ⟨C.submatrix id besselFrame, (J * (C * g)).submatrix id besselFrame, ?_, ?_, ?_⟩
   · ext i j
     rw [frameGram_apply, ← hC, Matrix.mul_assoc (Cᴴ * J) C g, Matrix.mul_assoc Cᴴ J (C * g)]

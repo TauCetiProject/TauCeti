@@ -33,7 +33,8 @@ theorem norm_det_conjTranspose_mul_sq_le_prod {𝕜 m n : Type*} [RCLike 𝕜] [
     let v := fun i ↦ toLp 2 (M.col i)
     have hG : Mᴴ * M = gram 𝕜 v := by
       ext i j
-      simp [v, Matrix.mul_apply, gram_apply, EuclideanSpace.inner_toLp_toLp, dotProduct, mul_comm]
+      rw [gram_apply]
+      exact (inner_matrix_col_col M M i j).symm
     rw [hG, ← ofReal_re_det_gram v, RCLike.norm_of_nonneg (re_det_gram_nonneg v)]
     exact re_det_gram_le_prod_norm_sq v
   classical
