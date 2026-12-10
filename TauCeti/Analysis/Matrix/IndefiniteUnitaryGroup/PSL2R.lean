@@ -100,7 +100,7 @@ theorem exists_eq_scalarHom_mul_cayleyHom (g : indefiniteUnitaryGroup (Fin 1) (F
   exact ⟨u, M, by rw [hM, ← mul_assoc, ← map_mul, Unitary.mul_star_self, map_one, one_mul]⟩
 
 /-- `cayleyHom` followed by the quotient map onto `PU(1, 1)` is surjective. -/
-theorem surjective_mk_cayleyHom :
+theorem mk_cayleyHom_surjective :
     Function.Surjective fun M : SL(2, ℝ) =>
       (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) := by
   intro x
@@ -117,7 +117,7 @@ theorem surjective_mk_cayleyHom :
 theorem isOpenMap_mk_cayleyHom :
     IsOpenMap fun M : SL(2, ℝ) =>
       (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) :=
-  ((QuotientGroup.mk' _).comp cayleyHom).isOpenMap_of_sigmaCompact surjective_mk_cayleyHom
+  ((QuotientGroup.mk' _).comp cayleyHom).isOpenMap_of_sigmaCompact mk_cayleyHom_surjective
     (QuotientGroup.continuous_mk.comp continuous_cayleyHom)
 
 /-- The isomorphism of topological groups `PSL(2, ℝ) ≃ₜ* PU(1, 1)` induced by conjugation by the
@@ -126,12 +126,12 @@ noncomputable def pslEquivProjectiveIndefiniteUnitaryGroup :
     PSL(2, ℝ) ≃ₜ* ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ :=
   (MulEquiv.ofBijective (QuotientGroup.lift _ _ ker_mk_comp_cayleyHom.ge)
     ⟨(QuotientGroup.injective_lift_iff _ _ _).2 ker_mk_comp_cayleyHom.symm, fun x => by
-      obtain ⟨M, hM⟩ := surjective_mk_cayleyHom x
+      obtain ⟨M, hM⟩ := mk_cayleyHom_surjective x
       refine ⟨M, ?_⟩
       rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
       exact hM⟩).toContinuousMulEquiv fun s => by
     rw [← (QuotientGroup.isQuotientMap_mk _).isOpen_preimage, ← Set.preimage_comp]
-    exact (IsOpenQuotientMap.mk surjective_mk_cayleyHom
+    exact (IsOpenQuotientMap.mk mk_cayleyHom_surjective
       (QuotientGroup.continuous_mk.comp continuous_cayleyHom)
       isOpenMap_mk_cayleyHom).isQuotientMap.isOpen_preimage
 
