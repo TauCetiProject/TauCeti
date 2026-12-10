@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ShortSourceBudget
 
 /-!
@@ -50,7 +49,7 @@ theorem sourceWeightDiagram_def (v : InfinitePlace (P.hostField (22 * D.e))) :
 
 /-- A box belongs to the source diagram precisely when it is in the first row, within
 width `xb`, at a place reducing to the identity modulo `q₀`. -/
-theorem mem_sourceWeightDiagram_iff {v : InfinitePlace (P.hostField (22 * D.e))}
+@[simp] theorem mem_sourceWeightDiagram_iff {v : InfinitePlace (P.hostField (22 * D.e))}
     {c : ℕ × ℕ} : c ∈ D.sourceWeightDiagram v ↔
       c.1 = 0 ∧ c.2 < x * D.b ∧
         ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) (P.hostPlaceEquiv (22 * D.e) v) = 1 := by
