@@ -449,6 +449,11 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
   obtain ⟨u, rfl⟩ := hN
   exact isUnit_det_of_right_inverse (gradedGram_mul_gradedGram u.mul_inv)
 
+/-- The graded Gram matrix of a unit `N` is a unit. -/
+theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
+    IsUnit (gradedGram X s N) :=
+  (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN)
+
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
     (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 := by
@@ -488,6 +493,45 @@ theorem raisesDegree_formAdjoint_gradedGram [CommRing R] [StarRing R] {N : R} {d
   omega
 
 end Gram
+
+section Degree
+
+variable [Fintype X] [DecidableEq X]
+
+/-- A row of the Gram product only uses entries from the opposite grade. -/
+private theorem gradedGram_mul_apply_eq_zero_of_oppositeGrade [NonAssocRing R] (N : R)
+    (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) (i j : X ⊕ Fin s)
+    (h : ∀ k, gradedGrade X s i + gradedGrade X s k = 0 → A k j = 0) :
+    (gradedGram X s N * A) i j = 0 := by
+  cases i with
+  | inl x => rw [gradedGram_mul_apply_inl, h (.inl x) (by simp)]
+  | inr a => rw [gradedGram_mul_apply_inr,
+      h (.inr a.rev) (by simp only [gradedGrade_inr_rev, add_neg_cancel]), mul_zero]
+
+/-- A matrix supported where the sum of the grades is at most `-d` becomes degree-raising
+by `d` after left multiplication by the graded Gram matrix. -/
+theorem raisesDegree_gradedGram_mul_of_apply_eq_zero [NonAssocRing R] {d : ℤ} (N : R)
+    {A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R}
+    (h : ∀ i j, -d < gradedGrade X s i + gradedGrade X s j → A i j = 0) :
+    RaisesDegree (gradedGrade X s) d (gradedGram X s N * A) := by
+  refine raisesDegree_iff.2 fun i j hij ↦ ?_
+  by_contra hd
+  exact hij (gradedGram_mul_apply_eq_zero_of_oppositeGrade N A i j
+    fun k hk ↦ h k j (by omega))
+
+/-- Multiplication by the graded Gram matrix converts degree raising into a vanishing
+condition symmetric in the two indices. -/
+theorem raisesDegree_iff_gradedGram_mul_apply_eq_zero [Ring R] {d : ℤ} {N N' : R}
+    (hN : N' * N = 1) (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :
+    RaisesDegree (gradedGrade X s) d A ↔ ∀ i j,
+      -d < gradedGrade X s i + gradedGrade X s j → (gradedGram X s N * A) i j = 0 := by
+  refine ⟨fun h i j hij ↦ ?_, fun h ↦ ?_⟩
+  · exact gradedGram_mul_apply_eq_zero_of_oppositeGrade N A i j
+      fun k hk ↦ h.apply_eq_zero (r := k) (s := j) (by omega)
+  · simpa only [← Matrix.mul_assoc, gradedGram_mul_gradedGram hN, Matrix.one_mul] using
+      raisesDegree_gradedGram_mul_of_apply_eq_zero N' h
+
+end Degree
 
 /-! ### Even strings -/
 
