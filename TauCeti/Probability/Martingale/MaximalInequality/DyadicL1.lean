@@ -16,10 +16,10 @@ terminal values `f ∈ Lᵖ` whose maximal function `f★ = supₙ ‖Eₙ f‖`
 inclusion `H¹ ⊆ L¹` is strict, already for the dyadic filtration of the unit interval and with
 values in any nonzero real Banach space.
 
-The proof bounds `∫ f★` from below by the averages of `f` on the cells `[0, 2⁻ᵏ)`. At step `2 ^ k`
-of `TauCeti.unitInterval.dyadicFiltration` the cell `[0, 2⁻ᵏ)` is an atom, so on it `E_{2ᵏ} f` is
-the average of `f` over that cell. Its right halves `[2⁻ᵏ⁻¹, 2⁻ᵏ)` are pairwise disjoint and have
-half its measure. Summing over `k` gives
+The proof bounds `∫ f★` from below by the norms of the integrals of `f` over the cells
+`[0, 2⁻ᵏ)`. At step `2 ^ k` of `TauCeti.unitInterval.dyadicFiltration` the cell `[0, 2⁻ᵏ)` is an
+atom, so on it `E_{2ᵏ} f` is the average of `f` over that cell. Its right halves `[2⁻ᵏ⁻¹, 2⁻ᵏ)`
+are pairwise disjoint and have half its measure. Summing over `k` gives
 
 `∑ₖ ‖∫_{[0, 2⁻ᵏ)} f‖ ≤ 2 ∫ f★`
 
@@ -50,8 +50,8 @@ namespace TauCeti.unitInterval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- **The dyadic maximal function controls the averages near `0`.** For an integrable `f` on the
-unit interval, the integrals of `f` over the cells `[0, 2⁻ᵏ)` satisfy
+/-- **The dyadic maximal function controls the integrals over the cells `[0, 2⁻ᵏ)`.** For an
+integrable `f` on the unit interval, the integrals of `f` over the cells `[0, 2⁻ᵏ)` satisfy
 `∑ₖ ‖∫_{[0, 2⁻ᵏ)} f‖ ≤ 2 ∫ supₙ ‖Eₙ f‖`, where `Eₙ` is conditioning on the dyadic filtration. -/
 theorem tsum_enorm_setIntegral_dyadicCell_two_pow_le {f : I → E} (hf : Integrable f) :
     ∑' k, ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ ≤
