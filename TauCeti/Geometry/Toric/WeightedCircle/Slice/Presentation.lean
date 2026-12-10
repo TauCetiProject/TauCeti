@@ -41,9 +41,9 @@ isotropy groups of the presentation.
   (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory_of_ne_zero`), which is one for
   coprime weights, and for equal weights `a = b` every object has exactly `a` automorphisms
   (`TauCeti.Toric.WeightedPlane.natCard_aut_inducedCategory_of_eq`). For the weights `(2, 2)`
-  every object of the presentation has two automorphisms, although the action of the circle on
-  the reduced space is trivial for `-1`: the presentation keeps the elements acting trivially on
-  the slices, which an effective quotient would discard.
+  every object of the presentation has two automorphisms, although `-1` acts trivially on the
+  whole level `Z`: the presentation keeps the elements acting trivially on the slices, which an
+  effective quotient would discard.
 
 The coadjoint stabilizer `G_c` of the value `c = -ε ψ₀` is the whole circle, since the coadjoint
 action of a commutative group is trivial; as in

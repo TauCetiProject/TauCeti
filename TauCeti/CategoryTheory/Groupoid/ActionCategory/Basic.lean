@@ -239,6 +239,13 @@ theorem stabilizerMulEquivAutInducedCategory_apply_asIso_hom_hom_hom {Y : Type*}
     (y : Y) (g : stabilizer G (σ y)) :
     (stabilizerMulEquivAutInducedCategory G σ y g).asIso.hom.hom.hom = g := (rfl)
 
+/-- The inverse of the automorphism corresponding to an element of the stabilizer is labelled by
+its inverse. -/
+@[simp]
+theorem stabilizerMulEquivAutInducedCategory_apply_asIso_inv_hom_hom {Y : Type*} (σ : Y → X)
+    (y : Y) (g : stabilizer G (σ y)) :
+    (stabilizerMulEquivAutInducedCategory G σ y g).asIso.inv.hom.hom = (g : G)⁻¹ := (rfl)
+
 /-- The element of the stabilizer corresponding to an automorphism is its label. -/
 @[simp]
 theorem coe_stabilizerMulEquivAutInducedCategory_symm_apply {Y : Type*} (σ : Y → X) (y : Y)
