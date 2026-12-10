@@ -12,9 +12,10 @@ import TauCeti.Algebra.Group.Subgroup.ZPowers
 # The canonical extension at one acting element
 
 Let a group `S` act on a finite group `Γ`. For an invariant irreducible character `χ` and its
-canonical extension `ψ` to `Γ ⋊ S`, Glauberman's Corollary 4 says that, for each `a : S` of
-finite order coprime to `|Γ|`, the function `t ↦ ψ (inr a * inl t)` on `C_Γ(a)` is a signed
-irreducible character. The acting group need not be finite, cyclic or solvable. Here `C_Γ(a)` is
+canonical extension `ψ` to `Γ ⋊ S`, we generalize Glauberman's Corollary 4 to arbitrary acting
+groups when a canonical extension is given: for each `a : S` of finite order coprime to `|Γ|`,
+the function `t ↦ ψ (inr a * inl t)` on `C_Γ(a)` is a signed irreducible character.
+The acting group need not be finite, cyclic or solvable. Here `C_Γ(a)` is
 `FixedPoints.subgroup (Subgroup.zpowers a) Γ`, whose membership means `a • t = t`.
 
 This elementwise form of the cyclic sign theorem allows comparison of values on different
@@ -44,7 +45,8 @@ variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Gro
   [MulDistribMulAction S Γ] [Finite Γ] {χ : Γ → k}
   {ψ : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S → k}
 
-/-- **Glauberman's sign at one acting element** (Glauberman 1968, Corollary 4).
+/-- **Glauberman's sign at one acting element**, generalizing Glauberman 1968, Corollary 4
+to arbitrary acting groups when a canonical extension is given.
 For any `a : S`, the canonical extension on `a C_Γ(a)` is a signed irreducible character of
 `C_Γ(a)`, assuming only that `a` has finite order coprime to `|Γ|`. No finiteness,
 cyclicity or solvability of `S` is required. -/
@@ -79,7 +81,7 @@ theorem IsCanonicalExtension.exists_sign_mul_irreducibleCharacter_zpowers
     SemidirectProduct.map_inr, MonoidHom.id_apply, Subgroup.coe_subtype] using h t
 
 /-- The canonical extension of an invariant irreducible character does not vanish at an
-acting element whose order is coprime to `|Γ|`. -/
+acting element of finite order coprime to `|Γ|`. -/
 theorem IsCanonicalExtension.apply_inr_ne_zero
     (a : S) [Finite (zpowers a)] (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
     (hχ : χ ∈ irreducibleCharacters k Γ)
