@@ -219,7 +219,7 @@ variable (c : I)
 /-- The idempotent of a constant colour sequence is central, since crossings fix the constant
 sequence. -/
 theorem isMulCentral_e_const : IsMulCentral (e (P := P) (fun _ : Fin n => c)) := by
-  simpa [rangeIdempotent_of_unique, Function.Embedding.punit] using
+  simpa [rangeIdempotent_of_unique, Function.Embedding.punit_apply] using
     (isMulCentral_rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I))
 
 /-- The map from the quiver Hecke algebra to the nilHecke algebra that kills every sequence
@@ -246,11 +246,11 @@ theorem toNilHecke_e (i : Fin n → I) :
     rw [toNilHecke, AlgHom.comp_apply]
     have he : e (P := P) (fun _ : Fin n => c) =
         rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I) := by
-      simpa only [Function.Embedding.punit, Function.Embedding.coeFn_mk] using
+      simpa only [Function.Embedding.punit_apply] using
         (rangeIdempotent_of_unique P (Function.Embedding.punit c : Unit ↪ I)).symm
     rw [he, restrictColors_rangeIdempotent, map_one]
   · have hi' : ∃ r, i r ∉ Set.range (Function.Embedding.punit c : Unit ↪ I) := by
-      simpa [Function.Embedding.punit, funext_iff] using hi
+      simpa [Function.Embedding.punit_apply, funext_iff, eq_comm] using hi
     simp [toNilHecke, restrictColors_e_eq_zero _ _ hi']
 
 @[simp]
@@ -346,7 +346,7 @@ def nilHeckeLift (g : QuiverHeckeAlgebra P n →ₐ[k] C) (hg : g (e fun _ => c)
     NilHeckeAlgebra k n →ₐ[k] C :=
   (restrictColorsLift (Function.Embedding.punit c : Unit ↪ I)
       (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm) g
-      (by rwa [rangeIdempotent_of_unique, Function.Embedding.punit])).comp
+      (by rwa [rangeIdempotent_of_unique, Function.Embedding.punit_apply])).comp
     (nilHeckeEquiv (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n).symm.toAlgHom
 
 variable {P n c} {g : QuiverHeckeAlgebra P n →ₐ[k] C} (hg : g (e fun _ => c) = 1)
@@ -371,7 +371,7 @@ theorem nilHeckeLift_toNilHecke (a : QuiverHeckeAlgebra P n) :
 theorem eq_nilHeckeLift (f : NilHeckeAlgebra k n →ₐ[k] C)
     (hf : f.comp (toNilHecke P n c) = g) : f = nilHeckeLift P n c g hg := by
   have hg' : g (rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I)) = 1 := by
-    rwa [rangeIdempotent_of_unique, Function.Embedding.punit]
+    rwa [rangeIdempotent_of_unique, Function.Embedding.punit_apply]
   have h := restrictColorsLift_unique
     (hQ := fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm) hg'
     (f.comp (nilHeckeEquiv (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n).toAlgHom)
@@ -390,7 +390,7 @@ def cornerNilHeckeEquiv :
       (isIdempotentElem_rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I))
       (AlgEquiv.refl)
       ((congrFun AlgEquiv.coe_refl _).trans (by
-        simpa only [id_eq, Function.Embedding.punit, Function.Embedding.coeFn_mk] using
+        simpa only [id_eq, Function.Embedding.punit_apply] using
           (rangeIdempotent_of_unique P (Function.Embedding.punit c : Unit ↪ I)).symm))).trans
     ((rangeCornerEquiv (Function.Embedding.punit c : Unit ↪ I)
       (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm)).trans
@@ -410,7 +410,7 @@ theorem val_cornerNilHeckeEquiv_symm_x (r : Fin n) :
     IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
   rw [nilHeckeEquiv_symm_x, val_rangeCornerEquiv_symm_y]
   simp only [AlgEquiv.symm_apply_eq, AlgEquiv.coe_refl, id_eq, rangeIdempotent_of_unique,
-    Function.Embedding.punit, Function.Embedding.coeFn_mk]
+    Function.Embedding.punit_apply]
 
 @[simp]
 theorem val_cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
@@ -421,7 +421,7 @@ theorem val_cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
   rw [nilHeckeEquiv_symm_d, map_neg, IsIdempotentElem.Corner.val_neg,
     val_rangeCornerEquiv_symm_psi]
   simp only [AlgEquiv.symm_apply_eq, AlgEquiv.coe_refl, id_eq, rangeIdempotent_of_unique,
-    Function.Embedding.punit, Function.Embedding.coeFn_mk]
+    Function.Embedding.punit_apply]
 
 /-- The map `toNilHecke` is surjective. -/
 theorem toNilHecke_surjective : Function.Surjective (toNilHecke P n c) := by

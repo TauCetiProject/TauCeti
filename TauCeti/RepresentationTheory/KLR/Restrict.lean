@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Logic.Embedding.Basic
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import Mathlib.Algebra.GroupWithZero.Indicator
@@ -220,6 +221,7 @@ theorem isMulCentral_rangeIdempotent : IsMulCentral (rangeIdempotent P (n := n) 
   simp only [Set.indicator_apply, key, Pi.one_apply]
 
 /-- Restriction to a single colour retains its constant sequence idempotent. -/
+@[simp]
 theorem rangeIdempotent_of_unique [Unique J] :
     rangeIdempotent P (n := n) f = e fun _ => f default := by
   let : Fintype J := Unique.fintype

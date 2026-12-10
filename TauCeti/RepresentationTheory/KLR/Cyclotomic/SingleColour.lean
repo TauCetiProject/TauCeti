@@ -112,8 +112,7 @@ theorem toNilHecke_mkAlgHom (a : QuiverHeckeAlgebra P n) :
 theorem isMulCentral_mkAlgHom_e_const :
     IsMulCentral (mkAlgHom (Λ := Λ) (e (P := P) fun _ : Fin n => c)) :=
   by
-    simpa only [rangeIdempotent_of_unique, Function.Embedding.punit,
-      Function.Embedding.coeFn_mk] using
+    simpa only [rangeIdempotent_of_unique, Function.Embedding.punit_apply] using
       isMulCentral_mkAlgHom_rangeIdempotent P n Λ (Function.Embedding.punit c : Unit ↪ I)
 
 /-- The corner of the constant sequence `cⁿ` in the cyclotomic quiver Hecke algebra of weight
@@ -127,8 +126,7 @@ def cornerNilHeckeEquiv :
         (Function.Embedding.punit c : Unit ↪ I))
       (AlgEquiv.refl)
       ((congrFun AlgEquiv.coe_refl _).trans (by
-        simp only [id_eq, rangeIdempotent_of_unique, Function.Embedding.punit,
-          Function.Embedding.coeFn_mk]))).trans
+        simp only [id_eq, rangeIdempotent_of_unique, Function.Embedding.punit_apply]))).trans
     ((rangeCornerEquiv (Λ' := fun _ => Λ c) (Function.Embedding.punit c : Unit ↪ I)
       (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm)
       (fun j => congrArg Λ (Function.Embedding.punit_apply c j))).trans
@@ -153,7 +151,7 @@ theorem val_cornerNilHeckeEquiv_symm_mkAlgHom_x (r : Fin n) :
   rw [nilHeckeEquiv_symm_mkAlgHom, QuiverHeckeAlgebra.nilHeckeEquiv_symm_x,
     val_rangeCornerEquiv_symm_mkAlgHom_y]
   simp only [AlgEquiv.symm_apply_eq, AlgEquiv.coe_refl, id_eq, rangeIdempotent_of_unique,
-    Function.Embedding.punit, Function.Embedding.coeFn_mk]
+    Function.Embedding.punit_apply]
 
 @[simp]
 theorem val_cornerNilHeckeEquiv_symm_mkAlgHom_d (r : Fin (n - 1)) :
@@ -166,7 +164,7 @@ theorem val_cornerNilHeckeEquiv_symm_mkAlgHom_d (r : Fin (n - 1)) :
   rw [nilHeckeEquiv_symm_mkAlgHom, QuiverHeckeAlgebra.nilHeckeEquiv_symm_d, map_neg, map_neg,
     IsIdempotentElem.Corner.val_neg, val_rangeCornerEquiv_symm_mkAlgHom_psi]
   simp only [AlgEquiv.symm_apply_eq, AlgEquiv.coe_refl, id_eq, rangeIdempotent_of_unique,
-    Function.Embedding.punit, Function.Embedding.coeFn_mk]
+    Function.Embedding.punit_apply]
 
 /-- The map `toNilHecke` is surjective. -/
 theorem toNilHecke_surjective : Function.Surjective (toNilHecke P n Λ c) :=

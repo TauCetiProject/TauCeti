@@ -90,17 +90,11 @@ def relabelEquiv (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) :
     (restrictColors σ.toEmbedding hQ)
     (by
       rw [restrictColors_comp_restrictColors]
-      have hσ : σ.symm.toEmbedding.trans σ.toEmbedding = Function.Embedding.refl J := by
-        ext j
-        simp
-      simp only [hσ]
+      simp only [Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding]
       exact restrictColors_refl)
     (by
       rw [restrictColors_comp_restrictColors]
-      have hσ : σ.toEmbedding.trans σ.symm.toEmbedding = Function.Embedding.refl I := by
-        ext i
-        simp
-      simp only [hσ]
+      simp only [Function.Embedding.equiv_toEmbedding_trans_symm_toEmbedding]
       exact restrictColors_refl)
 
 variable (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)

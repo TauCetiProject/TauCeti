@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Basic
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Data.Matrix.Lift
@@ -102,13 +103,7 @@ theorem isMulCentral_e_add_e : IsMulCentral (e (P := P) ![c, d] + e ![d, c]) := 
     simp [diagonal_def, w, add_smul, Finset.sum_add_distrib]
   rw [← hw]
   refine isMulCentral_diagonal w fun i σ => ?_
-  have hσ : σ = Equiv.refl _ ∨ σ = Equiv.swap 0 1 := by
-    have h01 : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
-    have h0 : σ 0 = 0 ∨ σ 0 = 1 := by omega
-    have h1 : σ 1 = 0 ∨ σ 1 = 1 := by omega
-    rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;>
-      simp_all [Equiv.ext_iff, Fin.forall_fin_two]
-  rcases hσ with rfl | rfl
+  rcases Equiv.Perm.eq_one_or_swap_fin_two σ with rfl | rfl
   · rfl
   · simp [w, Function.comp_def, funext_iff, Fin.forall_fin_two, and_comm, add_comm]
 
