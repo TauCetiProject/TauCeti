@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.CoarseQuotient
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Complex.Fuchsian.Ramification
 
 /-!
 # The compactified quotient of a Fuchsian group is a Riemann surface
@@ -317,5 +318,19 @@ theorem localMultiplicity_ofQuotient {Y : Type*} [TopologicalSpace Y] [ChartedSp
   rw [localMultiplicity_def, localMultiplicity_def, chartAt_ofQuotient,
     ofQuotientChart_ofQuotient]
   simp only [ofQuotientChart_symm_apply, Function.comp_apply]
+
+/-- The local multiplicity of the projection `ℍ → X(Γ)` at `τ` is the order of the stabilizer of
+`τ`. -/
+theorem localMultiplicity_ofQuotient_quotientMk (τ : ℍ) :
+    localMultiplicity (fun σ : ℍ ↦
+      (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) τ =
+        Nat.card (stabilizer Γ τ) := by
+  have h := Γ.localMultiplicity_comp_quotientMk (F := (ofQuotient : orbitRel.Quotient Γ ℍ →
+    Γ.CompactifiedQuotient)) (z := τ) (.of_forall fun p ↦ mdifferentiable_ofQuotient p)
+  have h1 := localMultiplicity_ofQuotient (id : Γ.CompactifiedQuotient → Γ.CompactifiedQuotient)
+    (Quotient.mk _ τ)
+  rw [localMultiplicity_id, Function.id_comp] at h1
+  rw [← h1, mul_one] at h
+  exact h
 
 end TauCeti.Subgroup.CompactifiedQuotient

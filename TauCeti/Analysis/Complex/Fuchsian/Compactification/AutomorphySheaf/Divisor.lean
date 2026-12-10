@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.OrbifoldDefect
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Divisor
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Invertible
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
@@ -47,7 +49,10 @@ even-weight dimension formulas.
 * `Subgroup.CompactifiedQuotient.automorphySectionsToMeromorphic`: a global section `F` of weight
   `2 n` as the meromorphic function `F / f ^ n` on `X(Γ)`.
 * `Subgroup.CompactifiedQuotient.automorphySectionsEquivDivisorSections`: the global sections of
-  weight `2 n` are the global sections of `𝒪(D_{2 n})`.
+  weight `2 n` are the global sections of `𝒪(D_{2 n})`, by `F ↦ F / f ^ n`
+  (`Subgroup.CompactifiedQuotient.toMeromorphic_automorphySectionsEquivDivisorSections`) with
+  inverse `φ ↦ (φ ∘ π) f ^ n`
+  (`Subgroup.CompactifiedQuotient.coe_automorphySectionsEquivDivisorSections_symm_apply`).
 * `Subgroup.CompactifiedQuotient.degree_automorphyDivisor`: the degree of `D_{2 n}`.
 
 ## Implementation notes
@@ -102,11 +107,7 @@ private theorem coe_neg_le_iff_nonneg (m : WithTop ℤ) (o : ℤ) {n e : ℕ} (h
     simp [WithTop.mul_top he0]
   | coe m =>
     rw [WithTop.coe_le_coe, neg_le_iff_nonneg_mul_add m o he]
-    have h : (e : WithTop ℤ) * m + n • ((o : WithTop ℤ) * e + (((e : ℤ) - 1 : ℤ) : WithTop ℤ)) =
-        ((e * m + n * (o * e + ((e : ℤ) - 1)) : ℤ) : WithTop ℤ) := by
-      push_cast
-      rfl
-    rw [h, WithTop.coe_nonneg]
+    norm_cast
 
 section Divisor
 
@@ -128,16 +129,10 @@ weight `2 n` (`Subgroup.CompactifiedQuotient.automorphySectionsEquivDivisorSecti
 def automorphyDivisor (n : ℕ) : WeilDivisor Γ.CompactifiedQuotient :=
   n • ω.divisor + Finsupp.ofSupportFinite _ (finite_support_floor_mul_orbifoldDefect n)
 
+@[simp]
 theorem automorphyDivisor_apply (n : ℕ) (x : Γ.CompactifiedQuotient) :
     automorphyDivisor ω n x = n * ω.divisor x + ⌊(n : ℝ) * orbifoldDefect x⌋ := by
   simp [automorphyDivisor, Finsupp.ofSupportFinite_coe]
-
-omit [CompactSpace Γ.CompactifiedQuotient] in
-/-- The stabilizer of a point of `ℍ` in a discrete group is finite and nonempty. -/
-theorem cardStabilizerOnOrbit_pos (q : orbitRel.Quotient Γ ℍ) :
-    0 < cardStabilizerOnOrbit q := by
-  induction q using Quotient.inductionOn with
-  | h τ => rw [cardStabilizerOnOrbit_mk]; exact card_stabilizer_pos τ
 
 omit [CompactSpace Γ.CompactifiedQuotient] in
 /-- At an orbit with stabilizer of order `e`, the correction is `⌊n (e - 1) / e⌋`. -/
@@ -170,45 +165,64 @@ theorem floor_mul_orbifoldDefect_ofCusp (n : ℕ) (C : Γ.CuspOrbit) :
 
 end Divisor
 
-/-! ### Descent of invariant functions -/
+/-! ### The coefficient of `ω` at a cusp -/
 
-/-- The function on `X(Γ)` with value `h τ` at the orbit of `τ` and `0` at the cusps. For `h`
-invariant under `Γ` it is the descent of `h` (`descend_ofQuotient_mk`). -/
-def descend (h : ℍ → ℂ) : Γ.CompactifiedQuotient → ℂ
-  | ofQuotient p => h p.out
-  | ofCusp _ => 0
+section Cusp
 
-variable {h : ℍ → ℂ}
+variable (D : Γ.CuspDatum)
 
-omit [DiscreteTopology Γ] in
-theorem descend_ofQuotient_mk (hh : ∀ γ ∈ Γ, ∀ τ : ℍ, h (γ • τ) = h τ) (τ : ℍ) :
-    descend (Γ := Γ) h (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) = h τ := by
-  obtain ⟨γ, hγ⟩ := orbitRel_apply.mp (Quotient.mk_out (s := orbitRel Γ ℍ) τ)
-  change h (Quotient.mk (orbitRel Γ ℍ) τ).out = h τ
-  rw [← hγ]
-  exact hh γ γ.property τ
+/-- In the chart at the cusp of `D`, the coefficient of `ω` is meromorphic at `q = 0`. -/
+theorem meromorphicAt_coeff_cuspChart (hω : ω.MeromorphicAt (ofCusp D.cuspOrbit)) :
+    _root_.MeromorphicAt (ω.coeff (cuspChart D le_rfl)) 0 := by
+  have h := (OneForm.meromorphicAt_iff_of_mem_maximalAtlas
+    (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl))
+    (ofCusp_mem_cuspChart_source D le_rfl)).mp hω
+  rwa [cuspChart_ofCusp] at h
 
-omit [DiscreteTopology Γ] in
-theorem descend_comp_ofQuotient_mk (hh : ∀ γ ∈ Γ, ∀ τ : ℍ, h (γ • τ) = h τ) :
-    descend (Γ := Γ) h ∘ (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) = h :=
-  funext (descend_ofQuotient_mk hh)
+/-- In the chart at the cusp of `D`, the order at `q = 0` of the coefficient of `ω` is the
+multiplicity of `div ω` at the cusp. -/
+theorem meromorphicOrderAt_coeff_cuspChart [CompactSpace Γ.CompactifiedQuotient]
+    (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤) :
+    _root_.meromorphicOrderAt (ω.coeff (cuspChart D le_rfl)) 0 =
+      ((ω.divisor (ofCusp D.cuspOrbit) : ℤ) : WithTop ℤ) := by
+  have h := OneForm.order_eq_of_mem_maximalAtlas (ω := ω)
+    (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)) (ofCusp_mem_cuspChart_source D le_rfl)
+  rw [cuspChart_ofCusp, ← OneForm.coe_coeff_divisor hω (hω₀ (ofCusp D.cuspOrbit)),
+    WeilDivisor.coeff] at h
+  exact h.symm
 
-/-- The orbit projection `ℍ → X(Γ)` is open. -/
-theorem isOpenMap_ofQuotient_comp_quotientMk :
-    IsOpenMap (fun τ : ℍ ↦ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) : Γ.CompactifiedQuotient)) :=
-  isOpenMap_ofQuotient.comp isOpenMap_quotient_mk'_mul
+/-- In the chart at the cusp of `D`, the coefficient `c(q) ^ n (2πi/w) ^ n q ^ n` of `f ^ n` in the
+weight-`2 n` automorphy frame, for `c` the coefficient of `ω`, is meromorphic at `q = 0`. -/
+theorem meromorphicAt_coeff_cuspChart_pow_mul (hω : ω.MeromorphicAt (ofCusp D.cuspOrbit))
+    (n : ℕ) :
+    _root_.MeromorphicAt (ω.coeff (cuspChart D le_rfl) ^ n *
+      fun q ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0 :=
+  ((meromorphicAt_coeff_cuspChart ω D hω).pow n).mul (by fun_prop : AnalyticAt ℂ
+    (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0).meromorphicAt
 
-/-- The descent of an invariant function continuous at `τ` is continuous at the orbit of `τ`. -/
-theorem continuousAt_descend (hh : ∀ γ ∈ Γ, ∀ τ : ℍ, h (γ • τ) = h τ) {τ : ℍ}
-    (hc : ContinuousAt h τ) :
-    ContinuousAt (descend (Γ := Γ) h) (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) := by
-  intro V hV
-  rw [descend_ofQuotient_mk hh] at hV
-  obtain ⟨U, hUV, hU, hτU⟩ := mem_nhds_iff.mp (hc hV)
-  refine Filter.mem_map.mpr (Filter.mem_of_superset
-    ((isOpenMap_ofQuotient_comp_quotientMk U hU).mem_nhds ⟨τ, hτU, rfl⟩) ?_)
-  rintro _ ⟨σ, hσ, rfl⟩
-  simpa only [Set.mem_preimage, descend_ofQuotient_mk hh] using hUV hσ
+/-- The coefficient `c(q) ^ n (2πi/w) ^ n q ^ n` has order `n (ord ω + 1)` at `q = 0`, where
+`ord ω` is the multiplicity of `div ω` at the cusp. -/
+theorem meromorphicOrderAt_coeff_cuspChart_pow_mul [CompactSpace Γ.CompactifiedQuotient]
+    (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤) (n : ℕ) :
+    _root_.meromorphicOrderAt (ω.coeff (cuspChart D le_rfl) ^ n *
+      fun q ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0 =
+      (((n : ℤ) * ω.divisor (ofCusp D.cuspOrbit) + n : ℤ) : WithTop ℤ) := by
+  have hc := meromorphicAt_coeff_cuspChart ω D (hω _)
+  have hP : AnalyticAt ℂ (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0 := by
+    fun_prop
+  have hκ : (2 * Real.pi * Complex.I / D.width : ℂ) ^ n ≠ 0 :=
+    pow_ne_zero _ (div_ne_zero (by simp [Real.pi_ne_zero])
+      (Complex.ofReal_ne_zero.mpr D.width_pos.ne'))
+  have hPo : (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) =
+      (2 * Real.pi * Complex.I / D.width) ^ n • (· - 0) ^ n := by
+    ext q
+    simp
+  rw [_root_.meromorphicOrderAt_mul (hc.pow n) hP.meromorphicAt, _root_.meromorphicOrderAt_pow hc,
+    meromorphicOrderAt_coeff_cuspChart ω D hω hω₀, hPo,
+    meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hκ, meromorphicOrderAt_pow_id_sub_const]
+  norm_cast
+
+end Cusp
 
 /-! ### Sections of even weight divided by the reference section -/
 
@@ -266,21 +280,6 @@ theorem descend_div_cuspChart_symm
   rw [← hframe, pullbackCoeff_pow_eq ω D hA hs n hτ, hqτ,
     mul_div_mul_left _ _ (TauCeti.Subgroup.CuspDatum.automorphyFrame_ne_zero D s _ 0 τ)]
 
-omit [DiscreteTopology Γ] in
-/-- **The coefficient at a cusp of a section is holomorphic.** For `F` a global section of weight
-`2 n`, its coefficient in the automorphy frame at a cusp is analytic at `q = 0`. -/
-theorem analyticAt_automorphyDescent
-    (hF : IsAutomorphySection Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient) F)
-    (D : Γ.CuspDatum) {s g : SL(2, ℝ)} (hs : (s : PSL(2, ℝ)) = D.scaling)
-    (hg : (g : PSL(2, ℝ)) = D.generator) (hgΓ' : g ∈ Γ') :
-    AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * n) 0 F) 0 := by
-  have hbdd := hF.isBoundedAt D trivial
-  rw [OnePoint.isBoundedAt_iff (CuspDatum.mapGL_inv_smul_infty hs)] at hbdd
-  exact (TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent hs hg
-    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) (fun σ _ ↦ hF.apply_smul g hgΓ' σ)
-    (fun σ _ ↦ (hF.mdifferentiableAt σ trivial).mdifferentiableWithinAt) hbdd le_rfl
-    (by norm_num)).analyticAt (Metric.ball_mem_nhds 0 (Real.exp_pos _))
-
 include hΓ in
 /-- In the chart at a cusp, the descended quotient agrees on a punctured neighbourhood of the cusp
 with the coefficient of the section divided by `(c(q) (2πi/w) q) ^ n`. -/
@@ -309,7 +308,7 @@ theorem meromorphicAt_descend_div (hω : ∀ x, ω.MeromorphicAt x)
     | h τ =>
       rw [meromorphicAt_ofQuotient_mk_iff, descend_comp_ofQuotient_mk hinv,
         div_eq_mul_inv]
-      exact (TauCeti.RiemannSurface.meromorphicAt_of_eventually_mdifferentiableAt
+      exact (meromorphicAt_of_eventually_mdifferentiableAt
         (.of_forall fun σ ↦ hF.mdifferentiableAt σ trivial)).mul
         ((meromorphicAt_pullbackCoeff ω (hω _)).pow n).inv
   | ofCusp C =>
@@ -319,26 +318,16 @@ theorem meromorphicAt_descend_div (hω : ∀ x, ω.MeromorphicAt x)
     rw [TauCeti.RiemannSurface.meromorphicAt_iff_of_mem_maximalAtlas
       (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)) (ofCusp_mem_cuspChart_source D le_rfl),
       cuspChart_ofCusp]
-    have hc := (OneForm.meromorphicAt_iff_of_mem_maximalAtlas
-      (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl))
-      (ofCusp_mem_cuspChart_source D le_rfl)).mp (hω _)
-    rw [cuspChart_ofCusp] at hc
-    refine (MeromorphicAt.congr ?_
-      (descend_div_comp_cuspChart_symm_eventuallyEq ω hΓ hF.apply_smul D hs).symm)
-    exact (analyticAt_automorphyDescent hF D hs hg hgΓ').meromorphicAt.div
-      ((hc.pow n).mul (by fun_prop : AnalyticAt ℂ
-        (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0).meromorphicAt)
+    have hG := analyticAt_automorphyDescent_zero (V := ⊤) hs hg
+      (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial hF
+    exact (hG.meromorphicAt.div (meromorphicAt_coeff_cuspChart_pow_mul ω D (hω _) n)).congr
+      (descend_div_comp_cuspChart_symm_eventuallyEq ω hΓ hF.apply_smul D hs).symm
 
 /-! ### Global sections as meromorphic functions -/
 
 section Global
 
 variable (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤)
-
-/-- A holomorphic function on `ℍ` as a meromorphic function. -/
-theorem meromorphicAt_of_mdifferentiable {F : ℍ → ℂ} (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F)
-    (τ : ℍ) : TauCeti.RiemannSurface.MeromorphicAt F τ :=
-  TauCeti.RiemannSurface.meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hF)
 
 include hΓ hω₀ in
 /-- **The defining identity.** The pullback to `ℍ` of the descent of `F / f ^ n`, times `f ^ n`,
@@ -348,8 +337,8 @@ theorem comap_ofMeromorphic_descend_mul
     compactifiedQuotientUpperHalfPlaneComap Γ
         (MeromorphicFunction.ofMeromorphic (meromorphicAt_descend_div ω hΓ hω hF)) *
       pullbackCoeffPow ω hω n =
-      MeromorphicFunction.ofMeromorphic (meromorphicAt_of_mdifferentiable
-        fun σ ↦ hF.mdifferentiableAt σ trivial) := by
+      MeromorphicFunction.ofMeromorphic fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt
+        (.of_forall fun σ ↦ hF.mdifferentiableAt σ trivial) := by
   have hinv := div_pullbackCoeff_pow_smul ω hΓ hF.apply_smul
   have hFc (σ : ℍ) : ContinuousAt F σ := (hF.mdifferentiableAt σ trivial).continuousAt
   refine MeromorphicFunction.eq_of_forall_apply_eq
@@ -374,19 +363,12 @@ theorem ofMeromorphic_descend_div_eq_iff
     {φ : MeromorphicFunction Γ.CompactifiedQuotient} :
     MeromorphicFunction.ofMeromorphic (meromorphicAt_descend_div ω hΓ hω hF) = φ ↔
       compactifiedQuotientUpperHalfPlaneComap Γ φ * pullbackCoeffPow ω hω n =
-        MeromorphicFunction.ofMeromorphic (meromorphicAt_of_mdifferentiable
-          fun σ ↦ hF.mdifferentiableAt σ trivial) := by
+        MeromorphicFunction.ofMeromorphic fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt
+          (.of_forall fun σ ↦ hF.mdifferentiableAt σ trivial) := by
   rw [← comap_ofMeromorphic_descend_mul ω hΓ hω hω₀ hF]
   refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ?_⟩
   exact ((compactifiedQuotientUpperHalfPlaneComap Γ).toRingHom.injective
     (mul_right_cancel₀ (pullbackCoeffPow_ne_zero ω hω hω₀ n) h)).symm
-
-omit [DiscreteTopology Γ] in
-/-- A global section is an automorphy section. -/
-theorem isAutomorphySection_coe {k : ℤ}
-    (F : automorphySections Γ' k (univ : Set Γ.CompactifiedQuotient)) :
-    IsAutomorphySection Γ' k (univ : Set Γ.CompactifiedQuotient) F :=
-  mem_automorphySections_iff.mp F.property
 
 /-- **Global sections of weight `2 n` as meromorphic functions on `X(Γ)`**: a global section `F`
 goes to the descent of `F / f ^ n`, where `f(τ) dτ = π^* ω`. -/
@@ -418,8 +400,8 @@ theorem comap_automorphySectionsToMeromorphic_mul
     (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) :
     compactifiedQuotientUpperHalfPlaneComap Γ (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) *
         pullbackCoeffPow ω hω n =
-      MeromorphicFunction.ofMeromorphic (meromorphicAt_of_mdifferentiable
-        fun σ ↦ (isAutomorphySection_coe F).mdifferentiableAt σ trivial) :=
+      MeromorphicFunction.ofMeromorphic fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt
+        (.of_forall fun σ ↦ (isAutomorphySection_coe F).mdifferentiableAt σ trivial) :=
   comap_ofMeromorphic_descend_mul ω hΓ hω hω₀ (isAutomorphySection_coe F)
 
 /-- **The map to meromorphic functions is injective.** -/
@@ -435,44 +417,6 @@ theorem automorphySectionsToMeromorphic_injective :
     ((isAutomorphySection_coe F).mdifferentiableAt σ trivial).continuousAt] at hσ
   exact (OnePoint.coe_injective hσ).symm
 
-omit [DiscreteTopology Γ] in
-theorem finitePart_compactifiedQuotientUpperHalfPlaneComap [DiscreteTopology Γ]
-    (φ : MeromorphicFunction Γ.CompactifiedQuotient) :
-    (compactifiedQuotientUpperHalfPlaneComap Γ φ).finitePart =
-      φ.finitePart ∘ ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ) :=
-  funext fun σ ↦ by
-    simp only [MeromorphicFunction.finitePart_def, compactifiedQuotientUpperHalfPlaneComap_apply,
-      Function.comp_apply]
-
-/-- The order of the pullback to `ℍ` at `τ` is the order at `π τ` times the order of the
-stabilizer of `τ`. -/
-theorem order_compactifiedQuotientUpperHalfPlaneComap
-    (φ : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
-    MeromorphicFunction.order τ (compactifiedQuotientUpperHalfPlaneComap Γ φ) =
-      Nat.card (stabilizer Γ τ) * MeromorphicFunction.order (ofQuotient (Quotient.mk _ τ)) φ := by
-  rw [MeromorphicFunction.order_apply, MeromorphicFunction.order_apply,
-    finitePart_compactifiedQuotientUpperHalfPlaneComap, meromorphicOrderAt_comp_ofQuotient_mk]
-
-theorem order_ofMeromorphic_nonneg {F : ℍ → ℂ} (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F) (τ : ℍ) :
-    0 ≤ MeromorphicFunction.order τ
-      (MeromorphicFunction.ofMeromorphic (meromorphicAt_of_mdifferentiable hF)) := by
-  rw [MeromorphicFunction.order_apply, TauCeti.RiemannSurface.meromorphicOrderAt_congr
-    (MeromorphicFunction.finitePart_ofMeromorphic_eventuallyEq _ τ)]
-  exact TauCeti.RiemannSurface.meromorphicOrderAt_nonneg_of_continuousAt (hF τ).continuousAt
-
-omit [DiscreteTopology Γ] in
-/-- The order of `(2πi/w)^n q^n` at `0` is `n`. -/
-theorem meromorphicOrderAt_const_mul_pow (D : Γ.CuspDatum) (n : ℕ) :
-    _root_.meromorphicOrderAt (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0 =
-      ((n : ℤ) : WithTop ℤ) := by
-  have hκ : (2 * Real.pi * Complex.I / D.width : ℂ) ^ n ≠ 0 :=
-    pow_ne_zero _ (div_ne_zero (by simp [Real.pi_ne_zero])
-      (Complex.ofReal_ne_zero.mpr D.width_pos.ne'))
-  rw [meromorphicOrderAt_eq_int_iff (by fun_prop : AnalyticAt ℂ
-    (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0).meromorphicAt]
-  exact ⟨fun _ ↦ (2 * Real.pi * Complex.I / D.width) ^ n, analyticAt_const, hκ,
-    .of_forall fun q ↦ by simp [mul_comm]⟩
-
 section Divisor
 
 variable [CompactSpace Γ.CompactifiedQuotient]
@@ -483,18 +427,17 @@ theorem neg_automorphyDivisor_le_order_ofQuotient
     ((-automorphyDivisor ω n (ofQuotient (Quotient.mk _ τ)) : ℤ) : WithTop ℤ) ≤
       MeromorphicFunction.order (ofQuotient (Quotient.mk _ τ))
         (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) := by
-  have he := card_stabilizer_pos (Γ := Γ) τ
-  have hK := congrArg (MeromorphicFunction.order τ)
-    (comap_automorphySectionsToMeromorphic_mul ω hΓ hω hω₀ F)
-  rw [AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap,
-    order_pullbackCoeffPow] at hK
-  have h0 := order_ofMeromorphic_nonneg (fun σ ↦ (isAutomorphySection_coe F).mdifferentiableAt σ
-    trivial) τ
-  have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofQuotient (Quotient.mk _ τ)))
-  rw [WeilDivisor.coeff] at hd
-  rw [← hK, ← hd] at h0
+  have hFc : ContinuousAt (F : ℍ → ℂ) τ :=
+    ((isAutomorphySection_coe F).mdifferentiableAt τ trivial).continuousAt
+  have h0 : 0 ≤ MeromorphicFunction.order τ (compactifiedQuotientUpperHalfPlaneComap Γ
+      (automorphySectionsToMeromorphic ω hΓ hω hω₀ F) * pullbackCoeffPow ω hω n) := by
+    rw [comap_automorphySectionsToMeromorphic_mul, MeromorphicFunction.order_nonneg_iff,
+      MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _ hFc]
+    exact OnePoint.coe_ne_infty _
+  rw [AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap, order_pullbackCoeffPow,
+    ← OneForm.coe_coeff_divisor hω (hω₀ _), WeilDivisor.coeff] at h0
   rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofQuotient_mk n τ]
-  exact (coe_neg_le_iff_nonneg _ _ he).mpr h0
+  exact (coe_neg_le_iff_nonneg _ _ (card_stabilizer_pos Γ τ)).mpr h0
 
 /-- **The bound at a cusp.** -/
 theorem neg_automorphyDivisor_le_order_ofCusp
@@ -505,33 +448,21 @@ theorem neg_automorphyDivisor_le_order_ofCusp
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
   obtain ⟨g, hgΓ', hg⟩ := exists_mem_coe_eq_generator hΓ D
   have hF := isAutomorphySection_coe F
-  have he : cuspChart D le_rfl ∈ maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
-    subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)
-  have hx := ofCusp_mem_cuspChart_source D le_rfl
-  have hc := (OneForm.meromorphicAt_iff_of_mem_maximalAtlas he hx).mp (hω _)
-  rw [cuspChart_ofCusp] at hc
-  have hco := OneForm.order_eq_of_mem_maximalAtlas (ω := ω) he hx
-  have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofCusp D.cuspOrbit))
-  rw [WeilDivisor.coeff] at hd
-  rw [cuspChart_ofCusp, ← hd] at hco
-  have hG := analyticAt_automorphyDescent hF D hs hg hgΓ'
-  have hP : _root_.MeromorphicAt (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0 :=
-    (by fun_prop : AnalyticAt ℂ
-      (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0).meromorphicAt
+  have hG := analyticAt_automorphyDescent_zero (V := ⊤) hs hg
+    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) two_pos hgΓ' trivial hF
+  have hden := meromorphicAt_coeff_cuspChart_pow_mul ω D (hω _) n
   rw [automorphySectionsToMeromorphic_apply, MeromorphicFunction.order_apply,
     TauCeti.RiemannSurface.meromorphicOrderAt_congr
       (MeromorphicFunction.finitePart_ofMeromorphic_eventuallyEq _ _),
-    TauCeti.RiemannSurface.meromorphicOrderAt_eq_of_mem_maximalAtlas he hx, cuspChart_ofCusp,
-    _root_.meromorphicOrderAt_congr
+    TauCeti.RiemannSurface.meromorphicOrderAt_eq_of_mem_maximalAtlas
+      (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)) (ofCusp_mem_cuspChart_source D le_rfl),
+    cuspChart_ofCusp, _root_.meromorphicOrderAt_congr
       (descend_div_comp_cuspChart_symm_eventuallyEq ω hΓ hF.apply_smul D hs),
-    div_eq_mul_inv, _root_.meromorphicOrderAt_mul hG.meromorphicAt ((hc.pow n).mul hP).inv,
-    _root_.meromorphicOrderAt_inv, _root_.meromorphicOrderAt_mul (hc.pow n) hP,
-    _root_.meromorphicOrderAt_pow hc,
-    ← hco, meromorphicOrderAt_const_mul_pow, automorphyDivisor_apply,
-    floor_mul_orbifoldDefect_ofCusp]
-  refine le_add_of_nonneg_of_le hG.meromorphicOrderAt_nonneg (le_of_eq ?_)
-  push_cast
-  rfl
+    div_eq_mul_inv, _root_.meromorphicOrderAt_mul hG.meromorphicAt hden.inv,
+    _root_.meromorphicOrderAt_inv, meromorphicOrderAt_coeff_cuspChart_pow_mul ω D hω hω₀ n,
+    automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp]
+  exact le_add_of_nonneg_of_le hG.meromorphicOrderAt_nonneg
+    (WithTop.LinearOrderedAddCommGroup.coe_neg _).le
 
 section Lift
 
@@ -542,7 +473,7 @@ include hω₀ hφ in
 /-- Under the divisor bound, `(φ ∘ π) f ^ n` has no poles. -/
 theorem comap_mul_pullbackCoeffPow_ne_infty (τ : ℍ) :
     (compactifiedQuotientUpperHalfPlaneComap Γ φ * pullbackCoeffPow ω hω n) τ ≠ ∞ := by
-  have he := card_stabilizer_pos (Γ := Γ) τ
+  have he := card_stabilizer_pos Γ τ
   have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofQuotient (Quotient.mk _ τ)))
   rw [WeilDivisor.coeff] at hd
   have h := hφ (ofQuotient (Quotient.mk _ τ))
@@ -598,29 +529,16 @@ private theorem exists_tendsto_cuspCoeff (D : Γ.CuspDatum) :
   have he : cuspChart D le_rfl ∈ maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
     subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)
   have hx := ofCusp_mem_cuspChart_source D le_rfl
-  have hc := (OneForm.meromorphicAt_iff_of_mem_maximalAtlas he hx).mp (hω _)
-  rw [cuspChart_ofCusp] at hc
-  have hco := OneForm.order_eq_of_mem_maximalAtlas (ω := ω) he hx
-  have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofCusp D.cuspOrbit))
-  rw [WeilDivisor.coeff] at hd
-  rw [cuspChart_ofCusp, ← hd] at hco
   have hφc := (TauCeti.RiemannSurface.meromorphicAt_iff_of_mem_maximalAtlas he hx).mp
     (φ.meromorphicAt_finitePart (ofCusp D.cuspOrbit))
   rw [cuspChart_ofCusp] at hφc
-  have hφo : MeromorphicFunction.order (ofCusp D.cuspOrbit) φ =
-      _root_.meromorphicOrderAt (φ.finitePart ∘ (cuspChart D le_rfl).symm) 0 := by
-    rw [MeromorphicFunction.order_apply,
-      TauCeti.RiemannSurface.meromorphicOrderAt_eq_of_mem_maximalAtlas he hx, cuspChart_ofCusp]
-  have hP : _root_.MeromorphicAt
-      (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0 :=
-    (by fun_prop : AnalyticAt ℂ
-      (fun q : ℂ ↦ (2 * Real.pi * Complex.I / D.width) ^ n * q ^ n) 0).meromorphicAt
-  refine tendsto_nhds_of_meromorphicOrderAt_nonneg (hφc.mul ((hc.pow n).mul hP)) ?_
+  have hden := meromorphicAt_coeff_cuspChart_pow_mul ω D (hω _) n
+  refine tendsto_nhds_of_meromorphicOrderAt_nonneg (hφc.mul hden) ?_
   have h := hφ (ofCusp D.cuspOrbit)
-  rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp, hφo] at h
-  rw [_root_.meromorphicOrderAt_mul hφc ((hc.pow n).mul hP),
-    _root_.meromorphicOrderAt_mul (hc.pow n) hP, _root_.meromorphicOrderAt_pow hc, ← hco,
-    meromorphicOrderAt_const_mul_pow]
+  rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp, MeromorphicFunction.order_apply,
+    TauCeti.RiemannSurface.meromorphicOrderAt_eq_of_mem_maximalAtlas he hx, cuspChart_ofCusp] at h
+  rw [_root_.meromorphicOrderAt_mul hφc hden,
+    meromorphicOrderAt_coeff_cuspChart_pow_mul ω D hω hω₀ n]
   generalize _root_.meromorphicOrderAt (φ.finitePart ∘ (cuspChart D le_rfl).symm) 0 = a at h ⊢
   induction a with
   | top => simp
@@ -629,9 +547,8 @@ private theorem exists_tendsto_cuspCoeff (D : Γ.CuspDatum) :
     linarith
 
 include hΓ hω₀ hφ in
-/-- **The lift is bounded at every cusp.** Its coefficient in the automorphy frame is, near
-`q = 0`, the function `φ c ^ n (2πi/w) ^ n q ^ n` read in the cusp chart, which has a limit at
-`q = 0` by the divisor bound at the cusp. -/
+/-- **The lift is bounded at every cusp.** For `φ` satisfying the bound of the divisor `D_{2 n}`,
+the lift `(φ ∘ π) f ^ n` is bounded at the cusp of `D` in weight `2 n`. -/
 theorem isBoundedAt_meromorphicLift (D : Γ.CuspDatum) :
     OnePoint.IsBoundedAt D.cusp (meromorphicLift ω hω n φ) (2 * n) := by
   obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
@@ -644,10 +561,7 @@ theorem isBoundedAt_meromorphicLift (D : Γ.CuspDatum) :
       (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg n) (A := 0)
       (fun σ _ ↦ meromorphicLift_smul ω hΓ hω hω₀ hφ hgΓ' σ) two_pos
       ((TauCeti.Subgroup.CuspDatum.mem_horodisc D).mpr (D.scaling • τ).im_pos)
-  have hc := (OneForm.meromorphicAt_iff_of_mem_maximalAtlas
-    (subset_maximalAtlas (cuspChart_mem_atlas D le_rfl))
-    (ofCusp_mem_cuspChart_source D le_rfl)).mp (hω _)
-  rw [cuspChart_ofCusp] at hc
+  have hc := meromorphicAt_coeff_cuspChart ω D (hω _)
   obtain ⟨L, hL⟩ := exists_tendsto_cuspCoeff ω hω hω₀ hφ D
   have hGL : Tendsto G (𝓝[≠] 0) (𝓝 L) := by
     refine hL.congr' ?_
@@ -716,6 +630,32 @@ def automorphySectionsEquivDivisorSections :
     ((LinearEquiv.ofEq _ _ (range_automorphySectionsToMeromorphic ω hΓ hω hω₀)).trans
       (LinearEquiv.ofInjective _ (divisorSections.toMeromorphic_injective _)).symm)
 
+/-- The global section of `𝒪(D_{2 n})` attached to `F` is, as a meromorphic function on `X(Γ)`, the
+descent of `F / f ^ n`. -/
+@[simp]
+theorem toMeromorphic_automorphySectionsEquivDivisorSections
+    (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) :
+    divisorSections.toMeromorphic _ (automorphySectionsEquivDivisorSections ω hΓ hω hω₀ F) =
+      automorphySectionsToMeromorphic ω hΓ hω hω₀ F := by
+  simp only [automorphySectionsEquivDivisorSections, LinearEquiv.trans_apply,
+    LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
+
+/-- The inverse of `automorphySectionsEquivDivisorSections` sends a global section of
+`𝒪(D_{2 n})`, with meromorphic function `φ`, to the lift `(φ ∘ π) f ^ n`. -/
+theorem coe_automorphySectionsEquivDivisorSections_symm_apply
+    (s : divisorSections (automorphyDivisor ω n) ⊤) :
+    ((automorphySectionsEquivDivisorSections ω hΓ hω hω₀).symm s : ℍ → ℂ) =
+      meromorphicLift ω hω n (divisorSections.toMeromorphic _ s) := by
+  have hφ := (divisorSections.mem_range_toMeromorphic_iff _).mp (LinearMap.mem_range_self _ s)
+  have hmem := mem_automorphySections_iff.mpr (isAutomorphySection_meromorphicLift ω hΓ hω hω₀ hφ)
+  have h : automorphySectionsToMeromorphic ω hΓ hω hω₀
+      ((automorphySectionsEquivDivisorSections ω hΓ hω hω₀).symm s) =
+        automorphySectionsToMeromorphic ω hΓ hω hω₀
+          ⟨meromorphicLift ω hω n (divisorSections.toMeromorphic _ s), hmem⟩ := by
+    rw [automorphySectionsToMeromorphic_meromorphicLift ω hΓ hω hω₀ hφ,
+      ← toMeromorphic_automorphySectionsEquivDivisorSections, LinearEquiv.apply_symm_apply]
+  exact congrArg Subtype.val (automorphySectionsToMeromorphic_injective ω hΓ hω hω₀ h)
+
 end Divisor
 
 end Global
@@ -757,15 +697,6 @@ theorem finsum_floor_mul_orbifoldDefect (n : ℕ) :
     finsum_eq_sum_of_fintype (f := fun _ : Γ.CuspOrbit ↦ (n : ℤ))]
   simp [add_comm, Nat.card_eq_fintype_card, mul_comm]
 
-omit [DiscreteTopology Γ] [CompactSpace Γ.CompactifiedQuotient] in
-theorem degree_ofSupportFinite {X : Type*} {f : X → ℤ} (hf : (support f).Finite) :
-    WeilDivisor.degree (Finsupp.ofSupportFinite f hf) = ∑ᶠ x, f x := by
-  classical
-  rw [WeilDivisor.degree_apply, finsum_eq_sum_of_support_subset f
-    (s := (Finsupp.ofSupportFinite f hf).support) fun x hx ↦ by
-      simpa [Finsupp.ofSupportFinite_coe] using hx]
-  simp [Finsupp.ofSupportFinite_coe]
-
 variable (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤)
 
 include hω hω₀ in
@@ -778,7 +709,7 @@ theorem degree_automorphyDivisor (n : ℕ) :
           ((n * (cardStabilizerOnOrbit q - 1) : ℕ) : ℤ) / cardStabilizerOnOrbit q := by
   rw [automorphyDivisor, map_add, map_nsmul,
     (isCanonicalDivisor_divisor hω hω₀).degree_eq_two_mul_analyticGenus_sub_two,
-    degree_ofSupportFinite, finsum_floor_mul_orbifoldDefect, nsmul_eq_mul, ← add_assoc]
+    WeilDivisor.degree_ofSupportFinite, finsum_floor_mul_orbifoldDefect, nsmul_eq_mul, ← add_assoc]
 
 end Degree
 

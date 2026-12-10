@@ -26,8 +26,8 @@ one cusp. The weight-`k` divisor of the automorphy sheaf of `SL(2, ℤ)` therefo
 * `automorphySections_three_eq_bot`: in weight `3` the element `-I ∈ SL(2, ℤ)` acts by the
   scalar `(-1) ^ 3 = -1`, so every section vanishes.
 * `finrank_automorphySections_four`: in weight `4`, where `-I` acts by `+1`, the degree is
-  `-4 + 1 + 1 + 2 = 0` and Riemann–Roch on the genus-`0` curve gives a line of forms, spanned by
-  the Eisenstein series `E₄`.
+  `-4 + 1 + 1 + 2 = 0` and Riemann–Roch on the genus-`0` curve gives a line of forms (classically
+  the line spanned by the Eisenstein series `E₄`, which is not shown here).
 
 ## References
 
@@ -123,8 +123,8 @@ theorem automorphySections_three_eq_bot :
   (Submodule.eq_bot_iff _).mpr fun _ hF ↦ (mem_automorphySections_iff.mp hF).eq_zero_of_neg_one_mem
     (Subgroup.mem_map.mpr ⟨-1, Subgroup.mem_top _, by ext i j; simp⟩) (by decide)
 
-/-- **In weight `4` the forms of level one form a line**, spanned by `E₄`: the weight-`4` divisor
-of `X(1)` has degree `0`, and Riemann–Roch on the genus-`0` curve gives `0 + 1 - 0 = 1`. -/
+/-- **In weight `4` the forms of level one form a line**: the weight-`4` divisor of `X(1)` has
+degree `0`, and Riemann–Roch on the genus-`0` curve gives `0 + 1 - 0 = 1`. -/
 theorem finrank_automorphySections_four :
     Module.finrank ℂ (automorphySections
         ((⊤ : Subgroup SL(2, ℤ)).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) 4

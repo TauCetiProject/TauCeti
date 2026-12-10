@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Pullback
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
-import TauCeti.Analysis.Complex.Fuchsian.Ramification
+import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 
@@ -93,13 +93,14 @@ theorem pullbackCoeff_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) (τ 
     filter_upwards [TauCeti.UpperHalfPlane.comp_chartAt_symm_eventuallyEq
       (chartAt ℂ (g • τ) ∘ fun σ : ℍ ↦ g • σ) τ] with w hw
     rw [hw]
+    -- The chart of `ℍ` is the inclusion into `ℂ`, and `(g : PSL(2, ℝ))` acts as `g`, both by
+    -- definition.
     rfl
   simp only [pullbackCoeff]
   rw [hderiv] at h
   have hd : denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ 2 ≠ 0 :=
     pow_ne_zero _ (denom_ne_zero _ _)
   rw [h, mul_comm (_ ^ 2), inv_mul_cancel_right₀ hd]
-
 
 /-- On the upper half-plane, the coefficient of a `1`-form in the chart at `τ` is, near `τ`, the
 function of the point of `ℍ`. -/
@@ -121,24 +122,6 @@ theorem meromorphicAt_pullbackCoeff {τ : ℍ}
   rw [OneForm.meromorphicAt_def] at h
   exact h.congr ((coeff_eventuallyEq_pullbackCoeff ω τ).symm.filter_mono nhdsWithin_le_nhds)
 
-/-- The local multiplicity of the projection `ℍ → X(Γ)` at `τ` is the order of the stabilizer. -/
-theorem localMultiplicity_ofQuotient_quotientMk (τ : ℍ) :
-    localMultiplicity (fun σ : ℍ ↦
-      (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) τ =
-        Nat.card (stabilizer Γ τ) := by
-  have h := localMultiplicity_comp_quotientMk Γ (F := (ofQuotient : orbitRel.Quotient Γ ℍ →
-    Γ.CompactifiedQuotient)) (z := τ) (.of_forall fun p ↦ mdifferentiable_ofQuotient p)
-  have h1 := TauCeti.Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient
-    (id : Γ.CompactifiedQuotient → Γ.CompactifiedQuotient) (Quotient.mk _ τ)
-  rw [localMultiplicity_id, Function.id_comp] at h1
-  rw [← h1, mul_one] at h
-  exact h
-
-/-- The stabilizer of a point of `ℍ` in a discrete group is finite and nonempty. -/
-theorem card_stabilizer_pos (τ : ℍ) : 0 < Nat.card (stabilizer Γ τ) := by
-  have : Finite (stabilizer Γ τ) := (ProperlyDiscontinuousSMul.finite_stabilizer τ).to_subtype
-  exact Nat.card_pos
-
 /-- **The order of the coefficient at an interior point.** If the stabilizer of `τ` has order
 `e`, then `ord_τ f = e · ord_{π τ} ω + e - 1`. -/
 theorem meromorphicOrderAt_pullbackCoeff {τ : ℍ}
@@ -146,14 +129,12 @@ theorem meromorphicOrderAt_pullbackCoeff {τ : ℍ}
     RiemannSurface.meromorphicOrderAt (pullbackCoeff ω) τ =
       ω.order (ofQuotient (Quotient.mk _ τ)) * Nat.card (stabilizer Γ τ) +
         (((Nat.card (stabilizer Γ τ) : ℤ) - 1 : ℤ) : WithTop ℤ) := by
-  have hmult := localMultiplicity_ofQuotient_quotientMk (Γ := Γ) τ
+  have hmult :=
+    TauCeti.Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_quotientMk (Γ := Γ) τ
   have hnc : ¬ EventuallyConst (fun σ : ℍ ↦
-      (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) (𝓝 τ) := by
-    refine (localMultiplicity_pos_iff (.of_forall fun σ ↦ mdifferentiable_proj σ)).1 ?_
-    rw [hmult]
-    have : Finite (stabilizer Γ τ) :=
-      (ProperlyDiscontinuousSMul.finite_stabilizer τ).to_subtype
-    exact Nat.card_pos
+      (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) (𝓝 τ) :=
+    (localMultiplicity_pos_iff (.of_forall fun σ ↦ mdifferentiable_proj σ)).1
+      (hmult ▸ card_stabilizer_pos Γ τ)
   rw [RiemannSurface.meromorphicOrderAt_def, _root_.meromorphicOrderAt_congr
     ((coeff_eventuallyEq_pullbackCoeff ω τ).filter_mono nhdsWithin_le_nhds), ← OneForm.order_def,
     OneForm.order_pullback (f := fun σ : ℍ ↦ (ofQuotient (Quotient.mk _ σ) :
@@ -185,7 +166,6 @@ theorem pullbackCoeff_eq_coeff_cuspChart_mul (D : Γ.CuspDatum) {A : ℝ} (hA : 
   simp only [Function.comp_apply] at hw ⊢
   rw [cuspChart_ofQuotient_mk D hA hwA, hw]
 
-
 /-- On the horodisc, `π^* ω` is continuous at `τ` when its coefficient in the cusp chart is
 continuous at the cusp coordinate of `τ`. -/
 theorem continuousAt_pullbackCoeff (D : Γ.CuspDatum) {A : ℝ} (hA : D.width ≤ A) {τ : ℍ}
@@ -211,25 +191,6 @@ theorem pullbackCoeff_pow_eq (D : Γ.CuspDatum) {A : ℝ} (hA : D.width ≤ A) {
     simp only [TauCeti.Subgroup.CuspDatum.differentialFrame_def, ← pow_mul, one_mul]
   rw [pullbackCoeff_eq_coeff_cuspChart_mul ω D hA hτ, mul_pow, hpow,
     TauCeti.Subgroup.CuspDatum.differentialFrame_eq_automorphyFrame_mul hs n τ, mul_left_comm]
-
-/-- A nonzero point of the cusp disc is the cusp coordinate of a point of the horodisc. -/
-theorem exists_coordinate_eq (D : Γ.CuspDatum) {A : ℝ} (hA : D.width ≤ A) {q : ℂ}
-    (hq : ‖q‖ < cuspRadius D A) (hq0 : q ≠ 0) :
-    ∃ τ : ℍ, coordinate D τ = q ∧ τ ∈ horodisc D A ∧
-      (cuspChart D hA).symm q = ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) := by
-  have hw := D.width_pos
-  have hq1 : ‖q‖ < 1 := hq.trans (cuspRadius_lt_one D (hw.trans_le hA))
-  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq1 hq0
-  have hz : ((ofComplex (Function.Periodic.invQParam D.width q) : ℍ) : ℂ) =
-      Function.Periodic.invQParam D.width q :=
-    congrArg UpperHalfPlane.coe (ofComplex_apply_of_im_pos him)
-  have hqτ :
-      coordinate D (D.scaling⁻¹ • ofComplex (Function.Periodic.invQParam D.width q)) = q := by
-    rw [TauCeti.Subgroup.CuspDatum.coordinate_inv_smul, hz,
-      Function.Periodic.qParam_right_inv hw.ne' hq0]
-  refine ⟨_, hqτ, (norm_coordinate_lt_cuspRadius_iff D A _).mp ?_,
-    cuspChart_symm_of_ne_zero D hA hq0⟩
-  rwa [hqτ]
 
 /-! ### The reference section -/
 
