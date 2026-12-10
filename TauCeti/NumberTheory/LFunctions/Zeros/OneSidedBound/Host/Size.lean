@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CyclotomicClassNumber
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscr
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 
@@ -19,10 +18,9 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 The dyadic subfield gives a lower bound for the root discriminant, while the order of the
 containing rational cyclotomic field bounds the root discriminant and logarithmic class
 number from above. The latter enters the cost of clearing denominators of the lifts.
-The totient `f = φ(q₁)` of the cyclotomic level lies between `x ^ 11` and `x ^ 12`, and the
-progression modulus satisfies `q₂ ≤ x ^ (33 q₀ d)`.
+The totient `f = φ(q₁)` of the cyclotomic level lies between `x ^ 11` and `x ^ 12`.
 
-The sizes follow `New.Data.log_classNumber_le`, `New.Data.f_mem_Icc` and `New.Data.q₂_le` in
+The sizes follow `New.Data.log_classNumber_le` and `New.Data.f_mem_Icc` in
 [`New/Reduction/Data/Sizes.lean` of lsernau/grh-lean][short-proof] and the root-discriminant
 estimate in `New/Derivatives/Field/ChosenPlaces.lean` of the same formalization.
 
@@ -59,9 +57,5 @@ and `x ^ 12`. -/
 theorem totient_q₁_mem_Icc : (P.q₁ (22 * D.e)).totient ∈ Set.Icc (x ^ 11) (x ^ 12) :=
   ⟨D.pow_eleven_le_towerDeg.trans (P.towerDeg_le_totient_q₁ _),
     (Nat.totient_le _).trans D.q₁_le_pow_twelve⟩
-
-/-- The progression modulus is at most `x ^ (33 * (q₀ * d))`. -/
-theorem q₂_le : P.q₂ (22 * D.e) ≤ x ^ (33 * (P.q₀ * P.d)) :=
-  P.q₂_le (by have := D.three_pow_eight_le_cutoff; omega) D.exponent_le
 
 end TauCeti.OneSidedBound.AdmissibleData

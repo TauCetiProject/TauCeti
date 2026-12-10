@@ -16,7 +16,7 @@ import TauCeti.Data.ZMod.ReductionFiber
 There are `towerDeg s * φ(q₀)` unit labels at level `q₁ s`, and exactly `towerDeg s`
 of them over each unit class modulo `q₀`. In particular the identity class, used to
 index the averaging set for the one-sided prime sum, occupies a fraction `1/φ(q₀)`
-of all labels. The total count is at least `towerDeg s` and is even.
+of all labels. The total count is at least `towerDeg s`.
 
 ## References
 
@@ -49,10 +49,5 @@ namespace TauCeti.OneSidedBound.Parameters
 theorem towerDeg_le_totient_q₁ (P : Parameters) (s : ℕ) : towerDeg s ≤ (P.q₁ s).totient := by
   rw [P.totient_q₁]
   exact Nat.le_mul_of_pos_right _ (Nat.totient_pos.mpr P.q₀_pos)
-
-/-- The totient of the cyclotomic level is even. -/
-theorem even_totient_q₁ (P : Parameters) (s : ℕ) : Even (P.q₁ s).totient :=
-  Nat.totient_even ((by decide : 2 < 1680).trans_le
-    (P.le_q₀.trans (Nat.le_of_dvd (P.q₁_pos s) (P.q₀_dvd_q₁ s))))
 
 end TauCeti.OneSidedBound.Parameters

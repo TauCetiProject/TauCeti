@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.PrimeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
@@ -31,8 +32,10 @@ sparse set and the product of the chosen auxiliary primes. Its integral norm wit
 in that tower's CM field, while the auxiliary norm witness lives in the quadratic base.
 
 `AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales, and
-`AdmissibleData.constantBound_le_log_b` bounds the parameter constant by `log b`. The tower degree
-is at least `x ^ 11` and the cyclotomic level is at most `x ^ 12`.
+`AdmissibleData.constantBound_le_log_b` bounds the parameter constant by `log b`.
+`AdmissibleData.pow_eleven_le_towerDeg` and `AdmissibleData.q₁_le_pow_twelve` bound the tower
+degree below by `x ^ 11` and the cyclotomic level above by `x ^ 12`, and
+`AdmissibleData.q₂_le` bounds the progression modulus by `x ^ (33 q₀ d)`.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
@@ -262,6 +265,11 @@ theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
     (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
   apply P.d_mul_q₁_le_pow_twelve (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
   exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+
+/-- The progression modulus is at most `x ^ (33 * (q₀ * d))`. -/
+theorem q₂_le (D : AdmissibleData P vacuumBound x) :
+    P.q₂ (22 * D.e) ≤ x ^ (33 * (P.q₀ * P.d)) :=
+  P.q₂_le (by have := D.three_pow_eight_le_cutoff; omega) D.exponent_le
 
 /-- The cyclotomic level `q₁` is at most `x ^ 12`. -/
 theorem q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) : P.q₁ (22 * D.e) ≤ x ^ 12 := by
