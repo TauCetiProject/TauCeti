@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Analytic.Order
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+
+/-!
+# Level sets of the complex cosine
+
+The complex cosine is surjective, and it takes each value `c` at a point `θ` with
+`0 ≤ Re θ ≤ π` (`Complex.exists_cos_eq_re_mem_Icc`). Since `cos x = cos y` exactly when
+`y = 2kπ ± x` for some `k ∈ ℤ`, the solutions `ν` of `cos πν = c` are then `±ν₀ + 2n`, `n ∈ ℤ`,
+with `ν₀ = θ / π` and `0 ≤ Re ν₀ ≤ 1` (`Complex.exists_re_mem_Icc_forall_cos_pi_mul_eq_iff`).
+The derivative `-π sin πν` of `ν ↦ cos πν - c` vanishes exactly at the integers, and its second
+derivative `-π² cos πν` vanishes at none of them, so a solution `ν` of `cos πν = c` is a simple
+zero of `ν ↦ cos πν - c` if `ν ∉ ℤ` and a double zero if `ν ∈ ℤ`.
+
+## Main results
+
+* `Complex.exists_cos_eq_re_mem_Icc`: every `c ∈ ℂ` is `cos θ` for some `θ` with
+  `0 ≤ Re θ ≤ π`.
+* `Complex.exists_re_mem_Icc_forall_cos_pi_mul_eq_iff`: the solutions of `cos πν = c` are the
+  numbers `±ν₀ + 2n`, `n ∈ ℤ`, for some `ν₀` with `0 ≤ Re ν₀ ≤ 1`.
+* `Complex.analyticOrderAt_cos_pi_mul_sub_of_forall_ne`,
+  `Complex.analyticOrderAt_cos_pi_mul_sub_intCast`: a solution `ν` of `cos πν = c` is a zero of
+  order `1` of `ν ↦ cos πν - c` if `ν` is not an integer, and of order `2` if it is.
+
+## References
+
+The description of the solutions of `cos πν = c` follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Mathieu/Properties/FloquetExponents.lean`
+(`DLMF.Mathieu.isMathieuCharExp_iff`, `re_arccosPrincipal_mathieuWI_div_pi_mem`,
+`isMathieuCharExp_double_iff`), where `c = w_I(π; a, q)` for Mathieu's equation and `ν₀` is given
+by a principal arccosine.
+-/
+
+public section
+
+open Set
+open scoped Real
+
+namespace Complex
+
+/-- Every complex number is the cosine of a number with real part in `[0, π]`. -/
+theorem exists_cos_eq_re_mem_Icc (c : ℂ) : ∃ θ : ℂ, cos θ = c ∧ θ.re ∈ Icc 0 π := by
+  obtain ⟨z, rfl⟩ := cos_surjective c
+  set k : ℤ := round (z.re / (2 * π))
+  have hre : (z - k * (2 * π)).re = 2 * π * (z.re / (2 * π) - k) := by
+    simp only [sub_re, mul_re, intCast_re, re_ofNat, ofReal_re, intCast_im, im_ofNat, ofReal_im,
+      mul_zero, sub_zero, zero_mul]
+    field_simp
+  have habs : |(z - k * (2 * π)).re| ≤ π := by
+    rw [hre, abs_mul, abs_of_pos Real.two_pi_pos]
+    nlinarith [abs_sub_round (z.re / (2 * π)), Real.pi_pos]
+  obtain ⟨hlo, hhi⟩ := abs_le.1 habs
+  rcases le_total 0 (z - k * (2 * π)).re with h | h
+  · exact ⟨z - k * (2 * π), cos_sub_int_mul_two_pi z k, h, hhi⟩
+  · refine ⟨-(z - k * (2 * π)), by rw [cos_neg, cos_sub_int_mul_two_pi], ?_, ?_⟩ <;>
+      simp only [neg_re] <;> linarith
+
+/-- **The level sets of the complex cosine.** For every `c ∈ ℂ` there is `ν₀` with
+`0 ≤ Re ν₀ ≤ 1` such that the solutions of `cos πν = c` are exactly the numbers `ν₀ + 2n` and
+`-ν₀ + 2n` with `n ∈ ℤ`. -/
+theorem exists_re_mem_Icc_forall_cos_pi_mul_eq_iff (c : ℂ) :
+    ∃ ν₀ : ℂ, ν₀.re ∈ Icc 0 1 ∧ ∀ ν : ℂ,
+      cos (π * ν) = c ↔ ∃ n : ℤ, ν = ν₀ + 2 * n ∨ ν = -ν₀ + 2 * n := by
+  obtain ⟨θ, rfl, h0, h1⟩ := exists_cos_eq_re_mem_Icc c
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  refine ⟨θ / π, ⟨?_, ?_⟩, fun ν ↦ ?_⟩
+  · rw [div_ofReal_re]
+    exact div_nonneg h0 Real.pi_pos.le
+  · rw [div_ofReal_re, div_le_one Real.pi_pos]
+    exact h1
+  · rw [eq_comm, cos_eq_cos_iff]
+    refine exists_congr fun n ↦ or_congr ?_ ?_ <;>
+      constructor <;> intro h
+    · field_simp
+      linear_combination h
+    · rw [h]
+      field_simp
+      ring
+    · field_simp
+      linear_combination h
+    · rw [h]
+      field_simp
+      ring
+
+/-- The derivative of `ν ↦ cos πν - c` is `ν ↦ -π sin πν`. -/
+private theorem deriv_cos_pi_mul_sub (c : ℂ) :
+    deriv (fun z : ℂ ↦ cos (π * z) - c) = fun z ↦ -(π * sin (π * z)) := by
+  funext z
+  have h := ((hasDerivAt_id' z).const_mul (π : ℂ)).ccos.sub_const c
+  rw [h.deriv]
+  ring
+
+/-- A solution `ν ∉ ℤ` of `cos πν = c` is a simple zero of `ν ↦ cos πν - c`. -/
+theorem analyticOrderAt_cos_pi_mul_sub_of_forall_ne {c ν : ℂ} (hν : cos (π * ν) = c)
+    (hne : ∀ n : ℤ, ν ≠ n) : analyticOrderAt (fun z : ℂ ↦ cos (π * z) - c) ν = 1 := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  refine AnalyticAt.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by fun_prop)
+    (sub_eq_zero.2 hν) ?_
+  rw [deriv_cos_pi_mul_sub, neg_ne_zero]
+  refine mul_ne_zero hπ fun hs ↦ ?_
+  obtain ⟨n, hn⟩ := sin_eq_zero_iff.1 hs
+  exact hne n (mul_left_cancel₀ hπ (hn.trans (mul_comm _ _)))
+
+/-- An integer solution `n` of `cos πn = c` is a double zero of `ν ↦ cos πν - c`. -/
+theorem analyticOrderAt_cos_pi_mul_sub_intCast {c : ℂ} {n : ℤ} (hn : cos (π * n) = c) :
+    analyticOrderAt (fun z : ℂ ↦ cos (π * z) - c) n = 2 := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hsin : sin (π * n) = 0 := sin_eq_zero_iff.2 ⟨n, mul_comm _ _⟩
+  have hcos : cos (π * n) ≠ 0 := fun h ↦ by
+    simpa [h, hsin] using sin_sq_add_cos_sq (π * (n : ℂ))
+  have hd : deriv (fun z : ℂ ↦ -(π * sin (π * z))) n ≠ 0 := by
+    have h : HasDerivAt (fun z : ℂ ↦ -(π * sin (π * z))) (-(π * (cos (π * n) * (π * 1)))) n :=
+      (((hasDerivAt_id' (n : ℂ)).const_mul (π : ℂ)).csin.const_mul (π : ℂ)).neg
+    rw [h.deriv]
+    simp [hπ, hcos]
+  have h1 : analyticOrderAt (deriv fun z : ℂ ↦ cos (π * z) - c) n = 1 := by
+    rw [deriv_cos_pi_mul_sub]
+    exact AnalyticAt.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by fun_prop)
+      (by simp [hsin]) hd
+  have h2 := AnalyticAt.analyticOrderAt_deriv_add_one
+    (f := fun z : ℂ ↦ cos (π * z) - c) (x := n) (by fun_prop)
+  simp only [hn, sub_self, sub_zero, h1] at h2
+  rw [← h2]
+  norm_num
+
+end Complex
