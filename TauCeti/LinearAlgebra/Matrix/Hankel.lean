@@ -46,8 +46,9 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   homomorphisms, in particular with the cast from `ℤ`.
 * `TauCeti.one_le_norm_hankelDet_intCast`: a nonzero integer Hankel determinant has norm at least
   `1` in `ℝ` or `ℂ`.
-* `TauCeti.factor_trajectoryHankel`: a rectangular section of exponential samples factors
-  through two rectangular Vandermonde matrices and the diagonal matrix of weights.
+* `TauCeti.trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul`: a rectangular section of
+  exponential samples factors through two rectangular Vandermonde matrices and the diagonal
+  matrix of weights.
 * `TauCeti.rank_trajectoryHankel`: over an integral domain, a section on `M` distinct nodes has
   rank `M` if each dimension is at least `M` and all shifted weights are nonzero.
 * `TauCeti.of_apply_mul_eq_mul_hankelMatrix_mul`: the Gram matrix of `(p, q) ↦ L (p * q)` on two
@@ -171,8 +172,8 @@ section ExponentialSums
 
 /-- The rectangular Hankel matrix of an exponential sum factors through the node space.
 The two Vandermonde matrices evaluate monomials of degrees below `L` and `K` at the nodes. -/
-theorem factor_trajectoryHankel [CommRing R] {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (z c : ι → R) (L K : ℕ) :
+theorem trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul [CommRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (z c : ι → R) (L K : ℕ) :
     (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (i.val + k.val)) =
       (rectVandermonde z 1 L)ᵀ * diagonal c * rectVandermonde z 1 K := by
   ext i k
@@ -189,7 +190,7 @@ theorem hankelMatrix_sum_mul_pow [CommRing R] {M : ℕ} (z c : Fin M → R) :
           simp only [hankelMatrix_apply, Matrix.of_apply]
     _ = _ := by
           simpa only [vandermonde_eq_projVandermonde, projVandermonde]
-            using factor_trajectoryHankel z c M M
+            using trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul z c M M
 
 /-- For distinct nodes and nonzero weights in an integral domain, the Hankel determinant of
 the exponential sum at the number of terms is nonzero. -/
@@ -222,7 +223,8 @@ theorem rank_trajectoryHankel [CommRing R] [IsDomain R] {M L K : ℕ}
   refine le_antisymm ?_ ?_
   · -- The rectangular Vandermonde factorization goes through the node space.
     let V := (rectVandermonde z 1 L)ᵀ * diagonal d
-    have hfactor : H = V * rectVandermonde z 1 K := factor_trajectoryHankel z d L K
+    have hfactor : H = V * rectVandermonde z 1 K :=
+      trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul z d L K
     rw [hfactor]
     exact (rank_mul_le_left ..).trans V.rank_le_width
   · -- The leading square section has the shifted weights on its diagonal factor.
