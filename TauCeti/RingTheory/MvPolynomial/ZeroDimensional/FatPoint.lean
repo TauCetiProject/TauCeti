@@ -102,16 +102,13 @@ theorem not_surjective_aeval_mk_span_range_X_sq [Finite σ] [Nontrivial σ] (f :
   have := Fintype.ofFinite σ
   have := TauCeti.moduleFinite_quotient_span_range_X_pow (R := k) fun _ : σ ↦ 2
   set x := Ideal.Quotient.mk (Ideal.span (Set.range fun i ↦ (X i ^ 2 : MvPolynomial σ k))) f
-  have hadj : Algebra.adjoin k {x} = ⊤ := by
-    rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.range_eq_top]
-    exact hsurj
   -- The minimal polynomial of `x` divides `(X - c) ^ (|σ| + 1)`, so its degree is at most
   -- `|σ| + 1`, while it is the dimension `2 ^ |σ|` of the quotient.
   have hdvd :
       minpoly k x ∣ (Polynomial.X - Polynomial.C (constantCoeff f)) ^ (Fintype.card σ + 1) :=
     minpoly.dvd k x (by simpa using sub_algebraMap_pow_eq_zero f)
   have hdeg := Polynomial.natDegree_le_of_dvd hdvd (pow_ne_zero _ (Polynomial.X_sub_C_ne_zero _))
-  rw [(TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq x).1 hadj,
+  rw [(TauCeti.Algebra.aeval_surjective_iff_minpoly_natDegree_eq x).1 hsurj,
     TauCeti.finrank_quotient_span_range_X_pow, Polynomial.natDegree_pow,
     Polynomial.natDegree_X_sub_C] at hdeg
   have h2 : 2 ≤ Fintype.card σ := Fintype.one_lt_card
@@ -178,10 +175,7 @@ theorem not_exists_isReducedGroebnerBasis_lex_shape_span_X_sq_X :
   have h0 : Ideal.Quotient.mk I (X (Fin.last 1)) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (by simp))
   rw [h0] at hsurj
-  have hadj : Algebra.adjoin k {(0 : MvPolynomial (Fin 2) k ⧸ I)} = ⊤ := by
-    rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.range_eq_top]
-    exact hsurj
-  have hdeg := (TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq _).1 hadj
+  have hdeg := (TauCeti.Algebra.aeval_surjective_iff_minpoly_natDegree_eq _).1 hsurj
   rw [minpoly.zero, Polynomial.natDegree_X, finrank_quotient_span_X_sq_X] at hdeg
   omega
 
