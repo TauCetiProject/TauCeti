@@ -21,6 +21,8 @@ algebraic Hecke character. The automorphism need not be continuous.
 
 * `MonoidHom.coe_unitsMap_comp_apply_unitEmbedding`: the value of `σ ∘ θ` at a principal finite
   idele.
+* `MonoidHom.isOpen_ker_unitsMap_comp_and_coe_apply_unitEmbedding`: `σ ∘ θ` has open kernel and
+  the conjugated infinity type.
 
 ## Provenance
 
@@ -54,5 +56,18 @@ theorem coe_unitsMap_comp_apply_unitEmbedding (θ : F →* ℂˣ) {n : (K →+* 
     (AlgebraicInfinityType.unitsMap_comp_embeddingCharacter (-n) σ) a)
   simpa only [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
     AlgebraicInfinityType.coe_embeddingCharacter_apply, Pi.neg_apply, ← hθ] using h
+
+/-- **Galois conjugates of algebraic Hecke characters**, in the form used by
+`MonoidHom.norm_map_eq_ideleNorm_rpow`: if `θ` has open kernel and infinity type `n`, then for
+every automorphism `σ` of `ℂ` the character `σ ∘ θ` has open kernel and infinity type
+`τ ↦ n (σ⁻¹ ∘ τ)`. -/
+theorem isOpen_ker_unitsMap_comp_and_coe_apply_unitEmbedding (θ : F →* ℂˣ)
+    (hopen : IsOpen (θ.ker : Set F)) {n : (K →+* ℂ) → ℤ}
+    (hθ : ∀ a : Kˣ, (θ (ιf a) : ℂ) = ∏ τ : K →+* ℂ, τ (a : K) ^ (-n τ)) (σ : ℂ ≃+* ℂ) :
+    IsOpen (((Units.map (σ : ℂ →* ℂ)).comp θ).ker : Set F) ∧
+      ∀ a : Kˣ, ((Units.map (σ : ℂ →* ℂ)).comp θ (ιf a) : ℂ) =
+        ∏ τ : K →+* ℂ, τ (a : K) ^ (-n ((σ.symm : ℂ →+* ℂ).comp τ)) :=
+  ⟨by rwa [MonoidHom.ker_comp_of_injective θ _ (Units.map_injective σ.injective)],
+    θ.coe_unitsMap_comp_apply_unitEmbedding hθ σ⟩
 
 end MonoidHom

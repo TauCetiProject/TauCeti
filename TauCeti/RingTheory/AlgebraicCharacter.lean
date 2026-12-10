@@ -131,16 +131,14 @@ theorem unitsMap_comp_algebraicCharacter (k : (K →ₐ[F] E) → ℤ) (σ : E �
     (Units.map (σ : E →* E)).comp (algebraicCharacter F K E k) =
       algebraicCharacter F K E fun τ ↦ k ((σ.symm : E →ₐ[F] E).comp τ) := by
   -- Reindex by composing the algebra maps with `σ`.
-  let e : (K →ₐ[F] E) ≃ (K →ₐ[F] E) :=
-    { toFun := (σ : E →ₐ[F] E).comp
-      invFun := (σ.symm : E →ₐ[F] E).comp
-      left_inv τ := AlgHom.ext fun _ ↦ σ.symm_apply_apply _
-      right_inv τ := AlgHom.ext fun _ ↦ σ.apply_symm_apply _ }
+  let e := AlgEquiv.arrowCongr (AlgEquiv.refl : K ≃ₐ[F] K) σ
+  have he (τ : K →ₐ[F] E) : (σ.symm : E →ₐ[F] E).comp (e τ) = τ :=
+    AlgHom.ext fun _ ↦ by simp [e, AlgEquiv.arrowCongr_apply]
   refine MonoidHom.ext fun x ↦ ?_
   simp only [MonoidHom.comp_apply, algebraicCharacter_apply, map_prod, map_zpow]
   refine Fintype.prod_equiv e _ _ fun τ ↦ ?_
-  rw [show (σ.symm : E →ₐ[F] E).comp (e τ) = τ from AlgHom.ext fun _ ↦ by simp [e]]
-  exact congrArg (· ^ k τ) (Units.ext (by simp [e]))
+  rw [he τ]
+  exact congrArg (· ^ k τ) (Units.ext (by simp [e, AlgEquiv.arrowCongr_apply]))
 
 /-- Subtracting exponents divides algebraic characters. -/
 @[simp]
