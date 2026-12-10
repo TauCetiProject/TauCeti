@@ -484,6 +484,19 @@ theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
     funext i
     simp [mulVec_mulVec]
 
+/-- The columns of `Y` belong to the point lattice precisely when applying the inverse finite
+frame to `Y` yields an integral finite adelic matrix. -/
+theorem forall_col_mem_lattice_iff (Y : Matrix ι ι E) :
+    (∀ j, Y.col j ∈ V.lattice) ↔
+    ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E])) ∈
+      (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix := by
+  simp only [mem_lattice_iff]
+  -- Matrix-subring membership is definitionally entrywise membership in the integral adeles.
+  change _ ↔ ∀ i j, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E])) i j ∈
+    FiniteAdeleRing.integralAdeles (𝓞 E) E
+  simp only [← col_apply (_ * _) _ _, col_mul_eq_mulVec_col, col_map]
+  exact forall_comm
+
 /-! ### The moved space -/
 
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
