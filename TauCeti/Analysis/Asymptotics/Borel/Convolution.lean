@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Order.Antidiag.Prod
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
-import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Minors and the Borel convolution

@@ -60,6 +60,8 @@ their index does not decrease the radius (`TauCeti.radius_le_radius_ofScalars_di
 termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power series on the same discs
 (`TauCeti.hasFPowerSeriesOnBall_tsum_div_mul_pow_succ`), with derivative `(∑ cₙ zⁿ - c₀) / z` at
 every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
+Over a densely normed field, a scalar power series that converges on an open disc about the
+origin converges absolutely at every point of that disc (`TauCeti.summable_norm_mul_pow_of_hasSum`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -390,6 +392,19 @@ theorem le_radius_ofScalars_of_summable_sub {𝕜 : Type*} [DenselyNormedField �
     ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars 𝕜 a).radius :=
   FormalMultilinearSeries.le_radius_ofScalars_of_summable a fun z hz0 hz ↦ by
     simpa using h (z + z₀) (by simpa using hz0) (by simpa using eNorm_lt_ofReal_iff.1 hz)
+
+/-- Over a densely normed field, a scalar power series that converges on the open disc of radius
+`R` about the origin converges absolutely at every point of that disc. -/
+theorem summable_norm_mul_pow_of_hasSum {𝕜 : Type*} [DenselyNormedField 𝕜] {α : ℕ → 𝕜}
+    {ϕ : 𝕜 → 𝕜} {R : ℝ} (hϕ : ∀ ξ ∈ Metric.ball (0 : 𝕜) R, HasSum (fun n ↦ α n * ξ ^ n) (ϕ ξ))
+    {ξ : 𝕜} (hξ : ξ ∈ Metric.ball (0 : 𝕜) R) : Summable fun n ↦ ‖α n‖ * ‖ξ‖ ^ n := by
+  -- the disc lies in the disc of convergence
+  have hR : ENNReal.ofReal R ≤ (FormalMultilinearSeries.ofScalars 𝕜 α).radius :=
+    FormalMultilinearSeries.le_radius_ofScalars_of_summable α fun z _ hz ↦
+      (hϕ z (mem_ball_zero_iff.2 (eNorm_lt_ofReal_iff.1 hz))).summable
+  simpa only [norm_mul, norm_pow] using
+    FormalMultilinearSeries.summable_norm_mul_pow_of_lt_radius α
+      ((eNorm_lt_ofReal_iff.2 (mem_ball_zero_iff.1 hξ)).trans_le hR)
 
 open FormalMultilinearSeries in
 /-- **Uniqueness of coefficients on a disc.** Two scalar power series that converge on the disc
