@@ -6,6 +6,7 @@ Authors: the Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Exp
@@ -116,6 +117,16 @@ theorem softmaxJacobian_apply (p : ι → ℝ) (i j : ι) :
     softmaxJacobian p i j = p i * ((if i = j then 1 else 0) - p j) := by
   rw [softmaxJacobian_def, Matrix.sub_apply, diagonal_apply, vecMulVec_apply, mul_sub, mul_ite,
     mul_one, mul_zero]
+
+omit [Fintype ι] in
+/-- The softmax Jacobian is a symmetric matrix. -/
+theorem isHermitian_softmaxJacobian (p : ι → ℝ) : (softmaxJacobian p).IsHermitian :=
+  IsHermitian.ext fun i j ↦ by
+    rw [star_trivial, softmaxJacobian_apply, softmaxJacobian_apply]
+    by_cases h : i = j
+    · rw [h]
+    · simp only [h, Ne.symm h, ↓reduceIte]
+      ring
 
 /-- The softmax Jacobian acts by `(J v)_i = p_i (v_i - p ⬝ᵥ v)`. -/
 theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
