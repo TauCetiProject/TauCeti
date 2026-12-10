@@ -20,6 +20,12 @@ The construction chooses a vertex avoiding the stronger exceptional arrangement
 for the union of all walls. Only the free vertex is constrained to a prescribed
 open set; the two segments need not stay there. This does not assert preservation
 of the crossings of an already prescribed path.
+
+The common path quiver and its projections are adapted from
+`Mei/Geometry/Convex/Polyhedron/CommonPath.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original authors: Codex, Claude.
 -/
 
 public section
@@ -46,19 +52,90 @@ theorem dense_common_admissibleSegments
   rw [dense_iff_inter_open]
   intro U hU hne
   let allWalls : (Σ j, ι j) → Set V := fun p => W p.1 p.2
-  obtain ⟨z, hzU, hz, ht, hr⟩ := exists_mem_open_two_transverse_lineMaps
-    allWalls (fun p => hpoly p.1 p.2) (fun p => hdim p.1 p.2)
-    (fun p => hx p.1 p.2) (fun p => hy p.1 p.2) hU hne
-  refine ⟨z, hzU, ?_⟩
-  refine ⟨fun j i => hz ⟨j, i⟩, fun j => ?_⟩
-  have hsing : singularSupport (W j) ⊆ singularSupport allWalls :=
-    singularSupport_comp_subset allWalls (fun i => Sigma.mk j i)
-  have hxz : WallComplement.AdmissibleSegment
-      (⟨x, hx j⟩ : WallComplement (W j)) ⟨z, fun i => hz ⟨j, i⟩⟩ :=
-    ⟨fun i _ => (ht ⟨j, i⟩).1, fun t _ h => (hr t).1 (hsing h)⟩
-  have hyz : WallComplement.AdmissibleSegment
-      (⟨y, hy j⟩ : WallComplement (W j)) ⟨z, fun i => hz ⟨j, i⟩⟩ :=
-    ⟨fun i _ => (ht ⟨j, i⟩).2, fun t _ h => (hr t).2 (hsing h)⟩
-  exact ⟨hxz, hyz.symm⟩
+  let x' : WallComplement allWalls := ⟨x, fun p => hx p.1 p.2⟩
+  let y' : WallComplement allWalls := ⟨y, fun p => hy p.1 p.2⟩
+  obtain ⟨z, hzU, hspoke⟩ := WallComplement.exists_mem_open_admissible_spokes (W := allWalls)
+    (fun p => hpoly p.1 p.2) (fun p => hdim p.1 p.2) ![x', y'] hU hne
+  refine ⟨z.val, hzU, fun j i => z.notMem ⟨j, i⟩, fun j => ?_⟩
+  let F := WallComplement.restrictPrefunctor allWalls (Sigma.mk j)
+  have exz : x' ⟶ z := PLift.up (hspoke 0)
+  have ezy : z ⟶ y' := PLift.up (hspoke 1).symm
+  -- The restricted family computes to `W j`, and `F.obj` keeps each ambient endpoint.
+  exact ⟨show WallComplement.AdmissibleSegment (⟨x, hx j⟩ : WallComplement (W j))
+      ⟨z.val, fun i => z.notMem ⟨j, i⟩⟩ from (F.map exz).down,
+    show WallComplement.AdmissibleSegment (⟨z.val, fun i => z.notMem ⟨j, i⟩⟩ : WallComplement (W j))
+      ⟨y, hy j⟩ from (F.map ezy).down⟩
 
+end TauCeti
+
+namespace TauCeti
+
+variable {V J : Type*} {ι : J → Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- Points off all walls in a family of wall families. A path between these points is
+admissible for each family separately. -/
+@[ext]
+structure CommonWallComplement (W : ∀ j, ι j → Set V) where
+  /-- The ambient point. -/
+  val : V
+  /-- The point is off every wall at every index. -/
+  notMem : ∀ j i, val ∉ W j i
+
+namespace CommonWallComplement
+
+variable {W : ∀ j, ι j → Set V}
+
+/-- View an allowed point in the complement of the walls at a single index. -/
+@[expose]
+def project (x : CommonWallComplement W) (j : J) : WallComplement (W j) :=
+  ⟨x.val, x.notMem j⟩
+
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
+@[simp]
+theorem project_val (x : CommonWallComplement W) (j : J) :
+    (x.project j).val = x.val := (rfl)
+
+/-- Edges are affine segments admissible for each wall family. -/
+instance : Quiver (CommonWallComplement W) where
+  Hom x y := PLift (∀ j, WallComplement.AdmissibleSegment (x.project j) (y.project j))
+
+/-- Forget the admissibility conditions at all indices except the chosen one. The object map
+computes to the projected endpoints so that the path projection has the natural endpoint types. -/
+@[expose]
+def projectPrefunctor (j : J) : CommonWallComplement W ⥤q WallComplement (W j) where
+  obj x := x.project j
+  map e := ⟨e.down j⟩
+
+@[simp]
+theorem projectPrefunctor_obj (j : J) (x : CommonWallComplement W) :
+    (projectPrefunctor j).obj x = x.project j := (rfl)
+
+/-- Projecting a common path preserves its ambient vertex list. -/
+theorem vertices_projectPrefunctor (j : J) {x y : CommonWallComplement W}
+    (p : Quiver.Path x y) :
+    ((projectPrefunctor j).mapPath p).vertices.map WallComplement.val =
+      p.vertices.map CommonWallComplement.val := by
+  simp [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def]
+
+/-- Reversing an edge preserves admissibility at every index. -/
+instance : Quiver.HasInvolutiveReverse (CommonWallComplement W) where
+  reverse' e := ⟨fun j => (e.down j).symm⟩
+  inv' _ := PLift.ext (Subsingleton.elim _ _)
+
+/-- Projection commutes with edge and path reversal. -/
+instance (j : J) : (projectPrefunctor (W := W) j).MapReverse where
+  map_reverse' _ := PLift.ext (Subsingleton.elim _ _)
+
+/-- Two common endpoints can be joined by a two-segment path whose middle vertex lies in
+a prescribed nonempty open set. -/
+theorem exists_two_edges_in [Countable J] [∀ j, Countable (ι j)]
+    (hpoly : ∀ j i, IsConvexPolyhedron (W j i))
+    (hdim : ∀ j i, Module.finrank ℝ (affineSpan ℝ (W j i)).direction + 1 = Module.finrank ℝ V)
+    (x y : CommonWallComplement W) {U : Set V} (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ (z : CommonWallComplement W) (_ : x ⟶ z) (_ : z ⟶ y), z.val ∈ U := by
+  obtain ⟨v, hv, hwall, hseg⟩ :=
+    (dense_common_admissibleSegments W hpoly hdim x.notMem y.notMem).inter_open_nonempty U hU hne
+  exact ⟨⟨v, hwall⟩, ⟨fun j => (hseg j).1⟩, ⟨fun j => (hseg j).2⟩, hv⟩
+
+end CommonWallComplement
 end TauCeti

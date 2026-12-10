@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
 
 /-!
 # Invariant lines of matrix representations
@@ -23,9 +24,10 @@ determinant has nontrivial image, such as Caraiani–Newton, Lemma 5.6.5.
 The predicate is characterized through a nonzero vector whose span is preserved, equivalently a
 common eigenvector of all `ρ g`. It passes to every precomposition `ρ ∘ f`, in particular to the
 restriction to a subgroup, so a line invariant under the whole group is invariant under the
-determinant kernel; it is unchanged by conjugating `ρ` by an invertible matrix (a change of
-basis). Two invertible values of `ρ` that anticommute, `ρ g * ρ h = -(ρ h * ρ g)`, rule out an
-invariant line when `2 ≠ 0`, as for the quaternion matrices `i` and `j`.
+determinant kernel. It survives extension of scalars to a larger field, and it is unchanged by
+conjugating `ρ` by an invertible matrix (a change of basis). Two invertible values of `ρ` that
+anticommute, `ρ g * ρ h = -(ρ h * ρ g)`, rule out an invariant line when `2 ≠ 0`, as for the
+quaternion matrices `i` and `j`.
 
 ## Main declarations
 
@@ -36,12 +38,16 @@ invariant line when `2 ≠ 0`, as for the quaternion matrices `i` and `j`.
   `MonoidHom.hasInvariantLine_iff_exists_mulVec_eq_smul`: the line is spanned by a nonzero
   vector, a common eigenvector of all `ρ g`.
 * `MonoidHom.HasInvariantLine.comp`: an invariant line of `ρ` is invariant under `ρ ∘ f`.
+* `MonoidHom.HasInvariantLine.map`: an invariant line survives extension of scalars along a
+  homomorphism of fields.
 * `MonoidHom.hasInvariantLine_comp_ker_det_subtype_iff`: the restriction of `ρ` to the kernel of
   its determinant has an invariant line exactly when some line is invariant under every `ρ g` of
   determinant one.
 * `MonoidHom.hasInvariantLine_comp_ker_det_subtype_iff_exists_mulVec_mem_span`: equivalently, some
   nonzero vector has its span preserved by every `ρ g` of determinant one.
 * `MonoidHom.hasInvariantLine_conj_iff`: invariance under change of basis.
+* `MonoidHom.hasInvariantLine_of_forall_isDiag`: a representation by diagonal matrices has an
+  invariant line.
 * `MonoidHom.hasInvariantLine_one`: the trivial representation has an invariant line.
 * `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul`: anticommuting values exclude an invariant
   line away from characteristic `2`.
@@ -108,11 +114,33 @@ theorem HasInvariantLine.comp (h : ρ.HasInvariantLine) {H : Type*} [Monoid H] (
   obtain ⟨W, hW, hρ⟩ := hasInvariantLine_iff.1 h
   exact hasInvariantLine_iff.2 ⟨W, hW, fun g ↦ hρ (f g)⟩
 
-/-- The trivial representation has an invariant line, as soon as `n → K` is nonzero. -/
-theorem hasInvariantLine_one [Nonempty n] : (1 : G →* GL n K).HasInvariantLine := by
+/-- **An invariant line survives extension of scalars.** If `ρ` has an invariant line, then so does
+its extension of scalars along any ring homomorphism `f : K →+* L` of fields. -/
+theorem HasInvariantLine.map {L : Type*} [Field L] (h : ρ.HasInvariantLine) (f : K →+* L) :
+    ((GeneralLinearGroup.map f).comp ρ).HasInvariantLine := by
+  obtain ⟨v, hv, hρ⟩ := hasInvariantLine_iff_exists_mulVec_eq_smul.1 h
+  refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨f ∘ v, ?_, fun g ↦ ?_⟩
+  · exact fun h0 ↦ hv (funext fun i ↦ f.injective (by simpa using congrFun h0 i))
+  · obtain ⟨c, hc⟩ := hρ g
+    refine ⟨f c, ?_⟩
+    ext i
+    rw [comp_apply, GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec, hc]
+    simp
+
+/-- A representation by diagonal matrices has an invariant line, as soon as `n → K` is nonzero:
+every coordinate line is invariant. -/
+theorem hasInvariantLine_of_forall_isDiag [Nonempty n] (hρ : ∀ g, (ρ g : Matrix n n K).IsDiag) :
+    ρ.HasInvariantLine := by
   obtain ⟨i⟩ := ‹Nonempty n›
   refine hasInvariantLine_iff_exists_mulVec_eq_smul.2
-    ⟨Pi.single i 1, by simp, fun _ ↦ ⟨1, by rw [one_apply, Units.val_one, one_mulVec, one_smul]⟩⟩
+    ⟨Pi.single i 1, by simp, fun g ↦ ⟨(ρ g : Matrix n n K) i i, ?_⟩⟩
+  ext j
+  rw [← (hρ g).diagonal_diag, mulVec_diagonal]
+  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+
+/-- The trivial representation has an invariant line, as soon as `n → K` is nonzero. -/
+theorem hasInvariantLine_one [Nonempty n] : (1 : G →* GL n K).HasInvariantLine :=
+  hasInvariantLine_of_forall_isDiag fun _ ↦ by simp [isDiag_one]
 
 /-- Two values of `ρ` that anticommute leave no line invariant, when `2 ≠ 0` in `K`: on a common
 eigenvector their product would act by a scalar equal to its own negative, which is impossible
