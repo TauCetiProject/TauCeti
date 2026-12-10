@@ -1110,6 +1110,18 @@ theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose
     LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
   exact hb
 
+/-- The associator on a left-identity composite, followed by the left unitor,
+is the right whiskering of the left unitor. -/
+theorem associator_vcomp_leftUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associator (looseId a) m n) (leftUnitor (m ⊙ n))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (leftUnitor m) (cellId n) := by
+  have hb := (Bicategory.leftUnitor_whiskerRight
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.associator_hom,
+    LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
+  exact hb
+
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]
 theorem leftUnitor_looseId_eq_rightUnitor_looseId (a : D) :
