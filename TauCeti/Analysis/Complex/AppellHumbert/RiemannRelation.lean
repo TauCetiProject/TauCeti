@@ -90,6 +90,8 @@ formula; this specialisation is not formalized here.
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), cited for
   the relation between products of theta coordinates of a theta torus; this file is about
   products of arbitrary functions along linear maps between forms.
+* `TauCeti.IsRiemannTuple.prod_mem_thetaSpace_of_semichar_eq_circleExp` is adapted from the
+  canonical-semicharacter variant in TauCetiProject/TauCeti#50680 by sqrt-of-2.
 * C.-L. Chai, *Riemann's theta formula* (2014), Theorem 1.2.
 * A. Nagano, *On Riemann type relations for theta functions on bounded symmetric domains of
   type I*, arXiv 2301.09243 (2023), Theorem 1.1.
