@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Basic
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Kernel
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.Fredholm.Parametric
-import TauCeti.Analysis.Fredholm.Stabilization
-import TauCeti.Analysis.Normed.Operator.Prod
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Cut
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Stabilizer
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!
 # The index of a cylinder operator glued into an end of a pair-of-pants operator
@@ -39,11 +35,7 @@ beyond it.
   kernels `E₁` and `E₂`, the kernel `E'` of the stabilized glued operator
   `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) has
   dimension `dim E₁ + dim E₂` for long necks
-  (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`). This combines
-  the lower bound from pregluing
-  (`TauCeti.Floer.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing`) with the upper
-  bound from cutting
-  (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`). Hence the
+  (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`). Hence the
   gluing map `E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) along any uniformly
   bounded right inverse is a linear isomorphism
   (`TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`). When `D` and `D_N` are onto
@@ -51,23 +43,17 @@ beyond it.
   `D'` itself is a copy of `ker D × ker D_N`, through the pregluing followed by the projection
   `p ↦ p - Q (D' p)` along any uniformly bounded right inverse `Q` of `D'`
   (`TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`).
-* **The index.** If `D` and `D_N` are Fredholm, stabilizers as above exist (in the namespace
-  `TauCeti.Floer`,
-  `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm`), so every
-  operator `D'` glued along a long neck is Fredholm with `ind D' = ind D + ind D_N`
-  (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`). The index is
-  read off as `ind = dim E - dim Λ` from a surjective stabilization by a space `Λ` of parameters
-  (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`), with `Λ = S₁ × S₂` for the
-  glued operator
-  (`ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod`).
+* **The index.** If `D` and `D_N` are Fredholm, every operator `D'` glued along a long neck is
+  Fredholm with `ind D' = ind D + ind D_N`
+  (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`).
 
-This is the analogue, for a cylinder glued into an end of the pair of pants, of the additivity of
-the index for two operators glued along a long neck over the strip
-(`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`). It
-relates the index of the linearized operator along a pair of pants to the index along the pair of
-pants obtained by gluing a Floer cylinder into one of its ends, so that the index of every pair of
-pants with given asymptotic data follows from one reference computation and the indices of
-cylinders.
+The four results are instances of those for a domain with a conformal band chart
+(`TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index`), for the positive end chart `φ'_q` as
+a band chart of the pair of pants (`TauCeti.Floer.positiveEndBandChart`) and the far-end transfer
+with the end cutoff at the height `1` (`TauCeti.Floer.farEndTransfer`). They relate the index of the
+linearized operator along a pair of pants to the index along the pair of pants obtained by gluing a
+Floer cylinder into one of its ends, so that the index of every pair of pants with given asymptotic
+data follows from one reference computation and the indices of cylinders.
 
 ## Main results
 
@@ -82,9 +68,8 @@ cylinders.
 
 ## References
 
-* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 3.1
-  (stabilizing a Fredholm operator) and Chapter 10 (linear gluing, and the kernel of the glued
-  operator through pregluing and cutting).
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Chapter 10
+  (linear gluing).
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on gluing Floer cylinders to the ends of a pair of pants and the additivity of
   the index.
@@ -170,17 +155,16 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
           finrank ℝ
             (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
               ι₂).ker := by
-  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le q
-    hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂
-  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing q
-    hM hN hMG hNG hι₂ hQ₁ hQ₂ B
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
-  obtain ⟨hfin, hle⟩ := hR₁ R (le_of_max_le_left hR) M' hM'
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_left δ₁ δ₂))
-  exact ⟨hfin, le_antisymm hle (hR₂ R (le_of_max_le_right hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂)) hfin)⟩
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
+  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+    (positiveEndBandChart q).exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
+      measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
+      (by simpa only [positiveEndBandChart_chart] using hMG) hNG
+      (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B
 
 /-- **The gluing isomorphism of the stabilized kernels at an end.** Under the hypotheses of
 `TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`, for every bound `B`
@@ -235,108 +219,16 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
               ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → Function.Bijective
           ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ) := by
-  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq q
-    hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
-  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := exists_forall_ge_forall_endGluingKerMap_injective q hM hN hMG hNG
-    (ι₁ := ι₁) hι₂ B C
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend Q hQ hQn ↦ ?_⟩
-  obtain ⟨hfin, hrank⟩ := hR₁ R (le_of_max_le_left hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_left δ₁ δ₂))
-  have hinj := hR₂ R (le_of_max_le_right hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂)) Q hQ hQn
-  have := Module.Free.of_divisionRing ℝ (((jetOperator 2
-    (volume.restrict thricePuncturedSphereReal) M).comp
-      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod ι₁).ker
-  have := Module.Free.of_divisionRing ℝ (((jetOperator 2 stripMeasure N).comp
-    (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker
-  -- An injective linear map between spaces of the same finite dimension is onto.
-  have hr := LinearMap.finrank_range_of_inj
-    (f := ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap) hinj
-  -- `hfin` is passed explicitly: instance search for it times out.
-  exact ⟨hinj, LinearMap.range_eq_top.1 (@Submodule.eq_top_of_finrank_eq _ _ _ _ _ hfin _
-    (hr.trans (finrank_prod.trans hrank.symm)))⟩
-
-omit [CompleteSpace W] in
-/-- With the zero stabilizers on `Unit`, the gluing map of the stabilized kernels at an end is a
-bijection exactly when the pregluing followed by the projection `p ↦ p - Q (D' p)`, from
-`ker D × ker D_N` to `ker D'`, is one: an element `(ξ, ())` lies in a stabilized kernel exactly when
-`ξ` lies in the kernel, and the gluing map reads the projection on the first component. -/
-theorem bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue (q : Puncture)
-    (R : ℝ) {M N M' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    {Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
-      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
-    (hQ : Function.RightInverse Q
-      ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL))
-    (hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
-      (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          ((positiveEndBandChart q).endGluedStabilizer
-            (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
-            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R))) :
-    Function.Bijective
-        ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ') ↔
-      Function.Bijective fun k :
-          ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
-            (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker ×
-          ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
-        ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-          (ConformalSobolev.H1 V thricePuncturedSphereReal
-            cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
-            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
-              (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
-  -- On the first component, the stabilized gluing map is the map of the statement.
-  have hcoe : ∀ (k₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
-      (k₂ : CylinderSobolev.H1 V) h₁ h₂,
-      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ'
-        (⟨(k₁, ()), h₁⟩, ⟨(k₂, ()), h₂⟩) :
-        ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (Unit × Unit)).1 =
-      ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal
-          cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
-          (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
-            ((k₁, ()), (k₂, ()))).1 := by
-    intro k₁ k₂ h₁ h₂
-    rw [ConformalBandChart.coe_endGluingKerMap_apply,
-      ContinuousLinearMap.coe_projKerOfRightInverse_apply]
-    simp
-  -- An element `(ξ, ())` lies in a stabilized kernel exactly when `ξ` lies in the kernel, so the
-  -- stabilized gluing map is a bijection exactly when the map of the statement is.
-  refine ⟨fun hG ↦ ⟨fun k k' hkk' ↦ ?_, fun ⟨η, hη⟩ ↦ ?_⟩,
-    fun h ↦ ⟨fun a b hab ↦ ?_, fun ⟨⟨η, σ⟩, hη⟩ ↦ ?_⟩⟩
-  · have h := @hG.1 (⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
-        ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩)
-      (⟨((k'.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.1.property⟩,
-        ⟨((k'.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.2.property⟩)
-      (Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans ((congrArg Subtype.val hkk').trans
-        (hcoe _ _ _ _).symm)) (Subsingleton.elim _ _)))
-    exact Prod.ext (Subtype.ext (congrArg (fun w ↦ w.1.val.1) h))
-      (Subtype.ext (congrArg (fun w ↦ w.2.val.1) h))
-  · obtain ⟨⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩, ha⟩ := hG.2 ⟨(η, ((), ())), by
-      rw [ConformalBandChart.endGluedStabilizer_zero]
-      exact ContinuousLinearMap.mem_ker_coprod_zero_iff.2 hη⟩
-    exact ⟨(⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
-        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩),
-      Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans (congrArg (fun w ↦ w.val.1) ha))⟩
-  · obtain ⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩ := a
-    obtain ⟨⟨⟨b₁, ⟨⟩⟩, hb₁⟩, ⟨⟨b₂, ⟨⟩⟩, hb₂⟩⟩ := b
-    have hk := @h.1 (⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
-        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩)
-      (⟨b₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₁⟩,
-        ⟨b₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₂⟩)
-      (Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans ((congrArg (Prod.fst ∘ Subtype.val)
-          hab).trans (hcoe _ _ hb₁ hb₂))))
-    simp only [Prod.mk.injEq, Subtype.mk.injEq] at hk
-    obtain ⟨rfl, rfl⟩ := hk
-    rfl
-  · rw [ConformalBandChart.endGluedStabilizer_zero] at hη
-    obtain ⟨k, hk⟩ := h.2 ⟨η, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hη⟩
-    exact ⟨(⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
-      ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩),
-        Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans (congrArg Subtype.val hk))
-          (Subsingleton.elim _ _))⟩
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
+  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+    (positiveEndBandChart q).exists_forall_ge_forall_endGluingKerMap_bijective
+      measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
+      (by simpa only [positiveEndBandChart_chart] using hMG) hNG
+      (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
 
 /-- **The gluing isomorphism of the kernels at an end, without stabilizers.** Let `D` and `D_N` be
 as in `TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`, onto with right inverses
@@ -392,30 +284,15 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (q : 
               cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
               (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
                 (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
-  -- The right inverses and the kernels of the pieces stabilized by the zero maps on `Unit`.
-  have := ContinuousLinearMap.finiteDimensional_ker_coprod ((jetOperator 2
-    (volume.restrict thricePuncturedSphereReal) M).comp
-      (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL)
-    (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
-  have := ContinuousLinearMap.finiteDimensional_ker_coprod
-    ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL)
-    (0 : Unit →L[ℝ] Lp W 2 stripMeasure)
-  obtain ⟨δ, hδ, R₀, hbij⟩ := exists_forall_ge_forall_endGluingKerMap_bijective q hM hN hMG hNG
-    (T := 0) (fun _ ↦ (Lp.coeFn_zero W 2 _).mono fun z hz _ ↦ by
-      rw [zero_apply]; exact hz)
-    (fun σ ↦ ae_zero_apply_eq_zero σ)
-    ((ContinuousLinearMap.coprod_zero_comp_prod_zero (M₂ := Unit) _ Q₁).trans hQ₁)
-    ((ContinuousLinearMap.coprod_zero_comp_prod_zero (M₂ := Unit) _ Q₂).trans hQ₂) B C
-  refine ⟨δ, hδ, R₀, fun R hR M' hM' hMB hcore hend Q hQ hQn ↦ ?_⟩
-  have hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
-      (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          ((positiveEndBandChart q).endGluedStabilizer
-            (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
-            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R)) := fun y ↦ by
-    simpa using hQ y
-  exact (bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue q R hQ hQ').1
-    (hbij R hR M' hM' hMB hcore hend _ hQ' (by rwa [ContinuousLinearMap.opNorm_prod_zero]))
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
+  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+    (positiveEndBandChart q).exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
+      measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
+      (by simpa only [positiveEndBandChart_chart] using hMG) hNG hQ₁ hQ₂ B C
 
 variable [CompleteSpace V]
 
@@ -461,26 +338,14 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (q : Punc
         ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
           (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).index +
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  obtain ⟨S₁, S₂, -, -, hS₁, hS₂, T, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂, hglue⟩ :=
-    exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm q hM hN hMG hNG
-      hD hDN
-  have := hD.finite_ker
-  have := hDN.finite_ker
-  have := (hD.coprod_of_finiteDimensional S₁.subtypeL).finite_ker
-  have := (hDN.coprod_of_finiteDimensional S₂.subtypeL).finite_ker
-  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq q
-    hM hN hMG hNG (fun σ ↦ (hι₁ σ).mono fun z hz ↦ hz q) hι₂ hQ₁ hQ₂ B
-  obtain ⟨δ₂, hδ₂, R₂, _C, hR₂⟩ := hglue B
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
-  obtain ⟨hfin, hrank⟩ := hR₁ R (le_of_max_le_left hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_left δ₁ δ₂))
-  obtain ⟨Q, hQ, -⟩ := hR₂ R (le_of_max_le_right hR) M' hM' hMB
-    (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
-    (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂))
-  exact ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod
-    (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective
-    (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective
-    (ContinuousLinearMap.rightInverse_of_comp hQ).surjective hfin hrank
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
+  simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
+    (positiveEndBandChart q).exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
+      measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
+      (by simpa only [positiveEndBandChart_chart] using hMG) hNG hD hDN B
 
 end TauCeti.Floer

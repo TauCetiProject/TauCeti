@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Topology.Homotopy.Extension.Basic
+import TauCeti.Topology.Homeomorph.IsEmbedding
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
@@ -324,8 +325,7 @@ theorem HasProperHomotopyExtensionProperty.image_of_isClosedEmbedding
     HasProperHomotopyExtensionProperty (j '' A) := by
   intro Y _ f hf H hH h0
   let eA : A ≃ₜ ↥(j '' A) := hj.isEmbedding.homeomorphImage A
-  have heA : ∀ a : A, (eA a : X') = j a := fun a ↦ by
-    simp [eA, IsEmbedding.homeomorphImage, Homeomorph.setCongr]
+  have heA : ∀ a : A, (eA a : X') = j a := hj.isEmbedding.homeomorphImage_apply_coe A
   obtain ⟨K, hKp, hK₀, hK₁⟩ :=
     h (f.comp ⟨j, hj.continuous⟩) (hf.comp hj.isProperMap)
       (H.comp ((Homeomorph.refl I).prodCongr eA).toContinuousMap)

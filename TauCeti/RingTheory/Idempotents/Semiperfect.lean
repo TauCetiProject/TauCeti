@@ -359,4 +359,4 @@ theorem RingEquiv.isSemiperfectRing {A B : Type*} [Ring A] [Ring B]
     TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
   refine TauCeti.IsSemiperfectRing.of_isLocalRing_corner (hf.map e) fun i ↦ ?_
   have := hloc i
-  exact ((hf.idem i).cornerEquiv e).isLocalRing
+  exact ((hf.idem i).cornerEquiv ((hf.idem i).map e) e rfl).isLocalRing
