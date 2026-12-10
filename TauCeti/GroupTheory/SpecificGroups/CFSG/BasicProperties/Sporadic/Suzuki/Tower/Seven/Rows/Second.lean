@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Digits.Defs
+import Mathlib.Data.Nat.Digits.Defs
+import TauCeti.Data.Nat.BitField
 
 /-!
 # Rows `1442, …, 2808` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in `Suz`
@@ -16,11 +17,15 @@ This file holds data only: the rows of the points `1442, …, 2808` of the ranke
 layout of a row and the kernel checks are in the module
 `TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Seven`.
 
-The row of a point is a number of `235` bits. The rows of `206` consecutive points are
-concatenated into one block, lowest point first, and a block is given by its digits in base
-`2 ^ 380`, one hexadecimal numeral of `95` digits for each digit. The data are split over
-several definitions and two modules only to keep each of them short. The definitions are exposed
-because the kernel evaluates them when it checks the enumeration.
+The row of a point is a number of `235` bits. The rows of consecutive points are concatenated
+into one block, lowest point first, and a block is given by its digits in base `2 ^ 380`, one
+hexadecimal numeral of `95` digits for each digit. This module holds the blocks `7, …, 13`: the
+blocks `7, …, 12` contain `206` rows each, and the block `13` contains the remaining `131` rows.
+The data are split over several definitions and two modules only to keep each of them short.
+
+The blocks are private. The module exports `TauCeti.Sporadic.suzSevenRowsSecond`, the row of a
+point, and does not expose its body: the module of the kernel checks imports all of this one, so
+that the kernel can evaluate the rows there, and no other module depends on the packing.
 -/
 
 public section
@@ -29,8 +34,7 @@ namespace TauCeti.Sporadic
 
 /-- The rows of the points `1442, …, 1647` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock7 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock7 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x0000000000000000000000000183412b64090602b0b000000000000000000000000000000000000000003067e7aeb0a,
   0x83810001695232000000000000000000000000000000000000000000000000a15c92a93480000000000000000000000,
   0x000000000000000000000000000000000000000285704ae4d026a0e4a4573cd512c43ea960f4514a55de040a464ea87,
@@ -162,8 +166,7 @@ def suzSevenBlock7 : ℕ := Nat.ofDigits (2 ^ 380) [
 
 /-- The rows of the points `1648, …, 1853` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock8 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock8 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x09d25a4434a80000002f1591e0c0475443a40602a3d0000000000000000000000000000000000000000030690cb8a3c,
   0x048600019cd3c2000000028167180000005208e96000000000067680000000a0e11d3b3880000000000ce500000000c,
   0x0000000000000000000000000000000000000001ab8493a7500c053c2b8ab8457af4edab0ccff00026ba84b3424e827,
@@ -295,8 +298,7 @@ def suzSevenBlock8 : ℕ := Nat.ofDigits (2 ^ 380) [
 
 /-- The rows of the points `1854, …, 2059` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock9 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock9 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x000001016a08000000012515e0814a73e6a00000eeb4c4dcfe0003a1400000002027ef120980e564a2bc101cabd47ee,
   0xb4840198a1d0a4000000000000000000003011cf6e1db9c40000000002795000213219e500000002610e7d000000000,
   0x21f26100b9f4c497cda3048af122601e6e41fbc20000e84e7d000000000000002014298000000000000000000000007,
@@ -428,8 +430,7 @@ def suzSevenBlock9 : ℕ := Nat.ofDigits (2 ^ 380) [
 
 /-- The rows of the points `2060, …, 2265` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock10 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock10 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x6a5952c25bd8f27325370dff61400080d473a8153194c09fe69052fe4000a2882028cf132a4726d5c0bc100010188cf,
   0x3482016d2e517000000002816b8800000052edfe200000000000001b10d730a0f1ae735c0f4586485028e700020d2a5,
   0x021c66a54094c4a812a391209293642676323bc30001020c97000000000043840000000000000040517200040c4a877,
@@ -561,8 +562,7 @@ def suzSevenBlock10 : ℕ := Nat.ofDigits (2 ^ 380) [
 
 /-- The rows of the points `2266, …, 2471` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock11 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock11 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x0000000000000000000000000180008db8da00011b70a05902000000000000000000001f15d82ea4c56c280c6d24c80,
   0xdd840002375da2000000000000000000000000000000000000000000030fb000302a643e83018dabb9f153000000000,
   0x00000100aa7c6828e0800000000000000000000203c6a9ea9e6042376416c714201768a0c31bb000238a8412a64caf8,
@@ -694,8 +694,7 @@ def suzSevenBlock11 : ℕ := Nat.ofDigits (2 ^ 380) [
 
 /-- The rows of the points `2472, …, 2677` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock12 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock12 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x2d43c10197189c8b412b9aa06080009a9971930537321867766b1cfe4c639c596c737b020582a1f1bcdc08001350c15,
   0xed8400026ad89eb2fd0cd550883ada5195060632acb1b1ecfc79aa95cb4b5060004d54655463a7d9ccd53b00026d683,
   0x05e82b42512d482996a5055471eb2832033500c28001358f4160b267ab8c3d0c20162780013db46b1b668704c8ccac6,
@@ -827,8 +826,7 @@ def suzSevenBlock12 : ℕ := Nat.ofDigits (2 ^ 380) [
 
 /-- The rows of the points `2678, …, 2808` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the
 presented group of `Suz`, as the digits in base `2 ^ 380` of their concatenation. -/
-@[expose]
-def suzSevenBlock13 : ℕ := Nat.ofDigits (2 ^ 380) [
+private def suzSevenBlock13 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x34b4c101a6280014f92b9283a08000a77a629ec132739a69fe6b24a6cc609f896055a30002a4a000cedc000014ed3b7,
   0xa38100029e669a180c865e84a74af294df31a6b5e9c8c83ca6ba5e9d0751f0c00053c4865666a889ccd51749aea0233,
   0x0ea626b1d474c029a09605569118ea2e000b444000014f4d11278e91243350f5167a59a0cd4c1158e806040cd34de8a,
@@ -911,5 +909,15 @@ def suzSevenBlock13 : ℕ := Nat.ofDigits (2 ^ 380) [
   0x5e10f8ebde04000af7af086035eb8542bd689d57ad045af5a3775ed28dd90e76557b4300015ed5eb0002bdb0a9d7b51,
   0x3257c4281af7adcd5f152babe295657c4792af89bc95f10a00057c57bc9e3af780015f14596bde816d7bc52baf78103,
   0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f]
+
+/-- The row of the point `j` of the coset enumeration of `⟨a, b, c, d, e, f⟩` in the presented
+group of `Suz`, for `1442 ≤ j ≤ 2808`: field `j % 206` of width `235` of the block of `j`. The
+value at any other `j` has no meaning. -/
+def suzSevenRowsSecond (j : ℕ) : ℕ :=
+  Nat.bitField 235
+    (match j / 206 with
+      | 7 => suzSevenBlock7 | 8 => suzSevenBlock8 | 9 => suzSevenBlock9 | 10 => suzSevenBlock10
+      | 11 => suzSevenBlock11 | 12 => suzSevenBlock12 | _ => suzSevenBlock13)
+    (j % 206)
 
 end TauCeti.Sporadic

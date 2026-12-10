@@ -8,10 +8,9 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Generators
 public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.RankedEnumeration
-import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Seven.Rows.First
-import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Seven.Rows.Second
+import all TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Seven.Rows.First
+import all TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Seven.Rows.Second
 import Mathlib.Tactic.IntervalCases
-import TauCeti.Data.Nat.BitField
 
 /-!
 # The index of `⟨a, b, c, d, e, f⟩` in the presented group of `Suz`
@@ -44,10 +43,17 @@ into the bound.
 
 The rows of the points are packed as described at `TauCeti.RankedCosetEnumeration.ofRows`, with
 `12` bits for a point, `7` bits for a rank, `7` bits for a position in the list of closed words
-or a letter and no bit for a rotation, so that a row has `235` bits. The rows of `206` consecutive
-points are concatenated into one block, and the `14` blocks are the definitions
-`TauCeti.Sporadic.suzSevenBlock0`, …, `TauCeti.Sporadic.suzSevenBlock13` of the two modules
-of rows imported here.
+or a letter and no bit for a rotation, so that a row has `235` bits. The rows of consecutive
+points are concatenated into `14` blocks: the first `13` blocks hold `206` rows each, and the last
+one holds the remaining `131` rows. The blocks are private to the two modules of rows, which
+export the row of a point as `TauCeti.Sporadic.suzSevenRowsFirst` (points `0, …, 1441`) and
+`TauCeti.Sporadic.suzSevenRowsSecond` (points `1442, …, 2808`) without exposing a body. This
+file imports all of both modules, so that the kernel can evaluate the rows.
+
+The layout of this file follows the previous step of the tower, the module
+`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Six`: the rows
+packed into blocks and read by `Nat.bitField`, the kernel checks in batches of `128` points, and
+the proofs of the two index statements are adapted from it.
 
 ## Main results
 
@@ -68,15 +74,9 @@ namespace TauCeti.Sporadic
 
 /-! ### The enumeration -/
 
-/-- The row of the point `j`: field `j % 206` of width `235` of the block of `j`. -/
+/-- The row of the point `j`, read from the module of rows that holds it. -/
 private def row (j : ℕ) : ℕ :=
-  Nat.bitField 235
-    (match j / 206 with
-      | 0 => suzSevenBlock0 | 1 => suzSevenBlock1 | 2 => suzSevenBlock2 | 3 => suzSevenBlock3
-      | 4 => suzSevenBlock4 | 5 => suzSevenBlock5 | 6 => suzSevenBlock6 | 7 => suzSevenBlock7
-      | 8 => suzSevenBlock8 | 9 => suzSevenBlock9 | 10 => suzSevenBlock10 | 11 => suzSevenBlock11
-      | 12 => suzSevenBlock12 | _ => suzSevenBlock13)
-    (j % 206)
+  if j < 1442 then suzSevenRowsFirst j else suzSevenRowsSecond j
 
 /-- The ranked coset enumeration of `⟨a, b, c, d, e, f⟩` in the presented group of `Suz`. -/
 private def table : RankedCosetEnumeration 7 2809 := .ofRows 7 2809 12 7 7 0 row
@@ -237,7 +237,7 @@ theorem index_closure_suzGen_abcdef_ne_zero :
     (Subgroup.closure (suzGen '' {0, 1, 2, 3, 4, 5})).index ≠ 0 := by
   have h := table.relIndex_closure_image_ne_zero prod_relWords letters_mem checkPoint_table
     live_table_zero
-  rwa [Set.range_id, Set.image_univ, closure_range_suzGen, Subgroup.relIndex_top_right] at h
+  simpa [closure_range_suzGen] using h
 
 /-- **The subgroup `⟨a, b, c, d, e, f⟩` has index at most `1782` in the presented group of
 `Suz`.** -/
@@ -245,7 +245,6 @@ theorem index_closure_suzGen_abcdef_le :
     (Subgroup.closure (suzGen '' {0, 1, 2, 3, 4, 5})).index ≤ 1782 := by
   have h := table.relIndex_closure_image_le prod_relWords letters_mem checkPoint_table
     live_table_zero
-  rwa [Set.range_id, Set.image_univ, closure_range_suzGen, Subgroup.relIndex_top_right,
-    liveCount_table] at h
+  simpa [closure_range_suzGen, liveCount_table] using h
 
 end TauCeti.Sporadic
