@@ -24,7 +24,8 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
 ## Main results
 
 * `IsPrimitiveRoot.eval₂_cyclotomic`: a primitive `e`-th root of unity in a domain is a root of
-  `cyclotomic e S` along any ring homomorphism `S →+* R`.
+  `cyclotomic e S` along any ring homomorphism `S →+* R`; `IsPrimitiveRoot.aeval_cyclotomic` is the
+  case of an algebra map.
 * `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
   together with the roots of `∑ k < n, X ^ k`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
@@ -56,6 +57,13 @@ theorem eval₂_cyclotomic {e : ℕ} {S R : Type*} [Ring S] [CommRing R] [IsDoma
     (f : S →+* R) {r : R} (hr : IsPrimitiveRoot r e) : (cyclotomic e S).eval₂ f r = 0 := by
   rw [← eval_map, map_cyclotomic]
   exact hr.isRoot_cyclotomic (NeZero.pos e)
+
+/-- A primitive `e`-th root of unity `r` in a domain `R` that is an `S`-algebra is a root of the
+cyclotomic polynomial `Φ_e` over `S`. -/
+theorem aeval_cyclotomic {e : ℕ} {S R : Type*} [CommRing S] [CommRing R] [IsDomain R] [NeZero e]
+    [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) : aeval r (cyclotomic e S) = 0 := by
+  rw [aeval_def]
+  exact hr.eval₂_cyclotomic (algebraMap S R)
 
 end IsPrimitiveRoot
 

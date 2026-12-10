@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Reexpansion
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.Huber.Padic.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
+import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.RootsOfUnity.Closeness
@@ -73,12 +73,9 @@ theorem hasSum_kontsevich_order_one_at_neg_two :
       3 := by
   have hζ : Polynomial.aeval (1 : ℤ_[2]) (Polynomial.cyclotomic 1 ℤ) = 0 := by simp
   have hζ' : Polynomial.aeval (-1 : ℤ_[2]) (Polynomial.cyclotomic 2 ℤ) = 0 := by simp
-  have hev : evalRoot (S := {n | 0 < n}) (by simp) (-1) hζ' (kontsevich ℤ) = 3 := by
-    rw [kontsevich_def, evalRoot_factorialSeries]
-    norm_num [Finset.sum_range_succ]
   have hclose : PowerSeries.HasEval ((-1 : ℤ_[2]) - 1) := by
     simpa only [sub_eq_add_neg, ← neg_add, one_add_one_eq_two] using hasEval_neg_two
-  simpa only [sub_eq_add_neg, ← neg_add, one_add_one_eq_two, hev] using
+  simpa only [sub_eq_add_neg, ← neg_add, one_add_one_eq_two, evalRoot_neg_one_kontsevich] using
     hasSum_evalRoot_reexpansion (S := {n | 0 < n}) (by simp) (by simp)
       hζ hζ' hclose (kontsevich ℤ)
 
