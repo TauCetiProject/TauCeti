@@ -43,7 +43,7 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
   (`TauCeti.egf_add`, `TauCeti.egf_smul`), sends the constant sequence `1` to
   `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution of two sequences to
-  the product of their exponential generating functions (`TauCeti.egf_mul`).
+  the product of their exponential generating functions (`TauCeti.egf_mul_egf`).
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -118,7 +118,7 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
 /-- **Products of exponential generating functions.** The product `egf a * egf b` is the
 exponential generating function of the binomial convolution `n ↦ ∑_{i + j = n} (n choose i) aᵢ bⱼ`
 of `a` and `b`. -/
-theorem egf_mul (a b : ℕ → R) :
+theorem egf_mul_egf (a b : ℕ → R) :
     egf a * egf b =
       egf fun n => ∑ ij ∈ antidiagonal n, (n.choose ij.1 : R) * (a ij.1 * b ij.2) := by
   ext n

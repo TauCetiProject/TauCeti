@@ -26,7 +26,7 @@ generating function shifts its sequence, so the recursion
 `S(n + 1, k + 1) = (k + 1) S(n, k + 1) + S(n, k)` says that `F = (k + 1)! egf S(·, k + 1)` solves
 `F' = (k + 1) (F + k! egf S(·, k))`, and so does `(eˣ - 1)^(k + 1)`. The Stirling series over
 `ℚ` maps to every `ℚ`-algebra. Likewise the recursion `B(n + 1) = ∑ᵢ (n choose i) B(n - i)` says
-that `egf B` solves `F' = eˣ F` (`TauCeti.egf_mul`), and so does `exp (eˣ - 1)`. A solution of
+that `egf B` solves `F' = eˣ F` (`TauCeti.egf_mul_egf`), and so does `exp (eˣ - 1)`. A solution of
 `F' = w F` is determined by its constant coefficient (`PowerSeries.eq_of_mul_derivative_eq_mul`).
 
 For the count, the exponential formula with the weight `c = (0, 1, 1, ...)`, whose exponential
@@ -119,7 +119,7 @@ theorem egf_bell [CommRing R] [Algebra ℚ R] :
   · rw [constantCoeff_egf, constantCoeff_subst_of_constantCoeff_zero' hc, constantCoeff_exp]
     simp
   · -- The recursion of `Nat.bell` is the binomial convolution with the constant sequence `1`.
-    rw [one_mul, derivative_egf, ← egf_one, egf_mul]
+    rw [one_mul, derivative_egf, ← egf_one, egf_mul_egf]
     congr 1
     ext n
     simp [Nat.bell_succ']
