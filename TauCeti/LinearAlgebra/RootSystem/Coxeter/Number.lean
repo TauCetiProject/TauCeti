@@ -48,6 +48,8 @@ reduced crystallographic finite root systems:
 
 ## Main results
 
+* `TauCeti.DynkinType.injOn_rank_coxeterNumber`: a valid simply-laced Dynkin type is determined by
+  its rank and its Coxeter number.
 * `TauCeti.DynkinType.numRoots_eq_rank_mul_coxeterNumber`,
   `TauCeti.DynkinType.coxeterNumber_eq_numRoots_div_rank`,
   `TauCeti.DynkinType.two_mul_sum_exponents_eq_numRoots`,
@@ -139,6 +141,16 @@ theorem two_le_coxeterNumber {t : DynkinType} (ht : t.Valid) : 2 ≤ t.coxeterNu
 /-- Every valid Dynkin type has positive Coxeter number. -/
 theorem coxeterNumber_pos {t : DynkinType} (ht : t.Valid) : 0 < t.coxeterNumber :=
   lt_of_lt_of_le zero_lt_two (two_le_coxeterNumber ht)
+
+/-- **A valid simply-laced Dynkin type is determined by its rank and its Coxeter number**: at
+rank `n` the types `Aₙ`, `Dₙ`, `E₆`, `E₇`, `E₈` have the Coxeter numbers `n + 1`, `2n - 2`, `12`,
+`18`, `30`, which are distinct on the valid ranges. Both hypotheses are needed: `B₃` and `C₃` both
+have rank `3` and Coxeter number `6`, and so do the invalid `D₃` and `A₃`, with Coxeter number
+`4`. -/
+theorem injOn_rank_coxeterNumber :
+    {t : DynkinType | t.Valid ∧ t.IsSimplyLaced}.InjOn fun t ↦ (t.rank, t.coxeterNumber) := by
+  rintro t ⟨ht, hs⟩ t' ⟨ht', hs'⟩ h
+  cases t <;> cases t' <;> simp_all <;> omega
 
 /-- **Combinatorial root-count identity**: `numRoots = rank * coxeterNumber` for every
 `DynkinType`. -/
