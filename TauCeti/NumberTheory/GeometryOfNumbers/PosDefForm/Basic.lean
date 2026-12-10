@@ -113,6 +113,11 @@ theorem eval_nonneg (A : PosDefForm n) (x : Fin n → ℝ) : 0 ≤ A.eval x :=
 theorem eval_eq_zero_iff (A : PosDefForm n) {x : Fin n → ℝ} : A.eval x = 0 ↔ x = 0 :=
   A.posDef_eval.anisotropic.eq_zero_iff
 
+/-- The value of a form at the `i`-th standard basis vector is the diagonal entry `A i i`. -/
+@[simp]
+theorem eval_single (A : PosDefForm n) (i : Fin n) : A.eval (Pi.single i 1) = A.val i i := by
+  simp [eval_apply]
+
 /-! ### The action of `GL_n(ℤ)` -/
 
 /-- The right action `A ↦ UᵀAU` of `GL_n(ℤ)` on forms; `UᵀAU` is positive definite because `U`

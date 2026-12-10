@@ -173,6 +173,12 @@ theorem intCast_neg (v : Fin n → ℤ) : intCast (-v) = -intCast v := by
 theorem intCast_sub (v w : Fin n → ℤ) : intCast (v - w) = intCast v - intCast w := by
   ext; simp
 
+@[simp]
+theorem intCast_cons (t : ℤ) (v : Fin n → ℤ) :
+    intCast (Fin.cons t v : Fin (n + 1) → ℤ) = Fin.cons (t : ℝ) (intCast v) := by
+  ext i
+  cases i using Fin.cases <;> simp
+
 /-- Casting the entries of an integer matrix commutes with multiplying an integer vector. -/
 @[simp]
 theorem map_intCast_mulVec_intCast {m : ℕ} (M : Matrix (Fin m) (Fin n) ℤ) (v : Fin n → ℤ) :
