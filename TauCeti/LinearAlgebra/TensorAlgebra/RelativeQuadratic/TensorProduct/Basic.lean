@@ -20,7 +20,7 @@ noncomputable section
 open MulOpposite
 open scoped TensorProduct TauCeti.RelativeQuadraticAlgebra
 
-namespace TauCeti.RelativeQuadraticAlgebra.TensorProduct
+namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
 
 open BalancedTensorProduct RelativeQuadraticAlgebra
 
@@ -322,4 +322,4 @@ def ordinaryProductEquiv : RelativeQuadraticAlgebra (productRelations R P (1 : k
       includeLeftFactor R P 1 x * includeRightFactor R P 1 y := by
   simp [ordinaryProductEquiv]
 
-end TauCeti.RelativeQuadraticAlgebra.TensorProduct
+end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation

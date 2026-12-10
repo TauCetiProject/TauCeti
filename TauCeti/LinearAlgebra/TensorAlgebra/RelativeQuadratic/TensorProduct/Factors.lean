@@ -23,7 +23,7 @@ noncomputable section
 open MulOpposite
 open scoped TensorProduct TauCeti.RelativeQuadraticAlgebra
 
-namespace TauCeti.RelativeQuadraticAlgebra.TensorProduct
+namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
 
 open BalancedTensorProduct RelativeQuadraticAlgebra
 
@@ -153,4 +153,4 @@ def fromLengthProduct : lengthProduct R P q →ₐ[k] RelativeQuadraticAlgebra Q
   unfold fromLengthProduct
   apply lengthProductLift_tmul
 
-end TauCeti.RelativeQuadraticAlgebra.TensorProduct
+end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation

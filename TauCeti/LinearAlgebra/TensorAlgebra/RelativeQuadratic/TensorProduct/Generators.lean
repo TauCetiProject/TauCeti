@@ -22,7 +22,7 @@ noncomputable section
 open MulOpposite
 open scoped TensorProduct TauCeti.RelativeQuadraticAlgebra
 
-namespace TauCeti.RelativeQuadraticAlgebra.TensorProduct
+namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
 
 open BalancedTensorProduct RelativeQuadraticAlgebra
 
@@ -170,4 +170,4 @@ theorem generator_crossing (v : V) (w : W) :
     LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply] at hcross
   simpa only [eval₂_tmul, f] using hcross
 
-end TauCeti.RelativeQuadraticAlgebra.TensorProduct
+end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation

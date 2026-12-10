@@ -24,7 +24,7 @@ noncomputable section
 open MulOpposite
 open scoped TensorProduct TauCeti.Algebra.TensorProduct.External
 
-namespace TauCeti.RelativeQuadraticAlgebra.TensorProduct
+namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
 
 open BalancedTensorProduct
 
@@ -63,4 +63,4 @@ def fourBlocks : BalancedTensorProduct k C G G ≃ₗ[k]
         ((a • v') ⊗ₜ[k] (op b' • w), (a * a') ⊗ₜ[k] tmul k B w w')) := by
   simp [fourBlocks]
 
-end TauCeti.RelativeQuadraticAlgebra.TensorProduct
+end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation

@@ -21,7 +21,7 @@ noncomputable section
 
 open scoped TensorProduct
 
-namespace TauCeti.RelativeQuadraticAlgebra.TensorProduct
+namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
 
 section Ground
 
@@ -134,4 +134,4 @@ instance : SMulCommClass C Cᵐᵒᵖ G := inferInstanceAs (SMulCommClass C Cᵐ
 
 end Actions
 
-end TauCeti.RelativeQuadraticAlgebra.TensorProduct
+end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation

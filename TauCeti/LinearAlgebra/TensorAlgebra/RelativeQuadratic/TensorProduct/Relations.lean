@@ -24,7 +24,7 @@ noncomputable section
 open MulOpposite
 open scoped TensorProduct TauCeti.RelativeQuadraticAlgebra
 
-namespace TauCeti.RelativeQuadraticAlgebra.TensorProduct
+namespace TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
 
 open BalancedTensorProduct RelativeQuadraticAlgebra
 
@@ -106,4 +106,4 @@ theorem eval_productRelations_iff (j : (A ⊗[k] B) →ₐ[k] H) (f : G →ₗ[k
     simp
   rw [h, map_sub, map_smul, map_sub, map_smul, sub_eq_zero]
 
-end TauCeti.RelativeQuadraticAlgebra.TensorProduct
+end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
