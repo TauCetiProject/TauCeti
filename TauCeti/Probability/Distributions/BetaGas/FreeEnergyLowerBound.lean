@@ -15,11 +15,11 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import TauCeti.Probability.Distributions.Semicircle.LogPotential
 import TauCeti.Probability.Distributions.Semicircle.Moments
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # A lower bound for the beta-gas free energy
@@ -46,8 +46,6 @@ are constructed: the product law of `μ` plays their role. For the Gaussian pote
 
 * `TauCeti.Probability.log_betaGasWeight_of_injective`: the logarithm of the weight off
   collisions.
-* `TauCeti.Probability.ae_injective_pi`: the particles of a product of atomless laws are
-  almost surely distinct.
 * `TauCeti.Probability.integral_log_betaGasWeight_pi`: the mean logarithmic weight under a
   product law.
 * `TauCeti.Probability.ofReal_exp_le_pow_mul_lintegral_betaGasWeight`: Gibbs' lower bound at
@@ -95,23 +93,6 @@ theorem log_betaGasWeight_of_injective (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x
   rw [Real.log_prod (hne i), Finset.mul_sum]
   exact Finset.sum_congr rfl fun j hj ↦ Real.log_rpow (hpos i j hj) β
 
-/-- Under a product of copies of a probability measure without atoms, the coordinates are
-almost surely distinct. -/
-theorem ae_injective_pi {α ι : Type*} [MeasurableSpace α] [MeasurableEq α] [Fintype ι]
-    (μ : Measure α) [IsProbabilityMeasure μ] [NullSingletonClass μ] :
-    ∀ᵐ x ∂Measure.pi fun _ : ι ↦ μ, Function.Injective x := by
-  have hdiag : ∀ᵐ z ∂μ.prod μ, z.1 ≠ z.2 :=
-    (measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero measurable_id)).mono
-      fun _ hz h ↦ hz h.symm
-  have hpair (i j : ι) : ∀ᵐ x ∂Measure.pi fun _ : ι ↦ μ, x i = x j → i = j := by
-    by_cases hij : i = j
-    · exact .of_forall fun _ _ ↦ hij
-    · filter_upwards [(measurePreserving_eval_pair (fun _ : ι ↦ μ)
-        hij).quasiMeasurePreserving.ae hdiag] with x hx h
-      exact absurd h hx
-  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 (hpair i)] with x hx
-  exact fun i j ↦ hx i j
-
 /-- Monotonicity of finite products of copies of a measure. -/
 private theorem pi_fin_le_pi {α : Type*} [MeasurableSpace α] {μ ν : Measure α} [SigmaFinite μ]
     [SigmaFinite ν] (h : μ ≤ ν) (n : ℕ) :
@@ -123,17 +104,18 @@ private theorem pi_fin_le_pi {α : Type*} [MeasurableSpace α] {μ ν : Measure 
       ← (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ν) 0).symm.map_eq]
     exact Measure.map_mono (Measure.prod_mono h ih) (MeasurableEquiv.measurable _)
 
-section ProductLaw
-
-variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
-
 /-- The logarithmic weight agrees almost surely with its expansion into single-particle and pair
-terms under a product of copies of an atomless law. -/
-private theorem log_betaGasWeight_ae_eq [NullSingletonClass μ] (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+terms under a product of copies of an atomless σ-finite measure. -/
+private theorem log_betaGasWeight_ae_eq {μ : Measure ℝ} [SigmaFinite μ] [NullSingletonClass μ]
+    (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     (fun x ↦ Real.log (betaGasWeight n β V x)) =ᵐ[Measure.pi fun _ : Fin n ↦ μ]
       fun x ↦ -(β * (n : ℝ) / 2) * ∑ i, V (x i) +
         β * ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| :=
-  (ae_injective_pi μ).mono fun _ hx ↦ log_betaGasWeight_of_injective n β V hx
+  (ae_injective_pi fun _ : Fin n ↦ μ).mono fun _ hx ↦ log_betaGasWeight_of_injective n β V hx
+
+section ProductLaw
+
+variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
 
 /-- The expansion of the logarithmic weight is integrable under the product law, with mean
 `-(β / 2) (n² ∫ V dμ - n (n - 1) ∫∫ log |x - y| dμ dμ)`. -/
@@ -229,16 +211,17 @@ theorem ofReal_exp_le_pow_mul_lintegral_betaGasWeight {c : ℝ≥0∞} (hc : c �
   obtain ⟨hF, hFint⟩ := integrable_and_integral_log_expansion n β hV hlog
   -- The weight is `exp F` almost surely.
   have hwF : (fun x ↦ betaGasWeight n β V x) =ᵐ[P] fun x ↦ Real.exp (F x) := by
-    filter_upwards [ae_injective_pi μ] with x hx
+    filter_upwards [ae_injective_pi fun _ : Fin n ↦ μ] with x hx
     have hFx : F x = Real.log (betaGasWeight n β V x) :=
       (log_betaGasWeight_of_injective n β V hx).symm
     rw [hFx, Real.exp_log (betaGasWeight_pos n β V hx)]
   -- Comparison of the product law with Lebesgue measure.
   have hP : P ≤ c ^ n • volume := by
     lift c to ℝ≥0 using hc
+    rw [← ENNReal.smul_def] at hμ
     have h := pi_fin_le_pi hμ n
-    rw [← ENNReal.smul_def, Measure.pi_smul (fun _ ↦ c) (fun _ ↦ volume), Finset.prod_const,
-      Finset.card_univ, Fintype.card_fin, ← volume_pi] at h
+    rw [Measure.pi_smul (fun _ ↦ c) (fun _ ↦ volume), Finset.prod_const, Finset.card_univ,
+      Fintype.card_fin, ← volume_pi] at h
     simpa only [ENNReal.smul_def, ENNReal.coe_pow] using h
   have hcomp : ∫⁻ x, ENNReal.ofReal (Real.exp (F x)) ∂P ≤
       c ^ n * ∫⁻ x, ENNReal.ofReal (betaGasWeight n β V x) := by
@@ -253,9 +236,9 @@ theorem ofReal_exp_le_pow_mul_lintegral_betaGasWeight {c : ℝ≥0∞} (hc : c �
     exact le_top
   -- Jensen's inequality for the exponential.
   have hexp : Integrable (fun x ↦ Real.exp (F x)) P :=
-    ⟨(continuous_exp.comp_aestronglyMeasurable hF.aestronglyMeasurable),
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (exp_pos _).le)).2
-        (lt_top_iff_ne_top.2 htop)⟩
+    (lintegral_ofReal_ne_top_iff_integrable
+      (continuous_exp.comp_aestronglyMeasurable hF.aestronglyMeasurable)
+      (.of_forall fun _ ↦ (exp_pos _).le)).mp htop
   rw [← ofReal_integral_eq_lintegral_ofReal hexp (.of_forall fun _ ↦ (exp_pos _).le), ← hFint]
   exact ENNReal.ofReal_le_ofReal (convexOn_exp.map_integral_le continuous_exp.continuousOn
     isClosed_univ (.of_forall fun _ ↦ mem_univ _) hF hexp)
