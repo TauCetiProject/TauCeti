@@ -28,13 +28,14 @@ form are ignored. Child indices live in the universe of the sets of `M`, so valu
 in that universe and can be compared with the sets of `M`.
 
 The *canonical ground-name domain* `TauCeti.Forcing.CodedPreorder.groundNames` consists of the
-decodings of the name codes that are elements of `M`: the names coded hereditarily in the ground.
-For a transitive `M` it is closed under subnames
+decodings of the name codes that are elements of `M`. For a transitive `M` these are the names
+coded hereditarily in the ground: the domain is then closed under subnames
 (`TauCeti.Forcing.CodedPreorder.subnameClosed_groundNames`), so the valuations of ground names at
-any set of conditions form a transitive family. This is the family of names over which the forcing
-relation of a ground model quantifies, and whose valuations at a generic filter form the generic
-extension. An arbitrary family of poset names, or the family of all of them, would not do: the
-ground model sees only the names it codes.
+any set of conditions form a transitive family
+(`TauCeti.Forcing.PName.SubnameClosed.exists_mem_eq_mk_val_of_mem_mk_val`). This is the family
+of names over which the forcing relation of a ground model quantifies, and whose valuations at a
+generic filter form the generic extension. An arbitrary family of poset names, or the family of
+all of them, would not do: the ground model sees only the names it codes.
 
 The valuation of a decoded name is computed on codes
 (`TauCeti.Forcing.CodedPreorder.mem_mk_val_decodeName_iff`): a set belongs to the valuation of the
@@ -61,9 +62,8 @@ not address.
 * `TauCeti.Forcing.CodedPreorder.decodeName`: the poset name coded by a set, characterized by
   `TauCeti.Forcing.CodedPreorder.exists_child_decodeName_iff`.
 * `TauCeti.Forcing.CodedPreorder.groundNames`: the canonical ground-name domain, and
-  `TauCeti.Forcing.CodedPreorder.subnameClosed_groundNames`: it is closed under subnames, and
-  `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_eq_of_mem`: the valuations of its members
-  form a transitive family.
+  `TauCeti.Forcing.CodedPreorder.subnameClosed_groundNames`: over a transitive set it is closed
+  under subnames.
 * `TauCeti.Forcing.CodedPreorder.mem_val_decodeName_iff`,
   `TauCeti.Forcing.CodedPreorder.mem_mk_val_decodeName_iff`: valuations of decoded names.
 * `TauCeti.Forcing.checkCode`, `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_checkCode`: check
@@ -88,6 +88,16 @@ universe u
 namespace TauCeti.Forcing
 
 open ZFSet
+
+/-- The singleton of the first entry of an ordered pair is an element of the pair. -/
+private theorem singleton_mem_pair (x y : ZFSet.{u}) : ({x} : ZFSet.{u}) ∈ pair x y := by
+  rw [← SetLike.mem_coe, coe_pair]
+  exact Or.inl rfl
+
+/-- The set represented by a child of the pre-set `x.out` is an element of `x`. -/
+private theorem mk_func_out_mem (x : ZFSet.{u}) (i : x.out.Type) : ZFSet.mk (x.out.Func i) ∈ x := by
+  have h := mk_mem_iff.2 (PSet.func_mem x.out i)
+  rwa [mk_out] at h
 
 /-! ### Check codes -/
 
@@ -172,12 +182,10 @@ noncomputable def decodeName (x : ZFSet.{u}) : PName.{u + 1, u} P.Cond :=
 termination_by x.rank
 decreasing_by
   -- The first entry `σ` of the pair `⟨σ, p⟩ ∈ x` lies in `{σ} ∈ ⟨σ, p⟩ ∈ x`.
-  have hmem : ZFSet.mk (x.out.Func i.val) ∈ x := by
-    have h := mk_mem_iff.2 (PSet.func_mem x.out i.val)
-    rwa [mk_out] at h
+  have hmem := mk_func_out_mem x i.val
   rw [i.property.choose_spec.choose_spec.2] at hmem
   exact (rank_lt_of_mem (mem_singleton.2 rfl)).trans <|
-    (rank_lt_of_mem (by simp [pair])).trans (rank_lt_of_mem hmem)
+    (rank_lt_of_mem (singleton_mem_pair _ _)).trans (rank_lt_of_mem hmem)
 
 /-- **The children of a decoded name.** The name coded by `x` has a child `τ` carrying the
 condition `q` exactly when `x` contains the pair `⟨σ, q⟩` for some `σ` coding `τ`. -/
@@ -188,9 +196,7 @@ theorem exists_child_decodeName_iff {τ : PName.{u + 1, u} P.Cond} {q : P.Cond} 
   simp only [PName.child_mk, PName.cond_mk]
   constructor
   · rintro ⟨⟨i, hi⟩, hτ, rfl⟩
-    have hmem : ZFSet.mk (x.out.Func i) ∈ x := by
-      have h := mk_mem_iff.2 (PSet.func_mem x.out i)
-      rwa [mk_out] at h
+    have hmem := mk_func_out_mem x i
     rw [hi.choose_spec.choose_spec.2] at hmem
     exact ⟨_, hmem, hτ⟩
   · rintro ⟨σ, hσ, rfl⟩
@@ -244,7 +250,8 @@ theorem mem_mk_val_decodeName_iff {G : Set P.Cond} {z : ZFSet.{u}} :
 
 variable (P) in
 /-- The **canonical ground-name domain** of a preorder coded in `M`: the poset names decoded from
-the name codes that are elements of `M`, the names coded hereditarily in the ground. Formula
+the name codes that are elements of `M`. For a transitive `M` these are the names coded
+hereditarily in the ground (`TauCeti.Forcing.CodedPreorder.subnameClosed_groundNames`). Formula
 forcing over the ground quantifies over this family, and the generic extension consists of the
 valuations of its members. -/
 noncomputable def groundNames : Set (PName.{u + 1, u} P.Cond) :=
@@ -268,18 +275,8 @@ theorem subnameClosed_groundNames (hM : M.IsTransitive) : PName.SubnameClosed P.
   obtain ⟨σ, hσ, he⟩ := exists_pair_mem_of_decodeName i
   -- By transitivity, `σ ∈ {σ} ∈ ⟨σ, q⟩ ∈ x ∈ M` gives `σ ∈ M`.
   have hσM : σ ∈ M := hM.mem_trans (mem_singleton.2 rfl) <|
-    hM.mem_trans (by simp [pair] : ({σ} : ZFSet.{u}) ∈ pair σ _) (hM.mem_trans hσ hxM)
+    hM.mem_trans (singleton_mem_pair σ _) (hM.mem_trans hσ hxM)
   exact he ▸ decodeName_mem_groundNames hσM (hx.of_pair_mem hσ).1
-
-/-- Over a transitive set, the valuations of ground names at any set of conditions form a
-transitive family: each element of the valuation of a ground name is the valuation of a ground
-name. -/
-theorem exists_mem_groundNames_eq_of_mem (hM : M.IsTransitive) {τ : PName.{u + 1, u} P.Cond}
-    (hτ : τ ∈ P.groundNames) {G : Set P.Cond} {z : ZFSet.{u}} (hz : z ∈ ZFSet.mk (τ.val G)) :
-    ∃ σ ∈ P.groundNames, z = ZFSet.mk (σ.val G) := by
-  rw [← mk_out z, mk_mem_iff] at hz
-  obtain ⟨σ, hσ, he⟩ := (subnameClosed_groundNames hM).exists_mem_equiv_val_of_mem_val hτ hz
-  exact ⟨σ, hσ, (mk_out z).symm.trans (sound he)⟩
 
 /-! ### Canonical names -/
 
@@ -292,11 +289,12 @@ theorem isNameCode_checkCode (ho : o ∈ (P.carrier : ZFSet.{u})) (y : ZFSet.{u}
     obtain ⟨z, hz, rfl⟩ := mem_checkCode.1 hw
     exact ⟨_, o, ho, rfl, ih z hz⟩
 
-/-- **The valuation of a canonical name.** At a set of conditions containing the condition `o`,
-in practice a filter of a preorder in which `o` is a weakest condition, the name coded by the check
-code of `y` has valuation `y`. -/
-theorem mk_val_decodeName_checkCode {ho : o ∈ (P.carrier : ZFSet.{u})} {G : Set P.Cond}
-    (hG : ⟨o, ho⟩ ∈ G) (y : ZFSet.{u}) : ZFSet.mk ((P.decodeName (checkCode o y)).val G) = y := by
+/-- **The valuation of a canonical name.** At a set of conditions containing the condition `q`,
+in practice a filter of a preorder in which `q` is a weakest condition, the name coded by the check
+code of `y` relative to `q` has valuation `y`. -/
+@[simp]
+theorem mk_val_decodeName_checkCode {q : P.Cond} {G : Set P.Cond} (hq : q ∈ G) (y : ZFSet.{u}) :
+    ZFSet.mk ((P.decodeName (checkCode q.val y)).val G) = y := by
   induction y using ZFSet.inductionOn with
   | h y ih =>
     ext w
@@ -307,7 +305,7 @@ theorem mk_val_decodeName_checkCode {ho : o ∈ (P.carrier : ZFSet.{u})} {G : Se
       obtain ⟨rfl, -⟩ := pair_inj.1 he
       rwa [ih z hz]
     · intro hw
-      exact ⟨checkCode o w, _, hG, mem_checkCode.2 ⟨w, hw, rfl⟩, (ih w hw).symm⟩
+      exact ⟨checkCode q.val w, q, hq, mem_checkCode.2 ⟨w, hw, rfl⟩, (ih w hw).symm⟩
 
 variable (P) in
 /-- The code of the canonical name of the generic filter, relative to a set `o`, in practice the
@@ -331,19 +329,20 @@ theorem isNameCode_genericCode (ho : o ∈ (P.carrier : ZFSet.{u})) :
   exact ⟨_, p.val, p.mem_carrier, rfl, isNameCode_checkCode ho _⟩
 
 /-- **The valuation of the generic name.** At a set `G` of conditions containing the condition
-`o`, the name coded by the generic code has as elements exactly the codes of the members of `G`. -/
-theorem mem_mk_val_decodeName_genericCode_iff {ho : o ∈ (P.carrier : ZFSet.{u})}
-    {G : Set P.Cond} (hG : ⟨o, ho⟩ ∈ G) {z : ZFSet.{u}} :
-    z ∈ ZFSet.mk ((P.decodeName (P.genericCode o)).val G) ↔ ∃ q ∈ G, q.val = z := by
+`o`, the name coded by the generic code relative to `o` has as elements exactly the codes of the
+members of `G`. -/
+theorem mem_mk_val_decodeName_genericCode_iff {o : P.Cond} {G : Set P.Cond} (ho : o ∈ G)
+    {z : ZFSet.{u}} :
+    z ∈ ZFSet.mk ((P.decodeName (P.genericCode o.val)).val G) ↔ ∃ q ∈ G, q.val = z := by
   rw [mem_mk_val_decodeName_iff]
   constructor
   · rintro ⟨σ, q, hq, hσ, rfl⟩
     obtain ⟨p, he⟩ := mem_genericCode.1 hσ
     obtain ⟨rfl, hp⟩ := pair_inj.1 he
-    exact ⟨q, hq, by rw [mk_val_decodeName_checkCode hG, hp]⟩
+    exact ⟨q, hq, by rw [mk_val_decodeName_checkCode ho, hp]⟩
   · rintro ⟨q, hq, rfl⟩
-    exact ⟨checkCode o q.val, q, hq, mem_genericCode.2 ⟨q, rfl⟩,
-      (mk_val_decodeName_checkCode hG _).symm⟩
+    exact ⟨checkCode o.val q.val, q, hq, mem_genericCode.2 ⟨q, rfl⟩,
+      (mk_val_decodeName_checkCode ho _).symm⟩
 
 end CodedPreorder
 
