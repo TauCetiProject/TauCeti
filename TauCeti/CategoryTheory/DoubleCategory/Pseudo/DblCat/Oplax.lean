@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Basic
-public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import Mathlib.CategoryTheory.Bicategory.CatEnriched
 
 /-!
 # The strict 2-category of oplax double functors
@@ -18,12 +18,14 @@ The strict 2-functor `DblCat.toOplax` retains objects and tight transformations 
 forgetting invertibility of the comparison cells of pseudo double functors. This embedding
 is fully faithful on each hom-category.
 
-The construction follows `DblCat`, using the oplax whiskering and coherence API.
+Mathlib's `CatEnriched` construction supplies `Bicategory` and `Bicategory.Strict` from the
+oplax hom-categories and horizontal composition, matching `DblCat`.
 
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
-  **20** (2008), no. 18, 650–738, Proposition 6.17 and the following paragraph.
+  **20** (2008), no. 18, 650–738, Proposition 6.8 and the following paragraph
+  ([arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2), Proposition 6.17).
 -/
 
 public section
@@ -72,55 +74,66 @@ instance categoryStruct : CategoryStruct DblCatOplax.{u, v, w, x} where
 instance homCategory (D E : DblCatOplax.{u, v, w, x}) : Category (D ⟶ E) :=
   OplaxTightTrans.category
 
+/-- Oplax hom-categories, enriched over `Cat` by horizontal composition of tight
+transformations. -/
+instance enrichedCategory :
+    EnrichedCategory Cat.{max u v w x, max u v w x} DblCatOplax.{u, v, w, x} where
+  Hom D E := Cat.of (OplaxDoubleFunctor D E)
+  id D := (Cat.fromChosenTerminalEquiv.symm (OplaxDoubleFunctor.id D)).toCatHom
+  comp _ _ _ :=
+    ({ obj p := p.1.comp p.2
+       map f := OplaxTightTrans.hcomp f.1 f.2
+       map_id p := by simp [OplaxTightTrans.hcomp_def]
+       map_comp f g := OplaxTightTrans.hcomp_comp f.1 g.1 f.2 g.2 } :
+      OplaxDoubleFunctor _ _ × OplaxDoubleFunctor _ _ ⥤ OplaxDoubleFunctor _ _).toCatHom
+  id_comp D E := Cat.Hom.ext <| CategoryTheory.Functor.ext
+    (fun (F : OplaxDoubleFunctor D E) ↦ OplaxDoubleFunctor.id_comp F)
+    fun (F G : OplaxDoubleFunctor D E) τ ↦ by
+      -- Compute Cat's terminal-category insertion and hom-category composition on 2-cells.
+      change OplaxTightTrans.hcomp (𝟙 (OplaxDoubleFunctor.id D)) τ =
+        eqToHom (OplaxDoubleFunctor.id_comp F) ≫ τ ≫ eqToHom (OplaxDoubleFunctor.id_comp G).symm
+      rw [OplaxTightTrans.id_hcomp, ← Category.assoc]
+      exact (Iso.eq_comp_inv (eqToIso (OplaxDoubleFunctor.id_comp G))).2
+        (OplaxTightTrans.whiskerLeft_id_comp τ)
+  comp_id D E := Cat.Hom.ext <| CategoryTheory.Functor.ext
+    (fun (F : OplaxDoubleFunctor D E) ↦ OplaxDoubleFunctor.comp_id F)
+    fun (F G : OplaxDoubleFunctor D E) τ ↦ by
+      -- Compute Cat's terminal-category insertion and hom-category composition on 2-cells.
+      change OplaxTightTrans.hcomp τ (𝟙 (OplaxDoubleFunctor.id E)) =
+        eqToHom (OplaxDoubleFunctor.comp_id F) ≫ τ ≫ eqToHom (OplaxDoubleFunctor.comp_id G).symm
+      rw [OplaxTightTrans.hcomp_id, ← Category.assoc]
+      exact (Iso.eq_comp_inv (eqToIso (OplaxDoubleFunctor.comp_id G))).2
+        (OplaxTightTrans.whiskerRight_comp_id τ)
+  assoc D E K L := Cat.Hom.ext <| CategoryTheory.Functor.ext
+    (fun (p : OplaxDoubleFunctor D E × (OplaxDoubleFunctor E K × OplaxDoubleFunctor K L)) ↦
+      OplaxDoubleFunctor.comp_assoc p.1 p.2.1 p.2.2)
+    fun (p q : OplaxDoubleFunctor D E × (OplaxDoubleFunctor E K × OplaxDoubleFunctor K L)) f ↦ by
+      -- Compute Cat's product associator and horizontal composition functors on 2-cells.
+      change OplaxTightTrans.hcomp (OplaxTightTrans.hcomp f.1 f.2.1) f.2.2 =
+        eqToHom (OplaxDoubleFunctor.comp_assoc p.1 p.2.1 p.2.2) ≫
+          OplaxTightTrans.hcomp f.1 (OplaxTightTrans.hcomp f.2.1 f.2.2) ≫
+          eqToHom (OplaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2).symm
+      simp only [OplaxTightTrans.hcomp_def, OplaxTightTrans.comp_whiskerRight,
+        OplaxTightTrans.whiskerLeft_comp, ← Category.assoc]
+      refine (Iso.eq_comp_inv (eqToIso (OplaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2))).2 ?_
+      dsimp only [eqToIso.hom]
+      simp only [Category.assoc, OplaxTightTrans.whiskerLeft_comp_assoc]
+      rw [← Category.assoc (OplaxTightTrans.whiskerRight (OplaxTightTrans.whiskerLeft _ _) _),
+        OplaxTightTrans.whisker_assoc, Category.assoc,
+        ← Category.assoc (OplaxTightTrans.whiskerRight _ _),
+        OplaxTightTrans.whiskerRight_comp_assoc, Category.assoc]
+
 /-- The bicategory of pseudo double categories, oplax double functors, and tight transformations. -/
-instance bicategory : Bicategory DblCatOplax.{u, v, w, x} where
-  homCategory := homCategory
-  whiskerLeft {_ _ _} F {_ _} τ := OplaxTightTrans.whiskerLeft F τ
-  whiskerRight {_ _ _} {_ _} τ H := OplaxTightTrans.whiskerRight τ H
-  associator F G H := eqToIso (OplaxDoubleFunctor.comp_assoc F G H)
-  leftUnitor F := eqToIso (OplaxDoubleFunctor.id_comp F)
-  rightUnitor F := eqToIso (OplaxDoubleFunctor.comp_id F)
-  whiskerLeft_id := OplaxTightTrans.whiskerLeft_id
-  whiskerLeft_comp := OplaxTightTrans.whiskerLeft_comp
-  id_whiskerLeft τ := by
-    rw [← Category.assoc]
-    exact (Iso.eq_comp_inv (eqToIso _)).2
-      (OplaxTightTrans.whiskerLeft_id_comp τ)
-  comp_whiskerLeft {_ _ _ _} F G {_ _} τ := by
-    rw [← Category.assoc]
-    exact (Iso.eq_comp_inv (eqToIso _)).2
-      (OplaxTightTrans.whiskerLeft_comp_assoc F G τ)
-  id_whiskerRight := OplaxTightTrans.id_whiskerRight
-  comp_whiskerRight := OplaxTightTrans.comp_whiskerRight
-  whiskerRight_id τ := by
-    rw [← Category.assoc]
-    exact (Iso.eq_comp_inv (eqToIso _)).2
-      (OplaxTightTrans.whiskerRight_comp_id τ)
-  whiskerRight_comp τ G H := by
-    exact (Iso.eq_inv_comp (eqToIso _)).2
-      (OplaxTightTrans.whiskerRight_comp_assoc τ G H).symm
-  whisker_assoc {_ _ _ _} F {_ _} τ H := by
-    rw [← Category.assoc]
-    exact (Iso.eq_comp_inv (eqToIso _)).2
-      (OplaxTightTrans.whisker_assoc F τ H)
-  whisker_exchange τ σ := (OplaxTightTrans.whisker_exchange τ σ).symm
-  pentagon F G H K := by
-    dsimp only [eqToIso.hom]
-    rw [OplaxTightTrans.eqToHom_whiskerRight, OplaxTightTrans.whiskerLeft_eqToHom]
-    simp only [eqToHom_trans]
-  triangle F G := by
-    dsimp only [eqToIso.hom]
-    rw [OplaxTightTrans.whiskerLeft_eqToHom, OplaxTightTrans.eqToHom_whiskerRight]
-    simp only [eqToHom_trans]
+instance bicategory : Bicategory DblCatOplax.{u, v, w, x} :=
+  -- Keep functor and hom-category projections computable.
+  { (inferInstanceAs (Bicategory (CatEnriched DblCatOplax.{u, v, w, x})) :
+      Bicategory DblCatOplax.{u, v, w, x}) with
+    toCategoryStruct := categoryStruct
+    homCategory := homCategory }
 
 /-- Double functor composition is strictly associative and unital. -/
-instance strict : Bicategory.Strict DblCatOplax.{u, v, w, x} where
-  id_comp F := OplaxDoubleFunctor.id_comp F
-  comp_id F := OplaxDoubleFunctor.comp_id F
-  assoc F G H := OplaxDoubleFunctor.comp_assoc F G H
-  leftUnitor_eqToIso _ := rfl
-  rightUnitor_eqToIso _ := rfl
-  associator_eqToIso _ _ _ := rfl
+instance strict : Bicategory.Strict DblCatOplax.{u, v, w, x} :=
+  inferInstanceAs (Bicategory.Strict (CatEnriched DblCatOplax.{u, v, w, x}))
 
 @[simp]
 theorem id_def (D : DblCatOplax.{u, v, w, x}) :
@@ -133,12 +146,14 @@ theorem comp_def {D E K : DblCatOplax.{u, v, w, x}} (F : D ⟶ E) (G : E ⟶ K) 
 @[simp]
 theorem whiskerLeft_def {D E K : DblCatOplax.{u, v, w, x}} (F : D ⟶ E)
     {G H : E ⟶ K} (τ : G ⟶ H) :
-    Bicategory.whiskerLeft F τ = OplaxTightTrans.whiskerLeft F τ := (rfl)
+    Bicategory.whiskerLeft F τ = OplaxTightTrans.whiskerLeft F τ :=
+  OplaxTightTrans.id_hcomp F τ
 
 @[simp]
 theorem whiskerRight_def {D E K : DblCatOplax.{u, v, w, x}} {F G : D ⟶ E}
     (τ : F ⟶ G) (H : E ⟶ K) :
-    Bicategory.whiskerRight τ H = OplaxTightTrans.whiskerRight τ H := (rfl)
+    Bicategory.whiskerRight τ H = OplaxTightTrans.whiskerRight τ H :=
+  OplaxTightTrans.hcomp_id H τ
 
 end DblCatOplax
 
@@ -149,16 +164,15 @@ namespace DblCat
 @[expose]
 def toOplax : StrictPseudofunctor DblCat.{u, v, w, x} DblCatOplax.{u, v, w, x} :=
   StrictPseudofunctor.mk''
-    { obj D := ⟨D⟩
-      map F := F.toOplax
-      map₂ τ := PseudoDoubleFunctor.tightTransToOplax τ
-      map₂_id F := PseudoDoubleFunctor.tightTransToOplax_id F
-      map₂_comp τ σ := PseudoDoubleFunctor.tightTransToOplax_comp τ σ
+    { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (fun D ↦ ⟨D⟩)
+        (fun D E ↦ PseudoDoubleFunctor.toOplaxFunctor D E)
       map_id D := PseudoDoubleFunctor.id_toOplax
       map_comp F G := PseudoDoubleFunctor.comp_toOplax F G
       map₂_whisker_left {_ _ _} F {_ _} τ := by
+        rw [DblCatOplax.whiskerLeft_def]
         exact PseudoDoubleFunctor.tightTransToOplax_whiskerLeft F τ
       map₂_whisker_right τ H := by
+        rw [DblCatOplax.whiskerRight_def]
         exact PseudoDoubleFunctor.tightTransToOplax_whiskerRight τ H }
 
 @[simp]
@@ -172,37 +186,19 @@ theorem toOplax_map {D E : DblCat.{u, v, w, x}} (F : D ⟶ E) :
 theorem toOplax_map₂ {D E : DblCat.{u, v, w, x}} {F G : D ⟶ E} (τ : F ⟶ G) :
     toOplax.map₂ τ = PseudoDoubleFunctor.tightTransToOplax τ := (rfl)
 
-/-- Forgetting to oplax double functors is locally fully faithful, with preimage given by
-`PseudoDoubleFunctor.tightTransOfOplax`. -/
-def fullyFaithfulToOplaxMapFunctor (D E : DblCat.{u, v, w, x}) :
-    (toOplax.mapFunctor D E).FullyFaithful where
-  preimage τ := PseudoDoubleFunctor.tightTransOfOplax τ
-  map_preimage {F G} τ := by
-    change OplaxTightTrans F.toOplax G.toOplax at τ
-    rw [PrelaxFunctor.mapFunctor_map, toOplax_map₂,
-      ← PseudoDoubleFunctor.tightTransEquivOplax_apply,
-      ← PseudoDoubleFunctor.tightTransEquivOplax_symm_apply]
-    exact (PseudoDoubleFunctor.tightTransEquivOplax (F := F) (G := G)).apply_symm_apply τ
-  preimage_map {F G} τ := by
-    rw [PrelaxFunctor.mapFunctor_map, toOplax_map₂,
-      ← PseudoDoubleFunctor.tightTransEquivOplax_apply,
-      ← PseudoDoubleFunctor.tightTransEquivOplax_symm_apply]
-    exact (PseudoDoubleFunctor.tightTransEquivOplax (F := F) (G := G)).symm_apply_apply τ
-
 @[simp]
-theorem fullyFaithfulToOplaxMapFunctor_preimage {D E : DblCat.{u, v, w, x}}
-    {F G : D ⟶ E}
-    (τ : (toOplax.mapFunctor D E).obj F ⟶ (toOplax.mapFunctor D E).obj G) :
-    (fullyFaithfulToOplaxMapFunctor D E).preimage τ =
-      PseudoDoubleFunctor.tightTransOfOplax τ := (rfl)
+theorem toOplax_mapFunctor (D E : DblCat.{u, v, w, x}) :
+    toOplax.mapFunctor D E = PseudoDoubleFunctor.toOplaxFunctor D E := (rfl)
 
 /-- Forgetting to oplax double functors is locally full. -/
-instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Full :=
-  (fullyFaithfulToOplaxMapFunctor D E).full
+instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Full := by
+  rw [toOplax_mapFunctor]
+  exact (PseudoDoubleFunctor.fullyFaithfulToOplaxFunctor D E).full
 
 /-- Forgetting to oplax double functors is locally faithful. -/
-instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Faithful :=
-  (fullyFaithfulToOplaxMapFunctor D E).faithful
+instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Faithful := by
+  rw [toOplax_mapFunctor]
+  exact (PseudoDoubleFunctor.fullyFaithfulToOplaxFunctor D E).faithful
 
 end DblCat
 
