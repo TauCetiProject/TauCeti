@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Induced
-public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Basic
-public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The metric induced by an immersion into a Riemannian manifold
@@ -20,22 +18,25 @@ that the manifold derivative of `f` is injective at every point. Then
 `⟪v, w⟫_x = ⟪df_x v, df_x w⟫_{f x}`
 
 is a Riemannian metric on `M`, the metric *induced* by `f` (the first fundamental form of the
-immersion). This file packages it as a `RiemannianBundle` instance, `TauCeti.immersionMetric`,
-that asks for no regularity at all: neither of `f` nor of the metric of `N`, and no finite
-dimension of `N`. It is the instance-level form of the bare pullback
-`Bundle.RiemannianMetric.pullback`, used to install the induced metric, for instance on a boundary
-or on an immersed submanifold, before anything is known about its smoothness.
+immersion). This file packages it as a `RiemannianBundle` instance, `TauCeti.immersionMetric`.
+Injectivity of the manifold derivative already makes `f` differentiable at every point, but the
+construction asks for no further regularity: no higher differentiability of `f`, no regularity of
+the metric of `N`, and no finite dimension of `N`. It is the instance-level form of the bare
+pullback `Bundle.RiemannianMetric.pullback`, used to install the induced metric, for instance on a
+boundary or on an immersed submanifold, before anything is known about its smoothness.
 
 Its regularity is then a theorem: for a `C^(n+1)` map into a manifold whose metric is `C^n`, the
 induced metric is `C^n`, for every `n : ℕ∞ω`. The induced metric agrees with the `C^n` pullback
-`Bundle.ContMDiffRiemannianMetric.pullback` and, for a map into a real inner product space, with
-`TauCeti.inducedRiemannianMetric`.
+`Bundle.ContMDiffRiemannianMetric.pullback`. The comparison with `TauCeti.inducedRiemannianMetric`
+for maps into an inner product space is `TauCeti.immersionMetric_eq_inducedRiemannianMetric` in
+`TauCeti.Geometry.Manifold.Riemannian.Induced`, and the isometry statements
+(`Diffeomorph.immersionMetricRiemannianIsometry`, `TauCeti.RiemannianIsometry.immersionMetric_eq`,
+`TauCeti.IsLocalRiemannianIsometry.immersionMetric_eq`) are in
+`TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback`.
 
 ## Main definitions
 
 * `TauCeti.immersionMetric`: the Riemannian metric induced by a map with injective differential.
-* `TauCeti.immersionMetricRiemannianIsometry`: a diffeomorphism `Φ : M → N` is a Riemannian
-  isometry from the metric induced by `Φ` to the metric of `N`.
 
 ## Main statements
 
@@ -43,14 +44,12 @@ induced metric is `C^n`, for every `n : ℕ∞ω`. The induced metric agrees wit
   product of their images under the differential.
 * `TauCeti.isContMDiffRiemannianBundle_immersionMetric`: the metric induced by a `C^(n+1)` map
   into a manifold with a `C^n` metric is `C^n`.
-* `TauCeti.immersionMetric_eq_pullback`, `TauCeti.immersionMetric_eq_inducedRiemannianMetric`:
-  comparison with the `C^n` pullback and with the metric induced by a map into an inner product
-  space.
+* `Bundle.ContMDiffRiemannianMetric.immersionMetric_eq_pullback`: comparison with the `C^n`
+  pullback.
 * `TauCeti.immersionMetric_id`, `TauCeti.immersionMetric_comp`: the identity induces the given
   metric, and inducing along a composite is inducing in two steps.
 * `TauCeti.immersionMetric_eq_of_inner_mfderiv`: a map whose differential preserves inner
-  products induces the metric the source already has; in particular this holds for Riemannian
-  isometries and local Riemannian isometries.
+  products induces the metric the source already has.
 * `TauCeti.immersionMetric_comp_of_inner_mfderiv`: composing with a map whose differential
   preserves inner products, such as an isometry of the target, does not change the induced metric.
 
@@ -83,8 +82,9 @@ variable [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
 /-- The Riemannian metric induced on `M` by a map `f : M → N` whose manifold derivative is
 injective at every point, into a manifold `N` with a Riemannian metric: the inner product of two
 tangent vectors at `x` is the inner product at `f x` of their images under `mfderiv I J f x`. Only
-the source is assumed finite-dimensional; no regularity of `f` or of the metric of `N` is needed
-(see `TauCeti.isContMDiffRiemannianBundle_immersionMetric` for its regularity). -/
+the source is assumed finite-dimensional. Injectivity of `mfderiv I J f x` makes `f` differentiable
+at `x`, and no further regularity of `f`, nor any regularity of the metric of `N`, is needed (see
+`TauCeti.isContMDiffRiemannianBundle_immersionMetric` for its regularity). -/
 @[instance_reducible]
 def immersionMetric (f : M → N) (hinj : ∀ x, Function.Injective (mfderiv I J f x)) :
     RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
@@ -122,7 +122,7 @@ variable [IsManifold I 1 M] [IsManifold J 1 N]
 
 /-- For a `C^n` Riemannian metric `g` on `N` and a `C^(n+1)` map `f` with injective differential,
 the metric induced by `f` from `g` is the `C^n` pullback metric `g.pullback f hf hinj`. -/
-theorem immersionMetric_eq_pullback {n : ℕ∞ω}
+theorem _root_.Bundle.ContMDiffRiemannianMetric.immersionMetric_eq_pullback {n : ℕ∞ω}
     (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) {f : M → N}
     (hf : ContMDiff I J (n + 1) f) (hinj : ∀ x, Function.Injective (mfderiv I J f x)) :
     (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
@@ -145,42 +145,23 @@ theorem isContMDiffRiemannianBundle_immersionMetric {n : ℕ∞ω}
   have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun y : N ↦ TangentSpace J y)) =
       ‹RiemannianBundle (fun y : N ↦ TangentSpace J y)› := by
     simp [g]
-  have h := immersionMetric_eq_pullback g hf hinj
+  have h := g.immersionMetric_eq_pullback hf hinj
   rw [hg] at h
   rw [h]
   infer_instance
 
 end Regularity
 
-section InnerProductSpace
-
-variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {n : ℕ∞ω} [IsManifold I 1 M]
-
-/-- For a `C^(n+1)` map into a real inner product space with injective differential, the metric
-induced from the flat metric of the target is `TauCeti.inducedRiemannianMetric`. -/
-theorem immersionMetric_eq_inducedRiemannianMetric {f : M → G}
-    (hf : ContMDiff I 𝓘(ℝ, G) (n + 1) f) (hinj : ∀ x, Function.Injective (mvfderiv I f x)) :
-    immersionMetric f (fun x ↦ injective_mvfderiv_iff.1 (hinj x)) =
-      ⟨(inducedRiemannianMetric f hf hinj).toRiemannianMetric⟩ :=
-  RiemannianBundle.ext fun x v w ↦ by
-    rw [immersionMetric_g, RiemannianMetric.pullback_inner, ← mvfderiv_apply_eq_mfderiv_apply,
-      ← mvfderiv_apply_eq_mfderiv_apply]
-    -- On both sides the inner product of `G` is applied to `mvfderiv I f x v` and
-    -- `mvfderiv I f x w`: on the left through the flat metric of `G`, whose fibres are `G`, and on
-    -- the right through `toRiemannianMetric`, which keeps the inner products of the `C^n` metric.
-    exact (inducedRiemannianMetric_inner f hf hinj x v w).symm
-
-end InnerProductSpace
-
-/-! ### Identity, composition and isometries -/
+/-! ### Identity, composition and maps preserving inner products -/
 
 section Functoriality
 
 /-- The identity induces the metric `M` already has. -/
 @[simp]
-theorem immersionMetric_id [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    (hinj : ∀ x, Function.Injective (mfderiv I I (id : M → M) x)) :
-    immersionMetric id hinj = ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
+theorem immersionMetric_id [RiemannianBundle (fun x : M ↦ TangentSpace I x)] :
+    immersionMetric (I := I) (J := I) (id : M → M)
+        (fun x ↦ by rw [mfderiv_id]; exact Function.injective_id) =
+      ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
   RiemannianBundle.ext fun x v w ↦ by
     rw [immersionMetric_g, RiemannianMetric.pullback_id]
 
@@ -197,13 +178,11 @@ theorem immersionMetric_comp [FiniteDimensional ℝ F] {h : N → P} {f : M → 
     immersionMetric (h ∘ f) (fun x ↦ injective_mfderiv_comp (hinjh (f x)) (hinjf x)) =
       letI := immersionMetric h hinjh
       immersionMetric f hinjf :=
-  RiemannianBundle.ext fun x v w ↦ by
-    -- Injective derivatives are derivatives at points of differentiability, so the chain rule
-    -- applies.
-    simp only [immersionMetric_g, RiemannianMetric.pullback_inner,
-      mfderiv_comp x (mdifferentiableAt_of_mfderiv_injective (hinjh (f x)))
-        (mdifferentiableAt_of_mfderiv_injective (hinjf x)),
-      ContinuousLinearMap.comp_apply, Function.comp_apply]
+  -- Injective derivatives are derivatives at points of differentiability, so the bare
+  -- composition law applies.
+  congrArg RiemannianBundle.mk <| RiemannianMetric.pullback_comp RiemannianBundle.g h f
+    (fun y ↦ mdifferentiableAt_of_mfderiv_injective (hinjh y))
+    (fun x ↦ mdifferentiableAt_of_mfderiv_injective (hinjf x)) hinjh hinjf
 
 /-- Composing with a map `h` whose differential preserves inner products, for instance an isometry
 of the target, does not change the induced metric. -/
@@ -217,12 +196,10 @@ theorem immersionMetric_comp_of_inner_mfderiv [RiemannianBundle (fun y : N ↦ T
   RiemannianBundle.ext fun x v w ↦ by
     -- A derivative preserving inner products is injective, hence a derivative at a point of
     -- differentiability, so the chain rule applies.
-    have hh : MDifferentiableAt J K h (f x) :=
-      mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner (f x) v v
-    simpa only [immersionMetric_g, RiemannianMetric.pullback_inner,
-      mfderiv_comp x hh (mdifferentiableAt_of_mfderiv_injective (hinjf x)),
-      ContinuousLinearMap.comp_apply, Function.comp_apply,
-      RiemannianMetric.inner_riemannianBundle] using
+    rw [immersionMetric_g, immersionMetric_g, RiemannianMetric.pullback_comp_inner_mfderiv _
+      (mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner (f x) v v)
+      (mdifferentiableAt_of_mfderiv_injective (hinjf x)), RiemannianMetric.pullback_inner]
+    simpa only [RiemannianMetric.inner_riemannianBundle] using
       hinner (f x) (mfderiv I J f x v) (mfderiv I J f x w)
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -236,44 +213,8 @@ theorem immersionMetric_eq_of_inner_mfderiv {f : M → N}
       ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
   RiemannianBundle.ext fun x v w ↦ by
     rw [immersionMetric_g, RiemannianMetric.pullback_inner]
-    exact hinner x v w
-
-/-- A Riemannian isometry `Φ : M → N` induces the metric `M` already has. -/
-theorem RiemannianIsometry.immersionMetric_eq (Φ : RiemannianIsometry I J M N) :
-    immersionMetric Φ
-        (fun x ↦ injective_mfderiv_of_inner_mfderiv fun v ↦ Φ.inner_mfderiv x v v) =
-      ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
-  immersionMetric_eq_of_inner_mfderiv Φ.inner_mfderiv
-
-/-- A local Riemannian isometry `f : M → N` induces the metric `M` already has. -/
-theorem IsLocalRiemannianIsometry.immersionMetric_eq {f : M → N}
-    (hf : IsLocalRiemannianIsometry I J f) :
-    immersionMetric f (fun x ↦ (hf.isInvertible_mfderiv x).injective) =
-      ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
-  immersionMetric_eq_of_inner_mfderiv hf.inner_mfderiv
+    simpa only [RiemannianMetric.inner_riemannianBundle] using hinner x v w
 
 end Functoriality
-
-section Isometry
-
-variable [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-
-/-- A diffeomorphism `Φ : M → N` is a Riemannian isometry from the metric it induces on `M` to the
-metric of `N`. No regularity of the metric of `N` is needed. -/
-def immersionMetricRiemannianIsometry (Φ : M ≃ₘ^∞⟮I, J⟯ N) :
-    letI := immersionMetric Φ fun x ↦ (Φ.isInvertible_mfderiv (by simp) (x := x)).injective
-    RiemannianIsometry I J M N :=
-  letI := immersionMetric Φ fun x ↦ (Φ.isInvertible_mfderiv (by simp) (x := x)).injective
-  { toDiffeomorph := Φ
-    inner_mfderiv' := fun x v w ↦ (immersionMetric_inner Φ _ x v w).symm }
-
-/-- As a function, `immersionMetricRiemannianIsometry Φ` is `Φ`. -/
-@[simp]
-theorem coe_immersionMetricRiemannianIsometry (Φ : M ≃ₘ^∞⟮I, J⟯ N) :
-    letI := immersionMetric Φ fun x ↦ (Φ.isInvertible_mfderiv (by simp) (x := x)).injective
-    ⇑(immersionMetricRiemannianIsometry Φ) = Φ :=
-  (rfl)
-
-end Isometry
 
 end TauCeti

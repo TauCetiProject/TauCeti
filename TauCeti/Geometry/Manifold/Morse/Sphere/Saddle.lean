@@ -265,6 +265,7 @@ theorem manifoldMorseIndex_sphereHeight_sq_add_smul_sphereHeight_self
   have hu : ⟪(u : E), (u : E)⟫ = 1 := inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere u)
   have hb0 : b ≠ 0 := by
     rintro rfl
+    rw [map_zero] at hb
     simpa using congrArg norm hb
   have hfin : finrank ℝ (TangentSpace (𝓡 n) v) = n := finrank_euclideanSpace_fin
   -- The Hessian is positive definite on the line through `b`.
