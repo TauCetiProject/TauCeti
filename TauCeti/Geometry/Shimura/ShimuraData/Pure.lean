@@ -42,8 +42,7 @@ lets instance search find the existing action when the point type reduces to a t
 noncomputable local instance {B : CommHopfAlgCat ℝ} :
     MulAction (HopfAlgebra.points (R := ℝ) (H := ℝ ⊗[ℚ] A) (CommAlgCat.of ℝ ℝ))
       (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
-  CommHopfAlgCat.instMulActionCarrierPointsXOfHom
-    (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
+  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
 
 /-- The rational nontriviality condition for a map from the Deligne torus to the real extension
 of a rational group. A map must remain nontrivial on every nontrivial rational algebraic

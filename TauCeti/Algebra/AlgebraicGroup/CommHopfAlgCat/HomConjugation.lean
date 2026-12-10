@@ -30,7 +30,8 @@ variable {R : Type u} [CommRing R] {H K L : CommHopfAlgCat.{u} R}
 
 /-- Ground-ring points act on algebraic homomorphisms into their group by conjugation.
 The opposite endomorphism monoid accounts for contravariance of Hopf coordinates. -/
-noncomputable instance : MulAction (HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
+noncomputable instance instMulActionHom :
+    MulAction (HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
     (H ⟶ L) :=
   MulAction.compHom (H ⟶ L) (M := (End H)ᵐᵒᵖ)
     { toFun := fun g ↦ MulOpposite.op (End.of (H.innerConjugationIso g).hom)
