@@ -61,8 +61,8 @@ such sums.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_sum`,
   `TauCeti.FramedHermitianSpace.map_sumHom_prod_rationalPoints_le`: the block-diagonal rational
   points of `V ⊕ V′`.
-* `TauCeti.FramedHermitianSpace.rationalEmbedding_eq_sumHom_one_iff`: the elements of `U(V ⊕ V′)`
-  embedded as `diag(x⁻¹ u x, 1)` are the extensions `diag(u, 1)`, and
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_eq_sumHom_iff`: the converse of
+  `rationalEmbedding_sum`, and
   `TauCeti.FramedHermitianSpace.toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom`: two
   elements of `U(V ⊕ V′)` have the same right block of columns exactly when the quotient of their
   rational embeddings is `diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. For `V′` a line, this identifies
@@ -270,24 +270,21 @@ theorem map_sumHom_prod_rationalPoints_le :
     exact fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨γ.property, γ'.property⟩
   exact ⟨⟨_, hδ⟩, rationalEmbedding_sum V V' rfl⟩
 
-/-- An element `k ∈ U(V ⊕ V′)` has rational embedding `diag(x⁻¹ u x, 1)` exactly when it is the
-first-summand extension `diag(u, 1)` of `u ∈ U(V)`. -/
-theorem rationalEmbedding_eq_sumHom_one_iff (k : unitaryGroupOf (V.sum V').gram)
-    (u : unitaryGroupOf V.gram) :
-    (V.sum V').rationalEmbedding k = adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, 1) ↔
-      (k : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), 1) := by
-  have hsum {k : unitaryGroupOf (V.sum V').gram} (hk : (k : GL (ι ⊕ κ) E) =
-      fromBlocksGL ((u : GL ι E), 1)) : (V.sum V').rationalEmbedding k =
-        adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, 1) := by
-    rw [← map_one V'.rationalEmbedding]
-    exact rationalEmbedding_sum V V' hk
-  refine ⟨fun h ↦ ?_, hsum⟩
-  let k' : unitaryGroupOf (V.sum V').gram := ⟨fromBlocksGL ((u : GL ι E), 1), by
+/-- An element `k ∈ U(V ⊕ V′)` has rational embedding `diag(x⁻¹ u x, x′⁻¹ u′ x′)` exactly when it
+is the block-diagonal matrix `diag(u, u′)` of `u ∈ U(V)` and `u′ ∈ U(V′)`: the converse of
+`rationalEmbedding_sum`. -/
+theorem rationalEmbedding_eq_sumHom_iff (k : unitaryGroupOf (V.sum V').gram)
+    (u : unitaryGroupOf V.gram) (u' : unitaryGroupOf V'.gram) :
+    (V.sum V').rationalEmbedding k =
+        adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, V'.rationalEmbedding u') ↔
+      (k : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), u') := by
+  refine ⟨fun h ↦ ?_, rationalEmbedding_sum V V'⟩
+  let k' : unitaryGroupOf (V.sum V').gram := ⟨fromBlocksGL ((u : GL ι E), u'), by
     rw [gram_sum]
-    exact fromBlocksGL_mem_unitaryGroupOf_iff.mpr ⟨u.property, (unitaryGroupOf V'.gram).one_mem⟩⟩
-  -- The underlying matrix of `k'` is `diag(u, 1)` by its definition.
-  have hk' : (k' : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), 1) := rfl
-  rw [← hk', (V.sum V').rationalEmbedding_injective (h.trans (hsum hk').symm)]
+    exact fromBlocksGL_mem_unitaryGroupOf_iff.mpr ⟨u.property, u'.property⟩⟩
+  -- The underlying matrix of `k'` is `diag(u, u′)` by its definition.
+  have hk' : (k' : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), u') := rfl
+  rw [← hk', (V.sum V').rationalEmbedding_injective (h.trans (rationalEmbedding_sum V V' hk').symm)]
 
 /-- **Right columns index the cosets of `U(V)`**: elements `γ, δ ∈ U(V ⊕ V′)` have the same right
 block of columns exactly when `diag(x, x′)⁻¹ γ⁻¹ δ diag(x, x′) = diag(x⁻¹ u x, 1)` for some
@@ -306,7 +303,8 @@ theorem toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom
   rw [unitaryGroupOf.toCols₂_eq_iff_inv_mul_mem_range_fromBlocksInl
       V'.isUnit_gram.isRegular.left (j γ) (j δ), MonoidHom.mem_range]
   refine exists_congr fun u ↦ ?_
-  rw [← map_inv, ← map_mul, rationalEmbedding_eq_sumHom_one_iff, Subtype.ext_iff,
+  rw [← map_inv, ← map_mul, ← map_one V'.rationalEmbedding, rationalEmbedding_eq_sumHom_iff,
+    Subtype.ext_iff,
     unitaryGroupOf.coe_fromBlocksInl, eq_comm]
   -- The underlying matrices of `j γ` and `j δ` are those of `γ` and `δ` by definition of `j`.
   rfl
