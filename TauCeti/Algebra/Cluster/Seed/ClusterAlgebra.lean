@@ -342,28 +342,30 @@ theorem inv_frozen_mem_clusterAlgebra (s : Seed c row u B)
 
 /-- Indices for the reachable mutable coordinates, frozen coordinates and selected frozen
 inverses generating a cluster algebra. -/
-abbrev ClusterGenIndex (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) :=
-  (Σ _p : {p : List K × Seed c row u B // s.IsMutationWord p.1 p.2}, K) ⊕
-    {i : I // i ∉ Set.range row} ⊕ S
+inductive ClusterGenIndex (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+  /-- A mutable coordinate of a seed reached by the given mutation word. -/
+  | mutable {w : List K} {t : Seed c row u B} (hw : s.IsMutationWord w t) (k : K)
+  /-- A frozen coordinate of the initial seed. -/
+  | frozen (j : {i : I // i ∉ Set.range row})
+  /-- The inverse of a selected frozen coordinate of the initial seed. -/
+  | frozenInv (j : S)
 
 /-- The generating coordinates and selected inverses of a cluster algebra, indexed using
 admitted words for the reachable mutable coordinates. -/
 noncomputable def clusterGen (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) : s.ClusterGenIndex S → s.clusterAlgebra S :=
-  Sum.elim
-    (fun ⟨⟨⟨_, t⟩, hw⟩, k⟩ ↦ ⟨(t.chart.monomial (Finsupp.single (row k) 1) : B),
-      mutable_coordinate_mem_clusterAlgebra hw.reachable S k⟩)
-    (Sum.elim
-      (fun j ↦ ⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
-        s.frozen_coordinate_mem_clusterAlgebra S j⟩)
-      (fun j ↦ ⟨(((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B),
-        s.inv_frozen_mem_clusterAlgebra S j.property⟩))
+    (S : Set {i : I // i ∉ Set.range row}) : s.ClusterGenIndex S → s.clusterAlgebra S
+  | .mutable (t := t) hw k => ⟨(t.chart.monomial (Finsupp.single (row k) 1) : B),
+      mutable_coordinate_mem_clusterAlgebra hw.reachable S k⟩
+  | .frozen j => ⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
+      s.frozen_coordinate_mem_clusterAlgebra S j⟩
+  | .frozenInv j => ⟨(((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B),
+      s.inv_frozen_mem_clusterAlgebra S j.property⟩
 
 /-- A mutable generator evaluates to the chosen coordinate of the seed reached by the word. -/
 @[simp]
 theorem coe_clusterGen_mutable (S : Set {i : I // i ∉ Set.range row})
     {w : List K} (hw : s.IsMutationWord w t) (k : K) :
-    (s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩) : B) =
+    (s.clusterGen S (.mutable hw k) : B) =
       (t.chart.monomial (Finsupp.single (row k) 1) : B) :=
   (rfl)
 
@@ -371,7 +373,7 @@ theorem coe_clusterGen_mutable (S : Set {i : I // i ∉ Set.range row})
 @[simp]
 theorem coe_clusterGen_frozen (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
     (j : {i : I // i ∉ Set.range row}) :
-    (s.clusterGen S (Sum.inr (Sum.inl j)) : B) =
+    (s.clusterGen S (.frozen j) : B) =
       (s.chart.monomial (Finsupp.single j.val 1) : B) :=
   (rfl)
 
@@ -379,7 +381,7 @@ theorem coe_clusterGen_frozen (s : Seed c row u B) (S : Set {i : I // i ∉ Set.
 @[simp]
 theorem coe_clusterGen_frozen_inv (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (j : S) :
-    (s.clusterGen S (Sum.inr (Sum.inr j)) : B) =
+    (s.clusterGen S (.frozenInv j) : B) =
       (((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B) :=
   (rfl)
 
@@ -397,15 +399,16 @@ theorem range_clusterGen (s : Seed c row u B)
   simp only [Set.mem_range, Set.mem_preimage, Set.mem_union, mem_clusterVariables_iff,
     Set.mem_image, Subalgebra.val_apply]
   constructor
-  · rintro ⟨(⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j), rfl⟩
-    · exact Or.inl (Or.inl ⟨t, hw.reachable, k, rfl⟩)
-    · exact Or.inl (Or.inr ⟨j, rfl⟩)
-    · exact Or.inr ⟨j.val, j.property, rfl⟩
+  · rintro ⟨i, rfl⟩
+    cases i with
+    | mutable hw k => exact Or.inl (Or.inl ⟨_, hw.reachable, k, rfl⟩)
+    | frozen j => exact Or.inl (Or.inr ⟨j, rfl⟩)
+    | frozenInv j => exact Or.inr ⟨j.val, j.property, rfl⟩
   · rintro ((⟨t, ht, k, hk⟩ | ⟨j, hj⟩) | ⟨j, hj, hjx⟩)
     · obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-      exact ⟨Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩, Subtype.ext hk.symm⟩
-    · exact ⟨Sum.inr (Sum.inl j), Subtype.ext hj⟩
-    · exact ⟨Sum.inr (Sum.inr ⟨j, hj⟩), Subtype.ext hjx⟩
+      exact ⟨.mutable hw k, Subtype.ext hk.symm⟩
+    · exact ⟨.frozen j, Subtype.ext hj⟩
+    · exact ⟨.frozenInv ⟨j, hj⟩, Subtype.ext hjx⟩
 
 /-- The indexed family generates the whole cluster algebra. -/
 theorem adjoin_clusterGen_eq_top (s : Seed c row u B)

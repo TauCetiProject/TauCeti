@@ -130,8 +130,9 @@ theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 
       ((d.polynomial j).degree : ℤ) • d.dividedColumn j] := by
     have hcol (k : K) :
         ((d.polynomial k).degree : ℤ) • d.dividedColumn k = d.exchange.matrix.col k := by
-      funext a
-      exact d.mul_dividedColumn k a
+      simpa only [Finsupp.coe_smul, dividedColumnVector_def, Finsupp.coe_equivFunOnFinite_symm]
+        using (congrArg (fun v : I →₀ ℤ ↦ (v : I → ℤ))
+          (d.column_eq_degree_smul_dividedColumnVector k)).symm
     simpa only [hcol] using h
   have hli := (LinearIndependent.pair_add_smul_add_smul_iff
     (x := d.dividedColumn i) (y := d.dividedColumn j)

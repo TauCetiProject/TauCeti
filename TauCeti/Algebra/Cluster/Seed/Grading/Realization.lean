@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Cluster.Seed.Grading.Word
 public import TauCeti.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
+
 /-!
 # Homogeneous lifts along cluster realizations
 
@@ -53,13 +55,11 @@ theorem exists_mem_grade_mul_exchangeElement (s : Seed c row u B) (k : K)
   let e : I →₀ ℤ := Finsupp.single (row k) 1
   let g' := s.state.exchange.degreeMutation k g
   let terms := Finset.range ((s.state.polynomial k).degree + 1)
-  have hg_col : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0 := by
-    simpa only [ExchangeData.dividedColumnVector_def] using hg
   have hlift (l : terms) : ∃ z ∈ 𝒜 (g e + g' e),
       ι z = (s.chart.monomial (e + s.state.exchangeExponent k l) : B) := by
     have hl := Nat.lt_succ_iff.mp (Finset.mem_range.mp l.property)
     have hdeg : g (e + s.state.exchangeExponent k l) = g e + g' e := by
-      rw [map_add, s.apply_exchangeExponent_eq_degreeMutation g k hg_col hl]
+      rw [map_add, s.apply_exchangeExponent_eq_degreeMutation g k hg hl]
     rw [← hdeg]
     exact s.chart.exists_mem_grade_of_nonneg s.isAlt ι g hcoord fun i ↦ by
       simpa only [add_comm e] using s.state.exchangeExponent_add_single_nonneg k l i
@@ -161,17 +161,19 @@ noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
   intro i
   suffices ∃ a ∈ 𝒜 (s.clusterGenDegree S g i), ι a = (s.clusterGen S i : B) by
     obtain ⟨a, ha, hae⟩ := this
-    have heq : φ (s.clusterGen S i) = a := hι (by
-      simpa only [φ, apply_realizeClusterAlgebra] using hae.symm)
+    have heq : φ (s.clusterGen S i) = a :=
+      s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar
+        (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv hae
     exact heq ▸ ha
-  rcases i with ⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j
-  · simpa only [coe_clusterGen_mutable, clusterGenDegree_mutable] using
+  cases i with
+  | mutable hw k =>
+    simpa only [coe_clusterGen_mutable, clusterGenDegree_mutable] using
       hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
-  · simpa only [coe_clusterGen_frozen, clusterGenDegree_frozen] using hcoord j.val
-  · simpa only [coe_clusterGen_frozen_inv, clusterGenDegree_frozen_inv,
-      LinearMap.toAddMonoidHom_coe] using
-      s.chart.exists_mem_grade_inv_monomial ι hι g.toAddMonoidHom
-        (hcoord j.val.val) (hinv j.val j.property)
+  | frozen j => simpa only [coe_clusterGen_frozen, clusterGenDegree_frozen] using hcoord j.val
+  | frozenInv j =>
+    simpa only [coe_clusterGen_frozen_inv, clusterGenDegree_frozen_inv, map_neg] using
+      (s.chart.monomial (Finsupp.single j.val.val 1)).exists_mem_graded_inv_of_mem_range
+        (𝒜 := 𝒜) ι hι (hcoord j.val.val) (hinv j.val j.property)
 
 /-- The underlying algebra homomorphism of `realizeClusterAlgebraGradedOfSubset` is
 `realizeClusterAlgebra`. -/

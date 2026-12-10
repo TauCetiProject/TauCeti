@@ -11,7 +11,6 @@ public import TauCeti.Algebra.MonoidAlgebra.Twisted.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 
 /-!
 # Homogeneous components of a based chart
@@ -154,8 +153,8 @@ theorem mem_grade_iff_eval_mem (M : BasedChart u Λ B) (d : L →+ G) (g : G)
     (p : QuantumTorus R L u Λ) :
     M.eval p ∈ M.grade d g ↔
       p ∈ TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d g := by
-  rw [grade_eq_map, Submodule.mem_map]
-  exact ⟨fun ⟨q, hq, h⟩ ↦ M.eval_injective h ▸ hq, fun hp ↦ ⟨p, hp, rfl⟩⟩
+  rw [grade_eq_map, ← AlgHom.toLinearMap_apply M.eval, ← Submodule.mem_comap,
+    Submodule.comap_map_eq_of_injective M.eval_injective]
 
 /-- Evaluation of a quantum-torus element lies in `M.grade d g` if and only if every exponent
 in its support has degree `g`. -/
@@ -178,8 +177,7 @@ theorem mem_grade_iff_support_subset (M : BasedChart u Λ B) (d : L →+ G) (g :
 theorem grade_le_range (M : BasedChart u Λ B) (d : L →+ G) (g : G) :
     M.grade d g ≤ M.eval.range.toSubmodule := by
   rw [grade_eq_map]
-  rintro _ ⟨p, _, rfl⟩
-  exact ⟨p, rfl⟩
+  exact LinearMap.map_le_range
 
 /-- Membership in the induced grading is equivalent to membership of the Laurent expansion in the
 graded piece of the quantum torus. -/
@@ -290,22 +288,6 @@ section Lifts
 
 variable {A H : Type*} [Semiring A] [Algebra R A] [AddCommGroup H]
 
-/-- If a chart monomial lifts homogeneously along an injective homomorphism, its inverse
-lifts homogeneously in the opposite degree whenever it lies in the range. -/
-theorem exists_mem_grade_inv_monomial [DecidableEq H] (M : BasedChart u Λ B)
-    {𝒜 : H → Submodule R A} [GradedAlgebra 𝒜] (ι : A →ₐ[R] B) (hι : Function.Injective ι)
-    (g : L →+ H) {a : L} (hmon : ∃ x ∈ 𝒜 (g a), ι x = (M.monomial a : B))
-    (hinv : (((M.monomial a)⁻¹ : Bˣ) : B) ∈ ι.range) :
-    ∃ x ∈ 𝒜 (g (-a)), ι x = (((M.monomial a)⁻¹ : Bˣ) : B) := by
-  obtain ⟨x, hx, hxe⟩ := hmon
-  obtain ⟨y, hy⟩ := ι.mem_range.mp hinv
-  have hxy : x * y = 1 := hι <| by rw [map_mul, hxe, hy, Units.mul_inv, map_one]
-  have hyx : y * x = 1 := hι <| by rw [map_mul, hy, hxe, Units.inv_mul, map_one]
-  let v : Aˣ := ⟨x, y, hxy, hyx⟩
-  refine ⟨y, ?_, hy⟩
-  rw [map_neg]
-  exact v.val_inv_mem_graded hx
-
 variable {I : Type*} {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
 
 /-- If every coordinate of a based chart lifts to `𝒜` in degree `g eᵢ`, then every chart monomial
@@ -316,36 +298,21 @@ theorem exists_mem_grade_of_nonneg (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
       ι x = (M.monomial (Finsupp.single i 1) : B))
     {a : I →₀ ℤ} (ha : ∀ i, 0 ≤ a i) :
     ∃ x ∈ 𝒜 (g a), ι x = (M.monomial a : B) := by
-  classical
-  have hsingle (i : I) : ∃ x ∈ 𝒜 (g (Finsupp.single i (a i))),
-      ι x = (M.monomial (Finsupp.single i (a i)) : B) := by
+  refine M.monomial_induction_on a (P := fun b y ↦ ∃ x ∈ 𝒜 (g b), ι x = y) ?_ ?_ ?_ ?_
+  · exact ⟨1, by rw [map_zero]; exact SetLike.one_mem_graded 𝒜, map_one ι⟩
+  · intro i
     obtain ⟨x, hx, hxe⟩ := hcoord i
+    have hsingle : (a i).toNat • Finsupp.single i (1 : ℤ) = Finsupp.single i (a i) := by
+      rw [Finsupp.smul_single, nsmul_eq_mul, mul_one, Int.toNat_of_nonneg (ha i)]
     refine ⟨x ^ (a i).toNat, ?_, ?_⟩
-    · have hsmul : (a i).toNat • g (Finsupp.single i 1) = g (Finsupp.single i (a i)) := by
-        rw [← map_nsmul, Finsupp.smul_single, nsmul_eq_mul, mul_one, Int.toNat_of_nonneg (ha i)]
-      simpa only [hsmul] using SetLike.pow_mem_graded (a i).toNat hx
-    · rw [map_pow, hxe, M.val_monomial_pow hΛ, Finsupp.smul_single, nsmul_eq_mul,
-        mul_one, Int.toNat_of_nonneg (ha i)]
-  have hfin : ∀ F : Finset I,
-      ∃ x ∈ 𝒜 (g (∑ i ∈ F, Finsupp.single i (a i))),
-        ι x = (M.monomial (∑ i ∈ F, Finsupp.single i (a i)) : B) := by
-    intro F
-    induction F using Finset.induction with
-    | empty =>
-      refine ⟨1, ?_, by rw [Finset.sum_empty, map_one, ← Units.val_one, M.monomial_zero]⟩
-      simpa only [Finset.sum_empty, map_zero] using SetLike.one_mem_graded 𝒜
-    | insert i F hi ih =>
-      obtain ⟨y, hy, hye⟩ := ih
-      obtain ⟨z, hz, hze⟩ := hsingle i
-      let b := ∑ j ∈ F, Finsupp.single j (a j)
-      let d := Finsupp.single i (a i)
-      refine ⟨(((u ^ Λ d b)⁻¹ : Rˣ) : R) • (z * y), ?_, ?_⟩
-      · rw [Finset.sum_insert hi, map_add]
-        exact Submodule.smul_mem _ _ (SetLike.mul_mem_graded hz hy)
-      · rw [Finset.sum_insert hi, map_smul, map_mul, hze, hye, M.val_monomial_mul,
-          smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
-  have hsum : ∑ i ∈ a.support, Finsupp.single i (a i) = a := a.sum_single
-  simpa only [hsum] using hfin a.support
+    · rw [← hsingle, map_nsmul]
+      exact SetLike.pow_mem_graded (a i).toNat hx
+    · rw [map_pow, hxe, M.val_monomial_pow hΛ, hsingle]
+  · rintro b c _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+    rw [map_add]
+    exact ⟨x * y, SetLike.mul_mem_graded hx hy, map_mul ι x y⟩
+  · rintro r b _ ⟨x, hx, rfl⟩
+    exact ⟨(r : R) • x, Submodule.smul_mem _ _ hx, map_smul ι (r : R) x⟩
 
 end Lifts
 

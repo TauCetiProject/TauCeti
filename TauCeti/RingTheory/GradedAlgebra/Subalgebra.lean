@@ -104,6 +104,33 @@ theorem isInternal_grading_of_isHomogeneous (U : Subalgebra R A) {T : Subalgebra
       using x.property
   exact ⟨⟨_, hh i hmem⟩, rfl⟩
 
+/-- The inclusion of nested subalgebras is graded for the gradings induced by the same
+ambient family of submodules. -/
+def gradedInclusion {U : Subalgebra R A} (hT : T ≤ U)
+    [GradedAlgebra (T.grading 𝒜)] [GradedAlgebra (U.grading 𝒜)] :
+    T.grading 𝒜 →ₐᵍ[R] U.grading 𝒜 where
+  __ := inclusion hT
+  map_mem := by
+    intro i x hx
+    simpa only [mem_grading_iff, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, coe_inclusion]
+      using hx
+
+@[simp]
+theorem gradedInclusion_apply {U : Subalgebra R A} (hT : T ≤ U)
+    [GradedAlgebra (T.grading 𝒜)] [GradedAlgebra (U.grading 𝒜)] (x : T) :
+    T.gradedInclusion 𝒜 hT x = inclusion hT x :=
+  (rfl)
+
+/-- In the ambient algebra, a component of an element of a graded subalgebra can be read
+in any larger subalgebra with the grading induced by the same family. -/
+theorem coe_decompose_grading_inclusion {U : Subalgebra R A} (hT : T ≤ U)
+    [GradedAlgebra (T.grading 𝒜)] [GradedAlgebra (U.grading 𝒜)] (x : T) (i : ι) :
+    ((decompose (T.grading 𝒜) x i : T) : A) =
+      ((decompose (U.grading 𝒜) (inclusion hT x) i : U) : A) := by
+  simpa only [gradedInclusion_apply, coe_inclusion] using
+    congrArg (fun y : U ↦ (y : A))
+      (_root_.map_directSumDecompose (T.grading 𝒜) (U.grading 𝒜) (T.gradedInclusion 𝒜 hT))
+
 variable [GradedAlgebra 𝒜] {T 𝒜}
 
 /-- The grading of a homogeneous subalgebra induced by the ambient grading is internal: every

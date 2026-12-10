@@ -33,12 +33,13 @@ variable {𝕂 R I K B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Se
 degree map annihilates the divided exchange column. -/
 theorem apply_exchangeExponent_eq_degreeMutation (s : Seed c row u B)
     (g : (I →₀ ℤ) →ₗ[ℤ] H) (k : K)
-    (hg : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0)
+    (hg : g (s.state.dividedColumnVector k) = 0)
     {l : ℕ} (hl : l ≤ (s.state.polynomial k).degree) :
     g (s.state.exchangeExponent k l) =
       s.state.exchange.degreeMutation k g (Finsupp.single (row k) 1) := by
   rw [s.state.exchangeExponent_eq_matrixMutationLeft_col_add k hl, map_add, map_smul,
-    hg, smul_zero, add_zero, s.state.exchange.degreeMutation_single]
+    ← ExchangeData.dividedColumnVector_def, hg, smul_zero, add_zero,
+    s.state.exchange.degreeMutation_single]
 
 variable [DecidableEq K]
 
@@ -118,8 +119,7 @@ theorem IsMutation.coordinate_mem_grade {s t : Seed c row u B} {k : K}
   · subst i
     rw [h.coordinate_eq]
     refine s.exchangeElement_mem_grade k g.toAddMonoidHom _ fun l hl ↦ ?_
-    exact s.apply_exchangeExponent_eq_degreeMutation g k
-      (by simpa only [ExchangeData.dividedColumnVector_def] using hg) hl
+    exact s.apply_exchangeExponent_eq_degreeMutation g k hg hl
   rw [h.coordinate_eq_of_ne i hi, ExchangeMatrix.degreeMutation_single_of_ne _ _ _ hi]
   exact s.chart.monomial_mem_grade g.toAddMonoidHom _
 
