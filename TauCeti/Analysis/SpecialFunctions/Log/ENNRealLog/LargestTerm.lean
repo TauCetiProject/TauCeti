@@ -41,12 +41,8 @@ principles, as in the passage from weak to full principles and in exponential eq
 * `TauCeti.ENNReal.limsup_coe_mul_log_add_eq_bot`: at an eventually bounded inverse speed, a sum of
   two sequences of rate `⊥` has rate `⊥`.
 * `TauCeti.ENNReal.limsup_coe_mul_log_sum`: the principle for a finite sum.
-* `TauCeti.ENNReal.coe_inv_sq_mul_log_ofReal_exp_sq_mul`: at the inverse speed `(n + 1)⁻²`, the
-  scaled logarithm of `exp ((n + 1)² r)` is `r`.
 * `TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow`: at the inverse speed
   `(n + 1)⁻²`, a geometric factor `Cⁿ⁺¹` does not change the rate of an exponential bound.
-* `TauCeti.ENNReal.le_liminf_coe_inv_sq_mul_log_of_ofReal_exp_le`: its lower-bound companion
-  for an exponential lower bound.
 
 ## References
 
@@ -204,16 +200,6 @@ theorem limsup_coe_mul_log_sum {κ : Type*} (u : κ → ι → ℝ≥0∞) (s : 
     exact (limsup_coe_mul_log_add _ _ hε).le.trans (sup_le_sup le_rfl ih)
 
 
-/-- At the inverse speed `(n + 1)⁻²`, the scaled logarithm of `exp ((n + 1)² r)` is `r`. -/
-theorem coe_inv_sq_mul_log_ofReal_exp_sq_mul (n : ℕ) (r : ℝ) :
-    (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) ^ 2 * r))) = r := by
-  have h := coe_mul_log_ofReal_exp_div_mul (e := ((n + 1 : ℝ≥0) ^ 2)⁻¹) (by positivity) r 1
-  have hε : ((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) = (((n + 1 : ℕ) : ℝ) ^ 2)⁻¹ := by simp
-  have hrε : r / ((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) = ((n + 1 : ℕ) : ℝ) ^ 2 * r := by
-    rw [hε, div_inv_eq_mul, mul_comm]
-  rwa [mul_one, ENNReal.log_one, mul_zero, add_zero, hrε] at h
-
 /-- **Geometric factors are negligible at quadratic speed.** At the inverse speed `(n + 1)⁻²`,
 a bound `a n ≤ exp ((n + 1)² rₙ) Cⁿ⁺¹` with `rₙ → t` and a real constant `C` gives the limsup
 rate `t`: the factor `Cⁿ⁺¹` only contributes at most `(n + 1)⁻¹ log (|C| + 1)`. -/
@@ -224,37 +210,28 @@ theorem limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow {a : ℕ → ℝ≥0∞} 
       atTop ≤ (t : EReal) := by
   let s (n : ℕ) : ℝ := r n + Real.log (|C| + 1) / ((n + 1 : ℕ) : ℝ)
   have hs : Tendsto s atTop (𝓝 t) := hr.add_div_natCast_add_one _
-  have hbound (n : ℕ) : a n ≤ ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) ^ 2 * s n)) := by
-    refine (ha n).trans (ENNReal.ofReal_le_ofReal ?_)
-    have hsn : ((n + 1 : ℕ) : ℝ) ^ 2 * s n =
-        ((n + 1 : ℕ) : ℝ) ^ 2 * r n + ((n + 1 : ℕ) : ℝ) * Real.log (|C| + 1) := by
-      simp only [s]
-      field_simp
-    rw [hsn, Real.exp_add, Real.exp_natCast_mul, Real.exp_log (by positivity)]
-    refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans_eq (abs_pow C _) |>.trans ?_)
-      (Real.exp_pos _).le
-    exact pow_le_pow_left₀ (abs_nonneg C) (by linarith) _
-  calc _ ≤ limsup (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) ^ 2 * s n)))) atTop :=
-        limsup_coe_mul_log_mono (.of_forall hbound)
-    _ = (t : EReal) := by
-        simpa only [coe_inv_sq_mul_log_ofReal_exp_sq_mul, Function.comp_def] using
-          ((continuous_coe_real_ereal.tendsto _).comp hs).limsup_eq
-
-/-- **Exponential lower bounds at quadratic speed.** At the inverse speed `(n + 1)⁻²`, a lower
-bound `exp ((n + 1)² rₙ) ≤ a n` with `rₙ → t` gives the liminf rate at least `t`. This is the
-lower-bound companion of
-`TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow`. -/
-theorem le_liminf_coe_inv_sq_mul_log_of_ofReal_exp_le {a : ℕ → ℝ≥0∞} {r : ℕ → ℝ} {t : ℝ}
-    (ha : ∀ n, ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) ^ 2 * r n)) ≤ a n)
-    (hr : Tendsto r atTop (𝓝 t)) :
-    (t : EReal) ≤
-      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log (a n))
-        atTop := by
-  calc (t : EReal) = liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) ^ 2 * r n)))) atTop := by
-        simpa only [coe_inv_sq_mul_log_ofReal_exp_sq_mul, Function.comp_def] using
-          ((continuous_coe_real_ereal.tendsto _).comp hr).liminf_eq.symm
-    _ ≤ _ := liminf_coe_mul_log_mono (.of_forall ha)
+  have hle (n : ℕ) : (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log (a n) ≤
+      (s n : EReal) := by
+    set ε : ℝ≥0 := ((n + 1 : ℝ≥0) ^ 2)⁻¹
+    have hε : 0 < ε := by positivity
+    have hbound : a n ≤ ENNReal.ofReal (Real.exp (s n / ε)) := by
+      refine (ha n).trans (ENNReal.ofReal_le_ofReal ?_)
+      have hsε :
+          s n / ε = ((n + 1 : ℕ) : ℝ) ^ 2 * r n + ((n + 1 : ℕ) : ℝ) * Real.log (|C| + 1) := by
+        have hεr : (ε : ℝ) = (((n + 1 : ℕ) : ℝ) ^ 2)⁻¹ := by simp [ε]
+        rw [hεr, div_inv_eq_mul]
+        simp only [s]
+        field_simp
+      rw [hsε, Real.exp_add, Real.exp_natCast_mul, Real.exp_log (by positivity)]
+      refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans_eq (abs_pow C _) |>.trans ?_)
+        (Real.exp_pos _).le
+      exact pow_le_pow_left₀ (abs_nonneg C) (by linarith) _
+    calc _ ≤ ((ε : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (s n / ε)) * 1) := by
+          rw [mul_one]
+          exact coe_mul_log_monotone ε hbound
+      _ = (s n : EReal) := by
+          rw [coe_mul_log_ofReal_exp_div_mul hε, ENNReal.log_one, mul_zero, add_zero]
+  exact (limsup_le_limsup (.of_forall hle)).trans
+    ((continuous_coe_real_ereal.tendsto _).comp hs).limsup_eq.le
 
 end TauCeti.ENNReal

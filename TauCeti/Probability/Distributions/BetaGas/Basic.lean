@@ -190,6 +190,14 @@ theorem betaGasPartitionFunction_pos_of_integrable (n : ℕ) (β : ℝ) (V : ℝ
     ((volume : Measure (Fin n → ℝ)).measure_pos_of_mem_nhds
       (TauCeti.isOpen_setOf_injective.mem_nhds hx₀)) (measure_mono hsupport)
 
+/-- For an integrable weight, the partition function is the lower integral of the weight. -/
+theorem ofReal_betaGasPartitionFunction (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hint : Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
+    ENNReal.ofReal (betaGasPartitionFunction n β V) =
+      ∫⁻ x, ENNReal.ofReal (betaGasWeight n β V x) := by
+  rw [betaGasPartitionFunction_def,
+    ofReal_integral_eq_lintegral_ofReal hint (.of_forall (betaGasWeight_nonneg n β V))]
+
 /-- The partition function is positive exactly when the weight is integrable. -/
 theorem betaGasPartitionFunction_pos_iff (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     0 < betaGasPartitionFunction n β V ↔

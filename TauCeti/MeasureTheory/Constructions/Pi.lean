@@ -122,10 +122,10 @@ finite-product form of `MeasureTheory.Measure.prod_apply_symm`.
 
 **Sums and multiples of factors.** A product of finite sums of measures expands, as in
 `Finset.prod_univ_sum`, into the sum of the products of one summand from each factor, and scaling
-the factors by `c i` scales the product measure by `∏ i, c i`. Together they expand the `n`-fold
-product of a mixture of laws into products of its components. Enlarging the factors enlarges the
-product measure, for arbitrary factors; with scaling, bounds `μ i ≤ c i • ν i` by σ-finite `ν i`
-give `Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν`.
+the factors by `c i : ℝ≥0` scales the product measure by `∏ i, c i`. Together they expand the
+`n`-fold product of a mixture of laws into products of its components. Enlarging the factors
+enlarges the product measure, for arbitrary factors; with scaling, bounds `μ i ≤ c i • ν i` with
+finite `c i : ℝ≥0` and σ-finite `ν i` give `Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν`.
 
 **Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
 product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
