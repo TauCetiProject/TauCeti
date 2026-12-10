@@ -103,7 +103,10 @@ variable {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpac
 
 /-- Uniform bounds on within derivatives on compact subsets of a relatively open subset `Ω`
 of a closed convex set `s` imply equicontinuity on `Ω`. The source is a proper real normed
-space; no compactness or completeness assumption on the target is needed. -/
+space; no compactness or completeness assumption on the target is needed. The mean value
+inequality `Convex.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le` makes the family uniformly
+Lipschitz on small convex neighbourhoods, and `LipschitzOnWith.uniformEquicontinuousOn`
+concludes. -/
 theorem equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le {s : Set E}
     (hs : IsClosed s) (hsc : Convex ℝ s) (hΩs : Ω ⊆ s)
     (hΩ : ∀ x ∈ Ω, Ω ∈ 𝓝[s] x) (hu : ∀ i, DifferentiableOn ℝ (u i) Ω)

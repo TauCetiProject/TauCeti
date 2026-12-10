@@ -423,7 +423,9 @@ attribute [local instance] ContMDiffMap.manifoldWeakWhitneyTopology
 /-- For a weakly locally compact model, weak Whitney convergence is equivalent to locally uniform
 convergence of coordinate derivatives of orders zero through `n` on their chart targets
 (all finite orders at infinite regularity). This uses within derivatives
-so the criterion applies to manifolds with corners. -/
+so the criterion applies to manifolds with corners. It combines
+`ContMDiffMap.tendsto_manifoldWeakWhitney_iff_chartIteratedFDeriv` with Mathlib's
+`ContinuousMap.tendsto_iff_tendstoLocallyUniformly`. -/
 theorem tendsto_manifoldWeakWhitney_iff_tendstoLocallyUniformlyOn_iteratedFDerivWithin
     [WeaklyLocallyCompactSpace E] {ι : Type*} {l : Filter ι}
     {f : ι → C^n⟮I, M; 𝓘(𝕜, F), F⟯} {g : C^n⟮I, M; 𝓘(𝕜, F), F⟯} :

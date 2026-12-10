@@ -226,19 +226,23 @@ theorem ContMDiff.exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val [IsManif
     {U : TopologicalSpace.Opens M} {φ : U → ℝ} {x : U}
     (hφ : ContMDiff I 𝓘(ℝ) n φ) (hφ_pos : 0 < φ x) :
     ∃ G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯, (∀ y, 0 < G y) ∧ ((G : M → ℝ) ∘ Subtype.val) =ᶠ[𝓝 x] φ := by
-  obtain ⟨G, hG_eq⟩ := hφ.exists_contMDiffMap_eventuallyEq_comp_subtype_val (x := x)
-  have hGx : 0 < G x := lt_of_lt_of_eq hφ_pos hG_eq.self_of_nhds.symm
-  have hpos : {y | 0 < G y} ∈ 𝓝 (x : M) :=
-    (isOpen_lt continuous_const G.contMDiff.continuous).mem_nhds hGx
-  have hlog : ContMDiffOn I 𝓘(ℝ) n (fun y ↦ Real.log (G y)) {y | 0 < G y} :=
-    fun y hy ↦ ((G.contMDiff y).log hy.ne').contMDiffWithinAt
-  obtain ⟨H, hH_eq⟩ := hlog.exists_contMDiffMap_eventuallyEq hpos
+  -- Take the logarithm of an arbitrary extension of `φ` near `x`, and extend that germ once.
+  let f : M → ℝ := extend Subtype.val φ 0
+  have hf : ContMDiffOn I 𝓘(ℝ) n f U := ContMDiffMap.contMDiffOn_extend U ⟨φ, hφ⟩ 0
+  have hfx : 0 < f x := by simpa [f, Subtype.val_injective.extend_apply] using hφ_pos
+  have hV : (U : Set M) ∩ {y | 0 < f y} ∈ 𝓝 (x : M) :=
+    Filter.inter_mem (U.isOpen.mem_nhds x.property)
+      (continuousAt_const.eventually_lt
+        (hf.continuousOn.continuousAt (U.isOpen.mem_nhds x.property)) hfx)
+  have hlog : ContMDiffOn I 𝓘(ℝ) n (fun y ↦ Real.log (f y)) ((U : Set M) ∩ {y | 0 < f y}) :=
+    fun y hy ↦ ((hf.contMDiffAt (U.isOpen.mem_nhds hy.1)).log hy.2.ne').contMDiffWithinAt
+  obtain ⟨H, hH_eq⟩ := hlog.exists_contMDiffMap_eventuallyEq hV
   refine ⟨⟨fun y ↦ Real.exp (H y), Real.contDiff_exp.comp_contMDiff H.contMDiff⟩,
     fun y ↦ Real.exp_pos _, ?_⟩
-  filter_upwards [(continuous_subtypeVal.tendsto x).eventually hH_eq, hG_eq,
-    (continuous_subtypeVal.tendsto x).eventually hpos] with y hy hg hp
-  simp only [ContMDiffMap.coeFn_mk, Function.comp_apply] at hg ⊢
-  rw [hy, Real.exp_log hp, hg]
+  filter_upwards [(continuous_subtypeVal.tendsto x).eventually (hH_eq.and hV)] with y hy
+  simp only [ContMDiffMap.coeFn_mk, Function.comp_apply]
+  rw [hy.1, Real.exp_log hy.2.2]
+  exact Subtype.val_injective.extend_apply _ _ _
 
 /-- Locally smoothly extendible vector-valued data on a closed set have a global
 `C^n` extension supported inside any prescribed open neighbourhood of that set.
@@ -297,7 +301,9 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- If the terms of a sequence of maps into a real normed vector space are eventually `C^n` near
 each compact set, the sequence admits compactly supported global `C^n` representatives which agree
-with it near each compact set on a tail. -/
+with it near each compact set on a tail. The diagonal selector
+`TauCeti.exists_tendsto_atTop_of_forall_eventually` chooses, for each term, a stage of a compact
+exhaustion on which that term is regular, with the stages tending to infinity. -/
 theorem
     exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
     (f : ℕ → M → F)

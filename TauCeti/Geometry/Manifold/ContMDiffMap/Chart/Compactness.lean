@@ -37,7 +37,9 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- On a smooth sigma-compact manifold with corners and finite-dimensional real model, smooth
 maps to a finite-dimensional real normed space have one subsequence converging in the weak
 Whitney topology if their coordinate derivatives are eventually bounded on compact sets.
-The same subsequence works for every chart and every finite derivative order, including zero. -/
+The same subsequence works for every chart and every finite derivative order, including zero.
+The subsequence comes from the Montel property of the weak Whitney topology
+(`ContMDiffMap.montelSpace_manifoldWeakWhitney`). -/
 theorem exists_strictMono_tendsto_manifoldWeakWhitney_of_eventually_norm_iteratedFDerivWithin_le
     (f : ℕ → C^∞⟮I, M; 𝓘(ℝ, F), F⟯)
     (hb : ∀ (x : M) (K : Set E), IsCompact K → K ⊆ (extChartAt I x).target →
@@ -56,7 +58,10 @@ theorem exists_strictMono_tendsto_manifoldWeakWhitney_of_eventually_norm_iterate
 a smooth global limit of a single subsequence on a Hausdorff smooth sigma-compact
 manifold with corners and finite-dimensional real model and target. The input functions can take
 arbitrary values away from their current smooth domains. The same subsequence converges locally
-uniformly on every chart target in every finite within-derivative order, including zero. -/
+uniformly on every chart target in every finite within-derivative order, including zero.
+The compactly supported representatives of
+[TauCeti.exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt](https://taucetiproject.org/docs/TauCeti/Geometry/Manifold/ContMDiffMap/Extension.html#TauCeti.exists_contMDiffMap_hasCompactSupport_eventually_eventuallyEq_nhdsSet_of_eventually_contMDiffAt)
+reduce this to the bundled extraction. -/
 theorem exists_strictMono_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_eventually_contMDiffAt
     [T2Space M]
     (f : ℕ → M → F)

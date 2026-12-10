@@ -158,24 +158,21 @@ theorem isVonNBounded_range_of_eventually_norm_iteratedFDerivWithin_le
       ∀ m : ℕ, m ≤ n → ∃ R : ℝ, ∀ᶠ i in atTop, ∀ y ∈ K,
         ‖iteratedFDerivWithin 𝕜 m (f i ∘ (extChartAt I x).symm) (extChartAt I x).target y‖ ≤ R) :
     IsVonNBounded 𝕜 (range f) := by
-  apply isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le.mpr
-  intro x m hm K
+  rw [← image_univ, withSeminorms_manifoldWeakWhitney.image_isVonNBounded_iff_seminorm_bounded]
+  rintro ⟨x, ⟨m, hm⟩, K⟩
   let T := (extChartAt I x).target
-  let K' := Subtype.val '' (K : Set T)
-  have hK' : IsCompact K' := K.isCompact.image continuous_subtypeVal
-  obtain ⟨R, hR⟩ := hb x K' hK' (image_val_subset (γ := (K : Set T))) m hm
-  let p (i : ℕ) := chartDerivativeSeminorm x K m hm (f i)
-  have hp : IsBoundedUnder (· ≤ ·) atTop p := by
+  obtain ⟨R, hR⟩ := hb x (Subtype.val '' (K : Set T)) (K.isCompact.image continuous_subtypeVal)
+    (image_val_subset (γ := (K : Set T))) m hm
+  have hp : IsBoundedUnder (· ≤ ·) atTop fun i ↦ chartDerivativeSeminorm x K m hm (f i) := by
     refine ⟨max 0 R, hR.mono fun i hi ↦ ?_⟩
     exact (chartDerivativeSeminorm_le_iff x K m hm (f i) (le_max_left ..)).mpr
       fun y hy ↦ by
         rw [chartIteratedFDeriv_self_target_apply]
         exact (hi y ⟨y, hy, rfl⟩).trans (le_max_right ..)
   obtain ⟨B, hB⟩ := hp.bddAbove_range
-  refine ⟨max 0 B, ?_⟩
-  rintro _ ⟨i, rfl⟩ y hy
-  exact (chartDerivativeSeminorm_le_iff x K m hm (f i) (le_max_left ..)).mp
-    ((hB (mem_range_self i)).trans (le_max_right ..)) y hy
+  refine ⟨max 0 B + 1, by positivity, fun i _ ↦ ?_⟩
+  rw [chartSeminormFamily_apply]
+  exact ((hB (mem_range_self i)).trans (le_max_right ..)).trans_lt (lt_add_one _)
 
 end ChartDerivatives
 
