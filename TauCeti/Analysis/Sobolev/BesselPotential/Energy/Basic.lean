@@ -28,8 +28,8 @@ Let `E` be a finite-dimensional real inner product space with Lebesgue measure a
 `‖f‖²_{Hˢ} = ∫ (1 + ‖ξ‖²)^s ‖f̂(ξ)‖² dξ`
 
 (`TauCeti.besselEnergy`), computed through the complexification of `f` as in
-`TauCeti.Analysis.Sobolev.Homogeneous`. It is an extended real, infinite when `f ∉ Hˢ`. For
-`s ≥ 0` it is the square of the norm of Mathlib's Bessel-potential space `Hˢ` with symbol
+`TauCeti.Analysis.Sobolev.Homogeneous.Basic`. It is an extended real, infinite when `f ∉ Hˢ`.
+For `s ≥ 0` it is the square of the norm of Mathlib's Bessel-potential space `Hˢ` with symbol
 `(1 + ‖ξ‖²)^{s/2}` (`TauCeti.besselEnergy_eq_ofReal_norm_sq`).
 
 The weights `(1 + ‖ξ‖²)^s` are approximated from below by the bounded weights `φₙ(ξ)²` with
