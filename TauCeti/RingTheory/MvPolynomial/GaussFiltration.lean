@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Algebra.Order.Floor.Ring
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Gauss filtrations of polynomial rings with real weights
@@ -39,6 +40,8 @@ filtration this is the Gauss valuation with weights of the variables, read as a 
   each variable `X i` to level `c i` of a multiplicative filtration `G` of an algebra, and
   `ψ X i - χ X i` lies higher, at level `c i + ε` for some `ε ≥ 0`, then `ψ` sends level `t` of
   the Gauss filtration to level `t` of `G`, and `ψ f - χ f` lies in level `t + ε`.
+* `TauCeti.abs_weight_sub_le_of_not_dvd_coeff`: Gauss bounds for weights `c` and `-c` confine
+  the weight of a coefficient not divisible by `w ^ k` to within `e + k - 1` of `t`.
 
 The definitions and results are adapted from `New.adicFiltration`, `New.gaussFiltration` and
 `New.algHom_sub_mem_of_mem_gaussFiltration` in the file
@@ -186,10 +189,7 @@ theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : 
     linarith [Nat.le_ceil x]
   have h₁ := bound (mem_gaussFiltration_iff.mp hpos α)
   have h₂ := bound (mem_gaussFiltration_iff.mp hneg α)
-  have hw : weight (-c) α = -weight c α := by
-    classical
-    simp [Finsupp.weight_apply, Finsupp.sum, Finset.sum_neg_distrib]
-  rw [hw] at h₂
+  rw [weight_neg] at h₂
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 end Filtration

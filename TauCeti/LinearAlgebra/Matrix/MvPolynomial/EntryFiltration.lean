@@ -14,8 +14,9 @@ public import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 Suppose each factor has an entrywise Gauss bound for a chosen weight and its negative.
 When the intermediate shifts match, coefficients of an ordered product that survive modulo
 `w ^ k` lie in a weight interval centered at the endpoint difference. In the cofactor matrix
-the center is the sum of all endpoint differences other than the deleted row and column;
-the error increases by the degree of the cofactor.
+the center is the sum of the initial row shifts minus the sum of the final column shifts,
+omitting the deleted row and column. The sum of the factor errors is charged once per
+surviving row, and `k - 1` is added once.
 
 These are the two matrix cases of weight telescoping in the Frobenius substitution argument
 of [grh-lean, `FrobeniusFactors.lean`][frob].
