@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
@@ -42,10 +43,10 @@ theorem T_mul_laurentQuantumInteger_natCast (n : ℕ) :
   rw [← T_add]
   ring_nf
 
-/-- The product of the geometric sums `1 + v² + ⋯ + v^(2(d-1))` for `1 ≤ d ≤ n` is
-`v^(n(n-1)/2) [n]_v!`. -/
-theorem prod_sum_T_two_mul_eq_T_mul_laurentQuantumFactorial (n : ℕ) :
-    ∏ d ∈ Icc 1 n, ∑ j ∈ range d, (T (2 * (j : ℤ)) : ℤ[T;T⁻¹]) =
+/-- The Gaussian quantum factorial at `v²` equals the symmetric Laurent quantum factorial
+multiplied by `v^(n(n-1)/2)`. -/
+theorem qFactorial_T_two_eq_T_mul_laurentQuantumFactorial (n : ℕ) :
+    qFactorial (T 2 : ℤ[T;T⁻¹]) n =
       T (n.choose 2 : ℤ) * laurentQuantumFactorial n := by
   induction n with
   | zero => simp
@@ -54,7 +55,9 @@ theorem prod_sum_T_two_mul_eq_T_mul_laurentQuantumFactorial (n : ℕ) :
         T (n.choose 2 : ℤ) * T (((n + 1 : ℕ) : ℤ) - 1) := by
       simp only [Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add, Nat.cast_one,
         add_sub_cancel_right, T_add, mul_comm]
-    rw [prod_Icc_succ_top (by omega), ih, ← T_mul_laurentQuantumInteger_natCast,
+    rw [qFactorial_succ, ih]
+    simp only [T_pow, mul_comm _ (2 : ℤ)]
+    rw [← T_mul_laurentQuantumInteger_natCast,
       laurentQuantumFactorial_succ, h]
     ac_rfl
 
@@ -63,7 +66,7 @@ group in `ℤ[v, v⁻¹]` is `∑_{w ∈ Sₙ} v^(2ℓ(w)) = v^(n(n-1)/2) [n]_v!
 theorem sum_T_two_mul_permCoxeterSystem_length (n : ℕ) :
     ∑ σ : Equiv.Perm (Fin n), (T (2 * ((permCoxeterSystem n).length σ : ℤ)) : ℤ[T;T⁻¹]) =
       T (n.choose 2 : ℤ) * laurentQuantumFactorial n := by
-  rw [← prod_sum_T_two_mul_eq_T_mul_laurentQuantumFactorial]
+  rw [← qFactorial_T_two_eq_T_mul_laurentQuantumFactorial, qFactorial_eq_prod_Icc]
   simpa only [T_pow, mul_comm _ (2 : ℤ)] using
     sum_pow_permCoxeterSystem_length (T 2 : ℤ[T;T⁻¹]) n
 
