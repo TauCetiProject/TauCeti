@@ -33,8 +33,10 @@ The new multiplier is constant on the whole space at every time after the initia
 of its values is a value of the original multiplier. If the initial multiplier is constant, the
 refinement starts from the trivial partition.
 
-Testing an inequality for martingale transforms therefore reduces to martingales in which a
-single atom splits at each step and the multipliers are constant scalars.
+For filtrations by finite σ-algebras, testing an inequality for martingale transforms therefore
+reduces to martingales in which a single atom splits at each step, the multipliers after the
+initial one are constant scalars, and the initial multiplier is constant on the parts of the
+initial partition (a constant scalar when the original initial multiplier is constant).
 
 ## Implementation notes
 
