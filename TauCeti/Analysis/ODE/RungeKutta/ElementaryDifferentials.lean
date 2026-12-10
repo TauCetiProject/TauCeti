@@ -44,6 +44,9 @@ regularity `C^(|τ| - 1)` suffices over `ℝ` and `ℂ`, and analyticity is assu
 * `TauCeti.ButcherTree.differential_mk_of_minSmoothness_le`, `TauCeti.ButcherTree.differential_mk`:
   the elementary differential of the Butcher tree of `τ` is that of `τ`, at a point where `f` is
   of class `C^(|τ| - 1)`.
+* `TauCeti.ButcherTree.differential_node_ofFn`, `TauCeti.ButcherTree.differential_node_zero`,
+  `TauCeti.ButcherTree.differential_node_singleton`: the recursion on Butcher trees,
+  `F(•)(y) = f(y)` with no regularity assumption, and `F([t])(y) = f'(y) F(t)(y)`.
 
 ## References
 
@@ -182,6 +185,33 @@ theorem differential_node_ofFn (m : ℕ) (ch : Fin m → OrderedTree)
         (order_child_lt_order_node m ch i).le 1)))
   rw [← mk_node, differential_mk_of_minSmoothness_le _ hf' le_rfl, OrderedTree.differential_node]
   simp only [hc]
+
+/-- The elementary differential of the single-vertex rooted tree is the vector field:
+`F(•)(y) = f(y)`, with no regularity assumption on `f`. -/
+@[simp]
+theorem differential_node_zero : (node 0 : ButcherTree).differential 𝕜 f y = f y := by
+  have ho : (node 0 : ButcherTree).out.order = 1 := by
+    rw [← order_mk, mk_out, order_node, Multiset.map_zero, Multiset.sum_zero, add_zero]
+  rw [differential_def]
+  generalize (node 0 : ButcherTree).out = τ at ho ⊢
+  cases τ with
+  | node m ch =>
+    -- A root of an ordered tree of order `1` has no children.
+    obtain rfl : m = 0 := by
+      have := lt_order_node m ch
+      omega
+    exact OrderedTree.differential_node_zero 𝕜 f y ch
+
+/-- The elementary differential of a root with one child: `F([t])(y) = f'(y) F(t)(y)`, at a point
+where the vector field is of class `C^n` with `minSmoothness 𝕜 |t| ≤ n`. -/
+theorem differential_node_singleton (t : ButcherTree)
+    (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (t.order : ℕ∞ω)) f y) :
+    (node {t}).differential 𝕜 f y = fderiv 𝕜 f y (t.differential 𝕜 f y) := by
+  rw [← mk_out t, order_mk] at hf
+  have h := differential_node_ofFn 1 (fun _ ↦ t.out)
+    (by simpa only [Finset.univ_unique, Finset.sum_singleton] using hf)
+  simpa only [List.ofFn_succ, List.ofFn_zero, mk_out, Multiset.coe_singleton,
+    iteratedFDeriv_one_apply] using h
 
 end ButcherTree
 
