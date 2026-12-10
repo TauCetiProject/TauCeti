@@ -130,8 +130,8 @@ theorem negativeLineRotation_mulVec (r : q → R) (hr : r ⬝ᵥ star r = 1) (z 
       Sum.elim (0 : p → R) (star r) = (z : R) • Sum.elim (0 : p → R) (star r) := by
   rw [val_negativeLineRotation, fromBlocks_mulVec]
   have h : (1 + ((z : R) - 1) • vecMulVec (star r) r) *ᵥ star r = (z : R) • star r := by
-    rw [add_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec, hr, op_smul_eq_smul, one_smul,
-      sub_smul, one_smul, add_comm, sub_add_cancel]
+    simp only [add_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec, hr, op_smul_eq_smul, one_smul]
+    module
   ext (i | j) <;> simp [h]
 
 /-- The determinant of the negative-line rotation is its phase. -/

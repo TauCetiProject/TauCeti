@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Blocks
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank.UnitKernel
 
@@ -54,14 +55,9 @@ theorem exists_indefiniteUnitaryGroup_negative_line_stabilizer {𝕜 p q b a : T
           (negativeLineRotation (p := p) r hr z).val.val * Y = Y := by
   let J := indefiniteDiagonal p q 𝕜
   have hJ : J.IsHermitian := isHermitian_indefiniteDiagonal
-  obtain ⟨v, hv⟩ : ∃ v, 0 < star (X *ᵥ v) ⬝ᵥ J *ᵥ (X *ᵥ v) := by
-    by_contra! h
-    apply hX
-    refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_conjTranspose_mul_mul X hJ).neg
-      fun v ↦ ?_
-    rw [neg_mulVec, dotProduct_neg, neg_nonneg, star_dotProduct_conjTranspose_mul_mul_mulVec]
-    have he := RCLike.conj_eq_iff_im.mp (hJ.star_dotProduct_mulVec_comm (X *ᵥ v) (X *ᵥ v))
-    exact RCLike.nonpos_iff.mpr ⟨le_of_not_gt (fun h' ↦ h v (RCLike.pos_iff.mpr ⟨h', he⟩)), he⟩
+  have hGram := isHermitian_conjTranspose_mul_mul X hJ
+  obtain ⟨v, hv⟩ := hGram.exists_dotProduct_mulVec_pos_of_not_posSemidef_neg hX
+  rw [star_dotProduct_conjTranspose_mul_mul_mulVec] at hv
   have hp : Nonempty p := by
     by_contra! h
     have hJ' : J = -(1 : Matrix (p ⊕ q) (p ⊕ q) 𝕜) := indefiniteDiagonal_eq_neg_one_of_isEmpty
