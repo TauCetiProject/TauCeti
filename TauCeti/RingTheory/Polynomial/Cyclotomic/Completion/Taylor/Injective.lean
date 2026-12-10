@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.RestrictInjective
@@ -152,15 +153,8 @@ theorem taylorAt_injective [IsDomain R] {S : Set ℕ} (hS : IsCycloAdjConnected 
     fun a b h ↦ FaithfulSMul.algebraMap_injective R B (congrArg Subtype.val h)
   have : Module.Finite R A :=
     Algebra.finite_adjoin_simple_of_isIntegral ⟨_, cyclotomic.monic n R, by rwa [← aeval_def]⟩
-  obtain ⟨Q, -, hQ, hQR⟩ := Ideal.exists_ideal_over_prime_of_isIntegral (S := A) ⊥ ⊥
-    (Ideal.comap_bot_le_of_injective _ hRA)
+  obtain ⟨Q, hQ, hRD⟩ := Ideal.exists_isPrime_algebraMap_quotient_injective hRA
   let g : A →ₐ[R] A ⧸ Q := Ideal.Quotient.mkₐ R Q
-  have hRD : Function.Injective (algebraMap R (A ⧸ Q)) := by
-    refine (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_
-    rw [IsScalarTower.algebraMap_apply R A (A ⧸ Q), Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.eq_zero_iff_mem] at ha
-    rw [← Ideal.mem_bot, ← hQR]
-    exact ha
   have : Module.Finite R (A ⧸ Q) :=
     Module.Finite.of_surjective g.toLinearMap (Ideal.Quotient.mkₐ_surjective R Q)
   have : Module.IsTorsionFree R (A ⧸ Q) := Module.isTorsionFree_iff_algebraMap_injective.2 hRD

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.TaylorInjective
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Injective
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
