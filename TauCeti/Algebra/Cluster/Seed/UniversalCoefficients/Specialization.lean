@@ -42,6 +42,18 @@ private noncomputable def specializeChart
       ((seed s.state.exchange r _ _).laurentChartExpansion S : _ →+* _)
 
 omit [DecidableEq K] in
+private theorem specializeChart_apply
+    (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
+    (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
+    (S : Set {i : I // i ∉ Set.range row})
+    (x : (seed s.state.exchange r (fun k ↦ hdeg k ▸ (s.state.polynomial k).degree_pos)
+      (fun i k ↦ hdeg k ▸ s.state.degree_dvd i k)).chartAlgebra S) :
+    specializeChart s r hdeg S x =
+      s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
+        ((seed s.state.exchange r _ _).laurentChartExpansion S x)) := by
+  simp only [specializeChart, RingHom.comp_apply, AlgHom.coe_toRingHom]
+
+omit [DecidableEq K] in
 private theorem specializeChart_inv_frozen
     (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
     (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
@@ -52,8 +64,8 @@ private theorem specializeChart_inv_frozen
           (seed s.state.exchange r _ _).chartAlgebra S) :
     specializeChart s r hdeg S ⟨_, hj⟩ =
       (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) := by
-  simp only [specializeChart, RingHom.comp_apply, AlgHom.coe_toRingHom,
-    Seed.laurentChartExpansion_inv_frozen, AddMonoidAlgebra.mapRingHom_single, map_one,
+  simp only [specializeChart_apply, Seed.laurentChartExpansion_inv_frozen,
+    AddMonoidAlgebra.mapRingHom_single, map_one,
     s.laurentChart_single, one_smul, Finsupp.single_neg, ← s.chart.monomial_inv s.isAlt]
 
 private noncomputable def specializationPullback
@@ -71,14 +83,27 @@ private noncomputable def specializationPullback
   let f : s₀.chartAlgebra S →ₐ[UniversalCoefficientRing r] B :=
     { toRingHom := specializeChart s r hdeg S
       commutes' := fun u ↦ by
-        change specializeChart s r hdeg S (algebraMap _ _ u) = _
         have hmap := RingHom.congr_fun (AddMonoidAlgebra.mapRingHom_comp_algebraMap
           (M := I →₀ ℤ) (specialize s.state.polynomial hdeg)) u
         simp only [RingHom.comp_apply] at hmap
-        simp only [specializeChart, RingHom.comp_apply, AlgHom.coe_toRingHom]
-        rw [AlgHom.commutes, hmap, AlgHom.commutes]
+        simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
+          MonoidHom.coe_ofClass]
+        rw [specializeChart_apply, AlgHom.commutes, hmap, AlgHom.commutes]
         rfl }
   exact ((A.restrictScalars (UniversalCoefficientRing r)).comap f).map (s₀.chartAlgebra S).val
+
+omit [DecidableEq K] in
+private theorem mem_specializationPullback
+    (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
+    (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
+    (S : Set {i : I // i ∉ Set.range row}) (A : Subalgebra C B)
+    (x : FractionRing (LaurentRing (UniversalCoefficientRing r) I)) :
+    x ∈ specializationPullback s r hdeg S A ↔
+      ∃ y : (seed s.state.exchange r (fun k ↦ hdeg k ▸ (s.state.polynomial k).degree_pos)
+        (fun i k ↦ hdeg k ▸ s.state.degree_dvd i k)).chartAlgebra S,
+        specializeChart s r hdeg S y ∈ A ∧ ↑y = x := by
+  simp only [specializationPullback, Subalgebra.mem_map, Subalgebra.mem_comap,
+    Subalgebra.mem_restrictScalars, AlgHom.coe_mk, Subalgebra.val_apply]
 
 private theorem clusterAlgebra_le_specializationPullback
     (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
@@ -104,26 +129,20 @@ private theorem clusterAlgebra_le_specializationPullback
   refine (s₀.clusterAlgebra_le_iff S _).mpr ⟨fun t' ht' k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
   · obtain ⟨w, hw⟩ := Seed.reachable_iff_exists_isMutationWord.mp ht'
     have hmem := ht'.coordinate_mem_chartAlgebra_of_commRing S (row k)
-    refine Subalgebra.mem_map.mpr ⟨⟨_, hmem⟩, ?_, rfl⟩
-    change specializeChart s r hdeg S ⟨_, hmem⟩ ∈ A
+    refine (mem_specializationPullback s r hdeg S A _).2 ⟨⟨_, hmem⟩, ?_, rfl⟩
     have hcoord : s₀.laurentChartExpansion S ⟨_, hmem⟩ =
         laurentCoord s.state.exchange r hr hd w (row k) :=
       (s₀.laurentChartExpansion_eq_iff S).2
         (laurentChart_laurentCoord_of_isMutationWord s.state.exchange r hr hd hw (row k))
-    change s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
-      (specialize s.state.polynomial hdeg) (s₀.laurentChartExpansion S ⟨_, hmem⟩)) ∈ A
-    rw [hcoord]
+    rw [specializeChart_apply, hcoord]
     exact hm w t' hw k
   · have hmem := s₀.coordinate_mem_chartAlgebra S j.val
-    refine Subalgebra.mem_map.mpr ⟨⟨_, hmem⟩, ?_, rfl⟩
-    change s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
-      (specialize s.state.polynomial hdeg) (s₀.laurentChartExpansion S ⟨_, hmem⟩)) ∈ A
-    rw [s₀.laurentChartExpansion_coordinate, LaurentRing.X_def,
-      AddMonoidAlgebra.mapRingHom_single, map_one, s.laurentChart_single, one_smul]
+    refine (mem_specializationPullback s r hdeg S A _).2 ⟨⟨_, hmem⟩, ?_, rfl⟩
+    rw [specializeChart_apply, s₀.laurentChartExpansion_coordinate, LaurentRing.mapRingHom_X,
+      s.laurentChart_X]
     exact hf j
   · have hmem := s₀.inv_frozen_mem_chartAlgebra S j hj
-    refine Subalgebra.mem_map.mpr ⟨⟨_, hmem⟩, ?_, rfl⟩
-    change specializeChart s r hdeg S ⟨_, hmem⟩ ∈ A
+    refine (mem_specializationPullback s r hdeg S A _).2 ⟨⟨_, hmem⟩, ?_, rfl⟩
     rw [specializeChart_inv_frozen]
     exact hi j hj
 
@@ -141,11 +160,10 @@ private noncomputable def specializeToSubalgebra
   let h := s₀.clusterAlgebra_le_chartAlgebra_of_commRing S
   refine ((specializeChart s r hdeg S).comp (Subalgebra.inclusion h : _ →+* _)).codRestrict A
     fun x ↦ ?_
-  obtain ⟨y, hy, heq⟩ := Subalgebra.mem_map.mp (hle x.property)
-  change specializeChart s r hdeg S y ∈ A at hy
-  have hyx : y = Subalgebra.inclusion h x := Subtype.ext heq
-  change specializeChart s r hdeg S (Subalgebra.inclusion h x) ∈ A
-  exact hyx ▸ hy
+  obtain ⟨y, hy, heq⟩ := (mem_specializationPullback s r hdeg S A _).1 (hle x.property)
+  have hyx : y = Subalgebra.inclusion h x :=
+    Subtype.ext (heq.trans (Subalgebra.coe_inclusion h x).symm)
+  rwa [RingHom.comp_apply, AlgHom.coe_toRingHom, ← hyx]
 
 /-- The universal polynomial cluster algebra specializes into the initial chart of a classical
 scalar-coefficient seed with the same matrix and degrees over a commutative ring. -/
@@ -180,7 +198,7 @@ theorem val_specializeClusterAlgebraToChart
           ⟨x.val, (seed s.state.exchange r _ _).clusterAlgebra_le_chartAlgebra_of_commRing S
             x.property⟩)) := by
   simp only [specializeClusterAlgebraToChart, specializeToSubalgebra, RingHom.codRestrict_apply,
-    RingHom.comp_apply, specializeChart, AlgHom.coe_toRingHom]
+    RingHom.comp_apply, specializeChart_apply, AlgHom.coe_toRingHom]
   rfl
 
 /-- Taking the Laurent chart expansion of a specialized element equals applying the coefficientwise
@@ -213,11 +231,8 @@ theorem specializeClusterAlgebraToChart_algebraMap
     (fun i k ↦ hdeg k ▸ s.state.degree_dvd i k)
   apply s.laurentChartExpansion_injective S
   rw [laurentChartExpansion_specializeClusterAlgebraToChart, AlgHom.commutes]
-  change AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
-    (s₀.laurentChartExpansion S
-      (Subalgebra.inclusion (s₀.clusterAlgebra_le_chartAlgebra_of_commRing S)
-        (algebraMap _ (s₀.clusterAlgebra S) u))) = _
-  rw [AlgHom.commutes, AlgHom.commutes]
+  rw [← Subalgebra.inclusion_mk (s₀.clusterAlgebra_le_chartAlgebra_of_commRing S)
+    _ (algebraMap _ (s₀.clusterAlgebra S) u).property, AlgHom.commutes, AlgHom.commutes]
   exact RingHom.congr_fun (AddMonoidAlgebra.mapRingHom_comp_algebraMap
     (M := I →₀ ℤ) (specialize s.state.polynomial hdeg)) u
 

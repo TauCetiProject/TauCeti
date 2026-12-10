@@ -95,9 +95,8 @@ private theorem toTotalLaurent_algebraMap_X (r : K → ℕ) (I : Type*) (k : K) 
     (M := I →₀ ℤ) (partiallyLaurent ℤ (endpoints r)).val.toRingHom) (X k l)
   simp only [RingHom.comp_apply] at hmap
   rw [toTotalLaurent_apply, hmap]
-  have hcoe := coe_X k l
-  change (partiallyLaurent ℤ (endpoints r)).val.toRingHom (X k l) = _ at hcoe
-  rw [hcoe, ← sumAlgEquiv_X_inr (R := ℤ) (K := I), AlgEquiv.symm_apply_apply]
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Subalgebra.val_apply, coe_X,
+    ← sumAlgEquiv_X_inr (R := ℤ) (K := I), AlgEquiv.symm_apply_apply]
 
 private noncomputable def toTotalFractionRing (r : K → ℕ) (I : Type*) :
     FractionRing (LaurentRing (UniversalCoefficientRing r) I) →+*

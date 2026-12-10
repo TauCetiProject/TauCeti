@@ -185,9 +185,7 @@ theorem laurentChart_mem_chartAlgebra_iff (p : LaurentRing R I) :
     s.laurentChart p ∈ s.chartAlgebra S ↔
       p ∈ partiallyLaurent R (Set.range row ∪ Subtype.val '' S) := by
   rw [s.laurentChart_mem_chartAlgebra_iff_support S, mem_partiallyLaurent_iff]
-  refine forall₂_congr fun m _ ↦ ?_
-  change m ∈ chartExponents row S ↔ _
-  rw [mem_chartExponents]
+  refine forall₂_congr fun m _ ↦ (mem_chartExponents S (a := m)).trans ?_
   constructor
   · intro h j hj
     exact h j (fun hr ↦ hj (Or.inl hr)) fun hjS ↦ hj (Or.inr ⟨_, hjS, rfl⟩)

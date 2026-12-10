@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.FrozenOrder
 
-import Mathlib.Data.ZMod.Basic
-
 /-!
 # Classical polynomial Laurent phenomenon over commutative rings
 
@@ -272,60 +270,3 @@ theorem existsUnique_laurentExpansion_of_commRing (s : Seed cC row 1 B)
 end CommRingLaurent
 
 end TauCeti.Seed
-
-namespace TauCeti.UniversalCoefficientRing
-
-section ZModCheck
-
-private def zmod6ZeroExchangePolynomial : ExchangePolynomial (ZMod 6) where
-  degree := 2
-  degree_pos := by decide
-  coeff l := match l with
-    | 0 => 1
-    | 1 => 3
-    | 2 => 1
-    | _ + 3 => 0
-  coeff_eq_zero l hl := by
-    obtain _ | _ | _ | l := l <;> [omega; omega; omega; rfl]
-  isUnit_coeff_zero := isUnit_one
-  isUnit_coeff_degree := isUnit_one
-
-private def zmod6ZeroExchangeData : ExchangeData (ZMod 6) (Function.Embedding.refl Unit) where
-  exchange := ⟨0, fun _ ↦ 1, ⟨fun _ ↦ zero_lt_one, fun _ _ ↦ by simp⟩⟩
-  polynomial _ := zmod6ZeroExchangePolynomial
-  degree_dvd _ _ := by simp [zmod6ZeroExchangePolynomial]
-
-private theorem zmod6_valueAtOne_isRegular :
-    IsRegular (zmod6ZeroExchangeData.valueAtOne (CoefficientSystem.trivial _) ()) := by
-  have hval : zmod6ZeroExchangeData.valueAtOne (CoefficientSystem.trivial _) () = (5 : ZMod 6) := by
-    rw [ExchangeData.valueAtOne_def]
-    simp only [zmod6ZeroExchangeData, zmod6ZeroExchangePolynomial,
-      CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply, Finset.sum_range_succ,
-      Finset.sum_range_zero, zero_add]
-    decide
-  rw [hval]
-  exact (isUnit_iff_exists_inv.mpr ⟨5, by decide⟩).isRegular
-
-private theorem zmod6_seed_generating_admissible :
-    let s := Seed.ofTotalQuotient zmod6ZeroExchangeData
-      (ExchangeData.isNormalized_trivial zmod6ZeroExchangeData)
-    s.IsGenerating ∧ s.Admissible := by
-  intro s
-  refine ⟨Seed.isGenerating_ofTotalQuotient _ _, ?_⟩
-  rw [(Seed.isGenerating_ofTotalQuotient zmod6ZeroExchangeData _).admissible_iff]
-  intro _ _
-  simpa [s, Seed.ofTotalQuotient_state] using zmod6_valueAtOne_isRegular
-
-private theorem zmod6_seed_exists_word_and_laurent (w : List Unit)
-    (S : Set {i : Unit // i ∉ Set.range (Function.Embedding.refl Unit)}) :
-    let s := Seed.ofTotalQuotient zmod6ZeroExchangeData
-      (ExchangeData.isNormalized_trivial zmod6ZeroExchangeData)
-    (∃ t, s.IsMutationWord w t) ∧ s.clusterAlgebra S ≤ s.upperClusterAlgebra S :=
-  let s := Seed.ofTotalQuotient zmod6ZeroExchangeData
-    (ExchangeData.isNormalized_trivial zmod6ZeroExchangeData)
-  ⟨zmod6_seed_generating_admissible.1.exists_isMutationWord zmod6_seed_generating_admissible.2 w,
-    s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S⟩
-
-end ZModCheck
-
-end TauCeti.UniversalCoefficientRing

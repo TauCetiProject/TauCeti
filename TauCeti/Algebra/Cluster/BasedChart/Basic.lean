@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.QuantumTorus.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 
+import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+
 /-!
 # Faithful based charts
 
@@ -565,6 +567,22 @@ theorem untwistedEquiv_apply_single (h : ∀ a b, u ^ (Λ a b) = 1)
     (M : BasedChart u Λ B) (a : L) (r : R) :
     (untwistedEquiv h M).val (AddMonoidAlgebra.single a r) = r • (M.monomial a : B) := by
   simp [untwistedEquiv, evalEquiv]
+
+open LaurentRing in
+/-- At parameter one, a based monomial is the product of the coordinate powers. -/
+theorem monomial_eq_prod_zpow {R I B : Type*} [CommSemiring R] [Fintype I]
+    [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
+    (M : BasedChart (1 : Rˣ) Λ B) (a : I →₀ ℤ) :
+    M.monomial a = ∏ i : I, M.monomial (Finsupp.single i 1) ^ a i := by
+  classical
+  apply Units.ext
+  let f := (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) M).val
+  have hf : f = aeval (fun i ↦ M.monomial (Finsupp.single i 1)) :=
+    aeval_unique _ _ fun i ↦ by simp [f, X_def]
+  have hval := congrArg (fun φ : LaurentRing R I →ₐ[R] B ↦ φ (AddMonoidAlgebra.single a 1)) hf
+  dsimp only [f] at hval
+  rw [BasedChart.untwistedEquiv_apply_single, one_smul, aeval_single, one_smul] at hval
+  rw [hval, Finsupp.prod_zpow]
 
 /-- Untwisting evaluates after transporting along the quantum-torus equivalence. -/
 theorem untwistedEquiv_apply (h : ∀ a b, u ^ (Λ a b) = 1) (M : BasedChart u Λ B) :
