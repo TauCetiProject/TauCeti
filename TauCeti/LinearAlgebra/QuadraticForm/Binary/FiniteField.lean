@@ -47,7 +47,8 @@ theorem anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero {k : Type*} [Field
     (binaryQuadraticForm k a b).Anisotropic ↔ Algebra.trace (ZMod 2) k (a * b) ≠ 0 := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp only [zero_mul, map_zero, ne_eq, not_true_eq_false, iff_false]
-    exact fun h ↦ one_ne_zero (α := k) (by simpa using congrFun (h ![1, 0] (by simp)) 0)
+    exact fun h ↦ not_anisotropic_binaryQuadraticForm_zero
+      ((QuadraticMap.Equivalent.anisotropic_iff ⟨isometryEquivBinaryQuadraticFormRight b⟩).mp h)
   have he := equivalent_binaryQuadraticForm_smul_one (Units.mk0 a ha) b
   rw [Units.val_mk0] at he
   rw [he.anisotropic_iff, QuadraticMap.anisotropic_smul_iff (IsUnit.mk0 a ha)]
