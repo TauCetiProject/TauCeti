@@ -51,8 +51,7 @@ example : jetIndex 2 = {(1, 0, 0)} := by
   ext ⟨m, k, j⟩
   simp only [mem_jetIndex, Set.mem_singleton_iff, Prod.mk.injEq, ← PNat.coe_eq_one_iff]
   have h0 := m.pos
-  have h1 : (m : ℕ) ≤ m * (k + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos k)
-  have h2 : k + 1 ≤ m * (k + 1) := Nat.le_mul_of_pos_left _ m.pos
+  obtain ⟨h1, h2⟩ := le_weight m k
   constructor
   · rintro ⟨hw, hj⟩
     have hm : (m : ℕ) = 1 := by omega
@@ -67,8 +66,7 @@ theorem jetIndex_three : jetIndex 3 = {(1, 0, 0), (1, 1, 0), (2, 0, 0)} := by
   simp only [mem_jetIndex, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq,
     ← PNat.coe_inj, PNat.val_ofNat]
   have h0 := m.pos
-  have h1 : (m : ℕ) ≤ m * (k + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos k)
-  have h2 : k + 1 ≤ m * (k + 1) := Nat.le_mul_of_pos_left _ m.pos
+  obtain ⟨h1, h2⟩ := le_weight m k
   constructor
   · rintro ⟨hw, hj⟩
     obtain hm | hm : (m : ℕ) = 1 ∨ (m : ℕ) = 2 := by omega
@@ -93,17 +91,11 @@ example {R : Type*} [CommRing R] (x : TaylorProduct R) :
   rw [mem_weightIdeal_iff_coeff_eq_zero]
   refine ⟨fun h ↦ ⟨h 1 0 (by simp), h 1 1 (by simp), h 2 0 (by simp)⟩, ?_⟩
   rintro ⟨h0, h1, h2⟩ m k hw
-  have hm0 := m.pos
-  have hm1 : (m : ℕ) ≤ m * (k + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos k)
-  have hk1 : k + 1 ≤ m * (k + 1) := Nat.le_mul_of_pos_left _ m.pos
-  obtain hm | hm : (m : ℕ) = 1 ∨ (m : ℕ) = 2 := by omega
-  · obtain rfl := PNat.coe_eq_one_iff.1 hm
-    rw [hm, one_mul] at hw
-    obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
-    exacts [h0, h1]
-  · obtain rfl : m = 2 := PNat.coe_inj.1 (by simpa using hm)
-    obtain rfl : k = 0 := by rw [hm] at hw; omega
-    exact h2
+  -- The weight condition says that `(m, k, 0)` is one of the three jet coordinates.
+  have h : (m, k, 0) ∈ jetIndex 3 := mem_jetIndex.2 ⟨hw, Nat.totient_pos.2 m.pos⟩
+  simp only [jetIndex_three, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at h
+  rcases h with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩
+  exacts [h0, h1, h2]
 
 /-- The collection with `u` in order two lies in `P_{ℤ,4}` but not in `P_{ℤ,5}`. -/
 example : (Pi.single 2 PowerSeries.X : TaylorProduct ℤ) ∈ weightIdeal ℤ 4 ∧

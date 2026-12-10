@@ -143,9 +143,8 @@ theorem coord_one (m : ℕ+) (k j : ℕ) :
   nontriviality R
   have h : AdjoinRoot.modByMonicHom (cyclotomic.monic (m : ℕ) R) 1 = 1 := by
     rw [← map_one (AdjoinRoot.mk (cyclotomic (m : ℕ) R)), AdjoinRoot.modByMonicHom_mk,
-      Polynomial.modByMonic_eq_self_iff (cyclotomic.monic _ R), Polynomial.degree_one,
-      Polynomial.degree_cyclotomic]
-    exact_mod_cast Nat.totient_pos.2 m.pos
+      Polynomial.modByMonic_eq_self_iff (cyclotomic.monic _ R), Polynomial.degree_one]
+    exact Polynomial.degree_cyclotomic_pos _ R m.pos
   rcases eq_or_ne k 0 with rfl | hk
   · simp [coord_apply, h, Polynomial.coeff_one]
   · simp [coord_apply, hk]
@@ -155,7 +154,7 @@ coordinates vanish. -/
 @[simp]
 theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
     coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, coord_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  split_ifs with h <;> simp [Algebra.algebraMap_eq_smul_one, h]
 
 section Map
 
@@ -180,9 +179,11 @@ those of `x`. -/
 theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
     coord m k j (map f x) = f (coord m k j x) := by
   obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (PowerSeries.coeff k (x m))
-  rw [coord_apply, coord_apply, map_apply, PowerSeries.coeff_map, ← hp, AdjoinRoot.map_mk,
-    AdjoinRoot.modByMonicHom_mk, AdjoinRoot.modByMonicHom_mk, ← Polynomial.coeff_map,
-    Polynomial.map_modByMonic f (cyclotomic.monic _ R), Polynomial.map_cyclotomic]
+  simp only [coord_apply, map_apply, PowerSeries.coeff_map, ← hp, AdjoinRoot.map_mk,
+    AdjoinRoot.modByMonicHom_mk]
+  -- Both sides are coefficients of remainders modulo `Φ_m`, which commute with `f`.
+  rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
+    Polynomial.map_cyclotomic]
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=
@@ -262,6 +263,11 @@ section Jet
 def jetIndex (N : ℕ) : Set (ℕ+ × ℕ × ℕ) :=
   {i | (i.1 : ℕ) * (i.2.1 + 1) < N ∧ i.2.2 < φ i.1}
 
+/-- The weight `m (k + 1)` of the coefficient of `u ^ k` in order `m` is at least `m` and at least
+`k + 1`. -/
+theorem le_weight (m : ℕ+) (k : ℕ) : (m : ℕ) ≤ m * (k + 1) ∧ k + 1 ≤ m * (k + 1) :=
+  ⟨Nat.le_mul_of_pos_right _ k.succ_pos, Nat.le_mul_of_pos_left _ m.pos⟩
+
 theorem mem_jetIndex {N : ℕ} {i : ℕ+ × ℕ × ℕ} :
     i ∈ jetIndex N ↔ (i.1 : ℕ) * (i.2.1 + 1) < N ∧ i.2.2 < φ i.1 := by
   rw [jetIndex, Set.mem_ofPred_eq]
@@ -271,8 +277,7 @@ theorem finite_jetIndex (N : ℕ) : (jetIndex N).Finite := by
   refine (((Set.finite_Iio N).preimage PNat.coe_injective.injOn).prod
     ((Set.finite_Iio N).prod (Set.finite_Iio N))).subset fun i hi ↦ ?_
   obtain ⟨hw, hj⟩ := mem_jetIndex.1 hi
-  have h1 : (i.1 : ℕ) ≤ i.1 * (i.2.1 + 1) := Nat.le_mul_of_pos_right _ i.2.1.succ_pos
-  have h2 : i.2.1 + 1 ≤ i.1 * (i.2.1 + 1) := Nat.le_mul_of_pos_left _ i.1.pos
+  obtain ⟨h1, h2⟩ := le_weight i.1 i.2.1
   have h3 := Nat.totient_le (i.1 : ℕ)
   simp only [Set.mem_prod, Set.mem_preimage, Set.mem_Iio]
   omega
