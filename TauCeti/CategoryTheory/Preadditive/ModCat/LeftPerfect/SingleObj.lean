@@ -185,22 +185,19 @@ private theorem forall_exists_comp_eq_iff :
       ∀ a : ℕ → A, ∃ n : ℕ, ∀ m : ℕ, n ≤ m → ∃ t : A,
         ((List.range m).map a).prod * t = ((List.range n).map a).prod := by
   -- Composition in `SingleObj Aᵐᵒᵖ` is multiplication in `A` in the written order.
-  have key {c : ℕ → SingleObj Aᵐᵒᵖ} (f : ∀ i, c i ⟶ c (i + 1)) (m n : ℕ)
-      (t : (Functor.ofSequence f).obj m ⟶ (Functor.ofSequence f).obj n) :
-      MulOpposite.unop ((Functor.ofSequence f).map (homOfLE (Nat.zero_le m)) ≫ t) =
-        ((List.range m).map fun i ↦ MulOpposite.unop (f i)).prod * MulOpposite.unop t := by
-    rw [SingleObj.comp_as_mul, MulOpposite.unop_mul, SingleObj.unop_ofSequence_map_homOfLE_zero]
   refine ⟨fun h a ↦ ?_, fun h c f ↦ ?_⟩
   · obtain ⟨n, hn⟩ := h (fun _ ↦ SingleObj.star _) fun i ↦ MulOpposite.op (a i)
     refine ⟨n, fun m hm ↦ ?_⟩
     obtain ⟨t, ht⟩ := hn m hm
     refine ⟨MulOpposite.unop t, ?_⟩
-    simpa [key, SingleObj.unop_ofSequence_map_homOfLE_zero] using congrArg MulOpposite.unop ht
+    simpa [SingleObj.unop_ofSequence_map_homOfLE_zero_comp,
+      SingleObj.unop_ofSequence_map_homOfLE_zero] using congrArg MulOpposite.unop ht
   · obtain ⟨n, hn⟩ := h fun i ↦ MulOpposite.unop (f i)
     refine ⟨n, fun m hm ↦ ?_⟩
     obtain ⟨t, ht⟩ := hn m hm
     refine ⟨MulOpposite.op t, MulOpposite.unop_injective ?_⟩
-    rw [key, SingleObj.unop_ofSequence_map_homOfLE_zero]
+    rw [SingleObj.unop_ofSequence_map_homOfLE_zero_comp,
+      SingleObj.unop_ofSequence_map_homOfLE_zero]
     exact ht
 
 /-- Finiteness of orthogonal idempotents and simple subobjects of nonzero right modules. -/

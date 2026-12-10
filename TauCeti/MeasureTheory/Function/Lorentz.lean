@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Lorentz gauges and Lorentz function classes
@@ -50,6 +51,10 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   Chebyshev's bound, also at a real height with a real exponent.
 * `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`: conversely, a bound on
   `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
+* `TauCeti.eLpNorm_le_mul_eLorentzNorm_top_of_bands`: conversely to `L^p ⊆ L^{p, ∞}`, for
+  `0 < p < ∞` an a.e. strongly measurable function whose norm is a.e. nearly constant on each of
+  `n` sets and a.e. vanishes off them has `‖f‖_p ≤ n ^ (1 / p) r ‖f‖_{p, ∞}`, where `r` bounds
+  the ratio of its values on each set.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
 * `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
@@ -939,6 +944,73 @@ end NormedSpace
 end SeminormedAddCommGroup
 
 end Algebraic
+
+/-! ### Reverse weak-type inequalities -/
+
+section Bands
+
+variable {α ε : Type*} {mα : MeasurableSpace α} [TopologicalSpace ε] [ENorm ε] {μ : Measure α}
+  {f : α → ε} {p : ℝ≥0∞}
+
+/-- **Reverse weak-type inequality on bands.** Let `0 < p < ∞` and let `f` be almost everywhere
+strongly measurable. Suppose that almost everywhere `‖f‖ₑ` vanishes outside the union of finitely
+many sets `s i`, which need not be measurable, and takes values in `[a i, r * a i]` on each `s i`.
+Then `‖f‖_p ≤ n ^ (1 / p) * r * ‖f‖_{p, ∞}`, where `n` is the number of sets. -/
+theorem eLpNorm_le_mul_eLorentzNorm_top_of_bands {ι : Type*} [Fintype ι] {s : ι → Set α}
+    {a : ι → ℝ≥0∞} {r : ℝ≥0∞} (hf : AEStronglyMeasurable f μ)
+    (hlow : ∀ i, ∀ᵐ x ∂μ, x ∈ s i → a i ≤ ‖f x‖ₑ)
+    (hup : ∀ i, ∀ᵐ x ∂μ, x ∈ s i → ‖f x‖ₑ ≤ r * a i)
+    (hzero : ∀ᵐ x ∂μ, x ∉ ⋃ i, s i → ‖f x‖ₑ = 0) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    eLpNorm f p μ ≤ (Fintype.card ι : ℝ≥0∞) ^ (p⁻¹).toReal * r * eLorentzNorm f p ∞ μ := by
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
+  -- On each band `‖f‖ₑ` exceeds every `c < a i`, so `a i μ (s i) ^ (1 / p) ≤ ‖f‖_{p, ∞}`.
+  have hband (i : ι) : a i ^ p.toReal * μ (s i) ≤ eLorentzNorm f p ∞ μ ^ p.toReal := by
+    have hW : a i * μ (s i) ^ (p⁻¹).toReal ≤ eLorentzNorm f p ∞ μ :=
+      ENNReal.mul_le_of_forall_lt fun c hc b hb ↦ by
+        have hmono : μ (s i) ≤ μ {y | c < ‖f y‖ₑ} := measure_mono_ae <| by
+          filter_upwards [hlow i] with x hx hxs using hc.trans_le (hx hxs)
+        calc c * b ≤ c * μ {y | c < ‖f y‖ₑ} ^ (p⁻¹).toReal := by
+              gcongr
+              exact hb.le.trans (ENNReal.rpow_le_rpow hmono ENNReal.toReal_nonneg)
+          _ ≤ eLorentzNorm f p ∞ μ := by
+              rw [eLorentzNorm_top_eq_iSup_mul_measure_rpow hf hp0 hptop]
+              exact le_iSup (fun c ↦ c * μ {y | c < ‖f y‖ₑ} ^ (p⁻¹).toReal) c
+    calc a i ^ p.toReal * μ (s i) = (a i * μ (s i) ^ (p⁻¹).toReal) ^ p.toReal := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.toReal_inv,
+            ENNReal.rpow_inv_rpow hq.ne']
+      _ ≤ _ := ENNReal.rpow_le_rpow hW hq.le
+  -- Cover almost all points by the bands and by the zero set of `f`, which has weight `0`.
+  have hint : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ ≤
+      Fintype.card ι * (r ^ p.toReal * eLorentzNorm f p ∞ μ ^ p.toReal) := by
+    rw [← setLIntegral_univ]
+    refine (setLIntegral_le_tsum_of_ae_exists_mul_measure_le
+      (S := fun o : Option ι ↦ o.elim {x | ‖f x‖ₑ = 0} s)
+      (w := fun o ↦ o.elim 0 fun i ↦ (r * a i) ^ p.toReal * μ (s i)) ?_).trans ?_
+    · filter_upwards [hzero, ae_all_iff.2 hup] with x hx0 hxup _
+      by_cases hx : x ∈ ⋃ i, s i
+      · obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+        refine ⟨some i, hi, ?_⟩
+        dsimp only [Option.elim]
+        gcongr
+        exact hxup i hi
+      · exact ⟨none, hx0 hx, by simp [hx0 hx, ENNReal.zero_rpow_of_pos hq]⟩
+    · rw [tsum_fintype, Fintype.sum_option]
+      calc 0 + ∑ i, (r * a i) ^ p.toReal * μ (s i) ≤
+            ∑ _i : ι, r ^ p.toReal * eLorentzNorm f p ∞ μ ^ p.toReal := by
+            rw [zero_add]
+            refine Finset.sum_le_sum fun i _ ↦ ?_
+            rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, mul_assoc]
+            exact mul_le_mul_right (hband i) _
+        _ = _ := by simp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf, one_div, ENNReal.toReal_inv]
+  calc (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ ≤
+        (Fintype.card ι * (r ^ p.toReal * eLorentzNorm f p ∞ μ ^ p.toReal)) ^ p.toReal⁻¹ :=
+        ENNReal.rpow_le_rpow hint (inv_nonneg.2 hq.le)
+    _ = _ := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hq.le),
+          ENNReal.rpow_rpow_inv hq.ne', mul_assoc]
+
+end Bands
 
 /-! ### Concrete checks: `L^p` vs. `L^{p, ∞}` and non-subadditivity of `‖·‖_{2, ∞}` -/
 

@@ -34,6 +34,9 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero`: through a
+  left-separating form, some vector pairs to zero with `u` and nontrivially with two given vectors
+  that are not multiples of `u`.
 * `LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`: through a left-separating
   form over a field and a nontrivial additive character `ψ`, the characters `u ↦ ψ (B u w)`
   separate the vectors of `V`.
@@ -121,6 +124,32 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
     exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+
+/-- **A vector orthogonal to `u` and to neither of two vectors off the line of `u`.** Over a
+field, let `B` pair `V` with `W` and separate the vectors of `V`. If neither `x` nor `y` is a
+multiple of `u`, there is `w` with `B u w = 0`, `B x w ≠ 0` and `B y w ≠ 0`: neither `B x` nor
+`B y` vanishes on the kernel of `B u`, and two proper subspaces do not cover a space. No
+finiteness of `V` or `W` is needed, and `u` may be zero. -/
+theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero {K V W : Type*}
+    [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {u x y : V} (hx : x ∉ K ∙ u)
+    (hy : y ∉ K ∙ u) : ∃ w, B u w = 0 ∧ B x w ≠ 0 ∧ B y w ≠ 0 := by
+  -- Each of `x` and `y` separately pairs nontrivially with a vector orthogonal to `u`.
+  have key {t : V} (ht : t ∉ K ∙ u) : ∃ w, B u w = 0 ∧ B t w ≠ 0 := by
+    rcases eq_or_ne u 0 with rfl | hu
+    · obtain ⟨w, hw⟩ := not_forall.mp fun h => ht (by simp [hB t h])
+      exact ⟨w, by simp, hw⟩
+    · obtain ⟨w, hwu, hwt⟩ := hB.exists_apply_eq_and_apply_eq_of_linearIndependent
+        ((LinearIndependent.pair_iff' hu).mpr fun a ha =>
+          ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) 0 1
+      exact ⟨w, hwu, hwt ▸ one_ne_zero⟩
+  obtain ⟨w₁, hw₁u, hw₁x⟩ := key hx
+  obtain ⟨w₂, hw₂u, hw₂y⟩ := key hy
+  by_cases h₁ : B y w₁ = 0
+  · by_cases h₂ : B x w₂ = 0
+    · exact ⟨w₁ + w₂, by simp [hw₁u, hw₂u], by simpa [h₂] using hw₁x, by simpa [h₁] using hw₂y⟩
+    · exact ⟨w₂, hw₂u, h₂, hw₂y⟩
+  · exact ⟨w₁, hw₁u, hw₁x, h₁⟩
 
 /-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
 with `W` and separate the vectors of `V`, and let `ψ` be a nontrivial additive character of `K`.

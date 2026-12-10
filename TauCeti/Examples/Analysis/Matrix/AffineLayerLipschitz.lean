@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Lipschitz constants of small affine layers
@@ -24,6 +25,12 @@ We compute these constants for two explicit weight matrices. For `W = diag(3, 1)
 operator norm is `3`, so `9 • 1 - Wᵀ W = diag(0, 8)` is positive semidefinite and
 `8 • 1 - Wᵀ W` is not. For the row `W = [[1, 1]]`, the `ℓ²` operator norm is `√2`, by
 Cauchy–Schwarz with equality at `(1, 1)`, while the `L∞` operator norm is `2`.
+
+For a rational matrix `W` and a rational `λ ≥ 0`, the bound `‖W‖₂ ^ 2 ≤ λ` is equivalent to the
+positive semidefiniteness of the rational matrix `λ • 1 - Wᵀ W`
+(`Matrix.l2_opNorm_map_ratCast_sq_le_iff_posSemidef`), which a rational `LDLᵀ` factorization
+certifies exactly (`Matrix.posSemidef_iff_exists_LDL`). We certify `‖diag(3, 1)‖₂ ≤ 3` and
+`‖[[1, 1]]‖₂ ≤ √2` in this way.
 -/
 
 public section
@@ -74,6 +81,33 @@ example : ‖!![(1 : ℝ), 1]‖ = √2 := by
       rw [hl, hr] at h
       linarith
   rw [← h2, Real.sqrt_sq (norm_nonneg _)]
+
+/-- A rational `LDLᵀ` certificate for `‖diag(3, 1)‖₂ ≤ 3`: the rational matrix
+`9 • 1 - Wᵀ W = diag(0, 8)` is `L diag(0, 8) Lᵀ` with `L = 1`. -/
+example : ‖(diagonal ![(3 : ℚ), 1]).map ((↑) : ℚ → ℝ)‖ ≤ 3 := by
+  have h : ‖(diagonal ![(3 : ℚ), 1]).map ((↑) : ℚ → ℝ)‖ ^ 2 ≤ ((9 : ℚ) : ℝ) := by
+    refine (l2_opNorm_map_ratCast_sq_le_iff_posSemidef (by norm_num)).2 <|
+      posSemidef_iff_exists_LDL.2 ⟨1, ![0, 8], blockTriangular_one, fun _ ↦ one_apply_eq _,
+        by simp [Pi.le_def, Fin.forall_fin_two], ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two, one_apply]
+  exact (sq_le_sq₀ (norm_nonneg _) zero_le_three).1 (h.trans_eq (by norm_num))
+
+/-- A rational `LDLᵀ` certificate for `‖[[1, 1]]‖₂ ≤ √2`: the rational matrix
+`2 • 1 - Wᵀ W = [[1, -1], [-1, 1]]` is `L diag(1, 0) Lᵀ` with `L = [[1, 0], [-1, 1]]`. -/
+example : ‖(!![(1 : ℚ), 1]).map ((↑) : ℚ → ℝ)‖ ≤ √2 := by
+  have h : ‖(!![(1 : ℚ), 1]).map ((↑) : ℚ → ℝ)‖ ^ 2 ≤ ((2 : ℚ) : ℝ) := by
+    refine (l2_opNorm_map_ratCast_sq_le_iff_posSemidef zero_le_two).2 <|
+      posSemidef_iff_exists_LDL.2 ⟨!![1, 0; -1, 1], ![1, 0], fun i j hij ↦ ?_, fun i ↦ ?_,
+        by simp [Pi.le_def, Fin.forall_fin_two], ?_⟩
+    · rw [OrderDual.toDual_lt_toDual] at hij
+      fin_cases i <;> fin_cases j <;> simp_all
+    · fin_cases i <;> simp
+    · rw [conjTranspose_eq_transpose_of_trivial]
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        norm_num [Matrix.mul_apply, Fin.sum_univ_two, vecMul_diagonal, one_apply]
+  exact (Real.le_sqrt (norm_nonneg _) zero_le_two).2 (h.trans_eq (by norm_num))
 
 end L2Operator
 

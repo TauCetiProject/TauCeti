@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Algebra.Group.Submonoid.Defs
+import TauCeti.Algebra.Group.Submonoid.BigOperators
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -47,6 +50,10 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   orders in `S`.
 * `TauCeti.exists_finite_subset_mem_cycloIndex`: every index already lies in `cycloIndex R U` for
   a finite subset `U` of `S`.
+* `TauCeti.isCoprime_of_mem_cycloIndex`: indices for two sets of orders are coprime when the
+  cyclotomic polynomials of their orders are.
+* `TauCeti.exists_prod_eq_of_mem_cycloIndex_iUnion`: an index for a union of sets of orders is a
+  finite product of indices for the parts.
 * `TauCeti.monic_of_mem_cycloIndex`, `TauCeti.isUnit_coeff_zero_of_mem_cycloIndex`: every index
   is monic and has a unit constant coefficient.
 * `TauCeti.cycloIndex_monotone`, `TauCeti.map_cycloIndex`: monotonicity in `S` and transport along a
@@ -186,6 +193,22 @@ theorem exists_finite_subset_mem_cycloIndex (hf : f ∈ cycloIndex R S) :
     ∃ U ⊆ S, U.Finite ∧ f ∈ cycloIndex R U := by
   obtain ⟨e, he, rfl⟩ := mem_cycloIndex_iff.mp hf
   exact ⟨e.support, he, e.support.finite_toSet, mem_cycloIndex_iff.mpr ⟨e, subset_rfl, rfl⟩⟩
+
+/-- Indices for two sets of orders are coprime when every cyclotomic polynomial of an order in the
+first set is coprime to every one of an order in the second. -/
+theorem isCoprime_of_mem_cycloIndex {T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) {g : R[X]}
+    (hf : f ∈ cycloIndex R S) (hg : g ∈ cycloIndex R T) : IsCoprime f g := by
+  rw [cycloIndex_def] at hf hg
+  exact IsCoprime.of_mem_closure (Set.forall_mem_image.2 fun m hm ↦
+    Set.forall_mem_image.2 fun n hn ↦ hST m hm n hn) hf hg
+
+/-- An index for a union of sets of orders is a finite product of indices for the parts. -/
+theorem exists_prod_eq_of_mem_cycloIndex_iUnion {ι : Type*} {C : ι → Set ℕ}
+    (hf : f ∈ cycloIndex R (⋃ i, C i)) :
+    ∃ (s : Finset ι) (g : ι → R[X]), (∀ i, g i ∈ cycloIndex R (C i)) ∧ ∏ i ∈ s, g i = f := by
+  rw [cycloIndex_def, Set.image_iUnion, Submonoid.closure_iUnion] at hf
+  simpa only [cycloIndex_def] using Submonoid.mem_iSup_iff_exists_prod.1 hf
 
 variable (R) in
 /-- The `N`-th member `∏_{n ∈ S, 1 ≤ n ≤ N} cyclotomic n R ^ N` of the countable cofinal chain of
@@ -361,7 +384,7 @@ theorem exists_dvd_expand_of_mem_cycloIndex {a : ℕ} (h : ∀ m ∈ T, 0 < m �
 /-- The members of `cycloIndex R S` form a directed family for divisibility: any two indices
 divide a common index, namely their product. -/
 theorem cycloIndex.directed_dvd : Directed (· ∣ ·) (fun f : cycloIndex R S ↦ (f : R[X])) :=
-  fun f g ↦ ⟨f * g, dvd_mul_right (f : R[X]) g, dvd_mul_left (g : R[X]) f⟩
+  directed_dvd_coe (cycloIndex R S)
 
 variable (R) in
 /-- `cycloChain R S N` bundled as an element of `cycloIndex R S`. -/

@@ -21,9 +21,11 @@ This file adds the iterated lowering identity
 evaluated at a point of any ring. The lowering identity is the algebraic content behind the
 weighted-pairing integration-by-parts recursion `∫ p · H_{n+1} · w = ∫ p' · Hₙ · w` and behind
 the Hermite generating function, and the three-term recurrence is the standard form
-`Hₙ₊₁ = X·Hₙ - n·Hₙ₋₁` that orthogonal-polynomial arguments consume. The recurrence gives the
-closed form `hermite_two : H₂ = X ^ 2 - 1`. The parity theorem records `Hₙ(-x) = (-1)ⁿ Hₙ(x)` in
-any ring.
+`Hₙ₊₁ = X·Hₙ - n·Hₙ₋₁` that orthogonal-polynomial arguments consume. Combining the lowering
+identity with the defining recursion gives the Hermite differential equation
+`Hₙ'' - X·Hₙ' + n·Hₙ = 0`, which makes `Hₙ` an eigenfunction of the Ornstein–Uhlenbeck operator.
+The recurrence gives the closed form `hermite_two : H₂ = X ^ 2 - 1`. The parity theorem records
+`Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
 
 ## References
 
@@ -46,6 +48,18 @@ theorem iterate_derivative_hermite (n k : ℕ) :
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, derivative_smul, derivative_hermite, ← nsmul_eq_mul,
       smul_smul, Nat.descFactorial_succ, Nat.sub_sub, mul_comm]
+
+/-- **The Hermite differential equation.** `Hₙ'' - X·Hₙ' + n·Hₙ = 0`: the probabilists' Hermite
+polynomial `Hₙ` is an eigenvector of `p ↦ p'' - X·p'` with eigenvalue `-n`. -/
+theorem hermite_ode (n : ℕ) :
+    derivative (derivative (hermite n)) - X * derivative (hermite n) + n • hermite n = 0 := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [derivative_hermite_add_one, derivative_mul, hermite_succ n, derivative_hermite]
+    simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, derivative_add, derivative_natCast,
+      derivative_one, add_zero, zero_mul, zero_add]
+    ring
 
 /-- The three-term recurrence `hermite_add_two` evaluated at a point of any ring:
 `H_{n+2}(x) = x H_{n+1}(x) - (n+1) Hₙ(x)`. -/
