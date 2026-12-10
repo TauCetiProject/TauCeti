@@ -19,13 +19,14 @@ irreducible character. The acting group need not be finite, cyclic or solvable. 
 
 This elementwise form of the cyclic sign theorem allows comparison of values on different
 cosets even when their acting elements generate different subgroups. In particular, the
-canonical extension never vanishes on the acting factor `S`.
+canonical extension does not vanish at acting elements of finite order coprime to `|Γ|`.
 
 ## Main results
 
 * `TauCeti.IsCanonicalExtension.exists_sign_mul_irreducibleCharacter_zpowers`: the sign
   relation on the fixed subgroup of one element.
-* `TauCeti.IsCanonicalExtension.apply_inr_ne_zero`: nonvanishing on the acting factor.
+* `TauCeti.IsCanonicalExtension.apply_inr_ne_zero`: nonvanishing at acting elements of finite
+  order coprime to `|Γ|`.
 
 ## References
 
