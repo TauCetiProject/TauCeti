@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
+import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Index.Exact
 
@@ -36,7 +37,7 @@ assuming that every trivialised cocycle lifts.
   `#Triv(N) = #Triv(M) · #Triv(P)` once every trivialised cocycle of `P` lifts.
 * `TauCeti.ContCohomology.TrivializedCocycles.hasFewTrivializedCocycles_of_exact`,
   `TauCeti.ContCohomology.TrivializedCocycles.natCard_eq_pow_of_exact`,
-  `TauCeti.ContCohomology.TrivializedCocycles.surjective_map_of_natCard_eq_pow`: if `M` and `P`
+  `TauCeti.ContCohomology.TrivializedCocycles.map_surjective_of_natCard_eq_pow`: if `M` and `P`
   have few trivialised cocycles with exponent `k`, so has `N`; if moreover `#Triv(N) = #N ^ k`,
   then `#Triv(M) = #M ^ k`, `#Triv(P) = #P ^ k`, and every trivialised cocycle of `P` lifts.
 
@@ -212,6 +213,15 @@ theorem natCard_eq_natCard_mul_natCard_of_surjective {u : M →+[G] N} {v : N �
 variable {u : M →+[G] N} {v : N →+[G] P} (hu : Topology.IsEmbedding u) (hv : Continuous v)
   (he : Function.Exact u v) (hs : Function.Surjective v) {k : ℕ}
   (hM : HasFewTrivializedCocycles X I M k) (hP : HasFewTrivializedCocycles X I P k)
+
+omit [TopologicalSpace G] [IsTopologicalAddGroup M] [IsTopologicalAddGroup N] [TopologicalSpace P]
+  [IsTopologicalAddGroup P] in
+include hu he hs in
+/-- The orders of the coefficient groups in a short exact sequence multiply. -/
+private theorem natCard_eq_natCard_mul_natCard_coeff : Nat.card N = Nat.card M * Nat.card P :=
+  AddMonoidHom.card_eq_card_mul_card_of_exact u.toAddMonoidHom v.toAddMonoidHom hu.injective
+    (AddSubgroup.ext fun n ↦ (he n).symm) hs
+
 include hu hv he hs hM hP
 
 /-- In a short exact sequence of coefficients, if the outer terms have few trivialised cocycles
@@ -220,14 +230,12 @@ theorem hasFewTrivializedCocycles_of_exact : HasFewTrivializedCocycles X I N k :
   obtain ⟨hM₀, hM₁⟩ := hasFewTrivializedCocycles_iff.mp hM
   obtain ⟨hP₀, hP₁⟩ := hasFewTrivializedCocycles_iff.mp hP
   have := Nat.finite_of_card_ne_zero hP₀.ne'
-  let v' := map (X := X) (I := I) v hv
   have hcount := natCard_eq_natCard_mul_natCard_range (X := X) (I := I) hu hv he
-  have hrange := Nat.card_le_card_of_injective (f := v'.range.subtype) Subtype.val_injective
+  have hrange := AddSubgroup.card_le_card_addGroup (map (X := X) (I := I) v hv).range
   refine hasFewTrivializedCocycles_iff.mpr ⟨?_, ?_⟩
   · rw [hcount]
     exact Nat.mul_pos hM₀ Nat.card_pos
-  · rw [AddMonoidHom.card_eq_card_mul_card_of_exact u.toAddMonoidHom v.toAddMonoidHom hu.injective
-      (AddSubgroup.ext fun n ↦ (he n).symm) hs, mul_pow, hcount]
+  · rw [natCard_eq_natCard_mul_natCard_coeff hu he hs, mul_pow, hcount]
     exact Nat.mul_le_mul hM₁ (hrange.trans hP₁)
 
 /-- The core count: if the middle bound is attained, the left bound and the bound on the image in
@@ -239,12 +247,9 @@ private theorem natCard_range_eq_pow_of_exact
   obtain ⟨hM₀, hM₁⟩ := hasFewTrivializedCocycles_iff.mp hM
   obtain ⟨hP₀, hP₁⟩ := hasFewTrivializedCocycles_iff.mp hP
   have := Nat.finite_of_card_ne_zero hP₀.ne'
-  let v' := map (X := X) (I := I) v hv
-  have hrange := Nat.card_le_card_of_injective (f := v'.range.subtype) Subtype.val_injective
-  have hbound := hrange.trans hP₁
-  have hr₀ : 0 < Nat.card v'.range := Nat.card_pos
-  rw [AddMonoidHom.card_eq_card_mul_card_of_exact u.toAddMonoidHom v.toAddMonoidHom hu.injective
-      (AddSubgroup.ext fun n ↦ (he n).symm) hs, mul_pow,
+  have hbound := (AddSubgroup.card_le_card_addGroup (map (X := X) (I := I) v hv).range).trans hP₁
+  have hr₀ : 0 < Nat.card (map (X := X) (I := I) v hv).range := Nat.card_pos
+  rw [natCard_eq_natCard_mul_natCard_coeff hu he hs, mul_pow,
     natCard_eq_natCard_mul_natCard_range (X := X) (I := I) hu hv he] at hN
   exact (mul_eq_mul_iff_eq_and_eq_of_pos' hM₁ hbound (hM₀.trans_le hM₁) hr₀).mp hN
 
@@ -258,12 +263,12 @@ theorem natCard_eq_pow_of_exact (hN : Nat.card (trivializedCocycles X I N) = Nat
   obtain ⟨hleft, hright⟩ := natCard_range_eq_pow_of_exact hu hv he hs hM hP hN
   refine ⟨hleft, le_antisymm hP'.2 ?_⟩
   rw [← hright]
-  exact Nat.card_le_card_of_injective _ Subtype.val_injective
+  exact AddSubgroup.card_le_card_addGroup _
 
 /-- In a short exact sequence of coefficients whose outer terms have few trivialised cocycles with
 exponent `k`, if the middle bound is attained then every trivialised cocycle of the right term
 lifts to the middle term. -/
-theorem surjective_map_of_natCard_eq_pow
+theorem map_surjective_of_natCard_eq_pow
     (hN : Nat.card (trivializedCocycles X I N) = Nat.card N ^ k) :
     Function.Surjective (map (X := X) (I := I) v hv) := by
   have := Nat.finite_of_card_ne_zero (hasFewTrivializedCocycles_iff.mp hP).1.ne'
