@@ -28,6 +28,8 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
 
 ## Main results
 
+* `SimpleGraph.degree_sdiff_add_degree`: for `K ≤ G`, the degree in `G` is the degree in `G \ K`
+  plus the degree in `K`.
 * `SimpleGraph.degree_smul`: a graph action preserves degrees.
 * `SimpleGraph.degree_eq_of_pretransitive`: a pretransitive graph action makes degrees equal.
 * `SimpleGraph.exists_injective_adj_ne_of_lt_degree`: a vertex of degree greater than `k` has an
@@ -64,6 +66,14 @@ theorem ConnectedComponent.degree_induce_supp {V : Type*} {G : SimpleGraph V}
     (f := Embedding.induce (G := G) c.supp) (v := v) ?_
   intro w hw
   exact ⟨⟨w, (c.mem_supp_congr_adj hw).mp v.property⟩, rfl⟩
+
+/-- The degree of a vertex in `G` is the sum of its degrees in a subgraph `K ≤ G` and in the graph
+`G \ K` of the remaining edges. -/
+theorem degree_sdiff_add_degree {V : Type*} {G K : SimpleGraph V} (h : K ≤ G) (v : V)
+    [Fintype (G.neighborSet v)] [Fintype (K.neighborSet v)] [Fintype ((G \ K).neighborSet v)] :
+    (G \ K).degree v + K.degree v = G.degree v := by
+  simp_rw [← ncard_neighborSet, neighborSet_sdiff]
+  exact Set.ncard_sdiff_add_ncard_of_subset (neighborSet_mono h v)
 
 /-- **`k` distinct neighbours of `v` other than a given vertex `x`, indexed by `Fin k`, from a
 degree greater than `k`.** -/

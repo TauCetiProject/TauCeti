@@ -29,6 +29,8 @@ and a finite one is a forest exactly when equality holds.
   exactly when `m + c = n`.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
+* `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a finite forest with an edge has a
+  vertex of degree one.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
   vertices only to neighbours is an involution.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
@@ -167,6 +169,19 @@ theorem IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
   have hle : ∑ _v : V, 2 ≤ ∑ v, G.degree v := Finset.sum_le_sum fun v _ ↦ h v
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_eq_nat_card] at hle
   omega
+
+/-- **A finite forest with an edge has a leaf**: a vertex of degree one. -/
+theorem IsAcyclic.exists_degree_eq_one_of_ne_bot {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] [Fintype V] (hG : G.IsAcyclic) (h : G ≠ ⊥) : ∃ v, G.degree v = 1 := by
+  classical
+  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp h
+  have : Nonempty G.support := ⟨⟨a, G.mem_support.mpr ⟨b, hab⟩⟩⟩
+  -- The forest induced on the non-isolated vertices has a vertex of degree at most one, and its
+  -- degrees are those of `G`.
+  obtain ⟨w, hw⟩ := (hG.induce G.support).exists_degree_le_one
+  rw [degree_induce_support] at hw
+  have hpos := (G.degree_pos_iff_mem_support (v := w)).mpr w.property
+  exact ⟨w, by omega⟩
 
 /-- A permutation of a finite forest that sends every moved vertex to a neighbour is an
 involution: its nontrivial cycles can only exchange the endpoints of an edge. -/
