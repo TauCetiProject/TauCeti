@@ -179,6 +179,16 @@ theorem prod'_mapCell (F : PseudoDoubleFunctor C D) (G : PseudoDoubleFunctor C E
     {a b c d : C} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
     (α : Cell m n f g) : (F.prod' G).mapCell α = (F.mapCell α, G.mapCell α) := (rfl)
 
+/-- Pairing acts on globular cells componentwise. -/
+@[simp]
+theorem prod'_mapGlobular (F : PseudoDoubleFunctor C D) (G : PseudoDoubleFunctor C E)
+    {a b : C} {m n : Loose a b} (α : Globular m n) :
+    (F.prod' G).mapGlobular α = (F.mapGlobular α, G.mapGlobular α) := by
+  rw [PrelaxDoubleFunctor.mapGlobular_def, PrelaxDoubleFunctor.mapGlobular_def,
+    PrelaxDoubleFunctor.mapGlobular_def]
+  exact Prod.ext (PseudoDoubleCategory.Prod.cast_fst _ _ _)
+    (PseudoDoubleCategory.Prod.cast_snd _ _ _)
+
 @[simp]
 theorem prod'_mapUnit_hom (F : PseudoDoubleFunctor C D) (G : PseudoDoubleFunctor C E) (a : C) :
     ((F.prod' G).mapUnit a).hom = ((F.mapUnit a).hom, (G.mapUnit a).hom) :=
@@ -351,6 +361,30 @@ theorem prod'Trans_comp {F F' F'' : PseudoDoubleFunctor C D}
     prod'Trans (τ ≫ τ') (σ ≫ σ') = prod'Trans τ σ ≫ prod'Trans τ' σ' :=
   LaxTightTrans.ext_toPrelax (PrelaxTightTrans.ext' (fun _ ↦ rfl) (fun _ ↦ HEq.rfl))
 
+/-- Right whiskering a paired tight transformation by the first projection recovers the first
+tight transformation up to heterogeneous equality along `prod'_comp_fst`. -/
+theorem whiskerRight_prod'Trans_fst_heq {F F' : PseudoDoubleFunctor C D}
+    {G G' : PseudoDoubleFunctor C E} (τ : F ⟶ F') (σ : G ⟶ G') :
+    HEq (whiskerRight (prod'Trans τ σ) (fst D E).toPseudoDoubleFunctor) τ := by
+  apply LaxTightTrans.hext (congrArg toLax (prod'_comp_fst F G))
+    (congrArg toLax (prod'_comp_fst F' G'))
+  · intro a
+    exact heq_of_eq (by rw [whiskerRight_app, fst_map, prod'Trans_app])
+  · intro a b m
+    exact whiskerRight_appLoose_heq (prod'Trans τ σ) (fst D E).toPseudoDoubleFunctor m
+
+/-- Right whiskering a paired tight transformation by the second projection recovers the second
+tight transformation up to heterogeneous equality along `prod'_comp_snd`. -/
+theorem whiskerRight_prod'Trans_snd_heq {F F' : PseudoDoubleFunctor C D}
+    {G G' : PseudoDoubleFunctor C E} (τ : F ⟶ F') (σ : G ⟶ G') :
+    HEq (whiskerRight (prod'Trans τ σ) (snd D E).toPseudoDoubleFunctor) σ := by
+  apply LaxTightTrans.hext (congrArg toLax (prod'_comp_snd F G))
+    (congrArg toLax (prod'_comp_snd F' G'))
+  · intro a
+    exact heq_of_eq (by rw [whiskerRight_app, snd_map, prod'Trans_app])
+  · intro a b m
+    exact whiskerRight_appLoose_heq (prod'Trans τ σ) (snd D E).toPseudoDoubleFunctor m
+
 variable (C D E)
 
 -- The object map must compute in the types of the morphism formulas.
@@ -407,28 +441,10 @@ theorem prodFunctorToFunctorProd_comp_functorProdToProdFunctor :
       𝟭 (PseudoDoubleFunctor C D × PseudoDoubleFunctor C E) := by
   apply Functor.hext (fun F ↦ Prod.ext (prod'_comp_fst F.1 F.2) (prod'_comp_snd F.1 F.2))
   intro F G τ
-  have h₁ : HEq
-      (((prodFunctorToFunctorProd (C := C) (D := D) (E := E) ⋙
-        functorProdToProdFunctor (C := C) (D := D) (E := E)).map τ).1) τ.1 := by
-    apply LaxTightTrans.hext
-      (congrArg toLax (prod'_comp_fst F.1 F.2)) (congrArg toLax (prod'_comp_fst G.1 G.2))
-    · intro a
-      dsimp only [Functor.comp_map, functorProdToProdFunctor, prodFunctorToFunctorProd]
-      exact heq_of_eq (by rw [whiskerRight_app, fst_map, prod'Trans_app])
-    · intro a b m
-      exact whiskerRight_appLoose_heq (prod'Trans τ.1 τ.2) (fst D E).toPseudoDoubleFunctor m
-  have h₂ : HEq
-      (((prodFunctorToFunctorProd (C := C) (D := D) (E := E) ⋙
-        functorProdToProdFunctor (C := C) (D := D) (E := E)).map τ).2) τ.2 := by
-    apply LaxTightTrans.hext
-      (congrArg toLax (prod'_comp_snd F.1 F.2)) (congrArg toLax (prod'_comp_snd G.1 G.2))
-    · intro a
-      dsimp only [Functor.comp_map, functorProdToProdFunctor, prodFunctorToFunctorProd]
-      exact heq_of_eq (by rw [whiskerRight_app, snd_map, prod'Trans_app])
-    · intro a b m
-      exact whiskerRight_appLoose_heq (prod'Trans τ.1 τ.2) (snd D E).toPseudoDoubleFunctor m
+  have h₁ := whiskerRight_prod'Trans_fst_heq τ.1 τ.2
+  have h₂ := whiskerRight_prod'Trans_snd_heq τ.1 τ.2
   dsimp only [Functor.comp_map, Functor.id_map, functorProdToProdFunctor,
-    prodFunctorToFunctorProd] at h₁ h₂ ⊢
+    prodFunctorToFunctorProd]
   congr <;> simp
 
 -- Exposed so the hom-category isomorphism retains its computational object maps.
@@ -472,7 +488,7 @@ theorem prodIso_inverse : (prodIso (C := C) (D := D) (E := E)).inverse =
     prodFunctorToFunctorProd (C := C) (D := D) (E := E) := (rfl)
 
 /-- The diagonal double functor is strict. -/
-@[expose] def diag : StrictPseudoDoubleFunctor D (D × D) where
+def diag : StrictPseudoDoubleFunctor D (D × D) where
   __ := (id D).prod' (id D)
   mapLoose_id _ := rfl
   mapLoose_comp _ _ := rfl
