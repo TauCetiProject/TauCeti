@@ -7,14 +7,15 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+public import TauCeti.LinearAlgebra.Determinant.SMul
 
 /-!
 # Symplectic lattices with an adjoint order action
 
 A `SymplecticOLattice O V` is a full integral lattice in a rational vector space `V`,
 stable under an action of a ring `O` with involution. Its rational alternating form is
-nondegenerate and makes the actions of `a` and `star a` adjoint. Choosing a generator
-of the Tate line identifies its integral pairing with an integer-valued pairing.
+nondegenerate and makes the actions of `a` and `star a` adjoint. Integrality of the
+rational form gives the integer-valued pairing `SymplecticOLattice.integralPairing`.
 
 The ambient-space presentation retains the rationalization explicitly:
 `Submodule.rationalizationEquiv` identifies `ℚ ⊗[ℤ] L.lattice` with `V`.
@@ -95,7 +96,9 @@ def dual : Submodule O V where
 
 /-- Membership in the dual is integrality of pairing with every lattice vector. -/
 theorem mem_dual {x : V} : x ∈ L.dual ↔
-    ∀ y ∈ L.toSubmodule, L.pairing x y ∈ (1 : Submodule ℤ ℚ) := Iff.rfl
+    ∀ y ∈ L.toSubmodule, L.pairing x y ∈ (1 : Submodule ℤ ℚ) :=
+  -- Both dual constructions retain the same carrier; restricting scalars also preserves it.
+  L.pairing.mem_dualSubmodule
 
 /-- Forgetting the order action on the dual recovers Mathlib's dual submodule. -/
 @[simp]
@@ -105,7 +108,7 @@ theorem dual_restrictScalars : L.dual.restrictScalars ℤ =
   rfl
 
 /-- The integral lattice lies in its dual. -/
-theorem le_dual : L.toSubmodule ≤ L.dual := L.integral
+theorem le_dual : L.toSubmodule ≤ L.dual := fun x hx => L.mem_dual.mpr (L.integral x hx)
 
 instance : (L.dual.restrictScalars ℤ).IsFullLattice ℚ := by
   rw [L.dual_restrictScalars]
@@ -121,7 +124,10 @@ theorem dualIndex_ne_zero : L.dualIndex ≠ 0 :=
 
 /-- The dual index is the cardinality of the discriminant module. -/
 theorem dualIndex_eq_natCard : L.dualIndex =
-    Nat.card (L.dual ⧸ L.toSubmodule.comap L.dual.subtype) := (rfl)
+    Nat.card (L.dual ⧸ L.toSubmodule.comap L.dual.subtype) :=
+  -- relIndex is the cardinality of the additive quotient by addSubgroupOf, which is comap
+  -- along the subtype. Submodule quotients use that same underlying additive quotient.
+  (rfl)
 
 /-- Index one is equivalent to self-duality of the integral lattice. -/
 @[simp]
@@ -135,9 +141,9 @@ instance : Finite (L.dual ⧸ L.toSubmodule.comap L.dual.subtype) := by
 
 /-- The integer-valued form on the lattice, with its given integral normalization. -/
 def integralPairing : LinearMap.BilinForm ℤ L.lattice :=
-  -- The inclusion here forgets the order action and uses integer submodules.
   (L.pairing.dualSubmoduleToDual L.lattice).comp
-    (Submodule.inclusion (show L.lattice ≤ L.pairing.dualSubmodule L.lattice from L.integral))
+    (Submodule.inclusion ((Submodule.restrictScalars_mono ℤ L.le_dual).trans_eq
+      L.dual_restrictScalars))
 
 /-- Extending an integral pairing value to the rationals recovers the rational form. -/
 @[simp]
@@ -188,24 +194,15 @@ theorem baseChange_tmul {R : Type*} [CommRing R] (a b : R) (x y : L.lattice) :
 theorem baseChange_isAlt (R : Type*) [CommRing R] : (L.baseChange R).IsAlt :=
   L.integralPairing_isAlt.baseChange
 
-/-- The extended order action as a unital representation on the scalar-extended lattice. -/
-def baseChangeAction (R : Type*) [CommRing R] :
-    O →+* Module.End R (R ⊗[ℤ] L.lattice) :=
-  (Module.End.baseChangeHom ℤ R L.lattice).toRingHom.comp
-    (Algebra.lsmul ℤ ℤ L.lattice).toRingHom
-
-/-- The extended order action on pure tensors. -/
-@[simp]
-theorem baseChangeAction_tmul {R : Type*} [CommRing R] (a : O) (r : R) (x : L.lattice) :
-    L.baseChangeAction R a (r ⊗ₜ[ℤ] x) = r ⊗ₜ[ℤ] (a • x) := (rfl)
-
 /-- Adjointness of the order involution is preserved over every coefficient ring. -/
 theorem baseChange_adjoint (R : Type*) [CommRing R] (a : O)
     (x y : R ⊗[ℤ] L.lattice) :
-    L.baseChange R (L.baseChangeAction R a x) y =
-      L.baseChange R x (L.baseChangeAction R (star a) y) :=
-  LinearMap.IsAdjointPair.baseChange (A := R)
-    (f := Algebra.lsmul ℤ ℤ L.lattice a) (g := Algebra.lsmul ℤ ℤ L.lattice (star a))
+    L.baseChange R (baseChangeToModuleEnd ℤ R O L.lattice a x) y =
+      L.baseChange R x (baseChangeToModuleEnd ℤ R O L.lattice (star a) y) := by
+  simp only [baseChangeToModuleEnd_apply]
+  exact LinearMap.IsAdjointPair.baseChange (A := R)
+    (f := DistribSMul.toLinearMap ℤ L.lattice a)
+    (g := DistribSMul.toLinearMap ℤ L.lattice (star a))
     (L.integralPairing_adjoint a) x y
 
 /-- Rationalizing the integral pairing recovers the original rational pairing. -/
@@ -232,7 +229,7 @@ def zero [Subsingleton V] : SymplecticOLattice O V where
 
 /-- The zero lattice has dual index one. -/
 @[simp]
-theorem zero_dualIndex [Subsingleton V] : (zero O V).dualIndex = 1 :=
+theorem dualIndex_zero [Subsingleton V] : (zero O V).dualIndex = 1 :=
   (zero O V).dualIndex_eq_one_iff.mpr (Subsingleton.elim _ _)
 
 end SymplecticOLattice

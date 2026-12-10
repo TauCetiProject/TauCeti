@@ -42,15 +42,8 @@ theorem planePairing_isAlt (d : ℤ) : (planePairing d).IsAlt := by
 theorem planePairing_nondegenerate {d : ℤ} (hd : d ≠ 0) :
     (planePairing d).Nondegenerate := by
   have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd
-  constructor
-  · intro x hx
-    have h₁ := hx (0, 1)
-    have h₂ := hx (1, 0)
-    exact Prod.ext (by simpa [hd'] using h₁) (by simpa [hd'] using h₂)
-  · intro x hx
-    have h₁ := hx (0, 1)
-    have h₂ := hx (1, 0)
-    exact Prod.ext (by simpa [hd'] using h₁) (by simpa [hd'] using h₂)
+  constructor <;> intro x hx <;>
+    exact Prod.ext (by simpa [hd'] using hx (0, 1)) (by simpa [hd'] using hx (1, 0))
 
 /-- The standard integral lattice with alternating weight `d ≠ 0`. -/
 def plane (d : ℤ) (hd : d ≠ 0) : SymplecticOLattice ℤ (ℚ × ℚ) where
@@ -72,11 +65,12 @@ def plane (d : ℤ) (hd : d ≠ 0) : SymplecticOLattice ℤ (ℚ × ℚ) where
     exact Submodule.mem_one.mpr ⟨d * (a * e - b * c), by simp [← ha, ← hb, ← hc, ← he]⟩
   adjoint := by
     intro a x y
-    simp [mul_sub]
+    simp only [planePairing_apply, Prod.smul_fst, Prod.smul_snd, star_trivial]
+    simp only [zsmul_eq_mul]
     ring
 
 @[simp]
-theorem plane_pairing (d : ℤ) (hd : d ≠ 0) : (plane d hd).pairing = planePairing d := (rfl)
+theorem pairing_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).pairing = planePairing d := (rfl)
 
 @[simp]
 theorem mem_plane {d : ℤ} {hd : d ≠ 0} {x : ℚ × ℚ} :
@@ -107,13 +101,13 @@ theorem mem_plane_dual {d : ℤ} {hd : d ≠ 0} {x : ℚ × ℚ} :
 
 /-- The principal symplectic plane is self-dual. -/
 @[simp]
-theorem plane_one_dual : (plane 1 one_ne_zero).dual = (plane 1 one_ne_zero).toSubmodule := by
+theorem dual_plane_one : (plane 1 one_ne_zero).dual = (plane 1 one_ne_zero).toSubmodule := by
   ext x
   simp only [mem_plane_dual, mem_plane, Int.cast_one, one_mul]
 
 /-- The principal symplectic plane has dual index one. -/
 @[simp]
-theorem plane_one_dualIndex : (plane 1 one_ne_zero).dualIndex = 1 :=
-  (plane 1 one_ne_zero).dualIndex_eq_one_iff.mpr plane_one_dual
+theorem dualIndex_plane_one : (plane 1 one_ne_zero).dualIndex = 1 :=
+  (plane 1 one_ne_zero).dualIndex_eq_one_iff.mpr dual_plane_one
 
 end TauCeti.SymplecticOLattice
