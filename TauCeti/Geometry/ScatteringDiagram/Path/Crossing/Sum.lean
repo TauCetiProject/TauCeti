@@ -38,6 +38,14 @@ crossing and repeated visit. Positive normal velocity contributes the negative c
 def wallCrossingSum (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) : E :=
   (p.wallPathProduct ν (Multiplicative.ofAdd ∘ c) (fun _ _ _ => Commute.all _ _)).toAdd
 
+/-- Additive crossing sums are wall path products with labels in the multiplicative copy of
+the coefficient group. -/
+theorem wallCrossingSum_eq_toAdd_wallPathProduct (p : AdmissiblePLPath x y)
+    (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) :
+    p.wallCrossingSum ν c =
+      (p.wallPathProduct ν (Multiplicative.ofAdd ∘ c) (fun _ _ _ => Commute.all _ _)).toAdd :=
+  (rfl)
+
 /-- The crossing sum can be computed over the flattened signed event list in reverse traversal
 order. -/
 theorem wallCrossingSum_eq_sum_flatMap (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ)
