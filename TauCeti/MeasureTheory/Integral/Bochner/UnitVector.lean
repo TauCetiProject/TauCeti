@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 
 If `U` takes each value in `Fin N` with mass `N⁻¹`, then the integral of
 the unit vector `e_U` of `ℓ¹` is the uniform distribution `N⁻¹ ∑_{i < N} eᵢ` on the first `N`
-coordinates (`TauCeti.integral_lp_single_of_measure_preimage_singleton`), a special case of
+coordinates (`Measurable.integral_lp_single_of_measure_preimage_singleton`), a special case of
 `MeasureTheory.integral_comp_eq_sum_measureReal_preimage_singleton`.
 -/
 
@@ -23,7 +23,7 @@ public section
 open MeasureTheory Finset
 open scoped ENNReal
 
-namespace TauCeti
+namespace Measurable
 
 /-- The expectation of the unit vector at a uniformly distributed label is the uniform
 distribution on the first `N` coordinates. The law of `U` makes the measure finite, so this is
@@ -45,4 +45,4 @@ theorem integral_lp_single_of_measure_preimage_singleton {Ω : Type*} {m₀ : Me
   simp_rw [measureReal_def, hlaw, ENNReal.toReal_inv, ENNReal.toReal_natCast]
   rw [← smul_sum, Fin.sum_univ_eq_sum_range (fun i => lp.single 1 i (1 : ℝ))]
 
-end TauCeti
+end Measurable

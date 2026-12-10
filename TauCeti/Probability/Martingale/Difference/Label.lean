@@ -40,9 +40,10 @@ to the lower bound `(2 - 2 / N) K` for the conditional difference projection on 
   differences of the labelled inputs, pointwise.
 * `MeasureTheory.Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq`: their mixed
   `Lʳ(ℓ¹)` norms.
-* `TauCeti.exists_eLpNorm_sum_eNorm_condExp_sub_eq`: for every scalar test on a probability space
-  there are a probability measure on `Ω × (ℕ → Fin N)`, a filtration and `ℓ¹`-valued inputs
-  satisfying both identities, with the conditional differences taken between consecutive levels.
+* `MeasureTheory.Filtration.exists_eLpNorm_sum_eNorm_condExp_sub_eq`: for every scalar test on a
+  probability space there are a probability measure on `Ω × (ℕ → Fin N)`, a filtration and
+  `ℓ¹`-valued inputs satisfying both identities, with the conditional differences taken between
+  consecutive levels.
 * `TauCeti.exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp`: no bound below `2` holds for the
   conditional difference projection on `L¹(ℓ¹)`.
 
@@ -90,11 +91,11 @@ theorem ae_sum_eNorm_condExp_interleave_lp_single_sub_eq {s : Finset ℕ}
     rw [hu']
     have hUj : Measurable[𝓛 j] fun x => (U j x : ℕ) := Measurable.of_discrete.comp (hU j hj)
     filter_upwards [condExp_interleave_sub_ae_eq hℬ (hℱ j hj) hind (ha j hj) (hai j hj)
-      (TauCeti.stronglyMeasurable_lp_single (p := 1) hUj (1 : ℝ)).aestronglyMeasurable
-      (TauCeti.memLp_top_lp_single (p := 1) (hUj.mono (h𝓛 j) le_rfl) (1 : ℝ))] with ω hω
+      (hUj.stronglyMeasurable_lp_single (p := 1) (1 : ℝ)).aestronglyMeasurable
+      ((hUj.mono (h𝓛 j) le_rfl).memLp_top_lp_single (p := 1) (1 : ℝ))] with ω hω
     simp only [Pi.sub_apply] at hω
-    rw [hω, TauCeti.integral_lp_single_of_measure_preimage_singleton
-      ((hU j hj).mono (h𝓛 j) le_rfl) (hlaw j hj),
+    rw [hω, ((hU j hj).mono (h𝓛 j) le_rfl).integral_lp_single_of_measure_preimage_singleton
+      (hlaw j hj),
       TauCeti.eNorm_smul_lp_single_sub_smul_sum_lp_single (U j ω).isLt]
   filter_upwards [(Filter.eventually_all_finset s).2 hstep] with ω hω
   rw [mul_sum]
@@ -119,14 +120,9 @@ theorem eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq {s : Finset ℕ}
   exact eLpNorm_const_mul_ennreal
     (Finset.aemeasurable_fun_sum s fun j _ => integrable_condExp.1.eNorm).aestronglyMeasurable
 
-end MeasureTheory.Filtration
-
-namespace TauCeti
-
-variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
-
 /-! ### Realizing the labels on a product space -/
 
+open TauCeti in
 /-- **Every scalar test transfers to a labelled test.** Let `ℱ` be a filtration on a probability
 space and `a j` integrable real functions. Then there are a probability measure `μ'` on
 `Ω × (ℕ → Fin N)`, a filtration `𝒢` and integrable `ℓ¹`-valued inputs `vₙ` such that, for every
@@ -172,7 +168,7 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
     a j x.1 • lp.single 1 (x.2 j : ℕ) 1
   have hint (j : ℕ) : Integrable (u j) μ' :=
     (hfst.integrable_comp_of_integrable (hai j)).smul_of_top_left
-      (memLp_top_lp_single (Measurable.of_discrete.comp (by fun_prop)) 1)
+      ((Measurable.of_discrete.comp (by fun_prop)).memLp_top_lp_single 1)
   let v (n : ℕ) : Ω × (ℕ → Fin N) → lp (fun _ : ℕ => ℝ) 1 := if Even n then u (n / 2) else 0
   have hv_even (j : ℕ) : v (2 * j) = u j := by simp [v]
   have hv_odd (j : ℕ) : v (2 * j + 1) = 0 := by simp [v]
@@ -198,6 +194,10 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
     rw [eLpNorm_sum_eNorm_smul_of_eNorm_eq_one (fun j (x : Ω × (ℕ → Fin N)) => a j x.1)
       fun j _ => .of_forall fun x => by simp,
       ← eLpNorm_comp_measurePreserving (by fun_prop) hfst, Function.comp_def]
+
+end MeasureTheory.Filtration
+
+namespace TauCeti
 
 /-- **The factor `2` of the conditional difference projection on `L¹(ℓ¹)` is sharp.** For every
 `C < 2` there are a probability measure `μ` on some `Fin N`, a filtration and an integrable
@@ -230,7 +230,7 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp {C : ℝ≥0∞} (hC :
     (fun _ => inferInstance) fun _ => le_rfl
   let u : Fin (N + 1) → lp (fun _ : ℕ => ℝ) 1 := fun x => lp.single 1 (x : ℕ) 1
   have hU : Measurable fun x : Fin (N + 1) => (x : ℕ) := Measurable.of_discrete
-  have hu : Integrable u μ := (memLp_top_lp_single hU (1 : ℝ)).integrable le_top
+  have hu : Integrable u μ := (hU.memLp_top_lp_single (1 : ℝ)).integrable le_top
   have h𝒢₀ : 𝒢 0 = ⊥ := le_bot_iff.1 (Filtration.interleave_le_iff (n := 0).2
     ⟨(Filtration.const_apply _).le, fun i hi => absurd hi (by omega)⟩)
   have h𝒢₁ : 𝒢 1 = (inferInstance : MeasurableSpace (Fin (N + 1))) :=
@@ -240,8 +240,8 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp {C : ℝ≥0∞} (hC :
   -- At level `1` the label is known; at level `0` only its mean `N⁻¹ ∑ eᵢ` is.
   have hdiff (x : Fin (N + 1)) : ‖μ[u | 𝒢 1] x - μ[u | 𝒢 0] x‖ₑ =
       ENNReal.ofReal (2 - 2 / ((N + 1 : ℕ) : ℝ)) := by
-    rw [h𝒢₁, condExp_of_stronglyMeasurable le_rfl (stronglyMeasurable_lp_single hU 1) hu, h𝒢₀,
-      condExp_bot, integral_lp_single_of_measure_preimage_singleton (U := fun x => x)
+    rw [h𝒢₁, condExp_of_stronglyMeasurable le_rfl (hU.stronglyMeasurable_lp_single 1) hu, h𝒢₀,
+      condExp_bot, Measurable.integral_lp_single_of_measure_preimage_singleton (U := fun x => x)
         measurable_id hlaw, ← ofReal_norm, norm_lp_single_sub_smul_sum_lp_single x.isLt]
   refine ⟨N + 1, μ, 𝒢, u, inferInstance, hu, ?_⟩
   simp only [hdiff, u, eNorm_lp_single, eNorm_one]
