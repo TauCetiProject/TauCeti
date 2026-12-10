@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.ThetaLift.TranslationCoefficients
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
@@ -28,7 +27,7 @@ The budget is that of `New.Data.IsChainDatum.exists_isWeakChainDatum_compositeLi
 
 public section
 
-open Finsupp NumberField Real TauCeti.ThetaLift
+open Finsupp NumberField Real
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
@@ -74,10 +73,10 @@ private theorem translation_log_budget {n : ℕ} (hn : n ≤ 2 * (r + 1 - m + m 
     _ ≤ 96 * (x : ℝ) ^ 29 := by
       have := pow_le_pow_right₀ (by linarith : 1 ≤ (x : ℝ)) (by decide : 28 ≤ (29 : ℕ))
       linarith
-    _ ≤ (x : ℝ) ^ 31 := by
-      rw [show (31 : ℕ) = 2 + 29 by decide, pow_add]
+    _ ≤ (x : ℝ) ^ 2 * (x : ℝ) ^ 29 := by
       gcongr
       nlinarith only [sq_nonneg ((x : ℝ) - 64), hx]
+    _ = (x : ℝ) ^ 31 := by ring
     _ ≤ _ := pow_le_pow_right₀ (by linarith) (by decide)
 
 /-- The total coefficient mass of `gluedTranslationCoeffs s z c` after applying `σ` is at most
@@ -91,7 +90,7 @@ theorem sum_norm_gluedTranslationCoeffs_le_exp {J X A B : Type*} [Add X]
     (s : Finset J) (z : J → X) (c : X →₀ A) (σ : A →+ B)
     (hs : s.card ≤ D.N ^ (f * (m / 2) * n))
     (hc : (c.sum fun _ a ↦ ‖σ a‖) ≤ ((M : ℕ) : ℝ) ^ (3 * f * m * n ^ 2)) :
-    ((gluedTranslationCoeffs s z c).sum fun _ a ↦ ‖σ a‖) ≤ exp ((x : ℝ) ^ 60) := by
+    ((s.gluedTranslationCoeffs z c).sum fun _ a ↦ ‖σ a‖) ≤ exp ((x : ℝ) ^ 60) := by
   let ν := f * (m / 2) * n
   let μ := 3 * f * m * n ^ 2
   have hM : 0 < (M : ℕ) := Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos
@@ -99,8 +98,8 @@ theorem sum_norm_gluedTranslationCoeffs_le_exp {J X A B : Type*} [Add X]
   have hN : (0 : ℝ) < D.N := Nat.cast_pos.mpr D.prime_N.pos
   calc
     _ ≤ (s.card : ℝ) * c.sum fun _ a ↦ ‖σ a‖ := by
-      have h := sum_norm_gluedTranslationCoeffs_le s z (mapRange σ σ.map_zero c)
-      rw [← mapRange_gluedTranslationCoeffs, sum_mapRange_index (fun _ ↦ norm_zero),
+      have h := s.sum_norm_gluedTranslationCoeffs_le z (mapRange σ σ.map_zero c)
+      rw [← Finset.mapRange_gluedTranslationCoeffs, sum_mapRange_index (fun _ ↦ norm_zero),
         sum_mapRange_index (fun _ ↦ norm_zero)] at h
       exact h
     _ ≤ (D.N : ℝ) ^ ν * ((M : ℕ) : ℝ) ^ μ :=

@@ -214,6 +214,18 @@ theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
       le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
     _ ≤ _ := D.d_mul_q₁_le_pow_twelve
 
+/-- The two auxiliary primes together cost at most `22 * log b` on the logarithmic scale. -/
+theorem log_auxiliaryModulus_le (D : AdmissibleData P vacuumBound x) :
+    log ((D.p₀ * D.p₁ : ℕ) : ℝ) ≤ 22 * log (D.b : ℝ) := by
+  rw [Nat.cast_mul]
+  have h₀ : (D.p₀ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₀_mem.2
+  have h₁ : (D.p₁ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₁_mem.2
+  calc
+    _ ≤ log ((D.b : ℝ) ^ 11 * (D.b : ℝ) ^ 11) :=
+      log_le_log (by exact_mod_cast Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
+        (mul_le_mul h₀ h₁ (by positivity) (by positivity))
+    _ = 22 * log (D.b : ℝ) := by rw [← pow_add, log_pow]; norm_num
+
 /-- The first auxiliary prime is congruent to one modulo the host splitting modulus. -/
 theorem p₀_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
     D.p₀ ≡ 1 [MOD P.q₂ (22 * D.e)] :=

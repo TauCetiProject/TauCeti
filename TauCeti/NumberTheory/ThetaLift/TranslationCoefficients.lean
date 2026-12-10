@@ -24,7 +24,7 @@ This is the coefficient collection in
 
 public section
 
-namespace TauCeti.ThetaLift
+namespace Finset
 
 open Finsupp
 
@@ -55,13 +55,10 @@ theorem exists_add_eq_of_mem_support_gluedTranslationCoeffs {J X A : Type*} [Add
     (hx : x ∈ (gluedTranslationCoeffs s z c).support) :
     ∃ j ∈ s, ∃ t ∈ c.support, t + z j = x := by
   classical
-  by_contra! h
-  rw [mem_support_iff, gluedTranslationCoeffs, Finset.sum_apply'] at hx
-  refine hx (Finset.sum_eq_zero fun j hj ↦ ?_)
-  apply notMem_support_iff.mp
-  intro hjx
+  rw [gluedTranslationCoeffs_def] at hx
+  obtain ⟨j, hj, hjx⟩ := mem_support_finsetSum x hx
   obtain ⟨t, ht, htx⟩ := Finset.mem_image.mp (mapDomain_support hjx)
-  exact h j hj t ht htx
+  exact ⟨j, hj, t, ht, htx⟩
 
 /-- Applying the collected coefficients to any family of vectors gives the sum of the shifted
 linear combinations. In particular this applies to the family of plain vacuum tensors, without
@@ -94,4 +91,4 @@ theorem sum_norm_gluedTranslationCoeffs_le {J X A : Type*} [Add X] [SeminormedAd
   rw [← nsmul_eq_mul, ← Finset.sum_const]
   exact Finset.sum_le_sum fun j _ ↦ sum_norm_mapDomain_le _ _
 
-end TauCeti.ThetaLift
+end Finset
