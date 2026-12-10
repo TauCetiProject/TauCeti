@@ -177,8 +177,8 @@ theorem isLambdaSubring_mvPolynomial_symmetricSubalgebra :
   intro e
   rw [← coe_mvPolynomialRename, PreLambdaHom.map_lambda, coe_mvPolynomialRename, hp e]
 
-/-- **The λ-operations multiply degrees**: `λⁿ p` has total degree at most `n` times that of `p`,
-since `λⁿ (c xˢ) = (c choose n) x^(n s)` and `λⁿ` of a sum is a sum of products
+/-- **`λⁿ` multiplies a total-degree bound by `n`**: `λⁿ p` has total degree at most `n` times
+that of `p`, since `λⁿ (c xˢ) = (c choose n) x^(n s)` and `λⁿ` of a sum is a sum of products
 `λ^(n₁) (c₁ x^(s₁)) ⋯ λ^(nₖ) (cₖ x^(sₖ))` with `n₁ + ⋯ + nₖ = n`. -/
 theorem totalDegree_mvPolynomial_lambda_le (n : ℕ) (p : MvPolynomial σ ℤ) :
     ((mvPolynomial σ).lambda n p).totalDegree ≤ n * p.totalDegree := by
