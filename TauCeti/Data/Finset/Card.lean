@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Fintype.Powerset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Density
@@ -35,9 +34,6 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
 * `Finset.card_inter_insert_erase`: exchanging `a ∈ t` for `b ∉ t` changes `#(s ∩ t)` by `+1` if
   `b ∈ s` and by `-1` if `a ∈ s`.
-* `Finset.card_filter_exists_eq_insert_erase`: for a `k`-subset `t`, `A ⊆ t` and `B` disjoint
-  from `t`, exactly `#A * #B` of the `k`-subsets arise from `t` by exchanging an element of `A`
-  for an element of `B`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
@@ -124,39 +120,6 @@ theorem card_inter_insert_erase (s : Finset ι) {t : Finset ι} {a b : ι} (ha :
     · exact card_erase_add_one (mem_inter.2 ⟨has, ha⟩)
     · rw [erase_eq_of_notMem fun h ↦ has (mem_inter.1 h).1, add_zero]
   omega
-
-/-- **Counting exchanges.** For a `k`-subset `t`, a set `A ⊆ t` and a set `B` disjoint from `t`,
-exactly `#A * #B` of the `k`-subsets of `ι` arise from `t` by exchanging an element of `A` for an
-element of `B`. -/
-theorem card_filter_exists_eq_insert_erase [Fintype ι] {k : ℕ} (t : {s : Finset ι | s.card = k})
-    {A B : Finset ι} (hA : A ⊆ t) (hB : Disjoint B t) :
-    #{u : {s : Finset ι | s.card = k} | ∃ a ∈ A, ∃ b ∈ B,
-      (u : Finset ι) = insert b ((t : Finset ι).erase a)} = #A * #B := by
-  have ht : #(t : Finset ι) = k := t.property
-  rw [← card_product]
-  symm
-  refine card_bij (fun p hp ↦ ⟨insert p.2 ((t : Finset ι).erase p.1),
-      (card_insert_erase (hA (mem_product.1 hp).1)
-        (disjoint_left.1 hB (mem_product.1 hp).2)).trans ht⟩)
-    (fun p hp ↦ ?_) (fun p hp q hq h ↦ ?_) (fun u hu ↦ ?_)
-  · rw [mem_product] at hp
-    exact mem_filter.2 ⟨mem_univ _, _, hp.1, _, hp.2, rfl⟩
-  · rw [mem_product] at hp hq
-    have h' : insert p.2 ((t : Finset ι).erase p.1) = insert q.2 ((t : Finset ι).erase q.1) :=
-      congrArg Subtype.val h
-    have hpt := disjoint_left.1 hB hp.2
-    have hqt := disjoint_left.1 hB hq.2
-    have hb : p.2 = q.2 := by
-      have := h' ▸ mem_insert_self p.2 _
-      grind
-    have ha : p.1 = q.1 := by
-      by_contra hne
-      have := h' ▸ (mem_insert_of_mem (mem_erase.2 ⟨fun h ↦ hne h.symm, hA hq.1⟩) :
-        q.1 ∈ insert p.2 ((t : Finset ι).erase p.1))
-      grind
-    exact Prod.ext ha hb
-  · obtain ⟨a, ha, b, hb, h⟩ := (mem_filter.1 hu).2
-    exact ⟨(a, b), mem_product.2 ⟨ha, hb⟩, Subtype.ext h.symm⟩
 
 /-- Downward induction on `S ⊆ T`: a property holding at `T`, and passing from `S ∪ {a}` to `S`,
 holds for every `S ⊆ T`. -/
