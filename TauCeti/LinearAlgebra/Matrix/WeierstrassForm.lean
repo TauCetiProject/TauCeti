@@ -42,6 +42,8 @@ has rank `q` when the coefficient ring is nontrivial.
 ## Main definitions
 
 * `TauCeti.WeierstrassForm B A`: the data of a Weierstrass form of the pencil `λ B + A`.
+* `TauCeti.WeierstrassForm.transpose`: the Weierstrass form of the transposed pencil
+  `λ Bᵀ + Aᵀ` obtained by transposing everything.
 
 ## Main results
 
@@ -156,6 +158,31 @@ theorem nonempty_weierstrassForm [Field K] {B A : Matrix (Fin n) (Fin n) K}
 namespace WeierstrassForm
 
 variable [CommRing K] {B A : Matrix (Fin n) (Fin n) K} (W : WeierstrassForm B A)
+
+/-- The *transposed Weierstrass form*: a Weierstrass form of `λ B + A` gives one of the transposed
+pencil `λ Bᵀ + Aᵀ`, with transformations `Qᵀ`, `Pᵀ` and blocks `Cᵀ`, `Nᵀ`. -/
+@[expose, simps]
+def transpose : WeierstrassForm Bᵀ Aᵀ where
+  r := W.r
+  q := W.q
+  e := W.e
+  P := W.Qᵀ
+  Q := W.Pᵀ
+  C := W.Cᵀ
+  N := W.Nᵀ
+  isUnit_det_P := by simpa only [det_transpose] using W.isUnit_det_Q
+  isUnit_det_Q := by simpa only [det_transpose] using W.isUnit_det_P
+  isNilpotent_N := by
+    obtain ⟨k, hk⟩ := W.isNilpotent_N
+    exact ⟨k, by rw [← transpose_pow, hk, transpose_zero]⟩
+  eq_B := by
+    rw [show W.Qᵀ * Bᵀ * W.Pᵀ = (W.P * B * W.Q)ᵀ by simp only [transpose_mul, Matrix.mul_assoc],
+      W.eq_B, transpose_reindex, fromBlocks_transpose]
+    simp
+  eq_A := by
+    rw [show W.Qᵀ * Aᵀ * W.Pᵀ = (W.P * A * W.Q)ᵀ by simp only [transpose_mul, Matrix.mul_assoc],
+      W.eq_A, transpose_reindex, fromBlocks_transpose]
+    simp
 
 /-! ### The pencil in the coordinates of a Weierstrass form
 
