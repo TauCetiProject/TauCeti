@@ -21,51 +21,64 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.Shimura.PureDatum
+namespace TauCeti
 
 noncomputable section
+
+/-- The coordinate coalgebra of a rational torus is cocommutative. -/
+local instance (T : TorusCommHopfAlgCat ℚ) : Coalgebra.IsCocomm ℚ T.obj.obj :=
+  torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
 
 variable (T : TorusCommHopfAlgCat ℚ)
   (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
 
 /-- The Deligne torus homomorphism projected to a torus's center quotient satisfies SV2. -/
-theorem isCartanInvolutionAtI_torusCenterQuotient :
+theorem DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp :
     DeligneTorus.IsCartanInvolutionAtI
       (CommHopfAlgCat.baseChangeMap T.property.reductive.centerQuotientι ≫ h) := by
-  let _ := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
   apply DeligneTorus.IsCartanInvolutionAtI.of_augmentation_eq_bot
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation,
     T.property.reductive.augmentation_centerQuotient_eq_bot, CommHopfAlgCat.baseChangeHopfIdeal_bot]
+
+namespace Shimura
+
+/-- The center quotient of a torus has no nontrivial rational quotients, so SV3 holds. -/
+theorem IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp :
+    IsNontrivialOnRationalQuotients
+      (CommHopfAlgCat.baseChangeMap T.property.reductive.centerQuotientι ≫ h) :=
+  of_augmentation_eq_bot T.property.reductive.augmentation_centerQuotient_eq_bot
+
+namespace PureDatum
 
 /-- The pure Shimura datum of a rational torus and an algebraic Deligne torus homomorphism. -/
 -- The underlying point homomorphisms have the given torus as their target.
 @[expose, simps! G X]
 def ofTorus : PureDatum :=
-  let _ := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
-  let r := T.property.reductive
-  ofHom ⟨T.obj, r⟩ h (DeligneTorus.hasShimuraAdjointHodgeTypes_of_isCocomm h)
-    (isCartanInvolutionAtI_torusCenterQuotient T h)
-    (IsNontrivialOnRationalQuotients.of_augmentation_eq_bot r.augmentation_centerQuotient_eq_bot)
+  ofHom ⟨T.obj, T.property.reductive⟩ h (DeligneTorus.hasShimuraAdjointHodgeTypes_of_isCocomm h)
+    (DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp T h)
+    (IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp T h)
+
+/-- The defining Deligne torus homomorphism is a point of the torus datum. -/
+def ofTorus.point : (ofTorus T h).Point := by
+  unfold ofTorus
+  exact ofHom.point _ _ _ _ _
 
 /-- The point type of a torus datum has its defining homomorphism as its sole element. -/
 instance : Unique (ofTorus T h).Point where
-  default :=
-    let _ := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
-    let r := T.property.reductive
-    ofHom.point ⟨T.obj, r⟩ h (DeligneTorus.hasShimuraAdjointHodgeTypes_of_isCocomm h)
-      (isCartanInvolutionAtI_torusCenterQuotient T h)
-      (IsNontrivialOnRationalQuotients.of_augmentation_eq_bot r.augmentation_centerQuotient_eq_bot)
-  uniq x := by
-    let _ := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
-    exact (ShimuraData.ConjugacyClass.subsingleton_orbit
-      (ShimuraData.ConjugacyClass.ofHom h)).elim x _
+  default := ofTorus.point T h
+  uniq x := (ShimuraData.ConjugacyClass.subsingleton_orbit
+    (ShimuraData.ConjugacyClass.ofHom h)).elim x _
 
 /-- The unique point of the torus datum is its defining homomorphism. -/
 @[simp]
 theorem coe_point_ofTorus (x : (ofTorus T h).Point) : x.val = h := by
-  simpa only [default, ofHom.coe_point] using
-    congrArg (fun y : (ofTorus T h).Point ↦ y.val) (Unique.uniq inferInstance x)
+  rw [Subsingleton.elim x (ofTorus.point T h)]
+  exact ofHom.coe_point _ _ _ _ _
+
+end PureDatum
+
+end Shimura
 
 end
 
-end TauCeti.Shimura.PureDatum
+end TauCeti

@@ -79,13 +79,9 @@ theorem IsNontrivialOnRationalQuotients.innerConjugationIso_iff
   let t : CommHopfAlgCat.baseChange (K := ℝ) Q.obj ⟶ S₀ :=
     CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S₀).comp
       (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q.obj)))
-  have ht : p • t = t := by
-    rw [CommHopfAlgCat.smul_hom_def]
-    apply CommHopfAlgCat.hom_ext
-    ext x
-    simp [t, Bialgebra.counitBialgHom_apply]
-  exact not_congr ⟨fun e ↦ (MulAction.injective p) (e.trans ht.symm),
-    fun e ↦ (congrArg (p • ·) e).trans ht⟩
+  have ht : p • t = t := CommHopfAlgCat.smul_hom_unit_comp_counit p
+  simpa only [ht] using ((MulAction.injective p).ne_iff :
+    p • (CommHopfAlgCat.baseChangeMap f ≫ h) ≠ p • t ↔ _)
 
 /-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
 theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot

@@ -44,6 +44,18 @@ theorem smul_hom_def (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R 
     (h : H ⟶ L) : g • h = (H.innerConjugationIso g).hom ≫ h :=
   (rfl)
 
+/-- Conjugation fixes the trivial affine group homomorphism. -/
+-- Match the trivial homomorphism before `ofHom_comp` expands it into two arrows.
+@[simp↓]
+theorem smul_hom_unit_comp_counit
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    g • ofHom ((Bialgebra.unitBialgHom R L).comp (Bialgebra.counitBialgHom R H)) =
+      ofHom ((Bialgebra.unitBialgHom R L).comp (Bialgebra.counitBialgHom R H)) := by
+  rw [smul_hom_def]
+  apply hom_ext
+  ext x
+  simp [Bialgebra.counitBialgHom_apply]
+
 /-- Evaluation of a conjugated algebraic homomorphism on any algebra of points. -/
 theorem Hom.mapDomain_smul_apply (h : H ⟶ L)
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
