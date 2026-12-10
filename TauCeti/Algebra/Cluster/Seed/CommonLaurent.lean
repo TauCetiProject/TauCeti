@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.UpperBound.Invariance
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import TauCeti.Algebra.Cluster.Seed.CentralPrincipalExtension
-import TauCeti.Algebra.Cluster.Seed.Specialization
+import TauCeti.Algebra.Cluster.Seed.Specialization.Basic
 
 /-!
 # The rank-free common Laurent phenomenon
@@ -128,5 +129,39 @@ theorem exists_laurentExpansion (s : Seed c row u D)
   (s.existsUnique_monomial_laurentExpansion ht fun k ↦ by
     rw [Finsupp.single_apply]
     split <;> decide).exists
+
+/-- Every cluster algebra of a seed in a division ring is contained in its upper cluster
+algebra with all frozen coordinates inverted. -/
+theorem clusterAlgebra_le_upperClusterAlgebra (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.clusterAlgebra S ≤ s.upperClusterAlgebra Set.univ := by
+  refine (s.clusterAlgebra_mono (Set.subset_univ S)).trans ?_
+  rw [s.clusterAlgebra_le_upperClusterAlgebra_iff Set.univ]
+  intro t ht x hx
+  obtain ⟨v, hv, k, rfl⟩ := mem_clusterVariables_iff.mp hx
+  exact (ht.symm.trans hv).coordinate_mem_chartAlgebra (row k)
+
+/-- Every cluster algebra of a seed in a division ring is contained in every reachable chart
+algebra with all frozen coordinates inverted. -/
+theorem clusterAlgebra_le_chartAlgebra (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) {t : Seed c row u D} (ht : s.Reachable t) :
+    s.clusterAlgebra S ≤ t.chartAlgebra Set.univ :=
+  (s.clusterAlgebra_le_upperClusterAlgebra S).trans
+    (s.upperClusterAlgebra_le_chartAlgebra ht Set.univ)
+
+/-- Under full column rank, the upper cluster algebra with all frozen coordinates inverted
+agrees with the one-step upper bound. -/
+theorem upperClusterAlgebra_eq_upperBound (s : Seed c row u D)
+    (hrank : LinearIndependent ℚ (s.state.exchange.matrix.map (Int.castRingHom ℚ)).col) :
+    s.upperClusterAlgebra Set.univ = s.upperBound Set.univ := by
+  rw [upperClusterAlgebra_def, s.upperBound_eq_iInf_chartAlgebra_reachable hrank]
+
+/-- Every cluster algebra of a seed in a division ring is contained in the range of its
+initial based chart. -/
+theorem clusterAlgebra_le_range (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.clusterAlgebra S ≤ s.chart.eval.range := by
+  rw [← chartAlgebra_univ_eq_range]
+  exact s.clusterAlgebra_le_chartAlgebra S (.refl s)
 
 end TauCeti.Seed
