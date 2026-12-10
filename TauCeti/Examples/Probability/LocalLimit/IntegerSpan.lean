@@ -16,6 +16,8 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
   the coset `1 + 2ℤ` and on the same coset written `-1 + 2ℤ`. It has no maximal span `1`, for any
   offset.
 * The uniform law on `{0, 2, 3}` has maximal span `1` on `ℤ`.
+* A law carried by the odd integers with atoms at `1` and `3`, such as the law of the first time
+  at which the simple random walk reaches `1`, has maximal span `2` on `1 + 2ℤ`.
 -/
 
 open MeasureTheory Measure ProbabilityTheory TauCeti.Probability unitInterval
@@ -46,5 +48,12 @@ example : (uniformOn ({0, 2, 3} : Set ℤ)).HasMaximalSpan 0 1 :=
     hasMaximalSpanOne_of_measure_singleton_ne_zero_of_measure_singleton_add_one_ne_zero (k := 2)
       (by simp [uniformOn_eq_zero_iff (Set.toFinite _)])
       (by norm_num [uniformOn_eq_zero_iff (Set.toFinite _)])
+
+/-- A law carried by the odd integers with atoms at `1` and `3` has maximal span `2` on
+`1 + 2ℤ`. -/
+example {μ : Measure ℤ} (hodd : μ {k : ℤ | ¬ (2 : ℤ) ∣ k - 1} = 0) (h₁ : μ {1} ≠ 0)
+    (h₃ : μ {3} ≠ 0) : μ.HasMaximalSpan 1 2 :=
+  hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero (k := 1) two_pos
+    (by exact_mod_cast hodd) h₁ (by rwa [show (1 : ℤ) + ((2 : ℕ) : ℤ) = 3 by norm_num])
 
 end TauCeti.Examples.IntegerSpan

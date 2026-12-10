@@ -60,23 +60,18 @@ namespace MeasureTheory.Measure
 
 variable {μ : Measure ℤ} {b c c' : ℤ} {d d' : ℕ}
 
-/-- If a coset `b + hℤ` carries `μ`, then every atom of `μ` lies in `b + hℤ`. -/
-theorem dvd_sub_of_measure_setOfPred_not_dvd_sub_eq_zero {h k : ℤ}
-    (hb : μ {j : ℤ | ¬ h ∣ j - b} = 0) (hk : μ {k} ≠ 0) : h ∣ k - b :=
-  ae_iff_of_countable.1 (ae_iff.2 hb) k hk
-
 /-- If a coset `b + hℤ` carries `μ`, then the differences of atoms of `μ` generate a subgroup of
 `hℤ`. -/
 theorem closure_sub_le_zmultiples_of_measure_setOfPred_not_dvd_sub_eq_zero {h : ℤ}
     (hb : μ {k : ℤ | ¬ h ∣ k - b} = 0) :
     AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
       AddSubgroup.zmultiples h := by
+  -- Every atom lies in `b + hℤ`.
+  have hdvd := ae_iff_of_countable.1 (ae_iff.2 hb)
   rw [AddSubgroup.closure_le]
   rintro _ ⟨k, hk, l, hl, rfl⟩
   rw [SetLike.mem_coe, Int.mem_zmultiples_iff]
-  simpa only [sub_sub_sub_cancel_right] using
-    dvd_sub (dvd_sub_of_measure_setOfPred_not_dvd_sub_eq_zero hb hk)
-      (dvd_sub_of_measure_setOfPred_not_dvd_sub_eq_zero hb hl)
+  simpa only [sub_sub_sub_cancel_right] using dvd_sub (hdvd k hk) (hdvd l hl)
 
 /-- If the differences of atoms of `μ` generate a subgroup of `hℤ`, then the coset `a + hℤ`
 through any atom `a` of `μ` carries `μ`. -/
@@ -106,7 +101,7 @@ structure HasMaximalSpan (μ : Measure ℤ) (c : ℤ) (d : ℕ) : Prop where
 theorem HasMaximalSpan.dvd_sub_of_measure_singleton_ne_zero {k : ℤ} (hμ : μ.HasMaximalSpan c d)
     (hk : μ {k} ≠ 0) :
     (d : ℤ) ∣ k - c :=
-  dvd_sub_of_measure_setOfPred_not_dvd_sub_eq_zero hμ.measure_setOfPred_not_dvd_sub_eq_zero hk
+  ae_iff_of_countable.1 (ae_iff.2 hμ.measure_setOfPred_not_dvd_sub_eq_zero) k hk
 
 /-- The zero measure has no maximal span. -/
 theorem HasMaximalSpan.ne_zero (hμ : μ.HasMaximalSpan c d) : μ ≠ 0 := by
@@ -174,7 +169,7 @@ theorem HasMaximalSpan.span_eq (hμ : μ.HasMaximalSpan c d) (hμ' : μ.HasMaxim
     (by exact_mod_cast Int.zmultiples_le_zmultiples_iff.1 e.le)
 
 /-- **The offset is unique modulo the span.** If `μ` has maximal span `d` on `c + dℤ`, then it has
-maximal span `d'` on `c' + d'ℤ` if and only if `d' = d` and `c' ≡ c [ZMOD d]`. -/
+maximal span `d'` on `c' + d'ℤ` if and only if `d' = d` and `d` divides `c' - c`. -/
 theorem HasMaximalSpan.hasMaximalSpan_iff_eq_and_dvd_sub (hμ : μ.HasMaximalSpan c d) :
     μ.HasMaximalSpan c' d' ↔ d' = d ∧ (d : ℤ) ∣ c' - c := by
   constructor
@@ -242,7 +237,8 @@ theorem HasMaximalSpan.ae_eq_add_mul_and_hasMaximalSpanOne_map {Ω : Type*} [Mea
     have hP : P ≠ 0 := by
       rintro rfl
       exact hX.ne_zero (by simp)
-    exact not_hasMaximalSpan_dirac _ c d (map_of_not_aemeasurable_of_ne_zero hXm hP ▸ hX)
+    rw [map_of_not_aemeasurable_of_ne_zero hXm hP] at hX
+    exact not_hasMaximalSpan_dirac _ c d hX
   have hY := hX.hasMaximalSpanOne_map_sub_ediv
   rw [AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable hXm,
     Function.comp_def] at hY
