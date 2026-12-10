@@ -19,9 +19,10 @@ under an invertible affine change of variables. No measurability hypothesis on t
 is needed: the change of variables is a measurable equivalence. This form also handles reversal
 of time and infinite integrals, as needed when integrating the speed of a metric curve.
 
-For interval integrals valued in a real normed space,
-`intervalIntegral.integral_comp_two_mul_sub_one` records the substitution from `[0, 1]` to
-`[-1, 1]`, used to relate beta integrals and Jacobi weights.
+For functions valued in a normed group, `IntervalIntegrable.comp_two_mul_sub_one_iff` and (in a
+real normed space) `intervalIntegral.integral_comp_two_mul_sub_one` record the substitution
+`x = 2t - 1` from `[0, 1]` to `[-1, 1]` for interval integrability and for the interval integral,
+used to relate beta integrals and Jacobi weights.
 -/
 
 public section
@@ -56,6 +57,17 @@ theorem setLIntegral_comp_mul_add_uIoc (f : ℝ → ℝ≥0∞) {c : ℝ} (hc : 
   simpa only [heq, Function.comp_def, hrestrict] using h
 
 end TauCeti
+
+/-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: interval integrability on
+`[-1, 1]` is interval integrability of the composite on `[0, 1]`. -/
+theorem IntervalIntegrable.comp_two_mul_sub_one_iff {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} :
+    IntervalIntegrable (fun t => f (2 * t - 1)) volume 0 1 ↔
+      IntervalIntegrable f volume (-1) 1 := by
+  have h := (IntervalIntegrable.comp_mul_left_iff (f := fun x => f (x - 1)) (a := -1 + 1)
+    (b := 1 + 1) two_ne_zero).trans
+    (IntervalIntegrable.comp_sub_right_iff (f := f) (a := -1) (b := 1) (c := 1))
+  rwa [show (-1 + 1 : ℝ) / 2 = 0 by norm_num, show (1 + 1 : ℝ) / 2 = 1 by norm_num] at h
 
 namespace intervalIntegral
 

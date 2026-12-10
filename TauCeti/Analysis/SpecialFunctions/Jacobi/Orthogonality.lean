@@ -357,7 +357,6 @@ theorem integral_jacobi_mul_jacobi_two_mul_sub_one {α β : ℝ} (hα : -1 < α)
     rw [hf]
     simp only [smul_eq_mul]
     rw [jacobiWeight_two_mul_sub_one α β t]
-    simp only [add_sub_cancel_right]
     field_simp
   rw [setIntegral_congr_fun measurableSet_Ioo h₃, integral_const_mul,
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one, h₂, h₁]
