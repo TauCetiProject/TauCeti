@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.MeasurableSpace.Maximizer
@@ -59,26 +60,6 @@ open scoped ENNReal NNReal unitInterval
 namespace TauCeti
 
 variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-! ### Exponent bookkeeping -/
-
-/-- The exponent bookkeeping of the duality argument: if `C H < A ^ (1 / q)` and `A ≤ L H` for
-conjugate `p, q` and `0 < A < ∞`, then `C A ^ (1 / p) < L`. -/
-private theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
-    {A C H L : ℝ≥0∞} (hA0 : A ≠ 0) (hA : A ≠ ∞) (hC : C * H < A ^ (1 / q)) (hL : A ≤ L * H) :
-    C * A ^ (1 / p) < L := by
-  have hp : 0 < 1 / p := one_div_pos.2 hpq.pos
-  have hAp0 : A ^ (1 / p) ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hA0, hpq.nonneg]
-  have hApt : A ^ (1 / p) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le hA
-  -- `C H A^(1/p) < A^(1/q) A^(1/p) = A ≤ L H`, and `H` cancels.
-  have h₁ : C * H * A ^ (1 / p) < A := by
-    have hsplit : A ^ (1 / q) * A ^ (1 / p) = A := by
-      rw [← ENNReal.rpow_add_of_nonneg _ _ (one_div_pos.2 hpq.symm.pos).le hp.le, add_comm,
-        hpq.one_div_add_one_div, one_div_one, ENNReal.rpow_one]
-    simpa only [hsplit] using ENNReal.mul_lt_mul_left hAp0 hApt hC
-  refine lt_of_not_ge fun hle ↦ (h₁.trans_le hL).not_ge ?_
-  calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
-    _ = C * H * A ^ (1 / p) := by ring
 
 /-! ### Duality between Doob and dual Doob -/
 
@@ -169,7 +150,7 @@ theorem exists_mul_eLpNorm_sum_lt_eLpNorm_sum_condLExp {s : Finset ι} {h : Ω �
             ENNReal.ofReal_ne_top hh, ENNReal.toReal_ofReal hp0.le, ENNReal.toReal_ofReal hq0.le]
   refine ⟨g, hg, hnorm ▸ ENNReal.rpow_ne_top_of_nonneg (one_div_pos.2 hp0).le hAfin, ?_⟩
   rw [hnorm]
-  exact mul_rpow_lt_of_lt_rpow_of_le_mul hpq hA0 hAfin hTC hholder
+  exact ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul hpq hA0 hAfin hTC hholder
 
 end TauCeti
 
