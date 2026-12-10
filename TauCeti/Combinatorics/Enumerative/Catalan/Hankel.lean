@@ -10,10 +10,11 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.LinearAlgebra.Vandermonde
+import Mathlib.Data.Nat.Factorial.SuperFactorial
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
+import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 
 /-!
 # Hankel determinants of the Catalan numbers
@@ -72,13 +73,11 @@ private theorem hankelDet_catalan_add_eq_prod_range (β n : ℕ) :
       ∏ i ∈ range n, (i ! : K) := by
     calc _ = ∏ i : Fin n, ∏ j ∈ Ioi i, ((j : K) - i) :=
           prod_congr rfl fun i _ => prod_congr rfl fun j _ => by push_cast; ring
+      _ = ((n - 1).superFactorial : K) := prod_Ioi_sub_eq_superFactorial K n
       _ = ∏ i ∈ range n, (i ! : K) := by
-          rw [← Matrix.det_vandermonde]
           cases n with
           | zero => simp
-          | succ m =>
-            rw [Matrix.det_vandermonde_id_eq_superFactorial, ← Nat.prod_range_succ_factorial,
-              Nat.cast_prod]
+          | succ m => rw [Nat.add_sub_cancel, ← Nat.prod_range_succ_factorial, Nat.cast_prod]
   rw [← det_hankelMatrix, hM, det_catalan_add (fun i : Fin n => (i : ℕ) + β), hV,
     Fin.prod_univ_eq_prod_range (fun i => ((((i + n)! * (2 * (i + β))! : ℕ) : K) /
       (((2 * i)! * (i + β)! * (i + β + n)! : ℕ) : K))), ← prod_mul_distrib]
