@@ -57,6 +57,8 @@ also cover vertices of degree `0`.
   vertices.
 * `TauCeti.WeightedGraph.cheegerConstant_mul_min_graphVolume_le_cutWeight`: the isoperimetric
   form `h min (vol S) (vol Sᶜ) ≤ cut(S)`.
+* `TauCeti.WeightedGraph.two_mul_cheegerConstant_mul_sum_le_sum_sum_mul_abs_sub`: the discrete
+  co-area inequality for a function whose positivity set has at most half the total volume.
 * `TauCeti.WeightedGraph.normalizedCut_le_two_mul_conductance`: the normalized cut is at most
   twice the conductance.
 * `TauCeti.WeightedGraph.fiedlerValue_le_two_mul_cheegerConstant`,
@@ -307,9 +309,11 @@ private theorem sum_degree_mul_eq_add (W : Matrix V V ℝ) (a : V → ℝ) (m : 
 
 /-- **The discrete co-area inequality.** For nonnegative weights with Cheeger constant `h`, a
 function `a` whose positivity set has at most half of the total volume satisfies
-`2 h ∑ᵢ dᵢ aᵢ ≤ ∑ᵢⱼ Wᵢⱼ |aᵢ - aⱼ|`. The proof peels off the smallest positive value of `a`,
-by induction on the size of the positivity set. -/
-private theorem two_mul_cheegerConstant_mul_sum_le {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j)
+`2 h ∑ᵢ dᵢ aᵢ ≤ ∑ᵢⱼ Wᵢⱼ |aᵢ - aⱼ|` (Grigor'yan, *Introduction to Analysis on Graphs*,
+Lemma 3.4, p. 54). The proof peels off the smallest positive value of `a`, by induction on the
+size of the positivity set. -/
+theorem two_mul_cheegerConstant_mul_sum_le_sum_sum_mul_abs_sub {W : Matrix V V ℝ}
+    (hW : ∀ i j, 0 ≤ W i j)
     (a : V → ℝ) (ha : 2 * graphVolume W {i | 0 < a i} ≤ ∑ i, degree W i) :
     2 * (cheegerConstant W * ∑ i, degree W i * a i) ≤ ∑ i, ∑ j, W i j * |a i - a j| := by
   induction hk : #({i | 0 < a i} : Finset V) using Nat.strong_induction_on generalizing a with
@@ -358,7 +362,7 @@ private theorem cheegerConstant_sq_mul_sq_le {W : Matrix V V ℝ} (hW : IsWeight
     (u : V → ℝ) (hu : 2 * graphVolume W {i | 0 < u i ^ 2} ≤ ∑ i, degree W i) :
     cheegerConstant W ^ 2 * (∑ i, degree W i * u i ^ 2) ^ 2 ≤
       u ⬝ᵥ (laplacian W *ᵥ u) * (2 * ∑ i, degree W i * u i ^ 2 - u ⬝ᵥ (laplacian W *ᵥ u)) := by
-  have hco := two_mul_cheegerConstant_mul_sum_le hW.nonneg (fun i ↦ u i ^ 2) hu
+  have hco := two_mul_cheegerConstant_mul_sum_le_sum_sum_mul_abs_sub hW.nonneg (fun i ↦ u i ^ 2) hu
   have hE := dotProduct_laplacian_mulVec_self hW.symm u
   -- The Cauchy–Schwarz inequality over the ordered pairs of vertices.
   have hCS : (∑ i, ∑ j, W i j * |u i ^ 2 - u j ^ 2|) ^ 2 ≤
