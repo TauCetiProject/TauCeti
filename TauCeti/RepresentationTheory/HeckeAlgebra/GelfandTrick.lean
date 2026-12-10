@@ -151,6 +151,17 @@ theorem Representation.heckeOp_def (π : Representation A G W) (K : Subgroup G) 
     π.heckeOp K f v = ∑ᶠ q : G ⧸ K, f q.out • π q.out v :=
   (rfl)
 
+/-- For a function `f` supported on finitely many left cosets of `K`, the linear-map Hecke operator
+`Representation.heckeOperator` applied to `v` agrees with `Representation.heckeOp`. -/
+theorem Representation.heckeOperator_apply_eq_heckeOp {K : Subgroup G}
+    (π : Representation A G W) {f : G → A} (hf : {q : G ⧸ K | f q.out ≠ 0}.Finite) (v : W) :
+    π.heckeOperator K f v = π.heckeOp K f v := by
+  have hfin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite := hf
+  rw [Representation.heckeOperator_eq_sum hfin, LinearMap.sum_apply,
+    Representation.heckeOp_def, finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)]
+  · simp only [LinearMap.smul_apply]
+  · exact fun q hq ↦ hfin.mem_toFinset.mpr fun h0 ↦ hq (by simp [h0])
+
 /-- On a `K`-fixed vector, the Hecke operator of a right `K`-invariant function can be computed
 using any section `s : G ⧸ K → G` of `QuotientGroup.mk`. -/
 theorem Representation.heckeOp_eq_finsum_of_mk {K : Subgroup G} (π : Representation A G W)
