@@ -40,6 +40,12 @@ members of `G`. The initial generator makes the word nonempty. -/
 def reach (G : Set ι) : Set ι :=
   {c | ∃ a ∈ G, Relation.ReflTransGen (fun d e ↦ ∃ b ∈ G, N.N d b e ≠ 0) a c}
 
+/-- A label is reachable exactly when a generator is connected to it by finitely many
+right-fusion steps with generators. -/
+theorem mem_reach_iff {G : Set ι} {c : ι} :
+    c ∈ N.reach G ↔
+      ∃ a ∈ G, Relation.ReflTransGen (fun d e ↦ ∃ b ∈ G, N.N d b e ≠ 0) a c := Iff.rfl
+
 /-- Every generator is reachable. -/
 theorem subset_reach (G : Set ι) : G ⊆ N.reach G :=
   fun a ha ↦ ⟨a, ha, .refl⟩
