@@ -5,35 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
-# Quasi-reflections generate the unitary group of an invertible hermitian matrix
+# Witt's theorems for the unitary group of a hermitian matrix
 
-Let `R` be a commutative ring with an involution `star` and `A` a left-separating hermitian matrix
-over `R`, with form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. The unitary group `U(A)` is the isometry group of
-the hermitian space `TauCeti.SignedHermitianSpace.ofMatrix A`, an element `g` acting on `n → R` by
-`x ↦ g *ᵥ x` (`Matrix.unitaryGroupOf.equivIsometryGroup`).
+Let `K` be a field with an involution `star` that is not the identity and `A` a left-separating
+hermitian matrix over `K`, with form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. The unitary group `U(A)` is
+the isometry group of this form (`Matrix.unitaryGroupOf.equivIsometryGroup`, an element `g`
+acting on `n → K` by `x ↦ g *ᵥ x`), the form of the hermitian space
+`TauCeti.SignedHermitianSpace.ofMatrix A`. For a vector `v` and a unit `s` with
+`s + star s = ⟨v, v⟩`, the quasi-reflection `x ↦ x - s⁻¹ ⟨v, x⟩ v` of `U(A)`
+(`Matrix.unitaryGroupOf.quasiReflection`) is the quasi-reflection of this hermitian space
+(`Matrix.unitaryGroupOf.equivIsometryGroup_quasiReflection`).
 
-Now let `K` be a field whose involution is not the identity and `A` invertible. For a vector `v`
-and a unit `s` with `s + star s = ⟨v, v⟩`, the quasi-reflection `x ↦ x - s⁻¹ ⟨v, x⟩ v` is
-`Matrix.unitaryGroupOf.quasiReflection`. Witt's theorem by quasi-reflections, proved for signed
-hermitian spaces in `TauCeti.SignedHermitianSpace.exists_mem_quasiReflectionSubgroup_apply_eq` and
-transported along this isomorphism, says that these elements generate `U(A)`: a subgroup of `U(A)`
-containing every quasi-reflection is all of `U(A)`.
-
-## Main definitions
-
-* `Matrix.unitaryGroupOf.equivIsometryGroup`: the isomorphism of `U(A)` with the isometry group
-  of `TauCeti.SignedHermitianSpace.ofMatrix A`.
+Witt's theorems for signed hermitian spaces then hold for `U(A)`, in a subgroup `G` of `U(A)`
+containing every quasi-reflection. Two `n × m` frames `X` and `Y`, with linearly independent
+columns and the same Gram matrix `Xᴴ A X = Yᴴ A Y`, satisfy `g X = Y` for some `g ∈ G`, by
+`TauCeti.SignedHermitianSpace.exists_mem_quasiReflectionSubgroup_apply_eq`. For `A` invertible,
+the quasi-reflections generate `U(A)`, by
+`TauCeti.SignedHermitianSpace.quasiReflectionSubgroup_eq_isometryGroup`: such a `G` is all of
+`U(A)`.
 
 ## Main results
 
-* `Matrix.unitaryGroupOf.equivIsometryGroup_apply`: the isometry of `g ∈ U(A)` is `x ↦ g *ᵥ x`.
+* `Matrix.unitaryGroupOf.equivIsometryGroup_quasiReflection`: quasi-reflections of `U(A)` are
+  the quasi-reflections of `TauCeti.SignedHermitianSpace.ofMatrix A`.
+* `Matrix.unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq`: frames with the same
+  Gram matrix differ by an element of `G` (Witt).
 * `Matrix.unitaryGroupOf.eq_top_of_quasiReflection_mem`: a subgroup of `U(A)` containing every
-  quasi-reflection is `⊤`.
+  quasi-reflection is `⊤` (Witt).
 
 ## Attribution
 
@@ -41,7 +44,7 @@ Adapted from `New.witt_of_quasiReflection_mem` in `src/Lib/Adelic/Witt/WittTheor
 leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), whose proof
 lets matrices act on `n → K` and applies Witt's theorem for signed hermitian spaces. Here that
-action is the isomorphism `equivIsometryGroup`, stated over a commutative ring.
+action is the isomorphism `equivIsometryGroup`.
 -/
 
 public section
@@ -52,48 +55,61 @@ namespace Matrix
 
 namespace unitaryGroupOf
 
-section CommRing
-
-variable {R : Type*} [CommRing R] [StarRing R] {n : Type*} [Fintype n] [DecidableEq n]
-  {A : Matrix n n R}
-
-omit [StarRing R] in
-/-- The matrix of a linear automorphism `e` of `n → R` in the standard basis sends `x` to `e x`. -/
-private theorem val_toGL_basisFun_mulVec (e : (n → R) ≃ₗ[R] (n → R)) (x : n → R) :
-    (((Pi.basisFun R n).toGL e : GL n R) : Matrix n n R) *ᵥ x = e x := by
-  rw [Module.Basis.coe_toGL, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec,
-    LinearEquiv.coe_toLinearMap]
-
-/-- **The unitary group of a hermitian matrix is the isometry group of its form.** For a
-left-separating hermitian matrix `A`, `unitaryGroupOf A` is isomorphic to the isometry group of
-`TauCeti.SignedHermitianSpace.ofMatrix A`, an element `g` acting on `n → R` by `x ↦ g *ᵥ x`
-(`equivIsometryGroup_apply`). It is the restriction of the inverse of `Module.Basis.toGL` for the
-standard basis. -/
-noncomputable def equivIsometryGroup (hA : A.IsHermitian) (hSep : A.SeparatingLeft) :
-    unitaryGroupOf A ≃* (TauCeti.SignedHermitianSpace.ofMatrix A hA hSep).form.isometryGroup :=
-  ((Pi.basisFun R n).toGL.symm.subgroupMap (unitaryGroupOf A)).trans <|
-    MulEquiv.subgroupCongr <| Subgroup.ext fun e ↦ by
-      -- `e` is the image of its matrix, which lies in `U(A)` when `e` preserves the form.
-      refine (Subgroup.mem_map_equiv (f := (Pi.basisFun R n).toGL.symm)).trans ?_
-      rw [MulEquiv.symm_symm, mem_unitaryGroupOf_iff_forall_dotProduct,
-        LinearMap.mem_isometryGroup_iff]
-      simp only [val_toGL_basisFun_mulVec, TauCeti.SignedHermitianSpace.ofMatrix_form_apply]
-
-/-- The isometry of `ofMatrix A` given by `g ∈ unitaryGroupOf A` is `x ↦ g *ᵥ x`. -/
-@[simp]
-theorem equivIsometryGroup_apply (hA : A.IsHermitian) (hSep : A.SeparatingLeft)
-    (g : unitaryGroupOf A) (x : n → R) :
-    ((equivIsometryGroup hA hSep g : (n → R) ≃ₗ[R] (n → R))) x =
-      ((g : GL n R) : Matrix n n R) *ᵥ x := by
-  rw [equivIsometryGroup, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MulEquiv.coe_subgroupMap_apply, ← val_toGL_basisFun_mulVec, MulEquiv.apply_symm_apply]
-
-end CommRing
-
-section Field
-
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
   {A : Matrix n n K}
+
+/-- The isometry of the form of `A` given by the quasi-reflection of `U(A)` along `v` with
+parameter `s` is the quasi-reflection along `v` with parameter `s` of the hermitian space
+`TauCeti.SignedHermitianSpace.ofMatrix A`. -/
+theorem equivIsometryGroup_quasiReflection (hA : A.IsHermitian) (hSep : A.SeparatingLeft)
+    (v : n → K) (s : Kˣ) (hs : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v) :
+    (equivIsometryGroup A (quasiReflection hA v s hs) : (n → K) ≃ₗ[K] (n → K)) =
+      (TauCeti.SignedHermitianSpace.ofMatrix A hA hSep).quasiReflection v s
+        (by simpa [starRingEnd_apply] using hs) := by
+  refine LinearEquiv.ext fun x ↦ ?_
+  rw [equivIsometryGroup_apply, quasiReflection_mulVec,
+    TauCeti.SignedHermitianSpace.quasiReflection_apply, Units.val_inv_eq_inv_val]
+  simp only [TauCeti.SignedHermitianSpace.ofMatrix_form_apply]
+
+/-- Every product of quasi-reflections of `TauCeti.SignedHermitianSpace.ofMatrix A` is the isometry
+of an element of a subgroup `G` of `U(A)` that contains every quasi-reflection of `U(A)`. -/
+private theorem quasiReflectionSubgroup_le_map (hA : A.IsHermitian) (hSep : A.SeparatingLeft)
+    {G : Subgroup (unitaryGroupOf A)} (hG : ∀ v s hs, quasiReflection hA v s hs ∈ G) :
+    (TauCeti.SignedHermitianSpace.ofMatrix A hA hSep).quasiReflectionSubgroup ≤
+      G.map ((Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) A).isometryGroup.subtype.comp
+        (equivIsometryGroup A).toMonoidHom) :=
+  (TauCeti.SignedHermitianSpace.ofMatrix A hA hSep).quasiReflectionSubgroup_le_iff.2 fun v s hs ↦ by
+    have hs' : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v := by
+      simpa [starRingEnd_apply] using hs
+    exact Subgroup.mem_map.2
+      ⟨quasiReflection hA v s hs', hG v s hs', equivIsometryGroup_quasiReflection hA hSep v s hs'⟩
+
+/-- **Witt's theorem for frames.** Over a field whose involution is not the identity, let `A` be a
+left-separating hermitian matrix and `G` a subgroup of `U(A)` containing every quasi-reflection.
+If the `n × m` matrices `X` and `Y` have linearly independent columns (`X *ᵥ ·` and `Y *ᵥ ·` are
+injective) and the same Gram matrix, `Xᴴ A X = Yᴴ A Y`, then `g X = Y` for some `g ∈ G`. -/
+theorem exists_mem_mul_eq_of_conjTranspose_mul_mul_eq (hσ : ∃ z : K, star z ≠ z)
+    (hA : A.IsHermitian) (hSep : A.SeparatingLeft) {G : Subgroup (unitaryGroupOf A)}
+    (hG : ∀ v s hs, quasiReflection hA v s hs ∈ G) {m : Type*} [Fintype m]
+    {X Y : Matrix n m K} (hX : Function.Injective X.mulVec) (hY : Function.Injective Y.mulVec)
+    (hXY : Xᴴ * A * X = Yᴴ * A * Y) : ∃ g ∈ G, ((g : GL n K) : Matrix n n K) * X = Y := by
+  classical
+  let H := TauCeti.SignedHermitianSpace.ofMatrix A hA hSep
+  -- The columns of a matrix `Z` have Gram matrix `Zᴴ A Z` in `H`.
+  have hgram (Z : Matrix n m K) (i j : m) : H.form (Z.col i) (Z.col j) = (Zᴴ * A * Z) i j := by
+    simp only [H, TauCeti.SignedHermitianSpace.ofMatrix_form_apply, ← mulVec_single_one]
+    rw [star_mulVec, mulVec_mulVec, dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec,
+      ← Matrix.mul_assoc]
+    simp [Pi.star_single]
+  -- By Witt's theorem, a product of quasi-reflections of `H` sends the columns of `X` to those
+  -- of `Y`; it is the isometry of some `g ∈ G`.
+  obtain ⟨q, hq, hqXY⟩ := H.exists_mem_quasiReflectionSubgroup_apply_eq
+    (by simpa [starRingEnd_apply] using hσ) (Matrix.mulVec_injective_iff.1 hX)
+    (Matrix.mulVec_injective_iff.1 hY) fun i j ↦ by rw [hgram, hgram, hXY]
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 (quasiReflectionSubgroup_le_map hA hSep hG hq)
+  refine ⟨g, hg, Matrix.ext_of_mulVec_single fun i ↦ ?_⟩
+  rw [← mulVec_mulVec, mulVec_single_one, mulVec_single_one, ← hqXY i]
+  simp
 
 /-- **Quasi-reflections generate the unitary group** (Witt). Over a field whose involution is not
 the identity, a subgroup of the unitary group of an invertible hermitian matrix `A` that contains
@@ -103,38 +119,17 @@ theorem eq_top_of_quasiReflection_mem (hσ : ∃ z : K, star z ≠ z) (hA : A.Is
     (hG : ∀ v s hs, quasiReflection hA v s hs ∈ G) : G = ⊤ := by
   have hSep : A.SeparatingLeft :=
     (Nondegenerate.of_det_ne_zero ((isUnit_iff_isUnit_det A).mp hAu).ne_zero).separatingLeft
-  let H := TauCeti.SignedHermitianSpace.ofMatrix A hA hSep
-  -- `U(A)` acts on `n → K` through the isometry group of `H`.
-  let φ : unitaryGroupOf A →* ((n → K) ≃ₗ[K] (n → K)) :=
-    H.form.isometryGroup.subtype.comp (equivIsometryGroup hA hSep).toMonoidHom
-  have hφ (g : unitaryGroupOf A) (x : n → K) : φ g x = ((g : GL n K) : Matrix n n K) *ᵥ x := by
-    simp only [φ, MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
-      equivIsometryGroup_apply]
-  have hφinj : Function.Injective φ := fun g g' h ↦
-    unitaryGroupOf.ext (Matrix.mulVec_injective (funext fun x ↦ by rw [← hφ, ← hφ, h]))
-  -- Every product of quasi-reflections of `H` is the image of an element of `G`.
-  have hle : H.quasiReflectionSubgroup ≤ G.map φ :=
-    H.quasiReflectionSubgroup_le_iff.2 fun v s hs ↦ by
-      have hs' : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v := by
-        simpa [H, starRingEnd_apply] using hs
-      refine Subgroup.mem_map.2 ⟨quasiReflection hA v s hs', hG v s hs',
-        LinearEquiv.ext fun x ↦ ?_⟩
-      rw [hφ, quasiReflection_mulVec, TauCeti.SignedHermitianSpace.quasiReflection_apply,
-        Units.val_inv_eq_inv_val]
-      simp only [H, TauCeti.SignedHermitianSpace.ofMatrix_form_apply]
   refine eq_top_iff.2 fun γ _ ↦ ?_
-  -- Witt's theorem for the standard basis and the columns of `γ`.
-  obtain ⟨q, hq, hqγ⟩ := H.exists_mem_quasiReflectionSubgroup_apply_eq
-    (by simpa [starRingEnd_apply] using hσ) (x := Pi.basisFun K n)
-    (y := fun i ↦ φ γ (Pi.basisFun K n i)) (Pi.basisFun K n).linearIndependent
-    ((Pi.basisFun K n).linearIndependent.map' (φ γ).toLinearMap (φ γ).ker) fun i j ↦ by
-      simp only [H, TauCeti.SignedHermitianSpace.ofMatrix_form_apply, hφ]
-      exact (mem_unitaryGroupOf_iff_forall_dotProduct.mp γ.property _ _).symm
-  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 (hle hq)
-  -- `φ g` and `φ γ` agree on the standard basis, so `g = γ`.
-  rwa [hφinj ((Pi.basisFun K n).ext' hqγ)] at hg
-
-end Field
+  -- The isometry of `γ` lies in the unitary group of `ofMatrix A`, which the quasi-reflections
+  -- generate.
+  have hγ : (equivIsometryGroup A γ : (n → K) ≃ₗ[K] (n → K)) ∈
+      (TauCeti.SignedHermitianSpace.ofMatrix A hA hSep).quasiReflectionSubgroup := by
+    rw [TauCeti.SignedHermitianSpace.quasiReflectionSubgroup_eq_isometryGroup _
+        (by simpa [starRingEnd_apply] using hσ),
+      TauCeti.SignedHermitianSpace.ofMatrix_form]
+    exact (equivIsometryGroup A γ).property
+  obtain ⟨g, hg, hgγ⟩ := Subgroup.mem_map.1 (quasiReflectionSubgroup_le_map hA hSep hG hγ)
+  rwa [Subtype.val_injective.comp (equivIsometryGroup A).injective hgγ] at hg
 
 end unitaryGroupOf
 

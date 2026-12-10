@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 
 /-!
-# Cuts of adelic unipotent elements
+# Cuts of adelic unipotent and Levi elements
 
 Let `E` be a CM field, `V` and `V₀` hermitian spaces with adelic frames
 (`TauCeti.FramedHermitianSpace`) and `D` a rational isotropic splitting of `V` over `V₀`. For a set
@@ -22,14 +23,20 @@ archimedean parameters `0` and finite parameters multiplied by the indicator `e_
 general linear groups this is `TauCeti.IsotropicSplitting.coe_unipotent_smul_smul`: scaling the
 parameters by a self-adjoint idempotent `e` gives the cut `e n(c, b) + (1 - e) 1` along `e`.
 
+Likewise the cut of an adelic Levi element `m(a, g₀)` is the adelic Levi element of the cuts: of
+`a` with archimedean component `1` and finite component cut along `e_S`, and of `g₀` along `S`. On
+general linear groups this is `TauCeti.IsotropicSplitting.coe_levi_cutGL`.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.cut_adelicUnipotent`: the cut along `S` of an adelic unipotent
   element is an adelic unipotent element.
+* `TauCeti.IsotropicSplitting.cut_adelicLevi`: the cut along `S` of an adelic Levi element is an
+  adelic Levi element.
 
 ## Attribution
 
-Adapted from `New.Exchange.closurePart_radicalElement` in
+`cut_adelicUnipotent` is adapted from `New.Exchange.closurePart_radicalElement` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
@@ -70,6 +77,38 @@ theorem cut_adelicUnipotent (D : IsotropicSplitting V.gram V₀.gram p)
       adelicUnipotent_snd,
       coe_unipotent_smul_smul _ _ (FiniteAdeleRing.isIdempotentElem_indicatorOne S)
         (by rw [FiniteAdeleRing.star_indicatorOne, hS])]
+
+/-- **The cut of an adelic Levi element** `m(a, g₀)` along a conjugation-stable set `S` of finite
+places is the adelic Levi element of `a'` and of the cut of `g₀` along `S`, where `a'` has
+archimedean component `1` and finite component the cut `e_S a_f + (1 - e_S) 1` of `a_f` along the
+indicator `e_S` of `S`. -/
+theorem cut_adelicLevi (D : IsotropicSplitting V.gram V₀.gram p)
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
+    adelicUnitaryGroup.cut E s S hS (D.adelicLevi x) =
+      D.adelicLevi ((1, (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL x.1.2),
+        adelicUnitaryGroup.cut E s₀ S hS x.2) := by
+  have hse : star (FiniteAdeleRing.indicatorOne (K := E) S) = FiniteAdeleRing.indicatorOne S := by
+    rw [FiniteAdeleRing.star_indicatorOne, hS]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · -- At the archimedean places both sides are `1`.
+    rw [adelicUnitaryGroup.cut_apply s hS, adelicUnitaryGroup.coe_ofFinite, adelicLevi_fst]
+    dsimp only
+    rw [adelicUnitaryGroup.infinitePart_cut, Prod.mk_one_one, map_one, OneMemClass.coe_one]
+  · -- At the finite places this is `coe_levi_cutGL` for the finite adelic frames, once the cut of
+    -- `g₀_f` is written as an element of the unitary group of `1_{n₀}`.
+    have hg : MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+          (finiteAdelicUnitaryGroup.cut E n₀ S hS (adelicUnitaryGroup.finitePart E s₀ x.2)) =
+        ⟨_, (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL_mem_unitaryGroupOf hse
+          (MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+            (adelicUnitaryGroup.finitePart E s₀ x.2)).property⟩ :=
+      Subtype.ext (by simp only [MulEquiv.subgroupCongr_apply, finiteAdelicUnitaryGroup.coe_cut])
+    rw [adelicUnitaryGroup.cut_apply s hS, adelicUnitaryGroup.coe_ofFinite,
+      finiteAdelicUnitaryGroup.coe_cut, adelicUnitaryGroup.coe_finitePart, adelicLevi_snd,
+      adelicLevi_snd]
+    dsimp only
+    rw [adelicUnitaryGroup.finitePart_cut, hg,
+      D.finiteSplitting.coe_levi_cutGL (FiniteAdeleRing.isIdempotentElem_indicatorOne S) hse]
 
 end IsotropicSplitting
 

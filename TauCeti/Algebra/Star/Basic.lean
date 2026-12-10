@@ -63,9 +63,9 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
 * `TauCeti.mul_smul_comm_of_starModule`: in a star module with a multiplicative star and a scalar
   tower, scalars commute with left multiplication, so no `SMulCommClass` assumption is needed
   there.
-* `TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero`: in a commutative ring with
-  involution, `b + star b + c = 0` implies `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0` for
-  `b⁻¹ = Ring.inverse b`, also when `b` is not a unit.
+* `TauCeti.ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero`: in a
+  commutative ring with involution, `b + star b + c = 0` implies
+  `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0` for `b⁻¹ = Ring.inverse b`, also when `b` is not a unit.
 * `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
   `star z * z = a` implies `star z = a / z`, also at `z = 0`.
 * `skewAdjoint.coe_skewAdjointPart_apply`: the skew-adjoint part of a skew-adjoint element is the
@@ -275,8 +275,8 @@ theorem neg_two_div_add_star_add_mul_eq_zero {K : Type*} [Field K] [StarRing K]
 `b⁻¹ = Ring.inverse b`; this also holds when `b` is not a unit, where `Ring.inverse b = 0`. For
 `c = ⟨v, v⟩` the value of a Hermitian form, it says that `b⁻¹` is an admissible parameter for a
 unitary transvection along `v`. -/
-theorem inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero {R : Type*} [CommRing R]
-    [StarRing R] {b c : R} (h : b + star b + c = 0) :
+theorem ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero {R : Type*}
+    [CommRing R] [StarRing R] {b c : R} (h : b + star b + c = 0) :
     Ring.inverse b + star (Ring.inverse b) + Ring.inverse b * star (Ring.inverse b) * c = 0 := by
   by_cases hb : IsUnit b
   · obtain ⟨u, rfl⟩ := hb
@@ -284,7 +284,7 @@ theorem inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero {R : Type*} [Co
     rw [← Units.coe_star] at h
     linear_combination (↑u⁻¹ * ↑(star u)⁻¹ : R) * h - (↑(star u)⁻¹ : R) * u.inv_mul -
       (↑u⁻¹ : R) * (star u).inv_mul
-  · rw [Ring.inverse_non_unit b hb, star_zero, zero_mul, zero_mul, add_zero, add_zero]
+  · simp [Ring.inverse_non_unit b hb]
 
 /-- In a division ring with involution, if `star z * z = a`, then `star z = a / z`; this also holds
 at `z = 0`, where `a / z = 0`. -/

@@ -66,6 +66,8 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
+* `Units.star_mul_inv_star_of_star_eq_neg`: in a commutative star ring, for a skew-adjoint `a`
+  and a unit `u`, `star (a (star u)⁻¹) = -a u⁻¹`.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
 * `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
   nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
@@ -193,6 +195,12 @@ theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   rw [← neg_eq_iff_eq_neg]
   refine Units.eq_inv_of_mul_eq_one_left ?_
   rw [mul_neg, ← neg_mul, ← hu, ← star_mul, Units.inv_mul, star_one]
+
+/-- In a commutative star ring, for a skew-adjoint `a` (`star a = -a`) and a unit `u`,
+`star (a (star u)⁻¹) = -a u⁻¹`. -/
+theorem Units.star_mul_inv_star_of_star_eq_neg {R : Type*} [CommRing R] [StarRing R] {a : R}
+    (ha : star a = -a) (u : Rˣ) : star (a * ↑(star u)⁻¹) = -a * ↑u⁻¹ := by
+  rw [star_mul', ha, ← Units.coe_star_inv, star_star, mul_comm]
 
 /-- **Self-adjoint coordinates along a skew-adjoint unit are unique**: if `2` is invertible in the
 scalars, `p` and `q` are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces

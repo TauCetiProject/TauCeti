@@ -7,8 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
+import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Levi lifts of quasi-reflections as products of unipotent elements
@@ -31,6 +33,9 @@ elements of `D` and of `D.swap`: the subgroup they generate meets the Levi subgr
 that projects onto `U(A₀)`.
 
 ## Main results
+
+Throughout, `2` is invertible in `R` and the unipotent elements of `D` and of `D.swap` are those
+of a fixed unit `j` with `star j = -j`.
 
 * `TauCeti.IsotropicSplitting.exists_levi_quasiReflection_eq_unipotent_mul`: every
   quasi-reflection `ρ` of `A₀` has a Levi lift `m(t, ρ)` that is a product of unipotent elements of
@@ -114,33 +119,11 @@ private theorem ιCoord_swap_unipotent_mul_unipotent_mul_swap_unipotent_mul_ι
     ιCoord_mul_k_mul]
   abel
 
-omit [DecidableEq n₀] [Invertible (2 : R)] in
-/-- For the column `vc` of a vector `v`, the `1 × 1` matrix `vcᴴ A₀ vc` is the scalar
-`⟨v, v⟩ = star v ⬝ᵥ A₀ *ᵥ v`. -/
-private theorem conjTranspose_replicateCol_mul_mul_replicateCol (v : n₀ → R) :
-    (replicateCol Unit v)ᴴ * A₀ * replicateCol Unit v =
-      (star v ⬝ᵥ A₀ *ᵥ v) • (1 : Matrix Unit Unit R) := by
-  rw [Matrix.mul_assoc]
-  ext
-  simp [conjTranspose_replicateCol, ← replicateCol_mulVec, dotProduct]
-
-omit [DecidableEq n₀] [Invertible (2 : R)] in
-/-- For the column `vc` of a vector `v`, the rank-one matrix `vc (vcᴴ A₀)` is
-`vecMulVec v (star v ᵥ* A₀)`. -/
-private theorem replicateCol_mul_conjTranspose_replicateCol_mul (v : n₀ → R) :
-    replicateCol Unit v * ((replicateCol Unit v)ᴴ * A₀) = vecMulVec v (star v ᵥ* A₀) := by
-  rw [vecMulVec_eq Unit, replicateRow_vecMul, conjTranspose_replicateCol]
-
-omit [Invertible (2 : R)] in
-include hj in
-/-- For a unit `σ`, `star (j (star σ)⁻¹) = -j σ⁻¹`. -/
-private theorem star_val_mul_inv_star (σ : Rˣ) : star ((j : R) * ↑(star σ)⁻¹) = -j * ↑σ⁻¹ := by
-  rw [star_mul', hj, ← Units.coe_star_inv, star_star, mul_comm]
-
-/-- **Every quasi-reflection has a Levi lift that is a product of four unipotent elements.** For
-a splitting `D` along one hyperbolic plane and a quasi-reflection `ρ` of `A₀`, there is
-`t ∈ GL_1(R)` such that the Levi element `m(t, ρ)` is a product of a unipotent element of `D`, one
-of `D.swap`, one of `D` and one of `D.swap`. -/
+/-- **Every quasi-reflection has a Levi lift that is a product of four unipotent elements.** Let
+`2` be invertible in `R`, and let the unipotent elements of `D` and of `D.swap` be those of a unit
+`j` with `star j = -j`. For a splitting `D` along one hyperbolic plane and a quasi-reflection `ρ`
+of `A₀`, there is `t ∈ GL_1(R)` such that the Levi element `m(t, ρ)` is a product of a unipotent
+element of `D`, one of `D.swap`, one of `D` and one of `D.swap`. -/
 theorem exists_levi_quasiReflection_eq_unipotent_mul (D : IsotropicSplitting A A₀ Unit)
     (v : n₀ → R) (σ : Rˣ) (hσ : (σ : R) + star (σ : R) = star v ⬝ᵥ A₀ *ᵥ v) :
     ∃ (t : GL Unit R) (c c₁ c₃ : Matrix n₀ Unit R) (b b₁ b₂ b₃ : Matrix Unit Unit R),
@@ -150,11 +133,11 @@ theorem exists_levi_quasiReflection_eq_unipotent_mul (D : IsotropicSplitting A A
   -- Plan: for `α = j (star σ)⁻¹` and the column `vc` of `v`, the product
   -- `g = n'(vc, j Z₁) n(0, -j Y) n'(-α vc, j Z₃)` sends `k` to `k α` and has core block `ρ`, so the
   -- Levi decomposition writes it as `n(c, b) m(t, ρ)`.
-  have hN := conjTranspose_replicateCol_mul_mul_replicateCol (A₀ := A₀) v
-  have hvv := replicateCol_mul_conjTranspose_replicateCol_mul (A₀ := A₀) v
+  have hN := conjTranspose_replicateCol_mul_mul_replicateCol (ι := Unit) v A₀
+  have hvv := replicateCol_mul_conjTranspose_replicateCol_mul (ι := Unit) v A₀
   set vc := replicateCol Unit v
   set α : R := j * ↑(star σ)⁻¹
-  have hα : star α = -j * ↑σ⁻¹ := star_val_mul_inv_star hj σ
+  have hα : star α = -j * ↑σ⁻¹ := Units.star_mul_inv_star_of_star_eq_neg hj σ
   have hαS : α * star (σ : R) = j := by rw [mul_assoc, ← Units.coe_star, Units.inv_mul, mul_one]
   -- The inverse of the skew-adjoint unit `j` is skew-adjoint.
   have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ :=
@@ -175,20 +158,21 @@ theorem exists_levi_quasiReflection_eq_unipotent_mul (D : IsotropicSplitting A A
     rw [← hσ, star_sub, star_mul', star_neg, hα, hj]
     linear_combination ((j : R) * α) * σ.inv_mul + ((j : R) * ↑σ⁻¹) * hαS
   -- The frame `k`: `g k = k α`, as `1 - Y Z₃ = α` and the coefficient of `l` vanishes.
-  have hYZ : 1 - Y * Z₃ = α • (1 : Matrix Unit Unit R) := by
-    rw [show (1 : Matrix Unit Unit R) - Y * Z₃ = (1 - ↑j⁻¹ * ((j : R) - α * j)) • 1 by
-      rw [sub_smul, one_smul]
-      simp only [Y, Z₃, Matrix.smul_mul, Matrix.one_mul, smul_smul]]
-    congr 1
-    linear_combination (α - 1) * j.inv_mul
+  have hYZ : 1 - Y * Z₃ = α • (1 : Matrix Unit Unit R) :=
+    calc 1 - Y * Z₃ = (1 - ↑j⁻¹ * ((j : R) - α * j)) • (1 : Matrix Unit Unit R) := by
+          rw [sub_smul, one_smul]
+          simp only [Y, Z₃, Matrix.smul_mul, Matrix.one_mul, smul_smul]
+      _ = α • (1 : Matrix Unit Unit R) := by
+          congr 1
+          linear_combination (α - 1) * j.inv_mul
   have hZ : Z₁ * (α • (1 : Matrix Unit Unit R)) + vcᴴ * A₀ * ((-α) • vc) + Z₃ = 0 := by
     simp only [Z₁, Z₃, Matrix.mul_smul, Matrix.mul_one, hN, smul_smul, ← add_smul, ← hσ]
     convert zero_smul R (1 : Matrix Unit Unit R) using 2
     linear_combination (-1 : R) * hαS
-  obtain ⟨c, b, x, hu, -, hx⟩ := D.exists_eq_unipotent_mul_levi hj _
+  obtain ⟨c, b, x, hu, -, hx⟩ := D.exists_eq_unipotent_mul_levi hj _ (a := α • 1)
     ((swap_unipotent_mul_unipotent_mul_swap_unipotent_mul_k hj D h₁ hY h₃).trans <| by
-      rw [hYZ, hZ, Matrix.mul_smul vc, Matrix.mul_one, neg_smul, add_neg_cancel, Matrix.mul_zero,
-        Matrix.mul_zero, sub_zero, sub_zero])
+      rw [hYZ, hZ]
+      simp [Matrix.mul_smul])
   -- The core block: `1 - vc Y (-α vc)ᴴ A₀ = 1 - σ⁻¹ vc vcᴴ A₀`, the matrix of `ρ`.
   have hx' : x = (x.1, unitaryGroupOf.quasiReflection D.isHermitian_core v σ hσ) := by
     refine Prod.ext rfl (unitaryGroupOf.ext (hx.trans ?_))
@@ -211,18 +195,19 @@ section Field
 variable {K : Type*} [Field K] [StarRing K] [Invertible (2 : K)] {j : Kˣ}
   (hj : star (j : K) = -j) {A : Matrix n n K} {A₀ : Matrix n₀ n₀ K}
 
-/-- **Levi lifts in the subgroup generated by the unipotent radicals.** Over a field, let `D` be a
-splitting along one hyperbolic plane and `H` a subgroup of `U(A)` containing the unipotent elements
-of `D` and of `D.swap`. Then every element `γ` of the core group `U(A₀)` has a Levi lift
-`m(t, γ)` in `H`, for some `t ∈ GL_1(K)`. -/
+/-- **Levi lifts in the subgroup generated by the unipotent radicals.** Over a field `K` in which
+`2` is invertible, let `D` be a splitting along one hyperbolic plane, `j` a unit with
+`star j = -j`, and `H` a subgroup of `U(A)` containing the unipotent elements of `D` and of
+`D.swap` for `j`. Then every element `γ` of the core group `U(A₀)` has a Levi lift `m(t, γ)` in
+`H`, for some `t ∈ GL_1(K)`. -/
 theorem exists_levi_mem_of_unipotent_mem (D : IsotropicSplitting A A₀ Unit)
     {H : Subgroup (unitaryGroupOf A)} (hH : ∀ c b, D.unipotent hj c b ∈ H)
     (hH' : ∀ c b, D.swap.unipotent hj c b ∈ H) (γ : unitaryGroupOf A₀) :
     ∃ t : GL Unit K, D.levi (t, γ) ∈ H := by
   -- The involution is not the identity: `star j = -j ≠ j`, as `2` and `j` are invertible.
-  have hK : ∃ z : K, star z ≠ z := ⟨j, fun h ↦ j.ne_zero <| by
-    linear_combination (⅟2 : K) * (hj - h) -
-      (j : K) * (invOf_two_add_invOf_two : (⅟2 : K) + ⅟2 = 1)⟩
+  have hK : ∃ z : K, star z ≠ z := ⟨j, fun h ↦
+    Units.ne_neg_self_of_two_ne_zero (isUnit_of_invertible (2 : K)).ne_zero j
+      (Units.ext ((h.symm.trans hj).trans (Units.val_neg j).symm))⟩
   -- The core elements with a Levi lift in `H` form a subgroup containing the quasi-reflections.
   have hΓ : (H.comap D.levi).map (MonoidHom.snd ..) = ⊤ :=
     unitaryGroupOf.eq_top_of_quasiReflection_mem hK D.isHermitian_core D.isUnit_core

@@ -204,7 +204,7 @@ transvection along `v`: `-s⁻¹ + star (-s⁻¹) + (-s⁻¹) star (-s⁻¹) ⟨
 theorem neg_inv_add_star_neg_inv_add_mul_eq_zero {v : n → R} {s : Rˣ}
     (hs : (s : R) + star (s : R) = star v ⬝ᵥ A *ᵥ v) :
     -↑s⁻¹ + star (-↑s⁻¹ : R) + -↑s⁻¹ * star (-↑s⁻¹ : R) * (star v ⬝ᵥ A *ᵥ v) = 0 := by
-  have h := TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero
+  have h := TauCeti.ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero
     (b := ((-s : Rˣ) : R)) (c := star v ⬝ᵥ A *ᵥ v)
     (by rw [Units.val_neg, star_neg, ← hs]; ring)
   rwa [Ring.inverse_unit, inv_neg, Units.val_neg] at h
@@ -402,7 +402,7 @@ private theorem orbitSection_param_admissible (hA : A.IsHermitian)
     field_simp
     ring
   simpa only [Ring.inverse_eq_inv] using
-    TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero hb
+    TauCeti.ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero hb
 
 namespace unitaryGroupOf
 

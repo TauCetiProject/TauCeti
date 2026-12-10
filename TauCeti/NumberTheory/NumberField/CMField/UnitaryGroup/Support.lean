@@ -46,7 +46,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
   (`hS : conjPlace ⁻¹' S = S`), the endomorphism of `G_f` keeping the components on `S` and
   replacing the others by `1`.
 * `TauCeti.adelicUnitaryGroup.cut E s S hS`: the same on the adelic group `G(s)`, replacing the
-  archimedean components by `1` too (`TauCeti.adelicUnitaryGroup.cut_apply`).
+  archimedean components by `1` too (`TauCeti.adelicUnitaryGroup.cut_apply`,
+  `TauCeti.adelicUnitaryGroup.infinitePart_cut`, `TauCeti.adelicUnitaryGroup.finitePart_cut`).
 
 ## Main results
 
@@ -576,5 +577,20 @@ theorem cut_apply (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))} (hS 
     cut E s S hS g =
       ofFinite E s (finiteAdelicUnitaryGroup.cut E ι S hS (finitePart E s g)) := by
   rw [cut, MonoidHom.comp_apply, MonoidHom.comp_apply]
+
+/-- The archimedean component of the cut of `g ∈ G(s)` along `S` is `1`. -/
+@[simp]
+theorem infinitePart_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) (g : adelicUnitaryGroup E s) :
+    infinitePart E s (cut E s S hS g) = 1 := by
+  rw [cut_apply, infinitePart_ofFinite]
+
+/-- The finite component of the cut of `g ∈ G(s)` along `S` is the cut of its finite component. -/
+@[simp]
+theorem finitePart_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) (g : adelicUnitaryGroup E s) :
+    finitePart E s (cut E s S hS g) =
+      finiteAdelicUnitaryGroup.cut E ι S hS (finitePart E s g) := by
+  rw [cut_apply, finitePart_ofFinite]
 
 end TauCeti.adelicUnitaryGroup
