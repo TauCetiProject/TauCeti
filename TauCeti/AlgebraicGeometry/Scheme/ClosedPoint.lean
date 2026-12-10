@@ -16,7 +16,9 @@ public import TauCeti.AlgebraicGeometry.ResidueDegree
 Let `f : X ⟶ Y` be a morphism locally of finite type to an affine Jacobson scheme, for instance a
 scheme of finite type over a field. The residue field `κ(x)` at a closed point `x` of `X` is a
 finite extension of the residue field of its image (Hilbert's Nullstellensatz), so evaluation
-at `x` makes `κ(x)` a finite algebra over the global functions of `X`.
+at `x` makes `κ(x)` a finite algebra over the global functions of `X`. Without any hypothesis on
+`Y`, the extension `κ(f x) ⟶ κ(x)` at a closed point is still finite, since `κ(x)` is of finite
+type over `κ(f x)`.
 
 This is the finiteness that bounds the jump `dim H⁰(X, 𝒪_X(D + x)) - dim H⁰(X, 𝒪_X(D))` by the
 degree of a closed point `x` of a curve.
@@ -26,7 +28,10 @@ degree of a closed point `x` of a curve.
 * `AlgebraicGeometry.Scheme.finite_Γevaluation_of_isClosed`: the evaluation map
   `Γ(X, ⊤) ⟶ κ(x)` at a closed point is finite;
 * `AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed`: the residue degree
-  `[κ(x) : κ(f x)]` at a closed point is finite, hence nonzero.
+  `[κ(x) : κ(f x)]` at a closed point is finite, hence nonzero;
+* `AlgebraicGeometry.Scheme.Hom.finite_residueFieldMap_of_isClosed`: for `f` locally of finite
+  type, with no hypothesis on its target, the extension `κ(f x) ⟶ κ(x)` at a closed point is
+  finite.
 
 The input is Mathlib's `isFinite_iff_locallyOfFiniteType_of_jacobsonSpace` applied to
 `Spec κ(x) ⟶ X ⟶ Y`, as in Mathlib's `AlgebraicGeometry.residueFieldIsoBase`.
@@ -75,6 +80,20 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed
   have : IsFinite (Spec.map (f.residueFieldMap x)) :=
     IsFinite.of_comp _ (Y.fromSpecResidueField (f x))
   exact (f.residueDegree_ne_zero_iff x).mpr ((IsFinite.SpecMap_iff _).mp this)
+
+/-- At a closed point `x` of `X`, the residue field extension `κ(f x) ⟶ κ(x)` of a morphism
+`f : X ⟶ Y` locally of finite type is finite. Unlike
+`AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed`, this needs no hypothesis on `Y`:
+`κ(x)` is of finite type over `κ(f x)`, hence finite by Zariski's lemma. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_residueFieldMap_of_isClosed {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x}) :
+    (f.residueFieldMap x).hom.Finite := by
+  have := isClosed_singleton_iff_isClosedImmersion.mp hx
+  have : LocallyOfFiniteType (Spec.map (f.residueFieldMap x) ≫ Y.fromSpecResidueField (f x)) := by
+    rw [f.SpecMap_residueFieldMap_fromSpecResidueField x]
+    infer_instance
+  have := locallyOfFiniteType_of_comp (Spec.map (f.residueFieldMap x)) (Y.fromSpecResidueField _)
+  exact (IsFinite.SpecMap_iff _).mp (isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr this)
 
 end AlgebraicGeometry
 
