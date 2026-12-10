@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Algebra.Group.Submonoid.Defs
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
@@ -361,7 +362,7 @@ theorem exists_dvd_expand_of_mem_cycloIndex {a : ℕ} (h : ∀ m ∈ T, 0 < m �
 /-- The members of `cycloIndex R S` form a directed family for divisibility: any two indices
 divide a common index, namely their product. -/
 theorem cycloIndex.directed_dvd : Directed (· ∣ ·) (fun f : cycloIndex R S ↦ (f : R[X])) :=
-  fun f g ↦ ⟨f * g, dvd_mul_right (f : R[X]) g, dvd_mul_left (g : R[X]) f⟩
+  directed_dvd_coe (cycloIndex R S)
 
 variable (R) in
 /-- `cycloChain R S N` bundled as an element of `cycloIndex R S`. -/

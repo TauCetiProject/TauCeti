@@ -13,6 +13,7 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.LinearAlgebra.Matrix.VanishingForms
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -42,6 +43,11 @@ An `Ô`-submodule `L` of `𝔸_f^κ` is a *lattice of rank `r`* if it is the `Ô
   (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`). This follows from
   `Module.submoduleZeta_pi_le` together with
   `IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero`.
+* **Forms vanishing on a sublattice.** If `det A` and `d` are units of `𝔸_f`, at most
+  `[det A]·[d]^l` integral forms, pairwise incongruent modulo `d`, vanish modulo `d` on a
+  sublattice with basis `m A` of a direct summand of corank `l` with basis `m`
+  (`Matrix.encard_le_of_vecMul_eq_smul`,
+  `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`).
 
 The discriminant of a lattice, for a CM field, is in
 `TauCeti.NumberTheory.NumberField.CMField.AdelicLattice`.
@@ -67,6 +73,10 @@ The discriminant of a lattice, for a CM field, is in
   spanned by the columns of `w a`, with `[det a]` the index.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`: `[det u] = [Ôⁿ : u Ôⁿ]` for an integral
   `u ∈ GL_n(𝔸_f)`.
+* `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`: if `det A` and
+  `d` are units of `𝔸_f`, at most `[det A] [d] ^ l` integral forms, pairwise incongruent modulo
+  `d`, vanish modulo `d` on the sublattice with basis `m A` of a direct summand of corank `l` with
+  basis `m`.
 
 ## References
 
@@ -83,6 +93,11 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
   `New.Filling.IsLatticeOfRank.of_le_and_discriminant_eq_mul_index`;
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le` from
   `New.Filling.IsLatticeOfRank.tsum_submoduleIndex_inv_pow_le`.
+
+`NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul` is adapted from
+`New.Filling.encard_le_of_vecMul_mem_smul` in
+`src/New/Spanning/RemainingTerms/LatticesOfCorank.lean` of grh-lean (commit `72fead1`); there
+the basis `m` is a primitive matrix over `𝔸_f`, here its extension `U ∈ GL_κ(Ô)` is given.
 
 In grh-lean `E` is a CM field containing a primitive root of unity of order `5040`; nothing here
 needs either assumption.
@@ -339,6 +354,49 @@ theorem IsLatticeOfRank.submoduleZeta_le {L : Submodule (integralAdeles (𝓞 E)
   exact (Module.submoduleZeta_le_of_surjective h_surj _).trans
     (Module.submoduleZeta_pi_le (fun I hI ↦ isPrincipal_of_cardQuot_ne_zero hI) r μ)
 
+/-- **Few forms vanish on a sublattice.** Let `U ∈ GL_κ(Ô)`, let `e : Fin r ⊕ Fin l ≃ κ` split its
+columns, and let `A` be an `r × r` matrix over `Ô` with `det A` a unit of `𝔸_f`, so that the
+columns of `(columns of U indexed by e ∘ Sum.inl) * A` span a sublattice of index `[det A]` of a
+direct summand of corank `l`. Let `d ∈ Ô` be a unit of `𝔸_f`. If the integral forms `Y a`,
+`a ∈ B`, vanish modulo `d` on that sublattice and are pairwise incongruent modulo `d`, then `B` is
+finite with at most `[det A] [d] ^ l` elements. -/
+theorem finite_and_ncard_le_genIndex_of_vecMul_eq_smul [Fintype κ] [DecidableEq κ] {α : Type*}
+    {l : ℕ} (e : Fin r ⊕ Fin l ≃ κ) (U : GL κ (integralAdeles (𝓞 E) E))
+    {A : Matrix (Fin r) (Fin r) (integralAdeles (𝓞 E) E)}
+    (hA : IsUnit (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det)
+    {d : integralAdeles (𝓞 E) E} (hd : IsUnit (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E] d))
+    {B : Set α} (Y : α → κ → integralAdeles (𝓞 E) E)
+    (h_kills : ∀ a ∈ B, ∃ w, Y a ᵥ* (U.val.submatrix id (e ∘ Sum.inl) * A) = d • w)
+    (h_incongruent : ∀ a ∈ B, ∀ b ∈ B, (∃ z, Y a - Y b = d • z) → a = b) :
+    B.Finite ∧ (B.ncard : ℚ) ≤
+      genIndex E (A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).det *
+        genIndex E (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E] d) ^ l := by
+  set ι := algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]
+  have hA_nzd : A.det ∈ nonZeroDivisors (integralAdeles (𝓞 E) E) :=
+    comap_nonZeroDivisors_le_of_injective
+      (FaithfulSMul.algebraMap_injective (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) (by
+        rw [Submonoid.mem_comap, RingHom.map_det]
+        exact hA.mem_nonZeroDivisors)
+  -- Both indices are generalised indices: of `det Aᵀ` by `cardQuot_range_mulVecLin_eq_genIndex_det`
+  -- and of `d` by `genIndex_eq_cardQuot`.
+  have h_idxA : ((LinearMap.range A.vecMulLinear).cardQuot : ℚ) = genIndex E (A.map ι).det := by
+    rw [← mulVecLin_transpose, cardQuot_range_mulVecLin_eq_genIndex_det, transpose_map,
+      det_transpose]
+  have h_idxd : ((Ideal.span {d}).cardQuot : ℚ) = genIndex E (ι d) := (genIndex_eq_cardQuot hd).symm
+  have hA0 : (LinearMap.range A.vecMulLinear).cardQuot ≠ 0 := by
+    rw [← Nat.cast_ne_zero (R := ℚ), h_idxA]
+    exact (genIndex_units_pos hA.unit).ne'
+  have hd0 : (Ideal.span {d}).cardQuot ≠ 0 := by
+    rw [← Nat.cast_ne_zero (R := ℚ), h_idxd]
+    exact (genIndex_units_pos hd.unit).ne'
+  have h_le := Matrix.encard_le_of_vecMul_eq_smul e U hA_nzd d Y h_kills h_incongruent
+  rw [Submodule.enatCard_quotient_eq_cardQuot hA0, Submodule.enatCard_quotient_eq_cardQuot hd0,
+    ← Nat.cast_pow, ← Nat.cast_mul] at h_le
+  have hB := Set.finite_of_encard_le_coe h_le
+  refine ⟨hB, ?_⟩
+  rw [← hB.cast_ncard_eq, Nat.cast_le] at h_le
+  rw [← h_idxA, ← h_idxd]
+  exact_mod_cast h_le
 
 /-! ### Lattices spanned by invertible matrices -/
 
