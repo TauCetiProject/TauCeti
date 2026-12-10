@@ -49,6 +49,10 @@ computed from its maximal minors (`Submodule.relativeSubspaceHeight`).
 * `Matrix.logHeight_le_sum_logHeight₁`: the logarithmic entry height is bounded by the sum of
   the scalar logarithmic heights of the entries.
 * `Matrix.mulHeight_mul_le` and `Matrix.logHeight_mul_le`: the entry height of a product.
+* `Matrix.logHeight_mulVec_le`, `Matrix.logHeight_le_logHeight_mulVec_add` and
+  `Matrix.abs_logHeight_mulVec_sub_le`: the height of a matrix-vector product is bounded above in
+  terms of the entry height of the matrix, and below in terms of the entry height of a left
+  inverse.
 * `Matrix.mulHeight_map_algebraMap`: over number fields, the entry height in an extension
   `L / K` is the `[L : K]`-th power of the entry height over `K`.
 * `Matrix.mulHeight_map_intCast_eq`: over `ℚ`, an integer matrix with coprime entries has entry
@@ -319,6 +323,43 @@ theorem logHeight_mul_le [Finite m] [Fintype n] [Finite p] (A : Matrix m n K) (B
     _ ≤ totalWeight K * Real.log (Nat.card n) + A.logHeight + B.logHeight := by
         rw [Height.logHeight_one, add_zero, add_assoc]
         exact add_le_add le_rfl hc
+
+/-- **The height of a matrix-vector product.** The logarithmic height of `A *ᵥ x` is at most the
+sum of the logarithmic entry height of `A` and the logarithmic height of `x`, up to
+`totalWeight K * log #n`. This is `Height.logHeight_linearMap_apply_le` for the linear map with
+matrix `A`. -/
+theorem logHeight_mulVec_le [Finite m] [Fintype n] (A : Matrix m n K) (x : n → K) :
+    Height.logHeight (A *ᵥ x) ≤
+      totalWeight K * Real.log (Nat.card n) + A.logHeight + Height.logHeight x := by
+  have h : A *ᵥ x = fun i ↦ ∑ j, (fun q : m × n ↦ A q.1 q.2) (i, j) * x j := by
+    ext i
+    simp [mulVec, dotProduct]
+  rw [h, logHeight_def]
+  exact logHeight_linearMap_apply_le (fun q : m × n ↦ A q.1 q.2) x
+
+/-- **The height of a matrix-vector product, from below.** If `B * A = 1`, then `x ↦ A *ᵥ x`
+lowers logarithmic height by at most `totalWeight K * log #m + B.logHeight`. -/
+theorem logHeight_le_logHeight_mulVec_add [Fintype m] [Fintype n] [DecidableEq n]
+    {A : Matrix m n K} {B : Matrix n m K} (hBA : B * A = 1) (x : n → K) :
+    Height.logHeight x ≤
+      Height.logHeight (A *ᵥ x) + (totalWeight K * Real.log (Nat.card m) + B.logHeight) := by
+  have h := logHeight_mulVec_le B (A *ᵥ x)
+  rw [mulVec_mulVec, hBA, one_mulVec] at h
+  linarith
+
+/-- **Linear coordinate changes move heights boundedly.** If `B * A = 1`, then `x ↦ A *ᵥ x`
+changes logarithmic height by at most the larger of `totalWeight K * log #n + A.logHeight` and
+`totalWeight K * log #m + B.logHeight`. The bound depends on `A` and `B` only through their entry
+heights, which over a number field scale with the degree of a field extension, as `totalWeight`
+does. -/
+theorem abs_logHeight_mulVec_sub_le [Fintype m] [Fintype n] [DecidableEq n]
+    {A : Matrix m n K} {B : Matrix n m K} (hBA : B * A = 1) (x : n → K) :
+    |Height.logHeight (A *ᵥ x) - Height.logHeight x| ≤
+      max (totalWeight K * Real.log (Nat.card n) + A.logHeight)
+        (totalWeight K * Real.log (Nat.card m) + B.logHeight) := by
+  rw [abs_sub_le_iff]
+  exact ⟨le_max_of_le_left (by linarith [logHeight_mulVec_le A x]),
+    le_max_of_le_right (by linarith [logHeight_le_logHeight_mulVec_add hBA x])⟩
 
 end Products
 
