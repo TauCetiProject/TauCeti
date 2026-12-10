@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Dimension
 import TauCeti.MeasureTheory.Measure.Atom
@@ -278,10 +279,8 @@ theorem exists_linearIsometry_lp_top_linftySigma_of_not_finiteDimensional
     infer_instance
   have hd' : Pairwise (Disjoint on fun i ↦ t (e i) ∩ S) := fun i j hij ↦
     (hd (he.ne hij)).mono inter_subset_left inter_subset_left
-  let J := linftyDisjointIndicatorₗᵢ (E := E) 𝕜 hs hs₀ hd'
-  exact ⟨{ toLinearMap := J.toLinearMap.codRestrict (linftySigma 𝕜 E μ)
-              (linftyDisjointIndicatorₗᵢ_mem_linftySigma hs hs₀ hd'),
-            norm_map' := J.norm_map }⟩
+  exact ⟨(linftyDisjointIndicatorₗᵢ (E := E) 𝕜 hs hs₀ hd').codRestrict (linftySigma 𝕜 E μ)
+    (linftyDisjointIndicatorₗᵢ_mem_linftySigma hs hs₀ hd')⟩
 
 end InfiniteDimensional
 
