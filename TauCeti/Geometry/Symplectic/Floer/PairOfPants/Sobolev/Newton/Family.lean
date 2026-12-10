@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -14,8 +15,8 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 Gluing on the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, corrects a
 family of approximate solutions `w_R` of the Floer equation, indexed by a gluing parameter `R`, to
 actual solutions by the Newton iteration for the cylindrical metric `ρ (ds² + dt²)` of `S`
-(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`, for
-the cylindrical weight `ρ = TauCeti.Floer.cylindricalWeight` and `2 < p < ∞`). Its inputs must be
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_finite_compl`, for the
+cylindrical weight `ρ = TauCeti.Floer.cylindricalWeight` and `2 < p < ∞`). Its inputs must be
 uniform in `R`, for Floer data `(J, K_s^R, K_t^R)` whose Hamiltonians may depend on `R`:
 
 * **a small defect**: `ρ^(-1/2) F_R(w_R)` is `O(e^{-κ R})` in `Lᵖ(S, ρ ds dt)`;
@@ -150,8 +151,9 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add (ω : SymplecticF
       areaMeasure_absolutelyContinuous
   have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
   have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
-    hJc (hGc R) hJ'c (hG'c R) hwm hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R)
+  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_finite_compl
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc (hGc R)
+    hJ'c (hG'c R) hwm hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R)
     hQR hFm
     ((by gcongr : 2 * ‖Q‖ ^ 2 * Λ * _ ≤ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))).trans_lt hsm)
   refine ⟨ξ, hξn.trans ?_, hξ⟩

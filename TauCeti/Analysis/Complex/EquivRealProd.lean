@@ -23,7 +23,8 @@ subtracting `c` (`TauCeti.norm_equivRealProdCLM_symm_sub_equivRealProdCLM`). The
 `‖w‖ ≤ r`, read in the real coordinates, are compact
 (`TauCeti.isCompact_setOf_norm_equivRealProdCLM_symm_le`), the plane punctured at a point is
 connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`), and so is the plane minus
-finitely many points (`TauCeti.isConnected_setOf_forall_equivRealProdCLM_symm_ne`). The
+finitely many points (`TauCeti.isConnected_setOf_forall_equivRealProdCLM_symm_ne`), whose
+complement is finite (`TauCeti.finite_compl_setOf_forall_equivRealProdCLM_symm_ne`). The
 Euclidean norm `‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
 (`TauCeti.sq_norm_equivRealProdCLM_symm`) and lies between the sup norm `‖z‖`
 (`TauCeti.norm_le_norm_equivRealProdCLM_symm`) and twice it
@@ -98,6 +99,21 @@ theorem isConnected_setOf_forall_equivRealProdCLM_symm_ne {ι : Type*} [Finite �
 theorem isConnected_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
     IsConnected {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ w} := by
   simpa using isConnected_setOf_forall_equivRealProdCLM_symm_ne fun _ : Unit ↦ w
+
+/-- The plane minus finitely many points `c i`, read in the real coordinates `ℝ × ℝ`, has finite
+complement. -/
+theorem finite_compl_setOf_forall_equivRealProdCLM_symm_ne {ι : Type*} [Finite ι] (c : ι → ℂ) :
+    {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}ᶜ.Finite := by
+  refine (finite_range fun i ↦ Complex.equivRealProdCLM (c i)).subset fun z hz ↦ ?_
+  obtain ⟨i, hi⟩ : ∃ i, Complex.equivRealProdCLM.symm z = c i := by simpa using hz
+  exact ⟨i, (congrArg Complex.equivRealProdCLM hi.symm).trans
+    (Complex.equivRealProdCLM.apply_symm_apply z)⟩
+
+/-- The plane punctured at a point `w`, read in the real coordinates `ℝ × ℝ`, has finite
+complement. -/
+theorem finite_compl_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
+    {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ w}ᶜ.Finite := by
+  simpa using finite_compl_setOf_forall_equivRealProdCLM_symm_ne fun _ : Unit ↦ w
 
 /-- If the complex coordinates of points in `s` avoid every `c i`, then the real coordinates of
 each `c i` lie outside `s`. -/

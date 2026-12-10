@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -48,10 +49,9 @@ uniformly in `R`, in the namespace `TauCeti.SymplecticForm`:
 These are the statements that `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` proves for
 broken Floer cylinders, here for the cylindrical metric of the pair of pants. The Newton iteration
 reads the derivative of the reference map at every point of the plane, including the two punctures
-of `S`, where `w_R` need not be differentiable; the statements on the pair of pants, such as
-`TauCeti.SymplecticForm.`
-`exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSphereReal` and its companions
-in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`, only need
+of `S`, where `w_R` need not be differentiable; the statements off finitely many punctures, such as
+`TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerConformalSection_of_finite_compl` and its
+companions in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture`, only need
 the bound on `ρ^(-1/2) ∂t w_R` on `S`, which
 `TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le` gives
 uniformly in `R`. The uniform right inverses on `W^{1,p}_0(S)` themselves are a hypothesis here, as
@@ -342,7 +342,8 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
   have hsmall := (mul_le_mul_of_nonneg_left hy (by positivity)).trans (hrΛ ‖Q‖ hQn)
   -- The right inverse `Q` of `D_{w_R}` gives one of the derivative of the section at `y`.
   obtain ⟨Q', hQ', hQ'n⟩ :=
-    exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSphereReal hp hpt hJc hGc
+    exists_rightInverse_fderiv_floerConformalSection_of_finite_compl
+      hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
       hJ'c hG'c hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQR hsmall
   exact ⟨Q', hQ', hQ'n.trans (by gcongr)⟩
 
@@ -494,8 +495,9 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_a
   refine ⟨Q, hQR, hQn, fun ξ η hξ hη hξF hηF ↦ ?_, fun k hk hkr ↦ ?_⟩
   · -- Two solutions in the ball of radius `r` are compared through their kernel components.
     have h :=
-      one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_thricePuncturedSphereReal hp
-        hpt hJc hGc hJ'c hG'c hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt Q hξ hη hξF hηF
+      one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl
+        hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
+        hJ'c hG'c hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt Q hξ hη hξF hηF
     nlinarith [norm_nonneg (ξ - η)]
   · -- The defect is small against `r`, so the kernel element `k` is attained.
     have hc : 8 * ‖Q‖ * (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
@@ -506,8 +508,9 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_a
         _ = 8 * max C₁ 0 * CF * exp (-(κ * R)) := by ring
         _ ≤ r := hRr.le
     obtain ⟨ξ, hξk, hξF, hξ⟩ :=
-      exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_thricePuncturedSphereReal
-        hp hpt hJc hGc hJ'c hG'c hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQR hFm hk hkr
+      exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_compl
+        hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
+        hJ'c hG'c hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQR hFm hk hkr
         (r := r / 2) (by linarith) (by nlinarith [norm_nonneg Q])
     refine ⟨ξ, ?_, hξF, hξ⟩
     calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]
