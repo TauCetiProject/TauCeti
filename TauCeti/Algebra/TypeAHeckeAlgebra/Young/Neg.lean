@@ -10,10 +10,10 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Polytabloid
 /-!
 # Sign change of integral Young polytabloid modules
 
-The parameter change `q ↦ -q`, `T_i ↦ -T_i` identifies the Young permutation modules and
-restricts to their cyclic polytabloid submodules. On row-standard basis vectors it is the
-length sign of the row-reading conjugator; the generating polytabloid has the length sign
-of the column-reading conjugator. All these scalars are units, over any commutative ring.
+Building on `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleNegEquiv` from
+`TauCeti.Algebra.TypeAHeckeAlgebra.Young.PermutationModule`, this module restricts the parameter
+change `q ↦ -q`, `T_i ↦ -T_i` to the cyclic polytabloid submodules. The generating polytabloid
+acquires the length sign of the column-reading conjugator, a unit over any commutative ring.
 
 Composing the inverse comparison at parameter one with the classical specialization gives
 a linear equivalence from the parameter-minus-one polytabloid module to the classical Specht

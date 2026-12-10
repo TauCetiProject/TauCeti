@@ -37,6 +37,11 @@ Specializing to `q = 1` over any commutative ring `R`, `Tw 1 _ σ` permutes the 
 `youngPermutationModule 1 (shapePartition μ)` `S_n`-equivariantly with the classical symmetric-group
 Young permutation module `TauCeti.permutationModule (shapePartition μ)`.
 
+The sign change `q ↦ -q`, `T_i ↦ -T_i` gives the coefficient-linear equivalence
+`TauCeti.TypeAHeckeAlgebra.youngPermutationModuleNegEquiv`, intertwining the Hecke actions
+along `negEquiv`. Each row-standard basis vector acquires the length sign of its row-reading
+conjugator.
+
 ## Main definitions
 
 * `TauCeti.TypeAHeckeAlgebra.youngPermutationModule`: the Young permutation module `M^ν` as a left
@@ -47,6 +52,8 @@ Young permutation module `TauCeti.permutationModule (shapePartition μ)`.
   `RowStandardTableau μ`.
 * `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleEquiv`: the `q = 1` linear equivalence with
   `(TauCeti.permutationModule (shapePartition μ)).V`.
+* `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleNegEquiv`: the coefficient-linear equivalence
+  from `youngPermutationModule q ν` to `youngPermutationModule (-q) ν`.
 
 ## Main results
 
@@ -59,6 +66,10 @@ Young permutation module `TauCeti.permutationModule (shapePartition μ)`.
   Lemma 3.4 generator action on the row-standard-tableau basis.
 * `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleEquiv_Tw_smul`: `S_n`-equivariance of the
   `q = 1` comparison with `TauCeti.permutationModule`.
+* `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleNegEquiv_smul`: intertwining of the full
+  Hecke actions along the algebra sign change.
+* `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleNegEquiv_basis`: the length-sign formula
+  on the row-standard-tableau basis.
 
 ## References
 
