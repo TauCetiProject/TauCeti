@@ -43,6 +43,8 @@ principles, as in the passage from weak to full principles and in exponential eq
 * `TauCeti.ENNReal.limsup_coe_mul_log_sum`: the principle for a finite sum.
 * `TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow`: at the inverse speed
   `(n + 1)⁻²`, a geometric factor `Cⁿ⁺¹` does not change the rate of an exponential bound.
+* `TauCeti.ENNReal.le_liminf_coe_inv_sq_mul_log_of_ofReal_exp_le`: its lower-bound companion
+  for an exponential lower bound.
 
 ## References
 
@@ -233,5 +235,31 @@ theorem limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow {a : ℕ → ℝ≥0∞} 
           rw [coe_mul_log_ofReal_exp_div_mul hε, ENNReal.log_one, mul_zero, add_zero]
   exact (limsup_le_limsup (.of_forall hle)).trans
     ((continuous_coe_real_ereal.tendsto _).comp hs).limsup_eq.le
+
+/-- **Exponential lower bounds at quadratic speed.** At the inverse speed `(n + 1)⁻²`, a lower
+bound `exp ((n + 1)² rₙ) ≤ a n` with `rₙ → t` gives the liminf rate at least `t`. This is the
+lower-bound companion of
+`TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow`. -/
+theorem le_liminf_coe_inv_sq_mul_log_of_ofReal_exp_le {a : ℕ → ℝ≥0∞} {r : ℕ → ℝ} {t : ℝ}
+    (ha : ∀ n, ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) ^ 2 * r n)) ≤ a n)
+    (hr : Tendsto r atTop (𝓝 t)) :
+    (t : EReal) ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log (a n))
+        atTop := by
+  have hle (n : ℕ) : (r n : EReal) ≤
+      (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log (a n) := by
+    set ε : ℝ≥0 := ((n + 1 : ℝ≥0) ^ 2)⁻¹
+    have hε : 0 < ε := by positivity
+    have hrε : r n / ε = ((n + 1 : ℕ) : ℝ) ^ 2 * r n := by
+      have hεr : (ε : ℝ) = (((n + 1 : ℕ) : ℝ) ^ 2)⁻¹ := by simp [ε]
+      rw [hεr, div_inv_eq_mul, mul_comm]
+    calc (r n : EReal)
+        = ((ε : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (r n / ε)) * 1) := by
+          rw [coe_mul_log_ofReal_exp_div_mul hε, ENNReal.log_one, mul_zero, add_zero]
+      _ ≤ ((ε : ℝ) : EReal) * ENNReal.log (a n) := by
+          rw [mul_one, hrε]
+          exact coe_mul_log_monotone ε (ha n)
+  exact ((continuous_coe_real_ereal.tendsto _).comp hr).liminf_eq.symm.le.trans
+    (liminf_le_liminf (.of_forall hle))
 
 end TauCeti.ENNReal
