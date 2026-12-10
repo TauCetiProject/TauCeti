@@ -279,10 +279,11 @@ open scoped TauCeti.ModCat in
 `R`-linear structure `ModCat.linear`, is `R`-linear. -/
 instance ModCat.yoneda_linear (R : Type*) [Ring R] [Linear R D] : (ModCat.yoneda D).Linear R where
   map_smul {X Y} f r := by
-    ext Z g
+    ext Z (g : Z.unop ⟶ X)
     simp only [AdditiveFunctor.sourceLinear_smul_hom_app]
-    exact (preadditiveYoneda_map_app_apply (r • f) Z g).trans <|
-      (Linear.comp_smul _ _ _ g r f).trans (by simp : r • (g ≫ f) = (r • 𝟙 Z.unop) ≫ g ≫ f)
+    -- Yoneda acts by composition, so both sides are composites in `D` and equal `r • (g ≫ f)`.
+    change g ≫ (r • f) = (r • 𝟙 Z.unop) ≫ g ≫ f
+    simp
 
 end Linear
 

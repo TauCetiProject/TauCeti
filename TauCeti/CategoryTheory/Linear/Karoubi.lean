@@ -35,6 +35,7 @@ makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear c
 * The instance `Module.Finite R (P ⟶ Q)` in `Karoubi C` when the Hom modules of `C` are finite.
 * The instance `CategoryTheory.Linear R (Karoubi C)`.
 * The instance `(toKaroubi C).Linear R`.
+* The instance `(toKaroubiEquivalence D).functor.Linear R` for idempotent complete `D`.
 * The instances `((functorExtension₁ C D).obj F).Linear R`,
   `((functorExtension₂ C D).obj F).Linear R` and, for idempotent complete `D`,
   `((functorExtension C D).obj F).Linear R` for an `R`-linear functor `F`.
@@ -120,6 +121,12 @@ instance instLinearToKaroubi : (toKaroubi C).Linear R where
 
 variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear R D]
 
+/-- When `D` is idempotent complete, the functor `D ⥤ Karoubi D` of the equivalence
+`toKaroubiEquivalence D` is `R`-linear, since it is `toKaroubi D`. -/
+instance toKaroubiEquivalence_functor_linear [IsIdempotentComplete D] :
+    (toKaroubiEquivalence D).functor.Linear R :=
+  inferInstanceAs ((toKaroubi D).Linear R)
+
 /-- The extension to `Karoubi C` of an `R`-linear functor `C ⥤ Karoubi D` is `R`-linear. -/
 instance (F : C ⥤ Karoubi D) [F.Linear R] : ((functorExtension₁ C D).obj F).Linear R where
   map_smul f r := by
@@ -139,7 +146,6 @@ instance (F : C ⥤ D) [F.Linear R] : ((functorExtension₂ C D).obj F).Linear R
 of an `R`-linear functor `F : C ⥤ D` is `R`-linear. -/
 instance [IsIdempotentComplete D] (F : C ⥤ D) [F.Linear R] :
     ((functorExtension C D).obj F).Linear R :=
-  haveI : (toKaroubiEquivalence D).functor.Linear R := inferInstanceAs ((toKaroubi D).Linear R)
   inferInstanceAs (((functorExtension₂ C D).obj F ⋙ (toKaroubiEquivalence D).inverse).Linear R)
 
 end CategoryTheory.Idempotents

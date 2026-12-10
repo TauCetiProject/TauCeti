@@ -348,6 +348,14 @@ def karoubiMatEquivProj : Karoubi (Mat_ C) ≌ (proj C).FullSubcategory := by
   exact G.asEquivalence
 
 variable (C) in
+/-- The forward functor of `karoubiMatEquivProj C` is the extension to `Karoubi (Mat_ C)` of
+`matToProj C`. -/
+private theorem karoubiMatEquivProj_functor :
+    (karoubiMatEquivProj C).functor =
+      (functorExtension (Mat_ C) (proj C).FullSubcategory).obj (matToProj C) :=
+  rfl
+
+variable (C) in
 /-- Restricting the equivalence along `toKaroubi` and including into the ambient module
 category gives a functor naturally isomorphic to the biproduct extension of Yoneda. -/
 def karoubiMatEquivProjRestrictIso :
@@ -429,8 +437,7 @@ instance projYoneda_linear : (projYoneda C).Linear R where
 instance karoubiMatEquivProj_functor_linear : (karoubiMatEquivProj C).functor.Linear R :=
   haveI : (matToProj C).Linear R :=
     ⟨fun f r ↦ ObjectProperty.hom_ext _ ((yoneda C).liftToBiproducts.map_smul r f)⟩
-  inferInstanceAs
-    (((functorExtension (Mat_ C) (proj C).FullSubcategory).obj (matToProj C)).Linear R)
+  karoubiMatEquivProj_functor C ▸ inferInstance
 
 end Linear
 

@@ -93,7 +93,6 @@ open scoped TauCeti.ModCat in
 structures `TauCeti.ModCat.linear` induced by the sources. -/
 instance restrictModCat_functor_linear (R : Type*) [Ring R] [Linear R C] [Linear R S]
     [e.functor.Linear R] : (e.restrictModCat.{w}).functor.Linear R :=
-  haveI : e.op.functor.Linear R := inferInstanceAs (e.functor.op.Linear R)
   inferInstanceAs ((e.op.functor.additiveWhiskeringLeft AddCommGrpCat.{w}).Linear R)
 
 /-- Restricting modules along `e : S ≌ C` commutes with taking underlying presheaves. -/

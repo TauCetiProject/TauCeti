@@ -20,11 +20,11 @@ a linear functor is linear (`CategoryTheory.Functor.op_linear`).
 
 The functor of the identity equivalence is the identity functor, and the functor of a composite
 equivalence is the composite of the two functors. The first is therefore additive and linear, and
-the second is additive or linear as soon as both factors are. The functor of the inverse
-equivalence is linear when the original functor is. These five facts are instances, so that
-statements about additive or linear equivalences can be specialized to
-`CategoryTheory.Equivalence.refl`, `CategoryTheory.Equivalence.trans` and
-`CategoryTheory.Equivalence.symm`. In particular, the
+the second is additive or linear as soon as both factors are. The functors of the inverse
+and of the opposite equivalence are linear when the original functor is. These six facts are
+instances, so that statements about additive or linear equivalences can be specialized to
+`CategoryTheory.Equivalence.refl`, `CategoryTheory.Equivalence.trans`,
+`CategoryTheory.Equivalence.symm` and `CategoryTheory.Equivalence.op`. In particular, the
 existence of a linear equivalence is invariant under linear equivalences of source and target
 (`CategoryTheory.Equivalence.exists_linear_congr`).
 -/
@@ -104,6 +104,10 @@ instance trans_functor_linear (e : C ≌ D) (e' : D ≌ E) [e.functor.Linear R]
 /-- The functor of the inverse of an equivalence with linear functor is linear. -/
 instance symm_functor_linear (e : C ≌ D) [e.functor.Linear R] : e.symm.functor.Linear R :=
   inferInstanceAs (e.inverse.Linear R)
+
+/-- The functor of the opposite of an equivalence with linear functor is linear. -/
+instance op_functor_linear (e : C ≌ D) [e.functor.Linear R] : e.op.functor.Linear R :=
+  inferInstanceAs (e.functor.op.Linear R)
 
 /-- **Transport of linear equivalences.** Along `R`-linear equivalences `E₁ : C ≌ C'` and
 `E₂ : D ≌ D'`, there is an `R`-linear equivalence `C ≌ D` exactly when there is an `R`-linear
