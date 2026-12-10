@@ -57,9 +57,7 @@ theorem freePairing_eq_zero_of_mem_wordSpan_of_ne {μ ν : I →₀ ℕ} (h : μ
   exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χ
     (fun he => h (u.property.symm.trans (he.trans v.property)))
 
-end FreePairing
-
-variable [CommRing R] [DecidableEq I] (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
+variable (hχ : ∀ i j, χ i j = χ j i)
 
 /-- Every multidegree component of an element of Lusztig's radical ideal belongs to the ideal. -/
 theorem isHomogeneous_halfIdeal : (halfIdeal χ hχ).IsHomogeneous 𝒯 := by
@@ -68,6 +66,10 @@ theorem isHomogeneous_halfIdeal : (halfIdeal χ hχ).IsHomogeneous 𝒯 := by
   intro y
   exact ((freePairing χ).apply_decompose_left_eq_apply_decompose_right 𝒯
     (fun _ _ h _ ha _ hb ↦ freePairing_eq_zero_of_mem_wordSpan_of_ne χ h ha hb) ν x y).trans (hx _)
+
+end FreePairing
+
+variable [CommRing R] [DecidableEq I] (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
 
 /-- The multidegree component of Lusztig's half algebra, obtained by descending the free grading. -/
 abbrev halfGradedPiece : (I →₀ ℕ) → Submodule R (Half χ hχ) :=
