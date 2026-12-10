@@ -11,8 +11,11 @@ public import Mathlib.FieldTheory.Perfect
 # Imperfect fields
 
 A field `k` of exponential characteristic `p` that is not perfect has prime characteristic `p`
-and an element that is not a `p`-th power: otherwise its Frobenius map would be surjective, making
-`k` perfect by Mathlib's `PerfectRing.toPerfectField`.
+and an element `t` that is not a `p`-th power. Such a witness supplies irreducible, purely
+inseparable polynomials over imperfect fields: `T ^ p - t` is irreducible over `k`
+(Mathlib's `irreducible_X_pow_sub_C_of_prime`), but it is the `p`-th power `(T - θ) ^ p` over a
+field containing a `p`-th root `θ` of `t`. This is how counterexamples that need imperfectness are
+built.
 
 * `TauCeti.prime_and_exists_forall_pow_ne_of_not_perfectField`: `p` is prime and some `t : k` is
   not a `p`-th power.
