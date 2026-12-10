@@ -86,8 +86,7 @@ theorem polynomialRingPadicEquiv_X (k : Fin n) :
   have h : (⟨heckeGen n p k, heckeGen_mem_pLocalSubring n p k⟩ : pLocalSubring n p) =
       ⟨diagElem (primePowDiag n p (heckeGenExponent n k)),
         diagElem_primePowDiag_mem_pLocalSubring n p _⟩ :=
-    Subtype.ext ((heckeGen_def n p k).trans
-      (congrArg diagElem (heckeGenDiag_eq_primePowDiag n p k)))
+    Subtype.ext (heckeGen_eq_diagElem_primePowDiag n p k)
   rw [polynomialRingPadicEquiv, RingEquiv.trans_apply, polynomialRingEquiv_apply, evalHomLocal_X,
     h, pLocalSubringPadicEquiv_diagElem]
 
