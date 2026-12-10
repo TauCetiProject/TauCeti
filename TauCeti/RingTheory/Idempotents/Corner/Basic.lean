@@ -693,7 +693,8 @@ instance isNoetherian_corner [IsNoetherian R A] : IsNoetherian R he.Corner :=
 /-- **The corner of a module-finite algebra is module-finite**: `eAe` is the image of `A` under
 the surjective compression `x ↦ e * x * e`. -/
 instance finite_corner [Module.Finite R A] : Module.Finite R he.Corner :=
-  .of_surjective he.compressLinearMap fun b ↦ ⟨b.val, he.compress_val b⟩
+  .of_surjective he.compressLinearMap fun b ↦
+    ⟨b.val, by rw [compressLinearMap_apply, compress_val]⟩
 
 end IsIdempotentElem
 
