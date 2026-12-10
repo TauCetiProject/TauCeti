@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import Mathlib.RingTheory.PrincipalIdealDomain
-
-import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Radicals of finitely generated subideals and principal ideals
@@ -31,6 +30,7 @@ hypothesis.
 
 ## Main results
 
+* `Ideal.le_nilradical_of_isNilpotent`: a nilpotent ideal is contained in the nilradical.
 * `Ideal.directed_radical_fg`: the radicals of the finitely generated subideals of `I` form a
   directed family.
 * `Ideal.iSup_radical_fg`: their supremum is the radical of `I`.
@@ -52,6 +52,11 @@ public section
 namespace Ideal
 
 variable {R : Type*} [CommSemiring R]
+
+/-- A nilpotent ideal is contained in the nilradical. -/
+theorem le_nilradical_of_isNilpotent {I : Ideal R} (hI : IsNilpotent I) : I ≤ nilradical R := by
+  obtain ⟨n, hn⟩ := hI
+  exact fun _ hx ↦ mem_nilradical.mpr ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
 
 /-- The radicals of the finitely generated subideals of an ideal `I` form a directed family. -/
 theorem directed_radical_fg (I : Ideal R) :

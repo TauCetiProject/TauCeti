@@ -73,6 +73,8 @@ law is pointwise linear algebra at each point, applying `Module.Dual.reebVector`
   `T_x M = ξ_x ⊕ ℝ R_α(x)`.
 * `TauCeti.SmoothForm.reebProj`: the projection `v ↦ v - α(v) R_α` along the Reeb vector, onto
   `ker α_x` at contact points.
+* `TauCeti.SmoothForm.apply_eq_apply_reebVectorField_mul_of_isContactFormAt`: a covector
+  vanishing on `ker α_x` is `φ(R_α) α_x`.
 * `TauCeti.SmoothForm.IsContactForm.exists_contMDiffAt_and_mvfderiv_reebVectorField_eq_one`:
   existence of a function `g`, `C^n` at `x`, with `dg_x(R_α x) = 1`.
 * `TauCeti.SmoothForm.IsContactForm.reebVectorField_eq_inv_smul_add_iff`: the rescaling law.
@@ -293,6 +295,16 @@ theorem comp_reebProj (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) :
   simp only [ContinuousLinearMap.comp_apply, reebProj_apply, map_sub, map_smul,
     sub_apply, smul_apply, degreeOneEquiv_apply_apply_vec, smul_eq_mul]
   ring
+
+/-- At a contact point, a covector vanishing on `ker α_x` is the multiple `φ(R_α) α_x` of `α_x`. -/
+theorem apply_eq_apply_reebVectorField_mul_of_isContactFormAt {x : M}
+    (h : IsContactFormAt α.val x) {φ : TangentSpace I x →L[ℝ] ℝ}
+    (hφ : ∀ v, α.val x ![v] = 0 → φ v = 0) (v : TangentSpace I x) :
+    φ v = φ (α.reebVectorField x) * α.val x ![v] := by
+  have h₀ := DFunLike.congr_fun (comp_reebProj (α := α) x φ) v
+  rw [ContinuousLinearMap.comp_apply, hφ _ (apply_reebProj_of_isContactFormAt h v), sub_apply,
+    smul_apply, degreeOneEquiv_apply_apply_vec, smul_eq_mul, eq_comm, sub_eq_zero] at h₀
+  exact h₀
 
 /-- **Rescaling law for the Reeb vector field.** Let `α` be a contact form and `β = f α` for a
 function `f`, `C¹` at `x`. Then `R_β(x) = R_α(x) / f(x) + y` exactly when `y` lies in
