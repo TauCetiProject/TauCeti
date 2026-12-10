@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Data.Finset.Sym
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Rel.Cover
 import Mathlib.Data.Set.Finite.Powerset
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Data.Finset.Powerset
+import TauCeti.Data.Finset.Sym
 
 /-!
 # Constant-weight packings
@@ -20,7 +22,9 @@ For two equal-sized subsets s and a of a finite ground set, the cardinality of a
 counts the number of replacements turning one into the other. Counting the removed and
 added elements gives the sphere sizes for this distance. A maximal separated family covers
 the ground family by balls and yields the constant-weight Gilbert bound. We also bound
-ball sizes by counting subsets that contain a common part of the centre.
+ball sizes by counting subsets that contain a common part of the centre. In particular we bound
+the number of k-element subsets whose edge set, the set of unordered pairs of distinct elements,
+meets the edge set of a fixed k-element set.
 
 The sphere count and maximal-packing argument follow Giraud, *Introduction to
 High-Dimensional Statistics*, 2nd ed., Lemma 3.7 and §3.6.2.
@@ -97,6 +101,27 @@ theorem card_filter_powersetCard_card_sdiff_le_mul_choose (hs : s.card = k) (hm 
     rw [card_filter_powersetCard_subset _ _ _ (hus.trans inter_subset_right) (hum ▸ hm), hum]
   · rw [card_powersetCard, ← hs]
     exact Nat.mul_le_mul_right _ (Nat.choose_le_choose _ (card_le_card inter_subset_left))
+
+/-- At most `k.choose 2 * (t.card - 2).choose (k - 2)` of the k-element subsets `a` of `t`
+have an edge set `a.offDiag.image Sym2.mk.uncurry` that meets the edge set of a fixed
+k-element set `s`, since each of them has at least two elements in common with `s`. -/
+theorem card_filter_powersetCard_not_disjoint_image_offDiag_le (hs : s.card = k) :
+    ((t.powersetCard k).filter fun a ↦
+        ¬Disjoint (s.offDiag.image Sym2.mk.uncurry) (a.offDiag.image Sym2.mk.uncurry)).card ≤
+      k.choose 2 * (t.card - 2).choose (k - 2) := by
+  obtain hk | hk := lt_or_ge k 2
+  · refine (card_eq_zero.2 (filter_eq_empty_iff.2 fun a _ hsa ↦ ?_)).le.trans (Nat.zero_le _)
+    have := disjoint_image_offDiag_iff.not.1 hsa
+    have := card_le_card (inter_subset_left : s ∩ a ⊆ s)
+    omega
+  refine (card_le_card fun a ha ↦ ?_).trans
+    (card_filter_powersetCard_card_sdiff_le_mul_choose hs hk)
+  obtain ⟨ha, hsa⟩ := mem_filter.1 ha
+  have h2 := disjoint_image_offDiag_iff.not.1 hsa
+  rw [inter_comm] at h2
+  have := card_sdiff_add_card_inter a s
+  have := (mem_powersetCard.1 ha).2
+  exact mem_filter.2 ⟨ha, by omega⟩
 
 /-- A constant-weight packing covering the whole family of k-subsets with balls of
 radius r in the replacement distance. This remains valid for an empty family. -/

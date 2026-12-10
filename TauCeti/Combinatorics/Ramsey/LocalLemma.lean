@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Combinatorics.Ramsey.Basic
 import TauCeti.Combinatorics.Hypergraph.TwoColoring
-import TauCeti.Data.Sym.Card
+import TauCeti.Combinatorics.SetFamily.ConstantWeight
 
 /-!
 # Spencer's lower bound for diagonal Ramsey numbers
@@ -60,14 +60,16 @@ theorem lt_ramseyNumber_of_exp_mul_le {n k : ℕ}
         k.choose 2 * n.choose (k - 2) := by
     intro e he
     obtain ⟨s, hs, rfl⟩ := mem_image.1 he
-    calc _ ≤ #{f ∈ (powersetCard k univ).image E | ¬Disjoint (E s) f} :=
-          card_le_card fun f hf ↦ mem_filter.2 ⟨(mem_filter.1 hf).1, (mem_filter.1 hf).2.2⟩
-      _ ≤ (#s).choose 2 * (#(univ : Finset (Fin n)) - 2).choose (k - 2) :=
-          card_filter_not_disjoint_image_offDiag_le
-      _ ≤ k.choose 2 * n.choose (k - 2) := by
-          rw [(mem_powersetCard.1 hs).2, card_univ, Fintype.card_fin]
-          gcongr
-          exact Nat.sub_le n 2
+    have hsub : {f ∈ (powersetCard k univ).image E | f ≠ E s ∧ ¬Disjoint (E s) f} ⊆
+        {t ∈ powersetCard k (univ : Finset (Fin n)) | ¬Disjoint (E s) (E t)}.image E := by
+      intro f hf
+      obtain ⟨hf, -, hdisj⟩ := mem_filter.1 hf
+      obtain ⟨t, ht, rfl⟩ := mem_image.1 hf
+      exact mem_image_of_mem E (mem_filter.2 ⟨ht, hdisj⟩)
+    refine (card_le_card hsub).trans (card_image_le.trans
+      ((card_filter_powersetCard_not_disjoint_image_offDiag_le (mem_powersetCard.1 hs).2).trans ?_))
+    rw [card_univ, Fintype.card_fin]
+    exact Nat.mul_le_mul_left _ (Nat.choose_le_choose _ (Nat.sub_le n 2))
   obtain ⟨c, hc⟩ := exists_two_coloring_of_card_nbhd_le hcard hdeg (by exact_mod_cast h)
   -- The colouring of the edges by `c` has no monochromatic set of `k` vertices.
   rw [Matrix.vec_single_eq_const, Matrix.vecCons_const]
