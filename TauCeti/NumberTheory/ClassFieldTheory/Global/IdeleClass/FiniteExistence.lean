@@ -19,18 +19,20 @@ such that `μ (Art_K x) = θ x` for every finite idele `x`
 existence theorem in character form, for characters with open kernel.
 
 The proof pushes `θ` to the idele class group `C_K` through the finite components
-(`TauCeti.ClassFieldTheory.ideleClassLift`). Its kernel is open and, as it contains the totally
+Its kernel is open and, as it contains the totally
 positive principal ideles, of finite index, so by global existence (`globalAbelianExistence`) it
 is the norm group of a finite abelian extension `L/K`. The global Artin map of `L/K` identifies
-`C_K` modulo that norm group with `Gal(L/K)^ab`, and `μ` is the restriction `G_K^ab → Gal(L/K)^ab`
-followed by the character this identification induces.
+`C_K` modulo that norm group with `Gal(L/K)^ab`, and `μ` is inversion (the geometric
+normalisation of `Art_K`), then restriction `G_K^ab → Gal(L/K)^ab`, then the character this
+identification induces.
 
 ## Provenance
 
-The statement is the open-kernel case of `New.exists_comp_artinMap` in
+The statement follows `New.exists_comp_artinMap` in
 `src/Lib/ClassField/Global/ExistenceTheorem.lean` of [lsernau/grh-lean][grh] at `72fead1`
-(Apache 2.0, Copyright 2026 Anthropic, PBC). The proof here is new, on Tau Ceti's global class
-formation.
+(Apache 2.0, Copyright 2026 Anthropic, PBC), restricted to characters with open kernel and
+without its hypothesis that `K` is totally complex, which only the general case needs. The proof
+here is new, on Tau Ceti's global class formation.
 
 [grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/Global/ExistenceTheorem.lean
 -/
@@ -45,21 +47,20 @@ variable {K : Type} [Field K] [NumberField K] {C : Type*} [Group C]
 
 /-- A homomorphism `θ` of the finite ideles trivial on `K^×`, read on the idele class group
 `C_K` through the finite components. -/
-def ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
+private def ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) :
     IdeleClassGroup (𝓞 K) K →* C :=
   QuotientGroup.lift _ (θ.comp (IdeleGroup.toFiniteIdele (𝓞 K) K)) <| by
     rintro _ ⟨x, rfl⟩
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, IdeleGroup.toFiniteIdele_unitEmbedding, hθ]
 
-@[simp]
-theorem ideleClassLift_mk (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
+private theorem ideleClassLift_mk (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) (a : IdeleGroup (𝓞 K) K) :
     ideleClassLift θ hθ a = θ (IdeleGroup.toFiniteIdele (𝓞 K) K a) :=
   (rfl)
 
 /-- The lift of `θ` to `C_K` has the same values as `θ`. -/
-theorem range_ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
+private theorem range_ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) :
     (ideleClassLift θ hθ).range = θ.range := by
   ext c
@@ -72,7 +73,7 @@ theorem range_ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
       rw [ideleClassLift_mk, IdeleGroup.toFiniteIdele_ofFiniteIdele]⟩
 
 /-- If `θ` has open kernel, so does its lift to `C_K`. -/
-theorem isOpen_ker_ideleClassLift {θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C}
+private theorem isOpen_ker_ideleClassLift {θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C}
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1)
     (hker : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
     IsOpen ((ideleClassLift θ hθ).ker : Set (IdeleClassGroup (𝓞 K) K)) := by
@@ -80,7 +81,7 @@ theorem isOpen_ker_ideleClassLift {θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C}
   exact hker.preimage (IdeleGroup.continuous_toFiniteIdele (𝓞 K) K)
 
 /-- If `θ` has open kernel, its lift to `C_K` has kernel of finite index. -/
-theorem finiteIndex_ker_ideleClassLift {θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C}
+private theorem finiteIndex_ker_ideleClassLift {θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C}
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1)
     (hker : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
     (ideleClassLift θ hθ).ker.FiniteIndex := by
@@ -106,14 +107,18 @@ theorem exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker (θ : (FiniteAdeleRing 
   -- The kernel of `θ'` is the norm group of the class field `L` of some layer `V`.
   obtain ⟨V, -, hV⟩ := globalAbelianExistence (isOpen_ker_ideleClassLift hθ hker)
   set L := classField K V
-  let φ : IdeleClassGroup (𝓞 K) K →* Group.Abelianization Gal(L/K) :=
-    MonoidHom.toAdditive.symm (globalArtinMap K L IsSepClosed.lift)
-  have hφ : Function.Surjective φ := surjective_globalArtinMap K L IsSepClosed.lift
+  -- The restricted Artin map `φ : C_K → Gal(L/K)^ab` is onto, with kernel the norm group.
+  let φ := (decompositionRestrict K K L).comp (absoluteGlobalArtinMap K)
+  have hφ_apply (c : IdeleClassGroup (𝓞 K) K) :
+      φ c = (globalArtinMap K L IsSepClosed.lift (.ofMul c)).toMul :=
+    decompositionRestrict_absoluteGlobalArtinMap_apply K L c
+  have hφ : Function.Surjective φ := fun q ↦ by
+    obtain ⟨c, hc⟩ := surjective_globalArtinMap K L IsSepClosed.lift (.ofMul q)
+    exact ⟨c.toMul, by rw [hφ_apply, ofMul_toMul, hc, toMul_ofMul]⟩
   have hφker : φ.ker = θ'.ker := by
     ext c
-    rw [MonoidHom.mem_ker, ← hV, globalNormSubgroup_eq_range_classField,
-      ← globalArtinMap_eq_zero_iff K L IsSepClosed.lift]
-    exact ofMul_eq_zero.symm.trans (by rfl)
+    rw [MonoidHom.mem_ker, hφ_apply, toMul_eq_one, globalArtinMap_eq_zero_iff,
+      ← globalNormSubgroup_eq_range_classField, hV]
   -- `μ` restricts the inverse to `Gal(L/K)^ab` and applies the character induced by `θ'`.
   let θ'' := φ.liftOfSurjective hφ ⟨θ', hφker.le⟩
   let r := (decompositionRestrict K K L).comp
@@ -123,10 +128,9 @@ theorem exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker (θ : (FiniteAdeleRing 
   · rw [MonoidHom.mem_ker] at hg ⊢
     simp [r, hg]
   · have hr : r (finiteIdeleArtinMap K x) = φ (IdeleGroup.ofFiniteIdele (𝓞 K) K x) := by
-      simp only [r, MonoidHom.comp_apply, invMonoidHom_apply, finiteIdeleArtinMap_apply, inv_inv,
-        decompositionRestrict_absoluteGlobalArtinMap_apply]
-      rfl
+      simp only [r, φ, MonoidHom.comp_apply, invMonoidHom_apply, finiteIdeleArtinMap_apply,
+        inv_inv]
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hr, MonoidHom.liftOfRightInverse_comp_apply]
-    simp [θ', IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    rw [ideleClassLift_mk, IdeleGroup.toFiniteIdele_ofFiniteIdele]
 
 end TauCeti.ClassFieldTheory

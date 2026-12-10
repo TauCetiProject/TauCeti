@@ -56,6 +56,7 @@ For `F = K`, the separable-closure representative rule is
 * `TauCeti.decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap`: the comparison
   with restriction along the separable closures.
 * `TauCeti.decompositionRestrict_comp`: compatibility with restriction to a normal subextension.
+* `TauCeti.isOpen_ker_decompositionRestrict`: the restriction has open kernel.
 
 ## References
 
