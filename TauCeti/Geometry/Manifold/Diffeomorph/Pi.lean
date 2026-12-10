@@ -409,6 +409,24 @@ theorem piCongrRight_toEquiv (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) :
     (piCongrRight f).toEquiv = Equiv.piCongrRight fun i ↦ (f i).toEquiv :=
   (rfl)
 
+/-- `Diffeomorph.piCongrRight` of the identity diffeomorphisms is the identity. -/
+@[simp]
+theorem piCongrRight_refl :
+    (piCongrRight fun i ↦ Diffeomorph.refl (I i) (M i) n) =
+      Diffeomorph.refl (ModelWithCorners.pi I) (∀ i, M i) n :=
+  (rfl)
+
+/-- `Diffeomorph.piCongrRight` of the factorwise composites is the composite of the
+`Diffeomorph.piCongrRight`s. -/
+@[simp]
+theorem piCongrRight_trans {E'' : ι → Type*} [∀ i, NormedAddCommGroup (E'' i)]
+    [∀ i, NormedSpace 𝕜 (E'' i)] {H'' : ι → Type*} [∀ i, TopologicalSpace (H'' i)]
+    {I'' : ∀ i, ModelWithCorners 𝕜 (E'' i) (H'' i)} {M'' : ι → Type*}
+    [∀ i, TopologicalSpace (M'' i)] [∀ i, ChartedSpace (H'' i) (M'' i)]
+    (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) (g : ∀ i, M' i ≃ₘ^n⟮I' i, I'' i⟯ M'' i) :
+    (piCongrRight f).trans (piCongrRight g) = piCongrRight fun i ↦ (f i).trans (g i) :=
+  (rfl)
+
 end PiCongrRight
 
 end Diffeomorph

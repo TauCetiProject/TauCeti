@@ -115,6 +115,8 @@ variables.
   exponent `n`.
 * `InnerProductSpace.HarmonicOnNhd.norm_sub_le_of_norm_le`: the Lipschitz bound for a bounded
   harmonic function.
+* `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`: a harmonic function bounded
+  by `M` on `ball x (2 * r)` is Lipschitz on `ball x r` with constant `2ⁿ n M / r`.
 * `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le` and
   `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le_of_mem_ball`: the interior gradient
   estimate `‖Du(y)‖ ≤ 2ⁿ n M / ρ`, at the centre of `ball y (2 ρ)` and at the points of
@@ -375,6 +377,29 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.norm_sub_le_of_norm_le {y z : E} 
   linarith
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The interior Lipschitz estimate for bounded harmonic functions.** A harmonic function
+bounded by `M` on `ball x (2 * r)` is Lipschitz on `ball x r` with constant `2ⁿ n M / r`, where `n`
+is the dimension of `E`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le {x : E} {r M : ℝ}
+    (hu : HarmonicOnNhd u (ball x (2 * r))) (hM : ∀ y ∈ ball x (2 * r), ‖u y‖ ≤ M) :
+    LipschitzOnWith (2 ^ finrank ℝ E * finrank ℝ E * M / r).toNNReal u (ball x r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr]
+    exact lipschitzOnWith_empty _ _
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x (mem_ball_self (by positivity)))
+  -- Closed balls of radius `r` around points of `ball x r` lie in `ball x (2 * r)`.
+  have hball {y : E} (hy : y ∈ ball x r) : closedBall y r ⊆ ball x (2 * r) := fun w hw ↦ by
+    rw [mem_ball] at hy ⊢
+    linarith [mem_closedBall.mp hw, dist_triangle w y x]
+  rw [lipschitzOnWith_iff_dist_le_mul]
+  intro y hy z hz
+  have h := (hu.mono (hball hy)).norm_sub_le_of_norm_le (hu.mono (hball hz))
+    (fun w hw ↦ hM w (hw.elim (fun h ↦ hball hy (ball_subset_closedBall h))
+      (fun h ↦ hball hz (ball_subset_closedBall h)))) hr
+  rw [dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
+  exact h.trans_eq (by ring)
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The actual Fréchet derivative of a harmonic function bounded by `M` on `ball x (2 * ρ)`
 has norm at most `2ⁿ n M / ρ`, where `n` is the domain dimension. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le {x : E} {ρ M : ℝ}
@@ -382,25 +407,10 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le {x : E}
     (hM : ∀ y ∈ ball x (2 * ρ), ‖u y‖ ≤ M) (hρ : 0 < ρ) :
     ‖fderiv ℝ u x‖ ≤ 2 ^ finrank ℝ E * finrank ℝ E / ρ * M := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x (mem_ball_self (by positivity)))
-  let A : ℝ := 2 ^ finrank ℝ E * finrank ℝ E / ρ * M
-  have hA : 0 ≤ A := by positivity
-  have hball {y : E} (hy : y ∈ ball x (ρ / 2)) : closedBall y ρ ⊆ ball x (2 * ρ) := by
-    intro w hw
-    rw [mem_ball] at hy ⊢
-    linarith [mem_closedBall.mp hw, dist_triangle w y x]
-  have hlip : LipschitzOnWith A.toNNReal u (ball x (ρ / 2)) := by
-    rw [lipschitzOnWith_iff_dist_le_mul]
-    intro y hy z hz
-    have hN : ∀ w ∈ ball y ρ ∪ ball z ρ, ‖u w‖ ≤ M := by
-      intro w hw
-      exact hM w (hw.elim (fun h ↦ hball hy (ball_subset_closedBall h))
-        (fun h ↦ hball hz (ball_subset_closedBall h)))
-    have h := (hu.mono (hball hy)).norm_sub_le_of_norm_le
-      (hu.mono (hball hz)) hN hρ
-    rw [dist_eq_norm, Real.coe_toNNReal _ hA]
-    exact h.trans_eq (by dsimp only [A]; ring)
-  have h := norm_fderiv_le_of_lipschitzOn ℝ (ball_mem_nhds x (half_pos hρ)) hlip
-  simpa only [Real.coe_toNNReal _ hA] using h
+  have h := norm_fderiv_le_of_lipschitzOn ℝ (ball_mem_nhds x hρ)
+    (hu.lipschitzOnWith_ball_of_norm_le hM)
+  rw [Real.coe_toNNReal _ (by positivity)] at h
+  exact h.trans_eq (by ring)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The gradient bound away from the centre: a harmonic function bounded by `M` on `ball x R` has

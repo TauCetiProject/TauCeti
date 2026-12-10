@@ -238,6 +238,13 @@ def strandSucc (i : Fin (n - 1)) : Fin n := ⟨i + 1, by have := i.isLt; omega�
 
 @[simp] theorem val_strandSucc (i : Fin (n - 1)) : (strandSucc i : ℕ) = i + 1 := (rfl)
 
+/-- A strand index written out by its value is `strand`. -/
+theorem mk_eq_strand (i : Fin (n - 1)) (h : (i : ℕ) < n) : (⟨i, h⟩ : Fin n) = strand i := (rfl)
+
+/-- A strand index written out by its value is `strandSucc`. -/
+theorem mk_eq_strandSucc (i : Fin (n - 1)) (h : (i : ℕ) + 1 < n) :
+    (⟨i + 1, h⟩ : Fin n) = strandSucc i := (rfl)
+
 /-- Reversing the crossing index sends the lower crossed strand to the reversal of the upper
 crossed strand. -/
 @[simp]
@@ -312,6 +319,15 @@ theorem val_transposition_apply (i : Fin (n - 1)) (x : Fin n) :
       if (x : ℕ) = i then (i : ℕ) + 1 else if (x : ℕ) = (i : ℕ) + 1 then (i : ℕ) else (x : ℕ) := by
   rw [transposition_eq_swap, Equiv.swap_apply_def]
   split_ifs <;> simp_all [Fin.ext_iff]
+
+/-- Relabelling the strands along an equation `m = n` carries an adjacent transposition to the
+adjacent transposition with the same index. -/
+@[simp]
+theorem permCongr_finCongr_transposition {m : ℕ} (h : m = n) (i : Fin (m - 1)) :
+    (finCongr h).permCongr (transposition i) = transposition (Fin.cast (by rw [h]) i) := by
+  subst h
+  ext k
+  simp
 
 /-- The inverse equivalence of an adjacent transposition is itself. -/
 @[simp]

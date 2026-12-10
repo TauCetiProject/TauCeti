@@ -18,7 +18,7 @@ import Mathlib.RingTheory.MatrixAlgebra
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.CentralSimple.TensorProduct
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra

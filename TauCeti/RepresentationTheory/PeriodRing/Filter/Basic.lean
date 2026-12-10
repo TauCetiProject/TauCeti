@@ -33,11 +33,14 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `Representation.range_periodComparisonFilter`,
   `Representation.periodComparisonFilter_surjective_iff_span_eq_top`
 * `Representation.periodComparisonFilter_surjective_of_le`,
+  `Representation.periodComparisonFilter_injective_top_iff`,
   `Representation.periodComparisonFilter_surjective_top_iff`,
+  `Representation.periodComparisonFilter_bijective_top_iff`,
   `Representation.periodComparisonFilter_surjective_of_periodComparison_surjective`
 * `Representation.periodInvariantsFilter_comp`,
   `Representation.periodComparisonFilter_surjective_comp_iff`,
-  `Representation.periodComparisonFilter_surjective_comp_of_tendsto`
+  `Representation.periodComparisonFilter_surjective_comp_of_tendsto`,
+  `Representation.eq_of_periodComparisonFilter_surjective_of_tendsto`
 
 ## References
 
@@ -125,12 +128,25 @@ theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter] at h ⊢
   exact eq_top_mono (Submodule.span_mono (ρ.periodInvariantsFilter_antitone hle)) h
 
+/-- Injectivity of `periodComparisonFilter B E ⊤` equals injectivity of `periodComparison B E`. -/
+theorem periodComparisonFilter_injective_top_iff (ρ : Representation F G V) :
+    Function.Injective (ρ.periodComparisonFilter B E ⊤) ↔
+      Function.Injective (ρ.periodComparison B E) := by
+  rw [periodComparisonFilter, periodComparison_def, periodInvariantsFilter_top]
+
 /-- Surjectivity of `periodComparisonFilter B E ⊤` equals surjectivity of `periodComparison B E`. -/
 theorem periodComparisonFilter_surjective_top_iff (ρ : Representation F G V) :
     Function.Surjective (ρ.periodComparisonFilter B E ⊤) ↔
       Function.Surjective (ρ.periodComparison B E) := by
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter, periodInvariantsFilter_top,
     ← LinearMap.range_eq_top, range_periodComparison]
+
+/-- Bijectivity of `periodComparisonFilter B E ⊤` equals bijectivity of `periodComparison B E`. -/
+theorem periodComparisonFilter_bijective_top_iff (ρ : Representation F G V) :
+    Function.Bijective (ρ.periodComparisonFilter B E ⊤) ↔
+      Function.Bijective (ρ.periodComparison B E) :=
+  and_congr (periodComparisonFilter_injective_top_iff ρ)
+    (periodComparisonFilter_surjective_top_iff ρ)
 
 /-- Global admissibility implies admissibility along every filter `l`. -/
 theorem periodComparisonFilter_surjective_of_periodComparison_surjective
@@ -165,6 +181,23 @@ theorem periodComparisonFilter_surjective_comp_of_tendsto (ρ : Representation F
     Function.Surjective (periodComparisonFilter B E (ρ.comp φ) l') :=
   (periodComparisonFilter_surjective_comp_iff ρ φ hφ l').mpr
     (ρ.periodComparisonFilter_surjective_of_le hφl h)
+
+/-- If `φ : G' →* G` tends from `l'` to `l`, `ρ` is `B`-admissible along `l`, and two `B`-linear
+maps `β'` and `β` out of `B ⊗[F] V` agree with the same map `T` on the `l'`-invariant periods of
+`ρ.comp φ` and the `l`-invariant periods of `ρ` respectively, then `β' = β`. -/
+theorem eq_of_periodComparisonFilter_surjective_of_tendsto {W : Type*} [AddCommMonoid W]
+    [Module B W] (ρ : Representation F G V) (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) {l : Filter G} {l' : Filter G'}
+    (hφl : Tendsto φ l' l) (hsurj : Function.Surjective (ρ.periodComparisonFilter B E l))
+    {T : B ⊗[F] V → W} {β' β : B ⊗[F] V →ₗ[B] W}
+    (hβ' : ∀ x ∈ periodInvariantsFilter B E (ρ.comp φ) l', β' x = T x)
+    (hβ : ∀ x ∈ ρ.periodInvariantsFilter B E l, β x = T x) : β' = β := by
+  refine LinearMap.ext_on ((ρ.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj)
+    fun x hx ↦ ?_
+  have hx' : x ∈ periodInvariantsFilter B E (ρ.comp φ) l' := by
+    rw [periodInvariantsFilter_comp ρ φ hφ l']
+    exact ρ.periodInvariantsFilter_antitone hφl hx
+  rw [hβ' x hx', hβ x hx]
 
 end Pullback
 

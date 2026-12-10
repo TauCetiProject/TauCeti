@@ -64,12 +64,16 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
 * `Circle.coe_mul_conj_self` and `Circle.conj_coe_mul_self`: `z * conj z = 1` and `conj z * z = 1`
-  on the circle, `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
+  on the circle, `Circle.inv_conj_coe` and `Complex.inv_conj_eq_self_of_norm_eq_one`:
+  `(conj z)⁻¹ = z` on the circle and for `‖z‖ = 1`,
+  `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
   `Circle.im_conj_mul_ne_zero_iff`: the line `t ↦ p + t u` avoids `0` iff `conj u · p` is not real.
 * `Circle.im_conj_mul_add_smul` and `Circle.im_conj_mul_smul_I_mul`: `Im (conj e · z)` is constant
   along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
+* `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of
+  two points of the circle.
 * `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
   positive integral degree.
 * `Circle.isSquare`: every point of the circle is a square.
@@ -324,6 +328,25 @@ theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
 theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
   fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
 
+/-- Every complex number in the closed unit disc is the midpoint of two points of the unit
+circle. -/
+theorem _root_.Complex.exists_circle_eq_add_div_two {c : ℂ} (hc : ‖c‖ ≤ 1) :
+    ∃ u v : Circle, c = ((u : ℂ) + v) / 2 := by
+  set φ := Real.arccos ‖c‖
+  refine ⟨exp (c.arg + φ), exp (c.arg - φ), ?_⟩
+  have hcos : Complex.cos φ = ‖c‖ := by
+    rw [← Complex.ofReal_cos, Real.cos_arccos (by linarith [norm_nonneg c]) hc]
+  have hexp := Complex.two_cos (φ : ℂ)
+  rw [neg_mul, Complex.exp_neg] at hexp
+  have hnorm :
+      (‖c‖ : ℂ) = (Complex.exp (φ * Complex.I) + (Complex.exp (φ * Complex.I))⁻¹) / 2 := by
+    rw [← hcos]
+    linear_combination hexp / 2
+  rw [coe_exp, coe_exp, Complex.ofReal_add, Complex.ofReal_sub, add_mul, sub_mul,
+    Complex.exp_add, Complex.exp_sub]
+  conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I c, hnorm]
+  ring
+
 /-- Every point of the circle is a square on the circle. -/
 theorem isSquare (z : Circle) : IsSquare z :=
   (z.exists_pow_nat_eq two_ne_zero).imp fun y hy ↦ by rw [← hy, sq]
@@ -340,6 +363,16 @@ theorem coe_mul_conj_self (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
 /-- The conjugate of a point of the unit circle times the point is `1`. -/
 theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
   rw [mul_comm, coe_mul_conj_self]
+
+/-- A complex number of norm `1` is the inverse of its conjugate. -/
+theorem _root_.Complex.inv_conj_eq_self_of_norm_eq_one {z : ℂ} (h : ‖z‖ = 1) :
+    (conj z)⁻¹ = z := by
+  rw [← map_inv₀, Complex.inv_eq_conj h, Complex.conj_conj]
+
+/-- A point of the unit circle is the inverse of its conjugate. -/
+@[simp]
+theorem inv_conj_coe (z : Circle) : (conj (z : ℂ))⁻¹ = z :=
+  Complex.inv_conj_eq_self_of_norm_eq_one (norm_coe z)
 
 /-- For a point `u` of the unit circle, `p + t u = u (conj u · p + t)`: the point `p + t u` of the
 line through `p` with direction `u`, in coordinates rotated by `u`. -/

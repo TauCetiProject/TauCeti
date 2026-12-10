@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Squares of Gaussian variables
@@ -48,6 +49,13 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
 * `TauCeti.Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff` and
   `TauCeti.Probability.mgf_sum_mul_sq_pi_gaussianReal` — the same for a weighted sum of squares of
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
+* `TauCeti.Probability.variance_sq_gaussianReal_zero_one` and
+  `TauCeti.Probability.variance_sum_mul_sq_pi_gaussianReal` — the square of a standard Gaussian
+  variable has variance `2`, and the weighted sum of squares has variance `2 * ∑ j, w j ^ 2`.
+
+The variance results are adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Geostatistics/VariogramEstimation.lean`
+(`integral_variance_sum_mul_sq_pi_gaussianReal`).
 
 ## References
 
@@ -162,6 +170,12 @@ theorem mgf_mul_sq_gaussianReal (ht : 2 * t * w < 1) :
     mgf_id_chiSquaredMeasure zero_le_one (by linarith), mul_comm w t, ← mul_assoc]
   norm_num
 
+/-- The square of a standard Gaussian variable has variance `2`. -/
+@[simp]
+theorem variance_sq_gaussianReal_zero_one : Var[fun x : ℝ ↦ x ^ 2; gaussianReal 0 1] = 2 := by
+  rw [← variance_id_map (by fun_prop), gaussianReal_map_sq,
+    variance_id_chiSquaredMeasure zero_le_one, mul_one]
+
 end scalar
 
 section pi
@@ -189,6 +203,26 @@ theorem mgf_sum_mul_sq_pi_gaussianReal (ht : ∀ j, 2 * t * w j < 1) :
       ∏ j, (1 - 2 * t * w j) ^ (-1 / 2 : ℝ) := by
   rw [mgf_sum_pi fun j (u : ℝ) ↦ w j * u ^ 2]
   exact Finset.prod_congr rfl fun j _ ↦ mgf_mul_sq_gaussianReal (ht j)
+
+/-- The variance of the weighted sum of squares `∑ j, w j * c j ^ 2` of independent standard
+Gaussian coordinates is `2 * ∑ j, w j ^ 2`. -/
+@[simp]
+theorem variance_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
+    Var[fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2; Measure.pi fun _ : ι ↦ gaussianReal 0 1] =
+      2 * ∑ j, w j ^ 2 := by
+  have hmem : MemLp (fun x : ℝ ↦ x ^ 2) 2 (gaussianReal 0 1) := by
+    have hpoly : MemLp (fun x : ℝ ↦ Polynomial.eval x (Polynomial.X ^ 2 : Polynomial ℝ)) 2
+        (gaussianReal 0 1) := memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (by simp)
+    simp_rw [Polynomial.eval_pow, Polynomial.eval_X] at hpoly
+    exact hpoly
+  have h := variance_sum_pi (μ := fun _ : ι ↦ gaussianReal 0 1)
+    (X := fun j (x : ℝ) ↦ w j * x ^ 2) fun j ↦ hmem.const_mul (w j)
+  have hfun : (∑ j, fun c : ι → ℝ ↦ w j * c j ^ 2) = fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2 :=
+    funext fun c ↦ Finset.sum_apply c Finset.univ _
+  rw [hfun] at h
+  rw [h, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by
+    rw [variance_const_mul, variance_sq_gaussianReal_zero_one, mul_comm]
 
 end pi
 

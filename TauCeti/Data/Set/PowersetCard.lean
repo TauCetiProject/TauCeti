@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Set.PowersetCard
 import Mathlib.Data.Fintype.CardEmbedding
+import Mathlib.Logic.Equiv.Fintype
 
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fintype.Card.Embedding
@@ -17,7 +18,9 @@ import TauCeti.Data.Fintype.Card.Embedding
 
 `Set.powersetCard.map_injective` shows that embeddings induce injective maps on
 fixed-cardinality subsets. `Set.powersetCard.map_refl` and `Set.powersetCard.map_map` show that
-these induced maps respect identities and composition of embeddings.
+these induced maps respect identities and composition of embeddings, and
+`Set.powersetCard.card_filter_map_equiv` shows that mapping along an equivalence of the ground types
+does not change how many `n`-element subsets have a given property.
 
 `Set.powersetCard.coe_ofSingleton`, `Set.powersetCard.mem_ofSingleton`, and
 `Set.powersetCard.map_ofSingleton` relate the singleton equivalence to finite sets and embeddings,
@@ -52,6 +55,12 @@ of `TauCeti.natCard_embedding_map_univ_eq_factorial`). Precomposing an embedding
 (`Set.powersetCard.ofFinEmb_trans_perm`, `Set.powersetCard.ofFinEmb_comp_perm`), and two embeddings
 `Fin r ↪ β` have the same unordered image precisely when they differ by a permutation of `Fin r`
 (`Set.powersetCard.ofFinEmb_eq_iff_exists_perm`).
+
+A bijection `e : α ≃ β` induces a bijection `Equiv.finsetCardCongr e k` of the `k`-element subsets
+of `α` with those of `β`, which is `Set.powersetCard.map k e.toEmbedding`
+(`Equiv.finsetCardCongr_apply_eq_map`) and respects identities, composites and inverses. Any
+`k`-element subset is carried to any other by a permutation of the ground type
+(`Equiv.Perm.exists_finsetCardCongr_apply_eq`).
 -/
 
 public section
@@ -316,5 +325,70 @@ theorem ofFinEmb_eq_iff_exists_perm (f g : Fin r ↪ β) :
   · rintro ⟨σ, hfg⟩
     have htr : f = σ.toEmbedding.trans g := Function.Embedding.ext (congrFun hfg)
     rw [htr, ofFinEmb_trans_perm]
+
+end Set.powersetCard
+
+namespace Equiv
+
+variable {α β γ : Type*}
+
+/-- A bijection `e : α ≃ β` induces a bijection of the `k`-element subsets of `α` with those of
+`β`, given by `s ↦ s.map e`. -/
+def finsetCardCongr (e : α ≃ β) (k : ℕ) :
+    {s : Finset α | s.card = k} ≃ {s : Finset β | s.card = k} :=
+  e.finsetCongr.subtypeEquiv fun s => by simp
+
+/-- The bijection `e.finsetCardCongr k` sends `s` to `s.map e`. -/
+@[simp]
+theorem val_finsetCardCongr_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
+    (e.finsetCardCongr k s : Finset β) = (s : Finset α).map e.toEmbedding :=
+  (rfl)
+
+/-- The bijection `e.finsetCardCongr k` is the map of `k`-element subsets induced by the
+embedding `e.toEmbedding`. -/
+theorem finsetCardCongr_apply_eq_map (e : α ≃ β) (k : ℕ) (s : Set.powersetCard α k) :
+    e.finsetCardCongr k s = Set.powersetCard.map k e.toEmbedding s :=
+  (rfl)
+
+/-- The identity of `α` induces the identity of its `k`-element subsets. -/
+@[simp]
+theorem finsetCardCongr_refl (k : ℕ) : (Equiv.refl α).finsetCardCongr k = Equiv.refl _ := by
+  ext s : 2
+  simp
+
+/-- The bijection induced by a composite of bijections is the composite of the induced
+bijections. -/
+@[simp]
+theorem finsetCardCongr_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
+    (e.trans f).finsetCardCongr k = (e.finsetCardCongr k).trans (f.finsetCardCongr k) := by
+  ext s : 2
+  simp [Finset.map_map]
+
+/-- The inverse of the bijection induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem finsetCardCongr_symm (e : α ≃ β) (k : ℕ) :
+    (e.finsetCardCongr k).symm = e.symm.finsetCardCongr k :=
+  (rfl)
+
+/-- Any `k`-element subset of `α` is carried to any other by the bijection induced by a
+permutation of `α`. -/
+theorem Perm.exists_finsetCardCongr_apply_eq {k : ℕ} (A B : {s : Finset α | s.card = k}) :
+    ∃ σ : Equiv.Perm α, σ.finsetCardCongr k A = B :=
+  let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (A : Finset α) B (A.property.trans B.property.symm)
+  ⟨σ, Subtype.ext hσ⟩
+
+end Equiv
+
+namespace Set.powersetCard
+
+/-- Counting the `n`-element subsets with a property is unchanged by transporting them along an
+equivalence of the ground types. -/
+theorem card_filter_map_equiv {α β : Type*} [Fintype α] [Fintype β] (n : ℕ) (e : α ≃ β)
+    (p : powersetCard β n → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun s : powersetCard α n ↦ p (map n e.toEmbedding s)).card =
+      (Finset.univ.filter p).card :=
+  Finset.card_equiv (e.finsetCardCongr n) fun _ ↦ by
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    rfl
 
 end Set.powersetCard

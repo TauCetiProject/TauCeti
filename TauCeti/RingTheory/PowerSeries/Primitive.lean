@@ -33,6 +33,7 @@ a derivative, since the derivative of `X ^ p` vanishes.
 
 ## Main results
 
+* `PowerSeries.primitive_def`: the primitive is the univariate case of `MvPowerSeries.primitive`.
 * `PowerSeries.coeff_primitive`, `PowerSeries.coeff_succ_primitive`,
   `PowerSeries.constantCoeff_primitive`: its coefficients.
 * `PowerSeries.derivative_primitive`: `d/dX (∫ f dX) = f`.
@@ -66,6 +67,10 @@ variable {R : Type*} [Semiring R] [Algebra ℚ R]
 `ℚ`-algebra. Its coefficient at `n` is `aₙ₋₁ / n`, which is zero for `n = 0`. -/
 noncomputable def primitive : R⟦X⟧ →ₗ[R] R⟦X⟧ :=
   MvPowerSeries.primitive ()
+
+/-- The primitive is the univariate case of `MvPowerSeries.primitive`. -/
+theorem primitive_def : primitive (R := R) = MvPowerSeries.primitive () :=
+  (rfl)
 
 /-- The coefficient of the primitive at `n` is `aₙ₋₁ / n`. -/
 theorem coeff_primitive (f : R⟦X⟧) (n : ℕ) :

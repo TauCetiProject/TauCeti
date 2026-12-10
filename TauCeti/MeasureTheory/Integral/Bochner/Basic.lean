@@ -30,6 +30,11 @@ for set and probability integrals.
 * `MeasureTheory.integral_comp_comm_of_addMonoidHomClass` is the same statement for a bundled
   continuous additive homomorphism of any class.
 
+## Completeness
+
+* `MeasureTheory.completeSpace_of_integral_ne_zero`: a nonzero Bochner integral forces the target
+  space to be complete.
+
 ## Bounded multipliers
 
 * `MeasureTheory.norm_integral_smul_le_of_support_subset`: a multiplier `g` bounded by `K` on a
@@ -134,6 +139,8 @@ for set and probability integrals.
   `∫ g² ≤ 2 ∫ u² + 2 W² ν(univ)` and `√∫ g² ≤ √2 √∫ u² + √2 W √(ν univ)`.
 * `measure_eq_zero_of_integral_eq_zero_of_ae_pos`: a measure against which an integrable, almost
   everywhere positive function has integral zero is zero.
+* `integral_mul_eq_zero_of_integral_eq_zero`: if an integrable, almost everywhere nonnegative
+  function `ψ` has integral zero, then so has `h ψ` for every `h`.
 * `setIntegral_rpow_le_rpow_mul_setIntegral_rpow` interpolates `L^q` between `L^∞` and `Lᵖ`:
   `∫_s w^q ≤ F^{q-p} ∫_t wᵖ` for `0 ≤ F`, `p ≤ q`, `q ≠ 0`, `wᵖ` integrable on `t`, `0 ≤ w`
   almost everywhere on `t` and `w ≤ F` almost everywhere on `s ⊆ t`.
@@ -235,6 +242,13 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
 namespace MeasureTheory
+
+/-- A Bochner integral with a nonzero value forces the target space to be complete, since the
+Bochner integral vanishes on an incomplete space. -/
+theorem completeSpace_of_integral_ne_zero {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {f : α → E}
+    (h : ∫ x, f x ∂μ ≠ 0) : CompleteSpace E :=
+  by_contra fun hE ↦ h (integral_of_not_completeSpace hE)
 
 /-- An almost-everywhere real upper bound for a nonnegative extended-valued function plus an
 integrable real function also bounds the sum of their integrals under a probability measure. -/
@@ -1103,6 +1117,14 @@ theorem measure_eq_zero_of_integral_eq_zero_of_ae_pos {α : Type*} [MeasurableSp
   have h1 := (integral_eq_zero_iff_of_nonneg_ae (hg.mono fun x hx => hx.le) hgi).1 h0
   rw [← ae_eq_bot]
   exact Filter.eventually_false_iff_eq_bot.1 ((h1.and hg).mono fun x hx => hx.2.ne' hx.1)
+
+/-- If an integrable, almost everywhere nonnegative function `ψ` has integral zero, then so has
+`h ψ` for every `h`. -/
+theorem integral_mul_eq_zero_of_integral_eq_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {ψ : α → ℝ} (hψ₀ : 0 ≤ᵐ[μ] ψ) (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0)
+    (h : α → ℝ) : ∫ x, h x * ψ x ∂μ = 0 :=
+  integral_eq_zero_of_ae (((integral_eq_zero_iff_of_nonneg_ae hψ₀ hψ).1 h0).mono fun x hx ↦ by
+    simp [hx])
 
 /-- A mean zero random variable with values in `[a, b]` on a nonzero measure space has
 `a ≤ 0 ≤ b`. -/

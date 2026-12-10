@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.AE
@@ -53,12 +54,17 @@ This file also develops continuous and algebraic stability of `MeasureTheory.Ten
   (`MeasureTheory.tendsto_measure_le_enorm_mul`), such as square energies in probability.
 
 Convergence in measure transfers to an absolutely continuous finite measure, and is unchanged
-between equivalent finite measures. It can be localized: it suffices that on sets whose
-complements have small measure the functions agree with families converging in measure
+between equivalent finite measures. Conversely, one family converging in measure under two
+measures to limits that differ almost everywhere separates them: the measures are mutually
+singular (`MeasureTheory.TendstoInMeasure.mutuallySingular`). Convergence in measure can be
+localized: it suffices that on sets whose complements have small measure the functions agree
+with families converging in measure
 (`MeasureTheory.tendstoInMeasure_of_eqOn_of_tendsto_measure_compl`).
 
 ## Main results
 
+* `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
+  measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
@@ -82,6 +88,13 @@ complements have small measure the functions agree with families converging in m
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub`: the same for a
   sequence converging in `L¹`; in particular an `L¹` limit of constants is almost everywhere
   constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
+* `MeasureTheory.exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm`: extended nonnegative functions
+  tending to `0` in `Lᵖ` along a countably generated filter tend to `0` almost everywhere along a
+  sequence, without any measurability assumption.
+* `MeasureTheory.exists_seq_tendsto_ae_zero_of_le_sum` and
+  `MeasureTheory.tendsto_eLpNorm_of_le_sum`: the same for a family dominated almost everywhere by
+  a finite sum of families tending to `0` in `Lᵖ`, which then tends to `0` in `Lᵖ` itself when it
+  is almost everywhere measurable and `1 ≤ p`.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
 * `MeasureTheory.tendsto_measure_lt_of_le_add`: vanishing upper tails pass to a function
@@ -440,6 +453,23 @@ theorem tendstoInMeasure_iff_of_mutuallyAbsolutelyContinuous {α E ι : Type*}
     TendstoInMeasure μ f l g ↔ TendstoInMeasure ν f l g :=
   ⟨fun h ↦ h.mono_ac hνμ, fun h ↦ h.mono_ac hμν⟩
 
+/-- A family that converges in measure to `g` under `μ` and to `h` under `ν`, along a countably
+generated filter, separates the two measures when `g` and `h` differ `μ`-almost everywhere: `μ`
+and `ν` are mutually singular. No measurability of the functions and no finiteness of the
+measures is required. The proof adapts the subsequence-extraction argument of Mathlib's
+`MeasureTheory.tendstoInMeasure_ae_unique` to two measures. -/
+theorem TendstoInMeasure.mutuallySingular {α ι E : Type*} {_ : MeasurableSpace α}
+    {μ ν : Measure α} [EMetricSpace E] {u : Filter ι} [NeBot u] [IsCountablyGenerated u]
+    {f : ι → α → E} {g h : α → E} (hμ : TendstoInMeasure μ f u g)
+    (hν : TendstoInMeasure ν f u h) (hgh : ∀ᵐ x ∂μ, g x ≠ h x) : μ ⟂ₘ ν := by
+  obtain ⟨ns, hns, hg⟩ := hμ.exists_seq_tendsto_ae'
+  obtain ⟨ms, hms, hh⟩ := (hν.comp hns).exists_seq_tendsto_ae'
+  -- Off a `μ`-null set the subsequence `f ∘ ns` tends to `g ≠ h`, and off a `ν`-null set its
+  -- further subsequence tends to `h`; no point lies outside both null sets.
+  refine .mk (ae_iff.1 (hgh.and hg)) (ae_iff.1 hh) fun x _ ↦ ?_
+  simp only [Set.mem_union, Set.mem_ofPred_eq]
+  exact not_and_or.1 fun ⟨⟨hne, hxg⟩, hxh⟩ ↦ hne (tendsto_nhds_unique (hxg.comp hms) hxh)
+
 /-- If the mean norms tend to zero, every positive norm tail has vanishing measure, even
 on varying measure spaces. Integrability of the norms is only needed eventually. -/
 theorem tendsto_measure_norm_ge_of_tendsto_integral_norm {ι E : Type*}
@@ -497,6 +527,85 @@ theorem exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub {α E : Type*}
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
   (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero (h.congr fun n ↦
     (eLpNorm_one_eq_lintegral_eNorm ((hf n).sub hg)).symm)).exists_seq_tendsto_ae
+
+/-- **Convergence in `Lᵖ` of extended nonnegative functions gives an almost everywhere convergent
+sequence.** If `e i : α → ℝ≥0∞` satisfy `‖e i‖_p → 0` along a countably generated filter `l`, for
+some `p ≠ 0`, then there is a sequence `ns k` tending to `l` along which `e (ns k) → 0` almost
+everywhere. No measurability is assumed: the seminorms are eventually finite, which forces it. -/
+theorem exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm {α ι : Type*} [MeasurableSpace α]
+    {μ : Measure α} {p : ℝ≥0∞} (hp : p ≠ 0) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {e : ι → α → ℝ≥0∞} (he : Tendsto (fun i ↦ eLpNorm (e i) p μ) l (𝓝 0)) :
+    ∃ ns : ℕ → ι, Tendsto ns atTop l ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ e (ns k) x) atTop (𝓝 0) := by
+  -- The real parts `(e i x).toReal` tend to `0` in measure.
+  have hle (i : ι) : eLpNorm (fun x ↦ (e i x).toReal) p μ ≤ eLpNorm (e i) p μ := by
+    by_cases hm : AEStronglyMeasurable (e i) μ
+    · exact eLpNorm_mono_eNorm hm.aemeasurable.ennreal_toReal.aestronglyMeasurable fun x ↦ by
+        rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, eNorm_eq_self]
+        exact ENNReal.ofReal_toReal_le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hm]
+  have hmeas : TendstoInMeasure μ (fun i x ↦ (e i x).toReal) l 0 :=
+    tendstoInMeasure_of_tendsto_eLpNorm hp (tendsto_of_tendsto_of_tendsto_of_le_of_le
+      tendsto_const_nhds he (fun _ ↦ zero_le) fun i ↦ by simpa using hle i)
+  obtain ⟨ns, hns, hae⟩ := hmeas.exists_seq_tendsto_ae'
+  -- From some `K` on, the functions `e (ns k)` are finite almost everywhere.
+  obtain ⟨K, hK⟩ :=
+    eventually_atTop.1 (hns.eventually (he.eventually_lt_const ENNReal.zero_lt_top))
+  have hfin : ∀ᵐ x ∂μ, ∀ k, e (ns (k + K)) x < ∞ :=
+    ae_all_iff.2 fun k ↦ TauCeti.ae_lt_top_of_eLpNorm_ne_top hp (hK _ (Nat.le_add_left K k)).ne
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [hae, hfin] with x hx hxf
+  rw [← tendsto_add_atTop_iff_nat K]
+  have h := (ENNReal.continuous_ofReal.tendsto 0).comp ((tendsto_add_atTop_iff_nat K).2 hx)
+  simp only [Function.comp_def, ENNReal.ofReal_zero] at h
+  exact h.congr fun k ↦ ENNReal.ofReal_toReal (hxf k).ne
+
+/-- **Domination by a finite sum gives an almost everywhere convergent sequence.** If
+`e i ≤ ∑ k ∈ s, f k i` almost everywhere, simultaneously for all `i`, and `‖f k i‖_p → 0` along a
+countably generated filter `l` for every `k ∈ s`, for some `p ≠ 0`, then there is a sequence `ns m`
+tending to `l` along which `e (ns m) → 0` almost everywhere. No measurability is assumed. -/
+theorem exists_seq_tendsto_ae_zero_of_le_sum {α ι κ : Type*} [MeasurableSpace α]
+    {μ : Measure α} {p : ℝ≥0∞} (hp : p ≠ 0) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {s : Finset κ} {e : ι → α → ℝ≥0∞} {f : κ → ι → α → ℝ≥0∞}
+    (hle : ∀ᵐ x ∂μ, ∀ i, e i x ≤ ∑ k ∈ s, f k i x)
+    (hf : ∀ k ∈ s, Tendsto (fun i ↦ eLpNorm (f k i) p μ) l (𝓝 0)) :
+    ∃ ns : ℕ → ι, Tendsto ns atTop l ∧ ∀ᵐ x ∂μ, Tendsto (fun m ↦ e (ns m) x) atTop (𝓝 0) := by
+  classical
+  -- Extract the almost everywhere convergent sequences of the summands one after the other.
+  have key : ∃ ns : ℕ → ι, Tendsto ns atTop l ∧
+      ∀ k ∈ s, ∀ᵐ x ∂μ, Tendsto (fun m ↦ f k (ns m) x) atTop (𝓝 0) := by
+    clear hle
+    induction s using Finset.induction_on with
+    | empty => exact l.exists_seq_tendsto.imp fun _ h ↦ ⟨h, by simp⟩
+    | insert a s ha ih =>
+      obtain ⟨ns, hns, hae⟩ := ih fun k hk ↦ hf k (Finset.mem_insert_of_mem hk)
+      obtain ⟨n₂, hn₂, hae₂⟩ :=
+        exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm hp ((hf a (s.mem_insert_self a)).comp hns)
+      refine ⟨ns ∘ n₂, hns.comp hn₂, fun k hk ↦ ?_⟩
+      rcases Finset.mem_insert.1 hk with rfl | hk
+      · exact hae₂
+      · filter_upwards [hae k hk] with x hx using hx.comp hn₂
+  obtain ⟨ns, hns, hae⟩ := key
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [(eventually_all_finset s).2 hae, hle] with x hx hxle
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hx) (fun _ ↦ zero_le) fun m ↦ hxle (ns m)
+
+/-- **Domination by a finite sum preserves convergence to `0` in `Lᵖ`.** If the `e i` are almost
+everywhere measurable, `e i ≤ ∑ k ∈ s, f k i` almost everywhere for every `i`, and
+`‖f k i‖_p → 0` along `l` for every `k ∈ s`, for some `1 ≤ p`, then `‖e i‖_p → 0`. -/
+theorem tendsto_eLpNorm_of_le_sum {α ι κ : Type*} [MeasurableSpace α] {μ : Measure α}
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {l : Filter ι} {s : Finset κ} {e : ι → α → ℝ≥0∞}
+    {f : κ → ι → α → ℝ≥0∞} (he : ∀ i, AEMeasurable (e i) μ)
+    (hle : ∀ i, ∀ᵐ x ∂μ, e i x ≤ ∑ k ∈ s, f k i x)
+    (hf : ∀ k ∈ s, Tendsto (fun i ↦ eLpNorm (f k i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (e i) p μ) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hf) (fun _ ↦ zero_le) fun i ↦ ?_
+  calc eLpNorm (e i) p μ ≤ eLpNorm (∑ k ∈ s, f k i) p μ :=
+        eLpNorm_mono_eNorm_ae (he i).aestronglyMeasurable (by
+          filter_upwards [hle i] with x hx
+          simpa using hx)
+    _ ≤ ∑ k ∈ s, eLpNorm (f k i) p μ := eLpNorm_sum_le hp
 
 /-- **An `L¹` limit of constants is almost everywhere constant.** If the constants `c n`
 converge in `L¹(μ)` to `v`, for a nonzero measure `μ`, then `v` agrees almost everywhere with a

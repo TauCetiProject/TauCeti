@@ -74,6 +74,8 @@ algebra, which needs the diagram basis developed separately.
 * `TauCeti.TemperleyLieb.basisOfLeOne`: the singleton free `R`-basis on at most one
   strand.
 * `TauCeti.TemperleyLieb.basisTwo`: the free `R`-basis `![1, e δ 0]` on two strands.
+* `TauCeti.TemperleyLieb.mapRingHom`: the coefficient change along a ring homomorphism `φ` with
+  `φ δ = δ'`.
 * `TauCeti.TemperleyLieb.crossing`: the Kauffman-bracket expansion `α • 1 + β • e i`
   of a crossing.
 
@@ -84,6 +86,11 @@ algebra, which needs the diagram basis developed separately.
 * `TauCeti.TemperleyLieb.lift_e` and `TauCeti.TemperleyLieb.hom_ext`: the
   computation rule and uniqueness half of the universal property.
 * `TauCeti.TemperleyLieb.adjoin_range_e`: the generators generate.
+* `TauCeti.TemperleyLieb.ringHom_ext`: ring homomorphisms out of the algebra are determined by the
+  scalars and the generators.
+* `TauCeti.TemperleyLieb.eq_mapRingHom_of_map_e`, `TauCeti.TemperleyLieb.mapRingHom_id` and
+  `TauCeti.TemperleyLieb.mapRingHom_mapRingHom`: uniqueness, identity and composition of
+  coefficient changes along ring homomorphisms.
 * `TauCeti.TemperleyLieb.algebraMap_injective`: the base ring embeds.
 * `TauCeti.TemperleyLieb.crossing_mul_crossing_swap_eq_one` and
   `TauCeti.TemperleyLieb.crossing_braid`: a crossing is invertible and crossings satisfy the braid
@@ -253,6 +260,18 @@ theorem induction {P : TemperleyLieb R δ n → Prop}
   | add x y _ _ hx hy => exact add x y hx hy
   | mul x y _ _ hx hy => exact mul x y hx hy
 
+/-- Two ring homomorphisms out of the Temperley–Lieb algebra that agree on the scalars and on the
+generators are equal. Unlike `TauCeti.TemperleyLieb.hom_ext`, neither map need be `R`-linear. -/
+theorem ringHom_ext {A : Type*} [Semiring A] {f g : TemperleyLieb R δ n →+* A}
+    (halg : ∀ r, f (algebraMap R (TemperleyLieb R δ n) r) = g (algebraMap R _ r))
+    (he : ∀ i, f (e δ i) = g (e δ i)) : f = g := by
+  ext x
+  induction x using TemperleyLieb.induction with
+  | e i => exact he i
+  | algebraMap r => exact halg r
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | mul x y hx hy => simp only [map_mul, hx, hy]
+
 /-- The algebra map from `TemperleyLieb R δ (n + 1)` to `TemperleyLieb R δ (n + 2)` that adds a
 last strand and leaves it straight: each generator is sent to the generator of the same index,
 and the new strand is never capped. This is the inclusion along which the Markov property of a
@@ -265,34 +284,6 @@ def strandIncl : TemperleyLieb R δ (n + 1) →ₐ[R] TemperleyLieb R δ (n + 2)
 @[simp]
 theorem strandIncl_e (i : Fin n) : strandIncl (e δ i) = e δ i.castSucc := by
   rw [strandIncl, lift_e]
-
-section Map
-
-variable {S : Type*} [CommSemiring S] [Algebra R S] {δ' : S}
-
-variable (n) in
-/-- The coefficient-change map along an `R`-algebra `S`, when `δ` maps to `δ'`.
-Each generator is sent to the generator with the same index. -/
-def map (hδ : algebraMap R S δ = δ') : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S δ' n :=
-  lift (fun i ↦ e δ' i)
-    (fun i ↦ by rw [e_mul_self, ← hδ, IsScalarTower.algebraMap_smul])
-    (fun h ↦ e_mul_e_mul_e h) (fun h ↦ (commute_e h).eq)
-
-/-- The coefficient-change map preserves Temperley–Lieb generators. -/
-@[simp]
-theorem map_e (hδ : algebraMap R S δ = δ') (i : Fin (n - 1)) :
-    map n hδ (e δ i) = e δ' i := lift_e _ _ _ _ _
-
-/-- The coefficient-change map commutes with the strand inclusion. -/
-@[simp]
-theorem map_strandIncl (hδ : algebraMap R S δ = δ') (x : TemperleyLieb R δ (n + 1)) :
-    map (n + 2) hδ (strandIncl x) = strandIncl (map (n + 1) hδ x) := by
-  have h : (map (n + 2) hδ).comp strandIncl =
-      ((strandIncl (R := S) (δ := δ')).restrictScalars R).comp (map (n + 1) hδ) :=
-    hom_ext fun i ↦ by simp
-  exact AlgHom.congr_fun h x
-
-end Map
 
 /-- The last generator commutes with every element coming from two stages earlier in the strand
 tower: such an element lives on the first `n + 1` strands, disjoint from the strands `n + 1` and
@@ -571,6 +562,146 @@ theorem crossing_braid (hpoly : β * (α ^ 2 + α * β * δ + β ^ 2) = 0)
   abel
 
 end Kauffman
+
+section MapRingHom
+
+variable {S : Type*} [CommSemiring S] {δ' : S}
+
+variable (n) in
+/-- The coefficient change along a ring homomorphism `φ : R →+* S`, when `φ δ = δ'`: it applies
+`φ` to scalars and sends each generator to the generator with the same index. Unlike
+`TauCeti.TemperleyLieb.map`, `φ` need not be the structure map of an `R`-algebra, so this also
+covers semilinear coefficient changes such as conjugation. It is built by
+`TauCeti.TemperleyLieb.lift` into `TemperleyLieb S δ' n` with the algebra structure twisted by
+`φ`. -/
+def mapRingHom (φ : R →+* S) (hδ : φ δ = δ') : TemperleyLieb R δ n →+* TemperleyLieb S δ' n :=
+  have hself (i : Fin (n - 1)) :
+      e δ' i * e δ' i = algebraMap S (TemperleyLieb S δ' n) (φ δ) * e δ' i := by
+    rw [hδ, e_mul_self, Algebra.smul_def]
+  letI : Algebra R (TemperleyLieb S δ' n) := Algebra.compHom _ φ
+  (lift (e δ')
+    (fun i ↦ by
+      rw [Algebra.smul_def, Algebra.compHom_algebraMap_apply]
+      exact hself i)
+    (fun hadj ↦ e_mul_e_mul_e hadj)
+    (fun hdist ↦ (commute_e hdist).eq)).toRingHom
+
+/-- The coefficient change along a ring homomorphism preserves Temperley–Lieb generators. -/
+@[simp]
+theorem mapRingHom_e (φ : R →+* S) (hδ : φ δ = δ') (i : Fin (n - 1)) :
+    mapRingHom n φ hδ (e δ i) = e δ' i := by
+  simp [mapRingHom]
+
+/-- The coefficient change along `φ` applies `φ` to the scalars `algebraMap R _ r`. -/
+@[simp]
+theorem mapRingHom_algebraMap (φ : R →+* S) (hδ : φ δ = δ') (r : R) :
+    mapRingHom n φ hδ (algebraMap R (TemperleyLieb R δ n) r) =
+      algebraMap S (TemperleyLieb S δ' n) (φ r) := by
+  simp [mapRingHom, Algebra.compHom_algebraMap_apply]
+
+/-- The coefficient change along `φ` is `φ`-semilinear. -/
+@[simp]
+theorem mapRingHom_smul (φ : R →+* S) (hδ : φ δ = δ') (r : R) (x : TemperleyLieb R δ n) :
+    mapRingHom n φ hδ (r • x) = φ r • mapRingHom n φ hδ x := by
+  rw [Algebra.smul_def, map_mul, mapRingHom_algebraMap, ← Algebra.smul_def]
+
+/-- The coefficient change along `φ` is the unique `φ`-semilinear ring homomorphism fixing every
+generator. -/
+theorem eq_mapRingHom_of_map_e (φ : R →+* S) (hδ : φ δ = δ')
+    {f : TemperleyLieb R δ n →+* TemperleyLieb S δ' n}
+    (hsmul : ∀ (r : R) x, f (r • x) = φ r • f x) (he : ∀ i, f (e δ i) = e δ' i) :
+    f = mapRingHom n φ hδ :=
+  ringHom_ext (fun r ↦ by simp [Algebra.algebraMap_eq_smul_one, hsmul]) fun i ↦ by simp [he]
+
+/-- The coefficient change along the identity is the identity. -/
+@[simp]
+theorem mapRingHom_id : mapRingHom n (RingHom.id R) (δ := δ) rfl = RingHom.id _ :=
+  (eq_mapRingHom_of_map_e _ rfl (fun _ _ ↦ rfl) fun _ ↦ rfl).symm
+
+/-- Coefficient changes compose: changing coefficients along `φ` and then along `ψ` is changing
+them along `ψ.comp φ`. -/
+@[simp]
+theorem mapRingHom_mapRingHom {T : Type*} [CommSemiring T] {δ'' : T} (φ : R →+* S)
+    (ψ : S →+* T) (hδ : φ δ = δ') (hδ' : ψ δ' = δ'') (x : TemperleyLieb R δ n) :
+    mapRingHom n ψ hδ' (mapRingHom n φ hδ x) =
+      mapRingHom n (ψ.comp φ) (by rw [RingHom.comp_apply, hδ, hδ']) x :=
+  RingHom.congr_fun (eq_mapRingHom_of_map_e (f := (mapRingHom n ψ hδ').comp (mapRingHom n φ hδ))
+    _ _ (fun _ _ ↦ by simp) fun _ ↦ by simp) x
+
+/-- The coefficient change along a ring homomorphism commutes with adding a straight strand. -/
+@[simp]
+theorem mapRingHom_strandIncl (φ : R →+* S) (hδ : φ δ = δ') (x : TemperleyLieb R δ (n + 1)) :
+    mapRingHom (n + 2) φ hδ (strandIncl x) = strandIncl (mapRingHom (n + 1) φ hδ x) := by
+  have h : (mapRingHom (n + 2) φ hδ).comp (strandIncl (δ := δ) (n := n)).toRingHom =
+      (strandIncl (δ := δ') (n := n)).toRingHom.comp (mapRingHom (n + 1) φ hδ) :=
+    ringHom_ext (fun r ↦ by simp) fun i ↦ by simp
+  exact RingHom.congr_fun h x
+
+/-- The coefficient change along `φ` applies `φ` to the augmentation. -/
+@[simp]
+theorem aug_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') (x : TemperleyLieb R δ n) :
+    aug (mapRingHom n φ hδ x) = φ (aug x) := by
+  have h : (aug (δ := δ') (n := n)).toRingHom.comp (mapRingHom n φ hδ) =
+      φ.comp (aug (δ := δ) (n := n)).toRingHom :=
+    ringHom_ext (fun r ↦ by simp) fun i ↦ by simp
+  exact RingHom.congr_fun h x
+
+/-- The coefficient change along a ring homomorphism commutes with `strandInclAll` at every level
+`n ≥ 0`. -/
+@[simp]
+theorem mapRingHom_strandInclAll (φ : R →+* S) (hδ : φ δ = δ') (n : ℕ)
+    (x : TemperleyLieb R δ n) :
+    mapRingHom (n + 1) φ hδ (strandInclAll n x) = strandInclAll n (mapRingHom n φ hδ x) := by
+  cases n with
+  | zero => rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x]; simp
+  | succ n => simp
+
+/-- On at most one strand, where both algebras are identified with their base rings, the
+coefficient change along `φ` is `φ`. -/
+theorem algEquivOfLeOne_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') (hn : n ≤ 1)
+    (x : TemperleyLieb R δ n) :
+    algEquivOfLeOne δ' hn (mapRingHom n φ hδ x) = φ (algEquivOfLeOne δ hn x) := by
+  simp [algEquivOfLeOne_apply]
+
+/-- The coefficient change along `φ` applies `φ` to both coefficients of a Kauffman crossing. -/
+theorem mapRingHom_crossing (φ : R →+* S) (hδ : φ δ = δ') (α β : R) (i : Fin (n - 1)) :
+    mapRingHom n φ hδ (crossing δ α β i) = crossing δ' (φ α) (φ β) i := by
+  simp [crossing_def]
+
+end MapRingHom
+
+section Map
+
+variable {S : Type*} [CommSemiring S] [Algebra R S] {δ' : S}
+
+variable (n) in
+/-- The coefficient-change map along an `R`-algebra `S`, when `δ` maps to `δ'`: the coefficient
+change `TauCeti.TemperleyLieb.mapRingHom` along `algebraMap R S`, which is `R`-linear.
+Each generator is sent to the generator with the same index. -/
+def map (hδ : algebraMap R S δ = δ') : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S δ' n :=
+  { mapRingHom n (algebraMap R S) hδ with
+    commutes' := fun r ↦ (mapRingHom_algebraMap _ hδ r).trans
+      (IsScalarTower.algebraMap_apply R S _ r).symm }
+
+/-- The coefficient-change map along an `R`-algebra is the coefficient change along its structure
+map. -/
+theorem toRingHom_map (hδ : algebraMap R S δ = δ') :
+    (map n hδ).toRingHom = mapRingHom n (algebraMap R S) hδ :=
+  (rfl)
+
+/-- The coefficient-change map preserves Temperley–Lieb generators. -/
+@[simp]
+theorem map_e (hδ : algebraMap R S δ = δ') (i : Fin (n - 1)) :
+    map n hδ (e δ i) = e δ' i :=
+  mapRingHom_e _ hδ i
+
+/-- The coefficient-change map commutes with the strand inclusion. -/
+@[simp]
+theorem map_strandIncl (hδ : algebraMap R S δ = δ') (x : TemperleyLieb R δ (n + 1)) :
+    map (n + 2) hδ (strandIncl x) = strandIncl (map (n + 1) hδ x) :=
+  mapRingHom_strandIncl _ hδ x
+
+end Map
 
 end TemperleyLieb
 

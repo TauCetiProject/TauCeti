@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 
+import TauCeti.Algebra.Polynomial.BigOperators
+
 /-!
 # Root scaling of finite products, derivatives and separability
 
@@ -25,6 +27,21 @@ This is how a separable polynomial over a valued field is given integral coeffic
 losing separability. Over a commutative semiring without zero divisors, scaling the roots by a
 unit defines a multiplicative automorphism `Polynomial.scaleRootsMulEquiv` of `R[X]`, and hence
 preserves irreducibility (`Irreducible.scaleRoots`).
+
+For an algebra `K` over `F` that is a domain, scaling the roots of `p : F[X]` by `u` multiplies
+the roots of `p` in `K` by `algebraMap F K u` when that is a unit, even if `algebraMap F K` is not
+injective (`Polynomial.aroots_scaleRoots`). So for `φ : K →* L` and `c := φ (algebraMap F K u)`,
+substituting `C c * X` into the product of the linear factors `X - C (φ x)` over the roots `x`
+of `p.scaleRoots u` gives `C (c ^ n)` times the product of the linear factors over the roots of
+`p`, where `n` is the number of roots of `p` in `K` counted with multiplicity
+(`Polynomial.multiset_prod_X_sub_C_aroots_scaleRoots_comp`). The latter product therefore
+divides the former
+(`Polynomial.multiset_prod_X_sub_C_aroots_dvd_multiset_prod_X_sub_C_aroots_scaleRoots_comp`).
+These three declarations are adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/New/Congruences/GaloisRepresentations/AttachedRepresentations.lean`, porting the approach
+of @weiwensangsang in [Tau Ceti PR #47705](https://github.com/TauCetiProject/TauCeti/pull/47705).
 -/
 
 public section
@@ -133,5 +150,49 @@ theorem _root_.Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irredu
     {s : R} (hs : IsUnit s) : Irreducible (p.scaleRoots s) := by
   obtain ⟨a, rfl⟩ := hs
   exact hp.map (scaleRootsMulEquiv a)
+
+/-- When `algebraMap F K u` is a unit of `K`, scaling the roots of `p` by `u` multiplies every
+root of `p` in `K` by `algebraMap F K u`, even when `algebraMap F K` is not injective. -/
+theorem aroots_scaleRoots {F K : Type*} [CommRing F] [CommRing K] [IsDomain K] [Algebra F K]
+    (p : F[X]) {u : F} (hu : IsUnit (algebraMap F K u)) :
+    (p.scaleRoots u).aroots K = (p.aroots K).map fun x ↦ algebraMap F K u * x := by
+  obtain ⟨q, hq⟩ : ∃ q, p.map (algebraMap F K) = q := ⟨_, rfl⟩
+  have hdeg : q.natDegree ≤ p.natDegree := hq ▸ natDegree_map_le
+  have hmap : (p.scaleRoots u).map (algebraMap F K) =
+      C (algebraMap F K u ^ (p.natDegree - q.natDegree)) * q.scaleRoots (algebraMap F K u) := by
+    ext i
+    have hc : q.coeff i = algebraMap F K (p.coeff i) := by rw [← hq, coeff_map]
+    rw [coeff_map, coeff_scaleRoots, coeff_C_mul, coeff_scaleRoots, hc, map_mul, map_pow]
+    by_cases hi : i ≤ q.natDegree
+    · rw [show p.natDegree - i = (p.natDegree - q.natDegree) + (q.natDegree - i) by omega, pow_add]
+      ring
+    · simp [← hc, coeff_eq_zero_of_natDegree_lt (not_le.mp hi)]
+  rw [aroots, aroots, hmap, roots_C_mul _ (hu.pow _).ne_zero, roots_scaleRoots _ hu, ← hq]
+
+/-- When `algebraMap F K u` is a unit of `K`, substituting `C (φ (algebraMap F K u)) * X` into
+the linear-factor product over `(p.scaleRoots u).aroots K` pulls out
+`C (φ (algebraMap F K u) ^ (p.aroots K).card)` times the linear-factor product over
+`p.aroots K`. -/
+theorem multiset_prod_X_sub_C_aroots_scaleRoots_comp {F K L : Type*} [CommRing F] [CommRing K]
+    [IsDomain K] [Algebra F K] [CommRing L] (φ : K →* L) (p : F[X]) {u : F}
+    (hu : IsUnit (algebraMap F K u)) :
+    (((p.scaleRoots u).aroots K).map fun x ↦ X - C (φ x)).prod.comp
+        (C (φ (algebraMap F K u)) * X) =
+      C (φ (algebraMap F K u) ^ (p.aroots K).card) *
+        ((p.aroots K).map fun x ↦ X - C (φ x)).prod := by
+  simpa [aroots_scaleRoots p hu, Multiset.map_map, Function.comp_def] using
+    multiset_prod_X_sub_C_map_mul_comp ((p.aroots K).map φ) (φ (algebraMap F K u))
+
+/-- When `algebraMap F K u` is a unit of `K`, the linear-factor product over `p.aroots K` divides
+the linear-factor product over `(p.scaleRoots u).aroots K` evaluated at
+`C (φ (algebraMap F K u)) * X`. -/
+theorem multiset_prod_X_sub_C_aroots_dvd_multiset_prod_X_sub_C_aroots_scaleRoots_comp
+    {F K L : Type*} [CommRing F] [CommRing K] [IsDomain K] [Algebra F K] [CommRing L]
+    (φ : K →* L) (p : F[X]) {u : F}
+    (hu : IsUnit (algebraMap F K u)) :
+    ((p.aroots K).map fun x ↦ X - C (φ x)).prod ∣
+      (((p.scaleRoots u).aroots K).map fun x ↦ X - C (φ x)).prod.comp
+        (C (φ (algebraMap F K u)) * X) :=
+  multiset_prod_X_sub_C_aroots_scaleRoots_comp φ p hu ▸ dvd_mul_left _ _
 
 end Polynomial

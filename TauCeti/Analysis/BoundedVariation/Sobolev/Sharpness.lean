@@ -9,7 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Sobolev.Sharp
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Basic
 
 /-!

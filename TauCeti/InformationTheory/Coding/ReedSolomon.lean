@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.InformationTheory.Coding.Basic
 public import TauCeti.InformationTheory.Coding.EuclideanDual
+public import TauCeti.InformationTheory.Coding.MDS
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 import TauCeti.InformationTheory.Hamming
 import TauCeti.RingTheory.Polynomial.DegreeLT
@@ -24,8 +25,9 @@ degree less than `k` under `p ↦ (v i * p(a i))_i`. The Reed–Solomon code is 
 Let `F` be a domain. If the points are distinct and the multipliers nonzero, a nonzero polynomial
 of degree less than `k` vanishes at fewer than `k` of the points. So the evaluation is injective
 on these polynomials when some `k` coordinates have distinct points and nonzero multipliers, and
-for `1 ≤ k ≤ n` every nonzero word of the code has weight at least `n - k + 1`. Over a field the
-code with `n ≤ k` is the whole space.
+for `1 ≤ k ≤ n` every nonzero word of the code has weight at least `n - k + 1`. With the Singleton
+bound the code is then MDS, of minimum distance exactly `n - k + 1`. Over a field the code with
+`n ≤ k` is the whole space.
 
 Over a field, with distinct points and nonzero multipliers, the Euclidean dual of `grsCode a v k`
 is the generalized Reed–Solomon code on the same points with parameter `n - k` and multipliers
@@ -53,6 +55,8 @@ is the generalized Reed–Solomon code on the same points with parameter `n - k`
   `k` has fewer than `k` zero coordinates, so for `k ≤ n` weight greater than `n - k`.
 * `TauCeti.le_hammingMinDist_grsCode`: for `1 ≤ k ≤ n` the minimum distance is at least
   `n - k + 1`.
+* `TauCeti.isMDS_grsCode`: for `1 ≤ k ≤ n` the code is MDS.
+* `TauCeti.hammingMinDist_grsCode`: for `1 ≤ k ≤ n` the minimum distance is `n - k + 1`.
 * `TauCeti.grsCode_eq_top`: over a field, for `n ≤ k` the code is the whole space.
 * `TauCeti.grsCode_le_euclideanDual`: the code with parameter `n - k` and the dual multipliers is
   orthogonal to the code with parameter `k`.
@@ -63,7 +67,7 @@ is the generalized Reed–Solomon code on the same points with parameter `n - k`
 ## References
 
 * V. Guruswami, A. Rudra and M. Sudan, *Essential Coding Theory*, Definition 5.2.1,
-  Theorem 5.2.4 and Exercise 5.10 (part 2 for the dual).
+  Theorem 5.2.4 and Exercise 5.10 (part 1 for the distance, part 2 for the dual).
 -/
 
 public section
@@ -173,8 +177,7 @@ theorem card_sub_hammingNorm_grsEval_lt [DecidableEq F] (ha : Function.Injective
     Fintype.card ι - hammingNorm (grsEval a v p) < k := by
   -- The word vanishes at fewer than `k` coordinates.
   have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hp hp0
-  have h := card_filter_eq_add_hammingDist (grsEval a v p) 0
-  simp only [Pi.zero_apply, hammingDist_zero_right] at h
+  have h := card_filter_eq_zero_add_hammingNorm (grsEval a v p)
   omega
 
 /-- For `1 ≤ k ≤ n` every nonzero word of the generalized Reed–Solomon code has weight at least
@@ -193,6 +196,22 @@ theorem le_hammingMinDist_grsCode [DecidableEq F] (ha : Function.Injective a)
   refine (Set.le_hammingMinDist_iff_hammingNorm hne).2 fun x hx hx0 ↦ ?_
   obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 (Submodule.mem_toAddSubgroup _ |>.1 hx)
   have := card_sub_hammingNorm_grsEval_lt ha hv hp fun h ↦ hx0 (by rw [h, map_zero])
+  omega
+
+/-- For `1 ≤ k ≤ n` the generalized Reed–Solomon code is MDS, when the points are distinct and the
+multipliers nonzero. -/
+theorem isMDS_grsCode [DecidableEq F] (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0) {k : ℕ}
+    (hk : 1 ≤ k) (hkn : k ≤ Fintype.card ι) : IsMDS (grsCode a v k) := by
+  have := le_hammingMinDist_grsCode ha hv hk hkn
+  rw [isMDS_iff_card_add_one_le, finrank_grsCode ha hv hkn]
+  omega
+
+/-- For `1 ≤ k ≤ n` the minimum distance of the generalized Reed–Solomon code is `n - k + 1`, when
+the points are distinct and the multipliers nonzero. -/
+theorem hammingMinDist_grsCode [DecidableEq F] (ha : Function.Injective a) (hv : ∀ i, v i ≠ 0)
+    {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ Fintype.card ι) :
+    (grsCode a v k : Set (ι → F)).hammingMinDist = Fintype.card ι - k + 1 := by
+  rw [(isMDS_grsCode ha hv hk hkn).hammingMinDist_eq, finrank_grsCode ha hv hkn]
   omega
 
 end IsDomain
@@ -230,7 +249,7 @@ theorem grsCode_le_euclideanDual (ha : Function.Injective a) (hv : ∀ i, v i �
     · simp
     have hpk := (natDegree_lt_iff_degree_lt hp0).2 (mem_degreeLT.1 hp)
     have hrk := (natDegree_lt_iff_degree_lt hr0).2 (mem_degreeLT.1 hr)
-    exact mul_mem_degreeLT_of_natDegree_le (k := k - 1) (by omega) (by omega)
+    exact mul_mem_degreeLT_of_natDegree_le (k := k - 1) (by omega)
       (by rwa [show Fintype.card ι - 1 - (k - 1) = Fintype.card ι - k by omega])
   -- By Lagrange interpolation at the `n` distinct points, its coefficient of `X ^ (n - 1)`, which
   -- is `0`, is the dot product of the two words.

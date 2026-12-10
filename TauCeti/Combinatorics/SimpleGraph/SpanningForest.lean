@@ -146,6 +146,12 @@ theorem ncard_edgeSet_add_card_connectedComponent [Finite V] (hF : F.IsSpanningF
 
 end IsSpanningForest
 
+/-- The edge set after exchanging an edge `f` for the edge between distinct vertices
+`u` and `v`. -/
+theorem edgeSet_deleteEdges_sup_edge {f : Sym2 V} (huv : u ≠ v) :
+    (F.deleteEdges {f} ⊔ edge u v).edgeSet = F.edgeSet \ {f} ∪ {s(u, v)} := by
+  rw [edgeSet_sup, edgeSet_deleteEdges, edgeSet_edge_of_ne huv]
+
 /-- **The exchange criterion.** Let `F` be a spanning forest of `G`, let `u`, `v` be adjacent in
 `G` and let `p` be the path of `F` from `u` to `v`. For an edge `f` of `F`, removing `f` from `F`
 and adding the edge `uv` gives a spanning forest of `G` exactly when `f` lies on `p`, that is, on
