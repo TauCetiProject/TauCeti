@@ -34,6 +34,8 @@ for given `S`, `I` are closed under products (`TauCeti.GaloisRep.IsFromU1.mul`).
 
 * `TauCeti.GaloisRep.IsFromU1.one`, `TauCeti.GaloisRep.IsFromU1.mul`: the trivial character comes
   from `U(1)`, and so does a product of characters that come from `U(1)`.
+* `TauCeti.GaloisRep.IsFromU1.apply_eq_one_of_star_eq`: a character that comes from `U(1)` is
+  trivial on the Artin image of every finite idele fixed by complex conjugation.
 * `TauCeti.GaloisRep.IsFromU1.anti_left`, `TauCeti.GaloisRep.IsFromU1.mono_right`:
   monotonicity in `S` and in `I`.
 
@@ -132,6 +134,16 @@ theorem mul (h : IsFromU1 S I χ) (h' : IsFromU1 S I χ') : IsFromU1 S I (χ * �
   · rw [MonoidHom.mul_apply, h₁ x, h₁' x, mul_one]
   · rw [MonoidHom.mul_apply, h₂ a ha hI, h₂' a ha hI, mul_one]
   · rw [MonoidHom.mul_apply, MonoidHom.mul_apply, h₃ x g hg, h₃' x g hg]
+
+/-- A character that comes from `U(1)` is *anticyclotomic*: it is trivial on the Artin image of
+every finite idele fixed by complex conjugation, since then `x / x̄ = 1`. -/
+theorem apply_eq_one_of_star_eq (h : IsFromU1 S I χ) {x : (𝔸ᶠ[E])ˣ} (hx : star x = x)
+    {g : Field.absoluteGaloisGroup E}
+    (hg : (g : Field.absoluteGaloisGroupAbelianization E) =
+      TauCeti.ClassFieldTheory.finiteIdeleArtinMap E x) :
+    χ g = 1 := by
+  obtain ⟨η, -, -, h₃⟩ := h.exists_ideleChar
+  rw [h₃ x g hg, hx, div_self', map_one]
 
 end IsFromU1
 
