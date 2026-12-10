@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 
+-- Unfold the active embedding so the pulled-back and restricted supports agree definitionally.
+import all TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
+
 /-!
 # Restricting directed scattering diagrams
 
@@ -55,8 +58,9 @@ theorem active_restrict (s : Set ι) (k : ℕ) :
   ext j
   simp only [mem_preimage, mem_active, restrict_wall]
 
-private def activeOfRestrict (s : Set ι) (k : ℕ) (j : (D.restrict s).active k) : D.active k :=
-  ⟨j.val.val, by simpa only [active_restrict, mem_preimage] using j.property⟩
+private def activeOfRestrict (s : Set ι) (k : ℕ) : (D.restrict s).active k ↪ D.active k :=
+  (D.restrict s).activeEmbedding D k (Function.Embedding.subtype (· ∈ s))
+    (fun j => by rw [Function.Embedding.subtype_apply, restrict_wall])
 
 private def activeRestrictEquiv {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s) :
     (D.restrict s).active k ≃ D.active k where
@@ -82,24 +86,26 @@ def restrictLevelPath (s : Set ι) (k : ℕ) :
 theorem restrictLevelPath_obj_val (s : Set ι) (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     ((D.restrictLevelPath s k).obj x).val = x.val := (rfl)
 
--- The mapped path is typed over the pulled-back supports. The wall equality identifies the
--- normals and labels of the target family with the reindexed originals.
+-- Reindex the normals and labels onto the pulled-back supports, dropping only identity labels.
 private theorem levelPathProduct_reindex {κ : Type*} [Finite κ] {k : ℕ}
-    (e : κ ≃ D.active k) {wall : κ → DirectedWall (d := d) h H}
-    (hwall : ∀ j, wall j = D.wall (e j))
-    (hcomm : ∀ a b, affineSpan ℝ (D.levelSupport k (e a)) = affineSpan ℝ (D.levelSupport k (e b)) →
+    (f : κ → D.active k) (hf : Function.Injective f) {wall : κ → DirectedWall (d := d) h H}
+    (hwall : ∀ j, wall j = D.wall (f j))
+    (label : D.active k → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k))
+    (hlabel : ∀ j, projection k (wall j).label = label (f j))
+    (hidentity : ∀ j, j ∉ range f → label j = 1)
+    (hcomm : ∀ a b, affineSpan ℝ (D.levelSupport k (f a)) = affineSpan ℝ (D.levelSupport k (f b)) →
       Commute (projection k (wall a).label) (projection k (wall b).label))
+    (hcomm' : ∀ a b, affineSpan ℝ (D.levelSupport k a) = affineSpan ℝ (D.levelSupport k b) →
+      Commute (label a) (label b))
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
-    ((WallComplement.restrictPrefunctor (D.levelSupport k) e).mapPath p).wallPathProduct
+    ((WallComplement.restrictPrefunctor (D.levelSupport k) f).mapPath p).wallPathProduct
       (fun j => h.realCharacter (wall j).normal) (fun j => projection k (wall j).label) hcomm =
-      D.levelPathProduct k p := by
-  rw [levelPathProduct_def]
-  refine (Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans
+      p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal) label
+        hcomm' := by
+  refine (Quiver.Path.wallPathProduct_congr _ ?_ (funext hlabel)).trans
     (p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
-      (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
-      e e.injective (fun j hj => (hj (e.surjective j)).elim))
-  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
-  · exact funext fun j => congrArg (fun W => projection k W.label) (hwall j)
+      label hcomm' f hf hidentity)
+  exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
 
 /-- On the original active supports, a restriction is represented by keeping the retained
 labels and setting the deleted labels to the identity. -/
@@ -113,18 +119,15 @@ theorem levelPathProduct_restrict_eq_wallPathProduct (s : Set ι) (k : ℕ)
     (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
       p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal) label hcomm := by
   let f := D.activeOfRestrict s k
-  have hf : Function.Injective f :=
-    fun _ _ hab => Subtype.ext (Subtype.ext (congrArg (fun j : D.active k => j.val) hab))
   have hz (j : D.active k) (hj : j ∉ range f) : label j = 1 := by
     apply hdrop j
-    intro hs
-    exact hj ⟨⟨⟨j.val, hs⟩, by simpa only [active_restrict, mem_preimage] using j.property⟩,
-      Subtype.ext rfl⟩
+    dsimp only [f, activeOfRestrict] at hj
+    rwa [(D.restrict s).mem_range_activeEmbedding D k _ _ j, Function.Embedding.coe_subtype,
+      Subtype.range_val] at hj
   rw [levelPathProduct_def]
-  refine (Quiver.Path.wallPathProduct_congr _ rfl ?_).trans
-    (p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
-      label hcomm f hf hz)
-  exact funext fun j => (hkeep (f j) j.val.property).symm
+  exact D.levelPathProduct_reindex f f.injective (fun _ => rfl) label
+    (fun j => (hkeep (f j) j.val.property).symm) hz
+    ((D.restrict s).commute_projection_of_affineSpan_eq k) hcomm p
 
 /-- Restricting a diagram while retaining every active wall preserves path products. -/
 theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
@@ -157,8 +160,11 @@ theorem isLevelConsistent_restrict_iff {s : Set ι} {k : ℕ} (hs : D.active k �
             ((WallComplement.restrictPrefunctor ((D.restrict s).levelSupport k) e.symm).mapPath r) =
           (D.restrict s).levelPathProduct k r :=
       (D.levelPathProduct_def k _).trans
-        ((D.restrict s).levelPathProduct_reindex e.symm hwall
-          (D.commute_projection_of_affineSpan_eq k) r)
+        (((D.restrict s).levelPathProduct_reindex e.symm e.symm.injective hwall _
+          (fun j => congrArg (fun W => projection k W.label) (hwall j))
+          (fun j hj => (hj (e.symm.surjective j)).elim) (D.commute_projection_of_affineSpan_eq k)
+          ((D.restrict s).commute_projection_of_affineSpan_eq k) r).trans
+          ((D.restrict s).levelPathProduct_def k r).symm)
     rw [← hprod p, ← hprod q]
     exact hD.levelPathProduct_eq _ _
 
