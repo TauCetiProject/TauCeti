@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Equiv.Pi
 public import TauCeti.GroupTheory.FixedSubgroup.Lang
 public import TauCeti.FieldTheory.IsAlgClosed.Units
 
@@ -29,19 +30,6 @@ Frobenius/twist formula, and check that the desired Weyl element is fixed.
 -/
 
 public section
-
-/-- Iterating the relabelling of a family by a permutation relabels it by a power of the
-permutation. -/
-theorem MulEquiv.iterate_arrowCongr_refl {ι M : Type*} [Mul M] (σ : Equiv.Perm ι) (n : ℕ)
-    (s : ι → M) :
-    (⇑(MulEquiv.arrowCongr σ (MulEquiv.refl M)))^[n] s = fun j => s ((σ ^ n)⁻¹ j) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih]
-    funext j
-    rw [pow_succ', mul_inv_rev, Equiv.Perm.mul_apply, MulEquiv.arrowCongr_apply,
-      MulEquiv.refl_apply, Equiv.Perm.inv_def σ]
 
 namespace MonoidHom
 
