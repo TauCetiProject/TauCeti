@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -30,6 +31,7 @@ circle of radius `|z² - 1|^{1/2}` it becomes Laplace's integral, which bounds `
 * `Complex.legP_eq_inv_pi_mul_integral`: **Laplace's integral** (DLMF 14.12.7 at `m = 0`),
   `Pₙ(z) = π⁻¹ ∫₀^π (z + w cos φ)ⁿ dφ` for every `z : ℂ` and either square root `w` of `z² - 1`.
 * `Complex.norm_legP_le_one`: `|Pₙ(x)| ≤ 1` for `-1 ≤ x ≤ 1` (Temme (6.52)).
+* `Real.abs_legP_le_one`: the same bound in real arithmetic.
 
 In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)` displayed in the statements;
@@ -172,3 +174,13 @@ theorem norm_legP_le_one (n : ℕ) {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : x ≤ 1
     _ = 1 := by rw [sub_zero, abs_of_pos Real.pi_pos, one_mul, inv_mul_cancel₀ Real.pi_ne_zero]
 
 end Complex
+
+namespace Real
+
+/-- **The bound** `|Pₙ(x)| ≤ 1` for `-1 ≤ x ≤ 1` (Temme (6.52)), in real arithmetic. -/
+theorem abs_legP_le_one (n : ℕ) {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : x ≤ 1) :
+    |((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)| ≤ 1 := by
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_legP]
+  exact Complex.norm_legP_le_one n hx₀ hx₁
+
+end Real
