@@ -6,27 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Cofinal
+public import Mathlib.Order.UpperLower.Closure
 
 /-!
 # Coinitial sets
 
 A set `s` in a preorder is coinitial when every element lies above some member of `s`. This file
-supplies the order-dual counterpart of Mathlib's `IsCofinal.univ`. It also shows that, for all
-`p` and `q`, the elements lying below both `p` and `q` or having no common lower bound with one of
-them form a coinitial set. In forcing this is a dense set of conditions, the *pair test* of `p`
-and `q`.
+supplies the order-dual counterparts of Mathlib's `IsCofinal.univ` and `IsCofinal.image`. It also
+shows that, for all `p` and `q`, the elements lying below both `p` and `q` or having no common
+lower bound with one of them form a coinitial set. In forcing this is a dense set of conditions,
+the *pair test* of `p` and `q`.
+
+In forcing, coinitial sets are the dense sets of conditions, and a map of conditions with
+coinitial range is a dense map. Along such a map, coinitial sets transfer in both directions: the
+image of a coinitial set under a monotone map with coinitial range is coinitial, and the
+conditions whose image lies below a member of a coinitial set form a coinitial set when the map
+reflects the order and has coinitial range. Composites of monotone maps with coinitial range have
+coinitial range. Finally, if `s` is coinitial, then for every `q` the elements that lie in `s` and
+below `q`, or have no common lower bound with `q`, form a coinitial set: a filter meeting these
+sets has, below each of its members, a member lying in `s`.
 
 ## Main results
 
 * `IsCoinitial.univ`: the whole preorder is coinitial in itself.
 * `isCoinitial_setOf_le_and_le_or_not_compatible`: the pair test of `p` and `q` is coinitial.
+* `IsCoinitial.image`, `IsCoinitial.range_comp`: images of coinitial sets, and composites of maps
+  with coinitial range.
+* `IsCoinitial.preimage_lowerClosure`: pulling a coinitial set back along an order-reflecting map
+  with coinitial range.
+* `IsCoinitial.isCoinitial_setOf_mem_and_le_or_not_compatible`: the localized tests of a
+  coinitial set are coinitial.
 -/
 
 public section
 
 open Set
 
-variable {α : Type*} [Preorder α]
+variable {α β γ : Type*} [Preorder α] [Preorder β] [Preorder γ]
 
 /-- The whole preorder is coinitial in itself. -/
 @[simp]
@@ -46,3 +62,36 @@ theorem isCoinitial_setOf_le_and_le_or_not_compatible (p q : α) :
       exact ⟨u, .inl ⟨hus.trans hsp, huq⟩, hus.trans hst⟩
     · exact ⟨s, .inr (.inr hq), hst⟩
   · exact ⟨t, .inr (.inl hp), le_rfl⟩
+
+/-- The image of a coinitial set under a monotone map with coinitial range is coinitial. This is
+the order dual of `IsCofinal.image`. -/
+theorem IsCoinitial.image {f : α → β} {s : Set α} (hs : IsCoinitial s) (hf : Monotone f)
+    (hf' : IsCoinitial (range f)) : IsCoinitial (f '' s) :=
+  IsCofinal.image (α := αᵒᵈ) (β := βᵒᵈ) hs hf.dual hf'
+
+/-- The composite of two monotone maps with coinitial range has coinitial range. -/
+theorem IsCoinitial.range_comp {ι : Sort*} {f : ι → β} {g : β → γ} (hg : IsCoinitial (range g))
+    (hg' : Monotone g) (hf : IsCoinitial (range f)) : IsCoinitial (range (g ∘ f)) := by
+  rw [Set.range_comp]
+  exact hf.image hg' hg
+
+/-- Along an order-reflecting map `f` with coinitial range, the elements whose image lies below a
+member of a coinitial set `s` form a coinitial set. -/
+theorem IsCoinitial.preimage_lowerClosure {s : Set β} (hs : IsCoinitial s) {f : α → β}
+    (hf : ∀ a a', f a ≤ f a' → a ≤ a') (hf' : IsCoinitial (range f)) :
+    IsCoinitial (f ⁻¹' lowerClosure s) := fun a ↦ by
+  obtain ⟨b, hb, hba⟩ := hs (f a)
+  obtain ⟨_, ⟨c, rfl⟩, hcb⟩ := hf' b
+  exact ⟨c, ⟨b, hb, hcb⟩, hf c a (hcb.trans hba)⟩
+
+/-- If `s` is coinitial, then for every `q` the elements that lie in `s` and below `q`, or have no
+common lower bound with `q`, form a coinitial set. In forcing, for `s` the range of a dense map,
+these sets localize the range below each member of a filter that meets all of them. -/
+theorem IsCoinitial.isCoinitial_setOf_mem_and_le_or_not_compatible {s : Set α}
+    (hs : IsCoinitial s) (q : α) :
+    IsCoinitial {r | (r ∈ s ∧ r ≤ q) ∨ ¬∃ t, t ≤ r ∧ t ≤ q} := fun a ↦ by
+  by_cases h : ∃ t, t ≤ a ∧ t ≤ q
+  · obtain ⟨t, hta, htq⟩ := h
+    obtain ⟨r, hr, hrt⟩ := hs t
+    exact ⟨r, .inl ⟨hr, hrt.trans htq⟩, hrt.trans hta⟩
+  · exact ⟨a, .inr h, le_rfl⟩
