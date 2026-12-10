@@ -325,16 +325,14 @@ theorem glueCurveRight_injective :
       (glueCurveRight : Arc ⊕ AlphaCircle₂ → (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :=
   Sum.inr_injective.sumElim (Sum.inl_injective.comp Sum.inr_injective) (by simp)
 
-variable (H₁ : BorderedHeegaardIntersectionSystem g₁ Arc AlphaCircle₁ Point₁)
-  (H₂ : BorderedHeegaardIntersectionSystem g₂ Arc AlphaCircle₂ Point₂)
-  (e : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc ≃ Fin (g₁ + g₂))
-
 section GluePoint
 
-variable {H₁ H₂}
+variable {Arc₁ Arc₂ : Type*} {H₁ : BorderedHeegaardIntersectionSystem g₁ Arc₁ AlphaCircle₁ Point₁}
+  {H₂ : BorderedHeegaardIntersectionSystem g₂ Arc₂ AlphaCircle₂ Point₂}
 
-
-/-- The points of a pair of generators, one on each `β`-circle of the glued diagram. -/
+/-- The points of a pair of generators, one on each `β`-circle of a diagram glued from the two
+diagrams, whose `β`-circles are those of the first followed by those of the second. The two
+diagrams may have different arcs, as when only some of their boundary circles are glued. -/
 def gluePoint (x₁ : H₁.Generator) (x₂ : H₂.Generator) (j : Fin (g₁ + g₂)) : Point₁ ⊕ Point₂ :=
   Sum.elim (.inl ∘ x₁.point) (.inr ∘ x₂.point) (finSumFinEquiv.symm j)
 
@@ -349,6 +347,10 @@ theorem gluePoint_natAdd (x₁ : H₁.Generator) (x₂ : H₂.Generator) (j : Fi
   simp [gluePoint]
 
 end GluePoint
+
+variable (H₁ : BorderedHeegaardIntersectionSystem g₁ Arc AlphaCircle₁ Point₁)
+  (H₂ : BorderedHeegaardIntersectionSystem g₂ Arc AlphaCircle₂ Point₂)
+  (e : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc ≃ Fin (g₁ + g₂))
 
 variable [Fintype Point₁] [Fintype Point₂]
 
