@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Barycenter.Basic
-import Mathlib.Analysis.Convex.StrictConvexBetween
-import Mathlib.Geometry.Euclidean.Triangle
 
 /-!
 # Scalar Gromov–Wasserstein barycenters on one-point carriers
@@ -28,23 +26,6 @@ namespace TauCeti
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [Unique ι] [Unique κ]
 
-omit [Fintype ι] in
-private theorem pmf_apply_unique (μ : PMF ι) (i : ι) : μ i = 1 := by
-  let : Fintype ι := Fintype.ofSubsingleton default
-  simpa only [tsum_fintype, Fintype.sum_unique, Subsingleton.elim i default] using μ.tsum_coe
-
-/-- Feasibility of a real plan on singleton carriers fixes its only entry. -/
-theorem mem_realPlans_unique_iff (μ : PMF ι) (ν : PMF κ) (F : ι × κ → ℝ) :
-    F ∈ RealPlans μ ν ↔ F default = 1 := by
-  constructor
-  · intro h
-    rw [Subsingleton.elim (default : ι × κ) (default, default)]
-    simpa [pmf_apply_unique] using h.2.1 default
-  · intro h
-    have hF (q : ι × κ) : F q = 1 := (congrArg F (Subsingleton.elim q default)).trans h
-    exact ⟨fun _ ↦ by simp [hF], fun _ ↦ by simp [hF, pmf_apply_unique],
-      fun _ ↦ by simp [hF, pmf_apply_unique]⟩
-
 variable {J : Type*} [Fintype J] {η : J → Type*} [∀ j, Fintype (η j)] [∀ j, Unique (η j)]
 
 /-- On feasible singleton plans the entropy vanishes and the distortion is scalar. -/
@@ -57,11 +38,11 @@ theorem finiteGromovWassersteinBarycenterObjective_unique (p ε : ℝ) (w : PMF 
   apply Finset.sum_congr rfl
   intro j _
   have h (q : ι × η j) : F j q = 1 :=
-    (congrArg (F j) (Subsingleton.elim q default)).trans ((mem_realPlans_unique_iff ..).1 (hF j))
+    apply_eq_one_of_mem_realPlans_unique (hF j) q
   have hm : (Matrix.of fun i k ↦ F j (i, k)) =
       Matrix.vecMulVec (fun i ↦ (μ i).toReal) (fun k ↦ (ν j k).toReal) := by
     ext i k
-    simp [Matrix.vecMulVec, h, pmf_apply_unique]
+    simp [Matrix.vecMulVec, h, PMF.apply_eq_one_of_subsingleton]
   rw [entropicGromovWassersteinObjective_def, hm, Matrix.relEntropy_self]
   have hZ (q : ι × ι) : Z q = Z default := congrArg Z (Subsingleton.elim _ _)
   have hA (q : η j × η j) : A j q = A j default := congrArg (A j) (Subsingleton.elim _ _)
@@ -90,22 +71,60 @@ theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unique_iff (p ε : �
 noncomputable def singletonPairObjective (p a b z : ℝ) : ℝ :=
   (|z - a| ^ p + |z - b| ^ p) / 2
 
+/-- The value of the two-input scalar objective at a candidate. -/
+theorem singletonPairObjective_def (p a b z : ℝ) :
+    singletonPairObjective p a b z = (|z - a| ^ p + |z - b| ^ p) / 2 := (rfl)
+
+private theorem sum_bool_eq_singletonPairObjective (p z : ℝ) (A : Bool → ℝ) (w : PMF Bool)
+    (hw : ∀ j, (w j).toReal = 1 / 2) :
+    (∑ j, (w j).toReal * |z - A j| ^ p) = singletonPairObjective p (A false) (A true) z := by
+  rw [Fintype.sum_bool, hw, hw, singletonPairObjective_def]
+  ring
+
+/-- The weighted two-input objective on arbitrary singleton carriers and feasible plans. -/
+theorem finiteGromovWassersteinBarycenterObjective_unique_pair (p ε : ℝ) (w : PMF Bool)
+    (μ : PMF ι) (ν : Bool → PMF κ) (A : Bool → κ × κ → ℝ) (Z : ι × ι → ℝ)
+    {F : Bool → ι × κ → ℝ} (hF : ∀ j, F j ∈ RealPlans μ (ν j)) :
+    finiteGromovWassersteinBarycenterObjective p ε w μ ν A (Z, F) =
+      (w false).toReal * |Z default - A false default| ^ p +
+      (w true).toReal * |Z default - A true default| ^ p := by
+  rw [finiteGromovWassersteinBarycenterObjective_unique p ε w μ ν A Z hF,
+    Fintype.sum_bool, add_comm]
+
+/-- At equal weights, the objective on feasible singleton plans equals the scalar pair objective. -/
+theorem finiteGromovWassersteinBarycenterObjective_unique_pair_eq (p ε : ℝ) (w : PMF Bool)
+    (hw : ∀ j, (w j).toReal = 1 / 2) (μ : PMF ι) (ν : Bool → PMF κ) (A : Bool → κ × κ → ℝ)
+    (Z : ι × ι → ℝ) {F : Bool → ι × κ → ℝ} (hF : ∀ j, F j ∈ RealPlans μ (ν j)) :
+    finiteGromovWassersteinBarycenterObjective p ε w μ ν A (Z, F) =
+      singletonPairObjective p (A false default) (A true default) (Z default) := by
+  rw [finiteGromovWassersteinBarycenterObjective_unique p ε w μ ν A Z hF]
+  exact sum_bool_eq_singletonPairObjective p _ _ w hw
+
+/-- The scalar pair problem characterizes joint minimizers for any equal-weight singleton inputs. -/
+theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unique_pair_iff (p ε : ℝ) (w : PMF Bool)
+    (hw : ∀ j, (w j).toReal = 1 / 2) (μ : PMF ι) (ν : Bool → PMF κ) (A : Bool → κ × κ → ℝ)
+    (x : (ι × ι → ℝ) × (Bool → ι × κ → ℝ)) (hx : ∀ j, x.2 j ∈ RealPlans μ (ν j)) :
+    IsMinOn (finiteGromovWassersteinBarycenterObjective p ε w μ ν A)
+      {y | ∀ j, y.2 j ∈ RealPlans μ (ν j)} x ↔
+      IsMinOn (singletonPairObjective p (A false default) (A true default)) univ (x.1 default) := by
+  rw [isMinOn_finiteGromovWassersteinBarycenterObjective_unique_iff _ _ _ _ _ _ _ hx]
+  simp_rw [sum_bool_eq_singletonPairObjective p _ _ w hw]
+
 /-- Any law on two inputs gives the corresponding weighted two-term scalar objective. -/
 theorem finiteGromovWassersteinBarycenterObjective_unit_pair (p ε a b z : ℝ) (w : PMF Bool) :
     finiteGromovWassersteinBarycenterObjective p ε w (PMF.pure ()) (fun _ ↦ PMF.pure ())
       (fun j _ ↦ if j then b else a) (fun _ ↦ z, fun _ _ ↦ 1) =
         (w false).toReal * |z - a| ^ p + (w true).toReal * |z - b| ^ p := by
-  rw [finiteGromovWassersteinBarycenterObjective_unique (hF := fun j ↦
-    (mem_realPlans_unique_iff _ _ _).2 rfl)]
-  simp [add_comm]
+  exact finiteGromovWassersteinBarycenterObjective_unique_pair p ε w _ _ _ _
+    (fun j ↦ (mem_realPlans_unique_iff _ _ _).2 rfl)
 
 /-- An equal-mass pair of singleton inputs has the scalar pair objective. -/
 theorem finiteGromovWassersteinBarycenterObjective_unit_pair_eq (p ε a b z : ℝ) (w : PMF Bool)
     (hw : ∀ j, (w j).toReal = 1 / 2) :
     finiteGromovWassersteinBarycenterObjective p ε w (PMF.pure ()) (fun _ ↦ PMF.pure ())
       (fun j _ ↦ if j then b else a) (fun _ ↦ z, fun _ _ ↦ 1) = singletonPairObjective p a b z := by
-  rw [finiteGromovWassersteinBarycenterObjective_unit_pair, hw, hw, singletonPairObjective]
-  ring
+  exact finiteGromovWassersteinBarycenterObjective_unique_pair_eq p ε w hw _ _ _ _
+    (fun j ↦ (mem_realPlans_unique_iff _ _ _).2 rfl)
 
 /-- For two equally weighted inputs, joint minimization over feasible plans is the named scalar
 pair problem evaluated at the kernel's single value. -/
@@ -116,18 +135,12 @@ theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unit_pair_iff (p ε a
     IsMinOn (finiteGromovWassersteinBarycenterObjective p ε w (PMF.pure ()) (fun _ ↦ PMF.pure ())
       (fun j _ ↦ if j then b else a)) {y | ∀ j, y.2 j ∈ RealPlans (PMF.pure ()) (PMF.pure ())} x ↔
       IsMinOn (singletonPairObjective p a b) univ (x.1 default) := by
-  rw [isMinOn_finiteGromovWassersteinBarycenterObjective_unique_iff _ _ _ _ _ _ _ hx]
-  have h (z : ℝ) : (∑ j : Bool, (w j).toReal * |z - (if j then b else a)| ^ p) =
-      singletonPairObjective p a b z := by
-    simp only [Fintype.sum_bool, hw, Bool.false_eq_true, ite_false, ite_true,
-      singletonPairObjective]
-    ring
-  exact iff_of_eq (congrArg (fun f ↦ IsMinOn f univ (x.1 default)) (funext h))
+  exact isMinOn_finiteGromovWassersteinBarycenterObjective_unique_pair_iff p ε w hw _ _ _ x hx
 
 /-- On the unordered interval the exponent-one objective equals half the distance of its inputs. -/
 theorem singletonPairObjective_one_of_mem_uIcc {a b z : ℝ} (hz : z ∈ uIcc a b) :
     singletonPairObjective 1 a b z = |b - a| / 2 := by
-  simp only [singletonPairObjective, Real.rpow_one]
+  simp only [singletonPairObjective_def, Real.rpow_one]
   rcases mem_uIcc.mp hz with ⟨ha, hb⟩ | ⟨hb, ha⟩ <;> grind [abs_of_nonneg, abs_of_nonpos]
 
 /-- At exponent one the minimizers form the unordered interval between the two input values. -/
@@ -138,30 +151,19 @@ theorem singletonPairObjective_one_of_mem_uIcc {a b z : ℝ} (hz : z ∈ uIcc a 
   · intro h
     have H := h a
     rw [singletonPairObjective_one_of_mem_uIcc left_mem_uIcc] at H
-    simp only [singletonPairObjective, Real.rpow_one] at H
-    have hdist : dist a z + dist z b = dist a b := by
-      apply le_antisymm _ (dist_triangle a z b)
-      rw [Real.dist_eq a z, Real.dist_eq z b, Real.dist_eq a b, abs_sub_comm a z, abs_sub_comm a b]
-      linarith
-    have hbtw := dist_add_dist_eq_iff.mp hdist
-    rcases le_total a b with hab | hba
-    · exact (uIcc_of_le hab).symm ▸ (wbtw_iff_of_le hab).1 hbtw
-    · exact (uIcc_of_ge hba).symm ▸ (wbtw_iff_of_le hba).1 hbtw.symm
+    simp only [singletonPairObjective_def, Real.rpow_one] at H
+    rw [mem_uIcc]
+    grind [abs_of_nonneg, abs_of_nonpos]
   · intro hz y
     rw [singletonPairObjective_one_of_mem_uIcc hz]
-    simp only [singletonPairObjective, Real.rpow_one]
+    simp only [singletonPairObjective_def, Real.rpow_one]
     linarith [abs_sub_le b y a, abs_sub_comm b y]
 
 /-- The quadratic objective splits into squared displacement and its minimum value. -/
 theorem singletonPairObjective_two (a b z : ℝ) :
     singletonPairObjective 2 a b z = (z - (a + b) / 2) ^ 2 + ((b - a) / 2) ^ 2 := by
-  have h := EuclideanGeometry.dist_sq_add_dist_sq_eq_two_mul_dist_midpoint_sq_add_half_dist_sq z a b
-  rw [Real.dist_eq z a, Real.dist_eq z b, Real.dist_eq z _, Real.dist_eq a b,
-    midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv, abs_sub_comm a b] at h
-  simp only [singletonPairObjective, Real.rpow_two, sq_abs]
-  rw [div_pow, sq_abs] at h
-  simp only [sq_abs] at h
-  linarith only [h]
+  simp only [singletonPairObjective_def, Real.rpow_two, sq_abs]
+  ring
 
 /-- At exponent two the midpoint is the unique minimizer. -/
 @[simp] theorem isMinOn_singletonPairObjective_two (a b z : ℝ) :

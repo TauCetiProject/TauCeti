@@ -13,12 +13,13 @@ import Mathlib.RingTheory.Nakayama
 /-!
 # Idempotent maximal ideals of valuation rings
 
-The maximal ideal of a valuation ring is idempotent if it is not finitely generated.
-Conversely, a nonzero idempotent maximal ideal cannot be finitely generated. This is the
-algebraic input for almost mathematics over nondiscrete valuation rings; no rank or
-completeness assumption is needed.
+The maximal ideal `𝔪` of a valuation ring is idempotent if it is not finitely generated; more
+precisely, every element of `𝔪` factors as a single product `s * k` with `s, k ∈ 𝔪`
+(`TauCeti.ValuationRing.exists_mul_eq_of_mem_maximalIdeal`). Conversely, a nonzero idempotent
+maximal ideal cannot be finitely generated. This is the algebraic input for almost mathematics over
+nondiscrete valuation rings; no rank or completeness assumption is needed.
 
-Both results are stated for a nontrivial commutative ring in which any two elements are comparable
+All results are stated for a nontrivial commutative ring in which any two elements are comparable
 by divisibility (a `PreValuationRing`); valuation domains are the main example. They need no domain
 assumption, so they also cover such rings with zero divisors.
 
@@ -26,6 +27,9 @@ assumption, so they also cover such rings with zero divisors.
 
 * O. Gabber and L. Ramero, *Almost ring theory*, §2.1, Example 2.1.2(i).
 * P. Scholze, *Perfectoid spaces*, §4, Lemma 4.2 and its proof.
+* `grh-lean`, https://github.com/lsernau/grh-lean (at commit `647eeedb4f0a`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.MaxIdealFlat.exists_smul_eq`).
 -/
 
 public section
@@ -36,24 +40,33 @@ namespace TauCeti.ValuationRing
 
 variable {V : Type*} [CommRing V] [Nontrivial V] [PreValuationRing V]
 
+/-- In a nontrivial commutative ring in which any two elements are comparable by divisibility,
+if the maximal ideal `𝔪` is not finitely generated then every element of `𝔪` factors as a single
+product `s * k` with `s, k ∈ 𝔪`. -/
+theorem exists_mul_eq_of_mem_maximalIdeal (hfg : ¬ (maximalIdeal V).FG)
+    {m : V} (hm : m ∈ maximalIdeal V) :
+    ∃ s ∈ maximalIdeal V, ∃ k ∈ maximalIdeal V, s * k = m := by
+  -- Some `k ∈ 𝔪` is not a multiple of `m`, since otherwise `𝔪 = (m)` would be finitely generated.
+  obtain ⟨k, hk, hmk⟩ : ∃ k ∈ maximalIdeal V, ¬ m ∣ k := by
+    by_contra! h
+    have heq : Ideal.span {m} = maximalIdeal V := le_antisymm
+      ((Ideal.span_singleton_le_iff_mem _).mpr hm)
+      fun y hy ↦ Ideal.mem_span_singleton.mpr (h y hy)
+    exact hfg (heq ▸ Submodule.fg_span_singleton m)
+  obtain ⟨s, rfl⟩ := (_root_.ValuationRing.dvd_total m k).resolve_left hmk
+  -- The cofactor `s` is not a unit, since otherwise `m = k * s` would divide `k`.
+  have hs : s ∈ maximalIdeal V := by
+    by_contra hs_unit
+    exact hmk ((notMem_maximalIdeal.mp hs_unit).mul_right_dvd.mpr dvd_rfl)
+  exact ⟨s, hs, k, hk, mul_comm s k⟩
+
 /-- The maximal ideal of a nontrivial commutative ring in which any two elements are comparable by
 divisibility, such as a valuation ring, is idempotent when it is not finitely generated. -/
 theorem isIdempotentElem_maximalIdeal_of_not_fg (hfg : ¬ (maximalIdeal V).FG) :
-    IsIdempotentElem (maximalIdeal V) := by
-  apply le_antisymm Ideal.mul_le_left
-  intro x hx
-  -- Some `y ∈ m` is not a multiple of `x`, since otherwise `m = (x)` would be finitely generated.
-  obtain ⟨y, hy, hxy⟩ : ∃ y ∈ maximalIdeal V, ¬ x ∣ y := by
-    by_contra! h
-    have heq : Ideal.span {x} = maximalIdeal V := le_antisymm
-      ((Ideal.span_singleton_le_iff_mem _).mpr hx) fun y hy ↦ Ideal.mem_span_singleton.mpr (h y hy)
-    exact hfg (heq ▸ Submodule.fg_span_singleton x)
-  obtain ⟨z, rfl⟩ := (_root_.ValuationRing.dvd_total x y).resolve_left hxy
-  -- The cofactor `z` is not a unit, since otherwise `x = y * z` would divide `y`.
-  have hz : z ∈ maximalIdeal V := by
-    by_contra hz
-    exact hxy ((notMem_maximalIdeal.mp hz).mul_right_dvd.mpr dvd_rfl)
-  exact Ideal.mul_mem_mul hy hz
+    IsIdempotentElem (maximalIdeal V) :=
+  le_antisymm Ideal.mul_le_left fun x hx ↦ by
+    obtain ⟨s, hs, k, hk, rfl⟩ := exists_mul_eq_of_mem_maximalIdeal hfg hx
+    exact Ideal.mul_mem_mul hs hk
 
 /-- A nonzero maximal ideal of a nontrivial commutative ring in which any two elements are
 comparable by divisibility, such as a valuation ring, is idempotent exactly when it is not finitely

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
+public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.ComponentCount
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapEquiv
 -- Proof-only: `|c| Ω(W₁) · [W₂(ℝ) : φ(W₁(ℝ))] = #ker φ(ℝ) · Ω(W₂)`.
@@ -32,6 +33,16 @@ formula `|c| Ω(W₁) · [W₂(ℝ) : φ(W₁(ℝ))] = #ker φ(ℝ) · Ω(W₂)`
 (`TauCeti.Isogeny.abs_mul_realPeriod_mul_index_eq_card_ker_mul`) gives
 `n Ω(E) · [E(ℝ) : n E(ℝ)] = #E(ℝ)[n] · Ω(E)`, and `Ω(E) > 0`.
 
+For `n = 2` both sides are explicit. The points of order dividing two are `O` and the points over
+the real roots of the two-division cubic `Ψ₂Sq`, which has three real roots when `Δ > 0` and one
+when `Δ < 0`, so `#E(ℝ)[2] = 2c`
+(`WeierstrassCurve.natCard_torsionBy_two_eq_two_mul_realComponentCount`), and hence
+`#(E(ℝ) ⧸ 2 E(ℝ)) = c`, where `c` is
+`WeierstrassCurve.realComponentCount` (`2` if `Δ > 0`, `1` if `Δ < 0`): `E(ℝ)[2]` has four elements
+and `E(ℝ) ⧸ 2 E(ℝ)` two when `Δ > 0`, and two and one when `Δ < 0`. These are the values at the
+real place in Bhargava and Shankar's computation of the average size of the two-Selmer group,
+where the ratio `#(E(ℝ) ⧸ 2 E(ℝ)) / #E(ℝ)[2]` is `1/2` in both cases.
+
 Consequently, for a nonzero morphism `f : E₁ → E₂` over `ℝ` of degree `n`, the local factors
 `#(E₂(ℝ) ⧸ f E₁(ℝ)) / #E₁(ℝ)[f]` of `f` and of its dual `f̂` multiply to `1 / n`:
 
@@ -54,12 +65,16 @@ an isogeny invariant.
   over `ℝ` (or along `F ≃+* ℝ`) multiply to the inverse of its degree.
 * `WeierstrassCurve.Affine.infinite_point_of_ringEquivReal`: an elliptic curve over a field
   isomorphic to `ℝ` has infinitely many points.
+* `WeierstrassCurve.index_range_nsmul_two_eq_realComponentCount`: `#(E(ℝ) ⧸ 2 E(ℝ)) = c`, with
+  `c = 2` if `Δ > 0` and `c = 1` if `Δ < 0`.
 
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.5 and III.6.
 * J. W. S. Cassels, *Arithmetic on curves of genus 1. VIII. On conjectures of Birch and
   Swinnerton-Dyer*, J. Reine Angew. Math. 217 (1965), 180–199.
+* M. Bhargava, A. Shankar, *Binary quartic forms having bounded invariants, and the
+  boundedness of the average rank of elliptic curves*, Ann. of Math. 181 (2015), §3.6.
 -/
 
 public section
@@ -107,7 +122,7 @@ theorem mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal {F : Type*} 
   let _ : Algebra F ℝ := e.toRingHom.toAlgebra
   let eqv : W.toAffine.Point ≃+ (W⁄ℝ).toAffine.Point :=
     (Affine.Point.equivBaseChangeSelf W.toAffine).trans
-      (Affine.Point.mapEquiv W (AlgEquiv.ofRingEquiv (f := e) fun _ => rfl))
+      (Affine.Point.mapEquiv W (AlgEquiv.ofCommutes (e := e) fun _ => rfl))
   rw [eqv.index_range_nsmulAddMonoidHom n, (W⁄ℝ).mul_index_range_nsmul_eq_natCard_torsionBy hn,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, eqv.card_ker_nsmulAddMonoidHom]
@@ -124,6 +139,14 @@ theorem Affine.infinite_point_of_ringEquivReal {F : Type*} [Field F] (W : Affine
     Nat.card_le_card_of_injective _ Subtype.val_injective
   have := Nat.le_mul_of_pos_right n
     (Nat.pos_of_ne_zero (nsmulAddMonoidHom (α := W.Point) n).range.index_ne_zero_of_finite)
+  omega
+
+/-- **The real doubling quotient counts the real components**: an elliptic curve over `ℝ` has
+`#(E(ℝ) ⧸ 2 E(ℝ)) = W.realComponentCount`, which is `2` when `Δ > 0` and `1` when `Δ < 0`. -/
+theorem index_range_nsmul_two_eq_realComponentCount :
+    (nsmulAddMonoidHom (α := W.toAffine.Point) 2).range.index = W.realComponentCount := by
+  have h := W.mul_index_range_nsmul_eq_natCard_torsionBy two_ne_zero
+  rw [Nat.cast_ofNat, natCard_torsionBy_two_eq_two_mul_realComponentCount] at h
   omega
 
 end WeierstrassCurve

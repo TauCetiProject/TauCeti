@@ -17,12 +17,18 @@ base induces zero on the additive presheaf and the fppf sheaf.
 
 No properness, smoothness or representability hypothesis is required.
 
+When both schemes carry sections and the morphism carries one to the other, the identifications
+of the rigidified Picard functors with the relative Picard presheaves turn pullback of rigidified
+classes into relative Picard pullback.
+
 ## Main declarations
 
 * `relativePicardPresheafPullback`: pullback on the quotient `Pic(X_T) / Pic(T)`;
 * `relativePicardFppfSheafPullback`: the induced morphism of additive fppf sheaves;
 * `relativePicardFppfSheafPullback_app_mk`: its action on represented sections;
-* `relativePicardFppfSheafPullback_eq_zero`: vanishing for maps through a base section.
+* `relativePicardFppfSheafPullback_eq_zero`: vanishing for maps through a base section;
+* `rigidifiedPicardFunctorPullback_comp_rigidifiedPicardFunctorIso_hom`: compatibility with
+  pullback of rigidified Picard functors.
 
 ## References
 
@@ -127,6 +133,35 @@ lemma relativePicardPresheafPullback_comp (h : X ⟶ Y) (k : Y ⟶ Z) :
   rw [LineBundleClass.pullback_comp]
   congr 2
   apply pullback.hom_ext <;> simp [Category.assoc]
+
+section Rigidified
+
+variable {x₀ : S ⟶ X.left} {y₀ : S ⟶ Y.left} (hx₀ : x₀ ≫ X.hom = 𝟙 S)
+  (hy₀ : y₀ ≫ Y.hom = 𝟙 S)
+
+/-- Under the identifications `rigidifiedPicardFunctorIso` of rigidified Picard functors with
+relative Picard presheaves, pullback of rigidified classes along a morphism carrying `x₀` to
+`y₀` is relative Picard pullback. -/
+@[reassoc]
+theorem rigidifiedPicardFunctorPullback_comp_rigidifiedPicardFunctorIso_hom (h : X ⟶ Y)
+    (hxy : x₀ ≫ h.left = y₀) :
+    rigidifiedPicardFunctorPullback hx₀ hy₀ h hxy ≫ (rigidifiedPicardFunctorIso X.hom x₀ hx₀).hom =
+      (rigidifiedPicardFunctorIso Y.hom y₀ hy₀).hom ≫ relativePicardPresheafPullback h := by
+  ext T a
+  obtain ⟨P, rfl⟩ := RigidifiedLineBundleClass.mk_surjective a
+  have key : (rigidifiedPicardFunctorIso X.hom x₀ hx₀).hom.app T
+        ((rigidifiedPicardFunctorPullback hx₀ hy₀ h hxy).app T (RigidifiedLineBundleClass.mk P)) =
+      (relativePicardPresheafPullback h).app T
+        ((rigidifiedPicardFunctorIso Y.hom y₀ hy₀).hom.app T (RigidifiedLineBundleClass.mk P)) := by
+    rw [rigidifiedPicardFunctorPullback_app_apply, rigidifiedPicardFunctorIso_hom_app_apply,
+      rigidifiedPicardFunctorIso_hom_app_apply, relativePicardPresheafPullback_app_mk,
+      RigidifiedLineBundleClass.toLineBundleClass_pullback, Over.whiskerLeft_left]
+  -- The composites apply their components in turn. The intermediate objects are values of the
+  -- functors, which unfold to the class groups only at default transparency, so the composites
+  -- are not rewritten but compared with `key` by `exact`.
+  exact key
+
+end Rigidified
 
 /-- Pullback on the additive relative Picard presheaves. -/
 def relativePicardAddPresheafPullback (h : X ⟶ Y) :

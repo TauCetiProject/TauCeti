@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 public import TauCeti.Geometry.Diffeology.Induced
 
 import Mathlib.Analysis.Calculus.Deriv.Abs
-import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Examples: non-plot and non-diffeomorphism counterexamples on `ℝ`
@@ -51,15 +51,13 @@ theorem not_isPlot_abs : ¬ _root_.Diffeology.IsPlot (fun u : 𝔼¹ ↦ |u 0|) 
       ((ContinuousLinearEquiv.funUnique (Fin 1) ℝ ℝ).symm.trans
         (EuclideanSpace.equiv (Fin 1) ℝ).symm).contDiff.dSmooth
 
-/-- The cubing bijection `x ↦ x ^ 3` on `ℝ`, bundled as an equivalence `ℝ ≃ ℝ`. -/
-def cubeEquiv : ℝ ≃ ℝ :=
-  Equiv.ofBijective (fun x : ℝ ↦ x ^ 3) <| by
-    have hodd : Odd 3 := by decide
-    refine ⟨hodd.strictMono_pow.injective,
-      (continuous_pow 3).surjective (tendsto_pow_atTop (by decide)) ?_⟩
-    simpa only [Function.comp_def, hodd.neg_pow, neg_neg] using
-      (tendsto_neg_atTop_atBot.comp (tendsto_pow_atTop (α := ℝ) (n := 3) (by decide))).comp
-        tendsto_neg_atBot_atTop
+/-- The cubing bijection `x ↦ x ^ 3` on `ℝ`, bundled as an equivalence `ℝ ≃ ℝ` whose inverse is
+the real cube root `TauCeti.cubeRoot`. -/
+def cubeEquiv : ℝ ≃ ℝ where
+  toFun x := x ^ 3
+  invFun := cubeRoot
+  left_inv := cubeRoot_pow_three
+  right_inv := pow_three_cubeRoot
 
 /-- Evaluating `cubeEquiv` at `x` returns `x ^ 3`. -/
 @[simp]
@@ -70,10 +68,10 @@ theorem cubeEquiv_apply (x : ℝ) : cubeEquiv x = x ^ 3 :=
 theorem cubeEquiv_zero : cubeEquiv 0 = 0 := by
   simp
 
-/-- `cubeEquiv.symm` maps `0` to `0`. -/
+/-- Evaluating `cubeEquiv.symm` at `y` returns the real cube root `cubeRoot y`. -/
 @[simp]
-theorem cubeEquiv_symm_zero : cubeEquiv.symm 0 = 0 :=
-  cubeEquiv.symm_apply_eq.mpr cubeEquiv_zero.symm
+theorem cubeEquiv_symm_apply (y : ℝ) : cubeEquiv.symm y = cubeRoot y :=
+  (rfl)
 
 /-- `cubeEquiv : ℝ ≃ ℝ` is diffeologically smooth. -/
 @[fun_prop]
@@ -82,21 +80,9 @@ theorem dSmooth_cubeEquiv : _root_.Diffeology.DSmooth cubeEquiv :=
 
 /-- The real cube root `cubeEquiv.symm : ℝ → ℝ` is not diffeologically smooth, even though
 `cubeEquiv` is a smooth bijection. -/
-theorem not_dSmooth_cubeEquiv_symm : ¬ _root_.Diffeology.DSmooth cubeEquiv.symm := by
-  intro h
-  have hg : DifferentiableAt ℝ cubeEquiv.symm 0 :=
-    (_root_.Diffeology.dSmooth_iff_contDiff.mp h).differentiable (by simp) 0
-  have hf : HasDerivAt cubeEquiv (3 * (0 : ℝ) ^ (3 - 1)) 0 := hasDerivAt_pow 3 (0 : ℝ)
-  have hcomp : HasDerivAt (cubeEquiv.symm ∘ cubeEquiv)
-      (deriv cubeEquiv.symm 0 * (3 * (0 : ℝ) ^ (3 - 1))) 0 := by
-    have hg0 : HasDerivAt cubeEquiv.symm (deriv cubeEquiv.symm 0) (cubeEquiv 0) := by
-      simpa only [cubeEquiv_zero] using hg.hasDerivAt
-    exact hg0.comp 0 hf
-  have hid : HasDerivAt (cubeEquiv.symm ∘ cubeEquiv) 1 0 := by
-    have heq : cubeEquiv.symm ∘ cubeEquiv = id := funext cubeEquiv.left_inv
-    simpa only [heq] using hasDerivAt_id (0 : ℝ)
-  have h10 : (1 : ℝ) = deriv cubeEquiv.symm 0 * (3 * (0 : ℝ) ^ (3 - 1)) := hid.unique hcomp
-  norm_num at h10
+theorem not_dSmooth_cubeEquiv_symm : ¬ _root_.Diffeology.DSmooth cubeEquiv.symm := fun h ↦
+  not_differentiableAt_cubeRoot_zero
+    ((_root_.Diffeology.dSmooth_iff_contDiff.mp h).differentiable (by simp) 0)
 
 /-- `cubeEquiv : ℝ → ℝ` is a smooth bijection that is not an induction. -/
 theorem not_isInduction_cubeEquiv : ¬ IsInduction (cubeEquiv : ℝ → ℝ) := fun h ↦

@@ -38,6 +38,8 @@ immersion, which is a monomorphism of sheafy pre-adic spaces, to the case of aff
   pre-adic space agreeing on an open or open-immersion cover are equal.
 * `TauCeti.PreAdicSpace.ext_of_appTop_ofRestrict`: global sections of a sheafy pre-adic space
   agreeing on every member of an open cover are equal.
+* `TauCeti.PreAdicSpace.nonempty_hom_of_iSup_eq_top`: if every sheafy pre-adic space has at most
+  one morphism to `Y`, a sheafy pre-adic space has one as soon as the members of an open cover do.
 * `TauCeti.SheafyPreAdicSpace.exists_comp_eq_of_iSup_eq_top`: factoring through a monomorphism of
   sheafy pre-adic spaces is local on the source.
 
@@ -154,6 +156,18 @@ theorem ext_of_appTop_ofRestrict {s t : (X.toPresheafedSpace.presheaf.obj (Oppos
   intro x _
   obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (by rw [hU]; trivial : x ∈ ⨆ i, U i)
   exact Opens.mem_iSup.mpr ⟨i, ⟨⟨x, hi⟩, trivial, rfl⟩⟩
+
+include hX hU in
+/-- **Existence of a morphism to a target with unique morphisms is local on the source.** If every
+sheafy pre-adic space has at most one morphism to `Y`, then a sheafy `X` has a morphism to `Y` as
+soon as the restriction of `X` to each member of an open cover does: the local morphisms agree on
+the overlaps, which are sheafy, so they glue. -/
+theorem nonempty_hom_of_iSup_eq_top
+    (hY : ∀ W : PreAdicSpace.{u}, isSheafy W → Subsingleton (W ⟶ Y))
+    (h : ∀ i, Nonempty (X.restrict (U i).isOpenEmbedding ⟶ Y)) : Nonempty (X ⟶ Y) :=
+  ⟨glueMorphisms hX U hU (fun i ↦ (h i).some) fun i j ↦
+    (hY _ (isSheafy_of_isOpenImmersion hX (pullback.fst (X.ofRestrict (U i).isOpenEmbedding)
+      (X.ofRestrict (U j).isOpenEmbedding) ≫ X.ofRestrict (U i).isOpenEmbedding))).elim _ _⟩
 
 end PreAdicSpace
 

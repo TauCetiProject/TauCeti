@@ -29,9 +29,12 @@ This is the cutoff step used after smoothing in whole-space Sobolev density argu
 The approximation holds for functions of finite smoothness `m ≥ k`, with approximants of the same
 smoothness. For `Cᵐ` functions, `1 ≤ m`, with value and derivative in `Lᵖ`, the approximants
 converge together with their derivatives
-(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub`); for `C¹` integrable
-functions with integrable derivative it gives compactly supported
-`C¹` approximants converging in `L¹`, with `L¹` norms of the derivatives bounded by `‖Du‖₁`
+(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub`). For a sequence of
+smooth functions with all derivatives in `Lᵖ`, a diagonal choice of cutoffs gives smooth compactly
+supported `u k` that approach the `k`-th function in every derivative
+(`TauCeti.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub`). For `C¹`
+integrable functions with integrable derivative it gives compactly supported `C¹` approximants
+converging in `L¹`, with `L¹` norms of the derivatives bounded by `‖Du‖₁`
 plus a sequence tending to zero
 (`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv`). An open-set form
 (`TauCeti.tendsto_eLpNorm_iteratedFDeriv_cutoff_sub_of_isOpen`) proves convergence in
@@ -231,6 +234,30 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
       (χ.contDiff.of_le (mod_cast le_top)) χ.eventuallyEq_one
       (fun j _ x ↦ hB j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
+
+/-- **Diagonal cutoffs of a sequence of smooth functions.** If every `f k` is smooth with all its
+classical derivatives in `Lᵖ`, `p < ∞`, then there are smooth compactly supported `u k` such that
+`D^i (u k) - D^i (f k) → 0` in `Lᵖ` for every order `i`. -/
+theorem exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤) {f : ℕ → E → F} (hf : ∀ k, ContDiff ℝ ∞ (f k))
+    (hmem : ∀ k i, MemLp (iteratedFDeriv ℝ i (f k)) p μ) :
+    ∃ u : ℕ → E → F, (∀ k, ContDiff ℝ ∞ (u k) ∧ HasCompactSupport (u k)) ∧
+      ∀ i, Tendsto (fun k ↦
+        eLpNorm (iteratedFDeriv ℝ i (u k) - iteratedFDeriv ℝ i (f k)) p μ) atTop (𝓝 0) := by
+  -- Cut off `f k` to accuracy `1 / k` in every derivative of order at most `k`.
+  have hcut (k : ℕ) : ∃ w : E → F, (ContDiff ℝ ∞ w ∧ HasCompactSupport w) ∧ ∀ i ≤ k,
+      eLpNorm (iteratedFDeriv ℝ i w - iteratedFDeriv ℝ i (f k)) p μ < (k : ENNReal)⁻¹ := by
+    obtain ⟨h, hh, -, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp
+      (hf k) k (by exact_mod_cast le_top) fun i _ ↦ hmem k i
+    obtain ⟨r, hr⟩ := ((Finset.range (k + 1)).eventually_all.2 fun i hi ↦
+      (hlim i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).eventually
+        (gt_mem_nhds (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top k)))).exists
+    exact ⟨h r, hh r, fun i hi ↦ hr i (Finset.mem_range.2 (Nat.lt_succ_of_le hi))⟩
+  choose u hu hclose using hcut
+  exact ⟨u, hu, fun i ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    ENNReal.tendsto_inv_nat_nhds_zero (.of_forall fun _ ↦ zero_le)
+    (eventually_atTop.2 ⟨i, fun k hk ↦ (hclose k i hk).le⟩)⟩
 
 /-- A `Cᵐ` function `f`, `1 ≤ m`, such that `f` and its derivative lie in `Lᵖ` admits `Cᵐ`
 compactly supported approximations `g n` with `g n → f` and `fderiv ℝ (g n) → fderiv ℝ f` in the

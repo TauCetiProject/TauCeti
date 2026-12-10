@@ -597,6 +597,68 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
   {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℝ E) {x₀ y : M}
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The tangent frame Gram matrix is the chart metric matrix in the model basis. -/
+theorem gram_basisAt_eq_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    let e := trivializationAt E (TangentSpace I) x₀
+    let hbase : y ∈ e.baseSet := by simpa [e] using hy
+    Matrix.gram ℝ (e.basisAt b hbase) = LinearMap.toMatrix₂ b b
+      (g.toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let e := trivializationAt E (TangentSpace I) x₀
+  have hbase : y ∈ e.baseSet := by simpa [e] using hy
+  ext i j
+  simp only [Matrix.gram_apply, LinearMap.toMatrix₂_apply, ContinuousLinearMap.toBilinForm_apply,
+    ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply_basis _ b hy,
+    toNondegenerateMetric_apply, inner_riemannianBundle]
+  have hframe (k : ι) : e.basisAt b hbase k = e.localFrame b k y :=
+    (e.localFrame_apply_of_mem_baseSet b hbase).symm
+  exact congrArg₂ (fun u v ↦ g.inner y u v) (hframe i) (hframe j)
+
+/-- The Levi-Civita curvature coefficients in the tangent frame are the curvature of the
+second-order chart metric jet. -/
+theorem curvatureTensor_basisAt_repr_eq_riemannOfJet (hy : y ∈ (extChartAt I x₀).source)
+    (hint : extChartAt I x₀ y ∈ interior (range I)) (i j k l : ι) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    let e := trivializationAt E (TangentSpace I) x₀
+    let hbase : y ∈ e.baseSet := by simpa [e] using hy
+    let B := e.basisAt b hbase
+    let z := extChartAt I x₀ y
+    let m := g.toNondegenerateMetric.chartMetric x₀
+    B.repr ((CovariantDerivative.leviCivitaConnection I M).curvatureTensor y
+        (B i) (B j) (B k)) l =
+      riemannOfJet (LinearMap.toMatrix₂ b b (m z).toBilinForm)
+        (fun k i j ↦ fderiv ℝ (fun p ↦ m p (b i) (b j)) z (b k))
+        (fun l k i j ↦ fderiv ℝ (fun p ↦ fderiv ℝ (fun p' ↦ m p' (b i) (b j)) p (b k))
+          z (b l)) i j k l := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let e := trivializationAt E (TangentSpace I) x₀
+  have hbase : y ∈ e.baseSet := by simpa [e] using hy
+  let B := e.basisAt b hbase
+  let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : ContMDiffCovariantDerivativeOn E 1 (CovariantDerivative.leviCivitaConnection I M).toFun
+      e.baseSet :=
+    CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection (m := ∞) (k := ∞)
+      e.open_baseSet (WithTop.coe_le_coe.2 le_top) (WithTop.coe_le_coe.2 le_top)
+  have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection
+      (CovariantDerivative.leviCivitaConnection I M) :=
+    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
+      fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
+        (g.inner_riemannianBundle x v w).symm).2
+      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+  have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
+  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  have : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  have hframe (a : ι) : CMDiff[e.baseSet] ∞ (T% (e.localFrame b a)) :=
+    e.contMDiffOn_localFrame_baseSet ∞ b a
+  dsimp only
+  rw [hB, hB, hB, CovariantDerivative.curvatureTensor_apply_of_contMDiffOn _ y e.open_baseSet
+    hbase (hframe i) (hframe j) (hframe k),
+    ← e.localFrameCoeff_apply_of_mem_baseSet (I := I) b hbase]
+  exact hlc.localFrameCoeff_curvatureOperator_eq_riemannOfJet b hy hint i j k l
+
 /-- **Scalar curvature as a second-order expression in the metric.** At a point `y` of the chart
 domain at `x₀` whose chart image `z` is interior, the scalar curvature of a smooth Riemannian
 metric `g` is `scalarCurvatureOfJet` of the coordinate jet of the chart metric `G` of `g` at `z`,
@@ -616,43 +678,18 @@ theorem scalarCurvature_eq_scalarCurvatureOfJet (hy : y ∈ (extChartAt I x₀).
   set e := trivializationAt E (TangentSpace I) x₀
   have hbase : y ∈ e.baseSet := by simpa [e] using hy
   let _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have : ContMDiffCovariantDerivativeOn E 1 (CovariantDerivative.leviCivitaConnection I M).toFun
-      e.baseSet :=
-    CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection (m := ∞) (k := ∞)
-      e.open_baseSet (WithTop.coe_le_coe.2 le_top) (WithTop.coe_le_coe.2 le_top)
-  have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection
-      (CovariantDerivative.leviCivitaConnection I M) :=
-    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
-      fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
-        (g.inner_riemannianBundle x v w).symm).2
-      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
   -- Compute the trace in the basis of `T_y M` given by the frame of `b`.
   set B := e.basisAt b hbase
-  have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
   have hgram : Matrix.gram ℝ B = LinearMap.toMatrix₂ b b
-      (g.toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm := by
-    ext i j
-    simp only [Matrix.gram_apply, LinearMap.toMatrix₂_apply, ContinuousLinearMap.toBilinForm_apply,
-      ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply_basis _ b hy, hB,
-      toNondegenerateMetric_apply, inner_riemannianBundle]
-    -- The local `RiemannianBundle` instance is `⟨g.toRiemannianMetric⟩`, so its inner product on
-    -- `T_y M` is `g.toRiemannianMetric` applied to the two vectors, by definition.
-    rfl
+      (g.toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ y)).toBilinForm :=
+    g.gram_basisAt_eq_chartMetric b hy
   rw [scalarCurvature_def, CovariantDerivative.scalarCurvature_apply,
     LinearMap.BilinMap.metricTrace_eq_sum_inv_gram _ B, hgram, scalarCurvatureOfJet]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   rw [smul_eq_mul, CovariantDerivative.ricciTensor_eq_sum _ y B]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  have hframe (a : ι) : CMDiff[e.baseSet] ∞ (T% (e.localFrame b a)) :=
-    e.contMDiffOn_localFrame_baseSet ∞ b a
-  rw [hB, hB, hB, CovariantDerivative.curvatureTensor_apply_of_contMDiffOn _ y e.open_baseSet
-    hbase (hframe i) (hframe j) (hframe k),
-    ← e.localFrameCoeff_apply_of_mem_baseSet (I := I) b hbase,
-    hlc.localFrameCoeff_curvatureOperator_eq_riemannOfJet b hy hint]
+  exact g.curvatureTensor_basisAt_repr_eq_riemannOfJet b hy hint i j k i
 
 end Bundle.ContMDiffRiemannianMetric
 

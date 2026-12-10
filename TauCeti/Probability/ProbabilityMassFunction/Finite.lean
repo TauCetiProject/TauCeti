@@ -39,6 +39,12 @@ namespace PMF
 
 variable {ι : Type u} {κ : Type v}
 
+/-- On a subsingleton type, the mass of its sole point is one. -/
+theorem apply_eq_one_of_subsingleton [Subsingleton ι] (μ : PMF ι) (i : ι) : μ i = 1 := by
+  let : Unique ι := uniqueOfSubsingleton i
+  let : Fintype ι := Fintype.ofSubsingleton i
+  simpa only [tsum_fintype, Fintype.sum_unique, Subsingleton.elim i default] using μ.tsum_coe
+
 /-- The real values of a probability mass function on a finite type sum to one. -/
 @[simp]
 theorem sum_toReal_eq_one [Fintype ι] (μ : PMF ι) : ∑ i, (μ i).toReal = 1 := by

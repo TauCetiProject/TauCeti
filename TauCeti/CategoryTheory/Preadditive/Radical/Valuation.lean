@@ -41,7 +41,7 @@ Over a commutative base ring `k`, both residue actions are compatible with the s
   both residue division rings. This is the case for finitely generated modules over an Artin
   algebra, whose morphism spaces are finitely generated over the commutative Artinian base, and
   `Irr(X, Y)` inherits that by the Noetherian instance of
-  `TauCeti/CategoryTheory/Preadditive/Radical/Quotient.lean`;
+  `TauCeti/CategoryTheory/Preadditive/Radical/Quotient/Basic.lean`;
 * **positivity**: in that case both entries of the valuation are positive exactly when an
   irreducible morphism `X ⟶ Y` exists, so a nonzero `Irr(X, Y)` is valued by a pair of positive
   integers;
