@@ -42,6 +42,8 @@ chi mean `√2 Γ((d + 1) / 2) / Γ(d / 2)`.
   `∫ |⟪v, u⟫| dσ(u) = sphereAbsMean d * ‖v‖`.
 * `TauCeti.Probability.sphereAbsMean_zero`, `sphereAbsMean_one`, `sphereAbsMean_two`,
   `sphereAbsMean_three`: the values `m_0 = 0`, `m_1 = 1`, `m_2 = 2 / π` and `m_3 = 1 / 2`.
+* `TauCeti.Probability.sphereAbsMean_nonneg`, `sphereAbsMean_pos`: `0 ≤ m_n`, and `0 < m_n`
+  for `0 < n`.
 
 -/
 
@@ -64,6 +66,17 @@ def sphereAbsMean (n : ℕ) : ℝ :=
 /-- The defining formula for `sphereAbsMean`. -/
 theorem sphereAbsMean_def (n : ℕ) :
     sphereAbsMean n = Gamma (n / 2) / (√π * Gamma ((n + 1) / 2)) := (rfl)
+
+/-- The constant `m_n` is nonnegative. -/
+theorem sphereAbsMean_nonneg (n : ℕ) : 0 ≤ sphereAbsMean n := by
+  rw [sphereAbsMean_def]
+  positivity
+
+/-- The constant `m_n` is positive in positive dimension. -/
+theorem sphereAbsMean_pos {n : ℕ} (hn : 0 < n) : 0 < sphereAbsMean n := by
+  rw [sphereAbsMean_def]
+  exact div_pos (Gamma_pos_of_pos (half_pos (Nat.cast_pos.2 hn)))
+    (mul_pos (sqrt_pos.2 pi_pos) (Gamma_pos_of_pos (by positivity)))
 
 /-- The value `m_0 = 0`, since `Γ(0) = 0` in Mathlib. -/
 @[simp] theorem sphereAbsMean_zero : sphereAbsMean 0 = 0 := by
