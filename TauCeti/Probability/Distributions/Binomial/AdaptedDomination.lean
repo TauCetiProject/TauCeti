@@ -64,8 +64,10 @@ private lemma sum_add_ite_le (p : unitInterval) {g : ℕ → ℝ} {c : ℕ} (hg 
     ∑ a, g (c + if Z a then 1 else 0) ≤ Fintype.card α * (p * g (c + 1) + (1 - p) * g c) := by
   have h (a : α) : g (c + if Z a then 1 else 0) = g c + if Z a then g (c + 1) - g c else 0 := by
     split_ifs <;> simp
-  rw [sum_congr rfl fun a _ => h a, sum_add_distrib, sum_ite, sum_const_zero, add_zero,
-    sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul, card_univ]
+  have hsum : ∑ a, g (c + if Z a then 1 else 0) =
+      Fintype.card α * g c + #{a | Z a} * (g (c + 1) - g c) := by
+    simp [h, sum_add_distrib, sum_ite, mul_sub]
+  rw [hsum]
   nlinarith [mul_le_mul_of_nonneg_right hZ (sub_nonneg.2 hg)]
 
 /-- If the shifted upper tail bound holds for `N` draws, then for `N + 1` draws the number of
@@ -99,6 +101,8 @@ private lemma card_le_sum_of_succ {N : ℕ} (p : unitInterval) (S : Finset (Fin 
       ∑ a, (#{ω' | k ≤ c + #{t ∈ S | Y t (Fin.cons a ω') = true}} : ℝ) := by
     simp only [natCast_card_filter]
     rw [← (Fin.consEquiv fun _ => α).sum_comp, Fintype.sum_prod_type]
+    -- the sides differ only in the `Fintype` instance of `Fin N → α`, which is
+    -- `Pi.instFintype` for the family `fun i => (fun _ => α) i.succ` on the left
     rfl
   rw [hsum, sum_mul]
   refine sum_le_sum fun a _ => ?_
@@ -110,13 +114,17 @@ private lemma card_le_sum_of_succ {N : ℕ} (p : unitInterval) (S : Finset (Fin 
   | zero => simp
   | succ s => simpa using h s (Fin.succ_le_succ_iff.1 hs)
 
-/-- At time `0` the indicator depends only on the first draw, so the proportion bound at time
-`0` bounds the number of values `a` for which `Y 0` is true on the constant outcome `a`. -/
+/-- If `Y 0` depends only on the draw `0` and at most a proportion `p` of the values of that
+draw make it true, then at most `p * Fintype.card α` values `a` satisfy `0 ∈ S` and make
+`Y 0` true on the constant outcome `a`. -/
 private lemma card_filter_const_le {N : ℕ} (p : unitInterval) {S : Finset (Fin (N + 1))}
-    {Y : Fin (N + 1) → (Fin (N + 1) → α) → Bool} (h0 : 0 ∈ S)
+    {Y : Fin (N + 1) → (Fin (N + 1) → α) → Bool}
     (hY : ∀ t ∈ S, ∀ ω ω', (∀ s ≤ t, ω s = ω' s) → Y t ω = Y t ω')
     (hp : ∀ t ∈ S, ∀ ω, (#{a | Y t (Function.update ω t a) = true} : ℝ) ≤ p * Fintype.card α) :
     (#{a | 0 ∈ S ∧ Y 0 (fun _ => a) = true} : ℝ) ≤ p * Fintype.card α := by
+  by_cases h0 : 0 ∈ S
+  swap
+  · simpa [h0] using mul_nonneg (unitInterval.nonneg p) (Nat.cast_nonneg (Fintype.card α))
   rcases isEmpty_or_nonempty α with hα | ⟨⟨a₀⟩⟩
   · simp
   refine le_of_eq_of_le ?_ (hp 0 h0 fun _ => a₀)
@@ -154,7 +162,7 @@ private theorem card_le_add_card_filter_le_binomial (p : unitInterval) : ∀ {N 
       rw [hS, ite_eq_left h0, add_comm 1, binomial_add_one_real_apply, hset]
       refine (sum_add_ite_le p
         (g := fun x => Bin(#({t | t.succ ∈ S} : Finset (Fin N)), p).real {j | k ≤ x + j})
-        (measureReal_mono fun j hj => ?_) _ (card_filter_const_le p h0 hY hp)).trans_eq (by ring)
+        (measureReal_mono fun j hj => ?_) _ (card_filter_const_le p hY hp)).trans_eq (by ring)
       simp only [Set.mem_ofPred_eq] at hj ⊢
       omega
     · rw [hS, ite_eq_right h0, zero_add]
