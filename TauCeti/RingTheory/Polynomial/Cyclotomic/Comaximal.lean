@@ -60,6 +60,8 @@ cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
   when `p` is a unit.
 * `TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`: `Φ_m` and `Φ_n` are coprime exactly
   when the adjacency index is a unit.
+* `TauCeti.isCoprime_cyclotomic_of_factorization_ne`: orders with different multiplicities at a
+  prime that is a unit of `R` have coprime cyclotomic polynomials.
 
 ## References
 
@@ -271,5 +273,28 @@ theorem isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex {m n : ℕ} (h : m ≠ 0 �
       rw [isCoprime_comm, isCoprime_cyclotomic_mul_prime_pow_iff hn0 hp ha.ne']
     · have hm0 : m ≠ 0 := by rintro rfl; simp at hmn
       rw [isCoprime_cyclotomic_mul_prime_pow_iff hm0 hp ha.ne']
+
+/-- If `p` is a unit of `R` and the orders `m`, `n` have different multiplicities at `p`, then
+`Φ_m` and `Φ_n` are coprime in `R[X]`. If one order is the other times a nontrivial power of a
+prime, that prime is `p`, as multiplying by its power changes no other multiplicity. -/
+theorem isCoprime_cyclotomic_of_factorization_ne {m n p : ℕ} (hp : IsUnit (p : R))
+    (h : m.factorization p ≠ n.factorization p) :
+    IsCoprime (cyclotomic m R) (cyclotomic n R) := by
+  have hmn : m ≠ n := fun hmn ↦ h (by rw [hmn])
+  rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (by omega)]
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h0 | h1 | hq
+  · exact absurd (cycloAdjIndex_eq_zero_iff.1 h0) hmn
+  · rw [h1, Nat.cast_one]
+    exact isUnit_one
+  · generalize hℓ : cycloAdjIndex m n = ℓ at hq ⊢
+    obtain ⟨-, a, -, hrat⟩ := (cycloAdjIndex_eq_iff_of_prime hq).1 hℓ
+    suffices ℓ = p from this ▸ hp
+    by_contra hℓp
+    have hmul (k : ℕ) : (k * ℓ ^ a).factorization p = k.factorization p := by
+      rcases eq_or_ne k 0 with rfl | hk
+      · simp
+      · simp [Nat.factorization_mul hk (pow_ne_zero _ hq.ne_zero), hq.factorization_pow, hℓp]
+    rcases hrat with rfl | rfl
+    exacts [h (hmul n), h (hmul m).symm]
 
 end TauCeti
