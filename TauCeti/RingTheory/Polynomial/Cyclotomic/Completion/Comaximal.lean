@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Idempotents.Product
 
 /-!
 # Comaximal decomposition of cyclotomic completions
@@ -104,35 +105,33 @@ private theorem proj_eq_zero_of_forall_proj_restrict_eq_zero
   rw [← proj_restrict (hCS i), hx i hi] at h
   simpa using AdjoinRoot.mk_eq_zero.1 h.symm
 
-/-- For parts covering `S` with coprime cyclotomic polynomials across parts, a polynomial agreeing
-with given elements `y i` of the completions along the parts modulo every index of a part dividing
-an index `f` of `S` is unique modulo `f`. -/
+/-- For parts with coprime cyclotomic polynomials across parts, a polynomial agreeing with given
+elements `y i` of the completions along the parts modulo every index of a part dividing an index
+`f` of the union of the parts is unique modulo `f`. -/
 private theorem dvd_sub_of_forall_mk_eq
     (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
-    (hSC : S ⊆ ⋃ i, C i) {y : ∀ i, CycloCompletion R (C i)} {f : cycloIndex R S} {p p' : R[X]}
+    {y : ∀ i, CycloCompletion R (C i)} {f : cycloIndex R (⋃ i, C i)} {p p' : R[X]}
     (hp : ∀ i (h : cycloIndex R (C i)), (h : R[X]) ∣ f → AdjoinRoot.mk (h : R[X]) p = proj h (y i))
     (hp' : ∀ i (h : cycloIndex R (C i)), (h : R[X]) ∣ f →
       AdjoinRoot.mk (h : R[X]) p' = proj h (y i)) :
     (f : R[X]) ∣ p - p' := by
-  obtain ⟨s, g, hgC, hf⟩ :=
-    exists_prod_eq_of_mem_cycloIndex_iUnion (cycloIndex_mono hSC f.property)
+  obtain ⟨s, g, hgC, hf⟩ := exists_prod_eq_of_mem_cycloIndex_iUnion f.property
   rw [← hf]
   refine Finset.prod_dvd_of_coprime (fun i _ j _ hij ↦
     isCoprime_of_mem_cycloIndex (hC i j hij) (hgC i) (hgC j)) fun i hi ↦ ?_
   have hgf : g i ∣ f := hf ▸ Finset.dvd_prod_of_mem g hi
   rw [← AdjoinRoot.mk_eq_mk, hp i ⟨g i, hgC i⟩ hgf, hp' i ⟨g i, hgC i⟩ hgf]
 
-/-- For parts covering `S` with coprime cyclotomic polynomials across parts, given elements `y i` of
-the completions along the parts, every index `f` of `S` has a polynomial agreeing with each `y i`
-modulo every index of `C i` dividing `f`. -/
+/-- For parts with coprime cyclotomic polynomials across parts, given elements `y i` of the
+completions along the parts, every index `f` of the union of the parts has a polynomial agreeing
+with each `y i` modulo every index of `C i` dividing `f`. -/
 private theorem exists_forall_mk_eq
     (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
-    (hSC : S ⊆ ⋃ i, C i) (y : ∀ i, CycloCompletion R (C i)) (f : cycloIndex R S) :
+    (y : ∀ i, CycloCompletion R (C i)) (f : cycloIndex R (⋃ i, C i)) :
     ∃ p : R[X], ∀ i (h : cycloIndex R (C i)), (h : R[X]) ∣ f →
       AdjoinRoot.mk (h : R[X]) p = proj h (y i) := by
   classical
-  obtain ⟨s, g, hgC, hf⟩ :=
-    exists_prod_eq_of_mem_cycloIndex_iUnion (cycloIndex_mono hSC f.property)
+  obtain ⟨s, g, hgC, hf⟩ := exists_prod_eq_of_mem_cycloIndex_iUnion f.property
   have hcop {i j : ι} (hij : i ≠ j) {a b : R[X]} (ha : a ∈ cycloIndex R (C i))
       (hb : b ∈ cycloIndex R (C j)) : IsCoprime a b :=
     isCoprime_of_mem_cycloIndex (hC i j hij) ha hb
@@ -171,11 +170,13 @@ private theorem bijective_pi_restrict
     have hxi := congrFun hx i
     rw [AlgHom.pi_apply, Pi.zero_apply] at hxi
     rw [hxi, map_zero]
-  · choose p hp using exists_forall_mk_eq hC hSC y
+  · choose p hp using fun f : cycloIndex R S ↦
+      exists_forall_mk_eq hC y ⟨f, cycloIndex_mono hSC f.property⟩
     refine ⟨⟨fun f ↦ AdjoinRoot.mk (f : R[X]) (p f), mem_polyFamilyCompat.2 fun f f' hff' ↦ ?_⟩,
       funext fun i ↦ ext fun h ↦ ?_⟩
     · rw [AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_mk]
-      exact dvd_sub_of_forall_mk_eq hC hSC (fun i h hh ↦ hp f' i h (hh.trans hff')) (hp f)
+      exact dvd_sub_of_forall_mk_eq hC (f := ⟨f, cycloIndex_mono hSC f.property⟩)
+        (fun i h hh ↦ hp f' i h (hh.trans hff')) (hp f)
     · rw [AlgHom.pi_apply, proj_restrict, proj_mk]
       exact hp _ i h dvd_rfl
 
@@ -231,12 +232,9 @@ orthogonal idempotents. -/
 theorem orthogonalIdempotents_comaximalEquiv_symm_single [DecidableEq ι]
     (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
     (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) :
-    OrthogonalIdempotents fun i ↦ (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) := by
-  have he : OrthogonalIdempotents fun i ↦ (Pi.single i 1 : ∀ i, CycloCompletion R (C i)) :=
-    ⟨fun i ↦ by simp [IsIdempotentElem, ← Pi.single_mul], fun i j hij ↦ by
-      simp [← Pi.single_mul_left, Pi.single_eq_of_ne hij]⟩
-  exact he.map ((comaximalEquiv hC hCS hSC).symm :
-    (∀ i, CycloCompletion R (C i)) →+* CycloCompletion R S)
+    OrthogonalIdempotents fun i ↦ (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) :=
+  (OrthogonalIdempotents.single fun i ↦ CycloCompletion R (C i)).map
+    ((comaximalEquiv hC hCS hSC).symm : (∀ i, CycloCompletion R (C i)) →+* CycloCompletion R S)
 
 /-- For finitely many parts, the elements of `R[q]^S` restricting to `1` on one part and to `0` on
 all other parts are complete orthogonal idempotents: they also sum to `1`. -/
