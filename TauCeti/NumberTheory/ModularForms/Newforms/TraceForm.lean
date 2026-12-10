@@ -8,12 +8,9 @@ module
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
-public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.Trace.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.Multiset
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 import TauCeti.NumberTheory.ModularForms.SturmBound
@@ -32,15 +29,14 @@ this is a rational integer, fixed by every automorphism of `ℂ`; the first coef
 `[K_f : ℚ]`. The newforms `f^φ` make up the Galois orbit of `f`, each once, so the trace form is
 the sum of the members of that orbit (Diamond–Shurman §6.5); the arguments here do not need this.
 
-Distinct finite sets of newforms have distinct sums, since the newforms are linearly independent
-(`HeckeRing.GL2.Newform.linearIndependent_toCuspForm`). More precisely, a sum of newforms
-determines the multiset of its summands, so the trace form of `f` determines the conjugates of
-`f`: newforms with the same trace form are Galois conjugate. By the Sturm bound
-(`CuspForm.eq_of_sturm_bound_SL2Z`), a cusp form of weight `k` on `Γ₁(N)` is determined by its
-coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence newforms whose trace
-forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits have distinct trace
-vectors `(a₁, …, a_B)`. The same holds for any two finite sets of newforms, such as unions of
-Galois orbits.
+Since the newforms are linearly independent, a sum of newforms determines the multiset of its
+summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
+determines the conjugates of `f`: newforms with the same trace form are Galois conjugate. By the
+Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), a cusp form of weight `k` on `Γ₁(N)` is
+determined by its coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence
+newforms whose trace forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits
+have distinct trace vectors `(a₁, …, a_B)`. The same holds for any two finite sets of newforms,
+such as unions of Galois orbits (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`).
 
 ## Main definitions
 
@@ -53,10 +49,8 @@ Galois orbits.
 * `HeckeRing.GL2.Newform.exists_intCast_eq_qExpansion_coeff_traceForm`: these coefficients are
   integers.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_one_traceForm`: the first coefficient is `[K_f : ℚ]`.
-* `HeckeRing.GL2.Newform.injective_sum_toCuspForm`: a finite set of newforms is determined by the
-  sum of its members.
-* `HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`: finite sets of newforms, such as
-  unions of Galois orbits, are separated by the coefficients `a₁, …, a_B` of their sums.
+* `HeckeRing.GL2.Newform.exists_galoisConjugate_eq_of_traceForm_eq`: newforms with the same trace
+  form are Galois conjugate.
 * `HeckeRing.GL2.Newform.exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq`:
   **orbit separation**: if the trace forms of `f` and `g` agree in `a₁, …, a_B`, then `g` is a
   Galois conjugate of `f`.
@@ -89,11 +83,6 @@ of its coefficient field into `ℂ`. Its coefficients are the traces `Tr_{K_f/�
 (`qExpansion_coeff_traceForm`). -/
 def traceForm (f : Newform N k) : CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
   ∑ φ : CoefficientField f →ₐ[ℚ] ℂ, (f.galoisConjugate φ).toCuspForm
-
-/-- The trace form of `f` as the sum of the conjugates `f^φ`. -/
-theorem traceForm_def (f : Newform N k) :
-    f.traceForm = ∑ φ : CoefficientField f →ₐ[ℚ] ℂ, (f.galoisConjugate φ).toCuspForm := by
-  rw [traceForm]
 
 /-- The trace form lies in the new subspace. -/
 theorem traceForm_mem_cuspFormsNew (f : Newform N k) : f.traceForm ∈ cuspFormsNew N k :=
@@ -148,25 +137,6 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
 
 /-! ### Separation -/
 
-/-- **A sum of newforms determines its summands.** The newforms of level `N` and weight `k` are
-linearly independent, so a multiset of them is determined by the sum of its members
-(`LinearIndependent.injective_multiset_map_sum`). -/
-theorem injective_multiset_sum_toCuspForm :
-    Function.Injective fun s : Multiset (Newform N k) ↦ (s.map fun g ↦ g.toCuspForm).sum :=
-  linearIndependent_toCuspForm.injective_multiset_map_sum
-
-/-- **A finite set of newforms is determined by the sum of its members**
-(`LinearIndependent.injective_finset_sum`). -/
-theorem injective_sum_toCuspForm :
-    Function.Injective fun s : Finset (Newform N k) ↦ ∑ g ∈ s, g.toCuspForm :=
-  linearIndependent_toCuspForm.injective_finset_sum
-
-/-- The first coefficient of a sum of distinct newforms is their number. -/
-theorem qExpansion_coeff_one_sum_toCuspForm (s : Finset (Newform N k)) :
-    (qExpansion 1 ⇑(∑ g ∈ s, g.toCuspForm)).coeff 1 = s.card := by
-  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N),
-    Finset.sum_congr rfl fun g _ ↦ g.isNorm, Finset.sum_const, nsmul_eq_mul, mul_one]
-
 /-- **Newforms with the same trace form are Galois conjugate.** -/
 theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
     (h : f.traceForm = g.traceForm) : ∃ φ, f.galoisConjugate φ = g := by
@@ -176,15 +146,6 @@ theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
     Multiset.mem_map.mpr ⟨_, Finset.mem_univ_val _, g.galoisConjugate_val⟩
   obtain ⟨φ, -, hφ⟩ := Multiset.mem_map.mp (hm ▸ hg)
   exact ⟨φ, hφ⟩
-
-/-- **Sums of newforms are separated by their first coefficients.** Two finite sets of newforms of
-level `N` and weight `k`, such as two unions of Galois orbits, whose sums agree in the
-coefficients `a₁, …, a_B`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, are equal. -/
-theorem eq_of_forall_qExpansion_coeff_sum_eq {s t : Finset (Newform N k)}
-    (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
-      (qExpansion 1 ⇑(∑ g ∈ s, g.toCuspForm)).coeff n =
-        (qExpansion 1 ⇑(∑ g ∈ t, g.toCuspForm)).coeff n) : s = t :=
-  injective_sum_toCuspForm (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
 
 /-- **Orbit separation.** If the trace forms of two newforms `f` and `g` of level `N` and weight
 `k` agree in the coefficients `a₁, …, a_B`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, then `g` is a
@@ -202,7 +163,7 @@ theorem exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq {f g :
 example : ∑ g ∈ (∅ : Finset (Newform N k)), g.toCuspForm = 0 :=
   Finset.sum_empty
 
-/-- The union of two distinct rational orbits has first coefficient `2 = 1 + 1`, not `1`. -/
+/-- The sum of two distinct newforms has first coefficient `2`. -/
 example [DecidableEq (Newform N k)] {f g : Newform N k} (hfg : f ≠ g) :
     (qExpansion 1 ⇑(∑ h ∈ {f, g}, h.toCuspForm)).coeff 1 = 2 := by
   rw [qExpansion_coeff_one_sum_toCuspForm, Finset.card_pair hfg, Nat.cast_ofNat]
