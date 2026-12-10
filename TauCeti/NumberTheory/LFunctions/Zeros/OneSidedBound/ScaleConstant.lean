@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DifferentSize
+import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # The scale constant controls the placewise size of a different generator

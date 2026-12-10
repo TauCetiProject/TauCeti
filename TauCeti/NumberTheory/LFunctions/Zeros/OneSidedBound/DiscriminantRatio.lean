@@ -12,6 +12,8 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ScaleConstant
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Cyclotomic.DifferentSize
+import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Root discriminant normalization of the cyclotomic different

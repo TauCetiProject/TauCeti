@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
@@ -92,21 +94,6 @@ theorem exists_pos_apply_cyclotomic_different_generator_of_apply_eq {E : Type*} 
     (mul_ne_zero hn hm) hprimes (hζ.map_of_injective v.embedding.injective)
   refine ⟨A, hA, ?_, hlog⟩
   simp only [map_mul, hu, one_mul, hder, heq, hb, mul_comm (m : ℝ) A]
-
-/-- At an infinite place, a square root of `-d` has size `√d`. -/
-theorem apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E] (v : InfinitePlace E) {d : ℕ}
-    {b : E} (hb : b ^ 2 = -(d : E)) : v b = √(d : ℝ) := by
-  have hs : v b ^ 2 = (d : ℝ) := by
-    rw [← map_pow, hb, ← norm_embedding_eq]
-    simp
-  rw [← hs, Real.sqrt_sq (apply_nonneg v b)]
-
-/-- At an infinite place of a CM field, an element `u` with `u * conj u = 1` has size one. -/
-theorem apply_eq_one_of_mul_complexConj_eq_one {E : Type*} [Field E] [CharZero E] [IsCMField E]
-    [Algebra.IsIntegral ℚ E] (v : InfinitePlace E) {u : E} (hu : u * complexConj E u = 1) :
-    v u = 1 := by
-  have hu' : v u * v u = 1 := by simpa using congrArg v hu
-  exact (sq_eq_sq₀ (apply_nonneg v u) zero_le_one).mp (by simpa [sq] using hu')
 
 /-- At an infinite place of a CM field, the product of a norm-one correction, a cyclotomic
 derivative at a primitive root of order `n * m`, and a square root of `-d` has size

@@ -466,4 +466,12 @@ theorem InfinitePlace.not_isEquiv_of_isNonarchimedean (v : InfinitePlace K)
     AbsoluteValue.ext fun x ↦ by rw [w.nonarchRpow_apply, ← congrFun hcw x]
   exact v.not_isNonarchimedean (hv ▸ w.isNonarchimedean_nonarchRpow hw hc)
 
+/-- At an infinite place, a square root of `-d` has size `√d`. -/
+theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
+    (v : InfinitePlace E) {d : ℕ} {b : E} (hb : b ^ 2 = -(d : E)) : v b = √(d : ℝ) := by
+  have hs : v b ^ 2 = (d : ℝ) := by
+    rw [← map_pow, hb, ← InfinitePlace.norm_embedding_eq]
+    simp
+  rw [← hs, Real.sqrt_sq (apply_nonneg v b)]
+
 end NumberField
