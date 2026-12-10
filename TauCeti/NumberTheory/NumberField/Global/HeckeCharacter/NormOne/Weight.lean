@@ -38,7 +38,7 @@ predicate.
 * `TauCeti.CMType.hasWeightTamePart_iff`: the defining formula of `HasWeightTamePart`.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
-* `TauCeti.CMType.HasWeightTamePart.mul`: the product rule for weights and tame parts.
+* `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
 
 ## References
 
@@ -114,6 +114,22 @@ theorem HasWeightTamePart.inv {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart 
   rw [ContinuousMonoidHom.inv_apply, h x hx, normOneWeightCharacter_neg,
     ContinuousMonoidHom.inv_apply]
   simp only [Pi.inv_apply, MonoidHom.inv_apply, Finset.prod_inv_distrib, mul_inv]
+
+/-- The `n`-th power of a character of weight `e` and tame part `ψ` has weight `n • e` and tame
+part `ψ ^ n`. -/
+theorem HasWeightTamePart.pow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (n : ℕ) :
+    Φ.HasWeightTamePart (n • e) (ψ ^ n) (χ ^ n) := by
+  induction n with
+  | zero => simpa using hasWeightTamePart_one
+  | succ n ih => simpa only [succ_nsmul, pow_succ] using ih.mul h
+
+/-- The `n`-th power of a character of weight `e` and tame part `ψ`, for an integer `n`, has
+weight `n • e` and tame part `ψ ^ n`. -/
+theorem HasWeightTamePart.zpow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (n : ℤ) :
+    Φ.HasWeightTamePart (n • e) (ψ ^ n) (χ ^ n) := by
+  cases n with
+  | ofNat n => simpa only [Int.ofNat_eq_natCast, natCast_zsmul, zpow_natCast] using h.pow n
+  | negSucc n => simpa only [negSucc_zsmul, zpow_negSucc] using (h.pow (n + 1)).inv
 
 /-- **Existence of a character of given weight and tame part.** Suppose that
 `∏_w Φ_w(u)^{e(w)} · ∏_{v ∈ Q} ψ_v(u mod v) = 1` for every integer `u` of `E` with `u ū = 1`,

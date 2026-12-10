@@ -112,6 +112,20 @@ theorem weight_eq_iff (p : CriticalPair Φ Q t B) (e : InfinitePlace E → ℤ) 
     exact Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite fun x hx ↦
       (p.character_apply_of_toFiniteIdele_eq_one x hx).symm.trans (h x hx)
 
+/-- Any weight presentation of the character, with any tame part on any set of places, gives the
+negative weight of the pair. -/
+theorem negWeight_eq_of_hasWeightTamePart (p : CriticalPair Φ Q t B) {c : InfinitePlace E → ℕ}
+    {Q' : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    (h : Φ.HasWeightTamePart (fun w ↦ -(c w : ℤ)) ψ p.character) : p.negWeight = c := by
+  have hw := (p.weight_eq_iff (fun w ↦ -(c w : ℤ))).2 fun x hx ↦ by
+    have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
+      hx ▸ (integralUnits (𝓞 E) E).one_mem
+    rw [h.apply x hx']
+    simp [show (⟨_, hx'⟩ : integralUnits (𝓞 E) E) = 1 from Subtype.ext hx]
+  funext w
+  exact_mod_cast neg_injective (congrFun hw w)
+
 /-- The negative weight is determined by the restriction of the character to ideles with
 trivial finite part, even for pairs with different tame supports and bounds. -/
 theorem negWeight_eq_of_character_eq_on_trivialFinite
