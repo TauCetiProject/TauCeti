@@ -95,8 +95,8 @@ theorem le_gelfandWidth_iff {c : ℝ≥0∞} :
       c ≤ ⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ :=
   le_iInf₂_iff
 
-/-- A strict upper bound on the Gelfand width yields a subspace of codimension at most `m`
-whose largest norm on `K` is below that bound. -/
+/-- A strict upper bound on the Gelfand width yields a subspace `L` of codimension at most `m`
+whose largest norm on `K ∩ L` is below that bound. -/
 theorem gelfandWidth_lt_iff {c : ℝ≥0∞} :
     gelfandWidth K m < c ↔ ∃ L : Submodule ℝ E, Module.rank ℝ (E ⧸ L) ≤ m ∧
       (⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ) < c := by
@@ -204,23 +204,20 @@ theorem gelfandWidth_le_compressiveWidth (hK : ∀ x ∈ K, -x ∈ K) (m : ℕ) 
       _ ≤ 2 * ⨆ y ∈ K, ‖y - Δ (A y)‖ₑ := (add_le_add h1 h2).trans_eq (two_mul _).symm
   exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).mp h
 
-/-- If `K - K ⊆ a • K`, the compressive width of `K` is at most `a` times the largest norm on
-`K ∩ L`, for every subspace `L` of codimension at most `m`: take a measurement map with kernel
-`L` and reconstruct any point of `K` with the given measurements. -/
-theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
-    (hKa : ∀ x ∈ K, ∀ y ∈ K, x - y ∈ (a : ℝ) • K) {m : ℕ} {L : Submodule ℝ E}
-    (hL : Module.rank ℝ (E ⧸ L) ≤ m) :
-    compressiveWidth K m ≤ a * ⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ := by
+/-- If `K - K ⊆ a • K`, every linear measurement map admits a reconstruction whose
+worst-case error on `K` is at most `a` times the largest norm on `K ∩ ker A`.
+Reconstruct by choosing a point of `K` with the given measurements whenever one exists. -/
+theorem _root_.LinearMap.exists_reconstruction_le_mul_iSup_of_sub_mem {F : Type*}
+    [AddCommGroup F] [Module ℝ F]
+    (A : E →ₗ[ℝ] F) (a : ℝ≥0) (hKa : ∀ x ∈ K, ∀ y ∈ K, x - y ∈ (a : ℝ) • K) :
+    ∃ Δ : F → E, (⨆ x ∈ K, ‖x - Δ (A x)‖ₑ) ≤
+      a * ⨆ x ∈ K ∩ (LinearMap.ker A : Set E), ‖x‖ₑ := by
   classical
-  obtain ⟨A, rfl⟩ := L.exists_linearMap_ker_eq_of_lift_rank_quotient_le
-    (N := Fin m → ℝ) (by simpa using hL)
-  refine (compressiveWidth_le A fun y ↦ if h : ∃ z ∈ K, A z = y then h.choose else 0).trans
-    (iSup₂_le fun x hx ↦ ?_)
+  refine ⟨fun y ↦ if h : ∃ z ∈ K, A z = y then h.choose else 0, iSup₂_le fun x hx ↦ ?_⟩
   have h : ∃ z ∈ K, A z = A x := ⟨x, hx, rfl⟩
-  rw [dite_eq_left h]
+  simp only [dite_eq_left h]
   obtain ⟨hzK, hz⟩ := h.choose_spec
-  obtain ⟨k, hk, hkx⟩ := hKa x hx _ hzK
-  have hkx' : (a : ℝ) • k = x - h.choose := hkx
+  obtain ⟨k, hk, hkx'⟩ := Set.mem_smul_set.mp (hKa x hx _ hzK)
   rw [← hkx']
   simp only [eNorm_smul, Real.eNorm_eq_ofReal a.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   rcases eq_or_ne a 0 with rfl | ha
@@ -229,6 +226,18 @@ theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
     have hmem : (a : ℝ) • k ∈ LinearMap.ker A := by
       rw [hkx', LinearMap.mem_ker, map_sub, hz, sub_self]
     exact (Submodule.smul_mem_iff _ (NNReal.coe_ne_zero.mpr ha)).mp hmem
+
+/-- If `K - K ⊆ a • K`, the compressive width of `K` is at most `a` times the largest norm on
+`K ∩ L`, for every subspace `L` of codimension at most `m`: take a measurement map with kernel
+`L` and reconstruct any point of `K` with the given measurements. -/
+theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
+    (hKa : ∀ x ∈ K, ∀ y ∈ K, x - y ∈ (a : ℝ) • K) {m : ℕ} {L : Submodule ℝ E}
+    (hL : Module.rank ℝ (E ⧸ L) ≤ m) :
+    compressiveWidth K m ≤ a * ⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ := by
+  obtain ⟨A, rfl⟩ := L.exists_linearMap_ker_eq_of_lift_rank_quotient_le
+    (N := Fin m → ℝ) (by simpa using hL)
+  obtain ⟨Δ, hΔ⟩ := A.exists_reconstruction_le_mul_iSup_of_sub_mem a hKa
+  exact (compressiveWidth_le A Δ).trans hΔ
 
 /-- **The compressive width is at most `a` times the Gelfand width** of a set `K` with
 `K - K ⊆ a • K`. -/
