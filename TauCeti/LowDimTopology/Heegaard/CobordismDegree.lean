@@ -29,9 +29,11 @@ the boundary has positive first Betti number; its radical contributes to neither
 
 The normalizations of the degree are visible at this level.
 
-* **Product cobordisms.** For `Y × [0, 1]` with `Y` a rational homology sphere, the relative group
-  `H²(Y × [0, 1], Y × {0, 1}; ℚ) ≅ H¹(Y; ℚ)` vanishes and `χ = 0`, so the degree is `0`
-  (`LinearMap.cobordismDegree_of_subsingleton`).
+* **Product cobordisms and one-handles.** When the relative group vanishes, the degree is `-χ / 2`
+  (`LinearMap.cobordismDegree_of_subsingleton`). For `Y × [0, 1]` with `Y` a rational homology
+  sphere, the relative group `H²(Y × [0, 1], Y × {0, 1}; ℚ) ≅ H¹(Y; ℚ)` vanishes and `χ = 0`, so
+  the degree is `0`. Attaching a one-handle to it gives a cobordism to `Y # (S¹ × S²)` whose
+  relative group `H₂(Y; ℚ)` also vanishes, with `χ = -1`, so its degree is `1 / 2`.
 * **Orthogonal sums.** Squares, signatures and Euler characteristics add, so the degree is additive
   under orthogonal sums of the cohomological data
   (`LinearMap.cobordismDegree_compl₁₂_fst_add_compl₁₂_snd`).
@@ -64,7 +66,8 @@ The normalizations of the degree are visible at this level.
 
 ## Main results
 
-* `LinearMap.cobordismDegree_of_subsingleton`: product cobordisms have degree `0`.
+* `LinearMap.cobordismDegree_of_subsingleton`: with a trivial relative group the degree is `-χ / 2`;
+  product cobordisms have degree `0` and one-handle cobordisms degree `1 / 2`.
 * `LinearMap.cobordismDegree_compl₁₂_fst_add_compl₁₂_snd`: additivity under orthogonal sums.
 * `LinearMap.cobordismDegree_neg_mul_smul_one`: the two-handle along an unknot with framing `-a`
   has degree `(a - k²) / (4 a)`.
@@ -113,16 +116,25 @@ theorem cobordismDegree_def (c : B) (χ : ℤ) :
 
 variable {P j}
 
-/-- **Product cobordisms have degree `0`.** If the relative group `A` is trivial, as for the
-product `Y × [0, 1]` of a rational homology sphere, whose Euler characteristic is `0`, then the
-degree with `χ = 0` vanishes. -/
+/-- **Cobordisms with trivial relative group have degree `-χ / 2`.** If the relative group `A`
+is trivial, then the square and the signature vanish. For the product `Y × [0, 1]` of a rational
+homology sphere, whose Euler characteristic is `0`, the degree is `0`. For the one-handle
+cobordism from `Y` to `Y # (S¹ × S²)`, with `A ≅ H₂(Y; ℚ) = 0` and Euler characteristic `-1`, it is
+`1 / 2`. -/
 @[simp]
-theorem cobordismDegree_of_subsingleton [Subsingleton A] (c : B) : P.cobordismDegree j c 0 = 0 := by
+theorem cobordismDegree_of_subsingleton [Subsingleton A] (c : B) (χ : ℤ) :
+    P.cobordismDegree j c χ = -χ / 2 := by
   have h0 : Module.finrank K A = 0 := Module.finrank_zero_of_subsingleton
   rw [cobordismDegree_def, relativeSquare_of_subsingleton,
     QuadraticForm.sigPos_eq_zero_of_finrank_eq_zero _ h0,
     QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ h0]
-  simp
+  -- `2 / 4 = 1 / 2` in every field, including those of characteristic two, where both vanish.
+  have h4 : (2 : K) / 4 = 1 / 2 := by
+    rcases eq_or_ne (2 : K) 0 with h2 | h2
+    · simp [show (4 : K) = 2 * 2 by norm_num, h2]
+    · rw [div_eq_div_iff (by rw [show (4 : K) = 2 * 2 by norm_num]; exact mul_ne_zero h2 h2) h2]
+      ring
+  linear_combination (-(χ : K)) * h4
 
 variable [IsStrictOrderedRing K]
 
