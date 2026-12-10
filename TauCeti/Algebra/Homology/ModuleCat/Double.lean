@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Double
-public import Mathlib.Algebra.Homology.Linear
 
 /-!
 # Two-term complexes of modules and scalars
@@ -19,8 +18,6 @@ modules that involve scalar multiplication.
 
 * `HomologicalComplex.isSMulRegular_double_X`: multiplication by `f` is injective on the terms of
   a two-term complex if it is on its two nonzero terms.
-* `HomologicalComplex.double_smul_d`: the differential of `[X₀ --f • ψ--> X₁]` is `f` times that of
-  `[X₀ --ψ--> X₁]`, the two complexes having the same terms.
 -/
 
 public section
@@ -52,37 +49,5 @@ lemma isSMulRegular_double_X (h₀ : IsSMulRegular X₀ f) (h₁ : IsSMulRegular
   exact fun _ _ _ ↦ Subsingleton.elim _ _
 
 end Ring
-
-section CommRing
-
-variable {R : Type u} [CommRing R] {X₀ X₁ : ModuleCat.{v} R} {ι : Type*} {c : ComplexShape ι}
-  {i₀ i₁ : ι} (h : c.Rel i₀ i₁) (f : R)
-
-/-- The differential of the two-term complex `[X₀ --f • ψ--> X₁]` is `f` times that of
-`[X₀ --ψ--> X₁]`. Both complexes have the same terms by definition of `double`, so the two sides
-have the same type up to unfolding. -/
-lemma double_smul_d (ψ : X₀ ⟶ X₁) (i j : ι) :
-    (double (f • ψ) h).d i j = f • (double ψ h).d i j := by
-  -- The comparison isomorphisms `doubleXIso₀`, `doubleXIso₁` and the zero maps of the two
-  -- complexes agree up to unfolding `double`; each case closes by `rfl` once the differentials
-  -- are computed.
-  by_cases hne : i₀ = i₁
-  · -- When `i₀ = i₁`, both differentials vanish by definition of `double`.
-    have hz (φ : X₀ ⟶ X₁) : (double φ h).d i j = 0 := dite_eq_right (by tauto)
-    rw [hz, hz, smul_zero]
-    rfl
-  by_cases hi : i = i₀
-  · subst hi
-    by_cases hj : j = i₁
-    · subst hj
-      rw [double_d _ h hne, double_d _ h hne]
-      simp only [Linear.comp_smul, Linear.smul_comp]
-      rfl
-    · rw [double_d_eq_zero₁ _ h _ _ hj, double_d_eq_zero₁ _ h _ _ hj, smul_zero]
-      rfl
-  · rw [double_d_eq_zero₀ _ h _ _ hi, double_d_eq_zero₀ _ h _ _ hi, smul_zero]
-    rfl
-
-end CommRing
 
 end HomologicalComplex

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Double
 
@@ -75,16 +76,24 @@ lemma decalageSubmodule_double_eq_top (φ : X₀ ⟶ X₁) {k : ℤ} (hk : k ≠
     decalageSubmodule (double φ h) f k = ⊤ :=
   decalageSubmodule_eq_top_of_d_eq_smul 0 (by rw [smul_zero, double_d_eq_zero₀ φ h _ _ hk])
 
+/-- The differential of `[X₀ --f • ψ--> X₁]` is `f` times that of `[X₀ --ψ--> X₁]` under the
+identity isomorphisms of their terms, in the form `principalDecalageIsoOfCompEqSMul` asks for. -/
+private lemma double_smul_d_comp_refl (ψ : X₀ ⟶ X₁) (i j : ℤ) :
+    (double (f • ψ) h).d i j ≫ (Iso.refl ((double ψ h).X j)).hom =
+      f • ((Iso.refl ((double ψ h).X i)).hom ≫ (double ψ h).d i j) := by
+  -- `double (f • ψ) h` and `double ψ h` have the same terms by definition of `double`, so after
+  -- `double_smul_d` the identity isomorphisms cancel by unfolding.
+  rw [double_smul_d]
+  rfl
+
 /-- Décalage divides the differential of a two-term complex by `f`: the principal décalage of
 `[X₀ --f • ψ--> X₁]` is `[X₀ --ψ--> X₁]`, in the same two degrees. On underlying elements it is the
 identity. -/
 noncomputable def principalDecalageDoubleSMulIso (ψ : X₀ ⟶ X₁)
     (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) :
     principalDecalage (double (f • ψ) h) f hC ≅ double ψ h :=
-  -- The two complexes have the same terms, so after `double_smul_d` the identity
-  -- isomorphisms in the hypothesis cancel by definition.
   principalDecalageIsoOfCompEqSMul (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (fun i j ↦ by rw [double_smul_d]; rfl)
+    (double_smul_d_comp_refl h f ψ)
 
 /-- On underlying elements, `principalDecalageDoubleSMulIso` sends an element of `E_f` to itself. -/
 @[simp]
@@ -93,7 +102,7 @@ lemma principalDecalageDoubleSMulIso_hom_f_apply (ψ : X₀ ⟶ X₁)
     (x : decalageSubmodule (double (f • ψ) h) f n) :
     (principalDecalageDoubleSMulIso h f ψ hC).hom.f n x = (x : (double (f • ψ) h).X n) :=
   principalDecalageIsoOfCompEqSMul_hom_f_apply (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (fun i j ↦ by rw [double_smul_d]; rfl) n x
+    (double_smul_d_comp_refl h f ψ) n x
 
 /-- On underlying elements, the inverse of `principalDecalageDoubleSMulIso` is the identity. -/
 @[simp]
@@ -101,7 +110,7 @@ lemma principalDecalageDoubleSMulIso_inv_f_apply (ψ : X₀ ⟶ X₁)
     (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) (n : ℤ) (y : (double ψ h).X n) :
     Subtype.val ((principalDecalageDoubleSMulIso h f ψ hC).inv.f n y) = y :=
   principalDecalageIsoOfCompEqSMul_inv_f_apply (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (fun i j ↦ by rw [double_smul_d]; rfl) n y
+    (double_smul_d_comp_refl h f ψ) n y
 
 /-- The divided differential of the décalage `E_f([X₀ --f • ψ--> X₁])` is `ψ`. -/
 lemma principalDecalageD_double_smul (ψ : X₀ ⟶ X₁) {n : ℤ}
@@ -111,7 +120,7 @@ lemma principalDecalageD_double_smul (ψ : X₀ ⟶ X₁) {n : ℤ}
     (doubleXIso₁ (f • ψ) h (by omega)).hom (principalDecalageD hC n x) =
       ψ ((doubleXIso₀ (f • ψ) h).hom x) := by
   have key := hom_principalDecalageD_of_comp_eq_smul (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (fun i j ↦ by rw [double_smul_d]; rfl) n x
+    (double_smul_d_comp_refl h f ψ) n x
   -- The terms of `double (f • ψ) h` and `double ψ h` agree by definition, and so do their
   -- comparison isomorphisms `doubleXIso₀` and `doubleXIso₁`.
   refine (congrArg (doubleXIso₁ ψ h (by omega)).hom key).trans ?_
