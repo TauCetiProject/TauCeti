@@ -22,7 +22,8 @@ reduction has kernel `U`, with `A B = ϖ 1` for an integral `B`; such a `γ_U` e
 `K₀ η_j K₀` and swaps left and right cosets
 (`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`,
 `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`), the cosets `γ_Uᵀ K₀` are the left
-cosets making up `K₀ η_j K₀`, each once (`HeckeRing.GLn.isCosetSystem_transpose_minusculeDiag`).
+cosets making up `K₀ η_j K₀`, each once
+(`HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps`).
 Hence, on the `K₀`-invariant vectors `v` of a
 representation `ρ` of `GL_n(K)`, the double coset operator `[K₀ η_j K₀]`
 (`Representation.doubleCosetOperator`) is `v ↦ ∑_U ρ(γ_Uᵀ) v`.
@@ -70,7 +71,8 @@ theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {S V : Type*} [CommSemiri
     ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j) v =
       ∑ U ∈ s, ρ (GeneralLinearGroup.transposeMulEquiv (Fin n) (γ U)).unop v := by
   rw [Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem
-    (isCosetSystem_transpose_minusculeDiag hϖ hπ hj s hs γ hγ) hv, finsum_eq_sum_of_fintype,
-    Finset.sum_coe_sort s fun U ↦ ρ (GeneralLinearGroup.transposeMulEquiv (Fin n) (γ U)).unop v]
+    ((isCosetSystem_minusculeDiag_transpose_reps hϖ hπ hj γ fun U hU ↦
+      hγ U ((hs U).2 hU)).comp_equiv (Equiv.subtypeEquivRight hs)) hv, finsum_eq_sum_of_fintype]
+  exact Finset.sum_coe_sort s fun U ↦ ρ (GeneralLinearGroup.transposeMulEquiv (Fin n) (γ U)).unop v
 
 end HeckeRing.GLn

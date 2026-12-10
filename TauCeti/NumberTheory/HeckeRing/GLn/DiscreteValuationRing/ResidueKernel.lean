@@ -38,9 +38,10 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
   `kⁿ` is that kernel for some `η_j u` with `u ∈ K₀`.
 * `HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`: in particular every subspace of `kⁿ`
   is the kernel of the reduction of an integral `A` with `A B = ϖ 1` for an integral `B`.
-* `HeckeRing.GLn.isCosetSystem_transpose_minusculeDiag`: for each `j`-dimensional subspace `U`
-  of `kⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1` for an integral `B` and with
-  `ker Ā = U`; then the left cosets `γ_Uᵀ K₀` are distinct and their union is `K₀ η_j K₀`,
+* `HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps`: for `j ≤ n` and each
+  `j`-dimensional subspace `U` of `kⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
+  for an integral `B` and with `ker Ā = U`; then the left cosets `γ_Uᵀ K₀` are distinct and their
+  union is `K₀ η_j K₀`,
   since transposition preserves `K₀ η_j K₀` and swaps left and right cosets
   (`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`,
   `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`).
@@ -61,7 +62,10 @@ The description of `K₀ η_j K₀` and of its single cosets by the kernel of th
 from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC),
 `Lib/Weil/Unramified/HeckeGL.lean`, declarations `New.basicDoubleCoset_eq`,
 `New.mul_inv_mem_localIntGL_iff`, `New.basicCosetRep` and
-`New.basicCosetRep_mem_and_residueKer_eq`.
+`New.basicCosetRep_mem_and_residueKer_eq`. The coset system of transposed representatives
+`HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps` is adapted from the coverage and
+distinctness arguments of `New.heckeFun_basicDoubleCoset_inv` and `New.heckeGL_eq_sum` in the same
+file.
 -/
 
 public section
@@ -211,18 +215,20 @@ theorem mem_doubleCoset_minusculeDiag_iff_forall_mem_range (hϖ : Irreducible ϖ
         rw [RingHom.map_det, RingHom.mapMatrix_apply, hAg, hu, map_mul, map_pow, hπ])
       rw [hdet, mul_comm (u : R), _root_.mul_assoc, Units.mul_inv, mul_one]
 
-/-- **The single cosets of `K₀ η_j K₀` indexed by subspaces.** Let `j ≤ n` and let `s` be the
-finite set of `j`-dimensional subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the
-image of an integral matrix `A` with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. Then the
-cosets `γ_Uᵀ K₀`, `U ∈ s`, are distinct and their union is `K₀ η_j K₀`. -/
-theorem isCosetSystem_transpose_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    {j : ℕ} (hj : j ≤ n) (s : Finset (Submodule (ResidueField R) (Fin n → ResidueField R)))
-    (hs : ∀ U, U ∈ s ↔ finrank (ResidueField R) U = j)
+/-- **The single cosets of `K₀ η_j K₀` indexed by subspaces.** Let `j ≤ n`, and for each
+`j`-dimensional subspace `U` of `kⁿ` let `γ_U ∈ GL_n(K)` be the image of an integral matrix `A` with
+`A B = ϖ 1` for an integral `B` and with `ker Ā = U`. Then the cosets `γ_Uᵀ K₀`, one for each such
+`U`, are distinct and their union is `K₀ η_j K₀`. -/
+theorem isCosetSystem_minusculeDiag_transpose_reps (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {j : ℕ} (hj : j ≤ n)
     (γ : Submodule (ResidueField R) (Fin n → ResidueField R) → GL (Fin n) K)
-    (hγ : ∀ U ∈ s, ∃ A B : Matrix (Fin n) (Fin n) R,
-      A.map (algebraMap R K) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U) :
+    (hγ : ∀ U : Submodule (ResidueField R) (Fin n → ResidueField R),
+      finrank (ResidueField R) U = j → ∃ A B : Matrix (Fin n) (Fin n) R,
+        A.map (algebraMap R K) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U) :
     Subgroup.IsCosetSystem (integralGL R K (Fin n)) (integralGL R K (Fin n)) (minusculeDiag π n j)
-      fun U : s ↦ (GeneralLinearGroup.transposeMulEquiv (Fin n) (γ U)).unop := by
+      fun U : {U : Submodule (ResidueField R) (Fin n → ResidueField R) //
+          finrank (ResidueField R) U = j} ↦
+        (GeneralLinearGroup.transposeMulEquiv (Fin n) (γ U)).unop := by
   have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ
   set K₀ := integralGL R K (Fin n)
   set tr : GL (Fin n) K → GL (Fin n) K := fun g ↦ (GeneralLinearGroup.transposeMulEquiv _ g).unop
@@ -232,12 +238,13 @@ theorem isCosetSystem_transpose_minusculeDiag (hϖ : Irreducible ϖ) (hπ : alge
     rw [transpose_mem_doubleCoset_minusculeDiag_iff, mem_doubleCoset_minusculeDiag_iff hϖ hπ hj]
     refine ⟨A, B, hA, hAB, ?_⟩
     have hdet := associated_det_pow_finrank_residueKer hϖ hAB
-    rwa [hker, (hs U).1 hU] at hdet
+    rwa [hker, hU] at hdet
   · -- every `g ∈ K₀ η_j K₀` lies in `γ_Uᵀ K₀` for `U` the kernel of `gᵀ`
     have hg' : tr g ∈ doubleCoset (minusculeDiag π n j) K₀ K₀ :=
       (transpose_mem_doubleCoset_minusculeDiag_iff π j g).2 hg
     obtain ⟨A', B', hA', hAB', hdet⟩ := (mem_doubleCoset_minusculeDiag_iff hϖ hπ hj _).1 hg'
-    have hU : A'.residueKer ∈ s := (hs _).2 (finrank_residueKer_eq_of_associated_det hϖ hAB' hdet)
+    have hU : finrank (ResidueField R) A'.residueKer = j :=
+      finrank_residueKer_eq_of_associated_det hϖ hAB' hdet
     obtain ⟨A, B, hA, hAB, hker⟩ := hγ _ hU
     refine Set.mem_iUnion.2 ⟨⟨_, hU⟩, (mem_leftCoset_iff _).2 (SetLike.mem_coe.2 ?_)⟩
     have hgg : tr (tr g) = g := GeneralLinearGroup.transposeMulEquiv_transposeMulEquiv g

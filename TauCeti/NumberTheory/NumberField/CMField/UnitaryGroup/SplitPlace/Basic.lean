@@ -99,9 +99,12 @@ from `New.isLocalRetraction_ofSplitPlace` in
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 The dual embedding `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace` is adapted from
-`New.Variety.conjAtSplit` in `src/Lib/Shimura/HeckeTower/HeckeData.lean` of the Riemann Hypothesis
-project of the Lean community (https://github.com/leanprover-community/riemann-hypothesis,
-Apache 2.0, at commit `bc0e48a9c6`), which descends from grh-lean.
+`New.Variety.conjAtSplit` in `src/Lib/Shimura/HeckeTower/HeckeData.lean`, and its retraction
+identity `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_dualOfSplitPlace` from
+`New.Variety.dualComponent_conjAtSplit` in `src/Lib/Shimura/HeckeTower/Model.lean`, of the
+Riemann Hypothesis project of the Lean community
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`),
+which descends from grh-lean.
 -/
 
 public section

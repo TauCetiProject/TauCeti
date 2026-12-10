@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Similitude
 
 /-!
 # The double coset of `τ_{w,j}`
@@ -23,16 +24,19 @@ an integral `B` and `ker Ā = U`, and `g_U = c_w^{-j} j_w(γ_Uᵀ)`
 (`TauCeti.heckeElement`).
 
 * The cosets `g_U K(𝔑)` are distinct and their union is the double coset `K(𝔑) g_{w,j} K(𝔑)` of
-  `g_{w,j} = c_w^{-j} j_w(η_jᵀ)`, `η_j = diag(π 1_j, 1_{n - j})`, which is contained in `GU⁺`.
-  For `GL_n(𝒪_w)` the cosets `γ_Uᵀ GL_n(𝒪_w)` decompose `GL_n(𝒪_w) η_j GL_n(𝒪_w)`
-  (`HeckeRing.GLn.isCosetSystem_transpose_minusculeDiag`); `κ ↦ (κ_wᵀ)⁻¹` retracts `j_w`, maps
-  `K(𝔑)` into `GL_n(𝒪_w)`, and the elements of `K(𝔑)` in its kernel commute with the image of
-  `j_w`, so `j_w` carries this decomposition to one of `K(𝔑) j_w(η_jᵀ) K(𝔑)`
-  (`Subgroup.IsCosetSystem.map_of_retraction`), and the central `c_w^{-j}` translates it.
+  `g_{w,j} = c_w^{-j} j_w(η_jᵀ)`, `η_j = diag(π 1_j, 1_{n - j})`, which is contained in `GU⁺`
+  (`TauCeti.heckeElement_minusculeDiag_mem_unitarySimilitudesPlus`). For `GL_n(𝒪_w)` the cosets
+  `γ_Uᵀ GL_n(𝒪_w)` decompose `GL_n(𝒪_w) η_j GL_n(𝒪_w)`
+  (`HeckeRing.GLn.isCosetSystem_minusculeDiag_transpose_reps`); `κ ↦ (κ_wᵀ)⁻¹` retracts `j_w`,
+  maps `K(𝔑)` into `GL_n(𝒪_w)`, and the elements of `K(𝔑)` in its kernel commute with the image of
+  `j_w` (`TauCeti.finiteAdelicUnitaryGroup.commute_dualOfSplitPlace_of_mem_ker_inf`), so `j_w`
+  carries this decomposition to one of `K(𝔑) j_w(η_j) K(𝔑)`
+  (`Subgroup.IsCosetSystem.map_of_retraction`), and the central `c_w^{-j}` translates it, as
+  `η_jᵀ = η_j`.
 * Hence the coset function `x K(𝔑) ↦ ∑_{g_U K(𝔑) = x K(𝔑)} 1` of
-  `τ_{w,j} = ∑_{dim U = j} [g_U]` (`TauCeti.tauHecke`), evaluated on the ambient quotient
-  `GL_n(𝔸_f) ⧸ K(𝔑)`, is the indicator of `K(𝔑) g_{w,j} K(𝔑)`: the function corresponding to the
-  basis element of this double coset in the Hecke ring of the Hecke pair `(K(𝔑), GU⁺)`. On
+  `τ_{w,j} = ∑_{dim U = j} [g_U]` (`TauCeti.tauHecke`) on `GL_n(𝔸_f) ⧸ K(𝔑)` is the indicator of
+  the image of `K(𝔑) g_{w,j} K(𝔑)`: the function corresponding to the basis element of this double
+  coset in the Hecke ring of the Hecke pair `(K(𝔑), GU⁺)`. On
   `K(𝔑)`-fixed vectors of a representation of `GL_n(𝔸_f)`, `τ_{w,j}` acts as the double coset
   operator of `K(𝔑) g_{w,j} K(𝔑)`.
 
@@ -43,11 +47,10 @@ The decomposition is for `GL_n` indexed by `Fin n`, as is `η_j` (`HeckeRing.GLn
 * `TauCeti.isCosetSystem_heckeElement`: the cosets `g_U K(𝔑)` are distinct and fill
   `K(𝔑) g_{w,j} K(𝔑)`; `TauCeti.isCosetSystem_heckeElement_tauHecke`: the same, indexed as the
   summands of `τ_{w,j}`.
-* `TauCeti.heckeElement_minusculeDiag_mem_unitarySimilitudesPlus`,
-  `TauCeti.doubleCoset_heckeElement_minusculeDiag_subset_unitarySimilitudesPlus`:
+* `TauCeti.doubleCoset_heckeElement_minusculeDiag_subset_unitarySimilitudesPlus`:
   `K(𝔑) g_{w,j} K(𝔑) ⊆ GU⁺`.
-* `TauCeti.mapDomain_coeff_tauHecke_apply`: the coset function of `τ_{w,j}` is the indicator of
-  `K(𝔑) g_{w,j} K(𝔑)`.
+* `TauCeti.coe_mapDomain_coeff_tauHecke`: the coset function of `τ_{w,j}` is the indicator of the
+  image of `K(𝔑) g_{w,j} K(𝔑)` in `GL_n(𝔸_f) ⧸ K(𝔑)`.
 * `Representation.asAlgebraHom_tauHecke_apply_eq_doubleCosetOperator`: on `K(𝔑)`-fixed vectors
   `τ_{w,j}` acts as the double coset operator of `K(𝔑) g_{w,j} K(𝔑)`.
 
@@ -84,47 +87,50 @@ variable {n : ℕ} {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) {�
   {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ}
 
 /-- **The cosets `g_U K(𝔑)` decompose `K(𝔑) g_{w,j} K(𝔑)`.** Let `𝔑` be contained in neither `w`
-nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`, `s` the set of `j`-dimensional
-subspaces `U` of `k_wⁿ`, and for `U ∈ s` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
-for an integral `B` and `ker Ā = U`. Then the cosets
-`c_w^{-j} j_w(γ_Uᵀ) K(𝔑)`, `U ∈ s`, are distinct and their union is
-`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`, for `η_j = diag(π 1_j, 1_{n - j})`. -/
+nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`, and for each `j`-dimensional
+subspace `U` of `k_wⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1` for an integral
+`B` and `ker Ā = U`. Then the cosets `c_w^{-j} j_w(γ_Uᵀ) K(𝔑)`, one for each such `U`, are distinct
+and their union is `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`, for `η_j = diag(π 1_j, 1_{n - j})`. -/
 theorem isCosetSystem_heckeElement (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal)
     (hϖ : Irreducible ϖ) (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n)
-    (s : Finset (Submodule (ResidueField (w.adicCompletionIntegers E))
-      (Fin n → ResidueField (w.adicCompletionIntegers E))))
-    (hs : ∀ U, U ∈ s ↔ finrank (ResidueField (w.adicCompletionIntegers E)) U = j)
     (γ : Submodule (ResidueField (w.adicCompletionIntegers E))
       (Fin n → ResidueField (w.adicCompletionIntegers E)) → GL (Fin n) (w.adicCompletion E))
-    (hγ : ∀ U ∈ s, ∃ A B : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E),
-      A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U) :
+    (hγ : ∀ U : Submodule (ResidueField (w.adicCompletionIntegers E))
+        (Fin n → ResidueField (w.adicCompletionIntegers E)),
+      finrank (ResidueField (w.adicCompletionIntegers E)) U = j →
+      ∃ A B : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E),
+        A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U) :
     (similitudePrincipalLevel E (Fin n) 𝔑).IsCosetSystem (similitudePrincipalLevel E (Fin n) 𝔑)
       (heckeElement K₀ hw π j (minusculeDiag π n j))
-      fun U : s ↦ heckeElement K₀ hw π j (γ U) := by
-  -- the local decomposition of `GL_n(𝒪_w) η_jᵀ GL_n(𝒪_w) = GL_n(𝒪_w) η_j GL_n(𝒪_w)`
-  have hloc := (Subgroup.isCosetSystem_congr_of_mem
-    ((transpose_mem_doubleCoset_minusculeDiag_iff π j _).2 (mem_doubleCoset_self _ _ _))).2
-    (isCosetSystem_transpose_minusculeDiag hϖ hπ hj s hs γ hγ)
-  -- carried to `K(𝔑)` by `j_w`, then translated by the central `c_w^{-j}`
-  have hglob := hloc.map_of_retraction
+      fun U : {U : Submodule (ResidueField (w.adicCompletionIntegers E))
+          (Fin n → ResidueField (w.adicCompletionIntegers E)) //
+          finrank (ResidueField (w.adicCompletionIntegers E)) U = j} ↦
+        heckeElement K₀ hw π j (γ U) := by
+  -- the local decomposition of `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, carried to `K(𝔑)` by `j_w`; an element
+  -- of `K(𝔑)` in the kernel of the retraction commutes with the image of `j_w`
+  have hglob := (isCosetSystem_minusculeDiag_transpose_reps hϖ hπ hj γ hγ).map_of_retraction
     (a := (finiteAdelicUnitaryGroup E (Fin n)).subtype.comp (dualOfSplitPlace E (Fin n) w hw))
     (r := GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
       (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)))
     (inverseTranspose_map_proj_dualOfSplitPlace hw)
     (fun _ hh ↦ dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' hh)
     (fun _ hκ ↦ inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel hκ)
-    (fun _ hκ ↦ commute_dualOfSplitPlace_of_mem_ker_inf hw hκ _)
-  simpa only [heckeElement_def, MonoidHom.comp_apply, Subgroup.coe_subtype] using
-    hglob.mul_left_of_commute
-    (c := (centralScalar E K₀ (Fin n) w π ^ j)⁻¹)
-    fun κ _ ↦ ((commute_centralScalar w π κ).pow_left j).inv_left
+    (fun κ hκ ↦ by
+      have hc := commute_dualOfSplitPlace_of_mem_ker_inf hw
+        (inf_le_inf_left _ (similitudePrincipalLevel_le 𝔑) hκ) (minusculeDiag π n j)
+      simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, hc.inv_mul_cancel] using
+        (Subgroup.mem_inf.mp hκ).2)
+  -- translated by the central `c_w^{-j}`, as `η_jᵀ = η_j`
+  simpa only [heckeElement_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
+    transposeMulEquiv_minusculeDiag] using hglob.mul_left_of_mem_normalizer
+    (c := (centralScalar E K₀ (Fin n) w π ^ j)⁻¹) (Subgroup.mem_normalizer_iff.mpr fun κ ↦ by
+      rw [(((commute_centralScalar w π κ).pow_left j).inv_left).eq, mul_inv_cancel_right])
 
 variable (K₀) in
 /-- **The summands of `τ_{w,j}` decompose `K(𝔑) g_{w,j} K(𝔑)`.** The coset system of
 `TauCeti.isCosetSystem_heckeElement`, indexed as in `TauCeti.tauHecke` by the finite set of
-`j`-dimensional subspaces `U` of `k_wⁿ`, for representatives `γ_U` given for every such `U`: the
-cosets `g_U K(𝔑)` of the summands `[g_U]` of `τ_{w,j}` are distinct and their union is
-`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`. -/
+`j`-dimensional subspaces `U` of `k_wⁿ`: the cosets `g_U K(𝔑)` of the summands `[g_U]` of
+`τ_{w,j}` are distinct and their union is `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`. -/
 theorem isCosetSystem_heckeElement_tauHecke (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
     (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n)
@@ -141,42 +147,29 @@ theorem isCosetSystem_heckeElement_tauHecke (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
           (Fin n → ResidueField (w.adicCompletionIntegers E)) |
           finrank (ResidueField (w.adicCompletionIntegers E)) U = j}).toFinset ↦
         heckeElement K₀ hw π j (γ U) :=
-  isCosetSystem_heckeElement hw h𝔑 h𝔑' hϖ hπ hj _ (fun _ ↦ Set.Finite.mem_toFinset _) γ
-    fun U hU ↦ hγ U ((Set.Finite.mem_toFinset _).1 hU)
+  (isCosetSystem_heckeElement hw h𝔑 h𝔑' hϖ hπ hj γ hγ).comp_equiv
+    (Equiv.subtypeEquivRight fun _ ↦ Set.Finite.mem_toFinset _)
 
-/-- **`g_{w,j}` lies in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, a uniformizer `ϖ` of
-`𝒪_w` with image `π` and `j ≤ n`, the element `c_w^{-j} j_w(η_jᵀ)`, for
-`η_j = diag(π 1_j, 1_{n - j})`, lies in `GU⁺`. -/
-theorem heckeElement_minusculeDiag_mem_unitarySimilitudesPlus [IsCMField K₀]
-    [Algebra.IsQuadraticExtension ℚ K₀] (hϖ : Irreducible ϖ)
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n) :
-    heckeElement K₀ hw π j (minusculeDiag π n j) ∈ unitarySimilitudesPlus E (Fin n) := by
-  have hAB := minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j
-  have h := heckeElement_mem_unitarySimilitudesPlus (K₀ := K₀) hw hπ hAB
-    (map_minusculeDiagLift hπ n j)
-  rwa [finrank_residueKer_eq_of_associated_det hϖ hAB (j := j)
-    (.of_eq (det_minusculeDiagLift ϖ hj))] at h
-
-/-- **`K(𝔑) g_{w,j} K(𝔑) ⊆ GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, a uniformizer `ϖ`
-of `𝒪_w` with image `π` and `j ≤ n`, the double coset of `c_w^{-j} j_w(η_jᵀ)` under `K(𝔑)`, for
-`η_j = diag(π 1_j, 1_{n - j})`, is contained in `GU⁺`. -/
+/-- **`K(𝔑) g_{w,j} K(𝔑) ⊆ GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element `ϖ` of
+`𝒪_w` whose image `π` in `E_w` is a unit, and any `j`, the double coset of `c_w^{-j} j_w(η_jᵀ)`
+under `K(𝔑)`, for `η_j = diag(π 1_j, 1_{n - j})`, is contained in `GU⁺`. -/
 theorem doubleCoset_heckeElement_minusculeDiag_subset_unitarySimilitudesPlus [IsCMField K₀]
-    [Algebra.IsQuadraticExtension ℚ K₀] (𝔑 : Ideal (𝓞 E)) (hϖ : Irreducible ϖ)
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n) :
+    [Algebra.IsQuadraticExtension ℚ K₀] (𝔑 : Ideal (𝓞 E))
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (j : ℕ) :
     doubleCoset (heckeElement K₀ hw π j (minusculeDiag π n j))
         (similitudePrincipalLevel E (Fin n) 𝔑) (similitudePrincipalLevel E (Fin n) 𝔑) ⊆
       unitarySimilitudesPlus E (Fin n) := fun _ hx ↦
   IsHeckeTriple.mem_of_mem_doubleCoset
-    (heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hϖ hπ hj) hx
+    (heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j) hx
 
 variable (K₀) in
 /-- **The coset function of `τ_{w,j}` is the indicator of `K(𝔑) g_{w,j} K(𝔑)`.** Let `𝔑` be
 contained in neither `w` nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`, and for
 each `j`-dimensional subspace `U` of `k_wⁿ` let `γ_U` be the image of an integral `A` with
-`A B = ϖ 1` for an integral `B` and `ker Ā = U`. The image of
-`τ_{w,j} = ∑_{dim U = j} [g_U]` in the functions on `GL_n(𝔸_f) ⧸ K(𝔑)` takes the value `1` at the
-cosets in `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)` and `0` elsewhere. -/
-theorem mapDomain_coeff_tauHecke_apply (S : Type*) [Semiring S] (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
+`A B = ϖ 1` for an integral `B` and `ker Ā = U`. The image of `τ_{w,j} = ∑_{dim U = j} [g_U]` in
+the functions on `GL_n(𝔸_f) ⧸ K(𝔑)` is the indicator of the image of
+`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`. -/
+theorem coe_mapDomain_coeff_tauHecke (S : Type*) [Semiring S] (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
     (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n)
     (γ : Submodule (ResidueField (w.adicCompletionIntegers E))
@@ -185,16 +178,16 @@ theorem mapDomain_coeff_tauHecke_apply (S : Type*) [Semiring S] (h𝔑 : ¬ 𝔑
         (Fin n → ResidueField (w.adicCompletionIntegers E)),
       finrank (ResidueField (w.adicCompletionIntegers E)) U = j →
       ∃ A B : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E),
-        A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U)
-    (x : GL (Fin n) 𝔸ᶠ[E]) :
-    Finsupp.mapDomain
+        A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U) :
+    ⇑(Finsupp.mapDomain
         (QuotientGroup.mk : GL (Fin n) 𝔸ᶠ[E] → _ ⧸ similitudePrincipalLevel E (Fin n) 𝔑)
-        (tauHecke K₀ hw S π j γ).coeff x =
-      (doubleCoset (heckeElement K₀ hw π j (minusculeDiag π n j))
-        (similitudePrincipalLevel E (Fin n) 𝔑) (similitudePrincipalLevel E (Fin n) 𝔑)).indicator
-          1 x := by
+        (tauHecke K₀ hw S π j γ).coeff) =
+      ((QuotientGroup.mk : GL (Fin n) 𝔸ᶠ[E] → _ ⧸ similitudePrincipalLevel E (Fin n) 𝔑) ''
+        doubleCoset (heckeElement K₀ hw π j (minusculeDiag π n j))
+          (similitudePrincipalLevel E (Fin n) 𝔑) (similitudePrincipalLevel E (Fin n) 𝔑)).indicator
+        1 := by
   rw [← (isCosetSystem_heckeElement_tauHecke K₀ hw h𝔑 h𝔑' hϖ hπ hj γ
-      hγ).mapDomain_sum_single_apply,
+      hγ).coe_mapDomain_sum_single,
     Finset.sum_coe_sort _ fun U ↦ Finsupp.single (heckeElement K₀ hw π j (γ U)) (1 : S),
     tauHecke_def, MonoidAlgebra.coeff_sum]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single]

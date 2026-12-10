@@ -56,7 +56,8 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
   stabilizer of `S_j` in `GL_n(k)`.
 * `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
   of an element of `K η_j K` by `ϖ` yields an integral matrix.
-* `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves `K η_j K`.
+* `HeckeRing.GLn.transposeMulEquiv_minusculeDiag`: transposition fixes `η_j`;
+  `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves `K η_j K`.
 * `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
   uniformizer.
 * `HeckeRing.GLn.degree_minusculeCoset`: for `j ≤ n`, `K η_j K` is the union of `[n, j]_q` left
@@ -77,7 +78,8 @@ grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anth
 `Lib/Weil/Unramified/HeckeGL.lean`, declarations `New.basicDoubleCoset_eq`,
 `New.heckeGL_eq_sum` and `New.mul_inv_mem_localIntGL_iff`. There the cosets are indexed by the
 kernel of the reduction of a representative; here the count is obtained as the index of a
-stabilizer.
+stabilizer. `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff` is adapted from
+`New.transposeGL_mem_basicDoubleCoset` in the same file.
 -/
 
 public section
@@ -248,6 +250,13 @@ end IntegralLift
 section Transpose
 
 variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {n : ℕ}
+
+/-- **Transposition fixes `η_j`**, a diagonal matrix. -/
+@[simp]
+theorem transposeMulEquiv_minusculeDiag (π : Kˣ) (n j : ℕ) :
+    (GeneralLinearGroup.transposeMulEquiv (Fin n) (minusculeDiag π n j)).unop =
+      minusculeDiag π n j :=
+  Units.ext (by simp [minusculeDiag_def])
 
 /-- **Transposition preserves `K₀ η_j K₀`.** -/
 theorem transpose_mem_doubleCoset_minusculeDiag_iff (π : Kˣ) (j : ℕ) (g : GL (Fin n) K) :
