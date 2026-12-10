@@ -9,10 +9,11 @@ public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
-# Theta structures on sheaves of modules over a group scheme
+# Theta structures on line bundles over a group scheme
 
-Let `G` be a group scheme over a ring `R`, `L` a sheaf of modules on `G` and `X t`, `t ∈ H`,
-global sections of `L` indexed by a finite abelian group `H` whose order is invertible in `R`.
+Let `G` be a group scheme over a ring `R`, `L` a line bundle on `G` and `X t`, `t ∈ H`, global
+sections of `L` without common zero, indexed by a finite abelian group `H` whose order is
+invertible in `R`.
 A *theta structure* here, following grh-lean, is a coordinate form of the action of Mumford's
 theta group on sections: the data of `R`-points `z s` of `G`, a subgroup `Lg` of `H` and
 characters `c s` of `H` such that each map `y ↦ z s · y ^ (±1)` of `G` has an `R`-linear lift to
@@ -24,23 +25,29 @@ transformation law: if `T` sends some family `X' s`, constant on `Lg`, into the 
 so that `T (X' s) = U s (T (X' 0))`, where `U s` moves `X t` to `c s t • X (s + t)`, and the `X t`
 span the sections of `L`, then `T (X' s) = a • X s` for one `a : R`. The proof applies the sum
 of the `U (-l)`, `l ∈ Lg`, which projects every section onto the line through `X 0` and multiplies
-`T (X' 0)` by the order of `Lg`. For a lift `T` of a morphism `f` this says that `f` matches the
-coordinates: the isomorphism `f^* L' ≅ L` underlying `T` carries `f^* X' s` to `a • X s`.
-The scalar `a` is not asserted to be a unit, and the rigidity results use neither the points `z`
-nor the theta law, only the conditions on the characters `c`, on `Lg` and on the order of `H`.
+`T (X' 0)` by the order of `Lg`. For a lift `T` of a morphism `f` from a line bundle `L'` this
+says that `f` matches the coordinates: the isomorphism `f^* L' ≅ L` underlying `T` carries
+`f^* X' s` to `a • X s`. When the `X' s` have no common zero, neither do their pull-backs, so `a`
+is a unit on `G`. The rigidity results use neither the points `z` nor the theta law.
+
+The trivial theta structure, the section `1` of the structure sheaf indexed by `Unit`, shows that
+the conditions can be met.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.IsThetaStructure`: the coordinates `X : H → Γ(L, ⊤)` form a theta
+* `TauCeti.AlgebraicGeometry.IsThetaStructure`: the coordinates `X : H → Γ(L.obj, ⊤)` form a theta
   structure for the points `z`, the subgroup `Lg` and the characters `c`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.IsThetaStructure.unit`: the section `1` of the structure sheaf is a
+  theta structure for the trivial index group, so the predicate is satisfiable.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_eq_smul_of_intertwines`: a map that
   intertwines the shifts `U s` of the coordinates sends `X' s` to `a • X s` for one `a : R`.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_pullback_iso_of_intertwines`: for a lift `T`
   of a morphism `f` with this property, the isomorphism `f^* L' ≅ L` underlying `T` carries the
-  pull-back of every `X' s` to `a • X s`.
+  pull-back of every `X' s` to `a • X s`, where `a` is a unit on `G` if the `X' s` have no common
+  zero.
 
 ## References
 
@@ -69,24 +76,28 @@ open _root_.AlgebraicGeometry
 variable {R : Type u} [CommRing R] {G : Over (Spec (.of R))} [GrpObj G] {H : Type*}
   [AddCommGroup H]
 
-/-- **Theta structures.** The global sections `X t`, `t ∈ H`, of a sheaf of modules `L` on a group
+/-- **Theta structures.** The global sections `X t`, `t ∈ H`, of a line bundle `L` on a group
 scheme `G` over `R`, indexed by a finite abelian group `H`, form a theta structure for the
 `R`-points `z s` of `G`, the subgroup `Lg` of `H` and the characters `c s` of `H` when:
 `c s (-t) = c t s`; for `m = ±1` the map `y ↦ z s · y ^ m` has an `R`-linear lift to `L` sending
-`X t` to `c s t • X (m • (s + t))`; the coordinates indexed by `Lg` equal `X 0`; the order of `H`
-is a unit of `R`; and for `s ∉ Lg` the sum of `c s l ^ 2` over `l ∈ Lg` vanishes. -/
+`X t` to `c s t • X (m • (s + t))`; the coordinates indexed by `Lg` equal `X 0`; the coordinates
+have no common zero; the order of `H` is a unit of `R`; and for `s ∉ Lg` the sum of `c s l ^ 2`
+over `l ∈ Lg` vanishes. -/
 structure IsThetaStructure [Finite H] (Lg : AddSubgroup H)
-    (z : Multiplicative H →* (𝟙_ (Over (Spec (.of R))) ⟶ G)) (L : G.left.Modules)
-    (X : H → Γ(L, ⊤)) (c : H → AddChar H R) : Prop where
+    (z : Multiplicative H →* (𝟙_ (Over (Spec (.of R))) ⟶ G)) (L : InvertibleSheaf G.left)
+    (X : H → Γ(L.obj, ⊤)) (c : H → AddChar H R) : Prop where
   /-- The symmetry `c s (-t) = c t s` of the characters. -/
   apply_neg_eq_swap (s t : H) : c s (-t) = c t s
   /-- The theta law: for `m = ±1` the map `y ↦ z s · y ^ m` has an `R`-linear lift to `L` that
   sends the coordinate `X t` to `c s t • X (m • (s + t))`. -/
-  theta_law (m : ℤˣ) (s : H) : ∃ Φ : Γ(L, ⊤) →ₗ[R] Γ(L, ⊤),
-    (((𝟙 G) ^ (m : ℤ)) ≫ (leftTranslation (z (.ofAdd s))).hom).left.IsSectionLift L L Φ ∧
+  theta_law (m : ℤˣ) (s : H) : ∃ Φ : Γ(L.obj, ⊤) →ₗ[R] Γ(L.obj, ⊤),
+    (((𝟙 G) ^ (m : ℤ)) ≫ (leftTranslation (z (.ofAdd s))).hom).left.IsSectionLift
+      L.obj L.obj Φ ∧
       ∀ t : H, Φ (X t) = c s t • X ((m : ℤ) • (s + t))
   /-- The coordinates indexed by `Lg` all equal `X 0`. -/
   apply_eq_apply_zero (s : H) (hs : s ∈ Lg) : X s = X 0
+  /-- The coordinates have no common zero: their nonvanishing loci cover `G`. -/
+  iSup_nonvanishingLocus_eq_top : (⨆ t, L.obj.nonvanishingLocus (X t)) = ⊤
   /-- The order of `H` is a unit of `R`. -/
   isUnit_card : IsUnit (Nat.card H : R)
   /-- For `s ∉ Lg` the sum of `c s l ^ 2` over `l ∈ Lg` vanishes. -/
@@ -94,9 +105,31 @@ structure IsThetaStructure [Finite H] (Lg : AddSubgroup H)
 
 namespace IsThetaStructure
 
+/-- **The trivial theta structure.** The constant function `1`, a global section of the structure
+sheaf of `G` regarded as a line bundle, is a theta structure for the trivial index group `Unit`,
+the trivial points, `Lg = ⊤` and the trivial characters: pull-back of global functions is an
+`R`-linear lift of every morphism of `G` over `Spec R`, and `1` vanishes nowhere. In particular
+the predicate `IsThetaStructure` is satisfiable. -/
+theorem unit : IsThetaStructure (H := Unit) ⊤ 1
+    ⟨𝟙_ G.left.Modules, inferInstance⟩
+    (fun _ ↦ (1 : Γ(G.left, ⊤))) (fun _ ↦ 1) where
+  apply_neg_eq_swap _ _ := rfl
+  theta_law m s := by
+    set φ := (((𝟙 G) ^ (m : ℤ)) ≫
+      (leftTranslation ((1 : Multiplicative Unit →* _) (.ofAdd s))).hom).left
+    have hΦ := Scheme.Hom.isSectionLift_appTop φ
+    refine ⟨{ toFun := _, map_add' := hΦ.map_add, map_smul' := hΦ.map_base_smul }, hΦ,
+      fun _ ↦ ?_⟩
+    exact (map_one φ.appTop.hom).trans (one_smul R (_ : Γ(𝟙_ G.left.Modules, ⊤))).symm
+  apply_eq_apply_zero _ _ := rfl
+  iSup_nonvanishingLocus_eq_top := iSup_const.trans
+    ((Scheme.Modules.nonvanishingLocus_unit (1 : Γ(G.left, ⊤))).trans G.left.basicOpen_one)
+  isUnit_card := by simp
+  finsum_sq_eq_zero _ hs := absurd (AddSubgroup.mem_top _) hs
+
 variable [Finite H] {Lg : AddSubgroup H} {z : Multiplicative H →* (𝟙_ (Over (Spec (.of R))) ⟶ G)}
-  {L : G.left.Modules} {X : H → Γ(L, ⊤)} {c : H → AddChar H R}
-  {U : H → Module.End R Γ(L, ⊤)}
+  {L : InvertibleSheaf G.left} {X : H → Γ(L.obj, ⊤)} {c : H → AddChar H R}
+  {U : H → Module.End R Γ(L.obj, ⊤)}
 
 /-- If `U t` sends `X l` to `c t l • X (t + l)`, then shifting a coordinate by `l ∈ Lg`
 multiplies it by `c t (-l)`. -/
@@ -130,19 +163,19 @@ theorem sum_neg_apply_mem_span_singleton (h : IsThetaStructure Lg z L X c)
 
 /-- **Rigidity of theta structures.** Let the coordinates `X t` of a theta structure span the
 global sections of `L`, and let `U s` send `X t` to `c s t • X (s + t)`. If `X' : H → V` is
-constant on `Lg` and `T : V → Γ(L, ⊤)` intertwines, `T (X' s) = U s (T (X' 0))` for all `s`, then
-`T (X' s) = a • X s` for a single `a : R`. No property of `T` is needed, nor
-the theta law: the projection
-`∑ l ∈ Lg, U (-l)` onto the line through `X 0` multiplies `T (X' 0)` by the order of `Lg`. -/
+constant on `Lg` and `T : V → Γ(L.obj, ⊤)` intertwines, `T (X' s) = U s (T (X' 0))` for all
+`s`, then `T (X' s) = a • X s` for a single `a : R`. No property of `T` is needed, nor the theta
+law: the projection `∑ l ∈ Lg, U (-l)` onto the line through `X 0` multiplies `T (X' 0)` by the
+order of `Lg`. -/
 theorem exists_eq_smul_of_intertwines (h : IsThetaStructure Lg z L X c)
     (h_span : span R (Set.range X) = ⊤) {V : Type*} {X' : H → V}
-    (hX' : ∀ s ∈ Lg, X' s = X' 0) {T : V → Γ(L, ⊤)}
+    (hX' : ∀ s ∈ Lg, X' s = X' 0) {T : V → Γ(L.obj, ⊤)}
     (hU : ∀ s t : H, U s (X t) = c s t • X (s + t))
     (h_intertwine : ∀ s : H, T (X' s) = U s (T (X' 0))) :
     ∃ a : R, ∀ s : H, T (X' s) = a • X s := by
   classical
   have : Fintype Lg := Fintype.ofFinite Lg
-  set P : Module.End R Γ(L, ⊤) := ∑ l : Lg, U (-l) with hP_def
+  set P : Module.End R Γ(L.obj, ⊤) := ∑ l : Lg, U (-l) with hP_def
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
   have h_le : span R (Set.range X) ≤ (R ∙ X 0).comap P :=
     span_le.mpr (Set.forall_mem_range.mpr (h.sum_neg_apply_mem_span_singleton hU))
@@ -161,21 +194,34 @@ theorem exists_eq_smul_of_intertwines (h : IsThetaStructure Lg z L X c)
 
 /-- **Rigidity of theta structures, for lifts.** Let the coordinates `X t` of a theta structure
 on `L` span the global sections of `L`, and let `U s` send `X t` to `c s t • X (s + t)`. Let
-`T` be a lift of a morphism `f : G ⟶ Y` from a sheaf of modules `L'` on `Y` to `L`, and let
-`X' : H → Γ(L', ⊤)` be constant on `Lg` with `T (X' s) = U s (T (X' 0))`. Then `f` matches the
-coordinates up to a common scalar: some isomorphism `f^* L' ≅ L` carries the pull-back of every
-`X' s` to `a • X s`, for a single `a : R`. This is the form here of the statement that `f^* L'`
-and `L` are equal as linear systems; `a` is not asserted to be a unit. -/
+`T` be a lift of a morphism `f : G ⟶ Y` from a line bundle `L'` on `Y` to `L`, and let
+`X' : H → Γ(L', ⊤)` be sections without common zero, constant on `Lg`, with
+`T (X' s) = U s (T (X' 0))`. Then `f` matches the coordinates up to a unit: some isomorphism
+`f^* L' ≅ L` carries the pull-back of every `X' s` to `a • X s`, for a single `a : R` whose image
+in the global functions on `G` is a unit, since the pull-backs of the `X' s` have no common zero
+on `G`. -/
 theorem exists_pullback_iso_of_intertwines (h : IsThetaStructure Lg z L X c)
-    (h_span : span R (Set.range X) = ⊤) {Y : Scheme.{u}} {L' : Y.Modules} {X' : H → Γ(L', ⊤)}
-    (hX' : ∀ s ∈ Lg, X' s = X' 0) {f : G.left ⟶ Y} {T : Γ(L', ⊤) → Γ(L, ⊤)}
-    (hT : f.IsSectionLift L' L T) (hU : ∀ s t : H, U s (X t) = c s t • X (s + t))
+    (h_span : span R (Set.range X) = ⊤) {Y : Scheme.{u}} {L' : InvertibleSheaf Y}
+    {X' : H → Γ(L'.obj, ⊤)} (hX' : ∀ s ∈ Lg, X' s = X' 0)
+    (hX'_top : (⨆ t, L'.obj.nonvanishingLocus (X' t)) = ⊤) {f : G.left ⟶ Y}
+    {T : Γ(L'.obj, ⊤) → Γ(L.obj, ⊤)} (hT : f.IsSectionLift L'.obj L.obj T)
+    (hU : ∀ s t : H, U s (X t) = c s t • X (s + t))
     (h_intertwine : ∀ s : H, T (X' s) = U s (T (X' 0))) :
-    ∃ (e : (Scheme.Modules.pullback f).obj L' ≅ L) (a : R), ∀ s : H,
-      e.hom.app ⊤ (f.pullbackSectionsLE L' ⊤ ⊤ f.preimage_top.ge (X' s)) = a • X s := by
+    ∃ (e : (Scheme.Modules.pullback f).obj L'.obj ≅ L.obj) (a : R),
+      IsUnit (Scheme.Modules.baseRingToGlobalSections R G.left a) ∧ ∀ s : H,
+        e.hom.app ⊤ (f.pullbackSectionsLE L'.obj ⊤ ⊤ f.preimage_top.ge (X' s)) = a • X s := by
   obtain ⟨e, he⟩ := Scheme.Hom.isSectionLift_iff.mp hT
   obtain ⟨a, ha⟩ := h.exists_eq_smul_of_intertwines h_span hX' hU h_intertwine
-  exact ⟨e, a, fun s ↦ (he (X' s)).symm.trans (ha s)⟩
+  have h_eq (s : H) := (he (X' s)).symm.trans (ha s)
+  refine ⟨e, a, G.left.toRingedSpace.isUnit_of_isUnit_germ ⊤ _ fun x _ ↦ ?_, h_eq⟩
+  -- some `X' t` does not vanish at `f x`, so `a • X t` does not vanish at `x`
+  obtain ⟨t, ht⟩ := TopologicalSpace.Opens.mem_iSup.mp (hX'_top.ge (Set.mem_univ (f x)))
+  have hx : x ∈ L.obj.nonvanishingLocus (a • X t) := by
+    rw [← h_eq, Scheme.Modules.nonvanishingLocus_hom_app,
+      Scheme.Hom.nonvanishingLocus_pullbackSectionsLE]
+    exact ⟨trivial, ht⟩
+  rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.nonvanishingLocus_smul] at hx
+  exact (G.left.mem_basicOpen_top _ x).mp hx.1
 
 end IsThetaStructure
 
