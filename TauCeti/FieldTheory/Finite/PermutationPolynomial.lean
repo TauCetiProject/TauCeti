@@ -11,6 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Algebra.CharP.Defs
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.FieldTheory.Finite.PowerSums
+import TauCeti.Algebra.CharP.PowerSum
 import TauCeti.Algebra.Polynomial.Div
 
 /-!
@@ -67,6 +68,7 @@ theorem eval_modByMonic_X_pow_card_sub_X (f : K[X]) (c : K) :
 
 /-- Over a finite field `K` with `q` elements, `f` is a permutation polynomial exactly when its
 remainder modulo `X ^ q - X` is. -/
+@[simp]
 theorem isPermutationPolynomial_modByMonic_iff {f : K[X]} :
     IsPermutationPolynomial (f %ₘ (X ^ Nat.card K - X)) ↔ IsPermutationPolynomial f := by
   simp only [isPermutationPolynomial_iff, eval_modByMonic_X_pow_card_sub_X]
@@ -139,7 +141,7 @@ theorem isPermutationPolynomial_iff_natDegree_pow_modByMonic {f : K[X]} :
   rw [isPermutationPolynomial_iff, ← Finite.injective_iff_bijective,
     TauCeti.FiniteField.injective_iff_sum_pow]
   exact ⟨fun ⟨h0, h1⟩ ↦ ⟨h1, fun t _ ht _ ↦ h0 t (by omega)⟩,
-    fun ⟨h1, h0⟩ ↦ ⟨TauCeti.FiniteField.sum_pow_eq_zero_of_not_dvd (ringChar K) h0, h1⟩⟩
+    fun ⟨h1, h0⟩ ↦ ⟨ExpChar.sum_pow_eq_zero_of_not_dvd (ringChar K) h0, h1⟩⟩
 
 /-- **Hermite's criterion**: over a finite field `K` with `q` elements and characteristic `p`,
 `f` is a permutation polynomial exactly when `f` has exactly one root in `K`, and for

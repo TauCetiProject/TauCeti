@@ -81,8 +81,6 @@ theorem isPermutationPolynomial_of_natDegree_le_one [Ring R] {f : R[X]} (hf : f.
     conv_lhs => rw [eq_X_add_C_of_natDegree_le_one hf]
     simp
   rw [isPermutationPolynomial_iff, h]
-  refine ⟨fun c d hcd ↦ hu.mul_left_cancel (add_right_cancel hcd), fun y ↦ ?_⟩
-  refine ⟨↑hu.unit⁻¹ * (y - f.coeff 0), ?_⟩
-  simp only [← mul_assoc, hu.mul_val_inv, one_mul, sub_add_cancel]
+  exact (AddGroup.addRight_bijective (f.coeff 0)).comp (IsUnit.isUnit_iff_mulLeft_bijective.mp hu)
 
 end Polynomial
