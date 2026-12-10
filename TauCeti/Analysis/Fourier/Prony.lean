@@ -32,8 +32,6 @@ coefficients solve a Hankel system, and the weights solve a Vandermonde system.
   system `∑ₖ pₖ h (k + l) = -h (M + l)` has exactly one solution, every solution gives the Prony
   polynomial `X ^ M + ∑ₖ pₖ X ^ k = ∏ⱼ (X - zⱼ)`, and `c` is the unique solution of
   `V c = (h 0, …, h (M - 1))`.
-* `TauCeti.rank_trajectoryHankel`: a rectangular section of the samples has rank `M` if both
-  dimensions are at least `M`, the nodes are pairwise distinct, and each shifted weight is nonzero.
 * `TauCeti.exists_perm_eq_of_sum_mul_pow_eq`: an exponential sum `∑ⱼ dⱼ wⱼ ^ k` with `M`
   distinct nodes and nonzero weights is determined, up to relabelling, by its samples at
   `k < 2 M`, among all sums of `M` terms.
@@ -60,14 +58,6 @@ open Polynomial Matrix Function Finset Lagrange
 
 namespace TauCeti
 
-private theorem factor_trajectoryHankel {R : Type*} [CommRing R] {M : ℕ}
-    (z c : Fin M → R) (L K : ℕ) :
-    (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (i.val + k.val)) =
-      (rectVandermonde z 1 L)ᵀ * diagonal c * rectVandermonde z 1 K := by
-  ext i k
-  rw [Matrix.mul_apply]
-  simp [Matrix.mul_diagonal, rectVandermonde_apply, pow_add, mul_assoc, mul_comm]
-
 /-- **Prony's method.** For distinct nodes `z` and nonzero weights `c` in an integral domain,
 with samples `h k = ∑ⱼ cⱼ zⱼ ^ k`: the Hankel matrix `hankelMatrix h M = (h (k + l))` factors as
 `V diag(c) Vᵀ` with `V` the transposed Vandermonde matrix, with entry `zₖ ^ j` in row `j` and
@@ -88,15 +78,8 @@ theorem prony {R : Type*} [CommRing R] [IsDomain R] {M : ℕ} (z c : Fin M → R
   have hVdet : V.det ≠ 0 := by
     simpa only [V, det_transpose] using det_vandermonde_ne_zero_iff.mpr hz
   have hfactor : hankelMatrix h M = V * diagonal c * Vᵀ := by
-    calc hankelMatrix h M = Matrix.of (fun i k : Fin M ↦ ∑ j, c j * z j ^ (i.val + k.val)) := by
-          ext i k
-          simp only [hankelMatrix_apply, Matrix.of_apply, h]
-      _ = _ := by
-          simpa only [V, transpose_transpose, vandermonde_eq_projVandermonde, projVandermonde]
-            using factor_trajectoryHankel z c M M
-  have hHdet : hankelDet h M ≠ 0 := by
-    rw [← det_hankelMatrix, hfactor, det_mul, det_mul, det_diagonal, det_transpose V]
-    exact mul_ne_zero (mul_ne_zero hVdet (prod_ne_zero_iff.mpr fun i _ => hc i)) hVdet
+    simpa only [h, V, transpose_transpose] using hankelMatrix_sum_mul_pow z c
+  have hHdet : hankelDet h M ≠ 0 := hankelDet_sum_mul_pow_ne_zero z c hz hc
   -- The coefficients of the monic polynomial `P = ∏ⱼ (X - zⱼ)` below degree `M`.
   set P : R[X] := nodal univ z with hP
   have hPdeg : P.natDegree = M := by simp [hP, natDegree_nodal]
@@ -131,41 +114,6 @@ theorem prony {R : Type*} [CommRing R] [IsDomain R] {M : ℕ} (z c : Fin M → R
       simp only [mulVec, dotProduct, V, h, transpose_apply, vandermonde_apply, mul_comm]
     rw [← hcV]
     exact (mulVec_injective_of_det_ne_zero hVdet).eq_iff
-
-/-- A rectangular Hankel matrix of samples of an exponential sum on `M` distinct nodes has rank
-`M` over an integral domain when both dimensions are at least `M` and every shifted weight
-`c j * z j ^ s` is nonzero. At shift zero a node may itself vanish.
-
-See Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §10.2, Lemma 10.6. -/
-theorem rank_trajectoryHankel {R : Type*} [CommRing R] [IsDomain R] {M L K : ℕ}
-    {z : Fin M → R} (c : Fin M → R) (s : ℕ) (hz : Injective z)
-    (hc : ∀ j, c j * z j ^ s ≠ 0) (hL : M ≤ L) (hK : M ≤ K) :
-    (Matrix.of fun (i : Fin L) (k : Fin K) ↦ ∑ j, c j * z j ^ (s + i.val + k.val)).rank = M := by
-  let d (j : Fin M) := c j * z j ^ s
-  let h (n : ℕ) := ∑ j, d j * z j ^ n
-  let H := Matrix.of fun (i : Fin L) (k : Fin K) ↦ h (i.val + k.val)
-  have shift (i k : ℕ) : ∑ j, c j * z j ^ (s + i + k) = h (i + k) := by
-    simp only [h, d, Nat.add_assoc, pow_add, mul_assoc]
-  have hshift : (Matrix.of fun (i : Fin L) (k : Fin K) ↦
-      ∑ j, c j * z j ^ (s + i.val + k.val)) = H := by
-    ext i k
-    simp only [H, Matrix.of_apply, shift]
-  rw [hshift]
-  refine le_antisymm ?_ ?_
-  · -- The rectangular Vandermonde factorization goes through the node space.
-    let V := (rectVandermonde z 1 L)ᵀ * diagonal d
-    have hfactor : H = V * rectVandermonde z 1 K := factor_trajectoryHankel z d L K
-    rw [hfactor]
-    exact (rank_mul_le_left ..).trans V.rank_le_width
-  · -- The leading square section is the nonsingular Prony matrix for the shifted weights.
-    have hdet : (hankelMatrix h M).det ≠ 0 := by
-      rw [det_hankelMatrix]
-      exact (prony z d hz hc).2.1
-    have hminor : H.submatrix (Fin.castLE hL) (Fin.castLE hK) = hankelMatrix h M := by
-      ext i k
-      simp only [submatrix_apply, H, Matrix.of_apply, Fin.val_castLE, hankelMatrix_apply]
-    have hsub := rank_submatrix_le H (Fin.castLE hL) (Fin.castLE hK)
-    simpa only [hminor, rank_of_det_ne_zero hdet, Fintype.card_fin] using hsub
 
 /-- **Uniqueness of the parameters of an exponential sum.** In an integral domain, let `w` be
 `M` distinct nodes with nonzero weights `d`. If an arbitrary sum of `M` terms `∑ⱼ cⱼ zⱼ ^ k` has
