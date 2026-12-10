@@ -112,8 +112,11 @@ theorem coeff_modByMonic_X_pow_of_le (p : R[X]) {n k : ℕ} (hk : n ≤ k) :
   exact_mod_cast hk
 
 /-- For `1 < n`, the remainder of `f` modulo `X ^ n - X` has degree below `n`. -/
-theorem natDegree_modByMonic_X_pow_sub_X_lt [Nontrivial R] (f : R[X]) {n : ℕ} (hn : 1 < n) :
+theorem natDegree_modByMonic_X_pow_sub_X_lt (f : R[X]) {n : ℕ} (hn : 1 < n) :
     (f %ₘ (X ^ n - X)).natDegree < n := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [natDegree_of_subsingleton]
+    omega
   have hm : (X ^ n - X : R[X]).Monic := monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hn)
   have h1 : (X ^ n - X : R[X]) ≠ 1 := by
     intro h1
