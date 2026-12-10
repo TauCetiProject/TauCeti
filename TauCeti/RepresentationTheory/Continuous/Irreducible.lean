@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.RepresentationTheory.Irreducible
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
@@ -20,7 +21,9 @@ invariant subspace is either zero or the whole space. Algebraic irreducibility t
 invariant subspace. The definition applies to monoid actions by continuous linear maps.
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
-vector has dense scalar orbit span. Algebraic irreducibility implies topological irreducibility.
+vector has dense scalar orbit span. On a `T₁` space, an idempotent operator commuting with a
+topologically irreducible representation is `0` or `1`, since its range is a closed invariant
+subspace. Algebraic irreducibility implies topological irreducibility.
 The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
 field.
 
@@ -112,6 +115,37 @@ theorem Equiv.isTopologicallyIrreducible_iff (e : π.Equiv ρ) :
   ⟨e.isTopologicallyIrreducible, e.symm.isTopologicallyIrreducible⟩
 
 end Basic
+
+section Idempotent
+
+variable {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V] [TopologicalSpace V]
+  [IsTopologicalAddGroup V] [Module R V] [T1Space V] {π : ContRepresentation R G V}
+
+/-- An idempotent operator commuting with a topologically irreducible representation is `0` or
+`1`: its range is a closed invariant subspace. -/
+theorem IsTopologicallyIrreducible.eq_zero_or_eq_one_of_isIdempotentElem
+    (hirr : π.IsTopologicallyIrreducible) {p : V →L[R] V} (hp : IsIdempotentElem p)
+    (hcomm : ∀ g, π g * p = p * π g) : p = 0 ∨ p = 1 := by
+  have hinv (g : G) (v : V) (hv : v ∈ p.range) : π g v ∈ p.range := by
+    obtain ⟨w, rfl⟩ := hv
+    refine ⟨π g w, ?_⟩
+    have := DFunLike.congr_fun (hcomm g) w
+    simp only [mul_apply_eq_comp] at this
+    exact this.symm
+  rcases (π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 p.range
+      (ContinuousLinearMap.IsIdempotentElem.isClosed_range hp) hinv with h | h
+  · left
+    ext v
+    have : p v ∈ p.range := ⟨v, rfl⟩
+    rw [h, Submodule.mem_bot] at this
+    exact this
+  · right
+    ext v
+    obtain ⟨w, hw⟩ : v ∈ p.range := h ▸ Submodule.mem_top
+    rw [one_apply_eq_self, ← hw]
+    exact DFunLike.congr_fun hp.eq w
+
+end Idempotent
 
 section Orbit
 

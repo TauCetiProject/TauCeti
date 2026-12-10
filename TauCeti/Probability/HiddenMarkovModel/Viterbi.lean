@@ -5,21 +5,22 @@ Authors: OpenAI Codex
 -/
 module
 
-public import TauCeti.Probability.HiddenMarkovModel.Basic
+public import TauCeti.Probability.HiddenMarkovModel.Forward
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 
 /-!
 # Max-product decoding for hidden Markov models
 
 The Viterbi variable of a state is the supremum of the joint densities of paths ending in that
-state. The recursion first maximizes over the previous state and then applies the emission
-density at the new state. For finite state spaces a path attains each terminal supremum.
+state. The recursion takes the supremum over predecessor states and then applies the emission
+density at the new state. A path attains the supremum when the emission densities are
+bounded at each observed time.
 The extended-real max-sum recursion computes its logarithm, including at a zero score.
 
 ## References
 
 * L. Rabiner, *A Tutorial on Hidden Markov Models and Selected Applications in Speech
-  Recognition*, Proceedings of the IEEE **77** (1989), equations (30)–(33).
+  Recognition*, Proceedings of the IEEE **77** (1989), equations (30)–(33a) and (105a)–(105c).
 * R. van Handel, *Hidden Markov Models*, Princeton lecture notes (2008), Theorem 3.6.
 -/
 
@@ -31,13 +32,16 @@ open scoped ENNReal
 
 variable {S Y : Type*} [MeasurableSpace Y] (M : HMM S Y) (y : ℕ → Y)
 
-/-- The best joint density at a prescribed final state, computed by max-product recursion. -/
+/-- The supremum of joint densities at a prescribed final state, computed by max-product
+recursion. -/
 def viterbi : ℕ → S → ℝ≥0∞
   | 0, s => M.init s * M.dens s (y 0)
   | n + 1, s => (⨆ r, viterbi n r * M.trans r s) * M.dens s (y (n + 1))
 
 @[simp] theorem viterbi_zero (s : S) : M.viterbi y 0 s = M.init s * M.dens s (y 0) := by rfl
 
+/-- Take the supremum of transition-weighted predecessor scores, then multiply by the
+emission density at the new state. -/
 @[simp] theorem viterbi_succ (n : ℕ) (s : S) :
     M.viterbi y (n + 1) s = (⨆ r, M.viterbi y n r * M.trans r s) * M.dens s (y (n + 1)) := by
   rfl
@@ -53,7 +57,7 @@ theorem jointDensity_le_viterbi (x : ℕ → S) (n : ℕ) :
     exact (mul_le_mul_left ih _).trans
       (le_iSup (fun r ↦ M.viterbi y n r * M.trans r (x (n + 1))) (x n))
 
-/-- Maximizing over the paths with a fixed terminal state gives its Viterbi score. -/
+/-- The supremum over paths with a fixed terminal state equals its Viterbi score. -/
 theorem viterbi_eq_iSup_jointDensity (n : ℕ) (s : S) :
     M.viterbi y n s = ⨆ x : {x : ℕ → S // x n = s}, M.jointDensity x.val y n := by
   apply le_antisymm _ (iSup_le fun x ↦ by
@@ -77,18 +81,102 @@ theorem viterbi_eq_iSup_jointDensity (n : ℕ) (s : S) :
           M.jointDensity z.val y (n + 1)) z)
         simp only [z, jointDensity_update_succ, x.property, le_refl]
 
-/-- Over a finite state space every terminal state has a path attaining its score. -/
-theorem exists_jointDensity_eq_viterbi [Finite S] (n : ℕ) (s : S) :
+/-- The Viterbi score reads only the observation prefix through its horizon. -/
+theorem viterbi_congr {z : ℕ → Y} {n : ℕ} (h : ∀ t ≤ n, y t = z t) (s : S) :
+    M.viterbi y n s = M.viterbi z n s := by
+  induction n generalizing s with
+  | zero => simp [h 0 le_rfl]
+  | succ n ih =>
+    simp only [viterbi_succ, ih (fun t ht ↦ h t (ht.trans (Nat.le_succ n))), h (n + 1) le_rfl]
+
+/-- At fixed horizon and terminal state the score is measurable in the observations. -/
+@[fun_prop] theorem measurable_viterbi [Countable S] (n : ℕ) (s : S) :
+    Measurable fun z : ℕ → Y ↦ M.viterbi z n s := by
+  induction n generalizing s with
+  | zero => simp only [viterbi_zero]; fun_prop
+  | succ n ih => simp only [viterbi_succ]; fun_prop
+
+/-- A terminal supremum is bounded by the sum of all the terminal path weights. -/
+theorem viterbi_le_forward (n : ℕ) (s : S) : M.viterbi y n s ≤ M.forward y n s := by
+  induction n generalizing s with
+  | zero => simp
+  | succ n ih =>
+    rw [viterbi_succ, forward_succ]
+    gcongr
+    exact iSup_le fun r ↦ (mul_le_mul_left (ih r) _).trans 
+      (le_tsum (fun a ↦ M.forward y n a * M.trans a s) r)
+
+/-- With at most one nonzero terminal path weight, summation agrees with the supremum. -/
+theorem viterbi_eq_forward_of_subsingleton (n : ℕ) (s : S)
+    (h : Set.Subsingleton {x : Fin n → S |
+      M.jointDensity (fun i ↦ (Fin.snoc x s : Fin (n + 1) → S) (Fin.clamp i n)) y n ≠ 0}) :
+    M.viterbi y n s = M.forward y n s := by
+  classical
+  apply le_antisymm (M.viterbi_le_forward y n s)
+  rw [M.forward_eq_tsum]
+  let path (x : Fin n → S) (i : ℕ) := (Fin.snoc x s : Fin (n + 1) → S) (Fin.clamp i n)
+  change ∑' x, M.jointDensity (path x) y n ≤ _
+  by_cases hz : ∀ x, M.jointDensity (path x) y n = 0
+  · simp [hz]
+  obtain ⟨x, hx⟩ := not_forall.mp hz
+  rw [tsum_eq_single x (fun j hj ↦ by
+    by_contra hn
+    exact hj (h hn hx))]
+  simpa [path, Fin.clamp_eq_last] using M.jointDensity_le_viterbi y (path x) n
+
+/-- Given an attaining predecessor at each earlier time, extend an attaining path by one state. -/
+private theorem exists_jointDensity_of_predecessor (n : ℕ) (s : S)
+    (h : ∀ t < n, ∀ b : S, ∃ a : S, M.viterbi y t a * M.trans a b =
+      ⨆ r, M.viterbi y t r * M.trans r b) :
     ∃ x : ℕ → S, x n = s ∧ M.jointDensity x y n = M.viterbi y n s := by
-  have : Nonempty S := ⟨s⟩
   induction n generalizing s with
   | zero => exact ⟨fun _ ↦ s, rfl, by simp⟩
   | succ n ih =>
-    obtain ⟨r, hr⟩ := Finite.exists_max fun r ↦ M.viterbi y n r * M.trans r s
-    obtain ⟨x, hx, hscore⟩ := ih r
-    refine ⟨Function.update x (n + 1) s, Function.update_self .., ?_⟩
-    rw [jointDensity_update_succ, hx, hscore, viterbi_succ,
-      le_antisymm (iSup_le hr) (le_iSup (fun i ↦ M.viterbi y n i * M.trans i s) r)]
+    obtain ⟨r, hr⟩ := h n (Nat.lt_succ_self n) s
+    obtain ⟨x, hx, hscore⟩ := ih r (fun t ht ↦ h t (ht.trans (Nat.lt_succ_self n)))
+    exact ⟨Function.update x (n + 1) s, Function.update_self .., by
+      rw [jointDensity_update_succ, hx, hscore, viterbi_succ, hr]⟩
+
+/-- On a finite state space a path attains each terminal score. -/
+theorem exists_jointDensity_eq_viterbi [Finite S] (n : ℕ) (s : S) :
+    ∃ x : ℕ → S, x n = s ∧ M.jointDensity x y n = M.viterbi y n s := by
+  have : Nonempty S := ⟨s⟩
+  exact M.exists_jointDensity_of_predecessor y n s fun _ _ _ ↦ exists_eq_ciSup_of_finite
+
+private theorem exists_eq_iSup_of_tsum_ne_top {ι : Type*} [Nonempty ι] {f : ι → ℝ≥0∞}
+    (hf : ∑' i, f i ≠ ∞) : ∃ i, f i = ⨆ j, f j := by
+  classical
+  by_cases hz : ∀ i, f i = 0
+  · exact ⟨Classical.arbitrary ι, by simp [hz]⟩
+  obtain ⟨i, hi⟩ := not_forall.mp hz
+  have hfin := ENNReal.finite_const_le_of_tsum_ne_top hf hi
+  obtain ⟨j, hj, hmax⟩ := Set.exists_max_image _ f hfin ⟨i, show f i ≤ f i from le_rfl⟩
+  refine ⟨j, le_antisymm (le_iSup f j) (iSup_le fun k ↦ ?_)⟩
+  by_cases hk : f i ≤ f k
+  · exact hmax k hk
+  · exact (le_of_not_ge hk).trans hj
+
+/-- Bounded emission densities before the terminal time ensure attainment even on infinite state
+spaces. Only finitely many predecessor weights exceed any positive threshold. -/
+theorem exists_jointDensity_eq_viterbi_of_bddAbove {n : ℕ} (s : S)
+    (h : ∀ t < n, BddAbove (Set.range fun r ↦ M.dens r (y t))) :
+    ∃ x : ℕ → S, x n = s ∧ M.jointDensity x y n = M.viterbi y n s := by
+  have : Nonempty S := ⟨s⟩
+  apply M.exists_jointDensity_of_predecessor
+  intro t ht b
+  apply exists_eq_iSup_of_tsum_ne_top
+  refine ne_top_of_le_ne_top (M.likelihood_ne_top_of_bddAbove
+    (n := t) (fun u hu ↦ h u (hu.trans_lt ht))) ?_
+  rw [likelihood_def]
+  apply tsum_le_tsum
+  intro r
+  exact (mul_le_of_le_one_right' ((M.trans r).coe_le_one b)).trans (M.viterbi_le_forward y t r)
+
+/-- Boundedness before the terminal time gives a finite attained score. -/
+theorem viterbi_ne_top_of_bddAbove {n : ℕ} (s : S)
+    (h : ∀ t < n, BddAbove (Set.range fun r ↦ M.dens r (y t))) : M.viterbi y n s ≠ ∞ := by
+  obtain ⟨x, _, hx⟩ := M.exists_jointDensity_eq_viterbi_of_bddAbove y s h
+  exact hx ▸ M.jointDensity_ne_top x y n
 
 /-- On finite state spaces a Viterbi score is finite, including for unbounded emission densities. -/
 @[simp, aesop (rule_sets := [finiteness]) safe apply]
@@ -110,6 +198,8 @@ def viterbiLog : ℕ → S → EReal
 @[simp] theorem viterbiLog_zero (s : S) :
     M.viterbiLog y 0 s = ENNReal.log (M.init s) + ENNReal.log (M.dens s (y 0)) := by rfl
 
+/-- Take the supremum of transition-adjusted predecessor log scores, then add the new
+emission log weight. -/
 @[simp] theorem viterbiLog_succ (n : ℕ) (s : S) :
     M.viterbiLog y (n + 1) s = (⨆ r, M.viterbiLog y n r + ENNReal.log (M.trans r s)) +
       ENNReal.log (M.dens s (y (n + 1))) := by rfl
@@ -124,5 +214,16 @@ theorem viterbiLog_eq_log_viterbi (n : ℕ) (s : S) :
     congr 1
     simpa only [ENNReal.logOrderIso_apply, ENNReal.log_mul_add, ih] using
       (ENNReal.logOrderIso.map_iSup (fun r ↦ M.viterbi y n r * M.trans r s)).symm
+
+/-- The log score depends only on observations through its horizon. -/
+theorem viterbiLog_congr {z : ℕ → Y} {n : ℕ} (h : ∀ t ≤ n, y t = z t) (s : S) :
+    M.viterbiLog y n s = M.viterbiLog z n s := by
+  rw [viterbiLog_eq_log_viterbi, viterbiLog_eq_log_viterbi, M.viterbi_congr y h s]
+
+/-- The log score at a fixed time and state is measurable in the observation sequence. -/
+@[fun_prop] theorem measurable_viterbiLog [Countable S] (n : ℕ) (s : S) :
+    Measurable fun z : ℕ → Y ↦ M.viterbiLog z n s := by
+  simp only [viterbiLog_eq_log_viterbi]
+  exact ENNReal.measurable_log.comp (M.measurable_viterbi n s)
 
 end TauCeti.HMM

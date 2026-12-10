@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
@@ -27,10 +27,15 @@ In particular the complex conjugate and the real part of a scalar tempered distr
 sections of real vector bundles, whose chart components are real parts of complex tempered
 distributions.
 
+If `L` fixes `u`, it fixes the values of every low-frequency cut-off `S_m u = ∑_{k < m} Δₖ u`
+almost everywhere (`TauCeti.BesovSpace.ae_apply_lowPass_eq`): the cut-offs of a real distribution
+are real functions.
+
 ## Main declarations
 
 * `TemperedDistribution.littlewoodPaleyBlock_conjPostcompCLM`: `Δⱼ (L u) = L (Δⱼ u)`.
 * `TemperedDistribution.MemBesov.conjPostcompCLM`: conjugate-linear maps preserve `B^s_{p,q}`.
+* `TauCeti.BesovSpace.ae_apply_lowPass_eq`: `L` fixes the cut-offs of a distribution it fixes.
 
 ## References
 
@@ -79,3 +84,22 @@ theorem MemBesov.conjPostcompCLM {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : �
     exact L.norm_compLp_le (f j)
 
 end TemperedDistribution
+
+namespace TauCeti.BesovSpace
+
+open TemperedDistribution
+
+variable [CompleteSpace F] {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **A conjugate-linear map fixing `u` fixes its low-frequency cut-offs.** If
+`L : F →L⋆[ℂ] F` fixes the tempered distribution of `u ∈ B^s_{p,q}`, then `L (S_m u x) = S_m u x`
+for almost every `x`. For complex conjugation this says that the cut-offs of a real distribution
+are real. -/
+theorem ae_apply_lowPass_eq {L : F →L⋆[ℂ] F} {u : BesovSpace F φ s p q}
+    (hu : conjPostcompCLM L u.toDistr = u.toDistr) (m : ℕ) :
+    ∀ᵐ x, L (u.lowPass m x) = u.lowPass m x := by
+  refine (conjPostcompCLM_toTemperedDistribution_eq_self_iff L _).1 ?_
+  simp only [coe_lowPass, littlewoodPaleyLowPass_apply, map_sum,
+    ← littlewoodPaleyBlock_conjPostcompCLM, hu]
+
+end TauCeti.BesovSpace

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.NumberTheory.NumberField.AdjoinPair
 
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Bounds on the house of an algebraic number
@@ -48,6 +49,8 @@ theorem.
   the houses.
 * `NumberField.house_mul_le_of_le`, `NumberField.house_pow_le_of_le`: bounds on the houses of the
   factors of a product, or of the base of a power, bound its house.
+* `NumberField.house_finsuppProd_pow_le`: a monomial of total degree at most `d` in elements of
+  house at most `C ≥ 1` has house at most `C ^ d`.
 * `NumberField.house_pow_add_mul_mul_le`, `NumberField.house_pow_mul_add_le`,
   `NumberField.house_pow_mul_mul_pow_le`, `NumberField.house_pow_mul_sum_le`,
   `NumberField.house_pow_sum_mul_prod_le`: house bounds for products, sums (over a finite set) and
@@ -130,6 +133,18 @@ theorem house_pow_le_of_le {x : K} {X : ℝ} (hx : house x ≤ X) (n : ℕ) :
     house (x ^ n) ≤ X ^ n := by
   rw [house_pow]
   exact pow_le_pow_left₀ (house_nonneg x) hx n
+
+/-- A monomial `∏ᵢ xᵢ ^ sᵢ` of total degree at most `d` in elements of house at most `C ≥ 1` has
+house at most `C ^ d`. -/
+theorem house_finsuppProd_pow_le {ι : Type*} {x : ι → K} {C : ℝ} (hC : 1 ≤ C)
+    (hx : ∀ i, house (x i) ≤ C) {s : ι →₀ ℕ} {d : ℕ} (hs : s.degree ≤ d) :
+    house (s.prod fun i e ↦ x i ^ e) ≤ C ^ d := by
+  rw [Finsupp.prod]
+  calc house (∏ i ∈ s.support, x i ^ s i) ≤ ∏ i ∈ s.support, C ^ s i :=
+        (house_prod_le_prod_house _ _).trans <| Finset.prod_le_prod₀ (fun _ _ ↦ house_nonneg _)
+          fun i _ ↦ house_pow_le_of_le (hx i) _
+    _ = C ^ s.degree := by rw [Finset.prod_pow_eq_pow_sum, Finsupp.degree_apply]
+    _ ≤ C ^ d := pow_le_pow_right₀ hC hs
 
 /-- **Raising the exponent of a size.** If `δ ^ a * x` has house at most `H`, `a ≤ b` and `δ ≤ G`,
 then `δ ^ b * x` has house at most `G ^ (b - a) * H`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.Mat
+public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 
 /-!
@@ -29,6 +30,7 @@ this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-lin
 
 * `CategoryTheory.Mat_.smul_apply`: scalars act entrywise on matrices.
 * The instance `CategoryTheory.Linear R (Mat_ C)`.
+* The instance `Module.Finite R (M ⟶ N)` in `Mat_ C` when the Hom modules of `C` are finite.
 * The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R` and
   `(Mat_.lift F).Linear R` for an `R`-linear functor `F`.
 -/
@@ -50,6 +52,11 @@ namespace Mat_
 entrywise. -/
 instance instModuleHom (M N : Mat_ C) : Module R (M ⟶ N) :=
   inferInstanceAs <| Module R (∀ i j, M.X i ⟶ N.X j)
+
+/-- Matrices of morphisms `M ⟶ N` in `Mat_ C` form a finitely generated `R`-module when their
+entry Hom modules do: by definition they are finite families of morphisms of `C`. -/
+instance (M N : Mat_ C) [∀ i j, Module.Finite R (M.X i ⟶ N.X j)] : Module.Finite R (M ⟶ N) :=
+  inferInstanceAs <| Module.Finite R (∀ i j, M.X i ⟶ N.X j)
 
 /-- Scalars act entrywise on matrices of morphisms. -/
 @[simp]

@@ -38,6 +38,9 @@ the image of `-v`. The unstable side is the stable side for `-X`, adapted to `-f
   index `n - 1`, the stable manifold is the critical point together with two disjoint orbits.
 * `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_eq_insert_union_orbit`: at a critical point
   of index `1`, the unstable manifold is the critical point together with two disjoint orbits.
+* `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_eq_insert_orbit_union_orbit`: at a critical
+  point of index `1`, one of these two orbits can be taken to be the orbit of any given point of the
+  unstable manifold other than the critical point.
 * `TauCeti.IsAdaptedPseudoGradient.unstableSet_inter_stableSet_eq_orbit`: at a critical point of
   index `n - 1`, the trajectories from `p` form a single orbit when one of the two trajectories
   into the critical point comes from `p` and the other does not.
@@ -131,6 +134,22 @@ theorem exists_unstableSet_eq_insert_union_orbit (hf : IsMorse 𝓘(ℝ, E) f)
     Flow.orbit_reverse] at hW
   rw [hX.neg_flow hf, Flow.orbit_reverse, Flow.orbit_reverse] at hdisj
   exact ⟨y₁, y₂, h₁, h₂, hdisj, hW⟩
+
+/-- **The trajectory through a given point of a one-dimensional unstable manifold.** If the critical
+point `x` has Morse index `1`, every point `p ≠ x` of `W^u(x)` lies on one of its two trajectories:
+`W^u(x)` is `x` together with the orbit of `p` and the orbit of a point `q ≠ x` off the orbit of
+`p`. -/
+theorem exists_unstableSet_eq_insert_orbit_union_orbit (hf : IsMorse 𝓘(ℝ, E) f)
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = 1) {p : M}
+    (hp : p ∈ hX.flow.unstableSet x) (hpx : p ≠ x) :
+    ∃ q, q ≠ x ∧ p ∉ hX.flow.orbit q ∧
+      hX.flow.unstableSet x = insert x (hX.flow.orbit p ∪ hX.flow.orbit q) := by
+  obtain ⟨y₁, y₂, h₁, h₂, hdisj, hW⟩ := hX.exists_unstableSet_eq_insert_union_orbit hf hx hind
+  rw [hW] at hp
+  rcases hp.resolve_left hpx with hp₁ | hp₂
+  · exact ⟨y₂, h₂, hdisj.notMem_of_mem_left hp₁, by rw [hW, (hX.flow.orbit_eq_iff).2 hp₁]⟩
+  · exact ⟨y₁, h₁, hdisj.notMem_of_mem_right hp₂,
+      by rw [hW, (hX.flow.orbit_eq_iff).2 hp₂, union_comm]⟩
 
 /-- **A single trajectory into a critical point of index `n - 1`.** Let `x` be a critical point of
 index `n - 1`, so that `W^s(x) - {x}` consists of two trajectories. If a point `y` of `W^s(x)`

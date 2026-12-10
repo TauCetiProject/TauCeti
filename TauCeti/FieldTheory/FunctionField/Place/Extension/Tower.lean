@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.SeparableClosure
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import TauCeti.FieldTheory.SeparableDegree
 

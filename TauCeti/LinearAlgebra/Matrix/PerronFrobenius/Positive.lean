@@ -12,7 +12,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Order.GroupWithZero.Pi
 public import TauCeti.Analysis.Matrix.MulVecNorm
 public import TauCeti.LinearAlgebra.Eigenspace.Matrix
-public import TauCeti.LinearAlgebra.Matrix.MulVec
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Connected
 
 /-!

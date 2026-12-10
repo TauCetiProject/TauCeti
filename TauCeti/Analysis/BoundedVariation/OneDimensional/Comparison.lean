@@ -157,6 +157,22 @@ theorem variationMeasure_eq_comap_variation_vectorMeasure
   rw [image_preimage_eq_of_subset (f := ((↑) : Ω → ℝ)) (by simpa using hU)]
   exact (hf.totalVariationOn_eq_variation_vectorMeasure U).symm
 
+/-- The push-forward of the distributional variation measure on an open domain along its
+inclusion is the restriction to the domain of the variation of the classical derivative
+measure. -/
+theorem map_variationMeasure (hf : BoundedVariationOn f univ) (Ω : Opens ℝ) :
+    (TauCeti.variationMeasure volume Ω f).map ((↑) : Ω → ℝ) =
+      hf.vectorMeasure.variation.restrict Ω := by
+  rw [hf.variationMeasure_eq_comap_variation_vectorMeasure]
+  exact map_comap_subtypeVal Ω.isOpen.measurableSet _
+
+/-- On the whole line, the push-forward of the distributional variation measure along the
+inclusion of `⊤` is the variation of the classical derivative measure. -/
+theorem map_variationMeasure_top (hf : BoundedVariationOn f univ) :
+    (TauCeti.variationMeasure volume ⊤ f).map ((↑) : (⊤ : Opens ℝ) → ℝ) =
+      hf.vectorMeasure.variation := by
+  rw [hf.map_variationMeasure, Opens.coe_top, Measure.restrict_univ]
+
 /-- On any subset of an open domain, distributional variation is the variation of the
 classical derivative measure evaluated on its image in the real line. -/
 @[simp]

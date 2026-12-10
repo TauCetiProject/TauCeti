@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
@@ -19,7 +20,8 @@ of `G` is a group homomorphism `ψ : G →* Oˣ`, and evaluation at `ψ` is the 
 homomorphism `ψ : O[G] → O`, `∑ a_g g ↦ ∑ a_g ψ(g)` (`MonoidHom.charEval`).
 
 This file provides the lightweight character-evaluation API for ordinary group rings `O[G]`:
-its functoriality under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain`, its
+its functoriality under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain` and under
+base change of the coefficients, its
 agreement with `MonoidAlgebra.augmentation` at the trivial character, and row orthogonality on
 character sums `TauCeti.subgroupCharSum`.
 
@@ -27,6 +29,8 @@ character sums `TauCeti.subgroupCharSum`.
 
 * `MonoidHom.charEval`: evaluation `O[G] →ₐ[O] O` at a character, the `O[G]`-point
   `TauCeti.DiagonalizableGroup.point` of the diagonalizable group with values in `O`.
+* `Module.Basis.addMonoidAlgebraLift b t`: for a `ℤ`-basis `b` of an additive group `Y` and units
+  `t_j`, the character `O[Y] → O` of the additive group algebra sending `e_(b_j)` to `t_j`.
 
 ## Main results
 
@@ -34,6 +38,8 @@ character sums `TauCeti.subgroupCharSum`.
   evaluates by the augmentation.
 * `MonoidHom.charEval_comp_mapDomainAlgHom` and `MonoidHom.charEval_mapDomain`: functoriality
   of character evaluation under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain`.
+* `MonoidHom.charEval_mapAlgHom`: character evaluation commutes with base change of the
+  coefficients along `MonoidAlgebra.mapAlgHom`.
 * `MonoidHom.charEval_subgroupCharSum_of_le_ker` and
   `MonoidHom.charEval_subgroupCharSum_eq_zero`: the evaluation of a character sum over a finite
   subgroup `H`, which is `#H` or `0` (row orthogonality); the norm element `∑_{h ∈ H} h` is the
@@ -96,6 +102,20 @@ theorem charEval_mapDomain {H : Type*} [CommGroup H] (ψ : G →* Oˣ) (f : H �
     ψ.charEval (MonoidAlgebra.mapDomain f y) = (ψ.comp f).charEval y := by
   simpa only [AlgHom.comp_apply, MonoidAlgebra.mapDomainAlgHom_apply] using
     DFunLike.congr_fun (charEval_comp_mapDomainAlgHom (O := O) ψ f) y
+
+/-- Evaluation commutes with base change of the coefficients: evaluating the image of
+`x ∈ O[G]` in `A[G]` at a character `ψ : G →* Oˣ`, pushed into `Aˣ`, is the image in `A` of
+`ψ(x)`. -/
+@[simp]
+theorem charEval_mapAlgHom {A : Type*} [CommSemiring A] [Algebra O A] (ψ : G →* Oˣ)
+    (x : MonoidAlgebra O G) :
+    ((Units.map (algebraMap O A : O →* A)).comp ψ).charEval
+        (MonoidAlgebra.mapAlgHom G (Algebra.ofId O A) x) =
+      algebraMap O A (ψ.charEval x) := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g a => simp
 
 /-- The value of a character `ψ` on the character sum `∑_{h ∈ H} χ(h) h` over a finite subgroup
 `H` is `#H` when `χ ψ` is trivial on `H`. -/
@@ -163,3 +183,29 @@ theorem charEval_subgroupCharSum_one_eq_zero (ψ : G →* Oˣ) (H : Subgroup G) 
 end MonoidHom
 
 end Domain
+
+section Basis
+
+namespace Module.Basis
+
+variable {R : Type*} [CommSemiring R] {Y : Type*} [AddCommGroup Y] {κ : Type*}
+
+/-- The algebra map `R[Y] → R` sending `e_(b_j)` to the unit `t_j`, for a `ℤ`-basis `b` of `Y`:
+it sends `e_y` to the value at `y` of the extension `b.constr ℤ t` of `t` along `b`. -/
+noncomputable def addMonoidAlgebraLift (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) :
+    AddMonoidAlgebra R Y →ₐ[R] R :=
+  AddMonoidAlgebra.lift R R Y <| (Units.coeHom R).comp
+    (AddMonoidHom.toMultiplicativeLeft (b.constr ℤ fun j => Additive.ofMul (t j)).toAddMonoidHom)
+
+@[simp] theorem addMonoidAlgebraLift_single (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
+    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
+      ((Additive.toMul (b.constr ℤ (fun j => Additive.ofMul (t j)) y) : Rˣ) : R) := by
+  simp [addMonoidAlgebraLift]
+
+theorem addMonoidAlgebraLift_single_basis (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (j : κ) :
+    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single (b j) 1) = t j := by
+  rw [addMonoidAlgebraLift_single, Module.Basis.constr_basis, toMul_ofMul]
+
+end Module.Basis
+
+end Basis

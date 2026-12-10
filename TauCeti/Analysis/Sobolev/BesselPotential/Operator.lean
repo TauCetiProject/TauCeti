@@ -42,7 +42,14 @@ derivatives is `C^n` in `H^{s+1}`
 `u = (1 - Δ)⁻¹ (u - ∑ᵢ ∂_{b i} ∂_{b i} u)`. If the `Lᵖ` function of `u ∈ H^{s+1,p}(E, F)` is
 almost everywhere a `C¹` function `f`, then that of `∂_v u` is almost everywhere the classical
 derivative `x ↦ fderiv ℝ f x v`
-(`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv`).
+(`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv`). Writing
+`Δ = ∑ᵢ ∂_{b i} ∂_{b i}` along an orthonormal basis
+(`BesselPotentialSpace.laplacianCLM_eq_sum_lineDerivCLM`), if the `L²` function of
+`u ∈ H^{s+2}(E, F)` is almost everywhere a `C²` function `f`, then that of `Δu` is almost
+everywhere the classical Laplacian `Δf`
+(`BesselPotentialSpace.coeFn_inclusionLp_laplacianCLM_ae_eq_laplacian`). For every `s`, the `Lᵖ`
+function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}` is the weak derivative along `v` of the `Lᵖ` function
+`J^s u` of `u ∈ H^{s,p}` (`BesselPotentialSpace.hasWeakLineDerivOn_toLp_inclusion`).
 
 For `s ≥ 0` an element `u` of `H^{s,p}(E)` is an `Lᵖ` function, `BesselPotentialSpace.inclusionLp`.
 The second part of the file describes the operators on these functions when `u` is real-valued:
@@ -55,7 +62,8 @@ The second part of the file describes the operators on these functions when `u` 
   is almost everywhere the classical derivative `x ↦ fderiv ℝ f x v`
   (`BesselPotentialSpace.coeFn_inclusionLp_lineDerivCLM_ae_eq`);
 * if `f` is `C²` and `u ∈ H^{s+2}(E)`, then the `L²` function of `Δu` is almost everywhere the
-  classical Laplacian `Δf` (`BesselPotentialSpace.coeFn_inclusionLp_laplacianCLM_ae_eq`);
+  classical Laplacian `Δf` (`BesselPotentialSpace.coeFn_inclusionLp_laplacianCLM_ae_eq`), the
+  case `F = ℂ` of `BesselPotentialSpace.coeFn_inclusionLp_laplacianCLM_ae_eq_laplacian`;
 * if `w` has the tempered distribution `g u` for a bounded function `g` of temperate growth, then
   the `Lᵖ` function of `w` is almost everywhere `g` times that of `u`
   (`BesselPotentialSpace.coeFn_inclusionLp_ae_eq_smul_of_toDistr_eq_smulLeftCLM`).
@@ -129,6 +137,17 @@ theorem coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv (hp : 1 < p) (hp_top : p ≠
       (by simpa only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] using hu)
   simpa only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] using h₂.ae_eq h₁
 
+/-- **Derivatives of Bessel potentials.** For `1 < p < ∞` and `u ∈ H^{s+1,p}(E, F)`, the `Lᵖ`
+function `J^s ∂_v u` of `∂_v u ∈ H^{s,p}(E, F)` is the weak derivative along `v` of the `Lᵖ`
+function `J^s u` of `u ∈ H^{s,p}(E, F)`. -/
+theorem hasWeakLineDerivOn_toLp_inclusion (hp : 1 < p) (hp_top : p ≠ ∞) (v : E)
+    (u : H^{s + 1, p}(E, F)) :
+    TauCeti.HasWeakLineDerivOn volume ⊤ (inclusion (r := s) (by linarith) u).toLp
+      (lineDerivCLM hp hp_top v u).toLp v := by
+  refine TauCeti.hasWeakLineDerivOn_of_lineDerivOp_toTemperedDistribution_eq ?_
+  rw [← bessel_toDistr_eq_toLp, ← bessel_toDistr_eq_toLp, toDistr_inclusion,
+    toDistr_lineDerivCLM, lineDerivOp_besselPotential]
+
 end lineDerivCLM
 
 section laplacianCLM
@@ -148,6 +167,49 @@ def laplacianCLM (s : ℝ) : H^{s + 2}(E, F) →L[ℂ] H^{s}(E, F) :=
 theorem toDistr_laplacianCLM (s : ℝ) (u : H^{s + 2}(E, F)) :
     (laplacianCLM s u).toDistr = Δ u.toDistr := by
   simp [laplacianCLM]
+
+/-- **The Laplacian as a sum of second derivatives.** For an orthonormal basis `b` and
+`u ∈ H^{s+2}(E, F)`, `Δu = ∑ᵢ ∂_{b i} ∂_{b i} u`, where the inner derivative maps
+`H^{s+1+1} = H^{s+2}` to `H^{s+1}`. -/
+theorem laplacianCLM_eq_sum_lineDerivCLM {s : ℝ} {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (u : H^{s + 2}(E, F)) :
+    laplacianCLM s u = ∑ i, lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i)
+      (lineDerivCLM (s := s + 1) ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i)
+        (u.copy (s + 1 + 1) (by ring))) := by
+  refine ext ?_
+  rw [toDistr_sum, toDistr_laplacianCLM, TemperedDistribution.laplacian_eq_sum b]
+  simp only [toDistr_lineDerivCLM, toDistr_copy u (by ring : s + 2 = s + 1 + 1)]
+
+/-- **The classical Laplacian of elements of `H^{s+2}`.** For `s ≥ 0`, if the `L²` function of
+`u ∈ H^{s+2}(E, F)` is almost everywhere a `C²` function `f`, then the `L²` function of
+`Δu ∈ H^s(E, F)` is almost everywhere the classical Laplacian `Δf`. In particular `Δf` is square
+integrable. -/
+theorem coeFn_inclusionLp_laplacianCLM_ae_eq_laplacian {s : ℝ} (hs : 0 ≤ s) {f : E → F}
+    (hf : ContDiff ℝ 2 f) {u : H^{s + 2}(E, F)}
+    (hu : ⇑(inclusionLp (p := 2) (by linarith) u) =ᵐ[volume] f) :
+    ⇑(inclusionLp hs (laplacianCLM s u)) =ᵐ[volume] Δ f := by
+  set b := stdOrthonormalBasis ℝ E
+  set u' : H^{s + 1 + 1}(E, F) := u.copy (s + 1 + 1) (by ring)
+  set D : E → H^{s + 1}(E, F) →L[ℂ] H^{s}(E, F) :=
+    lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top
+  set D' : E → H^{s + 1 + 1}(E, F) →L[ℂ] H^{s + 1}(E, F) :=
+    lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top
+  have hu' : ⇑(inclusionLp (p := 2) (by linarith : (0 : ℝ) ≤ s + 1 + 1) u') =ᵐ[volume] f := by
+    rwa [inclusionLp_copy]
+  -- Each second derivative `∂_{b i} ∂_{b i} u` is the classical one.
+  have hd (i : _) : ⇑(inclusionLp hs (D (b i) (D' (b i) u'))) =ᵐ[volume]
+      fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ f y (b i)) x (b i) :=
+    coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv ENNReal.one_lt_two ENNReal.ofNat_ne_top hs
+      ((hf.fderiv_right le_rfl).clm_apply contDiff_const)
+      (coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv ENNReal.one_lt_two ENNReal.ofNat_ne_top
+        (by linarith) (hf.of_le one_le_two) hu' (b i)) (b i)
+  rw [laplacianCLM_eq_sum_lineDerivCLM b, map_sum]
+  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
+      fun i ↦ inclusionLp hs (D (b i) (D' (b i) u')),
+    ae_all_iff.2 hd] with x h₁ h₂
+  rw [h₁, TauCeti.laplacian_eq_sum_fderiv_fderiv_apply b
+    ((hf.fderiv_right le_rfl).differentiable one_ne_zero x)]
+  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
 
 end laplacianCLM
 
@@ -329,6 +391,30 @@ theorem eq_ofRealSobolevFunction_of_ae {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p
   inclusionLp_injective hs <| Lp.ext <|
     hw.trans (coeFn_inclusionLp_ofRealSobolevFunction hs hf).symm
 
+/-- `ofRealSobolevFunction` is additive. -/
+theorem ofRealSobolevFunction_add {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) {f g : E → ℝ}
+    (hf : f ∈ realSobolevFunctions E s p) (hg : g ∈ realSobolevFunctions E s p) :
+    ofRealSobolevFunction hs (add_mem hf hg) =
+      ofRealSobolevFunction hs hf + ofRealSobolevFunction hs hg := by
+  refine (eq_ofRealSobolevFunction_of_ae hs _ ?_).symm
+  filter_upwards [Lp.coeFn_add (inclusionLp hs (ofRealSobolevFunction hs hf))
+      (inclusionLp hs (ofRealSobolevFunction hs hg)),
+    coeFn_inclusionLp_ofRealSobolevFunction hs hf,
+    coeFn_inclusionLp_ofRealSobolevFunction hs hg] with x h h₁ h₂
+  rw [map_add, h, Pi.add_apply, h₁, h₂]
+  simp
+
+/-- `ofRealSobolevFunction` is homogeneous for real scalars. -/
+theorem ofRealSobolevFunction_smul {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) (t : ℝ)
+    {f : E → ℝ} (hf : f ∈ realSobolevFunctions E s p) :
+    ofRealSobolevFunction hs (Submodule.smul_mem _ t hf) =
+      (t : ℂ) • ofRealSobolevFunction hs hf := by
+  refine (eq_ofRealSobolevFunction_of_ae hs _ ?_).symm
+  filter_upwards [Lp.coeFn_smul (t : ℂ) (inclusionLp hs (ofRealSobolevFunction hs hf)),
+    coeFn_inclusionLp_ofRealSobolevFunction hs hf] with x h h₁
+  rw [map_smul, h, Pi.smul_apply, h₁]
+  simp
+
 /-- **Classical derivatives of real elements of `H^{s+1,p}`.** For `1 < p < ∞` and `s ≥ 0`, if the
 `Lᵖ` function of `u ∈ H^{s+1,p}(E)` is almost everywhere a real `C¹` function `f`, then the `Lᵖ`
 function of the derivative `∂_v u ∈ H^{s,p}(E)` is almost everywhere its classical derivative
@@ -349,40 +435,10 @@ integrable. -/
 theorem coeFn_inclusionLp_laplacianCLM_ae_eq {s : ℝ} (hs : 0 ≤ s) {f : E → ℝ}
     (hf : ContDiff ℝ 2 f) {u : H^{s + 2}(E)}
     (hu : ⇑(inclusionLp (by linarith) u) =ᵐ[volume] fun x ↦ (f x : ℂ)) :
-    ⇑(inclusionLp hs (laplacianCLM s u)) =ᵐ[volume] fun x ↦ (Δ f x : ℂ) := by
-  set b := stdOrthonormalBasis ℝ E
-  set u' : H^{s + 1 + 1}(E) := u.copy (s + 1 + 1) (by ring)
-  set D : E → H^{s + 1}(E) →L[ℂ] H^{s}(E) :=
-    lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top
-  set D' : E → H^{s + 1 + 1}(E) →L[ℂ] H^{s + 1}(E) :=
-    lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top
-  have hu' : ⇑(inclusionLp (by linarith) u') =ᵐ[volume] fun x ↦ (f x : ℂ) := by
-    have h : inclusionLp (by linarith : (0 : ℝ) ≤ s + 1 + 1) u' = inclusionLp (by linarith) u := by
-      rw [inclusionLp_eq_iff, toTemperedDistribution_inclusionLp]
-      exact (toDistr_copy u (by ring : s + 2 = s + 1 + 1)).symm
-    rwa [h]
-  -- Each second derivative `∂_{b i} ∂_{b i} u` is the classical one.
-  have hd (i : _) : ⇑(inclusionLp hs (D (b i) (D' (b i) u'))) =ᵐ[volume]
-      fun x ↦ (fderiv ℝ (fun y ↦ fderiv ℝ f y (b i)) x (b i) : ℂ) :=
-    coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top hs
-      ((hf.fderiv_right le_rfl).clm_apply contDiff_const)
-      (coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top (by linarith)
-        (hf.of_le one_le_two) hu' (b i)) (b i)
-  -- `Δu` is the sum of the second derivatives `∂_{b i} ∂_{b i} u`.
-  have hsum : laplacianCLM s u = ∑ i, D (b i) (D' (b i) u') := by
-    refine ext ?_
-    have hmap := map_sum (toDistrCLM E ℂ s 2) (fun i ↦ D (b i) (D' (b i) u')) Finset.univ
-    simp only [toDistrCLM_apply] at hmap
-    rw [hmap, toDistr_laplacianCLM, TemperedDistribution.laplacian_eq_sum b]
-    have hcopy : u'.toDistr = u.toDistr := toDistr_copy u (by ring)
-    simp only [D, D', toDistr_lineDerivCLM, hcopy]
-  rw [hsum, map_sum]
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-      fun i ↦ inclusionLp hs (D (b i) (D' (b i) u')),
-    ae_all_iff.2 hd] with x h₁ h₂
-  rw [h₁, TauCeti.laplacian_eq_sum_fderiv_fderiv_apply b
-    ((hf.fderiv_right le_rfl).differentiable one_ne_zero x), Complex.ofReal_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
+    ⇑(inclusionLp hs (laplacianCLM s u)) =ᵐ[volume] fun x ↦ (Δ f x : ℂ) :=
+  -- The complexification `x ↦ (f x : ℂ)` is `C²`, with Laplacian `x ↦ (Δf(x) : ℂ)`.
+  (coeFn_inclusionLp_laplacianCLM_ae_eq_laplacian hs (Complex.ofRealCLM.contDiff.comp hf)
+    hu).trans (.of_forall fun _ ↦ hf.contDiffAt.laplacian_CLM_comp_left (l := Complex.ofRealCLM))
 
 variable [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {r s : ℝ} {p : ℝ≥0∞}
   [Fact (1 ≤ p)]

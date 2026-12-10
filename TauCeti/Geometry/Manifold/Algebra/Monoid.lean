@@ -150,7 +150,7 @@ theorem coe_comp
 @[to_additive (attr := simp) /-- The identity smooth additive monoid morphism is the identity
 continuous additive monoid homomorphism. -/]
 theorem toContinuousMonoidHom_id :
-    (id (n := n) (I := I) (G := G) : G →ₜ* G) = ContinuousMonoidHom.id G :=
+    ContinuousMonoidHom.ofClass (id (n := n) (I := I) (G := G)) = ContinuousMonoidHom.id G :=
   ContinuousMonoidHom.ext fun _ ↦ rfl
 
 /-- The continuous monoid homomorphism of a composite of smooth monoid morphisms is the
@@ -163,7 +163,8 @@ theorem toContinuousMonoidHom_comp
     {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Monoid G'']
     (ψ : ContMDiffMonoidMorphism I' I'' n G' G'')
     (φ : ContMDiffMonoidMorphism I I' n G G') :
-    (ψ.comp φ : G →ₜ* G'') = (ψ : G' →ₜ* G'').comp (φ : G →ₜ* G') :=
+    ContinuousMonoidHom.ofClass (ψ.comp φ) =
+      (ContinuousMonoidHom.ofClass ψ).comp (ContinuousMonoidHom.ofClass φ) :=
   ContinuousMonoidHom.ext fun _ ↦ rfl
 
 /-- The identity smooth monoid morphism is a left unit for composition. -/

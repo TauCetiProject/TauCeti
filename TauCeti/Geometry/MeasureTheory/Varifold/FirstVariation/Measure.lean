@@ -49,6 +49,8 @@ convention.
   (`Euclidean.firstVariationExt_eq_of_eqOn`).
 * `Euclidean.firstVariationMeasure_add_le`, `Euclidean.firstVariationMeasure_smul`:
   `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` and `‖δ(cV)‖ = c ‖δV‖`.
+* `Euclidean.firstVariationMeasure_le_smul`: `‖δV‖ ≤ Λ ‖V‖` if `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every
+  `X`.
 
 ## References
 
@@ -333,5 +335,18 @@ theorem firstVariationMeasure_smul (c : ℝ≥0) (V : Measure (W × grassmannian
   · rw [firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation hV,
       firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation
         ((hasLocallyBoundedFirstVariation_smul_iff hc).not.2 hV), smul_zero]
+
+/-- **Domination of `‖δV‖` by the weight.** If `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `C¹` vector
+field `X` with compact support in `W`, then `‖δV‖ ≤ Λ ‖V‖`. -/
+theorem firstVariationMeasure_le_smul {Λ : ℝ≥0}
+    (h : ∀ X : 𝓓^{1}(W, E), ‖firstVariation V X‖ₑ ≤ Λ * ∫⁻ x : W, ‖X x‖ₑ ∂(weight V).comap (↑)) :
+    firstVariationMeasure V ≤ Λ • (weight V).comap ((↑) : W → E) := by
+  by_cases hV : IsFiniteMeasureOnCompacts V
+  · rw [firstVariationMeasure_def]
+    refine massMeasure_le_of_enorm_apply_le _ fun X ↦ ?_
+    rw [lintegral_smul_measure]
+    exact h X
+  · rw [(isStationary_of_not_isFiniteMeasureOnCompacts hV).firstVariationMeasure_eq_zero]
+    exact Measure.zero_le _
 
 end Euclidean

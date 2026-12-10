@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Analysis.Normed.Field.NatCast
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # Convergence of the logarithm series in a Banach algebra
@@ -34,9 +38,16 @@ origin.
   for `‖y - 1‖ < 1`.
 * `NormedSpace.log_hasFPowerSeriesOnBall`: the series represents `NormedSpace.log` on the
   unit ball about one.
+* `NormedSpace.analyticOnNhd_log_ball_one`: `NormedSpace.log` is analytic on `Metric.ball 1 1`.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
+* `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
+  for `‖y - 1‖ < 1`.
+* `SemiconjBy.log_right`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
+  `‖y - 1‖ < 1`.
 * `NormedSpace.isBigO_log_one_add_sub_quadratic`: `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is
   `O(‖u‖ ^ 3)` at the origin.
+* `NormedSpace.exists_log_one_add_eq_add_mul`: quadratic truncation remainder
+  `log (1 + u) = u - 2⁻¹ • (u * u) + u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2` for `‖u‖ ≤ 1 / 2`.
 -/
 
 public section
@@ -137,6 +148,57 @@ theorem isBigO_log_one_add_sub_quadratic :
   simpa only [logSeries_partialSum_three] using
     (log_hasFPowerSeriesOnBall 𝕂 A).hasFPowerSeriesAt.isBigO_sub_partialSum_pow 3
 
+/-- `log` is analytic on the open unit ball about one. -/
+theorem analyticOnNhd_log_ball_one :
+    AnalyticOnNhd 𝕂 (log : A → A) (Metric.ball 1 1) := by
+  simpa only [← ENNReal.ofReal_one, Metric.eball_ofReal] using
+    (log_hasFPowerSeriesOnBall 𝕂 A).analyticOnNhd
+
+/-- In a complete normed algebra over an `RCLike` field `𝕂`, for `‖u‖ ≤ 1 / 2`, `log (1 + u)`
+after its quadratic truncation `u - 2⁻¹ • (u * u)` factors as `u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2`. -/
+theorem exists_log_one_add_eq_add_mul {𝕂 B : Type*} [RCLike 𝕂] [NormedRing B] [NormedAlgebra 𝕂 B]
+    [CompleteSpace B] {u : B} (hu : ‖u‖ ≤ 2⁻¹) :
+    ∃ r : B, log (1 + u) = u - (2⁻¹ : 𝕂) • (u * u) + u * r ∧ ‖r‖ ≤ 2 * ‖u‖ ^ 2 := by
+  have hsub : ‖(1 + u) - 1‖ < 1 := by
+    rw [add_sub_cancel_left]
+    linarith
+  have h_log := hasSum_log_of_norm_sub_one_lt_one 𝕂 hsub
+  rw [add_sub_cancel_left] at h_log
+  have hc (k : ℕ) : ‖((-1) ^ (k + 3 + 1) / ((k + 3 : ℕ) : 𝕂))‖ ≤ 1 := by
+    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, RCLike.norm_natCast]
+    exact div_le_one_of_le₀ (by exact_mod_cast (show 1 ≤ k + 3 by omega)) (Nat.cast_nonneg _)
+  obtain ⟨r, h_eq, hr⟩ := h_log.exists_eq_sum_range_three_add_mul hc hu
+  have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : 𝕂) ^ (i + 1) / (i : 𝕂)) • u ^ i) =
+      u - (2⁻¹ : 𝕂) • (u * u) := by
+    simpa only [FormalMultilinearSeries.partialSum, logSeries_apply_eq, pow_two] using
+      logSeries_partialSum_three 𝕂 B u
+  exact ⟨r, h_sum3 ▸ h_eq, by linarith⟩
+
 end Normed
+
+/-- On the open unit ball about one, `‖log y‖ ≤ -Real.log (1 - ‖y - 1‖)`. -/
+theorem norm_log_le_neg_log_one_sub {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A] {y : A} (hy : ‖y - 1‖ < 1) :
+    ‖log y‖ ≤ -Real.log (1 - ‖y - 1‖) := by
+  have hreal := Real.hasSum_pow_div_natCast (x := ‖y - 1‖) (by rwa [abs_of_nonneg (norm_nonneg _)])
+  refine (hasSum_log_of_norm_sub_one_lt_one ℚ hy).norm_le_of_bounded hreal fun k ↦ ?_
+  rcases k with _ | k
+  · simp
+  · refine (norm_smul_le _ _).trans ?_
+    simp only [norm_div, norm_pow, norm_neg, norm_one, one_pow, ← Rat.norm_cast_real,
+      Rat.cast_natCast, Real.norm_natCast, one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_right (norm_pow_le' (y - 1) k.succ_pos) (Nat.cast_nonneg _)
+
+/-- On the open unit ball about one, `SemiconjBy a x y` passes to logarithms. -/
+theorem _root_.SemiconjBy.log_right {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A]
+    {a x y : A} (h : SemiconjBy a x y) (hx : ‖x - 1‖ < 1) (hy : ‖y - 1‖ < 1) :
+    SemiconjBy a (log x) (log y) := by
+  have hsub : SemiconjBy a (x - 1) (y - 1) := by
+    rw [SemiconjBy, mul_sub, sub_mul, mul_one, one_mul, h.eq]
+  have hL := (hasSum_log_of_norm_sub_one_lt_one ℚ hx).mul_left a
+  have hR := (hasSum_log_of_norm_sub_one_lt_one ℚ hy).mul_right a
+  exact hL.unique (hR.congr_fun fun k ↦ by
+    rw [mul_smul_comm, smul_mul_assoc, (hsub.pow_right k).eq])
 
 end NormedSpace

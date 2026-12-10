@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
+public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
+public import TauCeti.Geometry.Symplectic.Floer.ExactBubble
+
+/-!
+# The Riemann sphere: weak exactness is needed to exclude holomorphic spheres
+
+In a weakly exact symplectic manifold no sphere bubbles off a sequence of Floer cylinders, because
+a pseudoholomorphic sphere, presented by its two hemispheres in the charts `z` and `1 / z`, is
+constant (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_eq_of_disc_pair`). This file shows
+that the hypothesis of weak exactness cannot be dropped, on the Riemann sphere `OnePoint ℂ` with its
+Fubini–Study form `ω_FS` (`OnePoint.fubiniStudyForm`) and its complex structure, which `ω_FS`
+tames (`OnePoint.compatible_fubiniStudyForm`).
+
+The identity of the Riemann sphere is a nonconstant holomorphic sphere. Its hemispheres are the
+inverses of the two charts, read on the plane `ℝ × ℝ ≅ ℂ`: the inclusion `z ↦ z` of the affine
+chart and the map `w ↦ 1 / w`, `0 ↦ ∞`, of the inverted chart (`OnePoint.invChart`). Both solve
+the Cauchy–Riemann equation `∂ₜu = J ∂ₛu` everywhere, since the charts are holomorphic, and on the
+unit circle `1 / e^{2πit} = e^{-2πit}`, so their boundary loops agree with opposite orientations.
+They are not constant, so the conclusion of the disc-pair theorem fails
+(`OnePoint.not_forall_exists_forall_eq_of_disc_pair`), and therefore `ω_FS` is not weakly exact
+(`OnePoint.not_isWeaklyExact_fubiniStudyForm`).
+
+## Main results
+
+* `OnePoint.not_forall_exists_forall_eq_of_disc_pair`: the disc-pair theorem fails for the
+  Fubini–Study form and the complex structure of the Riemann sphere.
+* `OnePoint.not_isWeaklyExact_fubiniStudyForm`: the Fubini–Study form is not weakly exact.
+
+## References
+
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
+  575–611 (sphere bubbling and the asphericity hypothesis).
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Section 4.7 (bubbling of holomorphic spheres).
+-/
+
+public section
+
+noncomputable section
+
+open Complex hiding cos sin
+open TauCeti
+open Real (cos sin)
+open scoped Real
+open scoped Manifold TauCeti.ComplexManifold
+
+namespace OnePoint
+
+/-! ### The two hemispheres of the identity sphere -/
+
+/-- On the unit circle the inverted hemisphere `w ↦ 1 / w` agrees with the affine hemisphere
+`z ↦ z` with the opposite orientation: `1 / e^{2πit} = e^{-2πit}`. -/
+private theorem invChart_symm_circle (t : ℝ) :
+    invChart.symm (equivRealProdCLM.symm (cos (2 * π * t), sin (2 * π * t))) =
+      affineChart.symm (equivRealProdCLM.symm (cos (2 * π * t), -sin (2 * π * t))) := by
+  have hexp (θ : ℝ) : equivRealProdCLM.symm (cos θ, sin θ) = exp (θ * I) := by
+    simp [equivRealProdCLM_symm_apply, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
+  rw [hexp, invChart_symm_of_ne_zero (Complex.exp_ne_zero _), affineChart_symm_apply, ← exp_neg]
+  congr 1
+  apply Complex.ext <;> simp [exp_re, exp_im]
+
+/-- **The disc-pair theorem fails on the Riemann sphere.** For the Fubini–Study form and the
+complex structure of the Riemann sphere, which the form tames, the hemispheres of a holomorphic
+sphere need not be constant: the hemispheres `z ↦ z` and `w ↦ 1 / w` of the identity sphere solve
+the Cauchy–Riemann equation and have matching boundary loops, but are not constant. So the
+hypothesis of weak exactness in
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_eq_of_disc_pair` cannot be dropped. -/
+theorem not_forall_exists_forall_eq_of_disc_pair :
+    ¬ ∀ u₁ u₂ : ℝ × ℝ → OnePoint ℂ, ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) 2 u₁ →
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) 2 u₂ →
+      (∀ z : ℝ × ℝ, z.1 ^ 2 + z.2 ^ 2 < 1 →
+        mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) u₁ z stdComplexLineImag =
+          SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ) (u₁ z)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) u₁ z stdComplexLineReal)) →
+      (∀ z : ℝ × ℝ, z.1 ^ 2 + z.2 ^ 2 < 1 →
+        mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) u₂ z stdComplexLineImag =
+          SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ) (u₂ z)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) u₂ z stdComplexLineReal)) →
+      (∀ t : ℝ, u₂ (cos (2 * π * t), sin (2 * π * t)) =
+        u₁ (cos (2 * π * t), -sin (2 * π * t))) →
+      ∃ x : OnePoint ℂ, ∀ z : ℝ × ℝ, z.1 ^ 2 + z.2 ^ 2 ≤ 1 → u₁ z = x ∧ u₂ z = x := by
+  intro h
+  have he : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) 2 (equivRealProdCLM.symm : (ℝ × ℝ) → ℂ) :=
+    (equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).contMDiff
+  have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) 2
+      fun y ↦ (affineChart.symm (equivRealProdCLM.symm y) : OnePoint ℂ) := by
+    simp_rw [affineChart_symm_apply]
+    exact contMDiff_coe_real.comp he
+  obtain ⟨x, hx⟩ := h _ _ hu₁ (contMDiff_invChart_symm_real.comp he)
+    (fun _ _ ↦ mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas
+      affineChart_mem_maximalAtlas (by simp))
+    (fun _ _ ↦ mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas
+      invChart_mem_maximalAtlas (by simp))
+    invChart_symm_circle
+  -- The affine hemisphere takes the distinct values `0` and `1 / 2` on the unit disc.
+  have h₀ := (hx (0, 0) (by norm_num)).1
+  have h₁ := (hx (1 / 2, 0) (by norm_num)).1
+  simp only [affineChart_symm_apply, equivRealProdCLM_symm_apply] at h₀ h₁
+  have := coe_injective (h₀.trans h₁.symm)
+  norm_num [Complex.ext_iff] at this
+
+/-- **The Fubini–Study form is not weakly exact**: its integral over some sphere in the Riemann
+sphere is nonzero. Together with `OnePoint.not_forall_exists_forall_eq_of_disc_pair`, this shows
+that the Riemann sphere lies outside the scope of the disc-pair theorem
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_eq_of_disc_pair`. -/
+theorem not_isWeaklyExact_fubiniStudyForm : ¬ IsWeaklyExact fubiniStudyForm.val := by
+  intro hW
+  have hT := compatible_fubiniStudyForm.tames
+  have hω := hT.isNondegenerate
+  have hJ := hω.tames_iff.1 hT
+  refine not_forall_exists_forall_eq_of_disc_pair fun u₁ u₂ hu₁ hu₂ hhol₁ hhol₂ hglue ↦
+    hω.exists_forall_eq_of_disc_pair hW hu₁ hu₂ _ _ (fun z _ ↦ hJ (u₁ z)) (fun z _ ↦ hJ (u₂ z))
+      (fun z hz ↦ ?_) (fun z hz ↦ ?_) hglue
+  · simpa only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hhol₁ z hz
+  · simpa only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hhol₂ z hz
+
+end OnePoint

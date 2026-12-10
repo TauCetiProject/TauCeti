@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Coxeter.Basic
+public import TauCeti.GroupTheory.Coxeter.Matrix
 
 /-!
 # Elementary facts about Coxeter words and systems
@@ -30,6 +31,8 @@ agree.
   yet known to satisfy it, so it cannot be routed through
   `CoxeterSystem.prod_alternatingWord_eq_mul_pow`, which evaluates only the simple reflections
   themselves. The evaluations at lengths `2` and `3` are special cases.
+* `TauCeti.prod_map_braidWord_coxeterMatrixA`: distant commutation and the adjacent braid
+  relation imply all type-`A` braid-word relations for a family in any monoid.
 * `TauCeti.commute_of_prod_map_braidWord` and `TauCeti.mul_mul_eq_of_prod_map_braidWord`: a
   family satisfying the braid relation at an entry `2` or `3` of the Coxeter matrix satisfies the
   commutation or the length-three braid relation.
@@ -93,6 +96,29 @@ theorem prod_map_alternatingWord_two (f : B → N) (i i' : B) :
 theorem prod_map_alternatingWord_three (f : B → N) (i i' : B) :
     ((CoxeterSystem.alternatingWord i i' 3).map f).prod = f i' * f i * f i' := by
   simp [prod_map_alternatingWord, Nat.even_iff, mul_assoc]
+
+/-- Distant commutation and the adjacent braid relation imply the type-`A` braid-word
+relations for a family in any monoid. -/
+theorem prod_map_braidWord_coxeterMatrixA {m : ℕ} (f : Fin m → N)
+    (hcomm : ∀ {i j : Fin m},
+      (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i → f i * f j = f j * f i)
+    (hbraid : ∀ {i j : Fin m}, (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i →
+      f i * f j * f i = f j * f i * f j) (i j : Fin m) :
+    ((CoxeterSystem.braidWord (CoxeterMatrix.A m) i j).map f).prod =
+      ((CoxeterSystem.braidWord (CoxeterMatrix.A m) j i).map f).prod := by
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  have hv : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij (Fin.ext h)
+  by_cases hadj : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i
+  · rw [CoxeterSystem.braidWord, coxeterMatrixA_eq_three hadj,
+      CoxeterSystem.braidWord, coxeterMatrixA_eq_three hadj.symm,
+      prod_map_alternatingWord_three, prod_map_alternatingWord_three]
+    exact (hbraid hadj).symm
+  · have h2 : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i := by omega
+    rw [CoxeterSystem.braidWord, coxeterMatrixA_eq_two h2,
+      CoxeterSystem.braidWord, coxeterMatrixA_eq_two h2.symm,
+      prod_map_alternatingWord_two, prod_map_alternatingWord_two]
+    exact hcomm h2
 
 /-- A family satisfying the braid relation of a Coxeter matrix `M` at an entry `M i j = 2` takes
 commuting values at `i` and `j`. -/
@@ -245,6 +271,20 @@ include cs in
 every element is the product of a word in the generators, and the only such word is empty. -/
 theorem subsingleton_of_isEmpty [IsEmpty B] : Subsingleton W :=
   cs.wordProd_surjective.subsingleton
+
+/-- A Coxeter system with a unique simple reflection consists of the identity and that
+reflection. -/
+theorem univ_eq_pair_of_unique_index [Fintype W] [DecidableEq W] [Unique B] :
+    (Finset.univ : Finset W) = {1, cs.simple (default : B)} := by
+  have hmem : ∀ w : W, w = 1 ∨ w = cs.simple (default : B) := fun w =>
+    cs.simple_induction_left (p := fun v => v = 1 ∨ v = cs.simple (default : B)) w (Or.inl rfl)
+      fun v i hv => by
+        rw [Subsingleton.elim i (default : B)]
+        rcases hv with h | h
+        · exact Or.inr (by rw [h, mul_one])
+        · exact Or.inl (by rw [h, cs.simple_mul_simple_self])
+  ext w
+  simpa using hmem w
 
 /-- Two simple reflections commute when their entry of the Coxeter matrix is `2`. -/
 theorem commute_simple_of_eq_two {i i' : B} (h : M i i' = 2) :

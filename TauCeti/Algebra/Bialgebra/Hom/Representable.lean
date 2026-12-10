@@ -390,8 +390,8 @@ classified by `g` to the one classified by `g₀`. -/
 theorem homEquiv_comp_baseChangeAlgEquiv (g : HomAlgebra S (S ⊗[R] H) (S ⊗[R] G) →ₐ[S] T) :
     (homEquiv R H G T ((AlgHom.liftEquiv R S _ T).symm
         (g.comp (baseChangeAlgEquiv R H G S).toAlgHom))).comp
-        (baseChangeTowerBialgEquiv R S H T : T ⊗[S] (S ⊗[R] H) →ₐc[T] T ⊗[R] H) =
-      (baseChangeTowerBialgEquiv R S G T : T ⊗[S] (S ⊗[R] G) →ₐc[T] T ⊗[R] G).comp
+        (baseChangeTowerBialgEquiv R S H T).toBialgHom =
+      (baseChangeTowerBialgEquiv R S G T).toBialgHom.comp
         (homEquiv S _ _ T g) := by
   conv_rhs => rw [← baseChangeHomEquiv_comp_baseChangeAlgEquiv g]
   ext x

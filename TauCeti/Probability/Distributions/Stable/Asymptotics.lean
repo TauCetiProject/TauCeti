@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Stable.Approximation.Tails
 public import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.SmallJump.Limit
-import TauCeti.Probability.Moments.Tail
+import TauCeti.Probability.Moments.Tail.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import TauCeti.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.IsTensorProduct
+
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
 /-!
 # Tensor products of algebras and products
@@ -34,6 +37,8 @@ For a finite family the left distribution is `piLeft`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `TauCeti.isPushout_pi`: pointwise pushouts of finitely many algebras along a common map give a
+  pushout of the products, since base change commutes with finite products.
 * `AlgHom.sectionBaseChange_comp_evalAlgHom`: the base change of an `A`-algebra map
   `s : B k →ₐ[A] A`, composed with the projection onto `B k`, through Mathlib's
   `Algebra.TensorProduct.piRight`.
@@ -188,3 +193,31 @@ theorem sectionBaseChange_comp_evalAlgHom {A : Type*} [CommSemiring A]
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
 
 end AlgHom
+
+namespace TauCeti
+
+/-- **Pushouts commute with finite products.** If each `S'ᵢ` is the pushout `R' ⊗_R Sᵢ`, then
+`∏ S'ᵢ` is the pushout `R' ⊗_R ∏ Sᵢ`, for an algebra structure of `∏ S'ᵢ` over `∏ Sᵢ` acting
+componentwise. The scalar tower over `∏ Sᵢ` is stated for the action of the algebra
+structure, which differs syntactically from the pointwise action `Pi.smul'`. -/
+theorem isPushout_pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommSemiring R] [CommSemiring R']
+    [Algebra R R'] {S S' : ι → Type*} [∀ i, CommSemiring (S i)] [∀ i, CommSemiring (S' i)]
+    [∀ i, Algebra R (S i)]
+    [∀ i, Algebra R (S' i)] [∀ i, Algebra R' (S' i)] [∀ i, Algebra (S i) (S' i)]
+    [∀ i, IsScalarTower R (S i) (S' i)] [∀ i, IsScalarTower R R' (S' i)]
+    [Algebra (∀ i, S i) (∀ i, S' i)]
+    [@IsScalarTower R (∀ i, S i) (∀ i, S' i) Algebra.toSMul Algebra.toSMul Algebra.toSMul]
+    (hmap : ∀ x i, algebraMap (∀ i, S i) (∀ i, S' i) x i = algebraMap (S i) (S' i) (x i))
+    [∀ i, Algebra.IsPushout R (S i) R' (S' i)] :
+    Algebra.IsPushout R (∀ i, S i) R' (∀ i, S' i) := by
+  have hbc := IsBaseChange.pi (S := R')
+    (fun i ↦ (IsScalarTower.toAlgHom R (S i) (S' i)).toLinearMap)
+    fun i ↦ (Algebra.IsPushout.symm (inferInstance : Algebra.IsPushout R (S i) R' (S' i))).out
+  have heq : (IsScalarTower.toAlgHom R (∀ i, S i) (∀ i, S' i)).toLinearMap =
+      LinearMap.pi fun i ↦
+        (IsScalarTower.toAlgHom R (S i) (S' i)).toLinearMap ∘ₗ LinearMap.proj i :=
+    LinearMap.ext fun x ↦ funext (hmap x)
+  have : Algebra.IsPushout R R' (∀ i, S i) (∀ i, S' i) := ⟨heq ▸ hbc⟩
+  exact this.symm
+
+end TauCeti

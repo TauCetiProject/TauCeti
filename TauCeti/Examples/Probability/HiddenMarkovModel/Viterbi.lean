@@ -6,7 +6,6 @@ Authors: OpenAI Codex
 module
 
 public import TauCeti.Probability.HiddenMarkovModel.Viterbi
-import Mathlib.Tactic.NormNum
 
 /-!
 # Binary Viterbi scores
