@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.PruferDomain.Basic
+import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.RingTheory.Finiteness.Ideal
+import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
 import TauCeti.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Valuation.ValuationRing.Localization
@@ -26,6 +29,7 @@ every nonzero ideal with two generators is invertible.
   localizations of a Prüfer domain at prime ideals are valuation rings.
 * `TauCeti.IsPruferDomain.of_valuationRing_localization`: if the localization at every maximal
   ideal is a valuation ring, then `R` is a Prüfer domain.
+* `TauCeti.IsPruferDomain.isIntegrallyClosed`: a Prüfer domain is integrally closed.
 * `TauCeti.isPruferDomain_iff_isUnit_span_pair`: it suffices that every nonzero ideal with two
   generators is invertible.
 * `TauCeti.isPruferDomain_tfae_valuationRing_localization`: `R` is a Prüfer domain exactly when
@@ -90,6 +94,12 @@ theorem IsPruferDomain.of_valuationRing_localization
         refine h0 (eq_bot_iff.2 fun x hx => ?_)
         exact (Ideal.mem_bot).2 ((mul_eq_zero.1 (zero_dvd_iff.1 (hdvd x hx))).resolve_left hs0)
       exact ⟨s, hs, I.algebraMap_mem_coeIdeal_mul_inv_of_dvd ha ha0 hdvd⟩
+
+/-- A Prüfer domain is integrally closed: its localizations at maximal ideals are valuation rings,
+which are integrally closed. -/
+instance (priority := 100) IsPruferDomain.isIntegrallyClosed [IsPruferDomain R] :
+    IsIntegrallyClosed R :=
+  IsIntegrallyClosed.of_localization_maximal fun _ _ _ ↦ inferInstance
 
 variable (R)
 

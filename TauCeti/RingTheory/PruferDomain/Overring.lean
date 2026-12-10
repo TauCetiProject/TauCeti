@@ -8,9 +8,7 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.PruferDomain.Basic
-import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
 import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.PruferDomain.Localization
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
@@ -37,7 +35,6 @@ is a valuation ring by Kaplansky's criterion (`ValuationRing.of_isAlgebraic`).
 
 ## Main statements
 
-* `TauCeti.IsPruferDomain.isIntegrallyClosed`: a Prüfer domain is integrally closed.
 * `TauCeti.isPruferDomain_tfae_overring`: `R` is a Prüfer domain exactly when every overring of
   `R` is a Prüfer domain, exactly when every overring of `R` is integrally closed.
 * `TauCeti.IsPruferDomain.of_isAlgebraic`: an integrally closed domain that is algebraic over a
@@ -48,6 +45,7 @@ is a valuation ring by Kaplansky's criterion (`ValuationRing.of_isAlgebraic`).
 ## References
 
 * F. Gotti, *Ideal theory and Prüfer domains: Prüfer domains II*, lecture notes, MIT,
+  [author's page](https://math.mit.edu/~fgotti/docs/Courses/B.%20Ideal%20Theory/15.%20Prufer%20Domains%20II/Prufer%20Domains%20II.pdf):
   Proposition 4 and Theorems 7 and 9.
 -/
 
@@ -56,12 +54,6 @@ public section
 namespace TauCeti
 
 variable {R : Type*} [CommRing R] [IsDomain R]
-
-/-- A Prüfer domain is integrally closed: its localizations at maximal ideals are valuation rings,
-which are integrally closed. -/
-instance (priority := 100) IsPruferDomain.isIntegrallyClosed [IsPruferDomain R] :
-    IsIntegrallyClosed R :=
-  IsIntegrallyClosed.of_localization_maximal fun _ _ _ ↦ inferInstance
 
 variable (R) in
 /-- **Overrings of Prüfer domains.** The following are equivalent for a domain `R` with fraction
