@@ -16,7 +16,8 @@ import TauCeti.Topology.Instances.Matrix.Prod
 Let `E` be a CM field with infinite adeles `E_∞`, finite adeles `𝔸_f` and adeles
 `𝔸 = E_∞ × 𝔸_f`, let `s` be a sign vector, and let `G(s) = G_∞(s) × G_f` be the adelic unitary
 group, where `G_∞(s) = U(diag s)(E_∞)` and `G_f = U(1_n)(𝔸_f)`. This file proves that
-`g ↦` (the adelic matrix of `g`) is a closed embedding of `G(s)` in `M_n(𝔸)`.
+`g ↦` (the adelic matrix of `g`) is a closed embedding of `G(s)` in `M_n(𝔸)`, and so is
+`g ↦ (g_∞, g_f)` in `M_n(E_∞) × M_n(𝔸_f)`.
 
 This identifies the topology of `G(s)` with the subspace topology of the matrices. Each factor
 `GL_n(R)` of `GL_n(E_∞) × GL_n(𝔸_f)` gets its topology from the pair of matrices `(g, g⁻¹)` in
@@ -33,6 +34,8 @@ forward matrix, so only `g` itself matters.
 
 * `TauCeti.adelicUnitaryGroup.isClosedEmbedding_toAdeleMatrix`: the adelic matrix is a closed
   embedding.
+* `TauCeti.adelicUnitaryGroup.isClosedEmbedding_matrix_prod`: so is the pair of the matrices of
+  the two components, in `M_n(E_∞) × M_n(𝔸_f)`.
 
 ## References
 
@@ -131,6 +134,24 @@ theorem adelicUnitaryGroup.isClosedEmbedding_toAdeleMatrix (s : ι → ℤˣ) :
   exact (Matrix.prodHomeomorph _ _ _ _).symm.isClosedEmbedding.comp
     (((unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).prodMap hf).comp
       (Homeomorph.Set.prod _ _).isClosedEmbedding)
+
+/-- The pair of the matrices of the two components embeds `G(s)` as a closed subset of
+`M_n(E_∞) × M_n(𝔸_f)`. -/
+theorem adelicUnitaryGroup.isClosedEmbedding_matrix_prod (s : ι → ℤˣ) :
+    IsClosedEmbedding fun g : adelicUnitaryGroup E s ↦
+      (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)),
+        ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E])) := by
+  -- it is the adelic matrix followed by the splitting of `M_n(𝔸)`
+  have h : (fun g : adelicUnitaryGroup E s ↦
+      (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)),
+        ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]))) =
+      Matrix.prodHomeomorph ι ι _ _ ∘ adelicUnitaryGroup.toAdeleMatrix E s :=
+    funext fun g ↦ by
+      rw [Function.comp_apply, Matrix.prodHomeomorph_apply]
+      exact Prod.ext (Matrix.ext fun i j ↦ by simp) (Matrix.ext fun i j ↦ by simp)
+  rw [h]
+  exact (Matrix.prodHomeomorph _ _ _ _).isClosedEmbedding.comp
+    (adelicUnitaryGroup.isClosedEmbedding_toAdeleMatrix s)
 
 /-- The adelic matrix `G(s) → M_n(𝔸)` is continuous. -/
 @[fun_prop]
