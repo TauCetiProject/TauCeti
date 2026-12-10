@@ -60,20 +60,31 @@ open Filter MeasureTheory Set
 
 namespace TauCeti.Probability
 
+/-- The confinement term of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+private theorem exists_le_logarithmicConfinement_sq_div_two :
+    ∃ b : ℝ, ∀ x, b ≤ logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2) x := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement
+    (by fun_prop : Continuous fun x : ℝ ↦ x ^ 2 / 2).lowerSemicontinuous
+    tendsto_logarithmicConfinement_sq_div_two
+  exact ⟨b, fun x ↦ hb (mem_range_self x)⟩
+
+/-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
+private theorem exists_le_logarithmicEnergyKernel_sq_div_two :
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z := by
+  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
+  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel hb⟩
+
 /-- **The logarithmic energy of the semicircle law.** For the quadratic potential `x ^ 2 / 2`
 the weighted logarithmic energy of the standard semicircle law is `3 / 4`. -/
 theorem logarithmicEnergy_semicircleReal_zero_one :
     logarithmicEnergy (fun x : ℝ ↦ x ^ 2 / 2) (semicircleReal 0 1).toProbabilityMeasure =
       ((3 / 4 : ℝ) : EReal) := by
-  have hV : Continuous fun x : ℝ ↦ x ^ 2 / 2 := by fun_prop
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous
-    tendsto_logarithmicConfinement_sq_div_two
+  obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel_sq_div_two
   have := nullSingletonClass_semicircleReal 0 (v := 1) one_pos
   have hne : ∀ᵐ z ∂(semicircleReal 0 1).prod (semicircleReal 0 1), z.1 ≠ z.2 :=
     (measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero measurable_id)).mono
       fun _ hz h ↦ hz h.symm
-  have hval := logarithmicEnergy_eq_integral_sub (semicircleReal 0 1).toProbabilityMeasure
-    (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x))
+  have hval := logarithmicEnergy_eq_integral_sub (semicircleReal 0 1).toProbabilityMeasure ha
     ((integrable_pow_semicircleReal 0 1 2).div_const 2)
     (integrable_log_abs_sub_prod_semicircleReal 0 1) hne
   rw [hval]
@@ -86,11 +97,9 @@ theorem logarithmicEnergy_semicircleReal_zero_one :
 theorem integrable_sq_of_logarithmicEnergy_sq_div_two_ne_top {μ : ProbabilityMeasure ℝ}
     (hμ : logarithmicEnergy (fun x : ℝ ↦ x ^ 2 / 2) μ ≠ ⊤) :
     Integrable (fun x : ℝ ↦ x ^ 2) μ.toMeasure := by
-  have hV : Continuous fun x : ℝ ↦ x ^ 2 / 2 := by fun_prop
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous
-    tendsto_logarithmicConfinement_sq_div_two
-  have hconf := integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top hV.measurable
-    (fun x ↦ hb (mem_range_self x)) hμ
+  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
+  have hconf := integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top
+    (by fun_prop : Measurable fun x : ℝ ↦ x ^ 2 / 2) hb hμ
   refine ((hconf.const_mul 8).add (integrable_const 16)).mono' (by fun_prop)
     (Eventually.of_forall fun x ↦ ?_)
   have hlog : Real.log (1 + |x|) ≤ |x| := by
@@ -105,27 +114,26 @@ private theorem exists_logarithmicEnergy_sq_div_two_eq {μ : ProbabilityMeasure 
     (hμ : logarithmicEnergy (fun x : ℝ ↦ x ^ 2 / 2) μ ≠ ⊤) :
     ∃ r : ℝ, logarithmicEnergy (fun x : ℝ ↦ x ^ 2 / 2) μ = r ∧ 3 / 4 ≤ r ∧
       (r = 3 / 4 → μ.toMeasure = semicircleReal 0 1) := by
-  have hV : Continuous fun x : ℝ ↦ x ^ 2 / 2 := by fun_prop
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous
-    tendsto_logarithmicConfinement_sq_div_two
-  have ha := coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)
+  obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel_sq_div_two
   have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
   have := nullSingletonClass_semicircleReal 0 (v := 1) one_pos
   have hsq := integrable_sq_of_logarithmicEnergy_sq_div_two_ne_top hμ
   have hμμ := integrable_log_abs_sub_of_logarithmicEnergy_ne_top ha (hsq.div_const 2) hμ
-  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
-    rw [ProbabilityMeasure.toMeasure_prod]
-    exact (measure_eq_zero_iff_ae_notMem.mp
-      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
-  have hE := logarithmicEnergy_eq_integral_sub μ ha (hsq.div_const 2) hμμ hne
+  have hE := logarithmicEnergy_eq_integral_sub μ ha (hsq.div_const 2) hμμ
+    (ae_fst_ne_snd_of_logarithmicEnergy_ne_top hμ)
   rw [ProbabilityMeasure.toMeasure_prod] at hμμ hE
-  -- The pair logarithm is integrable against `σ ⊗ μ` for the semicircle law `σ`.
+  -- The pair logarithm is integrable against `σ ⊗ μ` for the semicircle law `σ`; both laws have
+  -- a first moment, `|x| ≤ x ^ 2 + 1` for `μ`.
+  have hid : Integrable (fun x : ℝ ↦ x) μ.toMeasure :=
+    (hsq.add (integrable_const 1)).mono' (by fun_prop) (Eventually.of_forall fun x ↦ by
+      simp only [Pi.add_apply, Real.norm_eq_abs]
+      nlinarith [sq_abs x, sq_nonneg (|x| - 1)])
   have hσμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|)
       ((semicircleReal 0 1).prod μ.toMeasure) :=
     Measure.integrable_log_abs_sub_prod_of_le_smul_volume ENNReal.ofReal_ne_top
       (semicircleReal_le_smul_volume 0 one_pos)
-      (integrable_log_one_add_abs (integrable_pow_semicircleReal 0 1 2))
-      (integrable_log_one_add_abs hsq)
+      (integrable_log_one_add_abs (by simpa using integrable_pow_semicircleReal 0 1 1))
+      (integrable_log_one_add_abs hid)
   -- The effective potential of `σ` bounds the mixed energy by the second moment of `μ`.
   have hpot : ∫ z, Real.log |z.1 - z.2| ∂(semicircleReal 0 1).prod μ.toMeasure ≤
       ∫ y, (y ^ 2 / 4 - 1 / 2) ∂μ.toMeasure := by

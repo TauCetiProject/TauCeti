@@ -136,15 +136,15 @@ theorem integrable_log_abs_sub_of_le_smul_volume_restrict (μ : Measure ℝ) (x 
 
 /-- The logarithmic interaction `(x, y) ↦ log |x - y|` is integrable against `μ ⊗ ν` when `μ` is
 dominated by a finite multiple of Lebesgue measure and both finite measures integrate
-`log (1 + |x|)`. The positive part of the logarithm is controlled by
-`|x - y| ≤ (1 + |x|) (1 + |y|)`, and its negative part, after integrating out the first coordinate,
-by the Lebesgue integral of the negative part of `log |t|`. -/
+`log (1 + |x|)`. -/
 theorem integrable_log_abs_sub_prod_of_le_smul_volume {μ ν : Measure ℝ} [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] {c : ℝ≥0∞} (hc : c ≠ ∞) (hμ : μ ≤ c • volume)
     (hμlog : Integrable (fun x ↦ Real.log (1 + |x|)) μ)
     (hνlog : Integrable (fun y ↦ Real.log (1 + |y|)) ν) :
     Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν) := by
-  -- The negative part of the logarithm, supported on `[-1, 1]`, is Lebesgue integrable.
+  -- The positive part of the logarithm is controlled by `|x - y| ≤ (1 + |x|) (1 + |y|)`, and its
+  -- negative part, after integrating out the first coordinate, by the Lebesgue integral of the
+  -- negative part of `log |t|`, which is supported on `[-1, 1]` and Lebesgue integrable.
   set g : ℝ → ℝ := (Icc (-1 : ℝ) 1).indicator fun t ↦ |Real.log (|t|)|
   have hgm : Measurable g :=
     (by fun_prop : Measurable fun t : ℝ ↦ |Real.log (|t|)|).indicator measurableSet_Icc
