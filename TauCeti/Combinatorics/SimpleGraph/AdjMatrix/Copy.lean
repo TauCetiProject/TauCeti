@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 public import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Monotonicity of the index under copies
