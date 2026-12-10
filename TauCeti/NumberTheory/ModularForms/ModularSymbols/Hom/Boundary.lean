@@ -92,6 +92,30 @@ theorem apply_mapGL_smul {ψ : OnePoint ℚ → V} (hψ : ψ ∈ bsymb ρ) (γ :
     ψ (mapGL ℚ (γ : SL(2, ℤ)) • c) = ρ γ (ψ c) :=
   hψ γ c
 
+variable (ρ)
+
+/-- Boundary symbols are equivariant maps for the cusp action and the coefficient action. -/
+def bsymbEquivMulActionHom :
+    letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
+    letI : MulAction Γ V := MulAction.compHom V ρ
+    bsymb ρ ≃ (OnePoint ℚ →[Γ] V) := by
+  letI : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
+  letI : MulAction Γ V := MulAction.compHom V ρ
+  exact
+    { toFun := fun ψ ↦ ⟨ψ.val, fun g x ↦ by
+        simpa only [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
+          Module.End.smul_def, id_eq] using apply_mapGL_smul ψ.property g x⟩
+      invFun := fun f ↦ ⟨f, mem_bsymb_iff.mpr fun g x ↦ by
+        simpa only [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
+          Module.End.smul_def, id_eq] using map_smul f g x⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+
+@[simp]
+theorem bsymbEquivMulActionHom_apply (ψ : bsymb ρ) (x : OnePoint ℚ) :
+    bsymbEquivMulActionHom ρ ψ x = ψ.val x :=
+  (rfl)
+
 end AddCommMonoid
 
 /-! ### Restriction of functions on the cusps to degree-zero divisors -/

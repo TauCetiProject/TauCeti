@@ -281,49 +281,6 @@ theorem MulAction.image_fixedPoints_of_bijective {f : X → Y} (hf : Function.Bi
 
 end FixedPoints
 
-/-- An equivariant map `f : X →[G] Z` lifts along an equivariant map `π : Y →[G] Z` exactly when
-every point `x` of `X` has a point over `f x` whose stabilizer contains the stabilizer of `x`. -/
-theorem _root_.MulActionHom.exists_comp_eq_iff {Z : Type*} [MulAction G Z] (π : Y →[G] Z)
-    (f : X →[G] Z) : (∃ f' : X →[G] Y, π.comp f' = f) ↔
-      ∀ x : X, ∃ y : Y, stabilizer G x ≤ stabilizer G y ∧ π y = f x := by
-  refine ⟨fun ⟨f', hf'⟩ x => ⟨f' x, fun g hg => ?_, by rw [← hf', MulActionHom.comp_apply]⟩,
-    fun h => ?_⟩
-  · rw [mem_stabilizer_iff, ← map_smul f', mem_stabilizer_iff.mp hg]
-  choose w hw hπw using h
-  -- `r x` is the chosen representative of the orbit of `x`, and `c x • r x = x`.
-  let r : X → X := fun x => (Quotient.mk (orbitRel G X) x).out
-  have hr (x : X) : ∃ g : G, g • r x = x := by
-    obtain ⟨g, hg⟩ := mem_orbit_iff.mp (orbitRel_apply.mp (Quotient.mk_out (s := orbitRel G X) x))
-    exact ⟨g⁻¹, inv_smul_eq_iff.mpr hg.symm⟩
-  choose c hc using hr
-  have hr_smul (g : G) (x : X) : r (g • x) = r x :=
-    congrArg Quotient.out (Quotient.sound (orbitRel_apply.mpr (mem_orbit x g)))
-  refine ⟨{ toFun := fun x => c x • w (r x), map_smul' := fun g x => ?_ }, ?_⟩
-  · -- The two choices of a group element carrying `r x` to `g • x` differ by a stabilizer
-    -- element.
-    have h1 : c (g • x) • r x = g • x := by simpa only [hr_smul] using hc (g • x)
-    have key : (g * c x)⁻¹ * c (g • x) ∈ stabilizer G (r x) := by
-      rw [mem_stabilizer_iff, mul_smul, h1, mul_inv_rev, mul_smul, inv_smul_smul, inv_smul_eq_iff,
-        hc]
-    have hfix := mem_stabilizer_iff.mp (hw (r x) key)
-    rw [mul_smul, inv_smul_eq_iff] at hfix
-    -- `MulActionHom` states equivariance for the identity of `G`, written `id g`.
-    change c (g • x) • w (r (g • x)) = g • c x • w (r x)
-    rw [hr_smul, hfix, mul_smul]
-  · ext x
-    -- Unfold the coercion of the map just built to its defining formula.
-    change π (c x • w (r x)) = f x
-    rw [map_smul, hπw, ← map_smul, hc]
-
-/-- There is an equivariant map `X →[G] Y` exactly when the stabilizer of every point of `X` is
-contained in the stabilizer of some point of `Y`. -/
-theorem MulAction.nonempty_mulActionHom_iff :
-    Nonempty (X →[G] Y) ↔ ∀ x : X, ∃ y : Y, stabilizer G x ≤ stabilizer G y := by
-  -- An equivariant map to `Y` is the same as a lift of the map from `X` to the point.
-  have h := (MulActionHom.toPUnit.{0} Y (@id G)).exists_comp_eq_iff (MulActionHom.toPUnit X id)
-  exact ⟨fun ⟨f⟩ x => (h.mp ⟨f, MulActionHom.ext fun _ => rfl⟩ x).imp fun _ => And.left,
-    fun h' => (h.mpr fun x => (h' x).imp fun _ hy => ⟨hy, rfl⟩).nonempty⟩
-
 end TauCeti
 
 namespace MulActionHom
@@ -411,6 +368,45 @@ end MulActionHom
 namespace TauCeti
 
 variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
+
+/-- An equivariant map `f : X →[G] Z` lifts along an equivariant map `π : Y →[G] Z` exactly when
+every point `x` of `X` has a point over `f x` whose stabilizer contains the stabilizer of `x`. -/
+theorem _root_.MulActionHom.exists_comp_eq_iff {Z : Type*} [MulAction G Z] (π : Y →[G] Z)
+    (f : X →[G] Z) : (∃ f' : X →[G] Y, π.comp f' = f) ↔
+      ∀ x : X, ∃ y : Y, stabilizer G x ≤ stabilizer G y ∧ π y = f x := by
+  refine ⟨fun ⟨f', hf'⟩ x => ⟨f' x, fun g hg => ?_, by rw [← hf', MulActionHom.comp_apply]⟩,
+    fun h => ?_⟩
+  · rw [mem_stabilizer_iff, ← map_smul f', mem_stabilizer_iff.mp hg]
+  choose w hw hπw using h
+  let c : orbitRel.Quotient G X → X := Quotient.out
+  have hcover : ∀ x : X, ∃ (g : G) (q : orbitRel.Quotient G X), g • c q = x := by
+    intro x
+    obtain ⟨g, hg⟩ := mem_orbit_iff.mp
+      (orbitRel_apply.mp (Quotient.mk_out (s := orbitRel G X) x))
+    exact ⟨g⁻¹, ⟦x⟧, inv_smul_eq_iff.mpr hg.symm⟩
+  have hsep : ∀ (g : G) (q r : orbitRel.Quotient G X), g • c q = c r → q = r := by
+    intro g q r h
+    calc
+      q = Quotient.mk'' (c q) := q.out_eq.symm
+      _ = Quotient.mk'' (c r) := Quotient.sound ⟨g⁻¹, inv_smul_eq_iff.mpr h.symm⟩
+      _ = r := r.out_eq
+  obtain ⟨f', hf'⟩ := MulActionHom.evalFixedPoints_surjective c hcover hsep
+    (fun q ↦ ⟨w (c q), fun g ↦ mem_stabilizer_iff.mp (hw (c q) g.property)⟩)
+  refine ⟨f', MulActionHom.evalFixedPoints_injective c hcover ?_⟩
+  funext q
+  apply Subtype.ext
+  have hval : f' (c q) = w (c q) := by
+    simpa only [MulActionHom.coe_evalFixedPoints] using congrArg (fun v ↦ (v q : Y)) hf'
+  simp only [MulActionHom.coe_evalFixedPoints, MulActionHom.comp_apply, hval, hπw]
+
+/-- There is an equivariant map `X →[G] Y` exactly when the stabilizer of every point of `X` is
+contained in the stabilizer of some point of `Y`. -/
+theorem MulAction.nonempty_mulActionHom_iff :
+    Nonempty (X →[G] Y) ↔ ∀ x : X, ∃ y : Y, stabilizer G x ≤ stabilizer G y := by
+  -- An equivariant map to `Y` is the same as a lift of the map from `X` to the point.
+  have h := (MulActionHom.toPUnit.{0} Y (@id G)).exists_comp_eq_iff (MulActionHom.toPUnit X id)
+  exact ⟨fun ⟨f⟩ x => (h.mp ⟨f, MulActionHom.ext fun _ => rfl⟩ x).imp fun _ => And.left,
+    fun h' => (h.mpr fun x => (h' x).imp fun _ hy => ⟨hy, rfl⟩).nonempty⟩
 
 section EquivariantPerm
 
