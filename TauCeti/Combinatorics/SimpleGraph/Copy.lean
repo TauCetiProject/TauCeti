@@ -48,7 +48,8 @@ avoiding `s`.
 
 * `SimpleGraph.Copy.map_neighborFinset_subset` and `SimpleGraph.Copy.sum_neighborFinset_comp_le`:
   neighbours map to neighbours along a copy, and the resulting bound on neighbour sums of a
-  weight that is nonnegative at the extra neighbours.
+  weight that is nonnegative at the extra neighbours; `SimpleGraph.Copy.sum_neighborFinset_comp_lt`
+  makes it strict when the weight is positive at one extra neighbour.
 * `SimpleGraph.Copy.extendByZero_apply_apply`: along the copy, the extension is the original
   family on edges of `H` and zero elsewhere.
 * `SimpleGraph.Copy.extendByZero_ne_zero_iff`: the extension is nonzero at an ordered pair of
@@ -97,6 +98,19 @@ theorem sum_neighborFinset_comp_le [AddCommMonoid M] [Preorder M] [AddLeftMono M
     (ha0 : ∀ w ∈ G.neighborFinset (f x), w ∉ (H.neighborFinset x).map f.toEmbedding → 0 ≤ a w) :
     ∑ y ∈ H.neighborFinset x, a (f y) ≤ ∑ w ∈ G.neighborFinset (f x), a w := by
   have h := Finset.sum_le_sum_of_subset_of_nonneg (f.map_neighborFinset_subset x) ha0
+  rwa [Finset.sum_map] at h
+
+/-- Along a copy `f`, a weight on `G` that is nonnegative at the neighbours of `f x` outside the
+image of those of `x`, and positive at one such neighbour `w`, sums to strictly more over the
+neighbours of `f x` than over the images of the neighbours of `x`. -/
+theorem sum_neighborFinset_comp_lt [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedCancelAddMonoid M] (f : H.Copy G) {a : V → M} {x : W} {w : V}
+    [Fintype (G.neighborSet (f x))] [Fintype (H.neighborSet x)]
+    (hw : w ∈ G.neighborFinset (f x)) (hw' : w ∉ (H.neighborFinset x).map f.toEmbedding)
+    (hwpos : 0 < a w)
+    (ha0 : ∀ v ∈ G.neighborFinset (f x), v ∉ (H.neighborFinset x).map f.toEmbedding → 0 ≤ a v) :
+    ∑ y ∈ H.neighborFinset x, a (f y) < ∑ v ∈ G.neighborFinset (f x), a v := by
+  have h := Finset.sum_lt_sum_of_subset (f.map_neighborFinset_subset x) hw hw' hwpos ha0
   rwa [Finset.sum_map] at h
 
 end neighborFinset

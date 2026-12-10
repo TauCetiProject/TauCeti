@@ -526,9 +526,8 @@ theorem Copy.exists_iso_of_sum_le_two_mul [Nonempty V] (f : Copy G H) (hH : H.Pr
   have hnbr (v : V) : ∀ y ∈ H.neighborFinset (f v), ∃ u ∈ G.neighborFinset v, f u = y := by
     intro y hy
     by_contra hy'
-    have hlt := sum_lt_sum_of_subset (f.map_neighborFinset_subset v) hy
-      (by rwa [mem_map, hcoe]) (hpos y) fun z _ _ ↦ ha0 z
-    rw [sum_map, hcoe] at hlt
+    have hlt := f.sum_neighborFinset_comp_lt hy (by rwa [mem_map, hcoe]) (hpos y)
+      fun z _ _ ↦ ha0 z
     have h₁ : ∑ w, δ w * ∑ u ∈ G.neighborFinset w, a (f u) <
         ∑ w, δ w * ∑ y ∈ H.neighborFinset (f w), a y :=
       sum_lt_sum
