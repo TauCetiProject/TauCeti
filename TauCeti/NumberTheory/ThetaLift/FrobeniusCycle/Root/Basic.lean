@@ -56,9 +56,6 @@ namespace FrobeniusCycle
 
 variable {W : Type*} [CommRing W] [IsLocalRing W] {R : Type*} [CommRing R] {N k : ℕ}
 
-private theorem cast_q_pos (T : FrobeniusCycle W R N) : (0 : ℝ) < T.q :=
-  Nat.cast_pos.2 (zero_lt_one.trans T.one_lt_q)
-
 /-! ### A root and a letter -/
 
 /-- A root `(a, a')` of `GL_k` and a letter `i`, the data at which a defect is measured. -/
@@ -370,7 +367,7 @@ theorem HasBoundedIncrements.sub_mem_Icc (hc : D.HasBoundedIncrements c) (s : ZM
   hc s
 
 theorem q_mul_slope : T.q * D.slope c = c (D.varY D.letter) - c (D.varX D.letter) := by
-  rw [slope_def, mul_div_cancel₀ _ T.cast_q_pos.ne']
+  rw [slope_def, mul_div_cancel₀ _ (T.cast_q_pos (S := ℝ)).ne']
 
 theorem HasBoundedIncrements.slope_pos (hc : D.HasBoundedIncrements c) : 0 < D.slope c := by
   rw [slope_def]

@@ -14,8 +14,9 @@ import TauCeti.Data.ZMod.Periodic
 
 The weight on generic matrix variables is a row charge at one distinguished copy and a scaled
 row-minus-column charge at the other copies. In an entry of a product of entrywise Frobenius
-powers, the weight of a path telescopes. When the path crosses the distinguished copy, only the
-potential at that crossing and the initial and final potentials survive. For cofactors the final
+powers, the weight of a path of at most `N` steps telescopes. The path reaches the distinguished
+copy precisely when `t = (s - i).val` is less than the path length `m`, and only the potential at
+that crossing and the initial and final potentials survive. For cofactors the final
 potentials sum to the negative of the deleted row's potential. This explains the opposite sign
 of the defect at the odd letters. The offset `ℓ` both normalises the weights by `P ^ ℓ` and
 sets the comparison letter `i + ℓ` for the defect weight when `i` is the distinguished copy.
@@ -54,6 +55,16 @@ theorem copyEntryWeight_of_ne (ρ : ι → ℝ) {i j : ZMod N} (hji : j ≠ i) (
       ((T.P : ℝ) ^ (j - i).val / T.q * (ρ a - ρ b)) / (T.P : ℝ) ^ ℓ := by
   simp [copyEntryWeight, hji]
 
+private theorem val_sub_natCast_of_lt {x : ZMod N} {d : ℕ} (hd : d < N) :
+    (x - (d : ZMod N)).val = if d ≤ x.val then x.val - d else N + x.val - d := by
+  have : NeZero N := ⟨(Nat.zero_lt_of_lt hd).ne'⟩
+  rw [ZMod.val_sub_eq_ite, ZMod.val_natCast_of_lt hd]
+
+private theorem sub_natCast_eq_zero_iff {x : ZMod N} {d : ℕ} (hd : d < N) :
+    x - (d : ZMod N) = 0 ↔ x.val = d := by
+  have : NeZero N := ⟨(Nat.zero_lt_of_lt hd).ne'⟩
+  rw [sub_eq_zero, ← (ZMod.val_injective N).eq_iff, ZMod.val_natCast_of_lt hd]
+
 /-- One step contributes the change of a potential, with one correction when it is at the
 reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. -/
 private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ)
@@ -65,19 +76,16 @@ private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ
       (if t < d + 1 then H else L) * ρ a - (if t < d then H else L) * ρ b +
         if d = t then L * ρ b else 0 := by
   dsimp only
-  have := T.neZero
-  let t := (s - i).val
-  have hP : (T.P : ℝ) ≠ 0 := by exact_mod_cast T.P_pos.ne'
+  set t := (s - i).val
+  have hP : (T.P : ℝ) ≠ 0 := (T.cast_P_pos (S := ℝ)).ne'
   have hv : (s - (d : ZMod N) - i).val = if d ≤ t then t - d else N + t - d := by
-    rw [sub_right_comm, ZMod.val_sub_eq_ite, ZMod.val_natCast_of_lt hd]
+    rw [sub_right_comm, val_sub_natCast_of_lt hd]
   have heq : s - (d : ZMod N) = i ↔ d = t := by
-    rw [← sub_eq_zero, ← ZMod.val_eq_zero, hv]
-    have : t < N := ZMod.val_lt _
-    split_ifs <;> omega
+    rw [← sub_eq_zero, sub_right_comm, sub_natCast_eq_zero_iff hd, eq_comm]
   rcases lt_trichotomy d t with h | h | h
-  · rw [T.copyEntryWeight_of_ne ρ (mt heq.mp h.ne), hv]
-    rw [ite_eq_left h.le, ite_eq_right (by omega : ¬ t < d + 1), ite_eq_right h.not_gt,
-      ite_eq_right h.ne]
+  · have hstep : ¬ t < d + 1 := Nat.not_lt.mpr h
+    simp only [T.copyEntryWeight_of_ne ρ (mt heq.mp h.ne), hv, h.le, hstep, h.not_gt, h.ne,
+      ite_true, ite_false]
     have he : d + (t - d) = t := Nat.add_sub_of_le h.le
     calc
       _ = ((T.P : ℝ) ^ (d + (t - d)) / T.q * (ρ a - ρ b)) / (T.P : ℝ) ^ ℓ := by
@@ -85,12 +93,11 @@ private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ
       _ = _ := by rw [he]; ring
   · subst d
     rw [heq.mpr rfl, T.copyEntryWeight_self]
-    dsimp only [t]
     simp only [lt_add_iff_pos_right, zero_lt_one, ite_true, lt_irrefl, ite_false]
     ring
-  · rw [T.copyEntryWeight_of_ne ρ (mt heq.mp h.ne'), hv]
-    rw [ite_eq_right h.not_ge, ite_eq_left (by omega : t < d + 1),
-      ite_eq_left h, ite_eq_right h.ne']
+  · have hstep : t < d + 1 := Nat.lt_succ_of_lt h
+    simp only [T.copyEntryWeight_of_ne ρ (mt heq.mp h.ne'), hv, h.not_ge, hstep, h, h.ne',
+      ite_true, ite_false]
     have he : d + (N + t - d) = N + t := by omega
     calc
       _ = ((T.P : ℝ) ^ (d + (N + t - d)) / T.q * (ρ a - ρ b)) / (T.P : ℝ) ^ ℓ := by
@@ -119,11 +126,11 @@ theorem copyPathWeight_zero (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ) (u : �
     T.copyPathWeight ρ i s ℓ 0 u = 0 := by
   simp [copyPathWeight_def]
 
-/-- The exact weight of a path of length `m` in the ordered product at letter `s`, read from the
-rightmost factor. If `t = (s - i).val` lies in the path, the row potential at the final vertex
-has coefficient `P ^ t / P ^ ℓ`; otherwise its coefficient is `L = P ^ t / P ^ ℓ / q`. The
-remaining difference subtracts `L` times the initial charge and adds `L` times the charge at
-vertex `t` only when the path reaches the distinguished copy. -/
+/-- The exact weight of a path of length `m ≤ N` in the ordered product at letter `s`, read from
+the rightmost factor. If `t = (s - i).val` satisfies `t < m`, the path reaches the distinguished
+copy and the final row potential has coefficient `P ^ t / P ^ ℓ`; otherwise its coefficient is
+`L = P ^ t / P ^ ℓ / q`. The remaining difference subtracts `L` times the initial charge and
+adds `L` times the charge at vertex `t` only when `t < m`. -/
 theorem copyPathWeight_eq (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ) {m : ℕ} (hm : m ≤ N)
     (u : ℕ → ι) :
     let t := (s - i).val
@@ -146,8 +153,10 @@ theorem copyPathWeight_eq (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ) {m : ℕ}
       rw [sum_add_distrib, sum_range_sub, sum_ite_eq']
       simp [F, t, H, L]
 
-/-- The weight of a Frobenius product path differs from its final row potential by at most
-`2 / (5 P ^ ℓ)` when all row charges have absolute value at most one. -/
+/-- For a Frobenius product path of length `m ≤ N`, the weight differs from its final row
+potential by at most `2 / (5 P ^ ℓ)` when all row charges have absolute value at most one.
+The final coefficient is `H` if the path reaches the distinguished copy (`t < m`), and `L`
+otherwise, as in `copyPathWeight_eq`. -/
 theorem abs_copyPathWeight_sub_le (ρ : ι → ℝ) (hρ : ∀ a, |ρ a| ≤ 1)
     (i s : ZMod N) (ℓ : ℕ) {m : ℕ} (hm : m ≤ N) (u : ℕ → ι) :
     let t := (s - i).val
@@ -159,8 +168,8 @@ theorem abs_copyPathWeight_sub_le (ρ : ι → ℝ) (hρ : ∀ a, |ρ a| ≤ 1)
   rw [T.copyPathWeight_eq ρ i s ℓ hm]
   let L := (T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q
   have hL : 0 ≤ L := by dsimp [L]; positivity
-  have hP : (0 : ℝ) < T.P := by exact_mod_cast T.P_pos
-  have hq : (0 : ℝ) < T.q := by exact_mod_cast (zero_lt_one.trans T.one_lt_q)
+  have hP : (0 : ℝ) < T.P := T.cast_P_pos
+  have hq : (0 : ℝ) < T.q := T.cast_q_pos
   have hsmall : L ≤ 1 / (5 * (T.P : ℝ) ^ ℓ) := by
     have hb : (5 : ℝ) * (T.P : ℝ) ^ (s - i).val ≤ T.q := by
       exact_mod_cast T.five_mul_P_pow_le_q (s - i)
@@ -192,35 +201,34 @@ private theorem copyRowPotential_eq (i s : ZMod N) {ℓ : ℕ} (hℓ : ℓ < N) 
         else (s - (i + (ℓ : ZMod N))).val) / T.q := by
   dsimp only
   have := T.neZero
-  let t := (s - i).val
-  let z := s - (i + (ℓ : ZMod N))
+  set t := (s - i).val
+  set z := s - (i + (ℓ : ZMod N))
   have hv : z.val = if ℓ ≤ t then t - ℓ else N + t - ℓ := by
     dsimp only [z]
-    rw [sub_add_eq_sub_sub, ZMod.val_sub_eq_ite, ZMod.val_natCast_of_lt hℓ]
+    rw [sub_add_eq_sub_sub, val_sub_natCast_of_lt hℓ]
   have hz : z = 0 ↔ t = ℓ := by
-    rw [← ZMod.val_eq_zero, hv]
-    split_ifs <;> omega
-  have hP : (T.P : ℝ) ≠ 0 := by exact_mod_cast T.P_pos.ne'
+    dsimp only [z]
+    rw [sub_add_eq_sub_sub, sub_natCast_eq_zero_iff hℓ]
+  have hP : (T.P : ℝ) ≠ 0 := (T.cast_P_pos (S := ℝ)).ne'
   have hshift : s - 1 - (i + (ℓ : ZMod N)) = z - 1 := sub_right_comm ..
   rw [hshift, ZMod.one_add_val_sub_one]
   rcases lt_trichotomy t ℓ with h | h | h
-  · have hm : (s - i).val < ℓ + (if deep then 1 else 0) :=
+  · have hm : t < ℓ + (if deep then 1 else 0) :=
       h.trans_le (Nat.le_add_right ..)
     have he : N + t - ℓ + ℓ = t + N := by omega
     have hpow : (T.P : ℝ) ^ t * (T.P : ℝ) ^ N = (T.P : ℝ) ^ (N + t - ℓ) * (T.P : ℝ) ^ ℓ := by
       rw [← pow_add, ← pow_add, he]
-    rw [hv, ite_eq_right h.not_ge, ite_eq_right (mt hz.mp h.ne), ite_self, ite_eq_left hm,
-      T.natCast_q]
+    have hz' : z ≠ 0 := mt hz.mp h.ne
+    simp only [hv, h.not_ge, hz', hm, ite_true, ite_false, ite_self, T.natCast_q]
     exact (div_eq_div_iff (pow_ne_zero _ hP) (pow_ne_zero _ hP)).2 hpow
-  · rw [hv, ite_eq_left h.ge, Nat.sub_eq_zero_of_le h.le, ite_eq_left (hz.mpr h)]
-    dsimp only [t] at h
-    rw [h, div_self (pow_ne_zero _ hP)]
-    cases deep <;> simp [T.natCast_q, hP]
-  · have hm : ¬ (s - i).val < ℓ + (if deep then 1 else 0) :=
+  · have hz' : z = 0 := hz.mpr h
+    cases deep <;> simp [hz', h, T.natCast_q, hP]
+  · have hm : ¬ t < ℓ + (if deep then 1 else 0) :=
       not_lt_of_ge ((Nat.add_le_add_left (ite_le_one le_rfl zero_le_one) ℓ).trans h)
     have hpow : (T.P : ℝ) ^ t = (T.P : ℝ) ^ (t - ℓ) * (T.P : ℝ) ^ ℓ := by
       rw [← pow_add, Nat.sub_add_cancel h.le]
-    rw [hv, ite_eq_left h.le, ite_eq_right (mt hz.mp h.ne'), ite_self, ite_eq_right hm]
+    have hz' : z ≠ 0 := mt hz.mp h.ne'
+    simp only [hv, h.le, hz', hm, ite_true, ite_false, ite_self]
     exact congrArg (fun x : ℝ ↦ x / T.q) ((div_eq_iff (pow_ne_zero _ hP)).2 hpow)
 
 /-- After applying the parity sign to the final row charge, the resulting potential equals
@@ -239,11 +247,8 @@ theorem ite_mul_ite_eq_div_mul_defectWeight {k : ℕ} {a a' : Fin k} (haa' : a <
   have hdeep := T.copyRowPotential_eq i s hℓ true
   simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hshallow
   simp only [ite_true, Nat.lt_succ_iff] at hdeep
-  have hq : (T.q : ℝ) - 1 ≠ 0 := by
-    have : (1 : ℝ) < T.q := by exact_mod_cast T.one_lt_q
-    exact (sub_pos.mpr this).ne'
   have hcancel (x : ℝ) : ((T.q : ℝ) - 1) / T.q * (x / ((T.q : ℝ) - 1)) = x / T.q := by
-    rw [div_mul_div_comm, mul_comm _ x, mul_div_mul_right _ _ hq]
+    rw [div_mul_div_comm, mul_comm _ x, mul_div_mul_right _ _ T.q_sub_one_pos.ne']
   by_cases hb' : b = a'
   · subst b
     cases hs : T.isEven s
@@ -276,7 +281,7 @@ private theorem abs_copyPathWeight_sub_ite_mul_le {k : ℕ} (a a' b : Fin k) (i 
 
 /-- At an even letter, a path ending in row `b` of length `ℓ` (`ℓ + 1` if `b` is deep at `s`)
 has weight within `2 / (5 P ^ ℓ)` of the scaled defect weight of that variable at `i + ℓ`. -/
-theorem abs_copyPathWeight_sub_defectWeight_le {k : ℕ} {a a' : Fin k} (haa' : a < a')
+theorem abs_copyPathWeight_sub_mul_defectWeight_le {k : ℕ} {a a' : Fin k} (haa' : a < a')
     (i s : ZMod N) (hs : T.isEven s = true) {ℓ : ℕ} (hℓ : ℓ < N) (b : Fin k) (u : ℕ → Fin k)
     (hu : u (ℓ + (if T.IsDeep a'.val (b, s) then 1 else 0)) = b) :
     let ρ : Fin k → ℝ := Pi.single a' 1 - Pi.single a 1
@@ -293,7 +298,7 @@ theorem abs_copyPathWeight_sub_defectWeight_le {k : ℕ} {a a' : Fin k} (haa' : 
 /-- At an odd letter, a cofactor term uses one path ending in each row other than `b`, all of
 the length chosen for row `b`. Its weight is centered at the scaled defect of `b` rather than
 its negative: the charges of the surviving rows sum to the opposite of the deleted charge. -/
-theorem abs_sum_copyPathWeight_sub_defectWeight_le {k : ℕ} {a a' : Fin k} (haa' : a < a')
+theorem abs_sum_copyPathWeight_sub_mul_defectWeight_le {k : ℕ} {a a' : Fin k} (haa' : a < a')
     (i s : ZMod N) (hs : T.isEven s = false) {ℓ : ℕ} (hℓ : ℓ < N) (b : Fin k)
     (u : Fin k → ℕ → Fin k)
     (hu : ∀ j ≠ b, u j (ℓ + (if T.IsDeep a'.val (b, s) then 1 else 0)) = j) :

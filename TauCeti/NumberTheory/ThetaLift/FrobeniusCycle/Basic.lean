@@ -208,6 +208,16 @@ theorem one_lt_q : 1 < T.q := by
   have := T.five_le_q
   omega
 
+/-- `P` remains positive after casting to a nontrivial ordered semiring. -/
+theorem cast_P_pos {S : Type*} [Semiring S] [PartialOrder S] [IsOrderedRing S] [Nontrivial S] :
+    (0 : S) < T.P :=
+  Nat.cast_pos.mpr T.P_pos
+
+/-- `q` remains positive after casting to a nontrivial ordered semiring. -/
+theorem cast_q_pos {S : Type*} [Semiring S] [PartialOrder S] [IsOrderedRing S] [Nontrivial S] :
+    (0 : S) < T.q :=
+  Nat.cast_pos.mpr (zero_lt_one.trans T.one_lt_q)
+
 /-- For every letter `s`, read in `{0, …, N - 1}`, one has `5 P ^ s ≤ q`. -/
 theorem five_mul_P_pow_le_q (s : ZMod N) : 5 * T.P ^ s.val ≤ T.q := by
   have := T.neZero
@@ -476,7 +486,7 @@ theorem negIndex_eq_posIndex_iff {a a' : Fin k} {s : ZMod N} :
   exacts [Iff.rfl, eq_comm]
 
 /-- The denominator `q - 1` of the defect weights is positive. -/
-private theorem q_sub_one_pos : 0 < (T.q : ℝ) - 1 := by
+theorem q_sub_one_pos : 0 < (T.q : ℝ) - 1 := by
   have := T.one_lt_q
   rw [sub_pos]
   exact_mod_cast this
