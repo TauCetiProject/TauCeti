@@ -7,13 +7,12 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Admissible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeSum
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RemainingJetSize
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # The main amount on admissible theta-lift data
@@ -109,7 +108,6 @@ theorem le_mainAmount :
     ((Nat.mul_le_mul_left 2 D.chainLength_le_cutoff).trans (hr.trans (Nat.le_add_right _ _)))
   have hF := (P.totient_le_constantBound vacuumBound).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
-  have hm : (x : ℝ) ≤ ((2 : ℝ) ^ D.e) ^ 2 := by exact_mod_cast D.chainLength_sq_mem.1
   have hc : 2 * log (D.b : ℝ) ≤ log ((D.p₀ : ℝ) * D.p₁ /
       P.jetScale (P.hostField (22 * D.e))) := by
     linarith only [D.log_auxiliaryLevel_div_jetScale_mem_Icc.1, log_natCast_nonneg D.b]
@@ -119,7 +117,7 @@ theorem le_mainAmount :
     (subset_univ _) D.x_le_x₁_and_x₁_le_b.1
     ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b) hl hsep D.four_mul_log_x₁_le_log_b hc
     D.towerDeg_le (by rw [card_univ, ZMod.card_units_eq_totient, P.totient_q₁, mul_comm]) hF
-    (by exact_mod_cast hm) hk
+    (by exact_mod_cast D.chainLength_sq_mem.1) hk
   -- The generic weight `κ` is `D.cutoffWeight`.
   rw [← D.cutoffWeight_eq_ite] at h
   rw [mainAmount_eq_rank_mul_directionAmount]
