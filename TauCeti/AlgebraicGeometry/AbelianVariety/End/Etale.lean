@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Ramification
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
+import TauCeti.AlgebraicGeometry.GroupScheme.InfinitesimalPoints.ZPow
 
 /-!
 # Prime-to-characteristic multiplication on abelian varieties
