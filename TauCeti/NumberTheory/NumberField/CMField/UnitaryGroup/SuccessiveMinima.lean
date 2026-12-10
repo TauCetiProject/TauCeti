@@ -37,18 +37,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
-/-- The real dimension `[E : ℚ] · k` of the Euclidean space of a frame of any signs is at least two
-once it is positive, since a CM field has degree at least two. -/
-theorem two_le_finrank_euclideanSpace {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-    (h : 0 < finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))) :
-    2 ≤ finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
-  rw [V.finrank_euclideanSpace_eq_finrank_mul_card] at h ⊢
-  have hd : 2 ≤ finrank ℚ E := by
-    have hp : 0 < finrank ℚ E := finrank_pos
-    rw [IsTotallyComplex.finrank E] at hp ⊢
-    omega
-  exact hd.trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_mul_pos_left h))
-
 /-- For a full lattice in a definite Hermitian space over a CM field, every squared Euclidean
 minimum in trace coordinates is at most `[E : ℚ] * k² * (|disc E|² * q) ^ (1 / [E : ℚ])`,
 where `k` is the Hermitian rank and `q = [Lᵛ : L ∩ Lᵛ]`. In the integral case `q = [Lᵛ : L]`. -/

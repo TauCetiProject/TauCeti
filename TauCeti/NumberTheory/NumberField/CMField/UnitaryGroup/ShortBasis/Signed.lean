@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
 /-!
 # Covering and short bases for frames of any signs
@@ -116,9 +115,8 @@ theorem exists_mem_lattice_norm_sub_archCoords_le (hN : N ≠ 0)
   have hmin := V.firstMinimum_pos
   rcases isEmpty_or_nonempty ι with hι | hι
   · refine ⟨0, zero_mem _, ?_⟩
-    simp only [Fintype.card_eq_zero, Nat.cast_zero, mul_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, zero_mul, zero_div, norm_le_zero_iff]
-    exact Subsingleton.elim _ _
+    rw [Subsingleton.elim u (V.archCoords 0), sub_self, norm_zero]
+    positivity
   set A := (V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)
   have hdim := V.finrank_euclideanSpace_eq_finrank_mul_card
   have hm : 0 < finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by

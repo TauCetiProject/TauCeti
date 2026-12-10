@@ -362,6 +362,19 @@ theorem finrank_euclideanSpace_eq_finrank_mul_card :
     Module.finrank_pi_fintype]
   simp [mul_comm]
 
+include V in
+/-- The real dimension `[E : ℚ] · k` of the Euclidean space of a frame is at least two once it is
+positive, since a CM field has degree at least two. -/
+theorem two_le_finrank_euclideanSpace
+    (h : 0 < finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))) :
+    2 ≤ finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card] at h ⊢
+  have hd : 2 ≤ finrank ℚ E := by
+    have hp : 0 < finrank ℚ E := finrank_pos
+    rw [IsTotallyComplex.finrank E] at hp ⊢
+    omega
+  exact hd.trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_mul_pos_left h))
+
 /-- In trace coordinates a full rational lattice is the integer span of a real basis. -/
 theorem map_traceCoords_eq_span_basis {L : Submodule ℤ (ι → E)} [L.IsFullLattice ℚ]
     {κ : Type*} [Fintype κ] (b : Basis κ ℤ L) :
