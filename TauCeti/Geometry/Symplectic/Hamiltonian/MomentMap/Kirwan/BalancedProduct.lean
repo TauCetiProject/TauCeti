@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusAction
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Theorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Transverse
 
 /-!
 # The principal cross-section: `G ×_T Y ≅ μ₊⁻¹(C°)`
@@ -31,7 +31,9 @@ product `G ×_T Y` with `M` through the action map `[g, y] ↦ g • y`
   differential at `[1, y]` is `(ξ, v) ↦ ξ_M(y) + v` on `𝔤 × T_y Y`. The orbit directions
   `𝔪 · y` form a symplectic subspace whose `σ`-orthogonal is `T_y Y`, so the differential is onto;
   and `dim 𝔤 = dim t + dim 𝔪` (`TauCeti.IsRootPlaneDecomposition.isCompl_iSup`) makes the
-  dimensions of `G ×_T Y` and `M` agree.
+  dimensions of `G ×_T Y` and `M` agree. This is the case `K = T`, `S = 𝔪` of
+  `isLocalDiffeomorph_liftRightTranslation_crossSection` in the namespace
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 * **On the principal part it is injective.** Every point of `Y` has `μ(y) = B p` with `p` regular,
   but `p` need not lie in `C°` itself: it lies in some open Weyl chamber, and the Weyl group moves
   it to `C°`. The points with `p ∈ C°` form an open subset `Y₊` of `Y`
@@ -267,53 +269,25 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection
   have hα := ne_zero_of_forall_apply_ne_zero hX
   have hreg := hD.forall_surjective_dualRestrict_comp_differential_of_chamberMap h hT hB hsep hF
     ht hX hσn U hUc
-  let _ := h.crossSectionChartedSpace hreg hn
-  have := h.isManifold_crossSection hreg hn
   let _ := hD.crossSectionMulAction hB hsep ht hα h.apply_smul U hU
-  have := hD.contMDiffSMul_crossSection h hB hsep ht hα U hU hreg hn
-    (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (I' := 𝓘(ℝ, ET)) (n := ∞) T)
   have : IsClosed (T : Set G) := hT.isTorus.isClosed
-  let _ := rightTranslationChartedSpace T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}
-    I 𝓘(ℝ, Fin n → ℝ) ET
-  set ι := hD.crossSectionSubtypeVal hB hsep ht hα h.apply_smul U hU
-  have hι : ContMDiff 𝓘(ℝ, Fin n → ℝ) I' ∞ ι := by
-    rw [coe_crossSectionSubtypeVal]
-    exact h.contMDiff_coe_crossSection hreg hn
-  intro q
-  induction q using induction_on_toRightTranslation with
-  | h g z => ?_
-  have hc := h.momentCocycle_eq_zero z
-  -- At `z`, `μ z = B p` with `p` regular, so the Kirillov form of `μ z` is nondegenerate on `𝔪`.
+  -- At each point `z`, `μ z = B p` with `p` regular, so the Kirillov form of `μ z` is
+  -- nondegenerate on `𝔪`.
   have hS := hD.forall_eq_zero_of_forall_apply_lie_eq_zero
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) (q := (· ∈ U))
     (fun x hx hxμ ↦ hD.exists_eq_and_forall_apply_ne_zero_of_chamberMap hT hB hsep hF ht hX
-      (hUc x hx) hxμ) z z.property.1 z.property.2
-  -- The dimensions: `dim 𝔤 = dim t + dim 𝔪`, and `dim Y = dim M - dim 𝔪` with `dim 𝔪 ≤ dim M`.
-  have hdim : finrank ℝ E + finrank ℝ (Fin n → ℝ) = finrank ℝ E' + finrank ℝ ET := by
+      (hUc x hx) hxμ)
+  -- The dimensions: `dim 𝔤 = dim t + dim 𝔪`.
+  have hdim : finrank ℝ ET + finrank ℝ (⨆ i, F i : Submodule ℝ (GroupLieAlgebra I G)) =
+      finrank ℝ E := by
     have hg := Submodule.finrank_add_eq_of_isCompl
       (hD.isCompl_iSup (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hα)
-    have hK := hσn.finrank_orthogonal_map_eval_add_finrank hc hS
     have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (I := I) (1 : G)
-    rw [Module.finrank_fin_fun]
     omega
-  -- The differential at `(1, z)` is `(ξ, v) ↦ ξ_M(z) + v`, and `T_z M = 𝔪 · z ⊕ T_z Y`.
-  have hsurj : Surjective (mfderiv (I.prod 𝓘(ℝ, Fin n → ℝ)) I'
-      (fun p : G × {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} ↦ p.1 • ι p.2) (1, z)) := by
-    intro (w : TangentSpace I' (z : M))
-    have hw : w ∈
-        (⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z) ⊔
-          (hσn.symplecticFormAt z).orthogonal
-            ((⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z)) :=
-      Submodule.eq_top_iff'.mp (hσn.isCompl_map_eval hc hS).sup_eq_top w
-    obtain ⟨_, ⟨ξ, -, rfl⟩, _, hv, hw⟩ := Submodule.mem_sup.mp hw
-    rw [← h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσn z] at hv
-    obtain ⟨v, rfl⟩ := hv
-    refine ⟨(ξ, v), (mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)) ξ v).trans ?_⟩
-    -- `ι` is `Subtype.val`; the tangent spaces `T_{1 • z} M` and `T_z M` are both the model space.
-    rw [← hw, InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
-      coe_crossSectionSubtypeVal, ContinuousLinearMap.coe_coe]
-    rfl
-  exact isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one hι hsurj hdim g
+  exact h.isLocalDiffeomorph_liftRightTranslation_crossSection hσn hreg hn
+    (hD.contMDiffSMul_crossSection h hB hsep ht hα U hU hreg hn
+      (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (I' := 𝓘(ℝ, ET)) (n := ∞) T))
+    _ (coe_crossSectionSubtypeVal ..) (fun z ↦ hS z z.property.1 z.property.2) hdim
 
 include hσn in
 /-- **The principal cross-section: `G ×_T Y₊ ≅ G • Y₊`.** Let `U` be a `T`-invariant open set on

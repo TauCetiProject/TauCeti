@@ -477,10 +477,10 @@ theorem loopChainMap_morseContinuationCocycle_ν (x : criticalPoints 𝓘(ℝ, E
     (y : criticalPoints 𝓘(ℝ, E') f₁) :
     loopChainMap R g' hg'
         ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
-          T).ν x y) =
+          (θ.comp φ) (fun _ ↦ rfl) T).ν x y) =
       (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ (θ := g'.comp θ)
         (comp_apply_criticalPoints_eq (θ := θ.comp φ) hθφ g' hg')
-        (comp_apply_criticalPoints_eq hθ g' hg') T).ν x y := by
+        (comp_apply_criticalPoints_eq hθ g' hg') ((g'.comp θ).comp φ) (fun _ ↦ rfl) T).ν x y := by
   rw [morseContinuationCocycle_ν, morseContinuationCocycle_ν, loopChainMap_cubicalChainSumMap,
     hX₀.morseContinuationEvaluation_comp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ g' hg']
 

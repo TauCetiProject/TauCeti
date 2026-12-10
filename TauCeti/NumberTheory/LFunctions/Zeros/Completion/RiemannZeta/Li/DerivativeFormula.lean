@@ -108,24 +108,9 @@ private theorem one_sub_div_sub_one_pow_eq (N : ℕ) {ρ : ℂ} (hρ : ρ ≠ 1)
     1 - (ρ / (ρ - 1)) ^ (N + 1) =
       (N + 1) * (1 / (1 - ρ)) + ∑ k ∈ range N, ((N + 1).choose (k + 1 + 1) / (k + 1)! : ℂ) *
         ((-1) ^ (k + 1) * (k + 1)! / (1 - ρ) ^ (k + 1 + 1)) := by
-  have h1 : (1 : ℂ) - ρ ≠ 0 := sub_ne_zero.mpr hρ.symm
-  set u : ℂ := 1 / (1 - ρ)
-  have hρu : ρ / (ρ - 1) = -u + 1 := by
-    simp only [u]
-    field_simp [sub_ne_zero.mpr hρ]
-    ring
-  have hterm : ∀ k ∈ range N, ((N + 1).choose (k + 1 + 1) / (k + 1)! : ℂ) *
-      ((-1) ^ (k + 1) * (k + 1)! / (1 - ρ) ^ (k + 1 + 1)) =
-        -((-u) ^ (k + 1 + 1) * 1 ^ (N + 1 - (k + 1 + 1)) * (N + 1).choose (k + 1 + 1)) := by
-    intro k _
-    have hk : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (k + 1).factorial_ne_zero
-    simp only [u, one_pow, mul_one, neg_pow (1 / (1 - ρ)), one_div_pow]
-    field_simp
-    ring
-  rw [hρu, add_pow, sum_range_succ', sum_range_succ', sum_congr rfl hterm, sum_neg_distrib]
-  simp only [zero_add, Nat.choose_zero_right, Nat.choose_one_right]
-  push_cast
-  ring
+  rw [← liTestFunction_one_sub (N + 1) hρ, liTestFunction_eq_sum_range, sum_range_succ',
+    add_comm]
+  simp
 
 /-- The real parts of the zero contributions: summed over the zeros, they give the real part of
 the Leibniz sum `∑_{k=0}^{N} C(N + 1, k + 1) (ξ'/ξ)⁽ᵏ⁾(1)/k!`. -/

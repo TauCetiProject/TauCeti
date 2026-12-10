@@ -21,6 +21,11 @@ bialgebra of `TauCeti.MatrixMonoid.coordinateBialgebra`. See J. A. Green,
 
 Conversely, every coordinate function on `GLₙ` becomes polynomial after multiplication by a power
 of the determinant (`TauCeti.GeneralLinear.exists_mul_det_genericMatrix_pow_eq`).
+
+For this inclusion the bundled coordinate algebra of `GLₙ` is an algebra over the bundled
+polynomial coordinates (`TauCeti.GeneralLinear.polynomialCoordinateAlgebra`), and it is their
+localization away from the determinant
+(`TauCeti.GeneralLinear.isLocalization_away_polynomialCoordinateAlgebra`).
 -/
 
 public section
@@ -121,5 +126,58 @@ theorem exists_mul_det_genericMatrix_pow_eq (f : coordinateHopfAlgebra R n) :
   refine ⟨m, p, ?_⟩
   rw [hgen, ← AlgHom.map_det]
   simpa using congr(coordinateHopfAlgebraAlgEquiv R n $hmp)
+
+/-! ### The coordinate algebra of `GLₙ` as an algebra over the polynomial coordinates -/
+
+/-- The algebra structure of the coordinate Hopf algebra of `GLₙ` over the coordinate bialgebra
+of the matrix monoid, given by the inclusion of polynomial coordinates. It is a definition and
+not an instance: use it as a local instance where `O(GLₙ)` is studied as an `O(Matₙ)`-algebra. -/
+@[implicit_reducible]
+noncomputable def polynomialCoordinateAlgebra :
+    Algebra (MatrixMonoid.coordinateBialgebra R (Fin n)) (coordinateHopfAlgebra R n) :=
+  (polynomialCoordinateBialgHom R n : MatrixMonoid.coordinateBialgebra R (Fin n) →ₐ[R]
+    coordinateHopfAlgebra R n).toRingHom.toAlgebra
+
+attribute [local instance] polynomialCoordinateAlgebra
+
+/-- The structure map of `TauCeti.GeneralLinear.polynomialCoordinateAlgebra` is the inclusion of
+polynomial coordinates. -/
+@[simp]
+theorem algebraMap_polynomialCoordinateAlgebra (a : MatrixMonoid.coordinateBialgebra R (Fin n)) :
+    algebraMap (MatrixMonoid.coordinateBialgebra R (Fin n)) (coordinateHopfAlgebra R n) a =
+      polynomialCoordinateBialgHom R n a :=
+  (rfl)
+
+/-- The structure maps of `R → O(Matₙ) → O(GLₙ)` are compatible. -/
+theorem isScalarTower_polynomialCoordinateAlgebra :
+    IsScalarTower R (MatrixMonoid.coordinateBialgebra R (Fin n)) (coordinateHopfAlgebra R n) :=
+  IsScalarTower.of_algHom (polynomialCoordinateBialgHom R n :
+    MatrixMonoid.coordinateBialgebra R (Fin n) →ₐ[R] coordinateHopfAlgebra R n)
+
+/-- **`O(GLₙ)` is the localization of `O(Matₙ)` away from the determinant**, for the bundled
+coordinate algebras and the inclusion of polynomial coordinates. -/
+theorem isLocalization_away_polynomialCoordinateAlgebra :
+    IsLocalization.Away
+      (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
+        (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)))
+      (coordinateHopfAlgebra R n) := by
+  refine (isLocalization_iff _ _).mpr ⟨?_, fun z ↦ ?_, fun {x y} h ↦ ⟨1, ?_⟩⟩
+  · intro s
+    obtain ⟨m, hm⟩ := (Submonoid.mem_powers_iff _ _).mp s.property
+    rw [algebraMap_polynomialCoordinateAlgebra, ← hm, ← map_pow,
+      polynomialCoordinateBialgHom_apply, coordinateRingMap_apply, map_pow]
+    exact ((IsLocalization.Away.algebraMap_isUnit _).pow m).map (coordinateHopfAlgebraAlgEquiv R n)
+  · obtain ⟨m, p, hp⟩ := IsLocalization.Away.surj
+      (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))
+      ((coordinateHopfAlgebraAlgEquiv R n).symm z)
+    refine ⟨(MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) p,
+      ⟨_, pow_mem (Submonoid.mem_powers _) m⟩), ?_⟩
+    simp only [algebraMap_polynomialCoordinateAlgebra]
+    rw [← map_pow,
+      polynomialCoordinateBialgHom_apply, polynomialCoordinateBialgHom_apply,
+      coordinateRingMap_apply, coordinateRingMap_apply, ← hp, map_mul, AlgEquiv.apply_symm_apply,
+      map_pow]
+  · rw [algebraMap_polynomialCoordinateAlgebra, algebraMap_polynomialCoordinateAlgebra] at h
+    rw [polynomialCoordinateBialgHom_injective R n h]
 
 end TauCeti.GeneralLinear

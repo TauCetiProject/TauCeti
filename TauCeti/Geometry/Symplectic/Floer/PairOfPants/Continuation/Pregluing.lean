@@ -40,7 +40,13 @@ pre-glued pair of pants, which is `u` below the height `R - 1` and `v(s - 2R, t)
 * If `D_u` and `D_v` have bounded right inverses, then so does the linearized operator `D_{w_R}`
   of the datum with the neck at `2R`, for every large `R`, with a bound independent of `R`
   (`exists_eventually_exists_rightInverse_continuationNecks_preglueEnd`, in the namespace
-  `TauCeti.SymplecticForm`).
+  `TauCeti.SymplecticForm`). The same holds on `W^{1,p}`, `2 ≤ p < ∞`, for the realizations
+  `D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric and
+  `D_v : W^{1,p}(ℝ × S¹) → Lᵖ`
+  (`exists_eventually_exists_rightInverse_floerConformalW1pOperator_continuationNecks_preglueEnd`,
+  in the namespace `TauCeti.SymplecticForm`); for `p > 2` these are the right inverses that the
+  Newton iteration of gluing takes as its hypothesis
+  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Pregluing.Gluing`).
 * If `D_u` and `D_v` are Fredholm, then so is `D_{w_R}` for every large `R`, and
   `ind D_{w_R} = ind D_u + ind D_v`
   (`eventually_isFredholm_and_index_floerConformalSobolevOperator_continuationNecks_preglueEnd`, in
@@ -262,11 +268,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_continuationNecks_pr
         (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).re := by
       rw [endSign_mul_re_endCoord_positiveEndChart]
       linarith
-    have h (y : V) : pairOfPantsContinuationPerturbation G (update H q (G q)) L
-        (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y =
-        pairOfPantsPerturbation G (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y := by
-      rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hw,
-        pairOfPantsPerturbation_eq_smul_endAngularForm hw, update_self, continuationHomotopy_self]
+    have h (y : V) := pairOfPantsContinuationPerturbation_update_self_of_two_le (G := G) (H := H)
+      hw L y
     exact ⟨funext fun y ↦ congrArg (· 1) (h y), funext fun y ↦ congrArg (· Complex.I) (h y)⟩
   · -- Below the height `2R` of `q` the datum with its neck at `2R` is `K`.
     intro R z _ hz
@@ -358,6 +361,103 @@ theorem exists_eventually_exists_rightInverse_continuationNecks_preglueEnd
       ω hG hH hGs hHs L q hJq hJqp hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx'
       hdvx' hM
   exact exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued ω q hJq
+    (contDiff_uncurry_continuationHomotopy (contDiff_uncurry_positiveEndHamiltonian (hGs q))
+      (contDiff_uncurry_positiveEndHamiltonian (hHs q)))
+    hv hvB hM hMG hNG
+    (Ks' := fun R z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+      (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt' := fun R z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+      (Complex.equivRealProdCLM.symm z) y Complex.I) (w := preglueEnd q x u v)
+    hglued hQu hQv
+
+/-- **Uniformly bounded right inverses on `W^{1,p}` along a pair of pants glued to a continuation
+cylinder.** Let `2 ≤ p < ∞`. Under the hypotheses of
+`exists_eventually_exists_rightInverse_continuationNecks_preglueEnd`, with the linearized operators
+`D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric, for the datum with no continuation
+on the end `q`, and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` of the continuation datum having bounded right
+inverses, there is a constant `C₁` such that for every large gluing parameter `R` the linearized
+operator `D_{w_R} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the pair-of-pants perturbation with its neck
+on `q` at `2R`, along the pre-glued pair of pants `w_R = preglueEnd q x u v R`, has a right inverse
+of norm at most `C₁`. For `p > 2` these are the right inverses that the Newton iteration of
+`exists_eventually_exists_floerOperator_eq_zero_continuationNecks_preglueEnd` takes as its
+hypothesis. -/
+theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_continuationNecks_preglueEnd
+    (ω : SymplecticForm V) {G H : Puncture → ℝ → V → ℝ} (hG : ∀ q, Periodic (G q) 1)
+    (hH : ∀ q, Periodic (H q) 1) (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q)))
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (L : Puncture → ℝ) (q : Puncture)
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJqp : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    {T₀ : ℝ} (hT₀ : 2 ≤ T₀)
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Jq ζ.2)
+    {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian G q t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv
+        (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
+          (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
+          (Complex.equivRealProdCLM.symm z) y Complex.I) u (positiveEndChart q ζ) :
+        ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0)
+      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v z = 0)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0)
+      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v ζ‖ ≤ Bv)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian G q t) (x t))‖ ≤
+          C * Real.exp (-(κ * s)))
+    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian G q t) (x t))‖ ≤ C * Real.exp (κ * s))
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
+        (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
+        (Complex.equivRealProdCLM.symm z) y Complex.I) u) ∞
+        (volume.restrict thricePuncturedSphereReal))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    {Qu : Lp V p (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
+      ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p}
+    (hQu : (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
+        (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ pairOfPantsContinuationPerturbation G (update H q (G q)) L
+        (Complex.equivRealProdCLM.symm z) y Complex.I) u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0)
+      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v).comp
+        Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C₁, ∀ᶠ R in atTop, ∃ Q : Lp V p
+        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
+          ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p,
+      (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+          (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+          (Complex.equivRealProdCLM.symm z) y Complex.I)
+        (preglueEnd q x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
+  obtain ⟨-, hMG, hNG, hglued⟩ :=
+    exists_forall_pos_eventually_floerConformalJetCoeff_continuationNecks_preglueEnd_glued
+      ω hG hH hGs hHs L q hJq hJqp hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx'
+      hdvx' hM
+  exact exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued ω q hp hpt hJq
     (contDiff_uncurry_continuationHomotopy (contDiff_uncurry_positiveEndHamiltonian (hGs q))
       (contDiff_uncurry_positiveEndHamiltonian (hHs q)))
     hv hvB hM hMG hNG

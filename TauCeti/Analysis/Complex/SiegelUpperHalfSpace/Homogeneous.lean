@@ -99,20 +99,19 @@ theorem exists_smul_basePoint_eq (Ω : SiegelUpperHalfSpace g) :
     ∃ γ : GLSymplectic (Fin g) ℝ, γ • basePoint = Ω := by
   set X := (Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.re
   obtain ⟨C, hC⟩ := (posDef_im Ω.property).exists_generalLinearGroup_mul_transpose_eq
-  have hX : Xᵀ = X := by
-    rw [← transpose_map, transpose_eq Ω.property]
-  -- The translation `[[1, X], [0, 1]]`, an element of `Sp_{2g}(ℝ)`.
-  set n : GLSymplectic (Fin g) ℝ := (GLSymplectic.mulEquivSymplecticGroup (Fin g) ℝ).symm
-    ⟨fromBlocks 1 X 0 1, SymplecticGroup.fromBlocks_upper_mem hX⟩
-  -- `m(C)` sends `i·1` to `C (i·1) Cᵀ = i Y`, and `n` then adds `X`.
+  have hX : X.IsSymm := by
+    rw [IsSymm, ← transpose_map, transpose_eq Ω.property]
+  -- `m(C)` sends `i·1` to `C (i·1) Cᵀ = i Y`.
   have hm : ((GLSymplectic.leviHom C • basePoint : SiegelUpperHalfSpace g) :
       Matrix (Fin g) (Fin g) ℂ) = I • (Ω.val.map Complex.im).map ((↑) : ℝ → ℂ) := by
     rw [← inclusion_smul, coe_leviHom_smul, coe_basePoint, ← hC]
     simp [transpose_map]
-  refine ⟨n * GLSymplectic.leviHom C, Subtype.ext ?_⟩
-  rw [mul_smul, coe_GLSymplectic_smul, hm]
+  -- Then the translation `[[1, X], [0, 1]]` of `Sp_{2g}(ℝ)` adds `X`.
+  refine ⟨GLSymplectic.upperUnipotent X hX * GLSymplectic.leviHom C, Subtype.ext ?_⟩
+  rw [mul_smul, coe_GLSymplectic_smul, hm, GLSymplectic.coe_upperUnipotent,
+    siegelAction_translation]
   ext i j
-  apply Complex.ext <;> simp [n, X]
+  apply Complex.ext <;> simp [X]
 
 instance : MulAction.IsPretransitive (GLSymplectic (Fin g) ℝ) (SiegelUpperHalfSpace g) :=
   (MulAction.isPretransitive_iff_base basePoint).2 exists_smul_basePoint_eq
