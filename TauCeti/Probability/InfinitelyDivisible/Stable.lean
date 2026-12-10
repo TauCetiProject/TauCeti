@@ -12,6 +12,8 @@ public import TauCeti.Probability.InfinitelyDivisible.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Stable laws
@@ -185,19 +187,21 @@ theorem isStableLawWithIndex_iff_charFun :
 `φ(t) = exp (i m t - v t² / 2)` satisfies `φ(t) ^ n = exp (i (n - √n) m t) φ(√n t)`. -/
 theorem isStableLawWithIndex_two_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     IsStableLawWithIndex 2 (gaussianReal m v) := by
-  refine isStableLawWithIndex_iff_charFun.2 ⟨inferInstance, fun h ↦ ?_, fun n _ ↦
-    ⟨(n - (n : ℝ) ^ (2 : ℝ)⁻¹) * m, fun t ↦ ?_⟩⟩
+  refine isStableLawWithIndex_iff.2 ⟨inferInstance, fun h ↦ ?_, fun n _ ↦
+    ⟨(n - (n : ℝ) ^ (2 : ℝ)⁻¹) * m, ?_⟩⟩
   · have h1 := h.norm_charFun_eq_one 1
     rw [charFun_gaussianReal, Complex.norm_exp] at h1
     exact hv (by simpa using h1)
   · have hsq : ((n : ℝ) ^ (2 : ℝ)⁻¹) ^ 2 = n := by
       rw [← Real.rpow_mul_natCast (Nat.cast_nonneg n)]
       norm_num
-    have hsq' : (((n : ℝ) ^ (2 : ℝ)⁻¹ : ℝ) : ℂ) ^ 2 = n := by exact_mod_cast hsq
-    rw [charFun_gaussianReal, charFun_gaussianReal, ← Complex.exp_natCast_mul, ← Complex.exp_add]
+    simp_rw [add_comm ((n : ℝ) ^ (2 : ℝ)⁻¹ * _)]
+    rw [iidSumLaw_eq_convolutionPower, Probability.gaussianReal_convolutionPower,
+      Probability.gaussianReal_map_const_add_const_mul]
     congr 1
-    push_cast
-    linear_combination ((v : ℂ) * t ^ 2 / 2) * hsq'
+    · ring
+    · ext
+      simp [hsq]
 
 /-- A Cauchy law with nonzero scale is stable with index `1`: its characteristic function
 `φ(t) = exp (i x₀ t - γ |t|)` satisfies `φ(t) ^ n = φ(n t)`. -/
