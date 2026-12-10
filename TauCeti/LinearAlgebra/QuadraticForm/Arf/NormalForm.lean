@@ -36,8 +36,9 @@ isometric.
 * `QuadraticMap.traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi`: a form of
   dimension `2 * (m + 1)` has invariant `1` exactly when it is isometric to `[a, b]` plus `m`
   hyperbolic planes, for any `a`, `b` with `Tr (a * b) = 1`.
-* `QuadraticMap.exists_equivalent_pi_or_anisotropic_prod_pi`: a nonsingular form is isometric to
-  a sum of hyperbolic planes, or to an anisotropic plane `[1, c]` plus hyperbolic planes.
+* `QuadraticMap.exists_equivalent_pi_binaryQuadraticForm_zero_or_anisotropic_prod_pi`: a
+  nonsingular form is isometric to a sum of hyperbolic planes, or to an anisotropic plane `[1, c]`
+  plus hyperbolic planes.
 
 ## References
 
@@ -93,8 +94,8 @@ theorem traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi
 characteristic two, a finite-dimensional quadratic form with nondegenerate polar form is
 isometric to a sum of hyperbolic planes, or to an anisotropic plane `[1, c]` plus hyperbolic
 planes. -/
-theorem exists_equivalent_pi_or_anisotropic_prod_pi [Finite k] [FiniteDimensional k V]
-    {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) :
+theorem exists_equivalent_pi_binaryQuadraticForm_zero_or_anisotropic_prod_pi [Finite k]
+    [FiniteDimensional k V] {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) :
     ∃ m : ℕ, Q.Equivalent (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm k 0 0) ∨
       ∃ c : k, (binaryQuadraticForm k 1 c).Anisotropic ∧
         Q.Equivalent ((binaryQuadraticForm k 1 c).prod
