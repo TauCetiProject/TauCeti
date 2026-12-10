@@ -199,6 +199,27 @@ theorem verticalEvaluation_map_τl {l r : (leftAdjointDoubleCategory B).Vertical
     ((verticalEvaluation B a b).map α).unop.τl =
       verticalCellEquiv l.edge r.edge (VerticalGlobular.homEquiv l r α) := (rfl)
 
+variable {B} in
+/-- If vertical evaluation agrees with a morphism `φ` up to endpoint equality transports, its
+reversed left component is `φ.unop.τl` flanked by the induced left-adjoint equality transports. -/
+theorem verticalCellEquiv_eq_of_verticalEvaluation_eq
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    {f₂ g₂ : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
+    (hf : l.evalAdjunction = f₂) (hg : r.evalAdjunction = g₂)
+    (φ : Opposite.op f₂ ⟶ Opposite.op g₂)
+    (h : (verticalEvaluation B a b).map α =
+      eqToHom (congrArg Opposite.op hf) ≫ φ ≫ eqToHom (congrArg Opposite.op hg.symm)) :
+    verticalCellEquiv l r α.cell =
+      eqToHom (congrArg Adj.Hom.l hg) ≫ φ.unop.τl ≫
+        eqToHom (congrArg Adj.Hom.l hf.symm) := by
+  subst hf hg
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
+  have h' := congrArg (fun τ ↦ τ.unop.τl) h
+  -- `verticalEvaluation_map_τl` and `VerticalGlobular.homEquiv_apply` unfold the transposed `α`.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at h'
+  exact h'
+
 /-- If vertical evaluation is an equality transport, its left component is the
 corresponding equality transport between evaluated left adjoints. -/
 theorem verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq
@@ -207,10 +228,10 @@ theorem verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq
     (h : r.evalAdjunction = l.evalAdjunction)
     (hα : (verticalEvaluation B a b).map α = eqToHom (congrArg Opposite.op h.symm)) :
     verticalCellEquiv l r α.cell = eqToHom (congrArg Adj.Hom.l h) := by
-  have hτ := congrArg (fun σ ↦ σ.unop.τl) hα
-  -- Evaluation of a transposed globular morphism projects to its left component.
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at hτ
-  exact hτ.trans (Adj.eqToHom_τl _)
+  have h' := verticalCellEquiv_eq_of_verticalEvaluation_eq α rfl h
+    (𝟙 (Opposite.op l.evalAdjunction))
+    (by simpa only [eqToHom_refl, Category.id_comp] using hα)
+  simpa only [eqToHom_refl, Category.comp_id, unop_id, Adj.id_τl] using h'
 
 /-- The right component is the conjugate of the reversed left component. -/
 @[simp]

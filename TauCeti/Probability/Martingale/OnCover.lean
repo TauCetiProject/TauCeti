@@ -112,6 +112,13 @@ theorem memLp_of_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} [SigmaFinite (�
     (hij : i ≤ j) {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (f j) p μ) : MemLp (f i) p μ :=
   (hf.isRelativeCondExp hij).memLp hp hj
 
+/-- Over every set of an earlier level, the integral of the norm is bounded by that at any later
+level. -/
+theorem setLIntegral_eNorm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j)
+    {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
+    ∫⁻ ω in s, ‖f i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f j ω‖ₑ ∂μ :=
+  (hf.isRelativeCondExp hij).setLIntegral_eNorm_le hs ((hf.sigmaIntegrable hij).restrict _)
+
 /-- The increment between two levels has relative conditional mean zero at the earlier level. -/
 theorem isRelativeCondExp_sub (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j) :
     IsRelativeCondExp (ℱ.le i) μ (f j - f i) 0 := by

@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 
 /-!
 # Lifts of a morphism of schemes to global sections
@@ -43,6 +45,11 @@ bundle along such a morphism is
   morphism, and lifts compose.
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_appTop`: pull-back of global functions is a lift
   between the structure sheaves.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorObj`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorObj_unit`: two lifts of
+  `f`, from `M` to `M'` and from `N` to `N'`, give a lift from `M ⊗ N` to `M' ⊗ N'` which is their
+  product on products of global sections; for lifts to the structure sheaf, a lift from `M ⊗ N`
+  to the structure sheaf which is the product of functions.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul`: a lift of `f` is semilinear over
   `f.appTop`, and linear over `R` when `f` is a morphism over `Spec R`.
@@ -141,6 +148,53 @@ theorem comp {g : X'' ⟶ X'} {M'' : X''.Modules} {Ψ : Γ(M', ⊤) → Γ(M'', 
   rw [Function.comp_apply, he', ← hd, Iso.trans_hom, Scheme.Modules.Hom.comp_app,
     ConcreteCategory.comp_apply, id_eq]
 
+open MonoidalCategory in
+/-- **Lifts to a tensor product.** For lifts `Φ` and `Ψ` of `f`, from `M` to `M'` and from `N` to
+`N'`, there is a lift of `f` from `M ⊗ N` to `M' ⊗ N'` which sends every product `s ⊗ t` of
+global sections to `Φ s ⊗ Ψ t`. -/
+theorem exists_isSectionLift_tensorObj {N : X.Modules} {N' : X'.Modules}
+    {Ψ : Γ(N, ⊤) → Γ(N', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift N N' Ψ) :
+    ∃ Θ : Γ(M ⊗ N, ⊤) → Γ(M' ⊗ N', ⊤), f.IsSectionLift (M ⊗ N) (M' ⊗ N') Θ ∧
+      ∀ s t, Θ (Scheme.Modules.tmulRight M t s) = Scheme.Modules.tmulRight M' (Ψ t) (Φ s) := by
+  obtain ⟨a, ha⟩ := hΦ
+  obtain ⟨b, hb⟩ := hΨ
+  -- The isomorphism `f^* (M ⊗ N) ≅ f^* M ⊗ f^* N ≅ M' ⊗ N'`.
+  refine ⟨_, isSectionLift_of_iso f
+    ((Functor.Monoidal.μIso (Scheme.Modules.pullback f) M N).symm ≪≫ (a ⊗ᵢ b)), fun s t ↦ ?_⟩
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
+    Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
+  -- Pull-back of sections is multiplicative, and `a ⊗ b` acts factorwise on products.
+  rw [δ_app_pullbackSectionsLE_tmulRight, tensorHom_def]
+  simp only [Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
+  rw [Scheme.Modules.whiskerRight_app_tmulRight, Scheme.Modules.whiskerLeft_app_tmulRight, ha, hb]
+
+/-- A lift of `f` followed by the map on global sections of an isomorphism of the target sheaf is
+a lift of `f`. -/
+theorem comp_iso {M'' : X'.Modules} (hΦ : f.IsSectionLift M M' Φ) (e : M' ≅ M'') :
+    f.IsSectionLift M M'' fun s ↦ e.hom.app ⊤ (Φ s) := by
+  obtain ⟨a, ha⟩ := hΦ
+  exact ⟨a ≪≫ e, fun s ↦ by
+    rw [Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, ← ha]⟩
+
+open MonoidalCategory in
+/-- **Lifts of a tensor product to the structure sheaf.** For lifts `Φ` and `Ψ` of `f` from `M` and
+from `N` to the structure sheaf of the source, there is a lift of `f` from `M ⊗ N` to the
+structure sheaf which sends every product `s ⊗ t` of global sections to the product `Φ s * Ψ t`
+of functions. -/
+theorem exists_isSectionLift_tensorObj_unit {N : X.Modules} {Φ : Γ(M, ⊤) → Γ(X', ⊤)}
+    {Ψ : Γ(N, ⊤) → Γ(X', ⊤)} (hΦ : f.IsSectionLift M (𝟙_ X'.Modules) Φ)
+    (hΨ : f.IsSectionLift N (𝟙_ X'.Modules) Ψ) :
+    ∃ Θ : Γ(M ⊗ N, ⊤) → Γ(X', ⊤), f.IsSectionLift (M ⊗ N) (𝟙_ X'.Modules) Θ ∧
+      ∀ s t, Θ (Scheme.Modules.tmulRight M t s) = Φ s * Ψ t := by
+  obtain ⟨Θ, hΘ, h⟩ := hΦ.exists_isSectionLift_tensorObj hΨ
+  refine ⟨_, hΘ.comp_iso (λ_ (𝟙_ X'.Modules)), fun s t ↦ ?_⟩
+  -- The left unitor `𝒪 ⊗ 𝒪 ≅ 𝒪` sends a product of two functions to their product. The steps
+  -- are composed as terms: `Γ(X', ⊤)` and `Γ(𝟙_ X'.Modules, ⊤)` agree only up to unfolding, so
+  -- rewriting does not find them.
+  exact (congrArg ((λ_ (𝟙_ X'.Modules)).hom.app ⊤)
+    ((h s t).trans (Scheme.Modules.tmulRight_apply _ _ _))).trans
+      (Scheme.leftUnitor_hom_app_μ_tmul ⊤ (Φ s) (Ψ t))
+
 /-- A lift of a morphism is additive. -/
 theorem map_add (hΦ : f.IsSectionLift M M' Φ) (s t : Γ(M, ⊤)) : Φ (s + t) = Φ s + Φ t := by
   obtain ⟨e, he⟩ := hΦ
@@ -174,10 +228,8 @@ theorem injective [QuasiCompact f] [IsSchemeTheoreticallyDominant f]
 /-- A lift of a morphism multiplied by a unit global function of the source is a lift. -/
 theorem units_smul (hΦ : f.IsSectionLift M M' Φ) (u : Γ(X', ⊤)ˣ) :
     f.IsSectionLift M M' fun s ↦ (u : Γ(X', ⊤)) • Φ s := by
-  obtain ⟨e, he⟩ := hΦ
-  refine ⟨e ≪≫ asIso (M'.globalSectionsSmul u), fun s ↦ ?_⟩
-  simp only [he, Iso.trans_hom, asIso_hom, Scheme.Modules.Hom.comp_app,
-    ConcreteCategory.comp_apply, Scheme.Modules.globalSectionsSmul_app_top_apply]
+  simpa only [asIso_hom, Scheme.Modules.globalSectionsSmul_app_top_apply] using
+    hΦ.comp_iso (asIso (M'.globalSectionsSmul u))
 
 /-- **Two lifts are proportional.** Two lifts of a morphism to an invertible sheaf differ by a
 unit global function of the source: the two isomorphisms `f^* M ≅ M'` differ by an automorphism of

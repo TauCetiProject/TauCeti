@@ -11,6 +11,9 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Flat
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.HomotopyEquiv
 import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
+import TauCeti.Algebra.Homology.Embedding.Extend
+import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # A finite projective complex computing the cohomology of every base change
@@ -275,5 +278,41 @@ theorem exists_finite_projective_complex_cohomology_pullback_of_compactSpace [Is
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R)
     (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) M hU 𝒰.iSup_opensRange n
   exact ⟨(asIso (HomologicalComplex.homologyMap ψ n)).toLinearEquiv ≪≫ₗ e⟩
+
+omit [Finite ι] in
+/-- Preservation of the first kernel under scalar extension transfers from a nonnegative
+complex to the Čech complex via the ordered Čech complex and degree-zero quasi-isomorphisms. -/
+theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
+    {R' : Type u} [CommRing R'] [Algebra R R'] [LinearOrder ι]
+    (P : CochainComplex (ModuleCat.{u} R) ℤ) [P.IsStrictlyGE 0]
+    (ψ : P ⟶ orderedCechComplex R U M) [QuasiIsoAt ψ 0]
+    [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
+      (.up ℤ)).map ψ) 0]
+    [IsIso (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R')))] :
+    IsIso (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) := by
+  let F := ModuleCat.extendScalars (algebraMap R R')
+  have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F ψ
+  let S := (sectionsBasePresheafFunctor R).obj M
+  let C := (cechComplexFunctor U).obj S
+  let C' := C.extend embeddingUpNat
+  let θ : orderedCechComplex R U M ⟶ C' := orderedCechComplexToExtend R U M
+  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
+  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
+  have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
+    homotopyEquivalences_le_quasiIso _ _ _
+      (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
+  have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F θ
+  let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
+  let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
+  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 :=
+    C.extend_d_comp_extendXIso_hom embeddingUpNat (embeddingUpNat_f 0) (embeddingUpNat_f 1)
+  have he' : F.map (C'.d 0 1) ≫ (F.mapIso e₁).hom = (F.mapIso e₀).hom ≫ F.map (C.d 0 1) := by
+    simpa only [Functor.mapIso_hom, ← F.map_comp] using F.congr_map he
+  have : IsIso (kernel.map _ _ _ _ he) := (kernel.mapIso _ _ e₀ e₁ he).isIso_hom
+  have : IsIso (kernel.map _ _ _ _ he') :=
+    (kernel.mapIso _ _ (F.mapIso e₀) (F.mapIso e₁) he').isIso_hom
+  exact isIso_kernelComparison_of_isIso_kernel_map F (C'.d 0 1) (C.d 0 1) e₀.hom e₁.hom he
 
 end TauCeti.AlgebraicGeometry
