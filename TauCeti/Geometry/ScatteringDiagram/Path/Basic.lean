@@ -150,11 +150,10 @@ theorem mem_Ioo_of_mem_crossings {x y : WallComplement W} {i : ι} {t : ℝ}
 
 /-- Under a functional with positive normal velocity, the value at a crossing lies
 strictly between the values at the two endpoints. -/
-theorem crossing_value_between_endpoints
+theorem apply_lineMap_mem_Ioo_of_mem_crossings
     {x y : WallComplement W} {Q : ι} {t : ℝ}
     (ht : (Q, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ) (hv : 0 < ν (y.val - x.val)) :
-    ν x.val < ν (AffineMap.lineMap x.val y.val t) ∧
-      ν (AffineMap.lineMap x.val y.val t) < ν y.val := by
+    ν (AffineMap.lineMap x.val y.val t) ∈ Ioo (ν x.val) (ν y.val) := by
   have htI := mem_Ioo_of_mem_crossings ht
   have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
   have hvalue : ν (AffineMap.lineMap x.val y.val t) = AffineMap.lineMap (ν x.val) (ν y.val) t :=

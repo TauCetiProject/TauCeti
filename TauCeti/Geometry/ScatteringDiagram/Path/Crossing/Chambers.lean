@@ -38,7 +38,7 @@ theorem wall_subset_of_first_crossing (hC : C.support = Set.univ)
   let f : ℝ →ᵃ[ℝ] V := AffineMap.lineMap x.val y.val
   have htI := mem_Ioo_of_mem_crossings ht
   have hcov : f '' Ico 0 t ⊆ interior (P : Set V) :=
-    C.subset_interior_of_isPreconnected_of_avoids_walls hC P.property
+    C.subset_interior_of_isPreconnected_of_forall_notMem_walls hC P.property
       (isPreconnected_Ico.image f AffineMap.lineMap_continuous.continuousOn)
       (by
         rintro _ ⟨s, hs, rfl⟩ W hW hmem

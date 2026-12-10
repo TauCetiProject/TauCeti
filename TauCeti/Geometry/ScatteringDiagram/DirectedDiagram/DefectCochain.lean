@@ -236,25 +236,19 @@ private theorem ofFinsupp_defectPresentation_eq (σ τ : C.walls → OrientedCel
         congrArg f hs
       _ = _ := by rw [wallDefect_reverse, PolyhedralCochain.mk_reverse, map_neg, neg_neg]
 
-private theorem exists_wall_orientations :
-    ∃ σ : C.walls → OrientedCell h 1, ∀ Q, (σ Q).carrier = (Q : Set V) := by
-  choose σ hσ using fun Q : C.walls =>
-    (C.rational Q (mem_cellsOfCodimension.mp Q.property).1).exists_orientedCell
-      (C.nonempty Q (mem_cellsOfCodimension.mp Q.property).1)
-      (mem_cellsOfCodimension.mp Q.property).2
-  exact ⟨σ, hσ⟩
-
 /-- The central chamber-defect cochain of a chamber trivialization. -/
 def defectCochain : PolyhedralCochain ℚ h K 1 :=
-  PolyhedralCochain.ofFinsupp (T.defectPresentation exists_wall_orientations.choose
-    exists_wall_orientations.choose_spec)
+  PolyhedralCochain.ofFinsupp (T.defectPresentation
+    (fun Q => (C.exists_orientedCell_of_mem_cellsOfCodimension Q.property).choose)
+    (fun Q => (C.exists_orientedCell_of_mem_cellsOfCodimension Q.property).choose_spec))
 
 /-- The chamber-defect cochain is represented by the finite wall presentation using any
 choice of conormal orientations. -/
 theorem defectCochain_eq_ofFinsupp (σ : C.walls → OrientedCell h 1)
     (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) :
     T.defectCochain = PolyhedralCochain.ofFinsupp (T.defectPresentation σ hσ) :=
-  T.ofFinsupp_defectPresentation_eq σ _ hσ exists_wall_orientations.choose_spec
+  T.ofFinsupp_defectPresentation_eq σ _ hσ
+    (fun Q => (C.exists_orientedCell_of_mem_cellsOfCodimension Q.property).choose_spec)
 
 end ChamberTrivialization
 

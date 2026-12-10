@@ -281,8 +281,8 @@ theorem chamber_eq_of_positive_crossings
   have hp := (mem_crossings x y Q t).mp hc |>.2
   have hq := (mem_crossings x' y' Q t').mp hc' |>.2
   have hpq := ν.apply_eq_of_direction_le_ker hν.ge hp hq
-  have ⟨hx, hy⟩ := crossing_value_between_endpoints hc ν hv
-  have ⟨hx', hy'⟩ := crossing_value_between_endpoints hc' ν hv'
+  have ⟨hx, hy⟩ := apply_lineMap_mem_Ioo_of_mem_crossings hc ν hv
+  have ⟨hx', hy'⟩ := apply_lineMap_mem_Ioo_of_mem_crossings hc' ν hv'
   refine ⟨Subtype.ext (C.eq_of_wall_subset_of_pos A.support_eq_univ Q.property
     (A.chamber x).property (A.chamber x').property hxs hxs' hp
     (A.mem_interior_chamber x) (A.mem_interior_chamber x')

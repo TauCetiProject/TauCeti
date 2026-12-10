@@ -6,6 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.LinearAlgebra.Finsupp.LSum
@@ -253,6 +254,15 @@ theorem IsRationalNormalPolyhedron.exists_orientedCell
   rw [Module.Ray.isConormal_rayOfNeZero_iff]
   simpa only [Submodule.conormalFormsEquiv_apply] using
     (W.conormalFormsEquiv b.det).property
+
+/-- A cell of codimension `k` in a finite polyhedral complex is the carrier of an oriented cell
+of codimension `k`. -/
+theorem FinitePolyhedralComplex.exists_orientedCell_of_mem_cellsOfCodimension
+    {h : TauCeti.Toric.IsIntegralLattice i} (C : FinitePolyhedralComplex h)
+    {Q : Set V} {k : ℕ} (hQ : Q ∈ C.cellsOfCodimension k) :
+    ∃ σ : OrientedCell h k, σ.carrier = Q := by
+  obtain ⟨hQC, hdim⟩ := FinitePolyhedralComplex.mem_cellsOfCodimension.mp hQ
+  exact (C.rational Q hQC).exists_orientedCell (C.nonempty Q hQC) hdim
 
 open OrientedCell
 

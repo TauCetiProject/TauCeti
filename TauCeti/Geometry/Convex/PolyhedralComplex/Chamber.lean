@@ -99,7 +99,7 @@ theorem exists_unique_mem_interior_of_notMem_walls (hC : C.support = Set.univ) {
     (interior_subset_intrinsicInterior hQ.2) (interior_subset_intrinsicInterior hxI)
 
 /-- A preconnected set off the walls of an ambient complex stays in the chamber it meets. -/
-theorem subset_interior_of_isPreconnected_of_avoids_walls (hC : C.support = Set.univ)
+theorem subset_interior_of_isPreconnected_of_forall_notMem_walls (hC : C.support = Set.univ)
     {P S : Set V} (hP : P ∈ C.cellsOfCodimension 0) (hS : IsPreconnected S)
     (havoid : ∀ x ∈ S, ∀ Q ∈ C.walls, x ∉ Q) (hmeet : (S ∩ interior P).Nonempty) :
     S ⊆ interior P := by
@@ -145,8 +145,8 @@ theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
       (C.cellsOfCodimension_subset_cells_codimensionGE 1 hE) hzE⟩).2
     have hzpos : ν q < ν z := hz.2
     exact hzpos.ne' (ν.apply_eq_of_direction_le_ker hν.ge hzW hqW)
-  have hSP := C.subset_interior_of_isPreconnected_of_avoids_walls hC hP hS.isPreconnected havoid
-    ⟨u, ⟨hur, by simpa [map_sub] using huν⟩, hu⟩
+  have hSP := C.subset_interior_of_isPreconnected_of_forall_notMem_walls hC hP hS.isPreconnected
+    havoid ⟨u, ⟨hur, by simpa [map_sub] using huν⟩, hu⟩
   exact C.eq_of_mem_intrinsicInterior hPC hQC
     (interior_subset_intrinsicInterior (hSP ⟨hvr, by simpa [map_sub] using hvν⟩))
     (interior_subset_intrinsicInterior hv)
