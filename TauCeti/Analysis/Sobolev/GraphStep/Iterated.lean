@@ -71,8 +71,11 @@ weak derivatives.
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
 * `TauCeti.MemWkp.mono`, `TauCeti.MemWkp.congr_ae`: restriction to smaller open sets and
   invariance under almost-everywhere changes.
-* `TauCeti.MemWkp.add`, `TauCeti.MemWkp.const_smul`, `TauCeti.MemWkp.clm_comp`: closure under sums,
-  scalar multiples and continuous real-linear maps of the fibre.
+* `TauCeti.MemWkp.add`, `TauCeti.MemWkp.clm_comp`: closure under sums and continuous real-linear
+  maps of the fibre.
+* `TauCeti.memWkp_prod_iff`, `TauCeti.memWkp_iff_re_im`: a function into a product of Banach spaces
+  is Sobolev exactly when its components are, and a complex function exactly when its real and
+  imaginary parts are.
 * `TauCeti.memWkp_of_le_iSup`, `TauCeti.memWkp_of_forall_mem_closure`: membership on a finite open
   cover, and on a relatively compact set from membership near each point of its closure.
 * `ContDiffOn.memWkp`: a `Cᵏ` function on a neighbourhood of a compact closure is Sobolev.
@@ -95,6 +98,9 @@ weak derivatives.
 * `TauCeti.sobolevGraphIteratedLineDerivL`, `TauCeti.sobolevGraphIteratedLineDerivL_apply_eq_iff`,
   `TauCeti.sobolevGraphIteratedLineDerivL_comp_perm`: the weak iterated line derivative maps, their
   characterization and their symmetry.
+* `TauCeti.sobolevGraph_highest_eq_iff`, `TauCeti.sobolevGraph_highest_eq_compLp_of_value_eq`: the
+  highest field is the unique field giving the iterated weak derivatives of the value, so it is
+  transported along any continuous linear map that transports the value.
 * `TauCeti.norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL`: the graph norm is bounded
   by the weak derivatives along all words in a basis.
 * `TauCeti.tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL`: convergence in the graph is
@@ -212,13 +218,6 @@ theorem MemWkp.add [OpensMeasurableSpace E] {w : E → X} (hu : MemWkp k p Ω u 
     let ⟨w', hw'Lp, hw'⟩ := hw.2 n hn v
     ⟨u' + w', hu'Lp.add hw'Lp, hu'.add hw'⟩⟩
 
-/-- `W^{k,p}(Ω; X)` is closed under multiplication by scalars acting on `X`. -/
-theorem MemWkp.const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 X] [NormSMulClass 𝕜 X]
-    [SMulCommClass ℝ 𝕜 X] (h : MemWkp k p Ω u μ) (c : 𝕜) : MemWkp k p Ω (c • u) μ :=
-  ⟨h.memLp.const_smul c, fun n hn v =>
-    let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
-    ⟨c • u', hu'Lp.const_smul c, hu'.const_smul c⟩⟩
-
 /-- A continuous real-linear map `L : X → Y` into a Banach space maps `W^{k,p}(Ω; X)` into
 `W^{k,p}(Ω; Y)`. -/
 theorem MemWkp.clm_comp [OpensMeasurableSpace E] {Y : Type*} [NormedAddCommGroup Y]
@@ -227,6 +226,34 @@ theorem MemWkp.clm_comp [OpensMeasurableSpace E] {Y : Type*} [NormedAddCommGroup
   ⟨L.comp_memLp' h.memLp, fun n hn v =>
     let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
     ⟨fun x => L (u' x), L.comp_memLp' hu'Lp, hu'.clm_comp L⟩⟩
+
+/-- A function into a product of real Banach spaces lies in `W^{k,p}(Ω; X × Y)` if and only if
+both of its components do. -/
+theorem memWkp_prod_iff [OpensMeasurableSpace E] [CompleteSpace X] {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] {f : E → X × Y} :
+    MemWkp k p Ω f μ ↔ MemWkp k p Ω (fun x => (f x).1) μ ∧ MemWkp k p Ω (fun x => (f x).2) μ := by
+  refine ⟨fun h => ⟨h.clm_comp (ContinuousLinearMap.fst ℝ X Y),
+    h.clm_comp (ContinuousLinearMap.snd ℝ X Y)⟩, fun ⟨h₁, h₂⟩ => ?_⟩
+  -- Reassemble `f = (f₁, 0) + (0, f₂)` from the two components.
+  refine ((h₁.clm_comp (ContinuousLinearMap.inl ℝ X Y)).add
+    (h₂.clm_comp (ContinuousLinearMap.inr ℝ X Y))).congr_ae
+      (Filter.Eventually.of_forall fun x => ?_)
+  simp only [Pi.add_apply, ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply,
+    Prod.mk_add_mk, add_zero, zero_add]
+
+/-- **Complex Sobolev functions.** A complex function lies in `W^{k,p}(Ω; ℂ)` if and only if its
+real and imaginary parts lie in `W^{k,p}(Ω)`. This holds when open sets are measurable, for every
+measure and every exponent. -/
+theorem memWkp_iff_re_im [OpensMeasurableSpace E] {f : E → ℂ} :
+    MemWkp k p Ω f μ ↔
+      MemWkp k p Ω (fun x => (f x).re) μ ∧ MemWkp k p Ω (fun x => (f x).im) μ := by
+  -- Transport along the real-linear identification `ℂ ≃ ℝ × ℝ`.
+  have h : MemWkp k p Ω f μ ↔ MemWkp k p Ω (fun x => Complex.equivRealProdCLM (f x)) μ :=
+    ⟨fun h => h.clm_comp (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ), fun h => by
+      simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] using
+        h.clm_comp (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)⟩
+  rw [h, memWkp_prod_iff]
+  simp only [Complex.equivRealProdCLM_apply]
 
 /-- A function and its weak Fréchet derivative in `Lᵖ` satisfy the global order-one Sobolev
 condition, without any restriction on the dimension of the domain. -/
@@ -951,6 +978,44 @@ theorem sobolevGraphIteratedLineDerivL_comp_perm (h : n ≤ k) (v : Fin n → E)
   ext1 u
   exact (sobolevGraphIteratedLineDerivL_apply_eq_iff h (v ∘ σ) u _).2
     ((hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u).comp_perm σ)
+
+/-- **Characterization of the highest field.** The highest field of an element `u` of the graph of
+order `n` is the unique `Lᵖ` field `H` of `n`-linear maps such that, for all directions `v`,
+`x ↦ H x v` is a weak iterated line derivative along `v` of the value of `u`. -/
+theorem sobolevGraph_highest_eq_iff (u : (sobolevGraph μ Ω p X n).Carrier)
+    (H : Lp (E [×n]→L[ℝ] X) p (μ.restrict Ω)) :
+    (sobolevGraph μ Ω p X n).highest u = H ↔ ∀ v : Fin n → E,
+      HasWeakIteratedLineDerivOn μ Ω ((sobolevGraph μ Ω p X n).value u) (fun x => H x v) v := by
+  refine ⟨fun hH => hH ▸ hasWeakIteratedLineDerivOn_sobolevGraph_highest u, fun hH => Lp.ext ?_⟩
+  -- Both fields agree on the finitely many words in a basis, so they agree as multilinear maps.
+  set b := Module.finBasis ℝ E
+  have hae : ∀ᵐ x ∂μ.restrict Ω, ∀ i : Fin n → Fin (Module.finrank ℝ E),
+      (sobolevGraph μ Ω p X n).highest u x (fun j => b (i j)) = H x (fun j => b (i j)) :=
+    ae_all_iff.2 fun i =>
+      (hasWeakIteratedLineDerivOn_sobolevGraph_highest u _).ae_eq (hH fun j => b (i j))
+  filter_upwards [hae] with x hx
+  exact ContinuousMultilinearMap.toMultilinearMap_injective
+    (Module.Basis.ext_multilinear (fun _ => b) hx)
+
+/-- **Transporting the highest field along a continuous linear map.** If the value of `u'` in the
+`Y`-valued graph of order `n` is the image under `L : X →L[ℝ] Y` of the value of `u` in the
+`X`-valued graph, then the highest field of `u'` is the highest field of `u` composed with `L`. -/
+theorem sobolevGraph_highest_eq_compLp_of_value_eq {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [CompleteSpace Y] (L : X →L[ℝ] Y) {u : (sobolevGraph μ Ω p X n).Carrier}
+    {u' : (sobolevGraph μ Ω p Y n).Carrier}
+    (h : (sobolevGraph μ Ω p Y n).value u' = L.compLp ((sobolevGraph μ Ω p X n).value u)) :
+    (sobolevGraph μ Ω p Y n).highest u' =
+      (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin n => E) X Y L).compLp
+        ((sobolevGraph μ Ω p X n).highest u) := by
+  refine (sobolevGraph_highest_eq_iff u' _).2 fun v => ?_
+  refine (((hasWeakIteratedLineDerivOn_sobolevGraph_highest u v).clm_comp L).congr_ae ?_)
+    |>.congr_ae_deriv ?_
+  · rw [h]
+    exact (L.coeFn_compLp' ((sobolevGraph μ Ω p X n).value u)).symm
+  · filter_upwards [(ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin n => E) X Y
+      L).coeFn_compLp ((sobolevGraph μ Ω p X n).highest u)] with x hx
+    rw [hx, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
+      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
 
 end Uniqueness
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.IteratedGraph
-public import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.MeasureTheory.Function.Lp.Complexification
 
@@ -15,32 +14,34 @@ import TauCeti.MeasureTheory.Function.Lp.Complexification
 
 The library's scalar Sobolev space `TauCeti.Wkp μ Ω p k` consists of real functions, while the
 Banach-valued graph `TauCeti.sobolevGraph μ Ω p X k` accepts any fibre, in particular `X = ℂ`. This
-file describes complex-valued Sobolev functions through the real space: a complex function lies in
-`W^{k,p}(Ω; ℂ)` exactly when its real and imaginary parts lie in `W^{k,p}(Ω)`, and the complex graph
-is isomorphic, as a real Banach space, to the product of two copies of `TauCeti.Wkp μ Ω p k`.
+file describes complex-valued Sobolev functions through the real space. Throughout, `E` is a
+finite-dimensional real inner product space with its Borel measurable structure, `μ` is an additive
+Haar measure, `Ω` is open and `1 ≤ p ≤ ∞`. The underlying membership criterion
+`TauCeti.memWkp_iff_re_im`, in `TauCeti.Analysis.Sobolev.GraphStep.Iterated`, holds more generally,
+on every real normed space whose open sets are measurable, for every measure and every exponent.
 
-* Functions: `TauCeti.memWkp_complex_iff` states that `f : E → ℂ` satisfies
-  `TauCeti.MemWkp k p Ω f μ` if and only if `x ↦ (f x).re` and `x ↦ (f x).im` do. This holds on
-  every real normed space `E`, for every measure and every exponent.
-* Representatives: `TauCeti.memWkp_complex_iff_exists_wkp_value_ae_eq` and its bundled form
-  `TauCeti.memWkp_complex_iff_exists_wkp_value_eq` say that this happens exactly when the real and
-  imaginary parts are represented by elements of `TauCeti.Wkp μ Ω p k`.
+* Representatives: `TauCeti.memWkp_iff_exists_wkp_value_ae_eq_re_im` and its bundled form
+  `TauCeti.memWkp_iff_exists_wkp_value_eq_re_im` say that `f : E → ℂ` satisfies
+  `TauCeti.MemWkp k p Ω f μ` exactly when its real and imaginary parts are represented by elements
+  of `TauCeti.Wkp μ Ω p k`. So the values of the complex graph `TauCeti.sobolevGraph μ Ω p ℂ k` are
+  exactly the functions in `Lᵖ(Ω; ℂ)` whose real and imaginary parts are values of
+  `TauCeti.Wkp μ Ω p k`.
 * Elements and norms: `TauCeti.sobolevGraphComplexEquivWkpProd μ Ω p k` is a continuous real-linear
   equivalence between the carrier of `TauCeti.sobolevGraph μ Ω p ℂ k` and
-  `TauCeti.Wkp μ Ω p k × TauCeti.Wkp μ Ω p k`. Its components are the real and imaginary parts of
-  the value (`TauCeti.Wkp.value_fst_sobolevGraphComplexEquivWkpProd`,
-  `TauCeti.Wkp.value_snd_sobolevGraphComplexEquivWkpProd`), its inverse sends `(w₁, w₂)` to
-  `w₁ + i w₂` (`TauCeti.SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm`), and it is
-  the only map with these components (`TauCeti.sobolevGraphComplexEquivWkpProd_unique`). Its
-  continuity in both directions makes the graph norm equivalent to the norm of the pair of real and
-  imaginary parts.
-
-## Implementation notes
-
-As for the real-valued identification `TauCeti.sobolevGraphEquivWkp`, the equivalence comes from
-the closed graph theorem (`ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq`):
-the value map of the complex graph and the map `(w₁, w₂) ↦ w₁ + i w₂` into `Lᵖ(Ω; ℂ)` are injective
-with the same range, by the membership criterion above.
+  `TauCeti.Wkp μ Ω p k × TauCeti.Wkp μ Ω p k`. Its components have the real and imaginary parts of
+  the value of an element as values (`TauCeti.Wkp.value_fst_sobolevGraphComplexEquivWkpProd`,
+  `TauCeti.Wkp.value_snd_sobolevGraphComplexEquivWkpProd`). Its inverse sends `(w₁, w₂)` to the
+  element of the complex graph whose value is `Wkp.value k w₁ + i Wkp.value k w₂`, both real values
+  embedded into `Lᵖ(Ω; ℂ)` (`TauCeti.SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm`).
+  It is the only map with these components (`TauCeti.sobolevGraphComplexEquivWkpProd_unique`), and
+  its continuity in both directions makes the graph norm equivalent to the norm of the pair of real
+  and imaginary parts.
+* Derivatives and orders: the highest recorded iterated gradients of the two components are the
+  real and imaginary parts of the highest field of the graph
+  (`TauCeti.Wkp.iteratedGradient_fst_sobolevGraphComplexEquivWkpProd`,
+  `TauCeti.Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd`,
+  `TauCeti.SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm`), and the equivalence
+  commutes with lowering the order (`TauCeti.Wkp.lowerOrder_sobolevGraphComplexEquivWkpProd`).
 
 ## References
 
@@ -58,96 +59,80 @@ namespace TauCeti
 open MeasureTheory TopologicalSpace
 open scoped ENNReal
 
-/-! ### Membership through the real and imaginary parts -/
-
-section MemWkp
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [OpensMeasurableSpace E] {μ : Measure E} {Ω : Opens E} {p : ℝ≥0∞} {k : ℕ}
-
-/-- **Complex Sobolev functions.** A complex function lies in `W^{k,p}(Ω; ℂ)` if and only if its
-real and imaginary parts lie in `W^{k,p}(Ω)`. -/
-theorem memWkp_complex_iff {f : E → ℂ} :
-    MemWkp k p Ω f μ ↔
-      MemWkp k p Ω (fun x => (f x).re) μ ∧ MemWkp k p Ω (fun x => (f x).im) μ := by
-  refine ⟨fun h => ⟨h.clm_comp Complex.reCLM, h.clm_comp Complex.imCLM⟩, fun ⟨hre, him⟩ => ?_⟩
-  -- Reassemble `f = re f + i im f` from the two real functions.
-  refine ((hre.clm_comp Complex.ofRealCLM).add
-    ((him.clm_comp Complex.ofRealCLM).const_smul Complex.I)).congr_ae
-      (Filter.Eventually.of_forall fun x => ?_)
-  simp only [Pi.add_apply, Pi.smul_apply, Complex.ofRealCLM_apply, smul_eq_mul]
-  rw [mul_comm]
-  exact Complex.re_add_im (f x)
-
-end MemWkp
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
 
-/-- For `1 ≤ p ≤ ∞`, a complex function `f` satisfies `TauCeti.MemWkp k p Ω f μ` exactly when its
-real and imaginary parts agree almost everywhere on `Ω` with the values of elements of
+/-! ### Representatives of the real and imaginary parts -/
+
+/-- On a finite-dimensional real inner product space with an additive Haar measure, and for
+`1 ≤ p ≤ ∞`, a complex function `f` satisfies `TauCeti.MemWkp k p Ω f μ` exactly when its real and
+imaginary parts agree almost everywhere on `Ω` with the values of elements of
 `TauCeti.Wkp μ Ω p k`. -/
-theorem memWkp_complex_iff_exists_wkp_value_ae_eq {f : E → ℂ} :
+theorem memWkp_iff_exists_wkp_value_ae_eq_re_im {f : E → ℂ} :
     MemWkp k p Ω f μ ↔ ∃ w₁ w₂ : Wkp μ Ω p k,
       (Wkp.value k w₁ : E → ℝ) =ᵐ[μ.restrict Ω] (fun x => (f x).re) ∧
         (Wkp.value k w₂ : E → ℝ) =ᵐ[μ.restrict Ω] (fun x => (f x).im) := by
-  rw [memWkp_complex_iff, memWkp_iff_exists_wkp_value_ae_eq, memWkp_iff_exists_wkp_value_ae_eq]
+  rw [memWkp_iff_re_im, memWkp_iff_exists_wkp_value_ae_eq, memWkp_iff_exists_wkp_value_ae_eq]
   exact ⟨fun ⟨⟨w₁, h₁⟩, ⟨w₂, h₂⟩⟩ => ⟨w₁, w₂, h₁, h₂⟩,
     fun ⟨w₁, w₂, h₁, h₂⟩ => ⟨⟨w₁, h₁⟩, ⟨w₂, h₂⟩⟩⟩
 
-/-- The bundled form of `TauCeti.memWkp_complex_iff_exists_wkp_value_ae_eq`: for `1 ≤ p ≤ ∞`, a
-function `F ∈ Lᵖ(Ω; ℂ)` satisfies `TauCeti.MemWkp k p Ω F μ` exactly when its real and imaginary
-parts in `Lᵖ(Ω)` are values of elements of `TauCeti.Wkp μ Ω p k`. -/
-theorem memWkp_complex_iff_exists_wkp_value_eq (F : Lp ℂ p (μ.restrict Ω)) :
+/-- The bundled form of `TauCeti.memWkp_iff_exists_wkp_value_ae_eq_re_im`: on a finite-dimensional
+real inner product space with an additive Haar measure, and for `1 ≤ p ≤ ∞`, a function
+`F ∈ Lᵖ(Ω; ℂ)` satisfies `TauCeti.MemWkp k p Ω F μ` exactly when its real and imaginary parts in
+`Lᵖ(Ω)` are values of elements of `TauCeti.Wkp μ Ω p k`. -/
+theorem memWkp_iff_exists_wkp_value_eq_re_im (F : Lp ℂ p (μ.restrict Ω)) :
     MemWkp k p Ω F μ ↔ ∃ w₁ w₂ : Wkp μ Ω p k,
       Wkp.value k w₁ = (RCLike.reCLM (K := ℂ)).compLp F ∧
         Wkp.value k w₂ = (RCLike.imCLM (K := ℂ)).compLp F := by
-  rw [memWkp_complex_iff_exists_wkp_value_ae_eq]
+  rw [memWkp_iff_exists_wkp_value_ae_eq_re_im]
   have hre := (RCLike.reCLM (K := ℂ)).coeFn_compLp' F
   have him := (RCLike.imCLM (K := ℂ)).coeFn_compLp' F
   simp only [RCLike.reCLM_apply, RCLike.imCLM_apply, RCLike.re_to_complex,
     RCLike.im_to_complex] at hre him
-  simp only [Lp.ext_iff]
-  exact ⟨fun ⟨w₁, w₂, h₁, h₂⟩ => ⟨w₁, w₂, h₁.trans hre.symm, h₂.trans him.symm⟩,
-    fun ⟨w₁, w₂, h₁, h₂⟩ => ⟨w₁, w₂, h₁.trans hre, h₂.trans him⟩⟩
+  simp only [Lp.ext_iff, hre.congr_right, him.congr_right]
 
 /-! ### The complex graph as a pair of real Sobolev spaces -/
 
-/-- The map `(w₁, w₂) ↦ w₁ + i w₂` from two copies of `W^{k,p}(Ω)` to `Lᵖ(Ω; ℂ)`. -/
+/-- The map `(w₁, w₂) ↦ Wkp.value k w₁ + i Wkp.value k w₂` from two copies of `W^{k,p}(Ω)` to
+`Lᵖ(Ω; ℂ)`: the pair of values, read in the `L²` complexification of `Lᵖ(Ω)`, followed by
+`MeasureTheory.Lp.complexificationEquiv`. -/
 private def wkpProdToLpComplexL (k : ℕ) :
     (Wkp μ Ω p k × Wkp μ Ω p k) →L[ℝ] Lp ℂ p (μ.restrict Ω) :=
-  ((RCLike.ofRealCLM (K := ℂ)).compLpL p (μ.restrict Ω)).comp
-      ((Wkp.valueL k).comp (ContinuousLinearMap.fst ℝ _ _)) +
-    (Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLpL p (μ.restrict Ω)).comp
-      ((Wkp.valueL k).comp (ContinuousLinearMap.snd ℝ _ _))
+  ((Lp.complexificationEquiv p (μ.restrict Ω) :
+      _ →L[ℂ] Lp ℂ p (μ.restrict Ω)).restrictScalars ℝ).comp
+    (((WithLp.complexificationEquivProd
+        (Lp ℝ p (μ.restrict Ω))).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+        (WithLp.prodContinuousLinearEquiv 2 ℝ (Lp ℝ p (μ.restrict Ω))
+          (Lp ℝ p (μ.restrict Ω))).symm.toContinuousLinearMap).comp
+      ((Wkp.valueL k).prodMap (Wkp.valueL k)))
 
 private theorem wkpProdToLpComplexL_apply (w : Wkp μ Ω p k × Wkp μ Ω p k) :
-    wkpProdToLpComplexL k w = (RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value k w.1) +
-      Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value k w.2) := by
-  simp only [wkpProdToLpComplexL, add_apply, ContinuousLinearMap.comp_apply,
-    smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-    Wkp.valueL_apply, ContinuousLinearMap.compLpL_apply]
+    wkpProdToLpComplexL k w = Lp.complexificationEquiv p (μ.restrict Ω)
+      (WithLp.toLp 2 ⟨Wkp.value k w.1, Wkp.value k w.2⟩) := by
+  simp only [wkpProdToLpComplexL, LinearIsometryEquiv.toContinuousLinearEquiv_symm,
+    ContinuousLinearEquiv.comp_coe, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_prodMap', ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.trans_apply, WithLp.prodContinuousLinearEquiv_symm_apply,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
+    WithLp.complexificationEquivProd_symm_apply, Prod.map_fst, Wkp.valueL_apply, Prod.map_snd,
+    ContinuousLinearMap.coe_restrictScalars']
 
 /-- The real part of `w₁ + i w₂` is `w₁`. -/
 private theorem reCLM_compLp_wkpProdToLpComplexL (w : Wkp μ Ω p k × Wkp μ Ω p k) :
     (RCLike.reCLM (K := ℂ)).compLp (wkpProdToLpComplexL k w) = Wkp.value k w.1 := by
-  have h := Lp.reCLM_compLp_complexificationEquiv (p := p) (μ := μ.restrict Ω)
-    (WithLp.toLp 2 ⟨Wkp.value k w.1, Wkp.value k w.2⟩)
-  rwa [Lp.complexificationEquiv_apply, ← wkpProdToLpComplexL_apply] at h
+  rw [wkpProdToLpComplexL_apply, Lp.reCLM_compLp_complexificationEquiv, WithLp.ofLp_toLp]
 
 /-- The imaginary part of `w₁ + i w₂` is `w₂`. -/
 private theorem imCLM_compLp_wkpProdToLpComplexL (w : Wkp μ Ω p k × Wkp μ Ω p k) :
     (RCLike.imCLM (K := ℂ)).compLp (wkpProdToLpComplexL k w) = Wkp.value k w.2 := by
-  have h := Lp.imCLM_compLp_complexificationEquiv (p := p) (μ := μ.restrict Ω)
-    (WithLp.toLp 2 ⟨Wkp.value k w.1, Wkp.value k w.2⟩)
-  rwa [Lp.complexificationEquiv_apply, ← wkpProdToLpComplexL_apply] at h
+  rw [wkpProdToLpComplexL_apply, Lp.imCLM_compLp_complexificationEquiv, WithLp.ofLp_toLp]
 
 private theorem wkpProdToLpComplexL_injective (k : ℕ) :
-    Function.Injective (wkpProdToLpComplexL (μ := μ) (Ω := Ω) (p := p) k) := fun w w' h =>
-  Prod.ext
-    (Wkp.ext k (by rw [← reCLM_compLp_wkpProdToLpComplexL, h, reCLM_compLp_wkpProdToLpComplexL]))
-    (Wkp.ext k (by rw [← imCLM_compLp_wkpProdToLpComplexL, h, imCLM_compLp_wkpProdToLpComplexL]))
+    Function.Injective (wkpProdToLpComplexL (μ := μ) (Ω := Ω) (p := p) k) := fun w w' h => by
+  simp only [wkpProdToLpComplexL_apply, (Lp.complexificationEquiv p _).injective.eq_iff,
+    (WithLp.toLp_injective 2).eq_iff, Complexification.mk.injEq] at h
+  exact Prod.ext (Wkp.ext k h.1) (Wkp.ext k h.2)
 
 /-- There is a continuous real-linear equivalence between the carrier of the complex graph of
 order `k` and two copies of `W^{k,p}(Ω)`, under which the value is `w₁ + i w₂`. -/
@@ -157,7 +142,9 @@ private theorem exists_continuousLinearEquiv_wkpProdToLpComplexL_eq (k : ℕ) :
           (e : (sobolevGraph μ Ω p ℂ k).Carrier →L[ℝ] Wkp μ Ω p k × Wkp μ Ω p k) =
         (sobolevGraph μ Ω p ℂ k).value := by
   -- Both maps are injective, and both ranges consist of the complex functions in
-  -- `W^{k,p}(Ω; ℂ)`, so the closed graph theorem applies.
+  -- `W^{k,p}(Ω; ℂ)`, so the closed graph theorem
+  -- (`ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq`) applies, as for the
+  -- real-valued identification `TauCeti.sobolevGraphEquivWkp`.
   refine ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq _ _
     (sobolevGraph_value_injective k) (wkpProdToLpComplexL_injective k) ?_
   ext F
@@ -166,18 +153,16 @@ private theorem exists_continuousLinearEquiv_wkpProdToLpComplexL_eq (k : ℕ) :
         ⟨fun ⟨u, hu⟩ => hu ▸ memWkp_sobolevGraph_value u,
           fun h => ((memWkp_iff_existsUnique_sobolevGraph_value_eq F).1 h).exists⟩
     _ ↔ ∃ w, wkpProdToLpComplexL k w = F := by
-        rw [memWkp_complex_iff_exists_wkp_value_eq]
-        refine ⟨fun ⟨w₁, w₂, h₁, h₂⟩ => ⟨(w₁, w₂), ?_⟩, fun ⟨w, hw⟩ => ⟨w.1, w.2, ?_, ?_⟩⟩
-        · rw [wkpProdToLpComplexL_apply, h₁, h₂]
-          exact Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM F
-        · rw [← hw, reCLM_compLp_wkpProdToLpComplexL]
-        · rw [← hw, imCLM_compLp_wkpProdToLpComplexL]
+        simp only [memWkp_iff_exists_wkp_value_eq_re_im, wkpProdToLpComplexL_apply,
+          ← ContinuousLinearEquiv.eq_symm_apply, Lp.complexificationEquiv_symm_apply,
+          (WithLp.toLp_injective 2).eq_iff, Complexification.mk.injEq, Prod.exists]
 
 variable (μ Ω p) in
-/-- **The complex graph is a pair of real Sobolev spaces.** For `1 ≤ p ≤ ∞`, the carrier of the
-complex-valued iterated weak-derivative graph `TauCeti.sobolevGraph μ Ω p ℂ k` and two copies of the
-scalar Sobolev space `TauCeti.Wkp μ Ω p k` are isomorphic as real Banach spaces, through the
-continuous real-linear equivalence taking an element to the real and imaginary parts of its value
+/-- **The complex graph is a pair of real Sobolev spaces.** On a finite-dimensional real inner
+product space with an additive Haar measure, and for `1 ≤ p ≤ ∞`, the carrier of the complex-valued
+iterated weak-derivative graph `TauCeti.sobolevGraph μ Ω p ℂ k` and two copies of the scalar Sobolev
+space `TauCeti.Wkp μ Ω p k` are isomorphic as real Banach spaces, through the continuous real-linear
+equivalence taking an element to the real and imaginary parts of its value
 (`TauCeti.Wkp.value_fst_sobolevGraphComplexEquivWkpProd`,
 `TauCeti.Wkp.value_snd_sobolevGraphComplexEquivWkpProd`). It is the only such map
 (`TauCeti.sobolevGraphComplexEquivWkpProd_unique`), and its continuity in both directions makes the
@@ -191,9 +176,11 @@ value of `u`, written `w₁ + i w₂`. -/
 private theorem wkpProdToLpComplexL_sobolevGraphComplexEquivWkpProd
     (u : (sobolevGraph μ Ω p ℂ k).Carrier) :
     wkpProdToLpComplexL k (sobolevGraphComplexEquivWkpProd μ Ω p k u) =
-      (sobolevGraph μ Ω p ℂ k).value u :=
-  DFunLike.congr_fun (Classical.choose_spec (exists_continuousLinearEquiv_wkpProdToLpComplexL_eq k))
-    u
+      (sobolevGraph μ Ω p ℂ k).value u := by
+  have h := DFunLike.congr_fun
+    (Classical.choose_spec (exists_continuousLinearEquiv_wkpProdToLpComplexL_eq k)) u
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    sobolevGraphComplexEquivWkpProd] using h
 
 -- As for `TauCeti.Wkp.value_sobolevGraphEquivWkp`, the simp lemmas below do not index the image
 -- under the equivalence: the simp index unfolds `Wkp μ Ω p (n + 1)` to the recursion
@@ -215,15 +202,17 @@ theorem Wkp.value_snd_sobolevGraphComplexEquivWkpProd (u : (sobolevGraph μ Ω p
   rw [← wkpProdToLpComplexL_sobolevGraphComplexEquivWkpProd, imCLM_compLp_wkpProdToLpComplexL]
 
 /-- The inverse of `TauCeti.sobolevGraphComplexEquivWkpProd` sends `(w₁, w₂)` to the element of the
-complex graph whose value is `w₁ + i w₂`. -/
+complex graph whose value is `Wkp.value k w₁ + i Wkp.value k w₂`, with both real values embedded
+into `Lᵖ(Ω; ℂ)`. -/
 @[simp]
 theorem SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm
     (w : Wkp μ Ω p k × Wkp μ Ω p k) :
     (sobolevGraph μ Ω p ℂ k).value (no_index ((sobolevGraphComplexEquivWkpProd μ Ω p k).symm w)) =
       (RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value k w.1) +
         Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value k w.2) := by
-  rw [← wkpProdToLpComplexL_apply, ← wkpProdToLpComplexL_sobolevGraphComplexEquivWkpProd,
-    ContinuousLinearEquiv.apply_symm_apply]
+  rw [← wkpProdToLpComplexL_sobolevGraphComplexEquivWkpProd,
+    ContinuousLinearEquiv.apply_symm_apply, wkpProdToLpComplexL_apply,
+    Lp.complexificationEquiv_apply, WithLp.ofLp_toLp]
 
 /-- `TauCeti.sobolevGraphComplexEquivWkpProd` is the only map from the complex graph to two copies
 of `W^{k,p}(Ω)` whose components have the real and imaginary parts of the value as values. -/
@@ -237,5 +226,110 @@ theorem sobolevGraphComplexEquivWkpProd_unique
   funext fun u => Prod.ext
     (Wkp.ext k ((he₁ u).trans (Wkp.value_fst_sobolevGraphComplexEquivWkpProd u).symm))
     (Wkp.ext k ((he₂ u).trans (Wkp.value_snd_sobolevGraphComplexEquivWkpProd u).symm))
+
+/-- The equivalence `TauCeti.sobolevGraphComplexEquivWkpProd` commutes with lowering the order: if
+`u'` in the complex graph of order `k` has the same value as `u` in the complex graph of order
+`k + 1`, then lowering the order of both components of the image of `u` gives the image of `u'`.
+By `TauCeti.sobolevGraph_value_toOrderL`, `TauCeti.sobolevGraphToOrderL k.le_succ u` is such a
+`u'`. -/
+theorem Wkp.lowerOrder_sobolevGraphComplexEquivWkpProd
+    (u : (sobolevGraph μ Ω p ℂ (k + 1)).Carrier) {u' : (sobolevGraph μ Ω p ℂ k).Carrier}
+    (h : (sobolevGraph μ Ω p ℂ k).value u' = (sobolevGraph μ Ω p ℂ (k + 1)).value u) :
+    Prod.map (Wkp.lowerOrder k) (Wkp.lowerOrder k) (sobolevGraphComplexEquivWkpProd μ Ω p (k + 1) u)
+      = sobolevGraphComplexEquivWkpProd μ Ω p k u' :=
+  Prod.ext
+    (Wkp.ext k <| by
+      rw [Prod.map_fst, ← Wkp.value_succ, Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
+        Wkp.value_fst_sobolevGraphComplexEquivWkpProd, h])
+    (Wkp.ext k <| by
+      rw [Prod.map_snd, ← Wkp.value_succ, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
+        Wkp.value_snd_sobolevGraphComplexEquivWkpProd, h])
+
+/-- Under `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest recorded iterated gradient of the
+first component is the real part of the highest field of the complex graph, transported back
+through the linear isometry `TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ E n`. -/
+@[simp]
+theorem Wkp.iteratedGradient_fst_sobolevGraphComplexEquivWkpProd {n : ℕ}
+    (u : (sobolevGraph μ Ω p ℂ (n + 1)).Carrier) :
+    Wkp.iteratedGradient n (no_index (sobolevGraphComplexEquivWkpProd μ Ω p (n + 1) u).1) =
+      ((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).symm.toContinuousLinearEquiv :
+        (E [×(n + 1)]→L[ℝ] ℝ) →L[ℝ] IteratedGradient E n).compLp
+        ((ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℂ ℝ
+          (RCLike.reCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) := by
+  rw [← (sobolevGraphEquivWkp μ Ω p (n + 1)).apply_symm_apply
+      (sobolevGraphComplexEquivWkpProd μ Ω p (n + 1) u).1,
+    Wkp.iteratedGradient_sobolevGraphEquivWkp,
+    sobolevGraph_highest_eq_compLp_of_value_eq (RCLike.reCLM (K := ℂ)) (by
+      rw [SobolevGraphStage.value_sobolevGraphEquivWkp_symm,
+        Wkp.value_fst_sobolevGraphComplexEquivWkpProd])]
+
+/-- Under `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest recorded iterated gradient of the
+second component is the imaginary part of the highest field of the complex graph, transported back
+through the linear isometry `TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ E n`. -/
+@[simp]
+theorem Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd {n : ℕ}
+    (u : (sobolevGraph μ Ω p ℂ (n + 1)).Carrier) :
+    Wkp.iteratedGradient n (no_index (sobolevGraphComplexEquivWkpProd μ Ω p (n + 1) u).2) =
+      ((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).symm.toContinuousLinearEquiv :
+        (E [×(n + 1)]→L[ℝ] ℝ) →L[ℝ] IteratedGradient E n).compLp
+        ((ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℂ ℝ
+          (RCLike.imCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) := by
+  rw [← (sobolevGraphEquivWkp μ Ω p (n + 1)).apply_symm_apply
+      (sobolevGraphComplexEquivWkpProd μ Ω p (n + 1) u).2,
+    Wkp.iteratedGradient_sobolevGraphEquivWkp,
+    sobolevGraph_highest_eq_compLp_of_value_eq (RCLike.imCLM (K := ℂ)) (by
+      rw [SobolevGraphStage.value_sobolevGraphEquivWkp_symm,
+        Wkp.value_snd_sobolevGraphComplexEquivWkpProd])]
+
+/-- Under the inverse of `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest field of the
+complex graph is assembled from the multilinear forms of the highest recorded iterated gradients of
+the two components: it is `T₁ + i T₂`, where `Tⱼ` is the multilinear form of the highest iterated
+gradient of `wⱼ`, embedded into complex-valued multilinear maps. -/
+@[simp]
+theorem SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm {n : ℕ}
+    (w : Wkp μ Ω p (n + 1) × Wkp μ Ω p (n + 1)) :
+    (sobolevGraph μ Ω p ℂ (n + 1)).highest
+        (no_index ((sobolevGraphComplexEquivWkpProd μ Ω p (n + 1)).symm w)) =
+      (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℝ ℂ
+          (RCLike.ofRealCLM (K := ℂ))).compLp
+          (((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).toContinuousLinearEquiv :
+            IteratedGradient E n →L[ℝ] E [×(n + 1)]→L[ℝ] ℝ).compLp (Wkp.iteratedGradient n w.1)) +
+        Complex.I •
+          (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℝ ℂ
+            (RCLike.ofRealCLM (K := ℂ))).compLp
+            (((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).toContinuousLinearEquiv :
+              IteratedGradient E n →L[ℝ] E [×(n + 1)]→L[ℝ] ℝ).compLp
+              (Wkp.iteratedGradient n w.2)) := by
+  set T := ((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).toContinuousLinearEquiv :
+    IteratedGradient E n →L[ℝ] E [×(n + 1)]→L[ℝ] ℝ)
+  set C := ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℝ ℂ
+    (RCLike.ofRealCLM (K := ℂ))
+  set e := sobolevGraphEquivWkp μ Ω p (n + 1)
+  -- The weak derivatives of the two real values, read off from the real-valued graph.
+  have hw (w' : Wkp μ Ω p (n + 1)) (v : Fin (n + 1) → E) :
+      HasWeakIteratedLineDerivOn μ Ω (Wkp.value (n + 1) w')
+        (fun x => T.compLp (Wkp.iteratedGradient n w') x v) v := by
+    simpa only [SobolevGraphStage.value_sobolevGraphEquivWkp_symm,
+      SobolevGraphStage.highest_sobolevGraphEquivWkp_symm, e, T] using
+      hasWeakIteratedLineDerivOn_sobolevGraph_highest (e.symm w') v
+  refine (sobolevGraph_highest_eq_iff _ _).2 fun v => ?_
+  refine ((((hw w.1 v).clm_comp (RCLike.ofRealCLM (K := ℂ))).add
+    (((hw w.2 v).clm_comp (RCLike.ofRealCLM (K := ℂ))).const_smul Complex.I)).congr_ae ?_)
+      |>.congr_ae_deriv ?_
+  · rw [SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm]
+    filter_upwards [Lp.coeFn_add ((RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value (n + 1) w.1))
+        (Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value (n + 1) w.2)),
+      Lp.coeFn_smul Complex.I ((RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value (n + 1) w.2)),
+      (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (Wkp.value (n + 1) w.1),
+      (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (Wkp.value (n + 1) w.2)] with x h₁ h₂ h₃ h₄
+    simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply]
+  · filter_upwards [Lp.coeFn_add (C.compLp (T.compLp (Wkp.iteratedGradient n w.1)))
+        (Complex.I • C.compLp (T.compLp (Wkp.iteratedGradient n w.2))),
+      Lp.coeFn_smul Complex.I (C.compLp (T.compLp (Wkp.iteratedGradient n w.2))),
+      C.coeFn_compLp (T.compLp (Wkp.iteratedGradient n w.1)),
+      C.coeFn_compLp (T.compLp (Wkp.iteratedGradient n w.2))] with x h₁ h₂ h₃ h₄
+    simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply, C, add_apply,
+      smul_apply, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
+      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
 
 end TauCeti
