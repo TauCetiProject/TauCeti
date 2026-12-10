@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 
 /-!
@@ -77,16 +78,15 @@ private theorem card_add_card_smith_le [IsLocalRing O] [DecidableEq κ]
     linearIndependent_col_iff_isUnit.mpr (U.isUnit.map (RingHom.mapMatrix (residue O)))
   have hli : LinearIndependent (ResidueField O) v := by
     apply linearIndependent_sum.mpr
-    refine ⟨hQli, hUli.comp _ Subtype.val_injective, disjoint_iff_inf_le.mpr ?_⟩
-    rintro x ⟨hxQ, hxU⟩
-    have hsU : span (ResidueField O) (Set.range fun j : J ↦ Ubar.col j) ≤ Lbar.mulVecLin.ker :=
+    refine ⟨hQli, hUli.comp _ Subtype.val_injective, ?_⟩
+    -- The `Q`-columns span the range of `Qbar`, and the chosen Smith columns lie in `ker Lbar`.
+    have hsU : span (ResidueField O) (Set.range (v ∘ Sum.inr)) ≤ Lbar.mulVecLin.ker :=
       span_le.mpr (by rintro _ ⟨j, rfl⟩; exact hLU j)
-    have hzero : Lbar.mulVecLin x = 0 := hsU hxU
-    dsimp only [v, Function.comp_def, Sum.elim_inl] at hxQ
-    rw [← range_mulVecLin] at hxQ
-    obtain ⟨w, rfl⟩ := hxQ
-    have hw : w = 0 := by simpa [mulVec_mulVec, hLQ] using hzero
-    simp [hw]
+    have hrange : span (ResidueField O) (Set.range (v ∘ Sum.inl)) = Qbar.mulVecLin.range := by
+      rw [range_mulVecLin]
+      rfl
+    rw [hrange]
+    exact (disjoint_range_mulVecLin_ker_of_mul_eq_one (u := 1) (by simpa using hLQ)).mono_right hsU
   have hv (j : ι ⊕ J) : v j ∈ S := by
     cases j with
     | inl j =>
