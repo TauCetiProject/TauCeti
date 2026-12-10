@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros
+public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 public import TauCeti.RingTheory.CubicRing.IndexForm
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
