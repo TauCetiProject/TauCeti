@@ -173,11 +173,7 @@ theorem cohomologyPullback_cohomologyδ {S : ShortComplex X.Modules} (hS : S.Sho
     (x : Cohomology S.X₃ n₀) :
     g.cohomologyPullback S.X₁ n₁ (cohomologyδ hS n₀ n₁ h x) =
       cohomologyδ hS' n₀ n₁ h (g.cohomologyPullback S.X₃ n₀ x) := by
-  have hid {M : Y.Modules} {n : ℕ} (y : Cohomology M n) : cohomologyMap (𝟙 M) n y = y := by
-    rw [cohomologyMap_eq, CategoryTheory.Functor.map_id]
-    exact CategoryTheory.Sheaf.H.map_id_apply y
-  have key := g.cohomologyMap_cohomologyPullback_cohomologyδ hS hS' (𝟙 _) h x
-  rwa [ShortComplex.id_τ₁, ShortComplex.id_τ₃, hid, hid] at key
+  simpa using g.cohomologyMap_cohomologyPullback_cohomologyδ hS hS' (𝟙 _) h x
 
 /-- In degree zero, under the identification of `H⁰` with global sections, the pullback map on
 cohomology is the pullback of global sections. -/
