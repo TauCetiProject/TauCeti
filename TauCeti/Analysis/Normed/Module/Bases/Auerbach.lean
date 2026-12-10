@@ -41,6 +41,8 @@ classical Auerbach basis.
   of linear forms measured through a ring homomorphism into a normed field.
 * `TauCeti.exists_basis_norm_eq_one_and_norm_coord_eq_one`: Auerbach's lemma for a
   finite-dimensional normed space over `ℝ` or `ℂ`.
+* `MonoidHom.exists_norm_conj_apply_le_one`: a continuous representation of a compact monoid by
+  matrices over a normed field is conjugate to one whose entries have norm at most `1`.
 
 ## References
 
@@ -53,6 +55,10 @@ classical Auerbach basis.
   `New.exists_auerbach` in `src/Lib/General/LinearAlgebra/MatrixNormBounds.lean`,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
   `RingHom.exists_auerbachBasis` generalizes that lemma.
+* L. Sernau, grh-lean, <https://github.com/lsernau/grh-lean> at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0): `MonoidHom.exists_norm_conj_apply_le_one`
+  isolates a step of the proof of `New.eventually_exists_isLatticeIn` in
+  `grh/src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean`.
 -/
 
 public section
@@ -229,5 +235,45 @@ theorem exists_basis_norm_eq_one_and_norm_coord_eq_one {ι 𝕜 E : Type*} [Fint
   · nlinarith [hmul k, hball (a k), norm_nonneg (z k)]
   · rw [hak k]
     exact le_antisymm (hball _) (by nlinarith [hmul k, hz k, norm_nonneg (a k : StrongDual 𝕜 E)])
+
+open Matrix in
+/-- **Auerbach's lemma for representations.** A continuous representation `r` of a compact monoid
+by matrices over a normed field is conjugate to a representation whose entries all have norm at
+most `1`. -/
+theorem _root_.MonoidHom.exists_norm_conj_apply_le_one {G n K : Type*} [Monoid G]
+    [TopologicalSpace G] [CompactSpace G] [Fintype n] [DecidableEq n] [NormedField K]
+    (r : G →* Matrix n n K) (hr : Continuous r) :
+    ∃ P : GL n K, ∀ g i j, ‖((P⁻¹).val * r g * P.val) i j‖ ≤ 1 := by
+  -- The forms `v ↦ (r g *ᵥ v) i`, indexed by the compact space `Σ _ : n, G`, separate points.
+  let ℓ (x : Σ _ : n, G) : Module.Dual K (n → K) := LinearMap.proj x.fst ∘ₗ (r x.snd).mulVecLin
+  have hℓ (x : Σ _ : n, G) (v : n → K) : ℓ x v = (r x.snd *ᵥ v) x.fst := by simp [ℓ]
+  obtain ⟨c, z, hdual, hle⟩ := (RingHom.id K).exists_auerbachBasis ℓ
+    (fun v ↦ continuous_sigma fun i ↦ by simp only [hℓ, RingHom.id_apply]; fun_prop)
+    (fun v hv ↦ funext fun i ↦ by simpa [hℓ] using hv ⟨i, 1⟩)
+  let e : Fin (Module.finrank K (n → K)) ≃ n := Fintype.equivOfCardEq (by simp)
+  let b := z.reindex e
+  let b₀ := Pi.basisFun K n
+  -- The forms `ℓ (c k)` are the coordinate forms of `b`.
+  have hcoord (k : n) : ℓ (c (e.symm k)) = b.coord k := b.ext fun j ↦ by
+    rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
+      Module.Basis.reindex_apply, hdual]
+    exact if_congr (e.symm.injective.eq_iff.trans eq_comm) rfl rfl
+  -- `b.toMatrix b₀` sends a vector to its coordinates in `b`.
+  have hrepr (v : n → K) : b.toMatrix b₀ *ᵥ v = b.repr v := by
+    rw [← Module.Basis.toMatrix_mulVec_repr b₀ b]
+    exact congrArg _ (funext fun i ↦ by simp [b₀]).symm
+  -- The columns of `b₀.toMatrix b` are the vectors of `b`.
+  have hcol (j : n) : b₀.toMatrix b *ᵥ Pi.single j 1 = z (e.symm j) := by
+    ext i
+    simp [b₀, b, Module.Basis.toMatrix_apply]
+  let := b₀.invertibleToMatrix b
+  refine ⟨unitOfInvertible (b₀.toMatrix b), fun g k j ↦ ?_⟩
+  -- The entry `(k, j)` is the form `ℓ ((c k).1, (c k).2 * g)` at `z j`.
+  convert hle ⟨(c (e.symm k)).fst, (c (e.symm k)).snd * g⟩ (e.symm j) using 2
+  rw [RingHom.id_apply, hℓ, map_mul, ← mulVec_mulVec, ← hℓ, hcoord, Module.Basis.coord_apply,
+    ← hrepr, mulVec_mulVec, ← hcol, mulVec_mulVec, mulVec_single_one]
+  -- The inverse of `unitOfInvertible (b₀.toMatrix b)` is its right inverse `b.toMatrix b₀`.
+  rw [val_inv_unitOfInvertible, invOf_eq_right_inv (b₀.toMatrix_mul_toMatrix_flip b),
+    val_unitOfInvertible, col_apply]
 
 end TauCeti
