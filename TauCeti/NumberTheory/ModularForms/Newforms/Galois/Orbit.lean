@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Hom.Rat
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
+public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -16,6 +17,7 @@ import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
+import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 
 /-!
 # Galois orbits of newforms
@@ -35,6 +37,11 @@ of `ℂ`, and two automorphisms give the same conjugate exactly when they agree 
 Galois orbit of `f` has `[K_f : ℚ]` elements, and its orbit under the automorphisms fixing the
 character field `ℚ(χ)` of its nebentypus has `[K_f : ℚ(χ)]` elements. These automorphisms preserve
 the nebentypus, so they permute the newforms of nebentypus `χ`.
+
+Over `ℚ`, the members of the Galois orbit of `f` are the conjugates `f^φ` of `f` by the embeddings
+`φ : K_f → ℂ` (`HeckeRing.GL2.Newform.galoisConjugate`), each once. Every newform lies in exactly
+one Galois orbit, and the newforms form a basis of the new subspace, so the degrees of the orbits
+sum to its dimension.
 
 ## Main definitions
 
@@ -56,6 +63,16 @@ the nebentypus, so they permute the newforms of nebentypus `χ`.
 * `HeckeRing.GL2.Newform.natCard_orbit`: the Galois orbit of `f` has `[K_f : ℚ]` elements.
 * `HeckeRing.GL2.Newform.natCard_orbit_characterField`: the orbit of `f` under the automorphisms
   fixing `ℚ(χ)` has `[K_f : ℚ(χ)]` elements.
+* `HeckeRing.GL2.Newform.smul_eq_galoisConjugate`,
+  `HeckeRing.GL2.Newform.orbit_eq_range_galoisConjugate`: the Galois orbit of `f` consists of the
+  conjugates `f^φ` by the embeddings `φ : K_f → ℂ`, each once
+  (`HeckeRing.GL2.Newform.galoisConjugate_injective`).
+* `HeckeRing.GL2.Newform.finrank_coefficientField_smul`: conjugate newforms have coefficient fields
+  of the same degree.
+* `HeckeRing.GL2.Newform.sum_natCard_orbit_eq_finrank_cuspFormsNew`: **completeness**, the degrees
+  of the Galois orbits sum to the dimension of the new subspace;
+  `HeckeRing.GL2.Newform.eq_univ_of_sum_natCard_orbit_eq`: so orbits whose degrees have that sum
+  are all the orbits.
 
 ## References
 
@@ -287,5 +304,60 @@ theorem coe_smul_characterField {χ : (ZMod N)ˣ →* ℂˣ} (σ : ℂ ≃ₐ[Ch
     (f : {f : Newform N k // f.χ = χ}) :
     ((σ • f : {f : Newform N k // f.χ = χ}) : Newform N k) = σ • (f : Newform N k) :=
   rfl
+
+/-! ### Conjugates by embeddings -/
+
+/-- The conjugate `σ • f` of `f` by an automorphism `σ` of `ℂ` is the conjugate `f^φ` of `f` by the
+restriction `φ` of `σ` to the coefficient field `K_f`. -/
+theorem smul_eq_galoisConjugate (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
+    σ • f = f.galoisConjugate ((σ : ℂ →ₐ[ℚ] ℂ).comp (CoefficientField f).val) :=
+  (galoisConjugate_eq_iff.mpr fun n ↦ by simp).symm
+
+/-- The conjugate of `f` by the embedding that `HeckeRing.GL2.Newform.orbitEquivAlgHom` attaches to
+a member `g` of the Galois orbit of `f` is `g`. -/
+theorem galoisConjugate_orbitEquivAlgHom (f : Newform N k)
+    (g : MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) :
+    f.galoisConjugate (orbitEquivAlgHom f (CoefficientField_def f) g) = g :=
+  galoisConjugate_eq_iff.mpr (qExpansion_coeff_eq_orbitEquivAlgHom f _ g)
+
+/-- **The Galois orbit consists of the conjugates by embeddings** (Diamond–Shurman §6.5): the
+Galois orbit of `f` is the set of its conjugates `f^φ` by the embeddings `φ` of `K_f` into `ℂ`. -/
+theorem orbit_eq_range_galoisConjugate (f : Newform N k) :
+    MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f = Set.range f.galoisConjugate := by
+  refine Set.ext fun g ↦ ⟨fun hg ↦ ⟨_, f.galoisConjugate_orbitEquivAlgHom ⟨g, hg⟩⟩, ?_⟩
+  rintro ⟨φ, rfl⟩
+  obtain ⟨g, rfl⟩ := (orbitEquivAlgHom f (CoefficientField_def f)).surjective φ
+  rw [galoisConjugate_orbitEquivAlgHom]
+  exact g.property
+
+/-- **Conjugate newforms have coefficient fields of the same degree**: `[K_{σ • f} : ℚ]` and
+`[K_f : ℚ]` are both the size of the common Galois orbit. -/
+theorem finrank_coefficientField_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
+    finrank ℚ (CoefficientField (σ • f)) = finrank ℚ (CoefficientField f) := by
+  rw [← natCard_orbit, ← natCard_orbit, MulAction.orbit_smul]
+
+/-! ### Completeness -/
+
+/-- **Completeness** (Diamond–Shurman §6.5): the sizes of the Galois orbits of the newforms of
+level `N` and weight `k`, which are their degrees `[K_f : ℚ]` (`natCard_orbit`), sum to the
+dimension of the new subspace, of which the newforms form a basis. -/
+theorem sum_natCard_orbit_eq_finrank_cuspFormsNew
+    [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))] :
+    ∑ ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k), Nat.card ω.orbit =
+      finrank ℂ (cuspFormsNew N k) := by
+  rw [finrank_cuspFormsNew, Nat.card_congr (MulAction.selfEquivSigmaOrbits' (ℂ ≃ₐ[ℚ] ℂ) _),
+    Nat.card_sigma]
+
+/-- **Orbits whose degrees fill the new subspace are all the orbits**: Galois orbits of newforms of
+level `N` and weight `k` whose degrees sum to the dimension of the new subspace exhaust the
+orbits, since every orbit is nonempty. -/
+theorem eq_univ_of_sum_natCard_orbit_eq
+    [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))]
+    {S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))}
+    (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (cuspFormsNew N k)) : S = Finset.univ := by
+  refine Finset.eq_univ_of_forall fun ω ↦ by_contra fun hω ↦ ?_
+  have : Nonempty ω.orbit := ω.nonempty_orbit.to_subtype
+  exact (Finset.sum_lt_sum_of_subset (Finset.subset_univ S) (Finset.mem_univ ω) hω Nat.card_pos
+    fun _ _ _ ↦ Nat.zero_le _).ne (h.trans sum_natCard_orbit_eq_finrank_cuspFormsNew.symm)
 
 end HeckeRing.GL2.Newform
