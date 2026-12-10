@@ -61,6 +61,7 @@ theorem exists_convexSubgroup_eq_lowerClosure_of_isIdempotentElem (hΛ : IsIdemp
         exact mul_mem_mul ha hb
       one_mem' := h1 }
   let H := ConvexSubgroup.ofSubmonoid S Λ.lower.ordConnected
+  -- Membership in `S` is membership in its carrier, by the definition of `S`.
   have hH (x : G) : x ∈ H ↔ x ∈ Λ ∧ x⁻¹ ∈ Λ := ConvexSubgroup.mem_ofSubmonoid
   refine ⟨H, le_antisymm (coe_subset_coe.1 fun x hx ↦ ?_) (lowerClosure_le.2 fun x hx ↦
     ((hH x).1 hx).1)⟩
@@ -78,6 +79,7 @@ theorem exists_convexSubgroup_eq_compl_upperClosure_of_isIdempotentElem
       mul_mem' := mul_notMem_of_isIdempotentElem hΛ
       one_mem' := h1 }
   let H := ConvexSubgroup.ofSubmonoid S Λ.lower.compl.ordConnected
+  -- Membership in `S` is membership in its carrier, by the definition of `S`.
   have hH (x : G) : x ∈ H ↔ x ∉ Λ ∧ x⁻¹ ∉ Λ := ConvexSubgroup.mem_ofSubmonoid
   refine ⟨H, LowerSet.ext (Set.ext fun x ↦ ?_)⟩
   rw [SetLike.mem_coe, SetLike.mem_coe, mem_compl_upperClosure_iff_forall_lt]
