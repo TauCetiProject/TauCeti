@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.InnerProductSpace.Continuous
+import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 
 /-!
 # Support functions
@@ -16,7 +18,8 @@ Let `E` and `F` be real vector spaces paired by a bilinear form `B : E →ₗ[�
 
 `σ_C y = ⨆ x ∈ C, B x y`
 
-on `F` (`TauCeti.supportFunction`). It is `⊥` exactly when `C` is empty, and otherwise never `⊥`.
+on `F` (`TauCeti.supportFunction`). It is `⊥` exactly when `C` is empty, and is not `⊤` exactly
+when the pairing values in direction `y` are bounded above (`TauCeti.supportFunction_ne_top_iff`).
 It is the Legendre–Fenchel conjugate of the indicator `ι_C` of `C`
 (`TauCeti.fenchelConjugate_constraintIndicator`), so it is convex, and lower semicontinuous
 whenever each functional `B x` is continuous; it is subadditive and positively homogeneous; and it
@@ -50,7 +53,19 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   convex hull; `TauCeti.mem_closure_convexHull_iff_forall_inner_le_supportFunction` is the
   Hilbert space case of the former.
 
+* `Set.realSupportFunction`: the real supremum of inner products in a given direction
+  (`Set.realSupportFunction_eq_sSup`); it is invariant under convex hull and closure
+  (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
+  nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), is nonnegatively
+  homogeneous in the direction (`Set.realSupportFunction_smul_right`), and satisfies the
+  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
+  continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
+  linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
+  function of a closed ball is `Set.realSupportFunction_closedBall`.
+
 ## References
+
+* R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*, §1.7.
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer 2017, Example 13.3(i), p. 221.
@@ -89,6 +104,20 @@ theorem le_supportFunction (hx : x ∈ C) (y : F) : (B x y : EReal) ≤ supportF
 /-- An upper bound for the support function is an upper bound for the pairing on `C`. -/
 theorem supportFunction_le_iff : supportFunction B C y ≤ a ↔ ∀ x ∈ C, (B x y : EReal) ≤ a :=
   iSup₂_le_iff
+
+/-- The support function is not `⊤` exactly when the pairing values on `C` in direction `y`
+are bounded above. -/
+@[simp] theorem supportFunction_ne_top_iff :
+    supportFunction B C y ≠ ⊤ ↔ BddAbove ((fun x ↦ B x y) '' C) := by
+  have hbound (a : ℝ) :
+      supportFunction B C y ≤ (a : EReal) ↔ a ∈ upperBounds ((fun x ↦ B x y) '' C) := by
+    simp only [supportFunction_le_iff, mem_upperBounds, forall_mem_image, EReal.coe_le_coe_iff]
+  constructor
+  · intro h
+    obtain ⟨a, ha, _⟩ := EReal.lt_iff_exists_real_btwn.mp (lt_top_iff_ne_top.mpr h)
+    exact ⟨a, (hbound a).mp ha.le⟩
+  · rintro ⟨a, ha⟩
+    exact ne_top_of_le_ne_top (EReal.coe_ne_top a) ((hbound a).mpr ha)
 
 /-- The support function of the empty set is `⊥`. -/
 @[simp]
@@ -257,6 +286,216 @@ theorem mem_closure_convexHull_iff_forall_inner_le_supportFunction {C : Set H} {
 end Hilbert
 
 end TauCeti
+
+open scoped Pointwise
+
+namespace Set
+
+open TauCeti (supportFunction le_supportFunction supportFunction_le_iff supportFunction_empty
+  supportFunction_ne_bot supportFunction_ne_top_iff supportFunction_singleton)
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {K : Set E}
+
+/-- The real support function is the `EReal.toReal` of the extended-real support function for
+the inner product pairing. It is zero where the extended-real value is infinite. -/
+def realSupportFunction (K : Set E) (u : E) : ℝ :=
+  (supportFunction (innerₗ E) K u).toReal
+
+/-- The defining formula for `realSupportFunction` in terms of `TauCeti.supportFunction`. -/
+theorem realSupportFunction_def (K : Set E) (u : E) :
+    realSupportFunction K u = (supportFunction (innerₗ E) K u).toReal := (rfl)
+
+/-- The real support function of the empty set is zero. -/
+@[simp] theorem realSupportFunction_empty (u : E) : realSupportFunction (∅ : Set E) u = 0 := by
+  rw [realSupportFunction_def, supportFunction_empty, EReal.toReal_bot]
+
+/-- The real support function of a singleton is the inner product with its point. -/
+@[simp] theorem realSupportFunction_singleton (x u : E) : realSupportFunction {x} u = ⟪x, u⟫ := by
+  rw [realSupportFunction_def, supportFunction_singleton, EReal.toReal_coe, innerₗ_apply_apply]
+
+/-- Taking the convex hull of a set does not change its real support function. -/
+@[simp] theorem realSupportFunction_convexHull (K : Set E) :
+    realSupportFunction (convexHull ℝ K) = realSupportFunction K := by
+  funext u
+  rw [realSupportFunction_def, realSupportFunction_def, TauCeti.supportFunction_convexHull]
+
+/-- Taking the closure of a set does not change its real support function. -/
+@[simp] theorem realSupportFunction_closure (K : Set E) :
+    realSupportFunction (closure K) = realSupportFunction K := by
+  funext u
+  rw [realSupportFunction_def, realSupportFunction_def,
+    TauCeti.supportFunction_closure _ TauCeti.continuous_innerₗ_apply_left]
+
+/-- For a nonempty set with bounded-above inner product values, the real and extended-real
+support functions agree after coercion. -/
+theorem coe_realSupportFunction {u : E} (hK : K.Nonempty)
+    (hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' K)) :
+    (realSupportFunction K u : EReal) = supportFunction (innerₗ E) K u := by
+  have hne_top : supportFunction (innerₗ E) K u ≠ ⊤ := by
+    simpa only [supportFunction_ne_top_iff, innerₗ_apply_apply] using hb
+  rw [realSupportFunction_def]
+  exact EReal.coe_toReal hne_top (supportFunction_ne_bot _ hK _)
+
+/-- Each point gives a lower bound for the real support function when the image in that
+direction is bounded above. -/
+theorem le_realSupportFunction {x u : E} (hx : x ∈ K)
+    (hb : BddAbove ((fun y ↦ ⟪y, u⟫) '' K)) : ⟪x, u⟫ ≤ realSupportFunction K u := by
+  rw [← EReal.coe_le_coe_iff, coe_realSupportFunction ⟨x, hx⟩ hb, ← innerₗ_apply_apply]
+  exact le_supportFunction (innerₗ E) hx u
+
+/-- On a nonempty set with bounded-above inner product values, a bound for the real support
+function is exactly a bound for all inner product values. -/
+@[simp] theorem realSupportFunction_le_iff {u : E} {a : ℝ} (hK : K.Nonempty)
+    (hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' K)) :
+    realSupportFunction K u ≤ a ↔ ∀ x ∈ K, ⟪x, u⟫ ≤ a := by
+  rw [← EReal.coe_le_coe_iff, coe_realSupportFunction hK hb, supportFunction_le_iff]
+  simp only [innerₗ_apply_apply, EReal.coe_le_coe_iff]
+
+/-- The real support function is monotone under inclusion of nonempty sets with
+bounded-above inner product values in the larger set. -/
+theorem realSupportFunction_mono {L : Set E} {u : E} (hK : K.Nonempty) (hKL : K ⊆ L)
+    (hL : BddAbove ((fun x ↦ ⟪x, u⟫) '' L)) :
+    realSupportFunction K u ≤ realSupportFunction L u :=
+  (realSupportFunction_le_iff hK (hL.mono (image_mono hKL))).2 fun _ hx ↦
+    le_realSupportFunction (hKL hx) hL
+
+/-- The real support function is the real supremum of the inner product values in direction
+`u`. Both sides are zero for an empty or unbounded-above image. -/
+theorem realSupportFunction_eq_sSup (K : Set E) (u : E) :
+    realSupportFunction K u = sSup ((fun x ↦ ⟪x, u⟫) '' K) := by
+  obtain rfl | hK := K.eq_empty_or_nonempty
+  · simp only [realSupportFunction_empty, image_empty, Real.sSup_empty]
+  by_cases hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' K)
+  · exact le_antisymm
+      ((realSupportFunction_le_iff hK hb).2 fun x hx ↦ le_csSup hb (mem_image_of_mem _ hx))
+      (csSup_le (hK.image _) (forall_mem_image.mpr fun _ hx ↦ le_realSupportFunction hx hb))
+  · have htop : supportFunction (innerₗ E) K u = ⊤ := by
+      apply not_ne_iff.mp
+      simpa only [supportFunction_ne_top_iff, innerₗ_apply_apply] using hb
+    simp only [realSupportFunction_def, htop, EReal.toReal_top, Real.sSup_of_not_bddAbove hb]
+
+/-- The real support function of a nonempty compact set attains the greatest inner product
+value in each direction. -/
+theorem _root_.IsCompact.isGreatest_realSupportFunction (hK : IsCompact K) (hne : K.Nonempty)
+    (u : E) :
+    IsGreatest ((fun x ↦ ⟪x, u⟫) '' K) (realSupportFunction K u) := by
+  rw [realSupportFunction_eq_sSup]
+  have hcont : Continuous (fun x : E ↦ ⟪x, u⟫) := by fun_prop
+  exact (hK.image hcont).isGreatest_sSup (hne.image _)
+
+/-- The real support function is additive under Minkowski addition of nonempty sets whose
+inner product values in the given direction are bounded above, in particular for nonempty
+compact sets. -/
+theorem realSupportFunction_add_of_bddAbove {L : Set E} (hK : K.Nonempty) (hL : L.Nonempty)
+    (u : E)
+    (hKu : BddAbove ((fun x ↦ ⟪x, u⟫) '' K))
+    (hLu : BddAbove ((fun x ↦ ⟪x, u⟫) '' L)) :
+    realSupportFunction (K + L) u = realSupportFunction K u + realSupportFunction L u := by
+  have himage : (fun x ↦ ⟪x, u⟫) '' (K + L) =
+      (fun x ↦ ⟪x, u⟫) '' K + (fun x ↦ ⟪x, u⟫) '' L := by
+    have hmap : (⇑((innerₗ E).flip u) : E → ℝ) = fun x ↦ ⟪x, u⟫ := by
+      funext x
+      rw [LinearMap.flip_apply, innerₗ_apply_apply]
+    rw [← hmap]
+    exact Set.image_add ((innerₗ E).flip u)
+  simp only [realSupportFunction_eq_sSup, himage,
+    csSup_add (hK.image _) hKu (hL.image _) hLu]
+
+/-- Scaling a set by a nonnegative real scales its real support function by the same factor. -/
+theorem realSupportFunction_smul (K : Set E) (u : E) {c : ℝ} (hc : 0 ≤ c) :
+    realSupportFunction (c • K) u = c * realSupportFunction K u := by
+  simp only [realSupportFunction_eq_sSup,
+    Set.image_smul_comm (fun x : E ↦ ⟪x, u⟫) c K
+      (fun x ↦ real_inner_smul_left x u c),
+    Real.sSup_smul_of_nonneg hc, smul_eq_mul]
+
+/-- Negating the set reverses the direction in its real support function. -/
+theorem realSupportFunction_neg (K : Set E) (u : E) :
+    realSupportFunction (-K) u = realSupportFunction K (-u) := by
+  simp only [realSupportFunction_eq_sSup, ← Set.image_neg_eq_neg (s := K), image_image,
+    inner_neg_left, inner_neg_right]
+
+/-- The real support function is nonnegatively homogeneous in the direction. This holds for every
+set, including empty sets and sets unbounded in the direction. -/
+theorem realSupportFunction_smul_right (K : Set E) {c : ℝ} (hc : 0 ≤ c) (u : E) :
+    realSupportFunction K (c • u) = c * realSupportFunction K u := by
+  rw [← realSupportFunction_smul K u hc, realSupportFunction_eq_sSup, realSupportFunction_eq_sSup,
+    ← image_smul, image_image]
+  simp only [real_inner_smul_left, real_inner_smul_right]
+
+/-- The real support function vanishes in the zero direction. -/
+@[simp] theorem realSupportFunction_zero_right (K : Set E) : realSupportFunction K 0 = 0 := by
+  simpa only [zero_smul, zero_mul] using realSupportFunction_smul_right K le_rfl (0 : E)
+
+/-- A set contained in the closed ball of nonnegative radius `R` about zero has a real
+support function with Lipschitz bound `R`. This includes the empty set, whose support
+function is zero. -/
+theorem abs_realSupportFunction_sub_le_of_subset_closedBall {R : ℝ}
+    (hK : K ⊆ Metric.closedBall (0 : E) R) (hR : 0 ≤ R) (u v : E) :
+    |realSupportFunction K u - realSupportFunction K v| ≤ R * ‖u - v‖ := by
+  obtain rfl | hne := K.eq_empty_or_nonempty
+  · simpa only [realSupportFunction_empty, sub_self, abs_zero]
+      using mul_nonneg hR (norm_nonneg (u - v))
+  have hnorm {x : E} (hx : x ∈ K) : ‖x‖ ≤ R :=
+    mem_closedBall_zero_iff.mp (hK hx)
+  have hinner {x : E} (hx : x ∈ K) (w : E) : ⟪x, w⟫ ≤ R * ‖w‖ :=
+    (real_inner_le_norm x w).trans (mul_le_mul_of_nonneg_right (hnorm hx) (norm_nonneg w))
+  have hb (w : E) : BddAbove ((fun x ↦ ⟪x, w⟫) '' K) :=
+    ⟨R * ‖w‖, forall_mem_image.mpr fun _ hx ↦ hinner hx w⟩
+  have hsub (a b : E) : realSupportFunction K a - realSupportFunction K b ≤ R * ‖a - b‖ := by
+    apply sub_le_iff_le_add.mpr
+    apply (realSupportFunction_le_iff hne (hb a)).2
+    intro x hx
+    have hle : ⟪x, b⟫ ≤ realSupportFunction K b := le_realSupportFunction hx (hb b)
+    have hdiff : ⟪x, a⟫ - ⟪x, b⟫ ≤ R * ‖a - b‖ := by
+      rw [← inner_sub_right]
+      exact hinner hx (a - b)
+    linarith
+  exact abs_sub_le_iff.mpr ⟨hsub u v, norm_sub_rev v u ▸ hsub v u⟩
+
+/-- The real support function of a bounded set is continuous: it is Lipschitz with constant the
+radius of a ball about zero containing the set. -/
+theorem continuous_realSupportFunction (hK : Bornology.IsBounded K) :
+    Continuous (realSupportFunction K) := by
+  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
+  have hR' : K ⊆ Metric.closedBall (0 : E) (max R 0) :=
+    hR.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
+  refine (LipschitzWith.of_dist_le_mul (K := (max R 0).toNNReal) fun u v ↦ ?_).continuous
+  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (le_max_right _ _)]
+  exact abs_realSupportFunction_sub_le_of_subset_closedBall hR' (le_max_right _ _) u v
+
+/-- The real support function of the image of a set under a linear isometric equivalence `f` is
+the support function of the set, read in the direction `f.symm u`. -/
+theorem realSupportFunction_image_linearIsometryEquiv {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (f : E ≃ₗᵢ[ℝ] F) (K : Set E) (u : F) :
+    realSupportFunction (f '' K) u = realSupportFunction K (f.symm u) := by
+  simp only [realSupportFunction_eq_sSup, image_image, f.inner_map_eq_flip]
+
+/-- The real support function of the closed ball of center `c` and radius `r ≥ 0` is
+`u ↦ ⟪c, u⟫ + r ‖u‖`. -/
+theorem realSupportFunction_closedBall (c u : E) {r : ℝ} (hr : 0 ≤ r) :
+    realSupportFunction (Metric.closedBall c r) u = ⟪c, u⟫ + r * ‖u‖ := by
+  have hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' Metric.closedBall c r) :=
+    (Metric.isBounded_closedBall.image_inner u).bddAbove
+  refine le_antisymm ((realSupportFunction_le_iff (Metric.nonempty_closedBall.2 hr) hb).2
+    fun x hx ↦ ?_) ?_
+  · -- Cauchy–Schwarz: `⟪x - c, u⟫ ≤ ‖x - c‖ ‖u‖ ≤ r ‖u‖`.
+    have h := real_inner_le_norm (x - c) u
+    rw [inner_sub_left] at h
+    have := mul_le_mul_of_nonneg_right (mem_closedBall_iff_norm.1 hx) (norm_nonneg u)
+    linarith
+  · rcases eq_or_ne ‖u‖ 0 with hu | hu
+    · have h0 : ⟪c, u⟫ = ⟪c, u⟫ + r * ‖u‖ := by rw [hu, mul_zero, add_zero]
+      exact h0 ▸ le_realSupportFunction (Metric.mem_closedBall_self hr) hb
+    · -- The bound is attained at `c + (r / ‖u‖) • u`.
+      have hx : c + (r / ‖u‖) • u ∈ Metric.closedBall c r := by
+        rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+          abs_of_nonneg (div_nonneg hr (norm_nonneg u)), div_mul_cancel₀ _ hu]
+      have h := le_realSupportFunction hx hb
+      have hr' : r / ‖u‖ * ‖u‖ ^ 2 = r * ‖u‖ := by field_simp
+      rwa [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hr'] at h
+
+end Set
 
 end
 

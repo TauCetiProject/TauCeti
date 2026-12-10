@@ -386,6 +386,13 @@ noncomputable instance continuousCohomologyFunctor_linear (n : ℕ) :
     (continuousCohomologyFunctor R G n).Linear R where
   map_smul f r := coeffMap_smul R G r f n
 
+variable {R G} in
+/-- A scalar multiple of the coefficient identity induces the same scalar on cohomology. -/
+@[simp]
+theorem coeffMap_smul_id (X : TopRep R G) (r : R) (n : ℕ) :
+    coeffMap (r • 𝟙 X) n = r • 𝟙 (continuousCohomology n X) := by
+  rw [coeffMap_smul, coeffMap_id]
+
 end Linear
 
 /-! ### The cochain functor -/
@@ -411,6 +418,15 @@ noncomputable def continuousCochainsFunctor :
 noncomputable instance continuousCochainsFunctor_additive :
     (continuousCochainsFunctor R G).Additive where
   map_add {_X _Y} {f g} := cochainsMap_add (ContinuousMonoidHom.id G) f g
+
+variable {R G} in
+/-- The coefficient map is the homology map of the induced map of cochain short complexes. -/
+theorem homologyMap_shortComplexFunctor_map
+    {X Y : TopRep.{v} R G} (f : X ⟶ Y) (n : ℕ) :
+    ShortComplex.homologyMap ((HomologicalComplex.shortComplexFunctor _ _ n).map
+      ((continuousCochainsFunctor R G).map f)) = coeffMap f n := by
+  rw [continuousCochainsFunctor_map, coeffMap_def]
+  rfl
 
 /-- The homology of the cochain functor in degree `n` is continuous cohomology
 `continuousCohomologyFunctor R G n`; the two functors agree on objects and morphisms by

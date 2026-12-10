@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.HeightApproximation
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
-public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality
+public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Parameters
 public import TauCeti.Algebra.Order.Ring.MulGrowth
 public import TauCeti.Order.Northcott.Sequence
@@ -141,10 +141,9 @@ private theorem roth_inequality {α : ℝ} {b : ℕ} (hb : 0 < b)
     (by linarith) (fun i j hij ↦ by
       simp only [hr_def, hij]
       exact (floor_div_lt_mul_floor_div hσ₀ hM (hpos i) (hh i) (by linarith [h5D i, hpos i])).le)
-    (fun i ↦ β i) (fun i ↦ by
-      rw [Module.finrank_self, Nat.cast_one, mul_one]
-      exact (inv_mul_add_lt_floor_div_mul hσ₀ hL₀ hM₂ h₀ (fun j _ ↦ hh j) hC₁₀ hL (hpos i)
-        (h5D i) hP'height).le)
+    (fun i ↦ β i) (fun i ↦ (inv_mul_add_lt_floor_div_mul hσ₀ hL₀ hM₂ h₀ (fun j _ ↦ hh j) hC₁₀
+      (Nat.cast_nonneg _) (by rwa [Module.finrank_self, Nat.cast_one, mul_one]) (hpos i) (h5D i)
+      hP'height).le)
   have hθ := two_mul_mul_rpow_inv_two_pow hε₀.le n
   rw [← hσ_def] at hθ
   rw [hθ] at hindβ

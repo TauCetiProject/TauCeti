@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
 /-!
 # Pullback Riemannian metrics
@@ -61,6 +62,9 @@ the metric that a manifold with a geometric structure receives through its chart
   `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_pullback`: the bilinear forms induced by
   a family of maps jointly `C^(n+1)` at a point are jointly `C^n` there, and so are the metrics
   induced by a jointly `C^(n+1)` family of immersions.
+* `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_pullback_metric`: the metrics induced by
+  a fixed `C^(n+1)` immersion inherit joint `C^n` regularity from an ambient metric
+  parametrised by a manifold.
 * `Bundle.ContMDiffRiemannianMetric.pullback_rescale`: pulling back commutes with conformal
   rescaling, `f^* (h g) = (h ∘ f) f^* g`.
 * `Bundle.ContMDiffRiemannianMetric.conformalClass_pullback`: along a map with a `C^n` left
@@ -139,18 +143,8 @@ bundle of bilinear forms on the tangent spaces of `E`. -/
 theorem contMDiff_const_bilinearForm (c : E →L[ℝ] E →L[ℝ] ℝ) :
     ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun z : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) := by
-  -- `c` has the type of the fibres only up to unfolding `TangentSpace`, so the section and the
-  -- bundle chart lemma are applied with explicit arguments rather than by rewriting.
-  refine fun p ↦ (contMDiffAt_section_iff (s := fun _ ↦ c) p
-    (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ)).2 ?_
-  convert contMDiffAt_const (c := c) using 1
-  ext z v w
-  refine (trivializationAt_bilinearForm_apply (I := 𝓘(ℝ, E)) (x₀ := p) (by simp) c v w).trans ?_
-  -- The tangent coordinate changes of `E` are the identity. The two sides then differ only in the
-  -- instances on `TangentSpace 𝓘(ℝ, E) z`, which unfold to those of `E`.
-  simp only [TangentBundle.coordChange_model_space, one_apply_eq_self]
-  with_reducible_and_instances rfl
+        (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) :=
+  TauCeti.Manifold.contMDiff_section_model_space_iff.2 contDiff_const
 
 /-! ### Pullbacks of bilinear forms -/
 
@@ -158,6 +152,57 @@ theorem contMDiff_const_bilinearForm (c : E →L[ℝ] E →L[ℝ] ℝ) :
 pulled-back forms in tangent coordinates, follows the proof pattern of
 `TauCeti.inducedRiemannianMetric` in https://github.com/TauCetiProject/TauCeti/pull/11460, which
 treats the case of a flat target. -/
+
+/-- Pulling back parameter-dependent tangent bilinear forms preserves their smoothness
+within the parameter set, read in the source tangent trivialization. -/
+theorem contMDiffWithinAt_trivializationAt_bilinearForm_pullback
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] {g : P → M} {f : P → N}
+    {b : ∀ p : P, TangentSpace J (f p) →L[ℝ] TangentSpace J (f p) →L[ℝ] ℝ}
+    {L : ∀ p : P, TangentSpace I (g p) →L[ℝ] TangentSpace J (f p)} {p₀ : P} {s : Set P}
+    (hp₀ : p₀ ∈ s) (hg : ContinuousWithinAt g s p₀)
+    (hb : ContMDiffWithinAt IP (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (f p) (b p)) s p₀)
+    (hL : ContMDiffWithinAt IP 𝓘(ℝ, E →L[ℝ] F) n (inTangentCoordinates I J g f L p₀) s p₀) :
+    ContMDiffWithinAt IP 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n
+      (fun p ↦ (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (g p₀)
+        ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2) s p₀ := by
+  obtain ⟨hfn, hb'⟩ := contMDiffWithinAt_totalSpace_iff.1 hb
+  let A := inTangentCoordinates I J g f L p₀
+  let B (p : P) := (trivializationAt (F →L[ℝ] F →L[ℝ] ℝ)
+    (fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (f p₀) ⟨f p, b p⟩).2
+  let D (p : P) := (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (g p₀)
+    ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2
+  have hsmooth := ContinuousLinearMap.contDiff_precomp_comp.contMDiff.contMDiffAt
+    |>.comp_contMDiffWithinAt p₀ (hb'.prodMk_space hL)
+  have heq : D =ᶠ[𝓝[s] p₀]
+      (fun p ↦ (ContinuousLinearMap.precomp ℝ (A p)).comp ((B p).comp (A p))) := by
+    filter_upwards [hg
+      ((trivializationAt E (TangentSpace I : M → Type _) (g p₀)).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (g p₀))),
+      hfn.continuousWithinAt
+        ((trivializationAt F (TangentSpace J : N → Type _) (f p₀)).open_baseSet.mem_nhds
+          (mem_baseSet_trivializationAt F (TangentSpace J : N → Type _) (f p₀)))] with y hy hfy
+    dsimp only [D, A, B]
+    have hyhom : g y ∈ (trivializationAt (E →L[ℝ] ℝ)
+        (fun z : M ↦ TangentSpace I z →L[ℝ] ℝ) (g p₀)).baseSet := by
+      simpa using hy
+    have hfyhom : f y ∈ (trivializationAt (F →L[ℝ] ℝ)
+        (fun z : N ↦ TangentSpace J z →L[ℝ] ℝ) (f p₀)).baseSet := by
+      simpa using hfy
+    ext v w
+    simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, inTangentCoordinates,
+      Function.comp_apply, ContinuousLinearMap.coe_comp,
+      Trivialization.continuousLinearMapAt_apply, Trivialization.linearMapAt_apply, hyhom, hfyhom,
+      ite_true, Trivial.fiberBundle_trivializationAt', Trivial.trivialization_baseSet, Set.mem_univ,
+      Trivial.trivialization_apply, Set.mem_preimage.1 hfy, ContinuousLinearMap.precomp_apply]
+    simp only [← Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hfy,
+      Trivialization.symmL_continuousLinearMapAt _ hfy]
+  exact hsmooth.congr_of_eventuallyEq heq (heq.self_of_nhdsWithin hp₀)
 
 /-- Pull back a family `b p` of bilinear forms on the tangent spaces `T_{f p} N`, depending on a
 parameter `p` and `C^n` along `f` at `p₀`, along a family of linear maps
@@ -182,37 +227,10 @@ theorem contMDiffAt_trivializationAt_bilinearForm_pullback
     ContMDiffAt IP 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n
       (fun p ↦ (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (g p₀)
-        ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2) p₀ := by
-  obtain ⟨hfn, hb'⟩ := contMDiffAt_totalSpace_iff.1 hb
-  -- In the coordinates centred at `g p₀` and `f p₀`, the pulled-back form is the coordinate
-  -- expression of `b p` pulled back along `L p` read in those coordinates.
-  apply (ContinuousLinearMap.contDiff_precomp_comp.contMDiff.contMDiffAt.comp p₀
-    (hb'.prodMk_space hL)).congr_of_eventuallyEq
-  filter_upwards [hg.preimage_mem_nhds
-      ((trivializationAt E (TangentSpace I : M → Type _) (g p₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (g p₀))),
-    hfn.continuousAt.preimage_mem_nhds
-      ((trivializationAt F (TangentSpace J : N → Type _) (f p₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F (TangentSpace J : N → Type _) (f p₀)))] with y hy hfy
-  have hyhom : g y ∈ (trivializationAt (E →L[ℝ] ℝ)
-      (fun z : M ↦ TangentSpace I z →L[ℝ] ℝ) (g p₀)).baseSet := by
-    simpa using hy
-  have hfyhom : f y ∈ (trivializationAt (F →L[ℝ] ℝ)
-      (fun z : N ↦ TangentSpace J z →L[ℝ] ℝ) (f p₀)).baseSet := by
-    simpa using hfy
-  ext v w
-  simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, inTangentCoordinates,
-    Function.comp_apply, ContinuousLinearMap.coe_comp,
-    Trivialization.continuousLinearMapAt_apply, Trivialization.linearMapAt_apply, hyhom, hfyhom,
-    ite_true, Trivial.fiberBundle_trivializationAt', Trivial.trivialization_baseSet, Set.mem_univ,
-    Trivial.trivialization_apply, Set.mem_preimage.1 hfy, ContinuousLinearMap.precomp_apply]
-  -- Reading `L y v` in the trivialization at `f p₀` and back recovers it.
-  have key (u : TangentSpace J (f y)) :
-      (trivializationAt F (TangentSpace J) (f p₀)).symmL ℝ (f y)
-        ((trivializationAt F (TangentSpace J) (f p₀)) ⟨f y, u⟩).2 = u := by
-    rw [Trivialization.symmL_apply _ hfy]
-    exact Trivialization.symm_apply_apply_mk _ hfy u
-  rw [key, key]
+        ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2) p₀ :=
+  contMDiffWithinAt_univ.mp <|
+    contMDiffWithinAt_trivializationAt_bilinearForm_pullback (Set.mem_univ p₀)
+      hg.continuousWithinAt hb.contMDiffWithinAt hL.contMDiffWithinAt
 
 /-- Pull back a family `b x` of bilinear forms on the tangent spaces `T_{f x} N`, a `C^n` section
 along `f` at `x₀`, along a family of linear maps `L x : T_x M → T_{f x} N` that is `C^n` at `x₀` in
@@ -501,6 +519,57 @@ theorem contMDiffAt_uncurry_pullback
   -- `contMDiffAt_uncurry_bilinearForm_pullback`. Global smoothness and injectivity are needed
   -- only to construct the metrics `F_t^* g`.
   g.contMDiffAt_uncurry_bilinearForm_pullback hΦ.contMDiffAt
+
+/-- The inner products induced by a fixed `C^(n+1)` immersion inherit the joint `C^n`
+regularity of a manifold-parametrised ambient metric along the image of the immersion. -/
+theorem contMDiffAt_uncurry_pullback_metric
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+    {g : P → ContMDiffRiemannianMetric J n F (TangentSpace J : N → Type _)}
+    {f : M → N} (hf : ContMDiff I J (n + 1) f)
+    (hinj : ∀ y, Function.Injective (mfderiv I J f y)) {p₀ : P} (x : M)
+    (hg : ContMDiffAt (IP.prod J) (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p : P × N ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ)
+        p.2 ((g p.1).inner p.2)) (p₀, f x)) :
+    ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
+        p.2 (((g p.1).pullback f hf hinj).inner p.2)) (p₀, x) := by
+  have hs : ContMDiffAt (IP.prod I) I n (Prod.snd : P × M → M) (p₀, x) := contMDiffAt_snd
+  have hpair : ContMDiffAt (IP.prod I) (IP.prod J) n
+      (fun p : P × M ↦ (p.1, f p.2)) (p₀, x) :=
+    contMDiffAt_fst.prodMk (((hf x).of_le le_self_add).comp (p₀, x) hs)
+  have hL : ContMDiffAt (IP.prod I) 𝓘(ℝ, E →L[ℝ] F) n
+      (inTangentCoordinates I J (Prod.snd : P × M → M) (f ∘ Prod.snd)
+        (fun p ↦ mfderiv I J f p.2) (p₀, x)) (p₀, x) := by
+    have heq :
+        inTangentCoordinates I J (Prod.snd : P × M → M) (f ∘ Prod.snd)
+          (fun p ↦ mfderiv I J f p.2) (p₀, x) =
+          inTangentCoordinates I J id f (mfderiv I J f) x ∘ Prod.snd := by
+      funext p
+      simp only [inTangentCoordinates, Function.comp_apply, id_eq]
+    rw [heq]
+    exact ((hf x).mfderiv_const (m := n) le_rfl).comp (p₀, x) hs
+  let L (p : P × M) := mfderiv I J f p.2
+  let B (p : P × M) := (g p.1).inner (f p.2)
+  let form (p : P × M) :=
+    ((ContinuousLinearMap.precomp ℝ (L p)).comp ((B p).comp (L p)))
+  have hb := hg.comp (p₀, x) hpair
+  have ht := contMDiffAt_trivializationAt_bilinearForm_pullback
+    (IP := IP.prod I) (I := I) (J := J) (g := Prod.snd) (f := f ∘ Prod.snd)
+    (b := B) (L := L) (p₀ := (p₀, x)) hs.continuousAt hb hL
+  have hform : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) p.2
+        (form p)) (p₀, x) :=
+    contMDiffAt_totalSpace_iff.2 ⟨hs, ht⟩
+  have hinner (p : P × M) : ((g p.1).pullback f hf hinj).inner p.2 = form p := by
+    ext v w
+    simp only [pullback_inner, form, L, B, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.precomp_apply]
+  simpa only [hinner] using hform
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}

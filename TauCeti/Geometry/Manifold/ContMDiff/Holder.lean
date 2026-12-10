@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -26,9 +27,11 @@ A map is `C^{k,α}` at a point when its preferred coordinate representative is `
 relative ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder.
 The setwise and global predicates require this local condition at each point in the set or
 manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
-For maps into a normed space the class is closed under sums, differences, negation, constant
-multiples and continuous linear maps of the values (`TauCeti.ContMDiffHolderAt.add`,
-`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their `On` and global versions). For
+A continuous `α`-Hölder map between normed spaces is `C^{0,α}`
+(`HolderWith.contMDiffHolder_zero`). For maps into a normed space the class is closed under sums,
+differences, negation, constant multiples and continuous linear maps of the values
+(`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their
+`On` and global versions). For
 `α ≤ 1` it is also closed under continuous bilinear maps of the values
 (`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real functions
 (`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
@@ -197,6 +200,44 @@ theorem ContMDiffHolderAt.congr_of_eventuallyEq (hf : ContMDiffHolderAt I J k α
 theorem contMDiffHolderAt_congr (hfg : f =ᶠ[𝓝 x] g) :
     ContMDiffHolderAt I J k α f x ↔ ContMDiffHolderAt I J k α g x :=
   ⟨fun h ↦ h.congr_of_eventuallyEq hfg.symm, fun h ↦ h.congr_of_eventuallyEq hfg⟩
+
+/-- A map continuous at `x` whose representative is `C^k` on a relative chart ball inside its chart
+domain is `C^{k,α}` at `x` once the `k`th derivative within that ball is `α`-Hölder on some smaller
+relative ball around the chart image of `x`. -/
+theorem contMDiffHolderAt_of_holderOnWith_inter_ball {R ρ : ℝ} {L : ℝ≥0} (hc : ContinuousAt f x)
+    (hR : 0 < R) (hρ : 0 < ρ)
+    (hdom : range I ∩ Metric.ball (extChartAt I x x) R ⊆ (extChartAt I x).target ∩
+      (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source))
+    (hd : ContDiffOn ℝ k (writtenInExtChartAt I J x f) (range I ∩ Metric.ball (extChartAt I x x) R))
+    (hH : HolderOnWith L α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f)
+      (range I ∩ Metric.ball (extChartAt I x x) R))
+      (range I ∩ Metric.ball (extChartAt I x x) R ∩ Metric.ball (extChartAt I x x) ρ)) :
+    ContMDiffHolderAt I J k α f x := by
+  have hsub : range I ∩ Metric.ball (extChartAt I x x) (min R ρ) ⊆
+      range I ∩ Metric.ball (extChartAt I x x) R :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  exact ⟨hc, min R ρ, lt_min hR hρ, L, hsub.trans hdom, hd.mono hsub,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd
+      (hH.mono fun z hz ↦ ⟨hsub hz, Metric.ball_subset_ball (min_le_right _ _) hz.2⟩)⟩
+
+/-- The chart test of a `C^{k,α}` map at `x` can be carried out on a relative chart ball whose image
+under the inverse extended chart lies in any prescribed neighbourhood `U` of `x`. -/
+theorem ContMDiffHolderAt.exists_chartBall_subset {U : Set M} (hf : ContMDiffHolderAt I J k α f x)
+    (hU : U ∈ 𝓝 x) : ∃ r > 0, ∃ C : ℝ≥0,
+      let s := range I ∩ Metric.ball (extChartAt I x x) r
+      s ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source ∩ U) ∧
+      ContDiffOn ℝ k (writtenInExtChartAt I J x f) s ∧
+      HolderOnWith C α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) s) s := by
+  obtain ⟨ε, hε, hεU⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hU
+  obtain ⟨-, r, hr, C, hdom, hd, hH⟩ := hf
+  have hsub : range I ∩ Metric.ball (extChartAt I x x) (min r ε) ⊆
+      range I ∩ Metric.ball (extChartAt I x x) r :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  refine ⟨min r ε, lt_min hr hε, C, fun z hz ↦ ?_, hd.mono hsub,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd (hH.mono hsub)⟩
+  obtain ⟨hz₁, hz₂⟩ := hdom (hsub hz)
+  exact ⟨hz₁, hz₂, (hεU ⟨Metric.ball_subset_ball (min_le_right _ _) hz.2, hz.1⟩).2⟩
 
 /-- One additional continuous derivative gives a Lipschitz bound for the top derivative
 in a neighborhood of the point. -/
@@ -412,6 +453,16 @@ linear maps of the values. -/
 
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {u v : M → F}
+
+/-- A continuous `α`-Hölder map between normed spaces is `C^{0,α}` in the model charts. -/
+theorem _root_.HolderWith.contMDiffHolder_zero {C : ℝ≥0} {g : E → F} (hg : HolderWith C α g)
+    (hc : Continuous g) : ContMDiffHolder 𝓘(ℝ, E) 𝓘(ℝ, F) 0 α g := by
+  refine contMDiffHolder_iff.2 fun y ↦ contMDiffHolderAt_iff.2 ?_
+  have hw : writtenInExtChartAt 𝓘(ℝ, E) 𝓘(ℝ, F) y g = g := by simp
+  refine ⟨hc.continuousAt, 1, one_pos, C, by simp, ?_, ?_⟩
+  · simpa [hw] using hc.continuousOn
+  · rw [hw, holderOnWith_iteratedFDerivWithin_zero_iff]
+    exact hg.holderOnWith _
 
 /-- The sum of two maps into a normed space that are `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)

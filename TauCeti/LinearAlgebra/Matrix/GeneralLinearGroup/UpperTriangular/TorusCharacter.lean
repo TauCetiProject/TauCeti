@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Group.Fin.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Step
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Group.Pi.Lemmas
 import Mathlib.Data.Fin.Rev
 import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Tactic.Abel
 
 /-!
 # Modulus-normalized characters of the diagonal torus of `GL_m`
@@ -31,7 +33,10 @@ upper-triangular modulus shift for pro-`p` Iwahori exponents of `GL_m`.
 
 * `TauCeti.normalizedTorusChar_apply`, `TauCeti.normalizedTorusChar_mulSingle`,
   `TauCeti.normalizedTorusChar_symm_apply`, `TauCeti.normalizedTorusChar_mulSingle_fin`,
-  `TauCeti.normalizedTorusChar_comp_perm`, `TauCeti.normalizedTorusChar_comp_swap`.
+  `TauCeti.normalizedTorusChar_comp_perm`, `TauCeti.normalizedTorusChar_comp_swap`,
+  `TauCeti.normalizedTorusChar_comp_swap_stepTorus`,
+  `TauCeti.normalizedTorusChar_comp_swap_stepTorus_ne`,
+  `TauCeti.normalizedTorusChar_stepTorus_comp_swap_ne`.
 * `TauCeti.normalizedTorusChar_powChar_eq_prod_of_valuation_eq_one`.
 
 ## Provenance
@@ -118,6 +123,77 @@ theorem normalizedTorusChar_comp_swap (δ : G →* A) (θ : m → G →* A) {i j
   · exact fun a _ ⟨hai, haj⟩ ↦ by simp [Equiv.swap_apply_of_ne_of_ne hai haj]
   · exact fun hi ↦ absurd (Finset.mem_univ i) hi
   · exact fun hj ↦ absurd (Finset.mem_univ j) hj
+
+/-- Evaluating `normalizedTorusChar δ (θ ∘ Equiv.swap i j)` at `stepTorus ϖ j` for a covering pair
+`i ⋖ j` multiplies `normalizedTorusChar δ θ (stepTorus ϖ j)` by `θ j ϖ / θ i ϖ` (written
+fraction-free). -/
+theorem normalizedTorusChar_comp_swap_stepTorus {m G A : Type*} [Fintype m] [LinearOrder m]
+    [CommGroup G] [CommGroup A] (δ : G →* A) (θ : m → G →* A) {i j : m} (hcov : i ⋖ j) (ϖ : G) :
+    normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) * θ i ϖ =
+      normalizedTorusChar δ θ (stepTorus ϖ j) * θ j ϖ := by
+  have hw_swap : stepTorus ϖ j ∘ Equiv.swap i j =
+      stepTorus ϖ j * Pi.mulSingle j ϖ * Pi.mulSingle i ϖ⁻¹ := by
+    ext a
+    simp only [Function.comp_apply, Pi.mul_apply, stepTorus_apply, Pi.mulSingle_apply]
+    by_cases hai : a = i
+    · subst hai; simp [hcov.lt, hcov.ne]
+    · by_cases haj : a = j
+      · subst haj; simp [hcov.lt, hcov.ne']
+      · rw [Equiv.swap_apply_of_ne_of_ne hai haj]; simp [hai, haj]
+  have hcard : #(Finset.univ.filter (i < ·)) = #(Finset.univ.filter (j < ·)) + 1 := by
+    have hf : Finset.univ.filter (i < ·) = insert j (Finset.univ.filter (j < ·)) := by
+      ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+      exact ⟨fun h ↦ (hcov.ge_of_gt h).eq_or_lt.imp Eq.symm id,
+        fun h ↦ h.elim (· ▸ hcov.lt) (hcov.lt.trans ·)⟩
+    rw [hf, Finset.card_insert_of_notMem (by simp)]
+  rw [normalizedTorusChar_comp_swap δ θ hcov, stepTorus_of_lt _ hcov.lt,
+    stepTorus_of_not_lt _ (lt_irrefl j), map_one, div_one, hw_swap, map_mul, map_mul,
+    normalizedTorusChar_mulSingle, normalizedTorusChar_mulSingle, hcard]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_inv, ofMul_pow, map_inv, pow_succ, smul_neg]
+  abel
+
+private theorem normalizedTorusChar_comp_swap_stepTorus_ne_mul {m G R : Type*} [Fintype m]
+    [LinearOrder m] [CommGroup G] [CommRing R] (δ : G →* Rˣ) (θ : m → G →* Rˣ) {i j : m}
+    (hcov : i ⋖ j) (ϖ : G) {c : R} (hne : (θ i ϖ : R) * c ≠ θ j ϖ) :
+    (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) ≠
+      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * c := by
+  intro heq
+  have hmul : (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) * (θ i ϖ : R) =
+      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * (θ j ϖ : R) := by
+    exact_mod_cast congrArg Units.val (normalizedTorusChar_comp_swap_stepTorus δ θ hcov ϖ)
+  rw [heq] at hmul
+  have h0 : (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * ((θ i ϖ : R) * c - θ j ϖ) = 0 := by
+    linear_combination hmul
+  exact hne (sub_eq_zero.mp
+    ((normalizedTorusChar δ θ (stepTorus ϖ j)).isUnit.mul_right_eq_zero.mp h0))
+
+/-- If `(θ i ϖ : R) ≠ θ j ϖ` for a covering pair `i ⋖ j`, then the swapped normalized torus
+character differs from the original one at `stepTorus ϖ j`. -/
+theorem normalizedTorusChar_comp_swap_stepTorus_ne {m G R : Type*} [Fintype m] [LinearOrder m]
+    [CommGroup G] [CommRing R] (δ : G →* Rˣ) (θ : m → G →* Rˣ) {i j : m} (hcov : i ⋖ j) (ϖ : G)
+    (hne : (θ i ϖ : R) ≠ θ j ϖ) :
+    (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) ≠
+      normalizedTorusChar δ θ (stepTorus ϖ j) := by
+  simpa only [mul_one] using
+    normalizedTorusChar_comp_swap_stepTorus_ne_mul δ θ hcov ϖ (c := 1) (by simpa only [mul_one])
+
+/-- If `q * (δ ϖ : R) = 1` and `(θ i ϖ : R) ≠ q * θ j ϖ` for a covering pair `i ⋖ j`, then
+`normalizedTorusChar δ θ` takes distinct values at `stepTorus ϖ j ∘ swap i j` and
+`stepTorus ϖ j`. -/
+theorem normalizedTorusChar_stepTorus_comp_swap_ne {m G R : Type*} [Fintype m] [LinearOrder m]
+    [CommGroup G] [CommRing R] (δ : G →* Rˣ) (θ : m → G →* Rˣ) {i j : m} (hcov : i ⋖ j)
+    (ϖ : G) (q : R) (hδ : q * (δ ϖ : R) = 1) (hne : (θ i ϖ : R) ≠ q * θ j ϖ) :
+    (normalizedTorusChar δ θ (stepTorus ϖ j ∘ Equiv.swap i j) : R) ≠
+      normalizedTorusChar δ θ (stepTorus ϖ j) := by
+  intro heq
+  have h1 : (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) =
+      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * (δ ϖ : R) := by
+    have h := congrArg Units.val (normalizedTorusChar_comp_swap δ θ hcov (stepTorus ϖ j))
+    simpa only [stepTorus_of_lt _ hcov.lt, stepTorus_of_not_lt _ (lt_irrefl j), map_one, div_one,
+      Units.val_mul, heq] using h
+  refine normalizedTorusChar_comp_swap_stepTorus_ne_mul δ θ hcov ϖ (c := (δ ϖ : R)) (fun h2 ↦ ?_) h1
+  exact hne (by linear_combination congrArg (q * ·) h2 - (θ i ϖ : R) * hδ)
 
 /-- On `Fin N`, the modulus exponent `#(Finset.univ.filter (i < ·))` at index `i` is `i.rev.val`. -/
 theorem normalizedTorusChar_mulSingle_fin {N : ℕ} (δ : G →* A) (θ : Fin N → G →* A)

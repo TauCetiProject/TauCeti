@@ -8,8 +8,11 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.MeasureTheory.Measure.PowerBound
 
 /-!
 # Haar measure under dilations and affine maps
@@ -22,9 +25,14 @@ An affine map of a finite-dimensional real normed space multiplies every additiv
 by the absolute value of the determinant of its linear part
 (`MeasureTheory.Measure.addHaar_image_affineMap`, and
 `MeasureTheory.Measure.addHaar_image_affineEquiv` for affine equivalences), the affine form of
-Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. The affine dilation
-`y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar measure
-(`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`), and it scales measures by the
+Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. Hence the absolute value of that
+determinant is the ratio of the measure of a set to the measure of its preimage, when the latter
+is positive and finite
+(`MeasureTheory.Measure.abs_det_linear_eq_measureReal_div_measureReal_preimage`). The affine
+dilation `y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar
+measure (`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
+`MeasureTheory.Measure.quasiMeasurePreserving_sub_smul` for `y ↦ x - r • y`), and it scales
+measures by the
 inverse dimension power of `|r|` (`MeasureTheory.Measure.addHaar_preimage_add_smul`,
 `MeasureTheory.Measure.ofReal_abs_pow_mul_addHaar_preimage_add_smul`), in particular the measure
 of the part of a set in a ball or closed ball
@@ -46,7 +54,8 @@ For an invertible real square matrix `A` and nonnegative bounds `a i`, the regio
 `{x | ∀ i, |(A *ᵥ x) i| ≤ a i}` cut out by the linear forms of `A` has volume
 `2 ^ n * (∏ i, a i) / |det A|`, where `n` is the size of `A`
 (`Matrix.volume_setOf_forall_abs_mulVec_le`). It is the preimage of a coordinate box under `A`;
-this is the volume computation behind Minkowski's linear forms theorem.
+this is the volume computation behind Minkowski's linear forms theorem. An orthogonal real matrix
+preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
 
 An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` by `‖u.det‖⁻²`
 under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding change of
@@ -54,11 +63,13 @@ variables for nonnegative integrals is `TauCeti.lintegral_eq_norm_det_sq_mul_lin
 These formulas adapt the change of variables in grh-lean,
 `src/Lib/General/Analysis/GaussianIntegral.lean`.
 
-We also bound the additive Haar measure of the closure of a set in a finite-dimensional real
-normed space by the measure of the unit ball times the dimension power of its diameter. This is
-the elementary estimate converting coverings by sets of small diameter into measure bounds.
-Combined with the diameter bound for Lipschitz images, it bounds the measure of the closure of
-the image of a set under a Lipschitz map.
+An additive Haar measure on an `n`-dimensional real normed space has the power bound
+`μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`), in the form taken by the results on
+measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. In
+particular the closure of a set has additive Haar measure at most the measure of the unit ball
+times the dimension power of its diameter
+(`MeasureTheory.Measure.addHaar_closure_le_mul_ediam_pow`).
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
 radius `r` about any point tends to `∞` as `r → ∞`
@@ -169,11 +180,29 @@ theorem addHaar_image_affineEquiv (f : F ≃ᵃ[ℝ] F) (s : Set F) :
     μ (f '' s) = ENNReal.ofReal |LinearMap.det (f.linear : F →ₗ[ℝ] F)| * μ s :=
   addHaar_image_affineMap μ (f : F →ᵃ[ℝ] F) s
 
+/-- The absolute value of the determinant of the linear part of an affine equivalence `f` is the
+ratio of the Haar measure of a set `s` to that of its preimage `f ⁻¹' s`, when the latter is
+positive and finite. -/
+theorem abs_det_linear_eq_measureReal_div_measureReal_preimage (f : F ≃ᵃ[ℝ] F) {s : Set F}
+    (h0 : μ (f ⁻¹' s) ≠ 0) (htop : μ (f ⁻¹' s) ≠ ∞) :
+    |LinearMap.det (f.linear : F →ₗ[ℝ] F)| = μ.real s / μ.real (f ⁻¹' s) := by
+  have h := addHaar_image_affineEquiv μ f (f ⁻¹' s)
+  rw [image_preimage_eq s f.surjective] at h
+  rw [measureReal_def, measureReal_def, eq_div_iff (ENNReal.toReal_pos h0 htop).ne', h,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _)]
+
 /-- The affine dilation `y ↦ x + r • y` with `r ≠ 0` is quasi-measure-preserving for an additive
 Haar measure, so preimages under it of null-measurable sets are null-measurable. -/
 theorem quasiMeasurePreserving_add_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
     QuasiMeasurePreserving (fun y ↦ x + r • y) μ μ :=
   (measurePreserving_add_left μ x).quasiMeasurePreserving.comp (quasiMeasurePreserving_smul μ hr)
+
+/-- The affine dilation `y ↦ x - r • y` with `r ≠ 0` is quasi-measure-preserving for an additive
+Haar measure: it is `y ↦ x + (-r) • y`. -/
+theorem quasiMeasurePreserving_sub_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
+    QuasiMeasurePreserving (fun y ↦ x - r • y) μ μ := by
+  simpa only [neg_smul, ← sub_eq_add_neg] using
+    quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hr)
 
 /-- **The volume of a blow-up.** For `r ≠ 0`, the preimage of `s` under the affine dilation
 `y ↦ x + r • y` has measure `|r| ^ (-n) μ s`, where `n = dim F`. -/
@@ -241,10 +270,8 @@ theorem addHaar_preimage_add_smul_inter_closedBall (x : F) {r : ℝ} (hr : r ≠
     (ρ : ℝ) :
     μ ((fun y ↦ x + r • y) ⁻¹' s ∩ Metric.closedBall 0 ρ) =
       ENNReal.ofReal |(r ^ Module.finrank ℝ F)⁻¹| * μ (s ∩ Metric.closedBall x (|r| * ρ)) := by
-  have hball : (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
-    simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
-      TauCeti.preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
-  rw [← hball, ← preimage_inter, addHaar_preimage_add_smul μ x hr]
+  rw [← TauCeti.preimage_add_smul_closedBall x hr ρ, ← preimage_inter,
+    addHaar_preimage_add_smul μ x hr]
 
 end Affine
 
@@ -253,29 +280,25 @@ section Diameter
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- An additive Haar measure on an `n`-dimensional real normed space has a power bound on closed
+balls: `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` for every center `x` and radius `r`. The
+constant and exponent are stated in `ℝ≥0`, as in
+`MeasureTheory.measure_closure_le_mul_ediam_rpow`. -/
+theorem addHaar_closedBall_le_mul_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) (r : ℝ) :
+    μ (Metric.closedBall x r) ≤ (μ (Metric.ball 0 1)).toNNReal *
+      ENNReal.ofReal r ^ ((Module.finrank ℝ E : NNReal) : ℝ) := by
+  rcases lt_or_ge r 0 with hr | hr
+  · simp [Metric.closedBall_eq_empty.2 hr]
+  rw [addHaar_closedBall μ x hr, ENNReal.coe_toNNReal measure_ball_lt_top.ne,
+    NNReal.coe_natCast, ENNReal.rpow_natCast, ENNReal.ofReal_pow hr, mul_comm]
+
 /-- The closure of a set of diameter `d` in an `n`-dimensional real normed space has additive
 Haar measure at most `μ (ball 0 1) * d ^ n`, since it lies in a closed ball of radius `d`.
 This holds for every set, including empty and unbounded ones. -/
 theorem addHaar_closure_le_mul_ediam_pow (μ : Measure E) [μ.IsAddHaarMeasure] (s : Set E) :
     μ (closure s) ≤ μ (Metric.ball 0 1) * Metric.ediam s ^ Module.finrank ℝ E := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-  · simp
-  by_cases hs : Metric.ediam s = ∞
-  · have hE : Module.finrank ℝ E ≠ 0 := by
-      intro hE
-      have : Subsingleton E := Module.finrank_zero_iff.1 hE
-      rw [Metric.ediam_subsingleton Set.subsingleton_of_subsingleton] at hs
-      exact ENNReal.zero_ne_top hs
-    rw [hs, ENNReal.top_pow hE, ENNReal.mul_top (Metric.measure_ball_pos μ 0 one_pos).ne']
-    exact le_top
-  have hb : Bornology.IsBounded s := Metric.isBounded_iff_ediam_ne_top.2 hs
-  have hsub : closure s ⊆ Metric.closedBall x (Metric.diam s) := fun y hy ↦ by
-    rw [Metric.mem_closedBall, ← Metric.diam_closure]
-    exact Metric.dist_le_diam_of_mem hb.closure hy (subset_closure hx)
-  calc μ (closure s) ≤ μ (Metric.closedBall x (Metric.diam s)) := measure_mono hsub
-    _ = μ (Metric.ball 0 1) * Metric.ediam s ^ Module.finrank ℝ E := by
-      rw [addHaar_closedBall μ x Metric.diam_nonneg, mul_comm,
-        ENNReal.ofReal_pow Metric.diam_nonneg, Metric.diam, ENNReal.ofReal_toReal hs]
+  simpa [ENNReal.coe_toNNReal measure_ball_lt_top.ne] using
+    measure_closure_le_mul_ediam_rpow (addHaar_closedBall_le_mul_rpow μ) s
 
 end Diameter
 
@@ -431,28 +454,17 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, inv_mul_eq_div]
 
+/-- An orthogonal matrix preserves Lebesgue measure on `ℝ^ι`. -/
+theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ}
+    (hU : U ∈ orthogonalGroup ι ℝ) : MeasurePreserving U.mulVecLin volume volume := by
+  have hdet : |U.det| = 1 := by
+    rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
+  have hdet' : LinearMap.det U.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
+    exact abs_ne_zero.mp (hdet ▸ one_ne_zero)
+  refine ⟨U.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
+  rw [Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet', Matrix.det_mulVecLin, abs_inv,
+    hdet]
+  simp
+
 end Matrix
-
-namespace LipschitzOnWith
-
-open MeasureTheory
-open scoped NNReal
-
-variable {X E : Type*} [PseudoEMetricSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- The closure of the image of a set `A` under a `K`-Lipschitz map into an `n`-dimensional real
-normed space has additive Haar measure at most `μ (ball 0 1) * K ^ n * ediam A ^ n`. -/
-theorem addHaar_closure_image_le_mul_ediam_pow (μ : Measure E) [μ.IsAddHaarMeasure] {K : ℝ≥0}
-    {f : X → E} {A : Set X} (hf : LipschitzOnWith K f A) :
-    μ (closure (f '' A)) ≤
-      μ (Metric.ball 0 1) * K ^ Module.finrank ℝ E * Metric.ediam A ^ Module.finrank ℝ E := by
-  have hdiam : Metric.ediam (f '' A) ≤ K * Metric.ediam A :=
-    Metric.ediam_image_le_iff.2 fun x hx x' hx' ↦
-      (hf hx hx').trans (by gcongr; exact Metric.edist_le_ediam_of_mem hx hx')
-  calc μ (closure (f '' A)) ≤ μ (Metric.ball 0 1) * Metric.ediam (f '' A) ^ Module.finrank ℝ E :=
-        Measure.addHaar_closure_le_mul_ediam_pow μ _
-    _ ≤ μ (Metric.ball 0 1) * (K * Metric.ediam A) ^ Module.finrank ℝ E := by gcongr
-    _ = _ := by rw [mul_pow, mul_assoc]
-
-end LipschitzOnWith

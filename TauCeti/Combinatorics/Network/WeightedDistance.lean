@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
-public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.Order.Bounds.Basic
 public import TauCeti.Combinatorics.Network.Walk
+public import TauCeti.Combinatorics.Quiver.Path.LoopErasure
 
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Weights of walks and weighted distances
@@ -43,21 +44,26 @@ repeated. No infimum is taken, so no junk value appears in that case.
 
 * `TauCeti.walkWeight_eq_sum_arrows`: the weight of a walk is the sum of `w` over the list of
   arrows that it traverses.
+* `TauCeti.eq_add_walkWeight_of_forall_mem_arrows`: along a walk whose arrows `e` from `a` to
+  `b` all satisfy `y b = y a + w e`, the function `y` rises by the weight of the walk.
 * `TauCeti.isDist_top_iff` and `TauCeti.isDist_coe_iff`: the distance is `⊤` exactly when there
   is no walk, and a value `x : R` exactly when some shortest walk has weight `x`.
 * `TauCeti.IsDist.le_walkWeight`: the distance is at most the weight of every walk with the same
   ends.
 * `TauCeti.IsDist.unique`: at most one value is the distance.
+* `TauCeti.isDist_self_iff`: the distance from a vertex to itself exists exactly when the closed
+  walks there have nonnegative weight, and it is then `0`.
 * `TauCeti.IsDist.le_add`: the triangle inequality.
 * `TauCeti.IsShortest.of_comp_left` and `TauCeti.IsShortest.of_comp_right`: the two parts of a
   shortest walk are shortest walks.
 * `TauCeti.IsShortest.walkWeight_nonneg`: a closed walk at a vertex of a shortest walk has
   nonnegative weight.
-* `TauCeti.exists_isPath_walkWeight_le` and `TauCeti.IsConservative.exists_isPath_walkWeight_le`:
+* `Quiver.Path.exists_nodup_addWeight_le` and `TauCeti.IsConservative.exists_isPath_walkWeight_le`:
   when the closed walks at the vertices of a walk have nonnegative weight, some path with the
   same ends weighs at most as much as the walk.
-* `TauCeti.ArrowWalk.finite_walkWeight_isPath`: finitely many arrows give finitely many path
-  weights between any two vertices.
+* `TauCeti.ArrowWalk.finite_walkWeight_isPath` and
+  `TauCeti.ArrowWalk.finite_walkWeight_isPath_target`: finitely many arrows give finitely many
+  path weights between any two vertices, and into any vertex from all starts together.
 * `TauCeti.exists_isPath_isShortest`: with finitely many arrows and linearly ordered weights
   with monotone addition on both sides, if a walk exists and all closed walks on routes between
   its ends have nonnegative weight, there is a shortest path.
@@ -112,9 +118,23 @@ theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q
   | cons p e ih => simp only [walkWeight_cons, ArrowWalk.arrows_cons, List.map_append,
       List.sum_append, ih, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
 
-/-- Path weights form a finite set when there are finitely many arrows. -/
-theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
-    (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite := by
+/-- Along a walk all of whose arrows are tight for `y`, that is `y b = y a + w e` for each of its
+arrows `e` from `a` to `b`, the value of `y` rises by the weight of the walk. -/
+theorem eq_add_walkWeight_of_forall_mem_arrows {w : Assignment Q R} {y : V → WithTop R} {a b : V}
+    (p : ArrowWalk Q a b)
+    (hp : ∀ x ∈ p.arrows, y x.2.1 = y x.1 + (w x.2.2 : WithTop R)) :
+    y b = y a + ((walkWeight w p : R) : WithTop R) := by
+  induction p with
+  | nil => rw [walkWeight_nil, WithTop.coe_zero, add_zero]
+  | @cons c d p e ih =>
+    rw [ArrowWalk.arrows_cons] at hp
+    rw [hp ⟨c, d, e⟩ (by simp), ih fun x hx ↦ hp x (List.mem_append_left _ hx), walkWeight_cons,
+      WithTop.coe_add, add_assoc]
+
+/-- The weights of the paths ending at a given vertex, from any start, form a finite set when
+there are finitely many arrows. -/
+theorem ArrowWalk.finite_walkWeight_isPath_target [Finite (Σ x y, Q x y)] (w : Assignment Q R)
+    (t : V) : {r | ∃ (s : V) (q : ArrowWalk Q s t), q.IsPath ∧ walkWeight w q = r}.Finite := by
   classical
   let : Fintype (Σ x y, Q x y) := Fintype.ofFinite _
   let n := Fintype.card (Σ x y, Q x y)
@@ -122,9 +142,22 @@ theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignm
   have hbounded : ({l : List (Σ x y, Q x y) | l.length ≤ n}).Finite :=
     List.finite_length_le _ _
   refine (hbounded.image weightOf).subset ?_
-  rintro _ ⟨r, hr, rfl⟩
+  rintro _ ⟨s, r, hr, rfl⟩
   have hlength : r.arrows.length ≤ n := ArrowWalk.IsPath.nodup_arrows hr |>.length_le_card
   exact ⟨r.arrows, hlength, (walkWeight_eq_sum_arrows w r).symm⟩
+
+/-- Path weights form a finite set when there are finitely many arrows. -/
+theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
+    (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite :=
+  (finite_walkWeight_isPath_target w t).subset fun _ ⟨q, hq, hr⟩ ↦ ⟨s, q, hq, hr⟩
+
+/-- A walk along the arrows of positive capacity for `c` has, in `Q`, the weight that it has for
+the restriction of the weight to those arrows. -/
+theorem PositiveHom.walkWeight_mapPath_incl {K : Type*} [Zero K] [LT K] {c : Assignment Q K}
+    (w : Assignment Q R) {s t : V} (p : ArrowWalk (PositiveHom c) s t) :
+    walkWeight w (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) =
+      walkWeight (Q := PositiveHom c) (fun _ _ a ↦ w a.val) p :=
+  @Prefunctor.addWeight_mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ R _ (incl c) (fun {_ _} e ↦ w e) s t p
 
 section LE
 
@@ -236,43 +269,41 @@ theorem IsDist.unique [PartialOrder R] {w : Assignment Q R} {s t : V} {x y : Wit
     (hx : IsDist w s t x) (hy : IsDist w s t y) : x = y :=
   IsLeast.unique hx hy
 
+/-- The distance from a vertex to itself exists exactly when every closed walk there has
+nonnegative weight, and it is then `0`. -/
+theorem isDist_self_iff [PartialOrder R] [AddLeftReflectLE R] {w : Assignment Q R} {s : V}
+    {x : WithTop R} :
+    IsDist w s s x ↔ x = 0 ∧ ∀ c : ArrowWalk Q s s, 0 ≤ walkWeight w c := by
+  constructor
+  · intro hx
+    induction x using WithTop.recTopCoe with
+    | top => exact ((isDist_top_iff.1 hx).false (ArrowWalk.nil s)).elim
+    | coe a =>
+      obtain ⟨p, hp, rfl⟩ := isDist_coe_iff.1 hx
+      have hc (c : ArrowWalk Q s s) : 0 ≤ walkWeight w c :=
+        le_of_add_le_add_left (a := walkWeight w p) <| by
+          simpa only [add_zero, walkWeight_comp] using isShortest_def.1 hp (p.comp c)
+      have hp₀ : walkWeight w p = 0 := le_antisymm
+        (by simpa only [walkWeight_nil] using isShortest_def.1 hp (ArrowWalk.nil s)) (hc p)
+      exact ⟨by rw [hp₀, WithTop.coe_zero], hc⟩
+  · rintro ⟨rfl, hc⟩
+    rw [← WithTop.coe_zero]
+    exact isDist_coe_iff.2 ⟨ArrowWalk.nil s,
+      isShortest_def.2 fun c ↦ by simpa only [walkWeight_nil] using hc c,
+      walkWeight_nil w s⟩
+
 section Preorder
 
 variable [Preorder R] [AddLeftMono R] [AddRightMono R] {s t : V}
 
-/-- If the closed walks at the vertices of a walk have nonnegative weight, then some path with
-the ends of the walk weighs at most as much as the walk. -/
-theorem exists_isPath_walkWeight_le (w : Assignment Q R) (p : ArrowWalk Q s t)
-    (hc : ∀ v ∈ p.vertices, ∀ c : ArrowWalk Q v v, 0 ≤ walkWeight w c) :
-    ∃ p' : ArrowWalk Q s t, p'.IsPath ∧ walkWeight w p' ≤ walkWeight w p := by
-  induction p with
-  | nil => exact ⟨ArrowWalk.nil s, ArrowWalk.isPath_nil s, le_rfl⟩
-  | @cons x y p e ih =>
-    have hmem : ∀ v, v ∈ ArrowWalk.vertices (Q := Q) p →
-        v ∈ ArrowWalk.vertices (Q := Q) (ArrowWalk.cons p e) := fun v hv ↦
-      (@Quiver.Path.mem_vertices_cons V ⟨Q⟩ _ _ _ p e v).2 (Or.inl hv)
-    obtain ⟨p', hp', hle⟩ := ih fun v hv ↦ hc v (hmem v hv)
-    by_cases hy : y ∈ p'.vertices
-    · -- `y` already occurs on `p'`: keep the initial segment of `p'` ending at `y`, which drops
-      -- a closed walk at `y` of nonnegative weight
-      obtain ⟨p₁, p₂, rfl⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ p' _ hy
-      refine ⟨p₁, hp'.of_comp_left, ?_⟩
-      have h0 := hc y (@Quiver.Path.end_mem_vertices V ⟨Q⟩ _ _ _) (ArrowWalk.cons p₂ e)
-      simp only [walkWeight_comp, walkWeight_cons] at hle h0 ⊢
-      calc walkWeight w p₁ ≤ walkWeight w p₁ + (walkWeight w p₂ + w e) :=
-            le_add_of_nonneg_right h0
-        _ = walkWeight w p₁ + walkWeight w p₂ + w e := (add_assoc _ _ _).symm
-        _ ≤ walkWeight w p + w e := add_le_add_left hle _
-    · -- `y` is new: extend `p'` by `e`
-      refine ⟨ArrowWalk.cons p' e, hp'.cons hy e, ?_⟩
-      rw [walkWeight_cons, walkWeight_cons]
-      exact add_le_add_left hle (w e)
-
 /-- For a conservative weight, every walk weighs at least as much as some path with the same
 ends. -/
 theorem IsConservative.exists_isPath_walkWeight_le {w : Assignment Q R} (hw : IsConservative w)
-    (p : ArrowWalk Q s t) : ∃ p' : ArrowWalk Q s t, p'.IsPath ∧ walkWeight w p' ≤ walkWeight w p :=
-  TauCeti.exists_isPath_walkWeight_le w p fun _ _ c ↦ hw c
+    (p : ArrowWalk Q s t) :
+    ∃ p' : ArrowWalk Q s t, p'.IsPath ∧ walkWeight w p' ≤ walkWeight w p := by
+  obtain ⟨q, hq, hle⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
+    (fun {_ _} e ↦ w e) _ _ p fun _ _ c ↦ hw c
+  exact ⟨q, (ArrowWalk.isPath_def q).mpr hq, hle⟩
 
 end Preorder
 
@@ -294,15 +325,17 @@ theorem exists_isPath_isShortest [Finite (Σ x y, Q x y)] [LinearOrder R]
     intro v hv c
     obtain ⟨r₁, r₂, rfl⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ r _ hv
     exact hw c ⟨r₁⟩ ⟨r₂⟩
-  obtain ⟨p, hp, _⟩ := exists_isPath_walkWeight_le w hst.some (hc hst.some)
+  obtain ⟨p, hp, _⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
+    (fun {_ _} e ↦ w e) _ _ hst.some (hc hst.some)
   let weights : Set R := Set.image (fun q : ArrowWalk Q s t ↦ walkWeight w q) {q | q.IsPath}
   have hfinite : weights.Finite := ArrowWalk.finite_walkWeight_isPath w s t
-  have hne : weights.Nonempty := ⟨walkWeight w p, p, hp, rfl⟩
+  have hne : weights.Nonempty := ⟨walkWeight w p, p, (ArrowWalk.isPath_def p).mpr hp, rfl⟩
   obtain ⟨_, ⟨q, hq, rfl⟩, hmin⟩ := Set.exists_min_image weights id hfinite hne
   have hs : IsShortest w q := by
     intro r
-    obtain ⟨r₀, hr₀, hle⟩ := exists_isPath_walkWeight_le w r (hc r)
-    exact (hmin _ ⟨r₀, hr₀, rfl⟩).trans hle
+    obtain ⟨r₀, hr₀, hle⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
+      (fun {_ _} e ↦ w e) _ _ r (hc r)
+    exact (hmin _ ⟨r₀, (ArrowWalk.isPath_def r₀).mpr hr₀, rfl⟩).trans hle
   exact ⟨q, hq, hs⟩
 
 /-- For an arrow family with finitely many arrows, every pair of vertices has a distance

@@ -19,8 +19,9 @@ in the real covariance agree with the proper complex convention, including singu
 The squared modulus of each centered coordinate is integrable and has mean its complex variance.
 In particular, `integrable_norm_sq_properComplexGaussianScalar` and
 `integral_norm_sq_properComplexGaussianScalar` give integrability and unit second moment for
-the standard scalar law, while `integral_id_properComplexGaussianScalar` and
-`integral_sq_properComplexGaussianScalar` say that its mean and its pseudovariance `E w²` vanish.
+the standard scalar law, `memLp_id_properComplexGaussianScalar` gives all its finite moments,
+while `integral_id_properComplexGaussianScalar` and `integral_sq_properComplexGaussianScalar` say
+that its mean and its pseudovariance `E w²` vanish.
 
 The proofs use Mathlib's real Gaussian coordinate covariance and Fernique integrability.
 
@@ -198,6 +199,14 @@ theorem integrable_norm_sq_properComplexGaussianScalar :
     (measurable_pi_apply ()).aemeasurable).2
   simpa [Function.comp_def] using integrable_norm_sq_sub_eval_properComplexGaussianMeasure
     (fun _ : Unit ↦ (0 : ℂ)) 1 ()
+
+/-- A standard scalar proper complex Gaussian has finite absolute moments of every finite
+order. -/
+theorem memLp_id_properComplexGaussianScalar (p : ℝ≥0∞) (hp : p ≠ ∞) :
+    MemLp id p properComplexGaussianScalar := by
+  rw [properComplexGaussianScalar_def, memLp_map_measure_iff aestronglyMeasurable_id
+    (by fun_prop : Measurable fun z : Unit → ℂ ↦ z ()).aemeasurable]
+  exact memLp_apply_properComplexGaussianMeasure _ _ () p hp
 
 /-- The expected squared modulus of a standard scalar proper complex Gaussian is `1`. -/
 theorem integral_norm_sq_properComplexGaussianScalar :

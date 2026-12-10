@@ -17,7 +17,8 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
@@ -81,7 +82,10 @@ A continuous field lying in `A_m^k` for every `k` is smooth
 all of whose derivatives of `x - x_ref` are `O(exp (-c |z|))` at infinity, for some `c > 0`, lies
 in `A_m^s` for every `s` (`mem_framedFieldSpace_of_isBigO_iteratedFDeriv_sub_referenceField`), by
 the classical description of `H^k`
-(`TemperedDistribution.mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv`).
+(`TemperedDistribution.mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv`). By the same
+description, a `Cᵏ` field whose classical derivatives through order `k` are square integrable lies
+in `sobolevFields k` (`mem_sobolevFields_of_contDiff`), so a field differing from a field of
+`A_m^k` by such a field lies in `A_m^k` (`mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub`).
 
 ## References
 
@@ -184,10 +188,6 @@ theorem hasCompactSupport_referenceField_zero_sub_vacuumField (f : ContDiffBump 
 
 /-! ### The reference field off a disc -/
 
-private theorem rOut_lt_norm_sq_of_sqrt_lt (f : ContDiffBump (0 : ℝ)) {z : ℂ}
-    (hz : √f.rOut < ‖z‖) : f.rOut < ‖z‖ ^ 2 :=
-  (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hz)).1 hz
-
 private theorem norm_pos_of_rOut_lt (f : ContDiffBump (0 : ℝ)) {z : ℂ}
     (hz : f.rOut < ‖z‖ ^ 2) : 0 < ‖z‖ := by
   nlinarith [f.rOut_pos, norm_nonneg z]
@@ -251,7 +251,7 @@ compactly supported field. -/
 theorem hasCompactSupport_equation_referenceField (f : ContDiffBump (0 : ℝ)) (m : ℕ) :
     HasCompactSupport (equation (referenceField f m)) := by
   refine HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (√f.rOut)) fun z hz ↦ ?_
-  exact equation_referenceField_eq_zero f m (rOut_lt_norm_sq_of_sqrt_lt f (by simpa using hz))
+  exact equation_referenceField_eq_zero f m (Real.lt_sq_of_sqrt_lt (by simpa using hz))
 
 /-- Each coordinate of the vortex defect of the reference field, viewed as a complex function, is
 compactly supported (`hasCompactSupport_equation_referenceField`). -/
@@ -465,6 +465,18 @@ theorem mem_sobolevFields_of_hasCompactSupport {y : ℂ → EuclideanSpace ℝ (
     (hy : ContDiff ℝ ∞ y) (hc : HasCompactSupport y) (s : ℝ) : y ∈ sobolevFields s :=
   mem_sobolevFields.2 fun i ↦ mem_realSobolevFunctions_of_hasCompactSupport
     (contDiff_euclidean.1 hy i) (hc.comp_left (g := fun v : EuclideanSpace ℝ (Fin 4) ↦ v i) rfl) s
+
+/-- **`Cᵏ` fields with square-integrable derivatives are Sobolev fields.** A field of class `Cᵏ`
+whose classical derivatives through order `k` are square integrable lies in `H^k(ℂ; ℝ⁴)`,
+coordinate by coordinate. -/
+theorem mem_sobolevFields_of_contDiff {k : ℕ} {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hy : ContDiff ℝ k y) (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i y) 2 volume) :
+    y ∈ sobolevFields k :=
+  mem_sobolevFields.2 fun j ↦ by
+    set L : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj j
+    exact mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv ENNReal.one_lt_two
+      ENNReal.ofNat_ne_top (L.contDiff.comp hy) fun i hi ↦
+        L.memLp_iteratedFDeriv_comp_left hy (by exact_mod_cast hi) (hmem i hi)
 
 /-- **Decay of continuous Sobolev fields.** For `s > 1`, a continuous field in `sobolevFields s`
 tends to zero at infinity: by Sobolev embedding each coordinate agrees almost everywhere with a
@@ -717,5 +729,14 @@ theorem mem_framedFieldSpace_of_isBigO_iteratedFDeriv_sub_referenceField
   exact (hyi.continuous_iteratedFDeriv (by exact_mod_cast le_top)).memLp_of_isBigO_exp_neg_mul_norm
     hc ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).isBigO_iteratedFDeriv_comp_left
       hy (by exact_mod_cast le_top) (hdec n)) 2
+
+/-- **Classical fields of `A_m^k`.** If `x` lies in `A_m^k` and `w - x` is of class `Cᵏ` with
+square-integrable derivatives through order `k`, then `w` lies in `A_m^k`. -/
+theorem mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub {f : ContDiffBump (0 : ℝ)} {m k : ℕ}
+    {x w : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : x ∈ framedFieldSpace f m k) (hw : ContDiff ℝ k (w - x))
+    (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (w - x)) 2) : w ∈ framedFieldSpace f m k := by
+  rw [mem_framedFieldSpace] at hx ⊢
+  simpa using add_mem (mem_sobolevFields_of_contDiff hw hmem) hx
 
 end TauCeti.Vortex

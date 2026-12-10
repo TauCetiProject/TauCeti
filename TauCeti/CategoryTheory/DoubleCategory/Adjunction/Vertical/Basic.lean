@@ -199,6 +199,40 @@ theorem verticalEvaluation_map_τl {l r : (leftAdjointDoubleCategory B).Vertical
     ((verticalEvaluation B a b).map α).unop.τl =
       verticalCellEquiv l.edge r.edge (VerticalGlobular.homEquiv l r α) := (rfl)
 
+variable {B} in
+/-- If vertical evaluation agrees with a morphism `φ` up to endpoint equality transports, its
+reversed left component is `φ.unop.τl` flanked by the induced left-adjoint equality transports. -/
+theorem verticalCellEquiv_eq_of_verticalEvaluation_eq
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    {f₂ g₂ : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
+    (hf : l.evalAdjunction = f₂) (hg : r.evalAdjunction = g₂)
+    (φ : Opposite.op f₂ ⟶ Opposite.op g₂)
+    (h : (verticalEvaluation B a b).map α =
+      eqToHom (congrArg Opposite.op hf) ≫ φ ≫ eqToHom (congrArg Opposite.op hg.symm)) :
+    verticalCellEquiv l r α.cell =
+      eqToHom (congrArg Adj.Hom.l hg) ≫ φ.unop.τl ≫
+        eqToHom (congrArg Adj.Hom.l hf.symm) := by
+  subst hf hg
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
+  have h' := congrArg (fun τ ↦ τ.unop.τl) h
+  -- `verticalEvaluation_map_τl` and `VerticalGlobular.homEquiv_apply` unfold the transposed `α`.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at h'
+  exact h'
+
+/-- If vertical evaluation is an equality transport, its left component is the
+corresponding equality transport between evaluated left adjoints. -/
+theorem verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    (h : r.evalAdjunction = l.evalAdjunction)
+    (hα : (verticalEvaluation B a b).map α = eqToHom (congrArg Opposite.op h.symm)) :
+    verticalCellEquiv l r α.cell = eqToHom (congrArg Adj.Hom.l h) := by
+  have h' := verticalCellEquiv_eq_of_verticalEvaluation_eq α rfl h
+    (𝟙 (Opposite.op l.evalAdjunction))
+    (by simpa only [eqToHom_refl, Category.id_comp] using hα)
+  simpa only [eqToHom_refl, Category.comp_id, unop_id, Adj.id_τl] using h'
+
 /-- The right component is the conjugate of the reversed left component. -/
 @[simp]
 theorem verticalEvaluation_map_τr {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
@@ -222,11 +256,46 @@ def fullyFaithfulVerticalEvaluation (a b : B) :
     rw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply]
     exact (verticalCellEquiv _ _).symm_apply_apply α.cell
 
+/-- The preimage under `fullyFaithfulVerticalEvaluation` inserts the horizontal unitors
+around the reversed left component. -/
+@[simp]
+theorem fullyFaithfulVerticalEvaluation_preimage_cell
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
+    (φ : (verticalEvaluation B a b).obj l ⟶ (verticalEvaluation B a b).obj r) :
+    ((fullyFaithfulVerticalEvaluation B a b).preimage φ).cell =
+      (verticalCellEquiv l.edge r.edge).symm φ.unop.τl := (rfl)
+
 instance (a b : B) : (verticalEvaluation B a b).Full :=
   (fullyFaithfulVerticalEvaluation B a b).full
 
 instance (a b : B) : (verticalEvaluation B a b).Faithful :=
   (fullyFaithfulVerticalEvaluation B a b).faithful
+
+/-- Singleton adjunction paths supply every fully specified adjunction in the target
+hom-category. -/
+instance (a b : B) : (verticalEvaluation B a b).EssSurj where
+  mem_essImage F :=
+    ⟨⟨@Quiver.Hom.toPath B (adjunctionQuiver B) a b F.unop⟩, ⟨Iso.refl F⟩⟩
+
+/-- Vertical globular left-adjoint squares are equivalent to the opposite hom-category
+of specified adjunctions. -/
+instance (a b : B) : (verticalEvaluation B a b).IsEquivalence where
+
+variable {B} in
+/-- Under `cellEquiv`, the cell of any vertical globular morphism in `leftAdjointDoubleCategory`
+is the reversed left component of its vertical evaluation flanked by the left and inverse right
+unitors. -/
+theorem cellEquiv_verticalGlobular
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r) :
+    cellEquiv Path.nil Path.nil l.edge r.edge α.cell =
+      (λ_ r.edge.evalAdjunction.l).hom ≫
+        ((verticalEvaluation B a b).map α).unop.τl ≫
+        (ρ_ l.edge.evalAdjunction.l).inv := by
+  have h := cellEquiv_verticalCellEquiv_symm l.edge r.edge
+    (verticalCellEquiv l.edge r.edge (VerticalGlobular.homEquiv l r α))
+  rw [Equiv.symm_apply_apply, ← verticalEvaluation_map_τl] at h
+  exact (congrArg (cellEquiv Path.nil Path.nil l.edge r.edge)
+    (VerticalGlobular.homEquiv_apply α).symm).trans h
 
 /-- Represent vertical paths by identity and composite specified adjunctions. The two
 comparison isomorphisms evaluate to identities on the full adjunction data. The body is
@@ -296,5 +365,64 @@ theorem verticalRepresentation_rep {a b : B} (p : @Path B (adjunctionQuiver B) a
     | cons p g =>
       rw [HorizontalRepresentation.rep_cons_cons,
         verticalRepresentation_mul, ih, Path.evalAdjunction_cons_cons]
+
+variable {B}
+
+/-- Under `cellEquiv`, the chosen nullary vertical comparison cell is
+`(λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv`. -/
+theorem cellEquiv_verticalRepresentation_unitIso_hom (a : B) :
+    cellEquiv Path.nil Path.nil (@Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (Adjunction.id a)))
+        ((verticalRepresentation B).unitIso a).hom.cell =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).hom
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_unitIso_hom, Category.id_comp] at h
+  exact h
+
+/-- Under `cellEquiv`, the inverse nullary vertical comparison cell is
+`(λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv`. -/
+theorem cellEquiv_verticalRepresentation_unitIso_inv (a : B) :
+    cellEquiv Path.nil Path.nil
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (Adjunction.id a)))
+        (@Path.nil B (adjunctionQuiver B) a)
+        ((verticalRepresentation B).unitIso a).inv.cell =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).unitIso a).inv
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_unitIso_inv, Category.id_comp] at h
+  exact h
+
+/-- Under `cellEquiv`, the chosen binary vertical comparison cell is
+`(λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv`. -/
+theorem cellEquiv_verticalRepresentation_mulIso_hom {a b c : B}
+    (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    cellEquiv Path.nil Path.nil
+        (@Path.comp B (adjunctionQuiver B) _ _ _
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (f.adj.comp g.adj)))
+        ((verticalRepresentation B).mulIso f g).hom.cell =
+      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).hom
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_mulIso_hom, Category.id_comp] at h
+  exact h
+
+/-- Under `cellEquiv`, the inverse binary vertical comparison cell is
+`(λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv`. -/
+theorem cellEquiv_verticalRepresentation_mulIso_inv {a b c : B}
+    (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    cellEquiv Path.nil Path.nil
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (f.adj.comp g.adj)))
+        (@Path.comp B (adjunctionQuiver B) _ _ _
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
+        ((verticalRepresentation B).mulIso f g).inv.cell =
+      (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv := by
+  have h := cellEquiv_verticalGlobular ((verticalRepresentation B).mulIso f g).inv
+  -- `(𝟙 (Opposite.op _)).unop.τl` is definitionally `𝟙 _`.
+  erw [verticalRepresentation_mulIso_inv, Category.id_comp] at h
+  exact h
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

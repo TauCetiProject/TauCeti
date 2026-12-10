@@ -7,11 +7,18 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Inner
+import TauCeti.Analysis.InnerProductSpace.Trace.Free
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 
 /-!
-# Antisymmetry of the convective form
+# Antisymmetry and divergence of the convective form
 
 Let `u : E → E` be a velocity field on a finite-dimensional real inner product space `E`, and let
 `v, w : E → F` have weak derivatives `V, W`. The convective term `(u · ∇) v` is `V x (u x)`, and
@@ -40,7 +47,13 @@ cancellation hold for all `v, w` in `H¹`, with no integrability beyond `L²`
 mollified advecting velocity, as in Leray's regularized equations.
 Tested against a test field `φ`, antisymmetry is the divergence form `(u · ∇) v = div (v ⊗ u)`
 of the convective term in the sense of distributions
-(`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_fderiv_apply`).
+(`TauCeti.IsSolenoidalOn.integral_inner_apply_eq_neg_integral_inner_fderiv_apply`). For a
+divergence-free `C¹` field `u`, the divergence of the convective term is
+`div ((u · ∇) u) = tr ((∇u)²)` in distributions
+(`ContDiff.integral_inner_gradient_fderiv_apply_eq_neg_integral_mul_trace`): this is the right side
+of the pressure Poisson equation, and it follows from
+`TauCeti.HasWeakFDerivOn.integral_trace_comp_eq_integral_trace_mul_trace` applied to `φ u` and a
+cutoff of `u`, so it needs only one derivative of `u`.
 
 The identity is `TauCeti.HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul` applied to the
 scalar function `⟪v, w⟫`, whose weak derivative is given by the bilinear Leibniz rule
@@ -57,8 +70,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace
-open scoped ENNReal InnerProductSpace Distributions
+open InnerProductSpace MeasureTheory Set TopologicalSpace
+open scoped ENNReal Gradient InnerProductSpace Distributions
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -208,6 +221,68 @@ theorem IsSolenoidalOn.integral_inner_apply_self_eq_zero_of_memLp_top (hu : IsSo
     ∫ x, ⟪V x (u x), v x⟫_ℝ ∂μ = 0 := by
   have h := hu.integral_inner_apply_eq_neg_integral_inner_apply_of_memLp_top hv hv hu' hv2 hv2 hV hV
   simp only [real_inner_comm (v _) (V _ _)] at h ⊢
+  linarith
+
+/-- **The divergence of the convective term.** For a divergence-free `C¹` field `u` on the whole
+space, `div ((u · ∇) u) = tr ((∇u)²)` in the sense of distributions: for every test function `φ`,
+`∫ ⟪∇φ, (u · ∇) u⟫ = -∫ φ tr ((∇u)²)`. With a pressure `p` solving `∇p = -∂ₜu - (u · ∇) u`
+for a divergence-free `∂ₜu`, this is the pressure Poisson equation `-Δp = tr ((∇u)²)`. No
+integrability of `u` is needed: `φ` has compact support. -/
+theorem _root_.ContDiff.integral_inner_gradient_fderiv_apply_eq_neg_integral_mul_trace
+    (hu : ContDiff ℝ 1 u)
+    (hdiv : ∀ x, LinearMap.trace ℝ E (fderiv ℝ u x) = 0) (φ : 𝓓((⊤ : Opens E), ℝ)) :
+    ∫ x, ⟪∇ (φ : E → ℝ) x, fderiv ℝ u x (u x)⟫_ℝ ∂μ =
+      -∫ x, (φ : E → ℝ) x * LinearMap.trace ℝ E (fderiv ℝ u x * fderiv ℝ u x : E →L[ℝ] E) ∂μ := by
+  set f : E → ℝ := (φ : E → ℝ)
+  have hf : ContDiff ℝ 1 f := φ.contDiff.of_le (by simp)
+  -- A compactly supported `C¹` field is weakly differentiable with derivative in `L²`.
+  have hW {v : E → E} (hv : ContDiff ℝ 1 v) (hvc : HasCompactSupport v) :=
+    And.intro (hv.contDiffOn.hasWeakFDerivOn_fderiv : HasWeakFDerivOn μ ⊤ v (fderiv ℝ v)) <|
+      And.intro (hv.continuous.memLp_of_hasCompactSupport (μ := μ) (p := 2) hvc)
+        ((hv.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport (μ := μ) (p := 2)
+          (hvc.fderiv (𝕜 := ℝ)))
+  -- `D(f u) = f ∇u + u ⊗ ∇f` vanishes off the support of `φ`.
+  set U₁ : E → E →L[ℝ] E := fun x ↦ f x • fderiv ℝ u x + rankOne ℝ (u x) (∇ f x)
+  have hderiv : fderiv ℝ (f • u) = U₁ := by
+    funext x
+    rw [((hf.differentiable one_ne_zero x).hasFDerivAt.smul
+      (hu.differentiable one_ne_zero x).hasFDerivAt).fderiv]
+    ext v
+    simp [U₁, inner_gradient_left]
+  have hU₁ (x : E) (hx : x ∉ tsupport f) : U₁ x = 0 := by
+    simp [U₁, image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx]
+  -- A cutoff `ψ` equal to `1` near the support of `φ` makes `ψ u` compactly supported.
+  obtain ⟨ψ, hψ, -, hψ1, hψc, -⟩ :=
+    φ.hasCompactSupport.isCompact.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
+      (subset_univ _)
+  have hψu (x : E) (hx : x ∈ tsupport f) : fderiv ℝ (ψ • u) x = fderiv ℝ u x :=
+    Filter.EventuallyEq.fderiv_eq ((hψ1 x hx).mono fun y hy ↦ by simp [hy])
+  obtain ⟨h₁, h₁₂, hD₁₂⟩ := hW (hf.smul hu) φ.hasCompactSupport.smul_right
+  obtain ⟨h₂, h₂₂, hD₂₂⟩ := hW ((hψ.of_le (by simp)).smul hu) hψc.smul_right
+  have key := h₁.integral_trace_comp_eq_integral_trace_mul_trace h₁₂ hD₁₂ h₂ h₂₂ hD₂₂
+  -- Off the support of `φ` both integrands vanish, and on it `D(ψ u) = ∇u` is trace free.
+  have hcomp (x : E) : LinearMap.trace ℝ E (U₁ x ∘L fderiv ℝ (ψ • u) x).toLinearMap =
+      f x * LinearMap.trace ℝ E (fderiv ℝ u x * fderiv ℝ u x : E →L[ℝ] E) +
+        ⟪∇ f x, fderiv ℝ u x (u x)⟫_ℝ := by
+    by_cases hx : x ∈ tsupport f
+    · rw [hψu x hx, ← trace_rankOne_mul]
+      simp [U₁, Module.End.mul_eq_comp]
+    · simp [hU₁ x hx, image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx]
+  have hmul (x : E) : LinearMap.trace ℝ E (U₁ x).toLinearMap *
+      LinearMap.trace ℝ E (fderiv ℝ (ψ • u) x).toLinearMap = 0 := by
+    by_cases hx : x ∈ tsupport f
+    · rw [hψu x hx, hdiv x, mul_zero]
+    · simp [hU₁ x hx]
+  simp only [hderiv, hcomp, hmul, integral_zero] at key
+  have hint₁ : Integrable (fun x ↦ ⟪∇ f x, fderiv ℝ u x (u x)⟫_ℝ) μ := by
+    simpa using TestFunction.integrable_inner (((hu.continuous_fderiv one_ne_zero).clm_apply
+      hu.continuous).locallyIntegrable.locallyIntegrableOn _) (TestFunction.gradientCLM φ)
+  have hint₂ : Integrable (fun x ↦ f x *
+      LinearMap.trace ℝ E (fderiv ℝ u x * fderiv ℝ u x : E →L[ℝ] E)) μ :=
+    (φ.continuous.mul (continuous_trace.comp ((hu.continuous_fderiv one_ne_zero).mul
+      (hu.continuous_fderiv one_ne_zero)))).integrable_of_hasCompactSupport
+        φ.hasCompactSupport.mul_right
+  rw [integral_add hint₂ hint₁] at key
   linarith
 
 end TauCeti

@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.LocallyNull
@@ -330,7 +331,7 @@ theorem map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le {g : E → 
     (hmaps : MapsTo f s t) (hgf : LeftInvOn g f s) (hL : ∀ x ∈ s, ‖fderiv ℝ g (f x)‖ ≤ L) :
     (μ.restrict s).map f ≤ ENNReal.ofReal (L ^ Module.finrank ℝ E) • μ.restrict t :=
   map_restrict_le_smul_restrict_of_leftInvOn μ hf ht hg hmaps hgf fun x hx ↦
-    (fderiv ℝ g (f x)).abs_det_le_opNorm_pow.trans
+    ((Real.norm_eq_abs _).ge.trans (fderiv ℝ g (f x)).norm_det_le_opNorm_pow).trans
       (pow_le_pow_left₀ (norm_nonneg _) (hL x hx) _)
 
 /-- **Null sets pull back along a map with invertible derivative.** If `f` is injective and
@@ -569,34 +570,35 @@ theorem setIntegral_comp_of_image_eq (T : E →ᴬ[ℝ] E) (hμ : μ s ≠ ∞)
     rw [hT] at h
     exact ENNReal.ofReal_eq_one.1 ((ENNReal.mul_eq_right h₀ hμ).1 h.symm)
   -- Hence `T` preserves `μ`, and it is a measurable embedding.
-  have hmp := measurePreserving_of_abs_det_eq_one μ T habs
+  have hmp := (measurePreserving_iff_abs_det_eq_one μ T).2 habs
   have hpre : T ⁻¹' s = s := by simpa [hT] using hinj.preimage_image s
   rw [← hmp.setIntegral_preimage_emb (T.continuous.measurableEmbedding hinj) g s, hpre]
 
 end ContinuousAffineMap
 
-/-- **A lower bound for the Jacobian determinant.** If a bijection `φ` of a finite-dimensional real
-normed space is differentiable at `x`, its inverse is differentiable at `φ x`, and
-`‖Dφ⁻¹(φ x)‖ ≤ L`, then `|det Dφ(x)| ≥ L^{-n}` in dimension `n`. -/
+/-- **A lower bound for the Jacobian determinant.** If a bijection `φ` of a real normed space is
+differentiable at `x`, its inverse is differentiable at `φ x`, and `‖Dφ⁻¹(φ x)‖ ≤ L`, then
+`|det Dφ(x)| ≥ L^{-n}` in dimension `n`. -/
 theorem Equiv.inv_pow_le_abs_det_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (φ : E ≃ E) {x : E} (hφ : DifferentiableAt ℝ φ x)
+    (φ : E ≃ E) {x : E} (hφ : DifferentiableAt ℝ φ x)
     (hψ : DifferentiableAt ℝ φ.symm (φ x)) {L : ℝ} (hL : ‖fderiv ℝ φ.symm (φ x)‖ ≤ L) :
     (L ^ Module.finrank ℝ E)⁻¹ ≤ |(fderiv ℝ φ x).det| := by
   have h := φ.det_fderiv_symm_mul_det_fderiv (y := φ x) (by rwa [φ.symm_apply_apply]) hψ
   rw [φ.symm_apply_apply] at h
   have hle : |(fderiv ℝ φ.symm (φ x)).det| ≤ L ^ Module.finrank ℝ E :=
-    (ContinuousLinearMap.abs_det_le_opNorm_pow _).trans (pow_le_pow_left₀ (norm_nonneg _) hL _)
+    ((Real.norm_eq_abs _).ge.trans (ContinuousLinearMap.norm_det_le_opNorm_pow _)).trans
+      (pow_le_pow_left₀ (norm_nonneg _) hL _)
   have hpos : 0 < |(fderiv ℝ φ.symm (φ x)).det| := abs_pos.2 (left_ne_zero_of_mul_eq_one h)
   rw [eq_inv_of_mul_eq_one_left (by rw [← abs_mul, mul_comm, h, abs_one] :
     |(fderiv ℝ φ x).det| * |(fderiv ℝ φ.symm (φ x)).det| = 1)]
   exact inv_anti₀ hpos hle
 
-/-- **A uniform lower bound for the Jacobian determinant.** If a bijection `φ` of a
-finite-dimensional real normed space and its inverse are differentiable and `‖Dφ⁻¹‖ ≤ L`
-everywhere, then `|det Dφ| ≥ (max 1 L)^{-n}` everywhere, in dimension `n`. The bound is positive
-and depends only on `L` and `n`. -/
+/-- **A uniform lower bound for the Jacobian determinant.** If a bijection `φ` of a real normed
+space and its inverse are differentiable and `‖Dφ⁻¹‖ ≤ L` everywhere, then
+`|det Dφ| ≥ (max 1 L)^{-n}` everywhere, in dimension `n`. The bound is positive and depends only
+on `L` and `n`. -/
 theorem Equiv.inv_max_one_pow_le_abs_det_fderiv {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : E ≃ E) (hφ : Differentiable ℝ φ)
+    [NormedSpace ℝ E] (φ : E ≃ E) (hφ : Differentiable ℝ φ)
     (hψ : Differentiable ℝ φ.symm) {L : ℝ} (hL : ∀ y, ‖fderiv ℝ φ.symm y‖ ≤ L) (x : E) :
     (max 1 L ^ Module.finrank ℝ E)⁻¹ ≤ |(fderiv ℝ φ x).det| :=
   φ.inv_pow_le_abs_det_fderiv (hφ x) (hψ _) ((hL _).trans (le_max_right 1 L))

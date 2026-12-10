@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification
+public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Comparison
 import TauCeti.Algebra.Group.Subgroup.Congruence
 
@@ -54,7 +54,7 @@ Under them every finite approximation is admissible
 each `C i` is closed an admissible continuous automorphism of `F` carries `r` to `w`
 (`TauCeti.freeProP.exists_continuousMulEquiv_apply_eq`).
 The constrained span statement is assumed, not established here; span statements for `δ_ρ`, such as
-those of `TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification`, supply it for the
+those of `TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification.Range`, supply it for the
 relators in normal form.
 
 Two special cases are the successive-approximation theorems of Labute's proof of his normal-form

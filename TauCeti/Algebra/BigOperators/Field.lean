@@ -34,6 +34,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
 
 ## Main results
 
+* `Multiset.prod_map_add_eq_pow_mul`: factoring `w ^ a.card` out of a multiset product of
+  `x + w` for `w ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
   a division ring where `2 ≠ 0` (and, for the squares, also `3 ≠ 0`).
 * `Finset.prod_pow_sub_one`: factoring `q ^ (∑ i ∈ s, f i)` out of `∏ i ∈ s, (q ^ f i - 1)`.
@@ -52,9 +54,23 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
   `b i ≠ 0`; in an ordered field with `b i > 0` this sum is nonnegative.
 * `Finset.sum_Ico_inv_add_one_mul_add_two`: for `k ≤ N`, the telescoping sum
   `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹` in a field of characteristic zero.
+* `Finset.prod_Icc_one_sub_inv_sq`: the telescoping product
+  `∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))` in a field of characteristic zero.
 -/
 
 public section
+
+namespace Multiset
+
+/-- For `w ≠ 0`, `∏_{x ∈ a} (x + w) = w^|a| ∏_{x ∈ a} (x w⁻¹ + 1)`. -/
+theorem prod_map_add_eq_pow_mul {K : Type*} [Field K] (a : Multiset K) {w : K} (hw : w ≠ 0) :
+    (a.map (· + w)).prod = w ^ a.card * (a.map fun x => x * w⁻¹ + 1).prod := by
+  rw [← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_mul]
+  congr 1
+  refine Multiset.map_congr rfl fun x _ => ?_
+  field_simp
+
+end Multiset
 
 namespace Finset
 
@@ -191,6 +207,20 @@ theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [Field K] [CharZero K] {k N 
     have h2 : (N : K) + 2 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (N + 1)
     have h2' : (N : K) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (N + 1)
     rw [sum_Ico_succ_top hkN, ih]
+    push_cast
+    field_simp
+    ring
+
+/-- **A telescoping product.** In a field of characteristic zero,
+`∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))`, since `1 - m⁻² = (m - 1)(m + 1) / m ^ 2`. -/
+theorem prod_Icc_one_sub_inv_sq {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    ∏ m ∈ Icc 2 (n + 1), (1 - ((m : K) ^ 2)⁻¹) = (n + 2) / (2 * (n + 1)) := by
+  induction n with
+  | zero => norm_num
+  | succ n ih =>
+    have h1 : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    have h2 : (n : K) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+    rw [prod_Icc_succ_top (by omega), ih]
     push_cast
     field_simp
     ring

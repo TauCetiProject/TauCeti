@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.Logic.Equiv.Basic
 public import Mathlib.Algebra.Order.Field.Rat
 
 import Mathlib.Tactic.FieldSimp
@@ -267,6 +268,19 @@ theorem of_range_subset {row' : K' ↪ I} (h : IsFullMatrix row s M)
   ⟨h.isSkewSymmetrizer, fun k j ↦ Subring.mem_bot.1 (H k j).1,
     fun i k ↦ Subring.mem_bot.1 (H k i).2⟩
 
+/-- A full matrix restricts along arbitrary compatible maps of ambient and mutable indices.
+Neither map needs to be injective. -/
+protected theorem submatrix {I' K' : Type*} {row' : K' ↪ I'}
+    (hM : IsFullMatrix row s M)
+    (f : I' → I) (g : K' → K) (h : ∀ k, f (row' k) = row (g k)) :
+    IsFullMatrix row' (s ∘ f) (M.submatrix f f) := by
+  refine ⟨hM.isSkewSymmetrizer.submatrix f, ?_, ?_⟩
+  · intro k j
+    simpa only [Matrix.submatrix_apply, h] using hM.exists_intCast_eq_row (g k) (f j)
+  · intro i k
+    simpa only [Matrix.submatrix_apply, h] using hM.exists_intCast_eq_col (f i) (g k)
+
+
 end IsFullMatrix
 
 /-- The weighted ice quiver with a given full matrix and weights. -/
@@ -430,6 +444,14 @@ noncomputable def mutation (k : K) : WeightedIceQuiver row :=
 theorem weight_mutation (k : K) : (q.mutation k).weight = q.weight :=
   weight_ofFullMatrix _ _ _
 
+/-- A sequence of mutations keeps all vertex weights. -/
+@[simp]
+theorem weight_foldl_mutation (ms : List K) :
+    (ms.foldl (fun Q k ↦ Q.mutation k) q).weight = q.weight := by
+  simpa only [List.foldl_fixed] using
+    (List.foldl_hom (fun Q : WeightedIceQuiver row ↦ Q.weight)
+      (g₂ := fun s _ ↦ s) (l := ms) (init := q) (fun Q k ↦ (Q.weight_mutation k).symm)).symm
+
 /-- The full matrix of a mutated weighted ice quiver is the mutation of the full matrix. -/
 @[simp]
 theorem fullMatrix_mutation (k : K) :
@@ -547,6 +569,15 @@ noncomputable def defrost (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k, row' (
       · exact h k hk
     ⟨q.isSkewSymmetrizer_fullMatrix, fun k j ↦ (H k j).1, fun i k ↦ (H k i).2⟩
 
+/-- Equal weighted ice quivers have equal defrostings along the same embeddings. -/
+theorem defrost_congr {q₁ q₂ : WeightedIceQuiver row} (hq : q₁ = q₂)
+    (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k, row' (ι k) = row k)
+    (h₁ : ∀ k, k ∉ Set.range ι → q₁.IsIntegralAt (row' k))
+    (h₂ : ∀ k, k ∉ Set.range ι → q₂.IsIntegralAt (row' k)) :
+    q₁.defrost ι row' hι h₁ = q₂.defrost ι row' hι h₂ := by
+  subst hq
+  rfl
+
 /-- Defrosting keeps all vertex weights. -/
 @[simp]
 theorem weight_defrost (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k, row' (ι k) = row k)
@@ -568,6 +599,129 @@ theorem isIntegralAt_defrost_iff (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k,
     (q.defrost ι row' hι h).IsIntegralAt i ↔ q.IsIntegralAt i := by
   simp [isIntegralAt_iff]
 
+/-! ### Relabelling -/
+
+section Relabelling
+
+variable {I' I'' K'' : Type*} {row' : K' ↪ I'} {row'' : K'' ↪ I''}
+
+private noncomputable def reindexFun (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) :
+    WeightedIceQuiver row' :=
+  ofFullMatrix (q.weight ∘ eI.symm) (q.fullMatrix.submatrix eI.symm eI.symm)
+    (q.isFullMatrix.submatrix eI.symm eK.symm (congrFun
+      ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h))))
+
+/-- Simultaneously relabel all vertices and mutable directions, preserving the full matrix
+and its chosen weights. Frozen vertices are relabelled automatically. -/
+noncomputable def reindex (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) : WeightedIceQuiver row ≃ WeightedIceQuiver row' where
+  toFun := reindexFun eI eK h
+  invFun := reindexFun eI.symm eK.symm (congrFun
+    ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h)))
+  left_inv q := by
+    apply ext_weight_fullMatrix
+    · simp [reindexFun, Function.comp_def]
+    · simp [reindexFun, Matrix.submatrix_submatrix]
+  right_inv q := by
+    apply ext_weight_fullMatrix
+    · simp [reindexFun, Function.comp_def]
+    · simp [reindexFun, Matrix.submatrix_submatrix]
+
+/-- Relabelling transports every vertex weight. -/
+@[simp]
+theorem weight_reindex (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) :
+    (reindex eI eK h q).weight = q.weight ∘ eI.symm := by
+  simp only [reindex, Equiv.coe_fn_mk, reindexFun, weight_ofFullMatrix]
+
+/-- Relabelling transports the whole rational full matrix. -/
+@[simp]
+theorem fullMatrix_reindex (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) :
+    (reindex eI eK h q).fullMatrix = q.fullMatrix.submatrix eI.symm eI.symm := by
+  simp only [reindex, Equiv.coe_fn_mk, reindexFun, fullMatrix_ofFullMatrix]
+
+/-- The inverse relabelling uses the inverse vertex and mutable equivalences. -/
+@[simp]
+theorem reindex_symm (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) :
+    (reindex eI eK h).symm =
+      reindex eI.symm eK.symm (congrFun
+        ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h))) := by
+  apply Equiv.ext
+  intro q
+  rfl
+
+/-- Relabelling commutes with forgetting the frozen weights and the frozen rational block. -/
+@[simp]
+theorem toExchangeMatrix_reindex (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) :
+    (reindex eI eK h q).toExchangeMatrix =
+      ExchangeMatrix.reindex eI eK h q.toExchangeMatrix := by
+  have hr (k : K') : eI.symm (row' k) = row (eK.symm k) := by
+    simpa only [Function.comp_apply] using
+      congrFun
+        ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h)) k
+  ext i k
+  · apply Int.cast_injective (α := ℚ)
+    rw [← fullMatrix_apply_col, fullMatrix_reindex, Matrix.submatrix_apply, hr]
+    simp
+  · rw [← weight_row, weight_reindex, Function.comp_apply, hr]
+    simp
+
+/-- Identity relabelling leaves a weighted ice quiver unchanged. -/
+@[simp]
+theorem reindex_refl (h : ∀ k, Equiv.refl I (row k) = row (Equiv.refl K k)) :
+    reindex (Equiv.refl I) (Equiv.refl K) h = Equiv.refl (WeightedIceQuiver row) := by
+  apply Equiv.ext
+  intro q
+  apply ext_weight_fullMatrix <;> simp
+
+/-- Successive relabellings compose. -/
+@[simp]
+theorem reindex_trans (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (eI' : I' ≃ I'') (eK' : K' ≃ K'')
+    (h' : ∀ k, eI' (row' k) = row'' (eK' k)) :
+    (reindex eI eK h).trans (reindex eI' eK' h') =
+      reindex (eI.trans eI') (eK.trans eK') (fun k ↦ by simp [h, h']) := by
+  apply Equiv.ext
+  intro q
+  apply ext_weight_fullMatrix
+  · simp [Function.comp_def]
+  · simp [Matrix.submatrix_submatrix, Function.comp_def]
+
+/-- Applied successive relabellings collapse to the composite relabelling. -/
+@[simp]
+theorem reindex_reindex (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (eI' : I' ≃ I'') (eK' : K' ≃ K'')
+    (h' : ∀ k, eI' (row' k) = row'' (eK' k)) (q : WeightedIceQuiver row) :
+    reindex eI' eK' h' (reindex eI eK h q) =
+      reindex (eI.trans eI') (eK.trans eK') (fun k ↦ by simp [h, h']) q := by
+  simpa only [Equiv.trans_apply] using
+    congrArg (fun e : WeightedIceQuiver row ≃ WeightedIceQuiver row'' ↦ e q)
+      (reindex_trans eI eK h eI' eK' h')
+
+/-- Relabelling commutes with construction from the full matrix and weights. -/
+theorem reindex_ofFullMatrix (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (s : I → ℤ) (M : Matrix I I ℚ)
+    (hM : IsFullMatrix row s M) :
+    reindex eI eK h (ofFullMatrix s M hM) =
+      ofFullMatrix (s ∘ eI.symm) (M.submatrix eI.symm eI.symm)
+        (hM.submatrix eI.symm eK.symm (congrFun
+          ((Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm eK eI row row').mp (funext h)))) := by
+  apply ext_weight_fullMatrix <;> simp
+
+/-- Integrality of the full row and column at a vertex is invariant under relabelling. -/
+@[simp]
+theorem isIntegralAt_reindex_iff (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) (i : I') :
+    (reindex eI eK h q).IsIntegralAt i ↔ q.IsIntegralAt (eI.symm i) := by
+  simp only [isIntegralAt_iff, fullMatrix_reindex, Matrix.submatrix_apply,
+    eI.symm.surjective.forall]
+
+end Relabelling
+
 section Mutation
 
 variable [DecidableEq I]
@@ -584,6 +738,18 @@ theorem defrost_mutation (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k, row' (�
 theorem freeze_mutation (ι : K' ↪ K) (k : K') :
     (q.mutation (ι k)).freeze ι = (q.freeze ι).mutation k := by
   exact ext_weight_fullMatrix (by simp) (by simp)
+
+/-- Relabelling commutes with mutation at the corresponding mutable vertex. -/
+theorem mutation_reindex {I' : Type*} {row' : K' ↪ I'} [DecidableEq I'] (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (q : WeightedIceQuiver row) (k : K) :
+    (reindex eI eK h q).mutation (eK k) = reindex eI eK h (q.mutation k) := by
+  apply ext_weight_fullMatrix (by simp)
+  rw [fullMatrix_mutation, fullMatrix_reindex, fullMatrix_reindex, fullMatrix_mutation]
+  rw [matrixMutation_submatrix (row := Function.Embedding.refl I)
+    (row' := Function.Embedding.refl I') (f := eI.symm) (g := eI.symm)
+    eI.symm.injective (fun _ ↦ rfl)]
+  simp [← h]
+
 
 end Mutation
 

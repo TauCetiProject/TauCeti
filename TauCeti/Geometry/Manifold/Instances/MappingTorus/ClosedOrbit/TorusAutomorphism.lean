@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.CatMap
+public import TauCeti.Dynamics.TorusAutomorphism.FixedPointIndex
 public import TauCeti.Dynamics.TorusAutomorphism.Torsion.Zeta
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.FixedPointIndex
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel.Torus
 import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!
 # The orbit zeta function of the mapping torus of a linear torus automorphism
@@ -73,6 +76,16 @@ over each period, and the refined series is not the univariate one placed on the
 with vacuum coefficient `1` (`TauCeti.SmoothMappingTorus.`
 `orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul`).
 
+**Perturbations.** A diffeomorphism `ψ` of the torus homotopic to `x ↦ A • x` whose iterates have
+only nondegenerate fixed points, such as a generic perturbation of `x ↦ A • x`, has the same
+univariate orbit zeta function `exp (∑_{n ≥ 1} det (1 - Aⁿ) tⁿ / n)`, even when some `Aⁿ` has
+eigenvalue `1` (`TauCeti.SmoothMappingTorus.`
+`mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul`): both are the fixed-point
+index zeta function of `x ↦ A • x`, which is its Lefschetz zeta function
+(`AddCircle.fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta`). For a perturbation of
+the identity of a torus of positive dimension it is `1`
+(`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_one_of_homotopic_id`).
+
 The statements are about any choice of points `x i`, one on each periodic orbit of `φ`, of least
 periods `d i`; such a choice exists
 (`Function.exists_forall_mem_periodicPts_existsUnique_iterate_eq`).
@@ -105,6 +118,12 @@ periods `d i`; such a choice exists
 * `TauCeti.SmoothMappingTorus.`
   `orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul`: for the cat map
   it is the image at `e^[γ₀]` of `1 - t - 2 t² - 3 t³ - ⋯`.
+* `TauCeti.SmoothMappingTorus.`
+  `mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul`: the univariate orbit
+  zeta function of a nondegenerate perturbation of `x ↦ A • x` is the Lefschetz zeta function of
+  `x ↦ A • x`.
+* `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_one_of_homotopic_id`: for a nondegenerate
+  perturbation of the identity it is `1`.
 
 ## References
 
@@ -238,10 +257,8 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul
             fixedPointDerivative (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
               ⟨x i, ((hxd i).mul_const n).eq⟩)))) =
       ofPowerSeries (1 : ℤ) (by simp) (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
-  have hA (n : ℕ) (hn : 0 < n) : (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
-    rw [coe_catMapUnit]
-    exact (det_one_sub_catMap_pow_neg hn.ne').ne
-  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep ℚ,
+  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ
+      (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne') hxd hd hmin hrep ℚ,
     AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ, coe_catMapUnit]
   -- As above, `ContinuousMap.ofClass` and `toContinuousMap` agree by unfolding.
   erw [lefschetzZeta_smulVecHom_catMap]
@@ -446,8 +463,7 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one
   -- `ℤⁱ / (1 - A) ℤⁱ` has `|det (1 - A)| = 1` element, so the average over it is `1`.
   have hsub : Subsingleton
       ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    (Nat.card_eq_one_iff_unique.1 ((Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det
-      (1 - (A : Matrix ι ι ℤ))).trans hdet)).1
+    Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det (Int.isUnit_iff_natAbs_eq.2 hdet)
   rw [orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul hφ hA hxd hd hmin hrep K,
     finsum_eq_single _ 0 fun c hc ↦ absurd (Subsingleton.elim c 0) hc, hdet]
   simp
@@ -474,14 +490,69 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit
       ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
         (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1) one_pos)
         (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
-  have hA (n : ℕ) (hn : 0 < n) : (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
-    rw [coe_catMapUnit]
-    exact (det_one_sub_catMap_pow_neg hn.ne').ne
-  rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ hA hxd hd hmin
-    hrep ℚ (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl), coe_catMapUnit,
+  rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ
+    (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne') hxd hd hmin hrep ℚ
+    (Int.isUnit_iff_natAbs_eq.1 isUnit_det_one_sub_coe_catMapUnit), coe_catMapUnit,
     ← subst_exp_two_sub_trace_catMap_pow]
   congr 3
   ext n
   rw [det_one_sub_catMap_pow, Int.cast_sub, Int.cast_ofNat]
+
+/-! ### Perturbations of a linear map -/
+
+/-- **The orbit zeta function of a perturbation of a linear torus map.** Let `ψ` be a
+diffeomorphism of the torus `ι → AddCircle p` homotopic to the map `x ↦ A • x` of some
+`A ∈ GL(ι, ℤ)`, all of whose iterates have only nondegenerate fixed points, such as a generic
+perturbation of `x ↦ A • x`, and let `x i` be points of least periods `d i > 0`, one on each
+periodic orbit of `ψ`. Over a field `k` of characteristic zero, the pushforward of the orbit zeta
+function of the mapping torus of `ψ` along the integral time period is the image at `t = e^1` of the
+Lefschetz zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f(x) = A • x`, whose Lefschetz numbers
+are `L(fⁿ) = det (1 - Aⁿ)` (`Matrix.lefschetzZeta_smulVecHom`). No iterate of `f` needs to be
+nondegenerate. -/
+theorem mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul
+    {ψ : (ι → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ),
+      ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)⟯ (ι → AddCircle p)}
+    (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i)) (hd : ∀ i, 0 < d i)
+    (hmin : ∀ i, minimalPeriod ψ (x i) = d i)
+    (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)
+    (hnd : ∀ N, IsNondegenerateUpToPeriod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ψ N)
+    (hψ : (⟨ψ, ψ.continuous⟩ : C(ι → AddCircle p, ι → AddCircle p)).Homotopic
+      ⟨fun y ↦ A • y, continuous_const_smul A⟩) :
+    mapRingHom (RingHom.id k) (intTimePeriodHom ψ) (exists_period_rescale_intTimePeriodHom ψ)
+        (orbitZeta k (timePeriodHom ψ) (fun i ↦ closedOrbitHomologyClass (hxd i))
+          (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+            fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑ψ)^[d i * n]
+              ⟨x i, ((hxd i).mul_const n).eq⟩)))) =
+      ofPowerSeries (1 : ℤ) (by simp)
+        ((⟨fun y ↦ A • y, continuous_const_smul A⟩ :
+          C(ι → AddCircle p, ι → AddCircle p)).lefschetzZeta k) := by
+  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta hxd hd hmin hrep k hnd hψ,
+    AddCircle.fixedPointIndexZeta_generalLinearGroup_smul_eq_lefschetzZeta]
+
+omit [DecidableEq ι] in
+/-- **The orbit zeta function of a perturbation of the identity of a torus is `1`.** Let `ψ` be a
+diffeomorphism of a torus `ι → AddCircle p` of positive dimension, homotopic to the identity, all of
+whose iterates have only nondegenerate fixed points, such as a generic Hamiltonian perturbation of
+the identity of the two-torus, and let `x i` be points of least periods `d i > 0`, one on each
+periodic orbit of `ψ`. Over a field `k` of characteristic zero, the pushforward of the orbit zeta
+function of the mapping torus of `ψ` along the integral time period is `1`: its coefficient in every
+positive period vanishes. The identity itself has only degenerate, nonisolated periodic points, and
+its contribution is computed through the fixed-point index (`AddCircle.fixedPointIndexZeta_id`). -/
+theorem mapRingHom_orbitZeta_eq_one_of_homotopic_id [Nonempty ι]
+    {ψ : (ι → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ),
+      ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)⟯ (ι → AddCircle p)}
+    (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i)) (hd : ∀ i, 0 < d i)
+    (hmin : ∀ i, minimalPeriod ψ (x i) = d i)
+    (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)
+    (hnd : ∀ N, IsNondegenerateUpToPeriod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ψ N)
+    (hψ : (⟨ψ, ψ.continuous⟩ : C(ι → AddCircle p, ι → AddCircle p)).Homotopic
+      (ContinuousMap.id _)) :
+    mapRingHom (RingHom.id k) (intTimePeriodHom ψ) (exists_period_rescale_intTimePeriodHom ψ)
+        (orbitZeta k (timePeriodHom ψ) (fun i ↦ closedOrbitHomologyClass (hxd i))
+          (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+            fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑ψ)^[d i * n]
+              ⟨x i, ((hxd i).mul_const n).eq⟩)))) = 1 := by
+  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta hxd hd hmin hrep k hnd hψ,
+    AddCircle.fixedPointIndexZeta_id, _root_.map_one]
 
 end TauCeti.SmoothMappingTorus

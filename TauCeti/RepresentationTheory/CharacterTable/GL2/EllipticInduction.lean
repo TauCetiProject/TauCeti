@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Induction.LinearCharacter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 -- Non-public: the conjugacy classification of the non-scalar elements of `GL₂` is used only
 -- inside the proofs.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- Non-public: the `q`-power map on a quadratic extension of a finite field, whose fixed points
 -- are the base field, is used only inside the proofs.
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -80,7 +80,7 @@ scalars its elements have no eigenvalue in `F`
   `TauCeti.character_GL2EllipticInduction_gl2NonSplitTorusHom`: its four character values.
 
 That the four normal forms exhaust the conjugacy classes is
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses`; as in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes`; as in
 `TauCeti/RepresentationTheory/CharacterTable/GL2/CharacterValues.lean`, the values below are
 stated at the normal forms themselves rather than assembled into a single case distinction. None
 of the four class-function values is a `simp` lemma: they evaluate `Subgroup.indClassFun` of an

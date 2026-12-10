@@ -222,21 +222,7 @@ theorem adStringE_succ_mul_f_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
 /-- The string of length `1 - aᵢⱼ` is `±` the quantum Serre element, so it vanishes. -/
 theorem adStringE_serreLength_eq_zero {i j : ι} (hij : i ≠ j) :
     adStringE D q i j (D.serreLength i j) = 0 := by
-  have hsl := D.natCast_serreLength hij
-  have h : adStringE D q i j (D.serreLength i j) =
-      (-1 : K) ^ D.serreLength i j • serreSum D q (e D q) i j := by
-    rw [adStringE_def, qCommString_def, serreSum_def, smul_sum, ← sum_range_reflect]
-    refine sum_congr rfl fun t ht => ?_
-    have ht : t ≤ D.serreLength i j := Nat.lt_succ_iff.mp (mem_range.mp ht)
-    rw [Nat.add_sub_cancel, Nat.sub_sub_self ht, smul_smul,
-      show (D.cartan i j + (D.serreLength i j : ℤ) - 1) = 0 by omega, mul_zero, zpow_zero,
-      mul_one]
-    congr 1
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le ht
-    rw [hd, Nat.add_sub_cancel_left, pow_add, mul_comm ((-1 : K) ^ t), mul_assoc, ← pow_add,
-      ← two_mul, pow_mul]
-    simp
-  rw [h, serreE_eq_zero D q hij, smul_zero]
+  rw [adStringE_def, qCommString_serreLength D q (e D q) i j, serreE_eq_zero D q hij, smul_zero]
 
 theorem simpleKInv_mul_adStringF (i j : ι) (r : ℕ) :
     simpleKInv D q i * adStringF D q i j r =
@@ -618,10 +604,10 @@ theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
   have h := quantumFactorial_smul_adString_comm hij le_rfl hfac
   have hn' := quantumFactorial_ne_zero_of_le (Nat.le_succ n) hfac
   have h2 : 2 * (n.choose 2 : ℤ) = n * (n - 1) := by
-    have h := Nat.two_mul_choose_two_add_mul n 0
+    have h := Nat.two_mul_choose_two n
     rcases n with _ | n
     · simp
-    · simp only [mul_zero, add_zero, Nat.add_sub_cancel] at h
+    · simp only [Nat.add_sub_cancel] at h
       have h' : (2 * (n + 1).choose 2 : ℤ) = (n + 1) * n := by exact_mod_cast h
       push_cast; linear_combination h'
   have hP : ∏ t ∈ range n, quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - t) =
