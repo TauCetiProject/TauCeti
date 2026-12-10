@@ -89,6 +89,14 @@ theorem mem_shiftedDyadicCube_shiftedDyadicIndex (a : ι → Fin 3) (k : ℤ) (x
     x ∈ shiftedDyadicCube a k (shiftedDyadicIndex a k x) :=
   mem_shiftedDyadicCube.2 rfl
 
+/-- The shifted dyadic cubes of level `k` are the fibres of the shifted dyadic index of
+level `k`. -/
+@[simp]
+theorem preimage_shiftedDyadicIndex_singleton (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    shiftedDyadicIndex a k ⁻¹' {m} = shiftedDyadicCube a k m := by
+  ext x
+  simp
+
 /-- The zero shift gives the standard dyadic index. -/
 @[simp]
 theorem shiftedDyadicIndex_zero (k : ℤ) (x : ι → ℝ) :
@@ -143,12 +151,26 @@ theorem measurableSet_shiftedDyadicCube [Countable ι] (a : ι → Fin 3) (k : �
   rw [shiftedDyadicCube_eq_pi]
   exact MeasurableSet.univ_pi fun _ => measurableSet_Ico
 
+/-- Shifted dyadic cubes are bounded. -/
+theorem isBounded_shiftedDyadicCube [Finite ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    Bornology.IsBounded (shiftedDyadicCube a k m) := by
+  have := Fintype.ofFinite ι
+  rw [shiftedDyadicCube_eq_pi]
+  exact (isBounded_Icc _ _).subset ((pi_mono fun _ _ => Ico_subset_Icc_self).trans_eq
+    (pi_univ_Icc _ _))
+
 /-- A shifted dyadic cube of level `k` has volume `(2ᵏ)ⁿ`. -/
 theorem volume_shiftedDyadicCube [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
     volume (shiftedDyadicCube a k m) = ENNReal.ofReal ((2 ^ k) ^ Fintype.card ι) := by
   have h : ∀ i, (m i + 1 + (-1) ^ k * (a i : ℕ) / 3 : ℝ) * 2 ^ k -
       (m i + (-1) ^ k * (a i : ℕ) / 3) * 2 ^ k = 2 ^ k := fun i => by ring
   simp [shiftedDyadicCube_eq_pi, Real.volume_pi_Ico, h, ENNReal.ofReal_pow, zpow_nonneg]
+
+/-- Shifted dyadic cubes have finite volume. -/
+theorem volume_shiftedDyadicCube_ne_top [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    volume (shiftedDyadicCube a k m) ≠ ∞ := by
+  rw [volume_shiftedDyadicCube]
+  exact ENNReal.ofReal_ne_top
 
 /-- Shifted dyadic cubes are nonempty: the cube `Qᵃ(k, m)` contains its corner. -/
 theorem shiftedDyadicCube_nonempty (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
