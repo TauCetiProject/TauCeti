@@ -43,7 +43,11 @@ the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduc
 Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
-`A` in the direction `B`, read row by row or column by column.
+`A` in the direction `B`, read row by row or column by column. Replacing a single column of the
+identity matrix by `a` has determinant `a i` (`Matrix.det_one_updateCol`); combined with
+multiplicativity of the determinant, a column relation `W *ᵥ a = c • v` yields
+`W.det * a i = c * (W.updateCol i v).det`
+(`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`).
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
 minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
@@ -84,6 +88,9 @@ For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Limit/TraceLimit.lean`
   (`New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame`).
+- `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
 -/
 
 public section
@@ -225,6 +232,22 @@ theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
   simp only [← cramer_apply, cramer_eq_adjugate_mulVec, trace, diag_apply, Matrix.mul_apply, mulVec,
     dotProduct]
 
+/-- Replacing column `i` of the identity matrix by `a` has determinant `a i`. -/
+@[simp]
+theorem det_one_updateCol {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (a : ι → R) :
+    ((1 : Matrix ι ι R).updateCol i a).det = a i := by
+  simp [← cramer_apply]
+
+/-- Cramer's rule for one column: if `W *ᵥ a = c • v`, then replacing column `i` of `W` by `v`
+yields a matrix whose determinant times `c` equals `W.det * a i`. -/
+theorem det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {W : Matrix ι ι R} {a v : ι → R} {c : R} {i : ι} (h : W *ᵥ a = c • v) :
+    W.det * a i = c * (W.updateCol i v).det := by
+  calc W.det * a i = (W * (1 : Matrix ι ι R).updateCol i a).det := by
+        rw [Matrix.det_mul, Matrix.det_one_updateCol]
+    _ = c * (W.updateCol i v).det := by
+        rw [Matrix.mul_updateCol, Matrix.mul_one, h, Matrix.det_updateCol_smul]
+
 /-- The corner entry of the adjugate of a matrix indexed by `Fin (n + 1)` is its leading principal
 minor of order `n`. -/
 theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
@@ -322,9 +345,10 @@ theorem map_smul_one {n R S : Type*} [DecidableEq n]
   rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
-`M.map f * J.map f = f a • 1`. -/
-theorem map_mul_eq_smul_one {n R S : Type*} [Fintype n] [DecidableEq n]
-    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M J : Matrix n n R} {a : R}
+`M.map f * J.map f = f a • 1`, including for rectangular factors. -/
+theorem map_mul_eq_smul_one {m n R S : Type*} [Fintype m] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M : Matrix n m R} {J : Matrix m n R}
+    {a : R}
     (h : M * J = a • 1) : M.map f * J.map f = f a • 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_smul_one]
 

@@ -119,6 +119,19 @@ theorem smul_twistedTranslate_translatedTheta (ht : t ∉ L.lattice) (h2t : 2 * 
     ← two_mul]
   simpa using h
 
+/-- At a half-period `t ∉ Λ`,
+`T_u σ = -((T_t σ) (0) * exp (-π i E (u, t))) • T_(u + t) θ` for all `u : ℂ`. -/
+theorem twistedTranslate_reducedSigma (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) (u : ℂ) :
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma =
+      -((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 *
+          exp (-(Real.pi * I * (ZLattice.sigmaSignData L.lattice).riemannForm u t))) •
+        (ZLattice.sigmaSignData L.lattice).twistedTranslate (u + t) (L.translatedTheta t) := by
+  have h := congrArg ((ZLattice.sigmaSignData L.lattice).twistedTranslate u)
+    (L.smul_twistedTranslate_translatedTheta ht h2t)
+  rw [map_neg, map_smul, AppellHumbertData.twistedTranslate_twistedTranslate, smul_smul] at h
+  rw [← neg_neg ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma), ← h,
+    neg_smul]
+
 /-! ### The squares of `θ` and `σ` -/
 
 /-- **`θ² = (℘ - ℘ (t)) σ²`.** At a half-period `t ∉ Λ`, `θ (z)² = (℘ (z) - ℘ (t)) σ (z)²` for

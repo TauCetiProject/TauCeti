@@ -42,6 +42,7 @@ dyadic annuli and compares their contributions with a geometric series.
 
 * `TauCeti.tsum_nat_rpow_neg_le_two` — `∑' m : ℕ, m ^ (-t) ≤ 2` for `2 ≤ t`.
 * `TauCeti.hasSum_int_inv_sq` — `∑_{n ∈ ℤ} n⁻² = π ^ 2 / 3`.
+* `TauCeti.hasSum_one_div_add_one_sq`: `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
 * `TauCeti.sum_inv_sq_le_two_div_of_forall_lt` — `∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set
   `s` of natural numbers `k > m`.
 * `TauCeti.summable_mul_rpow_of_count_growth` — weighted reciprocal powers are summable
@@ -59,6 +60,16 @@ dyadic annuli and compares their contributions with a geometric series.
 public section
 
 namespace TauCeti
+
+/-- Shifting the natural index by one preserves the sum of its real powers. -/
+theorem tsum_nat_add_one_rpow (r : ℝ) :
+    (∑' n : ℕ, ((n + 1 : ℕ) : ℝ) ^ r) = ∑' n : ℕ, (n : ℝ) ^ r := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp only [Real.rpow_zero]
+  apply Nat.succ_injective.tsum_eq (f := fun n : ℕ ↦ (n : ℝ) ^ r)
+  rintro (_ | n) hn
+  · exact (hn (by simp [Real.zero_rpow hr])).elim
+  · exact ⟨n, rfl⟩
 
 /-- **The `p`-series over `ℕ` is at most `2` beyond exponent two.** For `2 ≤ t`,
 `∑' m : ℕ, m ^ (-t) ≤ 2`, the case `t = 2` being `ζ(2) = π ^ 2 / 6 < 2`.  The `m = 0` term is
@@ -90,6 +101,12 @@ theorem hasSum_int_inv_sq : HasSum (fun n : ℤ ↦ ((n : ℝ) ^ 2)⁻¹) (Real.
   convert HasSum.of_nat_of_neg (f := fun n : ℤ ↦ ((n : ℝ) ^ 2)⁻¹) h h' using 1
   simp only [Int.cast_zero, zero_pow two_ne_zero, inv_zero, sub_zero]
   ring
+
+/-- **Reciprocal squares from one.** `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`. This is
+Mathlib's `hasSum_zeta_two` with the index shifted by one. -/
+theorem hasSum_one_div_add_one_sq :
+    HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
+  simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
 
 /-- A finite set `s` of natural numbers `k > m` satisfies `∑_{k ∈ s} 1 / k ^ 2 ≤ 2 / (m + 1)`:
 Mathlib's `sum_Ioo_inv_sq_le`, for an arbitrary finite set above `m` in place of an interval. -/

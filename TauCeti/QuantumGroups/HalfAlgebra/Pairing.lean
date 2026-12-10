@@ -248,11 +248,15 @@ the free algebra by it. -/
 def halfRadical : Submodule R (FreeAlgebra R I) :=
   LinearMap.ker (freePairing χ)
 
+/-- The kernel of the free pairing is the radical defining the half algebra. -/
+@[simp]
+theorem ker_freePairing : LinearMap.ker (freePairing χ) = halfRadical χ := (rfl)
+
 variable {χ}
 
 theorem mem_halfRadical {x : FreeAlgebra R I} :
     x ∈ halfRadical χ ↔ ∀ z, freePairing χ x z = 0 := by
-  simp [halfRadical, LinearMap.ext_iff]
+  simp only [halfRadical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
 
 /-- For symmetric `χ`, the left radical of the form is also its right radical. -/
 theorem mem_halfRadical_iff_right (hχ : ∀ i j, χ i j = χ j i) {x : FreeAlgebra R I} :

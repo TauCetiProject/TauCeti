@@ -48,6 +48,9 @@ Mathlib.
 * `TauCeti.QuotientGroup.quotientKerEquivRange_symm_apply`: the inverse sends `φ g` back to the
   class of `g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_symm_apply`.
+* `TauCeti.QuotientGroup.le_ker_of_forall_eq`: a homomorphism `φ : G →* M` that factors through
+  `G ⧸ N` contains `N` in its kernel; its additive counterpart is
+  `TauCeti.QuotientAddGroup.le_ker_of_forall_eq`.
 
 For a normal subgroup `N` of `G`, the first isomorphism theorem for the composite
 `H → G → G ⧸ N` of the inclusion of a subgroup and the quotient map identifies
@@ -122,6 +125,15 @@ theorem quotientKerEquivRange_apply_mk (g : G) :
 theorem quotientKerEquivRange_symm_apply (g : G) :
     (QuotientGroup.quotientKerEquivRange φ).symm (φ.rangeRestrict g) = (g : G ⧸ φ.ker) :=
   (MulEquiv.symm_apply_eq _).2 (quotientKerEquivRange_apply_mk φ g).symm
+
+/-- A homomorphism `φ : G →* M` that factors through `G ⧸ N`, as `ψ g = φ g` for some
+`ψ : G ⧸ N →* M`, is trivial on `N`. -/
+@[to_additive TauCeti.QuotientAddGroup.le_ker_of_forall_eq
+  /-- An additive homomorphism `φ : G →+ M` that factors through `G ⧸ N`, as `ψ g = φ g` for
+  some `ψ : G ⧸ N →+ M`, is trivial on `N`. -/]
+theorem le_ker_of_forall_eq {M : Type*} [MulOneClass M] {N : Subgroup G} [N.Normal]
+    {φ : G →* M} {ψ : G ⧸ N →* M} (h : ∀ g : G, ψ g = φ g) : N ≤ φ.ker := fun n hn ↦ by
+  rw [MonoidHom.mem_ker, ← h, (QuotientGroup.eq_one_iff n).mpr hn, map_one]
 
 end QuotientGroup
 

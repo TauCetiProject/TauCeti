@@ -66,8 +66,11 @@ along the diagonal of `M` is the product `S T` of scalar distributions
   readings are the scaled Euclidean tensor products of the readings of `S` and `T`.
 * `TauCeti.BundleDistribution.add_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_add`,
   `TauCeti.BundleDistribution.smul_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_smul`,
-  `TauCeti.BundleDistribution.zero_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_zero`:
+  `TauCeti.BundleDistribution.zero_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_zero`,
+  `TauCeti.BundleDistribution.sum_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_sum`:
   bilinearity.
+* `TauCeti.BundleDistribution.smulLeftDualCLM_tensorProduct`: multiplying `S ⊗ T` by
+  `(x, y) ↦ f x g y` gives `f S ⊗ g T`.
 
 ## References
 
@@ -389,6 +392,65 @@ theorem zero_tensorProduct : (0 : BundleDistribution I M ℝ (Trivial M ℝ)).te
 @[simp]
 theorem tensorProduct_zero : S.tensorProduct (0 : BundleDistribution J N ℝ (Trivial N ℝ)) = 0 := by
   simpa using tensorProduct_smul S (0 : BundleDistribution J N ℝ (Trivial N ℝ)) 0
+
+/-- The tensor product is additive over finite sums in the first factor. -/
+theorem sum_tensorProduct {ι : Type*} (s : Finset ι)
+    (S : ι → BundleDistribution I M ℝ (Trivial M ℝ)) :
+    (∑ i ∈ s, S i).tensorProduct T = ∑ i ∈ s, (S i).tensorProduct T := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_tensorProduct, ih]
+
+/-- The tensor product is additive over finite sums in the second factor. -/
+theorem tensorProduct_sum {ι : Type*} (s : Finset ι)
+    (T : ι → BundleDistribution J N ℝ (Trivial N ℝ)) :
+    S.tensorProduct (∑ i ∈ s, T i) = ∑ i ∈ s, S.tensorProduct (T i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, tensorProduct_add, ih]
+
+/-! ### Products with smooth functions -/
+
+/-- **Products of a tensor product with smooth functions.** If `h (x, y) = f x * g y` for smooth
+functions `f` on `M` and `g` on `N`, then `h (S ⊗ T) = f S ⊗ g T`. -/
+theorem smulLeftDualCLM_tensorProduct (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯)
+    (h : C^∞⟮I.prodWithLp J, M × N; ℝ⟯) (hfg : ∀ p, h p = f p.1 * g p.2) :
+    BundleTest.smulLeftDualCLM h (S.tensorProduct T) =
+      BundleDistribution.tensorProduct (BundleTest.smulLeftDualCLM f S)
+        (BundleTest.smulLeftDualCLM g T) := by
+  refine ((eq_tensorProduct_iff (S := BundleTest.smulLeftDualCLM f S)
+    (T := BundleTest.smulLeftDualCLM g T)).2 fun α ↦ ?_)
+  set c₁ := scalarDensityChart I α.1
+  set c₂ := scalarDensityChart J α.2
+  have hf := f.contDiffOn_comp_scalarDensityChart_symm α.1
+  have hg := g.contDiffOn_comp_scalarDensityChart_symm α.2
+  -- The product `(u, v) ↦ f (c₁⁻¹ u) * g (c₂⁻¹ v)` of the readings of `f` and `g`.
+  have hfg' : ContDiffOn ℝ ∞ (fun z : E × E' ↦ f (c₁.symm z.1) * g (c₂.symm z.2))
+      ((⟨c₁.target, c₁.open_target⟩ : Opens E) ×ˢ (⟨c₂.target, c₂.open_target⟩ : Opens E') :
+        Opens (E × E')) :=
+    (hf.comp contDiffOn_fst fun z hz ↦ (Opens.mem_prod.1 hz).1).mul
+      (hg.comp contDiffOn_snd fun z hz ↦ (Opens.mem_prod.1 hz).2)
+  rw [chartReading_smulLeftDualCLM, chartReading_tensorProduct, chartReading_smulLeftDualCLM,
+    chartReading_smulLeftDualCLM,
+    ← smulLeftCLMOfContDiffOn_tensorProduct _ _ (Opens.coe_prod _ _) hf hg hfg' fun _ _ ↦ rfl,
+    map_smul]
+  congr 1
+  ext φ
+  rw [smulLeftCLMOfContDiffOn_apply, transportCLM_apply, transportCLM_apply,
+    smulLeftCLMOfContDiffOn_apply]
+  congr 1
+  ext z
+  simp only [ContinuousLinearEquiv.transportTestFunction_apply,
+    TestFunction.smulLeftCLMOfContDiffOn_apply, Function.comp_apply, smul_eq_mul]
+  -- Where `φ` does not vanish, `c⁻¹` is the product of `c₁⁻¹` and `c₂⁻¹`.
+  by_cases hz : (prodContinuousLinearEquiv 2 ℝ E E').symm z ∈
+    (scalarDensityChart (I.prodWithLp J) α).target
+  · rw [scalarDensityChart_prodWithLp_symm_apply α hz, hfg, prodContinuousLinearEquiv_symm_apply,
+      toLp_fst, toLp_snd]
+  · rw [show φ ((prodContinuousLinearEquiv 2 ℝ E E').symm z) = 0 from φ.zero_on_compl hz,
+      mul_zero, mul_zero]
 
 end BundleDistribution
 

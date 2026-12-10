@@ -25,7 +25,7 @@ This file applies it to two functionals on `M_n = CStarMatrix n n ℂ`:
 
 * the diagonal entry `x ↦ x i i` (`CStarMatrix.diagEntry`), a compression by a unit vector, giving
   the completely positive map `CStarMatrix.diagEntryCP i : M_n → M₁`;
-* the normalized trace `tr_n` (`CStarMatrix.normalizedTraceMap`), giving
+* the normalized trace `tr_n` (`CStarMatrix.normalizedTrace`), giving
   `CStarMatrix.normalizedTraceCP : M_n → M₁`.
 
 At a unitary `u` the 2-norm defect of the trace is `1 - |tr_n u|²`
@@ -53,7 +53,7 @@ theorem twoNormDefect_toCompletelyPositiveMapOfId (ω : A →ₚ[ℂ] ℂ) (a : 
     (ω.toCompletelyPositiveMapOfId (CStarMatrix m m ℂ)).twoNormDefect a =
       (ω (star a * a)).re - ‖ω a‖ ^ 2 := by
   simp only [CompletelyPositiveMap.twoNormDefect_def, toCompletelyPositiveMapOfId_apply,
-    star_smul, star_one, smul_mul_smul, mul_one, ← sub_smul, CStarMatrix.normalizedTrace_smul,
+    star_smul, star_one, smul_mul_smul, mul_one, ← sub_smul, map_smul, smul_eq_mul,
     CStarMatrix.normalizedTrace_one, Complex.sub_re, Complex.star_def, Complex.conj_mul']
   norm_cast
 
@@ -115,12 +115,13 @@ theorem norm_diagEntryCP_apply_le (i : n) (x : CStarMatrix n n ℂ) : ‖diagEnt
 
 /-- The normalized trace `tr_n` as a completely positive map from `M_n` to `M₁`. -/
 def normalizedTraceCP : CStarMatrix n n ℂ →CP CStarMatrix Unit Unit ℂ :=
-  (normalizedTraceMap n).toPositiveLinearMap.toCompletelyPositiveMapOfId (CStarMatrix Unit Unit ℂ)
+  (normalizedTrace (n := n)).toPositiveLinearMap.toCompletelyPositiveMapOfId
+    (CStarMatrix Unit Unit ℂ)
 
 /-- Unfolding lemma for `normalizedTraceCP`. -/
 theorem normalizedTraceCP_def :
     (normalizedTraceCP : CStarMatrix n n ℂ →CP CStarMatrix Unit Unit ℂ) =
-      (normalizedTraceMap n).toPositiveLinearMap.toCompletelyPositiveMapOfId
+      (normalizedTrace (n := n)).toPositiveLinearMap.toCompletelyPositiveMapOfId
         (CStarMatrix Unit Unit ℂ) :=
   (rfl)
 
@@ -133,7 +134,7 @@ theorem normalizedTraceCP_apply (x : CStarMatrix n n ℂ) :
 /-- The normalized trace `tr_n : M_n → M₁` is a contraction. -/
 theorem norm_normalizedTraceCP_apply_le (x : CStarMatrix n n ℂ) : ‖normalizedTraceCP x‖ ≤ ‖x‖ := by
   rw [normalizedTraceCP, PositiveLinearMap.norm_toCompletelyPositiveMapOfId_apply,
-    PositiveContinuousLinearMap.coe_toPositiveLinearMap, normalizedTraceMap_apply]
+    PositiveContinuousLinearMap.coe_toPositiveLinearMap]
   exact norm_normalizedTrace_le_norm x
 
 /-- At a unitary `u`, the 2-norm defect of the normalized trace is `1 - |tr_n u|²`. -/

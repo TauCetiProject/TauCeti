@@ -7,8 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.RingTheory.Spectrum.Prime.Point
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
 /-!
 # Schemes and morphisms over an affine base
@@ -30,7 +33,9 @@ functor-of-points sense, the morphisms `Spec K ⟶ Spec A` over `Spec K`, are th
 homomorphism `A →+* K` and need not be `K`-linear.
 
 A morphism `Spec B ⟶ X` over `Spec R` whose image lies in an affine open `Spec A ⟶ X` over
-`Spec R` factors through it by a unique `R`-algebra homomorphism `A →ₐ[R] B`.
+`Spec R` factors through it by a unique `R`-algebra homomorphism `A →ₐ[R] B`. For a field `L`, an
+`L`-valued point of a scheme locally of finite type over `Spec R` therefore factors through the
+spectrum of a finitely generated `R`-algebra, by an affine chart around its image.
 
 The same correspondence is stated for Mathlib's bundled spectrum functor
 `AlgebraicGeometry.algSpec`, whose morphisms are morphisms in the category of schemes over
@@ -45,6 +50,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   algebra structure over `R`.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
+  scalar tower with restriction of functions.
 * `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of sections `Γ(X, U) → Γ(Y, V)` along a
   morphism over `Spec R`, as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
@@ -56,9 +63,14 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
+  `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
+* `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`: a field-valued point of a scheme
+  locally of finite type over `Spec R` factors through an affine open chart, the spectrum of a
+  finitely generated `R`-algebra.
 * `TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq`: a morphism `Spec B ⟶ Spec A` over
   `Spec R` is `Spec.map` of an `R`-algebra homomorphism; `SpecMap_quotient_mk_comp_SpecMap_algHom`
   and `SpecMap_algHom_comp_quotient` compute its restriction to `Spec (B ⧸ I)`.
@@ -118,6 +130,20 @@ theorem resₐ_toRingHom {U V : X.Opens} (h : V ≤ U) :
     letI := sectionsAlgebra π V
     (π.resₐ h).toRingHom = (X.presheaf.map (homOfLE h).op).hom := by
   rfl
+
+/-- For opens `V ≤ U`, the `R`-algebra structures induced by `π` on `Γ(X, U)` and `Γ(X, V)` form
+a scalar tower with restriction of functions `Γ(X, U) → Γ(X, V)`. -/
+theorem isScalarTower_restrictionAlgebra {U V : X.Opens} (h : V ≤ U) :
+    letI := π.sectionsAlgebra U
+    letI := π.sectionsAlgebra V
+    letI := Scheme.restrictionAlgebra h
+    IsScalarTower R Γ(X, U) Γ(X, V) :=
+  letI := π.sectionsAlgebra U
+  letI := π.sectionsAlgebra V
+  letI := Scheme.restrictionAlgebra h
+  .of_algebraMap_eq fun r ↦ by
+    rw [Scheme.algebraMap_restrictionAlgebra, ← (π.resₐ h).commutes r]
+    exact RingHom.congr_fun (π.resₐ_toRingHom h) _
 
 section appLE
 
@@ -230,6 +256,19 @@ noncomputable def specOverHomEquivAlgHom :
 @[simp]
 theorem coe_specOverHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (specOverHomEquivAlgHom.symm φ).val = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
+  (rfl)
+
+/-- The morphism `Spec B ⟶ Spec A` over `Spec R`, in the category of schemes over `Spec R`, of a
+homomorphism of `R`-algebras `A → B`; its underlying morphism is that of
+`AlgebraicGeometry.Spec.homEquivAlgHom.symm ψ`. -/
+noncomputable def specOverMap (ψ : A →ₐ[R] B) :
+    Over.mk (Spec.algebraMap R B) ⟶ Over.mk (Spec.algebraMap R A) :=
+  Over.homMk (Spec.homEquivAlgHom.symm ψ).val (Spec.homEquivAlgHom.symm ψ).property
+
+/-- The underlying morphism of `specOverMap ψ` is the morphism of spectra of `ψ`. -/
+@[simp]
+theorem specOverMap_left (ψ : A →ₐ[R] B) :
+    (specOverMap ψ).left = Spec.map (CommRingCat.ofHom ψ.toRingHom) :=
   (rfl)
 
 /-- The points of an affine scheme whose coordinate algebra is integral over an algebraically
@@ -433,3 +472,32 @@ theorem algSpecHomEquivAlgHom_map_comp {B' : CommAlgCat.{u} R} (h : B ⟶ B')
 end algSpec
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.Over
+
+variable {R L : Type u} [CommRing R] [Field L] [Algebra R L] (X : Over (Spec (.of R)))
+
+/-- An `L`-valued point of a scheme locally of finite type over `R` factors through the spectrum
+of a finitely generated `R`-algebra by an `R`-algebra homomorphism to `L`. The algebra is the ring
+of an affine open chart around the image of the point. -/
+theorem exists_finiteType_spec_map_comp_eq [LocallyOfFiniteType X.hom]
+    (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R L))) ⟶ X) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A), Algebra.FiniteType R A ∧
+      ∃ (φ : A →ₐ[R] L) (f : Spec (.of A) ⟶ X.left), IsOpenImmersion f ∧
+        Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ f = x.left := by
+  obtain ⟨A, g, _, y, φ, hφ, hgy, hA⟩ :=
+    X.hom.exists_isOpenImmersion_finiteType (x.left (IsLocalRing.closedPoint L))
+  let : Algebra R A := φ.hom.toAlgebra
+  let : X.left.Over (Spec (.of R)) := ⟨X.hom⟩
+  have : g.IsOver (Spec (.of R)) := ⟨hφ.symm⟩
+  have : x.left.IsOver (Spec (.of R)) := ⟨Over.w x⟩
+  have hx : Set.range x.left ⊆ Set.range g := by
+    rintro _ ⟨p, rfl⟩
+    rw [@Subsingleton.elim (Spec (.of L)) inferInstance p (IsLocalRing.closedPoint L), ← hgy]
+    exact Set.mem_range_self y
+  obtain ⟨ψ, hψ, -⟩ :=
+    TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset (R := R)
+      (A := A) (B := L) g x.left hx
+  exact ⟨A, inferInstance, inferInstance, hA, ψ, g, inferInstance, hψ⟩
+
+end CategoryTheory.Over

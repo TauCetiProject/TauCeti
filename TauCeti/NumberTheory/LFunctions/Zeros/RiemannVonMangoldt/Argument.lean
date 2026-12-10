@@ -39,8 +39,8 @@ excluded at height `T`: `ζ` has no zeros on `Re s ≥ 1`.
 
 public section
 
-open Complex Set
-open scoped Real
+open Complex MeasureTheory Set
+open scoped Interval Real
 
 namespace TauCeti.LFunctions
 
@@ -108,6 +108,55 @@ theorem deriv_riemannZetaSPath_of_one_lt (ht : 1 < t) : deriv (riemannZetaSPath 
   refine (h.congr_of_eventuallyEq ?_).deriv
   filter_upwards [eventually_gt_nhds ht] with s hs
   rw [riemannZetaSPath_of_one_le hs.le]
+
+private theorem integral_zetaSPath_first_edge (T : ℝ) (f : ℂ → ℂ) :
+    (∫ t in (0 : ℝ)..1, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
+      I • ∫ y in (0 : ℝ)..T, f (2 + y * I) := by
+  have he : (∫ t in (0 : ℝ)..1, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
+      ∫ t in (0 : ℝ)..1, I • (T • f (2 + (T * t : ℝ) * I)) := by
+    apply intervalIntegral.integral_congr_uIoo
+    rw [uIoo_of_lt zero_lt_one]
+    intro t ht
+    have htlt := ht.2
+    dsimp only
+    rw [deriv_riemannZetaSPath_of_lt_one htlt, riemannZetaSPath_of_le_one htlt.le]
+    push_cast
+    simp only [smul_eq_mul, Complex.real_smul]
+    ring_nf
+  rw [he]
+  simp only [intervalIntegral.integral_smul,
+    intervalIntegral.smul_integral_comp_mul_left (fun y : ℝ ↦ f (2 + y * I)) T]
+  simp
+
+private theorem integral_zetaSPath_second_edge (T : ℝ) (f : ℂ → ℂ) :
+    (∫ t in (1 : ℝ)..2, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
+      -(∫ x in (1 / 2 : ℝ)..2, f (x + T * I)) := by
+  have he : (∫ t in (1 : ℝ)..2, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
+      ∫ t in (1 : ℝ)..2, (-3 / 2 : ℝ) • f (((-3 / 2) * t + 7 / 2 : ℝ) + T * I) := by
+    apply intervalIntegral.integral_congr_uIoo
+    rw [uIoo_of_lt one_lt_two]
+    intro t ht
+    dsimp only
+    rw [deriv_riemannZetaSPath_of_one_lt ht.1, riemannZetaSPath_of_one_le ht.1.le]
+    simp only [smul_eq_mul, Complex.real_smul]
+    push_cast
+    ring_nf
+  rw [he, intervalIntegral.integral_smul,
+    intervalIntegral.smul_integral_comp_mul_add (fun x : ℝ ↦ f (x + T * I)) (-3 / 2) (7 / 2)]
+  convert intervalIntegral.integral_symm (f := fun x : ℝ ↦ f (x + T * I)) (1 / 2) 2 using 1
+  norm_num
+
+/-- The integral along the path defining `S(T)` splits into its coordinate integrals. -/
+theorem integral_riemannZetaSPath_eq_vertical_sub_horizontal {f : ℂ → ℂ} {T : ℝ}
+    (hf : IntervalIntegrable (fun t ↦ deriv (riemannZetaSPath T) t •
+      f (riemannZetaSPath T t)) volume 0 2) :
+    (∫ t in (0 : ℝ)..2, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
+      I • (∫ y in (0 : ℝ)..T, f (2 + y * I)) - ∫ x in (1 / 2 : ℝ)..2, f (x + T * I) := by
+  have hmid : (1 : ℝ) ∈ [[0, 2]] := by norm_num
+  have hfirst := hf.mono_set (uIcc_subset_uIcc_left hmid)
+  have hsecond := hf.mono_set (uIcc_subset_uIcc_right hmid)
+  rw [← intervalIntegral.integral_add_adjacent_intervals hfirst hsecond,
+    integral_zetaSPath_first_edge, integral_zetaSPath_second_edge, sub_eq_add_neg]
 
 /-- Away from height `0` the path avoids the pole of `ζ` at `1`. -/
 theorem riemannZetaSPath_ne_one (hT : T ≠ 0) (t : ℝ) : riemannZetaSPath T t ≠ 1 := by

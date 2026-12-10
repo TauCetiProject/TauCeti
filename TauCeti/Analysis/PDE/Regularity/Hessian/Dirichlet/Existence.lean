@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Regularity
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
-import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
@@ -251,7 +251,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
       ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖ := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq hp
     hp_top hΩ hbdry (A := fun x => (1 - t) • ContinuousLinearMap.id ℝ _ + t • A x)
-    (fun x hx => continuousWithinAt_const.add ((hcont x hx).const_smul t))
+    (fun x hx => ((hcont x hx).fun_const_smul t).const_add _)
     (fun x hx => by
       obtain ⟨lam, hlam, h⟩ := hell x hx
       exact ⟨min 1 lam, lt_min one_pos hlam,

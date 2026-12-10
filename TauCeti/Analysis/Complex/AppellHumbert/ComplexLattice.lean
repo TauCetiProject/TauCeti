@@ -66,12 +66,17 @@ the theta functions, are the same in both conventions.
   for `H` and their data.
 * `ZLattice.isPositive_appellHumbertData`: the Riemann form of `(H, χ)` is positive.
 * `ZLattice.sigmaSign`, `ZLattice.isAppellHumbertMultiplier_sigmaSign`, `ZLattice.sigmaSignData`:
-  the sign `ε` and the datum `(H, ε)`, whose semicharacter, form, Riemann form and factor are
-  `simp` lemmas (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
+  the sign `ε`, squaring to `1` (`ZLattice.sigmaSign_sq`), and the datum `(H, ε)`, whose
+  semicharacter, form, Riemann form and factor are `simp` lemmas
+  (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
   `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`).
 * `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`,
   `ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero`: the norm of a twisted translate at `0`
   is `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 A)) ‖f u‖`.
+* `ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq`,
+  `ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq`: if
+  `‖a‖² A = N A'`, then pulling back the degree-`n` form of `Λ'` along `z ↦ a z` gives the
+  degree-`n N` form of `Λ`, and twisted translations commute with pullback `z ↦ g (a z)`.
 
 ## Provenance
 
@@ -87,6 +92,9 @@ covolume. The isogenies of that file are in `TauCeti.Algebra.Module.ZLattice.Com
 `ZLattice.mem_of_forall_im_hermitianForm_eq_intCast` is adapted from
 `New.riemannForm_periods_mul_eq_sub` and the second half of the proof of
 `New.addSubgroupOf_dualLattice_nsmul_eq_range`, in the same file.
+`ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq` is adapted from
+`New.CMLattice.twistedTranslate_comp_isogeny` in `grh/src/Lib/CM/Sigma/ThetaSections.lean` of
+the same repository and commit, generalized from CM lattices to arbitrary lattices in `ℂ`.
 
 ## References
 
@@ -132,6 +140,24 @@ theorem hermitianForm_self (u : ℂ) : hermitianForm Λ u u = (‖u‖ ^ 2 / cov
   rw [hermitianForm_apply, mul_conj', ofReal_div]
   push_cast
   ring
+
+/-- If scaling the source by `a` gives covolume `r` times the target covolume, pulling back
+the target's normalized Hermitian form along multiplication by `a` gives `r` times the
+source form. -/
+theorem hermitianForm_mul_of_covolume_eq {L M : Submodule ℤ ℂ} {a : ℂ} {r : ℝ}
+    (hL : covolume L ≠ 0) (hM : covolume M ≠ 0)
+    (hvol : ‖a‖ ^ 2 * covolume L = r * covolume M) (u v : ℂ) :
+    hermitianForm M (a * u) (a * v) = (r : ℂ) * hermitianForm L u v := by
+  have hdiv : ‖a‖ ^ 2 / covolume M = r / covolume L := (div_eq_div_iff hM hL).mpr hvol
+  have h₁ : a * u * conj (a * v) = (‖a‖ ^ 2 : ℂ) * (u * conj v) := by
+    rw [map_mul, ← mul_conj']
+    ring
+  have h₂ : (‖a‖ ^ 2 : ℂ) / (covolume M : ℂ) = (r : ℂ) / (covolume L : ℂ) := by
+    exact_mod_cast hdiv
+  calc
+    hermitianForm M (a * u) (a * v) = ((‖a‖ ^ 2 : ℂ) / covolume M) * (u * conj v) := by
+      rw [hermitianForm_apply, h₁, mul_div_right_comm]
+    _ = (r : ℂ) * hermitianForm L u v := by rw [h₂, hermitianForm_apply]; ring
 
 variable [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
@@ -322,6 +348,14 @@ theorem coe_sigmaSign (l : Λ) :
   unfold sigmaSign
   split_ifs <;> simp
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
+/-- The sign `ε` squares to `1`: `ε (l) ^ 2 = 1`. -/
+@[simp]
+theorem sigmaSign_sq (l : Λ) : sigmaSign Λ l ^ 2 = 1 := by
+  classical
+  unfold sigmaSign
+  split_ifs <;> simp
+
 variable (Λ) in
 /-- **The sign `ε` is an Appell–Humbert multiplier**: `ε (l + m) = (-1) ^ E (l, m) ε (l) ε (m)`
 for `l, m ∈ Λ`. -/
@@ -365,6 +399,33 @@ variable (Λ) in
 @[simp]
 theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := by
   rw [sigmaSignData_def, semichar_appellHumbertData]
+
+/-- The semicharacter `ε` of the datum `(H, ε)` squares to `1`. -/
+theorem semichar_sigmaSignData_sq (l : Λ) : (sigmaSignData Λ).semichar l ^ 2 = 1 := by
+  rw [semichar_sigmaSignData, sigmaSign_sq]
+
+open TauCeti.AppellHumbertData in
+/-- In the translated sigma datum at a half-period `t`, the semicharacter at `l` is the
+product of the sigma signs at `2t` and `2t + l`. -/
+theorem semichar_sigmaSignData_add_ofAddChar_riemannChar {t : ℂ} (ht : 2 * t ∈ Λ) (l : Λ) :
+    (sigmaSignData Λ + ofAddChar ((sigmaSignData Λ).riemannChar t)).semichar l =
+      sigmaSign Λ ⟨2 * t, ht⟩ * sigmaSign Λ (⟨2 * t, ht⟩ + l) := by
+  let D := sigmaSignData Λ
+  let w : Λ := ⟨2 * t, ht⟩
+  have he : π * D.riemannForm w l = 2 * π * D.riemannForm t l := by
+    simp only [w, two_mul, map_add, LinearMap.add_apply]
+    ring
+  have hsq : sigmaSign Λ w * sigmaSign Λ w = 1 := by
+    simpa only [pow_two] using sigmaSign_sq w
+  have hadd : sigmaSign Λ (w + l) =
+      Circle.exp (2 * π * D.riemannForm t l) * sigmaSign Λ w * sigmaSign Λ l := by
+    simpa only [he, D, semichar_sigmaSignData] using D.semichar_add_eq_circleExp_mul w l
+  simp only [semichar_add, Pi.mul_apply, semichar_ofAddChar, semichar_sigmaSignData,
+    riemannChar_apply]
+  calc
+    _ = (sigmaSign Λ w * sigmaSign Λ w) *
+        (sigmaSign Λ l * Circle.exp (2 * π * D.riemannForm t l)) := by rw [hsq, one_mul]
+    _ = sigmaSign Λ w * sigmaSign Λ (w + l) := by rw [hadd]; ac_rfl
 
 variable (Λ) in
 /-- The form of the datum `(H, ε)` is `B (l, z) = (π / A) conj(l) z`. -/
@@ -415,5 +476,38 @@ theorem norm_twistedTranslate_sigmaSignData_apply_zero (f : ℂ → ℂ) (u : �
     ‖(sigmaSignData Λ).twistedTranslate u f 0‖ =
       Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
   rw [sigmaSignData_def, norm_twistedTranslate_appellHumbertData_apply_zero]
+
+
+/-! ### Pullback along multiplication maps -/
+
+section Pullback
+
+variable {Λ Λ' : Submodule ℤ ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ] [DiscreteTopology Λ']
+  [IsZLattice ℝ Λ']
+
+/-- If `‖a‖² * covolume Λ = N * covolume Λ'`, the form of `(n * N) • (H, ε)` for `Λ` is the
+pullback along `z ↦ a * z` of the form of `n • (H', ε')` for `Λ'`. -/
+theorem form_nsmul_sigmaSignData_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+    (hcov : ‖a‖ ^ 2 * covolume Λ = N * covolume Λ') (n : ℕ) (v w : ℂ) :
+    ((n * N) • sigmaSignData Λ).form v w = (n • sigmaSignData Λ').form (a * v) (a * w) := by
+  have hH := hermitianForm_mul_of_covolume_eq (covolume_pos Λ).ne' (covolume_pos Λ').ne' hcov w v
+  simp only [ofReal_natCast] at hH
+  simp only [TauCeti.AppellHumbertData.form_nsmul, ← Nat.cast_smul_eq_nsmul ℂ,
+    smul_apply, smul_eq_mul, form_sigmaSignData_apply, Nat.cast_mul]
+  calc
+    _ = (n : ℂ) * π * ((N : ℂ) * hermitianForm Λ w v) := by rw [hermitianForm_apply]; ring
+    _ = _ := by rw [← hH, hermitianForm_apply]; ring
+
+/-- Twisted translation commutes with pullback `z ↦ g (a * z)` when
+`‖a‖² * covolume Λ = N * covolume Λ'`. -/
+theorem twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+    (hcov : ‖a‖ ^ 2 * covolume Λ = N * covolume Λ') (n : ℕ) (g : ℂ → ℂ) (u : ℂ) :
+    ((n * N) • sigmaSignData Λ).twistedTranslate u (fun z ↦ g (a * z)) =
+      fun z ↦ (n • sigmaSignData Λ').twistedTranslate (a * u) g (a * z) := by
+  funext z
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply,
+    form_nsmul_sigmaSignData_mul_of_covolume_eq hcov, mul_add]
+
+end Pullback
 
 end ZLattice

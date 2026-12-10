@@ -47,7 +47,7 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Dual.linearIndependent_iff_apply_basis`: a family of forms is linearly independent
   exactly when the family of its coefficient vectors with respect to a basis is.
 * `Module.Dual.eval_eq_applyₗ`: evaluation into the double dual is `LinearMap.applyₗ`.
-* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj_eq_top`: the coordinate
+* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj`: the coordinate
   projections on `ι → R` are linearly independent in the dual space, and span it when `ι` is
   finite.
 * `Module.Dual.apply_eq_mul_apply_of_nonneg`: over an ordered ring, if `f x = 1`, a functional `g`
@@ -104,6 +104,8 @@ space contains such a family, which gives coordinates on the space.
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
+* `Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker`: on a finite-dimensional space, a functional
+  vanishing on the common kernel of a family of functionals is a finite combination of its members.
 * `Matrix.of_apply_eq_mul_transpose_toMatrix'_pi` and `Matrix.det_of_apply_eq_det_mul_det_pi`:
   evaluating linear forms `l` on `ι → R` against vectors `x` multiplies `Matrix.of x` on the right
   by `(LinearMap.toMatrix' (LinearMap.pi l))ᵀ`, so for `#ι` forms and `#ι` vectors its determinant
@@ -181,15 +183,6 @@ theorem linearIndependent_proj :
   classical
   refine linearIndependent_iff'ₛ.mpr fun s l₁ l₂ h j hj ↦ ?_
   simpa [hj, Pi.single_apply] using LinearMap.congr_fun h (Pi.single j (1 : R))
-
-/-- The coordinate projections on `ι → R` span the dual space when `ι` is finite. -/
-theorem span_range_proj_eq_top [Finite ι] :
-    Submodule.span R (Set.range fun i : ι ↦ (LinearMap.proj i : Dual R (ι → R))) = ⊤ := by
-  classical
-  have h : ⇑(Pi.basisFun R ι).dualBasis = fun i ↦ (LinearMap.proj i : Dual R (ι → R)) := by
-    ext i x
-    simp
-  exact h ▸ (Pi.basisFun R ι).dualBasis.span_eq
 
 end Proj
 
@@ -366,6 +359,14 @@ case of a single form in `mem_span_of_iInf_ker_le_ker`. -/
 theorem mem_span_singleton_of_ker_le_ker {f g : Dual K V}
     (h : LinearMap.ker f ≤ LinearMap.ker g) : g ∈ K ∙ f := by
   simpa using mem_span_of_iInf_ker_le_ker (L := fun _ : Unit ↦ f) (by simpa using h)
+
+/-- If `ker f ≤ ker g`, then `g` is a multiple of `f`, so `f r * g v = g r * f v` for all vectors
+`r` and `v`. -/
+theorem mul_apply_eq_mul_apply_of_ker_le_ker {f g : Dual K V}
+    (h : LinearMap.ker f ≤ LinearMap.ker g) (r v : V) : f r * g v = g r * f v := by
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (mem_span_singleton_of_ker_le_ker h)
+  simp only [LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 end Field
 
@@ -714,6 +715,17 @@ theorem exists_bijective_pi_of_iInf_ker_eq_bot [FiniteDimensional K V] (L : ι �
       (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦
         congrFun hx i
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp)).mp hinj⟩
+
+/-- **Functionals vanishing on a common kernel are finite combinations.** On a finite-dimensional
+space, a functional `f` vanishing wherever all members of a family `L` vanish is a finite linear
+combination `∑ j, c j • L (p j)` of members of the family. -/
+theorem exists_eq_sum_smul_of_iInf_ker_le_ker [FiniteDimensional K V] (L : ι → Dual K V)
+    {f : Dual K V} (h : ⨅ i, LinearMap.ker (L i) ≤ LinearMap.ker f) :
+    ∃ (n : ℕ) (p : Fin n → ι) (c : Fin n → K), f = ∑ j, c j • L (p j) := by
+  obtain ⟨n, c, g, hg⟩ :=
+    Submodule.mem_span_set'.1 (FiniteDimensional.mem_span_of_iInf_ker_le_ker h)
+  choose p hp using fun j ↦ (g j).property
+  exact ⟨n, p, c, by simp only [hp, hg]⟩
 
 /-- In a module of rank greater than one over a linearly ordered division ring, any two linear
 functionals admit a nonzero vector on which both are nonpositive. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
@@ -19,9 +20,14 @@ and `e` commute), their product is within `e (2q + e)` of `q²`: the quantitativ
 continuity of multiplication used when a measure is compared with its own square. When
 `|b| ≤ 1` and `|c| ≤ 1`, the products `a c` and `b d` differ by at most `|a - b| + |c - d|`. When
 `|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at most `|b - c|`, and a factor `t` with
-`|t| ≤ 1` keeps any bound on `|c|` for `t c`. Finally, `|a| ≤ a b`
+`|t| ≤ 1` keeps any bound on `|c|`, strict or not, for `t c`; for `t, u ∈ [0, 1]` the weight
+`1 - t u` has absolute value at most `1` (`TauCeti.abs_one_sub_mul_le_one`). The bound `|a| ≤ a b`
 with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y` gives `|y| = u y`, as
-for the signs `u = (-1) ^ k`. Two integers whose casts into a strictly ordered ring are closer than
+for the signs `u = (-1) ^ k`. If `|d| ≤ |c| * x`, the sign of `c` determines whether `|c * x - d|`
+equals `c * x - d` or its negation. With strict inequality, `c * x - d` is nonzero. If
+`|q| < |p|`, then `p - q` has the sign of `p` (`TauCeti.mul_sub_pos_of_abs_lt`).
+
+Two integers whose casts into a strictly ordered ring are closer than
 `1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
@@ -48,6 +54,39 @@ theorem nonneg_of_abs_le_mul {a b : R} (h : |a| ≤ a * b) (hb : 0 ≤ b) : 0 �
 `u = (-1) ^ k` is the sign of `y`. -/
 theorem abs_eq_mul_of_abs_eq_one {u y : R} (hu : |u| = 1) (h : 0 ≤ u * y) : |y| = u * y := by
   rw [← abs_of_nonneg h, abs_mul, hu, one_mul]
+
+/-- When two terms have nonpositive product, the absolute value of their sum is the
+absolute difference of their magnitudes. -/
+theorem abs_add_eq_abs_abs_sub_abs_of_mul_nonpos {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {x y : R} (h : x * y ≤ 0) : |x + y| = |(|x| - |y|)| := by
+  rcases mul_nonpos_iff.mp h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · rw [abs_of_nonneg hx, abs_of_nonpos hy, sub_neg_eq_add]
+  · rw [abs_of_nonpos hx, abs_of_nonneg hy, ← neg_add', abs_neg]
+
+/-- If `|d| ≤ |c| * x`, the absolute value of `c * x - d` is determined by the sign of `c`. -/
+theorem abs_mul_sub_eq_of_abs_le {c d x : R} (h : |d| ≤ |c| * x) :
+    |c * x - d| = |c| * x - (if 0 < c then d else -d) := by
+  split_ifs with hc
+  · rw [abs_of_pos hc] at h ⊢
+    exact abs_of_nonneg (sub_nonneg.mpr ((le_abs_self d).trans h))
+  · rw [abs_of_nonpos (le_of_not_gt hc), neg_mul] at h ⊢
+    have hneg : c * x ≤ -|d| := by simpa only [neg_neg] using neg_le_neg h
+    rw [abs_of_nonpos (sub_nonpos.mpr (hneg.trans (neg_abs_le d))), neg_sub, sub_neg_eq_add,
+      add_comm, sub_eq_add_neg]
+
+/-- If `|d| < |c| * x`, the affine expression `c * x - d` is nonzero. -/
+theorem mul_sub_ne_zero_of_abs_lt {c d x : R} (h : |d| < |c| * x) : c * x - d ≠ 0 := by
+  have hcx : |c| * x ≤ |c * x| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (le_abs_self x) (abs_nonneg c)
+  exact sub_ne_zero.mpr (ne_of_apply_ne abs (h.trans_le hcx).ne')
+
+/-- If `|q| < |p|`, then `p - q` has the sign of `p`: `0 < p * (p - q)`. -/
+theorem mul_sub_pos_of_abs_lt {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {p q : R} (h : |q| < |p|) : 0 < p * (p - q) := by
+  rw [mul_sub, sub_pos, ← abs_mul_abs_self p]
+  calc p * q ≤ |p| * |q| := (le_abs_self _).trans_eq (abs_mul p q)
+    _ < |p| * |p| := mul_lt_mul_of_pos_left h ((abs_nonneg q).trans_lt h)
 
 /-- `|x y - q²| ≤ e (2q + e)` when `x` and `y` are each within `e` of `q ≥ 0` and `q e ≤ e q`
 (for instance when `q` and `e` commute); neither `x` nor `y` need be nonnegative. -/
@@ -89,6 +128,17 @@ theorem abs_sub_mul_le_of_abs_le_one {a b c d : R} (hd : |d| ≤ 1) :
 /-- A factor `t` with `|t| ≤ 1` keeps a bound on `|c|`: `|t c| ≤ γ` whenever `|c| ≤ γ`. -/
 theorem abs_mul_le_of_abs_le_one {t c γ : R} (ht : |t| ≤ 1) (hc : |c| ≤ γ) : |t * c| ≤ γ :=
   (abs_mul t c).trans_le ((mul_le_of_le_one_left (abs_nonneg c) ht).trans hc)
+
+/-- A factor `t` with `|t| ≤ 1` keeps a strict bound on `|c|`: `|t c| < γ` whenever `|c| < γ`. -/
+theorem abs_mul_lt_of_abs_le_one {t c γ : R} (ht : |t| ≤ 1) (hc : |c| < γ) : |t * c| < γ :=
+  (abs_mul t c).trans_lt ((mul_le_of_le_one_left (abs_nonneg c) ht).trans_lt hc)
+
+/-- The weight `1 - t u` has absolute value at most `1` for `t, u ∈ [0, 1]`. -/
+theorem abs_one_sub_mul_le_one {t u : R} (ht : t ∈ Set.Icc (0 : R) 1)
+    (hu : u ∈ Set.Icc (0 : R) 1) : |1 - t * u| ≤ 1 := by
+  have h₁ : t * u ≤ 1 := (mul_le_of_le_one_left hu.1 ht.2).trans hu.2
+  exact abs_le.2 ⟨(neg_nonpos.2 zero_le_one).trans (sub_nonneg.2 h₁),
+    sub_le_self _ (mul_nonneg ht.1 hu.1)⟩
 
 /-- Two integers whose casts into a strictly ordered ring are closer than `1` are equal. -/
 theorem eq_of_abs_intCast_sub_lt_one {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]

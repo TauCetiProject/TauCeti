@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Comparisons between cohomology theories of functors
@@ -48,10 +49,15 @@ compatibility of `CategoryTheory.Abelian.Ext.mapExactFunctor` with composition o
 functors, and with natural transformations.
 
 For module-valued coefficients there is also a linear comparison map
-(`CategoryTheory.Functor.extComparisonLinearMap`): the comparison as an `S`-linear map
+(`CategoryTheory.Functor.extComparisonLinearMap`), natural in the source
+(`CategoryTheory.Functor.extComparisonLinearMap_natural`): the comparison as an `S`-linear map
 between the cohomology groups with their scalar actions, compatible with the connecting
 homomorphisms of short exact sequences of coefficients
-(`CategoryTheory.Functor.extComparison_comp_extClass`).
+(`CategoryTheory.Functor.extComparison_comp_extClass`). More generally, for a `k`-algebra `K`,
+`CategoryTheory.Functor.extComparisonAlgebraLinearMap` makes `extComparison` `k`-linear from
+`G₀`-cohomology to `K`-module cohomology `Ψ`; it is natural in the source
+(`CategoryTheory.Functor.extComparisonAlgebraLinearMap_natural`) and is bijective iff
+`extComparison` is (`CategoryTheory.Functor.bijective_extComparisonAlgebraLinearMap_iff`).
 
 ## References
 
@@ -181,6 +187,26 @@ lemma extComparison_comp_mk₀ (φ : C' ⥤ C) {β : φ ⋙ F ⟶ F'} {β' : φ 
   simp only [extComparison_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
   rw [whiskeringLeft_obj_map, h]
+
+/-- If `φ : C' ⥤ C` and `α : N' ⟶ φ ⋙ N` induce bijective comparison maps on `F` and `G`, and
+`φ.whiskerLeft β` is an isomorphism, then pushforward along `β` on `Extⁿ(N, -)` is bijective. -/
+theorem bijective_postcomp_of_extComparison_bijective (φ : C' ⥤ C)
+    (α : N' ⟶ φ ⋙ N) (β : F ⟶ G) [IsIso (φ.whiskerLeft β)] (n : ℕ)
+    (hF : Function.Bijective (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n))
+    (hG : Function.Bijective (extComparison.{t, t'} φ (𝟙 (φ ⋙ G)) α n)) :
+    Function.Bijective ((Ext.mk₀ β).postcomp N (add_zero n)) := by
+  have hcomm : extComparison.{t, t'} φ (𝟙 (φ ⋙ G)) α n ∘ (Ext.mk₀ β).postcomp N (add_zero n) =
+      (Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n) ∘
+        extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n := by
+    ext x
+    exact extComparison_comp_mk₀ φ (by simp) α x
+  have hpost_eq : (extComparison.{t', t'} (𝟭 C') (φ.whiskerLeft β) (𝟙 N') n : _ → _) =
+      (Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n) := by
+    ext x
+    simp [extComparison_id_apply, Ext.postcomp]
+  have hpost : Function.Bijective ((Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n)) :=
+    hpost_eq ▸ (isExtComparisonBijective_id_of_isIso (φ.whiskerLeft β) (𝟙 N')).bijective n
+  exact (hG.of_comp_iff' _).mp (hcomm ▸ hpost.comp hF)
 
 /-- Comparison maps compose: the comparison map of `(ψ, β')` along `α'` after that of `(φ, β)`
 along `α` is the comparison map of the composite `(ψ ⋙ φ, ψ.whiskerLeft β ≫ β')` along
@@ -345,6 +371,161 @@ lemma extComparisonLinearMap_toExt_symm {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ')
         (extComparison φ (moduleCoeffMap β) α n y) := by
   apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
   rw [extComparisonLinearMap_apply, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+/-- Naturality of `extComparisonLinearMap` in the source functors. -/
+lemma extComparisonLinearMap_natural {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ')
+    {f₀ : M ⟶ N} {f : M' ⟶ N'} {α₁ : N' ⟶ φ ⋙ N} {α₂ : M' ⟶ φ ⋙ M}
+    (h : f ≫ α₁ = α₂ ≫ φ.whiskerLeft f₀) (n : ℕ)
+    (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction Φ) N n) :
+    extComparisonLinearMap β α₂ n
+        (TauCeti.Abelian.ExtWithAction.precompLinearMap _ (Ext.mk₀ f₀) (zero_add n) x) =
+      TauCeti.Abelian.ExtWithAction.precompLinearMap _ (Ext.mk₀ f) (zero_add n)
+        (extComparisonLinearMap β α₁ n x) := by
+  apply (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).injective
+  rw [extComparisonLinearMap_apply, TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap,
+    TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap, extComparisonLinearMap_apply]
+  exact (mk₀_comp_extComparison φ (moduleCoeffMap β) h
+    (TauCeti.Abelian.ExtWithAction.toExt _ x)).symm
+
+/-- The `S`-linear comparison map on `ExtWithAction` is bijective if and only if the underlying
+Ext comparison map on `AddCommGrpCat`-valued coefficients is bijective. -/
+lemma bijective_extComparisonLinearMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N)
+    (n : ℕ) :
+    Function.Bijective (extComparisonLinearMap.{t, t'} β α n) ↔
+      Function.Bijective (extComparison.{t, t'} φ (moduleCoeffMap β) α n) := by
+  have hcomp :
+      ⇑(TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')) ∘
+        ⇑(extComparisonLinearMap.{t, t'} β α n) =
+      ⇑(extComparison.{t, t'} φ (moduleCoeffMap β) α n) ∘
+        ⇑(TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ)) :=
+    funext (extComparisonLinearMap_apply β α n)
+  rw [← (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ')).bijective.of_comp_iff',
+    hcomp, (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Φ)).bijective.of_comp_iff]
+
+/-- `IsExtComparisonBijective` for `moduleCoeffMap β` is equivalent to bijectivity of
+`extComparisonLinearMap β α n` in every degree `n`. -/
+lemma isExtComparisonBijective_moduleCoeffMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N) :
+    IsExtComparisonBijective.{t, t'} φ (moduleCoeffMap β) α ↔
+      ∀ n, Function.Bijective (extComparisonLinearMap.{t, t'} β α n) := by
+  rw [isExtComparisonBijective_iff]
+  exact forall_congr' fun n ↦ (bijective_extComparisonLinearMap_iff β α n).symm
+
+section AlgebraComparison
+
+variable {k : Type*} [CommRing k] {K : Type*} [Ring K] [Algebra k K]
+  {G₀ : C ⥤ ModuleCat.{w} k} {Ψ : C' ⥤ ModuleCat.{w} K}
+
+/-- The `k`-linear comparison map `Extⁿ(N, G₀) →ₗ[k] Extⁿ(N', Ψ)` induced by a coefficient map
+`β : φ ⋙ G₀ ⋙ forget₂ _ _ ⟶ Ψ ⋙ forget₂ _ _` intertwining `k`-scalar multiplication on `G₀` with
+`algebraMap k K`-scalar multiplication on `Ψ`. -/
+noncomputable def extComparisonAlgebraLinearMap {φ : C' ⥤ C}
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (algebraMap k K a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    [Module k (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)] :
+    TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n →ₗ[k]
+      TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n where
+  toFun x := (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).symm
+    (extComparison φ β α n (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction G₀) x))
+  map_add' x y := by simp only [_root_.map_add]
+  map_smul' a x := by
+    simp only [RingHom.id_apply]
+    rw [← algebraMap_smul K a
+        ((TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).symm _),
+      TauCeti.Abelian.ExtWithAction.smul_toExt_symm,
+      TauCeti.Abelian.ExtWithAction.toExt_smul,
+      extComparison_comp_mk₀ φ (hβ a) α]
+
+/-- Under `ExtWithAction.toExt`, `extComparisonAlgebraLinearMap` agrees with `extComparison`. -/
+@[simp]
+lemma toExt_extComparisonAlgebraLinearMap {φ : C' ⥤ C}
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (algebraMap k K a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    [Module k (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n) :
+    TauCeti.Abelian.ExtWithAction.toExt _ (extComparisonAlgebraLinearMap β hβ α n x) =
+      extComparison φ β α n (TauCeti.Abelian.ExtWithAction.toExt _ x) :=
+  (TauCeti.Abelian.ExtWithAction.toExt _).apply_symm_apply _
+
+/-- On a class coming from an `Ext` group via `toExt.symm`, `extComparisonAlgebraLinearMap`
+is `extComparison` followed by `toExt.symm`. -/
+@[simp]
+lemma extComparisonAlgebraLinearMap_toExt_symm {φ : C' ⥤ C}
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (algebraMap k K a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    [Module k (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    (y : Ext N (moduleCoeff G₀) n) :
+    extComparisonAlgebraLinearMap β hβ α n ((TauCeti.Abelian.ExtWithAction.toExt _).symm y) =
+      (TauCeti.Abelian.ExtWithAction.toExt _).symm (extComparison φ β α n y) := by
+  apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
+  rw [toExt_extComparisonAlgebraLinearMap, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+/-- Naturality of `extComparisonAlgebraLinearMap` in the source functors. -/
+lemma extComparisonAlgebraLinearMap_natural {φ : C' ⥤ C}
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (algebraMap k K a)).asHom)
+    {f₀ : M ⟶ N} {f : M' ⟶ N'} {α₁ : N' ⟶ φ ⋙ N} {α₂ : M' ⟶ φ ⋙ M}
+    (h : f ≫ α₁ = α₂ ≫ φ.whiskerLeft f₀) (n : ℕ)
+    [Module k (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    [Module k (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) M' n)]
+    [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) M' n)]
+    (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n) :
+    extComparisonAlgebraLinearMap β hβ α₂ n
+        (TauCeti.Abelian.ExtWithAction.precompLinearMap _ (Ext.mk₀ f₀) (zero_add n) x) =
+      TauCeti.Abelian.ExtWithAction.precompLinearMap _ (Ext.mk₀ f) (zero_add n)
+        (extComparisonAlgebraLinearMap β hβ α₁ n x) := by
+  apply (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).injective
+  rw [toExt_extComparisonAlgebraLinearMap, TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap,
+    TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap, toExt_extComparisonAlgebraLinearMap]
+  exact (mk₀_comp_extComparison φ β h (TauCeti.Abelian.ExtWithAction.toExt _ x)).symm
+
+/-- `extComparisonAlgebraLinearMap` is bijective iff the underlying `extComparison` is. -/
+lemma bijective_extComparisonAlgebraLinearMap_iff {φ : C' ⥤ C}
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (algebraMap k K a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    [Module k (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)]
+    [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)] :
+    Function.Bijective (extComparisonAlgebraLinearMap.{t, t'} β hβ α n) ↔
+      Function.Bijective (extComparison.{t, t'} φ β α n) := by
+  have hcomp :
+      ⇑(TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)) ∘
+        ⇑(extComparisonAlgebraLinearMap.{t, t'} β hβ α n) =
+      ⇑(extComparison.{t, t'} φ β α n) ∘
+        ⇑(TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction G₀)) :=
+    funext (toExt_extComparisonAlgebraLinearMap β hβ α n)
+  rw [← (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).bijective.of_comp_iff',
+    hcomp, (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction G₀)).bijective.of_comp_iff]
+
+end AlgebraComparison
+
+/-- Bijectivity of `Ext` comparison maps is invariant under compatible natural isomorphisms of
+the coefficient functors. -/
+lemma isExtComparisonBijective_iff_of_coeff_iso
+    {G : C ⥤ AddCommGrpCat.{w}} {G' : C' ⥤ AddCommGrpCat.{w}}
+    {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'} {β' : φ ⋙ G ⟶ G'} {α : N' ⟶ φ ⋙ N}
+    (γ : F ≅ G) (γ' : F' ≅ G') (hcomm : β ≫ γ'.hom = φ.whiskerLeft γ.hom ≫ β') :
+    IsExtComparisonBijective.{t, t'} φ β α ↔ IsExtComparisonBijective.{t, t'} φ β' α := by
+  rw [isExtComparisonBijective_iff, isExtComparisonBijective_iff]
+  refine forall_congr' fun n ↦ ?_
+  have hsq : (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n) ∘ extComparison.{t, t'} φ β α n =
+      extComparison.{t, t'} φ β' α n ∘ (TauCeti.extAddEquivOfIso (Iso.refl N) γ n) := by
+    funext x
+    simp only [Function.comp_apply, TauCeti.extAddEquivOfIso_apply, Iso.refl_inv, Ext.mk₀_id_comp]
+    exact (extComparison_comp_mk₀ φ hcomm.symm α x).symm
+  rw [← (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n).bijective.of_comp_iff', hsq,
+    (TauCeti.extAddEquivOfIso (Iso.refl N) γ n).bijective.of_comp_iff]
 
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/

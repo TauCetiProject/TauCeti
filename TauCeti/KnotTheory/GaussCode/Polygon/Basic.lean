@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Geometry.Polygon.DoublePoint
 public import TauCeti.KnotTheory.GaussCode.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # The Gauss code of a regular projection of a polygonal knot
@@ -382,6 +383,57 @@ theorem range_visitTime : range (visitTime hs hπ) = poly.crossingTimes p₀ d :
 /-- Every visit time is a crossing time. -/
 theorem visitTime_mem_crossingTimes (i) : visitTime hs hπ i ∈ poly.crossingTimes p₀ d :=
   range_visitTime hs hπ ▸ mem_range_self i
+
+/-- If visit `a` is earlier than `b` and no crossing time lies strictly between them,
+then `b` is the next visit after `a`. -/
+theorem val_add_one_eq_of_visitTime_lt_of_disjoint_Ioo_crossingTimes
+    (hs : poly.IsSimple ℝ) (hπ : poly.IsRegularProjection ℝ (projAlong ℝ p₀ d))
+    {a b : Fin (2 * ((poly.doublePoints ℝ (projAlong ℝ p₀ d)).ncard / 2))}
+    (hlt : visitTime hs hπ a < visitTime hs hπ b)
+    (hgap : Disjoint (Ioo (visitTime hs hπ a) (visitTime hs hπ b))
+      (poly.crossingTimes p₀ d)) : a.val + 1 = b.val := by
+  have hab : a < b := (strictMono_visitTime hs hπ).lt_iff_lt.mp hlt
+  have hle : a.val + 1 ≤ b.val := Nat.succ_le_of_lt hab
+  by_contra hne
+  have hmid : a.val + 1 < b.val := lt_of_le_of_ne hle hne
+  let k : Fin (2 * ((poly.doublePoints ℝ (projAlong ℝ p₀ d)).ncard / 2)) :=
+    ⟨a.val + 1, hmid.trans b.isLt⟩
+  have hak : a < k := Nat.lt_succ_self a.val
+  have hkb : k < b := hmid
+  exact Set.disjoint_left.mp hgap
+    ⟨strictMono_visitTime hs hπ hak, strictMono_visitTime hs hπ hkb⟩
+    (visitTime_mem_crossingTimes hs hπ k)
+
+/-- If visits `a` and `b` occur at times `j + s₀ < j + s₁` on edge `j`, with `0 ≤ s₀` and
+`s₁ ≤ 1`, and no point of the edge at a parameter strictly between `s₀` and `s₁` is a double
+point, then `b` is the next visit after `a`. -/
+theorem val_add_one_eq_of_edgePath_notMem_doublePoints
+    (hs : poly.IsSimple ℝ) (hπ : poly.IsRegularProjection ℝ (projAlong ℝ p₀ d))
+    (j : Fin n) {s₀ s₁ : ℝ}
+    (hs₀ : 0 ≤ s₀) (hs₁ : s₁ ≤ 1)
+    (hss : s₀ < s₁)
+    {a b : Fin (2 * ((poly.doublePoints ℝ (projAlong ℝ p₀ d)).ncard / 2))}
+    (ha : visitTime hs hπ a = (j : ℕ) + s₀)
+    (hb : visitTime hs hπ b = (j : ℕ) + s₁)
+    (hgap : ∀ s ∈ Ioo s₀ s₁,
+      poly.edgePath ℝ j s ∉ poly.doublePoints ℝ (projAlong ℝ p₀ d)) :
+    a.val + 1 = b.val := by
+  apply val_add_one_eq_of_visitTime_lt_of_disjoint_Ioo_crossingTimes hs hπ
+  · rw [ha, hb]
+    exact add_lt_add_right hss _
+  · apply Set.disjoint_left.mpr
+    intro t ht htc
+    rw [ha, hb] at ht
+    have hst : t - (j : ℕ) ∈ Ioo s₀ s₁ := by
+      constructor <;> linarith [ht.1, ht.2]
+    have hsIcc : t - (j : ℕ) ∈ Icc (0 : ℝ) 1 :=
+      ⟨hs₀.trans hst.1.le, hst.2.le.trans hs₁⟩
+    have hbp := boundaryParam_natCast_add poly j hsIcc
+    have htime : (j : ℕ) + (t - (j : ℕ)) = t := by
+      exact (add_comm _ _).trans (sub_add_cancel t (j : ℕ))
+    rw [htime] at hbp
+    exact hgap _ hst (hbp ▸ (mem_crossingTimes.mp htc).2)
+
 
 private theorem visitTime_partner (i) :
     visitTime hs hπ ((gaussCode hs hπ b).partner.val i) =

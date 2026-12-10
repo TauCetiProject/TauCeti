@@ -21,8 +21,10 @@ formulas for Yoneda powers `x ^ n`.
 * `CategoryTheory.Abelian.TotalExt.pow_comp_eq_comp_pow`: intertwining of Yoneda powers across
   possibly distinct objects `X, Y`.
 * `CategoryTheory.Abelian.TotalExt.comp_pow_eq_pow_comp_comp_pow`,
-  `CategoryTheory.Abelian.TotalExt.comp_pow_comp_eq_pow_comp_comp_pow`: weight-`n` commutation
-  when `comp s y = comp (comp x s) m` and `Commute y m`, and its postcomposed form.
+  `CategoryTheory.Abelian.TotalExt.comp_pow_comp_eq_pow_comp_comp_pow`,
+  `CategoryTheory.Abelian.TotalExt.comp_mk₀_comp_pow_comp_mk₀_of_anticomm`: weight-`n` commutation
+  when `comp s y = comp (comp x s) m` and `Commute y m`, its postcomposed form, and the
+  anticommuting sign-weight specialization.
 * `CategoryTheory.Abelian.TotalExt.comp_map_comp_pow_eq`: intertwining of projected Yoneda powers
   under an exact functor `G : C ⥤ D`.
 * `CategoryTheory.Abelian.TotalExt.comp_of_pow_of`: composing `(DirectSum.of _ d e) ^ n` with a
@@ -117,6 +119,24 @@ theorem comp_pow_comp_eq_pow_comp_comp_pow {X Y Z : C} {x : TotalExt.{w} X X}
     _ = comp (x ^ n) (comp (comp s π) (m' ^ n)) := by simp only [comp_assoc]
     _ = comp (x ^ n) (comp π' (m' ^ n)) := by rw [hsπ]
     _ = comp (comp (x ^ n) π') (m' ^ n) := by simp only [comp_assoc]
+
+/-- If `mk₀ σ` anticommutes with `κ : TotalExt Λ Λ` and `σ ≫ ε = ε`, then precomposing
+`comp (κ ^ h) (mk₀ ε)` with `mk₀ σ` multiplies it by `(-1 : ℤ) ^ h`. -/
+theorem comp_mk₀_comp_pow_comp_mk₀_of_anticomm {Λ S : C} {κ : TotalExt.{w} Λ Λ}
+    {σ : Λ ⟶ Λ} {ε : Λ ⟶ S}
+    (hσκ : comp (mk₀ σ) κ = -comp κ (mk₀ σ)) (hσε : σ ≫ ε = ε) (h : ℕ) :
+    comp (mk₀ σ) (comp (κ ^ h) (mk₀ ε)) = (-1 : ℤ) ^ h • comp (κ ^ h) (mk₀ ε) := by
+  have h1 : comp (mk₀ σ) κ = comp (comp κ (mk₀ σ)) (-1 : TotalExt.{w} Λ Λ) := by
+    rw [hσκ, map_neg, one_eq_mk₀_id, comp_mk₀_id]
+  have h2 : comp (-1 : TotalExt.{w} Λ Λ) (mk₀ ε) = comp (mk₀ ε) (-1 : TotalExt.{w} S S) := by
+    rw [map_neg, AddMonoidHom.neg_apply, map_neg, one_eq_mk₀_id, one_eq_mk₀_id, mk₀_id_comp,
+      comp_mk₀_id]
+  have h3 := comp_pow_comp_eq_pow_comp_comp_pow h1 (Commute.neg_right (Commute.one_right κ))
+    (by rw [mk₀_comp_mk₀, hσε]) h2 h
+  rw [h3]
+  have hpow : (-1 : TotalExt.{w} S S) ^ h = (-1 : ℤ) ^ h • (1 : TotalExt.{w} S S) := by
+    rw [zsmul_eq_mul, mul_one, Int.cast_pow, Int.cast_neg, Int.cast_one]
+  rw [hpow, map_zsmul, one_eq_mk₀_id, comp_mk₀_id]
 
 /-- **Exact-functor intertwining of projected Yoneda powers.** For an exact functor `G : C ⥤ D`,
 if `comp x' α = comp α (map G x)` and `comp α (comp (map G π) β) = π'`, then

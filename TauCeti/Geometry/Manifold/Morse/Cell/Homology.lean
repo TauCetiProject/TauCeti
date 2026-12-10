@@ -28,13 +28,14 @@ Every cell of `C` is attached directly along `M_{c-ε}`, so all cellular differe
 vanish, and the relative homology is free on the critical points
 (`TauCeti.IsMorse.exists_singularHomology_sublevelPair_iso_sigma`): `Hₙ(M_{c+ε}, M_{c-ε}; R)` is
 the coproduct of one copy of `R` for each critical point of index `n` on the level `c`, for
-coefficients in any abelian category with coproducts. Over a division ring, it has dimension the
-number of these critical points times the dimension of the coefficients
-(`TauCeti.IsMorse.exists_finrank_singularHomology_sublevelPair_eq`). This is the ordinary Morse
-case of the identification of the relative homology across a critical level with the homology of
-the critical set shifted by the index. In particular, if every critical point on the level has
-index at most `d`, the relative homology of the sublevel pair is concentrated in degrees at most
-`d` (`TauCeti.IsMorse.exists_isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le`).
+coefficients in any abelian category with coproducts. Over a ring with rank--nullity and the strong
+rank condition, it has rank the number of these critical points times the rank of the finitely
+generated coefficients (`TauCeti.IsMorse.exists_finrank_singularHomology_sublevelPair_eq`). This
+is the ordinary Morse case of the identification of the relative homology across a critical level
+with the homology of the critical set shifted by the index. In particular, if every critical point
+on the level has index at most `d`, the relative homology of the sublevel pair is concentrated in
+degrees at most `d`
+(`TauCeti.IsMorse.exists_isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le`).
 
 The width `ε` can be removed: if `a < c < b`, the band `f⁻¹[a, b]` is compact and `c` is its only
 critical value, then the collars `f⁻¹[a, c - ε]` and `f⁻¹[c + ε, b]` carry no relative homology,
@@ -116,7 +117,7 @@ theorem IsMorse.exists_relCWComplex_isIso_singularHomologyMap_sublevelPair
             (ContinuousMap.inclusion hC) fun _ hx ↦ hx) R n) := by
   obtain ⟨ε, hε, hεδ, C, _, _, hC, hcell, -, r, -, ⟨G⟩⟩ :=
     hf.exists_relCWComplex_sublevel_deformation hδ hcompact
-  exact ⟨ε, hε, hεδ, C, inferInstance, inferInstance, hC, hcell, fun R n ↦
+  exact ⟨ε, hε, hεδ, C, inferInstance, inferInstance, hC, fun m ↦ ⟨(hcell m).choose⟩, fun R n ↦
     TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
       (X := TopCat.of M) base_subset_complex hC r G R n⟩
 
@@ -147,17 +148,18 @@ theorem IsMorse.exists_singularHomology_sublevelPair_iso_sigma
   have hiso := TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
     (X := TopCat.of M) base_subset_complex hC r G R n
   exact ⟨(@asIso _ _ _ _ _ hiso).symm ≪≫ e ≪≫
-    Sigma.whiskerEquiv (hcell n).some fun _ ↦ Iso.refl R⟩
+    Sigma.whiskerEquiv (hcell n).choose fun _ ↦ Iso.refl R⟩
 
 /-- **The Morse numbers of a critical level.** Let `f` be a Morse function and `c` a value with a
 compact band `f⁻¹[c - δ, c + δ]`. For some `0 < ε ≤ δ`, the relative singular homology
-`Hₙ({f ≤ c + ε}, {f ≤ c - ε}; V)`, with coefficients in a finite-dimensional module `V` over a
-division ring, is finite-dimensional, of dimension `dim V` times the number of critical points of
-index `n` on the level `c`. -/
+`Hₙ({f ≤ c + ε}, {f ≤ c - ε}; V)`, with coefficients in a finitely generated module `V` over a ring
+with rank--nullity and the strong rank condition, such as a division ring or `ℤ`, is finitely
+generated, of rank `rank V` times the number of critical points of index `n` on the level `c`. -/
 theorem IsMorse.exists_finrank_singularHomology_sublevelPair_eq
     (hf : IsMorse I f) (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
     ∃ ε, ∃ hε : 0 < ε, ε ≤ δ ∧
-      ∀ (k : Type u) [DivisionRing k] (V : ModuleCat.{u} k) [Module.Finite k V] (n : ℕ),
+      ∀ (k : Type u) [Ring k] [StrongRankCondition k] [HasRankNullity.{u} k] (V : ModuleCat.{u} k)
+        [Module.Finite k V] (n : ℕ),
         Module.Finite k
             ((sublevelPair f (a := c - ε) (b := c + ε) (by linarith)).singularHomology V n :
               ModuleCat k) ∧
@@ -166,18 +168,12 @@ theorem IsMorse.exists_finrank_singularHomology_sublevelPair_eq
                 ModuleCat k) =
             Nat.card {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n} *
               finrank k V := by
-  obtain ⟨ε, hε, hεδ, C, _, _, hC, hcell, hfront, r, -, ⟨G⟩⟩ :=
-    hf.exists_relCWComplex_sublevel_deformation hδ hcompact
-  refine ⟨ε, hε, hεδ, fun k _ V _ n ↦ ?_⟩
-  have : _root_.Finite (cell C n) := FiniteType.finite_cell n
-  have hfin := finite_singularHomology_complexBasePair C V n
-  have h := finrank_singularHomology_complexBasePair_of_cellFrontier_subset C V hfront n
-  rw [complexBasePair_eq_ofInclusion] at hfin h
-  have hiso := TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
-    (X := TopCat.of M) base_subset_complex hC r G V n
-  refine ⟨Module.Finite.equiv (@asIso _ _ _ _ _ hiso).toLinearEquiv, ?_⟩
-  rw [← (@asIso _ _ _ _ _ hiso).toLinearEquiv.finrank_eq, ← Nat.card_congr (hcell n).some]
-  exact h
+  obtain ⟨ε, hε, hεδ, hiso⟩ := hf.exists_singularHomology_sublevelPair_iso_sigma hδ hcompact
+  refine ⟨ε, hε, hεδ, fun k _ _ _ V _ n ↦ ?_⟩
+  obtain ⟨e⟩ := hiso V n
+  -- The critical points on the level `c` lie in the compact band, so there are finitely many.
+  have := (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
+  exact ⟨ModuleCat.finite_of_iso_sigma e, ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const e⟩
 
 /-- **Vanishing above the indices across a critical level.** Let `f` be a Morse function whose
 critical points on the level `c` all have index at most `d`, and let the band `f⁻¹[c - δ, c + δ]`
@@ -219,22 +215,23 @@ theorem IsMorse.nonempty_singularHomology_sublevelPair_iso_sigma (hf : IsMorse I
 
 /-- **The Morse numbers of a band with one critical value.** Let `f` be a Morse function and
 `a < c < b`, such that the band `f⁻¹[a, b]` is compact and `c` is the only critical value of `f` in
-`[a, b]`. Then, for a finite-dimensional module `V` over a division ring, `Hₙ({f ≤ b}, {f ≤ a}; V)`
-has dimension `dim V` times the number of critical points of index `n` on the level `c`. -/
+`[a, b]`. Then, for a finitely generated module `V` over a ring with rank--nullity and the strong
+rank condition, such as a division ring or `ℤ`, `Hₙ({f ≤ b}, {f ≤ a}; V)` has rank `rank V` times
+the number of critical points of index `n` on the level `c`. -/
 theorem IsMorse.finrank_singularHomology_sublevelPair_eq (hf : IsMorse I f) {a b : ℝ}
     (hac : a < c) (hcb : c < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) {k : Type u} [DivisionRing k]
-    (V : ModuleCat.{u} k) [Module.Finite k V] (n : ℕ) :
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) {k : Type u} [Ring k]
+    [StrongRankCondition k] [HasRankNullity.{u} k] (V : ModuleCat.{u} k) [Module.Finite k V]
+    (n : ℕ) :
     finrank k ((sublevelPair f (hac.trans hcb).le).singularHomology V n : ModuleCat k) =
       Nat.card {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n} *
         finrank k V := by
-  have hδ : 0 < min (c - a) (b - c) := lt_min (by linarith) (by linarith)
-  obtain ⟨ε, hε, hεδ, hrank⟩ := hf.exists_finrank_singularHomology_sublevelPair_eq (c := c) hδ
-    (Icc_subset_and_isCompact_preimage_Icc hf.contMDiff.continuous hcompact le_rfl).2
-  have e := singularHomologySublevelPairIsoSymmetricBand hf.contMDiff hac hcb hcompact hcrit hε hεδ
-    V n
-  rw [e.toLinearEquiv.finrank_eq]
-  exact (hrank k V n).2
+  obtain ⟨e⟩ := hf.nonempty_singularHomology_sublevelPair_iso_sigma hac hcb hcompact hcrit V n
+  -- The critical points on the level `c` lie in the compact band, so there are finitely many.
+  have : _root_.Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
+    ((hf.finite_criticalPoints_inter hcompact).subset (inter_subset_inter_right _
+      (preimage_mono (singleton_subset_iff.2 ⟨hac.le, hcb.le⟩)))).to_subtype
+  exact ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const e
 
 /-! ### The characteristic maps of the cells -/
 
@@ -250,8 +247,7 @@ the lower sublevel with the cells attached. -/
 private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_of_homotopyRel
     (hfc : Continuous f) (ψ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (hψ : Pairwise (Disjoint on fun i ↦ (ψ i).source)) {k : ι → ℕ} (hk : ∀ i, k i ≤ n)
-    (hε : 0 < ε)
-    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ i).target)
+    (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (ψ i).target)
     (hf : ∀ i, ∀ y ∈ (ψ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ i y j ^ 2)
     (r : C({x | f x ≤ c + ε}, ↥({x | f x ≤ c + ε} ∩ ({x | f x ≤ c - ε} ∪
       ⋃ i, (ψ i).source ∩ ψ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0}))))
@@ -260,41 +256,45 @@ private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_o
         ⋃ i, (ψ i).source ∩ ψ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0}})
     {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (m : ℕ) :
     IsIso (Sigma.desc fun i : {i // k i = m} ↦ (diskBoundaryPair.{u} m).singularHomologyMap
-      ((ψ i.val).morseCharacteristicPairMap (k := m)
-        (closedBall_inter_subset_target_of_eq hball i)
+      ((ψ i.val).morseCharacteristicPairMap (k := m) (inter_subset_left.trans (hball i.val))
         (i.property ▸ hf i.val)
         (i.property ▸ hk i.val) hε.le) R m) := by
-  have hS := sublevel_union_cells_subset_sublevel ψ hk hε hball hf
-  let := morseRelCWComplex hfc ψ hψ k hk hε hball hf
-  have := finite_morseRelCWComplex hfc ψ hψ k hk hε hball hf
+  have hdisc (i : ι) :
+      closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ i).target :=
+    inter_subset_left.trans (hball i)
+  have hS := sublevel_union_cells_subset_sublevel ψ hk hε hdisc hf
+  let := morseRelCWComplex hfc ψ hψ k hk hε hdisc hf
+  have := finite_morseRelCWComplex hfc ψ hψ k hk hε hdisc hf
   have : ∀ m, HasExactColimitsOfShape
       (Discrete (cell ({x | f x ≤ c - ε} ∪ ⋃ i, (ψ i).source ∩
         ψ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0}) m)) A := fun m ↦
     @hasExactColimitsOfShape_discrete_finite A _ _ Abelian.hasFiniteBiproducts _
       (FiniteType.finite_cell m)
-  let e := morseRelCWComplexCellEquiv hfc ψ hψ k hk hε hball hf m
+  let e := morseRelCWComplexCellEquiv hfc ψ hψ k hk hε hdisc hf m
   -- The normal form and the index bound of a chart of index `m`, with `m` in place of its index.
   have hfm (i : {i // k i = m}) : ∀ y ∈ (ψ i.val).source,
       f y = c + ∑ j, (if j.val < m then -1 else 1) * ψ i.val y j ^ 2 := by
     obtain ⟨i, rfl⟩ := i
     exact hf i
   have hkm (i : {i // k i = m}) : m ≤ n := i.property ▸ hk i.val
-  have hballm := closedBall_inter_subset_target_of_eq (m := m) hball
+  have hdiscm (i : {i // k i = m}) :
+      closedBall 0 √ε ∩ {y | ∀ j : Fin n, m ≤ j.val → y j = 0} ⊆ (ψ i.val).target :=
+    inter_subset_left.trans (hball i.val)
   -- The characteristic map of the chart of each cell is given on the disc by the characteristic
   -- map of the cell.
   have : IsIso (Sigma.desc fun j ↦ (diskBoundaryPair.{u} m).singularHomologyMap
-      ((ψ (e j).val).morseCharacteristicPairMap (k := m) (hballm (e j))
+      ((ψ (e j).val).morseCharacteristicPairMap (k := m) (hdiscm (e j))
         (hfm (e j)) (hkm (e j)) hε.le) R m) := by
     refine isIso_sigmaDesc_singularHomologyMap_of_homotopyRel _ R
-      (fun j ↦ (cellFrontier_morseRelCWComplex_subset hfc ψ hψ k hk hε hball hf (m + 1) j).trans
+      (fun j ↦ (cellFrontier_morseRelCWComplex_subset hfc ψ hψ k hk hε hdisc hf (m + 1) j).trans
         ((skeletonLT_zero_eq_base (C := _)).symm.subset.trans (skeletonLT_mono zero_le)))
       (sublevel_mono f (a := c - ε) (b := c + ε) (by linarith)) hS
       ((ContinuousMap.inclusion inter_subset_right).comp r) (G.cast (by ext; rfl) rfl) _
       fun j w ↦ ?_
     rw [OpenPartialHomeomorph.morseCharacteristicPairMap_fst]
-    exact (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hballm (e j)) (hfm (e j))
+    exact (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdiscm (e j)) (hfm (e j))
       (hkm (e j)) hε.le w).trans
-        ((coe_cellDiskHom_morseRelCWComplex hfc ψ hψ k hk hε hball hf m j w).symm.trans
+        ((coe_cellDiskHom_morseRelCWComplex hfc ψ hψ k hk hε hdisc hf m j w).symm.trans
           (coe_cellDiskHom_apply j w))
   -- Reindex the cells by the charts.
   refine (Sigma.isIso_desc_comp_equiv_iff e _).1 ?_
@@ -321,13 +321,12 @@ theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap
     {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (m : ℕ) :
     IsIso (Sigma.desc fun i : {i // k i = m} ↦ (diskBoundaryPair.{u} m).singularHomologyMap
       ((ψ i.val).toOpenPartialHomeomorph.morseCharacteristicPairMap (k := m)
-        (OpenPartialHomeomorph.closedBall_inter_subset_target_of_closedBall_two_mul (hball i.val))
+        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i.val))
         (i.property ▸ hf i.val) (i.property ▸ hk i.val) hε.le) R m) := by
   obtain ⟨r, -, ⟨G⟩⟩ := exists_sublevel_union_cells_deformation hfs ψ hψ k hball hf hcompact hcrit
   exact isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_of_homotopyRel
     hfs.continuous (fun i ↦ (ψ i).toOpenPartialHomeomorph) hψ hk hε
-    (fun i ↦ OpenPartialHomeomorph.closedBall_inter_subset_target_of_closedBall_two_mul
-      (hball i)) hf
+    (fun i ↦ (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))) hf
     r G R m
 
 /-- **The cells of a critical level of a Morse function give its relative homology.** Let `f` be a
@@ -371,9 +370,8 @@ theorem IsMorse.exists_isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPa
   exact isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_of_homotopyRel
     hf.contMDiff.continuous (fun p ↦ (ψ p).toOpenPartialHomeomorph) hψ
     (fun _ ↦ manifoldMorseIndex_le_finrank) hε
-    (fun p ↦ inter_subset_left.trans
-      ((closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans ((hψp p).2.2.1)))
-    (fun p ↦ (hψp p).2.2.2) r G R m
+    (fun p ↦ (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans
+      ((hψp p).2.2.1)) (fun p ↦ (hψp p).2.2.2) r G R m
 
 end CharacteristicMap
 

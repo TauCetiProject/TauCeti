@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UnitDisc.SobolevIndex
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 
@@ -68,12 +69,12 @@ theorem exists_radial_quadratic_sobolevConjWirtingerDerivL :
       Lp.coeFn_zero ℂ 2 μ] with z hz hzv hz₀
     have hv' : W1p.gradient (u.2 : W1p volume D 2) z = (-2 : ℝ) • z := by
       simpa only [u] using hzv
-    have hre : W1p.gradient u.1 = 0 := W1p.gradient_zero
+    have hre : W1p.gradient u.1 = 0 := map_zero _
     rw [hz, hre, hz₀, Pi.zero_apply, hv']
     simp only [neg_smul, real_smul, ofReal_ofNat, mul_neg, zero_add, smul_neg, ofReal_inv,
       neg_mul, neg_inj]
     ring
-  refine ⟨u, W1p.value_zero, hv, hderiv, ?_⟩
+  refine ⟨u, map_zero _, hv, hderiv, ?_⟩
   intro h
   have hconst : (fun z : ℂ ↦ -Complex.I * z) =ᵐ[μ] (0 : ℂ → ℂ) := by
     rw [h] at hderiv

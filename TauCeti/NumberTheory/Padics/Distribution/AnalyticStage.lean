@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.Padics.Disc
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Data.ZMod.Cast
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 
@@ -38,6 +39,9 @@ coefficients by cancellation and a vanishing tail estimate.
 Evaluation `TauCeti.AnalyticStage.eval` sends a coefficient vector to the continuous function
 `x ↦ ∑ₙ wⁿ • c(a, n)`. It is linear over every scalar ring acting on `E` compatibly with `ℤ_p`,
 and does not increase norms.
+It is built from `TauCeti.restrictedSeriesEval`, which evaluates a coefficient family
+`c : C₀(T × N, E)` on finitely many charts `T` against any family of continuous functions
+`m n : X → ℤ_p` on a compact space, as `(t, x) ↦ ∑ₙ m n x • c(t, n)`; here `m n = wⁿ` on `ℤ_p`.
 
 Passing from level `h` to level `h + 1` subdivides each disc `a + pʰℤ_p` into the `p` discs of the
 classes `a' = a + pʰ b`, `0 ≤ b < p`, in `ZMod (p ^ (h + 1))`. On the smaller disc
@@ -61,12 +65,22 @@ The coordinate projection `ZeroAtInftyContinuousMap.indicatorCLM` onto the discs
 classes evaluates to the product with the indicator of their union, and re-expansion only reads
 the coefficients on the disc containing a smaller disc, so it commutes with these projections.
 
+The product of two functions analytic on every disc `a + pʰℤ_p` is analytic on every such disc,
+with the Cauchy product of the two power series as coefficients:
+`(g • c)(a, n) = ∑_{i + j = n} g(a, i) • c(a, j)`. This is `TauCeti.AnalyticStage.smulLeft S g`,
+for a coefficient vector `g` with values in a normed ring `R` acting on `E`: a continuous linear
+map of norm at most `‖g‖` that evaluates to the pointwise product.
+
 The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
 `TauCeti.NumberTheory.Padics.Disc`, which sends `(a, w)` to `a.val + pʰ w`.
 
 ## Main definitions
 
+* `TauCeti.restrictedSeriesEval S m`: the evaluation `C₀(T × N, E) →L[S] C(T × X, E)` of
+  restricted series `∑ₙ m n • c(t, n)` on finitely many charts.
 * `TauCeti.AnalyticStage p h E`: the analytic stage `C₀(ZMod (pʰ) × ℕ, E)`.
+* `TauCeti.AnalyticStage.ofDiscs d hd`: the vector of `LA_h(E)` with null coefficient sequence
+  `d a` on the disc of each class `a`.
 * `TauCeti.AnalyticStage.eval S`: evaluation `LA_h(E) →L[S] C(ℤ_p, E)`.
 * `TauCeti.AnalyticStage.reexpand s t c`: the coefficients of `∑ₙ (s + t v)ⁿ • cₙ` in powers
   of `v`.
@@ -74,12 +88,15 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
   that is affine from each disc of level `k` into a disc of level `h`.
 * `TauCeti.AnalyticStage.transition S`: the re-expansion `LA_h(E) →L[S] LA_{h+1}(E)`.
 * `TauCeti.AnalyticStage.transitionLE S hhk`: re-expansion from level `h` to level `k` for `h ≤ k`.
+* `TauCeti.AnalyticStage.smulLeft S g`: multiplication by the coefficient vector `g` on
+  `LA_h(E)`, by Cauchy products on each disc.
 
 ## Main results
 
 * `TauCeti.AnalyticStage.eval_natCast_val_add_mul`: on the disc of `a`, the evaluation of `c` is
   `∑ₙ wⁿ • c(a, n)`; `TauCeti.AnalyticStage.eval_apply_zero` specializes to `0`, and
-  `TauCeti.AnalyticStage.eval_single` evaluates a single coordinate vector.
+  `TauCeti.AnalyticStage.eval_single` evaluates a single coordinate vector; at level `0`,
+  `TauCeti.AnalyticStage.hasSum_eval_zero` is the single power series `∑ₙ sⁿ • c(0, n)` on `ℤ_p`.
 * `TauCeti.AnalyticStage.norm_eval_le`, `TauCeti.AnalyticStage.opNorm_eval_le_one`: evaluation
   does not increase norms.
 * `TauCeti.AnalyticStage.eval_compLeft`: evaluation commutes with uniformly bounded coefficient maps
@@ -118,6 +135,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
   evaluates to the product with the indicator of their union.
 * `TauCeti.AnalyticStage.transitionLE_indicatorCLM`: re-expansion commutes with the projections
   onto the discs of a set of classes.
+* `TauCeti.AnalyticStage.eval_smulLeft`: the product of coefficient vectors evaluates to the
+  product of their evaluations; `TauCeti.AnalyticStage.opNorm_smulLeft_le` bounds its norm.
 
 ## References
 
@@ -133,6 +152,105 @@ open scoped ZeroAtInfty
 variable {p : ℕ} [hp : Fact p.Prime]
 
 namespace TauCeti
+
+/-! ### Restricted series on finitely many charts -/
+
+section RestrictedSeries
+
+variable {T N X E : Type*} [TopologicalSpace T] [DiscreteTopology T] [Finite T]
+  [TopologicalSpace X] [CompactSpace X] [NormedAddCommGroup E] [Module ℤ_[p] E]
+  [IsBoundedSMul ℤ_[p] E]
+
+open scoped Classical in
+/-- The term `m n x • e` on the chart of `t`, extended by zero, as a function of `(s, x)`. -/
+private noncomputable def seriesTerm (m : N → C(X, ℤ_[p])) (i : T × N) (e : E) :
+    C(T × X, E) where
+  toFun y := if y.1 = i.1 then m i.2 y.2 • e else 0
+  continuous_toFun := continuous_prod_of_discrete_left.mpr fun b ↦ by
+    by_cases hb : b = i.1
+    · simp only [hb, ite_true]
+      fun_prop
+    · simp only [hb, ite_false]
+      fun_prop
+
+private theorem norm_seriesTerm_le (m : N → C(X, ℤ_[p])) (i : T × N) (e : E) :
+    ‖seriesTerm m i e‖ ≤ ‖e‖ :=
+  (ContinuousMap.norm_le _ (norm_nonneg e)).mpr fun y ↦ by
+    simp only [seriesTerm, ContinuousMap.coe_mk]
+    split_ifs
+    · exact PadicInt.norm_smul_le_norm _ e
+    · simp
+
+variable [TopologicalSpace N] [DiscreteTopology N] [IsUltrametricDist E] [CompleteSpace E]
+
+/-- The family of series with coefficient family `c`, as a continuous function of the chart and
+the chart coordinate. -/
+private noncomputable def seriesSum (m : N → C(X, ℤ_[p])) (c : C₀(T × N, E)) : C(T × X, E) :=
+  ∑' i, seriesTerm m i (c i)
+
+private theorem summable_seriesTerm (m : N → C(X, ℤ_[p])) (c : C₀(T × N, E)) :
+    Summable fun i ↦ seriesTerm m i (c i) :=
+  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
+    squeeze_zero_norm (fun i ↦ norm_seriesTerm_le m i (c i))
+      (tendsto_zero_iff_norm_tendsto_zero.mp c.tendsto_cofinite)
+
+private theorem hasSum_seriesSum_apply (m : N → C(X, ℤ_[p])) (c : C₀(T × N, E)) (y : T × X) :
+    HasSum (fun n ↦ m n y.2 • c (y.1, n)) (seriesSum m c y) := by
+  classical
+  have hsum : HasSum (fun i ↦ seriesTerm m i (c i) y) (seriesSum m c y) := by
+    simpa [seriesSum] using
+      (summable_seriesTerm m c).hasSum.mapL (ContinuousMap.evalCLM ℤ_[p] y)
+  refine (((Prod.mk_right_injective y.1).hasSum_iff fun i hi ↦ ?_).mpr hsum).congr_fun ?_
+  · have hne : y.1 ≠ i.1 := fun he ↦ hi ⟨i.2, by simp [he]⟩
+    simp [seriesTerm, hne]
+  · intro n
+    simp [seriesTerm]
+
+omit [DiscreteTopology N] [CompleteSpace E] in
+private theorem norm_seriesSum_le (m : N → C(X, ℤ_[p])) (c : C₀(T × N, E)) :
+    ‖seriesSum m c‖ ≤ ‖c‖ :=
+  IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg c) fun i ↦
+    (norm_seriesTerm_le m i (c i)).trans (c.norm_coe_le_norm i)
+
+variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
+
+/-- The **evaluation of restricted series** on finitely many charts: for continuous
+`ℤ_p`-valued functions `m n` on a compact space `X`, the coefficient family `c`, tending to zero,
+defines the continuous function `(t, x) ↦ ∑ₙ m n x • c(t, n)` on `T × X`. It is linear over every
+scalar ring `S` acting on `E` compatibly with `ℤ_p`. With the powers `m n = wⁿ` on `X = ℤ_p` it
+underlies `TauCeti.AnalyticStage.eval`. -/
+noncomputable def restrictedSeriesEval (m : N → C(X, ℤ_[p])) :
+    C₀(T × N, E) →L[S] C(T × X, E) :=
+  let L : C₀(T × N, E) →ₗ[S] C(T × X, E) :=
+    { toFun c := seriesSum m c
+      map_add' c d := by
+        ext y
+        simp only [ContinuousMap.add_apply, FunLike.coe_add, Pi.add_apply,
+          smul_add, (hasSum_seriesSum_apply _ _ _).tsum_eq.symm]
+        exact (hasSum_seriesSum_apply m c y).summable.tsum_add
+          (hasSum_seriesSum_apply m d y).summable
+      map_smul' s c := by
+        ext y
+        simp only [ContinuousMap.smul_apply, RingHom.id_apply,
+          FunLike.coe_smul, Pi.smul_apply,
+          (hasSum_seriesSum_apply _ _ _).tsum_eq.symm, smul_comm _ s]
+        exact (hasSum_seriesSum_apply m c y).summable.tsum_const_smul s }
+  { L with
+    cont := AddMonoidHomClass.continuous_of_bound L 1 fun c ↦ by
+      rw [one_mul]
+      exact norm_seriesSum_le m c }
+
+/-- The evaluation of a restricted series at `(t, x)` is the sum `∑ₙ m n x • c(t, n)`. -/
+theorem hasSum_restrictedSeriesEval_apply (m : N → C(X, ℤ_[p])) (c : C₀(T × N, E)) (t : T)
+    (x : X) : HasSum (fun n ↦ m n x • c (t, n)) (restrictedSeriesEval S m c (t, x)) :=
+  hasSum_seriesSum_apply m c (t, x)
+
+/-- The evaluation of restricted series does not increase norms. -/
+theorem norm_restrictedSeriesEval_le (m : N → C(X, ℤ_[p])) (c : C₀(T × N, E)) :
+    ‖restrictedSeriesEval S m c‖ ≤ ‖c‖ :=
+  norm_seriesSum_le m c
+
+end RestrictedSeries
 
 /-! ### Analytic stages -/
 
@@ -153,27 +271,20 @@ theorem tendsto_apply_mk (c : AnalyticStage p h E) (a : ZMod (p ^ h)) :
     Tendsto (fun n ↦ c (a, n)) cofinite (𝓝 0) :=
   c.tendsto_cofinite.comp (Prod.mk_right_injective a).tendsto_cofinite
 
-variable [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
+/-- A family of null sequences `d a`, one for each residue class `a` modulo `pʰ`, as the vector of
+`LA_h(E)` whose power series on the disc of `a` has coefficients `d a`. -/
+noncomputable def ofDiscs (d : ZMod (p ^ h) → ℕ → E) (hd : ∀ a, Tendsto (d a) cofinite (𝓝 0)) :
+    AnalyticStage p h E :=
+  ZeroAtInftyContinuousMap.uncurry <| ZeroAtInftyContinuousMap.mkOfDiscrete
+    (fun a ↦ ZeroAtInftyContinuousMap.mkOfDiscrete (d a) (hd a)) (by simp [cofinite_eq_bot])
 
-/-- The monomial `wⁿ • e` on the disc of `a`, extended by zero, as a function of `(a, w)`. -/
-private noncomputable def discTerm (i : ZMod (p ^ h) × ℕ) (e : E) :
-    C(ZMod (p ^ h) × ℤ_[p], E) where
-  toFun y := if y.1 = i.1 then y.2 ^ i.2 • e else 0
-  continuous_toFun := continuous_prod_of_discrete_left.mpr fun b ↦ by
-    by_cases hb : b = i.1
-    · simp only [hb, ite_true]
-      fun_prop
-    · simp only [hb, ite_false]
-      fun_prop
+/-- The coefficients of `ofDiscs d hd` on the disc of `a` are `d a`. -/
+@[simp]
+theorem ofDiscs_apply (d : ZMod (p ^ h) → ℕ → E) (hd : ∀ a, Tendsto (d a) cofinite (𝓝 0))
+    (a : ZMod (p ^ h)) (n : ℕ) : ofDiscs d hd (a, n) = d a n := by
+  simp [ofDiscs, ZeroAtInftyContinuousMap.coe_mkOfDiscrete]
 
-private theorem norm_discTerm_le (i : ZMod (p ^ h) × ℕ) (e : E) : ‖discTerm i e‖ ≤ ‖e‖ :=
-  (ContinuousMap.norm_le _ (norm_nonneg e)).mpr fun y ↦ by
-    simp only [discTerm, ContinuousMap.coe_mk]
-    split_ifs
-    · exact PadicInt.norm_smul_le_norm _ e
-    · simp
-
-variable [IsUltrametricDist E] [CompleteSpace E]
+variable [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E]
 
 /-- The power series of a vector in `LA_h(E)` on a single disc converges at every point of
 `ℤ_p`, and more generally against any `ℤ_p`-valued weights. -/
@@ -182,68 +293,38 @@ theorem summable_smul_apply (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (r : �
   summable_smul_of_tendsto_of_norm_le_one (tendsto_apply_mk c a) fun n ↦
     PadicInt.norm_le_one (r n)
 
+variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
+
 /-- The family of power series with coefficient vector `c`, as a continuous function of the
 disc label and the disc coordinate. -/
-private noncomputable def discSeries (c : AnalyticStage p h E) : C(ZMod (p ^ h) × ℤ_[p], E) :=
-  ∑' i, discTerm i (c i)
-
-private theorem summable_discTerm (c : AnalyticStage p h E) :
-    Summable fun i ↦ discTerm i (c i) :=
-  NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
-    squeeze_zero_norm (fun i ↦ norm_discTerm_le i (c i))
-      (tendsto_zero_iff_norm_tendsto_zero.mp c.tendsto_cofinite)
+private noncomputable abbrev discSeries :
+    AnalyticStage p h E →L[S] C(ZMod (p ^ h) × ℤ_[p], E) :=
+  restrictedSeriesEval S fun n ↦ ContinuousMap.id ℤ_[p] ^ n
 
 private theorem hasSum_discSeries_apply (c : AnalyticStage p h E) (y : ZMod (p ^ h) × ℤ_[p]) :
-    HasSum (fun n ↦ y.2 ^ n • c (y.1, n)) (discSeries c y) := by
-  have hsum : HasSum (fun i ↦ discTerm i (c i) y) (discSeries c y) := by
-    simpa [discSeries] using (summable_discTerm c).hasSum.mapL (ContinuousMap.evalCLM ℤ_[p] y)
-  have hinj : Function.Injective fun n : ℕ ↦ (y.1, n) := fun _ _ hn ↦ (Prod.ext_iff.1 hn).2
-  refine ((hinj.hasSum_iff fun i hi ↦ ?_).mpr hsum).congr_fun ?_
-  · have hne : y.1 ≠ i.1 := fun he ↦ hi ⟨i.2, by simp [he]⟩
-    simp [discTerm, hne]
-  · intro n
-    simp [discTerm]
+    HasSum (fun n ↦ y.2 ^ n • c (y.1, n)) (discSeries S c y) := by
+  simpa using hasSum_restrictedSeriesEval_apply S (fun n ↦ ContinuousMap.id ℤ_[p] ^ n) c y.1 y.2
 
-omit [CompleteSpace E] in
-private theorem norm_discSeries_le (c : AnalyticStage p h E) : ‖discSeries c‖ ≤ ‖c‖ :=
-  IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (norm_nonneg c) fun i ↦
-    (norm_discTerm_le i (c i)).trans (c.norm_coe_le_norm i)
-
-omit [CompleteSpace E] in
 private theorem norm_discSeries_comp_le (c : AnalyticStage p h E) :
-    ‖(discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap‖ ≤
-      ‖c‖ :=
+    ‖(discSeries S c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap‖ ≤ ‖c‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg c)).mpr fun _ ↦
-    ((discSeries c).norm_coe_le_norm _).trans (norm_discSeries_le c)
-
-variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
+    ((discSeries S c).norm_coe_le_norm _).trans (norm_restrictedSeriesEval_le S _ c)
 
 /-- Evaluation of the analytic stage `LA_h(E)`: the coefficient vector `c` defines the continuous
 function equal to `∑ₙ wⁿ • c(a, n)` on the disc `a + pʰℤ_p`, where `w = (x - a.val) / pʰ`. It is
 linear over every scalar ring `S` acting on `E` compatibly with `ℤ_p`. -/
 noncomputable def eval : AnalyticStage p h E →L[S] C(ℤ_[p], E) :=
   let L : AnalyticStage p h E →ₗ[S] C(ℤ_[p], E) :=
-    { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap
-      map_add' c d := by
-        ext x
-        simp only [ContinuousMap.comp_apply, ContinuousMap.add_apply,
-          FunLike.coe_add, Pi.add_apply, smul_add,
-          (hasSum_discSeries_apply _ _).tsum_eq.symm]
-        exact (hasSum_discSeries_apply c _).summable.tsum_add
-          (hasSum_discSeries_apply d _).summable
-      map_smul' s c := by
-        ext x
-        simp only [ContinuousMap.comp_apply, ContinuousMap.smul_apply, RingHom.id_apply,
-          FunLike.coe_smul, Pi.smul_apply,
-          (hasSum_discSeries_apply _ _).tsum_eq.symm, smul_comm _ s]
-        exact (hasSum_discSeries_apply c _).summable.tsum_const_smul s }
+    { toFun c := (discSeries S c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap
+      map_add' c d := by rw [map_add, ContinuousMap.add_comp]
+      map_smul' s c := by rw [map_smul, ContinuousMap.smul_comp, RingHom.id_apply] }
   { L with
     cont := AddMonoidHomClass.continuous_of_bound L 1 fun c ↦ by
       rw [one_mul]
-      exact norm_discSeries_comp_le c }
+      exact norm_discSeries_comp_le S c }
 
 private theorem eval_apply_eq_discSeries (c : AnalyticStage p h E) (x : ℤ_[p]) :
-    eval S c x = discSeries c ((PadicInt.discHomeomorph p h).symm x) :=
+    eval S c x = discSeries S c ((PadicInt.discHomeomorph p h).symm x) :=
   (rfl)
 
 /-- The value of the evaluation at `x` is the power series of the disc of `x` at the disc
@@ -252,7 +333,7 @@ theorem hasSum_eval_apply (c : AnalyticStage p h E) (x : ℤ_[p]) :
     HasSum (fun n ↦ ((PadicInt.discHomeomorph p h).symm x).2 ^ n •
       c (PadicInt.toZModPow h x, n)) (eval S c x) := by
   simpa only [eval_apply_eq_discSeries, PadicInt.fst_discHomeomorph_symm] using
-    hasSum_discSeries_apply c ((PadicInt.discHomeomorph p h).symm x)
+    hasSum_discSeries_apply S c ((PadicInt.discHomeomorph p h).symm x)
 
 /-- The evaluation of `c` at `x` is the sum of the power series of the disc of `x` at the disc
 coordinate of `x`. -/
@@ -267,7 +348,14 @@ theorem hasSum_eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^
     (w : ℤ_[p]) :
     HasSum (fun n ↦ w ^ n • c (a, n)) (eval S c ((a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * w)) := by
   simpa only [eval_apply_eq_discSeries, PadicInt.discHomeomorph_symm_natCast_val_add_mul] using
-    hasSum_discSeries_apply c (a, w)
+    hasSum_discSeries_apply S c (a, w)
+
+/-- On the stage of level `0`, whose only disc is `ℤ_p` itself, the evaluation of `c` at `s` is
+the sum `∑ₙ sⁿ • c(0, n)`. -/
+theorem hasSum_eval_zero (c : AnalyticStage p 0 E) (s : ℤ_[p]) :
+    HasSum (fun n ↦ s ^ n • c (0, n)) (eval S c s) := by
+  simpa only [ZMod.val_zero, Nat.cast_zero, pow_zero, one_mul, zero_add] using
+    hasSum_eval_natCast_val_add_mul S c 0 s
 
 /-- On the disc of `a`, the evaluation of `c` at `a.val + pʰ w` is `∑' n, wⁿ • c(a, n)`. -/
 theorem eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (w : ℤ_[p]) :
@@ -276,7 +364,7 @@ theorem eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (w
 
 /-- Evaluation does not increase norms. -/
 theorem norm_eval_le (c : AnalyticStage p h E) : ‖eval S c‖ ≤ ‖c‖ :=
-  norm_discSeries_comp_le c
+  norm_discSeries_comp_le S c
 
 /-- Evaluation has operator norm at most `1`. -/
 theorem opNorm_eval_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -920,6 +1008,109 @@ theorem transitionLE_indicatorCLM (hhk : h ≤ k) (U : Set (ZMod (p ^ h)))
       ZMod.cast_cast_of_dvd (pow_dvd_pow p hhk) (pow_dvd_pow p k.le_succ)]
 
 end IndicatorCLM
+
+end AnalyticStage
+
+namespace AnalyticStage
+
+/-! ### Products of coefficient vectors -/
+
+section SMulLeft
+
+variable {h : ℕ} {R E : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
+  [NormedAddCommGroup E] [IsUltrametricDist E] [CompleteSpace E] [Module R E] [IsBoundedSMul R E]
+
+/-- The coefficient of `wⁿ` in the product of the power series of `g` and of `c` on the disc
+of `a`. -/
+private noncomputable def smulLeftCoeff (g : AnalyticStage p h R) (c : AnalyticStage p h E)
+    (a : ZMod (p ^ h)) (n : ℕ) : E :=
+  ∑ ij ∈ Finset.antidiagonal n, g (a, ij.1) • c (a, ij.2)
+
+omit hp in
+/-- The Cauchy product of two null sequences in a complete ultrametric space is summable, hence
+null. -/
+private theorem tendsto_smulLeftCoeff (g : AnalyticStage p h R) (c : AnalyticStage p h E)
+    (a : ZMod (p ^ h)) : Tendsto (smulLeftCoeff g c a) cofinite (𝓝 0) :=
+  (Summable.sum_smul_antidiagonal_of_nonarchimedean
+    (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (tendsto_apply_mk g a))
+    (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (tendsto_apply_mk c a))
+    ).tendsto_cofinite_zero
+
+omit hp [IsUltrametricDist R] [CompleteSpace R] [CompleteSpace E] in
+private theorem norm_smulLeftCoeff_le (g : AnalyticStage p h R) (c : AnalyticStage p h E)
+    (a : ZMod (p ^ h)) (n : ℕ) : ‖smulLeftCoeff g c a n‖ ≤ ‖g‖ * ‖c‖ :=
+  IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun _ _ ↦
+    (norm_smul_le _ _).trans <| mul_le_mul (g.norm_coe_le_norm _) (c.norm_coe_le_norm _)
+      (norm_nonneg _) (norm_nonneg _)
+
+/-- The product of `g` and `c` as a vector of `LA_h(E)`, assembled disc by disc. -/
+private noncomputable def smulLeftVec (g : AnalyticStage p h R) (c : AnalyticStage p h E) :
+    AnalyticStage p h E :=
+  ofDiscs (smulLeftCoeff g c) (tendsto_smulLeftCoeff g c)
+
+private theorem smulLeftVec_apply (g : AnalyticStage p h R) (c : AnalyticStage p h E)
+    (i : ZMod (p ^ h) × ℕ) : smulLeftVec g c i = smulLeftCoeff g c i.1 i.2 :=
+  ofDiscs_apply _ _ i.1 i.2
+
+variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass R S E]
+
+/-- **Multiplication by a coefficient vector** `g ∈ LA_h(R)` on the analytic stage `LA_h(E)`: on
+the disc of `a`, the power series of `g • c` is the Cauchy product of those of `g` and `c`,
+with coefficients `∑_{i + j = n} g(a, i) • c(a, j)`. -/
+noncomputable def smulLeft (g : AnalyticStage p h R) :
+    AnalyticStage p h E →L[S] AnalyticStage p h E :=
+  let L : AnalyticStage p h E →ₗ[S] AnalyticStage p h E :=
+    { toFun := smulLeftVec g
+      map_add' c d := by
+        ext i
+        simp [smulLeftVec_apply, smulLeftCoeff, smul_add, Finset.sum_add_distrib]
+      map_smul' s c := by
+        ext i
+        simp [smulLeftVec_apply, smulLeftCoeff, smul_comm _ s, Finset.smul_sum] }
+  { L with
+    cont := AddMonoidHomClass.continuous_of_bound L ‖g‖ fun c ↦
+      (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun i ↦ by
+        simpa only [L, LinearMap.coe_mk, AddHom.coe_mk, smulLeftVec_apply] using
+          norm_smulLeftCoeff_le g c i.1 i.2 }
+
+/-- The coefficients of `g • c` on the disc of `a` are the Cauchy products of those of `g` and
+`c`. -/
+@[simp]
+theorem smulLeft_apply (g : AnalyticStage p h R) (c : AnalyticStage p h E) (a : ZMod (p ^ h))
+    (n : ℕ) :
+    smulLeft S g c (a, n) = ∑ ij ∈ Finset.antidiagonal n, g (a, ij.1) • c (a, ij.2) :=
+  smulLeftVec_apply g c (a, n)
+
+/-- Multiplication by `g` scales norms by at most `‖g‖`. -/
+theorem norm_smulLeft_le (g : AnalyticStage p h R) (c : AnalyticStage p h E) :
+    ‖smulLeft S g c‖ ≤ ‖g‖ * ‖c‖ :=
+  (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun i ↦
+    smulLeft_apply S g c i.1 i.2 ▸ norm_smulLeftCoeff_le g c i.1 i.2
+
+/-- Multiplication by `g` has operator norm at most `‖g‖`. -/
+theorem opNorm_smulLeft_le {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass R 𝕜 E] (g : AnalyticStage p h R) :
+    ‖smulLeft (E := E) 𝕜 g‖ ≤ ‖g‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) (norm_smulLeft_le 𝕜 g)
+
+/-- **The product of coefficient vectors evaluates to the product of their evaluations.** -/
+@[simp]
+theorem eval_smulLeft [Module ℤ_[p] R] [IsBoundedSMul ℤ_[p] R] [Module ℤ_[p] E]
+    [IsBoundedSMul ℤ_[p] E] [SMulCommClass ℤ_[p] S E] [IsScalarTower ℤ_[p] R E]
+    [SMulCommClass ℤ_[p] R E] (g : AnalyticStage p h R) (c : AnalyticStage p h E) (x : ℤ_[p]) :
+    eval S (smulLeft S g c) x = eval ℤ_[p] g x • eval S c x := by
+  obtain ⟨⟨a, w⟩, rfl⟩ := (PadicInt.discHomeomorph p h).surjective x
+  rw [PadicInt.discHomeomorph_apply]
+  -- Both sides are the sums of the Cauchy product of the two power series at `w`.
+  refine (hasSum_eval_natCast_val_add_mul S (smulLeft S g c) a w).unique <|
+    ((hasSum_eval_natCast_val_add_mul ℤ_[p] g a w).sum_smul_antidiagonal_of_nonarchimedean
+      (hasSum_eval_natCast_val_add_mul S c a w)).congr_fun fun n ↦ ?_
+  rw [smulLeft_apply, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ij hij ↦ ?_
+  rw [← Finset.mem_antidiagonal.mp hij, pow_add, smul_assoc, ← smul_comm _ (g (a, ij.1)),
+    smul_smul]
+
+end SMulLeft
 
 end AnalyticStage
 

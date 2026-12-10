@@ -134,6 +134,20 @@ theorem toFilterGerm_germ {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) {U : Opens 
   rw [toFilterGerm, ← CommRingCat.comp_apply, germ_toFilterGermHom]
   exact coe_extend_eq I X hx hl f g hfg
 
+/-- Scalars act on the holomorphic stalk through constant germs. -/
+instance (x : X) : Algebra ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
+  (((holomorphicStructureSheaf I X).presheaf.germ ⊤ x trivial).hom.comp
+    (algebraMap ℂ _)).toAlgebra
+
+/-- The function germ underlying a scalar in the holomorphic stalk is constant. -/
+@[simp]
+theorem toFilterGerm_algebraMap_stalk {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) (c : ℂ) :
+    toFilterGerm I X x l hl (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) c) =
+      Germ.const c := by
+  rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Germ.const]
+  exact toFilterGerm_germ hl (U := ⊤) trivial (algebraMap ℂ _ c) (fun _ ↦ c)
+    (algebraMap_apply (op ⊤) c)
+
 /-- The holomorphic germ at `x` of a function which is complex analytic on all of `X`. -/
 def germOfContMDiff (f : X → ℂ) (hf : ContMDiff I 𝓘(ℂ) ω f) (x : X) :
     (holomorphicStructureSheaf I X).presheaf.stalk x :=

@@ -15,6 +15,7 @@ import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteProduct
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -39,7 +40,9 @@ nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm
 (`MeasureTheory.MemLp.lintegral_ofReal_rpow_eq_ofReal_integral`,
 `MeasureTheory.MemLp.eLpNorm_rpow_eq_ofReal_integral`), converting `eLpNorm` bounds between almost
 everywhere nonnegative functions into Bochner `p`-th moment inequalities
-(`MeasureTheory.integral_rpow_le_mul_integral_rpow_of_eLpNorm_le`). Membership of the identity in
+(`MeasureTheory.integral_rpow_le_mul_integral_rpow_of_eLpNorm_le`). Without a sign condition, the
+`L¹` seminorm of an integrable function is `ENNReal.ofReal` of the integral of its norm
+(`MeasureTheory.Integrable.eLpNorm_one_eq_ofReal_integral_norm`). Membership of the identity in
 `Lᵖ` gives integrability of its norm power even on a seminormed group. For a positive real order
 `r`, an almost everywhere strongly measurable function lies in `Lʳ` exactly when the `r`-th power
 of its norm is integrable (`TauCeti.memLp_ofReal_iff_integrable_norm_rpow`); on the real line this
@@ -51,7 +54,9 @@ By Hölder's inequality, a finite product of functions, the `i`th in `L^(p i)`, 
 `∑ i, (p i)⁻¹ = 1` (`TauCeti.integrable_fun_prod_of_memLp`); in particular a product of `k`
 functions in `Lᵏ` is integrable when `k ≠ 0`
 (`TauCeti.integrable_fun_prod_of_memLp_card_of_nonempty`), and on a finite measure space for
-every `k` (`TauCeti.integrable_fun_prod_of_memLp_card`). Against a finite measure, every power of
+every `k` (`TauCeti.integrable_fun_prod_of_memLp_card`). In the same situation, the integral of
+the product of the norms is at most the product of the `L^(p i)` norms
+(`TauCeti.integral_prod_norm_le_prod_eLpNorm`). Against a finite measure, every power of
 an almost everywhere strongly measurable, almost everywhere bounded function into a normed ring is
 integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite measure on `ℝ`
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
@@ -75,13 +80,20 @@ nonnegative weight, the positive part of a function inherits integrability from 
 weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
 measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 (`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+For a countable family of a.e. strongly measurable functions whose norm supremum `⨆ i, ‖f i‖ₑ`
+has finite lower integral, the real supremum is an integrable majorant
+(`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
+(`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
 unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
 An almost everywhere measurable real variable lies in `L²` if and only if its extended second
-moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`).
+moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`). An almost everywhere
+measurable extended-real function sandwiched almost everywhere between coercions of two
+integrable real functions has integrable `.toReal`
+(`AEMeasurable.integrable_ereal_toReal_of_le_of_le`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -261,6 +273,12 @@ theorem MemLp.eLpNorm_rpow_eq_ofReal_integral {X : Type*} {_ : MeasurableSpace X
   rw [Pi.zero_apply] at hy
   rw [Real.eNorm_eq_ofReal hy]
 
+/-- The `L¹` seminorm of an integrable function is `ENNReal.ofReal` of the integral of its norm. -/
+theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
+
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
 separate `MemLp` or measurability hypothesis on `u` is needed. -/
@@ -291,6 +309,26 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
   (hf.norm.const_mul K).mono' (hg.smul hf.1)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
+/-- For a countable family of a.e. strongly measurable functions whose norm supremum
+`⨆ i, ‖f i‖ₑ` has finite lower integral, the real supremum `(⨆ i, ‖f i‖ₑ).toReal` is
+integrable. -/
+theorem integrable_toReal_iSup_eNorm {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Countable ι] [NormedAddCommGroup E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hmax : ∫⁻ x, ⨆ i, ‖f i x‖ₑ ∂μ ≠ ∞) :
+    Integrable (fun x ↦ (⨆ i, ‖f i x‖ₑ).toReal) μ :=
+  integrable_toReal_of_lintegral_ne_top (AEMeasurable.iSup fun i ↦ (hf i).eNorm) hmax
+
+/-- For a countable family of a.e. strongly measurable functions whose norm supremum
+`⨆ i, ‖f i‖ₑ` has finite lower integral, each `‖f i‖` is bounded almost everywhere by the real
+supremum `(⨆ j, ‖f j‖ₑ).toReal`. -/
+theorem ae_norm_le_toReal_iSup_eNorm {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Countable ι] [NormedAddCommGroup E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hmax : ∫⁻ x, ⨆ i, ‖f i x‖ₑ ∂μ ≠ ∞) (i : ι) :
+    ∀ᵐ x ∂μ, ‖f i x‖ ≤ (⨆ j, ‖f j x‖ₑ).toReal := by
+  filter_upwards [ae_lt_top' (AEMeasurable.iSup fun j ↦ (hf j).eNorm) hmax] with x hx
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hx.ne (le_iSup (fun j ↦ ‖f j x‖ₑ) i)
+
 /-- The reciprocal of a density is integrable under the changed measure when the
 original measure is finite, even if the changed measure is infinite. Zero and infinite
 density values give reciprocal zero by totalization. No lower bound is required. -/
@@ -303,6 +341,21 @@ theorem _root_.AEMeasurable.integrable_inv_toReal_withDensity {Ω : Type*} {mΩ 
     hw.fun_inv.mono_ac (withDensity_absolutelyContinuous μ w)
   simpa only [ENNReal.toReal_inv] using
     integrable_toReal_of_lintegral_ne_top hi (hle.trans_lt (measure_lt_top μ _)).ne
+
+/-- An almost everywhere measurable `EReal`-valued function sandwiched almost everywhere between
+coercions of two integrable real functions has integrable `.toReal`. -/
+theorem _root_.AEMeasurable.integrable_ereal_toReal_of_le_of_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {u v : Ω → ℝ} {g : Ω → EReal} (hg : AEMeasurable g μ)
+    (hu : Integrable u μ) (hv : Integrable v μ)
+    (hgu : ∀ᵐ x ∂μ, (u x : EReal) ≤ g x) (hgv : ∀ᵐ x ∂μ, g x ≤ (v x : EReal)) :
+    Integrable (fun x ↦ (g x).toReal) μ := by
+  refine integrable_of_le_of_le hg.ereal_toReal.aestronglyMeasurable ?_ ?_ hu hv
+  · filter_upwards [hgu, hgv] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      (hl.trans (EReal.le_coe_toReal (lt_of_le_of_lt ht (EReal.coe_lt_top _)).ne))
+  · filter_upwards [hgu, hgv] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      ((EReal.coe_toReal_le (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne').trans ht)
 
 /-- An integrable function vanishing almost everywhere outside a set stays integrable when an
 operator-valued function bounded on that set is applied to it. -/
@@ -494,6 +547,25 @@ theorem integrable_fun_prod_of_memLp {X ι 𝕜 : Type*} [MeasurableSpace X] [No
   have h := MemLp.fun_prod hf
   rw [hp, inv_one] at h
   exact memLp_one_iff_integrable.1 h
+
+/-- **Hölder's inequality** for finite products, as a bound on an integral: if the `i`th function
+lies in `L^(p i)` and the reciprocal exponents sum to `1`, then the integral of the product of the
+norms is at most the product of the `L^(p i)` norms. -/
+theorem integral_prod_norm_le_prod_eLpNorm {X ι E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {μ : Measure X} {f : ι → X → E} {p : ι → ENNReal} {s : Finset ι}
+    (hf : ∀ i ∈ s, MemLp (f i) (p i) μ) (hp : ∑ i ∈ s, (p i)⁻¹ = 1) :
+    ∫ x, ∏ i ∈ s, ‖f i x‖ ∂μ ≤ ∏ i ∈ s, (eLpNorm (f i) (p i) μ).toReal := by
+  have hn (i : ι) (hi : i ∈ s) : MemLp (fun x ↦ ‖f i x‖) (p i) μ := (hf i hi).norm
+  have hint := integrable_fun_prod_of_memLp hn hp
+  -- Hölder's inequality in `eLpNorm` form for the real functions `‖f i‖`, at output exponent `1`.
+  have h := eLpNorm_prod_le μ (fun i x ↦ ‖f i x‖) p s
+    (fun i hi ↦ (hn i hi).aestronglyMeasurable) (r := 1) (by rw [hp, inv_one])
+  rw [Finset.prod_fn, MeasureTheory.Integrable.eLpNorm_one_eq_ofReal_integral_norm hint] at h
+  simp_rw [Real.norm_eq_abs, Finset.abs_prod, abs_norm] at h
+  rw [← ENNReal.toReal_prod]
+  refine (ENNReal.ofReal_le_iff_le_toReal ?_).1 (h.trans_eq ?_)
+  · exact ENNReal.prod_ne_top fun i hi ↦ (hf i hi).eLpNorm_ne_top
+  · exact Finset.prod_congr rfl fun i hi ↦ eLpNorm_norm _ (hf i hi).aestronglyMeasurable
 
 /-- A product of functions indexed by a nonempty finset `s` is integrable when every factor lies
 in `L^(s.card)`, for any measure. -/

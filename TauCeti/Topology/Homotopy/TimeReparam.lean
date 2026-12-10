@@ -13,12 +13,19 @@ public import Mathlib.Topology.Homotopy.Basic
 For a homotopy `F` from `f₀` to `f₁` and a continuous self-map `r` of the unit interval fixing `0`
 and `1`, the map `(s, x) ↦ F (r s, x)` is again a homotopy from `f₀` to `f₁`: it passes through
 the same maps as `F`, at the times prescribed by `r`. It keeps every property that the maps of `F`
-have, so it is also a homotopy with that property.
+have, so it is also a homotopy with that property. Comparing two homotopies with the same ends, as
+for a reparametrization, only needs their maps at the times strictly between `0` and `1`
+(`ContinuousMap.HomotopyWith.ext_of_mem_Ioo`).
 
 ## Main definitions
 
 * `ContinuousMap.Homotopy.reparamTime`: the homotopy `F` with its time reparametrized by `r`.
 * `ContinuousMap.HomotopyWith.reparamTime`: the same for homotopies through maps with a property.
+
+## Main results
+
+* `ContinuousMap.HomotopyWith.ext_of_mem_Ioo`: a homotopy is determined by its maps at the times
+  in `(0, 1)`.
 -/
 
 public section
@@ -78,6 +85,17 @@ theorem reparamTime_id (F : HomotopyWith f₀ f₁ P) :
     F.reparamTime id continuous_id rfl rfl = F := by
   ext
   simp
+
+/-- **A homotopy is determined by its maps at the times `r ∈ (0, 1)`**, since its maps at the
+times `0` and `1` are its ends. -/
+theorem ext_of_mem_Ioo {F G : HomotopyWith f₀ f₁ P}
+    (h : ∀ (r : I) (x : X), (r : ℝ) ∈ Set.Ioo 0 1 → F (r, x) = G (r, x)) : F = G := by
+  ext ⟨r, x⟩
+  rcases eq_or_ne r 0 with rfl | hr₀
+  · simp
+  rcases eq_or_ne r 1 with rfl | hr₁
+  · simp
+  exact h r x ⟨unitInterval.pos_iff_ne_zero.2 hr₀, unitInterval.lt_one_iff_ne_one.2 hr₁⟩
 
 end HomotopyWith
 

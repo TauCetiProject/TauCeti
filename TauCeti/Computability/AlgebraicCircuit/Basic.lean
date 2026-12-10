@@ -333,6 +333,11 @@ theorem IsProjEntry.totalDegree_le {p : MvPolynomial V R} (hp : IsProjEntry p) :
   · exact totalDegree_X_le v
   · simp
 
+/-- Renaming the variables keeps a projection entry. -/
+theorem IsProjEntry.rename {p : MvPolynomial V R} (hp : IsProjEntry p) (e : V → W) :
+    IsProjEntry (rename e p) := by
+  rcases hp with ⟨v, rfl⟩ | ⟨a, rfl⟩ <;> simp
+
 end IsProjEntry
 
 section Computes

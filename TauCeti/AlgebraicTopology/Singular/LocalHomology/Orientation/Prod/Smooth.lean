@@ -45,7 +45,10 @@ has fundamental class `(-1) ^ n [ℝ / pℤ] × [Y]`
 fundamental class `[ℝ / pℤ] × [Y]`. This is the orientation of the product four-manifolds
 `S¹ × Y` on which Seiberg–Witten invariants are compared with counts of closed orbits, so cup
 products and Poincaré pairings evaluated on the cross product `[ℝ / pℤ] × [Y]` are those of the
-smooth orientation.
+smooth orientation. For `Y` the circle `ℝ / qℤ`, `n = 0` and `[Y] = -[ℝ / qℤ]`, so the torus
+`ℝ / pℤ × ℝ / qℤ`, oriented by the product of the positive orientations of its circles, has
+fundamental class `-([ℝ / pℤ] × [ℝ / qℤ])`
+(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`).
 
 ## Main results
 
@@ -58,6 +61,8 @@ smooth orientation.
   fundamental class of a product orientation.
 * `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod`: the fundamental class
   of `ℝ / pℤ × Y`.
+* `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`: the
+  fundamental class of the torus `ℝ / pℤ × ℝ / qℤ`.
 
 ## References
 
@@ -228,5 +233,25 @@ theorem intFundamentalClass_toHomologicalOrientation_orientation_prod (hE' : fin
   have hk : (-1 : ℤ) ^ ((0 + 1) * (n + 1)) = -(-1) ^ n := by
     rw [zero_add, one_mul, pow_succ, mul_neg_one]
   rw [hk, neg_zsmul, zsmul_neg, neg_neg]
+
+/-- **The fundamental class of the parameter torus.** For positive periods `p` and `q`, the torus
+`ℝ / pℤ × ℝ / qℤ`, oriented by the product of the positive orientations of its circles, has
+integral fundamental class `-([ℝ / pℤ] × [ℝ / qℤ])`, minus the ordered cross product
+`TauCeti.addCircleProdFundamentalClass` of the circuit classes. -/
+theorem intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation (q : ℝ)
+    [Fact (0 < q)] [ChartedSpace (ℝ × ℝ) (AddCircle p × AddCircle q)]
+    (h : finrank ℝ (ℝ × ℝ) = 1 + 1) :
+    (((AddCircle.orientation p).prod (AddCircle.orientation q)).toHomologicalOrientation
+        h).intFundamentalClass h =
+      -addCircleProdFundamentalClass p q := by
+  -- `[ℝ / pℤ × ℝ / qℤ] = [ℝ / pℤ] × (-[ℝ / qℤ]) = -([ℝ / pℤ] × [ℝ / qℤ])`.
+  have h' := intFundamentalClass_toHomologicalOrientation_orientation_prod p (n := 0) (by simp)
+    (AddCircle.orientation q) h
+  rw [intFundamentalClass_toHomologicalOrientation_orientation, pow_zero, one_smul, map_neg]
+    at h'
+  rw [addCircleProdFundamentalClass_def]
+  -- `h'` is stated in the degrees `0 + 1` and `0 + 1 + (0 + 1)` of the product lemma, which are
+  -- `1` and `2` by evaluation.
+  exact h'
 
 end AddCircle
