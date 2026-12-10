@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
 public import Mathlib.Data.Finset.Sort
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
 
 /-!
 # Simultaneous signed wall crossings
@@ -37,7 +38,7 @@ public section
 
 noncomputable section
 
-open Set
+open Set Filter Topology
 
 namespace TauCeti.WallComplement
 
@@ -256,6 +257,33 @@ theorem segmentCrossingEvents_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x
   apply List.map_congr_left
   intro t _
   exact signedCrossingEvent_smul ν r hr x y t
+
+/-- A simultaneous crossing event can be isolated on a short admissible segment
+through the same point in the same direction. Adapted from
+[Mei's LocalCrossing](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Geometry/Convex/Polyhedron/Path/LocalCrossing.lean)
+(Apache-2.0, copyright 2026 Mei contributors). -/
+theorem exists_segmentCrossingEvents_eq_singleton [FiniteDimensional ℝ V]
+    (hclosed : ∀ i, IsClosed (W i)) (e : x ⟶ y) {t : ℝ} (ht : t ∈ orderedCrossingTimes e) :
+    ∃ (x' y' : WallComplement W) (e' : x' ⟶ y'),
+      segmentCrossingEvents ν e' = [signedCrossingEvent ν x y t] := by
+  have htI : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self (mem_Ioo_of_mem_orderedCrossingTimes e ht)
+  obtain ⟨a, ⟨x', y', e', hx', hy', hcross⟩, ha⟩ := ((eventually_exists_crossings_midpoint hclosed
+    (e.down.regular t htI) fun j hj => e.down.transverse j ⟨t, htI, hj⟩).and
+      self_mem_nhdsWithin).exists
+  have ha : (0 : ℝ) < 2 * a := mul_pos two_pos ha
+  obtain ⟨i, hi⟩ := (mem_orderedCrossingTimes e t).mp ht
+  have htimes : orderedCrossingTimes e' = [1 / 2] := by
+    apply (pairwise_orderedCrossingTimes e').eq_of_mem_iff (by simp)
+    intro s
+    simp only [mem_orderedCrossingTimes, hcross, List.mem_singleton]
+    exact ⟨fun ⟨_, _, hs⟩ => hs, fun hs => ⟨i, ((mem_crossings x y i t).mp hi).2, hs⟩⟩
+  have hd : y'.val - x'.val = (2 * a) • (y.val - x.val) := by rw [hx', hy']; module
+  refine ⟨x', y', e', ?_⟩
+  rw [segmentCrossingEvents_def, htimes, List.map_singleton]
+  congr 1
+  ext ⟨j, s⟩
+  simp only [mem_signedCrossingEvent, hcross, mem_crossings, hd, map_smul, smul_eq_mul,
+    crossingExponent, mul_pos_iff_of_pos_left ha, htI, true_and, and_true]
 
 end TauCeti.WallComplement
 
