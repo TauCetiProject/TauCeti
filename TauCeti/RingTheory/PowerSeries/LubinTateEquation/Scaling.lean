@@ -14,10 +14,13 @@ import TauCeti.RingTheory.PowerSeries.SubringCoeff
 # Scaling a parameter in a Lubin–Tate equation
 
 Suppose `T(π z) = F(T(z))`, where `T = z + ⋯` and the integral series `F` starts with
-`π X + b X^q`, followed by terms of degree at least `2q - 1`. Scaling by `c` with
-`b c^(q - 1) = -π` puts `T(c z)/c` into an integral functional equation that reduces to
-`Y - Y^q = z` modulo `π`. If `q` is a power of a prime divisible by `π` in the coefficient
-ring, the resulting series modulo `π` is `∑ⱼ z^(q^j)`.
+`π X + b X^q`, followed by terms of degree at least `2q - 1`. Over a local coefficient ring,
+if `b` is a unit and `π` is a nonunit acting regularly on the ambient ring, scaling by `c`
+with `b c^(q - 1) = -π` yields an integral series `Y` with zero constant term such that
+`T(c z) = c Y` and `Y - Y^q ≡ z` modulo `π`. When `q > 1` is a power of a prime divisible by
+`π`, `PowerSeries.C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X` in `LubinTateEquation.Basic`
+then identifies `Y` modulo `π` with `sumXPowPow`, the series `∑ⱼ z^(q^j)`. The specialization
+in `TauCeti.NumberTheory.Padics.Complex.LubinTateParameter` uses this identification.
 
 This is the scaling in `New.CMLattice.exists_scaled_formalParam` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/CM/FormalGroup/FormalParameter.lean),

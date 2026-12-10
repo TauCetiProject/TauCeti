@@ -45,8 +45,11 @@ theorem exists_rescale_eq_and_C_dvd_sub_sumXPowPow {p : ℕ} [Fact p.Prime] {f :
     (n := p ^ f - 1) (by omega)
   have hb : ‖φ ↑b⁻¹‖ = 1 :=
     TauCeti.norm_map_eq_one_of_isUnit (φ := φ)
-      (fun x ↦ PadicComplexInt.mem_iff_norm_le_one.mp x.property) b⁻¹.isUnit
-  have hnorm : ‖z‖ ^ (p ^ f - 1) = ‖φ π‖ := by rw [← norm_pow, hz, norm_mul, norm_neg, hb, one_mul]
+      (fun x ↦ by
+        rw [ValuationSubring.algebraMap_apply]
+        exact PadicComplexInt.mem_iff_norm_le_one.mp x.property) b⁻¹.isUnit
+  have hnorm : ‖z‖ ^ (p ^ f - 1) = ‖(π : ℂ_[p])‖ := by
+    rw [← ValuationSubring.algebraMap_apply, ← norm_pow, hz, norm_mul, norm_neg, hb, one_mul]
   have hzint : z ∈ 𝓞_ℂ_[p] := PadicComplexInt.mem_iff_norm_le_one.mpr <|
     ((pow_lt_pow_iff_left₀ (norm_nonneg _) zero_le_one hk).mp (by rwa [hnorm, one_pow])).le
   let c : 𝓞_ℂ_[p] := ⟨z, hzint⟩
@@ -64,11 +67,13 @@ theorem exists_rescale_eq_and_C_dvd_sub_sumXPowPow {p : ℕ} [Fact p.Prime] {f :
     rintro rfl
     simp [zero_dvd_iff, (Fact.out : p.Prime).ne_zero] at hπp
   have hπreg : IsLeftRegular (φ π) :=
-    IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (fun h ↦ hπ₀ (Subtype.ext h))
+    IsLeftCancelMulZero.mul_left_cancel_of_ne_zero
+      ((map_ne_zero_iff φ (FaithfulSMul.algebraMap_injective _ _)).mpr hπ₀)
   have hkp : p ^ f - 1 + 1 = p ^ f := by omega
   obtain ⟨Y, hY, hY₀, _, hYπ⟩ := exists_map_eq_and_C_dvd_sub_pow_sub_X_of_rescale_eq
     hπm hπreg hc hT₀ hT₁ H (by simpa only [hkp, ValuationSubring.algebraMap_apply] using hT)
   rw [hkp] at hYπ
-  exact ⟨c, Y, hnorm, hY, C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp hf hY₀ hYπ⟩
+  refine ⟨c, Y, hnorm, ?_, C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp hf hY₀ hYπ⟩
+  simpa only [ValuationSubring.algebraMap_apply] using hY
 
 end PowerSeries
