@@ -104,7 +104,7 @@ variable [Fintype α] [DecidableEq α]
 
 /-- A permutation subgroup containing a cycle with full support acts transitively. -/
 theorem isPretransitive_of_isCycle_mem_of_support_eq_univ {G : Subgroup (Equiv.Perm α)}
-    {g : Equiv.Perm α} (hgc : g.IsCycle) (hg : g ∈ G) (hsupp : g.support = Finset.univ) :
+    {g : Equiv.Perm α} (hgc : g.IsCycle) (hg : g ∈ G) (hsupp : g.supportFinset = Finset.univ) :
     IsPretransitive G α := by
   have h := Equiv.Perm.isPretransitive_of_isCycle_mem hgc hg
   rw [hsupp, Finset.coe_univ, Set.compl_univ] at h
@@ -116,7 +116,7 @@ point is doubly transitive. -/
 theorem is_two_pretransitive_of_isCycle_mem_of_card_support_add_one_eq_card
     (G : Subgroup (Equiv.Perm α)) [IsPretransitive G α] {σ : Equiv.Perm α}
     (hσ : σ.IsCycle) (hσG : σ ∈ G)
-    (hcard : σ.support.card + 1 = Fintype.card α) :
+    (hcard : σ.supportFinset.card + 1 = Fintype.card α) :
     IsMultiplyPretransitive G α 2 :=
   is_two_pretransitive_of_isCycle_mem_of_existsUnique_fixedPoint G hσ hσG
     ((card_support_add_one_eq_card_iff_existsUnique_fixedPoint σ).mp hcard)
@@ -126,7 +126,7 @@ point is primitive. -/
 theorem isPreprimitive_of_isCycle_mem_of_card_support_add_one_eq_card
     (G : Subgroup (Equiv.Perm α)) [IsPretransitive G α] {σ : Equiv.Perm α}
     (hσ : σ.IsCycle) (hσG : σ ∈ G)
-    (hcard : σ.support.card + 1 = Fintype.card α) :
+    (hcard : σ.supportFinset.card + 1 = Fintype.card α) :
     IsPreprimitive G α :=
   isPreprimitive_of_isCycle_mem_of_existsUnique_fixedPoint G hσ hσG
     ((card_support_add_one_eq_card_iff_existsUnique_fixedPoint σ).mp hcard)

@@ -111,7 +111,7 @@ theorem one_lt_infinityPlace_pullback_X :
       ← IsScalarTower.algebraMap_apply F[X] W₂.CoordinateRing W₂.FunctionField]
     refine (u.map_add _ _).trans (max_le (hpoly a) ?_)
     rw [map_mul]
-    exact mul_le_one' (hpoly b) hy
+    exact mul_le_one (hpoly b) hy
   have hmem : ∀ c : W₂.CoordinateRing, φ.pullback c ∈ (infinityPlace W₁).integer := by
     intro c
     have h := hcr c

@@ -140,14 +140,16 @@ Cohen–Macaulay. H. Matsumura, *Commutative Ring Theory*, Corollary of Theorem 
 theorem isCohenMacaulay_localization_atPrime_of_flat (p : Ideal R) [p.IsPrime] (q : Ideal S)
     [q.IsPrime] [q.LiesOver p]
     (hp : IsCohenMacaulay (Localization.AtPrime p) (Localization.AtPrime p))
-    (hq : ∀ (Q : Ideal (p.Fiber S)) [Q.IsPrime], Q.comap includeRight = q →
+    (hq : ∀ (Q : Ideal (p.Fiber S)) [Q.IsPrime],
+      Q.comap (includeRight : S →ₐ[R] p.Fiber S) = q →
       IsCohenMacaulay (Localization.AtPrime Q) (Localization.AtPrime Q)) :
     IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q) := by
   -- `q` corresponds to a prime `Q` of the fibre over `p`.
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧ Q.comap includeRight = q :=
+  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧
+      Q.comap (includeRight : S →ₐ[R] p.Fiber S) = q :=
     ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R S p) ⟨q, ‹_›, ‹_›⟩).isPrime,
       congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _)⟩
-  set r := Q.comap (includeRight : S →ₐ[R] p.Fiber S)
+  set r := Q.comap ((includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S)
   let := Localization.AtPrime.algebraOfLiesOver p r
   have : IsLocalHom (algebraMap (Localization.AtPrime p) (Localization.AtPrime r)) :=
     Localization.isLocalHom_localRingHom _ _ _ _
@@ -224,10 +226,11 @@ theorem MvPolynomial.isCohenMacaulay_localization_atPrime {σ : Type v} [Finite 
   -- Reduce to the variables `Fin n`, so that the polynomial ring lies in the universe of `R`.
   obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin σ
   let e := (MvPolynomial.renameEquiv R f).toRingEquiv
+  let p := (q.comap (e.symm : MvPolynomial (Fin n) R →+* MvPolynomial σ R)).under R
   refine (Localization.localRingEquiv (q.comap e.symm) q e.symm rfl).isCohenMacaulay_self_iff.1 ?_
   exact isCohenMacaulay_localization_atPrime_of_flat (R := R) (S := MvPolynomial (Fin n) R)
-    ((q.comap e.symm).under R) _ (h _) fun _ _ _ ↦
-      have : IsRegularRing (((q.comap e.symm).under R).Fiber (MvPolynomial (Fin n) R)) :=
+    p _ (h _) fun _ _ _ ↦
+      have : IsRegularRing (p.Fiber (MvPolynomial (Fin n) R)) :=
         .of_ringEquiv (AlgEquiv.toRingEquiv
-          (MvPolynomial.algebraTensorAlgEquiv R ((q.comap e.symm).under R).ResidueField).symm)
+          (MvPolynomial.algebraTensorAlgEquiv R p.ResidueField).symm)
       TauCeti.IsRegularLocalRing.isCohenMacaulay

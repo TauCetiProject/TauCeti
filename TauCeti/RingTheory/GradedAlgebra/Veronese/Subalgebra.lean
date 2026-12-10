@@ -158,7 +158,7 @@ theorem iSup_veroneseGrading_eq_top : ⨆ k, veroneseGrading 𝒜 d k = ⊤ := b
     Subtype.val_injective
   simp only [Submodule.map_iSup, map_veroneseGrading, Submodule.map_top]
   ext x
-  simp [LinearMap.mem_range, mem_veronese]
+  simp [mem_veronese]
 
 /-- The degree-zero part of the Veronese subalgebra is the degree-zero part `𝒜 0` of `A`, as
 rings. -/
@@ -292,7 +292,8 @@ theorem irrelevant_le_map_veroneseMap [NeZero d] (f : 𝒜 →+*ᵍ ℬ)
     (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f) :
     HomogeneousIdeal.irrelevant (veroneseGrading ℬ d) ≤
       (HomogeneousIdeal.irrelevant (veroneseGrading 𝒜 d)).map (veroneseMap d f) := by
-  set J := (HomogeneousIdeal.irrelevant (veroneseGrading 𝒜 d)).toIdeal.map (veroneseMap d f)
+  set J := (HomogeneousIdeal.irrelevant (veroneseGrading 𝒜 d)).toIdeal.map
+    (veroneseMap d f : veronese 𝒜 d →+* veronese ℬ d)
   -- The components of degree `d k`, `k > 0`, of every element of `B` lie in `J`, by induction
   -- along the span of the image of `f` over `ℬ 0`.
   have key (b : B) (k : ℕ) (hk : 0 < k) :
@@ -305,7 +306,7 @@ theorem irrelevant_le_map_veroneseMap [NeZero d] (f : 𝒜 →+*ᵍ ℬ)
       have ha : (⟨decompose 𝒜 a (d * k), mem_veronese_of_mem (SetLike.coe_mem _)⟩ :
           veronese 𝒜 d) ∈ veroneseGrading 𝒜 d k :=
         mem_veroneseGrading.2 (SetLike.coe_mem _)
-      convert Ideal.mem_map_of_mem (veroneseMap d f)
+      convert Ideal.mem_map_of_mem (veroneseMap d f : veronese 𝒜 d →+* veronese ℬ d)
         (HomogeneousIdeal.mem_irrelevant_of_mem (veroneseGrading 𝒜 d) hk ha) using 1
       refine Subtype.ext ?_
       simp

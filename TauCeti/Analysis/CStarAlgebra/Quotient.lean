@@ -633,12 +633,12 @@ variable {F G A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 theorem norm_apply_le_norm_apply_of_ker_le {φ : F} {ψ : G}
     (h : TwoSidedIdeal.ker φ ≤ TwoSidedIdeal.ker ψ) (a : A) : ‖ψ a‖ ≤ ‖φ a‖ := by
   -- `ψ` factors contractively through `A ⧸ ker φ`, which `φ` embeds isometrically
-  let φ' : A →⋆ₙₐ[ℂ] B := ofClass φ
-  let q := TwoSidedIdeal.Quotient.liftStarAlgHom (TwoSidedIdeal.ker φ') (ofClass ψ) fun b hb =>
+  let φ' : A →⋆ₙₐ[ℂ] B := .ofClass φ
+  let q := TwoSidedIdeal.Quotient.liftStarAlgHom (TwoSidedIdeal.ker φ') (.ofClass ψ) fun b hb =>
     (TwoSidedIdeal.mem_ker ψ).1 (h hb)
   -- `ofClass φ` and `ofClass ψ` agree with `φ` and `ψ` definitionally
   calc ‖ψ a‖ = ‖q (TwoSidedIdeal.Quotient.mk _ a)‖ :=
-        congrArg norm (TwoSidedIdeal.Quotient.liftStarAlgHom_mk _ (ofClass ψ) _ a).symm
+        congrArg norm (TwoSidedIdeal.Quotient.liftStarAlgHom_mk _ (.ofClass ψ) _ a).symm
     _ ≤ ‖TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker φ') a‖ :=
         NonUnitalStarAlgHom.norm_apply_le q _
     _ = ‖φ a‖ := (φ'.isometry_quotientKerHom.norm_map_of_map_zero (map_zero _) _).symm.trans
@@ -651,7 +651,7 @@ theorem exists_mem_comap_norm_sub_lt (φ : F) (J : TwoSidedIdeal B) [IsClosed (J
     {x : B} (hx : x ∈ J) (a : A) {ε : ℝ} (hε : 0 < ε) :
     ∃ b ∈ J.comap φ, ‖a - b‖ < ‖φ a - x‖ + ε := by
   have : IsClosed (J.comap φ : Set A) := J.isClosed_comap (map_continuous φ) ‹_›
-  let χ := (TwoSidedIdeal.Quotient.mkStarAlgHom J).comp (ofClass φ)
+  let χ := (TwoSidedIdeal.Quotient.mkStarAlgHom J).comp (.ofClass φ)
   let ψ := TwoSidedIdeal.Quotient.mkStarAlgHom (J.comap φ)
   have hker : TwoSidedIdeal.ker χ ≤ TwoSidedIdeal.ker ψ := fun c hc => by
     rw [TwoSidedIdeal.mem_ker] at hc ⊢

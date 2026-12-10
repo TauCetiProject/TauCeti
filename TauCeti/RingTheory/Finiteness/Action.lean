@@ -43,7 +43,7 @@ of base-linear endomorphisms. -/
 noncomputable def quotientAnnihilatorEquivRangeLsmul :
     (S ⧸ annihilator S M) ≃ₐ[R] (Algebra.lsmul R R M (A := S)).range := by
   let f := Algebra.lsmul R R M (A := S)
-  have h : annihilator S M = RingHom.ker f := by
+  have h : annihilator S M = RingHom.ker (f : S →+* Module.End R M) := by
     ext s
     exact mem_annihilator.trans (LinearMap.ext_iff (f := f s) (g := 0)).symm
   exact (Ideal.quotientEquivAlgOfEq R h).trans (Ideal.quotientKerEquivRange f)

@@ -569,7 +569,7 @@ noncomputable def FrameAlgebra.baseChangeEquiv :
   (Algebra.TensorProduct.tensorQuotientEquiv T (⨂[R] _ : ι, S) T _).trans <|
     Ideal.quotientEquivAlg _ _ (PiTensorProduct.baseChangeAlgEquiv T fun _ ↦ S) <| by
       rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton, map_sub,
-        map_one, Algebra.TensorProduct.includeRight_apply, RingHom.coe_coe, map_sub, map_one,
+        map_one, Algebra.TensorProduct.includeRightRingHom_apply, RingHom.coe_coe, map_sub, map_one,
         baseChangeAlgEquiv_one_tmul_distinctIdempotent]
 
 variable {T ι}
@@ -794,7 +794,7 @@ private theorem toEmbeddingFun_surjective :
   simp [toEmbeddingFun_apply, e.injective]
 
 private theorem ker_toEmbeddingFun :
-    RingHom.ker (toEmbeddingFun R ι κ) =
+    RingHom.ker (toEmbeddingFun R ι κ : (⨂[R] _ : ι, (κ → R)) →+* (ι ↪ κ) → R) =
       Ideal.span {1 - distinctIdempotent R (κ → R) ι} := by
   classical
   refine le_antisymm (fun x hx ↦ Ideal.mem_span_singleton'.mpr ⟨x, ?_⟩) ?_
@@ -803,10 +803,12 @@ private theorem ker_toEmbeddingFun :
     rw [map_mul, map_sub, map_one, piScalarAlgEquiv_distinctIdempotent]
     by_cases hp : Function.Injective p
     · have := congrFun (RingHom.mem_ker.mp hx) ⟨p, hp⟩
-      rw [toEmbeddingFun_apply, Function.Embedding.coeFn_mk, Pi.zero_apply] at this
+      rw [RingHom.coe_coe, toEmbeddingFun_apply, Function.Embedding.coeFn_mk,
+        Pi.zero_apply] at this
       simp [hp, this]
     · simp [hp]
-  · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
+  · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker,
+      RingHom.coe_coe]
     ext e
     rw [map_sub, map_one, Pi.sub_apply, toEmbeddingFun_apply, piScalarAlgEquiv_distinctIdempotent]
     simp [e.injective]

@@ -62,7 +62,7 @@ noncomputable def idealSheafOfAffinePoints : X.IdealSheafData where
         rw [resₐ_toRingHom, CommRingCat.ofHom_hom]
         exact U.property.map_fromSpec (X.affineBasicOpen f).property
           (homOfLE (X.basicOpen_le f)).op)).symm
-    rw [← Ideal.map_coe, ← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
+    rw [← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
     exact hi
 
 private theorem comap_idealSheafOfAffinePoints_of_range_subset

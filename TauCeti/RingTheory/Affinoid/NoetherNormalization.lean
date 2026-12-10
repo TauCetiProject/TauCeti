@@ -62,7 +62,7 @@ private theorem exists_finite_map_of_not_injective {σ : Type*} [Finite σ]
   let Φ : Tate (Option σ) ≃ₐ[K] S := e.trans restrictedOptionEquiv
   let ψ := π.comp Φ.symm.toAlgHom
   let I : Ideal S := Ideal.span {Φ f}
-  have hI : I ≤ RingHom.ker ψ := by
+  have hI : I ≤ RingHom.ker (ψ : S →+* A) := by
     rw [Ideal.span_le, Set.singleton_subset_iff]
     exact RingHom.mem_ker.mpr (by simpa [ψ] using (RingHom.mem_ker.mp hf))
   let q : S ⧸ I →ₐ[K] A := Ideal.Quotient.liftₐ I ψ (fun a ha ↦ RingHom.mem_ker.mp (hI ha))

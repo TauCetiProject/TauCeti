@@ -58,10 +58,11 @@ private noncomputable def liftedQuotientHom [Algebra R B₀] [IsScalarTower R R�
     (hv : ∀ j, MvPolynomial.map (algebraMap R R₀) (v j) = P₀.relation j) :
     MvPolynomial ι R ⧸ Ideal.span (Set.range v) →ₐ[R] B₀ :=
   Ideal.Quotient.liftₐ (Ideal.span (Set.range v)) (MvPolynomial.aeval (R := R) P₀.val) fun p hp ↦ by
-    have hker : Ideal.span (Set.range v) ≤ RingHom.ker (MvPolynomial.aeval (R := R) P₀.val) := by
+    have hker : Ideal.span (Set.range v) ≤
+        RingHom.ker (MvPolynomial.aeval (R := R) P₀.val : MvPolynomial ι R →+* B₀) := by
       rw [Ideal.span_le]
       rintro _ ⟨j, rfl⟩
-      simp only [SetLike.mem_coe, RingHom.mem_ker]
+      simp only [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe]
       rw [← MvPolynomial.aeval_map_algebraMap R₀ P₀.val, hv, P₀.aeval_val_relation]
     exact hker hp
 
@@ -119,10 +120,10 @@ private noncomputable def liftedBaseChangeInv (P₀ : SubmersivePresentation R�
         MvPolynomial.map_X, g₀, MvPolynomial.aeval_X]
       rfl
     exact DFunLike.congr_fun hcomp p
-  have hkerB₀ : P₀.ker ≤ RingHom.ker g₀ := by
+  have hkerB₀ : P₀.ker ≤ RingHom.ker (g₀ : MvPolynomial ι R₀ →+* R₀ ⊗[R] A) := by
     rw [← P₀.span_range_relation_eq_ker, Ideal.span_le]
     rintro _ ⟨j, rfl⟩
-    simp only [SetLike.mem_coe, RingHom.mem_ker]
+    simp only [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe]
     rw [← hv j, hg₀_map,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)),
       map_zero, TensorProduct.tmul_zero]

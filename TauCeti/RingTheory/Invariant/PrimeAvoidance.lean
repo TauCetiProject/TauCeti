@@ -45,7 +45,7 @@ theorem exists_mem_forall_smul_notMem {G A : Type*} [Monoid G] [CommRing A]
     ∃ u ∈ I, ∀ g : G, g • u ∉ Q := by
   by_contra! h
   obtain ⟨_, ⟨g, rfl⟩, hg⟩ := (Ideal.subset_union_prime_finite hQ (f := id) Q Q
-    fun _ ⟨g, hg⟩ _ _ ↦ hg ▸ Ideal.comap_isPrime (MulSemiringAction.toRingHom G A g) Q).mp
+    fun _ ⟨g, hg⟩ _ _ ↦ hg ▸ Ideal.comap_isPrime Q (MulSemiringAction.toRingHom G A g)).mp
       fun u hu ↦ by
         obtain ⟨g, hg⟩ := h u hu
         exact Set.mem_biUnion (Set.mem_range_self g) hg

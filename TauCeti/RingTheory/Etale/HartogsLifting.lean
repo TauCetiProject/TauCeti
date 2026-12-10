@@ -124,11 +124,12 @@ private lemma existsUnique_lift_quotientMapₐ {x : A}
     [Algebra.FormallyEtale A (Localization.Away (algebraMap A C x))] {S : Type*} [CommRing S]
     [Algebra A S] (ι : R →ₐ[A] S) (hx : IsUnit (ι (algebraMap A R x))) {I : Ideal R}
     (hI : IsNilpotent I) (g : C →ₐ[A] R ⧸ I) :
-    ∃! f : C →ₐ[A] S, (Ideal.Quotient.mkₐ A (I.map ι)).comp f =
-      (Ideal.quotientMapₐ (I.map ι) ι Ideal.le_comap_map).comp g :=
-  existsUnique_lift_of_isUnit (algebraMap A C x) (I.map ι) (hI.map (Ideal.mapHom _)) _ (by
-    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply A S (S ⧸ _), ← ι.commutes]
-    exact hx.map _)
+    ∃! f : C →ₐ[A] S, (Ideal.Quotient.mkₐ A (I.map (ι : R →+* S))).comp f =
+      (Ideal.quotientMapₐ (I.map (ι : R →+* S)) ι Ideal.le_comap_map).comp g :=
+  existsUnique_lift_of_isUnit (algebraMap A C x) (I.map (ι : R →+* S))
+    (hI.map (Ideal.mapHom _)) _ (by
+      rw [AlgHom.commutes, IsScalarTower.algebraMap_apply A S (S ⧸ _), ← ι.commutes]
+      exact hx.map _)
 
 /-- The gluing step of `RingTheory.Sequence.IsWeaklyRegular.existsUnique_lift`: a lift `fa` of `g`
 over `D(a)` takes values in `R`. Indeed, `g` also lifts over `D(b)`, the two lifts agree over
@@ -139,8 +140,9 @@ private lemma mem_range_of_lift_away {a b : A}
     (hR : IsWeaklyRegular R [algebraMap A R a, algebraMap A R b]) {I : Ideal R}
     (hI : IsNilpotent I) (g : C →ₐ[A] R ⧸ I)
     (fa : C →ₐ[A] Localization.Away (algebraMap A R a))
-    (hfa : (Ideal.Quotient.mkₐ A (I.map (IsScalarTower.toAlgHom A R _))).comp fa =
-      (Ideal.quotientMapₐ _ (IsScalarTower.toAlgHom A R _) Ideal.le_comap_map).comp g) (c : C) :
+    (hfa : (Ideal.Quotient.mkₐ A (I.map (IsScalarTower.toAlgHom A R _).toRingHom)).comp fa =
+      (Ideal.quotientMapₐ (I.map (IsScalarTower.toAlgHom A R _).toRingHom)
+        (IsScalarTower.toAlgHom A R _) (Ideal.map_le_iff_le_comap.1 le_rfl)).comp g) (c : C) :
     fa c ∈ Set.range (IsScalarTower.toAlgHom A R (Localization.Away (algebraMap A R a))) := by
   let Rb := Localization.Away (algebraMap A R b)
   let Rab := Localization.Away (algebraMap A R a * algebraMap A R b)
@@ -164,10 +166,16 @@ private lemma mem_range_of_lift_away {a b : A}
     (IsLocalization.Away.algebraMap_isUnit (algebraMap A R b)) hI g
   -- `ρa ∘ fa` and `ρb ∘ fb` both lift the image of `g` over `D(ab)`, so they agree.
   have hab : ρa.comp fa = ρb.comp fb := by
-    have ha := congr((Ideal.quotientMapₐ (I.map ιab) ρa
-      (Ideal.map_le_iff_le_comap.2 fun r hr ↦ hρa ▸ Ideal.mem_map_of_mem ιab hr)).comp $hfa)
-    have hb := congr((Ideal.quotientMapₐ (I.map ιab) ρb
-      (Ideal.map_le_iff_le_comap.2 fun r hr ↦ hρb ▸ Ideal.mem_map_of_mem ιab hr)).comp $hfb)
+    have ha := congr((Ideal.quotientMapₐ (I.map (ιab : R →+* Rab)) ρa
+      (Ideal.map_le_iff_le_comap.2 fun r hr ↦ by
+        rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, AlgHom.toRingHom_eq_coe,
+          RingHom.coe_coe, ← AlgHom.comp_apply, hρa]
+        exact Ideal.mem_map_of_mem (ιab : R →+* Rab) hr)).comp $hfa)
+    have hb := congr((Ideal.quotientMapₐ (I.map (ιab : R →+* Rab)) ρb
+      (Ideal.map_le_iff_le_comap.2 fun r hr ↦ by
+        rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, RingHom.coe_coe,
+          ← AlgHom.comp_apply, hρb]
+        exact Ideal.mem_map_of_mem (ιab : R →+* Rab) hr)).comp $hfb)
     simp only [← AlgHom.comp_assoc, Ideal.quotient_map_comp_mkₐ, Ideal.quotientMapₐ_comp, hρa,
       hρb] at ha hb
     rw [AlgHom.comp_assoc] at ha hb
@@ -196,7 +204,7 @@ theorem existsUnique_lift {a b : A}
   have ha : IsSMulRegular R (algebraMap A R a) := ((isWeaklyRegular_cons_iff R _ _).1 hR').1
   let Ra := Localization.Away (algebraMap A R a)
   let ιa : R →ₐ[A] Ra := IsScalarTower.toAlgHom A R Ra
-  let qa := Ideal.quotientMapₐ (I.map ιa) ιa Ideal.le_comap_map
+  let qa := Ideal.quotientMapₐ (I.map (ιa : R →+* Ra)) ιa Ideal.le_comap_map
   -- Lift `g` over `D(a)`. As `a` is regular on `R`, the map `R → R_a` is injective, and the lift
   -- takes values in `R`, so it factors through a map `f : C → R`.
   obtain ⟨fa, hfa, hfa_uniq⟩ := existsUnique_lift_quotientMapₐ (C := C) ιa
@@ -222,9 +230,10 @@ theorem existsUnique_lift {a b : A}
     rw [← hf, AlgHom.comp_apply, AlgHom.comp_apply] at this
     simpa [qa] using this
   · -- Another lift `f'` of `g` gives a lift `ιa ∘ f'` over `D(a)`, which is `fa = ιa ∘ f`.
-    have hlift : (Ideal.Quotient.mkₐ A (I.map ιa)).comp (ιa.comp f') = qa.comp g := by
+    have hlift : (Ideal.Quotient.mkₐ A (I.map (ιa : R →+* Ra))).comp (ιa.comp f') = qa.comp g := by
       rw [← hf', ← AlgHom.comp_assoc,
-        ← Ideal.quotient_map_comp_mkₐ (I.map ιa) ιa Ideal.le_comap_map, AlgHom.comp_assoc]
+        ← Ideal.quotient_map_comp_mkₐ (I.map (ιa : R →+* Ra)) ιa Ideal.le_comap_map,
+        AlgHom.comp_assoc]
     refine AlgHom.ext fun c ↦ hιa ?_
     have := congr($(hfa_uniq _ hlift) c)
     rw [← hf] at this
@@ -244,7 +253,7 @@ private lemma existsUnique_lift_pow {a b : A}
     ∃! f : C →ₐ[A] R ⧸ J ^ (n + 1),
       (Ideal.Quotient.factorₐ A (Ideal.pow_le_self n.succ_ne_zero)).comp f = g := by
   have hle : J ^ (n + 1) ≤ J := Ideal.pow_le_self n.succ_ne_zero
-  let K := J.map (Ideal.Quotient.mkₐ A (J ^ (n + 1)))
+  let K := J.map (Ideal.Quotient.mk (J ^ (n + 1)))
   -- `(R ⧸ J ^ (n + 1)) ⧸ K` is `R ⧸ J`, and `K` is nilpotent.
   let e := DoubleQuot.quotQuotEquivQuotOfLEₐ A hle
   have he := DoubleQuot.quotQuotEquivQuotOfLEₐ_comp_mkₐ A hle
@@ -326,17 +335,19 @@ theorem existsUnique_lift_of_isAdicComplete {a b : A}
     [Algebra.FormallyEtale A (Localization.Away (algebraMap A C a))]
     [Algebra.FormallyEtale A (Localization.Away (algebraMap A C b))] {R₀ : Type*} [CommRing R₀]
     [Algebra A R₀] (q : R →ₐ[A] R₀) (hq : Function.Surjective q)
-    [IsAdicComplete (RingHom.ker q) R]
-    (hR : ∀ n, IsWeaklyRegular (R ⧸ RingHom.ker q ^ (n + 1)) [a, b]) (g : C →ₐ[A] R₀) :
+    [IsAdicComplete (RingHom.ker (q : R →+* R₀)) R]
+    (hR : ∀ n, IsWeaklyRegular (R ⧸ RingHom.ker (q : R →+* R₀) ^ (n + 1)) [a, b]) (g : C →ₐ[A] R₀) :
     ∃! f : C →ₐ[A] R, q.comp f = g := by
   -- `q` identifies `R ⧸ ker q` with `R₀`.
   let e := Ideal.quotientKerAlgEquivOfSurjective hq
   have hlift (f : C →ₐ[A] R) : q.comp f = g ↔
-      (Ideal.Quotient.mkₐ A (RingHom.ker q)).comp f = (e.symm : R₀ →ₐ[A] _).comp g := by
+      (Ideal.Quotient.mkₐ A (RingHom.ker (q : R →+* R₀))).comp f =
+        (e.symm : R₀ →ₐ[A] _).comp g := by
     refine ⟨fun h ↦ AlgHom.ext fun x ↦ ?_, fun h ↦ AlgHom.ext fun x ↦ ?_⟩
     · simp [e, ← h]
     · simpa [e] using congr(e ($h x))
   simpa only [hlift] using
-    Ideal.existsUnique_lift_of_isAdicComplete (RingHom.ker q) hR ((e.symm : R₀ →ₐ[A] _).comp g)
+    Ideal.existsUnique_lift_of_isAdicComplete (RingHom.ker (q : R →+* R₀)) hR
+      ((e.symm : R₀ →ₐ[A] _).comp g)
 
 end AlgHom

@@ -148,10 +148,10 @@ theorem exists_coordinates_mem_maximalIdeal_of_kaehler_surjection
   let f := IsScalarTower.toAlgHom k R (ResidueField R)
   have := Algebra.FormallyUnramified.of_equiv
     (Ideal.quotientKerAlgEquivOfSurjective (f := f) residue_surjective).symm
-  have hs := span_D_image_sup_eq_top (R := k) (RingHom.ker f)
-  have hf : RingHom.ker f = maximalIdeal R := by
+  have hs := span_D_image_sup_eq_top (R := k) (RingHom.ker (f : R →+* ResidueField R))
+  have hf : RingHom.ker (f : R →+* ResidueField R) = maximalIdeal R := by
     ext a
-    rw [RingHom.mem_ker, IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq,
+    rw [RingHom.mem_ker, RingHom.coe_coe, IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq,
       residue_eq_zero_iff]
   rw [hf] at hs
   exact exists_coordinates_of_span_D_image_sup_eq_top hs q hq

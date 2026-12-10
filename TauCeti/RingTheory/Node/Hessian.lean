@@ -109,7 +109,7 @@ theorem _root_.Module.Basis.forall_mem_and_det_hessian_notMem_of_formallyUnramif
     (Ideal.Quotient.mkₐ A I).comp (Ideal.Quotient.mkₐ A (Ideal.span {f}))
   have hg : Function.Surjective g :=
     Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective
-  have hker : RingHom.ker g = Ideal.span s := by
+  have hker : RingHom.ker (g : W →+* (W ⧸ Ideal.span {f}) ⧸ I) = Ideal.span s := by
     rw [← hs]
     ext p
     simp [g, Ideal.Quotient.eq_zero_iff_mem]

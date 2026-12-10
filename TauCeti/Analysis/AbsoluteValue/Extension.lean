@@ -162,8 +162,10 @@ theorem exists_extension_eq (w : AbsoluteValue L ℝ) [w.LiesOver v] :
     Algebra.TensorProduct.lift (Algebra.ofId _ _) (IsScalarTower.toAlgHom K L w.Completion)
       fun _ _ ↦ .all _ _
   have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
-  have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
-  let P : MaximalSpectrum (v.Completion ⊗[K] L) := ⟨RingHom.ker φ, inferInstance⟩
+  have : (RingHom.ker (φ : v.Completion ⊗[K] L →+* w.Completion)).IsPrime :=
+    RingHom.ker_isPrime _
+  let P : MaximalSpectrum (v.Completion ⊗[K] L) :=
+    ⟨RingHom.ker (φ : v.Completion ⊗[K] L →+* w.Completion), inferInstance⟩
   let ψ : (v.Completion ⊗[K] L ⧸ P.asIdeal) →ₐ[v.Completion] w.Completion :=
     Ideal.Quotient.liftₐ P.asIdeal φ fun _ ha ↦ ha
   refine ⟨P, AbsoluteValue.ext fun y ↦ ?_⟩

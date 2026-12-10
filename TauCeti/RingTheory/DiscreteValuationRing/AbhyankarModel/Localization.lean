@@ -143,7 +143,7 @@ theorem exists_algEquiv_localization_abhyankarModel (hϖ : Irreducible ϖ) (hu :
   set φ := abhyankarModelLift hγ hγ'
   have hφx : φ (abhyankarModelRoot ϖ u e d) = β := abhyankarModelLift_root hγ hγ'
   have hφy := abhyankarModelLift_algebraMap_root hγ hγ'
-  set M := (maximalIdeal S).comap φ
+  set M := (maximalIdeal S).comap (φ : abhyankarModel ϖ u e d →+* S)
   have : NeZero e := ⟨he₀⟩
   have : NeZero d := ⟨hd⟩
   have : Module.Finite B (abhyankarModel ϖ u e d) := .trans (standardTameCover B u e) _

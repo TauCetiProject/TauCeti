@@ -91,7 +91,7 @@ theorem rescaleEquiv_symm_coord_one (a b : R) (u : Rˣ) (h : a = (u : R) * b) :
 theorem map_jacobianIdeal_rescaleEquiv (a b : R) (u : Rˣ) (h : a = (u : R) * b) :
     Ideal.map (rescaleEquiv a b u h) (jacobianIdeal a) = jacobianIdeal b := by
   simp only [jacobianIdeal_def, Ideal.map_span, Set.image_insert_eq, Set.image_singleton,
-    rescaleEquiv_coord_zero, rescaleEquiv_coord_one]
+    RingHom.coe_coe, rescaleEquiv_coord_zero, rescaleEquiv_coord_one]
   simp only [Ideal.span_insert,
     Ideal.span_singleton_mul_left_unit (u.isUnit.map (algebraMap R (NodeAlgebra R b)))]
 

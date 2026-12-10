@@ -249,7 +249,7 @@ end BaseChange
 of `G(k, A ⊗[R] H; A)` and an `R`-algebra map `f : A → B`, the base change of `N` to `B` is a
 two-sided Hopf ideal of `B ⊗[R] H` exactly when `f` kills `N.hopfIdealLocus`. -/
 theorem hopfIdealLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] H; A)) :
-    N.hopfIdealLocus ≤ RingHom.ker f ↔
+    N.hopfIdealLocus ≤ RingHom.ker (f : A →+* B) ↔
       ∃ I : Ideal (B ⊗[R] H), I.restrictScalars B = (map f N).toSubmodule ∧ I.IsTwoSided ∧
         I.IsHopfIdeal B := by
   algebraize [f.toRingHom]
@@ -264,21 +264,21 @@ theorem hopfIdealLocus_eq_bot_iff (N : G(k, A ⊗[R] H; A)) :
     N.hopfIdealLocus = ⊥ ↔
       ∃ I : Ideal (A ⊗[R] H), I.restrictScalars A = N.toSubmodule ∧ I.IsTwoSided ∧
         I.IsHopfIdeal A := by
-  have hker : RingHom.ker (AlgHom.id R A) = ⊥ :=
+  have hker : RingHom.ker (AlgHom.id R A : A →+* A) = ⊥ :=
     (RingHom.injective_iff_ker_eq_bot _).1 Function.injective_id
   rw [← le_bot_iff, ← hker, hopfIdealLocus_le_ker_iff, map_id k (.of R A) N]
 
 /-- The formation of `hopfIdealLocus` commutes with base change. -/
 @[simp]
 theorem hopfIdealLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] H; A)) :
-    (map f N).hopfIdealLocus = Ideal.map f N.hopfIdealLocus := by
+    (map f N).hopfIdealLocus = Ideal.map (f : A →+* B) N.hopfIdealLocus := by
   -- both ideals are killed by the same `R`-algebra maps out of `B`; test on the quotients by each
   refine le_antisymm ?_ (Ideal.map_le_iff_le_comap.2 ?_)
-  · let g := Ideal.Quotient.mkₐ R (Ideal.map f N.hopfIdealLocus)
+  · let g := Ideal.Quotient.mkₐ R (Ideal.map (f : A →+* B) N.hopfIdealLocus)
     have h := (hopfIdealLocus_le_ker_iff (g.comp f) N).1 fun x hx ↦ by
-      rw [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mem_map_of_mem f hx
+      exact Ideal.mem_map_of_mem (f : A →+* B) hx
     rw [map_comp] at h
     exact ((hopfIdealLocus_le_ker_iff g (map f N)).2 h).trans (Ideal.Quotient.mkₐ_ker R _).le
   · let g := Ideal.Quotient.mkₐ R (map f N).hopfIdealLocus
@@ -286,7 +286,7 @@ theorem hopfIdealLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] H; A)) :
     rw [← map_comp] at h
     intro x hx
     have hx' := (hopfIdealLocus_le_ker_iff (g.comp f) N).2 h hx
-    rwa [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    rwa [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at hx'
 
 
@@ -347,12 +347,12 @@ theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianEquiv (φ : R' ⊗[R] H �
       simp [this, IsBaseChange.cancelBaseChange_tmul]
   -- both ideals are killed by the same `R'`-algebra maps out of `A`; test on the quotients
   have key (I : Ideal A) :
-      (hf.grassmannianEquiv A N).hopfIdealLocus ≤ RingHom.ker (Ideal.Quotient.mkₐ R' I) ↔
-        N.hopfIdealLocus ≤ RingHom.ker (Ideal.Quotient.mkₐ R' I) := by
+      (hf.grassmannianEquiv A N).hopfIdealLocus ≤
+          RingHom.ker (Ideal.Quotient.mkₐ R' I : A →+* A ⧸ I) ↔
+        N.hopfIdealLocus ≤ RingHom.ker (Ideal.Quotient.mkₐ R' I : A →+* A ⧸ I) := by
     have h := hopfIdealLocus_le_ker_iff ((Ideal.Quotient.mkₐ R' I).restrictScalars R)
       (hf.grassmannianEquiv A N)
-    rw [← IsBaseChange.grassmannianEquiv_map, ← RingHom.ker_coe_toRingHom,
-      AlgHom.coe_restrictScalars, RingHom.ker_coe_toRingHom,
+    rw [← IsBaseChange.grassmannianEquiv_map, AlgHom.coe_restrictScalars,
       IsBaseChange.toSubmodule_grassmannianEquiv, ← hΨ] at h
     rw [h, hopfIdealLocus_le_ker_iff]
     exact BialgEquiv.exists_isHopfIdeal_map_iff _

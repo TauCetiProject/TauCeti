@@ -158,10 +158,12 @@ private theorem comul_sub_one_apply_mem (w : Fin N → ℤ) {i j : Fin N}
     Ideal.leftTensorIdeal (R := R) (B := coordinateHopfAlgebra R N) J ⊔
       Ideal.rightTensorIdeal (R := R) (A := coordinateHopfAlgebra R N) J
   have hker :
-      RingHom.ker (Algebra.TensorProduct.map q q) =
+      RingHom.ker (Algebra.TensorProduct.map q q :
+          TensorProduct R (coordinateHopfAlgebra R N) (coordinateHopfAlgebra R N) →+*
+            TensorProduct R (coordinateHopfAlgebra R N ⧸ J) (coordinateHopfAlgebra R N ⧸ J)) =
         Ideal.leftTensorIdeal (R := R) (B := coordinateHopfAlgebra R N) J ⊔
           Ideal.rightTensorIdeal (R := R) (A := coordinateHopfAlgebra R N) J := by
-    simpa only [AlgHom.ker_coe, q, Ideal.Quotient.mkₐ_ker] using
+    simpa only [q, Ideal.Quotient.mkₐ_ker] using
       q.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q
         (Ideal.Quotient.mkₐ_surjective R J) (Ideal.Quotient.mkₐ_surjective R J)
   rw [← hker]
@@ -169,7 +171,7 @@ private theorem comul_sub_one_apply_mem (w : Fin N → ℤ) {i j : Fin N}
   simp only [Matrix.one_apply]
   simp only [map_sub]
   rw [genericMatrix_apply, coordinateHopfAlgebra_comul_X, map_sum]
-  simp only [Algebra.TensorProduct.map_tmul]
+  simp only [RingHom.coe_coe, Algebra.TensorProduct.map_tmul]
   simp only [← genericMatrix_apply]
   rw [sum_quotient_genericMatrix_tmul R w hij]
   by_cases hEq : i = j <;> simp [hEq]
@@ -339,7 +341,7 @@ theorem mem_weightUnipotentDefiningPointsSubgroup_iff (w : Fin N → ℤ)
     refine (Ideal.span_le.2 ?_) hx'
     rintro y ⟨i, j, hij, rfl⟩
     apply RingHom.mem_ker.mpr
-    rw [map_sub, sub_eq_zero, genericMatrix_apply,
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_sub, sub_eq_zero, genericMatrix_apply,
       ← pointToGeneralLinear_apply, ← pointsMulEquiv_apply]
     by_cases hEq : i = j
     · subst j

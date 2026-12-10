@@ -97,11 +97,11 @@ noncomputable def standardTameCoverPiQuotientSpanRootAlgEquiv :
   let φ : (∀ i, standardTameCover A f (e i)) →ₐ[A] (ι → A ⧸ Ideal.span {f}) :=
     AlgHom.pi fun i ↦ ((standardTameCoverQuotientSpanRootAlgEquiv f (he i)).toAlgHom.comp
       (Ideal.Quotient.mkₐ A _)).comp (Pi.evalAlgHom A _ i)
-  have hker : RingHom.ker φ =
+  have hker : RingHom.ker (φ : (∀ i, standardTameCover A f (e i)) →+* (ι → A ⧸ Ideal.span {f})) =
       Ideal.span {fun i ↦ AdjoinRoot.root (X ^ e i - C f)} := by
     rw [← Ideal.pi_span]
     ext x
-    rw [RingHom.mem_ker, Ideal.mem_pi]
+    rw [RingHom.mem_ker, RingHom.coe_coe, Ideal.mem_pi]
     simp [φ, funext_iff, Ideal.Quotient.eq_zero_iff_mem]
   have hφ : Function.Surjective φ := by
     intro a

@@ -96,7 +96,8 @@ former along `R[X, Y] → R[X, Y] ⧸ (XY - a)`. -/
 theorem etale_lift_of_etale_aeval {T : Type u} [CommRing T] [Algebra R T] (x y : T)
     (H : (aeval (R := R) ![x, y]).toRingHom.Etale) :
     (lift a _ _ (quotient_mk_mul_mk a x y)).toRingHom.Etale := by
-  let I : Ideal (MvPolynomial (Fin 2) R) := RingHom.ker (mk a)
+  let I : Ideal (MvPolynomial (Fin 2) R) :=
+    RingHom.ker (mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)
   have hI : I.map (aeval (R := R) ![x, y]) = Ideal.span {x * y - algebraMap R T a} := by
     rw [show I = Ideal.span {X 0 * X 1 - C a} from ker_mk a, Ideal.map_span,
       Set.image_singleton]
@@ -273,7 +274,8 @@ theorem _root_.Module.Basis.exists_etale_mul_eq_quadratic [Algebra.Smooth A W] {
       (Ideal.algebraMap_residueField_eq_zero.mpr hp)
       (Ideal.algebraMap_residueField_eq_zero.mpr hq) hdisc hsplit
   exact ⟨W', inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    RingHom.ker ψ, RingHom.ker_isPrime _, ψ.comap_ker_eq_of_residueField.symm, s, t,
+    RingHom.ker (ψ : W' →+* P.ResidueField), RingHom.ker_isPrime _,
+    ψ.comap_ker_eq_of_residueField.symm, s, t,
     ψ.residueFieldMap_bijective, RingHom.mem_ker.mpr hs, RingHom.mem_ker.mpr ht, hst, he⟩
 
 end
@@ -341,7 +343,8 @@ theorem _root_.Module.Basis.exists_etale_nodeAlgebra_hom
       (Ideal.algebraMap_residueField_eq_zero.mpr hp)
       (Ideal.algebraMap_residueField_eq_zero.mpr hq) hdisc hsplit
   exact ⟨W', inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    RingHom.ker ψ, RingHom.ker_isPrime _, ψ.comap_ker_eq_of_residueField.symm, s, t, φ,
+    RingHom.ker (ψ : W' →+* P.ResidueField), RingHom.ker_isPrime _,
+    ψ.comap_ker_eq_of_residueField.symm, s, t, φ,
     ψ.residueFieldMap_bijective, RingHom.mem_ker.mpr hs, RingHom.mem_ker.mpr ht, hφ₀, hφ₁, hφ⟩
 
 end TauCeti

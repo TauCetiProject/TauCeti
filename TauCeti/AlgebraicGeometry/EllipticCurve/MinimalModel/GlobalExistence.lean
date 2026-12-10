@@ -272,7 +272,7 @@ private theorem exists_forall_valuation_sub_le (W : WeierstrassCurve K) [W.IsEll
     (fun v ↦ (D v).t + (D v).s * (algebraMap O K r - (D v).r)) fun v ↦
       Valuation.map_add_le _ (hDt v) (by
         rw [map_mul]
-        exact mul_le_one' (hDs v) (Valuation.map_sub_le _ (v.valuation_le_one r) (hDr v)))
+        exact mul_le_one (hDs v) (Valuation.map_sub_le _ (v.valuation_le_one r) (hDr v)))
   refine ⟨r, s, t, fun v ↦ ⟨hr v, ?_, ?_⟩⟩
   · rw [← pow_one (WithZero.exp _)]; exact hs v
   · rw [sub_sub]; exact ht v

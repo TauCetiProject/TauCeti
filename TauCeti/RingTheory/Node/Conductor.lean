@@ -89,7 +89,7 @@ theorem branchValues_surjective : Function.Surjective (branchValues R) :=
 
 /-- The conductor cuts out the two branch origins scheme-theoretically. -/
 theorem branchConductor_eq_ker_branchValues :
-    branchConductor R = RingHom.ker (branchValues R) := by
+    branchConductor R = RingHom.ker (branchValues R : R[X] × R[X] →+* R × R) := by
   ext p
   simp [RingHom.mem_ker, Prod.ext_iff]
 
