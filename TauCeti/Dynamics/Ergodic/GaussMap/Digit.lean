@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.GaussMap.Basic
 import Mathlib.Algebra.ContinuedFractions.Computation.Approximations
 import Mathlib.Algebra.ContinuedFractions.Computation.TerminatesIffRat
 import TauCeti.Algebra.ContinuedFractions.Euclidean
+public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 import TauCeti.NumberTheory.Real.Irrational
 
 /-!
@@ -36,6 +37,8 @@ positive.
 * `Real.partDens_get?_eq_ite_gaussDigit`: for each real `v`, the partial denominator `n` of
   `GenContFract.of v` is `none` if the digit `n` of `Int.fract v` is `0`, and is `some` of this
   digit otherwise.
+* `Real.partQuot_eq_gaussDigit_fract`: the partial quotient `Real.partQuot v n` is the digit `n`
+  of `Int.fract v`.
 * `Real.partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt`,
   `Real.partDens_get?_eq_some_gaussDigit_of_not_terminatedAt`: before the continued fraction
   of `v` terminates, its partial denominator `n` is `some` of the digit `n` of `Int.fract v`,
@@ -116,15 +119,23 @@ theorem partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
   | succ n ih =>
     rw [GenContFract.of_partDens_get?_succ, ih, ← gaussMap_apply, gaussDigit_gaussMap]
 
+/-- The partial quotient `Real.partQuot v n` is the digit `n` of `Int.fract v`. -/
+theorem partQuot_eq_gaussDigit_fract (v : ℝ) (n : ℕ) :
+    v.partQuot n = gaussDigit (Int.fract v) n := by
+  have hn := partDens_get?_eq_ite_gaussDigit v n
+  split_ifs at hn with h0
+  · rw [partQuot_def, hn, Option.getD_none, Nat.floor_zero, h0]
+  · rw [partQuot_def, hn, Option.getD_some, Nat.floor_natCast]
+
 /-- If the continued fraction of `v` has not terminated at `n`, its partial denominator `n` is
-`some` of the digit `n` of `Int.fract v`. -/
+`some` of the digit `n` of `Int.fract v`. It is
+`Real.partDens_get?_eq_some_partQuot_of_not_terminatedAt` through
+`Real.partQuot_eq_gaussDigit_fract`. -/
 theorem partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt {v : ℝ} {n : ℕ}
     (h : ¬ (of v).TerminatedAt n) :
     (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
-  have hn := partDens_get?_eq_ite_gaussDigit v n
-  split_ifs at hn
-  · exact absurd (GenContFract.terminatedAt_iff_partDen_none.2 hn) h
-  · exact hn
+  rw [← partQuot_eq_gaussDigit_fract]
+  exact partDens_get?_eq_some_partQuot_of_not_terminatedAt h
 
 /-- For `x ∈ [0, 1)`, if the continued fraction of `x` has not terminated at `n`, its partial
 denominator `n` is `some` of the digit `n` of `x`. -/
@@ -153,11 +164,12 @@ theorem Irrational.partDens_get?_eq_some_gaussDigit {x : ℝ} (hx : Irrational x
   rw [hx.partDens_get?_eq_some_gaussDigit_fract,
     Int.fract_eq_self.2 ⟨h0, h1.lt_of_ne hx.ne_one⟩]
 
-/-- On an irrational `x ∈ [0, 1]`, each digit is positive. -/
+/-- On an irrational `x ∈ [0, 1]`, each digit is positive. It is `Real.one_le_partQuot` through
+`Real.partQuot_eq_gaussDigit_fract`. -/
 theorem Irrational.gaussDigit_pos {x : ℝ} (hx : Irrational x) (h0 : 0 ≤ x) (h1 : x ≤ 1)
-    (n : ℕ) : 0 < gaussDigit x n :=
-  Nat.one_le_cast.1
-    (GenContFract.of_one_le_get?_partDen (hx.partDens_get?_eq_some_gaussDigit h0 h1 n))
+    (n : ℕ) : 0 < gaussDigit x n := by
+  have h := one_le_partQuot (hx.not_of_terminatedAt n)
+  rwa [partQuot_eq_gaussDigit_fract, Int.fract_eq_self.2 ⟨h0, h1.lt_of_ne hx.ne_one⟩] at h
 
 /-! ### Examples -/
 
