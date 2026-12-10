@@ -48,7 +48,7 @@ variable {F R : Type*} [Field F] [Fintype F] [DecidableEq F] [CommRing R] [IsDom
 character `ψ` and every multiplicative character `χ`, with values in an integral domain. When
 `2 ≠ 0` in the domain, `η` has exact order `2`, and this is the case `n = 2`, `λ = η` of the
 product relation `g(χⁿ) ∏_{j=1}^{n-1} g(λʲ) = χ(n)ⁿ ∏_{j=0}^{n-1} g(χλʲ)`. -/
-theorem hasseDavenport_two (hF : ringChar F ≠ 2) (ψ : AddChar F R) (χ : MulChar F R) :
+theorem hasseDavenport_two (hF : ringChar F ≠ 2) (χ : MulChar F R) (ψ : AddChar F R) :
     gaussSum (χ ^ 2) ψ * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ =
       χ 2 ^ 2 * (gaussSum χ ψ *
         gaussSum (χ * (quadraticChar F).ringHomComp (Int.castRingHom R)) ψ) := by
