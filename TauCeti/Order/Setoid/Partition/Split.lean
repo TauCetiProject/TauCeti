@@ -29,9 +29,11 @@ variable {α : Type*}
 
 namespace TauCeti
 
-/-- `P'` arises from `P` by splitting its member `S` into two sets: it has one more member, each
-of its members is contained in a member of `P`, and it keeps every member of `P` other than
-`S`. -/
+/-- `P'` is a single split of `P` along `S`: `S` is a member of `P`, `P'` has one more member
+than `P`, each member of `P'` is contained in a member of `P`, and `P'` keeps every member of `P`
+other than `S`. The fields do not tie the new members of `P'` to `S`; when `P` and `P'` are
+partitions of the same set (for instance in the sense of `Setoid.IsPartition`), they say that
+`S` is cut into two parts and nothing else changes. -/
 structure IsSplit (P P' : Finset (Set α)) (S : Set α) : Prop where
   card_eq : P'.card = P.card + 1
   exists_superset : ∀ A ∈ P', ∃ B ∈ P, A ⊆ B

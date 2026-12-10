@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.Order.Setoid.Partition
+public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 
 /-!
 # Measurable atoms of finite σ-algebras
@@ -32,11 +32,6 @@ public section
 open Set
 
 variable {α β : Type*} {m : MeasurableSpace α}
-
-/-- A σ-algebra with finitely many measurable sets is countably generated. -/
-theorem MeasurableSpace.CountablyGenerated.of_finite (h : {s : Set α | MeasurableSet s}.Finite) :
-    CountablyGenerated α :=
-  ⟨⟨_, h.countable, generateFrom_measurableSet.symm⟩⟩
 
 namespace TauCeti
 
