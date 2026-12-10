@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Wkp
 public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Semilinear
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CriticalEmbedding.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Algebra
 
@@ -33,6 +34,19 @@ represented by the section `x ↦ Q x (f x, …, f x)`.
 namespace). For a first-order operator, `m = 1` and `l = 0`, the condition is `p > n`: on a
 compact four-manifold a `W^{1,6}` solution of `D f = Q(f, f)` is smooth.
 
+**Below the critical order, one gain in integrability may suffice.** If `P` has order `k ≥ 1` and
+`f ∈ W^{k,q}(E)` with `q` too small for the bootstrap, the Sobolev embedding and Hölder's
+inequality still place `Q(f, …, f)` in `Lʳ(F)` for `1/r = |ι| (1/q - k/n)`, and elliptic
+regularity in the exponent places `f` in `W^{k,r}(E)`
+(`exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_multilinear_apply`). When `q ≤ r` and
+`r > n` the bootstrap then applies at the exponent `r`, so `f` is smooth
+(`exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt`,
+in the namespace `TauCeti.IsSectionClassicalElliptic`). The model case is a first-order elliptic
+`D` and a smooth fibrewise bilinear `Q` on a compact four-manifold: a `W^{1,3}` solution of
+`D f = Q(f, f)` is smooth, through `f ∈ L^{12}(E)`, `Q(f, f) ∈ L⁶(F)` and `f ∈ W^{1,6}(E)`
+(`exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear`, in the same
+namespace).
+
 ## The argument
 
 The bootstrap gains one derivative at a time. Suppose `f` lies in `W^{k+d,p}(E)`. Since `m ≥ 1`,
@@ -55,13 +69,20 @@ of `W^{k,p}(E)` that lift to every higher order are the smooth sections
   `(l + 1) p > n` lies in `W^{l+m+d,p}` for every `d`.
 * `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply`, in the
   namespace `TauCeti.IsSectionClassicalElliptic`: such a solution is smooth.
+* `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt`,
+  in the namespace `TauCeti.IsSectionClassicalElliptic`: a `W^{k,q}` solution with
+  `1/r = |ι| (1/q - k/n)`, `q ≤ r < ∞` and `n < r` is smooth.
+* `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: on a compact four-manifold, a `W^{1,3}` solution of
+  `D f = Q(f, f)` for a first-order elliptic `D` and a smooth fibrewise bilinear `Q` is smooth.
 
 ## References
 
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture II,
   (5.1)–(5.8) (the parametrix bootstrap of regularity for nonlinear elliptic equations).
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Academic Press (2003),
-  Theorem 4.39 (the algebra property of `W^{k,p}` for `k p > n`).
+  Theorem 4.12 (the Sobolev embedding) and Theorem 4.39 (the algebra property of `W^{k,p}` for
+  `k p > n`).
 -/
 
 public section
@@ -72,6 +93,8 @@ open Bundle MeasureTheory Module
 open scoped ContDiff Manifold ENNReal
 
 namespace TauCeti.IsSectionClassicalElliptic
+
+section General
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -179,5 +202,105 @@ theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multiline
         exists_lowerOrdersL_eq_of_sectionWkpExtension_represents_multilinear_apply A B hP hPe hm hp
           hp_top hkl hlp Q hs hf d
       exact ⟨f', fun i ↦ by rw [← hf', SectionChartData.chartValueL_lowerOrdersL]⟩
+
+open SobolevSection in
+/-- **Sobolev solutions of semilinear elliptic equations are smooth after one gain in
+integrability.** On a compact manifold of dimension `n`, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of positive natural order `k` and `Q` a smooth fibrewise
+multilinear map `E_x × ⋯ × E_x → F_x` with `|ι|` arguments. Let `1/q⋆ + k/n = 1/q` with `1 < q`
+and `q⋆ < ∞`, and `|ι|/q⋆ = 1/r` with `q ≤ r < ∞` and `n < r`. If `f ∈ W^{k,q}(E)`, represented
+by a section `s`, solves `P f = Q(f, …, f)`, that is, the extension `P_k f ∈ L^q(F)` of `P`
+(`TauCeti.sectionWkpExtension`) is represented by `x ↦ Q x (s x, …, s x)`, then `f` is the Sobolev
+class of a smooth section of `E`. Here `f` need not satisfy the critical-order condition `q > n`
+of `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply`: the
+equation first places `f` in `W^{k,r}(E)`. -/
+theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt W F (A.center i)).baseSet) {k : ℕ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators k)
+    (hPe : IsSectionClassicalElliptic k P) (hk : 0 < k) {q qstar r : ℝ≥0∞} [Fact (1 ≤ q)]
+    [Fact (1 ≤ r)] (hq : 1 < q) (hqstar : qstar ≠ ⊤) (hexp : qstar⁻¹ + k * (n : ℝ≥0∞)⁻¹ = q⁻¹)
+    (hr : Fintype.card ι * qstar⁻¹ = r⁻¹) (hqr : q ≤ r) (hr_top : r ≠ ⊤)
+    (hnr : (n : ℝ) < r.toReal)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ContinuousMultilinearMap ℝ (fun _ : ι ↦ V) W,
+      fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ E x) (F x)⟯)
+    {f : SobolevSection A volume q k} {s : ∀ x, E x} (hs : f.Represents s)
+    (hf : (sectionWkpExtension A B P k 0 f).Represents fun x ↦ Q x fun _ ↦ s x) :
+    ∃ t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      f = ofContMDiffSection A volume q k ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ := by
+  -- The equation places `f` in `W^{k,r}(E)`: it is `f'` read in `W^{k,q}(E)`.
+  obtain ⟨f', rfl, hf'⟩ :=
+    exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_multilinear_apply A B h hP hPe
+      (p₀ := ⊤) hq hqstar hexp (by rwa [ENNReal.inv_top, zero_add]) hqr hr_top
+      (chartValueL_ofContMDiffSection_ae _ volume ⊤ 0 ⟨Q, Q.contMDiff.of_le zero_le⟩) hs hf
+  have hs' : f'.Represents s := fun i ↦ by
+    simpa only [SectionChartData.coeFn_chartValueL_ofExponentLEL] using hs i
+  -- Since `r > n`, the bootstrap lifts `f'` to every `W^{k+d,r}(E)`.
+  refine exists_eq_ofContMDiffSection_of_forall_exists_chartValueL_ae_eq (q := r) fun d ↦ ?_
+  obtain ⟨f'', hf'', -⟩ :=
+    exists_lowerOrdersL_eq_of_sectionWkpExtension_represents_multilinear_apply A B hP hPe hk
+      (hq.trans_le hqr) hr_top (zero_add k) (by simpa using hnr) Q hs' hf' d
+  exact ⟨f'', fun i ↦ by
+    rw [SectionChartData.coeFn_chartValueL_ofExponentLEL, ← hf'',
+      SectionChartData.chartValueL_lowerOrdersL]⟩
+
+end General
+
+section DimensionFour
+
+local instance : Fact (1 ≤ (3 : ℝ≥0∞)) := ⟨by norm_num⟩
+local instance : Fact (1 ≤ (6 : ℝ≥0∞)) := ⟨by norm_num⟩
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace 4) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace 4) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace 4)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace 4)]
+  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)]
+  (A : FiniteBundleAtlas (CoordinateSpace 4) M V E)
+  (B : FiniteBundleAtlas (CoordinateSpace 4) M W F)
+  {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace 4); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace 4); W, F⟯}
+
+/-- **`W^{1,3}` solutions of a quadratic elliptic equation in dimension four are smooth.** On a
+compact four-manifold, let `D : Γ(E) → Γ(F)` be a first-order elliptic classical
+pseudodifferential operator, such as an elliptic first-order differential operator, and `Q` a
+smooth fibrewise bilinear map `E_x × E_x → F_x`. If `f ∈ W^{1,3}(E)`, represented by a section
+`s`, solves `D f = Q(f, f)`, that is, the extension `D_1 f ∈ L³(F)` of `D` is represented by
+`x ↦ Q x (s x, s x)`, then `f` is the Sobolev class of a smooth section of `E`. The exponents are
+`f ∈ L^{12}(E)` by the Sobolev embedding (`1/12 = 1/3 - 1/4`), `Q(f, f) ∈ L⁶(F)` by Hölder's
+inequality (`1/6 = 1/12 + 1/12`), hence `f ∈ W^{1,6}(E)`, and `6` exceeds the dimension. -/
+theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt W F (A.center i)).baseSet)
+    (hD : D ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hDe : IsSectionClassicalElliptic 1 D)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace 4); ContinuousMultilinearMap ℝ (fun _ : Fin 2 ↦ V) W,
+      fun x ↦ ContinuousMultilinearMap ℝ (fun _ : Fin 2 ↦ E x) (F x)⟯)
+    {f : SobolevSection A volume 3 1} {s : ∀ x, E x} (hs : f.Represents s)
+    (hf : (sectionWkpExtension A B D 1 0 f).Represents fun x ↦ Q x fun _ ↦ s x) :
+    ∃ t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace 4); V, E⟯,
+      f = SobolevSection.ofContMDiffSection A volume 3 1
+        ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ :=
+  exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt
+    A B h (k := 1) (by simpa using hD) (by simpa using hDe) one_pos (qstar := 12) (r := 6)
+    (by norm_num) (by simp)
+    (by
+      rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
+        ENNReal.toReal_add (by simp) (by simp)]
+      simp [ENNReal.toReal_inv]
+      norm_num)
+    (by
+      rw [Fintype.card_fin,
+        ← ENNReal.toReal_eq_toReal_iff' (ENNReal.mul_ne_top (by simp) (by simp)) (by simp)]
+      simp [ENNReal.toReal_inv]
+      norm_num)
+    (by norm_num) (by simp) (by norm_num) Q hs hf
+
+end DimensionFour
 
 end TauCeti.IsSectionClassicalElliptic
