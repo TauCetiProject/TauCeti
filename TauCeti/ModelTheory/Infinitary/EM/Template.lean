@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.Infinitary.EM.Indiscernible
 
 import Mathlib.Data.Finset.Sort
 import Mathlib.SetTheory.Cardinal.Basic
+import TauCeti.Order.Hom.Basic
 
 /-!
 # Ehrenfeucht–Mostowski templates and the Morley seed
@@ -302,16 +303,8 @@ theorem disEq_mem_templateOf (ha : Function.Injective a) : L.disEq ∈ (L.templa
 /-- A sequence realizing on a set containing `x₀ ≠ x₁` a template that declares `x₀ ≠ x₁` true is
 injective. -/
 theorem EMTemplate.RealizesOn.injective (h : Φ.RealizesOn c Δ) (hΔ : ⟨2, L.disEq⟩ ∈ Δ)
-    (hΦ : L.disEq ∈ Φ.formulas 2) : Function.Injective c := by
-  intro x y hxy
-  by_contra hne
-  -- Order the two indices to obtain an increasing pair on which `c` takes equal values.
-  wlog hlt : x < y generalizing x y
-  · exact this hxy.symm (Ne.symm hne) ((le_of_not_gt hlt).lt_of_ne' hne)
-  let t : Fin 2 ↪o I := .ofStrictMono ![x, y] <| Fin.strictMono_iff_lt_succ.2 fun i ↦ by
-    simpa [Fin.fin_one_eq_zero i] using hlt
-  have := (h.realize_iff hΔ t).2 hΦ
-  simp [t, hxy] at this
+    (hΦ : L.disEq ∈ Φ.formulas 2) : Function.Injective c :=
+  .of_orderEmbedding_fin_two_ne fun t ↦ realize_disEq.1 ((h.realize_iff hΔ t).2 hΦ)
 
 /-- **Realizing the template of an injective sequence on the Morley seed.** Let `a` be an
 injective sequence in a model of `φ`. A sequence `b : I → N` realizing the template of `a` on the
