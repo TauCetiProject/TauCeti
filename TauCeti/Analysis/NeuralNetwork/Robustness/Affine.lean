@@ -205,8 +205,8 @@ theorem certifiedRadius_ofLp_eq_iInf (x : EuclideanSpace ℝ ι) (i : ι) :
   rw [h]
   refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
   have hrow (k : ι) : (1 : Matrix ι ι ℝ) k = Pi.single k 1 := funext fun _ ↦ one_eq_pi_single
-  rw [hrow, hrow, toLp_sub, PiLp.toLp_single, PiLp.toLp_single, ← ofReal_norm,
-    EuclideanSpace.norm_single_one_sub_single_one hj, ENNReal.ofReal_div_of_pos (by positivity)]
+  simp [hrow, PiLp.toLp_single, ← ofReal_norm, EuclideanSpace.norm_single_one_sub_single_one hj,
+    ENNReal.ofReal_div_of_pos]
 
 /-- **Certified radius of the identity classifier in the sup norm.** The certified radius of the
 identity classifier `y ↦ y` on `ι → ℝ`, with the sup norm, with class `i` at `x` is the infimum in
@@ -219,9 +219,8 @@ theorem certifiedRadius_id_eq_iInf (x : ι → ℝ) (i : ι) :
   simp only [one_mulVec, add_zero] at h
   rw [h]
   refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
-  simp only [one_eq_pi_single]
-  rw [Fintype.sum_abs_pi_single_sub_pi_single hj.symm, abs_one, two_nsmul, one_add_one_eq_two,
-    ← ENNReal.ofReal_div_of_pos two_pos]
+  simp [one_eq_pi_single, Fintype.sum_abs_pi_single_sub_pi_single hj.symm,
+    ENNReal.ofReal_div_of_pos]
 
 end Identity
 

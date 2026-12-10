@@ -22,8 +22,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   reindexing, for instance along a subsequence.
 * `TauCeti.iSup_fin_succ`: a supremum over `Fin (n + 1)` splits into its first member and the
   supremum of its tail.
-* `TauCeti.iInf_ne_zero_fin_two`: an infimum over the indices `j ≠ 0` of `Fin 2` is the value at
-  `1`.
+* `TauCeti.iInf_ne_fin_two`: an infimum over the indices `j ≠ i` of `Fin 2` is the value at the
+  other index `i.rev`.
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
   the integers splits by the sign of `n * c` into the parts with `n * c` positive, `n = 0`, and
   `n * c` negative.
@@ -54,12 +54,13 @@ theorem iSup_fin_succ {α : Type*} [CompleteLattice α] {n : ℕ}
   intro a
   simp only [iSup_le_iff, Fin.forall_fin_succ, sup_le_iff]
 
-/-- An infimum over the indices `j ≠ 0` of `Fin 2` is the value at `1`, the only such index. -/
+/-- An infimum over the indices `j ≠ i` of `Fin 2` is the value at `i.rev`, the only such
+index. -/
 @[simp]
-theorem iInf_ne_zero_fin_two {α : Type*} [CompleteLattice α] (f : Fin 2 → α) :
-    ⨅ (j) (_ : j ≠ 0), f j = f 1 :=
-  le_antisymm (iInf₂_le (1 : Fin 2) (by decide)) <|
-    le_iInf₂ fun j hj ↦ (Fin.eq_one_of_ne_zero j hj).symm ▸ le_rfl
+theorem iInf_ne_fin_two {α : Type*} [CompleteLattice α] (f : Fin 2 → α) (i : Fin 2) :
+    ⨅ (j) (_ : j ≠ i), f j = f i.rev := by
+  have key : ∀ j : Fin 2, j ≠ i ↔ j = i.rev := by revert i; decide
+  simp only [key, iInf_iInf_eq_left]
 
 /-- **Splitting a supremum over `ℤ` by the sign of `n * c`.** For `c ≠ 0`, the supremum of
 `f n` over all integers `n` is the join of the suprema over `0 < n * c` and over `0 < n * -c`

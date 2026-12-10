@@ -78,7 +78,7 @@ theorem certifiedRadius_ofLp_center :
 
 /-- The sup-norm certified radius of the identity classifier of the plane at `(1, 0)` with class
 `0` is `1 / 2`. -/
-theorem certifiedRadius_center :
+theorem certifiedRadius_id_ofLp_center :
     certifiedRadius (fun y : Fin 2 → ℝ ↦ y) (ofLp center) 0 = ENNReal.ofReal (1 / 2) := by
   rw [certifiedRadius_id_eq_iInf]
   simp
@@ -184,7 +184,6 @@ example {X ι : Type*} [PseudoMetricSpace X] {f : X → ι → ℝ} {x : X} {i j
 is `0`, not `-1 / √2`. -/
 example : certifiedRadius (fun y : EuclideanSpace ℝ (Fin 2) ↦ ofLp y) (toLp 2 ![0, 1]) 0 = 0 := by
   rw [certifiedRadius_ofLp_eq_iInf]
-  simpa [ofLp_toLp] using
-    div_nonpos_of_nonpos_of_nonneg (by norm_num : (-1 : ℝ) ≤ 0) (Real.sqrt_nonneg 2)
+  simp [div_nonpos_iff]
 
 end TauCeti.Examples.IdentityClassifier
