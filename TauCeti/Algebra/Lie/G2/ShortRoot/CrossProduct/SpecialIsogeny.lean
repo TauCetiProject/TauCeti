@@ -47,8 +47,8 @@ the twisted root subgroup of type `G₂` in Carter, §13.6.
 * `TauCeti.G2ShortRoot.g2SpecialIsogeny_map_reeUnipotentMatrix`: in characteristic three, the
   three-parameter matrices whose parameters satisfy `φ (φ t) ^ 3 = t` are fixed by the twisted
   special isogeny.
-* `TauCeti.G2ShortRoot.eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq`: conversely, a fixed
-  normal form whose last four parameters satisfy that condition is one of them.
+* `TauCeti.G2ShortRoot.eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq`: conversely, every
+  normal form fixed by the twisted special isogeny is one of them.
 * `TauCeti.G2ShortRoot.reeUnipotentMatrix_mul_reeUnipotentMatrix` and
   `TauCeti.G2ShortRoot.reeUnipotentMatrix_mul_reeUnipotentMatrix_eq_one`: the group law and the
   inverse.
@@ -90,8 +90,8 @@ and whose other three parameters are, with `ψ t = (φ t) ^ 3`, the elements `ψ
 
 In characteristic three, when `x`, `y` and `z` satisfy `φ (φ t) ^ 3 = t`, this matrix is fixed by
 the special isogeny twisted by `φ` (`TauCeti.G2ShortRoot.g2SpecialIsogeny_map_reeUnipotentMatrix`).
-Conversely, a fixed six-parameter normal form whose last four parameters satisfy that condition
-has this shape (`TauCeti.G2ShortRoot.eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq`). -/
+Conversely, every fixed six-parameter normal form has this shape
+(`TauCeti.G2ShortRoot.eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq`). -/
 def reeUnipotentMatrix (φ : R →+* R) (x y z : R) : Matrix (Fin 7) (Fin 7) R :=
   crossUnipotentMatrix x (φ x ^ 3) y z (φ x ^ 3 * x ^ 3 - φ y ^ 3 - x ^ 2 * y - x * z)
     (-((φ x ^ 3) ^ 2 * x ^ 3) + φ x ^ 3 * φ y ^ 3 + φ z ^ 3 + x * y ^ 2 - y * z)
@@ -101,6 +101,40 @@ theorem reeUnipotentMatrix_def (φ : R →+* R) (x y z : R) :
     reeUnipotentMatrix φ x y z =
       crossUnipotentMatrix x (φ x ^ 3) y z (φ x ^ 3 * x ^ 3 - φ y ^ 3 - x ^ 2 * y - x * z)
         (-((φ x ^ 3) ^ 2 * x ^ 3) + φ x ^ 3 * φ y ^ 3 + φ z ^ 3 + x * y ^ 2 - y * z) := (rfl)
+
+/-- The entry at `(0,1)` of the three-parameter matrix is its first parameter. -/
+@[simp] theorem reeUnipotentMatrix_zero_one (φ : R →+* R) (x y z : R) :
+    reeUnipotentMatrix φ x y z 0 1 = x := by
+  rw [reeUnipotentMatrix_def, crossUnipotentMatrix_zero_one]
+
+/-- The entry at `(1,2)` of the three-parameter matrix is `(φ x) ^ 3`. -/
+@[simp] theorem reeUnipotentMatrix_one_two (φ : R →+* R) (x y z : R) :
+    reeUnipotentMatrix φ x y z 1 2 = φ x ^ 3 := by
+  rw [reeUnipotentMatrix_def, crossUnipotentMatrix_one_two]
+
+/-- The entry at `(0,2)` of the three-parameter matrix is its second parameter. -/
+@[simp] theorem reeUnipotentMatrix_zero_two (φ : R →+* R) (x y z : R) :
+    reeUnipotentMatrix φ x y z 0 2 = y := by
+  rw [reeUnipotentMatrix_def, crossUnipotentMatrix_zero_two]
+
+/-- The entry at `(3,6)` of the three-parameter matrix is its third parameter. -/
+@[simp] theorem reeUnipotentMatrix_three_six (φ : R →+* R) (x y z : R) :
+    reeUnipotentMatrix φ x y z 3 6 = z := by
+  rw [reeUnipotentMatrix_def, crossUnipotentMatrix_three_six]
+
+/-- Every parameter triple gives an upper-unitriangular matrix. -/
+@[simp]
+theorem isUpperUnitriangular_reeUnipotentMatrix (φ : R →+* R) (x y z : R) :
+    (reeUnipotentMatrix φ x y z).IsUpperUnitriangular := by
+  rw [reeUnipotentMatrix_def]
+  exact isUpperUnitriangular_crossUnipotentMatrix _ _ _ _ _ _
+
+/-- Every parameter triple gives a matrix preserving the cross product. -/
+@[simp]
+theorem preservesG2Cross_reeUnipotentMatrix (φ : R →+* R) (x y z : R) :
+    PreservesG2Cross (reeUnipotentMatrix φ x y z) := by
+  rw [reeUnipotentMatrix_def]
+  exact preservesG2Cross_crossUnipotentMatrix _ _ _ _ _ _
 
 /-- The three parameters are determined by the matrix. -/
 @[simp]
@@ -117,6 +151,12 @@ theorem reeUnipotentMatrix_inj (φ : R →+* R) {x y z x' y' z' : R} :
 theorem reeUnipotentMatrix_zero (φ : R →+* R) : reeUnipotentMatrix φ 0 0 0 = 1 := by
   simp [reeUnipotentMatrix_def]
 
+/-- A three-parameter matrix is the identity matrix exactly when its parameters vanish. -/
+@[simp]
+theorem reeUnipotentMatrix_eq_one_iff (φ : R →+* R) {x y z : R} :
+    reeUnipotentMatrix φ x y z = 1 ↔ x = 0 ∧ y = 0 ∧ z = 0 := by
+  rw [← reeUnipotentMatrix_zero φ, reeUnipotentMatrix_inj]
+
 /-- **The three-parameter matrices are fixed by the twisted special isogeny.** Let `φ` be an
 endomorphism of a ring of characteristic three. When the parameters satisfy `φ (φ t) ^ 3 = t`,
 applying `φ` entrywise and then the special isogeny fixes `reeUnipotentMatrix φ x y z`. -/
@@ -132,31 +172,26 @@ theorem g2SpecialIsogeny_map_reeUnipotentMatrix [CharP R 3] (φ : R →+* R) {x 
 
 /-- **A normal form fixed by the twisted special isogeny is a three-parameter matrix.** Let `φ` be
 an endomorphism of a ring of characteristic three. If applying `φ` entrywise and then the special
-isogeny fixes a six-parameter normal form whose last four parameters satisfy `φ (φ t) ^ 3 = t`,
-then the normal form is `reeUnipotentMatrix φ a c d`. -/
+isogeny fixes a six-parameter normal form, then the normal form is `reeUnipotentMatrix φ a c d`. -/
 theorem eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq [CharP R 3] (φ : R →+* R)
     {a b c d e f : R}
     (h : g2SpecialIsogeny ((crossUnipotentMatrix a b c d e f).map φ) =
-      crossUnipotentMatrix a b c d e f)
-    (hc : φ (φ c) ^ 3 = c) (hd : φ (φ d) ^ 3 = d) (he : φ (φ e) ^ 3 = e)
-    (hf : φ (φ f) ^ 3 = f) :
+      crossUnipotentMatrix a b c d e f) :
     crossUnipotentMatrix a b c d e f = reeUnipotentMatrix φ a c d := by
   rw [crossUnipotentMatrix_map, g2SpecialIsogeny_crossUnipotentMatrix,
     crossUnipotentMatrix_inj] at h
-  obtain ⟨hba, hab, h3, h4, -, -⟩ := h
-  have ha : φ (φ a) ^ 3 = a := by rw [← map_pow, hab, hba]
-  have hb : φ (φ b) ^ 3 = b := by rw [hba, hab]
-  -- Apply the ring endomorphism `t ↦ (φ t) ^ 3` to the equations for the third and fourth
-  -- parameters.
-  have h3' := congrArg ((frobenius R 3).comp φ) h3
-  have h4' := congrArg ((frobenius R 3).comp φ) h4
-  simp only [map_add, map_sub, map_mul, map_pow, RingHom.comp_apply, frobenius_def, ha, hb, hc,
-    hd, he, hf] at h3' h4'
-  have he' : e = φ a ^ 3 * a ^ 3 - φ c ^ 3 - a ^ 2 * c - a * d := by
-    linear_combination (-1 : R) * h3' - a ^ 3 * hab
+  obtain ⟨hba, hab, h3, h4, h5, h6⟩ := h
+  rw [hba] at h3 h4 h5 h6
+  -- The equations for the third and fourth parameters give the images of `e` and `f` under `φ`.
+  have hφe : φ e = φ a ^ 3 * a - φ a ^ 2 * φ c - φ a * φ d - c := by linear_combination -h3
+  have hφf : φ f = d - φ a ^ 3 * a ^ 2 + a * c - φ c * φ d + φ a * φ c ^ 2 := by
+    linear_combination h4 + a * h3
   rw [reeUnipotentMatrix_def, crossUnipotentMatrix_inj]
-  refine ⟨rfl, hab.symm, rfl, rfl, he', ?_⟩
-  linear_combination h4' - φ a ^ 3 * he' + (a ^ 2 * c + a * d + e) * hab
+  refine ⟨rfl, hab.symm, rfl, rfl, ?_, ?_⟩
+  · linear_combination -h5 - a * h4 - a ^ 2 * h3
+  · rw [← h6, hφe, hφf, ← sub_eq_zero]
+    ring_nf
+    reduce_mod_char!
 
 /-- **The group law of the three-parameter matrices.** Let `φ` be an endomorphism of a ring of
 characteristic three and write `ψ t = (φ t) ^ 3`. When `φ (ψ x') = x'`, the product of the matrices

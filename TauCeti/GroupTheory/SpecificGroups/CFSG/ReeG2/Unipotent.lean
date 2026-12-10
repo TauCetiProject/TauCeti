@@ -97,8 +97,9 @@ unitriangular. -/
 theorem mem_fixedUnipotentSubgroup_iff (g : d.FixedPoints) :
     g ∈ d.fixedUnipotentSubgroup ↔
       (((g : d.AmbientGroup) : GL (Fin 7) d.val.Closure) :
-        Matrix (Fin 7) (Fin 7) d.val.Closure).IsUpperUnitriangular :=
-  UpperUnitriangularGroup.mem_iff
+        Matrix (Fin 7) (Fin 7) d.val.Closure).IsUpperUnitriangular := by
+  rw [fixedUnipotentSubgroup, Subgroup.mem_comap, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    Subgroup.subtype_apply, UpperUnitriangularGroup.mem_iff]
 
 /-- **The unipotent subgroup consists of the fixed points of the positive root subgroup**: a
 Steinberg fixed point lies in it exactly when it lies in the subgroup of the ambient group
@@ -110,8 +111,8 @@ theorem mem_fixedUnipotentSubgroup_iff_mem_closure (g : d.FixedPoints) :
   have hU : ⋃ i, Set.range (d.simpleRootSubgroup i) =
       ⋃ i : Fin 2, Set.range (rootSubgroupPoints (.inl i) d.val.Closure) :=
     (finCongr d.rank_eq_two).surjective.iSup_congr _ fun i ↦ by rw [simpleRootSubgroup_def]
-  rw [hU, ← comap_upperUnitriangularGroup_eq_closure hl]
-  rfl
+  rw [hU, ← comap_upperUnitriangularGroup_eq_closure hl, mem_fixedUnipotentSubgroup_iff,
+    Subgroup.mem_comap, Subgroup.subtype_apply, UpperUnitriangularGroup.mem_iff]
 
 /-- Every three-parameter normal form is the matrix of a point of the ambient group. -/
 private theorem exists_coe_eq_reeUnipotentMatrix (x y z : d.val.Closure) :
@@ -172,6 +173,12 @@ theorem fixedUnipotent_inj {x y z x' y' z' : d.val.fixedField} :
 theorem fixedUnipotent_zero : d.fixedUnipotent 0 0 0 = 1 :=
   Subtype.ext (Subtype.ext (Units.ext (by simp)))
 
+/-- A unipotent element is the identity exactly when its parameters vanish. -/
+@[simp]
+theorem fixedUnipotent_eq_one_iff {x y z : d.val.fixedField} :
+    d.fixedUnipotent x y z = 1 ↔ x = 0 ∧ y = 0 ∧ z = 0 := by
+  rw [← d.fixedUnipotent_zero, fixedUnipotent_inj]
+
 /-- **The group law of the unipotent elements of the Ree fixed-point group**, with `s = 3^(m+1)`
 for the parameter `q = 3^(2m+1)`. -/
 @[simp]
@@ -198,10 +205,11 @@ theorem fixedUnipotent_inv (x y z : d.val.fixedField) :
   refine ⟨by ring, ?_, ?_⟩ <;> rw [h3.neg_pow] <;> ring
 
 /-- The unipotent elements lie in the unipotent subgroup. -/
+@[simp]
 theorem fixedUnipotent_mem_fixedUnipotentSubgroup (x y z : d.val.fixedField) :
     d.fixedUnipotent x y z ∈ d.fixedUnipotentSubgroup := by
-  rw [mem_fixedUnipotentSubgroup_iff, coe_fixedUnipotent, reeUnipotentMatrix_def]
-  exact isUpperUnitriangular_crossUnipotentMatrix _ _ _ _ _ _
+  rw [mem_fixedUnipotentSubgroup_iff, coe_fixedUnipotent]
+  exact isUpperUnitriangular_reeUnipotentMatrix _ _ _ _
 
 /-- **The unipotent subgroup of the Ree fixed-point group consists of the unipotent elements**:
 a Steinberg fixed point with upper-unitriangular matrix has the three-parameter normal form with
@@ -229,10 +237,6 @@ theorem mem_fixedUnipotentSubgroup_iff_exists (g : d.FixedPoints) :
     have hS := d.coe_steinberg g
     rw [mem_fixedSubgroup.mp g.property, ← hM, hN] at hS
     have hR := eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq _ hS.symm
-      (d.iterateFrobenius_iterateFrobenius_pow_three ⟨_, hF 0 2⟩)
-      (d.iterateFrobenius_iterateFrobenius_pow_three ⟨_, hF 3 6⟩)
-      (d.iterateFrobenius_iterateFrobenius_pow_three ⟨_, hF 0 4⟩)
-      (d.iterateFrobenius_iterateFrobenius_pow_three ⟨_, hF 0 5⟩)
     exact ⟨⟨_, hF 0 1⟩, ⟨_, hF 0 2⟩, ⟨_, hF 3 6⟩, Subtype.ext (Subtype.ext (Units.ext (by
       rw [coe_fixedUnipotent, ← hR, ← hN])))⟩
   · rintro ⟨x, y, z, rfl⟩
