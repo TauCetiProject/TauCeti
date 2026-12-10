@@ -175,6 +175,13 @@ theorem widthFunction_le_diam_mul_norm (hK : IsBounded K) (u : E) :
   rw [inner_neg_right]
   linarith
 
+/-- The width of the segment `[x, y]` in the direction `u` is `|⟪x - y, u⟫|`. -/
+theorem widthFunction_segment (x y u : E) :
+    widthFunction (segment ℝ x y) u = |⟪x - y, u⟫| := by
+  rw [widthFunction_def, realSupportFunction_segment, realSupportFunction_segment,
+    inner_neg_right, inner_neg_right, max_neg_neg, ← sub_eq_add_neg, max_sub_min_eq_abs',
+    inner_sub_left]
+
 end Set
 
 namespace IsCompact

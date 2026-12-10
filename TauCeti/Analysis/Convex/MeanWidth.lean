@@ -132,6 +132,21 @@ theorem meanWidth_mono (hKL : K ⊆ L) (hL : IsBounded L) :
 theorem meanWidth_vadd (hK : IsBounded K) (a : E) : meanWidth (a +ᵥ K) = meanWidth K := by
   simp only [meanWidth_def, widthFunction_vadd hK]
 
+/-- The mean width is additive over finite Minkowski sums of nonempty bounded sets. -/
+theorem meanWidth_sum {ι : Type*} (s : Finset ι) {A : ι → Set E}
+    (hne : ∀ i ∈ s, (A i).Nonempty) (hb : ∀ i ∈ s, IsBounded (A i)) :
+    meanWidth (∑ i ∈ s, A i) = ∑ i ∈ s, meanWidth (A i) := by
+  induction s using Finset.cons_induction with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, ← singleton_zero, meanWidth_singleton]
+  | cons a s ha ih =>
+    simp only [Finset.mem_cons, forall_eq_or_imp] at hne hb
+    have h0 : IsBounded (0 : Set E) := by
+      rw [← singleton_zero]
+      exact isBounded_singleton
+    rw [Finset.sum_cons, Finset.sum_cons, meanWidth_add hne.1
+      (Finset.sum_induction _ Set.Nonempty (fun _ _ ↦ Nonempty.add) zero_nonempty hne.2) hb.1
+      (Finset.sum_induction _ IsBounded (fun _ _ ↦ IsBounded.add) h0 hb.2), ih hne.2 hb.2]
+
 variable [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
