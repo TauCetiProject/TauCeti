@@ -37,6 +37,7 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   it.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
+* `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
 * `TauCeti.measurable_prod_config`: for a measurable diagonal and a measurable `g`, the product
   `x ↦ ∏_{u ∈ x} g(u)` over the points of a configuration is measurable.
 * `TauCeti.ae_forall_mem_poissonConfigLaw`: a property of `μ|W`-almost every point holds at
@@ -397,6 +398,17 @@ theorem poissonConfigLaw_apply (μ : Measure S) (W : Set S) {s : Set (Finset S)}
 theorem poissonConfigLaw_eq_zero_of_measure_eq_top (μ : Measure S) {W : Set S}
     (hW : μ W = ∞) : poissonConfigLaw μ W = 0 := by
   simp [poissonConfigLaw_def, hW]
+
+/-- A window can be replaced by a measurable hull: the reference law depends on the window only
+through the restriction of `μ` to it and through its mass. -/
+@[simp]
+theorem poissonConfigLaw_toMeasurable (μ : Measure S) (W : Set S) :
+    poissonConfigLaw μ (toMeasurable μ W) = poissonConfigLaw μ W := by
+  by_cases hW : μ W = ∞
+  · rw [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW,
+      poissonConfigLaw_eq_zero_of_measure_eq_top μ ((measure_toMeasurable W).trans hW)]
+  · rw [poissonConfigLaw_def, poissonConfigLaw_def, Measure.restrict_toMeasurable hW,
+      measure_toMeasurable]
 
 /-- If a property holds at `μ|W`-almost every point, then almost every configuration of the
 Poisson reference law has the property at each of its points. -/
