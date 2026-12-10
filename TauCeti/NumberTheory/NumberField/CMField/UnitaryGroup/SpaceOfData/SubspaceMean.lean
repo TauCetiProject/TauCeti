@@ -82,6 +82,7 @@ def subspaceMean : W.spaceOfData s →L[ℂ] ℂ :=
       simpa [rationalVectors_eq_frameCoords_symm, Function.comp_def] using hℓ z hz f)
 
 /-- The mean of an invariant form over `Z(𝔸) / Z(E)` is the integral of `Λ (ϱ (x⁻¹ a) f)`. -/
+@[simp]
 theorem subspaceMean_apply (f : W.spaceOfData s) :
     V.subspaceMean W hZ hℓ ν f =
       ∫ q, ℓ (W.dataHeisenbergRep s (V.frameCoords.symm (Quotient.out q : Z.adelicPoints)) f)
