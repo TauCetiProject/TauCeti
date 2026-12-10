@@ -221,6 +221,14 @@ theorem mem_erase_sdiff (h : IsCorner μ c) {ν : YoungDiagram} (hd : d ∈ μ.c
   Finset.mem_sdiff.mpr ⟨h.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp hd).1, hdc⟩,
     (Finset.mem_sdiff.mp hd).2⟩
 
+/-- Erasing a corner `c` of `μ` with `ν ≤ μ - c` removes one skew cell of `μ / ν`. -/
+theorem card_sub_card_erase (h : IsCorner μ c) {ν : YoungDiagram} (hle : ν ≤ erase μ c) :
+    μ.card - ν.card = (erase μ c).card - ν.card + 1 := by
+  have := h.card_erase
+  have : ν.card ≤ (erase μ c).card :=
+    Finset.card_le_card (_root_.YoungDiagram.cells_subset_iff.mpr hle)
+  omega
+
 /-! ### Rows and columns after erasure -/
 
 /-- The cells left after removing a corner are the original cells other than that corner. -/
