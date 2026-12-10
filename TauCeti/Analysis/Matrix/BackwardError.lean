@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
-import TauCeti.Analysis.Normed.Group.FiniteSum
 
 /-!
 # The componentwise backward error of a linear system
@@ -33,7 +32,10 @@ With `E = |A|` and `f = |b|` this is the componentwise relative backward error.
 
 ## References
 
-* W. Oettli and W. Prager (the componentwise backward error).
+* W. Oettli and W. Prager, *Compatibility of approximate solution of linear equations with given
+  error bounds for coefficients and right-hand sides*, Numer. Math. 6 (1964), 405-409.
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
+  Theorem 7.3: the theorem, with the proof by an explicit perturbation that attains the bound.
 -/
 
 public section
@@ -74,7 +76,7 @@ theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
       (A + ΔA) *ᵥ y = b + Δb := by
   set D : m → ℝ := fun i => ∑ j, E i j * ‖y j‖ + f i with hD
   have hD0 : ∀ i, 0 ≤ D i := fun i =>
-    add_nonneg (TauCeti.sum_mul_norm_nonneg (fun j _ => hE i j) y) (hf i)
+    add_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (hE i j) (norm_nonneg _)) (hf i)
   -- a unit-modulus phase `c j` turns `y j` into `‖y j‖`
   choose c hc1 hcx using fun j => RCLike.exists_norm_eq_mul_self (y j)
   set d : m → 𝕜 := fun i => (b - A *ᵥ y) i / (D i : 𝕜)
@@ -112,7 +114,7 @@ theorem isLeast_componentwise_backwardError [Finite m]
       (∀ i j, ‖ΔA i j‖ ≤ ε * E i j) ∧ (∀ i, ‖Δb i‖ ≤ ε * f i) ∧ (A + ΔA) *ᵥ y = b + Δb}
       (⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)) := by
   have hD0 : ∀ i, 0 ≤ ∑ j, E i j * ‖y j‖ + f i := fun i =>
-    add_nonneg (TauCeti.sum_mul_norm_nonneg (fun j _ => hE i j) y) (hf i)
+    add_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (hE i j) (norm_nonneg _)) (hf i)
   have hle : ∀ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) ≤
       ⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) := fun i =>
     le_ciSup (Set.finite_range fun i => ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)).bddAbove i

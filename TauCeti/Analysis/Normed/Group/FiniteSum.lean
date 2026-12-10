@@ -8,16 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 
 /-!
-# Norms of finite sums
+# Norms of finite sums compared through a contraction
 
 Let `Q` be an additive map between seminormed groups that does not increase norms,
 `‖Q y‖ ≤ ‖y‖`. If each term `f i` of a finite sum is within `C` of `Q (g i)`, then the sum of the
 `f i` is at most the sum of the `g i` plus `n C`, where `n` is the number of terms
 (`TauCeti.norm_sum_le_norm_sum_add_card_mul`). Typical contractions are orthogonal projections
 and their complements, which compare a sum with its component in a subspace.
-
-A sum `∑ i ∈ s, w i * ‖y i‖` with nonnegative real weights `w` is nonnegative
-(`TauCeti.sum_mul_norm_nonneg`).
 -/
 
 public section
@@ -36,11 +33,5 @@ theorem norm_sum_le_norm_sum_add_card_mul {ι E F 𝓕 : Type*} [SeminormedAddCo
         simp only [add_sub_cancel]
     _ ≤ ‖∑ i ∈ s, g i‖ + s.card * C :=
       (norm_add_le _ _).trans (add_le_add (hQ _) (norm_sum_le_of_le s h |>.trans_eq (by simp)))
-
-/-- A finite sum of norms with nonnegative real weights is nonnegative:
-`0 ≤ ∑ i ∈ s, w i * ‖y i‖` if `0 ≤ w i` for every `i ∈ s`. -/
-theorem sum_mul_norm_nonneg {ι E : Type*} [SeminormedAddGroup E] {s : Finset ι} {w : ι → ℝ}
-    (hw : ∀ i ∈ s, 0 ≤ w i) (y : ι → E) : 0 ≤ ∑ i ∈ s, w i * ‖y i‖ :=
-  Finset.sum_nonneg fun i hi => mul_nonneg (hw i hi) (norm_nonneg _)
 
 end TauCeti
