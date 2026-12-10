@@ -74,10 +74,9 @@ theorem expPointPolynomial_tangentBaseChangeLieEquiv_mapValue_tmul (s : S) (h : 
   have hsmul : (n.factorial : ℚ)⁻¹ • s ⊗ₜ[R] (leftInvariantDerivation d)^[n] h =
       s ⊗ₜ[R] ((n.factorial : ℚ)⁻¹ • (leftInvariantDerivation d)^[n] h) :=
     (map_rat_smul (TensorProduct.mk R S H s) _ _).symm
-  rw [coeff_expPointPolynomial, coeff_C_mul, coeff_map, coeff_expPointPolynomial,
-    leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue, Derivation.iterate_baseChange_tmul,
-    hsmul,
-    TensorProduct.counit_tmul, CommSemiring.counit_apply, Algebra.smul_def, mul_comm]
+  rw [coeff_expPointPolynomial, leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue,
+    Derivation.iterate_baseChange_tmul, hsmul]
+  simp [coeff_expPointPolynomial, Algebra.smul_def, mul_comm]
 
 /-- **The exponential curve of a base-changed tangent vector is the base change of the
 exponential curve**, at every parameter `t` in every commutative `S`-algebra `B`: the point
