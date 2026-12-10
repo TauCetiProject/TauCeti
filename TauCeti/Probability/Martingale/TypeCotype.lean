@@ -9,7 +9,9 @@ public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Martingale type and cotype
@@ -43,6 +45,9 @@ We prove the elementary facts about these notions:
   triangle inequality;
 * a martingale type bound passes to every smaller positive exponent, and a cotype bound to every
   larger exponent, because the `ℓˢ` norm is antitone in `s`;
+* martingale type and cotype bounds pass to every Banach space that embeds by a linear isometry,
+  since a continuous linear map sends martingales to martingales; in particular they are
+  invariant under linear isometric equivalences;
 * for positive inner and outer exponents, no type or cotype bound of a nontrivial space has a
   constant below `1`, as the constant martingales show;
 * a Hilbert space has martingale type `2` and cotype `2` with outer exponent `2` and
@@ -74,6 +79,10 @@ We prove the elementary facts about these notions:
   the defining inequalities.
 * `TauCeti.MartingaleTypeBound.mono`, `TauCeti.MartingaleCotypeBound.mono`: monotonicity in the
   exponent and the constant.
+* `TauCeti.MartingaleTypeBound.of_linearIsometry`,
+  `TauCeti.MartingaleCotypeBound.of_linearIsometry`, `LinearIsometryEquiv.martingaleTypeBound_iff`,
+  `LinearIsometryEquiv.martingaleCotypeBound_iff`: bounds pass to subspaces and are invariant under
+  linear isometric equivalences.
 * `TauCeti.MartingaleTypeBound.one_le`, `TauCeti.MartingaleCotypeBound.one_le`: for positive inner
   and outer exponents, the constants of a nontrivial space are at least `1`.
 * `MeasureTheory.Martingale.eLpNorm_jumpNorm_two`: for a square-integrable Hilbert-valued
@@ -179,6 +188,14 @@ theorem jumpNorm_congr {f g : ℕ → Ω → E} {N : ℕ} {ω : Ω} (h : ∀ j �
 theorem jumpNorm_comp {Ω' : Type*} (f : ℕ → Ω → E) (π : Ω' → Ω) (N : ℕ) (s : ℝ) :
     jumpNorm (fun j ↦ f j ∘ π) N s = jumpNorm f N s ∘ π :=
   (rfl)
+
+/-- Composing a sequence with a linear isometry does not change its jump norm. -/
+@[simp]
+theorem _root_.LinearIsometry.jumpNorm_comp {R F : Type*} [Semiring R] [SeminormedAddCommGroup F]
+    [Module R E] [Module R F] (e : E →ₗᵢ[R] F) (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) :
+    jumpNorm (fun j ω ↦ e (f j ω)) N s = jumpNorm f N s := by
+  funext ω
+  simp only [jumpNorm_def, ← map_sub, LinearIsometry.eNorm_map]
 
 /-- **Minkowski's inequality** for the jump norm with exponent `s ≥ 1`. -/
 theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤ s) (ω : Ω) :
@@ -376,6 +393,49 @@ theorem MartingaleCotypeBound.mono {q r : ℝ} {C : ℝ≥0} (h : MartingaleCoty
   exact (eLpNorm_jumpNorm_le_of_exponent_le
     (fun k _ ↦ ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable) hq hqu _).trans
     ((h S ν F f hf n).trans (mul_le_mul' (by exact_mod_cast hCD) le_rfl))
+
+section LinearIsometry
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+/-- **Martingale type passes to subspaces.** If the Banach space `Y` has martingale type `t` with
+outer exponent `r` and constant `C`, then so does every Banach space that embeds into `Y` by a
+linear isometry. -/
+theorem MartingaleTypeBound.of_linearIsometry [CompleteSpace X] [CompleteSpace Y] {t r : ℝ}
+    {C : ℝ≥0} (h : MartingaleTypeBound Y t r C) (e : X →ₗᵢ[ℝ] Y) :
+    MartingaleTypeBound X t r C := by
+  intro S _ _ ν _ F f hf n
+  have hef := h S ν F _ (e.toContinuousLinearMap.martingale_comp hf) n
+  simpa only [LinearIsometry.coe_toContinuousLinearMap, e.jumpNorm_comp, e.eLpNorm_comp] using hef
+
+/-- **Martingale cotype passes to subspaces.** If the Banach space `Y` has martingale cotype `q`
+with outer exponent `r` and constant `C`, then so does every Banach space that embeds into `Y` by
+a linear isometry. -/
+theorem MartingaleCotypeBound.of_linearIsometry [CompleteSpace X] [CompleteSpace Y] {q r : ℝ}
+    {C : ℝ≥0} (h : MartingaleCotypeBound Y q r C) (e : X →ₗᵢ[ℝ] Y) :
+    MartingaleCotypeBound X q r C := by
+  intro S _ _ ν _ F f hf n
+  have hef := h S ν F _ (e.toContinuousLinearMap.martingale_comp hf) n
+  simpa only [LinearIsometry.coe_toContinuousLinearMap, e.jumpNorm_comp, e.eLpNorm_comp] using hef
+
+/-- Martingale type bounds are invariant under linear isometric equivalences of Banach spaces. -/
+theorem _root_.LinearIsometryEquiv.martingaleTypeBound_iff [CompleteSpace X] (e : X ≃ₗᵢ[ℝ] Y)
+    {t r : ℝ} {C : ℝ≥0} : MartingaleTypeBound X t r C ↔ MartingaleTypeBound Y t r C :=
+  have : CompleteSpace Y :=
+    (completeSpace_congr (e := e.toEquiv) e.isometry.isUniformEmbedding).1 ‹_›
+  ⟨fun h ↦ h.of_linearIsometry e.symm.toLinearIsometry,
+    fun h ↦ h.of_linearIsometry e.toLinearIsometry⟩
+
+/-- Martingale cotype bounds are invariant under linear isometric equivalences of Banach
+spaces. -/
+theorem _root_.LinearIsometryEquiv.martingaleCotypeBound_iff [CompleteSpace X] (e : X ≃ₗᵢ[ℝ] Y)
+    {q r : ℝ} {C : ℝ≥0} : MartingaleCotypeBound X q r C ↔ MartingaleCotypeBound Y q r C :=
+  have : CompleteSpace Y :=
+    (completeSpace_congr (e := e.toEquiv) e.isometry.isUniformEmbedding).1 ‹_›
+  ⟨fun h ↦ h.of_linearIsometry e.symm.toLinearIsometry,
+    fun h ↦ h.of_linearIsometry e.toLinearIsometry⟩
+
+end LinearIsometry
 
 omit [NormedSpace ℝ X] in
 /-- A type or cotype bound with positive inner exponent `s` and positive outer exponent `r`,
