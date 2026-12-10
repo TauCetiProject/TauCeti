@@ -1008,18 +1008,11 @@ theorem intCast_apply_one_one_eq_of_mem_Gamma0_of_eq {M : ℕ} {δ α : SL(2, �
 /-- **`Γ(lcm a b) = Γ(a) ⊓ Γ(b)`**: a matrix is congruent to the identity modulo two levels
 exactly when it is modulo their least common multiple. -/
 theorem Gamma_lcm_eq_inf (a b : ℕ) : Gamma (Nat.lcm a b) = Gamma a ⊓ Gamma b := by
-  refine le_antisymm (le_inf (Gamma_le_Gamma_of_dvd (Nat.dvd_lcm_left a b))
-    (Gamma_le_Gamma_of_dvd (Nat.dvd_lcm_right a b))) fun γ hγ ↦ ?_
-  obtain ⟨ha, hb⟩ := Subgroup.mem_inf.mp hγ
-  rw [Gamma_mem] at ha hb ⊢
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.1) (by simpa using hb.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 0) (by simpa using ha.2.1)
-      (by simpa using hb.2.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 0) (by simpa using ha.2.2.1)
-      (by simpa using hb.2.2.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.2.2.2)
-      (by simpa using hb.2.2.2)
+  ext γ
+  simp only [Subgroup.mem_inf, Gamma_mem]
+  simp only [← Int.cast_one (R := ZMod _), ← Int.cast_zero (R := ZMod _),
+    ZMod.intCast_eq_intCast_lcm_iff]
+  tauto
 
 /-- **`Γ(a b) = Γ(a) ⊓ Γ(b)` for coprime `a` and `b`**: `Gamma_lcm_eq_inf` at coprime levels. -/
 theorem Gamma_mul_eq_inf_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
@@ -1041,16 +1034,11 @@ theorem Gamma0_mul_eq_inf_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
 /-- **`Γ₁(lcm a b) = Γ₁(a) ⊓ Γ₁(b)`**: the three congruences cutting out `Γ₁` hold modulo
 `lcm a b` exactly when they hold modulo both `a` and `b`. -/
 theorem Gamma1_lcm_eq_inf (a b : ℕ) : Gamma1 (Nat.lcm a b) = Gamma1 a ⊓ Gamma1 b := by
-  refine le_antisymm (le_inf (Gamma1_le_Gamma1_of_dvd (Nat.dvd_lcm_left a b))
-    (Gamma1_le_Gamma1_of_dvd (Nat.dvd_lcm_right a b))) fun γ hγ ↦ ?_
-  obtain ⟨ha, hb⟩ := Subgroup.mem_inf.mp hγ
-  rw [Gamma1_mem] at ha hb ⊢
-  refine ⟨?_, ?_, ?_⟩
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.1) (by simpa using hb.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 1) (by simpa using ha.2.1)
-      (by simpa using hb.2.1)
-  · simpa using ZMod.intCast_lcm_eq_of_eq_of_eq (y := 0) (by simpa using ha.2.2)
-      (by simpa using hb.2.2)
+  ext γ
+  simp only [Subgroup.mem_inf, Gamma1_mem]
+  simp only [← Int.cast_one (R := ZMod _), ← Int.cast_zero (R := ZMod _),
+    ZMod.intCast_eq_intCast_lcm_iff]
+  tauto
 
 /-- **Every matrix of `Γ₁(gcd a b)` is a product of one of `Γ₁(a)` and one of `Γ₁(b)`.** The
 subgroup `Γ₁(a)` is not normal, so this product decomposition is stronger than the equality of
