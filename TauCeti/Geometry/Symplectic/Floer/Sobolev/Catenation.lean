@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
+public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Sobolev.Strip.Glued.Index
-import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Floer.Continuation
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
@@ -53,6 +54,11 @@ ends, equal to that of the stationary cylinder over `y`. The additivity of the i
 gluing on the cylinder
 (`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
 then gives the sum of the indices for long necks.
+
+**The comparison operators.** For every constant structure `J₀` in place of `i`, the coefficient
+field of the comparison operator from `x₋` to `x₊` is bounded on the whole cylinder
+(`TauCeti.SymplecticForm.`
+`exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le`).
 
 ## References
 
@@ -175,6 +181,45 @@ private theorem gluedContinuationHomotopy_of_nonneg {Hm H₀ Hp : ℝ → V → 
     (show 1 ≤ s + R by linarith), Floer.continuationHomotopy_def]
 
 end GluedHamiltonian
+
+section Coefficients
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The continuation cylinder between two loops has bounded coefficients.** For a constant
+structure `J₀`, period-one jointly `C²` Hamiltonians `H₀`, `H₁` and `C¹` loops `x₀`, `x₁` of
+period one, the coefficient field on jets of the linearized Floer operator of the continuation
+datum `H_{(s, t)} dt` from `H₀` to `H₁` along the interpolating cylinder from `x₀` to `x₁` is
+bounded on the whole cylinder: it is continuous, of period one in `t`, and constant in `s` off
+`[0, 1]`. -/
+theorem exists_forall_norm_floerJetCoeff_continuationHomotopy_loopInterpolation_le
+    (ω : SymplecticForm V) (J₀ : V →L[ℝ] V) {H₀ H₁ : ℝ → V → ℝ} (hH₀ : Periodic H₀ 1)
+    (hH₁ : Periodic H₁ 1) (hH₀s : ContDiff ℝ 2 (uncurry H₀)) (hH₁s : ContDiff ℝ 2 (uncurry H₁))
+    {x₀ x₁ : ℝ → V} (hx₀ : ContDiff ℝ 1 x₀) (hx₁ : ContDiff ℝ 1 x₁) (hx₀p : Periodic x₀ 1)
+    (hx₁p : Periodic x₁ 1) :
+    ∃ B, ∀ ζ, ‖ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (Floer.continuationHomotopy H₀ H₁)
+      (loopInterpolation x₀ x₁) ζ‖ ≤ B := by
+  have hc : Continuous (ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0)
+      (Floer.continuationHomotopy H₀ H₁) (loopInterpolation x₀ x₁)) :=
+    ω.continuous_floerJetCoeff (fun _ ↦ contDiffAt_const) (fun _ ↦ contDiffAt_const)
+      (fun _ ↦ (Floer.contDiff_uncurry_continuationHomotopy hH₀s hH₁s).contDiffAt)
+      (contDiff_loopInterpolation hx₀ hx₁)
+  obtain ⟨B, hB⟩ := (isCompact_Icc.prod isCompact_Icc :
+    IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)).exists_bound_of_continuousOn hc.continuousOn
+  refine ⟨B, fun ⟨s, t⟩ ↦ ?_⟩
+  -- The coefficient at `(s, t)` is the one at the clamp of `s` and the fractional part of `t`.
+  rw [ω.floerJetCoeff_const_congr J₀ (z := (s, t))
+    (z' := ((projIcc (0 : ℝ) 1 zero_le_one s : ℝ), Int.fract t)) (Ks := fun _ _ ↦ 0)
+    (Ks' := fun _ _ ↦ 0) (Kt := Floer.continuationHomotopy H₀ H₁)
+    (Kt' := Floer.continuationHomotopy H₀ H₁) (u := loopInterpolation x₀ x₁)
+    (u' := loopInterpolation x₀ x₁) rfl
+    (funext fun y ↦ by simp only [Floer.continuationHomotopy_def, smoothTransition.projIcc,
+      hH₀.apply_fract, hH₁.apply_fract])
+    (by simp only [loopInterpolation_apply, smoothSegmentPath_def, smoothTransition.projIcc,
+      hx₀p.apply_fract, hx₁p.apply_fract])]
+  exact hB _ ⟨(projIcc 0 1 zero_le_one s).property, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩⟩
+
+end Coefficients
 
 section Unitary
 

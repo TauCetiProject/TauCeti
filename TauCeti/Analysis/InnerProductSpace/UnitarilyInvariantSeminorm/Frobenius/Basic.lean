@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # The Frobenius seminorm
@@ -36,6 +37,8 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `LinearMap.trace_adjoint_comp_self_eq_sum_sq_singularValues`: `tr (A† A) = ∑ᵢ σᵢ(A)²`.
 * `LinearMap.frobenius_norm_toMatrix`: the Frobenius norm of the coordinate matrix in
   orthonormal bases equals the operator Frobenius seminorm.
+* `LinearMap.sq_frobenius_adjoint_comp_sub_eq_mul_sum_norm_sq`: the squared Frobenius error
+  of `P† U P - Q` is the scaled sum of the squared norms of its residual blocks.
 * `Matrix.frobenius_toEuclideanLin`: the Frobenius seminorm of `A.toEuclideanLin` equals the
   scoped Frobenius norm of `A`.
 * `LinearMap.sum_norm_apply_sq_eq_sum_norm_apply_sq`: `∑ᵢ ‖A bᵢ‖²` is independent of the
@@ -59,6 +62,9 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_adjoint`: `‖A†‖_F = ‖A‖_F`.
 * `LinearMap.frobenius_apply_eq_sqrt_sum_range_sq_singularValues`: the same as a sum over
   `Finset.range (dim E)`.
+* `LinearMap.singularValues_le_frobenius`: `σᵢ(A) ≤ ‖A‖_F`; so the singular values of the
+  Frobenius normalization `‖A‖_F⁻¹ A`, which are `σᵢ(A) / ‖A‖_F`
+  (`LinearMap.singularValues_frobenius_inv_smul`), are at most `1`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_rankOne`: `‖u ⊗ v‖_F = ‖u‖ ‖v‖`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero`:
@@ -219,6 +225,38 @@ theorem frobenius_norm_toMatrix [DecidableEq n] (A : E →ₗ[𝕜] F) (b : Orth
     OrthonormalBasis.repr_apply_apply, Real.rpow_two] using
     (c.sum_sq_norm_inner_right (A (b i))).symm
 
+/-- If the coefficients of `P† U P - Q` in a product-indexed orthonormal basis are given by
+scaled residual blocks, its squared Frobenius seminorm is the scaled sum of the squared block
+norms. The coefficient hypothesis pairs the translated column vector with the row vector, in
+that order; `U` need not preserve norms.
+
+This generalizes the Bessel-translate calculation
+`New.Filling.HasAmplitudeBlocks.hilbertSchmidtNorm_sub_besselTranslate_sq` in
+`grh/src/New/Spanning/Unfolding/Moments.lean` of lsernau/grh-lean at `72fead1`. -/
+theorem sq_frobenius_adjoint_comp_sub_eq_mul_sum_norm_sq {C I : Type*} [Fintype C] [Fintype I]
+    [FiniteDimensional 𝕜 F] (P : E →ₗ[𝕜] F) (b : OrthonormalBasis (C × I) 𝕜 E) (U : F →ₗ[𝕜] F)
+    (Q : E →ₗ[𝕜] E) (z : 𝕜) (A : C → C → Matrix I I 𝕜)
+    (hA : ∀ c d i j, ⟪U (P (b (d, j))), P (b (c, i))⟫_𝕜 - ⟪Q (b (d, j)), b (c, i)⟫_𝕜 =
+      z • A c d i j) :
+    TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E E (P.adjoint ∘ₗ U ∘ₗ P - Q) ^ 2 =
+      ‖z‖ ^ 2 * ∑ c, ∑ d, ‖A c d‖ ^ 2 := by
+  classical
+  rw [← LinearMap.frobenius_norm_toMatrix _ b b, Matrix.frobenius_norm_sq_eq_sum_submatrix_prod]
+  have hblock (c d : C) :
+      ((P.adjoint ∘ₗ U ∘ₗ P - Q).toMatrix b.toBasis b.toBasis).submatrix
+        (Prod.mk c) (Prod.mk d) = (z • A c d).map star := by
+    ext i j
+    have hcoeff : ⟪(P.adjoint ∘ₗ U ∘ₗ P - Q) (b (d, j)), b (c, i)⟫_𝕜 =
+        ⟪U (P (b (d, j))), P (b (c, i))⟫_𝕜 - ⟪Q (b (d, j)), b (c, i)⟫_𝕜 := by
+      simp only [LinearMap.sub_apply, LinearMap.comp_apply, inner_sub_left,
+        LinearMap.adjoint_inner_left]
+    have hentry := toMatrixOrthonormal_apply_apply b (P.adjoint ∘ₗ U ∘ₗ P - Q) (c, i) (d, j)
+    rw [← inner_conj_symm (b (c, i)), starRingEnd_apply, hcoeff, hA] at hentry
+    simpa only [Matrix.submatrix_apply, Matrix.map_apply, Matrix.smul_apply,
+      toMatrixOrthonormal_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap] using hentry
+  simp_rw [hblock, Matrix.frobenius_norm_map_eq _ star norm_star,
+    norm_smul, mul_pow, Finset.mul_sum]
+
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
 
 /-- Composing on the left with a linear isometry leaves the Frobenius seminorm unchanged. -/
@@ -311,6 +349,31 @@ theorem frobenius_apply_eq_sqrt_sum_range_sq_singularValues (A : E →ₗ[𝕜] 
   rw [← Real.sqrt_sq (apply_nonneg _ A),
     A.sq_frobenius_apply_eq_sum_sq_singularValues,
     Fin.sum_univ_eq_sum_range (fun i ↦ A.singularValues i ^ 2)]
+
+/-- Every singular value is at most the Frobenius seminorm. -/
+theorem singularValues_le_frobenius (A : E →ₗ[𝕜] F) (i : ℕ) :
+    A.singularValues i ≤ TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
+  rcases lt_or_ge i (finrank 𝕜 E) with hi | hi
+  · refine le_of_sq_le_sq ?_ (apply_nonneg _ A)
+    rw [A.sq_frobenius_apply_eq_sum_sq_singularValues]
+    exact Finset.single_le_sum (f := fun j : Fin (finrank 𝕜 E) ↦ A.singularValues j ^ 2)
+      (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ ⟨i, hi⟩)
+  · rw [A.singularValues_of_finrank_le hi]
+    exact apply_nonneg _ A
+
+/-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are `σᵢ(A) / ‖A‖_F`. -/
+theorem singularValues_frobenius_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
+    ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
+      A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
+  rw [singularValues_smul, Finsupp.smul_apply, smul_eq_mul, RCLike.norm_ofReal,
+    abs_of_nonneg (inv_nonneg.2 (apply_nonneg _ A)), inv_mul_eq_div]
+
+/-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are at most `1`. -/
+theorem singularValues_frobenius_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
+    ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤
+      1 := by
+  rw [singularValues_frobenius_inv_smul]
+  exact div_le_one_of_le₀ (A.singularValues_le_frobenius i) (apply_nonneg _ A)
 
 end LinearMap
 
