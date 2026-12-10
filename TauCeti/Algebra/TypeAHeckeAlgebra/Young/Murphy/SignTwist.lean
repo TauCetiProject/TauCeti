@@ -110,6 +110,7 @@ end MurphySign
 /-- The sign twist sends Murphy's element `m_st` at the parameter `q` to `ε(s) ε(t) m_st` at the
 parameter `-q`, where `ε(t) = (-1)^ℓ(d(t))` is the sign of the minimal coset representative
 `d(t)` carrying the row-reading tableau to `t`. -/
+@[simp]
 theorem negEquiv_murphyElement {μ : YoungDiagram} (s t : RowStandardTableau μ) :
     negEquiv R q μ.card (murphyElement q s t) =
       ((murphySign R s.toTableau : R) * murphySign R t.toTableau) • murphyElement (-q) s t := by
@@ -117,6 +118,7 @@ theorem negEquiv_murphyElement {μ : YoungDiagram} (s t : RowStandardTableau μ)
 
 /-- The sign twist sends the standard Murphy element `m_st` at the parameter `q` to
 `ε(s) ε(t) m_st` at the parameter `-q`. -/
+@[simp]
 theorem negEquiv_murphyFamily (n : ℕ) (p : n.Partition)
     (s t : StandardYoungTableau (ofPartition p)) :
     negEquiv R q n (murphyFamily q n ⟨p, s, t⟩) =
