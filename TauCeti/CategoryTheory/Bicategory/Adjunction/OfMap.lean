@@ -32,7 +32,8 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory
 /-- Reflect an adjunction along a locally faithful pseudofunctor when lifts of its unit and
 counit are given. The comparison isomorphisms account for preservation of identities and
 composition up to isomorphism. -/
-def adjunctionOfMap [∀ a b, (P.mapFunctor a b).Faithful]
+def adjunctionOfMap [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
     (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
     (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
     (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
@@ -59,14 +60,16 @@ def adjunctionOfMap [∀ a b, (P.mapFunctor a b).Faithful]
         (P.mapId b).inv ▷ P.map g ≫ (P.mapComp (𝟙 b) g).inv) adj.right_triangle
 
 @[simp]
-theorem adjunctionOfMap_unit [∀ a b, (P.mapFunctor a b).Faithful]
+theorem adjunctionOfMap_unit [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
     (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
     (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
     (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
     (P.adjunctionOfMap η ε adj hη hε).unit = η := (rfl)
 
 @[simp]
-theorem adjunctionOfMap_counit [∀ a b, (P.mapFunctor a b).Faithful]
+theorem adjunctionOfMap_counit [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
     (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
     (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
     (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
@@ -74,7 +77,8 @@ theorem adjunctionOfMap_counit [∀ a b, (P.mapFunctor a b).Faithful]
 
 /-- Mapping the reflected adjunction recovers the specified target adjunction. -/
 @[simp]
-theorem mapAdjunction_adjunctionOfMap [∀ a b, (P.mapFunctor a b).Faithful]
+theorem mapAdjunction_adjunctionOfMap [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
     (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
     (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
     (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
