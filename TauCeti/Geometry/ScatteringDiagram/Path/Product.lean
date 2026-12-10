@@ -609,6 +609,20 @@ theorem wallPathProduct_reverse
   | cons p e ih =>
     simp [Quiver.Path.reverse, ih, segmentPathProduct_reverse ν label hcomm hν, mul_inv_rev]
 
+/-- The product along a segment multiplies its simultaneous signed events in reverse traversal
+order. Within each event any enumeration of the signed indices gives the same product. -/
+theorem segmentPathProduct_eq_prod_segmentCrossingEvents {u v : WallComplement W} (e : u ⟶ v) :
+    segmentPathProduct ν label hcomm e =
+      ((segmentCrossingEvents ν e).reverse.map
+        (fun S => (S.toList.map (fun a => label a.1 ^ a.2)).prod)).prod := by
+  classical
+  simp only [segmentPathProduct_def, segmentCrossingEvents_def, List.map_reverse, List.map_map]
+  congr 2
+  apply List.map_congr_left
+  intro t _
+  exact crossingEventProduct_eq_prod ν label hcomm e t _
+    (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
+
 /-- Enumerate each simultaneous signed event in any finite-set order and multiply
 the events in reverse traversal order to compute polygonal transport. Commutation
 within each event makes the chosen finite-set enumeration immaterial. -/
@@ -616,23 +630,12 @@ theorem wallPathProduct_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y) 
     p.wallPathProduct ν label hcomm =
       ((p.signedCrossingEvents ν).reverse.map
         (fun S => (S.toList.map (fun a => label a.1 ^ a.2)).prod)).prod := by
-  classical
-  have he {u v : WallComplement W} (e : u ⟶ v) :
-      segmentPathProduct ν label hcomm e =
-        ((segmentCrossingEvents ν e).reverse.map
-          (fun S => (S.toList.map (fun a => label a.1 ^ a.2)).prod)).prod := by
-    simp only [segmentPathProduct_def, segmentCrossingEvents_def, List.map_reverse,
-      List.map_map]
-    congr 2
-    apply List.map_congr_left
-    intro t _
-    exact crossingEventProduct_eq_prod ν label hcomm e t _
-      (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
   induction p with
   | nil => simp
   | cons p e ih =>
     simp only [wallPathProduct_cons, signedCrossingEvents_cons, List.reverse_append,
-      List.map_append, List.prod_append, ih, he]
+      List.map_append, List.prod_append, ih,
+      segmentPathProduct_eq_prod_segmentCrossingEvents]
 
 /-- Positive rescaling of the individual normal representatives leaves polygonal wall
 transport unchanged. -/

@@ -76,6 +76,40 @@ theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
   Iff.rfl
 
+/-- An embedding that preserves projected labels preserves and reflects activity. -/
+theorem mem_active_iff_of_projection_eq {κ : Type*}
+    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) {e : ι → κ} {j : ι}
+    (he : projection k (E.wall (e j)).label = projection k (D.wall j).label) :
+    e j ∈ E.active k ↔ j ∈ D.active k := by
+  simp only [mem_active, he]
+
+/-- Restrict an index embedding that preserves the projected labels to the active indices. -/
+def activeEmbedding {κ : Type*} (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (e : ι ↪ κ)
+    (he : ∀ j, projection k (E.wall (e j)).label = projection k (D.wall j).label) :
+    D.active k ↪ E.active k :=
+  e.subtypeMap fun j hj => (D.mem_active_iff_of_projection_eq E k (he j)).mpr hj
+
+/-- The active embedding has the same underlying index map. -/
+@[simp]
+theorem activeEmbedding_apply_val {κ : Type*}
+    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (e : ι ↪ κ)
+    (he : ∀ j, projection k (E.wall (e j)).label = projection k (D.wall j).label)
+    (j : D.active k) : (D.activeEmbedding E k e he j).val = e j.val := (rfl)
+
+/-- An active index is in the restricted embedding's range exactly when its underlying index
+is in the original range. -/
+theorem mem_range_activeEmbedding {κ : Type*}
+    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (e : ι ↪ κ)
+    (he : ∀ j, projection k (E.wall (e j)).label = projection k (D.wall j).label)
+    (j : E.active k) :
+    j ∈ Set.range (D.activeEmbedding E k e he) ↔ j.val ∈ Set.range e := by
+  constructor
+  · rintro ⟨a, rfl⟩
+    exact ⟨a.val, rfl⟩
+  · obtain ⟨a, ha⟩ := j
+    rintro ⟨b, rfl⟩
+    exact ⟨⟨b, (D.mem_active_iff_of_projection_eq E k (he b)).mp ha⟩, rfl⟩
+
 /-- The active index type is finite at each cutoff. -/
 instance finiteActive (k : ℕ) : Finite (D.active k) :=
   Set.finite_coe_iff.mpr (D.finite_active k)
@@ -186,6 +220,16 @@ theorem IsLevelConsistent.levelPathProduct_eq {D : DirectedDiagram (d := d) h H 
     (p q : AdmissiblePLPath x y) : D.levelPathProduct k p = D.levelPathProduct k q :=
   (D.isLevelConsistent_iff k).mp hD p q
 
+/-- For a consistent diagram at a cutoff, paths with equal endpoints have the same product,
+even if the endpoint equalities are propositional. -/
+theorem IsLevelConsistent.levelPathProduct_eq_of_endpoints_eq
+    {D : DirectedDiagram (d := d) h H ι} {k : ℕ} (hD : D.IsLevelConsistent k)
+    {x y x' y' : WallComplement (D.levelSupport k)}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y') (hx : x = x') (hy : y = y') :
+    D.levelPathProduct k p = D.levelPathProduct k q := by
+  subst x' y'
+  exact hD.levelPathProduct_eq p q
+
 /-- Order-`k` consistency is equivalent to identity transport on every admissible loop. -/
 theorem isLevelConsistent_iff_levelPathProduct_eq_one (k : ℕ) :
     D.IsLevelConsistent k ↔
@@ -207,6 +251,49 @@ theorem isConsistent_iff_levelPathProduct_eq_one :
     D.IsConsistent ↔ ∀ k (x : WallComplement (D.levelSupport k)) (p : AdmissiblePLPath x x),
       D.levelPathProduct k p = 1 := by
   simp only [IsConsistent, isLevelConsistent_iff_levelPathProduct_eq_one]
+
+/-- Two diagrams have equivalent transport at order `k` if their products agree for any
+admissible paths with the same ambient endpoints. -/
+def LevelTransportEquiv {κ : Type*} (E : DirectedDiagram (d := d) h H κ) (k : ℕ) : Prop :=
+  ∀ ⦃x y : WallComplement (D.levelSupport k)⦄ ⦃x' y' : WallComplement (E.levelSupport k)⦄
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
+    x.val = x'.val → y.val = y'.val → D.levelPathProduct k p = E.levelPathProduct k q
+
+/-- Two diagrams have equivalent transport if their transport is equivalent at every cutoff. -/
+def TransportEquiv {κ : Type*} (E : DirectedDiagram (d := d) h H κ) : Prop :=
+  ∀ k, D.LevelTransportEquiv E k
+
+/-- Prove order-`k` transport equivalence by comparing products on common endpoints. -/
+theorem LevelTransportEquiv.of_levelPathProduct_eq {κ : Type*}
+    {D : DirectedDiagram (d := d) h H ι} {E : DirectedDiagram (d := d) h H κ} {k : ℕ}
+    (he : ∀ ⦃x y : WallComplement (D.levelSupport k)⦄
+      ⦃x' y' : WallComplement (E.levelSupport k)⦄
+      (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
+      x.val = x'.val → y.val = y'.val → D.levelPathProduct k p = E.levelPathProduct k q) :
+    D.LevelTransportEquiv E k :=
+  he
+
+/-- Prove transport equivalence by establishing it at every cutoff. -/
+theorem TransportEquiv.of_levelTransportEquiv {κ : Type*}
+    {D : DirectedDiagram (d := d) h H ι} {E : DirectedDiagram (d := d) h H κ}
+    (he : ∀ k, D.LevelTransportEquiv E k) : D.TransportEquiv E :=
+  he
+
+/-- Order-`k` transport equivalence identifies the two products between common endpoints. -/
+theorem LevelTransportEquiv.levelPathProduct_eq {κ : Type*} {k : ℕ}
+    {D : DirectedDiagram (d := d) h H ι} {E : DirectedDiagram (d := d) h H κ}
+    (he : D.LevelTransportEquiv E k)
+    {x y : WallComplement (D.levelSupport k)} {x' y' : WallComplement (E.levelSupport k)}
+    (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
+    (hx : x.val = x'.val) (hy : y.val = y'.val) :
+    D.levelPathProduct k p = E.levelPathProduct k q :=
+  he p q hx hy
+
+/-- Transport equivalence can be evaluated at any cutoff. -/
+theorem TransportEquiv.levelTransportEquiv {κ : Type*}
+    {D : DirectedDiagram (d := d) h H ι} {E : DirectedDiagram (d := d) h H κ}
+    (he : D.TransportEquiv E) (k : ℕ) : D.LevelTransportEquiv E k :=
+  he k
 
 end DirectedDiagram
 end TauCeti

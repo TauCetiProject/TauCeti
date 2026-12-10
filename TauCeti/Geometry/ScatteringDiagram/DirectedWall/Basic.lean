@@ -148,45 +148,11 @@ theorem normal_apply_eq {x y : V} (hx : x ∈ W.support) (hy : y ∈ W.support) 
     h.realCharacter W.normal x = h.realCharacter W.normal y :=
   (h.realCharacter W.normal).apply_eq_of_direction_le_ker W.direction_support.le hx hy
 
-/-- The positive geometric direction of any actual degree on the ray is tangent to the wall. -/
-theorem geometricDirection_mem_direction_support_of_mem_rayDegrees {n : Γ}
-    (hn : n ∈ W.ray.rayDegrees) : i (ρ n) ∈ (affineSpan ℝ W.support).direction := by
-  obtain ⟨a, _, rfl⟩ := (SupportedRay.mem_rayDegrees.mp hn).2
-  rw [map_zsmul, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ]
+/-- The projected direction of any integral multiple of the ray generator is tangent to the wall. -/
+theorem geometricDirection_mem_direction_support_of_eq_zsmul {n : Γ} {a : ℤ}
+    (hn : n = a • W.ray.generator) : i (ρ n) ∈ (affineSpan ℝ W.support).direction := by
+  rw [hn, map_zsmul, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ]
   exact Submodule.smul_mem _ _ W.geometricDirection_mem_direction_support
-
-/-- Outgoingness can be tested using the projected direction of any actual degree on the ray. -/
-theorem outgoing_iff_notMem_recessionCone_of_mem_rayDegrees {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
-    W.Outgoing ↔ i (ρ n) ∉ recessionCone ℝ W.support :=
-  not_congr (W.incoming_iff_of_mem_rayDegrees hn)
-
-/-- At each cutoff, the logarithms of labels of parallel walls commute in the Lie algebra. -/
-theorem lie_log_projection_eq_zero_of_direction_eq (B : DirectedWall (d := d) h H)
-    (he : (affineSpan ℝ W.support).direction = (affineSpan ℝ B.support).direction) (k : ℕ) :
-    ⁅BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
-        (CompletedGroup.projection k W.label),
-      BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
-        (CompletedGroup.projection k B.label)⁆ = 0 := by
-  have hn := B.geometricDirection_mem_direction_support
-  have hn' := W.geometricDirection_mem_direction_support
-  rw [← he, W.direction_support] at hn
-  rw [he, B.direction_support] at hn'
-  let Hk := (H.restrictScalars ℚ).truncated d k
-  refine Hk.lie_eq_zero_of_mem_raySubmodule_of_apply_eq_zero ?_ ?_
-    (DirectedWallSpaces.mem_wallGroup_iff.mp W.label_mem k)
-    (DirectedWallSpaces.mem_wallGroup_iff.mp B.label_mem k)
-  · simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using hn
-  · simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using hn'
-
-/-- The order-`k` wall logarithm has no component outside the actual degrees on the ray. -/
-theorem decompose_log_projection_eq_zero_of_notMem_rayDegrees (k : ℕ)
-    {n : Γ} (hn : n ∉ W.ray.rayDegrees) :
-    (DirectSum.decompose (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
-      (BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
-        (CompletedGroup.projection k W.label)) n :
-        d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) = 0 :=
-  ((H.restrictScalars ℚ).truncated d k).decompose_eq_zero_of_notMem_rayDegrees
-    (DirectedWallSpaces.mem_wallGroup_iff.mp W.label_mem k) hn
 
 /-- Walls whose affine spans have the same direction have commuting labels. -/
 theorem commute_label_of_direction_eq (W' : DirectedWall (d := d) h H)

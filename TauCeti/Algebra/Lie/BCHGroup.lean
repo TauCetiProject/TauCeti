@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Free.BCH
+import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.LowerCentralSeries
 public import TauCeti.Algebra.Lie.Rat
@@ -501,6 +502,32 @@ theorem commute_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 
     Commute a b := by
   simpa only [exp_log] using commute_exp_of_lie_eq_zero h
 
+/-- In a nilpotent rational Lie algebra, BCH group elements commute precisely when their
+logarithms have zero Lie bracket. -/
+theorem commute_iff_lie_log_eq_zero {a b : BCHGroup L} :
+    Commute a b ↔ ⁅log a, log b⁆ = 0 := by
+  refine ⟨fun h => ?_, commute_of_lie_log_eq_zero⟩
+  let T := LieAlgebra.ad ℚ L (log a)
+  have hn : IsNilpotent T := LieModule.isNilpotent_toEnd_of_isNilpotent ℚ L L _
+  have hfix : IsNilpotent.exp T (log b) = log b := by
+    have hc := conj_exp_exp (log a) (log b)
+    rw [MulAut.conj_apply, exp_log, exp_log, h.eq, mul_inv_cancel_right,
+      expAd_apply _ hn] at hc
+    exact (exp.injective ((exp_log b).trans hc)).symm
+  have hz : (IsNilpotent.exp T - 1) (log b) = 0 := by
+    simp [LinearMap.sub_apply, hfix]
+  change T (log b) = 0
+  rw [← IsNilpotent.log_exp hn, IsNilpotent.log_def, LinearMap.sum_apply]
+  apply Finset.sum_eq_zero
+  intro j _
+  cases j with
+  | zero => simp
+  | succ j =>
+    rw [LinearMap.smul_apply]
+    have hp : (IsNilpotent.exp T - 1) ^ (j + 1) = (IsNilpotent.exp T - 1) ^ j *
+        (IsNilpotent.exp T - 1) := pow_succ _ _
+    rw [hp, mul_apply_eq_comp, hz, map_zero, smul_zero]
+
 /-- The logarithm of a product is the sum of the logarithms when their Lie bracket vanishes. -/
 theorem log_mul_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) :
     log (a * b) = log a + log b := by
@@ -554,66 +581,60 @@ theorem log_mul_of_log_mem_center {a b : BCHGroup L} (ha : log a ∈ LieAlgebra.
   have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp ha (log b)
   exact log_mul_of_lie_log_eq_zero (by rw [← lie_skew, hz, neg_zero])
 
-/-- Elements with equal image under a Lie homomorphism with central kernel have a central
-logarithmic quotient in the source Lie algebra. -/
+/-- A BCH element in the kernel of a Lie homomorphism with central kernel has central logarithm. -/
+theorem log_mem_center_of_mem_map_ker {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
+    {a : BCHGroup L} (ha : a ∈ (map f).ker) : log a ∈ LieAlgebra.center ℚ L := by
+  rw [ker_map, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at ha
+  exact hf ha
+
+/-- Equal images under a Lie homomorphism with central kernel give a quotient with
+central logarithm. -/
 theorem log_div_mem_center_of_map_eq {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
     [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
-    {a b : BCHGroup L} (hab : map f a = map f b) : log (a / b) ∈ LieAlgebra.center ℚ L := by
-  have hker := (map f).div_mem_ker_iff.mpr hab
-  rw [ker_map, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at hker
-  exact hf hker
+    {a b : BCHGroup L} (hab : map f a = map f b) : log (a / b) ∈ LieAlgebra.center ℚ L :=
+  log_mem_center_of_mem_map_ker f hf ((map f).div_mem_ker_iff.mpr hab)
 
-/-- The logarithm of a group difference in a central kernel is the difference of the
+/-- If a group difference has central logarithm, that logarithm is the difference of the
 logarithms. -/
-theorem log_div_eq_sub_of_map_eq {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
-    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
-    {a b : BCHGroup L} (hab : map f a = map f b) :
-    log (a / b) = log a - log b := by
-  exact eq_sub_of_add_eq (by
-    rw [← log_mul_of_log_mem_center (log_div_mem_center_of_map_eq f hf hab), div_mul_cancel])
-
-/-- If corresponding factors agree after a Lie homomorphism with central kernel, the
-logarithm of the quotient of their ordered products is the sum of their log differences. -/
-theorem log_list_prod_div_prod {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
-    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
-    {α : Type*} (l : List α) (a b : α → BCHGroup L)
-    (hab : ∀ j ∈ l, map f (a j) = map f (b j)) :
-    log ((l.map a).prod / (l.map b).prod) = (l.map fun j => log (a j) - log (b j)).sum := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    have hj := hab j (List.mem_cons_self ..)
-    have hl := fun t ht => hab t (List.mem_cons_of_mem j ht)
-    have he : map f (l.map a).prod = map f (l.map b).prod := by
-      simp only [map_list_prod, List.map_map]
-      exact congrArg List.prod (List.map_congr_left hl)
-    have hcenter := log_div_mem_center_of_map_eq f hf he
-    have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp hcenter (log (a j))
-    have hc := commute_of_lie_log_eq_zero hz
-    simp only [List.map_cons, List.prod_cons, List.sum_cons]
-    have hdiv : (a j * (l.map a).prod) / (b j * (l.map b).prod) =
-        ((l.map a).prod / (l.map b).prod) * (a j / b j) := by
-      simpa only [div_eq_mul_inv, mul_inv_rev, mul_assoc] using congrArg (· * (b j)⁻¹) hc.eq
-    rw [hdiv, log_mul_of_log_mem_center hcenter, ih hl,
-      log_div_eq_sub_of_map_eq f hf hj, add_comm]
+theorem log_div_eq_sub_of_log_mem_center {a b : BCHGroup L}
+    (hab : log (a / b) ∈ LieAlgebra.center ℚ L) : log (a / b) = log a - log b :=
+  eq_sub_of_add_eq (by rw [← log_mul_of_log_mem_center hab, div_mul_cancel])
 
 /-- The logarithm of an ordered product of labels with pairwise commuting logarithms
 is their sum. -/
 theorem log_list_prod {α : Type*} (l : List α) (a : α → BCHGroup L)
-    (ha : ∀ j ∈ l, ∀ k ∈ l, ⁅log (a j), log (a k)⁆ = 0) :
+    (ha : l.Pairwise fun j k => ⁅log (a j), log (a k)⁆ = 0) :
     log (l.map a).prod = (l.map fun j => log (a j)).sum := by
   induction l with
   | nil => simp
   | cons j l ih =>
-    have hl := ih fun u hu v hv => ha u (List.mem_cons_of_mem j hu) v (List.mem_cons_of_mem j hv)
+    obtain ⟨hj, hl⟩ := List.pairwise_cons.mp ha
     have hbracket : ⁅log (a j), log (l.map a).prod⁆ = 0 := by
-      rw [hl, ← LieModule.toEnd_apply_apply ℚ L L, map_list_sum, List.map_map]
+      rw [ih hl, ← LieModule.toEnd_apply_apply ℚ L L, map_list_sum, List.map_map]
       simp only [Function.comp_def, LieModule.toEnd_apply_apply]
-      rw [List.map_congr_left (g := fun _ => (0 : L)) (fun k hk =>
-        ha j (List.mem_cons_self ..) k (List.mem_cons_of_mem j hk))]
+      rw [List.map_congr_left (g := fun _ => (0 : L)) hj]
       simp
     simp only [List.map_cons, List.prod_cons, List.sum_cons,
-      log_mul_of_lie_log_eq_zero hbracket, hl]
+      log_mul_of_lie_log_eq_zero hbracket, ih hl]
+
+/-- If corresponding group differences have central logarithms, the logarithm of the
+quotient of the two ordered products is the sum of their log differences. -/
+theorem log_list_prod_div_prod {α : Type*} (l : List α) (a b : α → BCHGroup L)
+    (hab : ∀ j ∈ l, log (a j / b j) ∈ LieAlgebra.center ℚ L) :
+    log ((l.map a).prod / (l.map b).prod) = (l.map fun j => log (a j) - log (b j)).sum := by
+  let c j := a j / b j
+  have hcentral j (hj : j ∈ l) (y : L) :=
+    (LieModule.mem_maxTrivSubmodule ℚ L L _).mp (hab j hj) y
+  have hprod : (l.map a).prod = (l.map c).prod * (l.map b).prod := by
+    rw [← List.prod_map_mul_of_pairwise_commute (f := c) (g := b)
+      (List.pairwise_of_forall_mem_list fun i _ j hj =>
+        commute_of_lie_log_eq_zero (hcentral j hj (log (b i))))]
+    simp only [c, div_mul_cancel]
+  rw [hprod, mul_div_cancel_right, log_list_prod l c
+    (List.pairwise_of_forall_mem_list fun i _ j hj => hcentral j hj (log (c i)))]
+  exact congrArg List.sum (List.map_congr_left fun j hj =>
+    log_div_eq_sub_of_log_mem_center (hab j hj))
 
 /-- The subgroup of exponentials of a Lie ideal is the kernel of the group homomorphism induced by
 the quotient map. -/
