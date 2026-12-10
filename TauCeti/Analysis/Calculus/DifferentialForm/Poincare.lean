@@ -180,6 +180,18 @@ private theorem intervalIntegrable_integrand {x₀ x : E} {ω : E → E [⋀^Fin
     (n := n) (x - x₀)).continuous.comp_continuousOn
       (hω.comp lineMap_continuous.continuousOn hmaps))).intervalIntegrable
 
+/-- Evaluate the Poincaré homotopy operator by integrating the evaluation of the form
+along the radial segment. Continuity is only needed on that segment. -/
+theorem poincareHomotopy_apply_integral [CompleteSpace F] {x₀ x : E}
+    {ω : E → E [⋀^Fin (n + 1)]→L[ℝ] F} (hω : ContinuousOn ω (segment ℝ x₀ x))
+    (v : Fin n → E) :
+    poincareHomotopy x₀ ω x v = ∫ t in (0 : ℝ)..1,
+      t ^ n • ω (lineMap x₀ x t) (Matrix.vecCons (x - x₀) v) := by
+  rw [poincareHomotopy_apply, ← ContinuousAlternatingMap.apply_apply (𝕜 := ℝ),
+    ← ContinuousLinearMap.intervalIntegral_comp_comm _ (intervalIntegrable_integrand hω)]
+  simp only [ContinuousAlternatingMap.apply_apply, smul_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply]
+
 /-- The Poincaré homotopy operator is additive on forms that are continuous along the segment
 `[x₀, x]`. -/
 theorem poincareHomotopy_add_apply {x₀ x : E} {ω₁ ω₂ : E → E [⋀^Fin (n + 1)]→L[ℝ] F}
