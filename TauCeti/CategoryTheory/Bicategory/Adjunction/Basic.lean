@@ -25,6 +25,13 @@ unit and counit isomorphisms are given and the counit is adjointified; the given
 satisfies the left triangle identity, so adjointification leaves it unchanged
 (`adjointifyCounit_eq_of_left_triangle`), and `trans_counit` states it directly.
 
+A pseudofunctor faithful on the hom-categories from `a` to `b` and from `b` to `a`
+reflects specified adjunction data with supplied unit and counit lifts
+(`Pseudofunctor.adjunctionOfMap`).
+The triangle reflection is extracted from the original Tau Ceti proof of
+`CategoryTheory.Pseudofunctor.liftAdjunction`; it reverses the comparison formulas of
+Mathlib's `CategoryTheory.Pseudofunctor.mapAdjunction`.
+
 ## Main definitions
 
 * `CategoryTheory.Bicategory.Equivalence.symm`, `CategoryTheory.Bicategory.Equivalence.trans`:
@@ -225,3 +232,88 @@ lemma trans_counit (e₁ : a ≌ b) (e₂ : b ≌ c) :
 end Equivalence
 
 end CategoryTheory.Bicategory
+
+universe u₁ u₂ v₁ v₂ w₁ w₂
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
+  (P : Pseudofunctor B C) {a b : B} {f : a ⟶ b} {g : b ⟶ a}
+
+/-- The left zigzag of the images of arbitrary candidate unit and counit cells is the
+image of their left zigzag, conjugated by the identity and composition comparisons. -/
+theorem leftZigzag_map₂ (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
+    leftZigzag ((P.mapId a).inv ≫ P.map₂ η ≫ (P.mapComp f g).hom)
+      ((P.mapComp g f).inv ≫ P.map₂ ε ≫ (P.mapId b).hom) =
+    (P.mapId a).inv ▷ P.map f ≫ (P.mapComp (𝟙 a) f).inv ≫
+      P.map₂ (leftZigzag η ε) ≫ (P.mapComp f (𝟙 b)).hom ≫
+        P.map f ◁ (P.mapId b).hom := by
+  simp [leftZigzag, bicategoricalComp]
+
+/-- The right zigzag of the images of arbitrary candidate unit and counit cells is the
+image of their right zigzag, conjugated by the identity and composition comparisons. -/
+theorem rightZigzag_map₂ (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
+    rightZigzag ((P.mapId a).inv ≫ P.map₂ η ≫ (P.mapComp f g).hom)
+      ((P.mapComp g f).inv ≫ P.map₂ ε ≫ (P.mapId b).hom) =
+    P.map g ◁ (P.mapId a).inv ≫ (P.mapComp g (𝟙 a)).inv ≫
+      P.map₂ (rightZigzag η ε) ≫ (P.mapComp (𝟙 b) g).hom ≫
+        (P.mapId b).hom ▷ P.map g := by
+  simp [rightZigzag, bicategoricalComp, P.map₂_iso_inv]
+
+/-- Reflect an adjunction with given unit and counit lifts along a pseudofunctor faithful on
+the two hom-categories from `a` to `b` and from `b` to `a`. The comparison isomorphisms
+account for preservation of identities and composition up to isomorphism. -/
+def adjunctionOfMap [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
+    (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
+    (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
+    (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
+    Adjunction f g where
+  unit := η
+  counit := ε
+  left_triangle := by
+    apply (P.mapFunctor a b).map_injective
+    dsimp only [PrelaxFunctor.mapFunctor]
+    rw [← cancel_epi ((P.mapComp (𝟙 a) f).inv),
+      ← cancel_epi ((P.mapId a).inv ▷ P.map f),
+      ← cancel_mono ((P.mapComp f (𝟙 b)).hom ≫ P.map f ◁ (P.mapId b).hom)]
+    simp only [Category.assoc, ← P.leftZigzag_map₂]
+    simp [hη, hε, P.map₂_iso_inv, Category.assoc]
+  right_triangle := by
+    apply (P.mapFunctor b a).map_injective
+    dsimp only [PrelaxFunctor.mapFunctor]
+    rw [← cancel_epi ((P.mapComp g (𝟙 a)).inv),
+      ← cancel_epi (P.map g ◁ (P.mapId a).inv),
+      ← cancel_mono ((P.mapComp (𝟙 b) g).hom ≫ (P.mapId b).hom ▷ P.map g)]
+    simp only [Category.assoc, ← P.rightZigzag_map₂]
+    simp [hη, hε, P.map₂_iso_inv, Category.assoc]
+
+@[simp]
+theorem adjunctionOfMap_unit [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
+    (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
+    (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
+    (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
+    (P.adjunctionOfMap η ε adj hη hε).unit = η := (rfl)
+
+@[simp]
+theorem adjunctionOfMap_counit [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
+    (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
+    (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
+    (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
+    (P.adjunctionOfMap η ε adj hη hε).counit = ε := (rfl)
+
+/-- Mapping the reflected adjunction recovers the specified target adjunction. -/
+@[simp]
+theorem mapAdjunction_adjunctionOfMap [(P.mapFunctor a b).Faithful]
+    [(P.mapFunctor b a).Faithful]
+    (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) (adj : Adjunction (P.map f) (P.map g))
+    (hη : P.map₂ η = (P.mapId a).hom ≫ adj.unit ≫ (P.mapComp f g).inv)
+    (hε : P.map₂ ε = (P.mapComp g f).hom ≫ adj.counit ≫ (P.mapId b).inv) :
+    P.mapAdjunction (P.adjunctionOfMap η ε adj hη hε) = adj := by
+  ext <;> simp [hη, hε]
+
+end CategoryTheory.Pseudofunctor

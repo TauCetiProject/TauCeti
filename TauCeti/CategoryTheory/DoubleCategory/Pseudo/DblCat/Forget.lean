@@ -198,20 +198,26 @@ theorem looseArrow_map_toFunctor {D E : DblCat.{u, v, w, x}} (F : D ⟶ E) :
 theorem looseArrow_map₂_toNatTrans {D E : DblCat.{u, v, w, x}} {F G : D ⟶ E} (τ : F ⟶ G) :
     (looseArrow.map₂ τ).toNatTrans = τ.toPrelaxTightTrans.toLooseArrowNatTrans := (rfl)
 
+/-- Transport the loose-arrow image of a tight transformation to explicitly equal source
+and target functors. The heterogeneous equality permits either boundary to be rebundled. -/
+theorem looseArrow_map₂_eqToHom {D E : DblCat.{u, v, w, x}} {F G : D ⟶ E}
+    (τ : F ⟶ G) {F' G' : looseArrow.obj D ⟶ looseArrow.obj E}
+    (hF : looseArrow.map F = F') (hG : looseArrow.map G = G')
+    {θ : F'.toFunctor ⟶ G'.toFunctor}
+    (h : τ.toPrelaxTightTrans.toLooseArrowNatTrans ≍ θ) :
+    looseArrow.map₂ τ = eqToHom hF ≫ θ.toCatHom₂ ≫ eqToHom hG.symm := by
+  rw [conj_eqToHom_iff_heq' _ _ hF hG.symm]
+  cases hF
+  cases hG
+  exact heq_of_eq (congrArg NatTrans.toCatHom₂ (eq_of_heq h))
+
 /-- A tight transformation is determined by its natural transformation on loose arrows:
 the component on a loose identity also recovers its tight component. -/
 instance looseArrow_mapFunctor_faithful (D E : DblCat.{u, v, w, x}) :
     (looseArrow.mapFunctor D E).Faithful where
   map_injective {F G} τ σ h := by
-    have hc (X : LooseArrow D) := congrArg (fun α ↦ α.toNatTrans.app X) h
-    simp only [PrelaxFunctor.mapFunctor, looseArrow_map₂_toNatTrans,
-      PrelaxTightTrans.toLooseArrowNatTrans_app] at hc
     apply LaxTightTrans.ext_toPrelax
-    apply PrelaxTightTrans.ext'
-    · intro a
-      exact congrArg LooseArrow.Hom.left
-        (hc ⟨a, a, PseudoDoubleCategoryStruct.looseId a⟩)
-    · intro a b m
-      exact congr_arg_heq (fun φ ↦ φ.cell) (hc ⟨a, b, m⟩)
+    apply (PrelaxTightTrans.mapLooseArrowFunctor D E).map_injective
+    exact congrArg Cat.Hom₂.toNatTrans h
 
 end TauCeti.DblCat

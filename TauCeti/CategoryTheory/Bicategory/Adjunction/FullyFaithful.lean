@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.OfMap
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
@@ -76,7 +75,9 @@ theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
 @[simp]
 theorem mapAdjunction_liftAdjunction (adj : F.map f ⊣ F.map g) :
     F.mapAdjunction (F.liftAdjunction h adj) = adj := by
-  ext <;> simp [Category.assoc]
+  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
+  exact F.mapAdjunction_adjunctionOfMap _ _ adj
+    ((h a a).map_preimage _) ((h b b).map_preimage _)
 
 /-- Lifting a mapped adjunction recovers its full specified data. -/
 @[simp]
