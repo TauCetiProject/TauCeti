@@ -115,7 +115,8 @@ Taubes's coordinates rescaled by `h = (2r)^(-1/2)`, the vortices with a divisor 
 along the curve are expected to supply such a family, with base derivative of order `h` on a
 compact window of divisors. The flat moving-divisor family `X (w, z) = y_{σ w}(z)` of normalized
 vortices is treated in `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`, with cost
-`K δ` for `δ` a bound on `‖Dσ‖`.
+`K δ` for `δ` a bound on `‖Dσ‖`; there the commutator with the moving projection is bounded too,
+and the base energy of the kernel component is controlled by the normal model.
 
 ## Main results
 
@@ -947,7 +948,8 @@ moving divisor it is integrable
 (`integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex_sq` in
 `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`). That kernel component is not
 controlled here. Bounding it through its base derivatives also needs the commutator of those
-derivatives with `Π_w`. -/
+derivatives with `Π_w`, which along a moving divisor is done in
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`. -/
 theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
     {X : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {X' : ℂ × ℂ → ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)}
     (hX : Continuous X) (hXd : ∀ p, HasFDerivAt (fun w ↦ X (w, p.2)) (X' p) p.1)
