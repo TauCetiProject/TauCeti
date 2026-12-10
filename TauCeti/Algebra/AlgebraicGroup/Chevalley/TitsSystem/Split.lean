@@ -171,11 +171,6 @@ theorem isIrreducible_titsSystem : (D.titsSystem K).IsIrreducible := by
   exact hadj.2.1 (D.cartanMatrix_eq_zero_of_titsSimpleReflection_mul_comm K hadj.1
     (hJ _ hd₁ _ hd₂))
 
-/-- The Weyl group of the split Tits system of a Chevalley datum is irreducible. -/
-theorem isIrreducible_splitTitsSystem : (D.splitTitsSystem K).IsIrreducible := by
-  rw [splitTitsSystem_toTitsSystem]
-  exact D.isIrreducible_titsSystem K
-
 /-! ### The normal core of the Borel subgroup -/
 
 /-- **The normal core of `B(K)` lies in the torus.** The intersection

@@ -109,19 +109,9 @@ end CommRing
 
 section Field
 
-variable (K : Type v) [Field K]
+variable {K : Type v} [Field K]
 
 /-! ### Simplicity -/
-
-/-- The normal closure of the subgroup `U` of `D.splitTitsSystem K` is the elementary subgroup. -/
-theorem normalClosure_splitTitsSystem_subgroupU :
-    Subgroup.normalClosure
-        ((D.splitTitsSystem K).subgroupU : Set (D.extendedElementarySubgroup K)) =
-      (D.elementarySubgroup K).subgroupOf (D.extendedElementarySubgroup K) := by
-  rw [splitTitsSystem_subgroupU]
-  exact D.normalClosure_positivePoints_subgroupOf K
-
-variable {K}
 
 /-- **The normal closure of the subgroup `U` of `D.splitTitsSystem K` is the derived subgroup** of
 `D.extendedElementarySubgroup K`, as soon as some unit `s` has `s ^ 2 - 1` a unit: both are the
@@ -130,9 +120,9 @@ theorem normalClosure_splitTitsSystem_subgroupU_eq_commutator {s : Kˣ}
     (hs : IsUnit ((s : K) ^ 2 - 1)) :
     Subgroup.normalClosure
         ((D.splitTitsSystem K).subgroupU : Set (D.extendedElementarySubgroup K)) =
-      commutator (D.extendedElementarySubgroup K) :=
-  (D.normalClosure_splitTitsSystem_subgroupU K).trans
-    (D.commutator_extendedElementarySubgroup K hs).symm
+      commutator (D.extendedElementarySubgroup K) := by
+  rw [splitTitsSystem_subgroupU, D.normalClosure_positivePoints_subgroupOf K,
+    D.commutator_extendedElementarySubgroup K hs]
 
 /-- A nonzero element `a` of a field with `a ^ 2 ≠ 1` gives a unit `s` with `s ^ 2 - 1` a unit. -/
 private theorem isUnit_mk0_sq_sub_one {a : K} (ha : a ≠ 0) (hasq : a ^ 2 ≠ 1) :
@@ -149,7 +139,7 @@ theorem center_commutator_extendedElementarySubgroup {a : K} (ha : a ≠ 0) (has
   have hs := isUnit_mk0_sq_sub_one ha hasq
   have := D.isPerfect_commutator_extendedElementarySubgroup K hs
   have h := SplitTitsSystem.center_commutator_eq_normalCore_subgroupOf
-    (D.isIrreducible_splitTitsSystem K)
+    (by simpa using D.isIrreducible_titsSystem K)
     (D.normalCore_splitTitsSystem_subgroupB_inf_subgroupU_eq_bot K)
     (D.normalClosure_splitTitsSystem_subgroupU_eq_commutator hs)
   rwa [splitTitsSystem_toTitsSystem] at h
@@ -163,7 +153,7 @@ theorem isSimpleGroup_derivedCentralQuotient_of_sq_ne_one {a : K} (ha : a ≠ 0)
   have hs := isUnit_mk0_sq_sub_one ha hasq
   have := D.isPerfect_commutator_extendedElementarySubgroup K hs
   exact SplitTitsSystem.isSimpleGroup_derivedCentralQuotient
-    (D.isIrreducible_splitTitsSystem K)
+    (by simpa using D.isIrreducible_titsSystem K)
     (D.normalCore_splitTitsSystem_subgroupB_inf_subgroupU_eq_bot K)
     (D.normalClosure_splitTitsSystem_subgroupU_eq_commutator hs)
     (D.splitTitsSystem_subgroupU_ne_bot K)
