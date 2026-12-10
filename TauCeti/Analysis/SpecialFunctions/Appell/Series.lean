@@ -209,10 +209,9 @@ whenever that series is not summable. -/
 @[simp low]
 theorem regularizedAppellF1Series_zero (a b b' c x : ℂ) :
     regularizedAppellF1Series a b b' c x 0 = regularizedGaussHGFun a b c x := by
-  rw [regularizedAppellF1Series_def, regularizedGaussHGFun_eq_tsum_coeff_mul_pow,
+  rw [regularizedAppellF1Series_def, regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff,
     TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne 0 fun m n hn ↦ by rw [zero_pow hn, mul_zero]]
-  simp only [appellF1Coeff_zero_right, ← regularizedHGFunSeries_coeff, regularizedGaussHGFunSeries,
-    pow_zero, mul_one]
+  simp only [appellF1Coeff_zero_right, pow_zero, mul_one]
 
 /-- On the axis `x = 0`, `𝐅₁(α; β, β′; γ; 0, y) = 𝐅(α, β′; γ; y)`. -/
 @[simp low]
@@ -224,11 +223,11 @@ theorem regularizedAppellF1Series_zero_left (a b b' c y : ℂ) :
 @[simp low]
 theorem regularizedAppellF2Series_zero (a b b' c c' x : ℂ) :
     regularizedAppellF2Series a b b' c c' x 0 = (Gamma c')⁻¹ * regularizedGaussHGFun a b c x := by
-  rw [regularizedAppellF2Series_def, regularizedGaussHGFun_eq_tsum_coeff_mul_pow, ← tsum_mul_left,
+  rw [regularizedAppellF2Series_def, regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff,
+    ← tsum_mul_left,
     TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne 0 fun m n hn ↦ by rw [zero_pow hn, mul_zero]]
   refine tsum_congr fun m ↦ ?_
-  rw [appellF2Coeff_zero_right, ← regularizedHGFunSeries_coeff, regularizedGaussHGFunSeries,
-    pow_zero, mul_one]
+  rw [appellF2Coeff_zero_right, pow_zero, mul_one]
   ring
 
 /-- On the axis `x = 0`, `𝐅₂(α; β, β′; γ, γ′; 0, y) = Γ(γ)⁻¹ 𝐅(α, β′; γ′; y)`. -/
@@ -241,10 +240,9 @@ theorem regularizedAppellF2Series_zero_left (a b b' c c' y : ℂ) :
 @[simp low]
 theorem regularizedAppellF3Series_zero (a a' b b' c x : ℂ) :
     regularizedAppellF3Series a a' b b' c x 0 = regularizedGaussHGFun a b c x := by
-  rw [regularizedAppellF3Series_def, regularizedGaussHGFun_eq_tsum_coeff_mul_pow,
+  rw [regularizedAppellF3Series_def, regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff,
     TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne 0 fun m n hn ↦ by rw [zero_pow hn, mul_zero]]
-  simp only [appellF3Coeff_zero_right, ← regularizedHGFunSeries_coeff, regularizedGaussHGFunSeries,
-    pow_zero, mul_one]
+  simp only [appellF3Coeff_zero_right, pow_zero, mul_one]
 
 /-- On the axis `x = 0`, `𝐅₃(α, α′; β, β′; γ; 0, y) = 𝐅(α′, β′; γ; y)`. -/
 @[simp low]
@@ -256,11 +254,10 @@ theorem regularizedAppellF3Series_zero_left (a a' b b' c y : ℂ) :
 @[simp low]
 theorem regularizedAppellF4_zero (a b c c' x : ℂ) :
     regularizedAppellF4 a b c c' x 0 = (Gamma c')⁻¹ * regularizedGaussHGFun a b c x := by
-  rw [regularizedAppellF4_def, regularizedGaussHGFun_eq_tsum_coeff_mul_pow, ← tsum_mul_left,
+  rw [regularizedAppellF4_def, regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff, ← tsum_mul_left,
     TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne 0 fun m n hn ↦ by rw [zero_pow hn, mul_zero]]
   refine tsum_congr fun m ↦ ?_
-  rw [appellF4Coeff_zero_right, ← regularizedHGFunSeries_coeff, regularizedGaussHGFunSeries,
-    pow_zero, mul_one]
+  rw [appellF4Coeff_zero_right, pow_zero, mul_one]
   ring
 
 /-- On the axis `x = 0`, `𝐅₄(α, β; γ, γ′; 0, y) = Γ(γ)⁻¹ 𝐅(α, β; γ′; y)`. -/
@@ -276,24 +273,29 @@ theorem appellF4_zero (a b : ℂ) {c' : ℂ} (hc' : ∀ k : ℕ, c' ≠ -k) (c x
     appellF4 a b c c' x 0 = Gamma c * regularizedGaussHGFun a b c x := by
   rw [appellF4_def, regularizedAppellF4_zero, mul_assoc, mul_inv_cancel_left₀ (Gamma_ne_zero hc')]
 
+/-- On the axis `x = 0`, when `γ` is not a pole of `Γ`,
+`F₄(α, β; γ, γ′; 0, y) = Γ(γ′) 𝐅(α, β; γ′; y)`. -/
+@[simp]
+theorem appellF4_zero_left (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) (c' y : ℂ) :
+    appellF4 a b c c' 0 y = Gamma c' * regularizedGaussHGFun a b c' y := by
+  rw [appellF4_swap, appellF4_zero a b hc]
+
 /-- For `β′ = 0` every term with `n ≥ 1` vanishes: `𝐅₁(α; β, 0; γ; x, y) = 𝐅(α, β; γ; x)`. -/
 @[simp]
 theorem regularizedAppellF1Series_param_zero (a b c x y : ℂ) :
     regularizedAppellF1Series a b 0 c x y = regularizedGaussHGFun a b c x := by
-  rw [regularizedAppellF1Series_def, regularizedGaussHGFun_eq_tsum_coeff_mul_pow,
+  rw [regularizedAppellF1Series_def, regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff,
     TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne 0 fun m n hn ↦ by
       rw [appellF1Coeff_param_zero_of_ne_zero a b c m hn, zero_mul, zero_mul]]
-  simp only [appellF1Coeff_zero_right, ← regularizedHGFunSeries_coeff, regularizedGaussHGFunSeries,
-    pow_zero, mul_one]
+  simp only [appellF1Coeff_zero_right, pow_zero, mul_one]
 
 /-- For `β′ = 0` every term with `n ≥ 1` vanishes: `𝐅₃(α, α′; β, 0; γ; x, y) = 𝐅(α, β; γ; x)`. -/
 @[simp]
 theorem regularizedAppellF3Series_param_zero (a a' b c x y : ℂ) :
     regularizedAppellF3Series a a' b 0 c x y = regularizedGaussHGFun a b c x := by
-  rw [regularizedAppellF3Series_def, regularizedGaussHGFun_eq_tsum_coeff_mul_pow,
+  rw [regularizedAppellF3Series_def, regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff,
     TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne 0 fun m n hn ↦ by
       rw [appellF3Coeff_param_zero_of_ne_zero a a' b c m hn, zero_mul, zero_mul]]
-  simp only [appellF3Coeff_zero_right, ← regularizedHGFunSeries_coeff, regularizedGaussHGFunSeries,
-    pow_zero, mul_one]
+  simp only [appellF3Coeff_zero_right, pow_zero, mul_one]
 
 end Complex
