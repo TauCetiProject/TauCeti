@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.ContinuedFractions.Computation.Basic
-public import TauCeti.Dynamics.Ergodic.GaussMap
+public import TauCeti.Dynamics.Ergodic.GaussMap.Basic
 import Mathlib.Algebra.ContinuedFractions.Computation.Approximations
 import Mathlib.Algebra.ContinuedFractions.Computation.TerminatesIffRat
 import TauCeti.Algebra.ContinuedFractions.Euclidean
