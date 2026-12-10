@@ -47,7 +47,8 @@ a basis of vectors of length at most a constant times `ht_V(g)`
 The statements follow `New.Space.mahler_criterion` and `New.Space.exists_isCompact_of_bounded_frame`
 in `src/Lib/Adelic/Reduction/DefiniteClassSums.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
-from https://github.com/lsernau/grh-lean).
+from https://github.com/lsernau/grh-lean). Using the columns of a short basis of the moved lattice
+as the matrix `Y` follows `New.Space.exists_short_basis_matrix` in the same file.
 -/
 
 public section
