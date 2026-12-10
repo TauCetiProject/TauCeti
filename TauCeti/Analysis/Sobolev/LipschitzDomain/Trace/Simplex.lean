@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -30,31 +31,51 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module Set TopologicalSpace TauCeti
+open Bornology MeasureTheory Module Set TopologicalSpace TauCeti
 open scoped ENNReal
 
 namespace Affine.Simplex
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-  {μ : Measure F} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ}
+  [FiniteDimensional ℝ F] {n : ℕ}
+
+omit [FiniteDimensional ℝ F] in
+private theorem isBounded_cellInterior (K : Simplex ℝ F (n + 1)) :
+    IsBounded (Opens.interior K.closedInterior : Set F) := by
+  rw [Opens.coe_interior]
+  exact K.isCompact_closedInterior.isBounded.subset interior_subset
+
+variable [MeasurableSpace F] [BorelSpace F]
+  {μ : Measure F} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The trace onto a closed facet of a full-dimensional simplex of dimension n + 1,
 for 1 ≤ p < ∞, using normalized Hausdorff measure on the facet. -/
 def facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
     (hp : p ≠ ⊤) (i : Fin (n + 2)) :
     W1p μ (Opens.interior K.closedInterior) p →L[ℝ]
-      Lp ℝ p ((μHE[finrank ℝ F - 1] : Measure F).restrict (K.faceOpposite i).closedInterior) := by
-  let := nontrivial_of_finrank_eq_succ hF
-  have hsub : (K.faceOpposite i).closedInterior ⊆
-      frontier (↑(Opens.interior K.closedInterior) : Set F) := by
-    simpa only [Opens.coe_interior] using
-      K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hF i
-  exact (Lp.restrictOfSubsetL hsub).comp
-    (W1p.frontierTraceOfIsLipschitzDomain hp
+      Lp ℝ p ((μHE[finrank ℝ F - 1] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
+  letI := nontrivial_of_finrank_eq_succ hF
+  (Lp.restrictOfSubsetL (t := frontier (Opens.interior K.closedInterior : Set F))
+    (by simpa only [Opens.coe_interior] using
+      K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hF i)).comp
+    (W1p.frontierTraceOfIsLipschitzDomain (E := EuclideanSpace ℝ (Fin n)) hp
       (by simpa only [Opens.coe_interior] using K.isLipschitzDomain_interior_closedInterior hF)
-      (by simpa only [Opens.coe_interior] using
-        K.isCompact_closedInterior.isBounded.subset (interior_subset (s := K.closedInterior))))
+      (isBounded_cellInterior K))
+
+/-- On the closed facet, the facet trace agrees almost everywhere with the trace on the
+frontier of the open cell. -/
+theorem coeFn_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) (u : W1p μ (Opens.interior K.closedInterior) p) :
+    letI := nontrivial_of_finrank_eq_succ hF
+    K.facetTrace hF hp i u =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict
+      (K.faceOpposite i).closedInterior]
+      W1p.frontierTraceOfIsLipschitzDomain (E := EuclideanSpace ℝ (Fin n)) hp
+        (by simpa only [Opens.coe_interior] using K.isLipschitzDomain_interior_closedInterior hF)
+        (by
+          rw [Opens.coe_interior]
+          exact K.isCompact_closedInterior.isBounded.subset interior_subset) u := by
+  rw [facetTrace, ContinuousLinearMap.comp_apply]
+  exact Lp.coeFn_restrictOfSubsetL _ _
 
 /-- The facet trace of a Sobolev function represented by a continuous function up to the
 boundary of the cell agrees almost everywhere on the facet with that function, for 1 ≤ p < ∞. -/
@@ -66,13 +87,16 @@ theorem facetTrace_ae_eq_of_continuousOn (K : Simplex ℝ F (n + 1))
     K.facetTrace hF hp i u =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict
       (K.faceOpposite i).closedInterior] f := by
   let := nontrivial_of_finrank_eq_succ hF
-  have htrace := W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp
-    (K.isLipschitzDomain_interior_closedInterior hF)
-    (K.isCompact_closedInterior.isBounded.subset interior_subset) (u := u) hf hu
-  have hsub := K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hF i
-  simp only [facetTrace, ContinuousLinearMap.comp_apply]
-  exact (Lp.coeFn_restrictOfSubsetL hsub _).trans
-    (ae_restrict_of_ae_restrict_of_subset hsub htrace)
+  have htrace := W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn
+    (E := EuclideanSpace ℝ (Fin n)) hp
+    (by simpa only [Opens.coe_interior] using K.isLipschitzDomain_interior_closedInterior hF)
+    (isBounded_cellInterior K) (u := u)
+    (by simpa only [Opens.coe_interior] using hf)
+    (by simpa only [Opens.coe_interior] using hu)
+  exact (K.coeFn_facetTrace hF hp i u).trans
+    (ae_restrict_of_ae_restrict_of_subset
+      (by simpa only [Opens.coe_interior] using
+        K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hF i) htrace)
 
 /-- If the open cell lies in an open domain and a closed facet lies in the domain's frontier,
 the facet trace of the restriction of any zero-boundary Sobolev function on the domain vanishes,

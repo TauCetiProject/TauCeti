@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Polyhedron
 public import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.Analysis.Convex.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
@@ -44,18 +43,5 @@ theorem isLipschitzDomain_interior_closedInterior (K : Simplex ℝ F (n + 1))
     exact b.interior_convexHull
   rw [hb]
   exact TauCeti.isLipschitzDomain_setOf_forall_affineMap_pos hF b.coord
-
-/-- Every closed facet of a full-dimensional simplex of positive dimension lies in
-the frontier of the topological interior of the closed simplex. -/
-theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    (K : Simplex ℝ E (n + 1)) (hE : finrank ℝ E = n + 1) (i : Fin (n + 2)) :
-    (K.faceOpposite i).closedInterior ⊆ frontier (interior K.closedInterior) := by
-  rw [isOpen_interior.frontier_eq,
-    K.convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior
-      (K.interior_closedInterior_nonempty hE),
-    K.isCompact_closedInterior.isClosed.closure_eq,
-    K.interior_closedInterior (K.affineSpan_eq_top hE), K.closedInterior_sdiff_interior]
-  exact subset_iUnion (fun j ↦ (K.faceOpposite j).closedInterior) i
 
 end Affine.Simplex

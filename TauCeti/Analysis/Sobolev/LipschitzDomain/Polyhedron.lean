@@ -51,7 +51,7 @@ theorem exists_lipschitz_epigraph_of_affineMap {s : Finset ι} (hs : s.Nonempty)
     simp [g, real_inner_comm ν z]
   choose C hC using fun i ↦ (g i).lipschitzWith_of_finiteDimensional
   refine ⟨fun z ↦ s.sup' hs (fun i ↦ g i z), s.sup C,
-    LipschitzWith.finset_sup' hs (fun i hi ↦ (hC i).weaken (Finset.le_sup hi)), ?_, ?_⟩
+    LipschitzWith.finset_sup'_apply hs (fun i hi ↦ (hC i).weaken (Finset.le_sup hi)), ?_, ?_⟩
   · intro z t
     apply Finset.sup'_congr hs rfl
     intro i hi
