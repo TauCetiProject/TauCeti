@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # Isotropic splittings of a hermitian form, and the Levi and unipotent elements
@@ -56,9 +58,9 @@ The main results are the laws of these elements:
 
 Two formulas specialize the matrix of `n(c, b)`: for `Z + Zᴴ = cᴴ A₀ c` the element `n(c, j Z)`
 sends `l` to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`), and for a
-self-adjoint idempotent scalar `e` the element `n(e c, e b)` is `e n(c, b) + (1 - e) 1`
-(`TauCeti.IsotropicSplitting.val_unipotent_smul_smul`), which over the adeles cuts `n(c, b)` along
-a set of places.
+self-adjoint idempotent scalar `e` the element `n(e c, e b)` is the cut `e n(c, b) + (1 - e) 1`
+of `n(c, b)` along `e` (`TauCeti.IsotropicSplitting.coe_unipotent_smul_smul`), which over the
+adeles cuts `n(c, b)` along a set of places.
 
 Along the way, an invertible `g` with `g k = k a` acts on the frame by a unit `a`
 (`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), and for `g` in the unitary group and `a = t` a unit
@@ -98,7 +100,7 @@ group law and the Levi decomposition follow `New.Space.Splitting`,
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where they are
 stated for adelic frames over a CM field with Weil data. Here they are stated for an arbitrary
 hermitian Gram matrix over a commutative ring with involution. The idempotent formula
-`val_unipotent_smul_smul` is adapted from `New.Exchange.closurePart_radicalElement` in
+`coe_unipotent_smul_smul` is adapted from `New.Exchange.closurePart_radicalElement` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
@@ -702,10 +704,9 @@ the form. -/
 private theorem unipotentCorner_add_conjTranspose (c : Matrix n₀ p R) (b : Matrix p p R) :
     unipotentCorner (A₀ := A₀) j c b + (unipotentCorner (A₀ := A₀) j c b)ᴴ = cᴴ * A₀ * c := by
   have h₀ : A₀ᴴ = A₀ := D.isHermitian_core.eq
-  -- `star j⁻¹ = (star j)⁻¹ = (-j)⁻¹ = -j⁻¹`.
-  have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ := by
-    rw [← Units.coe_star_inv, show star j = -j from Units.ext (by rw [Units.coe_star, hj,
-      Units.val_neg]), inv_neg, Units.val_neg]
+  -- The inverse of the skew-adjoint unit `j` is skew-adjoint: `star j⁻¹ = -j⁻¹`.
+  have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ :=
+    skewAdjoint.mem_iff.mp (Units.inv_mem_skewAdjoint (skewAdjoint.mem_iff.mpr hj))
   simp only [unipotentCorner, conjTranspose_smul, conjTranspose_add, conjTranspose_mul,
     conjTranspose_conjTranspose, h₀, star_invOf, star_ofNat, hj',
     Matrix.mul_assoc]
@@ -809,13 +810,14 @@ theorem unipotent_zero_zero : D.unipotent hj 0 0 = 1 :=
   unitaryGroupOf.ext (D.ext_mul (by simp) (by simp) (by simp))
 
 /-- **Scaling a unipotent element by a self-adjoint idempotent.** For a scalar `e` with `e² = e`
-and `star e = e`, the unipotent element `n(e c, e b)` is `e n(c, b) + (1 - e) 1`. Over a product of
-rings and for `e` the indicator of some factors, it is `n(c, b)` on those factors and `1` on the
-others. -/
-theorem val_unipotent_smul_smul {e : R} (he : IsIdempotentElem e) (hse : star e = e)
+and `star e = e`, the unipotent element `n(e c, e b)` is the cut `e n(c, b) + (1 - e) 1` of
+`n(c, b)` along `e` (`IsIdempotentElem.cutGL`). Over a product of rings and for `e` the indicator
+of some factors, it is `n(c, b)` on those factors and `1` on the others. -/
+theorem coe_unipotent_smul_smul {e : R} (he : IsIdempotentElem e) (hse : star e = e)
     (c : Matrix n₀ p R) (b : Matrix p p R) :
-    ((D.unipotent hj (e • c) (e • b) : GL n R) : Matrix n n R) =
-      e • ((D.unipotent hj c b : GL n R) : Matrix n n R) + (1 - e) • 1 := by
+    (D.unipotent hj (e • c) (e • b) : GL n R) = he.cutGL (D.unipotent hj c b : GL n R) := by
+  refine Units.ext ?_
+  rw [IsIdempotentElem.val_cutGL]
   simp only [val_unipotent, conjTranspose_smul, hse, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
     he.eq, Matrix.mul_add, Matrix.add_mul, smul_add]
   module

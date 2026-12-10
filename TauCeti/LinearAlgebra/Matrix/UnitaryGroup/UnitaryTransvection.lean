@@ -198,15 +198,24 @@ variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix n n R}
 
 namespace unitaryGroupOf
 
+omit [DecidableEq n] in
+/-- For a unit `s` with `s + star s = ⟨v, v⟩`, the parameter `-s⁻¹` is admissible for a unitary
+transvection along `v`: `-s⁻¹ + star (-s⁻¹) + (-s⁻¹) star (-s⁻¹) ⟨v, v⟩ = 0`. -/
+theorem neg_inv_add_star_neg_inv_add_mul_eq_zero {v : n → R} {s : Rˣ}
+    (hs : (s : R) + star (s : R) = star v ⬝ᵥ A *ᵥ v) :
+    -↑s⁻¹ + star (-↑s⁻¹ : R) + -↑s⁻¹ * star (-↑s⁻¹ : R) * (star v ⬝ᵥ A *ᵥ v) = 0 := by
+  have h := TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero
+    (b := ((-s : Rˣ) : R)) (c := star v ⬝ᵥ A *ᵥ v)
+    (by rw [Units.val_neg, star_neg, ← hs]; ring)
+  rwa [Ring.inverse_unit, inv_neg, Units.val_neg] at h
+
 /-- **The quasi-reflection** `x ↦ x - s⁻¹ ⟨v, x⟩ v` in the unitary group of a Hermitian matrix
 `A`, for a unit `s` with `s + star s = ⟨v, v⟩`: the admissible transvection along `v` with
 parameter `-s⁻¹` (`quasiReflection_def`). Its inverse is the quasi-reflection with parameter
 `star s` (`inv_quasiReflection`). -/
 def quasiReflection (hA : A.IsHermitian) (v : n → R) (s : Rˣ)
     (hs : (s : R) + star (s : R) = star v ⬝ᵥ A *ᵥ v) : unitaryGroupOf A :=
-  unitaryTransvection hA v (-↑s⁻¹) <| by
-    rw [← hs, star_neg, ← Units.coe_star_inv, ← Units.coe_star]
-    linear_combination (↑(star s)⁻¹ : R) * s.inv_mul + (↑s⁻¹ : R) * (star s).inv_mul
+  unitaryTransvection hA v (-↑s⁻¹) (neg_inv_add_star_neg_inv_add_mul_eq_zero hs)
 
 variable (hA : A.IsHermitian) (v : n → R) (s : Rˣ)
   (hs : (s : R) + star (s : R) = star v ⬝ᵥ A *ᵥ v)
@@ -214,9 +223,8 @@ variable (hA : A.IsHermitian) (v : n → R) (s : Rˣ)
 /-- The quasi-reflection along `v` with parameter `s` is the admissible transvection along `v` with
 parameter `-s⁻¹`. -/
 theorem quasiReflection_def :
-    quasiReflection hA v s hs = unitaryTransvection hA v (-↑s⁻¹) (by
-      rw [← hs, star_neg, ← Units.coe_star_inv, ← Units.coe_star]
-      linear_combination (↑(star s)⁻¹ : R) * s.inv_mul + (↑s⁻¹ : R) * (star s).inv_mul) := by
+    quasiReflection hA v s hs =
+      unitaryTransvection hA v (-↑s⁻¹) (neg_inv_add_star_neg_inv_add_mul_eq_zero hs) := by
   rw [quasiReflection]
 
 /-- The matrix of the quasi-reflection along `v` with parameter `s` is
@@ -243,6 +251,13 @@ theorem quasiReflection_mulVec (x : n → R) :
     ((quasiReflection hA v s hs : GL n R) : Matrix n n R) *ᵥ x =
       x - ((↑s⁻¹ : R) * (star v ⬝ᵥ A *ᵥ x)) • v := by
   rw [quasiReflection_def, unitaryTransvection_mulVec, neg_mul, neg_smul, sub_eq_add_neg]
+
+/-- The quasi-reflection along the zero vector is the identity. -/
+@[simp]
+theorem quasiReflection_zero (hs₀ : (s : R) + star (s : R) = star (0 : n → R) ⬝ᵥ A *ᵥ 0) :
+    quasiReflection hA 0 s hs₀ = 1 := by
+  apply unitaryGroupOf.ext
+  simp
 
 end unitaryGroupOf
 
@@ -386,7 +401,8 @@ private theorem orbitSection_param_admissible (hA : A.IsHermitian)
     rw [hsb, hc, hb_def]
     field_simp
     ring
-  exact TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero hb
+  simpa only [Ring.inverse_eq_inv] using
+    TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero hb
 
 namespace unitaryGroupOf
 
