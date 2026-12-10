@@ -47,9 +47,7 @@ namespace Polynomial
 /-- The Mahler measure of a power is the power of the Mahler measure. -/
 @[simp]
 theorem mahlerMeasure_pow (p : ℂ[X]) (n : ℕ) : (p ^ n).mahlerMeasure = p.mahlerMeasure ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, mahlerMeasure_one]
-  | succ n ih => rw [pow_succ, pow_succ, mahlerMeasure_mul, ih]
+  simpa using prod_mahlerMeasure_eq_mahlerMeasure_prod (Multiset.replicate n p)
 
 /-- The Mahler measure of `X` is `1`. -/
 @[simp]
