@@ -43,6 +43,8 @@ nonempty compact sets carry the Borel σ-algebra of the Hausdorff metric,
 * `TauCeti.IsBooleanModel.hasLaw_hitCount`: the number of translated grains hitting a compact set
   `C` is Poisson with the finite mean `γ ∫⁻ λ_d(K - C) dQ`.
 * `TauCeti.IsBooleanModel.ae_isClosed_booleanSet`: the union set is almost surely closed.
+* `TauCeti.IsBooleanModel.measureReal_setOf_disjoint`: the closed union set misses a compact set
+  `C` with probability `exp (-γ ∫⁻ λ_d(K - C) dQ)`.
 * `TauCeti.IsBooleanModel.volumeFraction`: every point lies in the closed union set with
   probability `1 - exp (-γ ∫⁻ λ_d(K) dQ)`.
 
@@ -272,38 +274,63 @@ theorem ae_coe_booleanClosed_eq_booleanSet (h : IsBooleanModel P κ X G γ Q) :
   filter_upwards [h.ae_isClosed_booleanSet] with ω hω
   rw [coe_booleanClosed, hω.closure_eq]
 
+/-- For a Boolean model and a closed set `C`, the closed union set misses `C` almost surely
+exactly when no translated grain hits `C`. -/
+theorem setOf_disjoint_ae_eq (h : IsBooleanModel P κ X G γ Q)
+    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsClosed C) :
+    {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) C} =ᵐ[P]
+      {ω | germGrainMeasure κ X G ω
+        {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ C).Nonempty} = 0} := by
+  refine eventuallyEqSet_iff.2 ?_
+  filter_upwards [h.ae_coe_booleanClosed_eq_booleanSet] with ω hω
+  rw [hω,
+    germGrainMeasure_apply_eq_zero_iff (measurableSet_setOf_vadd_inter_nonempty hC),
+    booleanSet_def]
+  simp only [Set.disjoint_iUnion_left, mem_ofPred_eq, Set.not_nonempty_iff_eq_empty,
+    ← disjoint_iff_inter_eq_empty]
+
+/-- For a Boolean model and a closed set `C`, the event that the closed union set misses `C`
+is null measurable. -/
+theorem nullMeasurableSet_setOf_disjoint (h : IsBooleanModel P κ X G γ Q)
+    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsClosed C) :
+    NullMeasurableSet
+      {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) C} P :=
+  (measurableSet_eq_fun ((Measure.measurable_coe (measurableSet_setOf_vadd_inter_nonempty
+    hC)).comp h.poisson.measurable) measurable_const).nullMeasurableSet.congr
+    (h.setOf_disjoint_ae_eq hC).symm
+
+/-- **Miss probabilities of a Boolean model.** The closed union set misses a compact set `C`
+with probability `exp (-γ ∫⁻ λ_d(K - C) dQ)`. -/
+theorem measureReal_setOf_disjoint (h : IsBooleanModel P κ X G γ Q)
+    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
+    P.real {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) C} =
+      Real.exp (-(γ * (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - C) ∂Q).toReal)) := by
+  have := h.isProbabilityMeasure_grain
+  have hmeas := measurableSet_setOf_vadd_inter_nonempty
+    (M := EuclideanSpace ℝ (Fin d)) (α := EuclideanSpace ℝ (Fin d)) hC.isClosed
+  rw [measureReal_congr (h.setOf_disjoint_ae_eq hC.isClosed),
+    h.poisson.measureReal_apply_eq_zero_eq_exp hmeas
+      (h.prod_setOf_vadd_inter_nonempty_lt_top hC).ne,
+    Measure.prod_smul_setOf_vadd_inter_nonempty volume _ Q hmeas, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal h.intensity_pos.le]
+
 /-- **Volume fraction of a Boolean model.** Every point `x` lies in the closed union set with
 probability `1 - exp (-γ ∫⁻ λ_d(K) dQ)`. -/
 theorem volumeFraction (h : IsBooleanModel P κ X G γ Q) (x : EuclideanSpace ℝ (Fin d)) :
     (P {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}).toReal =
       1 - Real.exp (-(γ * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal)) := by
-  have := h.isProbabilityMeasure_grain
-  have hmeas : MeasurableSet
-      {p : EuclideanSpace ℝ (Fin d) × NonemptyCompacts (EuclideanSpace ℝ (Fin d)) |
-        ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ {x}).Nonempty} :=
-    TauCeti.measurableSet_setOf_vadd_inter_nonempty isClosed_singleton
-  have hΛ := Measure.prod_smul_setOf_vadd_inter_nonempty volume (ENNReal.ofReal γ) Q hmeas
-  have h0 := h.poisson.measureReal_apply_eq_zero_eq_exp hmeas
-    (h.prod_setOf_vadd_inter_nonempty_lt_top isCompact_singleton).ne
+  have hset : {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))} =
+      {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) {x}}ᶜ := by
+    ext ω
+    simp [Set.disjoint_singleton_right]
   have hvol (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
       volume ((K : Set (EuclideanSpace ℝ (Fin d))) - {x}) =
         volume (K : Set (EuclideanSpace ℝ (Fin d))) := by
     rw [Set.sub_singleton, Set.image_sub_right, measure_preimage_add_right]
-  simp_rw [hvol] at hΛ
-  have hae : {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))} =ᵐ[P]
-      {ω | germGrainMeasure κ X G ω
-        {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ {x}).Nonempty} = 0}ᶜ := by
-    refine eventuallyEqSet_iff.2 ?_
-    filter_upwards [h.ae_coe_booleanClosed_eq_booleanSet] with ω hω
-    rw [hω, mem_booleanSet_iff, mem_compl_iff, mem_ofPred_eq,
-      germGrainMeasure_apply_eq_zero_iff hmeas]
-    simp
-  have hN : MeasurableSet {ω | germGrainMeasure κ X G ω
-      {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ {x}).Nonempty} = 0} :=
-    measurableSet_eq_fun ((Measure.measurable_coe hmeas).comp h.poisson.measurable)
-      measurable_const
-  rw [measure_congr hae, ← measureReal_def, probReal_compl_eq_one_sub hN, h0, hΛ,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal h.intensity_pos.le]
+  rw [hset, ← measureReal_def,
+    probReal_compl_eq_one_sub₀ (h.nullMeasurableSet_setOf_disjoint isClosed_singleton),
+    h.measureReal_setOf_disjoint isCompact_singleton]
+  simp_rw [hvol]
 
 end IsBooleanModel
 

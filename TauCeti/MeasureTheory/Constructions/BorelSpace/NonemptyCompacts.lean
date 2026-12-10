@@ -39,6 +39,8 @@ counted by a random measure evaluated at that set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
   `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
+* `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
+  integrand `K ↦ μ (K - F)` is measurable.
 
 The measure formula follows R. Schneider and W. Weil, *Stochastic and Integral Geometry*,
 Springer, 2008, proof of Theorem 9.1.1, p. 380. The statements are adapted from B. Braams,
@@ -137,3 +139,20 @@ theorem MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty {E : Type*}
   rw [Measure.prod_smul_left, smul_apply, smul_eq_mul,
     Measure.prod_setOf_vadd_inter_nonempty μ Q hF]
   simp_rw [← neg_sub F, Measure.measure_neg]
+
+/-- For a negation-invariant s-finite measure `μ` on an additive group and a set `F` whose
+hitting set of pairs `(x, K)` with `x +ᵥ K` hitting `F` is measurable, the measure `μ(K - F)`
+depends measurably on the nonempty compact set `K`: it is the measure of the section `F - K` of
+the hitting set, up to negation. -/
+theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [AddGroup E] [MeasurableNeg E] (μ : Measure E) [SFinite μ]
+    [μ.IsNegInvariant] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty}) :
+    Measurable fun K : NonemptyCompacts E ↦ μ ((K : Set E) - F) := by
+  convert measurable_measure_prodMk_right (μ := μ) hF using 2 with K
+  rw [← neg_sub F, Measure.measure_neg]
+  congr 1
+  ext x
+  simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
+  aesop
