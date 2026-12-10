@@ -69,6 +69,19 @@ def quasiCartanMutation (B A : Matrix K K ℤ) (k : K) : Matrix K K ℤ :=
       A i j - A i k * A k j
     else A i j
 
+/-- The entries of a quasi-Cartan companion after mutation at `k` relative to `B`. -/
+theorem quasiCartanMutation_apply (B A : Matrix K K ℤ) (k i j : K) :
+    quasiCartanMutation B A k i j =
+      if i = k then
+        if j = k then A k k
+        else if 0 < B k j then A k j else -A k j
+      else if j = k then
+        if 0 < B k i then A i k else -A i k
+      else if (0 < B i k ∧ 0 < B k j) ∨ (B i k < 0 ∧ B k j < 0) then
+        A i j - A i k * A k j
+      else A i j :=
+  (rfl)
+
 @[simp]
 theorem quasiCartanMutation_apply_self (B A : Matrix K K ℤ) (k : K) :
     quasiCartanMutation B A k k k = A k k := by
