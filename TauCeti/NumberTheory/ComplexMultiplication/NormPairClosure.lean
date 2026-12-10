@@ -102,11 +102,9 @@ theorem exists_mem_complexOrder_norm_sub_lt_one
   let O := Subring.unitClosedBall R
   let red : O →+* O ⧸ unitBallIdeal R := Ideal.Quotient.mk _
   have := charP_quotient_unitBallIdeal Fact.out hp
-  have hζ1 := norm_le_one_of_pow_primeNorm_eq_self hζ
-  let z : O := ⟨ζ, Subring.mem_unitClosedBall.mpr hζ1⟩
+  let z : O := ⟨ζ, Subring.mem_unitClosedBall.mpr (norm_le_one_of_pow_primeNorm_eq_self hζ)⟩
   have hz : red z ^ primeNorm d p = red z := by
-    rw [← map_pow]
-    exact congrArg red (Subtype.ext (by rw [Subring.coe_pow]; exact hζ))
+    rw [← map_pow]; exact congrArg red (Subtype.ext (by rw [Subring.coe_pow]; exact hζ))
   obtain hinert | hinert := ne_or_eq (legendreSym d p) (-1)
   · -- `q = p`: `ζ` reduces into `𝔽_p`, so it lifts to a natural number.
     rw [primeNorm_of_legendreSym_ne_neg_one hinert] at hz
