@@ -101,7 +101,9 @@ theorem comap_bitPrefix_eq_iSup (r : ℕ → Ω → Bool) (n : ℕ) :
       ⨆ i : Fin n, MeasurableSpace.comap (r i) ⊤ := by
   have htop : (inferInstance : MeasurableSpace Bool) = ⊤ :=
     MeasurableSpace.ext fun _ ↦ iff_of_true .of_discrete trivial
-  rw [← htop]
+  have hpre : bitPrefix r n = fun ω (i : Fin n) ↦ r i ω :=
+    funext fun ω ↦ funext fun i ↦ bitPrefix_apply r n ω i
+  rw [← htop, hpre]
   exact MeasurableSpace.comap_process_pi fun i : Fin n ↦ r i
 
 /-- The atom of the first `n` bits with prefix `e` is the union of the atoms of the first `n + 1`
@@ -402,8 +404,9 @@ theorem stronglyMeasurable_paleyWalshProcess (r : ℕ → Ω → Bool) (x : E)
 /-- For measurable bits, the Paley–Walsh process is adapted to their binary filtration. -/
 theorem stronglyAdapted_paleyWalshProcess (hr : ∀ i, Measurable (r i)) (x : E)
     (v : (n : ℕ) → (Fin n → Bool) → E) :
-    StronglyAdapted (binaryFiltration hr) (paleyWalshProcess r x v) :=
-  stronglyMeasurable_paleyWalshProcess r x v
+    StronglyAdapted (binaryFiltration hr) (paleyWalshProcess r x v) := fun j ↦ by
+  rw [binaryFiltration_apply]
+  exact stronglyMeasurable_paleyWalshProcess r x v j
 
 /-- For measurable bits, the Paley–Walsh process is integrable at each time under a finite
 measure. -/
