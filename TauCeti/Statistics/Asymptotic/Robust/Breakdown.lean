@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 
 /-!
@@ -14,7 +15,9 @@ public import TauCeti.Statistics.Samples.EmpiricalCdf
 The finite-sample *replacement breakdown point* of an estimator `T : (Fin n → E) → F` at a sample
 `x` is the least fraction `m / n` of observations whose arbitrary replacement makes `T` unbounded:
 
-`breakdownPoint T x = ⨅ m ≤ n, ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ m}), m / n`,
+`breakdownPoint T x = ⨅ m ≤ n, ¬ IsBounded (T '' {y | hammingDist y x ≤ m}), m / n`,
+
+where the Hamming distance `hammingDist y x` counts the observations in which `y` differs from `x`,
 
 and `⊤` when no number `m ≤ n` of replacements does, that is when `T` has bounded range. This is
 the case for a constant estimator and for `n = 0`.
@@ -66,7 +69,7 @@ open Classical in
 least fraction `m / n` of observations whose replacement can make `T` unbounded, and `⊤` when no
 number `m ≤ n` of replacements does (in particular for `n = 0`). -/
 def breakdownPoint (T : (Fin n → E) → F) (x : Fin n → E) : ℝ≥0∞ :=
-  ⨅ (m : ℕ) (_ : m ≤ n) (_ : ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ m})), (m : ℝ≥0∞) / n
+  ⨅ (m : ℕ) (_ : m ≤ n) (_ : ¬ IsBounded (T '' {y | hammingDist y x ≤ m})), (m : ℝ≥0∞) / n
 
 variable {T : (Fin n → E) → F} {x : Fin n → E}
 
@@ -77,21 +80,21 @@ variable [DecidableEq E]
 /-- The defining formula of `TauCeti.breakdownPoint`, for any decidable equality on `E`. -/
 theorem breakdownPoint_def (T : (Fin n → E) → F) (x : Fin n → E) :
     breakdownPoint T x =
-      ⨅ (m : ℕ) (_ : m ≤ n) (_ : ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ m})),
+      ⨅ (m : ℕ) (_ : m ≤ n) (_ : ¬ IsBounded (T '' {y | hammingDist y x ≤ m})),
         (m : ℝ≥0∞) / n := by
   unfold breakdownPoint
   congr!
 
 /-- If `m` replacements make `T` unbounded, the breakdown point is at most `m / n`. -/
-theorem breakdownPoint_le {m : ℕ} (h : ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ m})) :
+theorem breakdownPoint_le {m : ℕ} (h : ¬ IsBounded (T '' {y | hammingDist y x ≤ m})) :
     breakdownPoint T x ≤ m / n := by
   rw [breakdownPoint_def]
   rcases le_or_gt m n with hm | hm
   · exact iInf₂_le_of_le m hm (iInf_le _ h)
   · -- More than `n` replacements are `n` replacements.
-    have hsub : {y : Fin n → E | #{i | y i ≠ x i} ≤ m} ⊆ {y | #{i | y i ≠ x i} ≤ n} :=
-      fun y _ ↦ (card_filter_le _ _).trans (by rw [card_univ, Fintype.card_fin])
-    have hn : ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ n}) :=
+    have hsub : {y : Fin n → E | hammingDist y x ≤ m} ⊆ {y | hammingDist y x ≤ n} :=
+      fun _ _ ↦ hammingDist_le_card_fintype.trans_eq (Fintype.card_fin n)
+    have hn : ¬ IsBounded (T '' {y | hammingDist y x ≤ n}) :=
       fun hb ↦ h (hb.subset (Set.image_mono hsub))
     refine le_trans ?_ (ENNReal.div_le_div_right (Nat.cast_le.2 hm.le) _)
     exact iInf₂_le_of_le n le_rfl (iInf_le _ hn)
@@ -100,15 +103,15 @@ theorem breakdownPoint_le {m : ℕ} (h : ¬ IsBounded (T '' {y | #{i | y i ≠ x
 replacements that make `T` unbounded. -/
 theorem le_breakdownPoint_iff {a : ℝ≥0∞} :
     a ≤ breakdownPoint T x ↔
-      ∀ m ≤ n, ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ m}) → a ≤ m / n := by
+      ∀ m ≤ n, ¬ IsBounded (T '' {y | hammingDist y x ≤ m}) → a ≤ m / n := by
   rw [breakdownPoint_def]
   simp only [le_iInf_iff]
 
 /-- If `k` replacements make `T` unbounded and fewer replacements do not, the breakdown point is
 `k / n`. -/
 theorem breakdownPoint_eq_div {k : ℕ}
-    (hlt : ∀ m < k, IsBounded (T '' {y | #{i | y i ≠ x i} ≤ m}))
-    (h : ¬ IsBounded (T '' {y | #{i | y i ≠ x i} ≤ k})) : breakdownPoint T x = k / n := by
+    (hlt : ∀ m < k, IsBounded (T '' {y | hammingDist y x ≤ m}))
+    (h : ¬ IsBounded (T '' {y | hammingDist y x ≤ k})) : breakdownPoint T x = k / n := by
   refine le_antisymm (breakdownPoint_le h) (le_breakdownPoint_iff.2 fun m _ hm ↦ ?_)
   exact ENNReal.div_le_div_right (Nat.cast_le.2 (le_of_not_gt fun hmk ↦ hm (hlt m hmk))) _
 
@@ -121,8 +124,8 @@ end DecidableEq
     (hm (h.subset (Set.image_subset_range _ _))).elim)⟩
   by_contra hb
   -- Replacing all `n` observations gives every sample.
-  have huniv : {y : Fin n → E | #{i | y i ≠ x i} ≤ n} = Set.univ :=
-    Set.eq_univ_of_forall fun y ↦ (card_filter_le _ _).trans (by rw [card_univ, Fintype.card_fin])
+  have huniv : {y : Fin n → E | hammingDist y x ≤ n} = Set.univ :=
+    Set.eq_univ_of_forall fun _ ↦ hammingDist_le_card_fintype.trans_eq (Fintype.card_fin n)
   have hle := breakdownPoint_le (T := T) (x := x) (m := n) (by rwa [huniv, Set.image_univ])
   rw [h, top_le_iff, ENNReal.div_eq_top_iff] at hle
   rcases hle with ⟨h0, h0'⟩ | ⟨htop, -⟩
@@ -155,13 +158,11 @@ theorem breakdownPoint_eq_one_div (i : Fin n)
   · -- Without replacements the only sample is `x` itself.
     refine (isBounded_singleton (x := T x)).subset ?_
     rintro _ ⟨y, hy, rfl⟩
-    have hy0 : #{i | y i ≠ x i} = 0 := by
-      have : #{i | y i ≠ x i} ≤ m := hy
-      omega
-    rw [card_eq_zero, filter_eq_empty_iff] at hy0
-    exact congrArg T (funext fun j ↦ not_not.1 (hy0 (mem_univ j)))
+    exact congrArg T (hammingDist_lt_one.1 (lt_of_le_of_lt hy hm))
   · rintro _ ⟨t, rfl⟩
-    refine Set.mem_image_of_mem T ((card_le_card fun j hj ↦ ?_).trans (card_singleton i).le)
+    refine Set.mem_image_of_mem T ?_
+    rw [Set.mem_ofPred_eq, hammingDist]
+    refine (card_le_card fun j hj ↦ ?_).trans (card_singleton i).le
     rw [mem_singleton]
     by_contra hji
     exact (mem_filter.1 hj).2 (Function.update_of_ne hji t x)
@@ -200,11 +201,13 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
     obtain ⟨M, hM⟩ := (Set.finite_range x).bddAbove
     refine (Metric.isBounded_Icc L M).subset ?_
     rintro _ ⟨y, hy, rfl⟩
-    have hy' : #{i | y i ≠ x i} ≤ m := le_trans hy (by omega)
-    have hsplit : #{i | y i = x i} + #{i | y i ≠ x i} = 2 * m + 1 :=
-      (card_filter_add_card_filter_not _).trans (by rw [card_univ, Fintype.card_fin])
+    have hy' : hammingDist y x ≤ m := le_trans hy (by omega)
+    have hsplit : #{i | y i = x i} + hammingDist y x = 2 * m + 1 := by
+      rw [hammingDist]
+      exact (card_filter_add_card_filter_not _).trans (by rw [card_univ, Fintype.card_fin])
     refine ⟨le_of_forall_lt fun t ht ↦ ?_, (sampleQuantile_half_le_iff y M).2 ?_⟩
     · rw [← not_le, sampleQuantile_half_le_iff, not_lt]
+      rw [hammingDist] at hy'
       refine (card_le_card fun i hi ↦ ?_).trans hy'
       rw [mem_filter] at hi ⊢
       exact ⟨hi.1, fun h ↦ (ht.trans_le (hL ⟨i, rfl⟩)).not_ge (h ▸ hi.2)⟩
@@ -216,7 +219,8 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
     obtain ⟨R, hR⟩ := (isBounded_iff_bddBelow_bddAbove.1 hb).2
     obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset (Fin (2 * m + 1))))
       (n := m + 1) (by rw [card_univ, Fintype.card_fin]; omega)
-    have hmem : s.piecewise (fun _ ↦ R + 1) x ∈ {y | #{i | y i ≠ x i} ≤ m + 1} := by
+    have hmem : s.piecewise (fun _ ↦ R + 1) x ∈ {y | hammingDist y x ≤ m + 1} := by
+      rw [Set.mem_ofPred_eq, hammingDist]
       refine (card_le_card fun i hi ↦ ?_).trans hs.le
       by_contra his
       exact (mem_filter.1 hi).2 (piecewise_eq_of_notMem _ _ _ his)
