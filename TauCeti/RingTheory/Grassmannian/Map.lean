@@ -356,9 +356,9 @@ theorem baseChangeEquiv_mapOfInjectiveBaseChange {R' : Type*} [CommRing R'] [Alg
     [Algebra R' A] [IsScalarTower R R' A]
     (S : G(r, A ⊗[R'] (R' ⊗[R] M); A)) (i : M →ₗ[R] N) (hi : Function.Injective i)
     (P : G(d, N; R)) (hP : P.toSubmodule = LinearMap.range i)
-    (hi' : Function.Injective (i.baseChange R')) (P' : G(d, R' ⊗[R] N; R'))
-    (hP' : P'.toSubmodule = LinearMap.range (i.baseChange R')) :
-    baseChangeEquiv R' (S.mapOfInjectiveBaseChange (i.baseChange R') hi' P' hP') =
+    (P' : G(d, R' ⊗[R] N; R')) (hP' : P'.toSubmodule = LinearMap.range (i.baseChange R')) :
+    baseChangeEquiv R' (S.mapOfInjectiveBaseChange (i.baseChange R')
+        (i.baseChange_injective_of_toSubmodule_eq_range hi P hP) P' hP') =
       (baseChangeEquiv R' S).mapOfInjectiveBaseChange i hi P hP := by
   ext : 1
   simp only [toSubmodule_baseChangeEquiv, toSubmodule_mapOfInjectiveBaseChange,

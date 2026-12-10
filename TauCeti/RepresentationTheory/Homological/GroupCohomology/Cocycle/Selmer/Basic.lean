@@ -66,6 +66,8 @@ length*.
 * `TauCeti.mem_cocycleSelmerModule_iff`: the defining conditions.
 * `TauCeti.cocycleSelmerModule_anti`: fewer vanishing conditions and fewer relations give a larger
   module.
+* `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
+  cocycle obeys it.
 * `TauCeti.smul_sub_mem_cocycleSelmerModule`: for multiplicative `ρ`, the coboundaries
   `g ↦ ρ g • v - v` are cocycles.
 * `TauCeti.isTorsion_cocycleSelmerModule`: on a compact space `G`, the Selmer module with values
@@ -183,6 +185,13 @@ relations gives a larger module. -/
 theorem cocycleSelmerModule_anti {X' : Set G} {L' : Set (G →₀ A)} (hX : X' ⊆ X) (hL : L' ⊆ L) :
     cocycleSelmerModule O V ρ X L ≤ cocycleSelmerModule O V ρ X' L' :=
   fun _ ⟨hc, hcoc, hX₀, hL₀⟩ ↦ ⟨hc, hcoc, fun g hg ↦ hX₀ g (hX hg), fun R hR ↦ hL₀ R (hL hR)⟩
+
+/-- Adding a relation `R` to `L` adds the condition that `c` obeys `R`. -/
+theorem mem_cocycleSelmerModule_insert_iff {R : G →₀ A} :
+    c ∈ cocycleSelmerModule O V ρ X (insert R L) ↔
+      c ∈ cocycleSelmerModule O V ρ X L ∧ Finsupp.linearCombination A c R = 0 := by
+  simp only [mem_cocycleSelmerModule_iff, Set.forall_mem_insert]
+  tauto
 
 end Definition
 
