@@ -40,6 +40,9 @@ spectral radius `√3`. Nor can the range of `ω`: for `A = [[1]]`, `sorMatrix A
 
 ## Main results
 
+* `Matrix.spectralRadius_map_jacobiMatrix_lt_one_iff`: a real matrix with positive diagonal and
+  nonpositive off-diagonal entries is a nonsingular M-matrix if and only if its Jacobi matrix has
+  spectral radius less than one.
 * `Matrix.spectralRadius_map_jacobiMatrix_lt_one_of_inv_nonneg`: the Jacobi matrix of a nonsingular
   M-matrix has spectral radius less than one.
 * `Matrix.spectralRadius_map_sorMatrix_lt_one_of_inv_nonneg`: the SOR matrix of a nonsingular
@@ -58,17 +61,18 @@ namespace Matrix
 
 variable {ι : Type*} [Fintype ι] {A : Matrix ι ι ℝ}
 
-/-- The Jacobi matrix of a real matrix with nonpositive off-diagonal entries which is invertible
-with entrywise nonnegative inverse (a nonsingular M-matrix) has spectral radius less than one. -/
-theorem spectralRadius_map_jacobiMatrix_lt_one_of_inv_nonneg [DecidableEq ι]
-    (hA : ∀ i j, i ≠ j → A i j ≤ 0) (hAu : IsUnit A) (hAinv : ∀ i j, 0 ≤ A⁻¹ i j) :
-    spectralRadius ℂ ((jacobiMatrix A).map ((↑) : ℝ → ℂ)) < 1 := by
-  have hd := diag_pos_of_inv_nonneg hA hAu hAinv
+/-- A real matrix with positive diagonal and nonpositive off-diagonal entries is invertible with
+entrywise nonnegative inverse (a nonsingular M-matrix) if and only if its Jacobi matrix has
+spectral radius less than one. -/
+theorem spectralRadius_map_jacobiMatrix_lt_one_iff [DecidableEq ι] (hd : ∀ i, 0 < A i i)
+    (hA : ∀ i j, i ≠ j → A i j ≤ 0) :
+    spectralRadius ℂ ((jacobiMatrix A).map ((↑) : ℝ → ℂ)) < 1 ↔
+      IsUnit A ∧ ∀ i j, 0 ≤ A⁻¹ i j := by
   have hDu : IsUnit (diagonal A.diag).det := isUnit_det_diagonal_diag fun i ↦ (hd i).ne'.isUnit
-  -- The Jacobi splitting `A = D - (D - A)` is regular.
+  -- The Jacobi splitting `A = D - (D - A)` is regular, with iteration matrix `jacobiMatrix A`.
   rw [jacobiMatrix_eq_nonsing_inv_mul_sub ((isUnit_iff_isUnit_det _).2 hDu)]
-  refine (spectralRadius_inv_mul_lt_one_iff (sub_sub_cancel _ _).symm
-    ((isUnit_iff_isUnit_det _).2 hDu) (fun i j ↦ ?_) (fun i j ↦ ?_)).2 ⟨hAu, hAinv⟩
+  refine spectralRadius_inv_mul_lt_one_iff (sub_sub_cancel _ _).symm
+    ((isUnit_iff_isUnit_det _).2 hDu) (fun i j ↦ ?_) (fun i j ↦ ?_)
   · rw [inv_diagonal_of_ne_zero (v := A.diag) fun i ↦ (hd i).ne', diagonal_apply]
     split_ifs with hij
     · subst hij
@@ -77,6 +81,14 @@ theorem spectralRadius_map_jacobiMatrix_lt_one_of_inv_nonneg [DecidableEq ι]
   · rcases eq_or_ne i j with rfl | hij
     · simp
     · simpa [diagonal_apply_ne _ hij] using hA i j hij
+
+/-- The Jacobi matrix of a real matrix with nonpositive off-diagonal entries which is invertible
+with entrywise nonnegative inverse (a nonsingular M-matrix) has spectral radius less than one. -/
+theorem spectralRadius_map_jacobiMatrix_lt_one_of_inv_nonneg [DecidableEq ι]
+    (hA : ∀ i j, i ≠ j → A i j ≤ 0) (hAu : IsUnit A) (hAinv : ∀ i j, 0 ≤ A⁻¹ i j) :
+    spectralRadius ℂ ((jacobiMatrix A).map ((↑) : ℝ → ℂ)) < 1 :=
+  (spectralRadius_map_jacobiMatrix_lt_one_iff
+    (diag_pos_of_inv_nonneg hA hAu hAinv) hA).2 ⟨hAu, hAinv⟩
 
 /-- The SOR matrix with relaxation parameter `0 < ω ≤ 1` of a real matrix with nonpositive
 off-diagonal entries which is invertible with entrywise nonnegative inverse (a nonsingular
