@@ -370,6 +370,10 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
 
 end Operator
 
+end TauCeti
+
+open TauCeti
+
 namespace IsCompactOperator
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace â„‚ E] [CompleteSpace E]
@@ -397,5 +401,3 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq {T : E â
   exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq h
 
 end IsCompactOperator
-
-end TauCeti
