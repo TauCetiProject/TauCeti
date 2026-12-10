@@ -9,34 +9,31 @@ public import TauCeti.RepresentationTheory.BaseChange.Endomorphism
 public import TauCeti.RepresentationTheory.BrauerCharacter.FiniteFieldSplitting
 
 /-!
-# Splitting data of a group algebra under scalar extension
+# Schurian simple modules under scalar extension
 
-Let `k` be a finite field, `L` a field extension of `k`, and `G` a finite group.
-This file records the descent step of §2.3 that the chain consumes. A simple
-representation of `G` over a finite field with enough roots of unity is Schurian
-over `k` (`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`), and
-the Schurian condition — a one-dimensional endomorphism ring — is preserved by
-scalar extension to any field extension
-(`Representation.finrank_end_asModule_baseChange`). Composing the two, a simple
-representation over the finite field stays Schurian under scalar extension to
-any field extension `L`
+Let `k` be a finite field, `L` any nonzero commutative `k`-algebra, and `G` a
+finite group. A simple representation of `G` over a finite field with enough
+roots of unity is Schurian over `k`
+(`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`), and the
+Schurian condition — a one-dimensional endomorphism ring — is preserved by
+scalar extension to any nonzero commutative `k`-algebra
+(`Representation.finrank_end_asModule_baseChange`). Composing the two, for
+each simple representation `ρ` over `k`, the base change `ρ ⊗ L` has a
+one-dimensional endomorphism ring over `L`
 (`Representation.finrank_end_asModule_baseChange_eq_one_of_finite_of_hasEnoughRootsOfUnity`).
-This is the endomorphism-ring leg of the descent from the finite field `k` to
-the arbitrary extension `L`: the splitting property at the finite level
-propagates to every extension.
 
 Together with the criterion that a semisimple algebra is split exactly when
 every simple left ideal has a one-dimensional endomorphism algebra
 (`IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one`),
-this is the input from which absolute simplicity of simple modules over a
-splitting field, and the bijection on simple isomorphism classes under scalar
-extension to an algebraic closure, are assembled.
+this gives the endomorphism-ring input for results about simple modules
+under scalar extension.
 
 ## Main results
 
 * `Representation.finrank_end_asModule_baseChange_eq_one_of_finite_of_hasEnoughRootsOfUnity`:
-  simple representations over a finite field with enough roots of unity stay
-  Schurian under scalar extension to any field extension.
+  for each simple representation over a finite field with enough roots of
+  unity, its base change to any nonzero commutative `k`-algebra has a
+  one-dimensional endomorphism ring.
 
 ## References
 
@@ -51,20 +48,18 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
-variable {k L G V : Type*} [Field k] [Finite k] [Field L] [Algebra k L] [Group G] [Finite G]
-  [AddCommGroup V] [Module k V] [FiniteDimensional k V] {m : ℕ} [NeZero m]
+variable {k L G V : Type*} [Field k] [Finite k] [CommRing L] [Nontrivial L] [Algebra k L]
+  [Group G] [Finite G] [AddCommGroup V] [Module k V] [FiniteDimensional k V] {m : ℕ} [NeZero m]
 
-/-- **Simple modules over a finite splitting field stay Schurian under scalar
-extension.** Let `k` be a finite field of characteristic `p` containing a
-primitive `m`-th root of unity, where the order of every `p`-regular element of
-the finite group `G` divides `m`. Then every simple representation of `G` over
-`k` has a one-dimensional endomorphism ring over `k`
-(`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`), and hence
-after scalar extension to any field extension `L` of `k` as well, by the
-endomorphism comparison `Representation.finrank_end_asModule_baseChange`. This
-is the endomorphism-ring leg of the descent from the finite field `k` to the
-arbitrary extension `L`: the splitting property at the finite level propagates
-to every extension. -/
+/-- **Schurian simple modules under scalar extension.** Let `k` be a finite
+field of characteristic `p` containing a primitive `m`-th root of unity, where
+the order of every `p`-regular element of the finite group `G` divides `m`.
+Then every simple representation of `G` over `k` has a one-dimensional
+endomorphism ring over `k`
+(`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`), and hence,
+after scalar extension to any nonzero commutative `k`-algebra `L`, its base
+change has a one-dimensional endomorphism ring over `L` as well, by the
+endomorphism comparison `Representation.finrank_end_asModule_baseChange`. -/
 theorem finrank_end_asModule_baseChange_eq_one_of_finite_of_hasEnoughRootsOfUnity
     (p : ℕ) [Fact p.Prime] [CharP k p] [HasEnoughRootsOfUnity k m]
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
