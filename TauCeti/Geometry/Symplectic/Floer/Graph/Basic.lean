@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.Normed.Lp.ProdLp
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Energy
@@ -20,6 +21,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Geometry.Symplectic.JHolomorphic.Prod.Skew
+import TauCeti.MeasureTheory.Integral.WithLp
 
 /-!
 # Gromov's graph construction for the inhomogeneous Floer equation
@@ -60,7 +62,9 @@ native algebraic skew product in these coordinates
 without a finite-dimensionality requirement on the target. It squares to `-1` wherever `J` does
 (`TauCeti.Floer.graphStructure_graphStructure`), is as regular as `J` and `X`
 (`TauCeti.Floer.contDiffOn_graphStructure`), is invariant under the translations along `(1, 0)`
-when `J` and `X` do not depend on `re z` (`TauCeti.Floer.graphStructure_periodic`), and `u` solves
+when `J` and `X` do not depend on `re z` (`TauCeti.Floer.graphStructure_periodic`), has derivatives
+independent of `z` when `J` and `X` do not depend on `z` at all
+(`TauCeti.Floer.iteratedFDeriv_graphStructure_comp_snd_eq`), and `u` solves
 `∂ₜu - X(z, u) i = J(z, u)(∂ₛu - X(z, u) 1)` at `y` exactly when its graph `U` solves
 `∂ₜU = J'(U) ∂ₛU` there (`TauCeti.Floer.fderiv_toLp_prodMk_I_eq_graphStructure_iff`). The same
 holds for the graph `w ↦ (μ w, u w)` with the domain coordinate rescaled by `μ ≠ 0`, for the
@@ -68,7 +72,15 @@ rescaled data `J(μ⁻¹ ζ, x)` and `μ⁻¹ X(μ⁻¹ ζ, x)`
 (`TauCeti.Floer.fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff`). When the inner product of `V`
 is the metric `ω(·, J₀ ·)`, the split form `σ ⊕ ω` of the standard area form `σ` on `ℂ` and `ω`
 tames `J'` wherever `ω` tames `J` and `X` is small compared with the taming constant
-(`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`); rescaling makes `X` small.
+(`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`); rescaling makes `X` small. On a compact
+window `D × K`, one scale does this uniformly, and the rescaled structure is then `C²`, squares to
+`-1` and is bounded near the image of the window
+(`TauCeti.Floer.exists_rescaled_graphStructure`). The rescaled graph has energy density
+`μ² + ‖∂ₛu‖²` (`TauCeti.Floer.norm_fderiv_toLp_smul_prodMk_sq`), so its energy over a region is
+`μ²` times the area plus the energy of `u`
+(`TauCeti.Floer.setIntegral_norm_fderiv_toLp_smul_prodMk_sq`). The same holds for derivatives
+taken within a set, as on a half-disc
+(`TauCeti.Floer.setIntegral_norm_fderivWithin_toLp_smul_prodMk_sq`).
 
 For a constant `c`, consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, where
 `K` is read as the one-form `K_s ds + K_t dt` on the product
@@ -370,7 +382,7 @@ end TauCeti.SymplecticForm
 
 namespace TauCeti.Floer
 
-open Complex ContinuousLinearMap Set
+open Complex ContinuousLinearMap MeasureTheory Set
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
@@ -438,6 +450,24 @@ theorem graphStructure_periodic (hJ : ∀ x (τ : ℝ), Periodic (fun z ↦ J (z
   ext1 ζ
   simp only [graphStructure_apply, hp, hJ p.ofLp.2 τ p.ofLp.1, hX p.ofLp.2 τ p.ofLp.1]
 
+/-- Gromov's structure of data `J(x)` and `X(x)` independent of the domain point, and all its
+derivatives, do not depend on the first coordinate. -/
+theorem iteratedFDeriv_graphStructure_comp_snd_eq {J : V → V →L[ℝ] V} {X : V → ℂ →L[ℝ] V} (n : ℕ)
+    (p : WithLp 2 (ℂ × V)) :
+    iteratedFDeriv ℝ n (graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2)) p =
+      iteratedFDeriv ℝ n (graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2))
+        (WithLp.toLp 2 (0, p.snd)) := by
+  set a : WithLp 2 (ℂ × V) := WithLp.toLp 2 (-p.fst, 0)
+  have hinv : (fun y ↦ graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2) (y + a)) =
+      graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2) := by
+    funext y
+    ext1 ζ
+    simp [a]
+  have hpa : p + a = WithLp.toLp 2 (0, p.snd) := by
+    rw [WithLp.ext_iff, Prod.ext_iff]
+    simp [a]
+  rw [← hpa, ← iteratedFDeriv_comp_add_right, hinv]
+
 end GraphStructure
 
 section EuclideanGraph
@@ -476,6 +506,71 @@ theorem fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff {μ : ℝ} (hμ : μ ≠
     smul_inv_smul₀ hμ, true_and]
   exact sub_eq_iff_eq_add.symm
 
+/-- **The energy density of the rescaled graph.** Where `u` is differentiable, the graph
+`w ↦ (μ w, u w)` has energy density `‖∂ₛ(μ w, u w)‖² = μ² + ‖∂ₛu‖²`. -/
+theorem norm_fderiv_toLp_smul_prodMk_sq (μ : ℝ) (hu : DifferentiableAt ℝ u y) :
+    ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) y 1‖ ^ 2 = μ ^ 2 + ‖fderiv ℝ u y 1‖ ^ 2 := by
+  have hfd : HasFDerivAt (fun w : ℂ ↦ μ • w) (μ • ContinuousLinearMap.id ℝ ℂ) y :=
+    (hasFDerivAt_id y).const_smul μ
+  rw [norm_fderiv_toLp_prodMk_apply_sq hfd.differentiableAt hu, hfd.fderiv]
+  simp
+
+/-- **The energy of the rescaled graph.** Over a measurable set `S` of finite area on which `u` is
+differentiable and has integrable energy, the graph `w ↦ (μ w, u w)` has energy `μ²` times the area
+of `S` plus the energy of `u`. -/
+theorem setIntegral_norm_fderiv_toLp_smul_prodMk_sq {S : Set ℂ} (μ : ℝ)
+    (hS : MeasurableSet S) (hSf : volume S ≠ ⊤) (hu : ∀ z ∈ S, DifferentiableAt ℝ u z)
+    (hint : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) S) :
+    ∫ z in S, ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z 1‖ ^ 2 =
+      μ ^ 2 * volume.real S + ∫ z in S, ‖fderiv ℝ u z 1‖ ^ 2 := by
+  have hfd (z : ℂ) : ‖fderiv ℝ (fun w : ℂ ↦ μ • w) z 1‖ ^ 2 = μ ^ 2 := by
+    rw [fderiv_fun_const_smul differentiableAt_fun_id]
+    simp
+  rw [setIntegral_norm_fderiv_toLp_prodMk_apply_sq (f := fun w : ℂ ↦ μ • w) hS
+    (fun _ _ ↦ differentiableAt_fun_id.const_smul μ) hu 1
+    (by simpa only [hfd] using integrableOn_const hSf) hint]
+  simp_rw [hfd]
+  rw [setIntegral_const, smul_eq_mul, mul_comm]
+
+/-- **The rescaled graph within a set.** At a point where the set `s` has unique derivatives and
+`u` is differentiable within `s`, the graph `w ↦ (μ w, u w)` has derivative `(μ, du)` within
+`s`. -/
+theorem fderivWithin_toLp_smul_prodMk_apply {s : Set ℂ} (μ : ℝ) (hs : UniqueDiffWithinAt ℝ s y)
+    (hu : DifferentiableWithinAt ℝ u s y) (ζ : ℂ) :
+    fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) s y ζ =
+      WithLp.toLp 2 (μ • ζ, fderivWithin ℝ u s y ζ) := by
+  have h : HasFDerivWithinAt (fun w ↦ WithLp.toLp 2 (μ • w, u w))
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ ℂ V).symm.toContinuousLinearMap.comp
+        ((μ • ContinuousLinearMap.id ℝ ℂ).prod (fderivWithin ℝ u s y))) s y :=
+    (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ V).symm.hasFDerivAt.comp_hasFDerivWithinAt y
+      (((hasFDerivAt_id y).const_smul μ).hasFDerivWithinAt.prodMk hu.hasFDerivWithinAt)
+  rw [h.fderivWithin hs]
+  simp
+
+/-- **The energy density of the rescaled graph within a set.** At a point where the set `s` has
+unique derivatives and `u` is differentiable within `s`, the graph `w ↦ (μ w, u w)` has energy
+density `μ² + ‖∂ₛu‖²` within `s`. -/
+theorem norm_fderivWithin_toLp_smul_prodMk_sq {s : Set ℂ} (μ : ℝ) (hs : UniqueDiffWithinAt ℝ s y)
+    (hu : DifferentiableWithinAt ℝ u s y) :
+    ‖fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) s y 1‖ ^ 2 =
+      μ ^ 2 + ‖fderivWithin ℝ u s y 1‖ ^ 2 := by
+  rw [fderivWithin_toLp_smul_prodMk_apply μ hs hu, WithLp.prod_norm_sq_eq_of_L2]
+  simp
+
+/-- **The energy of the rescaled graph within a set.** Over a measurable set `S` of finite area at
+whose points the set `s` has unique derivatives, `u` is differentiable within `s` and has
+integrable energy, the graph `w ↦ (μ w, u w)` has energy `μ²` times the area of `S` plus the
+energy of `u`, with derivatives taken within `s`. -/
+theorem setIntegral_norm_fderivWithin_toLp_smul_prodMk_sq {S s : Set ℂ} (μ : ℝ)
+    (hS : MeasurableSet S) (hSf : volume S ≠ ⊤) (hs : ∀ z ∈ S, UniqueDiffWithinAt ℝ s z)
+    (hu : ∀ z ∈ S, DifferentiableWithinAt ℝ u s z)
+    (hint : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u s z 1‖ ^ 2) S) :
+    ∫ z in S, ‖fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) s z 1‖ ^ 2 =
+      μ ^ 2 * volume.real S + ∫ z in S, ‖fderivWithin ℝ u s z 1‖ ^ 2 := by
+  rw [setIntegral_congr_fun hS fun z hz ↦
+      norm_fderivWithin_toLp_smul_prodMk_sq μ (hs z hz) (hu z hz),
+    integral_add (integrableOn_const hSf) hint, setIntegral_const, smul_eq_mul, mul_comm]
+
 end EuclideanGraph
 
 section FloerData
@@ -506,7 +601,7 @@ end TauCeti.Floer
 
 namespace TauCeti.Floer
 
-open Complex
+open Complex Filter Set Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {ω : SymplecticForm V}
   {J₀ : AlmostComplexStructure V}
@@ -570,5 +665,96 @@ theorem mul_norm_sq_le_prodL2_graphStructure (hg : ∀ v w, ω v (J₀ w) = inne
     nlinarith [sq_nonneg (‖a‖ - η * ‖ζ.fst‖)]
   rw [hζ]
   nlinarith [norm_nonneg ζ.fst, norm_nonneg a]
+
+/-- **Choosing the scale of the graph.** Given a taming constant `c > 0` and bounds `B` for `J`
+and `M` for `X`, there is a scale `μ > 0` such that at every point `(z, x)` where these hold, the
+split form `σ ⊕ ω` tames Gromov's structure of the rescaled data `J(μ⁻¹ ζ, x)`, `μ⁻¹ X(μ⁻¹ ζ, x)`
+at `(μ z, x)`, with constant `min 1 c / 4`. This is the scale at which the rescaled graph
+`w ↦ (μ w, u w)` of a Floer solution is a pseudoholomorphic curve for a tamed structure
+(`TauCeti.Floer.fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff`). -/
+theorem exists_pos_forall_mul_norm_sq_le_prodL2_graphStructure
+    (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V}
+    {c : ℝ} (hc : 0 < c) (B M : ℝ) :
+    ∃ μ : ℝ, 0 < μ ∧ ∀ ⦃z : ℂ⦄ ⦃x : V⦄, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) →
+      ‖J (z, x)‖ ≤ B →
+      ‖X (z, x)‖ ≤ M → ∀ ζ, min 1 c / 4 * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ
+        (graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
+          (WithLp.toLp 2 (μ • z, x)) ζ) := by
+  have hlim : Tendsto (fun μ : ℝ ↦ μ⁻¹ * |M|) atTop (𝓝 0) := by
+    simpa using tendsto_inv_atTop_zero.mul_const |M|
+  have hlim2 : Tendsto (fun μ : ℝ ↦ 2 * (μ⁻¹ * |M| * (B + 1)) ^ 2) atTop (𝓝 0) := by
+    simpa using ((hlim.mul_const (B + 1)).pow 2).const_mul 2
+  obtain ⟨μ, hμ, hμ1, hμ2⟩ : ∃ μ : ℝ, 0 < μ ∧ μ⁻¹ * |M| ≤ 1 / 2 ∧
+      2 * (μ⁻¹ * |M| * (B + 1)) ^ 2 ≤ c :=
+    (((eventually_gt_atTop 0).and (hlim.eventually (ge_mem_nhds (by norm_num)))).and
+      (hlim2.eventually (ge_mem_nhds hc))).exists.imp fun _ h ↦ ⟨h.1.1, h.1.2, h.2⟩
+  refine ⟨μ, hμ, fun z x htame hJ hX ζ ↦ ?_⟩
+  have hp : (μ⁻¹ • (WithLp.toLp 2 (μ • z, x)).ofLp.1, (WithLp.toLp 2 (μ • z, x)).ofLp.2) =
+      (z, x) := by simp only [inv_smul_smul₀ hμ.ne']
+  refine mul_norm_sq_le_prodL2_graphStructure hg hc (by positivity) hμ1 hμ2
+    (fun v ↦ by simpa only [hp] using htame v) (by simpa only [hp] using hJ) ?_ ζ
+  simp only [hp]
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le)]
+  exact mul_le_mul_of_nonneg_left (hX.trans (le_abs_self M)) (inv_nonneg.2 hμ.le)
+
+/-- **The rescaled graph of a Floer solution on a compact window.** Let `J` and `X` be `C²` on an
+open set `W ⊇ D × K`, `D` and `K` compact, with `J² = -1` on `D × K`, and let `c > 0`. There is a
+scale `μ > 0` such that Gromov's structure `J'` of the data rescaled by `μ` is `C²` on an open set
+`W'` containing the compact image `K'` of `D × K` under `(z, x) ↦ (μ z, x)`, squares to `-1` and is
+bounded on `K'`, and is tamed by the split form `σ ⊕ ω`, with a constant `c' > 0` independent of
+the point, at every `(μ z, x) ∈ K'` where `ω` tames `J(z, x)` with constant `c`. The graph
+`w ↦ (μ w, u w)` of a solution of the Floer equation solves the Cauchy–Riemann equation of
+`J'`. -/
+theorem exists_rescaled_graphStructure (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w)
+    {J : ℂ × V → V →L[ℝ] V} {X : ℂ × V → ℂ →L[ℝ] V} {W : Set (ℂ × V)} {D : Set ℂ} {K : Set V}
+    {c : ℝ} (hc : 0 < c) (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hX : ContDiffOn ℝ 2 X W)
+    (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
+    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) :
+    ∃ (μ c' M : ℝ) (J' : WithLp 2 (ℂ × V) → WithLp 2 (ℂ × V) →L[ℝ] WithLp 2 (ℂ × V))
+      (W' K' : Set (WithLp 2 (ℂ × V))),
+      0 < μ ∧ 0 < c' ∧ IsOpen W' ∧ ContDiffOn ℝ 2 J' W' ∧ IsCompact K' ∧ K' ⊆ W' ∧
+      (∀ p ∈ K', ∀ ζ, J' p (J' p ζ) = -ζ) ∧
+      (∀ z ∈ D, ∀ x ∈ K, WithLp.toLp 2 (μ • z, x) ∈ K') ∧ (∀ p ∈ K', p.snd ∈ K) ∧
+      (∀ z ∈ D, ∀ x ∈ K, (∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) → ∀ ζ,
+        c' * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ (J' (WithLp.toLp 2 (μ • z, x)) ζ)) ∧
+      (∀ p ∈ K', ‖J' p‖ ≤ M) ∧
+      ∀ ⦃u : ℂ → V⦄ ⦃y : ℂ⦄, DifferentiableAt ℝ u y →
+        fderiv ℝ u y I - X (y, u y) I = J (y, u y) (fderiv ℝ u y 1 - X (y, u y) 1) →
+        fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) y I =
+          J' (WithLp.toLp 2 (μ • y, u y))
+            (fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) y 1) := by
+  have hDK : IsCompact (D ×ˢ K) := hD.prod hK
+  obtain ⟨B, hB⟩ := hDK.exists_bound_of_continuousOn (hJ.continuousOn.mono hDKW)
+  obtain ⟨N, hN⟩ := hDK.exists_bound_of_continuousOn (hX.continuousOn.mono hDKW)
+  obtain ⟨μ, hμ, htameμ⟩ :=
+    exists_pos_forall_mul_norm_sq_le_prodL2_graphStructure (J := J) (X := X) hg hc B N
+  set g : ℂ × V → ℂ × V := fun q ↦ (μ⁻¹ • q.1, q.2)
+  set e : ℂ × V → WithLp 2 (ℂ × V) := fun q ↦ WithLp.toLp 2 (μ • q.1, q.2)
+  set J' := graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
+  have hgc : ContDiff ℝ ⊤ g := (contDiff_fst.const_smul _).prodMk contDiff_snd
+  have hge (q : ℂ × V) : g (e q).ofLp = q := by simp only [g, e, inv_smul_smul₀ hμ.ne']
+  have hge' (q : ℂ × V) : (μ⁻¹ • (e q).ofLp.1, (e q).ofLp.2) = q := by
+    simp only [e, inv_smul_smul₀ hμ.ne']
+  have hW' : IsOpen (WithLp.ofLp ⁻¹' (g ⁻¹' W) : Set (WithLp 2 (ℂ × V))) :=
+    (hW.preimage hgc.continuous).preimage (WithLp.prod_continuous_ofLp 2 ℂ V)
+  have hJ' : ContDiffOn ℝ 2 J' (WithLp.ofLp ⁻¹' (g ⁻¹' W)) :=
+    contDiffOn_graphStructure (hJ.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _))
+      ((hX.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _)).const_smul _)
+  have hK' : IsCompact (e '' (D ×ˢ K)) :=
+    hDK.image ((WithLp.prod_continuous_toLp 2 ℂ V).comp
+      ((continuous_fst.const_smul μ).prodMk continuous_snd))
+  have hK'W : e '' (D ×ˢ K) ⊆ WithLp.ofLp ⁻¹' (g ⁻¹' W) := by
+    rintro _ ⟨q, hq, rfl⟩
+    simpa only [mem_preimage, hge] using hDKW hq
+  obtain ⟨M, hM⟩ := hK'.exists_bound_of_continuousOn (f := J') (hJ'.continuousOn.mono hK'W)
+  refine ⟨μ, min 1 c / 4, M, J', _, _, hμ, by positivity, hW', hJ', hK', hK'W, ?_,
+    fun z hz x hx ↦ ⟨(z, x), ⟨hz, hx⟩, rfl⟩, ?_,
+    fun z hz x hx htame ↦ htameμ htame (hB (z, x) ⟨hz, hx⟩) (hN (z, x) ⟨hz, hx⟩), hM,
+    fun u y hu hF ↦ (fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff hμ.ne' hu).2 hF⟩
+  · rintro _ ⟨q, hq, rfl⟩ ζ
+    exact graphStructure_graphStructure (fun v ↦ by
+      simpa only [hge'] using hJsq q.1 hq.1 q.2 hq.2 v) ζ
+  · rintro _ ⟨q, hq, rfl⟩
+    exact hq.2
 
 end TauCeti.Floer

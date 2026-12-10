@@ -117,20 +117,19 @@ theorem exists_mem_nhds_mul_norm_sub_le_norm_sub_le_mul_extChartAt {σ : Finset 
           ‖extChartAt I (g x) (g y) - extChartAt I (g x) (g z)‖ ≤
             C * ‖(fun a : σ => y.val a) - fun a : σ => z.val a‖ := by
   obtain ⟨F, hFg, hF, hF'⟩ := isSimplexImmersion_iff.mp h
-  set S := range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights with hS
+  set S := range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights
   set coords : StandardSimplex σ → σ → ℝ := fun y a => y.val a
-  have hcoordsS (y : StandardSimplex σ) : coords y ∈ S := by
-    rw [hS, ← Finset.range_standardSimplex_coordinates]
-    exact mem_range_self y
   set w := coords x
   have hFw : F w = g x := hFg x
   obtain ⟨u, hu, A, hA, hAc, c, hc, hcA⟩ :=
-    exists_hasFDerivWithinAt_extChartAt_comp hF hF' hn (hcoordsS x)
+    exists_hasFDerivWithinAt_extChartAt_comp hF hF' hn
+      (Finset.standardSimplex_coordinates_mem_range_weights x)
   rw [hFw] at hA
   set φ := extChartAt I (g x)
   -- A convex neighbourhood of `w` in the simplex on which `A` stays close to `A w`.
   have hsrc : ∀ᶠ z in 𝓝[S] w, F z ∈ φ.source :=
-    (hF w (hcoordsS x)).continuousWithinAt.preimage_mem_nhdsWithin
+    ContinuousWithinAt.preimage_mem_nhdsWithin
+      (hF w (Finset.standardSimplex_coordinates_mem_range_weights x)).continuousWithinAt
       (by rw [hFw]; exact extChartAt_source_mem_nhds (g x))
   have hclose : ∀ᶠ z in 𝓝[S] w, ‖A z - A w‖ ≤ c / 2 := by
     filter_upwards [(hAc.tendsto.mono_left (nhdsWithin_le_of_mem hu)).eventually
@@ -148,16 +147,18 @@ theorem exists_mem_nhds_mul_norm_sub_le_norm_sub_le_mul_extChartAt {σ : Finset 
       hc.le).trans <| hcA _ <| by
         simp only [Pi.sub_apply, Finset.sum_sub_distrib, hsum y hy, hsum z hz, sub_self]
   -- Read back on the simplex.
-  have hcoords : Continuous coords :=
-    continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
-  refine ⟨coords ⁻¹' ball w r, hcoords.continuousAt.preimage_mem_nhds (ball_mem_nhds w hr),
+  refine ⟨coords ⁻¹' ball w r,
+    (Finset.continuous_standardSimplex_coordinates σ).continuousAt.preimage_mem_nhds
+      (ball_mem_nhds w hr),
     c / 2, ‖A w‖ + c / 2, half_pos hc, by linarith [norm_nonneg (A w)],
     fun y hy => ?_, fun y hy z hz => ?_⟩
   · rw [← hFg y]
-    exact (hrsub ⟨hy, hcoordsS y⟩).1.2
+    exact (hrsub ⟨hy, Finset.standardSimplex_coordinates_mem_range_weights y⟩).1.2
   · have hA' (y) (hy : y ∈ B) : HasFDerivWithinAt (φ ∘ F) (A y) B y :=
       (hA y (hrsub hy).1.1).mono fun z hz => (hrsub hz).1.1
-    obtain ⟨hy', hz'⟩ : coords y ∈ B ∧ coords z ∈ B := ⟨⟨hy, hcoordsS y⟩, hz, hcoordsS z⟩
+    obtain ⟨hy', hz'⟩ : coords y ∈ B ∧ coords z ∈ B :=
+      ⟨⟨hy, Finset.standardSimplex_coordinates_mem_range_weights y⟩, hz,
+        Finset.standardSimplex_coordinates_mem_range_weights z⟩
     -- The lower bound against the fixed map `A w`, and the upper bound `‖A u‖ ≤ ‖A w‖ + c / 2`.
     have hlow' := hB.mul_norm_sub_le_norm_image_sub_of_norm_hasFDerivWithin_sub_le hA'
       (fun u hu => (hrsub hu).2) hz' hy' (hlow _ hy' _ hz')

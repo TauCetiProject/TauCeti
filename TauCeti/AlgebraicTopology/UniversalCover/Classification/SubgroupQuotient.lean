@@ -181,14 +181,23 @@ group, because the orbits of that action are exactly the fibres of the endpoint 
 theorem subgroupQuotientProj_top_injective :
     Function.Injective (subgroupQuotientProj x₀ (⊤ : Subgroup (FundamentalGroup X x₀))) := by
   intro a b hab
-  induction a using Quotient.inductionOn' with
+  induction a using Quotient.inductionOn with
   | h e₁ =>
-    induction b using Quotient.inductionOn' with
+    induction b using Quotient.inductionOn with
     | h e₂ =>
+      rw [← Quotient.mk''_eq_mk] at hab ⊢
       rw [subgroupQuotientProj_mk, subgroupQuotientProj_mk] at hab
       obtain ⟨g, hg⟩ := proj_eq_iff_mem_orbit.mp hab
       rw [← subgroupQuotientMap_apply x₀ ⊤ e₁, ← subgroupQuotientMap_apply x₀ ⊤ e₂]
       exact (subgroupQuotientMap_eq_iff x₀ ⊤).mpr ⟨⟨g, Subgroup.mem_top g⟩, hg⟩
+
+/-- The descended endpoint projection is bijective for a subgroup equal to the whole fundamental
+group, when the base is path connected. -/
+theorem subgroupQuotientProj_bijective_of_eq_top [PathConnectedSpace X]
+    {H : Subgroup (FundamentalGroup X x₀)} (hH : H = ⊤) :
+    Function.Bijective (subgroupQuotientProj x₀ H) := by
+  subst hH
+  exact ⟨subgroupQuotientProj_top_injective x₀, subgroupQuotientProj_surjective x₀ ⊤⟩
 
 /-- **The quotient of the universal cover by the trivial subgroup is the universal cover.** The
 underlying map is the quotient map `subgroupQuotientMap x₀ ⊥`, so the identification is one over

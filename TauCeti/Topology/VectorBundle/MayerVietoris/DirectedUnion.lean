@@ -66,6 +66,8 @@ generators have to be chosen compatibly, which is what an orientation of the bun
 
 * `TauCeti.isZero_singularHomology_thomPair`, `TauCeti.isZero_singularCohomology_thomPair`: the
   relative (co)homology of the Thom pair vanishes below the rank.
+* `TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom`: below the rank, pullback from
+  the base to the nonzero vectors is injective on cohomology.
 * `TauCeti.baseFiniteTrivializingUnionDiagram`, `TauCeti.baseFiniteTrivializingUnionCocone`,
   `TauCeti.isColimitMapCoconeSingularHomologyBaseFiniteTrivializingUnion`: filtered colimit
   presentation of the singular homology of the base by finite unions of trivializing open sets.
@@ -616,6 +618,23 @@ theorem isZero_singularCohomology_thomPair {F : Type*} [NormedAddCommGroup F] [N
   TopPair.isZero_singularCohomology_of_isZero_singularHomology _ R M n fun _ hj ↦
     isZero_singularHomology_thomPair R (hj.trans_lt hn)
 
+/-- **Pullback to the nonzero vectors is injective below the rank.** For a real vector bundle of
+rank `r` over an arbitrary base and `n < r`, the pullback `Hⁿ(B) ⟶ Hⁿ(E₀)` along the restriction
+`π₀ : E₀ → B` of the projection is injective, with projective chain coefficients: its kernel is the
+image of the Euler class map out of `Hⁿ(E, E₀)`, which vanishes. -/
+theorem injective_singularCohomologyMap_zeroSectionComplProjHom {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] {k : Type*}
+    [CommRing k] [Linear k (ModuleCat.{w} k)] (R M : ModuleCat.{w} k) [Module.Projective k R]
+    {n : ℕ} (hn : n < finrank ℝ F) :
+    Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
+      (zeroSectionComplProjHom F E) n) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  obtain ⟨u, rfl⟩ :=
+    (exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom R k M F E n x).1 hx
+  rw [(ModuleCat.isZero_iff_subsingleton.1 (isZero_singularCohomology_thomPair R M hn)).elim u 0,
+    map_zero]
+
 /-- **A top-degree class of the Thom pair is determined by its restrictions to the fibres**, over
 an arbitrary base, with projective chain coefficients. -/
 theorem singularCohomology_thomPair_ext
@@ -715,12 +734,7 @@ private theorem eq_of_span_fiber_eq_top {b : B}
     {x y : (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularCohomology
       (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
     (hx : Submodule.span K {x} = ⊤) (hy : Submodule.span K {y} = ⊤) : x = y :=
-  LinearEquiv.eq_of_span_singleton_eq_top
-    (((TopPair.singularCohomologyFunctor (ModuleCat.of K K) K (ModuleCat.of K K)
-      (finrank ℝ F)).mapIso ((trivializationAt F E b).continuousLinearEquivAt ℝ b
-        (mem_baseSet_trivializationAt F E b)).complZeroPairIso.op).toLinearEquiv.symm.trans
-      (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K)
-        (OpenPartialHomeomorph.refl F) (mem_univ (0 : F)))) hx hy
+  LinearEquiv.eq_of_span_singleton_eq_top (fiberCohomologyEquivSelf F E K b) hx hy
 
 /-- **Every real vector bundle has a unique Thom class** with coefficients in a commutative ring
 `K` whose only unit is `1`, such as `ZMod 2`: there is exactly one class of `Hʳ(E, E₀; K, K)`,

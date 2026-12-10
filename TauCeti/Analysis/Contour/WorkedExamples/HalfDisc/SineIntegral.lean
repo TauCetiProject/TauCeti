@@ -171,8 +171,7 @@ cancellation is what makes the principal value exist even though `∫ dt / t` di
 origin. -/
 private theorem integral_truncated_cos_mul_div_eq_zero (a ε R : ℝ) :
     (∫ t in -R..R, if ε < |t| then Real.cos (a * t) / t else 0) = 0 := by
-  apply intervalIntegral.integral_eq_zero_of_odd
-  intro t
+  refine intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t ↦ ?_) R
   simp only [abs_neg, mul_neg, Real.cos_neg, div_neg]
   split <;> simp
 

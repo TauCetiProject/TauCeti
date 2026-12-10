@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Points
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 
@@ -38,6 +40,9 @@ under finite intersections, and under restriction along a functor `φ : C' ⥤ C
 they contain every point, so every coefficient functor has Zariski descent when all the rings
 `ι A` are local (`CategoryTheory.hasZariskiDescent_of_isLocalRing`). A coefficient functor with
 partitions vanishes on objects whose ring is zero (`CategoryTheory.HasPartitions.subsingleton`).
+Furthermore, a cover of `Spec B` by basic opens `D(a i)` makes the supremum of the basic-open
+subfunctors `TauCeti.CommAlgCat.basicOpen g (a i)` Zariski-locally everything
+(`TauCeti.CommAlgCat.isZariskiLocallyTop_iSup_basicOpen`).
 
 ## References
 
@@ -64,6 +69,13 @@ for every `f : A ⟶ B` for which `ι f` sends `a` to a unit. -/
 def Subfunctor.IsZariskiLocallyTop {Y : C ⥤ Type w} (U : Subfunctor Y) : Prop :=
   ∀ (A : C) (y : Y.obj A) (m : Ideal (ι.obj A)), m.IsMaximal →
     ∃ a ∉ m, ∀ (B : C) (f : A ⟶ B), IsUnit (ι.map f a) → Y.map f y ∈ U.obj B
+
+/-- Unfolding characterization of `Subfunctor.IsZariskiLocallyTop`. -/
+lemma Subfunctor.isZariskiLocallyTop_iff {Y : C ⥤ Type w} (U : Subfunctor Y) :
+    U.IsZariskiLocallyTop ι ↔
+      ∀ (A : C) (y : Y.obj A) (m : Ideal (ι.obj A)), m.IsMaximal →
+        ∃ a ∉ m, ∀ (B : C) (f : A ⟶ B), IsUnit (ι.map f a) → Y.map f y ∈ U.obj B :=
+  Iff.rfl
 
 /-- A coefficient functor `F` has *Zariski descent* for the rings `ι A` if every subfunctor that is
 Zariski-locally everything is dense for `F`. -/
@@ -153,3 +165,26 @@ lemma HasPartitions.subsingleton {F : C ⥤ AddCommGrpCat.{w}} (hF : HasPartitio
   exact ⟨fun a b ↦ (hzero a).trans (hzero b).symm⟩
 
 end CategoryTheory
+
+namespace TauCeti.CommAlgCat
+
+/-- A cover of `Spec B` by basic opens `PrimeSpectrum.basicOpen (a i)` gives a Zariski-locally
+everything supremum of basic open subfunctors `basicOpen g (a i)`. -/
+theorem isZariskiLocallyTop_iSup_basicOpen {C : Type u'} [Category.{v'} C]
+    {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+    (g : C ⥤ CommAlgCat.{u} A) {ι' : Sort*} (a : ι' → B)
+    (hs : (⋃ i, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B))) = Set.univ) :
+    (⨆ i, basicOpen.{w} g (a i)).IsZariskiLocallyTop
+      (g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}) := by
+  refine (Subfunctor.isZariskiLocallyTop_iff _ _).mpr fun c φ m hm ↦ ?_
+  have hmem : PrimeSpectrum.comap φ.down.hom.toRingHom ⟨m, hm.isPrime⟩ ∈
+      ⋃ i, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B)) := by
+    simp only [hs, Set.mem_univ]
+  obtain ⟨i, hai⟩ := Set.mem_iUnion.mp hmem
+  refine ⟨φ.down.hom (a i), by simpa [PrimeSpectrum.mem_basicOpen] using hai, fun d f hf ↦ ?_⟩
+  rw [Subfunctor.iSup_obj]
+  refine Set.mem_iUnion.mpr ⟨i, ?_⟩
+  rw [mem_basicOpen_iff]
+  exact hf
+
+end TauCeti.CommAlgCat

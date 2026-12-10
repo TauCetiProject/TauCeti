@@ -27,7 +27,11 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   vanish (`TauCeti.StripSobolev.integral_smul_fderiv_add_fderiv_smul_eq_zero`): in the direction
   `s` because `ξ` vanishes for `|s|` large, in the direction `t` by periodicity. Since `ψ` lies in
   every `Lᵖ`, the identity `∫ ψ ξ_e + ∫ (∂ₑψ) ξ = 0` passes from the jets of test sections to
-  their closure `W^{1,p}` (`TauCeti.StripSobolev.integral_smul_add_eq_zero_of_mem_jetClosure`).
+  their closure `W^{1,p}` (`TauCeti.StripSobolev.integral_smul_add_eq_zero_of_mem_jetClosure`,
+  `TauCeti.CylinderSobolev.integral_smul_add_eq_zero_of_mem_W1p`). For a complex vector space
+  `V` it holds for complex test sections `ψ` as well, such as `φ(s) e^{-2πint}`, by splitting `ψ`
+  into its real and imaginary parts
+  (`TauCeti.CylinderSobolev.integral_complex_smul_add_eq_zero_of_mem_W1p`).
 * **Weak derivatives on the plane.** Let `2 < p < ∞`, let `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}`, and let
   `g_s` and `g_t` be strongly measurable functions of period one in `t` agreeing with `ξ_s` and
   `ξ_t` on the strip, as given by
@@ -69,7 +73,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 test section `ψ` and a coordinate direction `e`, with `P` the component of the jet recording the
 derivative in the direction `e`, `∫ ψ P(x) + ∫ (∂ₑψ) ξ = 0` over the strip: on test sections this
 is integration by parts, the boundary terms in `t` cancelling by periodicity. -/
-private lemma integral_smul_add_eq_zero_of_mem_W1p [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+theorem integral_smul_add_eq_zero_of_mem_W1p [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ W1p V p) {ψ : ℝ × ℝ → ℝ}
     (hψ : ψ ∈ testSection ℝ) {e : ℝ × ℝ} (he : e = (1, 0) ∨ e = (0, 1))
     {P : V × V × V →L[ℝ] V} (hP : ∀ (ξ : ℝ × ℝ → V) z, P (jet ξ z) = fderiv ℝ ξ z e) :
@@ -81,6 +85,60 @@ private lemma integral_smul_add_eq_zero_of_mem_W1p [CompleteSpace V] {p : ℝ≥
   obtain ⟨hξ2, hξper, R, hR⟩ := mem_testSection_iff.1 hξ
   exact integral_smul_fderiv_add_fderiv_smul_eq_zero (hψ2.of_le one_le_two) (hξ2.of_le one_le_two)
     hR (fun s ↦ by simpa using congrArg₂ (· • ·) (hψper s 0) (hξper s 0)) he
+
+/-- **The weak derivative identity on the strip, for complex test sections.** For a complex normed
+space `V`, `x = (ξ, ξ_s, ξ_t)` in `W1p V p`, a test section `ψ` with values in `ℂ` and a coordinate
+direction `e`, with `P` the component of the jet recording the derivative in the direction `e`,
+`∫ ψ P(x) + ∫ (∂ₑψ) ξ = 0` over the strip. It is the identity
+`TauCeti.CylinderSobolev.integral_smul_add_eq_zero_of_mem_W1p` for the real and imaginary parts
+of `ψ`. -/
+theorem integral_complex_smul_add_eq_zero_of_mem_W1p {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ W1p V p) {ψ : ℝ × ℝ → ℂ}
+    (hψ : ψ ∈ testSection ℂ) {e : ℝ × ℝ} (he : e = (1, 0) ∨ e = (0, 1))
+    {P : V × V × V →L[ℝ] V} (hP : ∀ (ξ : ℝ × ℝ → V) z, P (jet ξ z) = fderiv ℝ ξ z e) :
+    ∫ z, ψ z • P (x z) ∂stripMeasure + ∫ z, fderiv ℝ ψ z e • (x z).1 ∂stripMeasure = 0 := by
+  obtain ⟨hψ2, hψper, R, hR⟩ := mem_testSection_iff.1 hψ
+  have hψd : Differentiable ℝ ψ := hψ2.differentiable (by simp)
+  -- The real and imaginary parts of `ψ` are real test sections.
+  have hpart (L : ℂ →L[ℝ] ℝ) : (fun z ↦ L (ψ z)) ∈ testSection ℝ :=
+    mem_testSection_iff.2 ⟨L.contDiff.comp hψ2, fun s t ↦ by simp [hψper],
+      R, fun s t hs ↦ by simp [hR s t hs]⟩
+  have hderiv (L : ℂ →L[ℝ] ℝ) (z : ℝ × ℝ) :
+      fderiv ℝ (fun z ↦ L (ψ z)) z e = L (fderiv ℝ ψ z e) := by
+    have h : HasFDerivAt (fun z ↦ L (ψ z)) (L.comp (fderiv ℝ ψ z)) z :=
+      L.hasFDerivAt.comp z (hψd z).hasFDerivAt
+    rw [h.fderiv, ContinuousLinearMap.comp_apply]
+  have h₁ := integral_smul_add_eq_zero_of_mem_W1p hx (hpart Complex.reCLM) he hP
+  have h₂ := integral_smul_add_eq_zero_of_mem_W1p hx (hpart Complex.imCLM) he hP
+  simp only [hderiv] at h₁ h₂
+  simp only [Complex.reCLM_apply, Complex.imCLM_apply] at h₁ h₂
+  -- Split `ψ` into its real and imaginary parts, all four products being integrable by Hölder.
+  have hsplit (c : ℂ) (w : V) : c • w = c.re • w + Complex.I • (c.im • w) := by
+    conv_lhs => rw [← Complex.re_add_im c]
+    rw [add_smul, mul_comm, mul_smul, Complex.coe_smul, Complex.coe_smul]
+  set q := p.conjExponent
+  have hψq : MemLp ψ q stripMeasure := by simpa only [jet_apply] using (memLp_jet hψ q).fst
+  have hψeq : MemLp (fun z ↦ fderiv ℝ ψ z e) q stripMeasure :=
+    (memLp_jet hψ q).fderiv_apply_of_jet e
+  have hPx : MemLp (fun z ↦ P (x z)) p stripMeasure :=
+    (Lp.memLp x).continuousLinearMap_comp P
+  have hx₁ : MemLp (fun z ↦ (x z).1) p stripMeasure :=
+    (Lp.memLp x).continuousLinearMap_comp (ContinuousLinearMap.fst ℝ V (V × V))
+  have hint {f : ℝ × ℝ → ℂ} {g : ℝ × ℝ → V} (hf : MemLp f q stripMeasure)
+      (hg : MemLp g p stripMeasure) (L : ℂ →L[ℝ] ℝ) :
+      Integrable (fun z ↦ L (f z) • g z) stripMeasure :=
+    memLp_one_iff_integrable.1 ((hf.continuousLinearMap_comp L).smul (r := 1) hg)
+  have hI {f : ℝ × ℝ → ℂ} {g : ℝ × ℝ → V} (hf : MemLp f q stripMeasure)
+      (hg : MemLp g p stripMeasure) :
+      ∫ z, f z • g z ∂stripMeasure =
+        ∫ z, (f z).re • g z ∂stripMeasure + Complex.I • ∫ z, (f z).im • g z ∂stripMeasure := by
+    have hre : Integrable (fun z ↦ (f z).re • g z) stripMeasure := hint hf hg Complex.reCLM
+    have him : Integrable (fun z ↦ Complex.I • ((f z).im • g z)) stripMeasure :=
+      (hint hf hg Complex.imCLM).smul Complex.I
+    simp_rw [hsplit (f _)]
+    rw [integral_add hre him, integral_smul]
+  rw [hI hψq hPx, hI hψeq hx₁, add_add_add_comm, ← smul_add, h₁, h₂, smul_zero, add_zero]
 
 /-! ### Weak derivatives on the plane -/
 

@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Flow.Variational
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import TauCeti.Data.Set.Function
 
 /-!
 # Autonomous Hamiltonian flows
@@ -20,9 +21,10 @@ support (`TauCeti.SymplecticForm.exists_lipschitzWith_hamiltonianVectorField`). 
 is constant along each orbit. The rest points of the flow are the critical points of the
 Hamiltonian, and the flow only sees the Hamiltonian near the orbit: two Hamiltonians that agree
 near an orbit segment of one of them move its initial point to the same place. In particular the
-time maps are the identity near every point outside the support of the Hamiltonian, and they
-translate a point by `t • c` when the vector field is the constant `c` along the segment of that
-translation. A bound `M` on the vector field bounds the displacement of the time-`t` map by
+time maps are the identity near every point outside the support of the Hamiltonian, so they map
+every set containing the support into itself (`TauCeti.SymplecticForm.mapsTo_hamiltonianFlow`).
+They translate a point by `t • c` when the vector field is the constant `c` along the segment of
+that translation. A bound `M` on the vector field bounds the displacement of the time-`t` map by
 `M |t|`, and for a `C²` Hamiltonian a Lipschitz constant `K` of the vector field bounds the
 distance of the derivative of the time-`t` map from the identity by `exp (K |t|) - 1`. For a `C²`
 Hamiltonian, every time map preserves the symplectic form on tangent vectors: differentiating the
@@ -92,6 +94,15 @@ theorem hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport
   filter_upwards [(isClosed_tsupport H).isOpen_compl.mem_nhds hx] with z hz
   exact (ω.forall_hamiltonianFlow_apply_eq_self_iff H hX z).2
     (((notMem_tsupport_iff_eventuallyEq.1 hz).fderiv_eq).trans (fderiv_const_apply 0)) t
+
+/-- **Hamiltonian flows preserve every set containing the support.** Every time map of the flow
+maps a set `T` containing the closed support of the Hamiltonian into itself: the flow fixes the
+points outside the support, so no orbit can leave it. -/
+theorem mapsTo_hamiltonianFlow (hX : LipschitzWith K (ω.hamiltonianVectorField H)) {T : Set V}
+    (hT : tsupport H ⊆ T) (t : ℝ) : Set.MapsTo (ω.hamiltonianFlow H hX t) T T :=
+  fun z hz ↦ (((ω.hamiltonianFlow H hX).toHomeomorph t).injective.apply_mem_iff_of_eq_self
+    (fun _ hp ↦ (ω.hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport H hX hp t).eq_of_nhds)
+    hT z).2 hz
 
 /-- **Displacement bound.** If the Hamiltonian vector field is bounded by `M`, the time-`t` map
 moves no point by more than `M |t|`. -/

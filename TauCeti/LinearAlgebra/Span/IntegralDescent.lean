@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Data.Fintype.Option
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Span.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Descending a span from an algebra to its ring of scalars
@@ -45,6 +47,16 @@ coefficients in the span of forms with algebraic coefficients as an algebraic co
 * `TauCeti.mem_span_of_mem_span_of_forall_apply_mem_range`: over a field of scalars, a vector
   with coordinates in the scalars is in the span over the scalars of any set of such vectors whose
   span over the algebra contains it.
+* `TauCeti.mem_span_range_of_mem_span_range_of_relation_transfer`: descent of membership from
+  `Submodule.span A (Set.range n)` to `Submodule.span S (Set.range n)` via an additive map
+  `f : A →+ S` with `f 1 = 1` that transfers `A`-linear relations to `S`-linear relations.
+
+## Provenance
+
+`TauCeti.mem_span_range_of_mem_span_range_of_relation_transfer` is adapted and generalized from
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicHodge/Kisin/FrameTheorem.lean`.
 
 ## References
 
@@ -73,7 +85,7 @@ theorem mem_of_mem_span_of_mem_span_range (hb : LinearIndependent A b) (t : A �
   have hL {v : M} (hv : v ∈ Submodule.span R (Set.range b)) : ∃ n : ι →₀ R,
       Finsupp.linearCombination A b (n.mapRange (algebraMap R A) (map_zero _)) = v := by
     obtain ⟨n, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hv
-    exact ⟨n, by simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index]⟩
+    exact ⟨n, Finsupp.linearCombination_mapRange_algebraMap b n⟩
   -- `P x`: up to an element of `V`, `x` is a combination of `b` whose coefficients `t` kills.
   let P : M → Prop := fun x => ∃ w ∈ V, ∃ c : ι →₀ A,
     (∀ i, t (c i) = 0) ∧ x = w + Finsupp.linearCombination A b c
@@ -134,5 +146,21 @@ theorem mem_span_of_mem_span_of_forall_apply_mem_range {K L : Type*} [Field K] [
     ht_alg] at hi
   simp only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, ← hb, Algebra.smul_def,
     ← map_mul, ← map_sum, hi, ha]
+
+/-- Descending membership from `Submodule.span A (Set.range n)` to the `S`-span
+`Submodule.span S (Set.range n)` when an additive map `f : A →+ S` with `f 1 = 1` turns
+`A`-linear relations among elements of `V` into `S`-linear relations. -/
+theorem mem_span_range_of_mem_span_range_of_relation_transfer {S A X ι : Type*} [Ring S] [Ring A]
+    [AddCommGroup X] [Module S X] [Module A X] [Fintype ι]
+    {V : Set X} {n : ι → X} (hn : ∀ i, n i ∈ V) {f : A →+ S} (hf1 : f 1 = 1)
+    (htransfer : ∀ (w : Option ι → X) (c : Option ι → A),
+      (∀ o, w o ∈ V) → ∑ o, c o • w o = 0 → ∑ o, f (c o) • w o = 0)
+    {x : X} (hxV : x ∈ V) (hx : x ∈ Submodule.span A (Set.range n)) :
+    x ∈ Submodule.span S (Set.range n) := by
+  obtain ⟨t, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).mp hx
+  have hrel := htransfer (Option.elim · (∑ i, t i • n i) n) (Option.elim · (-1) t)
+    (fun o ↦ match o with | none => hxV | some i => hn i) (by simp [Fintype.sum_option])
+  refine (Submodule.mem_span_range_iff_exists_fun S).mpr ⟨fun i ↦ f (t i), ?_⟩
+  rw [Fintype.sum_option] at hrel; simpa [map_neg, hf1, add_eq_zero_iff_eq_neg'] using hrel
 
 end TauCeti

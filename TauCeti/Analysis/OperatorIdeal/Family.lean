@@ -22,9 +22,10 @@ them. In that setting every operator-ideal family is already adjoint invariant
 extra condition.
 
 This file provides the common algebraic API of these families: zero and negation laws,
-definiteness, finite-sum subadditivity, one-sided ideal inequalities, contraction bounds, and
-extensionality. Concrete trace-class, Hilbert--Schmidt, Ky Fan, and Schatten families can use these
-results without repeating their ideal calculus.
+definiteness, finite-sum subadditivity, one-sided ideal inequalities, contraction bounds,
+extensionality, invariance under unitary conjugation, and the commutator bound
+`Φ(⁅A, T⁆) ≤ 2 ‖T‖ Φ(A)`. Concrete trace-class, Hilbert--Schmidt, Ky Fan, and Schatten families
+can use these results without repeating their ideal calculus.
 
 ## References
 
@@ -181,6 +182,40 @@ theorem gauge_comp_right_le_self {H : Type v}
   refine (Φ.gauge_comp_right_le A R).trans ?_
   rw [eNorm_eq_nnNorm]
   exact mul_le_of_le_one_right' (by exact_mod_cast hR)
+
+section Endomorphisms
+
+variable {E F : Type v}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+private theorem gauge_conjStarAlgEquiv_le (Φ : OperatorIdealFamily.{u, v, v} 𝕜)
+    (e : E ≃ₗᵢ[𝕜] F) (T : E →L[𝕜] E) : Φ.gauge (e.conjStarAlgEquiv T) ≤ Φ.gauge T := by
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply]
+  exact (Φ.gauge_comp_left_le_self e.toLinearIsometry.norm_toContinuousLinearMap_le _).trans
+    (Φ.gauge_comp_right_le_self T e.symm.toLinearIsometry.norm_toContinuousLinearMap_le)
+
+/-- An operator-ideal gauge is invariant under conjugation `T ↦ e T e⁻¹` by a linear isometric
+equivalence of Hilbert spaces, in particular under unitary conjugation. -/
+@[simp]
+theorem gauge_conjStarAlgEquiv (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (e : E ≃ₗᵢ[𝕜] F)
+    (T : E →L[𝕜] E) : Φ.gauge (e.conjStarAlgEquiv T) = Φ.gauge T :=
+  le_antisymm (gauge_conjStarAlgEquiv_le Φ e T)
+    (by simpa [← LinearIsometryEquiv.symm_conjStarAlgEquiv] using
+      gauge_conjStarAlgEquiv_le Φ e.symm (e.conjStarAlgEquiv T))
+
+/-- The gauge of a commutator is at most twice the operator norm of one entry times the gauge of
+the other: `Φ(⁅A, T⁆) ≤ 2 ‖T‖ Φ(A)`. -/
+theorem gauge_lie_le (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (A T : E →L[𝕜] E) :
+    Φ.gauge ⁅A, T⁆ ≤ 2 * ‖T‖ₑ * Φ.gauge A := by
+  rw [Ring.lie_def, sub_eq_add_neg]
+  calc Φ.gauge (A * T + -(T * A)) ≤ Φ.gauge (A * T) + Φ.gauge (-(T * A)) := Φ.gauge_add_le _ _
+    _ = Φ.gauge (A * T) + Φ.gauge (T * A) := by rw [Φ.gauge_neg]
+    _ ≤ Φ.gauge A * ‖T‖ₑ + ‖T‖ₑ * Φ.gauge A :=
+        add_le_add (Φ.gauge_comp_right_le A T) (Φ.gauge_comp_left_le T A)
+    _ = 2 * ‖T‖ₑ * Φ.gauge A := by ring
+
+end Endomorphisms
 
 end OperatorIdealFamily
 

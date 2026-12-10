@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 import Mathlib.Algebra.Algebra.Subalgebra.Lattice
-import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.LinearAlgebra.Matrix.Integer
 import Mathlib.Tactic.Group
 import TauCeti.NumberTheory.HeckeRing.GLn.ScalarMul
 
@@ -127,7 +127,7 @@ theorem exists_pos_natDiagGL_mul_mem_intEntries (g : GL (Fin n) ℚ) :
   refine ⟨A.den, hc, (mem_intEntries n).mpr ((hasIntEntries_iff n).mpr ⟨A.num, ?_⟩)⟩
   ext i j; simp only [Units.val_mul, ← hA, natDiagGL_coe n _ fun _ ↦ hc, Matrix.diagonal_mul,
     Matrix.map_apply]
-  rw [← A.num_div_den i j, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr A.den_ne_zero)]
+  exact (A.num_apply_eq_den_mul i j).symm
 
 /-- **Clearing denominators in `GL_n^+(ℚ)`**: for every `g ∈ GL_n^+(ℚ)` there is a positive natural
 `c` such that `diag(c, …, c) * g` lies in Shimura's integral submonoid `posDetInt n`. -/

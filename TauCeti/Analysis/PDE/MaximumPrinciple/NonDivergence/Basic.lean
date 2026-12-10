@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -36,8 +37,16 @@ If `c ≥ 0` and a function `u`, continuous on `K` and `C²` in its interior, sa
 `c u ≤ L u` there, then every nonnegative upper bound for `u` on `frontier K` bounds `u` on all of
 `K`. The coefficients need no regularity, not even measurability, since the argument is pointwise;
 `a` need not be symmetric; and nothing beyond `c ≥ 0` is asked of the zeroth-order coefficient.
-The minimum principle, the two-sided bound for solutions, the comparison principle and uniqueness
-for the Dirichlet problem follow, and so does the quantitative form: if instead
+
+The principle, the comparison principle and uniqueness for the Dirichlet problem also hold in
+Gilbarg–Trudinger's form, on a bounded open set `Ω` for `u ∈ C²(Ω) ∩ C⁰(closure Ω)`: continuous on
+`closure Ω`, `C²` on `Ω`, with every hypothesis imposed on `Ω` only and the boundary values taken
+on `frontier Ω`. This is the general form, and the one on `K` is its case `Ω = interior K`. It says
+more when `interior (closure Ω)` is larger than `Ω`, as for a disc with a slit removed, where
+nothing is assumed of `u` along the slit beyond continuity.
+
+The minimum principle and the two-sided bound for solutions follow, and so does the quantitative
+form: if instead
 `c u - F ≤ L u` for a constant `F ≥ 0`, then `u ≤ m + (exp ((β / λ + 1) diam K) - 1) F / λ`, with
 a constant depending only on `β / λ`, `λ` and the diameter of `K`. Applied to `-u` it gives the
 matching lower bound, and together the two give the bound on `sup |u|` in terms of
@@ -45,7 +54,9 @@ matching lower bound, and together the two give the bound on `sup |u|` in terms 
 
 Only the lower ellipticity bound is used, so a coefficient field with
 `TauCeti.PDE.UniformlyEllipticOn (interior K) a λ Λ` supplies the hypotheses through
-`UniformlyEllipticOn.pos` and `UniformlyEllipticOn.lower_bound`.
+`UniformlyEllipticOn.pos` and `UniformlyEllipticOn.lower_bound`. The same principles with a
+positive function `λ` in place of the constant, under the structural condition `‖b‖ ≤ β λ`, are in
+`TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.VariableEllipticity`.
 
 The Laplacian is the case `a = 1`, treated in
 `TauCeti.Analysis.InnerProductSpace.Laplacian.LowerOrderMaximumPrinciple`. The weak maximum
@@ -78,6 +89,8 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
   a strict subsolution of `L`, with an explicit lower bound for `L w`.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_add_smul`,
   `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_neg`: linearity of `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`.
+* `TauCeti.PDE.sum_smul_mul_fderiv_fderiv_add_fderiv_smul`: homogeneity of `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`
+  in its coefficients.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_const_mul`: the principal part commutes with multiplication
   by a constant.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_norm_sq`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`
@@ -87,22 +100,28 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_mul`: the principal part of a product.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_comp`: the chain rule for
   `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied to `F ∘ f` with scalar `F`.
+* `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_fin_one`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` on
+  the line `ℝ¹`, applied to a function of the coordinate.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_log`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied
   to a logarithm.
 * `TauCeti.PDE.exp_mul_sum_mul_fderiv_fderiv_add_fderiv_add_mul_eq`: conjugation of
   `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_b + c` by a weight `exp ∘ ℓ`, for functions that are `C²` at a point.
-* `TauCeti.PDE.le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`: **the weak maximum
-  principle** for `-L + c`, `c ≥ 0`.
+* `TauCeti.PDE.le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen`: **the weak
+  maximum principle** for `-L + c`, `c ≥ 0`, on a bounded open set.
+* `TauCeti.PDE.le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`: the weak maximum
+  principle on a compact set.
 * `TauCeti.PDE.le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_pos`: the weak
   maximum principle for `-L + c` with `c > 0`, for degenerate `a` and arbitrary drift.
 * `TauCeti.PDE.ge_of_sum_mul_fderiv_fderiv_add_fderiv_le_mul_ge_frontier`: the weak minimum
   principle.
 * `TauCeti.PDE.abs_le_of_sum_mul_fderiv_fderiv_add_fderiv_eq_mul_abs_le_frontier`: the two-sided
   bound for solutions.
-* `TauCeti.PDE.le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier`: the comparison
-  principle.
-* `TauCeti.PDE.eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier`: uniqueness
-  for the Dirichlet problem.
+* `TauCeti.PDE.le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen`,
+  `TauCeti.PDE.le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier`: the comparison
+  principle, on a bounded open set and on a compact set.
+* `TauCeti.PDE.eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_isOpen`,
+  `TauCeti.PDE.eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier`: uniqueness
+  for the Dirichlet problem, on a bounded open set and on a compact set.
 * `TauCeti.PDE.le_add_of_mul_sub_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`: the a priori
   bound.
 * `TauCeti.PDE.sub_le_of_sum_mul_fderiv_fderiv_add_fderiv_le_mul_add_ge_frontier`: the a priori
@@ -292,6 +311,16 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_neg (A : Matrix ι ι ℝ)
   have h : fderiv ℝ (-f) = -fderiv ℝ f := funext fun _ ↦ fderiv_neg
   simp only [h, fderiv_neg, _root_.neg_apply, mul_neg, Finset.sum_neg_distrib, neg_add]
 
+/-- The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` is homogeneous in its coefficients: scaling `A` and `v` by
+`r` scales its value by `r`. -/
+theorem sum_smul_mul_fderiv_fderiv_add_fderiv_smul (A : Matrix ι ι ℝ)
+    (f : EuclideanSpace ℝ ι → ℝ) (r : ℝ) (x v : EuclideanSpace ℝ ι) :
+    ∑ i, ∑ j, (r • A) i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single j 1) + fderiv ℝ f x (r • v) =
+    r * (∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single j 1) + fderiv ℝ f x v) := by
+  simp only [Matrix.smul_apply, smul_eq_mul, map_smul, mul_add, Finset.mul_sum, mul_assoc]
+
 /-- The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ` commutes with multiplication by a constant. -/
 theorem sum_mul_fderiv_fderiv_const_mul (A : Matrix ι ι ℝ) (u : EuclideanSpace ℝ ι → ℝ)
     (r : ℝ) (x : EuclideanSpace ℝ ι) :
@@ -370,6 +399,24 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_comp (A : Matrix ι ι ℝ) {F : ℝ �
   refine congrArg (· + _) <| Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` on the line.** On `ℝ¹ = EuclideanSpace ℝ (Fin 1)`, for
+a function `f` of one variable, the operator with `1 × 1` coefficient matrix `A` and drift `v`
+sends `y ↦ f (y 0)` to `A₀₀ f'' + v₀ f'` at `x 0`. No differentiability of `f` is needed, since
+the coordinate is a linear equivalence (`ContinuousLinearEquiv.fderiv_fderiv_comp_right_apply`). -/
+theorem sum_mul_fderiv_fderiv_add_fderiv_fin_one (A : Matrix (Fin 1) (Fin 1) ℝ) (f : ℝ → ℝ)
+    (x v : EuclideanSpace ℝ (Fin 1)) :
+    ∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ (Fin 1) ↦ f (y 0)) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+      fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 1) ↦ f (y 0)) x v =
+      A 0 0 * deriv (deriv f) (x 0) + v 0 * deriv f (x 0) := by
+  -- The coordinate `y ↦ y 0` is the linear equivalence `PiLp.equivOfUnique`.
+  have he : (fun y : EuclideanSpace ℝ (Fin 1) ↦ f (y 0)) =
+      f ∘ PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ := by
+    funext y
+    simp
+  rw [he, ContinuousLinearEquiv.comp_right_fderiv]
+  simp [ContinuousLinearEquiv.fderiv_fderiv_comp_right_apply, mul_comm]
 
 /-- **The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied to a logarithm.** For a function `f` that is `C²`
 at `x` with `f x ≠ 0`, with `L = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`,
@@ -500,14 +547,71 @@ theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_pos
 
 variable [Nonempty ι]
 
+/-- **The weak maximum principle for elliptic operators in non-divergence form on a bounded open
+set.** Let `Ω` be a bounded open set, and on `Ω` let `a` satisfy `λ ‖ξ‖² ≤ ξᵀ a(x) ξ` with
+`0 < λ`, let `‖b‖ ≤ β` and `c ≥ 0`. If `f` is continuous on `closure Ω`, `C²` on `Ω`, and satisfies
+`c f ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf` there, then every nonnegative bound `m` for `f` on `frontier Ω`
+bounds `f` on `closure Ω`.
+
+This is Gilbarg–Trudinger's setting `f ∈ C²(Ω) ∩ C⁰(closure Ω)`. Nothing is assumed of `f` at
+points of `interior (closure Ω)` outside `Ω`, such as the points of a slit removed from a disc; the
+form on a compact set is `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`.
+
+The index type `ι` is nonempty: in dimension zero the whole space is a bounded open set with
+empty frontier, and the statement fails. -/
+theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f : EuclideanSpace ℝ ι → ℝ} {lam β m : ℝ} (hlam : 0 < lam)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → 0 ≤ c x)
+    (hm : 0 ≤ m) (hcont : ContinuousOn f (closure Ω)) (hcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x)
+    (hsub : ∀ ⦃x⦄, x ∈ Ω → c x * f x ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier Ω → f x ≤ m) :
+    ∀ ⦃x⦄, x ∈ closure Ω → f x ≤ m := by
+  intro x hxK
+  have hK : IsCompact (closure Ω) := hΩ.isCompact_closure
+  obtain ⟨v, hv⟩ := exists_ne (0 : EuclideanSpace ℝ ι)
+  set e : EuclideanSpace ℝ ι := ‖v‖⁻¹ • v
+  have he : ‖e‖ = 1 := norm_smul_inv_norm hv
+  set w : EuclideanSpace ℝ ι → ℝ := fun y ↦ Real.exp ((β / lam + 1) * ⟪e, y⟫)
+  have hwpos (y : EuclideanSpace ℝ ι) : 0 < w y := Real.exp_pos _
+  have hwcd : ContDiff ℝ 2 w := (contDiff_exp_inner _ e).of_le (by norm_cast)
+  refine BddAbove.le_of_forall_pos_exists_add_mul_le
+    (hK.bddAbove_image hwcd.continuous.continuousOn) fun ε hε => ?_
+  obtain ⟨z, hzK, hzmax⟩ := hK.exists_isMaxOn ⟨x, hxK⟩
+    (hcont.add (hwcd.continuous.continuousOn.const_smul ε))
+  -- A maximizer `z` of `f + ε w` over `closure Ω` satisfies `f z ≤ m`: in `Ω` it would be a local
+  -- maximum of a strict subsolution, and the rest of `closure Ω` is `frontier Ω`.
+  have hfz : f z ≤ m := by
+    by_cases hzΩ : z ∈ Ω
+    · by_contra hlt
+      have hfzpos : 0 ≤ f z := hm.trans (not_le.mp hlt).le
+      have hβ : 0 ≤ β := (norm_nonneg _).trans (hb hzΩ)
+      have hLw := (mul_pos (mul_pos (by positivity) hlam) (hwpos z)).trans_le
+        (mul_exp_le_sum_mul_fderiv_fderiv_add_fderiv_exp_inner hlam (ha hzΩ) he (hb hzΩ) z)
+      have hgcd : ContDiffAt ℝ 2 (f + ε • w) z :=
+        (hcd hzΩ).add (hwcd.contDiffAt.const_smul ε)
+      refine not_isLocalMax_of_sum_mul_fderiv_fderiv_add_fderiv_pos (v := b z)
+        (fun ξ ↦ (mul_nonneg hlam.le (sq_nonneg _)).trans (ha hzΩ ξ)) hgcd ?_
+        (hzmax.isLocalMax (Filter.mem_of_superset (hΩo.mem_nhds hzΩ) subset_closure))
+      rw [sum_mul_fderiv_fderiv_add_fderiv_add_smul (hcd hzΩ) hwcd.contDiffAt]
+      nlinarith [mul_nonneg (hc hzΩ) hfzpos, hsub hzΩ, mul_pos hε hLw]
+    · exact hbdry (by rw [hΩo.frontier_eq]; exact ⟨hzK, hzΩ⟩)
+  refine ⟨z, hzK, ?_, hfz⟩
+  simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using isMaxOn_iff.mp hzmax x hxK
+
 /-- **The weak maximum principle for elliptic operators in non-divergence form.** Let `K` be
 compact, and on its interior let `a` satisfy `λ ‖ξ‖² ≤ ξᵀ a(x) ξ` with `0 < λ`, let `‖b‖ ≤ β`
 and `c ≥ 0`. If `f` is continuous on `K`, `C²` on its interior, and satisfies
 `c f ≤ ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf` there, then every nonnegative bound `m` for `f` on `frontier K`
 bounds `f` on `K`.
 
-The index type `ι` is nonempty: in dimension zero every compact set is open, its frontier is
-empty, and the statement fails. -/
+This is `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen` on the bounded open
+set `interior K`. The index type `ι` is nonempty: in dimension zero every compact set is open, its
+frontier is empty, and the statement fails. -/
 theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier
     {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} {lam β m : ℝ}
@@ -520,36 +624,11 @@ theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  intro x hxK
-  obtain ⟨v, hv⟩ := exists_ne (0 : EuclideanSpace ℝ ι)
-  set e : EuclideanSpace ℝ ι := ‖v‖⁻¹ • v
-  have he : ‖e‖ = 1 := norm_smul_inv_norm hv
-  set w : EuclideanSpace ℝ ι → ℝ := fun y ↦ Real.exp ((β / lam + 1) * ⟪e, y⟫)
-  have hwpos (y : EuclideanSpace ℝ ι) : 0 < w y := Real.exp_pos _
-  have hwcd : ContDiff ℝ 2 w := (contDiff_exp_inner _ e).of_le (by norm_cast)
-  refine BddAbove.le_of_forall_pos_exists_add_mul_le
-    (hK.bddAbove_image hwcd.continuous.continuousOn) fun ε hε => ?_
-  obtain ⟨z, hzK, hzmax⟩ := hK.exists_isMaxOn ⟨x, hxK⟩
-    (hcont.add (hwcd.continuous.continuousOn.const_smul ε))
-  -- A maximizer `z` of `f + ε w` over `K` satisfies `f z ≤ m`.
-  have hfz : f z ≤ m := by
-    by_cases hzint : z ∈ interior K
-    · by_contra hlt
-      have hfzpos : 0 ≤ f z := hm.trans (not_le.mp hlt).le
-      have hβ : 0 ≤ β := (norm_nonneg _).trans (hb hzint)
-      have hLw := (mul_pos (mul_pos (by positivity) hlam) (hwpos z)).trans_le
-        (mul_exp_le_sum_mul_fderiv_fderiv_add_fderiv_exp_inner hlam (ha hzint) he (hb hzint) z)
-      have hgcd : ContDiffAt ℝ 2 (f + ε • w) z :=
-        (hcd hzint).add (hwcd.contDiffAt.const_smul ε)
-      refine not_isLocalMax_of_sum_mul_fderiv_fderiv_add_fderiv_pos (v := b z)
-        (fun ξ ↦ (mul_nonneg hlam.le (sq_nonneg _)).trans (ha hzint ξ)) hgcd ?_
-        (hzmax.isLocalMax (mem_interior_iff_mem_nhds.mp hzint))
-      rw [sum_mul_fderiv_fderiv_add_fderiv_add_smul (hcd hzint) hwcd.contDiffAt]
-      nlinarith [mul_nonneg (hc hzint) hfzpos, hsub hzint, mul_pos hε hLw]
-    · exact hbdry ⟨subset_closure hzK, hzint⟩
-  refine ⟨z, hzK, ?_, hfz⟩
-  simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using isMaxOn_iff.mp hzmax x hxK
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen isOpen_interior
+      (hK.isBounded.subset interior_subset) hlam ha hb hc hm
+      (hcont.mono hK.isClosed.closure_interior_subset) hcd hsub) hbdry
 
 /-- **The weak minimum principle for elliptic operators in non-divergence form.** Under the
 hypotheses of `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`, a supersolution
@@ -603,10 +682,44 @@ theorem abs_le_of_sum_mul_fderiv_fderiv_add_fderiv_eq_mul_abs_le_frontier
     le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier hK hlam ha hb hc hM hcont hcd
       (fun _ hy ↦ (hsol hy).ge) (fun _ hy ↦ (abs_le.mp (hbdry hy)).2) hx⟩
 
+/-- **The comparison principle for elliptic operators in non-divergence form on a bounded open
+set.** Write `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu - c u` with `a`, `b`, `c` as in
+`le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen`. If `f` and `g` are
+continuous on `closure Ω` and `C²` on `Ω`, `L g ≤ L f` there and `f ≤ g` on `frontier Ω`, then
+`f ≤ g` on `closure Ω`. -/
+theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f g : EuclideanSpace ℝ ι → ℝ} {lam β : ℝ} (hlam : 0 < lam)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → 0 ≤ c x)
+    (hfcont : ContinuousOn f (closure Ω)) (hgcont : ContinuousOn g (closure Ω))
+    (hfcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x) (hgcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 g x)
+    (hL : ∀ ⦃x⦄, x ∈ Ω →
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x ≤
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier Ω → f x ≤ g x) :
+    ∀ ⦃x⦄, x ∈ closure Ω → f x ≤ g x := by
+  intro x hx
+  have hfg : f - g = f + (-1 : ℝ) • g := by rw [neg_one_smul, sub_eq_add_neg]
+  have h := le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen (f := f - g)
+    (m := 0) hΩo hΩ hlam ha hb hc le_rfl (hfcont.sub hgcont)
+    (fun y hy ↦ (hfcd hy).sub (hgcd hy))
+    (fun y hy ↦ by
+      rw [hfg, sum_mul_fderiv_fderiv_add_fderiv_add_smul (hfcd hy) (hgcd hy), ← hfg,
+        Pi.sub_apply]
+      linarith [hL hy])
+    (fun y hy ↦ sub_nonpos.mpr (hbdry hy)) hx
+  exact sub_nonpos.mp h
+
 /-- **The comparison principle for elliptic operators in non-divergence form.** Write
 `L u = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu - c u` with `a`, `b`, `c` as in
 `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`. If `f` and `g` are continuous on `K`
-and `C²` on its interior, `L g ≤ L f` there and `f ≤ g` on `frontier K`, then `f ≤ g` on `K`. -/
+and `C²` on its interior, `L g ≤ L f` there and `f ≤ g` on `frontier K`, then `f ≤ g` on `K`. This
+is `le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen` on the bounded
+open set `interior K`. -/
 theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier
     {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f g : EuclideanSpace ℝ ι → ℝ} {lam β : ℝ}
@@ -623,22 +736,42 @@ theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ g x) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ g x := by
-  intro x hx
-  have hfg : f - g = f + (-1 : ℝ) • g := by rw [neg_one_smul, sub_eq_add_neg]
-  have h := le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier (f := f - g) (m := 0) hK
-    hlam ha hb hc le_rfl (hfcont.sub hgcont) (fun y hy ↦ (hfcd hy).sub (hgcd hy))
-    (fun y hy ↦ by
-      rw [hfg, sum_mul_fderiv_fderiv_add_fderiv_add_smul (hfcd hy) (hgcd hy), ← hfg,
-        Pi.sub_apply]
-      linarith [hL hy])
-    (fun y hy ↦ sub_nonpos.mpr (hbdry hy)) hx
-  exact sub_nonpos.mp h
+    ∀ ⦃x⦄, x ∈ K → f x ≤ g x :=
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen isOpen_interior
+      (hK.isBounded.subset interior_subset) hlam ha hb hc
+      (hfcont.mono hK.isClosed.closure_interior_subset)
+      (hgcont.mono hK.isClosed.closure_interior_subset) hfcd hgcd hL) hbdry
+
+/-- **Uniqueness for the Dirichlet problem on a bounded open set.** With `L` as in
+`le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen`, two functions that are
+continuous on `closure Ω`, `C²` on `Ω`, have the same values of `L` there and agree on
+`frontier Ω` agree on `closure Ω`. -/
+theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_isOpen
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f g : EuclideanSpace ℝ ι → ℝ} {lam β : ℝ} (hlam : 0 < lam)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → 0 ≤ c x)
+    (hfcont : ContinuousOn f (closure Ω)) (hgcont : ContinuousOn g (closure Ω))
+    (hfcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x) (hgcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 g x)
+    (hL : ∀ ⦃x⦄, x ∈ Ω →
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x =
+      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x)
+    (hbdry : Set.EqOn f g (frontier Ω)) : Set.EqOn f g (closure Ω) := fun _ hx ↦ le_antisymm
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen hΩo hΩ hlam ha hb hc
+    hfcont hgcont hfcd hgcd (fun _ hy ↦ (hL hy).ge) (fun _ hy ↦ (hbdry hy).le) hx)
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen hΩo hΩ hlam ha hb hc
+    hgcont hfcont hgcd hfcd (fun _ hy ↦ (hL hy).le) (fun _ hy ↦ (hbdry hy).ge) hx)
 
 /-- **Uniqueness for the Dirichlet problem.** With `L` as in
 `le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier`, two functions that are
 continuous on `K`, `C²` on its interior, have the same values of `L` there and agree on
-`frontier K` agree on `K`. -/
+`frontier K` agree on `K`. This is
+`eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_isOpen` on the bounded
+open set `interior K`. -/
 theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier
     {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f g : EuclideanSpace ℝ ι → ℝ} {lam β : ℝ}
@@ -847,7 +980,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ} (hlam : 0 < lam)
     (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
-    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0)
     (hcont : ContinuousOn f (closure Ω)) (hcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x)
     (hL : ∀ ⦃x⦄, x ∈ Ω →
       |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
@@ -856,9 +989,12 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     ∀ ⦃x⦄, x ∈ closure Ω →
       |f x| ≤ (Real.exp ((β / lam + 1) * Metric.diam (closure Ω)) - 1) / lam * F := by
   intro x hx
+  -- `Ω` is nonempty, so `β` and `F` are nonnegative.
+  obtain ⟨y, hy⟩ : Ω.Nonempty := closure_nonempty_iff.1 ⟨x, hx⟩
   have h := abs_le_add_of_abs_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_abs_le_frontier
     (c := -c) (M := 0) hΩ.isCompact_closure hlam (fun _ hy ↦ ha (hint ▸ hy))
-    (fun _ hy ↦ hb (hint ▸ hy)) (fun _ hy ↦ neg_nonneg.2 (hc (hint ▸ hy))) hβ hF hcont
+    (fun _ hy ↦ hb (hint ▸ hy)) (fun _ hy ↦ neg_nonneg.2 (hc (hint ▸ hy)))
+    ((norm_nonneg _).trans (hb hy)) ((abs_nonneg _).trans (hL hy)) hcont
     (fun _ hy ↦ hcd (hint ▸ hy))
     (fun _ hy ↦ by simpa only [Pi.neg_apply, neg_mul, sub_neg_eq_add] using hL (hint ▸ hy))
     (fun _ hy ↦ by rw [hbdry (frontier_closure_subset hy), abs_zero]) hx
@@ -880,7 +1016,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ}
     (hlam : 0 < lam)
     (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
-    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0)
     (hf : ContDiffOn ℝ 2 f Ω)
     (hL : ∀ ⦃x⦄, x ∈ Ω →
       |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
@@ -904,7 +1040,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     · rw [Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
       exact tendsto_const_nhds
   have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
-    hΩ hint hlam ha hb hc hβ hF hg
+    hΩ hint hlam ha hb hc hg
     (fun y hy ↦ (hf.contDiffAt (hΩo.mem_nhds hy)).congr_of_eventuallyEq (hgf hy))
     (fun y hy ↦ by
       rw [(hgf hy).fderiv.fderiv_eq, (hgf hy).fderiv_eq, (hgf hy).eq_of_nhds]

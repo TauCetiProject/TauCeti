@@ -168,6 +168,13 @@ theorem addBasepointTwistedRingHom_single (Q : H.periodicDomains) (a : ZMod 2) :
       single (Multiplicative.ofAdd (H.addBasepointPeriodicDomainsEquiv r₀ (Q, 0))) a := by
   simp [addBasepointTwistedRingHom]
 
+/-- The ring map commutes with the augmentations `t^Q ↦ 1`. -/
+@[simp]
+theorem augmentation_addBasepointTwistedRingHom
+    (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    augmentation (ZMod 2) _ (H.addBasepointTwistedRingHom r₀ a) = augmentation (ZMod 2) _ a :=
+  RingHom.congr_fun (augmentation_comp_mapDomainRingHom (ZMod 2) _) a
+
 end Ring
 
 namespace ReferenceDomains
@@ -444,6 +451,13 @@ theorem addBasepointTwistedRetraction_addBasepointTwistedRingHom
   RingHom.congr_fun (TauCeti.MonoidAlgebra.mapDomainRingHom_fst_comp_symm_comp_inl (ZMod 2)
     (H.addBasepointPeriodicDomainsEquiv r₀)) a
 
+/-- The retraction commutes with the augmentations `t^Q ↦ 1`. -/
+@[simp]
+theorem augmentation_addBasepointTwistedRetraction
+    (a : MonoidAlgebra (ZMod 2) (Multiplicative (H.addBasepoint r₀).periodicDomains)) :
+    augmentation (ZMod 2) _ (H.addBasepointTwistedRetraction r₀ a) = augmentation (ZMod 2) _ a :=
+  RingHom.congr_fun (augmentation_comp_mapDomainRingHom (ZMod 2) _) a
+
 /-- The retraction kills the Koszul coefficient `1 + t`: it sends `t` to `1`, and `1 + 1 = 0`. -/
 @[simp]
 theorem addBasepointTwistedRetraction_one_add_single :
@@ -462,18 +476,6 @@ theorem ker_addBasepointTwistedRetraction :
     ZModModule.sub_eq_add, add_comm (single _ _)]
 
 end Retraction
-
-/-- Two chains of the diagram with an added basepoint are equal if they agree at the generators
-`(y, 0)` and at the generators `(y, 1)`. -/
-private theorem ext_addBasepointGenerator {M : Type*} [Zero M]
-    {c c' : (H.addBasepoint r₀).Generator →₀ M}
-    (h0 : ∀ y, c (H.addBasepointGenerator r₀ y 0) = c' (H.addBasepointGenerator r₀ y 0))
-    (h1 : ∀ y, c (H.addBasepointGenerator r₀ y 1) = c' (H.addBasepointGenerator r₀ y 1)) :
-    c = c' := by
-  refine Finsupp.ext fun g => ?_
-  obtain ⟨⟨y, k⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
-  obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
-  exacts [h0 y, h1 y]
 
 section Homology
 

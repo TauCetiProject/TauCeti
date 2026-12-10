@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.NumberTheory.NumberField.FractionalIdeal
+import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.RingTheory.FractionalIdeal.Torsion
 
 /-!

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Cobordism
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Relative CW models of sublevel pairs and cobordisms
@@ -138,7 +139,7 @@ theorem exists_relCWComplex_singularHomology_iso_sublevelPair (hf : IsMorse I f)
       ∀ {A : Type v} [Category.{w} A] [HasCoproducts.{u} A] [Abelian A] (R : A) (n : ℕ),
         Nonempty ((complexBasePair (univ : Set X)).singularHomology R n ≅
           (sublevelPair f hab).singularHomology R n) := by
-  obtain ⟨X, _, _, j, _, h, hj, hh, ⟨c⟩⟩ :=
+  obtain ⟨X, _, _, j, _, h, hj, hh, c, -⟩ :=
     hf.exists_relCWComplex_homotopyEquiv_sublevel hab hcompact ha hb
   -- Only finitely many critical points lie in the compact band.
   have := finite_sigma_criticalPoints_inter ((hf.finite_criticalPoints_inter hcompact).subset

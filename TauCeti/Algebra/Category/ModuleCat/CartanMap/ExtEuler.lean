@@ -89,7 +89,7 @@ theorem projectiveExtEuler_apply (x : ExactK0.{u} (finiteProjectiveModulesExactS
       extEulerPairing _ (isExtensionClosed_finiteModules A)
         (isEulerAdmissibleOn_finiteProjectiveModules_isFG k A)
         (finiteProjectiveModulesExactK0Equiv A x) (finiteModulesExactK0Equiv A y) := by
-  simp only [projectiveExtEuler, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+  simp only [projectiveExtEuler, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
     AddEquiv.coe_toIntLinearEquiv, extEulerBilinear_apply]
 
 /-- **The Euler form on classes is the Hom dimension**: `χ([P], [M]) = dim_k Hom_A(P, M)` for a

@@ -33,8 +33,10 @@ such an image. An equivariant morphism is determined by its value at the base po
 (`CommHopfAlgCat.eq_of_isModHom_of_mapMulEquiv_one_comp_eq`). For a ground-ring point `g` with
 `g⁻¹Pg ⊆ Q`, the morphism `xP ↦ xgQ` of sheaves, `CommHopfAlgCat.fppfHomogeneousQuotientRightMul`,
 is induced by an equivariant morphism of schemes
-(`CommHopfAlgCat.representedQuotientRightMul`), which depends only on the coset `gQ(R)`. For
-`g = 1` it is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is therefore equivariant.
+(`CommHopfAlgCat.representedQuotientRightMul`), which depends only on the coset `gQ(R)`.
+The condition `g⁻¹Pg ⊆ Q` for this construction is exactly that its value `gQ` at `eP` is fixed
+by `P`. For `g = 1` the morphism is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is
+therefore equivariant.
 
 **Transfer from sheaves.** A morphism `X ⟶ Y` is equivariant exactly when the morphism
 `G/P ⟶ G/Q` of sheaves it induces is
@@ -61,6 +63,8 @@ No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q
 * `CommHopfAlgCat.representedQuotientRightMul`: the morphism `xP ↦ xgQ` of representing schemes,
   with `CommHopfAlgCat.isModHom_representedQuotientRightMul` and
   `CommHopfAlgCat.representedQuotientRightMul_eq_representedQuotientRightMul_iff`.
+* `CommHopfAlgCat.smul_comp_representedQuotientProjection_eq_iff_conjugate_le`: the coset `gQ`
+  is fixed by `P` if and only if `g⁻¹Pg ⊆ Q`.
 * `CommHopfAlgCat.isModHom_fppfHomogeneousQuotientSchemeMap`: the projections are equivariant.
 * `CommHopfAlgCat.inv_hom_app_mapMulEquiv_smul`: the action on arbitrary points of `Y`, read
   through `eJ` as the action on points of `G/Q`.
@@ -447,6 +451,28 @@ variable [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
     (representedQuotientProjection H I eI)]
   [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
     (representedQuotientProjection H J eJ)]
+
+variable (H) in
+/-- The coset `gQ` is fixed by the closed subgroup scheme `P` cut out by `I` exactly when
+`g⁻¹Pg ⊆ Q`. Fixedness is equality of the orbit map and the constant map `P ⟶ Y`;
+the subgroup inclusion is opposite to the inclusion of defining Hopf ideals. -/
+theorem smul_comp_representedQuotientProjection_eq_iff_conjugate_le :
+    Spec.mapMulEquiv (S := H) (WithConv.toConv (mkQuotient H I).hom.toAlgHom) •
+        (Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
+          representedQuotientProjection H J eJ) =
+      Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
+        representedQuotientProjection H J eJ ↔ J.conjugate g ≤ I := by
+  rw [mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eJ
+    (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
+    (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g)]
+  refine eq_comm.trans ((mapMulEquiv_comp_representedQuotientProjection_eq_iff H J eJ _ _).trans ?_)
+  refine (Iff.trans ?_ (mem_quotientPointsSubgroup_iff_toIdeal_le_ker H (J.conjugate g)
+    (CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom))).trans ?_
+  · simpa only [mul_assoc] using
+      extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate J g
+        (CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
+  · rw [WithConv.ofConv_toConv]
+    simp only [mkQuotient_ker H I, HopfIdeal.toIdeal_le_toIdeal]
 
 /-- For an equivariant morphism `f`, the value of `f` at the image of `x ∈ G(A)` is `x` acting on
 the value of `f` at the base point `eP`, restricted to `Spec A`. -/

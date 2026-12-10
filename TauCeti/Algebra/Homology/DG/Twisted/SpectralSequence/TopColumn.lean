@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
+public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.SecondPageMap
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
@@ -44,6 +47,42 @@ most `q` exactly when its component at `x` vanishes in `H(ℳ)`
 column of the limit page
 (`TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`).
 
+Both maps are natural in the coefficients. A morphism `f : ℳ → 𝒩` of DG right modules acts on the
+twisted complexes coefficientwise (`TauCeti.TwistingCocycle.twistedCochainComplexMap`), which
+commutes with the restriction to the generators of top index
+(`TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`); so the component at `x`
+of the image of a class is the image under `f` of its component at `x`, in `H(𝒩)`
+(`TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`).
+
+The component at `x` also survives the passage to a quotient complex. Let `T` be a set of
+generators which the twisted differential never enters from outside, so that the generators of
+`T` span the quotient complex `ℳ ⊗ ⟨T⟩` of the restriction of `m` to `T`
+(`TauCeti.TwistingCocycle.restrict`, `TauCeti.ContinuationCocycle.toRestrict`). If `x` lies in
+`T`, it is again a generator of top index of the restriction, and the projection onto the quotient
+complex followed by the component at `x` is the component at `x`
+(`TauCeti.TwistingCocycle.toRestrict_continuationHom_comp_topComponent`,
+`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_toRestrict`). For a Morse function and
+the generators at or above a level, the quotient complex models the superlevel set, a manifold
+with boundary containing the maximum, and this says that the component at the maximum of the
+whole manifold factors through the restriction to the superlevel set.
+
+The component at a generator of top index is compatible with continuation maps. Let
+`ν : m → m'` be a continuation cocycle with no entries strictly increasing the index, as every
+continuation cocycle over an algebra concentrated in cohomological degrees `≤ 0` is
+(`TauCeti.ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos`), between twisting cocycles whose
+generators have index at most `q + 1`. Then the components at the generators of top index of the
+image of a class are the image of its components under the classical continuation map
+`TauCeti.ContinuationCocycle.indexCohomologyHom`: at a generator `y` of top index, the sum over the
+generators `x` of top index of the actions of the classes of the entries `ν x y` in `H⁰(A)` on the
+components at `x` (`TauCeti.TwistingCocycle.continuationHom_comp_topComponent`,
+`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom`). The entries from
+generators of lower index raise the index and vanish. When a single generator `x` has a nonzero
+entry into `y`, the component at `y` is the action of the class of `ν x y` on the component at `x`
+(`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne`). For
+the DG Morse complexes of different choices of data, compared by the continuation maps of
+Barraud–Damian–Humilière–Oancea's book, Chapter 6, this says how the component at the maximum
+changes with the choices.
+
 For the twisted complex of a Morse function with a unique maximum `x_max` of index `n`, the
 evaluation is the projection onto the coefficient of `x_max`, which the reference uses to compute
 the shriek map of the inclusion of a point. The results here supply the algebraic input to its
@@ -75,11 +114,29 @@ and does not prove the identification of the restriction with the shriek map.
   index, a class has zero component exactly when it comes from the generators of lower index.
 * `TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`: and
   exactly when it vanishes on the top column of the limit page.
+* `TauCeti.TwistingCocycle.coe_topComponentCohomology_congr`: the component at a generator of top
+  index does not depend on how the top index is written.
+* `TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`,
+  `TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`: the
+  restriction to the generators of top index and the component at one of them are natural in the
+  coefficients.
+* `TauCeti.TwistingCocycle.toRestrict_continuationHom_comp_topComponent`,
+  `TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_toRestrict`: the component at a
+  generator of top index factors through the projection onto the quotient complex of a set of
+  generators containing it.
+* `TauCeti.TwistingCocycle.continuationHom_comp_topComponent`,
+  `TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom`: under a
+  continuation map, the components at the generators of top index transform by the classical
+  continuation map.
+* `TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne`:
+  the component at `y` when a single generator has a nonzero entry into `y`.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5 and 2.6.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (continuation maps).
 -/
 
 public section
@@ -286,7 +343,7 @@ theorem topComponentCohomology_homologyπ (x : {x // ind x = q + 1}) {k : ℤ}
       Submodule.Quotient.mk ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM k f : P → M) x,
         hM.mem_cycles.mpr (m.dM_twistedCochainComplexXEquiv_apply_eq_zero dM hM hq x f hf)⟩ := by
   rw [topComponentCohomology, LinearMap.comp_apply, homologyMap_homologyπ_moduleCatCyclesMk,
-    LinearEquiv.coe_coe, shiftedModuleComplexHomologyEquiv_homologyπ]
+    LinearEquiv.coe_toLinearMap, shiftedModuleComplexHomologyEquiv_homologyπ]
   exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
 
 /-- `topComponentCohomology` vanishes on the class of a cycle `f` exactly when the component `f x`
@@ -310,7 +367,7 @@ theorem topComponentCohomology_eq_zero_iff (x : {x // ind x = q + 1})
     (α : (m.twistedCochainComplex dM hM).homology k) :
     m.topComponentCohomology dM hM hq x k α = 0 ↔
       α ∈ LinearMap.range (homologyMap (m.twistedIndexCochainComplexι hM q) k).hom := by
-  rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.map_eq_zero_iff, m.homologyMap_topComponent_eq_zero_iff dM hM hq x hx]
 
 /-- **Classes detected on the top column, by their component at the top generator.** If `x` is the
@@ -324,5 +381,185 @@ theorem indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero
       m.topComponentCohomology dM hM hq x k α = 0 := by
   rw [indexToTopColumnEInfty_eq_zero_iff, homologyMap_topIndexRestriction_eq_zero_iff,
     m.topComponentCohomology_eq_zero_iff dM hM hq x hx]
+
+/-- The class in `H(ℳ)` of the component at a generator of top index does not depend on how the
+top index `q + 1` is written: for `q = q'`, the components at the same generator agree. -/
+theorem coe_topComponentCohomology_congr {q' : ℤ} (hqq' : q = q') (hq' : ∀ x, ind x ≤ q' + 1)
+    (x : {x // ind x = q + 1}) (x' : {x // ind x = q' + 1}) (hx : x.val = x'.val) (k : ℤ)
+    (α : (m.twistedCochainComplex dM hM).homology k) :
+    (m.topComponentCohomology dM hM hq x k α : hM.Cohomology) =
+      m.topComponentCohomology dM hM hq' x' k α := by
+  subst hqq'
+  obtain rfl : x = x' := Subtype.ext hx
+  rfl
+
+/-! ### Naturality in the coefficients -/
+
+section Coefficients
+
+variable {N : Type uM} [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+  [SMulCommClass R Aᵐᵒᵖ N] {𝒩 : ℤ → Submodule R N} [DirectSum.Decomposition 𝒩]
+  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒩] (dN : N →ₗ[R] N)
+  (hN : IsDGRightModule h 𝒩 dN)
+
+/-- **Restriction to the generators of top index is natural in the coefficients**: it commutes
+with the morphisms of twisted complexes induced by a morphism `f : ℳ → 𝒩` of DG right modules,
+which act on the coefficients. -/
+@[reassoc]
+theorem topIndexRestriction_twistedCochainComplexMap (f : DGRightModuleHom hM hN) :
+    m.topIndexRestriction dM hM hq ≫
+        (0 : TwistingCocycle 𝒜 d {x // ind x = q + 1} fun x ↦ ind x).twistedCochainComplexMap
+          hM hN f =
+      m.twistedCochainComplexMap hM hN f ≫ m.topIndexRestriction dN hN hq :=
+  TwistingCocycle.twistedCochainComplex_hom_ext hN _ fun n g ↦ by
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+      twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply, topIndexRestriction_f_apply]
+    funext y
+    simp only [Function.comp_apply, LinearMap.funLeft_apply]
+
+/-- **The component at a generator of top index is natural in the coefficients**: for a morphism
+`f : ℳ → 𝒩` of DG right modules, the component at `x` of the image of a class under the induced
+morphism of twisted complexes is the image under `f` of its component at `x`, in `H(𝒩)`. -/
+@[simp]
+theorem coe_topComponentCohomology_homologyMap_twistedCochainComplexMap
+    (f : DGRightModuleHom hM hN) (x : {x // ind x = q + 1}) {k : ℤ}
+    (α : (m.twistedCochainComplex dM hM).homology k) :
+    (m.topComponentCohomology dN hN hq x k
+        ((homologyMap (m.twistedCochainComplexMap hM hN f) k).hom α) : hN.Cohomology) =
+      f.cohomologyMap (m.topComponentCohomology dM hM hq x k α) := by
+  obtain ⟨z, hz, rfl⟩ :=
+    (m.twistedCochainComplex dM hM).exists_homologyπ_moduleCatCyclesMk_eq (k + 1) (by simp) α
+  rw [homologyMap_homologyπ_moduleCatCyclesMk, topComponentCohomology_homologyπ,
+    topComponentCohomology_homologyπ, DGRightModuleHom.cohomologyMap_mk]
+  congr 1
+  ext
+  simp [DGRightModuleHom.cyclesMap_apply_coe]
+
+end Coefficients
+
+/-! ### Quotient complexes containing the generator -/
+
+section Restrict
+
+variable [DecidableEq P] (T : Set P) [DecidablePred (· ∈ T)]
+  (hT : ∀ x y, x ∉ T → y ∈ T → m.m x y = 0)
+
+/-- **The component at a generator of top index factors through a quotient complex containing
+it.** Let `T` be a set of generators which the twisted differential never enters from outside,
+and `x ∈ T` a generator of top index `q + 1`. Projecting the twisted complex `ℳ ⊗ ⟨P⟩` onto the
+quotient complex `ℳ ⊗ ⟨T⟩` of the restriction of `m` to `T`, then taking the component at `x`,
+is the component at `x`. -/
+@[reassoc (attr := simp)]
+theorem toRestrict_continuationHom_comp_topComponent (x : {x // ind x = q + 1}) (hx : x.val ∈ T) :
+    (ContinuationCocycle.toRestrict m h.map_one_eq_zero T hT).continuationHom hM ≫
+        (m.restrict T (m.mul_eq_zero_of_forall_eq_zero' hT)).topComponent dM hM
+          (fun y ↦ hq y) ⟨⟨x, hx⟩, x.property⟩ =
+      m.topComponent dM hM hq x := by
+  ext n g
+  apply (shiftedModuleComplexXEquiv hM (q + 1) n).injective
+  apply Subtype.ext
+  simp
+
+/-- **The component at a generator of top index factors through a quotient complex containing
+it**, in cohomology: the component at `x ∈ T` of the image of a class in the cohomology of the
+quotient complex `ℳ ⊗ ⟨T⟩` is the component at `x` of the class. -/
+@[simp]
+theorem topComponentCohomology_homologyMap_toRestrict (x : {x // ind x = q + 1}) (hx : x.val ∈ T)
+    {k : ℤ} (α : (m.twistedCochainComplex dM hM).homology k) :
+    (m.restrict T (m.mul_eq_zero_of_forall_eq_zero' hT)).topComponentCohomology dM hM
+        (fun y ↦ hq y) ⟨⟨x, hx⟩, x.property⟩ k
+        ((homologyMap ((ContinuationCocycle.toRestrict m h.map_one_eq_zero T hT).continuationHom
+          hM) k).hom α) =
+      m.topComponentCohomology dM hM hq x k α := by
+  simp only [topComponentCohomology,
+    ← toRestrict_continuationHom_comp_topComponent dM m hM hq T hT x hx, homologyMap_comp,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
+
+end Restrict
+
+/-! ### Continuation maps -/
+
+section Continuation
+
+variable {Q : Type uP} {indQ : Q → ℤ} [Fintype Q] {mQ : TwistingCocycle 𝒜 d Q indQ}
+  (hqQ : ∀ y, indQ y ≤ q + 1) {ν : ContinuationCocycle m mQ}
+  (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0)
+
+include hq in
+/-- **The component at a generator of top index under a continuation map.** Let `ν : m → mQ` be
+a continuation cocycle with no entries strictly increasing the index, between twisting cocycles
+whose generators have index at most `q + 1`. Then the continuation map followed by the component
+at a generator `y` of top index is the sum, over the generators `x` of top index of `m`, of the
+component at `x` followed by the right action of the cycle `ν x y` of degree zero: the entries
+from generators of lower index vanish. -/
+theorem continuationHom_comp_topComponent (y : {y // indQ y = q + 1}) :
+    ν.continuationHom hM ≫ mQ.topComponent dM hM hqQ y =
+      ∑ x : {x // ind x = q + 1}, m.topComponent dM hM hq x ≫ shiftedModuleComplexMul hM
+        (ν.ν_mem_zero_of_eq (x.property.trans y.property.symm))
+        (ν.d_ν_eq_zero_of_eq hν (x.property.trans y.property.symm)) (q + 1) := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦
+    (shiftedModuleComplexXEquiv hM (q + 1) n).injective (Subtype.ext ?_))
+  rw [HomologicalComplex.sum_f, ModuleCat.hom_sum, LinearMap.sum_apply, map_sum,
+    Submodule.coe_sum]
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    shiftedModuleComplexXEquiv_topComponent_f, ContinuationCocycle.continuationHom_f_apply,
+    continuationMap_apply, shiftedModuleComplexXEquiv_shiftedModuleComplexMul_f]
+  -- Only the generators of top index contribute: below it, `ν x y` raises the index.
+  rw [← Fintype.sum_subtype_add_sum_subtype (fun x ↦ ind x = q + 1), add_eq_left]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  rw [hν x.val y.val ((lt_of_le_of_ne (hq x.val) x.property).trans_eq y.property.symm),
+    MulOpposite.op_zero, zero_smul]
+
+include hq in
+/-- **The component at a generator of top index under a continuation map**, in cohomology: for a
+continuation cocycle `ν` with no entries strictly increasing the index, the components at the
+generators of top index of the image of a class are the image of its components under the
+classical continuation map `TauCeti.ContinuationCocycle.indexCohomologyHom`, the matrix of the
+actions on `H(ℳ)` of the classes of the entries `ν x y` in `H⁰(A)`. -/
+theorem topComponentCohomology_homologyMap_continuationHom (y : {y // indQ y = q + 1}) {k : ℤ}
+    (α : (m.twistedCochainComplex dM hM).homology k) :
+    mQ.topComponentCohomology dM hM hqQ y k ((homologyMap (ν.continuationHom hM) k).hom α) =
+      ContinuationCocycle.indexCohomologyHom hM hν (k + (q + 1)) (q + 1)
+        (fun x ↦ m.topComponentCohomology dM hM hq x k α) y := by
+  have hc := congrArg (fun φ ↦ ModuleCat.Hom.hom (homologyMap φ k) α)
+    (continuationHom_comp_topComponent dM m hM hq hqQ hν y)
+  simp only [homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply, homologyMap_sum,
+    ModuleCat.hom_sum, LinearMap.sum_apply] at hc
+  apply Subtype.ext
+  rw [topComponentCohomology, LinearMap.comp_apply, hc, map_sum, Submodule.coe_sum,
+    ContinuationCocycle.indexCohomologyHom_apply, Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [LinearEquiv.coe_toLinearMap,
+    shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMul,
+    ContinuationCocycle.coe_indexCohomologyEntry_apply, ContinuationCocycle.indexClassicalClass_def]
+  -- The two cycles `ν x y` differ only in the proof that they are cycles.
+  rfl
+
+include hq in
+/-- **The component at a generator of top index under a continuation map, from a single
+generator.** If `x` is the only generator of top index of `m` with a nonzero entry `ν x y`, the
+component at `y` of the image of a class is the action on `H(ℳ)` of the class of `ν x y` in
+`H⁰(A)` (`TauCeti.ContinuationCocycle.indexCohomologyEntry`) on the component of the class at
+`x`. -/
+theorem topComponentCohomology_homologyMap_continuationHom_of_forall_ne
+    (x : {x // ind x = q + 1}) (y : {y // indQ y = q + 1})
+    (hx : ∀ x' : {x // ind x = q + 1}, x' ≠ x → ν.ν x' y = 0) {k : ℤ}
+    (α : (m.twistedCochainComplex dM hM).homology k) :
+    mQ.topComponentCohomology dM hM hqQ y k ((homologyMap (ν.continuationHom hM) k).hom α) =
+      ContinuationCocycle.indexCohomologyEntry hM hν (k + (q + 1))
+        (x.property.trans y.property.symm) (m.topComponentCohomology dM hM hq x k α) := by
+  rw [topComponentCohomology_homologyMap_continuationHom dM m hM hq hqQ hν,
+    ContinuationCocycle.indexCohomologyHom_apply, Finset.sum_eq_single x _ (by simp)]
+  intro x' _ hne
+  -- The class of the zero entry acts by zero.
+  have h0 : ContinuationCocycle.indexClassicalClass h hν (x'.property.trans y.property.symm) =
+      0 := by
+    rw [ContinuationCocycle.indexClassicalClass_def, ← map_zero (Ideal.Quotient.mk _)]
+    exact congrArg _ (Subtype.ext (hx x' hne))
+  apply Subtype.ext
+  rw [ContinuationCocycle.coe_indexCohomologyEntry_apply, h0, map_zero, MulOpposite.unop_zero,
+    LinearMap.zero_apply, ZeroMemClass.coe_zero]
+
+end Continuation
 
 end TauCeti.TwistingCocycle

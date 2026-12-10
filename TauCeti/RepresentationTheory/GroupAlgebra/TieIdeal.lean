@@ -56,6 +56,8 @@ the augmentation ideal.
 * `TauCeti.tieIdeal_le_iff`: the universal property of the tie ideal, with its four introduction
   rules `TauCeti.iInf_ker_le_tieIdeal`, `TauCeti.smul_mem_tieIdeal`, `TauCeti.tie_mem_tieIdeal`
   and `TauCeti.mul_mem_tieIdeal`, and `TauCeti.mem_tieIdeal_of_forall_eq_zero`.
+* `TauCeti.linearCombination_mem_tieIdeal`: the scalar relations among the `u_x(g) - 1` give
+  elements of the tie ideal.
 * `TauCeti.mem_tieIdeal_iff`: an element lies in the tie ideal for `ρ₀` exactly when it differs
   by some `r ρ₀`, `r ∈ I`, from an element of the tie ideal for `0`.
 * `TauCeti.smul_mem_tiedRows_tieIdeal`, `TauCeti.sub_X_smul_mem_tiedRows_tieIdeal`: `p` times any
@@ -71,6 +73,9 @@ the augmentation ideal.
 * `AlgHom.map_sub_one_mul_tiedNormalizerRow`: where `n` acts as `1`, the entries of
   `(γ - 1)` times the normalizer row have the images of the entries of `z γ`. That row is tied by
   `TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate hypotheses.
+* `AlgHom.map_sub_one_mul_tiedNormalizerRow_of_map_single_eq_one`: where `γ` acts trivially, the
+  entries of `(g - 1)` times the normalizer row have the images
+  `(f g - 1) (c₁ f (z γ i) + f (z a i))`.
 
 ## Provenance
 
@@ -79,7 +84,9 @@ grh-lean (https://github.com/lsernau/grh-lean, file
 `src/New/Congruences/FirstOrder/RibetMatrices.lean`, Apache 2.0, Copyright 2026 Anthropic, PBC):
 `New.Selmer.tieIdeal`, `New.Selmer.tiedNormaliser`, `New.Selmer.normaliserRow` and the lemmas
 `New.Selmer.coordRows_tau_sub_mem_tiedRows`, `New.Selmer.sub_one_smul_normaliserRow_mem_tiedRows`
-and `New.Selmer.exists_mem_tiedRows_polyActionAtZero_eq`. Here the representations enter only
+and `New.Selmer.exists_mem_tiedRows_polyActionAtZero_eq`; the value of `(g - 1)` times the row of
+the tied normalizer on a character trivial at `γ` is the computation in the proof of
+`New.Selmer.isCharacterCocycle_of_tiedRows`. Here the representations enter only
 through their extensions to the group algebra, and coordinates are taken modulo an arbitrary left
 ideal.
 
@@ -132,7 +139,7 @@ theorem tieIdeal_le_iff {𝔟 : Ideal (MvPolynomial J O)[G]} :
           (single (φ k) 1 - 1)) ∈ 𝔟) ∧
       ∀ r ∈ RingHom.ker (augmentation (MvPolynomial J O) G), r * ρ₀ ∈ 𝔟 := by
   simp only [tieIdeal, sup_le_iff, Submodule.map_le_iff_le_comap, Submodule.span_le,
-    Set.range_subset_iff, SetLike.mem_coe, IsConcreteLE.le_iff (S := RingHom.ker _),
+    Set.range_subset_iff, SetLike.mem_coe, IsMemLE.le_iff_mem_imp_mem (S := RingHom.ker _),
     Submodule.mem_comap, LinearMap.mulRight_apply, ← Algebra.commutes, ← Algebra.smul_def,
     and_assoc]
 
@@ -220,6 +227,26 @@ theorem sub_X_smul_mem_tiedRows_tieIdeal {k : K}
   simpa [smul_assoc] using h
 
 end TieIdeal
+
+section ScalarRelation
+
+variable {O G J K Y A : Type*} [CommRing O] [Monoid G] [Ring A] [Algebra (MvPolynomial J O) A]
+  [Module O A] [IsScalarTower O (MvPolynomial J O) A]
+  {u : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] A} {p : O} {κ : K → J} {τ φ : K → G}
+  {ε : J → Polynomial O} {ρ₀ : (MvPolynomial J O)[G]}
+
+/-- A scalar relation `∑_g θ_g (u x g - 1) = 0`, holding for every `x`, puts `∑_g θ_g (g - 1)` in
+the tie ideal. -/
+theorem linearCombination_mem_tieIdeal {θ : G →₀ O}
+    (hθ : Finsupp.linearCombination O
+      (fun g x ↦ u x (single g (1 : MvPolynomial J O)) - 1 : G → Y → A) θ = 0) :
+    Finsupp.linearCombination O (fun g ↦ single g (1 : MvPolynomial J O) - 1) θ ∈
+      tieIdeal u p κ τ φ ε ρ₀ :=
+  mem_tieIdeal_of_forall_eq_zero fun x ↦ by
+    simpa [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, AlgHom.map_smul_of_tower]
+      using congrFun hθ x
+
+end ScalarRelation
 
 /-! ### The tied normalizer -/
 
@@ -359,5 +386,16 @@ theorem map_sub_one_mul_tiedNormalizerRow {ι : Type*} {z : G → ι → R[G]}
     rw [tiedNormalizerRow_apply, mul_add, mul_smul_comm, smul_mul_assoc, mul_assoc]
   simp only [h, map_add, map_mul, hn, f.map_one_sub_smul_single_sub_one hn, one_mul, mul_zero,
     zero_mul, add_zero]
+
+/-- Where `γ` acts trivially, the entries of `g - 1` times the row of the tied normalizer have
+the images `(f g - 1) (c₁ f (z γ i) + f (z a i))`. For a character `f` trivial on `γ`, these are
+the relations that make the functions of tied rows character cocycles
+(`TauCeti.isCharacterCocycle_of_mem_functionModule`). -/
+theorem map_sub_one_mul_tiedNormalizerRow_of_map_single_eq_one {C : Type*} [Ring C]
+    [Algebra O C] (f : R[G] →ₐ[O] C) {ι : Type*} {z : G → ι → R[G]} (hγ : f (single γ 1) = 1)
+    (g a : G) (c₁ : O) (i : ι) :
+    f ((single g 1 - 1) * tiedNormalizerRow z γ a c₁ i) =
+      (f (single g 1) - 1) * (c₁ • f (z γ i) + f (z a i)) := by
+  simp [hγ]
 
 end AlgHom

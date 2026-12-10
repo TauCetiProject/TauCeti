@@ -107,10 +107,10 @@ noncomputable def cornerAlgEquivOfPow :
   change ((Matrix.isIdempotentElem_single_one
     (α := SymbolAlgebra d (ζ ^ s) c b) (0 : Fin s)).map
       (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv).Corner ≃ₐ[F] _
-  exact AlgEquiv.ofRingEquiv
-    (f := ((Matrix.isIdempotentElem_single_one
+  exact AlgEquiv.ofCommutes
+    (e := ((Matrix.isIdempotentElem_single_one
       (α := SymbolAlgebra d (ζ ^ s) c b) (0 : Fin s)).cornerEquiv
-        (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv).symm.trans
+        _ (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv rfl).symm.trans
           (Matrix.cornerSingleOneEquiv 0)) fun r => by
     rw [RingEquiv.trans_apply, Matrix.cornerSingleOneEquiv_apply,
       IsIdempotentElem.val_cornerEquiv_symm_apply,
@@ -131,7 +131,7 @@ theorem cornerAlgEquivOfPow_apply
   change (Matrix.cornerSingleOneEquiv (0 : Fin s))
     (((Matrix.isIdempotentElem_single_one
       (α := SymbolAlgebra d (ζ ^ s) c b) (0 : Fin s)).cornerEquiv
-        (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv).symm z) = _
+        _ (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv rfl).symm z) = _
   rw [Matrix.cornerSingleOneEquiv_apply, IsIdempotentElem.val_cornerEquiv_symm_apply]
   rfl
 
@@ -143,7 +143,7 @@ theorem cornerAlgEquivOfPow_symm_apply_val (z : SymbolAlgebra d (ζ ^ s) c b) :
   -- Use the underlying corner equivalence before applying the ambient inclusion.
   change ((Matrix.isIdempotentElem_single_one
     (α := SymbolAlgebra d (ζ ^ s) c b) (0 : Fin s)).cornerEquiv
-      (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv
+      _ (algEquivMatrixOfPow d s hζ hc hb).symm.toRingEquiv rfl
         ((Matrix.cornerSingleOneEquiv 0).symm z)).val = _
   rw [IsIdempotentElem.val_cornerEquiv_apply, Matrix.val_cornerSingleOneEquiv_symm_apply]
   rfl

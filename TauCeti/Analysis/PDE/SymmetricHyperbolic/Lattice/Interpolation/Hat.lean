@@ -75,19 +75,11 @@ theorem prod_hatFunction_eq_zero (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) {k :
     by_cases hki : k i = interpIndex h x i
     · simp [hki]
     · simp [hall i hki]
-  refine Finset.prod_eq_zero (Finset.mem_univ i) (hatFunction_eq_zero_iff.2 ?_)
   have hθ := interpIndex_add_interpFrac h x i
   have h0 := interpFrac_nonneg h x i
   have h1 := interpFrac_lt_one h x i
-  rcases lt_or_gt_of_ne hi.1 with hlo | hhi
-  · have : (k i : ℝ) + 1 ≤ interpIndex h x i := by exact_mod_cast hlo
-    rw [abs_of_nonneg (by linarith)]
-    linarith
-  · have : (interpIndex h x i : ℝ) + 2 ≤ k i := by
-      have : interpIndex h x i + 2 ≤ k i := by omega
-      exact_mod_cast this
-    rw [abs_of_nonpos (by linarith)]
-    linarith
+  exact Finset.prod_eq_zero (Finset.mem_univ i)
+    (hatFunction_sub_intCast_eq_zero (by linarith) (by linarith) hi.1 hi.2)
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
