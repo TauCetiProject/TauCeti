@@ -95,11 +95,11 @@ theorem sum_eval_of_natDegree_lt {g : Polynomial F}
   · intro m hm hm'
     rw [sum_pow_of_lt (mem_range.1 hm), ite_eq_right hm', mul_zero]
 
-/-- Let `a : F → F` be a map whose power sums `∑ c, a c ^ t` vanish for `t < q - 1`. Then for
-every `b`, the power sum `∑ c, (a c - b) ^ (q - 1)` equals `∑ c, a c ^ (q - 1)`. -/
-theorem sum_sub_pow_card_sub_one {a : F → F}
-    (h : ∀ t < Fintype.card F - 1, ∑ c, a c ^ t = 0) (b : F) :
-    ∑ c, (a c - b) ^ (Fintype.card F - 1) = ∑ c, a c ^ (Fintype.card F - 1) := by
+/-- If the power sums `∑ c ∈ s, a c ^ t` vanish for `t < n`, then
+`∑ c ∈ s, (a c - b) ^ n = ∑ c ∈ s, a c ^ n` for every `b`. -/
+theorem sum_sub_pow_eq_sum_pow_of_sum_pow_eq_zero {R ι : Type*} [CommRing R] (s : Finset ι)
+    {a : ι → R} {n : ℕ} (h : ∀ t < n, ∑ c ∈ s, a c ^ t = 0) (b : R) :
+    ∑ c ∈ s, (a c - b) ^ n = ∑ c ∈ s, a c ^ n := by
   simp_rw [sub_eq_add_neg, add_pow]
   rw [sum_comm, sum_range_succ, sum_eq_zero, zero_add]
   · simp
@@ -128,7 +128,7 @@ theorem injective_iff_sum_pow {a : F → F} :
     have h1' : ∀ c, (a c - b) ^ (Fintype.card F - 1) = 1 :=
       fun c ↦ _root_.FiniteField.pow_card_sub_one_eq_one _ (sub_ne_zero.2 (hb c))
     apply h1
-    rw [← sum_sub_pow_card_sub_one h0 b]
+    rw [← sum_sub_pow_eq_sum_pow_of_sum_pow_eq_zero univ h0 b]
     simp [h1']
 
 /-- Let `p` be the characteristic of a finite field with `q` elements, and let `a : F → F` be a
