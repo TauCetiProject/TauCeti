@@ -16,10 +16,9 @@ import TauCeti.GroupTheory.Subgroup.AdditiveRank
 
 The unit-equation reduction partitions the terms of a vanishing exponential sum into minimal
 vanishing subsums. Each block contributes a unit equation in a cyclic group, with one fewer
-unknown than terms. A block of at most two terms has at most one solution to its unit equation.
-Applying the rank-one Evertse–Schlickewei–Schmidt bound to larger blocks gives at most
-`exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms. For nondegenerate sums
-the same expression bounds the number of zeros.
+unknown than terms. Applying the rank-one case of the Evertse–Schlickewei–Schmidt bound to each
+block gives at most `exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms.
+For nondegenerate sums the same expression bounds the number of zeros.
 
 The results assume the explicit unit-equation subspace cover over the algebraic closure of
 `ℚ`. The arithmetic input is `IsUnitEquationCoverBound` with the constants of the unperturbed
@@ -95,10 +94,6 @@ private theorem sum_block_encard_le_floor_exp [DecidableEq ι]
         IsNondegenerateSolution (fun i : (univ.filter fun j ↦ r j = b ∧ j ≠ b) ↦ -a i / a b)
           (fun i ↦ (x i : K))}.encard ≤ M := by
     let J := univ.filter fun j ↦ r j = b ∧ j ≠ b
-    by_cases hpair : J.card ≤ 1
-    · have : Subsingleton J := Fintype.card_le_one_iff_subsingleton.mp (by simpa using hpair)
-      refine (Set.encard_le_one_iff.mpr fun x y hx hy ↦ ?_).trans (Nat.cast_le.mpr hM)
-      exact funext fun i ↦ Units.ext (congrFun (hx.2.eq_of_subsingleton hy.2) i)
     have hJ : J.card < n := by
       have hproper : J ⊂ univ := filter_ssubset.mpr ⟨b, mem_univ _, by simp⟩
       simpa only [n, card_univ] using card_lt_card hproper
