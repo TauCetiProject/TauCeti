@@ -65,14 +65,15 @@ example : IsPhiNewtonSide 3 X (X ^ 2 - 3) 0 1 2 1 1 ∧
     rw [hv0, Nat.cast_inj] at hu
     have hle := hS.h_mul_d_le
     omega
-  · simp only [phiResidualPolynomial_def, Finset.sum_range_succ, Finset.sum_range_zero,
-      phiExpansion_X, phiResidualCoeff_C]
-    simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_ofNat, mul_zero, add_zero,
-      Finsupp.coe_sub, Pi.sub_apply, coeff_X_pow, OfNat.zero_ne_ofNat, ↓reduceIte,
-      Finsupp.single_eq_same, zero_sub, Int.reduceNeg, Nat.cast_ofNat, tsub_zero, pow_one, ne_eq,
-      OfNat.ofNat_ne_zero, not_false_eq_true, Int.neg_ediv_self, Int.cast_neg, Int.cast_one,
-      map_neg, map_one, ← C_mul_X_pow_eq_monomial, pow_zero, mul_one, zero_add,
-      Finsupp.single_eq_of_ne, tsub_self, one_ne_zero, EuclideanDomain.div_self, one_mul]
+  · have r0 : phiResidualCoeff 3 X (phiExpansion X (X ^ 2 - 3 : ℤ[X]) 0) 1 = -1 := by
+      rw [phiExpansion_X, phiResidualCoeff_C]
+      norm_num [coeff_X_pow]
+    have r1 : phiResidualCoeff 3 X (phiExpansion X (X ^ 2 - 3 : ℤ[X]) 2) 0 = 1 := by
+      rw [phiExpansion_X, phiResidualCoeff_C]
+      norm_num [coeff_X_pow]
+    rw [phiResidualPolynomial_def, Finset.sum_range_succ, Finset.sum_range_one]
+    simp only [mul_zero, mul_one, add_zero, zero_add, tsub_zero, tsub_self]
+    rw [r0, r1, monomial_zero_left, monomial_one_one_eq_X, map_neg, map_one]
     ring
 
 -- Degenerate case: the zero polynomial has no finite side.
@@ -105,15 +106,18 @@ example : IsPhiNewtonSide 3 X ((X - 3) ^ 2) 0 2 1 1 2 ∧
     · rw [Nat.cast_inj] at hi
       exact ⟨by omega, fun _ ↦ ⟨by omega, by omega⟩⟩
     · exact absurd hi.symm (WithTop.natCast_ne_top v)
-  · simp only [phiResidualPolynomial_def, Finset.sum_range_succ, Finset.sum_range_zero,
-      phiExpansion_X, phiResidualCoeff_C, hsq]
-    simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub,
-      AddMonoidAlgebra.coeff_ofNat, mul_zero, add_zero, Finsupp.coe_add, Finsupp.coe_sub,
-      Pi.add_apply, Pi.sub_apply, coeff_X_pow, OfNat.zero_ne_ofNat, ↓reduceIte, coeff_ofNat_mul,
-      coeff_X, one_ne_zero, sub_self, Finsupp.single_eq_same, zero_add, Nat.cast_ofNat, tsub_zero,
-      Int.reducePow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, EuclideanDomain.div_self,
-      Int.cast_one, map_one, ← C_mul_X_pow_eq_monomial, pow_zero, mul_one, OfNat.one_ne_ofNat,
-      zero_sub, Int.reduceNeg, Finsupp.single_eq_of_ne, Nat.add_one_sub_one, pow_one,
-      Int.reduceDiv, Int.cast_neg, Int.cast_ofNat, map_neg, map_ofNat (AdjoinRoot.of _) 2,
-      map_ofNat C 2, one_mul, tsub_self]
+  · have r0 : phiResidualCoeff 3 X (phiExpansion X ((X - 3 : ℤ[X]) ^ 2) 0) 2 = 1 := by
+      rw [phiExpansion_X, phiResidualCoeff_C, hsq]
+      norm_num [coeff_X, coeff_X_pow]
+    have r1 : phiResidualCoeff 3 X (phiExpansion X ((X - 3 : ℤ[X]) ^ 2) 1) 1 = -2 := by
+      rw [phiExpansion_X, phiResidualCoeff_C, hsq]
+      norm_num [coeff_X, coeff_X_pow, map_ofNat (AdjoinRoot.of _) 2]
+    have r2 : phiResidualCoeff 3 X (phiExpansion X ((X - 3 : ℤ[X]) ^ 2) 2) 0 = 1 := by
+      rw [phiExpansion_X, phiResidualCoeff_C, hsq]
+      norm_num [coeff_X, coeff_X_pow]
+    rw [phiResidualPolynomial_def, Finset.sum_range_succ, Finset.sum_range_succ,
+      Finset.sum_range_one]
+    simp only [one_mul, zero_add, Nat.sub_zero, tsub_self, Nat.add_one_sub_one]
+    rw [r0, r1, r2, ← C_mul_X_pow_eq_monomial, ← C_mul_X_pow_eq_monomial,
+      ← C_mul_X_pow_eq_monomial, map_one, map_neg, map_ofNat C 2]
     ring
