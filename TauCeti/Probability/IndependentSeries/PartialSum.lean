@@ -29,6 +29,8 @@ about these partial sums.
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
+* `TauCeti.Probability.partialSum_reflect`: a partial sum of the reversed sequence is an increment
+  between two partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
@@ -92,6 +94,19 @@ index in `[k, n)`. -/
 theorem partialSum_sub_partialSum (X : ℕ → Ω → β) {k n : ℕ} (hkn : k ≤ n) (ω : Ω) :
     partialSum X n ω - partialSum X k ω = ∑ i ∈ Ico k n, X i ω :=
   (sum_Ico_eq_sub (X · ω) hkn).symm
+
+/-- For `s ≤ n`, the partial sum of the first `s` terms of the reversed sequence
+`X (n - 1), X (n - 2), ...` is the increment `partialSum X n ω - partialSum X (n - s) ω`. -/
+theorem partialSum_reflect (X : ℕ → Ω → β) {n s : ℕ} (hs : s ≤ n) (ω : Ω) :
+    partialSum (fun i ↦ X (n - 1 - i)) s ω = partialSum X n ω - partialSum X (n - s) ω := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    -- The new term `X (n - 1 - s)` is the last term of `partialSum X (n - s)`.
+    rw [partialSum_succ, ih (by omega)]
+    simp only [show n - 1 - s = n - (s + 1) by omega]
+    rw [show n - s = n - (s + 1) + 1 by omega, partialSum_succ]
+    abel
 
 end AddCommGroup
 
