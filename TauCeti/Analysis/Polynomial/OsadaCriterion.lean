@@ -22,8 +22,8 @@ Let `f = Xⁿ + aₙ₋₁Xⁿ⁻¹ + ⋯ + a₁X + a₀ ∈ ℤ[X]` be monic wi
 If moreover `p` is prime and `f = g h` with `g`, `h` monic of positive degree, then one factor,
 say `g`, has `|g(0)| = 1`. All complex roots of `g` are roots of `f`, so they have absolute value
 at least `1`, and by Kronecker's theorem they are roots of unity
-(`Polynomial.pow_eq_one_of_isUnit_coeff_zero`). So `f` is irreducible as soon as no complex root
-of `f` is a root of unity, and in particular under the strict inequality.
+(`Polynomial.pow_eq_one_of_isUnit_coeff_zero_of_one_le_norm`). So `f` is irreducible as soon as
+no complex root of `f` is a root of unity, and in particular under the strict inequality.
 
 ## Main statements
 
@@ -37,7 +37,8 @@ of `f` is a root of unity, and in particular under the strict inequality.
 
 ## References
 
-* V. V. Prasolov, *Polynomials*, Theorem 2.2.7, p. 58.
+* V. V. Prasolov, *Polynomials*, Algorithms and Computation in Mathematics 11, Springer, 2004,
+  Theorem 2.2.7, p. 58.
 -/
 
 public section
@@ -46,7 +47,7 @@ namespace Polynomial
 
 /-- At a complex root `z` with `‖z‖ ≤ 1` of a monic integer polynomial `f` with `f(0) = ±p`, the
 bound `p ≤ ‖z‖ (1 + |a₁| + ⋯ + |aₙ₋₁|)` holds. -/
-theorem Monic.natCast_le_norm_mul_of_mem_roots {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
+private theorem natCast_le_norm_mul_of_mem_roots {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
     (h0 : f.coeff 0 = p ∨ f.coeff 0 = -p) {z : ℂ}
     (hz : z ∈ (f.map (Int.castRingHom ℂ)).roots) (hz1 : ‖z‖ ≤ 1) :
     (p : ℝ) ≤ ‖z‖ * ((1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| : ℤ) : ℝ) := by
@@ -72,7 +73,7 @@ theorem one_lt_norm_of_osada {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
     ∀ z ∈ (f.map (Int.castRingHom ℂ)).roots, 1 < ‖z‖ := by
   intro z hz
   by_contra! hz1
-  have key := hf.natCast_le_norm_mul_of_mem_roots h0 hz hz1
+  have key := natCast_le_norm_mul_of_mem_roots hf h0 hz hz1
   have hS : (0 : ℝ) ≤ ((1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| : ℤ) : ℝ) := by
     positivity
   have hlt : ((1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| : ℤ) : ℝ) < p := by
@@ -87,7 +88,7 @@ theorem one_le_norm_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
     ∀ z ∈ (f.map (Int.castRingHom ℂ)).roots, 1 ≤ ‖z‖ := by
   intro z hz
   by_contra! hz1
-  have key := hf.natCast_le_norm_mul_of_mem_roots h0 hz hz1.le
+  have key := natCast_le_norm_mul_of_mem_roots hf h0 hz hz1.le
   have hS : (0 : ℝ) < ((1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| : ℤ) : ℝ) := by
     positivity
   have hle : ((1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| : ℤ) : ℝ) ≤ p := by
@@ -108,7 +109,7 @@ private lemma exists_pow_eq_one_of_dvd {f g : ℤ[X]} (hf : f.Monic) (hg : g.Mon
       rw [degree_map_eq_of_injective (Int.castRingHom ℂ).injective_int]
       exact (natDegree_pos_iff_degree_pos.1 (Nat.pos_of_ne_zero hdeg)).ne')
   have hz : z ∈ (g.map (Int.castRingHom ℂ)).roots := (mem_roots (hg.map _).ne_zero).2 hz
-  refine ⟨z, hsub z hz, pow_eq_one_of_isUnit_coeff_zero h1 (fun w hw ↦ ?_) ?_⟩
+  refine ⟨z, hsub z hz, pow_eq_one_of_isUnit_coeff_zero_of_one_le_norm h1 (fun w hw ↦ ?_) ?_⟩
   · rw [aroots_def, algebraMap_int_eq] at hw
     exact hone w (hsub w hw)
   · rwa [aroots_def, algebraMap_int_eq]
@@ -130,13 +131,13 @@ theorem irreducible_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p
   · by_contra! hdeg
     rw [← hgk, mul_coeff_zero, Int.natAbs_mul] at hnat
     rw [← hnat] at hp
-    rcases Nat.prime_mul_iff.1 hp with ⟨-, hk1⟩ | ⟨-, hg1⟩
-    · obtain ⟨z, hz, n, hn, hzn⟩ := exists_pow_eq_one_of_dvd hf hk (Dvd.intro_left g hgk)
-        hdeg.2 (Int.isUnit_iff_natAbs_eq.2 hk1) hone
-      exact hroot z hz n hn hzn
-    · obtain ⟨z, hz, n, hn, hzn⟩ := exists_pow_eq_one_of_dvd hf hg (Dvd.intro k hgk)
-        hdeg.1 (Int.isUnit_iff_natAbs_eq.2 hg1) hone
-      exact hroot z hz n hn hzn
+    obtain ⟨q, hq, hqf, hqdeg, hq1⟩ : ∃ q : ℤ[X], q.Monic ∧ q ∣ f ∧ q.natDegree ≠ 0 ∧
+        IsUnit (q.coeff 0) := by
+      rcases Nat.prime_mul_iff.1 hp with ⟨-, hk1⟩ | ⟨-, hg1⟩
+      · exact ⟨k, hk, Dvd.intro_left g hgk, hdeg.2, Int.isUnit_iff_natAbs_eq.2 hk1⟩
+      · exact ⟨g, hg, Dvd.intro k hgk, hdeg.1, Int.isUnit_iff_natAbs_eq.2 hg1⟩
+    obtain ⟨z, hz, n, hn, hzn⟩ := exists_pow_eq_one_of_dvd hf hq hqf hqdeg hq1 hone
+    exact hroot z hz n hn hzn
 
 /-- **Osada's criterion** (Prasolov, Theorem 2.2.7(a), p. 58): a monic `f ∈ ℤ[X]` with
 `f(0) = ±p`, `p` prime and `1 + |a₁| + ⋯ + |aₙ₋₁| < p` is irreducible. It follows from
