@@ -49,6 +49,8 @@ computations with it involve no signs.
 ## Main results
 
 * `TauCeti.IsOrientedAtlas.orientation`: the orientation determined by an oriented atlas.
+* `TauCeti.IsOrientedAtlas.orientation_eq_of_isOrientationPreservingAt`: an orientation carried
+  to the model orientation by charts of an oriented atlas is the orientation of that atlas.
 * `TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt`: the charts carrying an orientation to
   a fixed model orientation form an oriented atlas of a manifold without boundary.
 * `TauCeti.orientable_iff_exists_atlas`: a `C¹` manifold without boundary is orientable if and only
@@ -261,6 +263,24 @@ section OfOrientation
 
 open Manifold.Orientation
 
+/-- **Characterization of the orientation of an oriented atlas.** An orientation `o` is the
+orientation of the oriented atlas `A` with model orientation `μ` as soon as every point lies in
+the source of a chart of `A` which carries `o` there to the constant model orientation. -/
+theorem IsOrientedAtlas.orientation_eq_of_isOrientationPreservingAt
+    {A : Set (OpenPartialHomeomorph M H)} (hA : IsOrientedAtlas I n A)
+    (μ : Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E)
+    {o : Manifold.Orientation I M ι}
+    (h : ∀ x, ∃ e ∈ A, x ∈ e.source ∧
+      IsOrientationPreservingAt o (model (I := I) μ hι) e x) :
+    hA.orientation μ hι = o := by
+  ext x
+  obtain ⟨e, he, hx, hpres⟩ := h x
+  obtain ⟨L, hL, hmap⟩ := hA.orientation_spec μ hι he hx
+  obtain ⟨D, hD, hDmap⟩ := (isOrientationPreservingAt_iff _ _ _ _).1 hpres
+  rw [orientationAt_model] at hDmap
+  obtain rfl : L = D := ContinuousLinearEquiv.coe_injective (hL.trans hD.symm)
+  exact (Orientation.map ι L.toLinearEquiv).injective (hmap.trans hDmap.symm)
+
 /-- A self-map of the model space `H` which preserves the constant orientation of `H` at every
 point of `s` preserves orientation on `s` in the sense of coordinate changes. -/
 theorem orientationPreservingOn_of_isOrientationPreservingAt (μ : Orientation ℝ E ι)
@@ -412,13 +432,9 @@ theorem orientation_isOrientedAtlas_setOf_isOrientationPreservingAt [Nontrivial 
     (o : Manifold.Orientation I M ι) (μ : Orientation ℝ E ι) :
     (isOrientedAtlas_setOf_isOrientationPreservingAt o μ).orientation μ o.card_eq = o := by
   set hA := isOrientedAtlas_setOf_isOrientationPreservingAt o μ
-  ext x
+  refine hA.orientation_eq_of_isOrientationPreservingAt μ o.card_eq fun x ↦ ?_
   obtain ⟨e, he, hx⟩ := hA.exists_mem_source x
-  obtain ⟨L, hL, hmap⟩ := hA.orientation_spec μ o.card_eq he hx
-  obtain ⟨D, hD, hDmap⟩ := (isOrientationPreservingAt_iff _ _ _ _).1 (he.2 x hx)
-  rw [orientationAt_model] at hDmap
-  obtain rfl : L = D := ContinuousLinearEquiv.coe_injective (hL.trans hD.symm)
-  exact (Orientation.map ι L.toLinearEquiv).injective (hmap.trans hDmap.symm)
+  exact ⟨e, he, hx, he.2 x hx⟩
 
 end Boundaryless
 

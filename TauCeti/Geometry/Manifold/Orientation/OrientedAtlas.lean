@@ -22,6 +22,8 @@ the interval is orientable although its half-line charts have opposite transitio
 * `isOrientedAtlas_atlas`: an atlas with orientation-preserving coordinate changes is oriented.
 * `isOrientedAtlas_maximalAtlas_of_subsingleton`: in dimension zero the maximal atlas is oriented.
 * `IsOrientedAtlas.det_fderivWithin_pos` and `IsOrientedAtlas.prod`: determinants and products.
+* `instHasGroupoidProdOrientationPreservingGroupoid`: products of manifolds with
+  orientation-preserving coordinate changes have orientation-preserving coordinate changes.
 * `not_contDiffGroupoid_le_orientationPreservingGroupoid`: smooth changes can reverse orientation.
 
 ## References
@@ -367,5 +369,27 @@ theorem IsOrientedAtlas.prod {A : Set (OpenPartialHomeomorph M H)}
 end Prod
 
 end Atlas
+
+section ProdGroupoid
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [FiniteDimensional ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M' : Type*}
+  [TopologicalSpace M'] [ChartedSpace H' M']
+
+/-- If the coordinate changes of `M` and of `M'` preserve orientation, so do those of `M × M'`,
+whose charts are the products of charts. -/
+instance instHasGroupoidProdOrientationPreservingGroupoid
+    [HasGroupoid M (orientationPreservingGroupoid I)]
+    [HasGroupoid M' (orientationPreservingGroupoid I')] :
+    HasGroupoid (M × M') (orientationPreservingGroupoid (I.prod I')) where
+  compatible := by
+    rintro _ _ ⟨e₁, he₁, e₁', he₁', rfl⟩ ⟨e₂, he₂, e₂', he₂', rfl⟩
+    rw [OpenPartialHomeomorph.prod_symm_trans_prod]
+    exact orientationPreservingGroupoid_prod (HasGroupoid.compatible he₁ he₂)
+      (HasGroupoid.compatible he₁' he₂')
+
+end ProdGroupoid
 
 end TauCeti
