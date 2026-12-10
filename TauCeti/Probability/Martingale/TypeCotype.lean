@@ -53,6 +53,8 @@ We prove the elementary facts about these notions:
 ## Main definitions
 
 * `TauCeti.jumpNorm f N s`: the `ℓˢ` norm of `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
+* `TauCeti.jumpTerm f ω`: the family `(‖f 0 ω‖, ‖f 1 ω - f 0 ω‖, …)` of jump terms, whose first
+  `N + 1` entries have `ℓˢ` norm `jumpNorm f N s ω` (`TauCeti.jumpNorm_eq_sum_jumpTerm`).
 * `TauCeti.MartingaleTypeBound X t r C`, `TauCeti.MartingaleCotypeBound X q r C`: martingale type
   and cotype bounds tested on finite probability spaces.
 
@@ -104,6 +106,31 @@ theorem jumpNorm_def (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
     jumpNorm f N s ω = (‖f 0 ω‖ₑ ^ s + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ s) ^ (1 / s) :=
   (rfl)
 
+/-- The terms of the jump norm at `ω`: `jumpTerm f ω 0 = ‖f 0 ω‖ₑ` is the norm of the initial
+value and `jumpTerm f ω (j + 1) = ‖f (j + 1) ω - f j ω‖ₑ` the norm of the `j`-th difference, so
+that `TauCeti.jumpNorm f N s ω` is the `ℓˢ` norm of the first `N + 1` terms
+(`TauCeti.jumpNorm_eq_sum_jumpTerm`). -/
+noncomputable def jumpTerm (f : ℕ → Ω → E) (ω : Ω) : ℕ → ℝ≥0∞
+  | 0 => ‖f 0 ω‖ₑ
+  | j + 1 => ‖f (j + 1) ω - f j ω‖ₑ
+
+/-- The initial jump term is the norm of the initial value. -/
+@[simp]
+theorem jumpTerm_zero (f : ℕ → Ω → E) (ω : Ω) : jumpTerm f ω 0 = ‖f 0 ω‖ₑ :=
+  (rfl)
+
+/-- The jump term of index `j + 1` is the norm of the difference `f (j + 1) - f j`. -/
+@[simp]
+theorem jumpTerm_succ (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
+    jumpTerm f ω (j + 1) = ‖f (j + 1) ω - f j ω‖ₑ :=
+  (rfl)
+
+/-- The jump norm up to time `N` is the `ℓˢ` norm of the first `N + 1` jump terms. -/
+theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
+    jumpNorm f N s ω = (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) := by
+  rw [sum_range_succ', jumpTerm_zero, jumpNorm_def, add_comm]
+  simp only [jumpTerm_succ]
+
 /-- The `s`-th power of the jump norm is the sum of the `s`-th powers of the norms of the initial
 value and of the differences. -/
 theorem jumpNorm_rpow (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : s ≠ 0) (ω : Ω) :
@@ -135,15 +162,8 @@ theorem eNorm_le_jumpNorm_one (f : ℕ → Ω → E) (N : ℕ) (ω : Ω) :
 /-- The jump norm is antitone in the exponent `s > 0`, like every `ℓˢ` norm. -/
 theorem jumpNorm_le_jumpNorm_of_exponent_le (f : ℕ → Ω → E) (N : ℕ) {s t : ℝ} (hs : 0 < s)
     (hst : s ≤ t) (ω : Ω) : jumpNorm f N t ω ≤ jumpNorm f N s ω := by
-  -- Collect the initial value and the differences into one finite family indexed by `range (N+1)`.
-  let a : ℕ → ℝ≥0∞ := fun
-    | 0 => ‖f 0 ω‖ₑ
-    | j + 1 => ‖f (j + 1) ω - f j ω‖ₑ
-  have h (u : ℝ) : ‖f 0 ω‖ₑ ^ u + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ u =
-      ∑ i ∈ range (N + 1), a i ^ u := by
-    -- `rw` closes the goal by `rfl`: `a 0` and `a (j + 1)` reduce by the defining match.
-    rw [sum_range_succ', add_comm]
-  simpa only [jumpNorm_def, h] using ENNReal.rpow_sum_rpow_le (range (N + 1)) a hs hst
+  simpa only [jumpNorm_eq_sum_jumpTerm] using
+    ENNReal.rpow_sum_rpow_le (range (N + 1)) (jumpTerm f ω) hs hst
 
 /-- The jump norm up to time `N` at `ω` depends only on the values at `ω` up to time `N`. -/
 theorem jumpNorm_congr {f g : ℕ → Ω → E} {N : ℕ} {ω : Ω} (h : ∀ j ≤ N, f j ω = g j ω)
@@ -160,25 +180,18 @@ theorem jumpNorm_comp {Ω' : Type*} (f : ℕ → Ω → E) (π : Ω' → Ω) (N 
 /-- **Minkowski's inequality** for the jump norm with exponent `s ≥ 1`. -/
 theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤ s) (ω : Ω) :
     jumpNorm (f + g) N s ω ≤ jumpNorm f N s ω + jumpNorm g N s ω := by
-  -- Collect the initial value and the differences into one finite family indexed by `range (N+1)`.
-  let a (h : ℕ → Ω → E) : ℕ → ℝ≥0∞ := fun
-    | 0 => ‖h 0 ω‖ₑ
-    | j + 1 => ‖h (j + 1) ω - h j ω‖ₑ
-  have ha (h : ℕ → Ω → E) : jumpNorm h N s ω = (∑ i ∈ range (N + 1), a h i ^ s) ^ (1 / s) := by
-    -- `rw` closes the goal by `rfl`: `a h 0` and `a h (j + 1)` reduce by the defining match.
-    rw [jumpNorm_def, sum_range_succ', add_comm]
-  have hle (i : ℕ) : a (f + g) i ≤ a f i + a g i := by
+  have hle (i : ℕ) : jumpTerm (f + g) ω i ≤ jumpTerm f ω i + jumpTerm g ω i := by
     cases i with
-    | zero => exact eNorm_add_le (f 0 ω) (g 0 ω)
+    | zero =>
+      simp only [jumpTerm_zero, Pi.add_apply]
+      exact eNorm_add_le (f 0 ω) (g 0 ω)
     | succ j =>
-      calc ‖(f + g) (j + 1) ω - (f + g) j ω‖ₑ
-          = ‖(f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)‖ₑ := by
-            rw [Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply, add_sub_add_comm]
-        _ ≤ _ := eNorm_add_le _ _
+      simp only [jumpTerm_succ, Pi.add_apply, add_sub_add_comm]
+      exact eNorm_add_le _ _
   have hs0 : 0 ≤ s := zero_le_one.trans hs
-  rw [ha, ha, ha]
-  calc (∑ i ∈ range (N + 1), a (f + g) i ^ s) ^ (1 / s)
-      ≤ (∑ i ∈ range (N + 1), (a f i + a g i) ^ s) ^ (1 / s) :=
+  simp only [jumpNorm_eq_sum_jumpTerm]
+  calc (∑ i ∈ range (N + 1), jumpTerm (f + g) ω i ^ s) ^ (1 / s)
+      ≤ (∑ i ∈ range (N + 1), (jumpTerm f ω i + jumpTerm g ω i) ^ s) ^ (1 / s) :=
         ENNReal.rpow_le_rpow (sum_le_sum fun i _ ↦ ENNReal.rpow_le_rpow (hle i) hs0)
           (one_div_nonneg.2 hs0)
     _ ≤ _ := ENNReal.Lp_add_le _ _ _ hs
