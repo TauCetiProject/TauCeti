@@ -51,6 +51,9 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
+  `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
+  meeting `f a`.
 -/
 
 public section
@@ -202,6 +205,22 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
   · rw [mem_coe, mem_filter] at hy ⊢
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
+
+/-- If every element of `f a` lies in `f b` for at most `t` elements `b` of `s`, and `a ∈ s`, then
+at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b` meeting `f a`. -/
+theorem card_filter_ne_and_not_disjoint_le {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {s : Finset α} {f : α → Finset β} {a : α} {t : ℕ} (ha : a ∈ s)
+    (ht : ∀ v ∈ f a, #{b ∈ s | v ∈ f b} ≤ t) :
+    #{b ∈ s | b ≠ a ∧ ¬Disjoint (f a) (f b)} ≤ #(f a) * (t - 1) :=
+  calc #{b ∈ s | b ≠ a ∧ ¬Disjoint (f a) (f b)}
+      _ ≤ #((f a).biUnion fun v ↦ {b ∈ s | v ∈ f b}.erase a) := by
+        refine card_le_card fun b hb ↦ ?_
+        obtain ⟨hbs, hba, hab⟩ := mem_filter.1 hb
+        obtain ⟨v, hva, hvb⟩ := not_disjoint_iff.1 hab
+        exact mem_biUnion.2 ⟨v, hva, mem_erase.2 ⟨hba, mem_filter.2 ⟨hbs, hvb⟩⟩⟩
+      _ ≤ #(f a) * (t - 1) := card_biUnion_le_card_mul _ _ _ fun v hv ↦ by
+        rw [card_erase_of_mem (mem_filter.2 ⟨ha, hv⟩)]
+        exact Nat.sub_le_sub_right (ht v hv) 1
 
 end Finset
 

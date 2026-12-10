@@ -371,9 +371,27 @@ theorem coe_integralAdelicUnitaryGroupEquiv
       FiniteAdeleRing.integralGL E ι h :=
   (rfl)
 
+/-- The determinant of the image in `K₀` of a unitary matrix `h` over `Ô` is the image in
+`𝔸_f^×` of the determinant of `h`. -/
+theorem det_integralAdelicUnitaryGroupEquiv
+    (h : unitarySubgroup (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) :
+    GeneralLinearGroup.det
+        ((integralAdelicUnitaryGroupEquiv E ι h : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
+      Units.map ((FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom : _ →* 𝔸ᶠ[E])
+        (GeneralLinearGroup.det (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) := by
+  rw [coe_integralAdelicUnitaryGroupEquiv, FiniteAdeleRing.det_integralGL]
+
 namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
+
+/-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
+theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
+    GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈
+      FiniteAdeleRing.integralUnits (𝓞 E) E := by
+  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
+  rw [det_integralAdelicUnitaryGroupEquiv, ← FiniteAdeleRing.range_units_map_val_eq_integralUnits]
+  exact MonoidHom.mem_range.2 ⟨_, rfl⟩
 
 variable (E ι) in
 /-- The **integral component** `K₀ → GL_n(𝒪_w)` at a finite place `w`: read `g ∈ K₀` in
