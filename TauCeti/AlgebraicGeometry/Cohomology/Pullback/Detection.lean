@@ -103,24 +103,6 @@ private lemma sheafAdj_unit_naturality_apply (α : A ⟶ A') (V : X.Opens) (s : 
 
 variable {g}
 
-/-- A map `g⁻¹ F ⟶ G` lifts to a map from the inverse image of an injective resolution of `F` to
-an injective resolution of `G`. -/
-private lemma exists_lift {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    {G : Sheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}} (φ : (sheafPb g).obj F ⟶ G)
-    (R : InjectiveResolution F) (RG : InjectiveResolution G) :
-    ∃ ψ : ((sheafPb g).mapHomologicalComplex _).obj R.cocomplex ⟶ RG.cocomplex,
-      (sheafPb g).map (R.ι.f 0) ≫ ψ.f 0 = φ ≫ RG.ι.f 0 := by
-  have : (sheafPb g).PreservesHomology := inferInstance
-  let ι' : (CochainComplex.single₀ _).obj ((sheafPb g).obj F) ⟶
-      ((sheafPb g).mapHomologicalComplex _).obj R.cocomplex :=
-    (HomologicalComplex.singleMapHomologicalComplex (sheafPb g) _ 0).inv.app F ≫
-      ((sheafPb g).mapHomologicalComplex _).map R.ι
-  have : QuasiIso (((sheafPb g).mapHomologicalComplex (ComplexShape.up ℕ)).map R.ι) :=
-    HomologicalComplex.quasiIso_map_of_preservesHomology _ _
-  have : QuasiIso ι' := by dsimp only [ι']; infer_instance
-  refine ⟨InjectiveResolution.descOfQuasiIso φ RG ι', ?_⟩
-  simpa [ι'] using congrArg (fun f ↦ f.f 0) (InjectiveResolution.ι_comp_descOfQuasiIso φ RG ι')
-
 /-- On the image of `F`, the lift `ψ` agrees with `φ` followed by the augmentation of `J`. -/
 private lemma lift_unit_ι₀ {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
     {G : Sheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}} {φ : (sheafPb g).obj F ⟶ G}
@@ -307,7 +289,8 @@ theorem eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyOnPullback_eq_zero
   let R := injectiveResolution ((toSheaf X).obj M)
   let RG := injectiveResolution ((toSheaf Y).obj ((Scheme.Modules.pullback g).obj M))
   have hφ := g.toSheafPullbackComparison_unit_apply M
-  obtain ⟨ψ, hψ⟩ := exists_lift ((toSheafPullbackComparison g).app M) R RG
+  obtain ⟨ψ, hψ⟩ := InjectiveResolution.exists_desc_mapHomologicalComplex (sheafPb g)
+    ((toSheafPullbackComparison g).app M) R RG
   have hA (V : X.Opens) (j k : ℕ) : Subsingleton ((R.cocomplex.X j).H' (k + 1) V) :=
     Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k
   -- `x` is the class of a cocycle `t` of `I¹` over `U`, with a primitive `a i` on each `W i`.

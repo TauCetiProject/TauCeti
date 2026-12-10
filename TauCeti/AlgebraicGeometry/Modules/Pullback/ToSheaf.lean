@@ -74,6 +74,8 @@ lemma toSheafPullbackComparison_unit (M : X.Modules) :
 
 /-- On sections, the comparison `g⁻¹ M ⟶ g^* M` after the unit of the abelian inverse image is
 pullback of sections of `M`. -/
+-- Not `@[simp]`: the types of the left-hand side contain `Functor.comp_obj` and `Functor.id_obj`
+-- redexes, which simp rewrites first, so this lemma could never fire.
 lemma toSheafPullbackComparison_unit_apply (M : X.Modules) (V : X.Opens)
     (f : ((toSheaf X).obj M).obj.obj (op V)) :
     ((toSheafPullbackComparison g).app M).hom.app (op (g ⁻¹ᵁ V))
