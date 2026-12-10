@@ -121,7 +121,9 @@ theorem l2_opNorm_le_of_forall_norm_mulVec_le {m : Type*} [Fintype m] (A : Matri
     (h : ∀ x : EuclideanSpace 𝕜 n, ‖WithLp.toLp 2 (A *ᵥ WithLp.ofLp x)‖ ≤ c * ‖x‖) :
     ‖A‖ ≤ c := by
   rw [l2_opNorm_def]
-  exact ContinuousLinearMap.opNorm_le_bound _ hc h
+  refine ContinuousLinearMap.opNorm_le_bound _ hc fun x ↦ ?_
+  simpa only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap',
+    Matrix.toLpLin_apply] using h x
 
 /-- Every entry is bounded by the Euclidean operator norm. -/
 theorem norm_apply_le_l2_opNorm {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
