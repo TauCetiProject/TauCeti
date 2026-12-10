@@ -59,10 +59,10 @@ at most the `Lᵖ(ν)` norm of `t ↦ w t ‖v t‖`
 (`TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_norm_setAverage_le`), for every exponent `1 ≤ p ≤ ∞`
 and without finiteness of the cells, since an average over a set of infinite measure is `0`. For
 finite `p` it follows from the single-function inequality
-`∑ i, μ (A i) ‖⨍_{A i} f‖ₑ ^ p ≤ ∫⁻ ‖f‖ₑ ^ p dμ` (`TauCeti.sum_measure_mul_eNorm_setAverage_rpow_le`)
-applied to each `v t`. This is the estimate that passes from a representing function with values in
-a Bochner space to representing functions of its cell averages, as in real interpolation of Bochner
-spaces.
+`∑ i, μ (A i) ‖⨍_{A i} f‖ₑ ^ p ≤ ∫⁻ ‖f‖ₑ ^ p dμ`
+(`TauCeti.sum_measure_mul_eNorm_setAverage_rpow_le`) applied to each `v t`. This is the estimate
+that passes from a representing function with values in a Bochner space to representing functions
+of its cell averages, as in real interpolation of Bochner spaces.
 
 ## Main declarations
 
