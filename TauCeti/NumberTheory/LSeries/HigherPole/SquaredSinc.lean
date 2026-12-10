@@ -62,6 +62,8 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `tendsto_intervalIntegral_squaredSinc`, `tendsto_integral_squaredSinc_tail`: for `h > 0`, the
   mass of `[-h, h]` tends to `1` and the mass of `{v | h ≤ |v|}` tends to `0` as `λ → ∞`.
 * `integral_squaredSinc_tail_le`: the mass of `{v | a ≤ |v|}` is at most `2 / (π λ a)`.
+* `one_sub_le_intervalIntegral_squaredSinc`: the mass of `[-h, h]` is at least
+  `1 - 2 / (π λ h)`.
 * `fourier_triangle`: Mathlib's Fourier transform `𝓕` of the triangle `max 0 (1 - |y| / (2λ))` is
   `2π K_λ(2π ·)`.
 * `integral_exp_mul_I_mul_squaredSinc`: `∫ v, e^{i t v} K_λ(v) dv = max 0 (1 - |t| / (2λ))`.
@@ -216,22 +218,26 @@ theorem tendsto_intervalIntegral_squaredSinc (hh : 0 < h) :
   filter_upwards [eventually_gt_atTop 0] with ell hell
   exact (intervalIntegral_squaredSinc hell h).symm
 
-/-- **Tail concentration**: for `h > 0`, the mass of `K_λ` on `{v | h ≤ |v|}` tends to `0` as
-`λ → ∞`. -/
-theorem tendsto_integral_squaredSinc_tail (hh : 0 < h) :
-    Tendsto (fun ell ↦ ∫ v in {v | h ≤ |v|}, squaredSinc ell v) atTop (𝓝 0) := by
+/-- For `λ > 0` and `h > 0`, the masses of `{v | h ≤ |v|}` and of `[-h, h]` add up to `1`. -/
+private theorem integral_squaredSinc_tail_add_intervalIntegral (hell : 0 < ell) (hh : 0 < h) :
+    (∫ v in {v | h ≤ |v|}, squaredSinc ell v) + ∫ v in -h..h, squaredSinc ell v = 1 := by
   have hs : MeasurableSet {v : ℝ | h ≤ |v|} :=
     measurableSet_le measurable_const continuous_abs.measurable
   have hcompl : {v : ℝ | h ≤ |v|}ᶜ = Ioo (-h) h := by
     ext v
     simp [abs_lt]
+  rw [← squaredSinc_mass hell, ← integral_add_compl hs (integrable_squaredSinc ell), hcompl,
+    intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
+
+/-- **Tail concentration**: for `h > 0`, the mass of `K_λ` on `{v | h ≤ |v|}` tends to `0` as
+`λ → ∞`. -/
+theorem tendsto_integral_squaredSinc_tail (hh : 0 < h) :
+    Tendsto (fun ell ↦ ∫ v in {v | h ≤ |v|}, squaredSinc ell v) atTop (𝓝 0) := by
   have hlim := (tendsto_intervalIntegral_squaredSinc hh).const_sub 1
   rw [sub_self] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with ell hell
-  rw [← squaredSinc_mass hell, ← integral_add_compl hs (integrable_squaredSinc ell), hcompl,
-    intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo,
-    add_sub_cancel_right]
+  rw [← integral_squaredSinc_tail_add_intervalIntegral hell hh, add_sub_cancel_right]
 
 /-- **Quantitative tail bound**: for `λ ≥ 0` and `a > 0`, the mass of `K_λ` on `{v | a ≤ |v|}` is
 at most `2 / (π λ a)`. -/
@@ -269,6 +275,13 @@ theorem integral_squaredSinc_tail_le (hell : 0 ≤ ell) {a : ℝ} (ha : 0 < a) :
       rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) ha,
         show (-2 : ℝ) + 1 = -1 by norm_num, rpow_neg_one]
       field_simp
+
+/-- **Quantitative concentration**: for `λ > 0` and `h > 0`, the mass of `K_λ` on `[-h, h]` is at
+least `1 - 2 / (π λ h)`. -/
+theorem one_sub_le_intervalIntegral_squaredSinc (hell : 0 < ell) (hh : 0 < h) :
+    1 - 2 / (π * ell * h) ≤ ∫ v in -h..h, squaredSinc ell v := by
+  have := integral_squaredSinc_tail_add_intervalIntegral hell hh
+  linarith [integral_squaredSinc_tail_le hell.le hh]
 
 /-! ### The triangle formula -/
 
