@@ -49,6 +49,8 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Integrable.memLp_fourier_two`: the Fourier integral of a function in `L¹ ∩ L²`
   lies in `L²`.
 * `MeasureTheory.Integrable.integral_inner_fourier_fourier`: Parseval's identity on `L¹ ∩ L²`.
+* `MeasureTheory.Integrable.integral_norm_sq_fourier`: Plancherel's theorem on `L¹ ∩ L²` in the
+  form `∫ ‖𝓕 f‖² = ∫ ‖f‖²`.
 * `MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`: the Fourier transform of an `L²` derivative
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
 * `MeasureTheory.Lp.fourierTransformₗᵢ_apply`: the linear isometry `Lp.fourierTransformₗᵢ` is the
@@ -145,6 +147,14 @@ theorem integral_inner_fourier_fourier (hf : Integrable f) (hf₂ : MemLp f 2) {
         refine integral_congr_ae ?_
         filter_upwards [hf₂.coeFn_toLp, hg₂.coeFn_toLp] with x h₁ h₂
         rw [h₁, h₂]
+
+/-- **Plancherel's theorem on `L¹ ∩ L²`**, as an equality of the integrals of the squared norms:
+for `f` integrable and square integrable, `∫ ‖𝓕 f‖² = ∫ ‖f‖²`. -/
+theorem integral_norm_sq_fourier (hf : Integrable f) (hf₂ : MemLp f 2) :
+    ∫ ξ, ‖𝓕 f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
+  apply Complex.ofRealLI.injective
+  simpa [← LinearIsometry.integral_comp_comm, inner_self_eq_norm_sq_to_K] using
+    hf.integral_inner_fourier_fourier hf₂ hf hf₂
 
 end MeasureTheory.Integrable
 

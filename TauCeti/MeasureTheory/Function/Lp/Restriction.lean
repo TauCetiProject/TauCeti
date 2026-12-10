@@ -92,6 +92,8 @@ finite-measure sets.
 * `MeasureTheory.MemLp.setIntegral_norm_sq_le_eLpNorm_sq_mul_measureReal_rpow`: Hölder's
   inequality bounding the integral of `‖g‖²` over a subset `s ⊆ t` of finite measure by
   `‖g‖²_{L^q(t)} μ(s)^{1 - 2/q}`, `2 ≤ q`.
+* `MeasureTheory.MemLp.sq_integral_norm_le_measureReal_mul_integral_norm_sq`: Cauchy–Schwarz
+  `(∫ ‖g‖)² ≤ μ(s) ∫ ‖g‖²` for a square-integrable `g` vanishing off a set `s` of finite measure.
 -/
 
 public section
@@ -537,6 +539,35 @@ theorem MemLp.setIntegral_norm_sq_le_eLpNorm_sq_mul_measureReal_rpow {F : Type*}
       congr 2
       push_cast
       ring
+
+/-- **Cauchy–Schwarz on a set of finite measure.** A square-integrable function vanishing off a
+set `s` of finite measure satisfies `(∫ ‖g‖)² ≤ μ(s) ∫ ‖g‖²`. -/
+theorem MemLp.sq_integral_norm_le_measureReal_mul_integral_norm_sq {F : Type*}
+    [NormedAddCommGroup F] {g : X → F} (hg : MemLp g 2 μ) (hgs : Function.support g ⊆ s)
+    (hs : μ s ≠ ⊤) :
+    (∫ x, ‖g x‖ ∂μ) ^ 2 ≤ μ.real s * ∫ x, ‖g x‖ ^ 2 ∂μ := by
+  set t := toMeasurable μ s
+  have : IsFiniteMeasure (μ.restrict t) :=
+    isFiniteMeasure_restrict.2 (by rwa [measure_toMeasurable])
+  have hgt (x : X) (hx : x ∉ t) : g x = 0 :=
+    Function.notMem_support.mp fun h ↦ hx (subset_toMeasurable μ s (hgs h))
+  have h₁ : ∫ x in t, ‖g x‖ ∂μ = ∫ x, ‖g x‖ ∂μ :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hgt x hx]
+  have h₂ : ∫ x in t, ‖g x‖ ^ 2 ∂μ = ∫ x, ‖g x‖ ^ 2 ∂μ :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hgt x hx]
+  -- Cauchy–Schwarz for `‖g‖` and `1` on `t ⊇ s`, which has the measure of `s`.
+  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ.restrict t)
+    Real.HolderConjugate.two_two (f := fun x ↦ ‖g x‖) (g := fun _ ↦ (1 : ℝ))
+    (.of_forall fun _ ↦ norm_nonneg _) (.of_forall fun _ ↦ zero_le_one)
+    (by simpa using hg.norm.restrict t) (memLp_const _)
+  simp only [mul_one, one_pow, integral_const, smul_eq_mul,
+    measureReal_restrict_apply_univ, Real.rpow_two, h₁, h₂] at h
+  have hts : μ.real t = μ.real s := by simp [measureReal_def, t, measure_toMeasurable]
+  rw [hts, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, ← Real.sqrt_mul
+    (integral_nonneg fun _ ↦ by positivity)] at h
+  rw [mul_comm]
+  exact (Real.le_sqrt (integral_nonneg fun _ ↦ norm_nonneg _)
+    (mul_nonneg (integral_nonneg fun _ ↦ by positivity) measureReal_nonneg)).mp h
 
 end Subset
 
