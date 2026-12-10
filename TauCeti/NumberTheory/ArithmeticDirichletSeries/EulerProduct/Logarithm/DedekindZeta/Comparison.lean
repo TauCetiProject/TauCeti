@@ -20,9 +20,9 @@ part, in particular for unitary ideal L-series.
 
 ## Main results
 
-* `TauCeti.abs_log_norm_primeEulerProduct_le_log_dedekindZeta`: `|log ‖P(a, s)‖| ≤ log ζ_K(Re s)`
+* `TauCeti.abs_log_norm_primeEulerProduct_le_log_dedekindZeta_re`: `|log ‖P(a, s)‖| ≤ log ζ_K(Re s)`
   for `‖a‖ ≤ 1` and `Re s > 1`.
-* `TauCeti.UnitaryIdealWeight.abs_log_norm_LSeries_le_log_dedekindZeta`: the same for unitary
+* `TauCeti.UnitaryIdealWeight.abs_log_norm_LSeries_le_log_dedekindZeta_re`: the same for unitary
   ideal L-series.
 
 ## Provenance
@@ -42,7 +42,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The Dedekind zeta function bounds the absolute logarithm of the modulus of any Euler
 product with coefficients of modulus at most one, on the half-plane `Re s > 1`. -/
-theorem abs_log_norm_primeEulerProduct_le_log_dedekindZeta
+theorem abs_log_norm_primeEulerProduct_le_log_dedekindZeta_re
     {a : HeightOneSpectrum (𝓞 K) → ℂ} (ha : ∀ P, ‖a P‖ ≤ 1) {s : ℂ} (hs : 1 < s.re) :
     |Real.log ‖primeEulerProduct a s‖| ≤ Real.log (dedekindZeta K s.re).re := by
   have hsum := Complex.hasSum_re (summable_neg_log_one_sub_div_absNorm_cpow ha hs).hasSum
@@ -67,7 +67,7 @@ namespace UnitaryIdealWeight
 
 /-- The logarithm of the modulus of a unitary ideal L-series is bounded in absolute value by
 `log ζ_K(Re s)` on `Re s > 1`. -/
-theorem abs_log_norm_LSeries_le_log_dedekindZeta (χ : UnitaryIdealWeight K) {s : ℂ}
+theorem abs_log_norm_LSeries_le_log_dedekindZeta_re (χ : UnitaryIdealWeight K) {s : ℂ}
     (hs : 1 < s.re) :
     |Real.log ‖LSeries (normCoeff K χ.toIdealArithmeticFunction) s‖| ≤
       Real.log (dedekindZeta K s.re).re := by
@@ -75,7 +75,7 @@ theorem abs_log_norm_LSeries_le_log_dedekindZeta (χ : UnitaryIdealWeight K) {s 
   have hsum := summable_idealTerm_of_unitary_of_one_lt_re χ hs
   rw [χ.toIdealArithmeticFunction_eq_val] at hsum ⊢
   rw [← χ.val.exp_tsum_neg_log_one_sub_eq_LSeries hsum, ← primeEulerProduct_eq_exp hχ hs]
-  exact abs_log_norm_primeEulerProduct_le_log_dedekindZeta hχ hs
+  exact abs_log_norm_primeEulerProduct_le_log_dedekindZeta_re hχ hs
 
 end UnitaryIdealWeight
 
