@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Automorphism.FiniteConjugacyOrbit
 public import TauCeti.RepresentationTheory.InversePullback
-public import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # Stabilizers of quotient homomorphisms and their character actions
@@ -36,8 +35,8 @@ theorem mem_prymStabilizer_iff {φ : G →* H} {γ : Γ} :
     γ ∈ prymStabilizer Γ φ ↔ ∃ h : H,
       φ.comp (γ : MulAut G).toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ := by
   rw [prymStabilizer, ← Subgroup.inv_mem_iff, MulAction.mem_stabilizer_iff,
-    Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, conjugacyClass_eq_iff,
-    MonoidHom.mulAut_smul_def, Subgroup.coe_inv, MulAut.inv_def, MulEquiv.symm_symm]
+    Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, conjugacyClass_eq_iff]
+  simp only [MonoidHom.mulAut_smul_def, Subgroup.coe_inv, MulAut.inv_def, MulEquiv.symm_symm]
 
 /-- A finite-image homomorphism from a finitely generated group has finite-index stabilizer. -/
 instance (φ : G →* H) [Group.FG G] [Finite (MonoidHom.mrange φ)] :
@@ -117,20 +116,16 @@ theorem mul_prymInner (γ : prymStabilizer Γ φ) (x : G) :
   apply Subtype.ext
   exact mul_inv_eq_iff_eq_mul.mp (MulAut.mul_conj_mul_inv γ.val.val x)
 
-omit hΓ in
-/-- The additive characters of the kernel, with values in a commutative additive monoid. -/
-abbrev prymCohomology (M : Type*) [AddCommMonoid M] := Additive φ.ker →+ M
-
 variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- The stabilizer representation on kernel characters, using inverse pullback. -/
 def prymCohomologyRepresentation :
-    Representation R (prymStabilizer Γ φ) (prymCohomology φ M) :=
+    Representation R (prymStabilizer Γ φ) (φ.kerCharacters M) :=
   Representation.inversePullbackAdditive R M (prymKernelAut Γ φ)
 
 /-- Evaluation of inverse pullback on a kernel character. -/
 @[simp]
-theorem prymCohomologyRepresentation_apply (γ : prymStabilizer Γ φ) (f : prymCohomology φ M)
+theorem prymCohomologyRepresentation_apply (γ : prymStabilizer Γ φ) (f : φ.kerCharacters M)
     (x : Additive φ.ker) :
     prymCohomologyRepresentation Γ φ R M γ f x =
       f (Additive.ofMul (prymKernelAut Γ φ γ⁻¹ x.toMul)) :=
@@ -149,46 +144,39 @@ theorem characterConjugationRepresentation_eq_comp_prymInner :
   simp only [MonoidHom.comp_apply, Subgroup.characterConjugationRepresentation_apply,
     prymCohomologyRepresentation_apply, ← map_inv (prymInner Γ φ hΓ), prymKernelAut_prymInner]
 
-omit hΓ in
-/-- The descended character representation of a surjective quotient. -/
-noncomputable def prymDeckRepresentation (hφ : Function.Surjective φ) :
-    Representation R H (prymCohomology φ M) :=
-  (φ.ker.characterConjugationRepresentation R M).ofSurjective φ hφ
-
-/-- Evaluation on an image recovers the conjugation action. -/
-@[simp]
-theorem prymDeckRepresentation_apply_image (hφ : Function.Surjective φ) (x : G) :
-    prymDeckRepresentation φ R M hφ (φ x) = φ.ker.characterConjugationRepresentation R M x :=
-  Representation.ofSurjective_apply _ φ hφ x
-
-/-- Pulling the descended representation back along the quotient recovers conjugation. -/
-@[simp]
-theorem prymDeckRepresentation_comp (hφ : Function.Surjective φ) :
-    (prymDeckRepresentation φ R M hφ).comp φ = φ.ker.characterConjugationRepresentation R M :=
-  Representation.ofSurjective_comp _ φ hφ
-
-include hΓ in
 /-- The stabilizer transports conjugation by `x` to conjugation by `γ x`. -/
 theorem prymCohomologyRepresentation_mul_characterConjugationRepresentation
     (γ : prymStabilizer Γ φ) (x : G) :
     prymCohomologyRepresentation Γ φ R M γ * φ.ker.characterConjugationRepresentation R M x =
       φ.ker.characterConjugationRepresentation R M (γ.val.val x) *
         prymCohomologyRepresentation Γ φ R M γ := by
-  simp only [characterConjugationRepresentation_eq_comp_prymInner Γ φ hΓ,
-    MonoidHom.comp_apply, ← map_mul, mul_prymInner]
+  apply LinearMap.ext
+  intro f
+  apply AddMonoidHom.ext
+  intro k
+  simp only [mul_apply_eq_comp, prymCohomologyRepresentation_apply,
+    Subgroup.characterConjugationRepresentation_apply]
+  apply congrArg f
+  apply congrArg Additive.ofMul
+  apply Subtype.ext
+  simp only [toMul_ofMul, MulAut.conjNormal_apply, coe_prymKernelAut_apply]
+  simp only [map_mul, map_inv, Subgroup.coe_inv, MulAut.inv_apply,
+    MulEquiv.symm_apply_apply]
 
-include hΓ in
 /-- If `φ ∘ γ = conj h ∘ φ`, the stabilizer normalizes deck transformations by `h`. -/
-theorem prymCohomologyRepresentation_mul_prymDeckRepresentation (hφ : Function.Surjective φ)
+theorem prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation
+    (hφ : Function.Surjective φ)
     (γ : prymStabilizer Γ φ) (h : H)
     (hh : φ.comp γ.val.val.toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ) (a : H) :
-    prymCohomologyRepresentation Γ φ R M γ * prymDeckRepresentation φ R M hφ a =
-      prymDeckRepresentation φ R M hφ (h * a * h⁻¹) * prymCohomologyRepresentation Γ φ R M γ := by
+    prymCohomologyRepresentation Γ φ R M γ * φ.kerCharacterConjugationRepresentation R M hφ a =
+      φ.kerCharacterConjugationRepresentation R M hφ (h * a * h⁻¹) *
+        prymCohomologyRepresentation Γ φ R M γ := by
   obtain ⟨x, rfl⟩ := hφ a
   have hx : φ (γ.val.val x) = h * φ x * h⁻¹ := by
     simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
       DFunLike.congr_fun hh x
-  rw [prymDeckRepresentation_apply_image, ← hx, prymDeckRepresentation_apply_image]
-  exact prymCohomologyRepresentation_mul_characterConjugationRepresentation Γ φ hΓ R M γ x
+  rw [kerCharacterConjugationRepresentation_apply_image, ← hx,
+    kerCharacterConjugationRepresentation_apply_image]
+  exact prymCohomologyRepresentation_mul_characterConjugationRepresentation Γ φ R M γ x
 
 end TauCeti

@@ -31,10 +31,10 @@ variable {g n : ℕ} {H : Type*} [Group H] (φ : Orientable g n →* H)
 
 /-- The deck action preserves compact cohomology. -/
 theorem prymDeckRepresentation_apply_mem_compactPrymCohomology (hφ : Function.Surjective φ)
-    {f : prymCohomology φ R} (hf : f ∈ compactPrymCohomology φ R) (h : H) :
-    prymDeckRepresentation φ R R hφ h f ∈ compactPrymCohomology φ R := by
+    {f : φ.kerCharacters R} (hf : f ∈ compactPrymCohomology φ R) (h : H) :
+    φ.kerCharacterConjugationRepresentation R R hφ h f ∈ compactPrymCohomology φ R := by
   obtain ⟨x, rfl⟩ := hφ h
-  rw [prymDeckRepresentation_apply_image]
+  rw [MonoidHom.kerCharacterConjugationRepresentation_apply_image]
   rw [characterConjugationRepresentation_eq_comp_prymInner (pureMappingClassAut g n) φ
     range_conj_le_pureMappingClassAut, MonoidHom.comp_apply]
   exact prymCohomologyRepresentation_apply_mem_compactPrymCohomology φ R hf
@@ -43,15 +43,15 @@ theorem prymDeckRepresentation_apply_mem_compactPrymCohomology (hφ : Function.S
 /-- The deck representation restricted to compact cohomology. -/
 noncomputable def compactPrymDeckRepresentation (hφ : Function.Surjective φ) :
     Representation R H (compactPrymCohomology φ R) :=
-  (prymDeckRepresentation φ R R hφ).subrepresentation (compactPrymCohomology φ R)
+  (φ.kerCharacterConjugationRepresentation R R hφ).subrepresentation (compactPrymCohomology φ R)
     (fun h _ hf ↦ prymDeckRepresentation_apply_mem_compactPrymCohomology φ R hφ hf h)
 
 /-- The compact deck representation is the restriction of the action on all kernel characters. -/
 @[simp]
 theorem coe_compactPrymDeckRepresentation_apply (hφ : Function.Surjective φ) (h : H)
     (f : compactPrymCohomology φ R) :
-    (compactPrymDeckRepresentation φ R hφ h f : prymCohomology φ R) =
-      prymDeckRepresentation φ R R hφ h f := (rfl)
+    (compactPrymDeckRepresentation φ R hφ h f : φ.kerCharacters R) =
+      φ.kerCharacterConjugationRepresentation R R hφ h f := (rfl)
 
 /-- The compact stabilizer action normalizes the compact deck action by target conjugation. -/
 theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation
@@ -66,7 +66,7 @@ theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation
   simp only [mul_apply_eq_comp, coe_compactPrymCohomologyRepresentation_apply,
     coe_compactPrymDeckRepresentation_apply]
   exact LinearMap.congr_fun
-    (prymCohomologyRepresentation_mul_prymDeckRepresentation (pureMappingClassAut g n) φ
-      range_conj_le_pureMappingClassAut R R hφ γ h hh a) f
+    (prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation
+      (pureMappingClassAut g n) φ R R hφ γ h hh a) f
 
 end TauCeti.SurfaceGroup.Orientable

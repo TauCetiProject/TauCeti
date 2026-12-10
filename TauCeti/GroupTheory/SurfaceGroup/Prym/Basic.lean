@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SurfaceGroup.PureMappingClass
-public import TauCeti.GroupTheory.Automorphism.Prym
-import TauCeti.GroupTheory.PresentedGroup
+public import TauCeti.GroupTheory.SurfaceGroup.Prym.Action
 
 /-!
 # Algebraic higher Prym cohomology
@@ -40,16 +39,16 @@ variable {g n : ℕ} {H : Type*} [Group H] (φ : Orientable g n →* H)
 /-- Kernel characters vanishing on kernel elements conjugate in the ambient surface group to
 integer powers of peripheral loops. With ring coefficients and a surjection onto a finite group,
 these are the classes coming from the compactified covering surface. -/
-def compactPrymCohomology : Submodule R (prymCohomology φ R) :=
+def compactPrymCohomology : Submodule R (φ.kerCharacters R) :=
   ⨅ (x : φ.ker) (j : Fin n) (m : ℤ)
     (_ : IsConj (x : Orientable g n) (peripheral g n j ^ m)),
     LinearMap.ker
       ({ toAddHom := (AddMonoidHom.eval (Additive.ofMul x)).toAddHom
-         map_smul' := fun _ _ ↦ rfl } : prymCohomology φ R →ₗ[R] R)
+         map_smul' := fun _ _ ↦ rfl } : φ.kerCharacters R →ₗ[R] R)
 
 /-- Membership means vanishing on kernel elements conjugate to peripheral powers in the ambient
 surface group; conjugacy is not restricted to the kernel. -/
-theorem mem_compactPrymCohomology_iff {f : prymCohomology φ R} :
+theorem mem_compactPrymCohomology_iff {f : φ.kerCharacters R} :
     f ∈ compactPrymCohomology φ R ↔ ∀ (x : φ.ker) (j : Fin n) (m : ℤ),
       IsConj (x : Orientable g n) (peripheral g n j ^ m) → f (Additive.ofMul x) = 0 := by
   simp only [compactPrymCohomology, Submodule.mem_iInf, LinearMap.mem_ker]
@@ -64,7 +63,7 @@ theorem compactPrymCohomology_zero {φ : Orientable g 0 →* H} :
   simp [mem_compactPrymCohomology_iff]
 
 /-- Inverse pullback preserves the vanishing conditions defining compact cohomology. -/
-theorem prymCohomologyRepresentation_apply_mem_compactPrymCohomology {f : prymCohomology φ R}
+theorem prymCohomologyRepresentation_apply_mem_compactPrymCohomology {f : φ.kerCharacters R}
     (hf : f ∈ compactPrymCohomology φ R) (γ : prymStabilizer (pureMappingClassAut g n) φ) :
     prymCohomologyRepresentation (pureMappingClassAut g n) φ R R γ f ∈
       compactPrymCohomology φ R := by
@@ -89,7 +88,7 @@ def compactPrymCohomologyRepresentation :
 theorem coe_compactPrymCohomologyRepresentation_apply
     (γ : prymStabilizer (pureMappingClassAut g n) φ)
     (f : compactPrymCohomology φ R) :
-    (compactPrymCohomologyRepresentation φ R γ f : prymCohomology φ R) =
+    (compactPrymCohomologyRepresentation φ R γ f : φ.kerCharacters R) =
       prymCohomologyRepresentation (pureMappingClassAut g n) φ R R γ f := (rfl)
 
 end TauCeti.SurfaceGroup.Orientable
