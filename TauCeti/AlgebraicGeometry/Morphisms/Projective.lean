@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 
 /-!
@@ -51,6 +52,15 @@ instance comp_of_isClosedImmersion (g : Y ⟶ S) [IsProjective g] (i : X ⟶ Y)
     [IsClosedImmersion i] : IsProjective (i ≫ g) := by
   obtain ⟨F, hF, j, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := g)
   exact ⟨⟨F, hF, i ≫ j, inferInstance, Category.assoc _ _ _⟩⟩
+
+/-- Closed immersions are projective, using the projective bundle of the structure sheaf. -/
+instance (priority := 100) of_isClosedImmersion (i : X ⟶ S) [IsClosedImmersion i] :
+    IsProjective i := by
+  let L : InvertibleSheaf S := ⟨SheafOfModules.unit S.ringCatSheaf, inferInstance⟩
+  let e := projectiveBundle.rankOne L
+  have h : IsProjective ((i ≫ e.inv) ≫ projection S L.obj) := inferInstance
+  simpa only [Category.assoc, projectiveBundle.rankOne_inv_projection, Category.comp_id, e]
+    using h
 
 /-- Every projective morphism is proper. -/
 instance isProper (f : X ⟶ S) [IsProjective f] : IsProper f := by
