@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 public import Mathlib.CategoryTheory.Bicategory.Basic
+import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Invertible cells and unit coherence in pseudo double categories
@@ -1119,8 +1120,13 @@ theorem leftUnitorInv_rightUnitorInv_vcomp_associator {a b : D} (m : Loose a b) 
       (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) =
     vcomp (rightUnitorInv m) (leftUnitorInv (m ⊙ looseId b))
       (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) := by
-  rw [globular_vcomp_vcomp, rightUnitorInv_vcomp_associator, ← PseudoDoubleCategory.unitCell_id a,
-    ← PseudoDoubleCategory.leftUnitorInv_naturality (rightUnitorInv m)]
+  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let m' : a' ⟶ b' := m
+  have hb : ((λ_ m').inv ≫ (ρ_ (𝟙 a' ≫ m')).inv) ≫ (α_ (𝟙 a') m' (𝟙 b')).hom =
+      (ρ_ m').inv ≫ (λ_ (m' ≫ 𝟙 b')).inv := by bicategory
+  dsimp only [CategoryStruct.id, CategoryStruct.comp, Bicategory.toCategoryStruct,
+    LooseBicat.categoryStruct, a', b', m'] at hb
+  simpa only [Globular.comp_def, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_inv,
+    LooseBicat.associator_hom] using hb
 
 /-- The inverse associator followed by the right and left unitors reassociates into the left and
 right unitors. -/
@@ -1131,14 +1137,13 @@ theorem associatorInv_vcomp_rightUnitor_leftUnitor {c d : D} (n : Loose c d) :
         (Category.id_comp (𝟙 c)) (Category.id_comp (𝟙 d)) =
       vcomp (leftUnitor (n ⊙ looseId d)) (rightUnitor n)
         (Category.comp_id (𝟙 c)) (Category.id_comp (𝟙 d)) := by
-  have hb := (Bicategory.whiskerLeft_rightUnitor
-    (a := (⟨c⟩ : LooseBicat D)) (b := ⟨c⟩) (c := ⟨d⟩) (looseId c) n).symm
+  let c' : LooseBicat D := ⟨c⟩; let d' : LooseBicat D := ⟨d⟩; let n' : c' ⟶ d' := n
+  have hb : (α_ (𝟙 c') n' (𝟙 d')).inv ≫ ((ρ_ (𝟙 c' ≫ n')).hom ≫ (λ_ n').hom) =
+      (λ_ (n' ≫ 𝟙 d')).hom ≫ (ρ_ n').hom := by bicategory
   dsimp only [CategoryStruct.id, CategoryStruct.comp, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at hb
-  simp only [Globular.comp_def, LooseBicat.rightUnitor_hom, LooseBicat.associator_inv,
-    LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hb
-  rw [← globular_vcomp_vcomp, hb, ← PseudoDoubleCategory.unitCell_id c,
-    PseudoDoubleCategory.leftUnitor_naturality (rightUnitor n)]
+    LooseBicat.categoryStruct, c', d', n'] at hb
+  simpa only [Globular.comp_def, LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom,
+    LooseBicat.associator_inv] using hb
 
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]

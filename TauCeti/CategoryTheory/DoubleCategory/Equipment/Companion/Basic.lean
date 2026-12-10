@@ -244,7 +244,7 @@ theorem rightUnitorInv_vcomp_hcomp_unit {a' a b d : D} {f : a' ⟶ a} {g : b ⟶
       (hh := Category.id_comp g),
     PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
 
-/-- Whiskering on the left by `η` commutes past the companion-unit extension cell
+/-- Right-whiskering `η` by `G.loose` commutes past the companion-unit extension cell
 `m' ⇒ m' ⊙ G.loose`. -/
 theorem rightUnitorInv_hcomp_unit_vcomp_whiskerRight {a' a b d : D} {f : a' ⟶ a} {g : b ⟶ d}
     (G : Companion g) {m' : Loose a' b} {m : Loose a b} (η : Cell m' m f (𝟙 b)) :
@@ -273,7 +273,7 @@ theorem hcomp_counit_vcomp_leftUnitor {a c d d' : D} {f : a ⟶ c} {g : d ⟶ d'
       (hh := Category.id_comp g),
     PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
 
-/-- Whiskering on the right by `θ` commutes past the companion-counit restriction cell
+/-- Left-whiskering `θ` by `F.loose` commutes past the companion-counit restriction cell
 `F.loose ⊙ n ⇒ n`. -/
 theorem whiskerLeft_vcomp_hcomp_counit_leftUnitor {a c d d' : D} {f : a ⟶ c} {g : d ⟶ d'}
     (F : Companion f) {n : Loose c d} {n' : Loose c d'} (θ : Cell n n' (𝟙 c) g) :
@@ -659,7 +659,7 @@ theorem leftUnitorInv_vcomp_hcomp_unit {a b' b c : D} {f : a ⟶ c} {g : b' ⟶ 
       (hh := Category.comp_id g),
     PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
 
-/-- Whiskering on the right by `η` commutes past the conjoint-unit extension cell
+/-- Left-whiskering `η` by `F'.loose` commutes past the conjoint-unit extension cell
 `m' ⇒ F'.loose ⊙ m'`. -/
 theorem leftUnitorInv_hcomp_unit_vcomp_whiskerLeft {a b' b c : D} {f : a ⟶ c} {g : b' ⟶ b}
     (F' : Conjoint f) {m' : Loose a b'} {m : Loose a b} (η : Cell m' m (𝟙 a) g) :
@@ -688,7 +688,7 @@ theorem hcomp_counit_vcomp_rightUnitor {a a' b d : D} {f : a ⟶ a'} {g : b ⟶ 
       (hh := Category.comp_id g),
     PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
 
-/-- Whiskering on the left by `η` commutes past the conjoint-counit restriction cell
+/-- Right-whiskering `η` by `G'.loose` commutes past the conjoint-counit restriction cell
 `m ⊙ G'.loose ⇒ m`. -/
 theorem whiskerRight_vcomp_hcomp_counit_rightUnitor {a a' b d : D} {f : a ⟶ a'} {g : b ⟶ d}
     (G' : Conjoint g) {m : Loose a d} {m' : Loose a' d} (η : Cell m m' f (𝟙 d)) :

@@ -33,6 +33,10 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
 
 * `CategoryTheory.Bicategory.mateEquiv_adjunction_id` and
   `CategoryTheory.Bicategory.mateEquiv_symm_adjunction_id`: mates on horizontal globular cells;
+* `CategoryTheory.Bicategory.mateEquiv_unitors_eq_conjugateEquiv`,
+  `CategoryTheory.Bicategory.Adjunction.homEquiv₂_leftUnitor_rightUnitorInv`, and
+  `CategoryTheory.Bicategory.Adjunction.associator_homEquiv₁_leftUnitor_rightUnitorInv`:
+  unitor identifications relating `mateEquiv`, `homEquiv₁`, `homEquiv₂`, and `conjugateEquiv`;
 * `CategoryTheory.Bicategory.Adjunction.mateEquiv_whiskerRight_comp`,
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_comp_whiskerLeft`,
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_symm_whiskerLeft_comp`,
@@ -85,7 +89,32 @@ theorem mateEquiv_symm_adjunction_id {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
   apply (mateEquiv (Adjunction.id a) (Adjunction.id b)).injective
   simp only [Equiv.apply_symm_apply, mateEquiv_adjunction_id]
 
+/-- Applying `mateEquiv` to a `2`-morphism conjugated by the left and right unitors recovers
+`conjugateEquiv` conjugated by the right and left unitors. -/
+theorem mateEquiv_unitors_eq_conjugateEquiv {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (σ : l₂ ⟶ l₁) :
+    mateEquiv adj₁ adj₂ ((λ_ l₂).hom ≫ σ ≫ (ρ_ l₁).inv) =
+      (ρ_ r₁).hom ≫ conjugateEquiv adj₁ adj₂ σ ≫ (λ_ r₂).inv := by
+  rw [conjugateEquiv_apply]
+  bicategory
+
 namespace Adjunction
+
+/-- Applying `homEquiv₂` to `(λ_ l).hom ≫ (ρ_ l).inv` yields the unit followed by the
+right-whiskered inverse right unitor. -/
+theorem homEquiv₂_leftUnitor_rightUnitorInv {a b : B} {l : a ⟶ b} {r : b ⟶ a} (adj : l ⊣ r) :
+    adj.homEquiv₂ ((λ_ l).hom ≫ (ρ_ l).inv) = adj.unit ≫ (ρ_ l).inv ▷ r := by
+  rw [homEquiv₂_apply]
+  bicategory
+
+/-- Composing the associator with `homEquiv₁` applied to `(λ_ l).hom ≫ (ρ_ l).inv` yields the
+right-whiskered right unitor followed by the counit. -/
+theorem associator_homEquiv₁_leftUnitor_rightUnitorInv {a b : B} {l : a ⟶ b} {r : b ⟶ a}
+    (adj : l ⊣ r) :
+    (α_ r (𝟙 a) l).hom ≫ adj.homEquiv₁ ((λ_ l).hom ≫ (ρ_ l).inv) =
+      (ρ_ r).hom ▷ l ≫ adj.counit := by
+  rw [homEquiv₁_apply]
+  bicategory
 
 /-- Two 2-cells are conjugate exactly when they intertwine the specified units. -/
 theorem conjugateEquiv_eq_iff {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}

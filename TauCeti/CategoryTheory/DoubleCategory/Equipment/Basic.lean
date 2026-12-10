@@ -192,6 +192,18 @@ theorem Restriction.ofCompanionConjoint_loose {a b c d : D} {f : a ⟶ c} {g : b
     (F : Companion f) (n : Loose c d) (G : Conjoint g) :
     (Restriction.ofCompanionConjoint F n G).loose = (F.loose ⊙ n) ⊙ G.loose := (rfl)
 
+/-- The cartesian cell of `Restriction.ofCompanionConjoint` as the tight composite of the
+`ofConjointRight` and `ofCompanionLeft` cells. -/
+theorem Restriction.ofCompanionConjoint_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F : Companion f) (n : Loose c d) (G : Conjoint g) :
+    (Restriction.ofCompanionConjoint F n G).cell =
+      vcomp
+        (vcomp (hcomp (cellId (F.loose ⊙ n)) G.counit) (rightUnitor (F.loose ⊙ n))
+          (Category.comp_id (𝟙 a)) (Category.comp_id g))
+        (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+          (Category.comp_id f) (Category.comp_id (𝟙 d)))
+        (Category.id_comp f) (Category.comp_id g) := (rfl)
+
 /-- The cartesian cell of `Restriction.ofCompanionConjoint` expressed as the horizontal composite of
 the two binding counits and `cellId n` followed by the two unitors. -/
 theorem Restriction.ofCompanionConjoint_cell_eq {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
@@ -201,16 +213,8 @@ theorem Restriction.ofCompanionConjoint_cell_eq {a b c d : D} {f : a ⟶ c} {g :
         (vcomp (hcomp (hcomp F.counit (cellId n)) G.counit) (rightUnitor (looseId c ⊙ n))
           (Category.comp_id f) (Category.comp_id g))
         (leftUnitor n) (Category.comp_id f) (Category.comp_id g) := by
-  -- `ofCompanionConjoint` is `(ofCompanionLeft F n).comp (ofConjointRight (F.loose ⊙ n) G)`.
-  -- Expose the concrete loose arrows `(F.loose ⊙ n) ⊙ G.loose` and `F.loose ⊙ n` in the cell
-  -- indices so `vcomp_assoc` and `rightUnitor_naturality` match at `implicit` transparency.
-  change vcomp
-      (vcomp (hcomp (cellId (F.loose ⊙ n)) G.counit) (rightUnitor (F.loose ⊙ n))
-        (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
-        (Category.comp_id f) (Category.comp_id (𝟙 d)))
-      (Category.id_comp f) (Category.comp_id g) = _
-  rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp F.counit (cellId n)) (leftUnitor n)
+  rw [Restriction.ofCompanionConjoint_cell,
+    ← PseudoDoubleCategory.vcomp_assoc _ (hcomp F.counit (cellId n)) (leftUnitor n)
       (f₁₂ := f) (g₁₂ := g),
     PseudoDoubleCategory.vcomp_assoc _ (rightUnitor (F.loose ⊙ n))
       (hcomp F.counit (cellId n)) (f₂₃ := f) (g₂₃ := 𝟙 d),
@@ -333,6 +337,25 @@ theorem Extension.ofConjointCompanion_desc {a b c d c' d' : D} {f : a ⟶ c} {g 
     TightOp.unop_leftUnitorInv, TightOp.unop_unitCell,
     Companion.tightOpEquivConjoint_symm_unit, Conjoint.tightOpEquivCompanion_symm_unit,
     Quiver.Hom.unop_op, unop_op] at h
+  exact h
+
+/-- The opcartesian cell of `Extension.ofConjointCompanion` as the tight composite of the
+`ofConjointLeft` and `ofCompanionRight` cells. -/
+theorem Extension.ofConjointCompanion_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F : Conjoint f) (m : Loose a b) (G : Companion g) :
+    (Extension.ofConjointCompanion F m G).cell =
+      vcomp
+        (vcomp (leftUnitorInv m) (hcomp F.unit (cellId m))
+          (Category.id_comp f) (Category.id_comp (𝟙 b)))
+        (vcomp (rightUnitorInv (F.loose ⊙ m)) (hcomp (cellId (F.loose ⊙ m)) G.unit)
+          (Category.id_comp (𝟙 c)) (Category.id_comp g))
+        (Category.comp_id f) (Category.id_comp g) := by
+  have h := congrArg TightOp.Cell.unop
+    (Restriction.ofCompanionConjoint_cell ((Companion.tightOpEquivConjoint f).symm F)
+      (TightOp.opLoose m) ((Conjoint.tightOpEquivCompanion g).symm G))
+  simp only [TightOp.unop_vcomp, TightOp.unop_leftUnitor, TightOp.unop_rightUnitor,
+    TightOp.unop_hcomp, TightOp.unop_cellId,
+    Companion.tightOpEquivConjoint_symm_counit, Conjoint.tightOpEquivCompanion_symm_counit] at h
   exact h
 
 /-- The opcartesian cell of `Extension.ofConjointCompanion` expressed as the two inverse unitors

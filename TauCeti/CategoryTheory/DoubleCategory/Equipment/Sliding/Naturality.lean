@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -69,22 +70,10 @@ private theorem whiskerLeft_whiskerRight_vcomp_restrictCell
             (Category.comp_id f) (Category.comp_id g))
           (leftUnitor n) (Category.comp_id f) (Category.comp_id g))
         θ (Category.comp_id f) (Category.comp_id g) := by
-  -- `(Restriction.ofCompanionConjoint F _ G').cell` is definitionally the vertical composite
-  -- of `(Restriction.ofConjointRight (F.loose ⊙ _) G').cell` and
-  -- `(Restriction.ofCompanionLeft F _).cell`.
-  have hcell (k : Loose c d) :
-      vcomp
-          (vcomp (hcomp (cellId (F.loose ⊙ k)) G'.counit) (rightUnitor (F.loose ⊙ k))
-            (Category.comp_id (𝟙 a)) (Category.comp_id g))
-          (vcomp (hcomp F.counit (cellId k)) (leftUnitor k)
-            (Category.comp_id f) (Category.comp_id (𝟙 d)))
-          (Category.id_comp f) (Category.comp_id g) =
-        vcomp
-          (vcomp (hcomp (hcomp F.counit (cellId k)) G'.counit) (rightUnitor (looseId c ⊙ k))
-            (Category.comp_id f) (Category.comp_id g))
-          (leftUnitor k) (Category.comp_id f) (Category.comp_id g) :=
-    Restriction.ofCompanionConjoint_cell_eq F k G'
-  rw [← hcell n', ← hcell n,
+  rw [← Restriction.ofCompanionConjoint_cell_eq F n' G',
+    ← Restriction.ofCompanionConjoint_cell_eq F n G',
+    Restriction.ofCompanionConjoint_cell F n' G',
+    Restriction.ofCompanionConjoint_cell F n G',
     ← globular_vcomp_vcomp (hcomp (hcomp (cellId F.loose) θ) (cellId G'.loose)),
     G'.whiskerRight_vcomp_hcomp_counit_rightUnitor (hcomp (cellId F.loose) θ),
     vcomp_globular_vcomp (vcomp (hcomp (cellId (F.loose ⊙ n)) G'.counit)
@@ -109,22 +98,10 @@ private theorem extendCell_vcomp_whiskerLeft_whiskerRight
             (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
           (hcomp (hcomp F'.unit (cellId m)) G.unit) (Category.id_comp f) (Category.id_comp g))
         (Category.id_comp f) (Category.id_comp g) := by
-  -- `(Extension.ofConjointCompanion F' _ G).cell` is definitionally the vertical composite
-  -- of `(Extension.ofConjointLeft F' _).cell` and
-  -- `(Extension.ofCompanionRight (F'.loose ⊙ _) G).cell`.
-  have hcell (k : Loose a b) :
-      vcomp
-          (vcomp (leftUnitorInv k) (hcomp F'.unit (cellId k))
-            (Category.id_comp f) (Category.id_comp (𝟙 b)))
-          (vcomp (rightUnitorInv (F'.loose ⊙ k)) (hcomp (cellId (F'.loose ⊙ k)) G.unit)
-            (Category.id_comp (𝟙 c)) (Category.id_comp g))
-          (Category.comp_id f) (Category.id_comp g) =
-        vcomp
-          (vcomp (leftUnitorInv k) (rightUnitorInv (looseId a ⊙ k))
-            (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
-          (hcomp (hcomp F'.unit (cellId k)) G.unit) (Category.id_comp f) (Category.id_comp g) :=
-    Extension.ofConjointCompanion_cell_eq F' k G
-  rw [← hcell m', ← hcell m,
+  rw [← Extension.ofConjointCompanion_cell_eq F' m' G,
+    ← Extension.ofConjointCompanion_cell_eq F' m G,
+    Extension.ofConjointCompanion_cell F' m' G,
+    Extension.ofConjointCompanion_cell F' m G,
     vcomp_vcomp_globular (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m')) _ _),
     G.rightUnitorInv_hcomp_unit_vcomp_whiskerRight (hcomp (cellId F'.loose) η),
     ← vcomp_globular_vcomp (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m')) _ _),
@@ -349,8 +326,9 @@ theorem slideCompanions_cast {a b c d : D} {f₁ f₂ : a ⟶ c} {g₁ g₂ : b 
     slideCompanions (F.cast hf) (G.cast hg) m n (α.cast hf hg) =
       slideCompanions F G m n α := by
   refine (slideCompanions_eq_iff (F.cast hf) (G.cast hg) m n _ _).mpr ?_
-  subst hf; subst hg
-  simp [← slideCompanions_symm_apply]
+  subst hf hg
+  simp only [Companion.cast_loose, Companion.cast_unit, Companion.cast_counit, Cell.cast_rfl,
+    ← slideCompanions_symm_apply, Equiv.symm_apply_apply]
 
 /-- Transporting `slideRestrict` along tight equalities acts trivially on the underlying
 globular cell. -/
@@ -360,8 +338,9 @@ theorem slideRestrict_cast {a b c d : D} {f₁ f₂ : a ⟶ c} {g₁ g₂ : b �
     slideRestrict (F.cast hf) (G'.cast hg) m n (α.cast hf hg) =
       slideRestrict F G' m n α := by
   refine (slideRestrict_eq_iff (F.cast hf) (G'.cast hg) m n _ _).mpr ?_
-  subst hf; subst hg
-  simp [← slideRestrict_symm_apply]
+  subst hf hg
+  simp only [Companion.cast_loose, Conjoint.cast_loose, Companion.cast_counit,
+    Conjoint.cast_counit, Cell.cast_rfl, ← slideRestrict_symm_apply, Equiv.symm_apply_apply]
 
 /-- Transporting `slideExtend` along tight equalities acts trivially on the underlying
 globular cell. -/
@@ -371,8 +350,9 @@ theorem slideExtend_cast {a b c d : D} {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ 
     slideExtend (F'.cast hf) (G.cast hg) m n (α.cast hf hg) =
       slideExtend F' G m n α := by
   refine (slideExtend_eq_iff (F'.cast hf) (G.cast hg) m n _ _).mpr ?_
-  subst hf; subst hg
-  simp [← slideExtend_symm_apply]
+  subst hf hg
+  simp only [Conjoint.cast_loose, Companion.cast_loose, Conjoint.cast_unit, Companion.cast_unit,
+    Cell.cast_rfl, ← slideExtend_symm_apply, Equiv.symm_apply_apply]
 
 /-- Transporting `slideConjoints` along tight equalities acts trivially on the underlying
 globular cell. -/
@@ -382,8 +362,9 @@ theorem slideConjoints_cast {a b c d : D} {f₁ f₂ : a ⟶ c} {g₁ g₂ : b �
     slideConjoints (F'.cast hf) (G'.cast hg) m n (α.cast hf hg) =
       slideConjoints F' G' m n α := by
   refine (slideConjoints_eq_iff (F'.cast hf) (G'.cast hg) m n _ _).mpr ?_
-  subst hf; subst hg
-  simp [← slideConjoints_symm_apply]
+  subst hf hg
+  simp only [Conjoint.cast_loose, Conjoint.cast_unit, Conjoint.cast_counit, Cell.cast_rfl,
+    ← slideConjoints_symm_apply, Equiv.symm_apply_apply]
 
 /-- Changing companions along `Companion.uniqueUpToIso` conjugates `slideCompanions` by the
 corresponding canonical globular isomorphisms. -/
@@ -638,12 +619,7 @@ theorem slideRestrict_unitCell {a c : D} {f : a ⟶ c} (F : Companion f) (F' : C
     slideRestrict F F' (looseId a) (looseId c) (unitCell f) =
       Globular.comp (F.adjunction F').unit (hcomp (rightUnitorInv F.loose) (cellId F'.loose)) := by
   rw [slideRestrict_eq_homEquiv₂_slideCompanions F F F', slideCompanions_unitCell]
-  have hhom : ∀ {a' c' : LooseBicat D} {l : a' ⟶ c'} {r : c' ⟶ a'} (adj : l ⊣ r),
-      adj.homEquiv₂ ((λ_ l).hom ≫ (ρ_ l).inv) = adj.unit ≫ (ρ_ l).inv ▷ r := by
-    intro _ _ _ _ adj
-    rw [Bicategory.Adjunction.homEquiv₂_apply]
-    bicategory
-  have h := hhom (F.adjunction F')
+  have h := (F.adjunction F').homEquiv₂_leftUnitor_rightUnitorInv
   simp only [LooseBicat.hom_comp_def, LooseBicat.whiskerRight_def, LooseBicat.leftUnitor_hom,
     LooseBicat.rightUnitor_inv, Globular.whiskerRight_def, ← Globular.comp_def] at h
   exact h
@@ -655,13 +631,7 @@ theorem slideExtend_unitCell {a c : D} {f : a ⟶ c} (F : Companion f) (F' : Con
     slideExtend F' F (looseId a) (looseId c) (unitCell f) =
       Globular.comp (hcomp (rightUnitor F'.loose) (cellId F.loose)) (F.adjunction F').counit := by
   rw [slideExtend_eq_associator_comp_homEquiv₁_slideCompanions F F' F, slideCompanions_unitCell]
-  have hhom : ∀ {a' c' : LooseBicat D} {l : a' ⟶ c'} {r : c' ⟶ a'} (adj : l ⊣ r),
-      (α_ r (𝟙 a') l).hom ≫ adj.homEquiv₁ ((λ_ l).hom ≫ (ρ_ l).inv) =
-        (ρ_ r).hom ▷ l ≫ adj.counit := by
-    intro _ _ _ _ adj
-    rw [Bicategory.Adjunction.homEquiv₁_apply]
-    bicategory
-  have h := hhom (F.adjunction F')
+  have h := (F.adjunction F').associator_homEquiv₁_leftUnitor_rightUnitorInv
   simp only [LooseBicat.hom_comp_def, LooseBicat.whiskerRight_def, LooseBicat.associator_hom,
     LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
     Globular.whiskerRight_def, ← Globular.comp_def] at h

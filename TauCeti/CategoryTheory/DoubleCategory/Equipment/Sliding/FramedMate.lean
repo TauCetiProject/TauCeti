@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Naturality
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Framed mate correspondence for equipments
@@ -95,14 +94,7 @@ theorem framedMateEquiv_id {a b : D} {m n : Loose a b} {m' n' : Loose b a}
     framedMateEquiv (Conjoint.id a) (Conjoint.id b) adj_m adj_n α =
       Globular.comp (rightUnitor n')
         (Globular.comp (Bicategory.conjugateEquiv adj_n adj_m α) (leftUnitorInv m')) := by
-  have hb : ∀ {x y : LooseBicat D} {l₁ l₂ : x ⟶ y} {r₁ r₂ : y ⟶ x}
-      (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (σ : l₂ ⟶ l₁),
-      Bicategory.mateEquiv adj₁ adj₂ ((λ_ l₂).hom ≫ σ ≫ (ρ_ l₁).inv) =
-        (ρ_ r₁).hom ≫ Bicategory.conjugateEquiv adj₁ adj₂ σ ≫ (λ_ r₂).inv := by
-    intro _ _ _ _ _ _ _ _ _
-    rw [Bicategory.conjugateEquiv_apply]
-    bicategory
-  have h := hb adj_n adj_m α
+  have h := Bicategory.mateEquiv_unitors_eq_conjugateEquiv adj_n adj_m α
   simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
     LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv] at h
   rw [framedMateEquiv_apply, slideConjoints_id]
