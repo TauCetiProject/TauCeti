@@ -209,7 +209,7 @@ theorem coe_smul (c : ℂ) (x : hilbertSum A E) : ⇑(c • x) = c • ⇑x := r
 theorem coeff_smul_mem (a : A) {x : PreLp E} (hx : x ∈ hilbertSum A E) :
     ((fun i ↦ a • (x : ∀ i, E i) i : ∀ i, E i) : PreLp E) ∈ hilbertSum A E := by
   refine mem_hilbertSum_iff.mpr ?_
-  simpa [inner_op_smul_left, mul_assoc] using (hx.mul_left a).mul_right (star a)
+  simpa [CStarModule.inner_smul_left, mul_assoc] using (hx.mul_left a).mul_right (star a)
 
 /-- The coefficient algebra acts on the Hilbert direct sum coordinatewise. -/
 noncomputable instance : SMul A (hilbertSum A E) where
@@ -236,7 +236,7 @@ noncomputable instance instCStarModule : CStarModule A (hilbertSum A E) where
     refine ⟨fun h ↦ ext fun i ↦ (inner_self (A := A)).mp (le_antisymm ?_ inner_self_nonneg),
       fun h ↦ by simp [h]⟩
     simpa [h] using (summable_inner_self x).le_tsum i fun j _ ↦ inner_self_nonneg (A := A)
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     simpa using (summable_inner x y).tsum_mul_left a
   inner_smul_right_complex {c x y} := by
     simpa using (summable_inner x y).tsum_const_smul c

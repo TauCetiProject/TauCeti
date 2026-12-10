@@ -174,7 +174,7 @@ vanishing at `x`. -/
 theorem ker_evalAlgHom_eq_idealOfSet {X : Type*} (S R : Type*) [TopologicalSpace X]
     [CommSemiring S] [CommSemiring R] [Algebra S R] [TopologicalSpace R]
     [IsTopologicalSemiring R] (x : X) :
-    RingHom.ker (evalAlgHom S R x) = idealOfSet R ({x}ᶜ : Set X) := by
+    RingHom.ker (evalAlgHom S R x : C(X, R) →+* R) = idealOfSet R ({x}ᶜ : Set X) := by
   ext f
   simp
 
@@ -184,7 +184,7 @@ vanishing at `x`. -/
 theorem ker_evalStarAlgHom_eq_idealOfSet {X : Type*} (S R : Type*) [TopologicalSpace X]
     [CommSemiring S] [CommSemiring R] [Algebra S R] [StarRing R] [TopologicalSpace R]
     [IsTopologicalSemiring R] [ContinuousStar R] (x : X) :
-    RingHom.ker (evalStarAlgHom S R x) = idealOfSet R ({x}ᶜ : Set X) := by
+    RingHom.ker (evalStarAlgHom S R x : C(X, R) →+* R) = idealOfSet R ({x}ᶜ : Set X) := by
   ext f
   simp
 

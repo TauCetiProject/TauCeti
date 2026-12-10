@@ -105,7 +105,7 @@ theorem surjective_cotangentMap_prod_cotangentRestrict_extend (P : Generators R 
   obtain ⟨incl, hincl⟩ : ∃ incl : P.ker → (P.extend v).ker,
       ∀ y, (incl y).val = rename Sum.inl y.val :=
     ⟨fun y ↦ ⟨rename Sum.inl y.val, by
-      rw [ker_eq_ker_aeval_val, RingHom.mem_ker, MvPolynomial.aeval_rename]
+      rw [ker_eq_ker_aeval_val, RingHom.mem_ker, RingHom.coe_coe, MvPolynomial.aeval_rename]
       exact P.aeval_val_eq_zero y.property⟩, fun _ ↦ rfl⟩
   have h1 : ∀ y, Extension.Cotangent.map r.toExtensionHom (Extension.Cotangent.mk (incl y)) =
       Extension.Cotangent.mk y := fun y ↦ by
@@ -119,7 +119,8 @@ theorem surjective_cotangentMap_prod_cotangentRestrict_extend (P : Generators R 
     simp [cotangentRestrict_mk, hincl, hpderiv]
   -- The relations `z_j - σ (v j)` have `d z_j` components the standard basis vectors.
   have hz : ∀ j, X (Sum.inr j) - rename Sum.inl (P.σ (v j)) ∈ (P.extend v).ker := fun j ↦ by
-    rw [ker_eq_ker_aeval_val, RingHom.mem_ker, map_sub, aeval_X, MvPolynomial.aeval_rename]
+    rw [ker_eq_ker_aeval_val, RingHom.mem_ker, RingHom.coe_coe,
+      map_sub, aeval_X, MvPolynomial.aeval_rename]
     simp [Function.comp_def]
   have h2 : ∀ j, (P.extend v).cotangentRestrict Sum.inr_injective
       (Extension.Cotangent.mk (⟨_, hz j⟩ : (P.extend v).ker)) = Finsupp.single j 1 := fun j ↦ by

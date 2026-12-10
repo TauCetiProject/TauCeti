@@ -311,7 +311,7 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
   have hθ : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
   rw [hs, hθ, eHomogeneousSobolevNorm_zero,
     ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h
-  calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := ENNReal.pow_le_pow_left h
+  calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left h _
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
 
 /-- **Dilations scale the homogeneous seminorms.** The normalized dilation

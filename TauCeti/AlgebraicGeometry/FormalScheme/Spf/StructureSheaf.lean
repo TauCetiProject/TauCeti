@@ -681,7 +681,7 @@ theorem toQuotientSheaf_app_basicOpen_comp_quotientSheafBasicOpenIso_hom {I : Id
     apply Ideal.Quotient.ringHom_ext
     ext x
     simp only [RingHom.comp_apply, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, Ideal.quotEquivOfEq_mk,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, Ideal.quotEquivOfEq_mk,
       Ideal.Quotient.factor_mk]
   calc
     _ = (quotientProjection hI n).hom.app (op (basicOpen f)) ≫

@@ -148,10 +148,13 @@ theorem finite_integralClosure_of_forall_transcendental_and_finrank_kaehlerDiffe
   -- on every component of the generic fibre `B`.
   let f := Ideal.Quotient.mkₐ R (Ideal.span {algebraMap R A π})
   have hf : Function.Surjective f := Ideal.Quotient.mk_surjective
-  have hkerf : RingHom.ker f = Ideal.span {algebraMap R A π} := Ideal.Quotient.mkₐ_ker R _
+  have hkerf : RingHom.ker (RingHomClass.toRingHom f) = Ideal.span {algebraMap R A π} :=
+    Ideal.Quotient.mkₐ_ker R _
   have hπq' : Ideal.span {algebraMap R A π} ≤ q := (Ideal.span_singleton_le_iff_mem q).mpr hπq
-  have : (q.map f).IsMaximal := hq.map_of_surjective_of_ker_le hf (hkerf.trans_le hπq')
-  have hqf : (q.map f).comap f = q := Ideal.comap_map_mk hπq'
+  have : (q.map (RingHomClass.toRingHom f)).IsMaximal :=
+    hq.map_of_surjective_of_ker_le hf (hkerf.trans_le hπq')
+  have hqf : (q.map (RingHomClass.toRingHom f)).comap (RingHomClass.toRingHom f) = q :=
+    Ideal.comap_map_mk hπq'
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing R A
   have : IsNoetherianRing B := IsLocalization.isNoetherianRing (.powers (algebraMap R A π)) B ‹_›
   have : Finite (minimalPrimes B) := (minimalPrimes.finite_of_isNoetherianRing B).to_subtype
@@ -167,7 +170,7 @@ theorem finite_integralClosure_of_forall_transcendental_and_finrank_kaehlerDiffe
   obtain ⟨x, -, hx, hsep⟩ := exists_quasiFiniteAt_and_forall_isSeparable_adjoin (K := K)
     (fun i : minimalPrimes B ↦ i.val.ResidueField) f hf hπ
     ((f.commutes π).symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr
-      (Ideal.mem_span_singleton_self _))) (q.map f)
+      (Ideal.mem_span_singleton_self _))) (q.map (RingHomClass.toRingHom f))
     (by rw [hqf, hkerf, Ideal.span_singleton_le_iff_mem]
         exact Ideal.mem_map_of_mem _ ((Ideal.mem_under R q).mpr hπq))
     (fun i ↦ (h i.val i.property).2)

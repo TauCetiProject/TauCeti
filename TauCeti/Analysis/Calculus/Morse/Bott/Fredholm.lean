@@ -382,8 +382,9 @@ theorem exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hes
   intro γ p q hγ hp hq hbot htop w c χ δ C b₀ b₁ δminus δplus hw hwδ hδ hc hcbot hctop hδminus'
     hδminus hδplus hδplus' hχ hχ' hχ₁ hχ₀ hχ₁'
   exact ⟨Fin.forall_fin_two.2 ⟨fun v hv ↦ hmemminus hγ hp hbot hw (hχ 0) (hχ' 0) (hχ₁ 0) hχ₀
-    (hwδ 0) (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2, fun v hv ↦ hmemplus hγ hq htop hw (hχ 1)
-    (hχ' 1) (hχ₁ 1) hχ₁' (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2⟩,
+    (hwδ 0) (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2 two_ne_zero, fun v hv ↦ hmemplus hγ hq
+    htop hw (hχ 1) (hχ' 1) (hχ₁ 1) hχ₁' (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2
+    two_ne_zero⟩,
     hgap hp hq hγ.continuous hbot htop hc hcbot hctop ((neg_le_neg h₃).trans_lt hδminus') hδminus
       hδplus (hδplus'.trans_le h₃)⟩
 

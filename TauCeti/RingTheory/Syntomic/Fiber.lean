@@ -89,7 +89,7 @@ private theorem exists_notMem_isStandardSyntomicOfRelativeDimension_fiber_locali
       (p.Fiber (Localization.Away a)) := by
   -- The point of the fibre `Spec (κ(p) ⊗[R] A)` corresponding to `q`.
   let Q := PrimeSpectrum.primesOverOrderIsoFiber R A p ⟨q, inferInstance, inferInstance⟩
-  have hQ : Q.asIdeal.comap Algebra.TensorProduct.includeRight = q := by
+  have hQ : Q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = q := by
     rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
   -- Choose a standard syntomic chart `(κ(p) ⊗[R] A)[1/t]` of the fibre around `Q`.
   obtain ⟨t, hdisj, _⟩ :=
@@ -105,8 +105,8 @@ private theorem exists_notMem_isStandardSyntomicOfRelativeDimension_fiber_locali
   have hta : Associated t ((1 : p.ResidueField) ⊗ₜ[R] a) :=
     ⟨hunit.unit, by rw [IsUnit.unit_spec, mul_comm, ← Algebra.smul_def, hra]⟩
   refine ⟨a, ?_, ?_⟩
-  · rw [← hQ, Ideal.mem_comap, Algebra.TensorProduct.includeRight_apply, ← hra, Algebra.smul_def,
-      Ideal.unit_mul_mem_iff_mem _ hunit]
+  · rw [← hQ, Ideal.mem_comap, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply,
+      ← hra, Algebra.smul_def, Ideal.unit_mul_mem_iff_mem _ hunit]
     exact htQ
   -- The fibre of `A[1/a]` at `p` is the chart `(κ(p) ⊗[R] A)[1/t]`.
   have : IsLocalization.Away ((1 : p.ResidueField) ⊗ₜ[R] a) (Localization.Away t) :=

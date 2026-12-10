@@ -247,13 +247,14 @@ private theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_on_localSpectrum
     (hψ I).trans (hI.symm ▸ map_ringEquiv_maximalIdeal e)
   have hEq : D'.ideal V = Ideal.span {e (g f)} := by
     rw [hψ, hD', Ideal.map_span, Set.image_singleton,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
   have hmem (n : ℕ) : e (g f) ∈ maximalIdeal Γ(Y, (⊤ : Y.Opens)) ^ n ↔
       (n : ℕ∞) ≤ D.stalkOrder p := by
     rw [D.natCast_le_stalkOrder_iff, hD', Ideal.span_singleton_le_iff_mem,
       ← map_ringEquiv_maximalIdeal e, ← Ideal.map_pow]
     exact ⟨fun h ↦ by
-      rwa [← Ideal.mem_comap, Ideal.comap_map_of_bijective _ e.bijective] at h,
+      rwa [← RingHom.coe_coe, ← Ideal.mem_comap,
+        Ideal.comap_map_of_bijective (RingHomClass.toRingHom e) e.bijective] at h,
       Ideal.mem_map_of_mem _⟩
   exact I'.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isRegularLocalRing D' hI' hEq
     ((hmem _).mpr hm.le) (fun h ↦ by

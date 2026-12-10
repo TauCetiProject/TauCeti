@@ -58,7 +58,8 @@ theorem mem_lieSubalgebra_baseChangeHopfIdeal_iff (J : HopfIdeal k H) {B : Type 
     d ∈ (baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := B) ↔ ∀ h ∈ J, d (1 ⊗ₜ h) = 0 := by
   rw [HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _
     ((baseChangeHopfIdeal_toIdeal J).trans (Ideal.map.eq_1 _ _)), Set.forall_mem_image]
-  simp only [Algebra.TensorProduct.includeRight_apply, SetLike.mem_coe, HopfIdeal.mem_toIdeal]
+  simp only [RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply, SetLike.mem_coe,
+    HopfIdeal.mem_toIdeal]
 
 variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
   [Module.Projective k (Bialgebra.CotangentSpace k H)]

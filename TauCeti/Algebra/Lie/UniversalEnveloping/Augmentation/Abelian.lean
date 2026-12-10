@@ -53,11 +53,12 @@ private theorem toSquareZero_ι (x : L) :
     toSquareZero R L (_root_.UniversalEnvelopingAlgebra.ι R x) = TrivSqZeroExt.inr x := by
   simp [toSquareZero]
 
-private theorem augmentation_sq_le_ker_toSquareZero : I ^ 2 ≤ RingHom.ker (toSquareZero R L) := by
+private theorem augmentation_sq_le_ker_toSquareZero :
+    I ^ 2 ≤ RingHom.ker (toSquareZero R L : U →+* TrivSqZeroExt R L) := by
   rw [augmentation_toIdeal_pow_eq_span_range_ι_pow, pow_two, Ideal.span_le]
   rintro _ ⟨a, ⟨x, rfl⟩, b, ⟨y, rfl⟩, rfl⟩
   apply RingHom.mem_ker.mpr
-  rw [map_mul, toSquareZero_ι, toSquareZero_ι, TrivSqZeroExt.inr_mul_inr]
+  rw [map_mul, RingHom.coe_coe, toSquareZero_ι, toSquareZero_ι, TrivSqZeroExt.inr_mul_inr]
 
 private noncomputable def quotientToSquareZero : Q →ₐ[R] TrivSqZeroExt R L :=
   Ideal.Quotient.liftₐ (I ^ 2) (toSquareZero R L)

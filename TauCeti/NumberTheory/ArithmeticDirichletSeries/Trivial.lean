@@ -178,21 +178,21 @@ private theorem rat_normFiber_subsingleton (n : ℕ) :
   constructor
   intro I J
   apply Subtype.ext
-  have hmap : I.val.map Rat.ringOfIntegersEquiv = J.val.map Rat.ringOfIntegersEquiv := by
-    rw [← Int.ideal_span_absNorm_eq_self (I.val.map Rat.ringOfIntegersEquiv),
-      ← Int.ideal_span_absNorm_eq_self (J.val.map Rat.ringOfIntegersEquiv),
+  let e : 𝓞 ℚ →+* ℤ := Rat.ringOfIntegersEquiv
+  have hmap : I.val.map e = J.val.map e := by
+    rw [← Int.ideal_span_absNorm_eq_self (I.val.map e),
+      ← Int.ideal_span_absNorm_eq_self (J.val.map e),
       Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv I.val,
       Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv J.val, I.property, J.property]
   calc
-    I.val = Ideal.comap Rat.ringOfIntegersEquiv (I.val.map Rat.ringOfIntegersEquiv) :=
+    I.val = Ideal.comap e (I.val.map e) :=
       (Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective).symm
-    _ = Ideal.comap Rat.ringOfIntegersEquiv (J.val.map Rat.ringOfIntegersEquiv) :=
-      congrArg (Ideal.comap Rat.ringOfIntegersEquiv) hmap
+    _ = Ideal.comap e (J.val.map e) := congrArg (Ideal.comap e) hmap
     _ = J.val := Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by
-  refine ⟨⟨(Ideal.span {(n : ℤ)}).map Rat.ringOfIntegersEquiv.symm, ?_⟩⟩
+  refine ⟨⟨(Ideal.span {(n : ℤ)}).map (Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ), ?_⟩⟩
   rw [Ideal.absNorm_map_of_ringEquiv, Ideal.absNorm_span_singleton]
   simp
 

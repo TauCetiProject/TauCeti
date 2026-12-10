@@ -91,15 +91,16 @@ theorem algebraicIndependent_mk_of_forall_apply_mem {k R ι : Type*} [Field k] [
     AlgebraicIndependent k (Ideal.Quotient.mk P ∘ x) := by
   -- The preimage of `P` in the polynomial ring is stable under every partial derivative, hence
   -- `⊥` or `⊤`; it is not `⊤` because `P` is proper.
-  have hJ : (P.comap (aeval x)).derivativeIdeal k ≤ P.comap (aeval x) :=
+  let e : MvPolynomial ι k →+* R := aeval (R := k) x
+  have hJ : (P.comap e).derivativeIdeal k ≤ P.comap e :=
     Ideal.derivativeIdeal_le_iff_pderiv.mpr ⟨le_rfl, fun i f hf ↦ by
-      rw [Ideal.mem_comap, ← (δ i).map_aeval_eq_aeval_pderiv (hδ i)]
+      rw [Ideal.mem_comap, RingHom.coe_coe, ← (δ i).map_aeval_eq_aeval_pderiv (hδ i)]
       exact hPδ i _ hf⟩
-  have hJ' : P.comap (aeval (R := k) x) ≠ ⊤ := Ideal.comap_ne_top _ hP
+  have hJ' : P.comap e ≠ ⊤ := Ideal.comap_ne_top _ hP
   rw [algebraicIndependent_iff_injective_aeval, injective_iff_map_eq_zero]
   intro p hp
-  have hp' : p ∈ P.comap (aeval x) := by
-    rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem, ← hp]
+  have hp' : p ∈ P.comap e := by
+    rw [Ideal.mem_comap, RingHom.coe_coe, ← Ideal.Quotient.eq_zero_iff_mem, ← hp]
     simpa [Ideal.Quotient.mkₐ_eq_mk, Function.comp_def] using
       comp_aeval_apply (f := x) (Ideal.Quotient.mkₐ k P) p
   simpa [(Ideal.derivativeIdeal_le_self_iff.mp hJ).resolve_right hJ'] using hp'

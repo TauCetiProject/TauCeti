@@ -90,7 +90,7 @@ the universe of `R`. -/
 theorem isOpen_regularLocus_of_finiteType [IsJ2 R] [Algebra.FiniteType R B] :
     IsOpen (regularLocus B) := by
   obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType R B›
-  let Q := MvPolynomial (Fin n) R ⧸ RingHom.ker f
+  let Q := MvPolynomial (Fin n) R ⧸ RingHom.ker (f : MvPolynomial (Fin n) R →+* B)
   have hQ := forall_isOpen_regularLocus (R := R) Q inferInstance
   rw [← regularLocus_ringEquiv (Ideal.quotientKerAlgEquivOfSurjective hf).toRingEquiv]
   exact hQ.preimage (PrimeSpectrum.continuous_comap _)

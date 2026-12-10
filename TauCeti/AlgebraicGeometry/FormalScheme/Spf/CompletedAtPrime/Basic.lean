@@ -207,8 +207,8 @@ which is defined since `I ⊆ 𝔭`. -/
 private noncomputable def residueCompletedAtPrime :
     CompletedAtPrime p →ₐ[A] FractionRing (A ⧸ (p : PrimeSpectrum A).asIdeal) :=
   (Ideal.Quotient.liftₐ _ (residueLocalization p) fun _ hx ↦
-    (Ideal.map_eq_bot_iff_le_ker (residueLocalization p)).mp
-      ((Ideal.map_map_algebraMap _ _).trans (map_ideal_residue p)) hx).comp
+    (Ideal.map_eq_bot_iff_le_ker (RingHomClass.toRingHom (residueLocalization p))).mp
+      ((Ideal.map_map_algebraMap (residueLocalization p) _).trans (map_ideal_residue p)) hx).comp
     ((AdicCompletion.evalOneₐ _).restrictScalars A)
 
 /-- On the colimit, the value at `𝔭` through `Â_𝔭` is the residue map of the local ring
@@ -249,9 +249,9 @@ theorem faithfullyFlat_colimitToCompletedAtPrime [IsNoetherianRing A] :
   have hle : (IsLocalRing.maximalIdeal
       (colimit (completedNeighbourhoodDiagram p) : CommRingCat)).map
         (algebraMap _ (CompletedAtPrime p)) ≤
-      RingHom.ker (residueCompletedAtPrime p) := by
+      RingHom.ker (RingHomClass.toRingHom (residueCompletedAtPrime p)) := by
     refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
-    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.algebraMap_toAlgebra,
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.algebraMap_toAlgebra,
       residueCompletedAtPrime_colimitToCompletedAtPrime, (IsLocalRing.residue_eq_zero_iff x).mpr hx,
       map_zero]
   exact one_ne_zero (α := FractionRing (A ⧸ (p : PrimeSpectrum A).asIdeal))

@@ -106,7 +106,7 @@ theorem im_digamma_mul_I (y : ℝ) :
     have harg : (π : ℂ) * (I * y) = ((π * y : ℝ) : ℂ) * I := by
       push_cast
       ring
-    rw [harg, cot_mul_I]
+    rw [harg, cot_mul_I, coth_eq_cosh_div_sinh]
     simp
   have hkey : digamma (I * y) - conj (digamma (I * y)) =
       ((π * (Real.cosh (π * y) / Real.sinh (π * y)) + 1 / y : ℝ) : ℂ) * I := by

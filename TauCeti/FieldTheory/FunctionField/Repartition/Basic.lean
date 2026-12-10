@@ -165,7 +165,7 @@ theorem mul_mem_repartitionSpace {a b : Place k F → F} (ha : a ∈ repartition
   rw [mem_repartitionSpace_iff] at ha hb ⊢
   refine (Filter.Eventually.and ha hb).mono fun P h ↦ ?_
   rw [Pi.mul_apply, map_mul]
-  exact mul_le_one' h.1 h.2
+  exact mul_le_one h.1 h.2
 
 /-! ### The filtration by divisors -/
 
