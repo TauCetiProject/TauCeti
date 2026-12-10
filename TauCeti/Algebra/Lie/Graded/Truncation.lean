@@ -363,12 +363,6 @@ theorem ker_truncationMap_succ_le_center (k : ℕ) :
   rw [truncationMap, LieIdeal.ker_factor_le_center_iff]
   simpa only [degreeIdeal_zero, zero_add] using d.lie_degreeIdeal_le ℒ 0 k
 
-/-- Every element of the successive truncation kernel has zero bracket with the ambient algebra. -/
-theorem lie_eq_zero_of_mem_ker_truncationMap_succ (k : ℕ) {y : d.truncatedLie ℒ (k + 1)}
-    (hy : y ∈ (d.truncationMap ℒ (Nat.le_succ k)).ker) (x : d.truncatedLie ℒ (k + 1)) :
-    ⁅x, y⁆ = 0 :=
-  (LieModule.mem_maxTrivSubmodule R _ _ y).mp (d.ker_truncationMap_succ_le_center ℒ k hy) x
-
 /-- In the truncation of order `m ≤ k + l + 1`, the kernels of the transitions to orders `k` and
 `l` have zero bracket. -/
 theorem lie_ker_truncationMap_eq_bot {k l m : ℕ} (hk : k ≤ m) (hl : l ≤ m) (hm : m ≤ k + l + 1) :
