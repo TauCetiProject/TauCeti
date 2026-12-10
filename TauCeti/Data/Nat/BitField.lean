@@ -27,7 +27,8 @@ what makes the fields usable as a mutable array inside a computation checked by 
 * `Nat.readField`: `Nat.bitField` in a form that costs the kernel fewer reduction steps.
 * `Nat.packBitFields`: the natural number with its first `n` fields replaced by the values of a
   function.
-* `Nat.force`: application of a function to a natural number that the kernel evaluates first.
+* `Nat.force`: application of a function to a natural number, as a case distinction on that
+  number.
 
 ## Main results
 
@@ -38,7 +39,7 @@ what makes the fields usable as a mutable array inside a computation checked by 
   neither it nor a lower field overflows.
 * `Nat.readField_eq_bitField`: `Nat.readField` is `Nat.bitField`.
 * `Nat.bitField_packBitFields`: field `i` of a packed table is the value of the function at `i`
-  for `i < n`, and the old contents otherwise.
+  if `i < n` and that value fits in `w` bits, and the old contents otherwise.
 -/
 
 public section
@@ -143,13 +144,19 @@ A computation on a closed table with thousands of fields that is checked by `dec
 out by the kernel, and its cost is the number of reduction steps. The definitions of this section
 keep that number low. They apply the binary operations of `ℕ` themselves, which the kernel
 evaluates on binary representations in one step, where notation has to be unfolded first; and
-they make the kernel reduce an intermediate value to a numeral before it is used. Each of them is
-tied to `Nat.bitField` and `Nat.setBitField` by one lemma, and reasoning goes through those. -/
+they make the kernel reduce an intermediate value to a numeral before it is used. Reasoning does
+not use these forms. `Nat.force_eq` rewrites `Nat.force v k` to the application `k v`, and
+`Nat.readField_eq_bitField` rewrites `Nat.readField` to `Nat.bitField`. `Nat.packBitFields_succ`
+unfolds one write of `Nat.packBitFields` into `Nat.setBitField`, and
+`Nat.bitField_packBitFields` reads a field of the result. -/
 
-/-- `Nat.force v k` is `k v`, written so that the kernel reduces `v` to a numeral before it
-continues with `k`, and so evaluates `v` once however often `k` uses it. An accessor
-`fun i ↦ Nat.force i (Nat.readField w T)` of a closed table `T` is stuck at an index that is not
-a numeral before the kernel evaluates `T`. -/
+/-- `Nat.force v k` is `k v`, written as a case distinction on `v`: the kernel continues with `k`
+once it knows whether `v` is zero or a successor, and is stuck as long as it does not. To find
+out, it reduces a closed `v` built from the binary operations of `ℕ` to a numeral, and so
+evaluates such a `v` once however often `k` uses it. A `v` with free variables need not become a
+numeral: the kernel continues at `n + 1` for a variable `n`, and is stuck at a variable. In
+particular an accessor `fun i ↦ Nat.force i (Nat.readField w T)` of a closed table `T` is stuck
+at a variable `i`, without evaluating `T`. -/
 @[expose]
 def force {α : Sort*} (v : ℕ) (k : ℕ → α) : α :=
   Nat.rec (k 0) (fun n _ ↦ k (Nat.succ n)) v
@@ -175,9 +182,9 @@ theorem readField_eq_bitField (w M i : ℕ) : readField w M i = bitField w M i :
 
 /-- **`M` with the fields `0, …, n - 1` of width `w` replaced by `f 0, …, f (n - 1)`**, written
 one field at a time with `Nat.setBitField`, from field `n - 1` down to field `0`. Each
-intermediate table passes through `Nat.force`, so that the kernel reduces it to a numeral before
-it writes the next field. As with `Nat.setBitField`, a value that does not fit in `w` bits is not
-written. -/
+intermediate table passes through `Nat.force`, so that the kernel reduces it, when `M` and the
+values of `f` are closed, to a numeral before it writes the next field. As with
+`Nat.setBitField`, a value that does not fit in `w` bits is not written. -/
 @[expose]
 def packBitFields (w : ℕ) (f : ℕ → ℕ) : ℕ → ℕ → ℕ
   | 0, M => M
@@ -191,15 +198,16 @@ theorem packBitFields_succ (w : ℕ) (f : ℕ → ℕ) (n M : ℕ) :
     packBitFields w f (n + 1) M = packBitFields w f n (setBitField w M n (f n)) := by
   rw [packBitFields, force_eq]
 
-/-- **Reading a packed table.** If the values `f 0, …, f (n - 1)` fit in `w` bits, then field `i`
-of `packBitFields w f n M` is `f i` for `i < n`, and is field `i` of `M` otherwise. -/
-theorem bitField_packBitFields {w n : ℕ} {f : ℕ → ℕ} (hf : ∀ k < n, f k < 2 ^ w) (M i : ℕ) :
-    bitField w (packBitFields w f n M) i = if i < n then f i else bitField w M i := by
+/-- **Reading a packed table.** Field `i` of `packBitFields w f n M` is `f i` if `i < n` and
+`f i` fits in `w` bits, and is field `i` of `M` otherwise. -/
+@[simp]
+theorem bitField_packBitFields (w : ℕ) (f : ℕ → ℕ) (n M i : ℕ) :
+    bitField w (packBitFields w f n M) i =
+      if i < n ∧ f i < 2 ^ w then f i else bitField w M i := by
   induction n generalizing M with
   | zero => simp
   | succ n ih =>
-    have hn := hf n n.lt_succ_self
-    rw [packBitFields_succ, ih fun k hk ↦ hf k (Nat.lt_succ_of_lt hk), bitField_setBitField]
+    rw [packBitFields_succ, ih, bitField_setBitField]
     grind
 
 end Nat

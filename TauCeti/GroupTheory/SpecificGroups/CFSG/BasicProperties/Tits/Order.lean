@@ -11,11 +11,6 @@ import TauCeti.Data.Nat.Bitwise
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import Mathlib.Algebra.FreeMonoid.Basic
-import Mathlib.Algebra.Group.Action.Pointwise.Finset
-import Mathlib.Algebra.Group.Submonoid.BigOperators
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
 
 /-!
 # The order of the Tits group model
@@ -144,14 +139,14 @@ private def bTable : ℕ := pack 12 fun k ↦ (b (Fin.ofNat 1600 k)).val
 
 /-! ### The tables of the generators -/
 
-private theorem readField_pack {w : ℕ} {f : ℕ → ℕ} (hf : ∀ k, f k < 2 ^ w) (z : Fin 1600) :
+private theorem readField_pack {w : ℕ} {f : ℕ → ℕ} (z : Fin 1600) (hf : f z.val < 2 ^ w) :
     readField w (pack w f) z.val = f z.val := by
-  simp only [Nat.readField_eq_bitField, pack, Nat.bitField_packBitFields fun k _ ↦ hf k, z.isLt,
+  simp only [Nat.readField_eq_bitField, pack, Nat.bitField_packBitFields, z.isLt, hf, and_self,
     ↓reduceIte]
 
 private theorem readField_pack_apply (g : Equiv.Perm (Fin 1600)) (x : Fin 1600) :
     readField 12 (pack 12 fun k ↦ (g (Fin.ofNat 1600 k)).val) x.val = (g x).val := by
-  rw [readField_pack fun k ↦ (Fin.isLt _).trans (by norm_num), Fin.ofNat_eq_cast,
+  rw [readField_pack _ ((Fin.isLt _).trans (by norm_num)), Fin.ofNat_eq_cast,
     Fin.cast_val_eq_self]
 
 private theorem readField_aTable (x : Fin 1600) : readField 12 aTable x.val = (a x).val :=
@@ -608,7 +603,7 @@ private theorem readField_mark_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ Tit
     -- `Nat.mod` is the function behind `%`, so `Nat.mod_lt` applies as it stands.
     rw [Nat.shiftLeft_eq', Nat.one_shiftLeft]
     exact Nat.mod_lt _ (Nat.two_pow_pos w')
-  rw [mark, readField_pack hlt, readField_pack hlt, hΦ, pattern_apply hh hps]
+  rw [mark, readField_pack _ (hlt _), readField_pack _ (hlt _), hΦ, pattern_apply hh hps]
 
 private theorem refineAt_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
     {w Φ : ℕ} (hΦ : ∀ z : Fin 1600, readField w Φ (h z).val = readField w Φ z.val) (f : ℕ → ℕ)
@@ -625,7 +620,7 @@ private theorem readField_refine_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ T
     (z : Fin 1600) : readField 20 (refine f w Φ) (h z).val = readField 20 (refine f w Φ) z.val := by
   have hlt (k : ℕ) : refineAt f w Φ k < 2 ^ 20 :=
     (Nat.mod_lt _ (by norm_num)).trans (by norm_num)
-  rw [refine, readField_pack hlt, readField_pack hlt, refineAt_apply hh hΦ]
+  rw [refine, readField_pack _ (hlt _), readField_pack _ (hlt _), refineAt_apply hh hΦ]
 
 /-! ### Basic orbits -/
 
@@ -736,10 +731,12 @@ open MulAction
 `17971200 = 1600 * 312 * 36 = 2¹¹ · 3³ · 5² · 13`. -/
 theorem card_titsGroup : Nat.card TitsGroup = 17971200 := by
   rw [← TitsGroup.prod_ncard_orbit_stabilizerChain_eq_card _
-    TitsGroup.stabilizerChain_three_eq_bot, Finset.prod_range_succ, Finset.prod_range_succ,
-    Finset.prod_range_one, TitsGroup.ncard_orbit_stabilizerChain_zero,
-    TitsGroup.ncard_orbit_stabilizerChain_one, TitsGroup.ncard_orbit_stabilizerChain_two]
-  norm_num
+    TitsGroup.stabilizerChain_three_eq_bot]
+  -- The default simp set would first rewrite the base points inside the orbits to `0`, `64`
+  -- and `4`, after which the three orbit lengths no longer apply.
+  norm_num only [Finset.prod_range_succ, Finset.prod_range_zero,
+    TitsGroup.ncard_orbit_stabilizerChain_zero, TitsGroup.ncard_orbit_stabilizerChain_one,
+    TitsGroup.ncard_orbit_stabilizerChain_two]
 
 namespace TitsGroup
 
