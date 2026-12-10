@@ -387,10 +387,8 @@ private theorem evaluationTwist (I : S.couponSignature.Interpretation C)
     | false => exact BalancedCategory.twist.inv.naturality (eqToHom e)
     | true => exact BalancedCategory.twist.hom.naturality (eqToHom e)
   refine (I.ribbonEvaluation_map_twist positive p).trans ?_
-  exact (Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ eqToHom e.symm) hn).trans
-      ((Category.assoc _ _ _).trans
-        ((congrArg (_ ≫ ·) hc).trans (Category.comp_id _))))
+  rw [← Category.assoc, hn, Category.assoc, hc]
+  cases positive <;> exact Category.comp_id _
 
 private theorem map_twist_comp_wordComparison_hom
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
@@ -451,13 +449,12 @@ private theorem evaluatedColorBidualComparison
   have h0 : (DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation (RigidObject.of c) ≪≫
       RigidObject.evalIso (I.evaluationColor) (RigidObject.of c)).hom =
         (I.evaluationColor c).hom := by
-    have hm := congrArg Iso.hom
-      (DualitySignature.FreeRigid.mapWordIso_of I.ribbonEvaluation c)
-    have he := congrArg Iso.hom (RigidObject.evalIso_of (I.evaluationColor) c)
-    exact (Iso.trans_hom _ _).trans
-      ((congrArg₂ (· ≫ ·) hm he).trans
-        ((congrArg (· ≫ (I.evaluationColor c).hom) (Iso.refl_hom _)).trans
-          (Category.id_comp _)))
+    have e : DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation (RigidObject.of c) ≪≫
+        RigidObject.evalIso (I.evaluationColor) (RigidObject.of c) = I.evaluationColor c := by
+      rw [DualitySignature.FreeRigid.mapWordIso_of (S := S.toDualitySignature)
+        (F := I.ribbonEvaluation), RigidObject.evalIso_of]
+      exact Iso.refl_trans _
+    exact congrArg Iso.hom e
   have h2 : (DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation
       (RigidObject.of c).rightDual.rightDual ≪≫
         RigidObject.evalIso (I.evaluationColor) (RigidObject.of c).rightDual.rightDual).hom =
