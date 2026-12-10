@@ -30,8 +30,7 @@ the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` conver
 real majorant series `∑ (n + 1) ‖c (n + 1)‖ r ^ n` also converges for every radius `r ≥ 0` below
 the convergence radius. In a possibly noncommutative normed algebra,
 `FormalMultilinearSeries.derivSeries_ofScalars_apply` identifies each derivative-series term
-with the derivative of the corresponding power, and `FormalMultilinearSeries.ofScalars_radius_le`
-compares the scalar and algebra convergence radii. A real series summable on `[0, R)` remains
+with the derivative of the corresponding power. A real series summable on `[0, R)` remains
 summable inside `R` when multiplied by the index `n`
 (`TauCeti.summable_nat_mul_of_forall_lt`). It also computes the scalar series
 of `z ↦ f (z ^ m)` on a ball of radius at most `1` from that of `f`, in any normed algebra with
@@ -174,18 +173,6 @@ theorem derivSeries_ofScalars_apply {𝕜 A : Type*} [NontriviallyNormedField �
   simp_rw [changeOriginSeriesTerm_apply]
   rw [TauCeti.sum_piecewise_eq_sum_update_of_card_eq_succ (by rw [Fintype.card_fin]; omega)]
   simp
-
-/-- The convergence radius of a scalar power series does not decrease when interpreted in a
-normed algebra, even without `‖1‖ = 1`. -/
-theorem ofScalars_radius_le {𝕜 : Type*} [NontriviallyNormedField 𝕜] (A : Type*)
-    [NormedRing A] [NormedAlgebra 𝕜 A] (a : ℕ → 𝕜) :
-    (ofScalars 𝕜 a).radius ≤ (ofScalars A a).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-  obtain ⟨C, -, hC⟩ := (ofScalars 𝕜 a).norm_mul_pow_le_of_lt_radius hr
-  apply le_radius_of_eventually_le _ C
-  filter_upwards [Filter.eventually_gt_atTop 0] with n hn
-  exact (mul_le_mul_of_nonneg_right (ofScalars_norm_le A a n hn) (by positivity)).trans
-    (by simpa only [ofScalars_norm] using hC n)
 
 /-- Evaluating a term of the change-of-origin series of a scalar series at two constant vectors
 produces the corresponding binomial coefficient. -/
@@ -552,7 +539,8 @@ theorem summable_succ_mul_norm_mul_pow_of_lt_radius {𝕜 : Type*} [Nontrivially
   simp only [pow_succ]
   rw [mul_div_assoc, mul_div_cancel_right₀ _ (by exact_mod_cast hr0)]
 
-/-- The majorant series `∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, with the term `n = 0`. -/
+/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the majorant series
+`∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, indexed from `n = 0`, converges. -/
 theorem summable_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (a : ℕ → 𝕜) {r : ℝ≥0}
     (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :

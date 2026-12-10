@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Pow
+import TauCeti.RingTheory.PowerSeries.Radius
 
 /-!
 # Power series in a Banach algebra
@@ -95,7 +96,11 @@ theorem hasFDerivAt_tsum_smul_pow_of_lt_radius (a : ℕ → 𝕜) {x : 𝔸}
     (hx : (‖x‖₊ : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
     HasFDerivAt (fun y : 𝔸 ↦ ∑' k, a k • y ^ k)
       (∑' k, a k • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ k) x) x := by
-  have hxA := hx.trans_le (ofScalars_radius_le 𝔸 a)
+  -- The radius of the scalar series is at most that of the same series in `𝔸`.
+  have hrad := (PowerSeries.radius_eq_radius_ofScalars 𝕜 (PowerSeries.mk a)).symm.trans_le
+    (PowerSeries.radius_le_radius_ofScalars 𝔸 (PowerSeries.mk a))
+  simp only [PowerSeries.coeff_mk] at hrad
+  have hxA := hx.trans_le hrad
   have h := (ofScalars 𝔸 a).hasFDerivAt_sum hxA
   have hderiv : (ofScalars 𝔸 a).derivSeries.sum x =
       ∑' n, a (n + 1) • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ (n + 1)) x :=
