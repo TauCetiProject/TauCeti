@@ -166,7 +166,8 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
 
 /-- For a real matrix `X` and complex vectors `z = x + i y` and `w = u + i v`, the imaginary part
 of the sesquilinear expression `zᵀ X (conj w)` is `yᵀ X u - xᵀ X v`. -/
-theorem im_dotProduct_map_ofReal_mulVec_star [Fintype n] (X : Matrix n n ℝ) (z w : n → ℂ) :
+theorem im_dotProduct_map_ofReal_mulVec_star [Fintype m] [Fintype n] (X : Matrix m n ℝ)
+    (z : m → ℂ) (w : n → ℂ) :
     (z ⬝ᵥ (X.map ((↑) : ℝ → ℂ) *ᵥ star w)).im =
       (fun i ↦ (z i).im) ⬝ᵥ (X *ᵥ fun i ↦ (w i).re) -
         (fun i ↦ (z i).re) ⬝ᵥ (X *ᵥ fun i ↦ (w i).im) := by

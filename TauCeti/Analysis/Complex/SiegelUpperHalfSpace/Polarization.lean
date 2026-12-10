@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.SiegelPeriodMatrix
-public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Morphism
 public import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.Hermitian
 public import TauCeti.Geometry.Hodge.WeightOne.Standard
 public import TauCeti.Geometry.Symplectic.Transport
@@ -23,9 +22,9 @@ fixed lattice `ℤ^{2g}` (`TauCeti.Hodge.StandardWeightOne.Lattice (Fin g)`) wit
 structure of that fibre and shows that the standard unimodular alternating form is a principal
 Riemann form for it, for every `Ω ∈ H_g`.
 
-Since `Im Ω` is invertible, the real extension of `Π_Ω` is a real-linear isomorphism
-`ℝ ⊗ ℤ^{2g} ≅ ℂ^g` (`TauCeti.SiegelUpperHalfSpace.periodEquiv`); transporting multiplication by
-`i` along it gives the complex structure `J_Ω`
+Since `Im Ω` is invertible, the real extension of `Π_Ω` (`TauCeti.siegelRealPeriodMap`) is a
+real-linear isomorphism `ℝ ⊗ ℤ^{2g} ≅ ℂ^g` (`TauCeti.SiegelUpperHalfSpace.periodEquiv`);
+transporting multiplication by `i` along it gives the complex structure `J_Ω`
 (`TauCeti.SiegelUpperHalfSpace.almostComplexStructure`). The Riemann form is
 `E(x, y) = ∑ᵢ (x_{a,i} y_{b,i} - x_{b,i} y_{a,i})`, so that `E(Ω eᵢ, eⱼ) = δᵢⱼ` and `E` vanishes on
 `ℤ^g` and on `Ω ℤ^g`. It is the negative `-Q` of the standard symplectic form
@@ -42,8 +41,6 @@ preserves the polarization.
 
 ## Main declarations
 
-* `TauCeti.siegelRealPeriodMap`: the real-linear period map `ℝ^{2g} → ℂ^g`, `v ↦ Π_Ω v`.
-* `TauCeti.bijective_siegelRealPeriodMap`: it is bijective when `Im Ω` is invertible.
 * `TauCeti.SiegelUpperHalfSpace.periodEquiv`: the real period isomorphism of the fibre over
   `Ω ∈ H_g`.
 * `TauCeti.SiegelUpperHalfSpace.almostComplexStructure`: the complex structure `J_Ω` on
@@ -79,64 +76,6 @@ open scoped TensorProduct ComplexOrder
 namespace TauCeti
 
 variable {g : ℕ}
-
-/-! ### The real period map -/
-
-/-- The **real period map** `ℝ^{2g} → ℂ^g`, `(a, b) ↦ Ω a + b`: the real-linear extension of the
-period map `Π_Ω` of `TauCeti.siegelPeriodMatrix`. -/
-noncomputable def siegelRealPeriodMap (Ω : Matrix (Fin g) (Fin g) ℂ) :
-    (Fin g ⊕ Fin g → ℝ) →ₗ[ℝ] (Fin g → ℂ) :=
-  (siegelPeriodMatrix Ω).mulVecLin.restrictScalars ℝ ∘ₗ
-    Complex.ofRealCLM.toLinearMap.compLeft (Fin g ⊕ Fin g)
-
-/-- The real period map is the period matrix applied to the complexified vector. -/
-theorem siegelRealPeriodMap_apply (Ω : Matrix (Fin g) (Fin g) ℂ) (v : Fin g ⊕ Fin g → ℝ) :
-    siegelRealPeriodMap Ω v = siegelPeriodMatrix Ω *ᵥ fun i ↦ (v i : ℂ) :=
-  (rfl)
-
-/-- The real period map sends `(a, b)` to `Ω a + b`. -/
-theorem siegelRealPeriodMap_apply_eq (Ω : Matrix (Fin g) (Fin g) ℂ) (v : Fin g ⊕ Fin g → ℝ) :
-    siegelRealPeriodMap Ω v =
-      (Ω *ᵥ fun i ↦ (v (.inl i) : ℂ)) + fun i ↦ (v (.inr i) : ℂ) := by
-  rw [siegelRealPeriodMap_apply, ← siegelPeriodMatrix_mulVec_sumElim]
-  congr 1
-  ext (i | i) <;> rfl
-
-/-- The real part of `Π_Ω (a, b)` is `(Re Ω) a + b`. -/
-theorem re_siegelRealPeriodMap_apply (Ω : Matrix (Fin g) (Fin g) ℂ) (v : Fin g ⊕ Fin g → ℝ)
-    (i : Fin g) :
-    (siegelRealPeriodMap Ω v i).re =
-      ((Ω.map Complex.re) *ᵥ (v ∘ Sum.inl)) i + v (.inr i) := by
-  simp [siegelRealPeriodMap_apply_eq, mulVec, dotProduct, Complex.re_sum]
-
-/-- The imaginary part of `Π_Ω (a, b)` is `(Im Ω) a`. -/
-theorem im_siegelRealPeriodMap_apply (Ω : Matrix (Fin g) (Fin g) ℂ) (v : Fin g ⊕ Fin g → ℝ)
-    (i : Fin g) :
-    (siegelRealPeriodMap Ω v i).im = ((Ω.map Complex.im) *ᵥ (v ∘ Sum.inl)) i := by
-  simp [siegelRealPeriodMap_apply_eq, mulVec, dotProduct, Complex.im_sum]
-
-/-- **The real period map is injective when `Im Ω` is invertible**: the imaginary part of
-`Ω a + b` is `(Im Ω) a`, which determines `a`, and then the real part determines `b`. -/
-theorem injective_siegelRealPeriodMap {Ω : Matrix (Fin g) (Fin g) ℂ}
-    (hΩ : (Ω.map Complex.im).det ≠ 0) : Function.Injective (siegelRealPeriodMap Ω) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro v hv
-  have ha : v ∘ Sum.inl = 0 := eq_zero_of_mulVec_eq_zero hΩ <| funext fun i ↦ by
-    rw [← im_siegelRealPeriodMap_apply, hv, Pi.zero_apply, Complex.zero_im, Pi.zero_apply]
-  ext (i | i)
-  · exact congrFun ha i
-  · have h := (re_siegelRealPeriodMap_apply Ω v i).symm.trans (congrArg (fun z ↦ (z i).re) hv)
-    simpa [ha] using h
-
-/-- **The real period map is bijective when `Im Ω` is invertible**: it is an injective real-linear
-map between spaces of the same real dimension `2g`. -/
-theorem bijective_siegelRealPeriodMap {Ω : Matrix (Fin g) (Fin g) ℂ}
-    (hΩ : (Ω.map Complex.im).det ≠ 0) : Function.Bijective (siegelRealPeriodMap Ω) := by
-  refine ⟨injective_siegelRealPeriodMap hΩ, ?_⟩
-  refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp
-    (injective_siegelRealPeriodMap hΩ)
-  simp [Module.finrank_pi_fintype, Complex.finrank_real_complex]
-  ring
 
 namespace SiegelUpperHalfSpace
 
