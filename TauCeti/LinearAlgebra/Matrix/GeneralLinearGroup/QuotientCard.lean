@@ -14,12 +14,14 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 /-!
 # General linear group orders at a thickened modulus
 
-Over a Dedekind domain, if `J ≤ √I` and `R ⧸ (I * J)` is finite, then passing from the modulus
-`J` to `I * J` multiplies the order of the residue general linear group by `absNorm(I) ^ n²`
-(`Matrix.natCard_GL_quotient_mul_of_le_radical`). For a modulus `I ^ a * Q` with finite quotient
-and `0 < a`, raising the exponent of `I` by `b` therefore multiplies it by `absNorm(I) ^ (b n²)`
-(`Matrix.natCard_GL_quotient_pow_add_mul`). The formula compares the two residue general linear
-group orders with `Q` held fixed, even when `I` and `Q` share prime factors.
+Over a Dedekind domain, if `J ≤ √I` and the modulus `I * J` is nonzero with finite quotient
+(`absNorm (I * J) ≠ 0`), then passing from the modulus `J` to `I * J` multiplies the order of
+the residue general linear group by `absNorm(I) ^ n²`
+(`Matrix.natCard_GL_quotient_mul_of_le_radical`). For a nonzero modulus `I ^ a * Q` with finite
+quotient and `0 < a`, raising the exponent of `I` by `b` therefore multiplies it by
+`absNorm(I) ^ (b n²)` (`Matrix.natCard_GL_quotient_pow_add_mul`). The formula compares the two
+residue general linear group orders with `Q` held fixed, even when `I` and `Q` share prime
+factors.
 
 ## Provenance
 
@@ -33,10 +35,11 @@ namespace Matrix
 
 open Ideal
 
-/-- **Thickening a modulus inside the radical.** If `J ≤ √I` and `R ⧸ (I * J)` is finite, then
-passing from the modulus `J` to `I * J` multiplies the residue general linear group order by
-`absNorm(I) ^ n²`. The reduction `R ⧸ (I * J) → R ⧸ J` is local because its kernel is nilpotent,
-and `I` and `J` need not be comaximal. -/
+/-- **Thickening a modulus inside the radical.** If `J ≤ √I` and the modulus `I * J` is nonzero
+with finite quotient (`absNorm (I * J) ≠ 0`), then passing from the modulus `J` to `I * J`
+multiplies the residue general linear group order by `absNorm(I) ^ n²`. Here `I` and `J` need
+not be comaximal: for instance `#GL_n(R ⧸ 𝔭 ^ (k + 1)) = absNorm(𝔭) ^ n² · #GL_n(R ⧸ 𝔭 ^ k)`
+for `k ≥ 1`. -/
 theorem natCard_GL_quotient_mul_of_le_radical {R : Type*} [CommRing R] [IsDedekindDomain R]
     {I J : Ideal R} (hIJ : J ≤ I.radical) (h : (I * J).absNorm ≠ 0)
     (n : Type*) [Fintype n] [DecidableEq n] :
@@ -72,7 +75,8 @@ theorem natCard_GL_quotient_mul_of_le_radical {R : Type*} [CommRing R] [IsDedeki
   rw [natCard_GL_eq_natCard_ker_pow_mul (Ideal.Quotient.factor hle)
     (Ideal.Quotient.factor_surjective hle), hker, pow_two]
 
-/-- Raising the exponent of the factor `I` of a modulus `I ^ a * Q` with finite quotient from
+/-- Raising the exponent of the factor `I` of a nonzero modulus `I ^ a * Q` with finite quotient
+(`absNorm (I ^ a * Q) ≠ 0`) from
 `a > 0` to `a + b` multiplies the residue general linear group order by `absNorm(I) ^ (b n²)`:
 the case `I ^ b` of `natCard_GL_quotient_mul_of_le_radical`. -/
 theorem natCard_GL_quotient_pow_add_mul {R : Type*} [CommRing R] [IsDedekindDomain R]
