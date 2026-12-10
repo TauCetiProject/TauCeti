@@ -105,6 +105,13 @@ theorem botOrdinal_obj_eq (p : plus ⟶ minus) :
   conv_lhs => rw [← hp]
   exact botOrdinal_obj_loopPow_comp_f _
 
+/-- A path from plus to minus of length `2 * n + 1` represents the bottom ordinal `[n]`. -/
+theorem botOrdinal_obj_eq_of_length {p : plus ⟶ minus} {n : ℕ}
+    (h : p.length = 2 * n + 1) : botOrdinal.obj p = BotPreserving.mk n := by
+  rw [botOrdinal_obj_eq, h]
+  congr 1
+  omega
+
 /-- Interpreting the alternating path indexed by an ordinal recovers that ordinal. -/
 theorem botOrdinal_obj_loopPow_comp_f_obj (X : BotPreserving) :
     botOrdinal.obj ((f ≫ g).loopPow X.obj.len ≫ f) = X := by
@@ -128,6 +135,11 @@ theorem loopPow_comp_f_botOrdinal_obj (p : plus ⟶ minus) :
     (f ≫ g).loopPow (botOrdinal.obj p).obj.len ≫ f = p := by
   apply botOrdinal_obj_bijective.injective
   exact botOrdinal_obj_loopPow_comp_f_obj _
+
+/-- Every path from plus to minus starts with `f` followed by negative loops. -/
+theorem eq_f_comp_gf_loopPow (p : plus ⟶ minus) :
+    p = f ≫ (g ≫ f).loopPow (botOrdinal.obj p).obj.len := by
+  rw [f_comp_gf_loopPow, loopPow_comp_f_botOrdinal_obj]
 
 /-- Whiskering a positive cell by `f` freely adjoins a bottom vertex to its ordinal map. -/
 theorem botOrdinal_map_whiskerRight_f {p q : plus ⟶ plus} (α : p ⟶ q) :
@@ -261,6 +273,38 @@ private theorem botOrdinal_map_whiskerRight_heq
     exact congr_arg_heq (fun s ↦ α ▷ s) hr
   have hmap := plusOrdinal.map_heq (by rw [Strict.assoc, hr]) (by rw [Strict.assoc, hr]) hassoc
   exact hg.symm.trans (hmap.trans hplus)
+
+/-- The source boundary of a doubly whiskered unit under `botOrdinal`. -/
+theorem botOrdinal_obj_unit_whiskered_src (a b : ℕ) :
+    botOrdinal.obj (((f ≫ g).loopPow a ≫ 𝟙 plus) ≫ ((f ≫ g).loopPow b ≫ f)) =
+      BotPreserving.mk (a + b) := by
+  apply botOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_f, length_fg_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered unit under `botOrdinal`. -/
+theorem botOrdinal_obj_unit_whiskered_tgt (a b : ℕ) :
+    botOrdinal.obj (((f ≫ g).loopPow a ≫ (f ≫ g)) ≫ ((f ≫ g).loopPow b ≫ f)) =
+      BotPreserving.mk (a + b + 1) := by
+  apply botOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_fg_loopPow]
+  omega
+
+/-- The source boundary of a doubly whiskered counit under `botOrdinal`. -/
+theorem botOrdinal_obj_counit_whiskered_src (a b : ℕ) :
+    botOrdinal.obj ((((f ≫ g).loopPow a ≫ f) ≫ (g ≫ f)) ≫ (g ≫ f).loopPow b) =
+      BotPreserving.mk (a + b + 1) := by
+  apply botOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_fg_loopPow, length_gf_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered counit under `botOrdinal`. -/
+theorem botOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
+    botOrdinal.obj ((((f ≫ g).loopPow a ≫ f) ≫ 𝟙 minus) ≫ (g ≫ f).loopPow b) =
+      BotPreserving.mk (a + b) := by
+  apply botOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_f, length_fg_loopPow, length_gf_loopPow]
+  omega
 
 /-- Any doubly whiskered generating unit into `plus ⟶ minus` acts under `botOrdinal`
 as the corresponding bottom-preserving coface map. -/
