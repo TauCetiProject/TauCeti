@@ -41,16 +41,6 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
 
-/-- At each infinite place, the complex matrix of an adelic unitary matrix of positive size has
-operator norm at least one, regardless of the signs of its form. -/
-theorem adelicUnitaryGroup.one_le_norm_archMatrixAt [Nonempty ι] (w : InfinitePlace E)
-    (g : adelicUnitaryGroup E s) : 1 ≤ ‖adelicUnitaryGroup.archMatrixAt w g‖ := by
-  rw [adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart]
-  refine one_le_norm_val_of_mem_unitaryGroupOf ?_ (infiniteAdelicUnitaryGroup.proj s w _).property
-  rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
-  intro i
-  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h, Unitary.mem_iff]
-
 namespace FramedHermitianSpace
 
 variable (V : FramedHermitianSpace E s)
