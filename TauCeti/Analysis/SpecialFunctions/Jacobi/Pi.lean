@@ -29,8 +29,8 @@ mass of the weight. Thus the construction includes coordinates with `α i + β i
 
 ## Main statements
 
-* `Polynomial.exists_hilbertBasis_pi_jacobiMeasure`: the product Jacobi polynomial basis.
-* `Polynomial.exists_hilbertBasis_pi_jacobiFunction`: the product Jacobi function basis.
+* `TauCeti.exists_hilbertBasis_pi_jacobiMeasure`: the product Jacobi polynomial basis.
+* `TauCeti.exists_hilbertBasis_pi_jacobiFunction`: the product Jacobi function basis.
 
 ## References
 
@@ -41,9 +41,9 @@ mass of the weight. Thus the construction includes coordinates with `α i + β i
 
 public section
 
-open MeasureTheory Set Real TauCeti
+open MeasureTheory Set Real Polynomial
 
-namespace Polynomial
+namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] {α β : ι → ℝ}
 
@@ -72,4 +72,4 @@ theorem exists_hilbertBasis_pi_jacobiFunction (hα : ∀ i, -1 < α i) (hβ : �
   choose b hb using fun i => exists_hilbertBasis_jacobiFunction (𝕜 := 𝕜) (hα i) (hβ i)
   exact ⟨piHilbertBasis b, fun k => coeFn_piHilbertBasis_of_ae_eq b fun i => hb i (k i)⟩
 
-end Polynomial
+end TauCeti
