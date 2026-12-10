@@ -224,8 +224,8 @@ theorem symmetricBregmanDist_self_left (p : StrongDual ℝ U) (u u₀ : U) :
 /-- The symmetric Bregman distance is symmetric under exchanging the two pairs. -/
 theorem symmetricBregmanDist_comm (p p₀ : StrongDual ℝ U) (u u₀ : U) :
     symmetricBregmanDist p p₀ u u₀ = symmetricBregmanDist p₀ p u₀ u := by
-  rw [symmetricBregmanDist_def, symmetricBregmanDist_def, ← neg_sub p₀ p, ← neg_sub u₀ u,
-    map_neg, neg_apply, neg_neg]
+  simp only [symmetricBregmanDist_def, sub_apply, map_sub]
+  ring
 
 variable {J : U → EReal} {p p₀ : StrongDual ℝ U} {u u₀ : U}
 

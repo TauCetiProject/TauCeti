@@ -63,19 +63,23 @@ theorem le_of_mem_subdifferential_adjointFunctional {ud : U} {v : V}
     (hsrc : adjointFunctional K v ∈ subdifferential (topDualPairing ℝ U).flip J ud) {u : U}
     (hu : K u = K ud) : J ud ≤ J u := by
   have h := add_le_of_mem_subdifferential _ hsrc u
-  rwa [LinearMap.flip_apply, topDualPairing_apply, adjointFunctional_apply, map_sub, hu,
-    sub_self, inner_zero_right, EReal.coe_zero, add_zero] at h
+  simpa [map_sub, hu] using h
 
 /-- **Optimality condition of variational regularization**: at a minimizer `u_α` of
-`½ ‖K u - fᵟ‖² + α J u` with `J` convex and never `⊥`, `α > 0` and `J u_α` finite,
+`½ ‖K u - fᵟ‖² + α J u` with `J` convex and never `⊥`, `α > 0` and `J` finite somewhere,
 `K* (fᵟ - K u_α) / α ∈ ∂J(u_α)`. -/
 theorem mem_subdifferential_of_isMinOn
     (hJ : Convex ℝ {p : U × ℝ | J p.1 ≤ p.2}) (hbot : ∀ u, J u ≠ ⊥) {α : ℝ} (hα : 0 < α)
-    {fδ : V} {uα : U} (htop : J uα ≠ ⊤)
+    {fδ : V} {uα ud : U} (htop : J ud ≠ ⊤)
     (hmin : ∀ u, ((‖K uα - fδ‖ ^ 2 / 2 : ℝ) : EReal) + (α : EReal) * J uα ≤
       ((‖K u - fδ‖ ^ 2 / 2 : ℝ) : EReal) + (α : EReal) * J u) :
     adjointFunctional K (α⁻¹ • (fδ - K uα)) ∈
       subdifferential (topDualPairing ℝ U).flip J uα := by
+  have htop : J uα ≠ ⊤ := by
+    apply EReal.ne_top_of_coe_mul_ne_top hα
+    apply (EReal.add_ne_top_iff_ne_top_right (EReal.coe_ne_bot _) (EReal.coe_ne_top _)).mp
+    exact ne_top_of_le_ne_top
+      (EReal.add_ne_top (EReal.coe_ne_top _) (by simp [EReal.mul_ne_top, hα.le, htop])) (hmin ud)
   rw [mem_subdifferential_iff_forall_toReal_add_le _ hbot htop]
   intro u hu
   set a := (J uα).toReal
@@ -103,10 +107,10 @@ theorem mem_subdifferential_of_isMinOn
     exact le_of_mul_le_mul_left h2 ht
   have h : 0 ≤ c + α * (b - a) :=
     le_of_forall_mem_Ioc_mul_le (C := q) one_pos fun t ht ↦ key t ht.1 ht.2
-  rw [LinearMap.flip_apply, topDualPairing_apply, adjointFunctional_apply, inner_smul_left,
-    ← neg_sub (K uα) fδ, inner_neg_left, RCLike.conj_to_real, ← hc]
   have h' : 0 ≤ α⁻¹ * (c + α * (b - a)) := mul_nonneg (inv_nonneg.mpr hα.le) h
   rw [mul_add, inv_mul_cancel_left₀ hα.ne'] at h'
+  simp [hc, map_sub, inner_sub_left, inner_sub_right] at h'
+  simp [inner_smul_left, inner_sub_left]
   linarith
 
 /-- The algebraic identity behind the Bregman error estimate: with `r = K u_α - fᵟ` and
@@ -164,15 +168,8 @@ theorem symmetricBregmanDist_add_le
       (α = δ / ‖v‖ → D ≤ ‖v‖ * δ) := by
   intro D
   have hbot := apply_ne_bot_of_mem_subdifferential _ hsrc
-  have htop : J uα ≠ ⊤ := fun h ↦ by
-    have hm := hmin ud
-    rw [← EReal.coe_toReal (ne_top_of_mem_subdifferential _ hsrc) (hbot ud)] at hm
-    simp only [h, EReal.mul_top_of_pos (EReal.coe_pos.mpr hα),
-      EReal.add_top_of_ne_bot (EReal.coe_ne_bot _), top_le_iff] at hm
-    norm_cast at hm
-    exact EReal.coe_ne_top _ hm
-  have hD : 0 ≤ D :=
-    symmetricBregmanDist_nonneg hsrc (mem_subdifferential_of_isMinOn K hJ hbot hα htop hmin)
+  have hD : 0 ≤ D := symmetricBregmanDist_nonneg hsrc
+    (mem_subdifferential_of_isMinOn K hJ hbot hα (ne_top_of_mem_subdifferential _ hsrc) hmin)
   have hle : D + ‖K uα - fδ‖ ^ 2 / (2 * α) ≤ δ ^ 2 / (2 * α) + α / 2 * ‖v‖ ^ 2 :=
     symmetricBregmanDist_adjointFunctional_add_le K hα hfδ
   refine ⟨hD, hle, fun hαδ ↦ ?_⟩
