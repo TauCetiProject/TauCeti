@@ -22,12 +22,17 @@ In particular, for a regular prime `p`, an element not divisible by `p` is alrea
 becomes a unit after inverting `p`, allowing invertibility off a regular prime divisor to descend
 to the original ring.
 
+A prime element becomes a unit in the localization away from any element `x` exactly when it
+divides `x`.
+
 ## Main results
 
 * `Prime.isUnit_of_isUnit_away_of_not_dvd`: inverting a regular prime only turns its multiples into
   new units.
 * `IsLocalization.Away.isUnit_iff_exists_mul_pow_eq_finsetProd`: unit criterion in a localization
   away from a regular element associated to a finite product of primes.
+* `IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime`: a prime becomes a unit in the
+  localization away from `x` exactly when it divides `x`.
 * `IsLocalization.Away.exists_unit_mul_zpow_of_prime` and
   `IsLocalization.Away.isUnit_iff_exists_unit_mul_zpow_of_prime`: the units of a localization away
   from a regular prime `p` are the `u * p ^ k` with `u ∈ Rˣ` and `k ∈ ℤ`.
@@ -81,5 +86,11 @@ theorem isUnit_iff_exists_unit_mul_zpow_of_prime (p : R) [IsLocalization.Away p 
       x = algebraMap R S u * ((algebraMap_isUnit (S := S) p).unit ^ k : Sˣ) :=
   Submonoid.LocalizationMap.AwayMap.isUnit_iff_exists_unit_mul_zpow_of_prime
     (IsLocalization.toLocalizationMap (Submonoid.powers p) S) hp hreg
+
+/-- In a localization away from `x`, a prime `p` becomes a unit exactly when it divides `x`. -/
+theorem algebraMap_isUnit_iff_dvd_of_prime (x : R) [IsLocalization.Away x S] {p : R}
+    (hp : Prime p) : IsUnit (algebraMap R S p) ↔ p ∣ x := by
+  rw [algebraMap_isUnit_iff x]
+  exact ⟨fun ⟨_, h⟩ ↦ hp.dvd_of_dvd_pow h, fun h ↦ ⟨1, by rwa [pow_one]⟩⟩
 
 end IsLocalization.Away

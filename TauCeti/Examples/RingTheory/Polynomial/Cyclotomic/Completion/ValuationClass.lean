@@ -12,12 +12,12 @@ import Mathlib.Tactic.Simproc.Factors
 /-!
 # Valuation classes of orders and the completion over `ℤ[1/Δ]`
 
-The primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`: none for `Δ = 1`, and `2` but not
-`5` for `Δ = 6`. For `Δ = 1` there is a single valuation tuple, its class is the set of all positive
-orders, and its idempotent is `1`. For `Δ = 6` the class of the zero tuple is the set of orders
-prime to `6`: it contains `5` but neither `2` nor `3`, so it tests both the `2`-adic and the
-`3`-adic valuation. `Δ = 12` has the same prime factors as `6` and the same class of the zero
-tuple.
+For `Δ ≠ 0` the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`: no prime is a unit of
+`ℤ[1/1]`, while `2` is a unit of `ℤ[1/6]` and `5` is not. For `Δ = 1` there is a single valuation
+tuple, its class is the set of all positive orders, and its idempotent is `1`. For `Δ = 6` the
+class of the zero tuple is the set of orders prime to `6`: it contains `5` but neither `2` nor `3`,
+so it tests both the `2`-adic and the `3`-adic valuation. `ℤ[1/12]` inverts the same primes as
+`ℤ[1/6]`, and `Δ = 12` has the same class of the zero tuple as `Δ = 6`.
 
 Over `ℤ[1/6]` the decomposition `ℤ[1/6][q]^{n > 0} ≃ ∏ a, ℤ[1/6][q]^{S_a}` keeps `q`, `q ^ 2` and
 `1 - q` in every class. The idempotent `e_a` restricts to `1` on its own class and to `0` on every
@@ -42,10 +42,18 @@ theorem isUnit_six : IsUnit ((6 : ℕ) : Localization.Away (6 : ℤ)) := by
 theorem isDomain_six : IsDomain (Localization.Away (6 : ℤ)) :=
   IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors (by norm_num))
 
-/-- The primes inverted in `ℤ[1/Δ]`: none for `Δ = 1`, and `2` but not `5` for `Δ = 6`. -/
-example : Nat.primeFactors 1 = ∅ ∧ 2 ∈ Nat.primeFactors 6 ∧ 5 ∉ Nat.primeFactors 6 :=
-  ⟨Nat.primeFactors_one, Nat.mem_primeFactors.2 ⟨Nat.prime_two, by norm_num, by norm_num⟩,
-    fun h ↦ absurd (Nat.dvd_of_mem_primeFactors h) (by decide)⟩
+/-- The primes inverted in `ℤ[1/Δ]`: no prime is a unit of `ℤ[1/1]`, while `2` is a unit of
+`ℤ[1/6]` and `5` is not. -/
+example : (∀ p : ℕ, p.Prime → ¬IsUnit (p : Localization.Away (1 : ℤ))) ∧
+    IsUnit ((2 : ℕ) : Localization.Away (6 : ℤ)) ∧
+      ¬IsUnit ((5 : ℕ) : Localization.Away (6 : ℤ)) := by
+  refine ⟨fun p hp h ↦ ?_, ?_, fun h ↦ ?_⟩
+  · simpa using (isUnit_natCast_localizationAway_iff (Δ := 1) one_ne_zero hp).1 h
+  · exact (isUnit_natCast_localizationAway_iff (Δ := 6) (by norm_num) Nat.prime_two).2
+      (Nat.mem_primeFactors.2 ⟨Nat.prime_two, by norm_num, by norm_num⟩)
+  · exact absurd (Nat.dvd_of_mem_primeFactors
+      ((isUnit_natCast_localizationAway_iff (Δ := 6) (by norm_num) (by norm_num)).1 h))
+      (by decide)
 
 /-- For `Δ = 1` there is a single valuation tuple, and its class is the set of all positive
 orders. -/
@@ -71,12 +79,19 @@ example : 5 ∈ valuationOrders 6 0 ∧ 2 ∉ valuationOrders 6 0 ∧ 3 ∉ valu
   simp only [mem_valuationOrders_zero (by norm_num : (6 : ℕ) ≠ 0)]
   decide
 
-/-- `Δ = 12` has the same inverted primes and the same class of the zero tuple as `Δ = 6`. -/
+/-- `ℤ[1/12]` inverts the same primes as `ℤ[1/6]`, and `Δ = 12` has the same class of the zero
+tuple as `Δ = 6`. -/
 example :
-    Nat.primeFactors 12 = Nat.primeFactors 6 ∧ valuationOrders 12 0 = valuationOrders 6 0 := by
-  refine ⟨?_, Set.ext fun n ↦ ?_⟩
-  · simp only [← Nat.toFinset_factors, Nat.primeFactorsList_ofNat]
+    {p : ℕ | p.Prime ∧ IsUnit (p : Localization.Away (12 : ℤ))} =
+        {p : ℕ | p.Prime ∧ IsUnit (p : Localization.Away (6 : ℤ))} ∧
+      valuationOrders 12 0 = valuationOrders 6 0 := by
+  have h : Nat.primeFactors 12 = Nat.primeFactors 6 := by
+    simp only [← Nat.toFinset_factors, Nat.primeFactorsList_ofNat]
     decide
+  refine ⟨Set.ext fun p ↦ and_congr_right fun hp ↦ ?_, Set.ext fun n ↦ ?_⟩
+  · have h12 := isUnit_natCast_localizationAway_iff (Δ := 12) (by norm_num) hp
+    rw [h] at h12
+    exact h12.trans (isUnit_natCast_localizationAway_iff (Δ := 6) (by norm_num) hp).symm
   · rw [mem_valuationOrders_zero (Δ := 12) (by norm_num),
       mem_valuationOrders_zero (Δ := 6) (by norm_num)]
     -- `6 ∣ 12 ∣ 6 ^ 2`, so an order is prime to `12` exactly when it is prime to `6`.
