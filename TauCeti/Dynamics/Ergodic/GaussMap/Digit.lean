@@ -33,12 +33,13 @@ positive.
 * `Real.gaussDigit_gaussMap`: digit `n` of `T x` is digit `n + 1` of `x`.
 * `Real.measurable_gaussDigit`: each digit is a measurable function of `x`.
 * `Real.gaussDigit_pos_iff`: digit `n` of `x` is positive if and only if `T^[n] x ∈ (0, 1]`.
-* `Real.of_partDens_get?_eq_ite_gaussDigit`: for each real `v`, the partial denominator `n` of
+* `Real.partDens_get?_eq_ite_gaussDigit`: for each real `v`, the partial denominator `n` of
   `GenContFract.of v` is `none` if the digit `n` of `Int.fract v` is `0`, and is `some` of this
   digit otherwise.
-* `Real.of_partDens_get?_eq_some_gaussDigit_fract`, `Real.of_partDens_get?_eq_some_gaussDigit`:
-  before the continued fraction of `v` terminates, its partial denominator `n` is `some` of the
-  digit `n` of `Int.fract v`, and of `v` itself for `v ∈ [0, 1)`.
+* `Real.partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt`,
+  `Real.partDens_get?_eq_some_gaussDigit_of_not_terminatedAt`: before the continued fraction
+  of `v` terminates, its partial denominator `n` is `some` of the digit `n` of `Int.fract v`,
+  and of `v` itself for `v ∈ [0, 1)`.
 * `Irrational.partDens_get?_eq_some_gaussDigit_fract`: for each irrational `v`, the partial
   denominator `n` of `GenContFract.of v` is `some` of the digit `n` of `Int.fract v`.
 * `Irrational.partDens_get?_eq_some_gaussDigit`: for an irrational `x ∈ [0, 1]`, the partial
@@ -95,7 +96,7 @@ theorem gaussDigit_pos_iff (x : ℝ) (n : ℕ) :
 digit `n` of `Int.fract v` is `0`, and is `some` of this digit otherwise. The proof adapts the
 proof of `GenContFract.of_partDens_get?_eq_tail_euclidQuotients` and uses the same recurrence
 `GenContFract.of_partDens_get?_succ`. -/
-theorem of_partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
+theorem partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
     (of v).partDens.get? n =
       if gaussDigit (Int.fract v) n = 0 then none else some (gaussDigit (Int.fract v) n : ℝ) := by
   induction n generalizing v with
@@ -117,29 +118,31 @@ theorem of_partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
 
 /-- If the continued fraction of `v` has not terminated at `n`, its partial denominator `n` is
 `some` of the digit `n` of `Int.fract v`. -/
-theorem of_partDens_get?_eq_some_gaussDigit_fract {v : ℝ} {n : ℕ}
+theorem partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt {v : ℝ} {n : ℕ}
     (h : ¬ (of v).TerminatedAt n) :
     (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
-  have hn := of_partDens_get?_eq_ite_gaussDigit v n
+  have hn := partDens_get?_eq_ite_gaussDigit v n
   split_ifs at hn
   · exact absurd (GenContFract.terminatedAt_iff_partDen_none.2 hn) h
   · exact hn
 
 /-- For `x ∈ [0, 1)`, if the continued fraction of `x` has not terminated at `n`, its partial
 denominator `n` is `some` of the digit `n` of `x`. -/
-theorem of_partDens_get?_eq_some_gaussDigit {x : ℝ} {n : ℕ} (hx : x ∈ Set.Ico (0 : ℝ) 1)
-    (h : ¬ (of x).TerminatedAt n) : (of x).partDens.get? n = some (gaussDigit x n : ℝ) := by
-  rw [of_partDens_get?_eq_some_gaussDigit_fract h, Int.fract_eq_self.2 hx]
+theorem partDens_get?_eq_some_gaussDigit_of_not_terminatedAt {x : ℝ} {n : ℕ}
+    (hx : x ∈ Set.Ico (0 : ℝ) 1) (h : ¬ (of x).TerminatedAt n) :
+    (of x).partDens.get? n = some (gaussDigit x n : ℝ) := by
+  rw [partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt h, Int.fract_eq_self.2 hx]
 
 end Real
 
 open Real
 
 /-- For an irrational `v`, the partial denominator `n` of `GenContFract.of v` is `some` of the
-digit `n` of `Int.fract v`. -/
+digit `n` of `Int.fract v`. It is a case of `Real.partDens_get?_eq_ite_gaussDigit`, whose proof
+adapts the proof of `GenContFract.of_partDens_get?_eq_tail_euclidQuotients`. -/
 theorem Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
     (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) :=
-  of_partDens_get?_eq_some_gaussDigit_fract fun h => by
+  partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt fun h => by
     obtain ⟨q, rfl⟩ := (GenContFract.terminates_iff_rat v).1 ⟨n, h⟩
     exact q.not_irrational hv
 
