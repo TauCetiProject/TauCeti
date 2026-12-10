@@ -59,6 +59,8 @@ infinite measure space with an unbounded past.
 * `TauCeti.eLpNorm_biSup_withDensity_le`, `TauCeti.eLorentzNorm_biSup_withDensity_le_eLpNorm`,
   `TauCeti.eLorentzNorm_biSup_withDensity_le`, `TauCeti.eLpNorm_top_biSup_withDensity_le`: the
   weighted strong, weak-type, weak-to-weak and `L∞` Doob inequalities.
+* `TauCeti.eLpNorm_biSup_condLExp_le`: Doob's inequality in `Lᵖ` for the conditional expectations
+  of a nonnegative function.
 * `TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_withDensity_le` and its weak-type, weak-to-weak
   and `L∞` companions: the same for Banach-valued martingales on a cover, with the weight lifted to
   its conditional expectations.
@@ -339,6 +341,36 @@ theorem eLpNorm_top_biSup_withDensity_le [Countable ι] [SigmaFiniteFiltration �
   eLpNorm_top_le_of_forall_tsub_mul_measure_lt_le (measurable_biSup_le hu).aemeasurable
     (tsub_mul_withDensity_lt_iSup_le hu hsub hv hw)
 
+/-- For the unit weight, the lifted weight is one. -/
+private theorem withDensity_biSup_condLExp_one [SigmaFiniteFiltration μ ℱ] :
+    μ.withDensity (fun ω ↦ ⨆ j ≤ n, μ⁻[(1 : Ω → ℝ≥0∞) | ℱ j] ω) = μ := by
+  have h : (fun ω ↦ ⨆ j ≤ n, μ⁻[(1 : Ω → ℝ≥0∞) | ℱ j] ω) = 1 := by
+    funext ω
+    simp_rw [condLExp_one (ℱ.le _) μ, Pi.one_apply]
+    exact le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le n le_rfl le_rfl)
+  rw [h, withDensity_one]
+
+/-- **Doob's inequality for conditional expectations of a nonnegative function.** For `1 < p < ∞`
+and an a.e. measurable function `w` with values in `[0, ∞]`, the running supremum up to `n` of its
+conditional expectations `μ⁻[w | ℱ j]` has `Lᵖ` seminorm at most `p / (p - 1)` times that of `w`,
+on a σ-finite filtration. -/
+theorem eLpNorm_biSup_condLExp_le [Countable ι] [SigmaFiniteFiltration μ ℱ] {w : Ω → ℝ≥0∞}
+    (hw : AEMeasurable w μ) {p : ℝ} (hp : 1 < p) :
+    eLpNorm (fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) (ENNReal.ofReal p) μ ≤
+      ENNReal.ofReal (p / (p - 1)) * eLpNorm w (ENNReal.ofReal p) μ := by
+  -- The process `j ↦ E[w | ℱ j]` with the unit weight, lifted to its conditional expectations.
+  have h := eLpNorm_biSup_withDensity_le (μ := μ) (ℱ := ℱ) (n := n)
+    (u := fun j ↦ μ⁻[w | ℱ j]) (v := fun j ↦ μ⁻[1 | ℱ j]) (w := 1)
+    (fun j _ ↦ measurable_condLExp _ _ _)
+    (fun j hj s hs ↦ by
+      rw [setLIntegral_condLExp (ℱ.le j) μ w hs,
+        setLIntegral_condLExp (ℱ.le n) μ w (ℱ.mono hj _ hs)])
+    (fun j _ ↦ measurable_condLExp _ _ _)
+    (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ 1 hs).ge) hp
+  rw [withDensity_one, withDensity_biSup_condLExp_one] at h
+  exact h.trans (mul_le_mul_right (MeasureTheory.eLpNorm_condLExp_le (ℱ.le n) hw
+    (ENNReal.one_le_ofReal.2 hp.le)) _)
+
 namespace MartingaleOnCover
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -406,15 +438,6 @@ theorem eLpNorm_top_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltra
   exact eLpNorm_top_le_of_forall_tsub_mul_measure_lt_le
     (measurable_biSup_le fun j _ ↦ (hf.stronglyAdapted j).eNorm).aemeasurable
     (hf.tsub_mul_withDensity_lt_iSup_eNorm_le w)
-
-/-- For the unit weight, the lifted weight is one. -/
-private theorem withDensity_biSup_condLExp_one [SigmaFiniteFiltration μ ℱ] :
-    μ.withDensity (fun ω ↦ ⨆ j ≤ n, μ⁻[(1 : Ω → ℝ≥0∞) | ℱ j] ω) = μ := by
-  have h : (fun ω ↦ ⨆ j ≤ n, μ⁻[(1 : Ω → ℝ≥0∞) | ℱ j] ω) = 1 := by
-    funext ω
-    simp_rw [condLExp_one (ℱ.le _) μ, Pi.one_apply]
-    exact le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le n le_rfl le_rfl)
-  rw [h, withDensity_one]
 
 /-- **Doob's `Lᵖ` inequality for Banach-valued martingales on a cover.** For `1 < p < ∞`, on a
 σ-finite filtration, the running supremum up to `n` of the norms of a martingale on a cover has
