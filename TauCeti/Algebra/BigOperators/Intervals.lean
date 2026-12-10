@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.SuccPred.Int
