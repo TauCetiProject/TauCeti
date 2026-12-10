@@ -36,6 +36,9 @@ for given `S`, `I` are closed under products (`TauCeti.GaloisRep.IsFromU1.mul`).
   from `U(1)`, and so does a product of characters that come from `U(1)`.
 * `TauCeti.GaloisRep.IsFromU1.apply_eq_one_of_star_eq`: a character that comes from `U(1)` is
   trivial on the Artin image of every finite idele fixed by complex conjugation.
+* `TauCeti.GaloisRep.IsFromU1.apply_eq_one_of_div_star_eq_unitEmbedding`,
+  `TauCeti.GaloisRep.IsFromU1.apply_eq_one_of_div_star_mem`: such a character is trivial on
+  `Art_E(x)` when `x / x̄` is principal, or is a unit off `S ∪ S̄` that is `≡ 1` at `I`.
 * `TauCeti.GaloisRep.IsFromU1.anti_left`, `TauCeti.GaloisRep.IsFromU1.mono_right`:
   monotonicity in `S` and in `I`.
 
@@ -144,6 +147,30 @@ theorem apply_eq_one_of_star_eq (h : IsFromU1 S I χ) {x : (𝔸ᶠ[E])ˣ} (hx :
     χ g = 1 := by
   obtain ⟨η, -, -, h₃⟩ := h.exists_ideleChar
   rw [h₃ x g hg, hx, div_self', map_one]
+
+/-- If `x / x̄` is principal, a character that comes from `U(1)` is trivial on `Art_E(x)`: the
+idele character is trivial on `Eˣ`. -/
+theorem apply_eq_one_of_div_star_eq_unitEmbedding (h : IsFromU1 S I χ) {x : (𝔸ᶠ[E])ˣ} {y : Eˣ}
+    (hxy : x / star x = FiniteAdeleRing.unitEmbedding (𝓞 E) E y) {g : Field.absoluteGaloisGroup E}
+    (hg : (g : Field.absoluteGaloisGroupAbelianization E) =
+      TauCeti.ClassFieldTheory.finiteIdeleArtinMap E x) :
+    χ g = 1 := by
+  obtain ⟨η, h₁, -, h₃⟩ := h.exists_ideleChar
+  rw [h₃ x g hg, hxy, h₁ y]
+
+/-- If `x / x̄` is a unit off `S ∪ S̄` and `≡ 1` at the places of `I` off `S ∪ S̄`, a character
+that comes from `U(1)` is trivial on `Art_E(x)`: the idele character is trivial there. -/
+theorem apply_eq_one_of_div_star_mem (h : IsFromU1 S I χ) {x : (𝔸ᶠ[E])ˣ}
+    (hx : x / star x ∈
+      FiniteAdeleRing.sIntegralUnits (𝓞 E) E (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S))
+    (hI : ∀ w ∈ I \ (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S),
+      Valued.v (((x / star x : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) w - 1) < 1)
+    {g : Field.absoluteGaloisGroup E}
+    (hg : (g : Field.absoluteGaloisGroupAbelianization E) =
+      TauCeti.ClassFieldTheory.finiteIdeleArtinMap E x) :
+    χ g = 1 := by
+  obtain ⟨η, -, h₂, h₃⟩ := h.exists_ideleChar
+  rw [h₃ x g hg, h₂ _ hx hI]
 
 end IsFromU1
 
