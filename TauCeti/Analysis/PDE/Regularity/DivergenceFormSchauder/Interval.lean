@@ -69,6 +69,9 @@ bounded Hölder functions (`HolderOnWith.inv₀`, `HolderOnWith.smul_of_norm_le`
   `a ū'` is `β`-Hölder and bounded, for a merely continuous coefficient.
 * `TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv`: the scaled
   `C^{1,β}` estimate for an `α`-Hölder coefficient.
+* `TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_ne_zero`: the
+  qualitative `C^{1,β}` regularity for an `α`-Hölder coefficient that does not vanish on
+  `[x₀, x₁]`, of either sign.
 
 ## References
 
@@ -334,5 +337,59 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv {lam L
           rw [le_div_iff₀ hlam]
           nlinarith
       _ ≤ _ := hsup
+
+/-- **Schauder regularity on an interval for a nonvanishing coefficient.** Let `x₀ < x₁`,
+`0 < α`, `1 ≤ q ≤ ∞` and `β ≤ α` with `β ≤ 1 - 1 / q`, where `1 / ∞ = 0`. Let `a` and `F` be
+`α`-Hölder on `[x₀, x₁]`, with `a` nonvanishing there, let `f ∈ L^q(x₀, x₁)`, and let
+`u ∈ W^{1,p}(x₀, x₁)` solve `-(a u')' = f + F'` in the sense of distributions. Then the continuous
+representative `ū` of `u` agrees on `[x₀, x₁]` with a `C¹` function whose derivative is
+`β`-Hölder on `[x₀, x₁]`.
+
+No sign or bound of `a` is assumed. A continuous coefficient that does not vanish on `[x₀, x₁]` has
+a constant sign there, and changing the signs of `a`, `f` and `F` together does not change the
+equation, so this is the qualitative form of
+`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv`. -/
+theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_ne_zero
+    (hx : x₀ < x₁) {α β Ka KF : ℝ≥0} {q : ℝ≥0∞} {a f F : ℝ → ℝ} (hα : 0 < α) (hβα : β ≤ α)
+    (hq : 1 ≤ q) (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) (haH : HolderOnWith Ka α a (Icc x₀ x₁))
+    (ha0 : ∀ t ∈ Icc x₀ x₁, a t ≠ 0) (hFH : HolderOnWith KF α F (Icc x₀ x₁))
+    (hf : MemLp f q (volume.restrict (Ioo x₀ x₁))) {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ p}
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
+        (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
+    ∃ w : ℝ → ℝ, ContDiff ℝ 1 w ∧
+      (∀ t : Icc x₀ x₁, W1p.intervalRepresentativeL hx u t = w t) ∧
+      ∃ C, HolderOnWith C β (deriv w) (Icc x₀ x₁) := by
+  -- For a positive coefficient, its extreme values on `[x₀, x₁]` serve as `λ` and `Λ`.
+  have hpos : ∀ {a f F : ℝ → ℝ}, HolderOnWith Ka α a (Icc x₀ x₁) → (∀ t ∈ Icc x₀ x₁, 0 < a t) →
+      HolderOnWith KF α F (Icc x₀ x₁) → MemLp f q (volume.restrict (Ioo x₀ x₁)) →
+      (∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+        ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
+          (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) →
+      ∃ w : ℝ → ℝ, ContDiff ℝ 1 w ∧
+        (∀ t : Icc x₀ x₁, W1p.intervalRepresentativeL hx u t = w t) ∧
+        ∃ C, HolderOnWith C β (deriv w) (Icc x₀ x₁) := by
+    intro a f F haH ha hFH hf hu
+    obtain ⟨t₀, ht₀, hmin⟩ :=
+      isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hx.le) (haH.continuousOn hα)
+    obtain ⟨t₁, -, hmax⟩ :=
+      isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hx.le) (haH.continuousOn hα)
+    obtain ⟨C, -, hC⟩ := exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv
+      (Lam := a t₁) (M := Ka * (x₁ - x₀) ^ (α : ℝ)) (ha t₀ ht₀)
+    obtain ⟨w, hw, hwu, hH, -⟩ := hC hx hα hβα hq hβq (fun t ht => ⟨hmin ht, hmax ht⟩) haH le_rfl
+      hFH hf hu
+    exact ⟨w, hw, hwu, _, hH⟩
+  -- By the intermediate value theorem, `a` has a constant sign on `[x₀, x₁]`.
+  have hsign : (∀ t ∈ Icc x₀ x₁, 0 < a t) ∨ ∀ t ∈ Icc x₀ x₁, 0 < -a t := by
+    by_contra! h
+    obtain ⟨⟨t₁, ht₁, h₁⟩, t₂, ht₂, h₂⟩ := h
+    obtain ⟨t, ht, h0⟩ :=
+      isPreconnected_Icc.intermediate_value ht₁ ht₂ (haH.continuousOn hα) ⟨h₁, by linarith⟩
+    exact ha0 t ht h0
+  rcases hsign with ha | ha
+  · exact hpos haH ha hFH hf hu
+  · refine hpos haH.neg ha hFH.neg hf.neg fun φ => ?_
+    simp only [Pi.neg_apply, neg_mul, integral_neg, hu φ]
+    ring
 
 end TauCeti.PDE
