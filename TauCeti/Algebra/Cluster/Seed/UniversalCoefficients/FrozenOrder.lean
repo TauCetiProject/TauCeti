@@ -17,17 +17,9 @@ import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 For the classical polynomial seed over the universal coefficient ring
 `TauCeti.UniversalCoefficientRing`, every coordinate of every seed reached along a finite
 mutation word has a unique Laurent expansion in `LaurentRing (UniversalCoefficientRing r) I`.
-Comparing this coordinate with the corresponding subtraction-free rational function in all
-cluster and coefficient variables shows that each mutable coordinate has order zero in every frozen
-variable. Each frozen coordinate has order one in itself and zero in the other frozen variables.
-Consequently every universal
-polynomial Laurent representative has only nonnegative frozen exponents
-(`laurentCoord_mem_partiallyLaurent`).
-
-The proof extends the geometric frozen-order argument of
-`YSeed.variableOrder_subtractionFreeCoordinate` and
-`YSeed.mem_partiallyLaurent_of_eq_subtractionFreeCoordinate` to polynomial exchanges using
-their endpoint terms.
+Each mutable coordinate has order zero in every frozen variable. Each frozen coordinate has
+order one in itself and zero in the other frozen variables. Thus every such Laurent expansion has
+only nonnegative frozen exponents (`laurentCoord_mem_partiallyLaurent`).
 
 ## References
 
@@ -39,6 +31,9 @@ their endpoint terms.
   arbitrary order and cluster variables*, Int. Math. Res. Not. 2014, §2, and T. Nakanishi,
   *Structure of seeds in generalized cluster algebras*, Pacific J. Math. 277 (2015), §2, for
   polynomial exchange patterns.
+* `YSeed.variableOrder_subtractionFreeCoordinate` and
+  `YSeed.mem_partiallyLaurent_of_eq_subtractionFreeCoordinate` for the geometric frozen-order
+  results in Tau Ceti.
 -/
 
 public section

@@ -11,9 +11,10 @@ public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.WordSpecializat
 /-!
 # Classical polynomial Laurent phenomenon over commutative rings
 
-Nonnegative frozen exponents in the universal Laurent representatives survive coefficientwise
-specialization. Gauge equivalence transfers the support result to general coefficient systems
-at parameter one, yielding containment of the cluster algebra in its upper cluster algebra.
+For a classical polynomial seed over a commutative ring, every reachable coordinate has a
+unique Laurent expansion in the initial chart with nonnegative exponents in the frozen variables.
+For any choice of frozen variables to invert, the cluster algebra lies in every reachable chart
+algebra and hence in the upper cluster algebra.
 -/
 
 public section
