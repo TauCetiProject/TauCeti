@@ -36,6 +36,10 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
   points running from one set to another), and `Flow.apply_mem_stableSet_iff` and
   `Flow.apply_mem_unstableSet_iff`: a point and its images under the flow lie in the same stable
   and unstable sets (`IsInvariant.flow_apply_mem_iff` for any invariant set).
+* `Flow.stableSet_eq_iUnion_image_of_subset` and `Flow.unstableSet_eq_iUnion_image_of_subset`: a
+  local stable (respectively unstable) set, containing every point whose forward (respectively
+  backward) trajectory stays near `x`, generates the whole stable (respectively unstable) set under
+  the flow.
 * `Flow.fixed_of_mem_stableSet` and `Flow.fixed_of_mem_unstableSet`: a limiting
   point of a trajectory is fixed.
 * `Flow.disjoint_stableSet` and `Flow.disjoint_unstableSet`: stable (respectively unstable) sets
@@ -184,6 +188,34 @@ theorem tendsto_atBot_iff_mem_unstableSet_of_eqOn {φ : _root_.Flow ℝ α} {γ 
   exact ⟨fun h ↦ (h.comp (tendsto_atBot_add_const_right _ a tendsto_id)).congr fun s ↦ by simp,
     fun h ↦ h.comp (tendsto_atBot_add_const_right _ (-a) tendsto_id) |>.congr fun s ↦ by
       simp [sub_eq_add_neg]⟩
+
+/-- **Local stable sets generate the stable set.** Let `W` be a subset of the stable set of `x`
+containing every point whose forward trajectory stays in some fixed neighbourhood `N` of `x`. Then
+the stable set of `x` is the union of the images of `W` under the time maps of the flow. -/
+theorem stableSet_eq_iUnion_image_of_subset {φ : _root_.Flow ℝ α} {x : α} {W N : Set α}
+    (hW : W ⊆ stableSet φ x) (hN : N ∈ 𝓝 x) (hNW : ∀ y, (∀ t, 0 ≤ t → φ t y ∈ N) → y ∈ W) :
+    stableSet φ x = ⋃ t, φ t '' W := by
+  refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset fun t ↦ image_subset_iff.2 fun y hy ↦
+    (apply_mem_stableSet_iff φ t).2 (hW hy))
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((mem_stableSet.1 hy).eventually hN)
+  refine mem_iUnion.2 ⟨-max T 0, φ (max T 0) y, hNW _ fun t ht ↦ ?_, by
+    rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply]⟩
+  rw [← φ.map_add]
+  exact hT _ ((le_max_left T 0).trans (le_add_of_nonneg_left ht))
+
+/-- **Local unstable sets generate the unstable set.** Let `W` be a subset of the unstable set of
+`x` containing every point whose backward trajectory stays in some fixed neighbourhood `N` of `x`.
+Then the unstable set of `x` is the union of the images of `W` under the time maps of the flow. -/
+theorem unstableSet_eq_iUnion_image_of_subset {φ : _root_.Flow ℝ α} {x : α} {W N : Set α}
+    (hW : W ⊆ unstableSet φ x) (hN : N ∈ 𝓝 x) (hNW : ∀ y, (∀ t, t ≤ 0 → φ t y ∈ N) → y ∈ W) :
+    unstableSet φ x = ⋃ t, φ t '' W := by
+  refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset fun t ↦ image_subset_iff.2 fun y hy ↦
+    (apply_mem_unstableSet_iff φ t).2 (hW hy))
+  obtain ⟨T, hT⟩ := eventually_atBot.1 ((mem_unstableSet.1 hy).eventually hN)
+  refine mem_iUnion.2 ⟨-min T 0, φ (min T 0) y, hNW _ fun t ht ↦ ?_, by
+    rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply]⟩
+  rw [← φ.map_add]
+  exact hT _ ((add_le_of_nonpos_left ht).trans (min_le_left T 0))
 
 /-- If some trajectory converges to `x` in forward time, then `x` is fixed by every time map of
 the flow. -/

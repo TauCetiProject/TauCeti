@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.ImmersionDiff
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 
@@ -27,7 +28,8 @@ inverse-function-theorem arguments on manifolds are run.
   `0`; `TauCeti.hasMFDerivAt_extChartAt_symm_add` is the linear case `f = L`.
 * `TauCeti.injOn_extChartAt_symm_add_add`: the slice `z ↦ φ⁻¹(φ x + (z + g z))` along a graph
   over the range of a projection `Q`, with `g` valued in the kernel of `Q`, is injective where it
-  lands in the chart target.
+  lands in the chart target, and `TauCeti.isDiffImmersionAt_extChartAt_symm_add_add`: as a map on
+  the range of `Q`, it is an immersion wherever `g` is differentiable.
 -/
 
 public section
@@ -91,5 +93,53 @@ theorem injOn_extChartAt_symm_add_add {x : M} {Q : E →L[𝕜] E} (hQ : IsIdemp
   obtain ⟨w', rfl⟩ := hD hw
   have hQQ (z : E) : Q (Q z) = Q z := by rw [← mul_apply_eq_comp, hQ.eq]
   simpa only [map_add, hQg, add_zero, hQQ] using h
+
+/-- Without boundary, the slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended
+chart `φ` at `x`, along the graph of a map `g` valued in the kernel of a projection `Q`, read as a
+map on the range of `Q`, is an immersion at every point `z` at which `g` is differentiable and
+`φ x + (z + g z)` lies in the chart target. Its differential in the chart is `w ↦ w + dg_z w`,
+which is injective because `Q` maps it back to `w`. -/
+theorem isDiffImmersionAt_extChartAt_symm_add_add [I.Boundaryless] [IsManifold I 1 M]
+    [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] {x : M} {Q : E →L[𝕜] E} (hQ : IsIdempotentElem Q)
+    {g : E → E} (hQg : ∀ z, Q (g z) = 0) {z : Q.range} (hg : DifferentiableAt 𝕜 g z)
+    (ht : extChartAt I x x + ((z : E) + g z) ∈ (extChartAt I x).target) :
+    IsDiffImmersionAt 𝓘(𝕜, Q.range) I
+      (fun w : Q.range ↦ (extChartAt I x).symm (extChartAt I x x + ((w : E) + g w)))
+      z := by
+  have hh : HasFDerivAt (fun w : Q.range ↦ extChartAt I x x + ((w : E) + g w))
+      (Q.range.subtypeL + (fderiv 𝕜 g z).comp Q.range.subtypeL) z :=
+    (Q.range.subtypeL.hasFDerivAt.add
+      (hg.hasFDerivAt.comp z Q.range.subtypeL.hasFDerivAt)).const_add _
+  -- `Q` kills the derivative of `g`, since `Q ∘ g` vanishes identically.
+  have hQdg : Q.comp (fderiv 𝕜 g z) = 0 :=
+    (Q.hasFDerivAt.comp (z : E) hg.hasFDerivAt).unique <| by
+      simpa only [Function.comp_def, hQg] using hasFDerivAt_const (0 : E) (z : E)
+  have hD : Function.Injective (Q.range.subtypeL + (fderiv 𝕜 g z).comp Q.range.subtypeL) := by
+    rw [injective_iff_map_eq_zero]
+    intro w hw
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.1 w.property
+    have hQw : Q (w : E) = w := by
+      rw [← hv]
+      exact congrArg (fun f : E →L[𝕜] E ↦ f v) hQ.eq
+    have hQdgw : Q (fderiv 𝕜 g z w) = 0 := DFunLike.congr_fun hQdg (w : E)
+    have h0 := congrArg Q hw
+    simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+      Submodule.subtypeL_apply, map_add, hQw, hQdgw, add_zero, map_zero] at h0
+    exact Subtype.ext h0
+  have hinj : Function.Injective (mfderiv 𝓘(𝕜, Q.range) 𝓘(𝕜, E)
+      (fun w : Q.range ↦ extChartAt I x x + ((w : E) + g w)) z) := by
+    rw [mfderiv_eq_fderiv, hh.fderiv, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
+    exact (ContinuousLinearEquiv.injective _).comp (hD.comp (ContinuousLinearEquiv.injective _))
+  have hsymm : MDifferentiableAt 𝓘(𝕜, E) I (extChartAt I x).symm
+      (extChartAt I x x + ((z : E) + g z)) :=
+    ((contMDiffOn_extChartAt_symm (n := 1) x).contMDiffAt
+      ((isOpen_extChartAt_target x).mem_nhds ht)).mdifferentiableAt one_ne_zero
+  refine IsDiffImmersionAt.of_comp (g := extChartAt I x)
+    (hsymm.comp z hh.differentiableAt.mdifferentiableAt) (mdifferentiableAt_extChartAt ?_)
+    ((IsDiffImmersionAt.of_injective_of_finiteDimensional hinj).congr ?_)
+  · rw [← extChartAt_source (I := I)]
+    exact (extChartAt I x).map_target ht
+  · filter_upwards [hh.continuousAt.preimage_mem_nhds ((isOpen_extChartAt_target x).mem_nhds ht)]
+      with w hw using (extChartAt I x).right_inv hw
 
 end TauCeti

@@ -168,7 +168,8 @@ commuting stable projection `P`. Write `φ` for the extended chart at `x`. There
 Lipschitz map `g`, `C^n` on the closed ball of radius `ρ`, with values in `ker P`, vanishing with
 derivative zero at `0`, such that the points `p` with a forward integral curve of `V` staying in
 `φ.symm '' closedBall (φ x) r`, truncated by `‖P (φ p - φ x)‖ ≤ ρ`, are exactly the points
-`φ.symm (φ x + (z + g z))` with `z ∈ range P` and `‖z‖ ≤ ρ`. This parametrization is injective
+`φ.symm (φ x + (z + g z))` with `z ∈ range P` and `‖z‖ ≤ ρ`; for these `z`, `‖z + g z‖ ≤ r`, so
+`φ x + (z + g z)` lies in the chart target. This parametrization is injective
 and has at `0` the derivative of `φ.symm` at `φ x`, so its image is tangent at `x` to the image of
 `range P`. Every forward integral curve staying in `φ.symm '' closedBall (φ x) r` tends to `x`. -/
 theorem exists_localStableGraph_of_contMDiffAt :
@@ -177,6 +178,7 @@ theorem exists_localStableGraph_of_contMDiffAt :
       (∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ n g z) ∧
       (∀ z, P (g z) = 0) ∧ (∀ z, g (P z) = g z) ∧
       closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target ∧
+      (∀ z ∈ range P ∩ closedBall 0 ρ, ‖z + g z‖ ≤ r) ∧
       {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V (Ici 0) ∧ γ 0 = p ∧
           MapsTo γ (Ici 0) ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
           ‖P (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} =
@@ -197,7 +199,8 @@ theorem exists_localStableGraph_of_contMDiffAt :
   have hset' := TauCeti.setOf_exists_isMIntegralCurveOn_mapsTo_eq_image (V := V) hrt
     self_mem_Ici fun z ↦ ‖P z‖ ≤ ρ
   rw [hset, image_image] at hset'
-  exact ⟨r, hr, ρ, hρ, g, C, hgL, hg0, hgd, hgn, hPg, hgP, hrt, hset',
+  exact ⟨r, hr, ρ, hρ, g, C, hgL, hg0, hgd, hgn, hPg, hgP, hrt,
+    fun z hz ↦ TauCeti.norm_add_le_of_setOf_eq_image self_mem_Ici hset hz, hset',
     TauCeti.injOn_extChartAt_symm_add_add hP hPg inter_subset_left fun z hz ↦
       hrt <| add_mem_closedBall_iff_norm.2 <|
         TauCeti.norm_add_le_of_setOf_eq_image self_mem_Ici hset hz,
@@ -213,7 +216,8 @@ hypotheses of `ContinuousLinearMap.exists_localStableGraph_of_contMDiffAt`, ther
 Lipschitz map `g`, `C^n` on the closed ball of radius `ρ`, with values in `range P`, vanishing with
 derivative zero at `0`, such that the points `p` with a backward integral curve of `V` staying in
 `φ.symm '' closedBall (φ x) r`, truncated by `‖(1 - P) (φ p - φ x)‖ ≤ ρ`, are exactly the points
-`φ.symm (φ x + (z + g z))` with `z ∈ range (1 - P)` and `‖z‖ ≤ ρ`. This parametrization is
+`φ.symm (φ x + (z + g z))` with `z ∈ range (1 - P)` and `‖z‖ ≤ ρ`; for these `z`,
+`‖z + g z‖ ≤ r`, so `φ x + (z + g z)` lies in the chart target. This parametrization is
 injective and has at `0` the derivative of `φ.symm` at `φ x`, so its image is tangent at `x` to the
 image of `range (1 - P)`. Every backward integral curve staying in `φ.symm '' closedBall (φ x) r`
 tends to `x` as time tends to `-∞`. -/
@@ -224,6 +228,7 @@ theorem exists_localUnstableGraph_of_contMDiffAt :
       (∀ z, (ContinuousLinearMap.id ℝ E - P) (g z) = 0) ∧
       (∀ z, g ((ContinuousLinearMap.id ℝ E - P) z) = g z) ∧
       closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target ∧
+      (∀ z ∈ range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ, ‖z + g z‖ ≤ r) ∧
       {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ V (Iic 0) ∧ γ 0 = p ∧
           MapsTo γ (Iic 0) ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ∧
           ‖(ContinuousLinearMap.id ℝ E - P) (extChartAt I x p - extChartAt I x x)‖ ≤ ρ} =
@@ -248,7 +253,8 @@ theorem exists_localUnstableGraph_of_contMDiffAt :
     self_mem_Iic fun z ↦ ‖(ContinuousLinearMap.id ℝ E - P) z‖ ≤ ρ
   simp only [hsub] at hset' ⊢
   rw [hset, image_image] at hset'
-  exact ⟨r, hr, ρ, hρ, g, C, hgL, hg0, hgd, hgn, hPg, hgP, hrt, hset',
+  exact ⟨r, hr, ρ, hρ, g, C, hgL, hg0, hgd, hgn, hPg, hgP, hrt,
+    fun z hz ↦ TauCeti.norm_add_le_of_setOf_eq_image self_mem_Iic hset hz, hset',
     TauCeti.injOn_extChartAt_symm_add_add hP.one_sub hPg inter_subset_left fun z hz ↦
       hrt <| add_mem_closedBall_iff_norm.2 <|
         TauCeti.norm_add_le_of_setOf_eq_image self_mem_Iic hset hz,
