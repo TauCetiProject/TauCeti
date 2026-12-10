@@ -21,6 +21,12 @@ This file collects three tools for refining a partition of a measure space cell 
   sub-σ-algebra of `b` all of whose sets have this form (`TauCeti.le_cellAlgebra_iff`).
 * `TauCeti.measure_diff_biUnion_le_sum`: when sets are chosen inside each cell of a finite cover,
   the part of a set `L` that they miss is bounded by the sum of what is missed in each cell.
+
+It also compares a coarse partition `P` with a finer one `Q` whose cells generate the coarse cells
+up to null sets, as for two levels of a filtration. Each fine cell of positive measure lies almost
+everywhere in exactly one coarse cell (`TauCeti.exists_ae_subset_of_forall_ae_eq_biUnion`,
+`TauCeti.eq_of_ae_subset_of_ae_subset`), and each coarse cell is almost everywhere the union of the
+fine cells assigned to it (`TauCeti.ae_eq_biUnion_preimage_of_ae_subset`).
 -/
 
 public section
@@ -148,5 +154,57 @@ theorem measure_diff_biUnion_le_sum {κ ι : Type*} [Fintype κ] {D : κ → Set
   refine mem_iUnion.2 ⟨i, ⟨hωL, hi⟩, fun hω => hωS ?_⟩
   obtain ⟨j, hj, hωj⟩ := mem_iUnion₂.1 hω
   exact mem_iUnion₂.2 ⟨(i, j), hj, hωj⟩
+
+section AeRefinement
+
+variable {ι κ : Type*} {P : ι → Set Ω} {Q : κ → Set Ω}
+
+/-- **A fine cell lies almost everywhere in a coarse cell.** Let the sets `P i` cover the space and
+let each of them agree `μ`-almost everywhere with a union of the pairwise disjoint sets `Q j`. Then
+every `Q j` of positive measure is almost everywhere contained in some `P i`. -/
+theorem exists_ae_subset_of_forall_ae_eq_biUnion [Countable ι] (hP : ⋃ i, P i = univ)
+    (hQ : Pairwise (Disjoint on Q)) (hPQ : ∀ i, ∃ J : Set κ, P i =ᵐ[μ] ⋃ j ∈ J, Q j) {j : κ}
+    (hj : μ (Q j) ≠ 0) : ∃ i, Q j ≤ᵐ[μ] P i := by
+  by_contra! h
+  refine hj (measure_mono_null (t := ⋃ i, Q j ∩ P i) (fun x hx => ?_)
+    (measure_iUnion_null fun i => ?_))
+  · obtain ⟨i, hi⟩ := mem_iUnion.1 (hP.symm ▸ mem_univ x : x ∈ ⋃ i, P i)
+    exact mem_iUnion.2 ⟨i, hx, hi⟩
+  obtain ⟨J, hJ⟩ := hPQ i
+  by_cases hjJ : j ∈ J
+  · exact absurd ((subset_biUnion_of_mem (u := Q) hjJ).eventuallySubset.trans hJ.superset) (h i)
+  -- Off `J`, the cell `Q j` is disjoint from the union that `P i` agrees with.
+  rw [measure_congr (EventuallyEqSet.rfl.inter hJ), measure_eq_zero_iff_ae_notMem]
+  refine Eventually.of_forall fun x ⟨hx, hxJ⟩ => ?_
+  obtain ⟨j', hj', hx'⟩ := mem_iUnion₂.1 hxJ
+  exact (hQ fun hjj : j = j' => hjJ (hjj ▸ hj')).le_bot ⟨hx, hx'⟩
+
+/-- **A cell of positive measure lies almost everywhere in at most one cell of a disjoint
+family.** -/
+theorem eq_of_ae_subset_of_ae_subset (hP : Pairwise (Disjoint on P)) {s : Set Ω}
+    (hs : μ s ≠ 0) {i i' : ι} (hi : s ≤ᵐ[μ] P i) (hi' : s ≤ᵐ[μ] P i') : i = i' := by
+  by_contra hne
+  refine hs (measure_mono_null_ae (hi.inter hi' |>.congr (by simp) .rfl) ?_)
+  rw [(hP hne).inter_eq, measure_empty]
+
+/-- **A coarse cell is almost everywhere the union of the fine cells inside it.** Let the sets `Q j`
+cover the space and let each of them lie `μ`-almost everywhere in the cell `P (ρ j)` of a pairwise
+disjoint family. Then `P i` agrees almost everywhere with the union of the `Q j` with
+`ρ j = i`. -/
+theorem ae_eq_biUnion_preimage_of_ae_subset [Countable κ] (hP : Pairwise (Disjoint on P))
+    (hQ : ⋃ j, Q j = univ) {ρ : κ → ι} (hρ : ∀ j, Q j ≤ᵐ[μ] P (ρ j)) (i : ι) :
+    P i =ᵐ[μ] ⋃ j ∈ ρ ⁻¹' {i}, Q j := by
+  -- Both differences lie in the null set of points of some `Q j` outside `P (ρ j)`.
+  have hN : μ (⋃ j, Q j \ P (ρ j)) = 0 := measure_iUnion_null fun j => ae_subset.1 (hρ j)
+  refine ae_eq_set.2 ⟨measure_mono_null (fun x ⟨hxP, hxQ⟩ => ?_) hN,
+    measure_mono_null (fun x ⟨hxQ, hxP⟩ => ?_) hN⟩
+  · obtain ⟨j, hj⟩ := mem_iUnion.1 (hQ.symm ▸ mem_univ x : x ∈ ⋃ j, Q j)
+    refine mem_iUnion.2 ⟨j, hj, fun hxj => hxQ (mem_iUnion₂.2 ⟨j, ?_, hj⟩)⟩
+    by_contra hne
+    exact (hP hne).le_bot ⟨hxj, hxP⟩
+  · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 hxQ
+    exact mem_iUnion.2 ⟨j, hxj, (mem_singleton_iff.1 hj).symm ▸ hxP⟩
+
+end AeRefinement
 
 end TauCeti
