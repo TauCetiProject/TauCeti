@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.LocalRing.Defs
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
@@ -15,9 +18,20 @@ import Mathlib.RingTheory.PrincipalIdealDomain
 An ideal of a commutative semiring that is free as a module is principal: two elements `x` and
 `y` of the ideal satisfy the relation `y • x = x • y`, so a basis has at most one element.
 
+Over a local ring a finite flat module is free (`Module.free_of_flat_of_isLocalRing`), so a
+finitely generated flat ideal of a local ring is principal.
+
 ## Main statements
 
 * `Ideal.isPrincipal_of_free`: an ideal that is a free module is principal.
+* `Ideal.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring is
+  principal.
+
+## References
+
+* H. Lombardi and C. Quitté, *Commutative algebra: constructive methods. Finite projective
+  modules*, [arXiv:1605.04832v4](https://arxiv.org/abs/1605.04832v4): Proposition VIII-4.1
+  (p. 460).
 -/
 
 public section
@@ -52,5 +66,12 @@ theorem isPrincipal_of_free {R : Type*} [CommSemiring R] (I : Ideal R) [Module.F
     have hx : (⟨x, hx⟩ : I) = b.repr ⟨x, hx⟩ i • b i :=
       b.ext_elem fun j => by simp [Subsingleton.elim j i]
     simpa using congrArg Subtype.val hx.symm
+
+/-- A finitely generated flat ideal of a local ring is principal. -/
+theorem isPrincipal_of_flat_of_isLocalRing {R : Type*} [CommRing R] [IsLocalRing R] {I : Ideal R}
+    (hI : I.FG) [Module.Flat R I] : I.IsPrincipal :=
+  have : Module.Finite R I := Module.Finite.iff_fg.2 hI
+  have : Module.Free R I := Module.free_of_flat_of_isLocalRing
+  I.isPrincipal_of_free
 
 end Ideal

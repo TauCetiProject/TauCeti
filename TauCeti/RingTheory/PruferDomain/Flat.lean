@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.PruferDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.RingTheory.Flat.FGIdeal
-import TauCeti.RingTheory.Flat.LocalizedIdeal
+import TauCeti.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Ideal.Free
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.PruferDomain.Localization
 
@@ -74,7 +74,11 @@ theorem isPruferDomain_tfae_flat :
         ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M], Module.Flat R M,
         ∀ I : Ideal R, I.FG → Module.Flat R I] := by
   tfae_have 1 → 2 := fun _ _ _ _ _ => inferInstance
-  tfae_have 2 → 3 := fun h I _ => h I
+  tfae_have 2 → 3 := fun h I _ =>
+    -- Without this local instance, instance search for `Module.IsTorsionFree R I` reaches the
+    -- heartbeat limit here.
+    have : Module.IsTorsionFree R R := ⟨fun _ hr => hr.left⟩
+    h I
   tfae_have 3 → 1 := IsPruferDomain.of_forall_fg_ideal_flat
   tfae_finish
 
