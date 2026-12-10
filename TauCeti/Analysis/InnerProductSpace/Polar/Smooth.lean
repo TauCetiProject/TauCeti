@@ -89,23 +89,23 @@ real powers are smooth on the strictly positive operators (`ContinuousLinearMap.
 and the polar factor on the injective ones (`ContinuousLinearMap.contDiffOn_polarFactor`). When
 `K`, `K'` are the Gram operators of frames, this is the matrix of the polar factor in those frames
 (`ContinuousLinearEquiv.comp_polarFactor_comp_symm`). -/
-theorem contDiffOn_rpow_comp_polarFactor_comp_rpow {S : Set X} {K : X → V →L[ℂ] V}
-    {K' : X → W →L[ℂ] W} {B : X → V →L[ℂ] W} (hK : ContDiffOn ℝ ∞ K S)
-    (hK' : ContDiffOn ℝ ∞ K' S) (hB : ContDiffOn ℝ ∞ B S)
+theorem contDiffOn_rpow_comp_polarFactor_comp_rpow {n : ℕ∞ω} {S : Set X} {K : X → V →L[ℂ] V}
+    {K' : X → W →L[ℂ] W} {B : X → V →L[ℂ] W} (hK : ContDiffOn ℝ n K S)
+    (hK' : ContDiffOn ℝ n K' S) (hB : ContDiffOn ℝ n B S)
     (hKpos : ∀ q ∈ S, IsStrictlyPositive (K q)) (hK'pos : ∀ q ∈ S, IsStrictlyPositive (K' q))
     (hinj : ∀ q ∈ S,
       Function.Injective ((K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ)))) :
-    ContDiffOn ℝ ∞ (fun q ↦ (K' q ^ (-(1 / 2) : ℝ)) ∘L
+    ContDiffOn ℝ n (fun q ↦ (K' q ^ (-(1 / 2) : ℝ)) ∘L
       ((K' q ^ (1 / 2 : ℝ)) ∘L B q ∘L (K q ^ (-(1 / 2) : ℝ))).polarFactor ∘L
         (K q ^ (1 / 2 : ℝ))) S := by
-  have hpow : ∀ y : ℝ, ContDiffOn ℝ ∞ (fun q ↦ K q ^ y) S := fun y ↦
+  have hpow : ∀ y : ℝ, ContDiffOn ℝ n (fun q ↦ K q ^ y) S := fun y ↦
     ((contDiffOn_rpow y).restrict_scalars ℝ).comp hK hKpos
-  have hpow' : ∀ y : ℝ, ContDiffOn ℝ ∞ (fun q ↦ K' q ^ y) S := fun y ↦
+  have hpow' : ∀ y : ℝ, ContDiffOn ℝ n (fun q ↦ K' q ^ y) S := fun y ↦
     ((contDiffOn_rpow y).restrict_scalars ℝ).comp hK' hK'pos
   -- Composition of complex-linear operators is real-bilinear, hence smooth.
   have hcomp : ∀ {P : X → W →L[ℂ] W} {Q : X → V →L[ℂ] W} {R : X → V →L[ℂ] V},
-      ContDiffOn ℝ ∞ P S → ContDiffOn ℝ ∞ Q S → ContDiffOn ℝ ∞ R S →
-        ContDiffOn ℝ ∞ (fun q ↦ P q ∘L Q q ∘L R q) S := fun hP hQ hR ↦ by
+      ContDiffOn ℝ n P S → ContDiffOn ℝ n Q S → ContDiffOn ℝ n R S →
+        ContDiffOn ℝ n (fun q ↦ P q ∘L Q q ∘L R q) S := fun hP hQ hR ↦ by
     simpa using (((compL ℂ V W W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn hP).clm_apply
       ((((compL ℂ V V W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn hQ).clm_apply hR)
   exact hcomp (hpow' _) (contDiffOn_polarFactor.comp (hcomp (hpow' _) hB (hpow _)) hinj) (hpow _)
