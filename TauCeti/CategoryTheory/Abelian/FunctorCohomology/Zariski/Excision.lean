@@ -231,13 +231,8 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
     (U.preimage u).cokernel_map_cokernel_π_freeMk]
   have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf)
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp] at hp
-  have hfst : ((fiberPairFunctor u).map (f₀.down ≫ f) p).val.fst = E.map (f₀.down ≫ f) x₁ := by
-    rw [← fiberPairFst_app u, NatTrans.naturality_apply (fiberPairFst u) (f₀.down ≫ f) p,
-      fiberPairFst_app]
-  have hsnd : ((fiberPairFunctor u).map (f₀.down ≫ f) p).val.snd = E.map (f₀.down ≫ f) x₂ := by
-    rw [← fiberPairSnd_app u, NatTrans.naturality_apply (fiberPairSnd u) (f₀.down ≫ f) p,
-      fiberPairSnd_app]
-  rw [hfst, hsnd] at hp
+  rw [fiberPairFunctor_map_val_fst, fiberPairFunctor_map_val_snd] at hp
+  dsimp only [p] at hp
   rcases hp with heq | ⟨h₁, h₂⟩
   · rw [heq, sub_self]
   · rw [(U.preimage u).cokernel_π_free_app_freeMk_of_mem h₁,

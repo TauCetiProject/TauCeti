@@ -72,6 +72,20 @@ def fiberPairFunctor (p : V' ⟶ V) : C ⥤ Type w where
     rw [NatTrans.naturality_apply p g x.val.fst, NatTrans.naturality_apply p g x.val.snd,
       x.property]⟩
 
+/-- Applying `(fiberPairFunctor p).map g` acts on the first component by `V'.map g`. -/
+@[simp]
+lemma fiberPairFunctor_map_val_fst (p : V' ⟶ V) {c d : C} (g : c ⟶ d)
+    (x : (fiberPairFunctor p).obj c) :
+    ((fiberPairFunctor p).map g x).val.fst = V'.map g x.val.fst :=
+  rfl
+
+/-- Applying `(fiberPairFunctor p).map g` acts on the second component by `V'.map g`. -/
+@[simp]
+lemma fiberPairFunctor_map_val_snd (p : V' ⟶ V) {c d : C} (g : c ⟶ d)
+    (x : (fiberPairFunctor p).obj c) :
+    ((fiberPairFunctor p).map g x).val.snd = V'.map g x.val.snd :=
+  rfl
+
 /-- The first projection `V' ×_V V' ⟶ V'`. -/
 def fiberPairFst (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
   app _ := TypeCat.ofHom fun x ↦ x.val.fst
