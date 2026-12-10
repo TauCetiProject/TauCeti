@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.KloostermanSum.Basic
 public import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Analysis.Fourier.FiniteAbelian.GroupRing
 import TauCeti.Data.Finset.Basic
 import TauCeti.NumberTheory.GaussSum.Basic
@@ -44,11 +45,6 @@ namespace TauCeti
 
 variable {F R : Type*} [Field F] [Fintype F] [CommRing R]
 
-private theorem salie_four_ne_zero {K : Type*} [Field K] (hF : ringChar K ≠ 2) : (4 : K) ≠ 0 := by
-  have hfour : (4 : K) = 2 * 2 := by norm_num
-  rw [hfour]
-  exact mul_ne_zero (Ring.two_ne_zero hF) (Ring.two_ne_zero hF)
-
 /-- Complete the square in the Fourier coefficient of the square-root condition. -/
 private theorem salie_complete_square (hF : ringChar F ≠ 2) (ψ : AddChar F R)
     (a : F) (b x : Fˣ) :
@@ -65,7 +61,7 @@ private theorem salie_complete_square (hF : ringChar F ≠ 2) (ψ : AddChar F R)
   rw [Units.val_inv_eq_inv_val]
   have he (t : F) : e t = 2 * (b : F) * (t + (x : F)⁻¹) := rfl
   rw [he]
-  field_simp [b.ne_zero, x.ne_zero, salie_four_ne_zero hF]
+  field_simp [b.ne_zero, x.ne_zero, Ring.four_ne_zero hF]
   ring
 
 variable [DecidableEq F]
@@ -101,7 +97,7 @@ private theorem salie_complex (hF : ringChar F ≠ 2) (ψ : AddChar F ℂ)
   rcases eq_or_ne ψ 1 with rfl | hψ
   · have hχ := quadraticChar_ringHomComp_ne_one (R := ℂ) hF (by norm_num)
     rw [kloostermanSum_addChar_one_eq_zero hχ, gaussSum_one_right hχ, mul_zero, zero_mul]
-  have hden := mul_ne_zero (salie_four_ne_zero hF) b.ne_zero
+  have hden := mul_ne_zero (Ring.four_ne_zero hF) b.ne_zero
   rw [← quadraticExpSum_one_eq_gaussSum hF hψ, kloostermanSum_def]
   apply mul_left_cancel₀ (AddChar.natCast_card_ne_zero_of_ne_one hψ)
   simp only [mul_sum, MulChar.ringHomComp_apply, eq_intCast]

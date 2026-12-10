@@ -61,6 +61,13 @@ law.
 
 public section
 
+/-- Four is nonzero in a nontrivial semiring without zero divisors of characteristic other than
+two. -/
+protected theorem Ring.four_ne_zero {R : Type*} [Semiring R] [Nontrivial R] [NoZeroDivisors R]
+    (hR : ringChar R ≠ 2) : (4 : R) ≠ 0 := by
+  rw [show (4 : R) = 2 * 2 by norm_num]
+  exact mul_ne_zero (Ring.two_ne_zero hR) (Ring.two_ne_zero hR)
+
 namespace TauCeti
 
 /-- An exponential characteristic other than one is greater than one, since it is then prime. -/
