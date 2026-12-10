@@ -543,12 +543,12 @@ theorem idIso_inv_vcomp_counit {a : D} (F : Companion (𝟙 a)) :
   rw [idIso_inv, uniqueUpToIso_inv, ← id_counit a]
   exact uniqueUpToIso_hom_vcomp_counit (Companion.id a) F
 
-/-- When `m : Loose a a` is not isomorphic to `looseId a` in `LooseHom a a`, no companion of
-`𝟙 a` has loose arrow `m`. -/
-theorem isEmpty_id_of_isEmpty_iso {a : D} {m : Loose a a}
-    (h : IsEmpty (Iso (C := LooseHom a a) m (looseId a))) :
-    IsEmpty { C₀ : Companion (𝟙 a) // C₀.loose = m } :=
-  ⟨fun ⟨C₀, hC₀⟩ => h.false (eqToIso hC₀.symm ≪≫ idIso C₀)⟩
+/-- If `m` is not isomorphic to the loose arrow of a companion of `f`, no companion
+of `f` has loose arrow `m`. -/
+theorem isEmpty_loose_eq_of_isEmpty_iso {a b : D} {f : a ⟶ b} (C : Companion f)
+    {m : Loose a b} (h : IsEmpty (Iso (C := LooseHom a b) m C.loose)) :
+    IsEmpty { C₀ : Companion f // C₀.loose = m } :=
+  ⟨fun ⟨C₀, hC₀⟩ ↦ h.false (eqToIso hC₀.symm ≪≫ (C₀.uniqueUpToIso C).toIso)⟩
 
 end Companion
 
@@ -906,12 +906,12 @@ theorem idIso_inv_vcomp_counit {a : D} (F : Conjoint (𝟙 a)) :
   rw [idIso_inv, uniqueUpToIso_inv, ← id_counit a]
   exact uniqueUpToIso_hom_vcomp_counit (Conjoint.id a) F
 
-/-- When `m : Loose a a` is not isomorphic to `looseId a` in `LooseHom a a`, no conjoint of
-`𝟙 a` has loose arrow `m`. -/
-theorem isEmpty_id_of_isEmpty_iso {a : D} {m : Loose a a}
-    (h : IsEmpty (Iso (C := LooseHom a a) m (looseId a))) :
-    IsEmpty { G₀ : Conjoint (𝟙 a) // G₀.loose = m } :=
-  ⟨fun ⟨G₀, hG₀⟩ => h.false (eqToIso hG₀.symm ≪≫ idIso G₀)⟩
+/-- If `m` is not isomorphic to the loose arrow of a conjoint of `f`, no conjoint
+of `f` has loose arrow `m`. -/
+theorem isEmpty_loose_eq_of_isEmpty_iso {a b : D} {f : a ⟶ b} (G : Conjoint f)
+    {m : Loose b a} (h : IsEmpty (Iso (C := LooseHom b a) m G.loose)) :
+    IsEmpty { G₀ : Conjoint f // G₀.loose = m } :=
+  ⟨fun ⟨G₀, hG₀⟩ ↦ h.false (eqToIso hG₀.symm ≪≫ (G₀.uniqueUpToIso G).toIso)⟩
 
 end Conjoint
 

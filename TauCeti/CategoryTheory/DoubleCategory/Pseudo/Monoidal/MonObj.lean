@@ -123,9 +123,10 @@ theorem isNormal_ofMonObj_iff (X : C) [MonObj X] :
     rw [MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def] at hinv1 hinv2
     exact ⟨⟨inv, hinv1, hinv2⟩⟩
   · rintro ⟨inv, hinv1, hinv2⟩
-    refine ⟨fun _ => ⟨⟨inv, ?_, ?_⟩⟩⟩ <;>
-      simpa [MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def,
-        PseudoDoubleCategoryStruct.looseId] using ‹_›
+    -- In `MonoidalDouble`, vertical composition and cell identities reduce to those of `C`.
+    refine ⟨fun _ ↦ ⟨⟨inv, ?_, ?_⟩⟩⟩
+    · exact hinv1
+    · exact hinv2
 
 /-- When `X` is not isomorphic to `𝟙_ C`, `ofMonObj X` is not normal. -/
 theorem not_isNormal_ofMonObj_of_isEmpty_iso {X : C} [MonObj X] (h : IsEmpty (X ≅ 𝟙_ C)) :
@@ -220,9 +221,10 @@ theorem isNormal_ofComonObj_iff (X : C) [ComonObj X] :
     rw [MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def] at hinv1 hinv2
     exact ⟨⟨inv, hinv1, hinv2⟩⟩
   · rintro ⟨inv, hinv1, hinv2⟩
-    refine ⟨fun _ => ⟨⟨inv, ?_, ?_⟩⟩⟩ <;>
-      simpa [MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def,
-        PseudoDoubleCategoryStruct.looseId] using ‹_›
+    -- In `MonoidalDouble`, vertical composition and cell identities reduce to those of `C`.
+    refine ⟨fun _ ↦ ⟨⟨inv, ?_, ?_⟩⟩⟩
+    · exact hinv1
+    · exact hinv2
 
 /-- When `X` is not isomorphic to `𝟙_ C`, `ofComonObj X` is not normal. -/
 theorem not_isNormal_ofComonObj_of_isEmpty_iso {X : C} [ComonObj X] (h : IsEmpty (X ≅ 𝟙_ C)) :

@@ -454,15 +454,6 @@ theorem eq_cellOfCommSq_of_counit {a₁ b₁ a₂ b₂ : D} {f₁ : a₁ ⟶ b�
   IsCartesianCell.vcomp_ext G₂.counit (Category.comp_id k) sq.symm
     (hc.trans (cellOfCommSq_vcomp_counit G₁ G₂ sq).symm)
 
-private theorem unlop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
-    (((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
-      ((Companion.looseOpEquivConjoint f).symm G₂)).hom.unlop =
-      (G₁.uniqueUpToIso G₂).hom :=
-  Conjoint.eq_uniqueUpToIso_hom_of_unit G₁ G₂ _
-    (congrArg LooseOp.Cell.unlop
-      (((Companion.looseOpEquivConjoint f).symm G₁).unit_vcomp_uniqueUpToIso_hom
-        ((Companion.looseOpEquivConjoint f).symm G₂)))
-
 /-- On an identity commutative square, `cellOfCommSq` is the forward cell of the canonical
 comparison isomorphism. -/
 @[simp] theorem cellOfCommSq_id {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f)
@@ -471,7 +462,7 @@ comparison isomorphism. -/
   have h := congrArg LooseOp.Cell.unlop (Companion.cellOfCommSq_id
     ((Companion.looseOpEquivConjoint f).symm G₁) ((Companion.looseOpEquivConjoint f).symm G₂)
     (congrArg LooseOp.lopHom sq))
-  exact h.trans (unlop_uniqueUpToIso_hom G₁ G₂)
+  exact h.trans (unlop_uniqueUpToIso_hom_looseOpEquivConjoint_symm G₁ G₂)
 
 /-- Vertical composition of `cellOfCommSq` along vertically pasted commutative squares. -/
 theorem cellOfCommSq_vcomp {a₁ b₁ a₂ b₂ a₃ b₃ : D}
@@ -519,21 +510,6 @@ theorem cellOfCommSq_hcomp {a₁ b₁ c₁ a₂ b₂ c₂ : D}
       (by rw [Category.assoc, sq₂, ← Category.assoc, sq₁, Category.assoc] :
         (f₁ ≫ g₁) ≫ l = h ≫ (f₂ ≫ g₂))))
 
-private theorem unlop_uniqueUpToIso_hom_of_eq {a b : D} {f : a ⟶ b}
-    {C₁ C₂ : Companion (LooseOp.lopHom f)} {G₁ G₂ : Conjoint f}
-    (h₁ : C₁ = (Companion.looseOpEquivConjoint f).symm G₁)
-    (h₂ : C₂ = (Companion.looseOpEquivConjoint f).symm G₂) :
-    HEq (C₁.uniqueUpToIso C₂).hom.unlop (G₁.uniqueUpToIso G₂).hom := by
-  subst h₁ h₂
-  exact heq_of_eq (unlop_uniqueUpToIso_hom G₁ G₂)
-
-private theorem looseOpEquivConjoint_symm_cast {a b : D} {f g : a ⟶ b} (G : Conjoint f)
-    (h : f = g) :
-    ((Companion.looseOpEquivConjoint f).symm G).cast (congrArg LooseOp.lopHom h) =
-      (Companion.looseOpEquivConjoint g).symm (G.cast h) := by
-  subst h
-  simp
-
 /-- Sliding `cellOfCommSq G₁ G₂ sq` along conjoints `H : Conjoint h` and `K : Conjoint k`
 yields the forward cell of the canonical comparison isomorphism
 `((G₁.comp K).cast sq).uniqueUpToIso (H.comp G₂)`. -/
@@ -557,14 +533,12 @@ theorem slide_cellOfCommSq_eq_uniqueUpToIso_hom {a₁ b₁ a₂ b₂ : D}
     LooseOp.unlop_vcomp, LooseOp.unlop_hcomp, LooseOp.unlop_rightUnitor,
     Companion.looseOpEquivConjoint_symm_unit, Companion.looseOpEquivConjoint_symm_counit]
     at hslide
-  have hcomp : ((Companion.looseOpEquivConjoint f₁).symm G₁).comp
-      ((Companion.looseOpEquivConjoint k).symm K) =
-      (Companion.looseOpEquivConjoint (f₁ ≫ k)).symm (G₁.comp K) :=
-    Companion.ext_of_unit rfl HEq.rfl
-  refine hslide.trans (eq_of_heq (unlop_uniqueUpToIso_hom_of_eq (G₁ := (G₁.comp K).cast sq)
-    (G₂ := H.comp G₂)
-    ((congrArg (fun C => C.cast hsq) hcomp).trans (looseOpEquivConjoint_symm_cast (G₁.comp K) sq))
-    (Companion.ext_of_unit rfl HEq.rfl)))
+  refine hslide.trans (eq_of_heq
+    (unlop_uniqueUpToIso_hom_of_eq_looseOpEquivConjoint_symm (G₁ := (G₁.comp K).cast sq)
+      (G₂ := H.comp G₂)
+      ((congrArg (fun C ↦ C.cast hsq) (Companion.looseOpEquivConjoint_symm_comp G₁ K)).trans
+        (Companion.looseOpEquivConjoint_symm_cast (G₁.comp K) sq))
+      (Companion.looseOpEquivConjoint_symm_comp H G₂)))
 
 end
 

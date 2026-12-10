@@ -20,8 +20,8 @@ when preserving companions and conjoints:
 * Any loose arrow `m : Loose a a` in a pseudo double category with
   `IsEmpty (Iso (C := LooseHom a a) m (looseId a))` cannot occur as the loose arrow of a
   companion or conjoint of `𝟙 a`
-  (`TauCeti.Companion.isEmpty_id_of_isEmpty_iso` and
-  `TauCeti.Conjoint.isEmpty_id_of_isEmpty_iso`).
+  (`TauCeti.Companion.isEmpty_loose_eq_of_isEmpty_iso` and
+  `TauCeti.Conjoint.isEmpty_loose_eq_of_isEmpty_iso`).
 * Instantiating `TauCeti.LaxDoubleFunctor.ofMonObj` and `TauCeti.OplaxDoubleFunctor.ofComonObj` at
   `C := Type` and `X := Bool` (using Mathlib's `BooleanRing Bool` monoid object via
   `MonTypeEquivalenceMon` and cartesian diagonal comonoid structure via `cartesianComon`) produces
@@ -77,7 +77,7 @@ theorem isEmpty_companion_mapLoose_ofMonObj_bool :
           (a := ⟨PUnit.unit⟩) (b := ⟨PUnit.unit⟩) PUnit.unit } := by
   rw [@LaxDoubleFunctor.ofMonObj_mapLoose (Type) _ _ Bool
     (MonTypeEquivalenceMon.inverse.obj (MonCat.of Bool)).mon]
-  exact Companion.isEmpty_id_of_isEmpty_iso isEmpty_bool_looseHom_iso
+  exact Companion.isEmpty_loose_eq_of_isEmpty_iso (Companion.id _) isEmpty_bool_looseHom_iso
 
 /-- The lax double functor picking Mathlib's `Bool` monoid object does not preserve the canonical
 conjoint of `𝟙`. -/
@@ -88,7 +88,7 @@ theorem isEmpty_conjoint_mapLoose_ofMonObj_bool :
           (a := ⟨PUnit.unit⟩) (b := ⟨PUnit.unit⟩) PUnit.unit } := by
   rw [@LaxDoubleFunctor.ofMonObj_mapLoose (Type) _ _ Bool
     (MonTypeEquivalenceMon.inverse.obj (MonCat.of Bool)).mon]
-  exact Conjoint.isEmpty_id_of_isEmpty_iso isEmpty_bool_looseHom_iso
+  exact Conjoint.isEmpty_loose_eq_of_isEmpty_iso (Conjoint.id _) isEmpty_bool_looseHom_iso
 
 /-- The oplax double functor picking the cartesian comonoid structure on `Bool` fails normality. -/
 theorem not_isNormal_ofComonObj_bool :
@@ -106,7 +106,7 @@ theorem isEmpty_companion_mapLoose_ofComonObj_bool :
           (a := ⟨PUnit.unit⟩) (b := ⟨PUnit.unit⟩) PUnit.unit } := by
   rw [@OplaxDoubleFunctor.ofComonObj_mapLoose (Type) _ _ Bool
     ((cartesianComon (Type)).obj Bool).comon]
-  exact Companion.isEmpty_id_of_isEmpty_iso isEmpty_bool_looseHom_iso
+  exact Companion.isEmpty_loose_eq_of_isEmpty_iso (Companion.id _) isEmpty_bool_looseHom_iso
 
 /-- The oplax double functor picking the cartesian comonoid structure on `Bool` does not preserve
 the canonical conjoint of `𝟙`. -/
@@ -117,7 +117,7 @@ theorem isEmpty_conjoint_mapLoose_ofComonObj_bool :
           (a := ⟨PUnit.unit⟩) (b := ⟨PUnit.unit⟩) PUnit.unit } := by
   rw [@OplaxDoubleFunctor.ofComonObj_mapLoose (Type) _ _ Bool
     ((cartesianComon (Type)).obj Bool).comon]
-  exact Conjoint.isEmpty_id_of_isEmpty_iso isEmpty_bool_looseHom_iso
+  exact Conjoint.isEmpty_loose_eq_of_isEmpty_iso (Conjoint.id _) isEmpty_bool_looseHom_iso
 
 end Examples.CompanionNormality
 

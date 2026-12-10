@@ -488,6 +488,16 @@ theorem mapUnitIso_inv (F : LaxDoubleFunctor D E) [F.IsNormal] (a : D) :
     (F.mapUnitIso a).inv = (invCell (F.mapUnit a)).cast IsIso.inv_id IsIso.inv_id :=
   IsIsoCell.toGlobularIso_inv _
 
+/-- The inverse unit comparison cancels the unit comparison. -/
+theorem mapUnitIso_inv_comp_mapUnit (F : LaxDoubleFunctor D E) [F.IsNormal] (a : D) :
+    Globular.comp (F.mapUnitIso a).inv (F.mapUnit a) = Globular.id _ := by
+  rw [← F.mapUnitIso_hom a, Globular.comp_def, (F.mapUnitIso a).inv_hom_id, Globular.id_def]
+
+/-- The unit comparison cancels its inverse. -/
+theorem mapUnit_comp_mapUnitIso_inv (F : LaxDoubleFunctor D E) [F.IsNormal] (a : D) :
+    Globular.comp (F.mapUnit a) (F.mapUnitIso a).inv = Globular.id _ := by
+  rw [← F.mapUnitIso_hom a, Globular.comp_def, (F.mapUnitIso a).hom_inv_id, Globular.id_def]
+
 theorem mapUnitIso_inv_naturality (F : LaxDoubleFunctor D E) [F.IsNormal] {a c : D} (f : a ⟶ c) :
     vcomp (F.mapCell (unitCell f)) (F.mapUnitIso c).inv
         (Category.comp_id _) (Category.comp_id _) =
@@ -502,10 +512,8 @@ theorem mapUnitIso_inv_left (F : LaxDoubleFunctor D E) [F.IsNormal] {a b : D} (m
       Globular.comp (F.mapComp (looseId a) m) (F.mapGlobular (leftUnitor m)) := by
   have h := congrArg (Globular.comp (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m)))
     (F.mapUnit_left m)
-  have hinv : Globular.comp (F.mapUnitIso a).inv (F.mapUnit a) = Globular.id _ := by
-    rw [← F.mapUnitIso_hom a, Globular.comp_def, (F.mapUnitIso a).inv_hom_id, Globular.id_def]
   rw [← Globular.comp_assoc, ← Globular.comp_assoc, ← Globular.comp_whiskerRight,
-    hinv, Globular.id_whiskerRight, Globular.id_comp] at h
+    F.mapUnitIso_inv_comp_mapUnit, Globular.id_whiskerRight, Globular.id_comp] at h
   exact h.symm
 
 /-- Right-unitor coherence of a normal lax double functor using `(F.mapUnitIso b).inv`. -/
@@ -515,11 +523,42 @@ theorem mapUnitIso_inv_right (F : LaxDoubleFunctor D E) [F.IsNormal] {a b : D} (
       Globular.comp (F.mapComp m (looseId b)) (F.mapGlobular (rightUnitor m)) := by
   have h := congrArg (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv))
     (F.mapUnit_right m)
-  have hinv : Globular.comp (F.mapUnitIso b).inv (F.mapUnit b) = Globular.id _ := by
-    rw [← F.mapUnitIso_hom b, Globular.comp_def, (F.mapUnitIso b).inv_hom_id, Globular.id_def]
   rw [← Globular.comp_assoc, ← Globular.comp_assoc, ← Globular.whiskerLeft_comp,
-    hinv, Globular.whiskerLeft_id, Globular.id_comp] at h
+    F.mapUnitIso_inv_comp_mapUnit, Globular.whiskerLeft_id, Globular.id_comp] at h
   exact h.symm
+
+/-- Naturality of the compositor after pasting arbitrary cells with globular cells. -/
+theorem hcomp_vcomp_mapCell_vcomp_mapComp (F : LaxDoubleFunctor D E)
+    {a b c a' b' c' : D} {m₁ : Loose a b} {m₂ : Loose b c}
+    {n₁ : Loose a' b'} {n₂ : Loose b' c'}
+    {p₁ : Loose (F.obj a) (F.obj b)} {p₂ : Loose (F.obj b) (F.obj c)}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    {f' : F.obj a ⟶ F.obj a'} {g' : F.obj b ⟶ F.obj b'} {h' : F.obj c ⟶ F.obj c'}
+    {f'' : F.obj a ⟶ F.obj a'} {h'' : F.obj c ⟶ F.obj c'}
+    (γ₁ : Globular p₁ (F.mapLoose m₁)) (γ₂ : Globular p₂ (F.mapLoose m₂))
+    (α : Cell m₁ n₁ f g) (β : Cell m₂ n₂ g h)
+    (hf : 𝟙 (F.obj a) ≫ F.map f = f') (hg : 𝟙 (F.obj b) ≫ F.map g = g')
+    (hh : 𝟙 (F.obj c) ≫ F.map h = h')
+    (hf₀ : f' ≫ 𝟙 (F.obj a') = f'') (hh₀ : h' ≫ 𝟙 (F.obj c') = h'') :
+    vcomp (hcomp (vcomp γ₁ (F.mapCell α) hf hg) (vcomp γ₂ (F.mapCell β) hg hh))
+        (F.mapComp n₁ n₂) hf₀ hh₀ =
+      vcomp (hcomp γ₁ γ₂)
+        (vcomp (F.mapComp m₁ m₂) (F.mapCell (hcomp α β))
+          (hf.trans ((Category.comp_id _).symm.trans hf₀))
+          (hh.trans ((Category.comp_id _).symm.trans hh₀)))
+        (Category.id_comp _) (Category.id_comp _) := by
+  have hf' : F.map f = f' := by simpa only [Category.id_comp] using hf
+  have hg' : F.map g = g' := by simpa only [Category.id_comp] using hg
+  have hh' : F.map h = h' := by simpa only [Category.id_comp] using hh
+  have hf'' : f' = f'' := by simpa only [Category.comp_id] using hf₀
+  have hh'' : h' = h'' := by simpa only [Category.comp_id] using hh₀
+  subst hf'' hh'' hf' hg' hh'
+  rw [PseudoDoubleCategory.interchange γ₁ (F.mapCell α) γ₂ (F.mapCell β)
+      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _),
+    PseudoDoubleCategory.vcomp_assoc (hcomp γ₁ γ₂) (hcomp (F.mapCell α) (F.mapCell β))
+      (F.mapComp n₁ n₂) (Category.id_comp _) (Category.id_comp _)
+      (Category.comp_id _) (Category.comp_id _),
+    F.mapComp_naturality α β]
 
 end
 

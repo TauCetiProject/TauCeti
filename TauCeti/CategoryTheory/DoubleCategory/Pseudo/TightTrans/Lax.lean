@@ -448,6 +448,35 @@ theorem isIso_iff {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
   (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
 
+/-- A lax tight transformation respects pasting a unit comparison with any cell out of a
+loose identity, with arbitrary choices of the resulting tight frames. -/
+theorem unit_vcomp_mapCell_appLoose {F G : LaxDoubleFunctor D E} (τ : LaxTightTrans F G)
+    {a b c : D} {m : Loose b c} {f : a ⟶ b} {g : a ⟶ c} (u : Cell (looseId a) m f g)
+    {fF : F.obj a ⟶ F.obj b} {gF : F.obj a ⟶ F.obj c}
+    {fG : G.obj a ⟶ G.obj b} {gG : G.obj a ⟶ G.obj c}
+    {r : F.obj a ⟶ G.obj b} {s : F.obj a ⟶ G.obj c}
+    (hfF : 𝟙 (F.obj a) ≫ F.map f = fF) (hgF : 𝟙 (F.obj a) ≫ F.map g = gF)
+    (hfG : 𝟙 (G.obj a) ≫ G.map f = fG) (hgG : 𝟙 (G.obj a) ≫ G.map g = gG)
+    (hL : fF ≫ τ.app b = r) (hR : gF ≫ τ.app c = s)
+    (hL' : τ.app a ≫ fG = r) (hR' : τ.app a ≫ gG = s) :
+    vcomp (vcomp (F.mapUnit a) (F.mapCell u) hfF hgF) (τ.appLoose m) hL hR =
+      vcomp (unitCell (τ.app a)) (vcomp (G.mapUnit a) (G.mapCell u) hfG hgG) hL' hR' := by
+  have hfF' : F.map f = fF := by simpa only [Category.id_comp] using hfF
+  have hgF' : F.map g = gF := by simpa only [Category.id_comp] using hgF
+  have hfG' : G.map f = fG := by simpa only [Category.id_comp] using hfG
+  have hgG' : G.map g = gG := by simpa only [Category.id_comp] using hgG
+  subst hfF' hgF' hfG' hgG'
+  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell u) (τ.appLoose m)
+      (hf₂₃ := τ.naturality f) (hg₂₃ := τ.naturality g)
+      (hf' := (Category.id_comp _).trans hL') (hg' := (Category.id_comp _).trans hR'),
+    τ.naturality_cell u,
+    ← PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (τ.appLoose (looseId a)) (G.mapCell u)
+      (hf₁₂ := Category.id_comp _) (hg₁₂ := Category.id_comp _)
+      (hf₂₃ := rfl) (hg₂₃ := rfl) (hf := hL') (hg := hR'),
+    τ.mapUnit_compat a,
+    PseudoDoubleCategory.vcomp_assoc (unitCell (τ.app a)) (G.mapUnit a) (G.mapCell u)
+      (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)]
+
 end
 
 end LaxTightTrans

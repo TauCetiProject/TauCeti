@@ -194,43 +194,9 @@ theorem mapCell_companionCellOfCommSq (F : LaxDoubleFunctor D E) [F.IsNormal]
       Companion.cellOfCommSq (F.mapCompanion C₁) (F.mapCompanion C₂)
         (by rw [← F.map_comp, sq, F.map_comp]) := by
   refine Companion.eq_cellOfCommSq_of_unit (F.mapCompanion C₁) (F.mapCompanion C₂) _ _ ?_
-  dsimp only [mapCompanion]
-  calc vcomp (vcomp (F.mapUnit a₁) (F.mapCell C₁.unit)
-          ((Category.id_comp _).trans (F.map_id a₁)) (Category.id_comp _))
-        (F.mapCell (Companion.cellOfCommSq C₁ C₂ sq)) (Category.id_comp (F.map h))
-        (by rw [← F.map_comp, sq, F.map_comp])
-      = vcomp (F.mapUnit a₁) (F.mapCell (vcomp C₁.unit (Companion.cellOfCommSq C₁ C₂ sq)
-          (Category.id_comp h) sq)) (Category.id_comp (F.map h))
-          ((Category.id_comp _).trans (F.map_comp h f₂)) := by
-          rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a₁) (F.mapCell C₁.unit)
-              (F.mapCell (Companion.cellOfCommSq C₁ C₂ sq))
-              (hf₁₂ := (Category.id_comp _).trans (F.map_id a₁)) (hg₁₂ := Category.id_comp _)
-              (hf₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map (Category.id_comp h)))
-              (hg₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map sq))
-              (hf := Category.id_comp (F.map h)) (hg := by rw [← F.map_comp, sq, F.map_comp])
-              (hf' := Category.id_comp (F.map h))
-              (hg' := (Category.id_comp _).trans (F.map_comp h f₂)),
-            ← F.mapCell_vcomp C₁.unit (Companion.cellOfCommSq C₁ C₂ sq)
-              (Category.id_comp h) sq]
-    _ = vcomp (unitCell (F.map h))
-          (vcomp (F.mapUnit a₂) (F.mapCell C₂.unit)
-            ((Category.id_comp _).trans (F.map_id a₂)) (Category.id_comp _))
-          (Category.comp_id (F.map h)) rfl := by
-          rw [Companion.unit_vcomp_cellOfCommSq,
-            F.mapCell_vcomp (unitCell h) C₂.unit (Category.comp_id h) rfl,
-            ← PseudoDoubleCategory.vcomp_assoc (F.mapUnit a₁) (F.mapCell (unitCell h))
-              (F.mapCell C₂.unit)
-              (hf₁₂ := Category.id_comp _) (hg₁₂ := Category.id_comp _)
-              (hf₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map (Category.comp_id h)))
-              (hg₂₃ := (F.map_comp _ _).symm)
-              (hf := (congrArg (F.map h ≫ ·) (F.map_id a₂)).trans (Category.comp_id (F.map h)))
-              (hg := rfl)
-              (hf' := Category.id_comp (F.map h))
-              (hg' := (Category.id_comp _).trans (F.map_comp h f₂)),
-            ← F.mapUnit_naturality h,
-            PseudoDoubleCategory.vcomp_assoc (unitCell (F.map h)) (F.mapUnit a₂)
-              (F.mapCell C₂.unit) (Category.comp_id _) (Category.comp_id _)
-              ((Category.id_comp _).trans (F.map_id a₂)) (Category.id_comp _)]
+  exact F.toPrelaxDoubleFunctor.mapCell_unit_pasting F.mapUnit
+    (fun t ↦ F.mapUnit_naturality t) C₁.unit C₂.unit _ _ _ _ _
+    (Companion.unit_vcomp_cellOfCommSq C₁ C₂ sq) _ _ _ _ _ _ _ _
 
 /-- The identity lax double functor preserves companions strictly. -/
 @[simp] theorem id_mapCompanion {a b : D} {f : a ⟶ b} (C : Companion f) :
@@ -249,38 +215,6 @@ them in two steps. -/
   refine Companion.ext_of_unit rfl (heq_of_eq ?_)
   rw [mapCompanion_unit, mapCompanion_unit, mapCompanion_unit]
   exact F.comp_mapUnit_vcomp_comp_mapCell G C.unit _ _ _ _
-
-private theorem hcomp_vcomp_mapCell_vcomp_mapComp (F : LaxDoubleFunctor D E)
-    {a b c a' b' c' : D} {m₁ : Loose a b} {m₂ : Loose b c}
-    {n₁ : Loose a' b'} {n₂ : Loose b' c'}
-    {p₁ : Loose (F.obj a) (F.obj b)} {p₂ : Loose (F.obj b) (F.obj c)}
-    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
-    {f' : F.obj a ⟶ F.obj a'} {g' : F.obj b ⟶ F.obj b'} {h' : F.obj c ⟶ F.obj c'}
-    {f'' : F.obj a ⟶ F.obj a'} {h'' : F.obj c ⟶ F.obj c'}
-    (γ₁ : Globular p₁ (F.mapLoose m₁)) (γ₂ : Globular p₂ (F.mapLoose m₂))
-    (α : Cell m₁ n₁ f g) (β : Cell m₂ n₂ g h)
-    (hf : 𝟙 (F.obj a) ≫ F.map f = f') (hg : 𝟙 (F.obj b) ≫ F.map g = g')
-    (hh : 𝟙 (F.obj c) ≫ F.map h = h')
-    (hf₀ : f' ≫ 𝟙 (F.obj a') = f'') (hh₀ : h' ≫ 𝟙 (F.obj c') = h'') :
-    vcomp (hcomp (vcomp γ₁ (F.mapCell α) hf hg) (vcomp γ₂ (F.mapCell β) hg hh))
-        (F.mapComp n₁ n₂) hf₀ hh₀ =
-      vcomp (hcomp γ₁ γ₂)
-        (vcomp (F.mapComp m₁ m₂) (F.mapCell (hcomp α β))
-          (hf.trans ((Category.comp_id _).symm.trans hf₀))
-          (hh.trans ((Category.comp_id _).symm.trans hh₀)))
-        (Category.id_comp _) (Category.id_comp _) := by
-  have hf' : F.map f = f' := by simpa only [Category.id_comp] using hf
-  have hg' : F.map g = g' := by simpa only [Category.id_comp] using hg
-  have hh' : F.map h = h' := by simpa only [Category.id_comp] using hh
-  have hf'' : f' = f'' := by simpa only [Category.comp_id] using hf₀
-  have hh'' : h' = h'' := by simpa only [Category.comp_id] using hh₀
-  subst hf'' hh'' hf' hg' hh'
-  rw [PseudoDoubleCategory.interchange γ₁ (F.mapCell α) γ₂ (F.mapCell β)
-      (Category.id_comp _) (Category.id_comp _) (Category.id_comp _),
-    PseudoDoubleCategory.vcomp_assoc (hcomp γ₁ γ₂) (hcomp (F.mapCell α) (F.mapCell β))
-      (F.mapComp n₁ n₂) (Category.id_comp _) (Category.id_comp _)
-      (Category.comp_id _) (Category.comp_id _),
-    F.mapComp_naturality α β]
 
 /-- For companions `C : Companion f` and `G : Companion g`, the compositor
 `F.mapComp C.loose G.loose` equals the forward cell of the canonical comparison isomorphism from
@@ -399,43 +333,9 @@ theorem mapCell_conjointCellOfCommSq (F : LaxDoubleFunctor D E) [F.IsNormal]
       Conjoint.cellOfCommSq (F.mapConjoint G₁) (F.mapConjoint G₂)
         (by rw [← F.map_comp, sq, F.map_comp]) := by
   refine Conjoint.eq_cellOfCommSq_of_unit (F.mapConjoint G₁) (F.mapConjoint G₂) _ _ ?_
-  dsimp only [mapConjoint]
-  calc vcomp (vcomp (F.mapUnit a₁) (F.mapCell G₁.unit)
-          (Category.id_comp _) ((Category.id_comp _).trans (F.map_id a₁)))
-        (F.mapCell (Conjoint.cellOfCommSq G₁ G₂ sq))
-        (by rw [← F.map_comp, sq, F.map_comp]) (Category.id_comp (F.map h))
-      = vcomp (F.mapUnit a₁) (F.mapCell (vcomp G₁.unit (Conjoint.cellOfCommSq G₁ G₂ sq)
-          sq (Category.id_comp h))) ((Category.id_comp _).trans (F.map_comp h f₂))
-          (Category.id_comp (F.map h)) := by
-          rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a₁) (F.mapCell G₁.unit)
-              (F.mapCell (Conjoint.cellOfCommSq G₁ G₂ sq))
-              (hf₁₂ := Category.id_comp _) (hg₁₂ := (Category.id_comp _).trans (F.map_id a₁))
-              (hf₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map sq))
-              (hg₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map (Category.id_comp h)))
-              (hf := by rw [← F.map_comp, sq, F.map_comp]) (hg := Category.id_comp (F.map h))
-              (hf' := (Category.id_comp _).trans (F.map_comp h f₂))
-              (hg' := Category.id_comp (F.map h)),
-            ← F.mapCell_vcomp G₁.unit (Conjoint.cellOfCommSq G₁ G₂ sq)
-              sq (Category.id_comp h)]
-    _ = vcomp (unitCell (F.map h))
-          (vcomp (F.mapUnit a₂) (F.mapCell G₂.unit)
-            (Category.id_comp _) ((Category.id_comp _).trans (F.map_id a₂)))
-          rfl (Category.comp_id (F.map h)) := by
-          rw [Conjoint.unit_vcomp_cellOfCommSq,
-            F.mapCell_vcomp (unitCell h) G₂.unit rfl (Category.comp_id h),
-            ← PseudoDoubleCategory.vcomp_assoc (F.mapUnit a₁) (F.mapCell (unitCell h))
-              (F.mapCell G₂.unit)
-              (hf₁₂ := Category.id_comp _) (hg₁₂ := Category.id_comp _)
-              (hf₂₃ := (F.map_comp _ _).symm)
-              (hg₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map (Category.comp_id h)))
-              (hf := rfl)
-              (hg := (congrArg (F.map h ≫ ·) (F.map_id a₂)).trans (Category.comp_id (F.map h)))
-              (hf' := (Category.id_comp _).trans (F.map_comp h f₂))
-              (hg' := Category.id_comp (F.map h)),
-            ← F.mapUnit_naturality h,
-            PseudoDoubleCategory.vcomp_assoc (unitCell (F.map h)) (F.mapUnit a₂)
-              (F.mapCell G₂.unit) (Category.comp_id _) (Category.comp_id _)
-              (Category.id_comp _) ((Category.id_comp _).trans (F.map_id a₂))]
+  exact F.toPrelaxDoubleFunctor.mapCell_unit_pasting F.mapUnit
+    (fun t ↦ F.mapUnit_naturality t) G₁.unit G₂.unit _ _ _ _ _
+    (Conjoint.unit_vcomp_cellOfCommSq G₁ G₂ sq) _ _ _ _ _ _ _ _
 
 /-- The identity lax double functor preserves conjoints strictly. -/
 @[simp] theorem id_mapConjoint {a b : D} {f : a ⟶ b} (G : Conjoint f) :

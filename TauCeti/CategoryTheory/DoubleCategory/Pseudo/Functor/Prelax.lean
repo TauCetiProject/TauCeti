@@ -410,6 +410,51 @@ theorem comp_assoc (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K)
     (H : PrelaxDoubleFunctor K L) : (F.comp G).comp H = F.comp (G.comp H) :=
   hext (Functor.assoc _ _ _) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
+/-- Mapping a unit-pasting equation commutes with a natural family of unit comparisons.
+The supplied frame equalities allow either boundary to be an identity. -/
+theorem mapCell_unit_pasting (F : PrelaxDoubleFunctor D E)
+    (η : ∀ a, Globular (looseId (F.obj a)) (F.mapLoose (looseId a)))
+    (hη : ∀ {a a'} (t : a ⟶ a'),
+      vcomp (unitCell (F.map t)) (η a') (Category.comp_id _) (Category.comp_id _) =
+        vcomp (η a) (F.mapCell (unitCell t)) (Category.id_comp _) (Category.id_comp _))
+    {a a' b c b' c' : D} {m : Loose b c} {n : Loose b' c'}
+    {f : a ⟶ b} {g : a ⟶ c} {f' : a' ⟶ b'} {g' : a' ⟶ c'}
+    {h : b ⟶ b'} {k : c ⟶ c'} {t : a ⟶ a'}
+    (u : Cell (looseId a) m f g) (u' : Cell (looseId a') n f' g') (α : Cell m n h k)
+    {l : a ⟶ b'} {j : a ⟶ c'}
+    (hf : f ≫ h = l) (hg : g ≫ k = j) (hf' : t ≫ f' = l) (hg' : t ≫ g' = j)
+    (hu : vcomp u α hf hg = vcomp (unitCell t) u' hf' hg')
+    {fF : F.obj a ⟶ F.obj b} {gF : F.obj a ⟶ F.obj c}
+    {fF' : F.obj a' ⟶ F.obj b'} {gF' : F.obj a' ⟶ F.obj c'}
+    {r : F.obj a ⟶ F.obj b'} {s : F.obj a ⟶ F.obj c'}
+    (hfu : 𝟙 (F.obj a) ≫ F.map f = fF) (hgu : 𝟙 (F.obj a) ≫ F.map g = gF)
+    (hfu' : 𝟙 (F.obj a') ≫ F.map f' = fF') (hgu' : 𝟙 (F.obj a') ≫ F.map g' = gF')
+    (hL : fF ≫ F.map h = r) (hR : gF ≫ F.map k = s)
+    (hL' : F.map t ≫ fF' = r) (hR' : F.map t ≫ gF' = s) :
+    vcomp (vcomp (η a) (F.mapCell u) hfu hgu) (F.mapCell α) hL hR =
+      vcomp (unitCell (F.map t)) (vcomp (η a') (F.mapCell u') hfu' hgu') hL' hR' := by
+  have hfF : F.map f = fF := by simpa only [Category.id_comp] using hfu
+  have hgF : F.map g = gF := by simpa only [Category.id_comp] using hgu
+  have hfF' : F.map f' = fF' := by simpa only [Category.id_comp] using hfu'
+  have hgF' : F.map g' = gF' := by simpa only [Category.id_comp] using hgu'
+  subst hfF hgF hfF' hgF'
+  rw [PseudoDoubleCategory.vcomp_assoc (η a) (F.mapCell u) (F.mapCell α)
+      (hf₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map hf))
+      (hg₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map hg))
+      (hf' := (Category.id_comp _).trans
+        (((congrArg F.map hf').symm.trans (F.map_comp _ _)).trans hL'))
+      (hg' := (Category.id_comp _).trans
+        (((congrArg F.map hg').symm.trans (F.map_comp _ _)).trans hR')),
+    ← F.mapCell_vcomp u α hf hg, hu, F.mapCell_vcomp (unitCell t) u' hf' hg',
+    ← PseudoDoubleCategory.vcomp_assoc (η a) (F.mapCell (unitCell t)) (F.mapCell u')
+      (hf₁₂ := Category.id_comp _) (hg₁₂ := Category.id_comp _)
+      (hf₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map hf'))
+      (hg₂₃ := (F.map_comp _ _).symm.trans (congrArg F.map hg'))
+      (hf := hL') (hg := hR'),
+    ← hη t,
+    PseudoDoubleCategory.vcomp_assoc (unitCell (F.map t)) (η a') (F.mapCell u')
+      (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)]
+
 end
 
 end PrelaxDoubleFunctor

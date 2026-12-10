@@ -108,6 +108,14 @@ theorem Companion.looseOpEquivConjoint_symm_counit {a b : D} {f : a ⟶ b} (G : 
 theorem Companion.looseOpEquivConjoint_symm_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     ((Companion.looseOpEquivConjoint f).symm G).unit = LooseOp.Cell.lop G.unit := (rfl)
 
+/-- The inverse loose-op equivalence commutes with transport of the tight arrow. -/
+@[simp] theorem Companion.looseOpEquivConjoint_symm_cast {a b : D} {f g : a ⟶ b} (G : Conjoint f)
+    (h : f = g) :
+    ((Companion.looseOpEquivConjoint f).symm G).cast (congrArg LooseOp.lopHom h) =
+      (Companion.looseOpEquivConjoint g).symm (G.cast h) := by
+  subst h
+  simp
+
 /-- A conjoint of `LooseOp.lopHom f` in `LooseOp D` is equivalently a companion of `f` in `D`.
 Exposed so consumers can compute `unit`/`counit` types from the underlying loose arrow. -/
 @[expose]
@@ -188,6 +196,41 @@ instance LooseOp.hasConjoints [HasCompanions D] : HasConjoints (LooseOp D) :=
   (hasConjoints_looseOp_iff (D := D)).mpr inferInstance
 
 end LooseOp
+
+section
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- The inverse loose-op equivalence preserves composition of conjoints. -/
+@[simp] theorem Companion.looseOpEquivConjoint_symm_comp {a b c : D}
+    {f : a ⟶ b} {g : b ⟶ c} (G : Conjoint f) (H : Conjoint g) :
+    ((Companion.looseOpEquivConjoint f).symm G).comp
+        ((Companion.looseOpEquivConjoint g).symm H) =
+      (Companion.looseOpEquivConjoint (f ≫ g)).symm (G.comp H) :=
+  Companion.ext_of_unit rfl HEq.rfl
+
+/-- Canonical comparisons are preserved by the inverse loose-op equivalence. -/
+@[simp] theorem Conjoint.unlop_uniqueUpToIso_hom_looseOpEquivConjoint_symm
+    {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
+    (((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
+      ((Companion.looseOpEquivConjoint f).symm G₂)).hom.unlop =
+      (G₁.uniqueUpToIso G₂).hom :=
+  Conjoint.eq_uniqueUpToIso_hom_of_unit G₁ G₂ _
+    (congrArg LooseOp.Cell.unlop
+      (((Companion.looseOpEquivConjoint f).symm G₁).unit_vcomp_uniqueUpToIso_hom
+        ((Companion.looseOpEquivConjoint f).symm G₂)))
+
+/-- Transport canonical comparisons through identified inverse loose-op images.
+Heterogeneous equality accounts for the dependent loose-arrow endpoints. -/
+theorem Conjoint.unlop_uniqueUpToIso_hom_of_eq_looseOpEquivConjoint_symm {a b : D} {f : a ⟶ b}
+    {C₁ C₂ : Companion (LooseOp.lopHom f)} {G₁ G₂ : Conjoint f}
+    (h₁ : C₁ = (Companion.looseOpEquivConjoint f).symm G₁)
+    (h₂ : C₂ = (Companion.looseOpEquivConjoint f).symm G₂) :
+    HEq (C₁.uniqueUpToIso C₂).hom.unlop (G₁.uniqueUpToIso G₂).hom := by
+  subst h₁ h₂
+  exact heq_of_eq (Conjoint.unlop_uniqueUpToIso_hom_looseOpEquivConjoint_symm G₁ G₂)
+
+end
 
 /-! ### Tight opposite -/
 

@@ -68,27 +68,7 @@ theorem unit_vcomp_appLoose_mapCompanion {a b : D} {f : a ⟶ b} (C : Companion 
         (Category.id_comp (τ.app a)) (τ.naturality f) =
       vcomp (unitCell (τ.app a)) (G.mapCompanion C).unit
         (Category.comp_id (τ.app a)) rfl := by
-  -- Slide `τ.appLoose` across `F.mapCell C.unit`, then swap `F.mapUnit` to `G.mapUnit`.
-  dsimp only [LaxDoubleFunctor.mapCompanion]
-  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell C.unit) (τ.appLoose C.loose)
-      (hf₁₂ := (Category.id_comp _).trans (F.map_id a)) (hg₁₂ := Category.id_comp _)
-      (hf₂₃ := τ.naturality (𝟙 a)) (hg₂₃ := τ.naturality f)
-      (hf := Category.id_comp (τ.app a)) (hg := τ.naturality f)
-      (hf' := (Category.id_comp _).trans
-        ((congrArg (τ.app a ≫ ·) (G.map_id a)).trans (Category.comp_id (τ.app a))))
-      (hg' := Category.id_comp (τ.app a ≫ G.map f)),
-    τ.naturality_cell C.unit,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (τ.appLoose (looseId a)) (G.mapCell C.unit)
-      (hf₁₂ := Category.id_comp (τ.app a)) (hg₁₂ := Category.id_comp (τ.app a))
-      (hf₂₃ := rfl) (hg₂₃ := rfl)
-      (hf := (congrArg (τ.app a ≫ ·) (G.map_id a)).trans (Category.comp_id (τ.app a)))
-      (hg := rfl) (hf' := (Category.id_comp _).trans
-        ((congrArg (τ.app a ≫ ·) (G.map_id a)).trans (Category.comp_id (τ.app a))))
-      (hg' := Category.id_comp (τ.app a ≫ G.map f)),
-    τ.mapUnit_compat a,
-    PseudoDoubleCategory.vcomp_assoc (unitCell (τ.app a)) (G.mapUnit a) (G.mapCell C.unit)
-      (Category.comp_id _) (Category.comp_id _)
-      ((Category.id_comp _).trans (G.map_id a)) (Category.id_comp _)]
+  exact τ.unit_vcomp_mapCell_appLoose C.unit _ _ _ _ _ _ _ _
 
 /-- For a lax tight transformation `τ : LaxTightTrans F G` between normal lax double functors,
 `τ.appLoose C.loose` equals the canonical cell induced by the naturality square of `τ` at `f`. -/
@@ -131,26 +111,7 @@ theorem unit_vcomp_appLoose_mapConjoint {a b : D} {f : a ⟶ b} (C : Conjoint f)
         (τ.naturality f) (Category.id_comp (τ.app a)) =
       vcomp (unitCell (τ.app a)) (G.mapConjoint C).unit
         rfl (Category.comp_id (τ.app a)) := by
-  -- Slide `τ.appLoose` across `F.mapCell C.unit`, then swap `F.mapUnit` to `G.mapUnit`.
-  dsimp only [LaxDoubleFunctor.mapConjoint]
-  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell C.unit) (τ.appLoose C.loose)
-      (hf₁₂ := Category.id_comp _) (hg₁₂ := (Category.id_comp _).trans (F.map_id a))
-      (hf₂₃ := τ.naturality f) (hg₂₃ := τ.naturality (𝟙 a))
-      (hf := τ.naturality f) (hg := Category.id_comp (τ.app a))
-      (hf' := Category.id_comp (τ.app a ≫ G.map f))
-      (hg' := (Category.id_comp _).trans
-        ((congrArg (τ.app a ≫ ·) (G.map_id a)).trans (Category.comp_id (τ.app a)))),
-    τ.naturality_cell C.unit,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (τ.appLoose (looseId a)) (G.mapCell C.unit)
-      (hf₁₂ := Category.id_comp (τ.app a)) (hg₁₂ := Category.id_comp (τ.app a))
-      (hf₂₃ := rfl) (hg₂₃ := rfl) (hf := rfl)
-      (hg := (congrArg (τ.app a ≫ ·) (G.map_id a)).trans (Category.comp_id (τ.app a)))
-      (hf' := Category.id_comp (τ.app a ≫ G.map f)) (hg' := (Category.id_comp _).trans
-        ((congrArg (τ.app a ≫ ·) (G.map_id a)).trans (Category.comp_id (τ.app a)))),
-    τ.mapUnit_compat a,
-    PseudoDoubleCategory.vcomp_assoc (unitCell (τ.app a)) (G.mapUnit a) (G.mapCell C.unit)
-      (Category.comp_id _) (Category.comp_id _)
-      (Category.id_comp _) ((Category.id_comp _).trans (G.map_id a))]
+  exact τ.unit_vcomp_mapCell_appLoose C.unit _ _ _ _ _ _ _ _
 
 /-- For a lax tight transformation `τ : LaxTightTrans F G` between normal lax double functors,
 `τ.appLoose C.loose` equals the canonical conjoint cell induced by the naturality square of `τ`
@@ -210,24 +171,7 @@ theorem appLoose_mapCompanion_vcomp_counit {a b : D} {f : a ⟶ b} (C : Companio
         (τ.naturality f).symm (Category.comp_id (τ.app b)) =
       vcomp (F.mapCompanion C).counit (unitCell (τ.app b))
         rfl (Category.id_comp (τ.app b)) := by
-  -- Push `τ.appLoose` past `G.mapCell C.counit`, swap `G.mapUnit` to `F.mapUnit`, then reassociate.
-  dsimp only [OplaxDoubleFunctor.mapCompanion]
-  rw [← PseudoDoubleCategory.vcomp_assoc (τ.appLoose C.loose) (G.mapCell C.counit) (G.mapUnit b)
-      (hf₁₂ := (τ.naturality f).symm)
-      (hg₁₂ := (congrArg (τ.app b ≫ ·) (G.map_id b)).trans (Category.comp_id (τ.app b)))
-      (hf₂₃ := Category.comp_id _) (hg₂₃ := (Category.comp_id _).trans (G.map_id b))
-      (hf := Category.comp_id (F.map f ≫ τ.app b)) (hg := Category.comp_id (τ.app b))
-      (hf' := (τ.naturality f).symm) (hg' := Category.comp_id (τ.app b)),
-    τ.appLoose_vcomp_mapCell C.counit (τ.naturality f).symm
-      ((congrArg (τ.app b ≫ ·) (G.map_id b)).trans (Category.comp_id (τ.app b))),
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (τ.appLoose (looseId b)) (G.mapUnit b)
-      (hf₁₂ := (τ.naturality f).trans (τ.naturality f).symm)
-      (hg₁₂ := (τ.naturality (𝟙 b)).trans
-        ((congrArg (τ.app b ≫ ·) (G.map_id b)).trans (Category.comp_id (τ.app b))))
-      (hf₂₃ := Category.comp_id (τ.app b)) (hg₂₃ := Category.comp_id (τ.app b)),
-    τ.mapUnit_compat b, ← PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (F.mapUnit b)
-      (unitCell (τ.app b)) (hf₁₂ := Category.comp_id _)
-      (hg₁₂ := (Category.comp_id _).trans (F.map_id b))]
+  exact τ.appLoose_vcomp_mapCell_mapUnit C.counit _ _ _ _ _ _ _ _
 
 /-- For an oplax tight transformation `τ : OplaxTightTrans F G` between normal oplax double
 functors, `τ.appLoose C.loose` equals the canonical cell induced by the naturality square of `τ`
@@ -273,25 +217,7 @@ theorem appLoose_mapConjoint_vcomp_counit {a b : D} {f : a ⟶ b} (C : Conjoint 
         (Category.comp_id (τ.app b)) (τ.naturality f).symm =
       vcomp (F.mapConjoint C).counit (unitCell (τ.app b))
         (Category.id_comp (τ.app b)) rfl := by
-  -- Push `τ.appLoose` past `G.mapCell C.counit`, swap `G.mapUnit` to `F.mapUnit`, then reassociate.
-  dsimp only [OplaxDoubleFunctor.mapConjoint]
-  rw [← PseudoDoubleCategory.vcomp_assoc (τ.appLoose C.loose) (G.mapCell C.counit) (G.mapUnit b)
-      (hf₁₂ := (congrArg (τ.app b ≫ ·) (G.map_id b)).trans (Category.comp_id (τ.app b)))
-      (hg₁₂ := (τ.naturality f).symm)
-      (hf₂₃ := (Category.comp_id _).trans (G.map_id b)) (hg₂₃ := Category.comp_id _)
-      (hf := Category.comp_id (τ.app b)) (hg := Category.comp_id (F.map f ≫ τ.app b))
-      (hf' := Category.comp_id (τ.app b)) (hg' := (τ.naturality f).symm),
-    τ.appLoose_vcomp_mapCell C.counit
-      ((congrArg (τ.app b ≫ ·) (G.map_id b)).trans (Category.comp_id (τ.app b)))
-      (τ.naturality f).symm,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (τ.appLoose (looseId b)) (G.mapUnit b)
-      (hf₁₂ := (τ.naturality (𝟙 b)).trans
-        ((congrArg (τ.app b ≫ ·) (G.map_id b)).trans (Category.comp_id (τ.app b))))
-      (hg₁₂ := (τ.naturality f).trans (τ.naturality f).symm)
-      (hf₂₃ := Category.comp_id (τ.app b)) (hg₂₃ := Category.comp_id (τ.app b)),
-    τ.mapUnit_compat b, ← PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (F.mapUnit b)
-      (unitCell (τ.app b)) (hf₁₂ := (Category.comp_id _).trans (F.map_id b))
-      (hg₁₂ := Category.comp_id _)]
+  exact τ.appLoose_vcomp_mapCell_mapUnit C.counit _ _ _ _ _ _ _ _
 
 /-- For an oplax tight transformation `τ : OplaxTightTrans F G` between normal oplax double
 functors, `τ.appLoose C.loose` equals the canonical conjoint cell induced by the naturality square
