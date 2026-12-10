@@ -8,22 +8,21 @@ module
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion.Reduction
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # Theta kernels and their moderate growth
 
 Let `E` be a CM field and `S`, `T` hermitian spaces with adelic frames of signs `s` and `t`, with
 adelic unitary groups `G(s)`, `G(t)` and rational points `Γ_S`, `Γ_T`. A *theta kernel* for `S`
-and `T` on a complex Banach space `X` is a continuous representation `ω` of `G(s) × G(t)` on `X`
+and `T` on a complex normed space `X` is a continuous representation `ω` of `G(s) × G(t)` on `X`
 whose action `(p, φ) ↦ ω p φ` is jointly continuous, together with a continuous linear form `θ`
 such that `θ (ω (γ g, γ' h) φ) = θ (ω (g, h) φ)` for `γ ∈ Γ_S` and `γ' ∈ Γ_T`.
 
-The operators `ω p` are bounded on compact sets by the Banach–Steinhaus theorem. Reduction theory
-writes a rational translate `γ h` as a point of a compact set times at most `log₂ ht_T(h)`
-archimedean points from a fixed compact set, which bounds `‖ω (g₀, γ h)‖` by `(2 ht_T(h)) ^ a` for
-all large `a`. With the invariance of `θ`, the kernel `θ (ω (g, h) φ)` then grows at most like
-`‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
+Joint continuity of the action bounds the operators `ω p` uniformly on compact sets, without
+completeness of `X`. Reduction theory writes a rational translate `γ h` as a point of a compact
+set times at most `log₂ ht_T(h)` archimedean points from a fixed compact set, which bounds
+`‖ω (g₀, γ h)‖` by `(2 ht_T(h)) ^ a` for all large `a`. With the invariance of `θ`, the kernel
+`θ (ω (g, h) φ)` then grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 
 ## Main definitions
 
@@ -56,7 +55,7 @@ public section
 
 noncomputable section
 
-open Filter NumberField
+open Filter NumberField Topology
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -107,15 +106,26 @@ theorem swap_omega_apply (p : adelicUnitaryGroup E t × adelicUnitaryGroup E s) 
 theorem swap_theta : Θ.swap.θ = Θ.θ :=
   (rfl)
 
-variable [CompleteSpace X]
-
-/-- **Banach–Steinhaus for theta kernels.** The operators `ω p` are uniformly bounded for `p` in a
-compact subset of `G(s) × G(t)`. -/
+/-- **Local uniform boundedness.** The operators `ω p` are uniformly bounded for `p` in a compact
+subset of `G(s) × G(t)`. This follows from joint continuity of the action, without completeness
+of `X`. -/
 theorem exists_norm_omega_le_of_isCompact
     {K : Set (adelicUnitaryGroup E s × adelicUnitaryGroup E t)} (hK : IsCompact K) :
-    ∃ C : ℝ, ∀ p ∈ K, ‖Θ.ω p‖ ≤ C :=
-  ContRepresentation.exists_norm_le_of_isCompact
-    (ContRepresentation.continuous_apply_of_continuous_apply_prod Θ.continuous_apply) hK
+    ∃ C : ℝ, ∀ p ∈ K, ‖Θ.ω p‖ ≤ C := by
+  -- Joint continuity at the points `(0, p)` and compactness of `K` give `ε > 0` with
+  -- `‖ω p φ‖ < 1` for all `p ∈ K` and `‖φ‖ < ε`; rescaling then bounds `‖ω p‖` by `2 / ε`.
+  have hev : ∀ᶠ φ in 𝓝 (0 : X), ∀ p ∈ K, ‖Θ.ω p φ‖ < 1 :=
+    hK.eventually_forall_of_forall_eventually fun p _ ↦ by
+      have hlim := ((Θ.continuous_apply.comp continuous_swap).tendsto (0, p)).norm
+      simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, map_zero, norm_zero] at hlim
+      exact hlim.eventually (gt_mem_nhds zero_lt_one)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hev
+  refine ⟨2 / ε, fun p hp ↦ ContinuousLinearMap.opNorm_le_of_shell hε (by positivity)
+    (c := (2 : ℂ)) (by norm_num) fun φ hφε hφ ↦ ?_⟩
+  rw [Complex.norm_ofNat, div_le_iff₀ two_pos] at hφε
+  refine (hball (by simpa using hφ) p hp).le.trans ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hε]
+  linarith
 
 /-- **Bounds along reduction.** Fix `g₀ ∈ G(s)`. For all large `a`, every `h ∈ G(t)` has a
 rational point `γ ∈ Γ_T` with `‖ω (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`. -/
