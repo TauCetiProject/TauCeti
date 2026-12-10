@@ -279,6 +279,18 @@ theorem natDegree_minpoly :
   rw [← (quotientAnnIdealEquivSpan K x).finrank_eq, annIdeal_eq_span_minpoly,
     finrank_quotient_span_eq_natDegree]
 
+/-- The minimal polynomial of the image of `x` under a unital multiplicative `K`-linear map divides
+the minimal polynomial of `x`. -/
+theorem minpoly_map_dvd {S' F : Type*} [NonAssocSemiring S'] [Pow S' ℕ] [NatPowAssoc S']
+    [Module K S'] [SMulCommClass K S' S'] [IsScalarTower K S' S'] [FunLike F S S']
+    [RingHomClass F S S'] [MulActionHomClass F K S S'] (f : F) :
+    minpoly K (f x) ∣ minpoly K x :=
+  (minpoly_dvd_iff (f x)).mpr (by rw [← map_smevalRingHom, smevalRingHom_minpoly, map_zero])
+
+/-- A nonzero minimal polynomial is monic. -/
+theorem monic_minpoly_of_ne_zero (h : minpoly K x ≠ 0) : (minpoly K x).Monic :=
+  _root_.minpoly.monic (of_not_not fun hx => h (_root_.minpoly.eq_zero hx))
+
 end Field
 
 section FiniteDimensional
