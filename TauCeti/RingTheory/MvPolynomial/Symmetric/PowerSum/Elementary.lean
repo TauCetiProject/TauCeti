@@ -111,19 +111,14 @@ theorem X_mul_derivative_mk_neg_one_pow_mul_esymm (σ : Type*) [Fintype σ] (R :
     [CommRing R] :
     PowerSeries.X * d⁄dX (mk fun n => (-1) ^ n * esymm σ R n) =
       -((mk fun n => (-1) ^ n * esymm σ R n) * mk fun n => if n = 0 then 0 else psum σ R n) := by
-  refine PowerSeries.ext fun k => ?_
-  rcases k with _ | k
-  · simp [coeff_X_mul_derivative]
-  rw [coeff_X_mul_derivative, coeff_mk, map_neg, PowerSeries.coeff_mul,
-    Nat.sum_antidiagonal_succ', Nat.cast_succ, mul_left_comm, mul_esymm_succ_eq_sum, mul_sum]
-  simp only [coeff_mk, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero, and_false, mul_zero,
-    zero_add, ← sum_neg_distrib]
-  refine sum_congr rfl fun x hx => ?_
-  rw [← mem_antidiagonal.mp hx]
-  -- The signs combine as `(-1) ^ (i + j + 1) (-1) ^ j = -(-1) ^ i`.
-  have hsq : ((-1 : MvPolynomial σ R) ^ x.2) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-  linear_combination (-(-1 : MvPolynomial σ R) ^ x.1 * esymm σ R x.1 * psum σ R (x.2 + 1)) * hsq
+  have h := congrArg (rescale (-1 : MvPolynomial σ R)) (X_mul_derivative_mk_esymm σ R)
+  rw [rescale_X_mul_derivative, map_mul, rescale_mk, rescale_mk] at h
+  rw [h, ← mul_neg]
+  congr 1
+  ext n
+  by_cases hn : n = 0
+  · simp [hn]
+  · simp [hn, pow_succ, ← mul_assoc, ← pow_add]
 
 section
 

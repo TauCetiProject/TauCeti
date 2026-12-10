@@ -134,6 +134,31 @@ theorem ramPsumPart_isSymmetric (Q : R) {n : ℕ} (μ : n.Partition) :
     (ramPsumPart σ R Q μ).IsSymmetric :=
   fun e ↦ rename_ramPsumPart σ R e Q μ
 
+/-- Ram's deformed power sum `q_m` is homogeneous of degree `m`. -/
+theorem isHomogeneous_ramPsum (Q : R) (m : ℕ) :
+    (ramPsum σ R Q m).IsHomogeneous m := by
+  rw [ramPsum_def]
+  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun x hx => ?_
+  rw [← mem_antidiagonal.mp hx]
+  exact ((MvPolynomial.isHomogeneous_esymm x.1).mul
+    (MvPolynomial.isHomogeneous_hsymm x.2)).C_mul _
+
+/-- The product `q_μ` for a partition of `n` is homogeneous of degree `n`. -/
+theorem isHomogeneous_ramPsumPart (Q : R) {n : ℕ} (μ : n.Partition) :
+    (ramPsumPart σ R Q μ).IsHomogeneous n := by
+  rw [ramPsumPart_def]
+  have h := (mem_symmetricHomogeneousSubmodule.mp
+    (μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (ramPsum σ R Q)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨ramPsum_isSymmetric σ R Q k, isHomogeneous_ramPsum σ R Q k⟩)).2
+  simpa only [Multiset.map_id, μ.parts_sum] using h
+
+/-- The product `q_μ` belongs to the degree-`n` symmetric homogeneous submodule. -/
+theorem ramPsumPart_mem_symmetricHomogeneousSubmodule (Q : R) {n : ℕ} (μ : n.Partition) :
+    ramPsumPart σ R Q μ ∈ symmetricHomogeneousSubmodule σ R n :=
+  mem_symmetricHomogeneousSubmodule.mpr
+    ⟨ramPsumPart_isSymmetric σ R Q μ, isHomogeneous_ramPsumPart σ R Q μ⟩
+
 end Defs
 
 /-! ### The generating function -/
@@ -327,7 +352,11 @@ theorem ramPsum_two (Q : R) :
   have hconv := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R 2
   rw [ramPsum_def, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp only [sum_range_succ, sum_range_zero, zero_add] at hconv ⊢
-  norm_num [MvPolynomial.esymm_one, MvPolynomial.hsymm_one] at hconv ⊢
+  simp only [MvPolynomial.hsymm_zero, tsub_zero, even_two, Even.neg_pow, one_pow, one_mul,
+    MvPolynomial.hsymm_one, Nat.add_one_sub_one, pow_one, MvPolynomial.esymm_one, neg_mul,
+    mul_neg, tsub_self, pow_zero, MvPolynomial.esymm_zero, mul_one, OfNat.ofNat_ne_zero,
+    ↓reduceIte, MvPolynomial.C_add, MvPolynomial.C_1, map_neg, range_zero, sum_empty,
+    mul_zero, MvPolynomial.C_0, zero_mul, add_zero] at hconv ⊢
   linear_combination hconv
 
 /-- `2 q₂ = (Q + 1) p₂ + (Q - 1) p₁²`, the case `m = 2` of the Newton-type recursion. -/
@@ -337,7 +366,10 @@ theorem two_mul_ramPsum_two (Q : R) :
   have h := natCast_mul_ramPsum (σ := σ) Q 2
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
   simp only [sum_range_succ, sum_range_zero, zero_add] at h
-  norm_num at h
+  simp only [Nat.cast_ofNat, pow_zero, pow_one, MvPolynomial.C_add, MvPolynomial.C_1, map_sub,
+    ramPsum_zero_right, tsub_zero, zero_mul, ramPsum_one_right, MvPolynomial.psum_one,
+    Nat.add_one_sub_one, one_mul, zero_add, tsub_self, range_zero, sum_empty,
+    MvPolynomial.C_0, MvPolynomial.psum_zero, mul_zero, add_zero] at h
   simp only [map_add, map_sub, map_one, MvPolynomial.psum_one]
   linear_combination h
 
@@ -354,7 +386,9 @@ theorem ramPsum_of_unique [Unique σ] (Q : R) {m : ℕ} (hm : m ≠ 0) :
     (fun x hx hne ↦ by
       rw [he (x.1 + 1) (by grind [mem_antidiagonal]), zero_mul, mul_zero])
     (fun h ↦ absurd (mem_antidiagonal.mpr (zero_add k)) h)]
-  simp [hh, sum_range_succ]
+  simp only [pow_zero, sum_range_succ, one_mul, MvPolynomial.C_add, map_sum, MvPolynomial.C_pow,
+    MvPolynomial.esymm_zero, hh, zero_add, pow_one, neg_mul, map_neg, MvPolynomial.esymm_one,
+    univ_unique, sum_singleton, Nat.succ_eq_add_one, add_tsub_cancel_right]
   ring
 
 end Small
