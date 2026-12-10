@@ -56,35 +56,23 @@ private theorem associator_vcomp_ofCompanionLeft_comp {a' a c d : D}
           (Restriction.ofCompanionLeft F n).cell rfl (Category.id_comp (𝟙 d)))
         (Category.id_comp (h ≫ f)) (Category.id_comp (𝟙 d)) =
       (Restriction.ofCompanionLeft (H.comp F) n).cell := by
-  -- Pull `H.counit` past the associator by naturality, apply `associator_vcomp_leftUnitor`,
-  -- and reassemble `(H.comp F).counit`.
-  rw [Restriction.ofCompanionLeft_cell, Restriction.ofCompanionLeft_cell,
-    Restriction.ofCompanionLeft_cell, Companion.comp_counit,
-    ← PseudoDoubleCategory.vcomp_assoc (vcomp (hcomp H.counit (cellId (F.loose ⊙ n)))
-        (leftUnitor (F.loose ⊙ n)))
-      (hcomp F.counit (cellId n)) (leftUnitor n) (f₁₂ := h ≫ f) (g₁₂ := 𝟙 d),
-    ← PseudoDoubleCategory.vcomp_assoc (associator H.loose F.loose n) _ (leftUnitor n)
-      (f₁₂ := h ≫ f) (g₁₂ := 𝟙 d),
-    ← PseudoDoubleCategory.vcomp_assoc (associator H.loose F.loose n)
-      (vcomp (hcomp H.counit (cellId (F.loose ⊙ n))) (leftUnitor (F.loose ⊙ n)))
-      (hcomp F.counit (cellId n)) (f₁₂ := h) (g₁₂ := 𝟙 d),
-    ← PseudoDoubleCategory.vcomp_assoc (associator H.loose F.loose n)
-      (hcomp H.counit (cellId (F.loose ⊙ n))) (leftUnitor (F.loose ⊙ n))
-      (f₁₂ := h) (g₁₂ := 𝟙 d),
-    -- Expose the identity whiskers so associator naturality can move H.counit to the front.
-    ← PseudoDoubleCategory.hcomp_cellId F.loose n,
-    ← PseudoDoubleCategory.associator_naturality H.counit (cellId F.loose) (cellId n),
-    PseudoDoubleCategory.vcomp_assoc _ (associator (looseId a) F.loose n)
-      (leftUnitor (F.loose ⊙ n)) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 d),
-    PseudoDoubleCategory.associator_vcomp_leftUnitor,
-    -- Interchange combines the two counits into the counit of H.comp F.
-    ← PseudoDoubleCategory.interchange (hf := Category.comp_id h) (hg := Category.id_comp (𝟙 c))
-      (hh := Category.id_comp (𝟙 d)),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (hf := rfl) (hg := Category.comp_id (𝟙 c))
-      (hh := Category.id_comp (𝟙 d)),
+  -- Move the first counit through the associator, use unitor coherence, then interchange.
+  dsimp only [Restriction.ofCompanionLeft]
+  rw [Companion.comp_counit]
+  simp only [← PseudoDoubleCategory.globular_vcomp_vcomp]
+  rw [← PseudoDoubleCategory.hcomp_cellId F.loose n,
+    ← PseudoDoubleCategory.associator_naturality H.counit (cellId F.loose) (cellId n)]
+  simp only [PseudoDoubleCategory.vcomp_vcomp_globular,
+    PseudoDoubleCategory.associator_vcomp_leftUnitor]
+  simp only [← PseudoDoubleCategory.interchange (hf := Category.comp_id h)
+      (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp (𝟙 d)),
     PseudoDoubleCategory.id_vcomp]
-  -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
+  rw [← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor n)
+    (f₁₂ := h ≫ f) (g₁₂ := 𝟙 d)]
+  simp only [← PseudoDoubleCategory.interchange (hf := Eq.refl (h ≫ f))
+      (hg := Category.comp_id (𝟙 c)) (hh := Category.id_comp (𝟙 d)),
+    PseudoDoubleCategory.id_vcomp]
+  -- The remaining indices agree by the exposed companion composite and frame proof irrelevance.
   rfl
 
 private theorem associatorInv_vcomp_ofConjointRight_comp {a b' b d : D}
@@ -151,23 +139,20 @@ private theorem associator_vcomp_ofCompanionLeft_ofConjointRight {a' a c b : D}
     ← PseudoDoubleCategory.interchange (hf := Category.comp_id h) (hg := Category.id_comp (𝟙 c))
       (hh := Category.id_comp g),
     PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
-  -- Swap the two counits by interchange, then move the residual right unitor by naturality.
-  conv_lhs =>
-    rw [← PseudoDoubleCategory.id_vcomp (hcomp H.counit (cellId m)),
-      ← PseudoDoubleCategory.vcomp_id G.counit,
-      PseudoDoubleCategory.interchange (hf := Category.id_comp h) (hg := Category.id_comp (𝟙 c))
-        (hh := Category.comp_id g)]
-  rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId (H.loose ⊙ m)) G.counit)
-      (hcomp (hcomp H.counit (cellId m)) (cellId (looseId c))) _ (f₂₃ := h) (g₂₃ := 𝟙 c),
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp H.counit (cellId m)) (cellId (looseId c)))
-      (rightUnitor (looseId a ⊙ m)) (leftUnitor m) (f₁₂ := h) (g₁₂ := 𝟙 c),
-    ← PseudoDoubleCategory.unitCell_id c,
-    PseudoDoubleCategory.rightUnitor_naturality (hcomp H.counit (cellId m)),
-    PseudoDoubleCategory.vcomp_assoc (rightUnitor (H.loose ⊙ m)) (hcomp H.counit (cellId m))
-      (leftUnitor m) (f₂₃ := h) (g₂₃ := 𝟙 c),
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId (H.loose ⊙ m)) G.counit)
-      (rightUnitor (H.loose ⊙ m)) _ (f₁₂ := 𝟙 a') (g₁₂ := g)]
-  -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
+  -- Normalize the right-hand pasting; erw reduces the exposed restriction loose projection.
+  conv_rhs =>
+    erw [← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor m) (f₁₂ := h) (g₁₂ := g),
+      PseudoDoubleCategory.vcomp_globular_vcomp,
+      ← PseudoDoubleCategory.rightUnitor_naturality (hcomp H.counit (cellId m)),
+      PseudoDoubleCategory.unitCell_id,
+      ← PseudoDoubleCategory.vcomp_vcomp_globular _ _ _
+        (hf₁₂ := Category.id_comp h) (hg₁₂ := Category.comp_id g)]
+  erw [← PseudoDoubleCategory.interchange (hf := Category.id_comp h)
+      (hg := Category.id_comp (𝟙 c)) (hh := Category.comp_id g),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
+  erw [PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor m)
+    (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 c)]
+  -- Both sides agree up to proof irrelevance on the tight frame equality arguments of vcomp.
   rfl
 
 private def compReassocIso {a' a c b' b d : D}

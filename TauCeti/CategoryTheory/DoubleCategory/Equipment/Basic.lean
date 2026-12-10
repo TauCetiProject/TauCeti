@@ -158,23 +158,18 @@ theorem Restriction.hcomp_vcomp_ofCompanionLeft_cell {a c d : D} {f : a ⟶ c}
         (Category.id_comp f) (Category.id_comp (𝟙 d)) =
       vcomp (Restriction.ofCompanionLeft F n).cell α
         (Category.comp_id f) (Category.comp_id (𝟙 d)) := by
-  rw [Restriction.ofCompanionLeft_cell, Restriction.ofCompanionLeft_cell,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId F.loose) α)
-      (hcomp F.counit (cellId n')) (leftUnitor n') (f₁₂ := f) (g₁₂ := 𝟙 d),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _)
-      (hg := Category.id_comp _) (hh := Category.id_comp _),
+  -- Reduce the exposed restriction's cell and loose projections together, so all cell indices
+  -- agree before reassociating. Move through the unitor, then simplify the interchange squares.
+  dsimp only [Restriction.ofCompanionLeft]
+  rw [PseudoDoubleCategory.vcomp_vcomp_globular (hcomp F.counit (cellId n)) (leftUnitor n) α,
+    ← PseudoDoubleCategory.leftUnitor_naturality α]
+  simp only [PseudoDoubleCategory.unitCell_id, ← PseudoDoubleCategory.globular_vcomp_vcomp,
+    ← PseudoDoubleCategory.vcomp_globular_vcomp,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
+      (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp (𝟙 d)),
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f)
+      (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp (𝟙 d)),
     PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
-  conv_lhs =>
-    rw [← PseudoDoubleCategory.vcomp_id F.counit, ← PseudoDoubleCategory.id_vcomp α,
-      PseudoDoubleCategory.interchange (hf := Category.comp_id _)
-        (hg := Category.id_comp _) (hh := Category.id_comp _)]
-  rw [PseudoDoubleCategory.vcomp_assoc (hcomp F.counit (cellId n))
-      (hcomp (cellId (looseId c)) α) (leftUnitor n') (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 d),
-    ← PseudoDoubleCategory.unitCell_id c, PseudoDoubleCategory.leftUnitor_naturality α,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp F.counit (cellId n)) (leftUnitor n) α
-      (f₁₂ := f) (g₁₂ := 𝟙 d)]
-  -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
-  rfl
 
 /-- Slide a globular cell past a left-companion restriction with an arbitrary trailing cell. -/
 theorem Restriction.hcomp_vcomp_ofCompanionLeft_cell_vcomp {a c d e b : D}
