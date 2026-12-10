@@ -58,24 +58,23 @@ theorem lintegral_enorm_sub_sq_le_two_mul {f g h : α → E}
 theorem lintegral_add_sq_le_of_le {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ) {r s : ℝ≥0∞}
     (hf : ∫⁻ x, f x ^ 2 ∂μ ≤ r ^ 2) (hgs : ∫⁻ x, g x ^ 2 ∂μ ≤ s ^ 2) :
     ∫⁻ x, (f x + g x) ^ 2 ∂μ ≤ (r + s) ^ 2 := by
-  have hsqrt {a t : ℝ≥0∞} (h : a ≤ t ^ 2) : a ^ (1 / 2 : ℝ) ≤ t := by
-    rw [one_div]
-    exact (ENNReal.rpow_inv_le_iff (z := 2) two_pos).mpr (h.trans_eq (ENNReal.rpow_two t).symm)
+  have hsqrt {a t : ℝ≥0∞} (h : a ≤ t ^ 2) : a ^ (2⁻¹ : ℝ) ≤ t :=
+    (ENNReal.rpow_inv_le_iff (z := 2) two_pos).mpr (h.trans_eq (ENNReal.rpow_two t).symm)
   obtain ⟨k, hk, hkle, hkint⟩ := exists_measurable_le_lintegral_eq μ fun x ↦ (f x + g x) ^ 2
-  have hu : AEMeasurable (fun x ↦ k x ^ (1 / 2 : ℝ) - g x) μ :=
+  have hu : AEMeasurable (fun x ↦ k x ^ (2⁻¹ : ℝ) - g x) μ :=
     (hk.pow_const _).aemeasurable.sub hg
-  have hule : ∫⁻ x, (k x ^ (1 / 2 : ℝ) - g x) ^ 2 ∂μ ≤ r ^ 2 :=
+  have hule : ∫⁻ x, (k x ^ (2⁻¹ : ℝ) - g x) ^ 2 ∂μ ≤ r ^ 2 :=
     (lintegral_mono fun x ↦ pow_le_pow_left' (tsub_le_iff_right.mpr (hsqrt (hkle x))) 2).trans hf
   -- Minkowski's inequality in `L²` for the two almost everywhere measurable functions.
   have hmink := ENNReal.lintegral_Lp_add_le hu hg (p := 2) one_le_two
-  simp only [ENNReal.rpow_two, Pi.add_apply] at hmink
-  rw [hkint, ← ENNReal.rpow_two (r + s), ← ENNReal.rpow_inv_le_iff two_pos, ← one_div]
+  simp only [ENNReal.rpow_two, Pi.add_apply, one_div] at hmink
+  rw [hkint, ← ENNReal.rpow_two (r + s), ← ENNReal.rpow_inv_le_iff two_pos]
   refine (ENNReal.rpow_le_rpow (lintegral_mono fun x ↦ ?_) (by norm_num)).trans
     (hmink.trans (add_le_add (hsqrt hule) (hsqrt hgs)))
-  calc k x = (k x ^ (1 / 2 : ℝ)) ^ 2 := by
-        rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul, one_div, inv_mul_cancel₀ two_ne_zero,
-          ENNReal.rpow_one]
-    _ ≤ (k x ^ (1 / 2 : ℝ) - g x + g x) ^ 2 := pow_le_pow_left' le_tsub_add 2
+  calc k x = (k x ^ (2⁻¹ : ℝ)) ^ 2 := by
+        rw [← ENNReal.rpow_two]
+        exact (ENNReal.rpow_inv_rpow two_ne_zero (k x)).symm
+    _ ≤ (k x ^ (2⁻¹ : ℝ) - g x + g x) ^ 2 := pow_le_pow_left' le_tsub_add 2
 
 /-- Two functions agree almost everywhere on an arbitrary measure space if and only if the lower
 integral of their squared extended norm difference vanishes. -/
