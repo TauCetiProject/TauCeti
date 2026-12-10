@@ -209,15 +209,21 @@ the composite of the maps `Eᵢ → Eᵢ₊₁ → ⋯ → Eₙ` and of the isom
 def ι (i : Fin (F.n + 1)) : F.obj i ⟶ E :=
   Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i
 
+/-- `Eᵢ → E` is defined by descending induction from `Eₙ ≅ E`, through the maps `Eᵢ → Eᵢ₊₁`. -/
+lemma ι_def (i : Fin (F.n + 1)) :
+    F.ι i =
+      Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i :=
+  (rfl)
+
 /-- The map from the last step `Eₙ` to `E` is the isomorphism `Eₙ ≅ E`. -/
 @[simp]
-lemma ι_last : F.ι (Fin.last F.n) = F.isoTop.hom :=
-  Fin.reverseInduction_last ..
+lemma ι_last : F.ι (Fin.last F.n) = F.isoTop.hom := by
+  rw [ι_def, Fin.reverseInduction_last]
 
 /-- The map `Eᵢ → E` is `Eᵢ → Eᵢ₊₁` followed by `Eᵢ₊₁ → E`. -/
 @[reassoc (attr := simp)]
-lemma mor_ι (i : Fin F.n) : F.mor i ≫ F.ι i.succ = F.ι i.castSucc :=
-  (Fin.reverseInduction_castSucc ..).symm
+lemma mor_ι (i : Fin F.n) : F.mor i ≫ F.ι i.succ = F.ι i.castSucc := by
+  rw [ι_def, ι_def, Fin.reverseInduction_castSucc]
 
 /-- Postcomposition with the map `Eᵢ → E` from a step of a Harder–Narasimhan filtration is
 injective on maps from an object `W` with no nonzero map to `Aⱼ⟦-1⟧` for any factor `Aⱼ` with

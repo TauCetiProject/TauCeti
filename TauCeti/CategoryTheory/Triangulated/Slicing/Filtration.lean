@@ -154,10 +154,10 @@ theorem comp_mor_injective (F : HNFiltration s.P E) (i : Fin F.n) {φ : ℝ}
 /-- Every map into the step `Eᵢ₊₁` of a Harder–Narasimhan filtration for the slices of `s` from an
 object with no nonzero map to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`. -/
 theorem exists_comp_mor_eq (F : HNFiltration s.P E) (i : Fin F.n) {W : C}
-    (hW : (s.P (F.phase i)).leftOrthogonal W) (h : W ⟶ F.obj i.succ) :
-    ∃ u : W ⟶ F.obj i.castSucc, u ≫ F.mor i = h := by
+    (hW : (s.P (F.phase i)).leftOrthogonal W) (f : W ⟶ F.obj i.succ) :
+    ∃ u : W ⟶ F.obj i.castSucc, u ≫ F.mor i = f := by
   obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hT h (hW _ (F.mem_factor i))
+  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hT f (hW _ (F.mem_factor i))
   exact ⟨u, hu.symm⟩
 
 /-- Postcomposition with the map `Eᵢ → E` of a Harder–Narasimhan filtration for the slices of `s`
