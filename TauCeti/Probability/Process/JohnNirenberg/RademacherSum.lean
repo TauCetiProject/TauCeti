@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
-public import Mathlib.Probability.Process.Adapted
+public import TauCeti.Probability.Process.Adapted
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Process.JohnNirenberg.Oscillation
@@ -21,8 +21,9 @@ real normed space. For a finite set of times `s`, the partial sums
 
 `Sₙ = ∑ j ∈ s, j ≤ n, εⱼ xⱼ`
 
-form a strongly adapted sequence. This file computes the tests of its conditional oscillation
-`A_q` (`TauCeti.conditionalOscillation`) exactly: for `k ≤ n` and an `ℱₖ`-measurable set `A`,
+form a strongly adapted sequence (`MeasureTheory.StronglyAdapted.sum_smul`). This file computes
+the tests of its conditional oscillation `A_q` (`TauCeti.conditionalOscillation`) exactly: for
+`k ≤ n` and an `ℱₖ`-measurable set `A`,
 
 `∫_A ‖Sₙ - Sₖ₋₁‖ ^ q = μ(A) K_q(x|T) ^ q`,  `T = {j ∈ s | k ≤ j ≤ n}`,
 
@@ -263,14 +264,6 @@ theorem setLIntegral_enorm_sum_smul_rpow_eq_mul_rademacherMoment (hε : Strongly
     Nat.cast_pow, Nat.cast_ofNat, ENNReal.inv_pow]
 
 /-! ### The partial sums and their conditional oscillation -/
-
-/-- The partial sums `Sₙ = ∑ j ∈ s, j ≤ n, εⱼ xⱼ` of adapted signs form a strongly adapted
-sequence. -/
-protected theorem _root_.MeasureTheory.StronglyAdapted.sum_smul (hε : StronglyAdapted F ε)
-    (s : Finset ℤ) (x : ℤ → E) :
-    StronglyAdapted F fun n ω ↦ ∑ j ∈ s with j ≤ n, ε j ω • x j := fun _ ↦
-  Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
-    ((hε j).mono (F.mono (mem_filter.1 hj).2)).smul_const (x j)
 
 /-- The increment `Sₙ - Sₖ₋₁` of the partial sums is the block of terms with times in `[k, n]`. -/
 private theorem sum_smul_sub_sum_smul (s : Finset ℤ) (x : ℤ → E) (ω : Ω) {k n : ℤ}
