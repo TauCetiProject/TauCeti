@@ -312,7 +312,7 @@ private noncomputable def esymmSeries : (SymmetricFunction R)⟦X⟧ :=
 
 /-- The generating function `P(t) = ∑_{n ≥ 1} pₙ tⁿ` of the power sum symmetric functions. -/
 private noncomputable def psumSeries : (SymmetricFunction R)⟦X⟧ :=
-  PowerSeries.mk fun n => if hn : n = 0 then 0 else DirectSum.of _ n (stablePsum R hn)
+  PowerSeries.mk (psumOrZero R)
 
 /-- `H(t) E(-t) = 1`. -/
 private theorem hsymmSeries_mul_rescale_esymmSeries :
@@ -386,7 +386,7 @@ theorem omega_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
       (-1) ^ (n + 1) * DirectSum.of _ n (stablePsum R hn) := by
   have h := congrArg (PowerSeries.coeff n) (map_omega_psumSeries R)
   simp only [PowerSeries.coeff_map, map_neg, PowerSeries.coeff_rescale, psumSeries,
-    PowerSeries.coeff_mk, hn, ↓reduceDIte] at h
+    PowerSeries.coeff_mk, psumOrZero_of_ne_zero R hn] at h
   rw [RingHom.coe_coe] at h
   rw [h, pow_succ]
   ring

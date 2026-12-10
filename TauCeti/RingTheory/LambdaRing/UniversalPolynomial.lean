@@ -437,23 +437,18 @@ end Product
 
 section Adams
 
-/-- The power sum symmetric function `p_n` for `n ≠ 0`, and `0` for `n = 0` in place of the zeroth
-power sum, which is not stable. -/
-private noncomputable def adamsFunction (n : ℕ) : SymmetricFunction ℤ :=
-  if hn : n = 0 then 0 else DirectSum.of _ n (stablePsum ℤ hn)
-
 /-- **The universal Adams polynomial** `Nₙ`: the integer polynomial, in the variables `X r`
 standing for `e_(r + 1)`, with `Nₙ(e₁(s), e₂(s), …) = ∑_{x ∈ s} xⁿ` for every finite multiset `s`
 in every commutative ring and `n ≠ 0` (`TauCeti.aeval_lambdaAdamsPoly`), and with `N₀ = 0`. It
 expresses the power sums through the elementary symmetric functions, and the Adams operation
 `ψⁿ x` of a pre-λ ring through `λ¹ x, …, λⁿ x`. -/
 noncomputable def lambdaAdamsPoly (n : ℕ) : MvPolynomial ℕ ℤ :=
-  (SymmetricFunction.esymmAlgEquiv ℤ).symm (adamsFunction n)
+  (SymmetricFunction.esymmAlgEquiv ℤ).symm (SymmetricFunction.psumOrZero ℤ n)
 
 /-- `N₀ = 0`, matching the zero map `ψ⁰` of a pre-λ ring. -/
 @[simp]
 theorem lambdaAdamsPoly_zero : lambdaAdamsPoly 0 = 0 := by
-  simp [lambdaAdamsPoly, adamsFunction]
+  simp [lambdaAdamsPoly]
 
 /-- **The defining identity of the universal Adams polynomial**: for every finite multiset `s` of
 elements of a commutative ring and `n ≠ 0`, `Nₙ(e₁(s), e₂(s), …) = ∑_{x ∈ s} xⁿ`. -/
@@ -461,7 +456,7 @@ elements of a commutative ring and `n ≠ 0`, `Nₙ(e₁(s), e₂(s), …) = ∑
 theorem aeval_lambdaAdamsPoly {S : Type*} [CommRing S] {n : ℕ} (hn : n ≠ 0) (s : Multiset S) :
     aeval (fun r => s.esymm (r + 1)) (lambdaAdamsPoly n) = (s.map (· ^ n)).sum := by
   obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin s.card) s (Fintype.card_fin _).symm
-  rw [← hf, aeval_def, lambdaAdamsPoly, adamsFunction, dite_eq_right hn,
+  rw [← hf, aeval_def, lambdaAdamsPoly, SymmetricFunction.psumOrZero_of_ne_zero ℤ hn,
     SymmetricFunction.eval₂_esymmAlgEquiv_symm]
   rw [SymmetricFunction.specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.map_map,
     Finset.sum_map_val]

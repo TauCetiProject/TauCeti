@@ -29,6 +29,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.stableEsymm R n`, `TauCeti.stableHsymm R n`: the symmetric functions `e_n` and `h_n`.
 * `TauCeti.stablePsum R hn`: the power sum symmetric function `p_n`, for `hn : n ≠ 0`.
 * `TauCeti.stablePsumPart R μ`: the power-sum product symmetric function `p_μ` of a partition `μ`.
+* `TauCeti.SymmetricFunction.psumOrZero R n`: the power sum `p_n` in `Λ_R` for `n ≠ 0`, and `0` for
+  `n = 0`.
 * `TauCeti.SymmetricFunction.esymmAlgHom R`: the algebra homomorphism `R[X₀, X₁, …] → Λ_R` sending
   `X r` to `e_(r + 1)`.
 * `TauCeti.SymmetricFunction.esymmAlgEquiv R`: this homomorphism as an algebra equivalence.
@@ -177,6 +179,22 @@ theorem of_stablePsumPart {n : ℕ} (μ : n.Partition) :
   rw [specialization_of, coe_stableSymmetricProj_stablePsumPart, map_multiset_prod,
     Multiset.map_pmap]
   simp only [specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.pmap_eq_map, psumPart]
+
+/-- The power sum `p_n` as a symmetric function for `n ≠ 0`, and `0` for `n = 0` in place of the
+zeroth power sum, which is not stable. Sums and generating series indexed by all of `ℕ` use it. -/
+noncomputable def psumOrZero (n : ℕ) : SymmetricFunction R :=
+  if hn : n = 0 then 0 else DirectSum.of _ n (stablePsum R hn)
+
+/-- `TauCeti.SymmetricFunction.psumOrZero` vanishes at `0`. -/
+@[simp]
+theorem psumOrZero_zero : psumOrZero R 0 = 0 :=
+  dite_eq_left rfl
+
+/-- `TauCeti.SymmetricFunction.psumOrZero` is the power sum `p_n` for `n ≠ 0`. -/
+@[simp]
+theorem psumOrZero_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
+    psumOrZero R n = DirectSum.of _ n (stablePsum R hn) :=
+  dite_eq_right hn
 
 /-- `e_0` is the unit of the ring of symmetric functions. -/
 theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by

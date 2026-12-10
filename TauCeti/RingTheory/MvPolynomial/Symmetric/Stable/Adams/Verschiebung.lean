@@ -143,20 +143,15 @@ theorem map_verschiebung {S : Type*} [CommRing S] (f : R →+* S) (x : Symmetric
 
 /-! ### The power sums -/
 
-/-- The power sum `p_m` for `m ≠ 0`, and `0` for `m = 0`, so that Newton's identities can be summed
-over a whole antidiagonal. -/
-private noncomputable def psumOrZero (m : ℕ) : SymmetricFunction R :=
-  if hm : m = 0 then 0 else of _ m (stablePsum R hm)
-
 /-- Newton's identities `m h_m = ∑_{i + j = m} hᵢ pⱼ`, with `p₀ = 0`. -/
 private theorem sum_antidiagonal_of_stableHsymm_mul_psumOrZero (m : ℕ) :
     ∑ a ∈ antidiagonal m, of _ a.1 (stableHsymm R a.1) * psumOrZero R a.2 =
       (m : SymmetricFunction R) * of _ m (stableHsymm R m) := by
   cases m with
-  | zero => simp [psumOrZero]
+  | zero => simp
   | succ k =>
     rw [Nat.sum_antidiagonal_succ', Nat.cast_add_one, mul_of_stableHsymm_eq_sum]
-    simp [psumOrZero]
+    simp
 
 /-- `V_n` applied to Newton's identities for `h_m`, with `V_n(pⱼ)` replaced by its expected value:
 the terms with `n ∤ i` vanish, and the others are `n` times Newton's identities for
@@ -211,13 +206,13 @@ theorem verschiebung_of_stablePsum_mul [NeZero n] {m : ℕ} (hm : m ≠ 0) :
       (n : SymmetricFunction R) * of _ m (stablePsum R hm) := by
   have h := verschiebung_psumOrZero R n (n * m)
   rw [ite_eq_left (dvd_mul_right n m), Nat.mul_div_cancel_left m (NeZero.pos n)] at h
-  simpa [psumOrZero, hm, NeZero.ne n] using h
+  simpa [hm, NeZero.ne n] using h
 
 /-- **`V_n(p_m) = 0` when `n` does not divide `m`.** -/
 @[simp]
 theorem verschiebung_of_stablePsum_of_not_dvd {m : ℕ} (hm : m ≠ 0) (h : ¬n ∣ m) :
     verschiebung R n (of _ m (stablePsum R hm)) = 0 := by
-  simpa [psumOrZero, hm, h] using verschiebung_psumOrZero R n m
+  simpa [hm, h] using verschiebung_psumOrZero R n m
 
 /-! ### Adjointness to the Adams operations -/
 
