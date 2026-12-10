@@ -12,8 +12,12 @@ import TauCeti.Order.Interval.Finset.Basic
 /-!
 # Order invariance, converse Möbius inversion and Weisner's theorem
 
-The Möbius function is invariant under order isomorphisms (`OrderIso.mu_map`), and additive maps
-preserving `1` carry it from one coefficient group to another (`IncidenceAlgebra.map_mu`).
+The Möbius function is invariant under order embeddings with order-connected range
+(`OrderEmbedding.mu_map`), in particular under order isomorphisms (`OrderIso.mu_map`), and additive
+maps preserving `1` carry it from one coefficient group to another (`IncidenceAlgebra.map_mu`).
+Hence the Möbius function of an order-connected subset, such as an interval, is the restriction of
+that of the ambient order (`IncidenceAlgebra.mu_subtype`), and `μ(a, b)` only depends on the
+isomorphism type of the interval `[a, b]` (`OrderIso.mu_eq_mu_of_Icc`).
 
 Mathlib's `IncidenceAlgebra.moebius_inversion_bot` recovers `f` from its lower sums
 `g x = ∑_{y ≤ x} f y` as `f x = ∑_{y ≤ x} μ(y, x) g y`. This file proves the converse direction:
@@ -37,6 +41,10 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 
 ## Main results
 
+* `OrderEmbedding.mu_map` — an order embedding `f` with order-connected range satisfies
+  `μ(f a, f b) = μ(a, b)`.
+* `IncidenceAlgebra.mu_subtype` — on an order-connected subset `s`, `μ_s(a, b) = μ(a, b)`.
+* `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
 * `IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul` — `∑_{y ≤ x} ∑_{z ≤ y} μ(z, y) g z = g x`.
@@ -58,25 +66,75 @@ public section
 
 open Finset IncidenceAlgebra
 
-namespace OrderIso
+namespace OrderEmbedding
 
 variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]
   [Preorder α] [LocallyFiniteOrder α] [DecidableEq α]
   [Preorder β] [LocallyFiniteOrder β] [DecidableEq β]
 
-/-- The Möbius function is invariant under order isomorphisms. -/
-@[simp]
-theorem mu_map (e : α ≃o β) (a b : α) : mu 𝕜 (e a) (e b) = mu 𝕜 a b := by
+/-- The Möbius function is invariant under order embeddings with order-connected range: such an
+embedding identifies each interval `[a, b]` with the interval `[f a, f b]`. -/
+theorem mu_map (f : α ↪o β) (hf : (Set.range f).OrdConnected) (a b : α) :
+    mu 𝕜 (f a) (f b) = mu 𝕜 a b := by
   induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
   | _ n ih =>
     by_cases hab : a = b
     · subst b
       simp
-    rw [mu_eq_neg_sum_Ico_of_ne (e.injective.ne hab), mu_eq_neg_sum_Ico_of_ne hab, neg_inj]
-    refine (sum_equiv e.toEquiv (fun x => by simp) fun x hx => ?_).symm
+    rw [mu_eq_neg_sum_Ico_of_ne (f.injective.ne hab), mu_eq_neg_sum_Ico_of_ne hab, neg_inj,
+      ← f.map_Ico hf, sum_map]
+    refine sum_congr rfl fun x hx => ?_
     obtain ⟨hax, hxb⟩ := mem_Ico.1 hx
-    simpa only [OrderIso.coe_toEquiv] using
-      (ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb) x rfl).symm
+    exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb) x rfl
+
+/-- The Möbius function is invariant under order isomorphisms. -/
+@[simp]
+theorem _root_.OrderIso.mu_map (e : α ≃o β) (a b : α) : mu 𝕜 (e a) (e b) = mu 𝕜 a b :=
+  e.toOrderEmbedding.mu_map (by simpa using Set.ordConnected_univ) a b
+
+end OrderEmbedding
+
+namespace IncidenceAlgebra
+
+variable {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [Preorder α] [LocallyFiniteOrder α]
+  [DecidableEq α]
+
+/-- The Möbius function of an order-connected subset `s` of `α`, for any locally finite order on
+`s`, is the restriction of the Möbius function of `α`. -/
+@[simp]
+theorem mu_subtype {s : Set α} [s.OrdConnected] [LocallyFiniteOrder s] [DecidableEq s]
+    (a b : s) : mu 𝕜 a b = mu 𝕜 (a : α) b :=
+  ((OrderEmbedding.subtype (· ∈ s)).mu_map (by simpa) a b).symm
+
+end IncidenceAlgebra
+
+namespace OrderIso
+
+variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]
+  [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
+  [PartialOrder β] [LocallyFiniteOrder β] [DecidableEq β]
+
+/-- The Möbius function only depends on the isomorphism type of the interval: if the intervals
+`[a, b]` of `α` and `[c, d]` of `β` are order-isomorphic, then `μ(a, b) = μ(c, d)`. -/
+theorem mu_eq_mu_of_Icc {a b : α} {c d : β} (e : Set.Icc a b ≃o Set.Icc c d) :
+    mu 𝕜 a b = mu 𝕜 c d := by
+  classical
+  by_cases hab : a ≤ b
+  · have hcd : c ≤ d := (e ⟨a, le_rfl, hab⟩).prop.1.trans (e ⟨a, le_rfl, hab⟩).prop.2
+    -- `e` sends the least and greatest elements of `[a, b]` to those of `[c, d]`.
+    have hc : e ⟨a, le_rfl, hab⟩ = ⟨c, le_rfl, hcd⟩ := le_antisymm
+      (e.le_symm_apply.1 (Subtype.mk_le_mk.2 (e.symm ⟨c, le_rfl, hcd⟩).prop.1))
+      (Subtype.mk_le_mk.2 (e ⟨a, le_rfl, hab⟩).prop.1)
+    have hd : e ⟨b, hab, le_rfl⟩ = ⟨d, hcd, le_rfl⟩ := le_antisymm
+      (Subtype.mk_le_mk.2 (e ⟨b, hab, le_rfl⟩).prop.2)
+      (e.symm_apply_le.1 (Subtype.mk_le_mk.2 (e.symm ⟨d, hcd, le_rfl⟩).prop.2))
+    calc mu 𝕜 a b = mu 𝕜 (⟨a, le_rfl, hab⟩ : Set.Icc a b) ⟨b, hab, le_rfl⟩ :=
+          (mu_subtype (s := Set.Icc a b) ⟨a, le_rfl, hab⟩ ⟨b, hab, le_rfl⟩).symm
+      _ = mu 𝕜 (e ⟨a, le_rfl, hab⟩) (e ⟨b, hab, le_rfl⟩) := (e.mu_map _ _).symm
+      _ = mu 𝕜 c d := by rw [hc, hd, mu_subtype]
+  · have hcd : ¬c ≤ d := fun hcd => hab ((e.symm ⟨c, le_rfl, hcd⟩).prop.1.trans
+      (e.symm ⟨c, le_rfl, hcd⟩).prop.2)
+    rw [apply_eq_zero_of_not_le hab, apply_eq_zero_of_not_le hcd]
 
 end OrderIso
 
