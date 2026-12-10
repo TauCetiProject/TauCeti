@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.OnCover
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.ScalarTests
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.MaximalInequality.FirstCrossing
@@ -79,7 +79,7 @@ path has bounded norms and agrees with its process stopped at `τ k` for large `
   `MeasureTheory.Martingale.tendsto_ae_iff_forall_ae_tendsto_strongDual`: almost everywhere
   convergence in norm is equivalent to scalar convergence locally in measure, and to scalar
   almost everywhere convergence.
-* `MeasureTheory.Martingale.tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd`: the Itô–Nisio
+* `MeasureTheory.Martingale.tendsto_ae_of_bdd_of_tendstoInMeasure_strongDual`: the Itô–Nisio
   theorem for `L¹`-bounded martingales on a finite measure space.
 * `TauCeti.MartingaleOnCover.tendsto_ae_of_tendstoInMeasure_restrict_strongDual`: the Itô–Nisio
   theorem for martingales on a cover with bounded integrals over the sets of finite measure
@@ -259,7 +259,7 @@ omit [SigmaFiniteFiltration μ F] in
 `L¹`-bounded martingale with values in a real Banach space, for a filtration indexed by `ℕ`, on a
 finite measure space, and let `g` be a.e. strongly measurable. If every scalar test `l ∘ f n`
 converges to `l ∘ g` in measure, then `f n` converges to `g` almost everywhere. -/
-theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd [IsFiniteMeasure μ]
+theorem tendsto_ae_of_bdd_of_tendstoInMeasure_strongDual [IsFiniteMeasure μ]
     (hf : Martingale f F μ) (hbdd : ⨆ n, ∫⁻ ω, ‖f n ω‖ₑ ∂μ ≠ ∞) (hg : AEStronglyMeasurable g μ)
     (hlim : ∀ l : StrongDual ℝ E,
       TendstoInMeasure μ (fun n ω ↦ l (f n ω)) atTop fun ω ↦ l (g ω)) :
@@ -289,12 +289,9 @@ theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd [IsFiniteMeasure μ]
         hsv.aestronglyMeasurable) fun l A _ _ ↦ ?_
     have h := ((hlim l).stoppedProcess (hτ k).measurable'.nullMeasurable).mono_ac
       (Measure.absolutelyContinuous_of_le (Measure.restrict_le_self (s := A)))
-    -- Stopping and the candidate limit commute with `l`: unfold `stoppedProcess`, `stoppedValue`.
-    convert h using 1
-    · ext n ω
-      simp only [stoppedProcess]
-    · ext ω
-      exact Set.apply_piecewise _ _ _ fun _ ↦ l
+    -- Stopping and the candidate limit commute with `l`.
+    rwa [stoppedProcess_comp, stoppedValue_comp,
+      Set.piecewise_op (s := {ω | τ k ω = ⊤}) (h := fun _ x ↦ l x)] at h
   -- The norms form an `L¹`-bounded submartingale, so almost every path has bounded norms.
   have hnorm : ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n ↦ ‖f n ω‖) atTop (𝓝 c) := by
     refine hf.norm.exists_ae_tendsto_of_bdd (lt_of_le_of_lt (iSup_mono fun n ↦ ?_)
@@ -326,20 +323,20 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCom
 real Banach space, for a filtration indexed by `ℕ` on whose levels `μ` is σ-finite, and suppose the
 integrals of `‖f n‖` over each set of finite measure measurable at time zero are bounded in `n`.
 Let `g` be a.e. strongly measurable. If every scalar test `l ∘ f n` converges to `l ∘ g` in
-measure on every set of finite measure, then `f n` converges to `g` almost everywhere. The
-exceptional sets of the scalar tests may depend on the functional. -/
+measure on every set of finite measure measurable at time zero, then `f n` converges to `g` almost
+everywhere. The exceptional sets of the scalar tests may depend on the functional. -/
 theorem tendsto_ae_of_tendstoInMeasure_restrict_strongDual [SigmaFiniteFiltration μ F]
     (hf : MartingaleOnCover f F μ)
     (hbdd : ∀ s, MeasurableSet[F 0] s → μ s < ∞ → ⨆ n, ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ ≠ ∞)
     (hg : AEStronglyMeasurable g μ)
-    (hlim : ∀ l : StrongDual ℝ E, ∀ A, MeasurableSet A → μ A < ∞ →
+    (hlim : ∀ l : StrongDual ℝ E, ∀ A, MeasurableSet[F 0] A → μ A < ∞ →
       TendstoInMeasure (μ.restrict A) (fun n ω ↦ l (f n ω)) atTop fun ω ↦ l (g ω)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω)) := by
   -- Cover the space by sets of finite measure measurable at time zero, and restrict the measure
   -- to each of them, where `f` is an `L¹`-bounded martingale.
   set S := spanningSets (μ.trim (F.le 0))
   have hS (k : ℕ) : MeasurableSet[F 0] (S k) := measurableSet_spanningSets _ k
-  have hconv (k : ℕ) : ∀ᵐ ω ∂μ, ω ∈ S k → Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω)) := by
+  have hconv (k : ℕ) : ∀ᵐ ω ∂μ.restrict (S k), Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω)) := by
     have hμS : μ (S k) < ∞ := measure_spanningSets_trim_lt_top (F.le 0) μ k
     have : IsFiniteMeasure (μ.restrict (S k)) := isFiniteMeasure_restrict.2 hμS.ne
     have hbS := hbdd _ (hS k) hμS
@@ -348,11 +345,10 @@ theorem tendsto_ae_of_tendstoInMeasure_restrict_strongDual [SigmaFiniteFiltratio
         (le_iSup (fun n ↦ ∫⁻ ω in S k, ‖f n ω‖ₑ ∂μ) n).trans_lt (lt_top_iff_ne_top.2 hbS)⟩
     have hmart : Martingale f F (μ.restrict (S k)) :=
       (martingaleOnCover_iff hint).1 (hf.restrict fun n ↦ F.mono (Nat.zero_le n) _ (hS k))
-    refine (ae_restrict_iff' (F.le 0 _ (hS k))).1
-      (hmart.tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd hbS hg.restrict fun l ↦ ?_)
-    exact hlim l _ (F.le 0 _ (hS k)) hμS
-  filter_upwards [ae_all_iff.2 hconv] with ω hω
-  exact hω _ (mem_spanningSetsIndex _ ω)
+    exact hmart.tendsto_ae_of_bdd_of_tendstoInMeasure_strongDual hbS hg.restrict fun l ↦
+      hlim l _ (hS k) hμS
+  have h := (ae_restrict_iUnion_iff S _).2 hconv
+  rwa [iUnion_spanningSets, Measure.restrict_univ] at h
 
 /-- **Itô–Nisio equivalence for martingales on a cover, scalar form in measure.** For a martingale
 on a cover whose integrals over the sets of finite measure measurable at time zero are bounded, on
@@ -370,7 +366,8 @@ theorem tendsto_ae_iff_forall_tendstoInMeasure_restrict_strongDual [SigmaFiniteF
       (l.continuous.comp_stronglyMeasurable
         ((hf.stronglyAdapted n).mono (F.le n))).aestronglyMeasurable)
       (h.mono fun _ hω ↦ (l.continuous.tendsto _).comp hω) hA,
-    hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual hbdd hg⟩
+    fun h ↦ hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual hbdd hg fun l A hA ↦
+      h l A (F.le 0 A hA)⟩
 
 /-- **Itô–Nisio equivalence for martingales on a cover, almost everywhere scalar form.** For a
 martingale on a cover whose integrals over the sets of finite measure measurable at time zero are
@@ -392,52 +389,48 @@ theorem tendsto_ae_iff_forall_ae_tendsto_strongDual [SigmaFiniteFiltration μ F]
 
 /-- **Itô–Nisio equivalence for martingales on a cover, convergence locally in measure.** For a
 martingale on a cover whose integrals over the sets of finite measure measurable at time zero are
-bounded, on a filtration on whose levels `μ` is σ-finite, and an a.e. strongly measurable `g`, the
-martingale converges to `g` almost everywhere if and only if it converges to `g` in measure on
-every set of finite measure. -/
+bounded, on a filtration on whose levels `μ` is σ-finite, the martingale converges to `g` almost
+everywhere if and only if it converges to `g` in measure on every set of finite measure. No
+measurability of `g` is assumed: either side makes `g` a.e. strongly measurable. -/
 theorem tendsto_ae_iff_forall_tendstoInMeasure_restrict [SigmaFiniteFiltration μ F]
     (hf : MartingaleOnCover f F μ)
-    (hbdd : ∀ s, MeasurableSet[F 0] s → μ s < ∞ → ⨆ n, ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ ≠ ∞)
-    (hg : AEStronglyMeasurable g μ) :
+    (hbdd : ∀ s, MeasurableSet[F 0] s → μ s < ∞ → ⨆ n, ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ ≠ ∞) :
     (∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω))) ↔
-      ∀ A, MeasurableSet A → μ A < ∞ → TendstoInMeasure (μ.restrict A) f atTop g :=
-  ⟨fun h _ _ hA ↦ tendstoInMeasure_restrict_of_tendsto_ae
-      (fun n ↦ ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable) h hA,
-    fun h ↦ hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual hbdd hg fun l A hA hμA ↦
-      (h A hA hμA).uniformContinuous_comp l.uniformContinuous⟩
+      ∀ A, MeasurableSet A → μ A < ∞ → TendstoInMeasure (μ.restrict A) f atTop g := by
+  have hm (n : ℕ) : AEStronglyMeasurable (f n) μ :=
+    ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable
+  refine ⟨fun h _ _ hA ↦ tendstoInMeasure_restrict_of_tendsto_ae hm h hA, fun h ↦ ?_⟩
+  -- The limit in measure on each set of a countable cover of finite measure is measurable there.
+  have : SigmaFinite μ := SigmaFinite.of_trim (F.le 0)
+  have hg : AEStronglyMeasurable g μ := by
+    rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
+    exact fun k ↦ (h _ (measurableSet_spanningSets μ k) (measure_spanningSets_lt_top μ k)
+      ).aestronglyMeasurable fun n ↦ (hm n).restrict
+  exact hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual hbdd hg fun l A hA hμA ↦
+    (h A (F.le 0 A hA) hμA).uniformContinuous_comp l.uniformContinuous
 
 /-- **Itô–Nisio for `Lᵖ`-bounded martingales on a cover.** Let `1 ≤ p ≤ ∞` and let `f` be a
 martingale on a cover, on a filtration indexed by `ℕ` on whose levels `μ` is σ-finite, with
 `‖f n‖_p ≤ C < ∞` for all `n`. Let `g` be a.e. strongly measurable. If every scalar test `l ∘ f n`
-converges to `l ∘ g` in measure on every set of finite measure, then `f n` converges to `g` almost
-everywhere, and `‖g‖_p ≤ liminf ‖f n‖_p`. -/
+converges to `l ∘ g` in measure on every set of finite measure measurable at time zero, then `f n`
+converges to `g` almost everywhere, and `‖g‖_p ≤ liminf ‖f n‖_p`. -/
 theorem tendsto_ae_and_eLpNorm_le_liminf_of_tendstoInMeasure_restrict_strongDual
     [SigmaFiniteFiltration μ F] (hf : MartingaleOnCover f F μ) {p : ℝ≥0∞} (hp : 1 ≤ p)
     {C : ℝ≥0∞} (hC : ∀ n, eLpNorm (f n) p μ ≤ C) (hC_top : C ≠ ∞) (hg : AEStronglyMeasurable g μ)
-    (hlim : ∀ l : StrongDual ℝ E, ∀ A, MeasurableSet A → μ A < ∞ →
+    (hlim : ∀ l : StrongDual ℝ E, ∀ A, MeasurableSet[F 0] A → μ A < ∞ →
       TendstoInMeasure (μ.restrict A) (fun n ω ↦ l (f n ω)) atTop fun ω ↦ l (g ω)) :
     (∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω))) ∧
       eLpNorm g p μ ≤ liminf (fun n ↦ eLpNorm (f n) p μ) atTop := by
   have hm (n : ℕ) : AEStronglyMeasurable (f n) μ :=
     ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable
-  have hexp : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
-    rw [ENNReal.toReal_one, div_one, sub_nonneg]
-    rcases eq_or_ne p ∞ with rfl | hp_top
-    · simp
-    · exact div_le_one_of_le₀ ((ENNReal.toReal_mono hp_top hp).trans_eq' ENNReal.toReal_one.symm)
-        ENNReal.toReal_nonneg
-  -- On a set of finite measure, Hölder's inequality bounds the integrals of the norms.
+  -- On a set of finite measure, the `L¹` seminorm is at most a fixed multiple of the `Lᵖ` one.
   have hae := hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual (fun s _ hμs ↦ by
-    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hC_top
-      (ENNReal.rpow_lt_top_of_nonneg hexp hμs.ne).ne) (iSup_le fun n ↦ ?_)
-    calc ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ = eLpNorm (f n) 1 (μ.restrict s) :=
-          (eLpNorm_one_eq_lintegral_eNorm (hm n).restrict).symm
-      _ ≤ eLpNorm (f n) p (μ.restrict s) *
-          μ.restrict s Set.univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
-          eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp (hm n).restrict
-      _ ≤ C * μ s ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) := by
-          rw [Measure.restrict_apply_univ]
-          exact mul_le_mul_left ((eLpNorm_restrict_le _ _ _ _).trans (hC n)) _) hg hlim
+    have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
+    obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ.restrict s) (E := E) hp
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := c)) hC_top)
+      (iSup_le fun n ↦ ?_)
+    rw [← eLpNorm_one_eq_lintegral_eNorm (hm n).restrict]
+    exact (hc (f n)).trans (by gcongr; exact (eLpNorm_restrict_le _ _ _ _).trans (hC n))) hg hlim
   exact ⟨hae, Lp.eLpNorm_lim_le_liminf_eLpNorm hm g hg hae⟩
 
 end TauCeti.MartingaleOnCover

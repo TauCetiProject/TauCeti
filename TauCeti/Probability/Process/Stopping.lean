@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Stopping times and stopped paths
@@ -335,18 +336,16 @@ theorem TendstoInMeasure.stoppedProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω
       exact (Set.mem_iInter.1 hω j).1.ne hj
     simpa only [hempty, measure_empty, Function.comp_def] using tendsto_measure_iInter_atTop
       hmeas hanti ⟨0, measure_ne_top μ _⟩
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa only [add_zero] using (h ε hε).add hS) (fun _ ↦ zero_le) fun n ↦
-      (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-  rw [Set.mem_ofPred_eq] at hω
+  -- Off `S n`, the stopped process agrees with `u n` where `τ = ⊤` and with the limit elsewhere.
+  refine tendsto_measure_ge_of_eventually_le (rate := fun _ ↦ ε) (δ := fun _ ↦ ε)
+    (.of_forall fun _ ↦ le_rfl) hS (h ε hε) (.of_forall fun n ω hω ↦ ?_)
   rcases hτω : τ ω with _ | j
-  · left
-    rwa [stoppedProcess_eq_of_le (hτω ▸ le_top), Set.piecewise_eq_of_mem _ _ _ hτω] at hω
-  · by_cases hjn : j ≤ n
-    · rw [stoppedProcess_eq_of_ge (hτω ▸ WithTop.coe_le_coe.2 hjn),
-        Set.piecewise_eq_of_notMem _ _ _ (by simp [hτω]), stoppedValue, edist_self] at hω
-      exact absurd hω (not_le.2 hε)
-    · exact Or.inr ⟨hτω ▸ WithTop.coe_lt_coe.2 (not_le.1 hjn), hτω ▸ WithTop.coe_ne_top⟩
+  · rw [stoppedProcess_eq_of_le (hτω ▸ le_top), Set.piecewise_eq_of_mem _ _ _ hτω]
+  · have hjn : j ≤ n := not_lt.1 fun hnj ↦
+      hω ⟨hτω ▸ WithTop.coe_lt_coe.2 hnj, hτω ▸ WithTop.coe_ne_top⟩
+    rw [stoppedProcess_eq_of_ge (hτω ▸ WithTop.coe_le_coe.2 hjn),
+      Set.piecewise_eq_of_notMem _ _ _ (by simp [hτω]), stoppedValue, edist_self]
+    exact zero_le
 
 open scoped NNReal
 
