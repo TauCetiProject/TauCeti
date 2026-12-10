@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Matrix coefficients of vectors fixed by a reproducing kernel
@@ -38,13 +39,6 @@ variable {G 𝕜 H : Type*} [RCLike 𝕜] [Group G] [MeasurableSpace G] [Measura
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
   (ρ : G →* H ≃ₗᵢ[𝕜] H) {e : G → 𝕜}
 
-omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] in
-/-- A nonzero vector fixed by an integrated family of vectors forces completeness, since the
-Bochner integral vanishes on an incomplete space. -/
-private theorem completeSpace_of_integral_smul_eq_self {v : H} (hv : ∫ x, e x • ρ x v ∂μ = v)
-    (hv₀ : v ≠ 0) : CompleteSpace H :=
-  by_contra fun h ↦ hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
-
 /-- A matrix coefficient between vectors fixed by the integrated kernel equals the normalized
 inverted kernel times the inner product of the vectors. -/
 theorem inner_apply_eq_of_reproducing_kernel
@@ -57,11 +51,13 @@ theorem inner_apply_eq_of_reproducing_kernel
   · simp [hu₀]
   by_cases hv₀ : v = 0
   · simp [hv₀]
-  have hcomplete := completeSpace_of_integral_smul_eq_self ρ hv hv₀
+  have hcomplete := completeSpace_of_integral_ne_zero (hv.trans_ne hv₀)
   have hiu := Integrable.of_integral_ne_zero (hu.trans_ne hu₀)
   have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
   have he := TauCeti.integrable_kernel_of_integral_smul_eq_self
-    (fun x ↦ (ρ x).toLinearIsometry) hv₀ hρ hv
+    (fun x ↦ (ρ x).toLinearIsometry) hv₀
+    (by simpa only [LinearIsometryEquiv.coe_toLinearIsometry] using hρ)
+    (by simpa only [LinearIsometryEquiv.coe_toLinearIsometry] using hv)
   let F : G → 𝕜 := fun z ↦ ⟪u, ρ z v⟫_𝕜
   -- Fixedness gives an averaging identity on each side of the coefficient.
   have hright (z : G) : (∫ y, e y * F (z * y) ∂μ) = F z := by
@@ -75,12 +71,11 @@ theorem inner_apply_eq_of_reproducing_kernel
         (innerSLFlip 𝕜 (ρ z v)).integral_comp_commSL RCLike.conj_smul hiu
     rw [← hinner, ← integral_inv_eq_self (fun x ↦ ⟪e x • ρ x u, ρ z v⟫_𝕜) μ]
     refine integral_congr_ae (hstar.mono fun x hx ↦ ?_)
-    -- Restate the goal with both integrands beta-reduced and `F` unfolded, so that the rewrites
-    -- below can see the scalar `e x⁻¹` and the isometry `ρ x⁻¹`.
-    change e x * F (x * z) = ⟪e x⁻¹ • ρ x⁻¹ u, ρ z v⟫_𝕜
-    rw [inner_smul_left, hx, starRingEnd_self_apply, (ρ x⁻¹).inner_map_eq_flip,
-      ← LinearIsometryEquiv.inv_def, ← map_inv, inv_inv]
-    simp [F]
+    -- Moving `ρ x⁻¹` across the inner product turns it into `ρ x`.
+    have htransport : ⟪ρ x⁻¹ u, ρ z v⟫_𝕜 = F (x * z) := by
+      rw [(ρ x⁻¹).inner_map_eq_flip, ← LinearIsometryEquiv.inv_def, ← map_inv, inv_inv]
+      simp [F]
+    simp only [inner_smul_left, hx, starRingEnd_self_apply, htransport]
   -- Move both averages onto the kernel, where convolution reduces them to one average.
   calc
     F g = ∫ x, e x * (∫ y, e y * F (x * g * y) ∂μ) ∂μ := by simp_rw [hright, hleft]
@@ -115,12 +110,13 @@ theorem integral_mul_inv_eq_of_reproducing_kernel
     (hconv : ∀ g, ∀ᵐ z ∂μ, ∫ x, e x * e ((x * g)⁻¹ * z) ∂μ = (e g⁻¹ / e 1) * e z)
     {v : H} (hρ : AEStronglyMeasurable (fun x ↦ ρ x v) μ) (hv : ∫ x, e x • ρ x v ∂μ = v)
     (hv₀ : v ≠ 0) : ∫ x, e x * e x⁻¹ ∂μ = e 1 := by
-  have := completeSpace_of_integral_smul_eq_self ρ hv hv₀
+  have := completeSpace_of_integral_ne_zero (hv.trans_ne hv₀)
   have h := integral_inner (𝕜 := 𝕜) (Integrable.of_integral_ne_zero (hv.trans_ne hv₀)) v
   simp only [hv, inner_smul_right, ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hv hv]
     at h
-  rw [show (fun x ↦ e x * (e x⁻¹ / e 1 * ⟪v, v⟫_𝕜)) = fun x ↦ e x * e x⁻¹ * (⟪v, v⟫_𝕜 / e 1)
-    from funext fun x ↦ by ring, integral_mul_const] at h
+  have hfactor (x : G) : e x * (e x⁻¹ / e 1 * ⟪v, v⟫_𝕜) = e x * e x⁻¹ * (⟪v, v⟫_𝕜 / e 1) := by
+    ring
+  rw [integral_congr_ae (.of_forall hfactor), integral_mul_const] at h
   have h₁ := ρ.apply_one_ne_zero_of_reproducing_kernel hstar hconv hρ hv hv₀
   field_simp at h
   exact mul_right_cancel₀ ((inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀) (h.trans (mul_comm _ _))
@@ -147,8 +143,7 @@ theorem lintegral_enorm_sq_inner_of_reproducing_kernel
     rw [← hnorm, RCLike.norm_ofReal, abs_of_nonneg (integral_nonneg fun x ↦ sq_nonneg ‖e x‖)]
   have hpoint : (fun g ↦ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2) =ᵐ[μ]
       fun g ↦ ‖e g‖ ^ 2 * (‖⟪u, v⟫_𝕜‖ ^ 2 / ‖e 1‖ ^ 2) := hstar.mono fun g hg ↦ by
-    dsimp only
-    rw [hcoeff, norm_mul, norm_div, hg, RCLike.norm_conj, mul_pow, div_pow]
+    simp only [hcoeff, norm_mul, norm_div, hg, RCLike.norm_conj]
     ring
   have hnn : ∀ᵐ g ∂μ, 0 ≤ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2 := .of_forall fun _ ↦ sq_nonneg _
   have hi : Integrable (fun g ↦ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2) μ := (hint.mul_const _).congr hpoint.symm
