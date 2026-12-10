@@ -69,7 +69,8 @@ also proves the first checks of the construction.
 The complexes are built from the core of an atlas (`TauCeti.ImplicitAtlas.Core`), with the virtual
 dimension `d` as a parameter. For an implicit atlas without boundary the relative and absolute
 virtual complexes of Pardon coincide. For an atlas with boundary
-(`TauCeti.ImplicitAtlasWithBoundary`) this is the relative virtual complex `C_vir(K rel ∂; B)`.
+(`TauCeti.ImplicitAtlasWithBoundary`) this is the relative virtual complex `C_vir(K rel ∂; B)`; the
+absolute one is in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Absolute`.
 
 ## References
 
