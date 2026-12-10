@@ -535,7 +535,7 @@ private theorem mul_measure_badPart_ne_zero_le (hf : Martingale f ℱ μ)
           (measure_union_le _ _)) _
     _ ≤ ENNReal.ofReal (∫ ω, ‖f n ω‖ ∂μ) + ENNReal.ofReal (2 * ∫ ω, ‖f n ω‖ ∂μ) := by
         rw [mul_add]
-        exact add_le_add (hf.mul_measure_exists_le_le_norm_le a n)
+        exact add_le_add (hf.mul_measure_exists_le_norm_le_le a n)
           (mul_measure_compensator_le hf n)
     _ = ENNReal.ofReal (3 * ∫ ω, ‖f n ω‖ ∂μ) := by
         rw [← ENNReal.ofReal_add hN (by positivity)]

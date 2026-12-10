@@ -71,12 +71,12 @@ this is how the running maximum of an exponential martingale is shown to be inte
   reaches a height at a given time, with its measurability, disjointness and covering lemma
   `MeasureTheory.biUnion_firstCrossingSet`.
 * `MeasureTheory.Submartingale.sum_setIntegral_le_integral`,
-  `MeasureTheory.Submartingale.mul_measure_exists_le_le`: Jensen's inequality on disjoint adapted
-  events and the weak maximal inequality for a nonnegative submartingale indexed by `ℕ` on a
-  filtration with σ-finite levels.
+  `MeasureTheory.Submartingale.mul_measure_exists_le_le_le`: the submartingale inequality summed
+  over disjoint adapted events and the weak maximal inequality for a nonnegative submartingale
+  indexed by `ℕ` on a filtration with σ-finite levels.
 * `MeasureTheory.Martingale.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
   first-crossing events of the norm of a martingale indexed by `ℕ`.
-* `MeasureTheory.Martingale.mul_measure_exists_le_le_norm_le`: the weak maximal inequality for
+* `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
   the norm of a martingale indexed by `ℕ` on a filtration with σ-finite levels.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
   martingale norms.
@@ -496,7 +496,7 @@ theorem Adapted.measurableSet_firstCrossingSet [LinearOrder β] [TopologicalSpac
   exact (hX j measurableSet_Ici).inter <| MeasurableSet.iInter fun i ↦
     MeasurableSet.iInter fun hi ↦ (hX i).mono (ℱ.mono hi.le) le_rfl measurableSet_Iio
 
-/-- **Jensen's inequality on disjoint adapted events** for a submartingale indexed by `ℕ`: if
+/-- **Submartingale inequality on disjoint adapted events** for a submartingale indexed by `ℕ`: if
 `C_j` is `ℱ j`-measurable for each `j`, the `C_j` are pairwise disjoint and `f_n ≥ 0` almost
 everywhere, then `∑_{j ≤ n} E[f_j 1_{C_j}] ≤ E[f_n]`. The first-crossing events
 `firstCrossingSet` are the main example. The measure need not be finite. -/
@@ -517,7 +517,7 @@ theorem Submartingale.sum_setIntegral_le_integral {μ : Measure Ω} {ℱ : Filtr
 /-- **Doob's weak maximal inequality for a nonnegative submartingale indexed by `ℕ`** on a
 filtration with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The measure need not be
 finite. -/
-theorem Submartingale.mul_measure_exists_le_le {μ : Measure Ω} {ℱ : Filtration ℕ mΩ}
+theorem Submartingale.mul_measure_exists_le_le_le {μ : Measure Ω} {ℱ : Filtration ℕ mΩ}
     [SigmaFiniteFiltration μ ℱ] {f : ℕ → Ω → ℝ} (hf : Submartingale f ℱ μ) (hnonneg : 0 ≤ f)
     (ε : ℝ≥0) (n : ℕ) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ f j ω} ≤ ENNReal.ofReal (∫ ω, f n ω ∂μ) := by
@@ -583,10 +583,10 @@ theorem sum_setIntegral_firstCrossingSet_norm_le {ℱ : Filtration ℕ mΩ}
 
 /-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℕ`** on a filtration
 with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need not be finite. -/
-theorem mul_measure_exists_le_le_norm_le {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
+theorem mul_measure_exists_le_norm_le_le {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
     {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℕ) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
-  hM.submartingale_norm.mul_measure_exists_le_le (fun _ _ ↦ norm_nonneg _) ε n
+  hM.submartingale_norm.mul_measure_exists_le_le_le (fun _ _ ↦ norm_nonneg _) ε n
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
