@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Rat.Defs
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
@@ -17,7 +16,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# Doubled Harish-Chandra parameters of `U(p, q)`: Casimir value, Weyl dimension, root cone
+# Doubled Harish-Chandra parameters of `U(p, q)`: Casimir value, Weyl dimension, large gaps
 
 Let `ι` be a finite index set of size `n` with signs `s` (for `U(p, q)`, the signs of the
 hermitian form `diag s`). A discrete series of `U(p, q)` is labelled by its Harish-Chandra
@@ -26,17 +25,14 @@ entries of different signs (`TauCeti.DiscreteSeries.HasGap`) its entries are dis
 parity of `n - 1`. The root `e_a - e_b` is positive for `l` when `l b < l a`, and
 `2ρ = TauCeti.twoRhoOn l (fun _ _ ↦ True)` is the sum of the positive roots; `λ + ρ` and the lowest
 `K`-type `Λ = λ + ρ - 2ρ_c` are `TauCeti.paramAddRho l` and `TauCeti.lowestKType s l`. This file
-attaches three further invariants to `l`:
+attaches two further invariants to `l`:
 
 * the **Casimir value** `κ_λ = |λ|² - |ρ|² = ∑_a (l_a² - (2ρ_a)²) / 4`
   (`TauCeti.DiscreteSeries.casimirValue`), a rational number for every `l`, and the integer
   `∑_a (λ + ρ)_a (λ - ρ)_a` when the entries of `l` are distinct and of the parity of `n - 1`
   (`TauCeti.DiscreteSeries.casimirValue_eq_sum_paramAddRho_mul`);
 * the **Weyl dimension polynomial** `dim(λ) = ∏_{l b < l a} (λ_a - λ_b) / ∏_{i < n} i!`
-  (`TauCeti.DiscreteSeries.weylDimensionPoly`), the product over the positive roots of `l`;
-* the **root cone** of `l`, described by its dual criterion: the integer vectors `β` with
-  `o ⬝ᵥ β ≤ 0` for every `o` whose order reverses that of `l` (`TauCeti.DiscreteSeries.rootCone`).
-  It contains the positive roots, and its elements have coordinate sum zero.
+  (`TauCeti.DiscreteSeries.weylDimensionPoly`), the product over the positive roots of `l`.
 
 A parameter has **large gap `A`** if it has gap `500 n³ + A`
 (`TauCeti.DiscreteSeries.HasLargeGap`); every sign vector carries parameters of every large gap
@@ -46,7 +42,6 @@ A parameter has **large gap `A`** if it has gap `500 n³ + A`
 
 * `TauCeti.DiscreteSeries.casimirValue`: `κ_λ = |λ|² - |ρ|²`.
 * `TauCeti.DiscreteSeries.weylDimensionPoly`: `dim(λ)`.
-* `TauCeti.DiscreteSeries.rootCone`: the root cone of `l`.
 * `TauCeti.DiscreteSeries.HasLargeGap`: the parameter has gap `500 n³ + A`.
 
 ## Main results
@@ -54,9 +49,6 @@ A parameter has **large gap `A`** if it has gap `500 n³ + A`
 * `TauCeti.DiscreteSeries.casimirValue_eq_sum_paramAddRho_mul`: for distinct entries of the parity
   of `n - 1`, `κ_λ = ∑_a (λ + ρ)_a (λ - ρ)_a`, an integer.
 * `TauCeti.DiscreteSeries.weylDimensionPoly_pos`: `dim(λ) > 0`.
-* `TauCeti.DiscreteSeries.single_sub_single_mem_rootCone`,
-  `TauCeti.DiscreteSeries.sum_eq_zero_of_mem_rootCone`: the positive roots lie in the root cone,
-  and so do only vectors of coordinate sum zero.
 * `TauCeti.DiscreteSeries.exists_hasLargeGap`: parameters of every large gap exist.
 
 ## References
@@ -68,8 +60,7 @@ A parameter has **large gap `A`** if it has gap `500 n³ + A`
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): the definitions follow `New.HCParam.HasLargeGap`,
   `New.HCParam.casimirValue` and `New.weylDimensionPoly` in
-  `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, and `New.HCParam.rootCone` in
-  `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`.
+  `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`.
 -/
 
 public section
@@ -144,64 +135,6 @@ theorem weylDimensionPoly_pos (l : ι → ℤ) : 0 < weylDimensionPoly l := by
 
 theorem weylDimensionPoly_ne_zero (l : ι → ℤ) : weylDimensionPoly l ≠ 0 :=
   (weylDimensionPoly_pos l).ne'
-
-/-! ### The root cone -/
-
-section RootCone
-
-variable {α : Type*}
-
-/-- **The root cone** of `l`, through its dual criterion: the integer vectors `β` with
-`o ⬝ᵥ β ≤ 0` for every `o : ι → ℤ` whose order reverses that of `l` (`o a < o b` whenever
-`l b < l a`). It contains the positive roots `e_a - e_b`, `l b < l a`
-(`TauCeti.DiscreteSeries.single_sub_single_mem_rootCone`), hence their nonnegative integer
-combinations. When `α` is linearly ordered and the entries of `l` are distinct, these combinations
-are exactly the vectors of the root cone: after relabelling so that `l` is decreasing, both are the
-`β` of coordinate sum zero whose partial sums `β_1 + ⋯ + β_k` are nonnegative. That converse
-inclusion is not proved here. -/
-def rootCone [LT α] (l : ι → α) : AddSubmonoid (ι → ℤ) where
-  carrier := {β | ∀ o : ι → ℤ, (∀ a b, l b < l a → o a < o b) → o ⬝ᵥ β ≤ 0}
-  add_mem' {β β'} hβ hβ' o ho := by
-    rw [dotProduct_add]
-    exact add_nonpos (hβ o ho) (hβ' o ho)
-  zero_mem' o _ := by simp
-
-theorem mem_rootCone [LT α] {l : ι → α} {β : ι → ℤ} :
-    β ∈ rootCone l ↔ ∀ o : ι → ℤ, (∀ a b, l b < l a → o a < o b) → o ⬝ᵥ β ≤ 0 :=
-  Iff.rfl
-
-/-- The positive roots `e_a - e_b`, `l b < l a`, lie in the root cone of `l`. -/
-theorem single_sub_single_mem_rootCone [DecidableEq ι] [LT α] {l : ι → α} {a b : ι}
-    (h : l b < l a) :
-    Pi.single a 1 - Pi.single b 1 ∈ rootCone l := by
-  intro o ho
-  rw [dotProduct_sub, dotProduct_single, dotProduct_single, mul_one, mul_one, sub_nonpos]
-  exact (ho a b h).le
-
-/-- The vectors of the root cone have coordinate sum zero. -/
-theorem sum_eq_zero_of_mem_rootCone [Preorder α] {l : ι → α} {β : ι → ℤ}
-    (hβ : β ∈ rootCone l) : ∑ a, β a = 0 := by
-  classical
-  set ρ := twoRhoOn l (fun _ _ ↦ True)
-  have hρ {a b : ι} (h : l b < l a) : ρ b < ρ a :=
-    twoRhoOn_lt_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial h
-  -- `-2ρ(l)`, shifted by any constant `t`, reverses the order of `l`.
-  have key (t : ℤ) : -(ρ ⬝ᵥ β) + t * ∑ a, β a ≤ 0 := by
-    have := hβ (fun a ↦ -ρ a + t) fun a b h ↦ by
-      have := hρ h
-      omega
-    simpa only [dotProduct, add_mul, neg_mul, sum_add_distrib, sum_neg_distrib, mul_sum]
-      using this
-  have h₁ := key (|ρ ⬝ᵥ β| + 1)
-  have h₂ := key (-(|ρ ⬝ᵥ β| + 1))
-  have h₃ := neg_abs_le (ρ ⬝ᵥ β)
-  have h₄ := le_abs_self (ρ ⬝ᵥ β)
-  rcases lt_trichotomy (∑ a, β a) 0 with h | h | h
-  · nlinarith
-  · exact h
-  · nlinarith
-
-end RootCone
 
 /-! ### Large gaps -/
 
