@@ -40,7 +40,8 @@ These results are adapted from grh-lean (https://github.com/lsernau/grh-lean, Ap
 Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`
 (`New.IsSpread`, `New.IsSpread.exists_codim_le`, `New.IsSpread.exists_codim_le_max`,
 `New.IsSpread.exists_few_le_finrank_iSup_range`), where they are stated for complex vector
-spaces; here they hold over any division ring.
+spaces; here they hold over any division ring. `TauCeti.IsSpread.comp_linearEquiv` is from
+TauCetiProject/TauCeti#50604 by sqrt-of-2.
 -/
 
 public section
@@ -79,8 +80,8 @@ theorem isSpread_of_one_half_le [Nonempty Θ] [FiniteDimensional K V] (B : Θ �
   have h₁ : (finrank K (F.comap (B (Classical.arbitrary Θ))) : ℝ) ≤ finrank K V := by
     exact_mod_cast Submodule.finrank_le _
   have h₂ : (0 : ℝ) ≤ finrank K F / finrank K W := by positivity
-  nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ (1 + finrank K F / finrank K W) / 2 + η - 1)
-    (Nat.cast_nonneg (α := ℝ) (finrank K V))]
+  calc _ ≤ (finrank K V : ℝ) := h₁
+    _ ≤ _ := le_mul_of_one_le_left (Nat.cast_nonneg _) (by linarith)
 
 /-- Changing coordinates in the source preserves the spreading error. -/
 theorem IsSpread.comp_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V']

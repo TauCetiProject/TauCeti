@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 
 /-!
 # Symmetric operators from unitary representations
@@ -33,6 +34,9 @@ real-valued linear characters.
   symmetric operator in a unitary representation.
 * `Representation.isSymmetricProjection_asAlgebraHom`: a conjugate-symmetric idempotent acts by a
   symmetric projection.
+* `Representation.IntertwiningMap.apply_eq_starProjection_range`: an intertwining symmetric
+  projection is the orthogonal projection onto its range, which commutes with the action
+  (`Representation.IntertwiningMap.starProjection_range_apply_comm`).
 -/
 
 public section
@@ -92,6 +96,29 @@ theorem adjoint_eq_inv (hσ : ∀ g v, ‖σ g v‖ = ‖v‖) (g : G) : (σ g).
   simp [U, ← mul_apply_eq_comp, ← map_mul]
 
 end Adjoint
+
+section IntertwiningProjection
+
+variable {𝕜 G T : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup T] [InnerProductSpace 𝕜 T]
+  {ρ : Representation 𝕜 G T} {p : ρ.IntertwiningMap ρ}
+
+/-- An intertwining symmetric projection is the orthogonal projection onto its range. -/
+theorem IntertwiningMap.apply_eq_starProjection_range (hp : p.toLinearMap.IsSymmetricProjection)
+    [p.range.toSubmodule.HasOrthogonalProjection] (x : T) :
+    p x = p.range.toSubmodule.starProjection x := by
+  obtain ⟨_, hproj⟩ := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hp
+  have hp' : p.toLinearMap = p.range.toSubmodule.starProjection.toLinearMap := by
+    simpa only [IntertwiningMap.range_toSubmodule] using hproj
+  exact DFunLike.congr_fun hp' x
+
+/-- The orthogonal projection onto the range of an intertwining symmetric projection commutes with
+the action. -/
+theorem IntertwiningMap.starProjection_range_apply_comm (hp : p.toLinearMap.IsSymmetricProjection)
+    [p.range.toSubmodule.HasOrthogonalProjection] (g : G) (x : T) :
+    p.range.toSubmodule.starProjection (ρ g x) = ρ g (p.range.toSubmodule.starProjection x) := by
+  simpa only [apply_eq_starProjection_range hp] using IntertwiningMap.isIntertwining ρ ρ p g x
+
+end IntertwiningProjection
 
 end Representation
 
