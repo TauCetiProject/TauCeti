@@ -80,8 +80,7 @@ measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, 
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
 The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
-`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` when the last three
-factors are s-finite; the first may be arbitrary
+`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` for s-finite factors
 (`MeasureTheory.measurePreserving_prodProdProdComm`).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
@@ -629,19 +628,17 @@ namespace MeasureTheory
 `Equiv.prodProdProdComm`. -/
 theorem measurePreserving_prodProdProdComm {α β γ δ : Type*} [MeasurableSpace α]
     [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ] (μa : Measure α) (μb : Measure β)
-    (μc : Measure γ) (μd : Measure δ) [SFinite μb] [SFinite μc] [SFinite μd] :
+    (μc : Measure γ) (μd : Measure δ) [SFinite μa] [SFinite μb] [SFinite μc] [SFinite μd] :
     MeasurePreserving (Equiv.prodProdProdComm α β γ δ) ((μa.prod μb).prod (μc.prod μd))
       ((μa.prod μc).prod (μb.prod μd)) := by
-  -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back. The
-  -- outer product map needs no s-finiteness of `μa`, by `prodMap_of_sfinite_imp`.
+  -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back.
   have hβγ : MeasurePreserving (fun p : β × γ × δ ↦ (p.2.1, p.1, p.2.2))
       (μb.prod (μc.prod μd)) (μc.prod (μb.prod μd)) :=
     (measurePreserving_prodAssoc μc μb μd).comp <|
-      ((Measure.measurePreserving_swap (μ := μb) (ν := μc)).prodMap_of_sfinite_imp
-        (.id μd) id).comp (measurePreserving_prodAssoc μb μc μd).symm
+      (Measure.measurePreserving_swap.prod (.id μd)).comp
+        (measurePreserving_prodAssoc μb μc μd).symm
   exact (measurePreserving_prodAssoc μa μc (μb.prod μd)).symm.comp <|
-    ((MeasurePreserving.id μa).prodMap_of_sfinite_imp hβγ fun _ ↦ inferInstance).comp
-      (measurePreserving_prodAssoc μa μb (μc.prod μd))
+    ((MeasurePreserving.id μa).prod hβγ).comp (measurePreserving_prodAssoc μa μb (μc.prod μd))
 
 /-- A coupling `π` that moves almost every point by less than `r` and is carried in its second
 marginal by a set `s` has no first-marginal mass at a point `a` lying at distance at least `r`

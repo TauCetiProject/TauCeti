@@ -305,31 +305,65 @@ end Swap
 section Kernel
 
 variable {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ} {ξ : Measure γ}
-  {η : Measure δ}
+  {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
 
 /-- The product kernel `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ) ⊗ (ν ⊗ η)`, with the
 outputs and the inputs of the two kernels regrouped. -/
-noncomputable def prodKernel [SFinite ν] [SFinite ξ] [SFinite η]
-    (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) : Lp A p ((μ.prod ξ).prod (ν.prod η)) :=
+noncomputable def prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    Lp A p ((μ.prod ξ).prod (ν.prod η)) :=
   compMeasurePreserving _ (measurePreserving_prodProdProdComm μ ξ ν η) (prodMul K L)
 
 /-- The product kernel is `prodMul K L` regrouped by `Equiv.prodProdProdComm`. -/
-theorem prodKernel_eq_compMeasurePreserving [SFinite ν] [SFinite ξ] [SFinite η]
-    (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+theorem prodKernel_eq_compMeasurePreserving (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
     prodKernel K L =
       compMeasurePreserving _ (measurePreserving_prodProdProdComm μ ξ ν η) (prodMul K L) :=
   -- This is the definition of `prodKernel`.
   (rfl)
 
 /-- The product kernel is represented almost everywhere by the product of the two kernels. -/
-theorem coeFn_prodKernel [SFinite ν] [SFinite ξ] [SFinite η]
-    (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+theorem coeFn_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
     ⇑(prodKernel K L) =ᵐ[(μ.prod ξ).prod (ν.prod η)]
       fun z ↦ K (z.1.1, z.2.1) * L (z.1.2, z.2.2) := by
   let h := measurePreserving_prodProdProdComm μ ξ ν η
   rw [prodKernel_eq_compMeasurePreserving]
-  exact (coeFn_compMeasurePreserving (prodMul K L) h).trans
-    (h.quasiMeasurePreserving.ae_eq_comp (coeFn_prodMul K L))
+  filter_upwards [coeFn_compMeasurePreserving (prodMul K L) h,
+    h.quasiMeasurePreserving.ae_eq_comp (coeFn_prodMul K L)] with z h₁ h₂
+  rw [h₁]
+  simpa only [Function.comp_apply, Equiv.prodProdProdComm_apply] using h₂
+
+/-- The product kernel with a zero left kernel is zero. -/
+@[simp] theorem prodKernel_zero_left (L : Lp A p (ξ.prod η)) :
+    prodKernel (0 : Lp A p (μ.prod ν)) L = 0 := by simp [prodKernel_eq_compMeasurePreserving]
+
+/-- The product kernel with a zero right kernel is zero. -/
+@[simp] theorem prodKernel_zero_right (K : Lp A p (μ.prod ν)) :
+    prodKernel K (0 : Lp A p (ξ.prod η)) = 0 := by simp [prodKernel_eq_compMeasurePreserving]
+
+/-- The product kernel is additive in the left kernel. -/
+@[simp] theorem prodKernel_add_left (K₁ K₂ : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    prodKernel (K₁ + K₂) L = prodKernel K₁ L + prodKernel K₂ L := by
+  simp only [prodKernel_eq_compMeasurePreserving, prodMul_add_left, map_add]
+
+/-- The product kernel is additive in the right kernel. -/
+@[simp] theorem prodKernel_add_right (K : Lp A p (μ.prod ν)) (L₁ L₂ : Lp A p (ξ.prod η)) :
+    prodKernel K (L₁ + L₂) = prodKernel K L₁ + prodKernel K L₂ := by
+  simp only [prodKernel_eq_compMeasurePreserving, prodMul_add_right, map_add]
+
+variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
+
+/-- Scalars on the left kernel pull out of the product kernel. -/
+@[simp] theorem prodKernel_smul_left [IsScalarTower R A A] (c : R) (K : Lp A p (μ.prod ν))
+    (L : Lp A p (ξ.prod η)) : prodKernel (c • K) L = c • prodKernel K L := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_left]
+  -- `compMeasurePreservingₗ R _ h` is `compMeasurePreserving _ h` by definition.
+  exact map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c _
+
+/-- Scalars on the right kernel pull out of the product kernel. -/
+@[simp] theorem prodKernel_smul_right [SMulCommClass R A A] (c : R) (K : Lp A p (μ.prod ν))
+    (L : Lp A p (ξ.prod η)) : prodKernel K (c • L) = c • prodKernel K L := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_right]
+  -- `compMeasurePreservingₗ R _ h` is `compMeasurePreserving _ h` by definition.
+  exact map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c _
 
 end Kernel
 
@@ -358,7 +392,7 @@ variable [NonUnitalNormedCommRing A] {γ δ : Type*} {mγ : MeasurableSpace γ}
   {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ}
 
 /-- A product of two product vectors is the product kernel of the regrouped products. -/
-theorem prodMul_prodMul_eq_prodKernel [SFinite ν] [SFinite ξ] [SFinite η]
+theorem prodMul_prodMul_eq_prodKernel [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
     (a : Lp A p μ) (b : Lp A p ξ) (c : Lp A p ν) (d : Lp A p η) :
     prodMul (prodMul a b) (prodMul c d) = prodKernel (prodMul a c) (prodMul b d) := by
   let h := measurePreserving_prodProdProdComm μ ξ ν η
