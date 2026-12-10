@@ -75,16 +75,8 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
     (hA : ∀ i ∈ F, MeasurableSet (A i)) (hd : (F : Set ι).PairwiseDisjoint A) (c : ι → E)
     {r : ℝ} (hr : 0 < r) :
     ∫⁻ x, ‖∑ i ∈ F, (A i).indicator (fun _ ↦ c i) x‖ₑ ^ r ∂μ = ∑ i ∈ F, ‖c i‖ₑ ^ r * μ (A i) := by
-  have h (x : α) : ‖∑ i ∈ F, (A i).indicator (fun _ ↦ c i) x‖ₑ ^ r =
-      ∑ i ∈ F, (A i).indicator (fun _ ↦ ‖c i‖ₑ ^ r) x := by
-    by_cases hx : ∃ i ∈ F, x ∈ A i
-    · obtain ⟨i, hi, hxi⟩ := hx
-      rw [Finset.sum_indicator_apply_of_mem hd hi hxi, Finset.sum_indicator_apply_of_mem hd hi hxi]
-    · push Not at hx
-      rw [Finset.sum_eq_zero fun i hi ↦ indicator_of_notMem (hx i hi) _,
-        Finset.sum_eq_zero fun i hi ↦ indicator_of_notMem (hx i hi) _, eNorm_zero,
-        ENNReal.zero_rpow_of_pos hr]
-  simp_rw [h]
+  simp_rw [Finset.comp_sum_indicator hd c (φ := fun y ↦ ‖y‖ₑ ^ r)
+    (by rw [eNorm_zero, ENNReal.zero_rpow_of_pos hr])]
   rw [lintegral_finsetSum _ fun i hi ↦ measurable_const.indicator (hA i hi)]
   exact Finset.sum_congr rfl fun i hi ↦ lintegral_indicator_const (hA i hi) _
 

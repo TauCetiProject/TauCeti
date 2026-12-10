@@ -8,10 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 public import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
-import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
+import TauCeti.MeasureTheory.Integral.Average.Indicator
 
 /-!
 # Averaging over the cells of a finite partition in `Lᵖ`
@@ -57,10 +54,10 @@ measurable with respect to `ν`. Take the `Lᵖ(ν)` norm in `t` of `w t ‖⨍_
 and form the function equal to this value on `A i` and to zero off the cells. Its `Lᵖ(μ)` norm is
 at most the `Lᵖ(ν)` norm of `t ↦ w t ‖v t‖`
 (`TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_norm_setAverage_le`), for every exponent `1 ≤ p ≤ ∞`
-and without finiteness of the cells, since an average over a set of infinite measure is `0`. For
-finite `p` it follows from the single-function inequality
-`∑ i, μ (A i) ‖⨍_{A i} f‖ₑ ^ p ≤ ∫⁻ ‖f‖ₑ ^ p dμ`
-(`TauCeti.sum_measure_mul_eNorm_setAverage_rpow_le`) applied to each `v t`. This is the estimate
+and without finiteness of the cells, since an average over a set of infinite measure is `0`.
+After discarding such cells, interchanging the two norms of the cell function
+(`TauCeti.eLpNorm_mul_eNorm_sum_indicatorConstLp`) turns the left side into the `Lᵖ(ν)` norm of
+`t ↦ w t ‖P (v t)‖`, and `P` is a contraction. This is the estimate
 that passes from a representing function with values in a Bochner space to representing functions
 of its cell averages, as in real interpolation of Bochner spaces.
 
@@ -106,16 +103,14 @@ variable (𝕜 p μ) in
 (`TauCeti.norm_cellAverageLp_le`, `TauCeti.cellAverageLp_cellAverageLp`). -/
 def cellAverageLp (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) :
     Lp E p μ →L[𝕜] Lp E p μ :=
-  haveI : SMulCommClass 𝕜 ℝ E := .symm ℝ 𝕜 E
-  ∑ i, (μ.real (s i))⁻¹ •
-    (indicatorConstLpL 𝕜 p (hs i) (hμs i)).comp (Set.setIntegralLp (s i) (hμs i).lt_top)
+  ∑ i, (indicatorConstLpL 𝕜 p (hs i) (hμs i)).comp (Set.setAverageLp (s i) (hμs i).lt_top)
 
 variable (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
 
 /-- The cell averaging operator replaces `f` by its average on each cell. -/
 theorem cellAverageLp_apply (f : Lp E p μ) :
     cellAverageLp 𝕜 p μ hs hμs f = ∑ i, indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, f x ∂μ) := by
-  simp [cellAverageLp, setAverage_eq, indicatorConstLp_smul]
+  simp [cellAverageLp]
 
 /-- A representative of the cell average of `f` is `∑ i, 𝟙_{s i} ⨍_{s i} f`. -/
 theorem coeFn_cellAverageLp (f : Lp E p μ) :
@@ -173,23 +168,20 @@ theorem norm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : L
 omit [Fintype ι] [Fact (1 ≤ p)] in
 /-- The average on a cell `s i` of an indicator class `𝟙_{s j} c` of a pairwise disjoint family is
 `c` if `i = j` and the cell has positive measure, and zero otherwise. -/
-private theorem setAverage_indicatorConstLp [DecidableEq ι]
+private theorem indicatorConstLp_setAverage_indicatorConstLp [DecidableEq ι]
     (hd : Pairwise (Function.onFun Disjoint s)) (i j : ι) (c : E) :
     indicatorConstLp p (hs i) (hμs i) (⨍ x in s i, indicatorConstLp p (hs j) (hμs j) c x ∂μ) =
       if i = j then indicatorConstLp p (hs j) (hμs j) c else 0 := by
-  have hae : ∀ᵐ x ∂μ.restrict (s i),
-      indicatorConstLp p (hs j) (hμs j) c x = (s j).indicator (fun _ ↦ c) x :=
-    ae_restrict_of_ae indicatorConstLp_coeFn
-  rw [average_congr hae]
+  rw [setAverage_indicatorConstLp (s i) (hs j) (hμs j) c]
   split_ifs with hij
   · subst hij
     rcases eq_or_ne (μ (s i)) 0 with h0 | h0
     · rw [indicatorConstLp_eq_zero_iff.2 (Or.inl h0), indicatorConstLp_eq_zero_iff.2 (Or.inl h0)]
-    · rw [setAverage_congr_fun (hs i) (Filter.Eventually.of_forall fun x hx ↦
-        Set.indicator_of_mem hx _), setAverage_const h0 (hμs i)]
-  · rw [setAverage_congr_fun (hs i) (Filter.Eventually.of_forall fun x hx ↦
-      Set.indicator_of_notMem (Set.disjoint_left.1 (hd hij) hx) _)]
-    simp
+    · have h0' : μ.real (s i) ≠ 0 := by
+        rw [measureReal_def]
+        exact ENNReal.toReal_ne_zero.2 ⟨h0, hμs i⟩
+      rw [inter_self, inv_smul_smul₀ h0']
+  · simp [(hd hij).symm.inter_eq]
 
 /-- **The cell averaging operator fixes the indicator classes of the cells.** For pairwise
 disjoint cells, `P (𝟙_{s j} c) = 𝟙_{s j} c`. -/
@@ -199,7 +191,7 @@ theorem cellAverageLp_indicatorConstLp (hd : Pairwise (Function.onFun Disjoint s
     cellAverageLp 𝕜 p μ hs hμs (indicatorConstLp p (hs j) (hμs j) c) =
       indicatorConstLp p (hs j) (hμs j) c := by
   classical
-  simp [cellAverageLp_apply, setAverage_indicatorConstLp hd]
+  simp [cellAverageLp_apply, indicatorConstLp_setAverage_indicatorConstLp hd]
 
 /-- **The cell averaging operator is idempotent** for pairwise disjoint cells. -/
 @[simp]
@@ -276,34 +268,6 @@ variable {α ι X : Type*} [MeasurableSpace α] {μ : Measure α} [Fintype ι] {
 
 variable {β : Type*} [MeasurableSpace β] {ν : Measure β}
 
-/-- The finite-exponent form of the mixed-norm estimate, for the `p`-th powers of the norms. -/
-private theorem sum_measure_mul_lintegral_rpow_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
-    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Function.onFun Disjoint A)) {w : β → ℝ}
-    (hw : AEStronglyMeasurable w ν) {v : β → Lp X p μ} (hv : AEStronglyMeasurable v ν) :
-    ∑ i, μ (A i) * ∫⁻ t, ‖w t‖ₑ ^ p.toReal * ‖⨍ x in A i, v t x ∂μ‖ₑ ^ p.toReal ∂ν ≤
-      ∫⁻ t, ‖w t * ‖v t‖‖ₑ ^ p.toReal ∂ν := by
-  have hp1 : 1 ≤ p := Fact.out
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
-  have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1
-  have hr0 : 0 < p.toReal := zero_lt_one.trans_le hr
-  have hmeas (i : ι) : AEMeasurable (fun t ↦
-      ‖w t‖ₑ ^ p.toReal * ‖⨍ x in A i, v t x ∂μ‖ₑ ^ p.toReal) ν :=
-    (hw.eNorm.pow_const _).mul ((aestronglyMeasurable_setAverage (A i) hv).eNorm.pow_const _)
-  calc ∑ i, μ (A i) * ∫⁻ t, ‖w t‖ₑ ^ p.toReal * ‖⨍ x in A i, v t x ∂μ‖ₑ ^ p.toReal ∂ν
-      = ∫⁻ t, ∑ i, μ (A i) * (‖w t‖ₑ ^ p.toReal * ‖⨍ x in A i, v t x ∂μ‖ₑ ^ p.toReal) ∂ν := by
-        rw [lintegral_finsetSum' _ fun i _ ↦ (hmeas i).const_mul _]
-        exact Finset.sum_congr rfl fun i _ ↦ (lintegral_const_mul'' _ (hmeas i)).symm
-    _ = ∫⁻ t, ‖w t‖ₑ ^ p.toReal * ∑ i, μ (A i) * ‖⨍ x in A i, v t x ∂μ‖ₑ ^ p.toReal ∂ν := by
-        simp_rw [Finset.mul_sum]
-        exact lintegral_congr fun t ↦ Finset.sum_congr rfl fun i _ ↦ by ring
-    _ ≤ ∫⁻ t, ‖w t‖ₑ ^ p.toReal * ∫⁻ x, ‖v t x‖ₑ ^ p.toReal ∂μ ∂ν := by
-        gcongr with t
-        exact sum_measure_mul_eNorm_setAverage_rpow_le hA hd hr _
-    _ = ∫⁻ t, ‖w t * ‖v t‖‖ₑ ^ p.toReal ∂ν := by
-        refine lintegral_congr fun t ↦ ?_
-        rw [eNorm_mul, eNorm_norm, ENNReal.mul_rpow_of_nonneg _ _ hr0.le, Lp.eNorm_def,
-          lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable _)]
-
 /-- **Cell averages in a mixed norm.** Let `A i` be finitely many pairwise disjoint measurable
 sets, `1 ≤ p ≤ ∞`, and let the real weight `w` and the family `v` in `Lᵖ(μ; X)` be almost
 everywhere strongly measurable with respect to `ν`. The function equal on `A i` to the `Lᵖ(ν)`
@@ -315,29 +279,34 @@ theorem eLpNorm_sum_indicator_eLpNorm_mul_norm_setAverage_le {p : ℝ≥0∞} [F
     eLpNorm (fun s ↦ ∑ i, (A i).indicator
         (fun _ ↦ eLpNorm (fun t ↦ w t * ‖⨍ x in A i, v t x ∂μ‖) p ν) s) p μ ≤
       eLpNorm (fun t ↦ w t * ‖v t‖) p ν := by
-  have hwa (i : ι) : AEStronglyMeasurable (fun t ↦ w t * ‖⨍ x in A i, v t x ∂μ‖) ν :=
-    hw.mul (aestronglyMeasurable_setAverage (A i) hv).norm
-  have hp1 : 1 ≤ p := Fact.out
-  rcases eq_or_ne p ∞ with rfl | hp
-  · -- At `p = ∞` each cell value is at most the right side, since averages are contractive.
-    refine (eLpNorm_top_sum_indicator_const hA hd _).trans_le
-      (iSup₂_le fun i _ ↦ eLpNorm_mono (hwa i) fun t ↦ ?_)
-    simp only [norm_mul, norm_norm]
-    gcongr
-    rw [← eNorm_le_iff_norm_le, Lp.eNorm_def]
-    exact enorm_setAverage_le_eLpNorm_top.trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
-  -- For finite `p` compare the integrals of the `p`-th powers.
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
-  have hr0 : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  refine eLpNorm_le_of_lintegral_rpow_le hp0 hp
-    (measurable_sum_indicator_const hA _).aestronglyMeasurable ?_
-  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow (f := fun t ↦ w t * ‖v t‖) hp0 hp (hw.mul hv.norm),
-    lintegral_enorm_rpow_sum_indicator_const μ (fun i _ ↦ hA i) (fun i _ k _ hik ↦ hd hik) _ hr0]
-  simp_rw [eNorm_eq_self, mul_comm _ (μ _)]
-  refine le_of_eq_of_le (Finset.sum_congr rfl fun i _ ↦ ?_)
-    (sum_measure_mul_lintegral_rpow_le hp hA hd hw hv)
-  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (hwa i)]
-  simp_rw [eNorm_mul, eNorm_norm, ENNReal.mul_rpow_of_nonneg _ _ hr0.le]
+  classical
+  -- An average over a cell of infinite measure is `0`, so such cells may be replaced by `∅`.
+  set B : ι → Set α := fun i ↦ if μ (A i) = ∞ then ∅ else A i
+  have hBA (i : ι) : B i ⊆ A i := by by_cases h : μ (A i) = ∞ <;> simp [B, h]
+  have hB (i : ι) : MeasurableSet (B i) := by by_cases h : μ (A i) = ∞ <;> simp [B, h, hA i]
+  have hμB (i : ι) : μ (B i) ≠ ∞ := by by_cases h : μ (A i) = ∞ <;> simp [B, h]
+  have hdB : Pairwise (Function.onFun Disjoint B) := fun i j hij ↦ (hd hij).mono (hBA i) (hBA j)
+  have hy (i : ι) := aestronglyMeasurable_setAverage (B i) hv
+  have hcell (i : ι) :
+      (A i).indicator (fun _ ↦ eLpNorm (fun t ↦ w t * ‖⨍ x in A i, v t x ∂μ‖) p ν) =
+        (B i).indicator (fun _ ↦ eLpNorm (fun t ↦ ‖w t‖ₑ * ‖⨍ x in B i, v t x ∂μ‖ₑ) p ν) := by
+    by_cases h : μ (A i) = ∞
+    · simp [B, h, setAverage_eq, Measure.real]
+    rw [show B i = A i from ite_eq_right h]
+    congr 1
+    funext _
+    exact eLpNorm_congr_eNorm_ae (hw.mul (aestronglyMeasurable_setAverage (A i) hv).norm)
+      (hw.eNorm.mul (aestronglyMeasurable_setAverage (A i) hv).eNorm).aestronglyMeasurable
+      (.of_forall fun t ↦ by simp [eNorm_mul])
+  simp_rw [hcell]
+  -- Interchange the two norms, then use that cell averaging contracts the `Lᵖ(μ)` norm.
+  refine (eLpNorm_mul_eNorm_sum_indicatorConstLp hB hμB hdB hw.eNorm hy).symm.trans_le ?_
+  simp_rw [← cellAverageLp_apply (𝕜 := ℝ) hB hμB]
+  have hP := (cellAverageLp ℝ p μ hB hμB).continuous.comp_aestronglyMeasurable hv
+  refine eLpNorm_mono_eNorm (hw.eNorm.mul hP.eNorm).aestronglyMeasurable fun t ↦ ?_
+  rw [eNorm_eq_self, eNorm_mul, eNorm_norm]
+  gcongr
+  exact eNorm_cellAverageLp_le hdB _
 
 end MixedNorm
 

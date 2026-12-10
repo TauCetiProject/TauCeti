@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Continuity
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.UniformIntegrable
@@ -355,7 +356,7 @@ theorem integral_comp_sum_indicatorConstLp {F : Type*} [NormedAddCommGroup F]
       ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
         (c := c i)] with x h₁ h₂
     simp only [h₁, h₂]
-    exact Finset.comp_sum_indicator hd c hφ x
+    exact Finset.comp_sum_indicator (hd.set_pairwise _) c hφ x
   rw [integral_congr_ae hae, integral_finsetSum _ fun i _ ↦
     (integrableOn_const (hμs i)).integrable_indicator (hs i)]
   exact Finset.sum_congr rfl fun i _ ↦ integral_indicator_const _ (hs i)
@@ -413,7 +414,7 @@ theorem eNorm_sum_indicatorConstLp_eq_eLpNorm (hs : ∀ i, MeasurableSet (s i))
   have hm : AEStronglyMeasurable (fun a ↦ ∑ i, (s i).indicator (fun _ ↦ c i) a) μ :=
     (Lp.aestronglyMeasurable _).congr hae
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae, ← eLpNorm_eNorm _ hm]
-  simp_rw [Finset.comp_sum_indicator hd c (φ := fun x ↦ ‖x‖ₑ) eNorm_zero]
+  simp_rw [Finset.comp_sum_indicator (hd.set_pairwise _) c (φ := fun x ↦ ‖x‖ₑ) eNorm_zero]
 
 /-- **Mixed seminorms of `Lᵖ`-valued cell functions.** For pairwise disjoint sets `s i` of finite
 measure, a weight `w` and values `y i t` depending on a second variable, the `Lᵖ(ν)` seminorm in
@@ -431,7 +432,7 @@ theorem eLpNorm_mul_eNorm_sum_indicatorConstLp {β : Type*} [MeasurableSpace β]
     rw [eNorm_sum_indicatorConstLp_eq_eLpNorm hs hμs hd,
       ← eLpNorm_const_mul_ennreal (measurable_sum_indicator_const hs _).aestronglyMeasurable]
     congr 1 with a
-    exact Finset.comp_sum_indicator hd _ (φ := (w t * ·)) (mul_zero _) a
+    exact Finset.comp_sum_indicator (hd.set_pairwise _) _ (φ := (w t * ·)) (mul_zero _) a
   simp_rw [h]
   exact eLpNorm_eLpNorm_sum_indicator hs hd (fun i ↦ hw.mul (hy i).eNorm) p
 

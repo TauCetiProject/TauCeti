@@ -72,16 +72,17 @@ theorem prod_mulIndicator_apply_eq_or {s : Finset ι} {t : ι → Set κ}
 
 /-- On pairwise disjoint sets, a map `φ` with `φ 0 = 0` passes through a finite sum of indicators
 of constants. -/
-theorem comp_sum_indicator {M N : Type*} [Fintype ι] [AddCommMonoid M] [AddCommMonoid N]
-    {t : ι → Set κ} (hd : Pairwise (Function.onFun Disjoint t)) (c : ι → M) {φ : M → N}
+theorem comp_sum_indicator {M N : Type*} [AddCommMonoid M] [AddCommMonoid N] {s : Finset ι}
+    {t : ι → Set κ} (hd : (s : Set ι).PairwiseDisjoint t) (c : ι → M) {φ : M → N}
     (hφ : φ 0 = 0) (x : κ) :
-    φ (∑ i, (t i).indicator (fun _ ↦ c i) x) = ∑ i, (t i).indicator (fun _ ↦ φ (c i)) x := by
-  by_cases hx : ∃ k, x ∈ t k
-  · obtain ⟨k, hk⟩ := hx
-    rw [sum_indicator_apply_of_mem (hd.set_pairwise _) (mem_univ k) hk,
-      sum_indicator_apply_of_mem (hd.set_pairwise _) (mem_univ k) hk]
-  · simp only [not_exists] at hx
-    simp [hx, hφ]
+    φ (∑ i ∈ s, (t i).indicator (fun _ ↦ c i) x) =
+      ∑ i ∈ s, (t i).indicator (fun _ ↦ φ (c i)) x := by
+  by_cases hx : ∃ k ∈ s, x ∈ t k
+  · obtain ⟨k, hk, hxk⟩ := hx
+    rw [sum_indicator_apply_of_mem hd hk hxk, sum_indicator_apply_of_mem hd hk hxk]
+  · push Not at hx
+    rw [sum_eq_zero fun i hi ↦ indicator_of_notMem (hx i hi) _,
+      sum_eq_zero fun i hi ↦ indicator_of_notMem (hx i hi) _, hφ]
 
 /-- A product over all labels `i` of the multiplicative indicators of the fibres `a ⁻¹' {i}`, each
 carrying its own function, takes at `x` the value of the function of the fibre containing `x`. -/

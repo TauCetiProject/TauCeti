@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
@@ -51,11 +52,6 @@ namespace TauCeti
 variable {α ι : Type*} [Fintype ι] {A : ι → Set α}
 
 variable [MeasurableSpace α] {μ : Measure α}
-
-/-- A function constant on finitely many measurable sets is measurable. -/
-theorem measurable_sum_indicator_const (hA : ∀ i, MeasurableSet (A i)) (c : ι → ℝ≥0∞) :
-    Measurable fun a ↦ ∑ i, (A i).indicator (fun _ ↦ c i) a :=
-  Finset.measurable_fun_sum _ fun i _ ↦ measurable_const.indicator (hA i)
 
 /-- The `Lᵖ` seminorm of a function constant on finitely many measurable sets is monotone in its
 values. -/
@@ -107,8 +103,8 @@ theorem eLpNorm_sum_indicator_const {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p �
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp
     (measurable_sum_indicator_const hA c).aestronglyMeasurable, one_div]
   congr 1
-  simp_rw [eNorm_eq_self, Finset.comp_sum_indicator hd c (φ := (· ^ p.toReal))
-    (ENNReal.zero_rpow_of_pos hp')]
+  simp_rw [eNorm_eq_self, Finset.comp_sum_indicator (hd.set_pairwise _) c
+    (φ := (· ^ p.toReal)) (ENNReal.zero_rpow_of_pos hp')]
   rw [lintegral_finsetSum _ fun i _ ↦ measurable_const.indicator (hA i)]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [lintegral_indicator_const (hA i), mul_comm]
 
@@ -156,8 +152,9 @@ theorem eLpNorm_sum_indicator_mul_div_rpow_le (hA : ∀ i, MeasurableSet (A i))
   have hpt : (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ ENNReal.ofReal (N * (c i / N) ^ r)) a) =
       fun a ↦ ENNReal.ofReal (N ^ (1 - r)) * ‖G a‖ₑ ^ r := by
     funext a
-    rw [eNorm_eq_self, Finset.comp_sum_indicator hd (fun i ↦ ENNReal.ofReal (c i))
-      (φ := fun z ↦ ENNReal.ofReal (N ^ (1 - r)) * z ^ r) (by simp [hr₀])]
+    rw [eNorm_eq_self, Finset.comp_sum_indicator (hd.set_pairwise _)
+      (fun i ↦ ENNReal.ofReal (c i)) (φ := fun z ↦ ENNReal.ofReal (N ^ (1 - r)) * z ^ r)
+      (by simp [hr₀])]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     congr 1
     funext _
