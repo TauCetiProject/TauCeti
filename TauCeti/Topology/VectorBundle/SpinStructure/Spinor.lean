@@ -241,6 +241,14 @@ instance instSMulCommClassReal : SMulCommClass SpinC ℝ (HalfSpinModel o hQ b �
 instance instContinuousSMul : ContinuousSMul SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
   ⟨(contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε).continuous⟩
 
+open scoped Manifold ContDiff in
+/-- `Spinᶜ(4)` acts smoothly on the model half-spinors, so a connection form on a principal
+`Spinᶜ(4)`-bundle induces a covariant derivative on the half-spinor bundles. -/
+instance instContMDiffSMul :
+    ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, HalfSpinModel o hQ b ρ hρ ε) ∞
+      SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
+  ⟨contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε⟩
+
 /-- `Spinᶜ(4)` acts unitarily on the model half-spinors. -/
 theorem inner_smul_smul (x : SpinC) (ψ φ : HalfSpinModel o hQ b ρ hρ ε) :
     ⟪x • ψ, x • φ⟫_ℂ = ⟪ψ, φ⟫_ℂ :=
