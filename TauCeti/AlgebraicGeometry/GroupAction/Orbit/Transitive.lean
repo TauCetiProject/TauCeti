@@ -12,16 +12,18 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 /-!
 # Orbit maps of homogeneous varieties
 
-Over an algebraically closed field, transitivity on rational points detects whether the
-geometric orbit contains every point of the underlying topological space of the finite-type
-scheme. If the acted-on scheme is reduced, its
-orbit immersion is then an isomorphism. Consequently a geometrically reduced acting group
-has a faithfully flat orbit map to the original scheme, locally of finite presentation.
+Let a finite-type group scheme act on a finite-type scheme over an algebraically closed field.
+Transitivity on rational points detects whether the geometric orbit contains every point of
+the underlying topological space. If the action is transitive on rational points and the
+acted-on scheme is reduced, its orbit immersion is an isomorphism. Under these hypotheses,
+if the acting group is geometrically reduced, the orbit map to the original scheme is
+faithfully flat and locally of finite presentation.
 This supplies the covering map needed to identify a homogeneous variety with the fppf
 quotient by its scheme-theoretic stabilizer.
 
-When the acted-on scheme is reduced and the acting group is geometrically reduced, the
-orbit map is smooth exactly when that stabilizer is smooth. Reducedness of the
+When the action is transitive on rational points, the acted-on scheme is reduced and the
+acting group is geometrically reduced, the orbit map is smooth exactly when that stabilizer
+is smooth. Reducedness of the
 acted-on scheme matters: on a nonreduced scheme the orbit subscheme can contain every
 point, and hence every rational point, yet be a proper closed subscheme of a nontrivial
 infinitesimal thickening, so `orbitι` need not be an isomorphism. No connectedness,
@@ -29,7 +31,8 @@ affineness, separatedness or projectivity hypothesis is needed here.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §7.e, Propositions 7.11 and 7.15.
+* J. S. Milne, *Algebraic Groups* (2017), §7.c, Proposition 7.4(a) (orbit identification
+  and faithful flatness); §7.e, Propositions 7.11 and 7.15 (quotients and smoothness).
 -/
 
 public section
