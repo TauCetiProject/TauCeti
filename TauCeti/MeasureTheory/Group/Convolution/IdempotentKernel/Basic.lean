@@ -53,6 +53,7 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
   `μ`, which is `e ⋆ e = e` when `μ` is a left Haar measure.
 * `TauCeti.IsIdempotentKernel.apply_one_eq_integral_norm_sq`,
   `TauCeti.IsIdempotentKernel.integral_norm_sq_pos`: `e 1 = ∫ ‖e‖² > 0`, for any `μ`.
+* `TauCeti.IsIdempotentKernel.norm_apply_one_eq_integral_norm_sq`: `‖e 1‖ = ∫ ‖e‖²`.
 * `TauCeti.IsIdempotentKernel.norm_apply_le`: `‖e y‖ ≤ ‖e 1‖`, for a left-invariant `μ`, so that
   an idempotent kernel is bounded.
 * `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`,
@@ -140,10 +141,15 @@ theorem memLp_two (he : IsIdempotentKernel e μ) : MemLp e 2 μ :=
   (memLp_two_iff_integrable_sq_norm he.integrable.aestronglyMeasurable).2 <|
     Integrable.of_integral_ne_zero he.integral_norm_sq_pos.ne'
 
-/-- The value at `1` of an idempotent kernel is the positive real number `‖e 1‖`. -/
-theorem ofReal_norm_apply_one (he : IsIdempotentKernel e μ) : ((‖e 1‖ : ℝ) : ℂ) = e 1 := by
+/-- The norm of the value at `1` of an idempotent kernel is `∫ ‖e‖²`. -/
+theorem norm_apply_one_eq_integral_norm_sq (he : IsIdempotentKernel e μ) :
+    ‖e 1‖ = ∫ z, ‖e z‖ ^ 2 ∂μ := by
   rw [he.apply_one_eq_integral_norm_sq, Complex.norm_real,
     Real.norm_of_nonneg he.integral_norm_sq_pos.le]
+
+/-- The value at `1` of an idempotent kernel is the positive real number `‖e 1‖`. -/
+theorem ofReal_norm_apply_one (he : IsIdempotentKernel e μ) : ((‖e 1‖ : ℝ) : ℂ) = e 1 := by
+  rw [he.norm_apply_one_eq_integral_norm_sq, he.apply_one_eq_integral_norm_sq]
 
 /-- **An idempotent kernel is bounded by its value at `1`**: `‖e y‖ ≤ ‖e 1‖`, for a
 left-invariant measure `μ`. This is the bound `|⟨π(g) v, v⟩| ≤ ‖v‖²` for a matrix coefficient. -/
@@ -172,8 +178,8 @@ theorem norm_apply_le [MeasurableMul G] [μ.IsMulLeftInvariant]
       integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two (by simpa using he.memLp_two)
         (by simpa using hmem)
     _ = ‖e 1‖ := by
-      rw [htrans, ← Real.sqrt_eq_rpow, Real.mul_self_sqrt hA, he.apply_one_eq_integral_norm_sq,
-        Complex.norm_real, Real.norm_of_nonneg he.integral_norm_sq_pos.le]
+      rw [htrans, ← Real.sqrt_eq_rpow, Real.mul_self_sqrt hA,
+        he.norm_apply_one_eq_integral_norm_sq]
       simp only [Real.rpow_two]
 
 section Reproduced
