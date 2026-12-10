@@ -99,7 +99,7 @@ private theorem potentialEnergy_properties {p : ℝ} (hp : 1 ≤ p)
   have hq : (2 : ℝ≥0) ≤ q := by
     exact_mod_cast (show (2 : ℝ) ≤ p + 1 by linarith)
   let _ : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast (le_trans one_le_two hq)⟩
-  have hmem (f : H^{1}(E, ℂ)) := f.memSobolev_zero_of_inv_ge hq hS
+  have hmem (f : H^{1}(E, ℂ)) := f.memSobolev_toDistr_zero_of_two_le hq hS
   have hq₀ : (q : ℝ≥0∞) ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out)
   let A : H^{1}(E, ℂ) →L[ℂ] Lp ℂ q (volume : Measure E) :=
     (BesselPotentialSpace.inclusionLp le_rfl).comp
@@ -121,14 +121,14 @@ private theorem potentialEnergy_properties {p : ℝ} (hp : 1 ≤ p)
 /-- For every energy-subcritical or energy-critical power, the potential integrand of
 an `H¹` function is integrable. The exponent condition also covers every finite power
 in dimension two. -/
-theorem integrable_potentialEnergy {p : ℝ} (hp : 1 ≤ p)
+theorem integrable_norm_inclusionLp_rpow {p : ℝ} (hp : 1 ≤ p)
     (hS : (finrank ℝ E : ℝ) * (1 / 2 - (p + 1)⁻¹) ≤ 1) (f : H^{1}(E, ℂ)) :
     Integrable fun x ↦ ‖BesselPotentialSpace.inclusionLp zero_le_one f x‖ ^ (p + 1) :=
   (potentialEnergy_properties hp hS).1 f
 
 /-- Finite homogeneous gradient seminorm for `L²` data suffices for convergence of the
 potential integral in the energy-subcritical and energy-critical range. -/
-theorem integrable_potentialEnergy_of_eHomogeneousSobolevNorm_ne_top {p : ℝ} (hp : 1 ≤ p)
+theorem integrable_norm_rpow_of_eHomogeneousSobolevNorm_ne_top {p : ℝ} (hp : 1 ≤ p)
     (hS : (finrank ℝ E : ℝ) * (1 / 2 - (p + 1)⁻¹) ≤ 1)
     {f : Lp ℂ 2 (volume : Measure E)} (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) :
     Integrable fun x ↦ ‖f x‖ ^ (p + 1) := by
@@ -136,7 +136,7 @@ theorem integrable_potentialEnergy_of_eHomogeneousSobolevNorm_ne_top {p : ℝ} (
   have heq : BesselPotentialSpace.inclusionLp zero_le_one hmem.toBesselPotentialSpace = f := by
     rw [BesselPotentialSpace.inclusionLp_eq_iff,
       TemperedDistribution.MemSobolev.toBesselPotentialSpace_toDistr]
-  simpa only [heq] using integrable_potentialEnergy hp hS hmem.toBesselPotentialSpace
+  simpa only [heq] using integrable_norm_inclusionLp_rpow hp hS hmem.toBesselPotentialSpace
 
 /-- The potential energy is continuous on `H¹` throughout the energy-subcritical and
 energy-critical range. -/
@@ -153,7 +153,7 @@ theorem continuous_energy (μ m : ℝ) {p : ℝ} (hp : 1 ≤ p)
       energy μ m p (BesselPotentialSpace.inclusionLp zero_le_one fg.1) fg.2) := by
   simp only [energy_def]
   exact ((continuous_snd.norm.pow 2 |>.div_const 2).add
-    ((BesselPotentialSpace.continuous_eHomogeneousSobolevNorm_inclusionLp_one_sq.comp
+    ((BesselPotentialSpace.continuous_eHomogeneousSobolevNorm_inclusionLp_one_toReal_sq.comp
       continuous_fst).div_const 2) |>.add
     (((BesselPotentialSpace.inclusionLp zero_le_one).continuous.comp continuous_fst).norm.pow 2
       |>.const_mul (m ^ 2) |>.div_const 2)).add
@@ -193,11 +193,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- At each time of an energy-class solution, the potential energy integral converges
 throughout the energy-subcritical and energy-critical range. -/
-theorem IsNLWSolution.integrable_potentialEnergy {μ m p T : ℝ}
+theorem IsNLWSolution.integrable_norm_rpow {μ m p T : ℝ}
     {u v : ℝ → Lp ℂ 2 (volume : Measure E)} (hu : IsNLWSolution μ m p T u v)
     (hp : 1 ≤ p) (hS : (finrank ℝ E : ℝ) * (1 / 2 - (p + 1)⁻¹) ≤ 1)
     {t : ℝ} (ht : t ∈ Ico 0 T) : Integrable fun x ↦ ‖u t x‖ ^ (p + 1) :=
-  NLW.integrable_potentialEnergy_of_eHomogeneousSobolevNorm_ne_top hp hS
+  NLW.integrable_norm_rpow_of_eHomogeneousSobolevNorm_ne_top hp hS
     (hu.eHomogeneousSobolevNorm_ne_top t ht)
 
 end TauCeti

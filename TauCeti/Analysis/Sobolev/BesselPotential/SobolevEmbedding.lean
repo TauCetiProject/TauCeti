@@ -45,7 +45,7 @@ bounds in `L^q`. Since `J^s u = J^{-δ} (J^{s + δ} u)`, an element of `H^{s + �
   into `L^q` for `1 < p` and `1 / q = 1 / p - δ / n`.
 * `TemperedDistribution.MemSobolev.of_add_of_inv_eq`: the Sobolev embedding for the predicate.
 * `BesselPotentialSpace.sobolevEmbedding`: the Sobolev embedding as a continuous linear map.
-* `BesselPotentialSpace.memSobolev_zero_of_inv_ge`: `H¹ ⊆ L^q` for finite `q ≥ 2` in the
+* `BesselPotentialSpace.memSobolev_toDistr_zero_of_two_le`: `H¹ ⊆ L^q` for finite `q ≥ 2` in the
   Sobolev range, including the critical endpoint and dimension zero.
 * `SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_lt`: for Schwartz functions and
   `1 < p < q < ∞`, `‖u‖_{H^{t,q}} ≤ C ‖u‖_{H^{s,p}}` whenever `t + n (1 / p - 1 / q) ≤ s`, in every
@@ -200,7 +200,7 @@ open TemperedDistribution
 /-- Every `H¹` function belongs to `L^q` when `2 ≤ q < ∞` and
 `n (1/2 - 1/q) ≤ 1`, where `n` is the dimension of `E`. This includes the critical
 endpoint and dimension zero, and holds for every complete complex normed target. -/
-theorem memSobolev_zero_of_inv_ge {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
+theorem memSobolev_toDistr_zero_of_two_le {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
     (f : H^{1}(E, F)) (hq : 2 ≤ q)
     (hS : (Module.finrank ℝ E : ℝ) * (1 / 2 - (q : ℝ)⁻¹) ≤ 1) :
     MemSobolev 0 q f.toDistr := by

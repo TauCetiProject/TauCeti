@@ -31,7 +31,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- The squared homogeneous gradient seminorm is the difference of the squared `H¹` and
 `L²` norms, multiplied by `4π²`. The factor reflects Mathlib's Fourier normalization. -/
-theorem eHomogeneousSobolevNorm_inclusionLp_one_sq (u : H^{1}(E, F)) :
+theorem eHomogeneousSobolevNorm_inclusionLp_one_toReal_sq (u : H^{1}(E, F)) :
     (Lp.eHomogeneousSobolevNorm (inclusionLp zero_le_one u) 1).toReal ^ 2 =
       (2 * Real.pi) ^ 2 * (‖u‖ ^ 2 - ‖inclusionLp zero_le_one u‖ ^ 2) := by
   let b := stdOrthonormalBasis ℝ E
@@ -54,10 +54,10 @@ theorem eHomogeneousSobolevNorm_inclusionLp_one_sq (u : H^{1}(E, F)) :
   nlinarith
 
 /-- The squared homogeneous gradient seminorm is continuous on `H¹`. -/
-theorem continuous_eHomogeneousSobolevNorm_inclusionLp_one_sq :
+theorem continuous_eHomogeneousSobolevNorm_inclusionLp_one_toReal_sq :
     Continuous fun u : H^{1}(E, F) ↦
       (Lp.eHomogeneousSobolevNorm (inclusionLp zero_le_one u) 1).toReal ^ 2 := by
-  simp_rw [eHomogeneousSobolevNorm_inclusionLp_one_sq]
+  simp_rw [eHomogeneousSobolevNorm_inclusionLp_one_toReal_sq]
   fun_prop
 
 end BesselPotentialSpace
