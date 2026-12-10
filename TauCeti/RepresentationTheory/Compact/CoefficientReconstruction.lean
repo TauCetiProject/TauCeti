@@ -11,9 +11,11 @@ import TauCeti.RepresentationTheory.Irreducible
 /-!
 # Reconstruction from a fixed matrix-coefficient vector
 
-For an irreducible unitary representation of a compact group, the coefficients with a fixed
-unit vector in the first slot recover the second vector by Haar integration. Right convolution
-by the diagonal coefficient `g ↦ ⟪v, π g v⟫` sends a function `f` to the coefficient with
+For a finite-dimensional, strongly continuous, irreducible unitary representation of a compact
+group over an algebraically closed field, the coefficients with a fixed unit vector in the first
+slot recover the second vector by integration against the Haar probability measure. For a unitary
+representation with almost everywhere strongly measurable orbit of `v`, right convolution by the
+diagonal coefficient `g ↦ ⟪v, π g v⟫` sends an integrable function `f` to the coefficient with
 `π(a)v` of the vector `∫ f(g) • π(g)v`. So convolution by the normalized coefficient
 `g ↦ d ⟪v, π g v⟫`, with `d` the dimension, gives the coefficient of `d • ∫ f(g) • π(g)v`, which
 is the reconstruction formula above. More generally, for any irreducible representation on an inner
@@ -23,11 +25,13 @@ vector.
 ## Main results
 
 * `ContRepresentation.finrank_smul_integral_inner_smul`: the reconstruction formula
-  `d • ∫ ⟪π g v, w⟫ • π g v = ⟪v, v⟫ • w`.
+  `d • ∫ ⟪π g v, w⟫ • π g v = ⟪v, v⟫ • w` for a finite-dimensional, strongly continuous,
+  irreducible unitary representation.
 * `Representation.inner_orbit_right_injective`: coefficients against the orbit of a nonzero
   vector determine the second vector.
-* `ContRepresentation.integral_inner_mul_eq_inner_integral`: right convolution by a diagonal
-  coefficient is a coefficient of a vector-valued integral.
+* `ContRepresentation.integral_inner_mul_eq_inner_integral`: for a unitary representation, a
+  measurable orbit and an integrable function, right convolution by a diagonal coefficient is a
+  coefficient of a vector-valued integral.
 
 ## Provenance
 
@@ -50,7 +54,8 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedSpace ℝ V]
   [SMulCommClass ℝ 𝕜 V] [FiniteDimensional 𝕜 V]
 
-/-- For an irreducible unitary representation of a compact group,
+/-- For a finite-dimensional, strongly continuous, irreducible unitary representation of a
+compact group over an algebraically closed field, with the Haar probability measure,
 `d • ∫ ⟪π g v, w⟫ • π g v = ⟪v, v⟫ • w`; for a unit vector `v` this recovers `w` from its
 coefficients `g ↦ ⟪π g v, w⟫`. -/
 theorem finrank_smul_integral_inner_smul (π : ContRepresentation 𝕜 G V) [IsAlgClosed 𝕜]
@@ -70,8 +75,9 @@ theorem finrank_smul_integral_inner_smul (π : ContRepresentation 𝕜 G V) [IsA
     mul_inv_cancel₀ (Representation.IsIrreducible.natCast_finrank_ne_zero hi), one_mul]
 
 omit [SMulCommClass ℝ 𝕜 V] [FiniteDimensional 𝕜 V] in
-/-- Right convolution by a diagonal coefficient is the coefficient of the vector obtained by
-integrating `f(g) • π(g)v`. -/
+/-- For a unitary representation with almost everywhere strongly measurable orbit of `v` and an
+integrable `f`, right convolution by the diagonal coefficient (against the Haar probability
+measure) is the coefficient of the vector obtained by integrating `f(g) • π(g)v`. -/
 theorem integral_inner_mul_eq_inner_integral [CompleteSpace V] (π : ContRepresentation 𝕜 G V)
     (hu : π.IsUnitary) {v : V} (hv : AEStronglyMeasurable (fun g ↦ π g v) (haarProb G))
     {f : G → 𝕜} (hf : Integrable f (haarProb G)) (a : G) :
