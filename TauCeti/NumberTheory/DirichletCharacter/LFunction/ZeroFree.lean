@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Meromorphic.ZeroFree
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.CyclicFamily.Basic
+import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 
 /-!
 # Zero-free half-planes and cyclic families of Dirichlet characters
@@ -17,6 +19,16 @@ zero-freeness at one modulus can be tested just on primitive characters of condu
 that modulus. Over all moduli it can equivalently be tested on the cyclic families of primitive
 characters. This lets a bound proved separately for each such family yield a statement about
 all characters, including imprimitive ones.
+
+`DirichletCharacter.zeroFreeRightOf_LFunction_iff_LFunction_ne_zero` converts the order-form
+predicate `TauCeti.ZeroFreeRightOf` into nonvanishing of the values of `χ.LFunction` for an
+arbitrary cutoff, with the principal character's pole excepted. It reads the order through
+`DirichletCharacter.meromorphicOrderAt_LFunction_pos_iff`, whose principal case is the simple pole
+`TauCeti.meromorphicOrderAt_LFunctionTrivChar_one`.
+Combined with Mathlib's nonvanishing on `1 ≤ Re(s)` (away from `s = 1` for the principal
+character), it gives
+`DirichletCharacter.zeroFreeRightOf_one_LFunction`: every Dirichlet L-function is zero-free right
+of `1`.
 
 The reduction at the Riemann hypothesis threshold corresponds to Levent Alpöge's
 `Formalism.HC.zeroFreeOn_of_levels` in `ExplicitFormulaErrorOfHostConditions.lean` and
@@ -30,6 +42,27 @@ public section
 open TauCeti
 
 namespace DirichletCharacter
+
+/-- Zero-freeness of `χ.LFunction` to the right of `σ`, measured by meromorphic order, is
+nonvanishing of its values there, with the pole at `s = 1` of the principal character excepted. -/
+theorem zeroFreeRightOf_LFunction_iff_LFunction_ne_zero {N : ℕ} [NeZero N]
+    (χ : DirichletCharacter ℂ N) (σ : ℝ) :
+    ZeroFreeRightOf σ χ.LFunction ↔
+      ∀ s : ℂ, σ < s.re → (χ ≠ 1 ∨ s ≠ 1) → χ.LFunction s ≠ 0 := by
+  rw [zeroFreeRightOf_iff]
+  refine forall₂_congr fun s _ ↦ ⟨fun h hregular hzero ↦ h.not_gt
+    (χ.meromorphicOrderAt_LFunction_pos_iff.mpr ⟨hzero, hregular.symm⟩), fun h ↦ ?_⟩
+  refine le_of_not_gt fun hpos ↦ ?_
+  obtain ⟨hzero, hregular⟩ := χ.meromorphicOrderAt_LFunction_pos_iff.mp hpos
+  exact h hregular.symm hzero
+
+/-- Every Dirichlet L-function is zero-free right of `1`: it has no zero with `1 < re s`
+(`DirichletCharacter.LFunction_ne_zero_of_one_le_re`). For the principal character the pole at
+`1` lies on the boundary line, outside this half-plane. -/
+theorem zeroFreeRightOf_one_LFunction {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) :
+    ZeroFreeRightOf 1 χ.LFunction :=
+  (χ.zeroFreeRightOf_LFunction_iff_LFunction_ne_zero 1).2 fun _ hs hχs ↦
+    χ.LFunction_ne_zero_of_one_le_re hχs hs.le
 
 /-- For a nonnegative threshold, lifting a character to a multiple of its level preserves
 zero-freeness to the right of that threshold. The pole of a principal character is allowed. -/

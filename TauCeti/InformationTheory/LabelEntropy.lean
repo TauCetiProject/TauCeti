@@ -11,6 +11,8 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Analysis.MeanInequalities.LogSum
+import TauCeti.Data.Finset.Pi
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Independence.Basic
@@ -30,9 +32,13 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
 
 * `TauCeti.labelEntropy_pair_eq_add`: the chain rule `H((X, Y)) = H(Y) + H(X | Y)` for the joint
   label `ω ↦ (X ω, Y ω)`, for a finite measure and a measurable `X`.
+* `TauCeti.condLabelEntropy_pair_le_left`: `H(X | (Y, Z)) ≤ H(X | Y)` for a finite measure and
+  measurable fibres of `Z`, with no measurability assumptions on `X` or `Y`.
 * `TauCeti.labelEntropy_nonneg_le_log_card`: for a probability measure and a measurable `X`,
   `0 ≤ H(X) ≤ log |A|`.
 * `TauCeti.labelEntropy_pair_of_indepFun`: independent labels have additive entropy.
+* `TauCeti.labelEntropy_pair_le_add`: subadditivity, `H((X, Y)) ≤ H(X) + H(Y)` under a
+  probability (or zero) measure for measurable labels.
 * `TauCeti.labelEntropy_pair_eq_add_iff_indepFun`: conversely, under a probability (or zero)
   measure, measurable labels with `H((X, Y)) = H(X) + H(Y)` are independent
   (`TauCeti.indepFun_of_labelEntropy_pair_eq_add`).
@@ -41,6 +47,15 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
 * `TauCeti.labelEntropy_comp_of_injective`: relabeling by an injection, in particular enlarging
   the alphabet by unused values, leaves the entropy unchanged.
 * `TauCeti.condLabelEntropy_self`: a label conditioned on itself has entropy zero.
+* `TauCeti.labelEntropy_pair_pair_add_le`: `H(X, Y, Z) + H(Y) ≤ H(X, Y) + H(Y, Z)`
+  under a finite measure when `X` and `Z` have measurable fibres.
+* `TauCeti.labelEntropy_restrict_eq_pair`: the joint label on a finite set has the same
+  entropy as the paired labels on two subsets that cover it.
+* `TauCeti.labelEntropy_le_labelEntropy_pair` and `TauCeti.labelEntropy_restrict_mono`:
+  monotonicity, `H(Y) ≤ H((X, Y))` and `H(X_S) ≤ H(X_T)` for `S ⊆ T`, under a finite measure.
+* `TauCeti.labelEntropy_restrict_union_add_inter_le`: the entropy of `Finset.restrict` joint
+  labels satisfies `H(S ∪ T) + H(S ∩ T) ≤ H(S) + H(T)` under a finite measure when the labels
+  on `S \ T` and `T \ S` have measurable fibres.
 
 Writing `p_ab`, `P_a`, `Q_b` for the masses of the cells `X ⁻¹' {a} ∩ Y ⁻¹' {b}` and of the
 atoms `X ⁻¹' {a}`, `Y ⁻¹' {b}`, the gap `H(X) + H(Y) - H((X, Y))` is the sum over the cells of
@@ -53,6 +68,8 @@ when `p_ab = P_a Q_b`, which is the equality case.
 * O. Sarig, *Lecture Notes on Ergodic Theory*, 2023, Proposition 4.3, p. 106.
 * T. Tao, The logarithmically averaged Chowla and Elliott conjectures for two-point
   correlations, Forum Math. Pi 4 (2016), arXiv:1509.05422, §3, (3.1)–(3.5).
+* Y. Polyanskiy and Y. Wu, *Information Theory: From Coding to Learning*,
+  Cambridge University Press, 2025, §1.4 (Theorem 1.6 in the authors' online draft).
 -/
 
 public section
@@ -180,6 +197,35 @@ theorem condLabelEntropy_nonneg (μ : Measure Ω) (X : Ω → A) (Y : Ω → B) 
   Finset.sum_nonneg fun a _ ↦ Finset.sum_nonneg fun b _ ↦
     measureReal_inter_mul_log_div_nonneg μ (X ⁻¹' {a}) (Y ⁻¹' {b})
 
+/-- Conditioning on the joint label `(Y, Z)` cannot increase the conditional entropy of `X`
+relative to conditioning on `Y`, for a finite measure and measurable fibres of `Z`.
+This is the conditional form of Cover and Thomas, *Elements of Information Theory*, §2.6. -/
+theorem condLabelEntropy_pair_le_left [Fintype C] [IsFiniteMeasure μ]
+    (X : Ω → A) (Y : Ω → B) {Z : Ω → C} (hZ : ∀ c, MeasurableSet (Z ⁻¹' {c})) :
+    condLabelEntropy μ X (fun ω ↦ (Y ω, Z ω)) ≤ condLabelEntropy μ X Y := by
+  simp only [condLabelEntropy_def, Fintype.sum_prod_type, ← Set.singleton_prod_singleton,
+    Set.mk_preimage_prod]
+  refine Finset.sum_le_sum fun a _ ↦ Finset.sum_le_sum fun b _ ↦ ?_
+  let s := X ⁻¹' {a}
+  let t := Y ⁻¹' {b}
+  simp only [← Set.inter_assoc]
+  set p : C → ℝ := fun c ↦ μ.real ((s ∩ t) ∩ Z ⁻¹' {c}) with p_def
+  set q : C → ℝ := fun c ↦ μ.real (t ∩ Z ⁻¹' {c}) with q_def
+  have hsum (S : Set Ω) : ∑ c, μ.real (S ∩ Z ⁻¹' {c}) = μ.real S := calc
+    ∑ c, μ.real (S ∩ Z ⁻¹' {c}) = ∑ c, μ.real (Z ⁻¹' {c} ∩ S) :=
+      Finset.sum_congr rfl fun c _ ↦ by rw [Set.inter_comm S]
+    _ = μ.real S := sum_measureReal_preimage_singleton_inter hZ S
+  have hp : ∑ c, p c = μ.real (s ∩ t) := by simpa only [p_def] using hsum (s ∩ t)
+  have hq : ∑ c, q c = μ.real t := by simpa only [q_def] using hsum t
+  have hpq (c : C) : p c ≤ q c :=
+    measureReal_mono (Set.inter_subset_inter_left _ Set.inter_subset_right)
+  have h := neg_le_neg (sum_mul_log_div_le_of_nonneg (s := Finset.univ) (a := p) (b := q)
+    (fun _ _ ↦ measureReal_nonneg) (fun _ _ ↦ measureReal_nonneg)
+    (fun c _ hc ↦ le_antisymm (hc ▸ hpq c) measureReal_nonneg))
+  have hflip (x y : ℝ) : -(x * log (x / y)) = x * log (y / x) := by
+    rw [← mul_neg, ← log_inv, inv_div]
+  simpa only [← Finset.sum_neg_distrib, hflip, hp, hq] using h
+
 end Basic
 
 section Additivity
@@ -296,6 +342,19 @@ theorem labelEntropy_add_sub_pair_eq_sum_klFun [IsZeroOrProbabilityMeasure μ] [
     negMulLog, neg_mul, Finset.sum_neg_distrib]
   ring
 
+/-- **Subadditivity.** Under a probability measure (or the zero measure), measurable labels
+satisfy `H((X, Y)) ≤ H(X) + H(Y)`. -/
+theorem labelEntropy_pair_le_add [IsZeroOrProbabilityMeasure μ] [MeasurableSpace B]
+    [MeasurableSingletonClass B] {X : Ω → A} {Y : Ω → B} (hX : Measurable X) (hY : Measurable Y) :
+    labelEntropy μ (fun ω ↦ (X ω, Y ω)) ≤ labelEntropy μ X + labelEntropy μ Y := by
+  -- The gap is a sum of nonnegative cell terms `P Q klFun (p / (P Q))`.
+  have hgap := labelEntropy_add_sub_pair_eq_sum_klFun (μ := μ) hX hY
+  have hnn : 0 ≤ ∑ a, ∑ b, μ.real (X ⁻¹' {a}) * μ.real (Y ⁻¹' {b}) *
+      klFun (μ.real (X ⁻¹' {a} ∩ Y ⁻¹' {b}) / (μ.real (X ⁻¹' {a}) * μ.real (Y ⁻¹' {b}))) :=
+    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
+      mul_nonneg (by positivity) (klFun_nonneg (by positivity))
+  linarith
+
 /-- **Equality in subadditivity.** Under a probability measure (or the zero measure), measurable
 labels with `H((X, Y)) = H(X) + H(Y)` are independent. -/
 theorem indepFun_of_labelEntropy_pair_eq_add [IsZeroOrProbabilityMeasure μ] [MeasurableSpace B]
@@ -335,6 +394,118 @@ theorem labelEntropy_pair_eq_add_iff_indepFun [IsZeroOrProbabilityMeasure μ] [M
   · simp
   · exact labelEntropy_pair_of_indepFun hX hY hXY
 
+omit [MeasurableSpace A] [MeasurableSingletonClass A] in
+/-- **Three-label submodularity.** Under a finite measure,
+`H(X, Y, Z) + H(Y) ≤ H(X, Y) + H(Y, Z)` if `X` and `Z` have measurable fibres. -/
+theorem labelEntropy_pair_pair_add_le [Fintype C] [IsFiniteMeasure μ]
+    {X : Ω → A} (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) (Y : Ω → B)
+    {Z : Ω → C} (hZ : ∀ c, MeasurableSet (Z ⁻¹' {c})) :
+    labelEntropy μ (fun ω ↦ (X ω, (Y ω, Z ω))) + labelEntropy μ Y ≤
+      labelEntropy μ (fun ω ↦ (X ω, Y ω)) + labelEntropy μ (fun ω ↦ (Y ω, Z ω)) := by
+  -- The discrete measurable space turns the fibre hypothesis into measurability for the chain rule.
+  let : MeasurableSpace A := ⊤
+  let : MeasurableSingletonClass A := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
+  have hXm : Measurable X := measurable_to_countable' hX
+  rw [labelEntropy_pair_eq_add hXm (fun ω ↦ (Y ω, Z ω)), labelEntropy_pair_eq_add hXm Y]
+  have hCond : condLabelEntropy μ X (fun ω ↦ (Y ω, Z ω)) ≤ condLabelEntropy μ X Y :=
+    condLabelEntropy_pair_le_left X Y hZ
+  linarith only [hCond]
+
+omit [MeasurableSpace A] [MeasurableSingletonClass A] in
+/-- **Monotonicity.** Joining a label `X` to `Y` cannot decrease the entropy:
+`H(Y) ≤ H((X, Y))` under a finite measure if `X` has measurable fibres. -/
+theorem labelEntropy_le_labelEntropy_pair [IsFiniteMeasure μ] {X : Ω → A}
+    (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) (Y : Ω → B) :
+    labelEntropy μ Y ≤ labelEntropy μ (fun ω ↦ (X ω, Y ω)) := by
+  -- The discrete measurable space turns the fibre hypothesis into measurability for the chain rule.
+  let : MeasurableSpace A := ⊤
+  rw [labelEntropy_pair_eq_add (measurable_to_countable' hX) Y]
+  exact le_add_of_nonneg_right (condLabelEntropy_nonneg μ X Y)
+
 end Additivity
+
+section JointLabels
+
+variable {ι : Type*} {L : ι → Type*}
+
+/-- The entropy of a joint label on `R` equals that of the paired labels on two subsets
+`P` and `Q` that cover `R`. No measurability assumptions on the labels are needed. -/
+theorem labelEntropy_restrict_eq_pair [DecidableEq ι] [∀ i, Fintype (L i)]
+    (X : (i : ι) → Ω → L i) {P Q R : Finset ι} (hP : P ⊆ R) (hQ : Q ⊆ R) (hR : R ⊆ P ∪ Q) :
+    labelEntropy μ (fun ω ↦ (P.restrict (fun i ↦ X i ω), Q.restrict (fun i ↦ X i ω))) =
+      labelEntropy μ (fun ω ↦ R.restrict (fun i ↦ X i ω)) := by
+  simpa only [Function.comp_def, Finset.restrict₂_def, Finset.restrict_def] using
+    (labelEntropy_comp_of_injective (μ := μ) (fun ω ↦ R.restrict (fun i ↦ X i ω))
+      (Finset.restrict₂_pair_injective hP hQ hR))
+
+/-- The joint label of the empty subfamily is constant, so it has entropy zero under a probability
+(or zero) measure. -/
+@[simp]
+theorem labelEntropy_restrict_empty [∀ i, Fintype (L i)] [IsZeroOrProbabilityMeasure μ]
+    (X : (i : ι) → Ω → L i) :
+    labelEntropy μ (fun ω ↦ (∅ : Finset ι).restrict (fun i ↦ X i ω)) = 0 := by
+  -- A family indexed by the empty set `(∅ : Finset ι)` is unique, so the label is the constant
+  -- `isEmptyElim`, which puts it in the form of `labelEntropy_const`.
+  rw [show (fun ω ↦ (∅ : Finset ι).restrict (fun i ↦ X i ω)) = fun _ ↦ isEmptyElim from
+    funext fun _ ↦ Subsingleton.elim _ _]
+  exact labelEntropy_const _
+
+/-- The joint label on the whole of a finite index type has the entropy of the full family. -/
+@[simp]
+theorem labelEntropy_restrict_univ [Fintype ι] [DecidableEq ι] [∀ i, Fintype (L i)]
+    (X : (i : ι) → Ω → L i) :
+    labelEntropy μ (fun ω ↦ (Finset.univ : Finset ι).restrict (fun i ↦ X i ω)) =
+      labelEntropy μ (fun ω i ↦ X i ω) :=
+  labelEntropy_comp_of_injective (fun ω i ↦ X i ω) (e := (Finset.univ : Finset ι).restrict)
+    fun _ _ h ↦ funext fun i ↦ congrFun h ⟨i, Finset.mem_univ i⟩
+
+/-- **Monotonicity.** Under a finite measure, the entropy of the joint label of a finite subfamily
+does not decrease when the subfamily grows from `S` to `T`, if the joint label of `T \ S` has
+measurable fibres. -/
+theorem labelEntropy_restrict_mono [DecidableEq ι] [∀ i, Fintype (L i)] [IsFiniteMeasure μ]
+    (X : (i : ι) → Ω → L i) {S T : Finset ι} (hST : S ⊆ T)
+    (hX : ∀ a, MeasurableSet ((fun ω ↦ (T \ S).restrict (fun i ↦ X i ω)) ⁻¹' {a})) :
+    labelEntropy μ (fun ω ↦ S.restrict (fun i ↦ X i ω)) ≤
+      labelEntropy μ (fun ω ↦ T.restrict (fun i ↦ X i ω)) := by
+  rw [← labelEntropy_restrict_eq_pair X Finset.sdiff_subset hST
+    (Finset.sdiff_union_of_subset hST).ge]
+  exact labelEntropy_le_labelEntropy_pair hX _
+
+/-- Entropy is submodular on the finite subfamilies of `X` under a finite measure.
+Only the joint labels of `S \ T` and `T \ S` need measurable fibres.
+See Polyanskiy and Wu, *Information Theory: From Coding to Learning*, Theorem 1.6 (online draft). -/
+theorem labelEntropy_restrict_union_add_inter_le [DecidableEq ι] [∀ i, Fintype (L i)]
+    [IsFiniteMeasure μ] (X : (i : ι) → Ω → L i) (S T : Finset ι)
+    (hS : ∀ a, MeasurableSet ((fun ω ↦ (S \ T).restrict (fun i ↦ X i ω)) ⁻¹' {a}))
+    (hT : ∀ a, MeasurableSet ((fun ω ↦ (T \ S).restrict (fun i ↦ X i ω)) ⁻¹' {a})) :
+    labelEntropy μ (fun ω ↦ (S ∪ T).restrict (fun i ↦ X i ω)) +
+      labelEntropy μ (fun ω ↦ (S ∩ T).restrict (fun i ↦ X i ω)) ≤
+      labelEntropy μ (fun ω ↦ S.restrict (fun i ↦ X i ω)) +
+        labelEntropy μ (fun ω ↦ T.restrict (fun i ↦ X i ω)) := by
+  let A := fun ω ↦ (S \ T).restrict (fun i ↦ X i ω)
+  let B := fun ω ↦ (S ∩ T).restrict (fun i ↦ X i ω)
+  let C := fun ω ↦ (T \ S).restrict (fun i ↦ X i ω)
+  -- Decompose the labels into the left difference, the intersection and the right difference.
+  have hCoverT : T ⊆ (S ∩ T) ∪ (T \ S) := by
+    rw [Finset.union_comm, Finset.inter_comm, Finset.sdiff_union_inter]
+  have hUnionSplit : labelEntropy μ (fun ω ↦ (A ω, (B ω, C ω))) =
+      labelEntropy μ (fun ω ↦ (S ∪ T).restrict (fun i ↦ X i ω)) := calc
+    _ = labelEntropy μ (fun ω ↦ (A ω, T.restrict (fun i ↦ X i ω))) := by
+      have h := Finset.restrict₂_pair_injective («π» := L) Finset.inter_subset_right
+        Finset.sdiff_subset hCoverT
+      simpa only [Function.comp_def, Prod.map_apply, id_eq, B, C,
+        Finset.restrict₂_def, Finset.restrict_def] using
+        (labelEntropy_comp_of_injective (μ := μ)
+          (fun ω ↦ (A ω, T.restrict (fun i ↦ X i ω))) (Function.injective_id.prodMap h))
+    _ = _ := labelEntropy_restrict_eq_pair X (Finset.sdiff_subset.trans Finset.subset_union_left)
+      Finset.subset_union_right (Finset.sdiff_union_self_eq_union (s := S) (t := T)).ge
+  -- Apply three-label submodularity, which combines the chain rule with conditioning monotonicity.
+  rw [← hUnionSplit,
+    ← labelEntropy_restrict_eq_pair X Finset.sdiff_subset Finset.inter_subset_left
+      (Finset.sdiff_union_inter S T).ge,
+    ← labelEntropy_restrict_eq_pair X Finset.inter_subset_right Finset.sdiff_subset hCoverT]
+  exact labelEntropy_pair_pair_add_le hS B hT
+
+end JointLabels
 
 end TauCeti

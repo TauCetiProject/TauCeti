@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Normed.Group.Pi
@@ -45,6 +46,8 @@ the derivative with `v_{D_x P}`, which therefore lies in `𝓕(ε)`. Taking `x =
 
 * `TauCeti.Fock.polyVector_apply`, `TauCeti.Fock.polyVector_injective`: `v_P(x) = P(ζ(x)) e(x)`,
   and `P ↦ v_P` is injective.
+* `TauCeti.Fock.raiseOp_eq_oscRaise`, `TauCeti.Fock.lowerOp_eq_oscLower`: `A_i` and `B_i` are the
+  oscillator operators `R i` and `L i` with the variables of sign `1` as the even ones.
 * `TauCeti.Fock.hasDerivAt_heisenbergRep_polyVector`: the Heisenberg operators differentiate
   `v_P` into `v_{D_x P}`.
 * `TauCeti.Fock.integrable_exp_mul_norm_gaussian`: the exponential bound behind the domination,
@@ -116,6 +119,24 @@ theorem lowerOp_apply_of_eq_neg_one {i : ι} (h : ε i = -1) (P : MvPolynomial �
     lowerOp ε i P = X i * P := by
   simp [lowerOp, h]
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- The raising operator `A_i` of the Fock model is the oscillator operator `R i` for the
+variables of sign `1` as the even ones. -/
+theorem raiseOp_eq_oscRaise (i : ι) : raiseOp ε i = oscRaise ℂ (fun j ↦ ε j = 1) i := by
+  refine LinearMap.ext fun P ↦ ?_
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [hi]
+  · simp [hi, oscRaise_apply_of_neg (p := fun j ↦ ε j = 1) (by simp [hi] : ¬ε i = 1)]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The lowering operator `B_i` of the Fock model is the oscillator operator `L i` for the
+variables of sign `1` as the even ones. -/
+theorem lowerOp_eq_oscLower (i : ι) : lowerOp ε i = oscLower ℂ (fun j ↦ ε j = 1) i := by
+  refine LinearMap.ext fun P ↦ ?_
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [hi]
+  · simp [hi, oscLower_apply_of_neg (p := fun j ↦ ε j = 1) (by simp [hi] : ¬ε i = 1)]
+
 variable (ε) in
 /-- The derivative `D_x = ∑ i, (x i • A_i - conj (x i * ε i) • B_i)` of the Heisenberg operators
 along `x` on polynomial vectors (`TauCeti.Fock.hasDerivAt_heisenbergRep_polyVector`). -/
@@ -147,12 +168,6 @@ theorem eval_heisenbergDeriv (v l : ι → ℂ) (P : MvPolynomial ι ℂ) :
     simp [h] <;> ring
 
 /-! ### Growth estimates -/
-
-omit [DecidableEq ι] in
-theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i, ‖x i‖ ^ 2) / 2) := by
-  rw [gaussian_apply, Complex.norm_exp]
-  congr 1
-  simp [← ofReal_pow, -ofReal_sum]
 
 omit [DecidableEq ι] in
 /-- For every real `C`, the function `exp (C ‖x‖) |e(x)|` is integrable. -/
@@ -237,17 +252,6 @@ private theorem ExpBounded.eval (P : MvPolynomial ι ℂ) (v : ι → ℂ) :
       ≤ P.l1Norm * Real.exp (‖y‖ + ‖v‖) ^ P.totalDegree := by gcongr
     _ = P.l1Norm * Real.exp (P.totalDegree * ‖v‖) * Real.exp (P.totalDegree * ‖y‖) := by
         rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, mul_add, add_comm]
-
-omit [DecidableEq ι] in
-private theorem norm_phase_le (v y : ι → ℂ) :
-    ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖ ≤
-      Fintype.card ι * ‖v‖ * ‖y‖ :=
-  calc ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖
-      ≤ ∑ _i : ι, ‖v‖ * ‖y‖ := (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ by
-        rw [norm_mul, RCLike.norm_conj, norm_holomorphicCoord_apply, norm_holomorphicCoord_apply]
-        exact mul_le_mul (norm_le_pi_norm v i) (norm_le_pi_norm y i) (norm_nonneg _)
-          (norm_nonneg _))
-    _ = Fintype.card ι * ‖v‖ * ‖y‖ := by simp [mul_assoc]
 
 /-- The phase `S(v, y) = ∑ i, conj (ζ(v) i) * ζ(y) i` is exponentially bounded. -/
 private theorem ExpBounded.phase (v : ι → ℂ) :
@@ -465,10 +469,8 @@ theorem polyVector_one : polyVector ε 1 = ReproducingModel.vacuum :=
 /-- `P ↦ v_P` is injective. -/
 theorem polyVector_injective : Function.Injective (polyVector ε) := by
   refine fun P Q h ↦ MvPolynomial.funext fun x ↦ ?_
-  have h_ne : gaussian ι (holomorphicCoord ε x) ≠ 0 := by
-    rw [gaussian_apply]; exact Complex.exp_ne_zero _
   have := congr($h (holomorphicCoord ε x))
-  simpa [polyVector_apply, h_ne] using this
+  simpa [polyVector_apply] using this
 
 /-- **Heisenberg derivatives of polynomial vectors**: `t ↦ ϱ(t x) v_P` (`t ∈ ℝ`) is
 differentiable at `0` in the Fock space, with derivative `v_{D_x P}`. -/

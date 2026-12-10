@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Supports of elements of the finite adelic unitary group
@@ -31,6 +34,9 @@ an arbitrary set `S` is replaced by `S ∪ conj S`.
 
 These decompositions reduce statements about `G_f` to finitely many places: they relate `G_f` to
 its integral subgroup `K₀` and to its elements supported at a single place and its conjugate.
+By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contains the elements of
+`K₀` trivial on some finite set `S` of places. It also contains the elements of `K₀` supported on
+`{w, conj w}` when `w, conj w ∉ S`. Thus vectors fixed by the level are fixed by these subgroups.
 
 ## Main definitions
 
@@ -42,10 +48,16 @@ its integral subgroup `K₀` and to its elements supported at a single place and
 
 ## Main results
 
+* `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mulVec_eq`: for `u` vanishing outside
+  a set `S` of places and `c + conj c = conj c * c * (u* u)`, the quasi-reflection
+  `z ↦ z - c (u* z) u`, a unitary transvection (`Matrix.unitaryGroupOf.unitaryTransvection`), is
+  an element of `G_f` supported on `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_cut`: the components of a cut.
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -58,6 +70,15 @@ its integral subgroup `K₀` and to its elements supported at a single place and
 * `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`: a subgroup of `G_f`
   containing `K₀` and the elements supported on `{w, conj w}` for every finite place `w` is all
   of `G_f`.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_finset_inter_supportedOn_compl_subset`: on a compact
+  subset of `G_f`, every neighbourhood of `1` contains the elements trivial on some finite set of
+  places.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_finset_inf_supportedOn_compl_le_and_forall_iff`: an
+  open subgroup `H` of `G_f` contains the elements of `K₀` trivial on a finite set `S` of places
+  chosen so that `H` contains the elements of `K₀` supported on `{w, conj w}` exactly when `w` and
+  `conj w` lie outside `S`.
+* `TauCeti.finiteAdelicUnitaryGroup.eventually_inf_supportedOn_le`: an open subgroup of `G_f`
+  contains the elements of `K₀` supported on `{w, conj w}` for almost all finite places `w`.
 
 ## References
 
@@ -70,15 +91,29 @@ The statements on supports, `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn
 `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`, are those of
 `New.Gf.exists_supportedOn_mul_trivialOn` and `New.Gf.mem_of_stdLevel_le_of_supportedOn_le` in
 the file `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
-formalization here is independent of that code.
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The statements
+on open subgroups,
+`TauCeti.finiteAdelicUnitaryGroup.exists_finset_inf_supportedOn_compl_le_and_forall_iff` and
+`TauCeti.finiteAdelicUnitaryGroup.eventually_inf_supportedOn_le`, follow
+`New.exists_inf_trivialOn_le` and `New.eventually_maxCompactAt_le` in the file
+`src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` of grh-lean, proved by compactness of `K₀`
+and a minimal choice of `S`. The formalization here is independent of that code.
+The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mulVec_eq` follows
+`New.SiegelWeil.exists_quasiReflection` in `src/Lib/SiegelWeil/NeighbourLattices.lean` of
+grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
+transvection.
+
+`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField NumberField.IsCMField
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing Topology
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
@@ -92,23 +127,23 @@ variable (E ι) in
 component `g_w` is `1` at every finite place `w ∉ S`. The elements supported on the complement of
 `S` are those trivial on `S`. -/
 def supportedOn (S : Set (HeightOneSpectrum (𝓞 E))) : Subgroup (finiteAdelicUnitaryGroup E ι) :=
-  ⨅ w ∈ Sᶜ, (proj E ι w).ker
+  MonoidHom.kerOn (proj E ι) Sᶜ
 
 /-- `g` is supported on `S` exactly when `g_w = 1` at every finite place `w ∉ S`. -/
 @[simp low]
 theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} :
-    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 := by
-  simp only [supportedOn, Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_compl_iff]
+    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 :=
+  MonoidHom.mem_kerOn
 
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
-  iInf_le_iInf_of_subset (Set.compl_subset_compl.2 hST)
+  MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
 
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
 theorem supportedOn_univ : supportedOn E ι Set.univ = ⊤ := by
-  rw [supportedOn, Set.compl_univ, iInf_emptyset]
+  rw [supportedOn, Set.compl_univ, MonoidHom.kerOn_empty]
 
 /-- Only `1` is supported on the empty set of places. -/
 @[simp]
@@ -119,7 +154,35 @@ theorem supportedOn_empty : supportedOn E ι ∅ = ⊥ :=
 /-- An element supported on `S` and on `T` is supported on `S ∩ T`. -/
 theorem supportedOn_inter (S T : Set (HeightOneSpectrum (𝓞 E))) :
     supportedOn E ι (S ∩ T) = supportedOn E ι S ⊓ supportedOn E ι T := by
-  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, iInf_union]
+  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, MonoidHom.kerOn_union]
+
+/-- **Quasi-reflections.** Let `u` be a vector of finite adeles vanishing at the places outside
+a set `S`, and let `c` satisfy `c + conj c = conj c * c * (u* u)`. Then the map
+`z ↦ z - c (u* z) u` is given by an element of `G_f` supported on `S`, the unitary transvection
+`Matrix.unitaryGroupOf.unitaryTransvection` along `u` with parameter `-c`. -/
+theorem exists_mem_supportedOn_mulVec_eq {S : Set (HeightOneSpectrum (𝓞 E))} {u : ι → 𝔸ᶠ[E]}
+    (hu : ∀ v ∉ S, ∀ i, u i v = 0) {c : 𝔸ᶠ[E]} (hc : c + star c = star c * c * (star u ⬝ᵥ u)) :
+    ∃ ρ ∈ supportedOn E ι S, ∀ z : ι → 𝔸ᶠ[E],
+      ((ρ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z = z - (c * (star u ⬝ᵥ z)) • u := by
+  -- The unitary transvection `x ↦ x + a (u* x) u` with `a = -c`, which is admissible.
+  have ha : -c + star (-c) + -c * star (-c) * (star u ⬝ᵥ (1 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u) = 0 := by
+    rw [one_mulVec, star_neg]
+    linear_combination -hc
+  set τ := unitaryGroupOf.unitaryTransvection isHermitian_one u (-c) ha
+  have hτz (z : ι → 𝔸ᶠ[E]) :
+      ((τ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z = z - (c * (star u ⬝ᵥ z)) • u := by
+    rw [unitaryGroupOf.unitaryTransvection_mulVec, one_mulVec, neg_mul, neg_smul,
+      sub_eq_add_neg]
+  have hτ : (τ : GL ι 𝔸ᶠ[E]) ∈ finiteAdelicUnitaryGroup E ι :=
+    (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).le τ.prop
+  refine ⟨⟨τ, hτ⟩, mem_supportedOn_iff.2 fun v hv ↦ Units.ext (Matrix.ext fun i j ↦ ?_), hτz⟩
+  have hij : ((τ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j =
+      ((Pi.single j 1 : ι → 𝔸ᶠ[E]) - (c * (star u ⬝ᵥ Pi.single j 1)) • u) i := by
+    rw [← hτz, mulVec_single_one, col_apply]
+  rw [proj_apply, hij, Pi.sub_apply, FiniteAdeleRing.sub_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp [hu v hv i]
+  · simp [hu v hv i, hij]
 
 /-! ### Cutting along a set of places stable under conjugation -/
 
@@ -203,6 +266,16 @@ theorem cut_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPla
     (g : finiteAdelicUnitaryGroup E ι) : cut E ι S hS g ∈ supportedOn E ι S :=
   mem_supportedOn_iff.2 fun _ hw ↦ proj_cut_of_notMem hS g hw
 
+/-- Cutting an element supported on `T` along `S` restricts its support to `S ∩ T`. -/
+theorem cut_mem_supportedOn_inter {S T : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι T) : cut E ι S hS g ∈ supportedOn E ι (S ∩ T) := by
+  rw [supportedOn_inter]
+  refine ⟨cut_mem_supportedOn hS g, mem_supportedOn_iff.2 fun w hw ↦ ?_⟩
+  by_cases hwS : w ∈ S
+  · rw [proj_cut_of_mem hS g hwS, mem_supportedOn_iff.1 hg w hw]
+  · exact proj_cut_of_notMem hS g hwS
+
 /-- Cutting along `S` fixes exactly the elements supported on `S`. -/
 @[simp]
 theorem cut_eq_self_iff {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
@@ -231,6 +304,18 @@ theorem ker_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S 
   · by_cases hw : w ∈ S
     · rw [proj_cut_of_mem hS g hw, h w (Set.notMem_compl_iff.2 hw), map_one]
     · rw [proj_cut_of_notMem hS g hw, map_one]
+
+/-- The kernel of `proj E ι w` consists of the elements of `G_f` supported off
+`{w, w.conjPlace}`. -/
+theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    (proj E ι w).ker = supportedOn E ι ({w, w.conjPlace}ᶜ) := by
+  ext g
+  simp only [MonoidHom.mem_ker, mem_supportedOn_iff, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_not]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ h w (Or.inl rfl)⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_eq_one_iff g w).mpr h
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]
@@ -339,18 +424,16 @@ private theorem supportedOn_union_preimage_le {H : Subgroup (finiteAdelicUnitary
     have hA := Function.Involutive.preimage_union_preimage conjPlace_conjPlace
       (F : Set (HeightOneSpectrum (𝓞 E)))
     rw [← cut_mul_cut_compl hA x]
-    refine H.mul_mem (ih (cut_mem_supportedOn hA x)) (hH u (mem_supportedOn_iff.2 fun w hw ↦ ?_))
-    by_cases hwA : w ∈ (F : Set _) ∪ conjPlace ⁻¹' F
-    · exact proj_cut_of_notMem _ x (Set.notMem_compl_iff.2 hwA)
-    · rw [proj_cut_of_mem _ x hwA]
-      refine mem_supportedOn_iff.1 hx w fun h ↦ ?_
-      simp only [Finset.coe_insert, Set.mem_union, Set.mem_insert_iff, Set.mem_preimage,
-        Set.mem_singleton_iff] at h hw hwA
-      rcases h with (h | h) | (h | h)
-      · exact hw (Or.inl h)
-      · exact hwA (Or.inl h)
-      · exact hw (Or.inr (by rw [← h, conjPlace_conjPlace]))
-      · exact hwA (Or.inr h)
+    refine H.mul_mem (ih (cut_mem_supportedOn hA x))
+      (hH u (supportedOn_mono ?_ (cut_mem_supportedOn_inter _ hx)))
+    intro w hw
+    simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_union, Set.mem_preimage,
+      Finset.coe_insert, Set.mem_insert_iff, Set.mem_singleton_iff] at hw ⊢
+    rcases hw.2 with (h | h) | (h | h)
+    · exact Or.inl h
+    · exact (hw.1 (Or.inl h)).elim
+    · exact Or.inr (conjPlace_conjPlace w ▸ congrArg conjPlace h)
+    · exact (hw.1 (Or.inr h)).elim
 
 /-- **Local generation of `G_f`.** A subgroup of `G_f` containing `K₀` and the elements supported
 on `{w, conj w}` for every finite place `w` is all of `G_f`. -/
@@ -367,5 +450,81 @@ theorem eq_top_of_integralAdelicUnitaryGroup_le {H : Subgroup (finiteAdelicUnita
   refine (cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range _).2 fun w hw ↦ ?_
   by_contra h
   exact hw (Or.inl (hT.mem_toFinset.2 h))
+
+/-! ### Containment in open subgroups away from finitely many places -/
+
+/-- **Neighbourhoods of `1` are cut out at finitely many places on compact sets.** For a compact
+set `C` of `G_f` and a neighbourhood `U` of `1`, there is a finite set `S` of finite places such
+that every element of `C` trivial on `S` (supported on the complement of `S`) lies in `U`. -/
+theorem exists_finset_inter_supportedOn_compl_subset {C U : Set (finiteAdelicUnitaryGroup E ι)}
+    (hC : IsCompact C) (hU : U ∈ 𝓝 1) :
+    ∃ S : Finset (HeightOneSpectrum (𝓞 E)), C ∩ supportedOn E ι (↑S)ᶜ ⊆ U := by
+  obtain ⟨S, hS⟩ := hC.exists_finset_inter_iInter_subset isOpen_interior
+    (fun w ↦ (proj E ι w : _ → _) ⁻¹' {1})
+    (fun w ↦ isClosed_singleton.preimage (continuous_proj w)) (by
+      rintro g ⟨-, hg⟩
+      have hg1 : g = 1 := ext_proj fun w ↦ by rw [map_one]; exact Set.mem_iInter.1 hg w
+      exact hg1 ▸ mem_interior_iff_mem_nhds.2 hU)
+  refine ⟨S, fun g ⟨hgC, hgS⟩ ↦ interior_subset (hS ⟨hgC, ?_⟩)⟩
+  exact Set.mem_iInter₂.2 fun w hw ↦
+    mem_supportedOn_iff.1 hgS w (Set.notMem_compl_iff.2 hw)
+
+/-- **The finitely many places of an open subgroup.** For an open subgroup `H` of `G_f` there is
+a finite set `S` of finite places such that `H` contains the elements of `K₀` trivial on `S`,
+and such that for every finite place `w`, `H` contains the elements of `K₀` supported on
+`{w, conj w}` exactly when neither `w` nor `conj w` lies in `S`. -/
+theorem exists_finset_inf_supportedOn_compl_le_and_forall_iff
+    {H : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E ι))) :
+    ∃ S : Finset (HeightOneSpectrum (𝓞 E)),
+      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (↑S)ᶜ ≤ H ∧
+      ∀ w : HeightOneSpectrum (𝓞 E),
+        integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} ≤ H ↔
+          w ∉ S ∧ w.conjPlace ∉ S := by
+  classical
+  -- Take `S` minimal among the finite sets of places such that `H` contains the elements of
+  -- `K₀` trivial on them; one exists by compactness of `K₀`.
+  obtain ⟨S₀, hS₀⟩ := exists_finset_inter_supportedOn_compl_subset
+    (isCompact_integralAdelicUnitaryGroup E ι) (hH.mem_nhds H.one_mem)
+  obtain ⟨S, hS, hmin⟩ := wellFounded_lt.has_min
+    {S : Finset (HeightOneSpectrum (𝓞 E)) |
+      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (↑S)ᶜ ≤ H} ⟨S₀, fun _ hg ↦ hS₀ hg⟩
+  refine ⟨S, hS, fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
+  · -- If `H` contains the elements of `K₀` supported on `P = {w, conj w}`, then removing `P`
+    -- from `S` keeps the defining property: cut an element of `K₀` trivial on `S \ P` along `P`.
+    have hP := preimage_conjPlace_pair w
+    have hT : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (↑(S \ {w, w.conjPlace}))ᶜ ≤ H := by
+      rintro g ⟨hg₀, hgT⟩
+      rw [← cut_mul_cut_compl hP g]
+      refine H.mul_mem (hw ⟨cut_mem_integralAdelicUnitaryGroup hP hg₀, cut_mem_supportedOn hP g⟩)
+        (hS ⟨cut_mem_integralAdelicUnitaryGroup _ hg₀,
+          supportedOn_mono (by
+            simp only [Finset.coe_sdiff, Finset.coe_insert, Finset.coe_singleton]
+            exact fun _ hv hs ↦ hv.2 ⟨hs, hv.1⟩)
+            (cut_mem_supportedOn_inter _ hgT)⟩)
+    have heq : S \ {w, w.conjPlace} = S :=
+      by_contra fun hne ↦ hmin _ hT (Finset.sdiff_subset.ssubset_of_ne hne)
+    simpa only [Finset.disjoint_insert_right, Finset.disjoint_singleton_right]
+      using (Finset.sdiff_eq_self_iff_disjoint.1 heq)
+  · -- If neither `w` nor `conj w` lies in `S`, the elements supported on `{w, conj w}` are
+    -- trivial on `S`.
+    refine le_trans (inf_le_inf_left _ (supportedOn_mono ?_)) hS
+    rintro v (rfl | rfl)
+    exacts [hw.1, hw.2]
+
+/-- **An open subgroup contains almost all local integral subgroups.** An open subgroup `H` of
+`G_f` contains the elements of `K₀` supported on `{w, conj w}` for all but finitely many finite
+places `w`. -/
+theorem eventually_inf_supportedOn_le {H : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E ι))) :
+    ∀ᶠ w in Filter.cofinite,
+      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} ≤ H := by
+  obtain ⟨S, -, hS⟩ := exists_finset_inf_supportedOn_compl_le_and_forall_iff hH
+  have hgood : ∀ᶠ w in Filter.cofinite, w ∉ S := S.finite_toSet.compl_mem_cofinite
+  have hconj := (Function.Involutive.injective
+    (conjPlace_conjPlace : Function.Involutive (conjPlace (E := E)))).tendsto_cofinite
+  filter_upwards [hgood, hconj.eventually hgood]
+    with w hw hw'
+  exact (hS w).2 ⟨hw, hw'⟩
 
 end TauCeti.finiteAdelicUnitaryGroup

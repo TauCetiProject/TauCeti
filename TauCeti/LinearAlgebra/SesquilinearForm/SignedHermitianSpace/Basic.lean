@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -43,7 +46,9 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
   (`TauCeti.signedHermitianHomAdjoint_standard_toLin'`,
   `TauCeti.signedHermitianAdjoint_standard_toLin'`);
 * `TauCeti.SignedHermitianSpace.diagonal σ ε a`: the diagonal space `⟨a₁, …, aₙ⟩`, the form
-  `∑ σ (v i) * a i * w i` on `n → K`.
+  `∑ σ (v i) * a i * w i` on `n → K`;
+* `Matrix.IsHermitian.signedHermitianSpace`: the coordinate space of a right-regular Hermitian
+  matrix `J` over a commutative star ring, with form `xᴴ J y`.
 
 ## Main statements
 
@@ -54,6 +59,11 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
 * `TauCeti.signedHermitianHomAdjoint_signedHermitianHomAdjoint`,
   `TauCeti.signedHermitianAdjoint_involutive`: `X^τ^τ = X`;
 * `TauCeti.signedHermitianAdjoint_id`: the adjoint of the identity is the identity;
+* `TauCeti.signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply` and
+  `TauCeti.signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply`: the adjoint of
+  the inverse of a linear equivalence is the inverse of its adjoint;
+* `TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`: the inverse of a
+  self-adjoint automorphism is self-adjoint;
 * `TauCeti.SignedHermitianSpace.map_map_eq_of_nontrivial`: on a nonzero signed hermitian space
   over a domain, `σ σ = id`.
 
@@ -105,6 +115,13 @@ theorem apply_form_self (x : V) : σ (H.form x x) = ε • H.form x x := by
   conv_rhs => rw [H.form_swap x x]
   rw [smul_smul, Int.units_mul_self, one_smul]
 
+/-- The value of a signed hermitian form on two scaled vectors:
+`h(c x, d y) = σ c * (d * h(x, y))`. -/
+theorem form_smul_smul (c d : K) (x y : V) :
+    H.form (c • x) (d • y) = σ c * (d * H.form x y) := by
+  simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+  ring
+
 /-- A signed hermitian form separates on the right as well. -/
 theorem separatingRight : H.form.SeparatingRight := fun w hw ↦
   H.separatingLeft w fun v ↦ H.isRefl _ _ (hw v)
@@ -143,6 +160,14 @@ def diagonal {n : Type*} [Fintype n] [DecidableEq n] (a : n → K) (ha : ∀ i, 
     have := (mul_right_mem_nonZeroDivisors_eq_zero_iff (ha₀ j)).1 hj
     exact (map_eq_zero_iff _ (RingHomInvPair.toRingEquiv σ σ).injective).1 this
 
+/-- The form of `⟨a₁, …, aₙ⟩` is the sesquilinear form of the diagonal matrix
+`diag (a₁, …, aₙ)`. -/
+theorem diagonal_form {n : Type*} [Fintype n] [DecidableEq n] (a : n → K)
+    (ha : ∀ i, σ (a i) = ε • a i) (ha₀ : ∀ i, a i ∈ nonZeroDivisors K) :
+    (diagonal σ ε a ha ha₀).form =
+      Matrix.toLinearMapₛₗ₂' K σ (RingHom.id K) (Matrix.diagonal a) := by
+  rw [diagonal]
+
 /-- The form of `⟨a₁, …, aₙ⟩` is `∑ σ (x i) * a i * y i`. -/
 @[simp]
 theorem diagonal_form_apply {n : Type*} [Fintype n] [DecidableEq n] (a : n → K)
@@ -170,6 +195,38 @@ theorem map_map_eq_of_nontrivial [IsDomain K] (H : SignedHermitianSpace K V σ �
 end SignedHermitianSpace
 
 end CommRing
+
+end TauCeti
+
+namespace Matrix
+
+variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
+
+/-- A right-regular Hermitian matrix gives a nondegenerate Hermitian form on the coordinate
+space. -/
+def IsHermitian.signedHermitianSpace {J : Matrix n n R} (hJ : J.IsHermitian)
+    (hreg : IsRightRegular J) :
+    TauCeti.SignedHermitianSpace R (n → R) (starRingEnd R) 1 where
+  form := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) J
+  form_swap x y := by
+    simpa only [toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star, one_smul,
+      starRingEnd_apply] using (hJ.star_dotProduct_mulVec_comm x y).symm
+  separatingLeft x hx := by
+    have hv : star x ᵥ* J = 0 := dotProduct_eq_zero_iff.mp fun y ↦ by
+      rw [← dotProduct_mulVec]
+      simpa only [toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star] using hx y
+    exact star_eq_zero.mp <| isRightRegular_iff_vecMul_injective.mp hreg <|
+      hv.trans (zero_vecMul J).symm
+
+/-- The form of a Hermitian matrix is the pairing `xᴴ J y`. -/
+@[simp] theorem IsHermitian.signedHermitianSpace_form {J : Matrix n n R} (hJ : J.IsHermitian)
+    (hreg : IsRightRegular J) (x y : n → R) :
+    (hJ.signedHermitianSpace hreg).form x y = star x ⬝ᵥ J *ᵥ y := by
+  simp only [signedHermitianSpace, toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
+
+end Matrix
+
+namespace TauCeti
 
 section Field
 
@@ -253,6 +310,26 @@ theorem signedHermitianHomAdjoint_comp [FiniteDimensional K V₂] (H₃ : Signed
     signedHermitianHomAdjoint H₁ H₃ (Y ∘ₗ X) =
       signedHermitianHomAdjoint H₁ H₂ X ∘ₗ signedHermitianHomAdjoint H₂ H₃ Y :=
   signedHermitianHomAdjoint_unique H₁ H₃ fun v w ↦ by simp
+
+/-- The adjoint of the inverse of a linear equivalence `X` is a right inverse of the adjoint of
+`X`: `X^τ ((X⁻¹)^τ v) = v`. -/
+@[simp]
+theorem signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply
+    [FiniteDimensional K V₂] (X : V₁ ≃ₗ[K] V₂) (v : V₁) :
+    signedHermitianHomAdjoint H₁ H₂ X (signedHermitianHomAdjoint H₂ H₁ X.symm v) = v := by
+  simpa [signedHermitianHomAdjoint_unique H₁ H₁ (X := .id) (Y := .id) fun _ _ ↦ rfl] using
+    (LinearMap.congr_fun
+      (signedHermitianHomAdjoint_comp H₁ H₂ H₁ X.toLinearMap X.symm.toLinearMap) v).symm
+
+/-- The adjoint of the inverse of a linear equivalence `X` is a left inverse of the adjoint of
+`X`: `(X⁻¹)^τ (X^τ w) = w`. -/
+@[simp]
+theorem signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply
+    [FiniteDimensional K V₂] (X : V₁ ≃ₗ[K] V₂) (w : V₂) :
+    signedHermitianHomAdjoint H₂ H₁ X.symm (signedHermitianHomAdjoint H₁ H₂ X w) = w := by
+  simpa [signedHermitianHomAdjoint_unique H₂ H₂ (X := .id) (Y := .id) fun _ _ ↦ rfl] using
+    (LinearMap.congr_fun
+      (signedHermitianHomAdjoint_comp H₂ H₁ H₂ X.symm.toLinearMap X.toLinearMap) w).symm
 
 /-- The adjoint commutes with scalars from a ring `F` of scalars of `K` that `σ` fixes:
 `(c • X)^τ = c • X^τ` when `σ c = c`, for instance for `c` in the base field of a quadratic
@@ -348,6 +425,15 @@ theorem signedHermitianAdjoint_signedHermitianAdjoint (a : Module.End K V) :
 theorem signedHermitianAdjoint_involutive : Function.Involutive (signedHermitianAdjoint H) :=
   signedHermitianAdjoint_signedHermitianAdjoint H
 
+/-- The inverse of a self-adjoint automorphism is self-adjoint: `a* = a` gives `(a⁻¹)* = a⁻¹`. -/
+theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K] V}
+    (ha : signedHermitianAdjoint H a = a) :
+    signedHermitianAdjoint H a.symm = a.symm := by
+  refine LinearMap.ext fun v ↦ ?_
+  have h := signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply H H a (a.symm v)
+  rw [signedHermitianHomAdjoint_self, signedHermitianHomAdjoint_self, ha] at h
+  simpa using h
+
 end Adjoint
 
 /-! ### The standard hermitian space -/
@@ -386,7 +472,8 @@ theorem signedHermitianHomAdjoint_standard_toLin' [RingHomInvPair σ σ] {m n : 
         (SignedHermitianSpace.standard σ m) (Matrix.toLin' A) =
       Matrix.toLin' (A.map σ).transpose := by
   refine signedHermitianHomAdjoint_unique _ _ fun v w ↦ ?_
-  simp only [SignedHermitianSpace.standard_form_apply, Matrix.toLin'_apply, Matrix.mulVec,
+  simp only [SignedHermitianSpace.standard_form_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+    Matrix.mulVec,
     dotProduct, map_sum, map_mul, Matrix.transpose_apply, Matrix.map_apply, Finset.sum_mul,
     Finset.mul_sum]
   rw [Finset.sum_comm]

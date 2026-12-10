@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 /-!
 # The universal property of profinite completion
 
 This file restates the categorical universal property of Mathlib's profinite completion for
 unbundled groups and continuous monoid homomorphisms. It also proves that the canonical map from
-a finite group to its profinite completion is bijective, and exposes the projections of the
+a finite group to its profinite completion is bijective, so that the unit of Mathlib's completion
+adjunction is an isomorphism at a finite group
+(`ProfiniteGrp.ProfiniteCompletion.isIso_adjunction_unit_app`), and exposes the projections of the
 profinite completion onto the finite quotients it is the limit of.
 
 The correspondence `continuousMonoidHomEquiv` allows the group and the profinite target to live
@@ -172,7 +176,8 @@ variable {G P} in
 private noncomputable def liftAux (f : G →* P) :
     ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G) →ₜ* P :=
   ContinuousMonoidHom.comp
-    (ProfiniteGrp.continuousMulEquivLimittoFiniteQuotientFunctor (ProfiniteGrp.of P)).symm
+    (ProfiniteGrp.continuousMulEquivLimittoFiniteQuotientFunctor
+      (ProfiniteGrp.of P)).symm.toContinuousMonoidHom
     (liftToLimit f)
 
 variable {G P} in
@@ -391,22 +396,22 @@ whose coordinates at all members of `𝒩` are trivial. For the principal congru
 arithmetic group this is the congruence kernel. -/
 def familyKernel (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     Subgroup (ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G)) :=
-  ⨅ H ∈ 𝒩, (coordinateHom G H).ker
+  MonoidHom.kerOn (coordinateHom G) 𝒩
 
 variable {G}
 
 theorem mem_familyKernel_iff {𝒩 : Set (FiniteIndexNormalSubgroup G)}
     {x : ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G)} :
-    x ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, coordinateHom G H x = 1 := by
-  simp [familyKernel]
+    x ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, coordinateHom G H x = 1 :=
+  MonoidHom.mem_kerOn
 
 instance familyKernel_normal (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     (familyKernel G 𝒩).Normal :=
-  Subgroup.normal_iInf_normal fun _ ↦ Subgroup.normal_iInf_normal fun _ ↦ inferInstance
+  MonoidHom.kerOn_normal (coordinateHom G) 𝒩
 
 theorem isClosed_familyKernel (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     IsClosed (SetLike.coe (familyKernel G 𝒩)) := by
-  simp only [familyKernel, Subgroup.coe_iInf]
+  simp only [familyKernel, MonoidHom.kerOn_eq_iInf, Subgroup.coe_iInf]
   exact isClosed_iInter fun H ↦ isClosed_iInter fun _ ↦ isClosed_ker_coordinateHom G H
 
 /-- The canonical image of `g` lies in the family kernel exactly when `g` lies in every member of
@@ -414,14 +419,15 @@ the family. -/
 @[simp]
 theorem etaFn_mem_familyKernel_iff {𝒩 : Set (FiniteIndexNormalSubgroup G)} {g : G} :
     ProfiniteGrp.ProfiniteCompletion.etaFn (GrpCat.of G) g ∈ familyKernel G 𝒩 ↔ ∀ H ∈ 𝒩, g ∈ H := by
-  simp only [familyKernel, Subgroup.mem_iInf, etaFn_mem_ker_coordinateHom_iff]
+  simp only [familyKernel, MonoidHom.kerOn_eq_iInf, Subgroup.mem_iInf,
+    etaFn_mem_ker_coordinateHom_iff]
 
 /-- The family kernel is the intersection of the closures in the profinite completion of the
 canonical images of the members of the family. -/
 theorem familyKernel_eq_iInf_topologicalClosure (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     familyKernel G 𝒩 = ⨅ H ∈ 𝒩, (H.toSubgroup.map
       (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of G)).hom).topologicalClosure := by
-  unfold familyKernel
+  rw [familyKernel, MonoidHom.kerOn_eq_iInf]
   exact iInf_congr fun H ↦ iInf_congr fun _ ↦ (topologicalClosure_map_eta G H).symm
 
 /-- Passing to a cofinal family can only shrink the family kernel: if every member of `𝒩`
@@ -484,3 +490,30 @@ end FamilyKernel
 end ProfiniteCompletion
 
 end TauCeti
+
+namespace ProfiniteGrp.ProfiniteCompletion
+
+open CategoryTheory
+
+universe u
+
+/-- The unit of the profinite completion adjunction at `X` is the canonical map `etaFn X` from
+`X` to its profinite completion. -/
+theorem adjunction_unit_app_apply (X : GrpCat.{u}) (x : X) :
+    adjunction.unit.app X x = etaFn X x :=
+  -- `adjunction.unit.app X` is `homEquiv X _ (𝟙 _)`, that is `eta X ≫ (forget₂ _ _).map (𝟙 _)`.
+  rfl
+
+/-- The profinite completion of a finite group is finite. -/
+instance finite_profiniteCompletion_obj (X : GrpCat.{u}) [Finite X] :
+    Finite (profiniteCompletion.obj X) :=
+  Finite.of_surjective _ (TauCeti.ProfiniteCompletion.etaFn_bijective_of_finite X).2
+
+/-- A finite group is its own profinite completion: the unit of the completion adjunction is an
+isomorphism at a finite group. -/
+instance isIso_adjunction_unit_app (X : GrpCat.{u}) [Finite X] :
+    IsIso (adjunction.unit.app X) := by
+  rw [ConcreteCategory.isIso_iff_bijective, funext (adjunction_unit_app_apply X)]
+  exact TauCeti.ProfiniteCompletion.etaFn_bijective_of_finite X
+
+end ProfiniteGrp.ProfiniteCompletion

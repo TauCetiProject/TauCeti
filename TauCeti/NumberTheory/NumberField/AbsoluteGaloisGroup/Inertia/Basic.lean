@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 
 /-!
@@ -21,7 +23,9 @@ of `σ` on `O`.
 For a finite normal subextension `E`, the inertia group `I_Q ≤ G_F` at a prime `Q` of `O` therefore
 restricts into the inertia group of `Q ∩ 𝓞 E` in `Gal(E/F)`. When the place `v` of `F` below `Q` is
 unramified in `E` this inertia group is trivial (Tau Ceti's `isUnramifiedAt_iff_inertia_eq_bot`),
-so `I_Q` fixes `E` pointwise.
+so `I_Q` fixes `E` pointwise. Consequently an arithmetic Frobenius lift at `Q` restricts to an
+arithmetic Frobenius at `Q ∩ 𝓞 E`, and above such a place all Frobenius lifts at `Q` have the same
+restriction to `E`.
 
 ## Main definitions
 
@@ -34,6 +38,24 @@ so `I_Q` fixes `E` pointwise.
   `G_F` on `𝓞 E` (through restriction to `E`) and on `O`.
 * `TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup`: `I_Q` fixes every finite normal
   subextension in which the place below `Q` is unramified.
+* `TauCeti.GaloisRep.eventually_inertiaGroup_le_of_isOpen`,
+  `TauCeti.GaloisRep.eventually_map_inertiaSubgroup_le_of_isOpen`: for an open subgroup `U` of
+  `G_F`, the inertia groups of the primes of `O`, and of the valuation subrings of `F^alg`, above
+  all but finitely many places lie in `U`.
+* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.restrictNormalHom`: the restriction of a Frobenius
+  lift at `Q` to a normal subextension `E` is an arithmetic Frobenius at `Q ∩ 𝓞 E`.
+* `TauCeti.GaloisRep.restrictNormalHom_eq_of_isArithFrobAtIntegralPrime`: above a place
+  unramified in a finite normal subextension `E`, all Frobenius lifts at a prime restrict to the
+  same element of `Gal(E/F)`.
+
+## References
+
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, file
+  `src/Lib/ClassField/Places/ValuationSubrings.lean` (declaration `New.finite_ramified`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. `eventually_inertiaGroup_le_of_isOpen` and
+  `eventually_map_inertiaSubgroup_le_of_isOpen` state its result for Tau Ceti's inertia groups;
+  their proofs were written independently on Tau Ceti's API.
 -/
 
 public section
@@ -83,6 +105,21 @@ theorem ringOfIntegersToIntegralClosure_smul (E : IntermediateField F (Algebraic
     -- `G_F` is defined as `Gal(F^alg/F)`, so `σ` is an argument of `restrictNormalHom_apply`
     exact AlgEquiv.restrictNormalHom_apply E σ _
 
+/-- **Restriction of a Frobenius lift.** If `σ ∈ G_F` is an arithmetic Frobenius at an ideal `Q`
+of `O`, its restriction to a normal subextension `E` of `F^alg / F` is an arithmetic Frobenius
+at `Q ∩ 𝓞 E`. -/
+theorem IsArithFrobAtIntegralPrime.restrictNormalHom (E : IntermediateField F (AlgebraicClosure F))
+    [Normal F E] {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    IsArithFrobAt (𝓞 F) (AlgEquiv.restrictNormalHom E σ)
+      (Q.comap (ringOfIntegersToIntegralClosure E)) := by
+  have : Q.LiesOver (Q.under (𝓞 F)) := ⟨rfl⟩
+  intro y
+  rw [← Ideal.over_def (Q.comap (ringOfIntegersToIntegralClosure E)) (Q.under (𝓞 F)),
+    Ideal.mem_comap, MulSemiringAction.toAlgHom_apply, map_sub, map_pow,
+    ringOfIntegersToIntegralClosure_smul]
+  exact hσ _
+
 variable [NumberField F]
 
 /-- **Inertia fixes unramified subextensions.** Let `E` be a finite normal subextension of
@@ -118,5 +155,62 @@ theorem inertiaGroup_le_fixingSubgroup (E : IntermediateField F (AlgebraicClosur
   rw [hur, Subgroup.mem_bot] at hτP
   refine (IntermediateField.mem_fixingSubgroup_iff E σ).2 fun x hx ↦ ?_
   rw [← AlgEquiv.restrictNormalHom_apply E σ ⟨x, hx⟩, ← hτ, hτP, AlgEquiv.one_apply]
+
+/-- **Inertia groups lie in an open subgroup above almost all places.** For an open subgroup `U`
+of `G_F`, for all but finitely many finite places `v` of `F`, the inertia group `I_Q` of every
+prime `Q` of `O` above `v` lies in `U`. -/
+theorem eventually_inertiaGroup_le_of_isOpen {U : Subgroup (Field.absoluteGaloisGroup F)}
+    (hU : IsOpen (U : Set (Field.absoluteGaloisGroup F))) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in Filter.cofinite,
+      ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsPrime →
+        Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ U := by
+  obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F)
+    (U : Set (Field.absoluteGaloisGroup F))).1 (hU.mem_nhds U.one_mem)
+  have : NumberField E := NumberField.of_module_finite F E
+  -- `U` contains the fixing subgroup of `E`, which `I_Q` fixes when `v` is unramified in `E`.
+  filter_upwards [(Chebotarev.ramifiedPrimes F E).finite_toSet.compl_mem_cofinite]
+    with v hv Q _ hQv
+  exact (inertiaGroup_le_fixingSubgroup E hQv hv).trans hE
+
+/-- **Inertia groups of places lie in an open subgroup above almost all places.** For an open
+subgroup `U` of `G_F`, for all but finitely many finite places `v` of `F`, the inertia group
+`I_A ≤ G_F` of every valuation subring `A` of `F^alg` centred at `v` lies in `U`. -/
+theorem eventually_map_inertiaSubgroup_le_of_isOpen {U : Subgroup (Field.absoluteGaloisGroup F)}
+    (hU : IsOpen (U : Set (Field.absoluteGaloisGroup F))) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in Filter.cofinite,
+      ∀ A : ValuationSubring (AlgebraicClosure F), A.IsCenteredAt v.asIdeal →
+        (A.inertiaSubgroup F).map (A.decompositionSubgroup F).subtype ≤ U := by
+  filter_upwards [eventually_inertiaGroup_le_of_isOpen hU] with v hv A hA
+  -- `I_A` is the inertia group of the centre of `A` on `O`, a prime above `v`.
+  have hQ := A.isCenteredAt_centerIdeal (B := integralClosure (𝓞 F) (AlgebraicClosure F))
+    fun b ↦ (A.valuation_le_one_iff _).mpr (algebraMap_mem_valuationSubring F A b)
+  have := hQ.isPrime
+  rw [hQ.map_inertiaSubgroup_eq]
+  exact hv _ this (hQ.under.unique hA)
+
+
+/-- **Frobenius lifts above an unramified place restrict uniformly.** Let `E` be a finite normal
+subextension of `F^alg / F` and `Q` an ideal of `O` above a place `v` unramified in `E`. Two
+arithmetic Frobenius lifts at `Q` differ by an element of the inertia group `I_Q`, which lies in
+the inertia group of a maximal ideal containing `Q` and therefore fixes `E`; so they have the same
+restriction to `E`. -/
+theorem restrictNormalHom_eq_of_isArithFrobAtIntegralPrime
+    (E : IntermediateField F (AlgebraicClosure F)) [NumberField E] [Normal F E]
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))}
+    {v : HeightOneSpectrum (𝓞 F)} (hQv : Q.under (𝓞 F) = v.asIdeal)
+    (hv : v ∉ Chebotarev.ramifiedPrimes F E) {σ σ' : Field.absoluteGaloisGroup F}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) (hσ' : IsArithFrobAtIntegralPrime σ' Q) :
+    AlgEquiv.restrictNormalHom E σ = AlgEquiv.restrictNormalHom E σ' := by
+  -- a maximal ideal `M ⊇ Q` still lies over `v`, and `I_Q ≤ I_M`
+  obtain ⟨M, hM, hQM⟩ := Ideal.exists_le_maximal Q fun h ↦
+    v.isPrime.ne_top (by rw [← hQv, h, Ideal.under, Ideal.comap_top])
+  have hMv : M.under (𝓞 F) = v.asIdeal :=
+    (v.isMaximal.eq_of_le (Ideal.comap_ne_top _ hM.ne_top) (hQv ▸ Ideal.comap_mono hQM)).symm
+  have := hM.isPrime
+  have h : σ * σ'⁻¹ ∈ (AlgEquiv.restrictNormalHom E).ker := E.restrictNormalHom_ker ▸
+    inertiaGroup_le_fixingSubgroup E hMv hv
+      (AddSubgroup.inertia_mono (G := Field.absoluteGaloisGroup F) (fun _ hx ↦ hQM hx)
+        (hσ.mul_inv_mem_inertia hσ'))
+  exact (MonoidHom.eq_iff _).2 ((MonoidHom.normal_ker _).mem_comm h)
 
 end TauCeti.GaloisRep

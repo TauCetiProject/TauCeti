@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
-import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 
 /-!
@@ -25,35 +24,7 @@ open TauCeti
 
 namespace Matrix
 
-variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
-
-/-- A right-regular Hermitian matrix gives a nondegenerate Hermitian form on the coordinate
-space. -/
-def IsHermitian.signedHermitianSpace {J : Matrix n n R} (hJ : J.IsHermitian)
-    (hreg : IsRightRegular J) :
-    SignedHermitianSpace R (n → R) (starRingEnd R) 1 where
-  form := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) J
-  form_swap x y := by
-    have hJ' : (J.map (starRingEnd R))ᵀ = (1 : R) • J := by
-      change Jᴴ = (1 : R) • J
-      rw [one_smul, hJ.eq]
-    simpa only [toLinearMapₛₗ₂'_apply, starRingEnd_apply, RingHom.id_apply, smul_eq_mul, one_smul,
-      one_mul, dotProduct, mulVec, Function.comp_apply, Finset.mul_sum, ← mul_assoc, mul_right_comm]
-      using comp_dotProduct_mulVec_swap (σ := starRingEnd R) star_involutive hJ' (one_mul _) x y
-  separatingLeft x hx := by
-    have hv : star x ᵥ* J = 0 := dotProduct_eq_zero_iff.mp fun y ↦ by
-      rw [← dotProduct_mulVec]
-      simpa only [toLinearMapₛₗ₂'_apply, starRingEnd_apply, RingHom.id_apply, smul_eq_mul,
-        dotProduct, mulVec, Pi.star_apply, Finset.mul_sum, ← mul_assoc, mul_right_comm] using hx y
-    exact star_eq_zero.mp <| isRightRegular_iff_vecMul_injective.mp hreg <|
-      hv.trans (zero_vecMul J).symm
-
-/-- The form of a Hermitian matrix is the pairing `xᴴ J y`. -/
-@[simp] theorem IsHermitian.signedHermitianSpace_form {J : Matrix n n R} (hJ : J.IsHermitian)
-    (hreg : IsRightRegular J) (x y : n → R) :
-    (hJ.signedHermitianSpace hreg).form x y = star x ⬝ᵥ J *ᵥ y := by
-  simp only [signedHermitianSpace, toLinearMapₛₗ₂'_apply, starRingEnd_apply, RingHom.id_apply,
-    smul_eq_mul, dotProduct, mulVec, Pi.star_apply, Finset.mul_sum, ← mul_assoc, mul_right_comm]
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Two independent column families with the same Hermitian Gram matrix differ by an
 ambient isometry. The Gram matrix of the family itself may be singular. -/

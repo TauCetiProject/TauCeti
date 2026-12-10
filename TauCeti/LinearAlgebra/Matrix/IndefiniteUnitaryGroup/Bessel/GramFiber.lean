@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
@@ -28,12 +28,6 @@ public section
 open Matrix
 
 namespace TauCeti
-
-/-- The split Gram matrix with opposite unit entries on the middle summands is an involution. -/
-theorem splitGram_middleGram_one_mul_self {R κ : Type*} [Ring R] [Fintype κ] [DecidableEq κ]
-    (r : ℕ) : splitGram r (middleGram (κ := κ) (1 : R)) * splitGram r (middleGram (1 : R)) = 1 := by
-  ext (i | (i | i) | i) (j | (j | j) | j) <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 section Fiber
 
@@ -129,7 +123,7 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
       exact fun x y hxy ↦ hinj (by simp only [← Matrix.mulVec_mulVec, hxy])
     obtain ⟨a, ha⟩ := exists_unitaryGroupOf_mul_eq_of_gram_eq
       (isHermitian_splitGram (isHermitian_middleGram (by simp)))
-      (isUnit_iff_exists_inv.2 ⟨J, splitGram_middleGram_one_mul_self r⟩)
+      (isUnit_iff_exists_inv.2 ⟨J, splitGram_middleGram_one_mul_self⟩)
       ⟨Complex.I, by
         intro he
         have him := congrArg Complex.im he

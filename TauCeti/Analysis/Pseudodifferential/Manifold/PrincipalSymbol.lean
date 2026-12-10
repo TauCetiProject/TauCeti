@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -50,6 +50,8 @@ depends on the cutoffs only through their values at the point.
 * `TauCeti.classicalPrincipalSymbol_smul_covector` and
   `TauCeti.classicalPrincipalSymbol_zero_covector`: `σ_m(P)(x, ·)` is positively homogeneous of
   degree `m` and vanishes at the zero covector.
+* `TauCeti.classicalPrincipalSymbol_eq_zero_of_subsingleton`: in dimension zero every principal
+  symbol vanishes.
 * `TauCeti.classicalPrincipalSymbol_add`, `TauCeti.classicalPrincipalSymbol_smul`: the principal
   symbol is linear in the operator.
 * `TauCeti.classicalPrincipalSymbol_neg`, `TauCeti.classicalPrincipalSymbol_sub`: the principal
@@ -90,6 +92,8 @@ depends on the cutoffs only through their values at the point.
 * `TauCeti.cpow_mem_homogeneousCotangentSymbols`: the real power `s ^ r`, `r ≠ 0`, of a smooth
   homogeneous function of degree `m` with values in the slit plane `ℂ \ (-∞, 0]` at nonzero
   covectors is smooth and homogeneous of degree `m * r`.
+* `TauCeti.mul_mem_homogeneousCotangentSymbols`: the product of smooth homogeneous functions of
+  degrees `m` and `m'` is smooth and homogeneous of degree `m + m'`.
 * `TauCeti.classicalPrincipalSymbol_complexifyLinearMap`: the principal symbol of the
   complexification of a differential operator `D` of order at most `m` is `i ^ m` times its
   geometric principal symbol (`TauCeti.smoothPrincipalSymbol`) at nonzero covectors, the
@@ -394,6 +398,21 @@ theorem cpow_mem_homogeneousCotangentSymbols
     exact ((analyticAt_id.cpow analyticAt_const (hslit _ _ hξ)).contDiffAt.restrict_scalars
       ℝ).comp_contDiffWithinAt p (hsmooth e he p hp)
 
+omit [T2Space M] in
+/-- **Products of homogeneous symbols.** The pointwise product of smooth positively homogeneous
+functions of degrees `m` and `m'` on the cotangent bundle is a smooth positively homogeneous
+function of degree `m + m'`. -/
+theorem mul_mem_homogeneousCotangentSymbols {m' : ℝ}
+    {s s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : s ∈ homogeneousCotangentSymbols n M m) (hs' : s' ∈ homogeneousCotangentSymbols n M m') :
+    (fun x ξ ↦ s x ξ * s' x ξ) ∈ homogeneousCotangentSymbols n M (m + m') := by
+  obtain ⟨h0, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  obtain ⟨-, hhom', hsmooth'⟩ := mem_homogeneousCotangentSymbols_iff.1 hs'
+  refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ by simp [h0 x], fun x ξ t ht ↦ ?_,
+    fun e he ↦ (hsmooth e he).mul (hsmooth' e he)⟩
+  rw [hhom x ξ t ht, hhom' x ξ t ht, Real.rpow_add ht, Complex.ofReal_mul]
+  ring
+
 /-! ### The principal symbol on the cotangent bundle -/
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -525,6 +544,16 @@ theorem classicalPrincipalSymbol_zero_covector (x : M) :
     classicalPrincipalSymbol m P x 0 = 0 := by
   unfold classicalPrincipalSymbol
   split_ifs <;> simp
+
+/-- In dimension zero every covector vanishes, so every principal symbol vanishes. -/
+theorem classicalPrincipalSymbol_eq_zero_of_subsingleton [Subsingleton (CoordinateSpace n)] (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    classicalPrincipalSymbol m P x ξ = 0 := by
+  -- The tangent space at `x` is `ℝ⁰`.
+  have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    inferInstanceAs (Subsingleton (CoordinateSpace n))
+  rw [show ξ = 0 from ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]]
+  exact classicalPrincipalSymbol_zero_covector x
 
 /-- **Homogeneity.** The principal symbol of order `m` is positively homogeneous of degree `m` in
 the covector: `σ_m(P)(x, t ξ) = t ^ m σ_m(P)(x, ξ)` for `t > 0`. -/
@@ -691,10 +720,8 @@ theorem classicalPrincipalSymbol_eq_zero_iff (hP : P ∈ classicalPseudodifferen
     · rw [← e.right_inv hy,
         coefficient_principal_eq_classicalPrincipalSymbol hP he φ ψ ha (e.map_target hy), h]
       simp
-    · obtain ⟨C, hC⟩ := a.toSymbol.exists_norm_coefficient_le {y} isCompact_singleton
-      refine a.coefficient_principal_eq_zero_of_forall (fun ζ ↦
-        eq_zero_of_forall_quantizeSchwartzValue_eq_zero
-          (a.toSymbol.continuous_coefficient_slice y) (hC y rfl) (fun u _ ↦ ?_) ζ) η
+    · refine a.coefficient_principal_eq_zero_of_forall_quantizeSchwartzValue_eq_zero
+        (fun u _ ↦ ?_) η
       rw [ha, OpenPartialHomeomorph.complexChartCompression_apply,
         image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h), zero_smul]
   obtain ⟨b, rfl⟩ := (ClassicalSymbol.principal_eq_zero_iff_exists_inclusion a).1 h0

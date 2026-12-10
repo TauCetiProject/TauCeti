@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Order.Hom.Basic
+public import TauCeti.RingTheory.TwoSidedIdeal.Basic
+public import TauCeti.RingTheory.TwoSidedIdeal.Essential
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Annihilator
 
 /-!
@@ -22,6 +25,8 @@ arbitrary two-sided ideals in `T₁` proper star rings with separately continuou
 -/
 
 public section
+
+open TauCeti
 
 namespace TwoSidedIdeal
 
@@ -46,9 +51,10 @@ theorem isClosedEssential_iff {I : TwoSidedIdeal A} :
   ⟨fun h J hJ hIJ => by_contra fun hJ0 => h J hJ hJ0 hIJ,
    fun h J hJ hJ0 hIJ => hJ0 (h J hJ hIJ)⟩
 
-theorem IsEssential.isClosedEssential {I : TwoSidedIdeal A} (hI : I.IsEssential) :
-    I.IsClosedEssential :=
-  isClosedEssential_def.mpr fun J _ => isEssential_def.mp hI J
+/-- An essential two-sided ideal is essential among closed two-sided ideals. -/
+theorem _root_.TauCeti.IsEssential.isClosedEssential {I : TwoSidedIdeal A}
+    (hI : IsEssential I) : I.IsClosedEssential :=
+  isClosedEssential_def.mpr fun J _ => isEssential_iff_forall_inf_ne_bot.mp hI J
 
 @[simp]
 theorem isClosedEssential_top : (⊤ : TwoSidedIdeal A).IsClosedEssential :=
@@ -70,7 +76,7 @@ theorem IsClosedEssential.inf_of_isClosed {I J : TwoSidedIdeal A}
 theorem isClosedEssential_bot_iff : (⊥ : TwoSidedIdeal A).IsClosedEssential ↔ Subsingleton A :=
   ⟨fun h => subsingleton_iff.mp <|
       subsingleton_iff_bot_eq_top.mp (isClosedEssential_iff.mp h ⊤ isClosed_top (by simp)).symm,
-   fun h => (isEssential_bot_iff.mpr h).isClosedEssential⟩
+   fun h => (isEssential_bot_iff.mpr (subsingleton_iff.mpr h)).isClosedEssential⟩
 
 theorem not_isClosedEssential_bot [Nontrivial A] : ¬ (⊥ : TwoSidedIdeal A).IsClosedEssential := by
   rw [isClosedEssential_bot_iff]
@@ -140,7 +146,7 @@ among closed two-sided ideals and algebraic essentiality coincide for arbitrary 
 theorem isClosedEssential_iff_isEssential
     [SeparatelyContinuousMul A] [T1Space A] [StarRing A] [IsProperStar A]
     {I : TwoSidedIdeal A} :
-    I.IsClosedEssential ↔ I.IsEssential := by
+    I.IsClosedEssential ↔ IsEssential I := by
   rw [isClosedEssential_iff_annihilator_eq_bot, annihilator_eq_bot_iff_isEssential]
 
 /-- In a `T₁` topological proper star ring, a two-sided ideal is essential exactly when it meets
@@ -148,7 +154,7 @@ every nonzero closed two-sided ideal. -/
 theorem isEssential_iff_forall_isClosed
     [SeparatelyContinuousMul A] [T1Space A] [StarRing A] [IsProperStar A]
     {I : TwoSidedIdeal A} :
-    I.IsEssential ↔ ∀ J : TwoSidedIdeal A, IsClosed (J : Set A) → Disjoint I J → J = ⊥ := by
+    IsEssential I ↔ ∀ J : TwoSidedIdeal A, IsClosed (J : Set A) → Disjoint I J → J = ⊥ := by
   rw [← isClosedEssential_iff_isEssential, isClosedEssential_iff]
   simp only [disjoint_iff]
 
@@ -178,7 +184,7 @@ theorem isClosedEssential_topologicalClosure_iff
 theorem isEssential_topologicalClosure_iff
     [IsTopologicalAddGroup A] [SeparatelyContinuousMul A] [T1Space A] [StarRing A]
     [IsProperStar A] {I : TwoSidedIdeal A} :
-    I.topologicalClosure.IsEssential ↔ I.IsEssential := by
+    IsEssential I.topologicalClosure ↔ IsEssential I := by
   rw [← isClosedEssential_iff_isEssential, ← isClosedEssential_iff_isEssential,
     isClosedEssential_topologicalClosure_iff]
 

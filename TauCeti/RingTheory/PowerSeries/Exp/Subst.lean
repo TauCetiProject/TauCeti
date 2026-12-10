@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 
+import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The functional equation of the exponential for substituted series
@@ -23,6 +29,19 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 ## Main declarations
 
 * `PowerSeries.subst_exp_add`: `exp (a + b) = exp a * exp b`.
+* `TauCeti.subst_exp_sum` and `TauCeti.subst_exp_nsmul`: finite sums and natural multiples of
+  substitutable exponents. The power law uses Mathlib's `PowerSeries.exp_pow_eq_rescale_exp`.
+* `MvPowerSeries.rescale_mul_prod_pow_eq_mul_subst_exp`: rescaled factorizations multiply by
+  summing the substitutable exponents with their multiplicities.
+* `PowerSeries.rescale_subst_eq_mul_subst_exp_of_rescale_eq`: pull a rescaled factorization with
+  a substitutable exponent back along a linear series, using
+  `PowerSeries.subst_rescale_of_degree_eq_one`.
+* `PowerSeries.constantCoeff_subst_exp`: `exp g` has constant coefficient one when `g` has none.
+* `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
+  chain rule `(exp g)′ = g′ exp g`, and its converse: a series `f` with constant coefficient one
+  and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
+  `ℚ`-algebra `A`, which need not itself carry a `ℚ`-algebra structure; this is how the
+  exponential formulas for generating functions over a ring of symmetric functions are stated.
 
 ## Provenance
 
@@ -61,5 +80,131 @@ theorem subst_exp_add {a b : MvPowerSeries σ A} (ha : HasSubst a) (hb : HasSubs
     MvPowerSeries.subst_comp_subst_apply (HasSubst.of_constantCoeff_zero hF).const hab _
   simpa [MvPowerSeries.subst_add hab, MvPowerSeries.subst_mul hab, h_comm,
     MvPowerSeries.subst_X hab] using congrArg (MvPowerSeries.subst ![a, b]) h_univ
+
+end PowerSeries
+
+namespace TauCeti
+
+open PowerSeries
+
+variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- The exponential of a finite sum of substitutable series is the product of their
+exponentials. -/
+theorem subst_exp_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ A}
+    (hf : ∀ i ∈ s, HasSubst (f i)) :
+    (exp A).subst (∑ i ∈ s, f i) = ∏ i ∈ s, (exp A).subst (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp [subst_zero_eq_C_constantCoeff]
+  | @insert i s hi ih =>
+    have hfi := hf i (Finset.mem_insert_self i s)
+    have hfs j (hj : j ∈ s) := hf j (Finset.mem_insert_of_mem hj)
+    have hsum : HasSubst (∑ j ∈ s, f j) := (HasSubst.ideal (S := A)).sum_mem hfs
+    rw [Finset.sum_insert hi, Finset.prod_insert hi, subst_exp_add hfi hsum, ih hfs]
+
+/-- The exponential of a natural multiple of a substitutable series is the corresponding
+power of its exponential. -/
+theorem subst_exp_nsmul {E : MvPowerSeries σ A} (hE : HasSubst E) (n : ℕ) :
+    (exp A).subst (n • E) = ((exp A).subst E) ^ n := by
+  symm
+  calc
+    ((exp A).subst E) ^ n = ((exp A ^ n).subst E) := (subst_pow hE _ n).symm
+    _ = ((exp A).rescale (n : A)).subst E :=
+      congrArg (subst E) (exp_pow_eq_rescale_exp n)
+    _ = (exp A).subst (n • E) := by
+      rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' (n : A)) hE, subst_smul hE]
+      simp only [subst_X hE, Nat.cast_smul_eq_nsmul]
+
+end TauCeti
+
+namespace MvPowerSeries
+
+open PowerSeries (exp)
+
+variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
+powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The
+additional multiplier `H` contributes its rescaling to the prefactor. -/
+theorem rescale_mul_prod_pow_eq_mul_subst_exp (H : MvPowerSeries σ A)
+    {ι : Type*} {s : Finset ι} {m : ι → ℕ} {a : σ → A} {F W E : ι → MvPowerSeries σ A}
+    (hE : ∀ i ∈ s, PowerSeries.HasSubst (E i))
+    (hF : ∀ i ∈ s, (F i).rescale a = W i * (exp A).subst (E i)) :
+    (H * ∏ i ∈ s, F i ^ m i).rescale a =
+      (H.rescale a * ∏ i ∈ s, W i ^ m i) * (exp A).subst (∑ i ∈ s, m i • E i) := by
+  have hsum : (exp A).subst (∑ i ∈ s, m i • E i) =
+      ∏ i ∈ s, ((exp A).subst (E i)) ^ m i := by
+    rw [TauCeti.subst_exp_sum]
+    · exact Finset.prod_congr rfl fun i hi ↦ TauCeti.subst_exp_nsmul (hE i hi) (m i)
+    · intro i hi
+      rw [← Nat.cast_smul_eq_nsmul A]
+      exact (hE i hi).smul' _
+  calc
+    (H * ∏ i ∈ s, F i ^ m i).rescale a =
+        H.rescale a * ∏ i ∈ s, ((F i).rescale a) ^ m i := by
+      simp only [map_mul, map_prod, map_pow]
+    _ = H.rescale a * ∏ i ∈ s, W i ^ m i * ((exp A).subst (E i)) ^ m i := by
+      exact congrArg (H.rescale a * ·) (Finset.prod_congr rfl fun i hi ↦ by
+        simp only [hF i hi, mul_pow])
+    _ = _ := by simp only [Finset.prod_mul_distrib, hsum, mul_assoc]
+
+end MvPowerSeries
+
+namespace PowerSeries
+
+variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- Substituting a degree-one series into a rescaled factorization with substitutable
+exponent `E` pulls back both the prefactor and the exponent. -/
+theorem rescale_subst_eq_mul_subst_exp_of_rescale_eq (F : PowerSeries A)
+    {W E : PowerSeries A} {a : A} {L : MvPowerSeries σ A}
+    (hL : ∀ d ∈ Function.support L, d.degree = 1) (hE : HasSubst E)
+    (hF : F.rescale a = W * (exp A).subst E) :
+    (F.subst L).rescale (Function.const σ a) =
+      W.subst L * (exp A).subst (E.subst L) := by
+  have hLs : HasSubst L := .of_constantCoeff_zero
+    (L.constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL d hd])
+  rw [← subst_rescale_of_degree_eq_one a L hL, hF, subst_mul hLs, subst_comp_subst_apply hE hLs]
+
+/-! ### The exponential as the solution of `f′ = g′ f` -/
+
+section Derivative
+
+variable {S : Type*} [CommRing S] [Algebra A S]
+
+/-- The exponential of a power series without constant term has constant coefficient one. The
+coefficients lie in any algebra `S` over the `ℚ`-algebra `A`. -/
+@[simp]
+theorem constantCoeff_subst_exp {g : S⟦X⟧} (hg : constantCoeff g = 0) :
+    constantCoeff ((exp A).subst g) = 1 := by
+  rw [constantCoeff_subst_of_constantCoeff_zero' hg, constantCoeff_exp, map_one]
+
+/-- **The chain rule for the exponential**: `(exp g)′ = g′ exp g` for a substitutable series `g`
+with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
+theorem derivative_subst_exp {g : S⟦X⟧} (hg : HasSubst g) :
+    d⁄dX ((exp A).subst g) = d⁄dX g * (exp A).subst g := by
+  have h : (exp A).subst g = (map (algebraMap A S) (exp A)).subst g := by
+    rw [← coe_substAlgHom hg]
+    -- `PowerSeries.substAlgHom hg` is by definition `MvPowerSeries.substAlgHom hg.const`, and
+    -- `PowerSeries.subst` and `PowerSeries.map` unfold to their `MvPowerSeries` counterparts,
+    -- so the multivariate interchange of substitution and coefficient map closes the goal
+    exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const (exp A)
+  rw [h, derivative_subst hg, derivative_map, derivative_exp, mul_comm]
+
+/-- **The exponential is the solution of `f′ = g′ f`**: a power series `f` with constant
+coefficient one whose derivative is `g′ f`, for a series `g` without constant term, is `exp g`.
+The coefficients lie in any algebra `S` over the `ℚ`-algebra `A`. -/
+theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g = 0)
+    (hf : constantCoeff f = 1) (h : d⁄dX f = d⁄dX g * f) : f = (exp A).subst g := by
+  let : Module ℚ S := Module.compHom S (algebraMap ℚ A)
+  have : HasUniqueDiv S := .of_module_rat S
+  have hsub : HasSubst g := HasSubst.of_constantCoeff_zero' hg
+  refine eq_of_mul_derivative_eq_mul (u := 1) (w := d⁄dX g) (by rw [map_one]; exact one_mem _)
+    (by rw [hf, constantCoeff_subst_exp hg]) (by rw [one_mul, h])
+    (by rw [one_mul, derivative_subst_exp hsub])
+
+end Derivative
 
 end PowerSeries

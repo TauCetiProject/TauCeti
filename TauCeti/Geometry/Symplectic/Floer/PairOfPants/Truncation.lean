@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
 import TauCeti.MeasureTheory.Integral.Circle.Integral
@@ -61,6 +62,11 @@ end loops can be glued.
   `u` composed with the output chart
   (`TauCeti.Floer.setIntegral_truncation_eq_rectangleIntegral`): the pieces meet only along circles,
   which are null sets.
+* **Inside a circle of one end.** For an end `p` and a height `c ≥ 0`, the points of `S` at height
+  at most `c` on `p` are the core `S₀`, the annulus of `p` between the heights `0` and `c`, and the
+  parts of the two other ends beyond the height `0`
+  (`TauCeti.Floer.inter_fst_positiveEndCoord_le_eq`), and integrals over them split accordingly
+  (`TauCeti.Floer.setIntegral_inter_fst_positiveEndCoord_le`).
 
 ## References
 
@@ -74,6 +80,8 @@ end loops can be glued.
 public section
 
 open Set Real Function MeasureTheory Manifold TauCeti.ThricePuncturedSphere
+open TauCeti.ThricePuncturedSphere.Puncture
+  (endRadius endRadius_def endRadius_pos endRadius_le_endRadius_iff)
 open scoped Interval
 
 namespace TauCeti.Floer
@@ -84,27 +92,14 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
 
 /-! ### The annuli of the ends -/
 
-/-- The radius `‖b_q‖ exp (-2π x)` of the circle of the end `q` at the height `x`, about the
-center of the end. -/
-private noncomputable def endRadius (q : Puncture) (x : ℝ) : ℝ :=
-  ‖q.endScale‖ * Real.exp (-(2 * π * x))
-
-private theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < endRadius q x :=
-  mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
-
 /-- The circle of the output end at the height `0` is the output circle `‖w‖ = 2`. -/
-private theorem endRadius_inf_zero : endRadius .inf 0 = 2 := by simp [endRadius]
-
-private theorem endRadius_le_endRadius_iff (q : Puncture) {x y : ℝ} :
-    endRadius q x ≤ endRadius q y ↔ y ≤ x := by
-  rw [endRadius, endRadius, mul_le_mul_iff_right₀ (norm_pos_iff.2 q.endScale_ne_zero),
-    Real.exp_le_exp, neg_le_neg_iff, mul_le_mul_iff_right₀ Real.two_pi_pos]
+private theorem endRadius_inf_zero : endRadius .inf 0 = 2 := by simp
 
 /-- Every positive radius is the radius of the circle of the end at some height. -/
 private theorem endRadius_neg_log_div (q : Puncture) {r : ℝ} (hr : 0 < r) :
     endRadius q (-Real.log (r / ‖q.endScale‖) / (2 * π)) = r := by
   have hb := norm_pos_iff.2 q.endScale_ne_zero
-  rw [endRadius, mul_div_cancel₀ _ Real.two_pi_pos.ne', neg_neg,
+  rw [endRadius_def, mul_div_cancel₀ _ Real.two_pi_pos.ne', neg_neg,
     Real.exp_log (div_pos hr hb), mul_div_cancel₀ _ hb.ne']
 
 private theorem hasDerivAt_endRadius (q : Puncture) (x : ℝ) :
@@ -112,8 +107,8 @@ private theorem hasDerivAt_endRadius (q : Puncture) (x : ℝ) :
   have h := ((hasDerivAt_id x).const_mul (-(2 * π))).exp.const_mul ‖q.endScale‖
   convert h using 1
   · funext y
-    simp [endRadius, neg_mul]
-  · simp only [endRadius, id, mul_one, neg_mul]
+    simp [endRadius_def, neg_mul]
+  · simp only [endRadius_def, id, mul_one, neg_mul]
     ring
 
 /-- In complex coordinates the end chart runs clockwise around the circle of radius
@@ -122,7 +117,7 @@ private theorem equivRealProdCLM_symm_endChart_mk (q : Puncture) (x t : ℝ) :
     Complex.equivRealProdCLM.symm (endChart q (x, t)) =
       circleMap q.endCenter (endRadius q x) (Complex.arg q.endScale - 2 * π * t) := by
   rw [equivRealProdCLM_symm_endChart, Complex.equivRealProdCLM_symm_apply,
-    Puncture.cylindricalEndLift_ofReal_add_ofReal_mul_I, endRadius]
+    Puncture.cylindricalEndLift_ofReal_add_ofReal_mul_I, endRadius_def]
 
 /-- The Jacobian determinant of the end chart at the height `x` is `4π² endRadius q x ²`. -/
 private theorem det_fderiv_endChart_eq_endRadius (q : Puncture) (z : ℝ × ℝ) :
@@ -206,7 +201,7 @@ private theorem continuousOn_intervalIntegral_circleMap {f : ℝ × ℝ → F}
   refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
     (f := fun (r : K) θ ↦ f (Complex.equivRealProdCLM (circleMap c r θ))) ?_ (-π) π
   exact hf.comp_continuous (Complex.equivRealProdCLM.continuous.comp
-    ((continuous_circleMap_uncurry c).comp (continuous_subtypeVal.prodMap continuous_id)))
+    ((Real.circleMap.continuous (c := c)).comp (continuous_subtypeVal.prodMap continuous_id)))
     fun p ↦ hK p.1 p.1.property p.2
 
 /-- The derivative `-2π endRadius q (σ x) σ' (x)` of the radius along a `C¹` reparametrization
@@ -215,7 +210,7 @@ private theorem continuous_mul_endRadius_mul_deriv (q : Puncture) {σ : ℝ → 
     (hσ : ContDiff ℝ 1 σ) : Continuous fun x ↦ -(2 * π) * endRadius q (σ x) * deriv σ x := by
   have := hσ.continuous_deriv le_rfl
   have := hσ.continuous
-  unfold endRadius
+  simp only [endRadius_def]
   fun_prop
 
 /-- **The integral along a reparametrized end chart, in the radius.** Let `u` be `C¹` on `S` and
@@ -314,7 +309,7 @@ theorem rectangleIntegral_comp_endChart_eq_setIntegral_annulus {φ : RoughForm I
   have h := rectangleIntegral_comp_endChart_prodMap hφ hu q (σ := id) contDiff_id
     fun x hx ↦ endSign_mul_nonneg_of_mem_uIcc ha hb hx
   rw [Prod.map_id, Function.comp_id, id, id] at h
-  rw [h, ← endRadius, ← endRadius, integral_annulus_eq_intervalIntegral hφ hu
+  rw [h, ← endRadius_def, ← endRadius_def, integral_annulus_eq_intervalIntegral hφ hu
     (endRadius_pos q b).le ((endRadius_le_endRadius_iff q).2 hab) fun r hr θ ↦
       equivRealProdCLM_circleMap_mem_of_mem_Icc ha hb (by rwa [max_eq_right hab,
         min_eq_left hab]) θ]
@@ -568,13 +563,13 @@ private theorem rectangleIntegral_comp_outputAnnulus {φ : RoughForm I M F 2}
   have hσ : ContDiff ℝ 1 fun s ↦ -(R * Real.smoothTransition s) :=
     (contDiff_const.mul Real.smoothTransition.contDiff).neg
   have hrad (x : ℝ) : endRadius .inf x = 2 * Real.exp (-(2 * π * x)) := by
-    simp [endRadius]
+    simp [endRadius_def]
   have h₁ : endRadius .inf (-R) = 2 * Real.exp (2 * π * R) := by
     rw [hrad, mul_neg, neg_neg]
   have hset : {w : ℂ | 2 ≤ ‖w‖ ∧ ‖w‖ ≤ 2 * Real.exp (2 * π * R)} =
       {w | endRadius .inf 0 ≤ ‖w - Puncture.inf.endCenter‖ ∧
         ‖w - Puncture.inf.endCenter‖ ≤ endRadius .inf (-R)} := by
-    simp [endRadius_inf_zero, h₁]
+    simp [h₁]
   have hR₀ : endRadius .inf 0 ≤ endRadius .inf (-R) :=
     (endRadius_le_endRadius_iff _).2 (by linarith)
   rw [outputAnnulus_eq_comp,
@@ -788,5 +783,85 @@ theorem setIntegral_truncation_eq_rectangleIntegral {φ : RoughForm I M F 2}
     Complex.equivRealProdCLM.continuous.continuousOn fun w hw ↦ ?_
   rw [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_apply]
   exact truncation_subset R hw
+
+/-! ### The pair of pants inside a circle of one end -/
+
+/-- The points of `S` at height at most `c ≥ 0` on the end `p` are the core `S₀`, the annulus of
+`p` between the heights `0` and `c`, and the parts of the two other ends beyond the height `0`. -/
+theorem inter_fst_positiveEndCoord_le_eq {p p₁ p₂ : Puncture} (h₁ : p₁ ≠ p) (h₂ : p₂ ≠ p)
+    (h₁₂ : p₁ ≠ p₂) {c : ℝ} (hc : 0 ≤ c) :
+    thricePuncturedSphereReal ∩ {z | (positiveEndCoord p z).1 ≤ c} =
+      ((Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ∪
+        (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1})) ∪
+        (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1})) ∪
+        (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₂ z).1}) := by
+  have hall (x : Puncture) : x = p ∨ x = p₁ ∨ x = p₂ := by
+    cases x <;> cases p <;> cases p₁ <;> cases p₂ <;> simp_all
+  ext z
+  simp only [mem_inter_iff, mem_union, mem_preimage_truncation_iff, mem_ofPred_eq]
+  constructor
+  · rintro ⟨hz, hzc⟩
+    by_cases hp : 0 < (positiveEndCoord p z).1
+    · refine .inl (.inl (.inr ⟨⟨hz, fun x ↦ ?_⟩, hp⟩))
+      rcases eq_or_ne x p with rfl | hx
+      · exact hzc
+      · exact (fst_positiveEndCoord_nonpos_of_ne hx.symm hp).trans hc
+    by_cases hp₁ : 0 < (positiveEndCoord p₁ z).1
+    · exact .inl (.inr ⟨hz, hp₁⟩)
+    by_cases hp₂ : 0 < (positiveEndCoord p₂ z).1
+    · exact .inr ⟨hz, hp₂⟩
+    refine .inl (.inl (.inl ⟨hz, fun x ↦ ?_⟩))
+    rcases hall x with rfl | rfl | rfl <;> exact not_lt.1 ‹_›
+  · rintro (((⟨hz, h⟩ | ⟨⟨hz, h⟩, -⟩) | ⟨hz, h⟩) | ⟨hz, h⟩)
+    · exact ⟨hz, (h p).trans hc⟩
+    · exact ⟨hz, h p⟩
+    · exact ⟨hz, (fst_positiveEndCoord_nonpos_of_ne h₁ h).trans hc⟩
+    · exact ⟨hz, (fst_positiveEndCoord_nonpos_of_ne h₂ h).trans hc⟩
+
+/-- **The part of a pair of pants inside a circle of one end, as core, annulus and two ends.** For
+an end `p` and a height `c ≥ 0`, the integral over the points of `S` at height at most `c` on the
+end `p` is the sum of the integrals over the core `S₀`, over the annulus of `p` between the heights
+`0` and `c`, and over the parts of the two other ends beyond the height `0`, which are pairwise
+disjoint. -/
+theorem setIntegral_inter_fst_positiveEndCoord_le {f : ℝ × ℝ → F}
+    {p p₁ p₂ : Puncture} (h₁ : p₁ ≠ p) (h₂ : p₂ ≠ p) (h₁₂ : p₁ ≠ p₂) {c : ℝ} (hc : 0 ≤ c)
+    (hf : IntegrableOn f (thricePuncturedSphereReal ∩ {z | (positiveEndCoord p z).1 ≤ c})) :
+    ∫ z in thricePuncturedSphereReal ∩ {z | (positiveEndCoord p z).1 ≤ c}, f z =
+      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0, f z) +
+        (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩
+          {z | 0 < (positiveEndCoord p z).1}, f z) +
+        (∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1}, f z) +
+        ∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₂ z).1}, f z := by
+  have hmeas (x : Puncture) : MeasurableSet {z : ℝ × ℝ | 0 < (positiveEndCoord x z).1} :=
+    measurableSet_lt measurable_const (measurable_positiveEndCoord x).fst
+  have hS := isOpen_thricePuncturedSphereReal.measurableSet
+  have d₀₁ : Disjoint (Complex.equivRealProdCLM.symm ⁻¹' truncation 0)
+      (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1}) :=
+    disjoint_left.2 fun z hz₀ hz₁ ↦ (not_lt.2 ((mem_preimage_truncation_iff.1 hz₀).2 p)) hz₁.2
+  have d₁₂ : Disjoint (Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ∪
+      (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1}))
+      (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1}) :=
+    disjoint_left.2 fun z hz hz₂ ↦ by
+      rcases hz with hz | hz
+      · exact (not_lt.2 ((mem_preimage_truncation_iff.1 hz).2 p₁)) hz₂.2
+      · exact (not_lt.2 (fst_positiveEndCoord_nonpos_of_ne h₁.symm hz.2)) hz₂.2
+  have d₂₃ : Disjoint ((Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ∪
+      (Complex.equivRealProdCLM.symm ⁻¹' truncation c ∩ {z | 0 < (positiveEndCoord p z).1})) ∪
+      (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₁ z).1}))
+      (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord p₂ z).1}) :=
+    disjoint_left.2 fun z hz hz₃ ↦ by
+      rcases hz with (hz | hz) | hz
+      · exact (not_lt.2 ((mem_preimage_truncation_iff.1 hz).2 p₂)) hz₃.2
+      · exact (not_lt.2 (fst_positiveEndCoord_nonpos_of_ne h₂.symm hz.2)) hz₃.2
+      · exact (not_lt.2 (fst_positiveEndCoord_nonpos_of_ne h₁₂ hz.2)) hz₃.2
+  rw [inter_fst_positiveEndCoord_le_eq h₁ h₂ h₁₂ hc] at hf ⊢
+  rw [setIntegral_union d₂₃ (hS.inter (hmeas p₂)) (hf.mono_set subset_union_left)
+      (hf.mono_set subset_union_right),
+    setIntegral_union d₁₂ (hS.inter (hmeas p₁))
+      (hf.mono_set (subset_union_left.trans subset_union_left))
+      (hf.mono_set (subset_union_right.trans subset_union_left)),
+    setIntegral_union d₀₁ ((measurableSet_preimage_truncation c).inter (hmeas p))
+      (hf.mono_set (subset_union_left.trans (subset_union_left.trans subset_union_left)))
+      (hf.mono_set (subset_union_right.trans (subset_union_left.trans subset_union_left)))]
 
 end TauCeti.Floer

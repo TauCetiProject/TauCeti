@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -44,9 +45,14 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   rearrangement invariance and power rescaling.
 * `TauCeti.eLorentzNorm_indicator_const`: explicit formula for `‖c 1_A‖_{p, q}`.
 * `TauCeti.eLorentzNorm_top_eq_iSup_Ioi`, `TauCeti.eLorentzNorm_top_eq_iSup_mul_measure_rpow`,
-  `TauCeti.measure_gt_le_eLorentzNorm_top_div_rpow`: weak-`L^p` formulas and Chebyshev's bound.
+  `TauCeti.measure_gt_le_eLorentzNorm_top_div_rpow`,
+  `TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`: weak-`L^p` formulas and
+  Chebyshev's bound, also at a real height with a real exponent.
+* `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`: conversely, a bound on
+  `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
+* `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
   `MeasureTheory.MemLp.decreasingRearrangement_lt_top`,
   `MeasureTheory.MemLp.tendsto_decreasingRearrangement_atTop_nhds_zero`: size of the decreasing
@@ -332,6 +338,51 @@ theorem measure_gt_le_eLorentzNorm_top_div_rpow (hp0 : p ≠ 0) (hptop : p ≠ �
   exact (ENNReal.rpow_le_rpow hdiv hp.le).trans' <| by
     rw [← ENNReal.rpow_mul, ENNReal.toReal_inv, inv_mul_cancel₀ hp.ne', ENNReal.rpow_one]
 
+/-- **Chebyshev's inequality for weak `L^r` at a real height.** For real `r > 0` and `t > 0`,
+`μ {‖f‖ > t} ≤ t ^ (-r) ‖f‖_{r, ∞} ^ r`. No measurability hypothesis on `f` is needed. -/
+theorem measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top {r : ℝ} (hr : 0 < r) {t : ℝ}
+    (ht : 0 < t) :
+    μ {y | ENNReal.ofReal t < ‖f y‖ₑ} ≤
+      ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
+  have hinv : (ENNReal.ofReal t)⁻¹ ^ r = ENNReal.ofReal (t ^ (-r)) := by
+    rw [← ENNReal.ofReal_inv_of_pos ht, ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ht.le) hr.le,
+      Real.inv_rpow ht.le, Real.rpow_neg ht.le]
+  calc μ {y | ENNReal.ofReal t < ‖f y‖ₑ}
+      ≤ (eLorentzNorm f (ENNReal.ofReal r) ∞ μ / ENNReal.ofReal t) ^ r := by
+        have h := measure_gt_le_eLorentzNorm_top_div_rpow (μ := μ) (f := f)
+          (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top (ENNReal.ofReal_pos.2 ht).ne'
+          ENNReal.ofReal_ne_top
+        rwa [ENNReal.toReal_ofReal hr.le] at h
+    _ = (ENNReal.ofReal t)⁻¹ ^ r * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
+        rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hr.le, mul_comm]
+    _ = ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by rw [hinv]
+
+/-- **Weak `L^r` from the distribution function.** For real `r > 0` and an a.e. strongly
+measurable `f`, if `t ^ r μ {‖f‖ > t} ≤ K` at every height `t > 0`, then `‖f‖_{r, ∞} ^ r ≤ K`.
+This is the converse of Chebyshev's inequality
+`TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`. -/
+theorem eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le {r : ℝ} (hr : 0 < r) {K : ℝ≥0∞}
+    (hf : AEStronglyMeasurable f μ)
+    (h : ∀ t : ℝ, 0 < t → ENNReal.ofReal t ^ r * μ {y | ENNReal.ofReal t < ‖f y‖ₑ} ≤ K) :
+    eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r ≤ K := by
+  rw [← ENNReal.le_rpow_inv_iff hr, eLorentzNorm_top_eq_iSup_mul_measure_rpow hf
+    (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, ENNReal.toReal_inv,
+    ENNReal.toReal_ofReal hr.le]
+  refine iSup_le fun c => ?_
+  induction c using ENNReal.cases_top_zero_ofReal with
+  | top =>
+    have hempty : {y | ∞ < ‖f y‖ₑ} = ∅ :=
+      eq_empty_of_forall_notMem fun y hy => not_top_lt (mem_ofPred.1 hy)
+    rw [hempty, measure_empty, ENNReal.zero_rpow_of_pos (inv_pos.2 hr), mul_zero]
+    exact zero_le
+  | zero =>
+    rw [zero_mul]
+    exact zero_le
+  | ofReal t ht =>
+    rw [ENNReal.le_rpow_inv_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
+      inv_mul_cancel₀ hr.ne', ENNReal.rpow_one]
+    exact h t ht
+
 /-! ### Scalar multiplication in `ℝ≥0∞`, indicators, and secondary-exponent embeddings -/
 
 /-- Multiplication by a constant in `ℝ≥0∞` commutes with the Lorentz gauge of an a.e. measurable
@@ -504,6 +555,13 @@ theorem MemLorentz.mono_exponent (hp0 : p ≠ 0) (hptop : p ≠ ∞) {q₀ q₁ 
     MemLorentz f p q₁ μ :=
   (eLorentzNorm_le_of_exponent_le hp0 hptop hq₀ hq).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+
+/-- **`Lᵖ` embeds into weak `Lᵖ`.** For `0 < p < ∞` (`p ≠ 0`, `p ≠ ∞`), a function in `Lᵖ(μ)`
+lies in `L^{p, ∞}(μ)`. -/
+theorem _root_.MeasureTheory.MemLp.memLorentz_top {ε' : Type*} [TopologicalSpace ε']
+    [ContinuousENorm ε'] {f : α → ε'} (hf : MemLp f p μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    MemLorentz f p ∞ μ :=
+  (memLorentz_self.2 hf).mono_exponent hp0 hptop hp0 le_top
 
 end Defs
 

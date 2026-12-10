@@ -73,6 +73,11 @@ nonzero form `Q`, which for the standard form on `ℝⁿ` means `n ≥ 1`
   along `[s, z] ↦ (v ↦ s v s⁻¹)`.
 * `TauCeti.SpinCStructure.toFrame_smul_ofCircle`: the central circle of `Spinᶜ(n)` acts trivially
   on frames.
+* `TauCeti.SpinCStructure.toFrame_op_ofSpin_smul`: the frame map of a `Spinᶜ` structure is
+  equivariant for `Spin(n) ⊆ Spinᶜ(n)` and its rotations of orthonormal frames.
+* `TauCeti.SpinStructure.det_spinToSpecialOrthogonal_pos`,
+  `TauCeti.SpinCStructure.det_toSpecialOrthogonal_pos`: `Spin(n)` and `Spinᶜ(n)` act on frames by
+  transformations of positive determinant.
 
 ## References
 
@@ -132,6 +137,12 @@ theorem SpinStructure.toFrame_smul_spinVectorAction (s : SpinStructure F E n) (x
         ((s.toFrame ⟨x, p⟩).frame (WithLp.toLp 2 (spinVectorAction _ g v))) := by
   simpa using s.toFrame_smul x p g v
 
+/-- `Spin(n)` acts on frames through `SO(n)`, by transformations of positive determinant. -/
+theorem SpinStructure.det_spinToSpecialOrthogonal_pos (g : realCliffordSpinGroupZero n) :
+    0 < (LinearEquiv.det ((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
+      (spinToSpecialOrthogonal (realCliffordForm n 0)) g) : ℝ) := by
+  simp [QuadraticMap.det_coe_specialOrthogonalGroup]
+
 namespace SpinCStructure
 
 variable [NeZero n]
@@ -155,6 +166,29 @@ frame of `p`. -/
 theorem toFrame_smul_ofCircle (s : SpinCStructure F E n) (x : X) (p : s.P x) (z : Circle) :
     s.toFrame ⟨x, op (spinCGroup.ofCircle _ hQ z) • p⟩ = s.toFrame ⟨x, p⟩ :=
   s.toFrame_smul_of_map_eq_one (by simp) x p
+
+/-- The frame map of a `Spinᶜ` structure is equivariant for the right action of `Spin(n)`, through
+`s ↦ [s, 1]`, on `P` and the right action of `SO(n)` on orthonormal frames, via
+`TauCeti.CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal`. -/
+theorem toFrame_op_ofSpin_smul (s : SpinCStructure F E n) (g : realCliffordSpinGroupZero n)
+    (p : TotalSpace (spinCGroup (realCliffordForm n 0) hQ) s.P) :
+    s.toFrame (op (spinCGroup.ofSpin _ hQ g) • p) =
+      op ((CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal n g :
+          specialOrthogonalGroup (EuclideanSpace ℝ (Fin n))) :
+        unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) • s.toFrame p := by
+  obtain ⟨x, p⟩ := p
+  refine OrthonormalFrameBundle.ext_totalSpaceMk fun v ↦ ?_
+  rw [TotalSpace.smul_mk, spinCGroup.ofSpin_apply, s.toFrame_smul_mk,
+    OrthonormalFrameBundle.frame_smul_apply, unop_op,
+    CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal_apply_apply, WithLp.ofLp_toLp]
+  -- The two sides differ only in the base point, and acting on a frame keeps its base point.
+  rfl
+
+/-- `Spinᶜ(n)` acts on frames through `SO(n)`, by transformations of positive determinant. -/
+theorem det_toSpecialOrthogonal_pos (g : spinCGroup (realCliffordForm n 0) hQ) :
+    0 < (LinearEquiv.det ((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
+      (spinCGroup.toSpecialOrthogonal (realCliffordForm n 0) hQ) g) : ℝ) := by
+  simp [QuadraticMap.det_coe_specialOrthogonalGroup]
 
 end SpinCStructure
 

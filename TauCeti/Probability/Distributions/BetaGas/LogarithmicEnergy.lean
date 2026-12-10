@@ -13,9 +13,12 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -179,8 +182,7 @@ theorem coe_two_mul_le_logarithmicEnergyKernel {V : ℝ → ℝ} {b : ℝ}
 theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ} {c : ℝ}
     (hc : 2 < c) (hV : ∀ᶠ x in cocompact ℝ, c ≤ V x / Real.log |x|) :
     Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop := by
-  have habs : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop := by
-    exact (tendsto_norm_cocompact_atTop (E := ℝ)).congr Real.norm_eq_abs
+  have habs := tendsto_abs_cocompact_atTop
   have hcoeff : 0 < c / 2 - 1 := by linarith
   have hlead := (Real.tendsto_log_atTop.comp habs).atTop_mul_const hcoeff
   have herr : Tendsto (fun x : ℝ ↦ -(Real.log (|x| + 1) - Real.log |x|))
@@ -188,9 +190,8 @@ theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ
     simpa only [Function.comp_def, neg_zero] using
       ((Real.tendsto_log_comp_add_sub_log 1).comp habs).neg
   refine tendsto_atTop_mono' _ ?_ (hlead.atTop_add herr)
-  filter_upwards [hV, habs.eventually_ge_atTop 2] with x hx hx'
-  have hl := Real.log_pos (one_lt_two.trans_le hx')
-  have hmul := (le_div_iff₀ hl).mp hx
+  have hmul := TauCeti.eventually_mul_log_abs_le_of_eventually_le_div_log habs hV
+  filter_upwards [hmul] with x hx
   rw [logarithmicConfinement_def, add_comm (1 : ℝ) |x|]
   simp only [Function.comp_apply]
   nlinarith
@@ -198,8 +199,7 @@ theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ
 /-- The quadratic potential of the Gaussian beta gas is confining. -/
 theorem tendsto_logarithmicConfinement_sq_div_two :
     Tendsto (logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2)) (cocompact ℝ) atTop := by
-  have habs : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop := by
-    exact (tendsto_norm_cocompact_atTop (E := ℝ)).congr Real.norm_eq_abs
+  have habs := tendsto_abs_cocompact_atTop
   refine tendsto_atTop_mono' _ ?_ habs
   filter_upwards [habs.eventually_ge_atTop 8] with x hx
   have hpos : 0 < 1 + |x| := by positivity
@@ -440,14 +440,8 @@ theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : Continuous V)
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous hconf
   have hne : ∀ᵐ z ∂(μ₀.prod μ₀).toMeasure, z.1 ≠ z.2 := by
     rw [ProbabilityMeasure.toMeasure_prod]
-    have hm : MeasurableSet {z : ℝ × ℝ | z.1 ≠ z.2} :=
-      (isClosed_eq continuous_fst continuous_snd).measurableSet.compl
-    apply (Measure.ae_prod_iff_ae_ae hm).mpr
-    refine Eventually.of_forall fun x ↦ ?_
-    have hzero : μ₀.toMeasure {x} = 0 := by
-      exact le_antisymm ((Measure.restrict_apply_le _ _).trans_eq Real.volume_singleton) bot_le
-    have hset : {y : ℝ | x = y} = {x} := by ext y; simp [eq_comm]
-    simpa only [ae_iff, not_not, hset] using hzero
+    exact (measure_eq_zero_iff_ae_notMem.mp
+      (Measure.prod_graph_eq_zero (ν := ν) measurable_id)).mono fun _ hz h ↦ hz h.symm
   have hv : Integrable V ν := hV.continuousOn.integrableOn_compact isCompact_Icc
   have hval := logarithmicEnergy_eq_integral_sub μ₀
     (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hv

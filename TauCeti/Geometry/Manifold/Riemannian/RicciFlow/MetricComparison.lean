@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Ricci bounds and distance comparison between time slices
@@ -44,6 +46,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+
+/-- The diagonal Ricci flow equation makes the metric pairing at a fixed point and vector
+nonincreasing when the corresponding Ricci quadratic value is nonnegative. Continuity includes
+both endpoints of the convex time set. -/
+theorem antitoneOn_inner_self_of_ricci_flow {S : Set ℝ} (hS : Convex ℝ S)
+    (x : M) (v : TangentSpace I x)
+    (hcont : ContinuousOn (fun t ↦ (g t).inner x v v) S)
+    (hflow : ∀ t ∈ interior S, HasDerivWithinAt (fun s ↦ (g s).inner x v v)
+      (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+        ⟨(g t).toRiemannianMetric⟩;
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v)) S t)
+    (hRic : ∀ t ∈ interior S,
+      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g t).toRiemannianMetric⟩
+      0 ≤ (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v) :
+    AntitoneOn (fun t ↦ (g t).inner x v v) S :=
+  antitoneOn_of_hasDerivWithinAt_nonpos hS hcont
+    (fun t ht ↦ (hflow t ht).mono interior_subset)
+    (fun t ht ↦ mul_nonpos_of_nonpos_of_nonneg (by norm_num) (hRic t ht))
 
 /-- A Ricci quadratic bound at a fixed point and vector gives exponential comparison of the
 metric pairing between any two included times in a convex time set. Only the diagonal Ricci
@@ -98,6 +118,28 @@ theorem inner_self_exp_bounds_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
     simpa only [c, q, neg_mul] using h
   · simpa only [c, q, mul_comm] using hu
 
+/-- A Ricci quadratic bound at one point and vector bounds the metric pairing by the square of
+the exponential factor that compares lengths. -/
+theorem inner_self_le_exp_sq_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
+    (x : M) (v : TangentSpace I x)
+    (heq : ∀ t ∈ S,
+      HasDerivWithinAt (fun τ ↦ (g τ).inner x v v)
+        (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+          ⟨(g t).toRiemannianMetric⟩
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v)) S t)
+    (K : ℝ)
+    (hRic : ∀ t ∈ S, |(letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+          ⟨(g t).toRiemannianMetric⟩
+        (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v)| ≤ K * (g t).inner x v v)
+    {s t : ℝ} (hs : s ∈ S) (ht : t ∈ S) :
+    (g t).inner x v v ≤ Real.exp (K * |t - s|) ^ 2 * (g s).inner x v v := by
+  have he : Real.exp ((2 * K) * |t - s|) = Real.exp (K * |t - s|) ^ 2 := by
+    rw [← Real.exp_natCast_mul]
+    congr 1
+    ring
+  rw [← he]
+  exact (inner_self_exp_bounds_of_ricci_bound g hS x v heq K hRic hs ht).2
+
 /-- A global Ricci quadratic bound controls the intrinsic extended distance between two time
 slices by `exp (K * |t - s|)`. The distance is that of the native copies carrying the two metrics;
 points in distinct components and included time endpoints are allowed. -/
@@ -121,34 +163,12 @@ theorem riemannianEDist_le_exp_mul_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ
     exact (Real.exp_pos (K * |t - s|)).ne'
   have hsq (z : M) (v : TangentSpace I z) :
       (g t).inner z v v ≤ (C : ℝ) ^ 2 * (g s).inner z v v := by
-    have h := (inner_self_exp_bounds_of_ricci_bound g hS z v
-      (fun τ hτ ↦ heq τ hτ z v) K (fun τ hτ ↦ hRic τ hτ z v) hs ht).2
-    have he : Real.exp ((2 * K) * |t - s|) = Real.exp (K * |t - s|) ^ 2 := by
-      rw [← Real.exp_natCast_mul]
-      congr 1
-      ring
-    rw [he] at h
-    simpa only [C, NNReal.coe_mk] using h
-  have hn (z : WithMetric (g s)) (v : TangentSpace I z) :
-      ‖mfderiv I I (diffeomorphWithMetric (g s) (g t) 1) z v‖ ≤ C * ‖v‖ := by
-    apply (pow_le_pow_iff_left₀ (norm_nonneg _)
-      (mul_nonneg C.coe_nonneg (norm_nonneg _)) two_ne_zero).1
-    have htN : ‖mfderiv I I (diffeomorphWithMetric (g s) (g t) 1) z v‖ ^ 2 =
-        (g t).inner z.ofWithMetric v v := by
-      rw [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_apply]
-      have hd : mfderiv I I (diffeomorphWithMetric (g s) (g t) 1) z v = v :=
-        DFunLike.congr_fun (mfderiv_diffeomorphWithMetric (g t) 1 z) v
-      rw [hd, diffeomorphWithMetric_apply, ofWithMetric_toWithMetric]
-    have hsN : ‖v‖ ^ 2 = (g s).inner z.ofWithMetric v v := by
-      rw [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_apply]
-    rw [mul_pow, htN, hsN]
-    exact hsq z.ofWithMetric v
+    exact inner_self_le_exp_sq_of_ricci_bound g hS z v
+      (fun τ hτ ↦ heq τ hτ z v) K (fun τ hτ ↦ hRic τ hτ z v) hs ht
   have hcoe : (C : ℝ≥0∞) = ENNReal.ofReal (Real.exp (K * |t - s|)) :=
     ENNReal.ofReal_coe_nnreal.symm
-  simpa only [diffeomorphWithMetric_apply, ofWithMetric_toWithMetric, hcoe] using
-    (TauCeti.Manifold.riemannianEDist_le_mul
-      (diffeomorphWithMetric (g s) (g t) 1).contMDiff hC0 hn
-      (toWithMetric (g s) x) (toWithMetric (g s) y))
+  simpa only [hcoe] using
+    riemannianEDist_toWithMetric_le_mul_toWithMetric hC0 hsq x y
 
 /-- The reverse exponential estimate for intrinsic extended distance under a global Ricci
 quadratic bound. This is valid also for infinite distances. -/
@@ -165,15 +185,9 @@ theorem exp_mul_riemannianEDist_le_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ
     {s t : ℝ} (hs : s ∈ S) (ht : t ∈ S) (x y : M) :
     ENNReal.ofReal (Real.exp (-K * |t - s|)) *
         riemannianEDist I (toWithMetric (g s) x) (toWithMetric (g s) y) ≤
-      riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y) := by
-  have h := riemannianEDist_le_exp_mul_of_ricci_bound g hS heq K hRic ht hs x y
-  rw [abs_sub_comm s t] at h
-  have he : ENNReal.ofReal (Real.exp (-K * |t - s|)) *
-      ENNReal.ofReal (Real.exp (K * |t - s|)) = 1 := by
-    rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-    simp
-  have h' := mul_le_mul_right h (ENNReal.ofReal (Real.exp (-K * |t - s|)))
-  rwa [← mul_assoc, he, one_mul] at h'
+      riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) y) :=
+  WithMetric.exp_mul_riemannianEDist_le_of_le_exp_mul g K
+    (riemannianEDist_le_exp_mul_of_ricci_bound g hS heq K hRic ht hs x y)
 
 /-- Under a global Ricci quadratic bound, intrinsic extended distance is jointly continuous in
 time and both spatial endpoints, on the included convex time set. The codomain is `ℝ≥0∞` with its
@@ -192,34 +206,8 @@ theorem continuousOn_riemannianEDist_of_ricci_bound {S : Set ℝ} (hS : Convex �
     ContinuousOn (fun p : ℝ × M × M ↦
       riemannianEDist I (toWithMetric (g p.1) p.2.1) (toWithMetric (g p.1) p.2.2))
       (S ×ˢ Set.univ) := by
-  rintro ⟨s, x, y⟩ hp
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  let : PseudoEMetricSpace (WithMetric (g s)) := .ofRiemannianMetric I (WithMetric (g s))
-  have hd : Continuous (fun p : ℝ × M × M ↦
-      riemannianEDist I (toWithMetric (g s) p.2.1) (toWithMetric (g s) p.2.2)) := by
-    have hx : Continuous (fun p : ℝ × M × M ↦ toWithMetric (g s) p.2.1) :=
-      continuous_toWithMetric.comp (continuous_fst.comp continuous_snd)
-    have hy : Continuous (fun p : ℝ × M × M ↦ toWithMetric (g s) p.2.2) :=
-      continuous_toWithMetric.comp (continuous_snd.comp continuous_snd)
-    -- The chosen metric-space structure identifies edist with the intrinsic distance.
-    simpa only [IsRiemannianManifold.out (I := I)] using hx.edist hy
-  have he (k : ℝ) : Filter.Tendsto (fun p : ℝ × M × M ↦
-      ENNReal.ofReal (Real.exp (k * |p.1 - s|))) (𝓝 (s, x, y)) (𝓝 1) := by
-    have hc : Continuous (fun p : ℝ × M × M ↦
-        ENNReal.ofReal (Real.exp (k * |p.1 - s|))) :=
-      ENNReal.continuous_ofReal.comp (by fun_prop)
-    simpa using hc.tendsto (s, x, y)
-  have hlim (k : ℝ) := ENNReal.Tendsto.mul (he k) (Or.inl one_ne_zero)
-    (hd.tendsto (s, x, y)) (Or.inr ENNReal.one_ne_top)
-  simp only [one_mul] at hlim
-  apply (hlim (-K)).mono_left inf_le_left |>.squeeze' ((hlim K).mono_left inf_le_left)
-  · filter_upwards [self_mem_nhdsWithin] with p hp'
-    exact exp_mul_riemannianEDist_le_of_ricci_bound g hS heq K hRic hp.1 hp'.1
-      p.2.1 p.2.2
-  · filter_upwards [self_mem_nhdsWithin] with p hp'
-    exact riemannianEDist_le_exp_mul_of_ricci_bound g hS heq K hRic hp.1 hp'.1
-      p.2.1 p.2.2
+  exact WithMetric.continuousOn_riemannianEDist_of_le_exp_mul g K fun s hs t ht q _ ↦
+    riemannianEDist_le_exp_mul_of_ricci_bound g hS heq K hRic hs ht q.1 q.2
 
 /-- A global Ricci quadratic bound propagates completeness from one included time slice to any
 other. Both copies carry their intrinsic Riemannian extended distances. Regularity of the

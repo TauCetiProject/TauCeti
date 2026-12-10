@@ -18,8 +18,9 @@ the equivalence of categories `TopologicalSpace.Opens.mapMapIso`; this file reco
 round trips as equalities of opens, the form met when an open of `Y` is compared with the preimage
 of its preimage.
 
-For opens `V ≤ W` of `X`, an open `Q` of `W` pulled back to `V` along the inclusion and pushed
-forward to `X` lies in the image of `Q` in `X`. The inclusion of `V` into `W` is an open embedding,
+The image in `X` of an open subset of an open set `U` lies in `U`. For opens `V ≤ W` of `X`, an
+open `Q` of `W` pulled back to `V` along the inclusion and pushed forward to `X` lies in the image
+of `Q` in `X`. The inclusion of `V` into `W` is an open embedding,
 and an open subset of a Hausdorff space is Hausdorff. A compact subset of `X` lying in an open set
 `U` is the image of a compact subset of `U`. For an injective open map `f`, the point `f y` lies in
 the image of an open `V` exactly when `y` lies in `V`.
@@ -33,10 +34,14 @@ homeomorphic to `V`. The two descriptions agree, as do the resulting image opens
 * `TopologicalSpace.Opens.map_hom_obj_map_inv_obj`,
   `TopologicalSpace.Opens.map_inv_obj_map_hom_obj`: the preimage along `f.hom` of the preimage
   along `f.inv` of an open is that open, and the other way round.
+* `TopologicalSpace.Opens.isOpenEmbedding_obj_le`: the image in `X` of an open of `U` lies in
+  `U`.
 * `TopologicalSpace.Opens.functor_obj_map_homOfLE_obj_le`: for opens `V ≤ W`, the image in `X`
   of the preimage in `V` of an open of `W` lies in the image of that open.
 * `TopologicalSpace.Opens.isOpenEmbedding_toTopCat_map`: the inclusion of `V` into `W` is an open
   embedding.
+* `TopologicalSpace.Opens.isOpenMap_functor_obj_inf_compl`: for a closed `S` with trace `T` on
+  `U`, the image in `X` of an open `V ∖ T` of `U` is the image of `V` cut down to `X ∖ S`.
 * `TopologicalSpace.Opens.exists_compacts_map_inclusion'_eq`: a compact subset of `X` lying in an
   open set `U` is the image of a compact subset of `U` under its inclusion.
 * `TopologicalSpace.Opens.inclusionSites`, `TopologicalSpace.Opens.inclusionSitesCompIso`: for
@@ -79,6 +84,13 @@ theorem map_inv_obj_map_hom_obj (U : Opens Y) :
     (Opens.map f.inv).obj ((Opens.map f.hom).obj U) = U := by
   rw [← map_comp_obj, f.inv_hom_id, map_id_obj]
 
+/-- The image in `X` of an open subset of an open set `U` lies in `U`. -/
+@[simp]
+theorem isOpenEmbedding_obj_le (U : Opens X) (V : Opens ((toTopCat X).obj U)) :
+    U.isOpenEmbedding.functor.obj V ≤ U := by
+  rintro _ ⟨x, -, rfl⟩
+  exact x.property
+
 /-- For opens `V ≤ W` of `X` and an open `Q` of `W`, the image in `X` of the preimage of `Q` in `V`
 lies in the image of `Q` in `X`. -/
 theorem functor_obj_map_homOfLE_obj_le {V W : Opens X} (h : V ≤ W) (Q : Opens W) :
@@ -105,6 +117,31 @@ lemma exists_compacts_map_inclusion'_eq {U : Opens X} {K : Compacts X} (hK : (K 
   obtain ⟨K', hK'⟩ := (Compacts.range_map U.isOpenEmbedding.isInducing).ge
     (by rwa [set_range_inclusion'])
   exact ⟨K', congrArg SetLike.coe hK'⟩
+
+/-- For a closed subset `S` of `X` with trace `T = j⁻¹ S` on an open set `U`, the image in `X` of
+an open `V ∖ T` of `U` is the image of `V` cut down to `X ∖ S`. -/
+lemma isOpenMap_functor_obj_inf_compl (U : Opens X) {S : Closeds X}
+    {T : Closeds ((toTopCat X).obj U)} (hT : (T : Set ((toTopCat X).obj U)) = inclusion' U ⁻¹' S)
+    (V : Opens ((toTopCat X).obj U)) :
+    U.isOpenEmbedding.isOpenMap.functor.obj (V ⊓ T.compl) =
+      U.isOpenEmbedding.isOpenMap.functor.obj V ⊓ S.compl := by
+  ext x
+  constructor
+  · rintro ⟨y, ⟨hy, hyT⟩, rfl⟩
+    exact ⟨⟨y, hy, rfl⟩, fun hyS ↦ hyT (hT ▸ hyS)⟩
+  · rintro ⟨⟨y, hy, rfl⟩, hyS⟩
+    exact ⟨y, ⟨hy, fun hyT ↦ hyS (by rwa [hT] at hyT)⟩, rfl⟩
+
+/-- A compact subset of an open set `U` is the preimage in `U` of its image in `X`. -/
+lemma preimage_inclusion'_compacts_map (U : Opens X) (K : Compacts ((toTopCat X).obj U)) :
+    inclusion' U ⁻¹' (K.map (inclusion' U) (map_continuous _) : Set X) = K :=
+  Set.preimage_image_eq _ U.isOpenEmbedding.injective
+
+/-- The image in `X` of a compact subset of an open set `U` lies in `U`. -/
+lemma compacts_map_inclusion'_subset (U : Opens X) (K : Compacts ((toTopCat X).obj U)) :
+    (K.map (inclusion' U) (map_continuous _) : Set X) ⊆ U := by
+  rintro _ ⟨x, -, rfl⟩
+  exact x.property
 
 /-- An open subset of a Hausdorff space is Hausdorff. -/
 instance t2Space_toTopCat_obj [T2Space X] (V : Opens X) : T2Space ((toTopCat X).obj V) :=

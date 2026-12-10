@@ -11,14 +11,15 @@ public import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
 
 import Mathlib.Algebra.CharP.Subring
 import Mathlib.LinearAlgebra.SModEq.Pow
-import Mathlib.RingTheory.AdicCompletion.Functoriality
 import TauCeti.RingTheory.Huber.Pair.Complete
 import TauCeti.RingTheory.Huber.Perfect
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Away
 import TauCeti.RingTheory.Perfectoid.Integral.Map
-import TauCeti.RingTheory.WittVector.Primitive.Quotient
+import TauCeti.RingTheory.Perfectoid.Integral.Untilt
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Primitive untilts are perfectoid Tate rings with tilt `R`
@@ -28,17 +29,18 @@ Let `(R, R⁺)` be a perfect complete Hausdorff Tate Huber pair of characteristi
 constructed in `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Basic` is a perfectoid Tate ring whose
 tilt `A♭` is topologically isomorphic to `R`:
 
-* Choosing a pseudouniformiser `ϖ ∈ R⁺` with `ϖ ^ p ∣ ξ₀`, the isomorphism
-  `A⁺ ⧸ (sharp ϖ) ≃+* R⁺ ⧸ (ϖ)` and its `p`-th-power counterpart show that relative Frobenius
-  `A₀ ⧸ (π) → A₀ ⧸ (π ^ p)` is bijective on `A₀ = 𝕎 R⁺ ⧸ (ξ)`. Consequently `A₀` and `A⁺` are
-  integral perfectoid (`untilt.isIntegralPerfectoid_quotient`,
+* The topological nilpotence of `ξ₀` implies that `R⁺` is `ξ₀`-adically complete.
+  The distinguished-quotient theorem `WittVector.IsDistinguished.isIntegralPerfectoid_quotient`
+  then gives integral perfectoidness of `A₀ = 𝕎 R⁺ ⧸ (ξ)` and hence of `A⁺`
+  (`untilt.isIntegralPerfectoid_quotient`,
   `untilt.isIntegralPerfectoid_untiltPlus`) and `A` is uniform (`untilt.isUniform`), complementing
   `untilt.isPerfectoidTateRing` in `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Basic`.
 * An elementary induction using `quotientTeichmullerEquiv` proves that `sharp x ∈ A⁺ ↔ x ∈ R⁺`
   (`untilt.sharp_mem_untiltPlus_iff`).
 * The tilt `A♭` is a Tate ring (`untilt.instIsTateRingUniformTilt`), and the map
   `x ↦ (sharp (x ^ (1 / p ^ n)))_n` is a topological ring isomorphism `R ≃+* A♭`, whose inverse
-  is `untilt.tiltEquiv` (`untilt.isHomeomorph_tiltEquiv`).
+  is `untilt.tiltEquiv` (`untilt.isHomeomorph_tiltEquiv`). Surjectivity follows by scaling
+  coordinates into `A⁺` and lifting through `Ideal.equivPreTiltQuotient`.
 
 For the Huber pair structure `(A, A⁺)`, the identification of `A♭⁺` and `PreTilt A⁺ p` with `R⁺`,
 and Fontaine's `ker θ = (ξ)`, see `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`; for the
@@ -116,7 +118,7 @@ theorem sharp_mem_untiltPlus_iff (hξ : ξ.IsPrimitive) {x : R} :
   have hξ₀ : ϖ ∣ ξ.coeff 0 := (dvd_pow_self ϖ hp.out.ne_zero).trans hξ₀p
   set J := Ideal.span {ξ}
   obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-    hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x
+    hϖ.isTopologicallyNilpotent (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x
   suffices ∀ (k : ℕ) (y : R), sharp p P J y ∈ untiltPlus p P J → y * (ϖ : R) ^ k ∈ P.plus →
       y ∈ P.plus from this m x hx hm
   intro k
@@ -190,13 +192,17 @@ variable [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRin
   [CompleteSpace R] [T2Space R] [CharP R p] [PerfectRing R p] {P : Pair R}
   {ξ : WittVector p P.plus}
 
+private theorem isAdicComplete_coeff_zero (hξ : ξ.IsPrimitive) :
+    IsAdicComplete (span {ξ.coeff 0}) P.plus := by
+  have := IsUniform.of_perfectRing (R := R) p
+  exact P.isRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicallyNilpotent
+    (hξ.isTopologicallyNilpotent_coeff_zero.map (φ := P.plus.subtype) continuous_subtypeVal)
+
 /-- **`𝕎 R⁺ ⧸ (ξ)` is an integral perfectoid ring** for a primitive element `ξ`. -/
 theorem isIntegralPerfectoid_quotient (hξ : ξ.IsPrimitive) :
     IsIntegralPerfectoid p (WittVector p P.plus ⧸ Ideal.span {ξ}) := by
-  let w := primitiveWitness hξ
-  have := isAdicComplete_quotient hξ w.isPseudoUniformizer
-  exact IsIntegralPerfectoid.of_bijective_frobeniusModPow w.nonZeroDivisor
-    (hξ.isDistinguished.bijective_frobeniusModPow_quotient w.pow_dvd)
+  have := isAdicComplete_coeff_zero hξ
+  exact hξ.isDistinguished.isIntegralPerfectoid_quotient
 
 /-- **`A⁺` is an integral perfectoid ring** for the untilt along a primitive element `ξ`. -/
 theorem isIntegralPerfectoid_untiltPlus (hξ : ξ.IsPrimitive) :
@@ -293,9 +299,11 @@ private noncomputable def toTiltHom [Fact ξ.IsPrimitive] :
       -- Clear denominators with a power of a pseudouniformiser `ϖ` and reduce to `P.plus`.
       obtain ⟨ϖ, hϖ⟩ := P.isRingOfIntegralElements.exists_isPseudoUniformizer
       obtain ⟨kx, hkx⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-        hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x
+        hϖ.isTopologicallyNilpotent
+          (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x
       obtain ⟨ky, hky⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-        hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen y
+        hϖ.isTopologicallyNilpotent
+          (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) y
       set k := max kx ky
       have hpow_mem (z : R) (k₀ : ℕ) (hk₀ : z * (ϖ : R) ^ k₀ ∈ P.plus) (hle : k₀ ≤ k) :
           z * (ϖ : R) ^ k ∈ P.plus := by
@@ -343,156 +351,8 @@ private theorem toTiltHom_injective [hξ : Fact ξ.IsPrimitive] :
     (hϖ.hasBasis_nhds_zero D).tendsto_right_iff.mpr fun n _ ↦ Eventually.of_forall fun _ ↦ hmem n
   exact tendsto_nhds_unique tendsto_const_nhds htend
 
-private theorem isHausdorff_preTilt_map_span (hξ : ξ.IsPrimitive)
-    (w : PrimitiveWitness ξ)
-    [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
-      (WittVector p P.plus ⧸ Ideal.span {ξ})]
-    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})]
-    (g : P.plus →+* PreTilt (WittVector p P.plus ⧸ Ideal.span {ξ}) p)
-    (hg_untilt : ∀ a : P.plus, (g a).untilt =
-      Ideal.Quotient.mk (Ideal.span {ξ}) (teichmuller p a)) :
-    IsHausdorff ((span {w.varpi}).map g)
-      (PreTilt (WittVector p P.plus ⧸ Ideal.span {ξ}) p) := by
-  set J := Ideal.span {ξ}
-  set A₀ := WittVector p P.plus ⧸ J
-  set ϖ := w.varpi
-  set π : A₀ := Ideal.Quotient.mk J (teichmuller p ϖ)
-  have := isAdicComplete_quotient hξ w.isPseudoUniformizer
-  rw [Ideal.map_span, Set.image_singleton]
-  refine ⟨fun z hz ↦ PreTilt.ext fun n ↦ ?_⟩
-  rw [map_zero, PreTilt.coeff_eq_mk_untilt_iterate]
-  suffices h0 : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = 0 by
-    rw [h0, map_zero]
-  refine IsHausdorff.haus' (I := span {π}) _ fun k ↦ ?_
-  rw [Ideal.smul_eq_mul, Ideal.mul_top, SModEq.zero, span_singleton_pow, mem_span_singleton]
-  have hzk : g ϖ ^ (k * p ^ n) ∣ z := by
-    have hmem := hz (k * p ^ n)
-    rwa [Ideal.smul_eq_mul, Ideal.mul_top, SModEq.zero, span_singleton_pow,
-      mem_span_singleton] at hmem
-  have hpow_dvd :
-      (g ϖ ^ k) ^ p ^ n ∣ (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z) ^ p ^ n := by
-    rw [← pow_mul, iterate_frobeniusEquiv_symm_pow_p_pow]
-    exact hzk
-  have hdvd_n : g ϖ ^ k ∣ ((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z := by
-    rw [← iterateFrobeniusEquiv_def (PreTilt A₀ p) p n,
-      ← iterateFrobeniusEquiv_def (PreTilt A₀ p) p n] at hpow_dvd
-    exact (map_dvd_iff (iterateFrobeniusEquiv (PreTilt A₀ p) p n)).mp hpow_dvd
-  obtain ⟨c, hc⟩ := hdvd_n
-  have hpi : (g ϖ).untilt = π := hg_untilt ϖ
-  refine ⟨c.untilt, ?_⟩
-  rw [← hpi, ← map_pow, ← map_mul, ← hc]
-
-/-- Base ring homomorphism `R⁺ →+* (𝕎 R⁺ ⧸ (ξ)) ⧸ (p)` factoring through `𝕎 R⁺ ⧸ (p) ≃+* R⁺`. -/
-private noncomputable def toPreTiltQuotientBase (ξ : WittVector p P.plus) :
-    P.plus →+* ModP (WittVector p P.plus ⧸ Ideal.span {ξ}) p :=
-  (Ideal.quotientMap (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
-    (Ideal.Quotient.mk (Ideal.span {ξ}))
-    (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr <|
-      SetLike.mem_coe.mpr <| Ideal.mem_comap.mpr <| by
-        rw [map_natCast]
-        exact Ideal.mem_span_singleton_self _)).comp
-    WittVector.quotientPEquiv.symm.toRingHom
-
-omit [IsUniformAddGroup R] [CompleteSpace R] [T2Space R] in
-private theorem toPreTiltQuotientBase_apply (ξ : WittVector p P.plus) (a : P.plus) :
-    toPreTiltQuotientBase ξ a =
-      Ideal.Quotient.mk (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
-        (Ideal.Quotient.mk (Ideal.span {ξ}) (teichmuller p a)) := by
-  have h : WittVector.quotientPEquiv.symm a =
-      Ideal.Quotient.mk (Ideal.span {(p : WittVector p P.plus)}) (teichmuller p a) := by
-    rw [RingEquiv.symm_apply_eq]
-    have hq := WittVector.quotientPEquiv_mk (teichmuller p a)
-    simp only [Submodule.Quotient.quot_mk_eq_mk, Ideal.Quotient.mk_eq_mk] at hq
-    rw [hq, WittVector.constantCoeff_apply, WittVector.teichmuller_coeff_zero]
-  dsimp only [toPreTiltQuotientBase]
-  rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, h,
-    Ideal.quotientMap_mk]
-
-/-- The perfection-lifted homomorphism `R⁺ →+* PreTilt (𝕎 R⁺ ⧸ (ξ)) p` sending `a` to `[a]` under
-`PreTilt.untilt`. -/
-private noncomputable def toPreTiltQuotient (ξ : WittVector p P.plus)
-    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})] :
-    P.plus →+* PreTilt (WittVector p P.plus ⧸ Ideal.span {ξ}) p :=
-  (PreTilt.equivPerfection.symm.toRingHom :
-    Perfection (ModP (WittVector p P.plus ⧸ Ideal.span {ξ}) p) p →+*
-      PreTilt (WittVector p P.plus ⧸ Ideal.span {ξ}) p).comp
-    (Perfection.lift p P.plus (ModP (WittVector p P.plus ⧸ Ideal.span {ξ}) p)
-      (toPreTiltQuotientBase ξ))
-
-omit [IsUniformAddGroup R] [CompleteSpace R] [T2Space R] in
-private theorem coeff_toPreTiltQuotient (ξ : WittVector p P.plus)
-    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})]
-    (a : P.plus) (n : ℕ) :
-    PreTilt.coeff n (toPreTiltQuotient ξ a) =
-      Ideal.Quotient.mk (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
-        (Ideal.Quotient.mk (Ideal.span {ξ})
-          (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a))) := by
-  dsimp only [toPreTiltQuotient]
-  rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    PreTilt.coeff_equivPerfection_symm, Perfection.coeff_lift_apply, toPreTiltQuotientBase_apply]
-
-omit [IsUniformAddGroup R] [CompleteSpace R] [T2Space R] in
-private theorem untilt_toPreTiltQuotient (ξ : WittVector p P.plus)
-    [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
-      (WittVector p P.plus ⧸ Ideal.span {ξ})]
-    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})]
-    (a : P.plus) :
-    (toPreTiltQuotient ξ a).untilt = Ideal.Quotient.mk (Ideal.span {ξ}) (teichmuller p a) := by
-  rw [← PreTilt.teichmuller₀_equivPerfection]
-  refine Perfection.teichmuller₀_spec fun n ↦
-    ⟨Ideal.Quotient.mk (Ideal.span {ξ})
-      (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)), ?_, ?_⟩
-  · rw [PreTilt.coeff_equivPerfection, coeff_toPreTiltQuotient]
-  · rw [← map_pow, ← map_pow]
-    congr 2
-    exact congrArg (teichmuller p) (iterateFrobeniusEquiv_symm_pow a n)
-
-/-- For a primitive element `ξ` and a witness `w : PrimitiveWitness ξ`, `toPreTiltQuotient ξ` is
-surjective. -/
-private theorem toPreTiltQuotient_surjective (hξ : ξ.IsPrimitive) (w : PrimitiveWitness ξ)
-    [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
-      (WittVector p P.plus ⧸ Ideal.span {ξ})]
-    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})] :
-    Function.Surjective (toPreTiltQuotient ξ) := by
-  set J := Ideal.span {ξ}
-  set A₀ := WittVector p P.plus ⧸ J
-  set ϖ := w.varpi
-  have hξ₀ : ϖ ∣ ξ.coeff 0 := (dvd_pow_self ϖ hp.out.ne_zero).trans w.pow_dvd
-  set π : A₀ := Ideal.Quotient.mk J (teichmuller p ϖ)
-  have := IsUniform.of_perfectRing (R := R) p
-  have := P.isRingOfIntegralElements.isAdicComplete_span_singleton ϖ w.isPseudoUniformizer
-  have := isAdicComplete_quotient hξ w.isPseudoUniformizer
-  have : IsHausdorff ((span {w.varpi}).map (toPreTiltQuotient ξ)) (PreTilt A₀ p) :=
-    isHausdorff_preTilt_map_span hξ w (toPreTiltQuotient ξ) (untilt_toPreTiltQuotient ξ)
-  -- Surjectivity holds mod `ϖ` via `A₀♭ ⧸ ([ϖ]♭) ≃ A₀ ⧸ (π) ≃ R⁺ ⧸ (ϖ)`, hence globally by
-  -- `ϖ`-adic completeness.
-  refine surjective_of_mk_map_comp_surjective (I := span {ϖ}) (f := toPreTiltQuotient ξ) fun qz ↦ ?_
-  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective qz
-  have : IsIntegralPerfectoid p A₀ := isIntegralPerfectoid_quotient hξ
-  have hdvd' : (toPreTiltQuotient ξ ϖ).untilt ∣ (p : A₀) :=
-    (dvd_pow_self _ hp.out.ne_zero).trans (by
-      rw [untilt_toPreTiltQuotient]
-      exact hξ.isDistinguished.mk_teichmuller_pow_dvd_natCast w.pow_dvd)
-  let eQ := PreTilt.quotientSpanEquiv (t := toPreTiltQuotient ξ ϖ) hdvd'
-  let eR := hξ.isDistinguished.quotientTeichmullerEquiv hξ₀
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective
-    (eR (Ideal.Quotient.mk (span {π}) z.untilt))
-  refine ⟨a, ?_⟩
-  rw [RingHom.comp_apply, Ideal.map_span, Set.image_singleton]
-  apply eQ.injective
-  dsimp only [eQ]
-  rw [PreTilt.quotientSpanEquiv_mk, PreTilt.quotientSpanEquiv_mk]
-  have heq_pi : Ideal.Quotient.mk (span {π}) (toPreTiltQuotient ξ a).untilt =
-      Ideal.Quotient.mk (span {π}) z.untilt := by
-    apply eR.injective
-    rw [untilt_toPreTiltQuotient, IsDistinguished.quotientTeichmullerEquiv_mk_mk,
-      teichmuller_coeff_zero, ha]
-  have hdiff_pi : π ∣ (toPreTiltQuotient ξ a).untilt - z.untilt :=
-    mem_span_singleton.mp (Ideal.Quotient.eq.mp heq_pi)
-  exact Ideal.Quotient.eq.mpr (mem_span_singleton.mpr (by rwa [untilt_toPreTiltQuotient ξ ϖ]))
-
 private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
-    (w : PrimitiveWitness ξ)
+    [IsAdicComplete ((span {ξ}).map constantCoeff) P.plus]
     [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
       (WittVector p P.plus ⧸ Ideal.span {ξ})]
     [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})]
@@ -511,60 +371,73 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
   have hu_pow (n : ℕ) : u (n + 1) ^ p = u n := by
     apply algebraMap_injective hξ.out
     rw [map_pow, hu_map, hu_map, uniformTilt.coeff_pow_p]
-  let zPerf : Perfection (ModP A₀ p) p :=
-    ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A₀)}) (u n), fun n ↦ by
-      rw [← map_pow, hu_pow]⟩
-  let z : PreTilt A₀ p := PreTilt.equivPerfection.symm zPerf
-  obtain ⟨a, ha⟩ := toPreTiltQuotient_surjective hξ.out w z
+  let z : PreTilt A₀ p := PreTilt.ofRoots u hu_pow
+  obtain ⟨a, ha⟩ := J.equivPreTiltQuotient.surjective z
   refine ⟨a, uniformTilt.ext fun n ↦ ?_⟩
-  have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n := by
-    rw [← PreTilt.teichmuller₀_equivPerfection]
-    refine Perfection.teichmuller₀_spec fun m ↦ ⟨u (n + m), ?_, ?_⟩
-    · rw [PreTilt.coeff_equivPerfection, PreTilt.coeff_iterate_frobeniusEquiv_symm, add_comm]
-      exact (PreTilt.coeff_equivPerfection_symm zPerf (m + n)).symm
-    · have hpow : ∀ m, u (n + m) ^ p ^ m = u n := fun m ↦ by
-        induction m with
-        | zero => simp
-        | succ m ihm => rw [pow_succ', pow_mul, ← add_assoc, hu_pow, ihm]
-      rw [hpow m]
-      exact SModEq.rfl
+  have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n :=
+    PreTilt.untilt_iterate_ofRoots u hu_pow n
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
-    rw [← untilt_toPreTiltQuotient ξ, RingHom.map_iterateFrobeniusEquiv_symm,
-      iterateFrobeniusEquiv_symm_apply_eq_iterate, ha, hzn_untilt]
+    rw [iterateFrobeniusEquiv_symm_apply_eq_iterate,
+      ← J.equivPreTiltQuotient_untilt_iterate_frobeniusEquiv_symm, ha, hzn_untilt]
   rw [coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply, hu_eq, hu_map]
+
+private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
+    (w : PrimitiveWitness ξ) [IsAdicComplete ((span {ξ}).map constantCoeff) P.plus]
+    [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
+      (WittVector p P.plus ⧸ Ideal.span {ξ})]
+    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})]
+    (z : uniformTilt p (untilt p P (Ideal.span {ξ}))) (n : ℕ)
+    (hz : IsPowerBounded (uniformTilt.coeff p (untilt p P (Ideal.span {ξ})) n z)) :
+    uniformTilt.coeff p (untilt p P (Ideal.span {ξ})) n
+      (toTiltHom (w.varpi : R) * z) ∈ untiltPlus p P (Ideal.span {ξ}) := by
+  let J := Ideal.span {ξ}
+  let A := untilt p P J
+  let A₀ := WittVector p P.plus ⧸ J
+  let π : A₀ := Ideal.Quotient.mk J (teichmuller p w.varpi)
+  have := isLocalizationAway (J := J) w.isPseudoUniformizer
+  have hdvd : π ^ p ∣ (p : A₀) := hξ.out.isDistinguished.mk_teichmuller_pow_dvd_natCast w.pow_dvd
+  have hbij := hξ.out.isDistinguished.bijective_frobeniusModPow_quotient w.pow_dvd
+  have hroot : ∀ a : A₀, π ^ p ∣ a ^ p → π ∣ a := (frobeniusModPow_injective_iff hdvd).mp hbij.1
+  have hcoeff : uniformTilt.coeff p A n (toTiltHom (w.varpi : R)) =
+      algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n])
+        (J.equivPreTiltQuotient w.varpi)).untilt) := by
+    rw [J.equivPreTiltQuotient_untilt_iterate_frobeniusEquiv_symm,
+      ← iterateFrobeniusEquiv_symm_apply_eq_iterate, coeff_toTiltHom,
+      ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply]
+  rw [map_mul, hcoeff]
+  obtain ⟨b, hb⟩ := (isPowerBounded_iff_forall_untilt_mul_mem_range
+    (hasBasis_nhds_zero w.isPseudoUniformizer) w.nonZeroDivisor hroot
+    (Associated.of_eq (J.equivPreTiltQuotient_untilt w.varpi).symm)).mp hz n
+  exact mem_untiltPlus.mpr ⟨b, hb⟩
 
 /-- `toTiltHom` is surjective. -/
 private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
     Function.Surjective (toTiltHom (p := p) (P := P) (ξ := ξ)) := by
-  -- Lift elements with `untiltPlus` coordinates via `toPreTiltQuotient_surjective`, then scale an
-  -- arbitrary `y` by a power of a pseudouniformiser `ϖ` into that integral regime.
+  -- Scale by a power of the pseudouniformiser to put every coordinate in `untiltPlus`,
+  -- then lift through the tilt equivalence of the distinguished Witt-vector quotient.
   set J := Ideal.span {ξ}
   set A := untilt p P J
   set A₀ := WittVector p P.plus ⧸ J
-  rcases subsingleton_or_nontrivial A with hA | hA
+  rcases subsingleton_or_nontrivial A with _ | _
   · intro y
-    refine ⟨0, uniformTilt.ext fun n ↦ Subsingleton.elim _ _⟩
+    exact ⟨0, uniformTilt.ext fun n ↦ Subsingleton.elim _ _⟩
   let w := primitiveWitness hξ.out
   set ϖ := w.varpi
-  set π : A₀ := Ideal.Quotient.mk J (teichmuller p ϖ)
-  have hdvd : π ^ p ∣ (p : A₀) := hξ.out.isDistinguished.mk_teichmuller_pow_dvd_natCast w.pow_dvd
-  have hbij := hξ.out.isDistinguished.bijective_frobeniusModPow_quotient w.pow_dvd
-  have := isAdicComplete_quotient hξ.out w.isPseudoUniformizer
-  have hπp : π ∣ (p : A₀) := (dvd_pow_self π hp.out.ne_zero).trans hdvd
   have : IsAdicComplete (span {(p : A₀)}) A₀ := isAdicComplete_quotient_natCast hξ.out
-  have : Nontrivial A₀ := by
-    by_contra hnot
-    rw [not_nontrivial_iff_subsingleton] at hnot
-    exact not_subsingleton A (algebraMap A₀ A).codomain_trivial
-  have : Fact ¬IsUnit (p : A₀) :=
-    ⟨IsAdicComplete.not_isUnit_of_mem (I := span {π}) (mem_span_singleton.mpr hπp)⟩
+  have := IsUniform.of_perfectRing (R := R) p
+  have : IsAdicComplete (J.map constantCoeff) P.plus := by
+    simpa only [J, Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
+      isAdicComplete_coeff_zero hξ.out
+  have : Nontrivial A₀ := (algebraMap A₀ A).domain_nontrivial
+  have : Fact ¬IsUnit (p : A₀) := ⟨by
+    simpa only [map_natCast] using
+      (J.not_isUnit_quotient_mk_iff_of_mem_jacobson (WittVector.p_mem_jacobson (p := p))).mpr
+        (Ideal.Quotient.nontrivial_iff.mp this)⟩
   intro y
-  have := isLocalizationAway (J := J) w.isPseudoUniformizer
-  have hroot : ∀ a : A₀, π ^ p ∣ a ^ p → π ∣ a := (frobeniusModPow_injective_iff hdvd).mp hbij.1
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (isPseudoUniformizer_sharp (J := J) w.isPseudoUniformizer).isTopologicallyNilpotent
-    isOpen_untiltPlus (uniformTilt.coeff p A 0 y)
+    (isOpen_untiltPlus.mem_nhds (zero_mem _)) (uniformTilt.coeff p A 0 y)
   have hz_pb (n : ℕ) :
       IsPowerBounded (uniformTilt.coeff p A n (toTiltHom ((ϖ : R) ^ k) * y)) := by
     refine IsPowerBounded.of_pow (pow_ne_zero n hp.out.ne_zero) ?_
@@ -574,24 +447,9 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
     exact isBounded_untiltPlus.isPowerBounded_of_mem hk
   have hy'_plus (n : ℕ) :
       uniformTilt.coeff p A n (toTiltHom ((ϖ : R) ^ (k + 1)) * y) ∈ untiltPlus p P J := by
-    have hsplit : toTiltHom ((ϖ : R) ^ (k + 1)) * y =
-        toTiltHom (ϖ : R) * (toTiltHom ((ϖ : R) ^ k) * y) := by
-      rw [pow_succ', map_mul, mul_assoc]
-    rw [hsplit, map_mul]
-    have hcoeff_ϖ : uniformTilt.coeff p A n (toTiltHom (ϖ : R)) =
-        algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n])
-          (toPreTiltQuotient ξ ϖ)).untilt) := by
-      rw [← iterateFrobeniusEquiv_symm_apply_eq_iterate,
-        ← RingHom.map_iterateFrobeniusEquiv_symm (toPreTiltQuotient ξ) n ϖ,
-        untilt_toPreTiltQuotient, coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm,
-        sharp_apply]
-    rw [hcoeff_ϖ]
-    have hmem := (isPowerBounded_iff_forall_untilt_mul_mem_range
-      (hasBasis_nhds_zero w.isPseudoUniformizer) w.nonZeroDivisor
-      hroot (Associated.of_eq (untilt_toPreTiltQuotient ξ ϖ).symm)).mp (hz_pb n) n
-    obtain ⟨b, hb⟩ := hmem
-    exact mem_untiltPlus.mpr ⟨b, hb⟩
-  obtain ⟨a, ha⟩ := mem_range_toTiltHom_of_forall_mem_untiltPlus w _ hy'_plus
+    rw [pow_succ', map_mul (toTiltHom (p := p) (P := P) (ξ := ξ)), mul_assoc]
+    exact coeff_mul_toTiltHom_mem_untiltPlus w _ n (hz_pb n)
+  obtain ⟨a, ha⟩ := mem_range_toTiltHom_of_forall_mem_untiltPlus _ hy'_plus
   let u := (w.isPseudoUniformizer.isUnit.pow (k + 1)).unit
   refine ⟨↑u⁻¹ * (a : R), ?_⟩
   have hu_tilt : IsUnit (toTiltHom (p := p) (P := P) (ξ := ξ) (u : R)) :=

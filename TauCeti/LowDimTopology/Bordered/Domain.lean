@@ -77,6 +77,8 @@ separate.
 
 * `TauCeti.BorderedHeegaardRegionSystem`: the incidence data of a bordered Heegaard diagram.
 * `TauCeti.BorderedHeegaardRegionSystem.matching`: the arc ending at each point of `Z`.
+* `TauCeti.BorderedHeegaardRegionSystem.circleNext`: the successor of a point along its
+  `α`-circle.
 * `TauCeti.BorderedHeegaardRegionSystem.alphaBoundary`,
   `TauCeti.BorderedHeegaardRegionSystem.betaBoundary`: the `α`- and `β`-parts of the boundary of a
   domain.
@@ -123,14 +125,15 @@ namespace TauCeti
 
 universe u v w r
 
-/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on an `α`-arc it
-occupies and `0` on any other `α`-arc: the points of a generator lie on distinct `α`-curves. -/
-theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inl {g : ℕ}
+/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on the `α`-curves
+containing one of its points and `0` on the others: the points of a generator lie on distinct
+`α`-curves. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain {g : ℕ}
     {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
     (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
-    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (a : Arc) :
-    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) (.inl a) =
-      if a ∈ H.occupied x then 1 else 0 := by
+    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (c : Arc ⊕ AlphaCircle) :
+    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) c =
+      if ∃ j, H.alpha (x.point j) = c then 1 else 0 := by
   classical
   have h : H.generatorChain x = fun q => if q ∈ univ.image x.point then 1 else 0 := by
     ext q
@@ -142,6 +145,38 @@ theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inl
     rw [x.alpha_comp_point_injective hij]
   rw [h, StrandGradingGroup.pushBoundary_indicator hinj]
   simp [image_image]
+
+/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on an `α`-arc it
+occupies and `0` on any other `α`-arc. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inl {g : ℕ}
+    {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
+    (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
+    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (a : Arc) :
+    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) (.inl a) =
+      if a ∈ H.occupied x then 1 else 0 := by
+  rw [H.pushBoundary_alpha_generatorChain]
+  exact if_congr mem_occupied.symm rfl rfl
+
+/-- Pushed forward along the `α`-curves, the `0`-chain of a generator is `1` on every
+`α`-circle: each `α`-circle contains exactly one point of the generator. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_alpha_generatorChain_inr {g : ℕ}
+    {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
+    (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
+    [DecidableEq Arc] [DecidableEq AlphaCircle] (x : H.Generator) (c : AlphaCircle) :
+    StrandGradingGroup.pushBoundary H.alpha (H.generatorChain x) (.inr c) = 1 := by
+  simp [H.pushBoundary_alpha_generatorChain, x.exists_alpha_point_eq_inr c]
+
+/-- Pushed forward along the `β`-circles, the `0`-chain of a generator is `1` on every
+`β`-circle: each `β`-circle contains exactly one point of the generator. -/
+theorem BorderedHeegaardIntersectionSystem.pushBoundary_beta_generatorChain {g : ℕ}
+    {Arc : Type u} {AlphaCircle : Type v} {Point : Type w}
+    (H : BorderedHeegaardIntersectionSystem g Arc AlphaCircle Point) [Fintype Point]
+    (x : H.Generator) (j : Fin g) :
+    StrandGradingGroup.pushBoundary H.beta (H.generatorChain x) j = 1 := by
+  classical
+  rw [StrandGradingGroup.pushBoundary_apply,
+    sum_congr rfl fun q hq => by rw [generatorChain_apply, (mem_filter.mp hq).2], sum_ite_eq]
+  simp
 
 /-- The incidence data of a bordered Heegaard diagram of genus `g` whose boundary carries the `n`
 ends of the `α`-arcs. On top of the intersection data it records the ends of each `α`-arc as
@@ -232,6 +267,23 @@ theorem alphaNext_isCycleOn_alphaCurve (c : Arc ⊕ AlphaCircle) :
     H.alphaNext.IsCycleOn {v | H.alphaCurve v = c} :=
   H.alphaNext_isCycleOn c
 
+/-- Relabelling the `α`-curves injectively, the nodes on each relabelled curve still form one cycle
+of `alphaNext`; the fibre over a label hit by no curve is empty. -/
+theorem alphaNext_isCycleOn_of_injective {C : Type*} {f : Arc ⊕ AlphaCircle → C}
+    (hf : Function.Injective f) (c : C) :
+    H.alphaNext.IsCycleOn {v | f (H.alphaCurve v) = c} := by
+  by_cases h : ∃ c', f c' = c
+  · obtain ⟨c', rfl⟩ := h
+    simp_rw [hf.eq_iff]
+    exact H.alphaNext_isCycleOn_alphaCurve c'
+  · convert Equiv.Perm.isCycleOn_empty using 1
+    exact Set.eq_empty_of_forall_notMem fun v hv => h ⟨_, hv⟩
+
+include H in
+/-- The arcs are finite: their ends are the finitely many points of the boundary. -/
+theorem finite_arc : Finite Arc :=
+  Finite.of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
+
 /-- The successor along an `α`-curve stays on that curve. -/
 @[simp]
 theorem alphaCurve_alphaNext (v : Point ⊕ Arc) : H.alphaCurve (H.alphaNext v) = H.alphaCurve v :=
@@ -273,6 +325,66 @@ theorem matching_eq_iff {i : Fin n} {a : Arc} :
     H.matching i = a ↔ i = H.arcEnd (.inl a) ∨ i = H.arcEnd (.inr a) := by
   obtain ⟨e, rfl⟩ := H.arcEnd.surjective i
   rcases e with b | b <;> simp [eq_comm]
+
+/-- Every arc is matched to a point of the boundary, one of its ends. -/
+theorem matching_surjective : Function.Surjective H.matching :=
+  fun a ↦ ⟨H.arcEnd (.inl a), H.matching_arcEnd_inl a⟩
+
+/-! ### The successor along an `α`-circle -/
+
+section CircleNext
+
+variable (C : AlphaCircle)
+
+/-- A node on an `α`-circle is an intersection point: the boundary node of an arc lies on that
+arc. -/
+theorem isLeft_of_alphaCurve_eq_inr {v : Point ⊕ Arc} (hv : H.alphaCurve v = .inr C) :
+    v.isLeft := by
+  rcases v with p | a
+  · rfl
+  · simp at hv
+
+/-- The intersection points on the `α`-circle `C` are the nodes on `C`. -/
+private def circleNodeEquiv :
+    {q : Point // H.alpha q = .inr C} ≃ {v : Point ⊕ Arc // H.alphaCurve v = .inr C} where
+  toFun q := ⟨.inl q, (H.alphaCurve_inl q).trans q.property⟩
+  invFun v := ⟨v.val.getLeft (H.isLeft_of_alphaCurve_eq_inr C v.property), by
+    obtain ⟨p | a, hv⟩ := v
+    · simpa using hv
+    · simp at hv⟩
+  left_inv _ := rfl
+  right_inv v := by
+    obtain ⟨p | a, hv⟩ := v
+    · rfl
+    · simp at hv
+
+/-- The successor of an intersection point along the `α`-circle `C`: its next node, which on a
+circle is again an intersection point. -/
+def circleNext : Equiv.Perm {q : Point // H.alpha q = .inr C} :=
+  (H.circleNodeEquiv C).symm.permCongr (H.alphaNext.subtypePerm fun v => by simp)
+
+/-- The successor along `C` is the next node. -/
+@[simp]
+theorem inl_circleNext (q : {q : Point // H.alpha q = .inr C}) :
+    (.inl (H.circleNext C q : Point) : Point ⊕ Arc) = H.alphaNext (.inl q) := by
+  rw [circleNext, Equiv.permCongr_apply, Equiv.symm_symm]
+  exact Sum.inl_getLeft _ _
+
+/-- The predecessor along `C` is the previous node. -/
+@[simp]
+theorem inl_circleNext_symm (q : {q : Point // H.alpha q = .inr C}) :
+    (.inl ((H.circleNext C).symm q : Point) : Point ⊕ Arc) = H.alphaNext.symm (.inl q) := by
+  rw [Equiv.eq_symm_apply, ← inl_circleNext, Equiv.apply_symm_apply]
+
+/-- The points of an `α`-circle form one cycle of the successor along it. -/
+theorem sameCycle_circleNext (q q' : {q : Point // H.alpha q = .inr C}) :
+    (H.circleNext C).SameCycle q q' := by
+  rw [circleNext, Equiv.Perm.sameCycle_permCongr_iff, Equiv.symm_symm,
+    Equiv.Perm.sameCycle_subtypePerm]
+  exact (H.alphaNext_isCycleOn_alphaCurve (.inr C)).2 ((H.alphaCurve_inl _).trans q.property)
+    ((H.alphaCurve_inl _).trans q'.property)
+
+end CircleNext
 
 /-! ### Boundaries of domains -/
 
@@ -697,6 +809,15 @@ theorem provinciallyAdmissible_iff :
 /-- An admissible diagram is provincially admissible. -/
 theorem Admissible.provinciallyAdmissible (h : H.Admissible) : H.ProvinciallyAdmissible :=
   fun P hP => h P (H.provincialPeriodicDomains_le_periodicDomains hP)
+
+variable {H} in
+/-- In a provincially admissible diagram, a nonnegative periodic domain with multiplicity zero at
+every region along the boundary is zero. -/
+theorem ProvinciallyAdmissible.eq_zero_of_forall_borderRegion (h : H.ProvinciallyAdmissible)
+    {P : Region → ℤ} (hP : P ∈ H.periodicDomains) (hnn : 0 ≤ P)
+    (hb : ∀ i, P (H.borderRegion i) = 0) : P = 0 :=
+  H.provinciallyAdmissible_iff.mp h P
+    (H.mem_provincialPeriodicDomains_iff_forall_borderRegion.mpr ⟨hb, hP.2⟩) hnn
 
 /-- A diagram is admissible exactly when it has finitely many nonnegative periodic domains. -/
 theorem admissible_iff_finite_setOf_mem_periodicDomains_nonneg :
