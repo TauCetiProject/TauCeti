@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The Kahane–Khintchine contraction principle and finite truncations
@@ -250,9 +251,7 @@ theorem rademacherMoment_smul_le_two_mul {𝕜 : Type*} [RCLike 𝕜] [NormedSpa
       RCLike.real_smul_eq_coe_smul (K := 𝕜) (RCLike.im _)]
   have hI : rademacherMoment p (fun i ↦ (RCLike.I : 𝕜) • x i) ≤ rademacherMoment p x := by
     rw [rademacherMoment_smul hp₀]
-    refine mul_le_of_le_one_left (rademacherMoment_nonneg p x) ?_
-    rw [RCLike.norm_I]
-    split_ifs <;> norm_num
+    exact mul_le_of_le_one_left (rademacherMoment_nonneg p x) RCLike.norm_I_le_one
   rw [hsplit]
   calc _ ≤ rademacherMoment p (fun i ↦ RCLike.re (c i) • x i) +
         rademacherMoment p (fun i ↦ RCLike.im (c i) • ((RCLike.I : 𝕜) • x i)) :=
