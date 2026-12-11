@@ -114,25 +114,12 @@ theorem successiveMin_map_traceCoords_lattice_le {s : ι → ℤˣ}
     ZLattice.successiveMin ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ≤
       finrank ℚ E * Fintype.card ι * N / (√2 * V.firstMinimum) := by
-  set A := (V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)
-  let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
-  have hK : 0 ∈ interior (K : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
-  have hdim := V.finrank_euclideanSpace_eq_finrank_mul_card
-  have hm := V.two_le_finrank_euclideanSpace i.pos
-  have hρ : 0 < √2 * V.firstMinimum / N := by
-    have := V.firstMinimum_pos
-    positivity
-  have hlower : √2 * V.firstMinimum / N ≤ ZLattice.successiveMin (ZLattice.dual A) K
-      ⟨0, by omega⟩ :=
-    ZLattice.le_firstMinimum_of_forall_le_norm _ (by omega) fun u hu hu₀ ↦
-      V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀
-  have hmono := ZLattice.monotone_successiveMin A hK
-    (Fin.le_def.mpr (by simp only; omega) :
-      i ≤ ⟨finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) - 1, by omega⟩)
-  have htrans := (mul_le_mul_of_nonneg_left hlower (ZLattice.successiveMin_nonneg A K _)).trans
-    (ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hm)
-  refine hmono.trans (((le_div_iff₀ hρ).mpr htrans).trans (le_of_eq ?_))
-  rw [hdim, Nat.cast_mul, div_div_eq_mul_div]
+  have := V.firstMinimum_pos
+  have : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
+  refine (ZLattice.successiveMin_le_finrank_div_of_le_norm_dual _
+    (V.two_le_finrank_euclideanSpace i.pos) (by positivity)
+    (fun u hu hu₀ ↦ V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀) i).trans_eq ?_
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card, Nat.cast_mul]
+  field_simp
 
 end TauCeti.FramedHermitianSpace

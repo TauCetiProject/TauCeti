@@ -23,7 +23,7 @@ Hermitian lattices of fixed rank and dual index reduces to counting bounded Gram
 such bases.
 
 When `L` contains its Hermitian dual the index is `1` and the bound is `[E : ℚ] * k² * rd(E)²`.
-This applies to the frame lattice `Λ_V`
+This applies to the self-dual frame lattice `Λ_V`
 (`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_norm_traceCoords_sq_le`) and to the
 Hermitian dual `Lᵛ` of an integral full lattice `L`, which is itself a full lattice containing
 its own dual (`TauCeti.FramedHermitianSpace.exists_basis_mem_gramDual_traceCoords_sq_le_rootDiscr`).
@@ -125,12 +125,11 @@ theorem exists_basis_mem_lattice_norm_traceCoords_sq_le
     ∃ b : Basis ι E (ι → E), ∀ i, b i ∈ V.lattice ∧ ‖V.traceCoords (b i)‖ ^ 2 ≤
       (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 *
         (((discr E).natAbs : ℝ) ^ 2) ^ ((finrank ℚ E : ℝ)⁻¹) := by
-  have hroot :=
-    V.discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq V.lattice V.gramDual_lattice_le
-  rw [AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono V.gramDual_lattice_le),
-    Nat.cast_one, mul_one] at hroot
+  have hdual := V.gramDual_lattice.le
+  have hroot := V.discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq V.lattice hdual
+  rw [V.gramDual_lattice, AddSubgroup.relIndex_self, Nat.cast_one, mul_one] at hroot
   rw [hroot]
-  exact V.exists_basis_traceCoords_sq_le_rootDiscr_of_gramDual_le V.lattice V.gramDual_lattice_le
+  exact V.exists_basis_traceCoords_sq_le_rootDiscr_of_gramDual_le V.lattice hdual
 
 /-- The explicit short-basis bound of `exists_basis_traceCoords_sq_le_discr_relIndex`,
 named for reference: `[E : ℚ] * k² * (|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])`. -/
