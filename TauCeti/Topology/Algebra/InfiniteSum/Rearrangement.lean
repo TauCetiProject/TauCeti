@@ -15,7 +15,7 @@ import TauCeti.Data.List.Enumeration
 /-!
 # Rearrangements and unconditional summability
 
-A family indexed by a countably infinite type in an additive commutative uniform group is
+A family indexed by a countably infinite type in a topological additive commutative group is
 unconditionally summable if and only if every enumeration has convergent partial sums.
 The limits need not be assumed equal: their existence already implies unconditional summability.
 
@@ -66,6 +66,8 @@ private theorem exists_bad_extension [AddCommMonoid E] {f : ι → E} {V : Set E
   · refine ⟨(l ++ t) ++ [n], ?_, by simp, by simp, t, ?_, hsum ▸ hout⟩
     · simpa using hlt.append (by simp : [n].Nodup) (by simpa using hn)
     · exact List.prefix_append _ _
+
+section Uniform
 
 variable [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E] {f : ι → E}
 
@@ -159,11 +161,17 @@ theorem cauchySeq_finset_iff_forall_equiv_cauchySeq_sum_range [Countable ι] :
   · contrapose!
     exact exists_equiv_not_cauchySeq_sum_range_of_not_cauchySeq_finset
 
+end Uniform
+
+variable [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] {f : ι → E}
+
 /-- Unconditional summability of a countable family is equivalent to convergence of
 every enumeration's partial sums, without assuming equality of the limits or completeness. -/
 theorem summable_iff_forall_equiv_tendsto_sum_range [Countable ι] :
     Summable f ↔ ∀ e : ℕ ≃ ι, ∃ a : E,
       Tendsto (fun n ↦ ∑ i ∈ range n, f (e i)) atTop (𝓝 a) := by
+  let : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
   constructor
   · intro hf e
     exact ⟨_, (e.summable_iff.2 hf).hasSum.tendsto_sum_nat⟩
@@ -187,6 +195,8 @@ converge to `a`. This requires neither completeness nor a separation assumption.
 theorem hasSum_iff_forall_equiv_tendsto_sum_range [Countable ι] [Infinite ι] {a : E} :
     HasSum f a ↔ ∀ e : ℕ ≃ ι,
       Tendsto (fun n ↦ ∑ i ∈ range n, f (e i)) atTop (𝓝 a) := by
+  let : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
   constructor
   · intro hf e
     exact (e.hasSum_iff.2 hf).tendsto_sum_nat
