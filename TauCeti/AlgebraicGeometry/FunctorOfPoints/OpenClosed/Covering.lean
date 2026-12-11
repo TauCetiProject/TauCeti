@@ -60,13 +60,6 @@ open _root_.CommAlgCat
 
 variable {R : Type u} [CommRing R] {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
 
-/-- A point of `A ↦ F(A)` lies in the restriction of `⨆ i, U i` iff it lies in some `U i`. -/
-private theorem mem_whiskerLeft_iSup_iff {ι : Type*} (U : ι → Subfunctor F)
-    {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
-    x ∈ ((⨆ i, U i).whiskerLeft (opOp _)).obj A ↔ ∃ i, x ∈ (U i).obj (op (op A)) := by
-  rw [Subfunctor.mem_whiskerLeft_obj_iff, Subfunctor.iSup_obj, Set.mem_iUnion]
-  rfl
-
 /-- A family of subfunctors is Zariski-jointly surjective iff, on commutative `R`-algebras, its
 union is Zariski-locally everything: for every point `x ∈ F(A)` and maximal ideal `m` of `A` there
 is `a ∉ m` such that, along every map inverting `a`, `x` lands in some `U i`. -/
@@ -81,21 +74,19 @@ theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup {ι : Type*}
   rw [Subfunctor.mem_sieveOfSection_iSup_iff]
   constructor
   · rintro ⟨i, hi⟩ B φ hφ
-    refine (mem_whiskerLeft_iSup_iff U _).2 ⟨i, ?_⟩
+    refine (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).2 ⟨i, ?_⟩
     -- A map inverting `a` factors through `A[1/a]`, where `x` already lies in `U i`.
     have := (U i).map (awayLift a φ hφ).op.op hi
     rwa [Set.mem_preimage, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
       principalLocalizationMap_awayLift] at this
   · intro h
-    refine (mem_whiskerLeft_iSup_iff U _).1 (h _ (principalLocalizationMap A a) ?_)
-    change IsUnit ((principalLocalizationMap A a).hom a)
-    rw [principalLocalizationMap_hom_apply]
+    refine (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).1 (h _ (principalLocalizationMap A a) ?_)
+    rw [forget₂_commRingCat_map, CommRingCat.ofHom_apply, AlgHom.coe_toRingHom,
+      principalLocalizationMap_hom_apply]
     exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
 
 /-- Open subfunctors `U i` that together contain every point with values in a field have a union
-that is Zariski-locally everything on commutative `R`-algebras. At `x ∈ F(A)` and a maximal ideal
-`m`, the image of `x` in the field `A ⧸ m` lies in some `U i`, so the ideal cutting out `U i` at
-`x` has an element outside `m`, and `x` lies in `U i` wherever that element becomes a unit. -/
+that is Zariski-locally everything on commutative `R`-algebras. -/
 theorem isZariskiLocallyTop_iSup_of_isField {ι : Type*} {U : ι → Subfunctor F}
     (hU : ∀ i, IsOpenSubfunctor (U i))
     (h : ∀ K : CommAlgCat.{u} R, IsField K →
@@ -116,7 +107,7 @@ theorem isZariskiLocallyTop_iSup_of_isField {ι : Type*} {U : ι → Subfunctor 
       rw [hom_quotientMk]
       exact Ideal.map_mk_eq_bot_of_le H
     exact bot_ne_top (hbot.symm.trans ((hI _ _).1 hi))
-  refine ⟨a, ham, fun B φ hφ ↦ (mem_whiskerLeft_iSup_iff U _).2
+  refine ⟨a, ham, fun B φ hφ ↦ (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).2
     ⟨i, (hI B φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) hφ)⟩⟩
 
 /-- Open subfunctors that together contain every point with values in a field are
