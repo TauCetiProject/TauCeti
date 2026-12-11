@@ -61,6 +61,15 @@ When the order is zero, only the exponent zero satisfies this divisibility. -/
   rw [sub_mul, ← pow_add, Nat.div_add_mod, one_mul] at hd'
   simpa only [sub_sub_sub_cancel_left] using dvd_sub hfn hd'
 
+/-- A polynomial divides the binomial corresponding to its own order, also at order zero. -/
+theorem dvd_X_pow_order_sub_one {R : Type*} [Ring R] (f : R[X]) :
+    f ∣ X ^ f.order - 1 :=
+  (dvd_X_pow_sub_one_iff_order_dvd _ _).mpr dvd_rfl
+
+/-- The unit polynomial has order one over any ring. -/
+@[simp] theorem order_one {R : Type*} [Ring R] : (1 : R[X]).order = 1 :=
+  Nat.dvd_one.mp ((dvd_X_pow_sub_one_iff_order_dvd _ _).mp (one_dvd _))
+
 /-- Taking polynomial orders commutes with least common multiples. -/
 theorem order_lcm {R : Type*} [CommRing R] [GCDMonoid R[X]] (f g : R[X]) :
     (lcm f g).order = Nat.lcm f.order g.order := by
@@ -69,12 +78,29 @@ theorem order_lcm {R : Type*} [CommRing R] [GCDMonoid R[X]] (f g : R[X]) :
   rw [← dvd_X_pow_sub_one_iff_order_dvd, lcm_dvd_iff, Nat.lcm_dvd_iff,
     dvd_X_pow_sub_one_iff_order_dvd, dvd_X_pow_sub_one_iff_order_dvd]
 
+/-- A polynomial of nonzero order has a right-invertible constant coefficient. -/
+theorem coeff_zero_dvd_one_of_order_ne_zero {R : Type*} [Ring R] {f : R[X]}
+    (h : f.order ≠ 0) : f.coeff 0 ∣ 1 := by
+  have hd := map_dvd (constantCoeff : R[X] →+* R) f.dvd_X_pow_order_sub_one
+  simpa [constantCoeff_apply, Ne.symm h] using hd
+
+/-- In a commutative ring the constant coefficient of a polynomial of nonzero order is a unit. -/
+theorem isUnit_coeff_zero_of_order_ne_zero {R : Type*} [CommRing R] {f : R[X]}
+    (h : f.order ≠ 0) : IsUnit (f.coeff 0) :=
+  isUnit_of_dvd_one (coeff_zero_dvd_one_of_order_ne_zero h)
+
 /-- Over a nontrivial ring a polynomial with zero constant coefficient has order zero. -/
 theorem order_eq_zero_of_coeff_zero {R : Type*} [Ring R] [Nontrivial R] {f : R[X]}
     (h : f.coeff 0 = 0) : f.order = 0 := by
   by_contra hn
-  have hd := (dvd_X_pow_sub_one_iff_order_dvd f f.order).mpr dvd_rfl
-  have hc := map_dvd (constantCoeff : R[X] →+* R) hd
-  simp [constantCoeff_apply, h, Ne.symm hn] at hc
+  simpa [h] using coeff_zero_dvd_one_of_order_ne_zero hn
+
+/-- The zero polynomial has order zero over a nontrivial ring. -/
+@[simp] theorem order_zero {R : Type*} [Ring R] [Nontrivial R] : (0 : R[X]).order = 0 :=
+  order_eq_zero_of_coeff_zero (coeff_zero _)
+
+/-- The indeterminate has order zero over a nontrivial ring. -/
+@[simp] theorem order_X {R : Type*} [Ring R] [Nontrivial R] : (X : R[X]).order = 0 :=
+  order_eq_zero_of_coeff_zero coeff_X_zero
 
 end Polynomial

@@ -10,8 +10,6 @@ public import Mathlib.FieldTheory.Finite.Polynomial
 public import Mathlib.FieldTheory.SplittingField.Construction
 public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import TauCeti.Algebra.Polynomial.Expand
-public import TauCeti.RingTheory.Polynomial.Order
-import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.Order.BigOperators.Ring.Multiset
 import Mathlib.Combinatorics.Nullstellensatz
@@ -21,9 +19,6 @@ import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
 # Hasse derivatives of `q`-th powers, and evaluation, over a finite field
-
-Over a finite field, a polynomial has order zero exactly when its constant coefficient
-vanishes (`Polynomial.order_eq_zero_iff`).
 
 Over a finite field `K` with `q` elements, the Hasse derivatives of `f ^ q` vanish at every
 order not divisible by `q` (`Polynomial.hasseDeriv_pow_natCard_eq_zero` with `q = Nat.card K`,
@@ -70,21 +65,6 @@ theorem separable_X_pow_card_pow_sub_X {R : Type*} [CommRing R] {n : ℕ} (hn : 
     (X ^ Nat.card R ^ n - X : R[X]).Separable := by
   refine galois_poly_separable (ringChar R) _ (dvd_pow ?_ hn)
   rw [← CharP.cast_eq_zero_iff R, ← nsmul_one, card_nsmul_eq_zero']
-
-/-- Over a finite integral domain the order vanishes precisely when the constant coefficient
-does. -/
-@[simp] theorem order_eq_zero_iff {K : Type*} [CommRing K] [IsDomain K] [Finite K] {f : K[X]} :
-    f.order = 0 ↔ f.coeff 0 = 0 := by
-  classical
-  refine ⟨fun h ↦ ?_, order_eq_zero_of_coeff_zero⟩
-  let := Fintype.ofFinite K
-  let : Field K := Fintype.fieldOfDomain K
-  by_contra hc
-  have hf : f ≠ 0 := by rintro rfl; simp at hc
-  have : Module.Finite K (AdjoinRoot f) := (AdjoinRoot.powerBasis hf).finite
-  have : Finite (AdjoinRoot f) := Module.finite_of_finite K
-  rw [order_eq_orderOf_root, orderOf_eq_zero_iff] at h
-  exact h (AdjoinRoot.isUnit_root_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr hc)).isOfFinOrder
 
 variable {K : Type*} [Field K]
 

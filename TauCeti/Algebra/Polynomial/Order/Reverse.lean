@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Order
 public import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse.Involution
 
 /-!
 # The order of a reciprocal polynomial
@@ -20,12 +21,6 @@ public section
 namespace Polynomial
 
 variable {R : Type*}
-
-/-- Reversing twice recovers a polynomial with nonzero constant coefficient. -/
-@[simp] theorem reverse_reverse_of_coeff_zero_ne_zero [Semiring R] {f : R[X]} (h : f.coeff 0 ≠ 0) :
-    f.reverse.reverse = f := by
-  rw [reverse, reverse_natDegree, natTrailingDegree_eq_zero.mpr (.inr h), Nat.sub_zero,
-    reverse, reflect_reflect]
 
 /-- Over a ring without zero divisors, a polynomial with nonzero constant coefficient
 has the same order as its reciprocal. -/
