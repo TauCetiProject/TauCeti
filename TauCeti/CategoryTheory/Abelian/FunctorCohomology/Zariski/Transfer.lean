@@ -9,8 +9,6 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Transfer
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
 # Zariski descent for the transfer quotient and injectivity of pullback
@@ -68,30 +66,14 @@ variable {V V' V'' : C ⥤ Type w} {J : Type*} (f : J → (V' ⟶ V'')) (p : V' 
 theorem isZariskiLocallyZero_cokernel_transferDescent
     (hsurj : (Subfunctor.range p).IsZariskiLocallyTop ι) :
     IsZariskiLocallyZero ι (cokernel (transferDescent f p)) :=
-  isZariskiLocallyZero_of_forall_mk'_eq_zero ι fun c ↦ by
-    let π := cokernel.π (transferDescent f p)
-    refine (cancel_epi (π.app c)).mp ?_
-    rw [comp_zero]
-    refine AddCommGrpCat.free_hom_ext fun y ↦ ?_
-    rw [ConcreteCategory.comp_apply, AddCommGrpCat.zero_apply]
-    refine (QuotientAddGroup.eq_zero_iff _).mpr
-      ((mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mpr
-        ((Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun d₀ f₀ m hm ↦ ?_))
-    obtain ⟨a, ha, h⟩ :=
-      (Subfunctor.isZariskiLocallyTop_iff ι _).mp hsurj d₀ (V.map f₀.down y) m hm
-    refine ⟨a, ha, fun d g hg ↦ ?_⟩
-    rw [Functor.mem_annihilatorSubfunctor_iff, uliftCoyoneda_obj_map_down,
-      ← NatTrans.naturality_apply π]
-    obtain ⟨z, hz⟩ := mem_range_transferDescent_of_mem_range f p (h d g hg)
-    have hmap : (V ⋙ AddCommGrpCat.free).map (f₀.down ≫ g) (AddCommGrpCat.freeMk y) =
-        (transferDescent f p).app d z := by
-      rw [Functor.comp_map, AddCommGrpCat.free_map_apply, AddCommGrpCat.freeMk_eq_of,
-        Functor.map_comp, ConcreteCategory.comp_apply, ← hz]
-    rw [hmap]
-    have hcond :=
-      ConcreteCategory.congr_hom (NatTrans.congr_app (cokernel.condition (transferDescent f p)) d) z
-    simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
-      AddCommGrpCat.zero_apply] using hcond
+  isZariskiLocallyZero_cokernel_of_epi_free ι (transferDescent f p)
+    (𝟙 (V ⋙ AddCommGrpCat.free)) (Subfunctor.range p) hsurj fun d y hy ↦ by
+      obtain ⟨z, hz⟩ := mem_range_transferDescent_of_mem_range f p hy
+      rw [NatTrans.id_app, ConcreteCategory.id_apply, AddCommGrpCat.freeMk_eq_of, ← hz]
+      have hcond := ConcreteCategory.congr_hom
+        (NatTrans.congr_app (cokernel.condition (transferDescent f p)) d) z
+      simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
+        AddCommGrpCat.zero_apply] using hcond
 
 /-- If `permutedPairs f p` is Zariski-locally everything, then two generators of `ℤ[V'(c)]` with
 the same image under `p` have difference in `zariskiLocallyZeroSubgroup` after `transferProj`. -/
@@ -99,48 +81,24 @@ theorem transferProj_sub_mem_zariskiLocallyZeroSubgroup
     (hperm : (permutedPairs f p).IsZariskiLocallyTop ι)
     {c : C} {w₀ w₁ : V'.obj c} (hw : p.app c w₀ = p.app c w₁) :
     (transferProj f p).app c (AddCommGrpCat.freeMk w₀ - AddCommGrpCat.freeMk w₁) ∈
-      zariskiLocallyZeroSubgroup ι (transferQuot f p) c := by
-  rw [mem_zariskiLocallyZeroSubgroup_iff, Subfunctor.isZariskiLocallyTop_iff]
-  intro d₀ f₀ m hm
-  let pair : (fiberPairFunctor p).obj c := ⟨(w₀, w₁), hw⟩
-  obtain ⟨a, ha, h⟩ :=
-    (Subfunctor.isZariskiLocallyTop_iff ι _).mp hperm d₀ ((fiberPairFunctor p).map f₀.down pair)
-      m hm
-  refine ⟨a, ha, fun d g hg ↦ ?_⟩
-  rw [Functor.mem_annihilatorSubfunctor_iff, uliftCoyoneda_obj_map_down]
-  have hmem : (fiberPairFunctor p).map (f₀.down ≫ g) pair ∈ (permutedPairs f p).obj d := by
-    rw [Functor.map_comp, ConcreteCategory.comp_apply]
-    exact h d g hg
-  rw [AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.freeMk_eq_of]
-  exact transferProj_sub_map_eq_zero_of_mem_permutedPairs f p pair (f₀.down ≫ g) hmem
+      zariskiLocallyZeroSubgroup ι (transferQuot f p) c :=
+  mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop ι hperm
+    (⟨(w₀, w₁), hw⟩ : (fiberPairFunctor p).obj c) _ fun d g hg ↦ by
+      rw [AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.freeMk_eq_of]
+      exact transferProj_sub_map_eq_zero_of_mem_permutedPairs f p ⟨(w₀, w₁), hw⟩ g hg
 
 /-- If `permutedPairs f p` is Zariski-locally everything, then the kernel of `transferDescent f p`
 is Zariski-locally zero. -/
 theorem isZariskiLocallyZero_kernel_transferDescent
     (hperm : (permutedPairs f p).IsZariskiLocallyTop ι) :
-    IsZariskiLocallyZero ι (kernel (transferDescent f p)) := by
-  classical
-  refine isZariskiLocallyZero_kernel_of_factor ι (transferDescent f p) fun c ↦ ?_
-  let Q := transferQuot f p
-  let H := zariskiLocallyZeroSubgroup ι Q c
-  let q : Q.obj c ⟶ AddCommGrpCat.of (Q.obj c ⧸ H) := AddCommGrpCat.ofHom (QuotientAddGroup.mk' H)
-  let ψfun (y : V.obj c) : AddCommGrpCat.of (Q.obj c ⧸ H) :=
-    if h : ∃ w : V'.obj c, p.app c w = y then
-      q ((transferProj f p).app c (AddCommGrpCat.freeMk h.choose))
-    else 0
-  refine ⟨AddCommGrpCat.freeDesc ψfun,
-    (cancel_epi ((transferProj f p).app c)).mp (AddCommGrpCat.free_hom_ext fun w ↦ ?_)⟩
-  have hcomp := ConcreteCategory.congr_hom
-    (NatTrans.congr_app (transferProj_comp_transferDescent f p) c) (AddCommGrpCat.freeMk w)
-  simp only [ConcreteCategory.comp_apply, NatTrans.comp_app] at hcomp ⊢
-  rw [hcomp, Functor.whiskerRight_app, AddCommGrpCat.free_map_apply, AddCommGrpCat.freeDesc_apply]
-  dsimp only [ψfun]
-  split_ifs with hex
-  · rw [← sub_eq_zero, ← map_sub]
-    refine (QuotientAddGroup.eq_zero_iff _).mpr ?_
-    rw [← map_sub]
-    exact transferProj_sub_mem_zariskiLocallyZeroSubgroup ι f p hperm hex.choose_spec
-  · exact absurd ⟨w, rfl⟩ hex
+    IsZariskiLocallyZero ι (kernel (transferDescent f p)) :=
+  isZariskiLocallyZero_kernel_of_factor ι (transferDescent f p) fun c ↦
+    ⟨_, (cancel_epi ((transferProj f p).app c)).mp <| by
+      rw [← Category.assoc, ← NatTrans.comp_app, transferProj_comp_transferDescent]
+      exact freeDesc_extend_mod_zariskiLocallyZero ι p c ((transferProj f p).app c)
+        fun w₀ w₁ hw ↦ by
+          rw [← map_sub]
+          exact transferProj_sub_mem_zariskiLocallyZeroSubgroup ι f p hperm hw⟩
 
 /-- **Zariski descent for the transfer map.** If `Subfunctor.range p` and `permutedPairs f p` are
 Zariski-locally everything for `ι`, then `transferDescent f p` is an `Ext`-equivalence for every
