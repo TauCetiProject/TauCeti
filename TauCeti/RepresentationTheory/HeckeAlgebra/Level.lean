@@ -42,6 +42,13 @@ The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-a
 (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_indicator_doubleCoset`), and the function
 `f^ι` to the transpose of `h_f` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_compInv`).
 
+On the coset permutation representation, right convolution sends `v` to
+`xK ↦ ∑_{yK} v(yK) f(y⁻¹x)`. This gives an `A`-algebra isomorphism
+`𝓗(G, K; A) ≃ₐ[A] (End_G A[G ⧸ K])ᵐᵒᵖ`
+(`Subgroup.HeckeFunctionAlgebra.toRightConvolutionAlgEquiv`). The inverse recovers `f` by
+applying the operator to the basis vector of the identity coset
+(`Subgroup.HeckeFunctionAlgebra.toRightConvolutionAlgEquiv_symm_apply`).
+
 On the `K`-invariants of a representation `ρ` of `G`, the Hecke operator
 `T_f v = ∑_{gK ∈ G/K} f g • ρ g v` is the right action `v * h_{f^ι}` of `H(G, K; A)`
 (`TauCeti.HeckeAlgebraLevel.rightAction`), where `f^ι x = f x⁻¹`
