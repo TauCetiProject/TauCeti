@@ -11,7 +11,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Negative-row rotations in matrix Fock space
@@ -33,38 +33,33 @@ The rotation argument is from `New.Exchange.eval_eq_zero_of_rotation_fixed` and
 public section
 
 open Matrix Complex
-open scoped ComplexConjugate Kronecker
+open scoped ComplexConjugate MatrixGroups
 
 namespace TauCeti.Fock
 
 variable {R C : Type*} [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ}
 
-private theorem val_inv_eq_conjTranspose_of_signBlocks (g : unitaryGroup ε)
-    (hg : ∀ i j, ε i ≠ ε j → g.val.val i j = 0) :
-    (g⁻¹).val.val = g.val.valᴴ := by
-  rw [val_inv_unitaryGroup]
-  ext i j
-  simp only [signMatrix_eq_diagonal, diagonal_mul, mul_diagonal, conjTranspose_apply]
-  by_cases hi : ε i = ε j
-  · rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
-  · simp [hg j i (Ne.symm hi)]
-
-private theorem val_inv_eq_conjTranspose_of_negRows (g : unitaryGroup ε)
+private theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
     (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j) :
-    (g⁻¹).val.val = g.val.valᴴ :=
-  val_inv_eq_conjTranspose_of_signBlocks g fun i j hij ↦ by
-    have hpos : ε i ≠ -1 ∨ ε j ≠ -1 := by
-      by_cases hi : ε i = -1
-      · exact Or.inr (fun hj ↦ hij (hi.trans hj.symm))
-      · exact Or.inl hi
-    rw [hg i j hpos, Matrix.one_apply_ne (fun h ↦ hij (congrArg ε h))]
+    g.val ∈ unitarySubgroup (GL R ℂ) := by
+  apply mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2
+  apply (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix g.property).2
+  apply mem_blockDiagonalSubalgebra.1
+  refine mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦ ?_
+  have hpos : ε i ≠ -1 ∨ ε j ≠ -1 := by
+    by_cases hi : ε i = -1
+    · exact Or.inr (fun hj ↦ hij (hi.trans hj.symm))
+    · exact Or.inl hi
+  rw [hg i j hpos, Matrix.one_apply_ne (fun h ↦ hij (congrArg ε h))]
 
 private theorem inv_val_apply_of_negRows (g : unitaryGroup ε)
     (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j)
     (i j : R) (h : ε i ≠ -1 ∨ ε j ≠ -1) :
     (g⁻¹).val.val i j = (1 : Matrix R R ℂ) i j := by
-  rw [val_inv_eq_conjTranspose_of_negRows g hg, conjTranspose_apply, hg j i h.symm]
+  have hu := mem_unitarySubgroup_of_negRows g hg
+  rw [Subgroup.coe_inv, coe_inv_eq_star_of_mem_unitarySubgroup hu, star_eq_conjTranspose,
+    conjTranspose_apply, hg j i h.symm]
   simp [Matrix.one_apply, eq_comm]
 
 private theorem det_negBlock_pairHom_left (g : unitaryGroup ε)
@@ -105,17 +100,14 @@ private theorem det_negBlock_pairHom_left (g : unitaryGroup ε)
   rw [← det_submatrix_equiv_self e, hblock, det_blockDiagonal']
   simp only [hdet, ← Finset.prod_filter, Finset.prod_const, Fintype.card_subtype]
 
-private theorem gaussian_pairHom_left_of_negRows (g : unitaryGroup ε)
-    (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j)
-    (y : R × C → ℂ) :
+private theorem gaussian_pairHom_left_of_mem_unitarySubgroup (g : unitaryGroup ε)
+    (hg : g.val ∈ unitarySubgroup (GL R ℂ)) (y : R × C → ℂ) :
     gaussian (R × C) (pairHom ε ε' (g, 1) • y) = gaussian (R × C) y := by
-  have hu : g.val.valᴴ * g.val.val = 1 := by
-    rw [← val_inv_eq_conjTranspose_of_negRows g hg]
-    exact g.val.inv_val
-  have hp : (pairHom ε ε' (g, 1)).val.valᴴ * (pairHom ε ε' (g, 1)).val.val = 1 := by
-    simp [pairHom_val, conjTranspose_kronecker, ← mul_kronecker_mul, hu]
-  simp only [gaussian_eq_exp_star_dotProduct, smul_def,
-    ← star_dotProduct_conjTranspose_mul_mulVec, hp, one_mulVec]
+  rw [smul_def]
+  apply gaussian_mulVec_of_mem_matrixUnitaryGroup
+  simpa only [pairHom_val, inv_one, Subgroup.coe_one, Units.val_one, transpose_one] using
+    Matrix.kronecker_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hg)
+      (Matrix.unitaryGroup C ℂ).one_mem
 
 /-- The inverse of a negative-row unitary acts by substitution by the original matrix.
 The phase before the determinant twist is one power of the original determinant per positive
@@ -127,12 +119,14 @@ theorem pairWeil_inv_left_apply_of_negRows (γ γ' : ℤ) (g : unitaryGroup ε)
       g.val.val.det ^ ((Fintype.card {j // ε' j = 1} : ℤ) - γ) *
         v (fun p ↦ (g.val.val * x) p.1 p.2) := by
   have hginv := inv_val_apply_of_negRows g hg
+  have hu := mem_unitarySubgroup_of_negRows g hg
   have hphase : conj (g⁻¹).val.val.det = g.val.val.det := by
-    simp only [val_inv_eq_conjTranspose_of_negRows g hg, det_conjTranspose, Complex.star_def,
-      conj_conj]
+    rw [Subgroup.coe_inv, coe_inv_eq_star_of_mem_unitarySubgroup hu, star_eq_conjTranspose,
+      det_conjTranspose, Complex.star_def, conj_conj]
   rw [pairWeil_apply, ReproducingModel.smul_apply,
     ReproducingModel.weilRep_apply_of_vacuum (multiplier _) (pairHom ε ε' (g⁻¹, 1))
-      (fun p ↦ x p.1 p.2) v cocycle_multiplier (gaussian_pairHom_left_of_negRows g⁻¹ hginv),
+      (fun p ↦ x p.1 p.2) v cocycle_multiplier
+      (gaussian_pairHom_left_of_mem_unitarySubgroup g⁻¹ ((unitarySubgroup _).inv_mem hu)),
     multiplier_apply, det_negBlock_pairHom_left g⁻¹ (fun i j hj ↦ hginv i j (.inr hj)),
     map_pow, hphase, pairCharacter_apply]
   have hnonzero : g.val.val.det ≠ 0 := (isUnits_det_units g.val).ne_zero
@@ -176,7 +170,8 @@ private theorem polyVector_apply_eq_zero_of_pairWeil_left_fixed (γ γ' : ℤ)
     have he := congrFun (congrArg DFunLike.coe hfix) (fun p : R × C ↦ x p.1 p.2)
     rw [pairWeil_inv_left_apply_of_negRows γ γ' g hg, hdet, ← hk, zpow_natCast,
       polyVector_apply, polyVector_apply, hcoord] at he
-    have hvac := gaussian_pairHom_left_of_negRows (ε' := ε') g hg (fun p ↦ x p.1 p.2)
+    have hvac := gaussian_pairHom_left_of_mem_unitarySubgroup (ε' := ε') g
+      (mem_unitarySubgroup_of_negRows g hg) (fun p ↦ x p.1 p.2)
     simp only [pairHom_smul, inv_one, OneMemClass.coe_one, Units.val_one, Matrix.mul_one] at hvac
     rw [hvac, ← mul_assoc] at he
     exact mul_right_cancel₀ (gaussian_ne_zero _) he
