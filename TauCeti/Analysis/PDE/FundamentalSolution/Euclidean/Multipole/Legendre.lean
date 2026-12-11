@@ -25,7 +25,7 @@ multiplies `‖y‖ˡ = 0` for `l ≥ 1`, and `P₀ = 1`.
 
 ## Main results
 
-* `TauCeti.hasSum_inv_norm_sub_legP`: the expansion of the kernel,
+* `TauCeti.hasSum_inv_norm_sub_legP`: the expansion of the inverse distance,
   `‖x - y‖⁻¹ = ∑ₗ ‖x‖^(-(l + 1)) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖))` for `‖y‖ < ‖x‖`, in every real inner
   product space.
 * `TauCeti.hasSum_multipole`: the exterior multipole expansion of the Newtonian potential.
@@ -34,8 +34,9 @@ multiplies `‖y‖ˡ = 0` for `l ≥ 1`, and `P₀ = 1`.
 
 With `t = ⟪x, y⟫ / (‖x‖ ‖y‖) ∈ [-1, 1]` and `h = ‖y‖ / ‖x‖ < 1`, the law of cosines reads
 `‖x - y‖ = ‖x‖ (1 - 2th + h²)^(1/2)`, and the generating function of the Legendre polynomials
-(`Real.hasSum_legP_mul_pow_of_abs_le_one`) expands the kernel. The bound `|Pₗ| ≤ 1` on `[-1, 1]`
-(`Real.abs_legP_le_one`) dominates the `l`-th term by `|ρ(y)| (a / ‖x‖)ˡ / (4π‖x‖)`, and the
+(`Real.hasSum_legP_mul_pow_of_abs_le_one`) expands the inverse distance. The bound `|Pₗ| ≤ 1` on
+`[-1, 1]` (`Real.abs_legP_le_one`) dominates the `l`-th term by
+`|ρ(y)| (a / ‖x‖)ˡ / (4π‖x‖)`, and the
 series is integrated termwise (`MeasureTheory.hasSum_integral_of_dominated_convergence`).
 
 ## References
@@ -53,8 +54,9 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-/-- **The expansion of the Newtonian kernel in Legendre polynomials**: for `‖y‖ < ‖x‖` in a real
-inner product space, `‖x - y‖⁻¹ = ∑ₗ ‖x‖^(-(l + 1)) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖))`. -/
+/-- **The expansion of the inverse distance in Legendre polynomials**: for `‖y‖ < ‖x‖` in a real
+inner product space, `‖x - y‖⁻¹ = ∑ₗ ‖x‖^(-(l + 1)) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖))`.
+In `ℝ³`, dividing by `4π` gives the Newtonian kernel. -/
 theorem hasSum_inv_norm_sub_legP {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {x y : E} (hy : ‖y‖ < ‖x‖) :
     HasSum (fun l : ℕ ↦ (‖x‖ ^ (l + 1))⁻¹ * ‖y‖ ^ l *
@@ -125,8 +127,8 @@ theorem hasSum_multipole {ρ : EuclideanSpace ℝ (Fin 3) → ℝ} (hρ : Integr
       rw [div_pow, pow_succ, mul_inv]
       calc (‖x‖ ^ l)⁻¹ * ‖x‖⁻¹ * ‖y‖ ^ l = ‖x‖⁻¹ * (‖y‖ ^ l / ‖x‖ ^ l) := by ring
         _ ≤ _ := by gcongr; exact hya.trans (le_max_left _ _)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_mul, abs_of_pos (by positivity),
-      abs_of_pos (by positivity : 0 < (‖x‖ ^ (l + 1))⁻¹), abs_pow, abs_norm]
+    simp only [Real.norm_eq_abs, abs_mul, abs_inv, abs_pow, abs_norm,
+      abs_of_pos Real.pi_pos, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)]
     calc _ = (4 * Real.pi)⁻¹ * ((‖x‖ ^ (l + 1))⁻¹ * ‖y‖ ^ l) * |ρ y| *
           |((shiftedLegendre l).map (Int.castRingHom ℝ)).eval
             ((1 - ⟪x, y⟫ / (‖x‖ * ‖y‖)) / 2)| := by ring

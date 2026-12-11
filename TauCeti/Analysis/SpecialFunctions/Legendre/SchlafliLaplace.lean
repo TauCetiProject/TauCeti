@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -37,7 +37,7 @@ In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)` displayed in the statements;
 it is not a separate definition. In the `Real` namespace, `legP` stands for the real evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)`, which `Complex.ofReal_legP`
-relates to the complex one.
+in `TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre` relates to the complex one.
 
 ## Attribution
 

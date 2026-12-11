@@ -46,7 +46,6 @@ is the principal power, because both factors have positive real part.
 * `Complex.hasSum_legP_mul_inv_pow_succ_of_abs_le_one`,
   `Complex.hasSum_legP_mul_inv_pow_succ_of_one_le`: the real forms for `-1 ≤ x ≤ 1`, `|h| > 1`,
   and for `x ≥ 1`, `|h| > x + (x² - 1)^{1/2}`.
-* `Complex.ofReal_legP`: at a real argument `Pₙ` is the real polynomial evaluation.
 * `Real.hasSum_legP_mul_pow_of_abs_le_one`: the generating function in real arithmetic for
   `-1 ≤ x ≤ 1` and `|h| < 1`.
 
@@ -54,7 +53,7 @@ In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)` displayed in the statements;
 it is not a separate definition. In the `Real` namespace, `legP` stands for the real evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)`, which `Complex.ofReal_legP`
-relates to the complex one.
+in `TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre` relates to the complex one.
 
 ## Attribution
 
@@ -344,15 +343,6 @@ theorem hasSum_legP_mul_inv_pow_succ_of_one_le {x : ℝ} (hx : 1 ≤ x) {h : ℂ
   · rwa [hplus]
   · rw [hminus]
     linarith [Real.sqrt_nonneg (x ^ 2 - 1)]
-
-/-- At a real argument the Legendre polynomial is the real polynomial evaluation. -/
-@[simp, norm_cast]
-theorem ofReal_legP (n : ℕ) (x : ℝ) :
-    ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) =
-      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) := by
-  rw [show Int.castRingHom ℂ = ofRealHom.comp (Int.castRingHom ℝ) from RingHom.ext_int _ _,
-    ← Polynomial.map_map, show (1 - (x : ℂ)) / 2 = ofRealHom ((1 - x) / 2) by simp,
-    Polynomial.eval_map_apply, Complex.ofRealHom_eq_coe]
 
 end Complex
 
