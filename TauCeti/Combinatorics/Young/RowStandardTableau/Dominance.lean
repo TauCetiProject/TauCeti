@@ -213,6 +213,26 @@ theorem abs_axialDistance_ne_one_of_rowIndex_lt (T : StandardYoungTableau μ) {k
   have := (T.lt_iff_rowIndex_lt hcol.symm).mp (Fin.mk_lt_mk.mpr (Nat.lt_add_one k))
   omega
 
+/-- If `k + 1` lies in a higher row than `k`, it also lies to the right of `k`, so their axial
+distance exceeds one. -/
+theorem one_lt_axialDistance_of_rowIndex_lt (T : StandardYoungTableau μ) {k : ℕ}
+    (hk : k + 1 < μ.card)
+    (hr : rowIndex T.toTableau ⟨k + 1, hk⟩ < rowIndex T.toTableau ⟨k, by omega⟩) :
+    1 < axialDistance T.toTableau k hk := by
+  rw [axialDistance_def, labelContent_eq_colIndex_sub_rowIndex,
+    labelContent_eq_colIndex_sub_rowIndex]
+  set a : Fin μ.card := ⟨k + 1, hk⟩
+  set b : Fin μ.card := ⟨k, by omega⟩
+  have hc : colIndex T.toTableau b < colIndex T.toTableau a := by
+    by_contra! h
+    have hne : T.toTableau.symm a ≠ T.toTableau.symm b :=
+      fun he ↦ hr.ne (by simpa only [rowIndex_def] using congrArg (fun c ↦ c.val.1) he)
+    have hlt := T.apply_lt_apply_of_le (by simpa only [rowIndex_def] using hr.le)
+      (by simpa only [colIndex_def] using h) hne
+    have hab : a < b := by simpa only [← toTableau_apply, Equiv.apply_symm_apply] using hlt
+    exact (Fin.mk_lt_mk.mpr (Nat.lt_add_one k)).not_gt hab
+  omega
+
 /-- Exchanging the labels `k` and `k + 1` of a standard tableau gives a strictly smaller standard
 tableau exactly when `k` lies in a higher row than `k + 1`. -/
 theorem swap_lt_iff (T : StandardYoungTableau μ) (k : ℕ) (hk : k + 1 < μ.card) (h) :

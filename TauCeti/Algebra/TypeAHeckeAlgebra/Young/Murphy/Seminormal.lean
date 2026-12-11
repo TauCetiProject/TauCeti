@@ -126,18 +126,18 @@ theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard
   congr 1
   simpa only [pow_mul] using sum_pow_length_parabolic_youngParabolicSet ((q : K) ^ 2) p
 
-/-- Under the criterion, the product of the quantum factorials of the parts of a partition of `n`
-is nonzero. -/
-private theorem prod_qFactorial_parts_ne_zero
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (p : n.Partition) :
-    (p.parts.map fun r ↦ ∏ d ∈ Finset.Icc 1 r, ∑ j ∈ Finset.range d, (q : K) ^ (2 * j)).prod ≠
-      0 := by
+/-- If the positive quantum integers through `n` are nonzero, so is the product of the quantum
+factorials of the parts of a partition of `n`. -/
+theorem prod_qFactorial_parts_ne_zero {Q : K}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) (p : n.Partition) :
+    (p.parts.map (qFactorial Q)).prod ≠ 0 := by
   refine Multiset.prod_ne_zero fun h0 ↦ ?_
   obtain ⟨r, hr, hr0⟩ := Multiset.mem_map.mp h0
+  rw [qFactorial_eq_prod_Icc] at hr0
   obtain ⟨d, hd, hd0⟩ := Finset.prod_eq_zero_iff.mp hr0
   obtain ⟨hd1, hdr⟩ := Finset.mem_Icc.mp hd
   apply hn d hd1 (hdr.trans (Nat.Partition.le_of_mem_parts hr))
-  simpa only [additiveContent_natCast, pow_mul] using hd0
+  simpa only [additiveContent_natCast] using hd0
 
 /-- A Specht module `S^μ` isomorphic to the seminormal module of `p` has its cell below that of
 `p`: the Young symmetrizer `x_p` does not act by zero on it. -/
@@ -158,7 +158,8 @@ private theorem toDual_le_of_map_smul
   have h0 := congrArg e hx
   rw [he, e.apply_symm_apply, seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard,
     map_zero] at h0
-  exact smul_ne_zero (prod_qFactorial_parts_ne_zero hn p)
+  exact smul_ne_zero (by
+    simpa only [qFactorial_eq_prod_Icc, ← pow_mul] using prod_qFactorial_parts_ne_zero hn p)
     (Pi.single_ne_zero_iff.mpr one_ne_zero) h0
 
 /-- Two seminormal modules isomorphic to the same Specht module belong to the same partition: the

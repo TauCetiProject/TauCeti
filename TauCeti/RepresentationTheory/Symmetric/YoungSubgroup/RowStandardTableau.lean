@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Content
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Parabolic
 
@@ -368,5 +369,38 @@ theorem isLeftDescent_rowYoungConjugator_iff
     exact not_le_of_gt hlt (youngBlock_mono (shapePartition μ) (not_lt.mp hle))
 
 end RowStandardTableau
+
+namespace StandardYoungTableau
+
+open YoungTableau
+
+variable {μ : YoungDiagram}
+
+/-- An admissible swap increases the conjugator length by one when the smaller label lies in
+the higher row. -/
+theorem length_rowYoungConjugator_swap_of_rowIndex_lt (t : StandardYoungTableau μ)
+    (i : Fin (μ.card - 1)) (h : |axialDistance t.toTableau i (by omega)| ≠ 1)
+    (hr : rowIndex t.toTableau (strand i) < rowIndex t.toTableau (strandSucc i)) :
+    (permCoxeterSystem μ.card).length (rowYoungConjugator (t.swap i (by omega) h).toTableau) =
+      (permCoxeterSystem μ.card).length (rowYoungConjugator t.toTableau) + 1 := by
+  have hasc : ¬(permCoxeterSystem μ.card).IsLeftDescent (rowYoungConjugator t.toTableau) i := by
+    rw [← toRowStandard_toTableau t, RowStandardTableau.isLeftDescent_rowYoungConjugator_iff]
+    simpa only [toRowStandard_toTableau] using hr.not_gt
+  have hlen := (permCoxeterSystem μ.card).not_isLeftDescent_iff.mp hasc
+  simpa only [toTableau_swap, rowYoungConjugator_relabel, permCoxeterSystem_simple,
+    transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc] using hlen
+
+/-- An admissible swap decreases the conjugator length by at most one. -/
+theorem length_rowYoungConjugator_le_swap_add_one (t : StandardYoungTableau μ)
+    (i : Fin (μ.card - 1)) (h : |axialDistance t.toTableau i (by omega)| ≠ 1) :
+    (permCoxeterSystem μ.card).length (rowYoungConjugator t.toTableau) ≤
+      (permCoxeterSystem μ.card).length (rowYoungConjugator (t.swap i (by omega) h).toTableau) +
+        1 := by
+  have hs := (permCoxeterSystem μ.card).length_simple_mul (rowYoungConjugator t.toTableau) i
+  simp only [toTableau_swap, rowYoungConjugator_relabel, mk_eq_strand, mk_eq_strandSucc]
+  rw [permCoxeterSystem_simple, transposition_eq_swap] at hs
+  omega
+
+end StandardYoungTableau
 
 end TauCeti

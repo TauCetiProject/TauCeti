@@ -14,7 +14,7 @@ import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.BaseChange
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.PermutationModule
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
 import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
-import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Gram determinants of Murphy's Specht modules
@@ -46,55 +46,6 @@ open scoped TauCeti.PartitionLex
 private noncomputable abbrev tableauLength {μ : YoungDiagram} (t : StandardYoungTableau μ) : ℕ :=
   (permCoxeterSystem μ.card).length (rowYoungConjugator t.toTableau)
 
-/-- Swapping consecutive labels in the higher and lower rows increases the length by one. -/
-private theorem tableauLength_swap_of_rowIndex_lt {μ : YoungDiagram}
-    (t : StandardYoungTableau μ) (i : Fin (μ.card - 1))
-    (h : |axialDistance t.toTableau i (by omega)| ≠ 1)
-    (hr : rowIndex t.toTableau (strand i) < rowIndex t.toTableau (strandSucc i)) :
-    tableauLength (t.swap i (by omega) h) = tableauLength t + 1 := by
-  have hasc : ¬(permCoxeterSystem μ.card).IsLeftDescent (rowYoungConjugator t.toTableau) i := by
-    rw [← toRowStandard_toTableau t, RowStandardTableau.isLeftDescent_rowYoungConjugator_iff]
-    simpa only [toRowStandard_toTableau] using hr.not_gt
-  have hs := (permCoxeterSystem μ.card).length_simple_mul (rowYoungConjugator t.toTableau) i
-  have hlen := hs.resolve_right fun hlen ↦ hasc (by
-    unfold CoxeterSystem.IsLeftDescent
-    omega)
-  simpa only [tableauLength, toTableau_swap, rowYoungConjugator_relabel,
-    permCoxeterSystem_simple, transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc] using hlen
-
-/-- Every admissible exchange changes the length by at most one. -/
-private theorem tableauLength_swap_le {μ : YoungDiagram} (t : StandardYoungTableau μ)
-    (i : Fin (μ.card - 1)) (h : |axialDistance t.toTableau i (by omega)| ≠ 1) :
-    tableauLength t ≤ tableauLength (t.swap i (by omega) h) + 1 := by
-  have hs := (permCoxeterSystem μ.card).length_simple_mul (rowYoungConjugator t.toTableau) i
-  simp only [tableauLength, toTableau_swap, rowYoungConjugator_relabel, mk_eq_strand,
-    mk_eq_strandSucc]
-  rw [permCoxeterSystem_simple, transposition_eq_swap] at hs
-  omega
-
-/-- If the larger consecutive label is higher, it is also strictly to the right and their axial
-distance exceeds one. -/
-private theorem one_lt_axialDistance_of_rowIndex_lt {μ : YoungDiagram}
-    (t : StandardYoungTableau μ) (i : Fin (μ.card - 1))
-    (hr : rowIndex t.toTableau (strandSucc i) < rowIndex t.toTableau (strand i)) :
-    1 < axialDistance t.toTableau i (by omega) := by
-  have hc : colIndex t.toTableau (strand i) < colIndex t.toTableau (strandSucc i) := by
-    by_contra! h
-    let a := strandSucc i
-    let b := strand i
-    have hne : t.toTableau.symm a ≠ t.toTableau.symm b :=
-      fun he ↦ hr.ne (by simpa only [rowIndex_def] using congrArg (fun c ↦ c.val.1) he)
-    rw [rowIndex_def, rowIndex_def] at hr
-    rw [colIndex_def, colIndex_def] at h
-    have hlt := t.apply_lt_apply_of_le hr.le h hne
-    have ha : t (t.toTableau.symm a) = a := t.toTableau.apply_symm_apply a
-    have hb : t (t.toTableau.symm b) = b := t.toTableau.apply_symm_apply b
-    rw [ha, hb] at hlt
-    simp [a, b, Fin.lt_def] at hlt
-  rw [axialDistance_def, mk_eq_strandSucc, mk_eq_strand, labelContent_eq_colIndex_sub_rowIndex,
-    labelContent_eq_colIndex_sub_rowIndex]
-  omega
-
 section Field
 
 variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
@@ -108,6 +59,12 @@ local notation "v" => CellularBasis.cellBasis C (toDual p)
 local notation "t₀" => rowSuperstandard μ
 local notation "card_eq" => card_ofPartition (ofDual (toDual p))
 local notation "Γ" => seminormalGamma ((q : K) ^ 2)
+
+include hn in
+/-- Every seminormal weight is nonzero under the separation hypothesis. -/
+private theorem seminormalGamma_ne_zero_of_partition (t : S) : Γ t ≠ 0 :=
+  seminormalGamma_ne_zero (pow_ne_zero 2 q.ne_zero)
+    (additiveContent_ne_zero_of_le_card_ofPartition hn (ofDual (toDual p))) t
 
 /-- The Specht-to-seminormal equivalence can be normalized by the row-reading vector. -/
 private theorem exists_normalized_murphy_seminormalEquiv :
@@ -124,16 +81,7 @@ private theorem exists_normalized_murphy_seminormalEquiv :
   rw [hsym, map_smul, LinearEquiv.apply_symm_apply] at hx
   have hx := hx.trans (seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard
     hn (ofDual (toDual p)))
-  have hfact : qFactorial ((q : K) ^ 2) n ≠ 0 := by
-    rw [qFactorial_eq_prod_Icc]
-    exact Finset.prod_ne_zero_iff.mpr fun d hd ↦ by
-      simpa only [additiveContent_natCast] using
-        hn d (Finset.mem_Icc.mp hd).1 (Finset.mem_Icc.mp hd).2
-  have hγ : (p.parts.map (qFactorial ((q : K) ^ 2))).prod ≠ 0 := by
-    refine Multiset.prod_ne_zero fun h ↦ ?_
-    obtain ⟨r, hr, hzero⟩ := Multiset.mem_map.mp h
-    obtain ⟨b, hb⟩ := qFactorial_dvd_of_le ((q : K) ^ 2) (Nat.Partition.le_of_mem_parts hr)
-    exact hfact (by rw [hb, hzero, zero_mul])
+  have hγ := prod_qFactorial_parts_ne_zero hn p
   have hx' : (C).cellForm (toDual p) (v t₀) x • e (v t₀) =
       ((p.parts.map (qFactorial ((q : K) ^ 2))).prod) • Pi.single t₀ 1 := by
     simpa only [qFactorial_eq_prod_Icc, ← pow_mul, OrderDual.ofDual_toDual] using hx
@@ -162,6 +110,19 @@ private theorem cast_T_smul_cellBasis_swap (t : S) (i : Fin ((μ).card - 1))
   rw [← hswap, murphyCellModuleVector_toRowStandard, murphyCellModuleVector_toRowStandard] at ha
   exact ha
 
+/-- In the seminormal coordinates, the transported generator acts at its original index. -/
+private theorem murphy_seminormalEquiv_cast_T_smul
+    (e : (C).CellModule (toDual p) ≃ₗ[K] (S → K))
+    (he : ∀ a x, e (a • x) = seminormalBlockRep hn (ofDual (toDual p)) a (e x))
+    (i : Fin ((μ).card - 1)) (x : (C).CellModule (toDual p)) :
+    e (AlgEquiv.cast (R := K) (A := TypeAHeckeAlgebra K q) card_eq (T q i) • x) =
+      seminormalRep q μ
+        (fun d hd hdμ ↦
+          additiveContent_ne_zero_of_le_card_ofPartition hn (ofDual (toDual p)) d hd hdμ.le)
+        (T q i) (e x) := by
+  rw [he, seminormalBlockRep_apply_eq_seminormalRep, cast_T, cast_T, Fin.cast_cast,
+    Fin.cast_eq_self]
+
 include hn in
 /-- On an exchange that increases the Coxeter length, the off-diagonal entry scales the
 leading coefficient by the quotient of the two seminormal weights and one factor of `q⁻¹`. -/
@@ -173,9 +134,7 @@ private theorem mul_seminormalOffDiag_murphy_leading (t : S) (i : Fin ((μ).card
       ((↑q⁻¹ : K) ^ tableauLength u * Γ t₀ / Γ u)) =
       (↑q⁻¹ : K) ^ (tableauLength u + 1) * Γ t₀ / Γ t := by
   intro u
-  have hΓ (w : S) : Γ w ≠ 0 :=
-    seminormalGamma_ne_zero (pow_ne_zero 2 q.ne_zero)
-      (fun d hd hdμ ↦ hn d hd (hdμ.trans_eq card_eq)) w
+  have hΓ := seminormalGamma_ne_zero_of_partition p hn
   have hweight := seminormalGamma_swap_mul ((q : K) ^ 2) t i (by omega) h
   rw [seminormalOffDiag_of_lt_neg_one (by omega : -axialDistance t.toTableau i _ < -1),
     mul_one] at hweight
@@ -197,8 +156,7 @@ private theorem murphy_seminormalEquiv_apply_of_length_le
     (h₀ : e (v t₀) = Pi.single t₀ 1) (t s : S)
     (h : tableauLength t ≤ tableauLength s) :
     e (v t) s = if s = t then (↑q⁻¹ : K) ^ tableauLength t * Γ t₀ / Γ t else 0 := by
-  have hΓ := seminormalGamma_ne_zero (pow_ne_zero 2 q.ne_zero)
-    (fun d hd hdμ ↦ hn d hd (hdμ.trans_eq card_eq)) t₀
+  have hΓ := seminormalGamma_ne_zero_of_partition p hn t₀
   refine induction_swap (P := fun (t : S) ↦ ∀ (s : S), tableauLength t ≤ tableauLength s →
     e (v t) s = if s = t then (↑q⁻¹ : K) ^ tableauLength t * Γ t₀ / Γ t else 0) ?_ ?_ t s h
   · intro s _
@@ -218,22 +176,20 @@ private theorem murphy_seminormalEquiv_apply_of_length_le
         Equiv.swap_apply_left, Equiv.swap_apply_right] using hrow
     have hswap : u.swap i (by omega) hu = t := t.swap_swap _ _ _ _
     have hstep : tableauLength t = tableauLength u + 1 := by
-      simpa only [hswap] using tableauLength_swap_of_rowIndex_lt u i hu hrow'
+      simpa only [hswap] using u.length_rowYoungConjugator_swap_of_rowIndex_lt i hu hrow'
     have hlarge : tableauLength u < tableauLength s := by omega
     have hne : s ≠ u := fun heq ↦ hlarge.ne (congrArg tableauLength heq.symm)
     have haction := (cast_T_smul_cellBasis_swap (q := q) p u i hu hrow').trans
       (congrArg v hswap)
-    have himage : e (v t) = seminormalRep q μ
-        (fun d hd hdμ ↦ hn d hd (hdμ.le.trans_eq card_eq)) (T q i) (e (v u)) := by
-      rw [← haction, he, seminormalBlockRep_apply_eq_seminormalRep, cast_T, cast_T,
-        Fin.cast_cast, Fin.cast_eq_self]
+    have himage := (congrArg e haction).symm.trans
+      (murphy_seminormalEquiv_cast_T_smul p hn e he i (v u))
     rw [himage, seminormalRep_T_apply, ih s hlarge.le, ite_eq_right hne, mul_zero, zero_add]
     by_cases hst : s = t
     · subst s
       rw [dite_eq_right ht, ite_eq_left rfl]
       rw [ih u le_rfl, ite_eq_left rfl, hstep]
       exact mul_seminormalOffDiag_murphy_leading p hn t i ht
-        (one_lt_axialDistance_of_rowIndex_lt t i (by rwa [hi', hi]))
+        (t.one_lt_axialDistance_of_rowIndex_lt hk hrow)
     · rw [ite_eq_right hst]
       by_cases hs : |axialDistance s.toTableau i (by omega)| = 1
       · rw [dite_eq_left hs, mul_zero]
@@ -243,7 +199,8 @@ private theorem murphy_seminormalEquiv_apply_of_length_le
           have hc := congrArg (fun (w : S) ↦ w c) hsu
           rw [← hswap, swap_apply, ← hc, swap_apply, Equiv.swap_apply_self]
         have hle : tableauLength u ≤ tableauLength (s.swap i (by omega) hs) := by
-          have := tableauLength_swap_le s i hs
+          have : tableauLength s ≤ tableauLength (s.swap i (by omega) hs) + 1 :=
+            s.length_rowYoungConjugator_le_swap_add_one i hs
           omega
         rw [dite_eq_right hs, ih _ hle, ite_eq_right hsu, mul_zero, mul_zero]
 
@@ -259,8 +216,7 @@ private theorem det_toMatrix_normalized_murphy_seminormalEquiv
       ∏ t : S, (↑q⁻¹ : K) ^ tableauLength t * Γ t₀ / Γ t := by
   set P := LinearMap.toMatrix v (Pi.basisFun K S) e.toLinearMap with hPdef
   let d (t : S) := (↑q⁻¹ : K) ^ tableauLength t * Γ t₀ / Γ t
-  have hΓ (t : S) := seminormalGamma_ne_zero (pow_ne_zero 2 q.ne_zero)
-    (fun d hd hdμ ↦ hn d hd (hdμ.trans_eq card_eq)) t
+  have hΓ := seminormalGamma_ne_zero_of_partition p hn
   have hd (t : S) : d t ≠ 0 :=
     div_ne_zero (mul_ne_zero (pow_ne_zero _ q⁻¹.ne_zero) (hΓ t₀)) (hΓ t)
   have hP (s t : S) (hst : tableauLength t ≤ tableauLength s) :
@@ -268,19 +224,14 @@ private theorem det_toMatrix_normalized_murphy_seminormalEquiv
     rw [hPdef, LinearMap.toMatrix_apply, Pi.basisFun_repr, LinearEquiv.coe_toLinearMap]
     exact murphy_seminormalEquiv_apply_of_length_le p hn e he h₀ t s hst
   set U := P * diagonal (fun t ↦ (d t)⁻¹) with hdef
-  have hU : U.BlockUnitriangular tableauLength := by
-    refine blockUnitriangular_iff.mpr ⟨fun {s t} h ↦ ?_, fun {s t} h ↦ ?_⟩
-    · have hne : s ≠ t := fun heq ↦ (ne_of_gt h) (congrArg tableauLength heq)
-      simp only [hdef, mul_diagonal, hP s t h.le, ite_eq_right hne, zero_mul]
-    · simp only [hdef, mul_diagonal, hP s t h.ge]
-      by_cases hst : s = t
-      · subst s
-        rw [ite_eq_left rfl, one_apply_eq, mul_inv_cancel₀ (hd _)]
-      · rw [ite_eq_right hst, one_apply_ne hst, zero_mul]
+  have hU : U.det = 1 := by
+    refine det_eq_one_of_apply_eq_ite_of_le (fun t ↦ toDual (tableauLength t)) fun s t h ↦ ?_
+    rw [hdef, mul_diagonal, hP s t (OrderDual.toDual_le_toDual.mp h), ite_mul,
+      mul_inv_cancel₀ (hd t), zero_mul]
   have hPD : P = U * diagonal d := by
     ext s t
     rw [hdef, mul_diagonal, mul_diagonal, mul_assoc, inv_mul_cancel₀ (hd t), mul_one]
-  rw [hPD, det_mul, hU.det_eq_one, one_mul, det_diagonal]
+  rw [hPD, det_mul, hU, one_mul, det_diagonal]
 
 /-- The invariant Murphy form in the normalized seminormal coordinates is scaled by its value on
 the row-reading vector divided by that vector's seminormal weight. -/
@@ -292,28 +243,24 @@ private theorem cellForm_eq_seminormalForm_comp
       (((p.parts.map (qFactorial ((q : K) ^ 2))).prod / Γ t₀) •
         seminormalForm ((q : K) ^ 2) μ).comp e.toLinearMap e.toLinearMap := by
   let B := BilinForm.congr e ((C).cellForm (toDual p))
+  have hsep := additiveContent_ne_zero_of_le_card_ofPartition hn (ofDual (toDual p))
   have hself (i : Fin ((μ).card - 1)) :
-      B.IsSelfAdjoint (seminormalRep q μ
-        (fun d hd hdμ ↦ hn d hd (hdμ.le.trans_eq card_eq)) (T q i)) := by
+      B.IsSelfAdjoint (seminormalRep q μ (fun d hd hdμ ↦ hsep d hd hdμ.le) (T q i)) := by
     intro x y
     set a := AlgEquiv.cast (R := K) (A := TypeAHeckeAlgebra K q) card_eq (T q i) with ha
-    have hact (w : S → K) : seminormalRep q μ
-        (fun d hd hdμ ↦ hn d hd (hdμ.le.trans_eq card_eq)) (T q i) w =
+    have hact (w : S → K) : seminormalRep q μ (fun d hd hdμ ↦ hsep d hd hdμ.le) (T q i) w =
         e (a • e.symm w) := by
-      rw [he, e.apply_symm_apply, seminormalBlockRep_apply_eq_seminormalRep, ha, cast_T, cast_T,
-        Fin.cast_cast, Fin.cast_eq_self]
+      rw [ha, murphy_seminormalEquiv_cast_T_smul p hn e he, e.apply_symm_apply]
     rw [hact x, hact y]
     simp only [B, BilinForm.congr_apply, e.symm_apply_apply]
     rw [CellularBasis.cellForm_smul, murphyCellularBasis_antiInvolution, unop_reverseOpEquiv,
       ha, cast_T, reverse_T]
-  obtain ⟨c, hc⟩ := (forall_isSelfAdjoint_seminormalRep_T_iff
-    (fun d hd hdμ ↦ hn d hd (hdμ.trans_eq card_eq)) (B := B)).mp hself
+  obtain ⟨c, hc⟩ := (forall_isSelfAdjoint_seminormalRep_T_iff hsep (B := B)).mp hself
   have hval := congrArg (fun (F : LinearMap.BilinForm K (S → K)) ↦ F (e (v t₀)) (e (v t₀))) hc
   simp only [B, BilinForm.congr_apply, e.symm_apply_apply, CellularBasis.cellForm_cellBasis,
     LinearMap.smul_apply, smul_eq_mul] at hval
   rw [h₀, seminormalForm_single_single, ite_eq_left rfl] at hval
-  have hΓ := seminormalGamma_ne_zero (pow_ne_zero 2 q.ne_zero)
-    (fun d hd hdμ ↦ hn d hd (hdμ.trans_eq card_eq)) t₀
+  have hΓ := seminormalGamma_ne_zero_of_partition p hn t₀
   have hc' : c = (p.parts.map (qFactorial ((q : K) ^ 2))).prod / Γ t₀ :=
     (eq_div_iff hΓ).mpr (hval.symm.trans (by
       simpa only [OrderDual.ofDual_toDual] using
@@ -347,13 +294,12 @@ theorem det_gramMatrix_murphyCellularBasis_eq_prod :
     det_toMatrix_normalized_murphy_seminormalEquiv p hn e he h₀, det_diagonal,
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun t _ ↦ ?_
-  have hΓ (t : S) := seminormalGamma_ne_zero (pow_ne_zero 2 q.ne_zero)
-    (fun d hd hdμ ↦ hn d hd (hdμ.trans_eq card_eq)) t
+  have hΓ := seminormalGamma_ne_zero_of_partition p hn
   dsimp only [c, tableauLength]
-  field_simp [hΓ t, hΓ t₀]
   simp only [OrderDual.ofDual_toDual]
-  ring_nf
-  rfl
+  field_simp [hΓ t, hΓ t₀]
+  -- Unfold the order-dual cell index when comparing the tableau factors.
+  ring1!
 
 end Field
 

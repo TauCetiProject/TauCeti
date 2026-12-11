@@ -61,10 +61,12 @@ open YoungTableau Matrix
 
 variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
 
-private theorem additiveContent_ne_zero_of_le_card_ofPartition
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+/-- Separation through `n` also gives separation through the cardinality of the Young diagram
+of a partition of `n`. -/
+theorem additiveContent_ne_zero_of_le_card_ofPartition {Q : K}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0)
     (μ : n.Partition) (d : ℕ) (hd : 0 < d) (hdμ : d ≤ (YoungDiagram.ofPartition μ).card) :
-    additiveContent ((q : K) ^ 2) d ≠ 0 :=
+    additiveContent Q d ≠ 0 :=
   hn d hd (hdμ.trans_eq (YoungDiagram.card_ofPartition μ))
 
 private noncomputable def seminormalPi
