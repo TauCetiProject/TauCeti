@@ -96,14 +96,7 @@ theorem isClosed_setOf_lintegral_kernel_eq (hγ : γ.IsQuasilocal) (Λ : Finset 
 countable discrete alphabet, the Gibbs probability measures form a weakly closed set. -/
 theorem isClosed_setOf_isGibbs (hγ : γ.IsQuasilocal) :
     IsClosed {μ : ProbabilityMeasure X | γ.IsGibbs (μ : Measure X)} := by
-  have key : {μ : ProbabilityMeasure X | γ.IsGibbs (μ : Measure X)} =
-      ⋂ (Λ : Finset I) (A ∈ measurableCylinders fun _ : I => S),
-        {μ : ProbabilityMeasure X | ∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' A) ∂(μ : Measure X) =
-          (μ : Measure X) ((↑) ⁻¹' A)} := by
-    ext μ
-    simp only [mem_ofPred_eq, mem_iInter]
-    exact isGibbs_iff_forall_lintegral_eq
-  rw [key]
+  rw [setOf_isGibbs_eq_iInter]
   exact isClosed_iInter fun Λ => isClosed_biInter fun A hA =>
     isClosed_setOf_lintegral_kernel_eq hγ Λ hA
 

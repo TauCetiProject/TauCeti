@@ -40,7 +40,10 @@ configuration outside `Λ` (`TauCeti.Specification.isGibbs_iff_ae_eq_condExp`). 
 suffices to check the equations on a cofinal family of finite sets
 (`TauCeti.Specification.isGibbs_of_forall_exists_subset`), and for a finite measure it
 suffices to check `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` on the measurable cylinder events `C`
-(`TauCeti.Specification.isGibbs_iff_forall_lintegral_eq`).
+(`TauCeti.Specification.isGibbs_iff_forall_lintegral_eq`). So in any topology on the probability
+measures in which each of these equations is a closed condition, the cluster points of the
+measures `ν_i γ_{Λ_i}` resampled in volumes `Λ_i` growing to `I` are Gibbs
+(`TauCeti.Specification.isGibbs_of_mapClusterPt_bind_of_isClosed`).
 
 The Gibbs probability measures form a convex set (`TauCeti.Specification.convex_gibbsMeasures`),
 as do the invariant ones (`TauCeti.Specification.gibbsInvariant`, a subset of Tau Ceti's convex
@@ -308,6 +311,40 @@ theorem isGibbs_iff_forall_lintegral_eq [IsFiniteMeasure μ] :
   · have := h Λ univ (univ_mem_measurableCylinders _)
     rw [preimage_univ] at this
     rw [Measure.bind_apply MeasurableSet.univ (γ.measurable_kernel Λ).aemeasurable, this]
+
+/-- The Gibbs probability measures are those satisfying the DLR equation
+`∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite `Λ` and every measurable cylinder `C`. -/
+theorem setOf_isGibbs_eq_iInter :
+    {μ : ProbabilityMeasure X | γ.IsGibbs (μ : Measure X)} =
+      ⋂ (Λ : Finset I) (A ∈ measurableCylinders fun _ : I => S),
+        {μ : ProbabilityMeasure X | ∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' A) ∂(μ : Measure X) =
+          (μ : Measure X) ((↑) ⁻¹' A)} := by
+  ext μ
+  simp only [mem_ofPred_eq, mem_iInter]
+  exact isGibbs_iff_forall_lintegral_eq
+
+open Filter in
+/-- **Limit points of resampled measures are Gibbs**, for any topology on the probability
+measures in which each DLR equation `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` on a measurable cylinder `C` is
+a closed condition. For probability measures `ν i` and finite volumes `Λ i` tending to `I` along
+a filter, every cluster point of the resampled measures `ν_i γ_{Λ_i}` is a Gibbs measure. -/
+theorem isGibbs_of_mapClusterPt_bind_of_isClosed [TopologicalSpace (ProbabilityMeasure X)]
+    (hclosed : ∀ (Λ : Finset I), ∀ A ∈ measurableCylinders fun _ : I => S,
+      IsClosed {μ : ProbabilityMeasure X |
+        ∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' A) ∂(μ : Measure X) = (μ : Measure X) ((↑) ⁻¹' A)})
+    {ι : Type*} {l : Filter ι} {Λ : ι → Finset I} (hΛ : Tendsto Λ l atTop)
+    (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {μ : ProbabilityMeasure X}
+    (hμ : MapClusterPt μ l fun i => ((ν i).bind (γ.kernel (Λ i))).toProbabilityMeasure) :
+    γ.IsGibbs (μ : Measure X) := by
+  refine isGibbs_iff_forall_lintegral_eq.2 fun Δ A hA =>
+    (hclosed Δ A hA).mem_of_mapClusterPt hμ ?_
+  -- Once `Δ ⊆ Λ i`, consistency gives `(ν_i γ_{Λ_i}) γ_Δ = ν_i γ_{Λ_i}`.
+  filter_upwards [hΛ.eventually (eventually_ge_atTop Δ)] with i hi
+  have hmeas : MeasurableSet ((↑) ⁻¹' A : Set X) :=
+    measurable_subtypeVal (MeasurableSet.of_mem_measurableCylinders hA)
+  have hc := congrArg (· ((↑) ⁻¹' A)) (γ.bind_bind_kernel_of_subset hi (ν i))
+  rw [Measure.bind_apply hmeas (γ.measurable_kernel Δ).aemeasurable] at hc
+  simpa only [mem_ofPred_eq, Measure.coe_toProbabilityMeasure] using hc
 
 /-- **Gibbs measures are those whose conditional probabilities are given by the specification.**
 A finite measure `μ` is Gibbs for `γ` iff for every finite `Λ` and every measurable `C`, the

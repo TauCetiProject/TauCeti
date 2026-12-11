@@ -19,10 +19,9 @@ Probability measures on the configurations carry the topology of local convergen
 that local limits of measures resampled in growing volumes are Gibbs.
 
 The analytic input is that integration against a bounded measurable quasilocal function is
-continuous for local convergence (`TauCeti.IsQuasilocalFun.continuous_integral_localConvergence`):
-such a function is a uniform limit of bounded measurable local functions, whose integrals are
-continuous by the definition of local convergence. Applied to the cylinder probabilities of `γ`,
-it makes each DLR equation `∫ γ_Λ(C | ω) dμ(ω) = μ(C)` a closed condition on `μ`.
+continuous for local convergence (`TauCeti.IsQuasilocalFun.continuous_integral_localConvergence`).
+Applied to the cylinder probabilities of `γ`, it makes each DLR equation
+`∫ γ_Λ(C | ω) dμ(ω) = μ(C)` a closed condition on `μ`.
 
 ## Main statements
 
@@ -34,10 +33,12 @@ it makes each DLR equation `∫ γ_Λ(C | ω) dμ(ω) = μ(C)` a closed conditio
 * `TauCeti.Specification.IsUniformlyQuasilocal.isGibbs_of_tendsto_bind`: in particular, if the
   masses `ν_i γ_{Λ_i}(C)` of the cylinder events converge to `μ(C)`, then `μ` is Gibbs.
 
-For a countable discrete spin space, local convergence is the weak topology
-(`TauCeti.localConvergence_eq_of_countable`), and the cluster-point theorem extends
-`TauCeti.Specification.isGibbs_of_mapClusterPt` from boundary conditions `ω` to arbitrary
-measures `ν_i`.
+The cluster-point theorem is the case of local convergence of
+`TauCeti.Specification.isGibbs_of_mapClusterPt_bind_of_isClosed`. Its weak-topology counterpart
+`TauCeti.Specification.isGibbs_of_mapClusterPt` holds on any subshift over a countable discrete
+spin space, under the weaker hypothesis that `γ` is quasilocal, but only for boundary conditions
+`ω`; here the spin space is arbitrary, the measures `ν_i` are arbitrary, and `γ` lives on the
+full shift and is uniformly quasilocal.
 
 ## References
 
@@ -54,52 +55,12 @@ and its quasilocality is read on cylinder events. No code from that project is u
 
 public section
 
-open MeasureTheory Filter Topology Set Function
+open MeasureTheory Filter Topology Set
 open scoped ENNReal NNReal
 
 namespace TauCeti
 
 variable {I E : Type*} [MeasurableSpace E]
-
-/-- **Integrals of quasilocal functions are continuous.** For a bounded measurable quasilocal
-function `f` of the configurations, the integral `μ ↦ ∫ f dμ` is continuous for local
-convergence on the probability measures on any set `X` of configurations. -/
-theorem IsQuasilocalFun.continuous_integral_localConvergence {X : Set (I → E)}
-    {f : (I → E) → ℝ} (hf : IsQuasilocalFun f) (hfm : Measurable f) {C : ℝ}
-    (hC : ∀ ω, |f ω| ≤ C) :
-    Continuous[localConvergence X, _] fun μ : ProbabilityMeasure X ↦
-      ∫ ω, f ω.val ∂(μ : Measure X) := by
-  classical
-  refine @continuous_iff_continuousAt _ _ (localConvergence X) _ _ |>.2 fun μ ↦ ?_
-  obtain ⟨ξ⟩ := nonempty_of_isProbabilityMeasure (μ : Measure X)
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hf (ε / 3) (by positivity)
-  -- `g` freezes the spins outside `Δ` at `ξ`: a bounded measurable local function, which is
-  -- within `ε / 3` of `f`
-  let g : (Δ → E) → ℝ := fun x ↦ f (updateFinset ξ.val Δ x)
-  have hint (ν : ProbabilityMeasure X) {h : (I → E) → ℝ} (hhm : Measurable h)
-      (hh : ∀ ω, |h ω| ≤ C) : Integrable (fun ω : X ↦ h ω.val) (ν : Measure X) :=
-    .of_bound (hhm.comp measurable_subtypeVal).aestronglyMeasurable C
-      (ae_of_all _ fun ω ↦ (Real.norm_eq_abs _).trans_le (hh _))
-  have hclose (ν : ProbabilityMeasure X) :
-      dist (∫ ω, g (Δ.restrict ω.val) ∂(ν : Measure X)) (∫ ω, f ω.val ∂(ν : Measure X)) ≤
-        ε / 3 := by
-    rw [dist_eq_norm, ← integral_sub (hint ν (h := fun x ↦ g (Δ.restrict x))
-      ((hfm.comp measurable_updateFinset).comp (Finset.measurable_restrict Δ)) fun _ ↦ hC _)
-      (hint ν hfm hC)]
-    refine (norm_integral_le_of_norm_le_const (C := ε / 3) (ae_of_all _ fun ω ↦ ?_)).trans (by simp)
-    rw [Real.norm_eq_abs]
-    exact hΔ _ _ fun i hi ↦ by simp [updateFinset, hi]
-  have hg := Metric.tendsto_nhds.1 (@Continuous.tendsto _ _ (localConvergence X) _ _
-    (_root_.TauCeti.continuous_integral_localConvergence (X := X) (g := g)
-      (hfm.comp measurable_updateFinset) fun _ ↦ hC _) μ) (ε / 3) (by positivity)
-  filter_upwards [hg] with ν hν
-  have h₁ := hclose ν
-  have h₂ := hclose μ
-  rw [dist_comm] at h₁
-  linarith [dist_triangle4 (∫ ω, f ω.val ∂(ν : Measure X))
-    (∫ ω, g (Δ.restrict ω.val) ∂(ν : Measure X)) (∫ ω, g (Δ.restrict ω.val) ∂(μ : Measure X))
-    (∫ ω, f ω.val ∂(μ : Measure X))]
 
 namespace Specification
 
@@ -117,15 +78,17 @@ theorem IsUniformlyQuasilocal.continuous_integral_kernel (hγ : γ.IsUniformlyQu
   have hC : MeasurableSet
       ((↑) ⁻¹' cylinder (α := fun _ : I ↦ E) s t : Set (⊤ : Subshift Γ I E)) :=
     measurable_subtypeVal (MeasurableSet.cylinder s ht)
+  have hq := isUniformlyQuasilocal_iff.1 hγ Λ s t ht
+  simp only [← measureReal_def] at hq
   have hm : Measurable fun ω : I → E ↦
-      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩
-        ((↑) ⁻¹' cylinder (α := fun _ : I ↦ E) s t : Set (⊤ : Subshift Γ I E))).toReal :=
-    ((γ.measurable_kernel_apply Λ hC).comp (measurable_id.subtype_mk)).ennreal_toReal
-  -- `⟨ω.val, _⟩` is `ω`, and `κ.real C` is `(κ C).toReal`, both by definition
-  exact (isUniformlyQuasilocal_iff.1 hγ Λ s t ht).continuous_integral_localConvergence hm
-    fun ω ↦ by
-      rw [abs_of_nonneg ENNReal.toReal_nonneg]
-      exact measureReal_le_one
+      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩).real
+        ((↑) ⁻¹' cylinder (α := fun _ : I ↦ E) s t : Set (⊤ : Subshift Γ I E)) := by
+    simp only [measureReal_def]
+    exact ((γ.measurable_kernel_apply Λ hC).comp (measurable_id.subtype_mk)).ennreal_toReal
+  -- the integrand is `ω ↦ γ_Λ(C | ⟨ω.val, _⟩)`, and `⟨ω.val, _⟩` is `ω` by structure eta
+  exact hq.continuous_integral_localConvergence hm fun ω ↦ by
+    rw [abs_of_nonneg measureReal_nonneg]
+    exact measureReal_le_one
 
 /-- For a uniformly quasilocal specification, the probability measures satisfying the DLR
 equation `∫ γ_Λ(C | ω) dμ(ω) = μ(C)` of one finite set `Λ` and one measurable cylinder `C` form
@@ -164,16 +127,7 @@ theorem IsUniformlyQuasilocal.isClosed_setOf_isGibbs (hγ : γ.IsUniformlyQuasil
       {μ : ProbabilityMeasure (⊤ : Subshift Γ I E) |
         γ.IsGibbs (μ : Measure (⊤ : Subshift Γ I E))} := by
   let _ := localConvergence ((⊤ : Subshift Γ I E) : Set (I → E))
-  have key : {μ : ProbabilityMeasure (⊤ : Subshift Γ I E) |
-      γ.IsGibbs (μ : Measure (⊤ : Subshift Γ I E))} =
-      ⋂ (Λ : Finset I) (A ∈ measurableCylinders fun _ : I ↦ E),
-        {μ : ProbabilityMeasure (⊤ : Subshift Γ I E) |
-          ∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' A) ∂(μ : Measure (⊤ : Subshift Γ I E)) =
-            (μ : Measure (⊤ : Subshift Γ I E)) ((↑) ⁻¹' A)} := by
-    ext μ
-    simp only [mem_ofPred_eq, mem_iInter]
-    exact isGibbs_iff_forall_lintegral_eq
-  rw [key]
+  rw [setOf_isGibbs_eq_iInter]
   exact isClosed_iInter fun Λ ↦ isClosed_biInter fun A hA ↦
     hγ.isClosed_setOf_lintegral_kernel_eq Λ hA
 
@@ -187,19 +141,10 @@ theorem IsUniformlyQuasilocal.isGibbs_of_mapClusterPt_bind (hγ : γ.IsUniformly
     {μ : ProbabilityMeasure (⊤ : Subshift Γ I E)}
     (hμ : @MapClusterPt _ (localConvergence ((⊤ : Subshift Γ I E) : Set (I → E))) _ μ l
       fun i ↦ ((ν i).bind (γ.kernel (Λ i))).toProbabilityMeasure) :
-    γ.IsGibbs (μ : Measure (⊤ : Subshift Γ I E)) := by
-  let _ := localConvergence ((⊤ : Subshift Γ I E) : Set (I → E))
-  refine isGibbs_iff_forall_lintegral_eq.2 fun Δ A hA ↦
-    (hγ.isClosed_setOf_lintegral_kernel_eq Δ hA).mem_of_mapClusterPt hμ ?_
-  -- Once `Δ ⊆ Λ_i`, consistency gives `(ν_i γ_{Λ_i}) γ_Δ = ν_i γ_{Λ_i}`.
-  filter_upwards [hΛ.eventually (eventually_ge_atTop Δ)] with i hi
-  have hmeas : MeasurableSet ((↑) ⁻¹' A : Set (⊤ : Subshift Γ I E)) :=
-    measurable_subtypeVal (MeasurableSet.of_mem_measurableCylinders hA)
-  have hc := congrArg (· ((↑) ⁻¹' A)) (γ.bind_bind_kernel_of_subset hi (ν i))
-  rw [Measure.bind_apply hmeas (γ.measurable_kernel Δ).aemeasurable] at hc
-  -- The closed set lives on `ProbabilityMeasure ↥(⊤ : Set _)`, the same subtype as
-  -- `ProbabilityMeasure ↥⊤` up to unfolding the membership of the subshift, so `exact` is used.
-  exact hc
+    γ.IsGibbs (μ : Measure (⊤ : Subshift Γ I E)) :=
+  letI : TopologicalSpace (ProbabilityMeasure (⊤ : Subshift Γ I E)) :=
+    localConvergence ((⊤ : Subshift Γ I E) : Set (I → E))
+  isGibbs_of_mapClusterPt_bind_of_isClosed hγ.isClosed_setOf_lintegral_kernel_eq hΛ ν hμ
 
 /-- **Local limits are Gibbs**, for convergent sequences of cylinder masses. Let `γ` be a
 uniformly quasilocal specification on the full shift, `ν_i` probability measures and `Λ_i`
@@ -218,7 +163,9 @@ theorem IsUniformlyQuasilocal.isGibbs_of_tendsto_bind (hγ : γ.IsUniformlyQuasi
   refine tendsto_localConvergence_iff.2 fun C hC ↦ ENNReal.tendsto_coe.1 ?_
   simp only [ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
     Measure.coe_toProbabilityMeasure]
-  -- as above, the two forms of the subtype of the full shift agree only up to unfolding
+  -- `tendsto_localConvergence_iff` restricts `C` along `Subtype.val` on `↥(↑⊤ : Set (I → E))`,
+  -- whose predicate `· ∈ ↑⊤` unfolds to the subshift's `· ∈ ⊤` (as in `SetLike.coe_sort_coe`).
+  -- The measures' types depend on that predicate, so no rewrite reaches it.
   exact h C hC
 
 end Specification

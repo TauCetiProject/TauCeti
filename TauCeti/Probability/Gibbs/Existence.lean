@@ -85,16 +85,10 @@ theorem isGibbs_of_mapClusterPt [Countable S] (hγ : γ.IsQuasilocal) {ι : Type
     {μ : ProbabilityMeasure X}
     (hμ : MapClusterPt μ l fun i => (γ.kernel (Λ i) ω).toProbabilityMeasure) :
     γ.IsGibbs (μ : Measure X) := by
-  refine isGibbs_iff_forall_lintegral_eq.2 fun Δ A hA =>
-    (isClosed_setOf_lintegral_kernel_eq hγ Δ hA).mem_of_mapClusterPt hμ ?_
-  -- Once `Δ ⊆ Λ i`, consistency gives `γ_{Λ i} γ_Δ = γ_{Λ i}` at `ω`.
-  filter_upwards [hΛ.eventually (eventually_ge_atTop Δ)] with i hi
-  have hmeas : MeasurableSet ((↑) ⁻¹' A : Set X) :=
-    measurable_subtypeVal (MeasurableSet.of_mem_measurableCylinders hA)
-  have hc := congrArg (· ((↑) ⁻¹' A)) (γ.bind_bind_kernel_of_subset hi (Measure.dirac ω))
-  simp only [Measure.dirac_bind (γ.measurable_kernel _)] at hc
-  rw [Measure.bind_apply hmeas (γ.measurable_kernel Δ).aemeasurable] at hc
-  simpa only [mem_ofPred_eq, Measure.coe_toProbabilityMeasure] using hc
+  -- `γ_{Λ i} (· | ω)` is the point mass at `ω` resampled in `Λ i`.
+  simp_rw [← Measure.dirac_bind (γ.measurable_kernel _) ω] at hμ
+  exact isGibbs_of_mapClusterPt_bind_of_isClosed (isClosed_setOf_lintegral_kernel_eq hγ) hΛ
+    (fun _ => Measure.dirac ω) hμ
 
 variable [Finite S]
 
