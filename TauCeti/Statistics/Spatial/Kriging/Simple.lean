@@ -392,11 +392,11 @@ theorem predictionError_apply (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω 
   (rfl)
 
 omit [IsProbabilityMeasure P] in
-/-- The second moment of the prediction error is the mean squared error of the chosen
-predictor. -/
-theorem integral_predictionError_sq (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) :
-    ∫ ω, predictionError P Y ψ ω ^ 2 ∂P =
-      affineMSE P Y ψ (bestAffineWeights P Y ψ).1 (bestAffineWeights P Y ψ).2 :=
+/-- Under `P`, the second moment of the prediction error of the predictor chosen under `P'`
+is its mean squared error. -/
+theorem integral_predictionError_sq (P P' : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) :
+    ∫ ω, predictionError P' Y ψ ω ^ 2 ∂P =
+      affineMSE P Y ψ (bestAffineWeights P' Y ψ).1 (bestAffineWeights P' Y ψ).2 :=
   (rfl)
 
 /-- The error of the best affine predictor has mean zero. -/
@@ -463,14 +463,15 @@ predictor computed under `P` has mean square at most that of the chosen predicto
 any other law `P'`. -/
 theorem integral_predictionError_sq_le {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ}
     (hψ : MemLp ψ 2 P) (P' : Measure Ω) :
-    ∫ ω, predictionError P Y ψ ω ^ 2 ∂P ≤ ∫ ω, predictionError P' Y ψ ω ^ 2 ∂P :=
-  isBestAffinePredictor_bestAffineWeights hY hψ _ _
+    ∫ ω, predictionError P Y ψ ω ^ 2 ∂P ≤ ∫ ω, predictionError P' Y ψ ω ^ 2 ∂P := by
+  rw [integral_predictionError_sq, integral_predictionError_sq]
+  exact isBestAffinePredictor_iff_forall_le.1 (isBestAffinePredictor_bestAffineWeights hY hψ) _ _
 
 /-- For a centred predictand and centred observations, the error of the chosen best affine
-predictor is a linear combination `1 • ψ + ∑ cᵢ Yᵢ` of the predictand and the observations. -/
+predictor is a linear combination `ψ + ∑ cᵢ Yᵢ` of the predictand and the observations. -/
 theorem exists_predictionError_eq_add_sum {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
     {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (hcY : ∀ i, P[Y i] = 0) (hcψ : P[ψ] = 0) :
-    ∃ c : ι → ℝ, ∀ ω, predictionError P Y ψ ω = 1 * ψ ω + ∑ i, c i * Y i ω :=
+    ∃ c : ι → ℝ, ∀ ω, predictionError P Y ψ ω = ψ ω + ∑ i, c i * Y i ω :=
   ⟨-(bestAffineWeights P Y ψ).2, fun ω ↦ by
     simp [predictionError_apply_of_integral_eq_zero hY hψ hcY hcψ, sub_eq_add_neg]⟩
 

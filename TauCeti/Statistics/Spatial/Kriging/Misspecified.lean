@@ -29,8 +29,8 @@ span, then `E₀ e₀² = 0` exactly when `E₀ e₁²`, `E₁ e₀²` and `E₁
 * `TauCeti.misspecified_prediction_bounds`: the three statements for the prediction errors.
 * `TauCeti.misspecified_prediction_chain`: the ordered comparison of the two errors under the two
   laws.
-* `TauCeti.misspecified_prediction_eq_zero_iff`: perfect prediction under one law and one
-  predictor forces it under both laws and both predictors.
+* `TauCeti.misspecified_prediction_eq_zero_iff`: `E₀ e₀² = 0` exactly when `E₀ e₁²`, `E₁ e₀²`
+  and `E₁ e₁²` all vanish.
 
 ## References
 
@@ -126,7 +126,7 @@ theorem misspecified_prediction_chain [IsProbabilityMeasure P₀] [IsProbability
   obtain ⟨c, hc⟩ := exists_predictionError_eq_add_sum hY₀ hψ₀ hcY₀ hcψ₀
   -- The middle inequality is the comparison at `h = e₀`, which lies in the span.
   refine ⟨integral_predictionError_sq_le hY₁ hψ₁ P₀, ?_, integral_predictionError_sq_le hY₀ hψ₀ P₁⟩
-  simpa only [← hc] using hle 1 c
+  simpa only [one_mul, ← hc] using hle 1 c
 
 /-- **Perfect prediction under both laws.** Let the observations `Y` and the predictand `ψ` be
 centred and square integrable under the true law `P₀` and the presumed law `P₁`, and let the two
@@ -150,7 +150,7 @@ theorem misspecified_prediction_eq_zero_iff [IsProbabilityMeasure P₀] [IsProba
   -- Both errors lie in the span, so the null-combination hypothesis applies to them.
   have hn₀ := hnull 1 c₀
   have hn₁ := hnull 1 c₁
-  simp only [← hc₀, ← hc₁] at hn₀ hn₁
+  simp only [one_mul, ← hc₀, ← hc₁] at hn₀ hn₁
   have hsq (Q : Measure Ω) (e : Ω → ℝ) : 0 ≤ ∫ ω, e ω ^ 2 ∂Q :=
     integral_nonneg fun _ ↦ sq_nonneg _
   refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm
