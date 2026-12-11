@@ -22,6 +22,9 @@ the open upper half-plane plus the number of real roots
 (`Polynomial.natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero`), and the complex
 roots partition with multiplicity into real singletons and pairs of nonreal complex conjugates
 (`Polynomial.exists_sum_eq_roots_map_ofReal`).
+More generally, the roots of the image of a polynomial under the conjugate `star φ` of a ring
+homomorphism `φ` into `ℂ` are the conjugates of those of its image under `φ`
+(`Polynomial.roots_map_star`).
 
 If a ring homomorphism `φ` into `ℂ` sends the coefficients of a polynomial `P` to real numbers,
 then the roots of `P` that `φ` sends to the unit circle are closed under inversion
@@ -88,15 +91,21 @@ theorem IsRoot.inv_of_norm_eq_one {K : Type*} [Field K] {P : K[X]} {z : K} (h : 
   rw [← eval₂_at_apply, eval₂_eq_sum_range, map_inv₀, Complex.inv_eq_conj hz, map_zero]
   exact h'
 
+/-- The roots of the image of `P` under the conjugate `star φ` of a ring homomorphism
+`φ : E → ℂ` are the complex conjugates of those of `φ(P)`, with multiplicity. -/
+theorem roots_map_star {E : Type*} [Semiring E] (P : E[X]) (φ : E →+* ℂ) :
+    (P.map (star φ)).roots = (P.map φ).roots.map (starRingEnd ℂ) := by
+  rw [RingHom.star_def, ← map_map]
+  exact (roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
+    IsAlgClosed.card_roots_eq_natDegree).symm
+
 /-- Complex conjugation permutes the complex roots of a real polynomial, preserving
 multiplicities. -/
 theorem map_conj_aroots (P : ℝ[X]) : (P.aroots ℂ).map (starRingEnd ℂ) = P.aroots ℂ := by
-  have hmap : (P.map (algebraMap ℝ ℂ)).map (starRingEnd ℂ) = P.map (algebraMap ℝ ℂ) := by
-    rw [map_map]
-    congr 1
+  have h : star (algebraMap ℝ ℂ) = algebraMap ℝ ℂ := by
+    rw [RingHom.star_def]
     exact RingHom.ext Complex.conj_ofReal
-  rw [aroots_def, roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
-    IsAlgClosed.card_roots_eq_natDegree, hmap]
+  rw [aroots_def, ← roots_map_star, h]
 
 /-- The complex roots of a real polynomial in the open lower half-plane are the complex
 conjugates of those in the open upper half-plane, with multiplicity. -/
