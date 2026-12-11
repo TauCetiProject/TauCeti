@@ -23,11 +23,13 @@ over `n` telescopes to a series with sum one.
 * `TauCeti.hasSum_inv_add_two_pow_add_two`: the geometric series with ratio `(n + 2)⁻¹`, from the
   exponent two.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add_two`: the telescoping series of reciprocal differences.
+* `TauCeti.hasSum_one_div_sub_one_div`: reciprocal differences separated by `m` sum to the
+  first `m` positive reciprocals.
 -/
 
 public section
 
-open Filter Finset
+open Filter Finset Topology
 
 namespace TauCeti
 
@@ -78,5 +80,31 @@ theorem hasSum_inv_add_one_sub_inv_add_two :
     (tendsto_inv_atTop_zero.comp (tendsto_atTop_mono
       (fun n : ℕ ↦ le_add_of_nonneg_right (zero_le_one : (0 : ℝ) ≤ 1))
       tendsto_natCast_atTop_atTop))
+
+/-- `∑_q (1/(q + 1) − 1/(m + q + 1)) = ∑_{j<m} 1/(j + 1)`, a telescoping series with nonnegative
+terms. -/
+theorem hasSum_one_div_sub_one_div (m : ℕ) :
+    HasSum (fun q : ℕ => 1 / ((q : ℝ) + 1) - 1 / ((m : ℝ) + q + 1))
+      (∑ j ∈ range m, 1 / ((j : ℝ) + 1)) := by
+  set f : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1) with hf
+  have hterm (q : ℕ) : 1 / ((q : ℝ) + 1) - 1 / ((m : ℝ) + q + 1) = f q - f (m + q) := by
+    simp only [hf]
+    push_cast
+    ring
+  simp_rw [hterm]
+  refine (hasSum_iff_tendsto_nat_of_nonneg (fun q => ?_) _).mpr ?_
+  · rw [sub_nonneg]
+    exact one_div_le_one_div_of_le (by positivity) (by push_cast; linarith [m.cast_nonneg (α := ℝ)])
+  have hpart (N : ℕ) : ∑ q ∈ range N, (f q - f (m + q)) =
+      ∑ j ∈ range m, f j - ∑ j ∈ range m, f (N + j) := by
+    have h := (sum_range_add f N m).symm.trans ((congrArg (fun n => ∑ x ∈ range n, f x)
+      (add_comm N m)).trans (sum_range_add f m N))
+    rw [sum_sub_distrib]
+    linarith
+  simp_rw [hpart]
+  have hT : Tendsto (fun N => ∑ j ∈ range m, f (N + j)) atTop (𝓝 0) := by
+    simpa [hf] using tendsto_finsetSum (range m) fun j _ =>
+      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat j)
+  simpa using tendsto_const_nhds.sub hT
 
 end TauCeti

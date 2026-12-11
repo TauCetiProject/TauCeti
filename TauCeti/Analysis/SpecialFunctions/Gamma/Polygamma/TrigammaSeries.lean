@@ -8,8 +8,10 @@ module
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.ZetaValues
+import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Series of trigamma values
@@ -23,8 +25,8 @@ For the trigamma function `ψ′ = Complex.polygamma 1` this file proves the two
 Both rest on Gauss' series `ψ′(x) = ∑ₙ 1/(x + n)²` at `x > 0` (`Real.hasSum_deriv_digamma`).
 
 For the alternating series, `ψ′(k) − ψ′(k + 1) = 1/k²` gives the even partial sums
-`−∑_{j<M} 1/(2j + 1)²`, whose limit is `−π²/8` by Mathlib's `hasSum_zeta_two`; the odd partial sums
-differ from them by a value of `ψ′`, which tends to `0`.
+`−∑_{j<M} 1/(2j + 1)²`, whose limit is `−π²/8` by the odd terms of the zeta series. The odd
+partial sums differ from them by a value of `ψ′`, which tends to `0`.
 
 For the second series, the double series `∑_{p,q ≥ 0} 1/((p + 1)(q + 1)(p + q + 2))` is summed in
 two ways. As `1/((p + 1)(q + 1)(p + q + 2)) = g(p, q) + g(q, p)` with
@@ -71,13 +73,10 @@ private theorem polygamma_one_ofReal_of_pos {x : ℝ} (hx : 0 < x) :
 /-- The recurrence `ψ′(x) = 1/x² + ψ′(x + 1)` at `x > 0`. -/
 private theorem deriv_digamma_eq_add {x : ℝ} (hx : 0 < x) :
     deriv Real.digamma x = 1 / x ^ 2 + deriv Real.digamma (x + 1) := by
-  rw [← (hasSum_deriv_digamma_of_pos hx).tsum_eq,
-    ← (hasSum_deriv_digamma_of_pos (by linarith : 0 < x + 1)).tsum_eq,
-    (hasSum_deriv_digamma_of_pos hx).summable.tsum_eq_zero_add]
-  push_cast
-  congr 1
-  · simp
-  · exact tsum_congr fun n => by ring_nf
+  have h := Real.deriv_digamma_apply_add_nat (ne_neg_natCast_of_pos hx) 1
+  simp at h
+  rw [one_div]
+  linarith
 
 /-- `ψ′(x) ≥ 0` at `x > 0`. -/
 private theorem deriv_digamma_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ deriv Real.digamma x :=
@@ -89,35 +88,6 @@ private theorem tendsto_deriv_digamma_natCast_add_one :
   refine (tendsto_sum_nat_add fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 2).congr fun k => ?_
   rw [← (hasSum_deriv_digamma_of_pos (by positivity : (0 : ℝ) < k + 1)).tsum_eq]
   exact tsum_congr fun n => by push_cast; ring_nf
-
-/-- `∑ⱼ 1/(2j + 1)² = π²/8`, from `ζ(2) = π²/6`. -/
-private theorem hasSum_one_div_odd_sq :
-    HasSum (fun j : ℕ => (1 : ℝ) / (2 * j + 1) ^ 2) (π ^ 2 / 8) := by
-  set f : ℕ → ℝ := fun n => 1 / (n : ℝ) ^ 2 with hf
-  have h : HasSum f (π ^ 2 / 6) := hasSum_zeta_two
-  have he : HasSum (fun j : ℕ => f (2 * j)) (π ^ 2 / 24) := by
-    have h4 := h.div_const 4
-    rw [show π ^ 2 / 6 / 4 = π ^ 2 / 24 by ring] at h4
-    refine h4.congr_fun fun j => ?_
-    simp only [hf]
-    push_cast
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp
-    · have : (j : ℝ) ≠ 0 := by exact_mod_cast hj
-      field_simp
-      ring
-  have hinj : Function.Injective fun j : ℕ => 2 * j + 1 := fun a b h => by
-    simp only at h
-    omega
-  have ho : HasSum (fun j : ℕ => f (2 * j + 1)) (∑' j : ℕ, f (2 * j + 1)) :=
-    (h.summable.comp_injective hinj).hasSum
-  have ho' : ∑' j : ℕ, f (2 * j + 1) = π ^ 2 / 8 := by
-    linarith [h.unique (HasSum.even_add_odd (f := f) he ho)]
-  rw [ho'] at ho
-  refine ho.congr_fun fun j => ?_
-  simp only [hf]
-  push_cast
-  ring
 
 /-! ### The alternating series -/
 
@@ -134,15 +104,18 @@ private theorem sum_range_neg_one_pow_deriv_digamma (N : ℕ) :
     induction M with
     | zero => simp
     | succ M ih =>
-      rw [show 2 * (M + 1) = 2 * M + 1 + 1 by ring, sum_range_succ, sum_range_succ, ih,
+      have hnext : 2 * (M + 1) = 2 * M + 1 + 1 := by omega
+      rw [hnext, sum_range_succ, sum_range_succ, ih,
         sum_range_succ, e1, e2]
       have hd := deriv_digamma_eq_add (x := 2 * (M : ℝ) + 1) (by positivity)
       push_cast
       linear_combination -hd
   obtain ⟨M, rfl | rfl⟩ := Nat.even_or_odd' N
-  · simp only [heven, show 2 * M / 2 = M by omega, even_two_mul, ↓reduceIte, sub_zero]
-  · rw [sum_range_succ, heven, show (2 * M + 1) / 2 = M by omega, e1,
-      show 2 * M + 1 - 1 = 2 * M by omega]
+  · have hhalf : 2 * M / 2 = M := by omega
+    simp only [heven, hhalf, even_two_mul, ↓reduceIte, sub_zero]
+  · have hhalf : (2 * M + 1) / 2 = M := by omega
+    have hprev : 2 * M + 1 - 1 = 2 * M := by omega
+    rw [sum_range_succ, heven, hhalf, e1, hprev]
     simp only [Nat.not_even_bit1, ↓reduceIte]
     ring
 
@@ -151,9 +124,20 @@ private theorem tendsto_sum_range_neg_one_pow_deriv_digamma :
     Tendsto (fun N : ℕ => ∑ k ∈ range N, (-1 : ℝ) ^ (k + 1) * deriv Real.digamma ((k : ℝ) + 1))
       atTop (𝓝 (-π ^ 2 / 8)) := by
   simp_rw [sum_range_neg_one_pow_deriv_digamma]
+  have hodd : HasSum (fun j : ℕ => (1 : ℝ) / (2 * j + 1) ^ 2) (π ^ 2 / 8) := by
+    apply Complex.hasSum_ofReal.mp
+    convert TauCeti.hasSum_two_mul_add_one_cpow_neg_riemannZeta
+      (s := (2 : ℕ)) (by norm_num) using 1
+    · funext j
+      simp only [cpow_neg, cpow_natCast]
+      push_cast
+      simp [one_div]
+    · rw [cpow_neg, cpow_natCast]
+      norm_num [riemannZeta_two]
+      ring
   have hA : Tendsto (fun N : ℕ => ∑ j ∈ range (N / 2), 1 / (2 * (j : ℝ) + 1) ^ 2) atTop
       (𝓝 (π ^ 2 / 8)) :=
-    hasSum_one_div_odd_sq.tendsto_sum_nat.comp (Nat.tendsto_div_const_atTop two_ne_zero)
+    hodd.tendsto_sum_nat.comp (Nat.tendsto_div_const_atTop two_ne_zero)
   have hT : Tendsto (fun N : ℕ => deriv Real.digamma (((N - 1 : ℕ) : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_deriv_digamma_natCast_add_one.comp (tendsto_sub_atTop_nat 1)
   have hE : Tendsto (fun N : ℕ => if Even N then 0 else
@@ -198,39 +182,17 @@ private theorem deriv_digamma_natCast_add_two_le (k : ℕ) :
   have htel := sum_range_sub' (fun n : ℕ => 1 / ((k : ℝ) + 1 + n)) N
   have hle (n : ℕ) : 1 / ((k : ℝ) + 2 + n) ^ 2 ≤
       1 / ((k : ℝ) + 1 + n) - 1 / ((k : ℝ) + 1 + ((n + 1 : ℕ) : ℝ)) := by
-    rw [show 1 / ((k : ℝ) + 1 + n) - 1 / ((k : ℝ) + 1 + ((n + 1 : ℕ) : ℝ)) =
-        1 / (((k : ℝ) + 1 + n) * ((k : ℝ) + 2 + n)) by push_cast; field_simp; ring]
+    have hdiff : 1 / ((k : ℝ) + 1 + n) - 1 / ((k : ℝ) + 1 + ((n + 1 : ℕ) : ℝ)) =
+        1 / (((k : ℝ) + 1 + n) * ((k : ℝ) + 2 + n)) := by
+      push_cast
+      field_simp
+      ring
+    rw [hdiff]
     exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
   refine (sum_le_sum fun n _ => hle n).trans ?_
   rw [htel, Nat.cast_zero, add_zero]
   have : (0 : ℝ) ≤ 1 / ((k : ℝ) + 1 + N) := by positivity
   linarith
-
-/-- `∑_q (1/(q + 1) − 1/(m + q + 1)) = ∑_{j<m} 1/(j + 1)`, a telescoping series with nonnegative
-terms. -/
-private theorem hasSum_one_div_sub_one_div (m : ℕ) :
-    HasSum (fun q : ℕ => 1 / ((q : ℝ) + 1) - 1 / ((m : ℝ) + q + 1))
-      (∑ j ∈ range m, 1 / ((j : ℝ) + 1)) := by
-  set f : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1) with hf
-  have hterm (q : ℕ) : 1 / ((q : ℝ) + 1) - 1 / ((m : ℝ) + q + 1) = f q - f (m + q) := by
-    simp only [hf]
-    push_cast
-    ring
-  simp_rw [hterm]
-  refine (hasSum_iff_tendsto_nat_of_nonneg (fun q => ?_) _).mpr ?_
-  · rw [sub_nonneg]
-    exact one_div_le_one_div_of_le (by positivity) (by push_cast; linarith [m.cast_nonneg (α := ℝ)])
-  have hpart (N : ℕ) : ∑ q ∈ range N, (f q - f (m + q)) =
-      ∑ j ∈ range m, f j - ∑ j ∈ range m, f (N + j) := by
-    have h := (sum_range_add f N m).symm.trans ((congrArg (fun n => ∑ x ∈ range n, f x)
-      (add_comm N m)).trans (sum_range_add f m N))
-    rw [sum_sub_distrib]
-    linarith
-  simp_rw [hpart]
-  have hT : Tendsto (fun N => ∑ j ∈ range m, f (N + j)) atTop (𝓝 0) := by
-    simpa [hf] using tendsto_finsetSum (range m) fun j _ =>
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat j)
-  simpa using tendsto_const_nhds.sub hT
 
 /-- The terms `ψ′(k + 2)/(k + 1)` of DLMF 5.16.2 form a summable series, as
 `0 ≤ ψ′(k + 2)/(k + 1) ≤ 1/(k + 1)²`. -/
@@ -244,43 +206,50 @@ private theorem summable_one_div_mul_deriv_digamma :
         mul_le_mul_of_nonneg_left (deriv_digamma_natCast_add_two_le k) (by positivity)
     _ = 1 / ((k : ℝ) + 1) ^ 2 := by rw [one_div_mul_one_div, sq]
 
+/-- Gauss' series scaled by the reciprocal weight used in the double series, in `ℝ≥0∞`. -/
+private theorem tsum_ofReal_scaled_gauss (p : ℕ) {x : ℝ} (hx : 0 < x) :
+    ∑' q : ℕ, ENNReal.ofReal (1 / (((p : ℝ) + 1) * (x + q) ^ 2)) =
+      ENNReal.ofReal (1 / ((p : ℝ) + 1) * deriv Real.digamma x) := by
+  have hS := (hasSum_deriv_digamma_of_pos hx).mul_left (1 / ((p : ℝ) + 1))
+  have hterm (q : ℕ) : 1 / (((p : ℝ) + 1) * (x + q) ^ 2) =
+      1 / ((p : ℝ) + 1) * (1 / (x + q) ^ 2) :=
+    (one_div_mul_one_div _ _).symm
+  simp_rw [hterm]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun q => by positivity) hS.summable, hS.tsum_eq]
+
 /-- The row sums of the double series: `∑_q 1/((p + 1)(p + q + 2)²) = ψ′(p + 2)/(p + 1)`. -/
 private theorem tsum_ofReal_row (p : ℕ) :
     ∑' q : ℕ, ENNReal.ofReal (1 / (((p : ℝ) + 1) * ((p : ℝ) + q + 2) ^ 2)) =
       ENNReal.ofReal (1 / ((p : ℝ) + 1) * deriv Real.digamma ((p : ℝ) + 2)) := by
-  have hS := hasSum_deriv_digamma_of_pos (by positivity : (0 : ℝ) < p + 2)
-  rw [show (fun q : ℕ => ENNReal.ofReal (1 / (((p : ℝ) + 1) * ((p : ℝ) + q + 2) ^ 2))) =
-      fun q : ℕ => ENNReal.ofReal (1 / ((p : ℝ) + 1)) *
-        ENNReal.ofReal (1 / ((p : ℝ) + 2 + q) ^ 2) by
-      funext q
-      rw [← ENNReal.ofReal_mul (by positivity), one_div_mul_one_div]
-      ring_nf,
-    ENNReal.tsum_mul_left, ← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) hS.summable,
-    hS.tsum_eq, ← ENNReal.ofReal_mul (by positivity)]
+  simpa only [add_right_comm] using
+    tsum_ofReal_scaled_gauss p (by positivity : (0 : ℝ) < p + 2)
 
 /-- The column sums of the double series:
 `∑_q 1/((p + 1)(q + 1)(p + q + 2)) = ∑_{j ≤ p} 1/((j + 1)(p + 1)²)`. -/
 private theorem tsum_ofReal_col (p : ℕ) :
     ∑' q : ℕ, ENNReal.ofReal (1 / (((p : ℝ) + 1) * ((q : ℝ) + 1) * ((p : ℝ) + q + 2))) =
       ∑ j ∈ range (p + 1), ENNReal.ofReal (1 / (((j : ℝ) + 1) * ((p : ℝ) + 1) ^ 2)) := by
-  have hS := hasSum_one_div_sub_one_div (p + 1)
+  have hS := TauCeti.hasSum_one_div_sub_one_div (p + 1)
   have hnn (q : ℕ) : 0 ≤ 1 / ((q : ℝ) + 1) - 1 / (((p + 1 : ℕ) : ℝ) + q + 1) := by
     rw [sub_nonneg]
     exact one_div_le_one_div_of_le (by positivity) (by push_cast; linarith [p.cast_nonneg (α := ℝ)])
-  rw [show (fun q : ℕ => ENNReal.ofReal (1 / (((p : ℝ) + 1) * ((q : ℝ) + 1) * ((p : ℝ) + q + 2)))) =
-      fun q : ℕ => ENNReal.ofReal (1 / ((p : ℝ) + 1) ^ 2) *
-        ENNReal.ofReal (1 / ((q : ℝ) + 1) - 1 / (((p + 1 : ℕ) : ℝ) + q + 1)) by
-      funext q
-      rw [← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      push_cast
-      field_simp
-      ring,
-    ENNReal.tsum_mul_left, ← ENNReal.ofReal_tsum_of_nonneg hnn hS.summable, hS.tsum_eq,
-    ← ENNReal.ofReal_mul (by positivity), mul_sum,
-    ENNReal.ofReal_sum_of_nonneg fun j _ => by positivity]
-  refine sum_congr rfl fun j _ => ?_
-  rw [one_div_mul_one_div, mul_comm]
+  have hscaled := hS.mul_left (1 / ((p : ℝ) + 1) ^ 2)
+  have hterm (q : ℕ) : 1 / (((p : ℝ) + 1) * ((q : ℝ) + 1) * ((p : ℝ) + q + 2)) =
+      1 / ((p : ℝ) + 1) ^ 2 *
+        (1 / ((q : ℝ) + 1) - 1 / (((p + 1 : ℕ) : ℝ) + q + 1)) := by
+    push_cast
+    field_simp
+    ring
+  calc
+    _ = ENNReal.ofReal (1 / ((p : ℝ) + 1) ^ 2 *
+        ∑ j ∈ range (p + 1), 1 / ((j : ℝ) + 1)) := by
+      simp_rw [hterm]
+      rw [← ENNReal.ofReal_tsum_of_nonneg
+        (fun q => mul_nonneg (by positivity) (hnn q)) hscaled.summable, hscaled.tsum_eq]
+    _ = _ := by
+      rw [mul_sum, ENNReal.ofReal_sum_of_nonneg (fun j _ => by positivity)]
+      refine sum_congr rfl fun j _ => ?_
+      rw [one_div_mul_one_div, mul_comm]
 
 /-- After the triangular interchange:
 `∑_{p ≥ j} 1/((j + 1)(p + 1)²) = 1/(j + 1)³ + ψ′(j + 2)/(j + 1)`. -/
@@ -288,23 +257,26 @@ private theorem tsum_ite_ofReal (j : ℕ) :
     ∑' p : ℕ, (if j ≤ p then ENNReal.ofReal (1 / (((j : ℝ) + 1) * ((p : ℝ) + 1) ^ 2)) else 0) =
       ENNReal.ofReal (1 / ((j : ℝ) + 1) ^ 3) +
         ENNReal.ofReal (1 / ((j : ℝ) + 1) * deriv Real.digamma ((j : ℝ) + 2)) := by
-  have hS := hasSum_deriv_digamma_of_pos (by positivity : (0 : ℝ) < j + 1)
-  rw [← CompleteLattice.summable.sum_add_tsum_nat_add' (k := j), sum_eq_zero fun i hi => by
-      simp only [mem_range] at hi
-      simp [show ¬j ≤ i by omega], zero_add]
+  have hprefix : ∑ p ∈ range j,
+      (if j ≤ p then ENNReal.ofReal (1 / (((j : ℝ) + 1) * ((p : ℝ) + 1) ^ 2)) else 0) = 0 := by
+    apply sum_eq_zero
+    intro p hp
+    simp only [mem_range] at hp
+    simp [Nat.not_le.mpr hp]
+  rw [← CompleteLattice.summable.sum_add_tsum_nat_add' (k := j), hprefix, zero_add]
   simp only [le_add_iff_nonneg_left, zero_le, ↓reduceIte]
-  rw [show (fun i : ℕ => ENNReal.ofReal (1 / (((j : ℝ) + 1) * (((i + j : ℕ) : ℝ) + 1) ^ 2))) =
-      fun i : ℕ => ENNReal.ofReal (1 / ((j : ℝ) + 1)) *
-        ENNReal.ofReal (1 / ((j : ℝ) + 1 + i) ^ 2) by
-      funext i
-      rw [← ENNReal.ofReal_mul (by positivity), one_div_mul_one_div]
-      push_cast
-      ring_nf,
-    ENNReal.tsum_mul_left, ← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) hS.summable,
-    hS.tsum_eq, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
-      (mul_nonneg (by positivity) (deriv_digamma_nonneg (by positivity))),
-    deriv_digamma_eq_add (x := (j : ℝ) + 1) (by positivity), show (j : ℝ) + 1 + 1 = j + 2 by ring,
-    mul_add, one_div_mul_one_div, ← pow_succ']
+  have htail : ∑' i : ℕ,
+      ENNReal.ofReal (1 / (((j : ℝ) + 1) * (((i + j : ℕ) : ℝ) + 1) ^ 2)) =
+        ENNReal.ofReal (1 / ((j : ℝ) + 1) * deriv Real.digamma ((j : ℝ) + 1)) := by
+    simpa only [Nat.cast_add, add_comm, add_left_comm, add_assoc] using
+      tsum_ofReal_scaled_gauss j (by positivity : (0 : ℝ) < j + 1)
+  rw [htail, ← ENNReal.ofReal_add (by positivity)
+    (mul_nonneg (by positivity) (deriv_digamma_nonneg (by positivity)))]
+  congr 1
+  have hrec := deriv_digamma_eq_add (x := (j : ℝ) + 1) (by positivity)
+  have hnext : (j : ℝ) + 1 + 1 = j + 2 := by ring
+  rw [hnext] at hrec
+  rw [hrec, mul_add, one_div_mul_one_div, ← pow_succ']
 
 /-- The real form of DLMF 5.16.2: `∑_k ψ′(k + 2)/(k + 1) = ∑_j 1/(j + 1)³`. -/
 private theorem tsum_one_div_mul_deriv_digamma :
@@ -358,8 +330,8 @@ start at `0`. The series converges absolutely. -/
 theorem hasSum_polygamma_one_div :
     HasSum (fun k : ℕ => Complex.polygamma 1 (k + 2) / (k + 1)) (riemannZeta 3) := by
   have hz : riemannZeta 3 = ((∑' j : ℕ, 1 / ((j : ℝ) + 1) ^ 3 : ℝ) : ℂ) := by
-    rw [show (3 : ℂ) = ((3 : ℕ) : ℂ) by norm_num,
-      zeta_eq_tsum_one_div_nat_add_one_cpow (by norm_num), ofReal_tsum]
+    have hthree : (3 : ℂ) = ((3 : ℕ) : ℂ) := by norm_num
+    rw [hthree, zeta_eq_tsum_one_div_nat_add_one_cpow (by norm_num), ofReal_tsum]
     refine tsum_congr fun n => ?_
     rw [cpow_natCast]
     push_cast
