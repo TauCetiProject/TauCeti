@@ -15,10 +15,12 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 
 Let `A` be an abelian variety over a field `K` carrying an ample line-bundle class `c` whose cube
 class is trivial. Then multiplication by every nonzero integer `n` on `A` is an isogeny, in every
-characteristic of `K`: by the cube identity `[n]^* c` is a product of positive powers of `c` and
-of its pullback along inversion, hence ample, and a proper morphism along which some class pulls
-back to an ample class is finite. Multiplication by `n` is an endomorphism, so finiteness makes it
-an isogeny.
+characteristic of `K`. By the cube identity, `[n]` pulls back `c · (1^* c) ^ (n² - 1)`, where
+`1^* c` is the pullback of `c` along the constant map through the zero section, to
+`c ^ (n(n+1)/2) · (ι^* c) ^ (n(n-1)/2)` with `ι` the inversion. Both exponents are nonnegative and
+not both zero, so this class is ample, and a proper morphism along which some class pulls back to
+an ample class is finite. Multiplication by `n` is an endomorphism, so finiteness makes it an
+isogeny.
 
 When `n` is nonzero in `K` this also follows from the tangent space
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy_of_ne_zero`). The point here is the
@@ -66,7 +68,7 @@ theorem isIsogeny_mulBy_of_isAmple (A : AbelianVariety K) {c : LineBundleClass A
     (hample : c.IsAmple) (hc : LineBundleClass.cubeClass c = 1) {n : ℤ} (hn : n ≠ 0) :
     IsIsogeny (mulBy A n) := by
   have : IsFinite (Hom.toSchemeHom (mulBy A n)) := by
-    rw [Hom.toSchemeHom, toOverHom_mulBy]
+    rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
     exact LineBundleClass.isFinite_zpow_id_left_of_isAmple hample hc hn
   exact isIsogeny_of_isFinite _ le_rfl
 

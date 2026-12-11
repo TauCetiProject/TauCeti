@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.FinitePullback
 import TauCeti.Data.Int.MulPred
 
 /-!
-# Integer multiplication pulls back an ample class with trivial cube to an ample class
+# Integer multiplication is finite on a proper group scheme with an ample class of trivial cube
 
 Let `G` be a group object of `Over S` and `c` a line-bundle class on `G` with trivial cube class.
 For every integer `n`, pullback along the `n`-th power map `[n] = 𝟙 G ^ n` is

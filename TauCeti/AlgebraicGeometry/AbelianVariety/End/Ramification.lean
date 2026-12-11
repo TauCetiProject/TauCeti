@@ -42,7 +42,7 @@ theorem not_formallyUnramified_mulBy_of_intCast_eq_zero
     ¬ FormallyUnramified (Hom.toSchemeHom (A.mulBy n)) := by
   have hd : 0 < Module.finrank K A.TangentSpace := Nat.pos_of_ne_zero fun hzero ↦
     (ne_of_gt hA) (by simpa only [hzero, Nat.cast_zero] using (finrank_tangentSpace_eq_dim A).symm)
-  rw [Hom.toSchemeHom, toOverHom_mulBy]
+  rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
   exact GroupScheme.not_formallyUnramified_zpow_of_intCast_eq_zero A.toOver hd hn
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
