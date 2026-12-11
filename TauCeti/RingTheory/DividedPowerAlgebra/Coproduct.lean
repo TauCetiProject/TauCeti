@@ -234,9 +234,13 @@ theorem symmetricTensorsCoproduct_tprod_const (a b : ℕ) (x : M) :
         ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := a + b) x⟩ =
       ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := a) x⟩ ⊗ₜ[R]
         ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors (n := b) x⟩ := by
-  rw [← symmetricTensorEquiv_dp (a + b) x, symmetricTensorsCoproduct_symmetricTensorEquiv]
+  have h : symmetricTensorEquiv R M (a + b)
+      ⟨dp R (a + b) x, dp_mem_homogeneousSubmodule _ _⟩ =
+      ⟨PiTensorProduct.tprod R (fun _ ↦ x), tprod_const_mem_symmetricTensors x⟩ := by
+    simpa only [symmetricTensorEquiv_apply] using symmetricTensorMap_dp (R := R) (a + b) x
+  rw [← h, symmetricTensorsCoproduct_symmetricTensorEquiv]
   simp only [homogeneousCoproduct_dp, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
-    symmetricTensorEquiv_dp]
+    symmetricTensorEquiv_apply, symmetricTensorMap_dp]
 
 variable {R M} in
 /-- Splitting symmetric tensors of free modules is natural in the coefficient module. -/

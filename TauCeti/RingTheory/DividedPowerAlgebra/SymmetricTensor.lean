@@ -106,6 +106,13 @@ theorem coe_symmetricTensorMap_apply (d : ℕ) (x : homogeneousSubmodule (R := R
     (symmetricTensorMap R M d x : ⨂[R]^d M) = toTensorPower d x :=
   (rfl)
 
+/-- The comparison sends a divided-power generator to the diagonal tensor. -/
+@[simp]
+theorem symmetricTensorMap_dp (d : ℕ) (x : M) :
+    symmetricTensorMap R M d ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ =
+      ⟨PiTensorProduct.tprod R (fun _ ↦ x), TensorPower.tprod_const_mem_symmetricTensors x⟩ :=
+  Subtype.ext (toTensorPower_dp d x)
+
 /-- The comparison with symmetric tensors is natural: it intertwines the map induced by a linear
 map `f` on homogeneous divided powers with the map `f` induces on symmetric tensors. -/
 theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N]
@@ -300,11 +307,5 @@ theorem symmetricTensorEquiv_apply [Module.Free R M] (d : ℕ)
     (x : homogeneousSubmodule (R := R) (M := M) d) :
     symmetricTensorEquiv R M d x = symmetricTensorMap R M d x :=
   (rfl)
-
-/-- The free-module comparison sends a divided-power generator to the diagonal tensor. -/
-theorem symmetricTensorEquiv_dp [Module.Free R M] (d : ℕ) (x : M) :
-    symmetricTensorEquiv R M d ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ =
-      ⟨PiTensorProduct.tprod R (fun _ ↦ x), TensorPower.tprod_const_mem_symmetricTensors x⟩ :=
-  Subtype.ext (by simp [toTensorPower_dp])
 
 end DividedPowerAlgebra
