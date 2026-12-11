@@ -46,8 +46,9 @@ theorem dotProduct_add_abs_sub_le_comp_perm (o b : ι → ℤ)
   -- Moving `o i` by `± 1` keeps `o` antivarying with `b`, so the rearrangement inequality applies
   -- to the moved vector; the extra terms give `± (b i - b (w i))`.
   have rearr (c : ℤ) (hc : c = 1 ∨ c = -1) :
-      (o + Pi.single i c) ⬝ᵥ b ≤ (o + Pi.single i c) ⬝ᵥ (b ∘ w) :=
-    Antivary.sum_mul_le_sum_mul_comp_perm fun x y hxy ↦ by grind [ho y x hxy, Pi.add_apply]
+      (o + Pi.single i c) ⬝ᵥ b ≤ (o + Pi.single i c) ⬝ᵥ (b ∘ w) := by
+    simpa only [dotProduct, Function.comp_apply] using
+      Antivary.sum_mul_le_sum_mul_comp_perm fun x y hxy ↦ by grind [ho y x hxy, Pi.add_apply]
   have up : o ⬝ᵥ b + b i ≤ o ⬝ᵥ (b ∘ w) + b (w i) := by simpa using rearr 1 (.inl rfl)
   have down : o ⬝ᵥ b + -b i ≤ o ⬝ᵥ (b ∘ w) + -b (w i) := by simpa using rearr (-1) (.inr rfl)
   grind
