@@ -449,26 +449,8 @@ end SourceDiffeomorph
 
 /-! ### Existence of a global weak differential -/
 
-private def pullbackChartDeriv [IsManifold J 1 X] [IsManifold I 1 M]
-    (u : X → M) (x₀ : X) (y₀ : M) (D : ℂ → ℂ →L[ℝ] F) (x : X) :
-    TangentSpace J x →L[ℝ] TangentSpace I (u x) :=
-  (trivializationAt F (TangentSpace I) y₀).symmL ℝ (u x) ∘L D (extChartAt J x₀ x) ∘L
-    (trivializationAt ℂ (TangentSpace J) x₀).continuousLinearMapAt ℝ x
-
-private theorem chartTangentHom_pullbackChartDeriv [IsManifold J 1 X] [IsManifold I 1 M]
-    {x₀ x : X} {y₀ : M} (D : ℂ → ℂ →L[ℝ] F)
-    (hx : x ∈ (chartAt H' x₀).source) (hy : u x ∈ (chartAt H y₀).source) :
-    chartTangentHom J I (chartAt H' x₀) (chartAt H y₀) u (pullbackChartDeriv u x₀ y₀ D)
-        (extChartAt J x₀ x) = D (extChartAt J x₀ x) := by
-  rw [chartTangentHom_chartAt_eq_inCoordinates _ hx hy]; ext v
-  simp only [ContinuousLinearMap.inCoordinates, pullbackChartDeriv, ContinuousLinearMap.comp_apply,
-    (trivializationAt ℂ (TangentSpace J) x₀).continuousLinearMapAt_symmL (R := ℝ)
-      (by rwa [TangentBundle.trivializationAt_baseSet]),
-    (trivializationAt F (TangentSpace I) y₀).continuousLinearMapAt_symmL (R := ℝ)
-      (by rwa [TangentBundle.trivializationAt_baseSet])]
-
 private theorem exists_local_hasWeakMFDerivOnGroupoid
-    [IsManifold J 1 X] [HasGroupoid X G] [IsManifold I ∞ M] [I.Boundaryless]
+    [HasGroupoid X G] [IsManifold I ∞ M] [I.Boundaryless]
     (hG : G.maximalAtlas X ⊆ IsManifold.maximalAtlas J 1 X)
     (hu : ContinuousOn u s) (hs : IsOpen s) (x₀ : X)
     {D : ℂ → ℂ →L[ℝ] F}
@@ -480,7 +462,9 @@ private theorem exists_local_hasWeakMFDerivOnGroupoid
       ((chartAt H' x₀).source ∩ (s ∩ u ⁻¹' (chartAt H (u x₀)).source)) := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
   have := hD.completeSpace
-  refine ⟨pullbackChartDeriv u x₀ (u x₀) D,
+  refine ⟨fun x ↦ mfderivWithin 𝓘(ℝ, F) I ((chartAt H (u x₀)).extend I).symm (range I)
+      ((chartAt H (u x₀)).extend I (u x)) ∘L D ((chartAt H' x₀).extend J x) ∘L
+        mvfderiv J ((chartAt H' x₀).extend J) x,
     (hasWeakMFDerivOnGroupoid_iff_of_subset_maximalAtlas hG
       ((chartAt H' x₀).open_source.inter
         (hu.isOpen_inter_preimage hs (chartAt H (u x₀)).open_source))
@@ -493,9 +477,10 @@ private theorem exists_local_hasWeakMFDerivOnGroupoid
   refine (hD.mono (interior_mono (inter_subset_inter_right _
     (preimage_mono (inter_subset_left.trans inter_subset_right))))).congr_ae_deriv ?_
   filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with z hz
-  have heq := chartTangentHom_pullbackChartDeriv (u := u) (J := J) (I := I) D
-    (interior_subset hz).2.1.1 (interior_subset hz).2.2
-  rwa [extChartAt, ((chartAt H' x₀).extend J).right_inv (interior_subset hz).1, eq_comm] at heq
+  exact (chartTangentHom_mfderivWithin_extend_symm_comp
+    (hG (StructureGroupoid.chart_mem_maximalAtlas G x₀))
+    (IsManifold.chart_mem_maximalAtlas (n := 1) (u x₀)) D
+    (interior_subset hz).1 (interior_subset hz).2.2).symm
 
 section Existence
 
