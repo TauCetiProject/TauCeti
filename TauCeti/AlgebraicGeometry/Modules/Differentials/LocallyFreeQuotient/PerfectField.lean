@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.CharZero
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.Frobenius.KaehlerSurjection
 public import TauCeti.Algebra.CharP.Lemmas
