@@ -228,6 +228,18 @@ theorem referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_not_is
       rw [hD s g hs hg hgΓ, ((Int.odd_natCast k).mpr hk).neg_one_zpow, pow_one]
   omega
 
+/-- **The parity at a cusp**, in odd weight: `div ψ + D_{2 k}` is even at the regular cusps and odd
+at the irregular ones, `(div ψ + D_{2 k})(c) % 2 = 1 - C_reg(c)`. -/
+theorem referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two (hk : Odd k)
+    (C : Γ.CuspOrbit) :
+    (hr.referenceFunctionDivisor ω hΓ hω hω₀ (ofCusp C) +
+      automorphyDivisor ω k (ofCusp C)) % 2 = 1 - regularCuspDivisor Γ' (ofCusp C) := by
+  by_cases hC : C.IsRegular Γ'
+  · rw [hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_isRegular ω hΓ hω hω₀
+      hC, regularCuspDivisor_ofCusp_of_isRegular hC, sub_self]
+  · rw [hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_not_isRegular ω hΓ hω
+      hω₀ hk hC, regularCuspDivisor_ofCusp_of_not_isRegular hC, sub_zero]
+
 /-! ### The degree of the divisor of odd weight -/
 
 /-- **Twice the divisor of odd weight.** In odd weight, `2 D_k(x)` is
@@ -249,18 +261,10 @@ theorem two_mul_referenceDivisor_apply (hk : Odd k) (x : Γ.CompactifiedQuotient
       omega
   | ofCusp C =>
     have hk2 : (k : ℤ) % 2 = 1 := Int.odd_iff.mp ((Int.odd_natCast k).mpr hk)
+    have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two ω hΓ hω hω₀ hk C
+    rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp] at h
     rw [floor_mul_orbifoldDefect_ofCusp]
-    by_cases hC : C.IsRegular Γ'
-    · have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_isRegular ω
-        hΓ hω hω₀ hC
-      rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp] at h
-      rw [regularCuspDivisor_ofCusp_of_isRegular hC]
-      omega
-    · have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_not_isRegular
-        ω hΓ hω hω₀ hk hC
-      rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofCusp] at h
-      rw [regularCuspDivisor_ofCusp_of_not_isRegular hC]
-      omega
+    omega
 
 include hω hω₀ in
 /-- **The degree of the divisor of odd weight.** In odd weight,
@@ -318,15 +322,9 @@ theorem isZeroAt_iff_le_order_ofCusp (hk : Odd k)
   | top => simp
   | coe m =>
     norm_cast
-    by_cases hC : D.cuspOrbit.IsRegular Γ'
-    · have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_isRegular ω
-        hΓ hω hω₀ hC
-      rw [regularCuspDivisor_ofCusp_of_isRegular hC]
-      omega
-    · have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_not_isRegular
-        ω hΓ hω hω₀ hk hC
-      rw [regularCuspDivisor_ofCusp_of_not_isRegular hC]
-      omega
+    have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two ω hΓ hω hω₀ hk
+      D.cuspOrbit
+    omega
 
 /-- **The sections vanishing at the cusps are the sections of `𝒪(D_k - C_reg)`.** A global
 section `F` of odd weight `k` vanishes at every cusp exactly when `F / r` is a global section of

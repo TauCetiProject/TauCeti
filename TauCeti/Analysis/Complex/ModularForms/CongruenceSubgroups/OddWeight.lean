@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.DegreeBound
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.ModularForms.Parity
 
 /-!
 # Dimension formulas for modular forms of odd weight
@@ -83,6 +84,15 @@ def cuspFormEquivDivisorSections (hk : Odd k) :
       rw [hr.range_automorphySectionsToMeromorphic]
       exact divisorSections.range_toMeromorphic_mono (sub_le_self _ regularCuspDivisor_nonneg))
     (hr.forall_isZeroAt_iff ω H.map_mk'_map_specialLinearGroupMap hω hω₀ hk)
+
+/-- The global section of `𝒪(D_k - C_reg)` attached to a cusp form `f` of odd weight `k` is, as a
+meromorphic function on `X(H)`, the quotient `f / r`. -/
+@[simp]
+theorem toMeromorphic_cuspFormEquivDivisorSections (hk : Odd k) (f : CuspForm H k) :
+    divisorSections.toMeromorphic _ (hr.cuspFormEquivDivisorSections hω hω₀ hk f) =
+      hr.automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀
+        (modularFormEquivAutomorphySections H k (f : ModularForm H k)) :=
+  CuspForm.toMeromorphic_equivDivisorSections _ _ _ f
 
 end CompactifiedQuotient.IsMeromorphicReference
 
@@ -290,19 +300,6 @@ private theorem exists_degree_weight_one (hH : -1 ∉ H) :
   rw [map_sub, degree_regularCuspDivisor] at hle
   exact ⟨WeilDivisor.degree D, hdeg, by rw [hS, hM]; exact hRR, by rw [hS]; exact hle⟩
 
-omit [H.FiniteIndex] in
-/-- For `-1 ∈ H` the modular forms of weight one on `H` vanish
-(`ModularForm.eq_zero_of_neg_one_mem`), and so do the cusp forms. -/
-private theorem finrank_weight_one_eq_zero_of_neg_one_mem (hH : -1 ∈ H) :
-    Module.finrank ℂ (ModularForm H 1) = 0 ∧ Module.finrank ℂ (CuspForm H 1) = 0 := by
-  have h : (-1 : GL (Fin 2) ℝ) ∈ H.map (Matrix.SpecialLinearGroup.mapGL ℝ) :=
-    Subgroup.mem_map.mpr ⟨-1, hH, Matrix.SpecialLinearGroup.mapGL_neg_one⟩
-  have : Subsingleton (ModularForm H 1) := ⟨fun f g ↦ by
-    rw [ModularForm.eq_zero_of_neg_one_mem h odd_one f,
-      ModularForm.eq_zero_of_neg_one_mem h odd_one g]⟩
-  have : Subsingleton (CuspForm H 1) := CuspForm.toModularFormₗ_injective.subsingleton
-  exact ⟨Module.finrank_zero_of_subsingleton, Module.finrank_zero_of_subsingleton⟩
-
 /-- **The exceptional relation in weight one** (Diamond–Shurman, Theorem 3.6.1): for `-1 ∉ H`,
 `dim M_1(H) - dim S_1(H) = c_reg / 2`, for the number `c_reg` of regular cusps of `X(H)`. -/
 theorem finrank_modularForm_map_mapGL_one_sub_finrank_cuspForm (hH : -1 ∉ H) :
@@ -324,7 +321,8 @@ theorem finrank_cuspForm_map_mapGL_one_eq_zero
         C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))}) :
     Module.finrank ℂ (CuspForm H 1) = 0 := by
   by_cases hH : -1 ∈ H
-  · exact (H.finrank_weight_one_eq_zero_of_neg_one_mem hH).2
+  · exact CuspForm.finrank_eq_zero_of_neg_one_mem
+      (Subgroup.mem_map.mpr ⟨-1, hH, Matrix.SpecialLinearGroup.mapGL_neg_one⟩) odd_one
   obtain ⟨d, hd, -, hle⟩ := H.exists_degree_weight_one hH
   omega
 
@@ -346,7 +344,8 @@ vanishes. -/
 theorem finrank_cuspForm_map_mapGL_one_le :
     Module.finrank ℂ (CuspForm H 1) ≤ genus (H.map sl2zToPSL2R).CompactifiedQuotient := by
   by_cases hH : -1 ∈ H
-  · rw [(H.finrank_weight_one_eq_zero_of_neg_one_mem hH).2]
+  · rw [CuspForm.finrank_eq_zero_of_neg_one_mem
+      (Subgroup.mem_map.mpr ⟨-1, hH, Matrix.SpecialLinearGroup.mapGL_neg_one⟩) odd_one]
     exact Nat.zero_le _
   obtain ⟨d, hd, -, hle⟩ := H.exists_degree_weight_one hH
   omega
@@ -359,7 +358,9 @@ theorem finrank_modularForm_map_mapGL_one_le :
         Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
           C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} / 2 := by
   by_cases hH : -1 ∈ H
-  · rw [(H.finrank_weight_one_eq_zero_of_neg_one_mem hH).1, Nat.cast_zero]
+  · rw [ModularForm.finrank_eq_zero_of_neg_one_mem
+      (Subgroup.mem_map.mpr ⟨-1, hH, Matrix.SpecialLinearGroup.mapGL_neg_one⟩) odd_one,
+      Nat.cast_zero]
     positivity
   have h := H.finrank_modularForm_map_mapGL_one_sub_finrank_cuspForm hH
   have hle : (Module.finrank ℂ (CuspForm H 1) : ℚ) ≤

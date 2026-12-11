@@ -118,12 +118,14 @@ theorem regularCuspDivisor_ofQuotient (q : orbitRel.Quotient Γ ℍ) :
   simp [regularCuspDivisor, ← WeilDivisor.coeff_eq_apply]
 
 /-- The regular cusp divisor is `1` at a regular cusp. -/
+@[simp]
 theorem regularCuspDivisor_ofCusp_of_isRegular {C : Γ.CuspOrbit} (hC : C.IsRegular Γ') :
     regularCuspDivisor Γ' (ofCusp C) = 1 := by
   classical
   simp [regularCuspDivisor, ← WeilDivisor.coeff_eq_apply, hC]
 
 /-- The regular cusp divisor is `0` at an irregular cusp. -/
+@[simp]
 theorem regularCuspDivisor_ofCusp_of_not_isRegular {C : Γ.CuspOrbit} (hC : ¬C.IsRegular Γ') :
     regularCuspDivisor Γ' (ofCusp C) = 0 := by
   classical
