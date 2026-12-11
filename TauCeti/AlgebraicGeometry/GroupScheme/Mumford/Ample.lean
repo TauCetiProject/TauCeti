@@ -18,8 +18,9 @@ correspondence `mumfordClass G` satisfies `[-1]^*c = c⁻¹ · π^*(e^*c)²`
 from `S`. If `c` is ample, so is `[-1]^*c`, inversion being an isomorphism, and hence so is their
 product. A proper morphism along which some class of the target pulls back to an ample class is
 finite (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isAmple_pullback`). Therefore `G` is finite over
-`S` (`TauCeti.GroupScheme.isFinite_hom_of_isAmple_of_mem_ker_mumfordClass`): on a group scheme of
-positive relative dimension no ample class is algebraically trivial.
+`S` (`TauCeti.GroupScheme.isFinite_hom_of_isAmple_of_mem_ker_mumfordClass`), so a proper group
+scheme that is not finite over `S` carries no ample class in the kernel of the Mumford
+correspondence.
 
 The same holds for subgroups of the kernel `K(c)` of the Mumford map `φ_c`. If `f : H ⟶ G` is an
 affine homomorphism from a proper group scheme `H`, for instance a closed immersion, and `f` lies in
