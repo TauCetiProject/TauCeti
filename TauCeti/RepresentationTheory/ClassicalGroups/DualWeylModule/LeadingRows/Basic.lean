@@ -9,7 +9,7 @@ public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Data.Fin.Cast
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.LeadingRows
 
 /-!
 # Leading-row fillings of a Young diagram and the Levi-summand lift
@@ -276,24 +276,19 @@ theorem eval_bideterminant_fromBlocksOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
     ⟨i₀, YoungDiagram.mem_iff_lt_colLen.mp hi₀, hi₀q, hne⟩
   let a₀ := Nat.find hex
   rcases Nat.find_spec hex with ⟨ha₀, ha₀q, ha₀ne⟩
-  refine Matrix.det_eq_zero_of_column_eq_zero ⟨a₀, ha₀⟩ fun r ↦ ?_
-  rw [submatrix_apply,
-    Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨a₀, ha₀q⟩ ha₀]
+  refine det_submatrix_fromBlocksOne_eq_zero y _ _ ⟨a₀, ha₀⟩ ha₀q fun r ↦ ?_
   have hmono : StrictMono fun a : Fin (μ.colLen j) ↦
       (S.filling a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt)).val :=
     fun a b hab ↦ S.filling_col_strict _ _ hab
-  have hrne : (S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)).val ≠ a₀ := by
-    by_cases hlt : r.val < a₀
-    · have hmin := Nat.find_min hex hlt
-      push Not at hmin; have := hmin r.isLt (lt_trans hlt ha₀q); omega
-    · have ha₀lt := lt_of_le_of_ne
-        (S.le_val_filling (YoungDiagram.mem_iff_lt_colLen.mpr ha₀)) ha₀ne.symm
-      have hle := hmono.monotone (a := ⟨a₀, ha₀⟩) (b := r) (Fin.mk_le_mk.mpr (Nat.le_of_not_lt hlt))
-      exact ne_of_gt (lt_of_lt_of_le ha₀lt hle)
-  have hne : S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) ≠
-      Fin.castAdd M ⟨a₀, ha₀q⟩ := fun heq ↦ hrne (congrArg Fin.val heq)
-  rw [fromBlocksOne_apply_castAdd]
-  simp only [hne, ↓reduceIte]
+  by_cases hlt : r.val < a₀
+  · have hmin := Nat.find_min hex hlt
+    push Not at hmin
+    rw [hmin r.isLt (lt_trans hlt ha₀q)]
+    exact hlt.ne
+  · have ha₀lt := lt_of_le_of_ne
+      (S.le_val_filling (YoungDiagram.mem_iff_lt_colLen.mpr ha₀)) ha₀ne.symm
+    have hle := hmono.monotone (a := ⟨a₀, ha₀⟩) (b := r) (Fin.mk_le_mk.mpr (Nat.le_of_not_lt hlt))
+    exact ne_of_gt (lt_of_lt_of_le ha₀lt hle)
 
 /-- **Evaluation compatibility of `leadingWedgeMatrix`:** for every commutative ring `R` and every
 `M × n` matrix `y`,
@@ -326,50 +321,32 @@ theorem tensorEmbedding_mul_submatrix_leadingWedgeMatrix
           ofBoundedSSYT id =
       leadingWedgeMatrix R q M μ * tensorEmbedding R M (μ.dropRows q) := by
   classical
-  -- 1. Build the candidate integer matrix `Φ` from the SSYT rows of `leadingWedgeMatrix * ι`.
-  let Φ : Matrix (BoundedSSYT (q + M) μ) (BoundedSSYT M (μ.dropRows q)) ℤ :=
-    (leadingWedgeMatrix ℤ q M μ * tensorEmbedding ℤ M (μ.dropRows q)).submatrix ofBoundedSSYT id
-  -- 2. Verify `tensorEmbedding * Φ = leadingWedgeMatrix * tensorEmbedding` over `ℚ` by density
-  --    of evaluation vectors.
-  have hQ : tensorEmbedding ℚ (q + M) μ * Φ.map (Int.castRingHom ℚ) =
-      leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q) := by
-    have hspan := span_range_evalVector_eq_top (K := ℚ) (N := M) (n := μ.colLen 0) (μ.dropRows q)
-      (YoungDiagram.colLen_dropRows_le (Nat.le_add_left _ _)) (s := fun _ ↦ Set.univ)
-      (fun _ ↦ Set.infinite_univ) (g := 1) one_ne_zero
-    refine Matrix.mulVecLin_injective (LinearMap.ext_on_range hspan fun x ↦ ?_)
-    simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
-    have hΦQ : Φ.map (Int.castRingHom ℚ) =
-        (leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q)).submatrix
-          ofBoundedSSYT id := by
-      rw [← leadingWedgeMatrix_map (Int.castRingHom ℚ),
-        ← tensorEmbedding_map (Int.castRingHom ℚ), ← Matrix.map_mul, ← Matrix.submatrix_map]
-    have h1 := Matrix.submatrix_mulVec_equiv
-      (leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q))
-      (evalVector (μ.dropRows q) (YoungDiagram.colLen_dropRows_le (Nat.le_add_left _ _))
-        (Matrix.of fun a b ↦ x.val (a, b)))
+  let ν := μ.dropRows q
+  let Y := mvPolynomialX (Fin M) (Fin (ν.colLen 0)) R
+  let v := evalVector ν le_rfl Y
+  let P := leadingWedgeMatrix R q M μ * tensorEmbedding R M ν
+  let A := tensorEmbedding R (q + M) μ
+  let φ := C (σ := Fin M × Fin (ν.colLen 0)) (R := R)
+  have hμ : μ.colLen 0 ≤ q + ν.colLen 0 := by
+    dsimp only [ν]
+    rw [YoungDiagram.colLen_dropRows]
+    omega
+  -- Test on the generic matrix over `R`; no density or change of coefficient ring is needed.
+  apply eq_of_mulVec_evalVector_mvPolynomialX_eq (μ := ν) le_rfl
+  have hP : P.map φ *ᵥ v = A.map φ *ᵥ evalVector μ hμ (fromBlocksOne q Y) := by
+    simpa only [P, A, v, Matrix.map_mul, leadingWedgeMatrix_map, tensorEmbedding_map,
+      Matrix.mulVec_mulVec] using leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector hμ Y
+  have hrows := congrArg (fun u ↦ u ∘ ofBoundedSSYT) hP
+  have hv : (P.submatrix ofBoundedSSYT id).map φ *ᵥ v =
+      evalVector μ hμ (fromBlocksOne q Y) := by
+    have hl := submatrix_mulVec_equiv (P.map φ) v ofBoundedSSYT (Equiv.refl _)
+    have hr := submatrix_mulVec_equiv (A.map φ) (evalVector μ hμ (fromBlocksOne q Y))
       ofBoundedSSYT (Equiv.refl _)
-    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id, ← Matrix.mulVec_mulVec] at h1
-    rw [hΦQ, h1, leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector (by omega)]
-    have hrec := Matrix.submatrix_mulVec_equiv (tensorEmbedding ℚ (q + M) μ)
-      (evalVector μ (by omega) (fromBlocksOne q (Matrix.of fun a b ↦ x.val (a, b))))
-      ofBoundedSSYT (Equiv.refl _)
-    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id,
-      submatrix_tensorEmbedding_ofBoundedSSYT, Matrix.one_mulVec] at hrec
-    rw [← hrec]
-  -- 3. Descend from `ℚ` to `ℤ` via `Int.cast_injective`, then base-change to `R`.
-  have hZ : tensorEmbedding ℤ (q + M) μ * Φ =
-      leadingWedgeMatrix ℤ q M μ * tensorEmbedding ℤ M (μ.dropRows q) := by
-    ext S U
-    apply Int.cast_injective (α := ℚ)
-    have h := congrFun (congrFun hQ S) U
-    rw [← tensorEmbedding_map (Int.castRingHom ℚ) (N := q + M),
-      ← tensorEmbedding_map (Int.castRingHom ℚ) (N := M),
-      ← leadingWedgeMatrix_map (Int.castRingHom ℚ), ← Matrix.map_mul, ← Matrix.map_mul,
-      Matrix.map_apply, Matrix.map_apply] at h
-    simpa using h
-  have hR := congrArg (Matrix.map · (Int.castRingHom R)) hZ
-  simpa only [Φ, Matrix.map_mul, ← Matrix.submatrix_map, tensorEmbedding_map,
-    leadingWedgeMatrix_map] using hR
+    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id] at hl hr
+    rw [← submatrix_map, hl, hrows, ← hr]
+    dsimp only [A]
+    rw [tensorEmbedding_map, submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec]
+  rw [Matrix.map_mul, ← Matrix.mulVec_mulVec, hv, hP]
 
 /-- **Tensor-image preservation:** over every commutative ring `R`, `leadingWedgeMatrix R q M μ`
 maps the image of `tensorEmbedding R M (μ.dropRows q)` into the image of

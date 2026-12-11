@@ -522,6 +522,12 @@ theorem mem_dropRows {μ : YoungDiagram} {q i j : ℕ} :
   have hc_eq : (q + i, j) = c := Prod.ext (by omega) h2.symm
   rwa [hc_eq]
 
+/-- Dropping zero rows leaves the diagram unchanged. -/
+@[simp]
+theorem dropRows_zero (μ : YoungDiagram) : μ.dropRows 0 = μ := by
+  ext ⟨i, j⟩
+  simp
+
 theorem mem_dropRows_sub {μ : YoungDiagram} {q i j : ℕ} (h : (i, j) ∈ μ) (hi : q ≤ i) :
     (i - q, j) ∈ μ.dropRows q :=
   mem_dropRows.mpr (by rwa [Nat.add_sub_of_le hi])

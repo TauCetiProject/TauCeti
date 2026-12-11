@@ -31,6 +31,9 @@ be used to test linear maps on the Weyl module.
 ## Main results
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
+* `TauCeti.DualWeylModule.evalVector_mvPolynomialX` and
+  `TauCeti.DualWeylModule.eq_of_mulVec_evalVector_mvPolynomialX_eq`: evaluation on the generic
+  matrix recovers the standard bideterminants and determines a matrix acting on Weyl coordinates.
 * `TauCeti.DualWeylModule.evalVector_submatrix_castLE`: an evaluation vector only depends on the
   first `μ.colLen 0` columns of the matrix.
 * `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
@@ -58,6 +61,7 @@ The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 public section
 
 open MvPolynomial Set
+open scoped Matrix
 
 namespace TauCeti.DualWeylModule
 
@@ -99,7 +103,28 @@ theorem evalVector_submatrix_castLE {n' : ℕ} (hμ : μ.colLen 0 ≤ n) (hn : n
   -- `Fin.castLE hn ∘ Fin.castLE _` and `Fin.castLE _` agree pointwise, so the minors coincide
   rfl
 
+/-- The components of the evaluation vector of the generic matrix are the standard
+bideterminants themselves. -/
+theorem evalVector_mvPolynomialX (hμ : μ.colLen 0 ≤ n) (U : BoundedSSYT N μ) :
+    evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R) U =
+      bideterminant R μ hμ (ssytFilling U) := by
+  rw [evalVector_apply, ← map_bideterminant R (C (σ := Fin N × Fin n)), eval_map]
+  simp only [Matrix.mvPolynomialX_apply, Prod.mk.eta, eval₂_eta]
+
 end EvalVector
+
+/-- Two matrices on Weyl coordinates that agree on the generic evaluation vector are equal. -/
+theorem eq_of_mulVec_evalVector_mvPolynomialX_eq {R : Type*} [CommRing R] {ι : Type*}
+    {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    {M M' : Matrix ι (BoundedSSYT N μ) R}
+    (h : M.map C *ᵥ evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R) =
+      M'.map C *ᵥ evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R)) : M = M' := by
+  ext i j
+  have hlin := linearIndependent_bideterminant_ssytFilling R N μ hμ
+  refine congrFun (hlin.fintypeLinearCombination_injective ?_) j
+  have hi := congrFun h i
+  simp only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply, evalVector_mvPolynomialX] at hi
+  simpa only [Fintype.linearCombination_apply, smul_eq_C_mul] using hi
 
 /-- Evaluation vectors of the matrices in a box with infinite sides span the Weyl module in dual
 basis coordinates. The matrices can be restricted to the complement of
