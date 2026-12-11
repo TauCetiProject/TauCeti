@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.DoubleEdge
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.AffineObstructions
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.Contraction
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
+import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.FiniteType
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
@@ -45,7 +47,9 @@ diagrams.
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
-  Invent. Math. 154 (2003), 63–121, Theorem 1.8 and Lemma 7.8.
+  Invent. Math. 154 (2003), 63–121. Proposition 9.3 (a 2-finite tree diagram is an orientation of
+  a Dynkin diagram, proved by excluding the extended Dynkin trees of Figure 8) is the direct source
+  for the connected case; Theorem 1.8 is the finite type classification it contributes to.
 -/
 
 public section
@@ -53,43 +57,6 @@ public section
 open Matrix TauCeti
 
 namespace Matrix.IsSkewSymmetrizer
-
-section Helpers
-
-variable {K : Type*} {B : Matrix K K ℤ} {s : K → ℤ}
-
-private theorem diagram_weight_eq_zero_of_not_adj (h : B.IsSkewSymmetrizer s) {i j : K}
-    (hnot : ¬h.diagram.graph.Adj i j) : h.diagram.weight i j = 0 :=
-  (h.diagram.weight_eq_zero_iff i j).mpr (not_ne_iff.mp ((h.diagram.graph_adj i j).not.mp hnot))
-
-private theorem isAcyclic_not_adj_third {G : SimpleGraph K} (hacyc : G.IsAcyclic)
-    {a b c : K} (hab : G.Adj a b) (hbc : G.Adj b c) : ¬G.Adj a c := by
-  intro hac
-  let p : G.Walk a a := .cons hab (.cons hbc (.cons hac.symm .nil))
-  exact hacyc p (by
-    rw [SimpleGraph.Walk.cons_isCycle_iff]
-    exact ⟨by simp [SimpleGraph.Walk.isPath_def, hab.ne.symm, hbc.ne, hac.ne.symm],
-      by simp [hab.ne, hbc.ne, hac.ne]⟩)
-
-private theorem exists_four_neighbors_of_four_le_degree {G : SimpleGraph K} (c : K)
-    [Fintype (G.neighborSet c)] (hc : 4 ≤ G.degree c) :
-    ∃ x : Fin 4 → K, Function.Injective x ∧ ∀ i, G.Adj c (x i) := by
-  classical
-  have hc' : 4 ≤ (G.neighborFinset c).card := by
-    simpa [SimpleGraph.card_neighborFinset_eq_degree] using hc
-  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (α := Fin 4)
-    (β := G.neighborFinset c) (by simpa using hc')
-  exact ⟨fun i ↦ (f i).val, Subtype.val_injective.comp f.injective, fun i ↦
-    (SimpleGraph.mem_neighborFinset ..).mp (f i).property⟩
-
-private theorem getVert_ne_start_of_path {G : SimpleGraph K} {u v : K} {p : G.Walk u v}
-    (hp : p.IsPath) {i : ℕ} (hi0 : 0 < i) (hi : i ≤ p.length) : p.getVert i ≠ u := by
-  intro hEq
-  have h0 := hp.getVert_injOn (Set.mem_Iic.mpr hi)
-    (Set.mem_Iic.mpr (Nat.zero_le p.length)) (hEq.trans p.getVert_zero.symm)
-  omega
-
-end Helpers
 
 section TripleEdge
 
@@ -100,19 +67,18 @@ private def g2Map (v u w : K) : Fin 3 → K
   | ⟨1, _⟩ => u
   | ⟨2, _⟩ => w
 
-private theorem not_adj_of_weight_eq_three [DecidableEq K] [Finite K] (h : B.IsSkewSymmetrizer s)
+private theorem not_adj_of_weight_eq_three [DecidableEq K] (h : B.IsSkewSymmetrizer s)
     (hacyc : h.diagram.graph.IsAcyclic) (htwo : h.diagram.IsTwoFinite)
     {u v : K} (huv : h.diagram.weight u v = 3) {w : K} (hwv : w ≠ v) :
     ¬h.diagram.graph.Adj u w := by
   intro huw
   have hadj : h.diagram.graph.Adj u v :=
     (h.diagram.graph_adj_iff_weight_pos u v).mpr (by rw [huv]; norm_num)
-  have hmul := htwo.mul_weight_le_three_of_isAcyclic hacyc hadj.symm huw hwv.symm
+  have hvw_not : ¬h.diagram.graph.Adj v w := hacyc.not_adj_of_adj_of_adj hadj.symm huw
+  have hmul := htwo.mul_weight_le_three_of_not_adj hadj.symm huw hwv.symm hvw_not
   rw [ExchangeDiagram.weight_symm, huv] at hmul
   have hw1 : h.diagram.weight u w = 1 := by
     rcases h.diagram_weight_mem_of_adj_of_isTwoFinite htwo huw with h1 | h2 | h3 <;> linarith
-  have hvw_not : ¬h.diagram.graph.Adj v w :=
-    fun hvw ↦ isAcyclic_not_adj_third hacyc hadj.symm huw hvw
   have hinj : Function.Injective (g2Map v u w) := fun a b hab ↦ by
     fin_cases a <;> fin_cases b <;> dsimp [g2Map] at hab <;>
       first | rfl | exact absurd hab hadj.ne | exact absurd hab.symm hadj.ne |
@@ -129,74 +95,44 @@ private theorem not_adj_of_weight_eq_three [DecidableEq K] [Finite K] (h : B.IsS
     | exact (ExchangeDiagram.weight_symm _ _ _).trans huv
     | exact hw1
     | exact (ExchangeDiagram.weight_symm _ _ _).trans hw1
-    | exact h.diagram_weight_eq_zero_of_not_adj hvw_not
-    | exact h.diagram_weight_eq_zero_of_not_adj (fun h' ↦ hvw_not h'.symm)
+    | exact h.diagram.weight_eq_zero_of_not_adj hvw_not
+    | exact h.diagram.weight_eq_zero_of_not_adj (fun h' ↦ hvw_not h'.symm)
 
-private theorem exists_ordered_of_weight_eq_three [DecidableEq K] [Finite K]
+/-- A 2-finite tree diagram with a triple edge `u - v` has no other vertices. -/
+private theorem forall_eq_or_eq_of_weight_eq_three [DecidableEq K]
     (h : B.IsSkewSymmetrizer s) (htree : h.diagram.graph.IsTree) (htwo : h.diagram.IsTwoFinite)
-    {u v : K} (huv : h.diagram.weight u v = 3) :
-    ∃ x y : K, x ≠ y ∧ (∀ k : K, k = x ∨ k = y) ∧
-      B.cartanCompanion x y = -1 ∧ B.cartanCompanion y x = -3 := by
+    {u v : K} (huv : h.diagram.weight u v = 3) : ∀ k : K, k = u ∨ k = v := by
   have hvu : h.diagram.weight v u = 3 := (ExchangeDiagram.weight_symm _ u v).trans huv
-  have hpair : ∀ k : K, k = u ∨ k = v := fun k ↦ by
-    let H : h.diagram.graph.Subgraph := (⊤ : h.diagram.graph.Subgraph).induce ({u, v} : Set K)
-    have hclosed : ∀ a ∈ H.verts, ∀ b, h.diagram.graph.Adj a b → H.Adj a b := fun a ha b hab ↦ by
-      have ha' : a = u ∨ a = v := by simpa [H] using ha
-      have hb' : b = u ∨ b = v := by
-        rcases ha' with rfl | rfl
-        · by_contra hb; push Not at hb
-          exact h.not_adj_of_weight_eq_three htree.isAcyclic htwo huv hb.2 hab
-        · by_contra hb; push Not at hb
-          exact h.not_adj_of_weight_eq_three htree.isAcyclic htwo hvu hb.1 hab
-      simpa [H, ha', hb'] using hab
-    simpa [H, eq_comm] using
-      (htree.connected.preconnected u k).mem_subgraphVerts hclosed (by simp [H])
-  have hne : u ≠ v := (h.diagram.graph_adj_iff_weight_pos u v).mpr (by rw [huv]; norm_num) |>.ne
-  have hmul3 : B.cartanCompanion u v * B.cartanCompanion v u = 3 := by
-    have hz : ((B.cartanCompanion u v * B.cartanCompanion v u : ℤ) : ℝ) = 3 := by
-      rw [← h.diagram_weight_eq_cartanCompanion_mul hne, huv]
-    exact_mod_cast hz
-  have hu := B.cartanCompanion_nonpos_of_ne hne
-  have hle : -3 ≤ B.cartanCompanion u v := by
-    have := Int.le_of_dvd (by norm_num) (neg_dvd.mpr ⟨B.cartanCompanion v u, hmul3.symm⟩)
-    omega
-  interval_cases hcu : B.cartanCompanion u v
-  · exact ⟨v, u, hne.symm, fun k ↦ (hpair k).symm, by omega, hcu⟩
-  · omega
-  · exact ⟨u, v, hne, hpair, hcu, by omega⟩
-  · omega
+  intro k
+  let H : h.diagram.graph.Subgraph := (⊤ : h.diagram.graph.Subgraph).induce ({u, v} : Set K)
+  have hclosed : ∀ a ∈ H.verts, ∀ b, h.diagram.graph.Adj a b → H.Adj a b := fun a ha b hab ↦ by
+    have ha' : a = u ∨ a = v := by simpa [H] using ha
+    have hb' : b = u ∨ b = v := by
+      rcases ha' with rfl | rfl
+      · by_contra hb; push Not at hb
+        exact h.not_adj_of_weight_eq_three htree.isAcyclic htwo huv hb.2 hab
+      · by_contra hb; push Not at hb
+        exact h.not_adj_of_weight_eq_three htree.isAcyclic htwo hvu hb.1 hab
+    simpa [H, ha', hb'] using hab
+  simpa [H, eq_comm] using
+    (htree.connected.preconnected u k).mem_subgraphVerts hclosed (by simp [H])
 
-private theorem isFiniteType_of_exists_weight_eq_three [DecidableEq K] [Finite K]
+/-- A 2-finite tree diagram with a triple edge has at most two vertices, so its Cartan companion
+is of finite type by the rank-two criterion. -/
+private theorem isFiniteType_of_exists_weight_eq_three [DecidableEq K]
     (h : B.IsSkewSymmetrizer s) (htree : h.diagram.graph.IsTree) (htwo : h.diagram.IsTwoFinite)
     {u v : K} (huv : h.diagram.weight u v = 3) :
     TauCeti.IsFiniteType B.cartanCompanion := by
-  obtain ⟨x, y, hxy, hpair, h1, h3⟩ := h.exists_ordered_of_weight_eq_three htree htwo huv
-  let f : Fin 2 → K := ![x, y]
-  have hbij : Function.Bijective f := by
-    refine ⟨fun i j hij ↦ ?_, fun k ↦ ?_⟩
-    · fin_cases i <;> fin_cases j <;>
-        first | rfl | exact absurd hij hxy | exact absurd hij hxy.symm
-    · rcases hpair k with rfl | rfl
-      · exact ⟨0, rfl⟩
-      · exact ⟨1, rfl⟩
-  let e₀ : K ≃ Fin 2 := (Equiv.ofBijective f hbij).symm
-  have hG2 : TauCeti.IsFiniteType ((!![2, -1; -3, 2] : Matrix (Fin 2) (Fin 2) ℤ)) := by
-    have heq : (!![2, -1; -3, 2] : Matrix (Fin 2) (Fin 2) ℤ) =
-        DynkinType.G2.cartanMatrix.submatrix (finCongr DynkinType.rank_G2.symm)
-          (finCongr DynkinType.rank_G2.symm) := by
-      rw [DynkinType.cartanMatrix_G2_eq]; ext i j; rfl
-    rw [heq]
-    exact DynkinType.isFiniteType_cartanMatrix_G2.submatrix
-      (finCongr DynkinType.rank_G2.symm).injective
-  have hex : e₀ x = 0 := Equiv.symm_apply_apply (Equiv.ofBijective f hbij) 0
-  have hey : e₀ y = 1 := Equiv.symm_apply_apply (Equiv.ofBijective f hbij) 1
-  have hsub : B.cartanCompanion =
-      (!![2, -1; -3, 2] : Matrix (Fin 2) (Fin 2) ℤ).submatrix e₀ e₀ := by
-    ext i j
-    rcases hpair i with rfl | rfl <;> rcases hpair j with rfl | rfl <;>
-      simp [Matrix.cartanCompanion_apply_self, h1, h3, hex, hey]
-  rw [hsub]
-  exact hG2.submatrix e₀.injective
+  have hcover := h.forall_eq_or_eq_of_weight_eq_three htree htwo huv
+  have hsurj : Function.Surjective ![u, v] := fun k ↦ by
+    rcases hcover k with rfl | rfl
+    · exact ⟨0, rfl⟩
+    · exact ⟨1, rfl⟩
+  have : Finite K := Finite.of_surjective _ hsurj
+  have hcard : Nat.card K ≤ 2 := by
+    simpa using Nat.card_le_card_of_surjective _ hsurj
+  refine (h.isFiniteType_cartanCompanion_iff_of_card_le_two hcard).mpr fun i j hij ↦ ?_
+  simpa [matrixMutationWord_nil] using (h.isTwoFinite_diagram_iff.mp htwo) [] i j hij
 
 end TripleEdge
 
@@ -212,14 +148,8 @@ private theorem isSimplyLaced_of_weight_le_one [DecidableEq K] (h : B.IsSkewSymm
   · have hadj : h.diagram.graph.Adj i j :=
       h.diagram_graph_adj_iff.mpr
         ⟨hij, fun hb0 ↦ (B.cartanCompanion_apply_eq_zero_iff i j).not.mp h0 ⟨hij, hb0⟩⟩
-    have hwpos : 0 < h.diagram.weight i j := (h.diagram.graph_adj_iff_weight_pos i j).mp hadj
-    have hw1 : h.diagram.weight i j = 1 := by
-      have hge : (1 : ℝ) ≤ h.diagram.weight i j := by
-        rw [h.diagram_weight]
-        exact_mod_cast (show (1 : ℤ) ≤ |B i j * B j i| by
-          rw [h.diagram_weight] at hwpos; exact_mod_cast hwpos)
-      exact le_antisymm (hle1 i j) hge
-    exact Or.inr (h.cartanCompanion_eq_neg_one_of_diagram_weight_eq_one hij hw1)
+    exact Or.inr (h.cartanCompanion_eq_neg_one_of_diagram_weight_eq_one hij
+      (le_antisymm (hle1 i j) (h.one_le_diagram_weight_of_adj hadj)))
 
 private theorem degree_le_three_of_isSimplyLaced [DecidableEq K] (h : B.IsSkewSymmetrizer s)
     [SimpleGraph.LocallyFinite h.diagram.graph]
@@ -227,14 +157,9 @@ private theorem degree_le_three_of_isSimplyLaced [DecidableEq K] (h : B.IsSkewSy
     (hsl : ∀ a b, h.diagram.weight a b ≤ 1) (c : K) : h.diagram.graph.degree c ≤ 3 := by
   by_contra hc
   have hc4 : 4 ≤ h.diagram.graph.degree c := by omega
-  obtain ⟨x, hx_inj, hx_adj⟩ := exists_four_neighbors_of_four_le_degree c (by convert hc4)
-  have hx_w (r : Fin 4) : h.diagram.weight c (x r) = 1 := by
-    have hpos := (h.diagram.graph_adj_iff_weight_pos c (x r)).mp (hx_adj r)
-    have h1 := hsl c (x r)
-    rw [h.diagram_weight] at hpos h1 ⊢
-    have hge : (1 : ℤ) ≤ |B c (x r) * B (x r) c| := by exact_mod_cast hpos
-    have hle : |B c (x r) * B (x r) c| ≤ 1 := by exact_mod_cast h1
-    exact_mod_cast le_antisymm hle hge
+  obtain ⟨x, hx_inj, hx_adj⟩ := h.diagram.graph.exists_injective_adj_of_le_degree hc4
+  have hx_w (r : Fin 4) : h.diagram.weight c (x r) = 1 :=
+    le_antisymm (hsl c (x r)) (h.one_le_diagram_weight_of_adj (hx_adj r))
   let f : Fin 5 → K
     | ⟨0, _⟩ => c
     | ⟨1, _⟩ => x 0
@@ -255,8 +180,8 @@ private theorem degree_le_three_of_isSimplyLaced [DecidableEq K] (h : B.IsSkewSy
     | exact h.diagram.weight_self _
     | exact hx_w _
     | exact (ExchangeDiagram.weight_symm _ _ _).trans (hx_w _)
-    | exact h.diagram_weight_eq_zero_of_not_adj
-        (isAcyclic_not_adj_third htree.isAcyclic (hx_adj _).symm (hx_adj _))
+    | exact h.diagram.weight_eq_zero_of_not_adj
+        (htree.isAcyclic.not_adj_of_adj_of_adj (hx_adj _).symm (hx_adj _))
 
 private def doubleForkMap {G : SimpleGraph K} {c₁ c₂ : K} (n : ℕ) (p : G.Walk c₁ c₂)
     (d₁ d₂ : Fin 2 → K) (i : Fin (n + 6)) : K :=
@@ -302,7 +227,7 @@ private theorem doubleForkMap_lt_three_ne_ge_three {G : SimpleGraph K} {c₁ c�
   · rw [doubleForkMap_mid n p d₁ d₂ hj hjle] at hij
     rcases hi012 with hi0 | hi1 | hi2
     · rw [doubleForkMap_zero n p d₁ d₂ hi0] at hij
-      exact getVert_ne_start_of_path hp (by omega) (by omega) hij.symm
+      exact mt (hp.getVert_eq_start_iff (by omega)).mp (by omega) hij.symm
     · rw [doubleForkMap_one n p d₁ d₂ hi1] at hij
       exact hd₁_off 0 (hij ▸ p.getVert_mem_support _)
     · rw [doubleForkMap_two n p d₁ d₂ hi2] at hij
@@ -375,7 +300,7 @@ private theorem doubleForkMap_injective {G : SimpleGraph K} {c₁ c₂ : K}
         exact absurd (hd₂_inj hij.symm) (by decide)
       · exact Fin.ext (hi5.trans hj5.symm)
 
-private theorem doubleForkMap_weight_lt_zero (h : B.IsSkewSymmetrizer s)
+private theorem doubleForkMap_weight_eq_of_lt_of_eq_zero (h : B.IsSkewSymmetrizer s)
     (hacyc : h.diagram.graph.IsAcyclic) {c₁ c₂ : K} {d₁ d₂ : Fin 2 → K} {n : ℕ}
     {p : h.diagram.graph.Walk c₁ c₂} (hp : p.IsPath) (hlen : p.length = n + 1)
     (hd₁_adj : ∀ r, h.diagram.graph.Adj c₁ (d₁ r))
@@ -407,7 +332,7 @@ private theorem doubleForkMap_weight_lt_zero (h : B.IsSkewSymmetrizer s)
         have hc' : h.diagram.graph.Adj (p.getVert 0) (p.getVert (j.val - 2)) := by
           simpa [p.getVert_zero] using hc
         exact (by omega : ¬(0 + 1 = j.val - 2 ∨ j.val - 2 + 1 = 0)) (hadj.mp hc')
-      rw [h.diagram_weight_eq_zero_of_not_adj hno]
+      rw [h.diagram.weight_eq_zero_of_not_adj hno]
       split_ifs <;> first | (exfalso; omega) | rfl
     · have hno (r : Fin 2) : ¬h.diagram.graph.Adj c₁ (d₂ r) := fun hc ↦ by
         have hc' : h.diagram.graph.Adj (p.getVert 0) (d₂ r) := by
@@ -415,12 +340,12 @@ private theorem doubleForkMap_weight_lt_zero (h : B.IsSkewSymmetrizer s)
         exact (by omega : 0 ≠ p.length) ((hacyc.adj_getVert_iff_eq_length hp (hd₂_adj r)
           (hd₂_pen r) (j := 0) (Nat.zero_le _)).mp hc'.symm)
       rcases (by omega : j.val = n + 4 ∨ j.val = n + 5) with hj4' | hj5
-      · rw [doubleForkMap_four n p d₁ d₂ hj4', h.diagram_weight_eq_zero_of_not_adj (hno 0)]
+      · rw [doubleForkMap_four n p d₁ d₂ hj4', h.diagram.weight_eq_zero_of_not_adj (hno 0)]
         split_ifs <;> first | (exfalso; omega) | rfl
-      · rw [doubleForkMap_five n p d₁ d₂ hj5, h.diagram_weight_eq_zero_of_not_adj (hno 1)]
+      · rw [doubleForkMap_five n p d₁ d₂ hj5, h.diagram.weight_eq_zero_of_not_adj (hno 1)]
         split_ifs <;> first | (exfalso; omega) | rfl
 
-private theorem doubleForkMap_weight_lt_one_two (h : B.IsSkewSymmetrizer s)
+private theorem doubleForkMap_weight_eq_of_lt_of_eq_one_or_eq_two (h : B.IsSkewSymmetrizer s)
     (hacyc : h.diagram.graph.IsAcyclic) {c₁ c₂ : K} {d₁ d₂ : Fin 2 → K} {n : ℕ}
     {p : h.diagram.graph.Walk c₁ c₂} (hp : p.IsPath) (hlen : p.length = n + 1)
     (hd₁_adj : ∀ r, h.diagram.graph.Adj c₁ (d₁ r)) (hd₁_off : ∀ r, d₁ r ∉ p.support)
@@ -430,34 +355,36 @@ private theorem doubleForkMap_weight_lt_one_two (h : B.IsSkewSymmetrizer s)
       ExchangeDiagram.doubleForkWeight n i j := by
   have hd₁_snd (r : Fin 2) : d₁ r ≠ p.snd := fun heq ↦ hd₁_off r (heq ▸ p.getVert_mem_support 1)
   rw [ExchangeDiagram.doubleForkWeight_of_lt n hij]
-  simp only [show i.val ≠ 0 by omega, false_and, show ¬(3 ≤ i.val) by omega,
-    show i.val ≠ n + 3 by omega, or_self, ↓reduceIte]
+  have hi0 : i.val ≠ 0 := by omega
+  have hi3 : ¬(3 ≤ i.val) := by omega
+  have hin : i.val ≠ n + 3 := by omega
+  simp only [hi0, false_and, hi3, hin, or_self, ↓reduceIte]
   rcases eq_or_ne j.val 2 with hj2 | hj2
   · have hi1 : i.val = 1 := by omega
     rw [doubleForkMap_one n p d₁ d₂ hi1, doubleForkMap_two n p d₁ d₂ hj2]
-    exact h.diagram_weight_eq_zero_of_not_adj
-      (isAcyclic_not_adj_third hacyc (hd₁_adj 0).symm (hd₁_adj 1))
+    exact h.diagram.weight_eq_zero_of_not_adj
+      (hacyc.not_adj_of_adj_of_adj (hd₁_adj 0).symm (hd₁_adj 1))
   · rcases le_or_gt j.val (n + 3) with hjle | hjgt
     · rw [doubleForkMap_mid n p d₁ d₂ (by omega) hjle]
       have hno (r : Fin 2) := mt (hacyc.adj_getVert_iff_eq_zero hp (hd₁_adj r) (hd₁_snd r)
         (j := j.val - 2) (by omega)).mp (by omega)
       rcases hi12 with hi1 | hi2
-      · rw [doubleForkMap_one n p d₁ d₂ hi1]; exact h.diagram_weight_eq_zero_of_not_adj (hno 0)
-      · rw [doubleForkMap_two n p d₁ d₂ hi2]; exact h.diagram_weight_eq_zero_of_not_adj (hno 1)
+      · rw [doubleForkMap_one n p d₁ d₂ hi1]; exact h.diagram.weight_eq_zero_of_not_adj (hno 0)
+      · rw [doubleForkMap_two n p d₁ d₂ hi2]; exact h.diagram.weight_eq_zero_of_not_adj (hno 1)
     · have hno (r₁ r₂ : Fin 2) := hacyc.not_adj_of_adj_start_of_adj_end (hd₁_adj r₁)
         (hd₁_off r₁) (hd₂_adj r₂) (hd₂_off r₂)
       rcases (by omega : j.val = n + 4 ∨ j.val = n + 5) with hj4 | hj5 <;>
         rcases hi12 with hi1 | hi2
       · rw [doubleForkMap_one n p d₁ d₂ hi1, doubleForkMap_four n p d₁ d₂ hj4]
-        exact h.diagram_weight_eq_zero_of_not_adj (hno 0 0)
+        exact h.diagram.weight_eq_zero_of_not_adj (hno 0 0)
       · rw [doubleForkMap_two n p d₁ d₂ hi2, doubleForkMap_four n p d₁ d₂ hj4]
-        exact h.diagram_weight_eq_zero_of_not_adj (hno 1 0)
+        exact h.diagram.weight_eq_zero_of_not_adj (hno 1 0)
       · rw [doubleForkMap_one n p d₁ d₂ hi1, doubleForkMap_five n p d₁ d₂ hj5]
-        exact h.diagram_weight_eq_zero_of_not_adj (hno 0 1)
+        exact h.diagram.weight_eq_zero_of_not_adj (hno 0 1)
       · rw [doubleForkMap_two n p d₁ d₂ hi2, doubleForkMap_five n p d₁ d₂ hj5]
-        exact h.diagram_weight_eq_zero_of_not_adj (hno 1 1)
+        exact h.diagram.weight_eq_zero_of_not_adj (hno 1 1)
 
-private theorem doubleForkMap_weight_lt_mid (h : B.IsSkewSymmetrizer s)
+private theorem doubleForkMap_weight_eq_of_lt_of_three_le_of_le (h : B.IsSkewSymmetrizer s)
     (hacyc : h.diagram.graph.IsAcyclic) {c₁ c₂ : K} {d₁ d₂ : Fin 2 → K} {n : ℕ}
     {p : h.diagram.graph.Walk c₁ c₂} (hp : p.IsPath) (hlen : p.length = n + 1)
     (hd₂_adj : ∀ r, h.diagram.graph.Adj c₂ (d₂ r)) (hd₂_off : ∀ r, d₂ r ∉ p.support)
@@ -478,12 +405,13 @@ private theorem doubleForkMap_weight_lt_mid (h : B.IsSkewSymmetrizer s)
       split_ifs <;> first | (exfalso; omega) | rfl
     · have hno : ¬h.diagram.graph.Adj (p.getVert (i.val - 2)) (p.getVert (j.val - 2)) :=
         fun hc ↦ hsucc (by rcases hadj.mp hc with hc' | hc' <;> omega)
-      rw [h.diagram_weight_eq_zero_of_not_adj hno]
+      rw [h.diagram.weight_eq_zero_of_not_adj hno]
       split_ifs <;> first | (exfalso; omega) | rfl
   · have hj45 : j.val = n + 4 ∨ j.val = n + 5 := by omega
     by_cases hic2 : i.val = n + 3
     · have hpt : p.getVert (i.val - 2) = c₂ := by
-        rw [show i.val - 2 = p.length by omega, p.getVert_length]
+        have hidx : i.val - 2 = p.length := by omega
+        rw [hidx, p.getVert_length]
       rcases hj45 with hj4 | hj5
       · rw [doubleForkMap_four n p d₁ d₂ hj4, hpt, hw_eq1 (hd₂_adj 0)]
         split_ifs <;> first | (exfalso; omega) | rfl
@@ -493,12 +421,12 @@ private theorem doubleForkMap_weight_lt_mid (h : B.IsSkewSymmetrizer s)
         hic2 (by have := (hacyc.adj_getVert_iff_eq_length hp (hd₂_adj r) (hd₂_pen r)
           (j := i.val - 2) (by omega)).mp hc.symm; omega)
       rcases hj45 with hj4 | hj5
-      · rw [doubleForkMap_four n p d₁ d₂ hj4, h.diagram_weight_eq_zero_of_not_adj (hno 0)]
+      · rw [doubleForkMap_four n p d₁ d₂ hj4, h.diagram.weight_eq_zero_of_not_adj (hno 0)]
         split_ifs <;> first | (exfalso; omega) | rfl
-      · rw [doubleForkMap_five n p d₁ d₂ hj5, h.diagram_weight_eq_zero_of_not_adj (hno 1)]
+      · rw [doubleForkMap_five n p d₁ d₂ hj5, h.diagram.weight_eq_zero_of_not_adj (hno 1)]
         split_ifs <;> first | (exfalso; omega) | rfl
 
-private theorem doubleForkMap_weight_lt (h : B.IsSkewSymmetrizer s)
+private theorem doubleForkMap_weight_eq_of_lt (h : B.IsSkewSymmetrizer s)
     (hacyc : h.diagram.graph.IsAcyclic) {c₁ c₂ : K} {d₁ d₂ : Fin 2 → K} {n : ℕ}
     {p : h.diagram.graph.Walk c₁ c₂} (hp : p.IsPath) (hlen : p.length = n + 1)
     (hd₁_adj : ∀ r, h.diagram.graph.Adj c₁ (d₁ r)) (hd₁_off : ∀ r, d₁ r ∉ p.support)
@@ -509,18 +437,20 @@ private theorem doubleForkMap_weight_lt (h : B.IsSkewSymmetrizer s)
       ExchangeDiagram.doubleForkWeight n i j := by
   rcases lt_or_ge i.val 3 with hi3 | hi3
   · rcases eq_or_ne i.val 0 with hi0 | hi0
-    · exact doubleForkMap_weight_lt_zero h hacyc hp hlen hd₁_adj hd₂_adj hd₂_off hw_eq1 hij hi0
-    · exact doubleForkMap_weight_lt_one_two h hacyc hp hlen hd₁_adj hd₁_off hd₂_adj hd₂_off hij
-        (by omega)
+    · exact doubleForkMap_weight_eq_of_lt_of_eq_zero h hacyc hp hlen hd₁_adj hd₂_adj hd₂_off
+        hw_eq1 hij hi0
+    · exact doubleForkMap_weight_eq_of_lt_of_eq_one_or_eq_two h hacyc hp hlen hd₁_adj hd₁_off
+        hd₂_adj hd₂_off hij (by omega)
   · rcases le_or_gt i.val (n + 3) with hile | _
-    · exact doubleForkMap_weight_lt_mid h hacyc hp hlen hd₂_adj hd₂_off hw_eq1 hij hi3 hile
+    · exact doubleForkMap_weight_eq_of_lt_of_three_le_of_le h hacyc hp hlen hd₂_adj hd₂_off hw_eq1
+        hij hi3 hile
     · have hi4 : i.val = n + 4 := by omega
       have hj5 : j.val = n + 5 := by omega
       rw [doubleForkMap_four n p d₁ d₂ hi4, doubleForkMap_five n p d₁ d₂ hj5,
         ExchangeDiagram.doubleForkWeight_of_lt n hij]
       have hno : ¬h.diagram.graph.Adj (d₂ 0) (d₂ 1) :=
-        isAcyclic_not_adj_third hacyc (hd₂_adj 0).symm (hd₂_adj 1)
-      rw [h.diagram_weight_eq_zero_of_not_adj hno]
+        hacyc.not_adj_of_adj_of_adj (hd₂_adj 0).symm (hd₂_adj 1)
+      rw [h.diagram.weight_eq_zero_of_not_adj hno]
       split_ifs <;> first | (exfalso; omega) | rfl
 
 private theorem unique_degree_three_of_isSimplyLaced [DecidableEq K] (h : B.IsSkewSymmetrizer s)
@@ -548,27 +478,16 @@ private theorem unique_degree_three_of_isSimplyLaced [DecidableEq K] (h : B.IsSk
       htree.isAcyclic.eq_snd_of_adj_start hp.reverse (hd₂_adj r) hm')
   have hd₁₂ (r₁ r₂ : Fin 2) : d₁ r₁ ≠ d₂ r₂ :=
     htree.isAcyclic.ne_of_adj_start_of_adj_end hne (hd₁_adj r₁) (hd₁_off r₁) (hd₂_adj r₂)
-  have hw_eq1 : ∀ ⦃a b : K⦄, h.diagram.graph.Adj a b → h.diagram.weight a b = 1 := fun a b hadj ↦ by
-    have hpos' := (h.diagram.graph_adj_iff_weight_pos a b).mp hadj
-    have hge : (1 : ℝ) ≤ h.diagram.weight a b := by
-      rw [h.diagram_weight]
-      exact_mod_cast (show (1 : ℤ) ≤ |B a b * B b a| by
-        rw [h.diagram_weight] at hpos'; exact_mod_cast hpos')
-    exact le_antisymm (hsl a b) hge
+  have hw_eq1 : ∀ ⦃a b : K⦄, h.diagram.graph.Adj a b → h.diagram.weight a b = 1 :=
+    fun a b hadj ↦ le_antisymm (hsl a b) (h.one_le_diagram_weight_of_adj hadj)
   have hinj := doubleForkMap_injective hp hn hd₁_inj hd₁_off hd₂_inj hd₂_off hd₁₂
   refine ExchangeDiagram.not_isTwoFinite_doubleFork n
     (Γ := h.diagram.subdiagram (doubleForkMap n p d₁ d₂))
-    (fun i j ↦ ?_) ?_ (htwo.subdiagram hinj)
-  · rw [ExchangeDiagram.subdiagram_weight]
-    rcases lt_trichotomy i.val j.val with hij | hij | hji
-    · exact doubleForkMap_weight_lt h htree.isAcyclic hp hn hd₁_adj hd₁_off
-        hd₂_adj hd₂_off hw_eq1 hij
-    · have : i = j := Fin.ext hij; subst this
-      rw [ExchangeDiagram.weight_self, ExchangeDiagram.doubleForkWeight_self]
-    · rw [ExchangeDiagram.weight_symm, ExchangeDiagram.doubleForkWeight_symm]
-      exact doubleForkMap_weight_lt h htree.isAcyclic hp hn hd₁_adj hd₁_off
-        hd₂_adj hd₂_off hw_eq1 hji
-  · rw [ExchangeDiagram.subdiagram_graph]; exact htree.isAcyclic.of_comap ⟨_, hinj⟩
+    (ExchangeDiagram.weight_eq_of_forall_lt _ (ExchangeDiagram.doubleForkWeight_symm n)
+      (ExchangeDiagram.doubleForkWeight_self n) fun i j hij ↦ ?_) (htwo.subdiagram hinj)
+  rw [ExchangeDiagram.subdiagram_weight]
+  exact doubleForkMap_weight_eq_of_lt h htree.isAcyclic hp hn hd₁_adj hd₁_off
+    hd₂_adj hd₂_off hw_eq1 hij
 
 private theorem star_subdiagram_weight [DecidableEq K] (h : B.IsSkewSymmetrizer s) {ℓ : Fin 3 → ℕ}
     (e : K ≃ StarIndex ℓ) (he : ∀ i j, B.cartanCompanion i j = starCartanMatrix ℓ (e i) (e j))
@@ -598,8 +517,9 @@ private theorem not_star_of_subdiagram [DecidableEq K] (h : B.IsSkewSymmetrizer 
   · subst hxy; rw [ExchangeDiagram.subdiagram_weight, ExchangeDiagram.weight_self, hdiag x]
   · rw [star_subdiagram_weight h e he g hg hxy, hoff x y hxy]
 
-private theorem not_star_obstruction [DecidableEq K] (h : B.IsSkewSymmetrizer s)
-    (htwo : h.diagram.IsTwoFinite) {ℓ : Fin 3 → ℕ} (hpos : ∀ i, 1 ≤ ℓ i) (hmono : Monotone ℓ)
+private theorem starArmLengths_eq_one_one_or_eq_one_two_and_le_four_of_isTwoFinite [DecidableEq K]
+    (h : B.IsSkewSymmetrizer s) (htwo : h.diagram.IsTwoFinite) {ℓ : Fin 3 → ℕ}
+    (hpos : ∀ i, 1 ≤ ℓ i) (hmono : Monotone ℓ)
     (e : K ≃ StarIndex ℓ) (he : ∀ i j, B.cartanCompanion i j = starCartanMatrix ℓ (e i) (e j)) :
     (ℓ 0 = 1 ∧ ℓ 1 = 1) ∨ (ℓ 0 = 1 ∧ ℓ 1 = 2 ∧ ℓ 2 ≤ 4) := by
   have ha := hpos 0
@@ -669,13 +589,16 @@ private theorem isFiniteType_of_isSimplyLaced_degree_three [DecidableEq K] [Fini
   let e' : K ≃ StarIndex (ℓ ∘ σ) := e.trans (starIndexCongrArms (σ : Fin 3 ≃ Fin 3) ℓ).symm
   have he' : ∀ i j, B.cartanCompanion i j = starCartanMatrix (ℓ ∘ σ) (e' i) (e' j) := by
     intro i j; rw [he i j, starCartanMatrix_comp_apply (σ : Fin 3 ≃ Fin 3) ℓ]; simp [e']
-  have hadm := h.not_star_obstruction htwo (fun i ↦ Nat.pos_of_ne_zero (hℓ (σ i))) hmono e' he'
+  have hadm := h.starArmLengths_eq_one_one_or_eq_one_two_and_le_four_of_isTwoFinite htwo
+    (fun i ↦ Nat.pos_of_ne_zero (hℓ (σ i))) hmono e' he'
   have hcomp : ℓ ∘ σ = ![ℓ (σ 0), ℓ (σ 1), ℓ (σ 2)] := by funext i; fin_cases i <;> rfl
   have hft_sorted : TauCeti.IsFiniteType (starCartanMatrix (ℓ ∘ σ)) := by
     rw [hcomp]
     exact (isFiniteType_starCartanMatrix_three_iff (hmono (by decide))
       (hmono (by decide))).mpr (Or.inr hadm)
-  rw [show B.cartanCompanion = (starCartanMatrix (ℓ ∘ σ)).submatrix e' e' from Matrix.ext he']
+  have hsub : B.cartanCompanion = (starCartanMatrix (ℓ ∘ σ)).submatrix e' e' :=
+    Matrix.ext fun i j ↦ by rw [he' i j, Matrix.submatrix_apply]
+  rw [hsub]
   exact hft_sorted.submatrix e'.injective
 
 private theorem isFiniteType_of_isSimplyLaced [DecidableEq K] [Finite K] (h : B.IsSkewSymmetrizer s)
@@ -705,8 +628,9 @@ private theorem isFiniteType_of_isSimplyLaced [DecidableEq K] [Finite K] (h : B.
         (fun _ _ ↦ by simp only [B.cartanCompanion_apply_eq_zero_iff, h.apply_eq_zero_iff]; tauto)
         hslM hdeg2
     simp only [DynkinType.cartanMatrix_A] at he
-    rw [show B.cartanCompanion = (CartanMatrix.A (Fintype.card K)).submatrix e e from
-      Matrix.ext he]
+    have hsub : B.cartanCompanion = (CartanMatrix.A (Fintype.card K)).submatrix e e :=
+      Matrix.ext fun i j ↦ by rw [he i j, Matrix.submatrix_apply]
+    rw [hsub]
     exact (isFiniteType_cartanMatrix_A (Fintype.card K)).submatrix e.injective
 
 end SimplyLaced
@@ -715,8 +639,8 @@ section PublicAPI
 
 variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ}
 
-private theorem isFiniteType_of_connected [Finite K] (h : B.IsSkewSymmetrizer s)
-    (htree : h.diagram.graph.IsTree) (htwo : h.diagram.IsTwoFinite) :
+private theorem isFiniteType_cartanCompanion_of_isTree_of_isTwoFinite [Finite K]
+    (h : B.IsSkewSymmetrizer s) (htree : h.diagram.graph.IsTree) (htwo : h.diagram.IsTwoFinite) :
     TauCeti.IsFiniteType B.cartanCompanion := by
   by_cases h3 : ∃ u v : K, h.diagram.weight u v = 3
   · obtain ⟨u, v, huv⟩ := h3
@@ -732,7 +656,7 @@ private theorem isFiniteType_of_connected [Finite K] (h : B.IsSkewSymmetrizer s)
           · exact h1.le
           · exact absurd h2' (h2 a b)
           · exact absurd h3' (h3 a b)
-        · rw [h.diagram_weight_eq_zero_of_not_adj hadj]; norm_num
+        · rw [h.diagram.weight_eq_zero_of_not_adj hadj]; norm_num
       exact h.isFiniteType_of_isSimplyLaced htree htwo hle1
 
 /-- **Acyclic 2-finite exchange diagrams are of finite type.** If `B` is a skew-symmetrizable
@@ -764,7 +688,7 @@ theorem isFiniteType_cartanCompanion_of_isAcyclic_of_isTwoFinite [Finite K]
     have htwoC : hsub.diagram.IsTwoFinite := by
       rw [h.diagram_submatrix]
       exact htwo.subdiagram hinj
-    exact isFiniteType_of_connected hsub ⟨hconnC, hacycC⟩ htwoC
+    exact isFiniteType_cartanCompanion_of_isTree_of_isTwoFinite hsub ⟨hconnC, hacycC⟩ htwoC
 
 /-- For a skew-symmetrizable integer matrix over a finite index type with an acyclic exchange
 diagram, 2-finiteness is equivalent to the Cartan companion being of finite type. -/
