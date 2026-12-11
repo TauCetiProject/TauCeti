@@ -374,7 +374,7 @@ variable [Fintype ι] [DecidableEq ι]
 omit [DecidableEq ι] in
 /-- When `ι` has at least three elements, the diagonal subgroup `H_ι(R)` is normal in the monomial
 subgroup `W_ι(R)`. -/
-theorem diagonalSubgroup_subgroupOf_monomialSubgroup_normal (hι : 3 ≤ Fintype.card ι) :
+theorem normal_diagonalSubgroup_subgroupOf_monomialSubgroup (hι : 3 ≤ Fintype.card ι) :
     ((diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R)).Normal :=
   (Subgroup.normal_subgroupOf_iff_le_normalizer diagonalSubgroup_le_monomialSubgroup).2
     (monomialSubgroup_le_normalizer_diagonalSubgroup hι)
@@ -382,7 +382,7 @@ theorem diagonalSubgroup_subgroupOf_monomialSubgroup_normal (hι : 3 ≤ Fintype
 omit [DecidableEq ι] in
 instance [Fact (3 ≤ Fintype.card ι)] :
     ((diagonalSubgroup ι R).subgroupOf (monomialSubgroup ι R)).Normal :=
-  diagonalSubgroup_subgroupOf_monomialSubgroup_normal Fact.out
+  normal_diagonalSubgroup_subgroupOf_monomialSubgroup Fact.out
 
 /-- A choice of the permutation of the monomial image of an element of the monomial subgroup. -/
 private noncomputable def monomialSubgroupPermFun (g : monomialSubgroup ι R) : Equiv.Perm ι :=
