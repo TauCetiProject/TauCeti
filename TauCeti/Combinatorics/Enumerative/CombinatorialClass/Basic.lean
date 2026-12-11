@@ -155,6 +155,7 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
 /-! ### The atomic class -/
 
 /-- The atomic class has one object of size `1` and none of any other size. -/
+@[simp]
 theorem count_atom (n : ℕ) : atom.{u}.count n = if n = 1 then 1 else 0 := by
   rw [count_def]
   split_ifs with h
@@ -174,8 +175,7 @@ theorem finiteSizes_atom : atom.{u}.FiniteSizes :=
 @[simp]
 theorem ogf_atom (R : Type*) [Semiring R] : atom.{u}.ogf R = X := by
   ext n
-  rw [coeff_ogf, count_atom, coeff_X]
-  split_ifs <;> simp
+  simp [coeff_X]
 
 /-! ### Sums -/
 
