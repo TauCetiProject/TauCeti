@@ -24,7 +24,9 @@ import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
   orderings `(1, χ)` and `(χ, 1)` the normalized weight-one series
   (`TauCeti.EisensteinSeries.normalizedCharE1MF`) has `a₀ = -B₁,χ / 2 = 1/6` and `a₁ = 1`. The
   normalized weight-two series (`TauCeti.EisensteinSeries.normalizedCharG2MF`) keeps the Bernoulli
-  term only when the first character is trivial, so in the second ordering it has `a₀ = 0`.
+  term only when the first modulus is `1`, so in the second ordering, with first modulus `3`, it
+  has `a₀ = 0`. There `χ(-1) · 1 = -1 ≠ (-1)²` breaks the parity condition of weight two, so that
+  series is in fact identically zero (`TauCeti.EisensteinSeries.charG2MF_eq_zero`).
 * `E₂(z) - 2 E₂(2z)` (`TauCeti.EisensteinSeries.correctedE2 2`) begins `-1 - 24 q - 24 q² - ⋯`,
   and at `t = 1` the correction `E₂(z) - E₂(z)` is zero.
 -/
@@ -89,8 +91,9 @@ example : (qExpansion 1 E₄).coeff 0 = 1 ∧ (qExpansion 1 E₄).coeff 1 = 240 
 
 /-- For `χ = (-3 / ·)` modulo `3`, `B₁,χ = -1/3`, and the normalized weight-one series of both
 orderings `(1, χ)` and `(χ, 1)` have constant term `-B₁,χ / 2 = 1/6` and first coefficient `1`.
-In the ordering `(χ, 1)` the first character is not trivial, so the normalized weight-two series,
-with `a₀ = -B₂,φ / 4` if the first character is trivial and `0` otherwise, has `a₀ = 0`. -/
+The normalized weight-two series has `a₀ = -B₂,φ / 4` if its first modulus is `1` and `a₀ = 0`
+otherwise. In the ordering `(χ, 1)` the first modulus is `3`, so `a₀ = 0`. Since
+`χ(-1) · 1 = -1 ≠ (-1)²`, that series is even identically zero. -/
 example :
     (kroneckerChar ℂ (-3) (by decide) (by decide)).generalizedBernoulli 1 = -1 / 3 ∧
       (qExpansion 1 (normalizedCharE1MF (1 : DirichletCharacter ℂ 1)
