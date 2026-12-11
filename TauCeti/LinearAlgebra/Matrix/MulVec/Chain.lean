@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
@@ -29,9 +29,21 @@ def Matrix.mulVecNatLin {R m k : Type*} [NonUnitalNonAssocSemiring R] [Fintype k
      map_zero' := A.mulVec_zero
      map_add' := A.mulVec_add } : (k → R) →+ (m → R)).toNatLinearMap
 
+/-- The underlying function of `Matrix.mulVecNatLin` is matrix–vector multiplication. -/
+@[simp] theorem Matrix.coe_mulVecNatLin {R m k : Type*} [NonUnitalNonAssocSemiring R] [Fintype k]
+    (A : Matrix m k R) : ⇑A.mulVecNatLin = A.mulVec := (rfl)
+
 /-- The `ℕ`-linear map of a matrix acts by matrix–vector multiplication. -/
-@[simp] theorem Matrix.mulVecNatLin_apply {R m k : Type*} [NonUnitalNonAssocSemiring R] [Fintype k]
-    (A : Matrix m k R) (v : k → R) : A.mulVecNatLin v = A *ᵥ v := (rfl)
+theorem Matrix.mulVecNatLin_apply {R m k : Type*} [NonUnitalNonAssocSemiring R] [Fintype k]
+    (A : Matrix m k R) (v : k → R) : A.mulVecNatLin v = A *ᵥ v :=
+  congrFun A.coe_mulVecNatLin v
+
+/-- Over a commutative semiring, restricting the scalars of `Matrix.mulVecLin` to `ℕ` gives
+`Matrix.mulVecNatLin`. -/
+@[simp] theorem Matrix.restrictScalars_mulVecLin {R m k : Type*} [CommSemiring R] [Fintype k]
+    (A : Matrix m k R) : A.mulVecLin.restrictScalars ℕ = A.mulVecNatLin :=
+  LinearMap.ext fun v ↦ by
+    rw [LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, Matrix.mulVecNatLin_apply]
 
 /-- Applying a non-unital ring homomorphism entrywise commutes with a chain of matrix–vector
 products. -/
