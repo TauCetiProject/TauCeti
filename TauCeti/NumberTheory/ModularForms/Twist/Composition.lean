@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Identity and composition of twists
@@ -32,8 +31,9 @@ the indices prime to `M` and deletes the others (`ModularForm.qExpansion_twist_o
 a prime `M = p` the twist by it is the `p`-depletion (`ModularForm.coe_twist_one_eq_coe_depletion`).
 It is an identity on the twists by characters modulo `M`, before or after them
 (`ModularForm.twist_one_twist`, `ModularForm.twist_twist_one`). Twisting by `ψ` and then by `ψ⁻¹`
-is twisting by the trivial character modulo `M`, not `f` (`ModularForm.twist_inv_twist`); the
-primitive twists of `HeckeRing.GL2.Newform.primitiveTwist` recover the group law.
+is twisting by the trivial character modulo `M`, not `f`
+(`ModularForm.twist_inv_twist_eq_twist_one`); the primitive twists of
+`HeckeRing.GL2.Newform.primitiveTwist` recover the group law.
 
 ## Main results
 
@@ -48,8 +48,8 @@ primitive twists of `HeckeRing.GL2.Newform.primitiveTwist` recover the group law
 * `ModularForm.twist_one_twist`, `ModularForm.twist_twist_one`, `CuspForm.twist_one_twist`,
   `CuspForm.twist_twist_one`: the trivial character modulo `M` is an identity on the twists by
   characters modulo `M`.
-* `ModularForm.twist_inv_twist`, `CuspForm.twist_inv_twist`: twisting by `ψ` and then by `ψ⁻¹` is
-  twisting by the trivial character modulo `M`.
+* `ModularForm.twist_inv_twist_eq_twist_one`, `CuspForm.twist_inv_twist_eq_twist_one`: twisting
+  by `ψ` and then by `ψ⁻¹` is twisting by the trivial character modulo `M`.
 -/
 
 public section
@@ -137,7 +137,7 @@ theorem _root_.ModularForm.twist_twist_one [NeZero M] (ψ : DirichletCharacter �
 `f ⊗ ψ` by `ψ⁻¹`, both modulo `M`, is twisting `f` by the trivial character modulo `M`, which
 deletes the coefficients at the indices not prime to `M` (`ModularForm.qExpansion_twist_one_coeff`):
 the raw twist by `ψ⁻¹` does not undo the twist by `ψ`. -/
-theorem _root_.ModularForm.twist_inv_twist [NeZero M] (ψ : DirichletCharacter ℂ M)
+theorem _root_.ModularForm.twist_inv_twist_eq_twist_one [NeZero M] (ψ : DirichletCharacter ℂ M)
     (hNL : N * M ∣ L) (hML : M * M ∣ L) (hLL' : L * M ∣ L') (hML' : M * M ∣ L')
     (hNL' : N * M ∣ L') (f : _root_.ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ModularForm.twist (ψ⁻¹ : DirichletCharacter ℂ M) hLL' hML' (ModularForm.twist ψ hNL hML f) =
@@ -154,11 +154,9 @@ theorem _root_.CuspForm.twist_twist_of_forall_natCast [NeZero M] [NeZero M'] [Ne
     (hNL' : N * K ∣ L') (hKL' : K * K ∣ L')
     (f : _root_.CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     CuspForm.twist Ψ hLL' hM'L' (CuspForm.twist Φ hNL hML f) = CuspForm.twist Θ hNL' hKL' f := by
-  refine CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map L')
-    (PowerSeries.ext fun n ↦ ?_)
-  rw [CuspForm.qExpansion_twist_coeff, CuspForm.qExpansion_twist_coeff,
-    CuspForm.qExpansion_twist_coeff, hΘ]
-  ring
+  refine DFunLike.coe_injective ?_
+  rw [CuspForm.coe_twist, CuspForm.coe_twist, ← ModularForm.twist_coe_cuspForm,
+    ModularForm.twist_twist_of_forall_natCast hΘ hNL hML hLL' hM'L' hNL' hKL']
 
 /-- **Twisting a cusp form by characters of the same modulus composes by their product.** -/
 theorem _root_.CuspForm.twist_twist [NeZero M] (ψ φ : DirichletCharacter ℂ M)
@@ -207,8 +205,8 @@ theorem _root_.CuspForm.twist_twist_one [NeZero M] (ψ : DirichletCharacter ℂ 
   rw [CuspForm.twist_twist 1 ψ hNL hML hLL' hML' hNL', one_mul]
 
 /-- **Twisting a cusp form back by the inverse character gives the twist by the trivial
-character.** The cusp-form reading of `ModularForm.twist_inv_twist`. -/
-theorem _root_.CuspForm.twist_inv_twist [NeZero M] (ψ : DirichletCharacter ℂ M)
+character.** The cusp-form reading of `ModularForm.twist_inv_twist_eq_twist_one`. -/
+theorem _root_.CuspForm.twist_inv_twist_eq_twist_one [NeZero M] (ψ : DirichletCharacter ℂ M)
     (hNL : N * M ∣ L) (hML : M * M ∣ L) (hLL' : L * M ∣ L') (hML' : M * M ∣ L')
     (hNL' : N * M ∣ L') (f : _root_.CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     CuspForm.twist (ψ⁻¹ : DirichletCharacter ℂ M) hLL' hML' (CuspForm.twist ψ hNL hML f) =
