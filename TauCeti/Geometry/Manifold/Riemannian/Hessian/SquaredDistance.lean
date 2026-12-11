@@ -31,6 +31,10 @@ Being smooth across `p`, the Hessian of the squared distance is therefore `2 g` 
 coordinates, where the defect is a `C¹` family of bilinear forms on the fixed space `T_p M`
 vanishing at the origin, and then transported to the manifold along `d log_p`.
 
+Hence on a small enough normal ball the Hessian of the squared distance dominates the metric,
+while its differential vanishes only at the centre. These are the two inputs that make the small
+closed geodesic balls `{d(p, ·)² ≤ R²}` regular domains with strictly convex boundary.
+
 ## Main results
 
 * `TauCeti.Manifold.hessian_dist_sq_self`: the Hessian of the squared distance from any point at
@@ -38,6 +42,10 @@ vanishing at the origin, and then transported to the manifold along `d log_p`.
 * `TauCeti.Manifold.exists_abs_hessian_dist_sq_riemannianExp_sub_le`: pulled back along `exp_p`,
   the Hessian of `d²` is twice the exponential pullback metric up to `O(‖v‖)`.
 * `TauCeti.Manifold.exists_abs_hessian_dist_sq_sub_le`: near `p`, `Hess d² = 2 g + O(d)`.
+* `TauCeti.Manifold.exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq`: every point is the
+  centre of a normal ball on which `Hess d² ≥ g`, so that `Hess d²` is positive definite there.
+* `TauCeti.Manifold.IsNormalDomain.mvfderiv_dist_sq_ne_zero`: on a normal ball, `d d²` vanishes
+  only at the centre.
 
 ## References
 
@@ -189,5 +197,40 @@ theorem exists_abs_hessian_dist_sq_sub_le (p : M) :
   calc _ ≤ C * ‖v‖ * ‖ℓ v'‖ * ‖ℓ w'‖ := h
     _ ≤ C * ‖v‖ * (2 * ‖v'‖) * (2 * ‖w'‖) := by gcongr <;> exact hℓ _
     _ = _ := by ring
+
+/-- **Small geodesic balls.** Every point `p` is the centre of a normal ball of some radius
+`r > 0` on which the Hessian of the squared distance from `p` dominates the metric:
+`‖v‖² ≤ Hess d(p, ·)²(v, v)` for every tangent vector `v` at every point at distance less than `r`
+from `p`. In particular this Hessian is positive definite on the metric ball of radius `r`. -/
+theorem exists_isNormalDomain_ball_norm_sq_le_hessian_dist_sq (p : M) :
+    ∃ r > 0, IsNormalDomain I M p (Metric.ball 0 r) ∧ ∀ q, dist p q < r → ∀ v : TangentSpace I q,
+      ‖v‖ ^ 2 ≤ hessian I (fun x ↦ dist p x ^ 2) q v v := by
+  obtain ⟨r₀, hr₀, hn⟩ := exists_isNormalDomain_ball (I := I) p
+  obtain ⟨r₁, hr₁, C, hC, hH⟩ := exists_abs_hessian_dist_sq_sub_le (I := I) p
+  -- Below the radius `(C + 1)⁻¹`, the error `C d(p, q)` in `Hess d² = 2 g + O(d)` is at most `1`.
+  set r := min r₀ (min r₁ (C + 1)⁻¹)
+  have hr : 0 < r := lt_min hr₀ (lt_min hr₁ (by positivity))
+  refine ⟨r, hr, hn.mono (ball_subset_ball (min_le_left _ _)) isOpen_ball (mem_ball_self hr)
+    ((convex_ball 0 r).starConvex (mem_ball_self hr)), fun q hq v ↦ ?_⟩
+  have hq₁ : dist p q < r₁ := hq.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+  have hCq : C * dist p q ≤ 1 := by
+    have h := mul_lt_mul_of_pos_left (hq.trans_le ((min_le_right _ _).trans (min_le_right _ _)))
+      (by positivity : (0 : ℝ) < C + 1)
+    rw [mul_inv_cancel₀ (by positivity)] at h
+    nlinarith [dist_nonneg (x := p) (y := q)]
+  have h := (abs_le.1 (hH q hq₁ v v)).1
+  rw [real_inner_self_eq_norm_sq] at h
+  nlinarith [mul_le_mul_of_nonneg_right hCq (sq_nonneg ‖v‖)]
+
+/-- The differential of the squared distance from the centre of a metric normal ball vanishes
+nowhere on that ball away from the centre. -/
+theorem IsNormalDomain.mvfderiv_dist_sq_ne_zero (h : IsNormalDomain I M p U)
+    (hU : Metric.ball 0 r ⊆ U) {q : M} (hq : q ∈ Metric.ball p r) (hne : q ≠ p) :
+    mvfderiv I (fun x ↦ dist p x ^ 2) q ≠ 0 := by
+  have hd := (h.contMDiffAt_dist hU hq hne).mdifferentiableAt (by simp)
+  have hcomp : (fun x ↦ dist p x ^ 2) = (fun t : ℝ ↦ t ^ 2) ∘ fun x ↦ dist p x := rfl
+  rw [hcomp, mvfderiv_scalar_comp hd (differentiableAt_pow 2)]
+  refine smul_ne_zero ?_ fun h0 ↦ h.mgradient_dist_ne_zero hU hq hne (mgradient_eq_zero_iff.2 h0)
+  simp [dist_ne_zero.2 hne.symm]
 
 end TauCeti.Manifold
