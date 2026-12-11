@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
 
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
+
 /-!
 # The universal Taylor product: reference values
 
@@ -123,8 +125,8 @@ example : coord 3 0 1 (fun _ ↦ PowerSeries.C (AdjoinRoot.root _ ^ 2) : TaylorP
   have h : X ^ 2 %ₘ cyclotomic 3 ℤ = -X - 1 :=
     (div_modByMonic_unique 1 _ (cyclotomic.monic 3 ℤ)
       ⟨by rw [cyclotomic_three]; ring, hdeg⟩).2
-  rw [coord_apply, PowerSeries.coeff_zero_C, ← AdjoinRoot.mk_X, ← map_pow,
-    AdjoinRoot.modByMonicHom_mk, PNat.val_ofNat, h]
+  rw [coord_eq_coeff_modByMonic (g := X ^ 2)
+    (by rw [PowerSeries.coeff_zero_C, map_pow, AdjoinRoot.mk_X]), PNat.val_ofNat, h]
   simp [coeff_one]
 
 /-- Coefficient maps fix the universal roots. -/
@@ -155,6 +157,7 @@ example {K : Type*} [CommRing K] [Nontrivial K] {ζ : K} (hζ : aeval ζ (cyclot
     decide
   refine ⟨?_, AdjoinRoot.mk_ne_zero_of_natDegree_lt (cyclotomic.monic 4 K) (X_sub_C_ne_zero ζ)
     (by rw [natDegree_X_sub_C, h4]; norm_num), by simp⟩
-  rw [(AdjoinRoot.powerBasis' (cyclotomic.monic 4 K)).finrank, AdjoinRoot.powerBasis'_dim, h4]
+  rw [finrank_adjoinRoot_cyclotomic]
+  decide
 
 end TauCeti.Examples

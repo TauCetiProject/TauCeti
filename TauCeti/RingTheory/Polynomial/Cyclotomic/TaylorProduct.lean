@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IsAdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -25,13 +26,15 @@ cyclotomic component survives a change of coefficients: `A_4(ℚ(i))` still has 
 Since `Φ_m` is monic of degree `φ(m)`, every element of `A_m(R)` has a unique representative of
 degree less than `φ(m)`. The reduced coordinate `TauCeti.TaylorProduct.coord m k j x` is the
 coefficient of `q ^ j` in the reduced representative of the coefficient of `u ^ k` in the order-`m`
-component of `x`. Indexing the coefficients from one instead, as `C_{m,l}` and `γ_{m,l,j}` with
-`l = k + 1`, the coefficient of `u ^ k` in order `m` has weight `m l = m (k + 1)`.
+component of `x`, read off with Mathlib's `IsAdjoinRootMonic.coeff`. Indexing the coefficients
+from one instead, as `C_{m,l}` and `γ_{m,l,j}` with `l = k + 1`, the coefficient of `u ^ k` in
+order `m` has weight `m l = m (k + 1)`.
 
 The weighted Taylor filtration `P_{R,N} = TauCeti.TaylorProduct.weightIdeal R N` consists of the
 collections whose coefficients of weight less than `N` vanish; equivalently, the order-`m`
 component is divisible by `u ^ ⌊(N - 1) / m⌋`. The jet coordinate vector at precision `N` lists
-the reduced coordinates of weight less than `N`, and its kernel is exactly `P_{R,N}`.
+the reduced coordinates of weight less than `N`; it is surjective, and its kernel is exactly
+`P_{R,N}`.
 
 ## Main definitions
 
@@ -47,6 +50,8 @@ the reduced coordinates of weight less than `N`, and its kernel is exactly `P_{R
 * `TauCeti.TaylorProduct.coord_apply`, `TauCeti.TaylorProduct.map_apply`,
   `TauCeti.TaylorProduct.mem_weightIdeal`, `TauCeti.TaylorProduct.mem_jetIndex`,
   `TauCeti.TaylorProduct.jet_apply`: the definitions unfolded.
+* `TauCeti.TaylorProduct.coord_eq_coeff_modByMonic`: the reduced coordinates of the class of `g`
+  are the coefficients of the remainder `g %ₘ Φ_m`.
 * `TauCeti.TaylorProduct.ext_coord`: coefficient extensionality.
 * `TauCeti.TaylorProduct.coord_eq_zero_of_totient_le`,
   `TauCeti.TaylorProduct.coeff_eq_zero_iff_coord_eq_zero`: reduced coordinates beyond `φ(m)`
@@ -54,7 +59,8 @@ the reduced coordinates of weight less than `N`, and its kernel is exactly `P_{R
 * `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`: coordinates of
   constant collections.
 * `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_id`,
-  `TauCeti.TaylorProduct.map_comp`: coefficient naturality and functoriality.
+  `TauCeti.TaylorProduct.map_comp`, `TauCeti.TaylorProduct.map_map`: coefficient naturality and
+  functoriality.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
 * `TauCeti.TaylorProduct.weightIdeal_eq_span`, `TauCeti.TaylorProduct.weightIdeal_antitone`,
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
@@ -63,8 +69,8 @@ the reduced coordinates of weight less than `N`, and its kernel is exactly `P_{R
 * `TauCeti.TaylorProduct.map_mem_weightIdeal`, `TauCeti.TaylorProduct.weightIdeal_le_comap`:
   coefficient change preserves the filtration, so it passes to the quotients by `P_{R,N}`.
 * `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
-  `TauCeti.TaylorProduct.ker_jet`: the jet coordinates are finitely many, also as a type, and cut
-  out exactly `P_{R,N}`.
+  `TauCeti.TaylorProduct.ker_jet`, `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are
+  finitely many, also as a type, cut out exactly `P_{R,N}`, and take every value.
 
 ## References
 
@@ -91,42 +97,41 @@ namespace TaylorProduct
 variable {R}
 
 /-- The reduced coordinate `γ_{m,k+1,j}`: the coefficient of `q ^ j` in the representative of
-degree less than `φ(m)` of the coefficient of `u ^ k` in the order-`m` component.
-
-Mathlib's power basis `AdjoinRoot.powerBasis'` of `A_m(R)` is built from the same reduced
-representatives, but its index type `Fin (Φ_m).natDegree` depends on `R`; indexing by `ℕ` gives
-every coefficient ring the same coordinates. -/
+degree less than `φ(m)` of the coefficient of `u ^ k` in the order-`m` component. It is Mathlib's
+coefficient map `IsAdjoinRootMonic.coeff` of `A_m(R)`, which is indexed by `ℕ` for every
+coefficient ring. -/
 noncomputable def coord (m : ℕ+) (k j : ℕ) : TaylorProduct R →ₗ[R] R :=
-  (Polynomial.lcoeff R j).comp <| (AdjoinRoot.modByMonicHom (cyclotomic.monic (m : ℕ) R)).comp <|
-    ((PowerSeries.coeff k).restrictScalars R).comp (LinearMap.proj m)
+  (LinearMap.proj j).comp <|
+    (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).coeff.comp <|
+      ((PowerSeries.coeff k).restrictScalars R).comp (LinearMap.proj m)
 
 theorem coord_apply (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
-    coord m k j x = (AdjoinRoot.modByMonicHom (cyclotomic.monic (m : ℕ) R)
-      (PowerSeries.coeff k (x m))).coeff j := by
+    coord m k j x = (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).coeff
+      (PowerSeries.coeff k (x m)) j := by
   simp [coord]
+
+/-- If the coefficient of `u ^ k` in the order-`m` component is the class of `g`, its reduced
+coordinates are the coefficients of the remainder `g %ₘ Φ_m`. -/
+theorem coord_eq_coeff_modByMonic {m : ℕ+} {k : ℕ} {x : TaylorProduct R} {g : R[X]}
+    (hg : AdjoinRoot.mk _ g = PowerSeries.coeff k (x m)) (j : ℕ) :
+    coord m k j x = (g %ₘ cyclotomic m R).coeff j := by
+  rw [coord_apply, ← hg]
+  exact congrArg (·.coeff j) ((AdjoinRoot.isAdjoinRootMonic _ _).modByMonicHom_map g)
 
 /-- Reduced coordinates beyond the rank `φ(m)` of `A_m(R)` vanish. -/
 theorem coord_eq_zero_of_totient_le {m : ℕ+} {j : ℕ} (hj : φ m ≤ j) (k : ℕ)
     (x : TaylorProduct R) : coord m k j x = 0 := by
-  nontriviality R
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (PowerSeries.coeff k (x m))
-  rw [coord_apply, ← hp, AdjoinRoot.modByMonicHom_mk]
-  refine Polynomial.coeff_eq_zero_of_degree_lt
-    ((Polynomial.degree_modByMonic_lt _ (cyclotomic.monic _ R)).trans_le ?_)
-  rw [Polynomial.degree_cyclotomic]
-  exact_mod_cast hj
+  rw [coord_apply]
+  exact IsAdjoinRootMonic.coeff_apply_le _ _ _ (Polynomial.natDegree_cyclotomic_le.trans hj)
 
 /-- The coefficient of `u ^ k` in the order-`m` component vanishes exactly when its reduced
 coordinates `γ_{m,k+1,j}`, `j < φ(m)`, do. -/
 theorem coeff_eq_zero_iff_coord_eq_zero {m : ℕ+} {k : ℕ} {x : TaylorProduct R} :
     PowerSeries.coeff k (x m) = 0 ↔ ∀ j < φ m, coord m k j x = 0 := by
-  refine ⟨fun h j _ ↦ by rw [coord_apply, h, map_zero, Polynomial.coeff_zero], fun h ↦ ?_⟩
-  refine (AdjoinRoot.mk_leftInverse (cyclotomic.monic (m : ℕ) R)).injective ?_
-  ext j
-  rw [map_zero, Polynomial.coeff_zero, ← coord_apply]
-  rcases lt_or_ge j (φ m) with hj | hj
-  · exact h j hj
-  · exact coord_eq_zero_of_totient_le hj k x
+  refine ⟨fun h j _ ↦ by rw [coord_apply, h, map_zero, Pi.zero_apply], fun h ↦ ?_⟩
+  refine (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).ext_elem fun j hj ↦ ?_
+  rw [map_zero, Pi.zero_apply, ← coord_apply]
+  exact h j (hj.trans_le Polynomial.natDegree_cyclotomic_le)
 
 /-- **Coefficient extensionality.** Universal Taylor collections with the same reduced coordinates
 `γ_{m,k+1,j}`, `j < φ(m)`, are equal. -/
@@ -144,12 +149,11 @@ vanish. -/
 theorem coord_one (m : ℕ+) (k j : ℕ) :
     coord m k j (1 : TaylorProduct R) = if k = 0 ∧ j = 0 then 1 else 0 := by
   nontriviality R
-  have h : AdjoinRoot.modByMonicHom (cyclotomic.monic (m : ℕ) R) 1 = 1 := by
-    rw [← map_one (AdjoinRoot.mk (cyclotomic (m : ℕ) R)), AdjoinRoot.modByMonicHom_mk,
-      Polynomial.modByMonic_eq_self_iff (cyclotomic.monic _ R), Polynomial.degree_one]
-    exact Polynomial.degree_cyclotomic_pos _ R m.pos
+  -- Over a nonzero ring `A_m(R)` is nonzero, as `Φ_m` is monic of positive degree.
+  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (m : ℕ) R)).2
+    (Polynomial.degree_cyclotomic_pos _ R m.pos)
   rcases eq_or_ne k 0 with rfl | hk
-  · simp [coord_apply, h, Polynomial.coeff_one]
+  · simp [coord_apply, IsAdjoinRootMonic.coeff_one, Pi.single_apply]
   · simp [coord_apply, hk]
 
 /-- The constant collection `r` has `γ_{m,1,0} = r` in every order `m`, and its other reduced
@@ -183,8 +187,8 @@ those of `x`. -/
 theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
     coord m k j (map f x) = f (coord m k j x) := by
   obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (PowerSeries.coeff k (x m))
-  simp only [coord_apply, map_apply, PowerSeries.coeff_map, ← hp, AdjoinRoot.map_mk,
-    AdjoinRoot.modByMonicHom_mk]
+  rw [coord_eq_coeff_modByMonic hp, coord_eq_coeff_modByMonic (g := p.map f)
+    (by rw [map_apply, PowerSeries.coeff_map, ← hp, AdjoinRoot.map_mk])]
   -- Both sides are coefficients of remainders modulo `Φ_m`, which commute with `f`.
   rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
     Polynomial.map_cyclotomic]
@@ -195,6 +199,12 @@ theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=
 
 theorem map_comp (g : S →+* T) (f : R →+* S) : map (g.comp f) = (map g).comp (map f) :=
   RingHom.ext fun _ ↦ ext_coord fun _ _ _ _ ↦ by simp
+
+/-- Two successive coefficient changes are the change along the composite. -/
+@[simp]
+theorem map_map (g : S →+* T) (f : R →+* S) (x : TaylorProduct R) :
+    map g (map f x) = map (g.comp f) x :=
+  (RingHom.congr_fun (map_comp g f) x).symm
 
 end Map
 
@@ -285,7 +295,7 @@ def jetIndex (N : ℕ) : Set (ℕ+ × ℕ × ℕ) :=
 theorem le_weight (m : ℕ+) (k : ℕ) : (m : ℕ) ≤ m * (k + 1) ∧ k + 1 ≤ m * (k + 1) :=
   ⟨Nat.le_mul_of_pos_right _ k.succ_pos, Nat.le_mul_of_pos_left _ m.pos⟩
 
-@[simp]
+@[simp, grind =]
 theorem mem_jetIndex {N : ℕ} {i : ℕ+ × ℕ × ℕ} :
     i ∈ jetIndex N ↔ (i.1 : ℕ) * (i.2.1 + 1) < N ∧ i.2.2 < φ i.1 := by
   rw [jetIndex, Set.mem_ofPred_eq]
@@ -324,6 +334,29 @@ theorem ker_jet (N : ℕ) :
   refine forall_congr' fun m ↦ forall_congr' fun k ↦ ?_
   rw [coeff_eq_zero_iff_coord_eq_zero]
   exact ⟨fun h hw j hj ↦ h j ⟨hw, hj⟩, fun h j hj ↦ h hj.1 j hj.2⟩
+
+/-- **Every jet is realized.** Each vector of jet coordinates at precision `N` is the jet of a
+universal Taylor collection: in each order, the coefficient of `u ^ k` with the prescribed
+coordinates, and zero coordinates off the jet. -/
+theorem jet_surjective (N : ℕ) : Function.Surjective (jet (R := R) N) := by
+  classical
+  intro v
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  -- The prescribed coordinate `γ_{m,k+1,j}`, zero off the jet coordinates.
+  let c (m : ℕ+) (k j : ℕ) : R := if h : (m, k, j) ∈ jetIndex N then v ⟨_, h⟩ else 0
+  refine ⟨fun m ↦ PowerSeries.mk fun k ↦
+    (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).basis.equivFun.symm
+      fun j ↦ c m k j, ?_⟩
+  funext ⟨⟨m, k, j⟩, hi⟩
+  have hj : j < (cyclotomic (m : ℕ) R).natDegree := by
+    rw [Polynomial.natDegree_cyclotomic]
+    exact (mem_jetIndex.1 hi).2
+  rw [jet_apply, coord_apply]
+  dsimp only
+  rw [PowerSeries.coeff_mk, IsAdjoinRootMonic.coeff_apply_lt _ _ _ hj,
+    ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+  exact dite_eq_left hi
 
 end Jet
 
