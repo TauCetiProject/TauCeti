@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import Mathlib.Data.Int.Interval
 import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
+import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.GhouilaHouri
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 
@@ -33,7 +34,10 @@ totally unimodular, so the polytope has an integer point
 
 ## References
 
-* The characterisation is due to Ghouila-Houri.
+* A. Ghouila-Houri, *Caractérisation des matrices totalement unimodulaires*, C. R. Acad. Sci.
+  Paris 254 (1962), 1192-1194. The characterisation is due to Ghouila-Houri.
+* A. Schrijver, *Theory of Linear and Integer Programming*, Wiley, Chichester, 1986,
+  Theorem 19.3 (iv), which states the characterisation.
 -/
 
 public section
@@ -97,13 +101,8 @@ private theorem IsTotallyUnimodular.exists_signs_of_finite {ι κ : Type*} [Fint
     congr 1
     exact sum_congr rfl fun i _ ↦ by ring
   have := hyM j
-  rw [hsum]
-  rcases (by omega : ∑ i, M i j - 2 * ∑ i, M i j * y i = -1 ∨
-      ∑ i, M i j - 2 * ∑ i, M i j * y i = 0 ∨ ∑ i, M i j - 2 * ∑ i, M i j * y i = 1)
-    with h | h | h <;> rw [h]
-  · exact ⟨-1, by simp⟩
-  · exact ⟨0, by simp⟩
-  · exact ⟨1, by simp⟩
+  rw [hsum, Int.mem_range_signType_cast_iff]
+  omega
 
 /-- The necessary direction of Ghouila-Houri's characterisation: every finite set of rows of a
 totally unimodular integer matrix has a signing whose signed row sum has all entries `0`, `1`
@@ -117,10 +116,7 @@ private theorem IsTotallyUnimodular.exists_finset_signs {m n : Type*} {A : Matri
   set C := Set.range fun j (i : R) ↦ A i j
   have hfin : C.Finite := (Set.Finite.pi fun _ ↦ Set.finite_Icc (-1 : ℤ) 1).subset <| by
     rintro _ ⟨j, rfl⟩
-    refine Set.mem_univ_pi.2 fun i ↦ ?_
-    obtain ⟨s, hs⟩ := hA.apply (i : m) j
-    simp only [← hs]
-    cases s <;> simp
+    exact Set.mem_univ_pi.2 fun i ↦ Int.mem_range_signType_cast_iff.1 (hA.apply (i : m) j)
   have := hfin.to_subtype
   -- one column of `A` of each kind
   obtain ⟨ε₀, hε₀, hs⟩ :=

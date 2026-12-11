@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import Mathlib.Algebra.BigOperators.ModEq
+import TauCeti.Data.SignType.Basic
 
 /-!
 # Signed row sums and total unimodularity
@@ -35,7 +36,10 @@ the column `i₀`. Multiplying by the adjugate gives `det B * ε l = s i₀ * ρ
 
 ## References
 
-* The characterisation is due to Ghouila-Houri.
+* A. Ghouila-Houri, *Caractérisation des matrices totalement unimodulaires*, C. R. Acad. Sci.
+  Paris 254 (1962), 1192-1194. The characterisation is due to Ghouila-Houri.
+* A. Schrijver, *Theory of Linear and Integer Programming*, Wiley, Chichester, 1986,
+  Theorem 19.3 (iv), which states the characterisation.
 -/
 
 public section
@@ -62,10 +66,9 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
   have hmem : ∀ i, i ∈ K ↔ B.adjugate i₀ i ≠ 0 := by simp [hK]
   -- a nonzero entry of the adjugate is `1` or `-1`
   have hρ : ∀ i ∈ K, B.adjugate i₀ i = 1 ∨ B.adjugate i₀ i = -1 := fun i hi ↦ by
-    obtain ⟨t, ht⟩ := hadj i
-    have hne := (hmem i).1 hi
-    rw [← ht] at hne ⊢
-    cases t <;> simp_all
+    have := Int.mem_range_signType_cast_iff.1 (hadj i)
+    have := (hmem i).1 hi
+    omega
   -- the row `i₀` of `adjugate B * B` is `det B` times the unit row `i₀`
   have hrow : ∀ j, ∑ i ∈ K, B.adjugate i₀ i * B i j = if i₀ = j then B.det else 0 := by
     intro j
@@ -79,12 +82,10 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
       Int.ModEq.sum fun i hi ↦ Int.ModEq.mul_right _ <| by
         rcases hε i ((hmem i).1 hi) with h | h <;> rcases hρ i hi with h' | h' <;>
           rw [h, h'] <;> decide
-    obtain ⟨t, ht⟩ := hs j
-    rw [show ∑ i ∈ K, B.adjugate i₀ i * B i j = 0 by simpa [Ne.symm hj] using hrow j, ← ht,
+    rw [show ∑ i ∈ K, B.adjugate i₀ i * B i j = 0 by simpa [Ne.symm hj] using hrow j,
       Int.modEq_zero_iff_dvd] at h2
-    rw [← ht]
-    revert h2
-    cases t <;> norm_num
+    have := Int.mem_range_signType_cast_iff.1 (hs j)
+    omega
   -- multiplying the signed row sum by the adjugate recovers `det B * ε l`
   have key : (∑ i ∈ K, ε i * B i i₀) * B.adjugate i₀ l = B.det * ε l := by
     calc (∑ i ∈ K, ε i * B i i₀) * B.adjugate i₀ l
@@ -99,11 +100,10 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
           simpa [Matrix.mul_apply, Matrix.one_apply] using
             congrFun (congrFun (mul_adjugate B) i) l
       _ = B.det * ε l := by simp [hl, mul_comm]
-  obtain ⟨t, ht⟩ := hs i₀
+  have := Int.mem_range_signType_cast_iff.1 (hs i₀)
+  rw [Int.mem_range_signType_cast_iff]
   rcases hε l ((hmem l).1 hl) with h | h <;> rcases hρ l hl with h' | h' <;>
-    rw [h, h', ← ht] at key
-  exacts [⟨t, by linarith⟩, ⟨-t, by simp only [SignType.coe_neg]; linarith⟩,
-    ⟨-t, by simp only [SignType.coe_neg]; linarith⟩, ⟨t, by linarith⟩]
+    rw [h, h'] at key <;> omega
 
 /-- **Ghouila-Houri's criterion**, the sufficient direction: an integer matrix `A` is totally
 unimodular if every finite set `R` of rows has signs `ε i ∈ {1, -1}` (`i ∈ R`) such that the
