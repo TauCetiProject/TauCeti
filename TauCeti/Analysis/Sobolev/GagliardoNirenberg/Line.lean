@@ -11,14 +11,17 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 /-!
 # The Gagliardo–Nirenberg inequality in dimension one
 
 Let `F` be a real normed space, for instance `ℂ`. A function `u ∈ L²(ℝ, F)` with a weak
-derivative `u' ∈ L²` satisfies
+derivative `u'` on the line satisfies
 
 `‖u‖_∞ ≤ ‖u‖₂ ^ (1 / 2) ‖u'‖₂ ^ (1 / 2)`,
 
@@ -26,8 +29,9 @@ and, by interpolation between `L²` and `L^∞`, for every `2 ≤ p ≤ ∞`,
 
 `‖u‖_p ≤ ‖u‖₂ ^ (1 / 2 + 1 / p) ‖u'‖₂ ^ (1 / 2 - 1 / p)`.
 
-The constant `1` is sharp in the first inequality. The proof is pointwise. Composing with a
-norming functional from the Hahn–Banach theorem reduces it to real-valued functions, or more
+For real-valued functions, `u(x) = exp(-|x|)` attains equality in the first inequality. This
+sharpness example is not formalized here. The proof of the inequality is pointwise. Composing with
+a norming functional from the Hahn–Banach theorem reduces it to real-valued functions, or more
 generally to functions valued in a real inner product space. There, for the continuous
 representative `v` of `u`, `‖v‖²` is absolutely continuous with derivative `2 ⟪v, u'⟫`, so
 
@@ -82,16 +86,6 @@ section InnerProductSpace
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {u u' v : ℝ → G}
 
-omit [InnerProductSpace ℝ G] in
-/-- A function in `L²(ℝ)` takes values of arbitrarily small norm on every set of infinite
-measure. -/
-private theorem exists_mem_norm_sq_lt (hv : MemLp v 2) {ε : ℝ} (hε : 0 < ε) {s : Set ℝ}
-    (hs : volume s = ∞) : ∃ t ∈ s, ‖v t‖ ^ 2 < ε := by
-  have hv' := (memLp_two_iff_integrable_sq_norm hv.aestronglyMeasurable).1 hv
-  have hfin := hv'.measure_norm_ge_lt_top hε
-  by_contra! h
-  exact (measure_mono (fun t ht ↦ by simpa using h t ht) |>.trans_lt hfin).ne hs
-
 /-- The fundamental theorem of calculus for `‖v‖²`, where `v` is a continuous representative of
 a function with weak derivative `u'`. -/
 private theorem HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_integral
@@ -114,8 +108,10 @@ private theorem HasWeakLineDerivOn.norm_sq_le_integral_norm_mul_norm
     (hg : Integrable fun t ↦ ‖v t‖ * ‖u' t‖) (hv : Continuous v) (hae : u =ᵐ[volume] v)
     (x : ℝ) : ‖v x‖ ^ 2 ≤ ∫ t, ‖v t‖ * ‖u' t‖ := by
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨a, ha, hva⟩ := exists_mem_norm_sq_lt hv2 hε (s := Iio x) Real.volume_Iio
-  obtain ⟨b, hb, hvb⟩ := exists_mem_norm_sq_lt hv2 hε (s := Ioi x) Real.volume_Ioi
+  obtain ⟨a, ha, hva⟩ := hv2.exists_mem_norm_lt_of_measure_eq_top two_ne_zero ENNReal.ofNat_ne_top
+    (s := Iio x) Real.volume_Iio (Real.sqrt_pos.2 hε)
+  obtain ⟨b, hb, hvb⟩ := hv2.exists_mem_norm_lt_of_measure_eq_top two_ne_zero ENNReal.ofNat_ne_top
+    (s := Ioi x) Real.volume_Ioi (Real.sqrt_pos.2 hε)
   have hgi (c d : ℝ) : IntervalIntegrable (fun t ↦ ‖v t‖ * ‖u' t‖) volume c d :=
     hg.intervalIntegrable
   -- Each half of the line contributes at most twice its share of `∫ ‖v‖ ‖u'‖`.
@@ -135,7 +131,8 @@ private theorem HasWeakLineDerivOn.norm_sq_le_integral_norm_mul_norm
   have h₂ := h.norm_sq_sub_norm_sq_eq_integral hv hae (mem_Ioi.1 hb).le
   have h₃ := abs_le.1 (hle (mem_Iio.1 ha).le)
   have h₄ := abs_le.1 (hle (mem_Ioi.1 hb).le)
-  linarith [h₃.2, h₄.1]
+  linarith [h₃.2, h₄.1, (Real.lt_sqrt (norm_nonneg _)).1 hva,
+    (Real.lt_sqrt (norm_nonneg _)).1 hvb]
 
 /-- The pointwise bound `‖v x‖² ≤ ‖u‖₂ ‖u'‖₂` for functions valued in a real inner product
 space. -/
@@ -168,7 +165,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {u u' v : ℝ �
 
 /-- **The pointwise Gagliardo–Nirenberg bound on the line.** If `u ∈ L²(ℝ)` has weak derivative
 `u'` on `ℝ` and `v` is a continuous representative of `u`, then `‖v x‖² ≤ ‖u‖₂ ‖u'‖₂` for
-every `x`. The constant `1` is sharp. -/
+every `x`. -/
 theorem HasWeakLineDerivOn.enorm_sq_le_eLpNorm_mul_eLpNorm
     (h : HasWeakLineDerivOn volume ⊤ u u' 1) (hu : MemLp u 2) (hv : Continuous v)
     (hae : u =ᵐ[volume] v) (x : ℝ) :
@@ -189,8 +186,7 @@ theorem HasWeakLineDerivOn.enorm_sq_le_eLpNorm_mul_eLpNorm
           (eLpNorm_mono (L.continuous.comp_aestronglyMeasurable hu') fun t ↦ hLy (u' t))
 
 /-- **The Gagliardo–Nirenberg inequality on the line at `p = ∞`.** A function `u ∈ L²(ℝ)` with
-weak derivative `u'` on `ℝ` satisfies `‖u‖_∞ ≤ ‖u‖₂ ^ (1 / 2) ‖u'‖₂ ^ (1 / 2)`. The constant `1`
-is sharp. -/
+weak derivative `u'` on `ℝ` satisfies `‖u‖_∞ ≤ ‖u‖₂ ^ (1 / 2) ‖u'‖₂ ^ (1 / 2)`. -/
 theorem HasWeakLineDerivOn.eLpNorm_top_le_eLpNorm_rpow_mul_eLpNorm_rpow
     (h : HasWeakLineDerivOn volume ⊤ u u' 1) (hu : MemLp u 2) :
     eLpNorm u ∞ volume ≤ eLpNorm u 2 volume ^ (2⁻¹ : ℝ) * eLpNorm u' 2 volume ^ (2⁻¹ : ℝ) := by
@@ -203,14 +199,9 @@ theorem HasWeakLineDerivOn.eLpNorm_top_le_eLpNorm_rpow_mul_eLpNorm_rpow
     continuous_const.add (intervalIntegral.continuous_primitive hint 0)
   rw [eLpNorm_congr_ae hc, eLpNorm_exponent_top hv.aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ ?_)
-  rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_le_rpow_iff two_pos,
-    ← ENNReal.rpow_mul, inv_mul_cancel₀ two_ne_zero, ENNReal.rpow_one, ENNReal.rpow_two]
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.le_rpow_inv_iff two_pos,
+    ENNReal.rpow_two]
   exact h.enorm_sq_le_eLpNorm_mul_eLpNorm hu hv hc x
-
-private theorem toReal_inv_le_inv_two {p : ℝ≥0∞} (hp : 2 ≤ p) : p.toReal⁻¹ ≤ 2⁻¹ := by
-  rcases eq_or_ne p ∞ with rfl | hp'
-  · simp
-  exact inv_anti₀ two_pos (by simpa using ENNReal.toReal_mono hp' hp)
 
 /-- **The Gagliardo–Nirenberg inequality on the line.** For `2 ≤ p ≤ ∞`, a function `u ∈ L²(ℝ)`
 with weak derivative `u'` on `ℝ` satisfies
@@ -224,15 +215,15 @@ theorem HasWeakLineDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow
     (h : HasWeakLineDerivOn volume ⊤ u u' 1) (hu : MemLp u 2) {p : ℝ≥0∞} (hp : 2 ≤ p) :
     eLpNorm u p volume ≤
       eLpNorm u 2 volume ^ (2⁻¹ + p.toReal⁻¹) * eLpNorm u' 2 volume ^ (2⁻¹ - p.toReal⁻¹) := by
-  have hp₂ := toReal_inv_le_inv_two hp
+  have hp₂ := ENNReal.toReal_inv_le_of_two_le hp
+  rw [ENNReal.toReal_inv] at hp₂
   have hθ : 1 - 2 * p.toReal⁻¹ ∈ Icc (0 : ℝ) 1 :=
     ⟨by linarith, by linarith [inv_nonneg.2 p.toReal_nonneg]⟩
   have hpθ : p⁻¹ = ENNReal.ofReal (1 - (1 - 2 * p.toReal⁻¹)) * 2⁻¹ +
       ENNReal.ofReal (1 - 2 * p.toReal⁻¹) * ∞⁻¹ := by
-    rw [ENNReal.inv_top, mul_zero, add_zero, sub_sub_cancel, ENNReal.ofReal_mul zero_le_two,
-      ENNReal.ofReal_ofNat, mul_right_comm, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top,
-      one_mul, ← ENNReal.toReal_inv, ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2
-        (two_pos.trans_le hp).ne')]
+    simpa only [ENNReal.inv_top, mul_zero, add_zero, sub_sub_cancel, ENNReal.toReal_ofNat] using
+      (ENNReal.ofReal_mul_toReal_inv_mul_inv (a := 2) (p := p) two_ne_zero ENNReal.ofNat_ne_top
+        (two_pos.trans_le hp).ne').symm
   calc eLpNorm u p volume
       ≤ eLpNorm u 2 volume ^ (1 - (1 - 2 * p.toReal⁻¹)) *
           eLpNorm u ∞ volume ^ (1 - 2 * p.toReal⁻¹) :=
@@ -243,11 +234,11 @@ theorem HasWeakLineDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow
         mul_le_mul_right (ENNReal.rpow_le_rpow
           (h.eLpNorm_top_le_eLpNorm_rpow_mul_eLpNorm_rpow hu) hθ.1) _
     _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hθ.1, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-          ← mul_assoc, ← ENNReal.rpow_add_of_nonneg _ _
-            (by linarith [inv_nonneg.2 p.toReal_nonneg])
-            (by linarith [inv_nonneg.2 p.toReal_nonneg])]
-        congr 2 <;> ring
+        have hhalf : (2 : ℝ)⁻¹ * (1 - 2 * p.toReal⁻¹) = 2⁻¹ - p.toReal⁻¹ := by ring
+        have hsum : 2 * p.toReal⁻¹ + (2⁻¹ - p.toReal⁻¹) = 2⁻¹ + p.toReal⁻¹ := by ring
+        rw [sub_sub_cancel, ENNReal.mul_rpow_of_nonneg _ _ hθ.1]
+        simp only [← ENNReal.rpow_mul, hhalf]
+        rw [← mul_assoc, ← ENNReal.rpow_add_of_nonneg _ _ (by positivity) (sub_nonneg.2 hp₂), hsum]
 
 /-- **The Gagliardo–Nirenberg inequality in dimension one.** Let `E` be a real inner product space
 of dimension one. For `2 ≤ p ≤ ∞`, a field `u ∈ L²(E)` with values in a real normed space and
@@ -264,13 +255,7 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_o
     eLpNorm u p volume ≤
       eLpNorm u 2 volume ^ (2⁻¹ + p.toReal⁻¹) * eLpNorm U 2 volume ^ (2⁻¹ - p.toReal⁻¹) := by
   -- Identify `E` with `ℝ` by a linear isometry `e`, which carries volume to volume.
-  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
-  obtain ⟨w, hw⟩ := exists_ne (0 : E)
-  have hb : ‖‖w‖⁻¹ • w‖ = 1 := by simp [norm_smul, hw]
-  have hspan : ℝ ∙ (‖w‖⁻¹ • w) = ⊤ := (Submodule.span_singleton_eq_top_iff ℝ _).2
-    (exists_smul_eq_of_finrank_eq_one hE (by simpa using hw))
-  let e : ℝ ≃ₗᵢ[ℝ] E :=
-    (LinearIsometryEquiv.toSpanUnitSingleton _ hb).trans (LinearIsometryEquiv.ofTop _ _ hspan)
+  obtain ⟨e⟩ := nonempty_linearIsometryEquiv_of_finrank_eq_one (𝕜 := ℝ) hE
   have he : MeasurePreserving e.toContinuousLinearEquiv := e.measurePreserving
   have hU : AEStronglyMeasurable U volume := by
     simpa using hu.locallyIntegrableOn_deriv.aestronglyMeasurable
@@ -279,8 +264,10 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_o
   have key := hl.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (hu2.comp_measurePreserving he) hp
   rw [eLpNorm_comp_measurePreserving hu2.aestronglyMeasurable he,
     eLpNorm_comp_measurePreserving hu2.aestronglyMeasurable he] at key
+  have hp₂ := ENNReal.toReal_inv_le_of_two_le hp
+  rw [ENNReal.toReal_inv] at hp₂
   refine key.trans (mul_le_mul_right (ENNReal.rpow_le_rpow ?_
-    (sub_nonneg.2 (toReal_inv_le_inv_two hp))) _)
+    (sub_nonneg.2 hp₂)) _)
   -- In the direction `e 1`, a unit vector, the derivative is bounded by the operator norm.
   calc _ ≤ eLpNorm (U ∘ e.toContinuousLinearEquiv) 2 volume :=
         eLpNorm_mono (by simpa using hl.locallyIntegrableOn_deriv.aestronglyMeasurable)

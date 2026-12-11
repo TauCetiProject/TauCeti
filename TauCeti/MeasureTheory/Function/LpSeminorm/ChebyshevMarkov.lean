@@ -19,7 +19,7 @@ for `p = 1`.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -32,5 +32,17 @@ theorem MemLp.measure_gt_lt_top {α β : Type*} [MeasurableSpace α] {μ : Measu
   lt_of_le_of_lt (measure_mono fun x (hx : ε < f x) ↦ ENNReal.coe_le_coe.2 <|
       norm_le_norm_of_abs_le_abs <| (abs_of_nonneg hε.le).symm ▸ hx.le.trans (le_abs_self (f x)))
     (hf.meas_ge_lt_top' hp_ne_zero hp_ne_top (ε := ‖ε‖₊) (by simpa using hε.ne'))
+
+/-- On a set of infinite measure, an `Lᵖ` function with finite positive exponent takes values
+of arbitrarily small norm. The set need not be measurable. -/
+theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpace α]
+    [SeminormedAddGroup E] {μ : Measure α} {f : α → E} {p : ℝ≥0∞} (hf : MemLp f p μ)
+    (hp₀ : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : μ s = ∞) {ε : ℝ} (hε : 0 < ε) :
+    ∃ x ∈ s, ‖f x‖ < ε := by
+  let δ : ℝ≥0 := ⟨ε, hε.le⟩
+  have hfin := hf.meas_ge_lt_top_eNorm hp₀ hp (ε := δ) (show 0 < δ from hε).ne'
+  by_contra! h
+  exact (measure_mono (fun x hx ↦ coe_le_eNorm.2 (show δ ≤ ‖f x‖₊ from h x hx))
+    |>.trans_lt hfin).ne hs
 
 end MeasureTheory
