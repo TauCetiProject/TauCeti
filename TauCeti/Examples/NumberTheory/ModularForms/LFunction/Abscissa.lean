@@ -19,8 +19,8 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 The `q`-expansion coefficients `240 σ₃(n)` of the Eisenstein series `E₄` give the L-series
 `240 ζ(s) ζ(s - 3)` on `Re s > 4`. Its abscissa of absolute convergence is exactly `4`: the bound
 `k` of `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained
-in weight `4`. As `s ↓ 4`, `(s - 4) L(E₄, s) → 240 ζ(4) = 8π⁴/3`, so the L-series has a pole at
-`4`, unlike the entire completed L-function of a cusp form. Indeed `E₄` is not a cusp form: its
+in weight `4`. The series diverges at its abscissa: `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3` as real
+`x ↓ 4`, where `L(E₄, x)` is Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its
 constant coefficient is `1`.
 -/
 
@@ -55,18 +55,16 @@ theorem abscissaOfAbsConv_E₄ :
       norm_num
   exact_mod_cast h
 
-/-- The L-series of `E₄` has a pole at `4`, with residue `240 ζ(4) = 8π⁴/3`. -/
+/-- The L-series of `E₄` diverges at its abscissa `4`: `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3` as
+real `x ↓ 4`. -/
 theorem tendsto_sub_four_mul_LSeries_E₄ :
     Tendsto (fun x : ℝ ↦ ((x : ℂ) - 4) * LSeries (fun n ↦ (qExpansion 1 E₄).coeff n) x)
       (𝓝[>] 4) (𝓝 (8 * (π : ℂ) ^ 4 / 3)) := by
   have hshift : Tendsto (fun x : ℝ ↦ x - 3) (𝓝[>] 4) (𝓝[>] 1) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have := ((continuous_sub_right (3 : ℝ)).tendsto 4).mono_left
-        (nhdsWithin_le_nhds (s := Set.Ioi 4))
-      norm_num at this
-      exact this
-    · filter_upwards [self_mem_nhdsWithin] with x (hx : 4 < x)
-      exact Set.mem_Ioi.mpr (by linarith)
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (((continuous_sub_right 3).tendsto' 4 1 (by norm_num)).mono_left nhdsWithin_le_nhds) ?_
+    filter_upwards [self_mem_nhdsWithin] with x (hx : 4 < x)
+    exact Set.mem_Ioi.mpr (by linarith)
   have hres := TauCeti.tendsto_sub_one_mul_riemannZeta_nhdsGT.comp hshift
   have hζ : Tendsto (fun x : ℝ ↦ riemannZeta x) (𝓝[>] 4) (𝓝 (riemannZeta 4)) := by
     have := (differentiableAt_riemannZeta (by norm_num : (4 : ℂ) ≠ 1)).continuousAt.tendsto.comp

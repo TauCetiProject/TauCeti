@@ -65,7 +65,7 @@ theorem etaQuotientChar_eleven :
   ext u
   set d : ℤ := ((u : ZMod 11).val : ℤ) with hd
   have h11 : Int.gcd 11 d = 1 := by
-    rw [show (11 : ℤ) = ((11 : ℕ) : ℤ) from rfl, hd, Int.gcd_natCast_natCast]
+    rw [(Nat.cast_ofNat : ((11 : ℕ) : ℤ) = 11).symm, hd, Int.gcd_natCast_natCast]
     exact (ZMod.val_coe_unit_coprime u).symm
   rw [etaQuotientChar_apply sum_exponents dvd_sum_divisor_mul_exponents
     dvd_sum_codivisor_mul_exponents u (d := d) (by simp [hd]),
