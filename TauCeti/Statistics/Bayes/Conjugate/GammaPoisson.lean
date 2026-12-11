@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.Probability.Distributions.Gamma.Poisson
+public import TauCeti.Probability.Kernel.Posterior
 
 /-!
 # The Gamma–Poisson conjugate update
@@ -19,8 +19,9 @@ vector `k`. The count space is countable and every count vector has positive mar
 the identity holds pointwise rather than almost everywhere.
 
 The proof evaluates the posterior at an atom of the observation as the prior weighted by the
-likelihood of that observation, normalized by its marginal mass, and computes the weighted prior
-with `TauCeti.Probability.withDensity_pi_poissonMeasure_singleton_gammaMeasure`.
+likelihood of that observation, normalized by its marginal mass
+(`ProbabilityTheory.posterior_apply_of_ne_zero`), and computes the weighted prior with
+`TauCeti.Probability.withDensity_pi_poissonMeasure_singleton_gammaMeasure`.
 
 Combined with the Gamma mixture of Poisson laws,
 `TauCeti.Probability.bind_gammaMeasure_poissonMeasure_mul_toNNReal`, the update identifies the
@@ -48,21 +49,6 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- At an observation of positive marginal mass, the posterior is the prior weighted by the
-likelihood of that observation and normalized by its marginal mass. -/
-private lemma posterior_apply_eq_inv_smul_withDensity {Ω X : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace X] [StandardBorelSpace Ω] [Nonempty Ω] [MeasurableSingletonClass X]
-    {κ : Kernel Ω X} [IsFiniteKernel κ] {μ : Measure Ω} [IsFiniteMeasure μ] {x : X}
-    (hx : (κ ∘ₘ μ) {x} ≠ 0) :
-    (κ†μ) x = ((κ ∘ₘ μ) {x})⁻¹ • μ.withDensity (fun ω ↦ κ ω {x}) := by
-  have hfst : ((μ ⊗ₘ κ).map Prod.swap).fst = κ ∘ₘ μ := by
-    rw [Measure.fst_map_swap, Measure.snd_compProd]
-  ext s hs
-  rw [posterior, Measure.condKernel_apply_of_ne_zero (hfst ▸ hx), hfst, smul_apply,
-    smul_eq_mul, withDensity_apply _ hs,
-    Measure.map_apply measurable_swap ((measurableSet_singleton x).prod hs),
-    Set.preimage_swap_prod, Measure.compProd_apply_prod hs (measurableSet_singleton x)]
 
 variable {ι : Type*} [Fintype ι] {α β : ℝ} {π : Measure ℝ} [IsFiniteMeasure π]
   {κ : Kernel ℝ (ι → ℕ)} [IsFiniteKernel κ]
@@ -95,7 +81,7 @@ theorem posterior_poisson_gammaMeasure (hα : 0 < α) (hβ : 0 < β) (hπ : π =
     rw [Measure.bind_apply (measurableSet_singleton k) κ.aemeasurable, ← setLIntegral_univ,
       ← withDensity_apply _ MeasurableSet.univ, hw]
     simp
-  rw [posterior_apply_eq_inv_smul_withDensity (hm ▸ ENNReal.ofReal_pos.2 hc).ne', hw, hm,
+  rw [posterior_apply_of_ne_zero (hm ▸ ENNReal.ofReal_pos.2 hc).ne', hw, hm,
     smul_smul, ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top,
     one_smul]
 

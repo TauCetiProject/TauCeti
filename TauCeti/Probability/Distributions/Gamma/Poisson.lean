@@ -25,6 +25,10 @@ The proof compares singleton masses. The Poisson mass contributes `exp (-x) * x 
 the Gamma density, changing its rate from `p / (1 - p)` to `1 / (1 - p)` and its shape from `r`
 to `r + k`. Euler's Gamma integral then gives exactly the negative-binomial mass.
 
+The file also weights a Gamma law by the likelihood of independent Poisson counts of a common
+rate: the result is an explicit multiple of the Gamma law with updated shape and rate. This is the
+unnormalized posterior of the Gamma–Poisson model, and it feeds the Gamma–Poisson conjugate update.
+
 ## Main results
 
 * `TauCeti.Probability.bind_gammaMeasure_poissonMeasure` — a Gamma mixture of Poisson laws is
@@ -34,15 +38,18 @@ to `r + k`. Euler's Gamma integral then gives exactly the negative-binomial mass
 * `TauCeti.Probability.mixedPoissonMeasure_map_toNNReal_gammaMeasure` — the same identity for the
   mixed Poisson law `TauCeti.Probability.mixedPoissonMeasure`, whose mixing measure lives on the
   rates `ℝ≥0`; the Gamma law is carried there by `Real.toNNReal`.
-* `TauCeti.Probability.withDensity_pi_poissonMeasure_singleton_gammaMeasure` — weighting a Gamma
-  law by the probability of independent Poisson counts `k` of the common rate gives an explicit
-  multiple of the Gamma law with shape shifted by `∑ i, k i` and rate by the number of counts.
-  This is the unnormalized posterior of the Gamma–Poisson model.
 * `Real.gammaKernel_mul_exp_mul_pow_div_factorial` — the pointwise algebra it runs on: at every
   point, `c ^ r / Γ r * x ^ (r - 1) * exp (-(c * x))` times `exp (-x) * x ^ k / k !`
   collects into `c ^ r / (Γ r * k !) * (x ^ (r + k - 1) * exp (-((c + 1) * x)))`. The identity is
   algebraic — it carries no positivity hypotheses — and the mixture below supplies the
   probabilistic reading of its two sides.
+* `TauCeti.Probability.withDensity_pi_poissonMeasure_singleton_gammaMeasure` — weighting a Gamma
+  law by the probability of independent Poisson counts `k` of the common rate gives an explicit
+  multiple of the Gamma law with shape shifted by `∑ i, k i` and rate by the number of counts.
+  This is the unnormalized posterior of the Gamma–Poisson model.
+* `Real.gammaKernel_mul_prod_exp_mul_pow_div_factorial` — the pointwise identity behind the
+  weighted Gamma law: a Gamma kernel times finitely many Poisson masses shifts its shape by the
+  total count and its rate by the sum of the Poisson weights.
 
 ## References
 
