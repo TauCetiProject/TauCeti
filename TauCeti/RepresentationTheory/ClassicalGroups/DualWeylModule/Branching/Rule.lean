@@ -38,8 +38,9 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
   `μ.colLen 0 ≤ N + 1` and `μ₀.colLen 0 ≤ N`, the space of `GL (Fin N) ℂ`-intertwiners from
   `(ofGL (schurRep μ e)).comp (glBlockSucc ℂ N)` to `ofGL (schurRep μ₀ e₀)` has dimension `1`
   when `(weightOfShape N μ₀).shift e₀` interlaces `(weightOfShape (N + 1) μ).shift e`, and `0`
-  otherwise. `TauCeti.DualWeylModule.finrank_intertwiningMap_ofGL_schurRep_unitaryBlock` gives
-  the same dimension for the unitary block action.
+  otherwise.
+* `TauCeti.DualWeylModule.finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc_comp_toUnits`
+  gives the same dimension for the unitary block action.
 * `TauCeti.DualWeylModule.exists_ne_zero_schurRep_glBlockSucc_equivariant`: when
   `μ.colLen 0 ≤ N + 1`, `μ₀.colLen 0 ≤ N`, and `(weightOfShape N μ₀).shift e₀` interlaces
   `(weightOfShape (N + 1) μ).shift e`, there is a nonzero `GL (Fin N) ℂ`-equivariant matrix
@@ -163,7 +164,7 @@ theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc
 
 /-- The space of maps from the larger Schur representation to the smaller one intertwining the
 unitary block action has dimension one for interlacing weights and zero otherwise. -/
-theorem finrank_intertwiningMap_ofGL_schurRep_unitaryBlock
+theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc_comp_toUnits
     (hμ : μ.colLen 0 ≤ N + 1) (hμ₀ : μ₀.colLen 0 ≤ N) :
     finrank ℂ (IntertwiningMap
         (((ofGL (schurRep (R := ℂ) μ e)).comp (glBlockSucc ℂ N)).comp Unitary.toUnits)
