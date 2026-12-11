@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
+import TauCeti.Algebra.Module.ZLattice.ComapIndex
 import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 
 /-!
@@ -24,6 +25,12 @@ pull-back are computed term by term (`normalizedTranslate_averagedPullback`), an
 pull-back satisfies the difference identity
 `mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum`.
 
+When `c` and `star c` are coprime and `F (star c)` acts trivially on `L^⊥ ⧸ L`, the scalars `μ` of
+the averaged pull-back along `c` and `ν` of the one along `star c` satisfy
+`ν μ = |det F c|² = #(c⁻¹ L ⧸ L)` (`mul_eq_normSq_det_of_averagedPullback_eq_smul`): composing the
+two pull-backs gives a double sum of translates in which only the zero class of `(star c)⁻¹ L ⧸ L`
+contributes (`sum_normalizedTranslate_eq_zero`).
+
 ## Provenance
 
 Adapted from `New.ThetaTori.IsHermitianAction.averagedPullback`,
@@ -33,6 +40,9 @@ grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Cop
 Anthropic, PBC), parameterized by an explicit equivalence `e : V ≃L[ℂ] V` for `F (star c)`.
 `mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum` is adapted from
 `New.ThetaTori.IsHermitianAction.mul_normShift_eq_mul_normShift_sub_sum` in the same file.
+`mul_eq_normSq_det_of_averagedPullback_eq_smul` is adapted from the composition step of
+`New.ThetaTori.IsHermitianAction.exists_theta_identity` in the same file, and from
+TauCetiProject/TauCeti#50483 by righi, rephrased with `averagedPullback`.
 -/
 
 public section
@@ -211,5 +221,102 @@ theorem mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum {c : R} {e : 
     Pi.smul_apply, smul_eq_mul] at hplain hmoved
   simp only [sub_mul, one_mul, Finset.sum_sub_distrib]
   linear_combination hmoved - hplain
+
+/-- With `e'` representing `F c`, the averaged pull-back along `star c` is the sum over
+`k ∈ c⁻¹ L ⧸ L` of `N_{F c k.out} (t ∘ F (star c) ∘ e'⁻¹)`. -/
+private theorem averagedPullback_star_apply (c : R) (e' : V ≃L[ℂ] V)
+    [Fintype (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))] (t : V → ℂ) :
+    h.averagedPullback (star c) e' t =
+      ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+          L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
+        N (F c k.out) (t ∘ F (star c) ∘ e'.symm) := by
+  -- `star (star c)` is only propositionally `c`, so generalise it before unfolding.
+  have key : ∀ d : R, d = star (star c) →
+      ∀ [Fintype (ZLattice.comap ℂ L (F d : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F d : V →ₗ[ℂ] V)))],
+      h.averagedPullback (star c) e' t =
+        ∑ k : ZLattice.comap ℂ L (F d : V →ₗ[ℂ] V) ⧸
+            L.submoduleOf (ZLattice.comap ℂ L (F d : V →ₗ[ℂ] V)),
+          N (F d k.out) (t ∘ F (star c) ∘ e'.symm) := by
+    rintro d rfl _
+    exact h.averagedPullback_apply (star c) e' t
+  exact key c (star_star c).symm
+
+/-- On a theta function `t`, the double sum over `z ∈ (star c)⁻¹ L ⧸ L` and `k ∈ c⁻¹ L ⧸ L` of
+`N_{F c k.out} (N_{F c z.out} t)` is `#(c⁻¹ L ⧸ L) • t`: only `z = 0` contributes. -/
+private theorem sum_sum_normalizedTranslate_eq_card_smul {c : R}
+    (hsurj : ∀ l ∈ L, ∃ v, F c v = l)
+    (hstar_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, F (star c) a - a ∈ L)
+    (hcop : IsCoprime c (star c))
+    [Fintype (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)))]
+    [Fintype (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)))]
+    {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace) :
+    ∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+      ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+          L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
+        N (F c k.out) (N (F c z.out) t) =
+      (Fintype.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) : ℂ) • t := by
+  have hfix {l : V} (hl : l ∈ L) : N l t = t :=
+    (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨l, hl⟩
+  rw [Finset.sum_eq_single 0 (fun z _ hz ↦ funext fun x ↦ by
+      simpa only [Finset.sum_apply, Pi.zero_apply] using
+        h.sum_normalizedTranslate_eq_zero hsurj hstar_dual hcop ht hz x)
+    (fun h0 ↦ absurd (Finset.mem_univ _) h0)]
+  have h0 : ((0 : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))).out : V) ∈ L :=
+    Submodule.mem_comap.mp <| (Submodule.Quotient.mk_eq_zero _).mp <|
+      Submodule.Quotient.mk_out (0 : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)))
+  rw [hfix (h.map_mem c h0),
+    Finset.sum_congr rfl fun k _ ↦ hfix k.out.property,
+    Finset.sum_const, Finset.card_univ, Nat.cast_smul_eq_nsmul]
+
+/-- **The scalars of the averaged pull-backs along `c` and `star c`**: on a finite-dimensional
+Hermitian torus `V ⧸ L`, let `c` and `star c` be coprime and let `F (star c)` act trivially on
+`L^⊥ ⧸ L`. If the averaged pull-back along `c` (with `e` representing `F (star c)`) acts on
+`h.appellHumbertData.thetaSpace` as `μ`, and the one along `star c` (with `e'` representing `F c`)
+acts as `ν`, then `ν μ = |det F c|²`, which is `#(c⁻¹ L ⧸ L)`. -/
+theorem mul_eq_normSq_det_of_averagedPullback_eq_smul [FiniteDimensional ℂ V]
+    [DiscreteTopology L] [IsZLattice ℝ L] {c : R} {e e' : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x) (he' : ∀ x, e' x = F c x) (hcop : IsCoprime c (star c))
+    (hstar_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, F (star c) a - a ∈ L)
+    {μ ν : ℂ} (hμ : ∀ t ∈ h.appellHumbertData.thetaSpace, h.averagedPullback c e t = μ • t)
+    (hν : ∀ t ∈ h.appellHumbertData.thetaSpace, h.averagedPullback (star c) e' t = ν • t) :
+    ν * μ = Complex.normSq (LinearMap.det (F c : V →ₗ[ℂ] V)) := by
+  set M := ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)
+  set K := ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)
+  have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
+  have he'_apply (x : V) : F c (e'.symm x) = x := by rw [← he', e'.apply_symm_apply]
+  have _ : Finite (M ⧸ L.submoduleOf M) :=
+    h.finite_quotient fun x y hxy ↦ e.injective (by rw [he, he, hxy])
+  have _ : Finite (K ⧸ L.submoduleOf K) :=
+    h.finite_quotient fun x y hxy ↦ e'.injective (by rw [he', he', hxy])
+  let _ : Fintype (M ⧸ L.submoduleOf M) := Fintype.ofFinite _
+  let _ : Fintype (K ⧸ L.submoduleOf K) := Fintype.ofFinite _
+  obtain ⟨t, ht, ht0⟩ := h.isPositive.exists_mem_thetaSpace_ne_zero
+  -- Pulled back along `F (star c) ∘ e'⁻¹`, the terms of the `μ`-sum become `N_{F c z.out} t`.
+  have hpull : h.averagedPullback c e t ∘ F (star c) ∘ e'.symm =
+      ∑ z : M ⧸ L.submoduleOf M, N (F c z.out) t := by
+    funext x
+    simp only [averagedPullback_apply, Finset.sum_apply, Function.comp_apply,
+      h.normalizedTranslate_map_star_comp_symm he, he_symm, he'_apply]
+    -- One sum is indexed through the `set` abbreviation `M`, the other through its unfolding.
+    rfl
+  -- Apply the `ν`-identity to `μ • t`, written as the averaged pull-back of `t` along `c`.
+  have hsum : (Fintype.card (K ⧸ L.submoduleOf K) : ℂ) • t = (ν * μ) • t := by
+    rw [mul_smul, ← hμ t ht, ← hν _ (h.averagedPullback_mem_thetaSpace he ht),
+      h.averagedPullback_star_apply, hpull]
+    simp only [map_sum]
+    rw [Finset.sum_comm, h.sum_sum_normalizedTranslate_eq_card_smul
+      (fun l _ ↦ ⟨e'.symm l, he'_apply l⟩) hstar_dual hcop ht]
+  have hcard := ZLattice.natCard_quotient_comap_eq_normSq_det L (f := (F c : V →ₗ[ℂ] V))
+    fun _ hl ↦ h.map_mem c hl
+  rw [← hcard, Nat.card_eq_fintype_card, Complex.ofReal_natCast]
+  exact (smul_left_injective ℂ ht0 hsum).symm
 
 end TauCeti.IsHermitianAction
