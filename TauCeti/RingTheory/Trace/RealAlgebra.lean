@@ -5,41 +5,42 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import Mathlib.RingTheory.Trace.Defs
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Set.Card
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.RingTheory.Trace.Form
 
 /-!
-# Twisted trace forms of finite-dimensional real algebras
+# Twisted trace forms of finite-dimensional algebras over a real closed field
 
-Let `A` be a finite-dimensional commutative `ℝ`-algebra and `h ∈ A`. The trace form of `A`
-twisted by `h` is the symmetric bilinear form `(x, y) ↦ Tr_{A/ℝ} (x h y)`, whose quadratic form
-is `x ↦ Tr_{A/ℝ} (x² h)`. This file computes its indices of inertia from the residues of `h` at
-the maximal ideals of `A`, and its signature from the values of `h` under the `ℝ`-algebra maps
-`A → ℝ`. For the quotient `A = ℝ[x] ⧸ I` by a zero-dimensional ideal, these maps are the real
-points of `I`, so the signature counts the real points at which `h` is positive minus those at
-which it is negative.
+Let `R` be a real closed field, such as `ℝ`, let `A` be a finite-dimensional commutative
+`R`-algebra and `h ∈ A`. The trace form of `A` twisted by `h` is the symmetric bilinear form
+`(x, y) ↦ Tr_{A/R} (x h y)`, whose quadratic form is `x ↦ Tr_{A/R} (x² h)`. This file computes
+its indices of inertia from the residues of `h` at the maximal ideals of `A`, and its signature
+from the values of `h` under the `R`-algebra maps `A → R`. For the quotient `A = R[x] ⧸ I` by a
+zero-dimensional ideal, these maps are the points of `I` with coordinates in `R`, so the signature
+counts those points at which `h` is positive minus those at which it is negative; for
+`A = R[X] ⧸ (f)` they are the roots of `f` in `R`.
 
 ## Main results
 
 * `TauCeti.sigPos_sigNeg_traceForm_compl₂_lmul`: the positive index of the trace form twisted by
   `h` is the number of maximal ideals `𝔪` at which the residue of `h` is a nonzero square in
   `A ⧸ 𝔪`, and its negative index the number at which the residue of `-h` is.
-* `TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`: its signature is the number of `ℝ`-algebra
-  maps `φ : A → ℝ` with `φ h > 0` minus the number with `φ h < 0`.
+* `TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`: its signature is the number of `R`-algebra
+  maps `φ : A → R` with `φ h > 0` minus the number with `φ h < 0`.
 
 ## Implementation notes
 
-The residue fields `A ⧸ 𝔪` are finite extensions of `ℝ`, so each is `ℝ` or `ℂ`. Where `h ∉ 𝔪`,
+The residue fields `A ⧸ 𝔪` are finite extensions of `R`, so each is isomorphic to `R` or to the
+algebraically closed field `R[i]` (`TauCeti.RealClosure.nonempty_algEquiv_or`). Where `h ∉ 𝔪`,
 the residue `c` of `h` is a nonzero square exactly when `c > 0` in the first case and always in
 the second, so the dimension of `A ⧸ 𝔪` is the number of the signs `±1` for which `±c` is a
 square.
@@ -66,33 +67,35 @@ public section
 
 open Module QuadraticMap
 
+open scoped TauCeti.RealClosure
+
 namespace TauCeti
 
-variable {A : Type*} [CommRing A] [Algebra ℝ A]
+variable {R A : Type*} [Field R] [CommRing A] [Algebra R A]
 
 /-- The quadratic form of the trace form twisted by `h` is `x ↦ Tr (x h x)`. -/
 private theorem traceForm_compl₂_lmul_toQuadraticMap_apply (h x : A) :
-    LinearMap.BilinMap.toQuadraticMap ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h)) x =
-      Algebra.trace ℝ A (x * (h * x)) := by
+    LinearMap.BilinMap.toQuadraticMap ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h)) x =
+      Algebra.trace R A (x * (h * x)) := by
   simp [Algebra.traceForm_apply]
 
 /-- The polar form of the quadratic form of the trace form twisted by `h`. -/
 private theorem polar_traceForm_compl₂_lmul_toQuadraticMap (h x y : A) :
     polar (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) x y =
-      Algebra.trace ℝ A (x * (h * y)) + Algebra.trace ℝ A (y * (h * x)) := by
+        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) x y =
+      Algebra.trace R A (x * (h * y)) + Algebra.trace R A (y * (h * x)) := by
   simp [LinearMap.BilinMap.polar_toQuadraticMap, Algebra.traceForm_apply]
 
-variable [Module.Finite ℝ A]
+variable [LinearOrder R] [IsStrictOrderedRing R] [Module.Finite R A]
 
 /-- An element of `A` that is `1` modulo the maximal ideal `𝔪` and lies in every other maximal
 ideal has positive trace: it differs by a nilpotent element from a nonzero idempotent, whose trace
 is the dimension of its image. -/
 private theorem trace_pos_of_mk_eq_one {𝔪 : MaximalSpectrum A} {y : A}
     (hy : Ideal.Quotient.mk 𝔪.asIdeal y = 1) (hy' : ∀ 𝔫, 𝔫 ≠ 𝔪 → y ∈ 𝔫.asIdeal) :
-    0 < Algebra.trace ℝ A y := by
+    0 < Algebra.trace R A y := by
   classical
-  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
   let f : A →+* ∀ 𝔫 : MaximalSpectrum A, A ⧸ 𝔫.asIdeal := RingHom.pi fun 𝔫 ↦ Ideal.Quotient.mk _
   have hfy : f y = Pi.single 𝔪 1 := by
     ext 𝔫
@@ -108,7 +111,7 @@ private theorem trace_pos_of_mk_eq_one {𝔪 : MaximalSpectrum A} {y : A}
       exact Ideal.mem_iInf.2 (hker x hx))
     (f y) ⟨y, rfl⟩ (by rw [hfy, IsIdempotentElem, ← Pi.single_mul, one_mul])
   -- `y - e` lies in every maximal ideal, so `y` and `e` have the same trace.
-  have hye : Algebra.trace ℝ A y = Algebra.trace ℝ A e := by
+  have hye : Algebra.trace R A y = Algebra.trace R A e := by
     rw [← sub_eq_zero, ← map_sub]
     exact Algebra.trace_eq_zero_of_forall_mem
       (hker _ (by rw [RingHom.mem_ker, map_sub, hfe, sub_self]))
@@ -117,8 +120,8 @@ private theorem trace_pos_of_mk_eq_one {𝔪 : MaximalSpectrum A} {y : A}
     rintro rfl
     simpa [hfy] using congr_fun hfe 𝔪
   -- The trace of the idempotent `e` is the dimension of the image of multiplication by `e`.
-  have hlmul : IsIdempotentElem (Algebra.lmul ℝ A e) := he.map _
-  have hnonneg : 0 ≤ Algebra.trace ℝ A e := by
+  have hlmul : IsIdempotentElem (Algebra.lmul R A e) := he.map _
+  have hnonneg : 0 ≤ Algebra.trace R A e := by
     rw [Algebra.trace_apply, (LinearMap.IsIdempotentElem.isProj_range _ hlmul).trace]
     exact Nat.cast_nonneg _
   refine hye ▸ hnonneg.lt_of_ne fun h0 ↦ he0 ?_
@@ -132,9 +135,9 @@ private theorem card_le_sigPos_traceForm_compl₂_lmul (h : A) :
     Nat.card {𝔪 : MaximalSpectrum A //
         h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)} ≤
       sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) := by
+        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) := by
   classical
-  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
   let P := {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)}
   have : Fintype P := Fintype.ofFinite P
   -- At each such `𝔪` the residue of `h` is `s²` with `s ≠ 0`, and `r = s⁻¹` has `r h r = 1`.
@@ -175,15 +178,15 @@ dimensions of the residue fields at the maximal ideals not containing `h`: the k
 the product of these residue fields lies in the radical of the form. -/
 private theorem sigPos_add_sigNeg_traceForm_compl₂_lmul_le (h : A) :
     sigPos (LinearMap.BilinMap.toQuadraticMap
-          ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) +
+          ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) +
         sigNeg (LinearMap.BilinMap.toQuadraticMap
-          ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) ≤
-      finrank ℝ (∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal) := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
+          ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) ≤
+      finrank R (∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal) := by
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
   set Q := LinearMap.BilinMap.toQuadraticMap
-    ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))
-  let f : A →ₗ[ℝ] ∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal :=
-    LinearMap.pi fun 𝔪 ↦ (Ideal.Quotient.mkₐ ℝ 𝔪.val.asIdeal).toLinearMap
+    ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))
+  let f : A →ₗ[R] ∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal :=
+    LinearMap.pi fun 𝔪 ↦ (Ideal.Quotient.mkₐ R 𝔪.val.asIdeal).toLinearMap
   have hf : Function.Surjective f := fun y ↦ by
     obtain ⟨x, hx⟩ := Ideal.pi_quotient_surjective
       (fun _ _ h ↦ MaximalSpectrum.isCoprime_of_ne (Subtype.val_injective.ne h)) y
@@ -210,51 +213,55 @@ private theorem sigPos_add_sigNeg_traceForm_compl₂_lmul_le (h : A) :
   rw [LinearMap.range_eq_top.2 hf, finrank_top] at *
   omega
 
+variable [IsRealClosed R]
+
 open scoped Classical in
-omit [Module.Finite ℝ A] in
+omit [Module.Finite R A] in
 /-- At a maximal ideal `𝔪` not containing `h`, the dimension of the residue field `A ⧸ 𝔪` is the
-number of signs `ε = ±1` for which the residue of `ε h` is a square: the residue field is `ℝ`,
-where exactly one of the residues of `h` and `-h` is a square, or `ℂ`, where both are. -/
+number of signs `ε = ±1` for which the residue of `ε h` is a square: the residue field is `R`,
+where exactly one of the residues of `h` and `-h` is a square, or `R[i]`, where both are. -/
 private theorem finrank_quotient_eq_ite_add_ite {h : A} {𝔪 : MaximalSpectrum A}
-    [Algebra.IsAlgebraic ℝ (A ⧸ 𝔪.asIdeal)] (hh : h ∉ 𝔪.asIdeal) :
-    finrank ℝ (A ⧸ 𝔪.asIdeal) =
+    [Algebra.IsAlgebraic R (A ⧸ 𝔪.asIdeal)] (hh : h ∉ 𝔪.asIdeal) :
+    finrank R (A ⧸ 𝔪.asIdeal) =
       (if IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h) then 1 else 0) +
         if IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h) then 1 else 0 := by
   let := Ideal.Quotient.field 𝔪.asIdeal
   have hne : Ideal.Quotient.mk 𝔪.asIdeal h ≠ 0 := by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]
-  rcases Real.nonempty_algEquiv_or (A ⧸ 𝔪.asIdeal) with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+  rcases RealClosure.nonempty_algEquiv_or (R := R) (A ⧸ 𝔪.asIdeal) with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
   · have he : e (Ideal.Quotient.mk 𝔪.asIdeal h) ≠ 0 := by simpa using hne
     rw [e.toLinearEquiv.finrank_eq, finrank_self, ← IsSquare.map_iff e, ← IsSquare.map_iff e,
-      map_neg, Real.isSquare_iff, Real.isSquare_iff, neg_nonneg]
+      map_neg, ← IsRealClosed.nonneg_iff_isSquare, ← IsRealClosed.nonneg_iff_isSquare, neg_nonneg]
     rcases he.lt_or_gt with h' | h' <;> simp [h'.le, not_le.2 h']
-  · rw [e.toLinearEquiv.finrank_eq, Complex.finrank_real_complex, ← IsSquare.map_iff e,
+  · rw [e.toLinearEquiv.finrank_eq, QuadraticAlgebra.finrank_eq_two, ← IsSquare.map_iff e,
       ← IsSquare.map_iff e]
     simp [IsAlgClosed.isSquare]
 
-/-- **The type of the trace form twisted by `h`.** For a finite-dimensional commutative
-`ℝ`-algebra `A` and `h ∈ A`, the quadratic form `x ↦ Tr_{A/ℝ} (x h x)` has positive index the
-number of maximal ideals `𝔪` at which the residue of `h` is a nonzero square in `A ⧸ 𝔪`, and
-negative index the number at which the residue of `-h` is a nonzero square. The residue field is
-`ℝ` or `ℂ`; a maximal ideal not containing `h` is counted once if its residue field is `ℝ`, in the
-positive or the negative index according to the sign of `h` there, and in both if it is `ℂ`;
+variable (R) in
+/-- **The type of the trace form twisted by `h`.** For a real closed field `R`, a
+finite-dimensional commutative `R`-algebra `A` and `h ∈ A`, the quadratic form
+`x ↦ Tr_{A/R} (x h x)` has positive index the number of maximal ideals `𝔪` at which the residue
+of `h` is a nonzero square in `A ⧸ 𝔪`, and negative index the number at which the residue of `-h`
+is a nonzero square. The residue field is
+`R` or `R[i]`; a maximal ideal not containing `h` is counted once if its residue field is `R`, in
+the positive or the negative index according to the sign of `h` there, and in both if it is `R[i]`;
 maximal ideals containing `h` are not counted. -/
 theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
     sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) =
+        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) =
         Nat.card {𝔪 : MaximalSpectrum A //
           h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)} ∧
       sigNeg (LinearMap.BilinMap.toQuadraticMap
-          ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) =
+          ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) =
         Nat.card {𝔪 : MaximalSpectrum A //
           h ∉ 𝔪.asIdeal ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)} := by
   classical
-  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
   have : Fintype (MaximalSpectrum A) := Fintype.ofFinite _
   -- The negative index is the positive index of the form twisted by `-h`.
   have hneg : sigNeg (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) =
+        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) =
       sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A (-h)))) := by
+        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A (-h)))) := by
     rw [← sigPos_neg]
     congr 1
     ext x
@@ -265,39 +272,39 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
         h ∉ 𝔪.asIdeal ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)} :=
     Nat.card_congr (Equiv.subtypeEquivRight fun 𝔪 ↦ by rw [Ideal.neg_mem_iff, map_neg])
   -- The sum of the dimensions of the residue fields at the maximal ideals not containing `h`.
-  have hsum : finrank ℝ (∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal) =
+  have hsum : finrank R (∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal) =
       Nat.card {𝔪 : MaximalSpectrum A //
           h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)} +
         Nat.card {𝔪 : MaximalSpectrum A //
           h ∉ 𝔪.asIdeal ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)} := by
     rw [finrank_pi_fintype,
-      Finset.sum_congr rfl fun 𝔪 _ ↦ finrank_quotient_eq_ite_add_ite 𝔪.property,
+      Finset.sum_congr rfl fun 𝔪 _ ↦ finrank_quotient_eq_ite_add_ite (R := R) 𝔪.property,
       ← Finset.sum_toFinset_eq_subtype (fun 𝔪 : MaximalSpectrum A ↦ h ∉ 𝔪.asIdeal) fun 𝔪 ↦
         (if IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h) then 1 else 0) +
           if IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h) then 1 else 0]
     simp [Finset.sum_add_distrib, Finset.filter_filter, Fintype.card_subtype,
       Nat.card_eq_fintype_card]
-  have h1 := card_le_sigPos_traceForm_compl₂_lmul h
-  have h2 := card_le_sigPos_traceForm_compl₂_lmul (-h)
-  have h3 := sigPos_add_sigNeg_traceForm_compl₂_lmul_le h
+  have h1 := card_le_sigPos_traceForm_compl₂_lmul (R := R) h
+  have h2 := card_le_sigPos_traceForm_compl₂_lmul (R := R) (-h)
+  have h3 := sigPos_add_sigNeg_traceForm_compl₂_lmul_le (R := R) h
   rw [hcard, ← hneg] at h2
   omega
 
-omit [Module.Finite ℝ A] in
-/-- The `ℝ`-algebra maps `φ : A → ℝ` with `φ h > 0` correspond, through their kernels, to the
+omit [Module.Finite R A] in
+/-- The `R`-algebra maps `φ : A → R` with `φ h > 0` correspond, through their kernels, to the
 maximal ideals at which the residue of `h` is a nonzero square and that of `-h` is not: these are
-the maximal ideals with residue field `ℝ` at which `h` is positive. -/
+the maximal ideals with residue field `R` at which `h` is positive. -/
 private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
-      Algebra.IsAlgebraic ℝ (A ⧸ 𝔪.asIdeal)] :
-    Nat.card {φ : A →ₐ[ℝ] ℝ // 0 < φ h} =
+      Algebra.IsAlgebraic R (A ⧸ 𝔪.asIdeal)] :
+    Nat.card {φ : A →ₐ[R] R // 0 < φ h} =
       Nat.card {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal ∧
         IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h) ∧ ¬IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)} := by
-  have hsurj (φ : A →ₐ[ℝ] ℝ) : Function.Surjective φ := fun r ↦ ⟨algebraMap ℝ A r, by simp⟩
+  have hsurj (φ : A →ₐ[R] R) : Function.Surjective φ := fun r ↦ ⟨algebraMap R A r, by simp⟩
   -- The residue of `x` at the kernel of `φ` is a square exactly when `φ x ≥ 0`.
-  have hsq (φ : A →ₐ[ℝ] ℝ) (x : A) :
+  have hsq (φ : A →ₐ[R] R) (x : A) :
       IsSquare (Ideal.Quotient.mk (RingHom.ker φ) x) ↔ 0 ≤ φ x := by
     rw [← IsSquare.map_iff (Ideal.quotientKerAlgEquivOfSurjective (hsurj φ)),
-      Ideal.quotientKerAlgEquivOfSurjective_mk, Real.isSquare_iff]
+      Ideal.quotientKerAlgEquivOfSurjective_mk, IsRealClosed.nonneg_iff_isSquare]
   refine Nat.card_eq_of_bijective (fun φ ↦ ⟨⟨RingHom.ker φ.val,
       RingHom.ker_isMaximal_of_surjective _ (hsurj φ.val)⟩, ?_, ?_, ?_⟩) ⟨?_, ?_⟩
   · exact fun hφ ↦ φ.property.ne' (RingHom.mem_ker.1 hφ)
@@ -309,41 +316,44 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
     have hker : RingHom.ker φ.val = RingHom.ker ψ.val := congr_arg MaximalSpectrum.asIdeal
       (congr_arg Subtype.val hφψ)
     refine Subtype.ext (AlgHom.ext fun x ↦ ?_)
-    have hx : x - algebraMap ℝ A (φ.val x) ∈ RingHom.ker ψ.val := by
+    have hx : x - algebraMap R A (φ.val x) ∈ RingHom.ker ψ.val := by
       rw [← hker]
       simp
     rw [eq_comm, ← sub_eq_zero]
     simpa using hx
-  · -- A maximal ideal at which the residue of `-h` is not a square has residue field `ℝ`, not `ℂ`.
+  · -- A maximal ideal at which the residue of `-h` is not a square has residue field `R`,
+    -- not `R[i]`.
     rintro ⟨𝔪, hh, hsq𝔪, hnsq⟩
     let := Ideal.Quotient.field 𝔪.asIdeal
-    rcases Real.nonempty_algEquiv_or (A ⧸ 𝔪.asIdeal) with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-    · have hker : RingHom.ker ((e : A ⧸ 𝔪.asIdeal →ₐ[ℝ] ℝ).comp (Ideal.Quotient.mkₐ ℝ 𝔪.asIdeal)) =
+    rcases RealClosure.nonempty_algEquiv_or (R := R) (A ⧸ 𝔪.asIdeal) with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+    · have hker : RingHom.ker ((e : A ⧸ 𝔪.asIdeal →ₐ[R] R).comp (Ideal.Quotient.mkₐ R 𝔪.asIdeal)) =
           𝔪.asIdeal := by
         ext x
         simp [Ideal.Quotient.eq_zero_iff_mem]
       have hne : e (Ideal.Quotient.mk 𝔪.asIdeal h) ≠ 0 := by
         simpa [Ideal.Quotient.eq_zero_iff_mem] using hh
-      refine ⟨⟨(e : A ⧸ 𝔪.asIdeal →ₐ[ℝ] ℝ).comp (Ideal.Quotient.mkₐ ℝ 𝔪.asIdeal),
+      refine ⟨⟨(e : A ⧸ 𝔪.asIdeal →ₐ[R] R).comp (Ideal.Quotient.mkₐ R 𝔪.asIdeal),
         lt_of_le_of_ne ?_ hne.symm⟩, Subtype.ext (MaximalSpectrum.ext hker)⟩
-      exact Real.isSquare_iff.1 ((IsSquare.map_iff e).2 hsq𝔪)
+      exact IsRealClosed.nonneg_iff_isSquare.2 ((IsSquare.map_iff e).2 hsq𝔪)
     · exact absurd ((IsSquare.map_iff e).1 (IsAlgClosed.isSquare _)) hnsq
 
-/-- **The signature of the trace form twisted by `h`.** For a finite-dimensional commutative
-`ℝ`-algebra `A` and `h ∈ A`, the signature of the quadratic form `x ↦ Tr_{A/ℝ} (x h x)` is the
-number of `ℝ`-algebra maps `φ : A → ℝ` with `φ h > 0` minus the number with `φ h < 0`. -/
+variable (R) in
+/-- **The signature of the trace form twisted by `h`.** For a real closed field `R`, a
+finite-dimensional commutative `R`-algebra `A` and `h ∈ A`, the signature of the quadratic form
+`x ↦ Tr_{A/R} (x h x)` is the number of `R`-algebra maps `φ : A → R` with `φ h > 0` minus the
+number with `φ h < 0`. -/
 theorem sigPos_sub_sigNeg_traceForm_compl₂_lmul (h : A) :
     (sigPos (LinearMap.BilinMap.toQuadraticMap
-        ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) : ℤ) -
+        ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) : ℤ) -
         sigNeg (LinearMap.BilinMap.toQuadraticMap
-          ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) =
-      Nat.card {φ : A →ₐ[ℝ] ℝ // 0 < φ h} - Nat.card {φ : A →ₐ[ℝ] ℝ // φ h < 0} := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
-  obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_traceForm_compl₂_lmul h
-  have hneg' : Nat.card {φ : A →ₐ[ℝ] ℝ // φ h < 0} =
+          ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) =
+      Nat.card {φ : A →ₐ[R] R // 0 < φ h} - Nat.card {φ : A →ₐ[R] R // φ h < 0} := by
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_traceForm_compl₂_lmul R h
+  have hneg' : Nat.card {φ : A →ₐ[R] R // φ h < 0} =
       Nat.card {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal ∧
         IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h) ∧ ¬IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)} := by
-    rw [show Nat.card {φ : A →ₐ[ℝ] ℝ // φ h < 0} = Nat.card {φ : A →ₐ[ℝ] ℝ // 0 < φ (-h)} from
+    rw [show Nat.card {φ : A →ₐ[R] R // φ h < 0} = Nat.card {φ : A →ₐ[R] R // 0 < φ (-h)} from
       Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by rw [map_neg, neg_pos]),
       natCard_algHom_pos]
     exact Nat.card_congr (Equiv.subtypeEquivRight fun 𝔪 ↦ by
