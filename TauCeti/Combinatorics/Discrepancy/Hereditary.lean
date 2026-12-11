@@ -237,6 +237,29 @@ theorem exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy [Fini
   rw [Finset.sum_congr rfl fun j _ ↦ hterm j, ← Finset.sum_filter]
   exact hy i
 
+/-- Rounding of weights in `{-1, 0, 1}`: if `m : V → ℤ` has `|m j| ≤ 1` for every `j`, then
+some colouring `x` keeps every row of `A (x - m)` within the hereditary discrepancy. -/
+private theorem exists_forall_abs_sum_mul_sub_le_hereditaryDiscrepancy_of_abs_le_one [Finite ι]
+    [Fintype V] (A : Matrix ι V ℝ) (m : V → ℤ) (hm : ∀ j, |m j| ≤ 1) :
+    ∃ x : V → ℤˣ, ∀ i, |∑ j, A i j * (((x j : ℤ) : ℝ) - (m j : ℝ))|
+      ≤ A.hereditaryDiscrepancy := by
+  have hab (j : V) : ∃ ab : ℤˣ × ℤˣ, (ab.1 : ℤ) + ab.2 = 2 * m j := by
+    have hmj := hm j
+    rw [abs_le] at hmj
+    obtain h | h | h : m j = -1 ∨ m j = 0 ∨ m j = 1 := by omega
+    exacts [⟨(-1, -1), by rw [h]; rfl⟩, ⟨(1, -1), by rw [h]; rfl⟩, ⟨(1, 1), by rw [h]; rfl⟩]
+  choose ab hab using hab
+  obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy
+    (fun j ↦ (ab j).1) fun j ↦ (ab j).2
+  have hm' (j : V) : (m j : ℝ) = ((((ab j).1 : ℤ) : ℝ) + (((ab j).2 : ℤ) : ℝ)) / 2 := by
+    have := congrArg (Int.cast (R := ℝ)) (hab j)
+    push_cast at this
+    rw [this]
+    ring
+  refine ⟨x, fun i ↦ ?_⟩
+  simp only [hm']
+  exact hx i
+
 /-- Dyadic rounding: if `m : V → ℤ` has `|m j| ≤ 2 ^ q` for every `j`, then some colouring `x`
 keeps every row of `A (x - m / 2 ^ q)` within twice the hereditary discrepancy. -/
 private theorem exists_forall_abs_sum_mul_sub_div_two_pow_le [Finite ι] [Fintype V]
@@ -246,21 +269,10 @@ private theorem exists_forall_abs_sum_mul_sub_div_two_pow_le [Finite ι] [Fintyp
   have h0 := A.hereditaryDiscrepancy_nonneg
   induction q generalizing m with
   | zero =>
-    have hab (j : V) : ∃ ab : ℤˣ × ℤˣ, (ab.1 : ℤ) + ab.2 = 2 * m j := by
-      have hmj := hm j
-      rw [pow_zero, abs_le] at hmj
-      obtain h | h | h : m j = -1 ∨ m j = 0 ∨ m j = 1 := by omega
-      exacts [⟨(-1, -1), by rw [h]; rfl⟩, ⟨(1, -1), by rw [h]; rfl⟩, ⟨(1, 1), by rw [h]; rfl⟩]
-    choose ab hab using hab
-    obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy
-      (fun j ↦ (ab j).1) fun j ↦ (ab j).2
-    have hm' (j : V) : (m j : ℝ) / 2 ^ 0 = ((((ab j).1 : ℤ) : ℝ) + (((ab j).2 : ℤ) : ℝ)) / 2 := by
-      have := congrArg (Int.cast (R := ℝ)) (hab j)
-      push_cast at this
-      rw [pow_zero, div_one, this]
-      ring
+    obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_le_hereditaryDiscrepancy_of_abs_le_one m
+      fun j ↦ by simpa only [pow_zero] using hm j
     refine ⟨x, fun i ↦ ?_⟩
-    simp only [hm']
+    simp only [pow_zero, div_one]
     linarith [hx i]
   | succ q ih =>
     let y : V → ℤˣ := fun j ↦ if 0 ≤ m j then 1 else -1
@@ -366,15 +378,6 @@ theorem linearDiscrepancy_le_two_mul_hereditaryDiscrepancy [Finite ι] [Fintype 
   Real.iSup_le A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy
     (mul_nonneg zero_le_two A.hereditaryDiscrepancy_nonneg)
 
-/-- The discrepancy of a matrix with finitely many rows is at most its linear discrepancy: take
-the weight vector `w = 0`. -/
-theorem discrepancy_le_linearDiscrepancy [Finite ι] [Fintype V] (A : Matrix ι V ℝ) :
-    A.discrepancy ≤ A.linearDiscrepancy := by
-  rw [linearDiscrepancy_def]
-  refine le_ciSup_of_le ⟨2 * A.hereditaryDiscrepancy, Set.forall_mem_range.2
-    A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy⟩ (fun _ ↦ ⟨0, by norm_num⟩) ?_
-  simp [discrepancy_def]
-
 /-- For a matrix with finitely many rows, every weight vector `w ∈ [-1, 1]^V` can be rounded to
 a colouring `x` with every row of `A (x - w)` within the linear discrepancy. -/
 theorem exists_forall_abs_sum_mul_sub_le_linearDiscrepancy [Finite ι] [Fintype V]
@@ -387,6 +390,14 @@ theorem exists_forall_abs_sum_mul_sub_le_linearDiscrepancy [Finite ι] [Fintype 
   rw [linearDiscrepancy_def]
   exact le_ciSup ⟨2 * A.hereditaryDiscrepancy, Set.forall_mem_range.2
     A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy⟩ w
+
+/-- The discrepancy of a matrix with finitely many rows is at most its linear discrepancy: take
+the weight vector `w = 0`. -/
+theorem discrepancy_le_linearDiscrepancy [Finite ι] [Fintype V] (A : Matrix ι V ℝ) :
+    A.discrepancy ≤ A.linearDiscrepancy := by
+  obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_le_linearDiscrepancy fun _ ↦ ⟨0, by norm_num⟩
+  refine (A.discrepancy_le_iff A.linearDiscrepancy_nonneg).2 ⟨x, fun i ↦ ?_⟩
+  simpa using hx i
 
 /-- For a matrix with finitely many rows and `c ≥ 0`, the linear discrepancy is at most `c`
 exactly when every weight vector `w ∈ [-1, 1]^V` can be rounded to a colouring `x` with every row
