@@ -10,7 +10,7 @@ public import TauCeti.InformationTheory.Hellinger.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.RadonNikodym
+import TauCeti.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
@@ -35,6 +35,11 @@ skew symmetry.
 
 * `TauCeti.hellingerIntegral_mono_left`: for `0 ≤ α`, the Hellinger integral is monotone in
   the first measure.
+* `TauCeti.integrable_toReal_rnDeriv_rpow`, `TauCeti.hellingerIntegral_eq_ofReal_integral`: a
+  finite Hellinger integral is the real integral `∫ (dP/dQ)^α dQ` for `0 ≤ α`, if `α < 1` or
+  `P ≪ Q`.
+* `TauCeti.hellingerIntegral_one_map`: the Hellinger integral of order `1` does not change under
+  a map.
 * `TauCeti.hellingerIntegral_map_le`: `H_α(P.map g, Q.map g) ≤ H_α(P, Q)` for `1 ≤ α`.
 * `TauCeti.hellingerIntegral_map_le_of_nonpos`: the same for `α ≤ 0`.
 * `TauCeti.hellingerIntegral_le_hellingerIntegral_map`: `H_α(P, Q) ≤ H_α(P.map g, Q.map g)` for
@@ -71,18 +76,27 @@ theorem hellingerIntegral_mono_left {P₁ P₂ Q : Measure X} [SigmaFinite P₂]
   filter_upwards [Measure.rnDeriv_le_rnDeriv_of_le (ν := P₂ + Q) h] with x hx
   exact mul_le_mul_of_nonneg_right (ENNReal.rpow_le_rpow hx hα) zero_le
 
-/-- If `α < 1` or `P ≪ Q`, and the Hellinger integral is finite, then `(dP/dQ)^α` is
-`Q`-integrable as a real function. -/
-private lemma integrable_toReal_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q]
-    (h : α < 1 ∨ P ≪ Q) (hH : hellingerIntegral α P Q ≠ ∞) :
+/-- If the Hellinger integral of σ-finite measures is finite, then `(dP/dQ)^α` is `Q`-integrable
+as a real function. -/
+theorem integrable_toReal_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q]
+    (hH : hellingerIntegral α P Q ≠ ∞) :
     Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q := by
-  rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow h] at hH
-  simpa only [ENNReal.toReal_rpow] using
-    integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
+  rcases lt_trichotomy α 1 with hα | rfl | hα
+  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)] at hH
+    simpa only [ENNReal.toReal_rpow] using
+      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
+  · have : IsFiniteMeasure P := ⟨(hellingerIntegral_one P Q ▸ hH).lt_top⟩
+    simpa only [Real.rpow_one] using Measure.integrable_toReal_rnDeriv
+  · have hPQ : P ≪ Q := by
+      by_contra hPQ
+      exact hH (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ)
+    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ)] at hH
+    simpa only [ENNReal.toReal_rpow] using
+      integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
 
 /-- If `0 ≤ α`, if `α < 1` or `P ≪ Q`, and if `(dP/dQ)^α` is `Q`-integrable, then the Hellinger
 integral is `ENNReal.ofReal` of the real integral `∫ (dP/dQ)^α dQ`. -/
-private lemma hellingerIntegral_eq_ofReal_integral {P Q : Measure X} [SigmaFinite P]
+theorem hellingerIntegral_eq_ofReal_integral {P Q : Measure X} [SigmaFinite P]
     [SigmaFinite Q] (hα : 0 ≤ α) (h : α < 1 ∨ P ≪ Q)
     (hint : Integrable (fun x ↦ (P.rnDeriv Q x).toReal ^ α) Q) :
     hellingerIntegral α P Q = ENNReal.ofReal (∫ x, (P.rnDeriv Q x).toReal ^ α ∂Q) := by
@@ -114,7 +128,7 @@ variable {P Q : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q] {g : X → Y}
 
 /-- At order `1`, the Hellinger integral of finite measures does not change under a map that is
 almost everywhere measurable for `P`: both sides are the total mass of `P`. -/
-private lemma hellingerIntegral_one_map (hgP : AEMeasurable g P) :
+theorem hellingerIntegral_one_map (hgP : AEMeasurable g P) :
     hellingerIntegral 1 (P.map g) (Q.map g) = hellingerIntegral 1 P Q := by
   rw [hellingerIntegral_one, hellingerIntegral_one,
     Measure.map_apply_of_aemeasurable hgP MeasurableSet.univ, preimage_univ]
@@ -137,7 +151,7 @@ theorem hellingerIntegral_map_le (hα : 1 ≤ α) (hgP : AEMeasurable g P) (hgQ 
   by_cases hH : hellingerIntegral α P Q = ∞
   · rw [hH]
     exact le_top
-  have hint := integrable_toReal_rnDeriv_rpow (.inr hPQ) hH
+  have hint := integrable_toReal_rnDeriv_rpow hH
   have hcont := Real.continuous_rpow_const (q := α) (by linarith)
   have hcvx := convexOn_rpow hα.le
   rw [hellingerIntegral_eq_ofReal_integral (by linarith) (.inr (hPQ.map hg))
@@ -162,9 +176,9 @@ inequality for the convex function `t ↦ -t^α`. -/
 private lemma hellingerIntegral_le_hellingerIntegral_map_of_absolutelyContinuous (hα0 : 0 ≤ α)
     (hα1 : α < 1) (hPQ : P ≪ Q) (hg : Measurable g) :
     hellingerIntegral α P Q ≤ hellingerIntegral α (P.map g) (Q.map g) := by
-  have hint := integrable_toReal_rnDeriv_rpow (.inl hα1)
+  have hint := integrable_toReal_rnDeriv_rpow
     (hellingerIntegral_lt_top (P := P) (Q := Q) hα0 hα1.le).ne
-  have hint' := integrable_toReal_rnDeriv_rpow (P := P.map g) (Q := Q.map g) (.inl hα1)
+  have hint' := integrable_toReal_rnDeriv_rpow (P := P.map g) (Q := Q.map g)
     (hellingerIntegral_lt_top hα0 hα1.le).ne
   have hcont := (Real.continuous_rpow_const (q := α) hα0).neg
   have hJ := ConvexOn.integral_comp_rnDeriv_map_le (Real.concaveOn_rpow hα0 hα1.le).neg hPQ hg

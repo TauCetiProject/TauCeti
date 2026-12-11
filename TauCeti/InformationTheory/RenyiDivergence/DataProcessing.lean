@@ -112,8 +112,10 @@ Harremoës, Theorem 1 and Example 2). -/
 theorem renyiDiv_comp_right_le (α : ℝ) (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q) ≤ renyiDiv α P Q := by
-  rw [← Measure.snd_compProd, ← Measure.snd_compProd, ← renyiDiv_compProd_left α P Q κ,
-    Measure.snd, Measure.snd]
-  exact renyiDiv_map_le α _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
+  calc renyiDiv α (κ ∘ₘ P) (κ ∘ₘ Q)
+  _ ≤ renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ κ) := by
+    rw [← Measure.snd_compProd, ← Measure.snd_compProd]
+    exact renyiDiv_map_le α _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
+  _ = renyiDiv α P Q := renyiDiv_compProd_left α P Q κ
 
 end TauCeti
