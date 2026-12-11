@@ -140,12 +140,45 @@ theorem basis_repr_monomial_mul_apply_sub (f : QuantumTorus R L u Λ) (b c : L) 
     TwistedMonoidAlgebra.repr_of_mul_apply_inv_mul (β := factorSet u Λ) f
       (Multiplicative.ofAdd b) (Multiplicative.ofAdd c)
 
+open scoped Pointwise in
+/-- The basis support of a product in `QuantumTorus` is contained in the sum of the factor
+supports. -/
+theorem support_basis_repr_mul_subset [DecidableEq L] (f g : QuantumTorus R L u Λ) :
+    ((basis u Λ).repr (f * g)).support ⊆
+      ((basis u Λ).repr f).support + ((basis u Λ).repr g).support := by
+  intro c hc
+  have h1 : Multiplicative.ofAdd c ∈
+      ((TwistedMonoidAlgebra.basis R (Multiplicative L) (factorSet u Λ)).repr (f * g)).support := by
+    simpa only [Finsupp.mem_support_iff, ← basis_repr_apply] using hc
+  have h2 := TwistedMonoidAlgebra.support_repr_mul_subset f g h1
+  rw [Finset.mem_mul] at h2
+  obtain ⟨a, ha, b, hb, hab⟩ := h2
+  rw [Finset.mem_add]
+  refine ⟨a.toAdd, ?_, b.toAdd, ?_, ?_⟩
+  · simpa only [Finsupp.mem_support_iff, basis_repr_apply, ofAdd_toAdd] using ha
+  · simpa only [Finsupp.mem_support_iff, basis_repr_apply, ofAdd_toAdd] using hb
+  · exact congrArg Multiplicative.toAdd hab
+
 /-- A map out of a based quantum torus is determined by its normalized monomials. -/
 @[ext]
 theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B]
     {f g : QuantumTorus R L u Λ →ₐ[R] B}
     (h : ∀ a, f (monomial u Λ a) = g (monomial u Λ a)) : f = g :=
   TwistedMonoidAlgebra.algHom_ext fun a ↦ h a.toAdd
+
+/-- Two ring homomorphisms out of a based quantum torus coincide when they agree on scalars
+and on all normalized monomials. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {f g : QuantumTorus R L u Λ →+* B}
+    (hr : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hm : ∀ a : L, f (monomial u Λ a) = g (monomial u Λ a)) : f = g := by
+  ext x
+  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add _ _ h1 h2 => simp only [map_add, h1, h2]
+  | single a r =>
+    simp only [Module.Basis.repr_symm_apply, Finsupp.linearCombination_single, basis_apply,
+      Algebra.smul_def, map_mul, hr, hm]
 
 /-- Extend a family satisfying the normalized multiplication rule to an algebra map.
 Uniqueness is `QuantumTorus.algHom_ext`. -/

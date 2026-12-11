@@ -10,6 +10,11 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.Algebra.QuantumTorus.Completion
 
+import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.RingTheory.MvPowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Rescale
+
 /-!
 # Quantum ray automorphisms and the quantum dilogarithm
 
@@ -21,7 +26,7 @@ conjugation by `G(z^n)` acts on every full-lattice monomial `z^p` (`p : L`) with
 This file formalizes:
 * `TauCeti.QuantumTorus.quantumRayMultiplier` (`G(q^{2r} T) G(T)⁻¹`) and
   `TauCeti.QuantumTorus.quantumRayCoeff`, together with their functoriality under coefficient
-  ring maps and signed inversion.
+  ring maps and inversion `G ↦ G⁻¹`.
 * Finite-order evaluations `TauCeti.QuantumTorus.evalTrunc` on the full quantum torus and exact
   coefficientwise ray-conjugation identities for all `p : L`, including off-ray vanishing.
 * Continuous power-series evaluations `TauCeti.QuantumTorus.evalCompletion` into the completed
@@ -44,35 +49,6 @@ section Multiplier
 
 variable {R S L : Type*} [CommRing R] [CommRing S] [AddCommGroup L]
 
-/-- The inverse of `G.invOfUnit 1` is `G` when `constantCoeff G = 1`. -/
-theorem invOfUnit_invOfUnit_one {G : PowerSeries R} (hG : PowerSeries.constantCoeff G = 1) :
-    (G.invOfUnit 1).invOfUnit 1 = G := by
-  have h1 : (G.invOfUnit 1).invOfUnit 1 * G.invOfUnit 1 = 1 :=
-    PowerSeries.invOfUnit_mul _ 1 (PowerSeries.constantCoeff_invOfUnit G 1)
-  have h2 : G.invOfUnit 1 * G = 1 := PowerSeries.invOfUnit_mul G 1 hG
-  calc
-    (G.invOfUnit 1).invOfUnit 1
-      = (G.invOfUnit 1).invOfUnit 1 * (G.invOfUnit 1 * G) := by rw [h2, mul_one]
-    _ = ((G.invOfUnit 1).invOfUnit 1 * G.invOfUnit 1) * G := by rw [mul_assoc]
-    _ = G := by rw [h1, one_mul]
-
-/-- Coefficient ring homomorphisms preserve `invOfUnit 1` when the constant coefficient is `1`. -/
-theorem map_invOfUnit_one (φ : R →+* S) {G : PowerSeries R}
-    (hG : PowerSeries.constantCoeff G = 1) :
-    (G.invOfUnit 1).map φ = (G.map φ).invOfUnit 1 := by
-  have hG' : PowerSeries.constantCoeff (G.map φ) = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, hG, map_one]
-  have h1 : (G.invOfUnit 1).map φ * G.map φ = 1 := by
-    rw [← map_mul, PowerSeries.invOfUnit_mul G 1 hG, map_one]
-  have h2 : G.map φ * (G.map φ).invOfUnit 1 = 1 :=
-    PowerSeries.mul_invOfUnit (G.map φ) 1 hG'
-  calc
-    (G.invOfUnit 1).map φ
-      = (G.invOfUnit 1).map φ * (G.map φ * (G.map φ).invOfUnit 1) := by rw [h2, mul_one]
-    _ = ((G.invOfUnit 1).map φ * G.map φ) * (G.map φ).invOfUnit 1 := by rw [mul_assoc]
-    _ = (G.map φ).invOfUnit 1 := by rw [h1, one_mul]
-
 /-- The power series factor `G(q^{2r} T) * G(T)⁻¹` governing conjugation of a monomial with
 pairing `r = β n p`. -/
 noncomputable def quantumRayMultiplier (u : Rˣ) (r : ℤ) (G : PowerSeries R) : PowerSeries R :=
@@ -86,13 +62,17 @@ theorem constantCoeff_quantumRayMultiplier (u : Rˣ) (r : ℤ) {G : PowerSeries 
     PowerSeries.coeff_rescale, pow_zero, one_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply,
     hG, PowerSeries.constantCoeff_invOfUnit, inv_one, Units.val_one, mul_one]
 
+/-- For `G ∈ 1 + T R⟦T⟧`, the multipliers of `G` and of its inverse `G⁻¹` are mutually inverse. -/
 theorem quantumRayMultiplier_mul_invOfUnit (u : Rˣ) (r : ℤ) {G : PowerSeries R}
     (hG : PowerSeries.constantCoeff G = 1) :
     quantumRayMultiplier u r G * quantumRayMultiplier u r (G.invOfUnit 1) = 1 := by
+  have hinv : (G.invOfUnit 1).invOfUnit 1 = G := by
+    have h := PowerSeries.invOfUnit_invOfUnit (φ := G) (u := 1) (by rwa [Units.val_one])
+    rwa [inv_one] at h
   have hres : PowerSeries.rescale ((u ^ (2 * r) : Rˣ) : R) G *
       PowerSeries.rescale ((u ^ (2 * r) : Rˣ) : R) (G.invOfUnit 1) = 1 := by
     rw [← map_mul, PowerSeries.mul_invOfUnit G 1 hG, map_one]
-  rw [quantumRayMultiplier, quantumRayMultiplier, invOfUnit_invOfUnit_one hG]
+  rw [quantumRayMultiplier, quantumRayMultiplier, hinv]
   calc
     (PowerSeries.rescale ((u ^ (2 * r) : Rˣ) : R) G * G.invOfUnit 1) *
         (PowerSeries.rescale ((u ^ (2 * r) : Rˣ) : R) (G.invOfUnit 1) * G)
@@ -103,13 +83,13 @@ theorem quantumRayMultiplier_mul_invOfUnit (u : Rˣ) (r : ℤ) {G : PowerSeries 
 
 /-- Coefficient ring maps intertwine `quantumRayMultiplier`. -/
 theorem map_quantumRayMultiplier (φ : R →+* S) {u : Rˣ} {u' : Sˣ} (hφ : φ (u : R) = u')
-    (r : ℤ) {G : PowerSeries R} (hG : PowerSeries.constantCoeff G = 1) :
+    (r : ℤ) (G : PowerSeries R) :
     (quantumRayMultiplier u r G).map φ = quantumRayMultiplier u' r (G.map φ) := by
   have hmap : Units.map φ.toMonoidHom u = u' := Units.ext hφ
   have hu : φ ((u ^ (2 * r) : Rˣ) : R) = ((u' ^ (2 * r) : Sˣ) : S) :=
     (Units.coe_map φ.toMonoidHom (u ^ (2 * r))).symm.trans (by rw [map_zpow, hmap])
-  rw [quantumRayMultiplier, map_mul, ← PowerSeries.rescale_map, hu, map_invOfUnit_one φ hG,
-    quantumRayMultiplier]
+  rw [quantumRayMultiplier, map_mul, ← PowerSeries.rescale_map, hu,
+    PowerSeries.map_invOfUnit_ringHom, map_one, quantumRayMultiplier]
 
 /-- The scalar coefficient `q^{-j * β n p} * coeff j (G(q^{2 * β n p} T) G(T)⁻¹)` at degree
 `p + j • n` in `Ad_{G(z^n)}(z^p)`. -/
@@ -119,13 +99,12 @@ noncomputable def quantumRayCoeff (u : Rˣ) (β : LinearMap.BilinForm ℤ L) (n 
 
 /-- Coefficient ring maps preserve `quantumRayCoeff`. -/
 theorem map_quantumRayCoeff (φ : R →+* S) {u : Rˣ} {u' : Sˣ} (hφ : φ (u : R) = u')
-    (β : LinearMap.BilinForm ℤ L) (n p : L) {G : PowerSeries R}
-    (hG : PowerSeries.constantCoeff G = 1) (j : ℕ) :
+    (β : LinearMap.BilinForm ℤ L) (n p : L) (G : PowerSeries R) (j : ℕ) :
     φ (quantumRayCoeff u β n p G j) = quantumRayCoeff u' β n p (G.map φ) j := by
   have hmap : Units.map φ.toMonoidHom u = u' := Units.ext hφ
   have hu : φ ((u ^ (-(j : ℤ) * β n p) : Rˣ) : R) = ((u' ^ (-(j : ℤ) * β n p) : Sˣ) : S) :=
     (Units.coe_map φ.toMonoidHom (u ^ (-(j : ℤ) * β n p))).symm.trans (by rw [map_zpow, hmap])
-  rw [quantumRayCoeff, quantumRayCoeff, map_mul, hu, ← map_quantumRayMultiplier φ hφ (β n p) hG,
+  rw [quantumRayCoeff, quantumRayCoeff, map_mul, hu, ← map_quantumRayMultiplier φ hφ (β n p) G,
     PowerSeries.coeff_map]
 
 end Multiplier
@@ -140,6 +119,9 @@ noncomputable def evalTrunc (u : Rˣ) (β : LinearMap.BilinForm ℤ L) (n : L) (
     (G : PowerSeries R) : QuantumTorus R L u β :=
   ∑ j ∈ Finset.range (k + 1), PowerSeries.coeff j G • monomial u β (j • n)
 
+/-- For an alternating form, left multiplication by `z^p` twists the degree-`j` term of the
+truncated evaluation `H(z^n)` by `q^{-j β(n, p)}`:
+`z^p H(z^n) = ∑_{j ≤ k} q^{-j β(n, p)} coeff j H • z^{p + j n}`. -/
 theorem monomial_mul_evalTrunc (hβ : β.IsAlt) (n p : L) (k : ℕ) (H : PowerSeries R) :
     monomial u β p * evalTrunc u β n k H =
       ∑ j ∈ Finset.range (k + 1),
@@ -153,6 +135,8 @@ theorem monomial_mul_evalTrunc (hβ : β.IsAlt) (n p : L) (k : ℕ) (H : PowerSe
     ring
   rw [hexp]
 
+/-- For an alternating form, moving `z^p` from the right to the left of a truncated evaluation
+rescales the variable: `G(z^n) z^p = z^p G(q^{2 β(n, p)} z^n)` at every finite order `k`. -/
 theorem evalTrunc_mul_monomial (hβ : β.IsAlt) (n p : L) (k : ℕ) (G : PowerSeries R) :
     evalTrunc u β n k G * monomial u β p =
       monomial u β p *
@@ -171,11 +155,6 @@ theorem evalTrunc_mul_monomial (hβ : β.IsAlt) (n p : L) (k : ℕ) (G : PowerSe
   congr 1
   ring
 
-private theorem LinearMap.BilinForm.isAlt_nsmul_nsmul {β : LinearMap.BilinForm ℤ L}
-    (hβ : β.IsAlt) (n : L) (a b : ℕ) : β (a • n) (b • n) = 0 := by
-  rw [← natCast_zsmul n a, ← natCast_zsmul n b, LinearMap.map_smul₂, map_smul, smul_eq_mul,
-    smul_eq_mul, hβ n, mul_zero, mul_zero]
-
 private theorem evalTrunc_mul_evalTrunc (hβ : β.IsAlt) (n : L) (k : ℕ) (F H : PowerSeries R) :
     evalTrunc (u := u) β n k F * evalTrunc u β n k H =
       ∑ a ∈ Finset.range (k + 1), ∑ b ∈ Finset.range (k + 1),
@@ -183,10 +162,10 @@ private theorem evalTrunc_mul_evalTrunc (hβ : β.IsAlt) (n : L) (k : ℕ) (F H 
   rw [evalTrunc, evalTrunc, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul, monomial_mul_monomial,
-    ← add_nsmul, LinearMap.BilinForm.isAlt_nsmul_nsmul hβ n a b, zpow_zero, Units.val_one, one_smul]
+    ← add_nsmul, hβ.nsmul_nsmul n a b, zpow_zero, Units.val_one, one_smul]
 
 private theorem mul_evalTrunc_coeff {p n : L} (hβ : β.IsAlt)
-    (hinj : ∀ a b : ℕ, a • n = b • n → a = b) (k : ℕ) (F H : PowerSeries R)
+    (hinj : Function.Injective fun j : ℕ ↦ j • n) (k : ℕ) (F H : PowerSeries R)
     {j : ℕ} (hj : j ≤ k) :
     (basis u β).repr (monomial u β p * (evalTrunc u β n k F * evalTrunc u β n k H))
         (p + j • n) =
@@ -215,7 +194,7 @@ private theorem mul_evalTrunc_coeff {p n : L} (hβ : β.IsAlt)
         simp only [ite_true, one_mul, hexp]
       · intro b _ hbne
         have hneq : p + (a + b) • n ≠ p + j • n := fun he ↦ hbne (by
-          have := hinj (a + b) j (add_left_cancel he)
+          have : a + b = j := hinj (add_left_cancel he)
           omega)
         simp [hneq]
       · intro hmem
@@ -223,7 +202,7 @@ private theorem mul_evalTrunc_coeff {p n : L} (hβ : β.IsAlt)
         exact hmem (Finset.mem_range.mpr (by omega))
     · refine Finset.sum_eq_zero fun b _ ↦ ?_
       have hneq : p + (a + b) • n ≠ p + j • n := fun he ↦ haj (by
-        have := hinj (a + b) j (add_left_cancel he)
+        have : a + b = j := hinj (add_left_cancel he)
         omega)
       simp [hneq]
   rw [Finset.sum_congr rfl fun a ha ↦ by simpa only [mul_comm, mul_assoc] using hsum a ha]
@@ -234,10 +213,12 @@ private theorem mul_evalTrunc_coeff {p n : L} (hβ : β.IsAlt)
   rw [← Finset.sum_filter, hflt, PowerSeries.coeff_mul, Finset.mul_sum,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
 
-/-- For every `p : L` and `j ≤ k`, when `n` has injective positive multiples, the `p + j • n`
-coefficient of `Ad_{G(z^n)}(z^p)` truncated at order `k` equals `quantumRayCoeff u β n p G j`. -/
+/-- For every `p : L` and `j ≤ k`, when `n` has injective natural multiples, the `p + j • n`
+coefficient of `Ad_{G(z^n)}(z^p)` truncated at order `k` equals `quantumRayCoeff u β n p G j`.
+For a nonzero `n` in a positive monoid, `TauCeti.PositiveDegrees.nsmul_injective` supplies
+`hinj`. -/
 theorem basis_repr_evalTrunc_conjugation (hβ : β.IsAlt)
-    (hinj : ∀ a b : ℕ, a • n = b • n → a = b) (p : L) (k : ℕ) (G : PowerSeries R)
+    (hinj : Function.Injective fun j : ℕ ↦ j • n) (p : L) (k : ℕ) (G : PowerSeries R)
     {j : ℕ} (hj : j ≤ k) :
     (basis u β).repr
         (evalTrunc u β n k G * monomial u β p * evalTrunc u β n k (G.invOfUnit 1))
@@ -249,7 +230,7 @@ theorem basis_repr_evalTrunc_conjugation (hβ : β.IsAlt)
 
 /-- Every coefficient outside `{p + j • n | j ≤ 2 * k}` vanishes in the truncated conjugation
 `evalTrunc u β n k G * monomial u β p * evalTrunc u β n k H`. -/
-theorem basis_repr_evalTrunc_conjugation_eq_zero_of_not_mem (hβ : β.IsAlt) (n p q : L) (k : ℕ)
+theorem basis_repr_evalTrunc_conjugation_eq_zero_of_forall_ne (hβ : β.IsAlt) (n p q : L) (k : ℕ)
     (G H : PowerSeries R) (hq : ∀ j ≤ k + k, q ≠ p + j • n) :
     (basis u β).repr (evalTrunc u β n k G * monomial u β p * evalTrunc u β n k H) q = 0 := by
   classical
@@ -264,16 +245,6 @@ theorem basis_repr_evalTrunc_conjugation_eq_zero_of_not_mem (hβ : β.IsAlt) (n 
   have hne : p + (a • n + b • n) ≠ q := fun he ↦
     hq (a + b) (Nat.add_le_add ha' hb') (by rw [add_nsmul, he])
   simp [hne]
-
-/-- Positive multiples of a nonzero element in `d.monoid` are injective. -/
-theorem nsmul_injective_of_positiveDegrees (d : PositiveDegrees L) {n : L}
-    (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-    ∀ a b : ℕ, a • n = b • n → a = b := by
-  intro a b hab
-  have hd := congrArg d.degree hab
-  simp only [map_nsmul, nsmul_eq_mul] at hd
-  have hpos : 0 < d.degree n := d.degree_pos hn hn0
-  nlinarith
 
 end FullLatticeTrunc
 
@@ -291,10 +262,8 @@ noncomputable def positiveEvalTrunc (n : L) (hn : n ∈ d.monoid) (k : ℕ)
 @[simp]
 theorem coe_positiveEvalTrunc (n : L) (hn : n ∈ d.monoid) (k : ℕ) (G : PowerSeries R) :
     (positiveEvalTrunc d u β n hn k G : QuantumTorus R L u β) = evalTrunc u β n k G := by
-  change (positiveSubalgebra d u β).val (positiveEvalTrunc d u β n hn k G) = _
-  rw [positiveEvalTrunc, map_sum (positiveSubalgebra d u β).val, evalTrunc]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [map_smul, Subalgebra.val_apply, coe_positiveMonomial]
+  simp only [positiveEvalTrunc, evalTrunc, AddSubmonoidClass.coe_finsetSum, Subalgebra.coe_smul,
+    coe_positiveMonomial]
 
 private theorem positiveEvalTrunc_eq_aeval (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid)
     (k : ℕ) (G : PowerSeries R) :
@@ -303,23 +272,6 @@ private theorem positiveEvalTrunc_eq_aeval (hβ : β.IsAlt) (n : L) (hn : n ∈ 
   rw [positiveEvalTrunc, Polynomial.aeval_def, PowerSeries.eval₂_trunc_eq_sum_range]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Algebra.smul_def, positiveMonomial_pow hβ]
-
-private theorem aeval_eq_of_coeff_le {B : Type*} [Ring B] [Algebra R B]
-    {y : B} {k : ℕ} (hy : y ^ (k + 1) = 0) {p q : Polynomial R}
-    (hpq : ∀ j ≤ k, p.coeff j = q.coeff j) :
-    Polynomial.aeval y p = Polynomial.aeval y q := by
-  let N := max (p.natDegree + 1) (max (q.natDegree + 1) (k + 1))
-  have hp : Polynomial.aeval y p = ∑ j ∈ Finset.range N, p.coeff j • y ^ j :=
-    Polynomial.aeval_eq_sum_range' (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)) y
-  have hq : Polynomial.aeval y q = ∑ j ∈ Finset.range N, q.coeff j • y ^ j :=
-    Polynomial.aeval_eq_sum_range'
-      (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_trans (le_max_left _ _) (le_max_right _ _))) y
-  rw [hp, hq]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hj : j ≤ k
-  · rw [hpq j hj]
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (show k + 1 ≤ j by omega)
-    rw [pow_add, hy, zero_mul, smul_zero, smul_zero]
 
 private noncomputable def evalQuotient (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid)
     (hn0 : n ≠ 0) (k : ℕ) :
@@ -331,25 +283,27 @@ private noncomputable def evalQuotient (hβ : β.IsAlt) (n : L) (hn : n ∈ d.mo
     simp only [positiveEvalTrunc_eq_aeval d u β hβ, ← Ideal.Quotient.mkₐ_eq_mk R]
     let m := Ideal.Quotient.mkₐ R ((positiveFiltration d u β).ideal (k + 1))
       (positiveMonomial d u β n hn)
-    have hmul (p q : Polynomial R) : Polynomial.aeval m (p * q) =
-        Polynomial.aeval m p * Polynomial.aeval m q := (Polynomial.aeval m).map_mul' p q
-    rw [← Polynomial.aeval_algHom_apply, ← Polynomial.aeval_algHom_apply,
-      ← Polynomial.aeval_algHom_apply, ← hmul]
-    refine aeval_eq_of_coeff_le (k := k) ?_ fun j hj ↦ ?_
-    · rw [← map_pow, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
+    have hm : m ^ (k + 1) = 0 := by
+      rw [← map_pow, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
         positiveMonomial_pow hβ]
-      apply (positiveMonomial_mem_positiveFiltration_ideal_iff (k + 1) _).mpr
-      left
-      rw [map_nsmul, nsmul_eq_mul]
-      have hpos : 0 < d.degree n := d.degree_pos hn hn0
-      nlinarith
-    · rw [PowerSeries.coeff_trunc, ite_eq_left_iff.mpr fun h ↦ (h (Nat.lt_succ_of_le hj)).elim,
-        PowerSeries.coeff_mul, Polynomial.coeff_mul]
+      exact (positiveMonomial_mem_positiveFiltration_ideal_iff (k + 1) _).mpr
+        (Or.inl (d.le_degree_nsmul hn hn0 (k + 1)))
+    -- The two truncations agree below degree `k + 1`, so their difference is a multiple of
+    -- `X ^ (k + 1)`, which evaluates to zero at `m`.
+    obtain ⟨r, hr⟩ : Polynomial.X ^ (k + 1) ∣
+        (G * H).trunc (k + 1) - G.trunc (k + 1) * H.trunc (k + 1) := by
+      refine Polynomial.X_pow_dvd_iff.mpr fun j hj ↦ ?_
+      rw [Polynomial.coeff_sub, PowerSeries.coeff_trunc,
+        ite_eq_left_iff.mpr fun h ↦ (h hj).elim, PowerSeries.coeff_mul,
+        Polynomial.coeff_mul, sub_eq_zero]
       refine Finset.sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
       have hab' : a + b = j := Finset.mem_antidiagonal.mp hab
       rw [PowerSeries.coeff_trunc, PowerSeries.coeff_trunc,
         ite_eq_left_iff.mpr fun h ↦ (h (by omega)).elim,
         ite_eq_left_iff.mpr fun h ↦ (h (by omega)).elim]
+    rw [← Polynomial.aeval_algHom_apply, ← Polynomial.aeval_algHom_apply,
+      ← Polynomial.aeval_algHom_apply, ← map_mul, ← sub_eq_zero, ← map_sub, hr, map_mul, map_pow,
+      Polynomial.aeval_X, hm, zero_mul]
   map_zero' := by
     rw [positiveEvalTrunc_eq_aeval d u β hβ, map_zero, map_zero, map_zero]
   map_add' G H := by
@@ -377,11 +331,8 @@ private theorem factor_evalQuotient (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoi
         (Nat.add_le_add_right hkl 1))).comp (evalQuotient d u β hβ n hn hn0 l) =
       evalQuotient d u β hβ n hn hn0 k := by
   ext G
-  change Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
-      (positiveEvalTrunc d u β n hn l G) =
-    Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
-      (positiveEvalTrunc d u β n hn k G)
-  rw [Ideal.Quotient.eq, positiveEvalTrunc, positiveEvalTrunc]
+  rw [AlgHom.comp_apply, evalQuotient_apply, evalQuotient_apply, Ideal.Quotient.factorₐ_apply_mk,
+    Ideal.Quotient.eq, positiveEvalTrunc, positiveEvalTrunc]
   have hsub : ∑ j ∈ Finset.range (l + 1),
         PowerSeries.coeff j G • positiveMonomial d u β (j • n) (d.monoid.nsmul_mem hn j) -
       ∑ j ∈ Finset.range (k + 1),
@@ -391,10 +342,7 @@ private theorem factor_evalQuotient (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoi
     rw [← Finset.sum_range_add_sum_Ico _ (Nat.add_le_add_right hkl 1), add_sub_cancel_left]
   rw [hsub]
   refine Ideal.sum_mem _ fun j hj ↦ smul_positiveMonomial_mem_positiveFiltration_ideal _ _ ?_
-  rw [map_nsmul, nsmul_eq_mul]
-  have hj1 : ((k + 1 : ℕ) : ℤ) ≤ j := Int.ofNat_le.mpr (Finset.mem_Ico.mp hj).1
-  have hpos : 0 < d.degree n := d.degree_pos hn hn0
-  nlinarith
+  exact (Int.ofNat_le.mpr (Finset.mem_Ico.mp hj).1).trans (d.le_degree_nsmul hn hn0 j)
 
 /-- Evaluate a power series continuously at `z^n` in the completed positive subalgebra. -/
 noncomputable def evalCompletion (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
@@ -430,12 +378,14 @@ theorem evalCompletion_X (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid) (hn0 : n
   | succ k =>
     rw [positiveEvalTrunc_eq_aeval d u β hβ, PowerSeries.trunc_X, Polynomial.aeval_X]
 
+/-- For `G ∈ 1 + T R⟦T⟧`, `G(z^n) * G(z^n)⁻¹ = 1` in the completed positive subalgebra. -/
 theorem evalCompletion_mul_invOfUnit (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
     {G : PowerSeries R} (hG : PowerSeries.constantCoeff G = 1) :
     evalCompletion d u β hβ n hn hn0 G *
         evalCompletion d u β hβ n hn hn0 (G.invOfUnit 1) = 1 := by
   rw [← map_mul, PowerSeries.mul_invOfUnit G 1 hG, map_one]
 
+/-- For `G ∈ 1 + T R⟦T⟧`, `G(z^n)⁻¹ * G(z^n) = 1` in the completed positive subalgebra. -/
 theorem invOfUnit_mul_evalCompletion (hβ : β.IsAlt) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
     {G : PowerSeries R} (hG : PowerSeries.constantCoeff G = 1) :
     evalCompletion d u β hβ n hn hn0 (G.invOfUnit 1) *
@@ -493,27 +443,24 @@ variable {R L : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup L]
 
 open scoped TauCeti.QuantumTorus
 
-/-- The degree-`≤ k` truncation of the strictly positive Lie series for `Lseries`. -/
+/-- The degree-`≤ k` truncation `∑_{1 ≤ j ≤ k} coeff j Lseries • z^{j n}` of `Lseries`
+evaluated at `z^n`, as an element of the strictly positive Lie algebra. The constant coefficient
+of `Lseries` is discarded. -/
 noncomputable def rayLieTrunc (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (k : ℕ)
-    (Lseries : PowerSeries R) : strictlyPositiveLieSubalgebra d u β :=
+    (Lseries : PowerSeries R) : strictlyPositiveSubmodule d u β :=
   ∑ j ∈ (Finset.Icc 1 k).attach,
     PowerSeries.coeff j.val Lseries •
       positiveLieMonomial d u β (j.val • n) (d.monoid.nsmul_mem hn j.val)
-        (fun h ↦ by
-          have hj : 0 < j.val := (Finset.mem_Icc.mp j.property).1
-          have := congrArg d.degree h
-          simp only [map_nsmul, nsmul_eq_mul, map_zero] at this
-          have := d.degree_pos hn hn0
-          nlinarith)
+        (d.nsmul_ne_zero hn hn0 (Finset.mem_Icc.mp j.property).1)
 
 omit [Algebra ℚ R] in
+/-- When `Lseries` has zero constant coefficient, `rayLieTrunc` is the truncated evaluation
+`positiveEvalTrunc` of `Lseries` at `z^n`. -/
 theorem val_rayLieTrunc {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (k : ℕ)
     {Lseries : PowerSeries R} (hL : PowerSeries.constantCoeff Lseries = 0) :
     (rayLieTrunc d u β n hn hn0 k Lseries).val = positiveEvalTrunc d u β n hn k Lseries := by
-  rw [rayLieTrunc, positiveEvalTrunc]
-  change (strictlyPositiveLieSubalgebra d u β).subtype _ = _
-  rw [map_sum (strictlyPositiveLieSubalgebra d u β).subtype]
-  simp only [map_smul, Submodule.coe_subtype, val_positiveLieMonomial]
+  rw [rayLieTrunc, positiveEvalTrunc, Submodule.coe_sum]
+  simp only [Submodule.coe_smul, val_positiveLieMonomial]
   rw [Finset.sum_attach (f := fun j ↦ PowerSeries.coeff j Lseries •
     positiveMonomial d u β (j • n) (d.monoid.nsmul_mem hn j))]
   have hr : Finset.range (k + 1) = insert 0 (Finset.Icc 1 k) := by
@@ -532,24 +479,16 @@ private theorem rayLieTrunc_sub_mem_degreeIdeal [DecidableEq L] {n : L} (hn : n 
         positiveLieMonomial d u β (j • n) (d.monoid.nsmul_mem hn j) hj0 ∈
       d.degreeSubmodule (fun m ↦ (strictlyPositiveGrading d u β m).restrictScalars ℚ) k := by
     intro j hj hj0
-    have hjk : (k : ℤ) < d.degree (j • n) := by
-      have hj1 : ((k + 1 : ℕ) : ℤ) ≤ j := Int.ofNat_le.mpr (Finset.mem_Ioc.mp hj).1
-      rw [map_nsmul, nsmul_eq_mul]
-      have hpos : 0 < d.degree n := d.degree_pos hn hn0
-      push_cast at hj1
-      nlinarith
+    have hjk : (k : ℤ) < d.degree (j • n) :=
+      (Int.ofNat_lt.mpr (Finset.mem_Ioc.mp hj).1).trans_le (d.le_degree_nsmul hn hn0 j)
     refine PositiveDegrees.le_degreeSubmodule _ _ hjk ?_
     rw [Submodule.restrictScalars_mem]
     refine Submodule.smul_mem _ _ (positiveLieMonomial_mem_strictlyPositiveGrading
       (d.monoid.nsmul_mem hn j) hj0)
   have hval : (rayLieTrunc d u β n hn hn0 l Lseries - rayLieTrunc d u β n hn hn0 k Lseries) ∈
       d.degreeSubmodule (fun m ↦ (strictlyPositiveGrading d u β m).restrictScalars ℚ) k := by
-    have hinj : ∀ j ∈ Finset.Ioc k l, j • n ≠ 0 := fun j hj h ↦ by
-      have hj0 : 0 < j := by have := (Finset.mem_Ioc.mp hj).1; omega
-      have hd := congrArg d.degree h
-      simp only [map_nsmul, nsmul_eq_mul, map_zero] at hd
-      have hpos := d.degree_pos hn hn0
-      nlinarith
+    have hinj : ∀ j ∈ Finset.Ioc k l, j • n ≠ 0 := fun j hj ↦
+      d.nsmul_ne_zero hn hn0 (Nat.zero_lt_of_lt (Finset.mem_Ioc.mp hj).1)
     have hsub : rayLieTrunc d u β n hn hn0 l Lseries - rayLieTrunc d u β n hn hn0 k Lseries =
         ∑ j ∈ (Finset.Ioc k l).attach, PowerSeries.coeff j.val Lseries •
           positiveLieMonomial d u β (j.val • n) (d.monoid.nsmul_mem hn j.val)
@@ -557,11 +496,9 @@ private theorem rayLieTrunc_sub_mem_degreeIdeal [DecidableEq L] {n : L} (hn : n 
       apply Subtype.ext
       let f (j : ℕ) := PowerSeries.coeff j Lseries •
         positiveMonomial d u β (j • n) (d.monoid.nsmul_mem hn j)
-      change (strictlyPositiveLieSubalgebra d u β).subtype
-          (rayLieTrunc d u β n hn hn0 l Lseries - rayLieTrunc d u β n hn hn0 k Lseries) =
-        (strictlyPositiveLieSubalgebra d u β).subtype _
-      rw [map_sub, rayLieTrunc, rayLieTrunc, map_sum, map_sum, map_sum]
-      simp only [map_smul, Submodule.coe_subtype, val_positiveLieMonomial]
+      rw [Submodule.coe_sub, rayLieTrunc, rayLieTrunc, Submodule.coe_sum, Submodule.coe_sum,
+        Submodule.coe_sum]
+      simp only [Submodule.coe_smul, val_positiveLieMonomial]
       rw [Finset.sum_attach (f := f), Finset.sum_attach (f := f), Finset.sum_attach (f := f)]
       have hsplit : Finset.Icc 1 l = Finset.Icc 1 k ∪ Finset.Ioc k l := by
         ext j; simp only [Finset.mem_Icc, Finset.mem_union, Finset.mem_Ioc]; omega
@@ -569,8 +506,7 @@ private theorem rayLieTrunc_sub_mem_degreeIdeal [DecidableEq L] {n : L} (hn : n 
         add_sub_cancel_left]
     rw [hsub]
     exact Submodule.sum_mem _ fun j _ ↦ hmem j.val j.property (hinj j.val j.property)
-  change _ ∈ (d.degreeIdeal _ k).toSubmodule
-  rw [PositiveDegrees.degreeIdeal_toSubmodule]
+  rw [← LieSubmodule.mem_toSubmodule, PositiveDegrees.degreeIdeal_toSubmodule]
   exact hval
 
 /-- The coherent completed BCH group element corresponding to a power series `Lseries` evaluated at
@@ -580,6 +516,7 @@ noncomputable def rayBCHElement [DecidableEq L] (n : L) (hn : n ∈ d.monoid) (h
     d.completedBCHGroup (fun m ↦ (strictlyPositiveGrading d u β m).restrictScalars ℚ) :=
   ⟨fun k ↦ BCHGroup.exp (Submodule.Quotient.mk (rayLieTrunc d u β n hn hn0 k Lseries)),
     (TauCeti.mem_completedGroup_iff _ _).mpr fun k l hkl ↦ by
+      -- The tower map of `d.bchTower` is `BCHGroup.truncationMap` by definition.
       change BCHGroup.truncationMap d _ hkl
           (BCHGroup.exp (Submodule.Quotient.mk (rayLieTrunc d u β n hn hn0 l Lseries))) =
         BCHGroup.exp (Submodule.Quotient.mk (rayLieTrunc d u β n hn hn0 k Lseries))
@@ -589,20 +526,14 @@ noncomputable def rayBCHElement [DecidableEq L] (n : L) (hn : n ∈ d.monoid) (h
       rw [← sub_eq_zero, ← Submodule.Quotient.mk_sub, Submodule.Quotient.mk_eq_zero]
       exact rayLieTrunc_sub_mem_degreeIdeal d u β hn hn0 hkl Lseries⟩
 
-omit [Algebra ℚ R] in
-private theorem rayLieTrunc_mem_ideal_one {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (k : ℕ)
-    (Lseries : PowerSeries R) :
-    (rayLieTrunc d u β n hn hn0 k Lseries).val ∈ (positiveFiltration d u β).ideal 1 := by
-  rw [rayLieTrunc]
-  change (strictlyPositiveLieSubalgebra d u β).subtype _ ∈ _
-  rw [map_sum]
-  refine Ideal.sum_mem _ fun j _ ↦ ?_
-  rw [map_smul, Submodule.coe_subtype, val_positiveLieMonomial]
-  refine smul_positiveMonomial_mem_positiveFiltration_ideal _ _ ?_
-  have hj1 : ((1 : ℕ) : ℤ) ≤ j.val := Int.ofNat_le.mpr (Finset.mem_Icc.mp j.property).1
-  rw [map_nsmul, nsmul_eq_mul]
-  have hpos : 0 < d.degree n := d.degree_pos hn hn0
-  nlinarith
+/-- At order `k`, `rayBCHElement` is the BCH exponential of the class of `rayLieTrunc` at order
+`k`. -/
+@[simp]
+theorem projection_rayBCHElement [DecidableEq L] (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
+    (Lseries : PowerSeries R) (k : ℕ) :
+    CompletedGroup.projection k (rayBCHElement d u β n hn hn0 Lseries) =
+      BCHGroup.exp (Submodule.Quotient.mk (rayLieTrunc d u β n hn hn0 k Lseries)) :=
+  (CompletedGroup.projection_apply k _).trans rfl
 
 omit [Algebra ℚ R] in
 private theorem evalQuotient_subst (hβ : β.IsAlt) {n : L}
@@ -612,10 +543,9 @@ private theorem evalQuotient_subst (hβ : β.IsAlt) {n : L}
       Polynomial.aeval (evalQuotient d u β hβ n hn hn0 k Lseries) (f.trunc (k + 1)) := by
   have hsub : PowerSeries.HasSubst Lseries := PowerSeries.HasSubst.of_constantCoeff_zero' hL
   have hpow : (evalQuotient d u β hβ n hn hn0 k Lseries) ^ (k + 1) = 0 := by
-    rw [evalQuotient_apply, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_pow,
-      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, ← val_rayLieTrunc d u β hn hn0 k hL]
-    exact (positiveFiltration d u β).ideal_one_pow_le (k + 1)
-      (Ideal.pow_mem_pow (rayLieTrunc_mem_ideal_one d u β hn hn0 k Lseries) (k + 1))
+    rw [evalQuotient_apply, ← val_rayLieTrunc d u β hn hn0 k hL]
+    exact (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one
+      (val_mem_positiveFiltration_ideal_one _) (k + 1)
   conv_lhs => rw [PowerSeries.eq_shift_mul_X_pow_add_trunc (k + 1) f]
   rw [PowerSeries.subst_add hsub, PowerSeries.subst_mul hsub, PowerSeries.subst_pow hsub,
     PowerSeries.subst_X hsub, PowerSeries.subst_coe hsub, map_add, map_mul, map_pow, hpow,
@@ -638,12 +568,9 @@ private theorem projection_evalCompletion_eq_exp_rayLieTrunc (hβ : β.IsAlt)
     rw [PowerSeries.logOf_eq, ← PowerSeries.subst_comp_subst_apply PowerSeries.HasSubst.log hsub,
       PowerSeries.subst_exp_log, PowerSeries.subst_add hsub, hone, PowerSeries.subst_X hsub,
       add_sub_cancel]
-  have hy_pow : (Ideal.Quotient.mk ((positiveFiltration d u β).ideal (k + 1))
-      (rayLieTrunc d u β n hn hn0 k (PowerSeries.logOf G)).val) ^ (k + 1) = 0 := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_pow, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact (positiveFiltration d u β).ideal_one_pow_le (k + 1)
-      (Ideal.pow_mem_pow (rayLieTrunc_mem_ideal_one d u β hn hn0 k _) (k + 1))
+  have hy_pow := (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one
+    (val_mem_positiveFiltration_ideal_one (rayLieTrunc d u β n hn hn0 k (PowerSeries.logOf G)))
+    (k + 1)
   conv_lhs => rw [← hexp]
   rw [projection_evalCompletion, ← evalQuotient_apply d u β hβ n hn hn0,
     evalQuotient_subst d u β hβ hn hn0 k hlog, IsNilpotent.exp_eq_sum hy_pow,
@@ -669,9 +596,7 @@ theorem completedConjugationAction_rayBCHElement_eq [DecidableEq L] (hβ : β.Is
         (rayBCHElement d u β n hn hn0 (PowerSeries.logOf G)) =
       CompletedGroup.projection k (d.expToCompletion _
         (rayLieTrunc d u β n hn hn0 k (PowerSeries.logOf G))) := by
-    rw [PositiveDegrees.projection_expToCompletion, LieIdeal.mkQ_apply,
-      CompletedGroup.projection_apply]
-    rfl
+    rw [projection_rayBCHElement, PositiveDegrees.projection_expToCompletion, LieIdeal.mkQ_apply]
   have hproj := fun x y ↦ ((positiveFiltration d u β).projection k).map_mul x y
   rw [projection_completedConjugationAction, hproj_g,
     ← projection_completedConjugationAction,
@@ -683,22 +608,12 @@ theorem completedConjugationAction_rayBCHElement_eq [DecidableEq L] (hβ : β.Is
       (positiveFiltration d u β).projection k
         (evalCompletion d u β hβ n hn hn0 (G.invOfUnit 1)) = 1 := by
     rw [← hproj, evalCompletion_mul_invOfUnit d u β hβ n hn hn0 hG, map_one]
-  have hmul2 : IsNilpotent.exp (-y) * IsNilpotent.exp y = 1 := by
-    refine IsNilpotent.exp_neg_mul_exp_self ⟨k + 1, ?_⟩
-    dsimp only [y]
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_pow, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact (positiveFiltration d u β).ideal_one_pow_le (k + 1)
-      (Ideal.pow_mem_pow (rayLieTrunc_mem_ideal_one d u β hn hn0 k _) (k + 1))
+  have hmul2 : IsNilpotent.exp (-y) * IsNilpotent.exp y = 1 :=
+    IsNilpotent.exp_neg_mul_exp_self ⟨k + 1,
+      (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one
+        (val_mem_positiveFiltration_ideal_one _) (k + 1)⟩
   rw [projection_evalCompletion_eq_exp_rayLieTrunc d u β hβ hn hn0 k hG] at hmul1
-  have hneg : (positiveFiltration d u β).projection k
-      (evalCompletion d u β hβ n hn hn0 (G.invOfUnit 1)) = IsNilpotent.exp (-y) := by
-    calc (positiveFiltration d u β).projection k (evalCompletion d u β hβ n hn hn0 (G.invOfUnit 1))
-        = 1 * _ := (one_mul _).symm
-      _ = IsNilpotent.exp (-y) := by
-          dsimp only [y] at hmul2 ⊢
-          rw [← hmul2, mul_assoc, hmul1, mul_one]
-  rw [hneg]
+  rw [← left_inv_eq_right_inv hmul2 hmul1]
 
 /-- On a positive monomial `z^p`, `completedConjugationAction` of `rayBCHElement` multiplies on the
 right by `quantumRayMultiplier u (β n p) G` evaluated at `z^n`. -/
@@ -752,11 +667,6 @@ private theorem zpow_sq_sub_one_eq (u : Rˣ) (n : ℕ) :
   have h2 : (u ^ ((n + 1 : ℕ) : ℤ)) * (u ^ (-((n + 1 : ℕ) : ℤ))) = 1 := by
     rw [← zpow_add, add_neg_cancel, zpow_zero]
   rw [mul_sub, ← Units.val_mul, ← Units.val_mul, h2, ← Units.val_pow_eq_pow_val, h1, Units.val_one]
-
-private theorem rescale_C (a c : R) :
-    PowerSeries.rescale a (PowerSeries.C c) = PowerSeries.C c := by
-  ext n
-  cases n <;> simp [PowerSeries.coeff_rescale]
 
 /-- The quantum dilogarithm satisfies the `q²`-difference equation
 `Ψ_q(q² T) = (1 + q T) Ψ_q(T)`. -/
@@ -840,7 +750,7 @@ theorem quantumRayMultiplier_quantumDilog_nat (u : Rˣ)
     have hshift : PowerSeries.rescale ((u ^ (2 * (r : ℤ)) : Rˣ) : R)
         (1 + PowerSeries.C (u : R) * PowerSeries.X) =
         1 + PowerSeries.C ((u ^ ((2 * r + 1 : ℕ) : ℤ) : Rˣ) : R) * PowerSeries.X := by
-      rw [map_add, map_one, map_mul, rescale_C, PowerSeries.rescale_X, ← mul_assoc,
+      rw [map_add, map_one, map_mul, PowerSeries.rescale_C, PowerSeries.rescale_X, ← mul_assoc,
         ← map_mul, ← Units.val_mul, ← zpow_one_add]
       congr 5; push_cast; ring
     rw [hmul_u, PowerSeries.rescale_mul, RingHom.comp_apply, rescale_sq_quantumDilog u hq,
@@ -870,7 +780,7 @@ theorem quantumRayMultiplier_quantumDilog_neg_nat (u : Rˣ)
     have hshift : PowerSeries.rescale ((u ^ (2 * (-((r + 1 : ℕ) : ℤ)) : ℤ) : Rˣ) : R)
         (1 + PowerSeries.C (u : R) * PowerSeries.X) =
         1 + PowerSeries.C ((u ^ (-((2 * r + 1 : ℕ) : ℤ)) : Rˣ) : R) * PowerSeries.X := by
-      rw [map_add, map_one, map_mul, rescale_C, PowerSeries.rescale_X, ← mul_assoc,
+      rw [map_add, map_one, map_mul, PowerSeries.rescale_C, PowerSeries.rescale_X, ← mul_assoc,
         ← map_mul, ← Units.val_mul, ← zpow_one_add]
       congr 5
     let f : PowerSeries R :=
@@ -888,42 +798,18 @@ theorem quantumRayMultiplier_quantumDilog_neg_nat (u : Rˣ)
 
 end QuantumDilog
 
-section RatFuncUnit
-
-/-- In `ℚ(q)`, `q^j - q^{-j}` is a unit for every `j > 0`. -/
-theorem isUnit_ratFunc_q_pow_sub_inv (j : ℕ) (hj : 0 < j) :
-    let q : (RatFunc ℚ)ˣ := Units.mk0 RatFunc.X RatFunc.X_ne_zero
-    IsUnit (((q ^ (j : ℤ) : (RatFunc ℚ)ˣ) : RatFunc ℚ) -
-      ((q ^ (-(j : ℤ)) : (RatFunc ℚ)ˣ) : RatFunc ℚ)) := by
-  intro q
-  refine isUnit_iff_ne_zero.mpr fun h0 ↦ ?_
-  have h1 : (q ^ (2 * (j : ℤ)) : (RatFunc ℚ)ˣ) = 1 := by
-    have hsub := sub_eq_zero.mp h0
-    have hmul := congrArg (· * (q : RatFunc ℚ) ^ (j : ℤ)) hsub
-    rw [Units.val_zpow_eq_zpow_val, Units.val_zpow_eq_zpow_val, ← zpow_add₀ q.ne_zero,
-      ← zpow_add₀ q.ne_zero, neg_add_cancel, zpow_zero, ← two_mul] at hmul
-    exact Units.ext (by rw [Units.val_zpow_eq_zpow_val, Units.val_one]; exact hmul)
-  have hpx : (RatFunc.X : RatFunc ℚ) ^ (2 * j) = 1 := by
-    have hval := congrArg Units.val h1
-    rw [Units.val_zpow_eq_zpow_val, Units.val_one,
-      show (2 * (j : ℤ)) = ((2 * j : ℕ) : ℤ) by push_cast; rfl, zpow_natCast] at hval
-    exact hval
-  have hpoly : algebraMap (Polynomial ℚ) (RatFunc ℚ) (Polynomial.X ^ (2 * j)) =
-      algebraMap (Polynomial ℚ) (RatFunc ℚ) 1 := by
-    simpa [map_pow, RatFunc.algebraMap_X] using hpx
-  have hp : Polynomial.X ^ (2 * j) = (1 : Polynomial ℚ) :=
-    RatFunc.algebraMap_injective ℚ hpoly
-  have hdeg := congrArg Polynomial.natDegree hp
-  simp only [Polynomial.natDegree_X_pow, Polynomial.natDegree_one] at hdeg
-  omega
-
-end RatFuncUnit
-
 end TauCeti.QuantumTorus
 
 section Checks
 
 open TauCeti TauCeti.QuantumTorus
+
+/-- In `ℚ(q)`, `q^j - q^{-j}` is a unit for every `j > 0`. -/
+private theorem isUnit_ratFunc_q_pow_sub_inv (j : ℕ) (hj : 0 < j) :
+    IsUnit (((Units.mk0 RatFunc.X RatFunc.X_ne_zero ^ (j : ℤ) : (RatFunc ℚ)ˣ) : RatFunc ℚ) -
+      ((Units.mk0 RatFunc.X RatFunc.X_ne_zero ^ (-(j : ℤ)) : (RatFunc ℚ)ˣ) : RatFunc ℚ)) := by
+  simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
+    TauCeti.RatFunc.isUnit_X_zpow_sub_X_zpow_neg (K := ℚ) hj
 
 -- Over `ℚ(q)`, with `β n p = 1` and `G = Ψ_q`, conjugation of `z^p` has coefficients
 -- `1` at `z^p`, `1` at `z^{p+n}`, and `0` at `z^{p+jn}` for `j ≥ 2`, so `θ(z^p) = z^p + z^{p+n}`;

@@ -294,4 +294,11 @@ theorem isNilpotent_projection {x : F.completion}
     (hx : x ∈ F.completionIdeal 1) (k : ℕ) : IsNilpotent (F.projection k x) :=
   ⟨k + 1, F.projection_pow_eq_zero hx k⟩
 
+/-- In the quotient by the order-`k` ideal, an element of filtration order at least one has
+vanishing `k`-th power. -/
+theorem mk_pow_eq_zero_of_mem_ideal_one {x : A} (hx : x ∈ F.ideal 1) (k : ℕ) :
+    Ideal.Quotient.mk (F.ideal k) x ^ k = 0 := by
+  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+  exact F.ideal_one_pow_le k (Ideal.pow_mem_pow hx k)
+
 end TauCeti.AlgFiltration

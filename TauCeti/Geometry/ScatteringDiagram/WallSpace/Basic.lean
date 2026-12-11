@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Basic
 public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Lie.CharacterBracket
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
 /-!
 # Homogeneous directed wall spaces
@@ -21,6 +22,12 @@ is annihilated by both normals.
 
 Pulling normals back along an additive homomorphism of tangent monoids relabels the
 tangent directions of a wall space (`DirectedWallSpaces.mapTangent`).
+
+For an integral bilinear form `β` and a degree `n`, the contracted normal `v ↦ β v n` is
+`LinearMap.BilinForm.normalOf β n`. An integral normal is eligible at `n`
+(`LinearMap.BilinForm.IsEligibleNormal`) when it is nonzero and rationally proportional to
+`normalOf β n`; for an alternating form, eligibility is preserved by the contracted bracket
+normal (`LinearMap.BilinForm.IsEligibleNormal.bracketCharacter`).
 
 The degree and tangent monoids are independent. No lattice basis, coefficient
 characteristic or positivity assumption is needed for these algebraic identities.
@@ -234,3 +241,153 @@ end Tangent
 end DirectedWallSpaces
 
 end TauCeti
+
+namespace LinearMap.BilinForm
+
+variable {L : Type*} [AddCommGroup L]
+
+private theorem eq_zero_of_zsmul_eq_zero {m : L →+ ℤ} {a : ℤ} (ha : a ≠ 0) (h : a • m = 0) :
+    m = 0 := by
+  ext v
+  have hv : a * m v = 0 := by simpa using congrArg (fun f : L →+ ℤ ↦ f v) h
+  exact (Int.mul_eq_zero.mp hv).resolve_left ha
+
+/-- The integral linear functional `v ↦ β v n` paired with a degree `n : L` by a bilinear form
+`β`. For an alternating form it annihilates `n`. -/
+def normalOf (β : LinearMap.BilinForm ℤ L) (n : L) : L →+ ℤ :=
+  (β.flip n).toAddMonoidHom
+
+@[simp]
+theorem normalOf_apply (β : LinearMap.BilinForm ℤ L) (n v : L) :
+    β.normalOf n v = β v n :=
+  (rfl)
+
+@[simp]
+theorem normalOf_add (β : LinearMap.BilinForm ℤ L) (n n' : L) :
+    β.normalOf (n + n') = β.normalOf n + β.normalOf n' := by
+  ext v
+  simp
+
+/-- For an alternating form, `normalOf β n` annihilates `n`. -/
+theorem normalOf_self_eq_zero {β : LinearMap.BilinForm ℤ L} (hβ : β.IsAlt) (n : L) :
+    β.normalOf n n = 0 :=
+  hβ n
+
+/-- An integral normal `m : L →+ ℤ` is eligible at degree `n` for `β` when `m ≠ 0` and `m` is
+rationally proportional over `ℤ` to `normalOf β n`. -/
+def IsEligibleNormal (β : LinearMap.BilinForm ℤ L) (n : L) (m : L →+ ℤ) : Prop :=
+  m ≠ 0 ∧ ∃ a b : ℤ, a ≠ 0 ∧ b ≠ 0 ∧ a • m = b • β.normalOf n
+
+/-- An eligible normal is nonzero. -/
+theorem IsEligibleNormal.ne_zero {β : LinearMap.BilinForm ℤ L} {n : L} {m : L →+ ℤ}
+    (hm : β.IsEligibleNormal n m) : m ≠ 0 :=
+  hm.1
+
+/-- If some normal is eligible at `n`, then `normalOf β n` is nonzero. -/
+theorem IsEligibleNormal.normalOf_ne_zero {β : LinearMap.BilinForm ℤ L} {n : L} {m : L →+ ℤ}
+    (hm : β.IsEligibleNormal n m) : β.normalOf n ≠ 0 := by
+  intro h0
+  obtain ⟨a, b, ha, -, hab⟩ := hm.2
+  rw [h0, smul_zero] at hab
+  exact hm.1 (eq_zero_of_zsmul_eq_zero ha hab)
+
+/-- `normalOf β n` is eligible at `n` whenever it is nonzero. -/
+theorem IsEligibleNormal.of_normalOf {β : LinearMap.BilinForm ℤ L} {n : L}
+    (hn : β.normalOf n ≠ 0) :
+    β.IsEligibleNormal n (β.normalOf n) :=
+  ⟨hn, 1, 1, one_ne_zero, one_ne_zero, rfl⟩
+
+/-- Eligibility is unchanged by a nonzero integral rescaling of the normal. -/
+@[simp]
+theorem isEligibleNormal_zsmul_iff {β : LinearMap.BilinForm ℤ L} {n : L} {m : L →+ ℤ}
+    {c : ℤ} (hc : c ≠ 0) :
+    β.IsEligibleNormal n (c • m) ↔ β.IsEligibleNormal n m := by
+  have hm0 : c • m ≠ 0 ↔ m ≠ 0 :=
+    not_congr ⟨eq_zero_of_zsmul_eq_zero hc, fun h ↦ by simp [h]⟩
+  refine ⟨fun ⟨hc0, a, b, ha, hb, hab⟩ ↦ ?_, fun ⟨hm, a, b, ha, hb, hab⟩ ↦ ?_⟩
+  · refine ⟨hm0.mp hc0, a * c, b, mul_ne_zero ha hc, hb, ?_⟩
+    rwa [mul_smul]
+  · refine ⟨hm0.mpr hm, a, c * b, ha, mul_ne_zero hc hb, ?_⟩
+    rw [smul_comm, hab, mul_smul]
+
+/-- An integral normal is eligible at `n` if and only if it is nonzero and has the same kernel as
+`normalOf β n`. -/
+theorem isEligibleNormal_iff_ker_eq {β : LinearMap.BilinForm ℤ L} {n : L} {m : L →+ ℤ} :
+    β.IsEligibleNormal n m ↔ m ≠ 0 ∧ m.ker = (β.normalOf n).ker := by
+  constructor
+  · rintro ⟨hm0, a, b, ha, hb, hab⟩
+    refine ⟨hm0, AddSubgroup.ext fun v ↦ ?_⟩
+    have hv : a * m v = b * β.normalOf n v := by
+      simpa using congrArg (fun f : L →+ ℤ ↦ f v) hab
+    simp only [AddMonoidHom.mem_ker, normalOf_apply]
+    constructor
+    · intro hmv
+      rw [hmv, mul_zero] at hv
+      exact (Int.mul_eq_zero.mp hv.symm).resolve_left hb
+    · intro hnv
+      simp only [normalOf_apply, hnv, mul_zero] at hv
+      exact (Int.mul_eq_zero.mp hv).resolve_left ha
+  · rintro ⟨hm0, hker⟩
+    obtain ⟨a, b, ha, hab⟩ := (β.normalOf n).exists_ne_zero_zsmul_eq_of_ker_le m hker.ge
+    refine ⟨hm0, a, b, ha, fun hb ↦ ?_, hab⟩
+    rw [hb, zero_smul] at hab
+    exact hm0 (eq_zero_of_zsmul_eq_zero ha hab)
+
+/-- An eligible normal at `n` vanishes exactly where `normalOf β n` does. -/
+theorem IsEligibleNormal.apply_eq_zero_iff {β : LinearMap.BilinForm ℤ L} {n : L} {m : L →+ ℤ}
+    (hm : β.IsEligibleNormal n m) (v : L) : m v = 0 ↔ β v n = 0 := by
+  rw [← AddMonoidHom.mem_ker, (isEligibleNormal_iff_ker_eq.mp hm).2, AddMonoidHom.mem_ker,
+    normalOf_apply]
+
+/-- For an alternating form, an eligible normal at `n` annihilates `n`. -/
+theorem IsEligibleNormal.apply_self_eq_zero {β : LinearMap.BilinForm ℤ L} (hβ : β.IsAlt)
+    {n : L} {m : L →+ ℤ} (hm : β.IsEligibleNormal n m) :
+    m n = 0 :=
+  (hm.apply_eq_zero_iff n).mpr (hβ n)
+
+/-- Eligible normals with nonvanishing form pairing contract via `bracketCharacter` to an eligible
+normal at the sum degree. -/
+theorem IsEligibleNormal.bracketCharacter {β : LinearMap.BilinForm ℤ L} (hβ : β.IsAlt)
+    {n n' : L} {m m' : L →+ ℤ}
+    (hm : β.IsEligibleNormal n m) (hm' : β.IsEligibleNormal n' m') (hnn' : β n n' ≠ 0) :
+    β.IsEligibleNormal (n + n') (TauCeti.bracketCharacter (AddMonoidHom.id L) n n' m m') := by
+  obtain ⟨a, b, ha, hb, hab⟩ := hm.2
+  obtain ⟨a', b', ha', hb', hab'⟩ := hm'.2
+  have hrel : (a * a') • TauCeti.bracketCharacter (AddMonoidHom.id L) n n' m m' =
+      (b * b' * β n' n) • β.normalOf (n + n') := by
+    ext v
+    have hmn' : a * m n' = b * β n' n := by
+      simpa using congrArg (fun f : L →+ ℤ ↦ f n') hab
+    have hm'n : a' * m' n = - (b' * β n' n) := by
+      have h0 : a' * m' n = b' * β n n' := by
+        simpa using congrArg (fun f : L →+ ℤ ↦ f n) hab'
+      rw [h0, ← hβ.neg_eq n' n]
+      ring
+    have hmv : a * m v = b * β v n := by
+      simpa using congrArg (fun f : L →+ ℤ ↦ f v) hab
+    have hm'v : a' * m' v = b' * β v n' := by
+      simpa using congrArg (fun f : L →+ ℤ ↦ f v) hab'
+    simp only [TauCeti.bracketCharacter_apply, AddMonoidHom.coe_id, id_eq,
+      AddMonoidHom.zsmul_apply, zsmul_eq_mul, normalOf_add, AddMonoidHom.add_apply,
+      normalOf_apply]
+    calc
+      a * a' * (m n' * m' v - m' n * m v)
+        = (a * m n') * (a' * m' v) - (a' * m' n) * (a * m v) := by ring
+      _ = (b * β n' n) * (b' * β v n') - (-(b' * β n' n)) * (b * β v n) := by
+            rw [hmn', hm'n, hmv, hm'v]
+      _ = b * b' * β n' n * (β v n + β v n') := by ring
+  have hnorm : β.normalOf (n + n') ≠ 0 := by
+    intro h0
+    have hn0 : β.normalOf (n + n') n = 0 := by simp [h0]
+    simp only [normalOf_add, AddMonoidHom.add_apply, normalOf_apply, hβ n, zero_add] at hn0
+    exact hnn' hn0
+  have hbc : b * b' * β n' n ≠ 0 := by
+    refine mul_ne_zero (mul_ne_zero hb hb') fun h0 ↦ hnn' ?_
+    rw [← hβ.neg_eq n' n, h0, neg_zero]
+  have hchar : TauCeti.bracketCharacter (AddMonoidHom.id L) n n' m m' ≠ 0 := by
+    intro h0
+    rw [h0, smul_zero] at hrel
+    exact hnorm (eq_zero_of_zsmul_eq_zero hbc hrel.symm)
+  exact ⟨hchar, a * a', b * b' * β n' n, mul_ne_zero ha ha', hbc, hrel⟩
+
+end LinearMap.BilinForm

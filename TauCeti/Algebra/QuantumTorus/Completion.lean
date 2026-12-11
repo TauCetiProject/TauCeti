@@ -27,7 +27,7 @@ completions (`TauCeti.QuantumTorus.mapCompletionLattice` and
 `TauCeti.QuantumTorus.mapCompletionRingHom`).
 
 The strictly positive elements form a graded `R`-Lie algebra under the associative commutator
-(`TauCeti.QuantumTorus.strictlyPositiveLieSubalgebra`), acting by filtration-raising derivations on
+(`TauCeti.QuantumTorus.strictlyPositiveSubmodule`), acting by filtration-raising derivations on
 the positive subalgebra. Over a commutative `ℚ`-algebra, this action integrates via
 `TauCeti.AlgFiltration.completedBCHAction` to an action of the completed BCH group on the
 completed positive subalgebra by `R`-algebra automorphisms
@@ -45,30 +45,6 @@ public section
 namespace TauCeti.QuantumTorus
 
 open scoped Pointwise
-
-section Support
-
-/-- The basis support of a product in `QuantumTorus` is contained in the sum of the factor
-supports. -/
-theorem support_basis_repr_mul_subset {R L : Type*} [CommSemiring R] [AddCommGroup L]
-    [DecidableEq L] {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L}
-    (f g : QuantumTorus R L u Λ) :
-    ((basis u Λ).repr (f * g)).support ⊆
-      ((basis u Λ).repr f).support + ((basis u Λ).repr g).support := by
-  intro c hc
-  have h1 : Multiplicative.ofAdd c ∈
-      ((TwistedMonoidAlgebra.basis R (Multiplicative L) (factorSet u Λ)).repr (f * g)).support := by
-    simpa only [Finsupp.mem_support_iff, ← basis_repr_apply] using hc
-  have h2 := TwistedMonoidAlgebra.support_repr_mul_subset f g h1
-  rw [Finset.mem_mul] at h2
-  obtain ⟨a, ha, b, hb, hab⟩ := h2
-  rw [Finset.mem_add]
-  refine ⟨a.toAdd, ?_, b.toAdd, ?_, ?_⟩
-  · simpa only [Finsupp.mem_support_iff, basis_repr_apply, ofAdd_toAdd] using ha
-  · simpa only [Finsupp.mem_support_iff, basis_repr_apply, ofAdd_toAdd] using hb
-  · exact congrArg Multiplicative.toAdd hab
-
-end Support
 
 section PositiveSubalgebra
 
@@ -145,12 +121,8 @@ private theorem sum_attach_positiveMonomial (x : positiveSubalgebra d u Λ) :
       ((basis u Λ).repr x.val) a.val • positiveMonomial d u Λ a.val (x.property a.val a.property) =
         x := by
   apply Subtype.ext
-  change (positiveSubalgebra d u Λ).val
-      (∑ a ∈ ((basis u Λ).repr x.val).support.attach,
-        ((basis u Λ).repr x.val) a.val •
-          positiveMonomial d u Λ a.val (x.property a.val a.property)) = x.val
-  rw [map_sum (positiveSubalgebra d u Λ).val]
-  simp only [map_smul, Subalgebra.coe_val, coe_positiveMonomial, ← basis_apply]
+  simp only [AddSubmonoidClass.coe_finsetSum, Subalgebra.coe_smul, coe_positiveMonomial,
+    ← basis_apply]
   rw [Finset.sum_attach (f := fun a ↦ ((basis u Λ).repr x.val) a • (basis u Λ) a)]
   have hlin := (basis u Λ).linearCombination_repr x.val
   rw [Finsupp.linearCombination_apply, Finsupp.sum] at hlin
@@ -343,6 +315,7 @@ theorem mapPositiveLattice_id :
   intro a ha
   simp
 
+/-- Restricted lattice maps compose functorially on the positive subalgebras. -/
 theorem mapPositiveLattice_comp (U : PositiveDegreeMap e f) (T : PositiveDegreeMap d e)
     (hΛ' : ∀ a b, Λ'' (U a) (U b) = Λ' a b) (hΛ : ∀ a b, Λ' (T a) (T b) = Λ a b) :
     (mapPositiveLattice u U hΛ').comp (mapPositiveLattice u T hΛ) =
@@ -360,7 +333,7 @@ theorem positiveFiltration_le_comap_mapPositiveLattice (T : PositiveDegreeMap d 
     (positiveFiltration d u Λ).ideal (T.modulus k + 1) ≤
       ((positiveFiltration e u Λ').ideal (k + 1)).comap (mapPositiveLattice u T hΛ).toRingHom := by
   intro ⟨x, hx⟩ hxmem
-  change (mapPositiveLattice u T hΛ) ⟨x, hx⟩ ∈ (positiveFiltration e u Λ').ideal (k + 1)
+  rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   rw [← sum_attach_positiveMonomial ⟨x, hx⟩, map_sum]
   refine Ideal.sum_mem _ fun a _ ↦ ?_
   rw [map_smul, mapPositiveLattice_positiveMonomial]
@@ -386,6 +359,8 @@ theorem mapCompletionLattice_toCompletion (T : PositiveDegreeMap d e)
       (positiveFiltration e u Λ').toCompletion (mapPositiveLattice u T hΛ x) :=
   AlgFiltration.mapCompletionₐ_toCompletion ..
 
+/-- At order `k`, the completed lattice map is the quotient map induced by `mapPositiveLattice`
+from order `T.modulus k` of the source. -/
 theorem projection_mapCompletionLattice (T : PositiveDegreeMap d e)
     (hΛ : ∀ a b, Λ' (T a) (T b) = Λ a b) (k : ℕ)
     (x : (positiveFiltration d u Λ).completion) :
@@ -412,6 +387,7 @@ theorem mapCompletionLattice_id :
   rw [← ha, hk, Ideal.quotientMap_mk]
   simp
 
+/-- Completed lattice maps compose functorially. -/
 theorem mapCompletionLattice_comp (U : PositiveDegreeMap e f) (T : PositiveDegreeMap d e)
     (hΛ' : ∀ a b, Λ'' (U a) (U b) = Λ' a b) (hΛ : ∀ a b, Λ' (T a) (T b) = Λ a b) :
     (mapCompletionLattice u U hΛ').comp (mapCompletionLattice u T hΛ) =
@@ -441,14 +417,8 @@ variable {u : Rˣ} {u' : Sˣ} {u'' : Tˣ} (Λ : LinearMap.BilinForm ℤ L)
 /-- A coefficient ring homomorphism preserves membership in the positive subalgebra. -/
 theorem mapRingHom_mem_positiveSubalgebra (φ : R →+* S) (hφ : φ (u : R) = u')
     {x : QuantumTorus R L u Λ} (hx : x ∈ positiveSubalgebra d u Λ) :
-    mapRingHom Λ φ hφ x ∈ positiveSubalgebra d u' Λ := by
-  intro a ha
-  apply hx a
-  by_contra hna
-  have h0 : (basis u Λ).repr x a = 0 := by simpa using hna
-  have h1 : (basis u' Λ).repr (mapRingHom Λ φ hφ x) a = 0 := by
-    rw [basis_repr_mapRingHom, h0, map_zero]
-  exact (Finsupp.mem_support_iff.mp ha) h1
+    mapRingHom Λ φ hφ x ∈ positiveSubalgebra d u' Λ :=
+  fun a ha ↦ hx a (support_basis_repr_mapRingHom_subset Λ φ hφ x ha)
 
 /-- Restrict a coefficient ring homomorphism to the positive subalgebras. -/
 noncomputable def mapPositiveRingHom (φ : R →+* S) (hφ : φ (u : R) = u') :
@@ -487,6 +457,7 @@ theorem mapPositiveRingHom_id :
       RingHom.id (positiveSubalgebra d u Λ) := by
   apply positiveSubalgebra_ringHom_ext <;> simp
 
+/-- Restricted coefficient maps compose functorially on the positive subalgebras. -/
 theorem mapPositiveRingHom_comp (ψ : S →+* T) (hψ : ψ (u' : S) = u'')
     (φ : R →+* S) (hφ : φ (u : R) = u') :
     (mapPositiveRingHom (d := d) Λ ψ hψ).comp (mapPositiveRingHom (d := d) Λ φ hφ) =
@@ -499,12 +470,7 @@ theorem positiveFiltration_le_comap_mapPositiveRingHom (φ : R →+* S) (hφ : �
     (positiveFiltration d u Λ).ideal k ≤
       ((positiveFiltration d u' Λ).ideal k).comap (mapPositiveRingHom Λ φ hφ) := by
   intro x hx a ha
-  apply hx a
-  by_contra hna
-  have h0 : (basis u Λ).repr x.val a = 0 := by simpa using hna
-  have h1 : (basis u' Λ).repr (mapPositiveRingHom Λ φ hφ x).val a = 0 := by
-    rw [coe_mapPositiveRingHom, basis_repr_mapRingHom, h0, map_zero]
-  exact (Finsupp.mem_support_iff.mp ha) h1
+  exact hx a (support_basis_repr_mapRingHom_subset Λ φ hφ x.val ha)
 
 /-- Extend a coefficient ring homomorphism continuously to the completed positive subalgebras. -/
 noncomputable def mapCompletionRingHom (φ : R →+* S) (hφ : φ (u : R) = u') :
@@ -520,6 +486,8 @@ theorem mapCompletionRingHom_toCompletion (φ : R →+* S) (hφ : φ (u : R) = u
       (positiveFiltration d u' Λ).toCompletion (mapPositiveRingHom Λ φ hφ x) :=
   AlgFiltration.mapCompletion_toCompletion ..
 
+/-- At order `k`, the completed coefficient map is the quotient map induced by
+`mapPositiveRingHom`. -/
 theorem projection_mapCompletionRingHom (φ : R →+* S) (hφ : φ (u : R) = u') (k : ℕ)
     (x : (positiveFiltration d u Λ).completion) :
     (positiveFiltration d u' Λ).projection k (mapCompletionRingHom (d := d) Λ φ hφ x) =
@@ -538,6 +506,7 @@ theorem mapCompletionRingHom_id :
   simp only [projection_mapCompletionRingHom, RingHom.id_apply, ← ha, Ideal.quotientMap_mk,
     mapPositiveRingHom_id]
 
+/-- Completed coefficient maps compose functorially. -/
 theorem mapCompletionRingHom_comp (ψ : S →+* T) (hψ : ψ (u' : S) = u'')
     (φ : R →+* S) (hφ : φ (u : R) = u') :
     (mapCompletionRingHom (d := d) Λ ψ hψ).comp (mapCompletionRingHom (d := d) Λ φ hφ) =
@@ -578,7 +547,7 @@ variable {R L : Type*} [CommRing R] [AddCommGroup L]
 /-- The `R`-submodule of strictly positive elements in `positiveSubalgebra d u Λ`, consisting of
 linear combinations of monomials `z^p` with `p ∈ P \ {0}`. Equipped with the commutator bracket,
 it forms a graded `R`-Lie algebra. -/
-noncomputable def strictlyPositiveLieSubalgebra : Submodule R (positiveSubalgebra d u Λ) where
+noncomputable def strictlyPositiveSubmodule : Submodule R (positiveSubalgebra d u Λ) where
   carrier := {x | ∀ a ∈ ((basis u Λ).repr x.val).support, a ≠ 0}
   add_mem' {x y} hx hy a ha := by
     classical
@@ -592,10 +561,11 @@ noncomputable def strictlyPositiveLieSubalgebra : Submodule R (positiveSubalgebr
     rw [SetLike.val_smul, map_smul] at ha
     exact hx a (Finsupp.support_smul ha)
 
-theorem mul_sub_mul_mem_strictlyPositive {x y : positiveSubalgebra d u Λ}
-    (hx : x ∈ strictlyPositiveLieSubalgebra d u Λ)
-    (hy : y ∈ strictlyPositiveLieSubalgebra d u Λ) :
-    x * y - y * x ∈ strictlyPositiveLieSubalgebra d u Λ := by
+/-- Strictly positive elements are closed under the associative commutator. -/
+theorem mul_sub_mul_mem_strictlyPositiveSubmodule {x y : positiveSubalgebra d u Λ}
+    (hx : x ∈ strictlyPositiveSubmodule d u Λ)
+    (hy : y ∈ strictlyPositiveSubmodule d u Λ) :
+    x * y - y * x ∈ strictlyPositiveSubmodule d u Λ := by
   classical
   intro a ha
   rw [Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_mul, map_sub] at ha
@@ -605,67 +575,68 @@ theorem mul_sub_mul_mem_strictlyPositive {x y : positiveSubalgebra d u Λ}
   · obtain ⟨p, hp, q, hq, rfl⟩ := Finset.mem_add.mp (support_basis_repr_mul_subset y.val x.val h)
     exact d.add_ne_zero (y.property p hp) (x.property q hq) (hy p hp)
 
+/-- The commutator bracket `⁅x, y⁆ = x * y - y * x` makes `strictlyPositiveSubmodule d u Λ` a Lie
+ring. -/
 noncomputable instance instLieRingStrictlyPositive :
-    LieRing (strictlyPositiveLieSubalgebra d u Λ) where
+    LieRing (strictlyPositiveSubmodule d u Λ) where
   bracket x y := ⟨x.val * y.val - y.val * x.val,
-    mul_sub_mul_mem_strictlyPositive d u Λ x.property y.property⟩
+    mul_sub_mul_mem_strictlyPositiveSubmodule d u Λ x.property y.property⟩
   add_lie x y z := by
     apply Subtype.ext
-    change (x.val + y.val) * z.val - z.val * (x.val + y.val) =
-      (x.val * z.val - z.val * x.val) + (y.val * z.val - z.val * y.val)
-    simp only [add_mul, mul_add]
+    simp only [Submodule.coe_add, add_mul, mul_add]
     abel
   lie_add x y z := by
     apply Subtype.ext
-    change x.val * (y.val + z.val) - (y.val + z.val) * x.val =
-      (x.val * y.val - y.val * x.val) + (x.val * z.val - z.val * x.val)
-    simp only [mul_add, add_mul]
+    simp only [Submodule.coe_add, add_mul, mul_add]
     abel
-  lie_self x := by
-    apply Subtype.ext
-    exact sub_self (x.val * x.val)
+  lie_self x := Subtype.ext (sub_self (x.val * x.val))
   leibniz_lie x y z := by
     apply Subtype.ext
-    change x.val * (y.val * z.val - z.val * y.val) - (y.val * z.val - z.val * y.val) * x.val =
-      (x.val * y.val - y.val * x.val) * z.val - z.val * (x.val * y.val - y.val * x.val) +
-        (y.val * (x.val * z.val - z.val * x.val) - (x.val * z.val - z.val * x.val) * y.val)
-    simp only [mul_sub, sub_mul, mul_assoc]
+    simp only [Submodule.coe_add, mul_sub, sub_mul, mul_assoc]
     abel
 
-theorem val_lie_strictlyPositive (x y : strictlyPositiveLieSubalgebra d u Λ) :
-    ((⁅x, y⁆ : strictlyPositiveLieSubalgebra d u Λ).val) = x.val * y.val - y.val * x.val :=
+/-- The bracket on `strictlyPositiveSubmodule d u Λ` is the associative commutator. -/
+theorem val_lie_strictlyPositiveSubmodule (x y : strictlyPositiveSubmodule d u Λ) :
+    ((⁅x, y⁆ : strictlyPositiveSubmodule d u Λ).val) = x.val * y.val - y.val * x.val :=
   (rfl)
 
+/-- The commutator bracket on `strictlyPositiveSubmodule d u Λ` is `R`-bilinear, making it an
+`R`-Lie algebra. -/
 noncomputable instance instLieAlgebraStrictlyPositive :
-    LieAlgebra R (strictlyPositiveLieSubalgebra d u Λ) where
+    LieAlgebra R (strictlyPositiveSubmodule d u Λ) where
   lie_smul r x y := by
     apply Subtype.ext
-    change x.val * (r • y.val) - (r • y.val) * x.val = r • (x.val * y.val - y.val * x.val)
-    rw [mul_smul_comm, smul_mul_assoc, smul_sub]
+    rw [val_lie_strictlyPositiveSubmodule, Submodule.coe_smul, Submodule.coe_smul,
+      val_lie_strictlyPositiveSubmodule, mul_smul_comm, smul_mul_assoc, smul_sub]
 
 variable {d u Λ}
 
 @[simp]
-theorem mem_strictlyPositiveLieSubalgebra_iff (x : positiveSubalgebra d u Λ) :
-    x ∈ strictlyPositiveLieSubalgebra d u Λ ↔ ∀ a ∈ ((basis u Λ).repr x.val).support, a ≠ 0 :=
+theorem mem_strictlyPositiveSubmodule_iff (x : positiveSubalgebra d u Λ) :
+    x ∈ strictlyPositiveSubmodule d u Λ ↔ ∀ a ∈ ((basis u Λ).repr x.val).support, a ≠ 0 :=
   Iff.rfl
 
-/-- A nonzero-degree positive monomial as an element of `strictlyPositiveLieSubalgebra`. -/
+/-- Strictly positive elements have filtration order at least one. -/
+theorem val_mem_positiveFiltration_ideal_one (x : strictlyPositiveSubmodule d u Λ) :
+    x.val ∈ (positiveFiltration d u Λ).ideal 1 := fun c hc ↦
+  d.degree_pos (x.val.property c hc) (x.property c hc)
+
+/-- A nonzero-degree positive monomial as an element of `strictlyPositiveSubmodule`. -/
 noncomputable def positiveLieMonomial (d : PositiveDegrees L) (u : Rˣ)
     (Λ : LinearMap.BilinForm ℤ L) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-    strictlyPositiveLieSubalgebra d u Λ :=
+    strictlyPositiveSubmodule d u Λ :=
   ⟨positiveMonomial d u Λ n hn, fun a ha ↦ by
     rw [coe_positiveMonomial, basis_repr_monomial] at ha
     rwa [Finset.mem_singleton.mp (Finsupp.support_single_subset ha)]⟩
 
 @[simp]
 theorem val_positiveLieMonomial {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-    ((positiveLieMonomial d u Λ n hn hn0 : strictlyPositiveLieSubalgebra d u Λ) :
+    ((positiveLieMonomial d u Λ n hn hn0 : strictlyPositiveSubmodule d u Λ) :
       positiveSubalgebra d u Λ) = positiveMonomial d u Λ n hn :=
   (rfl)
 
 theorem val_val_positiveLieMonomial {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-    (((positiveLieMonomial d u Λ n hn hn0 : strictlyPositiveLieSubalgebra d u Λ) :
+    (((positiveLieMonomial d u Λ n hn hn0 : strictlyPositiveSubmodule d u Λ) :
       positiveSubalgebra d u Λ) : QuantumTorus R L u Λ) = monomial u Λ n :=
   (rfl)
 
@@ -677,23 +648,25 @@ theorem positiveLieMonomial_lie (hΛ : Λ.IsAlt) {n n' : L}
         positiveLieMonomial d u Λ (n + n') (d.monoid.add_mem hn hn')
           (d.add_ne_zero hn hn' hn0) := by
   apply Subtype.ext
+  rw [val_lie_strictlyPositiveSubmodule, Submodule.coe_smul, val_positiveLieMonomial,
+    val_positiveLieMonomial, val_positiveLieMonomial]
   apply Subtype.ext
-  change monomial u Λ n * monomial u Λ n' - monomial u Λ n' * monomial u Λ n = _
-  exact monomial_mul_sub_mul_monomial hΛ n n'
+  simpa only [Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_smul, coe_positiveMonomial]
+    using monomial_mul_sub_mul_monomial hΛ n n'
 
 variable (d u Λ)
 
-/-- The `L`-grading on `strictlyPositiveLieSubalgebra d u Λ`, induced from `QuantumTorus.grade`. -/
+/-- The `L`-grading on `strictlyPositiveSubmodule d u Λ`, induced from `QuantumTorus.grade`. -/
 noncomputable def strictlyPositiveGrading (n : L) :
-    Submodule R (strictlyPositiveLieSubalgebra d u Λ) :=
+    Submodule R (strictlyPositiveSubmodule d u Λ) :=
   (grade R L u Λ n).comap
     ((positiveSubalgebra d u Λ).val.toLinearMap.comp
-      (strictlyPositiveLieSubalgebra d u Λ).subtype)
+      (strictlyPositiveSubmodule d u Λ).subtype)
 
 variable {d u Λ}
 
 @[simp]
-theorem mem_strictlyPositiveGrading_iff (n : L) (x : strictlyPositiveLieSubalgebra d u Λ) :
+theorem mem_strictlyPositiveGrading_iff (n : L) (x : strictlyPositiveSubmodule d u Λ) :
     x ∈ strictlyPositiveGrading d u Λ n ↔ (x.val.val : QuantumTorus R L u Λ) ∈ grade R L u Λ n :=
   Iff.rfl
 
@@ -702,6 +675,8 @@ theorem positiveLieMonomial_mem_strictlyPositiveGrading {n : L} (hn : n ∈ d.mo
     positiveLieMonomial d u Λ n hn hn0 ∈ strictlyPositiveGrading d u Λ n :=
   monomial_mem_grade n
 
+/-- At an allowed nonzero degree `n`, the graded piece of `strictlyPositiveSubmodule d u Λ` is the
+`R`-span of the positive Lie monomial `z^n`. -/
 theorem strictlyPositiveGrading_eq_span_singleton {n : L} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
     strictlyPositiveGrading d u Λ n = R ∙ positiveLieMonomial d u Λ n hn hn0 := by
   ext x
@@ -739,11 +714,13 @@ section DecompositionAndBracket
 
 variable [DecidableEq L]
 
+/-- The decomposition of `strictlyPositiveSubmodule d u Λ` into its graded pieces, restricted from
+the decomposition of the quantum torus by `QuantumTorus.grade`. -/
 noncomputable instance instDecompositionStrictlyPositive :
     DirectSum.Decomposition (strictlyPositiveGrading d u Λ) :=
   TauCeti.DirectSum.Decomposition.restrict (grade R L u Λ) (strictlyPositiveGrading d u Λ)
     ((positiveSubalgebra d u Λ).val.toLinearMap.comp
-      (strictlyPositiveLieSubalgebra d u Λ).subtype)
+      (strictlyPositiveSubmodule d u Λ).subtype)
     (Subtype.val_injective.comp Subtype.val_injective)
     (fun n x ↦ mem_strictlyPositiveGrading_iff n x)
     fun n x ↦ by
@@ -756,14 +733,17 @@ noncomputable instance instDecompositionStrictlyPositive :
           simpa [basis_repr_decompose_grade] using ha
         exact x.property a ha'.2
 
+/-- The commutator bracket respects the grading of `strictlyPositiveSubmodule d u Λ`. -/
 instance instGradedBracketStrictlyPositive :
     SetLike.GradedBracket (strictlyPositiveGrading d u Λ) (strictlyPositiveGrading d u Λ) where
   bracket_mem {i j x y} hx hy := by
-    let _ := LieRing.ofAssociativeRing (A := QuantumTorus R L u Λ)
     rw [mem_strictlyPositiveGrading_iff] at hx hy ⊢
-    change ⁅x.val.val, y.val.val⁆ ∈ grade R L u Λ (i +ᵥ j)
-    exact SetLike.GradedBracket.bracket_mem hx hy
+    rw [val_lie_strictlyPositiveSubmodule, Subalgebra.coe_sub, Subalgebra.coe_mul,
+      Subalgebra.coe_mul]
+    exact sub_mem (SetLike.GradedMul.mul_mem hx hy)
+      (by simpa only [vadd_eq_add, add_comm j i] using SetLike.GradedMul.mul_mem hy hx)
 
+/-- `strictlyPositiveSubmodule d u Λ` is an `L`-graded Lie algebra under the commutator bracket. -/
 noncomputable instance instGradedLieAlgebraStrictlyPositive :
     GradedLieAlgebra (strictlyPositiveGrading d u Λ) where
   toDecomposition := instDecompositionStrictlyPositive
@@ -773,56 +753,53 @@ end DecompositionAndBracket
 
 section Action
 
-/-- The commutator action of the strictly positive Lie algebra on the positive subalgebra. -/
+/-- The commutator action `⁅x, a⁆ = x * a - a * x` of the strictly positive Lie algebra on the
+positive subalgebra. -/
 noncomputable scoped instance instLieRingModuleStrictlyPositive :
-    LieRingModule (strictlyPositiveLieSubalgebra d u Λ) (positiveSubalgebra d u Λ) where
+    LieRingModule (strictlyPositiveSubmodule d u Λ) (positiveSubalgebra d u Λ) where
   bracket x a := x.val * a - a * x.val
   add_lie x y a := by
-    change (x.val + y.val) * a - a * (x.val + y.val) =
-      (x.val * a - a * x.val) + (y.val * a - a * y.val)
-    simp only [add_mul, mul_add]
+    simp only [Submodule.coe_add, add_mul, mul_add]
     abel
   lie_add x a b := by
-    change x.val * (a + b) - (a + b) * x.val = (x.val * a - a * x.val) + (x.val * b - b * x.val)
-    simp only [mul_add, add_mul]
+    simp only [add_mul, mul_add]
     abel
   leibniz_lie x y a := by
-    change x.val * (y.val * a - a * y.val) - (y.val * a - a * y.val) * x.val =
-      (x.val * y.val - y.val * x.val) * a - a * (x.val * y.val - y.val * x.val) +
-        (y.val * (x.val * a - a * x.val) - (x.val * a - a * x.val) * y.val)
-    simp only [mul_sub, sub_mul, mul_assoc]
+    simp only [val_lie_strictlyPositiveSubmodule, mul_sub, sub_mul, mul_assoc]
     abel
 
-theorem strictlyPositive_lie_eq (x : strictlyPositiveLieSubalgebra d u Λ)
+/-- The action of `strictlyPositiveSubmodule d u Λ` on the positive subalgebra is the associative
+commutator. -/
+theorem strictlyPositiveSubmodule_lie_eq (x : strictlyPositiveSubmodule d u Λ)
     (a : positiveSubalgebra d u Λ) :
     ⁅x, a⁆ = x.val * a - a * x.val :=
   (rfl)
 
 /-- `R`-linearity of the commutator action on the positive subalgebra. -/
 scoped instance instLieModuleStrictlyPositive :
-    LieModule R (strictlyPositiveLieSubalgebra d u Λ) (positiveSubalgebra d u Λ) where
+    LieModule R (strictlyPositiveSubmodule d u Λ) (positiveSubalgebra d u Λ) where
   smul_lie r x a := by
-    simp only [strictlyPositive_lie_eq, Submodule.coe_smul_of_tower, smul_mul_assoc,
+    simp only [strictlyPositiveSubmodule_lie_eq, Submodule.coe_smul_of_tower, smul_mul_assoc,
       mul_smul_comm, smul_sub]
   lie_smul r x a := by
-    simp only [strictlyPositive_lie_eq, mul_smul_comm, smul_mul_assoc, smul_sub]
+    simp only [strictlyPositiveSubmodule_lie_eq, mul_smul_comm, smul_mul_assoc, smul_sub]
 
 /-- The commutator action on the positive subalgebra is a derivation action. -/
 noncomputable scoped instance instIsDerivationActionStrictlyPositive :
-    IsDerivationAction (strictlyPositiveLieSubalgebra d u Λ) (positiveSubalgebra d u Λ) where
+    IsDerivationAction (strictlyPositiveSubmodule d u Λ) (positiveSubalgebra d u Λ) where
   lie_mul x a b := by
-    simp only [strictlyPositive_lie_eq, mul_sub, sub_mul, mul_assoc]
+    simp only [strictlyPositiveSubmodule_lie_eq, mul_sub, sub_mul, mul_assoc]
     abel
 
 private theorem lie_piece_mem_filtration {n k : ℕ} {p : L} (hp : (n : ℤ) < d.degree p)
-    {x : strictlyPositiveLieSubalgebra d u Λ} (hx : x ∈ strictlyPositiveGrading d u Λ p)
+    {x : strictlyPositiveSubmodule d u Λ} (hx : x ∈ strictlyPositiveGrading d u Λ p)
     {a : positiveSubalgebra d u Λ} (ha : a ∈ (positiveFiltration d u Λ).ideal k) :
     ⁅x, a⁆ ∈ (positiveFiltration d u Λ).ideal (n + k + 1) := by
   rw [mem_strictlyPositiveGrading_iff] at hx
   rw [mem_positiveFiltration_ideal_iff] at ha ⊢
   intro c hc
   classical
-  rw [strictlyPositive_lie_eq, Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_mul,
+  rw [strictlyPositiveSubmodule_lie_eq, Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_mul,
     map_sub] at hc
   have hx' : ∀ r ∈ ((basis u Λ).repr x.val.val).support, r = p := (mem_grade_iff p _).mp hx
   have ha' : ∀ q ∈ ((basis u Λ).repr a.val).support, q ∈ d.monoid ∧ (k : ℤ) ≤ d.degree q :=
@@ -867,22 +844,22 @@ section RatInstances
 
 variable (d : PositiveDegrees L) (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L)
 
-/-- The rational Lie algebra structure on `strictlyPositiveLieSubalgebra d u Λ` obtained by
+/-- The rational Lie algebra structure on `strictlyPositiveSubmodule d u Λ` obtained by
 restricting scalars along `algebraMap ℚ R`. -/
 noncomputable scoped instance instRatLieAlgebraStrictlyPositive :
-    LieAlgebra ℚ (strictlyPositiveLieSubalgebra d u Λ) where
+    LieAlgebra ℚ (strictlyPositiveSubmodule d u Λ) where
   lie_smul := by
-    let restricted := LieAlgebra.restrictScalars ℚ R (strictlyPositiveLieSubalgebra d u Λ)
+    let restricted := LieAlgebra.restrictScalars ℚ R (strictlyPositiveSubmodule d u Λ)
     have hModule : restricted.toModule =
-        (inferInstance : Module ℚ (strictlyPositiveLieSubalgebra d u Λ)) :=
+        (inferInstance : Module ℚ (strictlyPositiveSubmodule d u Λ)) :=
       Subsingleton.elim _ _
     simpa +instances only [hModule] using restricted.lie_smul
 
 /-- The rational Lie module structure on `positiveSubalgebra d u Λ` obtained by restricting
 scalars along `algebraMap ℚ R`. -/
 noncomputable scoped instance instRatLieModuleStrictlyPositive :
-    LieModule ℚ (strictlyPositiveLieSubalgebra d u Λ) (positiveSubalgebra d u Λ) :=
-  LieModule.restrictScalars ℚ R (strictlyPositiveLieSubalgebra d u Λ) (positiveSubalgebra d u Λ)
+    LieModule ℚ (strictlyPositiveSubmodule d u Λ) (positiveSubalgebra d u Λ) :=
+  LieModule.restrictScalars ℚ R (strictlyPositiveSubmodule d u Λ) (positiveSubalgebra d u Λ)
 
 end RatInstances
 
@@ -890,13 +867,15 @@ section Def
 
 variable (d : PositiveDegrees L) (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) [DecidableEq L]
 
-/-- The completed BCH group of `strictlyPositiveLieSubalgebra d u Λ` acts on the completed
+/-- The completed BCH group of `strictlyPositiveSubmodule d u Λ` acts on the completed
 positive subalgebra by `R`-algebra automorphisms. -/
 noncomputable def completedConjugationAction :
     d.completedBCHGroup (fun n ↦ (strictlyPositiveGrading d u Λ n).restrictScalars ℚ) →*
       ((positiveFiltration d u Λ).completion ≃ₐ[R] (positiveFiltration d u Λ).completion) :=
   (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ)
 
+/-- At order `k`, the completed conjugation action is the truncated BCH action of the order-`k`
+projection of the group element on the order-`k` projection. -/
 @[simp]
 theorem projection_completedConjugationAction
     (g : d.completedBCHGroup (fun n ↦ (strictlyPositiveGrading d u Λ n).restrictScalars ℚ))
@@ -909,7 +888,7 @@ theorem projection_completedConjugationAction
 /-- On finite-order quotients, the completed conjugation action of `expToCompletion x` is
 conjugation by the nilpotent exponential of `x`. -/
 theorem projection_completedConjugationAction_expToCompletion
-    (x : strictlyPositiveLieSubalgebra d u Λ)
+    (x : strictlyPositiveSubmodule d u Λ)
     (a : (positiveFiltration d u Λ).completion) (k : ℕ) :
     (positiveFiltration d u Λ).projection k
         (completedConjugationAction d u Λ
@@ -934,17 +913,12 @@ theorem projection_completedConjugationAction_expToCompletion
     intro z
     obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective z
     rw [AlgFiltration.quotientLieAction_mk, LieAlgebra.ad_apply, Ring.lie_def,
-      strictlyPositive_lie_eq]
+      strictlyPositiveSubmodule_lie_eq]
     exact ((Ideal.Quotient.mk ((positiveFiltration d u Λ).ideal (k + 1))).map_sub _ _).trans
       (by simp only [map_mul]; rfl)
-  have hnil_x : IsNilpotent qx := by
-    refine ⟨k + 1, ?_⟩
-    change (Ideal.Quotient.mk ((positiveFiltration d u Λ).ideal (k + 1)) x.val) ^ (k + 1) = 0
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_pow, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem]
-    have hx1 : x.val ∈ (positiveFiltration d u Λ).ideal 1 := fun c hc ↦
-      d.degree_pos (x.val.property c hc) (x.property c hc)
-    exact (positiveFiltration d u Λ).ideal_one_pow_le (k + 1) (Ideal.pow_mem_pow hx1 (k + 1))
+  have hnil_x : IsNilpotent qx :=
+    ⟨k + 1, (positiveFiltration d u Λ).mk_pow_eq_zero_of_mem_ideal_one
+      (val_mem_positiveFiltration_ideal_one x) (k + 1)⟩
   have had : IsNilpotent (LieAlgebra.ad R Q qx) := LieAlgebra.ad_nilpotent_of_nilpotent hnil_x
   rw [hact, ← expAd_apply _ had, expAd_apply_eq_exp_mul_exp_neg (K := R) hnil_x]
 
@@ -962,26 +936,17 @@ noncomputable def mapStrictlyPositiveLieHom (φ : R →+* S) (hφ : φ (u : R) =
       (fun n ↦ (strictlyPositiveGrading d u Λ n).restrictScalars ℚ)
       (fun n ↦ (strictlyPositiveGrading d u' Λ n).restrictScalars ℚ) where
   toLieHom :=
-    { toFun := fun x ↦ ⟨mapPositiveRingHom (d := d) Λ φ hφ x.val, fun a ha ↦ by
-        apply x.property a
-        by_contra hna
-        have h0 : (basis u Λ).repr x.val.val a = 0 := by simpa using hna
-        have h1 : (basis u' Λ).repr (mapPositiveRingHom (d := d) Λ φ hφ x.val).val a = 0 := by
-          rw [coe_mapPositiveRingHom, basis_repr_mapRingHom, h0, map_zero]
-        exact (Finsupp.mem_support_iff.mp ha) h1⟩
+    { toFun := fun x ↦ ⟨mapPositiveRingHom (d := d) Λ φ hφ x.val, fun a ha ↦
+        x.property a (support_basis_repr_mapRingHom_subset Λ φ hφ x.val.val ha)⟩
       map_add' x y := Subtype.ext ((mapPositiveRingHom (d := d) Λ φ hφ).map_add x.val y.val)
       map_smul' q x := by
         apply Subtype.ext
-        change mapPositiveRingHom (d := d) Λ φ hφ (q • x.val) =
-          q • mapPositiveRingHom (d := d) Λ φ hφ x.val
+        simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
         rw [← algebraMap_smul R q x.val, mapPositiveRingHom_smul, RingHom.map_rat_algebraMap,
           algebraMap_smul]
       map_lie' {x y} := by
         apply Subtype.ext
-        change mapPositiveRingHom (d := d) Λ φ hφ (x.val * y.val - y.val * x.val) =
-          mapPositiveRingHom (d := d) Λ φ hφ x.val * mapPositiveRingHom (d := d) Λ φ hφ y.val -
-            mapPositiveRingHom (d := d) Λ φ hφ y.val * mapPositiveRingHom (d := d) Λ φ hφ x.val
-        simp only [map_sub, map_mul] }
+        simp only [val_lie_strictlyPositiveSubmodule, map_sub, map_mul] }
   map_mem {n x} hx := by
     rw [Submodule.restrictScalars_mem, mem_strictlyPositiveGrading_iff] at hx ⊢
     rw [PositiveDegreeMap.id_apply]
@@ -989,13 +954,13 @@ noncomputable def mapStrictlyPositiveLieHom (φ : R →+* S) (hφ : φ (u : R) =
 
 @[simp]
 theorem val_mapStrictlyPositiveLieHom (φ : R →+* S) (hφ : φ (u : R) = u')
-    (x : strictlyPositiveLieSubalgebra d u Λ) :
+    (x : strictlyPositiveSubmodule d u Λ) :
     (mapStrictlyPositiveLieHom d Λ φ hφ x).val = mapPositiveRingHom (d := d) Λ φ hφ x.val :=
   (rfl)
 
 private theorem quotientMap_quotientExpLieAction [DecidableEq L]
     (φ : R →+* S) (hφ : φ (u : R) = u') (k : ℕ)
-    (x : strictlyPositiveLieSubalgebra d u Λ) (b : positiveSubalgebra d u Λ) :
+    (x : strictlyPositiveSubmodule d u Λ) (b : positiveSubalgebra d u Λ) :
     Ideal.quotientMap (I := (positiveFiltration d u Λ).ideal (k + 1))
         ((positiveFiltration d u' Λ).ideal (k + 1))
         (mapPositiveRingHom (d := d) Λ φ hφ)
@@ -1021,12 +986,15 @@ private theorem quotientMap_quotientExpLieAction [DecidableEq L]
       (strictlyPositiveGrading d u' Λ) k (mapStrictlyPositiveLieHom d Λ φ hφ x))
     qmap.toAddMonoidHom (fun z ↦ ?_) _
   obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective z
+  -- `Module.End.map_exp` states the intertwining through `qmap.toAddMonoidHom`; `change` unfolds
+  -- that coercion and the local definition `qmap` back to `Ideal.quotientMap`.
   change qmap ((positiveFiltration d u Λ).quotientLieAction d
       (strictlyPositiveGrading d u Λ) k x (Ideal.Quotient.mk _ c)) =
     (positiveFiltration d u' Λ).quotientLieAction d (strictlyPositiveGrading d u' Λ) k
       (mapStrictlyPositiveLieHom d Λ φ hφ x) (qmap (Ideal.Quotient.mk _ c))
   rw [AlgFiltration.quotientLieAction_mk, Ideal.quotientMap_mk, Ideal.quotientMap_mk,
-    AlgFiltration.quotientLieAction_mk, strictlyPositive_lie_eq, strictlyPositive_lie_eq,
+    AlgFiltration.quotientLieAction_mk,
+    strictlyPositiveSubmodule_lie_eq, strictlyPositiveSubmodule_lie_eq,
     val_mapStrictlyPositiveLieHom]
   congr 1
   simp only [map_sub, map_mul]

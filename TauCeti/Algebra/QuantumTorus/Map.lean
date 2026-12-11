@@ -56,27 +56,6 @@ theorem lie_monomial_monomial (hΛ : Λ.IsAlt) (a b : L) :
 
 end Commutator
 
-section RingHomExt
-
-variable {R L B : Type*} [CommSemiring R] [AddCommGroup L] {u : Rˣ}
-  {Λ : LinearMap.BilinForm ℤ L} [Semiring B]
-
-/-- Two ring homomorphisms out of a based quantum torus coincide when they agree on scalars
-and on all normalized monomials. -/
-theorem ringHom_ext {f g : QuantumTorus R L u Λ →+* B}
-    (hr : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
-    (hm : ∀ a : L, f (monomial u Λ a) = g (monomial u Λ a)) : f = g := by
-  ext x
-  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ h1 h2 => simp only [map_add, h1, h2]
-  | single a r =>
-    simp only [Module.Basis.repr_symm_apply, Finsupp.linearCombination_single, basis_apply,
-      Algebra.smul_def, map_mul, hr, hm]
-
-end RingHomExt
-
 section LatticeMap
 
 variable {R L L' L'' : Type*} [CommSemiring R] [AddCommGroup L] [AddCommGroup L']
@@ -260,6 +239,14 @@ theorem basis_repr_mapRingHom (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) 
   | single b r =>
     classical
     simp [mapRingHom_smul, Finsupp.single_apply, apply_ite φ]
+
+/-- A coefficient map does not enlarge the basis support. -/
+theorem support_basis_repr_mapRingHom_subset (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S)
+    (hφ : φ (u : R) = u') (x : QuantumTorus R L u Λ) :
+    ((basis u' Λ).repr (mapRingHom Λ φ hφ x)).support ⊆ ((basis u Λ).repr x).support := by
+  intro a ha
+  rw [Finsupp.mem_support_iff, basis_repr_mapRingHom] at ha
+  exact Finsupp.mem_support_iff.mpr fun h0 ↦ ha (by rw [h0, map_zero])
 
 /-- The identity coefficient map induces the identity on the quantum torus. -/
 @[simp]

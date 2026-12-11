@@ -38,6 +38,8 @@ maps valued in an arbitrary module.
 ## Main results
 
 * `LinearMap.BilinForm.IsAlt.add_flip_eq_zero`: an alternating form and its flip sum to zero.
+* `LinearMap.BilinForm.IsAlt.nsmul_nsmul`: an alternating form vanishes on two natural multiples
+  of one vector.
 * `TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt`: a symmetric alternating form over a commutative
   semiring in which `2` is regular is zero.
 * `TauCeti.BilinForm.nondegenerate_smul_iff`: scalar multiplication by a regular element
@@ -138,6 +140,11 @@ theorem IsAlt.add_flip_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M] 
   have := hB (x + y)
   simp only [map_add, LinearMap.add_apply, hB x, hB y, zero_add, add_zero] at this
   simpa [add_comm] using this
+
+/-- An alternating bilinear form vanishes on any two natural multiples of one vector. -/
+theorem IsAlt.nsmul_nsmul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {B : LinearMap.BilinForm R M} (hB : B.IsAlt) (x : M) (a b : ℕ) : B (a • x) (b • x) = 0 := by
+  rw [map_nsmul, map_nsmul, LinearMap.smul_apply, hB x, nsmul_zero, nsmul_zero]
 
 /-- Restriction to a submodule is pullback along its inclusion in both arguments. -/
 theorem restrict_eq_compl₁₂ {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
