@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
@@ -48,6 +49,9 @@ constant term one and so is nonzero over a nontrivial ring
 (`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
 `Polynomial.natDegree_sub_smul_le` lowers the degree of `q` below `n + 1` by subtracting the
 multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`.
+Over a semiring without zero divisors, `Polynomial.nextCoeff_mul` computes the subleading
+coefficient of a product, `nextCoeff (p * q) = lc p * nextCoeff q + nextCoeff p * lc q`; Mathlib's
+`Polynomial.Monic.nextCoeff_mul` is the monic case.
 -/
 
 public section
@@ -205,6 +209,14 @@ theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (
     (a b : S) : (p.comp (C a - C b * X)).natDegree ≤ p.natDegree :=
   natDegree_comp_le_of_natDegree_le_one
     (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
+
+/-- Over a semiring without zero divisors, the subleading coefficient of a product is
+`lc p * nextCoeff q + nextCoeff p * lc q`. This holds for `p = 0` or `q = 0` as well, where both
+sides are `0`. -/
+theorem _root_.Polynomial.nextCoeff_mul [NoZeroDivisors R] (p q : R[X]) :
+    (p * q).nextCoeff = p.leadingCoeff * q.nextCoeff + p.nextCoeff * q.leadingCoeff := by
+  rw [← coeff_one_reverse, reverse_mul_of_domain, coeff_mul, Finset.Nat.sum_antidiagonal_succ]
+  simp [coeff_zero_reverse, coeff_one_reverse]
 
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/
