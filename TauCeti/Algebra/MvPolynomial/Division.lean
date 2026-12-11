@@ -34,6 +34,8 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
   divisibility by `monomial k 1`, `Xᵢ ^ n`, and `Xᵢ` in terms of the exponent support.
 * `MvPolynomial.prod_X_dvd_iff`: a product `∏ j ∈ t, Xⱼ` of variables divides `p` iff each `Xⱼ`
   does.
+* `MvPolynomial.map_monomial_eq_zero_of_le`: a multiplicative map killing `Xⁿ` kills every
+  monomial `b Xᵐ` with `n ≤ m`.
 * `MvPolynomial.X_pow_dvd_X_pow_mul_iff`: for `i ≠ j`, `Xᵢ ^ k ∣ Xⱼ ^ l * p ↔ Xᵢ ^ k ∣ p`.
 * `MvPolynomial.X_dvd_prod_X_mul_iff`: for `i ∉ t`, `Xᵢ ∣ (∏ j ∈ t, Xⱼ) * p ↔ Xᵢ ∣ p`.
 * `MvPolynomial.not_X_dvd_of_constantCoeff_ne_zero`, `MvPolynomial.not_isUnit_X`,
@@ -99,6 +101,13 @@ theorem prod_X_dvd_iff {t : Finset σ} {p : MvPolynomial σ R} :
   split_ifs with hl
   · exact Nat.one_le_iff_ne_zero.2 (X_dvd_iff.1 (h l hl) d hd)
   · exact Nat.zero_le _
+
+/-- A multiplicative map that kills the monomial `Xⁿ` kills every monomial `b Xᵐ` with `n ≤ m`:
+for instance the quotient map of an ideal containing `Xⁿ`. -/
+theorem map_monomial_eq_zero_of_le {S F : Type*} [SemigroupWithZero S]
+    [FunLike F (MvPolynomial σ R) S] [MulHomClass F (MvPolynomial σ R) S] (f : F)
+    {n m : σ →₀ ℕ} {b : R} (h : n ≤ m) (hn : f (monomial n 1) = 0) : f (monomial m b) = 0 :=
+  zero_dvd_iff.mp (hn ▸ map_dvd f (monomial_dvd_monomial.mpr ⟨Or.inr h, one_dvd b⟩))
 
 /-- A polynomial with nonzero constant term is divisible by no variable `Xᵢ`. -/
 theorem not_X_dvd_of_constantCoeff_ne_zero {p : MvPolynomial σ R}

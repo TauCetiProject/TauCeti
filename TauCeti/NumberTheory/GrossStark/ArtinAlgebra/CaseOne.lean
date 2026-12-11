@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import Mathlib.Algebra.MvPolynomial.Division
+import TauCeti.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Noetherian.Nilpotent
 
@@ -635,25 +635,18 @@ private lemma mk_monomial_basisExp (k : Fin s ⊕ {J : Finset ι // J ≠ Finset
   · exact mk_monomial_epsExp R a J.val
 
 omit [NeZero s] in
-/-- A monomial divisible by a monomial killed by the relations is killed by the relations. -/
-private lemma mk_monomial_eq_zero_of_le {n m : Option ι →₀ ℕ} (h : n ≤ m)
-    (hn : mk R ι s a (monomial n 1) = 0) : mk R ι s a (monomial m 1) = 0 := by
-  obtain ⟨c, hc⟩ := monomial_dvd_monomial.mpr ⟨Or.inr h, one_dvd (1 : R)⟩
-  rw [hc, map_mul, hn, zero_mul]
-
-omit [NeZero s] in
 private lemma mk_monomial_eq_zero_of_not_isNormalExp {m : Option ι →₀ ℕ}
     (hm : ¬ IsNormalExp s m) : mk R ι s a (monomial m 1) = 0 := by
   classical
   simp only [IsNormalExp, not_and_or, not_le, not_forall, not_or] at hm
   obtain hm | ⟨i, hi⟩ | ⟨hn, i, hi⟩ := hm
-  · refine mk_monomial_eq_zero_of_le R a (n := Finsupp.single none (s + 1))
+  · refine map_monomial_eq_zero_of_le (mk R ι s a) (n := Finsupp.single none (s + 1))
       (Finsupp.single_le_iff.mpr hm) ?_
     rw [← X_pow_eq_monomial, map_pow, mk_X_none, pi_pow_succ_eq_zero]
-  · refine mk_monomial_eq_zero_of_le R a (n := Finsupp.single (some i) 2)
+  · refine map_monomial_eq_zero_of_le (mk R ι s a) (n := Finsupp.single (some i) 2)
       (Finsupp.single_le_iff.mpr hi) ?_
     rw [← X_pow_eq_monomial, map_pow, mk_X_some, eps_sq_eq_zero]
-  · refine mk_monomial_eq_zero_of_le R a
+  · refine map_monomial_eq_zero_of_le (mk R ι s a)
       (n := Finsupp.single none 1 + Finsupp.single (some i) 1) ?_ ?_
     · rintro (_ | j)
       · simp
