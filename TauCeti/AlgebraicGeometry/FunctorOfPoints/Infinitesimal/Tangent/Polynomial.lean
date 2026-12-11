@@ -97,7 +97,7 @@ theorem isTangentPoly_forgetSMul (l a : k) :
     simp [Functor.tangentFamily_def, sqZeroExtMap, v]
   have h := isTangentPoly_C_mul_projectiveCharpolyRev (c := 𝟙 _) (u := forgetSMul l)
     (y := (0 : k)) v (l • LinearMap.id) (finrank_self k) (by simp [sqZeroExtFst, v])
-    (fun x y h ↦ by simpa [hf] using congrArg TrivSqZeroExt.snd h)
+    (fun x y h ↦ TrivSqZeroExt.inr_injective (R := k) (by simpa [hf] using h))
     (fun x ↦ by simp [hf, smul_smul]) a
   rwa [LinearMap.projectiveCharpolyRev_smul_id, finrank_self, pow_one] at h
 
