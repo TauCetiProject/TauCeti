@@ -44,8 +44,8 @@ absolute norm are safe.
   lies over a place split prime to the discriminant, the first field of `TauCeti.IsSafePlace`.
 * `TauCeti.IsSafePlace.of_prime_absNorm`: such a place `w` is safe once `𝔑 ⊄ w` and `𝔑` lies in
   no place above the conjugate of the place of `K₀` below `w`.
-* `TauCeti.finite_prime_absNorm_and_not_isSafePlace`: if `β₀ + conj β₀ = 1` and `𝔑 ≠ ⊥`, all but
-  finitely many places of prime norm are safe.
+* `TauCeti.finite_setOf_prime_absNorm_and_not_isSafePlace`: if `β₀ + conj β₀ = 1` and `𝔑 ≠ ⊥`,
+  all but finitely many places of prime norm are safe.
 
 ## Attribution
 
@@ -58,7 +58,7 @@ community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.
 `New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm` (its coprimality step is
 `NumberField.IsCMField.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj` in
 `TauCeti.NumberTheory.NumberField.CMField.Basic`), and
-`TauCeti.finite_prime_absNorm_and_not_isSafePlace` follows its combination with
+`TauCeti.finite_setOf_prime_absNorm_and_not_isSafePlace` follows its combination with
 `New.GaloisRep.isSafe_of_notMem_image_below` in the proof of
 `New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding`. All three are in
 `src/Lib/GaloisRep/Main/SeedRepresentation.lean` of `lsernau/grh-lean`
@@ -154,17 +154,15 @@ omit [IsCMField E] in
 /-- **Almost all places of prime norm are safe.** Let `β₀ ∈ 𝓞 K₀` with `β₀ + conj β₀ = 1`, and
 let `𝔑 ≠ ⊥`. Then only finitely many finite places of `E` of prime absolute norm are not safe for
 `𝔑` and `β₀`. -/
-theorem finite_prime_absNorm_and_not_isSafePlace [IsCMField K₀] {β₀ : 𝓞 K₀}
+theorem finite_setOf_prime_absNorm_and_not_isSafePlace [IsCMField K₀] {β₀ : 𝓞 K₀}
     {𝔑 : Ideal (𝓞 E)} (hβ : β₀ + ringOfIntegersComplexConj K₀ β₀ = 1) (h𝔑 : 𝔑 ≠ ⊥) :
     {w : HeightOneSpectrum (𝓞 E) |
       (Ideal.absNorm w.asIdeal).Prime ∧ ¬ IsSafePlace β₀ 𝔑 w}.Finite := by
-  -- `β₀ - conj β₀ ≠ 0`: otherwise `2 β₀ = 1`, but `2` is not a unit as its norm is a power of `2`.
+  -- `β₀ - conj β₀ ≠ 0`: otherwise `2 β₀ = 1`, but `2` is not a unit in `𝓞 K₀`.
   have hs : β₀ - ringOfIntegersComplexConj K₀ β₀ ≠ 0 := fun hs ↦ by
-    have h2 := (IsUnit.of_mul_eq_one (a := (2 : 𝓞 K₀)) β₀ (by linear_combination hβ + hs)).map
-      (Algebra.norm ℤ)
-    rw [← map_ofNat (algebraMap ℤ (𝓞 K₀)), Algebra.norm_algebraMap,
-      isUnit_pow_iff Module.finrank_pos.ne', Int.isUnit_iff] at h2
-    omega
+    have h2 := IsUnit.of_mul_eq_one (a := ((2 : ℕ) : 𝓞 K₀)) β₀ (by
+      push_cast; linear_combination hβ + hs)
+    exact absurd (isUnit_natCast_iff_eq_one.mp h2) (by norm_num)
   -- A nonzero integer `d` divisible by `β₀ - conj β₀`: the norm of the ideal it generates.
   obtain ⟨d, hd, hdvd⟩ : ∃ d : ℤ, d ≠ 0 ∧ β₀ - ringOfIntegersComplexConj K₀ β₀ ∣ (d : 𝓞 K₀) :=
     ⟨Ideal.absNorm (Ideal.span {β₀ - ringOfIntegersComplexConj K₀ β₀}), by simpa using hs,
