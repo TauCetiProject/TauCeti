@@ -65,6 +65,7 @@ def mapPrelax (F : C ⥤ D) : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D) where
 theorem mapPrelax_toFunctor (F : C ⥤ D) :
     (mapPrelax F).toFunctor = (isoCat C).functor ⋙ F ⋙ (isoCat D).inverse := by
   rw [isoCat_functor, isoCat_inverse]
+  -- The explicit object and arrow fields of mapPrelax are those of this composite.
   rfl
 
 theorem mapPrelax_obj (F : C ⥤ D) (a : SpanDbl C) :
@@ -301,6 +302,7 @@ theorem mapPseudo_mapComp_hom_hom_πₗ (F : C ⥤ D) [PreservesLimitsOfShape Wa
     cell_cast_hom]
   exact invCell_mapOplax_mapComp_hom_πₗ F m n
 
+-- reassoc leaves the left side left-associated across the opaque mapPseudo endpoint types.
 @[simp]
 theorem mapPseudo_mapComp_hom_hom_πₗ_assoc (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
     {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) {Z : D} (h : F.obj m.apex ⟶ Z) :
@@ -308,10 +310,8 @@ theorem mapPseudo_mapComp_hom_hom_πₗ_assoc (F : C ⥤ D) [PreservesLimitsOfSh
         F.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) ≫ h =
       SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
         (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) ≫ h := by
-  dsimp only [mapPseudo]
-  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_hom, IsIsoCell.toGlobularIso_inv,
-    cell_cast_hom]
-  exact invCell_mapOplax_mapComp_hom_πₗ_assoc F m n h
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (fun k ↦ k ≫ h) (mapPseudo_mapComp_hom_hom_πₗ F m n))
 
 @[simp]
 theorem mapPseudo_mapComp_hom_hom_πᵣ (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
@@ -325,6 +325,7 @@ theorem mapPseudo_mapComp_hom_hom_πᵣ (F : C ⥤ D) [PreservesLimitsOfShape Wa
     cell_cast_hom]
   exact invCell_mapOplax_mapComp_hom_πᵣ F m n
 
+-- reassoc leaves the left side left-associated across the opaque mapPseudo endpoint types.
 @[simp]
 theorem mapPseudo_mapComp_hom_hom_πᵣ_assoc (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
     {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) {Z : D} (h : F.obj n.apex ⟶ Z) :
@@ -332,10 +333,8 @@ theorem mapPseudo_mapComp_hom_hom_πᵣ_assoc (F : C ⥤ D) [PreservesLimitsOfSh
         F.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) ≫ h =
       SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
         (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) ≫ h := by
-  dsimp only [mapPseudo]
-  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_hom, IsIsoCell.toGlobularIso_inv,
-    cell_cast_hom]
-  exact invCell_mapOplax_mapComp_hom_πᵣ_assoc F m n h
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (fun k ↦ k ≫ h) (mapPseudo_mapComp_hom_hom_πᵣ F m n))
 
 /-- A natural transformation induces a tight transformation of the corresponding oplax
 span double functors, with apex component at each span. -/
@@ -368,14 +367,16 @@ theorem mapNatTrans_id (F : C ⥤ D) : mapNatTrans (𝟙 F) = 𝟙 (mapOplax F) 
     have h₂ := congrArg (fun τ : (mapPrelax F).toFunctor ⟶ (mapPrelax F).toFunctor ↦
       (τ.app a).hom) (PrelaxTightTrans.id_toNatTrans (mapOplax F).toPrelaxDoubleFunctor)
     rw [mapNatTrans_app_hom, NatTrans.id_app, h₁, h₂, NatTrans.id_app, InducedCategory.id_hom]
-    rfl
+    -- Reduce the endpoint fields: rewriting the endpoint changes the morphism type.
+    dsimp only [mapOplax, mapPrelax]
   · apply cell_ext
     have h₁ := congrArg (fun τ : (mapPrelax F) ⟶ (mapPrelax F) ↦ FramedHom.hom (τ.appLoose m))
       (OplaxTightTrans.id_toPrelaxTightTrans (mapOplax F))
     have h₂ := congrArg FramedHom.hom
       (PrelaxTightTrans.id_appLoose (mapOplax F).toPrelaxDoubleFunctor m)
     rw [cell_cast_hom, mapNatTrans_appLoose_hom, NatTrans.id_app, h₁, h₂, cellId_hom]
-    rfl
+    -- Reduce the loose-arrow fields and Span.map to identify the apex in the identity type.
+    dsimp only [mapOplax, mapPrelax, Span.map]
 
 @[simp]
 theorem mapNatTrans_comp {F G H : C ⥤ D} (α : F ⟶ G) (β : G ⟶ H) :
