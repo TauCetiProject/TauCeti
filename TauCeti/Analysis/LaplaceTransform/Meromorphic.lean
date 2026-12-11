@@ -25,6 +25,8 @@ or the real point at its abscissa of convergence is a pole. In the first case th
 poles in the half-plane. In the second there are none strictly to the right of the real pole.
 Applying this to `C * exp (θ * u) - g u` gives the one-sided upper-bound version: if there is
 a pole to the right of `θ`, the rightmost real pole has negative real trailing coefficient.
+Under a bound on `|g u|`, the same applies to `-g`, whose transform has the same poles with
+trailing coefficients of the opposite sign, so the continuation has no pole in `re s > θ`.
 
 We use the local Landau theorem `TauCeti.integrableOn_cexp_neg_mul_smul_ofReal_of_ae_nonneg`
 (Widder, *The Laplace Transform*, Chapter II, Theorem 5b) at the real abscissa, and the
@@ -262,6 +264,34 @@ theorem hasLaplace_toMeromorphicNFOn_of_ae_le_exp
   · exact h
   · exact (hc.not_ge (hsign β ⟨hθ, hA⟩ hp)).elim
 
+/-- **Two-sided Landau theorem.** Suppose `|g u| ≤ C * exp (θ * u)` almost everywhere on a ray.
+If the Laplace transform of `g` continues meromorphically to `re s > θ`, the continuation has no
+pole there, and in normal form it is represented there by the Laplace integral. -/
+theorem hasLaplace_toMeromorphicNFOn_of_ae_abs_le_exp
+    {g : ℝ → ℝ} {F : ℂ → ℂ} {A θ C u₀ : ℝ}
+    (hg : ∀ᵐ u ∂volume.restrict (Ioi u₀), |g u| ≤ C * Real.exp (θ * u))
+    (hF : MeromorphicOn F {s | θ < s.re})
+    (hL : ∀ s : ℂ, A < s.re → HasLaplace (fun u ↦ (g u : ℂ)) s (F s)) :
+    (∀ s : ℂ, θ < s.re → 0 ≤ meromorphicOrderAt F s) ∧
+    ∀ s : ℂ, θ < s.re → HasLaplace (fun u ↦ (g u : ℂ)) s
+      (toMeromorphicNFOn F {z | θ < z.re} s) := by
+  rcases hasLaplace_toMeromorphicNFOn_or_exists_rightmost_real_pole_of_ae_le_exp
+    (hg.mono fun u hu ↦ (le_abs_self _).trans hu) hF hL with h | ⟨b, hb, -, hp, hc, -, hno, -⟩
+  · exact h
+  -- The function `-g` has the same poles, with trailing coefficients of the opposite sign.
+  have hL' (s : ℂ) (hs : A < s.re) : HasLaplace (fun u ↦ ((-g u : ℝ) : ℂ)) s ((-F) s) :=
+    (hL s hs).neg.congr_ae (.of_forall fun u ↦ by simp)
+  rcases hasLaplace_toMeromorphicNFOn_or_exists_rightmost_real_pole_of_ae_le_exp
+    (hg.mono fun u hu ↦ (neg_le_abs _).trans hu) hF.neg hL' with
+    ⟨hn, -⟩ | ⟨b', -, -, hp', hc', -, hno', -⟩
+  · exact ((hn b (by simpa using hb)).not_gt (meromorphicOrderAt_neg (f := F) ▸ hp)).elim
+  simp only [← meromorphicOrderAt_neg] at hp' hno'
+  have hbb' : b = b' := le_antisymm
+    (not_lt.mp fun h ↦ (hno' b (by simpa using h)).not_gt hp)
+    (not_lt.mp fun h ↦ (hno b' (by simpa using h)).not_gt hp')
+  rw [← hbb', meromorphicTrailingCoeffAt_neg, neg_re] at hc'
+  exact ((neg_lt_zero.mp hc').not_gt hc).elim
+
 /-- Substituting `x = exp u` turns an eventual bound `f x ≤ C * x ^ θ` into an almost-everywhere
 bound `f (exp u) ≤ C * exp (θ * u)` on a ray, the hypothesis of
 `TauCeti.hasLaplace_toMeromorphicNFOn_of_ae_le_exp` and
@@ -274,5 +304,21 @@ theorem exists_ae_le_exp_of_eventually_le_rpow {f : ℝ → ℝ} {θ C : ℝ}
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
   rw [mul_comm θ u, Real.exp_mul]
   exact hu₀ u (le_of_lt hu)
+
+/-- Substituting `x = exp u` and multiplying by `exp u` turns an eventual bound
+`f x ≤ C * x ^ (β - 1)` into an almost-everywhere bound `exp u * f (exp u) ≤ C * exp (β * u)` on
+a ray, the bound that the Landau theorems above ask of `u ↦ exp u * f (exp u)`. -/
+theorem exists_ae_exp_mul_comp_exp_le_of_eventually_le_rpow {f : ℝ → ℝ} {β C : ℝ}
+    (h : ∀ᶠ x : ℝ in atTop, f x ≤ C * x ^ (β - 1)) :
+    ∃ u₀, ∀ᵐ u ∂volume.restrict (Ioi u₀), Real.exp u * f (Real.exp u) ≤ C * Real.exp (β * u) := by
+  obtain ⟨u₀, hu₀⟩ := exists_ae_le_exp_of_eventually_le_rpow h
+  refine ⟨u₀, hu₀.mono fun u hu ↦ ?_⟩
+  calc
+    Real.exp u * f (Real.exp u) ≤ Real.exp u * (C * Real.exp ((β - 1) * u)) :=
+      mul_le_mul_of_nonneg_left hu (Real.exp_nonneg u)
+    _ = C * Real.exp (β * u) := by
+      rw [mul_left_comm, ← Real.exp_add]
+      congr 2
+      ring
 
 end TauCeti

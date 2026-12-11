@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -30,7 +31,8 @@ Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono
 `MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
 approximating simple functions work, and their supports keep finite measure.
 Finite strong measurability for a trimmed measure also passes to a finer sub-σ-algebra
-(`MeasureTheory.FinStronglyMeasurable.trim_mono`).
+(`MeasureTheory.FinStronglyMeasurable.trim_mono`), and it is preserved by composition with a
+measure-preserving map (`MeasureTheory.FinStronglyMeasurable.comp_measurePreserving`).
 
 Consequently an almost everywhere finitely strongly measurable function vanishes almost everywhere
 on a purely infinite measurable set, one all of whose measurable subsets have measure zero or
@@ -169,6 +171,18 @@ theorem MeasureTheory.FinStronglyMeasurable.trim_mono {α β : Type*} [Topologic
   have hfin := hf.fin_support_approx n
   rw [trim_measurableSet_eq hm hs] at hfin
   exact (trim_measurableSet_eq hm' (hmm' _ hs)).trans_lt hfin
+
+/-- Finite strong measurability is preserved by composition with a measure-preserving map: the
+approximating simple functions pull back, and their supports keep their measures. -/
+theorem MeasureTheory.FinStronglyMeasurable.comp_measurePreserving {α β γ : Type*}
+    [TopologicalSpace β] [Zero β] {mα : MeasurableSpace α} {mγ : MeasurableSpace γ} {f : α → β}
+    {μ : Measure α} {μ' : Measure γ} {g : γ → α} (hf : FinStronglyMeasurable f μ)
+    (hg : MeasurePreserving g μ' μ) : FinStronglyMeasurable (f ∘ g) μ' := by
+  refine ⟨fun n ↦ (hf.approx n).comp g hg.measurable, fun n ↦ ?_,
+    fun x ↦ hf.tendsto_approx (g x)⟩
+  rw [SimpleFunc.coe_comp, Function.support_comp_eq_preimage,
+    hg.measure_preimage (hf.approx n).measurableSet_support.nullMeasurableSet]
+  exact hf.fin_support_approx n
 
 namespace MeasureTheory.AEFinStronglyMeasurable
 

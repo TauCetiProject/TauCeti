@@ -72,13 +72,6 @@ theorem isUnit_iff_forall_isUnit_proj_cyclotomic {x : CycloCompletion R S} :
   | mul g₁ g₂ _ _ ih₁ ih₂ =>
     exact fun hdvd ↦ (ih₁ (dvd_of_mul_right_dvd hdvd)).mul_left (ih₂ (dvd_of_mul_left_dvd hdvd))
 
-/-- A polynomial is a unit of `R[q]^S` exactly when it is coprime to `Φ_n` for every order
-`n ∈ S`. -/
-theorem isUnit_fromPoly_iff_forall_isCoprime {p : R[X]} :
-    IsUnit (fromPoly R S p) ↔ ∀ n ∈ S, IsCoprime (cyclotomic n R) p := by
-  simp only [isUnit_iff_forall_isUnit_proj_cyclotomic, proj_fromPoly,
-    AdjoinRoot.isUnit_mk_iff_isCoprime]
-
 /-- Over a nonzero ring, `1 - q` is a unit of `R[q]^S` exactly when `S` does not contain one and,
 for every positive power `p ^ a ∈ S` of a prime `p`, the prime `p` is a unit of `R`. Indeed `Φ_n`
 and `q - 1 = Φ₁` are coprime exactly when the adjacency index of `n` and one is a unit. -/
