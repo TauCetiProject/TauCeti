@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Hecke
 public import TauCeti.NumberTheory.ModularForms.Fricke.Hecke
 public import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
 /-!
