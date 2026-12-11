@@ -104,17 +104,17 @@ example (R : Type*) [CommRing R] (S : Set ℕ) (h1 : 1 ∈ S) :
 example (S : Set ℕ) (h1 : 1 ∈ S) (h2 : 2 ∈ S) : cycloComaximalSetoid ℤ S ⟨1, h1⟩ ⟨2, h2⟩ :=
   cycloComaximalSetoid_apply.2 (.rel _ _ not_isCoprime_cyclotomic_one_two)
 
-/-- Inside `{1, 6}` the class of `1` is `{1}` and that of `6` is `{6}`, as `Φ_1` and `Φ_6` are
-coprime over `ℤ`. -/
-theorem cycloComaximalClass_one_six :
-    cycloComaximalClass ℤ {1, 6} (Quotient.mk _ ⟨1, by simp⟩) = {1} ∧
-      cycloComaximalClass ℤ {1, 6} (Quotient.mk _ ⟨6, by simp⟩) = {6} := by
-  refine ⟨(cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk _)).2
-    fun m hm hm1 ↦ ?_, (cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk _)).2
-    fun m hm hm6 ↦ ?_⟩
-  · obtain rfl : m = 6 := by simpa [hm1] using hm
+/-- Inside `{1, 6}` the class of `1` is `{1}`, as `Φ_1` and `Φ_6` are coprime over `ℤ`. -/
+private theorem cycloComaximalClass_mk_one :
+    cycloComaximalClass ℤ {1, 6} (Quotient.mk _ ⟨1, by simp⟩) = {1} :=
+  (cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk _)).2 fun m hm hm1 ↦ by
+    obtain rfl : m = 6 := by simpa [hm1] using hm
     exact isCoprime_cyclotomic_one_six.symm
-  · obtain rfl : m = 1 := by simpa [hm6] using hm
+
+/-- Likewise the class of `6` in `{1, 6}` is `{6}`. -/
+example : cycloComaximalClass ℤ {1, 6} (Quotient.mk _ ⟨6, by simp⟩) = {6} :=
+  (cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk _)).2 fun m hm hm6 ↦ by
+    obtain rfl : m = 1 := by simpa [hm6] using hm
     exact isCoprime_cyclotomic_one_six
 
 /-- The orders `1` and `6` lie in different classes of `{1, 6}`. -/
@@ -122,7 +122,7 @@ theorem mk_one_ne_mk_six :
     Quotient.mk (cycloComaximalSetoid ℤ {1, 6}) ⟨1, by simp⟩ ≠ Quotient.mk _ ⟨6, by simp⟩ :=
   fun h ↦ by
     have h6 := mem_cycloComaximalClass_mk (R := ℤ) (S := {1, 6}) (n := 6) (by simp)
-    rw [← h, cycloComaximalClass_one_six.1] at h6
+    rw [← h, cycloComaximalClass_mk_one] at h6
     exact absurd h6 (by norm_num)
 
 /-- So the relation does not connect the orders `1` and `6` when chains must stay in `{1, 6}`. -/

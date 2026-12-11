@@ -241,7 +241,7 @@ comaximal component relation, by the order restrictions, as topological `R`-alge
 noncomputable def comaximalComponentEquiv :
     CycloCompletion R S ≃A[R] ∀ c, CycloCompletion R (cycloComaximalClass R S c) :=
   comaximalEquiv (pairwise_isCoprime_cyclotomic_cycloComaximalClass R S) cycloComaximalClass_subset
-    (subset_iUnion_cycloComaximalClass R S)
+    (iUnion_cycloComaximalClass R S).superset
 
 /-- The components of the comaximal component decomposition are the order restrictions. -/
 @[simp]

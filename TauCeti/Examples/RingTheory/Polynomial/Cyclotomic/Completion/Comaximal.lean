@@ -125,8 +125,9 @@ example : (∀ c, Nontrivial (CycloCompletion ℤ (cycloComaximalClass ℤ {1, 6
     ¬IsDomain (CycloCompletion ℤ {1, 6}) := by
   refine ⟨fun c ↦ c.inductionOn fun ⟨n, hn⟩ ↦ nontrivial_of_pos (mem_cycloComaximalClass_mk hn) ?_,
     not_isDomain_of_comaximal (pairwise_isCoprime_cyclotomic_cycloComaximalClass ℤ {1, 6})
-      cycloComaximalClass_subset (subset_iUnion_cycloComaximalClass ℤ {1, 6}) mk_one_ne_mk_six
+      cycloComaximalClass_subset (iUnion_cycloComaximalClass ℤ {1, 6}).superset mk_one_ne_mk_six
       (mem_cycloComaximalClass_mk _) one_pos (mem_cycloComaximalClass_mk _) (by norm_num)⟩
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hn
   rcases hn with rfl | rfl <;> norm_num
 
 end TauCeti.Examples

@@ -327,32 +327,54 @@ theorem cycloComaximalSetoid_apply {m n : S} :
         m n :=
   Iff.rfl
 
+/-- The comaximal component relation is the finest equivalence relation on `S` relating orders
+with non-coprime cyclotomic polynomials: it lies in every such relation. -/
+theorem cycloComaximalSetoid_le {r : Setoid S}
+    (h : ∀ m n : S, ¬IsCoprime (cyclotomic (m : ℕ) R) (cyclotomic (n : ℕ) R) → r m n) :
+    cycloComaximalSetoid R S ≤ r :=
+  Setoid.eqvGen_le h
+
 /-- The orders of the class `c` are the orders of `S` whose class is `c`. -/
 theorem mem_cycloComaximalClass {c : Quotient (cycloComaximalSetoid R S)} {n : ℕ} :
     n ∈ cycloComaximalClass R S c ↔ ∃ h : n ∈ S, Quotient.mk _ ⟨n, h⟩ = c :=
   Iff.rfl
 
 /-- An order of `S` lies in its own comaximal class. -/
+@[simp]
 theorem mem_cycloComaximalClass_mk {n : ℕ} (hn : n ∈ S) :
     n ∈ cycloComaximalClass R S (Quotient.mk _ ⟨n, hn⟩) :=
-  ⟨hn, rfl⟩
+  mem_cycloComaximalClass.2 ⟨hn, rfl⟩
 
 /-- The orders of a comaximal class lie in `S`. -/
 theorem cycloComaximalClass_subset (c : Quotient (cycloComaximalSetoid R S)) :
     cycloComaximalClass R S c ⊆ S :=
-  fun _ ⟨h, _⟩ ↦ h
+  fun _ hn ↦ (mem_cycloComaximalClass.1 hn).1
 
 variable (R S) in
 /-- The comaximal classes cover `S`. -/
-theorem subset_iUnion_cycloComaximalClass : S ⊆ ⋃ c, cycloComaximalClass R S c :=
-  fun _ hn ↦ Set.mem_iUnion.2 ⟨_, mem_cycloComaximalClass_mk hn⟩
+theorem iUnion_cycloComaximalClass : ⋃ c, cycloComaximalClass R S c = S :=
+  (Set.iUnion_subset cycloComaximalClass_subset).antisymm
+    fun _ hn ↦ Set.mem_iUnion.2 ⟨_, mem_cycloComaximalClass_mk hn⟩
+
+variable (R S) in
+open Function in
+/-- Different comaximal classes are disjoint, so with `TauCeti.iUnion_cycloComaximalClass` the
+classes partition `S`. -/
+theorem pairwise_disjoint_cycloComaximalClass :
+    Pairwise (Disjoint on cycloComaximalClass R S) := fun c c' h ↦
+  Set.disjoint_left.2 fun _ hc hc' ↦ by
+    obtain ⟨_, rfl⟩ := mem_cycloComaximalClass.1 hc
+    obtain ⟨_, rfl⟩ := mem_cycloComaximalClass.1 hc'
+    exact h rfl
 
 variable (R S) in
 /-- Orders in different comaximal classes have coprime cyclotomic polynomials. -/
 theorem pairwise_isCoprime_cyclotomic_cycloComaximalClass :
     ∀ c c', c ≠ c' → ∀ m ∈ cycloComaximalClass R S c, ∀ n ∈ cycloComaximalClass R S c',
       IsCoprime (cyclotomic m R) (cyclotomic n R) := by
-  rintro _ _ h m ⟨hm, rfl⟩ n ⟨hn, rfl⟩
+  intro c c' h m hm n hn
+  obtain ⟨_, rfl⟩ := mem_cycloComaximalClass.1 hm
+  obtain ⟨_, rfl⟩ := mem_cycloComaximalClass.1 hn
   by_contra hmn
   exact h (Quotient.sound (cycloComaximalSetoid_apply.2 (.rel _ _ hmn)))
 
@@ -362,17 +384,18 @@ theorem cycloComaximalClass_eq_singleton_iff {c : Quotient (cycloComaximalSetoid
     (hn : n ∈ cycloComaximalClass R S c) :
     cycloComaximalClass R S c = {n} ↔
       ∀ m ∈ S, m ≠ n → IsCoprime (cyclotomic m R) (cyclotomic n R) := by
-  obtain ⟨hnS, rfl⟩ := hn
-  refine ⟨fun h m hm hmn ↦ ?_, fun h ↦ Set.eq_singleton_iff_unique_mem.2
-    ⟨mem_cycloComaximalClass_mk hnS, fun m ⟨hm, hmn⟩ ↦ ?_⟩⟩
-  · by_contra hc
-    exact hmn (h.subset ⟨hm, Quotient.sound (cycloComaximalSetoid_apply.2 (.rel _ _ hc))⟩)
+  obtain ⟨hnS, rfl⟩ := mem_cycloComaximalClass.1 hn
+  refine ⟨fun h m hm hmn ↦ pairwise_isCoprime_cyclotomic_cycloComaximalClass R S _ _
+    (fun hc ↦ hmn ?_) m (mem_cycloComaximalClass_mk hm) n (mem_cycloComaximalClass_mk hnS),
+    fun h ↦ Set.eq_singleton_iff_unique_mem.2 ⟨mem_cycloComaximalClass_mk hnS, fun m hm ↦ ?_⟩⟩
+  · -- The class of `m` is that of `n`, which is `{n}`.
+    exact h.subset (hc ▸ mem_cycloComaximalClass_mk hm)
+  obtain ⟨hmS, hmn⟩ := mem_cycloComaximalClass.1 hm
   -- Being `n` is an equivalence relation, and each step of a chain joins two orders that are both
   -- `n` or both different from `n`.
   have hr : Equivalence fun a b : S ↦ ((a : ℕ) = n ↔ (b : ℕ) = n) :=
     ⟨fun _ ↦ Iff.rfl, Iff.symm, Iff.trans⟩
-  refine (hr.eqvGen_iff.1 (Relation.EqvGen.mono (fun a b hab ↦ ?_) _ _
-    (cycloComaximalSetoid_apply.1 (Quotient.exact hmn)))).2 rfl
+  refine (cycloComaximalSetoid_le (r := ⟨_, hr⟩) (fun a b hab ↦ ?_) (Quotient.exact hmn)).2 rfl
   refine ⟨fun ha ↦ ?_, fun hb ↦ ?_⟩ <;> by_contra hne
   · exact hab (ha ▸ (h b b.prop hne).symm)
   · exact hab (hb ▸ h a a.prop hne)
