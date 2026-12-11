@@ -70,7 +70,7 @@ diameter at most `2 r`.
   `AntilipschitzWith.map_restrict_hausdorffMeasure_le`: comparison of `μH[d]` on `f '' s` with
   the push-forward of `μH[d]` on `s`, with factor `K ^ d` for a `K`-Lipschitz map and `L ^ d` in
   the other direction for an `L`-inverse-Lipschitz one.
-* `LipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le` and
+* `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
   `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`: the resulting two-sided
   comparison of `Lᵖ(μH[d])` norms of `g` on `f '' s` and of `g ∘ f` on `s`.
 * `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
@@ -213,18 +213,21 @@ theorem restrict_image_hausdorffMeasure_le (hf : LipschitzOnWith K f s) {d : ℝ
   exact ((hf.mono Set.inter_subset_right).hausdorffMeasure_image_le hd).trans
     (mul_le_mul_right (Measure.le_restrict_apply _ _) _)
 
-/-- **`Lᵖ` norms on a Lipschitz image.** If `f` is `K`-Lipschitz on `s` and `d ≥ 0`, then for
-every `p` the `Lᵖ(μH[d])` norm of `g` on `f '' s` is at most `(K ^ d) ^ (1 / p)` times the
-`Lᵖ(μH[d])` norm of `g ∘ f` on `s`. No injectivity of `f` is needed. -/
-theorem eLpNorm_restrict_image_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] (hf : LipschitzOnWith K f s) {d : ℝ}
+/-- For a finite nonnegative multiple of Hausdorff measure in dimension `d ≥ 0`, the `Lᵖ`
+seminorm on the image of a `K`-Lipschitz map is at most `(K ^ d) ^ (1 / p)` times the seminorm
+of the pullback. The map is a.e. measurable on the source for Hausdorff measure, and the
+function is a.e. strongly measurable for the pushforward of the scaled source measure. -/
+theorem eLpNorm_restrict_image_smul_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] (hf : LipschitzOnWith K f s) {d : ℝ} {c : NNReal}
     (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
-    (hg : AEStronglyMeasurable g ((μH[d].restrict s).map f)) (p : ℝ≥0∞) :
-    eLpNorm g p (μH[d].restrict (f '' s)) ≤
-      ((K : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm (g ∘ f) p (μH[d].restrict s) := by
-  rw [← eLpNorm_map_measure hg hfm]
-  exact (eLpNorm_mono_measure g (hf.restrict_image_hausdorffMeasure_le hfm hd)).trans
-    (eLpNorm_smul_measure_le _ _ _ _)
+    (hg : AEStronglyMeasurable g (((c • μH[d]).restrict s).map f)) (p : ℝ≥0∞) :
+    eLpNorm g p ((c • μH[d]).restrict (f '' s)) ≤
+      ((K : ℝ≥0∞) ^ d) ^ (1 / p).toReal *
+        eLpNorm (g ∘ f) p ((c • μH[d]).restrict s) := by
+  rw [← eLpNorm_map_measure hg (Measure.restrict_smul c _ _ ▸ hfm.smul_measure c)]
+  apply eLpNorm_le_of_measure_le_smul
+  simpa only [Measure.restrict_smul, Measure.map_smul _ hfm, smul_comm c] using
+    (smul_le_smul_left c (hf.restrict_image_hausdorffMeasure_le hfm hd))
 
 end LipschitzOnWith
 
