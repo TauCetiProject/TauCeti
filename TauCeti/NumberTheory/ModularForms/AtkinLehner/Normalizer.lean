@@ -112,6 +112,14 @@ there: in weight `2` the raw Atkin–Lehner operator is already an involution. -
 theorem atkinLehnerNormalizer_weight_two (Q : ℕ) : atkinLehnerNormalizer Q 2 = 1 := by
   simp [atkinLehnerNormalizer_def]
 
+/-- **In even weight `2 m` the normalizer is `Q ^ (1 - m)`**: the square root disappears, since
+`(√Q) ^ (2 - 2 m) = ((√Q) ^ 2) ^ (1 - m)`. -/
+theorem atkinLehnerNormalizer_two_mul (Q : ℕ) (m : ℤ) :
+    atkinLehnerNormalizer Q (2 * m) = (Q : ℂ) ^ (1 - m) := by
+  rw [atkinLehnerNormalizer_def, natCast_eq_ofReal_sqrt_zpow_two Q, ← zpow_mul]
+  congr 1
+  ring
+
 /-- **The normalizer is real**: it is a power of the real number `√Q`, so complex conjugation
 fixes it. The Petersson product is conjugate-linear in one argument, so this is what makes the
 scalar a normalized operator contributes to `⟪𝒲 f, 𝒲 g⟫` the *square* of the normalizer. -/
