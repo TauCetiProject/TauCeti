@@ -39,13 +39,6 @@ def emit (src tmp out : K) (chunk : Bool → List Bool) :
   .seq (scan src (fun s b => (s.1, b)) (fun s => s.2.isSome)
     (.instruction (emitStep tmp out chunk))) (transfer tmp src false)
 
-private theorem foldl_emit (chunk : Bool → List Bool) (xs saved written : List Bool) :
-    xs.foldl (fun (p : List Bool × List Bool) b => (b :: p.1, (chunk b).reverse ++ p.2))
-      (saved, written) = (xs.reverse ++ saved, (xs.flatMap chunk).reverse ++ written) := by
-  induction xs generalizing saved written with
-  | nil => rfl
-  | cons b xs ih => simp [ih, List.reverse_cons, List.reverse_append, List.append_assoc]
-
 /-- Emitting and restoring a stack takes linearly many TM2 steps in its length. -/
 theorem eval_emit {src tmp out : K} (hst : src ≠ tmp) (hso : src ≠ out) (hto : tmp ≠ out)
     (chunk : Bool → List Bool) (v : σ) (r : Option Bool) (S : K → List Bool)
@@ -55,40 +48,40 @@ theorem eval_emit {src tmp out : K} (hst : src ≠ tmp) (hso : src ≠ out) (hto
         ((v, none), update S out (((S src).flatMap chunk).reverse ++ S out)) := by
   let pack (xs saved written : List Bool) := update (update (update S src xs) tmp saved) out written
   have hsrc_update (xs ys zs x) : update (pack xs ys zs) src x = pack x ys zs := by
-    unfold pack
-    rw [update_comm hso.symm, update_comm hst.symm, update_idem]
+    simp only [pack, update_comm hso.symm, update_comm hst.symm, update_idem]
   have htmp_update (xs ys zs y) : update (pack xs ys zs) tmp y = pack xs y zs := by
-    unfold pack
-    rw [update_comm hto.symm, update_idem]
+    simp only [pack, update_comm hto.symm, update_idem]
   have hout_update (xs ys zs z) : update (pack xs ys zs) out z = pack xs ys z := by
     simp only [pack, update_idem]
-  have hout (xs ys zs : List Bool) : pack xs ys zs out = zs := by
-    simp only [pack, update_self]
+  have hout (xs ys zs : List Bool) : pack xs ys zs out = zs := update_self _ _ _
   have htmp (xs ys zs : List Bool) : pack xs ys zs tmp = ys := by
     simp only [pack, update_of_ne hto, update_self]
-  have hstartPack : pack (S src) [] (S out) = S := by
-    simp only [pack, update_eq_self, ← hempty]
-  let R : List Bool × List Bool → List Bool → Store (fun _ : K => Bool) (σ × Option Bool) → Prop :=
-    fun p xs s => ∃ r, s = ((v, r), pack xs p.1 p.2)
+  let output (saved : List Bool) := saved.flatMap (List.reverse ∘ chunk) ++ S out
+  let R : List Bool → List Bool → Store (fun _ : K => Bool) (σ × Option Bool) → Prop :=
+    fun p xs s => ∃ r, s = ((v, r), pack xs p (output p))
   have hsrc (p xs s) (hs : R p xs s) : s.2 src = xs := by
     obtain ⟨r, rfl⟩ := hs
     simp only [pack, update_of_ne hso, update_of_ne hst, update_self]
   have hbody (p b xs s) (hs : R p (b :: xs) s) :
-      ∃ n ≤ 1, ∃ t, R (b :: p.1, (chunk b).reverse ++ p.2) xs t ∧
+      ∃ n ≤ 1, ∃ t, R (b :: p) xs t ∧
         Eval (.instruction (emitStep tmp out chunk))
           ((s.1.1, some b), update s.2 src xs) n t := by
     obtain ⟨r, rfl⟩ := hs
-    refine ⟨1, le_rfl, ((v, some b), pack xs (b :: p.1) ((chunk b).reverse ++ p.2)),
+    refine ⟨1, le_rfl, ((v, some b), pack xs (b :: p) (output (b :: p))),
       ⟨some b, rfl⟩, ?_⟩
-    have h := Eval.instruction (emitStep tmp out chunk) ((v, some b), pack xs p.1 p.2)
+    have h := Eval.instruction (emitStep tmp out chunk) ((v, some b), pack xs p (output p))
     cases b <;> simpa only [Stmt.execute_def, emitStep, emitLetter, stepAux, Bool.cond_true,
       Bool.cond_false, Option.getD_some, hsrc_update, htmp_update,
-      stepAux_foldr_push, htmp, hout_update, hout] using h
-  have hstart : R ([], S out) (S src) ((v, r), S) := ⟨r, by rw [hstartPack]⟩
+      stepAux_foldr_push, htmp, hout_update, hout, output, List.flatMap_cons, comp_apply,
+      List.append_assoc] using h
+  have hstart : R [] (S src) ((v, r), S) := by
+    have he : S = pack (S src) [] (S out) := by simp only [pack, ← hempty, update_eq_self]
+    exact ⟨r, congrArg (fun U => ((v, r), U)) he⟩
   obtain ⟨n, hn, s, hs, hr⟩ := eval_scan (Γ := fun _ : K => Bool) (σ := σ × Option Bool) src
     (fun s b => (s.1, b)) (fun s => s.2.isSome)
     (.instruction (emitStep tmp out chunk)) _ 1 R (fun _ _ _ _ => rfl) hsrc hbody hstart
-  rw [foldl_emit, List.append_nil] at hs
+  simp only [R, List.foldl_flip_cons_eq_append', List.append_nil, output, ← List.reverse_flatMap]
+    at hs
   obtain ⟨r', rfl⟩ := hs
   let y := ((S src).flatMap chunk).reverse ++ S out
   obtain ⟨m, hm, hr'⟩ := eval_transfer (src := tmp) (dst := src) hst false v none

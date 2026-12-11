@@ -54,7 +54,8 @@ noncomputable def atomDigits {tm : FinTM2} [Finite (tm.Γ tm.k₁)] (v : Atom tm
   let (t, i, tag) := coordinates v
   packAtomDigits t i (Computability.encodeNat (tagNumber tm tag) ++ [true])
 
-private theorem atomDigits_injective (tm : FinTM2) [Finite (tm.Γ tm.k₁)] :
+/-- The binary representation distinguishes every pair of distinct tableau atoms. -/
+theorem atomDigits_injective (tm : FinTM2) [Finite (tm.Γ tm.k₁)] :
     Injective (atomDigits (tm := tm)) := by
   intro a b hab
   refine coordinates_injective tm ?_
@@ -68,6 +69,12 @@ private theorem atomDigits_injective (tm : FinTM2) [Finite (tm.Γ tm.k₁)] :
     (Computability.encodingNatBool.encode_injective (List.append_cancel_right hk))
   exact ⟨by simpa using congrArg List.length ht, by simpa using congrArg List.length hi, htag⟩
 
+/-- The last digit of a tableau variable name is one. -/
+@[simp]
+theorem getLast?_atomDigits {tm : FinTM2} [Finite (tm.Γ tm.k₁)] (v : Atom tm) :
+    (atomDigits v).getLast? = some true := by
+  simp [atomDigits, packAtomDigits, BitString.pair_def, List.getLast?_append]
+
 /-- The natural-number name of a tableau variable in the SAT encoding. -/
 noncomputable def atomNumber {tm : FinTM2} [Finite (tm.Γ tm.k₁)] (v : Atom tm) : ℕ :=
   Computability.decodeNat (atomDigits v)
@@ -76,9 +83,7 @@ noncomputable def atomNumber {tm : FinTM2} [Finite (tm.Γ tm.k₁)] (v : Atom tm
 @[simp]
 theorem encodeNat_atomNumber {tm : FinTM2} [Finite (tm.Γ tm.k₁)] (v : Atom tm) :
     Computability.encodeNat (atomNumber v) = atomDigits v := by
-  have h : (atomDigits v).getLast? = some true := by
-    simp [atomDigits, packAtomDigits, BitString.pair_def, List.getLast?_append]
-  obtain ⟨n, hn⟩ := Computability.mem_range_encodeNat_iff.mpr (Or.inr h)
+  obtain ⟨n, hn⟩ := Computability.mem_range_encodeNat_iff.mpr (Or.inr (getLast?_atomDigits v))
   rw [atomNumber, ← hn, Computability.decode_encodeNat]
 
 /-- Distinct tableau atoms receive distinct SAT variable numbers. -/

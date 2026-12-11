@@ -28,21 +28,17 @@ open Std.Sat Turing Function
 
 attribute [local instance] FinTM2.kFin FinTM2.ΛFin FinTM2.σFin
 
+-- The specification and its printer use the same chosen enumeration of each finite alphabet.
+attribute [local instance high] Fintype.ofFinite
+
 /-- Variables indicating a control value or a stack cell value in a computation row. -/
 inductive Atom (tm : FinTM2)
   | control (time : ℕ) (label : Option tm.Λ) (state : tm.σ)
   | cell (time : ℕ) (stack : tm.K) (index : ℕ) (symbol : Option (tm.Letter stack))
 
-private noncomputable def enumerate (A : Type) [Finite A] : List A :=
-  let _ := Fintype.ofFinite A
-  Finset.univ.toList
-
-private theorem mem_enumerate {A : Type} [Finite A] (a : A) : a ∈ enumerate A := by
-  simp [enumerate]
-
 private noncomputable def windowAtoms {tm : FinTM2} (t : ℕ) (w : tm.Window) : List (Atom tm) :=
   .control t w.control.1 w.control.2 ::
-    ((enumerate tm.K).flatMap fun k =>
+    (Finset.univ.toList.flatMap fun k =>
       (List.range tm.readDepth).map fun i => .cell t k i (w.prefixes k).val[i]?)
 
 private noncomputable def cellRules {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
@@ -53,7 +49,7 @@ private noncomputable def cellRules {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
   else
     let j := tm.readDepth + (i - p.length)
     if j < height then
-      (enumerate (Option (tm.Letter k))).map fun a =>
+      Finset.univ.toList.map fun a =>
         (.cell t k j a :: guard, .cell (t + 1) k i a)
     else [(guard, .cell (t + 1) k i none)]
 
@@ -64,7 +60,7 @@ private theorem cellRules_cases {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
     let j := tm.readDepth + (i - p.length)
     let rs := cellRules t height w k i
     (i < p.length ∧ rs = [(windowAtoms t w, .cell (t + 1) k i p[i]?)]) ∨
-      (p.length ≤ i ∧ j < height ∧ rs = (enumerate (Option (tm.Letter k))).map fun a =>
+      (p.length ≤ i ∧ j < height ∧ rs = Finset.univ.toList.map fun a =>
         (.cell t k j a :: windowAtoms t w, .cell (t + 1) k i a)) ∨
       (p.length ≤ i ∧ height ≤ j ∧ rs = [(windowAtoms t w, .cell (t + 1) k i none)]) := by
   dsimp only
@@ -80,12 +76,12 @@ private noncomputable def windowRules {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
     List (List (Atom tm) × Atom tm) :=
   let q := tm.stepOrStay w.toCfg
   (windowAtoms t w, .control (t + 1) q.l q.var) ::
-    ((enumerate tm.K).flatMap fun k => (List.range height).flatMap (cellRules t height w k))
+    (Finset.univ.toList.flatMap fun k => (List.range height).flatMap (cellRules t height w k))
 
 /-- The clauses encoding the transition from row t to row t + 1 up to the given stack height. -/
 noncomputable def stepClauses (tm : FinTM2) [Finite (tm.Γ tm.k₁)] (t height : ℕ) :
     List (List (Literal (Atom tm))) :=
-  ((enumerate tm.Window).flatMap (windowRules t height)).map ruleClause
+  (Finset.univ.toList.flatMap (windowRules t height)).map ruleClause
 
 private theorem rule_of_models {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
     {τ : Atom tm → Bool} {t height : ℕ} (h : Models τ (cnfOfLists
@@ -93,7 +89,7 @@ private theorem rule_of_models {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [Decidable
     {r : List (Atom tm) × Atom tm} (hr : r ∈ windowRules t height w)
     (hguard : ∀ v ∈ r.1, τ v = true) : τ r.2 = true := by
   have hm : ruleClause r ∈ stepClauses tm t height :=
-    List.mem_map_of_mem (List.mem_flatMap.mpr ⟨w, mem_enumerate w, hr⟩)
+    List.mem_map_of_mem (List.mem_flatMap.mpr ⟨w, by simp, hr⟩)
   exact (exists_mem_ruleClause_iff τ r).mp ((models_cnfOfLists_iff.mp h) _ hm) hguard
 
 /-- An assignment represents a configuration at row `t` when it asserts its control atom and
@@ -141,7 +137,7 @@ theorem represents_stepOrStay {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableE
     rw [hget, List.getElem?_append]
     have hcell {r : List (Atom tm) × Atom tm} (h : r ∈ cellRules t height w k i) :
         r ∈ windowRules t height w := List.mem_cons_of_mem _
-      (List.mem_flatMap.mpr ⟨k, mem_enumerate k,
+      (List.mem_flatMap.mpr ⟨k, by simp,
         List.mem_flatMap.mpr ⟨i, List.mem_range.mpr hi, h⟩⟩)
     rcases cellRules_cases t height w k i with ⟨hp, hrows⟩ | ⟨hp, hj, hrows⟩ | ⟨hp, hj, hrows⟩
     · rw [ite_eq_left hp]
@@ -149,7 +145,7 @@ theorem represents_stepOrStay {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableE
     · rw [ite_eq_right (Nat.not_lt_of_ge hp), List.getElem?_drop]
       let j := tm.readDepth + (i - p.length)
       let a := (tm.activeStack c hc k)[j]?
-      have hm := hcell (hrows ▸ List.mem_map_of_mem (mem_enumerate a))
+      have hm := hcell (hrows ▸ List.mem_map_of_mem (Finset.mem_toList.mpr (Finset.mem_univ a)))
       apply rule_of_models hmodel hm
       intro v hv
       obtain rfl | hv := List.mem_cons.mp hv
@@ -194,7 +190,7 @@ private theorem window_eq_of_assignment {tm : FinTM2} (run : ℕ → tm.Cfg)
     by_cases hi : i < tm.readDepth
     · have hmem : Atom.cell t k i (w.prefixes k).val[i]? ∈ windowAtoms t w :=
         List.mem_cons_of_mem _ (List.mem_flatMap.mpr
-          ⟨k, mem_enumerate k, List.mem_map_of_mem (List.mem_range.mpr hi)⟩)
+          ⟨k, by simp, List.mem_map_of_mem (List.mem_range.mpr hi)⟩)
       rw [FinTM2.Window.val_prefixes_ofCfg, List.getElem?_take_of_lt hi]
       exact ((assignment_cell_eq_true_iff run h t k i _).mp (hguard _ hmem)).symm
     · rw [List.getElem?_eq_none ((w.prefixes k).property.trans (Nat.le_of_not_gt hi)),
@@ -330,12 +326,12 @@ private theorem models_fixedCells_iff {tm : FinTM2} (τ : Atom tm → Bool)
 private noncomputable def fixedStart (tm : FinTM2) (x : List (tm.Γ tm.k₀))
     (bound blanks : ℕ) : List (Literal (Atom tm)) :=
   (.control 0 (some tm.main) tm.initialState, true) ::
-    (enumerate tm.K).flatMap (fixedCells tm x bound blanks)
+    Finset.univ.toList.flatMap (fixedCells tm x bound blanks)
 
 private noncomputable def witnessChoices (tm : FinTM2) (start bound : ℕ) :
     List (List (Literal (Atom tm))) :=
   (List.range bound).map fun j =>
-    (enumerate (Option (tm.Letter tm.k₀))).map fun a => (.cell 0 tm.k₀ (start + j) a, true)
+    Finset.univ.toList.map fun a => (.cell 0 tm.k₀ (start + j) a, true)
 
 private def witnessBlanks (tm : FinTM2) (start bound : ℕ) : List (List (Literal (Atom tm))) :=
   (List.range (bound - 1)).map fun j =>
@@ -367,12 +363,12 @@ private theorem models_initialClauses_iff {tm : FinTM2} [DecidableEq (Atom tm)]
         τ (.control 0 (some tm.main) tm.initialState) = true ∧
         ∀ k i, i < x.length + bound + blanks → ¬(k = tm.k₀ ∧ x.length ≤ i ∧ i < x.length + bound) →
           τ (.cell 0 k i (initialStack tm x k)[i]?) = true := by
-    simp only [fixedStart, List.forall_mem_cons, List.forall_mem_flatMap, mem_enumerate,
-      forall_const, models_fixedCells_iff]
+    simp only [fixedStart, List.forall_mem_cons, List.forall_mem_flatMap, Finset.mem_toList,
+      Finset.mem_univ, forall_const, models_fixedCells_iff]
   have hchoice :
       (∀ C ∈ witnessChoices tm x.length bound, ∃ l ∈ C, τ l.1 = l.2) ↔
         ∀ j, j < bound → ∃ a, τ (.cell 0 tm.k₀ (x.length + j) a) = true := by
-    simp [witnessChoices, List.mem_map, mem_enumerate]
+    simp [witnessChoices, List.mem_map]
   have hblank :
       (∀ C ∈ witnessBlanks tm x.length bound, ∃ l ∈ C, τ l.1 = l.2) ↔
         ∀ j, j + 1 < bound → τ (.cell 0 tm.k₀ (x.length + j) none) = true →
@@ -430,22 +426,22 @@ theorem models_initialClauses_of_init {tm : FinTM2} [DecidableEq (Atom tm)]
 
 private noncomputable def rowAtoms (tm : FinTM2) [Finite (tm.Γ tm.k₁)] (t height : ℕ) :
     List (Atom tm) :=
-  ((enumerate (Option tm.Λ × tm.σ)).map fun p => .control t p.1 p.2) ++
-    ((enumerate tm.K).flatMap fun k =>
+  (Finset.univ.toList.map fun p : Option tm.Λ × tm.σ => .control t p.1 p.2) ++
+    (Finset.univ.toList.flatMap fun k =>
       (List.range height).flatMap fun i =>
-        (enumerate (Option (tm.Letter k))).map fun a => .cell t k i a)
+        Finset.univ.toList.map fun a => .cell t k i a)
 
 private theorem control_mem_rowAtoms (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (t height : ℕ) (l : Option tm.Λ) (s : tm.σ) :
     .control t l s ∈ rowAtoms tm t height :=
-  List.mem_append_left _ (List.mem_map_of_mem (mem_enumerate (l, s)))
+  List.mem_append_left _ (List.mem_map_of_mem (Finset.mem_toList.mpr (Finset.mem_univ (l, s))))
 
 private theorem cell_mem_rowAtoms (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (t height : ℕ) (k : tm.K) (i : ℕ) (a : Option (tm.Letter k)) (hi : i < height) :
     .cell t k i a ∈ rowAtoms tm t height := by
   exact List.mem_append_right _ (List.mem_flatMap.mpr
-    ⟨k, mem_enumerate k, List.mem_flatMap.mpr
-      ⟨i, List.mem_range.mpr hi, List.mem_map_of_mem (mem_enumerate a)⟩⟩)
+    ⟨k, by simp, List.mem_flatMap.mpr
+      ⟨i, List.mem_range.mpr hi, List.mem_map_of_mem (Finset.mem_toList.mpr (Finset.mem_univ a))⟩⟩)
 
 /-- Unit clauses fix the final row to a given configuration. -/
 noncomputable def finalClauses (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
@@ -685,7 +681,7 @@ variable [Finite (tm.Γ tm.k₁)]
 
 private theorem isPoly_copyRules {t i : (V → List Bool) → ℕ} (ht : IsPolyCount t)
     (hi : IsPolyCount i) (w : tm.Window) (k : tm.K) :
-    IsPoly (fun X => (enumerate (Option (tm.Letter k))).flatMap fun a =>
+    IsPoly (fun X => Finset.univ.toList.flatMap fun a =>
       p.clauseBits (ruleClause
         (.cell (t X) k (tm.readDepth + (i X - (w.nextPrefix k).length)) a :: windowAtoms (t X) w,
           .cell (t X + 1) k (i X) a))) := by
@@ -704,7 +700,7 @@ private noncomputable def cellBits (w : tm.Window) (k : tm.K) (t i rest : ℕ) :
     if rest < tm.readDepth - (w.nextPrefix k).length then
       p.clauseBits (ruleClause (windowAtoms t w, .cell (t + 1) k i none))
     else
-      (enumerate (Option (tm.Letter k))).flatMap fun a =>
+      Finset.univ.toList.flatMap fun a =>
         p.clauseBits (ruleClause
           (.cell t k (tm.readDepth + (i - (w.nextPrefix k).length)) a :: windowAtoms t w,
             .cell (t + 1) k i a))
@@ -801,7 +797,7 @@ private theorem isPoly_witnessChoices {start bound : (V → List Bool) → ℕ}
   classical
   simp only [formulaBits, witnessChoices, List.flatMap_map, clauseBits_eq_flatMap]
   apply hb.forRange (f := fun X j _ =>
-    true :: ((enumerate (Option (tm.Letter tm.k₀))).flatMap (fun a =>
+    true :: (Finset.univ.toList.flatMap (fun a =>
       p.entryBits (.cell 0 tm.k₀ (start X + j) a, true)) ++ [false]))
   refine isPoly_clause (.flatMap_const _ _ fun a _ => ?_)
   exact p.isPoly_entry (p.cell (isPolyCount_const 0)
@@ -828,7 +824,7 @@ private theorem isPoly_initial (e : Bool → tm.Γ tm.k₀) {x : (V → List Boo
     (hb : IsPolyCount bound) (ht : IsPolyCount tail) :
     IsPoly (fun X => p.formulaBits (initialClauses tm ((x X).map e) (bound X) (tail X))) := by
   have h := (p.isPoly_unit (p.control (isPolyCount_const 0) (some tm.main) tm.initialState true)
-    |>.append (.flatMap_const (enumerate tm.K) _ fun k _ => p.isPoly_fixedCells e hx hb ht k))
+    |>.append (.flatMap_const Finset.univ.toList _ fun k _ => p.isPoly_fixedCells e hx hb ht k))
   simpa only [initialClauses, formulaBits, fixedStart, List.flatMap_append, List.flatMap_map,
     List.flatMap_cons, List.flatMap_assoc, List.length_map, comp_def] using
     (h.append (p.isPoly_witnessChoices hx.length hb)).append
@@ -839,18 +835,18 @@ variable [Finite (tm.Γ tm.k₁)]
 private theorem isPoly_finalCells {t height : (V → List Bool) → ℕ} (ht : IsPolyCount t)
     (hh : IsPolyCount height) (c : tm.Cfg) (hc : tm.UsesActiveLetters c) (k : tm.K) :
     IsPoly (fun X => (List.range (height X)).flatMap fun i =>
-      (enumerate (Option (tm.Letter k))).flatMap fun a =>
+      Finset.univ.toList.flatMap fun a =>
         p.clauseBits [(.cell (t X) k i a,
           assignment tm (fun _ => c) (fun _ => hc) (.cell (t X) k i a))]) := by
   classical
   let letters := tm.activeStack c hc k
   let row : (V → List Bool) → ℕ → ℕ → List Bool := fun X i _ =>
-    (enumerate (Option (tm.Letter k))).flatMap fun a =>
+    Finset.univ.toList.flatMap fun a =>
       p.clauseBits [(.cell (t X) k i a, decide (letters[i]? = a))]
   refine hh.forRange (f := row) ?_
   let hi := isPolyCount_length (.inl LoopArg.index : LoopArg ⊕ V)
   exact hi.lookup letters
-    (fun o X => (enumerate (Option (tm.Letter k))).flatMap fun a =>
+    (fun o X => Finset.univ.toList.flatMap fun a =>
       p.clauseBits [(.cell (t (X ∘ Sum.inr)) k (X (.inl .index)).length a, decide (o = a))])
     (fun o _ => .flatMap_const _ _ fun a _ =>
       p.isPoly_unit (p.cell (IsPoly.precomp ht Sum.inr) hi k a (decide (o = a))))
