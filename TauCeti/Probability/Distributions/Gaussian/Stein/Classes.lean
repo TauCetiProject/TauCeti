@@ -17,6 +17,7 @@ import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Stein.Bounds
 
@@ -173,13 +174,9 @@ theorem exists_mem_tvSteinClass_stein {v : ℝ≥0} (hv : v ≠ 0) {h : ℝ → 
   obtain ⟨h1, h2, h3, h4⟩ := scaled_stein hv hkc
     (fun y ↦ hasDerivAt_steinSolution hki hkc.continuousAt) ha hb
   refine ⟨_, ⟨h1, h2, by simpa using h3⟩, fun x ↦ ?_⟩
-  have hmap : (gaussianReal 0 1).map (√(v : ℝ) * ·) = gaussianReal 0 v := by
-    rw [gaussianReal_map_const_mul]
-    congr 1
-    · simp
-    · ext
-      simp [Real.sq_sqrt hv0.le]
-  rw [h4 x, ← hmap, integral_map (by fun_prop) hc.aestronglyMeasurable,
+  rw [h4 x, ← gaussianReal_zero_one_map_const_mul (√(v : ℝ)) (v := v)
+      (by simp [Real.sq_sqrt hv0.le]),
+    integral_map (by fun_prop) hc.aestronglyMeasurable,
     mul_div_cancel₀ _ hs0.ne']
 
 /-! ### Mixtures of half-line indicators -/
@@ -357,9 +354,8 @@ theorem abs_cdf_sub_le_iSup_kolSteinClass (μ : Measure ℝ) [IsProbabilityMeasu
   have hT : ∀ f ∈ kolSteinClass v, |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂μ| ≤ S.toReal :=
     fun _ hf ↦ ENNReal.le_toReal_iSup₂ hS hf
   have hs0 : 0 < √(v : ℝ) := Real.sqrt_pos.2 (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv))
-  have hΦ : Continuous (cdf (gaussianReal 0 1)) :=
-    continuous_iff_continuousAt.2 fun x ↦
-      (hasDerivAt_cdf_gaussianReal 0 one_ne_zero x).continuousAt
+  have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
+  have hΦ : Continuous (cdf (gaussianReal 0 1)) := Measure.continuous_cdf_of_noAtoms _
   -- a continuous function bounded by `S.toReal` at every `ε > 0` is bounded by it at `0`
   have hlim (φ : ℝ → ℝ) (hφ : Continuous φ) (hb : ∀ ε > 0, φ ε ≤ S.toReal) : φ 0 ≤ S.toReal :=
     le_of_tendsto ((hφ.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0)))

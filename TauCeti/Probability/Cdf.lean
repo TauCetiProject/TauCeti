@@ -220,14 +220,6 @@ theorem integrable_measureReal_Iic (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
   exact Integrable.of_mem_Icc 0 (ρ.real univ) hm.measurable.aemeasurable
     (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_mono (subset_univ _)⟩)
 
-/-- The mass of an upper half-line is integrable in its endpoint against a finite measure. -/
-theorem integrable_measureReal_Ici (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
-    [IsFiniteMeasure ν] : Integrable (fun s ↦ ρ.real (Ici s)) ν := by
-  have hm : Antitone fun s ↦ ρ.real (Ici s) := fun a b hab ↦
-    measureReal_mono (Ici_subset_Ici.2 hab)
-  exact Integrable.of_mem_Icc 0 (ρ.real univ) hm.measurable.aemeasurable
-    (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_mono (subset_univ _)⟩)
-
 /-- A function dominating a lower half-line indicator has integral at least the cdf there. -/
 theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
     {g : ℝ → ℝ} (hg : Integrable g ρ) {p : ℝ}
