@@ -61,7 +61,7 @@ variable {n : ℕ}
 /-- The potential of the uniform measure with density `g r` on the sphere of radius `r ≥ 0`,
 against the Newtonian kernel and against the truncated kernel
 `(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)`, agree: both are `max(‖x‖, r)^(2 - n) g(r) / (n - 2)`. -/
-private theorem integral_toSphere_newtonianKernel_sub_smul_mul (hn : 3 ≤ n)
+private theorem integral_toSphere_newtonianKernel_sub_smul_mul (hn : 0 < n)
     (x : EuclideanSpace ℝ (Fin n)) (g : ℝ → ℝ) {r : ℝ} (hr : 0 ≤ r) :
     ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         newtonianKernel n (x - r • (θ : EuclideanSpace ℝ (Fin n))) *
@@ -140,10 +140,11 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
     simp only [Pi.mul_apply, Function.comp_apply]
     rw [mul_assoc, inv_mul_cancel_left₀ (hw _)]
   · simp_rw [norm_smul_of_mem_sphere r.property.le]
-    exact (integrable_toSphere_newtonianKernel_sub_smul hn x r.property.le).mul_const _
+    exact (integrable_toSphere_newtonianKernel_sub_smul (by omega) x r.property.le).mul_const _
   · simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (newtonianKernel_nonneg hn _),
       abs_of_nonneg hc.le, abs_of_nonneg (Real.rpow_nonneg (le_max_of_le_left (norm_nonneg x)) _)]
-    exact (integral_toSphere_newtonianKernel_sub_smul_mul hn x (fun t ↦ |g t|) r.property.le).symm
+    exact (integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x (fun t ↦ |g t|)
+      r.property.le).symm
 
 /-- **Newton's theorem for radial densities.** For `n ≥ 3` and `y ↦ g ‖y‖` integrable, the
 Newtonian potential of the radial density `g ‖y‖` at `x` is the integral of the truncated kernel
@@ -171,6 +172,6 @@ theorem integral_newtonianKernel_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
   rw [integral_eq_integral_Ioi_integral_toSphere _ hK,
     integral_eq_integral_Ioi_integral_toSphere _ hH]
   exact setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
-    simp only [integral_toSphere_newtonianKernel_sub_smul_mul hn x g (mem_Ioi.1 hr).le]
+    simp only [integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x g (mem_Ioi.1 hr).le]
 
 end TauCeti
