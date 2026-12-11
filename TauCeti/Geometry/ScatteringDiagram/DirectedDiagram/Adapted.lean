@@ -26,7 +26,7 @@ the active supports containing that cell. The construction gives small positivel
 isolating joint meridians for use in local transport arguments.
 More generally, a complex adapted at a cutoff covers the ambient space and subdivides
 each active support into wall cells; its allowed points lie in unique chambers, and its
-admissible paths carry order-`k` wall products.
+admissible paths carry order-`k` wall products, which are unchanged by subdivision.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Adapted.lean`,
 `Mei/Geometry/ScatteringDiagram/DirectedDiagram/CellCrossing.lean`, and
@@ -342,6 +342,18 @@ theorem pathProduct_comp {x y z : WallComplement (fun Q : C.walls => (Q : Set V)
   simp only [pathProduct_def, Prefunctor.mapPath_comp, D.levelPathProduct_comp]
   -- Tower multiplication is definitionally BCH multiplication (`PositiveDegrees.bchTower_obj`).
   rfl
+
+/-- Subdividing an admissible path in an adapted complex preserves its path product. -/
+theorem pathProduct_eq_of_isSubdivision
+    {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
+    {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
+    A.pathProduct q = A.pathProduct p := by
+  rw [A.pathProduct_def, A.pathProduct_def, D.levelPathProduct_def, D.levelPathProduct_def,
+    IsAdapted.pathPrefunctor, WallComplement.wallCoverPrefunctor_def]
+  exact (hpq.map_coarsenPrefunctor _ _).wallPathProduct_eq
+    (fun j : D.active k => h.realCharacter (D.wall j).normal)
+    (fun j => CompletedGroup.projection k (D.wall j).label)
+    (D.commute_projection_of_affineSpan_eq k)
 
 /-- Reversing the path inverts its order-`k` product. -/
 @[simp]

@@ -19,7 +19,8 @@ the higher BCH group and the lift at the base chamber can be chosen to be the
 identity. Inserting the lifts at a path's endpoints gives an element of the
 central truncation kernel. These elements multiply under concatenation and
 recover the original product on a loop. Their logarithms take values in the
-successive Lie truncation kernel and add under concatenation.
+successive Lie truncation kernel and add under concatenation. Both are unchanged by subdividing
+the path, and an admissible segment crossing no wall of the complex has zero logarithmic defect.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Trivialization.lean`
 in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -223,6 +224,13 @@ theorem pathDefect_nil (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
   apply Subtype.ext
   simp only [coe_pathDefect_loop, IsAdapted.pathProduct_nil, Subgroup.coe_one]
 
+/-- Subdividing an admissible path preserves its chamber-trivialized path defect. -/
+theorem pathDefect_eq_of_isSubdivision {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
+    {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
+    T.pathDefect q = T.pathDefect p := by
+  apply Subtype.ext
+  simp only [coe_pathDefect, A.pathProduct_eq_of_isSubdivision hpq]
+
 /-- The logarithm, in the central Lie kernel, of the path product gauged by the endpoint
 chamber lifts. -/
 def logPathDefect {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
@@ -267,6 +275,45 @@ theorem logPathDefect_reverse {x y : WallComplement (fun Q : C.walls => (Q : Set
     (p : AdmissiblePLPath x y) : T.logPathDefect p.reverse = -T.logPathDefect p := by
   apply Subtype.ext
   simp only [logPathDefect, pathDefect_reverse, Subgroup.coe_inv, log_inv, LieSubmodule.coe_neg]
+
+/-- Subdividing an admissible path preserves its logarithmic chamber defect. -/
+theorem logPathDefect_eq_of_isSubdivision {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
+    {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
+    T.logPathDefect q = T.logPathDefect p := by
+  apply Subtype.ext
+  simp only [coe_logPathDefect, A.pathProduct_eq_of_isSubdivision hpq]
+
+open WallComplement in
+/-- An admissible segment crossing no wall of the adapted complex stays in one chamber
+and has zero logarithmic defect. -/
+theorem logPathDefect_toPath_eq_zero_of_crossings_eq_empty
+    {x y : WallComplement (fun Q : C.walls => (Q : Set V))} (e : x ⟶ y)
+    (he : crossings x y = ∅) : T.logPathDefect e.toPath = 0 := by
+  have hmiss : ∀ z ∈ segment ℝ x.val y.val, ∀ Q ∈ C.walls, z ∉ Q := by
+    rintro z hz Q hQ hzQ
+    obtain ⟨t, ht, rfl⟩ := segment_eq_image_lineMap ℝ x.val y.val ▸ hz
+    have hmem : (⟨Q, hQ⟩, t) ∈ crossings x y := (mem_crossings x y ⟨Q, hQ⟩ t).mpr ⟨ht, hzQ⟩
+    simp [he] at hmem
+  have hchamber : A.chamber y = A.chamber x := by
+    refine A.chamber_eq_of_mem_interior y (A.chamber x) ?_
+    exact (C.subset_interior_of_isPreconnected_of_forall_notMem_walls (A.chamber x).property
+      (convex_segment x.val y.val).isPreconnected hmiss
+      ⟨x.val, left_mem_segment ℝ x.val y.val, A.mem_interior_chamber x⟩)
+      (right_mem_segment ℝ x.val y.val)
+  have hcross : crossings (A.pathPrefunctor.obj x) (A.pathPrefunctor.obj y) = ∅ := by
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    rintro ⟨j, t⟩ hj
+    obtain ⟨a, ha, -⟩ := (mem_crossings_wallCoverPrefunctor
+      (fun j : D.active (k + 1) => (D.wall j).isConvexPolyhedron.isClosed)
+      A.wallCover x y j t).mp hj
+    simp [he] at ha
+  have hprod : A.pathProduct e.toPath = 1 := by
+    rw [A.pathProduct_def, Prefunctor.mapPath_toPath, D.levelPathProduct_def,
+      Quiver.Path.wallPathProduct_toPath]
+    exact segmentPathProduct_eq_one_of_crossings_eq_empty _ _ _ _ hcross
+  apply Subtype.ext
+  simp only [coe_logPathDefect, hchamber, hprod, mul_one, inv_mul_cancel, BCHGroup.log_one,
+    LieSubmodule.coe_zero]
 
 include T in
 /-- A positively oriented meridian can be chosen arbitrarily small around a

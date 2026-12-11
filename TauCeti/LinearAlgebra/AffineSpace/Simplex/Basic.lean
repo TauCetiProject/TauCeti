@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 
 /-!
 # Vertex sets and faces of simplices
@@ -13,7 +14,8 @@ public import Mathlib.Analysis.Convex.Combination
 Every nonempty subset of the vertex set of a simplex determines a face, and the vertex set
 determines the simplex up to reindexing. These facts permit identification of common faces
 of simplices even when their vertices have different orderings. The convex hull of all but one
-vertex is the closed interior of the opposite face.
+vertex is the closed interior of the opposite face, and the centroid of a positive-dimensional
+simplex lies in its interior.
 -/
 
 public section
@@ -64,5 +66,16 @@ theorem convexHull_range_comp_succAbove {𝕜 V : Type*} [Field 𝕜] [LinearOrd
     convexHull 𝕜 (Set.range (s.points ∘ i.succAbove)) = (s.faceOpposite i).closedInterior := by
   rw [← convexHull_eq_closedInterior, range_faceOpposite_points, Set.range_comp,
     Fin.range_succAbove]
+
+/-- The centroid of a positive-dimensional simplex lies in its interior. -/
+theorem centroid_mem_interior {𝕜 V P : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [AddTorsor V P] {n : ℕ} [NeZero n] (s : Simplex 𝕜 P n) :
+    s.centroid ∈ s.interior := by
+  rw [centroid_eq_affineCombination, affineCombination_mem_interior_iff
+    (Finset.sum_centroidWeights_eq_one_of_card_eq_add_one 𝕜 Finset.univ (Finset.card_fin (n + 1)))]
+  intro i
+  rw [Finset.centroidWeights_apply, Finset.card_univ, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
+  have h1 : (1 : 𝕜) < (n : 𝕜) + 1 := lt_add_of_pos_left 1 (Nat.cast_pos.mpr (NeZero.pos n))
+  exact ⟨inv_pos.mpr (zero_lt_one.trans h1), inv_lt_one_of_one_lt₀ h1⟩
 
 end Affine.Simplex

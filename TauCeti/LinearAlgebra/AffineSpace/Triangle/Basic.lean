@@ -76,18 +76,3 @@ theorem exists_reindex_alternatingMap_apply_pos (s : Triangle R P) (f : V [⋀^F
   exact neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hpos) hf)
 
 end Affine.Triangle
-
-namespace Affine.Simplex
-
-/-- The centroid of a positive-dimensional simplex lies in its interior. -/
-theorem centroid_mem_interior {𝕜 V P : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    [AddCommGroup V] [Module 𝕜 V] [AddTorsor V P] {n : ℕ} [NeZero n] (s : Simplex 𝕜 P n) :
-    s.centroid ∈ s.interior := by
-  rw [centroid_eq_affineCombination, affineCombination_mem_interior_iff
-    (Finset.sum_centroidWeights_eq_one_of_card_eq_add_one 𝕜 Finset.univ (Finset.card_fin (n + 1)))]
-  intro i
-  rw [Finset.centroidWeights_apply, Finset.card_univ, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
-  have h1 : (1 : 𝕜) < (n : 𝕜) + 1 := lt_add_of_pos_left 1 (Nat.cast_pos.mpr (NeZero.pos n))
-  exact ⟨inv_pos.mpr (zero_lt_one.trans h1), inv_lt_one_of_one_lt₀ h1⟩
-
-end Affine.Simplex

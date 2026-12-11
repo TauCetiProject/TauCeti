@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.Quiver.Path.Weight
+import Mathlib.Algebra.Group.Hom.Basic
+import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Path weights
@@ -21,7 +23,12 @@ Supplementary lemmas for Mathlib's multiplicative (`Quiver.Path.weight`) and add
 * constant weights (`Quiver.Path.weight_const`, `Quiver.Path.addWeight_const`),
 * extensionality in the arrow weight (`Quiver.Path.weight_congr`, `Quiver.Path.addWeight_congr`),
 * pointwise products and sums of arrow weights in a commutative monoid
-  (`Quiver.Path.weight_mul`, `Quiver.Path.addWeight_add`),
+  (`Quiver.Path.weight_mul`, `Quiver.Path.addWeight_add`), and pointwise quotients and
+  differences in a commutative group (`Quiver.Path.weight_div`, `Quiver.Path.weightOfEPs_div`,
+  `Quiver.Path.addWeight_sub`, `Quiver.Path.addWeightOfEPs_sub`),
+* endpoint weights read off from vertex images, which depend only on the image of the vertex list
+  (`Quiver.Path.weightOfEPs_eq_of_map_vertices_eq`,
+  `Quiver.Path.weightOfEPs_eq_mul_mul_of_map_vertices_eq` and their additive versions),
 * monoid homomorphisms commuting with path weights (`Quiver.Path.map_weight`,
   `Quiver.Path.map_addWeight`),
 * telescoping two-sided vertex corrections (`Quiver.Path.weight_inv_mul_mul`,
@@ -103,6 +110,52 @@ theorem weight_mul (w₁ w₂ : ∀ {a b : V}, (a ⟶ b) → M) {a b : V} (p : Q
 
 end CommMonoid
 
+section Vertices
+
+variable {M : Type*} [Monoid M] {X : Type*}
+
+/-- **Endpoint weights see only the vertex list.** Two paths, possibly in different quivers, whose
+vertex lists have equal images in `X` have equal weights for an endpoint weight read off in `X`. -/
+@[to_additive addWeightOfEPs_eq_of_map_vertices_eq
+/-- **Additive endpoint weights see only the vertex list.** Two paths, possibly in different
+quivers, whose vertex lists have equal images in `X` have equal additive weights for an endpoint
+weight read off in `X`. -/]
+theorem weightOfEPs_eq_of_map_vertices_eq {W : Type*} [Quiver W] {φ : V → X} {ψ : W → X}
+    (f : X → X → M) {a b : V} {a' b' : W} (p : Quiver.Path a b) (q : Quiver.Path a' b')
+    (h : p.vertices.map φ = q.vertices.map ψ) :
+    p.weightOfEPs (fun u v => f (φ u) (φ v)) = q.weightOfEPs (fun u v => f (ψ u) (ψ v)) := by
+  induction p generalizing a' b' with
+  | nil =>
+    cases q with
+    | nil => simp only [weightOfEPs_nil]
+    | cons q e => simpa using congrArg List.length h
+  | cons p e ih =>
+    cases q with
+    | nil => simpa using congrArg List.length h
+    | cons q e' =>
+      obtain ⟨h', hc⟩ := (map_vertices_cons_eq_iff φ ψ p e q e').mp h
+      rw [weightOfEPs_cons, weightOfEPs_cons, ih q h', map_end_eq_of_map_vertices_eq h', hc]
+
+/-- A path whose vertex list has image `[x₀, x₁, x₂, x₃]` has endpoint weight
+`f x₀ x₁ * f x₁ x₂ * f x₂ x₃` for an endpoint weight read off in `X`. -/
+@[to_additive addWeightOfEPs_eq_add_add_of_map_vertices_eq
+/-- A path whose vertex list has image `[x₀, x₁, x₂, x₃]` has additive endpoint weight
+`f x₀ x₁ + f x₁ x₂ + f x₂ x₃` for an endpoint weight read off in `X`. -/]
+theorem weightOfEPs_eq_mul_mul_of_map_vertices_eq {φ : V → X} (f : X → X → M) {a b : V}
+    (p : Quiver.Path a b) {x₀ x₁ x₂ x₃ : X} (h : p.vertices.map φ = [x₀, x₁, x₂, x₃]) :
+    p.weightOfEPs (fun u v => f (φ u) (φ v)) = f x₀ x₁ * f x₁ x₂ * f x₂ x₃ := by
+  match p, h with
+  | .cons (.cons (.cons .nil e₀₁) e₁₂) e₂₃, h =>
+    simp only [vertices_cons, vertices_nil, List.concat_eq_append, List.cons_append,
+      List.nil_append, List.map_cons, List.map_nil, List.cons.injEq] at h
+    obtain ⟨rfl, rfl, rfl, rfl, -⟩ := h
+    simp only [weightOfEPs_cons, weightOfEPs_nil, one_mul]
+  | .nil, h | .cons .nil _, h | .cons (.cons .nil _) _, h
+  | .cons (.cons (.cons (.cons _ _) _) _) _, h =>
+    simpa using congrArg List.length h
+
+end Vertices
+
 section Hom
 
 /-- A monoid homomorphism sends the weight of a path to its weight for the composed arrow
@@ -118,6 +171,31 @@ theorem map_weight {N P F : Type*} [Monoid N] [Monoid P] [FunLike F N P] [Monoid
   | cons p e ih => simp [ih]
 
 end Hom
+
+section CommGroup
+
+variable {G : Type*} [CommGroup G]
+
+/-- The weight under a pointwise quotient of arrow weights is the quotient of the weights. -/
+@[to_additive addWeight_sub
+/-- The additive weight under a pointwise difference of arrow weights is the difference of the
+weights. -/]
+theorem weight_div (w₁ w₂ : ∀ {a b : V}, (a ⟶ b) → G) {a b : V} (p : Quiver.Path a b) :
+    p.weight (fun e => w₁ e / w₂ e) = p.weight w₁ / p.weight w₂ := by
+  simp only [div_eq_mul_inv, weight_mul]
+  congr 1
+  exact (map_weight (invMonoidHom : G →* G) w₂ p).symm
+
+/-- The endpoint weight under a pointwise quotient of weight functions is the quotient of the
+endpoint weights. -/
+@[to_additive (attr := simp) addWeightOfEPs_sub
+/-- The additive endpoint weight under a pointwise difference of weight functions is the
+difference of the additive endpoint weights. -/]
+theorem weightOfEPs_div (f g : V → V → G) {a b : V} (p : Quiver.Path a b) :
+    p.weightOfEPs (fun u v => f u v / g u v) = p.weightOfEPs f / p.weightOfEPs g :=
+  weight_div _ _ p
+
+end CommGroup
 
 section Group
 

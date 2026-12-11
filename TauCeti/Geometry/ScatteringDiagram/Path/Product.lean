@@ -12,6 +12,7 @@ public import TauCeti.Data.Finset.NoncommProd
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Combinatorics.Quiver.Vertices
 import TauCeti.Data.Finset.Sort
 
 /-!
@@ -23,7 +24,9 @@ all coincident indexed walls. Multiplying these event products in reverse time
 order gives the segment transport; concatenating segments gives polygonal
 transport. The first crossing is rightmost and a positive normal velocity gives
 the inverse label. Reversal inverts transport, group homomorphisms preserve it, and it lies
-in every subgroup containing the labels.
+in every subgroup containing the labels. Polygonal transport is unchanged by subdivision and
+depends only on the vertices in the ambient space
+(`Quiver.Path.wallPathProduct_eq_of_map_vertices_eq`).
 
 This evaluates `WallComplement.signedCrossingEvent` using Mathlib's
 `Finset.noncommProd`, rather than choosing an enumeration of simultaneous walls.
@@ -807,6 +810,40 @@ theorem IsSubdivision.wallPathProduct_eq {p q : AdmissiblePLPath x y} (hpq : p.I
       ← segmentPathProduct_subdivide ν label hcomm e e₁ e₂ ht hz]
   | comp _ _ ihp ihq => simp only [wallPathProduct_comp, ihp, ihq]
   | trans _ _ ihpq ihqr => exact ihqr.trans ihpq
+
+/-- Two admissible polygonal paths with the same ambient vertex list have the same wall path
+product, since an admissible segment is determined by its endpoints. -/
+theorem wallPathProduct_eq_of_map_vertices_eq {x₁ y₁ x₂ y₂ : WallComplement W}
+    (p : AdmissiblePLPath x₁ y₁) (q : AdmissiblePLPath x₂ y₂)
+    (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
+    p.wallPathProduct ν label hcomm = q.wallPathProduct ν label hcomm := by
+  induction p generalizing x₂ y₂ with
+  | nil =>
+    cases q with
+    | nil => simp only [wallPathProduct_nil]
+    | cons q e => simpa using congrArg List.length hpq
+  | cons p e₁ ih =>
+    cases q with
+    | nil => simpa using congrArg List.length hpq
+    | cons q e₂ =>
+      obtain ⟨hpq', hw⟩ := (map_vertices_cons_eq_iff _ _ p e₁ q e₂).mp hpq
+      obtain rfl := WallComplement.ext (map_end_eq_of_map_vertices_eq hpq')
+      obtain rfl := WallComplement.ext hw
+      obtain rfl : e₁ = e₂ := Subsingleton.elim _ _
+      rw [wallPathProduct_cons, wallPathProduct_cons, ih q hpq']
+
+/-- Along an equality of wall families, an admissible polygonal path transports to one with the
+same endpoints and vertices in the ambient space and the same wall path product. -/
+theorem exists_wallPathProduct_eq_of_walls_eq {W₁ W₂ : ι → Set V} (hW : W₁ = W₂)
+    (hcomm₁ : ∀ i j, affineSpan ℝ (W₁ i) = affineSpan ℝ (W₁ j) → Commute (label i) (label j))
+    {x y : WallComplement W₁} (p : AdmissiblePLPath x y) :
+    ∃ (x' y' : WallComplement W₂) (p' : AdmissiblePLPath x' y')
+      (hcomm₂ : ∀ i j, affineSpan ℝ (W₂ i) = affineSpan ℝ (W₂ j) → Commute (label i) (label j)),
+      x'.val = x.val ∧ y'.val = y.val ∧
+      p'.vertices.map WallComplement.val = p.vertices.map WallComplement.val ∧
+      p'.wallPathProduct ν label hcomm₂ = p.wallPathProduct ν label hcomm₁ := by
+  subst hW
+  exact ⟨x, y, p, hcomm₁, rfl, rfl, rfl, rfl⟩
 
 end Quiver.Path
 

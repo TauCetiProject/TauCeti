@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Joint
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.DefectCochain.Basic
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Obstruction
 public import TauCeti.Geometry.ScatteringDiagram.Path.Pairing
+import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Combinatorics.Quiver.Vertices
 import TauCeti.Geometry.Convex.PolyhedralCochain.Complex
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.SingleCrossing
@@ -51,73 +52,12 @@ variable {Γ : Type} {Λ R V ι : Type*} {L : Type u}
   {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
   {D : DirectedDiagram (d := d) h H ι} {C : FinitePolyhedralComplex h} {k : ℕ}
 
-namespace IsAdapted
-
-/-- Subdividing an admissible path in an adapted complex preserves its path product. -/
-theorem pathProduct_eq_of_isSubdivision (A : D.IsAdapted k C)
-    {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
-    {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
-    A.pathProduct q = A.pathProduct p := by
-  rw [A.pathProduct_def, A.pathProduct_def, D.levelPathProduct_def, D.levelPathProduct_def,
-    IsAdapted.pathPrefunctor, WallComplement.wallCoverPrefunctor_def]
-  exact (hpq.map_coarsenPrefunctor _ _).wallPathProduct_eq
-    (fun j : D.active k => h.realCharacter (D.wall j).normal)
-    (fun j => CompletedGroup.projection k (D.wall j).label)
-    (D.commute_projection_of_affineSpan_eq k)
-
-end IsAdapted
-
 namespace ChamberTrivialization
 
 local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
 local notation "K" => LieHom.ker (PositiveDegrees.truncationMap d ℒℚ (Nat.le_succ k))
 
 variable {A : D.IsAdapted (k + 1) C} (T : ChamberTrivialization A)
-
-/-- Subdividing an admissible path preserves its chamber-trivialized path defect. -/
-theorem pathDefect_eq_of_isSubdivision {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
-    {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
-    T.pathDefect q = T.pathDefect p := by
-  apply Subtype.ext
-  simp only [coe_pathDefect, A.pathProduct_eq_of_isSubdivision hpq]
-
-/-- Subdividing an admissible path preserves its logarithmic chamber defect. -/
-theorem logPathDefect_eq_of_isSubdivision {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
-    {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
-    T.logPathDefect q = T.logPathDefect p := by
-  apply Subtype.ext
-  simp only [coe_logPathDefect, A.pathProduct_eq_of_isSubdivision hpq]
-
-/-- An admissible segment crossing no wall of the adapted complex stays in one chamber
-and has zero logarithmic defect. -/
-theorem logPathDefect_toPath_of_crossings_eq_empty
-    {x y : WallComplement (fun Q : C.walls => (Q : Set V))} (e : x ⟶ y)
-    (he : crossings x y = ∅) : T.logPathDefect e.toPath = 0 := by
-  have hmiss : ∀ z ∈ segment ℝ x.val y.val, ∀ Q ∈ C.walls, z ∉ Q := by
-    rintro z hz Q hQ hzQ
-    obtain ⟨t, ht, rfl⟩ := segment_eq_image_lineMap ℝ x.val y.val ▸ hz
-    have hmem : (⟨Q, hQ⟩, t) ∈ crossings x y := (mem_crossings x y ⟨Q, hQ⟩ t).mpr ⟨ht, hzQ⟩
-    simp [he] at hmem
-  have hchamber : A.chamber y = A.chamber x := by
-    refine A.chamber_eq_of_mem_interior y (A.chamber x) ?_
-    exact (C.subset_interior_of_isPreconnected_of_forall_notMem_walls (A.chamber x).property
-      (convex_segment x.val y.val).isPreconnected hmiss
-      ⟨x.val, left_mem_segment ℝ x.val y.val, A.mem_interior_chamber x⟩)
-      (right_mem_segment ℝ x.val y.val)
-  have hcross : crossings (A.pathPrefunctor.obj x) (A.pathPrefunctor.obj y) = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    rintro ⟨j, t⟩ hj
-    obtain ⟨a, ha, -⟩ := (mem_crossings_wallCoverPrefunctor
-      (fun j : D.active (k + 1) => (D.wall j).isConvexPolyhedron.isClosed)
-      A.wallCover x y j t).mp hj
-    simp [he] at ha
-  have hprod : A.pathProduct e.toPath = 1 := by
-    rw [A.pathProduct_def, Prefunctor.mapPath_toPath, D.levelPathProduct_def,
-      Quiver.Path.wallPathProduct_toPath]
-    exact segmentPathProduct_eq_one_of_crossings_eq_empty _ _ _ _ hcross
-  apply Subtype.ext
-  simp only [coe_logPathDefect, hchamber, hprod, mul_one, inv_mul_cancel, BCHGroup.log_one,
-    LieSubmodule.coe_zero]
 
 private theorem logPathDefect_toPath_eq_intersectionPairing_of_subsingleton_crossings
     {x y : WallComplement (fun Q : C.walls => (Q : Set V))} (e : x ⟶ y)
@@ -131,7 +71,7 @@ private theorem logPathDefect_toPath_eq_intersectionPairing_of_subsingleton_cros
     rw [T.defectPresentation_def σ hσ]
     refine Finset.sum_congr (by ext Q; simp) fun _ _ => rfl
   rcases he.eq_empty_or_singleton with h0 | ⟨⟨Q, t⟩, hQt⟩
-  · rw [T.logPathDefect_toPath_of_crossings_eq_empty e h0, hsum,
+  · rw [T.logPathDefect_toPath_eq_zero_of_crossings_eq_empty e h0, hsum,
       intersectionPairing_sum_single_of_crossings_subset σ (fun Q => (hσ Q).le) _ ∅
         (fun j s hj => by simp [h0] at hj),
       Finset.sum_empty]
@@ -158,8 +98,7 @@ private theorem logPathDefect_eq_addWeightOfEPs_intersectionPairing_of_isChain
   induction q with
   | nil => simp [Quiver.Path.addWeightOfEPs_nil]
   | @cons u v q e ih =>
-    -- `q.cons e` is definitionally `q.comp e.toPath`, so `isChain_vertices_comp` splits it.
-    have hcomp : q.cons e = q.comp e.toPath := (rfl)
+    have hcomp : q.cons e = q.comp e.toPath := (q.comp_toPath_eq_cons e).symm
     have hsplit : q.vertices.IsChain (fun a b => (crossings (V := V) a b).Subsingleton) ∧
         (crossings u v).Subsingleton := by
       rw [hcomp, Quiver.Path.isChain_vertices_comp] at hchain
@@ -197,35 +136,6 @@ theorem logPathDefect_toPath_eq_intersectionPairing
     Quiver.Path.addWeightOfEPs_nil, zero_add] using
     T.logPathDefect_eq_addWeightOfEPs_intersectionPairing e.toPath σ hσ
 
-private theorem addWeightOfEPs_triangle {ι' E : Type*} [AddCommGroup E] {W : ι' → Set V}
-    {x : WallComplement W} (p : Quiver.Path x x) (f : V → V → E)
-    {v₀ v₁ v₂ : V} (hv : p.vertices.map WallComplement.val = [v₀, v₁, v₂, v₀]) :
-    p.addWeightOfEPs (fun a b => f a.val b.val) = f v₀ v₁ + f v₁ v₂ + f v₂ v₀ := by
-  cases p with
-  | nil => simp at hv
-  | cons p₂ e₂₀ =>
-    cases p₂ with
-    | nil => simp at hv
-    | cons p₁ e₁₂ =>
-      cases p₁ with
-      | nil => simp at hv
-      | cons p₀ e₀₁ =>
-        cases p₀ with
-        | nil =>
-          simp only [Quiver.Path.vertices_cons, Quiver.Path.vertices_nil,
-            List.concat_eq_append, List.cons_append, List.nil_append,
-            List.map_cons, List.map_nil, List.cons.injEq] at hv
-          rcases hv with ⟨rfl, rfl, rfl, _⟩
-          simp [Quiver.Path.addWeightOfEPs_cons, Quiver.Path.addWeightOfEPs_nil, add_assoc]
-        | cons p_extra e_extra =>
-          exfalso
-          have hlen := congrArg List.length hv
-          simp only [Quiver.Path.vertices_cons, List.concat_eq_append, List.map_append,
-            List.length_append, List.length_map, List.length_cons, List.length_nil] at hlen
-          have hpos : 0 < p_extra.vertices.length :=
-            List.length_pos_iff.mpr (Quiver.Path.vertices_ne_nil p_extra)
-          omega
-
 /-- On an admissible boundary loop of a triangle, the logarithmic chamber defect equals
 the alternating boundary sum of edge pairings with any wall presentation. -/
 theorem logPathDefect_triangle_eq_sum_succAbove (s : Affine.Triangle ℝ V)
@@ -243,8 +153,8 @@ theorem logPathDefect_triangle_eq_sum_succAbove (s : Affine.Triangle ℝ V)
   have h2 : s.points ∘ (2 : Fin 3).succAbove = ![s.points 0, s.points 1] := by
     ext j; fin_cases j <;> rfl
   rw [T.logPathDefect_eq_addWeightOfEPs_intersectionPairing p σ hσ,
-    addWeightOfEPs_triangle p (fun a b =>
-      OrientedCell.intersectionPairing (R := ℚ) ![a, b] (T.defectPresentation σ hσ)) hvert,
+    Quiver.Path.addWeightOfEPs_eq_add_add_of_map_vertices_eq (fun a b =>
+      OrientedCell.intersectionPairing (R := ℚ) ![a, b] (T.defectPresentation σ hσ)) p hvert,
     Fin.sum_univ_three, h0, h1, h2,
     OrientedCell.intersectionPairing_pair_swap (s.points 2) (s.points 0)]
   simp only [Fin.val_zero, pow_zero, one_zsmul, Fin.val_one, pow_one, neg_zsmul,
@@ -282,7 +192,7 @@ theorem exists_ball_logPathDefect_eq_sum_incident {J : Set V} (hJ : J ∈ C.join
     obtain ⟨u, _, hu⟩ := List.mem_map.mp (hvert' j)
     exact u.notMem ⟨τ_wall.carrier,
       T.carrier_mem_walls_of_mem_support_defectPresentation σ hσ hτ⟩ (hu ▸ hmem)
-  have hpair := (hstokes s hqs hcompl hsball hv).2.2
+  obtain ⟨-, -, hpair⟩ := hstokes s hqs hcompl hsball hv
   rw [T.logPathDefect_triangle_eq_sum_succAbove s p hvert σ hσ, hpair]
 
 /-- From the `K`-valued coboundary identity on joint meridians, derive the `d.truncatedLie`
@@ -345,7 +255,7 @@ theorem exists_radius_coboundary_defectCochain_eq
     rw [T.defectCochain_eq_ofFinsupp σ_wall hσ_wall,
       PolyhedralCochain.coboundary_ofFinsupp_eq_sum_joints C (T.defectPresentation σ_wall hσ_wall)
         (fun _ hW => T.carrier_mem_walls_of_mem_support_defectPresentation σ_wall hσ_wall hW)
-        σ hσ s hpos]
+        σ hσ (fun j a => (s j).points a.succ - (s j).points 0) hpos]
     refine Finset.sum_congr (by ext j; simp) fun j _ => ?_
     rw [hlog j (s j) (p j) (hsint j) (hcompl j) (hsball j) (hvert j)]
   exact ⟨hcob, T.jointLoopCochain_eq_coboundary_defectCochain_of_coboundary_eq σ p hcob⟩

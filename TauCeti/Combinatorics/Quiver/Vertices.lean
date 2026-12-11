@@ -24,6 +24,11 @@ A path without repeated vertices splits in at most one way through a given verte
 (`Quiver.Path.eq_of_mem_vertices_of_mem_vertices`). Every path through a vertex satisfying a
 predicate splits through such a vertex `v` so that no vertex of the second piece other than `v`
 satisfies the predicate (`Quiver.Path.exists_eq_comp_and_forall_not_of_mem_vertices`).
+
+Finally, two paths whose vertex lists have equal images under maps to a common type have endpoints
+with equal images (`Quiver.Path.map_end_eq_of_map_vertices_eq`), and such an equality for paths
+ending in arrows splits into one for the prefixes and one for the final vertices
+(`Quiver.Path.map_vertices_cons_eq_iff`).
 -/
 
 public section
@@ -136,5 +141,24 @@ theorem exists_eq_comp_and_forall_not_of_mem_vertices (P : V → Prop) {a b : V}
     refine ⟨v, p₁, p₂.cons e, rfl, hv, fun u hu huv ↦ ?_⟩
     rcases (mem_vertices_cons p₂ e).1 hu with hu | rfl
     exacts [hlast u hu huv, hd]
+
+/-- If two paths, possibly in different quivers, have vertex lists with equal images, then
+their endpoints have equal images. -/
+theorem map_end_eq_of_map_vertices_eq {W X : Type*} [Quiver W] {φ : V → X} {ψ : W → X}
+    {a b : V} {a' b' : W} {p : Path a b} {q : Path a' b'}
+    (h : p.vertices.map φ = q.vertices.map ψ) : φ b = ψ b' := by
+  have hlast := congrArg List.getLast? h
+  rw [List.getLast?_map, List.getLast?_map, List.getLast?_eq_some_getLast p.vertices_ne_nil,
+    List.getLast?_eq_some_getLast q.vertices_ne_nil, vertices_getLast, vertices_getLast] at hlast
+  exact Option.some.inj hlast
+
+/-- Two paths ending in arrows have vertex lists with equal images exactly when their
+prefixes do and their final vertices have equal images. -/
+theorem map_vertices_cons_eq_iff {W X : Type*} [Quiver W] (φ : V → X) (ψ : W → X)
+    {a b c : V} {a' b' c' : W} (p : Path a b) (e : b ⟶ c) (q : Path a' b') (e' : b' ⟶ c') :
+    (p.cons e).vertices.map φ = (q.cons e').vertices.map ψ ↔
+      p.vertices.map φ = q.vertices.map ψ ∧ φ c = ψ c' := by
+  simp only [vertices_cons, List.concat_eq_append, List.map_append, List.map_cons, List.map_nil,
+    List.append_singleton_inj]
 
 end Quiver.Path
