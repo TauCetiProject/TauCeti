@@ -34,7 +34,9 @@ below or are disjoint from each of them (`Finpartition.exists_forall_le_or_disjo
 then being the supremum of the parts below it (`Finpartition.sup_filter_le_eq`), a bound on the sum
 of the squared part sizes, the existence of a partition into at most `k` parts of size at most
 `#s / k + 1`, the refinement relations of `Finpartition.bind` and of a refining partition's parts,
-the monotonicity of `Finpartition.bind`, products over its parts, its parts through each point,
+the monotonicity of `Finpartition.bind`, products over its parts, the regrouping of a product
+over the points by parts (`Finpartition.prod_prod_parts`) and of the multiset of values of a
+function (`Finpartition.map_val_eq_sum_parts`), its parts through each point,
 and the fact that it is inverse to restricting a refinement to the parts of the coarser partition,
 the fact that restriction undoes `Finpartition.extend` and deletes a singleton part,
 the behavior of intersections of parts under refinement, the symmetry of lying in a common part,
@@ -445,6 +447,27 @@ theorem sum_sum_weight_le_one {K : Type*} [DivisionSemiring K] [Preorder K] [Zer
   simp_rw [← Finset.sum_div, ← Finset.sum_mul_sum, sum_card_subtype, ← sq]
   exact div_self_le_one _
 
+/-- **A product over the points regroups by parts**: the product over `s` is the product over the
+parts of `P` of the products over their points. -/
+@[to_additive /-- **A sum over the points regroups by parts**: the sum over `s` is the sum over the
+parts of `P` of the sums over their points. -/]
+theorem prod_prod_parts {M : Type*} [CommMonoid M] (P : Finpartition s) (f : α → M) :
+    ∏ B ∈ P.parts, ∏ x ∈ B, f x = ∏ x ∈ s, f x :=
+  calc ∏ B ∈ P.parts, ∏ x ∈ B, f x = ∏ x ∈ P.parts.biUnion id, f x :=
+        (Finset.prod_biUnion P.supIndep.pairwiseDisjoint).symm
+    _ = ∏ x ∈ s, f x := by rw [P.biUnion_parts]
+
+/-- **The multiset of values on `s` regroups by parts**: it is the sum over the parts of `P` of the
+multisets of values on the parts. -/
+theorem map_val_eq_sum_parts {β : Type*} (P : Finpartition s) (f : α → β) :
+    s.val.map f = ∑ B ∈ P.parts, B.val.map f := by
+  have key (t : Finset α) : t.val.map f = ∑ x ∈ t, ({f x} : Multiset β) := by
+    have h := (Multiset.sum_map_singleton (t.val.map f)).symm
+    rw [Multiset.map_map] at h
+    exact h
+  rw [key, ← P.sum_sum_parts]
+  exact Finset.sum_congr rfl fun B _ => (key B).symm
+
 /-- Summing a function of the part containing each point of a subset `t ⊆ s` groups the points by
 part: each part `A` is counted with the multiplicity `#(t ∩ A)`. -/
 theorem sum_apply_part_of_subset {M : Type*} [AddCommMonoid M] (P : Finpartition s)
@@ -669,12 +692,7 @@ theorem sum_apply_part_part (h : Q ≤ P) {M : Type*} [AddCommMonoid M]
     (f : Finset α → Finset α → M) :
     ∑ a ∈ s, f (Q.part a) (P.part a) = ∑ B : Q.parts, #B.val • f B.val (refinementParent h B).val
         := by
-  have hs : ∑ a ∈ s, f (Q.part a) (P.part a) =
-      ∑ B ∈ Q.parts, ∑ a ∈ B, f (Q.part a) (P.part a) := by
-    calc ∑ a ∈ s, f (Q.part a) (P.part a)
-        = ∑ a ∈ Q.parts.biUnion id, f (Q.part a) (P.part a) := by rw [Q.biUnion_parts]
-      _ = _ := Finset.sum_biUnion Q.supIndep.pairwiseDisjoint
-  rw [hs, ← Finset.sum_coe_sort Q.parts]
+  rw [← Q.sum_sum_parts, ← Finset.sum_coe_sort Q.parts]
   refine Finset.sum_congr rfl fun B _ => ?_
   rw [← Finset.sum_const]
   exact Finset.sum_congr rfl fun a ha => by
