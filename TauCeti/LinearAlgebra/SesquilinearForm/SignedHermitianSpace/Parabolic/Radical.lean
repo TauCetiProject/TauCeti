@@ -19,7 +19,8 @@ Lagrangian of a signed hermitian space over a field with nontrivial involution `
 of `L` under a complete hyperbolic splitting
 (`TauCeti.SignedHermitianSpace.IsLagrangian.exists_isometryEquiv_map_range_inl_eq`).
 The stabilizer of `L` in the unitary group is the Siegel parabolic subgroup of the splitting. This
-file constructs its unipotent radical and the conjugation action of the Levi elements on it.
+file constructs the elements of its unipotent radical and the conjugation action of the Levi
+elements on them.
 
 * The **radical element** `n(β)` (`TauCeti.SignedHermitianSpace.hyperbolicRadical`), for a matrix
   `β`, is the shear `(x, y) ↦ (x + β y, y)`. It fixes `L` pointwise and acts trivially modulo `L`,
