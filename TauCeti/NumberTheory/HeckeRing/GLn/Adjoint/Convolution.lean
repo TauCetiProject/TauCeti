@@ -49,7 +49,7 @@ subgroup (`TauCeti.GLPadicInt.isCompact_openSubgroup`) and its packaging as a
 compact open subgroup (`TauCeti.GLPadicInt.compactOpenSubgroup`) live in
 `TauCeti/NumberTheory/Padics/GeneralLinearGroup/Integral.lean`, earlier in the
 dependency graph; its membership lemma (`TauCeti.GLPadicInt.mem_openSubgroup`) lives in
-`TauCeti/NumberTheory/HeckeRing/GLn/Padic.lean`. This file keeps the Hecke-function
+`TauCeti/NumberTheory/HeckeRing/GLn/Padic/Basic.lean`. This file keeps the Hecke-function
 packaging and the adjoint formulas built on them.
 The adjoint formula for Hecke operators at this level is proved from Gelfand's
 double-coset condition for `GL n ℚ_[p]` over `ℤ_[p]`, which is the
