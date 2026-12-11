@@ -82,6 +82,11 @@ theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
   (rfl)
 
+/-- The wave operator is the second time derivative minus the spatial Laplacian. -/
+theorem waveOp_eq_timeDeriv_timeDeriv (u : ℝ → E → F) (t : ℝ) (x : E) :
+    waveOp u t x = timeDeriv (timeDeriv u) t x - Δ (u t) x :=
+  (rfl)
+
 end WaveOp
 
 /-- The null form `Q₀(φ, ψ) = ∂_tφ ∂_tψ - ∇φ · ∇ψ` of real functions of `(t, x)`. -/
