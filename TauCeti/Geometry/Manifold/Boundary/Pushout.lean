@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Topology.Category.TopCat.OpenEmbedding
 import TauCeti.Geometry.Manifold.Boundary.Invariance
+import TauCeti.Topology.Category.TopCat.DisjointOpens
 import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
@@ -18,6 +19,22 @@ import TauCeti.Topology.Category.TopCat.Pushout
 pieces meet exactly along the seam, the image of the identified boundaries, and each interior
 embeds as an open subset disjoint from the other piece.
 
+Each piece embeds as a closed subspace, because boundaries are closed. So the pushout is Hausdorff,
+compact or second countable exactly when both pieces are, and it is connected when both pieces are
+connected and the boundaries are nonempty: these are the properties a closed manifold glued from
+two compact manifolds with boundary needs.
+
+The pushout is symmetric and natural: exchanging the pieces identifies `M ∪_e N` with
+`N ∪_{e⁻¹} M`, and homeomorphisms of the pieces compatible with the boundary identifications
+induce a homeomorphism of the pushouts. These are the underlying maps of the corresponding
+diffeomorphisms of glued smooth manifolds.
+
+## Main definitions
+
+* `TauCeti.BoundaryPushout.swap`: the homeomorphism `M ∪_e N ≃ N ∪_{e⁻¹} M` exchanging the pieces.
+* `TauCeti.BoundaryPushout.congr`: the homeomorphism `M ∪_e N ≃ M' ∪_{e'} N'` induced by
+  homeomorphisms `M ≃ M'` and `N ≃ N'` compatible with `e` and `e'`.
+
 ## Main results
 
 * `TauCeti.BoundaryPushout.inl_boundary_eq_inr`: the two piece inclusions agree on identified
@@ -27,6 +44,13 @@ embeds as an open subset disjoint from the other piece.
 * `TauCeti.BoundaryPushout.range_inl_inter_range_inr`: the two pieces meet along the seam.
 * `TauCeti.BoundaryPushout.compl_seam_eq_union_interiors`: the complement of the seam is the
   union of the two open interiors.
+* `TauCeti.BoundaryPushout.isClosedEmbedding_inl` and
+  `TauCeti.BoundaryPushout.isClosedEmbedding_inr`: each piece is a closed embedding.
+* `TauCeti.BoundaryPushout.t2Space_iff`, `TauCeti.BoundaryPushout.compactSpace_iff` and
+  `TauCeti.BoundaryPushout.secondCountableTopology_iff`: the pushout is Hausdorff, compact or
+  second countable exactly when both pieces are; the corresponding instances are registered.
+* The `ConnectedSpace` instance: gluing connected pieces along nonempty boundaries gives a
+  connected space.
 -/
 
 public noncomputable section
@@ -138,6 +162,66 @@ theorem isOpenEmbedding_inr_interior :
   exact TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout
       (IsPushout.of_hasPushout (seamInl M) (seamInr e)) hc
 
+/-- The first attaching map is the inclusion of the closed boundary, a closed embedding. -/
+theorem isClosedEmbedding_seamInl : IsClosedEmbedding (seamInl (n := n) M) := by
+  rw [coe_seamInl]
+  exact ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M).isClosedEmbedding_subtypeVal
+
+/-- The second attaching map is the seam identification followed by the inclusion of the closed
+boundary, a closed embedding. -/
+theorem isClosedEmbedding_seamInr : IsClosedEmbedding (seamInr e) := by
+  rw [coe_seamInr]
+  exact ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional N).isClosedEmbedding_subtypeVal.comp
+    e.isClosedEmbedding
+
+/-- The first piece embeds in the boundary pushout as a closed subspace. -/
+theorem isClosedEmbedding_inl : IsClosedEmbedding (pushout.inl (seamInl M) (seamInr e)) :=
+  TauCeti.TopCat.isClosedEmbedding_of_isPushout (IsPushout.of_hasPushout _ _)
+    (isClosedEmbedding_seamInr e)
+
+/-- The second piece embeds in the boundary pushout as a closed subspace. -/
+theorem isClosedEmbedding_inr : IsClosedEmbedding (pushout.inr (seamInl M) (seamInr e)) :=
+  TauCeti.TopCat.isClosedEmbedding_of_isPushout (IsPushout.of_hasPushout _ _).flip
+    isClosedEmbedding_seamInl
+
+/-- Gluing two Hausdorff manifolds along their boundaries gives a Hausdorff space. -/
+instance [T2Space M] [T2Space N] : T2Space (BoundaryPushout e) :=
+  TauCeti.TopCat.t2Space_of_isPushout_of_isClosedEmbedding (IsPushout.of_hasPushout _ _)
+    isClosedEmbedding_seamInl (isClosedEmbedding_seamInr e)
+
+/-- The boundary pushout is Hausdorff exactly when both pieces are. -/
+theorem t2Space_iff : T2Space (BoundaryPushout e) ↔ T2Space M ∧ T2Space N :=
+  ⟨fun _ ↦ ⟨(isClosedEmbedding_inl e).isEmbedding.t2Space,
+    (isClosedEmbedding_inr e).isEmbedding.t2Space⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+
+/-- Gluing two compact manifolds along their boundaries gives a compact space. -/
+instance [CompactSpace M] [CompactSpace N] : CompactSpace (BoundaryPushout e) :=
+  TauCeti.TopCat.compactSpace_of_isPushout (IsPushout.of_hasPushout _ _)
+
+/-- The boundary pushout is compact exactly when both pieces are. -/
+theorem compactSpace_iff : CompactSpace (BoundaryPushout e) ↔ CompactSpace M ∧ CompactSpace N :=
+  ⟨fun _ ↦ ⟨(isClosedEmbedding_inl e).compactSpace, (isClosedEmbedding_inr e).compactSpace⟩,
+    fun ⟨_, _⟩ ↦ inferInstance⟩
+
+/-- Gluing two second-countable manifolds along their boundaries gives a second-countable
+space. -/
+instance [SecondCountableTopology M] [SecondCountableTopology N] :
+    SecondCountableTopology (BoundaryPushout e) :=
+  TauCeti.TopCat.secondCountableTopology_of_isPushout (IsPushout.of_hasPushout _ _)
+    isClosedEmbedding_seamInl (isClosedEmbedding_seamInr e)
+
+/-- The boundary pushout is second countable exactly when both pieces are. -/
+theorem secondCountableTopology_iff :
+    SecondCountableTopology (BoundaryPushout e) ↔
+      SecondCountableTopology M ∧ SecondCountableTopology N :=
+  ⟨fun _ ↦ ⟨(isClosedEmbedding_inl e).isEmbedding.secondCountableTopology,
+    (isClosedEmbedding_inr e).isEmbedding.secondCountableTopology⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+
+/-- Gluing two connected manifolds along nonempty boundaries gives a connected space. -/
+instance [Nonempty ((𝓡∂ (n + 1)).boundary M)] [PreconnectedSpace M] [PreconnectedSpace N] :
+    ConnectedSpace (BoundaryPushout e) :=
+  TauCeti.TopCat.connectedSpace_of_isPushout (IsPushout.of_hasPushout (seamInl M) (seamInr e))
+
 /-- The first interior is precisely the complement of the image of the entire second piece. -/
 theorem image_inl_interior :
     pushout.inl (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior M =
@@ -185,6 +269,141 @@ theorem compl_seam_eq_union_interiors :
   rw [← comp_inl_seamInl e, ← compl_range_seamInl, ← compl_range_seamInr e]
   exact TauCeti.TopCat.compl_range_comp_eq_union_image_compl_ranges_of_isPushout
     (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
+
+/-! ### Homeomorphisms between boundary pushouts -/
+
+section Symmetry
+
+variable {e' : ((𝓡∂ (n + 1)).boundary N) ≃ₜ ((𝓡∂ (n + 1)).boundary M)}
+
+/-- Exchange the two pieces of a boundary pushout, as a map to the gluing along an inverse
+identification: the symmetry of the pushout followed by the map of spans that applies `e` to the
+common boundary. -/
+private def swapHom (h : ∀ x, e' (e x) = x) : BoundaryPushout e ⟶ BoundaryPushout e' :=
+  (pushoutSymmetry (seamInl M) (seamInr e)).hom ≫
+    pushout.map (seamInr e) (seamInl M) (seamInl N) (seamInr e') (𝟙 _) (𝟙 _)
+      (TopCat.isoOfHomeo e).hom (by ext; rfl) (by ext x; exact congrArg Subtype.val (h x))
+
+private theorem swapHom_inl (h : ∀ x, e' (e x) = x) (x : M) :
+    swapHom e h (pushout.inl (seamInl M) (seamInr e) x) =
+      pushout.inr (seamInl N) (seamInr e') x := by
+  rw [← ConcreteCategory.comp_apply]
+  simp [swapHom]
+
+private theorem swapHom_inr (h : ∀ x, e' (e x) = x) (y : N) :
+    swapHom e h (pushout.inr (seamInl M) (seamInr e) y) =
+      pushout.inl (seamInl N) (seamInr e') y := by
+  rw [← ConcreteCategory.comp_apply]
+  simp [swapHom]
+
+private instance isIso_swapHom (h : ∀ x, e' (e x) = x) : IsIso (swapHom e h) := by
+  unfold swapHom; infer_instance
+
+/-- **Gluing along the boundary is symmetric.** Exchanging the two pieces identifies the gluing of
+`M` to `N` along `e` with the gluing of `N` to `M` along the inverse `e'` of `e`. The inverse is
+an argument equal to `e.symm`, so that it can be given in whichever form a smooth structure on the
+gluing is stated for, such as `Diffeomorph.toHomeomorph` of an inverse diffeomorphism. -/
+def swap (h : e' = e.symm) : BoundaryPushout e ≃ₜ BoundaryPushout e' :=
+  TopCat.homeoOfIso (asIso (swapHom e (h ▸ e.symm_apply_apply)))
+
+/-- Exchanging the pieces sends the first piece to the second piece. -/
+@[simp]
+theorem swap_inl (h : e' = e.symm) (x : M) :
+    swap e h (pushout.inl (seamInl M) (seamInr e) x) = pushout.inr (seamInl N) (seamInr e') x :=
+  swapHom_inl e (h ▸ e.symm_apply_apply) x
+
+/-- Exchanging the pieces sends the second piece to the first piece. -/
+@[simp]
+theorem swap_inr (h : e' = e.symm) (y : N) :
+    swap e h (pushout.inr (seamInl M) (seamInr e) y) = pushout.inl (seamInl N) (seamInr e') y :=
+  swapHom_inr e (h ▸ e.symm_apply_apply) y
+
+/-- Exchanging the pieces back is exchanging the pieces of the other gluing. -/
+@[simp]
+theorem swap_symm (h : e' = e.symm) :
+    (swap e h).symm = swap e' (by rw [h, Homeomorph.symm_symm]) :=
+  -- `(swap e h).symm` applies `inv (swapHom e _)` by definition of `TopCat.homeoOfIso` and `asIso`.
+  Homeomorph.ext <| ConcreteCategory.congr_hom <|
+    IsIso.inv_eq_of_hom_inv_id (g := swapHom e' (h ▸ e.apply_symm_apply)) <| by
+      ext <;> simp [swapHom]
+
+end Symmetry
+
+section Congr
+
+variable {M' N' : Type u} [TopologicalSpace M'] [TopologicalSpace N']
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) N']
+  {e' : ((𝓡∂ (n + 1)).boundary M') ≃ₜ ((𝓡∂ (n + 1)).boundary N')}
+  (φ : M ≃ₜ M') (ψ : N ≃ₜ N') (α : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary M'))
+
+/-- The map of boundary pushouts induced by maps of the pieces that are compatible with the
+identifications of the boundaries. -/
+private def congrHom (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    BoundaryPushout e ⟶ BoundaryPushout e' :=
+  pushout.map (seamInl M) (seamInr e) (seamInl M') (seamInr e') (TopCat.isoOfHomeo φ).hom
+    (TopCat.isoOfHomeo ψ).hom (TopCat.isoOfHomeo α).hom (by ext x; exact hα x)
+    (by ext x; exact he x)
+
+private theorem congrHom_inl (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x))
+    (x : M) :
+    congrHom e φ ψ α hα he (pushout.inl (seamInl M) (seamInr e) x) =
+      pushout.inl (seamInl M') (seamInr e') (φ x) := by
+  simp [congrHom]
+
+private theorem congrHom_inr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x))
+    (y : N) :
+    congrHom e φ ψ α hα he (pushout.inr (seamInl M) (seamInr e) y) =
+      pushout.inr (seamInl M') (seamInr e') (ψ y) := by
+  simp [congrHom]
+
+variable {φ α} in
+/-- The inverse of a homeomorphism restricting to `α` on the boundary restricts to `α.symm`. -/
+theorem symm_compat_left (hα : ∀ x, (α x : M') = φ x) (x : (𝓡∂ (n + 1)).boundary M') :
+    (α.symm x : M) = φ.symm x := by
+  rw [φ.eq_symm_apply, ← hα, Homeomorph.apply_symm_apply]
+
+variable {e ψ α} in
+/-- The inverses of homeomorphisms compatible with the identifications are compatible. -/
+theorem symm_compat_right (he : ∀ x, (e' (α x) : N') = ψ (e x))
+    (x : (𝓡∂ (n + 1)).boundary M') : (e (α.symm x) : N) = ψ.symm (e' x) := by
+  rw [ψ.eq_symm_apply, ← he, Homeomorph.apply_symm_apply]
+
+private instance isIso_congrHom (hα : ∀ x, (α x : M') = φ x)
+    (he : ∀ x, (e' (α x) : N') = ψ (e x)) : IsIso (congrHom e φ ψ α hα he) := by
+  unfold congrHom; infer_instance
+
+/-- **Naturality of gluing along the boundary.** Homeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'`
+that restrict on the boundaries to `α : ∂M ≃ ∂M'` and to `e' ∘ α ∘ e⁻¹ : ∂N ≃ ∂N'` induce a
+homeomorphism `M ∪_e N ≃ M' ∪_e' N'`. -/
+def congr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    BoundaryPushout e ≃ₜ BoundaryPushout e' :=
+  TopCat.homeoOfIso (asIso (congrHom e φ ψ α hα he))
+
+/-- The homeomorphism induced on boundary pushouts is `φ` on the first piece. -/
+@[simp]
+theorem congr_inl (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) (x : M) :
+    congr e φ ψ α hα he (pushout.inl (seamInl M) (seamInr e) x) =
+      pushout.inl (seamInl M') (seamInr e') (φ x) :=
+  congrHom_inl e φ ψ α hα he x
+
+/-- The homeomorphism induced on boundary pushouts is `ψ` on the second piece. -/
+@[simp]
+theorem congr_inr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) (y : N) :
+    congr e φ ψ α hα he (pushout.inr (seamInl M) (seamInr e) y) =
+      pushout.inr (seamInl M') (seamInr e') (ψ y) :=
+  congrHom_inr e φ ψ α hα he y
+
+/-- The inverse of the homeomorphism induced on boundary pushouts is induced by the inverses. -/
+@[simp]
+theorem congr_symm (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
+    (congr e φ ψ α hα he).symm =
+      congr e' φ.symm ψ.symm α.symm (symm_compat_left hα) (symm_compat_right he) :=
+  -- `(congr e φ ψ α hα he).symm` applies `inv (congrHom e φ ψ α hα he)` by definition.
+  Homeomorph.ext <| ConcreteCategory.congr_hom <| IsIso.inv_eq_of_hom_inv_id
+    (g := congrHom e' φ.symm ψ.symm α.symm (symm_compat_left hα) (symm_compat_right he)) <| by
+      ext <;> simp [congrHom]
+
+end Congr
 
 end BoundaryPushout
 

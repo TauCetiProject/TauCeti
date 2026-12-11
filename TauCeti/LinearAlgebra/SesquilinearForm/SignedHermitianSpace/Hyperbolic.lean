@@ -433,12 +433,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι → V}
 /-- The span of a hyperbolic frame is a nondegenerate subspace. -/
 theorem separatingLeft_domRestrict_range (hxy : H.IsHyperbolicFrame x y) :
     (H.form.domRestrict₁₂ (LinearMap.range (hyperbolicFrameMap K x y))
-      (LinearMap.range (hyperbolicFrameMap K x y))).SeparatingLeft := by
-  rintro ⟨_, u, rfl⟩ hu
-  have : u = 0 := (SignedHermitianSpace.hyperbolic K σ ε ι).separatingLeft u fun v ↦ by
-    have := hu ⟨_, v, rfl⟩
-    rwa [LinearMap.domRestrict₁₂_apply, hxy.form_hyperbolicFrameMap] at this
-  simp [this]
+      (LinearMap.range (hyperbolicFrameMap K x y))).SeparatingLeft :=
+  separatingLeft_domRestrict_range_of_form_apply_eq hxy.form_hyperbolicFrameMap
 
 /-- **Splitting off a hyperbolic frame.** If `x`, `y` is a hyperbolic frame of `(V, h)` and `P`
 its span, then `V ≅ H^ι ⊥ Pᗮ`. -/

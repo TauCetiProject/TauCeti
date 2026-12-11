@@ -95,22 +95,27 @@ abbrev dimension (C : PlumbingCube V) : ℕ :=
 
 /-- The raw lower cube obtained by keeping the base point and erasing a direction from the direction
 set. If the direction is absent, this is the original cube. -/
-irreducible_def eraseDirection (C : PlumbingCube V) (v : V) : PlumbingCube V where
+def eraseDirection (C : PlumbingCube V) (v : V) : PlumbingCube V where
   base := C.base
   directions := C.directions.erase v
 
 /-- The lower codimension-one face in a present direction `v`: keep the base point and remove `v`
 from the direction set. -/
-irreducible_def lowerFace (C : PlumbingCube V) (v : V)
+def lowerFace (C : PlumbingCube V) (v : V)
     (_hv : v ∈ C.directions) : PlumbingCube V :=
   C.eraseDirection v
 
 /-- The upper codimension-one face in a present direction `v`: shift the base point by `E_v` and
 remove `v` from the direction set. -/
-irreducible_def upperFace (C : PlumbingCube V) (v : V)
+def upperFace (C : PlumbingCube V) (v : V)
     (_hv : v ∈ C.directions) : PlumbingCube V where
   base := C.base + Pi.single v (1 : ℤ)
   directions := C.directions.erase v
+
+/-- The lower face is the cube with the direction erased. -/
+theorem lowerFace_def (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions) :
+    C.lowerFace v hv = C.eraseDirection v := by
+  rw [lowerFace]
 
 omit [DecidableEq V] in
 @[simp]
@@ -129,91 +134,108 @@ theorem dimension_le_card [Fintype V] (C : PlumbingCube V) :
 theorem eraseDirection_mk (x : V → ℤ) (S : Finset V) (v : V) :
     eraseDirection ({ base := x, directions := S } : PlumbingCube V) v =
       ({ base := x, directions := S.erase v } : PlumbingCube V) :=
-  by simp [eraseDirection_def]
+  by simp [eraseDirection]
 
 @[simp]
 theorem lowerFace_mk (x : V → ℤ) (S : Finset V) (v : V) (hv : v ∈ S) :
     lowerFace ({ base := x, directions := S } : PlumbingCube V) v hv =
       ({ base := x, directions := S.erase v } : PlumbingCube V) :=
-  by simp [lowerFace_def]
+  by simp [lowerFace]
 
 @[simp]
 theorem upperFace_mk (x : V → ℤ) (S : Finset V) (v : V) (hv : v ∈ S) :
     upperFace ({ base := x, directions := S } : PlumbingCube V) v hv =
       ({ base := x + Pi.single v (1 : ℤ), directions := S.erase v } : PlumbingCube V) :=
-  by simp [upperFace_def]
+  by simp [upperFace]
 
 @[simp]
 theorem eraseDirection_base (C : PlumbingCube V) (v : V) :
     (C.eraseDirection v).base = C.base :=
-  by simp [eraseDirection_def]
+  by simp [eraseDirection]
 
 @[simp]
 theorem eraseDirection_directions (C : PlumbingCube V) (v : V) :
     (C.eraseDirection v).directions = C.directions.erase v :=
-  by simp [eraseDirection_def]
+  by simp [eraseDirection]
 
 @[simp]
 theorem lowerFace_base (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions) :
     (C.lowerFace v hv).base = C.base :=
-  by simp [lowerFace_def]
+  by simp [lowerFace]
 
 @[simp]
 theorem lowerFace_directions (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions) :
     (C.lowerFace v hv).directions = C.directions.erase v :=
-  by simp [lowerFace_def]
+  by simp [lowerFace]
 
 @[simp]
 theorem upperFace_base (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions) :
     (C.upperFace v hv).base = C.base + Pi.single v (1 : ℤ) :=
-  by simp [upperFace_def]
+  by simp [upperFace]
 
 @[simp]
 theorem upperFace_directions (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions) :
     (C.upperFace v hv).directions = C.directions.erase v :=
-  by simp [upperFace_def]
+  by simp [upperFace]
+
+/-- A direction other than `v` is a direction of the lower face in direction `v`. -/
+theorem mem_lowerFace_directions {C : PlumbingCube V} {v u : V} (hv : v ∈ C.directions)
+    (hu : u ∈ C.directions) (hvu : v ≠ u) : u ∈ (C.lowerFace v hv).directions := by
+  rw [lowerFace_directions]
+  exact Finset.mem_erase_of_ne_of_mem hvu.symm hu
+
+/-- A direction other than `v` is a direction of the upper face in direction `v`. -/
+theorem mem_upperFace_directions {C : PlumbingCube V} {v u : V} (hv : v ∈ C.directions)
+    (hu : u ∈ C.directions) (hvu : v ≠ u) : u ∈ (C.upperFace v hv).directions := by
+  rw [upperFace_directions]
+  exact Finset.mem_erase_of_ne_of_mem hvu.symm hu
 
 variable [DecidableEq (V → ℤ)]
 
 /-- The vertices of a bundled plumbing cube. -/
-noncomputable irreducible_def vertices (C : PlumbingCube V) : Finset (V → ℤ) :=
+noncomputable def vertices (C : PlumbingCube V) : Finset (V → ℤ) :=
   PlumbingGraph.cubeVertices C.base C.directions
+
+/-- The vertices of a bundled plumbing cube are the cube vertices of its base and directions. -/
+theorem vertices_def (C : PlumbingCube V) :
+    C.vertices = PlumbingGraph.cubeVertices C.base C.directions := by
+  rw [vertices]
 
 @[simp]
 theorem vertices_mk (x : V → ℤ) (S : Finset V) :
     vertices ({ base := x, directions := S } : PlumbingCube V) =
       PlumbingGraph.cubeVertices x S :=
-  by simp [vertices_def]
+  by simp [vertices]
 
 /-- Membership in the vertices of a bundled cube, expressed by a direction subset. -/
 theorem mem_vertices (C : PlumbingCube V) (y : V → ℤ) :
     y ∈ C.vertices ↔ ∃ T ⊆ C.directions, PlumbingGraph.cubeVertex C.base T = y :=
-  by simpa [vertices_def] using PlumbingGraph.mem_cubeVertices C.base C.directions y
+  by simpa [vertices] using PlumbingGraph.mem_cubeVertices C.base C.directions y
 
 /-- The base point is a vertex of every bundled cube. -/
 @[simp]
 theorem base_mem_vertices (C : PlumbingCube V) :
     C.base ∈ C.vertices :=
-  by simp [vertices_def]
+  by simp [vertices]
 
 /-- The lower face's vertices are vertices of the ambient cube. -/
 theorem vertices_eraseDirection_subset (C : PlumbingCube V) (v : V) :
     (C.eraseDirection v).vertices ⊆ C.vertices :=
   by
-    simpa [vertices_def, eraseDirection_base, eraseDirection_directions] using
+    simpa [vertices, eraseDirection_base, eraseDirection_directions] using
       PlumbingGraph.cubeVertices_subset (Finset.erase_subset v C.directions) C.base
 
 /-- The lower face's vertices are vertices of the ambient cube. -/
 theorem vertices_lowerFace_subset (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     (C.lowerFace v hv).vertices ⊆ C.vertices :=
-  by simpa [lowerFace_def] using C.vertices_eraseDirection_subset v
+  by simpa [lowerFace] using C.vertices_eraseDirection_subset v
 
 /-- The upper face's vertices are vertices of the ambient cube when the face direction belongs to
 the ambient cube. -/
 theorem vertices_upperFace_subset (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     (C.upperFace v hv).vertices ⊆ C.vertices :=
   by
-    simpa [vertices_def, upperFace_base, upperFace_directions] using
+    simpa [vertices, upperFace_base, upperFace_directions] using
       PlumbingGraph.cubeVertices_upperFace_subset (x := C.base) hv
 
 /-- The vertices of a bundled cube split as the union of the vertices of its lower and upper faces
@@ -221,7 +243,7 @@ in any present direction. -/
 theorem vertices_eq_union_faces (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     C.vertices = (C.lowerFace v hv).vertices ∪ (C.upperFace v hv).vertices :=
   by
-    simpa [vertices_def, lowerFace_base, lowerFace_directions, upperFace_base,
+    simpa [vertices, lowerFace_base, lowerFace_directions, upperFace_base,
       upperFace_directions] using
       PlumbingGraph.cubeVertices_eq_union_erase hv C.base
 
@@ -240,25 +262,31 @@ theorem dimension_upperFace_of_mem (C : PlumbingCube V) {v : V} (hv : v ∈ C.di
   rw [dimension, dimension, upperFace_directions, Finset.card_erase_of_mem hv]
 
 /-- The characteristic cube weight of a bundled plumbing cube. -/
-noncomputable irreducible_def characteristicWeight [Fintype V] (P : PlumbingGraph V)
+noncomputable def characteristicWeight [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) : ℤ :=
   P.characteristicCubeWeight k C.base C.directions
+
+/-- The characteristic weight of a cube is the cube weight of its base and directions. -/
+theorem characteristicWeight_def [Fintype V] (P : PlumbingGraph V)
+    (k : P.characteristicVectors) (C : PlumbingCube V) :
+    characteristicWeight P k C = P.characteristicCubeWeight k C.base C.directions := by
+  rw [characteristicWeight]
 
 @[simp]
 theorem characteristicWeight_mk [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (x : V → ℤ) (S : Finset V) :
     characteristicWeight P k ({ base := x, directions := S } : PlumbingCube V) =
       P.characteristicCubeWeight k x S :=
-  by simp [characteristicWeight_def]
+  by simp [characteristicWeight]
 
 /-- The nonnegative `U`-exponent contributed by the raw lower cube obtained by erasing a direction.
 When the direction is present, this is the exponent of the lower face. -/
-noncomputable irreducible_def characteristicLowerFaceExponent [Fintype V] (P : PlumbingGraph V)
+noncomputable def characteristicLowerFaceExponent [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) (v : V) : ℕ :=
   P.characteristicLowerFaceExponent k C.base C.directions v
 
 /-- The nonnegative `U`-exponent contributed by the upper face of a bundled cube. -/
-noncomputable irreducible_def characteristicUpperFaceExponent [Fintype V] (P : PlumbingGraph V)
+noncomputable def characteristicUpperFaceExponent [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) {v : V}
     (hv : v ∈ C.directions) : ℕ :=
   P.characteristicUpperFaceExponent k C.base C.directions hv
@@ -268,14 +296,14 @@ theorem characteristicLowerFaceExponent_mk [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (x : V → ℤ) (S : Finset V) (v : V) :
     characteristicLowerFaceExponent P k ({ base := x, directions := S } : PlumbingCube V) v =
       P.characteristicLowerFaceExponent k x S v :=
-  by simp [characteristicLowerFaceExponent_def]
+  by simp [characteristicLowerFaceExponent]
 
 @[simp]
 theorem characteristicUpperFaceExponent_mk [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (x : V → ℤ) (S : Finset V) {v : V} (hv : v ∈ S) :
     characteristicUpperFaceExponent P k ({ base := x, directions := S } : PlumbingCube V) hv =
       P.characteristicUpperFaceExponent k x S hv :=
-  by simp [characteristicUpperFaceExponent_def]
+  by simp [characteristicUpperFaceExponent]
 
 /-- The lower exponent, cast back to `ℤ`, is the difference between the bundled cube weight and the
 weight after erasing the direction. -/
@@ -285,7 +313,7 @@ theorem characteristicLowerFaceExponent_natCast [Fintype V] (P : PlumbingGraph V
     (characteristicLowerFaceExponent P k C v : ℤ) =
       characteristicWeight P k C - characteristicWeight P k (C.eraseDirection v) :=
   by
-    simp [characteristicLowerFaceExponent_def, characteristicWeight_def, eraseDirection_base,
+    simp [characteristicLowerFaceExponent, characteristicWeight, eraseDirection_base,
       eraseDirection_directions]
 
 /-- The upper-face exponent, cast back to `ℤ`, is the difference between the bundled cube weight
@@ -296,7 +324,7 @@ theorem characteristicUpperFaceExponent_natCast [Fintype V] (P : PlumbingGraph V
     (characteristicUpperFaceExponent P k C hv : ℤ) =
       characteristicWeight P k C - characteristicWeight P k (C.upperFace v hv) :=
   by
-    simp [characteristicUpperFaceExponent_def, characteristicWeight_def, upperFace_base,
+    simp [characteristicUpperFaceExponent, characteristicWeight, upperFace_base,
       upperFace_directions]
 
 /-! ### One-dimensional cubes -/
@@ -354,7 +382,7 @@ theorem characteristicLowerFaceExponent_eq_zero_iff [Fintype V] (P : PlumbingGra
     characteristicLowerFaceExponent P k C v = 0 ↔
       characteristicWeight P k C = characteristicWeight P k (C.eraseDirection v) :=
   by
-    simpa [characteristicLowerFaceExponent_def, characteristicWeight_def, eraseDirection_base,
+    simpa [characteristicLowerFaceExponent, characteristicWeight, eraseDirection_base,
       eraseDirection_directions] using
       P.characteristicLowerFaceExponent_eq_zero_iff (k := k) (x := C.base) (S := C.directions)
         (v := v)
@@ -366,7 +394,7 @@ theorem characteristicUpperFaceExponent_eq_zero_iff [Fintype V] (P : PlumbingGra
     characteristicUpperFaceExponent P k C hv = 0 ↔
       characteristicWeight P k C = characteristicWeight P k (C.upperFace v hv) :=
   by
-    simpa [characteristicUpperFaceExponent_def, characteristicWeight_def, upperFace_base,
+    simpa [characteristicUpperFaceExponent, characteristicWeight, upperFace_base,
       upperFace_directions] using
       P.characteristicUpperFaceExponent_eq_zero_iff (k := k) (x := C.base) (S := C.directions)
         hv
@@ -378,7 +406,7 @@ theorem min_characteristicFaceExponent_eq_zero [Fintype V] (P : PlumbingGraph V)
     min (characteristicLowerFaceExponent P k C v)
       (characteristicUpperFaceExponent P k C hv) = 0 :=
   by
-    simp [characteristicLowerFaceExponent_def, characteristicUpperFaceExponent_def]
+    simp [characteristicLowerFaceExponent, characteristicUpperFaceExponent]
 
 /-- Erasing a direction gives a cube whose characteristic weight is bounded by the ambient cube
 weight. -/
@@ -386,21 +414,21 @@ theorem characteristicWeight_eraseDirection_le [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) (v : V) :
     characteristicWeight P k (C.eraseDirection v) ≤ characteristicWeight P k C :=
   by
-    simpa [characteristicWeight_def, eraseDirection_base, eraseDirection_directions] using
+    simpa [characteristicWeight, eraseDirection_base, eraseDirection_directions] using
       P.characteristicCubeWeight_mono k (Finset.erase_subset v C.directions) C.base
 
 /-- The lower face's characteristic weight is bounded by the ambient cube weight. -/
 theorem characteristicWeight_lowerFace_le [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     characteristicWeight P k (C.lowerFace v hv) ≤ characteristicWeight P k C :=
-  by simpa [lowerFace_def] using characteristicWeight_eraseDirection_le P k C v
+  by simpa [lowerFace] using characteristicWeight_eraseDirection_le P k C v
 
 /-- The upper face's characteristic weight is bounded by the ambient cube weight. -/
 theorem characteristicWeight_upperFace_le [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) {v : V} (hv : v ∈ C.directions) :
     characteristicWeight P k (C.upperFace v hv) ≤ characteristicWeight P k C :=
   by
-    simpa [characteristicWeight_def, upperFace_base, upperFace_directions] using
+    simpa [characteristicWeight, upperFace_base, upperFace_directions] using
       P.characteristicUpperFaceWeight_le (x := C.base) k hv
 
 /-- In any present direction, the characteristic weight of a cube is the maximum of the weights
@@ -411,7 +439,7 @@ theorem characteristicWeight_eq_max_faces [Fintype V] (P : PlumbingGraph V)
       max (characteristicWeight P k (C.lowerFace v hv))
         (characteristicWeight P k (C.upperFace v hv)) :=
   by
-    simpa [characteristicWeight_def, lowerFace_base, lowerFace_directions, upperFace_base,
+    simpa [characteristicWeight, lowerFace_base, lowerFace_directions, upperFace_base,
       upperFace_directions] using
       P.characteristicCubeWeight_eq_max_erase k C.base hv
 
@@ -434,9 +462,9 @@ omit [DecidableEq (V → ℤ)] in
 `C.base` with directions `(C.directions.erase v).erase w`. -/
 theorem lowerFace_lowerFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.lowerFace v hv).lowerFace w
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_lowerFace_directions hv hw hne) =
       (C.lowerFace w hw).lowerFace v
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_lowerFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp
   · simp only [lowerFace_directions]
@@ -448,9 +476,9 @@ omit [DecidableEq (V → ℤ)] in
 commute. -/
 theorem upperFace_upperFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.upperFace v hv).upperFace w
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_upperFace_directions hv hw hne) =
       (C.upperFace w hw).upperFace v
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_upperFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp only [upperFace_base]
     exact add_right_comm _ _ _
@@ -463,9 +491,9 @@ the upper face in direction `w` then the lower face in direction `v`: both are t
 based at `C.base + E_w`. -/
 theorem lowerFace_upperFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.lowerFace v hv).upperFace w
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_lowerFace_directions hv hw hne) =
       (C.upperFace w hw).lowerFace v
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_upperFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp
   · simp only [upperFace_directions, lowerFace_directions]
@@ -477,9 +505,9 @@ the lower face in direction `w` then the upper face in direction `v`: both are t
 based at `C.base + E_v`. -/
 theorem upperFace_lowerFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.upperFace v hv).lowerFace w
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_upperFace_directions hv hw hne) =
       (C.lowerFace w hw).upperFace v
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_lowerFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp
   · simp only [upperFace_directions, lowerFace_directions]

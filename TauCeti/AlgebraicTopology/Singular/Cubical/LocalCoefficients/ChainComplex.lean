@@ -30,6 +30,8 @@ here the spaces live in a common universe; the underlying linear maps of
 * `TauCeti.LocalCoefficientSystem.normalizedTwistedCubicalChainComplexCoefficientMap η`,
   `TauCeti.LocalCoefficientSystem.normalizedTwistedCubicalChainComplexMap f L`: the induced chain
   maps.
+* `TauCeti.LocalCoefficientSystem.normalizedTwistedCubicalChainComplexCoefficientIso e`: the
+  isomorphism induced by an isomorphism of local systems.
 * `TauCeti.LocalCoefficientSystem.subsetNormalizedTwistedCubicalChainComplexMap L h`: the chain
   map induced by an inclusion `A ⊆ B` of subsets, with `L` restricted to `A` and to `B`.
 
@@ -162,6 +164,38 @@ theorem normalizedTwistedCubicalChainComplexCoefficientMap_comp
   simp only [normalizedTwistedCubicalChainComplexCoefficientMap_f, HomologicalComplex.comp_f,
     coefficientMap_comp, ModuleCat.ofHom_comp]
   rfl
+
+/-- The isomorphism of normalized cubical chain complexes induced by an isomorphism of local
+systems. -/
+def normalizedTwistedCubicalChainComplexCoefficientIso
+    {L K : LocalCoefficientSystem.{u, v, w} R X} (e : L ≅ K) :
+    L.normalizedTwistedCubicalChainComplex ≅ K.normalizedTwistedCubicalChainComplex where
+  hom := normalizedTwistedCubicalChainComplexCoefficientMap e.hom
+  inv := normalizedTwistedCubicalChainComplexCoefficientMap e.inv
+  hom_inv_id := by
+    rw [← normalizedTwistedCubicalChainComplexCoefficientMap_comp, e.hom_inv_id,
+      normalizedTwistedCubicalChainComplexCoefficientMap_id]
+  inv_hom_id := by
+    rw [← normalizedTwistedCubicalChainComplexCoefficientMap_comp, e.inv_hom_id,
+      normalizedTwistedCubicalChainComplexCoefficientMap_id]
+
+/-- The forward map of the induced isomorphism of normalized cubical chain complexes is the map
+induced by `e.hom`. -/
+@[simp]
+theorem normalizedTwistedCubicalChainComplexCoefficientIso_hom
+    {L K : LocalCoefficientSystem.{u, v, w} R X} (e : L ≅ K) :
+    (normalizedTwistedCubicalChainComplexCoefficientIso e).hom =
+      normalizedTwistedCubicalChainComplexCoefficientMap e.hom :=
+  (rfl)
+
+/-- The inverse of the induced isomorphism of normalized cubical chain complexes is the map
+induced by `e.inv`. -/
+@[simp]
+theorem normalizedTwistedCubicalChainComplexCoefficientIso_inv
+    {L K : LocalCoefficientSystem.{u, v, w} R X} (e : L ≅ K) :
+    (normalizedTwistedCubicalChainComplexCoefficientIso e).inv =
+      normalizedTwistedCubicalChainComplexCoefficientMap e.inv :=
+  (rfl)
 
 /-- The identity map induces on the normalized cubical chain complex the chain map coming from
 the identification of a system with its pullback along the identity. -/

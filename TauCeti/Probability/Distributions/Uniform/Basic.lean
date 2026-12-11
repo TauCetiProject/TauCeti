@@ -474,6 +474,7 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
   push_cast
   field_simp
 
+
 end Probability
 
 end TauCeti
@@ -555,18 +556,30 @@ private theorem preimage_affine_Ioc {a b : ℝ} (hab : a < b) :
   · rintro ⟨h1, h2⟩
     exact ⟨by nlinarith, by nlinarith⟩
 
+/-- The standard uniform law is Lebesgue measure restricted to the unit interval. -/
+theorem uniformMeasure_zero_one_eq_restrict_Ioc :
+    uniformMeasure 0 1 = volume.restrict (Set.Ioc (0 : ℝ) 1) := by
+  rw [uniformMeasure_eq_smul]
+  norm_num
+
+/-- The distribution function of the uniform law on the open unit interval is the identity
+there. -/
+theorem cdf_volume_restrict_Ioo {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
+    cdf (volume.restrict (Set.Ioo (0 : ℝ) 1)) s = s := by
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+    ← uniformMeasure_zero_one_eq_restrict_Ioc]
+  simp [cdf_uniformMeasure zero_lt_one, hs.1.not_ge, hs.2.not_ge]
+
 /-- **Every uniform law is an affine image of the standard one.** -/
 theorem map_uniformMeasure_affine {a b : ℝ} (hab : a < b) :
     (uniformMeasure 0 1).map (fun x => a + (b - a) * x) = uniformMeasure a b := by
   have hba : (0 : ℝ) < b - a := sub_pos.mpr hab
   have hmeas : Measurable (fun x : ℝ => a + (b - a) * x) := by fun_prop
-  have h01 : uniformMeasure 0 1 = volume.restrict (Set.Ioc (0 : ℝ) 1) := by
-    rw [uniformMeasure_eq_smul]; norm_num
   have hmap : Measure.map (fun x : ℝ => a + (b - a) * x) volume =
       ENNReal.ofReal |b - a|⁻¹ • volume := by
     simpa only [add_comm, abs_inv] using map_volume_mul_add (ne_of_gt hba) a
-  rw [h01, ← preimage_affine_Ioc hab, ← Measure.restrict_map hmeas measurableSet_Ioc,
-    hmap, abs_of_pos hba, Measure.restrict_smul,
+  rw [uniformMeasure_zero_one_eq_restrict_Ioc, ← preimage_affine_Ioc hab,
+    ← Measure.restrict_map hmeas measurableSet_Ioc, hmap, abs_of_pos hba, Measure.restrict_smul,
     uniformMeasure_eq_smul, ENNReal.ofReal_inv_of_pos hba]
 
 /-! ### Measurability in the endpoints -/

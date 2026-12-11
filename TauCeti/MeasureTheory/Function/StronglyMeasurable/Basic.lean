@@ -12,8 +12,8 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 # Strong measurability and finite-support approximation
 
 A continuous function from a space with the Borel `σ`-algebra to a pseudo-metrizable space is
-strongly measurable as soon as its range lies in a compact set, since the range is then separable.
-No countability assumption on the domain is needed.
+strongly measurable as soon as its range lies in a compact set, or its domain is σ-compact, since
+the range is then separable. No countability assumption on the domain is needed.
 
 Strong measurability also descends along a surjective local homeomorphism out of a Lindelöf
 space: a function on its codomain is strongly measurable exactly when its composite with the local
@@ -22,12 +22,15 @@ an `mProd`-strongly measurable function on `ι × Ω` whenever `T ×ˢ A` is `mP
 `mΩ`-measurable `A`.
 
 Finite-support approximation transfers between strongly measurable functions whenever
-convergence of the constant zero sequence to the first implies convergence to the second.
+convergence of the constant zero sequence to the first implies convergence to the second. A
+function that is strongly measurable for a σ-algebra with finitely many sets has finite range.
 
 ## Main results
 
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
   lies in a compact set is strongly measurable.
+* `Continuous.stronglyMeasurable_of_sigmaCompactSpace`: a continuous function out of a σ-compact
+  space is strongly measurable.
 * `IsLocalHomeomorph.stronglyMeasurable_comp_iff`: `g ∘ f` is strongly measurable exactly when
   `g` is, for a surjective local homeomorphism `f` out of a Lindelöf space.
 * `MeasureTheory.StronglyMeasurable.indicator_prod`: extending an `mΩ`-strongly measurable
@@ -35,6 +38,8 @@ convergence of the constant zero sequence to the first implies convergence to th
   rectangles `T ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
+* `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
+  strongly measurable for a finite σ-algebra has finite range.
 -/
 
 public section
@@ -52,6 +57,18 @@ theorem Continuous.stronglyMeasurable_of_range_subset_isCompact {X Z : Type*}
   borelize Z
   refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
   exact (hs.isSeparable).mono (Set.range_subset_iff.2 hus)
+
+/-- A continuous function out of a σ-compact space is strongly measurable, without any
+countability assumption on the domain: its range is σ-compact, hence separable. -/
+theorem Continuous.stronglyMeasurable_of_sigmaCompactSpace {X Z : Type*}
+    [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X] [SigmaCompactSpace X]
+    [TopologicalSpace Z] [PseudoMetrizableSpace Z] {u : X → Z} (hu : Continuous u) :
+    StronglyMeasurable u := by
+  borelize Z
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hu
+  rw [← hcover]
+  exact .iUnion fun k ↦ (hK k).isSeparable
 
 /-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
 codomain of `f` is strongly measurable exactly when `g ∘ f` is. -/
@@ -125,6 +142,18 @@ theorem FinStronglyMeasurable.of_tendsto_const_zero {α X G : Type*} [Measurable
         exact hts (Set.mem_iUnion.2 ⟨n, hn⟩)
       have ht := hzero t (by simpa only [hut] using hu.tendsto_approx t)
       simpa [SimpleFunc.restrict_apply _ hs, hts] using ht
+
+/-- A function that is strongly measurable for a σ-algebra with finitely many measurable sets has
+finite range, since its fibres are pairwise distinct measurable sets. -/
+theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
+    {m : MeasurableSpace α} [TopologicalSpace β] [TopologicalSpace.MetrizableSpace β]
+    {f : α → β} (hf : StronglyMeasurable[m] f) (hm : {s | MeasurableSet[m] s}.Finite) :
+    (range f).Finite := by
+  refine Finite.of_finite_image (f := fun y ↦ f ⁻¹' {y}) (hm.subset ?_) ?_
+  · rintro _ ⟨y, -, rfl⟩
+    exact hf.measurableSet_eq_fun stronglyMeasurable_const
+  · rintro _ ⟨x, rfl⟩ _ ⟨x', rfl⟩ h
+    simpa using (Set.ext_iff.1 h x).1 (by simp)
 
 end MeasureTheory
 

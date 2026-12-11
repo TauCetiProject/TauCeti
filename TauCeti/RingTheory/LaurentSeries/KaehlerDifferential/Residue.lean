@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.LaurentSeries.KaehlerDifferential.Map
 public import TauCeti.RingTheory.LaurentSeries.Primitive
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 
+import TauCeti.RingTheory.LaurentSeries.LogDeriv
+
 /-!
 # The residue of continuous one-forms on `K⸨X⸩`
 

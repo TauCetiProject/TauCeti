@@ -49,7 +49,8 @@ This file computes the Mumford–Tate group in the basic examples.
 
 * `TauCeti.DeligneTorus.comoduleDeligneHom`: the homomorphism `S → GL_{d,ℝ}` of an `S`-comodule
   with a basis.
-* `TauCeti.DeligneTorus.rationalCoordinateMap_comoduleDeligneHom_genericMatrix`: its rational
+* `TauCeti.DeligneTorus.rationalCoordinateMap_comoduleDeligneHom_genericMatrix` and
+  `TauCeti.DeligneTorus.map_genericMatrix_rationalCoordinateMap_comoduleDeligneHom`: its rational
   coordinate map sends the generic matrix to the coefficient matrix of the basis.
 * `mumfordTateHopfIdeal_comoduleDeligneHom_eq_augmentation_of_coact_eq_tmul_one`
   and `TauCeti.DeligneTorus.mumfordTateHopfIdeal_tateComodule_zero_eq_augmentation`: trivial
@@ -131,6 +132,15 @@ theorem rationalCoordinateMap_comoduleDeligneHom_genericMatrix (b : Module.Basis
       Comodule.coefficientMatrix (C := S) b i j := by
   rw [rationalCoordinateMap_apply, genericMatrix_apply, comoduleDeligneHom_one_tmul_X]
 
+/-- The rational coordinate map of `comoduleDeligneHom b` sends the generic matrix to the
+coefficient matrix of the basis, as an equality of matrices. -/
+theorem map_genericMatrix_rationalCoordinateMap_comoduleDeligneHom
+    (b : Module.Basis (Fin d) ℝ M) :
+    (genericMatrix ℚ d).map (rationalCoordinateMap (comoduleDeligneHom b)) =
+      Comodule.coefficientMatrix (C := S) b := by
+  ext i j
+  exact rationalCoordinateMap_comoduleDeligneHom_genericMatrix b i j
+
 /-- **Trivial representations have trivial Mumford–Tate group**: if `S` acts trivially on `M`,
 the Mumford–Tate ideal of `comoduleDeligneHom b` is the augmentation ideal. -/
 theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_augmentation_of_coact_eq_tmul_one
@@ -194,9 +204,8 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
     toConv (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom
   have hg : (pointToGeneralLinear d g : Matrix (Fin d) (Fin d) S) =
       Comodule.coefficientMatrix (C := S) b := by
-    ext i j
-    rw [pointToGeneralLinear_apply, ← genericMatrix_apply, ofConv_toConv,
-      RingHom.toRatAlgHom_apply, rationalCoordinateMap_comoduleDeligneHom_genericMatrix]
+    rw [← map_genericMatrix_eq_coe_pointToGeneralLinear]
+    exact map_genericMatrix_rationalCoordinateMap_comoduleDeligneHom b
   -- the coaction fixes `v` exactly when the coefficient matrix does
   have hfix : (Comodule.coefficientMatrix (C := S) b).mulVec (algebraMap ℚ S ∘ v) =
       algebraMap ℚ S ∘ v := by
@@ -209,7 +218,7 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
     Comodule.stabilizerHopfIdeal_le_ker_iff]
   apply (TensorProduct.piScalarRight ℚ S S (Fin d)).injective
   have := LinearMap.congr_fun (piScalarRight_comp_endOfPoint ℚ d g) ((1 : S) ⊗ₜ[ℚ] v)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
   rw [this, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply, hg,
     TensorProduct.piScalarRight_one_tmul ℚ S (Fin d) v, hfix]
 

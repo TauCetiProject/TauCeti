@@ -8,10 +8,16 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.Order.IntermediateValue
+import TauCeti.Topology.Order.ProjIcc
+import TauCeti.Order.Filter.AtTopBot.Field
 
 /-!
-# Scalar differential inequalities on closed intervals
+# Scalar differential inequalities on intervals
 
 An integrating factor compares endpoint values from an inequality in the interior. The scalar
 function can have either sign or vanish, and its derivative need not extend to the endpoints.
@@ -19,19 +25,32 @@ The variable coefficient need only be continuous in the interior and interval in
 its values at the endpoints need not agree with its one-sided limits.
 
 The weighted comparison applies to `f' + f / (t - T) + q * f ≥ 0`. It includes `T = a`,
-without requiring the singular coefficient at the initial endpoint. These are the scalar
-estimates consumed by the finite-start and ancient integrated trace Harnack arguments.
+without requiring the singular coefficient at the initial endpoint. This comparison is used
+in the finite-start and ancient integrated trace Harnack arguments of Morgan–Tian,
+*Ricci Flow and the Poincaré Conjecture* (2007), Theorem 4.40.
+
+The sign-preservation lemma for a scalar linear equation keeps the eigenvalues ordered in
+the Hamilton–Ivey reaction estimate from Morgan–Tian, Theorem 4.32.
 The zero-energy theorem is a separate consequence requiring no sign condition on its rate.
+
+The quotient comparison works on an open interval whose left endpoint may be singular: it
+bounds `G` by `f ∫ g` from `f G' - f' G ≤ f² g` and `G / f → 0` at the left endpoint. This is
+the differential inequality of Herbst's argument in the entropy method, Boucheron–Lugosi–Massart,
+*Concentration Inequalities* (2013), Lemma 6.25.
 
 ## Main results
 
 * `TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg`: lower endpoint comparison.
 * `TauCeti.le_mul_exp_integral_of_deriv_le_mul`: upper endpoint comparison.
+* `TauCeti.le_mul_exp_integral_of_deriv_sq_le`: upper comparison for `Y ≥ 0` from
+  `(Y²)' ≤ 2 K Y² + 2 c Y`.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
+* `TauCeti.le_of_frequently_deriv_add_div_nonneg`: comparison from arbitrarily early origins.
 * `TauCeti.eq_zero_on_interval_of_deriv_le_mul`: uniqueness for a nonnegative scalar energy.
-
-Morgan–Tian, *Ricci Flow and the Poincaré Conjecture* (2007), Theorem 4.40, supplies the
-geometric context. These scalar estimates do not establish the geometric Harnack inequality.
+* `TauCeti.nonneg_of_hasDerivWithinAt_mul`: nonnegativity along a scalar linear equation
+  with continuous coefficient and right derivatives.
+* `TauCeti.le_mul_integral_of_differential_ineq`: comparison for the quotient `G / f` with a
+  singular left endpoint.
 
 Formalization references: https://github.com/frenzymath/lean-eval-submissions and
 https://github.com/frenzymath/PoincareConjecture.
@@ -39,10 +58,29 @@ https://github.com/frenzymath/PoincareConjecture.
 
 public section
 
-open Set MeasureTheory
-open scoped intervalIntegral
+open Filter Set MeasureTheory
+open scoped intervalIntegral Topology
 
 namespace TauCeti
+
+/-- A continuous solution of `d' = c * d` with continuous coefficient and right
+derivatives preserves nonnegativity from the left endpoint. -/
+theorem nonneg_of_hasDerivWithinAt_mul {d c : ℝ → ℝ} {a b : ℝ}
+    (hab : a ≤ b) (hd : ContinuousOn d (Icc a b)) (hc : ContinuousOn c (Icc a b))
+    (hderiv : ∀ t ∈ Ico a b, HasDerivWithinAt d (c t * d t) (Ici t) t)
+    (hinit : 0 ≤ d a) : 0 ≤ d b := by
+  by_contra! hneg
+  obtain ⟨t, ht, hzero, _⟩ := hd.neg.exists_last_eq_of_le_of_lt hab
+    (neg_nonpos.mpr hinit) (neg_pos.mpr hneg)
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1
+  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
+  have hbound (u : ℝ) (hu : u ∈ Ico t b) : ‖c u * d u‖ ≤ K * ‖d u‖ := by
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (hK u (hsub (Ico_subset_Icc_self hu))) (norm_nonneg _)
+  have hdt : d t = 0 := neg_eq_zero.mp hzero
+  have hdb := eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (hd.mono hsub)
+    (fun u hu ↦ hderiv u ⟨ht.1.trans hu.1, hu.2⟩) hdt hbound b (right_mem_Icc.2 ht.2)
+  exact hneg.ne hdb
 
 /-- An integrating factor gives a lower bound even when `f` vanishes or is negative. -/
 theorem mul_exp_neg_integral_le_of_deriv_add_mul_nonneg
@@ -95,6 +133,79 @@ theorem le_mul_exp_integral_of_deriv_le_mul
     (fun t ht ↦ by simpa only [neg_mul_neg, neg_add_eq_sub] using sub_nonneg.mpr (hineq t ht))
   simpa only [intervalIntegral.integral_neg, neg_neg, neg_mul, neg_le_neg_iff] using h
 
+/-- Freezing the integrating factor: a continuous comparison function `R` with
+`R' = (c + ε) exp (∫ₐ K) + R K` stays above `Y` as long as `(Y²)' ≤ 2 K Y² + 2 c Y`. -/
+private theorem sq_le_of_deriv_sq_le_aux {a t c ε : ℝ} {Y y' K : ℝ → ℝ} (hε : 0 < ε) (hc : 0 ≤ c)
+    (hK : Continuous K) (hK₀ : ∀ τ ∈ Icc a t, 0 ≤ K τ) (hY₀ : ∀ τ ∈ Icc a t, 0 ≤ Y τ)
+    (hd : ∀ τ ∈ Icc a t, HasDerivWithinAt (fun τ ↦ Y τ ^ 2) (y' τ) (Icc a t) τ)
+    (hle : ∀ τ ∈ Icc a t, y' τ ≤ 2 * K τ * Y τ ^ 2 + 2 * c * Y τ) {τ : ℝ} (hτ : τ ∈ Icc a t) :
+    Y τ ^ 2 ≤ ((Y a + ε + (c + ε) * (τ - a)) * Real.exp (∫ σ in a..τ, K σ)) ^ 2 := by
+  set R : ℝ → ℝ := fun τ ↦ (Y a + ε + (c + ε) * (τ - a)) * Real.exp (∫ σ in a..τ, K σ)
+  have hR (x : ℝ) : HasDerivAt R ((c + ε) * Real.exp (∫ σ in a..x, K σ) + R x * K x) x := by
+    have h := ((((hasDerivAt_id x).sub_const a).const_mul (c + ε)).const_add (Y a + ε)).mul
+      ((hK.integral_hasStrictDerivAt a x).hasDerivAt.exp)
+    convert h using 1 <;> first | rfl | (simp only [R, id]; ring)
+  have hexp (x : ℝ) (hx : x ∈ Icc a t) : 1 ≤ Real.exp (∫ σ in a..x, K σ) :=
+    Real.one_le_exp (intervalIntegral.integral_nonneg hx.1 fun σ hσ ↦
+      hK₀ σ ⟨hσ.1, hσ.2.trans hx.2⟩)
+  have hRpos (x : ℝ) (hx : x ∈ Icc a t) : 0 < R x :=
+    mul_pos (by nlinarith [hY₀ a (left_mem_Icc.2 (hx.1.trans hx.2)), hx.1])
+      (Real.exp_pos _)
+  refine image_le_of_deriv_right_lt_deriv_boundary' (f := fun τ ↦ Y τ ^ 2)
+    (B := fun τ ↦ R τ ^ 2) (fun x hx ↦ (hd x hx).continuousWithinAt)
+    (fun x hx ↦ (hd x (Ico_subset_Icc_self hx)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem hx)) ?_
+    (Continuous.continuousOn (continuous_iff_continuousAt.2 fun x ↦ ((hR x).pow 2).continuousAt))
+    (fun x _ ↦ ((hR x).pow 2).hasDerivWithinAt) (fun x hx hYR ↦ ?_) hτ
+  · have hYa := hY₀ a (left_mem_Icc.2 (hτ.1.trans hτ.2))
+    simp only [R, sub_self, mul_zero, add_zero, intervalIntegral.integral_same, Real.exp_zero,
+      mul_one]
+    nlinarith
+  · have hx := Ico_subset_Icc_self hx
+    have hY : Y x = R x := (sq_eq_sq₀ (hY₀ x hx) (hRpos x hx).le).1 hYR
+    have h1 := hexp x hx
+    have h2 := hRpos x hx
+    have h3 := hle x hx
+    rw [hY] at h3
+    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    nlinarith [mul_pos h2 (by nlinarith : 0 < (c + ε) * Real.exp (∫ σ in a..x, K σ) - c)]
+
+/-- **Comparison for the square of a nonnegative function.** If `Y ≥ 0` on `[a, t]`, `K ≥ 0` is
+continuous, `c ≥ 0` and `(Y²)' ≤ 2 K Y² + 2 c Y` within `[a, t]`, then
+`Y t ≤ (Y a + c (t - a)) exp (∫ₐᵗ K)`. This is the bound for `Y = ‖w‖` when only the derivative of
+`‖w‖²` is available. -/
+theorem le_mul_exp_integral_of_deriv_sq_le {a t c : ℝ} (hat : a ≤ t) {Y y' K : ℝ → ℝ}
+    (hY₀ : ∀ τ ∈ Icc a t, 0 ≤ Y τ) (hK : ContinuousOn K (Icc a t))
+    (hK₀ : ∀ τ ∈ Icc a t, 0 ≤ K τ) (hc : 0 ≤ c)
+    (hd : ∀ τ ∈ Icc a t, HasDerivWithinAt (fun τ ↦ Y τ ^ 2) (y' τ) (Icc a t) τ)
+    (hle : ∀ τ ∈ Icc a t, y' τ ≤ 2 * K τ * Y τ ^ 2 + 2 * c * Y τ) :
+    Y t ≤ (Y a + c * (t - a)) * Real.exp (∫ τ in a..t, K τ) := by
+  -- Extend `K` continuously to the whole line.
+  obtain ⟨r, hr, hmem, hfix⟩ := exists_continuous_retraction_Icc hat
+  have hK' : Continuous fun τ ↦ K (r τ) := hK.comp_continuous hr hmem
+  have hint : ∫ τ in a..t, K (r τ) = ∫ τ in a..t, K τ := intervalIntegral.integral_congr
+    fun τ hτ ↦ by simp only [hfix (by rwa [uIcc_of_le hat] at hτ)]
+  have ht : t ∈ Icc a t := right_mem_Icc.2 hat
+  have hYa := hY₀ a (left_mem_Icc.2 hat)
+  have hta := sub_nonneg.2 hat
+  set e := Real.exp (∫ τ in a..t, K τ)
+  have he : 0 < e := Real.exp_pos _
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  set ε := δ / ((1 + (t - a)) * e)
+  have hε : 0 < ε := div_pos hδ (mul_pos (by linarith) he)
+  have h := sq_le_of_deriv_sq_le_aux hε hc hK' (fun τ hτ ↦ by simpa only [hfix hτ] using hK₀ τ hτ)
+    hY₀ hd (fun τ hτ ↦ by simpa only [hfix hτ] using hle τ hτ) ht
+  rw [hint] at h
+  have h' := (pow_le_pow_iff_left₀ (hY₀ t ht)
+    (mul_nonneg (by nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ c + ε) hta]) he.le)
+    two_ne_zero).1 h
+  calc Y t ≤ (Y a + ε + (c + ε) * (t - a)) * e := h'
+    _ = (Y a + c * (t - a)) * e + δ := by
+      have h1 : 1 + (t - a) ≠ 0 := by linarith
+      simp only [ε]
+      field_simp
+      ring
+
 /-- The finite-start comparison retains the elapsed-time factors at both endpoints. -/
 theorem mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg
     {T a b : ℝ} (hTa : T ≤ a) (hab : a ≤ b) {f f' q : ℝ → ℝ}
@@ -114,6 +225,21 @@ theorem mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg
     simpa only [Pi.mul_apply, Pi.sub_apply, id_eq, add_mul, div_mul_cancel₀ _ htT.ne',
       mul_assoc] using mul_nonneg (hineq t ht) htT.le
 
+/-- If the time-weighted differential inequality holds for arbitrarily early origins, the
+initial value is at most the final value. Time differentiability is needed only in the interior. -/
+theorem le_of_frequently_deriv_add_div_nonneg {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ f t)
+    (hfinite : ∃ᶠ T : ℝ in atBot, ∀ t ∈ Ioo a b, 0 ≤ deriv f t + f t / (t - T)) :
+    f a ≤ f b := by
+  apply le_of_frequently_mul_sub_le (a := a) (b := b)
+  apply (hfinite.and_eventually (eventually_le_atBot a)).mono
+  intro T ⟨hT, hTa⟩
+  have h := mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg hTa hab
+    hf (q := fun _ ↦ 0) continuousOn_const intervalIntegrable_const
+    (fun t ht ↦ (hd t ht).hasDerivAt) (fun t ht ↦ by simpa only [zero_mul, add_zero] using hT t ht)
+  simpa only [intervalIntegral.integral_zero, neg_zero, Real.exp_zero, mul_one] using h
+
 /-- A nonnegative continuous energy, initially zero and satisfying `E′ ≤ C E`
 at interior times, is zero throughout the closed interval. Degenerate and empty
 intervals are allowed, and `C` may have either sign. -/
@@ -131,5 +257,54 @@ theorem eq_zero_on_interval_of_deriv_le_mul
     (hE.mono (Icc_subset_Icc le_rfl ht.2)) continuousOn_const intervalIntegrable_const
     (fun s hs ↦ (hEd s (hsub hs)).hasDerivAt) (fun s hs ↦ hE' s (hsub hs))
   exact le_antisymm (by simpa only [hE0, zero_mul] using hle) (hEn t ht)
+
+/-- **Comparison lemma for a quotient with a singular left endpoint.** Let `f > 0` and `G` be
+differentiable on `(a, b)`, let `g` be continuous on `[a, b)`, and let `G / f → 0` at `a⁺`. If
+`f G' - f' G ≤ f² g` on `(a, b)`, then `G x ≤ f x * ∫ y in a..x, g y` for every `x ∈ (a, b)`.
+Neither `f` nor `G` needs to be defined at `a`. With `a = 0` and `G` a logarithmic moment
+generating function, this solves the differential inequalities of Herbst's argument.
+
+See Boucheron, Lugosi and Massart, *Concentration Inequalities*, Lemma 6.25 (p. 196), which
+asks for more smoothness. -/
+theorem le_mul_integral_of_differential_ineq {a b : ℝ} {f G g : ℝ → ℝ}
+    (hf : DifferentiableOn ℝ f (Ioo a b)) (hfpos : ∀ x ∈ Ioo a b, 0 < f x)
+    (hG : DifferentiableOn ℝ G (Ioo a b)) (hg : ContinuousOn g (Ico a b))
+    (hlim : Tendsto (fun x ↦ G x / f x) (𝓝[>] a) (𝓝 0))
+    (hineq : ∀ x ∈ Ioo a b, f x * deriv G x - deriv f x * G x ≤ f x ^ 2 * g x) :
+    ∀ x ∈ Ioo a b, G x ≤ f x * ∫ y in a..x, g y := by
+  intro x hx
+  -- `ρ = G / f - ∫ g` is antitone on `(a, b)`, and tends to `0` at `a⁺`.
+  set ρ : ℝ → ℝ := fun y ↦ G y / f y - ∫ z in a..y, g z with hρ
+  have hgInt (y : ℝ) (hy : y ∈ Ioo a b) : IntervalIntegrable g volume a y := by
+    refine (hg.mono ?_).intervalIntegrable
+    simpa only [uIcc_of_le hy.1.le] using Icc_subset_Ico_right hy.2
+  have hderiv (y : ℝ) (hy : y ∈ Ioo a b) :
+      HasDerivAt ρ ((deriv G y * f y - G y * deriv f y) / f y ^ 2 - g y) y := by
+    have hy' : Ioo a b ∈ 𝓝 y := isOpen_Ioo.mem_nhds hy
+    refine ((hG.differentiableAt hy').hasDerivAt.div (hf.differentiableAt hy').hasDerivAt
+      (hfpos y hy).ne').sub (intervalIntegral.integral_hasDerivAt_right (hgInt y hy) ?_ ?_)
+    · exact ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo (hg.mono Ioo_subset_Ico_self) y hy
+    · exact hg.continuousAt (mem_of_superset hy' Ioo_subset_Ico_self)
+  have hanti : AntitoneOn ρ (Ioo a b) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Ioo a b)
+      (fun y hy ↦ (hderiv y hy).continuousAt.continuousWithinAt)
+      (fun y hy ↦ (hderiv y (by simpa only [interior_Ioo] using hy)).differentiableAt
+        |>.differentiableWithinAt) fun y hy ↦ ?_
+    rw [interior_Ioo] at hy
+    rw [(hderiv y hy).deriv, sub_nonpos, div_le_iff₀ (pow_pos (hfpos y hy) 2)]
+    linarith [hineq y hy]
+  have hprim : Tendsto (fun y ↦ ∫ z in a..y, g z) (𝓝[>] a) (𝓝 0) := by
+    have hcont := intervalIntegral.continuousOn_primitive_interval' (hgInt x hx) left_mem_uIcc
+    rw [uIcc_of_le hx.1.le] at hcont
+    have := ((hcont a (left_mem_Icc.2 hx.1.le)).mono Ioo_subset_Icc_self).tendsto
+    rwa [nhdsWithin_Ioo_eq_nhdsGT hx.1, intervalIntegral.integral_same] at this
+  have hρlim : Tendsto ρ (𝓝[>] a) (𝓝 0) := by
+    simpa only [sub_zero] using hlim.sub hprim
+  have hρx : ρ x ≤ 0 := by
+    refine ge_of_tendsto hρlim ?_
+    filter_upwards [Ioo_mem_nhdsGT hx.1] with y hy
+    exact hanti ⟨hy.1, hy.2.trans hx.2⟩ hx hy.2.le
+  rw [hρ, sub_nonpos, div_le_iff₀ (hfpos x hx), mul_comm] at hρx
+  exact hρx
 
 end TauCeti

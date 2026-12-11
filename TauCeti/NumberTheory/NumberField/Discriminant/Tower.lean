@@ -17,6 +17,15 @@ the root discriminant can grow by at most a factor of `n`.
 
 The formulas use the discriminant tower formula
 `NumberField.natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow` from Mathlib.
+
+## Main results
+
+* `TauCeti.NumberField.rootDiscr_eq_mul_rpow_absNorm_differentIdeal`: root discriminant growth
+  factor in a tower.
+* `TauCeti.NumberField.rootDiscr_mem_Icc_of_natCast_mem_differentIdeal`: bounds on the root
+  discriminant when the different contains a positive integer.
+* `TauCeti.NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top`: if
+  `differentIdeal (𝓞 K) (𝓞 L) = ⊤`, then `|discr L| = |discr K| ^ Module.finrank K L`.
 -/
 
 public section
@@ -69,3 +78,13 @@ theorem rootDiscr_mem_Icc_of_natCast_mem_differentIdeal {n : ℕ} (hn : 0 < n)
     mul_le_mul_of_nonneg_left hhigh hk⟩
 
 end TauCeti.NumberField
+
+/-- If an extension `L / K` of number fields has trivial relative different, then
+`|discr L| = |discr K| ^ Module.finrank K L`. -/
+theorem TauCeti.NumberField.abs_discr_eq_abs_discr_pow_finrank_of_differentIdeal_eq_top
+    {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+    (hd : differentIdeal (𝓞 K) (𝓞 L) = ⊤) :
+    |NumberField.discr L| = |NumberField.discr K| ^ Module.finrank K L := by
+  rw [Int.abs_eq_natAbs, Int.abs_eq_natAbs,
+    NumberField.natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow K (𝓞 K) L (𝓞 L), hd]
+  simp

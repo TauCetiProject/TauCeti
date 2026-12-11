@@ -41,6 +41,8 @@ field. All results requiring every eigenvalue to be visible assume `IsAlgClosed 
 * `LinearMap.GeneralLinearGroup.IsUnipotent.isNeat`: unipotent automorphisms are neat.
 * `LinearMap.GeneralLinearGroup.IsNeat.pow`, `IsNeat.zpow`: powers of a neat automorphism of a
   finite-dimensional space over an algebraically closed field are neat.
+* `LinearMap.GeneralLinearGroup.isNeat_pow_of_eigenvalueSubgroup_le`: if the eigenvalues lie in a
+  subgroup whose torsion is killed by `k`, then the `k`-th power is neat.
 * `LinearMap.GeneralLinearGroup.IsNeat.eq_one_of_isOfFinOrder`: over an algebraically closed field
   of characteristic zero, a neat automorphism of finite order is the identity.
 * `LinearMap.GeneralLinearGroup.isMulTorsionFree_of_forall_isNeat`: a group acting faithfully by
@@ -108,8 +110,9 @@ theorem IsNeat.eq_one_of_hasEigenvalue {g : GeneralLinearGroup K V} (hg : IsNeat
     (hz : Module.End.HasEigenvalue (g : End K V) z) (hfin : IsOfFinOrder z) : z = 1 :=
   isNeat_iff.mp hg z (mem_eigenvalueSubgroup_of_hasEigenvalue hz) hfin
 
-/-- An automorphism whose eigenvalue subgroup lies in that of a neat automorphism is neat. -/
-theorem IsNeat.of_eigenvalueSubgroup_le {g h : GeneralLinearGroup K V}
+/-- An automorphism whose eigenvalue subgroup lies in that of a neat automorphism, possibly of a
+different space, is neat. -/
+theorem IsNeat.of_eigenvalueSubgroup_le {g : GeneralLinearGroup K V} {h : GeneralLinearGroup K W}
     (hle : eigenvalueSubgroup g ≤ eigenvalueSubgroup h) (hh : IsNeat h) : IsNeat g :=
   isNeat_iff.mpr fun z hz hfin ↦ isNeat_iff.mp hh z (hle hz) hfin
 
@@ -187,9 +190,10 @@ section AlgClosed
 variable [IsAlgClosed K] [FiniteDimensional K V]
 
 /-- Over an algebraically closed field, every eigenvalue of a power `g ^ k` is a `k`-th power of
-an eigenvalue of `g`, so the eigenvalue subgroup of `g ^ k` lies in that of `g`. -/
-theorem eigenvalueSubgroup_pow_le (g : GeneralLinearGroup K V) (k : ℕ) :
-    eigenvalueSubgroup (g ^ k) ≤ eigenvalueSubgroup g := by
+an eigenvalue of `g`, so the eigenvalue subgroup of `g ^ k` consists of `k`-th powers of elements
+of the eigenvalue subgroup of `g`. -/
+theorem eigenvalueSubgroup_pow_le_map (g : GeneralLinearGroup K V) (k : ℕ) :
+    eigenvalueSubgroup (g ^ k) ≤ (eigenvalueSubgroup g).map (powMonoidHom k) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp
   refine eigenvalueSubgroup_le_iff.mpr fun z hz ↦ ?_
@@ -199,15 +203,33 @@ theorem eigenvalueSubgroup_pow_le (g : GeneralLinearGroup K V) (k : ℕ) :
   have hμ0 : μ ≠ 0 := by
     rintro rfl
     exact z.ne_zero (by simpa [zero_pow hk.ne'] using hμz.symm)
-  have hz : z = Units.mk0 μ hμ0 ^ k := Units.ext (by simpa using hμz.symm)
-  rw [hz]
-  exact Subgroup.pow_mem _ (mem_eigenvalueSubgroup_of_hasEigenvalue
-    (Module.End.hasEigenvalue_iff_mem_spectrum.mpr hμ)) k
+  exact ⟨Units.mk0 μ hμ0, mem_eigenvalueSubgroup_of_hasEigenvalue
+    (Module.End.hasEigenvalue_iff_mem_spectrum.mpr hμ), Units.ext (by simpa using hμz)⟩
+
+/-- Over an algebraically closed field, every eigenvalue of a power `g ^ k` is a `k`-th power of
+an eigenvalue of `g`, so the eigenvalue subgroup of `g ^ k` lies in that of `g`. -/
+theorem eigenvalueSubgroup_pow_le (g : GeneralLinearGroup K V) (k : ℕ) :
+    eigenvalueSubgroup (g ^ k) ≤ eigenvalueSubgroup g :=
+  (eigenvalueSubgroup_pow_le_map g k).trans <| Subgroup.map_le_iff_le_comap.mpr fun _ hz ↦
+    Subgroup.pow_mem _ hz k
 
 /-- Over an algebraically closed field, every natural power of a neat automorphism of a
 finite-dimensional space is neat. -/
 theorem IsNeat.pow {g : GeneralLinearGroup K V} (hg : IsNeat g) (k : ℕ) : IsNeat (g ^ k) :=
   hg.of_eigenvalueSubgroup_le (eigenvalueSubgroup_pow_le g k)
+
+/-- **Powers killing the torsion are neat.** Suppose the eigenvalues of `g` lie in a subgroup `A`
+of `Kˣ` whose elements of finite order all satisfy `a ^ k = 1`, for instance the image of `Lˣ` for
+a subfield `L` with `k` roots of unity. Then `g ^ k` is neat: an element of finite order in its
+eigenvalue subgroup is `a ^ k` for some `a ∈ A`, which then has finite order as well. -/
+theorem isNeat_pow_of_eigenvalueSubgroup_le {g : GeneralLinearGroup K V} {A : Subgroup Kˣ}
+    {k : ℕ} (hA : ∀ a ∈ A, IsOfFinOrder a → a ^ k = 1) (hg : eigenvalueSubgroup g ≤ A) :
+    IsNeat (g ^ k) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  refine isNeat_iff.mpr fun z hz hfin ↦ ?_
+  obtain ⟨a, ha, rfl⟩ := eigenvalueSubgroup_pow_le_map g k hz
+  exact hA a (hg ha) (hfin.of_pow hk.ne')
 
 /-- Over an algebraically closed field, every integer power of a neat automorphism of a
 finite-dimensional space is neat. -/

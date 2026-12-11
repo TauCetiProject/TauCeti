@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Scheme
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The algebraic action on an orbit scheme
@@ -77,17 +78,8 @@ instance : Mono (orbitInclusion G x) := by
 private theorem isPullback_orbitProjection :
     IsPullback (pullback.snd G.hom G.hom) (G ◁ orbitProjection G x).left
       (toOrbit G x) (pullback.snd G.hom (orbitToBase G x)) := by
-  have hf : (G ◁ orbitProjection G x).left ≫ pullback.fst G.hom (orbitToBase G x) =
-      pullback.fst G.hom G.hom := Over.whiskerLeft_left_fst (orbitProjection G x)
-  have h : IsPullback (pullback.snd G.hom G.hom)
-      ((G ◁ orbitProjection G x).left ≫ pullback.fst G.hom (orbitToBase G x))
-      (toOrbit G x ≫ orbitToBase G x) G.hom := by
-    rw [hf, toOrbit_toBase]
-    exact (IsPullback.of_hasPullback G.hom G.hom).flip
-  exact h.of_bot (by
-    simpa only [orbitOver, Over.mk_hom, orbitProjection_left] using
-      (Over.whiskerLeft_left_snd (R := G) (orbitProjection G x)).symm)
-    (IsPullback.of_hasPullback G.hom (orbitToBase G x)).flip
+  simpa only [orbitOver, Over.mk_hom, orbitProjection_left] using
+    Over.isPullback_whiskerLeft G (orbitProjection G x)
 
 private theorem exists_orbitAction :
     ∃! a : (G ⊗ orbitOver G x).left ⟶ orbitScheme G x,

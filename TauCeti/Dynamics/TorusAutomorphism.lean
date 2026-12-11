@@ -149,9 +149,7 @@ theorem fixedPoints_generalLinearGroup_smul_eq_ker (A : GL ι ℤ) :
     (fixedPoints fun x : ι → AddCircle p ↦ A • x) =
       ((1 - (A : Matrix ι ι ℤ)).smulVecHom (AddCircle p) :
         (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
-  ext x
-  simp [IsFixedPt, smulVecHom_sub_apply, sub_eq_zero, generalLinearGroup_smul_eq_smulVecHom,
-    eq_comm (a := x)]
+  rw [← fixedPoints_smulVecHom, ← funext (generalLinearGroup_smul_eq_smulVecHom p A)]
 
 /-- **Fixed points through the covering map.** The point `[t]` of the torus is fixed by `A`
 exactly when every coordinate of `(1 - A) t` is an integer multiple of `p`. -/
@@ -236,8 +234,10 @@ theorem det_id_sub_fixedPointDerivative_generalLinearGroup_smul (A : GL ι ℤ)
   have hdet : LinearMap.det (LinearMap.id -
       (LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))) :
         (ι → ℝ) →ₗ[ℝ] ι → ℝ)) = ((1 - (A : Matrix ι ι ℤ)).det : ℝ) := by
-    rw [LinearMap.coe_toContinuousLinearMap, ← Matrix.toLin'_one, ← map_sub,
-      LinearMap.det_toLin', ← map_one_sub, ← Int.cast_det]
+    have h1 : Matrix.toLin' (1 : Matrix ι ι ℝ) = LinearMap.id := by
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_one]
+    rw [LinearMap.coe_toContinuousLinearMap, ← h1, ← map_sub,
+      Matrix.toLin'_apply', Matrix.det_mulVecLin, ← map_one_sub, ← Int.cast_det]
   rw [h]
   -- The tangent spaces of the torus are `ι → ℝ`.
   exact hdet

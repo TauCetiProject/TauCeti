@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.ModTwo
+public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.SpinorNorm
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.HyperbolicPlaneModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 import Mathlib.Algebra.Field.ZMod
@@ -13,7 +14,7 @@ import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.CharTwo
 
 /-!
-# Surjectivity of `O(M(2)) → O(q_{M(2)})` for `M = U ⊕ E₈(-1)`
+# Surjectivity of `O(M(2)) → O(q_{M(2)})` for `M = U ⊕ E₈(-1)`, and for `U ⊕ M(2)`
 
 Let `M` be an even unimodular lattice and `M(2) = 2 • M` its rescaling by two. The discriminant
 form of `M(2)` is the quadratic space `M / 2M` over `𝔽₂` with the form `Q₂(x mod 2) = B(x, x) / 2
@@ -33,6 +34,19 @@ quotients are the Enriques surfaces. For such `S` the group `O(q_S)` is therefor
 `O(S)` by its discriminant kernel, the kernel of `O(S) → O(q_S)`
 (`TauCeti.IntegralLattice.Isometry.ker_discriminantOrthogonalHom`).
 
+Adding the unimodular hyperbolic plane `U` does not change the discriminant form, and surjectivity
+passes to the orthogonal sum
+(`TauCeti.IntegralLattice.IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective`). So
+`O(T) → O(q_T)` is surjective as well for every even lattice `T` isometric to
+`U ⊕ U(2) ⊕ E₈(-2)`, the anti-invariant lattice of the same involution.
+
+The reflection in a vector of norm `2` acts trivially on the discriminant group and has real spinor
+norm `-1`. So whenever `O(L) → O(q_L)` is surjective and `L` has a vector of norm `2`, the
+restriction of `O(L) → O(q_L)` to the kernel `O⁺(L)` of the real spinor norm
+(`TauCeti.IntegralLattice.realSpinorKernel`) is surjective too.
+This applies to `T`, whose summand `U` contains the vector `e + f` of norm `2`: `O⁺(T) → O(q_T)`
+is surjective.
+
 ## Main results
 
 * `TauCeti.IntegralLattice.IsUnimodular.discriminantOrthogonalHom_smul_two_surjective`: for an
@@ -42,10 +56,20 @@ quotients are the Enriques surfaces. For such `S` the group `O(q_S)` is therefor
   same for `M = U ⊕ N` with `N` even unimodular of rank other than two.
 * `TauCeti.IntegralLattice.discriminantOrthogonalHom_surjective_of_isometry_scale_two`:
   `O(S) → O(q_S)` is surjective for every even nondegenerate `S` isometric to `U(2) ⊕ E₈(-2)`.
+* `discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two`:
+  `O(T) → O(q_T)` is surjective for every even nondegenerate `T` isometric to
+  `U ⊕ U(2) ⊕ E₈(-2)`.
+* `TauCeti.IntegralLattice.map_realSpinorKernel_eq_top`: if `O(L) → O(q_L)` is surjective and `L`
+  has a vector of norm `2`, then `O⁺(L) → O(q_L)` is surjective.
+* `map_realSpinorKernel_eq_top_of_isometry_hyperbolicPlane_orthogonalSum_scale_two`:
+  `O⁺(T) → O(q_T)` is surjective for every even nondegenerate `T` isometric to
+  `U ⊕ U(2) ⊕ E₈(-2)`.
 
 ## References
 
 * V. Gritsenko and K. Hulek, *Moduli of polarized Enriques surfaces*, §2.
+* V. Gritsenko, K. Hulek and G. K. Sankaran, *Abelianisation of orthogonal groups and the
+  fundamental group of modular varieties*, J. Algebra 322 (2009), §1.
 * V. V. Nikulin, *Integral symmetric bilinear forms and some of their applications*,
   Theorem 3.6.3.
 * A. Hunnell, J. Hutchens and N. Schwartz, *On involutions of type O(q,k) over a field of
@@ -140,5 +164,63 @@ theorem discriminantOrthogonalHom_surjective_of_isometry_scale_two (S : Integral
   · exact (isUnimodular_neg_iff _).mpr isUnimodular_typeE₈RootLattice
   · rw [finrank_neg, finrank_carrier, finrank_fin_fun]
     decide
+
+/-- **Discriminant surjectivity for `U ⊕ U(2) ⊕ E₈(-2)`.** For every even nondegenerate lattice `T`
+isometric to the orthogonal sum of the hyperbolic plane `U` and the rescaling by two of
+`U ⊕ E₈(-1)`, every isometry of the discriminant quadratic form of `T` is induced by an integral
+isometry of `T`: the homomorphism `O(T) → O(q_T)` is surjective.
+Gritsenko–Hulek, *Moduli of polarized Enriques surfaces*, §2. -/
+theorem discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two
+    (T : IntegralLattice V) [T.IsNondegenerate] (hT : T.IsEven)
+    (e : T.Isometry (hyperbolicPlane.orthogonalSum
+      ((2 : ℤ) • hyperbolicPlane.orthogonalSum (-typeE₈RootLattice)))) :
+    Function.Surjective (Isometry.discriminantOrthogonalHom T hT) := by
+  have := e.isNondegenerate
+  have hUS := e.isEven_iff.mp hT
+  rw [Isometry.discriminantOrthogonalHom_surjective_iff hT hUS e]
+  -- `U` is even unimodular, so the case of `U(2) ⊕ E₈(-2)` transfers to `U ⊕ U(2) ⊕ E₈(-2)`.
+  have := ((isNondegenerate_orthogonalSum_iff _ _).mp this).2
+  have hS := ((isEven_orthogonalSum_iff _ _).mp hUS).2
+  exact isUnimodular_hyperbolicPlane.discriminantOrthogonalHom_orthogonalSum_surjective
+    isEven_hyperbolicPlane hS
+    (discriminantOrthogonalHom_surjective_of_isometry_scale_two _ hS (Isometry.refl _))
+
+/-- **Discriminant surjectivity passes to `O⁺(L)`.** If every isometry of the discriminant quadratic
+form of an even nondegenerate lattice `L` is induced by an isometry of `L`, and `L` has a vector of
+norm `2`, then every such isometry is induced by an isometry of `L` of real spinor norm `1`: the
+image of `O⁺(L)` in `O(q_L)` is everything. The reflection in the vector of norm `2` acts trivially
+on the discriminant group and has real spinor norm `-1`. -/
+theorem map_realSpinorKernel_eq_top [L.IsNondegenerate] (hL : L.IsEven)
+    (hsurj : Function.Surjective (Isometry.discriminantOrthogonalHom L hL))
+    (x : L) (hx : L.integralNorm x = 2) :
+    (realSpinorKernel L).map (Isometry.discriminantOrthogonalHom L hL) = ⊤ := by
+  refine eq_top_iff.mpr fun σ _ ↦ ?_
+  obtain ⟨g, rfl⟩ := hsurj σ
+  have hr : Isometry.discriminantOrthogonalHom L hL (rootReflection x hx) = 1 := by
+    rw [← MonoidHom.mem_ker, Isometry.ker_discriminantOrthogonalHom]
+    exact Isometry.rootReflection_mem_discriminantKernel x hx
+  rcases Int.units_eq_one_or (Isometry.realSpinorNorm L g) with h | h
+  · exact ⟨g, mem_realSpinorKernel_iff.mpr h, rfl⟩
+  · refine ⟨g * rootReflection x hx, mem_realSpinorKernel_iff.mpr ?_, ?_⟩
+    · rw [map_mul, h, Isometry.realSpinorNorm_rootReflection, neg_one_mul, neg_neg]
+    · rw [map_mul, hr, mul_one]
+
+/-- **Discriminant surjectivity for `O⁺(T)`, `T ≅ U ⊕ U(2) ⊕ E₈(-2)`.** For every even
+nondegenerate lattice `T` isometric to the orthogonal sum of the hyperbolic plane `U` and the
+rescaling by two of `U ⊕ E₈(-1)`, every isometry of the discriminant quadratic form of `T` is
+induced by an isometry of `T` of real spinor norm `1`: `O⁺(T) → O(q_T)` is surjective.
+Gritsenko–Hulek, *Moduli of polarized Enriques surfaces*, §2. -/
+theorem map_realSpinorKernel_eq_top_of_isometry_hyperbolicPlane_orthogonalSum_scale_two
+    (T : IntegralLattice V) [T.IsNondegenerate] (hT : T.IsEven)
+    (e : T.Isometry (hyperbolicPlane.orthogonalSum
+      ((2 : ℤ) • hyperbolicPlane.orthogonalSum (-typeE₈RootLattice)))) :
+    (realSpinorKernel T).map (Isometry.discriminantOrthogonalHom T hT) = ⊤ := by
+  -- the vector `e + f` of the summand `U` has norm `2`
+  refine map_realSpinorKernel_eq_top hT
+    (discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two
+      T hT e) (e.symm.carrierEquiv (orthogonalSumInl _ _
+      ((1 : ℤ) • hyperbolicPlaneBasis 0 + (1 : ℤ) • hyperbolicPlaneBasis 1))) ?_
+  rw [Isometry.integralNorm_carrierEquiv]
+  simp [integralNorm_apply, ← gramMatrix_apply]
 
 end TauCeti.IntegralLattice

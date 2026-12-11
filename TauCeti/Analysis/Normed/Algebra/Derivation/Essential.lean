@@ -79,14 +79,14 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_leftEssential
     (hEL : ∃ ψ₀ : StrongDual 𝕜 L.essentialSubmodule,
       ∀ a, (D a).comp L.essentialSubmodule.subtypeL =
         dualAction (R.restrictAction L.essentialSubmodule fun a _ hx ↦
-          apply_mem_essentialSubmodule_of_comm hLR a hx) a ψ₀ -
+          apply_mem_essentialSubmodule_of_comm (fun b y ↦ hLR b a y) hx) a ψ₀ -
         dualAction (L.restrictAction L.essentialSubmodule fun a x _ ↦
           apply_mem_essentialSubmodule L a x) a ψ₀) :
     ∃ φ : StrongDual 𝕜 E, ∀ a, D a = dualAction R a φ - dualAction L a φ := by
   have hL_inv : ∀ a, ∀ x ∈ L.essentialSubmodule, L a x ∈ L.essentialSubmodule :=
     fun a x _ ↦ apply_mem_essentialSubmodule L a x
   have hR_inv : ∀ a, ∀ x ∈ L.essentialSubmodule, R a x ∈ L.essentialSubmodule :=
-    fun a _ hx ↦ apply_mem_essentialSubmodule_of_comm hLR a hx
+    fun a _ hx ↦ apply_mem_essentialSubmodule_of_comm (fun b y ↦ hLR b a y) hx
   obtain ⟨ψ, D₁, hD₁, hD₁_EL, hD_eq⟩ :=
     exists_eq_add_dualAction_sub_dualAction_of_restrict hL hR hLR L.essentialSubmodule hL_inv hR_inv
       hD hEL
@@ -115,10 +115,10 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_rightEssential
         dualAction (R.restrictAction R.essentialSubmodule fun a x _ ↦
           apply_mem_essentialSubmodule R a x) a ψ₀ -
         dualAction (L.restrictAction R.essentialSubmodule fun a _ hx ↦
-          apply_mem_essentialSubmodule_of_comm (fun b c y ↦ (hLR c b y).symm) a hx) a ψ₀) :
+          apply_mem_essentialSubmodule_of_comm (fun b y ↦ (hLR a b y).symm) hx) a ψ₀) :
     ∃ φ : StrongDual 𝕜 E, ∀ a, D a = dualAction R a φ - dualAction L a φ := by
   have hL_inv : ∀ a, ∀ x ∈ R.essentialSubmodule, L a x ∈ R.essentialSubmodule :=
-    fun a _ hx ↦ apply_mem_essentialSubmodule_of_comm (fun b c y ↦ (hLR c b y).symm) a hx
+    fun a _ hx ↦ apply_mem_essentialSubmodule_of_comm (fun b y ↦ (hLR a b y).symm) hx
   have hR_inv : ∀ a, ∀ x ∈ R.essentialSubmodule, R a x ∈ R.essentialSubmodule :=
     fun a x _ ↦ apply_mem_essentialSubmodule R a x
   obtain ⟨ψ, D₁, hD₁, hD₁_ER, hD_eq⟩ :=
@@ -135,7 +135,7 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_rightEssential
     exact add_comm _ _
   obtain ⟨φ₁, hφ₁⟩ := exists_eq_dualAction_sub_dualAction_of_forall_apply_left_eq_zero
     (L := Lop) (R := Rop) (l := l.map MulOpposite.op) (Filter.eventually_map.2 hC)
-    (tendsto_mul_left_map_op hl) D₁op hD₁op
+    (fun a ↦ tendsto_mul_left_map_op_iff.2 (hl a.unop)) D₁op hD₁op
     fun a b x ↦ by
       simpa only [D₁op, Lop, compUnop_apply] using
         hD₁_ER a.unop (R b.unop x) (apply_mem_essentialSubmodule R b.unop x)
@@ -160,7 +160,7 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_essential
     (hEss : ∃ ψ₀ : StrongDual 𝕜 (essentialBimoduleSubmodule L R),
       ∀ a, (D a).comp (essentialBimoduleSubmodule L R).subtypeL =
         dualAction (R.restrictAction (essentialBimoduleSubmodule L R) fun a _ hx ↦
-          apply_right_mem_essentialBimoduleSubmodule hR hLR a hx) a ψ₀ -
+          apply_right_mem_essentialBimoduleSubmodule hLR a hx) a ψ₀ -
         dualAction (L.restrictAction (essentialBimoduleSubmodule L R) fun a _ hx ↦
           apply_left_mem_essentialBimoduleSubmodule hL a hx) a ψ₀) :
     ∃ φ : StrongDual 𝕜 E, ∀ a, D a = dualAction R a φ - dualAction L a φ := by
@@ -168,7 +168,7 @@ theorem exists_eq_dualAction_sub_dualAction_of_restrict_essential
   let EL := L.essentialSubmodule
   have hLL_inv : ∀ a, ∀ x ∈ EL, L a x ∈ EL := fun a x _ ↦ apply_mem_essentialSubmodule L a x
   have hRL_inv : ∀ a, ∀ x ∈ EL, R a x ∈ EL :=
-    fun a _ hx ↦ apply_mem_essentialSubmodule_of_comm hLR a hx
+    fun a _ hx ↦ apply_mem_essentialSubmodule_of_comm (fun b y ↦ hLR b a y) hx
   let LL : A →L[𝕜] EL →L[𝕜] EL := L.restrictAction EL hLL_inv
   let RL : A →L[𝕜] EL →L[𝕜] EL := R.restrictAction EL hRL_inv
   have hLL : ∀ a b x, LL (a * b) x = LL a (LL b x) :=

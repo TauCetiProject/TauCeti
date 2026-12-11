@@ -12,6 +12,7 @@ import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Localization
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Higher direct images of quasi-coherent modules
@@ -285,25 +286,6 @@ lemma higherDirectImageSectionsAddEquiv_eq_presheafToSheaf {V : Y.Opens} (hV : I
   -- restricting scalars along the identity leaves the underlying maps of sections unchanged.
   rfl
 
-/-- Over an affine open `V` of `Y`, the additive identification `higherDirectImageSectionsAddEquiv`
-of `Hⁿ(f⁻¹ V, M)` with `Γ(Rⁿ f_* M, V)` intertwines the action of a global function `r ∈ Γ(Y, ⊤)`
-via `f^* r` on cohomology with multiplication by `r|_V` on sections. -/
-theorem higherDirectImageSectionsAddEquiv_smul {V : Y.Opens} (hV : IsAffineOpen V) (r : Γ(Y, ⊤))
-    (x : cohomologyOn M n (f ⁻¹ᵁ V)) :
-    f.higherDirectImageSectionsAddEquiv M n hV (f.appTop r • x) =
-      Y.presheaf.map V.leTop.op r • f.higherDirectImageSectionsAddEquiv M n hV x := by
-  let e := f.higherDirectImagePresheafToPresheafIso M n
-  let y : ((f.higherDirectImagePresheaf n).obj M).obj (.op V) := (e.app (.op V)).inv x
-  have hy : e.hom.app (.op V) y = x := Iso.inv_hom_id_apply (e.app (.op V)) x
-  let rV : Y.ringCatSheaf.obj.obj (.op V) := Y.presheaf.map V.leTop.op r
-  have hsmul : e.hom.app (.op V) (rV • y) = f.appTop r • x :=
-    (f.higherDirectImagePresheafToPresheafIso_hom_app_smul M n r V y).trans
-      (congrArg (f.appTop r • ·) hy)
-  rw [← hsmul, ← hy,
-    f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app,
-    f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app]
-  exact (f.higherDirectImagePresheafSectionsLinearEquiv M n hV).map_smul rV y
-
 /-- **Higher direct images of quasi-coherent modules are quasi-coherent.** For a quasi-compact
 quasi-separated morphism `f : X ⟶ Y` and a quasi-coherent `𝒪_X`-module `M`, every higher direct
 image `Rⁿ f_* M` is quasi-coherent. -/
@@ -334,8 +316,8 @@ theorem higherDirectImageSectionsAddEquiv_top_smul (r : Γ(Y, ⊤))
     (x : cohomologyOn M n (f ⁻¹ᵁ ⊤)) :
     f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y) (f.appTop r • x) =
       r • f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y) x := by
-  refine (f.higherDirectImageSectionsAddEquiv_smul M n (isAffineOpen_top Y) r x).trans ?_
-  rw [TopCat.Presheaf.map_apply_eq_self]
+  refine (f.higherDirectImageSectionsAddEquiv_appTop_smul M n (isAffineOpen_top Y) r x).trans ?_
+  rw [Functor.map_apply_eq_self]
 
 /-- For a quasi-compact quasi-separated morphism `f : X ⟶ Y` over `Spec R` with affine target `Y`
 and a quasi-coherent `𝒪_X`-module `M`, the cohomology `Hⁿ(X, M)` is `R`-linearly equivalent to the

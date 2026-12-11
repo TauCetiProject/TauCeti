@@ -14,12 +14,26 @@ public import TauCeti.Topology.FiberBundle.Principal.Prod
 
 `TauCeti.PrincipalBundle.FiberProd.instContMDiffFiberBundle` specializes
 `Bundle.Prod.instContMDiffFiberBundle` to the principal-bundle fibre product.
+
+The two projections `(p, q) ↦ p` and `(p, q) ↦ q` from the total space of the fibre product to
+those of the factors are smooth (`TauCeti.PrincipalBundle.FiberProd.contMDiff_fiberwiseMap_fst`,
+`TauCeti.PrincipalBundle.FiberProd.contMDiff_fiberwiseMap_snd`), and they are equivariant along
+the projections of `G × H` onto its factors
+(`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_fst_op_smul`,
+`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_snd_op_smul`).
+
+Conversely, fibrewise maps `φ : R → P` and `ψ : R → Q` from a third bundle `R` combine to the map
+`r ↦ (φ r, ψ r)` into the fibre product, which is smooth exactly when `φ` and `ψ` are
+(`TauCeti.PrincipalBundle.FiberProd.contMDiff_fiberwiseMap_mk_iff`), and equivariant along
+`(ρ, χ) : K →* G × H` when `φ` is equivariant along `ρ` and `ψ` along `χ`
+(`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_mk_op_smul`).
 -/
 
 public section
 
-open Bundle
+open Bundle MulOpposite
 open scoped Manifold ContDiff
+open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 
 variable {𝕜 B G H : Type*} [NontriviallyNormedField 𝕜] {n : ℕ∞ω}
   {EB EG EH : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
@@ -44,5 +58,89 @@ instance instContMDiffFiberBundle [ContMDiffFiberBundle n G P IB IG]
   letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
   letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
   inferInstanceAs (ContMDiffFiberBundle n (G × H) (P ×ᵇ Q) IB (IG.prod IH))
+
+/-- The projection `(p, q) ↦ p` from the total space of the fibre product to that of `P` is
+smooth. -/
+theorem contMDiff_fiberwiseMap_fst :
+    ContMDiff (IB.prod (IG.prod IH)) (IB.prod IG) n
+      (fiberwiseMap (F := G × H) (F' := G) fun b (z : FiberProd P Q b) ↦ z.fst) := by
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  rw [ManifoldTotalSpace.fiberwiseMap_eq]
+  exact Bundle.Prod.contMDiff_totalSpaceMk_fst (P := P) (Q := Q)
+
+/-- The projection `(p, q) ↦ q` from the total space of the fibre product to that of `Q` is
+smooth. -/
+theorem contMDiff_fiberwiseMap_snd :
+    ContMDiff (IB.prod (IG.prod IH)) (IB.prod IH) n
+      (fiberwiseMap (F := G × H) (F' := H) fun b (z : FiberProd P Q b) ↦ z.snd) := by
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  rw [ManifoldTotalSpace.fiberwiseMap_eq]
+  exact Bundle.Prod.contMDiff_totalSpaceMk_snd (P := P) (Q := Q)
+
+section Pair
+
+variable {K EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
+  {IK : ModelWithCorners 𝕜 EK HK} [TopologicalSpace K] [ChartedSpace HK K]
+  {R : B → Type*} [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)]
+  [FiberBundle K R] {φ : ∀ b, R b → P b} {ψ : ∀ b, R b → Q b}
+
+/-- **Smooth maps into the fibre product.** For fibrewise maps `φ : R → P` and `ψ : R → Q` over
+the identity of the base, `r ↦ (φ r, ψ r)` is smooth on total spaces exactly when `φ` and `ψ`
+are. -/
+theorem contMDiff_fiberwiseMap_mk_iff :
+    ContMDiff (IB.prod IK) (IB.prod (IG.prod IH)) n
+        (fiberwiseMap (F := K) (F' := G × H) fun b (r : R b) ↦ mk (φ b r) (ψ b r)) ↔
+      ContMDiff (IB.prod IK) (IB.prod IG) n (fiberwiseMap (F := K) (F' := G) φ) ∧
+        ContMDiff (IB.prod IK) (IB.prod IH) n (fiberwiseMap (F := K) (F' := H) ψ) := by
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  simp only [ManifoldTotalSpace.fiberwiseMap_eq]
+  exact Bundle.Prod.contMDiff_iff (P := P) (Q := Q)
+
+end Pair
+
+end TauCeti.PrincipalBundle.FiberProd
+
+namespace TauCeti.PrincipalBundle.FiberProd
+
+omit [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace H] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
+
+variable [Group G] [Group H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
+
+/-- The projection `(p, q) ↦ p` is equivariant along the projection `G × H → G`:
+`(p · g, q · h) ↦ p · g`. -/
+theorem fiberwiseMap_fst_op_smul (g : G × H) (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) :
+    fiberwiseMap (F := G × H) (F' := G) (fun b (z : FiberProd P Q b) ↦ z.fst) (op g • z) =
+      op g.1 • fiberwiseMap (F := G × H) (F' := G) (fun b (z : FiberProd P Q b) ↦ z.fst) z :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : (G × H)ᵐᵒᵖ ↦ op (unop a).1)
+    (fun _ _ _ ↦ fst_smul _ _) (op g) z
+
+/-- The projection `(p, q) ↦ q` is equivariant along the projection `G × H → H`:
+`(p · g, q · h) ↦ q · h`. -/
+theorem fiberwiseMap_snd_op_smul (g : G × H) (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) :
+    fiberwiseMap (F := G × H) (F' := H) (fun b (z : FiberProd P Q b) ↦ z.snd) (op g • z) =
+      op g.2 • fiberwiseMap (F := G × H) (F' := H) (fun b (z : FiberProd P Q b) ↦ z.snd) z :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : (G × H)ᵐᵒᵖ ↦ op (unop a).2)
+    (fun _ _ _ ↦ snd_smul _ _) (op g) z
+
+/-- **Equivariance of a pair of maps into the fibre product.** If `φ : R → P` is equivariant along
+`ρ : K →* G` and `ψ : R → Q` along `χ : K →* H`, then `r ↦ (φ r, ψ r)` is equivariant along
+`(ρ, χ) : K →* G × H` on the charted total spaces. -/
+theorem fiberwiseMap_mk_op_smul {K : Type*} [Group K] {R : B → Type*}
+    [∀ b, MulAction Kᵐᵒᵖ (R b)] [TopologicalSpace (TotalSpace K R)] {ρ : K →* G} {χ : K →* H}
+    {φ : ∀ b, R b → P b} {ψ : ∀ b, R b → Q b}
+    (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (k : K)
+    (x : ManifoldTotalSpace K R) :
+    fiberwiseMap (F := K) (F' := G × H) (fun b (r : R b) ↦ mk (φ b r) (ψ b r)) (op k • x) =
+      op (ρ.prod χ k) •
+        fiberwiseMap (F := K) (F' := G × H) (fun b (r : R b) ↦ mk (φ b r) (ψ b r)) x :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Kᵐᵒᵖ ↦ op (ρ.prod χ (unop a)))
+    (fun _ _ a ↦ by
+      induction a using MulOpposite.rec'
+      simp only [hφ, hψ, unop_op, MonoidHom.prod_apply, op_smul_mk]) (op k) x
 
 end TauCeti.PrincipalBundle.FiberProd

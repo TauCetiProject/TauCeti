@@ -24,6 +24,8 @@ integer lattice has covolume one, so `𝕋^d` has total mass `1`.
 * `TauCeti.HardSphere.UnitFlatTorus.volume_univ`: `𝕋^d` has total mass one.
 * `TauCeti.HardSphere.UnitFlatTorus.radius_eq`: in positive dimension the injectivity radius of
   `𝕋^d` is `1/2`.
+* `TauCeti.HardSphere.UnitFlatTorus.mk_single_one`: the standard basis vectors are lattice vectors,
+  so their classes in `𝕋^d` vanish.
 -/
 
 public noncomputable section
@@ -55,6 +57,13 @@ theorem radius_eq (hd : 0 < d) :
   have h : 0 < finrank ℝ E[d] := by rwa [finrank_euclideanSpace_fin]
   rw [LatticeTorus.radius_eq, LatticeTorus.injectivityRadius_eq_of_finrank_pos _ h,
     FlatTorus.successiveMin_lattice h]
+
+/-- The class of a standard basis vector in the unit flat torus is zero. -/
+@[simp]
+theorem mk_single_one (i : Fin d) :
+    LatticeTorus.mk (FlatTorus.lattice d) (EuclideanSpace.single i (1 : ℝ)) = 0 := by
+  rw [LatticeTorus.mk_eq_zero_iff]
+  exact_mod_cast FlatTorus.single_mem_lattice i 1
 
 end UnitFlatTorus
 

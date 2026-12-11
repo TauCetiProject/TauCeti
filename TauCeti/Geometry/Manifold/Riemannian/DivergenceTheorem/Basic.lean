@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Integration
 import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
-import TauCeti.Geometry.Manifold.VectorField.Chart.Flux
-import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # The divergence theorem on a manifold without boundary
@@ -33,6 +31,8 @@ manifolds. No orientation is used: the measure is the orientation-free `TauCeti.
 * `TauCeti.Manifold.integral_divergence_eq_zero`: the divergence theorem `∫ div X dV = 0`.
 * `TauCeti.Manifold.integral_laplaceBeltrami_eq_zero`: `∫ Δf dV = 0` for a compactly supported
   `C²` function `f`.
+* `TauCeti.Manifold.integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le`: if
+  `-Δu / 2 + D ≤ f` for a compactly supported `C²` function `u`, then `∫ D dV ≤ ∫ f dV`.
 * `TauCeti.Manifold.integral_mul_divergence`,
   `TauCeti.Manifold.integral_mul_divergence_of_hasCompactSupport_right`:
   `∫ f div X dV = -∫ df(X) dV` when `f` or `X` has compact support.
@@ -87,28 +87,6 @@ private abbrev finChartFlux (α : M) (X : (x : M) → TangentSpace I x)
     (k : Fin (Module.finrank ℝ E)) : E → ℝ :=
   (Module.finBasis ℝ E).chartFlux (chartVolumeDensity (I := I) α) α X k
 
-/-- On the chart target, the coordinate divergence of the fluxes is `ρ div X` read in the chart.
-This is the coordinate formula `ρ div X = ∑ₖ ∂ₖ (ρ Xᵏ)` written in coordinates. -/
-private theorem sum_fderiv_finChartFlux (hX : ContMDiff I I.tangent 1 (T% X)) {z : E}
-    (hz : z ∈ (extChartAt I α).target) :
-    ∑ k, fderiv ℝ (finChartFlux α X k) z (Module.finBasis ℝ E k) =
-      chartVolumeDensity (I := I) α ((extChartAt I α).symm z) *
-        divergence I X ((extChartAt I α).symm z) := by
-  have : IsManifold I (1 + 1) M := by norm_num; infer_instance
-  have hy : (extChartAt I α).symm z ∈ (chartAt H α).source := by
-    rw [← extChartAt_source (I := I)]
-    exact (extChartAt I α).map_target hz
-  rw [chartVolumeDensity_mul_divergence α (by simpa using hy)
-    ((hX _).mdifferentiableAt one_ne_zero)]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [chartLocalFrame_def,
-    (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin α hy _ k,
-    I.range_eq_univ, fderivWithin_univ, (extChartAt I α).right_inv hz]
-  have h : finChartFlux α X k =ᶠ[𝓝 z] _ :=
-    Filter.eventually_of_mem ((isOpen_extChartAt_target α).mem_nhds hz) fun z' hz' ↦
-      (Module.finBasis ℝ E).chartFlux_apply_of_mem _ k hz'
-  rw [h.fderiv_eq, Function.comp_def]
-
 variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
@@ -120,17 +98,17 @@ private theorem integral_divergence_eq_zero_of_tsupport_subset
     (hKs : tsupport (α := E) X ⊆ (chartAt H α).source) :
     ∫ x, divergence I X x ∂riemannianVolume I M = 0 := by
   have : IsManifold I (1 + 1) M := by norm_num; infer_instance
-  have hKs' : tsupport (α := E) X ⊆ (extChartAt I α).source := by rwa [extChartAt_source]
-  have hKc := hK.image_of_continuousOn ((continuousOn_extChartAt α).mono hKs')
-  have himage := ((extChartAt I α).mapsTo.mono_left hKs').image_subset
   have hρ : ContMDiffOn I 𝓘(ℝ) 1 (chartVolumeDensity (I := I) α) (chartAt H α).source := by
     simpa only [TangentBundle.trivializationAt_baseSet] using
       contMDiffOn_chartVolumeDensity (I := I) (n := 1) α
+  have hflux_data := (Module.finBasis ℝ E).contDiffOn_hasCompactSupport_chartFlux
+    hρ hX.contMDiffOn hK hKs
   have hflux (k : Fin (Module.finrank ℝ E)) : ContDiff ℝ 1 (finChartFlux α X k) :=
-    contDiffOn_univ.1 <| I.range_eq_univ ▸
-      (Module.finBasis ℝ E).contDiffOn_chartFlux hρ hX.contMDiffOn hKc himage k
-  have hfluxc := (Module.finBasis ℝ E).hasCompactSupport_chartFlux
-    (chartVolumeDensity (I := I) α) hKc
+    contDiffOn_univ.1 <| I.range_eq_univ ▸ (hflux_data k).1
+  have hfluxc (k : Fin (Module.finrank ℝ E)) : HasCompactSupport (finChartFlux α X k) :=
+    (hflux_data k).2.1
+  have hKs' : tsupport (α := E) X ⊆ (extChartAt I α).source := by rwa [extChartAt_source]
+  have himage := ((extChartAt I α).mapsTo.mono_left hKs').image_subset
   have hint (k : Fin (Module.finrank ℝ E)) :
       Integrable (fun z ↦ fderiv ℝ (finChartFlux α X k) z (Module.finBasis ℝ E k))
         (Module.finBasis ℝ E).addHaar :=
@@ -138,17 +116,16 @@ private theorem integral_divergence_eq_zero_of_tsupport_subset
       |>.integrable_of_hasCompactSupport ((hfluxc k).fderiv_apply ℝ _)
   -- Move the integral to the chart target, where the integrand is the coordinate divergence of
   -- the fluxes, and then to the whole model space, off whose target the fluxes vanish nearby.
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (chartAt H α).source) fun x hx ↦
-      divergence_eq_zero_of_notMem_tsupport I fun h ↦ hx (hKs h),
-    setIntegral_riemannianVolume_of_subset subset_rfl (chartAt H α).open_source.measurableSet,
-    ← extChartAt_source (I := I), (extChartAt I α).image_source_eq_target]
+  rw [integral_riemannianVolume_eq_setIntegral_of_support_subset
+    (Function.support_subset_iff'.2 fun x hx ↦
+      divergence_eq_zero_of_notMem_tsupport I fun h ↦ hx (hKs h))]
   simp_rw [smul_eq_mul]
   rw [setIntegral_congr_fun (isOpen_extChartAt_target α).measurableSet fun z hz ↦
-      (sum_fderiv_finChartFlux hX hz).symm,
+      (sum_fderiv_chartFlux_eq_chartVolumeDensity_mul_divergence α hz
+        ((hX _).mdifferentiableAt one_ne_zero)).symm,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ Finset.sum_eq_zero fun k _ ↦ by
-      rw [((Module.finBasis ℝ E).chartFlux_eventuallyEq_zero _ hKc k fun h ↦
-        hz (himage h)).fderiv_eq]
-      simp,
+      rw [fderiv_of_notMem_tsupport ℝ (f := finChartFlux α X k)
+        (fun h ↦ hz (himage ((hflux_data k).2.2 h))), zero_apply],
     integral_finsetSum _ fun k _ ↦ hint k]
   -- Each partial derivative of a compactly supported `C¹` function integrates to zero.
   exact Finset.sum_eq_zero fun k _ ↦ integral_apply_eq_zero_of_hasFDerivAt_off_countable
@@ -241,6 +218,22 @@ theorem integral_laplaceBeltrami_eq_zero {f : M → ℝ} (hf : ContMDiff I 𝓘(
   simp only [laplaceBeltrami_def]
   exact integral_divergence_eq_zero
     (contMDiff_mgradient (n := 1) (by rwa [one_add_one_eq_two])) (hfc.mgradient I)
+
+/-- **Integrating a differential inequality** on a manifold without boundary: if a compactly
+supported `C²` function `u` and integrable functions `D` and `f` satisfy `-Δu / 2 + D ≤ f`
+everywhere, with the Laplace–Beltrami operator `Δ = div ∘ grad`, then `∫ D dV ≤ ∫ f dV`: the
+Laplacian integrates to zero. -/
+theorem integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le {u D f : M → ℝ}
+    (hu : ContMDiff I 𝓘(ℝ) 2 u) (huc : HasCompactSupport u)
+    (hD : Integrable D (riemannianVolume I M)) (hf : Integrable f (riemannianVolume I M))
+    (h : ∀ x, -laplaceBeltrami I u x / 2 + D x ≤ f x) :
+    ∫ x, D x ∂riemannianVolume I M ≤ ∫ x, f x ∂riemannianVolume I M := by
+  have hΔ : Integrable (laplaceBeltrami I u) (riemannianVolume I M) :=
+    (continuous_laplaceBeltrami hu).integrable_of_hasCompactSupport (huc.laplaceBeltrami I)
+  have hle := integral_mono hD (g := fun x ↦ f x + laplaceBeltrami I u x / 2)
+    (hf.add (hΔ.div_const 2)) fun x ↦ by linarith [h x]
+  rwa [integral_add hf (hΔ.div_const 2), integral_div, integral_laplaceBeltrami_eq_zero hu huc,
+    zero_div, add_zero] at hle
 
 /-- **Green's first identity** on a manifold without boundary: for a compactly supported `C¹`
 function `f` and a `C²` function `g`, `∫ f Δg dV = -∫ ⟪grad f, grad g⟫ dV`. -/

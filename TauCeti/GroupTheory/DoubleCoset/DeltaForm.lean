@@ -42,6 +42,10 @@ infinite therefore gets the weight `#Γ_x⁻¹ = 0⁻¹ = 0`.
   `g ↦ L g (δ_{x,v}(g))`, in which the class of `g` is weighted by `#Γ_g⁻¹` (`0` when `Γ_g` is
   infinite), is `L x v`, provided `Γ_x` is finite. Only this compatibility at the base point `x`
   and the vector `v` is assumed, and no action axioms or commutation of the two actions.
+* `TauCeti.doubleCosetClassSum_pairing_deltaForm`: testing a form `f` of character `χ` against
+  delta forms of probes `v` in their own space, through a pairing `P` semilinear in the
+  probe and `Γ`-invariant on the tested pair `(v, f x)`: with the inverse character `χ'`
+  (`σ (χ' k) * χ k = 1`) the class sum of `P (δ_{x,v}) f` is `P v (f x)`.
 * `TauCeti.deltaForm_mul_mul_smul_smul`: changing the base point to `γ x k` and the vector to
   `χ(k) • γ • v` does not change the delta form, when `χ(k)` commutes with the values of `χ` and
   the actions commute.
@@ -58,6 +62,8 @@ infinite therefore gets the weight `#Γ_x⁻¹ = 0⁻¹ = 0`.
 * `TauCeti.deltaForm_self`, `TauCeti.deltaForm_self_of_eq_bot`: at its base point,
   `δ_{x,v}(x) = #Γ_x • v` when every term `χ(x⁻¹ γ x) • γ⁻¹ • v` is `v`, and `δ_{x,v}(x) = v` when
   `Γ_x` is trivial and `M` and `Γ` act by monoid actions (so that `1` acts as the identity).
+* `TauCeti.deltaForm_apply_mul_mul_of_eq_bot`: when `Γ_x` is trivial,
+  `δ_{x,v}(γ x k) = χ(k) • γ • v`, for bare scalar operations of `M` and `Γ`.
 * `TauCeti.deltaForm_zero`, `TauCeti.deltaForm_add`, `TauCeti.deltaForm_smul`: for actions by
   additive maps the delta form is additive in the vector it is made from, and commutes with
   scalars acting by additive maps that commute with the actions of `M` and `Γ`.
@@ -71,6 +77,7 @@ infinite therefore gets the weight `#Γ_x⁻¹ = 0⁻¹ = 0`.
 The statements follow the route of the folder `grh` of https://github.com/lsernau/grh-lean at
 commit 72fead102f663d5c7a407964a13dc0cf9d977207, file
 `Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` (`New.classSum_deltaForm`).
+`TauCeti.deltaForm_apply_mul_mul_of_eq_bot` is adapted from Tau Ceti PR #50373 by sqrt-of-2.
 -/
 
 public section
@@ -206,20 +213,32 @@ theorem deltaForm_mul_right [Monoid M] [DistribMulAction M W] [SMul Γ W] (χ : 
   rw [hχ, mul_smul]
   simp only [he]
 
+/-- **The delta form on a free double coset**: if `Γ ∩ x K x⁻¹ = ⊥`, the delta form at `x` made
+from `v`, evaluated at `γ x k`, is `χ(k) • γ • v`. Only the single term of the sum is used, so
+the scalar operations of `M` and `Γ` need not be actions or commute. -/
+theorem deltaForm_apply_mul_mul_of_eq_bot [Monoid M] [SMul M W] [SMul Γ W] (χ : K →* M)
+    {x : G} (v : W) (hx : mackeySubgroup x K Γ = ⊥) (γ : Γ) (k : K) :
+    deltaForm Γ χ x v ((γ : G) * x * k) = χ k • γ • v := by
+  let y := (γ : G) * x * k
+  have hy : DoubleCoset.mk Γ K x = DoubleCoset.mk Γ K y :=
+    DoubleCoset.eq.mpr ⟨γ, γ.property, k, k.property, rfl⟩
+  have hcard : Nat.card {δ : Γ // x⁻¹ * δ * y ∈ K} = 1 := by
+    rw [natCard_inv_mul_mul_mem hy, hx, Subgroup.card_bot]
+  have := (Nat.card_eq_one_iff_unique.mp hcard).1
+  have hval : x⁻¹ * (↑(γ⁻¹) : G) * y = k := by simp [y, mul_assoc]
+  let δ : {δ : Γ // x⁻¹ * δ * y ∈ K} := ⟨γ⁻¹, hval ▸ k.property⟩
+  rw [deltaForm_def, finsum_eq_single _ δ (fun i hi ↦ (hi (Subsingleton.elim i δ)).elim)]
+  have hk : (⟨_, δ.property⟩ : K) = k := Subtype.ext hval
+  rw [hk]
+  simp [δ]
+
 /-- **The delta form at its base point, for a trivial stabiliser**: if `Γ ∩ x K x⁻¹ = ⊥` and `M`
 and `Γ` act by monoid actions (so that `1` acts as the identity), then `δ_{x,v}(x) = v`. -/
 @[simp]
 theorem deltaForm_self_of_eq_bot [Monoid M] [MulAction M W] [MulAction Γ W] (χ : K →* M) {x : G}
     (v : W) (h : mackeySubgroup x K Γ = ⊥) : deltaForm Γ χ x v x = v := by
-  -- The only `γ ∈ Γ` with `x⁻¹ γ x ∈ K` is `γ = 1`.
-  have hv (γ : Γ) (hγ : x⁻¹ * γ * x ∈ K) : χ ⟨_, hγ⟩ • γ⁻¹ • v = v := by
-    have h1 : (γ : G) = 1 := by
-      rw [← Subgroup.mem_bot, ← h, mem_mackeySubgroup_iff]
-      exact ⟨γ.property, hγ⟩
-    have hk : (⟨_, hγ⟩ : K) = 1 := Subtype.ext (by simp [h1])
-    have hγ1 : γ = 1 := Subtype.ext h1
-    rw [hk, map_one, one_smul, hγ1, inv_one, one_smul]
-  rw [deltaForm_self χ hv, h, Subgroup.card_bot, one_smul]
+  -- The case `γ = 1`, `k = 1` of `deltaForm_apply_mul_mul_of_eq_bot`.
+  simpa using deltaForm_apply_mul_mul_of_eq_bot χ v h 1 1
 
 /-- **Changing the base point.** Moving the base point from `x` to `γ₀ x k₀` and the vector from
 `v` to `χ(k₀) • γ₀ • v` does not change the delta form, when `χ(k₀)` commutes with the values of
@@ -340,6 +359,30 @@ theorem doubleCosetClassSum_deltaForm [AddCommGroup W'] [Module ℚ W'] (x : G) 
     inv_natCard_smul_finsum_eq hy hterm]
 
 end ClassSum
+
+/-! ### Testing forms with delta forms through a pairing -/
+
+section Pairing
+
+variable {Γ} {R V M' : Type*} [CommSemiring R] [AddCommMonoid W] [Module R W] [AddCommMonoid V]
+  [Module R V] [AddCommGroup M'] [Module R M'] [Module ℚ M'] [SMul Γ W] [SMul Γ V]
+  {χ χ' : K →* R} {x : G} {f : G → V}
+
+/-- **Testing with a pairing.** Let `P` be a pairing of probes `W` with values `V`,
+`σ`-semilinear in the probe, and `f` a form of character `χ` at `x`. If `P` is `Γ`-invariant on
+the tested pair `(v, f x)`, the weighted class sum of `P` applied to the delta form of the probe
+`v` with the inverse character `χ'` (`σ (χ' k) * χ k = 1`) and to `f` is `P v (f x)`. The probes
+carry their own `Γ`-action. -/
+theorem doubleCosetClassSum_pairing_deltaForm [Finite (mackeySubgroup x K Γ)] {σ : R →+* R}
+    (P : W →ₛₗ[σ] V →ₗ[R] M') (v : W) (hP : ∀ γ : Γ, P (γ • v) (γ • f x) = P v (f x))
+    (hχ : ∀ k, σ (χ' k) * χ k = 1) (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x) :
+    doubleCosetClassSum Γ K (fun g ↦ P (deltaForm Γ χ' x v g) (f g)) = P v (f x) := by
+  refine doubleCosetClassSum_deltaForm x v
+    (fun g ↦ AddMonoidHom.mk' (fun w ↦ P w (f g)) fun a b ↦ by simp) fun γ k ↦ ?_
+  simp only [AddMonoidHom.mk'_apply, hf, map_smulₛₗ, LinearMap.smul_apply, hP, smul_smul,
+    RingHom.id_apply, mul_comm (χ k), hχ, one_smul]
+
+end Pairing
 
 /-! ### Reconstruction from delta forms -/
 

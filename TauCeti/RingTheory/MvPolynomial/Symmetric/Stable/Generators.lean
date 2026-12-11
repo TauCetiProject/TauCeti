@@ -37,7 +37,15 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 
 * `TauCeti.stableSchur_ones`, `TauCeti.stableSchur_indiscrete`: `s_{(1ⁿ)} = e_n` and
   `s_{(n)} = h_n`.
+* `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
+  variables into `e_d` in `n` variables.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
+* `TauCeti.SymmetricFunction.aeval_esymmAlgEquiv_symm`,
+  `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
+  functions of `d` values into the polynomial representing a symmetric function `x` evaluates the
+  specialization of `x` to `d` variables.
+* `TauCeti.SymmetricFunction.eq_of_forall_aeval_esymm`: a polynomial is determined by its values
+  at the elementary symmetric polynomials in every finite number of variables.
 * `TauCeti.SymmetricFunction.algHom_ext`: algebra homomorphisms out of `Λ_R` are determined by
   their values on the elementary symmetric functions.
 
@@ -69,6 +77,15 @@ polynomial. -/
 theorem coe_stableSymmetricProj_stableEsymm (n d : ℕ) :
     (stableSymmetricProj R n d (stableEsymm R n) : MvPolynomial (Fin d) R) = esymm (Fin d) R n := by
   rw [stableEsymm, coe_stableSymmetricProj_stableSchur, schurPoly_ones]
+
+/-- **Stability of the elementary symmetric polynomials**: setting the last of `n + 1` variables to
+`0` turns `e_d` in `n + 1` variables into `e_d` in `n` variables.
+
+Not a `simp` lemma, for the reason recorded at `TauCeti.aeval_snoc_zero_stableSymmetricProj`. -/
+theorem aeval_snoc_zero_esymm (n d : ℕ) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0) (esymm (Fin (n + 1)) R d) =
+      esymm (Fin n) R d := by
+  simpa using aeval_snoc_zero_stableSymmetricProj n (stableEsymm R d)
 
 /-- `e_0` is the unit of the symmetric functions. -/
 @[simp]
@@ -161,6 +178,14 @@ theorem of_stablePsumPart {n : ℕ} (μ : n.Partition) :
     Multiset.map_pmap]
   simp only [specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.pmap_eq_map, psumPart]
 
+/-- `e_0` is the unit of the ring of symmetric functions. -/
+theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by
+  rw [stableEsymm_zero, of_stableSymmetricOne]
+
+/-- `h_0` is the unit of the ring of symmetric functions. -/
+theorem of_stableHsymm_zero : DirectSum.of _ 0 (stableHsymm R 0) = (1 : SymmetricFunction R) := by
+  rw [stableHsymm_zero, of_stableSymmetricOne]
+
 /-- The algebra homomorphism from polynomials in countably many variables to the symmetric functions
 sending the variable `X r` to the elementary symmetric function `e_(r + 1)`. -/
 noncomputable def esymmAlgHom : MvPolynomial ℕ R →ₐ[R] SymmetricFunction R :=
@@ -245,6 +270,16 @@ theorem esymmAlgHom_injective : Function.Injective (esymmAlgHom R) := by
     (Subtype.ext <| (esymmAlgHom_apply _).trans <| hq.trans <| by simp)
   rw [this, map_zero]
 
+variable {R} in
+/-- **A polynomial in the elementary symmetric functions is determined by its values at the
+elementary symmetric polynomials**: two polynomials that agree after substituting `e₁, e₂, …` in
+`d` variables for `X 0, X 1, …`, for every `d`, are equal. -/
+theorem eq_of_forall_aeval_esymm {p q : MvPolynomial ℕ R}
+    (h : ∀ d, aeval (fun r => esymm (Fin d) R (r + 1)) p =
+      aeval (fun r => esymm (Fin d) R (r + 1)) q) : p = q :=
+  esymmAlgHom_injective R <| ext_specialization fun d => by
+    rw [specialization_esymmAlgHom, specialization_esymmAlgHom, h]
+
 /-- A symmetric function of degree `n` is a polynomial in the elementary symmetric functions. -/
 private theorem of_mem_range_esymmAlgHom {n : ℕ} (f : stableSymmetricSubmodule R n) :
     DirectSum.of _ n f ∈ (esymmAlgHom R).range := by
@@ -289,6 +324,29 @@ theorem esymmAlgEquiv_apply (p : MvPolynomial ℕ R) : esymmAlgEquiv R p = esymm
 theorem esymmAlgEquiv_symm_of_stableEsymm (r : ℕ) :
     (esymmAlgEquiv R).symm (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) = X r := by
   rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_X]
+
+/-- In `d` variables, the polynomial in the elementary symmetric functions representing a symmetric
+function `x` becomes the specialization of `x` when the elementary symmetric polynomials are
+substituted. -/
+theorem aeval_esymmAlgEquiv_symm (d : ℕ) (x : SymmetricFunction R) :
+    aeval (fun r => esymm (Fin d) R (r + 1)) ((esymmAlgEquiv R).symm x) = specialization R d x := by
+  rw [← specialization_esymmAlgHom, ← esymmAlgEquiv_apply, AlgEquiv.apply_symm_apply]
+
+variable {R} in
+/-- **Evaluating the polynomial representing a symmetric function**: at the elementary symmetric
+functions `e₁(f), e₂(f), …` of values `f₁, …, f_d` in a commutative ring, the polynomial in the
+elementary symmetric functions representing `x` takes the value of the specialization of `x` to
+`d` variables at `f`. -/
+theorem eval₂_esymmAlgEquiv_symm {S : Type*} [CommRing S] (φ : R →+* S) {d : ℕ} (f : Fin d → S)
+    (x : SymmetricFunction R) :
+    eval₂ φ (fun r => (Finset.univ.val.map f).esymm (r + 1)) ((esymmAlgEquiv R).symm x) =
+      eval₂ φ f (specialization R d x) := by
+  rw [← aeval_esymmAlgEquiv_symm, ← coe_eval₂Hom φ f, map_aeval, algebraMap_eq,
+    show (eval₂Hom φ f).comp C = φ from RingHom.ext (eval₂Hom_C φ f), coe_eval₂Hom]
+  congr 1
+  funext r
+  rw [Finset.esymm_map_val, esymm, map_sum]
+  simp [map_prod]
 
 variable {R} in
 /-- **Algebra homomorphisms out of the symmetric functions are determined by their values on the

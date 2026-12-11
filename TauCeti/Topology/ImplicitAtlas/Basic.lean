@@ -47,9 +47,13 @@ This file states the definition (`TauCeti.ImplicitAtlas`) and proves its first c
 data and axioms other than the local product model form `TauCeti.ImplicitAtlas.Core`, which
 implicit atlases with boundary also extend, and the consequences not involving the product model
 are proved for it. The zero sets are invariant
-(`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`), the images `U_IJ` are invariant under
-`Γ_I` (`TauCeti.ImplicitAtlas.Core.act_mem_range_footprintMap`), the zero-set domains of the
-cocycle condition match (`TauCeti.ImplicitAtlas.Core.mem_kuranishiZeroSet_iff_footprintMap_mem`),
+(`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`), so `Γ_J` acts on `Z_IJ` by
+homeomorphisms (`TauCeti.ImplicitAtlas.Core.zeroSetAct`, a case of the restriction
+`TauCeti.ImplicitAtlas.restrictAct` of the actions to invariant subsets) and `ψ_IJ` is
+equivariant for these actions (`TauCeti.ImplicitAtlas.Core.footprintMap_zeroSetAct`), the
+images `U_IJ` are invariant under `Γ_I`
+(`TauCeti.ImplicitAtlas.Core.act_mem_range_footprintMap`), the zero-set domains of the cocycle
+condition match (`TauCeti.ImplicitAtlas.Core.mem_kuranishiZeroSet_iff_footprintMap_mem`),
 the footprint maps are open quotient maps onto their images
 (`TauCeti.ImplicitAtlas.Core.isOpenQuotientMap_footprintMap`),
 near a point of `Z_SJ` over `X_S^reg` every point of `Z_(S'J)`, `S ⊆ S' ⊆ J`, lies over
@@ -256,6 +260,28 @@ structure ImplicitAtlas [DecidableEq A] (Γ : A → Type*) [∀ α, Group (Γ α
 
 namespace ImplicitAtlas
 
+/-- The action of `Γ_I` on an invariant subset `C_I` of the thickening `X_I`. -/
+def restrictAct {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*}
+    [∀ I, TopologicalSpace (T I)] (act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I))
+    (C : ∀ I : Finset A, Set (T I)) (hC : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I),
+      x ∈ C I → act I g x ∈ C I) (I : Finset A) : ((α : I) → Γ α) →* (C I ≃ₜ C I) where
+  toFun g := (act I g).subtype fun x ↦ ⟨hC I g x, fun h ↦ by
+    simpa [map_inv] using hC I g⁻¹ _ h⟩
+  map_one' := by
+    ext
+    simp
+  map_mul' g g' := by
+    ext
+    simp
+
+@[simp]
+theorem coe_restrictAct_apply {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*}
+    [∀ I, TopologicalSpace (T I)] {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
+    {C : ∀ I : Finset A, Set (T I)} {hC : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I),
+      x ∈ C I → act I g x ∈ C I} {I : Finset A} (g : (α : I) → Γ α) (x : C I) :
+    (restrictAct act C hC I g x : T I) = act I g x :=
+  (rfl)
+
 variable [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type*} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
@@ -302,6 +328,83 @@ theorem range_footprintMap_self (I : Finset A) :
     range (𝒜.footprintMap (subset_refl I)) = univ :=
   eq_univ_of_forall fun x ↦ ⟨_, 𝒜.footprintMap_self I x⟩
 
+/-- The action of `Γ_J` by homeomorphisms on the zero sets `Z_IJ ⊆ X_J`, which it preserves
+(`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`): the restriction
+`TauCeti.ImplicitAtlas.restrictAct` of the action to the family of zero sets `Z_IJ`, `J ⊇ I`. -/
+def zeroSetAct (I : Finset A) {J : Finset A} :
+    ((α : J) → Γ α) →* (kuranishiZeroSet 𝒜.kuranishi I J ≃ₜ kuranishiZeroSet 𝒜.kuranishi I J) :=
+  restrictAct act (kuranishiZeroSet 𝒜.kuranishi I) (fun _ g _ hx ↦ 𝒜.act_mem_kuranishiZeroSet g hx)
+    J
+
+/-- The action `TauCeti.ImplicitAtlas.Core.zeroSetAct` of `g ∈ Γ_J` on a point of `Z_IJ` is the
+action of `g` on that point in `X_J`. -/
+@[simp]
+theorem coe_zeroSetAct_apply (I : Finset A) {J : Finset A} (g : (α : J) → Γ α)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) : (𝒜.zeroSetAct I g x : T J) = act J g x :=
+  (rfl)
+
+/-- The footprint map is equivariant for the action of `Γ_J` on `Z_IJ` and the action of `Γ_J`
+on `X_I` through the restriction `Γ_J → Γ_I`. -/
+@[simp]
+theorem footprintMap_zeroSetAct {I J : Finset A} (h : I ⊆ J) (g : (α : J) → Γ α)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) :
+    𝒜.footprintMap h (𝒜.zeroSetAct I g x) =
+      act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) := by
+  rw [show 𝒜.zeroSetAct I g x = ⟨act J g x, 𝒜.act_mem_kuranishiZeroSet g x.property⟩ from
+    Subtype.ext (𝒜.coe_zeroSetAct_apply I g x)]
+  exact 𝒜.footprintMap_act h g x _
+
+/-! ### The regular part of the zero set -/
+
+/-- The set `ψ_IJ⁻¹(X_I^reg)` of points of the zero set lying over the regular locus is open. -/
+theorem isOpen_preimage_regLocus {I J : Finset A} (h : I ⊆ J) :
+    IsOpen (𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) :=
+  (𝒜.isOpen_regLocus I).preimage (𝒜.continuous_footprintMap h)
+
+/-- The action of `Γ_J` preserves the set `ψ_IJ⁻¹(X_I^reg)`. -/
+theorem footprintMap_zeroSetAct_mem_regLocus {I J : Finset A} (h : I ⊆ J) (g : (α : J) → Γ α)
+    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hxy : 𝒜.zeroSetAct I g x = y)
+    (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I) : 𝒜.footprintMap h y ∈ 𝒜.regLocus I := by
+  rw [← hxy, 𝒜.footprintMap_zeroSetAct]
+  exact 𝒜.act_mem_regLocus I _ _ hx
+
+/-- An element `g ∈ Γ_J` sends a point of `Z_IJ` into `ψ_IJ⁻¹(X_I^reg)` exactly when the point
+lies in `ψ_IJ⁻¹(X_I^reg)`. -/
+theorem zeroSetAct_mem_preimage_regLocus_iff {I J : Finset A} (h : I ⊆ J) (g : (α : J) → Γ α)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) :
+    𝒜.zeroSetAct I g x ∈ 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I ↔
+      x ∈ 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I := by
+  simp only [mem_preimage]
+  -- The inverse direction is the action of `g⁻¹`, which sends `g x` back to `x`.
+  refine ⟨fun hx ↦ 𝒜.footprintMap_zeroSetAct_mem_regLocus h g⁻¹ ?_ hx,
+    𝒜.footprintMap_zeroSetAct_mem_regLocus h g rfl⟩
+  rw [map_inv, Homeomorph.inv_apply, Homeomorph.symm_apply_apply]
+
+/-- If `g ∈ Γ_J` fixes a point `x` of `Z_IJ`, then its restriction `g|_I ∈ Γ_I` fixes
+`ψ_IJ x`. -/
+theorem act_footprintMap_eq_of_act_eq {I J : Finset A} (h : I ⊆ J) {g : (α : J) → Γ α}
+    {x : kuranishiZeroSet 𝒜.kuranishi I J} (hg : act J g x = x) :
+    act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h x :=
+  (𝒜.footprintMap_act h g x (hg.symm ▸ x.property)).symm.trans
+    (congrArg (𝒜.footprintMap h) (Subtype.ext hg))
+
+/-- If `g x = y`, then `x` is the only point of `Z_IJ` that `g` sends to `y`. -/
+theorem zeroSetAct_preimage_singleton_subset (I : Finset A) {J : Finset A} (g : (α : J) → Γ α)
+    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hxy : 𝒜.zeroSetAct I g x = y) :
+    ⇑(𝒜.zeroSetAct I g).toContinuousMap ⁻¹' {y} ⊆ {x} :=
+  fun _ hz ↦ (𝒜.zeroSetAct I g).injective ((mem_singleton_iff.1 hz).trans hxy.symm)
+
+/-- If `g x = y` in `Z_IJ`, then `ψ_IJ x` is the only point of `X_I` that the restriction `g|_I`
+sends to `ψ_IJ y`. -/
+theorem act_preimage_singleton_footprintMap_subset {I J : Finset A} (h : I ⊆ J)
+    (g : (α : J) → Γ α) {x y : kuranishiZeroSet 𝒜.kuranishi I J}
+    (hxy : 𝒜.zeroSetAct I g x = y) :
+    ⇑(act I (Finset.restrict₂ (π := Γ) h g)).toContinuousMap ⁻¹' {𝒜.footprintMap h y} ⊆
+      {𝒜.footprintMap h x} := fun z hz ↦ by
+  rw [mem_preimage, Homeomorph.coe_toContinuousMap, mem_singleton_iff, ← hxy,
+    𝒜.footprintMap_zeroSetAct] at hz
+  exact (act I (Finset.restrict₂ (π := Γ) h g)).injective hz
+
 /-- The image `U_IJ` of the footprint map `ψ_IJ` is invariant under `Γ_I`. -/
 theorem act_mem_range_footprintMap {I J : Finset A} (h : I ⊆ J) (g : (α : I) → Γ α) {y : T I}
     (hy : y ∈ range (𝒜.footprintMap h)) : act I g y ∈ range (𝒜.footprintMap h) := by
@@ -335,25 +438,28 @@ theorem isOpenQuotientMap_footprintMap {I J : Finset A} (h : I ⊆ J) :
   -- image is open by the quotient axiom.
   set q := rangeFactorization (𝒜.footprintMap h)
   have hq : IsQuotientMap q := 𝒜.isQuotientMap_footprintMap h
-  -- The action of `g ∈ Γ_J` on the invariant zero set `Z_IJ`.
-  let actZ (g : (α : J) → Γ α) (x : kuranishiZeroSet 𝒜.kuranishi I J) :
-      kuranishiZeroSet 𝒜.kuranishi I J :=
-    ⟨act J g x, 𝒜.act_mem_kuranishiZeroSet g x.property⟩
   refine .of_isOpenMap_isQuotientMap (fun U hU ↦ ?_) hq
   have hsat : q ⁻¹' (q '' U) =
-      ⋃ g ∈ {g : (α : J) → Γ α | Finset.restrict₂ (π := Γ) h g = 1}, actZ g ⁻¹' U := by
+      ⋃ g ∈ {g : (α : J) → Γ α | Finset.restrict₂ (π := Γ) h g = 1}, 𝒜.zeroSetAct I g ⁻¹' U := by
     ext x
     simp only [mem_preimage, mem_image, mem_iUnion, mem_ofPred_eq, exists_prop]
     constructor
     · rintro ⟨u, hu, hux⟩
       obtain ⟨g, hg, hgx⟩ :=
         (𝒜.footprintMap_eq_footprintMap_iff h x u).1 (congrArg Subtype.val hux).symm
-      exact ⟨g, hg, by rwa [show actZ g x = u from Subtype.ext hgx]⟩
+      exact ⟨g, hg, by rwa [show 𝒜.zeroSetAct I g x = u from
+        Subtype.ext ((𝒜.coe_zeroSetAct_apply I g x).trans hgx)]⟩
     · rintro ⟨g, hg, hgx⟩
-      exact ⟨_, hgx, Subtype.ext ((𝒜.footprintMap_eq_footprintMap_iff h _ _).2 ⟨g, hg, rfl⟩).symm⟩
+      exact ⟨_, hgx, Subtype.ext ((𝒜.footprintMap_eq_footprintMap_iff h _ _).2 ⟨g, hg,
+        (𝒜.coe_zeroSetAct_apply I g _).symm⟩).symm⟩
   rw [← hq.isOpen_preimage, hsat]
-  exact isOpen_biUnion fun g _ ↦ hU.preimage
-    (((act J g).continuous.comp continuous_subtypeVal).subtype_mk _)
+  exact isOpen_biUnion fun g _ ↦ hU.preimage (𝒜.zeroSetAct I g).continuous
+
+/-- The footprint map `ψ_IJ : Z_IJ → X_I` is an open map: it is an open quotient map onto its
+image `U_IJ`, which is open in `X_I`. -/
+theorem isOpenMap_footprintMap {I J : Finset A} (h : I ⊆ J) : IsOpenMap (𝒜.footprintMap h) :=
+  (𝒜.isOpen_range_footprintMap h).isOpenMap_subtypeVal.comp
+    (𝒜.isOpenQuotientMap_footprintMap h).isOpenMap
 
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the
@@ -417,7 +523,7 @@ theorem isOpen_footprint (I : Finset A) : IsOpen (𝒜.footprint I) := by
   have hopen : IsOpen (rangeFactorization ψ '' W) :=
     ((𝒜.isQuotientMap_footprintMap _).isOpen_preimage).1 (by rwa [hsat])
   have himage : ψ '' W = Subtype.val '' (rangeFactorization ψ '' W) := by
-    simp only [image_image, rangeFactorization_coe]
+    simp only [image_image, subtypeVal_rangeFactorization]
   exact 𝒜.baseHomeomorph.isOpenMap _ (himage ▸
     (𝒜.isOpen_range_footprintMap _).isOpenMap_subtypeVal _ hopen)
 

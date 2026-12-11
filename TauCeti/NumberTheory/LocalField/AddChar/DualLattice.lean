@@ -43,7 +43,8 @@ the multiplication pairing on `K`, the dot product on `Kⁿ` and the trace form 
   `e` of `V` is spanned by `c • f`, for `f` the `B`-dual basis of `e`.
 * `Submodule.isFullLattice_characterAnnihilator`: the annihilator of a lattice is a lattice.
 * `Submodule.characterAnnihilator_characterAnnihilator_flip`: the annihilator of `L^∨` for the
-  transposed pairing is `L`.
+  transposed pairing is `L`; `Submodule.characterAnnihilator_flip_characterAnnihilator` is the
+  same with the roles of `B` and `B.flip` exchanged.
 * `AddChar.characterAnnihilator_leAddSubgroup`: for the multiplication pairing on `K`, the
   annihilator of the fractional ideal `P ^ m` is `P ^ (-ν - m)`.
 
@@ -162,6 +163,16 @@ theorem characterAnnihilator_characterAnnihilator_flip (h0 : {x | ψ x = 1} ∈ 
   rw [characterAnnihilator_eq_dualSubmodule h0 h1 hc,
     characterAnnihilator_eq_dualSubmodule h0 h1 hc, hflip, ← map_smul]
   exact (c⁻¹ • B).dualSubmodule_dualSubmodule_flip (nondegenerate_inv_smul hc hB) L
+
+/-- **Double duality for the transposed pairing.** The annihilator for `B` of the dual lattice
+`L.characterAnnihilator ψ B.flip` of an `𝒪[K]`-lattice `L` for the transposed pairing is `L`, for
+a nondegenerate `B` and a nontrivial `ψ` trivial on a neighbourhood of `0`. -/
+theorem characterAnnihilator_flip_characterAnnihilator (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K))
+    (h1 : ψ ≠ 1) (hB : B.Nondegenerate) (L : Submodule 𝒪[K] V) [L.IsFullLattice K] :
+    (L.characterAnnihilator ψ B.flip).characterAnnihilator ψ B = L := by
+  have hflip : B.flip.flip = B := LinearMap.flip_flip B
+  have h := characterAnnihilator_characterAnnihilator_flip h0 h1 hB.flip L
+  rwa [hflip] at h
 
 end Submodule
 

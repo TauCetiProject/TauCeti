@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Yoneda
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
 # Consequences of the Yoneda lemma
@@ -106,6 +107,14 @@ end TauCeti.CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 
+/-- A presheaf with exactly one element at each object is represented by a terminal object. -/
+noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w)
+    {Y : C} (hY : Limits.IsTerminal Y) [∀ T, Unique (F.obj T)] :
+    F.RepresentableBy Y where
+  homEquiv := Equiv.ofBijective (fun _ ↦ default)
+    ⟨fun _ _ _ ↦ hY.hom_ext _ _, fun x ↦ ⟨hY.from _, Subsingleton.elim _ x⟩⟩
+  homEquiv_comp _ _ := Subsingleton.elim _ _
+
 open Opposite
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
@@ -179,5 +188,23 @@ morphism `A ⟶ c`, to the image of `g` under that morphism. -/
 lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y : Y.obj c) :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
+
+/-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
+theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
+    (g : X ⟶ A) :
+    (coyoneda.map φ.op).app A ((Functor.CorepresentableBy.coyoneda (Opposite.op X)).homEquiv g) =
+      (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
+  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- Compatibility of `uliftCoyoneda.map φ.op` with the canonical corepresentations of
+`uliftCoyoneda`. -/
+theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
+    (g : X ⟶ A) :
+    (uliftCoyoneda.{w}.map φ.op).app A
+        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+          (Functor.CorepresentableBy.coyoneda (Opposite.op X))).homEquiv g) =
+      (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+        (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
+  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
 
 end CategoryTheory.Functor.CorepresentableBy

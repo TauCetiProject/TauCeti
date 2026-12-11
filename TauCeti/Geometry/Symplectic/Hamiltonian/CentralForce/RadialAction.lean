@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic
+public import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Sign.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -42,7 +42,7 @@ whose bounded orbits are all closed. Each turning-point hypothesis is the equati
 
 In both cases the turning-point equations force `2 m (E - U_ℓ(r)) = c (r - r₁) (r₂ - r) / r²`
 (in the variable `r²` for the oscillator), so every quadrature is one of the integrals of
-`TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic`.
+`TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic`.
 
 ## Main declarations
 
@@ -467,14 +467,15 @@ theorem isotropicOscillator_radialAction (hm : 0 < m) (hν : 0 < ν) (h₁ : 0 <
   have h₂ : 0 < r₂ := h₁.trans hlt
   have hint : ∫ r in r₁..r₂, absRadialMomentum m (fun r => m * ν ^ 2 * r ^ 2 / 2) ℓ E r =
       m * ν / 2 * ∫ r in r₁..r₂,
-        (fun u => √((u - r₁ ^ 2) * (r₂ ^ 2 - u)) / u) (r ^ 2) * (2 * r) := by
+        (2 * r) • (fun u => √((u - r₁ ^ 2) * (r₂ ^ 2 - u)) / u) (r ^ 2) := by
     rw [← integral_const_mul]
     refine integral_congr fun r hr => ?_
     rw [uIcc_of_le hlt.le] at hr
     have hr0 : 0 < r := h₁.trans_le hr.1
-    rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, abs_of_pos (mul_pos hm hν)]
+    rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, abs_of_pos (mul_pos hm hν),
+      smul_eq_mul]
     field_simp
-  rw [radialAction_def, hint, intervalIntegral.integral_comp_sq_mul h₁.le h₂.le
+  rw [radialAction_def, hint, intervalIntegral.integral_two_mul_smul_comp_sq h₁.le h₂.le
       (fun u => √((u - r₁ ^ 2) * (r₂ ^ 2 - u)) / u),
     integral_sqrt_mul_sub_mul_sub_div (by positivity)
     (by nlinarith), ← mul_pow, sqrt_sq (by positivity), habs,
@@ -492,14 +493,15 @@ theorem isotropicOscillator_radialPeriod (hm : 0 < m) (hν : 0 < ν) (h₁ : 0 <
   have h₂ : 0 < r₂ := h₁.trans hlt
   have hint : ∫ r in r₁..r₂, m / absRadialMomentum m (fun r => m * ν ^ 2 * r ^ 2 / 2) ℓ E r =
       1 / (2 * ν) * ∫ r in r₁..r₂,
-        (fun u => 1 / √((u - r₁ ^ 2) * (r₂ ^ 2 - u))) (r ^ 2) * (2 * r) := by
+        (2 * r) • (fun u => 1 / √((u - r₁ ^ 2) * (r₂ ^ 2 - u))) (r ^ 2) := by
     rw [← integral_const_mul]
     refine integral_congr fun r hr => ?_
     rw [uIcc_of_le hlt.le] at hr
     have hr0 : 0 < r := h₁.trans_le hr.1
-    rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, abs_of_pos (mul_pos hm hν)]
+    rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, abs_of_pos (mul_pos hm hν),
+      smul_eq_mul]
     field_simp
-  rw [radialPeriod_def, hint, intervalIntegral.integral_comp_sq_mul h₁.le h₂.le
+  rw [radialPeriod_def, hint, intervalIntegral.integral_two_mul_smul_comp_sq h₁.le h₂.le
       (fun u => 1 / √((u - r₁ ^ 2) * (r₂ ^ 2 - u))),
     integral_one_div_sqrt_mul_sub_mul_sub (pow_lt_pow_left₀ hlt h₁.le two_ne_zero)]
   field_simp
@@ -530,14 +532,14 @@ theorem isotropicOscillator_apsidalAngle (h₁ : 0 < r₁)
   have hint : ∫ r in r₁..r₂,
       ℓ / (r ^ 2 * absRadialMomentum m (fun r => m * ν ^ 2 * r ^ 2 / 2) ℓ E r) =
       ℓ / (2 * |m * ν|) * ∫ r in r₁..r₂,
-        (fun u => 1 / (u * √((u - r₁ ^ 2) * (r₂ ^ 2 - u)))) (r ^ 2) * (2 * r) := by
+        (2 * r) • (fun u => 1 / (u * √((u - r₁ ^ 2) * (r₂ ^ 2 - u)))) (r ^ 2) := by
     rw [← integral_const_mul]
     refine integral_congr fun r hr => ?_
     rw [uIcc_of_le hlt.le] at hr
     have hr0 : 0 < r := h₁.trans_le hr.1
-    rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0]
+    rw [isotropicOscillator_absRadialMomentum_eq hE hℓ2 hr0, smul_eq_mul]
     field_simp
-  rw [apsidalAngle_def, hint, intervalIntegral.integral_comp_sq_mul h₁.le h₂.le
+  rw [apsidalAngle_def, hint, intervalIntegral.integral_two_mul_smul_comp_sq h₁.le h₂.le
       (fun u => 1 / (u * √((u - r₁ ^ 2) * (r₂ ^ 2 - u)))),
     integral_one_div_mul_sqrt_mul_sub_mul_sub
     (by positivity) (pow_lt_pow_left₀ hlt h₁.le two_ne_zero), ← mul_pow, sqrt_sq (by positivity)]

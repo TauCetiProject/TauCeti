@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 /-!

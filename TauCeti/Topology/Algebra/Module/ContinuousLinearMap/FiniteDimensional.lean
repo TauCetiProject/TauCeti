@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!
@@ -15,8 +14,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 A continuous linear map on a finite-dimensional topological vector space is invertible once it is
 invertible as a linear map. Neither a norm nor completeness of the scalars is needed. Hence the
 spectrum of such a map over the scalar field `𝕜` is the spectrum of its underlying linear map,
-which is the finite set of its eigenvalues, and it is invertible exactly when its determinant is
-nonzero. Consequently its spectrum over any field `S` of scalars
+which is the finite set of its eigenvalues. Consequently its spectrum over any field `S` of scalars
 acting compatibly, for instance over `ℝ` for a map on a complex space, is finite.
 
 Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
@@ -29,8 +27,6 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap_of_finiteDimensional` and
   `ContinuousLinearMap.spectrum_eq_of_finiteDimensional`: the corresponding equivalence and the
   equality of the spectra of `T` and of its underlying linear map.
-* `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: such a map is invertible if and only if its
-  determinant is nonzero.
 * `ContinuousLinearMap.finite_spectrum`: a continuous linear map has finite spectrum, also over
   subfields of the scalars such as `ℝ ⊆ ℂ`.
 * `ContinuousLinearMap.isUnit_smul_one_sub`: `c • 1 - T` is invertible when `T` has no
@@ -60,16 +56,6 @@ only if it is invertible as a linear map. -/
 theorem isUnit_iff_isUnit_toLinearMap_of_finiteDimensional {u : V →L[𝕜] V} :
     IsUnit u ↔ IsUnit (u : Module.End 𝕜 V) :=
   ⟨IsUnit.map toLinearMapRingHom, isUnit_of_isUnit_toLinearMap_of_finiteDimensional⟩
-
-/-- On a finite-dimensional topological vector space, a continuous linear map is invertible if and
-only if its determinant is nonzero. -/
-theorem isInvertible_iff_det_ne_zero {u : V →L[𝕜] V} : u.IsInvertible ↔ u.det ≠ 0 := by
-  refine ⟨?_, fun hu ↦ ?_⟩
-  · rintro ⟨e, rfl⟩
-    exact (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
-  · have : IsUnit u := isUnit_of_isUnit_toLinearMap_of_finiteDimensional
-      ((LinearMap.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hu))
-    exact ⟨ContinuousLinearEquiv.unitsEquiv 𝕜 V this.unit, rfl⟩
 
 /-- On a finite-dimensional topological vector space, the spectrum of a continuous linear map is
 the spectrum of its underlying linear map. -/

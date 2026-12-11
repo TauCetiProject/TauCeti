@@ -136,6 +136,10 @@ theorem energy_neg (u : V) : P.energy (-u) = P.energy u := by
 theorem continuous_energy : Continuous P.energy :=
   continuous_re.comp (P.form.continuous.clm_apply continuous_id)
 
+/-- The inclusion `j` maps a nonzero vector to a vector of positive norm. -/
+theorem norm_inclusion_pos {u : V} (hu : u ≠ 0) : 0 < ‖P.inclusion u‖ :=
+  norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hu)
+
 /-! ### Constrained spheres -/
 
 /-- The constrained sphere `S_W = {u | j u ∈ W, ‖j u‖ = 1}` of a submodule `W` of `H`: the

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.FieldExtension
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Iso
 public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Category
 
@@ -23,6 +24,9 @@ prestable curve over `K`, the markings are the values of its sections at the poi
   prestable curve over a separably closed field, with its markings.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.dualGraphIsoOfIso`: the isomorphism of dual
   graphs induced by an isomorphism of pointed prestable curves.
+* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.dualGraphPullbackIso`: the isomorphism of the
+  dual graphs of a pointed prestable curve over an algebraically closed field and of its extension
+  of scalars to a separably closed field.
 
 ## Main results
 
@@ -39,6 +43,9 @@ In the namespace `TauCeti.AlgebraicGeometry.PointedPrestableFamily`:
   to its image under the map of total spaces.
 * `dualGraphIsoOfIso_refl`, `dualGraphIsoOfIso_symm` and `dualGraphIsoOfIso_trans`: the
   construction is compatible with identities, inverses and composites.
+* `dualGraphPullbackIso_vertexEquiv_coe` and `dualGraphPullbackIso_edgeEquiv_apply`: under
+  extension of scalars, components correspond by preimage under the induced map of blowups and
+  nodes by image.
 -/
 
 public section
@@ -136,6 +143,46 @@ theorem dualGraphIsoOfIso_trans [IsSepClosed K] {P Q R : PointedPrestableFamily 
     (Over.w (toOver.map e.hom)) _ _ e.hom.hom_markingPoint
     ((Over.forget _).mapIso (toOver.mapIso e')) (Over.w (toOver.map e'.hom)) _
     e'.hom.hom_markingPoint
+
+section FieldExtension
+
+variable [IsAlgClosed K] (L : Type u) [Field L] [Algebra K L] [IsSepClosed L]
+
+/-- **The marked dual graph is invariant under extension of an algebraically closed field.** The
+base change of a pointed prestable curve over an algebraically closed field `K` to a separably
+closed field `L` has the same marked dual graph: components correspond by preimage under the
+induced map of blowups, nodes by image, and the markings by image. -/
+def dualGraphPullbackIso :
+    (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).dualGraph.Iso P.dualGraph :=
+  (P.isPullback_pullback_scalarMap L).dualGraphIsoOfMarking _ _ fun i ↦
+    P.pullback_fst_markingPoint L i
+
+/-- The vertex map of `dualGraphPullbackIso` identifies components of the blowups by preimage
+under the induced map of blowups. -/
+@[simp]
+theorem dualGraphPullbackIso_vertexEquiv_coe
+    (w : (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).dualGraph.Vertex) :
+    ((P.total.singularLocus K).blowupMapOfEq
+        (Scheme.singularLocus_eq_comap_of_isPullback (P.isPullback_pullback_scalarMap L))) ⁻¹'
+      (P.total.dualGraphVertexEquiv P.markingPoint
+        ((P.dualGraphPullbackIso L).vertexEquiv w)).val =
+        ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total.dualGraphVertexEquiv
+          (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).markingPoint w).val :=
+  (P.isPullback_pullback_scalarMap L).dualGraphIsoOfMarking_vertexEquiv_coe _ _ _ w
+
+/-- The edge map of `dualGraphPullbackIso` sends a node to its image under the first projection
+of the base change. -/
+@[simp]
+theorem dualGraphPullbackIso_edgeEquiv_apply
+    (y : (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).dualGraph.Edge) :
+    (P.total.dualGraphEdgeEquiv P.markingPoint ((P.dualGraphPullbackIso L).edgeEquiv y) :
+        P.total) =
+      Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+        ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total.dualGraphEdgeEquiv
+          (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).markingPoint y).val :=
+  (P.isPullback_pullback_scalarMap L).dualGraphIsoOfMarking_edgeEquiv_apply _ _ _ y
+
+end FieldExtension
 
 end PointedPrestableFamily
 

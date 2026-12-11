@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormOperator
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenspace
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Isometry
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.H2
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Resolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
@@ -384,7 +385,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **The Laplacian on smooth functions.** For a smooth metric, the value of every smooth function
 `u` lies in the domain of `Δ⁺`, and `Δ⁺ u = -Δu`, where `Δ = div grad` is the Laplace–Beltrami

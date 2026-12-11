@@ -14,7 +14,7 @@ import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 # Testing exactness of finite projective cochains using regular coefficients
 
 Vanishing of `Ext^j(M, R)` implies vanishing of `Ext^j(M, P)` for every finitely generated
-projective `P` (`TauCeti.subsingleton_ext_of_subsingleton_ext_regular`). Hence a nonnegative
+projective `P` (`TauCeti.subsingleton_ext_of_subsingleton_ext_generator`). Hence a nonnegative
 cochain complex of finitely generated projectives is exact through degree `n` if `Ext^j(H^i, R)`
 vanishes whenever `j ≤ i ≤ n`.
 In the dominant-dimension argument the complex is the regular dual of a projective resolution,
@@ -46,6 +46,6 @@ theorem exactAt_of_subsingleton_ext_homology_regular {R : Type u} [Ring R]
   intro i hi j hj
   have := hfinite j (hj.trans hi)
   have := hproj j (hj.trans hi)
-  exact TauCeti.subsingleton_ext_of_subsingleton_ext_regular (h i hi (i - j) (Nat.sub_le ..))
+  exact TauCeti.subsingleton_ext_of_subsingleton_ext_generator (h i hi (i - j) (Nat.sub_le ..))
 
 end CochainComplex

@@ -24,9 +24,11 @@ The proof uses Hahn–Banach to extend each functional to bounded continuous
 functions with the same bound, then takes the continuous image of a weak-star
 compact dual ball. Extensions are not canonical and no extension is chosen as
 part of the current's data. Closed support constraints and a uniform boundary mass
-bound give closed subsets of this compact set. No support confinement is needed for test-evaluation
-compactness: mass may escape to infinity in a weak limit. Neither sequential
-compactness nor preservation of integer multiplicities is asserted here.
+bound give closed subsets of this compact set. In particular, a family of closed currents of
+bounded mass has weak cluster points, and they are closed currents of the same mass bound
+(`Distribution.exists_mapClusterPt_of_mass_le_of_comp_extDerivCLM_eq_zero`). No support
+confinement is needed for test-evaluation compactness: mass may escape to infinity in a weak
+limit. Neither sequential compactness nor preservation of integer multiplicities is asserted here.
 
 ## References
 
@@ -51,7 +53,7 @@ the original functional is required; the extension need not be unique. -/
 theorem mass_le_iff_exists_extension {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) ℝ]
     [LinearMapClass 𝓕 ℝ 𝓓^{n}(Ω, F) ℝ] (T : 𝓕) (C : ℝ≥0) :
     mass T ≤ C ↔ ∃ L : StrongDual ℝ (E →ᵇ F),
-      ‖L‖ ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, F), L (φ : E →ᵇ F) = T φ := by
+      ‖L‖ ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, F), L φ.toBoundedContinuousFunction = T φ := by
   constructor
   · intro hT
     let j : 𝓓^{n}(Ω, F) →ₗ[ℝ] (E →ᵇ F) :=
@@ -61,7 +63,7 @@ theorem mass_le_iff_exists_extension {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F
     let f' := (LinearMap.ofClass T).compLeftInverse j
     obtain ⟨L, hL, hnorm⟩ := exists_extension_norm_eq (LinearMap.range j) f'
     refine ⟨L, hnorm.trans_le (LinearMap.opNorm_compLeftInverse_le C.property hbound), fun φ => ?_⟩
-    calc L (φ : E →ᵇ F) = L (j φ) :=
+    calc L φ.toBoundedContinuousFunction = L (j φ) :=
            congrArg L (TestFunction.toBoundedContinuousFunctionCLM_apply ℝ φ).symm
          _ = f' ⟨j φ, LinearMap.mem_range_self j φ⟩ :=
            hL ⟨j φ, LinearMap.mem_range_self j φ⟩
@@ -70,8 +72,9 @@ theorem mass_le_iff_exists_extension {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F
   · rintro ⟨L, hL, heq⟩
     refine mass_le_iff.2 fun φ hφ => ?_
     rw [← heq φ]
-    have hb : ‖(φ : E →ᵇ F)‖ ≤ 1 := (BoundedContinuousFunction.norm_le (by norm_num)).2 hφ
-    have h := (L.le_opNorm (φ : E →ᵇ F)).trans
+    have hb : ‖φ.toBoundedContinuousFunction‖ ≤ 1 := (BoundedContinuousFunction.norm_le (by
+        norm_num)).2 hφ
+    have h := (L.le_opNorm φ.toBoundedContinuousFunction).trans
       ((mul_le_mul_of_nonneg_left hb (norm_nonneg L)).trans (by simpa using hL))
     simpa only [ofReal_norm, ENNReal.ofReal_coe_nnreal] using ENNReal.ofReal_le_ofReal h
 
@@ -82,8 +85,9 @@ theorem isCompact_image_coe_mass_le (C : ℝ≥0) :
     IsCompact ((fun T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ => (T : 𝓓^{n}(Ω, F) → ℝ)) ''
       {T | mass T ≤ C}) := by
   let r : WeakDual ℝ (E →ᵇ F) → (𝓓^{n}(Ω, F) → ℝ) :=
-    fun L φ => L (φ : E →ᵇ F)
-  have hr : Continuous r := continuous_pi fun φ => WeakDual.eval_continuous (φ : E →ᵇ F)
+    fun L φ => L φ.toBoundedContinuousFunction
+  have hr : Continuous r := continuous_pi fun φ =>
+    WeakDual.continuous_eval continuous_id φ.toBoundedContinuousFunction
   convert (WeakDual.isCompact_closedBall (0 : StrongDual ℝ (E →ᵇ F)) C).image hr using 1
   ext t
   constructor
@@ -137,5 +141,47 @@ theorem isCompact_image_coe_mass_le_comp_extDerivCLM_le_dsupport_subset
   rw [← Set.image_inter_preimage] at hcompact
   simpa only [preimage_ofPred_eq, inter_ofPred_eq_sep, mem_ofPred_eq, coe_comp,
     ← and_assoc, and_right_comm] using hcompact
+
+/-- **Weak compactness of mass-bounded closed currents.** The evaluation functions of the real
+`(k + 1)`-currents of mass at most `C` that vanish on exact test forms form a compact set in the
+product topology. -/
+theorem isCompact_image_coe_mass_le_comp_extDerivCLM_eq_zero (k : ℕ) (C : ℝ≥0) :
+    IsCompact ((fun T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ =>
+      (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) → ℝ)) ''
+      {T | mass T ≤ C ∧ T ∘L TestFunction.extDerivCLM = 0}) := by
+  convert isCompact_image_coe_mass_le_comp_extDerivCLM_le_dsupport_subset (Ω := Ω) (F := F) k C 0
+    isClosed_univ using 2
+  ext T
+  -- A current has boundary mass zero exactly when it vanishes on exact test forms.
+  simp only [mem_ofPred_eq, ENNReal.coe_zero, nonpos_iff_eq_zero, mass_eq_zero_iff,
+    subset_univ, and_true, ContinuousLinearMap.ext_iff, funext_iff, zero_apply, Pi.zero_apply]
+
+/-- **Closed weak limits of mass-bounded closed currents.** A weak cluster point, for convergence
+on each test form, of real `(k + 1)`-currents that are eventually closed and of mass at most `C` is
+a closed current of mass at most `C`. -/
+theorem exists_mass_le_comp_extDerivCLM_eq_zero_of_mapClusterPt {k : ℕ} {ι : Type*}
+    {f : Filter ι} {T : ι → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} {C : ℝ≥0}
+    (hT : ∀ᶠ i in f, mass (T i) ≤ C)
+    (hdT : ∀ᶠ i in f, T i ∘L TestFunction.extDerivCLM = 0)
+    {S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) → ℝ} (hS : MapClusterPt S f fun i ↦ ⇑(T i)) :
+    ∃ T₀ : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ, ⇑T₀ = S ∧ mass T₀ ≤ C ∧
+      T₀ ∘L TestFunction.extDerivCLM = 0 := by
+  obtain ⟨T₀, ⟨hT₀, hdT₀⟩, rfl⟩ :=
+    (isCompact_image_coe_mass_le_comp_extDerivCLM_eq_zero k C).isClosed.mem_of_mapClusterPt hS
+      (hT.and hdT |>.mono fun i hi ↦ ⟨T i, hi, rfl⟩)
+  exact ⟨T₀, rfl, hT₀, hdT₀⟩
+
+/-- **Weak limits of mass-bounded closed currents.** A family of real `(k + 1)`-currents that are
+eventually closed and of mass at most `C`, along a nontrivial filter, has a weak cluster point, for
+convergence on each test form, which is a closed current of mass at most `C`. -/
+theorem exists_mapClusterPt_of_mass_le_of_comp_extDerivCLM_eq_zero {k : ℕ} {ι : Type*}
+    {f : Filter ι} [f.NeBot] {T : ι → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} {C : ℝ≥0}
+    (hT : ∀ᶠ i in f, mass (T i) ≤ C) (hdT : ∀ᶠ i in f, T i ∘L TestFunction.extDerivCLM = 0) :
+    ∃ T₀ : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ, mass T₀ ≤ C ∧
+      T₀ ∘L TestFunction.extDerivCLM = 0 ∧ MapClusterPt (⇑T₀) f fun i ↦ ⇑(T i) := by
+  obtain ⟨_, ⟨T₀, ⟨hT₀, hdT₀⟩, rfl⟩, h⟩ :=
+    (isCompact_image_coe_mass_le_comp_extDerivCLM_eq_zero k C).exists_mapClusterPt (f := f)
+      (Filter.tendsto_principal.2 (hT.and hdT |>.mono fun i hi ↦ ⟨T i, hi, rfl⟩))
+  exact ⟨T₀, hT₀, hdT₀, h⟩
 
 end Distribution

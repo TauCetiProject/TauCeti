@@ -21,10 +21,13 @@ An integer matrix `A : Matrix ι ι ℤ` acts on the unit torus `UnitAddTorus ι
 continuous additive map `TauCeti.toralEndomorphism A = Matrix.smulVecHom A UnitAddCircle`, the map
 induced by the linear map `A : ℝ^ι → ℝ^ι` (`TauCeti.toralEndomorphism_coe_pi`, and
 `TauCeti.toralEndomorphism_iterate_coe_pi` for its iterates). It is functorial in
-the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`).
+the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`), so its iterates are
+the toral endomorphisms of the powers of the matrix (`TauCeti.iterate_toralEndomorphism`).
 
 When `det A ≠ 0` the map is surjective (`TauCeti.toralEndomorphism_surjective`, from
-`Matrix.smulVecHom_addCircle_surjective`), since every `t : ℝ^ι` is `A (A⁻¹ t)` over `ℝ`. A
+`Matrix.smulVecHom_addCircle_surjective`), since every `t : ℝ^ι` is `A (A⁻¹ t)` over `ℝ`, and its
+kernel has `|det A|` points (`TauCeti.natCard_ker_toralEndomorphism`); it is infinite exactly when
+`det A = 0` (`TauCeti.finite_ker_toralEndomorphism_iff`). A
 continuous surjective additive homomorphism of compact groups carries a Haar measure to the Haar
 measure of the same total mass (Mathlib's `AddMonoidHom.measurePreserving`), so the toral
 endomorphism preserves the volume (`TauCeti.measurePreserving_toralEndomorphism`). When
@@ -96,7 +99,7 @@ theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : �
       fun k ↦ ((((A.map ((↑) : ℤ → ℝ)).toLin' ^ n) t k : ℝ) : UnitAddCircle) := by
   have hsemi : Function.Semiconj (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle))
       (A.map ((↑) : ℤ → ℝ)).toLin' (toralEndomorphism A) := fun t ↦ by
-    rw [toLin'_apply, toralEndomorphism_coe_pi]
+    rw [toLin'_apply', mulVecLin_apply, toralEndomorphism_coe_pi]
   rw [← hsemi.iterate_right n t, FunLike.coe_pow_eq_iterate]
 
 /-- The identity matrix induces the identity of the torus. -/
@@ -104,10 +107,28 @@ theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : �
 theorem toralEndomorphism_one : toralEndomorphism (1 : Matrix ι ι ℤ) = .id _ :=
   Matrix.smulVecHom_one _
 
+/-- The iterates of the toral endomorphism of `A` are the toral endomorphisms of the powers of
+`A`. -/
+theorem iterate_toralEndomorphism (A : Matrix ι ι ℤ) (n : ℕ) :
+    (⇑(toralEndomorphism A))^[n] = ⇑(toralEndomorphism (A ^ n)) :=
+  A.iterate_smulVecHom UnitAddCircle n
+
 /-- A toral endomorphism of nonzero determinant is surjective. -/
 theorem toralEndomorphism_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
     Function.Surjective (toralEndomorphism A) :=
   Matrix.smulVecHom_addCircle_surjective (1 : ℝ) hA
+
+/-- The kernel of the toral endomorphism of `A` has `Nat.card` equal to `|det A|`: when
+`det A ≠ 0` it has exactly `|det A|` points, and otherwise it is infinite and both sides are
+`0`. -/
+theorem natCard_ker_toralEndomorphism (A : Matrix ι ι ℤ) :
+    Nat.card (toralEndomorphism A : UnitAddTorus ι →+ UnitAddTorus ι).ker = A.det.natAbs :=
+  A.natCard_ker_smulVecHom (1 : ℝ) one_ne_zero
+
+/-- The kernel of the toral endomorphism of `A` is finite exactly when `det A ≠ 0`. -/
+theorem finite_ker_toralEndomorphism_iff (A : Matrix ι ι ℤ) :
+    Finite (toralEndomorphism A : UnitAddTorus ι →+ UnitAddTorus ι).ker ↔ A.det ≠ 0 :=
+  A.finite_ker_smulVecHom_iff (p := (1 : ℝ))
 
 /-- **Toral endomorphisms preserve volume.** For an integer matrix of nonzero determinant, the
 toral endomorphism preserves the volume (Haar probability) of the torus. -/
@@ -144,6 +165,11 @@ theorem coe_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit A.det) :
 theorem coe_toralAutomorphism_symm (A : Matrix ι ι ℤ) (hA : IsUnit A.det) :
     ⇑(toralAutomorphism A hA).symm = toralEndomorphism A⁻¹ :=
   (rfl)
+
+/-- A toral endomorphism of determinant `±1` is injective. -/
+theorem toralEndomorphism_injective {A : Matrix ι ι ℤ} (hA : IsUnit A.det) :
+    Function.Injective (toralEndomorphism A) :=
+  (toralAutomorphism A hA).injective
 
 /-- A toral automorphism preserves the volume of the torus. -/
 theorem measurePreserving_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit A.det) :

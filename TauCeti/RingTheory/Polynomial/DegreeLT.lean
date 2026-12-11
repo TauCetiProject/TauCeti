@@ -38,10 +38,28 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   land.
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
+* `Polynomial.divByMonic_divByMonic`: dividing by a monic `p` and then by `q` is dividing by
+  `p * q`.
+* `Polynomial.Monic.divByMonic_pow_eq_zero_of_div_lt`: `f /ₘ g ^ k = 0` once
+  `f.natDegree / g.natDegree < k`, for `g` monic of positive degree.
+* `LinearMap.forall_mem_degreeLT_map_eq_zero_iff`: vanishing on `R[X]_n` is vanishing on the
+  powers `X ^ i` for `i < n`.
 * `Polynomial.map_mem_degreeLT`: a change of coefficients preserves membership in `R[X]_n`.
+* `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
+  `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
+  evaluation rules of Mathlib's `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT`.
+* `Polynomial.coe_taylorLinearEquiv_apply`: Mathlib's `Polynomial.taylorLinearEquiv r n` is
+  `Polynomial.taylor r` on `R[X]_n`.
+* `Polynomial.map_degreeLTEquiv_symm`: a change of coefficients commutes with
+  `(Polynomial.degreeLTEquiv R n).symm`.
+* `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
+  degree `< m`.
+* `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`; over a finite
+  semiring `R[X]_n` is a `Finite` type.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
 * `Polynomial.finite_setOf_monic_natDegree_eq`, `Polynomial.ncard_setOf_monic_natDegree_eq`:
-  over a finite coefficient ring there are finitely many monic polynomials of degree `d`, and over
+  over a finite coefficient ring there are finitely many monic polynomials of degree `d` (also as a
+  `Finite` instance on the subtype), and over
   a nontrivial one there are `#R ^ d` of them, since `Polynomial.monicEquivDegreeLT` matches them
   with `R[X]_d`.
 * `Polynomial.Monic.sub_mem_degreeLT`: the difference of two monic polynomials of the same degree
@@ -86,10 +104,76 @@ theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
 
+/-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
+on the powers `X ^ i` with `i < n`. -/
+theorem _root_.LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    {M : Type*} [AddCommMonoid M] [Module R M] (f : R[X] →ₗ[R] M) {n : ℕ} :
+    (∀ P ∈ degreeLT R n, f P = 0) ↔ ∀ i < n, f (X ^ i) = 0 := by
+  classical
+  simp only [← LinearMap.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
+  rw [degreeLT_eq_span_X_pow, Submodule.span_le]
+  simp [Set.subset_def]
+
 /-- A change of coefficients preserves the degree bound. -/
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}
     (hf : f ∈ degreeLT R n) : f.map φ ∈ degreeLT S n :=
   mem_degreeLT.2 (degree_map_le.trans_lt (mem_degreeLT.1 hf))
+
+/-! Mathlib builds `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT` as anonymous
+structure instances and states no `apply` or `symm_apply` lemma for either. The next four lemmas
+supply these component lemmas once, so that proofs rewrite with named equations instead of
+unfolding the two definitions. -/
+
+/-- `Polynomial.degreeLTEquiv` reads off coefficients. -/
+@[simp]
+theorem degreeLTEquiv_apply {n : ℕ} (p : degreeLT R n) (i : Fin n) :
+    degreeLTEquiv R n p i = (p : R[X]).coeff (i : ℕ) :=
+  rfl
+
+/-- The inverse of `Polynomial.degreeLTEquiv` assembles a polynomial from its coefficients. -/
+@[simp]
+theorem coe_degreeLTEquiv_symm_apply {n : ℕ} (c : Fin n → R) :
+    ((degreeLTEquiv R n).symm c : R[X]) = ∑ i : Fin n, monomial (i : ℕ) (c i) :=
+  rfl
+
+/-- `Polynomial.monicEquivDegreeLT` removes the leading term. -/
+@[simp]
+theorem coe_monicEquivDegreeLT_apply [Nontrivial R] {n : ℕ}
+    (p : {p : R[X] // p.Monic ∧ p.natDegree = n}) :
+    ((monicEquivDegreeLT n p : degreeLT R n) : R[X]) = (p : R[X]).eraseLead :=
+  rfl
+
+/-- The inverse of `Polynomial.monicEquivDegreeLT` restores the leading term `X ^ n`. -/
+@[simp]
+theorem coe_monicEquivDegreeLT_symm_apply [Nontrivial R] {n : ℕ} (p : degreeLT R n) :
+    (((monicEquivDegreeLT n).symm p : {p : R[X] // p.Monic ∧ p.natDegree = n}) : R[X]) =
+      X ^ n + (p : R[X]) :=
+  rfl
+
+/-- A change of coefficients `φ` commutes with assembling a polynomial of degree `< n` from its
+coefficients. -/
+theorem map_degreeLTEquiv_symm {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} (c : Fin n → R) :
+    ((degreeLTEquiv R n).symm c : R[X]).map φ = ((degreeLTEquiv S n).symm (φ ∘ c) : S[X]) := by
+  simp [Polynomial.map_sum]
+
+/-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. For
+`k > m` the second factor lies in `R[X]_0 = 0`. -/
+theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDegree ≤ k)
+    (hs : s ∈ degreeLT R (m - k)) : g * s ∈ degreeLT R m := by
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simp
+  rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs0] at hs
+  obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_lt hs
+  rw [show m = k + s.natDegree + l + 1 by omega, mem_degreeLT_succ_iff_natDegree_le]
+  exact natDegree_mul_le.trans (by omega)
+
+/-- There are `#R ^ n` polynomials of degree `< n` over `R`, one for each coefficient tuple. -/
+theorem natCard_degreeLT (n : ℕ) : Nat.card (degreeLT R n) = Nat.card R ^ n := by
+  rw [Nat.card_congr (degreeLTEquiv R n).toEquiv, Nat.card_fun, Nat.card_fin]
+
+/-- Over a finite semiring there are finitely many polynomials of degree `< n`. -/
+instance [Finite R] {n : ℕ} : Finite (degreeLT R n) :=
+  .of_equiv _ (degreeLTEquiv R n).toEquiv.symm
 
 /-- The polynomials of degree `< n` form a free module of rank `n`. -/
 @[simp]
@@ -103,8 +187,11 @@ polynomial is determined by its lower coefficients. -/
 theorem finite_setOf_monic_natDegree_eq [Finite R] (d : ℕ) :
     {g : R[X] | g.Monic ∧ g.natDegree = d}.Finite := by
   nontriviality R
-  have : Finite (degreeLT R d) := .of_equiv _ (degreeLTEquiv R d).toEquiv.symm
   exact Set.finite_coe_iff.mp (.of_equiv _ (monicEquivDegreeLT d).symm)
+
+/-- `Polynomial.finite_setOf_monic_natDegree_eq` as a `Finite` instance on the subtype. -/
+instance [Finite R] (d : ℕ) : Finite {g : R[X] // g.Monic ∧ g.natDegree = d} :=
+  (finite_setOf_monic_natDegree_eq R d).to_subtype
 
 /-- Over a nontrivial semiring `R` there are `#R ^ d` monic polynomials of degree `d`, one for each
 choice of the `d` lower coefficients. For infinite `R` (and `d ≥ 1`) both sides are `0`. -/
@@ -168,7 +255,14 @@ theorem divByMonic_mem_degreeLT (hq : q ∈ degreeLT R (g.natDegree + n)) :
 
 end Ring
 
-variable {R : Type*} [CommRing R] {g q : R[X]} {n : ℕ}
+variable {R : Type*} [CommRing R] {g : R[X]}
+
+/-- Mathlib's `Polynomial.taylorLinearEquiv r n` is `Polynomial.taylor r` on `R[X]_n`. Mathlib's
+generated simp lemma `Polynomial.taylorLinearEquiv_apply_coe` states this only through
+`LinearMap.submoduleMap` and has the same left-hand side, so this rewrite lemma is not `simp`. -/
+theorem coe_taylorLinearEquiv_apply (r : R) (p : R[X]_n) :
+    (taylorLinearEquiv r n p : R[X]) = taylor r p :=
+  (rfl)
 
 @[simp]
 theorem Monic.modByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
@@ -186,6 +280,34 @@ theorem Monic.divByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
   refine (div_modByMonic_unique _ _ hg ⟨?_, degree_modByMonic_lt u hg⟩).1
   conv_rhs => rw [← modByMonic_add_div u g]
   ring
+
+/-- Dividing by a monic `p` and then by `q` is dividing by `p * q`. -/
+theorem divByMonic_divByMonic {p : R[X]} (hp : p.Monic) (q f : R[X]) :
+    f /ₘ p /ₘ q = f /ₘ (p * q) := by
+  nontriviality R
+  -- If `q` is not monic, neither is `p * q`, and both sides are `0`.
+  rcases (em q.Monic).symm with hq | hq
+  · rw [divByMonic_eq_of_not_monic _ hq,
+      divByMonic_eq_of_not_monic _ fun hpq ↦ hq (hp.of_mul_monic_left hpq)]
+  have hdeg : f %ₘ p + p * (f /ₘ p %ₘ q) ∈ degreeLT R (p * q).natDegree := by
+    rw [hp.natDegree_mul hq]
+    refine add_mem (degreeLT_mono (by omega) (modByMonic_mem_degreeLT hp f))
+      (mul_mem_degreeLT_of_natDegree_le le_rfl ?_)
+    rw [Nat.add_sub_cancel_left]
+    exact modByMonic_mem_degreeLT hq _
+  refine (div_modByMonic_unique _ _ (hp.mul hq) ⟨?_,
+    (mem_degreeLT_natDegree_iff (hp.mul hq).ne_zero).1 hdeg⟩).1.symm
+  conv_rhs => rw [← modByMonic_add_div f p, ← modByMonic_add_div (f /ₘ p) q]
+  ring
+
+/-- For `g` monic of positive degree, the quotient of `f` by `g ^ k` is `0` once
+`f.natDegree / g.natDegree < k`. -/
+theorem Monic.divByMonic_pow_eq_zero_of_div_lt (hg : g.Monic) (hm : 0 < g.natDegree) {f : R[X]}
+    {k : ℕ} (hk : f.natDegree / g.natDegree < k) : f /ₘ g ^ k = 0 := by
+  nontriviality R
+  refine (divByMonic_eq_zero_iff (hg.pow k)).2 (degree_lt_degree ?_)
+  rw [hg.natDegree_pow]
+  exact (Nat.div_lt_iff_lt_mul hm).1 hk
 
 /-- **Bézout and division solve `g * b + h * a = c`.** If `u * g + v * h = 1` with `g` monic
 and `a` of degree `< g.natDegree`, then `g * b + h * a = c` holds exactly when `a` is the

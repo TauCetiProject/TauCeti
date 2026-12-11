@@ -218,7 +218,7 @@ theorem exists_isPushout_sphereHeight (v : sphere (0 : E) 1) :
       exact ⟨Or.inl rfl, sphereHeight_self x⟩
   obtain ⟨ε, hε, hε1, α, χ, j, hpush, hemb, hlev, -, hj⟩ :=
     (isMorse_sphereHeight (n := n) v).exists_isPushout_sublevel_handle (c := 1) one_pos
-      (isClosed_Icc.preimage (contMDiff_sphereHeight (n := n) (m := 0) v).continuous).isCompact
+      (isClosed_Icc.preimage (continuous_sphereHeight v)).isCompact
       hlevel (manifoldMorseIndex_sphereHeight_self v) (l := 0) (by simp)
   refine ⟨ε, hε, hε1, α, χ, j, hpush, hemb,
     Subset.antisymm (range_subset_iff.2 hlev) fun x hx ↦ ?_⟩

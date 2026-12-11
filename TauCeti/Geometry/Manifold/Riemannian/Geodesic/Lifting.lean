@@ -49,9 +49,7 @@ private theorem contDiffOn_lift_riemannianExp {p : M} {R : ℝ}
     {l : ℝ → TangentSpace I p} (hl : ContinuousOn l (Icc a b))
     (hp : EqOn (riemannianExp I M p ∘ l) c (Icc a b))
     (hm : MapsTo l (Icc a b) (Metric.ball 0 R)) : ContDiffOn ℝ 1 l (Icc a b) := by
-  apply contMDiffOn_iff_contDiffOn.mp
-  intro t ht
-  exact ((hc.congr hp) t ht).of_comp_isLocalDiffeomorph (hlocal ⟨l t, hm ht⟩) (hl t ht)
+  exact contMDiffOn_iff_contDiffOn.mp ((hlocal.comp_contMDiffOn_iff hm hl).1 (hc.congr hp))
 
 /-- A `C¹` curve of length at most `r < R` starting at `p` has a `C¹` lift from zero through
 the exponential map if its differential is injective on the tangent ball of radius `R`.

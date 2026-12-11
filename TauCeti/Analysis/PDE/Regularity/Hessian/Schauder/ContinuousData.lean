@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
-import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
@@ -74,7 +74,7 @@ noncomputable section
 namespace TauCeti.PDE
 
 open InnerProductSpace MeasureTheory Metric Set Filter Topology TopologicalSpace
-open scoped Laplacian Gradient Distributions
+open scoped Laplacian Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -398,9 +398,7 @@ theorem not_contDiffAt_quadraticSqrtNegLog {e : Fin 2 → E} (he : Orthonormal �
     refine isBigO_norm_rpow_add_one_of_fderiv_of_apply_eq_zero zero_le_one
       ((hφ.eventually (by simp)).mono fun s hs ↦ hs.differentiableAt (by simp)) ?_
       (by simp [hφ_eq])
-    have hf0 : fderiv ℝ φ 0 = 0 := by
-      rw [← toSpanSingleton_deriv, hd0]
-      simp
+    have hf0 : fderiv ℝ φ 0 = 0 := fderiv_eq_zero_iff_deriv_eq_zero.2 hd0
     simpa [hf0] using ((hφ.fderiv_right (m := 1) (by norm_num)).differentiableAt
       (by norm_num)).isBigO_sub.norm_right
   obtain ⟨K, hK⟩ := hO.bound
@@ -504,37 +502,16 @@ homogeneous of degree `2`, `Δuₜ = h (4 ‖x‖² F''(s) + (2n + 8) F'(s))` wi
 private theorem laplacian_approx {e : Fin 2 → E} (he : Orthonormal ℝ e) {t : ℝ} {x : E}
     (hs0 : 0 < ‖x‖ ^ 2 + t) (hs1 : ‖x‖ ^ 2 + t < 1) :
     Δ (approx e t) x = approxLaplacian e t x := by
-  set q : E → ℝ := fun y ↦ ‖y‖ ^ 2 + t with hq_def
-  have hnsq : ContDiff ℝ 2 (fun y : E ↦ ‖y‖ ^ 2) := contDiff_norm_sq ℝ
-  have hq : ContDiffAt ℝ 2 q x := (hnsq.add contDiff_const).contDiffAt
-  have hFq : ContDiffAt ℝ 2 F (q x) := contDiffAt_F hs0 hs1
-  have hqd : HasFDerivAt q ((2 : ℝ) • innerSL ℝ x) x := by
-    have := (hasStrictFDerivAt_norm_sq x).hasFDerivAt.add_const t
-    rwa [ofNat_smul_eq_nsmul ℝ 2]
-  have hGd : HasFDerivAt (F ∘ q) (F' (q x) • (2 : ℝ) • innerSL ℝ x) x :=
-    (hasDerivAt_F hs0 hs1).comp_hasFDerivAt x hqd
-  -- `ContDiffAt.laplacian_add` is stated for a `Pi` sum `f₁ + f₂`, which `q` unfolds to.
-  have hΔq : Δ q x = 2 * Module.finrank ℝ E := by
-    rw [hq_def, show (fun y : E ↦ ‖y‖ ^ 2 + t) = (fun y : E ↦ ‖y‖ ^ 2) + fun _ ↦ t from rfl,
-      hnsq.contDiffAt.laplacian_add contDiff_const.contDiffAt]
-    simp
-  have hgq : ‖∇ q x‖ = 2 * ‖x‖ := by
-    rw [TauCeti.norm_gradient_eq_norm_fderiv, hqd.fderiv, norm_smul, innerSL_apply_norm]
-    norm_num
-  -- The radial factor, by the chain rule through `q`.
-  have hΔG : Δ (F ∘ q) x = F'' (q x) * (4 * ‖x‖ ^ 2) + F' (q x) * (2 * Module.finrank ℝ E) := by
-    rw [hFq.laplacian_comp hq, hgq, hΔq, deriv_deriv_F hs0 hs1, deriv_F hs0 hs1]
-    ring
-  -- The cross term, by Euler's identity `⟪∇h, x⟫ = 2 h`.
-  have hinner : ⟪∇ (quad e) x, ∇ (F ∘ q) x⟫_ℝ = 4 * F' (q x) * quad e x := by
-    rw [real_inner_comm, inner_gradient_left, hGd.fderiv]
-    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
-    rw [real_inner_comm, inner_gradient_left, fderiv_quad_self]
-    ring
-  have := (contDiff_quad e).contDiffAt.laplacian_fun_mul (hFq.comp x hq)
-  simp only [Function.comp_def] at this hΔG hinner
-  unfold approx
-  rw [this, hΔG, hinner, laplacian_quad he, approxLaplacian]
+  -- The radial factor is `ρ (‖y‖²)` with `ρ (r) = F (r + t)`.
+  set ρ : ℝ → ℝ := fun r ↦ F (r + t)
+  have hρ : ContDiffAt ℝ 2 ρ (‖x‖ ^ 2) :=
+    ContDiffAt.comp (g := F) (f := fun r : ℝ ↦ r + t) (‖x‖ ^ 2) (contDiffAt_F hs0 hs1)
+      (contDiffAt_id.add contDiffAt_const)
+  have hρ' : deriv ρ = fun r ↦ deriv F (r + t) := funext fun r ↦ deriv_comp_add_const F t r
+  have happrox : approx e t = fun y ↦ quad e y * ρ (‖y‖ ^ 2) := rfl
+  rw [happrox, (contDiff_quad e).contDiffAt.laplacian_mul_comp_norm_sq hρ, fderiv_quad_self,
+    laplacian_quad he, hρ', deriv_comp_add_const, deriv_deriv_F hs0 hs1]
+  simp only [deriv_F hs0 hs1, approxLaplacian]
   ring
 
 /-- **The Laplacian of `u`** on the punctured unit ball is

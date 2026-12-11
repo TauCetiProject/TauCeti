@@ -67,7 +67,10 @@ In particular the time form of the unit-period circle is `dθ / 2π`. Since the 
   inclusion.
 * `TauCeti.circleAngularForm_apply`: evaluation of `dθ` via the ambient derivative in `ℂ`.
 * `TauCeti.circleAngularClosedForm`: `dθ` as a smooth closed form.
+* `TauCeti.mextDeriv_circleAngularForm`: `dθ` is closed.
 * `TauCeti.pathIntegral_circleAngularForm_circleExp`: `∫_{exp (· i)} dθ = b − a` over `a..b`.
+* `TauCeti.pathIntegral_circleAngularForm_circleExp_two_pi_mul`: `∫_{exp (2π i ·)} dθ = 2π`
+  over `[0, 1]`.
 * `TauCeti.circleAngularClosedForm_notMem_exactForms`: `dθ` is not exact.
 * `TauCeti.deRhamCohomology.mk_circleAngularClosedForm_ne_zero`: `[dθ] ≠ 0` in `H¹_dR(S¹)`.
 * `TauCeti.circleOrientation`, `TauCeti.circleOrientation_def`: the orientation of the circle on
@@ -161,6 +164,12 @@ theorem coe_circleAngularClosedForm :
       circleAngularForm :=
   (rfl)
 
+/-- The angular form on the circle is closed. -/
+@[simp]
+theorem mextDeriv_circleAngularForm : mextDeriv circleAngularForm = 0 := by
+  simpa only [coe_circleAngularClosedForm] using
+    (mem_closedForms (𝓡 1) _).mp circleAngularClosedForm.property
+
 /-- The angular form takes the value `1` on the velocity of the standard parametrization
 `t ↦ exp (t i)` of the circle. -/
 theorem circleAngularForm_apply_curveVelocity_circleExp (t : ℝ) :
@@ -196,6 +205,15 @@ theorem pathIntegral_circleAngularForm_circleExp (a b : ℝ) :
   rw [pathIntegral_def]
   simp only [circleAngularForm_apply_curveVelocity_circleExp]
   rw [intervalIntegral.integral_const, smul_eq_mul, mul_one]
+
+/-- Along the rescaled standard loop `t ↦ exp (2π i t)` over `[0, 1]`, the angular form
+integrates to `2π`. -/
+theorem pathIntegral_circleAngularForm_circleExp_two_pi_mul :
+    pathIntegral circleAngularForm (fun t : ℝ ↦ Circle.exp (2 * Real.pi * t)) 0 1 =
+      2 * Real.pi := by
+  have h := pathIntegral_comp_mul_add (isSmoothForm_circleAngularForm.of_le (by norm_num))
+    (contMDiff_circleExp (m := 1)) (2 * Real.pi) 0 0 1
+  simpa [pathIntegral_circleAngularForm_circleExp] using h
 
 /-- The angular form vanishes nowhere on the circle. -/
 theorem circleAngularForm_ne_zero (z : Circle) : circleAngularForm z ≠ 0 := by
@@ -457,11 +475,11 @@ theorem mpullback_mul_circleAngularForm_apply {f g : M → Circle} {x : M}
   have huf : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ (f y : ℂ)) x := (hcoe (f x)).comp x hf
   have hug : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ (g y : ℂ)) x := (hcoe (g x)).comp x hg
   ext v
-  rw [mpullback_circleAngularForm_apply_eq_im_mlogDeriv hfg, ContinuousAlternatingMap.add_apply,
+  rw [mpullback_circleAngularForm_apply_eq_im_mlogDeriv hfg, _root_.add_apply,
     mpullback_circleAngularForm_apply_eq_im_mlogDeriv hf,
     mpullback_circleAngularForm_apply_eq_im_mlogDeriv hg]
   have hmul := mlogDeriv_mul huf hug (Circle.coe_ne_zero (f x)) (Circle.coe_ne_zero (g x))
-  simpa only [Pi.mul_def, Circle.coe_mul, ContinuousAlternatingMap.add_apply,
+  simpa only [Pi.mul_def, Circle.coe_mul, _root_.add_apply,
     Complex.add_im] using congrArg (fun η ↦ (η v).im) hmul
 
 /-- For differentiable maps `f, g : M → Circle`, `(f * g)^* dθ = f^* dθ + g^* dθ`. -/
@@ -696,7 +714,7 @@ theorem mpullback_toCircle_circleAngularForm :
   funext t
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [mpullback_apply, ((hasFDerivAt_id t).const_mul c).hasMFDerivAt.mfderiv, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction_id_apply,
+    _root_.smul_apply, mextDeriv_ofFunction_id_apply,
     mextDeriv_ofFunction_id_apply]
   -- Tangent vectors of `ℝ` are real numbers, on which `c • id` acts by multiplication by `c`.
   rfl
@@ -722,7 +740,7 @@ theorem isOrientationPreservingAt_toCircle (x : AddCircle p) :
   rw [orientation_eq_orientationAt_circleOrientation_iff, ← funext hb, ← mpullback_apply,
     coe_diffeomorphCircle, mpullback_toCircle_circleAngularForm]
   -- The time form takes the value `1` on the basis vector `1`.
-  simp only [Pi.smul_apply, ContinuousAlternatingMap.smul_apply, timeForm_apply]
+  simp only [Pi.smul_apply, _root_.smul_apply, timeForm_apply]
   exact mul_pos (div_pos Real.two_pi_pos (Fact.out : 0 < p))
     (one_pos.trans_eq (Module.Basis.singleton_apply (Fin 1) ℝ 0).symm)
 

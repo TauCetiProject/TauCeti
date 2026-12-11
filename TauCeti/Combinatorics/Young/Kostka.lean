@@ -10,6 +10,8 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.SemistandardTableau
+import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Combinatorics.Young.Diagram
 
 /-!
 # Kostka numbers
@@ -36,8 +38,6 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
 
 * `SemistandardYoungTableau.content`: the content (or weight) of a semistandard Young
   tableau, `content T i` being the number of cells filled with `i`.
-* `TauCeti.BoundedSSYT`: the semistandard Young tableaux of a given shape whose entries lie below
-  a given bound, that is, those written in a finite alphabet.
 * `TauCeti.diagramKostkaNumber`: the number of semistandard Young tableaux of a given shape and
   content.
 * `TauCeti.kostkaNumber`: the Kostka number of two partitions of the same natural number, the
@@ -45,16 +45,18 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
 
 ## Main results
 
+* `SemistandardYoungTableau.content_le_rowLen_zero`: each letter occurs at most `μ.rowLen 0` times
+  in a semistandard tableau of shape `μ`.
 * `SemistandardYoungTableau.sum_content_le_sum_take_rowLens`: the partial sums of the
   content of a tableau of shape `μ` are bounded by those of the row lengths of `μ`.
+* `SemistandardYoungTableau.sum_content_sub_le_sum_take_rowLens`: for a tableau with entries
+  smaller than `N`, the multiplicities of the `k` largest letters `N - 1, …, N - k` also sum to at
+  most the first `k` row lengths of `μ`.
 * `SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen`: a tableau of shape `μ`
   and content `μ.rowLen` is the highest-weight tableau.
 * `SemistandardYoungTableau.finite_content_eq`: the tableaux of a fixed shape and content
   are finite, so the Kostka number counts them faithfully.
-* `TauCeti.finite_boundedSSYT`: likewise the tableaux of a fixed shape written in a finite alphabet,
-  `TauCeti.BoundedSSYT`, are finite.
 * `TauCeti.BoundedSSYT.content_eq_zero`: a tableau in a finite alphabet uses no other letter.
-* `TauCeti.BoundedSSYT.isEmpty_of_lt_colLen`: a shape taller than its alphabet admits no tableau.
 * `TauCeti.kostkaNumber_self`: `K_{μ μ} = 1`.
 * `TauCeti.kostkaNumber_eq_zero_of_not_dominates`: `K_{μ ν} = 0` unless `μ` dominates `ν`.
 
@@ -80,6 +82,26 @@ theorem content_apply (T : _root_.SemistandardYoungTableau μ) (i : ℕ) :
     content T i = (μ.cells.filter fun c => T c.1 c.2 = i).card := by
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
+
+/-- Each letter occurs at most `μ.rowLen 0` times in a semistandard tableau of shape `μ` (at most
+once in each column). -/
+theorem content_le_rowLen_zero (T : _root_.SemistandardYoungTableau μ) (i : ℕ) :
+    content T i ≤ μ.rowLen 0 := by
+  rw [content_apply, ← Finset.card_range (μ.rowLen 0)]
+  refine Finset.card_le_card_of_injOn Prod.snd ?_ ?_
+  · rintro ⟨r, c⟩ hc
+    rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc
+    exact Finset.mem_coe.mpr (Finset.mem_range.mpr
+      (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl hc.left))
+  · rintro ⟨r₁, c₁⟩ hc₁ ⟨r₂, c₂⟩ hc₂ hcol
+    dsimp only at hcol; subst hcol
+    rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc₁ hc₂
+    refine Prod.ext (by_contra fun hne ↦ ?_) rfl
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hc := T.col_strict hlt hc₂.left
+      rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
+    · have hc := T.col_strict hgt hc₁.left
+      rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
 
 /-- The support of the content of a tableau is the set of entries it uses. -/
 @[simp]
@@ -127,6 +149,56 @@ theorem sum_content_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
     ∑ i ∈ Finset.range k, content T i ≤ (μ.rowLens.take k).sum := by
   rw [sum_content_eq_card_filter, YoungDiagram.sum_take_rowLens_eq_card_filter_fst]
   exact Finset.card_le_card (filter_entry_lt_subset_filter_fst_lt T k)
+
+/-- In a semistandard tableau of shape `μ` with entries smaller than `N`, the cells carrying an
+entry at least `N - k` are at most as many as the cells in the first `k` rows. -/
+theorem card_filter_sub_le_entry_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
+    {N : ℕ} (hN : ∀ c ∈ μ.cells, T c.1 c.2 < N) (k : ℕ) :
+    (μ.cells.filter fun c => N - k ≤ T c.1 c.2).card ≤ (μ.rowLens.take k).sum := by
+  -- the entries strictly increase down a column and stay below `N`, so a cell carrying an entry
+  -- at least `N - k` has fewer than `k` cells below it in its column; reflecting each column of
+  -- `μ` upside down sends these cells injectively into the first `k` rows
+  rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst]
+  refine Finset.card_le_card_of_injOn (fun c => (μ.colLen c.2 - 1 - c.1, c.2)) ?_ ?_
+  · intro c hc
+    simp only [Finset.coe_filter, YoungDiagram.mem_cells, Set.mem_ofPred_eq] at hc ⊢
+    obtain ⟨hc, hk⟩ := hc
+    have hlt : c.1 < μ.colLen c.2 := YoungDiagram.mem_iff_lt_colLen.mp hc
+    have hlast : (μ.colLen c.2 - 1, c.2) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr (by omega)
+    -- the entry at the bottom of the column is below `N` and exceeds `T c` by the height of `c`
+    have h₁ := T.entry_add_sub_le_entry (i := c.1) (by omega) hlast
+    have h₂ := hN _ ((YoungDiagram.mem_cells _).mpr hlast)
+    exact ⟨YoungDiagram.mem_iff_lt_colLen.mpr (by omega), by simp only at h₂; omega⟩
+  · intro c hc c' hc' h
+    simp only [Finset.coe_filter, YoungDiagram.mem_cells, Set.mem_ofPred_eq] at hc hc'
+    have hlt := YoungDiagram.mem_iff_lt_colLen.mp hc.1
+    have hlt' := YoungDiagram.mem_iff_lt_colLen.mp hc'.1
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+    rw [h₂] at h₁ hlt
+    exact Prod.ext (by omega) h₂
+
+/-- **Lowest-weight dominance bound for the content of a tableau**: in a semistandard tableau of
+shape `μ` with entries smaller than `N`, the multiplicities of the `k` largest letters
+`N - 1, …, N - k` sum to at most the first `k` row lengths of `μ`. -/
+theorem sum_content_sub_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
+    {N : ℕ} (hN : ∀ c ∈ μ.cells, T c.1 c.2 < N) {k : ℕ} (hk : k ≤ N) :
+    ∑ i ∈ Finset.range k, content T (N - 1 - i) ≤ (μ.rowLens.take k).sum := by
+  refine le_of_eq_of_le ?_ (card_filter_sub_le_entry_le_sum_take_rowLens T hN k)
+  -- the letters `N - k, …, N - 1` count the cells outside those with an entry below `N - k`
+  have hsplit := Finset.sum_range_add (fun i => content T i) (N - k) k
+  rw [Nat.sub_add_cancel hk, sum_content_eq_card hN, sum_content_eq_card_filter,
+    ← Finset.sum_range_reflect] at hsplit
+  have hrefl : ∑ i ∈ Finset.range k, content T (N - k + (k - 1 - i)) =
+      ∑ i ∈ Finset.range k, content T (N - 1 - i) :=
+    Finset.sum_congr rfl fun i hi => by
+      have := Finset.mem_range.mp hi
+      congr 1
+      omega
+  have hcard := Finset.card_filter_add_card_filter_not (s := μ.cells)
+    (fun c => T c.1 c.2 < N - k)
+  simp only [not_lt] at hcard
+  rw [hrefl, YoungDiagram.card] at hsplit
+  omega
 
 /-- The highest-weight tableau, whose `i`-th row consists of `i`s, has content the row lengths of
 its shape. -/
@@ -190,21 +262,9 @@ namespace TauCeti
 
 open YoungDiagram (ofPartition)
 
-/-- The semistandard Young tableaux of shape `μ` written in the alphabet `{0, …, n - 1}`, that
-is, those all of whose entries are smaller than `n`.  Mathlib's `SemistandardYoungTableau μ`
-allows arbitrary natural-number entries and is infinite for a nonempty `μ`, so bounding the
-alphabet is what makes the tableaux of a fixed shape finitely many. -/
-abbrev BoundedSSYT (n : ℕ) (μ : YoungDiagram) : Type :=
-  {T : _root_.SemistandardYoungTableau μ // ∀ i c : ℕ, (i, c) ∈ μ → T i c < n}
-
 namespace BoundedSSYT
 
 variable {n : ℕ} {μ : YoungDiagram}
-
-/-- The entries of a tableau written in the alphabet `{0, …, n - 1}` all use letters of that
-alphabet. -/
-theorem entry_lt (T : BoundedSSYT n μ) {i c : ℕ} (h : (i, c) ∈ μ) : T.val i c < n :=
-  T.property i c h
 
 /-- A tableau written in the alphabet `{0, …, n - 1}` uses no letter outside that alphabet. -/
 theorem content_eq_zero (T : BoundedSSYT n μ) {i : ℕ} (hi : n ≤ i) :
@@ -214,37 +274,7 @@ theorem content_eq_zero (T : BoundedSSYT n μ) {i : ℕ} (hi : n ≤ i) :
   have := entry_lt T ((YoungDiagram.mem_cells _).mp hc)
   omega
 
-/-- **A shape taller than its alphabet admits no tableau**: entries increase strictly down a
-column, so a column of more than `n` cells cannot be filled from an `n`-letter alphabet. -/
-theorem isEmpty_of_lt_colLen (h : n < μ.colLen 0) : IsEmpty (BoundedSSYT n μ) := by
-  refine ⟨fun T => absurd (entry_lt T (YoungDiagram.mem_iff_lt_colLen.mpr h)) (not_lt.mpr ?_)⟩
-  exact SemistandardYoungTableau.le_entry T.val (YoungDiagram.mem_iff_lt_colLen.mpr h)
-
-/-- The empty shape has a unique tableau, the empty one. -/
-instance (n : ℕ) : Unique (BoundedSSYT n (⊥ : YoungDiagram)) where
-  default := ⟨_root_.SemistandardYoungTableau.highestWeight ⊥, fun _ _ hic => absurd hic (by simp)⟩
-  uniq T := Subtype.ext <| _root_.SemistandardYoungTableau.ext fun _ _ => by
-    rw [T.val.zeros (by simp), _root_.SemistandardYoungTableau.highestWeight_apply,
-      ite_eq_right (by simp)]
-
 end BoundedSSYT
-
-/-- **Bounded semistandard tableaux of a fixed shape are finitely many**: such a tableau is
-determined by its restriction to the finitely many cells of `μ`, where it takes one of `n` values.
-Mathlib's `SemistandardYoungTableau μ` allows unbounded entries and is infinite for a nonempty
-`μ`, so the bound is what makes the count finite.  No relation between `n` and the number of rows
-of `μ` is needed: for a shape taller than `n` the type is empty, columns being strict. -/
-instance finite_boundedSSYT (n : ℕ) (μ : YoungDiagram) : Finite (BoundedSSYT n μ) := by
-  refine Finite.of_injective (β := μ.cells → Fin n)
-    (fun T x => ⟨T.val x.val.1 x.val.2, T.property _ _ ((YoungDiagram.mem_cells _).mp x.property)⟩)
-        ?_
-  rintro ⟨T, hT⟩ ⟨T', hT'⟩ h
-  refine Subtype.ext (_root_.SemistandardYoungTableau.ext fun i c => ?_)
-  by_cases hc : (i, c) ∈ μ
-  · exact congrArg Fin.val (congrFun h ⟨(i, c), (YoungDiagram.mem_cells _).mpr hc⟩)
-  · rw [T.zeros hc, T'.zeros hc]
-
-noncomputable instance (n : ℕ) (μ : YoungDiagram) : Fintype (BoundedSSYT n μ) := .ofFinite _
 
 /-- The **Kostka number** `K_{μ w}` of a shape and a weight function: the number of semistandard
 Young tableaux of shape `μ` whose content is `w`. -/

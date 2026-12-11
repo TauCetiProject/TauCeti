@@ -50,6 +50,8 @@ coefficients (`TopCat.singularKroneckerEquiv`), and `Hₙ(N; ℤ)` is freely gen
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap`: for
   a class `v` on chains with coefficients in `ℤ`, the pairing with `f_*[N]` is `⟨f^* v, [N]⟩`
   with `[N]` read in `Hₙ(N; ℤ)`.
+* `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap`: changing the
+  values of `c` along `g : M ⟶ M'` applies `g` to the pairing, `⟨g_* c, f_*[N]⟩ = g ⟨c, f_*[N]⟩`.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_eq_of_homotopic`: homotopic maps give the
   same pairing.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_neg`: reversing the orientation negates the
@@ -140,6 +142,26 @@ theorem evalFundamentalClass_id_singularCohomologyMap (f : C(N, X))
       o.evalFundamentalClass hn M f c := by
   simpa using (o.evalFundamentalClass_comp hn M f (ContinuousMap.id N) c).symm
 
+/-- **Naturality of the pairing for the image of a relative class**,
+`⟨f^* [c], [N]⟩ = ⟨[c], f_*[N]⟩` for the image `[c] ∈ Hⁿ(X; M)` of `c ∈ Hⁿ(X, A; M)`: the case of
+`TauCeti.HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap` stated through
+`TopPair.singularCohomologyπ`, so that it can be rewritten with. -/
+theorem evalFundamentalClass_id_singularCohomologyMap_singularCohomologyπ {A : Set X}
+    (f : C(N, X))
+    (c : (TopPair.ofSubset (X := TopCat.of X) A).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n) :
+    o.evalFundamentalClass hn M (ContinuousMap.id N)
+        (TopCat.singularCohomologyMap (TopCat.ofHom f) n
+          ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n c)) =
+      o.evalFundamentalClass hn M f
+        ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n c) :=
+  -- Term mode: the image of `c` lies in the cohomology of the ambient space of `(X, A)`, which
+  -- is `TopCat.of X` only after unfolding, so the general lemma cannot be rewritten with here;
+  -- stated through `TopPair.singularCohomologyπ`, this one can.
+  o.evalFundamentalClass_id_singularCohomologyMap hn M f _
+
 /-- **The pairing for classes on chains with coefficients in `ℤ`.** For a class `v ∈ Hⁿ(X; M)`
 built on singular chains with coefficients in `ℤ` rather than `ULift ℤ`, evaluating `v` on
 `f_*[N]` after changing the chain coefficients along `ULift ℤ ≅ ℤ` is the Kronecker pairing
@@ -169,6 +191,20 @@ theorem evalFundamentalClass_singularCohomologyChainCoefficientMap (f : C(N, X))
     (o.mapFundamentalClass_def hn f)).symm
   exact (congrArg (fun g ↦ (g ≫ (TopCat.of X).singularKronecker ℤ n v).hom
     (o.fundamentalClass hn)) (homologyMap_comp_uliftIntHomologyIso_hom (TopCat.ofHom f) n)).symm
+
+variable {M} in
+/-- **Changing the values of the pairing**, `⟨g_* c, f_*[N]⟩ = g ⟨c, f_*[N]⟩`: for a morphism
+`g : M ⟶ M'` of value modules, evaluating on `f_*[N]` the class `c` with values changed along `g`
+is applying `g` to the evaluation of `c`. -/
+theorem evalFundamentalClass_singularCohomologyValueMap {M' : ModuleCat.{0} ℤ} (g : M ⟶ M')
+    (f : C(N, X))
+    (c : (TopCat.of X).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n) :
+    o.evalFundamentalClass hn M' f ((TopCat.of X).singularCohomologyValueMap ℤ g n c) =
+      g.hom (o.evalFundamentalClass hn M f c) := by
+  rw [evalFundamentalClass_apply, evalFundamentalClass_apply,
+    TopCat.singularKronecker_coefficient_naturality]
+  -- Both sides apply the composite of the Kronecker map of `c` with `g` to `f_*[N]`.
+  rfl
 
 /-- **Homotopy invariance of the pairing**: homotopic maps give the same evaluation. -/
 theorem evalFundamentalClass_eq_of_homotopic {f g : C(N, X)} (h : f.Homotopic g) :

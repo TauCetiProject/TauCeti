@@ -33,8 +33,8 @@ the same charts as those of `V` and `V'`:
   (`TauCeti.FiniteBundleAtlas.tangentHom`), which needs no hypothesis because the preferred
   trivialization of the tangent bundle has the chart source as its base set.
 
-Joint atlases of two bundles exist on every compact Hausdorff manifold modelled on a locally
-compact space (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
+Joint atlases of two bundles exist on every compact Hausdorff manifold
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
 
 ## Main definitions
 
@@ -186,6 +186,11 @@ end HomImage
 
 variable (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
 
+/-- The chart images of `A`, as an atlas of `V₂`, lie in those of the hom atlas. -/
+theorem image_ofBaseSet_subset_image_hom (i : Fin A.n) :
+    ((A.ofBaseSet h).image i : Set E) ⊆ (A.hom (𝕜 := 𝕜) h).image i :=
+  SetLike.coe_subset_coe.2 ((image_ofBaseSet i).trans (image_hom i).symm).le
+
 /-- A section of the hom bundle read in a chart of `A.hom h` is its value at the corresponding
 point of `M` expressed in the preferred trivializations of `V₁` and `V₂` at the centre of the
 chart (`hom_trivializationAt_apply`). -/
@@ -311,6 +316,14 @@ theorem chart_tangentHom (i : Fin A.n) : A.tangentHom.chart i = A.chart i :=
 @[simp]
 theorem image_tangentHom (i : Fin A.n) : A.tangentHom.image i = A.image i :=
   (image_hom (A := A.tangent) i).trans (image_ofBaseSet i)
+
+/-- The image of chart `i` is read from the base set of the trivialization of `V`-valued
+one-forms. -/
+theorem image_subset_target_inter_preimage_baseSet_tangentHom (i : Fin A.n) :
+    (A.image i : Set E) ⊆
+      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
+  simpa only [image_tangentHom, chart_tangentHom] using
+    A.tangentHom.image_subset_target_inter_preimage_baseSet i
 
 /-- The chart overlaps of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]

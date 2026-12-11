@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.LocalProperties.Fiber.Homology
 
+import TauCeti.Algebra.Module.Projective.Schanuel
+
 /-!
 # Homology of a complex of modules vanishing on every fibre
 
@@ -20,22 +22,30 @@ Then, with no reducedness or Noetherian hypothesis on `R`:
 * for every `R`-algebra `S`, the homology of `S ⊗_R K` in degree `j` vanishes
   (`HomologicalComplex.subsingleton_homology_extendScalars_of_forall_subsingleton`); in
   particular so does `H_j(K)` (`HomologicalComplex.subsingleton_homology_of_forall_subsingleton`);
+* the cokernels of the differentials into and out of degree `j` are projective
+  (`HomologicalComplex.projective_quotient_range_of_forall_subsingleton`,
+  `HomologicalComplex.projective_quotient_range_right_of_forall_subsingleton`);
 * the homology in the previous degree `i` commutes with every base change when `K.X j` is flat:
-  `S ⊗_R H_i(K) ≅ H_i(S ⊗_R K)`
-  (`HomologicalComplex.nonempty_linearEquiv_tensor_homology_prev_of_forall_subsingleton`); if
+  the canonical comparison `S ⊗_R H_i(K) → H_i(S ⊗_R K)` is bijective
+  (`HomologicalComplex.homologyBaseChange_bijective_prev_of_forall_subsingleton`); if
   moreover `K.X i` is flat and the differential into degree `i` is zero, `H_i(K)` is flat
   (`HomologicalComplex.flat_homology_prev_of_forall_subsingleton`).
+
+If fibre homology vanishes in the two degrees adjacent to `j` and the nearby terms satisfy
+the stated finiteness and projectivity hypotheses, `H_j(K)` is finite projective
+(`HomologicalComplex.finite_projective_homology_of_adjacent_subsingleton`).
 
 This is the vanishing case of the theorem on cohomology and base change, for complexes in
 `ModuleCat R` whose base change is taken with `ModuleCat.extendScalars`, as for the finite
 projective complex computing the cohomology of every base change of a flat family of coherent
 sheaves (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`). It is
 `LinearMap.subsingleton_homology_baseChange_of_forall_subsingleton_fiber_homology` and
-`LinearMap.projective_quotient_range_of_forall_subsingleton_fiber_homology` after identifying
-homology with kernels modulo images (`HomologicalComplex.nonempty_linearEquiv_homology`,
-`HomologicalComplex.nonempty_linearEquiv_homology_extendScalars`); the statements in the previous
+`LinearMap.projective_quotient_range_of_forall_subsingleton_fiber_homology` and
+`LinearMap.projective_quotient_range_right_of_forall_subsingleton_fiber_homology` after identifying
+homology with kernels modulo images (`HomologicalComplex.homologyLinearEquiv`,
+`HomologicalComplex.homologyExtendScalarsLinearEquiv`); the statements in the previous
 degree then follow from
-`HomologicalComplex.nonempty_linearEquiv_tensor_homology_prev_of_flat_quotient` and
+`HomologicalComplex.homologyBaseChange_bijective_of_flat_quotient` and
 `HomologicalComplex.flat_homology_prev_of_flat_quotient`.
 
 ## References
@@ -68,7 +78,7 @@ include hi hk h
 private lemma subsingleton_fiber_homology_of_forall_subsingleton (I : Ideal R) [I.IsMaximal] :
     Subsingleton ((LinearMap.ker ((K.d j k).hom.baseChange I.ResidueField)).map
       (LinearMap.range ((K.d i j).hom.baseChange I.ResidueField)).mkQ) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology_extendScalars I.ResidueField hi hk
+  let e := K.homologyExtendScalarsLinearEquiv I.ResidueField hi hk
   have := h I
   exact e.symm.toEquiv.subsingleton
 
@@ -81,7 +91,7 @@ theorem subsingleton_homology_extendScalars_of_forall_subsingleton [Module.Finit
     [Algebra R S] :
     Subsingleton ((((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj
       K).homology j) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology_extendScalars S hi hk
+  let e := K.homologyExtendScalarsLinearEquiv S hi hk
   have := LinearMap.subsingleton_homology_baseChange_of_forall_subsingleton_fiber_homology
     (K.subsingleton_fiber_homology_of_forall_subsingleton hi hk h) K.hom_d_comp_hom_d S
   exact e.toEquiv.subsingleton
@@ -91,23 +101,37 @@ and the homology of the fibres `κ(m) ⊗_R K` in degree `j` vanishes at every m
 then the homology of `K` in degree `j` vanishes. -/
 theorem subsingleton_homology_of_forall_subsingleton [Module.Finite R (K.X j)]
     [Module.Projective R (K.X k)] : Subsingleton (K.homology j) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi hk
+  let e := K.homologyLinearEquiv hi hk
   have := LinearMap.subsingleton_homology_of_forall_subsingleton_fiber_homology
     (K.subsingleton_fiber_homology_of_forall_subsingleton hi hk h) K.hom_d_comp_hom_d
   exact e.toEquiv.subsingleton
 
+/-- If the term in degree `j` is finite, the term in degree `k` is projective, and
+homology in degree `j` vanishes at all maximal fibres, the incoming cokernel is projective. -/
+theorem projective_quotient_range_of_forall_subsingleton [Module.Finite R (K.X j)]
+    [Module.Projective R (K.X k)] :
+    Module.Projective R (K.X j ⧸ LinearMap.range (K.d i j).hom) :=
+  LinearMap.projective_quotient_range_of_forall_subsingleton_fiber_homology
+    (K.subsingleton_fiber_homology_of_forall_subsingleton hi hk h) K.hom_d_comp_hom_d
+
+/-- If the term in degree `j` is finite, the term in degree `k` is projective, and
+homology in degree `j` vanishes at all maximal fibres, the outgoing cokernel is projective. -/
+theorem projective_quotient_range_right_of_forall_subsingleton [Module.Finite R (K.X j)]
+    [Module.Projective R (K.X k)] :
+    Module.Projective R (K.X k ⧸ LinearMap.range (K.d j k).hom) :=
+  LinearMap.projective_quotient_range_right_of_forall_subsingleton_fiber_homology
+    (K.subsingleton_fiber_homology_of_forall_subsingleton hi hk h) K.hom_d_comp_hom_d
+
 /-- **Fibre vanishing: the previous homology commutes with base change.** If `K.X j` is finite and
 flat and `K.X k` projective, and the homology of the fibres `κ(m) ⊗_R K` in degree `j`
-vanishes at every maximal ideal `m`, then for every `R`-algebra `S` the homology of `S ⊗_R K` in the
-degree `i` before `j` is `S ⊗_R H_i(K)`. No finiteness is needed in degree `i` or below. -/
-theorem nonempty_linearEquiv_tensor_homology_prev_of_forall_subsingleton {i' : ι}
+vanishes at every maximal ideal `m`, then for every `R`-algebra `S` the canonical comparison
+in the degree `i` before `j` is bijective. No finiteness is needed in degree `i` or below. -/
+theorem homologyBaseChange_bijective_prev_of_forall_subsingleton {i' : ι}
     (hi' : c.prev i = i') (hij : c.next i = j) [Module.Finite R (K.X j)] [Module.Flat R (K.X j)]
     [Module.Projective R (K.X k)] (S : Type u) [CommRing S] [Algebra R S] :
-    Nonempty (S ⊗[R] K.homology i ≃ₗ[S]
-      (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K).homology i) := by
-  have := LinearMap.projective_quotient_range_of_forall_subsingleton_fiber_homology
-    (K.subsingleton_fiber_homology_of_forall_subsingleton hi hk h) K.hom_d_comp_hom_d
-  exact K.nonempty_linearEquiv_tensor_homology_prev_of_flat_quotient hi' hij S
+    Function.Bijective (K.homologyBaseChange hi' hij S) := by
+  have := K.projective_quotient_range_of_forall_subsingleton hi hk h
+  exact K.homologyBaseChange_bijective_of_flat_quotient hi' hij S
 
 /-- **Fibre vanishing: the previous homology is flat when it is a kernel.** If `K.X j` is finite
 and `K.X k` projective, the homology of the fibres `κ(m) ⊗_R K` in degree `j` vanishes at
@@ -117,8 +141,50 @@ theorem flat_homology_prev_of_forall_subsingleton {i' : ι} (hi' : c.prev i = i'
     (hij : c.next i = j) (hd : K.d i' i = 0) [Module.Flat R (K.X i)] [Module.Finite R (K.X j)]
     [Module.Flat R (K.X j)] [Module.Projective R (K.X k)] :
     Module.Flat R (K.homology i) := by
-  have := LinearMap.projective_quotient_range_of_forall_subsingleton_fiber_homology
-    (K.subsingleton_fiber_homology_of_forall_subsingleton hi hk h) K.hom_d_comp_hom_d
+  have := K.projective_quotient_range_of_forall_subsingleton hi hk h
   exact K.flat_homology_prev_of_flat_quotient hi' hij hd
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
+  (K : HomologicalComplex (ModuleCat.{u} R) c)
+
+/-- The degree-`j` homology is finite projective when homology vanishes at all maximal fibres
+in degrees `i` and `k` immediately before and after `j`. The terms in degrees `i, j, k` are
+finite, and those in degrees `j, k, k'` are projective. -/
+theorem finite_projective_homology_of_adjacent_subsingleton {i j k k' : ι}
+    (hij : c.next i = j) (hi : c.prev j = i)
+    (hk : c.next j = k) (hjk : c.prev k = j) (hk' : c.next k = k')
+    [Module.Finite R (K.X i)] [Module.Finite R (K.X j)] [Module.Finite R (K.X k)]
+    [Module.Projective R (K.X j)] [Module.Projective R (K.X k)] [Module.Projective R (K.X k')]
+    (hl : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
+      ((((ModuleCat.extendScalars (algebraMap R I.ResidueField)).mapHomologicalComplex c).obj
+        K).homology i))
+    (hr : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
+      ((((ModuleCat.extendScalars (algebraMap R I.ResidueField)).mapHomologicalComplex c).obj
+        K).homology k)) :
+    Module.Finite R (K.homology j) ∧ Module.Projective R (K.homology j) := by
+  let f := (K.d i j).hom
+  let g := (K.d j k).hom
+  have hfg : g ∘ₗ f = 0 := K.hom_d_comp_hom_d
+  have : Module.Projective R (K.X j ⧸ LinearMap.range f) :=
+    K.projective_quotient_range_right_of_forall_subsingleton rfl hij hl
+  have : Module.Projective R (K.X k ⧸ LinearMap.range g) :=
+    K.projective_quotient_range_of_forall_subsingleton hjk hk' hr
+  have : Module.Projective R (LinearMap.range g) := by
+    rw [← Submodule.ker_mkQ (LinearMap.range g)]
+    exact (LinearMap.range g).mkQ.projective_ker_of_surjective
+      (LinearMap.range g).mkQ_surjective
+  have : Module.FinitePresentation R (LinearMap.range g) :=
+    Module.finitePresentation_of_projective R _
+  have hproj : Module.Projective R ((LinearMap.ker g).map (LinearMap.range f).mkQ) := by
+    rw [← LinearMap.ker_quotientRangeToRange hfg]
+    exact (LinearMap.quotientRangeToRange hfg).projective_ker_of_surjective
+      (LinearMap.quotientRangeToRange_surjective hfg)
+  let e := K.homologyLinearEquiv hi hk
+  have hfin := LinearMap.finite_homology hfg
+  exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
 
 end HomologicalComplex

@@ -114,6 +114,13 @@ theorem C_mul_homogSubst (r : R) (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2
     (C r * p).homogSubst n M = C r * p.homogSubst n M := by
   simp [homogSubst]
 
+/-- Homogeneous substitution commutes with multiplication by a numeral. -/
+@[simp]
+theorem ofNat_mul_homogSubst (k : ℕ) [k.AtLeastTwo] (p : R[X]) (n : ℕ)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    ((ofNat(k) : R[X]) * p).homogSubst n M = ofNat(k) * p.homogSubst n M := by
+  simpa only [map_ofNat] using C_mul_homogSubst (ofNat(k) : R) p n M
+
 /-- Homogeneous substitution commutes with scalar multiplication of the input polynomial. -/
 @[simp]
 theorem smul_homogSubst (r : R) (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
@@ -126,12 +133,32 @@ theorem homogSubst_smul_matrix (p : R[X]) (n : ℕ) (r : R) (M : Matrix (Fin 2) 
     p.homogSubst n (r • M) = r ^ n • p.homogSubst n M := by
   simp [homogSubst, (isHomogeneous_homogenize p).linearSubst_smul]
 
+/-- Substituting along the scalar matrix `r • 1` multiplies a polynomial of degree at most the
+formal degree `n` by `r ^ n`. -/
+theorem homogSubst_scalar (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (r : R) :
+    p.homogSubst n (Matrix.scalar (Fin 2) r) = C (r ^ n) * p := by
+  rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, homogSubst_smul_matrix,
+    homogSubst_one p hp, smul_eq_C_mul]
+
+/-- Substituting along an affine matrix `[[a, b], [0, 1]]` composes a polynomial of degree at most
+the formal degree `n` with `a X + b`: the second homogeneous variable is not rescaled. -/
+theorem homogSubst_eq_comp (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (a b : R) :
+    p.homogSubst n !![a, b; 0, 1] = p.comp (C a * X + C b) := by
+  rw [homogSubst_eq_sum, comp, eval₂_eq_sum_range' C (Nat.lt_succ_of_le hp)]
+  simp
+
 /-- Substitution distributes over a product at formal degree `m + n` when the factors
 have degrees at most `m` and `n`, respectively. -/
 theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ n)
     (M : Matrix (Fin 2) (Fin 2) R) :
     (p * q).homogSubst (m + n) M = p.homogSubst m M * q.homogSubst n M := by
   simp [homogSubst, homogenize_mul p q hp hq]
+
+/-- Substitution at formal degree `2 * n` sends the square of a polynomial of degree at most `n`
+to the square of its substitution at formal degree `n`. -/
+theorem sq_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix (Fin 2) (Fin 2) R) :
+    (p ^ 2).homogSubst (2 * n) M = p.homogSubst n M ^ 2 := by
+  rw [sq, sq, two_mul, mul_homogSubst p p hp hp]
 
 /-- Homogeneous substitution commutes with a map of coefficient semirings. -/
 @[simp]
@@ -144,6 +171,18 @@ theorem map_homogSubst {S : Type*} [CommSemiring S] (φ : R →+* S)
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- Homogeneous substitution commutes with negation of the input polynomial. -/
+@[simp]
+theorem neg_homogSubst (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
+    (-p).homogSubst n M = -p.homogSubst n M := by
+  simp [homogSubst, homogenize_neg]
+
+/-- Homogeneous substitution is compatible with subtraction of input polynomials. -/
+@[simp]
+theorem sub_homogSubst (p q : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
+    (p - q).homogSubst n M = p.homogSubst n M - q.homogSubst n M := by
+  simp [sub_eq_add_neg]
 
 /-- **Adjugate identity for homogenized linear substitution.** For `natDegree p ≤ n`, substituting
 `a X + b` and `c X + d` into `p.homogenize n`, homogenizing again in degree `n`, and substituting

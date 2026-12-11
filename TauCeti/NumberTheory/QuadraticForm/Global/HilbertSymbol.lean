@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
+import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
@@ -43,6 +44,8 @@ invariant of a global form.
   element, is `1` at all but finitely many finite places.
 * `TauCeti.hasFiniteMulSupport_hilbertSymbol_unitAtFinitePlace`: the localized symbol is `1` at
   all but finitely many finite places.
+* `TauCeti.exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow`: at a finite place at which
+  `b ∈ Kˣ` has valuation `exp (-1)`, every sign is the symbol `(c, b)_v` of a local unit `c`.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_rat`: for `K = ℚ`, the localized symbol at the place
   above a prime `ℓ` is the Hilbert symbol over `ℚ_ℓ`.
 
@@ -127,6 +130,31 @@ theorem hasFiniteMulSupport_hilbertSymbol_unitAtFinitePlace (a b : Kˣ) :
   hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one
     (Filter.eventually_cofinite.mpr ((finite_setOfPred_valuation_ne_one a.ne_zero).subset
       fun v hv ↦ by rwa [Set.mem_ofPred_eq, valued_unitAtFinitePlace] at hv)) b
+
+/-- **Local units with prescribed symbol against a local uniformizer.** If `b ∈ Kˣ` has valuation
+`exp (-1)` at the finite place `v`, then for every `n` there is `c ∈ K_vˣ` of valuation `1` with
+`(c, b)_v = (-1) ^ n`. For odd `n` this is the unramified class of `K_v`. -/
+theorem exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow {b : Kˣ}
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v.valuation K (b : K) = WithZero.exp (-1)) (n : ℕ) :
+    ∃ c : (v.adicCompletion K)ˣ, Valued.v (c : v.adicCompletion K) = 1 ∧
+      hilbertSymbol c (v.unitAtFinitePlace b) = (-1) ^ n := by
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  have hodd : Odd (normalizedValuation (v.adicCompletion K) (v.unitAtFinitePlace b)).toAdd := by
+    have h := v.coe_normalizedValuation_unitsMap_algebraMap b
+    rw [hv, ← WithZero.exp_neg, neg_neg] at h
+    rw [show v.unitAtFinitePlace b = Units.map (algebraMap K (v.adicCompletion K) : K →* _) b
+      from Units.ext (by simp), WithZero.coe_inj.mp h]
+    exact odd_one
+  obtain ⟨u, hu0, hu⟩ := exists_hilbertSymbol_eq_neg_one_of_odd two_ne_zero hodd
+  have hu1 : Valued.v (u : v.adicCompletion K) = 1 := by
+    have h := normalizedValuationWithZero_adicCompletion v (u : v.adicCompletion K)
+    rw [normalizedValuationWithZero_coe, show normalizedValuation (v.adicCompletion K) u = 1 from
+      toAdd_eq_zero.mp hu0, WithZero.coe_one, eq_comm, inv_eq_one] at h
+    exact h
+  -- `1` for even `n`, and the local non-norm unit `u` for odd `n`.
+  rcases Nat.even_or_odd n with h | h
+  · exact ⟨1, by simp, by rw [hilbertSymbol_one_left, h.neg_one_pow]⟩
+  · exact ⟨u, hu1, by rw [hilbertSymbol_comm, hu, h.neg_one_pow]⟩
 
 section Rat
 

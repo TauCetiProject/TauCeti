@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.GroupWithZero.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Cast.Commute
+import Mathlib.Tactic.Positivity
 
 /-!
 # Reciprocals of products of factorials in a division semiring
@@ -26,12 +30,19 @@ transport along `algebraMap K A` from a semifield `K` to a `K`-algebra `A`, whic
 inverses: this is the form in which the reciprocals occur in polynomial families over a
 `ℚ`-algebra.
 
+In an ordered semifield the reciprocals `1 / k!` are positive, so for `x ≥ 0` the partial sums
+`∑_(k ≤ n) x ^ k / k!` of the exponential series are positive.
+
 ## Main results
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
 * `Nat.one_div_factorial_mul_factorial_succ_right`: `1 / (a! b!) = 1 / (a! (b + 1)!) * (b + 1)`.
 * `Nat.algebraMap_one_div_factorial_eq_mul`: in a `K`-algebra,
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
+* `Nat.natCast_factorial_mul_algebraMap_one_div`, `Nat.algebraMap_one_div_mul_natCast_factorial`:
+  in a `K`-algebra, `n!` and `algebraMap K A (1 / n!)` are inverse to each other.
+* `TauCeti.sum_range_succ_pow_div_factorial_pos`: in an ordered semifield, the partial sum
+  `∑_(k ≤ n) x ^ k / k!` of the exponential series is positive for `x ≥ 0`.
 -/
 
 public section
@@ -70,4 +81,32 @@ theorem algebraMap_one_div_factorial_eq_mul {K A : Type*} [Semifield K] [CharZer
   simpa only [Nat.factorial_zero, Nat.cast_one, mul_one, map_mul, map_add, map_natCast, map_one]
     using h
 
+/-- In a `K`-algebra over a semifield of characteristic zero, `n!` is inverse to
+`algebraMap K A (1 / n!)`, which for `K = ℚ` is the coefficient of `Xⁿ` in `PowerSeries.exp`. -/
+theorem natCast_factorial_mul_algebraMap_one_div {K A : Type*} [Semifield K] [CharZero K]
+    [Semiring A] [Algebra K A] (n : ℕ) :
+    (n.factorial : A) * algebraMap K A (1 / n.factorial) = 1 := by
+  rw [← map_natCast (algebraMap K A), ← map_mul,
+    mul_one_div_cancel (Nat.cast_ne_zero.2 n.factorial_ne_zero), map_one]
+
+/-- In a `K`-algebra over a semifield of characteristic zero, `algebraMap K A (1 / n!)` is inverse
+to `n!`. -/
+theorem algebraMap_one_div_mul_natCast_factorial {K A : Type*} [Semifield K] [CharZero K]
+    [Semiring A] [Algebra K A] (n : ℕ) :
+    algebraMap K A (1 / n.factorial) * n.factorial = 1 := by
+  rw [← (Nat.cast_commute _ _).eq, natCast_factorial_mul_algebraMap_one_div]
+
 end Nat
+
+namespace TauCeti
+
+open Finset
+
+/-- In an ordered semifield, for `x ≥ 0` the partial sum `∑_(k ≤ n) x ^ k / k!` of the
+exponential series is positive: its terms are nonnegative and the first one is `1`. -/
+theorem sum_range_succ_pow_div_factorial_pos {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x : K} (hx : 0 ≤ x) (n : ℕ) :
+    0 < ∑ k ∈ range (n + 1), x ^ k / k.factorial :=
+  sum_pos' (fun k _ => by positivity) ⟨0, by simp, by simp⟩
+
+end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.StrongLaw
+public import TauCeti.Analysis.Convex.FiniteMean
 -- Public: the statement is about `Measure.infinitePi`.
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
@@ -14,6 +15,7 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Data.Nat.Pairing.Square
 
 /-!
 # Strong laws of large numbers
@@ -21,21 +23,28 @@ import TauCeti.Analysis.SpecialFunctions.Choose
 Mathlib's `ProbabilityTheory.strong_law_ae` takes a sequence of pairwise independent, identically
 distributed, integrable random variables on an abstract probability space. The canonical carrier of
 such a sequence is the countable power `Measure.infinitePi fun _ : ℕ => Q` with its coordinate maps,
-and this file specializes the strong law to it. It also proves the infinite-mean extension for
+and this file specializes the strong law to it. It also states the strong law for the sample
+mean `TauCeti.finiteMean` and proves the infinite-mean extension for
 real variables whose positive part has infinite mean and whose negative part has finite mean: their
 averages tend almost surely to infinity. This form permits inverting sums in renewal and occupation
-limit theorems without a finite-mean hypothesis.
+limit theorems without a finite-mean hypothesis. For real variables of nonzero mean, the partial
+sums tend almost surely to `+∞` or `-∞` according to the sign of the mean; this controls the
+supremum of a random walk with drift.
 
 For variables with no moment assumptions, the fraction of coordinates whose norm exceeds a
 threshold tending to infinity still tends almost surely to zero. The event is simultaneous for
 all diverging thresholds; this is useful for removing large entries by rank bounds.
 
 For an array indexed by the strictly increasing pairs of natural numbers, the strictly upper
-entries of an `n × n` corner form an initial segment of length `n.choose 2` in column order. The
-strong law then controls the averages over these corners.
+entries of an `n × n` corner form an initial segment of length `n.choose 2` in column order. For an
+array indexed by `ℕ × ℕ`, the entries of the square corner `Fin n × Fin n` form the initial
+segment of length `n ^ 2` of the shell-by-shell enumeration `Nat.unpair`. In both cases the strong
+law then controls the averages over these corners.
 
 ## Main results
 
+* `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
+  distributed, integrable sequence converge almost surely to the common mean.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
 * `TauCeti.Probability.measurableSet_tendsto_average_integral` — the corresponding convergence
@@ -45,11 +54,17 @@ strong law then controls the averages over these corners.
 * `TauCeti.Probability.strong_law_ae_real_of_lintegral_eq_top` — real i.i.d. averages diverge
   almost surely to `+∞` when the positive part has infinite extended mean and the negative part
   finite extended mean; pairwise independence suffices.
+* `TauCeti.Probability.ae_tendsto_sum_atTop_of_integral_pos` and
+  `TauCeti.Probability.ae_tendsto_sum_atBot_of_integral_neg` — a random walk with pairwise
+  independent, identically distributed real increments of positive (negative) mean tends almost
+  surely to `+∞` (`-∞`).
 * `TauCeti.Probability.ae_tendsto_card_filter_norm_gt_div` — empirical tail frequencies at
   diverging thresholds tend almost surely to zero, without a moment assumption.
 * `TauCeti.Probability.ae_tendsto_inv_smul_sum_finStrictUpper` — the averages of a pairwise
   independent, identically distributed Banach-valued array over the strictly upper corners
   `FinStrictUpper n` converge almost surely to the common mean.
+* `TauCeti.Probability.ae_tendsto_inv_smul_sum_fin_prod_fin` — the same for the averages of an
+  array indexed by `ℕ × ℕ` over its square corners `Fin n × Fin n`.
 
 ## Implementation
 
@@ -92,6 +107,20 @@ open Filter MeasureTheory ProbabilityTheory
 open scoped Topology
 
 namespace TauCeti
+
+/-- **Strong consistency of the sample mean.** For a pairwise independent, identically
+distributed sequence of integrable random vectors in a real Banach space, the sample mean of the
+first `R` terms converges almost surely to the mean. This is Etemadi's strong law of large
+numbers. -/
+theorem tendsto_finiteMean_ae {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] (Z : ℕ → Ω → E)
+    (hZ : Integrable (Z 0) μ) (hind : Pairwise fun i j ↦ Z i ⟂ᵢ[μ] Z j)
+    (hident : ∀ i, IdentDistrib (Z i) (Z 0) μ μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun R : ℕ ↦ finiteMean ℝ (fun r : Fin R ↦ Z r ω)) atTop (𝓝 μ[Z 0]) := by
+  filter_upwards [strong_law_ae Z hZ hind hident] with ω hω
+  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
+    Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
 
 namespace Probability
 
@@ -244,6 +273,36 @@ theorem strong_law_ae_real_of_lintegral_eq_top (X : ℕ → Ω → ℝ)
 
 end InfiniteMean
 
+section Drift
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-- **A random walk with positive drift tends to `+∞`.** For pairwise independent, identically
+distributed real increments of positive mean, the partial sums tend almost surely to `+∞`.
+Integrability is contained in the sign of the Bochner mean. -/
+theorem ae_tendsto_sum_atTop_of_integral_pos
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
+    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hmean : 0 < ∫ ω, X 0 ω ∂μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n, X i ω) atTop atTop := by
+  filter_upwards [strong_law_ae X (.of_integral_ne_zero hmean.ne') hindep hid] with ω hω
+  refine (tendsto_natCast_atTop_atTop.atTop_mul_pos hmean hω).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [smul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
+
+/-- **A random walk with negative drift tends to `-∞`.** For pairwise independent, identically
+distributed real increments of negative mean, the partial sums tend almost surely to `-∞`.
+Integrability is contained in the sign of the Bochner mean. -/
+theorem ae_tendsto_sum_atBot_of_integral_neg
+    (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
+    (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (hmean : ∫ ω, X 0 ω ∂μ < 0) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n, X i ω) atTop atBot := by
+  filter_upwards [strong_law_ae X (.of_integral_ne_zero hmean.ne) hindep hid] with ω hω
+  refine (tendsto_natCast_atTop_atTop.atTop_mul_neg hmean hω).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [smul_eq_mul, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
+
+end Drift
+
 section EscapingThresholds
 
 variable {Ω F : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup F]
@@ -337,6 +396,30 @@ theorem ae_tendsto_inv_smul_sum_finStrictUpper {Ω F : Type*} [MeasurableSpace �
     hω.comp (tendsto_choose_atTop two_ne_zero)
 
 end StrictUpper
+
+section SquareCorner
+
+/-- Strong law for the arithmetic means of the square corners of an identically distributed,
+pairwise independent array indexed by `ℕ × ℕ` with values in a Banach space. -/
+theorem ae_tendsto_inv_smul_sum_fin_prod_fin {Ω F : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [MeasurableSpace F] [BorelSpace F]
+    {X : ℕ × ℕ → Ω → F} (hInt : Integrable (X (0, 0)) P)
+    (hind : Pairwise fun ij kl ↦ IndepFun (X ij) (X kl) P)
+    (hid : ∀ ij, IdentDistrib (X ij) (X (0, 0)) P P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦
+      ((n : ℝ) ^ 2)⁻¹ • ∑ ij : Fin n × Fin n, X (ij.1, ij.2) ω)
+      atTop (𝓝 (∫ ω, X (0, 0) ω ∂P)) := by
+  let Y (k : ℕ) := X k.unpair
+  have hY0 : Y 0 = X (0, 0) := by simp only [Y, Nat.unpair_zero, Prod.mk_zero_zero]
+  have hY := strong_law_ae Y (by rwa [hY0])
+    (fun i j hij ↦ hind (Nat.pairEquiv.symm.injective.ne hij))
+    (fun i ↦ by rw [hY0]; exact hid _)
+  filter_upwards [hY] with ω hω
+  simp_rw [Nat.sum_fin_prod_fin_eq_sum_range_sq _ (fun ij ↦ X ij ω)]
+  simpa only [Function.comp_def, Y, Nat.cast_pow, hY0] using
+    hω.comp (tendsto_pow_atTop two_ne_zero)
+
+end SquareCorner
 
 end Probability
 

@@ -60,20 +60,11 @@ variable (A : FiniteQuadraticModule) {H : AddSubgroup A}
 theorem gaussSum_eq_card_mul_gaussSum_orthogonalQuotient (hH : A.IsIsotropic H) :
     A.gaussSum = Nat.card H * (A.orthogonalQuotient H hH).gaussSum := by
   rw [← A.gaussSum_restrict_orthogonalComplement hH]
-  have hle : H ≤ A.toFiniteBilinearModule.orthogonalComplement H :=
-    (A.toFiniteBilinearModule.isIsotropic_iff_le_orthogonalComplement H).mp
-      (hH.toFiniteBilinearModule A)
-  have hsub : A.subgroupInOrthogonalComplement H =
-      H.addSubgroupOf (A.toFiniteBilinearModule.orthogonalComplement H) := by
-    ext x
-    rw [A.mem_subgroupInOrthogonalComplement_iff, AddSubgroup.mem_addSubgroupOf]
-  have hc : Nat.card (A.subgroupInOrthogonalComplement H) = Nat.card H := by
-    rw [hsub]
-    exact Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe hle).toEquiv
+  have hc := Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe hH.le_orthogonalComplement).toEquiv
   have h := gaussSum_eq_card_mul_gaussSum_quotientOfLeQuadraticRadical
     (A.restrict (A.toFiniteBilinearModule.orthogonalComplement H))
-    (A.subgroupInOrthogonalComplement H)
-    (A.subgroupInOrthogonalComplement_le_quadraticRadical hH)
+    (H.addSubgroupOf (A.toFiniteBilinearModule.orthogonalComplement H))
+    (A.addSubgroupOf_orthogonalComplement_le_quadraticRadical hH)
   -- The quotient is the same construction; only the order of the copy of H changes.
   convert h using 1
   congr 1
@@ -85,13 +76,13 @@ quadratic module. -/
 theorem gaussSign_orthogonalQuotient (hA : A.IsNondegenerate) (hH : A.IsIsotropic H) :
     (A.orthogonalQuotient H hH).gaussSign = A.gaussSign := by
   let Q := A.orthogonalQuotient H hH
-  have hc := IsNondegenerate.card_orthogonalQuotient_mul_card_sq A hA hH
+  have hc := hA.card_orthogonalQuotient_mul_card_sq hH
   have hs : (√(Nat.card A) : ℂ) = Nat.card H * √(Nat.card Q) := by
     rw [← hc, Nat.cast_mul, Nat.cast_pow, Real.sqrt_mul (Nat.cast_nonneg _),
       Real.sqrt_sq (Nat.cast_nonneg _), Complex.ofReal_mul]
     push_cast
     ring
-  have hQ := IsNondegenerate.isNondegenerate_orthogonalQuotient A hA hH
+  have hQ := hA.isNondegenerate_orthogonalQuotient hH
   have heq := hQ.gaussSum_eq
   have hG := A.gaussSum_eq_card_mul_gaussSum_orthogonalQuotient hH
   have : A.gaussSign = Q.gaussSign := A.gaussSign_eq_of_gaussSum_eq (by
@@ -112,7 +103,7 @@ theorem IsNondegenerate.natCard_ker_zsmul_mul_gaussSum [Fintype A] (hA : A.IsNon
   let : Fintype (A.restrict f.range) := inferInstanceAs (Fintype f.range)
   have hG : A.gaussSum = ∑ x : f.range, expCircle (A.quadratic x) := by
     rw [← A.gaussSum_restrict_orthogonalComplement hH,
-      FiniteBilinearModule.IsNondegenerate.orthogonalComplement_ker_zsmul _ hA n, gaussSum_eq_sum]
+      FiniteBilinearModule.IsNondegenerate.orthogonalComplement_ker_zsmul hA n, gaussSum_eq_sum]
     exact Fintype.sum_equiv (Equiv.refl _) _ _ fun x ↦ congrArg expCircle (A.restrict_quadratic _ x)
   have hsum := AddMonoidHom.sum_comp_of_surjective f.rangeRestrict f.rangeRestrict_surjective
     fun x : f.range ↦ expCircle (A.quadratic x)

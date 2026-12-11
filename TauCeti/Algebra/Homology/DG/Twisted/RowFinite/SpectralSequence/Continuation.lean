@@ -38,8 +38,6 @@ with the identity cocycle and with composition of continuation cocycles. This ex
 
 ## Main results
 
-* `TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_rowFiniteIndexFiltration`: the
-  coefficient continuation map preserves the index filtration.
 * `TauCeti.RowFiniteContinuationCocycle.indexSpectralSequenceMap_refl`,
   `TauCeti.RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp`: functoriality.
 
@@ -68,24 +66,6 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R] [Ring A] [Algebr
   {mP : RowFiniteTwistingCocycle 𝒜 d P indP} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
   {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
 
-/-- A row-finite continuation cocycle with no entries strictly increasing the index sends
-coefficient vectors carried by generators of index at most `p` to coefficient vectors carried by
-generators of index at most `p`. -/
-theorem coefficientMap_mem_rowFiniteIndexFiltration (ν : RowFiniteContinuationCocycle mP mQ)
-    (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0) {p : ℤ} {f : P →₀ M}
-    (hf : f ∈ rowFiniteIndexFiltration (R := R) indP p) :
-    ν.coefficientMap f ∈ rowFiniteIndexFiltration (R := R) indQ p := by
-  rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
-  intro y hy
-  conv_lhs => rw [← Finsupp.sum_single f]
-  rw [map_finsuppSum, Finsupp.sum_apply]
-  refine Finset.sum_eq_zero fun x _ ↦ ?_
-  dsimp only
-  rw [coefficientMap_single_apply]
-  by_cases hx : p < indP x
-  · rw [hf x hx, smul_zero]
-  · rw [hν x y (by omega), MulOpposite.op_zero, zero_smul]
-
 variable {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
   (hM : IsDGRightModule hA ℳ dM) (hmP : ∀ x y, indP x ≤ indP y → mP.m x y = 0)
@@ -113,6 +93,13 @@ noncomputable def indexFiltrationMap (ν : RowFiniteContinuationCocycle mP mQ)
     mP.indexFiltrationFunctor hM hmP ⟶ mQ.indexFiltrationFunctor hM hmQ :=
   CochainComplex.filtrationFunctorMap _ _ (ν.continuationHom hM)
     (ν.factors_indexSubobject hM hmP hmQ hν)
+
+/-- `indexFiltrationMap` is the morphism of filtration functors induced by the continuation map. -/
+theorem indexFiltrationMap_eq (ν : RowFiniteContinuationCocycle mP mQ)
+    (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0) :
+    ν.indexFiltrationMap hM hmP hmQ hν = CochainComplex.filtrationFunctorMap _ _
+      (ν.continuationHom hM) (ν.factors_indexSubobject hM hmP hmQ hν) :=
+  (rfl)
 
 /-- The components of `indexFiltrationMap` are restrictions of the continuation map. -/
 @[reassoc (attr := simp)]

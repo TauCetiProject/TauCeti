@@ -99,9 +99,12 @@ product of the additive Haar measures of the bases `b i`, because the parallelep
 `Pi.basis b` is the product of the parallelepipeds of the `b i`. -/
 theorem addHaar_pi {η : Type*} [Fintype η] {ιs : η → Type*} [∀ i, Fintype (ιs i)]
     {Es : η → Type*} [∀ i, NormedAddCommGroup (Es i)] [∀ i, NormedSpace ℝ (Es i)]
-    [∀ i, MeasurableSpace (Es i)] [∀ i, BorelSpace (Es i)] [∀ i, FiniteDimensional ℝ (Es i)]
+    [∀ i, MeasurableSpace (Es i)] [∀ i, BorelSpace (Es i)]
     (b : ∀ i, Basis (ιs i) ℝ (Es i)) :
+    -- The finite bases give second countability for the product Borel instance.
+    have (i : η) : FiniteDimensional ℝ (Es i) := (b i).finiteDimensional_of_finite
     (Pi.basis b).addHaar = Measure.pi fun i ↦ (b i).addHaar := by
+  extract_lets
   rw [addHaar_eq_iff, coe_parallelepiped, parallelepiped_basis_eq]
   have h : {x : ∀ i, Es i | ∀ σ, (Pi.basis b).repr x σ ∈ Set.Icc 0 1} =
       Set.univ.pi fun i ↦ parallelepiped (b i) := by
@@ -153,7 +156,7 @@ theorem addHaar_eq_smul_of_basis (b b' : Basis ι ℝ E) :
     b'.addHaar = Measure.map e.toContinuousLinearEquiv b.addHaar := by
       rw [b.map_addHaar, LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, hmap]
     _ = _ := by
-      simpa only [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_coe, hdet] using
+      simpa only [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_toLinearMap, hdet] using
         Measure.map_linearMap_addHaar_eq_smul_addHaar b.addHaar e.isUnit_det'.ne_zero
 
 /-- **Densities that scale like a change of basis give the same weighted Haar measure.** If the

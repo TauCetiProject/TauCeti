@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Jet
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -52,6 +56,19 @@ the homogeneous decomposition reconstructs a distribution modulo distributions w
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero`), so
 the reconstruction fails for every nonzero such `u`, for instance a nonzero constant.
 
+Modulo these, the reconstruction holds for **every** tempered distribution, even when the partial
+sums diverge: there are distributions `Qₐ` with spectrum `{0}` such that `Sₐ u - Qₐ → 0`
+(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`), so that the
+corrected partial sums `∑_{a < j ≤ b} Pⱼ u + Qₐ` converge to `u`
+(`TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`). Tested against
+`ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` is bounded by Schwartz
+seminorms of some order `N`. Split `𝓕⁻ ψ = (𝓕⁻ ψ - P 𝓕⁻ ψ) + P 𝓕⁻ ψ`, where the continuous
+linear map `P` only sees the `N`-jet at the origin and `ψ - P ψ` is flat to order `N` there
+(`SchwartzMap.exists_continuousLinearMap_iteratedFDeriv_sub_eq_zero`). The first part is flat to
+order `N` at the origin, so its products with the shrinking cutoffs `φ (2^{-a} ·)` tend to zero in
+the seminorms of order at most `N`. The second part defines `Qₐ`, which only sees the jet of
+`𝓕⁻ ψ` at the origin and so has spectrum `{0}`.
+
 The main class of distributions that the decomposition does reconstruct is `Lᵖ`, `p < ∞`, on a
 nontrivial space. The truncation `Sₐ f` of `f ∈ Lᵖ` has spectrum in the ball of radius
 `2^a φ.rOut` and `Lᵖ` norm at most `‖𝓕⁻ φ‖₁ ‖f‖_p`, so Bernstein's inequality bounds it in `L^∞`
@@ -64,9 +81,9 @@ fails: a nonzero constant function lies in `L^∞` but has no homogeneous blocks
 
 Like the inhomogeneous blocks, the homogeneous blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`,
 uniformly in `j ∈ ℤ`: the kernel `𝓕⁻ ψⱼ` is the `L¹`-normalised dilate of `𝓕⁻ ψ₀`. They are
-almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k|` exceeds a constant depending only on `φ`, and the
-Fourier transform of `Pⱼ u` vanishes off the annulus carrying `ψⱼ`, the form in which Bernstein's
-inequalities on annuli apply.
+almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k| ≥ L` for a constant `L` depending only on `φ`, and
+one can take `L = 2` when `φ.rOut ≤ 2 φ.rIn`. The Fourier transform of `Pⱼ u` vanishes off the
+annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
 
 ## Main declarations
 
@@ -77,16 +94,38 @@ inequalities on annuli apply.
   differences of low-pass truncations.
 * `TemperedDistribution.isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock`: the spectrum of a
   block lies in its dyadic annulus.
+* `TemperedDistribution.tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball`: the
+  low-pass truncations of a distribution with no spectrum near the origin tend to `0`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub`: the
   blocks see a distribution only modulo distributions with spectrum at the origin.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm`
+  and `TemperedDistribution.sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn`: a
+  distribution with spectrum in the closed annulus `2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn` has no blocks
+  `Pₖ` with `k ∉ (a, b]` and is the sum of the others;
+  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_ite_of_isVanishingOn`: with spectrum in
+  `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn` it is its own block `Pⱼ`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
   with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
+* `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero`,
+  in the `TemperedDistribution` namespace: blocks whose cutoffs have disjoint supports compose to
+  zero.
+* `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_le_two_mul`,
+  in the `TemperedDistribution` namespace: almost orthogonality with width two between the
+  blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`, and, when `φ.rOut ≤ 2 φ.rIn`,
+  `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_two_le_abs`
+  and `sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock`, in the
+  same namespace: `Pⱼ Pₖ = 0` for `|j - k| ≥ 2`, and the three neighbouring blocks reproducing
+  `Pⱼ`, a case of
+  `sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock` for overlap
+  width `L`.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
   orthogonality, also between the blocks of two bump functions, and
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`: the blocks of a second
-  bump function are window sums `P'ⱼ u = ∑_{j - L ≤ k < j + L} P'ⱼ Pₖ u`.
+  bump function are window sums `P'ⱼ u = ∑_{j - L ≤ k < j + L} P'ⱼ Pₖ u`, and
+  `TemperedDistribution.exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock`:
+  a block `w = P'ⱼ u` is the sum `∑_{j - L ≤ k < j + L} Pₖ w` of its own nearby blocks.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le`: the blocks are
   bounded on `Lᵖ`, uniformly in `j ∈ ℤ`,
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le`: Bernstein's
@@ -111,6 +150,10 @@ inequalities on annuli apply.
   reconstruction holds exactly when `Sₐ u → 0` as `a → -∞`, and
   `TemperedDistribution.isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock`:
   in general it holds modulo distributions with spectrum at the origin.
+* `TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot` and
+  `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`: every tempered
+  distribution is the sum of its homogeneous blocks modulo distributions with spectrum at the
+  origin.
 * `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top`: every `Lᵖ`
   function, `p < ∞`, is the sum of its homogeneous blocks.
 * `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable`: if the
@@ -122,6 +165,8 @@ inequalities on annuli apply.
 * H. Bahouri, J.-Y. Chemin and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
   Equations*, Grundlehren der mathematischen Wissenschaften 343, Springer, 2011, Section 2.4
   (homogeneous Littlewood–Paley decomposition) and Section 1.5 (the space `𝓢'_h`).
+* J. Peetre, *New thoughts on Besov spaces*, Duke University Mathematics Series 1, 1976 (the
+  homogeneous decomposition modulo polynomials).
 * L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Section 2.4.
 -/
 
@@ -243,6 +288,99 @@ theorem homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub {u v : �
   rw [← sub_eq_zero, ← map_sub]
   exact homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ h j
 
+/-- **Blocks off a dyadic annulus vanish.** If the Fourier transform of `u` vanishes where
+`‖ξ‖ < 2^a φ.rOut` and where `2^b φ.rIn < ‖ξ‖`, so that it is carried by the closed annulus
+`2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn`, then `Pₖ u = 0` unless `a < k ≤ b`: the other cutoffs meet the
+annulus at most on its boundary spheres. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm
+    {u : 𝓢'(E, F)} {a b k : ℤ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) {ξ | ‖ξ‖ < 2 ^ a * φ.rOut ∨ 2 ^ b * φ.rIn < ‖ξ‖})
+    (hk : k ∉ Finset.Ioc a b) : homogeneousLittlewoodPaleyBlock F φ k u = 0 := by
+  rcases le_or_gt k a with hka | hka
+  · -- The cutoff `ψₖ` lives in the closed ball of radius `2^k φ.rOut ≤ 2^a φ.rOut`.
+    refine homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn φ
+      (TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball
+        (mul_pos (zpow_pos two_pos _) φ.rOut_pos)
+        (hu.mono fun _ h ↦ Or.inl (mem_ball_zero_iff.1 h))) <|
+      (φ.tsupport_littlewoodPaley_subset k).trans fun ξ hξ ↦ mem_closedBall_zero_iff.2 <|
+        hξ.2.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two hka) φ.rOut_pos.le)
+  · -- The cutoff `ψₖ` lives where `2^b φ.rIn ≤ 2^{k-1} φ.rIn ≤ ‖ξ‖`.
+    have hbk : b < k := not_le.1 fun h ↦ hk (Finset.mem_Ioc.2 ⟨hka, h⟩)
+    refine homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn φ
+      (TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall
+        (mul_pos (zpow_pos two_pos _) φ.rIn_pos) (hu.mono fun _ h ↦ Or.inr <| by simpa using h)) <|
+      (φ.tsupport_littlewoodPaley_subset k).trans fun ξ hξ ↦ ?_
+    rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt]
+    exact (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two (by omega))
+      φ.rIn_pos.le).trans hξ.1
+
+/-- The case `a ≤ b` of
+`TemperedDistribution.sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn`. -/
+private theorem sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn_of_le
+    {u : 𝓢'(E, F)} {a b : ℤ} (hab : a ≤ b)
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) {ξ | ‖ξ‖ < 2 ^ a * φ.rOut ∨ 2 ^ b * φ.rIn < ‖ξ‖}) :
+    ∑ k ∈ Finset.Ioc a b, homogeneousLittlewoodPaleyBlock F φ k u = u := by
+  rw [← sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hab, sub_apply]
+  -- The truncation at scale `2^b` fixes `u`: `φ (2^{-b} ·) = 1` on the closed ball of radius
+  -- `2^b φ.rIn`, and `𝓕 u` vanishes off that ball.
+  have hb : fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ b)⁻¹ • ξ) : ℂ)) u = u := by
+    refine fourierMultiplierCLM_eq_self_of_isVanishingOn
+      (TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall
+        (mul_pos (zpow_pos two_pos _) φ.rIn_pos) (hu.mono fun _ h ↦ Or.inr <| by simpa using h))
+      (φ.coe_lowPassSchwartz (zpow_ne_zero b two_ne_zero) ▸
+        (φ.lowPassSchwartz (zpow_ne_zero b two_ne_zero)).hasTemperateGrowth)
+      (closure_minimal (fun ξ hξ ↦ Set.mem_compl fun hball ↦ Function.mem_support.1 hξ ?_)
+        Metric.isOpen_ball.isClosed_compl)
+    have h : ‖((2 : ℝ) ^ b)⁻¹ • ξ‖ ≤ φ.rIn :=
+      (TauCeti.norm_inv_smul_le_iff (zpow_pos two_pos _)).2 (mem_ball_zero_iff.1 hball).le
+    simp [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h)]
+  -- The truncation at scale `2^a` kills `u`: `φ (2^{-a} ·)` is supported in the closed ball of
+  -- radius `2^a φ.rOut`, where `𝓕 u` vanishes.
+  have ha : fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u = 0 := by
+    refine fourierMultiplierCLM_eq_zero_of_isVanishingOn
+      (TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball
+        (mul_pos (zpow_pos two_pos _) φ.rOut_pos)
+        (hu.mono fun _ h ↦ Or.inl (mem_ball_zero_iff.1 h)))
+      (closure_minimal (fun ξ hξ ↦ mem_closedBall_zero_iff.2 <|
+        not_lt.1 fun h ↦ Function.mem_support.1 hξ ?_) Metric.isClosed_closedBall)
+    have h : φ.rOut ≤ dist (((2 : ℝ) ^ a)⁻¹ • ξ) 0 := by
+      rw [dist_zero_right]
+      exact (TauCeti.le_norm_inv_smul_iff (zpow_pos two_pos _)).2 h.le
+    simp [φ.zero_of_le_dist h]
+  rw [hb, ha, sub_zero]
+
+/-- **A distribution with spectrum in a dyadic annulus is the sum of the blocks meeting it.** If
+the Fourier transform of `u` is carried by the closed annulus `2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn`, then
+`u = ∑_{a < k ≤ b} Pₖ u`. -/
+theorem sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn {u : 𝓢'(E, F)} {a b : ℤ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) {ξ | ‖ξ‖ < 2 ^ a * φ.rOut ∨ 2 ^ b * φ.rIn < ‖ξ‖}) :
+    ∑ k ∈ Finset.Ioc a b, homogeneousLittlewoodPaleyBlock F φ k u = u := by
+  rcases le_or_gt a b with hab | hba
+  · exact sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn_of_le φ hab hu
+  · -- For `b < a` the annulus is empty, and the case `b = a` shows that `u = 0`.
+    have h := sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn_of_le φ le_rfl
+      (hu.mono fun ξ hξ ↦ hξ.imp_right fun h ↦ lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+        (zpow_le_zpow_right₀ one_le_two hba.le) φ.rIn_pos.le) h)
+    rw [Finset.Ioc_self, Finset.sum_empty] at h
+    rw [Finset.Ioc_eq_empty (not_lt.2 hba.le), Finset.sum_empty, ← h]
+
+/-- **A distribution with spectrum in one dyadic annulus is a single block.** If the Fourier
+transform of `u` is carried by the closed annulus `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn`, where the
+cutoff `ψⱼ` equals `1`, then `u` is its own block `Pⱼ u` and all its other blocks vanish. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_ite_of_isVanishingOn {u : 𝓢'(E, F)} {j : ℤ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F))
+      {ξ | ‖ξ‖ < 2 ^ (j - 1) * φ.rOut ∨ 2 ^ j * φ.rIn < ‖ξ‖}) (k : ℤ) :
+    homogeneousLittlewoodPaleyBlock F φ k u = if k = j then u else 0 := by
+  split_ifs with hk
+  · have hIoc : Finset.Ioc (j - 1) j = {j} := by
+      ext i
+      simp only [Finset.mem_Ioc, Finset.mem_singleton]
+      omega
+    have h := sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn φ hu
+    rwa [hIoc, Finset.sum_singleton, ← hk] at h
+  · exact homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm φ hu
+      (by simp only [Finset.mem_Ioc, not_and, not_le]; omega)
+
 /-- The composition of the homogeneous blocks of two bump functions is the Fourier multiplier by
 the product of the two cutoffs. -/
 theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
@@ -270,20 +408,85 @@ theorem homogeneousLittlewoodPaleyBlock_comm (φ' : ContDiffBump (0 : E)) (j k :
     simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, mul_comm]
   exact congr($h u)
 
+/-- **Disjoint cutoffs give orthogonal homogeneous blocks.** If the cutoff `ψⱼ` of `φ` and the
+cutoff `ψ'ₖ` of `φ'` have disjoint supports, then `Pⱼ P'ₖ = P'ₖ Pⱼ = 0`, where `P` and `P'` are the
+homogeneous blocks built from `φ` and `φ'`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+    (φ' : ContDiffBump (0 : E)) {j k : ℤ}
+    (h : ∀ ξ, φ.littlewoodPaley j ξ * φ'.littlewoodPaley k ξ = 0) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
+      homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 := by
+  refine ⟨?_, ?_⟩
+  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, h,
+      Complex.ofReal_zero, fourierMultiplierCLM_const, zero_smul]
+  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
+      mul_comm _ (φ.littlewoodPaley j _), h, Complex.ofReal_zero,
+      fourierMultiplierCLM_const, zero_smul]
+
 /-- **Almost orthogonality of the homogeneous blocks.** For two bump functions `φ` and `φ'`,
 there is `L` such that `Pⱼ P'ₖ = P'ₖ Pⱼ = 0` whenever `j + L ≤ k`, where `P` and `P'` are the
 homogeneous blocks built from `φ` and `φ'`. -/
 theorem exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero (φ' : ContDiffBump (0 : E)) :
     ∃ L : ℕ, ∀ j k : ℤ, j + L ≤ k →
       homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
-        homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 := by
-  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ'
-  refine ⟨L, fun j k hjk ↦ ⟨?_, ?_⟩⟩
-  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, hL j k hjk,
-      Complex.ofReal_zero, fourierMultiplierCLM_const, zero_smul]
-  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
-      mul_comm _ (φ.littlewoodPaley j _), hL j k hjk, Complex.ofReal_zero,
-      fourierMultiplierCLM_const, zero_smul]
+        homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 :=
+  let ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ'
+  ⟨L, fun j k hjk ↦
+    homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+      φ φ' (hL j k hjk)⟩
+
+/-- **Almost orthogonality of the homogeneous blocks with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then
+`Pⱼ P'ₖ = P'ₖ Pⱼ = 0` whenever `j + 2 ≤ k`, where `P` and `P'` are the homogeneous blocks built
+from `φ` and `φ'`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_le_two_mul
+    (φ' : ContDiffBump (0 : E)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℤ} (hjk : j + 2 ≤ k) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
+      homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 :=
+  homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
+    (φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ' h hjk)
+
+/-- **Almost orthogonality of a single family of homogeneous blocks with width two.** If
+`φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
+the ball of radius `2`, then `Pⱼ Pₖ = 0` whenever `|j - k| ≥ 2`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_two_le_abs
+    (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℤ} (hjk : 2 ≤ |j - k|) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ k = 0 :=
+  (homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
+    (φ.littlewoodPaley_mul_eq_zero_of_two_le_abs hφ hjk)).1
+
+/-- **The nearby homogeneous blocks reproduce `Pⱼ`.** If the cutoffs `ψⱼ` and `ψₖ` have disjoint
+supports whenever `j + L ≤ k`, then `∑_{|k - j| < L} Pₖ Pⱼ = Pⱼ`. -/
+theorem sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock {L : ℕ}
+    (hL : ∀ j k : ℤ, j + L ≤ k → ∀ ξ : E, φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0)
+    (j : ℤ) :
+    ∑ k ∈ Finset.Ioo (j - L) (j + L),
+        homogeneousLittlewoodPaleyBlock F φ k ∘L homogeneousLittlewoodPaleyBlock F φ j =
+      homogeneousLittlewoodPaleyBlock F φ j := by
+  simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
+    Complex.ofReal_mul]
+  rw [← fourierMultiplierCLM_sum F
+      (g := fun k ξ ↦ (φ.littlewoodPaley k ξ : ℂ) * φ.littlewoodPaley j ξ)
+      fun k _ ↦ (φ.hasTemperateGrowth_ofReal_littlewoodPaley k).mul
+        (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  congr 1
+  funext ξ
+  exact_mod_cast φ.sum_littlewoodPaley_mul_littlewoodPaley hL j ξ
+
+/-- **The neighbouring homogeneous blocks reproduce `Pⱼ`.** If `φ.rOut ≤ 2 φ.rIn`, then
+`(P_{j-1} + Pⱼ + P_{j+1}) Pⱼ = Pⱼ`. -/
+theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
+    (hφ : φ.rOut ≤ 2 * φ.rIn) (j : ℤ) :
+    ∑ k ∈ Finset.Icc (j - 1) (j + 1),
+        homogeneousLittlewoodPaleyBlock F φ k ∘L homogeneousLittlewoodPaleyBlock F φ j =
+      homogeneousLittlewoodPaleyBlock F φ j := by
+  have hW : Finset.Icc (j - 1) (j + 1) = Finset.Ioo (j - (2 : ℕ)) (j + (2 : ℕ)) := by
+    ext k
+    simp only [Finset.mem_Icc, Finset.mem_Ioo]
+    omega
+  rw [hW]
+  exact sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock φ
+    (fun _ _ h ↦ φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ hφ (by exact_mod_cast h)) j
 
 /-- **The low-frequency blocks see only the low frequencies.** If the cutoff `ψⱼ` is carried by
 the ball where `φ (2^{-N} ·) = 1`, which is guaranteed by `2^j φ.rOut ≤ 2^N φ.rIn`, then `Pⱼ` does
@@ -357,6 +560,24 @@ theorem tendsto_sum_homogeneousLittlewoodPaleyBlock_iff (u : 𝓢'(E, F)) :
     tendsto_snd).sub (h.comp tendsto_fst)).congr' ?_
   exact (sum_homogeneousLittlewoodPaleyBlock_Ioc_eventuallyEq φ u).symm
 
+/-- **No low frequencies, no low-pass truncations.** If the Fourier transform of `u` vanishes on a
+ball of positive radius about the origin, then the low-pass truncations
+`𝓕⁻ (φ (2^{-a} ·) • 𝓕 u)` vanish for `a` small enough, so they tend to `0` as `a → -∞`. -/
+theorem tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball {u : 𝓢'(E, F)} {r : ℝ}
+    (hr : 0 < r) (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 r)) :
+    Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u)
+      atBot (𝓝 0) := by
+  refine tendsto_const_nhds.congr' ?_
+  have hsmall : ∀ᶠ a : ℤ in atBot, (2 : ℝ) ^ a * φ.rOut < r :=
+    ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const φ.rOut).eventually
+      (gt_mem_nhds (by rwa [zero_mul]))
+  filter_upwards [hsmall] with a ha
+  refine (fourierMultiplierCLM_eq_zero_of_isVanishingOn hu ?_).symm
+  refine (closure_minimal (fun ξ hξ ↦ ?_) Metric.isClosed_closedBall).trans
+    (Metric.closedBall_subset_ball ha)
+  by_contra h
+  exact hξ (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a) ξ h)
+
 open Distribution in
 /-- **Reconstruction modulo polynomials.** If the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u`
 converge to `v` as `a → -∞` and `b → ∞`, then the Fourier transform of `u - v` vanishes on
@@ -388,6 +609,70 @@ theorem isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock
   rw [Metric.mem_ball, dist_zero_right]
   exact hball.trans_lt ha
 
+open Distribution in
+/-- **Low-pass truncations modulo spectrum at the origin.** For every tempered distribution `u`
+there are tempered distributions `Qₐ`, `a ∈ ℤ`, whose Fourier transforms vanish on `E \ {0}`, such
+that `Sₐ u - Qₐ → 0` as `a → -∞`, where `Sₐ u = 𝓕⁻ (φ (2^{-a} ·) • 𝓕 u)` is the low-pass
+truncation. -/
+theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F)) :
+    ∃ Q : ℤ → 𝓢'(E, F), (∀ a, IsVanishingOn (𝓕 (Q a) : 𝓢'(E, F)) {0}ᶜ) ∧
+      Tendsto (fun a : ℤ ↦
+        fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - Q a) atBot (𝓝 0) := by
+  -- Tested against `ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` has
+  -- some finite order `N`.
+  obtain ⟨N, hN⟩ := (𝓕 u : 𝓢'(E, F)).exists_tendsto_zero_of_tendsto_seminorm
+  -- `Qₐ` is the truncation of the part of `𝓕⁻ ψ` carried by its jet of order `N` at the origin.
+  obtain ⟨P, hPflat, hP0⟩ := SchwartzMap.exists_continuousLinearMap_iteratedFDeriv_sub_eq_zero ℂ
+    (F := ℂ) (0 : E) N
+  set M : ℤ → 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ) := fun a ↦
+    SchwartzMap.smulLeftCLM ℂ fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)
+  set Q : ℤ → 𝓢'(E, F) := fun a ↦ PointwiseConvergenceCLM.precomp F
+    (fourierCLM ℂ 𝓢(E, ℂ) ∘L M a ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) u
+  have hQ (a : ℤ) (ψ : 𝓢(E, ℂ)) : Q a ψ = u (𝓕 (M a (P (𝓕⁻ ψ)))) := by
+    simp only [Q, PointwiseConvergenceCLM.precomp_apply]
+    -- `𝓢'(E, F)` is a type synonym of `𝓢(E, ℂ) →L[ℂ] F` with its own coercion to functions, so
+    -- `ContinuousLinearMap.comp_apply` cannot rewrite the outer composition; unfold it by hand.
+    change u ((fourierCLM ℂ 𝓢(E, ℂ) ∘L M a ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) ψ) = _
+    simp only [ContinuousLinearMap.comp_apply, fourierCLM_apply, fourierInvCLM_apply]
+  refine ⟨Q, fun a ψ hψ ↦ ?_, ?_⟩
+  · -- A test function supported away from the origin has zero jet there.
+    have hψ0 : P ψ = 0 := hP0 ψ fun i _ ↦ Function.notMem_support.1 fun h ↦
+      hψ (support_iteratedFDeriv_subset i h) rfl
+    rw [fourier_apply, hQ, fourierInv_fourier_eq, hψ0]
+    simp
+  -- What remains is `𝓕 u` at the truncation of a function flat to order `N` at the origin.
+  refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 fun ψ ↦ ?_
+  set g := 𝓕⁻ ψ - P (𝓕⁻ ψ)
+  have hval (a : ℤ) :
+      (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - Q a) ψ =
+        (𝓕 u : 𝓢'(E, F)) (M a g) := by
+    rw [_root_.sub_apply, fourierMultiplierCLM_apply_apply, hQ, map_sub, map_sub, fourier_apply,
+      fourier_apply]
+  have hscale : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ a) atBot (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two,
+      .of_forall fun a ↦ zpow_pos two_pos a⟩
+  exact (hN fun k n hn ↦
+    SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ g
+      (hPflat _) k hn).congr fun a ↦ (hval a).symm
+
+open Distribution in
+/-- **Homogeneous Littlewood–Paley reconstruction modulo polynomials.** For every tempered
+distribution `u` there are tempered distributions `Qₐ`, `a ∈ ℤ`, whose Fourier transforms vanish on
+`E \ {0}`, such that the corrected partial sums `∑_{a < j ≤ b} Pⱼ u + Qₐ` converge to `u` as
+`a → -∞` and `b → ∞`. So `u = ∑_{j ∈ ℤ} Pⱼ u` modulo distributions with spectrum at the origin, the
+polynomials, for every `u`, with no hypothesis at low frequencies. -/
+theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add (u : 𝓢'(E, F)) :
+    ∃ Q : ℤ → 𝓢'(E, F), (∀ a, IsVanishingOn (𝓕 (Q a) : 𝓢'(E, F)) {0}ᶜ) ∧
+      Tendsto (fun ab : ℤ × ℤ ↦
+        ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u + Q ab.1)
+          (atBot ×ˢ atTop) (𝓝 u) := by
+  obtain ⟨Q, hQ, hlim⟩ := exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot φ u
+  refine ⟨Q, hQ, (sub_zero u ▸ ((tendsto_fourierMultiplierCLM_two_zpow_atTop φ u).comp
+    tendsto_snd).sub (hlim.comp tendsto_fst)).congr' ?_⟩
+  filter_upwards [sum_homogeneousLittlewoodPaleyBlock_Ioc_eventuallyEq φ u] with ab hab
+  rw [Function.comp_apply, Function.comp_apply, hab]
+  abel
+
 /-- **Change of bump function.** The homogeneous blocks `Pₖ` and `P'ⱼ` built from two bump functions
 `φ` and `φ'` interact only at nearby indices: there is `L`, depending only on `φ` and `φ'`, such
 that `P'ⱼ u = ∑_{j - L ≤ k < j + L} P'ⱼ Pₖ u` for every `j ∈ ℤ` and every tempered distribution
@@ -408,20 +693,9 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0
       (homogeneousLittlewoodPaleyBlock F φ k u) = homogeneousLittlewoodPaleyBlock F φ k w :=
     homogeneousLittlewoodPaleyBlock_comm φ' φ j k u
   -- The low-pass truncations of `w` vanish once their spectrum misses the annulus carrying `w`.
-  have hlow : Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
-      w) atBot (𝓝 0) := by
-    refine tendsto_const_nhds.congr' ?_
-    have hsmall : ∀ᶠ a : ℤ in atBot, (2 : ℝ) ^ a * φ.rOut < 2 ^ (j - 1) * φ'.rIn :=
-      ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const φ.rOut).eventually
-        (gt_mem_nhds (by rw [zero_mul]; exact mul_pos (zpow_pos two_pos _) φ'.rIn_pos))
-    filter_upwards [hsmall] with a ha
-    refine (fourierMultiplierCLM_eq_zero_of_isVanishingOn
-      ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ' j u).mono
-        Set.subset_union_left) ?_).symm
-    refine (closure_minimal (fun ξ hξ ↦ ?_) Metric.isClosed_closedBall).trans
-      (Metric.closedBall_subset_ball ha)
-    by_contra h
-    exact hξ (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a) ξ h)
+  have hlow := tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball φ
+    (mul_pos (zpow_pos two_pos (j - 1)) φ'.rIn_pos)
+    ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ' j u).mono Set.subset_union_left)
   -- So `w` is the sum of its blocks `Pₖ w`, and those far from `j` vanish.
   refine tendsto_nhds_unique ((tendsto_sum_homogeneousLittlewoodPaleyBlock_iff φ w).2 hlow)
     (tendsto_const_nhds.congr' ?_)
@@ -436,6 +710,18 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0
     rcases hk with hk | hk
     · simpa using DFunLike.congr_fun (hL₁ k j (by omega)).1 u
     · simpa using DFunLike.congr_fun (hL₂ j k (by omega)).2 u
+
+/-- **A block is the sum of its neighbouring blocks.** There is `L`, depending only on `φ` and
+`φ'`, such that every tempered distribution `w` that is a block `P'ⱼ u` of `φ'` is the finite sum
+`w = ∑_{j - L ≤ k < j + L} Pₖ w` of its own blocks for `φ`. -/
+theorem exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock (φ' : ContDiffBump (0 : E)) :
+    ∃ L : ℕ, ∀ (j : ℤ) (u w : 𝓢'(E, F)), w = homogeneousLittlewoodPaleyBlock F φ' j u →
+      w = ∑ k ∈ Finset.Ico (j - L) (j + L), homogeneousLittlewoodPaleyBlock F φ k w := by
+  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ'
+  refine ⟨L, fun j u w hw ↦ ?_⟩
+  subst hw
+  conv_lhs => rw [hL j u]
+  simp only [homogeneousLittlewoodPaleyBlock_comm φ' φ j]
 
 /-! ### Bounds on `Lᵖ` and the reconstruction of `Lᵖ` functions -/
 
@@ -692,13 +978,12 @@ theorem exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock
       ∀ (f : Lp G 2 (volume : Measure E)) (v : 𝓢'(E, G)),
         (f : 𝓢'(E, G)) = homogeneousLittlewoodPaleyBlock G φ j v →
           f = ∑ k ∈ Finset.Ico (j - L) (j + L), Lp.fourierMultiplierCLM G (m k) f := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := G) φ φ
+  obtain ⟨L, hL⟩ := exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock (F := G) φ φ
   refine ⟨L, fun j m hm f v hv ↦ Lp.toTemperedDistribution_injective ?_⟩
   dsimp only
   rw [Lp.toTemperedDistribution_sum]
-  simp_rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm _), hv]
-  conv_lhs => rw [hL j v]
-  simp only [homogeneousLittlewoodPaleyBlock_comm φ φ j]
+  simp_rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm _)]
+  exact hL j v _ hv
 
 end L2
 

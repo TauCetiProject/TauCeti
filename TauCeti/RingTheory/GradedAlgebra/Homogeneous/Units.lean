@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.Data.ZMod.Quotient.Group
 public import TauCeti.RingTheory.GradedAlgebra.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
+
 /-!
 # Homogeneous units of a graded ring and shift classes
 
@@ -40,6 +42,7 @@ grading graded-isomorphic to a shift has such a generator.
 * `Units.val_inv_mem_graded`: the inverse of a homogeneous unit of degree `d` is homogeneous of
   degree `-d`, and `Units.val_mul_mul_inv_mem_graded`: in a ring graded by an additive commutative
   group, conjugation by a homogeneous unit preserves every graded piece.
+* `Units.val_map_algebraMap_mem_graded`: the image of a unit of the ground ring has degree zero.
 * `TauCeti.mem_homogeneousUnitDegrees_iff`: a degree lies in `homogeneousUnitDegrees 𝒜` if and
   only if it is the degree of a homogeneous unit.
 * `TauCeti.mul_mem_iff_of_isUnit_mem` and `TauCeti.eq_map_mulLeft_of_isUnit_mem`: a compatible
@@ -77,7 +80,33 @@ theorem Units.val_inv_mem_graded (u : Aˣ) {d : ι} (hu : (u : A) ∈ 𝒜 d) :
     (by rw [Units.mul_inv]; exact SetLike.one_mem_graded 𝒜)
     (by rw [Units.inv_mul]; exact SetLike.one_mem_graded 𝒜) (by rw [Units.inv_mul, one_mul])
 
+/-- If a unit lifts homogeneously along an injective monoid homomorphism, its inverse
+lifts in the opposite degree whenever the inverse lies in the range. -/
+theorem Units.exists_mem_graded_inv_of_mem_range {B F : Type*} [Monoid B] [FunLike F A B]
+    [MonoidHomClass F A B] (u : Bˣ) (f : F) (hf : Function.Injective f) {d : ι}
+    (hu : ∃ a ∈ 𝒜 d, f a = (u : B)) (hinv : ((u⁻¹ : Bˣ) : B) ∈ Set.range f) :
+    ∃ a ∈ 𝒜 (-d), f a = ((u⁻¹ : Bˣ) : B) := by
+  obtain ⟨a, ha, hau⟩ := hu
+  obtain ⟨v, hv⟩ := TauCeti.exists_units_map_eq_of_mem_range hf ⟨a, hau⟩ hinv
+  have hval : f (v : A) = (u : B) := congrArg Units.val hv
+  have hvinv : f ((v⁻¹ : Aˣ) : A) = ((u⁻¹ : Bˣ) : B) := by
+    rw [← hv, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass]
+  exact ⟨_, v.val_inv_mem_graded (hf (hval.trans hau.symm) ▸ ha), hvinv⟩
+
 end Inverse
+
+section AlgebraMap
+
+variable {ι R A : Type*} [Zero ι] [CommSemiring R] [Semiring A] [Algebra R A]
+  (𝒜 : ι → Submodule R A) [SetLike.GradedOne 𝒜]
+
+/-- The image of a unit of the ground ring is a unit of degree zero. -/
+theorem Units.val_map_algebraMap_mem_graded (r : Rˣ) :
+    ((Units.map (algebraMap R A).toMonoidHom r : Aˣ) : A) ∈ 𝒜 0 := by
+  rw [Units.coe_map]
+  exact SetLike.algebraMap_mem_graded 𝒜 (r : R)
+
+end AlgebraMap
 
 section Conjugation
 

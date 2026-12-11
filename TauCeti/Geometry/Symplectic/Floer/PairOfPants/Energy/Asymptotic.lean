@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # The energy identity on the whole pair of pants
@@ -33,8 +35,9 @@ identity for data cylindrical on the ends
 the identity `E = ∫ u^*ω + ∫_∂ K(u) - ∫ R_K(u)` with the boundary term evaluated at the asymptotic
 orbits, with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. Hence the
 energy differs from this topological part by at most `B₀ + B₁ + B_∞` for bounds `|H_q| ≤ B_q`.
-For a solution of the Floer equation with tamed almost complex structures the energy is
-nonnegative, so the topological part is at least `-(B₀ + B₁ + B_∞)`. Once the area is expressed
+For a solution of the Floer equation with tamed almost complex structures the energy density is
+nonnegative, so on a manifold target it is integrable as soon as the area density is, and the
+topological part is at least `-(B₀ + B₁ + B_∞)`. Once the area is expressed
 through the actions of capped orbits and the product class, this becomes the lower bound on the
 valuation of the output monomials of the pair-of-pants product. By the one-sided curvature bound
 `SmoothTwoForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation`, the
@@ -52,12 +55,14 @@ specializations to the constant form `SymplecticForm.constSmooth`.
   `TauCeti.Floer.tendsto_setIntegral_truncation`,
   `TauCeti.Floer.tendsto_setIntegral_preimage_truncation_inter`,
   `TauCeti.Floer.tendsto_intervalIntegral_endLoop`,
-  `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` are limits of
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart`,
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`,
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart_puncture_rec`: integrals over `S` are limits of
   integrals over its truncations, with the output end recentred at any `c` or not, and so are
   integrals over the part of `S` in a measurable set, such as the part beyond a given height on
   one end; integrals of a Hamiltonian along the end loops converge to its integral along their
   pointwise limits, either when the Hamiltonian is globally bounded or when the map takes values
-  in a compact set.
+  in a compact set, and then on all three ends at once.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact`: when `u` maps
   `S` into a compact set `B`, a nonnegative Floer energy density has finite integral as soon as the
   area density and curvature term are integrable, without assuming convergence of the end integrals
@@ -65,6 +70,10 @@ specializations to the constant form `SymplecticForm.constSmooth`.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`: the energy
   identity on the whole pair of pants, for a map with asymptotic loops at the ends; the
   vector-space case is `SymplecticForm.integral_floerEnergyDensity_pairOfPantsPerturbation`.
+* `SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation`: a
+  solution of the Floer equation with asymptotic loops at the ends and integrable area density has
+  integrable energy density, so the results below for Floer solutions on a manifold target assume
+  no finiteness of the energy.
 * `SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le`,
   `SymplecticForm.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le`: the resulting
   energy bound.
@@ -161,15 +170,30 @@ theorem tendsto_intervalIntegral_endLoop {M : Type*} [TopologicalSpace M]
   refine cylindricalEndLift_ne_zero_and_ne_one q ?_
   rcases endSign_eq_one_or_eq_neg_one q with h | h <;> simp [h, hR]
 
+/-- `TauCeti.Floer.tendsto_intervalIntegral_endLoop` in the end chart: if `H_q` is continuous and
+bounded, and the end loops `t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the
+integrals `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` converge to `∫₀¹ H_q(t, x(t)) dt`. -/
+theorem tendsto_intervalIntegral_endChart {M : Type*} [TopologicalSpace M]
+    {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hHc : Continuous (uncurry (H q))) {B : ℝ}
+    (hB : ∀ t x, |H q t x| ≤ B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
+    {x : ℝ → M}
+    (hx : ∀ t, Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
+    Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t))))
+      atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x t))) := by
+  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
+    tendsto_intervalIntegral_endLoop (H := fun _ ↦ H q) (fun _ ↦ hHc) (fun _ ↦ hB) hu (q := q)
+      (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx)
+
 /-- If `u` maps `S` into a compact set `B`, `H_q` is continuous, and the end loops
-`t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the integrals
+`t ↦ u(φ_q(±s, t))` converge pointwise on `[0, 1]` to `x` as `s → ∞`, then the integrals
 `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` converge to `∫₀¹ H_q(t, x(t)) dt`. Unlike
 `TauCeti.Floer.tendsto_intervalIntegral_endLoop`, no global bound on `H_q` is needed. -/
 theorem tendsto_intervalIntegral_endChart_of_isCompact {M : Type*} [TopologicalSpace M]
     {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hHc : Continuous (uncurry (H q))) {B : Set M}
     (hB : IsCompact B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B) {x : ℝ → M}
-    (hx : ∀ t, Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
     Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t))))
       atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x t))) := by
   have hmem {s : ℝ} (hs : 0 < s) (t : ℝ) :
@@ -185,9 +209,44 @@ theorem tendsto_intervalIntegral_endChart_of_isCompact {M : Type*} [TopologicalS
         (continuous_const.prodMk continuous_id))
         (hmem (lt_max_of_lt_right zero_lt_one))).continuousOn)
       (fun s t _ ↦ huB _ (hmem (lt_max_of_lt_right zero_lt_one) t))
-      fun t _ ↦ (hx t).congr' ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by
-        simp only [max_eq_left hs])
+      fun t ht ↦ (hx t (by simpa using ht)).congr'
+        ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by simp only [max_eq_left hs])
   exact hlim.congr' ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by simp only [max_eq_left hs])
+
+/-- The Hamiltonian terms along the circles of the three ends of `u` converge to the Hamiltonian
+terms at the asymptotic loops `γ₀`, `γ₁` and `γ`, for continuous Hamiltonians on a compact
+space (`TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact` on each end). -/
+theorem tendsto_intervalIntegral_endChart_puncture_rec {M : Type*} [TopologicalSpace M]
+    [CompactSpace M] {u : ℝ × ℝ → M} {H : Puncture → ℝ → M → ℝ}
+    (hu : ContinuousOn u thricePuncturedSphereReal) (hHc : ∀ q, Continuous (uncurry (H q)))
+    {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q : Puncture) :
+    Tendsto (fun s ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t)))) atTop
+      (𝓝 (Puncture.rec (∫ t in (0 : ℝ)..1, H .zero t (γ₀.extend t))
+        (∫ t in (0 : ℝ)..1, H .one t (γ₁.extend t)) (∫ t in (0 : ℝ)..1, H .inf t (γ.extend t))
+        q)) := by
+  have hext (q : Puncture) {x : M} {δ : Path x x}
+      (hδ : ∀ t : unitInterval,
+        Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (δ t))) :
+      Tendsto (fun s ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t)))) atTop
+        (𝓝 (∫ t in (0 : ℝ)..1, H q t (δ.extend t))) :=
+    tendsto_intervalIntegral_endChart_of_isCompact (hHc q) isCompact_univ hu
+      (fun _ _ ↦ mem_univ _) fun t ht ↦ by simpa only [Path.extend_apply δ ht] using hδ ⟨t, ht⟩
+  have hin (q : Puncture) (hq : q.endSign = 1) {x : M} {δ : Path x x}
+      (hδ : ∀ t : unitInterval, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (δ t)))
+      (t : unitInterval) :
+      Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (δ t)) := by
+    simpa only [hq, one_mul, Function.comp_def, id] using
+      (hδ t).comp (tendsto_id.prodMk tendsto_const_nhds)
+  cases q
+  · exact hext _ (hin _ Puncture.endSign_zero hγ₀)
+  · exact hext _ (hin _ Puncture.endSign_one hγ₁)
+  · refine hext _ fun t ↦ ?_
+    simpa only [Puncture.endSign_inf, neg_one_mul, Function.comp_def] using
+      (hγ t).comp (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
 
 end Floer
 
@@ -302,6 +361,49 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation
   simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
     tendsto_intervalIntegral_endLoop (fun q ↦ (hHs q).continuous) hB hu.continuousOn (hx q)
 
+/-- **A Floer pair of pants has finite energy, for a manifold target.** Let `u` be `C¹` on `S`,
+with loops `t ↦ u(φ_q(±R + i t))` converging pointwise to loops `x_q` as `R → ∞` and with
+integrable symplectic area density, and let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on
+`S` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form.
+Then the Floer energy density of `u` is integrable over `S`, so the energy identity
+`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation` applies to `u`
+with no integrability hypothesis on its energy density. -/
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)
+      thricePuncturedSphereReal := by
+  -- The complement of `S` is null, and the energy density is nonnegative on `S`, so the energy
+  -- identity for data cylindrical on the ends bounds its integral.
+  have hS : volume.restrict thricePuncturedSphereReal = volume :=
+    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
+  have hR := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu.continuousOn
+  rw [IntegrableOn, hS] at hA hR ⊢
+  refine hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm
+    (fun w x ↦ contMDiffAt_pairOfPantsPerturbation hH hHs w x)
+    (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hH hu
+    (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA hR
+    (h := fun q ↦ ∫ t in (0 : ℝ)..1, H q t (x q t)) fun q ↦ ?_
+  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
+    tendsto_intervalIntegral_endLoop (fun q ↦ (hHs q).continuous) hB hu.continuousOn (hx q)
+
 /-- **The energy bound on the pair of pants, for a manifold target.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`, the Floer
 energy over `S` differs from its topological part, the symplectic area plus the Hamiltonian terms
@@ -335,7 +437,9 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_
 /-- **The topological energy of a pair-of-pants solution is bounded below, for a manifold
 target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on `S` for almost complex
 structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form, under the hypotheses of
-`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`. Since its
+`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation` other than the
+integrability of its energy density, which follows
+(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation`). Since its
 energy is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic orbits is
 at least `-(B₀ + B₁ + B_∞)`. -/
 theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap
@@ -345,10 +449,6 @@ theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal)
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -365,6 +465,8 @@ theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
+  have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hA hJ
+    hfloer
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have h := abs_le.1
@@ -380,7 +482,8 @@ the solution over any part `Ω` of `S` is at most its topological energy plus `B
 
 The energy density is nonnegative, since the structures are tamed, so the energy over `Ω` is at
 most the energy over `S`, which the energy identity bounds. This is the energy bound with which
-Gromov–Floer compactness applies to the solutions on every part of the domain. -/
+Gromov–Floer compactness applies to the solutions on every part of the domain, with no finiteness
+of the energy assumed. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -388,10 +491,6 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_l
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal)
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -411,6 +510,8 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_l
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) + ∑ q, B q := by
+  have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hA hJ
+    hfloer
   have h := abs_le.1
     (hω.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le hH hHs hB hu hx hE hA)
   refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ
@@ -437,10 +538,6 @@ theorem IsNondegenerate.sum_mul_integral_le_integral_add_sum_of_isComplexLinearM
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal)
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -457,6 +554,8 @@ theorem IsNondegenerate.sum_mul_integral_le_integral_add_sum_of_isComplexLinearM
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
+  have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hA hJ
+    hfloer
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hR := ω.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation hH hHs

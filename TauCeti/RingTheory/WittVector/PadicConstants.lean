@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Ideal
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # `p`-adic and finite constants in Witt vectors
@@ -36,9 +39,12 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
 ## Main definitions and results
 
 * `TauCeti.WittVector.padicConstants p k`: the homomorphism `ι_k : ℤ_[p] →+* W(k)`, with
-  `TauCeti.WittVector.padicConstants_injective`, the naturality
+  `TauCeti.WittVector.padicConstants_injective`, uniqueness
+  (`TauCeti.WittVector.ringHom_eq_padicConstants`,
+  `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
+* `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
   `TauCeti.WittVector.frobeniusMod_constantsMod`.
@@ -121,6 +127,39 @@ theorem frobenius_padicConstants (z : ℤ_[p]) :
   rw [frobenius_eq_self_iff_forall_coeff]
   intro n
   rw [padicConstants_apply, map_coeff, ← map_pow, ZMod.pow_card]
+
+/-- `W(k)` is `p`-adically separated for any commutative ring `k` of characteristic `p`. -/
+instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) where
+  haus' x hx := by
+    ext n
+    have hmem : x ∈ Ideal.span {(p : 𝕎 k)} ^ (n + 1) := by
+      simpa [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hx (n + 1)
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hmem
+    obtain ⟨u, rfl⟩ := hmem
+    rw [mul_comm, zero_coeff]
+    exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+
+/-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`. -/
+theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k :=
+  PadicInt.ringHom_eq_of_isHausdorff f (padicConstants p k)
+
+/-- Every `ℤ_[p]`-algebra structure on `W(k)` has structure map equal to `padicConstants p k`. -/
+@[simp]
+theorem algebraMap_eq_padicConstants [Algebra ℤ_[p] (𝕎 k)] :
+    algebraMap ℤ_[p] (𝕎 k) = padicConstants p k :=
+  ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
+
+/-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
+def frobeniusSubId (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [CharP k p]
+    [Algebra ℤ_[p] (_root_.WittVector p k)] :
+    Module.End ℤ_[p] (_root_.WittVector p k) :=
+  (_root_.WittVector.frobeniusAlgHom (R := ℤ_[p]) (K := k) fun z ↦ by
+    rw [algebraMap_eq_padicConstants, frobenius_padicConstants]).toLinearMap - LinearMap.id
+
+@[simp]
+theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+    frobeniusSubId p k w = _root_.WittVector.frobenius w - w := by
+  simp [frobeniusSubId]
 
 section FiniteConstants
 
@@ -237,9 +276,8 @@ theorem exists_padic_charpoly {n : Type*} [Fintype n] [DecidableEq n] {L : Type*
       P.map (padicConstants p k) = T.charpoly := by
   have hinj := padicConstants_injective (p := p) (k := k)
   have hfix : T.charpoly.map (frobenius : 𝕎 k →+* 𝕎 k) = T.charpoly := by
-    refine Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective (𝕎 k) L) ?_
-    rw [Polynomial.map_map, ← Matrix.charpoly_map, ← Matrix.charpoly_map, RingHom.coe_comp,
-      ← Matrix.map_map, hT, Matrix.coe_units_inv, Matrix.charpoly_units_conj]
+    rw [← Matrix.charpoly_map]
+    exact (Matrix.charpoly_eq_of_map_eq_conj (FaithfulSMul.algebraMap_injective (𝕎 k) L) hT).symm
   obtain ⟨P, hP⟩ :=
     (Polynomial.lifts_iff_set_range _).mp (map_frobenius_eq_self_iff_mem_lifts.mp hfix)
   refine ⟨P, ⟨Polynomial.monic_of_injective hinj (hP ▸ T.charpoly_monic), ?_, hP⟩,

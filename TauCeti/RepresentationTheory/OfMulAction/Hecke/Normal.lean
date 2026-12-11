@@ -108,11 +108,6 @@ private def toMonoidAlgebraLinearEquiv :
   right_inv f := MonoidAlgebra.coeff_injective (Finsupp.ext fun q ↦ by
     rw [LinearMap.toFun_eq_coe, coeff_toMonoidAlgebra, ofMonoidAlgebra_apply, inv_one, one_mul])
 
-private theorem toMonoidAlgebra_one : toMonoidAlgebra (1 : HeckeAlgebraLevel G U A) = 1 := by
-  classical
-  refine MonoidAlgebra.coeff_injective (Finsupp.ext fun q ↦ ?_)
-  simp [coeff_toMonoidAlgebra, MonoidAlgebra.one_def, Finsupp.single_apply, eq_comm]
-
 private theorem toMonoidAlgebra_mul (h₁ h₂ : HeckeAlgebraLevel G U A) :
     toMonoidAlgebra (h₁ * h₂) = toMonoidAlgebra h₁ * toMonoidAlgebra h₂ := by
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun z ↦ ?_)
@@ -127,7 +122,7 @@ variable (G U A) in
 /-- **The Hecke algebra of a normal level is the group algebra of the quotient**: for `U` normal,
 `h ↦ ∑_q h(1, q) q` is an isomorphism of `A`-algebras `H(G, U; A) ≃ₐ[A] A[G ⧸ U]`. -/
 def toMonoidAlgebraAlgEquiv : HeckeAlgebraLevel G U A ≃ₐ[A] MonoidAlgebra A (G ⧸ U) :=
-  AlgEquiv.ofLinearEquiv toMonoidAlgebraLinearEquiv toMonoidAlgebra_one toMonoidAlgebra_mul
+  AlgEquiv.ofLinearEquiv toMonoidAlgebraLinearEquiv toMonoidAlgebra_mul
 
 /-- The coefficient of `q` in the image of `h` is `h(1, q)`. -/
 @[simp]

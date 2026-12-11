@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Componentwise.Basic
-public import TauCeti.RepresentationTheory.Quiver.Zigzag.Potential
+public import TauCeti.RepresentationTheory.Quiver.Zigzag.Cohomology
 
 /-!
 # Skew-zigzag algebras of trees and forests
 
-A skew-zigzag parameter whose transition factor along a path depends only on the endpoints of the
-path is gauge trivial (`TauCeti.SkewZigzagParameter.isGaugeEquivalent_one_of_walkTransition_eq`).
-On a forest a path is determined by its endpoints, so every skew-zigzag parameter on a forest is
-gauge equivalent to the constant parameter, and its relation quotient is isomorphic to the ordinary
-zigzag relation quotient.
+A skew-zigzag parameter is gauge trivial exactly when its cohomology class in `H¹(G, kˣ)` is
+trivial (`TauCeti.SkewZigzagParameter.cohomologyClass_eq_one_iff`), and the first cohomology of a
+forest is trivial (`SimpleGraph.IsAcyclic.firstCohomology_mk_eq_one`). So every skew-zigzag
+parameter on a forest is gauge equivalent to the constant parameter, and its relation quotient is
+isomorphic to the ordinary zigzag relation quotient.
 
 ## Main results
 
@@ -49,8 +49,8 @@ variable {k : Type w} [CommMonoid k] {V : Type u} {G : SimpleGraph V}
 includes graphs with isolated vertices, at which there are no incident-edge ratios to trivialize. -/
 theorem isGaugeEquivalent_one_of_isAcyclic (c : SkewZigzagParameter k G) (hG : G.IsAcyclic) :
     IsGaugeEquivalent (1 : SkewZigzagParameter k G) c :=
-  isGaugeEquivalent_one_of_walkTransition_eq c fun _ _ p q hp hq ↦
-    congrArg (walkTransition c ·.val) ((hG.subsingleton_path _ _).allEq ⟨p, hp⟩ ⟨q, hq⟩)
+  cohomologyClass_eq_one_iff.mp <| by
+    rw [cohomologyClass_apply]; exact hG.firstCohomology_mk_eq_one _
 
 end SkewZigzagParameter
 

@@ -1,0 +1,374 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Option
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Algebra.BigOperators.Intervals.ZModTwo
+import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Data.Finset.Option
+public import TauCeti.LowDimTopology.Plumbing.BlowUp
+public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
+public import TauCeti.LowDimTopology.Plumbing.Cube.Option
+
+/-!
+# The cubical projection of a vertex blow-up and its homotopy inverse
+
+The lattice of the blow-up of a plumbing graph at a vertex `v` is `Option V → ℤ`, the new vertex
+being `none`, and its cubes are the plumbing cubes on `Option V`. Forgetting the coordinate at
+`none` projects this cube complex onto the cube complex of `V → ℤ`. This file builds that
+projection and a homotopy inverse of it on cubical chains over `𝔽₂`; with the weight bounds of
+`TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance` they become the homotopy equivalences of
+sublevel sets in Némethi's proof of blow-up invariance.
+
+**The projection** (`TauCeti.PlumbingCube.dropNoneChain`) sends a cube without the direction `none`
+to its projection `TauCeti.PlumbingCube.dropNone`, and kills the cubes spanning the direction
+`none`, which project to lower-dimensional cubes. It is a cubical chain map
+(`TauCeti.PlumbingCube.dropNoneChain_comp_cubicalBoundary`): the two faces of a cube in the
+direction `none` have the same projection, and cancel over `𝔽₂`.
+
+**The section** (`TauCeti.PlumbingCube.blowUpSection v c`) lifts a lattice point `x` of `V → ℤ` to
+the point `φ(x, c)` with the coordinate `x v + c` at `none` (`φ` is
+`TauCeti.PlumbingGraph.blowUpVertexEquiv`). A cube `(x, I)` with `v ∉ I` lifts to the cube
+`(φ(x, c), I)`. If `v ∈ I` the lifted vertices are not the vertices of a cube, since the coordinate
+at `none` follows the coordinate at `v`; there the edge from `x` to `x + E_v` lifts to the path
+going first along `E_v` and then along `E_none`, and the cube `(x, I)` lifts to the sum of
+`(φ(x, c), I)` and the cube `(φ(x, c) + E_v, I - v + none)`. This is a cubical chain map
+(`TauCeti.PlumbingCube.blowUpSection_comp_cubicalBoundary`) and a right inverse of the projection
+(`TauCeti.PlumbingCube.dropNoneChain_comp_blowUpSection`).
+
+**The homotopy** (`TauCeti.PlumbingCube.blowUpHomotopy v c`) sends a cube `C = (y, J)` without the
+direction `none` to the strip of cubes `(y[none ↦ j], J + none)` for the integers `j` between the
+section level `y v + c` and `y none`, and kills the other cubes. It contracts each fibre of the
+projection onto the section:
+`∂ H + H ∂ = id + σ π`
+(`TauCeti.PlumbingCube.cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary`), the
+cubical form of the statement that the projection is a homotopy equivalence. Both the section and
+the homotopy depend on the integer `c`, which the weight bounds fix in terms of the value of the
+characteristic covector on the exceptional class.
+
+## Main definitions
+
+* `TauCeti.PlumbingCube.dropNoneChain`: the cubical projection forgetting the coordinate `none`.
+* `TauCeti.PlumbingCube.blowUpSection`: its cubical section through the level `x v + c`.
+* `TauCeti.PlumbingCube.blowUpHomotopy`: the homotopy between the identity and section after
+  projection.
+
+## References
+
+* A. Némethi, *Lattice cohomology of normal surface singularities*,
+  [arXiv:0709.0841](https://arxiv.org/abs/0709.0841), Proposition 3.4.2 (blow-up invariance, by
+  projection in the direction of the exceptional class).
+-/
+
+public section
+
+namespace TauCeti
+
+namespace PlumbingCube
+
+variable {V : Type*} [DecidableEq V]
+
+/-! ### The projection -/
+
+-- The projection of a single cube: zero if it spans the direction `none`, its projection
+-- otherwise.
+private noncomputable def dropNoneCube (C : PlumbingCube (Option V)) : PlumbingCube V →₀ ZMod 2 :=
+  if none ∈ C.directions then 0 else Finsupp.single C.dropNone 1
+
+variable (V) in
+/-- The **cubical projection** forgetting the coordinate `none`: it sends a cube without the
+direction `none` to its projection `TauCeti.PlumbingCube.dropNone`, and a cube spanning the
+direction `none`, whose projection has lower dimension, to zero. -/
+noncomputable def dropNoneChain :
+    (PlumbingCube (Option V) →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube V →₀ ZMod 2 :=
+  Finsupp.linearCombination (ZMod 2) dropNoneCube
+
+/-- The projection of a cube without the direction `none` is its projected cube. -/
+@[simp]
+theorem dropNoneChain_single_of_none_notMem {C : PlumbingCube (Option V)}
+    (h : none ∉ C.directions) (a : ZMod 2) :
+    dropNoneChain V (Finsupp.single C a) = Finsupp.single C.dropNone a := by
+  simp [dropNoneChain, dropNoneCube, h]
+
+/-- The projection of a cube spanning the direction `none` vanishes. -/
+@[simp]
+theorem dropNoneChain_single_of_none_mem {C : PlumbingCube (Option V)}
+    (h : none ∈ C.directions) (a : ZMod 2) :
+    dropNoneChain V (Finsupp.single C a) = 0 := by
+  simp [dropNoneChain, dropNoneCube, h]
+
+/-- **The projection is a cubical chain map.** The two faces of a cube in the direction `none`
+have the same projection and cancel over `𝔽₂`; the faces in the other directions project to the
+faces of the projected cube. -/
+theorem dropNoneChain_comp_cubicalBoundary :
+    dropNoneChain V ∘ₗ cubicalBoundary (Option V) = cubicalBoundary V ∘ₗ dropNoneChain V := by
+  refine Finsupp.lhom_ext' fun C => LinearMap.ext_ring ?_
+  obtain ⟨y, J⟩ := C
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, cubicalBoundary_single, one_smul,
+    faceSum_eq_sum, map_sum, map_add]
+  by_cases h : none ∈ J
+  · rw [dropNoneChain_single_of_none_mem h, map_zero, ← Finset.add_sum_erase _ _ h,
+      Finset.sum_eq_zero fun a ha => ?_, add_zero]
+    · rw [dropNoneChain_single_of_none_notMem (by simp), dropNoneChain_single_of_none_notMem
+        (by simp), dropNone_mk, dropNone_mk]
+      simp [ZModModule.add_self]
+    · have ha' : a ≠ none := (Finset.mem_erase.mp ha).1
+      rw [dropNoneChain_single_of_none_mem (Finset.mem_erase.mpr ⟨ha'.symm, h⟩),
+        dropNoneChain_single_of_none_mem (Finset.mem_erase.mpr ⟨ha'.symm, h⟩), add_zero]
+  · rw [dropNoneChain_single_of_none_notMem h, cubicalBoundary_single, one_smul, faceSum_eq_sum]
+    have hJ : J.eraseNone.map Function.Embedding.some = J := by
+      rw [Finset.map_some_eraseNone, Finset.erase_eq_of_notMem h]
+    refine (Finset.sum_congr hJ.symm fun _ _ => rfl).trans ?_
+    rw [Finset.sum_map, dropNone_directions]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    have hw : none ∉ J.erase (some w) := fun hn => h (Finset.mem_of_mem_erase hn)
+    rw [Function.Embedding.some_apply, dropNoneChain_single_of_none_notMem hw,
+      dropNoneChain_single_of_none_notMem hw, dropNone_mk, dropNone_mk, dropNone_mk,
+      Finset.eraseNone_erase_some]
+    congr 2
+    exact PlumbingCube.ext (funext fun u => by simp [Pi.single_apply]) rfl
+
+/-- The projection preserves the dimension of cubes. -/
+theorem dimension_of_mem_support_dropNoneChain_single {C : PlumbingCube (Option V)}
+    {D : PlumbingCube V} (hD : D ∈ (dropNoneChain V (Finsupp.single C 1)).support) :
+    D.dimension = C.dimension := by
+  by_cases h : none ∈ C.directions
+  · simp [dropNoneChain_single_of_none_mem h] at hD
+  · rw [dropNoneChain_single_of_none_notMem h] at hD
+    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hD),
+      dimension_dropNone_of_none_notMem C h]
+
+/-! ### The section -/
+
+open PlumbingGraph (blowUpVertexEquiv blowUpVertexEquiv_add_single_of_ne
+  blowUpVertexEquiv_add_single_self blowUpVertexEquiv_comp_some)
+
+-- The section of a single cube.
+private noncomputable def blowUpSectionCube (v : V) (c : ℤ) (D : PlumbingCube V) :
+    PlumbingCube (Option V) →₀ ZMod 2 :=
+  Finsupp.single ⟨blowUpVertexEquiv v (D.base, c), D.directions.map Function.Embedding.some⟩ 1 +
+    if v ∈ D.directions then
+      Finsupp.single ⟨blowUpVertexEquiv v (D.base, c) + Pi.single (some v) 1,
+        Finset.insertNone (D.directions.erase v)⟩ 1
+    else 0
+
+/-- The **cubical section** of the projection through the level `x v + c`. A cube `(x, I)` goes to
+the cube `(φ(x, c), I)`, where `φ(x, c)` is `x` with the coordinate `x v + c` at `none`; if `v ∈ I`,
+the cube `(φ(x, c) + E_v, I - v + none)` is added, so that the edge from `x` to `x + E_v` lifts to
+the path from `φ(x, c)` along `E_v` and then along `E_none` to `φ(x + E_v, c)`. -/
+noncomputable def blowUpSection (v : V) (c : ℤ) :
+    (PlumbingCube V →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube (Option V) →₀ ZMod 2 :=
+  Finsupp.linearCombination (ZMod 2) (blowUpSectionCube v c)
+
+/-- The section of a single cube. -/
+theorem blowUpSection_single (v : V) (c : ℤ) (D : PlumbingCube V) :
+    blowUpSection v c (Finsupp.single D 1) =
+      Finsupp.single ⟨blowUpVertexEquiv v (D.base, c), D.directions.map Function.Embedding.some⟩ 1 +
+        if v ∈ D.directions then
+          Finsupp.single ⟨blowUpVertexEquiv v (D.base, c) + Pi.single (some v) 1,
+            Finset.insertNone (D.directions.erase v)⟩ 1
+        else 0 := by
+  rw [blowUpSection, Finsupp.linearCombination_single, one_smul, blowUpSectionCube]
+
+/-- **The section is a right inverse of the projection.** -/
+theorem dropNoneChain_comp_blowUpSection (v : V) (c : ℤ) :
+    dropNoneChain V ∘ₗ blowUpSection v c = LinearMap.id := by
+  refine Finsupp.lhom_ext' fun D => LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.id_apply, blowUpSection_single,
+    map_add]
+  rw [dropNoneChain_single_of_none_notMem (by simp), dropNone_mk, Finset.eraseNone_map_some]
+  split_ifs
+  · rw [dropNoneChain_single_of_none_mem (by simp), add_zero]
+    congr
+    funext w
+    simp
+  · rw [map_zero, add_zero]
+    congr
+    funext w
+    simp
+
+/-- The section preserves the dimension of cubes. -/
+theorem dimension_of_mem_support_blowUpSection_single (v : V) (c : ℤ) {D : PlumbingCube V}
+    {E : PlumbingCube (Option V)} (hE : E ∈ (blowUpSection v c (Finsupp.single D 1)).support) :
+    E.dimension = D.dimension := by
+  classical
+  rw [blowUpSection_single] at hE
+  rcases Finset.mem_union.mp (Finsupp.support_add hE) with hE | hE
+  · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hE)]
+    simp
+  · split_ifs at hE with hv
+    · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hE)]
+      simp [Finset.card_erase_of_mem hv, Nat.sub_add_cancel (Finset.card_pos.mpr ⟨v, hv⟩)]
+    · simp at hE
+
+/-- **The section is a cubical chain map.** -/
+theorem blowUpSection_comp_cubicalBoundary (v : V) (c : ℤ) :
+    blowUpSection v c ∘ₗ cubicalBoundary V = cubicalBoundary (Option V) ∘ₗ blowUpSection v c := by
+  refine Finsupp.lhom_ext' fun D => LinearMap.ext_ring ?_
+  obtain ⟨x, I⟩ := D
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, cubicalBoundary_single, one_smul,
+    faceSum_eq_sum, map_sum, map_add, blowUpSection_single]
+  set φ := blowUpVertexEquiv v (x, c)
+  rw [Finset.sum_map]
+  simp only [← Finset.map_erase]
+  simp only [Function.Embedding.some_apply]
+  by_cases hv : v ∈ I
+  · simp only [hv, ↓reduceIte, cubicalBoundary_single, one_smul, faceSum_eq_sum,
+      Finset.sum_insertNone, Finset.insertNone_erase_none, Finset.insertNone_erase_some]
+    rw [← Finset.add_sum_erase I _ hv, ← Finset.add_sum_erase I _ hv]
+    conv_rhs => rw [add_add_add_comm, ZModModule.add_add_add_cancel, ← Finset.sum_add_distrib]
+    congr 1
+    · simp [blowUpVertexEquiv_add_single_self, φ]
+    · refine Finset.sum_congr rfl fun w hw => ?_
+      have hwv : w ≠ v := Finset.ne_of_mem_erase hw
+      have hvw : v ∈ I.erase w := Finset.mem_erase.mpr ⟨hwv.symm, hv⟩
+      simp only [hvw, ↓reduceIte, blowUpVertexEquiv_add_single_of_ne hwv, Finset.erase_right_comm,
+        add_right_comm _ (Pi.single (some v) (1 : ℤ) : Option V → ℤ), φ]
+      abel
+  · simp only [Finset.mem_erase, hv, and_false, ↓reduceIte, add_zero, map_zero]
+    refine Finset.sum_congr rfl fun w hw => ?_
+    rw [blowUpVertexEquiv_add_single_of_ne (ne_of_mem_of_not_mem hw hv)]
+
+/-! ### The homotopy -/
+
+-- The homotopy on a single cube.
+private noncomputable def blowUpHomotopyCube (v : V) (c : ℤ) (C : PlumbingCube (Option V)) :
+    PlumbingCube (Option V) →₀ ZMod 2 :=
+  if none ∈ C.directions then 0 else
+    ∑ j ∈ Finset.Ico (min (C.base (some v) + c) (C.base none))
+        (max (C.base (some v) + c) (C.base none)),
+      Finsupp.single ⟨Function.update C.base none j, insert none C.directions⟩ 1
+
+/-- The **cubical homotopy** contracting the fibres of the projection onto the section through the
+level `x v + c`. A cube `(y, J)` without the direction `none` goes to the strip of the cubes
+`(y[none ↦ j], J + none)` for the integers `j` from the section level `y v + c` to `y none`
+(either way round); a cube spanning the direction `none` goes to zero. -/
+noncomputable def blowUpHomotopy (v : V) (c : ℤ) :
+    (PlumbingCube (Option V) →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube (Option V) →₀ ZMod 2 :=
+  Finsupp.linearCombination (ZMod 2) (blowUpHomotopyCube v c)
+
+/-- The homotopy of a cube without the direction `none` is the strip of cubes between the section
+level and the cube. -/
+theorem blowUpHomotopy_single_of_none_notMem (v : V) (c : ℤ) {C : PlumbingCube (Option V)}
+    (h : none ∉ C.directions) :
+    blowUpHomotopy v c (Finsupp.single C 1) =
+      ∑ j ∈ Finset.Ico (min (C.base (some v) + c) (C.base none))
+          (max (C.base (some v) + c) (C.base none)),
+        Finsupp.single ⟨Function.update C.base none j, insert none C.directions⟩ 1 := by
+  simp [blowUpHomotopy, blowUpHomotopyCube, h]
+
+/-- The homotopy vanishes on a cube spanning the direction `none`. -/
+theorem blowUpHomotopy_single_of_none_mem (v : V) (c : ℤ) {C : PlumbingCube (Option V)}
+    (h : none ∈ C.directions) : blowUpHomotopy v c (Finsupp.single C 1) = 0 := by
+  simp [blowUpHomotopy, blowUpHomotopyCube, h]
+
+/-- The homotopy raises the dimension of cubes by one. -/
+theorem dimension_of_mem_support_blowUpHomotopy_single (v : V) (c : ℤ)
+    {C D : PlumbingCube (Option V)} (hD : D ∈ (blowUpHomotopy v c (Finsupp.single C 1)).support) :
+    D.dimension = C.dimension + 1 := by
+  by_cases h : none ∈ C.directions
+  · simp [blowUpHomotopy_single_of_none_mem v c h] at hD
+  · rw [blowUpHomotopy_single_of_none_notMem v c h] at hD
+    obtain ⟨j, _, hj⟩ := Finsupp.mem_support_finsetSum D hD
+    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hj)]
+    exact Finset.card_insert_of_notMem h
+
+-- The faces in an old direction `a` of the strip of a cube `(y, J)`, added to the strips of the
+-- faces of `(y, J)` in that direction, leave only the cube at the section level when `a = v`.
+private theorem sum_faces_add_blowUpHomotopy_faces (v : V) (c : ℤ) {y : Option V → ℤ}
+    {J : Finset (Option V)} (h : none ∉ J) {a : Option V} (ha : a ∈ J) :
+    ∑ j ∈ Finset.Ico (min (y (some v) + c) (y none)) (max (y (some v) + c) (y none)),
+        (Finsupp.single ⟨Function.update y none j, (insert none J).erase a⟩ 1 +
+          Finsupp.single ⟨Function.update y none j + Pi.single a 1, (insert none J).erase a⟩ 1) +
+      (blowUpHomotopy v c (Finsupp.single ⟨y, J.erase a⟩ 1) +
+        blowUpHomotopy v c (Finsupp.single ⟨y + Pi.single a 1, J.erase a⟩ 1)) =
+      if a = some v then
+        Finsupp.single ⟨Function.update y none (y (some v) + c) + Pi.single (some v) 1,
+          insert none (J.erase (some v))⟩ 1
+      else 0 := by
+  obtain ⟨w, rfl⟩ := Option.ne_none_iff_exists'.mp (ne_of_mem_of_not_mem ha h)
+  have hw : none ∉ J.erase (some w) := fun hn => h (Finset.mem_of_mem_erase hn)
+  rw [blowUpHomotopy_single_of_none_notMem v c hw, blowUpHomotopy_single_of_none_notMem v c hw,
+    Finset.erase_insert_of_ne (Option.some_ne_none w).symm, Finset.sum_add_distrib]
+  simp only [Function.update_add_single_of_ne _ (Option.some_ne_none w)]
+  simp only [Pi.add_apply, Pi.single_apply, Option.some_inj, reduceCtorEq, ite_false, add_zero]
+  rw [add_add_add_comm, ZModModule.add_self, zero_add]
+  by_cases hwv : w = v
+  · subst hwv
+    simp only [↓reduceIte, add_right_comm _ (1 : ℤ) c]
+    exact Finset.sum_Ico_min_max_add_sum_Ico_min_max_add_one_left (fun j => Finsupp.single
+      (⟨Function.update y none j + Pi.single (some w) 1, insert none (J.erase (some w))⟩ :
+        PlumbingCube (Option V)) (1 : ZMod 2)) _ _
+  · simp only [hwv, Ne.symm hwv, ↓reduceIte, add_zero, ZModModule.add_self]
+
+-- Summed over the old directions `a` of `(y, J)`, the faces of the strip and the strips of the
+-- faces of `(y, J)` leave only the cube at the section level in the direction `v`.
+private theorem sum_sum_faces_add_blowUpHomotopy_faces (v : V) (c : ℤ) {y : Option V → ℤ}
+    {J : Finset (Option V)} (h : none ∉ J) :
+    ∑ j ∈ Finset.Ico (min (y (some v) + c) (y none)) (max (y (some v) + c) (y none)),
+        ∑ a ∈ J, (Finsupp.single ⟨Function.update y none j, (insert none J).erase a⟩ (1 : ZMod 2) +
+          Finsupp.single ⟨Function.update y none j + Pi.single a 1, (insert none J).erase a⟩ 1) +
+      blowUpHomotopy v c (∑ a ∈ J, (Finsupp.single ⟨y, J.erase a⟩ 1 +
+        Finsupp.single ⟨y + Pi.single a 1, J.erase a⟩ 1)) =
+      ∑ a ∈ J, if a = some v then
+        Finsupp.single ⟨Function.update y none (y (some v) + c) + Pi.single (some v) 1,
+          insert none (J.erase (some v))⟩ 1 else 0 := by
+  rw [Finset.sum_comm, map_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun a ha => by
+    rw [map_add, sum_faces_add_blowUpHomotopy_faces v c h ha]
+
+/-- **The homotopy contracts the fibres of the projection onto the section:**
+`∂ H + H ∂ = id + σ π` over `𝔽₂`. -/
+theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V) (c : ℤ)
+    (x : PlumbingCube (Option V) →₀ ZMod 2) :
+    cubicalBoundary (Option V) (blowUpHomotopy v c x) +
+        blowUpHomotopy v c (cubicalBoundary (Option V) x) =
+      x + blowUpSection v c (dropNoneChain V x) := by
+  suffices h : cubicalBoundary (Option V) ∘ₗ blowUpHomotopy v c +
+      blowUpHomotopy v c ∘ₗ cubicalBoundary (Option V) =
+        LinearMap.id + blowUpSection v c ∘ₗ dropNoneChain V from LinearMap.congr_fun h x
+  refine Finsupp.lhom_ext' fun C => LinearMap.ext_ring ?_
+  obtain ⟨y, J⟩ := C
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.id_apply,
+    cubicalBoundary_single, one_smul]
+  by_cases h : none ∈ J
+  · rw [blowUpHomotopy_single_of_none_mem v c h, map_zero, zero_add,
+      dropNoneChain_single_of_none_mem h, map_zero, add_zero, faceSum_eq_sum, map_sum,
+      ← Finset.add_sum_erase _ _ h, Finset.sum_eq_zero fun a ha => ?_, add_zero]
+    · rw [map_add, blowUpHomotopy_single_of_none_notMem v c (Finset.notMem_erase none J),
+        blowUpHomotopy_single_of_none_notMem v c (Finset.notMem_erase none J)]
+      simp only [Pi.add_apply, Pi.single_eq_same, Function.update_add_single_self,
+        Finset.insert_erase h]
+      simp only [Pi.single_apply, reduceCtorEq, ite_false, add_zero]
+      rw [Finset.sum_Ico_min_max_add_sum_Ico_min_max_add_one_right (fun j => Finsupp.single
+        (⟨Function.update y none j, J⟩ : PlumbingCube (Option V)) (1 : ZMod 2)),
+        Function.update_eq_self]
+    · have hn : none ∈ J.erase a := Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp ha).1.symm, h⟩
+      rw [map_add, blowUpHomotopy_single_of_none_mem v c hn,
+        blowUpHomotopy_single_of_none_mem v c hn, add_zero]
+  · rw [blowUpHomotopy_single_of_none_notMem v c h, map_sum, dropNoneChain_single_of_none_notMem h,
+      blowUpSection_single, dropNone_mk]
+    simp only [cubicalBoundary_single, one_smul, faceSum_eq_sum, Finset.sum_insert h,
+      Finset.erase_insert h, Function.update_add_single_eq_update_add]
+    -- The two faces of the strip in the direction `none` telescope: what is left is the cube
+    -- `(y, J)` itself and the cube at the section level.
+    have hnone := Finset.sum_Ico_min_max_add_add_one (fun j => Finsupp.single
+      (⟨Function.update y none j, J⟩ : PlumbingCube (Option V)) (1 : ZMod 2)) (y (some v) + c)
+      (y none)
+    rw [Function.update_eq_self] at hnone
+    -- In the old directions, the faces of the strip cancel against the strips of the faces of
+    -- `(y, J)`, except for a single cube at the section level in the direction `v`.
+    rw [Finset.sum_add_distrib, hnone, add_assoc, sum_sum_faces_add_blowUpHomotopy_faces v c h,
+      Finset.sum_ite_eq',
+      blowUpVertexEquiv_comp_some, Finset.map_some_eraseNone, Finset.erase_eq_of_notMem h]
+    simp only [Finset.mem_eraseNone, Finset.insertNone_erase_eraseNone]
+    abel
+
+end PlumbingCube
+
+end TauCeti

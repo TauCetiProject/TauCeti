@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Distribution.SchwartzKernel.Operations
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
@@ -42,13 +45,16 @@ weak derivatives are transported along linear equivalences
 ## Main results
 
 * `TauCeti.HasWeakFDerivOn.comp_fst`: the weak chain rule for `u ∘ Prod.fst` on `V × E₂`.
+* `TauCeti.HasWeakLineDerivOn.integral_smul_prod_left`: averaging over the second factor against
+  a smooth compactly supported weight commutes with weak derivatives in the first factor, which
+  recovers weak derivatives of `u` from those of `(x₁, x₂) ↦ β x₂ • u x₁`.
 * `TauCeti.HasWeakFDerivOn.comp_surjective`: the weak chain rule for `u ∘ A` on `A⁻¹ V`.
 -/
 
 public section
 
 open MeasureTheory Set TopologicalSpace Filter
-open scoped Topology
+open scoped Topology Distributions ContDiff LineDeriv
 
 namespace TauCeti
 
@@ -131,6 +137,42 @@ theorem HasWeakFDerivOn.comp_fst {V : Opens E₁} {u : E₁ → F} {U : E₁ →
     (hφd (x₁, x₂)).hasFDerivAt_slice_fst.fderiv]
   simp
 
+omit [μ₂.IsAddHaarMeasure] in
+/-- **Averaging a weak derivative over the second factor.** If `w` has weak derivative `g` on
+`V × E₂` in a direction `(v, 0)` of the first factor, then for every smooth compactly supported
+weight `χ` on `E₂`, the average `x ↦ ∫ y, χ y • w (x, y)` has weak derivative
+`x ↦ ∫ y, χ y • g (x, y)` on `V` in the direction `v`. For `w (x, y) = β y • u x` with
+`∫ χ β = 1` this recovers a weak derivative of `u` from one of `w`, a converse of
+`TauCeti.HasWeakFDerivOn.comp_fst`. -/
+theorem HasWeakLineDerivOn.integral_smul_prod_left [SFinite μ₂] {V : Opens E₁}
+    {w g : E₁ × E₂ → F} {v : E₁}
+    (h : HasWeakLineDerivOn (μ₁.prod μ₂) (Opens.comap (ContinuousMap.fst : C(E₁ × E₂, E₁)) V)
+      w g (v, 0))
+    {χ : E₂ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
+    HasWeakLineDerivOn μ₁ V (fun x => ∫ y, χ y • w (x, y) ∂μ₂)
+      (fun x => ∫ y, χ y • g (x, y) ∂μ₂) v := by
+  let χ' : 𝓓((⊤ : Opens E₂), ℝ) := ⟨χ, hχ, hχc, subset_univ _⟩
+  have hχ' : (χ' : E₂ → ℝ) = χ := rfl
+  have hV : (V : Set E₁) ×ˢ ((⊤ : Opens E₂) : Set E₂) ⊆
+      Opens.comap (ContinuousMap.fst : C(E₁ × E₂, E₁)) V := fun z hz => hz.1
+  have hwχ := Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn χ'
+  have hgχ := Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn_deriv χ'
+  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨h.completeSpace, hwχ, hgχ, fun φ => ?_⟩
+  -- Pair both averages through their kernels. Testing the average of `w` against `∂_v φ` tests
+  -- `w` against `χ ⊗ ∂_v φ = ∂_{(v, 0)} (χ ⊗ φ)`, since `χ` is constant in the direction `(v, 0)`.
+  have hΨ : TestFunction.prodSMulCLM χ' hV (∂_{v} φ) =
+      ∂_{((v, 0) : E₁ × E₂)} (TestFunction.prodSMulCLM χ' hV φ) := by
+    ext z
+    simp [TestFunction.lineDerivOp_prodSMulCLM]
+  have hw := congr($(Distribution.kernelOperator_ofFun hV h.locallyIntegrableOn χ') (∂_{v} φ))
+  have hg := congr($(Distribution.kernelOperator_ofFun hV h.locallyIntegrableOn_deriv χ') φ)
+  rw [Distribution.kernelOperator_apply, Distribution.ofFun_apply h.locallyIntegrableOn,
+    Distribution.ofFun_apply hwχ, hΨ] at hw
+  rw [Distribution.kernelOperator_apply, Distribution.ofFun_apply h.locallyIntegrableOn_deriv,
+    Distribution.ofFun_apply hgχ] at hg
+  simp only [hχ', TestFunction.lineDerivOp_apply] at hw hg
+  rw [← hw, ← hg, h.integral_lineDeriv_smul_eq_neg_integral_smul]
+
 end Prod
 
 /-! ### Along a surjective linear map -/
@@ -149,10 +191,11 @@ open set `V ⊆ E'` and `A : E → E'` is a surjective linear map, then `u ∘ A
 `x ↦ U (A x) ∘L A` on `A⁻¹ V`. -/
 theorem HasWeakFDerivOn.comp_surjective {V : Opens E'} {u : E' → F} {U : E' → E' →L[ℝ] F}
     (h : HasWeakFDerivOn ν V u U) (hA : Function.Surjective A) :
-    HasWeakFDerivOn μ (Opens.comap (A : C(E, E')) V) (u ∘ A) fun x => (U (A x)).comp A := by
+    HasWeakFDerivOn μ (Opens.comap (ContinuousMap.ofClass A) V) (u ∘ A)
+      fun x => (U (A x)).comp A := by
   have hp := (h.comp_fst (μ₂ := (Measure.addHaar : Measure (A : E →ₗ[ℝ] E').ker))
     ).comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) (A.linearCoord hA)
-    (U := Opens.comap (A : C(E, E')) V) fun x hx => by
+    (U := Opens.comap (ContinuousMap.ofClass A) V) fun x hx => by
       simpa using hx
   have hfst : (ContinuousLinearMap.fst ℝ E' (A : E →ₗ[ℝ] E').ker).comp
       (A.linearCoord hA : E →L[ℝ] E' × (A : E →ₗ[ℝ] E').ker) = A := by

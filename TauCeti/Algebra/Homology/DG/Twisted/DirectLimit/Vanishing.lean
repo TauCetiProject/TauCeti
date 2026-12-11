@@ -58,6 +58,9 @@ it also covers `𝓕 = ⊕_{k ∈ ℤ} ℤ[k]`, whose cohomology is bounded neit
 * `TauCeti.ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor`,
   `TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X`: so are the
   direct limit of its classical homology and its colimit spectral sequence from `E₂` on.
+* `TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X_of_isZero_colimit`:
+  for any continuation system, a term of the colimit spectral sequence vanishes from `E₂` on
+  when the corresponding direct limit of classical homology does.
 
 ## References
 
@@ -136,20 +139,40 @@ theorem isZero_of_isColimit_indexClassicalHomologyFunctor
     ⟨j, homOfLE hij, S.indexClassicalHomologyFunctor_map_eq_zero_of_forall_ne hM h𝒜 _ hind k q⟩)
     hc
 
+section Colimit
+
+variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
+  [HasExactColimitsOfShape ι (ModuleCat.{max uP uM} R)]
+
+-- Mathlib's instance `ModuleCat.HasColimit.instHasColimit` is otherwise tried first on the functors
+-- into `ModuleCat` here, and its universe constraints get stuck instead of failing.
+attribute [local instance high] HasColimitsOfShape.has_colimit
+
+/-- The colimit spectral sequence vanishes at `pq` on every page `r ≥ 3` (its `E₂` on) when the
+direct limit of the classical homologies in coefficient degree `pq.1 + 2 * pq.2 + 1` vanishes in
+index `pq.2 + 1`. -/
+theorem isZero_colimit_indexSpectralSequenceFunctor_page_X_of_isZero_colimit (r : ℤ) (hr : 3 ≤ r)
+    (pq : ℤ × ℤ) (hcl : IsZero (colimit
+      (S.indexClassicalHomologyFunctor hM h𝒜 (pq.1 + 2 * pq.2 + 1) (pq.2 + 1)))) :
+    IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r hr).X pq) :=
+  -- On `E₂` each term is the direct limit of the classical homology, and zero terms stay zero.
+  (colimit (S.indexSpectralSequenceFunctor hM h𝒜)).isZero_page_X_of_le le_rfl
+    (hcl.of_iso
+      ((S.isColimitColimitSecondPageXCocone hM h𝒜 pq.1 pq.2).coconePointUniqueUpToIso
+        (colimit.isColimit _))) r hr
+
 /-- **The colimit spectral sequence of a continuation system whose indices escape upwards is zero
 from `E₂` on**: if every `i` has some `j ≥ i` whose generators share no index with those at `i`,
 then every term of every page from the second (page `3` in Mathlib's numbering) of the colimit of
 the index spectral sequences vanishes. -/
 theorem isZero_colimit_indexSpectralSequenceFunctor_page_X
-    [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
-    [HasExactColimitsOfShape ι (ModuleCat.{max uP uM} R)]
     (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x ≠ S.ind j y) (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) :
     IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r hr).X pq) :=
-  -- On `E₂` each term is the direct limit of the classical homology, and zero terms stay zero.
-  (colimit (S.indexSpectralSequenceFunctor hM h𝒜)).isZero_page_X_of_le le_rfl
-    (S.isZero_of_isColimit_indexClassicalHomologyFunctor hM h𝒜 hS _ _
-      (S.isColimitColimitSecondPageXCocone hM h𝒜 pq.1 pq.2)) r hr
+  S.isZero_colimit_indexSpectralSequenceFunctor_page_X_of_isZero_colimit hM h𝒜 r hr pq
+    (S.isZero_of_isColimit_indexClassicalHomologyFunctor hM h𝒜 hS _ _ (colimit.isColimit _))
+
+end Colimit
 
 end ContinuationSystem
 

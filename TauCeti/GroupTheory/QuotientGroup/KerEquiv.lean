@@ -20,7 +20,8 @@ built with `MulEquiv.ofBijective` from `QuotientGroup.rangeKerLift`, and Mathlib
 evaluation rule for it.
 
 This file records these computation rules on classes, together with the evaluation rule of the
-underlying kernel lift `QuotientGroup.rangeKerLift`, so that users never have to unfold the
+underlying kernel lift `QuotientGroup.rangeKerLift` and the factorization of
+`QuotientGroup.kerLift` through the quotient map, so that users never have to unfold the
 definitions. The first two are the group-theoretic counterparts of Mathlib's
 `RingHom.quotientKerEquivOfSurjective_apply_mk` and
 `RingHom.quotientKerEquivOfSurjective_symm_apply`; all of them belong beside their definitions in
@@ -37,12 +38,19 @@ Mathlib.
 * `TauCeti.QuotientGroup.rangeKerLift_mk`: the kernel lift `G ⧸ φ.ker →* φ.range` sends the
   class of `g` to `φ.rangeRestrict g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.rangeKerLift_mk`.
+* `TauCeti.QuotientGroup.kerLift_comp_mk`: the kernel lift `G ⧸ φ.ker →* M` composed with the
+  quotient map is `φ`, so that it has the same range as `φ`
+  (`TauCeti.QuotientGroup.range_kerLift`); the additive counterparts are
+  `TauCeti.QuotientAddGroup.kerLift_comp_mk` and `TauCeti.QuotientAddGroup.range_kerLift`.
 * `TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk`: the isomorphism
   `G ⧸ φ.ker ≃* φ.range` sends the class of `g` to `φ g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_apply_mk`.
 * `TauCeti.QuotientGroup.quotientKerEquivRange_symm_apply`: the inverse sends `φ g` back to the
   class of `g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_symm_apply`.
+* `TauCeti.QuotientGroup.le_ker_of_forall_eq`: a homomorphism `φ : G →* M` that factors through
+  `G ⧸ N` contains `N` in its kernel; its additive counterpart is
+  `TauCeti.QuotientAddGroup.le_ker_of_forall_eq`.
 
 For a normal subgroup `N` of `G`, the first isomorphism theorem for the composite
 `H → G → G ⧸ N` of the inclusion of a subgroup and the quotient map identifies
@@ -88,6 +96,19 @@ theorem quotientKerEquivOfSurjective_symm_apply (g : G) :
 theorem rangeKerLift_mk (g : G) : QuotientGroup.rangeKerLift φ g = φ.rangeRestrict g :=
   rfl
 
+/-- The kernel lift `G ⧸ φ.ker →* M` composed with the quotient map `G → G ⧸ φ.ker` is `φ`. -/
+@[to_additive (attr := simp) TauCeti.QuotientAddGroup.kerLift_comp_mk
+  /-- The kernel lift `G ⧸ φ.ker →+ M` composed with the quotient map `G → G ⧸ φ.ker` is
+  `φ`. -/]
+theorem kerLift_comp_mk : ⇑(QuotientGroup.kerLift φ) ∘ ((↑) : G → G ⧸ φ.ker) = φ :=
+  funext (QuotientGroup.kerLift_mk φ)
+
+/-- The kernel lift `G ⧸ φ.ker →* M` has the same range as `φ`. -/
+@[to_additive (attr := simp) TauCeti.QuotientAddGroup.range_kerLift
+  /-- The kernel lift `G ⧸ φ.ker →+ M` has the same range as `φ`. -/]
+theorem range_kerLift : Set.range (QuotientGroup.kerLift φ) = Set.range φ := by
+  rw [← QuotientGroup.mk_surjective.range_comp, kerLift_comp_mk]
+
 /-- The first isomorphism theorem onto the range sends the class of `g` to `φ g`. -/
 @[to_additive (attr := simp) TauCeti.QuotientAddGroup.quotientKerEquivRange_apply_mk
   /-- The first isomorphism theorem onto the range of an additive homomorphism sends the class
@@ -104,6 +125,15 @@ theorem quotientKerEquivRange_apply_mk (g : G) :
 theorem quotientKerEquivRange_symm_apply (g : G) :
     (QuotientGroup.quotientKerEquivRange φ).symm (φ.rangeRestrict g) = (g : G ⧸ φ.ker) :=
   (MulEquiv.symm_apply_eq _).2 (quotientKerEquivRange_apply_mk φ g).symm
+
+/-- A homomorphism `φ : G →* M` that factors through `G ⧸ N`, as `ψ g = φ g` for some
+`ψ : G ⧸ N →* M`, is trivial on `N`. -/
+@[to_additive TauCeti.QuotientAddGroup.le_ker_of_forall_eq
+  /-- An additive homomorphism `φ : G →+ M` that factors through `G ⧸ N`, as `ψ g = φ g` for
+  some `ψ : G ⧸ N →+ M`, is trivial on `N`. -/]
+theorem le_ker_of_forall_eq {M : Type*} [MulOneClass M] {N : Subgroup G} [N.Normal]
+    {φ : G →* M} {ψ : G ⧸ N →* M} (h : ∀ g : G, ψ g = φ g) : N ≤ φ.ker := fun n hn ↦ by
+  rw [MonoidHom.mem_ker, ← h, (QuotientGroup.eq_one_iff n).mpr hn, map_one]
 
 end QuotientGroup
 

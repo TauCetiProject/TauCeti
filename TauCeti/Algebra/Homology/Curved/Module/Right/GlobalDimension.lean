@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Comparison
-public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Coinduced
+public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Injective.Model
 public import TauCeti.CategoryTheory.Abelian.Injective.Dimension
 
 /-!
@@ -31,13 +31,13 @@ The argument proceeds in two steps:
 
 1. **Object-by-object comparison on both sides.** Any curved right module `M` admits an
    epimorphism `Q ⟶ M` in the closed category from a contractible graded-projective module
-   `Q = freeObj h P`, and dually a monomorphism `M ⟶ G⁻ I` into a contractible graded-injective
-   module `coinducedObj h I`. Using two-out-of-three (`prop_X₁_of_shortExact` and
+   `Q = freeObj h P`. Using two-out-of-three (`prop_X₁_of_shortExact` and
    `prop_X₃_of_shortExact`), dimension shifting, and orthogonality at dimension `< 1`
-   (`contraacyclic_le_rightOrthogonal_gradedProjective` and
-   `coacyclic_le_leftOrthogonal_gradedInjective`), every contraacyclic module of finite graded
-   projective dimension and every coacyclic module of finite graded injective dimension lies in
-   `absolutelyAcyclic R h`.
+   (`contraacyclic_le_rightOrthogonal_gradedProjective`), every contraacyclic module of finite
+   graded projective dimension lies in `absolutelyAcyclic R h`. Dually, a coacyclic module `X` of
+   finite graded injective dimension has a graded-injective replacement `X ⟶ I` with absolutely
+   acyclic cone (`exists_gradedInjective_absolutelyAcyclic_trW`). Then `I` is coacyclic, hence zero
+   by `coacyclic_le_leftOrthogonal_gradedInjective`, so `X` lies in `absolutelyAcyclic R h`.
 2. **Global coincidence and closure properties.** Under a uniform graded injective-dimension bound
    `< n`, every coacyclic module is absolutely acyclic by Step 1, giving
    `absolutelyAcyclic R h = coacyclic R h`. Upgrading a uniform projective-dimension bound `< n` to
@@ -163,39 +163,6 @@ theorem coacyclic_of_contraacyclic_of_hasProjectiveDimensionLT (n : ℕ)
   absolutelyAcyclic_le_coacyclic R h X
     (absolutelyAcyclic_of_contraacyclic_of_hasProjectiveDimensionLT n hX)
 
-private theorem absolutelyAcyclic_of_coacyclic_of_hasInjectiveDimensionLT_succ :
-    ∀ (m : ℕ) (M : CurvedDGRightModuleCat.{u, u, u} h),
-      coacyclic R h (DGHomotopyCategory.of R M) →
-      HasInjectiveDimensionLT (toGradedModuleCat M) (m + 1) →
-      absolutelyAcyclic R h (DGHomotopyCategory.of R M)
-  | 0, M, hMc, hM => by
-    have hMi : gradedInjective R h (DGHomotopyCategory.of R M) := by
-      rw [gradedInjective_iff, DGHomotopyCategory.underlying_of]
-      exact injective_iff_hasInjectiveDimensionLT_one.mpr hM
-    exact (absolutelyAcyclic R h).prop_of_isZero ((IsZero.iff_id_eq_zero _).2
-      (coacyclic_le_leftOrthogonal_gradedInjective R h _ hMc (𝟙 _) hMi))
-  | m + 1, M, hMc, hM => by
-    obtain ⟨I, _, g, _⟩ := exists_mono_to_coinducedObj_injective (R := R) M
-    let S : ShortComplex
-        (ForgetEnrichment (CochainComplex (ModuleCat R) ℤ) (CurvedDGRightModuleCat.{u, u, u} h)) :=
-      ShortComplex.mk g (cokernel.π g) (cokernel.condition g)
-    have hS : S.ShortExact := { exact := ShortComplex.exact_cokernel g }
-    have hIinj : Injective ((forgetDifferential (h := h)).obj
-        (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (coinducedObj h I))) := by
-      rw [forgetDifferential_obj_of]
-      infer_instance
-    have hCdim : HasInjectiveDimensionLT (toGradedModuleCat (ForgetEnrichment.to _ S.X₃)) (m + 1) :=
-      ((hS.map_of_exact (forgetDifferential (h := h))).hasInjectiveDimensionLT_X₃_iff m
-        hIinj).2 hM
-    have hI₀ : IsZero (DGHomotopyCategory.of R (coinducedObj h I)) :=
-      isZero_homotopy_coinducedObj h I
-    have hCc : coacyclic R h (DGHomotopyCategory.of R (ForgetEnrichment.to _ S.X₃)) :=
-      prop_X₃_of_shortExact (coacyclic R h) (totalizations_le_coacyclic R h) hS hMc
-        ((coacyclic R h).prop_of_isZero hI₀)
-    exact prop_X₁_of_shortExact (absolutelyAcyclic R h) (totalizations_le_absolutelyAcyclic R h) hS
-      ((absolutelyAcyclic R h).prop_of_isZero hI₀)
-      (absolutelyAcyclic_of_coacyclic_of_hasInjectiveDimensionLT_succ m _ hCc hCdim)
-
 /-- A coacyclic curved right module whose underlying graded right module has finite injective
 dimension is absolutely acyclic. -/
 theorem absolutelyAcyclic_of_coacyclic_of_hasInjectiveDimensionLT (n : ℕ)
@@ -203,11 +170,14 @@ theorem absolutelyAcyclic_of_coacyclic_of_hasInjectiveDimensionLT (n : ℕ)
     [HasInjectiveDimensionLT (toGradedModuleCat X.underlying) n]
     (hX : coacyclic R h X) :
     absolutelyAcyclic R h X := by
-  have hX' : coacyclic R h (DGHomotopyCategory.of R X.underlying) := by
-    rwa [DGHomotopyCategory.of_underlying]
-  have hres := absolutelyAcyclic_of_coacyclic_of_hasInjectiveDimensionLT_succ
-    n X.underlying hX' (hasInjectiveDimensionLT_of_ge _ n (n + 1) (Nat.le_succ n))
-  simpa only [DGHomotopyCategory.of_underlying] using hres
+  -- The graded-injective replacement `X ⟶ I` has coacyclic, hence zero, target.
+  obtain ⟨I, s, hI, C, g, k, hT, hC⟩ := exists_gradedInjective_absolutelyAcyclic_trW n X
+  have hIc : coacyclic R h I :=
+    (coacyclic R h).ext_of_isTriangulatedClosed₂ _ hT hX (absolutelyAcyclic_le_coacyclic R h _ hC)
+  have hI0 : IsZero I := (IsZero.iff_id_eq_zero _).2
+    (coacyclic_le_leftOrthogonal_gradedInjective R h _ hIc (𝟙 _) hI)
+  exact (absolutelyAcyclic R h).ext_of_isTriangulatedClosed₁ _ hT
+    ((absolutelyAcyclic R h).prop_of_isZero hI0) hC
 
 /-- A coacyclic curved right module whose underlying graded right module has finite injective
 dimension is contraacyclic. -/

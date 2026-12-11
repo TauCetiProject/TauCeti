@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Local
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
@@ -40,19 +40,22 @@ have readings agreeing almost everywhere in every preferred chart
 (`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`), so they have the same distributional section
 (`TauCeti.BundleDistribution.ofSection_congr_ae`).
 
-The map is injective (`TauCeti.SobolevSection.toBundleDistribution_injective`), and for `p = 2` and
-`μ = volume` its image consists of functionals that are `H^k` with respect to every square chart
-partition of the dual-density bundle (`TauCeti.SobolevSection.memSobolev_toBundleDistribution`).
+The map is injective (`TauCeti.SobolevSection.toBundleDistribution_injective`), and for
+`1 < p < ∞` and `μ = volume` its image consists of functionals that are `H^{k,p}` with respect to
+every square chart partition of the dual-density bundle
+(`TauCeti.SobolevSection.memBesselPotential_toBundleDistribution`); for `p = 2` these are the
+functionals that are `H^k` (`TauCeti.SobolevSection.memSobolev_toBundleDistribution`).
 Both are read off in the chart `baseSetChart` at the centre of each chart of `A` and the preferred
 frame of the dual-density bundle: there the component of the distributional section along a covector
 `v` is the regular distribution of `v` applied to the chart data
 (`TauCeti.chartComponent_ofSection`), for the Haar measure of the fixed basis of `E`, a constant
-multiple of `volume`. Injectivity follows from Mathlib's `Distribution.ofFun_injective`. For `H^k`,
-the chart data are `W^{k,2}` on the chart image, so the component is locally `H^k` there
-(`Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp`), and `H^k` regularity with respect to a
-square chart partition is local
-(`TauCeti.SquareChartPartition.memSobolev_iff_forall_isLocallySobolevAt`,
-`TauCeti.BundleTest.isLocallySobolevAt_iff`).
+multiple of `volume`. Injectivity follows from Mathlib's `Distribution.ofFun_injective`, through
+`TauCeti.BundleDistribution.localRep_ae_eq_of_ofSection_eq`. For
+`H^{k,p}`, the chart data are `W^{k,p}` on the chart image, so the component is locally `H^{k,p}`
+there (`Distribution.isLocallyMemSobolevAt_ofFun_iff_exists_wkp`), and `H^{k,p}` regularity with
+respect to a square chart partition is local
+(`TauCeti.SquareChartPartition.memBesselPotential_iff_forall_isLocallyMemSobolevAt`,
+`TauCeti.BundleTest.isLocallyMemSobolevAt_iff`).
 
 ## Main declarations
 
@@ -61,10 +64,13 @@ square chart partition is local
 * `TauCeti.SobolevSection.toBundleDistribution`: the linear map from `W^{k,p}(V)` to the
   distributional sections of `V`, with `TauCeti.SobolevSection.toBundleDistribution_apply` and
   `TauCeti.SobolevSection.toBundleDistribution_eq_ofSection`.
-* `TauCeti.SobolevSection.toBundleDistribution_injective`: injectivity.
-* `TauCeti.SobolevSection.memSobolev_toBundleDistribution`: for `μ = volume`, the distributional
-  sections of elements of `W^{k,2}(V)` are `H^k` with respect to every square chart partition of
-  `V →L |Λ|`.
+* `TauCeti.SobolevSection.toBundleDistribution_injective`: injectivity, and
+  `TauCeti.SobolevSection.represents_of_toBundleDistribution_eq`: a locally integrable
+  section with the distributional section of an element of `W^{k,p}(V)` represents it.
+* `TauCeti.SobolevSection.memBesselPotential_toBundleDistribution`: for `1 < p < ∞` and
+  `μ = volume`, the distributional sections of elements of `W^{k,p}(V)` are `H^{k,p}` with respect
+  to every square chart partition of `V →L |Λ|`, and
+  `TauCeti.SobolevSection.memSobolev_toBundleDistribution` is its case `p = 2`.
 * `TauCeti.SobolevSection.exists_wkp_comp_coord`: a covector applied to the chart data of an
   element of `W^{k,p}(V)` is `W^{k,p}` on the chart image.
 
@@ -229,53 +235,53 @@ private theorem chartComponent_center [SigmaCompactSpace M] {s : ∀ x, V x}
         (Module.finBasis ℝ E).addHaar ⊤ :=
   chartComponent_ofSection _ _ _ (fun x _ ↦ A.dualDensityCenterChart_apply i x) hs v
 
+/-- If the distributional section of `w ∈ W^{k,p}(V)` is that of a locally integrable section `t`,
+then `t` represents `w`: the chart data of `w` are the readings of `t` almost everywhere. This is
+the converse of `TauCeti.SobolevSection.toBundleDistribution_eq_ofSection`. -/
+theorem represents_of_toBundleDistribution_eq [SigmaCompactSpace M]
+    {w : SobolevSection A μ p k} {t : ∀ x, V x} (ht : LocallyIntegrableSection 𝓘(ℝ, E) F t)
+    (h : toBundleDistribution A μ p k w = BundleDistribution.ofSection 𝓘(ℝ, E) F t) :
+    w.Represents t := fun (i : Fin A.n) ↦ by
+  -- The chart count of `A.sectionChartData` is `A.n` by definition
+  -- (`TauCeti.FiniteBundleAtlas.sectionChartData`), so `i` indexes a chart of `A`.
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  -- The chart image lies where the readings at the centre of the chart are defined.
+  have hsub := (A.image_subset_dualDensityCenterChart_target i).trans
+    (target_subset_inter_preimage_baseSet _ (baseSetChart_source_subset _ _)
+      fun x _ ↦ A.dualDensityCenterChart_apply i x)
+  -- The section `s` read off from the chart data of `w` has the distributional section of `t`.
+  have hst := ae_restrict_of_ae_restrict_of_subset hsub
+    (BundleDistribution.localRep_ae_eq_of_ofSection_eq (locallyIntegrableSection hs) ht
+      ((toBundleDistribution_eq_ofSection hs).symm.trans h) (A.center i))
+  rw [A.localRep_center (𝕜 := ℝ), A.localRep_center (𝕜 := ℝ)] at hst
+  exact (hs i).trans (((Measure.absolutelyContinuous_isAddHaarMeasure μ
+    (Module.finBasis ℝ E).addHaar).restrict _).ae_le hst)
+
 /-- **Injectivity.** An element of `W^{k,p}(V)` is determined by its distributional section. -/
 theorem toBundleDistribution_injective : Function.Injective (toBundleDistribution A μ p k) := by
   have := A.compactSpace
-  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  have hsl := locallyIntegrableSection hs
-  rw [toBundleDistribution_eq_ofSection hs] at hw
-  have hac := Measure.absolutelyContinuous_isAddHaarMeasure μ (Module.finBasis ℝ E).addHaar
-  have hz (i : Fin A.n) (j : Fin (Module.finrank ℝ F)) :
-      ∀ᵐ y ∂μ.restrict (A.image i), (Module.finBasis ℝ F).coord j (A.coord i s y) = 0 := by
-    set v := LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)
-    have hloc := (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (locallyIntegrableOn_localRep_center hsl i)
-    have h := Distribution.ofFun_injective
-      (Ω := ⟨(A.dualDensityCenterChart i).target,
-        (A.dualDensityCenterChart i).open_target⟩) (f' := 0) hloc
-      locallyIntegrableOn_zero ((chartComponent_center hsl i v).symm.trans (by
-        rw [hw, Bundle.Trivialization.chartComponent_zero, Distribution.ofFun_zero]))
-    filter_upwards [(hac.restrict _).ae_le
-      (ae_restrict_of_ae_restrict_of_subset (A.image_subset_dualDensityCenterChart_target i) h)]
-      with y hy
-    rw [← A.localRep_center (𝕜 := ℝ)]
-    simpa [v] using hy
-  refine eq_of_ae_eq_coord (w' := 0) hs fun i ↦ ?_
-  rw [ZeroMemClass.coe_zero, map_zero]
-  -- The chart count `A.sectionChartData.n` of the section chart data is `A.n` by definition
-  -- (`TauCeti.FiniteBundleAtlas.sectionChartData`), so `i` indexes a chart of `A`.
-  filter_upwards [Lp.coeFn_zero F p _, ae_all_iff.2 (hz (show Fin A.n from i))] with y h0 hy
-  refine h0.trans ?_
-  rw [Pi.zero_apply, eq_comm]
-  exact (Module.finBasis ℝ F).forall_coord_eq_zero_iff.1 hy
+  intro w w' h
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w'
+  exact eq_of_ae_eq_coord (represents_of_toBundleDistribution_eq
+    (locallyIntegrableSection hs) (h.trans (toBundleDistribution_eq_ofSection hs))) hs
 
-/-- **Sobolev sections are `H^k`.** For every square chart partition `B` of the dual-density bundle
-`V →L |Λ|`, the distributional section of an element of `W^{k,2}(V)` is `H^k` with respect to `B`
-(`TauCeti.SquareChartPartition.MemSobolev`). -/
-theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
+/-- **Sobolev sections are `H^{k,p}`.** Let `1 < p < ∞`. For every square chart partition `B` of
+the dual-density bundle `V →L |Λ|`, the distributional section of an element of `W^{k,p}(V)` is
+`H^{k,p}` with respect to `B` (`TauCeti.SquareChartPartition.MemBesselPotential`). -/
+theorem memBesselPotential_toBundleDistribution (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {κ : Type*} [Fintype κ]
     (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
-    (w : SobolevSection A volume 2 k) :
-    B.MemSobolev k (toBundleDistribution A volume 2 k w) := by
+    (w : SobolevSection A volume p k) :
+    B.MemBesselPotential k p (toBundleDistribution A volume p k w) := by
   have := A.compactSpace
   obtain ⟨s, hs⟩ := exists_ae_eq_coord w
   have hsl := locallyIntegrableSection hs
-  rw [B.memSobolev_iff_forall_isLocallySobolevAt, toBundleDistribution_eq_ofSection hs]
+  rw [B.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp hp_top,
+    toBundleDistribution_eq_ofSection hs]
   intro x
   obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  rw [BundleTest.isLocallySobolevAt_iff _ (contMDiffOn_baseSetChart _ _)
+  rw [BundleTest.isLocallyMemSobolevAt_iff hp hp_top _ (contMDiffOn_baseSetChart _ _)
     (contMDiffOn_baseSetChart_symm _ _) (baseSetChart_source_subset _ _)
     (A.dom_subset_baseSetChart_source i hi)]
   intro v
@@ -295,7 +301,8 @@ theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
       fun y ↦ (g y : ℂ) := by
     funext y
     simp [g, Complex.real_smul]
-  rw [hg, Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp k (hloc.smul (c₀ : ℝ))]
+  rw [hg, Distribution.isLocallyMemSobolevAt_ofFun_iff_exists_wkp hp hp_top k
+    (hloc.smul (c₀ : ℝ))]
   obtain ⟨u, hu⟩ := exists_wkp_comp_coord (hs i) ((c₀ : ℝ) • v)
   refine ⟨A.image i, by
     rw [← SetLike.mem_coe, ← A.image_dualDensityCenterChart_dom i]
@@ -304,6 +311,18 @@ theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
   filter_upwards [hu] with y hy
   rw [hy, smul_apply, smul_eq_mul]
   simp only [g, A.localRep_center]
+
+/-- **Sobolev sections are `H^k`.** For every square chart partition `B` of the dual-density bundle
+`V →L |Λ|`, the distributional section of an element of `W^{k,2}(V)` is `H^k` with respect to `B`
+(`TauCeti.SquareChartPartition.MemSobolev`). This is the case `p = 2` of
+`TauCeti.SobolevSection.memBesselPotential_toBundleDistribution`. -/
+theorem memSobolev_toBundleDistribution {κ : Type*} [Fintype κ]
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (w : SobolevSection A volume 2 k) :
+    B.MemSobolev k (toBundleDistribution A volume 2 k w) :=
+  B.memBesselPotential_two_iff_memSobolev.1
+    (memBesselPotential_toBundleDistribution ENNReal.one_lt_two ENNReal.ofNat_ne_top B w)
 
 end SobolevSection
 

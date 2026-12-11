@@ -290,6 +290,17 @@ theorem normalizingTranslationGauge_mem_framedGaugeGroup (a : ℂ) (c : Fin m �
   mul_mem (polynomialGauge_mem_framedGaugeGroup _)
     (inv_mem (comp_add_mem_framedGaugeGroup (polynomialGauge_mem_framedGaugeGroup c) a))
 
+open scoped ContDiff in
+/-- The normalizing translation gauge is smooth. -/
+theorem contDiff_normalizingTranslationGauge (a : ℂ) (c : Fin m → ℂ) :
+    ContDiff ℝ ∞ fun z ↦ (normalizingTranslationGauge a c z : ℂ) :=
+  ((mem_framedGaugeGroup _).1 (normalizingTranslationGauge_mem_framedGaugeGroup a c)).1
+
+/-- The normalizing translation gauge is continuous. -/
+theorem continuous_normalizingTranslationGauge (a : ℂ) (c : Fin m → ℂ) :
+    Continuous (normalizingTranslationGauge a c) :=
+  continuous_induced_rng.2 (contDiff_normalizingTranslationGauge a c).continuous
+
 /-- **The translation law of the normalized vortices.** The normalized vortex with translated
 coefficients is the translated normalized vortex transformed by the normalizing translation gauge:
 `y_(c + a) = h · T_a y_c`. -/

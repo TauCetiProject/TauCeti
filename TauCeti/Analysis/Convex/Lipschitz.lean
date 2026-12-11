@@ -12,16 +12,27 @@ public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinea
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.PathConnected
+import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Lipschitz estimates across a finite closed cover
+# Lipschitz estimates on convex sets
 
 A common Lipschitz bound on the members of a finite closed cover of a convex set holds
 on the whole set. The covering sets need not themselves be convex. This permits estimates
 for piecewise smooth maps to pass across the boundaries of their pieces without a loss
 in the constant. In particular, derivative estimates on the simplices of a subdivision
 give a Lipschitz estimate for the assembled secant error.
+
+Locally, the same gluing needs no convex carrier: a common Lipschitz bound on the members of a
+finite closed cover holds on a neighbourhood of every interior point of their union, so the map
+is locally Lipschitz there and its derivative is bounded by the common constant. This is how a
+continuous piecewise polynomial on a mesh is seen to be locally Lipschitz on the open mesh domain,
+with derivative bounded by the common constant.
+
+Two Lipschitz maps that agree on a continuous level set glue on the associated
+sublevel and superlevel sets with the larger of their Lipschitz constants.
 
 The local-to-global argument uses continuous induction along a line segment. The local
 hypothesis only compares nearby points with the centre of each neighbourhood; it does not
@@ -40,7 +51,9 @@ open scoped NNReal
 
 namespace Convex
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section Seminormed
+
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   [PseudoMetricSpace Y] {s : Set E} {f : E → Y} {K : ℝ≥0}
 
 /-- A uniform local bound on distances from each centre gives the same global Lipschitz
@@ -107,6 +120,11 @@ theorem lipschitzOnWith_of_finite_closed_cover {ι : Type*} [Finite ι]
   obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover hys)
   exact (hf i).dist_le_mul y ⟨hys, hi⟩ x ⟨hx, hy i hi⟩
 
+end Seminormed
+
+variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [PseudoMetricSpace Y] {s : Set E} {f : E → Y} {K : ℝ≥0}
+
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- Piecewise derivative bounds relative to a fixed linear map give a global linear
@@ -126,3 +144,99 @@ theorem approximatesLinearOn_of_finite_closed_cover {ι : Type*} [Finite ι]
     (fun x hx => (hg i x hx).sub A.hasFDerivWithinAt) (hbound i)
 
 end Convex
+
+namespace TauCeti
+
+open Metric
+
+section FiniteClosedCover
+
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PseudoMetricSpace Y]
+  {ι : Type*} [Finite ι] {f : E → Y} {K : ℝ≥0}
+
+/-- A common Lipschitz bound on the members of a finite closed cover holds on a neighbourhood of
+each interior point of their union. The covering sets need not be convex. -/
+theorem exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover (C : ι → Set E)
+    (hC : ∀ i, IsClosed (C i)) (hf : ∀ i, LipschitzOnWith K f (C i)) {x : E}
+    (hx : x ∈ interior (⋃ i, C i)) : ∃ t ∈ 𝓝 x, LipschitzOnWith K f t := by
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
+  exact ⟨ball x ε, ball_mem_nhds x hε, (convex_ball x ε).lipschitzOnWith_of_finite_closed_cover
+    C hC hball fun i => (hf i).mono inter_subset_right⟩
+
+/-- A map with a common Lipschitz bound on the members of a finite closed cover is locally
+Lipschitz on the interior of their union. -/
+theorem locallyLipschitzOn_interior_of_finite_closed_cover (C : ι → Set E)
+    (hC : ∀ i, IsClosed (C i)) (hf : ∀ i, LipschitzOnWith K f (C i)) :
+    LocallyLipschitzOn (interior (⋃ i, C i)) f := fun _ hx =>
+  let ⟨t, ht, hft⟩ := exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover C hC hf hx
+  ⟨K, t, nhdsWithin_le_nhds ht, hft⟩
+
+end FiniteClosedCover
+
+section DerivativeBound
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {ι : Type*} [Finite ι] {K : ℝ≥0}
+
+/-- If a map is `K`-Lipschitz on each member of a finite closed cover, its Fréchet derivative has
+norm at most `K` at every interior point of their union. At a point where the map is not
+differentiable the derivative is `0`, so no differentiability is assumed. -/
+theorem norm_fderiv_le_of_finite_closed_cover {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : E → F} (C : ι → Set E) (hC : ∀ i, IsClosed (C i))
+    (hf : ∀ i, LipschitzOnWith K f (C i)) {x : E} (hx : x ∈ interior (⋃ i, C i)) :
+    ‖fderiv ℝ f x‖ ≤ K :=
+  let ⟨_, ht, hft⟩ := exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover C hC hf hx
+  norm_fderiv_le_of_lipschitzOn ℝ ht hft
+
+end DerivativeBound
+
+end TauCeti
+
+namespace LipschitzOnWith
+
+open Metric
+open scoped ENNReal
+
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PseudoEMetricSpace Y]
+
+/-- Lipschitz maps on the two sides of a continuous level set in a convex carrier glue with
+the larger Lipschitz constant when their values agree on the common level set. -/
+theorem piecewise_of_convex {S : Set E} (hS : Convex ℝ S)
+    {φ : E → ℝ} (hφ : ContinuousOn φ S) {r : ℝ}
+    [∀ x, Decidable (x ∈ {x | φ x ≤ r})] {f g : E → Y} {K L : ℝ≥0}
+    (hf : LipschitzOnWith K f (S ∩ {x | φ x ≤ r}))
+    (hg : LipschitzOnWith L g (S ∩ {x | r ≤ φ x}))
+    (hfg : ∀ x ∈ S, φ x = r → f x = g x) :
+    LipschitzOnWith (max K L) ({x | φ x ≤ r}.piecewise f g) S := by
+  have hf' := hf.weaken (le_max_left K L)
+  have hg' := hg.weaken (le_max_right K L)
+  have hcross {x y : E} (hx : x ∈ S) (hy : y ∈ S) (hxr : φ x ≤ r) (hyr : r ≤ φ y) :
+      edist (f x) (g y) ≤ (↑(max K L) : ℝ≥0∞) * edist x y := by
+    have hseg := hS.segment_subset hx hy
+    obtain ⟨z, hz, hzr⟩ := (convex_segment x y).isPreconnected.intermediate_value
+      (left_mem_segment ℝ x y) (right_mem_segment ℝ x y) (hφ.mono hseg) ⟨hxr, hyr⟩
+    have hzS : z ∈ S := hseg hz
+    have hdist : edist x z + edist z y = edist x y := by
+      simp only [edist_dist, ← ENNReal.ofReal_add dist_nonneg dist_nonneg,
+        dist_add_dist_of_mem_segment hz]
+    calc
+      edist (f x) (g y) ≤ edist (f x) (f z) + edist (f z) (g y) := edist_triangle _ _ _
+      _ = edist (f x) (f z) + edist (g z) (g y) := by rw [hfg z hzS hzr]
+      _ ≤ (↑(max K L) : ℝ≥0∞) * edist x z + (↑(max K L) : ℝ≥0∞) * edist z y :=
+        add_le_add (hf' ⟨hx, hxr⟩ ⟨hzS, hzr.le⟩) (hg' ⟨hzS, hzr.ge⟩ ⟨hy, hyr⟩)
+      _ = (↑(max K L) : ℝ≥0∞) * edist x y := by rw [← mul_add, hdist]
+  intro x hx y hy
+  by_cases hxr : x ∈ {z | φ z ≤ r} <;> by_cases hyr : y ∈ {z | φ z ≤ r}
+  · rw [Set.piecewise_eq_of_mem _ _ _ hxr, Set.piecewise_eq_of_mem _ _ _ hyr]
+    exact hf' ⟨hx, hxr⟩ ⟨hy, hyr⟩
+  · rw [Set.piecewise_eq_of_mem _ _ _ hxr, Set.piecewise_eq_of_notMem _ _ _ hyr]
+    exact hcross hx hy hxr (le_of_not_ge hyr)
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hxr, Set.piecewise_eq_of_mem _ _ _ hyr,
+      edist_comm (g x) (f y), edist_comm x y]
+    exact hcross hy hx hyr (le_of_not_ge hxr)
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hxr, Set.piecewise_eq_of_notMem _ _ _ hyr]
+    have hx' : r ≤ φ x := le_of_not_ge hxr
+    have hy' : r ≤ φ y := le_of_not_ge hyr
+    exact hg' ⟨hx, hx'⟩ ⟨hy, hy'⟩
+
+end LipschitzOnWith

@@ -110,10 +110,14 @@ matrix-valued interior regularity on `H^r` then gives `φ u ∈ H^(s + m)`, whos
 
 * `TauCeti.Symbol.quantizeTempered_cutoffTempered`: `Op(ψ a) (χ T) = ψ Op(a) T`.
 * `TauCeti.Symbol.exists_cutoffs_of_mem_nhds`: the nested cutoffs `φ`, `ψ` and `χ` at a point,
-  for a symbol with values in any `V →L[ℂ] W`.
+  for a symbol with values in any `V →L[ℂ] W`, built on
+  `TauCeti.Symbol.exists_schwartz_eq_and_coefficient_smulLeft_eq`: `ψ a = a` near the support of
+  `φ` when `ψ = 1` there.
 * `TauCeti.Symbol.toDistr_postcomp_quantizeSobolev_smulLeft`: for a matrix-valued `a` and
   `u ∈ H^r(ℝⁿ; V)` with the cut-off coordinates `χ (c_j ∘ T)`, the component of `Op(ψ a) u` along
-  `ℓ` is `ψ (ℓ ∘ Op(a) T)`.
+  `ℓ` is `ψ (ℓ ∘ Op(a) T)`. The same holds on `H^{r,p}`, `1 < p < ∞`
+  (`TauCeti.Symbol.toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft`), and the
+  coordinates of `φ u` are then `φ (c_j ∘ T)` (`TauCeti.Symbol.postcomp_smulLeftCLM_toDistr`).
 * `TauCeti.Symbol.HasNearDiagonalKernel.exists_cutoffs_of_mem_nhds`: the same cutoffs, reducing
   local elliptic regularity of a scalar operator to interior regularity on any regularity scale.
 * `Distribution.exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution`: the
@@ -149,7 +153,8 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace TemperedDistribution
-open scoped BesselPotentialSpace ComplexConjugate ContDiff Distributions SchwartzMap Topology
+open scoped BesselPotentialSpace ComplexConjugate ContDiff Distributions ENNReal SchwartzMap
+  Topology
 
 namespace TauCeti
 
@@ -236,14 +241,29 @@ theorem quantizeTempered_cutoffTempered (ha : a.HasNearDiagonalKernel R) (hp : p
         Metric.cthickening R (tsupport ψ) := by
     refine (tsupport_adjointTestFunctionCLM_subset ha _).trans
       (Metric.cthickening_subset_of_subset R ?_)
-    rw [TestFunction.postcompCLM_apply]
-    refine (tsupport_comp_subset (map_zero _) _).trans (closure_mono fun y hy ↦ ?_)
+    refine (TestFunction.tsupport_postcompCLM_subset _ _).trans (closure_mono fun y hy ↦ ?_)
     rw [Function.mem_support] at hy ⊢
     exact left_ne_zero_of_mul (hg y ▸ hy)
   by_cases hx : x ∈ Metric.cthickening R (tsupport ψ)
   · simp only [hχ x hx, one_mul]
   · have h0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h)
     simp only [h0, map_zero, mul_zero]
+
+/-- **Localizing a symbol near the support of a cutoff.** The test function `φ` is a compactly
+supported Schwartz function `φS`, and if `ψ = 1` near the support of `φ`, then the localization
+`ψ a` of a symbol `a` agrees with `a` near the support of `φS`. -/
+theorem exists_schwartz_eq_and_coefficient_smulLeft_eq {V W : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] (a : Symbol n V W m)
+    {φ ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)} (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) :
+    ∃ φS : 𝓢(CoordinateSpace n, ℂ), (φS : CoordinateSpace n → ℂ) = φ ∧ HasCompactSupport φS ∧
+      ∀ᶠ y in 𝓝ˢ (tsupport φS), ∀ ξ,
+        (smulLeft ψ.contDiff a).coefficient (y, ξ) = a.coefficient (y, ξ) := by
+  have hφS : (φ.hasCompactSupport.toSchwartzMap φ.contDiff : CoordinateSpace n → ℂ) = φ :=
+    funext (φ.hasCompactSupport.toSchwartzMap_toFun φ.contDiff)
+  refine ⟨_, hφS, hφS ▸ φ.hasCompactSupport, ?_⟩
+  rw [hφS]
+  filter_upwards [hψ] with y hy ξ
+  rw [coefficient_smulLeft, hy, one_smul]
 
 /-- **Nested cutoffs at a point.** Let `U` be a neighbourhood of `x` and let `R` be a radius.
 There are test functions `φ`, `ψ` and `χ`, with `φ = 1` near `x`, `ψ` supported in `U` with
@@ -268,16 +288,11 @@ theorem exists_cutoffs_of_mem_nhds {V W : Type*} [NormedAddCommGroup V] [NormedS
     (hφs.trans (Metric.ball_subset_ball (by linarith))) (by simp)
   obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
     (ψ.hasCompactSupport.isCompact.cthickening (r := R)) isOpen_univ (subset_univ _) (by simp)
-  have hφS : (φ.hasCompactSupport.toSchwartzMap φ.contDiff : CoordinateSpace n → ℂ) = φ :=
-    funext (φ.hasCompactSupport.toSchwartzMap_toFun φ.contDiff)
-  refine ⟨φ, ψ, χ, φ.hasCompactSupport.toSchwartzMap φ.contDiff,
-    by rwa [nhdsSet_singleton] at hφx, hψs.trans hεU,
-    fun y hy ↦ subset_tsupport _ (by simp [hψ1.self_of_nhdsSet y hy]),
-    fun y hy ↦ hχ1.self_of_nhdsSet y hy, hφS, hφS ▸ φ.hasCompactSupport, ?_⟩
   -- Near the support of `φ`, `ψ = 1`, so `ψ a` agrees with `a` there.
-  rw [hφS]
-  filter_upwards [hψ1] with y hy ξ
-  rw [coefficient_smulLeft, hy, one_smul]
+  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ1
+  exact ⟨φ, ψ, χ, φS, by rwa [nhdsSet_singleton] at hφx, hψs.trans hεU,
+    fun y hy ↦ subset_tsupport _ (by simp [hψ1.self_of_nhdsSet y hy]),
+    fun y hy ↦ hχ1.self_of_nhdsSet y hy, hφS, hφSc, hca⟩
 
 /-- **Cutoffs for local elliptic regularity.** Let `Op(a)` have kernel supported within distance
 `R` of the diagonal, and let `U` be a neighbourhood of `x`. There are test functions `φ`, `ψ` and
@@ -313,11 +328,43 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteD
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] {a : Symbol n V W m}
   {ι : Type*}
 
+/-- **Cutting off a matrix-valued properly supported operator on `H^{r,p}`.** Let `1 < p < ∞`, let
+`Op(a)` have kernel supported within distance `R` of the diagonal, and let `χ` be a test function
+equal to one on the closed `R`-neighbourhood of the support of the test function `ψ`. If the
+coordinates of `u ∈ H^{r,p}(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)` of a
+distribution `T`, then the component of `Op(ψ a) u` along any functional `ℓ` is
+`ψ (ℓ ∘ Op(a) T)`. -/
+theorem toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft (b : Module.Basis ι ℂ V)
+    (ha : a.HasNearDiagonalKernel R) {ψ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
+    (hχ : ∀ x ∈ Metric.cthickening R (tsupport ψ), χ x = 1) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) {r : ℝ}
+    (u : H^{r, p}(CoordinateSpace n, V))
+    (hu : ∀ j, (BesselPotentialSpace.postcomp _ r p (b.coord j).toContinuousLinearMap u).toDistr =
+      (Distribution.mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered
+        χ)
+    (ℓ : W →L[ℂ] ℂ) :
+    (BesselPotentialSpace.postcomp _ _ p ℓ
+        ((smulLeft ψ.contDiff a).quantizeUniformBesselPotentialSpace
+          (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a).isUniform r p
+            u)).toDistr =
+      (Distribution.mapCLM (ℓ.restrictScalars ℝ) (quantizeDistribution ha T)).cutoffTempered ψ := by
+  have := FiniteDimensional.fintypeBasisIndex b
+  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
+  rw [BesselPotentialSpace.toDistr_postcomp,
+    postcomp_toDistr_quantizeUniformBesselPotentialSpace hc hp hp_top b ℓ u,
+    mapCLM_quantizeDistribution_eq_sum ha b ℓ, Distribution.cutoffTempered_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  -- The entries `ℓ ∘ ψ a ∘ e_j` of `ψ a` are `ψ` times the entries of `a`.
+  rw [← BesselPotentialSpace.toDistr_postcomp, hu j,
+    quantizeTempered_cutoffTempered (ha.map ℓ _ (entryMap_apply ℓ (b j)))
+      (hc.map _).isUniform (fun x ξ ↦ by simp [coefficient_smulLeft]) hχ]
+
 /-- **Cutting off a matrix-valued properly supported operator.** Let `Op(a)` have kernel supported
 within distance `R` of the diagonal, let `p(x, ξ) = ψ(x) a(x, ξ)`, and let `χ` be a test function
 equal to one on the closed `R`-neighbourhood of the support of `ψ`. If the coordinates of
 `u ∈ H^r(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)` of a distribution `T`, then
-the component of `Op(p) u` along any functional `ℓ` is `ψ (ℓ ∘ Op(a) T)`. -/
+the component of `Op(p) u` along any functional `ℓ` is `ψ (ℓ ∘ Op(a) T)`. This is the exponent-two
+case of `TauCeti.Symbol.toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft`. -/
 theorem toDistr_postcomp_quantizeSobolev_smulLeft (b : Module.Basis ι ℂ V)
     (ha : a.HasNearDiagonalKernel R) {ψ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
     (hχ : ∀ x ∈ Metric.cthickening R (tsupport ψ), χ x = 1)
@@ -329,26 +376,25 @@ theorem toDistr_postcomp_quantizeSobolev_smulLeft (b : Module.Basis ι ℂ V)
     (BesselPotentialSpace.postcomp _ _ 2 ℓ ((smulLeft ψ.contDiff a).quantizeSobolev
         (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) r u)).toDistr =
       (Distribution.mapCLM (ℓ.restrictScalars ℝ) (quantizeDistribution ha T)).cutoffTempered ψ := by
-  have := FiniteDimensional.fintypeBasisIndex b
-  have hp := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  -- The entries `ℓ ∘ ψ a ∘ e_j` of `ψ a` are `ψ` times the entries of `a`.
-  have hpa (j : ι) (x ξ : CoordinateSpace n) :
-      ((smulLeft ψ.contDiff a).map (entryMap ℓ (b j))).coefficient (x, ξ) =
-        ψ x • (a.map (entryMap ℓ (b j))).coefficient (x, ξ) := by
-    simp [coefficient_smulLeft]
-  rw [BesselPotentialSpace.toDistr_postcomp, postcomp_toDistr_quantizeSobolev hp b ℓ u,
-    mapCLM_quantizeDistribution_eq_sum ha b ℓ, Distribution.cutoffTempered_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← BesselPotentialSpace.toDistr_postcomp, hu j,
-    quantizeTempered_cutoffTempered (ha.map ℓ _ (entryMap_apply ℓ (b j)))
-      (hp.map _).isUniform (hpa j) hχ]
+  -- On `H^r = H^{r,2}` the two quantizations agree.
+  rw [← (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport
+    a).quantizeUniformBesselPotentialSpace_two r]
+  exact toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft b ha hχ ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top T u hu ℓ
 
-/-- If the coordinates of `u ∈ H^r(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)`,
+end Vector
+
+section Coordinates
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V] {ι : Type*}
+
+/-- If the coordinates of `u ∈ H^{r,p}(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)`,
 and `χ = 1` on the support of `φ`, then the coordinates of `φ u` are `φ (c_j ∘ T)`. -/
-private theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
+theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) {φ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
-    (hχ : ∀ x ∈ tsupport φ, χ x = 1) {r : ℝ} (u : H^{r}(CoordinateSpace n, V))
-    (hu : ∀ j, (BesselPotentialSpace.postcomp _ r 2 (b.coord j).toContinuousLinearMap u).toDistr =
+    (hχ : ∀ x ∈ tsupport φ, χ x = 1) {p : ℝ≥0∞} [Fact (1 ≤ p)] {r : ℝ}
+    (u : H^{r, p}(CoordinateSpace n, V))
+    (hu : ∀ j, (BesselPotentialSpace.postcomp _ r p (b.coord j).toContinuousLinearMap u).toDistr =
       (Distribution.mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered
         χ) (j : ι) :
     PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap
@@ -360,7 +406,7 @@ private theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
   simp only [TemperedDistribution.smulLeftCLM_apply_apply,
     BesselPotentialSpace.toDistr_postcomp_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
 
-end Vector
+end Coordinates
 
 end Symbol
 

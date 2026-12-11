@@ -11,8 +11,11 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -45,6 +48,9 @@ at `f x`.
 * `OpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply`,
   `OpenPartialHomeomorph.mfderiv_apply_mfderiv_symm_apply`: where an open partial homeomorphism
   and its inverse are differentiable, their differentials are mutually inverse.
+* `OpenPartialHomeomorph.mfderiv_symm_apply_of_hasMFDerivAt_id`: if an open partial homeomorphism
+  into its model space has the identity as differential at a point sent to `0`, so does its inverse
+  at `0`.
 * `OpenPartialHomeomorph.mvfderiv_eq_fderiv_symm_trans_comp`: for open partial homeomorphisms
   `ψ₁`, `ψ₂` into normed spaces, the differential of `ψ₂` is that of `ψ₁` followed by the
   derivative of the transition `ψ₂ ∘ ψ₁⁻¹`.
@@ -82,6 +88,13 @@ at `f x`.
   the transition `ψ ∘ φ⁻¹` is differentiable.
 * `PartialDiffeomorph.fderiv_comp_symm_eq_comp`: the derivatives of transitions compose, the
   chain rule `D(ψ ∘ φ⁻¹) = D(ψ ∘ χ⁻¹) ∘ D(χ ∘ φ⁻¹)`.
+* `PartialDiffeomorph.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero`: a map into a normed space
+  is critical at a point exactly when its coordinate expression through a partial diffeomorphism
+  onto a normed space is critical at the image point.
+* `PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
+  boundaryless manifold, the differential of a `C¹` map into a normed space read through a partial
+  diffeomorphism onto a normed space is bounded by a multiple of the one read in the preferred
+  chart.
 * `IsLocalDiffeomorphAt.mfderiv_apply_mfderiv_localInverse_apply`,
   `IsLocalDiffeomorphAt.mfderiv_localInverse_apply_mfderiv_apply`: the differentials of a local
   diffeomorphism and of its chosen local inverse are mutually inverse at corresponding points near
@@ -149,6 +162,21 @@ theorem mfderiv_apply_mfderiv_symm_apply (Φ : OpenPartialHomeomorph M N) {y : N
     (hΦs : MDifferentiableAt J I Φ.symm y) (v : TangentSpace J y) :
     mfderiv I J Φ (Φ.symm y) (mfderiv J I Φ.symm y v) = v :=
   Φ.symm.mfderiv_symm_apply_mfderiv_apply hy hΦs hΦ v
+
+/-- If an open partial homeomorphism `e` from `M` into its model space sends `x` to `0` with the
+identity as differential there, and its inverse is differentiable at `0`, then the inverse also has
+the identity as differential at `0`. -/
+theorem mfderiv_symm_apply_of_hasMFDerivAt_id (e : OpenPartialHomeomorph M E) {x : M}
+    (hx : x ∈ e.source) (hex : e x = 0) (hes : MDifferentiableAt 𝓘(𝕜, E) I e.symm 0)
+    (he : HasMFDerivAt I 𝓘(𝕜, E) e x (ContinuousLinearMap.id 𝕜 E)) (w : E) :
+    mfderiv 𝓘(𝕜, E) I e.symm 0 w = w := by
+  have h0 : (0 : E) ∈ e.target := hex ▸ e.map_source hx
+  have hsymm0 : e.symm 0 = x := by rw [← hex, e.left_inv hx]
+  have hed : MDifferentiableAt I 𝓘(𝕜, E) e (e.symm 0) := hsymm0 ▸ he.mdifferentiableAt
+  have h₁ (v : E) : mfderiv I 𝓘(𝕜, E) e (e.symm 0) v = v := by
+    rw [hsymm0, he.mfderiv]
+    rfl
+  exact (h₁ _).symm.trans (e.mfderiv_apply_mfderiv_symm_apply h0 hed hes w)
 
 section Transition
 
@@ -389,6 +417,48 @@ theorem differentiableAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G
   mdifferentiableAt_iff_differentiableAt.1 <| (ψ.mdifferentiableAt hn hψ).comp_of_eq (φ x)
     (φ.symm.mdifferentiableAt hn (φ.map_source hφ)) (φ.left_inv hφ)
 
+/-- A map `f` which is `C^m` at a point `x` of the source of a `C^n` partial diffeomorphism `ψ`
+into a normed space, with `m ≤ n`, has a coordinate expression `f ∘ ψ⁻¹` which is `C^m` at
+`ψ x`. -/
+theorem contDiffAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {m : WithTop ℕ∞}
+    (hmn : m ≤ n) {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : ContMDiffAt I 𝓘(𝕜, G) m f x) :
+    ContDiffAt 𝕜 m (f ∘ ψ.symm) (ψ x) :=
+  contMDiffAt_iff_contDiffAt.1 <| hf.comp_of_eq
+    ((ψ.symm.contMDiffOn.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source hx))).of_le hmn)
+    (ψ.left_inv hx)
+
+/-- A map `f` which is critical at a point `x` of the source of a partial diffeomorphism `ψ` of
+nonzero regularity into a normed space has a coordinate expression `f ∘ ψ⁻¹` which is critical at
+`ψ x`. -/
+theorem fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) (hn : n ≠ 0)
+    {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : MDifferentiableAt I 𝓘(𝕜, G) f x)
+    (hfx : mvfderiv I f x = 0) : fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
+  rw [← ψ.left_inv hx] at hf hfx
+  have h0 : mvfderiv 𝓘(𝕜, G') (f ∘ ψ.symm) (ψ x) = 0 := ContinuousLinearMap.ext fun u ↦
+    (mvfderiv_comp_apply (ψ x) hf (ψ.symm.mdifferentiableAt hn (ψ.map_source hx)) u).trans
+      (by simp [hfx])
+  exact ContinuousLinearMap.ext fun u ↦
+    (TauCeti.mvfderiv_eq_fderiv_apply _ _ u).symm.trans congr($h0 u)
+
+/-- **Criticality read through a partial diffeomorphism onto a normed space.** A map `f`
+differentiable at a point `x` of the source of a partial diffeomorphism `ψ` of nonzero regularity
+into a normed space is critical at `x` exactly when its coordinate expression `f ∘ ψ⁻¹` is critical
+at `ψ x`. -/
+theorem mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n)
+    (hn : n ≠ 0) {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : MDifferentiableAt I 𝓘(𝕜, G) f x) :
+    mvfderiv I f x = 0 ↔ fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
+  refine ⟨ψ.fderiv_comp_symm_eq_zero hn hx hf, fun h ↦ ?_⟩
+  -- Near `x`, `f` is its coordinate expression read through `ψ`.
+  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ :=
+    eventually_of_mem (ψ.open_source.mem_nhds hx) fun y hy ↦ by simp [ψ.left_inv hy]
+  have hf' := hf
+  rw [← ψ.left_inv hx] at hf'
+  have hg : MDifferentiableAt 𝓘(𝕜, G') 𝓘(𝕜, G) (f ∘ ψ.symm) (ψ x) :=
+    hf'.comp (ψ x) (ψ.symm.mdifferentiableAt hn (ψ.map_source hx))
+  rw [hev.mvfderiv_eq,
+    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible hg (ψ.isInvertible_mfderiv hn hx),
+    mvfderiv_eq_fderiv, h, ContinuousLinearMap.zero_comp]
+
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed
 spaces whose sources contain `x`, the derivative of the transition `ψ ∘ φ⁻¹` at `φ x` is the
 derivative of `χ ∘ φ⁻¹` at `φ x` followed by that of `ψ ∘ χ⁻¹` at `χ x`. -/
@@ -401,6 +471,52 @@ theorem fderiv_comp_symm_eq_comp (ψ : PartialDiffeomorph I 𝓘(𝕜, G'') M G'
   (ψ.toOpenPartialHomeomorph.hasFDerivAt_comp_symm_trans χ.toOpenPartialHomeomorph
     φ.toOpenPartialHomeomorph hχ hφ (ψ.differentiableAt_comp_symm χ hn hψ hχ).hasFDerivAt
     (χ.differentiableAt_comp_symm φ hn hχ hφ).hasFDerivAt).fderiv
+
+/-- **Bounds on the differential read through a partial diffeomorphism onto a normed space.** On a
+boundaryless `C¹` manifold, if `f` is `C¹` at `x` and `ψ` is a partial diffeomorphism of nonzero
+regularity from `M` to a normed space whose source contains `x`, then near `x` the Fréchet
+derivative of the coordinate expression `f ∘ ψ⁻¹` at `ψ y` has norm at most a fixed multiple of
+that of the coordinate expression of `f` in the preferred extended chart at `x`. Its special case
+for maximal-atlas charts is
+`TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`. -/
+theorem exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm [IsManifold I 1 M]
+    [I.Boundaryless] (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) (hn : n ≠ 0) {f : M → G}
+    {x : M} (hx : x ∈ ψ.source) (hf : ContMDiffAt I 𝓘(𝕜, G) 1 f x) :
+    ∃ K > 0, ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 (f ∘ ψ.symm) (ψ y)‖ ≤
+      K * ‖fderiv 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y)‖ := by
+  set φ := extChartAt I x
+  have hψx : ψ.symm (ψ x) = x := ψ.left_inv hx
+  -- The change of coordinates `χ = φ ∘ ψ⁻¹` is `C¹` on the open set `S` around `ψ x`.
+  set S := ψ.target ∩ ψ.symm ⁻¹' φ.source
+  have hS : IsOpen S :=
+    ψ.symm.contMDiffOn_toFun.continuousOn.isOpen_inter_preimage ψ.open_target
+      (isOpen_extChartAt_source x)
+  have hxS : ψ x ∈ S :=
+    ⟨ψ.map_source hx, by rw [Set.mem_preimage, hψx]; exact mem_extChartAt_source x⟩
+  have hχ : ContDiffOn 𝕜 1 (φ ∘ ψ.symm) S :=
+    contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (n := 1)).comp
+      ((ψ.symm.contMDiffOn_toFun.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)).mono
+        Set.inter_subset_left) fun v hv ↦ by simpa [φ] using hv.2)
+  have hχd : ∀ᶠ v in 𝓝 (ψ x), DifferentiableAt 𝕜 (φ ∘ ψ.symm) v :=
+    eventually_of_mem (hS.mem_nhds hxS) fun v hv ↦
+      (hχ.contDiffAt (hS.mem_nhds hv)).differentiableAt one_ne_zero
+  have hχx : (φ ∘ ψ.symm) (ψ x) = φ x := by rw [Function.comp_apply, hψx]
+  -- Near `ψ x`, the expression of `f` through `ψ` is its expression in the preferred chart
+  -- composed with `χ`, so its differential is at most `K` times that in the preferred chart.
+  obtain ⟨K, hK, hKb⟩ := TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv
+    (f := f ∘ φ.symm) (φ := φ ∘ ψ.symm) (g := f ∘ ψ.symm)
+    (eventually_of_mem (hS.mem_nhds hxS) fun v hv ↦ by
+      simp only [Function.comp_apply, φ.left_inv hv.2])
+    hχd ((hχ.continuousOn_fderiv_of_isOpen hS le_rfl).continuousAt (hS.mem_nhds hxS))
+    (hχd.self_of_nhds.continuousAt.eventually (hχx ▸
+      (hf.contDiffAt_comp_extChartAt_symm.eventually (by simp)).mono fun w hw ↦
+        hw.differentiableAt one_ne_zero))
+  -- Read the bound at `ψ y` for `y` near `x`.
+  refine ⟨K, hK, ?_⟩
+  filter_upwards [(ψ.contMDiffOn_toFun.continuousOn.continuousAt
+    (ψ.open_source.mem_nhds hx)).eventually hKb, ψ.open_source.mem_nhds hx] with y hy hyx
+  have hψy : ψ.symm (ψ y) = y := ψ.left_inv hyx
+  rwa [Function.comp_apply, hψy] at hy
 
 end Transition
 

@@ -10,7 +10,11 @@ public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.NumberTheory.HeckeRing.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.DoubleCoset.RightCoset
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coset.RightCosetFamily
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
 # Hecke rings: the double coset API
@@ -41,6 +45,10 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   coefficient subgroups can only merge double cosets, never split them. Its computation rule is
   `map_mk` and its functor laws are `map_id` and `map_map`; `HeckeRing.GL2.toLevelOneCoset`
   (`HeckeRing/GL2/Gamma0/CosetMap.lean`) is its `Γ₀`-specialisation.
+* `HeckeCoset.mapHom`: a double coset `H₁gH₂` carried along a group homomorphism `φ` to the
+  double coset `φ(H₁)φ(g)φ(H₂)` of `φ(Δ)`, whose underlying set is the image of `H₁gH₂`
+  (`HeckeCoset.toSet_mapHom`); the image of a Hecke triple is a Hecke triple
+  (`IsHeckeTriple.map`).
 * `HeckeCoset.restrict` and `HeckeCoset.restrictEquiv`: a Hecke coset re-read over a subgroup
   `H` containing its whole triple, and the resulting equivalence of quotients. Where
   `HeckeCoset.map` moves a coset along inclusions *within* a fixed ambient group, these move it
@@ -50,9 +58,7 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   in `Γ₁gΓ₂`; finite for a Hecke triple. Its mirror `DecompQuotient Γ₂ Γ₁ g⁻¹` indexes the
   right cosets `Γ₁a`, and is finite too.
 * `DoubleCoset.decompQuotientEquivMapOfInjective`: that quotient transported along an injective
-  homomorphism, with `DoubleCoset.map_subgroupOf_smul` for the subgroup underneath it;
-  `DoubleCoset.decompQuotientEquivMap` (`HeckeRing/Multiplicity/Equiv.lean`) is its special case
-  at an isomorphism.
+  homomorphism, with `DoubleCoset.map_subgroupOf_smul` for the subgroup underneath it.
 * `DoubleCoset.decompQuotientEquivMapOfKerInfLe`: the same transport **without** injectivity,
   under an ambient subgroup `H` containing `Γ₂` and receiving `g⁻¹ Γ₁ g`, and
   `φ.ker ⊓ H ≤ Γ₂`. The target element is supplied by an equation `hd : φ g = d`, so a consumer
@@ -88,12 +94,19 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   when `g` and `h` have the same underlying element of `G` and `HeckeCoset.rep_map_mem_doubleCoset`
   for chosen representatives of mapped cosets.
 * `HeckeCoset.toSet_injective`: a double coset is determined by its underlying set.
+* `HeckeCoset.eq_of_mem_doubleCoset_rep`: two double cosets sharing a point are equal, and
+  `HeckeCoset.rep_coe_injective`: distinct double cosets `H₁gH₂` have representatives in distinct
+  left cosets of `H₂`.
+* `IsHeckeTriple.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in `Δ` for a
+  Hecke triple, the case of `Submonoid.mem_of_mem_doubleCoset`.
+* `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem`,
+  `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem`: the function `∑_D f(D) 1_D` on
+  `G` of `f ∈ HeckeCosetModule Δ H₁ H₂ R` takes the value `f(D)` on each double coset `D`, and
+  vanishes outside `Δ` when `H₁` and `H₂` lie in `Δ`.
 * `DoubleCoset.doubleCoset_eq_iUnion_rightCosets` and
   `DoubleCoset.op_mul_out_inv_smul_injective`: Shimura's decomposition `Γ₁gΓ₂ = ⊔ᵥ Γ₁(gτᵥ⁻¹)`
   into *right* cosets, indexed without repetition by `DecompQuotient Γ₂ Γ₁ g⁻¹` — the mirror of
   `DoubleCoset.doubleCoset_eq_iUnion_leftCosets` and `mk_out_mul_injective`.
-* `DoubleCoset.doubleCoset_eq_iUnion_rightCosets_of_forall_exists`: a criterion for a supplied
-  family of right-coset representatives to cover a double coset.
 * `DoubleCoset.rightCosetRep_mem`, `DoubleCoset.exists_mem_out_mul_inv_eq_mul_rightCosetRep` and
   `DoubleCoset.exists_bijective_rightCosetRep_smul_eq`: the representatives `δ τᵥ⁻¹` lie in any
   submonoid containing `δ` and `Γ₂`; an element `δ h₂⁻¹` of the double coset is a `Γ₁`-multiple of
@@ -200,12 +213,37 @@ lemma mem_toSet_iff {D : HeckeCoset Δ H₁ H₂} {g : Δ} : (g : G) ∈ D.toSet
     rw [toSet_mk]
     exact mem_doubleCoset_self H₁ H₂ _
 
+/-- The chosen representative of a double coset `D` lies in the double coset of `g : Δ` exactly
+when `D` is the double coset of `g`.
+
+This is `mem_toSet_iff` read at the representative of `D` instead of at `g`. -/
+-- Not `@[simp]`, for the same reason as `mem_toSet_iff`.
+lemma rep_mem_doubleCoset_iff (D : HeckeCoset Δ H₁ H₂) (g : Δ) :
+    (D.rep : G) ∈ doubleCoset (g : G) H₁ H₂ ↔ mk H₁ H₂ g = D := by
+  rw [← toSet_mk, mem_toSet_iff, mk_rep, eq_comm]
+
 /-- A double coset is determined by its underlying set.
 
 This is `eq_iff` read at the level of double cosets rather than of representatives; the `Iff` form
 `D₁.toSet = D₂.toSet ↔ D₁ = D₂` is `toSet_injective.eq_iff`. -/
 lemma toSet_injective : Function.Injective (toSet : HeckeCoset Δ H₁ H₂ → Set G) :=
   Quotient.ind₂ fun a b h ↦ eq_iff.mpr (by rwa [← toSet_mk a, ← toSet_mk b])
+
+/-- **Double cosets sharing a point are equal**: if `x` lies in the double cosets of the
+representatives of `D` and of `D'`, then `D = D'`. -/
+lemma eq_of_mem_doubleCoset_rep {D D' : HeckeCoset Δ H₁ H₂} {x : G}
+    (hx : x ∈ doubleCoset (D.rep : G) H₁ H₂) (hx' : x ∈ doubleCoset (D'.rep : G) H₁ H₂) :
+    D = D' :=
+  toSet_injective <| by
+    rw [toSet_eq_doubleCoset_rep, toSet_eq_doubleCoset_rep]
+    exact eq_of_not_disjoint (Set.not_disjoint_iff.mpr ⟨x, hx, hx'⟩)
+
+/-- **Distinct double cosets have representatives in distinct left cosets**: double cosets whose
+representatives lie in the same left coset of `H₂` are equal. -/
+lemma rep_coe_injective :
+    Function.Injective fun D : HeckeCoset Δ H₁ H₂ ↦ ((D.rep : G) : G ⧸ H₂) := fun D D' h ↦
+  eq_of_mem_doubleCoset_rep (mem_doubleCoset_self H₁ H₂ (D.rep : G))
+    (mem_doubleCoset_of_quotient_eq H₁.one_mem (by rw [_root_.one_mul]; exact h))
 
 /-- The chosen representative of a double coset lies in its underlying set.
 
@@ -273,8 +311,8 @@ double cosets, never split them.
 Compute with `map_mk`: the underlying element of `G` is unchanged, only retyped into `Δ'` by
 `Submonoid.inclusion`. The functor laws are `map_id` and `map_map`; all three are `@[simp]`.
 This widens subgroups inside one fixed ambient group — transporting a double coset along a
-homomorphism `G →* G'` is a different operation, carried out for the decomposition quotient by
-`DoubleCoset.decompQuotientEquivMapOfInjective`. -/
+homomorphism `G →* G'` is a different operation, `HeckeCoset.mapHom`, carried out for the
+decomposition quotient by `DoubleCoset.decompQuotientEquivMapOfInjective`. -/
 def map (hΔ : Δ ≤ Δ') (h₁ : H₁ ≤ H₁') (h₂ : H₂ ≤ H₂') :
     HeckeCoset Δ H₁ H₂ → HeckeCoset Δ' H₁' H₂' :=
   Quotient.map (Submonoid.inclusion hΔ) fun a b hab ↦ by
@@ -323,12 +361,74 @@ end Map
 protected lemma induction {motive : HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g : Δ, motive (mk H₁ H₂ g)) :
     ∀ D, motive D :=
-  Quotient.ind' h
+  Quotient.ind h
 
 /-- Two-argument induction for double cosets. -/
 protected lemma induction₂ {motive : HeckeCoset Δ H₁ H₂ → HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g₁ g₂ : Δ, motive (mk H₁ H₂ g₁) (mk H₁ H₂ g₂)) : ∀ D₁ D₂, motive D₁ D₂ := fun D₁ D₂ ↦
-  Quotient.inductionOn₂' D₁ D₂ h
+  Quotient.inductionOn₂ D₁ D₂ h
+
+section MapHom
+
+variable {G' : Type*} [Group G'] {φ : G →* G'}
+
+variable (φ) in
+/-- **Double cosets along a group homomorphism.** `φ : G →* G'` sends the double coset `H₁ g H₂` of
+`Δ` to the double coset `φ(H₁) φ(g) φ(H₂)` of `φ(Δ)`, whose underlying set is the image of
+`H₁ g H₂` (`toSet_mapHom`). -/
+def mapHom : HeckeCoset Δ H₁ H₂ → HeckeCoset (Δ.map φ) (H₁.map φ) (H₂.map φ) :=
+  Quotient.map (fun g : Δ ↦ ⟨φ g, Submonoid.mem_map_of_mem φ g.property⟩) fun a b hab ↦ by
+    obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hb⟩ := DoubleCoset.rel_iff.mp hab
+    exact DoubleCoset.rel_iff.mpr ⟨φ γ₁, mem_map_of_mem φ hγ₁, φ γ₂, mem_map_of_mem φ hγ₂,
+      by simp only [hb, map_mul]⟩
+
+variable (φ) in
+/-- The computation rule for `mapHom`: the representative `g` goes to `φ g`. -/
+@[simp]
+lemma mapHom_mk (g : Δ) :
+    mapHom φ (mk H₁ H₂ g) =
+      mk (H₁.map φ) (H₂.map φ) ⟨φ g, Submonoid.mem_map_of_mem φ g.property⟩ :=
+  (rfl)
+
+variable (φ) in
+/-- `mapHom` preserves the identity double coset. -/
+@[simp]
+lemma mapHom_one {H : Subgroup G} : mapHom φ (1 : HeckeCoset Δ H H) = 1 := by
+  rw [one_def, one_def, mapHom_mk]
+  exact mk_congr_val (_root_.map_one φ)
+
+variable (φ) in
+/-- **The underlying set of `mapHom φ D` is the image of that of `D`**: `φ` maps `H₁ g H₂` onto
+`φ(H₁) φ(g) φ(H₂)`. -/
+@[simp]
+lemma toSet_mapHom (D : HeckeCoset Δ H₁ H₂) : (mapHom φ D).toSet = φ '' D.toSet := by
+  induction D using HeckeCoset.induction with
+  | h g => rw [mapHom_mk, toSet_mk, toSet_mk, coe_map, coe_map, image_doubleCoset]
+
+variable (φ) in
+/-- The chosen representative of `mapHom φ D` lies in the double coset of `φ` of the chosen
+representative of `D`. -/
+theorem rep_mapHom_mem_doubleCoset (D : HeckeCoset Δ H₁ H₂) :
+    (((mapHom φ D).rep : Δ.map φ) : G') ∈ doubleCoset (φ D.rep) (H₁.map φ) (H₂.map φ) := by
+  have hD : mapHom φ D =
+      mk (H₁.map φ) (H₂.map φ) ⟨φ D.rep, Submonoid.mem_map_of_mem φ D.rep.property⟩ := by
+    conv_lhs => rw [← mk_rep D]
+    exact mapHom_mk φ D.rep
+  rw [hD]
+  exact rep_mk_mem_doubleCoset (H₁ := H₁.map φ) (H₂ := H₂.map φ)
+    (⟨φ D.rep, Submonoid.mem_map_of_mem φ D.rep.property⟩ : Δ.map φ)
+
+variable (φ) in
+/-- `mapHom φ` is surjective: every element of `φ(Δ)` is `φ` of an element of `Δ`. -/
+theorem mapHom_surjective :
+    Function.Surjective (mapHom φ : HeckeCoset Δ H₁ H₂ → _) := by
+  intro E
+  induction E using HeckeCoset.induction with
+  | h g =>
+    obtain ⟨x, hx, hgx⟩ := Submonoid.mem_map.mp g.property
+    exact ⟨mk H₁ H₂ ⟨x, hx⟩, mk_congr_val hgx⟩
+
+end MapHom
 
 variable {H : Subgroup G}
 
@@ -652,31 +752,6 @@ lemma doubleCoset_eq_iUnion_rightCosets (Γ₁ Γ₂ : Subgroup G) (g : G) :
     simpa [mul_assoc] using h
   · exact Set.subset_iUnion_of_subset ((v.out)⁻¹) (le_of_eq (by simp))
 
-/-- **A right-coset decomposition criterion.** Suppose every product `a * g` with `g ∈ Γ₂`
-factors as `d * rep i` with `d ∈ Γ₁`, and conversely every `rep i` equals `a * g` for some
-`g ∈ Γ₂`. Then the double coset `Γ₁ a Γ₂` is the union of the right cosets
-`Γ₁ · rep i`.
-
-This criterion proves coverage only; injectivity of the representative family is a separate
-property. -/
-lemma doubleCoset_eq_iUnion_rightCosets_of_forall_exists {ι : Type*} (Γ₁ Γ₂ : Subgroup G)
-    (a : G) (rep : ι → G)
-    (hforward : ∀ g : G, g ∈ Γ₂ → ∃ (i : ι) (d : G), d ∈ Γ₁ ∧ a * g = d * rep i)
-    (hreverse : ∀ i : ι, ∃ g : G, g ∈ Γ₂ ∧ a * g = rep i) :
-    doubleCoset a Γ₁ Γ₂ = ⋃ i : ι, MulOpposite.op (rep i) • (Γ₁ : Set G) := by
-  refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion_subset fun i x hx ↦ ?_)
-  · obtain ⟨g₁, hg₁, g₂, hg₂, rfl⟩ := mem_doubleCoset.mp hx
-    obtain ⟨i, d, hd, heq⟩ := hforward g₂ hg₂
-    refine Set.mem_iUnion.mpr ⟨i, (mem_rightCoset_iff _).mpr ?_⟩
-    have hx' : g₁ * a * g₂ * (rep i)⁻¹ = g₁ * d := by
-      rw [mul_assoc g₁, heq, mul_assoc, mul_inv_cancel_right]
-    rw [hx']
-    exact Γ₁.mul_mem hg₁ hd
-  · obtain ⟨g, hg, hgeq⟩ := hreverse i
-    refine mem_doubleCoset.mpr ⟨x * (rep i)⁻¹, (mem_rightCoset_iff _).mp hx,
-      g, hg, ?_⟩
-    rw [mul_assoc, hgeq, inv_mul_cancel_right]
-
 /-- The right cosets of `doubleCoset_eq_iUnion_rightCosets` are pairwise distinct, so that union
 is a partition and the sum of a `Γ₁`-invariant function over it counts each coset once. -/
 lemma op_mul_out_inv_smul_injective (Γ₁ Γ₂ : Subgroup G) (g : G) :
@@ -844,29 +919,10 @@ theorem exists_bijective_rightCosetRep_smul_eq {Γ₁ Γ₂ : Subgroup G} (D : H
     ∃ φ : ι → DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, Function.Bijective φ ∧
       ∀ i, MulOpposite.op (a i) • (Γ₁ : Set G) =
         MulOpposite.op (rightCosetRep D (φ i)) • (Γ₁ : Set G) := by
-  classical
-  -- Mathlib's own lemma; stated for a submonoid, so `Γ₁` is passed through `toSubmonoid`.
-  have hself : ∀ x : G, x ∈ MulOpposite.op x • (Γ₁ : Set G) := fun x ↦
-    mem_own_rightCoset Γ₁.toSubmonoid x
-  -- Each family's cosets occur in the other: every `aᵢ` lies in the double coset, and every
-  -- chosen representative lies in some `Γ₁ aᵢ`, two right cosets that meet being equal.
-  choose φ hφ using fun i ↦ exists_rightCosetRep_smul_eq D
-    (hcover ▸ Set.mem_iUnion_of_mem i (hself (a i)))
-  have key' : ∀ v, ∃ i, MulOpposite.op (rightCosetRep D v) • (Γ₁ : Set G) =
-      MulOpposite.op (a i) • (Γ₁ : Set G) := by
-    intro v
-    have hmem := rightCosetRep_mem_doubleCoset D v
-    rw [hcover] at hmem
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hmem
-    exact ⟨i, (rightCoset_eq_iff Γ₁).mpr (by simpa using inv_mem ((mem_rightCoset_iff _).mp hi))⟩
-  -- Indices with the same image under `φ` name the same coset of the family `(aᵢ)`, which `hinj`
-  -- then identifies; stated separately so that `hinj` is applied to this equality itself.
-  have hcoset : ∀ i j, φ i = φ j → MulOpposite.op (a i) • (Γ₁ : Set G) =
-      MulOpposite.op (a j) • (Γ₁ : Set G) := fun i j hij ↦ by
-    rw [hφ i, hφ j, hij]
-  refine ⟨φ, ⟨fun i j hij ↦ hinj (hcoset i j hij), fun v ↦ ?_⟩, hφ⟩
-  obtain ⟨i, hi⟩ := key' v
-  exact ⟨i, (op_rightCosetRep_smul_injective D (hi.trans (hφ i))).symm⟩
+  obtain ⟨e, he⟩ := Subgroup.exists_equiv_rightCoset_eq_of_iUnion_eq
+    (hcover.symm.trans (doubleCoset_eq_iUnion_rightCosetRep D)) hinj
+    (op_rightCosetRep_smul_injective D)
+  exact ⟨e, e.bijective, fun i ↦ (he i).symm⟩
 
 /-- **Each fibre of the naming map has `m` elements.** Let `g` name, for each index `i`, the
 right coset that `aᵢ` lies in — `Γ₁ aᵢ = Γ₁ (rightCosetRep D (g i))` — and let every right coset
@@ -907,9 +963,9 @@ namespace IsHeckeTriple
 
 /-- Every member of the double coset `H₁gH₂` of an element of `Δ` lies in `Δ`. -/
 theorem mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : Subgroup G} [IsHeckeTriple Δ H₁ H₂]
-    {g x : G} (hg : g ∈ Δ) (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ := by
-  obtain ⟨h₁, hh₁, h₂, hh₂, rfl⟩ := mem_doubleCoset.mp hx
-  exact mul_mem (mul_mem (mem_of_mem_left H₂ hh₁) hg) (mem_of_mem_right H₁ hh₂)
+    {g x : G} (hg : g ∈ Δ) (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ :=
+  Submonoid.mem_of_mem_doubleCoset (fun _ hk ↦ mem_of_mem_left H₂ hk)
+    (fun _ hk ↦ mem_of_mem_right H₁ hk) hg hx
 
 /-- For a Hecke triple, the decomposition quotient of any `g : Δ` is finite: `Δ`
 commensurates `H₂`, which is commensurable with `H₁`. -/
@@ -942,6 +998,27 @@ instance {Δ : Submonoid G} {H₁ H₂ : Subgroup G} [IsHeckeTriple Δ H₁ H₂
   @Finite.of_fintype _
     (Subgroup.fintypeOfIndexNeZero
       (IsHeckeTriple.commensurable_conjAct_inv_left g).1.relIndex_ne_zero)
+
+open Commensurable in
+/-- **The image of a Hecke triple under a group homomorphism is a Hecke triple**: images of
+commensurable subgroups are commensurable (`Subgroup.Commensurable.map`), so `φ` carries the
+commensurator of `H₂` into that of `φ(H₂)`. -/
+instance map {G' : Type*} [Group G'] {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
+    [IsHeckeTriple Δ H₁ H₂] (φ : G →* G') : IsHeckeTriple (Δ.map φ) (H₁.map φ) (H₂.map φ) where
+  left_le := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact Submonoid.mem_map_of_mem φ (mem_of_mem_left H₂ hx)
+  right_le := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact Submonoid.mem_map_of_mem φ (mem_of_mem_right H₁ hx)
+  commensurable := (IsHeckeTriple.commensurable Δ).map φ
+  le_commensurator_right := by
+    rintro _ ⟨g, hg, rfl⟩
+    rw [Subgroup.mem_toSubmonoid, commensurator_mem_iff]
+    -- `MulAut.conj g • H₂` is `H₂.map (MulAut.conj g).toMonoidHom` by definition, the form of
+    -- `Subgroup.map_map_conj`
+    convert ((commensurator_mem_iff H₂ g).mp (mem_commensurator_right H₁ ⟨g, hg⟩)).map φ using 1
+    exact (Subgroup.map_map_conj H₂ φ g).symm
 
 end IsHeckeTriple
 
@@ -1174,5 +1251,38 @@ lemma eq_sum_smul_single (f : HeckeCosetModule Δ H₁ H₂ R) :
   exact Finset.sum_congr rfl fun D _ ↦ (smul_single_one R D (f D)).symm
 
 end EvalSMul
+
+/-! ### The function `∑_D f(D) 1_D` on `G`
+
+An element `f` of the coset module is read as the function `∑_D f(D) 1_D` on `G`, where `1_D` is
+the indicator of the double coset `D`. Since the double cosets are disjoint, this function is `f(D)`
+on `D`. -/
+
+section Indicator
+
+variable {R : Type*} [Semiring R]
+
+/-- An element `f` of the Hecke coset module, read as the function `∑_D f(D) 1_D` on `G`, takes the
+value `f(D)` on each double coset `D`. -/
+theorem sum_mul_indicator_doubleCoset_apply_of_mem (f : HeckeCosetModule Δ H₁ H₂ R)
+    {D : HeckeCoset Δ H₁ H₂} {x : G} (hx : x ∈ doubleCoset (D.rep : G) H₁ H₂) :
+    ∑ D' ∈ f.support, f D' * (doubleCoset (D'.rep : G) H₁ H₂).indicator 1 x = f D := by
+  rw [Finset.sum_eq_single D
+      (fun D' _ hD' ↦ by
+        rw [Set.indicator_of_notMem fun hx' ↦ hD' (HeckeCoset.eq_of_mem_doubleCoset_rep hx' hx),
+          MulZeroClass.mul_zero])
+      (fun hD ↦ by rw [notMem_support_iff.mp hD, MulZeroClass.zero_mul]),
+    Set.indicator_of_mem hx, Pi.one_apply, MulOneClass.mul_one]
+
+/-- An element `f` of the Hecke coset module, read as the function `∑_D f(D) 1_D` on `G`, vanishes
+outside `Δ` when `H₁` and `H₂` lie in `Δ`. -/
+theorem sum_mul_indicator_doubleCoset_apply_of_notMem (h₁ : H₁.toSubmonoid ≤ Δ)
+    (h₂ : H₂.toSubmonoid ≤ Δ) (f : HeckeCosetModule Δ H₁ H₂ R) {x : G} (hx : x ∉ Δ) :
+    ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) H₁ H₂).indicator 1 x = 0 :=
+  Finset.sum_eq_zero fun D _ ↦ by
+    rw [Set.indicator_of_notMem
+      fun h ↦ hx (Submonoid.mem_of_mem_doubleCoset h₁ h₂ D.rep.property h), MulZeroClass.mul_zero]
+
+end Indicator
 
 end HeckeCosetModule

@@ -23,9 +23,8 @@ boundary of `p`, which lowers the Morse index by one, strictly lowers the critic
 squares to zero (`TauCeti.MorseBoundaryCoeffs`). The trajectories of a Morse–Smale pseudo-gradient
 give such coefficients, counted modulo two
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundaryCoeffs`,
-in `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.ModTwo`) or with their signs over a ring in
-which the integral Morse boundary squares to zero
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeffs`,
+in `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.ModTwo`) or with their signs over any ring
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeffs`,
 in `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.Integral`). Since the boundary of a
 critical point `p` only involves critical points of smaller critical value, the Morse complex is
 filtered by critical values. This file constructs this filtration and studies its spectral
@@ -70,6 +69,8 @@ identification of its graded pieces and abutment follow the singular constructio
 
 * `TauCeti.MorseBoundaryCoeffs`: coefficients of a Morse boundary lowering the index by one and
   the critical value strictly, and squaring to zero.
+* `TauCeti.MorseGenerators.negEquiv`: for a Morse function `f`, the generators of `f` with value
+  in `s` are those of `-f` with value in the image of `s` under `x ↦ -x`, in complementary indices.
 
 In the namespace `TauCeti.MorseBoundaryCoeffs`:
 
@@ -160,6 +161,37 @@ theorem coe_univEquiv_symm_apply {n : ℕ}
     ((univEquiv E f n).symm p).val = p.val :=
   (rfl)
 
+/-- There are no generators above the dimension: every Morse index is at most the dimension of the
+model space. -/
+theorem isEmpty_of_finrank_lt {n : ℕ} {s : Set ℝ} (hn : finrank ℝ E < n) :
+    IsEmpty (MorseGenerators E f n s) :=
+  ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt hn).ne p.property.1⟩
+
+/-- **Generators of the opposite band.** Let `f` be a Morse function and `t` the image of `s` under
+`x ↦ -x`. For `i + k = dim M`, the critical points of `-f` of index `k` with value in `t` are the
+critical points of `f` of index `i` with value in `s`. -/
+def negEquiv {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f) (hst : ∀ x, -x ∈ t ↔ x ∈ s)
+    (hik : i + k = finrank ℝ E) : MorseGenerators E (-f) k t ≃ MorseGenerators E f i s :=
+  (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun p ↦ and_congr (by
+    have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+    simp only [Set.equivOfEq_apply]
+    omega) (hst _)
+
+/-- `TauCeti.MorseGenerators.negEquiv` does not move the underlying point. -/
+@[simp]
+theorem coe_negEquiv_apply {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hst : ∀ x, -x ∈ t ↔ x ∈ s) (hik : i + k = finrank ℝ E) (q : MorseGenerators E (-f) k t) :
+    ((negEquiv hf hst hik q).val : M) = q.val :=
+  (rfl)
+
+/-- The inverse of `TauCeti.MorseGenerators.negEquiv` does not move the underlying point. -/
+@[simp]
+theorem coe_negEquiv_symm_apply {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hst : ∀ x, -x ∈ t ↔ x ∈ s) (hik : i + k = finrank ℝ E) (p : MorseGenerators E f i s) :
+    (((negEquiv hf hst hik).symm p).val : M) = p.val :=
+  (rfl)
+
 end MorseGenerators
 
 variable (E f) in
@@ -168,10 +200,9 @@ coefficients `coeff p q` between the critical points of `f`, of which there are 
 that lowers the Morse index by one, strictly lowers the critical value, and squares to zero. The
 mod-two counts of trajectories of a Morse–Smale pseudo-gradient form one
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundaryCoeffs`), and so do the integral
-boundary coefficients `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff` (the signed
-counts of trajectories when the pseudo-gradient is Morse–Smale), with coefficients in any ring in
-which the integral Morse boundary squares to zero
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeffs`). -/
+boundary coefficients `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff` of a
+Morse–Smale pseudo-gradient, the signed counts of trajectories, with coefficients in any ring
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeffs`). -/
 @[ext]
 structure MorseBoundaryCoeffs (R : Type*) [Ring R] where
   /-- The coefficient of the critical point `q` in the boundary of the critical point `p`. -/
@@ -237,7 +268,7 @@ theorem boundaryOn_single_apply {s : Set ℝ} {n : ℕ} (p : MorseGenerators E f
 
 /-- The Morse boundary with values in `s` as a sum over all critical points of index `n + 1` with
 value in `s`. -/
-private theorem boundaryOn_apply_eq_sum {s : Set ℝ} {n : ℕ}
+theorem boundaryOn_apply_eq_sum {s : Set ℝ} {n : ℕ}
     [Fintype (MorseGenerators E f (n + 1) s)] (c : MorseGenerators E f (n + 1) s →₀ R)
     (q : MorseGenerators E f n s) :
     C.boundaryOn s n c q = ∑ p, c p * C.coeff p.val q.val := by
@@ -329,6 +360,14 @@ theorem finrank_complexOn_X [StrongRankCondition R] (n : ℕ) :
   let _ := Fintype.ofFinite (MorseGenerators E f n s)
   -- The carrier of `ModuleCat.of R A` is `A` itself.
   exact (finrank_finsupp_self (R := R)).trans Nat.card_eq_fintype_card.symm
+
+/-- There are no Morse chains with value in `s` above the dimension: every Morse index is at most
+the dimension of the model space. -/
+theorem isZero_complexOn_X_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < n) :
+    IsZero ((C.complexOn s).X n) := by
+  rw [complexOn_X, ModuleCat.isZero_iff_subsingleton]
+  have := MorseGenerators.isEmpty_of_finrank_lt (f := f) (s := s) hn
+  infer_instance
 
 /-- If all critical values of critical points in `s` agree, all coefficients between these critical
 points vanish, so the Morse boundary with values in `s` vanishes. -/

@@ -64,7 +64,7 @@ theorem toBilin'_formMutation (row : K ↪ I) (B : Matrix I K ℤ)
       Λ.toBilin' (matrixMutationLeft row B k 1 *ᵥ x)
         (matrixMutationLeft row B k 1 *ᵥ y) := by
   rw [formMutation_def, ← Matrix.toBilin'_comp]
-  simp only [LinearMap.BilinForm.comp_apply, Matrix.toLin'_apply]
+  simp only [LinearMap.BilinForm.comp_apply, Matrix.mulVecLin_apply]
 
 /-- Integral form mutation preserves exactly the set of values of the bilinear form.
 The coordinate change is its own inverse for every exchange matrix. -/
@@ -372,6 +372,27 @@ theorem formMutation_submatrix [DecidableEq I'] [Fintype I']
   simp only [formMutation_def,
     matrixMutationLeft_submatrix row B 1 hf.injective h k, Matrix.transpose_submatrix]
   rw [← Matrix.submatrix_mul _ _ f f f hf, ← Matrix.submatrix_mul _ _ f f f hf]
+
+/-- Mutating a block form that vanishes outside the original rows agrees with mutating
+the upper-left block along the restricted exchange matrix. -/
+theorem formMutation_fromBlocks_zero {J : Type*} [DecidableEq J] [Fintype J]
+    (row : K ↪ I) (B : Matrix (I ⊕ J) K ℤ) (Λ : Matrix I I ℤ) (k : K) :
+    formMutation (row.trans Function.Embedding.inl) B (Matrix.fromBlocks Λ 0 0 0) k =
+      Matrix.fromBlocks (formMutation row (B.submatrix Sum.inl id) Λ k) 0 0 0 := by
+  let E := matrixMutationLeft (row.trans Function.Embedding.inl) B k 1
+  have he : E = Matrix.fromBlocks
+      (matrixMutationLeft row (B.submatrix Sum.inl id) k 1)
+      0 (E.submatrix Sum.inr Sum.inl) 1 := by
+    ext (i | j) (i' | j')
+    · simp [E, matrixMutationLeft_apply, Matrix.one_apply]
+    · simp [E]
+    · simp [E]
+    · simp [E, Matrix.one_apply]
+  calc
+    _ = Eᵀ * Matrix.fromBlocks Λ 0 0 0 * E := formMutation_def ..
+    _ = _ := by
+      rw [he]
+      simp [Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, formMutation_def]
 
 /-- Negating the form negates its mutation, without compatibility or alternation assumptions. -/
 @[simp]

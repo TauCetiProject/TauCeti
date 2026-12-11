@@ -95,6 +95,8 @@ Frobenius.
   by an element killed by the norm.
 * `Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`: if `|G|` kills the
   trivial coefficients `M`, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree.
+* `Rep.FiniteCyclicGroup.addOrderOf_groupCohomologyπEven_one`: the class of `1` has order `|G|`
+  in `H²(G, ℤ)`.
 * `Rep.FiniteCyclicGroup.carryCocycle_apply`,
   `Rep.FiniteCyclicGroup.carryCocycle_apply_pow`: the values of the carry cocycle.
 * `Rep.FiniteCyclicGroup.groupCohomologyπEven_two`,
@@ -133,7 +135,7 @@ open TauCeti (cyclicLog pow_cyclicLog cyclicLog_lt cyclicLog_pow cyclicLog_mul c
 
 namespace Rep.FiniteCyclicGroup
 
-open groupCohomology
+open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [CommGroup G] (A : Rep k G) (g : G)
   (hg : ∀ x, x ∈ Subgroup.zpowers g)
@@ -869,5 +871,29 @@ theorem finrank_groupCohomology_trivial_of_isTorsionBy
         hM.quotSMulTopEquiv.finrank_eq]
   · rw [(groupCohomologyTrivialLinearEquivOdd k g hg M i hi).finrank_eq,
       (Module.isTorsionBy_iff_torsionBy_eq_top _).1 hM, finrank_top]
+
+end Rep.FiniteCyclicGroup
+
+namespace Rep.FiniteCyclicGroup
+
+variable {G : Type} [CommGroup G] [Fintype G] (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
+
+/-- The class of `1` in `H²(G, ℤ)` of a finite cyclic group, which is the periodicity class
+represented by the carry cocycle of `1`, has order `|G|`. -/
+theorem addOrderOf_groupCohomologyπEven_one
+    (x : LinearMap.ker (applyAsHom (Rep.trivial ℤ G ℤ) g - 𝟙 _).hom.toLinearMap)
+    (hx : x.val = 1) :
+    addOrderOf (groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two x) = Nat.card G := by
+  -- A multiple `m • 1` is a norm of the trivial representation `ℤ` exactly when `|G| ∣ m`.
+  have key (m : ℕ) : m • groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two x = 0 ↔
+      Nat.card G ∣ m := by
+    rw [← map_nsmul, groupCohomologyπEven_eq_zero_iff, LinearMap.mem_range]
+    simp only [Representation.IntertwiningMap.coe_toLinearMap, SetLike.val_smul_of_tower, hx,
+      Int.nsmul_eq_mul, mul_one]
+    rw [← Int.natCast_dvd_natCast, dvd_def]
+    exact exists_congr fun y ↦ (Eq.congr_left (norm_trivial_hom_apply ℤ y)).trans
+      (by rw [smul_eq_mul, eq_comm])
+  exact Nat.dvd_antisymm (addOrderOf_dvd_iff_nsmul_eq_zero.2 ((key _).2 dvd_rfl))
+    ((key _).1 (addOrderOf_nsmul_eq_zero _))
 
 end Rep.FiniteCyclicGroup

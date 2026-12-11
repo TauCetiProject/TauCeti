@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.LocalCoefficient.ExternalTensor
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Integral
-public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
 
 /-!
 # The Morse boundary of a product with local coefficients
@@ -57,16 +57,13 @@ in `L` and in `K` to the chains with coefficients in `L ⊠ K` (`TauCeti.twisted
 For `C²` functions `f` and `g`, the external product of chains adds the cohomological degrees of
 the Morse-index grading (`TauCeti.twistedMorseChainProd_mem_twistedMorseGrading`), and the part of
 degree `n` of `c ⊠ d` is the sum over `p` of the external products of the part of `c` of degree `p`
-and the part of `d` of degree `n - p` (`TauCeti.twistedMorseGradingProj_twistedMorseChainProd`).
+and the part of `d` of degree `n - p`
+(`TauCeti.homogeneousComponent_twistedMorseGrading_twistedMorseChainProd`).
 
 On chains, the external product `c ⊠ d` of a chain `c` with coefficients in `L` and a chain `d`
 with coefficients in `K` (`TauCeti.twistedMorseChainProd`) has boundary `∂ c ⊠ d + ε c ⊠ ∂ d`,
 where `ε` multiplies the value at `p` by `(-1) ^ ind p`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_twistedMorseChainProd`).
-Since the twisted boundary anticommutes with `ε`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary_neg_one_pow_smul`), the twisted boundary of
-the product squares to zero whenever those of the factors do:
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_prod`.
 
 ## References
 
@@ -188,22 +185,24 @@ theorem twistedMorseChainProd_mem_twistedMorseGrading [FiniteDimensional ℝ E]
 and a finite set `s` of integers containing the cohomological degree `-ind x` of every critical
 point `x` of `f`, the part of `c ⊠ d` of degree `n` is the sum over the degrees `p ∈ s` of the
 external products of the part of `c` of degree `p` and the part of `d` of degree `n - p`. -/
-theorem twistedMorseGradingProj_twistedMorseChainProd [FiniteDimensional ℝ E]
+theorem homogeneousComponent_twistedMorseGrading_twistedMorseChainProd [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ E'] (hf' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 f)
     (hg' : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ) 2 g) {s : Finset ℤ}
     (hs : ∀ x : criticalPoints 𝓘(ℝ, E) f, -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ∈ s) (n : ℤ)
     (c : (x : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (x : M)))
     (d : (y : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (y : N))) :
-    DFunLike.coe (twistedMorseGradingProj (E := E × E') (f ∘ Prod.fst + g ∘ Prod.snd)
-        (L.externalTensor K) n) (twistedMorseChainProd f g L K hf hg c d) =
-      ∑ p ∈ s, twistedMorseChainProd f g L K hf hg (twistedMorseGradingProj f L p c)
-        (twistedMorseGradingProj g K (n - p) d) := by
+    DFunLike.coe (homogeneousComponent
+        (twistedMorseGrading (E := E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (L.externalTensor K)) n)
+        (twistedMorseChainProd f g L K hf hg c d) =
+      ∑ p ∈ s, twistedMorseChainProd f g L K hf hg
+        (homogeneousComponent (twistedMorseGrading f L) p c)
+        (homogeneousComponent (twistedMorseGrading g K) (n - p) d) := by
   refine Eq.symm (funext fun P ↦ ?_)
   obtain ⟨⟨a, b⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm.surjective P
-  refine Eq.trans ?_ (twistedMorseGradingProj_apply n _ _).symm
+  refine Eq.trans ?_ (homogeneousComponent_twistedMorseGrading_apply n _ _).symm
   rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm hf' hg',
     twistedMorseChainProd_apply, Finset.sum_apply]
-  simp only [twistedMorseChainProd_apply, twistedMorseGradingProj_apply]
+  simp only [twistedMorseChainProd_apply, homogeneousComponent_twistedMorseGrading_apply]
   -- Only the degree `p = -ind a` contributes. The sum is taken in the fibre of `L ⊠ K` at
   -- `(a, b)`, which is a tensor product of fibres only up to unfolding, so the summands are named
   -- explicitly and the steps are chained with `Eq.trans`.
@@ -232,25 +231,19 @@ critical points of the separated sum. It sends `c ⊗ d` to `c ⊠ d`
 with value `a ⊗ b` to `Pi.single p a ⊗ Pi.single q b`
 (`TauCeti.twistedMorseChainProdEquiv_symm_single_tmul`).
 
-It is assembled from the commutation of the tensor product with finite products on each side
-(`TensorProduct.piLeft`, `TensorProduct.piRight`), followed by the reindexing of the pairs of
-critical points by the critical points of the separated sum. -/
+It is the identification `TauCeti.piTensorPi` of the tensor product of two finite
+products with the product of the tensor products, along the bijection between the critical points
+of the separated sum and the pairs of critical points of `f` and `g`. -/
 noncomputable def twistedMorseChainProdEquiv :
     (((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) ⊗[S]
       ((q : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (q : N)))) ≃ₗ[S]
       ((P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)) →
         (L.externalTensor K).obj (FundamentalGroupoid.mk (P : M × N))) :=
-  haveI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
-  haveI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E') g)
-  TensorProduct.piLeft .. ≪≫ₗ LinearEquiv.piCongrRight (fun _ ↦ TensorProduct.piRight ..) ≪≫ₗ
-    (LinearEquiv.piCurry S fun (p : criticalPoints 𝓘(ℝ, E) f) (q : criticalPoints 𝓘(ℝ, E') g) ↦
-      L.obj (FundamentalGroupoid.mk (p : M)) ⊗[S] K.obj (FundamentalGroupoid.mk (q : N))).symm ≪≫ₗ
-    -- The fibre of `L ⊠ K` at the critical point of the separated sum given by `(p, q)` is the
-    -- tensor product of the fibres of `L` at `p` and of `K` at `q` up to unfolding.
-    LinearEquiv.piCongrLeft S
-      (fun P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ↦
-        (L.externalTensor K).obj (FundamentalGroupoid.mk P.val))
-      ((Equiv.sigmaEquivProd _ _).trans (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm)
+  -- The fibre of `L ⊠ K` at a critical point `P` of the separated sum is the tensor product of
+  -- the fibres of `L` and of `K` at the two components of `P` up to unfolding.
+  piTensorPi S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (.mk (p : M)))
+    (fun q : criticalPoints 𝓘(ℝ, E') g ↦ K.obj (.mk (q : N)))
+    (criticalPointsCompFstAddCompSndEquiv f g hf hg).bijective
 
 /-- The equivalence `TauCeti.twistedMorseChainProdEquiv` sends `c ⊗ d` to the external product
 `c ⊠ d`. -/
@@ -260,16 +253,9 @@ theorem twistedMorseChainProdEquiv_tmul
     (d : (q : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (q : N))) :
     twistedMorseChainProdEquiv f g L K hf hg (c ⊗ₜ[S] d) =
       twistedMorseChainProd f g L K hf hg c d := by
+  classical
   funext P
-  obtain ⟨⟨p, q⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm.surjective P
-  -- The value at `(p, q)` of the reindexed family is its value at the pair `⟨p, q⟩`, which is
-  -- `c p ⊗ d q` by the formulas for `TensorProduct.piLeft` and `TensorProduct.piRight` on pure
-  -- tensors.
-  exact Equiv.piCongrLeft_apply_apply
-    (P := fun P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ↦
-      (L.externalTensor K).obj (FundamentalGroupoid.mk P.val))
-    ((Equiv.sigmaEquivProd _ _).trans (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm)
-    (fun pq ↦ c pq.1 ⊗ₜ[S] d pq.2) ⟨p, q⟩
+  exact piTensorPi_tmul ..
 
 /-- The inverse of `TauCeti.twistedMorseChainProdEquiv` sends the chain supported at `(p, q)` with
 value `a ⊗ b` to the tensor product `Pi.single p a ⊗ Pi.single q b` of single chains. -/
@@ -658,61 +644,6 @@ theorem twistedMorseBoundary_twistedMorseChainProd (hXs : hX.IsMorseSmale)
     -- `(p, q)` is presented: as a tensor product of modules, or as an object of `ModuleCat`.
     rfl
   exact LinearMap.congr_fun (LinearMap.congr_fun h c) d
-
-include hf hg in
-/-- **The twisted Morse boundary of a product squares to zero when those of the factors do.** For
-Morse–Smale pseudo-gradients `X` and `Y`, the product orientation data and coefficients in
-`L ⊠ K`, if the twisted boundaries of `(f, X)` with coefficients in `L` and of `(g, Y)` with
-coefficients in `K` square to zero, so does that of the separated sum. In the square of
-`∂ ⊠ 1 + ε ⊠ ∂` the mixed terms cancel, because the twisted boundary anticommutes with the parity
-sign `ε` (`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary_neg_one_pow_smul`). -/
-theorem twistedMorseBoundary_comp_twistedMorseBoundary_prod (hXs : hX.IsMorseSmale)
-    (hYs : hY.IsMorseSmale)
-    (hL : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
-    (hK : hY.twistedMorseBoundary 𝔬' K hg ∘ₗ hY.twistedMorseBoundary 𝔬' K hg = 0) :
-    (hX.prod hY).twistedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (L.externalTensor K) (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ∘ₗ
-      (hX.prod hY).twistedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (L.externalTensor K) (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) = 0 := by
-  classical
-  have := (hf.comp_fst_add_comp_snd_chartedSpaceProd hg).finite_criticalPoints.to_subtype
-  set D := (hX.prod hY).twistedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-    (L.externalTensor K) (hf.comp_fst_add_comp_snd_chartedSpaceProd hg)
-  set B := twistedMorseChainProd f g L K hX.mdifferentiable hY.mdifferentiable
-  -- The square of the boundary vanishes on external products of chains.
-  have hB (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M)))
-      (d : (q : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (q : N))) :
-      D (D (B c d)) = 0 := by
-    have hε : (fun r : criticalPoints 𝓘(ℝ, E) f ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f r •
-        hX.twistedMorseBoundary 𝔬 L hf c r) + hX.twistedMorseBoundary 𝔬 L hf
-          (fun r ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f r • c r) = 0 :=
-      funext fun r ↦ by
-      rw [Pi.add_apply, twistedMorseBoundary_neg_one_pow_smul, add_neg_cancel, Pi.zero_apply]
-    have hdL : hX.twistedMorseBoundary 𝔬 L hf (hX.twistedMorseBoundary 𝔬 L hf c) = 0 :=
-      LinearMap.congr_fun hL c
-    have hdK : hY.twistedMorseBoundary 𝔬' K hg (hY.twistedMorseBoundary 𝔬' K hg d) = 0 :=
-      LinearMap.congr_fun hK d
-    rw [hXs.twistedMorseBoundary_twistedMorseChainProd hf hg 𝔬 𝔬' L K hYs, map_add,
-      hXs.twistedMorseBoundary_twistedMorseChainProd hf hg 𝔬 𝔬' L K hYs,
-      hXs.twistedMorseBoundary_twistedMorseChainProd hf hg 𝔬 𝔬' L K hYs]
-    simp only [hdL, hdK, map_zero, LinearMap.zero_apply, zero_add, add_zero,
-      ← LinearMap.map_add₂, hε]
-  -- The chains of the product are spanned by external products of single chains.
-  refine LinearMap.pi_ext fun P x ↦ ?_
-  obtain ⟨⟨p, q⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable
-    hY.mdifferentiable).symm.surjective P
-  induction x using TensorProduct.inductionOn with
-  | tmul a b =>
-    -- The fibres of `L ⊠ K` are tensor products only up to unfolding, so the single chain is
-    -- compared with an external product by `Eq.trans` rather than `rw`.
-    exact (congrArg (fun c ↦ D (D c)) (twistedMorseChainProd_single_single L K p q a b).symm).trans
-      (hB _ _)
-  | add x y hx hy =>
-    let F (P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)) : Type w :=
-      (L.externalTensor K).obj (FundamentalGroupoid.mk (P : M × N))
-    rw [LinearMap.zero_apply] at hx hy ⊢
-    exact (congrArg (D ∘ₗ D) (Pi.single_add (f := F) _ x y)).trans
-      ((map_add _ _ _).trans (by rw [hx, hy, add_zero]))
 
 end IsMorseSmale
 

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Annihilator
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
@@ -18,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparate
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 
 /-!
 # The scheme-theoretic support of a quasi-coherent module
@@ -78,13 +80,34 @@ every pushforward `f_* G`.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X Z : Scheme.{u}}
+
+/-- The annihilator subscheme of a quasi-coherent module of finite type misses any open on
+which the module vanishes. -/
+theorem disjoint_support_annihilator_of_isZero_restrict (M : X.Modules) [M.IsQuasicoherent]
+    (hM : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(M, U)) (U : X.Opens)
+    (hU : IsZero (M.restrict U.ι)) :
+    Disjoint (U : Set X) ((M.annihilator hM).support : Set X) := by
+  refine Set.disjoint_left.mpr fun x hx hsupp ↦ ?_
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hx U.isOpen
+  have : Subsingleton Γ(M, V) := (isZero_restrict_iff M U).mp hU V hVU
+  have hann : (M.annihilator hM).ideal ⟨V, hV⟩ = ⊤ := by
+    rw [M.annihilator_ideal hM, eq_top_iff]
+    intro r _
+    exact Module.mem_annihilator.mpr fun x ↦ Subsingleton.elim _ _
+  -- Express membership in the closed set to use its affine zero-locus description.
+  change x ∈ (M.annihilator hM).support at hsupp
+  rw [Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨V, hV⟩) hxV, hann] at hsupp
+  have h1 := (Scheme.mem_zeroLocus_iff _ _ _).mp hsupp 1 Submodule.mem_top
+  rw [Scheme.basicOpen_one] at h1
+  exact h1 hxV
 
 section Support
 
@@ -100,13 +123,9 @@ theorem mem_support_annihilator_iff_nontrivial_stalk {x : X} :
   have := hM ⟨U, hU⟩
   let p := hU.primeIdealOf ⟨x, hxU⟩
   have := M.isLocalizedModule_germₗ ⟨x, hxU⟩ hU
-  have hzero : x ∈ X.zeroLocus (U := U) (Module.annihilator Γ(X, U) Γ(M, U)) ↔
-      Module.annihilator Γ(X, U) Γ(M, U) ≤ p.asIdeal := by
-    simp [Scheme.mem_zeroLocus_iff, hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, p,
-      IsConcreteLE.le_iff]
   -- Over `U`, both conditions say that `p` lies in the support of the finite module `Γ(M, U)`,
   -- whose localization at `p` is the stalk `M_x`.
-  rw [IdealSheafData.mem_support_iff_of_mem (U := ⟨U, hU⟩) hxU, annihilator_ideal, hzero,
+  rw [(M.annihilator hM).mem_support_iff_ideal_le_primeIdealOf ⟨U, hU⟩ hxU, annihilator_ideal,
     ← Module.mem_support_iff_of_finite, Module.mem_support_iff]
   let := M.moduleSectionStalk (U := U) ⟨x, hxU⟩
   exact (IsLocalizedModule.iso p.asIdeal.primeCompl (M.germₗ ⟨x, hxU⟩)).toEquiv.nontrivial_congr

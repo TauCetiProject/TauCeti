@@ -72,7 +72,10 @@ identity to `1`, compositions to products and inverses, or left inverses, to inv
   of time (`TauCeti.SymplecticForm.conleyZehnderIndex_congr`), the constant path has index zero
   (`TauCeti.SymplecticForm.conleyZehnderIndex_refl`), the index is additive under concatenation
   (`TauCeti.SymplecticForm.conleyZehnderIndex_trans`) and changes sign under reversal
-  (`TauCeti.SymplecticForm.conleyZehnderIndex_symm`), it is invariant under homotopies relative
+  (`TauCeti.SymplecticForm.conleyZehnderIndex_symm`), the reflected path `t ↦ Ψ(1 - t) Ψ(1)⁻¹` of
+  a path `Ψ` from the identity has the opposite index
+  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_of_apply_apply_eq`), it is invariant under
+  homotopies relative
   to the endpoints through linear symplectic maps
   (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_of_homotopy`), and a path along which the
   eigenvalue `1` keeps its geometric multiplicity has index zero
@@ -476,6 +479,40 @@ theorem conleyZehnderIndex_symm {A B : V →L[ℝ] V} (Ψ : Path A B)
   rw [ω.conleyZehnderIndex_eq hb, ω.conleyZehnderIndex_eq hb,
     ← GLSymplectic.conleyZehnderIndex_symm]
   exact GLSymplectic.conleyZehnderIndex_congr _ _ fun t ↦ by simp [Path.symm_apply]
+
+/-- **The reflection identity.** Let `Ψ` be a path of linear symplectic maps from the identity to
+`B`, and `δ` a path of linear symplectic maps with `δ(t) ∘ B = Ψ(1 - t)`, that is
+`δ(t) = Ψ(1 - t) B⁻¹`. Then `δ` has the opposite Conley–Zehnder index. For the linearized flow `Ψ`
+along a one-periodic orbit `x` of a Hamiltonian `H`, `δ` is the linearized flow of the reflected
+Hamiltonian `H∨_t = -H_{-t}` along the reflected orbit `x∨(t) = x(-t)`, so this is the identity
+`CZ(H∨, x∨) = -CZ(H, x)`. -/
+theorem conleyZehnderIndex_eq_neg_of_apply_apply_eq {A B C D : V →L[ℝ] V} (Ψ : Path A B)
+    (δ : Path C D) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v)
+    (hδ : ∀ t u v, ω (δ t u) (δ t v) = ω u v) (hA : A = 1) (hδΨ : ∀ t v, δ t (B v) = Ψ (σ t) v) :
+    ω.conleyZehnderIndex δ hδ = -ω.conleyZehnderIndex Ψ hΨ := by
+  obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
+  rw [ω.conleyZehnderIndex_eq hb, ω.conleyZehnderIndex_eq hb]
+  have hB : ∀ u v, ω (B u) (B v) = ω u v := by simpa using hΨ 1
+  -- In matrices, `δ(t) B = Ψ(1 - t)`.
+  have hmul (t : I) : ω.toGLSymplectic hb (δ t) (hδ t) * ω.toGLSymplectic hb B hB =
+      ω.toGLSymplectic hb (Ψ (σ t)) (hΨ (σ t)) := by
+    rw [← ω.toGLSymplectic_comp hb (hδ t) hB fun u v ↦ by simp [hδΨ, hΨ]]
+    exact ω.toGLSymplectic_congr hb (LinearMap.ext (hδΨ t)) _ _
+  -- Both paths of matrices start at the identity.
+  have hA₁ : ω.toGLSymplectic hb A (by simpa using hΨ 0) = 1 := by
+    subst hA
+    exact (ω.toGLSymplectic_congr hb rfl _ fun _ _ ↦ rfl).trans (ω.toGLSymplectic_id hb _)
+  have hC₁ : ω.toGLSymplectic hb C (by simpa using hδ 0) = 1 := by
+    have h₀ : ω.toGLSymplectic hb (δ 0) (hδ 0) * ω.toGLSymplectic hb B hB =
+        ω.toGLSymplectic hb B hB :=
+      (hmul 0).trans (ω.toGLSymplectic_congr hb (by rw [unitInterval.symm_zero, Path.target]) _ _)
+    exact (ω.toGLSymplectic_congr hb (by rw [Path.source]) _ _).trans (mul_eq_right.1 h₀)
+  rw [GLSymplectic.conleyZehnderIndex_congr (ω.matrixPath hb Ψ hΨ)
+      ((ω.matrixPath hb Ψ hΨ).cast hA₁.symm rfl) fun _ ↦ rfl,
+    GLSymplectic.conleyZehnderIndex_congr (ω.matrixPath hb δ hδ)
+      ((ω.matrixPath hb δ hδ).cast hC₁.symm rfl) fun _ ↦ rfl]
+  exact GLSymplectic.conleyZehnderIndex_eq_neg_of_apply_eq_symm_mul_inv _ _ fun t ↦
+    eq_mul_inv_of_mul_eq (hmul t)
 
 /-- **The zero axiom.** A path of linear symplectic maps along which the eigenvalue `1` keeps the
 same geometric multiplicity has Conley–Zehnder index zero. In particular a path through linear

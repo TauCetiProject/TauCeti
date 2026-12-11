@@ -522,3 +522,45 @@ theorem localPullback_descend [FiniteDimensional ℝ E'] (hsurj : Surjective q)
   ((eq_localPullback_iff hq _ J).2 fun x v ↦ (descend_apply_mfderiv hq hsurj J hJ x v).symm).symm
 
 end TauCeti.SmoothAlmostComplexStructure
+
+/-! ### Maps out of the target of a pseudoholomorphic local diffeomorphism -/
+
+namespace TauCeti
+
+variable {E H M E' H' N E'' H'' P : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+  [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+  {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace P] [ChartedSpace H'' P]
+  [IsManifold I'' ∞ P] {J : SmoothAlmostComplexStructure I M}
+  {K : SmoothAlmostComplexStructure I' N} {L : SmoothAlmostComplexStructure I'' P} {q : M → N}
+  {v : N → P} {x : M}
+
+/-- **Pseudoholomorphic maps out of the target of a local diffeomorphism.** Let `q` be a local
+diffeomorphism at `x`, pseudoholomorphic there from `J` to `K`. For a map `v` out of the target of
+`q`, `v ∘ q` is pseudoholomorphic at `x` exactly when `v` is pseudoholomorphic at `q x`: near `q x`,
+`v` is `v ∘ q` read through the local inverse of `q`, which is pseudoholomorphic. -/
+theorem _root_.IsLocalDiffeomorphAt.isPseudoholomorphicAt_comp_iff
+    (hq : IsLocalDiffeomorphAt I I' ∞ q x) (hJK : IsPseudoholomorphicAt J K q x) :
+    IsPseudoholomorphicAt J L (v ∘ q) x ↔ IsPseudoholomorphicAt K L v (q x) := by
+  refine ⟨fun hvq ↦ ?_, fun hv ↦ hv.comp hJK⟩
+  set s := hq.localInverse
+  have hsx : s (q x) = x := hq.localInverse_left_inv hq.localInverse_mem_target
+  -- The local inverse `s` is pseudoholomorphic at `q x`, since `q ∘ s` is the identity near `q x`
+  -- and `q` has injective differential.
+  have hs : IsPseudoholomorphicAt K J s (q x) := by
+    refine IsPseudoholomorphicAt.of_comp ((isPseudoholomorphicAt_id K (q x)).congr_of_eventuallyEq
+      hq.localInverse_eventuallyEq_right) (by rwa [hsx]) ?_
+      (hq.mdifferentiableAt_localInverse (by simp))
+    rw [hsx]
+    exact (hq.isInvertible_mfderiv (by simp)).injective
+  have hvq' : IsPseudoholomorphicAt J L (v ∘ q) (s (q x)) := by rwa [hsx]
+  -- Near `q x`, the map `v` is `(v ∘ q) ∘ s`.
+  refine (hvq'.comp hs).congr_of_eventuallyEq ?_
+  filter_upwards [hq.localInverse_eventuallyEq_right] with y hy
+  simp only [Function.comp_apply, id_eq] at hy ⊢
+  rw [hy]
+
+end TauCeti

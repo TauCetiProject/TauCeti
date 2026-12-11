@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Order.IsLUB
@@ -37,6 +38,8 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.positiveSingletons`: the set of points with nonzero singleton measure.
 * `MeasureTheory.Measure.atomicPart`: the restriction of a measure to `positiveSingletons`.
 * `MeasureTheory.Measure.diffusePart`: the restriction of a measure to `(positiveSingletons μ)ᶜ`.
+* `MeasureTheory.Measure.localConfig`: the finite set of points of positive mass of a measure in
+  a set, empty when there are infinitely many.
 
 ## Main results
 
@@ -49,7 +52,9 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.lintegral_measure_singleton`: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
-  sums of a countably carried measure and a measure with zero singleton masses.
+  sums of a countably carried measure and a measure with zero singleton masses; in particular a
+  measure carried by a countable set is its own atomic part
+  (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
@@ -68,6 +73,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -167,6 +173,28 @@ theorem countable_positiveSingletons (μ : Measure X) [SFinite μ] :
   simpa [positiveSingletons, pos_iff_ne_zero] using
     (Measure.countable_meas_level_set_pos (μ := μ) (g := id) measurable_id)
 
+/-- A finite measure has only finitely many singletons of mass at least a nonzero threshold. -/
+theorem finite_setOf_le_measure_singleton (μ : Measure X) [IsFiniteMeasure μ]
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) : {x | ε ≤ μ {x}}.Finite := by
+  by_contra hinf
+  exact measure_ne_top μ _ (Set.Infinite.meas_eq_top hinf ⟨ε, hε, fun _ hx ↦ hx⟩)
+
+/-- The number of singletons of mass at least `ε`, multiplied by `ε`, is bounded by the
+mass of the whole space. For an infinite set of such points, `Set.ncard` is zero. -/
+theorem ncard_setOf_le_measure_singleton_mul_le (μ : Measure X) (ε : ℝ≥0∞) :
+    ({x | ε ≤ μ {x}}.ncard : ℝ≥0∞) * ε ≤ μ univ := by
+  classical
+  by_cases hB : {x | ε ≤ μ {x}}.Finite
+  · rw [Set.ncard_eq_toFinset_card _ hB]
+    calc
+      (hB.toFinset.card : ℝ≥0∞) * ε = ∑ _x ∈ hB.toFinset, ε := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ x ∈ hB.toFinset, μ {x} :=
+        Finset.sum_le_sum fun x hx ↦ hB.mem_toFinset.mp hx
+      _ = μ hB.toFinset := sum_measure_singleton
+      _ ≤ μ univ := measure_mono (subset_univ _)
+  · simp [Set.Infinite.ncard hB]
+
 /-- The positive-mass singleton points form a measurable set for an s-finite measure. -/
 theorem measurableSet_positiveSingletons (μ : Measure X) [SFinite μ] :
     MeasurableSet (positiveSingletons μ) :=
@@ -238,10 +266,7 @@ theorem atomicPart_apply_compl (μ : Measure X) [SFinite μ] :
 singular to every measure with zero singleton masses. -/
 theorem mutuallySingular_atomicPart (μ ν : Measure X) [SFinite μ] [NullSingletonClass ν] :
     atomicPart μ ⟂ₘ ν :=
-  ⟨(positiveSingletons μ)ᶜ, (measurableSet_positiveSingletons μ).compl,
-    atomicPart_apply_compl μ, by
-      rw [compl_compl]
-      exact (countable_positiveSingletons μ).measure_zero ν⟩
+  .of_countable (countable_positiveSingletons μ) (atomicPart_apply_compl μ)
 
 /-- The point-mass part and the diffuse remainder sum to the original s-finite measure. -/
 theorem atomicPart_add_diffusePart (μ : Measure X) [SFinite μ] :
@@ -278,6 +303,12 @@ theorem eq_atomicPart_and_eq_diffusePart_of_eq_add {μ ν₁ ν₂ : Measure X} 
       restrict_eq_self_of_ae_mem (mem_ae_iff.2 h₁)]
   · rw [diffusePart, hres, restrict_eq_zero.2 h₁, zero_add,
       restrict_eq_self_of_ae_mem (s := (positiveSingletons μ)ᶜ) (compl_mem_ae_iff.2 h₂)]
+
+omit [MeasurableSingletonClass X] in
+/-- A measure carried by a countable set is its own atomic part. -/
+theorem atomicPart_eq_self_of_countable {μ : Measure X} {S : Set X} (hS : S.Countable)
+    (hμ : μ Sᶜ = 0) : atomicPart μ = μ :=
+  (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hμ (add_zero μ).symm).1.symm
 
 omit [MeasurableSingletonClass X] in
 /-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/
@@ -361,6 +392,81 @@ theorem exists_countable_isAtom_noAtoms_restrict_compl (μ : Measure X) [SFinite
   · rintro _ ⟨n, hn, rfl⟩
     exact (hBa n).of_subset (disjointed_subset B n) (hDm n) hn
   · rwa [restrict_congr_set hae.compl]
+
+end MeasureTheory.Measure
+
+namespace MeasureTheory.Measure
+
+/-! ### Local configurations -/
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {Δ : Set X} {a : X}
+
+open Classical in
+/-- The finite configuration of the atoms of a measure `μ` in a set `Δ`: the points of `Δ` of
+positive mass, with their masses forgotten. It is `∅` when there are infinitely many. -/
+def localConfig (μ : Measure X) (Δ : Set X) : Finset X :=
+  if h : (Δ ∩ μ.positiveSingletons).Finite then h.toFinset else ∅
+
+/-- With finitely many atoms in `Δ`, `localConfig μ Δ` consists of the points of `Δ` of positive
+mass. -/
+theorem mem_localConfig (h : (Δ ∩ μ.positiveSingletons).Finite) :
+    a ∈ μ.localConfig Δ ↔ a ∈ Δ ∧ μ {a} ≠ 0 := by
+  simp [localConfig, h]
+
+/-- With finitely many atoms in `Δ`, `localConfig μ Δ` is the set of atoms in `Δ`. -/
+theorem coe_localConfig (h : (Δ ∩ μ.positiveSingletons).Finite) :
+    (μ.localConfig Δ : Set X) = Δ ∩ μ.positiveSingletons := by
+  ext a
+  simp [mem_localConfig h]
+
+/-- With infinitely many atoms in `Δ`, `localConfig μ Δ` is empty. -/
+theorem localConfig_eq_empty_of_infinite (h : (Δ ∩ μ.positiveSingletons).Infinite) :
+    μ.localConfig Δ = ∅ := by
+  simp only [Set.Infinite] at h
+  simp [localConfig, h]
+
+/-- A measure whose singletons are null, such as Lebesgue measure, has empty local configuration
+in every set, whatever its mass there. -/
+@[simp]
+theorem localConfig_eq_empty_of_nullSingletonClass [NullSingletonClass μ] (Δ : Set X) :
+    μ.localConfig Δ = ∅ := by
+  have h : Δ ∩ μ.positiveSingletons = ∅ := by
+    ext a
+    simp only [mem_inter_iff, mem_positiveSingletons_iff, mem_empty_iff_false, iff_false,
+      not_and, not_not]
+    exact fun _ ↦ measure_singleton a
+  simp [localConfig, h]
+
+/-- Rescaling a measure by a nonzero factor does not change its local configurations: they
+forget the masses of the atoms. -/
+@[simp]
+theorem localConfig_smul {c : ℝ≥0∞} (hc : c ≠ 0) (μ : Measure X) (Δ : Set X) :
+    (c • μ).localConfig Δ = μ.localConfig Δ := by
+  have h : (c • μ).positiveSingletons = μ.positiveSingletons := by
+    ext a
+    simp [hc]
+  rw [localConfig, localConfig, h]
+
+/-- For measurable singletons, the local configuration of a Dirac mass is its point, if it lies
+in the window. -/
+@[simp]
+theorem localConfig_dirac [MeasurableSingletonClass X] (a : X) (Δ : Set X)
+    [Decidable (a ∈ Δ)] : (dirac a).localConfig Δ = if a ∈ Δ then {a} else ∅ := by
+  have hd (b : X) : dirac a {b} ≠ 0 ↔ b = a := by
+    rw [ne_eq, dirac_eq_zero_iff_notMem (measurableSet_singleton b), not_not, mem_singleton_iff,
+      eq_comm]
+  have hfin : (Δ ∩ (dirac a).positiveSingletons).Finite :=
+    (Set.finite_singleton a).subset fun b hb ↦
+      (hd b).1 ((mem_positiveSingletons_iff _ _).1 hb.2)
+  ext b
+  rw [mem_localConfig hfin, hd]
+  split_ifs with ha
+  · simp only [Finset.mem_singleton, and_iff_right_iff_imp]
+    rintro rfl
+    exact ha
+  · simp only [Finset.notMem_empty, iff_false, not_and]
+    rintro hb rfl
+    exact ha hb
 
 end MeasureTheory.Measure
 

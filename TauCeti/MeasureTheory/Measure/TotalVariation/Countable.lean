@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -16,7 +17,8 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 For two finite measures on a countable space with measurable singletons, total variation
 distance is the sum of the absolute differences of their singleton masses. We give the extended
 and real formulas, together with summability of the real series. No probability normalization
-is required, and the formulas also cover the empty space.
+is required, and the formulas also cover the empty space. On a finite type, convergence of
+every singleton mass therefore gives convergence in total variation.
 
 Without any finiteness assumption on either measure, the supremum of measurable-event excesses
 `⨆ A, μ A - ν A` on a countable space with measurable singletons equals the sum of the truncated
@@ -32,6 +34,14 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
+* `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
+  squared total variation distance by the cardinality times the squared ℓ² distance of the
+  singleton masses;
+* `MeasureTheory.tvDist_sq_le_measureReal_univ_mul_sum_sq_div`: on a finite type, the bound of the
+  squared total variation distance by the total mass of `ν` times the chi-squared sum
+  `Σ_x (μ {x} - ν {x}) ^ 2 / ν {x}`, when `ν` charges every point;
+* `MeasureTheory.tendsto_tvDist_of_tendsto_measureReal_singleton`: on a finite type, convergence
+  of every singleton mass gives convergence in total variation;
 * `MeasureTheory.measureReal_singleton_false`: on `Bool`, the mass at `false` is the total mass
   minus the mass at `true`;
 * `MeasureTheory.tvDist_eq_two_mul_abs_measureReal_true`: on `Bool`, for measures of equal total
@@ -45,7 +55,10 @@ probability measures is at most two, not one.
 * `MeasureTheory.etvDist_eq_two_mul_tsum_singleton`,
   `MeasureTheory.etvDist_eq_two_mul_sum_singleton`: for a finite measure and a measure of the same
   total mass, extended total variation distance is twice the sum of the truncated singleton
-  differences.
+  differences;
+* `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a countable type, if
+  `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
+  `μ` and `ν` is at most `s`.
 
 ## References
 
@@ -89,6 +102,54 @@ theorem tvDist_eq_tsum_abs_singleton :
   simp
 
 end TotalVariation
+
+/-- For a finite measure on `ℕ`, the masses of the points `k + m` add up to at most the mass of
+`Set.Ici m`. This bounds the tail of the singleton series of `tvDist_eq_tsum_abs_singleton`. -/
+theorem tsum_measureReal_singleton_add_le (μ : Measure ℕ) [IsFiniteMeasure μ] (m : ℕ) :
+    ∑' k, μ.real {k + m} ≤ μ.real (Set.Ici m) := by
+  refine Real.tsum_le_of_sum_range_le (fun _ => measureReal_nonneg) fun n => ?_
+  calc ∑ k ∈ Finset.range n, μ.real {k + m}
+      = μ.real ↑((Finset.range n).map (addRightEmbedding m)) := by
+        rw [← sum_measureReal_singleton, Finset.sum_map]
+        simp only [addRightEmbedding_apply]
+    _ ≤ μ.real (Set.Ici m) := by
+        refine measureReal_mono fun x hx => ?_
+        obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
+        simp
+
+/-- On a finite type, the squared total variation distance is at most the cardinality times the
+sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to
+`tvDist_eq_tsum_abs_singleton`. -/
+theorem tvDist_sq_le_card_mul_sum_sq {α : Type*} [MeasurableSpace α] [Fintype α]
+    [MeasurableSingletonClass α] (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    tvDist μ ν ^ 2 ≤ Fintype.card α * ∑ x, (μ.real {x} - ν.real {x}) ^ 2 := by
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+  simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+    (f := fun x => |μ.real {x} - ν.real {x}|)
+
+/-- On a finite type, if `ν` charges every point, the squared total variation distance is at most
+the total mass of `ν` times the chi-squared sum `Σ_x (μ {x} - ν {x}) ^ 2 / ν {x}`. -/
+theorem tvDist_sq_le_measureReal_univ_mul_sum_sq_div {α : Type*} [MeasurableSpace α] [Fintype α]
+    [MeasurableSingletonClass α] (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hν : ∀ x, ν {x} ≠ 0) :
+    tvDist μ ν ^ 2 ≤ ν.real Set.univ * ∑ x, (μ.real {x} - ν.real {x}) ^ 2 / ν.real {x} := by
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, ← Finset.coe_univ,
+    ← sum_measureReal_singleton]
+  refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun _ _ => measureReal_nonneg)
+    (fun _ _ => div_nonneg (sq_nonneg _) measureReal_nonneg) fun x _ => ?_
+  rw [sq_abs, mul_div_cancel₀ _ ((measureReal_ne_zero_iff).2 (hν x))]
+
+open Filter Topology in
+/-- On a finite space, a family of finite measures converges in total variation to a finite
+measure `ν` as soon as the mass of each point converges to its mass under `ν`. -/
+theorem tendsto_tvDist_of_tendsto_measureReal_singleton {α ι : Type*} [MeasurableSpace α]
+    [Finite α] [MeasurableSingletonClass α] {l : Filter ι} {μ : ι → Measure α} {ν : Measure α}
+    [∀ i, IsFiniteMeasure (μ i)] [IsFiniteMeasure ν]
+    (h : ∀ x, Tendsto (fun i ↦ (μ i).real {x}) l (𝓝 (ν.real {x}))) :
+    Tendsto (fun i ↦ tvDist (μ i) ν) l (𝓝 0) := by
+  cases nonempty_fintype α
+  simp_rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
+  simpa using tendsto_finsetSum Finset.univ fun x _ ↦ ((h x).sub_const (ν.real {x})).abs
 
 /-- On `Bool`, the mass of a finite measure at `false` is its total mass minus its mass at
 `true`. -/
@@ -221,5 +282,27 @@ theorem etvDist_eq_two_mul_sum_singleton [IsFiniteMeasure μ] (h : μ Set.univ =
 end Fintype
 
 end Excess
+
+section Overlap
+
+variable {α : Type*} [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]
+  {μ ν : Measure α}
+
+/-- **Total variation from a pointwise minorization.** On a countable type, if the probability
+measure `μ` dominates `(1 - s) • ν` at every point, then half the total variation distance between
+`μ` and the probability measure `ν` is at most `s`. The hypothesis forces `0 ≤ s`. -/
+theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {s : ℝ} (h : ∀ x, (1 - s) * ν.real {x} ≤ μ.real {x}) :
+    tvDist μ ν / 2 ≤ s := by
+  -- Summing the pointwise bound over the points of a measurable set gives `(1 - s) • ν ≤ μ`.
+  refine tvDist_div_two_le_of_smul_le <| Measure.le_iff.2 fun A hA ↦ ?_
+  rw [← Measure.tsum_indicator_apply_singleton _ A hA,
+    ← Measure.tsum_indicator_apply_singleton μ A hA]
+  refine tsum_le_tsum fun x ↦ Set.indicator_le_indicator ?_
+  rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
+    ← ENNReal.ofReal_mul' measureReal_nonneg]
+  exact ENNReal.ofReal_le_ofReal (h x)
+
+end Overlap
 
 end MeasureTheory

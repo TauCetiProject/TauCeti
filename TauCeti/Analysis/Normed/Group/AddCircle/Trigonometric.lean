@@ -18,6 +18,8 @@ to `|sin (π * t)|`:
 * `Real.two_mul_norm_unitAddCircle_le_abs_sin`: `2 * ‖(t : UnitAddCircle)‖ ≤ |sin (π * t)|`.
 * `Real.four_mul_norm_unitAddCircle_sq_le_sin_sq`:
   `4 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ sin (π * t) ^ 2`.
+* `Real.eight_mul_norm_unitAddCircle_sq_le_one_sub_cos`:
+  `8 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ 1 - cos (2 * π * t)`.
 -/
 
 public section
@@ -55,5 +57,14 @@ theorem four_mul_norm_unitAddCircle_sq_le_sin_sq (t : ℝ) :
     4 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ Real.sin (Real.pi * t) ^ 2 := by
   nlinarith [t.two_mul_norm_unitAddCircle_le_abs_sin, sq_abs (Real.sin (Real.pi * t)),
     norm_nonneg (t : UnitAddCircle)]
+
+/-- Cosine form of Jordan's sine lower bound on `UnitAddCircle`:
+`8 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ 1 - cos (2 * π * t)`. -/
+theorem eight_mul_norm_unitAddCircle_sq_le_one_sub_cos (t : ℝ) :
+    8 * ‖(t : UnitAddCircle)‖ ^ 2 ≤ 1 - Real.cos (2 * Real.pi * t) := by
+  have hc : Real.cos (2 * Real.pi * t) = 1 - 2 * Real.sin (Real.pi * t) ^ 2 := by
+    rw [show 2 * Real.pi * t = 2 * (Real.pi * t) by ring, Real.cos_two_mul, Real.cos_sq']
+    ring
+  linarith [t.four_mul_norm_unitAddCircle_sq_le_sin_sq]
 
 end Real

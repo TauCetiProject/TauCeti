@@ -17,21 +17,37 @@ Dimension-counting criteria for nontrivial submodule intersection: two subspaces
 finite-dimensional space whose dimensions sum to more than the ambient dimension meet
 nontrivially, as do three subspaces whose dimensions sum to more than twice the ambient dimension,
 and a subspace of rank greater than the rank of a linear map `f` meets `ker f`
-nontrivially. Dually, the preimage of a subspace `W` under a linear map out of an
-`m`-dimensional space has codimension at most the codimension of `W`; without finiteness, the
-codimension (the rank of the quotient) of a preimage is at most that of the submodule, and the
-codimension of an intersection is at most the sum of the codimensions. A set spans a subspace of
+nontrivially. Two distinct hyperplanes of a finite-dimensional space meet in a subspace of
+codimension two (`Submodule.finrank_inf_add_two_eq_of_ne`). Dually, the preimage of a subspace
+`W` under a linear map out of an `m`-dimensional space has codimension at most the codimension
+of `W`; without finiteness, the codimension (the rank of the quotient) of a preimage is at most
+that of the submodule. The kernel of a linear map has codimension at most the rank of its
+codomain (`LinearMap.lift_rank_quotient_ker_le`); over a division ring, every subspace whose
+codimension is at most the rank of a target is the kernel of a map into that target
+(`Submodule.exists_linearMap_ker_eq_of_lift_rank_quotient_le`). The codimension of an
+intersection is at most the sum of the codimensions. Hence an `(n + d)`-dimensional subspace
+meets a subspace of codimension at most `d` in a subspace containing an `n`-dimensional one
+(`Submodule.exists_le_inf_finrank_eq`). A
+subspace whose codimension is less than the number of factors of a finite product maps onto one
+of the factors under every surjection onto the product
+(`Submodule.exists_map_proj_comp_eq_top_of_rank_quotient_lt`). A set spans a subspace of
 dimension at least `n` exactly when it contains `n` linearly independent vectors, and a subspace
 of rank at least `k` contains a subspace of rank exactly `k`; for `1 ≤ k ≤ rank E`, every
 vector lies in a subspace of rank exactly `k`. Two disjoint subspaces of a
 finite-dimensional subspace `U` have dimensions adding to at most that of `U`, with equality
 when every element of `U` is a sum of elements of the two
 (`Submodule.finrank_inf_add_finrank_inf_eq`).
+A submodule of `finrank` at least two contains two linearly independent vectors
+(`Submodule.exists_linearIndependent_pair_of_two_le_finrank`).
 A subspace of dimension at least three contains `x` outside `𝕜 ∙ a` and `z` outside
 `span 𝕜 {a, x}`. A proper subspace of a proper finite-dimensional subspace `P` can be enlarged to a
 distinct subspace of the same dimension as `P`.
 A finite-dimensional subspace spanning the whole space together with `V`, of dimension at most the
-codimension of `V`, is a complement of `V`; here `V` itself may be infinite-dimensional.
+codimension of `V`, is a complement of `V`; here `V` itself may be infinite-dimensional. Dually, a
+subspace disjoint from `H`, of dimension at least the finite codimension of `H`, is a complement
+of `H` (`Submodule.isCompl_of_disjoint_of_finrank_le`). In finite dimension `n`, a subspace has
+codimension `k ≤ n` exactly when it has dimension `n - k`
+(`Submodule.rank_quotient_eq_natCast_iff`).
 
 The rank of a product `V.prod W` of free submodules is the sum of their ranks over any
 semiring satisfying the strong rank condition. Consequently, the rank of a product map
@@ -39,7 +55,8 @@ semiring satisfying the strong rank condition. Consequently, the rank of a produ
 of a linear map is unchanged by composing on the left with an injective map and on the right with a
 surjective one, and composing on the left with a map that does not lower the dimension of the range
 does not enlarge the kernel. Conjugating an endomorphism by a linear equivalence preserves the
-dimension of its kernel.
+dimension of its kernel, and a linear equivalence preserves a finite rank across universes
+(`LinearEquiv.rank_eq_natCast_iff`).
 The kernel of a surjection from a finite-dimensional space has dimension the difference of the
 dimensions, an endomorphism of a finite-dimensional space has kernel and cokernel of the same
 dimension, and the preimage of a submodule `p` inside another submodule `q` has the same
@@ -60,7 +77,17 @@ The span `⨆ i ∈ t, M i` of finitely many finite-dimensional subspaces is fin
 the maps to a subspace `U` lowers the dimension of the span of their images by at most
 `#t (dim E - dim U)` (`TauCeti.finrank_biSup_range_le`). Adding the image
 of `A : V → W` to a subspace `F` adds `dim V - dim A⁻¹(F)` dimensions
-(`LinearMap.finrank_sup_range_add_finrank_comap`).
+(`LinearMap.finrank_sup_range_add_finrank_comap`). A linearly independent family of `k` vectors in
+`range f ⊓ X` makes the preimage of `X` under `f` at least `k`-dimensional
+(`LinearMap.card_le_finrank_comap_of_linearIndependent`).
+
+An increasing family `V` and a decreasing family `W` of `k` subspaces with
+`dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l` admit a `k`-dimensional subspace `U` meeting each `V j`
+in dimension at least `j + 1` and each `W j` in dimension at least `k - j`
+(`TauCeti.exists_submodule_le_finrank_inf`); this is the dimension count behind Wielandt's
+lemma on flags of complementary dimensions. Its step adds one vector `u ∉ U` to a
+finite-dimensional `U`, which raises the dimension by one in any ambient space
+(`TauCeti.finrank_sup_span_singleton_eq_add_one`).
 
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
@@ -100,6 +127,18 @@ theorem inf_ne_bot_of_finrank_lt [FiniteDimensional 𝕜 E] {V W : Submodule �
     (h : finrank 𝕜 E < finrank 𝕜 V + finrank 𝕜 W) : V ⊓ W ≠ ⊥ := fun hbot =>
   absurd (Submodule.finrank_add_finrank_le_of_disjoint (disjoint_iff.mpr hbot))
     (by omega)
+
+/-- Two distinct hyperplanes of a finite-dimensional space meet in a subspace of codimension
+two. -/
+theorem finrank_inf_add_two_eq_of_ne [FiniteDimensional 𝕜 E] {P Q : Submodule 𝕜 E}
+    (hP : finrank 𝕜 P + 1 = finrank 𝕜 E) (hQ : finrank 𝕜 Q + 1 = finrank 𝕜 E) (hPQ : P ≠ Q) :
+    finrank 𝕜 ↥(P ⊓ Q) + 2 = finrank 𝕜 E := by
+  have hlt : P < P ⊔ Q := lt_of_le_of_ne le_sup_left fun h ↦
+    hPQ (eq_of_le_of_finrank_eq (h ▸ le_sup_right) (by omega)).symm
+  have h₁ := finrank_lt_finrank_of_lt hlt
+  have h₂ := (P ⊔ Q).finrank_le
+  have h₃ := finrank_sup_add_finrank_inf_eq P Q
+  omega
 
 /-
 Call sites supply `E` explicitly. Leaving it to unification makes the elaborator look for an
@@ -192,6 +231,29 @@ theorem isCompl_of_codisjoint_of_finrank_le {V S : Submodule 𝕜 E} [FiniteDime
   refine ⟨disjoint_def.mpr fun x hxV hxS ↦ ?_, h⟩
   have : φ ⟨x, hxS⟩ = φ 0 := by simpa [φ] using hxV
   simpa using congrArg Subtype.val (hinj this)
+
+/-- A subspace `W` disjoint from `H`, whose dimension is at least the finite codimension of `H`,
+is a complement of `H`. Indeed `W` embeds in `E ⧸ H`, so the two dimensions agree and the
+embedding is onto. -/
+theorem isCompl_of_disjoint_of_finrank_le {W H : Submodule 𝕜 E} [FiniteDimensional 𝕜 (E ⧸ H)]
+    (h : Disjoint W H) (hrank : finrank 𝕜 (E ⧸ H) ≤ finrank 𝕜 W) : IsCompl W H := by
+  let φ : W →ₗ[𝕜] E ⧸ H := H.mkQ.domRestrict W
+  have hφ : Function.Injective φ := LinearMap.injective_domRestrict_iff.2 (by rwa [ker_mkQ])
+  have : FiniteDimensional 𝕜 W := Module.Finite.of_injective φ hφ
+  have hsurj : LinearMap.range φ = ⊤ := LinearMap.range_eq_top.2 <|
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      ((LinearMap.finrank_le_finrank_of_injective hφ).antisymm hrank)).1 hφ
+  rw [LinearMap.range_domRestrict, map_mkQ_eq_top, sup_comm] at hsurj
+  exact ⟨h, codisjoint_iff.2 hsurj⟩
+
+/-- In finite dimension `n`, a subspace has codimension `k ≤ n` exactly when it has dimension
+`n - k`. -/
+theorem rank_quotient_eq_natCast_iff [FiniteDimensional 𝕜 E] (H : Submodule 𝕜 E) {k : ℕ}
+    (hk : k ≤ finrank 𝕜 E) :
+    Module.rank 𝕜 (E ⧸ H) = k ↔ Module.rank 𝕜 H = (finrank 𝕜 E - k : ℕ) := by
+  have := H.finrank_quotient_add_finrank
+  rw [← Module.finrank_eq_rank, ← Module.finrank_eq_rank, Nat.cast_inj, Nat.cast_inj]
+  omega
 
 /-- A subspace of rank at least `k` contains a subspace of rank exactly `k`: the span of `k`
 linearly independent vectors of it. The rank of `M` may be an infinite cardinal. -/
@@ -377,6 +439,37 @@ theorem _root_.TauCeti.finrank_biSup_range_le [FiniteDimensional 𝕜 E] {Θ G :
   exact (finrank_add_le_finrank_add_finrank _ _).trans
     (Nat.add_le_add_left (finrank_biSup_map_le B t C) _)
 
+/-- **A subspace of small codimension maps onto one factor.** Let `f` be a surjective linear map
+from `E` onto a finite product `Π i, F i`. If a subspace `W` of `E` has codimension (the rank of
+`E ⧸ W`) less than the number of factors, then `W` maps onto at least one factor `F i`. Over `ℤ`
+this fails: `W = 2ℤ × 2ℤ` in `ℤ × ℤ` has codimension zero but maps onto neither factor. -/
+theorem exists_map_proj_comp_eq_top_of_rank_quotient_lt (W : Submodule 𝕜 E) {ι : Type*}
+    [Fintype ι] {F : ι → Type*} [∀ i, AddCommGroup (F i)] [∀ i, Module 𝕜 (F i)]
+    {f : E →ₗ[𝕜] Π i, F i} (hf : Function.Surjective f)
+    (hW : Module.rank 𝕜 (E ⧸ W) < Fintype.card ι) :
+    ∃ i, W.map (LinearMap.proj i ∘ₗ f) = ⊤ := by
+  by_contra! h
+  choose φ hφ hWφ using fun i ↦ (W.map (LinearMap.proj i ∘ₗ f)).exists_le_ker_of_lt_top
+    (h i).lt_top
+  -- The functionals `φ i`, one on each factor, give a map `E → (ι → 𝕜)` vanishing on `W`.
+  let Φ : E →ₗ[𝕜] ι → 𝕜 := LinearMap.pi (fun i ↦ φ i ∘ₗ LinearMap.proj i) ∘ₗ f
+  have hWΦ : W ≤ LinearMap.ker Φ := fun w hw ↦ funext fun i ↦
+    hWφ i (mem_map_of_mem (f := LinearMap.proj i ∘ₗ f) hw)
+  -- It is onto, since each `φ i` is a nonzero functional and `f` is onto.
+  have hΦ : Function.Surjective Φ := by
+    intro t
+    have hv (i : ι) : ∃ v, φ i v ≠ 0 := by
+      by_contra! hi
+      exact hφ i (LinearMap.ext hi)
+    choose v hv using hv
+    obtain ⟨x, hx⟩ := hf fun i ↦ (t i * (φ i (v i))⁻¹) • v i
+    refine ⟨x, funext fun i ↦ ?_⟩
+    simp [Φ, hx, inv_mul_cancel_right₀ (hv i)]
+  have hle := LinearMap.lift_rank_le_of_surjective (W.liftQ Φ hWΦ)
+    (by rwa [← LinearMap.range_eq_top, range_liftQ, LinearMap.range_eq_top])
+  rw [rank_fun', Cardinal.lift_natCast, Cardinal.nat_le_lift_iff] at hle
+  exact hle.not_gt hW
+
 end DivisionRing
 
 /-- A submodule meeting the kernel of `f` trivially has rank at most the rank of `f`, since `f`
@@ -387,6 +480,27 @@ theorem lift_rank_le_of_disjoint_ker [Ring 𝕜] {M : Type u} {N : Type v}
     Cardinal.lift.{v} (Module.rank 𝕜 V) ≤ Cardinal.lift.{u} f.rank := by
   apply (f.rangeRestrict.domRestrict V).lift_rank_le_of_injective
   simpa only [LinearMap.injective_domRestrict_iff, LinearMap.ker_rangeRestrict] using h
+
+/-- The kernel of a linear map has codimension at most the rank of the codomain: the quotient by
+the kernel is isomorphic to the range. No finiteness is assumed. -/
+theorem _root_.LinearMap.lift_rank_quotient_ker_le {R : Type*} {M : Type u} {N : Type v} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+    Cardinal.lift.{v} (Module.rank R (M ⧸ LinearMap.ker f)) ≤
+      Cardinal.lift.{u} (Module.rank R N) := by
+  rw [f.quotKerEquivRange.lift_rank_eq]
+  exact Cardinal.lift_le.mpr (Submodule.rank_le _)
+
+/-- Over a division ring, a subspace `p` of `M` whose codimension is at most the rank of `N` is
+the kernel of a linear map `M →ₗ[K] N`: the quotient `M ⧸ p` embeds into `N`. No finiteness is
+assumed. -/
+theorem exists_linearMap_ker_eq_of_lift_rank_quotient_le {K : Type*} {M : Type u}
+    {N : Type v} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    (p : Submodule K M)
+    (h : Cardinal.lift.{v} (Module.rank K (M ⧸ p)) ≤ Cardinal.lift.{u} (Module.rank K N)) :
+    ∃ f : M →ₗ[K] N, LinearMap.ker f = p := by
+  obtain ⟨g, hg⟩ := lift_rank_le_iff_exists_linearMap.mp h
+  exact ⟨g ∘ₗ p.mkQ,
+    by rw [LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr hg), p.ker_mkQ]⟩
 
 /-- The preimage of a submodule has codimension at most that of the submodule:
 `M ⧸ p.comap f` embeds into `N ⧸ p`. No finiteness is assumed. -/
@@ -417,6 +531,16 @@ theorem exists_mem_ker_ne_zero_of_rank_lt [Ring 𝕜] {M : Type u} {N : Type v}
   rw [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
   exact hle.not_gt hV
 
+/-- A submodule of `finrank` at least two contains two linearly independent vectors. -/
+theorem exists_linearIndependent_pair_of_two_le_finrank [Semiring 𝕜] {M : Type*}
+    [AddCommMonoid M] [Module 𝕜 M] {W : Submodule 𝕜 M} (h : 2 ≤ finrank 𝕜 W) :
+    ∃ e ∈ W, ∃ e' ∈ W, LinearIndependent 𝕜 ![e, e'] := by
+  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank h
+  refine ⟨f 0, (f 0).property, f 1, (f 1).property, ?_⟩
+  convert hf.map_injOn W.subtype W.injective_subtype.injOn using 1
+  ext i
+  fin_cases i <;> rfl
+
 /-- The rank of a product of free submodules is the sum of their ranks. -/
 theorem rank_prod [Semiring 𝕜] [StrongRankCondition 𝕜] {M : Type u} {N : Type v}
     [AddCommMonoid M] [Module 𝕜 M] [AddCommMonoid N] [Module 𝕜 N]
@@ -441,6 +565,25 @@ theorem finrank_comap_subtype {R M : Type*} [Semiring R] [AddCommMonoid M] [Modu
     (p q : Submodule R M) :
     finrank R ↥(p.comap q.subtype) = finrank R ↥(p ⊓ q) := by
   rw [← q.finrank_map_subtype_eq, map_comap_eq, range_subtype, inf_comm]
+
+/-- A submodule `M` of dimension `n + d` meets a submodule `L` of codimension at most `d` in a
+subspace containing an `n`-dimensional submodule. -/
+theorem exists_le_inf_finrank_eq [DivisionRing 𝕜] {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    {L M : Submodule 𝕜 E} {n d : ℕ} (hL : Module.rank 𝕜 (E ⧸ L) ≤ d)
+    (hM : finrank 𝕜 M = n + d) : ∃ N ≤ M ⊓ L, finrank 𝕜 N = n := by
+  rcases Nat.eq_zero_or_pos (n + d) with h | h
+  · exact ⟨⊥, bot_le, by rw [finrank_bot]; omega⟩
+  have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+  -- The preimage of `L` in `M` has codimension at most `d` there, and it is `M ⊓ L`.
+  have hq : finrank 𝕜 (M ⧸ L.comap M.subtype) ≤ d :=
+    Module.finrank_le_of_rank_le (rank_quotient_comap_le_of_le hL M.subtype)
+  have hsum := (L.comap M.subtype).finrank_quotient_add_finrank
+  rw [finrank_comap_subtype, inf_comm] at hsum
+  have : FiniteDimensional 𝕜 ↥(M ⊓ L) := finiteDimensional_inf_left M L
+  obtain ⟨N, hN, hNr⟩ := exists_le_rank_eq (M := M ⊓ L) (k := n) (by
+    rw [← Module.finrank_eq_rank, Nat.cast_le]
+    omega)
+  exact ⟨N, hN, Module.finrank_eq_of_rank_eq hNr⟩
 
 end Submodule
 
@@ -541,6 +684,19 @@ theorem finrank_sup_range_add_finrank_comap {K V W : Type*} [DivisionRing K] [Ad
   have h_rank := A.finrank_range_add_finrank_ker
   omega
 
+/-- If a linearly independent family `x : ι → W` lies in the range of `f : V → W` and in a
+subspace `X`, then the preimage of `X` under `f` has dimension at least the number of members
+of the family. -/
+theorem card_le_finrank_comap_of_linearIndependent {K V W ι : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup W] [Module K W]
+    [Fintype ι] (f : V →ₗ[K] W) {x : ι → W} (hx : LinearIndependent K x) {X : Submodule K W}
+    (hxX : ∀ i, x i ∈ range f ⊓ X) : Fintype.card ι ≤ finrank K (X.comap f) := by
+  have hle : Submodule.span K (Set.range x) ≤ (X.comap f).map f := by
+    rw [Submodule.map_comap_eq]
+    exact Submodule.span_le.2 (by rintro _ ⟨i, rfl⟩; exact hxX i)
+  rw [← finrank_span_eq_card hx]
+  exact (Submodule.finrank_mono hle).trans (Submodule.finrank_map_le f _)
+
 end LinearMap
 
 namespace LinearEquiv
@@ -552,6 +708,84 @@ theorem finrank_ker_conj {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Mod
     finrank R (LinearMap.ker (e.conj f)) = finrank R (LinearMap.ker f) := by
   rw [ker_conj, finrank_map_eq]
 
+/-- Linearly equivalent modules have the same finite rank, across universes. -/
+theorem rank_eq_natCast_iff {R : Type*} {M : Type u} {N : Type v} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) {k : ℕ} :
+    Module.rank R M = k ↔ Module.rank R N = k := by
+  rw [← Cardinal.lift_eq_nat_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_nat_iff]
+
 end LinearEquiv
+
+namespace TauCeti
+
+variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
+
+/-- Adding a vector `u ∉ U` to a finite-dimensional subspace `U` raises its dimension by one.
+Unlike `Submodule.finrank_sup_span_singleton`, the ambient space need not be finite-dimensional. -/
+theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensional K U] {u : E}
+    (hu : u ∉ U) : finrank K (U ⊔ K ∙ u : Submodule K E) = finrank K U + 1 := by
+  have hu0 : u ≠ 0 := fun h0 ↦ hu (h0 ▸ U.zero_mem)
+  have h := Submodule.finrank_sup_add_finrank_inf_eq U (K ∙ u)
+  rw [((Submodule.disjoint_span_singleton' hu0).2 hu).eq_bot, finrank_bot,
+    finrank_span_singleton hu0] at h
+  omega
+
+/-- If an increasing family `V` and a decreasing family `W` of `k` subspaces satisfy
+`dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l`, then some `k`-dimensional subspace `U`, contained in
+the largest `V j`, meets each `V j` in dimension at least `j + 1` and each `W j` in dimension at
+least `k - j`. -/
+theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodule K E},
+    (hV : Monotone V) → (hW : Antitone W) →
+    (h : ∀ j l : Fin k, j ≤ l → (l : ℕ) - j + 1 ≤ finrank K (V l ⊓ W j : Submodule K E)) →
+    ∃ U : Submodule K E, FiniteDimensional K U ∧ finrank K U = k ∧ U ≤ ⨆ j, V j ∧
+      ∀ j : Fin k, (j : ℕ) + 1 ≤ finrank K (U ⊓ V j : Submodule K E) ∧
+        k - j ≤ finrank K (U ⊓ W j : Submodule K E)
+  | 0, _, _, _, _, _ => ⟨⊥, inferInstance, by simp, bot_le, fun j ↦ j.elim0⟩
+  | k + 1, V, W, hV, hW, h => by
+    classical
+    obtain ⟨U, _, hU, hUV, hUj⟩ := exists_submodule_le_finrank_inf (V := V ∘ Fin.castSucc)
+      (W := W ∘ Fin.castSucc) (hV.comp Fin.strictMono_castSucc.monotone)
+      (hW.comp_monotone Fin.strictMono_castSucc.monotone) fun j l hjl ↦ by
+        simpa using h _ _ (Fin.castSucc_le_castSucc_iff.2 hjl)
+    have hUlast : U ≤ V (Fin.last k) := hUV.trans (iSup_le fun j ↦ hV (Fin.le_last _))
+    have hUW (j : Fin (k + 1)) : k - j ≤ finrank K (U ⊓ W j : Submodule K E) :=
+      Fin.lastCases (by simp) (fun j ↦ by simpa using (hUj j).2) j
+    have hS (j : Fin (k + 1)) :
+        k + 1 - j ≤ finrank K (V (Fin.last k) ⊓ W j : Submodule K E) := by
+      have := h j (Fin.last k) (Fin.le_last j)
+      simp only [Fin.val_last] at this
+      omega
+    -- The largest index `m` at which `V (last) ⊓ W m` is not contained in `U`.
+    obtain ⟨m, hm, hmax⟩ :=
+      (Finset.univ.filter fun j ↦ ¬ V (Fin.last k) ⊓ W j ≤ U).exists_max_image id
+        ⟨0, Finset.mem_filter.2 ⟨Finset.mem_univ _, fun hle ↦ by
+          have h1 := Submodule.finrank_mono hle
+          have h2 := hS 0
+          simp only [Fin.val_zero] at h2
+          omega⟩⟩
+    obtain ⟨u, ⟨huV, huW⟩, huU⟩ := not_le_iff_exists_mem_notMem.1 (Finset.mem_filter.1 hm).2
+    have hU'V : U ⊔ K ∙ u ≤ V (Fin.last k) :=
+      sup_le hUlast ((Submodule.span_singleton_le_iff_mem _ _).2 huV)
+    have hU' : finrank K (U ⊔ K ∙ u : Submodule K E) = k + 1 := by
+      rw [finrank_sup_span_singleton_eq_add_one huU, hU]
+    refine ⟨U ⊔ K ∙ u, inferInstance, hU', hU'V.trans (le_iSup V _), fun j ↦ ⟨?_, ?_⟩⟩
+    · refine Fin.lastCases ?_ (fun j ↦ ?_) j
+      · rw [inf_eq_left.2 hU'V, hU', Fin.val_last]
+      · simpa using (hUj j).1.trans (Submodule.finrank_mono (inf_le_inf_right _ le_sup_left))
+    · by_cases hjm : j ≤ m
+      · have hlt : U ⊓ W j < (U ⊔ K ∙ u) ⊓ W j :=
+          lt_iff_le_and_exists_mem_notMem.2 ⟨inf_le_inf_right _ le_sup_left, u,
+            Submodule.mem_inf.2 ⟨Submodule.mem_sup_right (Submodule.mem_span_singleton_self u),
+              hW hjm huW⟩, fun h' ↦ huU (Submodule.mem_inf.1 h').1⟩
+        have h1 := Submodule.finrank_lt_finrank_of_lt hlt
+        have h2 := hUW j
+        have := j.isLt
+        omega
+      · have hSU : V (Fin.last k) ⊓ W j ≤ U := by
+          by_contra hcon
+          exact hjm (hmax j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcon⟩))
+        exact (hS j).trans (Submodule.finrank_mono (le_inf (hSU.trans le_sup_left) inf_le_right))
+
+end TauCeti
 
 end

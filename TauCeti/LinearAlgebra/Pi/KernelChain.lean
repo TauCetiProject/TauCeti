@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Data.Fintype.Pi
+public import TauCeti.LinearAlgebra.Pi.Blocks
+public import TauCeti.LinearAlgebra.LinearMap.Comp
+import TauCeti.Data.Fintype.BigOperators
+
+/-!
+# Finite chains of linear kernels
+
+A kernel between two finite sets assigns a linear map to each pair of labels. It acts on a
+family of vectors by summing over the incoming labels. The action of a chain of kernels can
+be expanded as a sum over paths, composing only the maps on each path. The label sets and the
+coefficient modules may vary from stage to stage.
+
+For class-sum theta lifts, the labels are the double cosets at each stage. The expansion
+keeps the maps attached to a whole path together, so bounds on a composite can be applied
+before summing. The class-sum formula is the finite algebraic step of
+`New.Data.chainCombination_eq_sum` in [lsernau/grh-lean at `72fead1`][short-proof]. The
+formalization is adapted from [TauCeti#50476](https://github.com/TauCetiProject/TauCeti/pull/50476)
+by sqrt-of-2.
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Divisibility/ChainValuation.lean
+-/
+
+public section
+
+open scoped BigOperators
+
+namespace TauCeti
+
+variable {R : Type*} [Semiring R]
+variable {C V : ℕ → Type*} [∀ j, AddCommMonoid (V j)] [∀ j, Module R (V j)]
+
+/-- The contribution of a single path to a kernel chain. The path `c` specifies the labels
+before the last stage; `b` specifies the terminal label. The empty path is evaluation. -/
+def kernelPath (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) :
+    (n : ℕ) → ((i : Fin n) → C i) → C n → (C 0 → V 0) →ₗ[R] V n
+  | 0, _, b => LinearMap.proj b
+  | n + 1, c, b => (K n b (c (Fin.last n))).comp (kernelPath K n (Fin.init c) (c (Fin.last n)))
+
+/-- An empty path acts by evaluation at its terminal label. -/
+@[simp]
+theorem kernelPath_zero (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1))
+    (c : (i : Fin 0) → C i) (b : C 0) : kernelPath K 0 c b = LinearMap.proj b := (rfl)
+
+/-- A nonempty path acts by composing its prefix with its last kernel block. -/
+@[simp]
+theorem kernelPath_succ (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) {n : ℕ}
+    (c : (i : Fin (n + 1)) → C i) (b : C (n + 1)) :
+    kernelPath K (n + 1) c b =
+      (K n b (c (Fin.last n))).comp (kernelPath K n (Fin.init c) (c (Fin.last n))) := (rfl)
+
+/-- Label-wise maps `e j a : V j → W j` (arbitrary functions) that intertwine each block of `K`
+with the corresponding block of `L` also intertwine every path composite. -/
+theorem kernelPath_intertwine {W : ℕ → Type*} [∀ j, AddCommMonoid (W j)] [∀ j, Module R (W j)]
+    {K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)}
+    {L : ∀ j, C (j + 1) → C j → W j →ₗ[R] W (j + 1)}
+    (e : ∀ j, C j → V j → W j)
+    (he : ∀ j b a v, L j b a (e j a v) = e (j + 1) b (K j b a v))
+    (n : ℕ) (c : (i : Fin n) → C i) (v : C 0 → V 0) (b : C n) :
+    kernelPath L n c b (fun a ↦ e 0 a (v a)) = e n b (kernelPath K n c b v) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [kernelPath_succ, LinearMap.comp_apply, ih, he]
+
+variable [∀ j, Fintype (C j)]
+
+/-- Evaluating a chain of finite kernel sums is a single sum over tuples of earlier labels. The
+chain is `LinearMap.compUpTo` of the stage operators `LinearMap.ofBlocks`, where the stage for
+`K j` sends `x` to `b ↦ ∑ a, K j b a (x a)`. There is no choice of basis in the coefficient
+modules. -/
+theorem compUpTo_ofBlocks_apply_eq_sum (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1))
+    (n : ℕ) (v : C 0 → V 0) (b : C n) :
+    LinearMap.compUpTo (fun j ↦ LinearMap.ofBlocks fun a b ↦ K j b a) n v b =
+      ∑ c : (i : Fin n) → C i, kernelPath K n c b v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [LinearMap.compUpTo_succ_apply, LinearMap.ofBlocks_apply, ih, map_sum]
+    rw [Fintype.sum_fin_snoc, Finset.sum_comm]
+    simp [Fin.init_snoc, Fin.snoc_last]
+
+/-- A weighted combination of kernel chains is the sum over paths of the weighted
+composites on each path. Thus the sum over chain data can be taken separately on each
+path, for instance when only the combined data have a covariance property. -/
+theorem sum_smul_compUpTo_ofBlocks_apply_eq_sum {I : Type*} (s : Finset I) (w : I → R)
+    (K : I → ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) (n : ℕ)
+    (v : C 0 → V 0) (b : C n) :
+    (∑ i ∈ s, w i • LinearMap.compUpTo (fun j ↦ LinearMap.ofBlocks fun a b ↦ K i j b a) n v b) =
+      ∑ c : (j : Fin n) → C j, ∑ i ∈ s, w i • kernelPath (K i) n c b v := by
+  simp only [compUpTo_ofBlocks_apply_eq_sum, Finset.smul_sum]
+  exact Finset.sum_comm
+
+end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Factors
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -27,9 +27,10 @@ of units — the group underlying the `2`-Selmer group of an étale algebra.
 
 Throughout, the group of `n`-th power classes of units of a commutative monoid `α` is spelled
 as the quotient `αˣ ⧸ (powMonoidHom n).range`, matching
-`Mathlib.RingTheory.DedekindDomain.SelmerGroup`; the transport of that quotient along an
-equivalence and its compatibility with products are in
-`TauCeti.GroupTheory.QuotientGroup.PowMonoidHom`.
+`Mathlib.RingTheory.DedekindDomain.SelmerGroup` and Mathlib's abbreviation `Units.ModPow`; the
+transport of that quotient along an equivalence is in
+`TauCeti.GroupTheory.QuotientGroup.PowMonoidHom`, and its compatibility with products is Mathlib's
+`Units.ModPow.piEquiv`.
 
 ## Main definitions
 
@@ -46,12 +47,6 @@ equivalence and its compatibility with products are in
   the norms of the field factors.
 * `AdjoinRoot.modPow_mk_eq_one_iff_forall_factors`: a class of units is trivial exactly when all
   its components at the field factors are.
-
-## Implementation notes
-
-`equivPiFactors_mk` and `projFactor_mk` hold by `rfl`, written `(rfl)`: the parenthesised form is
-elaborated in this module, where the definitions it unfolds are visible, whereas a bare `rfl`
-proof of an exported statement would ask for those definitions to be exposed downstream.
 
 ## Motivation
 
@@ -107,16 +102,15 @@ lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
 of `f`. -/
 noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
-  have : Finite f.Factors := Factors.finite hf
-  AlgEquiv.ofRingEquiv (f :=
-    (Ideal.quotEquivOfEq (Factors.span_eq_iInf_span hsq)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hpq ↦ Factors.isCoprime_span hpq)
-    fun _ ↦ rfl
+  letI : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  equivPiOfPairwiseCoprime (fun _ _ h ↦ Factors.isCoprime h) (Factors.associated_prod hsq).symm
 
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
-    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q :=
-  (rfl)
+    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q := by
+  let : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  exact equivPiOfPairwiseCoprime_mk (fun _ _ h ↦ Factors.isCoprime h)
+    (Factors.associated_prod hsq).symm q p
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
@@ -126,7 +120,7 @@ noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors)
 @[simp]
 lemma projFactor_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
     projFactor hf hsq p (mk f q) = mk (p : K[X]) q :=
-  (rfl)
+  equivPiFactors_mk hf hsq q p
 
 /-- The norm of an element of `K[X] ⧸ (f)` is the product of the norms of its components in the
 field factors. -/
@@ -145,7 +139,7 @@ noncomputable def modPowEquivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) (n : 
       ((p : f.Factors) → (AdjoinRoot (p : K[X]))ˣ ⧸
         (powMonoidHom n : (AdjoinRoot (p : K[X]))ˣ →* _).range) :=
   (QuotientGroup.congrRangePowMonoidHom (Units.mapEquiv (equivPiFactors hf hsq).toMulEquiv) n).trans
-    (Units.modPowPiEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n)
+    (Units.ModPow.piEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n)
 
 /-- On the class of a unit, `modPowEquivPiFactors` is componentwise projection to the factors. -/
 @[simp]
@@ -154,7 +148,7 @@ lemma modPowEquivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
     modPowEquivPiFactors hf hsq n (QuotientGroup.mk u) p =
       QuotientGroup.mk (Units.map (projFactor hf hsq p).toRingHom.toMonoidHom u) := by
   simp only [modPowEquivPiFactors, MulEquiv.trans_apply, QuotientGroup.congrRangePowMonoidHom_mk,
-    Units.modPowPiEquiv_mk]
+    Units.ModPow.piEquiv_mk]
   exact congrArg QuotientGroup.mk (Units.ext rfl)
 
 /-- On the class of a unit, `modPowEquivPiFactors` is componentwise projection to the factors

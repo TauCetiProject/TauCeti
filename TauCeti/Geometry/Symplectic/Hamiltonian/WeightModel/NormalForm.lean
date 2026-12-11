@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Prod
+import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
@@ -80,6 +81,8 @@ on the connected ball and is the constant `μ^ξ(p)`.
   Hamiltonian action of a compact commutative Lie group at a fixed point.
 * `MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero`: for an effective action, the
   weights of a weight chart of a subgroup separate its Lie algebra.
+* `TauCeti.eq_one_of_weightRotation_eq_id`: for an effective action, an element acting in a weight
+  chart by a rotation through multiples of `2π` is `1`.
 
 ## References
 
@@ -129,7 +132,7 @@ theorem exists_continuousLinearEquiv_weightRotation {V G : Type*} [NormedAddComm
         b.darbouxBasisEquiv.toLinearMap := by
     refine b.ext fun ⟨k, j⟩ ↦ ?_
     rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
-      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
         (hbχ g k).1, (hbχ g k).2, map_add, map_smul, Module.Basis.darbouxBasisEquiv_apply_zero,
         Module.Basis.darbouxBasisEquiv_apply_one] <;>
       ext m <;> by_cases hm : m = k <;> simp [hm, hcos, hsin]
@@ -456,6 +459,24 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero [Pr
     exact h1
   rw [mem_ofPred_eq.mp hyfree] at h2
   exact (LieSubalgebra.mem_bot _).1 h2
+
+omit [FiniteDimensional ℝ E] in
+include I I' in
+/-- **An effective action is effective in a weight chart.** If the compact commutative Lie group
+`G` acts effectively on a preconnected manifold `M`, an element `g` acting in a chart at `p` by the
+rotation of the coordinates through angles `θₖ`, all multiples of `2π`, is `1`: it fixes every
+point of the chart, hence acts as the identity near `p`, hence everywhere. -/
+theorem eq_one_of_weightRotation_eq_id [SigmaCompactSpace M] [PreconnectedSpace M] {ι : Type*}
+    [Fintype ι] {chart : OpenPartialHomeomorph M (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)}
+    {p : M} (hp : p ∈ chart.source) {g : G} {θ : ι → ℝ}
+    (hg : ∀ y ∈ chart.source, g • y ∈ chart.source ∧ chart (g • y) = weightRotation θ (chart y))
+    (hθ : weightRotation θ = ContinuousLinearMap.id ℝ _) : g = 1 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  refine eq_one_of_eventuallyEq_id I' I (p := p)
+    (Filter.eventually_of_mem (chart.open_source.mem_nhds hp) fun y hy ↦ ?_)
+  refine chart.injOn (hg y hy).1 hy ?_
+  rw [(hg y hy).2, hθ, ContinuousLinearMap.id_apply, id_eq]
 
 end Effective
 

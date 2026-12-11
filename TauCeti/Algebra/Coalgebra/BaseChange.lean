@@ -24,6 +24,9 @@ an algebra structure on the coalgebra.
   pure tensors.
 * `TauCeti.Coalgebra.baseChange_comul`: the comultiplication of a scalar extension is the scalar
   extension of the comultiplication, followed by `distribBaseChange`.
+* `TauCeti.Coalgebra.rid_counit_distrib`: contraction against the counit of a scalar
+  extension, after `distribBaseChange`, is the scalar extension of contraction against the
+  counit.
 * `TensorProduct.AlgebraTensorModule.cancelBaseChangeTensor_lTensor_comul`: cancellation
   commutes with comultiplication on a scalar-extended tensor factor.
 * `TensorProduct.rid_counit_cancelBaseChange`: contraction against the counit commutes
@@ -53,15 +56,8 @@ theorem baseChange_comul_tmul (a : A) (h : H) :
     Coalgebra.comul (R := A) (A := A ⊗[R] H) (a ⊗ₜ[R] h) =
       TensorProduct.AlgebraTensorModule.distribBaseChange R A H H
         (a ⊗ₜ[R] Coalgebra.comul (R := R) (A := H) h) := by
-  rw [TensorProduct.comul_tmul, CommSemiring.comul_apply]
-  induction Coalgebra.comul (R := R) (A := H) h using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul g k =>
-      simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
-        TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
-      rw [TensorProduct.tmul_eq_smul_one_tmul a g,
-        TensorProduct.tmul_eq_smul_one_tmul a k, TensorProduct.tmul_smul]
-      exact TensorProduct.smul_tmul' a (1 ⊗ₜ[R] g) (1 ⊗ₜ[R] k)
+  rw [TensorProduct.comul_tmul, CommSemiring.comul_apply,
+    TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul_eq_distribBaseChange, one_mul]
 
 /-- The comultiplication of a base-changed coalgebra is the base change of the comultiplication,
 followed by `distribBaseChange`. -/
@@ -71,9 +67,28 @@ theorem baseChange_comul :
         (Coalgebra.comul (R := R) (A := H)).baseChange A := by
   ext h
   simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap,
     LinearMap.baseChange_tmul]
   exact baseChange_comul_tmul A 1 h
+
+/-- Tensor distribution intertwines counit projection with scalar extension. -/
+theorem rid_counit_distrib {M : Type*} [AddCommMonoid M] [Module R M] (a : A) (z : M ⊗[R] H) :
+    TensorProduct.AlgebraTensorModule.rid A A (A ⊗[R] M)
+        (Coalgebra.counit.lTensor (A ⊗[R] M)
+          ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H)
+            (a ⊗ₜ[R] z))) =
+      a ⊗ₜ[R] TensorProduct.rid R M (Coalgebra.counit.lTensor M z) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul m h =>
+      rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
+        LinearMap.lTensor_tmul, TensorProduct.counit_tmul,
+        CommSemiring.counit_apply]
+      rw [TensorProduct.AlgebraTensorModule.rid_tmul,
+        LinearMap.lTensor_tmul, TensorProduct.rid_tmul]
+      rw [TensorProduct.tmul_smul]
+      simp [Algebra.smul_def, mul_comm]
 
 end TauCeti.Coalgebra
 
@@ -179,11 +194,9 @@ theorem of_baseChange [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
   have he_comm :
       e (1 ⊗ₜ[k] TensorProduct.comm k H H (Coalgebra.comul (R := k) x)) =
         TensorProduct.comm K (K ⊗[k] H) (K ⊗[k] H)
-          (e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)) := by
-    induction Coalgebra.comul (R := k) x using TensorProduct.inductionOn with
-    | add a b ha hb => simp only [map_add, TensorProduct.tmul_add, ha, hb]
-    | tmul a b => simp [e]
-  simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, he_comul,
+          (e (1 ⊗ₜ[k] Coalgebra.comul (R := k) x)) :=
+    (TensorProduct.AlgebraTensorModule.comm_distribBaseChange 1 _).symm
+  simpa only [TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he_comul,
     Coalgebra.comm_comul]
     using he_comm
 

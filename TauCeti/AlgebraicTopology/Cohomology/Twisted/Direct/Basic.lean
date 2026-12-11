@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import TauCeti.AlgebraicTopology.LocalCoefficient
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Transport
 
 /-!
 # Singular cochains with local coefficients
@@ -26,7 +30,7 @@ Their functoriality laws and the induced maps on cohomology are developed in
 `Cohomology/Twisted/Direct/Pullback`.
 
 The construction follows Hatcher, *Algebraic Topology*, Section 3.H. Its transport identities
-come from `Singular/Twisted/Basic`; the differential and its square-zero proof use Mathlib's
+come from `Singular/Twisted/Transport`; the differential and its square-zero proof use Mathlib's
 `AlgebraicTopology.alternatingCofaceMapComplex`.
 -/
 
@@ -169,6 +173,15 @@ lemma cochainComplexXIso_inv_eval (n : ℕ) (c : cochainsAt L ⦋n⦌)
 lemma cochainComplexXIso_hom_apply (n : ℕ) (c : (cochainComplex L).X n)
     (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     (cochainComplexXIso L n).hom c σ = cochainComplexEval L n σ c := (rfl)
+
+/-- The identification `TauCeti.LocalCoefficientSystem.cochainComplex_eq` of the cochain complex
+with the alternating coface map complex of its cosimplicial cochains preserves the value of a
+cochain on every simplex. -/
+-- Not `@[simp]`: simp first rewrites the left-hand side by `HomologicalComplex.eqToHom_f`.
+lemma cochainsEval_eqToHom_f (n : ℕ) (c : (cochainComplex L).X n)
+    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainsEval L σ ((eqToHom (cochainComplex_eq L)).f n c) = cochainComplexEval L n σ c :=
+  (rfl)
 
 /-- Cochains are determined by their values on every singular simplex. -/
 @[ext]
