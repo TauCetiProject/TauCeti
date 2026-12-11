@@ -6,9 +6,9 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.GroupTheory.Amenable.Foelner
+public import TauCeti.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Algebra.Group.Action.Pointwise.Finset
 
 /-!
 # The expansion constant of a step measure on a group
@@ -188,13 +188,17 @@ theorem expansionConst_le_edgeBoundary_div (μ : G → ℝ) {K : Finset G} (hK :
     expansionConst μ ≤ edgeBoundary μ K / #K :=
   ciInf_le (bddBelow_range_edgeBoundary_div μ) ⟨K, hK⟩
 
-/-- There is a finite nonempty subset of a group. -/
-private instance : Nonempty {K : Finset G // K.Nonempty} :=
-  ⟨⟨{1}, singleton_nonempty 1⟩⟩
+/-- A lower bound on every finite nonempty set's boundary ratio bounds the expansion constant
+below. -/
+theorem le_expansionConst {μ : G → ℝ} {c : ℝ}
+    (h : ∀ K : Finset G, K.Nonempty → c ≤ edgeBoundary μ K / #K) :
+    c ≤ expansionConst μ := by
+  rw [expansionConst_def]
+  exact le_ciInf fun K ↦ h K.val K.property
 
 /-- The expansion constant of a nonnegative `μ` is nonnegative. -/
 theorem expansionConst_nonneg {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 ≤ expansionConst μ :=
-  le_ciInf fun _ ↦ div_nonneg (edgeBoundary_nonneg h0 _) (Nat.cast_nonneg _)
+  le_expansionConst fun _ _ ↦ div_nonneg (edgeBoundary_nonneg h0 _) (Nat.cast_nonneg _)
 
 /-- For nonnegative `μ` with sum `m`, `Φ(μ) ≤ m`; in particular `Φ(μ) ≤ 1` when `μ` is a
 probability (nonnegative with sum `1`). -/
@@ -274,8 +278,9 @@ private theorem hasFoelnerSets_of_expansionConst_eq_zero {μ : G → ℝ} (h0 : 
   set c := K.inf' hKne μ
   have hc : 0 < c := (lt_inf'_iff hKne).mpr fun g hg ↦
     lt_of_le_of_ne (h0 g) (Ne.symm (hK hg))
-  obtain ⟨⟨F, hFne⟩, hF⟩ := exists_lt_of_ciInf_lt (f := fun K : {K : Finset G // K.Nonempty} ↦
-    edgeBoundary μ K.val / #K.val) (show expansionConst μ < c * ε / 2 by rw [hΦ]; positivity)
+  have hlt : expansionConst μ < c * ε / 2 := by rw [hΦ]; positivity
+  rw [expansionConst_def] at hlt
+  obtain ⟨⟨F, hFne⟩, hF⟩ := exists_lt_of_ciInf_lt hlt
   have hFpos : (0 : ℝ) < #F := by exact_mod_cast hFne.card_pos
   refine ⟨F, hFne, fun g hg ↦ ?_⟩
   have h1 := mul_card_smul_finset_sdiff_le_edgeBoundary h0 hμ F g

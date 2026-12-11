@@ -45,6 +45,11 @@ open scoped Pointwise symmDiff
 
 namespace Finset
 
+/-- A nonempty type has a nonempty finite subset. -/
+instance instNonemptySubtypeNonempty {α : Type*} [Nonempty α] :
+    Nonempty {s : Finset α // s.Nonempty} :=
+  ‹Nonempty α›.elim fun a ↦ ⟨⟨{a}, singleton_nonempty a⟩⟩
+
 /-- A translate `g • F` of a finite set has at most `|F|` points outside `F`. -/
 theorem card_smul_finset_sdiff_le {G X : Type*} [SMul G X] [DecidableEq X] (g : G)
     (F : Finset X) : #(g • F \ F) ≤ #F :=
