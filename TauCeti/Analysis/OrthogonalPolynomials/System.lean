@@ -140,9 +140,17 @@ theorem normSq_monic_eq_zero_of_le
     refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨natDegree_monic μ n, monic_monic μ n⟩ ?_
     simpa [Nat.sub_add_cancel hkn] using
       (isMonicOfDegree_X_pow ℝ (n - k)).mul ⟨natDegree_monic μ k, monic_monic μ k⟩
-  rw [normSq_def, ← sub_add_cancel (monic μ n) (X ^ (n - k) * monic μ k), pairing_add_right hint,
-    sub_add_cancel, pairing_monic_eq_zero hint hdeg, pairing_comm,
-    pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]), add_zero]
+  -- split the second argument as `(monic μ n - X ^ (n - k) * monic μ k) + X ^ (n - k) * monic μ k`
+  have h1 : pairing μ (monic μ n) (monic μ n - X ^ (n - k) * monic μ k) = 0 :=
+    pairing_monic_eq_zero hint hdeg
+  have h2 : pairing μ (monic μ n) (X ^ (n - k) * monic μ k) = 0 := by
+    rw [pairing_comm]
+    exact pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]) _
+  calc normSq μ (monic μ) n
+      = pairing μ (monic μ n)
+          (monic μ n - X ^ (n - k) * monic μ k + X ^ (n - k) * monic μ k) := by
+        rw [normSq_def, sub_add_cancel]
+    _ = 0 := by rw [pairing_add_right hint, h1, h2, add_zero]
 
 /-- The leading coefficient `k_n` of the orthonormal polynomial is `h_n^{-1/2}`, `h_n` being the
 squared norm of `monic μ n`. -/

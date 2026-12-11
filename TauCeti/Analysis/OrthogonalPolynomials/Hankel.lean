@@ -79,7 +79,7 @@ theorem pairing_eq_rieszFunctional_moment (p q : ℝ[X]) :
   have h := integral_eval_eq_sum_support (μ := μ) (g := id) (q := p * q) fun k _ => hint k
   simp only [id_eq, eval_mul] at h
   rw [pairing_def, h, rieszFunctional_apply, Polynomial.sum_def]
-  simp [moment]
+  simp [moment_def]
 
 /-- **The Hankel determinants as products of squared norms** (DLMF 18.2.27). For a measure with
 finite moments, the Hankel determinant `Δₙ = det (μ_{i+j})_{i,j<n}` of its moments is the product
