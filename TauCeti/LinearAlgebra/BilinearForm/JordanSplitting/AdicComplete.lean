@@ -295,15 +295,10 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
   -- A common bound `m ≥ j + 1` for the indices of the nonzero constituents of both splittings.
   obtain ⟨m, hjm, htop, htop'⟩ : ∃ m, j + 1 ≤ m ∧ (∀ i, m < i → N i = ⊥) ∧
       ∀ i, m < i → N' i = ⊥ := by
-    obtain ⟨a, ha⟩ := h.hasFiniteSupport.bddAbove
-    obtain ⟨a', ha'⟩ := h'.hasFiniteSupport.bddAbove
-    refine ⟨j + 1 + a + a', by omega, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-    · by_contra hne
-      have := ha hne
-      omega
-    · by_contra hne
-      have := ha' hne
-      omega
+    obtain ⟨a, ha⟩ := (h.hasFiniteSupport.union h'.hasFiniteSupport).bddAbove
+    refine ⟨max (j + 1) a, le_max_left .., fun i hi ↦ ?_, fun i hi ↦ ?_⟩
+    · exact of_not_not fun hne ↦ (max_lt_iff.mp hi).2.not_ge (ha (.inl hne))
+    · exact of_not_not fun hne ↦ (max_lt_iff.mp hi).2.not_ge (ha (.inr hne))
   -- The scaled duals `D` and `D'` are isometric, since `B` and `B'` are.
   obtain ⟨D, hDs, hD, hDo, hBD, hDeven⟩ := h.exists_dual hB hπ' htop
   obtain ⟨D', -, hD', hD'o, hBD', -⟩ := h'.exists_dual hB' hπ' htop'
@@ -315,19 +310,17 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
       (hBD' i (not_lt.mp fun hlt ↦ hi (htop' i hlt))).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
   have hDD' : D.Equivalent D' :=
     (equivalent_iff_equivalent_of_toMatrix_mul_eq_smul b b' (pow_mem hπ' m) hb hb').mp hBB'
-  -- In `D`, the constituents `N (j + 1)` and `N j` have indices `m - (j + 1)` and `m - j`, and
-  -- they are still even at their own scales.
+  -- Duality reverses the two adjacent constituents and preserves evenness at their own scales.
   have hevenD : ∀ w ∈ (fun k ↦ if k ≤ m then N (m - k) else ⊥) (m - (j + 1)),
       2 * π ^ (m - (j + 1)) ∣ D w w := by
     intro w hw
-    simp only [show m - (j + 1) ≤ m by omega, ↓reduceIte, Nat.sub_sub_self hjm] at hw
+    simp only [Nat.sub_le, ↓reduceIte, Nat.sub_sub_self hjm] at hw
     exact hDeven (j + 1) hjm hnext w hw
   have hnextD : ∀ w ∈ (fun k ↦ if k ≤ m then N (m - k) else ⊥) (m - (j + 1) + 1),
       2 * π ^ (m - (j + 1) + 1) ∣ D w w := by
     intro w hw
     have e₁ : m - (j + 1) + 1 = m - j := by omega
-    have e₂ : m - (m - j) = j := by omega
-    simp only [e₁, e₂, show m - j ≤ m by omega, ↓reduceIte] at hw ⊢
+    simp only [e₁, Nat.sub_sub_self (show j ≤ m by omega), Nat.sub_le, ↓reduceIte] at hw ⊢
     exact hDeven j (by omega) heven w hw
   have hlow := hD.equivalent_restrict_biSup_Iic_of_equivalent hD' hDs hDD' hπ h2 hevenD hnextD
   rw [TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N hjm,

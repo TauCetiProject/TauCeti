@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.Padics.BilinearForm.Oddity.Basic
 import TauCeti.NumberTheory.Padics.DyadicUnits
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # Oddity fusion on dyadic Jordan splittings
@@ -75,6 +76,30 @@ open PadicInt
 
 namespace LinearMap.BilinForm
 
+/-- The binary change of basis for fusion, before replacing the Jordan constituents. -/
+private theorem exists_fusion_pair {M : Type*} [AddCommMonoid M] [Module ℤ_[2] M]
+    {B : BilinForm ℤ_[2] M} {k : ℕ} {x y : M} {a b : ℤ_[2]} (hxy : B x y = 0) (hyx : B y x = 0)
+    (hxx : B x x = 2 ^ k * a) (hyy : B y y = 2 ^ (k + 1) * b)
+    (ha' : IsUnit (a + 2 * b)) :
+    ∃ z : Fin 2 → M, (∀ i j, B (z i) (z j) = Matrix.diagonal
+      ![2 ^ k * (a + 2 * b), 2 ^ (k + 1) * (a * b * (a + 2 * b))] i j) ∧
+      Submodule.span ℤ_[2] (Set.range ![z 0] ∪ Set.range ![z 1]) =
+        Submodule.span ℤ_[2] (Set.range ![x] ∪ Set.range ![y]) := by
+  have h1 : (2 : ℤ_[2]) ^ (k + 1) = 2 ^ k * 2 := pow_succ 2 k
+  -- `⟨a, 2 b⟩ ≅ ⟨a + 2 b, 2 a b (a + 2 b)⟩` at the scale `2 ^ k`, in the basis `(1, 1)`,
+  -- `(-2 b, a)`.
+  have hfuse : (Matrix.toBilin' (Matrix.diagonal ![2 ^ k * a, 2 ^ (k + 1) * b])).Equivalent
+      (Matrix.toBilin' (Matrix.diagonal
+        ![2 ^ k * (a + 2 * b), 2 ^ (k + 1) * (a * b * (a + 2 * b))])) :=
+    equivalent_toBilin'_diagonal_fin_two (x := 1) (y := 1) (z := -(2 * b)) (t := a)
+      (by convert ha' using 1; ring) (by rw [h1]; ring) (by rw [h1]; ring) (by rw [h1]; ring)
+  obtain ⟨z', hz', hspan⟩ := exists_span_range_eq_of_equivalent_toBilin' (B := B) (v := ![x, y])
+    (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [hxx, hyy, hxy, hyx]) hfuse
+  refine ⟨z', hz', ?_⟩
+  rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
+    ← Matrix.range_cons, ← hspan, ← FinVec.etaExpand_eq z']
+  rfl
+
 variable {M : Type*} [AddCommGroup M] [Module ℤ_[2] M] {B : BilinForm ℤ_[2] M}
   {N : ℕ → Submodule ℤ_[2] M}
 
@@ -105,30 +130,11 @@ private theorem IsJordanSplitting.exists_fusion_succ [Module.Free ℤ_[2] M]
         C.IsCharacteristic w → C'.IsCharacteristic w' → (8 : ℤ_[2]) ∣ C' w' w' - C w w - 2 * a := by
   have h2 : (2 : ℤ_[2]) ∈ nonZeroDivisors ℤ_[2] := mem_nonZeroDivisors_of_ne_zero two_ne_zero
   have hxy : B x y = 0 := h.apply_eq_zero k (k + 1) (by omega) x hx y hy
-  -- `a + 2 b` is a unit, since `a` is.
-  have ha' : IsUnit (a + 2 * b) := by
-    rw [isUnit_iff_toZModPow_three_mul_self] at ha hb ⊢
-    simp only [map_add, map_mul, map_ofNat]
-    generalize toZModPow 3 a = A at ha ⊢
-    generalize toZModPow 3 b = B at hb ⊢
-    revert A B
-    decide
+  have ha' : IsUnit (a + 2 * b) :=
+    TauCeti.isUnit_add_of_isUnit_of_not_isUnit ha fun hu ↦
+      not_isUnit_two (isUnit_of_mul_isUnit_left hu)
   have hb' : IsUnit (a * b * (a + 2 * b)) := (ha.mul hb).mul ha'
-  have h1 : (2 : ℤ_[2]) ^ (k + 1) = 2 ^ k * 2 := pow_succ 2 k
-  -- `⟨a, 2 b⟩ ≅ ⟨a + 2 b, 2 a b (a + 2 b)⟩` at the scale `2 ^ k`, in the basis `(1, 1)`,
-  -- `(-2 b, a)`.
-  have hfuse : (Matrix.toBilin' (Matrix.diagonal ![2 ^ k * a, 2 ^ (k + 1) * b])).Equivalent
-      (Matrix.toBilin' (Matrix.diagonal
-        ![2 ^ k * (a + 2 * b), 2 ^ (k + 1) * (a * b * (a + 2 * b))])) :=
-    equivalent_toBilin'_diagonal_fin_two (x := 1) (y := 1) (z := -(2 * b)) (t := a)
-      (by convert ha' using 1; ring) (by rw [h1]; ring) (by rw [h1]; ring) (by rw [h1]; ring)
-  obtain ⟨z', hz', hspan⟩ := exists_span_range_eq_of_equivalent_toBilin' (B := B) (v := ![x, y])
-    (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [hxx, hyy, hxy, hB.eq y x]) hfuse
-  have hspan' : Submodule.span ℤ_[2] (Set.range ![z' 0] ∪ Set.range ![z' 1]) =
-      Submodule.span ℤ_[2] (Set.range ![x] ∪ Set.range ![y]) := by
-    rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
-      ← Matrix.range_cons, ← hspan, ← FinVec.etaExpand_eq z']
-    rfl
+  obtain ⟨z', hz', hspan'⟩ := exists_fusion_pair hxy (hB.isRefl _ _ hxy) hxx hyy ha'
   have hz'0 : B (z' 0) (z' 0) = 2 ^ k * (a + 2 * b) := by simpa using hz' 0 0
   have hz'1 : B (z' 1) (z' 1) = 2 ^ (k + 1) * (a * b * (a + 2 * b)) := by simpa using hz' 1 1
   obtain ⟨N', hN', hagree, ⟨m, t, G, hG, hGu, hvt, hv't, hNk, hN'k⟩,
@@ -154,12 +160,14 @@ private theorem IsJordanSplitting.exists_fusion_succ [Module.Free ℤ_[2] M]
   refine ⟨N', hN', hagree,
     fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 k)
       (A := !![a]) (A' := !![a + 2 * b]) (fun i j ↦ by fin_cases i; fin_cases j; simpa using hxx)
-      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'0) hvt hv't (by simpa using ha)
+      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'0) hvt hv't
+      (by simpa using ha.mem_nonZeroDivisors)
       (by simpa using ha'.mem_nonZeroDivisors) hcA hNk hN'k d d',
     fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 (k + 1))
       (A := !![b]) (A' := !![a * b * (a + 2 * b)])
       (fun i j ↦ by fin_cases i; fin_cases j; simpa using hyy)
-      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'1) hws hw's (by simpa using hb)
+      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'1) hws hw's
+      (by simpa using hb.mem_nonZeroDivisors)
       (by simpa using hb'.mem_nonZeroDivisors) hcD hNl hN'l d d',
     fun C C' w w' hC hC' hw hw' ↦ ?_, fun C C' w w' hC hC' hw hw' ↦ ?_⟩
   · have := hB.eight_dvd_sub_sub_of_eq_span hxx hz'0 hG (fun j ↦ by simpa using hvt 0 j)
