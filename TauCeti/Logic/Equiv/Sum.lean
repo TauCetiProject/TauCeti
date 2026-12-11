@@ -17,10 +17,6 @@ elements of `α` other than `a` and of `β`. This file records this equivalence,
 `Equiv.sumSubtypeNe`, which identifies the columns left after deleting the column `Sum.inl a` of a
 matrix whose columns are indexed by `α ⊕ β`.
 
-For distinct `a b : α`, `Equiv.finTwoSumSubtypeNe` splits `α` as `Fin 2 ⊕ {l // l ≠ a ∧ l ≠ b}`,
-sending `a` and `b` to `Sum.inl 0` and `Sum.inl 1`. It singles out two variables of a
-multivariable ring, as for the two exchange directions of a rank-two cluster recurrence.
-
 Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` are identified with
 `γ` (`Equiv.complRangeSymmInl`). This counts the new elements when `α` is presented as an old part
 `β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
@@ -88,31 +84,6 @@ def sumSubtypeNe {α β : Type*} (a : α) : ({x // x ≠ a} ⊕ β) ≃ {j : α 
 theorem coe_sumSubtypeNe_apply {α β : Type*} (a : α) (x : {x // x ≠ a} ⊕ β) :
     (sumSubtypeNe a x : α ⊕ β) = Sum.map Subtype.val id x := by
   rcases x with x | y <;> simp [sumSubtypeNe]
-
-/-- For distinct `a b : α`, the type `α` splits as `Fin 2`, standing for `a` and `b`, together
-with the elements different from both. -/
-def finTwoSumSubtypeNe {α : Type*} [DecidableEq α] {a b : α} (hab : a ≠ b) :
-    α ≃ Fin 2 ⊕ {l : α // l ≠ a ∧ l ≠ b} where
-  toFun l := if h1 : l = a then Sum.inl 0 else if h2 : l = b then Sum.inl 1 else Sum.inr ⟨l, h1, h2⟩
-  invFun := Sum.elim (fun k ↦ if k = 0 then a else b) Subtype.val
-  left_inv l := by
-    by_cases h1 : l = a
-    · simp [h1]
-    · by_cases h2 : l = b <;> simp [h1, h2, hab.symm]
-  right_inv
-    | .inl 0 => by simp
-    | .inl 1 => by simp [hab.symm]
-    | .inr ⟨l, h1, h2⟩ => by simp [h1, h2]
-
-@[simp]
-theorem finTwoSumSubtypeNe_apply_left {α : Type*} [DecidableEq α] {a b : α} (hab : a ≠ b) :
-    finTwoSumSubtypeNe hab a = Sum.inl 0 := by
-  simp [finTwoSumSubtypeNe]
-
-@[simp]
-theorem finTwoSumSubtypeNe_apply_right {α : Type*} [DecidableEq α] {a b : α} (hab : a ≠ b) :
-    finTwoSumSubtypeNe hab b = Sum.inl 1 := by
-  simp [finTwoSumSubtypeNe, hab.symm]
 
 /-- For `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` correspond to `γ`, through
 `e`. -/

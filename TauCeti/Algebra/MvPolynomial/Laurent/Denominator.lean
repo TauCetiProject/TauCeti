@@ -118,24 +118,11 @@ theorem denominatorVector_single_add_single_apply {e₀ e₁ : K →₀ ℤ} {r�
   classical
   let p : LaurentRing R K := single e₀ r₀ + single e₁ r₁
   have hsupp : p.coeff.support = {e₀, e₁} := by
-    ext m
-    simp only [p, Finsupp.mem_support_iff, coeff_add, coeff_single, Finset.mem_insert,
-      Finset.mem_singleton]
-    exact ⟨fun hm ↦ by_contra fun hne_m ↦ by
-      simp only [not_or] at hne_m
-      exact hm (by simp [hne_m.1, hne_m.2]),
-      by rintro (rfl | rfl) <;> simp [he, Ne.symm he, hr₀, hr₁]⟩
-  have hp0 : p ≠ 0 := by
-    intro hp
-    have h0 : e₀ ∈ p.coeff.support := hsupp ▸ Finset.mem_insert_self e₀ {e₁}
-    simp [hp] at h0
-  rw [denominatorVector_apply hp0]
-  congr 1
-  refine le_antisymm
-    (le_min (Finset.inf'_le _ (by simp [hsupp])) (Finset.inf'_le _ (by simp [hsupp])))
-    (Finset.le_inf' _ _ fun a ha ↦ by
-      rw [hsupp, Finset.mem_insert, Finset.mem_singleton] at ha
-      rcases ha with rfl | rfl <;> simp)
+    simp only [p, coeff_add, coeff_single]
+    exact Finsupp.support_single_add_single he hr₀ hr₁
+  have hp0 : p ≠ 0 := coeff_support_nonempty_iff.mp (hsupp ▸ Finset.insert_nonempty _ _)
+  rw [denominatorVector_apply hp0, Finset.inf'_congr _ hsupp fun _ _ ↦ rfl,
+    Finset.inf'_insert (Finset.singleton_nonempty e₁), Finset.inf'_singleton]
 
 /-- Multiplying a nonzero Laurent polynomial by a monic monomial shifts its denominator vector
 by the negative of the exponent. -/
@@ -385,13 +372,8 @@ theorem variableOrder_algebraMap_eq_neg_denominatorVector {R K F : Type*} [CommR
     {p : LaurentRing R K} (hp : p ≠ 0) (i : K) :
     variableOrder R i (algebraMap (LaurentRing R K) F p) = (-denominatorVector p i : ℤ) := by
   classical
-  rw [variableOrder_algebraMap, denominatorVector_apply hp, neg_neg]
-  refine le_antisymm ?_ ?_
-  · obtain ⟨m, hm_supp, hm_eq⟩ := Finset.exists_mem_eq_inf'
-      (coeff_support_nonempty_iff.mpr hp) fun m ↦ m i
-    rw [hm_eq]
-    exact Finset.inf_le hm_supp
-  · exact Finset.le_inf fun m hm ↦ WithTop.coe_le_coe.mpr (Finset.inf'_le (fun a ↦ a i) hm)
+  rw [variableOrder_algebraMap, denominatorVector_apply hp, neg_neg, Finset.coe_inf']
+  rfl
 
 /-- Reindexing the variables of a Laurent polynomial maps its denominator vector accordingly. -/
 theorem denominatorVector_renameEquiv [CommSemiring R] {K' : Type*} (e : K ≃ K')
@@ -432,41 +414,34 @@ theorem denominatorVector_mapRingHom [CommSemiring R] {S : Type*} [CommSemiring 
     Finset.inf'_congr (coeff_support_nonempty_iff.mpr hφp) hsupp fun _ _ ↦ rfl]
 
 /-- Regrouping variables preserves the denominator vector on the left block of variables. -/
+@[simp]
 theorem denominatorVector_sumAlgEquiv_apply [CommSemiring R] {J : Type*}
     (p : LaurentRing R (K ⊕ J)) (k : K) :
     denominatorVector (sumAlgEquiv R K J p) k = denominatorVector p (Sum.inl k) := by
+  classical
   by_cases hp : p = 0
   · subst hp
     simp
   have hsp : sumAlgEquiv R K J p ≠ 0 := by
     simpa [map_eq_zero_iff] using hp
-  rw [denominatorVector_apply hsp, denominatorVector_apply hp]
-  congr 1
-  refine le_antisymm ?_ ?_
-  · refine Finset.le_inf' _ _ fun m hm ↦ ?_
-    obtain ⟨a, b, rfl⟩ : ∃ a b, Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b) = m :=
-      ⟨(Finsupp.sumFinsuppAddEquivProdFinsupp m).1,
-        (Finsupp.sumFinsuppAddEquivProdFinsupp m).2, by simp⟩
-    have ha : a ∈ (sumAlgEquiv R K J p).coeff.support := by
-      rw [Finsupp.mem_support_iff] at hm ⊢
-      intro hzero
-      apply hm
-      rw [← coeff_coeff_sumAlgEquiv, hzero]
-      rfl
-    have hainf : (sumAlgEquiv R K J p).coeff.support.inf' (coeff_support_nonempty_iff.mpr hsp)
-        (fun x ↦ x k) ≤ a k := Finset.inf'_le (fun x ↦ x k) ha
-    simpa [Finsupp.sumFinsuppAddEquivProdFinsupp_symm_inl] using hainf
-  · refine Finset.le_inf' _ _ fun a ha ↦ ?_
-    have ha' : (sumAlgEquiv R K J p).coeff a ≠ 0 := Finsupp.mem_support_iff.mp ha
-    obtain ⟨b, hb⟩ := coeff_support_nonempty_iff.mpr ha'
-    have hm : Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b) ∈ p.coeff.support := by
-      rw [Finsupp.mem_support_iff, ← coeff_coeff_sumAlgEquiv]
+  have hsupp : (sumAlgEquiv R K J p).coeff.support =
+      p.coeff.support.image fun m ↦ (Finsupp.sumFinsuppAddEquivProdFinsupp m).1 := by
+    ext a
+    simp only [Finset.mem_image, Finsupp.mem_support_iff]
+    constructor
+    · intro ha
+      obtain ⟨b, hb⟩ := coeff_support_nonempty_iff.mpr ha
+      refine ⟨Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b), ?_, by simp⟩
+      rw [← coeff_coeff_sumAlgEquiv]
       exact Finsupp.mem_support_iff.mp hb
-    have hminf : p.coeff.support.inf' (coeff_support_nonempty_iff.mpr hp)
-        (fun x ↦ x (Sum.inl k)) ≤
-        (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b)) (Sum.inl k) :=
-      Finset.inf'_le (fun x ↦ x (Sum.inl k)) hm
-    simpa [Finsupp.sumFinsuppAddEquivProdFinsupp_symm_inl] using hminf
+    · rintro ⟨m, hm, rfl⟩ h0
+      have hc := coeff_coeff_sumAlgEquiv p (Finsupp.sumFinsuppAddEquivProdFinsupp m).1
+        (Finsupp.sumFinsuppAddEquivProdFinsupp m).2
+      rw [Prod.mk.eta, AddEquiv.symm_apply_apply, h0] at hc
+      exact hm hc.symm
+  rw [denominatorVector_apply hsp, denominatorVector_apply hp,
+    Finset.inf'_congr _ hsupp fun _ _ ↦ rfl, Finset.inf'_image]
+  simp [Function.comp_def]
 
 end Comparisons
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 
-import Mathlib.Tactic.Abel
+import TauCeti.Algebra.LinearRecurrence.OrderTwo
 
 /-!
 # Monotone solutions of `f (m + 2) = k * f (m + 1) - f m`
@@ -17,8 +17,8 @@ Let `α` be an ordered ring and `f : ℕ → α` satisfy `f (m + 2) = k * f (m +
 
 `f (m + 2) - f (m + 1) = (k - 2) * f (m + 1) + (f (m + 1) - f m)`
 
-shows that once `f` starts nonnegative and nondecreasing (respectively strictly increasing), it
-remains so forever.
+(`TauCeti.linearRec₂_sub_succ`) shows that once `f` starts nonnegative and nondecreasing
+(respectively strictly increasing), it remains so forever.
 
 ## Main results
 
@@ -37,13 +37,6 @@ public section
 namespace TauCeti
 
 variable {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
-
-omit [PartialOrder α] [IsOrderedRing α] in
-private theorem linearRec₂_sub_succ {f : ℕ → α} {k : α}
-    (hrec : ∀ m, f (m + 2) = k * f (m + 1) - f m) (m : ℕ) :
-    f (m + 2) - f (m + 1) = (k - 2) * f (m + 1) + (f (m + 1) - f m) := by
-  rw [hrec m, sub_mul, two_mul]
-  abel
 
 /-- A sequence with `f (m + 2) = k * f (m + 1) - f m` and `2 ≤ k` that starts with
 `0 ≤ f 0 ≤ f 1` stays nonnegative and nondecreasing. -/

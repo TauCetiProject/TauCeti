@@ -71,18 +71,6 @@ theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :
   rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, exchangeElement_def]
   simp only [laurentChart_single]
 
-/-- When the exchange polynomial in direction `k` has degree one, the exchange element is
-represented in the Laurent chart by the two-term sum of its endpoint monomials. -/
-theorem exchangeElement_eq_laurentChart_of_degree_one (s : Seed c row 1 B) {k : K}
-    (hdeg : (s.state.polynomial k).degree = 1) :
-    s.exchangeElement k = s.laurentChart
-      (AddMonoidAlgebra.single (s.state.exchangeExponent k 0)
-          (c.toScalar ((s.state.polynomial k).coeff 0)) +
-        AddMonoidAlgebra.single (s.state.exchangeExponent k 1)
-          (c.toScalar ((s.state.polynomial k).coeff 1))) := by
-  rw [s.exchangeElement_def k, hdeg, Finset.sum_range_succ, Finset.sum_range_one]
-  simp only [map_add, laurentChart_single]
-
 /-- Multiplying the classical exchange element by the old coordinate evaluates the formal
 exchange numerator in the chart. -/
 theorem exchangeElement_mul_coordinate_eq_laurentChart (s : Seed c row 1 B) (k : K) :

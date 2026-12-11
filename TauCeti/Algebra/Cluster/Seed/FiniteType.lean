@@ -10,12 +10,14 @@ public import TauCeti.Algebra.Cluster.Seed.Denominator
 public import TauCeti.Algebra.Cluster.Seed.Normalized
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
 import TauCeti.Algebra.MvPolynomial.Laurent.RankTwoRecurrence
-import TauCeti.Logic.Equiv.Sum
+import TauCeti.GroupTheory.Coxeter.Basic
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Finite-type cluster seeds have 2-finite exchange matrices
@@ -52,7 +54,7 @@ public section
 
 noncomputable section
 
-open AddMonoidAlgebra
+open AddMonoidAlgebra Function.Embedding
 
 namespace TauCeti.Seed
 
@@ -74,94 +76,116 @@ omit [DecidableEq K] in
 private theorem altDir_add_two (i j : K) (m : ℕ) : altDir i j (m + 2) = altDir i j m := by
   simp [altDir, Nat.even_add]
 
-private def altWord (i j : K) : ℕ → List K
-  | 0 => []
-  | m + 1 => altWord i j m ++ [altDir i j m]
+omit [DecidableEq K] in
+/-- Reversing Mathlib's alternating word gives the alternating mutation sequence `[i, j, i, …]`,
+whose next letter is `altDir i j m`. -/
+private theorem reverse_alternatingWord_succ (i j : K) (m : ℕ) :
+    (CoxeterSystem.alternatingWord j i (m + 1)).reverse =
+      (CoxeterSystem.alternatingWord j i m).reverse ++ [altDir i j m] := by
+  rw [CoxeterSystem.alternatingWord_succ', List.reverse_cons]
+  rfl
 
 omit [DecidableEq K] in
-private theorem mem_altWord {i j k : K} {m : ℕ} (hk : k ∈ altWord i j m) : k = i ∨ k = j := by
+private theorem mem_alternatingWord {i j k : K} {m : ℕ}
+    (hk : k ∈ CoxeterSystem.alternatingWord j i m) : k = i ∨ k = j := by
   induction m with
-  | zero => simp [altWord] at hk
+  | zero => simp [CoxeterSystem.alternatingWord] at hk
   | succ m ih =>
-    rw [altWord, List.mem_append, List.mem_singleton] at hk
-    rcases hk with h | rfl
+    rw [CoxeterSystem.alternatingWord_succ', List.mem_cons] at hk
+    rcases hk with rfl | h
+    · by_cases hm : Even m <;> simp [hm]
     · exact ih h
-    · by_cases hm : Even m <;> simp [altDir, hm]
 
 private structure AltSeedData {𝕂 R I K F : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
     [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} [Field F]
-    [Algebra R F] (t : Seed c row 1 F) (i j : K) (b cVal : ℕ) (m : ℕ) where
+    [Algebra R F] (t : Seed c row 1 F) (i j : K) (m : ℕ) where
   seed : Seed c row 1 F
-  isWord : t.IsMutationWord (altWord i j m) seed
-  matrix_ij : seed.state.exchange.matrix (row i) j =
-    if Even m then (cVal : ℤ) else -(cVal : ℤ)
-  matrix_ji : seed.state.exchange.matrix (row j) i =
-    if Even m then -(b : ℤ) else (b : ℤ)
-  deg_i : (seed.state.polynomial i).degree = 1
-  deg_j : (seed.state.polynomial j).degree = 1
+  isWord : t.IsMutationWord (CoxeterSystem.alternatingWord j i m).reverse seed
 
-private theorem altSeedStep_exchange_ne_zero (t : Seed c row 1 F) {i j : K}
-    {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal) (m : ℕ) (d : AltSeedData t i j b cVal m) :
+private theorem AltSeedData.degree_polynomial {t : Seed c row 1 F} {i j : K} {m : ℕ}
+    (d : AltSeedData t i j m) (k : K) :
+    (d.seed.state.polynomial k).degree = (t.state.polynomial k).degree := by
+  rw [d.isWord.state_eq, ExchangeData.degree_mutationWord]
+
+/-- Along the alternating word, the rank-two submatrix at `i` and `j` changes sign at each step. -/
+private theorem AltSeedData.matrix_apply {t : Seed c row 1 F} {i j : K} (hij : i ≠ j) {m : ℕ}
+    (d : AltSeedData t i j m) (x y : Fin 2) :
+    d.seed.state.exchange.matrix (row (embFinTwo hij x)) (embFinTwo hij y) =
+      (-1) ^ m * t.state.exchange.matrix (row (embFinTwo hij x)) (embFinTwo hij y) := by
+  let e := embFinTwo hij
+  let w := (CoxeterSystem.alternatingWord (1 : Fin 2) 0 m).reverse
+  have hw : w.map e = (CoxeterSystem.alternatingWord j i m).reverse := by
+    rw [List.map_reverse, map_alternatingWord]
+    rfl
+  have hsub := matrixMutationWord_submatrix (row' := Function.Embedding.refl (Fin 2))
+    (row.injective.comp e.injective) (g := e) (fun _ ↦ rfl) t.state.exchange.matrix w
+  have hrank : matrixMutationWord (Function.Embedding.refl (Fin 2))
+      (t.state.exchange.matrix.submatrix (row ∘ e) e) w =
+        (-1 : ℤ) ^ w.length • t.state.exchange.matrix.submatrix (row ∘ e) e :=
+    (t.state.exchange.isSkewSymmetrizer.submatrix e
+      ).matrixMutationWord_eq_neg_one_pow_length_smul_of_card_le_two (by simp) w
+  rw [hrank, hw] at hsub
+  rw [d.isWord.state_eq, ExchangeData.mutationWord_exchange, ExchangeMatrix.mutationWord_matrix]
+  simpa [w, CoxeterSystem.length_alternatingWord] using (congrFun (congrFun hsub x) y).symm
+
+private theorem AltSeedData.matrix_ij {t : Seed c row 1 F} {i j : K} (hij : i ≠ j) {cVal : ℕ}
+    (hpos : t.state.exchange.matrix (row i) j = cVal) {m : ℕ} (d : AltSeedData t i j m) :
+    d.seed.state.exchange.matrix (row i) j = if Even m then (cVal : ℤ) else -(cVal : ℤ) := by
+  have h := d.matrix_apply hij 0 1
+  rw [embFinTwo_apply_zero, embFinTwo_apply_one, hpos] at h
+  rw [h]
+  rcases Nat.even_or_odd m with hm | hm
+  · simp [hm, hm.neg_one_pow]
+  · simp [hm.neg_one_pow, Nat.not_even_iff_odd.mpr hm]
+
+private theorem AltSeedData.matrix_ji {t : Seed c row 1 F} {i j : K} (hij : i ≠ j) {b : ℕ}
+    (hneg : t.state.exchange.matrix (row j) i = -b) {m : ℕ} (d : AltSeedData t i j m) :
+    d.seed.state.exchange.matrix (row j) i = if Even m then -(b : ℤ) else (b : ℤ) := by
+  have h := d.matrix_apply hij 1 0
+  rw [embFinTwo_apply_zero, embFinTwo_apply_one, hneg] at h
+  rw [h]
+  rcases Nat.even_or_odd m with hm | hm
+  · simp [hm, hm.neg_one_pow]
+  · simp [hm.neg_one_pow, Nat.not_even_iff_odd.mpr hm]
+
+private theorem altSeedStep_exchange_ne_zero {t : Seed c row 1 F} {i j : K} (hij : i ≠ j)
+    {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal)
+    (hpos : t.state.exchange.matrix (row i) j = cVal)
+    (hneg : t.state.exchange.matrix (row j) i = -b) (m : ℕ) (d : AltSeedData t i j m) :
     d.seed.exchangeElement (altDir i j m) ≠ 0 := by
   have hnt : Nontrivial R := (algebraMap R F).domain_nontrivial
   by_cases hm : Even m
   · refine d.seed.exchangeElement_ne_zero_of_matrix_ne_zero (i := row j) ?_
     have hdir : altDir i j m = i := by simp [altDir, hm]
-    rw [hdir, d.matrix_ji]
+    rw [hdir, d.matrix_ji hij hneg]
     simp only [hm, ↓reduceIte, ne_eq, neg_eq_zero, Nat.cast_eq_zero]
     omega
   · refine d.seed.exchangeElement_ne_zero_of_matrix_ne_zero (i := row i) ?_
     have hdir : altDir i j m = j := by simp [altDir, hm]
-    rw [hdir, d.matrix_ij]
+    rw [hdir, d.matrix_ij hij hpos]
     simp only [hm, ↓reduceIte, ne_eq, neg_eq_zero, Nat.cast_eq_zero]
     omega
 
-private def altSeedStep (t : Seed c row 1 F)
-    {i j : K} {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal) (m : ℕ)
-    (d : AltSeedData t i j b cVal m) : AltSeedData t i j b cVal (m + 1) :=
+private def altSeedStep {t : Seed c row 1 F} {i j : K} (hij : i ≠ j) {b cVal : ℕ} (hb : 1 ≤ b)
+    (hc : 1 ≤ cVal) (hpos : t.state.exchange.matrix (row i) j = cVal)
+    (hneg : t.state.exchange.matrix (row j) i = -b) (m : ℕ) (d : AltSeedData t i j m) :
+    AltSeedData t i j (m + 1) :=
   let hu : IsUnit (d.seed.exchangeElement (altDir i j m)) :=
-    isUnit_iff_ne_zero.mpr (altSeedStep_exchange_ne_zero t hb hc m d)
-  let hmut : d.seed.IsMutation (altDir i j m) (d.seed.mutation (altDir i j m) hu) :=
-    d.seed.isMutation_mutation (altDir i j m) hu
+    isUnit_iff_ne_zero.mpr (altSeedStep_exchange_ne_zero hij hb hc hpos hneg m d)
   { seed := d.seed.mutation (altDir i j m) hu
-    isWord := d.isWord.append (isMutationWord_singleton_iff.mpr hmut)
-    matrix_ij := by
-      have heven : Even (m + 1) ↔ ¬ Even m := by simp [Nat.even_add]
-      rw [hmut.state_eq, ExchangeData.mutation_exchange, ExchangeMatrix.mutation_matrix]
-      by_cases hm : Even m
-      · have hdir : altDir i j m = i := by simp [altDir, hm]
-        rw [hdir, matrixMutation_apply_row, d.matrix_ij]
-        simp [hm, heven]
-      · have hdir : altDir i j m = j := by simp [altDir, hm]
-        rw [hdir, matrixMutation_apply_col, d.matrix_ij]
-        simp [hm, heven]
-    matrix_ji := by
-      have heven : Even (m + 1) ↔ ¬ Even m := by simp [Nat.even_add]
-      rw [hmut.state_eq, ExchangeData.mutation_exchange, ExchangeMatrix.mutation_matrix]
-      by_cases hm : Even m
-      · have hdir : altDir i j m = i := by simp [altDir, hm]
-        rw [hdir, matrixMutation_apply_col, d.matrix_ji]
-        simp [hm, heven]
-      · have hdir : altDir i j m = j := by simp [altDir, hm]
-        rw [hdir, matrixMutation_apply_row, d.matrix_ji]
-        simp [hm, heven]
-    deg_i := by
-      rw [hmut.state_eq, ExchangeData.mutation_polynomial,
-        ExchangeData.degree_mutatedPolynomial]
-      exact d.deg_i
-    deg_j := by
-      rw [hmut.state_eq, ExchangeData.mutation_polynomial,
-        ExchangeData.degree_mutatedPolynomial]
-      exact d.deg_j }
+    isWord := by
+      rw [reverse_alternatingWord_succ]
+      exact d.isWord.append
+        (isMutationWord_singleton_iff.mpr (d.seed.isMutation_mutation (altDir i j m) hu)) }
 
 private def altSeedSeq (t : Seed c row 1 F) {i j : K} (hij : i ≠ j)
     (hdi : (t.state.polynomial i).degree = 1) (hdj : (t.state.polynomial j).degree = 1)
     {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal)
     (hpos : t.state.exchange.matrix (row i) j = cVal)
     (hneg : t.state.exchange.matrix (row j) i = -b) :
-    (m : ℕ) → AltSeedData t i j b cVal m
-  | 0 => ⟨t, .nil t, by simpa using hpos, by simpa using hneg, hdi, hdj⟩
-  | m + 1 => altSeedStep t hb hc m (altSeedSeq t hij hdi hdj hb hc hpos hneg m)
+    (m : ℕ) → AltSeedData t i j m
+  | 0 => ⟨t, .nil t⟩
+  | m + 1 => altSeedStep hij hb hc hpos hneg m (altSeedSeq t hij hdi hdj hb hc hpos hneg m)
 
 private theorem altSeedSeq_isMutation (t : Seed c row 1 F) {i j : K} (hij : i ≠ j)
     (hdi : (t.state.polynomial i).degree = 1) (hdj : (t.state.polynomial j).degree = 1)
@@ -243,10 +267,12 @@ private theorem altCoord_exponents_vanish (t : Seed c row 1 F) {i j : K} (hij : 
     (e₀ (row i) = 0 ∧ e₀ (row j) = 0) ∧ (a₁ (row i) = 0 ∧ a₁ (row j) = 0) := by
   intro d k k' aM a₀ a₁ e₀
   have hk_deg : (d.seed.state.polynomial k).degree = 1 := by
-    by_cases hm : Even m <;> simp [k, altDir, hm, d.deg_i, d.deg_j]
+    rw [d.degree_polynomial]
+    by_cases hm : Even m <;> simp [k, altDir, hm, hdi, hdj]
   have hdiv_kk' : d.seed.state.dividedColumn k (row k') = -(aM : ℤ) := by
     rw [ExchangeData.dividedColumn_def, hk_deg, Nat.cast_one, Int.ediv_one]
-    by_cases hm : Even m <;> simp [k, k', aM, altDir, Nat.even_add, hm, d.matrix_ji, d.matrix_ij]
+    by_cases hm : Even m <;> simp [k, k', aM, altDir, Nat.even_add, hm, d.matrix_ji hij hneg,
+      d.matrix_ij hij hpos]
   have hk'ne : row k' ≠ row k := row.injective.ne (altDir_succ_ne i j hij m)
   have ha0_k' : a₀ (row k') = (aM : ℤ) := by
     simp [a₀, ExchangeData.exchangeExponent_apply_of_ne _ k 0 hk'ne, hk_deg,
@@ -289,7 +315,8 @@ private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠
   let k' := altDir i j (m + 1)
   let aM : ℕ := if Even m then b else cVal
   have hk_deg : (d.seed.state.polynomial k).degree = 1 := by
-    by_cases hm : Even m <;> simp [k, altDir, hm, d.deg_i, d.deg_j]
+    rw [d.degree_polynomial]
+    by_cases hm : Even m <;> simp [k, altDir, hm, hdi, hdj]
   let u₀ : Rˣ := ((d.seed.state.polynomial k).isUnit_coeff_zero.map c.toScalar).unit
   let hu₁ : IsUnit (c.toScalar ((d.seed.state.polynomial k).coeff 1)) := by
     rw [← hk_deg]
@@ -302,7 +329,7 @@ private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠
   have hmon (v : I →₀ ℤ) (hvi : v (row i) = 0) (hvj : v (row j) = 0) :
       (d.seed.chart.monomial v : F) = (t.chart.monomial v : F) := by
     refine congrArg Units.val (d.isWord.monomial_eq_of_apply_eq_zero fun x hx ↦ ?_)
-    rcases mem_altWord hx with rfl | rfl <;> assumption
+    rcases mem_alternatingWord (List.mem_reverse.mp hx) with rfl | rfl <;> assumption
   have hx2 : altCoord t hij hdi hdj hb hc hpos hneg (m + 2) = d.seed.exchangeElement k := by
     simpa [altCoord] using (altSeedSeq_isMutation t hij hdi hdj hb hc hpos hneg m).coordinate_eq
   have hu₀_eq : (u₀ : R) = c.toScalar ((d.seed.state.polynomial k).coeff 0) := rfl
@@ -330,31 +357,33 @@ private theorem rankTwo_laurent_rec (t : Seed c row 1 F) {i j : K} (hij : i ≠ 
     {b cVal : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ cVal)
     (hpos : t.state.exchange.matrix (row i) j = cVal)
     (hneg : t.state.exchange.matrix (row j) i = -b)
-    (X : ℕ → LaurentRing (LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) (Fin 2))
+    (X : ℕ → LaurentRing (LaurentRing R ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ) (Fin 2))
     (hXt : ∀ m, t.laurentChart
-      (((LaurentRing.renameEquiv R (Equiv.finTwoSumSubtypeNe (row.injective.ne hij))).trans
-        (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ row i ∧ l ≠ row j})).symm (X m)) =
+      (((LaurentRing.renameEquiv R
+          (Equiv.ofInjectiveSumCompl _ (embFinTwo (row.injective.ne hij)).injective).symm).trans
+        (LaurentRing.sumAlgEquiv R (Fin 2) ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ)).symm
+          (X m)) =
       altCoord t hij hdi hdj hb hc hpos hneg m) (m : ℕ) :
-    ∃ u v : (LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j})ˣ,
-      X m * X (m + 2) = (u : LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) •
+    ∃ u v : (LaurentRing R ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ)ˣ,
+      X m * X (m + 2) = (u : LaurentRing R ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ) •
         X (m + 1) ^ (if Even m then b else cVal) +
-        (v : LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) • 1 := by
+        (v : LaurentRing R ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ) • 1 := by
   have hnt : Nontrivial R := (algebraMap R F).domain_nontrivial
-  let φ := (LaurentRing.renameEquiv R (Equiv.finTwoSumSubtypeNe (row.injective.ne hij))).trans
-    (LaurentRing.sumAlgEquiv R (Fin 2) {l : I // l ≠ row i ∧ l ≠ row j})
+  let J' := ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ
+  let e : I ≃ Fin 2 ⊕ J' :=
+    (Equiv.ofInjectiveSumCompl _ (embFinTwo (row.injective.ne hij)).injective).symm
+  let φ := (LaurentRing.renameEquiv R e).trans (LaurentRing.sumAlgEquiv R (Fin 2) J')
   obtain ⟨e₀, e₁, h₀, h₁, he0i, he0j, he1i, he1j, hm⟩ :=
     altCoord_exchange_eq t hij hdi hdj hb hc hpos hneg m
   -- A monomial free of the two exchanged variables regroups to a unit constant.
   have hconst (w : I →₀ ℤ) (r : Rˣ) (hwi : w (row i) = 0) (hwj : w (row j) = 0) :
-      ∃ u : (LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j})ˣ,
-        φ (single w (r : R)) = (u : LaurentRing R {l : I // l ≠ row i ∧ l ≠ row j}) • 1 := by
-    have hw : ∀ k : Fin 2,
-        (w.mapDomain (Equiv.finTwoSumSubtypeNe (row.injective.ne hij))) (Sum.inl k) = 0 := by
+      ∃ u : (LaurentRing R J')ˣ, φ (single w (r : R)) = (u : LaurentRing R J') • 1 := by
+    have hw : ∀ k : Fin 2, (w.mapDomain e) (Sum.inl k) = 0 := by
       refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
-      · rw [← Equiv.finTwoSumSubtypeNe_apply_left (row.injective.ne hij),
-          Finsupp.mapDomain_apply_of_injective (Equiv.injective _), hwi]
-      · rw [← Equiv.finTwoSumSubtypeNe_apply_right (row.injective.ne hij),
-          Finsupp.mapDomain_apply_of_injective (Equiv.injective _), hwj]
+      · rw [← Equiv.ofInjectiveSumCompl_symm_apply (embFinTwo (row.injective.ne hij)).injective 0,
+          Finsupp.mapDomain_apply_of_injective e.injective, embFinTwo_apply_zero, hwi]
+      · rw [← Equiv.ofInjectiveSumCompl_symm_apply (embFinTwo (row.injective.ne hij)).injective 1,
+          Finsupp.mapDomain_apply_of_injective e.injective, embFinTwo_apply_one, hwj]
     dsimp only [φ]
     rw [AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply, LaurentRing.rename_single,
       LaurentRing.sumAlgEquiv_single_of_forall_inl_eq_zero hw, Algebra.algebraMap_eq_smul_one]
@@ -384,8 +413,9 @@ private theorem infinite_clusterVariables_of_pos_neg (t : Seed c row 1 F) {i j :
     (hneg : t.state.exchange.matrix (row j) i = -b) :
     t.clusterVariables.Infinite := by
   have : IsDomain R := Function.Injective.isDomain (algebraMap R F) t.chart.algebraMap_injective
-  let e := Equiv.finTwoSumSubtypeNe (row.injective.ne hij)
-  let J' := {l : I // l ≠ row i ∧ l ≠ row j}
+  let J' := ↥(Set.range (embFinTwo (row.injective.ne hij)))ᶜ
+  let e : I ≃ Fin 2 ⊕ J' :=
+    (Equiv.ofInjectiveSumCompl _ (embFinTwo (row.injective.ne hij)).injective).symm
   let φ : LaurentRing R I ≃ₐ[R] LaurentRing (LaurentRing R J') (Fin 2) :=
     (LaurentRing.renameEquiv R e).trans (LaurentRing.sumAlgEquiv R (Fin 2) J')
   let xSeq := altCoord t hij hdi hdj hb hc hpos hneg
@@ -407,7 +437,8 @@ private theorem infinite_clusterVariables_of_pos_neg (t : Seed c row 1 F) {i j :
       t.laurentChart_injective (by rw [hXt 0, Seed.laurentChart_X]; rfl)
     have heq := congrArg φ hinj
     rw [AlgEquiv.apply_symm_apply, AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply,
-      LaurentRing.rename_X, Equiv.finTwoSumSubtypeNe_apply_left,
+      LaurentRing.rename_X, ← embFinTwo_apply_zero (row.injective.ne hij),
+      Equiv.ofInjectiveSumCompl_symm_apply,
       LaurentRing.sumAlgEquiv_X_inl] at heq
     exact heq
   have hX1 : X 1 = LaurentRing.X 1 := by
@@ -415,7 +446,8 @@ private theorem infinite_clusterVariables_of_pos_neg (t : Seed c row 1 F) {i j :
       t.laurentChart_injective (by rw [hXt 1, Seed.laurentChart_X]; rfl)
     have heq := congrArg φ hinj
     rw [AlgEquiv.apply_symm_apply, AlgEquiv.trans_apply, LaurentRing.renameEquiv_apply,
-      LaurentRing.rename_X, Equiv.finTwoSumSubtypeNe_apply_right,
+      LaurentRing.rename_X, ← embFinTwo_apply_one (row.injective.ne hij),
+      Equiv.ofInjectiveSumCompl_symm_apply,
       LaurentRing.sumAlgEquiv_X_inl] at heq
     exact heq
   have hrec := rankTwo_laurent_rec t hij hdi hdj hb hc hpos hneg X hXt

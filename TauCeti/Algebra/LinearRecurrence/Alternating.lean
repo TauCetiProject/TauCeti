@@ -30,6 +30,7 @@ recurrence `d (n + 4) = (b * c - 2) * d (n + 2) - d n`, so for `4 ≤ b * c` the
 ## Main results
 
 * `TauCeti.rankTwoDenom_add_four`: the four-step constant-coefficient recurrence.
+* `TauCeti.eq_rankTwoDenom`: every solution of the alternating recurrence is `rankTwoDenom`.
 * `TauCeti.rankTwoDenom_first_pos` and `TauCeti.rankTwoDenom_second_nonneg`: positivity of the
   solutions starting from `(1, c)` and from `(0, 1)` when `4 ≤ b * c`.
 * `TauCeti.strictMono_rankTwoDenom_second_odd`: the odd terms of the solution starting from
@@ -74,16 +75,17 @@ theorem rankTwoDenom_add_four (b c x₀ x₁ : ℤ) (n : ℕ) :
       (b * c - 2) * rankTwoDenom b c x₀ x₁ (n + 2) - rankTwoDenom b c x₀ x₁ n := by
   by_cases h : Even n <;> simp [rankTwoDenom_add_two, Nat.even_add_one, h] <;> ring
 
-private theorem rankTwoDenom_even_step (b c x₀ x₁ : ℤ) (m : ℕ) :
-    rankTwoDenom b c x₀ x₁ (2 * (m + 2)) =
-      (b * c - 2) * rankTwoDenom b c x₀ x₁ (2 * (m + 1)) - rankTwoDenom b c x₀ x₁ (2 * m) :=
-  rankTwoDenom_add_four b c x₀ x₁ (2 * m)
-
-private theorem rankTwoDenom_odd_step (b c x₀ x₁ : ℤ) (m : ℕ) :
-    rankTwoDenom b c x₀ x₁ (2 * (m + 2) + 1) =
-      (b * c - 2) * rankTwoDenom b c x₀ x₁ (2 * (m + 1) + 1) -
-        rankTwoDenom b c x₀ x₁ (2 * m + 1) :=
-  rankTwoDenom_add_four b c x₀ x₁ (2 * m + 1)
+/-- A sequence with the initial values `x₀`, `x₁` satisfying the alternating recurrence is
+`rankTwoDenom b c x₀ x₁`. -/
+theorem eq_rankTwoDenom {b c x₀ x₁ : ℤ} {f : ℕ → ℤ} (h0 : f 0 = x₀) (h1 : f 1 = x₁)
+    (hrec : ∀ n, f (n + 2) = (if Even n then b else c) * f (n + 1) - f n) :
+    f = rankTwoDenom b c x₀ x₁ := by
+  have key (n : ℕ) :
+      f n = rankTwoDenom b c x₀ x₁ n ∧ f (n + 1) = rankTwoDenom b c x₀ x₁ (n + 1) := by
+    induction n with
+    | zero => exact ⟨h0, h1⟩
+    | succ n ih => exact ⟨ih.2, by rw [hrec, ih.1, ih.2, rankTwoDenom_add_two]⟩
+  exact funext fun n ↦ (key n).1
 
 /-- When `1 ≤ c` and `4 ≤ b * c`, the first coordinate of the rank-two denominator
 recurrence stays strictly positive. -/
@@ -94,41 +96,18 @@ theorem rankTwoDenom_first_pos {b c : ℤ} (hc : 1 ≤ c) (hbc : 4 ≤ b * c) (n
     simp [rankTwoDenom]
   have h3 : rankTwoDenom b c 1 c 3 = c * (b * c - 1) - c := by
     simp [rankTwoDenom, Nat.not_even_one]
-  have heven : ∀ m, 0 ≤ rankTwoDenom b c 1 c (2 * m) ∧
-      rankTwoDenom b c 1 c (2 * m) ≤ rankTwoDenom b c 1 c (2 * (m + 1)) :=
-    nonneg_and_le_succ_of_linearRec₂ (by omega) zero_le_one
-      (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; nlinarith)
-      (rankTwoDenom_even_step b c 1 c)
-  have hodd : ∀ m, 0 ≤ rankTwoDenom b c 1 c (2 * m + 1) ∧
-      rankTwoDenom b c 1 c (2 * m + 1) ≤ rankTwoDenom b c 1 c (2 * (m + 1) + 1) :=
-    nonneg_and_le_succ_of_linearRec₂ (by omega) (by simp; omega)
-      (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; nlinarith)
-      (rankTwoDenom_odd_step b c 1 c)
+  have heven := nonneg_and_le_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 1 c (2 * m))
+    (by omega) zero_le_one (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; nlinarith)
+    fun m ↦ rankTwoDenom_add_four b c 1 c (2 * m)
+  have hodd := nonneg_and_le_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 1 c (2 * m + 1))
+    (by omega) (by simp; omega)
+    (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; nlinarith)
+    fun m ↦ rankTwoDenom_add_four b c 1 c (2 * m + 1)
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · induction m with
-    | zero => simp
-    | succ m ih => exact ih.trans_le (heven m).2
-  · induction m with
-    | zero => simp; omega
-    | succ m ih => exact ih.trans_le (hodd m).2
-
-/-- When `1 ≤ b` and `4 ≤ b * c`, the second coordinate of the rank-two denominator
-recurrence stays nonnegative. -/
-theorem rankTwoDenom_second_nonneg {b c : ℤ} (hb : 1 ≤ b) (hbc : 4 ≤ b * c)
-    (n : ℕ) : 0 ≤ rankTwoDenom b c 0 1 n := by
-  have h2 : rankTwoDenom b c 0 1 2 = b := by
-    simp [rankTwoDenom]
-  have h3 : rankTwoDenom b c 0 1 3 = c * b - 1 := by
-    simp [rankTwoDenom, Nat.not_even_one]
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · exact (nonneg_and_le_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m))
-      (k := b * c - 2) (by omega) (by simp)
-      (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; omega)
-      (rankTwoDenom_even_step b c 0 1) m).1
-  · exact (nonneg_and_lt_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
-      (k := b * c - 2) (by omega) (by simp)
-      (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; linarith)
-      (rankTwoDenom_odd_step b c 0 1) m).1
+  · exact zero_lt_one.trans_le
+      ((monotone_nat_of_le_succ fun m ↦ (heven m).2) (Nat.zero_le m))
+  · exact (show (0 : ℤ) < c by omega).trans_le
+      ((monotone_nat_of_le_succ fun m ↦ (hodd m).2) (Nat.zero_le m))
 
 /-- When `4 ≤ b * c`, the odd subsequence of the second denominator coordinate is strictly
 increasing. -/
@@ -140,7 +119,21 @@ theorem strictMono_rankTwoDenom_second_odd {b c : ℤ} (hbc : 4 ≤ b * c) :
     (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m + 1))
     (k := b * c - 2) (by omega) (by simp)
     (by simp only [mul_zero, zero_add, mul_one, rankTwoDenom_one, h3]; linarith)
-    (rankTwoDenom_odd_step b c 0 1)
+    fun m ↦ rankTwoDenom_add_four b c 0 1 (2 * m + 1)
   exact strictMono_nat_of_lt_succ fun m ↦ (hstep m).2
+
+/-- When `1 ≤ b` and `4 ≤ b * c`, the second coordinate of the rank-two denominator
+recurrence stays nonnegative. -/
+theorem rankTwoDenom_second_nonneg {b c : ℤ} (hb : 1 ≤ b) (hbc : 4 ≤ b * c)
+    (n : ℕ) : 0 ≤ rankTwoDenom b c 0 1 n := by
+  have h2 : rankTwoDenom b c 0 1 2 = b := by
+    simp [rankTwoDenom]
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · exact (nonneg_and_le_succ_of_linearRec₂ (f := fun m ↦ rankTwoDenom b c 0 1 (2 * m))
+      (k := b * c - 2) (by omega) (by simp)
+      (by simp only [mul_zero, mul_one, rankTwoDenom_zero, h2]; omega)
+      (fun m ↦ rankTwoDenom_add_four b c 0 1 (2 * m)) m).1
+  · exact zero_le_one.trans
+      ((strictMono_rankTwoDenom_second_odd hbc).monotone (Nat.zero_le m))
 
 end TauCeti
