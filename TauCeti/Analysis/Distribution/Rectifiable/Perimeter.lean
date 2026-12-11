@@ -16,8 +16,10 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Perimeter as the boundary mass of the integration current
 
-This file identifies the boundary mass of the integration current restricted to a measurable
-set in an oriented Euclidean space with its De Giorgi perimeter. It uses the volume-form
+This file identifies the mass of a current given by the divergence pairing with a scalar weight
+with the weight's total variation in an oriented Euclidean space. In particular, the boundary
+mass of the integration current restricted to a measurable set is its De Giorgi perimeter.
+It uses the volume-form
 contraction isometry from `TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm`
 and the exterior-derivative/divergence identity from
 `TauCeti.Analysis.Distribution.TestFunction.ExtDeriv` to compare the test forms defining
@@ -25,6 +27,9 @@ boundary mass with the test vector fields defining perimeter.
 
 ## Main results
 
+* `Orientation.mass_eq_totalVariationOn_of_apply_curryLeft`:
+  the mass of a current whose volume-form contraction is the divergence pairing with a scalar
+  weight equals that weight's total variation on the ambient open set.
 * `Orientation.mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter`:
   the boundary mass of the set current is its perimeter relative to the ambient open set.
 * `Orientation.localMass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter`:
@@ -109,31 +114,41 @@ theorem massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft (hA : M
     (Fact.out : finrank ℝ E = k + 1).le, o.massRestrict_integrationCurrent_apply hA b hb,
     o.volumeFormL_apply_orthonormal b hb]
 
-/-- The mass of the boundary of the top-dimensional integration current restricted to `A` is
-the perimeter of `A` relative to the open set `Ω`. Either side may be infinite. -/
-@[simp]
-theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA : MeasurableSet A) :
-    mass (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) = TauCeti.perimeter volume Ω A := by
-  let T := massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-    (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)
+/-- The mass of a codimension-one current is the variation of a weight
+when its contraction by the oriented volume form is the divergence pairing with that weight. -/
+theorem mass_eq_totalVariationOn_of_apply_curryLeft
+    (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) {u : E → ℝ}
+    (hT : ∀ φ : 𝓓(Ω, E), T (postcompCLM o.volumeFormL.curryLeft φ) =
+      ∫ x, divergenceCLM φ x * u x ∂volume) :
+    mass T = TauCeti.totalVariationOn volume Ω u := by
   let e := o.volumeFormContractionLinearIsometryEquiv
   let C : 𝓓(Ω, E) →L[ℝ] 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
     postcompCLM e.toContinuousLinearEquiv.toContinuousLinearMap
   have hC : C = postcompCLM o.volumeFormL.curryLeft := by
     ext φ x v
     simp [C, e]
-  -- Fold the named boundary current so the mass-isometry identity applies.
-  change mass T = _
-  rw [← mass_comp_postcompCLM_linearIsometryEquiv T e, ← ContinuousLinearMap.coe_comp]
-  -- Fold the postcomposition map C introduced above.
+  rw [← mass_comp_postcompCLM_linearIsometryEquiv T e]
+  -- The isometry's linear map is definitionally the map used in the abbreviation C.
   change mass (T ∘L C) = _
-  rw [← localMass_univ, localMass_eq_iSup_ofReal_apply,
-    TauCeti.perimeter_eq_iSup hA.nullMeasurableSet]
+  rw [hC]
+  rw [← localMass_univ, localMass_eq_iSup_ofReal_apply, TauCeti.totalVariationOn_def]
   simp only [subset_univ, iSup_pos]
-  refine iSup_congr fun φ ↦ iSup_congr fun _ ↦ congrArg ENNReal.ofReal ?_
-  rw [ContinuousLinearMap.comp_apply, hC]
-  exact o.massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft hA φ
+  exact iSup_congr fun φ ↦ iSup_congr fun _ ↦ congrArg ENNReal.ofReal (hT φ)
+
+/-- The mass of the boundary of the top-dimensional integration current restricted to `A` is
+the perimeter of `A` relative to the open set `Ω`. Either side may be infinite. -/
+@[simp]
+theorem mass_massRestrict_integrationCurrent_comp_extDerivCLM_eq_perimeter (hA : MeasurableSet A) :
+    mass (massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
+      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) = TauCeti.perimeter volume Ω A := by
+  rw [TauCeti.perimeter_def]
+  apply o.mass_eq_totalVariationOn_of_apply_curryLeft
+  intro φ
+  rw [o.massRestrict_integrationCurrent_comp_extDerivCLM_apply_curryLeft hA,
+    ← integral_indicator hA]
+  congr 1
+  ext x
+  by_cases hx : x ∈ A <;> simp [hx]
 
 /-- Restricting the tests to an open subset gives the perimeter of the same set in that
 open subset. -/
