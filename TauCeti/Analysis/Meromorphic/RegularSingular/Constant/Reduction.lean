@@ -49,38 +49,6 @@ namespace Matrix
 
 open TauCeti TauCeti.holomorphicStructureSheaf
 
-section Nonresonance
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- If every eigenvalue of `C` lies in the fundamental annulus `‖q‖ < ‖a‖ ≤ 1`, then the
-constant-reduction operator `X ↦ q ^ m • (X * C) - C * X` is bijective for every `m > 0`. -/
-theorem bijective_constReduction_of_spectrum_norm_mem_Ioc {q : ℂˣ} {C : Matrix ι ι ℂ}
-    (hC : ∀ a ∈ spectrum ℂ C, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1)
-    {m : ℕ} (hm : 0 < m) :
-    Function.Bijective (fun X : Matrix ι ι ℂ ↦ (q : ℂ) ^ m • (X * C) - C * X) := by
-  have hdisj : Disjoint (spectrum ℂ C) (spectrum ℂ ((q ^ m : ℂˣ) • C)) := by
-    rw [Set.disjoint_left, spectrum.unit_smul_eq_smul]
-    rintro _ hb ⟨a, ha, rfl⟩
-    have hq : ‖(q : ℂ)‖ < 1 := (hC _ hb).1.trans_le (hC _ hb).2
-    have hq₀ : 0 ≤ ‖(q : ℂ)‖ := norm_nonneg _
-    have hqm : ‖(q : ℂ)‖ ^ m ≤ ‖(q : ℂ)‖ := by
-      simpa using pow_le_pow_of_le_one hq₀ hq.le hm
-    have hnorm : ‖(q ^ m : ℂˣ) • a‖ ≤ ‖(q : ℂ)‖ := by
-      simp only [Units.smul_def, Units.val_pow_eq_pow_val, smul_eq_mul, norm_mul, norm_pow]
-      exact (mul_le_mul_of_nonneg_right hqm (norm_nonneg a)).trans
-        (by simpa using mul_le_of_le_one_right hq₀ (hC a ha).2)
-    exact (hC _ hb).1.not_ge hnorm
-  have hbij := (bijective_sylvesterMap_iff C ((q ^ m : ℂˣ) • C)).mpr hdisj
-  have heq : (fun X : Matrix ι ι ℂ ↦ (q : ℂ) ^ m • (X * C) - C * X) =
-      Neg.neg ∘ sylvesterMap C ((q ^ m : ℂˣ) • C) := by
-    ext X i j
-    simp [sylvesterMap_apply, Units.smul_def]
-  rw [heq]
-  exact neg_involutive.bijective.comp hbij
-
-end Nonresonance
-
 section StalkAnalytic
 
 attribute [local instance] Matrix.linftyOpNormedRing Matrix.linftyOpNormedAlgebra
@@ -136,6 +104,7 @@ private theorem toFilterGerm_mul
     rw [map_sum (Germ.coeRingHom (𝓝 (0 : ℂ)))]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [map_mul, hF i k, hH k j]
+    -- The product of the germs of two functions is by definition the germ of their product.
     rfl
   refine hsum.trans ?_
   rw [Germ.coe_coeRingHom, Germ.coe_eq]
@@ -161,9 +130,11 @@ private theorem toFilterGerm_rescale_mul_eval (q : ℂˣ)
         holomorphicStructureSheaf.rescale q (H_mat i k) := rfl
     rw [Matrix.map_apply, hr, toFilterGerm_nhds_rescale q (H_mat i k), hH i k (𝓝 0) le_rfl,
       Germ.coe_compTendsto]
+    -- The composite germ is by definition the germ of `z ↦ H (q * z) i k`.
     rfl
   · -- The entries of the constant matrix are constant germs.
     rw [Matrix.map_apply, Matrix.map_apply, toFilterGerm_algebraMap_stalk, hF₀ k j]
+    -- The constant germ is by definition the germ of the constant function `fun _ ↦ F 0 k j`.
     rfl
 
 private theorem stalk_gauge_eq_iff_eventually_comp_mul (q : ℂˣ)
@@ -308,8 +279,8 @@ theorem exists_gauge_const_of_norm_lt_one
       ext i j
       simp
     rw [h1, ← h2, ← map_mul, hH, map_mul]
-  exact ⟨(map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ * G₁, C, gauge_trans q hG₁ (gauge_symm q hH_K),
-    hspec⟩
+  exact ⟨(map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ * G₁, C,
+    MatrixDifferenceSystem.horizontal_mul hG₁ (MatrixDifferenceSystem.horizontal_inv hH_K), hspec⟩
 
 end GeneralLinearGroup
 
@@ -336,6 +307,9 @@ theorem exists_gauge_ofConstant_of_isRegularSingular {q : ℂˣ} (hq : ‖(q : �
       (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
       (toMeromorphicGerms_rescale q)).mp hA
   obtain ⟨G₂, C, hG₂, hspec⟩ := GeneralLinearGroup.exists_gauge_const_of_norm_lt_one B q hq
+  -- `hB` is stated for the coercion of the ring equivalence `(rescale q).toRingEquiv`, so
+  -- `gauge_matrix` (stated for `toRingHom`) does not rewrite it; the restatement unfolds the
+  -- exposed definition of `gauge`.
   have hB' : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom G₁ *
       A.matrix * G₁⁻¹ =
       GeneralLinearGroup.map (toMeromorphicGerms (0 : ℂ)) B := hB
@@ -375,6 +349,14 @@ theorem exists_iso_ofConstant_of_isRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ
       (eqToIso (congrArg MatrixDifferenceSystem.toFrobeniusModule hgauge))
   exact ⟨A.size, C, hspec, ⟨eA.symm.trans eG⟩⟩
 
+/-- A `q`-difference module over `ℂ({z})` isomorphic to the realization of a constant system is
+regular singular. -/
+theorem isRegularSingular_of_iso_ofConstant {q : ℂˣ}
+    {M : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom} {n : ℕ}
+    {C : GL (Fin n) ℂ} (e : M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :
+    M.IsRegularSingular :=
+  (isRegularSingular_iff_of_iso e).mpr (MatrixDifferenceSystem.isRegularSingular_ofConstant q C)
+
 /-- For `‖q‖ < 1`, a `q`-difference module over `ℂ({z})` is regular singular if and only if it
 is isomorphic to a constant system with eigenvalues in `‖q‖ < ‖a‖ ≤ 1`. -/
 theorem isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1)
@@ -383,8 +365,8 @@ theorem isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc {q : ℂˣ} (hq
       ∃ (n : ℕ) (C : GL (Fin n) ℂ),
         (∀ a ∈ spectrum ℂ C.val, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1) ∧
           Nonempty (M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :=
-  ⟨exists_iso_ofConstant_of_isRegularSingular hq, fun ⟨_, C, _, ⟨e⟩⟩ ↦
-    (isRegularSingular_iff_of_iso e).mpr (MatrixDifferenceSystem.isRegularSingular_ofConstant q C)⟩
+  ⟨exists_iso_ofConstant_of_isRegularSingular hq, fun ⟨_, _, _, ⟨e⟩⟩ ↦
+    isRegularSingular_of_iso_ofConstant e⟩
 
 /-- For `‖q‖ < 1`, a `q`-difference module over `ℂ({z})` is regular singular if and only if it
 is isomorphic to a constant system. -/
@@ -393,9 +375,10 @@ theorem isRegularSingular_iff_exists_iso_ofConstant {q : ℂˣ} (hq : ‖(q : �
     M.IsRegularSingular ↔
       ∃ (n : ℕ) (C : GL (Fin n) ℂ),
         Nonempty (M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :=
-  ⟨fun hM ↦ let ⟨n, C, _, h⟩ := exists_iso_ofConstant_of_isRegularSingular hq hM; ⟨n, C, h⟩,
-    fun ⟨_, C, ⟨e⟩⟩ ↦ (isRegularSingular_iff_of_iso e).mpr
-      (MatrixDifferenceSystem.isRegularSingular_ofConstant q C)⟩
+  (isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc hq M).trans
+    ⟨fun ⟨n, C, _, h⟩ ↦ ⟨n, C, h⟩, fun ⟨_, _, ⟨e⟩⟩ ↦
+      (isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc hq M).mp
+        (isRegularSingular_of_iso_ofConstant e)⟩
 
 end FrobeniusModuleCat
 

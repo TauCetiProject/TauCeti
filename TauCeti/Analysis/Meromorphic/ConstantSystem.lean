@@ -94,6 +94,12 @@ def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
     F ∈ horizontalLaurentSubmodule q A B ↔
       ∀ k : ℤ, (q : K) ^ k • (F k * A) = B * F k := (Iff.rfl)
 
+/-- In the degree-`k` coefficient of a Laurent convolution, `q ^ k` splits into the factors `q ^ i`
+and `q ^ (k - i)` acting on the degrees `i` and `k - i` of the two factors. -/
+private theorem zpow_smul_eq_zpow_smul_zpow_sub_smul {V : Type*} [AddCommMonoid V] [Module K V]
+    (q : Kˣ) (k i : ℤ) (v : V) : (q : K) ^ k • v = (q : K) ^ i • (q : K) ^ (k - i) • v := by
+  rw [← mul_smul, ← zpow_add₀ (Units.ne_zero q), add_sub_cancel]
+
 /-- The Laurent convolution of two degreewise intertwiners of constant systems is a degreewise
 intertwiner of the outer systems. -/
 theorem laurentMul_mem_horizontalLaurentSubmodule {q : Kˣ} {l : Type*} [Fintype l]
@@ -105,9 +111,8 @@ theorem laurentMul_mem_horizontalLaurentSubmodule {q : Kˣ} {l : Type*} [Fintype
   intro k
   rw [Finsupp.laurentMul_apply, Matrix.sum_mul, Finset.smul_sum, Matrix.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← add_sub_cancel i k, zpow_add₀ (Units.ne_zero q), add_sub_cancel_left, mul_smul,
-    Matrix.mul_assoc, ← Matrix.mul_smul, hG, ← Matrix.mul_assoc, ← Matrix.smul_mul, hF,
-    Matrix.mul_assoc]
+  rw [zpow_smul_eq_zpow_smul_zpow_sub_smul q k i, Matrix.mul_assoc, ← Matrix.mul_smul, hG,
+    ← Matrix.mul_assoc, ← Matrix.smul_mul, hF, Matrix.mul_assoc]
 
 /-- The Laurent Kronecker product of two degreewise intertwiners of constant systems is a
 degreewise intertwiner of the Kronecker product systems. -/
@@ -122,9 +127,8 @@ theorem laurentKronecker_mem_horizontalLaurentSubmodule {q : Kˣ} {m' n' : Type*
   intro k
   rw [Finsupp.laurentKronecker_apply, Matrix.sum_mul, Finset.smul_sum, Matrix.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← add_sub_cancel i k, zpow_add₀ (Units.ne_zero q), add_sub_cancel_left, mul_smul,
-    ← Matrix.mul_kronecker_mul, ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF, hG,
-    Matrix.mul_kronecker_mul]
+  rw [zpow_smul_eq_zpow_smul_zpow_sub_smul q k i, ← Matrix.mul_kronecker_mul,
+    ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF, hG, Matrix.mul_kronecker_mul]
 
 variable [DecidableEq m] [DecidableEq n] [IsAlgClosed K]
 

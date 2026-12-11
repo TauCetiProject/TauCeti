@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 import Mathlib.LinearAlgebra.Finsupp.LSum
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -18,11 +19,14 @@ Laurent expansion at zero is taken entrywise. Finitely supported families of coe
 matrices evaluate to Laurent polynomial matrices, whose products act on coefficients by
 finite convolution.
 
+`Finsupp.laurentConv f` is the convolution of finitely supported Laurent families `ℤ →₀ M` and
+`ℤ →₀ N` along a biadditive pairing `f : M →+ N →+ P`, with coefficient formula
+`Finsupp.laurentConv_apply` and associativity `Finsupp.laurentConv_assoc`. Its specializations
 `Finsupp.laurentMul` and `Finsupp.laurentKronecker` are the convolution and Kronecker products of
-finitely supported Laurent families `ℤ →₀ Matrix m n R` over any semiring, with coefficient
-formulas `Finsupp.laurentMul_apply` and `Finsupp.laurentKronecker_apply`. Evaluation
-`TauCeti.meromorphicGerms.matrixOfLaurentCoeffs` is injective and carries them to the matrix and
-Kronecker products of Laurent sums.
+Laurent families of matrices over any semiring; Laurent convolution is associative and unital.
+Evaluation `TauCeti.meromorphicGerms.matrixOfLaurentCoeffs` is injective, commutes with
+coefficientwise reindexing, and carries these products to the matrix and Kronecker products of
+Laurent sums.
 -/
 
 public noncomputable section
@@ -85,67 +89,161 @@ end Matrix
 
 namespace Finsupp
 
+section Conv
+
+variable {M N P : Type*} [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
+
+/-- Convolution of finitely supported Laurent families along a biadditive pairing `f`: the
+coefficient family of the product of the corresponding Laurent polynomials. -/
+def laurentConv (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) : ℤ →₀ P :=
+  F.sum fun i a ↦ G.sum fun j b ↦ single (i + j) (f a b)
+
+/-- Formula for the degree-`k` coefficient of the Laurent convolution `laurentConv f F G`. -/
+theorem laurentConv_apply (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) (k : ℤ) :
+    laurentConv f F G k = ∑ i ∈ F.support, f (F i) (G (k - i)) := by
+  classical
+  simp only [laurentConv, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp_rw [show ∀ j, (i + j = k) ↔ (k - i = j) from fun j ↦ by omega]
+  rw [Finset.sum_ite_eq]
+  split_ifs with h
+  · rfl
+  · rw [Finsupp.notMem_support_iff.mp h, map_zero]
+
+/-- The Laurent convolution of two Laurent monomials is a Laurent monomial. -/
+@[simp] theorem laurentConv_single_single (f : M →+ N →+ P) (i j : ℤ) (a : M) (b : N) :
+    laurentConv f (single i a) (single j b) = single (i + j) (f a b) := by
+  simp [laurentConv]
+
+@[simp] theorem zero_laurentConv (f : M →+ N →+ P) (G : ℤ →₀ N) : laurentConv f 0 G = 0 :=
+  sum_zero_index
+
+@[simp] theorem laurentConv_zero (f : M →+ N →+ P) (F : ℤ →₀ M) : laurentConv f F 0 = 0 := by
+  simp [laurentConv]
+
+/-- Laurent convolution distributes over addition on the right. -/
+theorem laurentConv_add (f : M →+ N →+ P) (F : ℤ →₀ M) (G H : ℤ →₀ N) :
+    laurentConv f F (G + H) = laurentConv f F G + laurentConv f F H := by
+  simp only [laurentConv, ← sum_add]
+  exact sum_congr fun i _ ↦ sum_add_index' (by simp) (by simp [single_add])
+
+/-- Laurent convolution distributes over addition on the left. -/
+theorem add_laurentConv (f : M →+ N →+ P) (F G : ℤ →₀ M) (H : ℤ →₀ N) :
+    laurentConv f (F + G) H = laurentConv f F H + laurentConv f G H :=
+  sum_add_index' (by simp) (by simp [single_add, sum_add])
+
+/-- Laurent convolution is associative whenever the pairings are. -/
+theorem laurentConv_assoc {M' N' : Type*} [AddCommMonoid M'] [AddCommMonoid N']
+    {Q : Type*} [AddCommMonoid Q] (f : P →+ Q →+ M') (g : M →+ N →+ P) (f' : M →+ N' →+ M')
+    (g' : N →+ Q →+ N') (h : ∀ a b c, f (g a b) c = f' a (g' b c))
+    (F : ℤ →₀ M) (G : ℤ →₀ N) (H : ℤ →₀ Q) :
+    laurentConv f (laurentConv g F G) H = laurentConv f' F (laurentConv g' G H) := by
+  induction F using induction_linear with
+  | zero => simp
+  | add F₁ F₂ h₁ h₂ => simp only [add_laurentConv, h₁, h₂]
+  | single i a =>
+    induction G using induction_linear with
+    | zero => simp
+    | add G₁ G₂ h₁ h₂ => simp only [laurentConv_add, add_laurentConv, h₁, h₂]
+    | single j b =>
+      induction H using induction_linear with
+      | zero => simp
+      | add H₁ H₂ h₁ h₂ => simp only [laurentConv_add, h₁, h₂]
+      | single k c => simp [h, add_assoc]
+
+end Conv
+
 variable {R m n l : Type*}
 
 /-- Convolution of finitely supported Laurent families of matrices: the coefficient family of the
 product of the corresponding Laurent polynomial matrices. -/
 def laurentMul [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) : ℤ →₀ Matrix m l R :=
-  F.sum fun i A ↦ G.sum fun j B ↦ single (i + j) (A * B)
+  laurentConv
+    { toFun A := { toFun := (A * ·), map_zero' := Matrix.mul_zero A, map_add' := Matrix.mul_add A }
+      map_zero' := AddMonoidHom.ext Matrix.zero_mul
+      map_add' A B := AddMonoidHom.ext (Matrix.add_mul A B) } F G
 
 /-- Formula for the degree-`k` matrix coefficient of the Laurent convolution `F.laurentMul G`. -/
 theorem laurentMul_apply [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (k : ℤ) :
-    F.laurentMul G k = ∑ i ∈ F.support, F i * G (k - i) := by
-  classical
-  simp only [laurentMul, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp_rw [show ∀ j, (i + j = k) ↔ (k - i = j) from fun j ↦ by omega]
-  rw [Finset.sum_ite_eq]
-  split_ifs with h
-  · rfl
-  · rw [Finsupp.notMem_support_iff.mp h, Matrix.mul_zero]
+    F.laurentMul G k = ∑ i ∈ F.support, F i * G (k - i) :=
+  laurentConv_apply _ F G k
 
 /-- Kronecker product of finitely supported Laurent families of matrices: the coefficient family
 of the Kronecker product of the corresponding Laurent polynomial matrices. -/
 def laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) : ℤ →₀ Matrix (m × m') (n × n') R :=
-  F.sum fun i A ↦ G.sum fun j B ↦ single (i + j) (A ⊗ₖ B)
+  laurentConv
+    { toFun A :=
+        { toFun := (A ⊗ₖ ·), map_zero' := Matrix.kronecker_zero A
+          map_add' := Matrix.kronecker_add A }
+      map_zero' := AddMonoidHom.ext Matrix.zero_kronecker
+      map_add' A B := AddMonoidHom.ext (Matrix.add_kronecker A B) } F G
 
 /-- Formula for the degree-`k` matrix coefficient of the Laurent Kronecker product. -/
 theorem laurentKronecker_apply {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) (k : ℤ) :
-    F.laurentKronecker G k = ∑ i ∈ F.support, F i ⊗ₖ G (k - i) := by
-  classical
-  simp only [laurentKronecker, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp_rw [show ∀ j, (i + j = k) ↔ (k - i = j) from fun j ↦ by omega]
-  rw [Finset.sum_ite_eq]
-  split_ifs with h
-  · rfl
-  · rw [Finsupp.notMem_support_iff.mp h, Matrix.kronecker_zero]
+    F.laurentKronecker G k = ∑ i ∈ F.support, F i ⊗ₖ G (k - i) :=
+  laurentConv_apply _ F G k
+
+/-- The Laurent Kronecker product of two Laurent monomials is a Laurent monomial. -/
+@[simp] theorem laurentKronecker_single_single {m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    (i j : ℤ) (A : Matrix m n R) (B : Matrix m' n' R) :
+    (single i A).laurentKronecker (single j B) = single (i + j) (A ⊗ₖ B) :=
+  laurentConv_single_single _ i j A B
+
+/-- The Laurent Kronecker product distributes over addition on the right. -/
+theorem laurentKronecker_add {m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    (F : ℤ →₀ Matrix m n R) (G H : ℤ →₀ Matrix m' n' R) :
+    F.laurentKronecker (G + H) = F.laurentKronecker G + F.laurentKronecker H :=
+  laurentConv_add _ F G H
+
+/-- The Laurent Kronecker product distributes over addition on the left. -/
+theorem add_laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    (F G : ℤ →₀ Matrix m n R) (H : ℤ →₀ Matrix m' n' R) :
+    (F + G).laurentKronecker H = F.laurentKronecker H + G.laurentKronecker H :=
+  add_laurentConv _ F G H
+
+/-- The Laurent convolution of two Laurent monomials is a Laurent monomial. -/
+@[simp] theorem laurentMul_single_single [NonUnitalNonAssocSemiring R] [Fintype n]
+    (i j : ℤ) (A : Matrix m n R) (B : Matrix n l R) :
+    (single i A).laurentMul (single j B) = single (i + j) (A * B) :=
+  laurentConv_single_single _ i j A B
 
 /-- Laurent convolution distributes over addition on the right. -/
 theorem laurentMul_add [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G H : ℤ →₀ Matrix n l R) :
-    F.laurentMul (G + H) = F.laurentMul G + F.laurentMul H := by
-  ext k : 1
-  simp only [laurentMul_apply, Finsupp.add_apply, Matrix.mul_add, Finset.sum_add_distrib]
+    F.laurentMul (G + H) = F.laurentMul G + F.laurentMul H :=
+  laurentConv_add _ F G H
 
 /-- Laurent convolution distributes over addition on the left. -/
 theorem add_laurentMul [NonUnitalNonAssocSemiring R] [Fintype n]
     (F G : ℤ →₀ Matrix m n R) (H : ℤ →₀ Matrix n l R) :
-    (F + G).laurentMul H = F.laurentMul H + G.laurentMul H := by
-  classical
-  ext k : 1
-  have h {F' : ℤ →₀ Matrix m n R} {s : Finset ℤ} (hs : F'.support ⊆ s) :
-      F'.laurentMul H k = ∑ i ∈ s, F' i * H (k - i) := by
-    rw [laurentMul_apply]
-    exact Finset.sum_subset hs fun i _ hi ↦ by rw [notMem_support_iff.mp hi, Matrix.zero_mul]
-  rw [Finsupp.add_apply, h (Finsupp.support_add (g₁ := F) (g₂ := G)),
-    h (Finset.subset_union_left (s₂ := G.support)), h (Finset.subset_union_right (s₁ := F.support)),
-    ← Finset.sum_add_distrib]
-  simp only [Finsupp.add_apply, Matrix.add_mul]
+    (F + G).laurentMul H = F.laurentMul H + G.laurentMul H :=
+  add_laurentConv _ F G H
+
+/-- Laurent convolution is associative. -/
+theorem laurentMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fintype l]
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (H : ℤ →₀ Matrix l p R) :
+    (F.laurentMul G).laurentMul H = F.laurentMul (G.laurentMul H) :=
+  laurentConv_assoc _ _ _ _ Matrix.mul_assoc F G H
+
+/-- The family `single 0 1` is a right unit for Laurent convolution. -/
+@[simp] theorem laurentMul_single_zero_one [NonAssocSemiring R] [Fintype n] [DecidableEq n]
+    (F : ℤ →₀ Matrix m n R) : F.laurentMul (single 0 1) = F := by
+  induction F using induction_linear with
+  | zero => exact zero_laurentConv _ _
+  | add F₁ F₂ h₁ h₂ => rw [add_laurentMul, h₁, h₂]
+  | single i A => rw [laurentMul_single_single, add_zero, Matrix.mul_one]
+
+/-- The family `single 0 1` is a left unit for Laurent convolution. -/
+@[simp] theorem single_zero_one_laurentMul [NonAssocSemiring R] [Fintype m] [DecidableEq m]
+    (F : ℤ →₀ Matrix m n R) : (single 0 1).laurentMul F = F := by
+  induction F using induction_linear with
+  | zero => exact laurentConv_zero _ _
+  | add F₁ F₂ h₁ h₂ => rw [laurentMul_add, h₁, h₂]
+  | single i A => rw [laurentMul_single_single, zero_add, Matrix.one_mul]
 
 end Finsupp
 
@@ -239,41 +337,30 @@ theorem matrixOfLaurentCoeffs_laurentKronecker {m' n' : Type*}
     (F : ℤ →₀ Matrix m n K) (G : ℤ →₀ Matrix m' n' K) :
     matrixOfLaurentCoeffs (F.laurentKronecker G) =
       matrixOfLaurentCoeffs F ⊗ₖ matrixOfLaurentCoeffs G := by
+  induction F using Finsupp.induction_linear with
+  | zero => simp [Finsupp.laurentKronecker]
+  | add F₁ F₂ h₁ h₂ => rw [Finsupp.add_laurentKronecker, map_add, h₁, h₂, map_add,
+      Matrix.add_kronecker]
+  | single i A =>
+    induction G using Finsupp.induction_linear with
+    | zero => simp [Finsupp.laurentKronecker]
+    | add G₁ G₂ h₁ h₂ => rw [Finsupp.laurentKronecker_add, map_add, h₁, h₂, map_add,
+        Matrix.kronecker_add]
+    | single j B =>
+      rw [Finsupp.laurentKronecker_single_single, matrixOfLaurentCoeffs_single,
+        matrixOfLaurentCoeffs_single, matrixOfLaurentCoeffs_single,
+        _root_.zpow_add₀ (coordinate_ne_zero (0 : K)), Matrix.smul_kronecker,
+        Matrix.kronecker_smul, Matrix.map_kronecker, mul_smul]
+
+/-- Evaluating a Laurent family reindexed coefficientwise is the reindexed evaluation. -/
+theorem matrixOfLaurentCoeffs_mapRange_reindex {m' n' : Type*} (e₁ : m ≃ m') (e₂ : n ≃ n')
+    (F : ℤ →₀ Matrix m n K) :
+    matrixOfLaurentCoeffs (F.mapRange (Matrix.reindexLinearEquiv K K e₁ e₂) (map_zero _)) =
+      (matrixOfLaurentCoeffs F).reindex e₁ e₂ := by
   classical
-  rw [Finsupp.laurentKronecker, Finsupp.sum, map_sum]
-  simp only [Finsupp.sum, map_sum, matrixOfLaurentCoeffs_single,
-    _root_.zpow_add₀ (coordinate_ne_zero (0 : K)), mul_smul]
-  rw [matrixOfLaurentCoeffs_eq_sum F, matrixOfLaurentCoeffs_eq_sum G]
-  apply Matrix.ext
-  rintro ⟨i₁, i₂⟩ ⟨j₁, j₂⟩
-  simp only [Matrix.kroneckerMap_apply, Matrix.sum_apply, Matrix.smul_apply,
-    Matrix.map_apply, smul_eq_mul]
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [map_mul]
-  ring
-
-/-- Laurent convolution is associative. -/
-theorem _root_.Finsupp.laurentMul_assoc {l p : Type*} [Fintype n] [Fintype l]
-    (F : ℤ →₀ Matrix m n K) (G : ℤ →₀ Matrix n l K) (H : ℤ →₀ Matrix l p K) :
-    (F.laurentMul G).laurentMul H = F.laurentMul (G.laurentMul H) := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, Matrix.mul_assoc]
-
-/-- The family `single 0 1` is a right unit for Laurent convolution. -/
-@[simp] theorem _root_.Finsupp.laurentMul_single_zero_one [Fintype n] [DecidableEq n]
-    (F : ℤ →₀ Matrix m n K) : F.laurentMul (Finsupp.single 0 1) = F := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, matrixOfLaurentCoeffs_single, zpow_zero,
-    Matrix.map_one _ (map_zero _) (map_one _), one_smul, Matrix.mul_one]
-
-/-- The family `single 0 1` is a left unit for Laurent convolution. -/
-@[simp] theorem _root_.Finsupp.single_zero_one_laurentMul [Fintype m] [DecidableEq m]
-    (F : ℤ →₀ Matrix m n K) : (Finsupp.single 0 1).laurentMul F = F := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, matrixOfLaurentCoeffs_single, zpow_zero,
-    Matrix.map_one _ (map_zero _) (map_one _), one_smul, Matrix.one_mul]
+  rw [matrixOfLaurentCoeffs_eq_sum, matrixOfLaurentCoeffs_eq_sum,
+    Finsupp.support_mapRange_of_injective _ _ (Matrix.reindexLinearEquiv K K e₁ e₂).injective]
+  ext i j
+  simp [Matrix.sum_apply, Finsupp.mapRange_apply, Matrix.reindex_apply]
 
 end TauCeti.meromorphicGerms

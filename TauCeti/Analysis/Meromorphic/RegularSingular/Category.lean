@@ -53,16 +53,16 @@ instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderIsomorphisms where
 instance (q : ℂˣ) : (isRegularSingular q).ContainsZero where
   exists_zero := by
     let Z := (MatrixDifferenceSystem.ofConstant q (1 : GL (Fin 0) ℂ)).toFrobeniusModule
+    have : IsEmpty (Fin (MatrixDifferenceSystem.ofConstant q (1 : GL (Fin 0) ℂ)).size) := by
+      rw [MatrixDifferenceSystem.ofConstant_size]
+      infer_instance
+    -- The carrier of `Z` is the space of functions on the empty index type `Fin 0`.
+    have : Subsingleton Z.carrier := inferInstanceAs (Subsingleton (Fin _ → meromorphicGerms ℂ 0))
     refine ⟨Z, Limits.IsZero.mk (fun Y ↦ ⟨⟨0⟩, fun f ↦ hom_ext (ModuleCat.hom_ext
         (LinearMap.ext fun x ↦ ?_))⟩) (fun Y ↦ ⟨⟨0⟩, fun f ↦ hom_ext (ModuleCat.hom_ext
-        (LinearMap.ext fun _ ↦ funext fun i ↦ False.elim ?_))⟩),
+        (LinearMap.ext fun _ ↦ Subsingleton.elim _ _))⟩),
       MatrixDifferenceSystem.isRegularSingular_ofConstant q (1 : GL (Fin 0) ℂ)⟩
-    · have hx : x = 0 := funext fun i ↦
-        (Nat.not_lt_zero _ (lt_of_lt_of_eq i.isLt
-          (MatrixDifferenceSystem.ofConstant_size q (1 : GL (Fin 0) ℂ)))).elim
-      rw [hx, map_zero, map_zero]
-    · exact Nat.not_lt_zero _ (lt_of_lt_of_eq i.isLt
-        (MatrixDifferenceSystem.ofConstant_size q (1 : GL (Fin 0) ℂ)))
+    rw [Subsingleton.elim x 0, map_zero, map_zero]
 
 instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderSubobjects where
   prop_of_mono {M N} f _ hN := by

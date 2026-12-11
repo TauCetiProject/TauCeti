@@ -18,7 +18,9 @@ matrix multiplication. Isomorphisms are the horizontal matrices with two-sided i
 isomorphism with matrix `H` relates `A` to `σ(H) A H⁻¹`. Every invertible matrix `G` gives the
 gauge transform `σ(G) A G⁻¹` of `A`, isomorphic to `A`, with determinant
 `σ (det G) * det A * (det G)⁻¹`. Gauging by `1` is trivial and gauging by `G` then `H` is gauging
-by `H * G`, compatibly with the gauge isomorphisms.
+by `H * G`, compatibly with the gauge isomorphisms; on bare invertible matrices, horizontal
+matrices compose and invert (`TauCeti.MatrixDifferenceSystem.horizontal_mul`,
+`TauCeti.MatrixDifferenceSystem.horizontal_inv`).
 Realization on coordinate modules is fully faithful. A basis of a
 linearized module identifies it with the realization of its system matrix. Over a field this
 gives an equivalence with the full subcategory of finite-dimensional linearized modules.
@@ -180,6 +182,20 @@ theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R)
   MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
     show GeneralLinearGroup.map σ H * (GeneralLinearGroup.map σ G * A.matrix * G⁻¹) * H⁻¹ =
       GeneralLinearGroup.map σ (H * G) * A.matrix * (H * G)⁻¹ by simp [mul_assoc]
+
+/-- Horizontal invertible matrices compose: if `σ(G) A = B G` and `σ(H) B = D H`, then
+`σ(H G) A = D (H G)`. This is the matrix form of `gauge_gauge`. -/
+theorem horizontal_mul {ι : Type*} [Fintype ι] [DecidableEq ι] {A B D G H : GL ι R}
+    (hG : GeneralLinearGroup.map σ G * A = B * G) (hH : GeneralLinearGroup.map σ H * B = D * H) :
+    GeneralLinearGroup.map σ (H * G) * A = D * (H * G) := by
+  rw [map_mul, mul_assoc, hG, ← mul_assoc, hH, mul_assoc]
+
+/-- The inverse of a horizontal invertible matrix is horizontal in the reverse direction: if
+`σ(G) A = B G`, then `σ(G⁻¹) B = A G⁻¹`. -/
+theorem horizontal_inv {ι : Type*} [Fintype ι] [DecidableEq ι] {A B G : GL ι R}
+    (hG : GeneralLinearGroup.map σ G * A = B * G) :
+    GeneralLinearGroup.map σ G⁻¹ * B = A * G⁻¹ := by
+  rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hG]
 
 /-- The gauge isomorphism of the identity matrix is the identity, up to `gauge_one`. -/
 theorem gaugeIso_one (A : MatrixDifferenceSystem σ) :

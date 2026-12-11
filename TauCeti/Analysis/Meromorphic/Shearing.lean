@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.MeromorphicGerm
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 import TauCeti.Analysis.Meromorphic.OrderFiltration
 import TauCeti.Analysis.Normed.Field.ZPowers
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
@@ -67,19 +68,6 @@ private theorem rescale_map_constant (q : ℂˣ) :
   intro c
   simp only [RingHom.comp_apply, toMeromorphicGerms_germ_algebraMap 0 ⊤ trivial]
   exact (meromorphicGerms.rescale q).commutes c
-
-/-- Meromorphic gauge transformations of `q`-difference systems compose: if `G` transforms `A` into
-`B` and `H` transforms `B` into `D`, then `H * G` transforms `A` into `D`. -/
-theorem gauge_trans (q : ℂˣ) {A B D G H : GL ι K}
-    (hG : map (σ₀ q) G * A = B * G) (hH : map (σ₀ q) H * B = D * H) :
-    map (σ₀ q) (H * G) * A = D * (H * G) := by
-  rw [map_mul, mul_assoc, hG, ← mul_assoc, hH, mul_assoc]
-
-/-- Meromorphic gauge transformations of `q`-difference systems can be inverted: if `G` transforms
-`A` into `B`, then `G⁻¹` transforms `B` into `A`. -/
-theorem gauge_symm (q : ℂˣ) {A B G : GL ι K} (hG : map (σ₀ q) G * A = B * G) :
-    map (σ₀ q) G⁻¹ * B = A * G⁻¹ := by
-  rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hG]
 
 private theorem zero_notMem_eval_roots (A : GL ι 𝒪) :
     (0 : ℂ) ∉ (A.val.map ev₀).charpoly.roots := fun h ↦
@@ -226,7 +214,8 @@ theorem exists_shear_charpoly_roots
         congrArg (fun f : ℂ →+* K ↦ map f P) (rescale_map_constant q)
     have hA : map ι₀ P' * map ι₀ A = map ι₀ A' * map ι₀ P' := by
       simp [A', mul_assoc]
-    exact gauge_trans q (G := map ι₀ P') (H := G) (by simpa only [hP] using hA) hG
+    exact MatrixDifferenceSystem.horizontal_mul (G := map ι₀ P') (H := G)
+      (by simpa only [hP] using hA) hG
   · have hχ : (A'.val.map ev₀).charpoly = (A.val.map ev₀).charpoly := by
       rw [← val_map_apply, ← val_map_apply]
       simpa only [A', map_mul, map_inv, Units.val_mul, coe_inv] using
@@ -300,7 +289,7 @@ private theorem exists_shear_of_root_powers (A : GL ι 𝒪) (q : ℂˣ)
         rw [← hn, ← ht]
         simp [s']
       obtain ⟨H, D, hH, hD⟩ := ih _ hlt B s' hs' h' rfl
-      exact ⟨H * G, D, gauge_trans q hG hH, hD⟩
+      exact ⟨H * G, D, MatrixDifferenceSystem.horizontal_mul hG hH, hD⟩
 
 /-- A holomorphically invertible q-difference system admits a meromorphic gauge to a
 holomorphically invertible system whose constant term has characteristic roots in
@@ -340,6 +329,6 @@ theorem exists_shear_forall_charpoly_roots_norm_mem_Ioc
     simp only [← zpow_natCast, hcast, ← mul_assoc, ← zpow_add₀ q.ne_zero, add_neg_cancel_right]
     exact hk a ha₀
   obtain ⟨H, D, hH, hD⟩ := exists_shear_of_root_powers B q s hs h
-  exact ⟨H * G, D, gauge_trans q hG hH, hD⟩
+  exact ⟨H * G, D, MatrixDifferenceSystem.horizontal_mul hG hH, hD⟩
 
 end Matrix.GeneralLinearGroup

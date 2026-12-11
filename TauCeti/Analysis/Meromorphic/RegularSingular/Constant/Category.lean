@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Meromorphic.ConstantSystem
 public import TauCeti.Analysis.Meromorphic.RegularSingular.Category
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Ring.Finite
-import TauCeti.Analysis.Meromorphic.RegularSingular.ConstantReduction
+import TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Reduction
 
 /-!
 # The category of constant q-difference systems
@@ -29,7 +29,7 @@ regular singular `q`-difference modules `(isRegularSingular q).FullSubcategory`.
 surjective by constant reduction, giving an equivalence of categories. Transferring along this
 equivalence endows `ConstantDifferenceSystem q` with an abelian structure and an exact
 equivalence (while the symmetric monoidal structure via Kronecker products is developed in
-`TauCeti.Analysis.Meromorphic.RegularSingular.ConstantMonoidal`).
+`TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Monoidal`).
 
 ## Main declarations
 
@@ -113,6 +113,11 @@ def homMk {A B : ConstantDifferenceSystem q}
 @[simp] theorem comp_val_apply {A B C : ConstantDifferenceSystem q} (f : A ⟶ B) (g : B ⟶ C)
     (k : ℤ) : (f ≫ g).val k = ∑ i ∈ g.val.support, g.val i * f.val (k - i) :=
   Finsupp.laurentMul_apply g.val f.val k
+
+/-- The Laurent sum of the identity morphism is the identity matrix. -/
+theorem matrixOfLaurentCoeffs_id (A : ConstantDifferenceSystem q) :
+    matrixOfLaurentCoeffs (𝟙 A : A ⟶ A).val = 1 := by
+  simp [matrixOfLaurentCoeffs_single, Matrix.map_one _ (map_zero _) (map_one _)]
 
 theorem matrixOfLaurentCoeffs_comp {A B C : ConstantDifferenceSystem q}
     (f : A ⟶ B) (g : B ⟶ C) :
@@ -209,19 +214,35 @@ noncomputable def toMatrixSystemHom {q : ℂˣ} {A B : ConstantDifferenceSystem 
     (f : A ⟶ B) :
     MatrixDifferenceSystem.ofConstant q A.matrix ⟶
       MatrixDifferenceSystem.ofConstant q B.matrix :=
-  let H : Matrix (Fin (MatrixDifferenceSystem.ofConstant q B.matrix).size)
-      (Fin (MatrixDifferenceSystem.ofConstant q A.matrix).size) (meromorphicGerms ℂ 0) :=
-    (matrixOfLaurentCoeffs f.val : Matrix (Fin B.size) (Fin A.size) (meromorphicGerms ℂ 0))
-  MatrixDifferenceSystem.homMk H <|
+  -- The sizes of `ofConstant q A.matrix` and `ofConstant q B.matrix` are `A.size` and `B.size`
+  -- by definition (`ofConstant_size`), so the Laurent sum is a matrix between their index types.
+  MatrixDifferenceSystem.homMk (matrixOfLaurentCoeffs f.val) <|
     (horizontal_iff_forall_meromorphicLaurentCoeff q A.matrix.val B.matrix.val
       (matrixOfLaurentCoeffs f.val)).mpr fun k ↦ by
         rw [meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
         exact (mem_horizontalLaurentSubmodule q A.matrix.val B.matrix.val f.val).mp f.property k
 
-private theorem toMatrixSystemHom_val {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
+/-- The matrix of `toMatrixSystemHom f` is the Laurent sum of the family of `f`. -/
+@[simp] theorem toMatrixSystemHom_val {q : ℂˣ} {A B : ConstantDifferenceSystem q} (f : A ⟶ B) :
     (toMatrixSystemHom f).val = matrixOfLaurentCoeffs f.val := by
   dsimp only [toMatrixSystemHom]
   exact MatrixDifferenceSystem.homMk_val _ _
+
+/-- Realization of morphisms preserves identities. -/
+@[simp] theorem toMatrixSystemHom_id {q : ℂˣ} (A : ConstantDifferenceSystem q) :
+    toMatrixSystemHom (𝟙 A) = 𝟙 _ := by
+  apply MatrixDifferenceSystem.hom_ext
+  rw [toMatrixSystemHom_val, MatrixDifferenceSystem.id_val]
+  exact matrixOfLaurentCoeffs_id A
+
+/-- Realization of morphisms preserves composition. -/
+@[simp] theorem toMatrixSystemHom_comp {q : ℂˣ} {A B C : ConstantDifferenceSystem q}
+    (f : A ⟶ B) (g : B ⟶ C) :
+    toMatrixSystemHom (f ≫ g) = toMatrixSystemHom f ≫ toMatrixSystemHom g := by
+  apply MatrixDifferenceSystem.hom_ext
+  rw [MatrixDifferenceSystem.comp_val, toMatrixSystemHom_val, toMatrixSystemHom_val,
+    toMatrixSystemHom_val]
+  exact matrixOfLaurentCoeffs_comp f g
 
 /-- Realize a constant `q`-difference system as a regular singular `q`-difference module. -/
 @[expose] def toRegularSingular (q : ℂˣ) :
@@ -232,40 +253,12 @@ private theorem toMatrixSystemHom_val {q : ℂˣ} {A B : ConstantDifferenceSyste
     ObjectProperty.homMk ((MatrixDifferenceSystem.realization _).map (toMatrixSystemHom f))
   map_id A := by
     apply ObjectProperty.hom_ext
-    have hid : matrixOfLaurentCoeffs (𝟙 A : A ⟶ A).val = 1 := by
-      simp [matrixOfLaurentCoeffs_single, Matrix.map_one _ (map_zero _) (map_one _)]
-    have h : toMatrixSystemHom (𝟙 A : A ⟶ A) = 𝟙 _ := by
-      apply MatrixDifferenceSystem.hom_ext
-      have h1 : (toMatrixSystemHom (𝟙 A : A ⟶ A)).val =
-          (matrixOfLaurentCoeffs (𝟙 A : A ⟶ A).val : Matrix (Fin A.size) (Fin A.size) _) :=
-        toMatrixSystemHom_val (𝟙 A)
-      have h2 : Subtype.val (𝟙 (MatrixDifferenceSystem.ofConstant q A.matrix)) =
-          (1 : Matrix (Fin A.size) (Fin A.size) _) :=
-        MatrixDifferenceSystem.id_val _
-      exact h1.trans (hid.trans h2.symm)
-    exact (congrArg (MatrixDifferenceSystem.realization _).map h).trans
-      ((MatrixDifferenceSystem.realization _).map_id _)
-  map_comp {A B C} f g := by
+    rw [toMatrixSystemHom_id]
+    exact (MatrixDifferenceSystem.realization _).map_id _
+  map_comp f g := by
     apply ObjectProperty.hom_ext
-    have hcomp : toMatrixSystemHom (f ≫ g) = toMatrixSystemHom f ≫ toMatrixSystemHom g := by
-      apply MatrixDifferenceSystem.hom_ext
-      let φf : Matrix (Fin B.size) (Fin A.size) (meromorphicGerms ℂ 0) :=
-        (toMatrixSystemHom f).val
-      let φg : Matrix (Fin C.size) (Fin B.size) (meromorphicGerms ℂ 0) :=
-        (toMatrixSystemHom g).val
-      have hf : φf = matrixOfLaurentCoeffs f.val := toMatrixSystemHom_val f
-      have hg : φg = matrixOfLaurentCoeffs g.val := toMatrixSystemHom_val g
-      have h1 : (toMatrixSystemHom (f ≫ g)).val =
-          (matrixOfLaurentCoeffs (f ≫ g).val : Matrix (Fin C.size) (Fin A.size) _) :=
-        toMatrixSystemHom_val (f ≫ g)
-      have hmul : φg * φf = matrixOfLaurentCoeffs g.val * matrixOfLaurentCoeffs f.val :=
-        congrArg₂ HMul.hMul hg hf
-      have hcv : (toMatrixSystemHom f ≫ toMatrixSystemHom g).val = (φg * φf :
-          Matrix (Fin C.size) (Fin A.size) _) :=
-        MatrixDifferenceSystem.comp_val (toMatrixSystemHom f) (toMatrixSystemHom g)
-      exact h1.trans ((matrixOfLaurentCoeffs_comp f g).trans (hmul.symm.trans hcv.symm))
-    exact (congrArg (MatrixDifferenceSystem.realization _).map hcomp).trans
-      ((MatrixDifferenceSystem.realization _).map_comp _ _)
+    rw [toMatrixSystemHom_comp]
+    exact (MatrixDifferenceSystem.realization _).map_comp _ _
 
 /-- Evaluating the realization of a morphism `u : A ⟶ B` on a vector `v` gives multiplication by
 `matrixOfLaurentCoeffs u.val`. -/
@@ -279,7 +272,7 @@ theorem toRegularSingular_map_apply {q : ℂˣ} {A B : ConstantDifferenceSystem 
     -- `toMatrixSystemHom u`, so its underlying linear map is the realized one.
     change ((MatrixDifferenceSystem.realization _).map (toMatrixSystemHom u)).hom.f.hom v i = _
     rw [MatrixDifferenceSystem.realization_map_hom_f_hom]
-    rfl
+    exact congrFun (Matrix.mulVecLin_apply (toMatrixSystemHom u).val v) i
   rw [h1]
   have hv : (toMatrixSystemHom u).val = matrixOfLaurentCoeffs u.val := toMatrixSystemHom_val u
   exact congrFun (congrArg (fun M : Matrix (Fin B.size) (Fin A.size) (meromorphicGerms ℂ 0) ↦
