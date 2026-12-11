@@ -22,13 +22,14 @@ Let `W` be an open subset of a manifold `M` and `S : W × [0, 1] → W` a smooth
 times, and it is invariant under every diffeomorphism of `M` preserving `W` and `Δ` and commuting
 with `S`.
 
-Moreover `β` has zero first jet at every point `x₀` that `S` fixes at all times and at which `Δ`
-vanishes as a full ambient tensor: in the chart at `x₀`, the coordinate expression of `β` has zero
-derivative (`TauCeti.hasFDerivAt_inChartAt_homotopyOperator_mpullback_of_forall_apply_eq`). In the
-chart at `x₀` the homotopy operator is the flat cylinder homotopy operator of a pullback along the
-chart expression of `S`, which is stationary at `x₀`, and the flat operator has zero first jet
-there (`TauCeti.hasFDerivAt_cylinderHomotopy_pullback_of_forall_apply_eq`). This is the input to
-Moser's argument with identity differential along the fixed points of the homotopy.
+Moreover `β` has zero first jet at every point `x₀` that `S` fixes at all times, at which `Δ`
+vanishes as a full ambient tensor, and whose chart point is an interior point of the model: in the
+chart at `x₀`, the coordinate expression of `β` has zero derivative
+(`TauCeti.hasFDerivAt_inChartAt_homotopyOperator_mpullback_of_forall_apply_eq`). In the chart at
+`x₀` the homotopy operator is the flat cylinder homotopy operator of a pullback along the chart
+expression of `S`, which is stationary at `x₀`, and the flat operator has zero first jet there
+(`TauCeti.hasFDerivAt_cylinderHomotopy_pullback_of_forall_apply_eq`). This is the input to Moser's
+argument with identity differential along the fixed points of the homotopy.
 
 This is the relative Poincaré lemma for an arbitrary homotopy, without a vector bundle structure:
 for fibre scaling on a vector bundle, `S (·, 0)` is the retraction onto the zero section, which `S`

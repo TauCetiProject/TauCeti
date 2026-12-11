@@ -168,12 +168,7 @@ private theorem exists_forall_norm_sub_le_of_forall_apply_eq {Φ : E × ℝ → 
 a `C¹` map on `s × [0, 1]`, for an open neighbourhood `s` of `x₀`, which is constant, equal to `c`,
 along the time segment `{x₀} × [0, 1]`, and let `ω` be a form differentiable at `c` and vanishing
 there. Then the cylinder homotopy operator of the pullback `p ↦ ω (Φ p) ∘ DΦ p`, with `DΦ` the
-derivative of `Φ` within `s × [0, 1]`, has zero Fréchet derivative at `x₀`.
-
-Near `x₀` the pullback contracted with the time vector is bounded by `‖ω (Φ (y, t))‖` times
-`‖∂ₜ Φ (y, t)‖`. The first factor is `O(‖y - x₀‖)`, since `ω` is differentiable at `c` and `Φ` is
-uniformly Lipschitz in `y`, and the second tends to zero uniformly in `t`, since `∂ₜ Φ` vanishes
-on the compact segment `{x₀} × [0, 1]`. -/
+derivative of `Φ` within `s × [0, 1]`, has zero Fréchet derivative at `x₀`. -/
 theorem hasFDerivAt_cylinderHomotopy_pullback_of_forall_apply_eq {Φ : E × ℝ → E'} {s : Set E}
     {x₀ : E} {c : E'} {ω : E' → E' [⋀^Fin (k + 1)]→L[ℝ] F} (hs : IsOpen s) (hx₀ : x₀ ∈ s)
     (hΦ : ContDiffOn ℝ 1 Φ (s ×ˢ Icc 0 1)) (hΦx₀ : ∀ t ∈ Icc (0 : ℝ) 1, Φ (x₀, t) = c)
