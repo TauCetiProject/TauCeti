@@ -60,9 +60,10 @@ radical, and the Bruhat decomposition of the fixed-point group are not construct
 * `TauCeti.ReeF4LieIndex.fixedEndRankOne`: the embedding of `SL₂(q)`.
 * `TauCeti.ReeF4LieIndex.mem_range_fixedEndRankOne_iff`: its image is the intersection of the
   fixed-point group with the product of the two end-node rank-one subgroups.
-* `TauCeti.ReeF4LieIndex.transvection_mul_transvection_mem_fixedSubgroup_steinberg_iff`: the
-  fixed points in the product of two end-node root subgroups of the same sign, the twisted root
-  group, with its two forms on the numbered root subgroups.
+* `longRankOnePoints_mul_shortRankOnePoints_transvection_mem_fixedSubgroup_steinberg_iff`, in the
+  namespace `TauCeti.ReeF4LieIndex`: the fixed points in the product of two end-node root
+  subgroups of the same sign, the twisted root group, with its two forms on the numbered root
+  subgroups.
 * `TauCeti.ReeF4LieIndex.fixedEndRankOne_diag2nUnit` and
   `TauCeti.ReeF4LieIndex.fixedEndWeylRepresentative_eq_fixedEndRankOne`: the diagonal matrices
   give torus elements and the standard Weyl element of `SL₂` gives the end-node Weyl
@@ -98,24 +99,12 @@ theorem steinberg_longRankOnePoints (i : Fin 2) (g : SL(2, d.val.Closure)) :
     d.steinberg (longRankOnePoints d.val.Closure i g) =
       shortRankOnePoints d.val.Closure i.rev
         (map (iterateFrobenius d.val.Closure 2 d.toSuzukiReeIndex.halfExponent) g) := by
-  have hi : ∀ i : Fin 2,
-      F4ShortRoot.isogenyReverse (.inl (i.castAdd 2)) = .inl (i.rev.natAdd 2) ∧
-      F4ShortRoot.isogenyReverse (.inr (i.castAdd 2)) = .inr (i.rev.natAdd 2) ∧
-      F4ShortRoot.isogenyExponent (.inl (i.castAdd 2)) = 1 ∧
-      F4ShortRoot.isogenyExponent (.inr (i.castAdd 2)) = 1 := by
-    decide
   refine DFunLike.congr_fun (MonoidHom.sl2_ext
     (f := d.steinberg.comp (longRankOnePoints d.val.Closure i))
     (g := (shortRankOnePoints d.val.Closure i.rev).comp
-      (map (iterateFrobenius d.val.Closure 2 d.toSuzukiReeIndex.halfExponent))) ?_ ?_) g
-  · intro t
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, longRankOnePoints_upper_transvection,
-      steinberg_rootSubgroupPoints, map_transvection, shortRankOnePoints_upper_transvection,
-      (hi i).1, (hi i).2.2.1, mul_one, toAdd_ofAdd, iterateFrobenius_def]
-  · intro t
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, longRankOnePoints_lower_transvection,
-      steinberg_rootSubgroupPoints, map_transvection, shortRankOnePoints_lower_transvection,
-      (hi i).2.1, (hi i).2.2.2, mul_one, toAdd_ofAdd, iterateFrobenius_def]
+      (map (iterateFrobenius d.val.Closure 2 d.toSuzukiReeIndex.halfExponent)))
+    (fun t ↦ ?_) (fun t ↦ ?_)) g <;>
+  simp [F4ShortRoot.isogenyExponent_inr, Fin.rev_castAdd, iterateFrobenius_def]
 
 /-- **The Ree Steinberg map on a short-node rank-one subgroup.** It carries the copy of `SL₂` at
 the short node `2 + i` to the copy at the long node `1 - i`, applying the `(m+1)`-st power of the
@@ -125,30 +114,28 @@ theorem steinberg_shortRankOnePoints (i : Fin 2) (g : SL(2, d.val.Closure)) :
     d.steinberg (shortRankOnePoints d.val.Closure i g) =
       longRankOnePoints d.val.Closure i.rev
         (map (iterateFrobenius d.val.Closure 2 (d.toSuzukiReeIndex.halfExponent + 1)) g) := by
-  have hi : ∀ i : Fin 2,
-      F4ShortRoot.isogenyReverse (.inl (i.natAdd 2)) = .inl (i.rev.castAdd 2) ∧
-      F4ShortRoot.isogenyReverse (.inr (i.natAdd 2)) = .inr (i.rev.castAdd 2) ∧
-      F4ShortRoot.isogenyExponent (.inl (i.natAdd 2)) = 2 ∧
-      F4ShortRoot.isogenyExponent (.inr (i.natAdd 2)) = 2 := by
-    decide
   refine DFunLike.congr_fun (MonoidHom.sl2_ext
     (f := d.steinberg.comp (shortRankOnePoints d.val.Closure i))
     (g := (longRankOnePoints d.val.Closure i.rev).comp
-      (map (iterateFrobenius d.val.Closure 2 (d.toSuzukiReeIndex.halfExponent + 1)))) ?_ ?_) g
-  · intro t
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, shortRankOnePoints_upper_transvection,
-      steinberg_rootSubgroupPoints, map_transvection, longRankOnePoints_upper_transvection,
-      (hi i).1, (hi i).2.2.1, ← pow_succ, toAdd_ofAdd, iterateFrobenius_def]
-  · intro t
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, shortRankOnePoints_lower_transvection,
-      steinberg_rootSubgroupPoints, map_transvection, longRankOnePoints_lower_transvection,
-      (hi i).2.1, (hi i).2.2.2, ← pow_succ, toAdd_ofAdd, iterateFrobenius_def]
+      (map (iterateFrobenius d.val.Closure 2 (d.toSuzukiReeIndex.halfExponent + 1))))
+    (fun t ↦ ?_) (fun t ↦ ?_)) g <;>
+  simp [F4ShortRoot.isogenyExponent_inr, Fin.rev_addNat, iterateFrobenius_def, pow_succ]
 
 /-! ### The fixed points in the product of the two end-node rank-one subgroups -/
 
 /-- The two end nodes of the `F₄` diagram are not joined. -/
 private theorem cartanMatrix_end_nodes :
     CartanMatrix.F₄ ((0 : Fin 2).castAdd 2) ((1 : Fin 2).natAdd 2) = 0 := by
+  decide
+
+/-- The node label of the first long node, as `longRankOnePoints` writes it, is the numeral `0`
+of the carrier's own node labels. -/
+private theorem castAdd_two_zero : (0 : Fin 2).castAdd 2 = (0 : Fin 4) := by
+  decide
+
+/-- The node label of the second short node, as `shortRankOnePoints` writes it, is the numeral `3`
+of the carrier's own node labels. -/
+private theorem natAdd_two_one : (1 : Fin 2).natAdd 2 = (3 : Fin 4) := by
   decide
 
 /-- **The fixed points of the Steinberg map in the product of the two end-node rank-one
@@ -247,8 +234,8 @@ theorem mem_range_fixedEndRankOne_iff (x : d.FixedPoints) :
 /-- **The fixed points of the Steinberg map in the product of two end-node root subgroups of the
 same sign**, in matrix form: a product of the two transvections of parameters `s` and `t` is fixed
 precisely when `s` lies in the field with `q = 2^(2m+1)` elements and `t = s^(2^m)`. -/
-theorem transvection_mul_transvection_mem_fixedSubgroup_steinberg_iff {a b : Fin 2} (hab : a ≠ b)
-    (s t : d.val.Closure) :
+theorem longRankOnePoints_mul_shortRankOnePoints_transvection_mem_fixedSubgroup_steinberg_iff
+    {a b : Fin 2} (hab : a ≠ b) (s t : d.val.Closure) :
     longRankOnePoints d.val.Closure 0 (transvection hab s) *
         shortRankOnePoints d.val.Closure 1 (transvection hab t) ∈ fixedSubgroup d.steinberg ↔
       s ^ d.val.fieldOrder = s ∧ t = s ^ 2 ^ d.toSuzukiReeIndex.halfExponent := by
@@ -271,11 +258,9 @@ theorem rootSubgroupPoints_inl_mul_rootSubgroupPoints_inl_mem_fixedSubgroup_stei
         rootSubgroupPoints (.inl 3) d.val.Closure (Multiplicative.ofAdd t) ∈
           fixedSubgroup d.steinberg ↔
       s ^ d.val.fieldOrder = s ∧ t = s ^ 2 ^ d.toSuzukiReeIndex.halfExponent := by
-  rw [← d.transvection_mul_transvection_mem_fixedSubgroup_steinberg_iff
+  rw [← d.longRankOnePoints_mul_shortRankOnePoints_transvection_mem_fixedSubgroup_steinberg_iff
     (by decide : (0 : Fin 2) ≠ 1), longRankOnePoints_upper_transvection,
-    shortRankOnePoints_upper_transvection]
-  -- The node labels `Fin.castAdd 2 0` and `Fin.natAdd 2 1` are the numerals `0` and `3`.
-  rfl
+    shortRankOnePoints_upper_transvection, castAdd_two_zero, natAdd_two_one]
 
 /-- **The negative twisted root group of the orbit `{α₀, α₃}`.** A product of an element of the
 negative root subgroup at the node `0` and an element of the negative root subgroup at the node
@@ -287,11 +272,9 @@ theorem rootSubgroupPoints_inr_mul_rootSubgroupPoints_inr_mem_fixedSubgroup_stei
         rootSubgroupPoints (.inr 3) d.val.Closure (Multiplicative.ofAdd t) ∈
           fixedSubgroup d.steinberg ↔
       s ^ d.val.fieldOrder = s ∧ t = s ^ 2 ^ d.toSuzukiReeIndex.halfExponent := by
-  rw [← d.transvection_mul_transvection_mem_fixedSubgroup_steinberg_iff
+  rw [← d.longRankOnePoints_mul_shortRankOnePoints_transvection_mem_fixedSubgroup_steinberg_iff
     (by decide : (1 : Fin 2) ≠ 0), longRankOnePoints_lower_transvection,
-    shortRankOnePoints_lower_transvection]
-  -- As above, the node labels are the numerals `0` and `3`.
-  rfl
+    shortRankOnePoints_lower_transvection, castAdd_two_zero, natAdd_two_one]
 
 /-- The upper unitriangular matrices of the rank-one subgroup are the elements `x₀(t) x₃(t^(2^m))`
 of the positive twisted root group.
@@ -304,9 +287,7 @@ theorem coe_fixedEndRankOne_upper_transvection (t : d.val.fixedField) :
           (Multiplicative.ofAdd ((t : d.val.Closure) ^ 2 ^ d.toSuzukiReeIndex.halfExponent)) := by
   rw [coe_fixedEndRankOne, map_transvection, map_transvection,
     longRankOnePoints_upper_transvection, shortRankOnePoints_upper_transvection,
-    iterateFrobenius_def]
-  -- The node labels `Fin.castAdd 2 0` and `Fin.natAdd 2 1` are the numerals `0` and `3`.
-  rfl
+    iterateFrobenius_def, castAdd_two_zero, natAdd_two_one, Subfield.coe_subtype]
 
 /-- The lower unitriangular matrices of the rank-one subgroup are the elements
 `x₋₀(t) x₋₃(t^(2^m))` of the negative twisted root group.
@@ -319,9 +300,7 @@ theorem coe_fixedEndRankOne_lower_transvection (t : d.val.fixedField) :
           (Multiplicative.ofAdd ((t : d.val.Closure) ^ 2 ^ d.toSuzukiReeIndex.halfExponent)) := by
   rw [coe_fixedEndRankOne, map_transvection, map_transvection,
     longRankOnePoints_lower_transvection, shortRankOnePoints_lower_transvection,
-    iterateFrobenius_def]
-  -- As above, the node labels are the numerals `0` and `3`.
-  rfl
+    iterateFrobenius_def, castAdd_two_zero, natAdd_two_one, Subfield.coe_subtype]
 
 /-! ### The torus and the Weyl representative -/
 
@@ -351,10 +330,7 @@ theorem fixedEndWeylRepresentative_eq_fixedEndRankOne :
     simpleWeylPoint_def]
   simp only [map_mul, map_transvection, map_neg, map_one, longRankOnePoints_upper_transvection,
     longRankOnePoints_lower_transvection, shortRankOnePoints_upper_transvection,
-    shortRankOnePoints_lower_transvection]
-  -- Both sides are now the same word in the root elements at the nodes `0` and `3`, up to
-  -- writing the node labels `Fin.castAdd 2 0` and `Fin.natAdd 2 1` as numerals.
-  rfl
+    shortRankOnePoints_lower_transvection, castAdd_two_zero, natAdd_two_one]
 
 /-- The end-node Weyl representative lies in the rank-one subgroup of the Ree group. -/
 theorem fixedEndWeylRepresentative_mem_range_fixedEndRankOne :
