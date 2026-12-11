@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Powerset
-public import Mathlib.Data.Finset.Sym
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Rel.Cover
 import Mathlib.Data.Set.Finite.Powerset
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Data.Finset.Powerset
-import TauCeti.Data.Finset.Sym
 
 /-!
 # Constant-weight packings
@@ -22,9 +20,7 @@ For two equal-sized subsets s and a of a finite ground set, the cardinality of a
 counts the number of replacements turning one into the other. Counting the removed and
 added elements gives the sphere sizes for this distance. A maximal separated family covers
 the ground family by balls and yields the constant-weight Gilbert bound. We also bound
-ball sizes by counting subsets that contain a common part of the centre. In particular we bound
-the number of k-element subsets whose edge set, the set of unordered pairs of distinct elements,
-meets the edge set of a fixed k-element set.
+ball sizes by counting subsets that contain a common part of the centre.
 
 The sphere count and maximal-packing argument follow Giraud, *Introduction to
 High-Dimensional Statistics*, 2nd ed., Lemma 3.7 and §3.6.2.
@@ -79,49 +75,43 @@ theorem card_filter_powersetCard_card_sdiff_le_eq_sum
     and_iff_right_of_imp fun h ↦ h ▸ hj'
   simpa only [heq] using card_filter_powersetCard_card_sdiff_eq_choose_mul_choose hst hs j
 
-/-- Any k-subset at most k - m replacements from s contains an m-subset of s.
-Counting all extensions of those m-subsets gives this upper bound for the ball. -/
-theorem card_filter_powersetCard_card_sdiff_le_mul_choose (hs : s.card = k) (hm : m ≤ k) :
-    ((t.powersetCard k).filter fun a ↦ (a \ s).card ≤ k - m).card ≤
-      k.choose m * (t.card - m).choose (k - m) := by
+/-- A k-subset of t with at least m elements of s contains an m-subset of s ∩ t.
+Counting all extensions of those m-subsets gives this upper bound. -/
+theorem card_filter_powersetCard_le_card_inter_le_mul_choose (t s : Finset α) (k m : ℕ) :
+    ((t.powersetCard k).filter fun a ↦ m ≤ (a ∩ s).card).card ≤
+      (s ∩ t).card.choose m * (t.card - m).choose (k - m) := by
   let extensions := fun u : Finset α ↦ (t.powersetCard k).filter (u ⊆ ·)
-  have hsub : ((t.powersetCard k).filter fun a ↦ (a \ s).card ≤ k - m) ⊆
+  have hsub : ((t.powersetCard k).filter fun a ↦ m ≤ (a ∩ s).card) ⊆
       ((s ∩ t).powersetCard m).biUnion extensions := by
     intro a ha
-    rcases mem_filter.mp ha with ⟨ha, hdist⟩
-    rcases mem_powersetCard.mp ha with ⟨hat, hak⟩
-    have hsum := card_sdiff_add_card_inter a s
-    obtain ⟨u, hu, hum⟩ := exists_subset_card_eq (s := a ∩ s) (n := m) (by omega)
+    rcases mem_filter.mp ha with ⟨ha, hm⟩
+    obtain ⟨u, hu, hum⟩ := exists_subset_card_eq hm
     have hua := hu.trans inter_subset_left
-    have hust := subset_inter (hu.trans inter_subset_right) (hua.trans hat)
+    have hust := subset_inter (hu.trans inter_subset_right) (hua.trans (mem_powersetCard.mp ha).1)
     exact mem_biUnion.mpr ⟨u, mem_powersetCard.mpr ⟨hust, hum⟩, mem_filter.mpr ⟨ha, hua⟩⟩
   refine (card_le_card hsub).trans
     ((card_biUnion_le_card_mul _ _ ((t.card - m).choose (k - m)) fun u hu ↦ ?_).trans ?_)
   · rcases mem_powersetCard.mp hu with ⟨hus, hum⟩
-    rw [card_filter_powersetCard_subset _ _ _ (hus.trans inter_subset_right) (hum ▸ hm), hum]
-  · rw [card_powersetCard, ← hs]
-    exact Nat.mul_le_mul_right _ (Nat.choose_le_choose _ (card_le_card inter_subset_left))
+    obtain hmk | hkm := le_or_gt m k
+    · rw [card_filter_powersetCard_subset _ _ _ (hus.trans inter_subset_right) (hum ▸ hmk), hum]
+    · refine (card_eq_zero.2 (filter_eq_empty_iff.2 fun a ha hua ↦ ?_)).le.trans (Nat.zero_le _)
+      have := card_le_card hua
+      rw [hum, (mem_powersetCard.mp ha).2] at this
+      omega
+  · rw [card_powersetCard]
 
-/-- At most `k.choose 2 * (t.card - 2).choose (k - 2)` of the k-element subsets `a` of `t`
-have an edge set `a.offDiag.image Sym2.mk.uncurry` that meets the edge set of a fixed
-k-element set `s`, since each of them has at least two elements in common with `s`. -/
-theorem card_filter_powersetCard_not_disjoint_image_offDiag_le (hs : s.card = k) :
-    ((t.powersetCard k).filter fun a ↦
-        ¬Disjoint (s.offDiag.image Sym2.mk.uncurry) (a.offDiag.image Sym2.mk.uncurry)).card ≤
-      k.choose 2 * (t.card - 2).choose (k - 2) := by
-  obtain hk | hk := lt_or_ge k 2
-  · refine (card_eq_zero.2 (filter_eq_empty_iff.2 fun a _ hsa ↦ ?_)).le.trans (Nat.zero_le _)
-    have := disjoint_image_offDiag_iff.not.1 hsa
-    have := card_le_card (inter_subset_left : s ∩ a ⊆ s)
+/-- Any k-subset at most k - m replacements from s has at least m elements of s, so the
+bound `card_filter_powersetCard_le_card_inter_le_mul_choose` applies. -/
+theorem card_filter_powersetCard_card_sdiff_le_mul_choose (hs : s.card = k) (hm : m ≤ k) :
+    ((t.powersetCard k).filter fun a ↦ (a \ s).card ≤ k - m).card ≤
+      k.choose m * (t.card - m).choose (k - m) := by
+  refine (card_le_card (monotone_filter_right _ fun a ha hdist ↦ ?_)).trans
+    ((card_filter_powersetCard_le_card_inter_le_mul_choose t s k m).trans ?_)
+  · have := card_sdiff_add_card_inter a s
+    have := (mem_powersetCard.mp ha).2
     omega
-  refine (card_le_card fun a ha ↦ ?_).trans
-    (card_filter_powersetCard_card_sdiff_le_mul_choose hs hk)
-  obtain ⟨ha, hsa⟩ := mem_filter.1 ha
-  have h2 := disjoint_image_offDiag_iff.not.1 hsa
-  rw [inter_comm] at h2
-  have := card_sdiff_add_card_inter a s
-  have := (mem_powersetCard.1 ha).2
-  exact mem_filter.2 ⟨ha, by omega⟩
+  · rw [← hs]
+    exact Nat.mul_le_mul_right _ (Nat.choose_le_choose _ (card_le_card inter_subset_left))
 
 /-- A constant-weight packing covering the whole family of k-subsets with balls of
 radius r in the replacement distance. This remains valid for an empty family. -/
