@@ -13,8 +13,6 @@ import TauCeti.Analysis.PDE.Incompressible.Convective.BesselPotential.Tame
 import TauCeti.Analysis.PDE.Incompressible.EnergyEstimate
 import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
 import TauCeti.Analysis.ODE.ScalarComparison
-import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
-import TauCeti.Analysis.Sobolev.BesselPotential.TameProduct
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
