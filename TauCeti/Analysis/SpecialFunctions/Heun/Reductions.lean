@@ -13,17 +13,23 @@ import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 /-!
 # Quadratic and cubic reductions of the local Heun function to the Gauss function
 
-If a polynomial map `ψ` sends the singular points `0, 1, a` of Heun's equation to `0, 1, ∞` of
-Gauss's hypergeometric equation with the right ramification, then `u ↦ ₂F₁(A, B; γ; ψ(u))` solves
-Heun's equation wherever `ψ(u)` lies in the unit disc, and it is the local Heun function `Hl` near
-`0` when `ψ(0) = 0`. This gives the reductions DLMF 31.7.2–31.7.4 of `Hl` to `₂F₁`.
+Let `ψ` be an entire map satisfying two polynomial identities in `u`, `ψ(u)`, `ψ'(u)`, `ψ''(u)`
+and the parameters (Maier's conditions for pulling back Gauss's equation with parameters
+`A, B; γ` to Heun's equation with parameters `a, q; α, β, γ, δ`), and let `γ ∉ {0, -1, -2, …}`.
+Then `u ↦ ₂F₁(A, B; γ; ψ(u))` solves Heun's equation on every set that avoids `0`, `1`, `a`, the
+zeros of `ψ` and the points with `‖ψ(u)‖ ≥ 1`. Separately, if moreover `a ≠ 0` and `ψ(0) = 0`,
+this solution is analytic at `0` and equals `1` there, so by uniqueness of the local solution it
+agrees with the local Heun function `Hl` on every disc about `0` on which `ψ` takes values in the
+unit disc and vanishes only at `0`. By the identity theorem it then agrees with `Hl` on the
+connected component of `0` in the set where both the series of `Hl` and the Gauss series
+converge. This gives the reductions DLMF 31.7.2–31.7.4 of `Hl` to `₂F₁`.
 
 ## Main results
 
-* `TauCeti.isHeunSolutionOn_ordinaryHypergeometric_comp`: if `ψ` is entire and two polynomial
-  identities relating `ψ`, `ψ'`, `ψ''` to the parameters hold, then `u ↦ ₂F₁(A, B; γ; ψ(u))` solves
-  Heun's equation on every set avoiding `0`, `1`, `a`, the zeros of `ψ` and the points with
-  `‖ψ(u)‖ ≥ 1`.
+* `TauCeti.isHeunSolutionOn_ordinaryHypergeometric_comp`: if `ψ` is entire,
+  `γ ∉ {0, -1, -2, …}`, and two polynomial identities relating `ψ`, `ψ'`, `ψ''` to the parameters
+  hold, then `u ↦ ₂F₁(A, B; γ; ψ(u))` solves Heun's equation on every set avoiding `0`, `1`, `a`,
+  the zeros of `ψ` and the points with `‖ψ(u)‖ ≥ 1`.
 * `TauCeti.heunLocal_eq_ordinaryHypergeometric_comp`: if moreover `a ≠ 0`, `ψ(0) = 0`, `ψ` maps
   the punctured disc `0 < ‖u‖ < r` into the punctured unit disc, and `γ ∉ {0, -1, -2, …}`, then
   `Hl(a, q; α, β, γ, δ; z) = ₂F₁(A, B; γ; ψ(z))` for `‖z‖ < r`.
@@ -38,6 +44,13 @@ Heun's equation wherever `ψ(u)` lies in the unit disc, and it is the local Heun
   `₂F₁(α/3, β/3; (α + β + 1)/3; 1 - (1 - (2 - ω)z)³)`; it holds for both roots `ω = 1/2 ± i√3/2`,
   and `TauCeti.heunLocal_sixthRoot_eq_ordinaryHypergeometric` is DLMF 31.7.4, the root
   `ω = 1/2 + i√3/2`.
+* `TauCeti.heunLocal_eqOn_ordinaryHypergeometric_comp`: a local identity
+  `Hl = ₂F₁(A, B; γ; ψ)` near `0` extends to the connected component of `0` in the set where
+  `‖u‖ < min 1 ‖a‖` and `‖ψ(u)‖ < 1`. Its instances
+  `TauCeti.heunLocal_two_eqOn_ordinaryHypergeometric`,
+  `TauCeti.heunLocal_four_eqOn_ordinaryHypergeometric` and
+  `TauCeti.heunLocal_eqOn_ordinaryHypergeometric_of_sq_sub_add_eq_zero` extend the three
+  reductions to the connected component of `0` in `{u | ‖u‖ < 1, ‖ψ(u)‖ < 1}`.
 
 ## References
 
@@ -50,7 +63,8 @@ The three reductions follow B. Braams, `lean-DLMF` (<https://github.com/bjbraams
 file `DLMF/Heun/Hypergeometric.lean` (`heunLocal_two_eq_hypergeometric`,
 `heunLocal_four_eq_hypergeometric`, `heunLocal_cubic_eq_hypergeometric`): both sides solve Heun's
 equation, by pulling back Gauss's equation along the polynomial map, and are `1` at `0`. Here the
-pullback is done once for all three, and the identities are proved on discs.
+pullback is done once for all three, the identities are proved on discs, and then extended by
+the identity theorem.
 -/
 
 public section
@@ -358,5 +372,75 @@ theorem heunLocal_sixthRoot_eq_ordinaryHypergeometric {α β z : ℂ}
     ring
   rw [hq, hb]
   exact heunLocal_eq_ordinaryHypergeometric_of_sq_sub_add_eq_zero hω hγ hz
+
+/-! ### Extension to the connected component of `0` -/
+
+/-- **Extension of a local reduction by the identity theorem.** If `ψ` is entire and
+`Hl(a, q; α, β, γ, δ; ·)` agrees with `u ↦ ₂F₁(A, B; γ; ψ(u))` near `0`, then they agree on the
+connected component of `0` in the set where `‖u‖ < min 1 ‖a‖` and `‖ψ(u)‖ < 1`, that is, where
+both the Maclaurin series of `Hl` and the Gauss series converge. -/
+theorem heunLocal_eqOn_ordinaryHypergeometric_comp (hψ : Differentiable ℂ ψ)
+    (hloc : heunLocal a q α β γ δ =ᶠ[𝓝 0] fun u ↦ ₂F₁ A B γ (ψ u)) :
+    Set.EqOn (heunLocal a q α β γ δ) (fun u ↦ ₂F₁ A B γ (ψ u))
+      (connectedComponentIn (ball 0 (min 1 ‖a‖) ∩ {u | ‖ψ u‖ < 1}) 0) := by
+  intro z hz
+  set S : Set ℂ := ball 0 (min 1 ‖a‖) ∩ {u | ‖ψ u‖ < 1}
+  have hS : connectedComponentIn S 0 ⊆ S := connectedComponentIn_subset _ _
+  have hG : AnalyticOnNhd ℂ (fun u ↦ ₂F₁ A B γ (ψ u)) (connectedComponentIn S 0) := fun u hu ↦
+    (analyticOnNhd_ordinaryHypergeometric ℂ A B γ _
+      (mem_ball_zero_iff.2 (hS hu).2)).comp (hψ.analyticAt u)
+  exact (analyticOnNhd_heunLocal.mono (hS.trans Set.inter_subset_left)
+    ).eqOn_of_preconnected_of_eventuallyEq hG isPreconnected_connectedComponentIn
+    (mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨z, hz⟩)) hloc hz
+
+/-- **The quadratic reduction on the connected component of `0`.** For `γ ∉ {0, -1, -2, …}`,
+`Hl(2, αβ; α, β, γ, α + β - 2γ + 1; z) = ₂F₁(α/2, β/2; γ; 1 - (1 - z)²)` for every `z` in the
+connected component of `0` in `{z | ‖z‖ < 1, ‖1 - (1 - z)²‖ < 1}`. -/
+theorem heunLocal_two_eqOn_ordinaryHypergeometric {α β γ : ℂ} (hγ : ∀ n : ℕ, γ ≠ -n) :
+    Set.EqOn (heunLocal 2 (α * β) α β γ (α + β - 2 * γ + 1))
+      (fun z ↦ ordinaryHypergeometric (α / 2) (β / 2) γ (1 - (1 - z) ^ 2))
+      (connectedComponentIn (ball 0 1 ∩ {z | ‖1 - (1 - z) ^ 2‖ < 1}) 0) := by
+  have h := heunLocal_eqOn_ordinaryHypergeometric_comp (a := 2) (q := α * β) (α := α) (β := β)
+    (γ := γ) (δ := α + β - 2 * γ + 1) (A := α / 2) (B := β / 2) (ψ := fun z ↦ 1 - (1 - z) ^ 2)
+    (by fun_prop) (eventually_of_mem (ball_mem_nhds 0 (by norm_num [Real.lt_sqrt])) fun z hz ↦
+      heunLocal_two_eq_ordinaryHypergeometric hγ (mem_ball_zero_iff.1 hz))
+  rwa [min_eq_left (by norm_num : (1 : ℝ) ≤ ‖(2 : ℂ)‖)] at h
+
+/-- **The cubic reduction on the connected component of `0`.**
+`Hl(4, αβ; α, β, 1/2, 2(α + β)/3; z) = ₂F₁(α/3, β/3; 1/2; 1 - (1 - z)²(1 - z/4))` for every `z`
+in the connected component of `0` in `{z | ‖z‖ < 1, ‖1 - (1 - z)²(1 - z/4)‖ < 1}`. -/
+theorem heunLocal_four_eqOn_ordinaryHypergeometric {α β : ℂ} :
+    Set.EqOn (heunLocal 4 (α * β) α β (1 / 2) (2 * (α + β) / 3))
+      (fun z ↦ ordinaryHypergeometric (α / 3) (β / 3) (1 / 2) (1 - (1 - z) ^ 2 * (1 - z / 4)))
+      (connectedComponentIn (ball 0 1 ∩ {z | ‖1 - (1 - z) ^ 2 * (1 - z / 4)‖ < 1}) 0) := by
+  have h := heunLocal_eqOn_ordinaryHypergeometric_comp (a := 4) (q := α * β) (α := α) (β := β)
+    (γ := 1 / 2) (δ := 2 * (α + β) / 3) (A := α / 3) (B := β / 3)
+    (ψ := fun z ↦ 1 - (1 - z) ^ 2 * (1 - z / 4)) (by fun_prop)
+    (eventually_of_mem (ball_mem_nhds 0 (by norm_num)) fun z hz ↦
+      heunLocal_four_eq_ordinaryHypergeometric (mem_ball_zero_iff.1 hz))
+  rwa [min_eq_left (by norm_num : (1 : ℝ) ≤ ‖(4 : ℂ)‖)] at h
+
+/-- **The cubic reduction at a primitive sixth root of unity on the connected component of `0`.**
+Let `ω² - ω + 1 = 0` and `(α + β + 1)/3 ∉ {0, -1, -2, …}`. Then
+`Hl(ω, αβ(1 + ω)/3; α, β, (α + β + 1)/3, (α + β + 1)/3; z)` equals
+`₂F₁(α/3, β/3; (α + β + 1)/3; 1 - (1 - (2 - ω)z)³)` for every `z` in the connected component of
+`0` in `{z | ‖z‖ < 1, ‖1 - (1 - (2 - ω)z)³‖ < 1}`. For `ω = 1/2 + i√3/2` this extends
+DLMF 31.7.4. -/
+theorem heunLocal_eqOn_ordinaryHypergeometric_of_sq_sub_add_eq_zero {ω α β : ℂ}
+    (hω : ω ^ 2 - ω + 1 = 0) (hγ : ∀ n : ℕ, (α + β + 1) / 3 ≠ -n) :
+    Set.EqOn (heunLocal ω (α * β * (1 + ω) / 3) α β ((α + β + 1) / 3) ((α + β + 1) / 3))
+      (fun z ↦ ordinaryHypergeometric (α / 3) (β / 3) ((α + β + 1) / 3)
+        (1 - (1 - (2 - ω) * z) ^ 3))
+      (connectedComponentIn (ball 0 1 ∩ {z | ‖1 - (1 - (2 - ω) * z) ^ 3‖ < 1}) 0) := by
+  have hω1 : ‖ω‖ = 1 := by
+    have h3 : ‖ω‖ ^ 3 = 1 := by
+      rw [← norm_pow, show ω ^ 3 = -1 by linear_combination (ω + 1) * hω, norm_neg, norm_one]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg ω) three_ne_zero).1 h3
+  have h := heunLocal_eqOn_ordinaryHypergeometric_comp (a := ω) (q := α * β * (1 + ω) / 3)
+    (α := α) (β := β) (γ := (α + β + 1) / 3) (δ := (α + β + 1) / 3) (A := α / 3) (B := β / 3)
+    (ψ := fun z ↦ 1 - (1 - (2 - ω) * z) ^ 3) (by fun_prop)
+    (eventually_of_mem (ball_mem_nhds 0 (by norm_num)) fun z hz ↦
+      heunLocal_eq_ordinaryHypergeometric_of_sq_sub_add_eq_zero hω hγ (mem_ball_zero_iff.1 hz))
+  rwa [min_eq_left hω1.ge] at h
 
 end TauCeti
