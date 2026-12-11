@@ -47,6 +47,15 @@ of an infinite group is `0`.
 * `TauCeti.Sporadic.le_natCard_group_Fi22`: the presented group, when finite, has at least
   `64561751654400` elements.
 
+## Implementation notes
+
+This file is adapted from `TauCeti/GroupTheory/SpecificGroups/Sporadic/Suzuki/Transversal.lean`
+(module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Transversal`), which proves the same
+bounds for the permutation model `TauCeti.Sporadic.Suz` of the Suzuki group. The layout of the
+file, the encoding of a word by the octal digits of a natural number, the packing of the words of
+a level into the fields of one natural number, and the proofs of the two bounds are taken from
+that file; the generators, the points and the words are those of the model of `Fi₂₂`.
+
 ## References
 
 * R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
