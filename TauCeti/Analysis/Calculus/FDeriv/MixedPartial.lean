@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FormalMultilinearSeries
 public import Mathlib.Analysis.Convex.Basic
 
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
@@ -35,6 +38,12 @@ differentiability of `u` is needed.
 * `TauCeti.hasDerivWithinAt_spatialDeriv_of_continuousWithinAt`: if `D_y ∂ₜ u` is jointly
   continuous at `(x, t)`, then the spatial derivative `D_y u (x, ·)` has time derivative
   `D_y ∂ₜ u (x, t)` within `s` at `t`.
+
+For a jointly `C²` family indexed by time first, `u : ℝ → E → F`, the symmetry of the second
+derivative gives the corresponding two-sided statement directly.
+
+* `TauCeti.hasDerivAt_fderiv_apply_of_contDiffAt_uncurry`: if `(s, y) ↦ u s y` is `C²` at
+  `(t, x)`, then `s ↦ D_y u (s, x) v` has derivative `D_y ∂ₜ u (t, x) v` at `t`.
 
 Iterating these one-step statements shows that all orders of a family of mixed derivatives agree.
 Index the candidate mixed derivatives by a family `Q r y t`, where `Q r y t n` stands for the
@@ -261,5 +270,53 @@ theorem hasDerivWithinAt_mixedDeriv_of_isLowerSet (hI : IsLowerSet I) (hs : Conv
       exact hx (r + 1) n hrn p.2 hp.2 p.1
 
 end Iterated
+
+/-! ### Jointly `C²` functions -/
+
+section Smooth
+
+/-- **Mixed partial derivatives of a jointly `C²` function commute.** If `u : ℝ → E → F` is
+jointly `C²` at `(t, x)`, then the spatial derivative `s ↦ D_y u (s, x) v` has time derivative
+`D_y (∂ₜ u) (t, x) v` at `t`. -/
+theorem hasDerivAt_fderiv_apply_of_contDiffAt_uncurry {u : ℝ → E → F} {t : ℝ} {x : E}
+    {n : WithTop ℕ∞} (hu : ContDiffAt ℝ n (Function.uncurry u) (t, x)) (hn : 2 ≤ n) (v : E) :
+    HasDerivAt (fun s ↦ fderiv ℝ (u s) x v)
+      (fderiv ℝ (fun y ↦ deriv (fun s ↦ u s y) t) x v) t := by
+  set f := Function.uncurry u
+  have h2 : ContDiffAt ℝ 2 f (t, x) := hu.of_le hn
+  have hdiff : ∀ᶠ p in 𝓝 (t, x), DifferentiableAt ℝ f p :=
+    (h2.eventually (by simp)).mono fun p hp ↦ hp.differentiableAt (by simp)
+  have hdd : DifferentiableAt ℝ (fderiv ℝ f) (t, x) :=
+    (h2.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
+  -- Both iterated partial derivatives are values of the second derivative of `f`.
+  have hsp : ∀ᶠ s in 𝓝 t, fderiv ℝ (u s) x v = fderiv ℝ f (s, x) (0, v) := by
+    filter_upwards [(continuous_id.prodMk continuous_const).continuousAt.eventually hdiff]
+      with s hs
+    replace hs : DifferentiableAt ℝ f (s, x) := hs
+    have h : HasFDerivAt (u s) ((fderiv ℝ f (s, x)).comp (ContinuousLinearMap.inr ℝ ℝ E)) x :=
+      hs.hasFDerivAt.comp x (hasFDerivAt_prodMk_right (𝕜 := ℝ) s x)
+    rw [h.fderiv]
+    rfl
+  have htm : ∀ᶠ y in 𝓝 x, deriv (fun s ↦ u s y) t = fderiv ℝ f (t, y) (1, 0) := by
+    filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.eventually hdiff]
+      with y hy
+    replace hy : DifferentiableAt ℝ f (t, y) := hy
+    exact (hy.hasFDerivAt.comp t (hasFDerivAt_prodMk_left (𝕜 := ℝ) t y)).hasDerivAt.deriv
+  have hA : HasDerivAt (fun s ↦ fderiv ℝ f (s, x) (0, v))
+      (fderiv ℝ (fderiv ℝ f) (t, x) (1, 0) (0, v)) t := by
+    have h := ((ContinuousLinearMap.apply ℝ F ((0 : ℝ), v)).hasFDerivAt.comp (t, x)
+      hdd.hasFDerivAt).comp t (hasFDerivAt_prodMk_left (𝕜 := ℝ) t x)
+    exact h.hasDerivAt
+  have hB : HasFDerivAt (fun y ↦ fderiv ℝ f (t, y) (1, 0))
+      (((ContinuousLinearMap.apply ℝ F ((1 : ℝ), (0 : E))).comp
+        (fderiv ℝ (fderiv ℝ f) (t, x))).comp (ContinuousLinearMap.inr ℝ ℝ E)) x :=
+    ((ContinuousLinearMap.apply ℝ F ((1 : ℝ), (0 : E))).hasFDerivAt.comp (t, x)
+      hdd.hasFDerivAt).comp x (hasFDerivAt_prodMk_right (𝕜 := ℝ) t x)
+  rw [(hB.congr_of_eventuallyEq htm).fderiv]
+  have hsymm := h2.isSymmSndFDerivAt (by simp [minSmoothness_of_isRCLikeNormedField])
+    ((1 : ℝ), (0 : E)) ((0 : ℝ), v)
+  simpa [hsymm] using hA.congr_of_eventuallyEq hsp
+
+end Smooth
 
 end TauCeti
