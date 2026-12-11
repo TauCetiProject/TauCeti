@@ -6,14 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Continuous
+public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
 
 /-!
-# Continuity of monotone convex functions on a half-line
+# Continuity of convex functions
 
 A function `Φ : ℝ → ℝ` that is convex and monotone on `[a, ∞)` is continuous there, including at
 the endpoint `a` (`ConvexOn.continuousOn_Ici_of_monotoneOn`). Convexity alone gives continuity on
 `(a, ∞)`; monotonicity squeezes `Φ` at `a` between `Φ a` and the chord from `a` to `a + 1`.
+
+For an `EReal`-valued function with convex real epigraph on a finite-dimensional real normed
+space, `TauCeti.continuousWithinAt_affineSpan_of_mem_intrinsicInterior` gives continuity on the
+relative interior of its effective domain, relative to the affine span of that domain. Its proof
+is adapted from B. Braams, `lean-CKMA`, `CKMA/Analysis/Convex/Duality/SumIntrinsic.lean`.
 -/
 
 public section
@@ -48,3 +55,40 @@ theorem continuousOn_Ici_of_monotoneOn {a : ℝ} {Φ : ℝ → ℝ} (hΦ : Conve
     linarith
 
 end ConvexOn
+
+namespace TauCeti
+
+section Continuity
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → EReal}
+
+/-- **Continuity on the relative interior.** A function `f : E → EReal` with convex real epigraph
+on a finite-dimensional real normed space is continuous, relative to the affine span of its
+effective domain, at every point of the relative interior of that domain. If `f` takes the value
+`⊥` somewhere, then it is `⊥` on the whole relative interior. -/
+theorem continuousWithinAt_affineSpan_of_mem_intrinsicInterior
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x : E}
+    (hx : x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}) :
+    ContinuousWithinAt f (affineSpan ℝ {x | f x ≠ ⊤}) x := by
+  set D := {x | f x ≠ ⊤}
+  have hnhds := intrinsicInterior_mem_nhdsWithin_affineSpan hx
+  refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hnhds
+  by_cases hbot : ∀ y, f y ≠ ⊥
+  · -- On the relative interior `f` is the real convex function `(f ·).toReal`, continuous there.
+    exact (continuous_coe_real_ereal.continuousAt.comp_continuousWithinAt
+      ((convexOn_toReal hf hbot).continuousOn_intrinsicInterior x hx)).congr
+      (fun y hy ↦ (EReal.coe_toReal (intrinsicInterior_subset hy) (hbot y)).symm)
+      (EReal.coe_toReal (intrinsicInterior_subset hx) (hbot x)).symm
+  -- Otherwise `f z = ⊥` for some `z`, and every point of the relative interior lies inside a
+  -- segment of the domain starting at `z`, so `f` is `⊥` on the relative interior.
+  obtain ⟨z, hz⟩ := not_forall_not.1 hbot
+  have hri (y : E) (hy : y ∈ intrinsicInterior ℝ D) : f y = ⊥ := by
+    obtain ⟨w, hw, a, b, ha, hb, hab, rfl⟩ :=
+      exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy (y := z) (by simp [D, hz])
+    exact hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hz hw ha hb.le hab
+  exact continuousWithinAt_const.congr hri (hri x hx)
+
+end Continuity
+
+end TauCeti

@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Convex.Intrinsic
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
-import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.LocallyConvex.HahnBanach
+import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.EpigraphOperations
-import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Convex.NormalCone
-import TauCeti.Analysis.Convex.Subdifferential.Sum
+import TauCeti.Analysis.Convex.Subdifferential.Sum.Basic
+import TauCeti.Analysis.Normed.Module.Annihilator
 
 /-!
 # The subdifferential sum rule under the relative-interior qualification
@@ -42,11 +42,6 @@ subgradients of `f` and `g`.
 
 ## Main results
 
-* `TauCeti.continuousWithinAt_affineSpan_of_mem_intrinsicInterior`: a convex function is
-  continuous, relative to the affine span of its domain, at every point of the relative interior
-  of its domain.
-* `Submodule.exists_add_eq_of_forall_mem_inf`: in finite dimension, a continuous linear functional
-  vanishing on `V ⊓ W` is the sum of functionals vanishing on `V` and on `W`.
 * `TauCeti.subdifferential_topDualPairing_add_of_intrinsicInterior`: the sum rule for the
   evaluation pairing.
 * `TauCeti.subdifferential_add_of_intrinsicInterior`: the sum rule for the inner product.
@@ -67,73 +62,7 @@ public section
 open Set Filter Topology
 open scoped Pointwise
 
-section Annihilator
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-
-/-- In finite dimension, a continuous linear functional `β` vanishing on `V ⊓ W` is the sum
-`ν + μ` of a continuous linear functional `ν` vanishing on `V` and one `μ` vanishing on `W`: the
-annihilator of an intersection is the sum of the annihilators. -/
-theorem Submodule.exists_add_eq_of_forall_mem_inf {V W : Submodule 𝕜 E} {β : StrongDual 𝕜 E}
-    (hβ : ∀ a ∈ V ⊓ W, β a = 0) :
-    ∃ ν μ : StrongDual 𝕜 E, (∀ a ∈ V, ν a = 0) ∧ (∀ a ∈ W, μ a = 0) ∧ ν + μ = β := by
-  have hmem : (β : E →ₗ[𝕜] 𝕜) ∈ (V ⊓ W).dualAnnihilator := (mem_dualAnnihilator _).2 hβ
-  rw [Subspace.dualAnnihilator_inf_eq, mem_sup] at hmem
-  obtain ⟨ν, hν, μ, hμ, hsum⟩ := hmem
-  refine ⟨LinearMap.toContinuousLinearMap ν, LinearMap.toContinuousLinearMap μ,
-    (mem_dualAnnihilator _).1 hν, (mem_dualAnnihilator _).1 hμ, ?_⟩
-  ext a
-  simpa using LinearMap.congr_fun hsum a
-
-end Annihilator
-
 namespace TauCeti
-
-section Continuity
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {f : E → EReal}
-
-/-- **Continuity on the relative interior.** A function `f : E → EReal` with convex real epigraph
-on a finite-dimensional real normed space is continuous, relative to the affine span of its
-effective domain, at every point of the relative interior of that domain. If `f` takes the value
-`⊥` somewhere, then it is `⊥` on the whole relative interior. -/
-theorem continuousWithinAt_affineSpan_of_mem_intrinsicInterior
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x : E}
-    (hx : x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}) :
-    ContinuousWithinAt f (affineSpan ℝ {x | f x ≠ ⊤}) x := by
-  set D := {x | f x ≠ ⊤}
-  -- The relative interior is a neighbourhood of `x` within the affine span.
-  have hnhds : intrinsicInterior ℝ D ∈ 𝓝[affineSpan ℝ D] x := by
-    obtain ⟨t, ht, hteq⟩ :=
-      isOpen_induced_iff.1 (isOpen_preimage_val_intrinsicInterior (𝕜 := ℝ) (s := D))
-    refine mem_nhdsWithin.2 ⟨t, ht, ?_, fun y ⟨hyt, hyA⟩ ↦ ?_⟩
-    · have h : (⟨x, intrinsicInterior_subset_affineSpan hx⟩ : affineSpan ℝ D) ∈ (↑) ⁻¹' t := by
-        rw [hteq]
-        exact hx
-      exact h
-    · have h : (⟨y, hyA⟩ : affineSpan ℝ D) ∈ (↑) ⁻¹' intrinsicInterior ℝ D := by
-        rw [← hteq]
-        exact hyt
-      exact h
-  refine ContinuousWithinAt.mono_of_mem_nhdsWithin ?_ hnhds
-  by_cases hbot : ∀ y, f y ≠ ⊥
-  · -- On the relative interior `f` is the real convex function `(f ·).toReal`, continuous there.
-    exact (continuous_coe_real_ereal.continuousAt.comp_continuousWithinAt
-      ((convexOn_toReal hf hbot).continuousOn_intrinsicInterior x hx)).congr
-      (fun y hy ↦ (EReal.coe_toReal (intrinsicInterior_subset hy) (hbot y)).symm)
-      (EReal.coe_toReal (intrinsicInterior_subset hx) (hbot x)).symm
-  -- Otherwise `f z = ⊥` for some `z`, and every point of the relative interior lies inside a
-  -- segment of the domain starting at `z`, so `f` is `⊥` on the relative interior.
-  obtain ⟨z, hz⟩ := not_forall_not.1 hbot
-  have hri (y : E) (hy : y ∈ intrinsicInterior ℝ D) : f y = ⊥ := by
-    obtain ⟨w, hw, a, b, ha, hb, hab, rfl⟩ :=
-      exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy (y := z) (by simp [D, hz])
-    exact hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hz hw ha hb.le hab
-  exact continuousWithinAt_const.congr hri (hri x hx)
-
-end Continuity
 
 section Normed
 
@@ -180,27 +109,19 @@ private lemma add_eq_constraintIndicator_add {f g F G : E → EReal} {x : E} {V 
   · rw [not_imp_comm.1 (hV y) hyf, EReal.top_add_of_ne_bot (hbg y)]
   · rw [not_imp_comm.1 (hW y) hyg, EReal.add_top_of_ne_bot (hbf y)]
 
-variable [FiniteDimensional ℝ E]
-
-/-- The localization `y ↦ f (x + p (y - x))` of a convex function `f` at a point `x` of its
-domain, for a continuous linear projection `p` onto the direction `V` of the affine span of the
-domain, around a point `x₀` of the relative interior of the domain: `f` is `⊤` off `x + V`; the
-localization is convex, continuous and finite at `x₀`, and agrees with `f` on `x + V`; and its
-subgradients at `x`, corrected by functionals vanishing on `V`, are subgradients of `f`. -/
-private lemma localization {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x x₀ : E}
-    (hx : f x ≠ ⊤) (hx₀ : x₀ ∈ intrinsicInterior ℝ {y | f y ≠ ⊤})
+/-- The affine retraction along `p` fixes the affine span of the domain. -/
+private lemma localization_eq {f : E → EReal} {x y : E}
     (p : E →L[ℝ] (affineSpan ℝ {y | f y ≠ ⊤}).direction)
-    (hp : ∀ v : (affineSpan ℝ {y | f y ≠ ⊤}).direction, p v = v) :
-    (∀ y, f y ≠ ⊤ → y - x ∈ (affineSpan ℝ {y | f y ≠ ⊤}).direction) ∧
-      Convex ℝ {q : E × ℝ | f (x + p (q.1 - x)) ≤ q.2} ∧
-      ContinuousAt (fun y ↦ f (x + p (y - x))) x₀ ∧ f (x + p (x₀ - x)) ≠ ⊤ ∧
-      (∀ y, y - x ∈ (affineSpan ℝ {y | f y ≠ ⊤}).direction → f (x + p (y - x)) = f y) ∧
-      ∀ α ∈ subdifferential (topDualPairing ℝ E).flip (fun y ↦ f (x + p (y - x))) x,
-        ∀ ν : StrongDual ℝ E, (∀ v ∈ (affineSpan ℝ {y | f y ≠ ⊤}).direction, ν v = 0) →
-        α + ν ∈ subdifferential (topDualPairing ℝ E).flip f x := by
-  have hDV (y : E) (hy : f y ≠ ⊤) : y - x ∈ (affineSpan ℝ {y | f y ≠ ⊤}).direction :=
-    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ hy) (subset_affineSpan ℝ _ hx)
-  -- The affine retraction `A y = x + p (y - x)` of `E` onto `x + V`.
+    (hp : ∀ v : (affineSpan ℝ {y | f y ≠ ⊤}).direction, p v = v)
+    (hy : y - x ∈ (affineSpan ℝ {y | f y ≠ ⊤}).direction) :
+    x + (p (y - x) : E) = y := by
+  rw [hp ⟨y - x, hy⟩, add_sub_cancel]
+
+/-- Precomposition by the affine retraction preserves convexity of the real epigraph. -/
+private lemma convex_epigraph_localization {f : E → EReal}
+    (hf : Convex ℝ {q : E × ℝ | f q.1 ≤ q.2}) (x : E)
+    (p : E →L[ℝ] (affineSpan ℝ {y | f y ≠ ⊤}).direction) :
+    Convex ℝ {q : E × ℝ | f (x + p (q.1 - x)) ≤ q.2} := by
   let A : E →ᵃ[ℝ] E :=
     { toFun := fun y ↦ x + p (y - x)
       linear := (affineSpan ℝ {y | f y ≠ ⊤}).direction.subtypeL.comp p
@@ -209,22 +130,85 @@ private lemma localization {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f 
           ContinuousLinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtypeL,
           Submodule.coe_subtype, Submodule.coe_add]
         abel }
-  -- The localization is `f ∘ A`, by definition of `A`.
-  have hAy (y : E) : x + p (y - x) = A y := rfl
-  have hFA : (fun y ↦ f (x + p (y - x))) = f ∘ A := rfl
-  have hA (y : E) (hy : y - x ∈ (affineSpan ℝ {y | f y ≠ ⊤}).direction) : A y = y := by
-    rw [AffineMap.coe_mk, hp ⟨y - x, hy⟩, add_sub_cancel]
-  have hAx₀ : A x₀ = x₀ := hA x₀ (hDV x₀ (intrinsicInterior_subset hx₀))
-  have hmem (y : E) : A y ∈ affineSpan ℝ {y | f y ≠ ⊤} := by
-    rw [AffineMap.coe_mk, add_comm, ← vadd_eq_add]
+  exact hf.affine_preimage (A.prodMap (AffineMap.id ℝ ℝ))
+
+variable [FiniteDimensional ℝ E]
+
+/-- The localization is continuous at a relative-interior point of the domain. -/
+private lemma continuousAt_localization {f : E → EReal}
+    (hf : Convex ℝ {q : E × ℝ | f q.1 ≤ q.2}) {x x₀ : E} (hx : f x ≠ ⊤)
+    (hx₀ : x₀ ∈ intrinsicInterior ℝ {y | f y ≠ ⊤})
+    (p : E →L[ℝ] (affineSpan ℝ {y | f y ≠ ⊤}).direction)
+    (hp : ∀ v : (affineSpan ℝ {y | f y ≠ ⊤}).direction, p v = v) :
+    ContinuousAt (fun y ↦ f (x + p (y - x))) x₀ := by
+  have hfix : x + (p (x₀ - x) : E) = x₀ := localization_eq p hp
+    (AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ (intrinsicInterior_subset hx₀))
+      (subset_affineSpan ℝ _ hx))
+  have hmem (y : E) : x + (p (y - x) : E) ∈ affineSpan ℝ {y | f y ≠ ⊤} := by
+    rw [add_comm, ← vadd_eq_add]
     exact AffineSubspace.vadd_mem_of_mem_direction (p (y - x)).property (subset_affineSpan ℝ _ hx)
-  rw [hFA]
-  refine ⟨hDV, hf.affine_preimage (A.prodMap (AffineMap.id ℝ ℝ)), ?_,
-    by rw [hAy, hAx₀]; exact intrinsicInterior_subset hx₀, fun y hy ↦ by rw [hAy, hA y hy],
-    fun α hα ν hν ↦ add_mem_subdifferential_of_comp hDV hA hα hν⟩
   exact (continuousWithinAt_univ _ _).1 <|
     (continuousWithinAt_affineSpan_of_mem_intrinsicInterior hf hx₀).comp_of_eq
-      A.continuous_of_finiteDimensional.continuousWithinAt (fun y _ ↦ hmem y) hAx₀
+      (by fun_prop) (fun y _ ↦ hmem y) hfix
+
+/-- The nontrivial inclusion when both summands are proper and finite at the base point. -/
+private lemma mem_add_subdifferential_of_intrinsicInterior {f g : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2})
+    (hbf : ∀ y, f y ≠ ⊥) (hbg : ∀ y, g y ≠ ⊥) {x : E} (hfx : f x ≠ ⊤) (hgx : g x ≠ ⊤)
+    (hri : (intrinsicInterior ℝ {x | f x ≠ ⊤} ∩ intrinsicInterior ℝ {x | g x ≠ ⊤}).Nonempty)
+    {ξ : StrongDual ℝ E} (hξ : ξ ∈ subdifferential (topDualPairing ℝ E).flip (f + g) x) :
+    ξ ∈ subdifferential (topDualPairing ℝ E).flip f x +
+      subdifferential (topDualPairing ℝ E).flip g x := by
+  obtain ⟨x₀, hx₀f, hx₀g⟩ := hri
+  set Vf := (affineSpan ℝ {y | f y ≠ ⊤}).direction
+  set Vg := (affineSpan ℝ {y | g y ≠ ⊤}).direction
+  obtain ⟨pf, hpf⟩ := Submodule.ClosedComplemented.of_finiteDimensional Vf
+  obtain ⟨pg, hpg⟩ := Submodule.ClosedComplemented.of_finiteDimensional Vg
+  have hVf (y : E) (hy : f y ≠ ⊤) : y - x ∈ Vf :=
+    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ hy) (subset_affineSpan ℝ _ hfx)
+  have hVg (y : E) (hy : g y ≠ ⊤) : y - x ∈ Vg :=
+    AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ hy) (subset_affineSpan ℝ _ hgx)
+  have hFeq (y : E) (hy : y - x ∈ Vf) := congrArg f (localization_eq pf hpf hy)
+  have hGeq (y : E) (hy : y - x ∈ Vg) := congrArg g (localization_eq pg hpg hy)
+  have hFc := convex_epigraph_localization hf x pf
+  have hGc := convex_epigraph_localization hg x pg
+  have hFcont := continuousAt_localization hf hfx hx₀f pf hpf
+  have hGcont := continuousAt_localization hg hgx hx₀g pg hpg
+  have hFx₀ : f (x + pf (x₀ - x)) ≠ ⊤ := by
+    rw [hFeq x₀ (hVf x₀ (intrinsicInterior_subset hx₀f))]; exact intrinsicInterior_subset hx₀f
+  have hGx₀ : g (x + pg (x₀ - x)) ≠ ⊤ := by
+    rw [hGeq x₀ (hVg x₀ (intrinsicInterior_subset hx₀g))]; exact intrinsicInterior_subset hx₀g
+  set F := fun y ↦ f (x + pf (y - x))
+  set G := fun y ↦ g (x + pg (y - x))
+  -- `f + g` is `F + G` plus the indicator of `C = x + (V_f ⊓ V_g)`.
+  set C := {y | y - x ∈ Vf ⊓ Vg}
+  have hC : Convex ℝ C :=
+    (Vf ⊓ Vg).convex.affine_preimage (AffineEquiv.vaddConst ℝ x).symm.toAffineMap
+  have hx₀C : x₀ ∈ C :=
+    ⟨hVf x₀ (intrinsicInterior_subset hx₀f), hVg x₀ (intrinsicInterior_subset hx₀g)⟩
+  have hxC : x ∈ C := by simp [C]
+  -- Two applications of the continuity rule.
+  have hFGcont : ContinuousAt (F + G) x₀ :=
+    (EReal.continuousAt_add (Or.inl hFx₀) (Or.inr hGx₀)).comp (hFcont.prodMk hGcont)
+  rw [add_eq_constraintIndicator_add (fun y ↦ hbf _) (fun y ↦ hbg _) hVf hVg hFeq hGeq,
+    subdifferential_add_of_continuousAt (convex_epigraph_constraintIndicator hC)
+    (convex_epigraph_add (f := F) (g := G) hFc hGc (fun y ↦ hbg _))
+    (by simp [hx₀C]) (EReal.add_ne_top hFx₀ hGx₀) hFGcont,
+    subdifferential_constraintIndicator hxC] at hξ
+  obtain ⟨β, hβ, α, hα, rfl⟩ := hξ
+  rw [subdifferential_add_of_continuousAt (f := F) (g := G) hFc hGc hFx₀ hGx₀ hGcont] at hα
+  obtain ⟨α₁, hα₁, α₂, hα₂, rfl⟩ := hα
+  -- The normal functional `β` vanishes on `V_f ⊓ V_g`, so it splits along `V_f` and `V_g`.
+  have hβW (v : E) (hv : v ∈ Vf ⊓ Vg) : β v = 0 := by
+    have h₁ := (mem_normalCone_iff.1 hβ) (x + v) (by simpa [C] using hv)
+    have h₂ := (mem_normalCone_iff.1 hβ) (x + -v) (by simpa [C] using neg_mem hv)
+    simp only [add_sub_cancel_left, map_neg, neg_nonpos] at h₁ h₂
+    linarith
+  obtain ⟨νf, νg, hνf, hνg, rfl⟩ := Vf.exists_add_eq_of_forall_mem_inf hβW
+  exact ⟨α₁ + νf,
+    add_mem_subdifferential_of_comp hVf (fun y hy ↦ localization_eq pf hpf hy) hα₁ hνf, α₂ + νg,
+    add_mem_subdifferential_of_comp hVg (fun y hy ↦ localization_eq pg hpg hy) hα₂ hνg,
+    (add_add_add_comm _ _ _ _).trans (add_comm _ _)⟩
 
 /-- **The sum rule under the relative-interior qualification**, for the evaluation pairing. Let
 `f g : E → EReal` have convex real epigraphs on a finite-dimensional real normed space. If the
@@ -246,43 +230,7 @@ theorem subdifferential_topDualPairing_add_of_intrinsicInterior {f g : E → ERe
   have hsum := ne_top_of_mem_subdifferential B hξ
   have hfx : f x ≠ ⊤ := fun h ↦ hsum (by rw [Pi.add_apply, h, EReal.top_add_of_ne_bot (hbg x)])
   have hgx : g x ≠ ⊤ := fun h ↦ hsum (by rw [Pi.add_apply, h, EReal.add_top_of_ne_bot (hbf x)])
-  obtain ⟨x₀, hx₀f, hx₀g⟩ := hri
-  set Vf := (affineSpan ℝ {y | f y ≠ ⊤}).direction
-  set Vg := (affineSpan ℝ {y | g y ≠ ⊤}).direction
-  obtain ⟨pf, hpf⟩ := Submodule.ClosedComplemented.of_finiteDimensional Vf
-  obtain ⟨pg, hpg⟩ := Submodule.ClosedComplemented.of_finiteDimensional Vg
-  obtain ⟨hVf, hFc, hFcont, hFx₀, hFeq, hFsub⟩ := localization hf hfx hx₀f pf hpf
-  obtain ⟨hVg, hGc, hGcont, hGx₀, hGeq, hGsub⟩ := localization hg hgx hx₀g pg hpg
-  set F := fun y ↦ f (x + pf (y - x))
-  set G := fun y ↦ g (x + pg (y - x))
-  have hFb (y : E) : F y ≠ ⊥ := hbf _
-  have hGb (y : E) : G y ≠ ⊥ := hbg _
-  -- `f + g` is `F + G` plus the indicator of `C = x + (V_f ⊓ V_g)`.
-  set C := {y | y - x ∈ Vf ⊓ Vg}
-  have hC : Convex ℝ C :=
-    (Vf ⊓ Vg).convex.affine_preimage (AffineEquiv.vaddConst ℝ x).symm.toAffineMap
-  have hx₀C : x₀ ∈ C :=
-    ⟨hVf x₀ (intrinsicInterior_subset hx₀f), hVg x₀ (intrinsicInterior_subset hx₀g)⟩
-  have hxC : x ∈ C := by simp [C]
-  -- Two applications of the continuity rule.
-  have hFGcont : ContinuousAt (F + G) x₀ :=
-    (EReal.continuousAt_add (Or.inl hFx₀) (Or.inr hGx₀)).comp (hFcont.prodMk hGcont)
-  rw [add_eq_constraintIndicator_add hFb hGb hVf hVg hFeq hGeq,
-    subdifferential_add_of_continuousAt (convex_epigraph_constraintIndicator hC)
-    (convex_epigraph_add hFc hGc hGb) (by simp [hx₀C]) (EReal.add_ne_top hFx₀ hGx₀) hFGcont,
-    subdifferential_constraintIndicator hxC] at hξ
-  obtain ⟨β, hβ, α, hα, rfl⟩ := hξ
-  rw [subdifferential_add_of_continuousAt (f := F) (g := G) hFc hGc hFx₀ hGx₀ hGcont] at hα
-  obtain ⟨α₁, hα₁, α₂, hα₂, rfl⟩ := hα
-  -- The normal functional `β` vanishes on `V_f ⊓ V_g`, so it splits along `V_f` and `V_g`.
-  have hβW (v : E) (hv : v ∈ Vf ⊓ Vg) : β v = 0 := by
-    have h₁ := (mem_normalCone_iff.1 hβ) (x + v) (by simpa [C] using hv)
-    have h₂ := (mem_normalCone_iff.1 hβ) (x + -v) (by simpa [C] using neg_mem hv)
-    simp only [add_sub_cancel_left, map_neg, neg_nonpos] at h₁ h₂
-    linarith
-  obtain ⟨νf, νg, hνf, hνg, rfl⟩ := Submodule.exists_add_eq_of_forall_mem_inf hβW
-  exact ⟨α₁ + νf, hFsub α₁ hα₁ νf hνf, α₂ + νg, hGsub α₂ hα₂ νg hνg,
-    (add_add_add_comm _ _ _ _).trans (add_comm _ _)⟩
+  exact mem_add_subdifferential_of_intrinsicInterior hf hg hbf hbg hfx hgx hri hξ
 
 end Normed
 
