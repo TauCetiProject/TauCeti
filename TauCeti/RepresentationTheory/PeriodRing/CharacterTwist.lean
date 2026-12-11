@@ -92,15 +92,9 @@ theorem periodLinearExt_mul_lsmul_baseChange_of_smul_twist (hμ : ∀ g a, ρ_μ
   mul_lsmul_baseChange_eq_of_smul_twist_of_periodComparisonFilter_surjective B E ⊤ hμ hρR hρ'
     (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hbij_μ.surjective)
     (ρ.periodComparisonFilter_surjective_top_iff.mpr hbij.surjective) φ f_μ f f' hf
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ_μ.periodLinearExt_apply_coe hbij_μ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ'.periodLinearExt_apply_coe hbij' _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun _ hx ↦ ρ_μ.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij_μ φ f_μ hφE hmem_μ hx)
+    (fun _ hx ↦ ρ.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij φ f hφE hmem hx)
+    (fun _ hx ↦ ρ'.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij' φ f' hφE hmem' hx)
     hab
 
 /-- On `ρ' = μ • ρ`, if `periodLinearExt` on `ρ_μ` sends `1 ⊗ 1` to `1 ⊗ c`, then
@@ -127,15 +121,9 @@ theorem periodLinearExt_of_smul_twist (hμ : ∀ g a, ρ_μ g a = μ g * a)
   eq_lsmul_baseChange_mul_of_smul_twist_of_periodComparisonFilter_surjective B E ⊤ hμ hρR hρ'
     (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hbij_μ.surjective)
     (ρ.periodComparisonFilter_surjective_top_iff.mpr hbij.surjective) φ f_μ f f' hf
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ_μ.periodLinearExt_apply_coe hbij_μ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ'.periodLinearExt_apply_coe hbij' _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun _ hx ↦ ρ_μ.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij_μ φ f_μ hφE hmem_μ hx)
+    (fun _ hx ↦ ρ.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij φ f hφE hmem hx)
+    (fun _ hx ↦ ρ'.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij' φ f' hφE hmem' hx)
     hc
 
 /-- If `X - C c` annihilates `periodLinearExt` on the character `ρ_μ` and `Q.comp (C c * X)`
@@ -165,15 +153,9 @@ theorem eval₂_periodLinearExt_eq_zero_of_smul_twist (hμ : ∀ g a, ρ_μ g a 
   eval₂_eq_zero_of_smul_twist_of_periodComparisonFilter_surjective B E ⊤ hμ hρR hρ'
     (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hbij_μ.surjective)
     (ρ.periodComparisonFilter_surjective_top_iff.mpr hbij.surjective) φ f_μ f f' hf
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ_μ.periodLinearExt_apply_coe hbij_μ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ'.periodLinearExt_apply_coe hbij' _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun _ hx ↦ ρ_μ.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij_μ φ f_μ hφE hmem_μ hx)
+    (fun _ hx ↦ ρ.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij φ f hφE hmem hx)
+    (fun _ hx ↦ ρ'.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij' φ f' hφE hmem' hx)
     hkill_μ hkill
 
 end CharacterTwist

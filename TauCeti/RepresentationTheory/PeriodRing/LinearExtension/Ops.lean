@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.Bilinear
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Twist
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -166,14 +165,8 @@ theorem liftBaseChange_comp_periodLinearExt {V₁ V₂ V₃ : Type*}
     (ρ₁.periodComparisonFilter_surjective_top_iff.mpr hbij₁.surjective)
     (ρ₂.periodComparisonFilter_surjective_top_iff.mpr hbij₂.surjective)
     φ f₁ f₂ f₃ hf
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ₁.periodLinearExt_apply_coe hbij₁ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ₂.periodLinearExt_apply_coe hbij₂ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
-    (fun x hx ↦ by
-      rw [periodInvariantsFilter_top] at hx
-      rw [ρ₃.periodLinearExt_apply_coe hbij₃ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun _ hx ↦ ρ₁.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij₁ φ f₁ hφE hmem₁ hx)
+    (fun _ hx ↦ ρ₂.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij₂ φ f₂ hφE hmem₂ hx)
+    (fun _ hx ↦ ρ₃.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij₃ φ f₃ hφE hmem₃ hx)
 
 end LinearMap

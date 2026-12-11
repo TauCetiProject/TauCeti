@@ -127,11 +127,7 @@ theorem periodComparisonFilter_surjective_of_one_tmul_mem_range (ρ : Representa
     (l : Filter G)
     (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range (ρ.periodComparisonFilter B E l)) :
     Function.Surjective (ρ.periodComparisonFilter B E l) :=
-  fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-    z ∈ LinearMap.range (ρ.periodComparisonFilter B E l)) z
-    (fun b v ↦ by
-      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (h v))
-    (fun _ _ ha hb ↦ add_mem ha hb)
+  LinearMap.surjective_of_one_tmul_mem_range _ h
 
 /-- Admissibility along `l` implies admissibility along every finer filter `l' ≤ l`. -/
 theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l' : Filter G}
