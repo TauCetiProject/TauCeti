@@ -63,6 +63,8 @@ subsumed clauses.
 * `TauCeti.Propositional.Derivable.exists_finset`: a derivable clause is derivable from a finite
   subset of the clause set.
 * `TauCeti.Propositional.Derivable.exists_derivable_subset`: the subsumption lemma.
+* `TauCeti.Propositional.Derivable.sdiff_singleton_of_ssubset` allows deletion of a
+  subsumed clause.
 
 ## References
 
@@ -242,6 +244,17 @@ theorem Derivable.exists_derivable_subset (h : Derivable S C) (hST : ∀ C ∈ S
       · exact ⟨_, resolve_subset_resolve hC'C hD'D, hC'.resolve hD' hl hn⟩
       · exact ⟨D', subset_resolve_of_subset_right hD'D hn, hD'⟩
     · exact ⟨C', subset_resolve_of_subset_left hC'C hl, hC'⟩
+
+/-- A refutation survives deletion of a clause properly containing another premise. -/
+theorem Derivable.sdiff_singleton_of_ssubset (h : Derivable S ∅) (hD : D ∈ S)
+    (hDC : D ⊂ C) : Derivable (S \ {C}) ∅ := by
+  suffices ∀ E ∈ S, ∃ A ∈ S \ {C}, A ⊆ E by
+    simpa using h.exists_derivable_subset this
+  intro E hE
+  by_cases he : E = C
+  · subst E
+    exact ⟨D, ⟨hD, ne_of_lt hDC⟩, hDC.1⟩
+  · exact ⟨E, ⟨hE, he⟩, Finset.Subset.refl _⟩
 
 /-! ### Derivation trees -/
 

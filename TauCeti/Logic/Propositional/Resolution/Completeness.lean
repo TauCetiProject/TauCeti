@@ -5,7 +5,7 @@ Authors: Wentao Li
 -/
 module
 
-public import TauCeti.Logic.Propositional.Resolution
+public import TauCeti.Logic.Propositional.Resolution.Basic
 import TauCeti.Logic.Propositional.Compactness
 import TauCeti.Logic.Propositional.DavisPutnam
 
@@ -24,8 +24,6 @@ reduces the argument for arbitrary clause sets to the finite case.
 * `TauCeti.Propositional.not_satisfiable_iff_derivable_empty` gives refutational completeness.
 * `TauCeti.Propositional.exists_isDerivation_of_not_satisfiable` gives a refutation without
   tautologies, even among its premises.
-* `TauCeti.Propositional.Derivable.empty_sdiff_singleton_of_ssubset` allows deletion of a
-  subsumed clause.
 
 ## References
 
@@ -121,16 +119,5 @@ theorem not_satisfiable_iff_derivable_empty : ¬ Satisfiable S ↔ Derivable S �
   refine ⟨fun h ↦ ?_, not_satisfiable_of_derivable_empty⟩
   simpa using exists_derivable_subset_of_entails
     (not_satisfiable_iff_entails_empty.1 h) Clause.not_isTautology_empty
-
-/-- A refutation survives deletion of a clause properly containing another premise. -/
-theorem Derivable.empty_sdiff_singleton_of_ssubset (h : Derivable S ∅) (hD : D ∈ S)
-    (hDC : D ⊂ C) : Derivable (S \ {C}) ∅ := by
-  suffices ∀ E ∈ S, ∃ A ∈ S \ {C}, A ⊆ E by
-    simpa using h.exists_derivable_subset this
-  intro E hE
-  by_cases he : E = C
-  · subst E
-    exact ⟨D, ⟨hD, ne_of_lt hDC⟩, hDC.1⟩
-  · exact ⟨E, ⟨hE, he⟩, Finset.Subset.refl _⟩
 
 end TauCeti.Propositional
