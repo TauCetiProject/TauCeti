@@ -171,10 +171,8 @@ theorem phase_eq (F G : HNFiltration s.P E) {i : Fin F.n} {j : Fin G.n} (h : (i 
     F.phase i = G.phase j := by
   obtain ⟨e⟩ := s.nonempty_factor_iso F G h
   have hA : s.P (F.phase i) (G.factor j) := (s.P _).prop_of_iso e (F.mem_factor i)
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hlt
-  · exact G.not_isZero_factor j (s.isZero_of_lt hlt (G.mem_factor j) hA)
-  · exact G.not_isZero_factor j (s.isZero_of_lt hlt hA (G.mem_factor j))
+  exact (s.phiPlus_eq_of_mem (G.not_isZero_factor j) hA).symm.trans
+    (s.phiPlus_eq_of_mem (G.not_isZero_factor j) (G.mem_factor j))
 
 end Slicing
 
