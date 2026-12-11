@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex.Basic
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments
 
 /-!

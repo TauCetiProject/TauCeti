@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex.Basic
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -31,15 +31,15 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set TauCeti TopologicalSpace
+open Affine MeasureTheory Metric Set TauCeti TopologicalSpace
 open scoped Distributions ENNReal
-
-namespace Affine.Simplex
 
 variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local notation "𝔼" => EuclideanSpace ℝ (Fin (n + 1))
 local notation "K̂" => refSimplex (n + 1)
+
+namespace Affine.Simplex
 
 private theorem norm_facetTrace_le_of_continuous (K : Simplex ℝ 𝔼 (n + 1))
     (hp : p ≠ ⊤) (i : Fin (n + 2)) {f : 𝔼 → ℝ} (hf : Continuous f)
@@ -119,6 +119,10 @@ private theorem norm_facetTrace_le_of_cellMap (K : Simplex ℝ 𝔼 (n + 1)) (hp
           (‖W1p.value w‖ + ‖J‖ * ‖W1p.gradient w‖))) := by gcongr
       _ = _ := by rw [Real.mul_rpow (by positivity) (by positivity)]; ring
 
+end Affine.Simplex
+
+namespace TauCeti
+
 /-- Let `1 ≤ p < ∞` and let a full-dimensional simplex of dimension `n + 1` have cell
 diameter `h` and inscribed ball diameter `ρ` with `h ≤ σ * ρ`. The `Lᵖ` norm of the trace
 on each facet, for normalized Hausdorff measure, is bounded by
@@ -164,4 +168,4 @@ theorem exists_norm_facetTrace_le (hp : p ≠ ⊤) (σ : ℝ) :
       rw [Real.mul_rpow hD (inv_nonneg.mpr hh), Real.inv_rpow hh, Real.rpow_neg hh]
       ring
 
-end Affine.Simplex
+end TauCeti
