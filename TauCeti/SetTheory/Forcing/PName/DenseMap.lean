@@ -33,7 +33,8 @@ of relabelled names; no separate induction on formulas is needed.
 
 The quantifier domains are related as in `TauCeti.Forcing.BName.truth_map`: a surjection `g` from
 `N` onto the family `M` of `Q`-names sends each name to its image, which covers both the image of
-`N` and, for an automorphism, a family `N` closed under it.
+`N` and, for an automorphism `π`, a family `N` closed under `π` and its inverse (equivalently, one
+that `π` maps onto itself, as a family closed under all automorphisms is).
 
 ## Main declarations
 
