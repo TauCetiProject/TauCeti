@@ -13,6 +13,7 @@ public import TauCeti.Probability.LargeDeviations.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.MeasureTheory.Integral.Lebesgue.ExponentialBound
 import TauCeti.MeasureTheory.Integral.Lebesgue.Slabs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
@@ -81,6 +82,10 @@ the thickening shrink to `F`.
   the whole space.
 * `TauCeti.Probability.HasLDP.laplacePrinciple`: Varadhan's lemma for bounded continuous
   functions.
+* `TauCeti.Probability.le_liminf_coe_mul_log_measure_of_le_liminf_lintegral_exp`: on a
+  completely regular space, at an inverse speed tending to `0` and with total-mass limsup rate
+  strictly below `⊤`, lower bounds for the exponential moments of the bounded continuous functions
+  give the lower bound of the large deviation principle on open sets.
 * `TauCeti.Probability.LaplacePrinciple.le_liminf_coe_mul_log_measure`,
   `TauCeti.Probability.LaplacePrinciple.limsup_coe_mul_log_measure_le`: the lower bound of the
   large deviation principle on open sets, and for a good rate function the upper bound on closed
@@ -326,6 +331,69 @@ open Metric
 
 variable {ι X : Type*} {l : Filter ι} {ε : ι → ℝ≥0} {I : X → ℝ≥0∞}
 
+/-- **Lower bound from exponential moments.** On a completely regular space, at an inverse speed
+tending to `0`, suppose that the total masses have limsup rate below `⊤` and that
+`f x - I x ≤ liminf ε i * log ∫⁻ exp (f / ε i) dμ i` for every bounded continuous `f` and every
+point `x`. Then the lower bound of the large deviation principle holds on every open set `G`:
+`-(⨅ x ∈ G, I x) ≤ liminf ε i * log (μ i G)`. -/
+theorem le_liminf_coe_mul_log_measure_of_le_liminf_lintegral_exp [TopologicalSpace X]
+    [CompletelyRegularSpace X] [MeasurableSpace X] {μ : ι → Measure X}
+    (hε : Tendsto ε l (𝓝 0))
+    (hmass : limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i Set.univ)) l < ⊤)
+    (h : ∀ (f : X →ᵇ ℝ) (x : X), (f x : EReal) - I x ≤ liminf (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i)) l)
+    {G : Set X} (hG : IsOpen G) :
+    -((⨅ x ∈ G, I x : ℝ≥0∞) : EReal) ≤
+      liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) l := by
+  refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
+  refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz => ?_
+  by_cases hpos : ∀ᶠ i in l, 0 < ε i
+  swap
+  · -- If `ε i = 0` frequently, every liminf is at most `0`, so `-z - I x ≤ 0`: impossible.
+    have hzero : ∃ᶠ i in l, ε i = 0 :=
+      (not_eventually.1 hpos).mono fun i hi => nonpos_iff_eq_zero.1 (not_lt.1 hi)
+    have hle := (h (BoundedContinuousFunction.const X (-z)) x).trans
+      (liminf_le_of_frequently_le' (x := 0) (hzero.mono fun i hi => by simp [hi]))
+    rw [BoundedContinuousFunction.const_apply, EReal.coe_neg] at hle
+    exact absurd (EReal.sub_pos.2 (EReal.lt_neg_comm.1 hz)) hle.not_gt
+  have hz0 : z ≤ 0 :=
+    EReal.coe_nonpos.1 (hz.le.trans (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _)))
+  -- The total masses have limsup rate at most some real `M ≥ 0`.
+  obtain ⟨M, hM0, hM⟩ : ∃ M : ℝ, 0 ≤ M ∧
+      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i Set.univ)) l ≤ (M : EReal) := by
+    obtain ⟨M, hM, -⟩ := EReal.exists_between_coe_real hmass
+    exact ⟨max M 0, le_max_right _ _, hM.le.trans (EReal.coe_le_coe_iff.2 (le_max_left _ _))⟩
+  -- For `x ∈ G` and a level `z < -I x`, a continuous `g : X → [0, 1]` with `g x = 0` and `g = 1`
+  -- off `G` gives the test function `(z - M) * g`, which vanishes at `x`, is nonpositive, and
+  -- equals `z - M` off `G`. Its exponential moment is at most `μ i G` plus an error of rate at
+  -- most `z`, and the principle of the largest term bounds the rate of `μ i G` below by `z`.
+  obtain ⟨g, hg, hgx, hgG⟩ := CompletelyRegularSpace.completely_regular_isOpen x G hG hx
+  obtain ⟨f, hf⟩ : ∃ f : X →ᵇ ℝ, ∀ y, f y = (z - M) * g y :=
+    ⟨(z - M) • (BoundedContinuousFunction.mkOfCompact ⟨((↑) : unitInterval → ℝ),
+      continuous_subtypeVal⟩).compContinuous ⟨g, hg⟩, fun _ => rfl⟩
+  have hint (i : ι) : ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i ≤
+      μ i G + ENNReal.ofReal (Real.exp ((z - M) / ε i)) * μ i Set.univ :=
+    (μ i).lintegral_ofReal_exp_div_le_measure_add (ε i)
+      (fun y => hf y ▸ mul_nonpos_of_nonpos_of_nonneg (by linarith) (unitInterval.nonneg (g y)))
+      (fun y hy => by rw [hf y, hgG hy, Pi.one_apply, Set.Icc.coe_one, mul_one])
+  -- The error term has limsup rate at most `z`, since the total masses have rate at most `M`.
+  have herr : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (ENNReal.ofReal (Real.exp ((z - M) / ε i)) * μ i Set.univ)) l ≤ z := by
+    rw [limsup_congr (hpos.mono fun i hi =>
+      ENNReal.coe_mul_log_ofReal_exp_div_mul hi (z - M) (μ i Set.univ)), EReal.limsup_coe_add]
+    refine (add_le_add (le_refl ((z - M : ℝ) : EReal)) hM).trans_eq ?_
+    rw [← EReal.coe_add, sub_add_cancel]
+  have hlt :=
+    calc (z : EReal) < (f x : EReal) - I x := by
+          rwa [hf x, hgx, Set.Icc.coe_zero, mul_zero, EReal.coe_zero, zero_sub]
+      _ ≤ liminf (fun i => ((ε i : ℝ) : EReal) *
+          ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i)) l := h f x
+      _ ≤ liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log
+          (μ i G + ENNReal.ofReal (Real.exp ((z - M) / ε i)) * μ i Set.univ)) l :=
+          ENNReal.liminf_coe_mul_log_mono (.of_forall hint)
+      _ ≤ _ := ENNReal.liminf_coe_mul_log_add_le _ _ hε
+  exact ((lt_max_iff.1 hlt).resolve_right herr.not_gt).le
+
 /-- **Lower bound from the Laplace principle.** On a completely regular space, at an inverse speed
 tending to `0`, the Laplace principle implies the lower bound of the large deviation principle on
 every open set `G`: `-(⨅ x ∈ G, I x) ≤ liminf ε i * log (μ i G)`. Neither total mass `1` nor a
@@ -337,53 +405,10 @@ theorem LaplacePrinciple.le_liminf_coe_mul_log_measure [TopologicalSpace X]
       liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) l := by
   rcases l.eq_or_neBot with rfl | hl
   · simp
-  refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
-  refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz => ?_
-  have hz0 : z ≤ 0 :=
-    EReal.coe_nonpos.1 (hz.le.trans (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _)))
-  -- For `x ∈ G` and a level `z < -I x`, a continuous `g : X → [0, 1]` with `g x = 0` and `g = 1`
-  -- off `G` gives the test function `z * g`, which vanishes at `x`, is nonpositive, and equals
-  -- `z` off `G`. Its exponential moment is at most `μ i G` plus an error of rate at most `z`, and
-  -- the principle of the largest term bounds the rate of `μ i G` below by `z`.
-  obtain ⟨g, hg, hgx, hgG⟩ := CompletelyRegularSpace.completely_regular_isOpen x G hG hx
-  obtain ⟨f, hf⟩ : ∃ f : X →ᵇ ℝ, ∀ y, f y = z * g y :=
-    ⟨z • (BoundedContinuousFunction.mkOfCompact ⟨((↑) : unitInterval → ℝ),
-      continuous_subtypeVal⟩).compContinuous ⟨g, hg⟩, fun _ => rfl⟩
-  -- The exponential moment of `f` is at most `μ i G + exp (z / ε i) * μ i univ`.
-  have hint (i : ι) : ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i ≤
-      μ i G + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ := by
-    calc ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i
-        ≤ ∫⁻ y, (G.indicator 1 y + ENNReal.ofReal (Real.exp (z / ε i))) ∂μ i :=
-          lintegral_mono fun y => ?_
-      _ = ∫⁻ y, G.indicator 1 y ∂μ i + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ := by
-          rw [lintegral_add_right _ measurable_const, lintegral_const]
-      _ ≤ _ := by gcongr; exact lintegral_indicator_one_le G
-    by_cases hy : y ∈ G
-    · refine le_add_right ?_
-      rw [Set.indicator_of_mem hy, Pi.one_apply, ← ENNReal.ofReal_one]
-      exact ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg
-        (hf y ▸ mul_nonpos_of_nonpos_of_nonneg hz0 (unitInterval.nonneg (g y))) (ε i).coe_nonneg))
-    · rw [hf y, hgG hy, Pi.one_apply, Set.Icc.coe_one, mul_one]
-      exact le_add_self
-  -- The error term has limsup rate at most `z`, since the total masses have rate at most `0`.
-  have herr : limsup (fun i => ((ε i : ℝ) : EReal) *
-      ENNReal.log (ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ)) l ≤ z := by
-    rw [limsup_congr (h.eventually_pos.mono fun i hi =>
-      ENNReal.coe_mul_log_ofReal_exp_div_mul hi z (μ i Set.univ)), EReal.limsup_coe_add]
-    simpa using add_le_add (le_refl (z : EReal)) (h.tendsto_log_measure_univ.limsup_eq.trans_le
-      (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _)))
-  have hlt :=
-    calc (z : EReal) < (f x : EReal) - I x := by
-          rwa [hf x, hgx, Set.Icc.coe_zero, mul_zero, EReal.coe_zero, zero_sub]
-      _ ≤ ⨆ y, ((f y : EReal) - I y) := le_iSup (fun y => (f y : EReal) - I y) x
-      _ = liminf (fun i => ((ε i : ℝ) : EReal) *
-          ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i)) l :=
-          (h f).liminf_eq.symm
-      _ ≤ liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log
-          (μ i G + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ)) l :=
-          ENNReal.liminf_coe_mul_log_mono (.of_forall hint)
-      _ ≤ _ := ENNReal.liminf_coe_mul_log_add_le _ _ hε
-  exact ((lt_max_iff.1 hlt).resolve_right herr.not_gt).le
+  exact le_liminf_coe_mul_log_measure_of_le_liminf_lintegral_exp hε
+    ((h.tendsto_log_measure_univ.limsup_eq.trans_le
+      (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _))).trans_lt EReal.zero_lt_top)
+    (fun f x => (le_iSup (fun y => (f y : EReal) - I y) x).trans_eq (h f).liminf_eq.symm) hG
 
 variable [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : ι → Measure X}
 

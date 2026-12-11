@@ -28,6 +28,8 @@ the left-hand side is at least `1`; this is Liouville's inequality.
   `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` for every `x : Fin 2 → ℂ`.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul_norm_div_sub`:
   `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ d ‖x 0 / x 1 - α‖` when `x 1 ≠ 0`.
+* `Polynomial.mahlerMeasure_eq_norm_coeff_zero_of_one_le_norm`: if every complex root of `p`
+  has absolute value at least `1`, the Mahler measure of `p` is `‖p.coeff 0‖`.
 
 Here `‖x‖ = max ‖x 0‖ ‖x 1‖` is the sup norm on `Fin 2 → ℂ`.
 
@@ -106,5 +108,15 @@ theorem norm_eval_homogenize_le_mahlerMeasure_mul_norm_div_sub (f : ℂ[X]) {α 
     _ ≤ 2 ^ n * f.mahlerMeasure * ‖x‖ ^ n * (‖x‖ * ‖x 0 / x 1 - α‖) := by
         gcongr; exact norm_le_pi_norm x 1
     _ = _ := by rw [hn, Nat.add_sub_cancel, pow_succ]; ring
+
+/-- If every complex root of `p` has absolute value at least `1`, the Mahler measure of `p` is
+the absolute value of its constant coefficient. -/
+theorem mahlerMeasure_eq_norm_coeff_zero_of_one_le_norm {p : ℂ[X]}
+    (hp : ∀ z ∈ p.roots, 1 ≤ ‖z‖) : p.mahlerMeasure = ‖p.coeff 0‖ := by
+  have hprod : (p.roots.map fun a ↦ max 1 ‖a‖) = p.roots.map fun a ↦ ‖a‖ :=
+    Multiset.map_congr rfl fun a ha ↦ max_eq_right (hp a ha)
+  rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, hprod,
+    (IsAlgClosed.splits p).coeff_zero_eq_leadingCoeff_mul_prod_roots]
+  simp [norm_pow, Multiset.norm_prod]
 
 end Polynomial

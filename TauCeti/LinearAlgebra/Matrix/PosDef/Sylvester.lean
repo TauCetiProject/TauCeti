@@ -21,6 +21,8 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 * `Matrix.PosDef.posDef_iff_det_pos_of_toBlocks₁₁`: a Hermitian matrix with a positive definite
   leading block and at most one additional row and column is positive definite exactly when
   its determinant is positive.
+* `Matrix.posDef_iff_forall_principalMinor_pos`: a Hermitian matrix over a star-ordered field is
+  positive definite exactly when its principal minor on every finite set of indices is positive.
 
 ## References
 
@@ -101,5 +103,35 @@ theorem posDef_iff_forall_det_leadingMinor_pos {𝕜 : Type*} [Field 𝕜] [Part
     have hTpos : T.PosDef := (hlead.posDef_iff_det_pos_of_toBlocks₁₁ (hM.submatrix e)).mpr hTdet
     simpa only [T, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] using
       hTpos.submatrix e.symm.injective
+
+/-- Over a star-ordered field, a Hermitian matrix is positive definite if and only if its
+principal minor on every finite set of indices is positive. -/
+theorem posDef_iff_forall_principalMinor_pos {𝕜 ι : Type*} [Field 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] [DecidableEq ι] {A : Matrix ι ι 𝕜}
+    (hA : A.IsHermitian) : A.PosDef ↔ ∀ s : Finset ι, 0 < A.principalMinor s := by
+  have := StarOrderedRing.posMulReflectLT 𝕜
+  refine ⟨fun h s ↦ ?_, fun h ↦ posDef_iff_submatrix_finset.mpr fun s ↦ ?_⟩
+  · rw [principalMinor_def]
+    exact (h.submatrix Subtype.val_injective).det_pos
+  let g : s ↪ ι := Function.Embedding.subtype (· ∈ s)
+  let e := (Fintype.equivFin s).symm
+  -- Sylvester's criterion for the restriction of `A` to `s`, reindexed by `Fin #s`.
+  have hB : ((A.submatrix g g).submatrix e e).PosDef := by
+    refine (posDef_iff_forall_det_leadingMinor_pos ((hA.submatrix g).submatrix e)).mpr
+      fun k hk ↦ ?_
+    let f : Fin k ↪ s := (Fin.castLEEmb hk).trans e.toEmbedding
+    have hf : ⇑f = e ∘ Fin.castLE hk := by
+      ext i
+      simp [f]
+    rw [leadingBlock_eq_submatrix, submatrix_submatrix, ← hf, ← principalMinor_univ,
+      principalMinor_submatrix, principalMinor_submatrix]
+    exact h _
+  -- Reindexing back along `e.symm` gives the restriction of `A` to `s`.
+  have hBA : ((A.submatrix g g).submatrix e e).submatrix e.symm e.symm =
+      A.submatrix Subtype.val Subtype.val := by
+    ext i j
+    simp [g]
+  rw [← hBA]
+  exact hB.submatrix e.symm.injective
 
 end Matrix

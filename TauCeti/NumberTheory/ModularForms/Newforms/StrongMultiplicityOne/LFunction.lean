@@ -11,8 +11,10 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Eigenform
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
 public import TauCeti.NumberTheory.ModularForms.LFunction.Reflection
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
+public import TauCeti.NumberTheory.LSeries.SmoothFactor
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
@@ -72,6 +74,12 @@ the product of these L-functions is `χ(ℓ)⁻¹ ℓ^k + χ'(ℓ)⁻¹ ℓ^(k-1
 `χ'(ℓ)⁻¹ ℓ^k + χ(ℓ)⁻¹ ℓ^(k-1)` on the other, so separating these coefficients from the finitely
 many factors at the primes dividing `Q` gives `χ(ℓ) = χ'(ℓ)`; that comparison is not made here.
 
+## Main definitions
+
+* `HeckeRing.GL2.Newform.smoothFactor`: the factor in front of the Dirichlet L-functions in the
+  nebentypus identity, collecting constants, powers of the levels and conductors, and Euler
+  factors at the primes dividing `Q`.
+
 ## Main results
 
 * `HeckeRing.GL2.Eigenform.LSeries_mul_prod_mul_LFunction_mul_LFunction_eq`: the identity of
@@ -84,9 +92,11 @@ many factors at the primes dividing `Q` gives `χ(ℓ) = χ'(ℓ)`; that compari
 * `HeckeRing.GL2.Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq`: for
   newforms, on `Re s > k / 2 + 1`, the identity in which the newform L-functions have cancelled,
   leaving Dirichlet L-functions at `2 - w`, `4 - 2w`, `w` and `2w`.
-* `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq`:
-  the same after the functional equations of the Dirichlet L-functions at `2 - w` and `4 - 2w`,
-  with every L-function in its half-plane of absolute convergence.
+* `HeckeRing.GL2.Newform.smoothFactor_mul_LFunction_eq`: the same after the functional equations
+  of the Dirichlet L-functions at `2 - w` and `4 - 2w`, with every L-function in its half-plane of
+  absolute convergence and the remaining factors collected in `Newform.smoothFactor`.
+* `HeckeRing.GL2.Newform.isSmoothFactor_smoothFactor`: `Newform.smoothFactor` is `D^s` times a
+  nonzero Dirichlet series supported on the `Q`-smooth numbers (`TauCeti.LSeries.IsSmoothFactor`).
 
 ## References
 
@@ -618,18 +628,40 @@ private theorem gammaFactor_changeLevel_dirichletLift_eq (f : Newform N k) (g : 
     gammaFactor_eq_of_apply_neg_one_eq hχ₂,
     gammaFactor_eq_of_apply_neg_one_eq (by simp only [MulChar.inv_apply_eq_inv', hχ₂])⟩
 
-/-- The identity of
-`Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq` at a
-point where the archimedean factors of the functional equations do not vanish. -/
-private theorem
-    frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq_of_ne_zero
-    (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q)
-    (h : ∀ p : ℕ, p.Prime → p.Coprime Q →
-      (qExpansion 1 f.toCuspForm).coeff p = (qExpansion 1 g.toCuspForm).coeff p)
-    {s : ℂ} (hs : (k : ℝ) / 2 + 1 < s.re)
-    (hγ₁ : (changeLevel hN f.dirichletLift).gammaFactor (k - 2 * s + 1) ≠ 0)
-    (hγ₂ : (changeLevel hM g.dirichletLift ^ 2).gammaFactor (2 * (k - 2 * s + 1)) ≠ 0) :
-    f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+/-- **The factor in front of the Dirichlet L-functions in the nebentypus identity.** Keep the
+notation of `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq`, and for a
+Dirichlet character `ψ` modulo `Q` write `ψ₀` for its primitive character, `c(ψ)` for its
+conductor, `ε(ψ₀)` for the root number, `P⁺(ψ, z) = ∏_{p ∣ Q} (1 - ψ₀(p) p^(-z))` and
+`P⁻(ψ, z) = ∏_{p ∣ Q} (1 - ψ₀⁻¹(p) p^(z-1))`. With `z = 2 - w = k - 2s + 1`, the factor is
+
+`λ_f N^(s-k/2) ∏_{p ∣ Q} E_p(f, k - s) ∏_{p ∣ Q} E_p(g.conj, s)`
+`    · ε(χ₀) c(χ)^(1/2-z) P⁺(χ, z) P⁻(χ', z) · ε((χ'²)₀) c(χ'²)^(1/2-2z) P⁺(χ'², 2z) P⁻(χ², 2z)`.
+
+Apart from constants, it is a finite product of powers of `N` and of the conductors, which divide
+`Q`, and of Euler factors at the primes dividing `Q` (`Newform.isSmoothFactor_smoothFactor`). -/
+noncomputable def smoothFactor (f : Newform N k) (g : Newform M k) (hN : N ∣ Q)
+    (hM : M ∣ Q) (s : ℂ) : ℂ :=
+  f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+    (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
+      f.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
+    (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
+      g.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s))) *
+    ((changeLevel hN f.dirichletLift).primitiveCharacter.rootNumber *
+      ((changeLevel hN f.dirichletLift).conductor : ℂ) ^ (2 * s - k - 1 / 2) *
+      (∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift).primitiveCharacter p *
+        (p : ℂ) ^ (2 * s - k - 1))) *
+      ∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift).primitiveCharacter⁻¹ p *
+        (p : ℂ) ^ (k - 2 * s))) *
+    ((changeLevel hM g.dirichletLift ^ 2).primitiveCharacter.rootNumber *
+      ((changeLevel hM g.dirichletLift ^ 2).conductor : ℂ) ^ (4 * s - 2 * k - 3 / 2) *
+      (∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift ^ 2).primitiveCharacter p *
+        (p : ℂ) ^ (4 * s - 2 * k - 2))) *
+      ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
+        (p : ℂ) ^ (2 * k - 4 * s + 1)))
+
+/-- The value of `Newform.smoothFactor` at `s`. -/
+theorem smoothFactor_def (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q) (s : ℂ) :
+    smoothFactor f g hN hM s = f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
       (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
         f.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
       (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
@@ -645,32 +677,70 @@ private theorem
         (∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift ^ 2).primitiveCharacter p *
           (p : ℂ) ^ (4 * s - 2 * k - 2))) *
         ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
-          (p : ℂ) ^ (2 * k - 4 * s + 1))) *
+          (p : ℂ) ^ (2 * k - 4 * s + 1))) := by
+  rw [smoothFactor]
+
+open TauCeti.LSeries in
+/-- **The factor in front of the Dirichlet L-functions is a smooth factor.** For `Q ≠ 0`,
+`Newform.smoothFactor` is `D^s` times a nonzero Dirichlet series that converges absolutely
+everywhere and is supported on the `Q`-smooth numbers (`TauCeti.LSeries.IsSmoothFactor`): it is a
+product of nonzero constants, of powers `n^(j s + w)` of divisors `n` of `Q`, and of Euler factors
+at the prime factors of `Q`. -/
+theorem isSmoothFactor_smoothFactor (f : Newform N k) (g : Newform M k) (hN : N ∣ Q)
+    (hM : M ∣ Q) : IsSmoothFactor Q (smoothFactor f g hN hM) := by
+  have hdvd {n : ℕ} (hn : n ∣ Q) : n ∈ Nat.factoredNumbers Q.primeFactors :=
+    Nat.mem_factoredNumbers_iff_primeFactors_subset.mpr
+      ⟨ne_zero_of_dvd_ne_zero (NeZero.ne Q) hn, Nat.primeFactors_mono hn (NeZero.ne Q)⟩
+  have hsm {p : ℕ} (hp : p ∈ Q.primeFactors) := hdvd (Nat.dvd_of_mem_primeFactors hp)
+  have hgt {p : ℕ} (hp : p ∈ Q.primeFactors) := (Nat.prime_of_mem_primeFactors hp).one_lt
+  -- the Fricke pseudo-eigenvalue, the power of `N`, and the Euler factors of `f` and `g.conj`
+  have hfg : IsSmoothFactor Q fun s ↦ f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+      (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
+        f.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
+      ∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
+        g.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s)) :=
+    .mul (.mul (.mul (isSmoothFactor_const f.frickePseudoEigenvalue_ne_zero)
+      (isSmoothFactor_cpow (hdvd hN) 1 (-((k : ℂ) / 2)) fun s ↦ by push_cast; ring))
+      (.prod fun p hp ↦ isSmoothFactor_eulerFactor_sub (hsm hp) (hgt hp) _ _ _))
+      (.prod fun p hp ↦ isSmoothFactor_eulerFactor (hsm hp) (hgt hp) _ _)
+  -- the factor `ε(ψ₀) c(ψ)^(1/2-z) P⁺(ψ, z) P⁻(ψ', z)` of a functional equation, at `z = w - j s`
+  have hfe (ψ ψ' : DirichletCharacter ℂ Q) {j : ℕ} (hj : j ≠ 0) (w : ℂ) {e₁ e₂ e₃ : ℂ → ℂ}
+      (he₁ : ∀ s, e₁ s = j * s + (1 / 2 - w)) (he₂ : ∀ s, e₂ s = j * s + -w)
+      (he₃ : ∀ s, e₃ s = w - 1 - j * s) :
+      IsSmoothFactor Q fun s ↦ ψ.primitiveCharacter.rootNumber * (ψ.conductor : ℂ) ^ e₁ s *
+        (∏ p ∈ Q.primeFactors, (1 - ψ.primitiveCharacter p * (p : ℂ) ^ e₂ s)) *
+        ∏ p ∈ Q.primeFactors, (1 - ψ'.primitiveCharacter⁻¹ p * (p : ℂ) ^ e₃ s) :=
+    .mul (.mul (.mul (isSmoothFactor_const (rootNumber_ne_zero ψ.primitiveCharacter_isPrimitive))
+      (isSmoothFactor_cpow (hdvd (conductor_dvd_level ψ)) j _ he₁))
+      (.prod fun p hp ↦ isSmoothFactor_one_sub_cpow (hsm hp) (hgt hp) _ _ hj he₂))
+      (.prod fun p hp ↦ isSmoothFactor_one_sub_cpow_sub (hsm hp) (hgt hp) _ _ hj he₃)
+  -- the factors of the functional equations at `z = k - 2s + 1` and at `2z`
+  unfold smoothFactor
+  exact .mul (.mul hfg (hfe _ _ two_ne_zero (k + 1) (fun s ↦ by push_cast; ring)
+    (fun s ↦ by push_cast; ring) fun s ↦ by push_cast; ring))
+    (hfe _ _ four_ne_zero (2 * k + 2) (fun s ↦ by push_cast; ring) (fun s ↦ by push_cast; ring)
+      fun s ↦ by push_cast; ring)
+
+/-- The identity of `Newform.smoothFactor_mul_LFunction_eq` at a point where the archimedean
+factors of the functional equations do not vanish. -/
+private theorem smoothFactor_mul_LFunction_eq_of_ne_zero
+    (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q)
+    (h : ∀ p : ℕ, p.Prime → p.Coprime Q →
+      (qExpansion 1 f.toCuspForm).coeff p = (qExpansion 1 g.toCuspForm).coeff p)
+    {s : ℂ} (hs : (k : ℝ) / 2 + 1 < s.re)
+    (hγ₁ : (changeLevel hN f.dirichletLift).gammaFactor (k - 2 * s + 1) ≠ 0)
+    (hγ₂ : (changeLevel hM g.dirichletLift ^ 2).gammaFactor (2 * (k - 2 * s + 1)) ≠ 0) :
+    smoothFactor f g hN hM s *
       LFunction (changeLevel hN f.dirichletLift)⁻¹ (2 * s - k) *
       LFunction (changeLevel hM g.dirichletLift ^ 2)⁻¹ (4 * s - 2 * k - 1) *
       LFunction (changeLevel hM g.conj.dirichletLift) (2 * s - k + 1) *
       LFunction (changeLevel hN f.conj.dirichletLift ^ 2) (2 * (2 * s - k + 1)) =
-      g.frickePseudoEigenvalue * (M : ℂ) ^ (s - (k : ℂ) / 2) *
-        (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
-          g.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
-        (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
-          f.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s))) *
-        ((changeLevel hM g.dirichletLift).primitiveCharacter.rootNumber *
-          ((changeLevel hM g.dirichletLift).conductor : ℂ) ^ (2 * s - k - 1 / 2) *
-          (∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift).primitiveCharacter p *
-            (p : ℂ) ^ (2 * s - k - 1))) *
-          ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift).primitiveCharacter⁻¹ p *
-            (p : ℂ) ^ (k - 2 * s))) *
-        ((changeLevel hN f.dirichletLift ^ 2).primitiveCharacter.rootNumber *
-          ((changeLevel hN f.dirichletLift ^ 2).conductor : ℂ) ^ (4 * s - 2 * k - 3 / 2) *
-          (∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter p *
-            (p : ℂ) ^ (4 * s - 2 * k - 2))) *
-          ∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
-            (p : ℂ) ^ (2 * k - 4 * s + 1))) *
+      smoothFactor g f hM hN s *
         LFunction (changeLevel hM g.dirichletLift)⁻¹ (2 * s - k) *
         LFunction (changeLevel hN f.dirichletLift ^ 2)⁻¹ (4 * s - 2 * k - 1) *
         LFunction (changeLevel hN f.conj.dirichletLift) (2 * s - k + 1) *
         LFunction (changeLevel hM g.conj.dirichletLift ^ 2) (2 * (2 * s - k + 1)) := by
+  unfold smoothFactor
   obtain ⟨-, -, -, -, -, -, h₅, h₆, h₇, h₈⟩ := ne_one_of_lt_re hs
   -- the functional equations at `z = k - 2s + 1` and at `2z`
   have e₁ : (k : ℂ) - 2 * s + 1 - 1 = k - 2 * s := by ring
@@ -718,74 +788,40 @@ private theorem
     (div_ne_zero ((changeLevel hN f.dirichletLift)⁻¹.gammaFactor_ne_zero_of_re_pos h₇) hγ₁)
     (div_ne_zero ((changeLevel hM g.dirichletLift ^ 2)⁻¹.gammaFactor_ne_zero_of_re_pos h₈) hγ₂)
 
-/-- **The nebentypus identity of two newforms with the same good eigenvalues.** Keep the notation
-of `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq`, and for a
-Dirichlet character `ψ` modulo `Q` write `ψ₀` for its primitive character, `c(ψ)` for its
-conductor, `ε(ψ₀)` for the root number, `P⁺(ψ, z) = ∏_{p ∣ Q} (1 - ψ₀(p) p^(-z))` and
-`P⁻(ψ, z) = ∏_{p ∣ Q} (1 - ψ₀⁻¹(p) p^(z-1))`. With `z = 2 - w = k - 2s + 1`, on `Re s > k / 2 + 1`
+/-- **The nebentypus identity of two newforms with the same good eigenvalues.** Let `f`, `g` be
+newforms of weight `k` and levels `N`, `M`, both dividing `Q`, with `a_p(f) = a_p(g)` at every
+prime `p ∤ Q`. Keep the notation of `Newform.smoothFactor`, and write `A_f(s)` for
+`Newform.smoothFactor f g hN hM s` and `A_g(s)` for `Newform.smoothFactor g f hM hN s`. Then on
+`Re s > k / 2 + 1`
 
-`λ_f N^(s-k/2) ∏_{p ∣ Q} E_p(f, k - s) ∏_{p ∣ Q} E_p(g.conj, s)`
-`    · ε(χ₀) c(χ)^(1/2-z) P⁺(χ, z) P⁻(χ', z) · ε((χ'²)₀) c(χ'²)^(1/2-2z) P⁺(χ'², 2z) P⁻(χ², 2z)`
-`    · L(w - 1, χ⁻¹) L(2w - 3, χ'⁻²) L(w, χ'⁻¹) L(2w, χ⁻²)`
-
-equals the same expression with `f` and `g` exchanged.
+`A_f(s) L(w - 1, χ⁻¹) L(2w - 3, χ'⁻²) L(w, χ'⁻¹) L(2w, χ⁻²)`
+`  = A_g(s) L(w - 1, χ'⁻¹) L(2w - 3, χ⁻²) L(w, χ⁻¹) L(2w, χ'⁻²)`.
 
 Every L-function in it is a Dirichlet L-function of a character modulo `Q` at a point of real part
 greater than `1`, where it is given by its Euler product over the primes not dividing `Q`; the
-remaining factors are finitely many Euler factors at the primes dividing `Q`, together with
-constants and powers of the levels and conductors. It comes from
+factors `A_f` and `A_g` collect finitely many Euler factors at the primes dividing `Q`, together
+with constants and powers of the levels and conductors. It comes from
 `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq` and the functional
 equations of the Dirichlet L-functions at `2 - w` and `4 - 2w`
 (`DirichletCharacter.LFunction_mul_prod_eq_rootNumber_mul_cpow_mul`), whose archimedean factors
 agree on the two sides because the nebentypes of two newforms of the same weight have the same
 parity. No other relation between the nebentypes is assumed. -/
-theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq
+theorem smoothFactor_mul_LFunction_eq
     (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q)
     (h : ∀ p : ℕ, p.Prime → p.Coprime Q →
       (qExpansion 1 f.toCuspForm).coeff p = (qExpansion 1 g.toCuspForm).coeff p)
     {s : ℂ} (hs : (k : ℝ) / 2 + 1 < s.re) :
-    f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
-      (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
-        f.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
-      (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
-        g.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s))) *
-      ((changeLevel hN f.dirichletLift).primitiveCharacter.rootNumber *
-        ((changeLevel hN f.dirichletLift).conductor : ℂ) ^ (2 * s - k - 1 / 2) *
-        (∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift).primitiveCharacter p *
-          (p : ℂ) ^ (2 * s - k - 1))) *
-        ∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift).primitiveCharacter⁻¹ p *
-          (p : ℂ) ^ (k - 2 * s))) *
-      ((changeLevel hM g.dirichletLift ^ 2).primitiveCharacter.rootNumber *
-        ((changeLevel hM g.dirichletLift ^ 2).conductor : ℂ) ^ (4 * s - 2 * k - 3 / 2) *
-        (∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift ^ 2).primitiveCharacter p *
-          (p : ℂ) ^ (4 * s - 2 * k - 2))) *
-        ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
-          (p : ℂ) ^ (2 * k - 4 * s + 1))) *
+    smoothFactor f g hN hM s *
       LFunction (changeLevel hN f.dirichletLift)⁻¹ (2 * s - k) *
       LFunction (changeLevel hM g.dirichletLift ^ 2)⁻¹ (4 * s - 2 * k - 1) *
       LFunction (changeLevel hM g.conj.dirichletLift) (2 * s - k + 1) *
       LFunction (changeLevel hN f.conj.dirichletLift ^ 2) (2 * (2 * s - k + 1)) =
-      g.frickePseudoEigenvalue * (M : ℂ) ^ (s - (k : ℂ) / 2) *
-        (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
-          g.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
-        (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
-          f.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s))) *
-        ((changeLevel hM g.dirichletLift).primitiveCharacter.rootNumber *
-          ((changeLevel hM g.dirichletLift).conductor : ℂ) ^ (2 * s - k - 1 / 2) *
-          (∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift).primitiveCharacter p *
-            (p : ℂ) ^ (2 * s - k - 1))) *
-          ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift).primitiveCharacter⁻¹ p *
-            (p : ℂ) ^ (k - 2 * s))) *
-        ((changeLevel hN f.dirichletLift ^ 2).primitiveCharacter.rootNumber *
-          ((changeLevel hN f.dirichletLift ^ 2).conductor : ℂ) ^ (4 * s - 2 * k - 3 / 2) *
-          (∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter p *
-            (p : ℂ) ^ (4 * s - 2 * k - 2))) *
-          ∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
-            (p : ℂ) ^ (2 * k - 4 * s + 1))) *
+      smoothFactor g f hM hN s *
         LFunction (changeLevel hM g.dirichletLift)⁻¹ (2 * s - k) *
         LFunction (changeLevel hN f.dirichletLift ^ 2)⁻¹ (4 * s - 2 * k - 1) *
         LFunction (changeLevel hN f.conj.dirichletLift) (2 * s - k + 1) *
         LFunction (changeLevel hM g.conj.dirichletLift ^ 2) (2 * (2 * s - k + 1)) := by
+  unfold smoothFactor
   -- both sides are continuous in `s`, and they agree off the isolated zeros of the archimedean
   -- factors
   obtain ⟨-, -, h₃, h₄, h₁, h₂, -⟩ := ne_one_of_lt_re hs
@@ -802,9 +838,7 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFu
         s,
       nhdsWithin_le_nhds ((Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds hs)]
       with z hγ₁ hγ₂ hz
-    exact
-      frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq_of_ne_zero
-      f g hN hM h hz hγ₁ hγ₂
+    exact smoothFactor_mul_LFunction_eq_of_ne_zero f g hN hM h hz hγ₁ hγ₂
   all_goals
     refine ContinuousAt.tendsto ?_ |>.mono_left nhdsWithin_le_nhds
     refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_

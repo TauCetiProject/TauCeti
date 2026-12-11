@@ -213,6 +213,11 @@ theorem neg_mul_neg (L : IntegralLattice V) : neg L * neg L = 1 := by
   ext x
   simp
 
+/-- Negation has order `2` in `O(L)` when the ambient space is nontrivial. -/
+@[simp]
+theorem orderOf_neg (L : IntegralLattice V) [Nontrivial V] : orderOf (neg L) = 2 :=
+  orderOf_eq_prime (by rw [sq, neg_mul_neg]) (neg_ne_refl L)
+
 /-- Negation generates a normal subgroup of the full lattice isometry group. -/
 instance instNormalZpowersNeg (L : IntegralLattice V) : (Subgroup.zpowers (neg L)).Normal :=
   Subgroup.normal_of_le_center (Subgroup.zpowers_le.mpr
@@ -229,6 +234,13 @@ theorem mem_zpowers_neg_iff {e : Isometry L L} :
 theorem mk_neg_eq_one (L : IntegralLattice V) :
     ((neg L : Isometry L L) : Isometry L L ⧸ Subgroup.zpowers (neg L)) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_zpowers _)
+
+/-- The isometry group of a lattice in a nontrivial space has twice as many elements as its
+quotient by negation. -/
+theorem two_mul_natCard_quotient_zpowers_neg (L : IntegralLattice V) [Nontrivial V] :
+    2 * Nat.card (Isometry L L ⧸ Subgroup.zpowers (neg L)) = Nat.card (Isometry L L) := by
+  rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (neg L)),
+    Nat.card_zpowers, orderOf_neg, mul_comm]
 
 /-- The determinant of negation is `(-1) ^ rank L`. -/
 @[simp]

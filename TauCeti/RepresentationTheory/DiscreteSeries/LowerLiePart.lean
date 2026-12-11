@@ -12,6 +12,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 
 /-!
 # The lower Lie part for `U(ε)`
@@ -157,8 +158,7 @@ private theorem mem_blockTriangularGroup_of_mul_eq (ε : n → ℤˣ) (o : n →
   obtain ⟨u, hu⟩ := hunit_mul.1
   obtain ⟨b, hb⟩ := hunit_mul.2
   have hu_inv : (↑u⁻¹ : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε :=
-    TauCeti.Fock.mem_blockDiagonalSubalgebra.2
-      (TauCeti.Fock.mem_blockDiagonalSubalgebra.1 (hu.symm ▸ hLx_mem)).units_inv_left
+    by simpa only [Matrix.coe_units_inv] using Matrix.nonsing_inv_mem (hu.symm ▸ hLx_mem)
   have hb_mem : (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε := by
     have hbeq : (b : Matrix n n ℂ) = (↑u⁻¹ : Matrix n n ℂ) * y := by
       rw [← hmul, ← hu, ← hb, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]

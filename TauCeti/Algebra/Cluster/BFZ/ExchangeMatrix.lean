@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
-public import TauCeti.Algebra.Cluster.BFZ.Word
+public import TauCeti.Algebra.Cluster.BFZ.Successor
 
 /-!
 # The extended exchange matrix of a BFZ double word
 
-The rows are the prefixed positions of the signed word and the columns are the exchangeable
-positions. Horizontal edges join a position to its successor of the same colour. Inclined edges
-are governed by the order of the successors and the signs at the later endpoint and the first
-successor. The entry uses the Cartan coefficient with column colour first, converting the BFZ
-paper's convention to that of `RootPairing.Base.cartanMatrix`.
+The rows are the word vertices and the columns are the exchangeable vertices. Horizontal
+edges join a vertex to its successor. Inclined edges use the lengths of the prefixes
+ending at each endpoint and its successor. A missing successor is later than every
+actual word prefix. The Cartan entry uses the column colour first, as required for
+`RootPairing.Base.cartanMatrix`.
 
 ## References
 
@@ -27,133 +27,184 @@ public section
 
 namespace List
 
-variable {r : ℕ}
+variable {I : Type*} [DecidableEq I]
 
-/-- The ordered endpoints, interval and sign condition for an inclined edge. The weight of such
-an edge is supplied separately by the corresponding Cartan entry. -/
-def IsBfzInclinedPair (w : List (Fin r × Bool)) (k l : Fin (r + w.length)) : Prop :=
-  k < l ∧ ∃ j : Fin (r + w.length), l < j ∧
-    ((bfzSuccessor w k = j ∧ (j : WithTop (Fin (r + w.length))) < bfzSuccessor w l ∧
-        (bfzLetter w l).2 = (bfzLetter w j).2) ∨
-      (bfzSuccessor w l = j ∧ (j : WithTop (Fin (r + w.length))) < bfzSuccessor w k ∧
-        (bfzLetter w l).2 ≠ (bfzLetter w j).2))
+namespace BfzVertex
 
-/-- An inclined pair is strictly ordered and has a genuine first successor after the later
-position, with equal signs when the left successor comes first and opposite signs otherwise. -/
-theorem isBfzInclinedPair_iff (w : List (Fin r × Bool)) (k l : Fin (r + w.length)) :
-    IsBfzInclinedPair w k l ↔
-      k < l ∧ ∃ j : Fin (r + w.length), l < j ∧
-        ((bfzSuccessor w k = j ∧ (j : WithTop (Fin (r + w.length))) < bfzSuccessor w l ∧
-            (bfzLetter w l).2 = (bfzLetter w j).2) ∨
-          (bfzSuccessor w l = j ∧ (j : WithTop (Fin (r + w.length))) < bfzSuccessor w k ∧
-            (bfzLetter w l).2 ≠ (bfzLetter w j).2)) :=
+variable {w : List (I ⊕ I)}
+
+/-- The sign of a vertex's letter as an integer, positive for `Sum.inl`. -/
+def sign (v : w.BfzVertex) : ℤ :=
+  if v.letter.isLeft then 1 else -1
+
+/-- The vertex sign is determined by the sign of its ending letter. -/
+theorem sign_def (v : w.BfzVertex) : v.sign = if v.letter.isLeft then 1 else -1 := by
+  rfl
+
+/-- A positive-level vertex with prefix length `a + 1` has the sign of letter `a`. -/
+theorem sign_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.sign = if w[a].isLeft then 1 else -1 := by
+  rw [sign_def, v.letter_of_wordPrefix_length_eq hv hlen]
+
+/-- At the initial boundary the vertex sign is negative. -/
+@[simp]
+theorem sign_of_level_eq_zero (v : w.BfzVertex) (h : v.level = 0) : v.sign = -1 := by
+  simp [sign, h]
+
+/-- A vertex ending at a positive letter has sign `1`. -/
+@[simp]
+theorem sign_ofPrefix_inl (p : List (I ⊕ I)) (i : I) (h : p ++ [.inl i] <+: w) :
+    (ofPrefix p (.inl i) h).sign = 1 := by
+  simp [sign]
+
+/-- A vertex ending at a negative letter has sign `-1`. -/
+@[simp]
+theorem sign_ofPrefix_inr (p : List (I ⊕ I)) (i : I) (h : p ++ [.inr i] <+: w) :
+    (ofPrefix p (.inr i) h).sign = -1 := by
+  simp [sign]
+
+/-- Each letter sign is a unit. -/
+@[simp]
+theorem isUnit_sign (v : w.BfzVertex) : IsUnit v.sign := by
+  unfold sign
+  split <;> simp
+
+/-- The order and sign conditions for an inclined edge. Its coefficient in the matrix
+is supplied by the Cartan entry. The later endpoint must precede both successors,
+and its sign must agree with the left successor if it comes first, or be opposite
+to the right successor if it comes first. -/
+def IsInclinedPair (u v : w.BfzVertex) : Prop :=
+  u.wordPrefix.length < v.wordPrefix.length ∧
+    ((↑v.wordPrefix.length < u.successorPrefixLength ∧
+      u.successorPrefixLength < v.successorPrefixLength ∧
+      u.successor.map sign = some v.sign) ∨
+    (↑v.wordPrefix.length < v.successorPrefixLength ∧
+      v.successorPrefixLength < u.successorPrefixLength ∧
+      v.successor.map sign = some (-v.sign)))
+
+/-- The order and sign test for an inclined pair in prefix coordinates. -/
+theorem isInclinedPair_iff (u v : w.BfzVertex) :
+    u.IsInclinedPair v ↔ u.wordPrefix.length < v.wordPrefix.length ∧
+      ((↑v.wordPrefix.length < u.successorPrefixLength ∧
+        u.successorPrefixLength < v.successorPrefixLength ∧
+        u.successor.map sign = some v.sign) ∨
+      (↑v.wordPrefix.length < v.successorPrefixLength ∧
+        v.successorPrefixLength < u.successorPrefixLength ∧
+        v.successor.map sign = some (-v.sign))) :=
   Iff.rfl
 
-/-- Inclined-edge pairs are decidable. -/
-instance (w : List (Fin r × Bool)) (k l : Fin (r + w.length)) :
-    Decidable (IsBfzInclinedPair w k l) :=
-  decidable_of_iff _ (isBfzInclinedPair_iff w k l).symm
+instance (u v : w.BfzVertex) : Decidable (u.IsInclinedPair v) :=
+  decidable_of_iff _ (isInclinedPair_iff u v).symm
 
-/-- The first position of an inclined pair precedes the second. -/
-theorem IsBfzInclinedPair.lt {w : List (Fin r × Bool)} {k l : Fin (r + w.length)}
-    (h : IsBfzInclinedPair w k l) : k < l :=
-  ((isBfzInclinedPair_iff w k l).mp h).1
+/-- The left endpoint of an inclined pair has a shorter prefix. -/
+theorem IsInclinedPair.wordPrefix_length_lt {u v : w.BfzVertex} (h : u.IsInclinedPair v) :
+    u.wordPrefix.length < v.wordPrefix.length :=
+  ((isInclinedPair_iff u v).mp h).1
 
-/-- The second position of an inclined pair is strictly before the first one's successor. -/
-theorem IsBfzInclinedPair.lt_bfzSuccessor {w : List (Fin r × Bool)}
-    {k l : Fin (r + w.length)} (h : IsBfzInclinedPair w k l) : l < bfzSuccessor w k := by
-  obtain ⟨j, hj, hLeft | hRight⟩ := ((isBfzInclinedPair_iff w k l).mp h).2
-  · rw [hLeft.1]
-    exact WithTop.coe_lt_coe.mpr hj
-  · exact (WithTop.coe_lt_coe.mpr hj).trans hRight.2.1
+/-- The right endpoint of an inclined pair is strictly before the left one's successor. -/
+theorem IsInclinedPair.wordPrefix_length_lt_successorPrefixLength {u v : w.BfzVertex}
+    (h : u.IsInclinedPair v) : (v.wordPrefix.length : WithTop ℕ) < u.successorPrefixLength :=
+  ((isInclinedPair_iff u v).mp h).2.elim (fun h ↦ h.1) (fun h ↦ h.1.trans h.2.1)
 
 /-- An inclined pair cannot also be a horizontal successor pair. -/
-theorem IsBfzInclinedPair.bfzSuccessor_ne {w : List (Fin r × Bool)}
-    {k l : Fin (r + w.length)} (h : IsBfzInclinedPair w k l) : bfzSuccessor w k ≠ l :=
-  h.lt_bfzSuccessor.ne.symm
+theorem IsInclinedPair.successor_ne {u v : w.BfzVertex} (h : u.IsInclinedPair v) :
+    u.successor ≠ some v := by
+  intro hs
+  exact h.wordPrefix_length_lt_successorPrefixLength.ne.symm
+    (successorPrefixLength_of_successor_eq_some hs)
 
-/-- The signed contribution for an edge in increasing position order. -/
-private def bfzOrderedEntry (w : List (Fin r × Bool)) (a : ℤ) (k l : Fin (r + w.length)) : ℤ :=
-  (if (bfzLetter w l).2 then 1 else -1) *
-    (if bfzSuccessor w k = l then 1 else if IsBfzInclinedPair w k l then a else 0)
+/-- Vertices of the same colour do not form an inclined pair. -/
+theorem not_isInclinedPair_of_color_eq {u v : w.BfzVertex}
+    (huv : u.color = v.color) : ¬u.IsInclinedPair v := by
+  intro h
+  have hlt := h.wordPrefix_length_lt
+  have hsp := h.wordPrefix_length_lt_successorPrefixLength
+  cases hs : u.successor with
+  | none =>
+    have hl := (BfzVertex.wordPrefix_length_lt_iff_of_color_eq huv).mp hlt
+    have hv := v.level_le
+    rw [← huv, ← (BfzVertex.successor_eq_none_iff u).mp hs] at hv
+    omega
+  | some u' =>
+    rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs] at hsp
+    have hle := BfzVertex.wordPrefix_length_le_of_successor_eq_some hs huv hlt
+    exact (WithTop.coe_lt_coe.mp hsp).not_ge hle
 
-/-- The extended BFZ exchange matrix, with rows at all positions and columns at the
-exchangeable positions. Its Cartan parameter follows the transpose convention relative to the
-BFZ paper. The formula makes sense for every signed word and integer colour matrix. -/
-def bfzExchangeMatrix (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ) :
-    Matrix (Fin (r + w.length)) {l : Fin (r + w.length) // IsBfzExchangeable w l} ℤ :=
-  fun k l ↦
-    let a := A (bfzLetter w l).1 (bfzLetter w k).1
-    if k < l.val then bfzOrderedEntry w a k l
-    else if l.val < k then -bfzOrderedEntry w a l k else 0
+end BfzVertex
 
-/-- When the row precedes the column, horizontal edges use the column letter's sign. Inclined
-edges multiply that sign by the transposed Cartan entry. -/
-theorem bfzExchangeMatrix_apply_of_lt (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
-    (k : Fin (r + w.length)) (l : {l : Fin (r + w.length) // IsBfzExchangeable w l})
-    (h : k < l.val) :
-    bfzExchangeMatrix w A k l = (if (bfzLetter w l).2 then 1 else -1) *
-      (if bfzSuccessor w k = l.val then 1
-        else if IsBfzInclinedPair w k l then A (bfzLetter w l).1 (bfzLetter w k).1 else 0) := by
-  simp only [bfzExchangeMatrix, ite_eq_left h, bfzOrderedEntry]
+/-- The signed contribution of a horizontal or inclined edge in increasing prefix order. -/
+private def bfzOrderedEntry {w : List (I ⊕ I)} (a : ℤ) (u v : w.BfzVertex) : ℤ :=
+  v.sign * (if u.successor = some v then 1 else if u.IsInclinedPair v then a else 0)
 
-/-- At a row after the column, the edge rule has the reverse orientation, with the Cartan
-entry still indexed by column colour then row colour. -/
-theorem bfzExchangeMatrix_apply_of_gt (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
-    (k : Fin (r + w.length)) (l : {l : Fin (r + w.length) // IsBfzExchangeable w l})
-    (h : l.val < k) :
-    bfzExchangeMatrix w A k l = -((if (bfzLetter w k).2 then 1 else -1) *
-      (if bfzSuccessor w l = k then 1
-        else if IsBfzInclinedPair w l k then A (bfzLetter w l).1 (bfzLetter w k).1 else 0)) := by
-  simp only [bfzExchangeMatrix, ite_eq_right h.not_gt, ite_eq_left h, bfzOrderedEntry]
+/-- The extended BFZ exchange matrix on the vertices of a double word. Its Cartan parameter
+uses the transpose convention relative to the BFZ paper. -/
+def bfzExchangeMatrix (w : List (I ⊕ I)) (A : Matrix I I ℤ) :
+    Matrix w.BfzVertex w.BfzExchangeable ℤ :=
+  fun u v ↦
+    let a := A v.val.color u.color
+    if u.wordPrefix.length < v.val.wordPrefix.length then bfzOrderedEntry a u v
+    else if v.val.wordPrefix.length < u.wordPrefix.length then -bfzOrderedEntry a v u else 0
+
+/-- When the row precedes the column, horizontal edges use the column letter's sign.
+Inclined edges multiply that sign by the transposed Cartan entry. -/
+theorem bfzExchangeMatrix_apply_of_lt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : u.wordPrefix.length < v.val.wordPrefix.length) :
+    w.bfzExchangeMatrix A u v = v.val.sign *
+      (if u.successor = some v.val then 1
+        else if u.IsInclinedPair v then A v.val.color u.color else 0) := by
+  simp [bfzExchangeMatrix, h, bfzOrderedEntry]
+
+/-- At a row after the column, the orientation is reversed. The Cartan entry is
+still indexed by column colour then row colour. -/
+theorem bfzExchangeMatrix_apply_of_gt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : v.val.wordPrefix.length < u.wordPrefix.length) :
+    w.bfzExchangeMatrix A u v = -(u.sign *
+      (if v.val.successor = some u then 1
+        else if v.val.IsInclinedPair u then A v.val.color u.color else 0)) := by
+  simp [bfzExchangeMatrix, h, h.not_gt, bfzOrderedEntry]
 
 /-- An inclined pair from the row to the column contributes the column letter's sign
 times the Cartan entry. -/
-theorem bfzExchangeMatrix_apply_of_isBfzInclinedPair (w : List (Fin r × Bool))
-    (A : Matrix (Fin r) (Fin r) ℤ) (k : Fin (r + w.length))
-    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) (h : IsBfzInclinedPair w k l) :
-    bfzExchangeMatrix w A k l =
-      (if (bfzLetter w l).2 then 1 else -1) * A (bfzLetter w l).1 (bfzLetter w k).1 := by
-  rw [bfzExchangeMatrix_apply_of_lt w A k l h.lt, ite_eq_right h.bfzSuccessor_ne, ite_eq_left h]
+theorem bfzExchangeMatrix_apply_of_isInclinedPair (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : u.IsInclinedPair v) :
+    w.bfzExchangeMatrix A u v = v.val.sign * A v.val.color u.color := by
+  rw [bfzExchangeMatrix_apply_of_lt w A u v h.wordPrefix_length_lt]
+  simp only [ite_eq_right h.successor_ne, ite_eq_left h]
 
 /-- An inclined pair from the column to the row contributes the negative of the row letter's
-sign times the Cartan entry. The Cartan indices are still column then row. -/
-theorem bfzExchangeMatrix_apply_of_isBfzInclinedPair_swap (w : List (Fin r × Bool))
-    (A : Matrix (Fin r) (Fin r) ℤ) (k : Fin (r + w.length))
-    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) (h : IsBfzInclinedPair w l k) :
-    bfzExchangeMatrix w A k l =
-      -((if (bfzLetter w k).2 then 1 else -1) * A (bfzLetter w l).1 (bfzLetter w k).1) := by
-  rw [bfzExchangeMatrix_apply_of_gt w A k l h.lt, ite_eq_right h.bfzSuccessor_ne, ite_eq_left h]
+sign times the Cartan entry. -/
+theorem bfzExchangeMatrix_apply_of_isInclinedPair_swap (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : v.val.IsInclinedPair u) :
+    w.bfzExchangeMatrix A u v = -(u.sign * A v.val.color u.color) := by
+  rw [bfzExchangeMatrix_apply_of_gt w A u v h.wordPrefix_length_lt]
+  simp only [ite_eq_right h.successor_ne, ite_eq_left h]
 
-/-- The exchangeable row and column at the same position have zero entry. -/
+/-- The exchangeable row and column at the same vertex have zero entry. -/
 @[simp]
-theorem bfzExchangeMatrix_apply_self (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
-    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) :
-    bfzExchangeMatrix w A l l = 0 := by
+theorem bfzExchangeMatrix_apply_self (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (v : w.BfzExchangeable) :
+    w.bfzExchangeMatrix A v v = 0 := by
   simp [bfzExchangeMatrix]
 
-/-- The row at the predecessor of a mutable column gives a horizontal entry of magnitude one,
-with sign given by the letter of the column. -/
+/-- The predecessor row of an exchangeable column gives its signed horizontal entry. -/
 @[simp]
-theorem bfzExchangeMatrix_apply_of_bfzSuccessor_eq (w : List (Fin r × Bool))
-    (A : Matrix (Fin r) (Fin r) ℤ) (k : Fin (r + w.length))
-    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) (h : bfzSuccessor w k = l.val) :
-    bfzExchangeMatrix w A k l = if (bfzLetter w l).2 then 1 else -1 := by
-  rw [bfzExchangeMatrix_apply_of_lt w A k l (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w h).1,
-    ite_eq_left h, mul_one]
+theorem bfzExchangeMatrix_apply_of_successor_eq_some (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : u.successor = some v.val) :
+    w.bfzExchangeMatrix A u v = v.val.sign := by
+  rw [bfzExchangeMatrix_apply_of_lt w A u v (BfzVertex.wordPrefix_length_lt_of_successor_eq_some h)]
+  simp only [ite_eq_left h, mul_one]
 
-/-- A row whose successor precedes the mutable column has zero in that column. Together with
-the horizontal entries, this gives the triangular pattern of the predecessor minor. -/
-@[simp]
-theorem bfzExchangeMatrix_apply_of_bfzSuccessor_lt (w : List (Fin r × Bool))
-    (A : Matrix (Fin r) (Fin r) ℤ) (k : Fin (r + w.length))
-    (l : {l : Fin (r + w.length) // IsBfzExchangeable w l}) (h : bfzSuccessor w k < l.val) :
-    bfzExchangeMatrix w A k l = 0 := by
-  obtain ⟨j, hj, hjl⟩ := WithTop.lt_iff_exists_coe.mp h
-  have hkl := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hj).1.trans
-    (WithTop.coe_lt_coe.mp hjl)
-  have hInclined : ¬ IsBfzInclinedPair w k l := fun hi ↦ lt_asymm h hi.lt_bfzSuccessor
-  rw [bfzExchangeMatrix_apply_of_lt w A k l hkl, ite_eq_right h.ne,
-    ite_eq_right hInclined, mul_zero]
+/-- A row whose successor precedes the column has zero entry in that column. -/
+theorem bfzExchangeMatrix_apply_eq_zero_of_successorPrefixLength_lt
+    (w : List (I ⊕ I)) (A : Matrix I I ℤ) (u : w.BfzVertex) (v : w.BfzExchangeable)
+    (h : u.successorPrefixLength < (v.val.wordPrefix.length : WithTop ℕ)) :
+    w.bfzExchangeMatrix A u v = 0 := by
+  have huv := WithTop.coe_lt_coe.mp (u.wordPrefix_length_lt_successorPrefixLength.trans h)
+  have hne : u.successor ≠ some v.val := fun he ↦
+    h.ne (BfzVertex.successorPrefixLength_of_successor_eq_some he)
+  have hni : ¬u.IsInclinedPair v := fun hi ↦
+    lt_asymm h hi.wordPrefix_length_lt_successorPrefixLength
+  rw [bfzExchangeMatrix_apply_of_lt w A u v huv, ite_eq_right hne, ite_eq_right hni, mul_zero]
 
 end List

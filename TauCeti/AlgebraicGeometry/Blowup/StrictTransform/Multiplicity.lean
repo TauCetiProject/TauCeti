@@ -280,9 +280,8 @@ theorem IsEffectiveCartier.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClos
   have hs : (I.support : Set X) = {p} := by
     rw [coe_support_vanishingIdeal, Closeds.coe_mk, hp.closure_eq]
   refine I.eq_of_comap_blowupMap_fromSpecStalk_of_comap_exceptionalCompl p hs ?_ ?_
-  · rw [comap_mul, comap_pow, comap_comap_blowupMap,
-      comap_ker_blowupMap_subschemeι_blowupMap_of_flat, ← comap_comp, blowupMap_blowupToBase,
-      comap_comp]
+  · rw [comap_mul, comap_pow, comap_comap_blowupMap, comap_comap_blowupMap,
+      comap_ker_blowupMap_subschemeι_blowupMap_of_flat]
     exact I.comap_blowupToBase_eq_pow_mul_ker_blowupMap_on_localSpectrum p hI hD
   · have hW : (I.comap I.blowupToBase).comap W.ι = ⊤ :=
       (comap_eq_top_iff _ _).mpr (Scheme.Opens.ι_preimage_self W)

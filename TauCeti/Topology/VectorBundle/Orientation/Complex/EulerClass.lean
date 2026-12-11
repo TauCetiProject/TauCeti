@@ -29,7 +29,10 @@ inherits the laws of the Euler class of an oriented bundle:
 * it is natural under pullback (`TauCeti.complexEulerClass_pullback`);
 * it vanishes when the bundle has a nowhere-zero continuous section
   (`TauCeti.complexEulerClass_eq_zero_of_forall_ne_zero`), in particular for the trivial bundle
-  `B × F` (`TauCeti.complexEulerClass_trivial`).
+  `B × F` (`TauCeti.complexEulerClass_trivial`);
+* more generally, for a continuous section nonzero off a set `S`, it is the image of a class of
+  `H²ʳ⁺²(B, B ∖ S; ℤ)` (`TauCeti.complexEulerClass_mem_range_singularCohomologyπ`), the pull-back
+  of the Thom class along the section.
 
 Integral coefficients are `ULift ℤ`, as for the Euler class of an oriented bundle.
 
@@ -100,6 +103,17 @@ theorem complexEulerClass_eq_zero_of_forall_ne_zero {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (hs₀ : ∀ b, s b ≠ 0) :
     complexEulerClass F E hF = 0 :=
   VectorBundleOrientation.eulerClass_eq_zero_of_forall_ne_zero _ _ hs hs₀
+
+/-- **The Euler class of a complex vector bundle through a section.** If `E` has a continuous
+section `s` which is nonzero off a set `S ⊆ B`, then `e(E_ℝ)` is the image in `H²ʳ⁺²(B; ℤ)` of a
+class of `H²ʳ⁺²(B, B ∖ S; ℤ)`, the pull-back of the Thom class along `s`. -/
+theorem complexEulerClass_mem_range_singularCohomologyπ {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) {S : Set B} (hS : ∀ b ∉ S, s b ≠ 0) :
+    complexEulerClass F E hF ∈ Set.range
+      ((TopPair.ofSubset (Sᶜ : Set (TopCat.of B))).singularCohomologyπ
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) (2 * r + 2)) :=
+  ⟨_, (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
+    hS).symm⟩
 
 variable (B) in
 /-- **The Euler class of a trivial complex vector bundle vanishes**: the trivial bundle `B × F` of

@@ -144,6 +144,25 @@ theorem mem_range_mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenI
     mapOfIsOpenImmersion (f ≫ g) y = mapOfIsOpenImmersion g (mapOfIsOpenImmersion f y) :=
   Subtype.ext (Scheme.Hom.comp_apply f g y.val)
 
+/-- A scheme isomorphism induces an equivalence on codimension-one points. -/
+def isoCongr {X Y : Scheme.{u}} (e : X ≅ Y) : CodimensionOnePoint X ≃ CodimensionOnePoint Y where
+  toFun := mapOfIsOpenImmersion e.hom
+  invFun := mapOfIsOpenImmersion e.inv
+  left_inv x := by
+    exact Subtype.ext (Scheme.hom_inv_apply e x.val)
+  right_inv y := by
+    exact Subtype.ext (Scheme.inv_hom_apply e y.val)
+
+/-- The forward equivalence applies the isomorphism to the underlying point. -/
+@[simp] theorem coe_isoCongr_apply {X Y : Scheme.{u}} (e : X ≅ Y) (x : CodimensionOnePoint X) :
+    (isoCongr e x : Y) = e.hom x := by
+  exact coe_mapOfIsOpenImmersion e.hom x
+
+/-- The inverse equivalence applies the inverse isomorphism to the underlying point. -/
+@[simp] theorem coe_isoCongr_symm_apply {X Y : Scheme.{u}} (e : X ≅ Y)
+    (y : CodimensionOnePoint Y) : ((isoCongr e).symm y : X) = e.inv y := by
+  exact coe_mapOfIsOpenImmersion e.inv y
+
 section BasicOpen
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {a : R}

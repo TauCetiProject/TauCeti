@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.RegularityCompacts
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
 # Riesz capacity
@@ -163,11 +164,7 @@ atom, hence infinite `s`-energy. -/
 theorem capacity_eq_zero_of_countable [MeasurableSingletonClass X] (hs : 0 < s)
     (hA : A.Countable) : capacity s A = 0 := by
   refine capacity_eq_zero_iff.2 fun μ _ hμ ↦ ?_
-  obtain ⟨a, -, ha⟩ : ∃ a ∈ A, μ {a} ≠ 0 := by
-    by_contra! h
-    have hA0 : μ A = 0 := by
-      rw [← biUnion_of_singleton A]
-      exact (measure_biUnion_null_iff hA).2 h
+  obtain ⟨a, -, ha⟩ := exists_mem_measure_singleton_ne_zero (μ := μ) hA fun hA0 ↦ by
     simpa [hA0, hμ] using measure_univ_le_add_compl (μ := μ) A
   exact energy_eq_top_of_measure_singleton_ne_zero hs ha
 

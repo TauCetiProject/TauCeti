@@ -120,6 +120,18 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
 
+/-- The integral of the square of a sum of real square-integrable functions expands into
+its two square integrals and twice their product integral. -/
+theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, (f x + g x) ^ 2 ∂μ =
+      (∫ x, f x ^ 2 ∂μ) + (∫ x, g x ^ 2 ∂μ) + 2 * ∫ x, f x * g x ∂μ := by
+  have hsum : Integrable (fun x ↦ f x ^ 2 + g x ^ 2) μ :=
+    hf.integrable_sq.add hg.integrable_sq
+  have hprod : Integrable (fun x ↦ f x * g x) μ := hf.integrable_mul hg
+  simp_rw [add_sq', mul_assoc]
+  rw [integral_add hsum (hprod.const_mul 2),
+    integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
+
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
     Integrable (fun x ↦ ⟪f x, g x⟫_𝕜) μ :=

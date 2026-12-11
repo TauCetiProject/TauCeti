@@ -42,6 +42,8 @@ everywhere.
 * `Order.PFilter.IsGeneric`: a filter meeting every member of a family of tests.
 * `Order.PFilter.IsGeneric.of_forall_exists_subset_lowerClosure`: transport of genericity between
   families of tests.
+* `Order.PFilter.isGeneric_iff_of_forall_exists_subset_lowerClosure`: genericity for two families
+  of tests agrees when each refines the other up to downward closure.
 * `Order.PFilter.isGeneric_principal_of_isMin`: at a minimal condition, the principal filter meets
   every test that has a member below that condition, in particular every dense test.
 * `Order.PFilter.exists_mem_isGeneric_range`, `Order.PFilter.exists_mem_isGeneric`,
@@ -139,6 +141,15 @@ theorem IsGeneric.of_forall_exists_subset_lowerClosure (h : G.IsGeneric 𝒟)
   obtain ⟨D, hD, hDD'⟩ := h' D' hD'
   obtain ⟨p, hp, hpD⟩ := h D hD
   exact exists_mem_lowerClosure_iff.1 ⟨p, hp, hDD' hpD⟩
+
+/-- **Equivalent families of tests.** If every test of `𝒟` has, inside its downward closure, a
+test of `𝒟'`, and every test of `𝒟'` has, inside its downward closure, a test of `𝒟`, then a filter
+is generic for `𝒟` exactly when it is generic for `𝒟'`. For instance, genericity for all dense sets
+and for all maximal antichains agree. -/
+theorem isGeneric_iff_of_forall_exists_subset_lowerClosure
+    (h : ∀ D ∈ 𝒟, ∃ D' ∈ 𝒟', D' ⊆ lowerClosure D) (h' : ∀ D' ∈ 𝒟', ∃ D ∈ 𝒟, D ⊆ lowerClosure D') :
+    G.IsGeneric 𝒟 ↔ G.IsGeneric 𝒟' :=
+  ⟨(·.of_forall_exists_subset_lowerClosure h'), (·.of_forall_exists_subset_lowerClosure h)⟩
 
 /-- A filter is generic for the downward closures of a family of tests exactly when it is generic
 for the tests themselves. -/

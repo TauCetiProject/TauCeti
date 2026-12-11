@@ -108,7 +108,8 @@ theorem exists_gaussian_decomposition_of_isUnit_toBlocks₁₁
     change M = _
     simp only [Matrix.GeneralLinearGroup.coe_mul, coe_mulEquivGLSymplectic,
       coe_mulEquivGLSymplectic_lowerUnipotent,
-      coe_mulEquivGLSymplectic_upperUnipotent, GLSymplectic.coe_ofSymplecticGroup,
+      coe_mulEquivGLSymplectic_upperUnipotent, GLSymplectic.coe_upperUnipotent,
+      GLSymplectic.coe_ofSymplecticGroup,
       GLSymplectic.coe_leviHom]
     rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
     simp only [Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul,

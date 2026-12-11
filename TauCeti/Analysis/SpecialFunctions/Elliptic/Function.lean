@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 
@@ -20,8 +21,11 @@ functions `ℂ → ℂ`, with constants, sums and products taken pointwise (Lang
 Chapter 1, §2, p. 8). They are also closed under negation, subtraction, inversion
 (`PeriodPair.IsEllipticFunction.inv`), division (`PeriodPair.IsEllipticFunction.div`),
 logarithmic differentiation (`PeriodPair.IsEllipticFunction.logDeriv`), translation
-(`PeriodPair.IsEllipticFunction.comp_add_const`) and reflection
-(`PeriodPair.IsEllipticFunction.comp_neg`).
+(`PeriodPair.IsEllipticFunction.comp_add_const`), reflection
+(`PeriodPair.IsEllipticFunction.comp_neg`) and polynomial expressions
+(`PeriodPair.IsEllipticFunction.polynomial_eval`). The Weierstrass function `℘` and its derivative
+are elliptic (`PeriodPair.isEllipticFunction_weierstrassP`,
+`PeriodPair.isEllipticFunction_derivWeierstrassP`).
 -/
 
 public section
@@ -35,6 +39,15 @@ structure IsEllipticFunction (L : PeriodPair) (f : ℂ → ℂ) : Prop where
   meromorphic : Meromorphic f
   /-- Every vector in the lattice is a period of the function. -/
   periodic : ∀ l ∈ L.lattice, Function.Periodic f l
+
+/-- The Weierstrass function `℘` of `L` is elliptic for `L`. -/
+theorem isEllipticFunction_weierstrassP (L : PeriodPair) : L.IsEllipticFunction L.weierstrassP :=
+  ⟨L.meromorphic_weierstrassP, fun l hl ↦ L.periodic_weierstrassP ⟨l, hl⟩⟩
+
+/-- The derivative `℘'` of the Weierstrass function of `L` is elliptic for `L`. -/
+theorem isEllipticFunction_derivWeierstrassP (L : PeriodPair) :
+    L.IsEllipticFunction L.derivWeierstrassP :=
+  ⟨L.meromorphic_derivWeierstrassP, fun l hl ↦ L.periodic_derivWeierstrassP ⟨l, hl⟩⟩
 
 /-- The derivative of an elliptic function for `L` is elliptic for the same lattice. -/
 protected theorem IsEllipticFunction.deriv {L : PeriodPair} {f : ℂ → ℂ}
@@ -118,5 +131,16 @@ def ellipticSubalgebra (L : PeriodPair) : Subalgebra ℂ (ℂ → ℂ) where
 theorem mem_ellipticSubalgebra {L : PeriodPair} {f : ℂ → ℂ} :
     f ∈ L.ellipticSubalgebra ↔ L.IsEllipticFunction f :=
   Iff.rfl
+
+/-- A polynomial `z ↦ P (f z)` in an elliptic function `f` for `L` is elliptic: it is the
+evaluation of `P` at `f` in the subalgebra `PeriodPair.ellipticSubalgebra L`. -/
+protected theorem IsEllipticFunction.polynomial_eval {L : PeriodPair} {f : ℂ → ℂ}
+    (hf : L.IsEllipticFunction f) (P : Polynomial ℂ) :
+    L.IsEllipticFunction fun z ↦ P.eval (f z) := by
+  have h := (Polynomial.aeval (⟨f, mem_ellipticSubalgebra.2 hf⟩ : L.ellipticSubalgebra) P).property
+  rw [Polynomial.aeval_subalgebra_coe] at h
+  convert mem_ellipticSubalgebra.1 h using 1
+  ext z
+  simp [Polynomial.aeval_fn_apply]
 
 end PeriodPair

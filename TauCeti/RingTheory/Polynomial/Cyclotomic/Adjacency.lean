@@ -52,6 +52,11 @@ to Habiro's restriction theorem.
 
 * `TauCeti.cycloAdjIndex_eq_zero_iff`, `TauCeti.cycloAdjIndex_eq_iff_of_prime`,
   `TauCeti.cycloAdjIndex_eq_one_iff`: the three possible values of the adjacency index.
+* `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
+  of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
+  two coprime orders other than one have adjacency index one.
+* `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
+  product.
 * `TauCeti.exists_prime_subset_range_mul_pow`: a set of orders of which no two have adjacency
   index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any ring.
@@ -199,6 +204,36 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inl hc
   · exact .inr <| .inr (hc ▸ hq)
   · exact .inr <| .inl hc
+
+/-- The adjacency index of the order one and `n`: zero for `n = 1`, the prime `p` when `n` is a
+positive power of `p`, and one otherwise. -/
+theorem cycloAdjIndex_one_left (n : ℕ) :
+    cycloAdjIndex 1 n = if n = 1 then 0 else if IsPrimePow n then n.minFac else 1 := by
+  unfold cycloAdjIndex
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp
+  · simp [hn, Ne.symm hn, Nat.dvd_one]
+
+/-- Two coprime orders, neither of them one, have adjacency index one: neither divides the
+other. -/
+theorem cycloAdjIndex_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hm : m ≠ 1) (hn : n ≠ 1) :
+    cycloAdjIndex m n = 1 := by
+  refine cycloAdjIndex_eq_one_iff.2 ⟨fun hmn ↦ hm ?_, fun p a _ _ ↦
+    ⟨fun hmn ↦ hn (Nat.Coprime.eq_one_of_dvd h.symm ⟨_, hmn⟩),
+      fun hnm ↦ hm (Nat.Coprime.eq_one_of_dvd h ⟨_, hnm⟩)⟩⟩
+  rw [hmn] at h ⊢
+  exact (Nat.coprime_self _).1 h
+
+/-- The adjacency index of two distinct orders divides their product. -/
+theorem cycloAdjIndex_dvd_mul {m n : ℕ} (hmn : m ≠ n) : cycloAdjIndex m n ∣ m * n := by
+  rcases cycloAdjIndex_cases m n with ⟨h, -⟩ | ⟨-, p, a, -, ha, rfl | rfl, hc⟩ | ⟨-, -, hc⟩
+  · exact absurd h hmn
+  · rw [hc]
+    exact ((dvd_pow_self p ha.ne').mul_left n).mul_right n
+  · rw [hc]
+    exact ((dvd_pow_self p ha.ne').mul_left m).mul_left m
+  · rw [hc]
+    exact one_dvd _
 
 /-! ### Orders along a single prime -/
 
@@ -527,7 +562,6 @@ theorem isCycloAdjConnected_pos_iff :
 
 /-- Over `ℤ`, the positive orders form a connected set. -/
 theorem isCycloAdjConnected_int_pos : IsCycloAdjConnected ℤ {n | 0 < n} :=
-  isCycloAdjConnected_pos_iff.2 fun _ hp ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit
+  isCycloAdjConnected_pos_iff.2 fun _ hp ↦ hp.isHausdorff_int_span_singleton
 
 end TauCeti

@@ -56,8 +56,10 @@ are compatible with composition of points and with lifts of morphisms.
   ideal, and one of them is a unit when the ring of functions is local, in particular for a point
   with values in a local ring.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp`,
-  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.of_isSectionLift`: compatibility with
-  composition of points, and with a lift of a morphism `f : X' ⟶ X`.
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.of_isSectionLift`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_sections`: compatibility with
+  composition of points, with a lift of a morphism `f : X' ⟶ X`, and with the choice of a
+  subfamily of the sections.
 
 ## References
 
@@ -170,6 +172,13 @@ theorem of_isSectionLift {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → �
     (x' ≫ f).IsHomogeneousCoordinates M s v := by
   obtain ⟨Ψ, hΨ, hv⟩ := h
   exact ⟨Ψ ∘ Φ, hΦ.comp hΨ, hv⟩
+
+/-- Homogeneous coordinates of a point for a family of sections restrict to homogeneous
+coordinates for each of its subfamilies, and more generally for each reindexing of the family. -/
+theorem comp_sections {ι' : Type*} (h : x.IsHomogeneousCoordinates M s v) (e : ι' → ι) :
+    x.IsHomogeneousCoordinates M (s ∘ e) (v ∘ e) := by
+  obtain ⟨Φ, hΦ, hv⟩ := h
+  exact ⟨Φ, hΦ, fun i ↦ hv (e i)⟩
 
 section Invertible
 

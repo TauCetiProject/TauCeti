@@ -65,6 +65,8 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
 ## Main results
 
 * `TauCeti.mem_ribetCocycles_iff`: the defining conditions.
+* `TauCeti.apply_eq_zero_of_mem_ribetCocycles_of_eq_zero`: a Ribet cocycle vanishes wherever
+  `z` does.
 * `TauCeti.ribetCocycles_anti`: fewer vanishing conditions give a larger module.
 * `TauCeti.comp_mem_ribetCocycles`, `TauCeti.comp_mem_ribetCocycles_iff`: a linear map of
   coefficients preserves Ribet cocycles, and an injective one reflects them.
@@ -75,6 +77,9 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
 * `TauCeti.functionModule_le_ribetCocycles`: a module of relations containing the cocycle rows,
   the rows at the points of `T` and the rows `∑_g θ_g • z g` of the scalar relations of `w` has a
   module of functions (`Submodule.functionModule`) made of Ribet cocycles.
+* `TauCeti.linearCombination_eq_zero_of_mem_smul_span`: a map obeying the scalar relations of `z`,
+  with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g)` in `I` times the
+  span of the values of `z`.
 * `TauCeti.exists_forall_linearCombination_eq_zero_of_mem_pow_smul_top`: over a noetherian ring and
   for `z` in a finite module, there is `k` such that every map `c` obeying the scalar relations of
   `z`, with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g) ∈ I ^ k M`.
@@ -187,6 +192,12 @@ theorem linearCombination_eq_zero_of_mem_ribetCocycles (hc : c ∈ ribetCocycles
     Finsupp.linearCombination O c θ = 0 :=
   hc.2.2 θ hθ
 
+/-- A Ribet cocycle relative to `z` vanishes at every `g` with `z g = 0`. -/
+theorem apply_eq_zero_of_mem_ribetCocycles_of_eq_zero (hc : c ∈ ribetCocycles O V z ρ T)
+    {g : G} (hg : z g = 0) : c g = 0 := by
+  simpa using linearCombination_eq_zero_of_mem_ribetCocycles hc (θ := Finsupp.single g 1)
+    (by simpa using hg)
+
 /-- **The Ribet cocycles are antitone in the vanishing set**: dropping vanishing conditions gives a
 larger module. -/
 theorem ribetCocycles_anti {T' : Set G} (hT : T' ⊆ T) :
@@ -271,6 +282,33 @@ theorem functionModule_le_ribetCocycles {N : Submodule R F} {Φ : E →ₗ[O] F}
 
 end FunctionModule
 
+section SmulSpan
+
+variable {G O M V : Type*} [CommRing O] [AddCommGroup M] [Module O M] [AddCommGroup V]
+  [Module O V]
+
+/-- **Combinations in `I • 𝔐` vanish for maps obeying the scalar relations.** If `c : G → V`
+obeys every scalar relation of `z : G → M` and `I` kills `V`, then `∑_g θ_g • c(g) = 0` whenever
+`∑_g θ_g • z(g)` lies in `I` times the span of the values of `z`. -/
+theorem linearCombination_eq_zero_of_mem_smul_span {z : G → M} {c : G → V} {I : Ideal O}
+    (hV : Module.IsTorsionBySet O V I)
+    (hrel : ∀ θ : G →₀ O, Finsupp.linearCombination O z θ = 0 →
+      Finsupp.linearCombination O c θ = 0)
+    {θ : G →₀ O} (hθ : Finsupp.linearCombination O z θ ∈ I • Submodule.span O (Set.range z)) :
+    Finsupp.linearCombination O c θ = 0 := by
+  rw [← Finsupp.range_linearCombination, ← Submodule.map_top, ← Submodule.map_smul''] at hθ
+  obtain ⟨θ', hθ', hθθ'⟩ := hθ
+  -- `θ - θ'` is a scalar relation of `z`, and `∑_g θ'_g • c(g)` lies in `I • V = 0`.
+  have h := hrel (θ' - θ) (by rw [map_sub, hθθ', sub_self])
+  rw [map_sub, sub_eq_zero] at h
+  have hbot : I • (⊤ : Submodule O V) = ⊥ := Submodule.le_annihilator_iff.mp <| by
+    rw [Submodule.annihilator_top]
+    exact (Module.isTorsionBySet_iff_subset_annihilator O V).mp hV
+  have hI := Submodule.smul_top_le_comap_smul_top I (Finsupp.linearCombination O c) hθ'
+  rwa [Submodule.mem_comap, h, hbot, Submodule.mem_bot] at hI
+
+end SmulSpan
+
 section ArtinRees
 
 variable {G : Type*} {O : Type*} [CommRing O] [IsNoetherianRing O] {M V : Type*}
@@ -293,16 +331,10 @@ theorem exists_forall_linearCombination_eq_zero_of_mem_pow_smul_top {z : G → M
   -- The combination `∑_g θ_g • z(g)` is also `∑_g θ'_g • z(g)` with `θ' ∈ I • ⊤`.
   obtain ⟨θ', hθ', hθ'θ⟩ := hk (Finsupp.linearCombination O z).rangeRestrict
     (LinearMap.surjective_rangeRestrict _) 1 ⟨_, LinearMap.mem_range_self _ θ⟩ hθ
-  have hzθ : Finsupp.linearCombination O z (θ - θ') = 0 := by
-    rw [map_sub, sub_eq_zero]
-    exact (congrArg Subtype.val hθ'θ).symm
-  have hcθ := hrel (θ - θ') hzθ
-  rw [map_sub, sub_eq_zero] at hcθ
-  -- So `∑_g θ_g • c(g) = ∑_g θ'_g • c(g)` lies in `I • V = 0`.
-  have h := Submodule.smul_top_le_comap_smul_top _ (Finsupp.linearCombination O c) hθ'
-  rw [pow_one, Submodule.mem_comap, ← hcθ] at h
-  exact (Submodule.mem_bot O).mp
-    ((Submodule.smul_le.mpr fun r hr v _ ↦ (Submodule.mem_bot O).mpr (@hV v ⟨r, hr⟩)) h)
+  -- So `∑_g θ_g • z(g)` lies in `I` times the span of the `z(g)`, where `c` gives `0`.
+  refine linearCombination_eq_zero_of_mem_smul_span hV hrel ?_
+  rw [← Finsupp.range_linearCombination, ← Submodule.map_top, ← Submodule.map_smul'']
+  exact ⟨θ', by rwa [pow_one] at hθ', congrArg Subtype.val hθ'θ⟩
 
 /-- **A map obeying the scalar relations of `z` depends only on `z` modulo a power of the ideal.**
 Over a noetherian ring, for `z` with values in a finite module `M` and an ideal `I` killing `V`,

@@ -117,6 +117,12 @@ theorem coe_boundedAutomorphicRepresentation_apply (k : finiteAdelicUnitaryGroup
   simp only [boundedAutomorphicRepresentation, Subrepresentation.coe_toRepresentation_apply,
     MonoidHom.comp_apply]
 
+/-- The finite action is right translation by `(1, k)`, pointwise. -/
+theorem boundedAutomorphicRepresentation_apply (k : finiteAdelicUnitaryGroup E ι)
+    (f : V.BoundedAutomorphicFunction) (x : adelicUnitaryGroup E s) :
+    V.boundedAutomorphicRepresentation k f x = f (x * adelicUnitaryGroup.ofFinite E s k) := by
+  simp
+
 /-- Finite right translation preserves the supremum norm. -/
 theorem norm_boundedAutomorphicRepresentation (k : finiteAdelicUnitaryGroup E ι)
     (f : V.BoundedAutomorphicFunction) :

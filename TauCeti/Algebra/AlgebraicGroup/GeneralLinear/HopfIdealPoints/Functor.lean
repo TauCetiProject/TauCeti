@@ -25,6 +25,9 @@ Frobenius endomorphism of these groups and its fixed points.
 
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroupMulEquiv`: the pointwise group equivalence between
   quotient Hopf-algebra points and the matrix subgroup cut out by the ideal.
+* `TauCeti.GeneralLinear.hopfIdealPointsSubgroupMulEquiv_comp` and
+  `TauCeti.GeneralLinear.quotient_algHom_ext`: the equivalence read for algebra homomorphisms out
+  of the quotient coordinate Hopf algebra, which are determined by their matrices.
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroupFunctor`: the group-valued functor of matrix points
   cut out by a fixed Hopf ideal.
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroupNatIso`: the representing natural isomorphism.
@@ -195,6 +198,31 @@ theorem hopfIdealPointsSubgroupMulEquiv_mapPoints {A B : CommAlgCat.{w} R} (f : 
   rw [← CommHopfAlgCat.mapPoints_quotientPointsHom]
   exact pointsMulEquiv_mapValue n f.hom
     (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n) I A q)
+
+/-- The matrix of a point, mapped along an algebra homomorphism: the naturality
+`hopfIdealPointsSubgroupMulEquiv_mapPoints`, read for algebra homomorphisms out of the quotient
+coordinate Hopf algebra rather than for points. -/
+theorem hopfIdealPointsSubgroupMulEquiv_comp {A B : Type w} [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] A) :
+    (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R B) (WithConv.toConv (φ.comp f)) :
+        Matrix.GeneralLinearGroup (Fin n) B) =
+      Matrix.GeneralLinearGroup.map (φ : A →+* B)
+        (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R A) (WithConv.toConv f)) := by
+  have h := congrArg Subtype.val
+    (hopfIdealPointsSubgroupMulEquiv_mapPoints n I (CommAlgCat.ofHom φ) (WithConv.toConv f))
+  rw [HopfAlgebra.mapPoints_apply, CommAlgCat.hom_ofHom, WithConv.ofConv_toConv,
+    coe_mapHopfIdealPointsSubgroup] at h
+  exact h
+
+/-- Algebra homomorphisms out of the quotient coordinate Hopf algebra are determined by their
+matrices. -/
+theorem quotient_algHom_ext {A : Type w} [CommRing A] [Algebra R A]
+    {f g : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] A}
+    (h : (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R A) (WithConv.toConv f) :
+        Matrix.GeneralLinearGroup (Fin n) A) =
+      hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R A) (WithConv.toConv g)) : f = g :=
+  WithConv.toConv_injective ((hopfIdealPointsSubgroupMulEquiv n I _).injective (Subtype.ext h))
 
 /-- The quotient coordinate Hopf algebra represents the matrix point subgroup functor cut out by
 the Hopf ideal. -/

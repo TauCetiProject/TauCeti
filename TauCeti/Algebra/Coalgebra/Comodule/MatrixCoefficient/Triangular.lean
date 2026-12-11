@@ -18,7 +18,11 @@ import Mathlib.Data.Finset.Max
 In an upper-triangular comodule, the last nonzero coordinate of a vector has a particularly
 simple matrix coefficient: it is that coordinate times the corresponding diagonal entry.
 If the diagonal entries are group-like, normalizing this coordinate gives a group-like
-matrix coefficient of every nonzero vector.
+matrix coefficient of every nonzero vector. For a finite basis they always are
+(`Module.Basis.isGroupLikeElem_coefficientMatrix_diag_of_isUpperTriangular`): in
+`Δ cᵢᵢ = ∑ₗ cᵢₗ ⊗ cₗᵢ` every term with `l ≠ i` has a factor below the diagonal. These are the
+characters through which a group of upper-triangular matrices acts on the successive quotients of
+the flag it preserves.
 
 For a Hopf algebra, this coefficient is a unit. Thus the projective orbit of the vector
 avoids a hyperplane, the affine-chart input to the fixed-point argument for solvable groups.
@@ -70,6 +74,20 @@ theorem matrixCoefficient_coord_eq_smul_diagonal_of_isUpperTriangular
     · rw [hi j hj, zero_smul]
   · intro hi
     rw [Finsupp.notMem_support_iff.mp hi, zero_smul]
+
+/-- **The diagonal entries of an upper-triangular coefficient matrix are group-like.** In
+`Δ cᵢᵢ = ∑ₗ cᵢₗ ⊗ cₗᵢ` the terms with `l < i` vanish in the first factor and those with `i < l`
+in the second, which leaves `cᵢᵢ ⊗ cᵢᵢ`. -/
+theorem isGroupLikeElem_coefficientMatrix_diag_of_isUpperTriangular [Finite ι]
+    (b : Module.Basis ι R M) (hb : (coefficientMatrix (C := C) b).IsUpperTriangular) (i : ι) :
+    IsGroupLikeElem R (coefficientMatrix (C := C) b i i) := by
+  have := Fintype.ofFinite ι
+  refine ⟨by simp, ?_⟩
+  rw [comul_coefficientMatrix_eq_sum]
+  refine Finset.sum_eq_single i (fun l _ hl ↦ ?_) fun hi ↦ absurd (Finset.mem_univ i) hi
+  rcases lt_or_gt_of_ne hl with h | h
+  · rw [hb h, TensorProduct.zero_tmul]
+  · rw [hb h, TensorProduct.tmul_zero]
 
 end Coalgebra
 
