@@ -31,9 +31,11 @@ the homomorphisms with coefficients in `D`. For `D = ℤ` this is the Yoneda des
 homomorphisms of group objects (Mathlib's `CategoryTheory.yonedaGrpFullyFaithful`).
 
 For commutative group schemes over a base `S`, that is `C = Over S`, and in particular for abelian
-schemes and abelian varieties, `D ⊗[ℤ] Hom_S(A, B)` is the group of homomorphisms up to
-`D`-isogeny, and the comparison identifies it with the natural transformations between the
-presheaves `T ↦ D ⊗[ℤ] A(T)` on all `S`-schemes. Over a field, Tau Ceti's
+schemes and abelian varieties, for flat `D` the comparison identifies `D ⊗[ℤ] Hom_S(A, B)` with
+the natural transformations between the presheaves `T ↦ D ⊗[ℤ] A(T)` on all `S`-schemes. When `D`
+is a localization of `ℤ` (such as `ℤ_(p)` or `ℚ`), `D ⊗[ℤ] Hom_S(A, B)` is the group of
+homomorphisms up to `D`-isogeny; for other flat `D` it is only the group of homomorphisms with
+coefficients in `D`. Over a field, Tau Ceti's
 `TauCeti.AlgebraicGeometry.AbelianVariety.CoefficientHom D A B` is this group of homomorphisms with
 coefficients.
 
