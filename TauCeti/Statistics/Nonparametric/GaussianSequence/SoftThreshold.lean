@@ -31,6 +31,8 @@ Wavelet Models*, §8.2).
 
 ## Main results
 
+* `TauCeti.eq_softThreshold_iff`: for `λ ≥ 0`, `b = η_λ(z)` iff `z - b` is a subgradient of
+  `λ |·|` at `b`.
 * `TauCeti.softThresholdRisk_zero_le`: `r(λ, 0) ≤ e^{-λ²/2}` for `λ ≥ 0` (Johnstone, (8.7)).
 * `TauCeti.softThresholdRisk_le_one_add_sq`: `r(λ, θ) ≤ 1 + λ²` for `λ ≥ 0`.
 * `TauCeti.hasDerivAt_softThresholdRisk_sub_sq`: for `λ ≥ 0`,
@@ -181,6 +183,34 @@ theorem monotone_sub_softThreshold {lam : ℝ} (hlam : 0 ≤ lam) :
   intro y y' hy
   simp only [sub_softThreshold_eq_max_min hlam]
   exact max_le_max le_rfl (min_le_min le_rfl hy)
+
+/-- For `λ ≥ 0`, `b = η_λ(z)` iff `z - b` is a subgradient of `λ |·|` at `b`: `z - b = λ sign b`
+when `b ≠ 0`, and `|z - b| ≤ λ` when `b = 0`. This is the subgradient (first-order optimality)
+condition of the strictly convex problem `b ↦ b² / 2 - z b + λ |b|`. -/
+theorem eq_softThreshold_iff {lam z b : ℝ} (hlam : 0 ≤ lam) :
+    b = softThreshold lam z ↔
+      (b ≠ 0 → z - b = lam * Real.sign b) ∧ (b = 0 → |z - b| ≤ lam) := by
+  constructor
+  · rintro rfl
+    rcases lt_or_ge lam z with h | h
+    · rw [softThreshold_of_le hlam h.le, Real.sign_of_pos (sub_pos.2 h)]
+      exact ⟨fun _ ↦ by ring, fun h0 ↦ absurd h0 (sub_pos.2 h).ne'⟩
+    rcases lt_or_ge z (-lam) with h' | h'
+    · rw [softThreshold_of_le_neg hlam h'.le, Real.sign_of_neg (by linarith)]
+      exact ⟨fun _ ↦ by ring, fun h0 ↦ absurd h0 (by linarith)⟩
+    · rw [softThreshold_of_abs_le (abs_le.2 ⟨h', h⟩), sub_zero]
+      exact ⟨fun h0 ↦ absurd rfl h0, fun _ ↦ abs_le.2 ⟨h', h⟩⟩
+  · rintro ⟨h1, h2⟩
+    rcases lt_trichotomy b 0 with hb | rfl | hb
+    · have hz := h1 hb.ne
+      rw [Real.sign_of_neg hb] at hz
+      rw [softThreshold_of_le_neg hlam (by linarith)]
+      linarith
+    · rw [softThreshold_of_abs_le (by simpa using h2 rfl)]
+    · have hz := h1 hb.ne'
+      rw [Real.sign_of_pos hb] at hz
+      rw [softThreshold_of_le hlam (by linarith)]
+      linarith
 
 /-! ### The risk -/
 

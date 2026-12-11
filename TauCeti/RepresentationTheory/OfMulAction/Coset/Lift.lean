@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -38,6 +39,8 @@ a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwini
   `A[G ⧸ U]` is fixed by `U`.
 * `Representation.single_one_mem_weightSpace_ofMulAction`: over a commutative semiring, the basis
   vector of the coset `U` in `A[G ⧸ U]` lies in the `U`-fixed vectors.
+* `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one`: `a ∈ A[G]` sends the basis vector of
+  the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
 -/
@@ -47,6 +50,17 @@ public section
 open scoped MonoidAlgebra
 
 namespace Representation
+
+/-- On the permutation representation of `G` on `A[G ⧸ U]`, `a ∈ A[G]` sends the basis vector of
+the coset `U` to its coset function `∑_g a(g) [g U]`. -/
+theorem _root_.MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one {A G : Type*}
+    [CommSemiring A] [Group G] (a : MonoidAlgebra A G) (U : Subgroup G) :
+    ((ofMulAction A G (G ⧸ U)).asAlgebraHom a (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1)).coeff =
+      Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ U) a.coeff := by
+  rw [MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single, one_smul]
+  congr 1
+  funext g
+  simp [MulAction.Quotient.smul_mk]
 
 section Semiring
 
