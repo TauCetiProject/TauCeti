@@ -193,9 +193,7 @@ the Hermitian part of `F - s ω` is `B(v, v) - s |v|²`. -/
 theorem hermitianForm_sub_smul_kahlerForm_apply_self {J : AlmostComplexStructure V}
     (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (F : ⋀[ℝ]^2 V) (s : ℝ) (v : V) :
     J.hermitianForm (F - s • J.kahlerForm) v v = J.hermitianForm F v v - s * ‖v‖ ^ 2 := by
-  rw [map_sub, map_smul, hermitianForm_kahlerForm hJ, LinearMap.sub_apply, LinearMap.sub_apply,
-    LinearMap.smul_apply, LinearMap.smul_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq,
-    smul_eq_mul]
+  simp [hermitianForm_kahlerForm hJ]
 
 /-- **The Hermitian part is bounded by the norm of the form**: for an orthogonal `J`,
 `|B(v, v)| ≤ ‖F‖ ‖v‖²`, since `B(v, v) = ⟪F, v ∧ J v⟫` and `‖v ∧ J v‖ = ‖v‖²`. -/

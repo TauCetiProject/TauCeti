@@ -166,8 +166,7 @@ private theorem mul_laplacian_norm_sq_eq_of_flatDirac_eq_zero (hr : 0 ≤ r) {x 
   have hF₁ : (alternatingFormEquiv V 2).symm (-extDeriv b x) +
       o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b x)) =
         (r / 4) • J.kahlerForm - r • (quadraticTwoForm o ρ hkl (χ x) : ⋀[ℝ]^2 V) - η := by
-    rw [hF, quadraticTwoForm_sqrt_smul o ρ hkl hr]
-    rfl
+    rw [hF, quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul]
   -- Near `x`, `β = P_β χ`, since `P_β u₀ = 0` and `P_β β = β`, so the projected Weitzenböck
   -- identity for `P_β χ` is the identity for `β`.
   have hβχ : β =ᶠ[𝓝 x] fun y ↦ cliffordProjection o ρ (-J.kahlerForm) (χ y) :=
