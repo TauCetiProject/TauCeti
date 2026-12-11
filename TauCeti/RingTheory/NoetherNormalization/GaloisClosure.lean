@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-public import TauCeti.RingTheory.NoetherNormalization.Cone
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic

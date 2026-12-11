@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.HomogenizeEquiv
-public import TauCeti.RingTheory.NoetherNormalization.Cone
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
