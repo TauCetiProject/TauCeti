@@ -321,18 +321,37 @@ end AddContent
 
 namespace AddContent
 
-/-- Negate the values of a real content on all subsets. -/
-def negContent (lam : AddContent ℝ (univ : Set (Set α))) : AddContent ℝ (univ : Set (Set α)) :=
-  isSetRing_univ.addContent_of_union (fun S => -lam S) (by simp) fun _ _ h => by
-    simpa only [neg_add] using congrArg Neg.neg
-      (addContent_union (m := lam) isSetRing_univ (mem_univ _) (mem_univ _) h)
+section Operations
 
-/-- The negated content evaluates to the negative of the original value. -/
-@[simp] theorem negContent_apply (lam : AddContent ℝ (univ : Set (Set α)))
-    (S : Set α) : negContent lam S = -lam S := by rfl
+variable {α G : Type*} {C : Set (Set α)}
+
+instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
+  add m n :=
+    { toFun := fun s => m s + n s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, addContent_sUnion (m := n) hI hd hu,
+          Finset.sum_add_distrib] }
+
+/-- Addition of contents is pointwise. -/
+@[simp] theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
+    (m + n) s = m s + n s := by rfl
+
+instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
+  neg m :=
+    { toFun := fun s => -m s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, Finset.sum_neg_distrib] }
+
+/-- Negation of contents is pointwise. -/
+@[simp] theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
+    (-m) s = -m s := by rfl
+
+end Operations
 
 /-- A nonnegative content has a small member in a sufficiently large disjoint family. -/
-theorem exists_lt_of_mass_lt_card_mul {α ι : Type*}
+theorem exists_lt_of_univ_lt_card_mul {α ι : Type*}
     (m : AddContent ℝ (univ : Set (Set α))) (hm : ∀ A, 0 ≤ m A)
     {A : ι → Set α} {s : Finset ι} (hdis : (s : Set ι).PairwiseDisjoint A)
     {ε : ℝ} (h : m univ < s.card * ε) : ∃ i ∈ s, m (A i) < ε := by

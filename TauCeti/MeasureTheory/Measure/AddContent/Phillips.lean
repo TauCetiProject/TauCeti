@@ -68,7 +68,7 @@ private theorem exists_small_singleton_subseq (e : ℕ → ℕ) (he : StrictMono
   have hsmall : ∀ n, ∃ l : Fin L, μ n {e l} < η := by
     intro n
     have hL' : C < L * η := by rwa [div_lt_iff₀ hη] at hL
-    obtain ⟨i, hi, hsmall⟩ := exists_lt_of_mass_lt_card_mul (μ n) (hpos n)
+    obtain ⟨i, hi, hsmall⟩ := exists_lt_of_univ_lt_card_mul (μ n) (hpos n)
       (A := fun i => {e i}) (s := Finset.range L)
       (fun i _ j _ hij => Set.disjoint_singleton.2 (he.injective.ne hij))
       (by rw [Finset.card_range]; exact (hC n).trans_lt hL')
@@ -92,7 +92,7 @@ private theorem exists_small_singleton_subseq (e : ℕ → ℕ) (he : StrictMono
     rwa [hamem] at this
 
 /-- Thin a sequence by taking one of finitely many disjoint interleavings. -/
-private theorem exists_small_mass_subseq (c : ℕ) (a : ℕ → ℕ) (ha : StrictMono a)
+private theorem exists_subseq_range_apply_lt (c : ℕ) (a : ℕ → ℕ) (ha : StrictMono a)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ k : ℕ → ℕ, StrictMono k ∧ μ c (range (a ∘ k)) < ε := by
   classical
@@ -113,7 +113,7 @@ private theorem exists_small_mass_subseq (c : ℕ) (a : ℕ → ℕ) (ha : Stric
     rw [this, h2, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt hs] at h1
     exact hrs (by omega)
   have hK' : C < K * ε := by rwa [div_lt_iff₀ hε] at hK
-  obtain ⟨r, _, hrsmall⟩ := exists_lt_of_mass_lt_card_mul (μ c) (hpos c)
+  obtain ⟨r, _, hrsmall⟩ := exists_lt_of_univ_lt_card_mul (μ c) (hpos c)
     (A := P) (s := Finset.range K)
     (fun i hi j hj hij => hPdis i j (Finset.mem_range.1 hi) (Finset.mem_range.1 hj) hij)
     (by rw [Finset.card_range]; exact (hC c).trans_lt hK')
@@ -125,13 +125,13 @@ private theorem rosenthal_step (e : ℕ → ℕ) (he : StrictMono e) {η ε : �
     ∃ c, c ∈ range e ∧ ∃ e' : ℕ → ℕ, StrictMono e' ∧ range e' ⊆ range e ∧ (∀ k, c < e' k) ∧
       (∀ k, μ (e' k) {c} < η) ∧ μ c (range e') < ε := by
   obtain ⟨c, hc, a, ha, hmem, hgt, hη'⟩ := exists_small_singleton_subseq hpos hC e he hη
-  obtain ⟨k, hk, hε'⟩ := exists_small_mass_subseq hpos hC c a ha hε
+  obtain ⟨k, hk, hε'⟩ := exists_subseq_range_apply_lt hpos hC c a ha hε
   refine ⟨c, hc, a ∘ k, ha.comp hk, ?_, fun i => hgt (k i), fun i => hη' (k i), hε'⟩
   rintro _ ⟨i, rfl⟩
   exact hmem ⟨k i, rfl⟩
 
 omit hpos hC in
-private theorem mass_range_diff_singleton_lt (n : ℕ → ℕ) (hmono : StrictMono n) (i : ℕ)
+private theorem range_sdiff_singleton_lt (n : ℕ → ℕ) (hmono : StrictMono n) (i : ℕ)
     {ε : ℝ} (hε : 0 < ε) (hsmall : ∀ j < i, μ (n i) {n j} < ε / 2 ^ (j + 2))
     (hlate : μ (n i) (range n ∩ Ioi (n i)) < ε / 2) :
     μ (n i) (range n \ {n i}) < ε := by
@@ -217,7 +217,7 @@ theorem rosenthal_lemma (N₀ : ℕ → ℕ) (hN₀ : StrictMono N₀) {ε : ℝ
     have hij : i < j := hmono.lt_iff_lt.1 hj
     have := hlater i j hij
     rwa [hE] at this
-  exact mass_range_diff_singleton_lt (μ := μ) n hmono i hε hearly hlate
+  exact range_sdiff_singleton_lt (μ := μ) n hmono i hε hearly hlate
 
 end Rosenthal
 

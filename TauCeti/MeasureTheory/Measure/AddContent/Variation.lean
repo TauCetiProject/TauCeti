@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.AddContent.Basic
-import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 
 /-! # Variations of bounded real additive contents -/
@@ -70,8 +69,8 @@ noncomputable def positiveVariation (hB : ∀ S, lam S ≤ B) :
     (fun _ _ h => positiveVariationValue_union lam hB h)
 
 /-- The positive variation evaluates to the supremum of values over subsets. -/
-private theorem positiveVariation_apply (hB : ∀ S, lam S ≤ B) (A : Set α) :
-    positiveVariation lam hB A = positiveVariationValue lam A := rfl
+theorem positiveVariation_apply (hB : ∀ S, lam S ≤ B) (A : Set α) :
+    positiveVariation lam hB A = sSup (lam '' {S | S ⊆ A}) := by rfl
 
 /-- The positive variation is bounded above by each upper bound on the subsets. -/
 theorem positiveVariation_le (hB : ∀ S, lam S ≤ B) {A : Set α} {c : ℝ}
@@ -95,56 +94,60 @@ theorem positiveVariation_mono (hB : ∀ S, lam S ≤ B) : Monotone (positiveVar
   fun _ _ h => addContent_mono_of_nonneg isSetRing_univ
     (fun A _ => positiveVariation_nonneg lam hB A) (mem_univ _) (mem_univ _) h
 
-private theorem abs_negContent_le (hB : ∀ S, |lam S| ≤ B) (S : Set α) :
-    |negContent lam S| ≤ B := by
-  simpa only [negContent_apply, abs_neg] using hB S
+/-- The negative variation of a bounded real content is the positive variation of its negation. -/
+noncomputable def negativeVariation (hB : ∀ S, |lam S| ≤ B) :
+    AddContent ℝ (univ : Set (Set α)) :=
+  positiveVariation (-lam) (fun S => by
+    rw [neg_apply]
+    linarith only [(abs_le.1 (hB S)).1])
 
-private theorem le_bound_of_abs (hB : ∀ S, |lam S| ≤ B) (S : Set α) :
-    lam S ≤ B := (le_abs_self _).trans (hB S)
+/-- The negative variation is nonnegative. -/
+theorem negativeVariation_nonneg (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
+    0 ≤ negativeVariation lam hB A := by
+  unfold negativeVariation
+  apply positiveVariation_nonneg
 
-/-- Total variation is the sum of the positive variations of a content and its negation. -/
+/-- The negative of a subset value is bounded by the negative variation. -/
+theorem neg_le_negativeVariation (hB : ∀ S, |lam S| ≤ B) {S A : Set α} (h : S ⊆ A) :
+    -lam S ≤ negativeVariation lam hB A := by
+  unfold negativeVariation
+  rw [← neg_apply]
+  exact le_positiveVariation _ _ h
+
+/-- Total variation is the sum of the positive and negative variations. -/
 noncomputable def totalVariation (hB : ∀ S, |lam S| ≤ B) :
     AddContent ℝ (univ : Set (Set α)) :=
-  let p := positiveVariation lam (le_bound_of_abs lam hB)
-  let n := positiveVariation (negContent lam) (le_bound_of_abs _ (abs_negContent_le lam hB))
-  isSetRing_univ.addContent_of_union (fun S => p S + n S) (by simp) fun _ _ h => by
-    rw [addContent_union (m := p) isSetRing_univ (mem_univ _) (mem_univ _) h,
-      addContent_union (m := n) isSetRing_univ (mem_univ _) (mem_univ _) h]
-    abel
+  positiveVariation lam (fun S => (le_abs_self _).trans (hB S)) + negativeVariation lam hB
 
-/-- Evaluate the total variation as a sum of the two positive variations. -/
-private theorem totalVariation_apply (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
-    totalVariation lam hB A = positiveVariation lam (le_bound_of_abs lam hB) A +
-      positiveVariation (negContent lam) (le_bound_of_abs _ (abs_negContent_le lam hB)) A := rfl
+/-- Evaluate the total variation as a sum of the two variations at the given set. -/
+@[simp] theorem totalVariation_apply (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
+    totalVariation lam hB A =
+      positiveVariation lam (fun S => (le_abs_self _).trans (hB S)) A +
+        negativeVariation lam hB A := by
+  rw [totalVariation, add_apply]
 
 /-- Total variation is nonnegative. -/
 theorem totalVariation_nonneg (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
     0 ≤ totalVariation lam hB A := by
   rw [totalVariation_apply]
-  exact add_nonneg (positiveVariation_nonneg lam (le_bound_of_abs lam hB) A)
-    (positiveVariation_nonneg (negContent lam) (le_bound_of_abs _ (abs_negContent_le lam hB)) A)
+  exact add_nonneg (positiveVariation_nonneg _ _ A) (negativeVariation_nonneg lam hB A)
 
 /-- A uniform absolute bound controls total variation by twice that bound. -/
 theorem totalVariation_le (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
     totalVariation lam hB A ≤ 2 * B := by
-  rw [totalVariation_apply, two_mul]
-  exact add_le_add (positiveVariation_le lam (le_bound_of_abs lam hB)
-    fun S _ => le_bound_of_abs lam hB S)
-    (positiveVariation_le (negContent lam) (le_bound_of_abs _ (abs_negContent_le lam hB))
-      fun S _ => (le_abs_self _).trans (abs_negContent_le lam hB S))
+  rw [totalVariation_apply, two_mul, negativeVariation]
+  exact add_le_add (positiveVariation_le _ _ fun S _ => (le_abs_self _).trans (hB S))
+    (positiveVariation_le _ _ fun S _ => by
+      rw [neg_apply]
+      linarith only [(abs_le.1 (hB S)).1])
 
 /-- The absolute value of a content is bounded by its total variation. -/
 theorem abs_le_totalVariation (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
     |lam A| ≤ totalVariation lam hB A := by
-  have hp := le_positiveVariation lam (le_bound_of_abs lam hB) (le_refl A)
-  have hn := le_positiveVariation (negContent lam)
-    (le_bound_of_abs _ (abs_negContent_le lam hB)) (le_refl A)
-  have hp0 := positiveVariation_nonneg lam (le_bound_of_abs lam hB) A
-  have hn0 := positiveVariation_nonneg (negContent lam)
-    (le_bound_of_abs _ (abs_negContent_le lam hB)) A
   rw [abs_le, totalVariation_apply]
-  rw [negContent_apply] at hn
-  exact ⟨by linarith [hn.trans (le_add_of_nonneg_left hp0)],
-    hp.trans (le_add_of_nonneg_right hn0)⟩
+  have hn := (neg_le_negativeVariation lam hB (le_refl A)).trans
+    (le_add_of_nonneg_left (positiveVariation_nonneg lam (fun S => (le_abs_self _).trans (hB S)) A))
+  exact ⟨by linarith only [hn], (le_positiveVariation lam _ (le_refl A)).trans
+    (le_add_of_nonneg_right (negativeVariation_nonneg lam hB A))⟩
 
 end MeasureTheory.AddContent
