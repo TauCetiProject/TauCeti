@@ -12,19 +12,17 @@ public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
 /-!
 # Tangent polynomials of two maps at a point
 
-Let `k` be a field, `W` and `Z` functors on commutative `k`-algebras, `c, u : W ⟶ Z` and
-`y ∈ W(k)`. A point `v ∈ W(k ⊕ T*)` of the trivial square-zero extension by the dual of a
-finite-dimensional `k`-vector space `T` gives, for each `x ∈ T`, a point `f x ∈ W(k[ε])` by
-evaluating `T* → k` at `x`; if `v` lies over `y`, the `f x` are tangent vectors at `y`.
-A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` for which there exist
-`T` of dimension `d`, `v` over `y` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective,
-`u (f x) = c (f (A x))` and `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
-covariant functors `CommAlgCat k ⥤ Type v`; the tangent vectors and the scaling map of the affine
-line work over any commutative ring `k`, while `IsTangentPoly` and the affine-line theorem are
-stated over a field. In the linear case the identity computes a Jacobian ratio: if
-`c : T →ₗ[k] V` is injective with `finrank k T = finrank k V`, `P (1) ≠ 0` and `N : End V`
-satisfies `N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)`
-(`LinearMap.det_eq_eval_div_eval_one`).
+Let `k` be a field, `W, Z : CommAlgCat k ⥤ Type v` functors, `c, u : W ⟶ Z` and `y ∈ W(k)`. A point
+`v ∈ W(k ⊕ T*)` of the trivial square-zero extension by the dual of a finite-dimensional `k`-vector
+space `T` gives, for each `x ∈ T`, a point `f x ∈ W(k[ε])` by evaluating `T* → k` at `x`; if `v`
+lies over `y`, the `f x` are tangent vectors at `y`. A *tangent polynomial of rank `d`* of `(c, u)`
+at `y` is a polynomial `P` for which there exist `T` of dimension `d`, `v` over `y` and an
+endomorphism `A` of `T` with `x ↦ c (f x)` injective, `u (f x) = c (f (A x))` and
+`P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. The tangent vectors and the scaling map of the
+affine line work over any commutative ring `k`, while `IsTangentPoly` and the affine-line theorem
+are stated over a field. In the linear case the identity computes a Jacobian ratio: if
+`c : T →ₗ[k] V` is injective with `finrank k T = finrank k V`, `P (1) ≠ 0` and `N : End V` satisfies
+`N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)` (`LinearMap.det_eq_eval_div_eval_one`).
 
 ## Main definitions and results
 
@@ -34,8 +32,6 @@ satisfies `N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)`
   make `C a * det (1 - X A)` a tangent polynomial, for every `a ∈ k`.
 * `TauCeti.FunctorOfPoints.isTangentPoly_forgetSMul`: on the affine line `A ↦ A`, the maps
   `c = id` and `u = λ •` have the tangent polynomial `C a * (1 - C λ * X)` of rank `1` at `0`.
-* `TauCeti.FunctorOfPoints.IsTangentPoly.exists_eq_C_mul_charpolyRev`: over an infinite field,
-  a tangent polynomial of rank `d` is `C (P 0) * det (1 - X M)` for a `d × d` matrix `M`.
 
 ## Attribution
 
@@ -103,16 +99,6 @@ theorem isTangentPoly_forgetSMul (l a : k) :
     (y := (0 : k)) v (l • LinearMap.id) (finrank_self k) (by simp [sqZeroExtFst, v])
     (fun x y h ↦ TrivSqZeroExt.inr_injective <| by rwa [comp_apply, comp_apply, hf, hf] at h)
     (fun x ↦ by rw [hf, hf, forgetSMul_app]; exact ((TrivSqZeroExt.inrHom k k).map_smul l x).symm) a
-  rwa [LinearMap.projectiveCharpolyRev_eq_reverse_charpoly, LinearMap.reverse_charpoly_smul_id,
-    finrank_self, pow_one] at h
-
-/-- Over an infinite field, a tangent polynomial `P` of rank `d` is `C (P 0) * det (1 - X M)`
-for some `d × d` matrix `M`. -/
-theorem IsTangentPoly.exists_eq_C_mul_charpolyRev [Infinite k] {P : k[X]}
-    (hP : IsTangentPoly d c u y P) :
-    ∃ M : Matrix (Fin d) (Fin d) k, P = C (P.eval 0) * M.charpolyRev := by
-  obtain ⟨T, _, _, _, -, A, hd, -, -, -, hA⟩ := isTangentPoly_iff.1 hP
-  exact ⟨_, (eq_C_eval_zero_mul_projectiveCharpolyRev hA).trans <| congrArg (C _ * ·) <|
-    LinearMap.projectiveCharpolyRev_eq_charpolyRev (finBasisOfFinrankEq k T hd) A⟩
+  rwa [LinearMap.projectiveCharpolyRev_smul_id, finrank_self, pow_one] at h
 
 end TauCeti.FunctorOfPoints

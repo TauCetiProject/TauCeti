@@ -60,4 +60,9 @@ theorem tangentFamily_zero :
     W.tangentFamily v 0 = W.map (sqZeroExtInl _ _) (W.map (sqZeroExtFst _ _) v) := by
   rw [tangentFamily_def, map_zero, sqZeroExtMap_zero, W.map_comp, ConcreteCategory.comp_apply]
 
+/-- Scaling `k[ε]` by `t` moves the tangent vector `f x` to `f (t • x)`. -/
+@[simp] theorem map_sqZeroExtMap_smul_tangentFamily (t : k) (x : T) :
+    W.map (sqZeroExtMap (t • .id)) (W.tangentFamily v x) = W.tangentFamily v (t • x) := by
+  rw [tangentFamily_def, tangentFamily_def, ← ConcreteCategory.comp_apply, ← W.map_comp]; simp
+
 end CategoryTheory.Functor
