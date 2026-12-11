@@ -41,11 +41,14 @@ theorem stirlingSecond_succ_succ_eq_sum_choose (n m : ℕ) :
     | succ m =>
       have h := sum_choose_succ_mul (fun k _ ↦ stirlingSecond k (m + 1)) n
       simp only [cast_id] at h
-      rw [h, stirlingSecond_succ_succ (n + 1), ih (m + 1), ih m, mul_sum,
-        ← sum_add_distrib, ← sum_add_distrib]
-      refine sum_congr rfl fun k _ ↦ ?_
-      rw [stirlingSecond_succ_succ]
-      ring
+      have step (a k : ℕ) :
+          (m + 1 + 1) * (a * stirlingSecond k (m + 1)) + a * stirlingSecond k m =
+            a * stirlingSecond k (m + 1) + a * stirlingSecond (k + 1) (m + 1) := by
+        rw [stirlingSecond_succ_succ]
+        ring
+      rw [h, stirlingSecond_succ_succ (n + 1)]
+      simp only [ih, mul_sum, ← sum_add_distrib]
+      exact sum_congr rfl fun k _ ↦ step (n.choose k) k
 
 /-- Summing the unsigned first-kind Stirling numbers of row `n` against the binomial
 coefficients `k.choose m` gives entry `m + 1` of the next row. -/
@@ -58,15 +61,22 @@ theorem stirlingFirst_succ_succ_eq_sum_choose (n m : ℕ) :
     have hzero : n * stirlingFirst n 0 = 0 := by cases n <;> simp
     have hshift : ∑ k ∈ range (n + 1), n * stirlingFirst n (k + 1) * (k + 1).choose m =
         n * stirlingFirst (n + 1) (m + 1) := by
-      rw [ih, mul_sum, sum_range_succ, sum_range_succ' _ n]
-      simp [stirlingFirst_eq_zero_of_lt n.lt_succ_self, ← mul_assoc, hzero]
-    rw [sum_range_succ' _ (n + 1), stirlingFirst_succ_zero, zero_mul, add_zero]
-    simp only [stirlingFirst_succ_succ n, add_mul, sum_add_distrib]
+      calc
+        _ = ∑ k ∈ range n, n * stirlingFirst n (k + 1) * (k + 1).choose m := by
+          rw [sum_range_succ]
+          simp [stirlingFirst_eq_zero_of_lt n.lt_succ_self]
+        _ = ∑ k ∈ range (n + 1), n * stirlingFirst n k * k.choose m := by
+          rw [sum_range_succ' _ n]
+          simp [hzero]
+        _ = _ := by simp only [ih, mul_sum, mul_assoc]
+    rw [sum_range_succ' _ (n + 1)]
+    simp only [stirlingFirst_succ_zero, zero_mul, add_zero, stirlingFirst_succ_succ n, add_mul,
+      sum_add_distrib]
     rw [hshift]
     cases m with
     | zero =>
-      rw [stirlingFirst_succ_succ (n + 1), stirlingFirst_succ_zero, add_zero, succ_mul, ih 0]
-      simp
+      rw [stirlingFirst_succ_succ (n + 1), ih 0]
+      simp [succ_mul]
     | succ m =>
       simp only [choose_succ_succ, mul_add, sum_add_distrib, ← ih]
       rw [stirlingFirst_succ_succ (n + 1)]
