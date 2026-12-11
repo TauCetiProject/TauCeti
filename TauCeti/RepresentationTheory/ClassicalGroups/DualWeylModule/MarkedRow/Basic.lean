@@ -95,7 +95,7 @@ theorem markedRowScale_mul (u v : ι → R) :
 
 /-- A common additional dilation by `p` contributes a power of `p` whose exponent is the
 sum of the marked-row degrees of the corresponding tableaux. -/
-theorem repr_markedRowScale_mul_const (p : R) (u : ι → R)
+theorem repr_markedRowScale_const_mul (p : R) (u : ι → R)
     (x : ⨂[R] w, (BoundedSSYT n (μ w) → R)) (T : ∀ w, BoundedSSYT n (μ w)) :
     (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
         (markedRowScale μ j (fun w ↦ p * u w) x) T =
@@ -116,7 +116,7 @@ theorem forall_repr_markedRowScale_mem_iff (O : Subsemiring R) (p : Rˣ) (u : ι
         (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
             (markedRowScale μ j (fun w ↦ (p : R) * u w) x) T =
           (p : R) ^ (∑ w, (T w).weight (j w)) * (c : R) := by
-  simp only [repr_markedRowScale_mul_const]
+  simp only [repr_markedRowScale_const_mul]
   constructor
   · intro hint T
     exact ⟨⟨_, hint T⟩, rfl⟩
