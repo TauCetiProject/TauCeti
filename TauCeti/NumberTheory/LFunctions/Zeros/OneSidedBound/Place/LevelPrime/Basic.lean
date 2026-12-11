@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -71,6 +72,12 @@ theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E))
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e) D.N_modEq_one_q₂
 
+/-- Every prime ideal above the rational level prime in the cyclotomic host has ramification
+index one. -/
+theorem ramificationIdx_levelPrime_eq_one (w : (span {(D.N : ℤ)}).primesOver (𝓞 E)) :
+    w.val.ramificationIdx ℤ = 1 :=
+  w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank _ D.ncard_primesOver_levelPrime
+
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/
 def levelPrimeResidueEquiv (w : D.levelPrimePlaces) : ZMod D.N ≃+* (𝓞 E ⧸ w.val.asIdeal) := by
@@ -95,8 +102,9 @@ infinite places, not the absolute degree of the host. -/
 theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (InfinitePlace E) := by
   classical
   let : IsCMField E := IsCMField.of_isAbelianGalois E
+  let : Fact D.N.Prime := ⟨D.prime_N⟩
   apply card_conjugateFactor_places D.ncard_primesOver_levelPrime (c := 1) (a := D.πN)
-    (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h)))
+    (Ideal.one_notMem (span {(D.N : ℤ)}))
     (by simpa using D.πN_mul_conj)
   intro w
   exact ⟨fun h ↦ ⟨D.liesOver_of_mem_levelPrimePlaces h, D.mem_levelPrimePlaces_iff.mp h⟩,
