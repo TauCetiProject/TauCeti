@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Ind
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Data.Set.Image
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -215,8 +216,7 @@ theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁
 /-- `Δ_f(g⁻¹) = conj Δ_f(g)` for `g ∈ G_f`. -/
 theorem finMultiplier_inv_of_mem {g : GL n 𝔸ᶠ[E]} (hg : g ∈ finiteAdelicUnitaryGroup E n) :
     W.finMultiplier g⁻¹ = conj (W.finMultiplier g) := by
-  rw [show g⁻¹ = star g from Units.ext (coe_inv_eq_star_of_mem_unitarySubgroup hg),
-    finMultiplier_star]
+  rw [inv_eq_of_mul_eq_one_right (Unitary.mul_star_self_of_mem hg), finMultiplier_star]
 
 /-- `Δ_f(g) = 1` for `g` in the integral subgroup `K₀ = G_f ∩ GL_n(Ô)`. -/
 theorem finMultiplier_eq_one_of_mem {g : finiteAdelicUnitaryGroup E n}
@@ -284,16 +284,14 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
     subst h
     rfl -- the two proofs of idempotence are equal
   -- `g` is its own cut along `S ∪ conj S`, whose indicator is `e + conj e`.
-  have hT : conjPlace ⁻¹' (S ∪ conjPlace ⁻¹' S) = S ∪ conjPlace ⁻¹' S := by
-    ext w
-    simp [HeightOneSpectrum.conjPlace_conjPlace, or_comm]
+  have hT := Function.Involutive.preimage_union_preimage HeightOneSpectrum.conjPlace_conjPlace S
   have hg' := congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hT).2 hg)
   rw [finiteAdelicUnitaryGroup.coe_cut] at hg'
   have h_ee : e * star e = 0 := by
     rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
   -- The cut `b` of `g` along `1 - e` is `(a⁻¹)*`: both are the cut of `g` along `conj e`.
-  have h_star : star ((g : GL n 𝔸ᶠ[E])⁻¹) = g :=
-    Units.ext (by rw [Units.coe_star, coe_inv_eq_star_of_mem_unitarySubgroup g.property, star_star])
+  have h_star : star ((g : GL n 𝔸ᶠ[E])⁻¹) = g := by
+    rw [inv_eq_of_mul_eq_one_right (Unitary.mul_star_self_of_mem g.property), star_star]
   have hb : he.one_sub.cutGL (g : GL n 𝔸ᶠ[E]) = star (he.cutGL (g : GL n 𝔸ᶠ[E]))⁻¹ := by
     rw [← map_inv, IsIdempotentElem.star_cutGL, h_star, ← hg', IsIdempotentElem.cutGL_cutGL,
       IsIdempotentElem.cutGL_cutGL]

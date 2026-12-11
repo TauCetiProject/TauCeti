@@ -419,14 +419,6 @@ theorem norm_adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
 
 open NumberField.FiniteAdeleRing
 
-omit [IsCMField E] in
-/-- The norm of the idele with finite part `x` and infinite part `1` is `[x]⁻¹`, where
-`[x] = |x|⁻¹` is the generalised index of `x`. -/
-private theorem coe_ideleClassNorm_ofFiniteIdele (x : 𝔸ᶠ[E]ˣ) :
-    (((ideleClassNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E x : IdeleClassGroup (𝓞 E) E) : NNReal) :
-      ℝ)) = (genIndex E (x : 𝔸ᶠ[E]) : ℝ)⁻¹ := by
-  rw [ideleClassNorm_mk, coe_ideleNorm_ofFiniteIdele, genIndex_units_eq_inv_norm, inv_inv]
-
 /-- **`χ_𝔸` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
 `χ_𝔸(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
 theorem finitePart_adelicChar_apply (x : 𝔸ᶠ[E]ˣ) :

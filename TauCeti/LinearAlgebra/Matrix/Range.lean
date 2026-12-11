@@ -912,10 +912,12 @@ theorem mem_span_col_fromBlocks_neg_iff {n : Type*} [Finite n] {L₁ L₂ : Subm
     rintro ⟨hp, hq⟩
     obtain ⟨t, ht, hdt⟩ := mem_span_col_iff.1 (hd.ge (Submodule.add_mem_sup hp hq))
     rw [add_mulVec] at hdt
+    -- Since `X t + Y t = v`, the two residuals are negatives of each other.
+    have h_res : v ∘ Sum.inr - Y *ᵥ t = -(v ∘ Sum.inl - X *ᵥ t) := by
+      rw [neg_sub, sub_eq_sub_iff_add_eq_add, hdt, add_comm]
     have hr : v ∘ Sum.inr - Y *ᵥ t ∈ L₁ ⊓ L₂ := by
       refine ⟨?_, L₂.sub_mem hq (hY' ht)⟩
-      rw [show v ∘ Sum.inr - Y *ᵥ t = -(v ∘ Sum.inl - X *ᵥ t) by
-        rw [neg_sub, sub_eq_sub_iff_add_eq_add, hdt, add_comm]]
+      rw [h_res]
       exact L₁.neg_mem (L₁.sub_mem hp (hX' ht))
     obtain ⟨t', ht', hct⟩ := mem_span_col_iff.1 (hc.ge hr)
     have h₁ : X *ᵥ t - c *ᵥ t' = v ∘ Sum.inl := by
