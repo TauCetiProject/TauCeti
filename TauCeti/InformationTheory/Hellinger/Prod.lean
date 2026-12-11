@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.InformationTheory.Hellinger.Integral
+import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Prod
+
+/-!
+# The Hellinger integral of product measures
+
+The Hellinger integral of order `α` is multiplicative over products of σ-finite measures, for
+every real order `α`:
+`hellingerIntegral α (P.prod P') (Q.prod Q') = hellingerIntegral α P Q * hellingerIntegral α P' Q'`
+and `hellingerIntegral α (Measure.pi P) (Measure.pi Q) = ∏ i, hellingerIntegral α (P i) (Q i)`.
+
+With the dominating measures `P + Q` on each factor, the density of a product is the product of
+the densities, which are finite almost everywhere; so the power of a product is the product of the
+powers, and the integral of a product of functions of separate coordinates is the product of the
+integrals.
+
+## Main results
+
+* `TauCeti.hellingerIntegral_prod`: the Hellinger integral of binary products.
+* `TauCeti.hellingerIntegral_pi`: the Hellinger integral of finite products, for dependent
+  products.
+
+## References
+
+* T. van Erven and P. Harremoës, *Rényi divergence and Kullback–Leibler divergence*,
+  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459: Theorem 28, p. 15.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+
+/-- The Hellinger integral of order `α` of binary products of σ-finite measures is the product of
+the Hellinger integrals, for every real `α`. -/
+theorem hellingerIntegral_prod (α : ℝ) (P Q : Measure X) (P' Q' : Measure Y) [SigmaFinite P]
+    [SigmaFinite Q] [SigmaFinite P'] [SigmaFinite Q'] :
+    hellingerIntegral α (P.prod P') (Q.prod Q') =
+      hellingerIntegral α P Q * hellingerIntegral α P' Q' := by
+  have eP := Measure.prod_eq_withDensity_mul_rnDeriv
+    (Measure.absolutelyContinuous_self_add P Q) (Measure.absolutelyContinuous_self_add P' Q')
+  have eQ := Measure.prod_eq_withDensity_mul_rnDeriv
+    (Measure.absolutelyContinuous_add_self P Q) (Measure.absolutelyContinuous_add_self P' Q')
+  rw [hellingerIntegral_eq_lintegral_of_eq_withDensity eP eQ (by fun_prop) (by fun_prop),
+    hellingerIntegral_def, hellingerIntegral_def, ← lintegral_prod_mul (by fun_prop) (by fun_prop)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Measure.ae_prod_fst_and_snd
+    ((P.rnDeriv_lt_top (P + Q)).and (Q.rnDeriv_lt_top (P + Q)))
+    ((P'.rnDeriv_lt_top (P' + Q')).and (Q'.rnDeriv_lt_top (P' + Q')))] with z hz
+  rw [ENNReal.mul_rpow_of_ne_top hz.1.1.ne hz.2.1.ne,
+    ENNReal.mul_rpow_of_ne_top hz.1.2.ne hz.2.2.ne, mul_mul_mul_comm]
+
+/-- The Hellinger integral of order `α` of finite products of σ-finite measures is the product of
+the Hellinger integrals, for every real `α`. -/
+theorem hellingerIntegral_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (α : ℝ) (P Q : ∀ i, Measure (X i)) [∀ i, SigmaFinite (P i)]
+    [∀ i, SigmaFinite (Q i)] :
+    hellingerIntegral α (Measure.pi P) (Measure.pi Q) = ∏ i, hellingerIntegral α (P i) (Q i) := by
+  have eP := Measure.pi_eq_withDensity_prod_rnDeriv
+    fun i ↦ Measure.absolutelyContinuous_self_add (P i) (Q i)
+  have eQ := Measure.pi_eq_withDensity_prod_rnDeriv
+    fun i ↦ Measure.absolutelyContinuous_add_self (P i) (Q i)
+  have hm (R : ∀ i, Measure (X i)) :
+      AEMeasurable (fun x : ∀ i, X i ↦ ∏ i, (R i).rnDeriv (P i + Q i) (x i))
+        (Measure.pi fun i ↦ P i + Q i) :=
+    (Finset.measurable_prod _ fun i _ ↦
+      (Measure.measurable_rnDeriv _ _).comp (measurable_pi_apply i)).aemeasurable
+  rw [hellingerIntegral_eq_lintegral_of_eq_withDensity eP eQ (hm P) (hm Q)]
+  simp only [hellingerIntegral_def]
+  rw [← lintegral_fintype_prod_eq_prod (fun i ↦ P i + Q i)
+    (f := fun i y ↦ (P i).rnDeriv (P i + Q i) y ^ α * (Q i).rnDeriv (P i + Q i) y ^ (1 - α))
+    fun i ↦ by fun_prop]
+  refine lintegral_congr_ae ?_
+  have hfin : ∀ᵐ x ∂Measure.pi (fun i ↦ P i + Q i), ∀ i,
+      (P i).rnDeriv (P i + Q i) (x i) < ∞ ∧ (Q i).rnDeriv (P i + Q i) (x i) < ∞ :=
+    Filter.eventually_all.2 fun i ↦ Measure.tendsto_eval_ae_ae.eventually
+      (((P i).rnDeriv_lt_top _).and ((Q i).rnDeriv_lt_top _))
+  filter_upwards [hfin] with x hx
+  rw [← ENNReal.prod_rpow_of_ne_top fun i _ ↦ (hx i).1.ne,
+    ← ENNReal.prod_rpow_of_ne_top fun i _ ↦ (hx i).2.ne, ← Finset.prod_mul_distrib]
+
+end TauCeti
