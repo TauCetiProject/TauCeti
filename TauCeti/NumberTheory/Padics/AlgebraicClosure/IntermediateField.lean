@@ -25,8 +25,8 @@ The intermediate fields finite over `ℚ_[p]` are countably many.
 ## Main results
 
 * `IntermediateField.norm_coe_padicAlgCl`: the two norms on an intermediate field agree.
-* `PadicAlgCl.countable_setOf_finiteDimensional`: `PadicAlgCl p` has countably many intermediate
-  fields finite over `ℚ_[p]`.
+* `TauCeti.PadicAlgCl.countable_setOf_finiteDimensional`: `PadicAlgCl p` has countably many
+  intermediate fields finite over `ℚ_[p]`.
 -/
 
 public section
@@ -51,7 +51,7 @@ theorem norm_coe_padicAlgCl {p : ℕ} [Fact p.Prime]
 
 end IntermediateField
 
-namespace PadicAlgCl
+namespace TauCeti.PadicAlgCl
 
 /-- `PadicAlgCl p` has countably many intermediate fields finite over `ℚ_[p]`.
 
@@ -59,7 +59,8 @@ Ports `PadicAlgCl.countable_finiteDimensional` from TauCetiProject/TauCeti#43004
 theorem countable_setOf_finiteDimensional (p : ℕ) [Fact p.Prime] :
     {E : IntermediateField ℚ_[p] (PadicAlgCl p) | FiniteDimensional ℚ_[p] E}.Countable :=
   (IntermediateField.countable_setOf_finiteDimensional_of_denseRange
-    (Ω := PadicAlgCl p) (Padic.denseRange_ratCast p)).mono fun E (h : FiniteDimensional _ _) ↦
-    show FiniteDimensional ℚ_[p] E ∧ Algebra.IsSeparable ℚ_[p] E from ⟨h, inferInstance⟩
+    (Ω := PadicAlgCl p) (Padic.denseRange_ratCast p)).mono fun E h ↦ by
+    rw [Set.mem_ofPred_eq] at h ⊢
+    exact ⟨h, inferInstance⟩
 
-end PadicAlgCl
+end TauCeti.PadicAlgCl

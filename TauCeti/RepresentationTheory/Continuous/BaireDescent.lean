@@ -6,16 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
-public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend
 
-import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Topology.Algebra.OpenSubgroup
-import Mathlib.Topology.Baire.Lemmas
-import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
 
 /-!
@@ -26,27 +21,22 @@ homomorphism `ρ : Γ →* GL ι (PadicAlgCl ℓ)` the field `entryField ℚ_[�
 entries is finite over `ℚ_[ℓ]`; so `ρ` takes values in `GL ι E` for a finite extension `E / ℚ_[ℓ]`
 inside `PadicAlgCl ℓ`, which may be chosen to contain any given finite intermediate field `K₀`.
 
-The proof is a Baire-category argument. The finite intermediate fields `E` are countably many
-(`PadicAlgCl.countable_setOf_finiteDimensional`) and closed, so the closed subgroups `H_E` of the
-`g` for which `ρ g` and `(ρ g)⁻¹` have entries in `E` form a countable closed cover of `Γ`. If `Γ`
-is Baire, one `H_{E₀}` has nonempty interior, so it is open, hence of finite index as `Γ` is
-compact. Adjoining to `E₀` the finitely many entries of `ρ` at coset representatives gives a finite
-field containing all entries. For `PadicAlgCl ℓ` no Baire hypothesis is needed: the image of `ρ`
-is a compact Hausdorff group, hence Baire.
+This is the Baire-category argument `finiteDimensional_entryField_of_isCompact` of
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology`: the finite intermediate fields
+of `PadicAlgCl ℓ` are countably many (`TauCeti.PadicAlgCl.countable_setOf_finiteDimensional`) and
+closed, and the image of `ρ` is compact.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.finiteDimensional_entryField_of_countable`: the entries generate a finite
-  extension, for `L / K` algebraic with countably many finite intermediate fields, all closed.
-* `TauCeti.ContinuousRep.finiteDimensional_entryField_padicAlgCl`: the case `PadicAlgCl ℓ / ℚ_[ℓ]`.
-* `TauCeti.ContinuousRep.baire_descent`: the entries lie in a finite extension of `ℚ_[ℓ]`
-  containing a given finite `K₀`.
+* `TauCeti.ContinuousRep.finiteDimensional_entryField_padicAlgCl`: the entries generate a finite
+  extension of `ℚ_[ℓ]`.
+* `TauCeti.ContinuousRep.exists_finiteDimensional_le_and_entries_mem`: the entries lie in a finite
+  extension of `ℚ_[ℓ]` containing a given finite `K₀`.
 
 ## Attribution
 
 Ported from the `baire_descent` part of TauCetiProject/TauCeti#43004 by chrisflav
-(`TauCeti/RepresentationTheory/Continuous/BaireDescent.lean` there). The subgroup `H_E` is
-built here from entries of `ρ g` and `(ρ g)⁻¹`, so no lifting of matrices to `GL ι E` is needed.
+(`TauCeti/RepresentationTheory/Continuous/BaireDescent.lean` there).
 
 ## References
 
@@ -62,107 +52,22 @@ open Matrix TauCeti.CoefficientDescent
 
 namespace TauCeti.ContinuousRep
 
-variable {ι L : Type*} [Fintype ι] [DecidableEq ι] [Field L]
-
-/-- The subgroup of `GL ι L` of the `u` such that `u` and `u⁻¹` have all entries in `E`. Asking
-for the entries of `u⁻¹` too is a cheap device: it makes closure under inverses immediate, with no
-lemmas on inverses of matrices over a subfield. -/
-private def entriesSubgroup (E : Subfield L) : Subgroup (GL ι L) where
-  carrier := {u | ∀ i j, (u : Matrix ι ι L) i j ∈ E ∧ ((u⁻¹ : GL ι L) : Matrix ι ι L) i j ∈ E}
-  mul_mem' {a b} ha hb i j := by
-    simp only [_root_.mul_inv_rev, Units.val_mul]
-    exact ⟨mul_apply_mem (fun i k ↦ (ha i k).1) (fun k j ↦ (hb k j).1) i j,
-      mul_apply_mem (fun i k ↦ (hb i k).2) (fun k j ↦ (ha k j).2) i j⟩
-  one_mem' i j := by
-    have h : (1 : Matrix ι ι L) i j ∈ E := by
-      rw [Matrix.one_apply]
-      split_ifs
-      exacts [E.one_mem, E.zero_mem]
-    exact ⟨h, h⟩
-  inv_mem' {a} ha i j := by
-    simpa only [inv_inv, and_comm] using ha i j
-
-private theorem isClosed_entriesSubgroup [TopologicalSpace L] {E : Subfield L}
-    (hE : IsClosed (E : Set L)) : IsClosed (entriesSubgroup (ι := ι) E : Set (GL ι L)) := by
-  simp only [entriesSubgroup, Subgroup.coe_set_mk, Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
-    (hE.preimage ((Units.continuous_val).matrix_elem i j)).inter
-      (hE.preimage ((Units.continuous_coe_inv).matrix_elem i j))
-
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
-
-/-- **Baire-category coefficient-field descent.** Let `Γ` be a compact Baire group with separately
-continuous multiplication and `L / K` an algebraic extension whose finite intermediate fields are
-countably many and closed in `L`. The entries of a continuous `ρ : Γ →* GL ι L` generate a finite
-extension of `K`. -/
-theorem finiteDimensional_entryField_of_countable [SeparatelyContinuousMul Γ] [BaireSpace Γ]
-    {K : Type*} [Field K] [Algebra K L] [Algebra.IsAlgebraic K L] [TopologicalSpace L]
-    (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)
-    (hclosed : ∀ E : IntermediateField K L, FiniteDimensional K E → IsClosed (E : Set L))
-    {ρ : Γ →* GL ι L} (hρ : Continuous ρ) : FiniteDimensional K (entryField K ρ) := by
-  have hfin (s : Set L) [Finite s] : FiniteDimensional K (IntermediateField.adjoin K s) :=
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦
-      (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
-  let S := {E : IntermediateField K L | FiniteDimensional K E}
-  have : Countable S := hcount.to_subtype
-  let H (E : S) : Subgroup Γ := (entriesSubgroup E.val.toSubfield).comap ρ
-  have hHclosed (E : S) : IsClosed (H E : Set Γ) :=
-    (isClosed_entriesSubgroup (hclosed E.val E.property)).preimage hρ
-  have hcover : (⋃ E : S, (H E : Set Γ)) = Set.univ := by
-    refine Set.eq_univ_iff_forall.mpr fun g ↦ Set.mem_iUnion.mpr ?_
-    let s : Set L := Set.range fun p : Bool × ι × ι ↦
-      ((if p.1 then ρ g else (ρ g)⁻¹ : GL ι L) : Matrix ι ι L) p.2.1 p.2.2
-    have : Finite s := Set.finite_range _
-    refine ⟨⟨IntermediateField.adjoin K s, hfin s⟩, fun i j ↦ ?_⟩
-    exact ⟨IntermediateField.subset_adjoin K s ⟨(true, i, j), rfl⟩,
-      IntermediateField.subset_adjoin K s ⟨(false, i, j), rfl⟩⟩
-  -- By Baire category some `H E₀` has nonempty interior, hence is open of finite index.
-  obtain ⟨E₀, x, hx⟩ := nonempty_interior_of_iUnion_of_closed hHclosed hcover
-  have : Finite (Γ ⧸ H E₀) :=
-    (H E₀).quotient_finite_of_isOpen ((H E₀).isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.mp hx))
-  let T : Set L := Set.range fun p : (Γ ⧸ H E₀) × ι × ι ↦
-    (ρ (Quotient.out p.1) : Matrix ι ι L) p.2.1 p.2.2
-  have : Finite T := Set.finite_range _
-  have : FiniteDimensional K E₀.val := E₀.property
-  have := hfin T
-  let E : IntermediateField K L := E₀.val ⊔ IntermediateField.adjoin K T
-  have hle : entryField K ρ ≤ E := by
-    rw [entryField_le_iff]
-    intro _ hx
-    obtain ⟨g, i, j, rfl⟩ := mem_entries_iff.mp hx
-    -- Write `g = r * (r⁻¹ * g)` with `r` the representative of the coset of `g`.
-    let r : Γ := Quotient.out (QuotientGroup.mk g : Γ ⧸ H E₀)
-    have hrg : r⁻¹ * g ∈ H E₀ := QuotientGroup.eq.mp (Quotient.out_eq _)
-    rw [← mul_inv_cancel_left r g, map_mul, Units.val_mul]
-    refine mul_apply_mem (s := E) (fun i k ↦ ?_) (fun k j ↦ ?_) i j
-    · exact le_sup_right (a := E₀.val)
-        (IntermediateField.subset_adjoin K T ⟨(QuotientGroup.mk g, i, k), rfl⟩)
-    · exact le_sup_left (b := IntermediateField.adjoin K T) (hrg k j).1
-  exact FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
-    (IntermediateField.inclusion_injective hle)
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
 
 /-- **Coefficient-field descent from `PadicAlgCl ℓ`.** The entries of a continuous
 `ρ : Γ →* GL ι (PadicAlgCl ℓ)` of a compact group generate a finite extension of `ℚ_[ℓ]`. -/
 theorem finiteDimensional_entryField_padicAlgCl (ℓ : ℕ) [Fact ℓ.Prime]
     {ρ : Γ →* GL ι (PadicAlgCl ℓ)} (hρ : Continuous ρ) :
-    FiniteDimensional ℚ_[ℓ] (entryField ℚ_[ℓ] ρ) := by
-  -- Pass to the image of `ρ`, a compact Hausdorff group, hence Baire.
-  let H : Subgroup (GL ι (PadicAlgCl ℓ)) := ρ.range
-  have : CompactSpace H := isCompact_iff_compactSpace.mp (isCompact_range hρ)
-  have := finiteDimensional_entryField_of_countable (PadicAlgCl.countable_setOf_finiteDimensional ℓ)
-    (fun E _ ↦ E.toSubmodule.isClosed_of_finiteDimensional) (ρ := H.subtype) continuous_subtypeVal
-  have hle : entryField ℚ_[ℓ] ρ ≤ entryField ℚ_[ℓ] H.subtype := by
-    rw [entryField_le_iff]
-    intro _ hx
-    obtain ⟨g, i, j, rfl⟩ := mem_entries_iff.mp hx
-    exact entries_subset_entryField _ _ (mem_entries H.subtype ⟨ρ g, g, rfl⟩ i j)
-  exact FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
-    (IntermediateField.inclusion_injective hle)
+    FiniteDimensional ℚ_[ℓ] (entryField ℚ_[ℓ] ρ) :=
+  finiteDimensional_entryField_of_isCompact (PadicAlgCl.countable_setOf_finiteDimensional ℓ)
+    (fun E _ ↦ E.toSubmodule.isClosed_of_finiteDimensional) (isCompact_range hρ)
 
 /-- **Coefficient-field descent from `PadicAlgCl ℓ`.** Every continuous
 `ρ : Γ →* GL ι (PadicAlgCl ℓ)` of a compact group has all its entries in one finite extension
 `E / ℚ_[ℓ]` containing a given finite `K₀`. -/
-theorem baire_descent (ℓ : ℕ) [Fact ℓ.Prime] {ρ : Γ →* GL ι (PadicAlgCl ℓ)} (hρ : Continuous ρ)
+theorem exists_finiteDimensional_le_and_entries_mem (ℓ : ℕ) [Fact ℓ.Prime]
+    {ρ : Γ →* GL ι (PadicAlgCl ℓ)} (hρ : Continuous ρ)
     (K₀ : IntermediateField ℚ_[ℓ] (PadicAlgCl ℓ)) [FiniteDimensional ℚ_[ℓ] K₀] :
     ∃ E : IntermediateField ℚ_[ℓ] (PadicAlgCl ℓ), K₀ ≤ E ∧ FiniteDimensional ℚ_[ℓ] E ∧
       ∀ (g : Γ) (i j : ι), (ρ g : Matrix ι ι (PadicAlgCl ℓ)) i j ∈ E :=
