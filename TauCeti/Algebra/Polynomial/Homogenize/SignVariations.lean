@@ -5,20 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.RuleOfSigns
+public import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
-public import TauCeti.Data.List.SignVariations
 
 /-!
 # Sign variations of homogeneous substitutions
 
 For a matrix `M = [[α, β], [γ, δ]]`, the homogeneous substitution `p.homogSubst n M` is the
 Möbius transform `(γ X + δ) ^ n p ((α X + β) / (γ X + δ))`. Counting real roots on an interval
-reads them off the sign variations of the coefficients of such transforms. This file records
+reads them off the sign variations of the coefficients of such transforms. Building on the
+coefficient-sign lemmas of `TauCeti.Algebra.Polynomial.Coeff.SignVariations`, this file records
 when two transforms have the same number of sign variations:
 
-* the variations of a polynomial depend only on the signs of its coefficients
-  (`Polynomial.signVariations_congr`), and a polynomial with nonnegative coefficients has none;
 * substituting along a diagonal matrix with positive entries, that is, rescaling both homogeneous
   variables by positive factors, keeps them (`Polynomial.signVariations_homogSubst_diagonal`,
   `Polynomial.signVariations_homogSubst_mul_diagonal`). Over an ordered field this turns the
@@ -28,7 +26,7 @@ when two transforms have the same number of sign variations:
   continued fraction in Vincent's theorem;
 * a matrix with two equal columns gives a constant multiple of `(X + 1) ^ n`, which has no sign
   variation (`Polynomial.homogSubst_eq_C_mul_X_add_one_pow`,
-  `Polynomial.signVariations_homogSubst_eq_zero`).
+  `Polynomial.signVariations_homogSubst_of_columns_eq`).
 
 ## References
 
@@ -43,40 +41,6 @@ public section
 open SignType
 
 namespace Polynomial
-
-section Semiring
-
-variable {R : Type*} [Semiring R] [LinearOrder R]
-
-/-- The sign variations of a polynomial depend only on the signs of its coefficients. -/
-theorem signVariations_congr {S : Type*} [Semiring S] [LinearOrder S] {p : R[X]} {q : S[X]}
-    (h : ∀ k, sign (p.coeff k) = sign (q.coeff k)) :
-    p.signVariations = q.signVariations := by
-  have hz (k : ℕ) : p.coeff k = 0 ↔ q.coeff k = 0 := by
-    rw [← sign_eq_zero_iff, h k, sign_eq_zero_iff]
-  rcases eq_or_ne p 0 with rfl | hp
-  · obtain rfl : q = 0 := by
-      ext k
-      simpa using (hz k).mp (coeff_zero k)
-    rw [signVariations_zero, signVariations_zero]
-  have hq : q ≠ 0 := fun hq ↦ hp (by ext k; simpa [hq] using (hz k).mpr)
-  have hdeg : p.natDegree = q.natDegree := le_antisymm
-    (natDegree_le_iff_coeff_eq_zero.mpr fun _ hN ↦ (hz _).mpr (coeff_eq_zero_of_natDegree_lt hN))
-    (natDegree_le_iff_coeff_eq_zero.mpr fun _ hN ↦ (hz _).mp (coeff_eq_zero_of_natDegree_lt hN))
-  rw [signVariations, signVariations, coeffList_of_ne_zero hp, coeffList_of_ne_zero hq, hdeg]
-  exact List.signVariations_congr (by simp only [List.map_map, Function.comp_def, h])
-
-/-- A polynomial whose coefficients are all nonnegative has no sign variation. -/
-theorem signVariations_eq_zero_of_forall_coeff_nonneg {p : R[X]} (h : ∀ k, 0 ≤ p.coeff k) :
-    p.signVariations = 0 := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · exact signVariations_zero R
-  rw [signVariations, coeffList_of_ne_zero hp]
-  exact List.signVariations_eq_zero_of_forall_nonneg fun x hx ↦ by
-    obtain ⟨k, -, rfl⟩ := List.mem_map.mp hx
-    exact h k
-
-end Semiring
 
 section CommRing
 
@@ -104,7 +68,7 @@ theorem signVariations_homogSubst_mul_diagonal (p : R[X]) (n : ℕ) (M : Matrix 
 
 /-- A homogeneous substitution along a matrix with two equal columns has no sign variation: it
 is a constant multiple of `(X + 1) ^ n`. -/
-theorem signVariations_homogSubst_eq_zero (p : R[X]) (n : ℕ) (a b : R) :
+theorem signVariations_homogSubst_of_columns_eq (p : R[X]) (n : ℕ) (a b : R) :
     (p.homogSubst n !![a, a; b, b]).signVariations = 0 := by
   rw [homogSubst_eq_C_mul_X_add_one_pow]
   rcases eq_or_ne (MvPolynomial.aeval ![a, b] (p.homogenize n)) 0 with h | h

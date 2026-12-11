@@ -157,9 +157,9 @@ theorem coeff_homogSubst_diagonal (p : R[X]) (n : ℕ) (c d : R) (k : ℕ) :
       C (c ^ j * d ^ (n - j) * p.coeff j) * X ^ j := by
     simp only [map_zero, add_zero, zero_mul, zero_add, mul_pow, ← C_pow, map_mul]
     ring
-  simp only [homogSubst_eq_sum, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, hterm, finsetSum_coeff,
-    coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
+  rw [(homogSubst_eq_sum p n !![c, 0; 0, d]).trans (Finset.sum_congr rfl fun j _ ↦ hterm j)]
+  simp only [finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
+    Nat.lt_succ_iff]
 
 /-- Substituting along a matrix `[[a, a], [b, b]]` with two equal columns gives `(X + 1) ^ n`
 times the value at `(a, b)` of the degree-`n` homogenization of `p`. -/
@@ -171,9 +171,7 @@ theorem homogSubst_eq_C_mul_X_add_one_pow (p : R[X]) (n : ℕ) (a b : R) :
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   obtain ⟨j, rfl⟩ : ∃ j, n = k + j :=
     ⟨n - k, (Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))).symm⟩
-  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.empty_val', Matrix.cons_val_fin_one, Nat.add_sub_cancel_left, Algebra.algebraMap_self,
-    RingHom.id_apply, map_mul, map_pow, ← mul_add_one, mul_pow]
+  simp [← mul_add_one, mul_pow]
   ring
 
 /-- Substitution distributes over a product at formal degree `m + n` when the factors
