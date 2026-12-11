@@ -8,11 +8,10 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.OddWeight
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
 import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
-import TauCeti.Analysis.Complex.Fuchsian.ProperAction
+import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.DegreeBound
-import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -24,7 +23,7 @@ which `c_reg` are regular and `c_irr` irregular (`Subgroup.CuspOrbit.IsRegular`)
 reference section of odd weight `k` identifies the modular forms of weight `k` on `H` with the
 global sections of `𝒪(D_k)`, and the cusp forms with the global sections of `𝒪(D_k - C_reg)`
 (`Subgroup.CompactifiedQuotient.IsMeromorphicReference.cuspFormEquivDivisorSections`). Since
-`-1 ∉ H`, every stabilizer has odd order, so `ε₂ = 0`, and
+`-1 ∉ H`, no conjugate of `S` lies in `H`, as its square is `-1`, so `ε₂ = 0`, and
 `2 deg D_k = 2 k (g - 1) + (k - 1) ε∞ + c_reg + 2 ⌊k / 3⌋ ε₃`. For `k ≥ 3` the genus formula
 `12 g + 4 ε₃ + 6 ε∞ = 12 + d` shows that Riemann–Roch computes both dimensions, with halves read in
 `ℚ` (Diamond–Shurman, Theorem 3.6.1, with the author errata for pp. 74–75 and 90):
@@ -59,13 +58,6 @@ namespace Subgroup
 
 variable (H : Subgroup SL(2, ℤ))
 
-/-- If `-1 ∉ H`, then `-1` is not in the image of `H` in `SL(2, ℝ)`. -/
-theorem neg_one_notMem_map_specialLinearGroupMap (hH : -1 ∉ H) :
-    -1 ∉ H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)) := by
-  rintro ⟨γ, hγ, h⟩
-  rw [← Matrix.SpecialLinearGroup.map_neg_one (Int.castRingHom ℝ)] at h
-  exact hH (Matrix.SpecialLinearGroup.map_injective (Int.castRingHom ℝ).injective_int h ▸ hγ)
-
 /-! ### Cusp forms of odd weight as sections of `𝒪(D_k - C_reg)` -/
 
 namespace CompactifiedQuotient.IsMeromorphicReference
@@ -74,48 +66,7 @@ variable {H} {k : ℕ} {V : TopologicalSpace.Opens (H.map sl2zToPSL2R).Compactif
   {r : ℍ → ℂ}
   (hr : IsMeromorphicReference (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) k V r)
   {ω : OneForm (H.map sl2zToPSL2R).CompactifiedQuotient} (hω : ∀ x, ω.MeromorphicAt x)
-  (hω₀ : ∀ x, ω.order x ≠ ⊤)
-
-/-- A cusp form `F` of weight `k` on `H` as the meromorphic function `F / r` on `X(H)`. -/
-private def cuspFormToMeromorphic :
-    CuspForm H k →ₗ[ℂ] MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  hr.automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀ ∘ₗ
-    (modularFormEquivAutomorphySections H _).toLinearMap ∘ₗ CuspForm.toModularFormₗ
-
-private theorem cuspFormToMeromorphic_injective :
-    Function.Injective (cuspFormToMeromorphic hr hω hω₀) := by
-  rw [cuspFormToMeromorphic, LinearMap.coe_comp, LinearMap.coe_comp]
-  exact (hr.automorphySectionsToMeromorphic_injective ω _ hω hω₀).comp
-    ((LinearEquiv.injective _).comp CuspForm.toModularFormₗ_injective)
-
-variable [H.FiniteIndex]
-
-private theorem range_cuspFormToMeromorphic (hk : Odd k) :
-    LinearMap.range (cuspFormToMeromorphic hr hω hω₀) =
-      LinearMap.range (divisorSections.toMeromorphic
-        (hr.referenceDivisor ω H.map_mk'_map_specialLinearGroupMap hω hω₀ -
-          regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))))) := by
-  have hΓ := H.map_mk'_map_specialLinearGroupMap
-  ext φ
-  constructor
-  · rintro ⟨f, rfl⟩
-    refine (hr.forall_isZeroAt_iff ω hΓ hω hω₀ hk _).mp fun D ↦ ?_
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_modularFormEquivAutomorphySections]
-    exact f.zero_at_cusps' ((isCusp_map_mapGL_iff H).mpr D.isCuspPoint)
-  · intro hφ
-    obtain ⟨F, rfl⟩ : φ ∈ LinearMap.range (hr.automorphySectionsToMeromorphic ω hΓ hω hω₀) := by
-      rw [hr.range_automorphySectionsToMeromorphic]
-      exact divisorSections.range_toMeromorphic_mono (sub_le_self _ regularCuspDivisor_nonneg) hφ
-    have hF := (hr.forall_isZeroAt_iff ω hΓ hω hω₀ hk F).mpr hφ
-    refine ⟨⟨((modularFormEquivAutomorphySections H _).symm F).toSlashInvariantForm,
-      ((modularFormEquivAutomorphySections H _).symm F).holo', fun hc ↦ ?_⟩, ?_⟩
-    · obtain ⟨D, rfl⟩ := ((isCusp_map_mapGL_iff H).mp hc).exists_cuspDatum_cusp_eq
-      rw [SlashInvariantForm.toFun_eq_coe, ModularForm.toSlashInvariantForm_coe,
-        coe_modularFormEquivAutomorphySections_symm]
-      exact hF D
-    · rw [cuspFormToMeromorphic, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_toLinearMap]
-      exact congrArg _ ((modularFormEquivAutomorphySections H _).apply_symm_apply F)
+  (hω₀ : ∀ x, ω.order x ≠ ⊤) [H.FiniteIndex]
 
 /-- **Cusp forms of odd weight are the global sections of `𝒪(D_k - C_reg)`.** For odd `k`, a
 meromorphic reference section `r` of weight `k` and a `1`-form `ω` on `X(H)`, meromorphic and of
@@ -125,26 +76,24 @@ def cuspFormEquivDivisorSections (hk : Odd k) :
     CuspForm H k ≃ₗ[ℂ]
       divisorSections (hr.referenceDivisor ω H.map_mk'_map_specialLinearGroupMap hω hω₀ -
         regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))) ⊤ :=
-  (LinearEquiv.ofInjective _ (cuspFormToMeromorphic_injective hr hω hω₀)).trans
-    ((LinearEquiv.ofEq _ _ (range_cuspFormToMeromorphic hr hω hω₀ hk)).trans
-      (LinearEquiv.ofInjective _ (divisorSections.toMeromorphic_injective _)).symm)
+  CuspForm.equivDivisorSections
+    (hr.automorphySectionsToMeromorphic_injective ω H.map_mk'_map_specialLinearGroupMap hω hω₀)
+    (by
+      rw [hr.range_automorphySectionsToMeromorphic]
+      exact divisorSections.range_toMeromorphic_mono (sub_le_self _ regularCuspDivisor_nonneg))
+    (hr.forall_isZeroAt_iff ω H.map_mk'_map_specialLinearGroupMap hω hω₀ hk)
 
 end CompactifiedQuotient.IsMeromorphicReference
 
 /-! ### The invariants of `X(H)` without `-1` -/
 
-/-- **No elliptic points of order `2` without `-1`**: if `-1 ∉ H`, then `ε₂ = 0`, since a lift of
-an element of order `2` of a stabilizer would square to `-1`. -/
+/-- **No elliptic points of order `2` without `-1`**: if `-1 ∉ H`, then `ε₂ = 0`, since no
+conjugate of `S` lies in `H`: its square is `-1`. -/
 theorem card_cardStabilizerOnOrbit_eq_two_eq_zero (hH : -1 ∉ H) :
-    Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 := by
-  refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-  obtain ⟨τ, rfl⟩ := Quotient.mk''_surjective q
-  have : Finite (stabilizer (H.map sl2zToPSL2R) τ) :=
-    (ProperlyDiscontinuousSMul.finite_stabilizer τ).to_subtype
-  have h := odd_card_stabilizer_of_le_map_of_neg_one_notMem (z := τ)
-    H.map_mk'_map_specialLinearGroupMap.ge (H.neg_one_notMem_map_specialLinearGroupMap hH)
-  rw [← cardStabilizerOnOrbit_mk, hq] at h
-  exact Nat.not_odd_iff_even.mpr even_two h
+    Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} = 0 :=
+  H.card_orderTwoElliptic_map_eq_zero fun γ h ↦ hH <| by
+    have h2 := pow_mem h 2
+    rwa [conj_pow, sq, ModularGroup.S_mul_S_eq, mul_neg_one, neg_mul, mul_inv_cancel] at h2
 
 variable [H.FiniteIndex]
 
@@ -217,6 +166,34 @@ theorem even_card_isRegular (hH : -1 ∉ H) :
 
 /-! ### The dimension formulas for odd `k ≥ 3` -/
 
+/-- **The degree bound for Riemann–Roch in odd weight `n ≥ 3`**: for `-1 ∉ H` and a divisor `D`
+of the degree in `Subgroup.exists_referenceDivisor`, `deg D - c_reg > 2 g - 2`, since twelve times
+the difference is `(n - 2) d + 4 ε₃ (3 ⌊n / 3⌋ - n + 2) + 6 c_irr`. -/
+private theorem two_mul_genus_sub_two_lt_degree_sub (hH : -1 ∉ H) {n : ℕ} (hn : 3 ≤ n)
+    {D : WeilDivisor (H.map sl2zToPSL2R).CompactifiedQuotient}
+    (hD : 2 * WeilDivisor.degree D =
+      2 * n * ((genus (H.map sl2zToPSL2R).CompactifiedQuotient : ℤ) - 1) +
+        (n - 1) * Nat.card (H.map sl2zToPSL2R).CuspOrbit +
+        Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
+          C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} +
+        2 * (n / 3 : ℕ) *
+          Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 3}) :
+    2 * (genus (H.map sl2zToPSL2R).CompactifiedQuotient : ℤ) - 2 <
+      WeilDivisor.degree D - Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} := by
+  obtain ⟨hg, hd⟩ := H.twelve_mul_genus_add_of_neg_one_notMem hH
+  have hc := CuspOrbit.card_isRegular_add_card_not_isRegular (Γ := H.map sl2zToPSL2R)
+    (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))
+  have hc₀ := congrArg (Nat.cast : ℕ → ℤ) hc
+  push_cast at hc₀
+  have h3 : (0 : ℤ) ≤ Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ //
+      cardStabilizerOnOrbit q = 3} * (3 * (n / 3 : ℕ) - n + 2) :=
+    mul_nonneg (by positivity) (by omega)
+  have hnd : (1 : ℤ) ≤ (n - 2) * H.withCenter.index :=
+    one_le_mul_of_one_le_of_one_le (by omega) (by exact_mod_cast hd)
+  have hng := congrArg ((n - 2 : ℤ) * ·) hg
+  nlinarith
+
 /-- **The dimension of the modular forms of odd weight** (Diamond–Shurman, Theorem 3.6.1). For
 `-1 ∉ H` and odd `k ≥ 3`,
 `dim M_k(H) = (k - 1) (g - 1) + ⌊k / 3⌋ ε₃ + (k / 2) c_reg + ((k - 1) / 2) c_irr` in `ℚ`, where `g`
@@ -234,20 +211,12 @@ theorem finrank_modularForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd
           ¬C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} := by
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ k)
   obtain ⟨D, hD, hM, -⟩ := H.exists_referenceDivisor hH ((Int.odd_natCast n).mp hk)
-  obtain ⟨hg, hd⟩ := H.twelve_mul_genus_add_of_neg_one_notMem hH
   have hc := CuspOrbit.card_isRegular_add_card_not_isRegular (Γ := H.map sl2zToPSL2R)
     (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))
-  -- `deg D > 2 g - 2`: twelve times the difference is `(n - 2) d + 4 ε₃ (3 ⌊n / 3⌋ - n + 2) +
-  -- 6 ε∞ + 6 c_reg`
-  have h3 : (0 : ℤ) ≤ Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ //
-      cardStabilizerOnOrbit q = 3} * (3 * (n / 3 : ℕ) - n + 2) :=
-    mul_nonneg (by positivity) (by omega)
-  have hnd : (1 : ℤ) ≤ (n - 2) * H.withCenter.index :=
-    one_le_mul_of_one_le_of_one_le (by omega) (by exact_mod_cast hd)
-  have hng := congrArg ((n - 2 : ℤ) * ·) hg
   have hRR := finrank_divisorSheaf_of_degree_gt (D := D) <| by
     rw [analyticGenus_eq_genus]
-    nlinarith
+    exact (H.two_mul_genus_sub_two_lt_degree_sub hH (by omega) hD).trans_le
+      (sub_le_self _ (Nat.cast_nonneg _))
   rw [analyticGenus_eq_genus] at hRR
   rw [hM, show (n : ℤ) / 3 = ((n / 3 : ℕ) : ℤ) by omega]
   have hR := congrArg (Int.cast : ℤ → ℚ) hRR
@@ -273,7 +242,6 @@ theorem finrank_cuspForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd k)
           ¬C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} := by
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ k)
   obtain ⟨D, hD, -, hS, -⟩ := H.exists_referenceDivisor hH ((Int.odd_natCast n).mp hk)
-  obtain ⟨hg, hd⟩ := H.twelve_mul_genus_add_of_neg_one_notMem hH
   have hc := CuspOrbit.card_isRegular_add_card_not_isRegular (Γ := H.map sl2zToPSL2R)
     (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))
   have hsub : WeilDivisor.degree
@@ -281,25 +249,15 @@ theorem finrank_cuspForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd k)
       WeilDivisor.degree D - Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
         C.IsRegular (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} := by
     rw [map_sub, degree_regularCuspDivisor]
-  -- `deg (D - C_reg) > 2 g - 2`: twelve times the difference is
-  -- `(n - 2) d + 4 ε₃ (3 ⌊n / 3⌋ - n + 2) + 6 c_irr`
-  have h3 : (0 : ℤ) ≤ Nat.card {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ //
-      cardStabilizerOnOrbit q = 3} * (3 * (n / 3 : ℕ) - n + 2) :=
-    mul_nonneg (by positivity) (by omega)
-  have hnd : (1 : ℤ) ≤ (n - 2) * H.withCenter.index :=
-    one_le_mul_of_one_le_of_one_le (by omega) (by exact_mod_cast hd)
-  have hng := congrArg ((n - 2 : ℤ) * ·) hg
-  have hc₀ := congrArg (Nat.cast : ℕ → ℤ) hc
-  push_cast at hc₀
   have hRR := finrank_divisorSheaf_of_degree_gt
     (D := D - regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))) <| by
     rw [analyticGenus_eq_genus, hsub]
-    nlinarith
+    exact H.two_mul_genus_sub_two_lt_degree_sub hH (by omega) hD
   rw [analyticGenus_eq_genus, hsub] at hRR
   rw [hS, show (n : ℤ) / 3 = ((n / 3 : ℕ) : ℤ) by omega]
   have hR := congrArg (Int.cast : ℤ → ℚ) hRR
   have hD' := congrArg (Int.cast : ℤ → ℚ) hD
-  have hc' := congrArg (Int.cast : ℤ → ℚ) hc₀
+  have hc' := congrArg (Nat.cast : ℕ → ℚ) hc
   push_cast at hR hD' hc' ⊢
   linear_combination hR + (1 / 2 : ℚ) * hD' - ((n : ℚ) - 1) / 2 * hc'
 

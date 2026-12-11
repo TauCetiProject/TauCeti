@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Basic
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.OrbifoldDefect
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Divisor

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.CuspDivisor
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.ReferenceDivisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference.Divisor
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Invertible
@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
+import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 
 /-!
 # Automorphy sections of odd weight
@@ -41,9 +42,10 @@ sections vanishing at the cusps, and a canonical divisor in weight one.
 So `2 D_k = div ψ + k div ω + 2 Σ_x ⌊⌊k δ(x)⌋ / 2⌋ [x] + C_reg` for the divisor `C_reg` of the
 regular cusps, and `2 deg D_k = k (2 g - 2) + (k - 1) ε∞ + c_reg + 2 Σ_e ⌊⌊k (e - 1) / e⌋ / 2⌋`,
 summed over the elliptic orbits. A global section vanishes at a cusp exactly when its square
-does; at an irregular cusp this always holds, and at a regular cusp it says that `F / r` has
-order at least `1 - D_k`. So the global sections vanishing at the cusps are the global sections
-of `𝒪(D_k - C_reg)`. In weight one, `2 D_1 - C_reg = div ψ + div ω` is a canonical divisor.
+does (`OnePoint.isZeroAt_mul_self_iff`); at an irregular cusp this always holds, and at a regular
+cusp it says that `F / r` has order at least `1 - D_k`. So the global sections vanishing at the
+cusps are the global sections of `𝒪(D_k - C_reg)`. In weight one, `2 D_1 - C_reg = div ψ + div ω`
+is a canonical divisor.
 
 ## Main definitions
 
@@ -70,24 +72,6 @@ open Filter Function Metric MulAction Set TauCeti UpperHalfPlane
 open scoped MatrixGroups ModularForm Topology
 open TauCeti.RiemannSurface
 open TauCeti.AlgebraicGeometry (WeilDivisor)
-
-/-- **A function vanishes at a cusp exactly when its square does**, in twice the weight: at every
-cusp `(f * f) ∣[2 k] g = |det g| • (f ∣[k] g) ^ 2`. -/
-theorem OnePoint.isZeroAt_mul_self_iff {c : OnePoint ℝ} {f : ℍ → ℂ} {k : ℤ} :
-    OnePoint.IsZeroAt c (f * f) (2 * k) ↔ OnePoint.IsZeroAt c f k := by
-  refine forall₂_congr fun A _ ↦ ?_
-  have hd : (|(A.det : ℝ)| : ℝ) ≠ 0 := abs_ne_zero.mpr A.det.ne_zero
-  rw [two_mul, ModularForm.mul_slash]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h2 : ((f ∣[k] A) ^ 2) =o[atImInfty] ((1 : ℍ → ℂ) ^ 2) := by
-      rw [one_pow, sq]
-      exact (Asymptotics.isLittleO_const_smul_left hd).mp
-        ((Asymptotics.isLittleO_one_iff ℂ).mpr h)
-    exact (Asymptotics.isLittleO_one_iff ℂ).mp (h2.of_pow two_ne_zero)
-  · have h' : Tendsto (f ∣[k] A) atImInfty (𝓝 0) := h
-    have h2 := (h'.mul h').const_smul |(A.det : ℝ)|
-    rw [mul_zero, smul_zero] at h2
-    exact h2
 
 namespace Subgroup.CompactifiedQuotient
 
@@ -158,7 +142,7 @@ theorem automorphyDescent_mul_self_eventuallyEq (hs : (s : PSL(2, ℝ)) = D.scal
     (hρ : ρ < 2) (hgΓ : g ∈ Γ') (hV : ofCusp D.cuspOrbit ∈ V)
     (hF : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) F) :
     TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * k) 0 (F * F) =ᶠ[𝓝 0]
-      fun q ↦ q ^ ρ * TauCeti.Subgroup.CuspDatum.automorphyDescent D s k ρ F q ^ 2 := by
+      (fun q ↦ q ^ ρ) * TauCeti.Subgroup.CuspDatum.automorphyDescent D s k ρ F ^ 2 := by
   obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
   have hsub (σ : ℍ) (hσ : σ ∈ TauCeti.Subgroup.CuspDatum.horodisc D (max A 0)) :
       ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) ∈ V :=
@@ -201,10 +185,8 @@ theorem meromorphicOrderAt_automorphyDescent_mul_self (hs : (s : PSL(2, ℝ)) = 
   have hd := (analyticAt_automorphyDescent_zero hs hg hk hρ hgΓ hV hF).meromorphicAt
   have hq : _root_.MeromorphicAt (fun q : ℂ ↦ q ^ ρ) 0 := (analyticAt_id.pow ρ).meromorphicAt
   rw [_root_.meromorphicOrderAt_congr ((automorphyDescent_mul_self_eventuallyEq hs hg hk hρ hgΓ hV
-      hF).filter_mono nhdsWithin_le_nhds)]
-  change _root_.meromorphicOrderAt ((fun q : ℂ ↦ q ^ ρ) *
-    TauCeti.Subgroup.CuspDatum.automorphyDescent D s k ρ F ^ 2) 0 = _
-  rw [_root_.meromorphicOrderAt_mul hq (hd.pow 2), _root_.meromorphicOrderAt_pow hd]
+      hF).filter_mono nhdsWithin_le_nhds), _root_.meromorphicOrderAt_mul hq (hd.pow 2),
+    _root_.meromorphicOrderAt_pow hd]
   congr 1
   simpa using fun_meromorphicOrderAt_pow_id_sub_const (x := (0 : ℂ)) (n := ρ)
 
@@ -335,8 +317,7 @@ theorem exists_referenceFunctionDivisor_add_automorphyDivisor_ofCusp_eq (D : Γ.
   | top => simp at h
   | coe m =>
     refine ⟨m - (ρ / 2 : ℕ), ?_⟩
-    rw [show ((ρ % 2 : ℕ) : WithTop ℤ) = (((ρ % 2 : ℕ) : ℤ) : WithTop ℤ) from rfl,
-      show (2 : WithTop ℤ) = ((2 : ℤ) : WithTop ℤ) from rfl, ← WithTop.coe_mul, ← WithTop.coe_add,
+    rw [← WithTop.coe_natCast, ← WithTop.coe_ofNat, ← WithTop.coe_mul, ← WithTop.coe_add,
       ← WithTop.coe_add, WithTop.coe_inj] at h
     omega
 

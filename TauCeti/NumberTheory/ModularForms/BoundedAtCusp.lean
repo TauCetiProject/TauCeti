@@ -14,7 +14,8 @@ Mathlib's `OnePoint.IsZeroAt` and `OnePoint.IsBoundedAt` are closed under binary
 (`OnePoint.IsZeroAt.add`, `OnePoint.IsBoundedAt.add`), but the zero function and a
 `Finset.sum` are not recorded. Nor is scaling by a constant: `Filter.ZeroAtFilter.smul` and
 `Filter.BoundedAtFilter.smul` supply that one level down, but carrying them up to the cusp
-predicate has to cross the `σ`-twist of `ModularForm.smul_slash`. This file adds all three.
+predicate has to cross the `σ`-twist of `ModularForm.smul_slash`. This file adds all three, and
+the passage between a function in weight `k` and its square in weight `2 k`.
 
 The gap matters for the Hecke operators, which are finite sums of slashes: a proof that such
 an operator preserves vanishing at the cusps is an induction over the summands, and without
@@ -35,6 +36,8 @@ The limit-transport lemma records this factor, including the conjugation for neg
   (resp. bounded) at `c` vanishes (resp. is bounded) at `c`.
 * `OnePoint.IsZeroAt.const_smul`, `OnePoint.IsBoundedAt.const_smul`: both properties survive
   scaling by a constant from any scalar type `α` with `IsScalarTower α ℂ ℂ`.
+* `OnePoint.isZeroAt_mul_self_iff`, `OnePoint.isBoundedAt_mul_self_iff`: `f` vanishes (resp. is
+  bounded) at `c` in weight `k` exactly when `f * f` does in weight `2 k`.
 
 ## Provenance
 
@@ -45,9 +48,10 @@ AINTLIB `LeanModularForms` project (Chris Birkbeck, Apache-2.0):
 induction with `Finset.sum_induction`, and obtains the base case by constructing a zero
 `CuspForm` purely to invoke `zero_at_cusps'` — because `IsZeroAt c 0 k` is not stated anywhere.
 The `const_smul` pair has a different origin: it is the scalar step the nebentypus-twisted
-slash sum needs, and is not open-coded in that source. All the statements below are about
-Mathlib's `OnePoint.IsZeroAt`/`IsBoundedAt`, at arbitrary `c` and `k` (and, for the sums, an
-arbitrary index type).
+slash sum needs, and is not open-coded in that source. The square lemmas are what the
+odd-weight automorphy sheaf needs to pass between a section and its square. All the statements
+below are about Mathlib's `OnePoint.IsZeroAt`/`IsBoundedAt`, at arbitrary `c` and `k` (and, for
+the sums, an arbitrary index type).
 -/
 
 public section
@@ -126,6 +130,36 @@ lemma IsBoundedAt.const_smul {f : ℍ → ℂ} (a : α) (hf : IsBoundedAt c f k)
   -- `atImInfty` is preserved by *any* scalar.
   rw [← smul_one_smul ℂ a f, ModularForm.smul_slash]
   exact (hf g hg).smul _
+
+/-- **A function vanishes at `c` exactly when its square does**, in twice the weight: for every
+`g`, `(f * f) ∣[2 k] g = |det g| • (f ∣[k] g) ^ 2`. -/
+lemma isZeroAt_mul_self_iff {f : ℍ → ℂ} : IsZeroAt c (f * f) (2 * k) ↔ IsZeroAt c f k := by
+  refine forall₂_congr fun A _ ↦ ?_
+  have hd : (|(A.det : ℝ)| : ℝ) ≠ 0 := abs_ne_zero.mpr A.det.ne_zero
+  rw [two_mul, ModularForm.mul_slash]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have h2 : ((f ∣[k] A) ^ 2) =o[atImInfty] ((1 : ℍ → ℂ) ^ 2) := by
+      rw [one_pow, sq]
+      exact (Asymptotics.isLittleO_const_smul_left hd).mp
+        ((Asymptotics.isLittleO_one_iff ℂ).mpr h)
+    exact (Asymptotics.isLittleO_one_iff ℂ).mp (h2.of_pow two_ne_zero)
+  · have h' : Filter.Tendsto (f ∣[k] A) atImInfty (𝓝 0) := h
+    have h2 := (h'.mul h').const_smul |(A.det : ℝ)|
+    rw [mul_zero, smul_zero] at h2
+    exact h2
+
+/-- **A function is bounded at `c` exactly when its square is**, in twice the weight: for every
+`g`, `(f * f) ∣[2 k] g = |det g| • (f ∣[k] g) ^ 2`. -/
+lemma isBoundedAt_mul_self_iff {f : ℍ → ℂ} :
+    IsBoundedAt c (f * f) (2 * k) ↔ IsBoundedAt c f k := by
+  refine forall₂_congr fun A _ ↦ ?_
+  have hd : (|(A.det : ℝ)| : ℝ) ≠ 0 := abs_ne_zero.mpr A.det.ne_zero
+  rw [two_mul, ModularForm.mul_slash]
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.mul h).smul _⟩
+  have h2 : ((f ∣[k] A) ^ 2) =O[atImInfty] ((1 : ℍ → ℝ) ^ 2) := by
+    rw [one_pow, sq]
+    exact (Asymptotics.isBigO_const_smul_left hd).mp h
+  exact h2.of_pow two_ne_zero
 
 end OnePoint
 

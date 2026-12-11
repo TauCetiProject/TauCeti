@@ -25,7 +25,10 @@ and `ε₃` elliptic points of orders `2` and `3` and `ε∞` cusps. The modular
 (`Subgroup.modularFormEquivAutomorphySections`). For even `k = 2 n` these are the global sections
 of `𝒪(D_k)`, of degree `k (g - 1) + ⌊k / 4⌋ ε₂ + ⌊k / 3⌋ ε₃ + (k / 2) ε∞`, and the cusp forms are
 the global sections of `𝒪(D_k - C)` for the sum `C` of the cusps
-(`Subgroup.cuspFormEquivDivisorSections`). The genus formula
+(`Subgroup.cuspFormEquivDivisorSections`). In any weight, an injective map from the global
+sections to the meromorphic functions on `X(H)`, with a criterion for vanishing at the cusps,
+identifies the cusp forms with the global sections of a divisor (`CuspForm.equivDivisorSections`);
+the odd weights use it too. The genus formula
 `12 g + 3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + d` shows `deg D_k > 2 g - 2` for `k ≥ 2`, and
 `deg (D_k - C) > 2 g - 2` for `k ≥ 4`, so that Riemann–Roch computes both dimensions:
 
@@ -110,63 +113,91 @@ theorem coe_modularFormEquivAutomorphySections_symm {k : ℤ}
     ((modularFormEquivAutomorphySections H k).symm F : ℍ → ℂ) = F :=
   (rfl)
 
-/-! ### Cusp forms as sections of `𝒪(D_k - C)` -/
+/-! ### Cusp forms as divisor sections -/
 
 section CuspForm
 
-variable {H} {ω : OneForm (H.map sl2zToPSL2R).CompactifiedQuotient}
-  (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤) (n : ℕ)
+variable {H} {k : ℤ}
+  {Φ : automorphySections (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) k
+      (univ : Set (H.map sl2zToPSL2R).CompactifiedQuotient) →ₗ[ℂ]
+    MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient}
+  {D : WeilDivisor (H.map sl2zToPSL2R).CompactifiedQuotient}
+  (hΦ : Function.Injective Φ)
+  (hD : LinearMap.range (divisorSections.toMeromorphic D) ≤ LinearMap.range Φ)
+  (hcusp : ∀ F : automorphySections (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))
+      k (univ : Set (H.map sl2zToPSL2R).CompactifiedQuotient),
+    (∀ C : (H.map sl2zToPSL2R).CuspDatum, OnePoint.IsZeroAt C.cusp F k) ↔
+      Φ F ∈ LinearMap.range (divisorSections.toMeromorphic D))
 
-/-- A cusp form of weight `2 n` on `H` as the meromorphic function `F / f ^ n` on `X(H)`, where
-`π^* ω = f(τ) dτ`. -/
+variable (Φ) in
+/-- A cusp form of weight `k` on `H` as the meromorphic function on `X(H)` that `Φ` attaches to
+it as a global automorphy section. -/
 private def cuspFormToMeromorphic :
-    CuspForm H (2 * n) →ₗ[ℂ]
-      MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀ ∘ₗ
-    (modularFormEquivAutomorphySections H _).toLinearMap ∘ₗ CuspForm.toModularFormₗ
+    CuspForm H k →ₗ[ℂ] MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
+  Φ ∘ₗ (modularFormEquivAutomorphySections H k).toLinearMap ∘ₗ CuspForm.toModularFormₗ
 
+variable (Φ) in
 @[simp]
-private theorem cuspFormToMeromorphic_apply (f : CuspForm H (2 * n)) :
-    cuspFormToMeromorphic hω hω₀ n f =
-      automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀
-        (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) :=
+private theorem cuspFormToMeromorphic_apply (f : CuspForm H k) :
+    cuspFormToMeromorphic Φ f =
+      Φ (modularFormEquivAutomorphySections H k (f : ModularForm H k)) :=
   rfl
 
+include hΦ in
 private theorem cuspFormToMeromorphic_injective :
-    Function.Injective (cuspFormToMeromorphic hω hω₀ n) := by
+    Function.Injective (cuspFormToMeromorphic Φ) := by
   rw [cuspFormToMeromorphic, LinearMap.coe_comp, LinearMap.coe_comp]
-  exact (automorphySectionsToMeromorphic_injective ω _ hω hω₀).comp
-    ((LinearEquiv.injective _).comp CuspForm.toModularFormₗ_injective)
+  exact hΦ.comp ((LinearEquiv.injective _).comp CuspForm.toModularFormₗ_injective)
 
-variable [H.FiniteIndex]
-
+include hD hcusp in
 private theorem range_cuspFormToMeromorphic :
-    LinearMap.range (cuspFormToMeromorphic hω hω₀ n) =
-      LinearMap.range (divisorSections.toMeromorphic
-        (automorphyDivisor ω n - cuspDivisor (H.map sl2zToPSL2R))) := by
-  have hΓ := H.map_mk'_map_specialLinearGroupMap
+    LinearMap.range (cuspFormToMeromorphic Φ) =
+      LinearMap.range (divisorSections.toMeromorphic D) := by
   ext φ
   constructor
   · rintro ⟨f, rfl⟩
     rw [cuspFormToMeromorphic_apply]
-    refine (forall_isZeroAt_iff ω hΓ hω hω₀ _).mp fun D ↦ ?_
-    exact f.zero_at_cusps' ((isCusp_map_mapGL_iff H).mpr D.isCuspPoint)
+    exact (hcusp _).mp fun C ↦ f.zero_at_cusps' ((isCusp_map_mapGL_iff H).mpr C.isCuspPoint)
   · intro hφ
-    have hle : automorphyDivisor ω n - cuspDivisor (H.map sl2zToPSL2R) ≤ automorphyDivisor ω n :=
-      sub_le_self _ cuspDivisor_nonneg
-    obtain ⟨F, rfl⟩ : φ ∈ LinearMap.range (automorphySectionsToMeromorphic ω hΓ hω hω₀) := by
-      rw [range_automorphySectionsToMeromorphic]
-      exact divisorSections.range_toMeromorphic_mono hle hφ
-    have hF := (forall_isZeroAt_iff ω hΓ hω hω₀ F).mpr hφ
+    obtain ⟨F, rfl⟩ := hD hφ
     -- the modular form attached to `F` vanishes at every cusp, so it comes from a cusp form
     obtain ⟨f, hf⟩ := (ModularForm.isCuspForm_iff
-      ((modularFormEquivAutomorphySections H _).symm F)).mpr fun hc ↦ by
-        obtain ⟨D, rfl⟩ := ((isCusp_map_mapGL_iff H).mp hc).exists_cuspDatum_cusp_eq
+      ((modularFormEquivAutomorphySections H k).symm F)).mpr fun hc ↦ by
+        obtain ⟨C, rfl⟩ := ((isCusp_map_mapGL_iff H).mp hc).exists_cuspDatum_cusp_eq
         rw [coe_modularFormEquivAutomorphySections_symm]
-        exact hF D
+        exact (hcusp F).mpr hφ C
     refine ⟨f, ?_⟩
     rw [cuspFormToMeromorphic_apply, ← CuspForm.toModularFormₗ_eq_coe, hf,
       LinearEquiv.apply_symm_apply]
+
+/-- **Cusp forms as divisor sections.** Let `Φ` be an injective linear map from the global
+sections of weight `k` of the automorphy sheaf on `X(H)` to the meromorphic functions on `X(H)`,
+whose range contains the global sections of `𝒪(D)`, such that a section vanishes at every cusp
+exactly when its image is a global section of `𝒪(D)`. Then `Φ` identifies the cusp forms of
+weight `k` on `H` with the global sections of `𝒪(D)`. -/
+def _root_.CuspForm.equivDivisorSections : CuspForm H k ≃ₗ[ℂ] divisorSections D ⊤ :=
+  (LinearEquiv.ofInjective _ (cuspFormToMeromorphic_injective hΦ)).trans
+    ((LinearEquiv.ofEq _ _ (range_cuspFormToMeromorphic hD hcusp)).trans
+      (LinearEquiv.ofInjective _ (divisorSections.toMeromorphic_injective _)).symm)
+
+/-- The global section of `𝒪(D)` attached to a cusp form `f` is, as a meromorphic function on
+`X(H)`, the image under `Φ` of `f` as a global automorphy section. -/
+@[simp]
+theorem _root_.CuspForm.toMeromorphic_equivDivisorSections (f : CuspForm H k) :
+    divisorSections.toMeromorphic D (CuspForm.equivDivisorSections hΦ hD hcusp f) =
+      Φ (modularFormEquivAutomorphySections H k (f : ModularForm H k)) := by
+  simp only [CuspForm.equivDivisorSections, LinearEquiv.trans_apply,
+    LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    cuspFormToMeromorphic_apply]
+
+end CuspForm
+
+/-! ### Cusp forms as sections of `𝒪(D_k - C)` -/
+
+section CuspDivisor
+
+variable {H} {ω : OneForm (H.map sl2zToPSL2R).CompactifiedQuotient}
+  (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤) (n : ℕ) [H.FiniteIndex]
 
 /-- **Cusp forms are the global sections of `𝒪(D_k - C)`.** For a `1`-form `ω` on `X(H)`,
 meromorphic and of finite order everywhere, with `π^* ω = f(τ) dτ`, dividing by `f ^ n`
@@ -175,9 +206,12 @@ identifies the cusp forms of weight `2 n` on `H` with the global sections of
 def cuspFormEquivDivisorSections :
     CuspForm H (2 * n) ≃ₗ[ℂ]
       divisorSections (automorphyDivisor ω n - cuspDivisor (H.map sl2zToPSL2R)) ⊤ :=
-  (LinearEquiv.ofInjective _ (cuspFormToMeromorphic_injective hω hω₀ n)).trans
-    ((LinearEquiv.ofEq _ _ (range_cuspFormToMeromorphic hω hω₀ n)).trans
-      (LinearEquiv.ofInjective _ (divisorSections.toMeromorphic_injective _)).symm)
+  CuspForm.equivDivisorSections
+    (automorphySectionsToMeromorphic_injective ω H.map_mk'_map_specialLinearGroupMap hω hω₀)
+    (by
+      rw [range_automorphySectionsToMeromorphic]
+      exact divisorSections.range_toMeromorphic_mono (sub_le_self _ cuspDivisor_nonneg))
+    (forall_isZeroAt_iff ω H.map_mk'_map_specialLinearGroupMap hω hω₀)
 
 /-- The global section of `𝒪(D_{2 n} - C)` attached to a cusp form `F` is, as a meromorphic
 function on `X(H)`, the descent of `F / f ^ n`. -/
@@ -185,12 +219,10 @@ function on `X(H)`, the descent of `F / f ^ n`. -/
 theorem toMeromorphic_cuspFormEquivDivisorSections (f : CuspForm H (2 * n)) :
     divisorSections.toMeromorphic _ (cuspFormEquivDivisorSections hω hω₀ n f) =
       automorphySectionsToMeromorphic ω H.map_mk'_map_specialLinearGroupMap hω hω₀
-        (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) := by
-  simp only [cuspFormEquivDivisorSections, LinearEquiv.trans_apply,
-    LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
-    cuspFormToMeromorphic_apply]
+        (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) :=
+  CuspForm.toMeromorphic_equivDivisorSections _ _ _ f
 
-end CuspForm
+end CuspDivisor
 
 /-! ### The dimension formulas -/
 

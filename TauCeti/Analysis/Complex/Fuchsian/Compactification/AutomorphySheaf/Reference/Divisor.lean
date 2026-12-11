@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
+import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
@@ -469,16 +470,9 @@ include hφ in
 /-- **The lift is bounded at every cusp**, since its square is. -/
 theorem isBoundedAt_referenceLift (D : Γ.CuspDatum) :
     OnePoint.IsBoundedAt D.cusp (hr.referenceLift φ) k := by
-  intro A hA
-  have h := isBoundedAt_meromorphicLift ω hΓ hω hω₀
-    (fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)) D A hA
-  rw [← hr.referenceLift_mul_self ω hΓ hω hω₀ hφ, two_mul, ModularForm.mul_slash] at h
-  have hd : (|(A.det : ℝ)| : ℝ) ≠ 0 := abs_ne_zero.mpr A.det.ne_zero
-  have h2 : ((hr.referenceLift φ ∣[(k : ℤ)] A) ^ 2) =O[UpperHalfPlane.atImInfty]
-      ((1 : ℍ → ℝ) ^ 2) := by
-    rw [one_pow, sq]
-    exact (Asymptotics.isBigO_const_smul_left hd).mp h
-  exact h2.of_pow two_ne_zero
+  rw [← OnePoint.isBoundedAt_mul_self_iff, hr.referenceLift_mul_self ω hΓ hω hω₀ hφ]
+  exact isBoundedAt_meromorphicLift ω hΓ hω hω₀
+    (fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)) D
 
 include hΓ hφ in
 /-- **The lift is a global section of weight `k`.** -/
