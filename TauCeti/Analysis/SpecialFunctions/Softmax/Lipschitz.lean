@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Normed
@@ -217,16 +218,6 @@ theorem norm_fderiv_softmax_le (z : ι → ℝ) :
   exact norm_toContinuousLinearMap_toLin'_softmaxJacobian_le (fun j ↦ (softmax_pos z j).le)
     (sum_softmax z)
 
-/-- If the scores `f` vanish outside `s`, then `∑ j, exp (f j)` is `card ι` plus the excesses
-`exp (f j) - 1` over `s`. -/
-private theorem sum_exp_eq_card_add_sum_exp_sub_one {f : ι → ℝ} (s : Finset ι)
-    (hf : ∀ j ∉ s, f j = 0) :
-    ∑ j, Real.exp (f j) = Fintype.card ι + ∑ j ∈ s, (Real.exp (f j) - 1) := by
-  rw [Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by
-      rw [hf j hj, Real.exp_zero, sub_self],
-    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-  ring
-
 /-- With at least two coordinates, the `i`-th softmax coordinate at the point whose `i`-th score
 is `log (card ι - 1)` and whose other scores are `0` is `1/2`. -/
 private theorem softmax_single_log_self (hι : 2 ≤ Fintype.card ι) [DecidableEq ι] (i : ι) :
@@ -235,8 +226,8 @@ private theorem softmax_single_log_self (hι : 2 ≤ Fintype.card ι) [Decidable
     rw [sub_pos, Nat.one_lt_cast]
     omega
   -- the denominator is `card ι + (exp a - 1) = 2 (card ι - 1)`
-  rw [softmax_apply, sum_exp_eq_card_add_sum_exp_sub_one {i}
-      fun j hj ↦ Pi.single_eq_of_ne (Finset.notMem_singleton.1 hj) _,
+  rw [softmax_apply, Fintype.sum_eq_card_add_sum_sub_one {i}
+      fun j hj ↦ by rw [Pi.single_eq_of_ne (Finset.notMem_singleton.1 hj), Real.exp_zero],
     Finset.sum_singleton, Pi.single_eq_same, Real.exp_log hn,
     show (Fintype.card ι : ℝ) + (Fintype.card ι - 1 - 1) = 2 * (Fintype.card ι - 1) by ring]
   field_simp
@@ -578,7 +569,7 @@ private theorem softmax_single_add_single [DecidableEq ι] {a b : ι} (hab : a �
       (2 + ((Fintype.card ι : ℝ) - 2) * Real.exp (-T))⁻¹ := by
   have ha : (Pi.single a T + Pi.single b T : ι → ℝ) a = T := by simp [hab]
   have hb : (Pi.single a T + Pi.single b T : ι → ℝ) b = T := by simp [hab.symm]
-  rw [softmax_apply, sum_exp_eq_card_add_sum_exp_sub_one {a, b} fun j hj ↦ by
+  rw [softmax_apply, Fintype.sum_eq_card_add_sum_sub_one {a, b} fun j hj ↦ by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
       simp [hj.1, hj.2],
     Finset.sum_pair hab, ha, hb, Real.exp_neg]
