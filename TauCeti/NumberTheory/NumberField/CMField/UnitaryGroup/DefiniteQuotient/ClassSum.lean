@@ -182,11 +182,17 @@ theorem classIntegral_eq_relIndex_smul_integral [Module ℚ W] [CompleteSpace W]
     rw [map_mul, hy_left _ (V.finiteRationalPoints_eq_map ▸ Subgroup.mem_map_of_mem _ hγ)]
   have h_avg (g) : ∫ z, y (finitePart E 1 ((prodEquiv E 1).symm (z, g))) ∂ν = y g := by
     simp only [finitePart_prodEquiv_symm, integral_const, probReal_univ, one_smul]
+  -- `[K₀ : K]` cancels against `[K₀ : J] = [K : J] [K₀ : K]`.
+  have h_index : (K.relIndex (integralAdelicUnitaryGroup E ι) : ℝ) *
+      ((J.relIndex K * K.relIndex (integralAdelicUnitaryGroup E ι) : ℕ) : ℝ)⁻¹ =
+        (J.relIndex K : ℝ)⁻¹ := by
+    have := hK.relIndex_ne_zero
+    push_cast
+    field_simp
   rw [V.integral_cutoffMeasure_eq_doubleCosetClassSum ν h_cont h_left h_avg hJ inf_le_left,
     classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hy_left inf_le_right inf_le_left,
     ← Subgroup.relIndex_mul_relIndex J K _ inf_le_right hK.le_integralAdelicUnitaryGroup,
-    Nat.cast_mul, mul_inv, smul_smul, mul_left_comm,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hK.relIndex_ne_zero), mul_one, inv_natCast_smul_eq ℚ ℝ]
+    smul_smul, h_index, inv_natCast_smul_eq ℚ ℝ]
 
 end FramedHermitianSpace
 
