@@ -120,7 +120,8 @@ theorem cardQuot_span_singleton_eq_inv_distribHaarChar (hR : IsCompact (R : Set 
   borelize A
   let μ : Measure A := Measure.addHaar
   set I : Ideal R := Ideal.span {⟨w, hw⟩}
-  have hI_eq : Subtype.val '' (I : Set R) = w • (R : Set A) := R.image_span_singleton_eq_smul hw
+  have hI_eq : Subtype.val '' (I : Set R) = w • (R : Set A) :=
+    R.image_span_singleton_eq_smul ⟨w, hw⟩
   have hI_open : IsOpen (I : Set R) := by
     rw [← Set.preimage_image_eq (I : Set R) Subtype.val_injective, hI_eq]
     exact (hRo.smul w).preimage continuous_subtypeVal

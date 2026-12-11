@@ -156,7 +156,7 @@ private theorem cardQuot_pow_mul_mul_measure_box_le (hR : IsCompact (R : Set A))
   have hY : μ {x | (β : A) * x ∈ Subtype.val '' ((Ideal.span {⟨_, htβ⟩} : Ideal R) : Set R)} =
       Δt := by
     calc _ = μ {x | (β : A) * x ∈ (t * β : Aˣ) • (R : Set A)} := by
-          rw [R.image_span_singleton_eq_smul htβ]
+          rw [R.image_span_singleton_eq_smul ⟨_, htβ⟩, ← Units.smul_def]
       _ = (Δβ : ℝ≥0∞)⁻¹ * (Δt * Δβ) := by
           rw [measure_setOf_units_mul_mem, ← distribHaarChar_mul, hμ, mul_one, map_mul,
             ENNReal.coe_mul]
@@ -230,7 +230,7 @@ theorem setLIntegral_contentIndex_pow_le (hRv : R.IsValuationPair) (hR : IsCompa
     obtain ⟨a | b, rfl⟩ := σ.surjective j
     · simpa using hy (σ (.inl a))
     · simp only [Equiv.symm_apply_apply, Sum.elim_inr, Set.mem_ofPred_eq,
-        R.image_span_singleton_eq_smul htβ]
+        R.image_span_singleton_eq_smul ⟨_, htβ⟩, ← Units.smul_def]
       -- `(t β)⁻¹ (β y) = t⁻¹ y`, and `t⁻¹ y ∈ R` as `t` is a content of `y`
       have h : (t * β)⁻¹ • ((β : A) * y (σ (.inr b))) = (t⁻¹ : Aˣ) * y (σ (.inr b)) := by
         simp [Units.smul_def, mul_left_comm, mul_assoc]
