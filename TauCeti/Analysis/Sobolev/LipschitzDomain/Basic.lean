@@ -553,6 +553,12 @@ theorem isLipschitzDomain_image_iff {Ω : Set F} (g : F ≃ᵃⁱ[ℝ] G) :
     (g '' Ω).IsLipschitzDomain E ↔ Ω.IsLipschitzDomain E :=
   ⟨fun hΩ => by simpa [image_image] using hΩ.image g.symm, fun hΩ => hΩ.image g⟩
 
+/-- Being a Lipschitz domain is invariant under linear isometries. -/
+@[simp]
+theorem isLipschitzDomain_image_linearIsometryEquiv_iff {Ω : Set F} (g : F ≃ₗᵢ[ℝ] G) :
+    (g '' Ω).IsLipschitzDomain E ↔ Ω.IsLipschitzDomain E :=
+  isLipschitzDomain_image_iff g.toAffineIsometryEquiv
+
 /-- Being a Lipschitz domain is invariant under positive dilations. -/
 @[simp]
 theorem isLipschitzDomain_smul_iff {Ω : Set F} {c : ℝ} (hc : 0 < c) :

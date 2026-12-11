@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
@@ -17,6 +18,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.Submodule.RestrictScalars
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.Dual.Divisibility
 import TauCeti.LinearAlgebra.Isomorphisms
@@ -60,6 +63,10 @@ relations, for instance the rationalisation of a module over an integral group r
   `(R ⧸ I) ⊗[R] (R ⧸ J) ≃ₗ[R] R ⧸ (I ⊔ J)`, with its values on representatives.
 * `TensorProduct.quotTensorQuotEquivQuotQuot`: for `I • M ≤ P`, the `R ⧸ I`-linear isomorphism
   `(R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • M) ⧸ (P ⧸ I • M)`, with its values on representatives.
+* `TauCeti.submoduleQuotSMulOrderIso`: the order isomorphism between the `R`-submodules of
+  `M ⧸ I • M` and the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`;
+  `TauCeti.one_tmul_mem_submoduleQuotSMulOrderIso_iff` says that `1 ⊗ x` lies in the
+  submodule attached to `N` exactly when the class of `x` lies in `N`.
 
 ## Main results
 
@@ -72,6 +79,9 @@ relations, for instance the rationalisation of a module over an integral group r
 * `TensorProduct.exists_one_tmul_eq`: every element of `(R ⧸ I) ⊗ M` is `1 ⊗ x`.
 * `TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq`: `1 ⊗ x` vanishes in
   `(R ⧸ (r)) ⊗ M` exactly when `x` is a multiple of `r`.
+* `TensorProduct.surjective_piRight_comp_mkSemilinear` and
+  `TensorProduct.exact_smul_piRight_comp_mkSemilinear`: the reduction `x ↦ (1 ⊗ x_i)_i` of a finite
+  product `Π i, M i` modulo an ideal is onto, and modulo `(r)` its kernel is `r` times the product.
 * `TensorProduct.ker_mk_one_of_surjective`: if `R → S` is surjective with kernel `I`, then
   `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` has kernel `I M`.
 * `TensorProduct.mk_one_bijective_of_ker_le_annihilator`: if `R → S` is surjective and its
@@ -254,6 +264,42 @@ theorem mk_one_bijective_of_ker_le_annihilator {S : Type*} [CommRing S] [Algebra
   rw [ker_mk_one_of_surjective hS, eq_bot_iff]
   refine (Submodule.smul_mono_left hM).trans_eq ?_
   rw [← Submodule.annihilator_top, Submodule.annihilator_smul]
+
+end TensorProduct
+
+namespace TensorProduct
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : ι → Type*}
+
+/-- The composite of `TensorProduct.mkSemilinear` with `TensorProduct.piRight` sends `x` to
+`(1 ⊗ x_i)_i`. -/
+theorem piRight_comp_mkSemilinear_apply {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (x : (i : ι) → M i) :
+    ((piRight R A A M).toLinearMap ∘ₛₗ mkSemilinear R A) x = fun i ↦ (1 : A) ⊗ₜ[R] x i := by
+  ext i
+  simp
+
+variable {R : Type*} [CommRing R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+
+/-- The reduction `x ↦ (1 ⊗ x_i)_i` of a finite product `Π i, M i` modulo an ideal `I`, to
+`Π i, (R ⧸ I) ⊗[R] M i`, is onto. -/
+theorem surjective_piRight_comp_mkSemilinear (I : Ideal R) :
+    Function.Surjective
+      ((piRight R (R ⧸ I) (R ⧸ I) M).toLinearMap ∘ₛₗ mkSemilinear R (R ⧸ I)) := fun y ↦ by
+  choose x hx using fun i ↦ exists_one_tmul_eq I (y i)
+  exact ⟨x, by rw [piRight_comp_mkSemilinear_apply]; exact funext hx⟩
+
+/-- The kernel of the reduction `x ↦ (1 ⊗ x_i)_i` of a finite product `Π i, M i` modulo `(r)`, to
+`Π i, (R ⧸ (r)) ⊗[R] M i`, is `r` times the product. -/
+theorem exact_smul_piRight_comp_mkSemilinear (r : R) :
+    Function.Exact (r • · : ((i : ι) → M i) → (i : ι) → M i)
+      ((piRight R (R ⧸ Ideal.span {r}) (R ⧸ Ideal.span {r}) M).toLinearMap ∘ₛₗ
+        mkSemilinear R (R ⧸ Ideal.span {r})) := fun x ↦ by
+  simp only [piRight_comp_mkSemilinear_apply, funext_iff, Pi.zero_apply,
+    one_tmul_eq_zero_iff_exists_smul_eq, Set.mem_range, Pi.smul_apply]
+  refine ⟨fun h ↦ ?_, fun ⟨y, hy⟩ i ↦ ⟨y i, hy i⟩⟩
+  choose y hy using h
+  exact ⟨y, hy⟩
 
 end TensorProduct
 
@@ -808,6 +854,32 @@ theorem quotientScalarEquiv_rTensor (f : M →ₗ[R ⧸ I] M') (t : M ⊗[R ⧸ 
 end QuotientScalars
 
 end TensorProduct
+
+namespace TauCeti
+
+variable {R : Type*} (M : Type*) [CommRing R] [AddCommGroup M] [Module R M] (I : Ideal R)
+
+/-- **Submodules of a reduction.** For an ideal `I` of `R`, the `R`-submodules of `M ⧸ I • M` are
+the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`, through the identification
+`(R ⧸ I) ⊗[R] M ≅ M ⧸ I • M` of `TensorProduct.quotTensorEquivQuotSMul`: every scalar of `R ⧸ I`
+acts as a scalar of `R`. -/
+noncomputable def submoduleQuotSMulOrderIso :
+    Submodule R (M ⧸ I • (⊤ : Submodule R M)) ≃o Submodule (R ⧸ I) ((R ⧸ I) ⊗[R] M) :=
+  (Submodule.orderIsoMapComap (TensorProduct.quotTensorEquivQuotSMul M I).symm).trans
+    { Submodule.equivOfScalarAction fun a : R ⧸ I ↦ by
+        obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective a
+        exact ⟨r, fun x : (R ⧸ I) ⊗[R] M ↦ (algebraMap_smul (R ⧸ I) r x).symm⟩ with
+      map_rel_iff' := by simp [le_iff_mem_imp_mem] }
+
+/-- The vector `1 ⊗ x` of `(R ⧸ I) ⊗[R] M` lies in the submodule attached to a submodule `N` of
+`M ⧸ I • M` exactly when the class of `x` lies in `N`. -/
+@[simp]
+theorem one_tmul_mem_submoduleQuotSMulOrderIso_iff
+    (N : Submodule R (M ⧸ I • (⊤ : Submodule R M))) (x : M) :
+    (1 : R ⧸ I) ⊗ₜ[R] x ∈ submoduleQuotSMulOrderIso M I N ↔ Submodule.Quotient.mk x ∈ N := by
+  simp [submoduleQuotSMulOrderIso, Submodule.mem_map_equiv]
+
+end TauCeti
 
 namespace IsBaseChange
 

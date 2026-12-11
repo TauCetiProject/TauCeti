@@ -5,17 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Analysis.Analytic.OfScalars
-public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
+
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
 # Local inverse equations for the Banach algebra logarithm
 
 This file proves that `NormedSpace.log` and the exponential are inverse near zero and one, in
 a complete normed `ℚ`-algebra (the setting of Mathlib's scalar-free exponential results such as
-`NormedSpace.exp_add_of_commute`).
+`NormedSpace.exp_add_of_commute`). In a complete real normed algebra it extends these identities
+to the explicit balls `‖x - 1‖ < 1` and `‖x‖ < Real.log 2`, and deduces that the logarithm sends
+the inverse of a unit near one to the negative of its logarithm.
 
 ## Main results
 
@@ -23,12 +30,23 @@ a complete normed `ℚ`-algebra (the setting of Mathlib's scalar-free exponentia
 * `NormedSpace.eventually_exp_log`: near one, `exp (log x) = x`.
 * `NormedSpace.range_exp_mem_nhds_one`: the range of the exponential is a neighbourhood of one.
 * `NormedSpace.exists_mem_nhds_injOn_exp`: the exponential is injective on a neighbourhood of zero.
+* `NormedSpace.exp_log_of_norm_sub_one_lt_one`: `exp (log x) = x` on `‖x - 1‖ < 1` in a complete
+  real normed algebra.
+* `NormedSpace.log_exp_of_norm_lt_log_two`: `log (exp x) = x` on `‖x‖ < Real.log 2` in a complete
+  real normed algebra.
+* `NormedSpace.log_units_inv_of_norm_sub_one_lt_half`: `log ↑u⁻¹ = -log ↑u` for a unit `u` with
+  `‖(u : B) - 1‖ < 2⁻¹` in a complete real normed algebra.
 
 ## Implementation notes
 
 The power series of `NormedSpace.log` and of the exponential have rational coefficients, and so do
 their formal compositions. These rational coefficients are identified over `ℝ`, where `Real.log`
 and `Real.exp` are inverse, and the identities then hold in every complete normed `ℚ`-algebra.
+
+The explicit-radius identities over `ℝ` extend these local identities by analytic continuation:
+`NormedSpace.log` is analytic on the unit ball about one (`NormedSpace.analyticOnNhd_log_ball_one`)
+and the exponential is entire, so the relevant compositions agree with the identity on the whole
+connected ball once they agree near its centre.
 -/
 
 public section
@@ -168,5 +186,51 @@ theorem range_exp_mem_nhds_one : Set.range (exp : A → A) ∈ 𝓝 (1 : A) :=
 theorem exists_mem_nhds_injOn_exp : ∃ s ∈ 𝓝 (0 : A), Set.InjOn (exp : A → A) s :=
   ⟨_, eventually_log_exp A, fun x (hx : log (exp x) = x) y (hy : log (exp y) = y) hxy ↦ by
     rw [← hx, hxy, hy]⟩
+
+section Real
+
+variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [CompleteSpace B]
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+/-- On the open unit ball about one, `exp (log x) = x`. -/
+theorem exp_log_of_norm_sub_one_lt_one {x : B} (hx : ‖x - 1‖ < 1) :
+    exp (log x) = x := by
+  have hcomp : AnalyticOnNhd ℝ (fun y : B ↦ exp (log y)) (Metric.ball 1 1) :=
+    fun y hy ↦ (exp_analytic (log y)).comp (analyticOnNhd_log_ball_one ℝ B y hy)
+  exact hcomp.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_id
+    (convex_ball (1 : B) 1).isPreconnected (Metric.mem_ball_self zero_lt_one)
+    (eventually_exp_log B) (by rwa [Metric.mem_ball, dist_eq_norm])
+
+/-- On the open ball of radius `Real.log 2` about zero, `log (exp x) = x`. -/
+theorem log_exp_of_norm_lt_log_two {x : B} (hx : ‖x‖ < Real.log 2) :
+    log (exp x) = x := by
+  have hexp_mem : ∀ y ∈ Metric.ball (0 : B) (Real.log 2), exp y ∈ Metric.ball (1 : B) 1 :=
+    fun y hy ↦ by
+      rw [Metric.mem_ball, dist_zero_right] at hy
+      rw [Metric.mem_ball, dist_eq_norm]
+      have hy' : ‖exp y - 1‖ ≤ Real.exp ‖y‖ - 1 := TauCeti.norm_exp_sub_one_le y
+      linarith [Real.exp_lt_exp.mpr hy, Real.exp_log (show (0 : ℝ) < 2 by norm_num)]
+  have hcomp : AnalyticOnNhd ℝ (fun y : B ↦ log (exp y)) (Metric.ball 0 (Real.log 2)) :=
+    fun y hy ↦ (analyticOnNhd_log_ball_one ℝ B _ (hexp_mem y hy)).comp (exp_analytic y)
+  exact hcomp.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_id
+    (convex_ball (0 : B) (Real.log 2)).isPreconnected
+    (Metric.mem_ball_self (Real.log_pos one_lt_two))
+    (eventually_log_exp B) (by rwa [Metric.mem_ball, dist_zero_right])
+
+/-- For a unit `u` with `‖(u : B) - 1‖ < 2⁻¹`, `log ↑u⁻¹ = -log ↑u`. -/
+theorem log_units_inv_of_norm_sub_one_lt_half (u : Bˣ) (hu : ‖(u : B) - 1‖ < 2⁻¹) :
+    log (↑u⁻¹ : B) = -log (u : B) := by
+  have h1 : ‖(u : B) - 1‖ < 1 := hu.trans (by norm_num)
+  have hlog_lt : ‖-log (u : B)‖ < Real.log 2 := by
+    rw [norm_neg]
+    calc ‖log (u : B)‖ ≤ -Real.log (1 - ‖(u : B) - 1‖) := norm_log_le_neg_log_one_sub h1
+      _ < -Real.log (2⁻¹ : ℝ) := neg_lt_neg (Real.log_lt_log (by norm_num) (by linarith))
+      _ = Real.log 2 := by rw [Real.log_inv, neg_neg]
+  have hexp_neg : exp (-log (u : B)) = (↑u⁻¹ : B) := by
+    rw [← Ring.inverse_exp, exp_log_of_norm_sub_one_lt_one h1, Ring.inverse_unit]
+  rw [← hexp_neg, log_exp_of_norm_lt_log_two hlog_lt]
+
+end Real
 
 end NormedSpace

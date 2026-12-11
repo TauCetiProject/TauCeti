@@ -68,7 +68,10 @@ derivative `mfderiv` on the tangent vector `1` used for the first-jet coordinate
   `g ↦ (g • 0, g'(0), g''(0))` is a homeomorphism onto `𝕜 × 𝕜ˣ × 𝕜`
   (`OnePoint.pslSecondJetHomeomorph`). For the class of `!![a, b; c, d]` in `SL(2, 𝕜)`, with
   `d ≠ 0`, the coordinates are `(b / d, d⁻², -2 c / d ^ 3)`
-  (`OnePoint.pslSecondJetHomeomorph_mk`), which gives their continuity. Conversely the
+  (`OnePoint.pslSecondJetHomeomorph_mk`), which gives their continuity. The second derivative is
+  determined by the first jet and the image of `∞`: it is `2 v ^ 2 / (p - q)` when `∞` goes to the
+  finite point `q` (`OnePoint.snd_snd_pslSecondJetHomeomorph_of_smul_infty_eq_coe`), and `0` when
+  `∞` is fixed (`OnePoint.snd_snd_pslSecondJetHomeomorph_of_smul_infty_eq_infty`). Conversely the
   transformation `z ↦ ((v + p c) z + p) / (c z + 1)` with `c = -w / (2 v)` has second jet
   `(p, v, w)` at `0`, and depends continuously on it, since it carries `(0, 1, ∞)` to a
   continuously moving triple (`OnePoint.continuous_of_psl_smul_eq`). The chart does not cover the
@@ -114,6 +117,9 @@ jet there, in the way that ordered triples normalize three marked points.
   the second-jet chart.
 * `OnePoint.pslSecondJetHomeomorph_mk`: the second-jet chart in the entries of a matrix of
   `SL(2, 𝕜)`.
+* `OnePoint.snd_snd_pslSecondJetHomeomorph_of_smul_infty_eq_coe` and
+  `OnePoint.snd_snd_pslSecondJetHomeomorph_of_smul_infty_eq_infty`: the second derivative at `0`
+  from the first jet and the image of `∞`.
 
 ## References
 
@@ -646,6 +652,44 @@ theorem pslSecondJetHomeomorph_mk (A : SL(2, 𝕜))
     secondJet_mk (mt (ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff A).2 hA)
   rw [pslSecondJetHomeomorph_apply]
   exact Prod.ext h1 (Prod.ext (Units.ext (by rw [h2, Units.val_mk0])) h3)
+
+/-- **Second jets of transformations fixing `∞`.** A Möbius transformation sending `0` to a finite
+point and fixing `∞` is affine, so its second derivative at `0` vanishes. -/
+theorem snd_snd_pslSecondJetHomeomorph_of_smul_infty_eq_infty
+    (g : ↥{g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)})
+    (hg : (g : PSL(2, 𝕜)) • (∞ : OnePoint 𝕜) = (∞ : OnePoint 𝕜)) :
+    (pslSecondJetHomeomorph g).2.2 = 0 := by
+  obtain ⟨g, hg0⟩ := g
+  induction g using QuotientGroup.induction_on with
+  | H A =>
+    rw [ProjectiveSpecialLinearGroup.mk_smul_infty_eq_infty_iff] at hg
+    simp [pslSecondJetHomeomorph_mk A hg0, hg]
+
+/-- **The second derivative from the first jet and the image of `∞`.** If a Möbius transformation
+sends `0` to the finite point `p`, with derivative `v` there, and `∞` to the finite point `q`, then
+its second derivative at `0` is `2 v ^ 2 / (p - q)`. For the class of `!![a, b; c, d]` with `d ≠ 0`
+and `c ≠ 0`, this is `-2 c / d ^ 3 = 2 d⁻⁴ / (b / d - a / c)`, since `a d - b c = 1`. -/
+theorem snd_snd_pslSecondJetHomeomorph_of_smul_infty_eq_coe
+    (g : ↥{g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ (∞ : OnePoint 𝕜)}) {q : 𝕜}
+    (hq : (g : PSL(2, 𝕜)) • (∞ : OnePoint 𝕜) = q) :
+    (pslSecondJetHomeomorph g).2.2 =
+      2 * ((pslSecondJetHomeomorph g).2.1 : 𝕜) ^ 2 / ((pslSecondJetHomeomorph g).1 - q) := by
+  obtain ⟨g, hg0⟩ := g
+  induction g using QuotientGroup.induction_on with
+  | H A =>
+    obtain ⟨hc, ha⟩ := ProjectiveSpecialLinearGroup.mk_smul_infty_eq_coe_iff.1 hq
+    have hd : A 1 1 ≠ 0 := mt (ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff A).2 hg0
+    have hdet : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 1 := by
+      have h := A.det_coe
+      rwa [det_fin_two] at h
+    rw [pslSecondJetHomeomorph_mk A hg0]
+    simp only [Units.val_mk0]
+    -- `b / d - q = -1 / (c d)`, since `a = q c` and `a d - b c = 1`.
+    have hsub : A 0 1 / A 1 1 - q = -(A 1 0 * A 1 1)⁻¹ := by
+      field_simp
+      linear_combination (-1 : 𝕜) * hdet + A 1 1 * ha
+    rw [hsub]
+    field_simp
 
 /-- The second-jet coordinates of `OnePoint.pslSecondJetHomeomorph` are those of
 `OnePoint.pglSecondJetEquiv`, for the image in `PGL(2, 𝕜)`. -/

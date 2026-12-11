@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.QuasiFinite.Height
 
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
 # Locally quasi-finite morphisms
@@ -49,8 +50,13 @@ of the chart is mapped into a hypersurface.
   the coheight of a point is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le`: the source of a locally quasi-finite
   morphism has dimension at most that of its target.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le`:
+  if the target is irreducible, its dimension is finite, and the source has dimension at
+  least that of the target, the morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective`:
   a closed, surjective, locally quasi-finite morphism preserves dimension.
+* `AlgebraicGeometry.Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero`: a fibre
+  of dimension at most zero of a morphism locally of finite type is discrete.
 * `AlgebraicGeometry.Scheme.Hom.exists_ne_zero_image_subset_zeroLocus`: a locally quasi-finite
   morphism from an integral affine scheme to `Spec R` maps a proper closed subset into the zero
   locus of a nonzero element of `R`.
@@ -76,6 +82,8 @@ of the chart is mapped into a hypersurface.
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
   `9a20b3f351446d64e6015d704198bc71c7002008` (Apache-2.0), `lean/Pcf/Bounding/Divisors.lean`,
   whose incomparability step is proved there for integral extensions of rings.
+* The dominance criterion generalizes the finite case from QPainleve (Apache-2.0),
+  [`Morphisms/Finite.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Morphisms/Finite.lean).
 -/
 
 public section
@@ -189,6 +197,28 @@ theorem Scheme.Hom.topologicalKrullDim_le {X Y : Scheme.{u}} (f : X ⟶ Y)
   exact iSup_le fun x ↦ (WithBot.coe_le_coe.mpr (f.coheight_le_coheight_apply x)).trans
     (le_iSup (fun y : Y ↦ (Order.coheight y : WithBot ℕ∞)) (f x))
 
+/-- A locally quasi-finite morphism to an irreducible scheme of finite Krull dimension is
+dominant if the source has Krull dimension at least that of the target. -/
+theorem Scheme.Hom.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyQuasiFinite f] [IrreducibleSpace Y]
+    (hY : topologicalKrullDim Y ≠ ⊤) (hXY : topologicalKrullDim Y ≤ topologicalKrullDim X) :
+    IsDominant f := by
+  let Z := closure (Set.range f)
+  let g : X → Z := fun x ↦ ⟨f x, subset_closure (Set.mem_range_self x)⟩
+  -- The factorization through the closure is still strict on specialization chains.
+  have hg : StrictMono g := fun _ _ h ↦ f.strictMono h
+  have hdim : topologicalKrullDim X ≤ topologicalKrullDim Z := calc
+    topologicalKrullDim X = Order.krullDim X := by
+      rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, Order.krullDim_eq_iSup_coheight]
+    _ ≤ Order.krullDim Z := Order.krullDim_le_of_strictMono g hg
+    _ ≤ topologicalKrullDim Z := by
+      rw [← specializationPreorder_subtype]
+      exact TauCeti.krullDim_le_topologicalKrullDim Z
+  refine ⟨denseRange_iff_closure_range.mpr ?_⟩
+  by_contra hproper
+  exact (hXY.trans hdim).not_gt (isClosed_closure.topologicalKrullDim_lt hproper
+    (ne_top_of_le_ne_top hY (topologicalKrullDim_subspace_le Y _)))
+
 /-- A closed, surjective, locally quasi-finite morphism preserves Krull dimension.
 The two inequalities use incomparability of its fibers and lifting of specialization chains.
 Flatness is not required. -/
@@ -197,6 +227,19 @@ theorem Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective
     (hf : IsClosedMap f) : topologicalKrullDim X = topologicalKrullDim Y :=
   le_antisymm f.topologicalKrullDim_le
     (hf.specializingMap.topologicalKrullDim_le_of_surjective f.surjective)
+
+/-- A fibre of dimension at most zero of a morphism locally of finite type is discrete. -/
+theorem Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyOfFiniteType f] (y : Y) (h : topologicalKrullDim (f.fiber y) ≤ 0) :
+    DiscreteTopology (f.fiber y) := by
+  -- The fibre map is by definition the second projection of the pullback of `f` along
+  -- `Spec κ(y) ⟶ Y`, so it is locally of finite type by base change.
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
+  have : IsLocallyNoetherian (f.fiber y) :=
+    LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField y)
+  have : IsLocallyArtinian (f.fiber y) := .of_topologicalKrullDim_le_zero h
+  infer_instance
 
 /-- **Quasi-finite morphisms over a normal base preserve the dimension of local rings.** Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes, locally of finite type. If `f` is

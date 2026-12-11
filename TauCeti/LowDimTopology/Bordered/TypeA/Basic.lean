@@ -45,6 +45,11 @@ the differential squares to zero.
   (`TauCeti.TypeDStructure.isBounded_of_lt`,
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_lt`).
 
+Both are cases of a weaker condition, which neither `M` nor `N` need satisfy alone: the operations
+of the matrix module vanish from some arity on along `δ` and `d δ`
+(`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero`). This
+happens when the higher operations of `M` vanish on the particular coefficients of `N`.
+
 A finite set of generators alone does not bound the sum: a coefficient `δ x x ≠ 0` gives paths of
 every length. For a differential module, viewed as an `A∞` module with `m_{k+1} = 0` for `k ≥ 2`,
 the differential is the box tensor differential `∂ φ = dM φ + φ ⬝ δ` of
@@ -78,7 +83,9 @@ modules, see `TauCeti.LowDimTopology.Bordered.TypeA.Hom`.
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_isBounded`:
   the differential squares to zero when the module, respectively the type `D` structure, is
   bounded; `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_lt` is the case
-  of a height on the generators.
+  of a height on the generators, and
+  `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero` the
+  common generalization.
 * `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_sum`: the differential as a finite sum
   over paths of generators; under either boundedness hypothesis, see
   `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_sum_of_act_eq_zero` and
@@ -179,6 +186,22 @@ theorem typeABoxDifferential_eq_zero_of_forall_act_eq_zero (N : TypeDStructure d
     fun y => by simp [UngradedAInfinityRightModule.matrixAct_apply, h]]
   simp
 
+/-- **The box tensor differential squares to zero when the sum is finite along `δ` and `d δ`.** If
+the operations `m_{n+1}` of the matrix module vanish for `n ≥ K` on every tuple of copies of the
+coefficient matrix `δ` of `N` and of its derivative `d δ`, then `∂ ∘ ∂ = 0` on the row vectors
+`X → M`, over a ring of characteristic two. Neither `M` nor `N` need be bounded. -/
+theorem typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero [CharP R 2]
+    (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) {K : ℕ}
+    (hK : ∀ n, K ≤ n → ∀ F : Fin n → Matrix X X A,
+      (∀ l, F l = N.coeff ∨ F l = N.coeff.map d) → Mm.matrixAct X n F = 0)
+    (φ : X → M) : N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 :=
+  -- In characteristic two `δ * δ = d δ`, so the relations of the twist only see `δ` and `d δ`.
+  (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
+    (U := {N.coeff, N.coeff.map d}) (Or.inl rfl) (Or.inr N.map_coeff_eq_coeff_mul_coeff.symm)
+    (K := K) (fun n hn F hF => by
+      rw [UngradedAInfinityRightModule.matrix_act]
+      exact hK n hn F hF) φ
+
 /-- **The box tensor differential of a bounded module squares to zero.** If the operations
 `m_{k+1}` of `M` vanish for `k ≥ K`, then `∂ ∘ ∂ = 0` on the row vectors `X → M`, over a ring of
 characteristic two. -/
@@ -186,24 +209,34 @@ theorem typeABoxDifferential_typeABoxDifferential_of_act_eq_zero [CharP R 2]
     (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) {K : ℕ}
     (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : X → M) :
     N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 :=
-  (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
-    (Set.mem_univ _) (Set.mem_univ _) (K := K) (fun n hn F _ => by
-      rw [UngradedAInfinityRightModule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn),
-        zero_apply]) φ
+  N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero Mm (K := K)
+    (fun n hn F _ => by rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn), zero_apply]) φ
 
 /-! ### Bounded type `D` structures -/
 
-/-- The operations of the matrix module along the coefficient matrix of `N`, with linear maps `L`
-applied to the coefficients, evaluate the operations of `M` on the iterates `δⁿ` of `N`. -/
-theorem matrixAct_map_coeff_apply (N : TypeDStructure d ι X)
-    (Mm : UngradedAInfinityRightModule d M) (n : ℕ) (L : Fin n → A →ₗ[R] A) (φ : X → M) (z : X) :
-    Mm.matrixAct X n (fun l => N.coeff.map (L l)) φ z =
-      ∑ x, PiTensorProduct.lift ((Mm.act n).compLinearMap L) (N.iteratedCoeff n x z) (φ x) := by
-  rw [Mm.matrixAct_apply, ← Finset.sum_filter]
+/-- Path sums of `f` along the coefficients of `N`, with maps `L` applied, evaluate `f` on `δⁿ`. -/
+theorem ungradedMatrixAct_map_coeff_apply {M' : Type*} [AddCommGroup M'] [Module R M']
+    (N : TypeDStructure d ι X) {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (L : Fin n → A →ₗ[R] A)
+    (φ : X → M) (z : X) : ungradedMatrixAct X n f (fun l => N.coeff.map (L l)) φ z =
+      ∑ x, PiTensorProduct.lift (f.compLinearMap L) (N.iteratedCoeff n x z) (φ x) := by
+  rw [ungradedMatrixAct_apply, ← Finset.sum_filter]
   convert (N.sum_lift_iteratedCoeff n (fun x => (LinearMap.applyₗ (φ x)).compMultilinearMap
-    ((Mm.act n).compLinearMap L)) z).symm using 2 with x
-  · simp
-  · simp
+    (f.compLinearMap L)) z).symm using 2 with x <;> simp
+
+/-- If the iterate `δⁿ` of `N` vanishes, so do the path sums of every multilinear map `f` on every
+tuple of copies of the coefficient matrix of `N` and of its derivative. -/
+theorem ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero {M' : Type*} [AddCommGroup M']
+    [Module R M'] (N : TypeDStructure d ι X) {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hn : ∀ x z, N.iteratedCoeff n x z = 0) {F : Fin n → Matrix X X A}
+    (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map d) : ungradedMatrixAct X n f F = 0 := by
+  classical
+  have hL : F = fun l => N.coeff.map ⇑(if F l = N.coeff then LinearMap.id else d) :=
+    funext fun l => by split_ifs with h; exacts [h.trans (by simp), (hF l).resolve_left h]
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [hL, ungradedMatrixAct_map_coeff_apply]
+  simp [hn]
 
 /-- If the iterate `δⁿ` of `N` vanishes, so does the operation `m_{n+1}` of the matrix module on
 every tuple of copies of the coefficient matrix of `N` and of its derivative. -/
@@ -211,26 +244,22 @@ theorem matrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure d ι X)
     (Mm : UngradedAInfinityRightModule d M) {n : ℕ} (hn : ∀ x z, N.iteratedCoeff n x z = 0)
     {F : Fin n → Matrix X X A} (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map d) :
     Mm.matrixAct X n F = 0 := by
-  classical
-  have hL : F = fun l => N.coeff.map ⇑(if F l = N.coeff then LinearMap.id else d) := by
-    funext l
-    split_ifs with h
-    · rw [h]
-      simp
-    · exact (hF l).resolve_left h
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  rw [hL, matrixAct_map_coeff_apply]
-  simp [hn]
+  rw [Mm.matrixAct_def, N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ hn hF]
 
-/-- **The operations of a bounded type `D` structure vanish along `δ` from some arity on.** If `N`
-is bounded, there is a `K` such that `m_{n+1}(·, δ, …, δ)` of the matrix module of every `A∞`
-module vanishes for `n ≥ K`. -/
+/-- **Path sums along a bounded type `D` structure vanish from some arity on**: there is a `K`
+such that the path sums along `δ` of every `f` in `n ≥ K` variables vanish. -/
+theorem IsBounded.exists_ungradedMatrixAct_eq_zero {N : TypeDStructure d ι X} (hN : N.IsBounded) :
+    ∃ K, ∀ {M : Type*} [AddCommGroup M] [Module R M] {n : ℕ} (f : MultilinearMap (RingHom.id R)
+      (fun _ : Fin n => A) (M →ₗ[R] M)), K ≤ n → (ungradedMatrixAct X n f fun _ => N.coeff) = 0 :=
+  (N.isBounded_iff.mp hN).imp fun _ hK _ _ _ _ f hn =>
+    N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero f (hK _ hn) fun _ => Or.inl rfl
+
+/-- **The operations of a bounded type `D` structure vanish along `δ` from some arity on**: for
+some `K`, `m_{n+1}(·, δ, …, δ)` of the matrix module of every module vanishes for `n ≥ K`. -/
 theorem IsBounded.exists_matrixAct_eq_zero {N : TypeDStructure d ι X} (hN : N.IsBounded) :
     ∃ K, ∀ {M : Type*} [AddCommGroup M] [Module R M] (Mm : UngradedAInfinityRightModule d M)
-      (n : ℕ), K ≤ n → (Mm.matrixAct X n fun _ => N.coeff) = 0 := by
-  obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-  exact ⟨K, fun Mm n hn =>
-    N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) fun _ => Or.inl rfl⟩
+      (n : ℕ), K ≤ n → (Mm.matrixAct X n fun _ => N.coeff) = 0 :=
+  hN.exists_ungradedMatrixAct_eq_zero.imp fun _ hK _ _ _ Mm _ h => by rw [Mm.matrixAct_def, hK _ h]
 
 /-- **The box tensor differential in terms of the iterates of `N`.** When the operations
 `m_{n+1}(·, δ, …, δ)` of the matrix module vanish for `n ≥ K`, the box tensor differential is
@@ -244,8 +273,8 @@ theorem typeABoxDifferential_apply_eq_sum_lift_iteratedCoeff (N : TypeDStructure
     (by simpa only [UngradedAInfinityRightModule.matrix_act] using hK)]
   simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
   refine Finset.sum_congr rfl fun n _ => ?_
-  simpa [MultilinearMap.compLinearMap_id] using
-    N.matrixAct_map_coeff_apply Mm n (fun _ => LinearMap.id) φ z
+  simpa [UngradedAInfinityRightModule.matrixAct_def, MultilinearMap.compLinearMap_id] using
+    N.ungradedMatrixAct_map_coeff_apply (Mm.act n) (fun _ => LinearMap.id) φ z
 
 /-- **The box tensor differential of a bounded type `D` structure in terms of its iterates.** If
 the iterates `δⁿ` of `N` vanish for `n ≥ K`, the box tensor differential is
@@ -265,12 +294,8 @@ theorem typeABoxDifferential_typeABoxDifferential_of_isBounded [CharP R 2]
     (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) (hN : N.IsBounded)
     (φ : X → M) : N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 := by
   obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-  -- In characteristic two `δ * δ = d δ`, and `m_{n+1}` vanishes along `δ` and `d δ` for `n ≥ K`.
-  exact (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
-    (U := {N.coeff, N.coeff.map d}) (Or.inl rfl) (Or.inr N.map_coeff_eq_coeff_mul_coeff.symm)
-    (K := K) (fun n hn F hF => by
-      rw [UngradedAInfinityRightModule.matrix_act]
-      exact N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) hF) φ
+  exact N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero Mm (K := K)
+    (fun n hn _ hF => N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) hF) φ
 
 /-- **The box tensor differential with a bounded type `D` structure squares to zero.** If a
 height `h` on the generators strictly increases along every nonzero coefficient of `N`, then

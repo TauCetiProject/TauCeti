@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.EigenvalueLifting
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 

@@ -81,7 +81,8 @@ the full variable type is infinite.
   monotone.
 * `Finsupp.weight_nonneg`: if `∀ s, 0 ≤ w s`, then `0 ≤ weight w f` for every `f : σ →₀ ℕ`.
 * `Finsupp.weight_filter_lt_add_smul_add_weight_filter_gt`: split a weight at a coordinate.
-* `Finsupp.weight_smul_left`: scaling the weight vector scales the weight.
+* `Finsupp.weight_smul_left`, `Finsupp.weight_neg`: scaling or negating the weight vector does
+  the same to the weight.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
 * `Finsupp.weight_eq_linearCombination`: the weight of `u` for `w` is `linearCombination R w u`.
@@ -319,6 +320,11 @@ theorem weight_smul_left {R S : Type*} [Semiring R] [AddCommMonoid M] [Module R 
     weight (s • c) w = s • weight c w := by
   simp only [weight_apply, smul_sum, Pi.smul_apply]
   exact sum_congr fun _ _ ↦ smul_comm _ s _
+
+/-- Negating the weight vector negates the weight of a finitely supported function. -/
+@[simp] theorem weight_neg {R : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (f : σ →₀ R) (c : σ → M) : weight (-c) f = -weight c f := by
+  simpa only [neg_smul, one_smul] using weight_smul_left (-1 : ℤ) c f
 
 /-- Translating the weight vector `c` by `m` adds `degree w • m` to the weight of `w`. -/
 @[simp]
@@ -664,3 +670,28 @@ theorem weight_lt_weight_of_toLex_lt [LinearOrder σ] {B : ℕ} {y : σ → ℤ}
 end Finsupp
 
 end LexWeight
+
+namespace Finsupp
+
+/-- For positive natural weights, weight one is a single factor of weight one. -/
+theorem weight_eq_one_iff_of_pos {σ : Type*} (w : σ → ℕ) (hw : ∀ i, 0 < w i)
+    {d : σ →₀ ℕ} : weight w d = 1 ↔ ∃ i, w i = 1 ∧ d = single i 1 := by
+  classical
+  constructor
+  · intro hd
+    let : NonTorsionWeight ℕ w := nonTorsionWeight_of ℕ w (fun i ↦ (hw i).ne')
+    have hne : d ≠ 0 := by intro h; simp [h] at hd
+    obtain ⟨i, hi⟩ := ne_iff.mp hne
+    have hwi : w i = 1 := Nat.le_antisymm ((le_weight_of_ne_zero' w hi).trans_eq hd) (hw i)
+    have hs := weight_sub_single_add (w := w) hi
+    rw [hd, hwi] at hs
+    have hz : weight w (d - single i 1) = 0 := by omega
+    have hsub := (weight_eq_zero_iff_eq_zero w).mp hz
+    refine ⟨i, hwi, ?_⟩
+    have he := sub_add_single_one_cancel hi
+    rw [hsub, zero_add] at he
+    exact he.symm
+  · rintro ⟨i, hi, rfl⟩
+    simp only [weight_single, one_smul, hi]
+
+end Finsupp

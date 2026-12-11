@@ -7,13 +7,18 @@ module
 
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.Topology.Algebra.Valued.Integer
 
 import Mathlib.Algebra.AlgebraicCard
 import Mathlib.RingTheory.Adjoin.Field
+import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # `ℂ_p` is separable and densely normed
@@ -40,6 +45,11 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
+* `PadicComplexInt.integerEquiv`: hence the identity ring isomorphism from `𝓞_ℂ_[p]` to the
+  valuation ring `𝒪[ℂ_[p]]` of `NormedField.valuation`.
+* `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
+  `PadicComplexInt.instIsAbsolutelyIntegrallyClosed`: `𝓞_ℂ_[p]` is `p`-adically complete,
+  integrally closed, and absolutely integrally closed.
 * `PadicComplex.residueFieldCharP`: the residue field of `𝓞_ℂ_[p]` has characteristic `p`.
 * `PadicComplex.instIsLinearTopologyInt`, `PadicComplex.instCompleteSpaceInt`: the integers
   of `ℂ_p` are complete and linearly topologized.
@@ -49,8 +59,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplex.norm_p`: `‖p‖ = p⁻¹` in `ℂ_[p]`.
 * `PadicComplex.norm_p_lt_one`, `PadicAlgCl.norm_p_lt_one`: `‖p‖ < 1` in `ℂ_[p]` and in
   `PadicAlgCl p`.
-* `PadicComplex.mem_range_coe_of_isIntegral`: every element of `ℂ_[p]` integral over `ℚ_[p]`
-  lies in the image of `PadicAlgCl p`.
+* `PadicComplex.mem_range_coe_of_isIntegral`, `PadicComplex.mem_range_coe_algHom`: every element
+  of `ℂ_[p]` integral over `ℚ_[p]` (and in particular the image of any element algebraic over
+  `ℚ_[p]` under a `ℚ_[p]`-algebra map into `ℂ_[p]`) lies in the image of `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
 * `PadicComplex.denselyNormedField`, `PadicAlgCl.denselyNormedField`: `ℂ_[p]` and `PadicAlgCl p`
@@ -95,6 +106,30 @@ theorem _root_.PadicComplexInt.integers_normedFieldValuation :
     map_le_one x := (hmem x).1 x.property
     exists_of_le_one {x} hx := ⟨⟨x, (hmem x).2 hx⟩, rfl⟩ }
 
+section NormValuation
+
+-- Below, `𝒪[ℂ_[p]]` is the valuation ring of the norm valuation `NormedField.valuation`, the ring
+-- to which statements about general nonarchimedean fields apply; without this it would be
+-- `𝓞_ℂ_[p]` itself, the valuation ring of Mathlib's valuation `PadicComplex.valued`.
+open scoped NormedField in
+attribute [local instance high] NormedField.toValued
+
+open scoped Valued
+
+/-- The identity ring isomorphism from `𝓞_ℂ_[p]` to the valuation ring `𝒪[ℂ_[p]]` of the norm
+valuation `NormedField.valuation`; both are the closed unit ball of `ℂ_[p]`. Statements about the
+valuation ring of a general nonarchimedean field reach `𝓞_ℂ_[p]` along it. -/
+noncomputable def _root_.PadicComplexInt.integerEquiv : 𝓞_ℂ_[p] ≃+* 𝒪[ℂ_[p]] :=
+  (PadicComplexInt.integers_normedFieldValuation p).equivInteger
+
+/-- `PadicComplexInt.integerEquiv` is the identity on the underlying elements of `ℂ_[p]`. -/
+@[simp]
+theorem _root_.PadicComplexInt.coe_integerEquiv (a : 𝓞_ℂ_[p]) :
+    ((PadicComplexInt.integerEquiv p a : 𝒪[ℂ_[p]]) : ℂ_[p]) = a :=
+  (PadicComplexInt.integers_normedFieldValuation p).coe_equivInteger_apply a
+
+end NormValuation
+
 /-- The norm of `p` in `ℂ_[p]` is `p⁻¹`. -/
 @[simp]
 theorem norm_p : ‖(p : ℂ_[p])‖ = (p : ℝ)⁻¹ := by
@@ -114,6 +149,21 @@ instance instIsLinearTopologyInt : IsLinearTopology 𝓞_ℂ_[p] 𝓞_ℂ_[p] :=
 /-- The integers of `ℂ_p` are complete for the induced uniformity. -/
 instance instCompleteSpaceInt : CompleteSpace 𝓞_ℂ_[p] :=
   inferInstanceAs (CompleteSpace (Valued.integer ℂ_[p]))
+
+/-- `𝓞_ℂ_[p]` is `p`-adically complete and separated. -/
+instance _root_.PadicComplexInt.isAdicComplete_span_p :
+    IsAdicComplete (Ideal.span {(p : 𝓞_ℂ_[p])}) 𝓞_ℂ_[p] :=
+  (PadicComplexInt.integers_normedFieldValuation p).isAdicComplete_span_singleton
+    (norm_p_lt_one p)
+
+/-- `𝓞_ℂ_[p]` is integrally closed. -/
+instance _root_.PadicComplexInt.instIsIntegrallyClosed : IsIntegrallyClosed 𝓞_ℂ_[p] :=
+  (PadicComplexInt.integers_normedFieldValuation p).isIntegrallyClosed
+
+/-- `𝓞_ℂ_[p]` is absolutely integrally closed. -/
+instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosed :
+    TauCeti.IsAbsolutelyIntegrallyClosed 𝓞_ℂ_[p] :=
+  .of_isIntegrallyClosed_of_isAlgClosed ℂ_[p]
 
 /-- The residue field of the integers of `ℂ_p` has characteristic `p`. -/
 instance residueFieldCharP : CharP (IsLocalRing.ResidueField 𝓞_ℂ_[p]) p := by
@@ -162,6 +212,30 @@ theorem mem_range_coe_of_isIntegral {x : ℂ_[p]} (hx : IsIntegral ℚ_[p] x) :
   obtain ⟨y, hy⟩ := hx.mem_range_algebraMap_of_minpoly_splits (K := PadicAlgCl p)
     (IsAlgClosed.splits _)
   exact ⟨y, by rwa [← PadicComplex.coe_eq] at hy⟩
+
+variable {p} in
+/-- The image of an element `r` algebraic over `ℚ_p` under any `ℚ_p`-algebra homomorphism
+`γ : R →ₐ[ℚ_p] ℂ_p` lies in `PadicAlgCl p`. -/
+theorem mem_range_coe_algHom {R : Type*} [Ring R] [Algebra ℚ_[p] R]
+    (γ : R →ₐ[ℚ_[p]] ℂ_[p]) {r : R} (hr : IsAlgebraic ℚ_[p] r) :
+    γ r ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) :=
+  mem_range_coe_of_isIntegral (hr.isIntegral.map γ)
+
+variable {p} in
+/-- Any `k`-th root (`k ≠ 0`) in `ℂ_[p]` of an element of `PadicAlgCl p` already lies in
+`PadicAlgCl p`. -/
+theorem exists_coe_eq_of_pow_eq_coe {k : ℕ} (hk : k ≠ 0) {a : PadicAlgCl p} {y : ℂ_[p]}
+    (hy : y ^ k = ((a : PadicAlgCl p) : ℂ_[p])) :
+    ∃ x : PadicAlgCl p, x ^ k = a ∧ ((x : PadicAlgCl p) : ℂ_[p]) = y := by
+  obtain ⟨P, hP_mon, hP_root⟩ :=
+    (Algebra.IsIntegral.isIntegral (R := ℚ_[p]) a).map
+      (IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p])
+  obtain ⟨x, hx⟩ := mem_range_coe_of_isIntegral (p := p) (x := y)
+    ⟨P.comp (Polynomial.X ^ k), hP_mon.comp (Polynomial.monic_X_pow k) (by simp [hk]), by
+      rw [Polynomial.eval₂_comp, Polynomial.eval₂_X_pow, hy]; exact hP_root⟩
+  have hpow_coe : ((x ^ k : PadicAlgCl p) : ℂ_[p]) = ((x : PadicAlgCl p) : ℂ_[p]) ^ k :=
+    map_pow (algebraMap (PadicAlgCl p) ℂ_[p]) x k
+  exact ⟨x, UniformSpace.Completion.coe_inj.mp (hpow_coe.trans (hx.symm ▸ hy)), hx⟩
 
 /-- **The algebraic numbers are dense in `ℂ_[p]`.** -/
 theorem dense_setOf_isAlgebraic : Dense {x : ℂ_[p] | IsAlgebraic ℚ x} := by
@@ -248,5 +322,15 @@ theorem integers_integerValuationSubring :
     Valuation.Integers (Valued.v : Valuation (PadicAlgCl p) _)
       (integerValuationSubring p).toSubring :=
   Valuation.integer.integers _
+
+/-- The integer valuation subring of `PadicAlgCl p` equals the valuation subring of
+`NormedField.valuation`. -/
+theorem integerValuationSubring_eq_normedField_valuationSubring :
+    integerValuationSubring p =
+      (NormedField.valuation (K := PadicAlgCl p)).valuationSubring := by
+  ext x
+  simp only [mem_integerValuationSubring, Valuation.mem_valuationSubring_iff,
+    NormedField.valuation_apply]
+  exact ⟨fun h ↦ by exact_mod_cast h, fun h ↦ by exact_mod_cast h⟩
 
 end PadicAlgCl

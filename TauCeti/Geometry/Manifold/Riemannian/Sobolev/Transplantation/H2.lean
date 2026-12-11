@@ -104,7 +104,7 @@ variable {n : ℕ} [NeZero n]
   (ψ' : ∀ i, 𝓓(⟨(c' i).target, (c' i).open_target⟩, ℝ))
   (hψ' : ∀ y, ∑ i, (c' i).cutoffPullback (hc' i) (ψ' i) 1 y = 1)
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **Transplantation of the `H²` realization of the Laplacian.** For a finite quotient covering
 map `q : M → N` which is a local Riemannian isometry and complex `u, w ∈ L²(N)`, the normalized

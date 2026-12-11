@@ -60,6 +60,8 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.surjective_coprod_iff`, `LinearMap.surjective_coprod_neg_iff`: `f.coprod g` and
   `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
   `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
+* `LinearMap.prodMap_inj`: products of linear maps are equal exactly when their factors are.
+* `Submodule.prod_le_prod_iff`: `p.prod q ≤ p'.prod q'` exactly when `p ≤ p'` and `q ≤ q'`.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
@@ -70,7 +72,10 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.prodMap_comp_inl`, `LinearMap.snd_comp_prodMap`: the commuting squares of the split
   rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
   `f.prodMap g` and `g`.
+* `LinearMap.prodMap_comp_inr`: `f.prodMap g` restricted to the second factor is `inr ∘ₗ g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
+* `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
+  kernel of `g`.
 * `LinearMap.finite_ker_prodMap`, `LinearMap.finrank_ker_prodMap`: the kernel of `f.prodMap g` is
   finite when those of `f` and `g` are, with the summed rank.
 * `LinearMap.surjective_coprod_of_comp_left`, `LinearMap.surjective_coprod_of_comp_right`:
@@ -81,12 +86,20 @@ quadratic forms with the subgroup preserving both summands.
   Consequently the kernel of `f` is finite when the target of `g` is Noetherian
   (`LinearMap.finite_ker_of_injective_prod`), and the cokernel of `f` is zero
   (`LinearMap.subsingleton_quotient_range_of_surjective_prod`).
+* `LinearMap.injective_prod_iff`, `LinearMap.surjective_prod_iff`, `LinearMap.bijective_prod_iff`:
+  over a ring these are criteria: `f.prod g` is injective, onto or bijective exactly when `f` is
+  onto (for the last two) and `g` is injective, onto or bijective on the kernel of `f`.
+* `LinearMap.bijective_prod_iff_of_kerCokerEquiv`: isomorphisms of the kernels and the cokernels of
+  `f` and `f'`, compatible with `g` and `g'`, preserve bijectivity of the augmented maps.
 * `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
   one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
 * `LinearMap.injective_coprod_subtype_of_leftInverse`: for a section `j` of `P` and a submodule
   `Q` on which `P` vanishes, `(m, q) ↦ j m + q` is injective.
 * `LinearMap.kerEquivKerIdProdMap`: the kernel of `g` is the kernel of `id × g`, embedded in the
-  second factor.
+  second factor. The kernel of `(id × g) ∘ A` grows with the kernel of `g`
+  (`LinearMap.ker_id_prodMap_comp_mono`), and a vector on which `f ∘ snd ∘ A` does not vanish
+  lies outside the kernel of `(id × (f, g)) ∘ A`
+  (`LinearMap.notMem_range_inclusion_ker_id_prodMap_comp`).
 * `LinearMap.snd_snd_apply_eq_mul`: a linear map `E × F × R → E' × F' × R` carrying the
   hyperplane `z = 0` into itself multiplies the `z` coordinate by that of the image of `(0, 0, 1)`.
 * `LinearMap.apply_eq_smul_add_smul_add_smul`: a linear map out of `R × R × R` sends
@@ -382,6 +395,15 @@ theorem surjective_coprod_of_surjective_left (g : M₂ →ₗ[R] M₃) {f : M₁
 
 variable {M₄ : Type*} [AddCommMonoid M₄] [Module R M₄]
 
+/-- Two componentwise products of linear maps agree exactly when their factors do. -/
+@[simp]
+theorem prodMap_inj {f f' : M₁ →ₗ[R] M₃} {g g' : M₂ →ₗ[R] M₄} :
+    f.prodMap g = f'.prodMap g' ↔ f = f' ∧ g = g' := by
+  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_⟩,
+    fun ⟨hf, hg⟩ ↦ hf ▸ hg ▸ rfl⟩
+  · simpa using congrArg Prod.fst (LinearMap.congr_fun h (x, 0))
+  · simpa using congrArg Prod.snd (LinearMap.congr_fun h (0, y))
+
 /-- A product of injective linear maps is injective, stated for the coercion of `f.prodMap g`. -/
 theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Injective f)
     (hg : Function.Injective g) : Function.Injective (f.prodMap g) := hf.prodMap hg
@@ -411,6 +433,11 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) 
 theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
     f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
 
+/-- The counterpart of `LinearMap.prodMap_comp_inl` for the second factor: `f.prodMap g` restricted
+to `M₂` is `g` followed by the inclusion of `M₄`. -/
+theorem prodMap_comp_inr (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
+    f.prodMap g ∘ₗ inr R M₁ M₂ = inr R M₃ M₄ ∘ₗ g := by ext <;> simp
+
 /-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
 theorem snd_comp_prodMap (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
@@ -432,6 +459,27 @@ theorem coe_kerProdMapEquiv_apply_snd (x : ker (f.prodMap g)) :
 @[simp]
 theorem coe_kerProdMapEquiv_symm_apply (x : ker f × ker g) :
     ((kerProdMapEquiv f g).symm x : M₁ × M₂) = ((x.1 : M₁), (x.2 : M₂)) := (rfl)
+
+variable {f} in
+/-- When `f` is injective, the kernel of `f.prodMap g` is the kernel of `g`, through the second
+component, with inverse `x ↦ (0, x)`. -/
+def kerProdMapEquivOfInjective (hf : Function.Injective f) : ker (f.prodMap g) ≃ₗ[R] ker g :=
+  letI : Unique (ker f) :=
+    { default := 0
+      uniq := fun x ↦ Subtype.ext (hf ((mem_ker.1 x.property).trans (map_zero f).symm)) }
+  (kerProdMapEquiv f g).trans LinearEquiv.uniqueProd
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_apply (hf : Function.Injective f) (x : ker (f.prodMap g)) :
+    (kerProdMapEquivOfInjective g hf x : M₂) = (x : M₁ × M₂).2 :=
+  (rfl)
+
+variable {f} in
+@[simp]
+theorem coe_kerProdMapEquivOfInjective_symm_apply (hf : Function.Injective f) (x : ker g) :
+    ((kerProdMapEquivOfInjective g hf).symm x : M₁ × M₂) = (0, (x : M₂)) :=
+  (rfl)
 
 variable {f g} in
 /-- The kernel of `f.prodMap g` is `ker f × ker g`, so it is finite when they are. -/
@@ -493,6 +541,63 @@ theorem subsingleton_quotient_range_of_surjective_prod {R M₁ M₂ M₃ : Type*
   -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_prod` is proved by `rfl`).
   Submodule.Quotient.subsingleton_iff.mpr (range_eq_top.mpr (Prod.fst_surjective.comp h))
 
+section AugmentedRing
+
+variable {R M₁ M₂ M₃ M₁' M₂' : Type*} [Ring R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup M₁'] [Module R M₁']
+  [AddCommGroup M₂'] [Module R M₂'] {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}
+
+/-- **Injectivity of an augmented map.** The augmented map `f.prod g` is injective exactly when `g`
+is injective on the kernel of `f`. -/
+theorem injective_prod_iff :
+    Function.Injective (f.prod g) ↔ Function.Injective (g.domRestrict (ker f)) := by
+  refine ⟨injective_domRestrict_of_injective_prod, fun hg x y hxy ↦ ?_⟩
+  -- `x - y` lies in the kernel of `f` and is killed by `g`.
+  have h₁ : f (x - y) = 0 := by simpa [sub_eq_zero] using congrArg Prod.fst hxy
+  have h₂ : g.domRestrict (ker f) ⟨x - y, h₁⟩ = g.domRestrict (ker f) 0 := by
+    simpa [sub_eq_zero] using congrArg Prod.snd hxy
+  exact sub_eq_zero.1 (by simpa using congrArg Subtype.val (hg h₂))
+
+/-- **Surjectivity of an augmented map.** The augmented map `f.prod g` is onto exactly when `f` is
+onto and `g` maps the kernel of `f` onto its target. -/
+theorem surjective_prod_iff :
+    Function.Surjective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Surjective (g.domRestrict (ker f)) := by
+  refine ⟨fun h ↦ ⟨Prod.fst_surjective.comp h, fun v ↦ ?_⟩, fun ⟨hf, hg⟩ ⟨n, v⟩ ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := h (0, v)
+    exact ⟨⟨m, congrArg Prod.fst hm⟩, congrArg Prod.snd hm⟩
+  · obtain ⟨m, rfl⟩ := hf n
+    obtain ⟨⟨k, hk⟩, hkv⟩ := hg (v - g m)
+    rw [domRestrict_apply] at hkv
+    exact ⟨m + k, Prod.ext (by simp [mem_ker.1 hk]) (by simp [hkv])⟩
+
+/-- **Bijectivity of an augmented map.** The augmented map `f.prod g` is bijective exactly when `f`
+is onto and `g` maps the kernel of `f` bijectively onto its target. -/
+theorem bijective_prod_iff :
+    Function.Bijective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Bijective (g.domRestrict (ker f)) := by
+  rw [Function.Bijective, injective_prod_iff, surjective_prod_iff, Function.Bijective]
+  exact ⟨fun ⟨hi, hs, hs'⟩ ↦ ⟨hs, hi, hs'⟩, fun ⟨hs, hi, hs'⟩ ↦ ⟨hi, hs, hs'⟩⟩
+
+/-- **Bijectivity of augmented maps is read off kernels and cokernels.** Let `e₁` and `e₂` be
+isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁` compatible with the
+conditions: `g' (e₁ k) = g k` on the kernel of `f`. Then `f.prod g` is bijective exactly when
+`f'.prod g'` is. -/
+theorem bijective_prod_iff_of_kerCokerEquiv {f' : M₁' →ₗ[R] M₂'} {g' : M₁' →ₗ[R] M₃}
+    (e₁ : ker f ≃ₗ[R] ker f') (e₂ : (M₂ ⧸ range f) ≃ₗ[R] M₂' ⧸ range f')
+    (hg : ∀ k, g' (e₁ k) = g k) :
+    Function.Bijective (f.prod g) ↔ Function.Bijective (f'.prod g') := by
+  have hs : Function.Surjective f ↔ Function.Surjective f' := by
+    rw [← range_eq_top, ← range_eq_top, ← Submodule.Quotient.subsingleton_iff,
+      ← Submodule.Quotient.subsingleton_iff]
+    exact e₂.toEquiv.subsingleton_congr
+  have hd : g.domRestrict (ker f) = g'.domRestrict (ker f') ∘ₗ e₁.toLinearMap :=
+    LinearMap.ext fun k ↦ (hg k).symm
+  rw [bijective_prod_iff, bijective_prod_iff, hs, hd, coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.Bijective.of_comp_iff _ e₁.bijective]
+
+end AugmentedRing
+
 /-- A linear form `l` not vanishing on a vector `v` of the one-dimensional kernel of `g` completes
 `g` to an injective map `(l, g)`. -/
 theorem injective_prod_of_finrank_ker_eq_one {K V W : Type*} [DivisionRing K] [AddCommGroup V]
@@ -544,9 +649,49 @@ theorem coe_kerEquivKerIdProdMap_symm_apply (g : M →ₗ[R] N)
     (y : ker ((LinearMap.id : L →ₗ[R] L).prodMap g)) :
     ((kerEquivKerIdProdMap L g).symm y : M) = (y : L × M).2 := (rfl)
 
+/-- A vector lies in the kernel of `(id × g) ∘ A` exactly when `A` sends it to `(0, y)` with
+`g y = 0`. -/
+theorem mem_ker_id_prodMap_comp_iff {P : Type*} [AddCommMonoid P] [Module R P]
+    (A : P →ₗ[R] L × M) (g : M →ₗ[R] N) {x : P} :
+    x ∈ ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A) ↔ (A x).1 = 0 ∧ g (A x).2 = 0 := by
+  simp
+
+/-- If `ker g ≤ ker g'`, then the kernel of `(id × g) ∘ A` lies in that of `(id × g') ∘ A`. -/
+theorem ker_id_prodMap_comp_mono {P N' : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid N']
+    [Module R N'] (A : P →ₗ[R] L × M) {g : M →ₗ[R] N} {g' : M →ₗ[R] N'} (h : ker g ≤ ker g') :
+    ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A) ≤
+      ker ((LinearMap.id : L →ₗ[R] L).prodMap g' ∘ₗ A) := by
+  rw [ker_comp, ker_comp, ker_prodMap, ker_prodMap]
+  exact Submodule.comap_mono (Submodule.prod_mono le_rfl h)
+
+/-- A vector of the kernel of `(id × g) ∘ A` on which `f ∘ snd ∘ A` does not vanish lies outside
+the kernel of `(id × (f, g)) ∘ A`. -/
+theorem notMem_range_inclusion_ker_id_prodMap_comp {P N' : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid N'] [Module R N'] (A : P →ₗ[R] L × M) {f : M →ₗ[R] N} {g : M →ₗ[R] N'}
+    {v : ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A)} (hv : f (A v).2 ≠ 0) :
+    v ∉ range (Submodule.inclusion
+      (ker_id_prodMap_comp_mono A ((ker_prod f g).trans_le inf_le_right))) := by
+  rintro ⟨x, rfl⟩
+  exact hv (congrArg Prod.fst ((mem_ker_id_prodMap_comp_iff A _).1 x.property).2)
+
 end KerProdMap
 
 end LinearMap
+
+namespace Submodule
+
+variable {R M₁ M₂ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
+  [Module R M₂]
+
+/-- A product of submodules lies in another product exactly when each factor lies in the
+corresponding factor. Unlike `Set.prod_subset_prod_iff`, no nonemptiness hypothesis is needed,
+because every submodule contains `0`. -/
+theorem prod_le_prod_iff {p p' : Submodule R M₁} {q q' : Submodule R M₂} :
+    p.prod q ≤ p'.prod q' ↔ p ≤ p' ∧ q ≤ q' :=
+  ⟨fun h ↦ ⟨fun x hx ↦ (h (x := (x, 0)) ⟨hx, zero_mem q⟩).1,
+    fun y hy ↦ (h (x := (0, y)) ⟨zero_mem p, hy⟩).2⟩, fun h ↦ prod_mono h.1 h.2⟩
+
+end Submodule
 
 namespace Module.Basis
 

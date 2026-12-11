@@ -48,6 +48,9 @@ covering the range is weighted by its occurrence count.
 * `Nat.card_subtype_perm_of_map_univ_eq`, `Nat.card_subtype_equiv_of_map_univ_eq`: the number of
   permutations or equivalences intertwining families with multiset of values `σ` is
   `∏ y ∈ σ.toFinset, (σ.count y)!`.
+* `Function.occCount_sigma_snd`, `Setoid.exists_equiv_of_sigma_equiv`: occurrence counts on a
+  constant sigma type `Σ _ : ι, X` and cancelling a finite nonempty factor from a
+  `Setoid`-preserving bijection of sigma types.
 
 -/
 
@@ -232,7 +235,41 @@ theorem exists_perm_of_map_univ_eq [Fintype X] {u v : X → S}
   intro a
   rw [occCount_eq_count_map_univ, occCount_eq_count_map_univ, h]
 
+/-- The occurrence count of a value along the second projection of a constant sigma type
+`Σ _ : ι, X` is `Nat.card ι` times its occurrence count on `X`. -/
+theorem occCount_sigma_snd {ι : Type*} (f : X → S) (y : S) :
+    occCount (fun p : Σ _ : ι, X ↦ f p.snd) y = Nat.card ι * occCount f y := by
+  rw [occCount_def, occCount_def, ← Nat.card_prod]
+  exact Nat.card_congr <|
+    ((Equiv.subtypeEquiv (Equiv.sigmaEquivProd ι X) fun _ ↦ Iff.rfl).trans
+      (Equiv.subtypeProdEquivSigmaSubtype fun (_ : ι) (x : X) ↦ f x = y)).trans
+      (Equiv.sigmaEquivProd ι {x : X // f x = y})
+
 end Function
+
+namespace Setoid
+
+/-- If a bijection `(Σ _ : ι, s) ≃ (Σ _ : ι, t)` with finite nonempty `ι` matches each
+`s`-coordinate with a `Setoid`-equivalent `t`-coordinate, then there is already a matching
+bijection `s ≃ t`. -/
+theorem exists_equiv_of_sigma_equiv {ι s t : Type*} [Finite ι] [Nonempty ι] [Finite s] [Finite t]
+    (r : Setoid (s ⊕ t)) (eMatch : (Σ _ : ι, s) ≃ (Σ _ : ι, t))
+    (heMatch : ∀ p : Σ _ : ι, s, r (.inl p.snd) (.inr (eMatch p).snd)) :
+    ∃ e : s ≃ t, ∀ i : s, r (.inl i) (.inr (e i)) := by
+  let clsL : s → Quotient r := fun i ↦ Quotient.mk r (.inl i)
+  let clsR : t → Quotient r := fun j ↦ Quotient.mk r (.inr j)
+  have hocc (c : Quotient r) : Function.occCount clsL c = Function.occCount clsR c := by
+    refine Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := ι)) ?_
+    rw [← Function.occCount_sigma_snd clsL c, ← Function.occCount_sigma_snd clsR c,
+      Function.occCount_def, Function.occCount_def]
+    exact Nat.card_congr (Equiv.subtypeEquiv eMatch fun p ↦ by
+      have hcls : clsL p.snd = clsR (eMatch p).snd := by
+        simpa only [clsL, clsR] using Quotient.sound (heMatch p)
+      rw [hcls])
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq hocc
+  exact ⟨e, fun i ↦ Quotient.exact (congrFun he i).symm⟩
+
+end Setoid
 
 namespace Finset
 

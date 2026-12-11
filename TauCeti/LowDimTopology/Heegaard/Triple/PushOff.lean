@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere
-public import TauCeti.LowDimTopology.Heegaard.Triple.SpincAdmissibility
 public import TauCeti.LowDimTopology.Heegaard.Triple.Torus
+public import TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap
 import Mathlib.GroupTheory.Perm.Cycle.Factors
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -62,6 +62,17 @@ count of holomorphic triangles.
   So `Δ` is the only class that can contribute to a triangle map counting Maslov index zero
   triangles with corners `x₀` and `Θ`; the count of its holomorphic representatives is analytic
   and is not formalized here.
+* **Gradings.** A function `gr` on the generators of `(β, γ)` is a Maslov grading exactly when
+  `gr(θ₁) = gr(θ₀) - 1`, and then every triangle domain with corners `x₀`, `θₐ`, `w₀` has grading
+  shift `gr(w₀) - gr(x₀) - gr(θ₀)`, whatever the gradings of the two diagrams of `S³`. Both follow
+  from the invariance of the shift under juxtaposition with the bigon `B₁` at the corner `θ₀`. So
+  the contribution of the small triangle `Δ` to the triangle map `x₀ ⊗ Θ ↦ w₀` has degree
+  `gr(w₀) - gr(x₀) - gr(Θ)`.
+* **Triangle maps.** By the triangle floor, the combinatorial triangle maps of
+  `TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap`, which count domains, send `x₀ ⊗ θ₀` to
+  `w₀` and `x₀ ⊗ θ₁` to `0`, both the hat map and the minus map, the latter since `Δ` avoids the
+  basepoint. With one holomorphic triangle in the class of `Δ`, this is the computation
+  `F(x₀ ⊗ Θ) = w₀` at the heart of the isotopy invariance of Heegaard Floer homology.
 
 ## Main definitions
 
@@ -94,6 +105,15 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
   finitely many nonnegative triangle domains.
 * `isTriangleDomain_torusPushOffTriple_and_nonneg_and_maslovIndex_eq_zero_iff`: the small triangle
   is the only nonnegative triangle domain of Maslov index zero.
+* `isBetaGammaMaslovGrading_torusPushOffTriple_iff`: the Maslov gradings of `(β, γ)`.
+* `IsBetaGammaMaslovGrading.gradingShift_torusPushOffTriple`: the grading shift of every triangle
+  domain.
+* `hatTriangleDomains_torusPushOffTriple_theta_zero` and
+  `minusTriangleDomains_torusPushOffTriple_theta_zero`, with their `theta_one` counterparts: the
+  domains counted by the triangle maps.
+* `hatTriangleMap_torusPushOffTriple_single_theta_zero` and
+  `minusTriangleMap_torusPushOffTriple_single_theta_zero`: the triangle maps send `x₀ ⊗ θ₀` to
+  `w₀`, and by their `theta_one` counterparts `x₀ ⊗ θ₁` to `0`.
 
 ## References
 
@@ -483,6 +503,170 @@ theorem finite_setOf_isTriangleDomain_torusPushOffTriple (a : Fin 2) (m : ℚ) :
   simpa using this
 
 end MaslovIndex
+
+section Grading
+
+/-- The basepoint multiplicity of a domain of `torusPushOffTriple` is its multiplicity in `H`. -/
+private theorem sum_basepoint_torusPushOffTriple (D : Fin 4 → ℤ) :
+    ∑ z, (D (torusPushOffTriple.basepoint z) : ℚ) = D 0 := by
+  simp
+
+/-- The domain `H + Δ + B₂` is a triangle domain with corners `x₀`, `θ₁`, `w₀`. -/
+theorem isTriangleDomain_torusPushOffTriple_theta_one :
+    torusPushOffTriple.IsTriangleDomain x (torusPushOffTheta 1) w ![1, 1, 0, 1] :=
+  (isTriangleDomain_torusPushOffTriple_iff x w 1 _).mpr (by simp)
+
+variable {grAB : torusPushOffTriple.alphaBeta.Generator → ℚ}
+  {grBC : torusPushOffTriple.betaGamma.Generator → ℚ}
+  {grAC : torusPushOffTriple.alphaGamma.Generator → ℚ}
+
+/-- The grading shift of a triangle domain of `torusPushOffTriple` with corners `x₀`, `θₐ`, `w₀`
+is `gr(w₀) - gr(x₀) - gr(θₐ) - a`, since its Maslov index is `2 n_z(D) - a`. -/
+theorem gradingShift_torusPushOffTriple {a : Fin 2} {D : Fin 4 → ℤ}
+    (hD : torusPushOffTriple.IsTriangleDomain x (torusPushOffTheta a) w D) :
+    torusPushOffTriple.gradingShift 1 grAB grBC grAC x (torusPushOffTheta a) w D =
+      grAC w - grAB x - grBC (torusPushOffTheta a) - (a : ℕ) := by
+  rw [gradingShift_def, maslovIndex_torusPushOffTriple x w hD, sum_basepoint_torusPushOffTriple]
+  ring
+
+/-- The Maslov gradings of the diagram `(β, γ)` of `S¹ × S²` in `torusPushOffTriple` are the
+functions with `gr(θ₁) = gr(θ₀) - 1`: the top generator `θ₀` lies one degree above `θ₁`. -/
+@[simp]
+theorem isBetaGammaMaslovGrading_torusPushOffTriple_iff
+    {gr : torusPushOffTriple.betaGamma.Generator → ℚ} :
+    torusPushOffTriple.IsBetaGammaMaslovGrading 1 gr ↔
+      gr (torusPushOffTheta 1) = gr (torusPushOffTheta 0) - 1 := by
+  -- The diagrams `(α, β)` and `(α, γ)` have a single generator, the matching of their one point.
+  let g : torusIntersection.Generator := torusIntersection.generatorOf 1 (fun _ => ())
+    (fun _ => Subsingleton.elim _ _) (fun _ => Subsingleton.elim _ _)
+  have hex : ∀ y, ∃ x w E, torusPushOffTriple.IsTriangleDomain x y w E := by
+    intro y
+    obtain ⟨a, rfl⟩ := torusPushOffTheta_bijective.2 y
+    fin_cases a
+    · exact ⟨g, g, _, isTriangleDomain_torusPushOffTriple_single_one g g⟩
+    · exact ⟨g, g, _, isTriangleDomain_torusPushOffTriple_theta_one g g⟩
+  rw [isBetaGammaMaslovGrading_iff (grAB := 0) (grAC := 0) hex]
+  constructor
+  · intro h
+    have hE := isTriangleDomain_torusPushOffTriple_theta_one g g
+    have := h _ _ _ _ _ _ isBetaGammaDomainBetween_torusPushOffTriple_bigon_one hE
+    rw [gradingShift_torusPushOffTriple g g
+        (isBetaGammaDomainBetween_torusPushOffTriple_bigon_one.add_isTriangleDomain hE),
+      gradingShift_torusPushOffTriple g g hE] at this
+    simp only [Fin.isValue, Fin.val_zero, Nat.cast_zero, sub_zero, Fin.val_one,
+      Nat.cast_one] at this
+    linarith
+  · intro h x y y' w D E hD hE
+    obtain ⟨a, rfl⟩ := torusPushOffTheta_bijective.2 y
+    obtain ⟨b, rfl⟩ := torusPushOffTheta_bijective.2 y'
+    rw [gradingShift_torusPushOffTriple x w (hD.add_isTriangleDomain hE),
+      gradingShift_torusPushOffTriple x w hE]
+    fin_cases a <;> fin_cases b <;> simp [h]
+
+/-- For every Maslov grading of the diagram `(β, γ)` of `S¹ × S²`, every triangle domain of
+`torusPushOffTriple` with corners `x₀`, `θₐ`, `w₀` has grading shift `gr(w₀) - gr(x₀) - gr(θ₀)`,
+whatever the gradings of the two diagrams of `S³` and whatever `a`. -/
+theorem IsBetaGammaMaslovGrading.gradingShift_torusPushOffTriple
+    (h : torusPushOffTriple.IsBetaGammaMaslovGrading 1 grBC) {a : Fin 2} {D : Fin 4 → ℤ}
+    (hD : torusPushOffTriple.IsTriangleDomain x (torusPushOffTheta a) w D) :
+    torusPushOffTriple.gradingShift 1 grAB grBC grAC x (torusPushOffTheta a) w D =
+      grAC w - grAB x - grBC (torusPushOffTheta 0) := by
+  rw [HeegaardTripleRegionSystem.gradingShift_torusPushOffTriple x w hD]
+  have h₁ := isBetaGammaMaslovGrading_torusPushOffTriple_iff.mp h
+  fin_cases a
+  · simp
+  · simp only [Fin.mk_one, Fin.isValue, h₁, Nat.cast_one]
+    ring
+
+end Grading
+
+section TriangleMap
+
+open Polynomial
+
+/-- The domains counted by the minus triangle map of `torusPushOffTriple` from `x₀` and `θ₀`: the
+small triangle `Δ` alone. -/
+theorem minusTriangleDomains_torusPushOffTriple_theta_zero :
+    torusPushOffTriple.minusTriangleDomains 1 x (torusPushOffTheta 0) w = {Pi.single 1 1} := by
+  ext D
+  rw [mem_minusTriangleDomains_iff,
+    isTriangleDomain_torusPushOffTriple_and_nonneg_and_maslovIndex_eq_zero_iff]
+  simp
+
+/-- No domain is counted by the minus triangle map of `torusPushOffTriple` from `x₀` and `θ₁`. -/
+theorem minusTriangleDomains_torusPushOffTriple_theta_one :
+    torusPushOffTriple.minusTriangleDomains 1 x (torusPushOffTheta 1) w = ∅ := by
+  ext D
+  rw [mem_minusTriangleDomains_iff,
+    isTriangleDomain_torusPushOffTriple_and_nonneg_and_maslovIndex_eq_zero_iff,
+    torusPushOffTheta_bijective.1.eq_iff]
+  simp
+
+/-- The domains counted by the hat triangle map of `torusPushOffTriple` from `x₀` and `θ₀`: the
+small triangle `Δ` alone, which avoids the basepoint. -/
+theorem hatTriangleDomains_torusPushOffTriple_theta_zero :
+    torusPushOffTriple.hatTriangleDomains 1 x (torusPushOffTheta 0) w = {Pi.single 1 1} := by
+  rw [hatTriangleDomains_eq_setOf_mem_minusTriangleDomains,
+    minusTriangleDomains_torusPushOffTriple_theta_zero]
+  ext D
+  simp only [Set.mem_singleton_iff, Set.mem_ofPred_eq, torusPushOffTriple_basepoint,
+    and_iff_left_iff_imp]
+  rintro rfl _
+  simp
+
+/-- No domain is counted by the hat triangle map of `torusPushOffTriple` from `x₀` and `θ₁`. -/
+theorem hatTriangleDomains_torusPushOffTriple_theta_one :
+    torusPushOffTriple.hatTriangleDomains 1 x (torusPushOffTheta 1) w = ∅ :=
+  Set.eq_empty_of_subset hatTriangleDomains_subset_minusTriangleDomains
+    (minusTriangleDomains_torusPushOffTriple_theta_one x w)
+
+/-- The diagram `(α, γ)` of `torusPushOffTriple` has a single generator, `w₀`. -/
+private theorem alphaGamma_generator_eq (w' : torusPushOffTriple.alphaGamma.Generator) : w' = w :=
+  HeegaardIntersectionSystem.point_injective _ (Subsingleton.elim _ _)
+
+/-- **The hat triangle map of the push-off triple.** It sends `x₀ ⊗ θ₀` to `w₀`: the small
+triangle `Δ` is the only counted domain. -/
+theorem hatTriangleMap_torusPushOffTriple_single_theta_zero (a b : ZMod 2) :
+    torusPushOffTriple.hatTriangleMap 1 (Finsupp.single x a)
+        (Finsupp.single (torusPushOffTheta 0) b) = Finsupp.single w (a * b) := by
+  ext w'
+  obtain rfl := alphaGamma_generator_eq w w'
+  rw [hatTriangleMap_single_single_apply, hatTriangleCoefficient_def,
+    hatTriangleDomains_torusPushOffTriple_theta_zero]
+  simp
+
+/-- The hat triangle map of the push-off triple vanishes on `x₀ ⊗ θ₁`. -/
+theorem hatTriangleMap_torusPushOffTriple_single_theta_one (a b : ZMod 2) :
+    torusPushOffTriple.hatTriangleMap 1 (Finsupp.single x a)
+        (Finsupp.single (torusPushOffTheta 1) b) = 0 := by
+  ext w'
+  rw [hatTriangleMap_single_single_apply,
+    hatTriangleCoefficient_eq_zero_of_hatTriangleDomains_eq_empty
+      (hatTriangleDomains_torusPushOffTriple_theta_one x w')]
+  simp
+
+/-- **The minus triangle map of the push-off triple.** It sends `x₀ ⊗ θ₀` to `w₀`: the small
+triangle `Δ`, with multiplicity zero at the basepoint, is the only counted domain. -/
+theorem minusTriangleMap_torusPushOffTriple_single_theta_zero (a b : (ZMod 2)[X]) :
+    torusPushOffTriple.minusTriangleMap 1 (Finsupp.single x a)
+        (Finsupp.single (torusPushOffTheta 0) b) = Finsupp.single w (a * b) := by
+  ext w'
+  obtain rfl := alphaGamma_generator_eq w w'
+  rw [minusTriangleMap_single_single_apply, minusTriangleCoefficient_def,
+    minusTriangleDomains_torusPushOffTriple_theta_zero]
+  simp
+
+/-- The minus triangle map of the push-off triple vanishes on `x₀ ⊗ θ₁`. -/
+theorem minusTriangleMap_torusPushOffTriple_single_theta_one (a b : (ZMod 2)[X]) :
+    torusPushOffTriple.minusTriangleMap 1 (Finsupp.single x a)
+        (Finsupp.single (torusPushOffTheta 1) b) = 0 := by
+  ext w'
+  rw [minusTriangleMap_single_single_apply,
+    minusTriangleCoefficient_eq_zero_of_minusTriangleDomains_eq_empty
+      (minusTriangleDomains_torusPushOffTriple_theta_one x w')]
+  simp
+
+end TriangleMap
 
 end HeegaardTripleRegionSystem
 

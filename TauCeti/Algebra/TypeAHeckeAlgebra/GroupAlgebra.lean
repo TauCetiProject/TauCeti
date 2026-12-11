@@ -219,6 +219,14 @@ theorem groupRepresentationEquiv_symm_apply_T {V : Type*} [AddCommMonoid V] [Mod
     (groupRepresentationEquiv cs hq).symm ρ (T q i) = ρ (cs.simple i) := by
   simp [groupRepresentationEquiv]
 
+/-- The group-algebra action of `TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv` applied to a
+Hecke module `φ` is `φ` transported along `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`. -/
+@[simp]
+theorem asAlgebraHom_groupRepresentationEquiv {V : Type*} [AddCommMonoid V] [Module R V]
+    (hq : q = q⁻¹) (φ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V) (a : MonoidAlgebra R W) :
+    (groupRepresentationEquiv cs hq φ).asAlgebraHom a = φ ((groupAlgebraEquiv cs hq).symm a) := by
+  simp [Representation.asAlgebraHom_def, groupRepresentationEquiv]
+
 /-- A linear map intertwines two representations of `TypeAHeckeAlgebra R q n` at `q = q⁻¹`
 exactly when it intertwines the corresponding representations of `W`. -/
 theorem forall_comp_groupRepresentationEquiv_iff {V V' : Type*}
@@ -233,6 +241,31 @@ theorem forall_comp_groupRepresentationEquiv_iff {V V' : Type*}
     ((basisTw q cs).ext (f₁ := (LinearMap.llcomp R V V V' f).comp φ.toLinearMap)
       (f₂ := (LinearMap.lcomp R V' f).comp ψ.toLinearMap)
       fun w ↦ by simpa [LinearMap.llcomp_apply', LinearMap.lcomp_apply'] using h w) x
+
+/-- At a group-algebra parameter `q = q⁻¹`, a linear map from a module over
+`TypeAHeckeAlgebra R q n` to a representation `ρ` of `W` intertwines the Hecke action with the
+action of the group algebra through `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv` as soon as it
+carries the action of each generator `T i` to the action of the simple reflection `cs.simple i`. -/
+theorem map_smul_eq_asAlgebraHom_groupAlgebraEquiv {M V : Type*} [AddCommMonoid M] [Module R M]
+    [Module (TypeAHeckeAlgebra R q n) M] [IsScalarTower R (TypeAHeckeAlgebra R q n) M]
+    [AddCommMonoid V] [Module R V] (hq : q = q⁻¹) (ρ : Representation R W V) (f : M →ₗ[R] V)
+    (h : ∀ i x, f (T q i • x) = ρ (cs.simple i) (f x)) (a : TypeAHeckeAlgebra R q n) (x : M) :
+    f (a • x) = ρ.asAlgebraHom (groupAlgebraEquiv cs hq a) (f x) := by
+  have ha : a ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
+    rw [adjoin_range_T]
+    trivial
+  induction ha using Algebra.adjoin_induction generalizing x with
+  | mem a ha =>
+    obtain ⟨i, rfl⟩ := ha
+    rw [groupAlgebraEquiv_T, Representation.asAlgebraHom_single_one]
+    exact h i x
+  | algebraMap r =>
+    rw [algebraMap_smul, map_smul, AlgEquiv.commutes, AlgHom.commutes,
+      Module.algebraMap_end_apply]
+  | add a b _ _ ha hb =>
+    rw [add_smul, map_add, ha, hb, map_add, map_add, LinearMap.add_apply]
+  | mul a b _ _ ha hb =>
+    rw [mul_smul, ha, hb, map_mul, map_mul, mul_apply_eq_comp]
 
 /-- At a group-algebra parameter, the complement automorphism is the sign twist of
 the symmetric-group algebra. This comparison includes characteristic two. -/

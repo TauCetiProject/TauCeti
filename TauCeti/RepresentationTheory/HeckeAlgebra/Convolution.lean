@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 
 /-!
@@ -40,7 +41,10 @@ on `G ⧸ U` sends it to a locally constant function with compact support. The m
 as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it respects the Hecke
 structure compatibly: convolution against `μ` of two test functions is `μ(U)` times the
 test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
-operator, with the plain convolution and integrated action at volume one.
+operator, with the plain convolution and integrated action at volume one. The adjoint form
+of the integrated action, for an invariant sesquilinear pairing and an automorphism
+sending every `g⁻¹` into the double coset of `g`, is
+`Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
 
 ## References
 
@@ -213,6 +217,62 @@ theorem toCompactlySupported_injective :
       (toCompactlySupported U hU f' : LocallyConstant G A) x := by rw [h]
   rwa [toCompactlySupported_apply, toCompactlySupported_apply] at hx
 
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The Hecke function of a bi-invariant test function: a test function invariant under
+translation by `U` on both sides is a Hecke function at level `U`, since its support meets
+only finitely many cosets of `U`. -/
+noncomputable def ofBiInvariant (F : LocallyConstant.compactlySupported A G A)
+    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
+    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x) :
+    (U : Subgroup G).HeckeFunctionAlgebra A :=
+  ⟨fun x ↦ (F : LocallyConstant G A) x, by
+    rw [Subgroup.isHeckeFunction_iff]
+    refine ⟨?_, fun g k hk ↦ ⟨hL k hk g, hR k hk g⟩⟩
+    refine ((LocallyConstant.mem_compactlySupported.1 F.property).isCompact.image
+      QuotientGroup.continuous_mk).finite_of_discrete.subset ?_
+    rintro q hq
+    exact ⟨q.out, subset_tsupport _ (by simpa using hq), Quotient.out_eq q⟩⟩
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The Hecke function of a bi-invariant test function takes the values of that test function. -/
+@[simp]
+theorem ofBiInvariant_apply (F : LocallyConstant.compactlySupported A G A)
+    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
+    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x)
+    (x : G) : ofBiInvariant U F hL hR x = (F : LocallyConstant G A) x := by
+  simp only [ofBiInvariant, coe_mk]
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The test function of the Hecke function of a bi-invariant test function is that test
+function. -/
+@[simp]
+theorem toCompactlySupported_ofBiInvariant (F : LocallyConstant.compactlySupported A G A)
+    (hL : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x)
+    (hR : ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x) :
+    toCompactlySupported U hU (ofBiInvariant U F hL hR) = F := by
+  ext x
+  rw [toCompactlySupported_apply, ofBiInvariant_apply]
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- **The range of `toCompactlySupported` is the bi-invariant test functions.** A test function
+is the test function of a Hecke function at the compact open level `U` if and only if it is
+invariant under translation by `U` on both sides. -/
+theorem mem_range_toCompactlySupported_iff (F : LocallyConstant.compactlySupported A G A) :
+    F ∈ Set.range (fun f : (U : Subgroup G).HeckeFunctionAlgebra A ↦
+        toCompactlySupported U hU f) ↔
+      (∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (g * x) = (F : LocallyConstant G A) x) ∧
+        ∀ g ∈ U, ∀ x, (F : LocallyConstant G A) (x * g) = (F : LocallyConstant G A) x := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact ⟨fun g hg x ↦ by
+        rw [toCompactlySupported_apply, toCompactlySupported_apply]
+        exact f.isHeckeFunction.mul_left x hg,
+      fun g hg x ↦ by
+        rw [toCompactlySupported_apply, toCompactlySupported_apply]
+        exact f.isHeckeFunction.mul_right x hg⟩
+  · rintro ⟨hL, hR⟩
+    exact ⟨ofBiInvariant U F hL hR, toCompactlySupported_ofBiInvariant U hU F hL hR⟩
+
 omit [ContinuousConstSMul G G] in
 /-- The test function of the unit Hecke function is the indicator of `U`. -/
 theorem toCompactlySupported_one :
@@ -288,3 +348,40 @@ theorem integratedAction_toCompactlySupported_of_volume_one
   rw [integratedAction_toCompactlySupported U hU μ ρ f hv, hμ, one_smul]
 
 end Subgroup.HeckeFunctionAlgebra
+
+/-- **Adjointness of convolution operators at a compact open level.** Let `U` be a
+compact open subgroup of a topological group `G`, `π` and `π'` smooth
+representations of `G` over a commutative semiring `A` on modules `W` and `W'`, `B`
+a pairing `W →ₛₗ[σ] W' →ₗ[A] Z` invariant under the diagonal action of `π` and `π'`,
+and `f` a Hecke function at the level of the subgroup underlying `U`. Suppose an
+automorphism `τ` of `G` sends every `g⁻¹` into the double coset of `g` at that level.
+For an `A`-valued Haar measure `μ` with `μ(U) = 1` and `U`-fixed vectors `v, v'`, the
+integrated action of the test function of the dual function `g ↦ σ (f g⁻¹)` is the
+adjoint of the integrated action of the test function of `f`:
+`B (π(f) v) v' = B v (π'(f*) v')`. The complex sesquilinear statements are the
+specialization to `A = ℂ`, `σ = starRingEnd ℂ`, `W' = W` and `Z = ℂ`. -/
+theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset
+    {G A W W' Z : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [ContinuousConstSMul G G] [CommSemiring A]
+    (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
+    (μ : TauCeti.HaarMeasureWithValues A G) (hμ : μ (U.toCompactOpens hU) = 1)
+    (τ : G ≃* G)
+    (hτg : ∀ g : G, ∃ a ∈ (U : Subgroup G), ∃ b ∈ (U : Subgroup G), τ g⁻¹ = a * g * b)
+    {σ : A →+* A}
+    [AddCommMonoid W] [Module A W] [AddCommMonoid W'] [Module A W']
+    [AddCommMonoid Z] [Module A Z]
+    {f : G → A} (hf : ((U : Subgroup G)).IsHeckeFunction f)
+    {π : Representation A G W} [π.IsSmooth] {π' : Representation A G W'} [π'.IsSmooth]
+    (B : W →ₛₗ[σ] W' →ₗ[A] Z) {v : W} {v' : W'}
+    (hv : ∀ u ∈ U, π u v = v) (hv' : ∀ u ∈ U, π' u v' = v')
+    (hB : ∀ (g : G) (x : W) (y : W'), B (π g x) (π' g y) = B x y) :
+    B (μ.integratedAction π
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU ⟨f, hf⟩) v) v' =
+      B v (μ.integratedAction π'
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU
+          ⟨fun g ↦ σ (f g⁻¹), hf.dual σ τ hτg⟩) v') := by
+  rw [Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
+      U hU μ hμ π ⟨f, hf⟩ hv,
+    Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
+      U hU μ hμ π' ⟨fun g ↦ σ (f g⁻¹), hf.dual σ τ hτg⟩ hv']
+  exact hf.heckeOp_adjoint τ hτg B hv hv' hB

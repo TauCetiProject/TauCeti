@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Data.List.OneDegenerateOrder
+import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
 # Paths and degrees in acyclic simple graphs
@@ -14,12 +15,18 @@ public import TauCeti.Data.List.OneDegenerateOrder
 This file records consequences of acyclicity for paths and for degrees (a nonempty finite
 forest has a vertex of degree at most one, so a nonempty finite regular forest has degree at
 most one), deduces that the letters of a list on which a graph induces a forest can be put in a
-one-degenerate order by peeling off leaves, and gives a height criterion for acyclicity.
+one-degenerate order by peeling off leaves, and gives a height criterion and a counting criterion
+for acyclicity: a graph with `n` vertices, `m` edges and `c` components has `n ≤ m + c`,
+and a finite one is a forest exactly when equality holds.
 
 ## Main results
 
 * `SimpleGraph.isAcyclic_of_forall_adj_le_eq`: a graph with a height function for which every
   vertex has at most one neighbour of height at most its own is acyclic.
+* `SimpleGraph.card_le_ncard_edgeSet_add_card_connectedComponent`: a graph with `n` vertices,
+  `m` edges and `c` connected components has `n ≤ m + c`.
+* `SimpleGraph.isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent`: a finite graph is acyclic
+  exactly when `m + c = n`.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
@@ -39,9 +46,10 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
-* `SimpleGraph.IsTree.existsUnique_adj_dist_lt`,
-  `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a tree every vertex other than a
-  root has exactly one neighbour closer to the root.
+* `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
+  root, other than the root itself, has exactly one neighbour closer to the root.
+* `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
+  neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
@@ -272,16 +280,18 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
       (by simpa using hsx) ⟨y, hsub (hS.subset hy)⟩ (by simpa using hsy)
 
 
-/-! ### Distances in trees -/
+/-! ### Distances in forests and trees -/
 
-/-- In a tree, every vertex `x` other than a root `r` has exactly one neighbour closer to `r`. -/
-theorem IsTree.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
-    {r x : V} (hxr : x ≠ r) : ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
+/-- In a forest, every vertex `x` other than a root `r` in its component has exactly one
+neighbour closer to `r`. -/
+theorem IsAcyclic.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {r x : V} (hrx : G.Reachable r x) (hxr : x ≠ r) :
+    ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
   classical
-  obtain ⟨p, hp, hpdist⟩ := hG.connected.exists_path_of_dist x r
+  obtain ⟨p, hp, hpdist⟩ := hrx.symm.exists_path_of_dist
   have hshort {y : V} (hxy : G.Adj x y) (hy : G.dist r y < G.dist r x) :
       ∃ q : G.Walk y r, (Walk.cons hxy q).IsPath := by
-    obtain ⟨q, hq, hqdist⟩ := hG.connected.exists_path_of_dist y r
+    obtain ⟨q, hq, hqdist⟩ := (hxy.reachable.symm.trans hrx.symm).exists_path_of_dist
     refine ⟨q, hq.cons fun hxq ↦ ?_⟩
     have hxq' : G.dist x r ≤ q.length :=
       (G.dist_le (q.dropUntil x hxq)).trans (q.length_dropUntil_le_length hxq)
@@ -295,7 +305,9 @@ theorem IsTree.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.
       exact lt_of_le_of_lt (G.dist_le p) (Nat.lt_succ_self _)
     refine ⟨a, ⟨hxa, hlt⟩, fun y hy ↦ ?_⟩
     obtain ⟨q, hq⟩ := hshort hy.1 hy.2
-    simpa only [Walk.snd_cons] using congrArg Walk.snd ((hG.existsUnique_path x r).unique hq hp)
+    simpa only [Walk.snd_cons] using
+      congrArg (fun p : G.Path x r ↦ (p : G.Walk x r).snd)
+        ((hG.subsingleton_path x r).elim ⟨_, hq⟩ ⟨_, hp⟩)
 
 open Finset in
 /-- In a finite tree, a root `r` has no neighbour closer to `r`, and every other vertex has
@@ -306,7 +318,7 @@ theorem IsTree.card_filter_neighborFinset_dist_lt {V : Type*} {G : SimpleGraph V
   split_ifs with hxr
   · subst hxr
     simp
-  obtain ⟨y, hy, hunique⟩ := hG.existsUnique_adj_dist_lt hxr
+  obtain ⟨y, hy, hunique⟩ := hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected r x) hxr
   refine card_eq_one.2 ⟨y, ext fun z ↦ ?_⟩
   simp only [mem_filter, mem_neighborFinset, mem_singleton]
   exact ⟨fun hz ↦ hunique z hz, fun hz ↦ hz ▸ hy⟩
@@ -333,5 +345,30 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
 
+/-- **Edges and components.** A graph with `n` vertices, `m` edges and `c` connected components
+has `n ≤ m + c`: a spanning forest has the same components and `n - c` edges. On an infinite
+vertex type `n = 0`. -/
+theorem card_le_ncard_edgeSet_add_card_connectedComponent {V : Type*} (G : SimpleGraph V) :
+    Nat.card V ≤ G.edgeSet.ncard + Nat.card G.ConnectedComponent := by
+  cases finite_or_infinite V
+  swap
+  · simp
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  have h := hF.ncard_edgeSet_add_card_connectedComponent
+  have hE := Set.ncard_le_ncard (edgeSet_mono hF.le) G.edgeSet.toFinite
+  omega
+
+/-- **Acyclicity by counting.** A finite graph with `n` vertices, `m` edges and `c` connected
+components is acyclic exactly when `m + c = n`. -/
+theorem isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent {V : Type*} {G : SimpleGraph V}
+    [Finite V] : G.IsAcyclic ↔ G.edgeSet.ncard + Nat.card G.ConnectedComponent = Nat.card V := by
+  refine ⟨IsAcyclic.ncard_edgeSet_add_card_connectedComponent, fun h => ?_⟩
+  -- A spanning forest `F ≤ G` has the components of `G` and `n - c` edges, hence all edges of `G`.
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  have hF' := hF.ncard_edgeSet_add_card_connectedComponent
+  have hE : F.edgeSet = G.edgeSet :=
+    Set.eq_of_subset_of_ncard_le (edgeSet_mono hF.le) (by omega) G.edgeSet.toFinite
+  rw [← edgeSet_inj.1 hE]
+  exact hF.isAcyclic
 
 end SimpleGraph

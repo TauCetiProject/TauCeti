@@ -15,7 +15,8 @@ import Mathlib.Algebra.Order.Floor.Extended
 
 Facts relating `ℕ∞`-valued packing and external covering numbers to finite separated sets and
 finite covers, and a criterion for sequences controlled by finite covers to tend to zero.
-The internal covering number is subadditive under union. Finally, vectors whose coordinates lie
+The internal covering number is subadditive under union, and is bounded by the number of sets
+of diameter at most the radius needed to cover the set. Finally, vectors whose coordinates lie
 near a small finite set, apart from a few exceptional coordinates, have an explicit finite net in
 the sup metric; this count turns the coordinatewise structure of the inverse Littlewood–Offord
 theorem into a bound on the size of a net.
@@ -23,6 +24,9 @@ theorem into a bound on the size of a net.
 ## Main results
 
 * `Metric.coveringNumber_union_le`: the covering number is subadditive under union.
+* `Metric.coveringNumber_le_encard_of_subset_biUnion`: a cover of a set by an indexed family of
+  sets of diameter at most `ε` bounds its covering number at radius `ε` by the size of the index
+  set.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
 * `TauCeti.packingNumber_le_of_forall_finset_card_le`: a finite bound on the sizes of the finite
@@ -116,6 +120,29 @@ theorem coveringNumber_union_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0
     _ ≤ (minimalCover ε A).encard + (minimalCover ε B).encard := Set.encard_union_le _ _
     _ = coveringNumber ε A + coveringNumber ε B := by
       rw [encard_minimalCover hA, encard_minimalCover hB]
+
+/-- If `A` is covered by the sets `t i`, `i ∈ I`, each of extended diameter at most `ε`, then the
+covering number of `A` at radius `ε` is at most the cardinality of `I`. -/
+theorem coveringNumber_le_encard_of_subset_biUnion {X ι : Type*} [PseudoEMetricSpace X]
+    {ε : ℝ≥0} {A : Set X} {I : Set ι} {t : ι → Set X} (hA : A ⊆ ⋃ i ∈ I, t i)
+    (ht : ∀ i ∈ I, ediam (t i) ≤ ε) : coveringNumber ε A ≤ I.encard := by
+  classical
+  obtain rfl | ⟨x₀, -⟩ := A.eq_empty_or_nonempty
+  · simp
+  -- A point of `A` in each set `t i` that meets `A` gives an `ε`-cover of `A` by points of `A`;
+  -- `c i` is a chosen point of `A ∩ t i`, when this set is nonempty.
+  let c : ι → X := fun i ↦ if h : (A ∩ t i).Nonempty then h.some else x₀
+  have hc : ∀ i, (A ∩ t i).Nonempty → c i ∈ A ∩ t i := fun i h ↦ by
+    simpa [c, h] using h.some_mem
+  let J := {i ∈ I | (A ∩ t i).Nonempty}
+  refine (IsCover.coveringNumber_le_encard (C := c '' J) ?_ fun x hx ↦ ?_).trans
+    ((Set.encard_image_le c J).trans (Set.encard_le_encard (Set.sep_subset _ _)))
+  · rintro _ ⟨i, hi, rfl⟩
+    exact (hc i hi.2).1
+  · obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 (hA hx)
+    have hne : (A ∩ t i).Nonempty := ⟨x, hx, hxi⟩
+    exact ⟨c i, ⟨i, ⟨hi, hne⟩, rfl⟩,
+      (edist_le_ediam_of_mem hxi (hc i hne).2).trans (ht i hi)⟩
 
 /-- The closed balls of radius `ε / 2` around the points of an `ε`-separated set are pairwise
 disjoint. -/

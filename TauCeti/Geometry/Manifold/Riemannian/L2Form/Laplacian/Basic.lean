@@ -31,7 +31,8 @@ closure of `d*` (`TauCeti.L2Form.mem_hodgeLaplacian_domain`).
 On an oriented boundaryless manifold:
 
 * `Δ` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_hodgeLaplacian`) and nonnegative
-  (`TauCeti.L2Form.inner_hodgeLaplacian_self_nonneg`);
+  (`TauCeti.L2Form.inner_hodgeLaplacian_self_nonneg`), so `-1` lies in its resolvent set
+  (`TauCeti.L2Form.neg_one_mem_resolventSet_hodgeLaplacian`);
 * its kernel is the `L²` harmonic space of weakly closed and weakly coclosed forms
   (`TauCeti.L2Form.ker_hodgeLaplacian`);
 * it extends the Hodge Laplacian `d*d + dd*` of compactly supported smooth forms
@@ -128,6 +129,14 @@ theorem inner_hodgeLaplacian_self_nonneg (o : Manifold.Orientation I M (Fin m))
   rw [RCLike.re_to_real] at h
   exact (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans_eq h.symm
 
+/-- **`1 + Δ` is invertible**: since the Hodge Laplacian on `L²` forms is self-adjoint and
+nonnegative, `-1` lies in its resolvent set, on an oriented boundaryless Riemannian manifold. -/
+theorem neg_one_mem_resolventSet_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) : (-1 : ℝ) ∈ (hodgeLaplacian o hkl).resolventSet :=
+  LinearPMap.neg_one_mem_resolventSet_hodgeLaplacian (dense_domain_toL2Operator _)
+    (isClosable_toL2Operator_mextDerivₗ o (l := l + 1) (by omega)) (isClosed_weakExtDeriv o hkl)
+    (dense_domain_weakExtDeriv o hkl) (range_toL2Operator_mextDerivₗ_le_ker_weakExtDeriv o hkl)
+
 /-- **The kernel of the Hodge Laplacian on `L²` forms is the `L²` harmonic space** of weakly
 closed and weakly coclosed forms, on an oriented boundaryless Riemannian manifold. -/
 theorem ker_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 1 + l = m) :
@@ -145,33 +154,20 @@ theorem toL2Form_mem_graph_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
     (toL2Form I M (k + 1) α, toL2Form I M (k + 1) (compactlySupportedForms.hodgeLaplacian o hkl' α))
       ∈ (hodgeLaplacian o hkl).graph := by
   obtain rfl : l' = l + 1 := by omega
-  rw [hodgeLaplacian, LinearPMap.mem_graph_hodgeLaplacian_iff]
-  -- The witnesses are `d*α`, `dd*α`, `dα` and `d*dα`, as `L²` forms.
-  refine ⟨toL2Form I M k (codifferential o hkl' α),
-    toL2Form I M (k + 1) (compactlySupportedForms.mextDerivₗ I M k (codifferential o hkl' α)),
-    toL2Form I M (k + 1 + 1) (compactlySupportedForms.mextDerivₗ I M (k + 1) α),
-    toL2Form I M (k + 1) (codifferential o hkl (compactlySupportedForms.mextDerivₗ I M (k + 1) α)),
-    ?_, ?_, ?_, ?_, ?_⟩
-  · rw [← weakCodifferential_def, ← LinearPMap.exists_apply_eq_iff_mem_graph]
-    exact ⟨_, weakCodifferential_toL2Form o hkl' α
-      (toL2Form_mem_domain_weakCodifferential o hkl' α)⟩
-  · -- The adjoint of the weak codifferential extends `d` on compactly supported smooth forms.
-    rw [← weakCodifferential_def]
-    exact LinearPMap.le_graph_iff.2
-      (toL2Operator_mextDerivₗ_le_adjoint_weakCodifferential o (l := l + 1) (by omega))
-      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
-  · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
-    exact ⟨_, weakExtDeriv_toL2Form o hkl α (toL2Form_mem_domain_weakExtDeriv o hkl α)⟩
-  · -- The adjoint of the weak exterior derivative extends `d*` on compactly supported smooth forms.
-    exact LinearPMap.le_graph_iff.2 (toL2Operator_codifferential_le_adjoint_weakExtDeriv o hkl)
-      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
-  · rw [← map_add]
-    congr 1
-    ext1
-    simp only [compactlySupportedForms.coe_hodgeLaplacian,
-      SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, Submodule.coe_add, coe_mextDerivₗ,
-      coe_codifferential]
-    exact add_comm _ _
+  rw [hodgeLaplacian_def, weakCodifferential_def, weakExtDeriv_def,
+    LinearPMap.mem_graph_add_iff]
+  -- The two summands send `α` to `dd*α` and `d*dα`, as `L²` forms.
+  refine ⟨_, _, toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+      (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl') α,
+    toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+      (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm α, ?_⟩
+  rw [← map_add]
+  congr 1
+  ext1
+  simp only [compactlySupportedForms.coe_hodgeLaplacian,
+    SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, Submodule.coe_add, coe_mextDerivₗ,
+    coe_codifferential]
+  exact add_comm _ _
 
 /-- On an oriented boundaryless Riemannian manifold, the class of a compactly supported smooth
 `(k + 1)`-form lies in the domain of the Hodge Laplacian on `L²` forms. -/

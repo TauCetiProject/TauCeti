@@ -53,6 +53,10 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   Haar measure on `K` giving `𝒪[K]` mass one.
 * `MeasureTheory.Measure.addHaar_smul_integer_of_irreducible`: the maximal ideal `ϖ • 𝒪[K]`
   has `q⁻¹` times the mass of `𝒪[K]`.
+* `TauCeti.indicator_integer_mul_of_mem_unitFiltration_zero`: `1_𝒪(u x) = 1_𝒪(x)` for
+  `u ∈ 𝒪[K]ˣ`.
+* `TauCeti.indicator_integer_sub_indicator_integer_inv_mul`: on `Kˣ`, `1_𝒪 - 1_𝒪(ϖ⁻¹ ·)` is the
+  indicator of `𝒪[K]ˣ` for a uniformizer `ϖ`.
 * `MeasureTheory.distribHaarChar_eq_normalizedAbsoluteValue`: the Haar character of `a ∈ Kˣ`
   is `|a|_K`; `MeasureTheory.distribHaarChar_eq_zpow` writes it as `q ^ (-v_K(a))`.
 * `MeasureTheory.distribHaarChar_eq_normalizedAbsoluteValue_det`: an invertible matrix `g` scales
@@ -140,6 +144,45 @@ theorem hasCompactSupport_indicator_integer {M : Type*} [Zero M] [One M] :
     HasCompactSupport ((𝒪[K] : Set K).indicator (1 : K → M)) :=
   HasCompactSupport.intro (integerPositiveCompacts K).isCompact
     fun _ hx ↦ Set.indicator_of_notMem hx _
+
+variable {K} in
+/-- Multiplying by a unit `u ∈ 𝒪[K]ˣ` leaves `1_𝒪` unchanged: `1_𝒪(u x) = 1_𝒪(x)`. -/
+theorem indicator_integer_mul_of_mem_unitFiltration_zero {M : Type*} [Zero M] [One M] {u : Kˣ}
+    (hu : u ∈ unitFiltration K 0) (x : K) :
+    (𝒪[K] : Set K).indicator (1 : K → M) (u * x) = (𝒪[K] : Set K).indicator 1 x := by
+  have h : u * x ∈ (𝒪[K] : Set K) ↔ x ∈ (𝒪[K] : Set K) := by
+    rw [SetLike.mem_coe, SetLike.mem_coe, Valuation.mem_integer_iff, Valuation.mem_integer_iff,
+      map_mul, (mem_unitFiltration_zero u).1 hu, one_mul]
+  by_cases hx : x ∈ (𝒪[K] : Set K)
+  · rw [Set.indicator_of_mem (h.2 hx), Set.indicator_of_mem hx, Pi.one_apply, Pi.one_apply]
+  · rw [Set.indicator_of_notMem (mt h.1 hx), Set.indicator_of_notMem hx]
+
+variable {K} in
+/-- On units, `1_𝒪 - 1_𝒪(ϖ⁻¹ ·)` is the indicator of `𝒪[K]ˣ`, for a uniformizer `ϖ`: the
+elements of `𝒪[K]` outside `ϖ 𝒪[K]` are the units. -/
+theorem indicator_integer_sub_indicator_integer_inv_mul {M : Type*} [AddGroup M] [One M]
+    {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (x : Kˣ) :
+    (𝒪[K] : Set K).indicator (1 : K → M) x -
+        (𝒪[K] : Set K).indicator 1 ((ϖ⁻¹ : Kˣ) * (x : K)) =
+      (unitFiltration K 0 : Set Kˣ).indicator 1 x := by
+  have h₁ := mem_integer_iff_toAdd_normalizedValuation_nonneg x
+  have h₂ := mem_integer_iff_toAdd_normalizedValuation_nonneg (ϖ⁻¹ * x)
+  have h₀ : x ∈ unitFiltration K 0 ↔ (normalizedValuation K x).toAdd = 0 := by
+    rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, ← toAdd_eq_zero]
+  have hv : (normalizedValuation K (ϖ⁻¹ * x)).toAdd = (normalizedValuation K x).toAdd - 1 := by
+    rw [map_mul, map_inv, (isUniformizer_def ϖ).1 hϖ, toAdd_mul, toAdd_inv, toAdd_ofAdd]
+    ring
+  rw [Units.val_mul] at h₂
+  rw [hv] at h₂
+  by_cases hx : 0 ≤ (normalizedValuation K x).toAdd - 1
+  · rw [Set.indicator_of_mem (h₁.2 (by omega)), Set.indicator_of_mem (h₂.2 hx),
+      Set.indicator_of_notMem (mt h₀.1 (by omega))]
+    simp
+  · rw [Set.indicator_of_notMem (mt h₂.1 hx), sub_zero]
+    by_cases hx' : (normalizedValuation K x).toAdd = 0
+    · rw [Set.indicator_of_mem (h₁.2 hx'.ge), Set.indicator_of_mem (h₀.2 hx'), Pi.one_apply,
+        Pi.one_apply]
+    · rw [Set.indicator_of_notMem (mt h₁.1 (by omega)), Set.indicator_of_notMem (mt h₀.1 hx')]
 
 /-- In a ring with a valuative topology, the elements of valuation one form a measurable set: they
 are the sphere of radius one, which is closed (`Valuation.isClosed_sphere`). In a local field these

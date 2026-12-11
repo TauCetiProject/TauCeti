@@ -189,6 +189,26 @@ theorem unitaryCovector_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian
   rw [Euclidean.grassmannian.unitaryCovector_grassmannianOrthogonalHomeomorph,
     unitaryCovector_homeomorphGrassmannian, unitaryOrthogonalMomentMap_def]
 
+/-- **The torus moment map of a line is its projector diagonal**: restricted to the Lie algebra of
+the diagonal torus, `μ(L) = ⟨Π_L, ·⟩` is the diagonal of `Π_L`, the projector diagonal of the line
+`L` read in Euclidean space. -/
+@[simp]
+theorem unitaryTorusRestriction_unitaryMomentMap (x : ComplexProjectiveSpace n) :
+    unitaryTorusRestriction (Fin (n + 1)) (unitaryMomentMap n x) =
+      (homeomorphFiniteGrassmannian n x).toEuclidean.projectorDiagonal := by
+  rw [← unitaryCovector_homeomorphGrassmannian,
+    Euclidean.grassmannian.unitaryTorusRestriction_unitaryCovector, range_homeomorphGrassmannian]
+
+/-- **The torus moment map of a hyperplane is its projector diagonal**: restricted to the Lie
+algebra of the diagonal torus, `μ^⊥(L) = ⟨Π_(L^⊥), ·⟩` is the diagonal of `Π_(L^⊥)`, the projector
+diagonal of the hyperplane `L^⊥`. -/
+@[simp]
+theorem unitaryTorusRestriction_unitaryOrthogonalMomentMap (x : ComplexProjectiveSpace n) :
+    unitaryTorusRestriction (Fin (n + 1)) (unitaryOrthogonalMomentMap n x) =
+      (homeomorphFiniteGrassmannian n x).toEuclideanᗮ.projectorDiagonal := by
+  rw [unitaryOrthogonalMomentMap_def, map_sub, unitaryTorusRestriction_unitaryTorusDualInclusion,
+    unitaryTorusRestriction_unitaryMomentMap, Submodule.projectorDiagonal_orthogonal]
+
 /-! ### The action of the Lie group `U(n + 1)` -/
 
 section LieGroup

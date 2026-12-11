@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Derivatives of trigonometric expressions
@@ -29,8 +31,12 @@ The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have deriv
 Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan t` and
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
 
+The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
+(`Complex.hasDerivAt_sin_pi_mul_intCast`, `Complex.deriv_sin_pi_mul_intCast`).
+
 The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
-(`Complex.hasDerivAt_cot`).
+(`Complex.hasDerivAt_cot`), so that of `z ↦ cot (π z)` is `-π / sin (π z) ^ 2`
+(`Complex.hasDerivAt_cot_pi_mul`).
 
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
@@ -43,6 +49,10 @@ Every iterated derivative of `sin` is `±sin` or `±cos`. Hence it is bounded by
 (`TauCeti.iteratedDeriv_sin_add_pi`) and attains the absolute value `1`
 (`TauCeti.exists_abs_iteratedDeriv_sin_eq_one`).
 
+If `(f² + g²) θ' = f' g - f g'` on `ℝ`, with `f² + g²` nowhere zero, and the polar form
+`f = √(f² + g²) sin θ`, `g = √(f² + g²) cos θ` holds at one point, then it holds everywhere
+(`TauCeti.eq_sqrt_mul_sin_and_eq_sqrt_mul_cos_of_hasDerivAt`).
+
 Away from `f x = ±1`, the chain rule for `Real.arccos` gives the derivative
 `-(1 / √(1 - f x ^ 2)) * f'` of `y ↦ arccos (f y)` (`HasDerivAt.arccos`), the counterpart of
 Mathlib's `HasDerivAt.arctan`.
@@ -52,6 +62,20 @@ public section
 
 namespace Complex
 
+open scoped Real
+
+/-- `z ↦ sin (π z)` has derivative `π (−1)ⁿ` at an integer `n`. -/
+theorem hasDerivAt_sin_pi_mul_intCast (n : ℤ) :
+    HasDerivAt (fun z : ℂ ↦ sin (π * z)) (π * (-1) ^ n) n :=
+  ((hasDerivAt_id' (n : ℂ)).const_mul (π : ℂ)).csin.congr_deriv <| by
+    rw [mul_comm (π : ℂ) n, cos_int_mul_pi]
+    ring
+
+/-- The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`. -/
+theorem deriv_sin_pi_mul_intCast (n : ℤ) :
+    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n :=
+  (hasDerivAt_sin_pi_mul_intCast n).deriv
+
 /-- The derivative of the complex cotangent at a point where the sine is nonzero. -/
 theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z ^ 2) z := by
   have hcot : cot = (fun w ↦ cos w / sin w) := funext cot_eq_cos_div_sin
@@ -59,6 +83,12 @@ theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z
   refine ((hasDerivAt_cos z).fun_div (hasDerivAt_sin z) hz).congr_deriv ?_
   congr 1
   linear_combination -(sin_sq_add_cos_sq z)
+
+/-- Where `sin (π z) ≠ 0`, the function `w ↦ cot (π w)` has derivative `-π / sin (π z) ^ 2` at
+`z`. -/
+theorem hasDerivAt_cot_pi_mul {z : ℂ} (hz : sin (π * z) ≠ 0) :
+    HasDerivAt (fun w ↦ cot (π * w)) (-π / sin (π * z) ^ 2) z :=
+  ((hasDerivAt_cot hz).comp z ((hasDerivAt_id' z).const_mul (π : ℂ))).congr_deriv (by ring)
 
 end Complex
 
@@ -174,6 +204,53 @@ theorem exists_abs_iteratedDeriv_sin_eq_one (n : ℕ) : ∃ x, |iteratedDeriv n 
   obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
   · exact ⟨π / 2, by simp⟩
   · exact ⟨0, by simp⟩
+
+/-- **Polar form along a curve.** Let `f`, `g`, `θ` be differentiable on `ℝ` with `f² + g²`
+nowhere zero and `(f² + g²) θ' = f' g - f g'`, the derivative of the angle of the point `(g, f)`.
+If `f = r sin θ` and `g = r cos θ` hold at one point `x₀`, with `r = √(f² + g²)`, then they hold
+everywhere. -/
+theorem eq_sqrt_mul_sin_and_eq_sqrt_mul_cos_of_hasDerivAt {f g θ f' g' θ' : ℝ → ℝ}
+    (hf : ∀ x, HasDerivAt f (f' x) x) (hg : ∀ x, HasDerivAt g (g' x) x)
+    (hθ : ∀ x, HasDerivAt θ (θ' x) x) (h : ∀ x, f x ^ 2 + g x ^ 2 ≠ 0)
+    (hθ' : ∀ x, (f x ^ 2 + g x ^ 2) * θ' x = f' x * g x - f x * g' x) {x₀ : ℝ}
+    (hf₀ : f x₀ = √(f x₀ ^ 2 + g x₀ ^ 2) * sin (θ x₀))
+    (hg₀ : g x₀ = √(f x₀ ^ 2 + g x₀ ^ 2) * cos (θ x₀)) (x : ℝ) :
+    f x = √(f x ^ 2 + g x ^ 2) * sin (θ x) ∧ g x = √(f x ^ 2 + g x ^ 2) * cos (θ x) := by
+  have hr (y : ℝ) : √(f y ^ 2 + g y ^ 2) ≠ 0 :=
+    sqrt_ne_zero'.mpr (lt_of_le_of_ne (by positivity) (h y).symm)
+  have hr2 (y : ℝ) : √(f y ^ 2 + g y ^ 2) ^ 2 = f y ^ 2 + g y ^ 2 := sq_sqrt (by positivity)
+  -- For every shift `α`, the function `(f cos (θ + α) - g sin (θ + α)) / r` is constant.
+  have key (α y : ℝ) :
+      (f y * cos (θ y + α) - g y * sin (θ y + α)) / √(f y ^ 2 + g y ^ 2) =
+        (f x₀ * cos (θ x₀ + α) - g x₀ * sin (θ x₀ + α)) / √(f x₀ ^ 2 + g x₀ ^ 2) := by
+    have hd (y : ℝ) := (((hf y).mul ((hθ y).add_const α).cos).sub
+      ((hg y).mul ((hθ y).add_const α).sin)).div ((hf y).sqrt_sq_add_sq (hg y) (h y)) (hr y)
+    refine is_const_of_deriv_eq_zero (f := fun y ↦
+      (f y * cos (θ y + α) - g y * sin (θ y + α)) / √(f y ^ 2 + g y ^ 2))
+      (fun y ↦ (hd y).differentiableAt) (fun y ↦ (hd y).deriv.trans ?_) y x₀
+    have h1 := hθ' y
+    have h2 := hr2 y
+    have h3 := hr y
+    simp only [Pi.sub_apply, Pi.mul_apply]
+    field_simp
+    linear_combination (cos (θ y + α) * f' y - sin (θ y + α) * g' y) * h2 -
+      (f y * sin (θ y + α) + g y * cos (θ y + α)) * (h1 + θ' y * h2)
+  have hc := key 0 x
+  have hs := key (-(π / 2)) x
+  simp only [add_zero, ← sub_eq_add_neg, cos_sub_pi_div_two, sin_sub_pi_div_two] at hc hs
+  rw [div_eq_div_iff (hr x) (hr x₀)] at hc hs
+  have h5 := sin_sq_add_cos_sq (θ x₀)
+  have h6 := sin_sq_add_cos_sq (θ x)
+  -- At `x₀` the two constants are `0` and `1`.
+  have hc' : f x * cos (θ x) - g x * sin (θ x) = 0 :=
+    mul_right_cancel₀ (hr x₀) <| by
+      linear_combination hc + √(f x ^ 2 + g x ^ 2) * (cos (θ x₀) * hf₀ - sin (θ x₀) * hg₀)
+  have hs' : f x * sin (θ x) + g x * cos (θ x) = √(f x ^ 2 + g x ^ 2) :=
+    mul_right_cancel₀ (hr x₀) <| by
+      linear_combination hs + √(f x ^ 2 + g x ^ 2) *
+        (sin (θ x₀) * hf₀ + cos (θ x₀) * hg₀ + √(f x₀ ^ 2 + g x₀ ^ 2) * h5)
+  exact ⟨by linear_combination sin (θ x) * hs' + cos (θ x) * hc' - f x * h6,
+    by linear_combination cos (θ x) * hs' - sin (θ x) * hc' - g x * h6⟩
 
 end TauCeti
 

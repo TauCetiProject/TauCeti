@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Cover.Directed
 public import TauCeti.CategoryTheory.Adjunction.Representable
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.AlgebraicGeometry.Gluing.Relative
 
 /-!
 # Representability on the big Zariski site is local on the base
@@ -353,24 +354,13 @@ private noncomputable def representableByGlued : F.RepresentableBy (glued e) whe
           congr(F.map ($(pieceHom_comp_toGlued e ζ i)).op (exists_univGlued e hF).choose) }
   homEquiv_comp f g := by simp
 
-omit hF in
-/-- The glued scheme has every property local on the target which all the `Y i` have. -/
-private theorem glued_hom_mem (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
-    (hP : ∀ i, P (Y i).hom) : P (glued e).hom := by
-  refine MorphismProperty.IsLocalAtTarget.of_zeroHypercover 𝒰 fun i ↦ ?_
-  have h := ((gluingData e).isPullback_natTrans_ι_toBase i).flip
-  -- The structure morphism `natTrans.app i` of the gluing datum is `(Y i).hom` by definition.
-  have h' : h.isoPullback.hom ≫ pullback.snd (gluingData e).toBase (𝒰.f i) = (Y i).hom :=
-    h.isoPullback_hom_snd
-  exact (P.cancel_left_of_respectsIso h.isoPullback.hom _).mp (h' ▸ hP i)
-
 include e in
 /-- Representability on the big Zariski site is local on the base, for a locally directed open
 cover whose index category is thin. -/
 private theorem exists_hom_mem_nonempty_representableBy_of_locallyDirected
     (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P] (hP : ∀ i, P (Y i).hom) :
     ∃ X : Over S, P X.hom ∧ Nonempty (F.RepresentableBy X) :=
-  ⟨glued e, glued_hom_mem e P hP, ⟨representableByGlued e hF⟩⟩
+  ⟨glued e, (gluingData e).toBase_mem P hP, ⟨representableByGlued e hF⟩⟩
 
 end Gluing
 

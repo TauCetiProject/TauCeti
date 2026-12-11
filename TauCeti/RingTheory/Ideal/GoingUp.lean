@@ -54,6 +54,8 @@ of an injective integral algebra that is still injective, the usual reduction to
   minimal over `I` is minimal over `I S`.
 * `Ideal.exists_isPrime_algebraMap_quotient_injective`: an injective integral algebra over a
   domain has a prime lying over the zero ideal.
+* `AlgHom.injective_of_isIntegral`: every `R₀`-algebra homomorphism from an integral domain
+  integral over `R₀` into a faithful `R₀`-algebra is injective.
 
 ## References
 
@@ -210,3 +212,12 @@ theorem TauCeti.radical_map_maximalIdeal_of_isIntegral {R S : Type*} [CommRing R
     exact (IsLocalRing.eq_maximalIdeal <|
       Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) J
         (hcomap ▸ IsLocalRing.maximalIdeal.isMaximal R)).ge
+
+/-- Every `R₀`-algebra homomorphism from an integral domain `R` integral over `R₀` into a faithful
+`R₀`-algebra `S` is injective. -/
+theorem AlgHom.injective_of_isIntegral {R₀ R S : Type*} [CommRing R₀] [CommRing R] [IsDomain R]
+    [Algebra R₀ R] [Algebra.IsIntegral R₀ R] [Ring S] [Algebra R₀ S] [FaithfulSMul R₀ S]
+    (φ : R →ₐ[R₀] S) : Function.Injective φ := by
+  have : Nontrivial R₀ := RingHom.domain_nontrivial (algebraMap R₀ R)
+  exact (RingHom.injective_iff_ker_eq_bot φ).mpr <|
+    (RingHom.ker_eq_comap_bot φ).trans (Ideal.eq_bot_of_liesOver_bot R₀ _)

@@ -486,17 +486,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cap
   -- Far out, the output end recentred at `c` lies in `S \ Z ⊆ S₁ \ Z`.
   obtain ⟨T₁, hT₁⟩ := exists_forall_positiveEndChart_inf_add_mem_sdiff c Z
   set T := max (max T₀ 2) T₁
-  have hpos (s t : ℝ) : positiveEndChart inf (s, t) = endChart inf (-s, -t) := by
-    rw [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul]
   -- Beyond the height `2` the datum translated by `c` is `H_∞(t) dt`.
   have hKH : ∀ w x, T ≤ inf.endSign * (inf.endCoord w).re →
       (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
         H inf (inf.endCoord w).im x • inf.endAngularForm w := fun w x hw ↦
-    ContinuousLinearMap.ext fun z ↦ by
-      rw [endSign_inf, neg_one_mul] at hw
-      rw [one_mul, ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', one_mul,
-        add_comm, cappedExchangePerturbation_add_eq_smul_endAngularForm hL hc₀ hc₁
-          (((le_max_right T₀ 2).trans (le_max_left _ T₁)).trans hw) x]
+    cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁ w x
+      (((le_max_right T₀ 2).trans (le_max_left _ T₁)).trans hw)
   -- In the positive end chart the end structures are read with the reversed time `-t`.
   have hJqs (α : M) : ContDiffOn ℝ 3
       (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (-z.2)) (univ ×ˢ (extChartAt I α).target) :=
@@ -512,7 +507,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cap
         obtain ⟨hS, hZ⟩ := hT₁ ζ ((le_max_right _ T₁).trans_lt hζ)
         exact ⟨(mem_thricePuncturedSphereReal_iff.1 hS).2, hZ⟩)
       hv (fun s t x hs ↦ by
-        rw [hpos, realChart_ofReal_add_one_mul]
+        rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
         exact hJe s (-t) x (((le_max_left T₀ 2).trans (le_max_left _ T₁)).trans hs))
       hJqs (fun Q hQ hQc ↦ hJc Q hQc fun z hz ↦ (hQ hz).1) hfloer hE
   simp only [endSign_inf, neg_one_mul, realChart_ofReal_add_one_mul] at hconv hpt

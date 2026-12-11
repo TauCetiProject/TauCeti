@@ -7,9 +7,14 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.RingTheory.MvPolynomial.Tower
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.RingTheory.ZMod
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 
 /-!
 # The universal polynomials of λ-rings
@@ -33,6 +38,17 @@ finite multisets `s`, `t` of elements of `S`, of any sizes,
 Pₙ(e₁(s), e₂(s), …; e₁(t), e₂(t), …) = eₙ(s t),
 P_{n,m}(e₁(s), e₂(s), …)             = eₙ(products of the m-element submultisets of s).
 ```
+
+It also constructs the *universal Adams polynomial* `Nₙ`, Newton's expression of the power sum
+`pₙ(s) = ∑_{x ∈ s} xⁿ` through `e₁(s), e₂(s), …`; it computes the Adams operation `ψⁿ x` of a
+pre-λ ring from `λ¹ x, …, λⁿ x`. Substituting `P_{r+1}` for each variable `X r` of `Nₙ` gives
+`Nₙ(a) Nₙ(b)`, substituting `Nₙ(P_{1,r+1}, P_{2,r+1}, …)` for each `X r` of `Nₘ` gives `Nₙₘ`, and
+`N_p ≡ a₁ᵖ` modulo a prime `p`: these are the universal forms of the multiplicativity and
+composition of the Adams operations of a special λ-ring and of the congruence `ψᵖ x ≡ xᵖ`. All
+three are checked on finite multisets, as `pₙ(s t) = pₙ(s) pₙ(t)`, `pₘ(sⁿ) = pₙₘ(s)` and
+`p_p(s) ≡ e₁(s)ᵖ` modulo `p`, which suffices because an integer polynomial in the elementary
+symmetric functions of one or two alphabets is determined by its values on finite multisets
+(`TauCeti.eq_of_forall_aeval_multiset_esymm`, `TauCeti.eq_of_forall_aeval_multiset_esymm_sumElim`).
 
 Since the identities hold for alphabets of every size, the polynomials are stable under adjoining
 unused variables, and since they hold in every commutative ring, they commute with every ring
@@ -59,10 +75,20 @@ second.
 
 * `TauCeti.lambdaProductPoly n`: the universal product polynomial `Pₙ`.
 * `TauCeti.lambdaIterationPoly n m`: the universal iteration polynomial `P_{n,m}`.
+* `TauCeti.lambdaAdamsPoly n`: the universal Adams polynomial `Nₙ`.
 
 ## Main results
 
-* `TauCeti.aeval_lambdaProductPoly`, `TauCeti.aeval_lambdaIterationPoly`: the defining identities.
+* `TauCeti.eq_of_forall_aeval_multiset_esymm`, `TauCeti.eq_of_forall_aeval_multiset_esymm_sumElim`:
+  integer polynomials in the elementary symmetric functions of one or two alphabets are determined
+  by their values on finite multisets.
+* `TauCeti.aeval_lambdaProductPoly`, `TauCeti.aeval_lambdaIterationPoly`,
+  `TauCeti.aeval_lambdaAdamsPoly`: the defining identities.
+* `TauCeti.lambdaAdamsPoly_eq_sum`: Newton's recurrence for `Nₙ`.
+* `TauCeti.aeval_lambdaProductPoly_lambdaAdamsPoly`,
+  `TauCeti.aeval_aeval_lambdaIterationPoly_lambdaAdamsPoly`,
+  `TauCeti.natCast_dvd_lambdaAdamsPoly_sub_X_pow`: multiplicativity, composition and the
+  congruence at a prime, in universal form.
 * `TauCeti.eq_lambdaProductPoly`, `TauCeti.eq_lambdaIterationPoly`: uniqueness.
 * `TauCeti.rename_swap_lambdaProductPoly`: `Pₙ(a; b) = Pₙ(b; a)`.
 * `TauCeti.lambdaProductPoly_two`: `P₂ = a₁² b₂ + a₂ b₁² - 2 a₂ b₂`.
@@ -82,6 +108,67 @@ public section
 open MvPolynomial
 
 namespace TauCeti
+
+/-! ### Identities between integer polynomials in elementary symmetric functions -/
+
+/-- **An integer polynomial in the elementary symmetric functions is determined by its values**: two
+polynomials in the variables `X r`, standing for `e_(r + 1)`, that agree at the elementary
+symmetric functions of every finite multiset in every commutative ring are equal. -/
+theorem eq_of_forall_aeval_multiset_esymm {p q : MvPolynomial ℕ ℤ}
+    (h : ∀ (S : Type) [CommRing S] (s : Multiset S),
+      aeval (fun r => s.esymm (r + 1)) p = aeval (fun r => s.esymm (r + 1)) q) :
+    p = q := by
+  refine SymmetricFunction.eq_of_forall_aeval_esymm fun d => ?_
+  have h' := h _ (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) ℤ))
+  -- `h` evaluates through `Ring.toIntAlgebra`, `MvPolynomial.esymm` through the `MvPolynomial`
+  -- algebra structure: compare both as evaluations along `Int.castRingHom`
+  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom] at h'
+  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom]
+  simpa only [esymm_eq_multiset_esymm] using h'
+
+/-- **An integer polynomial in the elementary symmetric functions of two alphabets is determined by
+its values**: two polynomials in the variables `X (Sum.inl r)` and `X (Sum.inr r)`, standing for
+`e_(r + 1)` of a first and a second alphabet, that agree at the elementary symmetric functions of
+every pair of finite multisets in every commutative ring are equal. -/
+theorem eq_of_forall_aeval_multiset_esymm_sumElim {p q : MvPolynomial (ℕ ⊕ ℕ) ℤ}
+    (h : ∀ (S : Type) [CommRing S] (s t : Multiset S),
+      aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) p =
+        aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) q) :
+    p = q := by
+  -- Both polynomials only involve variables of index `< N` for some `N`, so they are renamings of
+  -- polynomials in `Fin N ⊕ Fin N`. On these, evaluation at the elementary symmetric polynomials of
+  -- two alphabets of `N` letters is injective.
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ v ∈ p.vars ∪ q.vars, Sum.elim id id v < N :=
+    ⟨_, fun v hv => Nat.lt_succ_of_le (Finset.le_sup (f := Sum.elim id id) hv)⟩
+  have hι : Function.Injective (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) :=
+    Fin.val_injective.sumMap Fin.val_injective
+  have hrange (r : MvPolynomial (ℕ ⊕ ℕ) ℤ) (hr : ∀ v ∈ r.vars, Sum.elim id id v < N) :
+      (r.vars : Set (ℕ ⊕ ℕ)) ⊆ Set.range (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) := by
+    rintro (a | a) hv
+    · exact ⟨Sum.inl ⟨a, hr _ hv⟩, rfl⟩
+    · exact ⟨Sum.inr ⟨a, hr _ hv⟩, rfl⟩
+  obtain ⟨p', rfl⟩ := exists_rename_eq_of_vars_subset_range p _ hι
+    (hrange p fun v hv => hN v (Finset.mem_union_left _ hv))
+  obtain ⟨q', rfl⟩ := exists_rename_eq_of_vars_subset_range q _ hι
+    (hrange q fun v hv => hN v (Finset.mem_union_right _ hv))
+  congr 1
+  let x : Multiset (MvPolynomial (Fin N ⊕ Fin N) ℤ) := Finset.univ.val.map fun i => X (Sum.inl i)
+  let y : Multiset (MvPolynomial (Fin N ⊕ Fin N) ℤ) := Finset.univ.val.map fun i => X (Sum.inr i)
+  have hp := h _ x y
+  have hfam : (Sum.elim (fun i : Fin N => rename Sum.inl (esymm (Fin N) ℤ (i + 1)))
+      fun j : Fin N => rename Sum.inr (esymm (Fin N) ℤ (j + 1))) =
+      Sum.elim (fun r => x.esymm (r + 1)) (fun r => y.esymm (r + 1)) ∘
+        Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) := by
+    ext (i | j) <;>
+      simp [x, y, esymm_eq_multiset_esymm, ← Multiset.esymm_map, Function.comp_def]
+  refine algebraicIndependent_iff_injective_aeval.mp
+    (algebraicIndependent_esymm_sum_type ℤ (σ := Fin N) (τ := Fin N) (m := N) (n := N)
+      (by simp) (by simp)) ?_
+  -- `h` evaluates through `Ring.toIntAlgebra`, the algebraic independence through the
+  -- `MvPolynomial` algebra structure: compare both as evaluations along `Int.castRingHom`
+  rw [aeval_rename, aeval_rename, aeval_eq_eval₂_intCastRingHom,
+    aeval_eq_eval₂_intCastRingHom] at hp
+  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom, hfam, hp]
 
 /-! ### The iteration polynomial -/
 
@@ -147,19 +234,9 @@ of `TauCeti.lambdaIterationPoly` in every commutative ring is that polynomial. -
 theorem eq_lambdaIterationPoly {n m : ℕ} {p : MvPolynomial ℕ ℤ}
     (h : ∀ (S : Type) [CommRing S] (s : Multiset S),
       aeval (fun r => s.esymm (r + 1)) p = ((s.powersetCard m).map Multiset.prod).esymm n) :
-    p = lambdaIterationPoly n m := by
-  refine SymmetricFunction.esymmAlgHom_injective ℤ <|
-    SymmetricFunction.ext_specialization fun d => ?_
-  have hp := h _ (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) ℤ))
-  have hP := aeval_lambdaIterationPoly n m
-    (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) ℤ))
-  -- `h` evaluates through `Ring.toIntAlgebra`, the specializations through the `MvPolynomial`
-  -- algebra structure: compare both as evaluations along `Int.castRingHom`
-  rw [aeval_eq_eval₂_intCastRingHom] at hp hP
-  rw [SymmetricFunction.specialization_esymmAlgHom, SymmetricFunction.specialization_esymmAlgHom,
-    aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom]
-  simp only [esymm_eq_multiset_esymm]
-  rw [hp, hP]
+    p = lambdaIterationPoly n m :=
+  eq_of_forall_aeval_multiset_esymm fun S _ s =>
+    (h S s).trans (aeval_lambdaIterationPoly n m s).symm
 
 /-- `P_{0,m} = 1`. -/
 @[simp]
@@ -311,43 +388,9 @@ theorem eq_lambdaProductPoly {n : ℕ} {p : MvPolynomial (ℕ ⊕ ℕ) ℤ}
     (h : ∀ (S : Type) [CommRing S] (s t : Multiset S),
       aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) p =
         ((s ×ˢ t).map fun x => x.1 * x.2).esymm n) :
-    p = lambdaProductPoly n := by
-  -- Both polynomials only involve variables of index `< N` for some `N`, so they are renamings of
-  -- polynomials in `Fin N ⊕ Fin N`. On these, evaluation at the elementary symmetric polynomials of
-  -- two alphabets of `N` letters is injective.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ v ∈ p.vars ∪ (lambdaProductPoly n).vars, Sum.elim id id v < N :=
-    ⟨_, fun v hv => Nat.lt_succ_of_le (Finset.le_sup (f := Sum.elim id id) hv)⟩
-  have hι : Function.Injective (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) :=
-    Fin.val_injective.sumMap Fin.val_injective
-  have hrange (q : MvPolynomial (ℕ ⊕ ℕ) ℤ) (hq : ∀ v ∈ q.vars, Sum.elim id id v < N) :
-      (q.vars : Set (ℕ ⊕ ℕ)) ⊆ Set.range (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) := by
-    rintro (a | a) hv
-    · exact ⟨Sum.inl ⟨a, hq _ hv⟩, rfl⟩
-    · exact ⟨Sum.inr ⟨a, hq _ hv⟩, rfl⟩
-  obtain ⟨p', rfl⟩ := exists_rename_eq_of_vars_subset_range p _ hι
-    (hrange p fun v hv => hN v (Finset.mem_union_left _ hv))
-  obtain ⟨q', hq'⟩ := exists_rename_eq_of_vars_subset_range (lambdaProductPoly n) _ hι
-    (hrange _ fun v hv => hN v (Finset.mem_union_right _ hv))
-  rw [← hq']
-  congr 1
-  let x : Multiset (MvPolynomial (Fin N ⊕ Fin N) ℤ) := Finset.univ.val.map fun i => X (Sum.inl i)
-  let y : Multiset (MvPolynomial (Fin N ⊕ Fin N) ℤ) := Finset.univ.val.map fun i => X (Sum.inr i)
-  have hp := h _ x y
-  have hP := aeval_lambdaProductPoly n x y
-  rw [← hq'] at hP
-  have hfam : (Sum.elim (fun i : Fin N => rename Sum.inl (esymm (Fin N) ℤ (i + 1)))
-      fun j : Fin N => rename Sum.inr (esymm (Fin N) ℤ (j + 1))) =
-      Sum.elim (fun r => x.esymm (r + 1)) (fun r => y.esymm (r + 1)) ∘
-        Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) := by
-    ext (i | j) <;>
-      simp [x, y, esymm_eq_multiset_esymm, ← Multiset.esymm_map, Function.comp_def]
-  refine algebraicIndependent_iff_injective_aeval.mp
-    (algebraicIndependent_esymm_sum_type ℤ (σ := Fin N) (τ := Fin N) (m := N) (n := N)
-      (by simp) (by simp)) ?_
-  -- `h` evaluates through `Ring.toIntAlgebra`, the algebraic independence through the
-  -- `MvPolynomial` algebra structure: compare both as evaluations along `Int.castRingHom`
-  rw [aeval_rename, aeval_eq_eval₂_intCastRingHom] at hp hP
-  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom, hfam, hp, hP]
+    p = lambdaProductPoly n :=
+  eq_of_forall_aeval_multiset_esymm_sumElim fun S _ s t =>
+    (h S s t).trans (aeval_lambdaProductPoly n s t).symm
 
 /-- **The universal product polynomial is symmetric** in its two alphabets:
 `Pₙ(b; a) = Pₙ(a; b)`. -/
@@ -389,5 +432,155 @@ theorem lambdaProductPoly_two : lambdaProductPoly 2 =
     linear_combination ih
 
 end Product
+
+/-! ### The Adams polynomial -/
+
+section Adams
+
+/-- The power sum symmetric function `p_n` for `n ≠ 0`, and `0` for `n = 0` in place of the zeroth
+power sum, which is not stable. -/
+private noncomputable def adamsFunction (n : ℕ) : SymmetricFunction ℤ :=
+  if hn : n = 0 then 0 else DirectSum.of _ n (stablePsum ℤ hn)
+
+/-- **The universal Adams polynomial** `Nₙ`: the integer polynomial, in the variables `X r`
+standing for `e_(r + 1)`, with `Nₙ(e₁(s), e₂(s), …) = ∑_{x ∈ s} xⁿ` for every finite multiset `s`
+in every commutative ring and `n ≠ 0` (`TauCeti.aeval_lambdaAdamsPoly`), and with `N₀ = 0`. It
+expresses the power sums through the elementary symmetric functions, and the Adams operation
+`ψⁿ x` of a pre-λ ring through `λ¹ x, …, λⁿ x`. -/
+noncomputable def lambdaAdamsPoly (n : ℕ) : MvPolynomial ℕ ℤ :=
+  (SymmetricFunction.esymmAlgEquiv ℤ).symm (adamsFunction n)
+
+/-- `N₀ = 0`, matching the zero map `ψ⁰` of a pre-λ ring. -/
+@[simp]
+theorem lambdaAdamsPoly_zero : lambdaAdamsPoly 0 = 0 := by
+  simp [lambdaAdamsPoly, adamsFunction]
+
+/-- **The universal Adams polynomial expresses the power sum through the elementary symmetric
+functions**: substituting `e_(r + 1)` for `X r` in `Nₙ` gives `pₙ` in `Λ_ℤ`, for `n ≠ 0`. -/
+theorem esymmAlgHom_lambdaAdamsPoly {n : ℕ} (hn : n ≠ 0) :
+    SymmetricFunction.esymmAlgHom ℤ (lambdaAdamsPoly n) = DirectSum.of _ n (stablePsum ℤ hn) := by
+  rw [← SymmetricFunction.esymmAlgEquiv_apply, lambdaAdamsPoly, AlgEquiv.apply_symm_apply,
+    adamsFunction, dite_eq_right hn]
+
+/-- **The defining identity of the universal Adams polynomial**: for every finite multiset `s` of
+elements of a commutative ring and `n ≠ 0`, `Nₙ(e₁(s), e₂(s), …) = ∑_{x ∈ s} xⁿ`. -/
+@[simp]
+theorem aeval_lambdaAdamsPoly {S : Type*} [CommRing S] {n : ℕ} (hn : n ≠ 0) (s : Multiset S) :
+    aeval (fun r => s.esymm (r + 1)) (lambdaAdamsPoly n) = (s.map (· ^ n)).sum := by
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin s.card) s (Fintype.card_fin _).symm
+  rw [← hf, aeval_def, lambdaAdamsPoly, adamsFunction, dite_eq_right hn,
+    SymmetricFunction.eval₂_esymmAlgEquiv_symm]
+  rw [SymmetricFunction.specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.map_map,
+    Finset.sum_map_val]
+  simp [psum]
+
+/-- **Newton's recurrence** for the universal Adams polynomials:
+`Nₙ = ∑_{0 < i < n} (-1)^(i + 1) aᵢ N_(n - i) + (-1)^(n + 1) n aₙ`, where `aᵢ = X (i - 1)` stands
+for `eᵢ`. -/
+theorem lambdaAdamsPoly_eq_sum (n : ℕ) :
+    lambdaAdamsPoly n = ∑ i ∈ Finset.Ico 1 n,
+      (-1 : MvPolynomial ℕ ℤ) ^ (i + 1) * X (i - 1) * lambdaAdamsPoly (n - i) +
+        (-1 : MvPolynomial ℕ ℤ) ^ (n + 1) * (n : MvPolynomial ℕ ℤ) * X (n - 1) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  refine eq_of_forall_aeval_multiset_esymm fun S _ s => ?_
+  have hsum : ∑ i ∈ Finset.Ico 1 n, aeval (fun r => s.esymm (r + 1))
+      ((-1 : MvPolynomial ℕ ℤ) ^ (i + 1) * X (i - 1) * lambdaAdamsPoly (n - i)) =
+      -∑ i ∈ Finset.Ico 1 n, (-1) ^ i * s.esymm i * (s.map (· ^ (n - i))).sum := by
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    obtain ⟨hi1, hin⟩ := Finset.mem_Ico.mp hi
+    simp only [map_mul, map_pow, map_neg, map_one, aeval_X, Nat.sub_add_cancel hi1,
+      aeval_lambdaAdamsPoly (Nat.sub_ne_zero_of_lt hin), pow_succ]
+    ring
+  -- Newton's identity `n eₙ = (-1)^(n + 1) ∑_{i < n} (-1)ⁱ eᵢ p_(n - i)`, with the term `i = 0`
+  -- split off
+  have hnewton := s.mul_esymm_eq_sum n
+  rw [Finset.sum_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ,
+    Finset.sum_ite_of_true fun i hi => Finset.mem_range.mp hi, Finset.range_eq_Ico,
+    Finset.sum_eq_sum_Ico_succ_bot (Nat.pos_of_ne_zero hn)] at hnewton
+  simp only [lt_irrefl, ↓reduceIte, add_zero, pow_zero, Multiset.esymm_zero, one_mul,
+    Nat.sub_zero, zero_add] at hnewton
+  have hsq : ((-1 : S) ^ (n + 1)) ^ 2 = 1 := by
+    rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+  rw [map_add, map_sum, hsum, aeval_lambdaAdamsPoly hn]
+  simp only [map_mul, map_pow, map_neg, map_one, map_natCast, aeval_X,
+    Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
+  linear_combination (-(-1 : S) ^ (n + 1)) * hnewton -
+    ((s.map (· ^ n)).sum + ∑ i ∈ Finset.Ico 1 n, (-1) ^ i * s.esymm i *
+      (s.map (· ^ (n - i))).sum) * hsq
+
+/-- `N₁ = a₁`: `ψ¹ x = x`. -/
+@[simp]
+theorem lambdaAdamsPoly_one : lambdaAdamsPoly 1 = X 0 := by
+  simpa using lambdaAdamsPoly_eq_sum 1
+
+/-- **The universal Adams polynomials are multiplicative**: substituting the universal product
+polynomial `P_{r+1}` for each variable `X r` of `Nₙ` gives `Nₙ(a) Nₙ(b)`. In a special λ-ring this
+is `ψⁿ (x y) = ψⁿ x ψⁿ y`. -/
+theorem aeval_lambdaProductPoly_lambdaAdamsPoly (n : ℕ) :
+    aeval (fun r => lambdaProductPoly (r + 1)) (lambdaAdamsPoly n) =
+      rename Sum.inl (lambdaAdamsPoly n) * rename Sum.inr (lambdaAdamsPoly n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  refine eq_of_forall_aeval_multiset_esymm_sumElim fun S _ s t => ?_
+  rw [comp_aeval_apply, map_mul, aeval_rename, aeval_rename, Sum.elim_comp_inl,
+    Sum.elim_comp_inr]
+  simp only [aeval_lambdaProductPoly, aeval_lambdaAdamsPoly hn, Multiset.map_map,
+    Function.comp_def, mul_pow]
+  induction t using Multiset.induction_on with
+  | empty => simp
+  | cons b t ih => simp [Multiset.sum_map_mul_right, ih, mul_add]
+
+/-- **Composition of the universal Adams polynomials**: substituting for each variable `X r` of
+`Nₘ` the polynomial `Nₙ(P_{1,r+1}, P_{2,r+1}, …)` in the universal iteration polynomials gives
+`Nₙₘ`. In a special λ-ring this is `ψⁿ (ψᵐ x) = ψⁿᵐ x`. -/
+theorem aeval_aeval_lambdaIterationPoly_lambdaAdamsPoly (n m : ℕ) :
+    aeval (fun r => aeval (fun k => lambdaIterationPoly (k + 1) (r + 1)) (lambdaAdamsPoly n))
+      (lambdaAdamsPoly m) = lambdaAdamsPoly (n * m) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `Nₘ` vanishes at the elementary symmetric functions of the empty multiset, which are `0`
+    have h := aeval_lambdaAdamsPoly hm (0 : Multiset ℤ)
+    simp only [Multiset.esymm, Multiset.powersetCard_zero_right, Multiset.map_zero,
+      Multiset.sum_zero] at h
+    simpa [aeval_zero] using h
+  refine eq_of_forall_aeval_multiset_esymm fun S _ s => ?_
+  -- the inner substitution evaluates to the elementary symmetric functions of the `n`th powers
+  have hinner (r : ℕ) : aeval (fun r => s.esymm (r + 1))
+      (aeval (fun k => lambdaIterationPoly (k + 1) (r + 1)) (lambdaAdamsPoly n)) =
+      (s.map (· ^ n)).esymm (r + 1) := by
+    rw [comp_aeval_apply]
+    simp only [aeval_lambdaIterationPoly]
+    rw [aeval_lambdaAdamsPoly hn, Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map,
+      Multiset.map_map]
+    simp [Multiset.prod_map_pow]
+  rw [comp_aeval_apply]
+  simp only [hinner]
+  rw [aeval_lambdaAdamsPoly hm, aeval_lambdaAdamsPoly (mul_ne_zero hn hm), Multiset.map_map]
+  simp [pow_mul]
+
+/-- **The universal Adams polynomial at a prime lifts the Frobenius**: `N_p ≡ a₁ᵖ` modulo `p`.
+In a pre-λ ring this is `ψᵖ x ≡ xᵖ` modulo `p`. -/
+theorem natCast_dvd_lambdaAdamsPoly_sub_X_pow {p : ℕ} (hp : p.Prime) :
+    (p : MvPolynomial ℕ ℤ) ∣ lambdaAdamsPoly p - X 0 ^ p := by
+  have := Fact.mk hp
+  -- modulo `p`, both sides take the value `∑ xᵢᵖ = (∑ xᵢ)ᵖ` at the elementary symmetric polynomials
+  have hmap : map (Int.castRingHom (ZMod p)) (lambdaAdamsPoly p - X 0 ^ p) = 0 := by
+    refine SymmetricFunction.eq_of_forall_aeval_esymm fun d => ?_
+    have h := aeval_lambdaAdamsPoly hp.ne_zero
+      (Finset.univ.val.map (X : Fin d → MvPolynomial (Fin d) (ZMod p)))
+    rw [aeval_eq_eval₂_intCastRingHom] at h
+    rw [map_zero, map_sub, map_sub, map_pow, map_X, map_pow, aeval_X, ← algebraMap_int_eq,
+      aeval_map_algebraMap, aeval_eq_eval₂_intCastRingHom]
+    simp only [esymm_eq_multiset_esymm] at h ⊢
+    rw [h, zero_add, Multiset.esymm_one, Multiset.map_map, Finset.sum_map_val, Finset.sum_map_val]
+    rw [sum_pow_char, Function.comp_def, sub_self]
+  have hker := RingHom.mem_ker.mpr hmap
+  rw [ker_map, ZMod.ker_intCastRingHom, Ideal.map_span, Set.image_singleton] at hker
+  simpa using Ideal.mem_span_singleton.mp hker
+
+end Adams
 
 end TauCeti

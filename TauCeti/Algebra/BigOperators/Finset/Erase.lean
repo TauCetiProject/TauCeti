@@ -13,7 +13,8 @@ public import Mathlib.Algebra.Group.Action.Defs
 
 Two functions on a finite type that agree away from one index and have the same sum (or product)
 agree everywhere. The result applies to any cancellative commutative monoid. Separately, dividing
-the product with one factor removed by the full product leaves the inverse of that factor.
+the product with one factor removed by the full product leaves the inverse of that factor, and
+replacing the factor at `a` by `1` gives the product over `s.erase a`, with or without `a ∈ s`.
 
 ## Main results
 
@@ -22,6 +23,9 @@ the product with one factor removed by the full product leaves the inverse of th
 * `Finset.sum_erase_merge`, `Finset.sum_erase_merge_mul`: after removing the index `t` and adding
   the value at `t` to the value at another index `t'`, the sum is unchanged, and so is the sum of
   the products with a second function once `f t` is replaced by `f t'`.
+* `Finset.prod_ite_eq_prod_erase`, `Finset.sum_ite_eq_sum_erase`: replacing the factor (term) at
+  `a` by `1` (`0`) gives the product (sum) over `s.erase a`. With `Finset.sum_erase_eq_sub`, a sum
+  over the indices `i ≠ a` of a finite type is the full sum minus the term at `a`.
 * `Finset.prod_erase_mul_units_inv`: `(∏_{j ∈ s, j ≠ a} f j) / ∏_{j ∈ s} f j = 1 / f a` in a
   commutative monoid, when the full product and `f a` are units.
 * `Finset.prod_eq_of_eq_outside_two`, `Finset.sum_eq_of_eq_outside_two`: two functions on a finite
@@ -48,6 +52,14 @@ theorem eq_of_prod_eq_of_forall_ne {ι M : Type*} [Fintype ι] [CommMonoid M] [I
 end TauCeti
 
 namespace Finset
+
+/-- Replacing the factor at `a` by `1` in a product over `s` gives the product over `s.erase a`. -/
+@[to_additive /-- Replacing the term at `a` by `0` in a sum over `s` gives the sum over
+`s.erase a`. -/]
+theorem prod_ite_eq_prod_erase {ι M : Type*} [CommMonoid M] [DecidableEq ι] (s : Finset ι) (a : ι)
+    (f : ι → M) : (∏ i ∈ s, if i = a then 1 else f i) = ∏ i ∈ s.erase a, f i := by
+  rw [← filter_ne', prod_filter]
+  simp only [ne_eq, ite_not]
 
 /-- **Dividing a product with one factor removed by the full product.** If `u` is a unit with
 value `∏ j ∈ s, f j` and `v` is a unit with value `f a` for some `a ∈ s`, then

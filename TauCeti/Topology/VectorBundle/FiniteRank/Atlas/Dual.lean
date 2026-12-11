@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Monoidal
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Dual
 public import TauCeti.Topology.Constructions.SumProd
@@ -16,7 +17,10 @@ public import TauCeti.Topology.Constructions.SumProd
 Duality on `FiniteRankAtlas` is assembled from `FiniteRankBundleCore.dual` on the clopen
 rank strata. A morphism is transposed on the joint source and target rank strata, giving
 an additive contravariant functor. The double dual is naturally isomorphic to the original
-atlas, and duality commutes with pullback. Ranks need not be bounded, and the base requires
+atlas, and duality commutes with pullback. The chart coordinates of the dual atlas are the
+transposed inverse chart coordinates (`chartCLM_dual`), so duality commutes with tensor products:
+`dualTensorIso : (A ⊗ D).dual ≅ A.dual ⊗ D.dual` is the identity on every fibre, and the trivial
+line bundle is self-dual (`dual_tensorUnit`). Ranks need not be bounded, and the base requires
 no separation or compactness assumptions. The scalar field is complete, as in the
 constant-rank continuous-dual construction.
 
@@ -27,7 +31,7 @@ bundles, and `dualFiberEquiv_fiberMap_dualMap` shows transposition is precomposi
 
 public section
 
-open Bundle CategoryTheory Opposite
+open Bundle CategoryTheory MonoidalCategory Opposite Filter
 
 -- Dual cores preserve rank; implicit matching must see this in finite coordinate fibres.
 attribute [local implicit_reducible] TauCeti.FiniteRankBundleCore.dual
@@ -224,6 +228,70 @@ instance : (dualFunctor 𝕜 X).IsEquivalence :=
   unfold dual
   congr 1
   exact funext fun n => eq_of_heq (congr_arg_heq FiniteRankBundleCore.core (h n))
+
+/-! ### Charts and tensor products -/
+
+/-- The coordinates of the dual atlas in the chart centred at `z` are the transposes of the
+inverse chart coordinates of the original atlas. -/
+@[simp] theorem chartCLM_dual (A : FiniteRankAtlas 𝕜 X) (z x : X) :
+    A.dual.chartCLM z x = (A.chartSymmCLM z x).piTranspose := by
+  by_cases h : A.rank x = A.rank z
+  · rw [chartCLM_of_rank_eq (A := A.dual) h, chartSymmCLM_of_rank_eq h,
+      ContinuousLinearMap.piTranspose_comp]
+    -- The transitions agree by definition of the dual; it remains to transpose the reindexing.
+    congr 1
+    refine ContinuousLinearMap.ext fun w ↦ funext fun i ↦ ?_
+    rw [ContinuousLinearMap.piTranspose_apply,
+      Finset.sum_eq_single (Fin.cast h.symm i) (fun j _ hj ↦ ?_) (by simp)]
+    · simp
+    · simp [Pi.single_apply, Fin.ext_iff] at hj ⊢
+      omega
+  · rw [chartCLM_of_rank_ne (A := A.dual) h, chartSymmCLM_of_rank_ne h,
+      ContinuousLinearMap.piTranspose_zero]
+
+/-- The dual of the tensor unit, the trivial line bundle, is the tensor unit. -/
+@[simp] theorem dual_tensorUnit :
+    (𝟙_ (FiniteRankAtlas 𝕜 X)).dual = 𝟙_ (FiniteRankAtlas 𝕜 X) :=
+  dual_trivial 1
+
+/-- Duality commutes with tensor products: `(A ⊗ D)ᵛ ≅ Aᵛ ⊗ Dᵛ`, by the identity of the common
+fibre `Fin (A.rank x * D.rank x) → 𝕜` over every `x`. Both atlases have the transposed inverse
+Kronecker coordinates in the charts at each point. -/
+noncomputable def dualTensorIso (A D : FiniteRankAtlas 𝕜 X) : (A ⊗ D).dual ≅ A.dual ⊗ D.dual :=
+  isoOfChart (fun x ↦ ContinuousLinearEquiv.refl 𝕜 ((A ⊗ D).dual.Fiber x)) fun z ↦ by
+    filter_upwards [A.rank.isLocallyConstant.eventually_eq z,
+      D.rank.isLocallyConstant.eventually_eq z] with x hA hD
+    have hdual : (A.dual ⊗ D.dual).chartCLM z x =
+        (A.dual.chartCLM z x).kronecker (D.dual.chartCLM z x) :=
+      chartCLM_tensor A.dual D.dual hA hD
+    have hsymm : (A ⊗ D).chartSymmCLM z x =
+        (A.chartSymmCLM z x).kronecker (D.chartSymmCLM z x) :=
+      chartSymmCLM_tensor A D hA hD
+    simp only [ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.comp_id,
+      ContinuousLinearMap.id_comp]
+    rw [hdual, chartCLM_dual, chartCLM_dual, chartCLM_dual, hsymm,
+      ContinuousLinearMap.piTranspose_kronecker]
+
+/-- The isomorphism `(A ⊗ D)ᵛ ≅ Aᵛ ⊗ Dᵛ` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_dualTensorIso_hom (A D : FiniteRankAtlas 𝕜 X) (x : X) :
+    (dualTensorIso A D).hom.fiberCLM x = ContinuousLinearMap.id 𝕜 ((A ⊗ D).dual.Fiber x) :=
+  fiberCLM_isoOfChart_hom _ _ x
+
+/-- The inverse of the isomorphism `(A ⊗ D)ᵛ ≅ Aᵛ ⊗ Dᵛ` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_dualTensorIso_inv (A D : FiniteRankAtlas 𝕜 X) (x : X) :
+    (dualTensorIso A D).inv.fiberCLM x = ContinuousLinearMap.id 𝕜 ((A ⊗ D).dual.Fiber x) :=
+  fiberCLM_isoOfChart_inv _ _ x
+
+/-- The isomorphism `(A ⊗ D)ᵛ ≅ Aᵛ ⊗ Dᵛ` is natural: it intertwines the transpose of a tensor
+product of bundle maps with the tensor product of their transposes. -/
+@[reassoc] theorem dualTensorIso_hom_naturality {A' D' : FiniteRankAtlas 𝕜 X} (f : A ⟶ A')
+    (g : D ⟶ D') :
+    dualMap (f ⊗ₘ g) ≫ (dualTensorIso A D).hom =
+      (dualTensorIso A' D').hom ≫ (dualMap f ⊗ₘ dualMap g) := by
+  refine hom_ext_fiberCLM fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [fiberCLM_comp, fiberCLM_dualMap, fiberCLM_tensorHom_monoidal,
+    fiberCLM_dualTensorIso_hom, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+  rw [ContinuousLinearMap.piTranspose_kronecker]
 
 section Pullback
 

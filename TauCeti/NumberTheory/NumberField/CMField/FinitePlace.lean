@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
@@ -29,6 +30,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace`: the conjugate of a finite place.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace`: `|conj x|_{conj w} = |x|_w`.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_smul`: `conj w` is `complexConj E • w`; so a
+  set of places disjoint from its conjugate set contains no conjugate of its places
+  (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`).
 * `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj`: `|conj x|_w = |x|_{conj w}`, and
   `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq`: conjugation preserves
   the valuation of a place fixed by conjugation.
@@ -58,12 +62,17 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   have the same absolute norm.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
   for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
+* `IsDedekindDomain.HeightOneSpectrum.under_conjPlace`,
+  `IsDedekindDomain.HeightOneSpectrum.under_eq_under_iff_eq_or_eq_conjPlace`: the finite places
+  of `E` above the place of `E⁺` below `w` are `w` and `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
   finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_ne_of_liesOver`: a finite place of `E` lying over
   a split finite place of a CM subfield `K` is split.
+* `IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair`: when `u` is the unique finite
+  place of `E` lying over `w`, the places lying over `w` or `w.conjPlace` are `{u, u.conjPlace}`.
 
 ## Provenance
 
@@ -80,6 +89,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 `New.GaloisRep.IsSplitPrimeToDisc.isSplit_of_below` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
 of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
 `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`IsDedekindDomain.HeightOneSpectrum.setOf_liesOver_pair_eq_pair` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -96,6 +110,12 @@ conjugation, the unique finite place with `|conj x|_{conj w} = |x|_w` for `x ∈
 (`valuation_conjPlace`, `eq_conjPlace_iff`). -/
 noncomputable def conjPlace (w : HeightOneSpectrum (𝓞 E)) : HeightOneSpectrum (𝓞 E) :=
   equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w
+
+/-- Transporting finite places along complex conjugation is `conjPlace`. -/
+theorem coe_equivOfRingEquiv_complexConj :
+    ⇑(equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv)) =
+      (conjPlace : HeightOneSpectrum (𝓞 E) → HeightOneSpectrum (𝓞 E)) :=
+  (rfl)
 
 /-- The conjugate place carries the valuation of `w` along conjugation:
 `|conj x|_{conj w} = |x|_w`. -/
@@ -115,6 +135,12 @@ theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
 theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjPlace = w :=
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
+
+/-- The conjugate of a split finite place is also split. -/
+theorem conjPlace_conjPlace_ne {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
+    w.conjPlace.conjPlace ≠ w.conjPlace := by
+  rw [conjPlace_conjPlace]
+  exact hw.symm
 
 /-- The pair `{w, w.conjPlace}` is stable under `conjPlace`. -/
 @[simp]
@@ -144,6 +170,17 @@ theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
   refine congrArg (fun f : 𝓞 E →+* 𝓞 E ↦ w.asIdeal.map f)
     (RingHom.ext fun x ↦ RingOfIntegers.ext ?_)
   simp
+
+/-- The conjugate of a finite place is its image under the action of `complexConj E`. -/
+theorem conjPlace_eq_smul (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace = complexConj E • w :=
+  HeightOneSpectrum.ext (by rw [asIdeal_conjPlace, asIdeal_smul])
+
+/-- If a set `Q` of finite places is disjoint from its image under `complexConj E`, the conjugate
+of a place of `Q` is not in `Q`. -/
+theorem conjPlace_notMem_of_disjoint {Q : Set (HeightOneSpectrum (𝓞 E))}
+    (hQ : Disjoint Q (complexConj E • Q)) {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ Q) :
+    w.conjPlace ∉ Q := fun h ↦
+  Set.disjoint_left.mp hQ h (by rw [conjPlace_eq_smul]; exact Set.smul_mem_smul_set hw)
 
 /-- The conjugate of a finite place has the same absolute norm as the place itself. -/
 theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
@@ -239,6 +276,26 @@ theorem eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield
   · exact Or.inl (by simpa using hσ.symm)
   · exact Or.inr (by rw [asIdeal_conjPlace, hσ])
 
+/-- A finite place of a CM field and its conjugate lie over the same place of the maximal real
+subfield. -/
+@[simp]
+theorem under_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    (conjPlace w).under (𝓞 (maximalRealSubfield E)) = w.under (𝓞 (maximalRealSubfield E)) :=
+  HeightOneSpectrum.ext (by simp [asIdeal_conjPlace])
+
+/-- **The places above a place of `E⁺`.** Two finite places `u`, `w` of a CM field `E` lie over
+the same place of the maximal real subfield `E⁺` exactly when `u = w` or `u = conj w`. -/
+theorem under_eq_under_iff_eq_or_eq_conjPlace {u w : HeightOneSpectrum (𝓞 E)} :
+    u.under (𝓞 (maximalRealSubfield E)) = w.under (𝓞 (maximalRealSubfield E)) ↔
+      u = w ∨ u = conjPlace w := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have : u.asIdeal.LiesOver (w.asIdeal.under (𝓞 (maximalRealSubfield E))) :=
+      ⟨by simpa using (congrArg asIdeal h).symm⟩
+    exact (eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield w).imp
+      HeightOneSpectrum.ext HeightOneSpectrum.ext
+  · rintro (rfl | rfl)
+    exacts [rfl, under_conjPlace w]
+
 /-- **Primes above `u ∩ ℤ` in an imaginary quadratic field.** If `K` is a CM field with
 `[K : ℚ] = 2`, every prime ideal `Q` of `𝓞 K` lying over `u ∩ ℤ` is `u.asIdeal` or
 `u.conjPlace.asIdeal`. -/
@@ -279,6 +336,28 @@ theorem conjPlace_ne_of_liesOver {v : HeightOneSpectrum (𝓞 E)}
   exact hu (HeightOneSpectrum.ext <| by
     rw [Ideal.over_def v.conjPlace.asIdeal u.conjPlace.asIdeal, h,
       ← Ideal.over_def v.asIdeal u.asIdeal])
+
+/-- If `u` is the unique finite place of `E` lying over `w`, then the finite places of `E` lying
+over `w` or `w.conjPlace` are precisely `{u, u.conjPlace}`. -/
+theorem setOf_liesOver_pair_eq_pair {w : HeightOneSpectrum (𝓞 K)} {u : HeightOneSpectrum (𝓞 E)}
+    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
+    {v : HeightOneSpectrum (𝓞 E) |
+      v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} =
+      {u, u.conjPlace} := by
+  have hu_over : u.asIdeal.LiesOver w.asIdeal := (h_unique u).mpr rfl
+  ext v
+  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro (hv | hv)
+    · exact Or.inl ((h_unique v).mp hv)
+    · have hvc : v.conjPlace.asIdeal.LiesOver w.asIdeal := by
+        simpa only [conjPlace_conjPlace] using
+          (liesOver_conjPlace_of_liesOver (K := K) (E := E) (v := v) (u := w.conjPlace))
+      have heq : v.conjPlace = u := (h_unique v.conjPlace).mp hvc
+      exact Or.inr (by rw [← heq, conjPlace_conjPlace])
+  · rintro (rfl | rfl)
+    · exact Or.inl hu_over
+    · exact Or.inr (liesOver_conjPlace_of_liesOver (K := K) (E := E) (v := u) (u := w))
 
 end Extension
 

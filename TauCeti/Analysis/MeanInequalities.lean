@@ -115,6 +115,8 @@ inequality of arithmetic and geometric means.
 * `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of nonnegative
   numbers with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and
   its equality case `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all `σ i` agree).
+* `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
+  `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -705,6 +707,20 @@ theorem prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff {ι : Type*} (s : Finset ι) (
   exact forall₂_congr fun j hj ↦ forall₂_congr fun k hk ↦
     pow_left_inj₀ (hσ j hj) (hσ k hk) two_ne_zero
 
+/-- **Arithmetic and geometric means** for nonnegative numbers, with natural powers:
+`∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s`. -/
+theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
+    (ha : ∀ i ∈ s, 0 ≤ a i) : ∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / s.card) ^ s.card := by
+  have h1 := prod_le_sqrt_sum_sq_div_sqrt_card_pow s (fun i ↦ √(a i)) fun _ _ ↦ sqrt_nonneg _
+  calc ∏ i ∈ s, a i = (∏ i ∈ s, √(a i)) ^ 2 := by
+        rw [← Finset.prod_pow]
+        exact Finset.prod_congr rfl fun i hi ↦ (sq_sqrt (ha i hi)).symm
+    _ ≤ ((√(∑ i ∈ s, √(a i) ^ 2) / √(s.card : ℝ)) ^ s.card) ^ 2 :=
+        pow_le_pow_left₀ (Finset.prod_nonneg fun _ _ ↦ sqrt_nonneg _) h1 2
+    _ = ((∑ i ∈ s, a i) / s.card) ^ s.card := by
+        rw [Finset.sum_congr rfl fun i hi ↦ sq_sqrt (ha i hi), ← pow_mul, mul_comm, pow_mul,
+          div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
+
 end Real
 
 namespace Multiset
@@ -735,14 +751,14 @@ theorem esymm_div_choose_rpow_le_rpow_of_nonneg {k l : ℕ} (hk : 1 ≤ k) (hkl 
     (hs : ∀ a ∈ s, 0 ≤ a) :
     (s.esymm l / (card s).choose l) ^ (1 / (l : ℝ)) ≤
       (s.esymm k / (card s).choose k) ^ (1 / (k : ℝ)) := by
-  by_cases hpos : ∀ j ∈ Finset.Icc 1 l, 0 < s.esymm j
-  · exact s.esymm_div_choose_rpow_le_rpow hk hkl hpos
-  push Not at hpos
-  obtain ⟨j, hj, hj₀⟩ := hpos
-  have hl : s.esymm l = 0 :=
-    esymm_eq_zero_of_le hs (hj₀.antisymm (esymm_nonneg hs j)) (Finset.mem_Icc.mp hj).2
-  have hlR : (1 / (l : ℝ)) ≠ 0 := one_div_ne_zero (by have := hk.trans hkl; positivity)
-  rw [hl, zero_div, Real.zero_rpow hlR]
-  exact Real.rpow_nonneg (div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)) _
+  have hk₀ := div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg ((card s).choose k))
+  have hl₀ := div_nonneg (esymm_nonneg hs l) (Nat.cast_nonneg ((card s).choose l))
+  have hlR : (0 : ℝ) < l := by exact_mod_cast hk.trans hkl
+  -- Take the `(k l)`-th root of `S_l^k ≤ S_k^l`.
+  have hroot := Real.rpow_le_rpow (pow_nonneg hl₀ k)
+    (s.esymm_div_choose_pow_le_pow_of_nonneg hkl hs) (by positivity : 0 ≤ 1 / ((k : ℝ) * l))
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hl₀,
+    ← Real.rpow_mul hk₀] at hroot
+  convert hroot using 2 <;> field_simp
 
 end Multiset

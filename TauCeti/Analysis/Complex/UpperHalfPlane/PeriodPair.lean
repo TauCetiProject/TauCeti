@@ -47,7 +47,8 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
-* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
+* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,
+  `UpperHalfPlane.exists_cexp_eq_zpow_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
   `x ↦ e^(2π i x)` carries exactly the lattice `ℤ z + ℤ` into `q^ℤ`.
 * `UpperHalfPlane.intCast_mul_smul_add_intCast`: the lattice points of `γ z` in terms of those
   of `z`.
@@ -137,6 +138,26 @@ theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
       show 2 * π * Complex.I * (m * (z : ℂ) + n * 1) =
         m * (2 * π * Complex.I * z) + n * (2 * π * Complex.I) by ring, Complex.exp_add,
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- `e^(2π i x)` is an integer power of `q = e^(2π i z)` exactly when `x ∈ ℤ z + ℤ`: the form of
+`UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair` for complex numbers. -/
+theorem exists_cexp_eq_zpow_iff_mem_lattice_periodPair (z : ℍ) (x : ℂ) :
+    (∃ k : ℤ, cexp (2 * π * I * x) = cexp (2 * π * I * z) ^ k) ↔ x ∈ z.periodPair.lattice := by
+  rw [← mem_zpowers_iff_mem_lattice_periodPair z (q := Units.mk0 _ (exp_ne_zero (2 * π * I * z)))
+    (t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))) rfl rfl, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun k ↦ ⟨fun h ↦ Units.ext (by simp [h]),
+    fun h ↦ by simpa using (congrArg Units.val h).symm⟩
+
+/-- Two logarithmic parameters for the same multiplicative shift give the same normalized
+period lattice. -/
+theorem lattice_periodPair_eq_of_exp_two_pi_I_eq {τ τ' : ℍ}
+    (h : cexp (2 * π * I * τ) = cexp (2 * π * I * τ')) :
+    τ.periodPair.lattice = τ'.periodPair.lattice := by
+  ext x
+  let q := Units.mk0 _ (exp_ne_zero (2 * π * I * τ))
+  let t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))
+  exact (mem_zpowers_iff_mem_lattice_periodPair τ (q := q) (t := t) rfl rfl).symm.trans
+    (mem_zpowers_iff_mem_lattice_periodPair τ' (q := q) (t := t) h rfl)
 
 /-- Every class of `ℂˣ / q^ℤ` is represented by an exponential `e^(2π i x)`. -/
 private lemma surjective_mk_comp_expTwoPiIMulHom (q : ℂˣ) :
@@ -490,6 +511,12 @@ lemma im_ω₁_div_ω₂_ne_zero : (L.ω₁ / L.ω₂).im ≠ 0 := by
     rw [one_smul, Complex.real_smul, Complex.ofReal_neg, hr, neg_mul,
       div_mul_cancel₀ _ L.ω₂_ne_zero, add_neg_cancel])
   exact one_ne_zero hs
+
+/-- The ratio of the two periods, taken the other way round, is not real. -/
+lemma im_ω₂_div_ω₁_ne_zero : (L.ω₂ / L.ω₁).im ≠ 0 := by
+  rw [← inv_div, Complex.inv_im, neg_div, neg_ne_zero]
+  exact div_ne_zero L.im_ω₁_div_ω₂_ne_zero
+    (Complex.normSq_pos.mpr (div_ne_zero L.ω₁_ne_zero L.ω₂_ne_zero)).ne'
 
 /-- **Every lattice is homothetic to `ℤ τ + ℤ`** for some `τ` in the upper half-plane: take
 `τ = ω₁ / ω₂` or `τ = ω₂ / ω₁`, whichever has positive imaginary part. -/

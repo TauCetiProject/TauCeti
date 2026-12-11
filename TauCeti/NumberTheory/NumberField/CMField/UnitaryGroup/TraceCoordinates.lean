@@ -9,9 +9,10 @@ public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import Mathlib.Algebra.Module.LinearMap.Rat
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
@@ -25,7 +26,15 @@ coordinates. For an integer submodule spanning over `ℚ`, the Euclidean dual of
 exactly the signed image of its trace dual, including for indefinite frames. This identifies
 the vectors whose lengths enter Euclidean transference inequalities.
 
-The trace coordinates of a rational basis in a definite frame form a real basis, so the image
+At each infinite place the Hermitian pairing is bounded by the lengths of the archimedean
+coordinates (`TauCeti.FramedHermitianSpace.infinitePlace_gram_le`). Lattice vectors of bounded
+length therefore have integral pairings bounded at every infinite place, so matrices `Y* J Y` whose
+columns are such vectors take finitely many values
+(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`), and lattice vectors whose lengths
+have product below `1` are orthogonal
+(`TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_vectorLength_mul_lt_one`).
+
+The trace coordinates of a rational basis form a real basis, so the image
 of a full rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real
 dimension is `[E : ℚ]` times the Hermitian rank.
 
@@ -33,6 +42,12 @@ The trace normalization is the one used in `New.Space.exists_norm_sub_archCoords
 `New.Space.exists_short_basis_stdSpace` in
 `grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+`TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_vectorLength_mul_lt_one` is ported from
+`New.Space.form_eq_zero_of_norm_mul_lt_one` in
+`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
+lsernau/grh-lean).
 -/
 
 public section
@@ -52,30 +67,19 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
     (w : InfinitePlace E) (x y : ι → E) :
     w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
       inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)) := by
-  let f := algebraMap E (InfiniteAdeleRing E)
-  let A := V.frame.1
-  let u := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
-  let v := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ y)
-  let J := diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)
-  have hA : (A : Matrix ι ι (InfiniteAdeleRing E))ᴴ * V.gram.map f * A = J := by
-    simpa [A, f, J, star_eq_conjTranspose] using V.star_mul_gram_mul_fst
-  have hcoord (z : ι → E) : (A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      ((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)) = f ∘ z := by
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-  have hpair : f (star x ⬝ᵥ V.gram *ᵥ y) = star u ⬝ᵥ J *ᵥ v := by
-    have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-    have hmap : f ∘ (V.gram *ᵥ y) = V.gram.map f *ᵥ (f ∘ y) :=
-      funext fun i ↦ f.map_mulVec V.gram y i
-    rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
-      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA]
-  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w, hpair, dotProduct,
-    Finset.sum_apply, map_sum, PiLp.inner_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Pi.star_apply, mulVec_diagonal, InfiniteAdeleRing.mul_apply, map_mul,
-    InfiniteAdeleRing.mul_apply, map_mul, Pi.intCast_apply, map_intCast]
-  simp only [InfiniteAdeleRing.extensionEmbedding_star_apply, RCLike.inner_apply, PiLp.sign_apply,
-    Units.smul_def, zsmul_eq_mul, archCoordsAt_apply, archCoords_apply, u, v, A, f]
-  ring
+  let φ := (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
+  have hφ (a : InfiniteAdeleRing E) : φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
+    rfl
+  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w,
+    V.algebraMap_star_dotProduct_gram_mulVec, ← hφ, φ.map_dotProduct_mulVec,
+    EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, diagonal_map (map_zero φ)]
+  congr 1 <;> ext i
+  · simp only [map_intCast, RingHom.coe_comp, coe_units_inv, mulVec_diagonal, Function.comp_apply,
+      Pi.evalRingHom_apply, PiLp.sign_apply, archCoordsAt_apply, archCoords_apply, Units.smul_def,
+      zsmul_eq_mul, φ]
+  · simp only [RingHom.coe_comp, coe_units_inv, Function.comp_apply, Pi.star_apply,
+      Pi.evalRingHom_apply, InfiniteAdeleRing.extensionEmbedding_star_apply, archCoordsAt_apply,
+      archCoords_apply, RCLike.star_def, φ]
 
 /-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/
 theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
@@ -86,6 +90,48 @@ theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
       ≤ ‖V.archCoordsAt w x‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)‖ :=
         norm_inner_le_norm _ _
     _ = ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
+
+/-- **Short lattice vectors are orthogonal.** If `y` and `y'` lie in the lattice of `V` and the
+product of their lengths is less than `1`, their hermitian pairing `h_J(y', y)` is `0`. -/
+theorem gramForm_eq_zero_of_vectorLength_mul_lt_one {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    {y y' : ι → E} (hy : y ∈ V.lattice) (hy' : y' ∈ V.lattice)
+    (h : V.vectorLength y' * V.vectorLength y < 1) :
+    V.gramForm y' y = 0 := by
+  rw [gramForm_apply]
+  -- The pairing is an algebraic integer `a`; the coercion `(a : E)` is the pairing itself.
+  let a : 𝓞 E := ⟨_, V.isIntegral_star_dotProduct_gram_mulVec hy hy'⟩
+  have hlt (w : InfinitePlace E) : w (a : E) < 1 :=
+    calc w (star y' ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.archCoordsAt w y'‖ * ‖V.archCoordsAt w y‖ :=
+          V.infinitePlace_gram_le w y' y
+      _ ≤ V.vectorLength y' * V.vectorLength y :=
+          mul_le_mul (V.norm_archCoordsAt_le_vectorLength w y')
+            (V.norm_archCoordsAt_le_vectorLength w y) (norm_nonneg _) (V.vectorLength_nonneg y')
+      _ < 1 := h
+  by_contra hne
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  have ha : a ≠ 0 := fun ha ↦ hne (congrArg ((↑) : 𝓞 E → E) ha)
+  exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
+
+/-- **Short lattice vectors have finitely many Gram matrices.** For every `r` there is a finite set
+`S` of matrices over `E` that contains `Y* J Y` whenever the columns of `Y` lie in the lattice `Λ_W`
+of a space `W` of signs `s` and have length at most `r`, `J` being the matrix of `W`. -/
+theorem exists_finite_forall_gram_mem {s : ι → ℤˣ} (r : ℝ) :
+    ∃ S : Set (Matrix ι ι E), S.Finite ∧ ∀ (W : FramedHermitianSpace E s) (Y : Matrix ι ι E),
+      (∀ j, Y.col j ∈ W.lattice ∧ W.vectorLength (Y.col j) ≤ r) → Yᴴ * W.gram * Y ∈ S := by
+  refine ⟨Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦
+      {x : E | IsIntegral ℤ x ∧ ∀ φ : E →+* ℂ, ‖φ x‖ ≤ r * r},
+    Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦ Embeddings.finite_of_norm_le E ℂ (r * r),
+    fun W Y hY i _ j _ ↦ ⟨?_, fun φ ↦ ?_⟩⟩
+  · rw [conjTranspose_mul_mul_apply]
+    exact W.isIntegral_star_dotProduct_gram_mulVec (hY j).1 (hY i).1
+  · rw [conjTranspose_mul_mul_apply, ← InfinitePlace.apply]
+    calc _ ≤ ‖W.archCoordsAt _ (Y.col i)‖ * ‖W.archCoordsAt _ (Y.col j)‖ :=
+          W.infinitePlace_gram_le _ _ _
+      _ ≤ W.vectorLength (Y.col i) * W.vectorLength (Y.col j) :=
+        mul_le_mul (W.norm_archCoordsAt_le_vectorLength _ _)
+          (W.norm_archCoordsAt_le_vectorLength _ _) (norm_nonneg _) (W.vectorLength_nonneg _)
+      _ ≤ r * r := mul_le_mul (hY i).2 (hY j).2 (W.vectorLength_nonneg _)
+        ((W.vectorLength_nonneg _).trans (hY i).2)
 
 /-- The trace of the Hermitian pairing is twice the real Euclidean inner product of the
 archimedean coordinates with the frame signs applied to one argument. -/
@@ -136,6 +182,10 @@ noncomputable def traceCoords : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι ×
 
 /-- The trace coordinates are the archimedean frame coordinates scaled by `√2`. -/
 theorem traceCoords_apply (x : ι → E) : V.traceCoords x = √(2 : ℝ) • V.archCoords x := (rfl)
+
+/-- The trace length of a vector is `√2` times its length. -/
+@[simp] theorem norm_traceCoords (x : ι → E) : ‖V.traceCoords x‖ = √2 * V.vectorLength x := by
+  rw [traceCoords_apply, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), vectorLength_def]
 
 /-- The trace coordinates embed the rational vector space into its Euclidean realization. -/
 theorem traceCoords_injective : Function.Injective V.traceCoords := by
@@ -314,29 +364,27 @@ theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
     exact (V.signedTraceCoords_mem_dual_iff L x).mpr hx
 
-end Signed
-
-section Definite
-
-variable (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-
-/-- The trace-coordinate images of a rational basis of a definite Hermitian space form a real
-basis of its Euclidean space. Their Gram matrix is the rational trace matrix with scalars extended
-from `ℚ` to `ℝ`. -/
+/-- The trace-coordinate images of a rational basis form a real basis of the Euclidean space,
+for any frame signs. Pairing them against their signed versions gives the rational trace matrix,
+which is invertible. -/
 noncomputable def traceCoordsBasis {κ : Type*} [Fintype κ] (b : Basis κ ℚ (ι → E)) :
     Basis κ ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
   classical
   refine Basis.mk (v := V.traceCoords ∘ b) ?_ ?_
-  · apply Matrix.linearIndependent_of_det_gram_ne_zero (𝕜 := ℝ)
-    have heq : Matrix.gram ℝ (V.traceCoords ∘ b) =
-        (algebraMap ℚ ℝ).mapMatrix (LinearMap.BilinForm.toMatrix b V.traceForm) := by
-      ext i j
-      simp only [Matrix.gram, Matrix.of_apply, Function.comp_apply, V.inner_traceCoords,
-        RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.BilinForm.toMatrix_apply,
-        V.traceForm_apply, eq_ratCast]
-    rw [heq, ← RingHom.map_det]
-    exact (map_ne_zero (algebraMap ℚ ℝ)).mpr
-      ((LinearMap.nondegenerate_iff_det_ne_zero b).mp V.nondegenerate_traceForm)
+  · rw [Fintype.linearIndependent_iff]
+    intro c hc
+    -- Pairing the relation with each signed coordinate vector applies the trace matrix to `c`.
+    let M := (algebraMap ℚ ℝ).mapMatrix (LinearMap.BilinForm.toMatrix b V.traceForm)
+    have hM : M *ᵥ c = 0 := funext fun i ↦ by
+      simpa only [M, Matrix.mulVec, dotProduct, RingHom.mapMatrix_apply, Matrix.map_apply,
+        LinearMap.BilinForm.toMatrix_apply, V.traceForm_apply, eq_ratCast, inner_sum,
+        inner_smul_right, Function.comp_apply, V.inner_signedTraceCoords_traceCoords, mul_comm,
+        inner_zero_right, Pi.zero_apply] using congrArg (⟪V.signedTraceCoords (b i), ·⟫) hc
+    have hdet : M.det ≠ 0 := by
+      rw [← RingHom.map_det]
+      exact (map_ne_zero (algebraMap ℚ ℝ)).mpr
+        ((LinearMap.nondegenerate_iff_det_ne_zero b).mp V.nondegenerate_traceForm)
+    exact congrFun (Matrix.eq_zero_of_mulVec_eq_zero hdet hM)
   · let S := Submodule.span ℝ (Set.range (V.traceCoords ∘ b))
     have htop : ⊤ ≤ (S.restrictScalars ℚ).comap V.traceCoords := by
       rw [← b.span_eq, Submodule.span_le]
@@ -353,13 +401,25 @@ noncomputable def traceCoordsBasis {κ : Type*} [Fintype κ] (b : Basis κ ℚ (
   simp only [traceCoordsBasis, Basis.mk_apply, Function.comp_apply]
 
 include V in
-/-- The real dimension of the Euclidean space of a definite frame is `[E : ℚ]` times the
-Hermitian rank. -/
+/-- The real dimension of the Euclidean space of a frame is `[E : ℚ]` times the Hermitian rank. -/
 theorem finrank_euclideanSpace_eq_finrank_mul_card :
     finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) = finrank ℚ E * Fintype.card ι := by
   rw [finrank_eq_card_basis (V.traceCoordsBasis (Module.finBasis ℚ (ι → E))), Fintype.card_fin,
     Module.finrank_pi_fintype]
   simp [mul_comm]
+
+include V in
+/-- The real dimension `[E : ℚ] · k` of the Euclidean space of a frame is at least two once it is
+positive, since a CM field has degree at least two. -/
+theorem two_le_finrank_euclideanSpace
+    (h : 0 < finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))) :
+    2 ≤ finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card] at h ⊢
+  have hd : 2 ≤ finrank ℚ E := by
+    have hp : 0 < finrank ℚ E := finrank_pos
+    rw [IsTotallyComplex.finrank E] at hp ⊢
+    omega
+  exact hd.trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_mul_pos_left h))
 
 /-- In trace coordinates a full rational lattice is the integer span of a real basis. -/
 theorem map_traceCoords_eq_span_basis {L : Submodule ℤ (ι → E)} [L.IsFullLattice ℚ]
@@ -390,6 +450,6 @@ instance isZLattice_map_traceCoords (L : Submodule ℤ (ι → E)) [L.IsFullLatt
     rw [V.map_traceCoords_eq_span_basis (Module.Free.chooseBasis ℤ L)]
     exact ZSpan.span_top _
 
-end Definite
+end Signed
 
 end TauCeti.FramedHermitianSpace

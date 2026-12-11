@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 
 /-!
 # Smooth bundle maps acting on the bundle Bessel-potential spaces

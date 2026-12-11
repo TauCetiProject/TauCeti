@@ -30,11 +30,14 @@ as a rank-one local system on the free loop space based at a free loop `γ`
 `TauCeti.RankOneLocalSystem.viterboOrientationTwist_def`). It is the twist
 `TauCeti.RankOneLocalSystem.freeLoopTwist` of the family of orientation characters of `M`
 (`TauCeti.RankOneLocalSystem.viterboOrientationTwist_eq_freeLoopTwist`), so the general laws of
-that twist apply: since `o_M` is its own inverse, it is `ev₀^* o_M` on the component of a loop
-preserving the local orientations and trivial on the component of a loop reversing them, a loop
-of free loops acts accordingly by the orientation character of the loop traced by the base points
-or trivially, it is its own inverse, and it is trivial over a ring in which `2 = 0`. It is trivial
-on an orientable manifold.
+that twist apply. Since `o_M` is its own inverse, it is `ev₀^* o_M` on the component of a loop
+preserving the local orientations
+(`TauCeti.RankOneLocalSystem.viterboOrientationTwist_eq_pullback_of_orientationSign_eq_one`) and
+trivial on the component of a loop reversing them
+(`TauCeti.RankOneLocalSystem.viterboOrientationTwist_eq_one_of_orientationSign_ne_one`), and a
+loop of free loops acts accordingly by the orientation character of the loop traced by the base
+points or trivially (`TauCeti.RankOneLocalSystem.viterboOrientationTwist_ρ_apply`). It is its own
+inverse, and it is trivial over a ring in which `2 = 0`. It is trivial on an orientable manifold.
 
 The factor `ev₀^*(o_M^{-w})` is needed. Rotating a free loop `γ` once around itself is a loop of
 free loops based at `γ` whose base points trace `γ`
@@ -54,12 +57,18 @@ identification `i_M^* η₀ ≃ o_M` of the twist along the constant loops.
 
 ## Main results
 
+* `TauCeti.RankOneLocalSystem.viterboOrientationTwist_eq_pullback_of_orientationSign_eq_one`,
+  `TauCeti.RankOneLocalSystem.viterboOrientationTwist_eq_one_of_orientationSign_ne_one`: it is
+  `ev₀^* o_M` on the component of a loop preserving the orientation and trivial on the component
+  of a loop reversing it.
 * `TauCeti.RankOneLocalSystem.viterboOrientationTwist_ρ_rotationLoop`: it is trivial along the
   rotation of every loop, while `ev₀^* o_M` is not trivial along the rotation of an
   orientation-reversing loop when `2 ≠ 0`
   (`TauCeti.RankOneLocalSystem.pullback_basepointMap_orientation_ρ_rotationLoop_ne_one`).
 * `TauCeti.RankOneLocalSystem.pullback_constMap_viterboOrientationTwist`: along the constant loops
   it is the orientation local system.
+* `TauCeti.RankOneLocalSystem.pullback_map_viterboOrientationTwist`: along the free loop map of
+  `f : P → M` it pulls back to the twist of the orientation characters of `M` pulled back along `f`.
 * `TauCeti.HomologicalOrientation.viterboOrientationTwist_eq_one`: it is trivial on an orientable
   manifold.
 
@@ -121,6 +130,37 @@ theorem mapRingHom_viterboOrientationTwist {R' : Type*} [CommRing R'] (φ : R �
     mapRingHom φ (viterboOrientationTwist R hd γ) = viterboOrientationTwist R' hd γ :=
   mapRingHom_freeLoopTwist φ γ
 
+/-! ### The two kinds of components -/
+
+/-- **On the component of a loop preserving the orientation, the orientation part of the Viterbo
+twist is `ev₀^* o_M`**: there `w = 0`. -/
+theorem viterboOrientationTwist_eq_pullback_of_orientationSign_eq_one {γ : MooreFreeLoopSpace M}
+    (h : orientationSign hd γ = 1) :
+    viterboOrientationTwist R hd γ =
+      pullback (basepointMap M) (basepointMap_apply γ) (orientation R hd γ.basepoint) := by
+  rw [viterboOrientationTwist_eq_freeLoopTwist,
+    freeLoopTwist_eq_pullback_of_apply_eq_one ((orientationSign_def hd γ).symm.trans h),
+    orientation_def]
+
+/-- **On the component of a loop reversing the orientation, the orientation part of the Viterbo
+twist is trivial**: there `w = -1`, and it is `ev₀^*(o_M^{-1} ⊗ o_M)`. -/
+theorem viterboOrientationTwist_eq_one_of_orientationSign_ne_one {γ : MooreFreeLoopSpace M}
+    (h : orientationSign hd γ ≠ 1) : viterboOrientationTwist R hd γ = 1 :=
+  freeLoopTwist_eq_one_of_apply_ne_one ((orientationSign_def hd γ).symm.trans_ne h)
+
+/-- **The action on the orientation part of the Viterbo twist**: a loop `Λ` of free loops based at
+`γ` acts by the orientation character of the loop `ev₀ ∘ Λ` traced by the base points when `γ`
+preserves the orientation, and trivially when `γ` reverses it. -/
+theorem viterboOrientationTwist_ρ_apply (γ : MooreFreeLoopSpace M)
+    (Λ : MooreLoopSpace (MooreFreeLoopSpace M) γ) :
+    (viterboOrientationTwist R hd γ).ρ Λ =
+      if orientationSign hd γ = 1 then
+        Units.map (Int.castRingHom R).toMonoidHom
+          (orientationCharacter hd γ.basepoint (MooreLoopSpace.fundamentalGroupHom γ.basepoint
+            (MooreLoopSpace.map (basepointMap M) (basepointMap_apply γ) Λ)))
+      else 1 := by
+  rw [viterboOrientationTwist_eq_freeLoopTwist, freeLoopTwist_ρ_apply, orientationSign_def]
+
 /-! ### The rotation of a loop -/
 
 /-- **Along the rotation of a loop `γ`, the pullback `ev₀^* o_M` of the orientation local system
@@ -157,6 +197,19 @@ theorem pullback_constMap_viterboOrientationTwist (x : M) :
     pullback (constMap M) (constMap_apply x) (viterboOrientationTwist R hd (const x)) =
       orientation R hd x := by
   rw [viterboOrientationTwist_eq_freeLoopTwist, pullback_constMap_freeLoopTwist, orientation_def]
+
+/-! ### Free loop maps -/
+
+/-- **The orientation part of the Viterbo twist is natural under free loop maps**: its pullback
+along the free loop map of `f : P → M` is the twist `ev₀^*(f^*o_M)^{-1} ⊗ ev₀^*(f^*o_M)^{-w}` of the
+orientation characters of `M` pulled back along `f`, with `w` the sign exponent of the pulled-back
+characters. -/
+theorem pullback_map_viterboOrientationTwist {P : Type*} [TopologicalSpace P] (f : C(P, M))
+    {γ : MooreFreeLoopSpace P} {δ : MooreFreeLoopSpace M} (hf : map f γ = δ) :
+    pullback (map f) hf (viterboOrientationTwist R hd δ) =
+      freeLoopTwist R (fun p ↦ (orientationCharacter hd (f p)).comp (FundamentalGroup.map f p))
+        γ :=
+  pullback_map_freeLoopTwist _ f hf
 
 end RankOneLocalSystem
 

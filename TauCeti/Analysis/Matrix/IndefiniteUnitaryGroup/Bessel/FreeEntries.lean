@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Matrix.SkewAdjoint
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 
 /-!
@@ -31,7 +32,7 @@ entries of `μ` below the diagonal and the real parts of its diagonal entries fr
 homeomorphism from `U⁰` onto `TauCeti.BesselFreeCoords ϱ κ`
 (`TauCeti.besselU0FreeEntriesHomeomorph`), and the measure `μ⁰ = TauCeti.besselU0Volume N`, the
 pull-back of Lebesgue measure along them, is carried back to Lebesgue measure by the free entries
-(`TauCeti.measurePreserving_besselFreeEntries_besselU0Volume`). For `N = 1`, `U⁰` is the unipotent
+(`TauCeti.measurePreserving_besselU0FreeEntriesHomeomorph`). For `N = 1`, `U⁰` is the unipotent
 group fixing the frame in the real group `G₁`, and `μ⁰` is the measure on it in which integrals
 over the Bessel subgroup of `G₁` are written in coordinates.
 
@@ -44,6 +45,8 @@ over the Bessel subgroup of `G₁` are written in coordinates.
 * `TauCeti.besselU0FreeEntriesHomeomorph`: the free entries as a homeomorphism from `U⁰` onto
   `TauCeti.BesselFreeCoords ϱ κ`.
 * `TauCeti.besselU0Volume N`: the measure `μ⁰` on `U⁰`.
+* `TauCeti.besselFreeCoordsMulCorrection x y`: the correction term of the product law of `U⁰` in
+  the free entries.
 
 ## Main results
 
@@ -51,8 +54,11 @@ over the Bessel subgroup of `G₁` are written in coordinates.
   `TauCeti.besselMuOfFreeCoords_besselFreeEntries`: the coordinates `(ω, μ)` of an element of `U⁰`
   are given by its free entries.
 * `TauCeti.injective_besselFreeEntries`: the free entries are injective on `U⁰`.
-* `TauCeti.measurePreserving_besselFreeEntries_besselU0Volume`: the free entries carry `μ⁰` to
-  Lebesgue measure.
+* `TauCeti.besselFreeEntries_mul`: the product law of `U⁰` in the free entries, with the correction
+  term `TauCeti.besselFreeCoordsMulCorrection`.
+* `TauCeti.measurePreserving_besselU0FreeEntriesHomeomorph`, `TauCeti.besselU0Volume_eq_map`: the
+  free entries carry `μ⁰` to Lebesgue measure.
+* `TauCeti.sigmaFinite_besselU0Volume`: `μ⁰` is σ-finite.
 
 ## References
 
@@ -119,6 +125,15 @@ theorem _root_.Continuous.matrix_besselEichler {X R : Type*} [TopologicalSpace X
     simp only [fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
       fromCols_apply_inl, fromCols_apply_inr, fromRows_apply_inl, fromRows_apply_inr,
       conjTranspose_apply] <;> fun_prop
+
+/-- The tuple `e* + e a + x c` depends continuously on `(a, c)`. -/
+@[fun_prop]
+theorem _root_.Continuous.matrix_besselDualCols {X R : Type*} [TopologicalSpace X] [Zero R] [One R]
+    [TopologicalSpace R] {a : X → Matrix (Fin ϱ) (Fin ϱ) R} {c : X → Matrix κ (Fin ϱ) R}
+    (ha : Continuous a) (hc : Continuous c) : Continuous fun x ↦ besselDualCols (a x) (c x) := by
+  refine continuous_matrix ?_
+  rintro (i | (i | ⟨⟩) | i) b <;>
+    simp only [besselDualCols_def, fromRows_apply_inl, fromRows_apply_inr] <;> fun_prop
 
 end Matrix
 
@@ -233,6 +248,30 @@ theorem besselMuOfFreeCoords_add_conjTranspose (c : BesselFreeCoords ϱ κ) :
   · simp [besselMuOfFreeCoords, Complex.ext_iff, Complex.conj_eq_iff_im.1 (hW a a)]
   · simp [besselMuOfFreeCoords, h, h.not_gt]
 
+/-- The coordinates `μ` split as the sum of those of the free coordinates `(0, q)`, which are
+skew-Hermitian, and those of `(x, 0)`, which depend only on `ω`. -/
+theorem besselMuOfFreeCoords_mk_eq_add (x : Fin ϱ → κ → ℂ)
+    (q : ({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ)) :
+    besselMuOfFreeCoords (x, q) =
+      besselMuOfFreeCoords ((0 : Fin ϱ → κ → ℂ), q) + besselMuOfFreeCoords (x, 0) := by
+  ext a b
+  simp only [besselMuOfFreeCoords_apply, Matrix.add_apply]
+  split_ifs <;> simp [besselOmegaOfFreeCoords, Matrix.mul_apply] <;> ring
+
+/-- The free coordinates `(0, q)` have `μ = -S` for the skew-Hermitian matrix
+`S = skewAdjointOfStrictUpper q₁ + diag(i q₂)`, with entries `q₁(a, b)` above the diagonal and
+`i q₂(a)` on it. -/
+theorem neg_besselMuOfFreeCoords_zero_mk
+    (q : ({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ)) :
+    -besselMuOfFreeCoords ((0 : Fin ϱ → κ → ℂ), q) =
+      skewAdjointOfStrictUpper q.1 + Matrix.diagonal fun a ↦ Complex.I * q.2 a := by
+  ext a b
+  rcases lt_trichotomy a b with h | rfl | h
+  · simp [besselMuOfFreeCoords_apply, h, h.ne]
+  · simp [besselMuOfFreeCoords_apply, besselOmegaOfFreeCoords, Matrix.mul_apply]
+  · simp [besselMuOfFreeCoords_apply, besselOmegaOfFreeCoords, Matrix.mul_apply, h, h.ne',
+      h.not_gt]
+
 /-- The free entries of the Eichler matrix attached to free coordinates `c` are `c`. -/
 @[simp]
 theorem besselFreeEntries_besselEichler_besselOmegaOfFreeCoords_besselMuOfFreeCoords [DecidableEq κ]
@@ -263,6 +302,51 @@ theorem besselFreeEntries_besselEichler_besselOmegaOfFreeCoords_besselMuOfFreeCo
       fromBlocks_apply₁₂, fromCols_apply_inl, conjTranspose_apply, RCLike.star_def,
       fromCols_apply_inr, Matrix.neg_apply, Complex.neg_im, star_neg]
     linear_combination -hab
+
+/-- The **correction term of the product law of `U⁰` in the free entries**: for the free entries
+`x = c₁(u)` and `y = c₁(v)` at the positions `(e_a, x_i)` and the matrix `P = x yᴴ`, with entries
+`P_{ab} = Σ_i x_{ai} conj(y_{bi})`, the entries `-P_{ab}` for `a < b` and the real numbers
+`-Im P_{aa}`. These are the free entries of `-ω(u)ᴴ ω(v)`. -/
+def besselFreeCoordsMulCorrection (x y : Fin ϱ → κ → ℂ) :
+    ({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ) :=
+  (fun p ↦ -(Matrix.of x * (Matrix.of y)ᴴ) p.val.1 p.val.2,
+    fun a ↦ -((Matrix.of x * (Matrix.of y)ᴴ) a a).im)
+
+/-- The defining equation of `TauCeti.besselFreeCoordsMulCorrection`. -/
+theorem besselFreeCoordsMulCorrection_def (x y : Fin ϱ → κ → ℂ) :
+    besselFreeCoordsMulCorrection x y =
+      (fun p ↦ -(Matrix.of x * (Matrix.of y)ᴴ) p.val.1 p.val.2,
+        fun a ↦ -((Matrix.of x * (Matrix.of y)ᴴ) a a).im) :=
+  (rfl)
+
+/-- The entry of the correction term at `(a, b)` with `a < b` is `-Σ_i x_{ai} conj(y_{bi})`. -/
+@[simp] theorem besselFreeCoordsMulCorrection_fst_apply (x y : Fin ϱ → κ → ℂ)
+    (p : {p : Fin ϱ × Fin ϱ // p.1 < p.2}) :
+    (besselFreeCoordsMulCorrection x y).1 p = -∑ i, x p.val.1 i * star (y p.val.2 i) := by
+  simp [besselFreeCoordsMulCorrection_def, Matrix.mul_apply]
+
+/-- The entry of the correction term at `a` is `-Im Σ_i x_{ai} conj(y_{ai})`. -/
+@[simp] theorem besselFreeCoordsMulCorrection_snd_apply (x y : Fin ϱ → κ → ℂ) (a : Fin ϱ) :
+    (besselFreeCoordsMulCorrection x y).2 a = -(∑ i, x a i * star (y a i)).im := by
+  simp [besselFreeCoordsMulCorrection_def, Matrix.mul_apply]
+
+/-- The correction term vanishes when its first argument does. -/
+@[simp] theorem besselFreeCoordsMulCorrection_zero_left (y : Fin ϱ → κ → ℂ) :
+    besselFreeCoordsMulCorrection 0 y = 0 := by
+  ext <;> simp
+
+/-- The correction term vanishes when its second argument does. -/
+@[simp] theorem besselFreeCoordsMulCorrection_zero_right (x : Fin ϱ → κ → ℂ) :
+    besselFreeCoordsMulCorrection x 0 = 0 := by
+  ext <;> simp
+
+/-- The correction term depends continuously on the free entries. -/
+@[fun_prop]
+theorem _root_.Continuous.besselFreeCoordsMulCorrection {X : Type*} [TopologicalSpace X]
+    {x y : X → Fin ϱ → κ → ℂ} (hx : Continuous x) (hy : Continuous y) :
+    Continuous fun t ↦ besselFreeCoordsMulCorrection (x t) (y t) := by
+  simp only [besselFreeCoordsMulCorrection_def, Matrix.mul_apply, conjTranspose_apply, of_apply]
+  fun_prop
 
 variable [DecidableEq κ]
 
@@ -383,6 +467,40 @@ theorem injective_besselFreeEntries {N : ℂ} (hN : N ≠ 0) :
   simpa only [← besselU0FreeEntriesHomeomorph_apply hN] using
     (besselU0FreeEntriesHomeomorph (κ := κ) hN).injective
 
+/-- **The product law of `U⁰` in the free entries**, for the split form of `diag(1_κ, -N)`:
+`c(uv) = c(u) + c(v) + (0, q(c₁(u), c₁(v)))`, with `q` the correction term
+`TauCeti.besselFreeCoordsMulCorrection`. It is the composition law
+`μ(uv) = μ(u) + μ(v) + ω(u)ᴴ ω(v)` of the coordinates `(ω, μ)`, read in the free entries. -/
+theorem besselFreeEntries_mul {N : ℂ} (u v : besselU0 ϱ (middleGram (κ := κ) N)) :
+    besselFreeEntries (((u * v : besselU0 ϱ (middleGram (κ := κ) N)) : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
+      besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) +
+        besselFreeEntries ((v : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) +
+        (0, besselFreeCoordsMulCorrection
+          (besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).1
+          (besselFreeEntries ((v : GL (BesselIndex ϱ κ) ℂ) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).1) := by
+  have hv := ((mem_besselU0 ϱ _).mp v.property).2
+  have hω := besselOmega_mul (besselU0_le_besselU ϱ _ u.property) hv
+  have hμ := besselMu_mul u.property hv
+  -- the free entries of `w ∈ U⁰` are `star (ω_{ia})`, `-μ_{ab}` and `-Im μ_{aa}`
+  have hc (w : besselU0 ϱ (middleGram (κ := κ) N)) :
+      besselFreeEntries ((w : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
+      (fun a i ↦ star (besselOmega ((w : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i a),
+        fun p ↦ -besselMu ((w : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) p.val.1 p.val.2,
+        fun a ↦ -(besselMu ((w : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) a a).im) := by
+    simp [besselFreeEntries_def, apply_inl_x_of_mem_besselU0 w.property, besselMu_apply]
+  rw [hc, hc u, hc v, Subgroup.coe_mul, hω, hμ]
+  refine Prod.ext (funext₂ fun a i ↦ ?_) (Prod.ext (funext fun p ↦ ?_) (funext fun a ↦ ?_)) <;>
+    simp [Matrix.mul_apply] <;> ring
+
 variable (ϱ κ) in
 /-- The measure `μ⁰` on `U⁰`: the pull-back of Lebesgue measure on `TauCeti.BesselFreeCoords ϱ κ`
 along the free entries. -/
@@ -398,19 +516,36 @@ theorem besselU0Volume_def (N : ℂ) [MeasurableSpace (besselU0 ϱ (middleGram (
         ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
   (rfl)
 
-/-- **The free entries carry `μ⁰` to Lebesgue measure**, for the split form of `diag(1_κ, -N)` with
-`N ≠ 0`. -/
-theorem measurePreserving_besselFreeEntries_besselU0Volume {N : ℂ} (hN : N ≠ 0)
+/-- **The free entries carry `μ⁰` to Lebesgue measure**, as the measurable equivalence
+`TauCeti.besselU0FreeEntriesHomeomorph`, for the split form of `diag(1_κ, -N)` with `N ≠ 0`. -/
+theorem measurePreserving_besselU0FreeEntriesHomeomorph {N : ℂ} (hN : N ≠ 0)
     [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))]
     [BorelSpace (besselU0 ϱ (middleGram (κ := κ) N))] :
-    MeasurePreserving (fun u : besselU0 ϱ (middleGram (κ := κ) N) ↦
-        besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ))
+    MeasurePreserving (besselU0FreeEntriesHomeomorph (ϱ := ϱ) (κ := κ) hN).toMeasurableEquiv
       (besselU0Volume ϱ κ N) volume := by
   have hf := funext (besselU0FreeEntriesHomeomorph_apply (ϱ := ϱ) (κ := κ) hN)
   have he := (besselU0FreeEntriesHomeomorph (ϱ := ϱ) (κ := κ) hN).measurableEmbedding
-  have hr := (besselU0FreeEntriesHomeomorph (ϱ := ϱ) (κ := κ) hN).range_coe
-  rw [hf] at he hr
-  exact ⟨he.measurable, by rw [besselU0Volume_def, he.map_comap, hr, Measure.restrict_univ]⟩
+  refine ⟨(besselU0FreeEntriesHomeomorph hN).toMeasurableEquiv.measurable, ?_⟩
+  rw [Homeomorph.toMeasurableEquiv_coe, besselU0Volume_def, ← hf, he.map_comap,
+    Homeomorph.range_coe, Measure.restrict_univ]
+
+variable (ϱ κ) in
+/-- **`μ⁰` is the image of Lebesgue measure under the inverse of the free entries**, for the split
+form of `diag(1_κ, -N)` with `N ≠ 0`. -/
+theorem besselU0Volume_eq_map {N : ℂ} (hN : N ≠ 0)
+    [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))]
+    [BorelSpace (besselU0 ϱ (middleGram (κ := κ) N))] :
+    besselU0Volume ϱ κ N = volume.map (besselU0FreeEntriesHomeomorph hN).symm := by
+  rw [← Homeomorph.toMeasurableEquiv_symm_coe,
+    ((measurePreserving_besselU0FreeEntriesHomeomorph hN).symm _).map_eq]
+
+/-- **`μ⁰` is σ-finite**, being the pull-back of Lebesgue measure along the continuous free
+entries. -/
+instance sigmaFinite_besselU0Volume {N : ℂ} [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))]
+    [OpensMeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))] :
+    SigmaFinite (besselU0Volume ϱ κ N) := by
+  rw [besselU0Volume_def]
+  exact SigmaFinite.comap _ (continuous_besselFreeEntries.comp (Units.continuous_val.comp
+    (continuous_subtypeVal.comp continuous_subtypeVal))).measurable.nullMeasurable
 
 end TauCeti

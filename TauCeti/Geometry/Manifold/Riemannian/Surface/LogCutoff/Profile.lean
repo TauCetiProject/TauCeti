@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -130,9 +131,6 @@ private theorem abs_le_of_log_div_eq_zero (hε : 0 < ε) (hΛ : log (δ / ε) = 
   rw [← div_le_one hε, ← abs_of_pos hε, ← abs_div]
   rcases Real.log_eq_zero.1 hΛ with h | h | h <;> simp [h]
 
-private theorem log_div_pos (hε : 0 < ε) (hεδ : 2 * ε ≤ δ) : 0 < log (δ / ε) :=
-  Real.log_pos ((one_lt_div hε).2 (by linarith))
-
 private theorem contDiff_logProfile : ContDiff ℝ ∞ (logProfile ε δ) := by
   have hτ : ContDiff ℝ ∞ smoothTransition := smoothTransition.contDiff
   have ha : ContDiff ℝ ∞ fun u : ℝ ↦ (u - log ε) / log 2 :=
@@ -168,7 +166,7 @@ private theorem logProfileDeriv_nonneg (hε : 0 < ε) (hεδ : 2 * ε ≤ δ) (u
   have h2 : 0 < log 2 := Real.log_pos one_lt_two
   have hlog : log 2 ≤ log (δ / ε) := Real.log_le_log two_pos ((le_div_iff₀ hε).2 hεδ)
   unfold logProfileDeriv
-  apply div_nonneg _ (log_div_pos hε hεδ).le
+  apply div_nonneg _ (log_div_pos hε (by linarith)).le
   have hge : 1 ≤ (u - log ε) / log 2 + (log δ - u) / log 2 := by
     rw [← add_div, le_div_iff₀ h2]
     rw [Real.log_div hδ.ne' hε.ne'] at hlog
@@ -353,7 +351,7 @@ theorem deriv_logCutoffProfile_nonneg (hε : 0 < ε) (hεδ : 2 * ε ≤ δ) (r 
     0 ≤ deriv (logCutoffProfile ε δ) r := by
   rcases le_or_gt r 0 with hr | hr
   · rw [deriv_logCutoffProfile_of_nonpos hr]
-  · rw [deriv_logCutoffProfile_eq (log_div_pos hε hεδ).ne' hr]
+  · rw [deriv_logCutoffProfile_eq (log_div_pos hε (by linarith)).ne' hr]
     exact div_nonneg (logProfileDeriv_nonneg hε hεδ _) hr.le
 
 /-- The logarithmic cutoff profile is nondecreasing. -/
@@ -486,7 +484,7 @@ theorem one_sub_logCutoffProfile_le (hε : 0 < ε) (hεδ : 2 * ε ≤ δ)
     (hr : 0 < r) (hrδ : r ≤ δ) :
     1 - logCutoffProfile ε δ r ≤ Real.log (2 * δ / r) / Real.log (δ / ε) := by
   have hδ : 0 < δ := by linarith
-  have hΛ : 0 < Real.log (δ / ε) := log_div_pos hε hεδ
+  have hΛ : 0 < Real.log (δ / ε) := log_div_pos hε (by linarith)
   by_cases hr2 : 2 * ε ≤ r
   · rw [logCutoffProfile_of_two_mul_le hε hr2, sub_sub_cancel]
     have hsub :

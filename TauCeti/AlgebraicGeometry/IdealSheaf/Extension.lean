@@ -9,25 +9,30 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
-import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
 /-!
-# Extending closed subschemes across open immersions
+# Schematic images of closed subschemes and restriction to opens
 
-The schematic closure of a closed subscheme across a quasi-compact open immersion
-(a retrocompact open) restricts back to the original closed subscheme, with its full scheme
-structure. In ideal-sheaf language, pushforward along a quasi-compact open immersion is a
-right inverse to pullback.
+This file collects facts about closed subschemes under schematic image and under restriction
+to an open subscheme, used to extend the centre of a blowup.
 
-Taking schematic closure also preserves avoidance of an open subset of the ambient scheme.
-These facts allow one to extend the centre of a blowup without introducing a centre on an
-open subset that must remain unchanged.
+A universally closed subscheme over the base stays closed after composition with a
+preimmersion into an ambient scheme separated over the base. Such a closed composite identifies
+the subscheme with its schematic image, whose support lies in the range of the ambient map, and
+preserves finiteness, flatness, and rank over the base.
 
-When the open image contains the entire support, restriction gives an isomorphic closed
-subscheme. A closed composite with the ambient morphism identifies a subscheme with its
-schematic image and preserves finiteness, flatness, and rank over the base. Restriction to an
-open containing the support also preserves the rank of a finite flat closed subscheme.
+When the image of an open immersion contains the entire support of a closed subscheme,
+restriction gives an isomorphic closed subscheme, extending it back recovers the original ideal
+sheaf, and restriction preserves finiteness and the rank of a finite flat closed subscheme.
+
+Taking schematic closure along any quasi-compact morphism preserves avoidance of an open subset
+of the ambient scheme (`Scheme.IdealSheafData.disjoint_support_map_iff`). Combined with the
+fact that the closure across a quasi-compact open immersion restricts back to the original
+closed subscheme (`Scheme.IdealSheafData.comap_map_of_flat_of_mono`, proved in
+`TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange` along any flat monomorphism
+whose composite with the subscheme inclusion is quasi-compact), this allows one to extend the
+centre of a blowup without introducing a centre on an open subset that must remain unchanged.
 
 ## References
 
@@ -44,14 +49,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X Y : Scheme.{u}}
-
-/-- The schematic closure of a closed subscheme across a quasi-compact open immersion
-(a retrocompact open) restricts to that same closed subscheme, including its nilpotents. -/
-@[simp]
-theorem comap_map_of_isOpenImmersion (I : X.IdealSheafData) (j : X ⟶ Y)
-    [IsOpenImmersion j] [QuasiCompact j] : (I.map j).comap j = I := by
-  have h : IsPullback (𝟙 X) (𝟙 X) j j := .of_vert_isIso_mono ⟨by simp⟩
-  simpa using I.comap_map_of_isPullback_of_flat j h
 
 section Image
 

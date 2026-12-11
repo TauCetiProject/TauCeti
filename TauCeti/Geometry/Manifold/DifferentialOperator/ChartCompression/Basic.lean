@@ -92,8 +92,13 @@ with no continuity assumed) and computes their principal symbols:
   cutoffs in preferred charts whose pullbacks sum to `1` everywhere, inside open sets of the chart
   targets whose chart preimages form a locally finite family, so that cutoffs equal to `1` near
   their supports can be chosen with locally finite supports too.
-* `TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source`: the same for
-  prescribed charts around every point.
+* `TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source`,
+  `TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source`: the same, and its
+  square counterpart, for prescribed charts around every point.
+* `TauCeti.exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source`: prescribed
+  charts around every point carry cutoffs `φᵢ` whose complex pullbacks add up to `1` and cutoffs
+  `ψᵢ` equal to `1` near their supports, with locally finite chart preimages, as patched
+  quantizations of pseudodifferential operators need.
 * `TauCeti.exists_sum_complexCutoffPullback_eq_one`: on a compact manifold, prescribed charts
   around every point carry finitely many cutoffs whose pullbacks add up to `1`.
 * `TauCeti.exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul`: on a compact manifold,
@@ -272,6 +277,15 @@ theorem cutoffPullback_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, �
     (e.cutoffPullback he θ g : M → ℝ) =ᶠ[𝓝 x] (g : E → ℝ) ∘ e := by
   filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hθ] with x' hx' hθx'
   rw [cutoffPullback_apply_of_mem he _ _ hx', Function.comp_apply, hθx', Pi.one_apply, one_mul]
+
+/-- Near a point `y` of the chart target such that the cutoff `θ` is `1` near `y`, the pullback
+`(θ g) ∘ e` read through the chart is `g`. -/
+theorem cutoffPullback_comp_symm_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {y : E}
+    (hy : y ∈ e.target) (hθ : (θ : E → ℝ) =ᶠ[𝓝 y] 1) (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    (e.cutoffPullback he θ g : M → ℝ) ∘ e.symm =ᶠ[𝓝 y] g := by
+  filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
+  rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz), e.right_inv hz,
+    hθz, Pi.one_apply, one_mul]
 
 omit [T2Space M] in
 /-- Near a point `y` such that the cutoff `θ` is `1` near `y`, the pushforward `θ · (h ∘ e⁻¹)` is
@@ -592,6 +606,20 @@ theorem complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subs
   simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_one_apply,
     ← Complex.ofReal_mul, cutoffPullback_one_mul_cutoffPullback_one_of_tsupport_subset he hχ]
 
+/-- A cutoff `χ` equal to `1` on the support of `ψ` is absorbed by `ψ`, both read on `M` through the
+chart: `ψ · (χ f) ∘ e = (ψ f) ∘ e`. -/
+theorem complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset
+    {ψ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : tsupport ψ ⊆ χ ⁻¹' {1})
+    (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexCutoffPullback he ψ 1 * e.complexCutoffPullback he χ f =
+      e.complexCutoffPullback he ψ f := by
+  ext p
+  by_cases hp : p ∈ e.source
+  · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hp,
+      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul, smul_smul]
+    rw [mul_comm, mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hχ (subset_tsupport _ h)]
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
+
 /-- The complex pullback `(ψ f) ∘ e` is supported in the image under the inverse of the chart of
 the common support of `ψ` and `f`, a compact subset of the chart target. -/
 theorem tsupport_complexCutoffPullback_subset_inter (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
@@ -612,6 +640,12 @@ theorem tsupport_complexCutoffPullback_subset (ψ : 𝓓(⟨e.target, e.open_tar
     (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) :
     tsupport (e.complexCutoffPullback he ψ f) ⊆ e.symm '' tsupport ψ :=
   (tsupport_complexCutoffPullback_subset_inter he ψ f).trans (image_mono inter_subset_left)
+
+/-- The complex pullback `(ψ f) ∘ e` has compact support. -/
+theorem hasCompactSupport_complexCutoffPullback (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) : HasCompactSupport (e.complexCutoffPullback he ψ f) :=
+  (e.isCompact_symm_image_tsupport ψ).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_complexCutoffPullback_subset he ψ f)
 
 /-- If a cutoff `χ` in a chart `e` is `1` near the support of a cutoff `ρ`, then on `M` the
 supports of `ρ` and of `1 - χ`, read through the chart, are disjoint. -/
@@ -686,6 +720,27 @@ theorem complexChartCompression_mulLeft_comp_of_eq_one {φ ψ θ : 𝓓(⟨e.tar
   have hyt : y ∈ e.target := φ.tsupport_subset (subset_tsupport _ hy)
   simp [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hyt), e.right_inv hyt,
     hθ y (subset_tsupport _ hy)]
+
+/-- Localizing an operator `D` by cutoffs `φ` and `ψ` read on `M`, as `u ↦ φ · D (ψ u)`, turns its
+chart compression by cutoffs `φ₀` and `ψ₀` equal to `1` on the supports of `φ` and `ψ` into its
+chart compression by `φ` and `ψ`. -/
+theorem complexChartCompression_mulLeft_comp_comp_mulLeft_of_eq_one
+    {φ ψ φ₀ ψ₀ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ₀ : ∀ y ∈ tsupport φ, φ₀ y = 1)
+    (hψ₀ : ∀ y ∈ tsupport ψ, ψ₀ y = 1)
+    (D : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexChartCompression he φ₀ ψ₀ (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ
+        D ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) =
+      e.complexChartCompression he φ ψ D := by
+  ext f y
+  simp only [complexChartCompression_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset he hψ₀,
+    ContMDiffMap.coe_mul, Pi.mul_apply]
+  by_cases hy : y ∈ e.target
+  · rw [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy), e.right_inv hy,
+      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul, smul_smul,
+      mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hφ₀ y (subset_tsupport _ h)]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ₀.tsupport_subset h), zero_smul, zero_smul]
 
 /-- The chart compression of the complexification of a real-linear operator `D` on the
 real-valued smooth functions on `M` is the complexification of the chart compression of `D`. -/
@@ -776,6 +831,19 @@ theorem complexCutoffPullback_congr {e' : OpenPartialHomeomorph M E}
         image_eq_zero_of_notMem_tsupport fun h ↦ hχ ⟨hxs, h⟩, zero_smul]
     · exact complexCutoffPullback_apply_of_notMem he'' _ _ hxs
   rw [hzero he ψ hx, hzero he' ψ' hx']
+
+/-- **Changing the chart of a real pullback.** If two charts have the same inverse on the support
+of the cutoff `ψ`, read as a test function on both chart targets, then pulling a real-valued
+function back through either chart gives the same function on `M`: the real part of
+`complexCutoffPullback_congr`. -/
+theorem cutoffPullback_congr {e' : OpenPartialHomeomorph M E}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : (ψ : E → ℝ) = ψ')
+    (h : EqOn e.symm e'.symm (tsupport ψ)) :
+    e.cutoffPullback he ψ = e'.cutoffPullback he' ψ' := by
+  ext f : 1
+  rw [← ContMDiffMap.ofReal_re f, ← complexCutoffPullback_re, ← complexCutoffPullback_re,
+    complexCutoffPullback_congr he he' hψ h]
 
 omit [T2Space M] in
 /-- **Changing the chart of a pushforward.** If two charts have the same inverse on the support of
@@ -957,6 +1025,18 @@ theorem finsum_complexCutoffPullback_one_apply {ι : Type*} {e : ι → OpenPart
   exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- Powers of complex pullbacks of chart cutoffs add up to the sum of the powers of the real
+pullbacks, read as a complex number. The sums are `finsum`s, so no finiteness of the family is
+needed. -/
+theorem finsum_complexCutoffPullback_one_pow_apply {ι : Type*}
+    {e : ι → OpenPartialHomeomorph M E} (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (k : ℕ) (x : M) :
+    ∑ᶠ i, (e i).complexCutoffPullback (he i) (ψ i) 1 x ^ k =
+      ((∑ᶠ i, (e i).cutoffPullback (he i) (ψ i) 1 x ^ k : ℝ) : ℂ) := by
+  simp only [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_pow]
+  exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- **Chart cutoffs adding up to one cover the manifold.** If the complex pullbacks of chart cutoffs
 `ψᵢ` add up to `1` at every point, then the chart sources cover `M`: at each point some `ψᵢ ∘ eᵢ` is
 nonzero, so the point lies in the source of `eᵢ`. -/
@@ -982,36 +1062,35 @@ theorem sum_complexCutoffPullback_one_eq_one {ι : Type*} [Fintype ι]
   ext x
   simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum, hψ x]
 
-/-- **Chart cutoffs whose squares sum to one.** A Hausdorff σ-compact manifold modelled on a
-finite-dimensional space has points `cᵢ` and cutoffs `χᵢ` with compact supports in the targets of
-the preferred charts at the `cᵢ`, such that the chart preimages `(chartAt cᵢ)⁻¹(supp χᵢ)` form a
-locally finite family and the squares of the functions `χᵢ ∘ chartAt cᵢ`, extended by `0` off the
-chart sources (`OpenPartialHomeomorph.cutoffPullback`), add up to `1` everywhere. Such cutoffs
-glue operators `Pᵢ` in the charts symmetrically, as `∑ᵢ χᵢ Pᵢ χᵢ`. -/
-theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one [SigmaCompactSpace M] :
-    ∃ (ι : Type u) (c : ι → M)
-      (χ : ∀ i, 𝓓(⟨(chartAt E (c i)).target, (chartAt E (c i)).open_target⟩, ℝ)),
-      (LocallyFinite fun i ↦ (chartAt E (c i)).symm '' tsupport (χ i)) ∧
-        ∀ y, ∑ᶠ i, (chartAt E (c i)).cutoffPullback (IsManifold.chart_mem_maximalAtlas (c i))
-          (χ i) 1 y ^ 2 = 1 := by
-  obtain ⟨ι, fs, -⟩ := SmoothBumpCovering.exists_isSubordinate 𝓘(ℝ, E)
-    (isClosed_univ : IsClosed (univ : Set M)) (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  -- Normalize the partition of unity of the bump covering to a square partition `gᵢ`. Each `gᵢ`
-  -- is supported in the compact support of the bump function at `cᵢ`, inside the chart source.
-  set g := fs.toSmoothPartitionOfUnity.sqrtNormalized
-  have hg (i : ι) : tsupport (g i) ⊆ tsupport (fs i) := by
-    rw [SmoothPartitionOfUnity.tsupport_sqrtNormalized]
-    exact closure_mono (fs.support_toSmoothPartitionOfUnity_subset i)
-  choose χ hχ using fun i ↦ (chartAt E (fs.c i)).exists_cutoffPullback_one_eq
-    (IsManifold.chart_mem_maximalAtlas (fs.c i))
-    ((fs i).hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport _) (hg i))
-    ((hg i).trans (fs i).tsupport_subset_chartAt_source)
-  refine ⟨ι, fs.c, χ, fs.locallyFinite.closure.subset fun i ↦ ?_, fun y ↦ ?_⟩
-  · rw [← OpenPartialHomeomorph.tsupport_cutoffPullback_one
-      (IsManifold.chart_mem_maximalAtlas (fs.c i)), hχ i]
-    exact hg i
-  · simp_rw [hχ]
-    exact fs.toSmoothPartitionOfUnity.sum_sq_sqrtNormalized_eq_one (mem_univ y)
+omit [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- Smooth functions `gᵢ` supported in the supports of the bump functions of a bump covering
+subordinate to the sources of prescribed charts `eₓ` are pullbacks of cutoffs `ρᵢ` in the charts at
+the centres `cᵢ`, inside open sets `Wᵢ` of the chart targets whose chart preimages form a locally
+finite family. -/
+private theorem exists_cutoffPullback_one_eq_of_smoothBumpCovering {ι : Type u}
+    (e : M → OpenPartialHomeomorph M E) (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (fs : SmoothBumpCovering ι 𝓘(ℝ, E) M univ) (hfs : fs.IsSubordinate fun x ↦ (e x).source)
+    (g : ι → C^∞⟮𝓘(ℝ, E), M; ℝ⟯) (hg : ∀ i, tsupport (g i) ⊆ Function.support (fs i)) :
+    ∃ (ρ : ∀ i, 𝓓(⟨(e (fs.c i)).target, (e (fs.c i)).open_target⟩, ℝ)) (W : ι → Set E),
+      (∀ i, IsOpen (W i) ∧ tsupport (ρ i) ⊆ W i ∧ W i ⊆ (e (fs.c i)).target) ∧
+        (LocallyFinite fun i ↦ (e (fs.c i)).symm '' W i) ∧
+        ∀ i, (e (fs.c i)).cutoffPullback (he (fs.c i)) (ρ i) 1 = g i := by
+  have hfsU (i : ι) : Function.support (fs i) ⊆ (e (fs.c i)).source :=
+    (subset_tsupport _).trans (hfs i)
+  choose ρ hρ using fun i ↦ (e (fs.c i)).exists_cutoffPullback_one_eq (he (fs.c i))
+    ((fs i).hasCompactSupport.mono' ((subset_tsupport _).trans ((hg i).trans (subset_tsupport _))))
+    ((hg i).trans (hfsU i))
+  refine ⟨ρ, fun i ↦ e (fs.c i) '' Function.support (fs i), fun i ↦ ⟨?_, ?_, ?_⟩,
+    fs.locallyFinite.subset fun i ↦
+      ((e (fs.c i)).symm_image_image_of_subset_source (hfsU i)).subset, hρ⟩
+  · exact (e (fs.c i)).isOpen_image_of_subset_source (fs i).isOpen_support (hfsU i)
+  · -- `tsupport ρᵢ` is the chart image of `tsupport gᵢ = e_{cᵢ}⁻¹(tsupport ρᵢ)`.
+    intro z hz
+    have hzt := (ρ i).tsupport_subset hz
+    refine ⟨(e (fs.c i)).symm z, hg i ?_, (e (fs.c i)).right_inv hzt⟩
+    rw [← hρ i, OpenPartialHomeomorph.tsupport_cutoffPullback_one]
+    exact mem_image_of_mem _ hz
+  · exact (image_mono (hfsU i)).trans (e (fs.c i)).image_source_eq_target.subset
 
 /-- **Chart cutoffs in prescribed charts summing to one, with locally finite envelopes.** Let `M`
 be a Hausdorff σ-compact manifold modelled on a finite-dimensional space, and let each point `x`
@@ -1040,24 +1119,83 @@ theorem exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source [SigmaCo
   obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ
     (fun i ↦ Function.support (fs i)) (fun i ↦ (fs i).isOpen_support)
     fun x _ ↦ mem_iUnion.2 ⟨_, fs.mem_support_ind x (mem_univ x)⟩
-  have hfsU (i : ι) : Function.support (fs i) ⊆ (e (fs.c i)).source :=
-    (subset_tsupport _).trans (hfs i)
-  choose ρ hρ using fun i ↦ (e (fs.c i)).exists_cutoffPullback_one_eq (he (fs.c i))
-    ((fs i).hasCompactSupport.mono' ((subset_tsupport _).trans
-      ((hf i).trans (subset_tsupport _)))) ((hf i).trans (hfsU i))
-  refine ⟨ι, fs.c, ρ, fun i ↦ e (fs.c i) '' Function.support (fs i), fun i ↦ ⟨?_, ?_, ?_⟩,
-    fs.locallyFinite.subset fun i ↦
-      ((e (fs.c i)).symm_image_image_of_subset_source (hfsU i)).subset, fun y ↦ ?_⟩
-  · exact (e (fs.c i)).isOpen_image_of_subset_source (fs i).isOpen_support (hfsU i)
-  · -- `tsupport ρᵢ` is the chart image of `tsupport fᵢ = e_{cᵢ}⁻¹(tsupport ρᵢ)`.
-    intro z hz
-    have hzt := (ρ i).tsupport_subset hz
-    refine ⟨(e (fs.c i)).symm z, hf i ?_, (e (fs.c i)).right_inv hzt⟩
-    rw [← hρ i, OpenPartialHomeomorph.tsupport_cutoffPullback_one]
-    exact mem_image_of_mem _ hz
-  · exact (image_mono (hfsU i)).trans (e (fs.c i)).image_source_eq_target.subset
-  · simp_rw [hρ]
-    exact f.sum_eq_one (mem_univ y)
+  obtain ⟨ρ, W, hW, hWf, hρ⟩ :=
+    exists_cutoffPullback_one_eq_of_smoothBumpCovering e he fs hfs (fun i ↦ f i) hf
+  refine ⟨ι, fs.c, ρ, W, hW, hWf, fun y ↦ ?_⟩
+  simp_rw [hρ]
+  exact f.sum_eq_one (mem_univ y)
+
+/-- **Chart cutoffs in prescribed charts whose squares sum to one, with locally finite
+envelopes.** Let `M` be a Hausdorff σ-compact manifold modelled on a finite-dimensional space, and
+let each point `x` lie in the source of a chart `eₓ` of the maximal atlas. There are points `cᵢ`
+and cutoffs `ρᵢ` with compact supports in the targets of the charts `e_{cᵢ}`, such that the squares
+of the functions `ρᵢ ∘ e_{cᵢ}`, extended by `0` off the chart sources
+(`OpenPartialHomeomorph.cutoffPullback`), add up to `1` everywhere, together with open sets `Wᵢ` of
+the chart targets containing the supports of the `ρᵢ` whose chart preimages `e_{cᵢ}⁻¹(Wᵢ)` form a
+locally finite family. This is the square counterpart of
+`TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source`, and the counterpart of
+`TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one` for prescribed charts. -/
+theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source [SigmaCompactSpace M]
+    (e : M → OpenPartialHomeomorph M E) (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (hmem : ∀ x, x ∈ (e x).source) :
+    ∃ (ι : Type u) (c : ι → M) (ρ : ∀ i, 𝓓(⟨(e (c i)).target, (e (c i)).open_target⟩, ℝ))
+      (W : ι → Set E),
+      (∀ i, IsOpen (W i) ∧ tsupport (ρ i) ⊆ W i ∧ W i ⊆ (e (c i)).target) ∧
+        (LocallyFinite fun i ↦ (e (c i)).symm '' W i) ∧
+        ∀ y, ∑ᶠ i, (e (c i)).cutoffPullback (he (c i)) (ρ i) 1 y ^ 2 = 1 := by
+  obtain ⟨ι, fs, hfs⟩ := SmoothBumpCovering.exists_isSubordinate 𝓘(ℝ, E)
+    (isClosed_univ : IsClosed (univ : Set M)) (U := fun x ↦ (e x).source)
+    fun x _ ↦ (e x).open_source.mem_nhds (hmem x)
+  -- Normalize a partition of unity `fᵢ` subordinate to the open supports of the bump functions
+  -- `fsᵢ` to a square partition `gᵢ`, with the same supports.
+  obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ
+    (fun i ↦ Function.support (fs i)) (fun i ↦ (fs i).isOpen_support)
+    fun x _ ↦ mem_iUnion.2 ⟨_, fs.mem_support_ind x (mem_univ x)⟩
+  obtain ⟨ρ, W, hW, hWf, hρ⟩ := exists_cutoffPullback_one_eq_of_smoothBumpCovering e he fs hfs
+    f.sqrtNormalized fun i ↦ (f.tsupport_sqrtNormalized i).trans_subset (hf i)
+  refine ⟨ι, fs.c, ρ, W, hW, hWf, fun y ↦ ?_⟩
+  simp_rw [hρ]
+  exact f.sum_sq_sqrtNormalized_eq_one (mem_univ y)
+
+/-- **Chart cutoffs whose squares sum to one.** A Hausdorff σ-compact manifold modelled on a
+finite-dimensional space has points `cᵢ` and cutoffs `χᵢ` with compact supports in the targets of
+the preferred charts at the `cᵢ`, such that the chart preimages `(chartAt cᵢ)⁻¹(supp χᵢ)` form a
+locally finite family and the squares of the functions `χᵢ ∘ chartAt cᵢ`, extended by `0` off the
+chart sources (`OpenPartialHomeomorph.cutoffPullback`), add up to `1` everywhere. Such cutoffs
+glue operators `Pᵢ` in the charts symmetrically, as `∑ᵢ χᵢ Pᵢ χᵢ`. -/
+theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one [SigmaCompactSpace M] :
+    ∃ (ι : Type u) (c : ι → M)
+      (χ : ∀ i, 𝓓(⟨(chartAt E (c i)).target, (chartAt E (c i)).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (chartAt E (c i)).symm '' tsupport (χ i)) ∧
+        ∀ y, ∑ᶠ i, (chartAt E (c i)).cutoffPullback (IsManifold.chart_mem_maximalAtlas (c i))
+          (χ i) 1 y ^ 2 = 1 := by
+  obtain ⟨ι, c, χ, W, hW, hWf, h⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source (M := M) (chartAt E)
+      IsManifold.chart_mem_maximalAtlas (mem_chart_source E)
+  exact ⟨ι, c, χ, hWf.subset fun i ↦ image_mono (hW i).2.1, h⟩
+
+/-- **Cutoffs for patched quantizations in prescribed charts.** Let `M` be σ-compact, with every
+point `x` in the source of a chart `eₓ` of the maximal atlas. There are points `cᵢ` and cutoffs
+`φᵢ`, `ψᵢ` in the targets of the charts `e_{cᵢ}` such that the pullbacks of the `φᵢ` add up to `1`,
+each `ψᵢ` is equal to `1` near the support of `φᵢ`, and the chart preimages of their supports form a
+locally finite family. -/
+theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source
+    [SigmaCompactSpace M] (e : M → OpenPartialHomeomorph M E)
+    (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) (hx : ∀ x, x ∈ (e x).source) :
+    ∃ (κ : Type u) (c : κ → M) (φ ψ : ∀ i, 𝓓(⟨(e (c i)).target, (e (c i)).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) ∧
+        (∀ x, ∑ᶠ i, (e (c i)).complexCutoffPullback (he (c i)) (φ i) 1 x = 1) ∧
+        ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1 := by
+  -- A partition of unity `φᵢ` in the charts, inside open sets `Wᵢ` with locally finite preimages.
+  obtain ⟨κ, c, φ, W, hW, hWf, hφ⟩ :=
+    exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
+  -- Cutoffs `ψᵢ` equal to `1` near the supports of the `φᵢ`, supported in the `Wᵢ`.
+  choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (φ i).hasCompactSupport.isCompact
+    (hW i).1 (hW i).2.1 (hW i).2.2
+  refine ⟨κ, c, φ, ψ, hWf.subset fun i ↦ image_mono (union_subset (hW i).2.1 (hψW i)),
+    fun x ↦ ?_, hψ⟩
+  rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hφ x, Complex.ofReal_one]
 
 /-- **Chart cutoffs summing to one, with locally finite envelopes.** A Hausdorff σ-compact manifold
 modelled on a finite-dimensional space has points `cᵢ` and cutoffs `ρᵢ` with compact supports in

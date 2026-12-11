@@ -32,7 +32,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
 * `TauCeti.PDE.UniformlyEllipticOn`: uniform lower and upper ellipticity bounds on a set.
 * `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
   a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
-  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`; `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, monotone in the constants
+  (`TauCeti.PDE.ellipticCLMSet_mono`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
@@ -48,6 +49,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   boundedness of the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.isBounded_image_matrixBilinearForm`: these bilinear forms
   are bounded uniformly over the domain.
+* `TauCeti.PDE.UniformlyEllipticOn.le_sum_sum_inner_mul_inner_smul`: the coefficient
+  `⟪e, a e⟫` of a purely directional second derivative `∂_e ∂_e u` is at least `λ ‖e‖²`.
 * `TauCeti.PDE.UniformlyEllipticOn.pow_card_le_det`: a symmetric uniformly elliptic coefficient
   matrix has determinant at least `λⁿ`.
 * `TauCeti.PDE.norm_inv_matrixBilinearForm_self_le`: the reciprocal of `a(x)(w, w)` is bounded
@@ -127,6 +130,17 @@ theorem mem_ellipticCLMSet_iff {lam Lam : ℝ} {M : EuclideanSpace ℝ n →L[�
     M ∈ ellipticCLMSet lam Lam ↔
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, M ξ⟫_ℝ) ∧ ∀ η ξ, |⟪η, M ξ⟫_ℝ| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+omit [DecidableEq n] in
+/-- Weakening the ellipticity constant `λ` or the bound `Λ` enlarges `ellipticCLMSet λ Λ`. -/
+@[gcongr]
+theorem ellipticCLMSet_mono {lam lam' Lam Lam' : ℝ} (hlam : lam' ≤ lam) (hLam : Lam ≤ Lam') :
+    ellipticCLMSet (n := n) lam Lam ⊆ ellipticCLMSet lam' Lam' :=
+  fun M hM => by
+    obtain ⟨h₁, h₂⟩ := mem_ellipticCLMSet_iff.1 hM
+    exact mem_ellipticCLMSet_iff.2
+      ⟨fun ξ => (mul_le_mul_of_nonneg_right hlam (sq_nonneg ‖ξ‖)).trans (h₁ ξ),
+        fun η ξ => (h₂ η ξ).trans (by gcongr)⟩
 
 omit [DecidableEq n] in
 /-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/
@@ -342,6 +356,22 @@ lemma abs_apply_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω
     |a x i j| ≤ Lam := by
   simpa [dotProduct, Matrix.mulVec, Pi.single_apply] using
     h.upper_bound hx (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+
+open scoped InnerProductSpace in
+/-- **The coefficient of a purely directional second derivative.** For every vector `e`, the
+coefficient `∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of `∂_e ∂_e u` in `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu` is at least `λ ‖e‖²` on
+`Ω`. -/
+lemma le_sum_sum_inner_mul_inner_smul (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
+    (e : EuclideanSpace ℝ n) :
+    lam * ‖e‖ ^ 2 ≤ ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun n ℝ i⟫_ℝ *
+      ⟪e, EuclideanSpace.basisFun n ℝ j⟫_ℝ) • a x i j := by
+  have hrho : ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun n ℝ i⟫_ℝ *
+      ⟪e, EuclideanSpace.basisFun n ℝ j⟫_ℝ) • a x i j = matrixBilinearForm (a x) e e := by
+    rw [matrixBilinearForm_apply_eq_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [EuclideanSpace.inner_basisFun_real, EuclideanSpace.inner_basisFun_real, smul_eq_mul]
+  rw [hrho, matrixBilinearForm_self]
+  exact h.lower_bound hx e
 
 /-- A symmetric uniformly elliptic coefficient matrix is positive definite. -/
 lemma posDef (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω) (hsymm : (a x).IsSymm) :

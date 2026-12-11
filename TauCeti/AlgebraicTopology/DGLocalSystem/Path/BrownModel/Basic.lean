@@ -35,7 +35,9 @@ different universes. When the generators share a universe (after relabelling bot
 `Equiv.ulift.symm` into the larger of the two universes with
 `TauCeti.RowFiniteHomologous.reindex` if needed), their twisted complexes with
 coefficients in every DG right module are therefore homotopy equivalent. The homology is
-compatible with the comparisons with `C_*(P_b B; R)`, up to a specified homotopy. A Brown model
+compatible with the comparisons with `C_*(P_b B; R)`, up to a specified homotopy, and conversely
+every continuation cocycle compatible with the comparisons up to homotopy is part of a homology
+(`TauCeti.BrownModel.exists_rowFiniteHomologous_ν_eq_of_homotopy`). A Brown model
 can be moved to any other phantom parameter `H` of the chains on the path space
 (`TauCeti.BrownModel.changePhantom`), so the models built with two phantom parameters are
 homologous too. Every Brown model computes the
@@ -62,8 +64,11 @@ model gives `∂ e_x = ∑_y ε(m_{x,y}) e_y`
 
 * `TauCeti.BrownModel.linearCombination_differential`: the comparison of a Brown model commutes with
   the differentials.
+* `TauCeti.BrownModel.cocycle_m_eq_zero_of_le`: the cocycle of a Brown model is one-sided.
 * `TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`: two Brown models are homologous,
   compatibly with their comparisons.
+* `TauCeti.BrownModel.exists_rowFiniteHomologous_ν_eq_of_homotopy`: a continuation cocycle
+  compatible with the comparisons of two Brown models is part of a homology.
 * `TauCeti.BrownModel.cubicalChainModuleDifferential_baseChain`: `∂ e_x = ∑_y ε(m_{x,y}) e_y` for
   the base chains `e_x`.
 
@@ -141,6 +146,14 @@ theorem linearCombination_differential (M : BrownModel B b H R P ind)
   linearCombination_rowFiniteTwistedDifferential (pathFromChain_isDGLeftModule B b H R)
     M.cocycle.m M.linearCombination_comparison_m f
 
+/-- **The cocycle of a Brown model is one-sided**: its entry `m x y` vanishes when
+`ind x ≤ ind y`, since it has cohomological degree `ind y - ind x + 1 > 0` and the loop chains
+have no elements of positive degree. -/
+theorem cocycle_m_eq_zero_of_le (M : BrownModel B b H R P ind) {x y : P} (h : ind x ≤ ind y) :
+    M.cocycle.m x y = 0 :=
+  TwistingCocycle.one_sided_of_nonpos _ M.cocycle.mem_graded
+    (fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) x y h
+
 variable (H) in
 /-- **Changing the phantom parameter of a Brown model.** The same cocycle, with the comparison
 composed with the change of phantom monoid `TauCeti.cubicalChainModuleLeftPhantomEquiv` of the
@@ -208,6 +221,29 @@ theorem exists_rowFiniteHomologous_homotopy {Q : Type uQ} {indQ : Q → ℤ}
     M.linearCombination_comparison_m M'.linearCombination_comparison_m
     M.exists_differential_eq_and_linearCombination_add_eq
     M'.exists_differential_eq_and_linearCombination_add_eq
+
+/-- **A continuation cocycle compatible with the comparisons of two Brown models is a homotopy
+equivalence.** For Brown models `M` and `M'` at `b` and a continuation cocycle `ν` from the cocycle
+of `M` to that of `M'` such that a homotopy `k`, of degree `-1` and given on the generators, joins
+the comparison of `M` to the comparison of `M'` composed with `ν`, the cocycles are homologous
+through `ν`: there is a continuation cocycle back with both composites homotopic to the
+identities. So when the generators share a universe, the coefficient maps of `ν` are homotopy
+equivalences of twisted complexes with coefficients in every DG right module
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`). -/
+theorem exists_rowFiniteHomologous_ν_eq_of_homotopy {Q : Type uQ} {indQ : Q → ℤ}
+    (M : BrownModel B b H R P ind) (M' : BrownModel B b H R Q indQ)
+    (ν : RowFiniteContinuationCocycle M.cocycle M'.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom B b) H R}
+    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R (-ind x - 1))
+    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B b) H R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R) k (M.cocycle.m x) =
+      M.comparison x - linearCombination (loopChainAlgebra B b R) M'.comparison (ν.ν x)) :
+    ∃ E : RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle M'.cocycle, E.ν = ν :=
+  ν.exists_rowFiniteHomologous_ν_eq_of_homotopy M.wellFounded M'.wellFounded
+    (pathFromChain_isDGLeftModule B b H R) M.comparison_mem M'.comparison_mem
+    M'.linearCombination_comparison_m M.exists_differential_eq_and_linearCombination_add_eq
+    M'.exists_differential_eq_and_linearCombination_add_eq hk_mem hk
 
 /-- The **base chain** of a generator `x` of a Brown model: the push-forward to `B`, along the end
 point map `P_b B → B`, of the image of `x` in the chains on the based path space. -/

@@ -10,9 +10,11 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Dilation scaling of the lower Lebesgue integral
@@ -38,7 +40,8 @@ against `k_ε` into the average of `z ↦ g (ε • z)` against `k`. When `g` is
 at `0`, these averages converge to `(∫ k) • g 0` as `ε → 0⁺` by dominated convergence, with no sign,
 normalization or support condition on the real or complex kernel `k`. Applied to the translates of
 an `Lᵖ` function, this gives the approximate-identity property of dilated kernels in
-`TauCeti.MeasureTheory.Function.Lp.Convolution`. For an essentially bounded kernel supported in
+`TauCeti.MeasureTheory.Function.Lp.Convolution.Basic`. For an essentially bounded kernel
+supported in
 `ball 0 R`, continuity of `g` can be replaced by a Lebesgue point condition at `0` with a
 prescribed value `v`: the averages differ from `(∫ k) • v` by at most `K μ(ball 0 R)` times the
 mean oscillation `⨍_{ball 0 (ε R)} ‖g - v‖`. This gives the convergence of approximate identities
@@ -46,7 +49,8 @@ at Lebesgue points in `TauCeti.Analysis.Convolution.LebesguePoint`.
 
 On the plane `ℝ × ℝ`, the Bochner case `MeasureTheory.Measure.setIntegral_comp_smul` of a set
 integral is restated with its Jacobian computed: substituting `z = c • z'` contributes the factor
-`c * c`.
+`c * c`. On the complex plane, the Bochner case `MeasureTheory.Measure.integral_comp_smul` is
+restated likewise: pulling back by the real dilation `z ↦ t • z` divides the integral by `t²`.
 
 ## Main declarations
 
@@ -56,8 +60,16 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
   `|r ^ n|`.
 * `MeasureTheory.Measure.lintegral_comp_homothety`: the same law for the homothety of ratio `r`
   about any centre.
-* `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the same law for the affine map
-  `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
+* `MeasureTheory.Measure.integral_pow_finrank_smul_comp_add_smul_sub`: for `t > 0`, the
+  substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
+* `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
+  affine map `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
+  set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
+  `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
+* `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
+  scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
@@ -81,6 +93,8 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
   averages of `g` against `k_ε` converge to `(∫ k) • v` as `ε → 0⁺`.
 * `MeasureTheory.Measure.setIntegral_prod_eq_mul_smul_setIntegral_comp_smul`:
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
+* `MeasureTheory.Measure.integral_comp_real_smul_complex`:
+  `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
 -/
 
 public section
@@ -116,6 +130,30 @@ theorem lintegral_comp_homothety (g : E → ℝ≥0∞) (x : E) {r : ℝ} (hr : 
   rw [lintegral_sub_right_eq_self (fun z => g (r • z + x)) x,
     lintegral_comp_smul μ (fun z => g (z + x)) hr, lintegral_add_right_eq_self]
 
+/-- **Homothety scaling of the Bochner integral.** Precomposing with the homothety of ratio `r`
+about any centre `x` rescales a Bochner integral against an additive Haar measure by
+`|(r ^ n)⁻¹|`, where `n` is the dimension of the ambient space. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable and `r` may be `0`. -/
+theorem integral_comp_homothety {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (x : E) (r : ℝ) :
+    ∫ y, g (AffineMap.homothety x r y) ∂μ = |(r ^ finrank ℝ E)⁻¹| • ∫ y, g y ∂μ := by
+  simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
+  rw [integral_sub_right_eq_self (fun z => g (r • z + x)) x,
+    integral_comp_smul μ (fun z => g (z + x)) r, integral_add_right_eq_self]
+
+/-- **Change of variables along segments from a centre.** For `t > 0`, the substitution
+`w = x + t • (y - x)`, of Jacobian `t ^ n` where `n` is the dimension of the ambient space,
+preserves the Bochner integral against an additive Haar measure:
+`∫ y, t ^ n • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ`. -/
+theorem integral_pow_finrank_smul_comp_add_smul_sub {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (g : E → F) (x : E) {t : ℝ} (ht : 0 < t) :
+    ∫ y, t ^ finrank ℝ E • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ := by
+  have h y : x + t • (y - x) = AffineMap.homothety x t y := by
+    rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  simp_rw [h]
+  rw [integral_smul, integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
+    mul_inv_cancel₀ (by positivity), one_smul]
+
 /-- **Affine scaling of a set lower Lebesgue integral.** Precomposing with `y ↦ c + r • y`,
 `r ≠ 0`, and integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over
 `s`, where `n` is the dimension of the ambient space. Neither `g` nor `s` need be measurable. -/
@@ -132,6 +170,40 @@ theorem setLIntegral_comp_add_smul (g : E → ℝ≥0∞) (c : E) {r : ℝ} (hr 
             map_add_left_eq_self]
   rw [← he.lintegral_map, ← he.restrict_map, hmap, Measure.restrict_smul, lintegral_smul_measure,
     smul_eq_mul]
+
+/-- **Affine scaling of a set lower Lebesgue integral, subtraction form.** Precomposing with
+`y ↦ x - r • y`, `r ≠ 0`, and integrating over a set `s` gives `|(r ^ n)⁻¹|` times the integral
+over `{z | r⁻¹ • (x - z) ∈ s}`, where `n` is the dimension of the ambient space. Neither `g` nor
+`s` need be measurable. -/
+theorem setLIntegral_comp_sub_smul (g : E → ℝ≥0∞) (x : E) {r : ℝ} (hr : r ≠ 0) (s : Set E) :
+    ∫⁻ y in s, g (x - r • y) ∂μ = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| *
+      ∫⁻ z in (fun z ↦ r⁻¹ • (x - z)) ⁻¹' s, g z ∂μ := by
+  have hpre : (fun y ↦ x + (-r) • y) ⁻¹' ((fun z ↦ r⁻¹ • (x - z)) ⁻¹' s) = s := by
+    ext y
+    simp only [Set.mem_preimage, sub_add_cancel_left, neg_smul, neg_neg, inv_smul_smul₀ hr]
+  have h := setLIntegral_comp_add_smul μ g x (neg_ne_zero.2 hr) ((fun z ↦ r⁻¹ • (x - z)) ⁻¹' s)
+  rw [hpre] at h
+  simpa only [neg_smul, ← sub_eq_add_neg, abs_inv, abs_pow, abs_neg] using h
+
+/-- **Affine scaling of a measure, subtraction form.** For `r ≠ 0`, the measure of a set `s` is
+`|(r ^ n)⁻¹|` times the measure of `{z | r⁻¹ • (x - z) ∈ s}`, where `n` is the dimension of the
+ambient space. The set `s` need not be measurable. -/
+theorem measure_eq_ofReal_mul_measure_preimage_sub_smul (x : E) {r : ℝ} (hr : r ≠ 0) (s : Set E) :
+    μ s = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| * μ ((fun z ↦ r⁻¹ • (x - z)) ⁻¹' s) := by
+  simpa only [setLIntegral_one] using setLIntegral_comp_sub_smul μ (fun _ ↦ 1) x hr s
+
+open Metric in
+/-- Over a ball `B(0, R)`, the integral of `y ↦ g (x - r • y)` is `μ (B(0, R))` times the average
+of `g` over the ball `B(x, r R)`, for every `r > 0`. -/
+theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ) {r : ℝ} (hr : 0 < r) :
+    ∫⁻ y in ball 0 R, g (x - r • y) ∂μ = μ (ball 0 R) * ⨍⁻ z in ball x (r * R), g z ∂μ := by
+  have hpre : (fun z ↦ r⁻¹ • (x - z)) ⁻¹' ball (0 : E) R = ball x (r * R) := by
+    ext z
+    simp only [Set.mem_preimage, mem_ball, dist_zero_right, norm_smul, norm_inv,
+      Real.norm_of_nonneg hr.le, ← dist_eq_norm, dist_comm x, inv_mul_lt_iff₀ hr]
+  rw [setLIntegral_comp_sub_smul μ g x hr.ne',
+    measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hr.ne', hpre, mul_assoc,
+    measure_mul_setLAverage _ measure_ball_lt_top.ne]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/
@@ -167,6 +239,16 @@ theorem setIntegral_prod_eq_mul_smul_setIntegral_comp_smul {F : Type*} [NormedAd
   rw [setIntegral_comp_smul (μ.prod ν) f _ hc, smul_inv_smul₀ hc, smul_smul]
   -- `finrank ℝ (ℝ × ℝ) = 2`, so the factor is `(c * c) * |(c ^ 2)⁻¹| = 1`.
   simp [finrank_prod, hc, ← sq]
+
+/-- **The change of area of a real dilation of the complex plane.** For an additive Haar measure
+on `ℂ`, pulling a function back by `z ↦ t • z` divides its integral by `t²`. This is
+`MeasureTheory.Measure.integral_comp_smul` with `finrank ℝ ℂ = 2`; it holds for every `t`: at
+`t = 0` both sides vanish, with the convention `0⁻¹ = 0`. -/
+theorem integral_comp_real_smul_complex (μ : Measure ℂ) [μ.IsAddHaarMeasure] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (g : ℂ → F) (t : ℝ) :
+    ∫ z, g (t • z) ∂μ = (t ^ 2)⁻¹ • ∫ z, g z ∂μ := by
+  rw [integral_comp_smul, Complex.finrank_real_complex,
+    abs_of_nonneg (inv_nonneg.2 (sq_nonneg t))]
 
 end MeasureTheory.Measure
 

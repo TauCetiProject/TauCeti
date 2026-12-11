@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.Order.Antidiag.Pi
@@ -322,6 +322,37 @@ theorem isElliptic_ofDifferentialSymbol_iff :
   rw [isElliptic_iff]
   refine forall_congr' fun x ↦ forall_congr' fun ξ ↦ forall_congr' fun hξ ↦ ?_
   rw [coefficient_principal_ofDifferentialSymbol m s v b hb hk hξ]
+
+variable {m s v b} in
+/-- Two differential operators of order at most `m` whose symbols agree at the position `x` have
+the same summands of order `m` there: away from `ξ = 0`, these are their principal symbols. -/
+theorem _root_.TauCeti.differentialSymbol_filter_eq_of_forall_eq
+    (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ m) {κ : Type*} {k' : κ → ℕ}
+    {s' : Finset κ} {v' : ∀ i, Fin (k' i) → CoordinateSpace n}
+    {b' : κ → CoordinateSpace n → V →L[ℂ] W} (hb' : ∀ i ∈ s', ContDiff ℝ ∞ (b' i))
+    (hk' : ∀ i ∈ s', k' i ≤ m) {x : CoordinateSpace n}
+    (h : ∀ η, differentialSymbol s v b (x, η) = differentialSymbol s' v' b' (x, η))
+    {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    differentialSymbol {i ∈ s | k i = m} v b (x, ξ) =
+      differentialSymbol {i ∈ s' | k' i = m} v' b' (x, ξ) := by
+  rw [← coefficient_principal_ofDifferentialSymbol m s v b hb hk hξ,
+    ← coefficient_principal_ofDifferentialSymbol m s' v' b' hb' hk' hξ]
+  exact coefficient_principal_eq_of_forall_coefficient_eq_add (t := (0 : Symbol n V W (m - 1)))
+    (by linarith) (fun η ↦ by simp [h η]) ξ
+
+variable {m} in
+/-- A differential operator of order `m` whose summands of order `m` act at each nonzero frequency
+by a nonzero scalar `q (x, ξ)` is elliptic. -/
+theorem isElliptic_ofDifferentialSymbol_of_eq_smul_id {s : Finset ι}
+    {v : ∀ i, Fin (k i) → CoordinateSpace n} {b : ι → CoordinateSpace n → V →L[ℂ] V}
+    (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ m)
+    {q : CoordinateSpace n × CoordinateSpace n → ℂ}
+    (hq : ∀ x ξ, differentialSymbol {i ∈ s | k i = m} v b (x, ξ) =
+      q (x, ξ) • ContinuousLinearMap.id ℂ V) (hq0 : ∀ x ξ, ξ ≠ 0 → q (x, ξ) ≠ 0) :
+    (ofDifferentialSymbol m s v b hb hk).IsElliptic :=
+  (isElliptic_ofDifferentialSymbol_iff _ _ _ _ _ _).2 fun x ξ hξ ↦ by
+    rw [hq x ξ, ContinuousLinearMap.isInvertible_smul_iff (hq0 x ξ hξ)]
+    exact ContinuousLinearMap.isInvertible_id
 
 /-- Compactly supported coefficients give a classical symbol with compact spatial support. -/
 theorem hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol

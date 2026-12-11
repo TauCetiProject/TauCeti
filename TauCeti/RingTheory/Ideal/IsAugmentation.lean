@@ -39,6 +39,8 @@ envelopes.
 ## Main declarations
 
 * `AlgHom.sub_algebraMap_apply_mem_ker`: `x - algebraMap R A (ε x) ∈ ker ε`.
+* `AlgHom.ker_le_ker_iff`, `AlgHom.ker_inj`, `AlgHom.ker_injective`: augmentations are uniquely
+  determined by their kernels, and kernel inclusion already forces equality.
 * `AlgHom.augmentationProjection`: the `R`-linear projection `A →ₗ[R] ker ε`,
   `x ↦ x - algebraMap R A (ε x)`, vanishing on scalars
   (`AlgHom.augmentationProjection_algebraMap`), surjective
@@ -87,6 +89,31 @@ theorem sub_algebraMap_apply_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Al
       simp only [map_add, map_mul, AlgHom.commutes, Algebra.algebraMap_self_apply]
     _ = (1 + ε (-1)) * ε x := by rw [add_mul, one_mul]
     _ = 0 := by simp [hneg]
+
+/-- An inclusion between kernels of `R`-algebra augmentations `A →ₐ[R] R` forces equality of the
+augmentations, since every element differs from its scalar image by an element of the kernel. -/
+theorem ker_le_ker_iff {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {φ ψ : A →ₐ[R] R} :
+    RingHom.ker φ ≤ RingHom.ker ψ ↔ φ = ψ := by
+  refine ⟨fun h ↦ AlgHom.ext fun x ↦ ?_, fun h ↦ h ▸ le_rfl⟩
+  calc
+    φ x = ψ (algebraMap R A (φ x)) := (ψ.commutes (φ x)).symm
+    _ = ψ (x - algebraMap R A (φ x)) + ψ (algebraMap R A (φ x)) := by
+      rw [RingHom.mem_ker.mp (h (φ.sub_algebraMap_apply_mem_ker x)), zero_add]
+    _ = ψ x := by rw [← map_add, sub_add_cancel]
+
+/-- Two `R`-algebra augmentations `A →ₐ[R] R` have the same kernel if and only if they are
+equal. -/
+@[simp]
+theorem ker_inj {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {φ ψ : A →ₐ[R] R} :
+    RingHom.ker φ = RingHom.ker ψ ↔ φ = ψ :=
+  ⟨fun h ↦ ker_le_ker_iff.mp h.le, fun h ↦ h ▸ rfl⟩
+
+/-- Sending an `R`-algebra augmentation `A →ₐ[R] R` to its kernel is injective. -/
+theorem ker_injective (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A] :
+    Function.Injective (fun φ : A →ₐ[R] R ↦ RingHom.ker φ) :=
+  fun _ _ ↦ ker_inj.mp
 
 /-- The `R`-linear projection `x ↦ x - algebraMap R A (ε x)` onto the kernel of an augmentation
 `ε : A →ₐ[R] R`. -/

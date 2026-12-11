@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+public import Mathlib.Order.Filter.Extr
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+
+/-!
+# Orthogonality of the conditional expectation in `L²`
+
+For functions with values in a real inner product space, the residual `g - μ[g | m]` of an
+integrable `g` is orthogonal to every `m`-measurable `f`: `∫ ⟪f, g - μ[g | m]⟫ = 0`. For square
+integrable functions and a finite measure this gives the Pythagorean identity
+
+`∫ ‖f - g‖² = ∫ ‖f - μ[g | m]‖² + ∫ ‖μ[g | m] - g‖²`
+
+for every square integrable `m`-measurable `f`, so `μ[g | m]` is the best `L²` approximation of
+`g` by `m`-measurable functions. Mathlib states the projection property for classes in `L²` with
+`MeasureTheory.condExpL2`; these are the forms for functions and the pointwise conditional
+expectation `μ[g | m]`, which is how least-squares objectives in probability are written.
+
+Such an identity typically shows that a least-squares objective in `g(Y)` is the mean squared
+distance to a fixed `k(Y)` plus a constant; the last result turns this into the statement that the
+minimizers are exactly the functions equal to `k` almost everywhere for the law of `Y`.
+
+## Main results
+
+* `TauCeti.MeasureTheory.integral_inner_sub_condExp`: the residual of the conditional expectation
+  is orthogonal to every `m`-measurable function.
+* `TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp`: the Pythagorean identity for the
+  conditional expectation.
+* `TauCeti.MeasureTheory.isMinOn_iff_ae_eq_of_eq_integral_add`: a functional equal to the mean
+  squared distance between `g(Y)` and `k(Y)` plus a constant is minimized exactly at the functions
+  equal to `k` almost everywhere for the law of `Y`.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+
+namespace TauCeti
+
+namespace MeasureTheory
+
+section Orthogonality
+
+variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+/-- **Orthogonality of the conditional-expectation residual.** If `f` is a.e. `m`-measurable and
+`g` is integrable, with values in a real inner product space, then the residual `g - μ[g | m]` is
+orthogonal to `f`: `∫ ⟪f, g - μ[g | m]⟫ = 0`. No integrability of the inner product is assumed:
+without it the integral is `0` by convention. This is
+`TauCeti.MeasureTheory.integral_bilin_sub_condExp` for the inner product; for real-valued
+functions it is `TauCeti.MeasureTheory.integral_mul_sub_condExp`. -/
+theorem integral_inner_sub_condExp (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {f g : Ω → E}
+    (hf : AEStronglyMeasurable[m] f μ) (hg : Integrable g μ) :
+    ∫ ω, inner ℝ (f ω) (g ω - μ[g | m] ω) ∂μ = 0 :=
+  integral_bilin_sub_condExp (innerSL ℝ) hm hf hg
+
+/-- **Pythagoras for the conditional expectation.** For a finite measure, a square integrable `g`
+and a square integrable a.e. `m`-measurable `f`, with values in a real inner product space,
+`∫ ‖f - g‖² = ∫ ‖f - μ[g | m]‖² + ∫ ‖μ[g | m] - g‖²`. So `μ[g | m]` minimizes the mean squared
+distance to `g` among square integrable `m`-measurable functions. -/
+theorem integral_norm_sub_sq_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ) {f g : Ω → E}
+    (hf : AEStronglyMeasurable[m] f μ) (hf₂ : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ ω, ‖f ω - g ω‖ ^ 2 ∂μ =
+      ∫ ω, ‖f ω - μ[g | m] ω‖ ^ 2 ∂μ + ∫ ω, ‖μ[g | m] ω - g ω‖ ^ 2 ∂μ := by
+  have hc : MemLp (μ[g | m]) 2 μ := hg.condExp one_le_two
+  have ha : MemLp (fun ω ↦ f ω - μ[g | m] ω) 2 μ := hf₂.sub hc
+  have hb : MemLp (fun ω ↦ μ[g | m] ω - g ω) 2 μ := hc.sub hg
+  have hab : Integrable (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ :=
+    memLp_one_iff_integrable.1 <| ha.of_bilin (fun u v ↦ inner ℝ u v) 1 hb continuous_inner
+      (.of_forall fun ω ↦ by simpa using nnNorm_inner_le_nnNorm _ _)
+  -- The cross term vanishes because `f - μ[g | m]` is `m`-measurable.
+  have hcross : ∫ ω, inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω) ∂μ = 0 := by
+    have h := integral_inner_sub_condExp hm (f := fun ω ↦ f ω - μ[g | m] ω)
+      (hf.sub stronglyMeasurable_condExp.aestronglyMeasurable) (hg.integrable one_le_two)
+    simp_rw [← neg_sub (g _), inner_neg_right, integral_neg, h, neg_zero]
+  have hsplit (ω : Ω) : ‖f ω - g ω‖ ^ 2 = ‖f ω - μ[g | m] ω‖ ^ 2 +
+      2 * inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω) + ‖μ[g | m] ω - g ω‖ ^ 2 := by
+    rw [← norm_add_sq_real, sub_add_sub_cancel]
+  have h₁ := ha.integrable_norm_pow two_ne_zero
+  have h₂ := hab.const_mul 2
+  have h₁₂ : Integrable (fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 +
+      2 * inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ := h₁.add h₂
+  simp_rw [hsplit]
+  rw [integral_add h₁₂ (hb.integrable_norm_pow two_ne_zero), integral_add h₁ h₂,
+    integral_const_mul, hcross, mul_zero, add_zero]
+
+end Orthogonality
+
+section LeastSquares
+
+variable {Ω α F : Type*} [MeasurableSpace Ω] {P : Measure Ω} [MeasurableSpace α]
+  [NormedAddCommGroup F] [MeasurableSpace F] [MeasurableEq F]
+
+/-- **Minimizers of a least-squares objective.** Let `Y` be measurable and `k` measurable with
+`k(Y)` square integrable. If a functional `J` of measurable `g` with `g(Y)` square integrable
+differs by a constant `C` from the mean squared distance `∫ ‖g(Y) - k(Y)‖²`, then a measurable
+`f` with `f(Y)` square integrable minimizes `J` among all such `g` if and only if `f = k` almost
+everywhere for the law of `Y`. -/
+theorem isMinOn_iff_ae_eq_of_eq_integral_add {Y : Ω → α} (hY : Measurable Y)
+    {J : (α → F) → ℝ} {C : ℝ} {f k : α → F} (hk : Measurable k)
+    (hkY : MemLp (fun ω ↦ k (Y ω)) 2 P) (hf : Measurable f) (hfY : MemLp (fun ω ↦ f (Y ω)) 2 P)
+    (hJ : ∀ g, Measurable g → MemLp (fun ω ↦ g (Y ω)) 2 P →
+      J g = ∫ ω, ‖g (Y ω) - k (Y ω)‖ ^ 2 ∂P + C) :
+    IsMinOn J {g | Measurable g ∧ MemLp (fun ω ↦ g (Y ω)) 2 P} f ↔ f =ᵐ[P.map Y] k := by
+  have hint : Integrable (fun ω ↦ ‖f (Y ω) - k (Y ω)‖ ^ 2) P :=
+    (hfY.sub hkY).integrable_norm_pow two_ne_zero
+  have hzero : ∫ ω, ‖f (Y ω) - k (Y ω)‖ ^ 2 ∂P = 0 ↔ f =ᵐ[P.map Y] k := by
+    rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
+    refine Iff.trans ?_ (ae_map_iff hY.aemeasurable (measurableSet_eq_fun hf hk)).symm
+    simp [Filter.EventuallyEq, sub_eq_zero]
+  rw [isMinOn_iff, ← hzero]
+  constructor
+  · intro h
+    have hle := h k ⟨hk, hkY⟩
+    rw [hJ f hf hfY, hJ k hk hkY] at hle
+    simp only [sub_self, norm_zero, zero_pow two_ne_zero, integral_zero, zero_add,
+      add_le_iff_nonpos_left] at hle
+    exact le_antisymm hle (integral_nonneg fun _ ↦ by positivity)
+  · intro h g ⟨hg, hgY⟩
+    rw [hJ f hf hfY, hJ g hg hgY, h, zero_add, le_add_iff_nonneg_left]
+    exact integral_nonneg fun _ ↦ by positivity
+
+end LeastSquares
+
+end MeasureTheory
+
+end TauCeti

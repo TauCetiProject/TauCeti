@@ -21,12 +21,15 @@ For an integer `d ≠ 0` and a parameter `Q`, Wenzl's discrete trace parameter i
 `a_d(Q) = (1 - Q ^ (d + 1)) / ((1 + Q) * (1 - Q ^ d))`,
 
 with the removable value `a_d(1) = (d + 1) / (2 * d)`. In Wenzl's classification of positive
-Markov traces on the type-A Hecke algebras, which is not proved here, the projection parameters at
-`Q = q ^ 2 > 0` form a closed interval together with the discrete values `a_d(Q)`, and at the
-roots of unity `Q = exp (± 2 π i / l)` they are the values `a_k(Q)`, `1 ≤ k ≤ l - 1`. This file
-develops the algebraic theory of the parameters themselves, characterizes the closed and open real
-interval at `Q > -1` by the quadratic relation `a_(-2)(Q) ≤ η * (1 - η)`, and expresses
-`a_(-r)(Q)` in terms of geometric weights. Continuity and exponential evaluations are in
+Markov traces on the type-A Hecke algebras, the projection parameters at `Q = q ^ 2 > 0` form a
+closed interval together with the discrete values `a_d(Q)`, and at the roots of unity
+`Q = exp (± 2 π i / l)` they are the values `a_k(Q)`, `1 ≤ k ≤ l - 1`. This file develops the
+algebraic theory of the parameters themselves, characterizes the closed and open real interval at
+`Q > -1` by the quadratic relation `a_(-2)(Q) ≤ η * (1 - η)`, defines the set
+`TauCeti.positiveMarkovSet Q` of the interval and the discrete values, and expresses `a_(-r)(Q)`
+in terms of geometric weights. The necessity half of the classification at real parameters is
+proved in `TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Symmetrizer`. Continuity and exponential
+evaluations are in
 `TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Analytic`, root-of-unity evaluations are in
 `TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.RootOfUnity`, and the identification with the Ocneanu
 trace of the geometric atomic model is in
@@ -43,6 +46,8 @@ whenever `Q ≠ 0, 1`, and its value at `Q = 1` is the removable limit.
 ## Main definitions
 
 * `TauCeti.wenzlParam d Q`: the parameter `a_d(Q)`.
+* `TauCeti.positiveMarkovSet Q`: the closed interval between `1 / (1 + Q)` and `Q / (1 + Q)`
+  together with the values `a_d(Q)`, `d ≠ 0`.
 
 ## Main results
 
@@ -305,6 +310,22 @@ theorem wenzlParam_neg_two_lt_mul_one_sub_iff [LinearOrder K] [IsStrictOrderedRi
   rw [← sub_neg, wenzlParam_neg_two_sub_mul_one_sub_eq_min_max hQ, mul_neg_iff,
     sub_pos, sub_neg, sub_neg, sub_pos, Set.mem_Ioo]
   exact ⟨fun h ↦ h.elim id fun ⟨h1, h2⟩ ↦ absurd (h2.trans h1) (not_lt_of_ge min_le_max), Or.inl⟩
+
+/-- **Wenzl's set of positive Markov parameters** at `Q`: the closed interval between
+`1 / (1 + Q)` and `Q / (1 + Q)`, together with the discrete values `a_d(Q)`, `d ≠ 0`. By Wenzl's
+classification, for real `Q = q ^ 2 > 0` these are the projection parameters of the positive
+Markov traces. -/
+def positiveMarkovSet [LinearOrder K] (Q : K) : Set K :=
+  Set.Icc (min (1 / (1 + Q)) (Q / (1 + Q))) (max (1 / (1 + Q)) (Q / (1 + Q))) ∪
+    {η | ∃ d : ℤ, d ≠ 0 ∧ wenzlParam d Q = η}
+
+/-- Membership in `TauCeti.positiveMarkovSet`: the closed interval or a discrete value. -/
+@[simp]
+theorem mem_positiveMarkovSet [LinearOrder K] {Q η : K} :
+    η ∈ positiveMarkovSet Q ↔
+      η ∈ Set.Icc (min (1 / (1 + Q)) (Q / (1 + Q))) (max (1 / (1 + Q)) (Q / (1 + Q))) ∨
+        ∃ d : ℤ, d ≠ 0 ∧ wenzlParam d Q = η :=
+  Iff.rfl
 
 /-! ### Geometric weights -/
 

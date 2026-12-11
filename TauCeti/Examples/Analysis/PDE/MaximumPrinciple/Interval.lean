@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.PDE.MaximumPrinciple.HopfLemma
 public import TauCeti.Analysis.PDE.MaximumPrinciple.IntervalHopf
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
+public import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The maximum principle and Hopf's lemma on intervals
@@ -52,6 +54,16 @@ subsolution satisfies `c u ≤ L u` and the zeroth-order coefficient is asked to
   (`intervalRepresentativeL_intervalCoordAddOne_projIcc_neg_one_add`). The weak lemma needs no
   regularity of the coefficients in one dimension; in dimension at least two the
   divergence-form Hopf lemma needs some.
+* **The flux of a weak supersolution may jump.** The concave corner `min (x + 1) (1 + x / 3)`, as
+  an element of `W^{1,2}(-1, 1)` (`intervalCorner`), is a weak supersolution of `u'' ≤ 0`
+  (`isIntervalWeakSupersolution_intervalCorner`) that vanishes at `-1` and is positive on
+  `(-1, 1)`, so it satisfies every hypothesis of the weak Hopf lemma. Its flux `u'` is `1` on
+  `(-1, 0)` and `1 / 3` on `(0, 1)`, so it agrees almost everywhere with no continuous function
+  (`not_exists_continuousOn_gradient_intervalCorner_ae_eq`), let alone an absolutely continuous
+  one (`not_exists_absolutelyContinuousOnInterval_gradient_intervalCorner_ae_eq`). Locally bounded
+  variation, which
+  `TauCeti.PDE.IsIntervalWeakSupersolution.exists_locallyBoundedVariationOn_ae_eq` gives for
+  every weak supersolution, is the right regularity for the flux.
 
 ## References
 
@@ -275,5 +287,161 @@ theorem intervalRepresentativeL_intervalCoordAddOne_projIcc_neg_one_add {h : ℝ
       (projIcc (-1 : ℝ) 1 (by norm_num) (-1 + h)) = h := by
   rw [intervalRepresentativeL_intervalCoordAddOne, projIcc_of_mem _ ⟨by linarith, by linarith⟩]
   ring
+
+/-! ### A corner: the flux of a weak supersolution may jump -/
+
+/-- The slope `1` on `(-∞, 0]` and `1 / 3` on `(0, ∞)`. -/
+def cornerSlope (y : ℝ) : ℝ := if y ≤ 0 then 1 else 1 / 3
+
+/-- `cornerSlope` is square integrable on `(-1, 1)`. -/
+theorem memLp_cornerSlope :
+    MemLp cornerSlope 2 (volume.restrict (Ioo (-1 : ℝ) 1)) :=
+  MemLp.of_bound (Measurable.ite measurableSet_Iic measurable_const
+    measurable_const).aestronglyMeasurable 1
+    (.of_forall fun y ↦ by unfold cornerSlope; split_ifs <;> norm_num)
+
+/-- The concave function `min (x + 1) (1 + x / 3)` as an element of `W^{1,2}(-1, 1)`, built as the
+primitive of `cornerSlope` vanishing at `-1` (`intervalRepresentativeL_intervalCorner`). -/
+def intervalCorner : W1p volume ⟨Ioo (-1 : ℝ) 1, isOpen_Ioo⟩ 2 :=
+  (W1p.exists_intervalRepresentativeL_eq_and_gradient_ae_eq (by norm_num)
+    (left_mem_Icc.2 (by norm_num)) 0 memLp_cornerSlope).choose
+
+/-- `cornerSlope` is antitone. -/
+theorem antitone_cornerSlope : Antitone cornerSlope := fun x y hxy ↦ by
+  unfold cornerSlope
+  split_ifs <;> linarith
+
+/-- The continuous representative of `intervalCorner` is `min (x + 1) (1 + x / 3)`. -/
+theorem intervalRepresentativeL_intervalCorner (t : Icc (-1 : ℝ) 1) :
+    W1p.intervalRepresentativeL (by norm_num) intervalCorner t =
+      min (t.val + 1) (1 + t.val / 3) := by
+  rw [intervalCorner, (W1p.exists_intervalRepresentativeL_eq_and_gradient_ae_eq (by norm_num)
+    (left_mem_Icc.2 (by norm_num)) 0 memLp_cornerSlope).choose_spec.1 t, zero_add]
+  have hi (s r : ℝ) : IntervalIntegrable cornerSlope volume s r :=
+    antitone_cornerSlope.intervalIntegrable
+  -- The slope is `1` up to `0` and `1 / 3` after it.
+  have hone (r : ℝ) (hr : -1 ≤ r) (hr0 : r ≤ 0) : ∫ s in (-1 : ℝ)..r, cornerSlope s = r + 1 := by
+    rw [intervalIntegral.integral_congr (g := fun _ ↦ (1 : ℝ)) fun y hy ↦ ?_,
+      intervalIntegral.integral_const, smul_eq_mul, mul_one, sub_neg_eq_add]
+    rw [uIcc_of_le hr] at hy
+    simp [cornerSlope, hy.2.trans hr0]
+  rcases le_or_gt t.val 0 with ht | ht
+  · rw [hone t t.property.1 ht, min_eq_left (by linarith)]
+  · rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-1) 0) (hi 0 t),
+      hone 0 (by norm_num) le_rfl,
+      intervalIntegral.integral_congr_ae (g := fun _ ↦ (1 / 3 : ℝ)) (.of_forall fun y hy ↦ ?_),
+      intervalIntegral.integral_const, smul_eq_mul, min_eq_right (by linarith)]
+    · ring
+    · rw [uIoc_of_le ht.le] at hy
+      simp [cornerSlope, not_le.2 hy.1]
+
+/-- The weak derivative of `intervalCorner` is `cornerSlope`. -/
+theorem gradient_intervalCorner :
+    W1p.gradient intervalCorner =ᵐ[volume.restrict (Ioo (-1 : ℝ) 1)] cornerSlope :=
+  (W1p.exists_intervalRepresentativeL_eq_and_gradient_ae_eq (by norm_num)
+    (left_mem_Icc.2 (by norm_num)) 0 memLp_cornerSlope).choose_spec.2
+
+/-- The continuous representative of `intervalCorner` vanishes at `-1`. -/
+theorem intervalRepresentativeL_intervalCorner_neg_one :
+    W1p.intervalRepresentativeL (by norm_num) intervalCorner
+      ⟨-1, left_mem_Icc.2 (by norm_num)⟩ = 0 := by
+  rw [intervalRepresentativeL_intervalCorner]
+  norm_num
+
+/-- The continuous representative of `intervalCorner` is positive on `(-1, 1)`. -/
+theorem intervalRepresentativeL_intervalCorner_pos {t : ℝ} (ht : t ∈ Ioo (-1 : ℝ) 1) :
+    0 < W1p.intervalRepresentativeL (by norm_num) intervalCorner
+      (projIcc (-1 : ℝ) 1 (by norm_num) t) := by
+  rw [intervalRepresentativeL_intervalCorner, projIcc_of_mem _ ⟨ht.1.le, ht.2.le⟩]
+  exact lt_min (by linarith [ht.1]) (by linarith [ht.1, ht.2])
+
+/-- **The corner `min (x + 1) (1 + x / 3)` is a weak supersolution of `u'' ≤ 0`** on `(-1, 1)`:
+with `a = 1` and `b = c = d = 0`, the pairing `∫ u' w'` equals `(2 / 3) w(0) ≥ 0` for every
+`w ∈ W^{1,2}_0(-1, 1)` with `w ≥ 0`. -/
+theorem isIntervalWeakSupersolution_intervalCorner :
+    TauCeti.PDE.IsIntervalWeakSupersolution (fun _ ↦ 1) 0 0 0 intervalCorner := by
+  refine TauCeti.PDE.IsIntervalWeakSupersolution.of_integral_nonneg (memLp_top_const 1)
+    MemLp.zero' MemLp.zero' integrableOn_zero fun w hw ↦ ?_
+  have hab : (-1 : ℝ) < 1 := by norm_num
+  set v : W1p volume ⟨Ioo (-1 : ℝ) 1, isOpen_Ioo⟩ 2 :=
+    (w : W1p volume ⟨Ioo (-1 : ℝ) 1, isOpen_Ioo⟩ 2)
+  have htrace := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab w.property
+  rw [W1p.intervalTraceL_apply, Prod.mk_eq_zero] at htrace
+  -- The integrand is `cornerSlope y * w' y`, and `∫ w'` is `w(0)` on `(-1, 0)` and `-w(0)` on
+  -- `(0, 1)`.
+  have hint : ∫ y in Ioo (-1 : ℝ) 1, (((fun _ ↦ (1 : ℝ)) y * W1p.gradient intervalCorner y +
+      (0 : ℝ → ℝ) y * W1p.value intervalCorner y) * W1p.gradient v y -
+      ((0 : ℝ → ℝ) y * W1p.gradient intervalCorner y + (0 : ℝ → ℝ) y * W1p.value intervalCorner y) *
+        W1p.value v y) = ∫ y in (-1 : ℝ)..1, cornerSlope y * W1p.gradient v y := by
+    rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
+    refine integral_congr_ae ?_
+    filter_upwards [gradient_intervalCorner] with y hy
+    simp [hy]
+  have h₁ : ∫ y in (-1 : ℝ)..0, cornerSlope y * W1p.gradient v y =
+      ∫ y in (-1 : ℝ)..0, W1p.gradient v y :=
+    intervalIntegral.integral_congr_ae (.of_forall fun y hy ↦ by
+      rw [uIoc_of_le (by norm_num)] at hy
+      simp [cornerSlope, hy.2])
+  have h₂ : ∫ y in (0 : ℝ)..1, cornerSlope y * W1p.gradient v y =
+      ∫ y in (0 : ℝ)..1, 1 / 3 * W1p.gradient v y :=
+    intervalIntegral.integral_congr_ae (.of_forall fun y hy ↦ by
+      rw [uIoc_of_le (by norm_num)] at hy
+      simp [cornerSlope, not_le.2 hy.1])
+  have hm : (0 : ℝ) ∈ Icc (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+  have hslope : IntervalIntegrable (fun y ↦ cornerSlope y * W1p.gradient v y) volume (-1) 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).2
+      (memLp_cornerSlope.integrable_mul (Lp.memLp (W1p.gradient v)))
+  rw [hint, ← intervalIntegral.integral_add_adjacent_intervals (b := 0) ?_ ?_, h₁, h₂,
+    intervalIntegral.integral_const_mul,
+    W1p.integral_gradient_eq_intervalRepresentativeL_sub hab v ⟨-1, left_mem_Icc.2 hab.le⟩ ⟨0, hm⟩,
+    W1p.integral_gradient_eq_intervalRepresentativeL_sub hab v ⟨0, hm⟩ ⟨1, right_mem_Icc.2 hab.le⟩,
+    htrace.1, htrace.2]
+  · linarith [W1p.intervalRepresentativeL_nonneg hab hw ⟨0, hm⟩]
+  · refine hslope.mono_set ?_
+    rw [uIcc_of_le (by norm_num), uIcc_of_le (by norm_num)]
+    exact Icc_subset_Icc_right (by norm_num)
+  · refine hslope.mono_set ?_
+    rw [uIcc_of_le (by norm_num), uIcc_of_le (by norm_num)]
+    exact Icc_subset_Icc_left (by norm_num)
+
+/-- **The flux of a weak supersolution need not be continuous.** The weak supersolution
+`intervalCorner` of `u'' ≤ 0` has flux `u'`, which is `1` on `(-1, 0)` and `1 / 3` on `(0, 1)`, so
+it agrees almost everywhere with no function continuous on `(-1, 1)`. By
+`TauCeti.PDE.IsIntervalWeakSupersolution.exists_locallyBoundedVariationOn_ae_eq` it does agree
+almost everywhere with a function of locally bounded variation. -/
+theorem not_exists_continuousOn_gradient_intervalCorner_ae_eq :
+    ¬∃ g : ℝ → ℝ, ContinuousOn g (Ioo (-1 : ℝ) 1) ∧
+      W1p.gradient intervalCorner =ᵐ[volume.restrict (Ioo (-1 : ℝ) 1)] g := by
+  rintro ⟨g, hg, hgg⟩
+  have hae : cornerSlope =ᵐ[volume.restrict (Ioo (-1 : ℝ) 1)] g :=
+    gradient_intervalCorner.symm.trans hgg
+  -- On each side of `0`, `g` is a continuous function agreeing almost everywhere with a constant.
+  have hside (s t r : ℝ) (hs : -1 ≤ s) (ht : t ≤ 1) (hr : ∀ y ∈ Ioo s t, cornerSlope y = r) :
+      EqOn (fun _ ↦ r) g (Ioo s t) := by
+    refine Measure.eqOn_Ioo_of_ae_eq (μ := volume) ?_ continuousOn_const
+      (hg.mono (Ioo_subset_Ioo hs ht))
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo hs ht) hae,
+      ae_restrict_mem measurableSet_Ioo] with y hy hyI
+    rw [← hy, hr y hyI]
+  have hneg := hside (-1) 0 1 le_rfl (by norm_num) fun y hy ↦ by simp [cornerSlope, hy.2.le]
+  have hpos := hside 0 1 (1 / 3) (by norm_num) le_rfl fun y hy ↦ by
+    simp [cornerSlope, not_le.2 hy.1]
+  have hcont : ContinuousAt g 0 := hg.continuousAt (Ioo_mem_nhds (by norm_num) (by norm_num))
+  have hl : g 0 = 1 := tendsto_nhds_unique (hcont.tendsto.mono_left nhdsWithin_le_nhds)
+    (tendsto_const_nhds.congr' (by
+      filter_upwards [Ioo_mem_nhdsLT (by norm_num : (-1 : ℝ) < 0)] with y hy using hneg hy))
+  have hr : g 0 = 1 / 3 := tendsto_nhds_unique (hcont.tendsto.mono_left nhdsWithin_le_nhds)
+    (tendsto_const_nhds.congr' (by
+      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1)] with y hy using hpos hy))
+  norm_num [hl] at hr
+
+/-- **The flux of a weak supersolution need not be absolutely continuous**: the flux `u'` of the
+weak supersolution `intervalCorner` of `u'' ≤ 0` agrees almost everywhere with no function
+absolutely continuous on `[-1, 1]`. -/
+theorem not_exists_absolutelyContinuousOnInterval_gradient_intervalCorner_ae_eq :
+    ¬∃ g : ℝ → ℝ, AbsolutelyContinuousOnInterval g (-1) 1 ∧
+      W1p.gradient intervalCorner =ᵐ[volume.restrict (Ioo (-1 : ℝ) 1)] g := fun ⟨g, hg, hgg⟩ ↦
+  not_exists_continuousOn_gradient_intervalCorner_ae_eq
+    ⟨g, hg.continuousOn.mono (uIcc_of_le (by norm_num : (-1 : ℝ) ≤ 1) ▸ Ioo_subset_Icc_self), hgg⟩
 
 end TauCeti.Examples.MaximumPrincipleInterval

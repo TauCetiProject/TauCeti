@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Analysis.Convex.Differentiability
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Convex.Strong
+import TauCeti.Analysis.Convex.Function.Minimizer
+import TauCeti.Analysis.Convex.Function.Uniform
 
 /-!
 # Conjugates of superlinear convex functions
@@ -30,6 +33,8 @@ conjugate subgradients and `IsCompact.tendsto_nhds_of_unique_mapClusterPt`.
 ## Main statements
 
 * `LowerSemicontinuous.exists_isMinOn_sub_of_superlinear` gives a tilted minimizer.
+* `LowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear` bounds such a function below
+  by every linear function of the norm, up to a constant.
 * `LowerSemicontinuous.isGreatest_legendreTransformToReal` characterizes the real transform
   as the attained maximum on a proper real inner product space.
 * `StrictConvexOn.contDiff_legendreTransformToReal_of_superlinear` gives continuous
@@ -50,6 +55,34 @@ namespace TauCeti
 
 open Filter Set Metric
 open scoped Topology
+
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E] {h : E → ℝ}
+
+/-- A lower semicontinuous superlinear function on a proper space dominates every linear growth
+of the norm: for every slope `K` there is a constant `M` with `K ‖x‖ - M ≤ h x` everywhere. -/
+theorem _root_.LowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear
+    (hc : LowerSemicontinuous h) (hh : Tendsto (fun x => h x / ‖x‖) (cocompact E) atTop)
+    (K : ℝ) : ∃ M, ∀ x, K * ‖x‖ - M ≤ h x := by
+  -- Outside a compact set `S` the quotient `h x / ‖x‖` exceeds `K`; on `S` the function `h` is
+  -- bounded below and the norm is bounded above.
+  obtain ⟨S, hS, hSc⟩ := mem_cocompact.1 ((hh.eventually_ge_atTop K).and
+    (tendsto_norm_cocompact_atTop.eventually_ge_atTop (1 : ℝ)))
+  obtain ⟨m, hm⟩ := (hc.lowerSemicontinuousOn S).bddBelow_of_isCompact hS
+  obtain ⟨r, hr⟩ := hS.isBounded.subset_closedBall 0
+  refine ⟨max 0 (|K| * r - m), fun x ↦ ?_⟩
+  by_cases hx : x ∈ S
+  · have hxr : ‖x‖ ≤ r := mem_closedBall_zero_iff.1 (hr hx)
+    have hK : K * ‖x‖ ≤ |K| * r :=
+      (le_abs_self _).trans ((abs_mul K ‖x‖).trans_le (by
+        rw [abs_norm]; exact mul_le_mul_of_nonneg_left hxr (abs_nonneg K)))
+    linarith [hm (mem_image_of_mem h hx), le_max_right 0 (|K| * r - m)]
+  · obtain ⟨hxK, hx1⟩ := hSc hx
+    have hpos : 0 < ‖x‖ := zero_lt_one.trans_le hx1
+    linarith [(le_div_iff₀ hpos).1 hxK, le_max_left 0 (|K| * r - m)]
+
+end Seminormed
 
 section Normed
 
@@ -101,6 +134,42 @@ theorem existsUnique_isMinOn_sub_of_superlinear (hs : StrictConvexOn ℝ univ h)
   exact ⟨x, hx, fun y hy =>
     (hs.sub_concaveOn (ℓ.toLinearMap.concaveOn convex_univ)).eq_of_isMinOn hy hx
       (mem_univ _) (mem_univ _)⟩
+
+/-- A real function with positive strong convexity modulus on a proper real normed space
+is superlinear. Continuity follows from convexity in finite dimension. -/
+theorem _root_.StrongConvexOn.tendsto_div_norm_cocompact_atTop {θ : ℝ}
+    (hs : StrongConvexOn univ θ h) (hθ : 0 < θ) :
+    Tendsto (fun x ↦ h x / ‖x‖) (cocompact E) atTop := by
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have hc : Continuous h :=
+    continuousOn_univ.1 ((hs.strictConvexOn hθ).convexOn.continuousOn isOpen_univ)
+  obtain ⟨x₀, ⟨_, hx₀⟩, _⟩ :=
+    hs.existsUnique_isMinOn hθ isComplete_univ univ_nonempty
+      (hc.lowerSemicontinuous.lowerSemicontinuousOn univ)
+  refine tendsto_atTop.2 fun A ↦ ?_
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop
+    (max 1 (max (2 * ‖x₀‖) (8 / θ * (A + |h x₀|))))] with x hx
+  have hn : 1 ≤ ‖x‖ := (le_max_left _ _).trans hx
+  have hrad : 2 * ‖x₀‖ ≤ ‖x‖ := (le_max_left _ _).trans ((le_max_right _ _).trans hx)
+  have hA : 8 / θ * (A + |h x₀|) ≤ ‖x‖ :=
+    (le_max_right _ _).trans ((le_max_right _ _).trans hx)
+  have hdist : ‖x‖ / 2 ≤ ‖x₀ - x‖ := by
+    have ht := norm_sub_le x₀ (x₀ - x)
+    rw [sub_sub_cancel] at ht
+    linarith
+  have hsq : ‖x‖ ^ 2 / 4 ≤ ‖x₀ - x‖ ^ 2 := by
+    nlinarith [norm_nonneg (x₀ - x), norm_nonneg x]
+  have hquad := hs.mul_norm_sub_sq_le_sub_of_isMinOn (mem_univ x₀) hx₀ (mem_univ x)
+  have hquad' : θ / 8 * ‖x‖ ^ 2 + h x₀ ≤ h x := by
+    nlinarith [mul_le_mul_of_nonneg_left hsq hθ.le]
+  have hA' : A + |h x₀| ≤ θ / 8 * ‖x‖ := by
+    rw [div_mul_eq_mul_div] at hA
+    have := (div_le_iff₀ hθ).1 hA
+    linarith
+  apply (le_div_iff₀ (by linarith : 0 < ‖x‖)).2
+  have := mul_le_mul_of_nonneg_right hA' (norm_nonneg x)
+  have := mul_le_mul_of_nonneg_left hn (abs_nonneg (h x₀))
+  nlinarith [neg_abs_le (h x₀)]
 
 end Normed
 
@@ -251,8 +320,7 @@ theorem _root_.StrictConvexOn.eq_gradient_iff_eq_gradient_legendreTransformToRea
     y = gradient h x ↔
       x = gradient (legendreTransformToReal h) y := by
   rw [← hs.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear hh x y]
-  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := by
-    simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hs.convexOn
+  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := hs.convexOn.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z => (h z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   refine ⟨?_, fun hy => ?_⟩

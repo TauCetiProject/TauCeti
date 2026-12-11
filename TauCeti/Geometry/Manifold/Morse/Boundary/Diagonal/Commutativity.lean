@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.LeafExchange
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
 # Graded commutativity of the Morse cup product on cohomology
@@ -154,24 +154,22 @@ variable (hΔ : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂
             (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap
           (hX₂.signedMorseBoundary 𝔬₂ hf₂ R)) ∘ₗ
       hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R)
-  (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ = 0)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
 
-/-- **Graded commutativity of the integral Morse cup product on cohomology.** When the integral
-Morse diagonal of `(X₀; X₁, X₂)` is a chain map for the Koszul differential and the integral Morse
-boundaries square to zero, the cup products on cohomology of `(X₀; X₂, X₁)` and of
+/-- **Graded commutativity of the integral Morse cup product on cohomology.** For Morse–Smale
+pseudo-gradients, when the integral Morse diagonal of `(X₀; X₁, X₂)` is a chain map for the Koszul
+differential, the cup products on cohomology of `(X₀; X₂, X₁)` and of
 `(X₀; X₁, X₂)` satisfy `y ∪' x = (-1) ^ (i j) x ∪ y` for classes `x` of degree `i` and `y` of
 degree `j`. The diagonal of `(X₀; X₂, X₁)` is a chain map by
 `TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_swap_comp_signedMorseBoundary_eq_iff`. -/
 theorem signedMorseCohomologyCupProduct_swap {i j n : ℕ} (hn : i + j = n)
-    (x : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homology i)
-    (y : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homology j) :
+    (x : (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).homology i)
+    (y : (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).homology j) :
     signedMorseCohomologyCupProduct hX₀ hX₂ hX₁ 𝔬₀ 𝔬₂ 𝔬₁ hf₀ hf₂ hf₁ R
-        (signedMorseDiagonalMap_swap_comp_signedMorseBoundary_eq_iff.2 hΔ) hsq₀ hsq₂ hsq₁ j i n
+        (signedMorseDiagonalMap_swap_comp_signedMorseBoundary_eq_iff.2 hΔ) h₀ h₂ h₁ j i n
         ((add_comm j i).trans hn) y x =
       (-1 : ℤ) ^ (i * j) •
-        signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ hsq₀ hsq₁ hsq₂ i j n
+        signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ h₀ h₁ h₂ i j n
           hn x y := by
   rw [signedMorseCohomologyCupProduct_def, signedMorseCohomologyCupProduct_def,
     ← Int.cast_smul_eq_zsmul R]

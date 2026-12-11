@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import TauCeti.Algebra.Module.Primitive.Basic
+import TauCeti.Algebra.Module.Primitive.Matrix
 
 /-!
 # Upper-triangular representatives of integral matrices of fixed determinant
@@ -24,7 +26,11 @@ that to the statement that `FixedDetMatrices.reps n` is a set of representatives
 It also records that only finitely many integral matrices of a given determinant have entries
 bounded by a given constant. Restricted to the primitive matrices, those whose entries have greatest
 common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are the
-`(a b; 0 d)` with `gcd(a, b, d) = 1`.
+`(a b; 0 d)` with `gcd(a, b, d) = 1`. At a squarefree determinant every representative is
+primitive, since a common factor of the entries would contribute its square to the determinant. At
+the square `p²` of a prime the only imprimitive one is the scalar matrix `p`: the diagonal of
+`(a b; 0 d)` is `(1, p²)`, `(p, p)` or `(p², 1)`, only `(p, p)` leaves room for a common factor,
+and then `p ∣ b` with `0 ≤ b < p` forces `b = 0`.
 
 ## Main results
 
@@ -51,6 +57,13 @@ common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are t
 * `FixedDetMatrices.primitiveReps`: the primitive matrices of `FixedDetMatrices.reps n`, and
   `FixedDetMatrices.exists_smul_mem_primitiveReps`: for `n ≠ 0` every primitive matrix of
   determinant `n` can be moved into them by `SL(2, ℤ)`.
+* `FixedDetMatrices.primitiveReps_eq_toFinset_reps_of_squarefree`: at a squarefree determinant
+  every representative is primitive.
+* `FixedDetMatrices.scalarRep p`: the scalar matrix `p`, of determinant `p²`, and
+  `FixedDetMatrices.toFinset_reps_eq_insert_scalarRep_primitiveReps`: for prime `p` the
+  representatives of determinant `p²` are the primitive ones and `scalarRep p`.
+* `FixedDetMatrices.scaleRep`: multiplication of the upper-right residue by a unit modulo the
+  determinant. It permutes `primitiveReps` and preserves both diagonal entries.
 
 ## Provenance
 
@@ -58,6 +71,8 @@ Chris Birkbeck formalized the upper-triangular representatives. Xiangmiao Yin co
 squarefree-determinant and coprime-entry criteria for primitivity in
 [Tau Ceti #52289](https://github.com/TauCetiProject/TauCeti/pull/52289) and
 [Tau Ceti #52293](https://github.com/TauCetiProject/TauCeti/pull/52293), respectively.
+The action `FixedDetMatrices.scaleRep` and its permutation lemmas are adapted from
+[mo271’s Tau Ceti #41736](https://github.com/TauCetiProject/TauCeti/pull/41736).
 
 ## References
 
@@ -70,6 +85,16 @@ public section
 
 open Matrix
 open scoped MatrixGroups
+
+/-- The diagonal matrix with entries `a` and `b` in the determinant fibre over `a * b`. -/
+def FixedDetMatrix.diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
+    FixedDetMatrix (Fin 2) R n :=
+  ⟨!![a, 0; 0, b], by simp [Matrix.det_fin_two_of, h]⟩
+
+/-- The underlying matrix of a diagonal element of a determinant fibre. -/
+@[simp]
+theorem FixedDetMatrix.val_diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
+    (FixedDetMatrix.diagonal a b h).val = !![a, 0; 0, b] := (rfl)
 
 namespace FixedDetMatrices
 
@@ -125,10 +150,37 @@ lemma apply_zero_zero_mul_apply_one_one {R : Type*} [CommRing R] {m : R}
     {A : FixedDetMatrix (Fin 2) R m} (h : A.val 1 0 = 0) : A.val 0 0 * A.val 1 1 = m := by
   simpa only [det_fin_two, h, mul_zero, sub_zero] using A.property
 
+/-- The lower-right entry of an upper-triangular `2 × 2` matrix divides its determinant. -/
+theorem apply_one_one_dvd_of_apply_one_zero_eq_zero {R : Type*} [CommRing R] {m : R}
+    {A : FixedDetMatrix (Fin 2) R m} (h : A.val 1 0 = 0) : A.val 1 1 ∣ m :=
+  ⟨A.val 0 0, by rw [mul_comm, apply_zero_zero_mul_apply_one_one h]⟩
+
 /-- A representative `(a b; 0 d)` of positive determinant has `0 < d`. -/
 theorem pos_val_one_one_of_mem_reps (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n}
     (hA : A ∈ reps n) : 0 < A.val 1 1 :=
   pos_of_mul_pos_right ((apply_zero_zero_mul_apply_one_one hA.1).symm ▸ hn) hA.2.1.le
+
+/-- For an upper-triangular representative of positive determinant, the ratio of the
+upper-right entry to the lower-right entry lies in the half-open unit interval. -/
+theorem div_mem_Ico_of_mem_reps {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps n) :
+    (A.val 0 1 / A.val 1 1 : K) ∈ Set.Ico 0 1 := by
+  have hd := pos_val_one_one_of_mem_reps hn hA
+  have hb : A.val 0 1 < A.val 1 1 := by
+    simpa only [abs_of_nonneg hA.2.2.1, abs_of_pos hd] using hA.2.2.2
+  exact ⟨div_nonneg (by exact_mod_cast hA.2.2.1) (by exact_mod_cast hd.le),
+    (div_lt_one (by exact_mod_cast hd)).2 (by exact_mod_cast hb)⟩
+
+/-- A representative `(a b; 0 d) ∈ reps n` has nonzero lower-right entry `d ≠ 0`. -/
+theorem apply_one_one_ne_zero_of_mem_reps {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps n) :
+    A.val 1 1 ≠ 0 :=
+  abs_pos.mp ((abs_nonneg _).trans_lt hA.2.2.2)
+
+/-- For an upper-triangular `2 × 2` integral matrix of determinant `n`, the absolute values of the
+diagonal entries multiply to `|n|`. -/
+theorem natAbs_apply_zero_zero_mul_natAbs_apply_one_one {A : FixedDetMatrix (Fin 2) ℤ n}
+    (h : A.val 1 0 = 0) : (A.val 0 0).natAbs * (A.val 1 1).natAbs = n.natAbs := by
+  rw [← Int.natAbs_mul, apply_zero_zero_mul_apply_one_one h]
 
 /-- **The upper-triangular representatives, explicitly parametrized.** For `n ≠ 0`, a
 representative `(a b; 0 d)` is recorded by the positive factor pair `(|a|, |d|)` of `|n|`
@@ -141,7 +193,7 @@ def repsEquiv (hn : n ≠ 0) :
   toFun A :=
     ⟨⟨((A.val.val 0 0).natAbs, (A.val.val 1 1).natAbs), by
       rw [Nat.mem_divisorsAntidiagonal]
-      exact ⟨by rw [← Int.natAbs_mul, apply_zero_zero_mul_apply_one_one A.property.1],
+      exact ⟨natAbs_apply_zero_zero_mul_natAbs_apply_one_one A.property.1,
         Int.natAbs_ne_zero.mpr hn⟩⟩,
       ⟨(A.val.val 0 1).natAbs, by
         zify
@@ -335,6 +387,12 @@ theorem mem_primitiveReps {A : FixedDetMatrix (Fin 2) ℤ n} :
     A ∈ primitiveReps n ↔ A ∈ reps n ∧ TauCeti.IsPrimitive A.val := by
   simp [primitiveReps]
 
+/-- **At a squarefree determinant every representative is primitive**, so `primitiveReps n` is all
+of `reps n`. -/
+theorem primitiveReps_eq_toFinset_reps_of_squarefree (hn : Squarefree n) :
+    primitiveReps n = (reps n).toFinset :=
+  Finset.ext fun A ↦ by simpa [mem_primitiveReps] using fun _ ↦ isPrimitive_of_squarefree hn A
+
 /-- An upper-triangular representative is primitive exactly when its upper-right entry is
 coprime to the gcd of its two diagonal entries. -/
 theorem isPrimitive_iff_coprime_entries (A : reps n) :
@@ -349,9 +407,7 @@ theorem isPrimitive_iff_coprime_entries (A : reps n) :
       fin_cases i <;> fin_cases j
       exacts [(Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _), Nat.gcd_dvd_right _ _,
         by simp [A.property.1], (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)]
-    apply h.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A.val.val i j / g)
-    ext i j
-    exact (Int.mul_ediv_cancel' (hdiv i j)).symm
+    exact h.eq_one_of_natCast_dvd_entries hdiv
   · intro hg
     have hne : A.val.val ≠ 0 := fun h ↦ (ne_of_gt A.property.2.1) (congrFun (congrFun h 0) 0)
     obtain ⟨k, B, hk, hB, he⟩ := TauCeti.exists_eq_zsmul_isPrimitive hne
@@ -371,5 +427,253 @@ theorem exists_smul_mem_primitiveReps (hn : n ≠ 0) {A : FixedDetMatrix (Fin 2)
     (hA : TauCeti.IsPrimitive A.val) : ∃ g : SL(2, ℤ), g • A ∈ primitiveReps n := by
   obtain ⟨g, hg⟩ := exists_smul_mem_reps hn A
   exact ⟨g, mem_primitiveReps.2 ⟨hg, (isPrimitive_smul_iff g A).2 hA⟩⟩
+
+/-! ### The scalar representative of determinant `p²` -/
+
+section ScalarRep
+
+/-- The scalar matrix `p`, of determinant `p²`. -/
+def scalarRep (p : ℕ) : FixedDetMatrix (Fin 2) ℤ ((p ^ 2 : ℕ) : ℤ) :=
+  FixedDetMatrix.diagonal p p (by push_cast; ring)
+
+/-- The underlying matrix of `scalarRep p` is `diag(p, p)`. -/
+@[simp]
+theorem val_scalarRep (p : ℕ) : (scalarRep p).val = !![(p : ℤ), 0; 0, (p : ℤ)] :=
+  FixedDetMatrix.val_diagonal _ _ _
+
+variable {p : ℕ}
+
+/-- For `p > 0` the scalar matrix `p` is an upper-triangular representative. -/
+theorem scalarRep_mem_reps (hp : 0 < p) : scalarRep p ∈ reps ((p ^ 2 : ℕ) : ℤ) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [hp]
+
+/-- For `p ≠ 1` the scalar matrix `p` is not primitive: `p` divides each of its entries. -/
+theorem not_isPrimitive_scalarRep (hp : p ≠ 1) : ¬TauCeti.IsPrimitive (scalarRep p).val :=
+  fun h ↦ hp <| h.eq_one_of_natCast_dvd_entries fun i j ↦ by
+    fin_cases i <;> fin_cases j <;> simp
+
+/-- **For prime `p`, the scalar matrix `p` is the only imprimitive representative of determinant
+`p²`.** For `(a b; 0 d) ∈ reps (p²)` the diagonal is `(1, p²)`, `(p, p)` or `(p², 1)`; only
+`(p, p)` leaves room for a common factor, and then `p ∣ b` with `0 ≤ b < p` forces `b = 0`. -/
+theorem eq_scalarRep_of_not_isPrimitive (hp : p.Prime)
+    {A : FixedDetMatrix (Fin 2) ℤ ((p ^ 2 : ℕ) : ℤ)} (hA : A ∈ reps ((p ^ 2 : ℕ) : ℤ))
+    (hprim : ¬TauCeti.IsPrimitive A.val) : A = scalarRep p := by
+  rw [isPrimitive_iff_coprime_entries ⟨A, hA⟩] at hprim
+  obtain ⟨h10, h00, h01, h11⟩ := hA
+  have had : A.val 0 0 * A.val 1 1 = p ^ 2 := by
+    exact_mod_cast apply_zero_zero_mul_apply_one_one h10
+  have hd : 0 < A.val 1 1 :=
+    pos_of_mul_pos_right (by rw [had]; exact pow_pos (by exact_mod_cast hp.pos) 2) h00.le
+  rw [abs_of_nonneg h01, abs_of_pos hd] at h11
+  lift A.val 0 0 to ℕ using h00.le with a ha
+  lift A.val 1 1 to ℕ using hd.le with d hd'
+  lift A.val 0 1 to ℕ using h01 with b hb
+  simp only [Int.natAbs_natCast] at hprim
+  have had' : a * d = p ^ 2 := by exact_mod_cast had
+  obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow hp).mp (Dvd.intro _ had')
+  interval_cases i
+  · simp at hprim
+  · have hdp : d = p := Nat.eq_of_mul_eq_mul_left hp.pos (by rw [← sq, ← had', pow_one])
+    subst d
+    rw [pow_one, Nat.gcd_self, Nat.Prime.coprime_iff_not_dvd hp, not_not] at hprim
+    have hb0 : b = 0 := Nat.eq_zero_of_dvd_of_lt hprim (by exact_mod_cast h11)
+    subst b
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [← ha, ← hd', ← hb, h10]
+  · have hd1 : d = 1 :=
+      Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos 2) (had'.trans (mul_one _).symm)
+    subst d
+    simp at hprim
+
+/-- **The representatives of determinant `p²`, for prime `p`,** are the primitive ones and the
+scalar matrix `p`. -/
+theorem toFinset_reps_eq_insert_scalarRep_primitiveReps
+    [DecidableEq (FixedDetMatrix (Fin 2) ℤ ((p ^ 2 : ℕ) : ℤ))] (hp : p.Prime) :
+    (reps ((p ^ 2 : ℕ) : ℤ)).toFinset =
+      insert (scalarRep p) (primitiveReps ((p ^ 2 : ℕ) : ℤ)) := by
+  ext A
+  rw [Set.mem_toFinset, Finset.mem_insert, mem_primitiveReps]
+  refine ⟨fun hA ↦ ?_, ?_⟩
+  · by_cases h : TauCeti.IsPrimitive A.val
+    · exact Or.inr ⟨hA, h⟩
+    · exact Or.inl (eq_scalarRep_of_not_isPrimitive hp hA h)
+  · rintro (rfl | ⟨hA, -⟩)
+    exacts [scalarRep_mem_reps hp.pos, hA]
+
+end ScalarRep
+
+section ScaleRep
+
+variable {m : ℕ}
+
+open scoped Classical in
+/-- A unit `u : (ZMod m)ˣ` acts on `reps m` (and `primitiveReps m`) by multiplying the upper-right
+residue `b` of `(a b; 0 d)` by `u.val` modulo `d`, and fixes matrices outside `reps m`. -/
+noncomputable def scaleRep (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    FixedDetMatrix (Fin 2) ℤ m :=
+  if hA : A ∈ reps (m : ℤ) then
+    (⟨!![A.val 0 0, ((u : ZMod m).val : ℤ) * A.val 0 1 % A.val 1 1; 0, A.val 1 1],
+      by simpa [det_fin_two_of] using apply_zero_zero_mul_apply_one_one hA.1⟩ :
+      FixedDetMatrix (Fin 2) ℤ m)
+  else A
+
+/-- For `A ∈ reps m`, `scaleRep u A` is `(a, (u.val * b) % d; 0, d)`. -/
+theorem val_scaleRep_of_mem_reps (u : (ZMod m)ˣ) {A : FixedDetMatrix (Fin 2) ℤ m}
+    (hA : A ∈ reps (m : ℤ)) :
+    (scaleRep u A).val =
+      !![A.val 0 0, ((u : ZMod m).val : ℤ) * A.val 0 1 % A.val 1 1; 0, A.val 1 1] := by
+  classical
+  exact congrArg Subtype.val (dite_eq_left hA : scaleRep u A = _)
+
+/-- Outside `reps m`, `scaleRep u` acts as the identity. -/
+theorem scaleRep_of_notMem_reps (u : (ZMod m)ˣ) {A : FixedDetMatrix (Fin 2) ℤ m}
+    (hA : A ∉ reps (m : ℤ)) : scaleRep u A = A := by
+  classical
+  exact dite_eq_right hA
+
+/-- `scaleRep u` preserves the `(0, 0)`-entry. -/
+@[simp]
+theorem scaleRep_apply_zero_zero (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    (scaleRep u A).val 0 0 = A.val 0 0 := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · simp [val_scaleRep_of_mem_reps u hA]
+  · rw [scaleRep_of_notMem_reps u hA]
+
+/-- `scaleRep u` preserves the `(1, 0)`-entry. -/
+@[simp]
+theorem scaleRep_apply_one_zero (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    (scaleRep u A).val 1 0 = A.val 1 0 := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · simp [val_scaleRep_of_mem_reps u hA, hA.1]
+  · rw [scaleRep_of_notMem_reps u hA]
+
+/-- `scaleRep u` preserves the `(1, 1)`-entry. -/
+@[simp]
+theorem scaleRep_apply_one_one (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    (scaleRep u A).val 1 1 = A.val 1 1 := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · simp [val_scaleRep_of_mem_reps u hA]
+  · rw [scaleRep_of_notMem_reps u hA]
+
+/-- For `A ∈ reps m`, `scaleRep u A` multiplies the upper-right entry `b` by `u.val` modulo `d`. -/
+theorem scaleRep_apply_zero_one_of_mem_reps (u : (ZMod m)ˣ) {A : FixedDetMatrix (Fin 2) ℤ m}
+    (hA : A ∈ reps (m : ℤ)) :
+    (scaleRep u A).val 0 1 = ((u : ZMod m).val : ℤ) * A.val 0 1 % A.val 1 1 := by
+  simp [val_scaleRep_of_mem_reps u hA]
+
+/-- Natural-number form of `scaleRep_apply_zero_one_of_mem_reps`. -/
+theorem natAbs_scaleRep_apply_zero_one_of_mem_reps (u : (ZMod m)ˣ)
+    {A : FixedDetMatrix (Fin 2) ℤ m} (hA : A ∈ reps (m : ℤ)) :
+    ((scaleRep u A).val 0 1).natAbs =
+      (u : ZMod m).val * (A.val 0 1).natAbs % (A.val 1 1).natAbs := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp at hA
+  have hd : 0 < A.val 1 1 :=
+    pos_val_one_one_of_mem_reps (Int.natCast_pos.2 (Nat.pos_of_ne_zero hm0)) hA
+  have hcast : ((u : ZMod m).val : ℤ) * A.val 0 1 % A.val 1 1 =
+      (((u : ZMod m).val * (A.val 0 1).natAbs % (A.val 1 1).natAbs : ℕ) : ℤ) := by
+    rw [Int.natCast_emod, Nat.cast_mul, Int.natAbs_of_nonneg hA.2.2.1, Int.natAbs_of_nonneg hd.le]
+  rw [scaleRep_apply_zero_one_of_mem_reps u hA, hcast, Int.natAbs_natCast]
+
+/-- `scaleRep u` preserves and reflects membership in `reps m`. -/
+@[simp]
+theorem scaleRep_mem_reps_iff (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    scaleRep u A ∈ reps (m : ℤ) ↔ A ∈ reps (m : ℤ) := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · refine iff_of_true ⟨?_, ?_, ?_, ?_⟩ hA
+    · simp [hA.1]
+    · simpa using hA.2.1
+    · rw [scaleRep_apply_zero_one_of_mem_reps u hA]
+      exact Int.emod_nonneg _ (apply_one_one_ne_zero_of_mem_reps hA)
+    · rw [scaleRep_apply_zero_one_of_mem_reps u hA, scaleRep_apply_one_one,
+        abs_of_nonneg (Int.emod_nonneg _ (apply_one_one_ne_zero_of_mem_reps hA))]
+      exact Int.emod_lt_abs _ (apply_one_one_ne_zero_of_mem_reps hA)
+  · rw [scaleRep_of_notMem_reps u hA]
+
+/-- `scaleRep u` preserves and reflects primitivity. -/
+@[simp]
+theorem isPrimitive_scaleRep_iff (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    TauCeti.IsPrimitive (scaleRep u A).val ↔ TauCeti.IsPrimitive A.val := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · let g := (A.val 0 0).natAbs.gcd (A.val 1 1).natAbs
+    have hgd : g ∣ (A.val 1 1).natAbs := Nat.gcd_dvd_right _ _
+    have hgm : g ∣ m := by
+      rw [← Int.natAbs_natCast m, ← natAbs_apply_zero_zero_mul_natAbs_apply_one_one hA.1]
+      exact hgd.trans (dvd_mul_left _ _)
+    have hu : g.Coprime (u : ZMod m).val :=
+      ((ZMod.val_coe_unit_coprime u).coprime_dvd_right hgm).symm
+    have hmod (k : ℕ) : g.Coprime (k % (A.val 1 1).natAbs) ↔ g.Coprime k := by
+      simp only [Nat.coprime_iff_gcd_eq_one, Nat.gcd_rec g, Nat.mod_mod_of_dvd _ hgd]
+    rw [isPrimitive_iff_coprime_entries ⟨_, (scaleRep_mem_reps_iff u A).2 hA⟩,
+      isPrimitive_iff_coprime_entries ⟨A, hA⟩]
+    simpa only [scaleRep_apply_zero_zero, scaleRep_apply_one_one,
+      natAbs_scaleRep_apply_zero_one_of_mem_reps u hA] using
+      ((hmod ((u : ZMod m).val * (A.val 0 1).natAbs)).trans
+        (Nat.coprime_mul_iff_right.trans (and_iff_right hu)))
+  · rw [scaleRep_of_notMem_reps u hA]
+
+/-- `1 : (ZMod m)ˣ` acts trivially under `scaleRep`. -/
+@[simp]
+theorem scaleRep_one (A : FixedDetMatrix (Fin 2) ℤ m) : scaleRep 1 A = A := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · have hdvd := apply_one_one_dvd_of_apply_one_zero_eq_zero hA.1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one,
+      scaleRep_apply_zero_zero, scaleRep_apply_one_zero, scaleRep_apply_one_one]
+    rw [scaleRep_apply_zero_one_of_mem_reps 1 hA, Units.val_one, ZMod.val_one_eq_one_mod,
+      Int.natCast_emod, Nat.cast_one]
+    calc (1 % (m : ℤ)) * A.val 0 1 % A.val 1 1
+        = 1 * A.val 0 1 % A.val 1 1 :=
+          (Int.ModEq.of_dvd hdvd (Int.mod_modEq 1 m)).mul_right _
+      _ = A.val 0 1 := by
+          rw [one_mul, ← Int.emod_abs]
+          exact Int.emod_eq_of_lt hA.2.2.1 ((le_abs_self _).trans_lt hA.2.2.2)
+  · exact scaleRep_of_notMem_reps 1 hA
+
+/-- `scaleRep` is compatible with multiplication in `(ZMod m)ˣ`. -/
+theorem scaleRep_mul (u v : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    scaleRep (u * v) A = scaleRep u (scaleRep v A) := by
+  by_cases hA : A ∈ reps (m : ℤ)
+  · have hAv : scaleRep v A ∈ reps (m : ℤ) := (scaleRep_mem_reps_iff v A).2 hA
+    have hdvd := apply_one_one_dvd_of_apply_one_zero_eq_zero hA.1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one,
+      scaleRep_apply_zero_zero, scaleRep_apply_one_zero, scaleRep_apply_one_one]
+    rw [scaleRep_apply_zero_one_of_mem_reps (u * v) hA,
+      scaleRep_apply_zero_one_of_mem_reps u hAv, scaleRep_apply_one_one,
+      scaleRep_apply_zero_one_of_mem_reps v hA, Units.val_mul, ZMod.val_mul,
+      Int.natCast_emod, Nat.cast_mul]
+    calc (((u : ZMod m).val : ℤ) * (v : ZMod m).val % m) * A.val 0 1 % A.val 1 1
+        = (((u : ZMod m).val : ℤ) * (v : ZMod m).val) * A.val 0 1 % A.val 1 1 :=
+          (Int.ModEq.of_dvd hdvd (Int.mod_modEq _ m)).mul_right _
+      _ = ((u : ZMod m).val : ℤ) * ((v : ZMod m).val * A.val 0 1) % A.val 1 1 := by
+          rw [mul_assoc]
+      _ = ((u : ZMod m).val : ℤ) *
+            (((v : ZMod m).val : ℤ) * A.val 0 1 % A.val 1 1) % A.val 1 1 :=
+          (Int.mod_modEq _ _).symm.mul_left _
+  · rw [scaleRep_of_notMem_reps (u * v) hA, scaleRep_of_notMem_reps v hA,
+      scaleRep_of_notMem_reps u hA]
+
+/-- `scaleRep u⁻¹` is a left inverse to `scaleRep u`. -/
+@[simp]
+theorem scaleRep_inv_scaleRep (u : (ZMod m)ˣ) (A : FixedDetMatrix (Fin 2) ℤ m) :
+    scaleRep u⁻¹ (scaleRep u A) = A := by
+  rw [← scaleRep_mul, inv_mul_cancel, scaleRep_one]
+
+/-- `scaleRep u` is injective. -/
+theorem scaleRep_injective (u : (ZMod m)ˣ) : Function.Injective (scaleRep u) :=
+  Function.LeftInverse.injective (scaleRep_inv_scaleRep u)
+
+/-- `scaleRep u` permutes `primitiveReps m`. -/
+@[simp]
+theorem image_scaleRep_primitiveReps [DecidableEq (FixedDetMatrix (Fin 2) ℤ m)]
+    (u : (ZMod m)ˣ) :
+    (primitiveReps (m : ℤ)).image (scaleRep u) = primitiveReps (m : ℤ) := by
+  refine Finset.eq_of_subset_of_card_le (fun B hB ↦ ?_)
+    (Finset.card_image_of_injOn (scaleRep_injective u).injOn).ge
+  obtain ⟨A, hA, rfl⟩ := Finset.mem_image.1 hB
+  simpa only [mem_primitiveReps, scaleRep_mem_reps_iff, isPrimitive_scaleRep_iff] using hA
+
+end ScaleRep
 
 end FixedDetMatrices

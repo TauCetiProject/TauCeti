@@ -45,31 +45,6 @@ public section
 
 namespace AlgHom
 
-/-- An inclusion between kernels of `R`-algebra augmentations `A →ₐ[R] R` forces equality of the
-augmentations, since every element differs from its scalar image by an element of the kernel. -/
-theorem ker_le_ker_iff {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    {φ ψ : A →ₐ[R] R} :
-    RingHom.ker φ ≤ RingHom.ker ψ ↔ φ = ψ := by
-  refine ⟨fun h ↦ AlgHom.ext fun x ↦ ?_, fun h ↦ h ▸ le_rfl⟩
-  calc
-    φ x = ψ (algebraMap R A (φ x)) := (ψ.commutes (φ x)).symm
-    _ = ψ (x - algebraMap R A (φ x)) + ψ (algebraMap R A (φ x)) := by
-      rw [RingHom.mem_ker.mp (h (φ.sub_algebraMap_apply_mem_ker x)), zero_add]
-    _ = ψ x := by rw [← map_add, sub_add_cancel]
-
-/-- Two `R`-algebra augmentations `A →ₐ[R] R` have the same kernel if and only if they are
-equal. -/
-@[simp]
-theorem ker_inj {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    {φ ψ : A →ₐ[R] R} :
-    RingHom.ker φ = RingHom.ker ψ ↔ φ = ψ :=
-  ⟨fun h ↦ ker_le_ker_iff.mp h.le, fun h ↦ h ▸ rfl⟩
-
-/-- Sending an `R`-algebra augmentation `A →ₐ[R] R` to its kernel is injective. -/
-theorem ker_injective (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A] :
-    Function.Injective (fun φ : A →ₐ[R] R ↦ RingHom.ker φ) :=
-  fun _ _ ↦ ker_inj.mp
-
 /-- Over a commutative semiring satisfying `StrongRankCondition`, the quotient of an algebra by the
 kernel of an augmentation `A →ₐ[R] R` has `R`-finrank one. -/
 @[simp]

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
+import TauCeti.Topology.Algebra.Order.Field
+
 /-!
 # A lower bound for the logarithm of a ratio of differences
 
@@ -15,9 +17,13 @@ For `a < x` and `b < x`, the logarithm `log ((x - a) / (x - b))` is at least
 are asymptotic to `(b - a) / x`, which is what makes the bound useful for showing that
 `x ↦ log ((x - a) / (x - b))` is not integrable at infinity.
 
+At the other end, for `a < b` the same logarithm tends to infinity as `x → b⁺`, which is what
+makes it unbounded near `b`.
+
 ## Main results
 
 * `Real.sub_div_sub_le_log_div_sub`: `(b - a) / (x - a) ≤ log ((x - a) / (x - b))`.
+* `Real.tendsto_log_div_sub_nhdsGT_atTop`: `log ((x - a) / (x - b)) → ∞` as `x → b⁺`, for `a < b`.
 -/
 
 public section
@@ -30,5 +36,16 @@ theorem sub_div_sub_le_log_div_sub {a b x : ℝ} (hax : a < x) (hbx : b < x) :
     (b - a) / (x - a) ≤ log ((x - a) / (x - b)) := by
   calc (b - a) / (x - a) = 1 - ((x - a) / (x - b))⁻¹ := by field_simp; ring
     _ ≤ _ := one_sub_inv_le_log_of_pos (div_pos (sub_pos.2 hax) (sub_pos.2 hbx))
+
+open Filter Topology in
+/-- For `a < b`, the logarithm `log ((x - a) / (x - b))` tends to infinity as `x → b⁺`. -/
+theorem tendsto_log_div_sub_nhdsGT_atTop {a b : ℝ} (hab : a < b) :
+    Tendsto (fun x ↦ log ((x - a) / (x - b))) (𝓝[>] b) atTop := by
+  refine tendsto_log_atTop.comp ?_
+  simp_rw [div_eq_mul_inv]
+  refine Tendsto.pos_mul_atTop (sub_pos.2 hab)
+    (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right a).tendsto b))
+    (by simpa only [pow_one] using
+      (TauCeti.tendsto_inv_pow_sub_nhdsGT_iff (a := b) (k := 1)).2 one_ne_zero)
 
 end Real

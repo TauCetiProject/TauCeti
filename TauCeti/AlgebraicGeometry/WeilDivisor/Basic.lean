@@ -185,6 +185,11 @@ lemma exists_pos_coeff_of_ne_zero {D : WeilDivisor X} (hD : 0 ≤ D) (hD0 : D �
 lemma ofPoint_nonneg (x : X) : 0 ≤ ofPoint x :=
   Finsupp.single_nonneg.2 zero_le_one
 
+/-- An effective divisor has positive coefficient at every point of its support. -/
+lemma coeff_pos_of_mem_support {D : WeilDivisor X} (hD : 0 ≤ D) {x : X} (hx : x ∈ D.support) :
+    0 < coeff D x :=
+  (coeff_nonneg hD x).lt_of_ne (by rw [coeff_eq_apply]; exact (Finsupp.mem_support_iff.mp hx).symm)
+
 /-- Push forward a formal divisor along a map of point sets by summing coefficients over
 fibres. -/
 noncomputable def pushforward (f : X → Y) : WeilDivisor X →+ WeilDivisor Y :=
@@ -323,6 +328,12 @@ non-algebraically-closed field, use `weightedDegree` with residue-field degrees 
 
 lemma degree_apply (D : WeilDivisor X) : degree D = ∑ x ∈ D.support, D x :=
   rfl
+
+/-- The degree of the divisor of a finitely supported function `f : X → ℤ` is `∑ᶠ x, f x`. -/
+lemma degree_ofSupportFinite {f : X → ℤ} (hf : (Function.support f).Finite) :
+    degree (Finsupp.ofSupportFinite f hf) = ∑ᶠ x, f x := by
+  rw [degree_apply, Finsupp.ofSupportFinite_support, Finsupp.ofSupportFinite_coe,
+    finsum_eq_sum f hf]
 
 @[simp]
 lemma degree_ofPoint (x : X) : degree (ofPoint x) = 1 := by

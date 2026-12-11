@@ -40,7 +40,14 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 (`Matrix.mul_map_nonsing_inv_mul`).
 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
-(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`).
+(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`). If `G` is invertible,
+`S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
+(`Matrix.commute_inv_mul_of_mul_mul_eq`).
+
+For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
+(`Matrix.inv_mul_eq_one_sub_inv_mul`). If `Q = P + d • N` with `P` and `Q` invertible and
+`(P⁻¹ * N) *ᵥ v = c • v`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`
+(`Matrix.smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul`).
 
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
@@ -154,6 +161,22 @@ theorem inv_submatrix_mul_row_eq_single {K ι : Type*} [CommRing K] [Fintype ι]
   · have hz : ∀ b, e b ≠ j := fun b h ↦ hj ⟨b, h⟩
     simp [Matrix.mul_apply, hred, hj, hz, Ne.symm]
 
+/-- Selecting the rows `e` of an invertible matrix `Q` and multiplying by `Q⁻¹` selects the rows
+`e` of the identity matrix. -/
+theorem submatrix_id_mul_nonsing_inv {ι m α : Type*} [Fintype ι] [DecidableEq ι] [CommRing α]
+    {Q : Matrix ι ι α} (hQ : IsUnit Q.det)
+    (e : m → ι) : Q.submatrix e id * Q⁻¹ = (1 : Matrix ι ι α).submatrix e id := by
+  rw [← submatrix_id_id Q⁻¹, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
+    mul_nonsing_inv Q hQ]
+
+
+/-- A principal block with a single index has as inverse the inverse of its only entry. -/
+theorem inv_submatrix_apply_of_subsingleton {ι m K : Type*} [Fintype m] [DecidableEq m]
+    [Subsingleton m] [Field K] (Q : Matrix ι ι K) (e : m → ι) (a b : m) :
+    (Q.submatrix e e)⁻¹ a b = (Q (e a) (e a))⁻¹ := by
+  rw [inv_subsingleton, Subsingleton.elim b a, diagonal_apply_eq, Ring.inverse_eq_inv,
+    submatrix_apply]
+
 /-- **Corner entry of the inverse.** For a square matrix `A` of size `k + 1`, the last diagonal
 entry of `A⁻¹` is `Ring.inverse (det A)` times the leading principal minor of order `k`; over a
 field this is the minor divided by `det A`. Both sides are `0` when `det A` is not a unit. -/
@@ -185,6 +208,26 @@ theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
+
+/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
+theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
+    M⁻¹ * A = 1 - M⁻¹ * N := by
+  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
+
+/-- Let `Q = P + d • N` with `P` and `Q` invertible. If `v` is an eigenvector of `P⁻¹ * N` for
+`c`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`. When `1 + d * c` is a unit `u`, `v` is
+therefore an eigenvector of `Q⁻¹ * N` for `u⁻¹ * c`. -/
+theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n n R} {d c : R}
+    {v : n → R} (hP : IsUnit P) (hQ : IsUnit Q) (hQP : Q = P + d • N)
+    (hv : (P⁻¹ * N) *ᵥ v = c • v) :
+    (1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v := by
+  have hNv : N *ᵥ v = c • (P *ᵥ v) := by
+    rw [← mulVec_smul, ← hv, ← mulVec_mulVec,
+      mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det P).1 hP)]
+  have hQv : Q *ᵥ v = (1 + d * c) • (P *ᵥ v) := by
+    rw [hQP, add_mulVec, smul_mulVec, hNv, smul_smul, add_smul, one_smul]
+  rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
+    nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
 end Matrix
 
@@ -241,3 +284,24 @@ theorem Matrix.abs_inv_sub_inv_apply_le {A B : Matrix ι ι R} {L d : R}
       ring
 
 end InverseBound
+
+/-- If `G` is invertible, `S' * S = 1`, and both `G` and `A` are preserved under
+`M ↦ P * M * S'`, then `G⁻¹ * A` commutes with `S`. -/
+theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    {G A S S' P : Matrix ι ι R}
+    (hG : IsUnit G.det) (hS : S' * S = 1) (hG_inv : P * G * S' = G) (hA_inv : P * A * S' = A) :
+    (G⁻¹ * A) * S = S * (G⁻¹ * A) := by
+  have hG_comm : P * G = G * S := by
+    calc P * G = (P * G * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
+      _ = G * S := by rw [hG_inv]
+  have hA_comm : P * A = A * S := by
+    calc P * A = (P * A * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
+      _ = A * S := by rw [hA_inv]
+  have hmul : G * (S * (G⁻¹ * A)) = G * ((G⁻¹ * A) * S) := by
+    calc G * (S * (G⁻¹ * A)) = (P * G) * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, hG_comm]
+      _ = P * A := by simp only [Matrix.mul_assoc, ← Matrix.mul_assoc G,
+            Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
+      _ = (G * G⁻¹) * A * S := by rw [hA_comm, Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
+      _ = G * ((G⁻¹ * A) * S) := by simp only [Matrix.mul_assoc]
+  simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
+    (congrArg (G⁻¹ * ·) hmul).symm

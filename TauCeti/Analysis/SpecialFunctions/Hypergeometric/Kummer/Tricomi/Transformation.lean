@@ -1,0 +1,59 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
+import TauCeti.Analysis.Complex.IntegerCompl
+
+/-!
+# Kummer's second transformation for Tricomi's function
+
+Kummer's second transformation relates `Complex.kummerULog a b w` to
+`Complex.kummerULog (a - b + 1) (2 - b) w` by the factor `exp ((1 - b) * w)`.
+It holds for all parameters on the logarithmic plane, and supplies the polynomial cases
+with `a - b + 1` a nonpositive integer. The identity follows from the symmetry of the
+bracket off the integers and continuity in `b`.
+
+## References
+
+* NIST Digital Library of Mathematical Functions, 13.2.40, <https://dlmf.nist.gov/13.2.E40>.
+-/
+
+public section
+
+noncomputable section
+
+open scoped Real
+
+namespace Complex
+
+/-- **Kummer's second transformation** (DLMF 13.2.40) on the logarithmic plane:
+`U(a, b, e^w) = e^{(1 - b) w} U(a - b + 1, 2 - b, e^w)` for all complex `a`, `b` and `w`. -/
+theorem kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub (a b w : ℂ) :
+    kummerULog a b w = exp ((1 - b) * w) * kummerULog (a - b + 1) (2 - b) w := by
+  have hU : Continuous fun c => kummerULog a c w := by fun_prop
+  have hV : Continuous fun c => exp ((1 - c) * w) * kummerULog (a - c + 1) (2 - c) w := by
+    fun_prop
+  -- both sides are continuous in `b`, and they agree on the dense set of noninteger `b`
+  refine congrFun (hU.ext_on dense_integerComplement hV ?_) b
+  intro c hc
+  beta_reduce
+  have hc' : ∀ k : ℤ, c ≠ k := fun k hk => mem_integerComplement_iff.mp hc ⟨k, hk.symm⟩
+  have hc₂ : ∀ k : ℤ, 2 - c ≠ k := fun k hk => hc' (2 - k) (by
+    push_cast
+    linear_combination -hk)
+  -- off the integers, this is the symmetry of the bracket
+  have hs : sin (π * (2 - c)) = -sin (π * c) := by
+    -- write the argument as `2π - πc`, the form of `sin_two_pi_sub`
+    rw [show π * (2 - c) = 2 * π - π * c by ring, sin_two_pi_sub]
+  have he : exp ((1 - c) * w) * exp ((c - 1) * w) = 1 := by
+    -- the exponents add up to `0`
+    rw [← exp_add, show (1 - c) * w + (c - 1) * w = 0 by ring, exp_zero]
+  rw [kummerULog_eq_div_sin _ hc', kummerULog_eq_div_sin _ hc₂,
+    kummerUBracket_sub_add_one_two_sub, hs, div_neg]
+  linear_combination (-(π / sin (π * c) * kummerUBracket a c w)) * he
+
+end Complex

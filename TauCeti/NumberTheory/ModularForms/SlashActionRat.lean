@@ -38,6 +38,13 @@ The file also carries the rational forms of mathlib's two behaviour-at-`i∞` sl
 `UpperHalfPlane` namespace: they belong beside `rat_slash`, which is the bridge their proofs
 cross, rather than in any module about particular matrices.
 
+## The reflection `J`
+
+Mathlib's slash builds complex conjugation into the action of a matrix of negative determinant, so
+the slash by the reflection `J = diag(-1, 1)` is the conjugate form `τ ↦ conj (f (-conj τ))`. Its
+rational lift `TauCeti.UpperHalfPlane.ratJ` brings it to the rational action and to the cusps
+`ℙ¹(ℚ)`.
+
 ## Main results
 
 * `ModularForm.rat_slash`: the rational action is the real one at the mapped matrix.
@@ -60,6 +67,11 @@ cross, rather than in any module about particular matrices.
 * `UpperHalfPlane.IsBoundedAtImInfty.rat_slash`, `UpperHalfPlane.IsZeroAtImInfty.rat_slash`: the
   rational forms of mathlib's `.slash` lemmas — boundedness and vanishing at `i∞` survive a
   rational slash whose matrix has vanishing `(1, 0)` entry.
+* `TauCeti.UpperHalfPlane.ratJ`: the reflection `J = diag(-1, 1)` as a rational matrix, a lift of
+  Mathlib's `UpperHalfPlane.J` (`TauCeti.UpperHalfPlane.map_ratJ`), with its determinant `-1`, its
+  square `1` and its action `x ↦ -x` on the cusps.
+* `TauCeti.UpperHalfPlane.slash_J_apply`, `TauCeti.UpperHalfPlane.slash_ratJ`: the slash by `J`,
+  and so by `ratJ`, is the conjugate form `τ ↦ conj (f (-conj τ))` in every weight.
 
 ## Provenance
 
@@ -269,3 +281,76 @@ theorem _root_.SlashInvariantFormClass.slash_eq_of_mem_SLnZ {F : Type*} [FunLike
   obtain ⟨σ, rfl⟩ := (mem_SLnZ_iff 2).mp hγ
   exact SlashInvariantFormClass.slash_eq_of_mem_map_mapGL f
     (Subgroup.mem_map_of_mem _ (Subgroup.mem_top σ))
+
+namespace TauCeti.UpperHalfPlane
+
+open scoped OnePoint
+
+/-- The reflection `J = diag(-1, 1)` as a rational matrix. Its image in `GL(2, ℝ)` is Mathlib's
+`UpperHalfPlane.J` (`TauCeti.UpperHalfPlane.map_ratJ`), which acts on `ℍ` by `τ ↦ -conj τ`, so the
+slash by `ratJ` is the conjugate form (`TauCeti.UpperHalfPlane.slash_ratJ_apply`). It has
+determinant `-1`, is its own inverse, and acts on the cusps by `x ↦ -x`, fixing `0` and `∞`. -/
+def ratJ : GL (Fin 2) ℚ :=
+  .mkOfDetNeZero !![-1, 0; 0, 1] (by simp)
+
+@[simp]
+theorem coe_ratJ : (ratJ : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1] :=
+  (rfl)
+
+/-- A rational matrix is `ratJ` exactly when its matrix is `diag(-1, 1)`. -/
+theorem eq_ratJ_iff {D : GL (Fin 2) ℚ} :
+    D = ratJ ↔ (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1] := by
+  rw [Units.ext_iff, coe_ratJ]
+
+/-- `ratJ` has determinant `-1`. -/
+theorem det_ratJ : (ratJ : Matrix (Fin 2) (Fin 2) ℚ).det = -1 := by
+  simp [det_fin_two_of]
+
+@[simp]
+theorem ratJ_mul_ratJ : ratJ * ratJ = 1 :=
+  Units.ext <| by simp [one_fin_two]
+
+@[simp]
+theorem ratJ_sq : ratJ ^ 2 = 1 := by
+  rw [sq, ratJ_mul_ratJ]
+
+@[simp]
+theorem ratJ_inv : ratJ⁻¹ = ratJ :=
+  inv_eq_of_mul_eq_one_right ratJ_mul_ratJ
+
+/-- The image of `ratJ` in `GL(2, ℝ)` is `UpperHalfPlane.J`. -/
+@[simp]
+theorem map_ratJ : Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) ratJ = J := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [J]
+
+/-- `ratJ` fixes the cusp `∞`. -/
+@[simp]
+theorem ratJ_smul_infty : ratJ • (∞ : OnePoint ℚ) = ∞ := by
+  rw [OnePoint.smul_infty_eq_self_iff]
+  simp
+
+/-- `ratJ` acts on the rational cusps by `x ↦ -x`. -/
+@[simp]
+theorem ratJ_smul_coe (x : ℚ) : ratJ • (x : OnePoint ℚ) = ((-x : ℚ) : OnePoint ℚ) := by
+  rw [OnePoint.smul_some_eq_ite]
+  simp
+
+/-- Slashing by `J` conjugates the value at the reflected point `J • τ = -conj τ`, in every
+weight. -/
+lemma slash_J_apply (k : ℤ) (f : ℍ → ℂ) (τ : ℍ) : (f ∣[k] J) τ = starRingEnd ℂ (f (J • τ)) := by
+  simp [ModularForm.slash_apply]
+
+/-- The rational slash by `ratJ` is the real slash by `J`. -/
+@[simp]
+theorem slash_ratJ (k : ℤ) (f : ℍ → ℂ) : f ∣[k] ratJ = f ∣[k] J := by
+  rw [ModularForm.rat_slash, map_ratJ]
+
+/-- **The conjugate form.** Slashing by `ratJ` conjugates the value at the reflected point
+`J • τ = -conj τ`, in every weight: `f ∣[k] ratJ` is the form `f_ρ` of
+`TauCeti.NumberTheory.ModularForms.Conjugate`. -/
+theorem slash_ratJ_apply (k : ℤ) (f : ℍ → ℂ) (τ : ℍ) :
+    (f ∣[k] ratJ) τ = starRingEnd ℂ (f (J • τ)) := by
+  rw [slash_ratJ, slash_J_apply]
+
+end TauCeti.UpperHalfPlane

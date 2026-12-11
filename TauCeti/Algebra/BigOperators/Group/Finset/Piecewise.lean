@@ -14,9 +14,14 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 * `Finset.prod_update_mul_of_mem` / `Finset.sum_update_add_of_mem`: modifying a single coordinate
   `k ∈ s` of a function by multiplying by `m` (or adding `m`) multiplies the product over `s` by
   `m` (or increases the sum over `s` by `m`).
+* `Finset.prod_update_mul_apply_of_mem` / `Finset.sum_update_add_apply_of_mem`: replacing a single
+  coordinate `k ∈ s` of a function by `b` and multiplying by (or adding) its old value multiplies
+  the product over `s` by `b` (or adds `b` to the sum over `s`).
 * `Finset.prod_prod_ite_mul_pow`: splits a weighted double product of two singleton-supported
   factors into one product per selected index, using `Finset.prod_comm` and `Finset.prod_ite_eq'`.
   The indices may coincide, and an index outside the outer finset contributes `1`.
+* `Finset.sum_sum_ite_mem_and_mem`: restricts a double sum to the two finsets that guard its
+  summands.
 -/
 
 public section
@@ -31,6 +36,16 @@ theorem prod_update_mul_of_mem {ι M : Type*} [DecidableEq ι] [CommMonoid M]
   rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase, mul_right_comm,
     Finset.mul_prod_erase s d hk]
 
+/-- Replacing coordinate `k ∈ s` of `f` by `b` and multiplying by the old value `f k` multiplies
+the product over `s` by `b`. -/
+@[to_additive /-- Replacing coordinate `k ∈ s` of `f` by `b` and adding the old value `f k` adds
+`b` to the sum over `s`. -/]
+theorem prod_update_mul_apply_of_mem {ι M : Type*} [DecidableEq ι] [CommMonoid M]
+    {s : Finset ι} {k : ι} (hk : k ∈ s) (f : ι → M) (b : M) :
+    (∏ i ∈ s, Function.update f k b i) * f k = (∏ i ∈ s, f i) * b := by
+  rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase, ← Finset.prod_erase_mul s f hk,
+    mul_comm b, mul_right_comm]
+
 /-- The double product of two weighted singleton-supported factors splits into one
 product for each selected index that belongs to `s`, even if the indices coincide. -/
 theorem prod_prod_ite_mul_pow {M ι κ : Type*} [CommMonoid M] [DecidableEq ι]
@@ -41,5 +56,12 @@ theorem prod_prod_ite_mul_pow {M ι κ : Type*} [CommMonoid M] [DecidableEq ι]
   rw [prod_comm]
   simp_rw [mul_pow, prod_mul_distrib, ite_pow, one_pow, prod_ite_eq', prod_ite_irrel,
     prod_const_one]
+
+/-- A double sum whose summands vanish outside a rectangle of two finsets can be restricted
+to those finsets. -/
+theorem sum_sum_ite_mem_and_mem {ι κ M : Type*} [Fintype ι] [Fintype κ] [AddCommMonoid M]
+    (s : Finset ι) (t : Finset κ) [DecidablePred (· ∈ s)] [DecidablePred (· ∈ t)] (f : ι → κ → M) :
+    (∑ i, ∑ j, if i ∈ s ∧ j ∈ t then f i j else 0) = ∑ i ∈ s, ∑ j ∈ t, f i j := by
+  simp only [ite_and, sum_ite_irrel, sum_const_zero, sum_ite_mem_eq]
 
 end Finset

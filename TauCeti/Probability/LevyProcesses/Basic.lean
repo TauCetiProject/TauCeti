@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Lévy processes
@@ -28,6 +29,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   probability measure.
 * `TauCeti.IsLevyProcessInLaw.map_eval_add_sub`, `TauCeti.IsLevyProcessInLaw.indepFun_eval_sub`:
   `X (s + t) - X s` has the law of `X t` and is independent of `X s`.
+* `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
+  a Lévy process (in law).
 * `TauCeti.IsLevyProcessInLaw.of_isPreBrownianReal`, `TauCeti.IsLevyProcess.of_isBrownianReal`: a
   (pre-)Brownian motion with measurable coordinates is a Lévy process (in law).
 
@@ -93,7 +96,47 @@ lemma map_eval_zero (hX : IsLevyProcessInLaw X P) : P.map (X 0) = Measure.dirac 
   have := hX.isProbabilityMeasure
   rw [Measure.map_congr hX.ae_eval_zero, Measure.map_const, measure_univ, one_smul]
 
+/-- **Affine images.** If `X` is a Lévy process in law, so is `t ↦ b t + c X t`, for all real `b`
+and `c`. -/
+theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
+    IsLevyProcessInLaw (fun t ω ↦ b * t + c * X t ω) P where
+  measurable t := by
+    have := hX.measurable t
+    fun_prop
+  ae_eval_zero := by
+    filter_upwards [hX.ae_eval_zero] with ω hω
+    simp [hω]
+  hasIndepIncrements n t ht := by
+    -- Each increment is an affine function of the corresponding increment of `X`.
+    convert (hX.hasIndepIncrements n t ht).comp
+      (fun i x ↦ b * ((t i.succ : ℝ) - t i.castSucc) + c * x) (fun _ ↦ by fun_prop) using 1
+    ext i ω
+    simp only [Function.comp_apply]
+    ring
+  identDistrib_eval_add_sub s t := by
+    convert (hX.identDistrib_eval_add_sub s t).comp (u := fun x ↦ b * t + c * x)
+      (by fun_prop) using 1
+    · ext ω
+      simp only [Function.comp_apply, NNReal.coe_add]
+      ring
+    · rfl
+  tendstoInMeasure t := by
+    -- The drift converges deterministically, and `c X s` converges in measure.
+    have hb : Tendsto (fun s : ℝ≥0 ↦ b * (s : ℝ)) (𝓝 t) (𝓝 (b * t)) :=
+      (continuous_const.mul NNReal.continuous_coe).tendsto t
+    simpa only [smul_eq_mul] using
+      hb.tendstoInMeasure_const.add ((hX.tendstoInMeasure t).const_smul c)
+
 end IsLevyProcessInLaw
+
+/-- **Affine images.** If `X` is a Lévy process, so is `t ↦ b t + c X t`, for all real `b` and
+`c`. -/
+theorem IsLevyProcess.affine (hX : IsLevyProcess X P) (b c : ℝ) :
+    IsLevyProcess (fun t ω ↦ b * t + c * X t ω) P where
+  toIsLevyProcessInLaw := hX.toIsLevyProcessInLaw.affine b c
+  ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
+    h.continuous_comp₂ (g := fun t : ℝ≥0 ↦ (t : ℝ)) NNReal.continuous_coe.isCadlag
+      (φ := fun x s ↦ b * s + c * x) (by fun_prop)
 
 /-! ### Brownian motion -/
 

@@ -177,6 +177,31 @@ theorem neg_one_pow_koszulExponent_single_single_swap {γ η : Γ} (h : γ ≠ �
   rcases h.lt_or_gt with h | h <;> rcases (par γ).eq_zero_or_eq_one with hγ | hγ <;>
     rcases (par η).eq_zero_or_eq_one with hη | hη <;> simp [h, h.not_gt, hγ, hη]
 
+variable {par} in
+/-- For two monomials without a common odd variable, the Koszul exponents of the two orders add up
+to the product of their odd degrees: each pair of an odd variable of `K` and an odd variable of `L`
+is counted in exactly one of them. -/
+theorem koszulExponent_add_koszulExponent_swap {K L : Γ →₀ ℕ} (h : OddSquarefree par (K + L)) :
+    koszulExponent par K L + koszulExponent par L K = oddDegree par K * oddDegree par L := by
+  simp only [koszulExponent_apply, oddDegree_apply, Finsupp.sum, Finset.sum_mul_sum]
+  rw [Finset.sum_comm (s := L.support), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun γ _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun η _ => ?_
+  rcases (par γ).eq_zero_or_eq_one with hγ | hγ
+  · simp [hγ]
+  rcases (par η).eq_zero_or_eq_one with hη | hη
+  · simp [hη]
+  rcases lt_trichotomy η γ with hlt | rfl | hgt
+  · simp [hγ, hη, hlt, hlt.not_gt, mul_comm]
+  · -- A variable common to `K` and `L` would occur twice in `K + L`.
+    have hKL : K η = 0 ∨ L η = 0 := by
+      have := h η hη
+      rw [Finsupp.add_apply] at this
+      omega
+    rcases hKL with h0 | h0 <;> simp [h0]
+  · simp [hγ, hη, hgt, hgt.not_gt]
+
 end koszulExponent
 
 /-! ### The ring of power series -/

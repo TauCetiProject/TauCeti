@@ -50,6 +50,9 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
 * `TauCeti.extChartAtDiffeomorph`: on a boundaryless model, the extended chart at a point as a
   native `C^n` diffeomorphism from `TauCeti.chartSourceOpens` onto `TauCeti.extChartTargetOpens`,
   the open target of the chart in the model vector space.
+* `TauCeti.extChartAtRestrictDiffeomorph`: the extended chart at a point, restricted to the
+  preimage of an open subset `C` of its target, as a native `C^n` diffeomorphism onto `C`; no
+  boundarylessness is needed.
 * `OpenPartialHomeomorph.contMDiffOn_extendTrans`, `OpenPartialHomeomorph.contMDiffAt_extendTrans`
   and `OpenPartialHomeomorph.contMDiffOn_extendTrans_symm`,
   `OpenPartialHomeomorph.contMDiffAt_extendTrans_symm`: `C^n` regularity of a maximal-atlas chart
@@ -58,10 +61,14 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
   charts with values in a normed space that are `C^n` with `C^n` inverses is `C^n`.
 * `OpenPartialHomeomorph.contMDiffAt_extend_symm`: the inverse of an extended chart `e.extend I`
   of the maximal atlas is `C^n` at every point of the interior of its target.
+* `ContMDiffAt.contDiffAt_comp_prodMap_extend_symm`: a `C^n` family of maps on `P × M`, depending
+  on a parameter in a normed space `P`, read in a chart of the maximal atlas, is `C^n`.
 * `OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset`: any open neighbourhood `U` of a
   point `x` contains the source of a chart of the maximal atlas at `x`, the preferred chart at `x`
   restricted to `U`; translating it gives a chart of the maximal atlas centred at `x`, with
   `e x = 0` (`OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero`).
+* `ContMDiffAt.contDiffAt_extChartAt_comp`: a `C^n` map from a normed space into a manifold is
+  `C^n` when read in an extended chart whose source contains its value.
 * `Homeomorph.contMDiffOn_liftCodTransition` and `Homeomorph.liftCodTransition_mem_maximalAtlas`:
   `Homeomorph.liftCodTransition` preserves `C^n` regularity and maximal-atlas membership when
   `L` and `L.symm` are `C^n` on the relevant sets.
@@ -229,6 +236,32 @@ theorem contMDiffAt_extend_symm [ChartedSpace H M] {n : ℕ∞ω}
   (contMDiffOn_extend_symm he).contMDiffAt (e.extend_target' (I := I) ▸ hy)
 
 end OpenPartialHomeomorph
+
+section Family
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+  {P F : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {n : ℕ∞ω} {e : OpenPartialHomeomorph M H} {f : P × M → F} {p : P} {x : M}
+
+/-- **A family of maps read in a chart.** On a manifold with a boundaryless model, let
+`f : P × M → F` be `C^n` at `(p, x)` and `e` a chart of the `C^n` maximal atlas whose source
+contains `x`. Then the family `(q, y) ↦ f (q, e⁻¹ y)`, read in the extended chart `e`, is `C^n` at
+`(p, e x)`. -/
+theorem ContMDiffAt.contDiffAt_comp_prodMap_extend_symm
+    (hf : ContMDiffAt (𝓘(𝕜, P).prod I) 𝓘(𝕜, F) n f (p, x))
+    (he : e ∈ IsManifold.maximalAtlas I n M) (hx : x ∈ e.source) :
+    ContDiffAt 𝕜 n (fun q : P × E ↦ f (q.1, (e.extend I).symm q.2)) (p, e.extend I x) := by
+  have hmem : e.extend I x ∈ (e.extend I).target :=
+    (e.extend I).map_source (by rwa [e.extend_source])
+  have hinv : ContMDiffAt 𝓘(𝕜, E) I n (e.extend I).symm (e.extend I x) :=
+    e.contMDiffAt_extend_symm he (e.isOpen_extend_target.mem_nhds hmem)
+  have hcomp := hf.comp_of_eq (contDiffAt_fst.contMDiffAt.prodMk
+    (hinv.comp (p, e.extend I x) contDiffAt_snd.contMDiffAt)) (by simp [e.left_inv hx])
+  exact contMDiffAt_iff_contDiffAt.mp hcomp
+
+end Family
 
 namespace OpenPartialHomeomorph
 
@@ -458,6 +491,54 @@ theorem coe_extChartAtDiffeomorph_symm_apply [I.Boundaryless] [IsManifold I n M]
     ((extChartAtDiffeomorph (I := I) n x).symm z : M) = (extChartAt I x).symm z :=
   (rfl)
 
+variable (n) in
+/-- The extended chart at `x` restricts to a native `C^n` diffeomorphism from the open subset
+`U = (chartAt H x).source ∩ (extChartAt I x)⁻¹' C` of the manifold onto an open subset `C` of the
+model vector space contained in the target of the chart. No boundarylessness is needed, since `C`
+lies in the target. -/
+def extChartAtRestrictDiffeomorph [IsManifold I n M] (x : M) {U : Opens M} {C : Opens E}
+    (hC : (C : Set E) ⊆ (extChartAt I x).target)
+    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) :
+    U ≃ₘ^n⟮I, 𝓘(𝕜, E)⟯ C where
+  toFun p := ⟨extChartAt I x p, by
+    have h : (p : M) ∈ (U : Set M) := p.property
+    rw [hU] at h
+    exact h.2⟩
+  invFun z := ⟨(extChartAt I x).symm z, by
+    have h := (extChartAt I x).map_target (hC z.property)
+    rw [extChartAt_source] at h
+    rw [← SetLike.mem_coe, hU]
+    refine ⟨h, ?_⟩
+    rw [Set.mem_preimage, (extChartAt I x).right_inv (hC z.property)]
+    exact z.property⟩
+  left_inv p := Subtype.ext <| (extChartAt I x).left_inv (by
+    have h : (p : M) ∈ (U : Set M) := p.property
+    rw [hU] at h
+    rw [extChartAt_source]
+    exact h.1)
+  right_inv z := Subtype.ext <| (extChartAt I x).right_inv (hC z.property)
+  contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff C _).mp
+    ((contMDiffOn_extChartAt (x := x)).comp_contMDiff contMDiff_subtypeVal fun p ↦ by
+      have h : (p : M) ∈ (U : Set M) := p.property
+      rw [hU] at h
+      exact h.1)
+  contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff U _).mp
+    ((contMDiffOn_extChartAt_symm x).comp_contMDiff contMDiff_subtypeVal fun z ↦ hC z.property)
+
+@[simp]
+theorem coe_extChartAtRestrictDiffeomorph_apply [IsManifold I n M] (x : M) {U : Opens M}
+    {C : Opens E} (hC : (C : Set E) ⊆ (extChartAt I x).target)
+    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) (p : U) :
+    (extChartAtRestrictDiffeomorph n x hC hU p : E) = extChartAt I x p :=
+  (rfl)
+
+@[simp]
+theorem coe_extChartAtRestrictDiffeomorph_symm_apply [IsManifold I n M] (x : M) {U : Opens M}
+    {C : Opens E} (hC : (C : Set E) ⊆ (extChartAt I x).target)
+    (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) (z : C) :
+    ((extChartAtRestrictDiffeomorph n x hC hU).symm z : M) = (extChartAt I x).symm z :=
+  (rfl)
+
 open Set Filter
 open scoped Topology
 
@@ -479,5 +560,13 @@ theorem _root_.ContMDiffAt.extChartAt_symm_comp_of_eventually_mem_range
   apply hwithin.contMDiffAt
   apply inter_mem univ_mem
   exact Filter.eventually_mem_set.mp hrange
+
+/-- A map from a normed space into a `C^n` manifold which is `C^n` at `t` is `C^n` at `t` when read
+in any extended chart whose source contains its value at `t`. -/
+theorem _root_.ContMDiffAt.contDiffAt_extChartAt_comp [IsManifold I n M] {f : E' → M} {t : E'}
+    {a : M} (hf : ContMDiffAt 𝓘(𝕜, E') I n f t) (hsrc : f t ∈ (extChartAt I a).source) :
+    ContDiffAt 𝕜 n (extChartAt I a ∘ f) t :=
+  contMDiffAt_iff_contDiffAt.mp
+    ((contMDiffAt_extChartAt' (by rwa [← extChartAt_source I])).comp t hf)
 
 end TauCeti

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Dilation scaling of the `Lᵖ` seminorm
@@ -37,6 +38,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 
 ## Main declarations
 
+* `MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop`: the
+  mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ` for `1 < p < ∞`.
 * `MeasureTheory.Measure.eLpNorm_comp_inv_smul`: `‖u (r⁻¹ • ·)‖_p = |r| ^ (n / p) * ‖u‖_p`, and
   `MeasureTheory.Measure.eLpNorm_comp_inv_smul_restrict_smul`, the same law for the `Lᵖ` seminorms
   on `r • s` and on `s`.
@@ -67,6 +70,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
+* `MeasureTheory.IntegrableOn.comp_smul_preimage`: dilating by `c ≠ 0` carries integrability on
+  `s` to integrability on `(c • ·) ⁻¹' s`.
 * `MeasureTheory.MemLp.restrict_Ici_comp_mul`: the dilation `f(c ·)`, for `c > 0`, of a function
   in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
 -/
@@ -189,6 +194,17 @@ theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv {p : ℝ≥0∞} {
     (hu : MemLp u p μ) (e : E ≃L[ℝ] E) : MemLp (fun x ↦ u (e x)) p μ := by
   simpa using (hu.restrict Set.univ).comp_continuousLinearEquiv_restrict_preimage e
 
+variable {μ} in
+/-- Dilating the variable by `c ≠ 0` maps a function integrable on a set `s` to a function
+integrable on the preimage `(c • ·) ⁻¹' s`, for an additive Haar measure. The set `s` need not be
+measurable. This is the restricted counterpart of `MeasureTheory.Integrable.comp_smul`. -/
+theorem _root_.MeasureTheory.IntegrableOn.comp_smul_preimage {u : E → G} {s : Set E}
+    (hu : IntegrableOn u s μ) {c : ℝ} (hc : c ≠ 0) :
+    IntegrableOn (fun x ↦ u (c • x)) ((c • ·) ⁻¹' s) μ :=
+  memLp_one_iff_integrable.1 <|
+    (memLp_one_iff_integrable.2 hu).comp_continuousLinearEquiv_restrict_preimage
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
+
 variable {μ} {𝕜 F : Type*} [NormedField 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {p : ℝ≥0∞} [Fact (1 ≤ p)] {r s : ℝ}
 
@@ -283,6 +299,32 @@ theorem eLpNorm_rpow_neg_smul_comp_inv_smul (u : E → F) (hr : 0 < r) (a : ℝ)
   rw [h, eLpNorm_const_smul, eLpNorm_comp_inv_smul μ u hr.ne', ← mul_assoc, abs_of_pos hr,
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
     neg_add_eq_sub]
+
+omit [Fact (1 ≤ p)] in
+/-- The mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ`, for
+`1 < p < ∞`, on a nonzero finite-dimensional real space. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop
+    [Nontrivial E] {u : E → F} (hu : MemLp u p μ) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    Filter.Tendsto (fun r : ℝ ↦
+      eLpNorm (fun x ↦ (r ^ finrank ℝ E)⁻¹ • u (r⁻¹ • x)) p μ)
+      Filter.atTop (nhds 0) := by
+  have hp' : 1 < p.toReal := by
+    exact_mod_cast (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
+  have hd : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  have hneg : (finrank ℝ E : ℝ) / p.toReal - finrank ℝ E < 0 := by
+    have := (div_lt_self hd hp')
+    linarith
+  have hlim := _root_.tendsto_rpow_neg_atTop (neg_pos.2 hneg)
+  simp only [neg_neg] at hlim
+  have h := ENNReal.Tendsto.mul_const (ENNReal.continuous_ofReal.tendsto 0 |>.comp hlim)
+    (Or.inr hu.eLpNorm_ne_top)
+  simp only [ENNReal.ofReal_zero, zero_mul] at h
+  apply h.congr'
+  filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with r hr
+  simp only [Function.comp_apply]
+  rw [← Measure.eLpNorm_rpow_neg_smul_comp_inv_smul μ u hr (finrank ℝ E) p]
+  congr 2
+  rw [Real.rpow_neg hr.le, Real.rpow_natCast]
 
 variable (μ) in
 /-- **`Lᵠ` seminorm of a translated dilate:**

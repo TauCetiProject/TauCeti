@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Abel
 
@@ -12,20 +13,28 @@ import Mathlib.Tactic.Abel
 # Block upper triangular endomorphisms and shears of products
 
 For modules `V` and `W` over a semiring `R`, this file defines the block upper triangular
-endomorphism `(v, w) ↦ (a v + x w, b w)` of `V × W` (`Module.End.blockTriangular`) and the shear
-automorphism `(v, w) ↦ (v + s w, w)` (`LinearMap.shear`), and records the group laws of shears
-and how shears conjugate the upper right block of a block upper triangular endomorphism.
+endomorphism `(v, w) ↦ (a v + x w, b w)` of `V × W` (`Module.End.blockTriangular`), its unit
+version when the diagonal blocks are units (`Module.End.blockTriangularUnit`), and the shear
+automorphism `(v, w) ↦ (v + s w, w)` (`LinearMap.shear`), and records the composition and inverse
+laws of block upper triangular maps, the group laws of shears, and how shears conjugate the upper
+right block of a block upper triangular endomorphism.
 
 ## Main definitions
 
 * `Module.End.blockTriangular a b x`: the block upper triangular endomorphism
   `(v, w) ↦ (a v + x w, b w)` of `V × W`.
+* `Module.End.blockTriangularUnit a b x`: the unit of `Module.End R (V × W)` with unit diagonal
+  blocks `a`, `b` and upper right block `x`.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`.
 
 ## Main results
 
 * `Module.End.blockTriangular_eq_one_iff`: `blockTriangular a b x = 1` if and only if `a = 1`,
   `b = 1`, and `x = 0`.
+* `Module.End.blockTriangular_mul`: composition of block upper triangular endomorphisms is block
+  upper triangular.
+* `Module.End.coe_inv_blockTriangularUnit`: the inverse of `blockTriangularUnit a b x` has blocks
+  `a⁻¹`, `b⁻¹`, and `-(a⁻¹ ∘ₗ x ∘ₗ b⁻¹)`.
 * `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
   block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
 * `LinearMap.shear_zero`, `LinearMap.shear_trans_shear`, `LinearMap.shear_symm`: the shear by `0`
@@ -74,6 +83,48 @@ theorem blockTriangular_eq_one_iff (a : Module.End R V) (b : Module.End R W) (x 
     · simpa [blockTriangular_apply] using congrArg Prod.fst (h' (0, w))
   · subst ha hb hx
     exact LinearMap.ext fun ⟨v, w⟩ ↦ by simp [blockTriangular_apply]
+
+/-- Composition of block upper triangular endomorphisms is block upper triangular. -/
+@[simp]
+theorem blockTriangular_mul (a a' : Module.End R V) (b b' : Module.End R W)
+    (x x' : W →ₗ[R] V) :
+    a.blockTriangular b x * a'.blockTriangular b' x' =
+      (a * a').blockTriangular (b * b') (a ∘ₗ x' + x ∘ₗ b') :=
+  LinearMap.ext fun ⟨v, w⟩ ↦ by simp [add_assoc]
+
+/-- A block upper triangular endomorphism with unit diagonal blocks is a unit of
+`Module.End R (V × W)`. -/
+def blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
+    (x : W →ₗ[R] V) : (Module.End R (V × W))ˣ :=
+  LinearMap.GeneralLinearGroup.ofLinearEquiv
+    (LinearEquiv.prodComm R V W ≪≫ₗ
+      (LinearMap.GeneralLinearGroup.toLinearEquiv b).skewProd
+        (LinearMap.GeneralLinearGroup.toLinearEquiv a) x ≪≫ₗ
+      LinearEquiv.prodComm R W V)
+
+/-- The underlying endomorphism of `blockTriangularUnit a b x` is `blockTriangular a b x`. -/
+@[simp]
+theorem coe_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
+    (x : W →ₗ[R] V) :
+    (blockTriangularUnit a b x : Module.End R (V × W)) = blockTriangular a.val b.val x := by
+  ext <;> simp [blockTriangularUnit]
+
+/-- The underlying endomorphism of `(blockTriangularUnit a b x)⁻¹` has diagonal blocks `a⁻¹`, `b⁻¹`
+and upper right block `-(a⁻¹ ∘ₗ x ∘ₗ b⁻¹)`. -/
+@[simp]
+theorem coe_inv_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
+    (x : W →ₗ[R] V) :
+    (↑(blockTriangularUnit a b x)⁻¹ : Module.End R (V × W)) =
+      blockTriangular a⁻¹.val b⁻¹.val (-(a⁻¹.val ∘ₗ x ∘ₗ b⁻¹.val)) := by
+  refine left_inv_eq_right_inv (by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]) ?_
+  rw [coe_blockTriangularUnit, blockTriangular_mul, blockTriangular_eq_one_iff]
+  exact ⟨a.mul_inv, b.mul_inv, LinearMap.ext fun w ↦ by
+    have hmul : a.val (a⁻¹.val (x (b⁻¹.val w))) = x (b⁻¹.val w) :=
+      LinearMap.congr_fun a.mul_inv _
+    simp [hmul]⟩
 
 end BlockTriangular
 

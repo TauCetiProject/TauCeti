@@ -19,11 +19,10 @@ point of a smooth function `f`, in which
 
 `f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`,
 
-and whose targets contain the closed disc `{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}` of the negative
-coordinates. Each carries a characteristic map
-`χᵢ : (D^k, ∂D^k) → (M_{c+ε}, M_{c-ε})`, `w ↦ ψᵢ⁻¹(√ε • (w, 0))`, where `M_a = {f ≤ a}`
-(`OpenPartialHomeomorph.morseCharacteristicMap`). Milnor's comparison of the cells attached by
-two charts (`TauCeti.morseCellReattachment`) takes as input a homotopy of maps of pairs
+and whose targets contain the closed negative-coordinate disc of radius `√ε`. Each carries a
+characteristic map `χᵢ : (D^k, ∂D^k) → (M_{c+ε}, M_{c-ε})`, `w ↦ ψᵢ⁻¹(√ε • (w, 0))`, where
+`M_a = {f ≤ a}` (`OpenPartialHomeomorph.morseCharacteristicMap`). Milnor's comparison of the cells
+attached by two charts (`TauCeti.morseCellReattachment`) takes as input a homotopy of maps of pairs
 `K : χ₁ ≃ χ₀ ∘ h`, that is, a homotopy keeping the boundary sphere in `M_{c-ε}`, for an orthogonal
 map `h` of `ℝᵏ`. This file constructs that homotopy
 (`TauCeti.exists_homotopy_morseCharacteristicMap_polarFactor`), when `f⁻¹[c - ε, c]` is compact
@@ -134,17 +133,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The characteristic maps of two Morse charts are homotopic as maps of pairs, up to the
 polar factor of their transition.** Let `ψ₀` and `ψ₁` be charts with a common centre in which
-`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, whose targets contain the closed disc
-`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}` of the negative coordinates, and whose transition `ψ₀ ∘ ψ₁⁻¹` is
-differentiable at the origin, with derivative `A`. Suppose that `f⁻¹[c - ε, c]` is compact and that
-`f` has no critical point with value in `[c - ε, c)`. Let `g` be the polar factor of the negative
-block `ι† A ι` of `A`, where `ι : ℝᵏ → ℝⁿ` extends by zero onto the first `k` coordinates. Then `g`
-is a linear isometry, and the characteristic map `χ₁ : D^k → M_{c+ε}` of `ψ₁` is homotopic to
-`χ₀ ∘ g` through maps sending the boundary sphere into the lower sublevel `M_{c-ε}`. -/
+`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`, whose targets contain the closed negative-coordinate disc
+of radius `√ε` and whose transition `ψ₀ ∘ ψ₁⁻¹` is differentiable at the origin, with derivative
+`A`. Suppose that `f⁻¹[c - ε, c]` is compact and that `f` has no critical point with value in
+`[c - ε, c)`. Let `g` be the polar factor of the negative block `ι† A ι` of `A`, where `ι : ℝᵏ → ℝⁿ`
+extends by zero onto the first `k` coordinates. Then `g` is a linear isometry, and the
+characteristic map `χ₁ : D^k → M_{c+ε}` of `ψ₁` is homotopic to `χ₀ ∘ g` through maps sending the
+boundary sphere into the lower sublevel `M_{c-ε}`. -/
 theorem exists_homotopy_morseCharacteristicMap_polarFactor (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (hε : 0 < ε)
-    (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
-    (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
+    (hdisc₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hdisc₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (hp : ψ₀.symm 0 = ψ₁.symm 0) (hT : DifferentiableAt ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0)
@@ -155,13 +154,16 @@ theorem exists_homotopy_morseCharacteristicMap_polarFactor (hf : ContMDiff Iₘ 
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).polarFactor ∧
-      ∃ K : (ψ₁.morseCharacteristicMap hk hε.le hball₁ hf₁).hom.Homotopy
-          (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε.le hball₀ hf₀).hom,
+      ∃ K : (ψ₁.morseCharacteristicMap hk hε.le hdisc₁ hf₁).hom.Homotopy
+          (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε.le hdisc₀ hf₀).hom,
         ∀ t (s : TopCat.diskBoundary.{u} k),
           f (K (t, TopCat.diskBoundaryInclusion k s)) ≤ c - ε := by
+  have h0 (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
+      (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target) :
+      (0 : EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
+    hdisc ⟨mem_closedBall_self (Real.sqrt_nonneg ε), fun _ _ ↦ rfl⟩
   obtain ⟨g, hg, δ₀, hδ₀, hG⟩ := OpenPartialHomeomorph.exists_negativeDisc_homotopy_euclidean
-    ψ₀ ψ₁ hk hf₀ hf₁ (OpenPartialHomeomorph.zero_mem_target_of_closedBall_inter_subset hball₀)
-    (OpenPartialHomeomorph.zero_mem_target_of_closedBall_inter_subset hball₁) hp hT
+    ψ₀ ψ₁ hk hf₀ hf₁ (h0 ψ₀ hdisc₀) (h0 ψ₁ hdisc₁) hp hT
   -- Compare the negative discs of radius `√ε * d`, for some `0 < d ≤ 1`.
   have hsε : 0 < √ε := Real.sqrt_pos.2 hε
   have hd : 0 < min 1 (δ₀ / √ε) := lt_min one_pos (div_pos hδ₀ hsε)
@@ -180,7 +182,7 @@ theorem exists_homotopy_morseCharacteristicMap_polarFactor (hf : ContMDiff Iₘ 
       G' (t, w) = G (t, ⟨_, hmem w⟩) := rfl
   have hnorm (w : EuclideanSpace ℝ (Fin k)) : ‖√ε • w‖ ^ 2 = ε * ‖w‖ ^ 2 := by
     rw [norm_smul, Real.norm_of_nonneg hsε.le, mul_pow, Real.sq_sqrt hε.le]
-  refine ⟨g, hg, exists_homotopy_morseCharacteristicMap_of_innerDisc hf hk hε.le hball₀ hball₁
+  refine ⟨g, hg, exists_homotopy_morseCharacteristicMap_of_innerDisc hf hk hε.le hdisc₀ hdisc₁
     hf₀ hf₁ g (unitInterval.coe_pos.1 hd)
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.continuous)
       (preimage_mono (Icc_subset_Icc le_rfl (by linarith))))
@@ -198,32 +200,38 @@ theorem exists_homotopy_morseCharacteristicMap_polarFactor (hf : ContMDiff Iₘ 
 maps of pairs over the parameter space, up to the polar factors of their transitions.** Let
 `ψ₀ p i` and `ψ₁ p i`, for `p` in a compact space `P` and `i : ι`, be charts with common centres
 `(ψ₀ p i)⁻¹ 0 = (ψ₁ p i)⁻¹ 0` in which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`, whose targets
-contain the closed ball of radius `√ε` and whose inverses are jointly continuous in `p` and the
-point of that ball. Suppose that on a ball of radius `r i` about the origin the transitions
-`ψ₀ p i ∘ (ψ₁ p i)⁻¹` are defined and differentiable, with derivatives `D i p y` jointly
-continuous in `p` and `y`, that `f⁻¹[c - ε, c]` is compact and that `f` has no critical point with
-value in `[c - ε, c)`. Let `g i p` be the polar factor of the negative block `ι† (D i p 0) ι` of
-`D i p 0`, where `ι : ℝ^{k i} → ℝⁿ` extends by zero onto the first `k i` coordinates. Then each
-`g i p` is a linear isometry depending continuously on `p`, and there are homotopies `K i` over
-`P` from the characteristic maps `χ₁ i` of the charts `ψ₁ p i` to `(p, w) ↦ χ₀ i (p, g i p w)`,
-the composite of `χ₀ i` with the disc maps `TauCeti.diskMapFamily (g i)`, keeping the boundary
-spheres in the lower sublevel `M_{c-ε}`. These are the data of the fiberwise reattachment map
-`TauCeti.fiberwiseCellReattachment` between the families of cells of `ψ₁` and of `ψ₀`. -/
+contain the closed negative-coordinate disc of radius `√ε` and whose inverses are jointly
+continuous in `p` and the point of that disc. Suppose that on a ball of radius `r i` about the
+origin, contained in the targets of `ψ₀ p i` and `ψ₁ p i` and on which the inverses of `ψ₀ p i`
+are jointly continuous in `p`, the transitions `ψ₀ p i ∘ (ψ₁ p i)⁻¹` are defined and differentiable,
+with derivatives `D i p y` jointly continuous in `p` and `y`, that `f⁻¹[c - ε, c]` is compact and
+that `f` has no critical point with value in `[c - ε, c)`. Let `g i p` be the polar factor of the
+negative block `ι† (D i p 0) ι` of `D i p 0`, where `ι : ℝ^{k i} → ℝⁿ` extends by zero onto the
+first `k i` coordinates. Then each `g i p` is a linear isometry depending continuously on `p`, and
+there are homotopies `K i` over `P` from the characteristic maps `χ₁ i` of the charts `ψ₁ p i` to
+`(p, w) ↦ χ₀ i (p, g i p w)`, the composite of `χ₀ i` with the disc maps
+`TauCeti.diskMapFamily (g i)`, keeping the boundary spheres in the lower sublevel `M_{c-ε}`. These
+are the data of the fiberwise reattachment map `TauCeti.fiberwiseCellReattachment` between the
+families of cells of `ψ₁` and of `ψ₀`. -/
 theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     {ι : Type*} {P : Type*} [TopologicalSpace P] [CompactSpace P]
     (ψ₀ ψ₁ : P → ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 < ε)
-    (hball₀ : ∀ p i, closedBall 0 √ε ⊆ (ψ₀ p i).target)
-    (hball₁ : ∀ p i, closedBall 0 √ε ⊆ (ψ₁ p i).target)
+    (hdisc₀ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ p i).target)
+    (hdisc₁ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ p i).target)
     (hf₀ : ∀ p i, ∀ y ∈ (ψ₀ p i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ p i y j ^ 2)
     (hf₁ : ∀ p i, ∀ y ∈ (ψ₁ p i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₁ p i y j ^ 2)
     (hs₀ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₀ q.1 i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε))
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
     (hs₁ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₁ q.1 i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε))
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
     (hp : ∀ p i, (ψ₀ p i).symm 0 = (ψ₁ p i).symm 0) {r : ι → ℝ} (hr : ∀ i, 0 < r i)
+    (hrt₀ : ∀ p i, ball (0 : EuclideanSpace ℝ (Fin n)) (r i) ⊆ (ψ₀ p i).target)
+    (hrt₁ : ∀ p i, ball (0 : EuclideanSpace ℝ (Fin n)) (r i) ⊆ (ψ₁ p i).target)
+    (hrs₀ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₀ q.1 i).symm q.2)
+      (univ ×ˢ ball 0 (r i)))
     (htr : ∀ p i, ball (0 : EuclideanSpace ℝ (Fin n)) (r i) ⊆ (ψ₁ p i).symm ⁻¹' (ψ₀ p i).source)
     {D : ι → P → EuclideanSpace ℝ (Fin n) →
       EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
@@ -238,8 +246,8 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
             (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor) ∧
       ∃ (hgc : ∀ i, Continuous fun p ↦ (g i p :
           EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
-        (K : ∀ i, (morseFamilyCharacteristicMap ψ₁ k hk hε.le hball₁ hf₁ hs₁ i).Homotopy
-          ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hball₀ hf₀ hs₀ i).comp
+        (K : ∀ i, (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i).Homotopy
+          ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i).comp
             (ContinuousMap.fst.prodMk (diskMapFamily.{u} (g i) (hgc i))))),
         ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
           K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
@@ -250,8 +258,8 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
             (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor) ∧
       ∃ (hgc : Continuous fun p ↦ (g p :
           EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
-        (K : (morseFamilyCharacteristicMap ψ₁ k hk hε.le hball₁ hf₁ hs₁ i).Homotopy
-          ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hball₀ hf₀ hs₀ i).comp
+        (K : (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i).Homotopy
+          ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i).comp
             (ContinuousMap.fst.prodMk (diskMapFamily.{u} g hgc)))),
         ∀ t p (s : TopCat.diskBoundary.{u} (k i)),
           K (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
@@ -260,26 +268,18 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
     exact ⟨g, hg, hgc, K, hK⟩
   intro i
   have hsε : 0 < √ε := Real.sqrt_pos.2 hε
-  -- Work on a ball inside both the ball of radius `r i` and the closed ball of radius `√ε`.
-  have hr₀ : 0 < min (r i) √ε := lt_min (hr i) hsε
-  have hsub : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √ε) ⊆ closedBall 0 √ε :=
-    ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))
-  have hsubr : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √ε) ⊆ ball 0 (r i) :=
-    ball_subset_ball (min_le_left _ _)
   obtain ⟨hcont, δ₀, hδ₀, hG⟩ := exists_negativeDisc_homotopy_family_of_charts_euclidean
     (fun p ↦ ψ₀ p i) (fun p ↦ ψ₁ p i) (hk i) (fun p ↦ hf₀ p i) (fun p ↦ hf₁ p i)
-    (fun p ↦ hp p i) hr₀ (fun p ↦ hsub.trans (hball₀ p i))
-    (fun p _ hy ↦ ⟨hball₁ p i (hsub hy), htr p i (hsubr hy)⟩)
-    ((hs₀ i).mono (prod_mono subset_rfl hsub)) (fun p y hy ↦ hT p i y (hsubr hy))
-    ((hD i).mono (prod_mono subset_rfl hsubr))
+    (fun p ↦ hp p i) (hr i) (fun p ↦ hrt₀ p i) (fun p _ hy ↦ ⟨hrt₁ p i hy, htr p i hy⟩)
+    (hrs₀ i) (fun p y hy ↦ hT p i y hy) (hD i)
   -- Each polar factor is a linear isometry, by the comparison of the single pair at `p`.
   have hiso (p : P) : ∃ g : EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)),
       ⇑g = (ContinuousLinearMap.adjoint
         (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap ∘L D i p 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor := by
     obtain ⟨g, hg, -⟩ := OpenPartialHomeomorph.exists_negativeDisc_homotopy_euclidean (ψ₀ p i)
-      (ψ₁ p i) (hk i) (hf₀ p i) (hf₁ p i) (hball₀ p i (mem_closedBall_self hsε.le))
-      (hball₁ p i (mem_closedBall_self hsε.le)) (hp p i)
+      (ψ₁ p i) (hk i) (hf₀ p i) (hf₁ p i) (hrt₀ p i (mem_ball_self (hr i)))
+      (hrt₁ p i (mem_ball_self (hr i))) (hp p i)
       (hT p i 0 (mem_ball_self (hr i))).differentiableAt
     exact ⟨g, by rw [hg, (hT p i 0 (mem_ball_self (hr i))).fderiv]⟩
   choose g hg using hiso
@@ -294,26 +294,25 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
   have hεd : 0 < ε * (d : ℝ) ^ 2 := by positivity
   -- The two families of characteristic maps, as maps on `P × D^{k i}` into `M`.
   let χ₀ : C(P × TopCat.disk.{u} (k i), M) := (ContinuousMap.subtypeVal _).comp
-    ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hball₀ hf₀ hs₀ i).comp
+    ((morseFamilyCharacteristicMap ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i).comp
       (ContinuousMap.fst.prodMk (diskMapFamily.{u} g hgc)))
   let χ₁ : C(P × TopCat.disk.{u} (k i), M) := (ContinuousMap.subtypeVal _).comp
-    (morseFamilyCharacteristicMap ψ₁ k hk hε.le hball₁ hf₁ hs₁ i)
+    (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i)
   have hχ₀ (p : P) (w : TopCat.disk.{u} (k i)) :
       χ₀ (p, w) = (ψ₀ p i).morseCellMap (hk i) ε (g p w.down) := by
     simp only [χ₀, ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.fst_apply,
       diskMapFamily_apply, morseFamilyCharacteristicMap_apply, ContinuousMap.subtypeVal_apply]
-    exact (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply
-      (inter_subset_left.trans (hball₀ p i)) (hf₀ p i) (hk i)
+    exact (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc₀ p i) (hf₀ p i) (hk i)
       hε.le _).trans (congrArg _ ((g p).coe_diskMap_apply_down w))
   have hχ₁ (p : P) (w : TopCat.disk.{u} (k i)) :
       χ₁ (p, w) = (ψ₁ p i).morseCellMap (hk i) ε w.down := by
     simp only [χ₁, ContinuousMap.comp_apply, morseFamilyCharacteristicMap_apply,
       ContinuousMap.subtypeVal_apply]
-    exact OpenPartialHomeomorph.coe_morseCharacteristicMap_apply
-      (inter_subset_left.trans (hball₁ p i)) (hf₁ p i) (hk i)
+    exact OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc₁ p i) (hf₁ p i) (hk i)
       hε.le w
   have hχf (ψ : P → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-      (hball : ∀ p, closedBall 0 √ε ⊆ (ψ p).target)
+      (hdisc : ∀ p, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+        (ψ p).target)
       (hfψ : ∀ p, ∀ y ∈ (ψ p).source,
         f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ p y j ^ 2)
       (h : P → EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i))) (p : P)
@@ -321,8 +320,7 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
       f ((ψ p).morseCellMap (hk i) ε (h p w.down)) ≤ c - ε * ‖w.down.val‖ ^ 2 := by
     have hw : ‖h p w.down.val‖ ≤ 1 :=
       ((h p).norm_map _).trans_le (mem_closedBall_zero_iff.1 w.down.property)
-    exact ((ψ p).apply_morseCellMap_eq_sub_mul_norm_sq (inter_subset_left.trans (hball p)) (hfψ p)
-      (hk i) hε.le hw).trans_le
+    exact ((ψ p).apply_morseCellMap_eq_sub_mul_norm_sq (hdisc p) (hfψ p) (hk i) hε.le hw).trans_le
       (by rw [(h p).norm_map])
   -- Rescale `G` onto the discs of radius `d`, where it joins the two families.
   have hmem (w : closedBall (0 : EuclideanSpace ℝ (Fin (k i))) d) :
@@ -354,8 +352,8 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
     rw [hnorm, hw]
   obtain ⟨K, hKf, hKb⟩ := exists_homotopy_morseCharacteristicFamily_of_innerDisc hfs hε.le
     (χ₀ := χ₀) (χ₁ := χ₁)
-    (fun p w ↦ hχ₀ p w ▸ hχf (fun p ↦ ψ₀ p i) (fun p ↦ hball₀ p i) (fun p ↦ hf₀ p i) g p w)
-    (fun p w ↦ hχ₁ p w ▸ hχf (fun p ↦ ψ₁ p i) (fun p ↦ hball₁ p i) (fun p ↦ hf₁ p i)
+    (fun p w ↦ hχ₀ p w ▸ hχf (fun p ↦ ψ₀ p i) (fun p ↦ hdisc₀ p i) (fun p ↦ hf₀ p i) g p w)
+    (fun p w ↦ hχ₁ p w ▸ hχf (fun p ↦ ψ₁ p i) (fun p ↦ hdisc₁ p i) (fun p ↦ hf₁ p i)
       (fun _ ↦ .refl ℝ _) p w)
     (unitInterval.coe_pos.1 hd)
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
@@ -370,8 +368,8 @@ the negative block `ι† A ι` of the derivative `A` of the transition `ψ₀ �
 positive determinant, then the attaching maps `∂D^k → M_{c-ε}` of the two charts are homotopic. -/
 theorem homotopic_morseAttachingMap_of_det_pos (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (hε : 0 < ε)
-    (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
-    (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
+    (hdisc₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hdisc₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (hp : ψ₀.symm 0 = ψ₁.symm 0) (hT : DifferentiableAt ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0)
@@ -381,11 +379,11 @@ theorem homotopic_morseAttachingMap_of_det_pos (hf : ContMDiff Iₘ 𝓘(ℝ) �
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).det) :
-    (ψ₁.morseAttachingMap hk hε.le hball₁ hf₁).hom.Homotopic
-      (ψ₀.morseAttachingMap hk hε.le hball₀ hf₀).hom := by
+    (ψ₁.morseAttachingMap hk hε.le hdisc₁ hf₁).hom.Homotopic
+      (ψ₀.morseAttachingMap hk hε.le hdisc₀ hf₀).hom := by
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk hε
-    hball₀ hball₁ hf₀ hf₁ hp hT hcompact hreg
-  refine homotopic_morseAttachingMap_of_det_eq_one hk hε.le hball₀ hball₁ hf₀ hf₁ ?_ K hK
+    hdisc₀ hdisc₁ hf₀ hf₁ hp hT hcompact hreg
+  refine homotopic_morseAttachingMap_of_det_eq_one hk hε.le hdisc₀ hdisc₁ hf₀ hf₁ ?_ K hK
   have hg' : g.toLinearMap = ((ContinuousLinearMap.adjoint
       (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
@@ -414,8 +412,9 @@ is homotopic to `r ∘ α₀ ∘ g`, where `α₀` is the attaching map of `ψ�
 theorem exists_homotopic_morseAttachingMap_retraction_comp_polarFactor
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (h₀ : 0 < ε₀)
-    (hε : ε₀ ≤ ε₁) (hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
-    (hball₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
+    (hε : ε₀ ≤ ε₁)
+    (hdisc₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hdisc₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (hp : ψ₀.symm 0 = ψ₁.symm 0) (hT : DifferentiableAt ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0)
@@ -428,17 +427,17 @@ theorem exists_homotopic_morseAttachingMap_retraction_comp_polarFactor
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).polarFactor ∧
-      (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hball₁ hf₁).hom.Homotopic
-        (r.comp (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk h₀.le hball₀ hf₀).hom) := by
-  have hball₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
-    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₁
+      (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hdisc₁ hf₁).hom.Homotopic
+        (r.comp (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk h₀.le hdisc₀ hf₀).hom) := by
+  have hdisc₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
+    closedBall_sqrt_inter_subset_of_le hε hdisc₁
   -- Compare the two charts at the common width `ε₀`, then widen `ψ₁` to `ε₁`.
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk h₀
-    hball₀ hball₁' hf₀ hf₁ hp hT hcompact hreg
+    hdisc₀ hdisc₁' hf₀ hf₁ hp hT hcompact hreg
   refine ⟨g, hg, ?_⟩
-  exact (ψ₁.homotopic_morseAttachingMap_comp_retraction hk h₀.le hε hball₁ hf₁ r hr).symm.trans
+  exact (ψ₁.homotopic_morseAttachingMap_comp_retraction hk h₀.le hε hdisc₁ hf₁ r hr).symm.trans
     ((ContinuousMap.Homotopic.refl r).comp
-      (homotopic_morseAttachingMap_diskBoundaryMap_comp hk h₀.le hball₀ hball₁' hf₀ hf₁ K hK))
+      (homotopic_morseAttachingMap_diskBoundaryMap_comp hk h₀.le hdisc₀ hdisc₁' hf₀ hf₁ K hK))
 
 /-- **Attaching maps of two Morse charts at unequal levels, lower level for the second chart.**
 This is the counterpart of `TauCeti.exists_homotopic_morseAttachingMap_retraction_comp_polarFactor`
@@ -452,8 +451,9 @@ the negative-coordinate disc of radius `√ε₀`. -/
 theorem exists_homotopic_retraction_comp_morseAttachingMap_polarFactor
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (h₁ : 0 < ε₁)
-    (hε : ε₁ ≤ ε₀) (hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
-    (hball₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
+    (hε : ε₁ ≤ ε₀)
+    (hdisc₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hdisc₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (hp : ψ₀.symm 0 = ψ₁.symm 0) (hT : DifferentiableAt ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0)
@@ -466,19 +466,19 @@ theorem exists_homotopic_retraction_comp_morseAttachingMap_polarFactor
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).polarFactor ∧
-      (r.comp (ψ₁.morseAttachingMap hk h₁.le hball₁ hf₁).hom).Homotopic
-        (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk (h₁.le.trans hε) hball₀ hf₀).hom := by
-  have hball₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
-    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₀
+      (r.comp (ψ₁.morseAttachingMap hk h₁.le hdisc₁ hf₁).hom).Homotopic
+        (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk (h₁.le.trans hε) hdisc₀ hf₀).hom := by
+  have hdisc₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
+    closedBall_sqrt_inter_subset_of_le hε hdisc₀
   -- Compare the two charts at the common width `ε₁`, then widen `ψ₀` to `ε₀`.
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk h₁
-    hball₀' hball₁ hf₀ hf₁ hp hT hcompact hreg
+    hdisc₀' hdisc₁ hf₀ hf₁ hp hT hcompact hreg
   refine ⟨g, hg, ?_⟩
-  have hwiden := (ψ₀.homotopic_morseAttachingMap_comp_retraction hk h₁.le hε hball₀ hf₀ r hr).comp
+  have hwiden := (ψ₀.homotopic_morseAttachingMap_comp_retraction hk h₁.le hε hdisc₀ hf₀ r hr).comp
     (ContinuousMap.Homotopic.refl g.diskBoundaryMap.hom)
   rw [ContinuousMap.comp_assoc, ← TopCat.hom_comp, ← TopCat.hom_comp] at hwiden
   exact ((ContinuousMap.Homotopic.refl r).comp
-    (homotopic_morseAttachingMap_diskBoundaryMap_comp hk h₁.le hball₀' hball₁ hf₀ hf₁ K hK)).trans
+    (homotopic_morseAttachingMap_diskBoundaryMap_comp hk h₁.le hdisc₀' hdisc₁ hf₀ hf₁ K hK)).trans
     hwiden
 
 /-- **Orientation-compatible Morse charts have homotopic attaching maps at unequal levels, lower
@@ -490,8 +490,9 @@ the attaching map of `ψ₀` at width `ε₀ ≤ ε₁` and `r` is any retractio
 `M_{c-ε₁}`. -/
 theorem homotopic_morseAttachingMap_retraction_comp_of_det_pos (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (h₀ : 0 < ε₀)
-    (hε : ε₀ ≤ ε₁) (hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
-    (hball₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
+    (hε : ε₀ ≤ ε₁)
+    (hdisc₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hdisc₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (hp : ψ₀.symm 0 = ψ₁.symm 0) (hT : DifferentiableAt ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0)
@@ -503,13 +504,13 @@ theorem homotopic_morseAttachingMap_retraction_comp_of_det_pos (hf : ContMDiff I
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).det) :
-    (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hball₁ hf₁).hom.Homotopic
-      (r.comp (ψ₀.morseAttachingMap hk h₀.le hball₀ hf₀).hom) := by
-  have hball₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
-    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₁
-  exact (ψ₁.homotopic_morseAttachingMap_comp_retraction hk h₀.le hε hball₁ hf₁ r hr).symm.trans
+    (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hdisc₁ hf₁).hom.Homotopic
+      (r.comp (ψ₀.morseAttachingMap hk h₀.le hdisc₀ hf₀).hom) := by
+  have hdisc₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
+    closedBall_sqrt_inter_subset_of_le hε hdisc₁
+  exact (ψ₁.homotopic_morseAttachingMap_comp_retraction hk h₀.le hε hdisc₁ hf₁ r hr).symm.trans
     ((ContinuousMap.Homotopic.refl r).comp (homotopic_morseAttachingMap_of_det_pos hf ψ₀ ψ₁ hk h₀
-      hball₀ hball₁' hf₀ hf₁ hp hT hcompact hreg hdet))
+      hdisc₀ hdisc₁' hf₀ hf₁ hp hT hcompact hreg hdet))
 
 /-- **Orientation-compatible Morse charts have homotopic attaching maps at unequal levels, lower
 level for the second chart.** Under the hypotheses of
@@ -519,8 +520,9 @@ of the derivative of the transition `ψ₀ ∘ ψ₁⁻¹` at the origin has pos
 of `ψ₀` at width `ε₀ ≥ ε₁`, and `r` is any retraction of `M_{c-ε₁}` onto `M_{c-ε₀}`. -/
 theorem homotopic_retraction_comp_morseAttachingMap_of_det_pos (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (h₁ : 0 < ε₁)
-    (hε : ε₁ ≤ ε₀) (hball₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
-    (hball₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
+    (hε : ε₁ ≤ ε₀)
+    (hdisc₀ : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+    (hdisc₁ : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
     (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
     (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
     (hp : ψ₀.symm 0 = ψ₁.symm 0) (hT : DifferentiableAt ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0)
@@ -532,13 +534,13 @@ theorem homotopic_retraction_comp_morseAttachingMap_of_det_pos (hf : ContMDiff I
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap ∘L
         fderiv ℝ (fun z ↦ ψ₀ (ψ₁.symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)).toContinuousLinearMap).det) :
-    (r.comp (ψ₁.morseAttachingMap hk h₁.le hball₁ hf₁).hom).Homotopic
-      (ψ₀.morseAttachingMap hk (h₁.le.trans hε) hball₀ hf₀).hom := by
-  have hball₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
-    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₀
+    (r.comp (ψ₁.morseAttachingMap hk h₁.le hdisc₁ hf₁).hom).Homotopic
+      (ψ₀.morseAttachingMap hk (h₁.le.trans hε) hdisc₀ hf₀).hom := by
+  have hdisc₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
+    closedBall_sqrt_inter_subset_of_le hε hdisc₀
   exact ((ContinuousMap.Homotopic.refl r).comp (homotopic_morseAttachingMap_of_det_pos hf ψ₀ ψ₁ hk
-    h₁ hball₀' hball₁ hf₀ hf₁ hp hT hcompact hreg hdet)).trans
-    (ψ₀.homotopic_morseAttachingMap_comp_retraction hk h₁.le hε hball₀ hf₀ r hr)
+    h₁ hdisc₀' hdisc₁ hf₀ hf₁ hp hT hcompact hreg hdet)).trans
+    (ψ₀.homotopic_morseAttachingMap_comp_retraction hk h₁.le hε hdisc₀ hf₀ r hr)
 
 /-! ### Several critical points at unequal levels
 
@@ -562,8 +564,10 @@ theorem exists_homotopic_sigmaDesc_morseAttachingMap_retraction_comp_polarFactor
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f) {ι : Type u}
     (ψ₀ ψ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
     (hk : ∀ i, k i ≤ n) (h₀ : 0 < ε₀) (hε : ε₀ ≤ ε₁)
-    (hball₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ i).target)
-    (hball₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ i).target)
+    (hdisc₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₀ i).target)
+    (hdisc₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₁ i).target)
     (hf₀ : ∀ i, ∀ y ∈ (ψ₀ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ i y j ^ 2)
     (hf₁ : ∀ i, ∀ y ∈ (ψ₁ i).source,
@@ -580,11 +584,11 @@ theorem exists_homotopic_sigmaDesc_morseAttachingMap_retraction_comp_polarFactor
         fderiv ℝ (fun z ↦ ψ₀ i ((ψ₁ i).symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor) ∧
       (Sigma.desc fun i ↦
-          (ψ₁ i).morseAttachingMap (hk i) (h₀.le.trans hε) (hball₁ i) (hf₁ i)).hom.Homotopic
+          (ψ₁ i).morseAttachingMap (hk i) (h₀.le.trans hε) (hdisc₁ i) (hf₁ i)).hom.Homotopic
         (r.comp (Limits.Sigma.map (fun i ↦ (g i).diskBoundaryMap) ≫
-          Sigma.desc fun i ↦ (ψ₀ i).morseAttachingMap (hk i) h₀.le (hball₀ i) (hf₀ i)).hom) := by
+          Sigma.desc fun i ↦ (ψ₀ i).morseAttachingMap (hk i) h₀.le (hdisc₀ i) (hf₀ i)).hom) := by
   choose g hg hα using fun i ↦ exists_homotopic_morseAttachingMap_retraction_comp_polarFactor hf
-    (ψ₀ i) (ψ₁ i) (hk i) h₀ hε (hball₀ i) (hball₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg
+    (ψ₀ i) (ψ₁ i) (hk i) h₀ hε (hdisc₀ i) (hdisc₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg
     r hr
   refine ⟨g, hg, ?_⟩
   rw [← TopCat.hom_ofHom r, ← TopCat.hom_comp]
@@ -604,8 +608,10 @@ theorem exists_homotopic_retraction_comp_sigmaDesc_morseAttachingMap_polarFactor
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f) {ι : Type u}
     (ψ₀ ψ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
     (hk : ∀ i, k i ≤ n) (h₁ : 0 < ε₁) (hε : ε₁ ≤ ε₀)
-    (hball₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ i).target)
-    (hball₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ i).target)
+    (hdisc₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₀ i).target)
+    (hdisc₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₁ i).target)
     (hf₀ : ∀ i, ∀ y ∈ (ψ₀ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ i y j ^ 2)
     (hf₁ : ∀ i, ∀ y ∈ (ψ₁ i).source,
@@ -622,11 +628,11 @@ theorem exists_homotopic_retraction_comp_sigmaDesc_morseAttachingMap_polarFactor
         fderiv ℝ (fun z ↦ ψ₀ i ((ψ₁ i).symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor) ∧
       (r.comp (Sigma.desc fun i ↦
-          (ψ₁ i).morseAttachingMap (hk i) h₁.le (hball₁ i) (hf₁ i)).hom).Homotopic
+          (ψ₁ i).morseAttachingMap (hk i) h₁.le (hdisc₁ i) (hf₁ i)).hom).Homotopic
         (Limits.Sigma.map (fun i ↦ (g i).diskBoundaryMap) ≫ Sigma.desc fun i ↦
-          (ψ₀ i).morseAttachingMap (hk i) (h₁.le.trans hε) (hball₀ i) (hf₀ i)).hom := by
+          (ψ₀ i).morseAttachingMap (hk i) (h₁.le.trans hε) (hdisc₀ i) (hf₀ i)).hom := by
   choose g hg hα using fun i ↦ exists_homotopic_retraction_comp_morseAttachingMap_polarFactor hf
-    (ψ₀ i) (ψ₁ i) (hk i) h₁ hε (hball₀ i) (hball₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg
+    (ψ₀ i) (ψ₁ i) (hk i) h₁ hε (hdisc₀ i) (hdisc₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg
     r hr
   refine ⟨g, hg, ?_⟩
   rw [← TopCat.hom_ofHom r, ← TopCat.hom_comp]
@@ -643,8 +649,10 @@ theorem homotopic_sigmaDesc_morseAttachingMap_retraction_comp_of_det_pos
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f) {ι : Type u}
     (ψ₀ ψ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
     (hk : ∀ i, k i ≤ n) (h₀ : 0 < ε₀) (hε : ε₀ ≤ ε₁)
-    (hball₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ i).target)
-    (hball₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ i).target)
+    (hdisc₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₀ i).target)
+    (hdisc₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₁ i).target)
     (hf₀ : ∀ i, ∀ y ∈ (ψ₀ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ i y j ^ 2)
     (hf₁ : ∀ i, ∀ y ∈ (ψ₁ i).source,
@@ -660,13 +668,13 @@ theorem homotopic_sigmaDesc_morseAttachingMap_retraction_comp_of_det_pos
         fderiv ℝ (fun z ↦ ψ₀ i ((ψ₁ i).symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).det) :
     (Sigma.desc fun i ↦
-        (ψ₁ i).morseAttachingMap (hk i) (h₀.le.trans hε) (hball₁ i) (hf₁ i)).hom.Homotopic
+        (ψ₁ i).morseAttachingMap (hk i) (h₀.le.trans hε) (hdisc₁ i) (hf₁ i)).hom.Homotopic
       (r.comp (Sigma.desc fun i ↦
-        (ψ₀ i).morseAttachingMap (hk i) h₀.le (hball₀ i) (hf₀ i)).hom) := by
+        (ψ₀ i).morseAttachingMap (hk i) h₀.le (hdisc₀ i) (hf₀ i)).hom) := by
   rw [← TopCat.hom_ofHom r, ← TopCat.hom_comp]
   exact TopCat.homotopic_of_homotopic_ι_comp fun i ↦ by
     simpa using homotopic_morseAttachingMap_retraction_comp_of_det_pos hf (ψ₀ i) (ψ₁ i) (hk i) h₀
-      hε (hball₀ i) (hball₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg r hr (hdet i)
+      hε (hdisc₀ i) (hdisc₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg r hr (hdet i)
 
 /-- **Orientation-compatible families of Morse charts have homotopic simultaneous attaching maps at
 unequal levels, lower level for the second family.** Under the hypotheses of
@@ -679,8 +687,10 @@ theorem homotopic_retraction_comp_sigmaDesc_morseAttachingMap_of_det_pos
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f) {ι : Type u}
     (ψ₀ ψ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
     (hk : ∀ i, k i ≤ n) (h₁ : 0 < ε₁) (hε : ε₁ ≤ ε₀)
-    (hball₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ i).target)
-    (hball₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ i).target)
+    (hdisc₀ : ∀ i, closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₀ i).target)
+    (hdisc₁ : ∀ i, closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      (ψ₁ i).target)
     (hf₀ : ∀ i, ∀ y ∈ (ψ₀ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ i y j ^ 2)
     (hf₁ : ∀ i, ∀ y ∈ (ψ₁ i).source,
@@ -696,13 +706,13 @@ theorem homotopic_retraction_comp_sigmaDesc_morseAttachingMap_of_det_pos
         fderiv ℝ (fun z ↦ ψ₀ i ((ψ₁ i).symm z)) 0 ∘L
           (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).det) :
     (r.comp (Sigma.desc fun i ↦
-        (ψ₁ i).morseAttachingMap (hk i) h₁.le (hball₁ i) (hf₁ i)).hom).Homotopic
+        (ψ₁ i).morseAttachingMap (hk i) h₁.le (hdisc₁ i) (hf₁ i)).hom).Homotopic
       (Sigma.desc fun i ↦
-        (ψ₀ i).morseAttachingMap (hk i) (h₁.le.trans hε) (hball₀ i) (hf₀ i)).hom := by
+        (ψ₀ i).morseAttachingMap (hk i) (h₁.le.trans hε) (hdisc₀ i) (hf₀ i)).hom := by
   rw [← TopCat.hom_ofHom r, ← TopCat.hom_comp]
   exact TopCat.homotopic_of_homotopic_ι_comp fun i ↦ by
     simpa using homotopic_retraction_comp_morseAttachingMap_of_det_pos hf (ψ₀ i) (ψ₁ i) (hk i) h₁
-      hε (hball₀ i) (hball₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg r hr (hdet i)
+      hε (hdisc₀ i) (hdisc₁ i) (hf₀ i) (hf₁ i) (hp i) (hT i) hcompact hreg r hr (hdet i)
 
 end UnequalLevels
 

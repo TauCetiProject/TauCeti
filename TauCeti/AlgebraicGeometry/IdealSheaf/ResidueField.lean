@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -75,6 +76,23 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
 
 namespace IdealSheafData
+
+/-- An ideal sheaf cosupported at a single point contains a power of the maximal ideal at that
+point whenever its local ring is Noetherian. The unit ideal is included. -/
+theorem exists_maximalIdeal_pow_le_stalkIdeal_of_support_subset_singleton
+    (I : X.IdealSheafData) {p : X} [IsNoetherianRing (X.presheaf.stalk p)]
+    (hI : (I.support : Set X) ⊆ {p}) :
+    ∃ n : ℕ, IsLocalRing.maximalIdeal (X.presheaf.stalk p) ^ n ≤ I.stalkIdeal p := by
+  have hrad : IdealSheafData.vanishingIdeal ⟨closure {p}, isClosed_closure⟩ ≤ I.radical := by
+    rw [← IdealSheafData.vanishingIdeal_support]
+    exact IdealSheafData.vanishingIdeal_antimono fun x hx ↦ subset_closure (hI hx)
+  have h := IdealSheafData.stalkIdeal_mono hrad p
+  rw [← ker_fromSpecResidueField_eq_vanishingIdeal, stalkIdeal_ker_fromSpecResidueField]
+    at h
+  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top p)
+  rw [I.radical.stalkIdeal_eq_map ⟨U, hU⟩ p hpU, IdealSheafData.radical_ideal,
+    I.map_radical_ideal_germ ⟨U, hU⟩ p hpU, ← I.stalkIdeal_eq_map ⟨U, hU⟩ p hpU] at h
+  exact Ideal.exists_pow_le_of_le_radical_of_fg h (IsNoetherian.noetherian _)
 
 /-- For a closed point `x`, an ideal sheaf lies in the `r`th power of the ideal sheaf of `x`
 exactly when its stalk ideal at `x` lies in the `r`th power of the maximal ideal of `𝒪_{X,x}`. -/

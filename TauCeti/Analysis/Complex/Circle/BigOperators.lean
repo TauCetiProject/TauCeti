@@ -12,10 +12,13 @@ public import Mathlib.Analysis.Complex.Circle
 # Finite products on the unit circle
 
 The coercion `Circle → ℂ` is the monoid homomorphism `Circle.coeHom`, so it commutes with finite
-products (`Circle.coe_prod`), next to Mathlib's `Circle.coe_mul`.
+products (`Circle.coe_prod`), next to Mathlib's `Circle.coe_mul`. Consequently, complex conjugation
+inverts finite products of coercions of points on the unit circle (`Circle.starRingEnd_prod_coe`).
 -/
 
 public section
+
+open ComplexConjugate
 
 namespace Circle
 
@@ -25,5 +28,10 @@ coercions. -/
 theorem coe_prod {ι : Type*} (s : Finset ι) (f : ι → Circle) :
     ((∏ i ∈ s, f i : Circle) : ℂ) = ∏ i ∈ s, (f i : ℂ) :=
   map_prod coeHom f s
+
+/-- Complex conjugation inverts a finite product of coercions of points on the unit circle. -/
+theorem starRingEnd_prod_coe {ι : Type*} (s : Finset ι) (f : ι → Circle) :
+    conj (∏ i ∈ s, (f i : ℂ)) = (∏ i ∈ s, (f i : ℂ))⁻¹ := by
+  rw [← coe_prod, ← coe_inv_eq_conj, coe_inv]
 
 end Circle

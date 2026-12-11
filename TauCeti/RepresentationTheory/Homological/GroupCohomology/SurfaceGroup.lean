@@ -75,17 +75,22 @@ namespace Representation
 
 variable {k : Type} [Field k] {g : ℕ}
 
-/-- The `i`-th commutator `a_i⁻¹ b_i⁻¹ a_i b_i` of the relator of `S⁺(g, 0)`, in the free group. -/
-private def handle (i : Fin g) : FreeGroup (OrientableGenerator g 0) :=
-  (FreeGroup.of (.a i))⁻¹ * (FreeGroup.of (.b i))⁻¹ * FreeGroup.of (.a i) * FreeGroup.of (.b i)
-
-private theorem orientableRelator_eq_prod : orientableRelator g 0 = (List.ofFn handle).prod := by
-  simp only [orientableRelator_def, orientableWord_def, List.ofFn_zero, List.prod_nil, mul_one]
-  rfl
-
 section Fox
 
 variable {V : Type*} [AddCommGroup V] [Module k V] (ρ : Representation k (Orientable g 0) V)
+
+/-- **The Fox derivative of a handle.** The value at the `i`-th handle commutator
+`a_i⁻¹ b_i⁻¹ a_i b_i` of the free cocycle with values `v` at the generators, given by Fox's
+formula `(ρ (a_i⁻¹ b_i⁻¹) - ρ a_i⁻¹) (v a_i) + (ρ (a_i⁻¹ b_i⁻¹ a_i) - ρ (a_i⁻¹ b_i⁻¹)) (v b_i)`. -/
+theorem freeCocycle_orientableHandle (i : Fin g) (v : OrientableGenerator g 0 → V) :
+    freeCocycle (ρ.comp (PresentedGroup.mk _)) v (orientableHandle g 0 i) =
+      ρ (Orientable.a g 0 i)⁻¹ (ρ (Orientable.b g 0 i)⁻¹ (v (.a i))) -
+        ρ (Orientable.a g 0 i)⁻¹ (v (.a i)) +
+      (ρ (Orientable.a g 0 i)⁻¹ (ρ (Orientable.b g 0 i)⁻¹ (ρ (Orientable.a g 0 i) (v (.b i)))) -
+        ρ (Orientable.a g 0 i)⁻¹ (ρ (Orientable.b g 0 i)⁻¹ (v (.b i)))) := by
+  rw [orientableHandle_def g 0, ← coe_freeCocycleEquiv_symm_apply,
+    cocycles₁_apply_inv_mul_inv_mul_mul]
+  simp [Orientable.a_def, Orientable.b_def, PresentedGroup.of, mul_apply_eq_comp]
 
 /-- The Fox map of the surface relator at a tuple supported on the generators of the `i`-th
 handle: the value of the free cocycle at the `i`-th commutator, moved by the product of the
@@ -93,47 +98,17 @@ earlier commutators. -/
 private theorem foxMap_orientableRelator_eq (i : Fin g) (v : OrientableGenerator g 0 → V)
     (hv : ∀ j ≠ i, v (.a j) = 0 ∧ v (.b j) = 0) :
     foxMap (ρ.comp (PresentedGroup.mk _)) (orientableRelator g 0) v =
-      ρ (PresentedGroup.mk _ ((List.ofFn handle).take i).prod)
-        (freeCocycle (ρ.comp (PresentedGroup.mk _)) v (handle i)) := by
-  set σ := ρ.comp (PresentedGroup.mk {orientableRelator g 0})
-  let c := (freeCocycleEquiv σ).symm v
-  have hc (w) : c w = freeCocycle σ v w := congrFun (coe_freeCocycleEquiv_symm_apply σ v) w
-  have hK (j : Fin g) (hj : j ≠ i) : c (handle j) = 0 := by
-    rw [handle, cocycles₁_apply_inv_mul_inv_mul_mul]
-    simp [hc, (hv j hj).1, (hv j hj).2]
-  have hlen : (List.ofFn (handle (g := g))).length = g := List.length_ofFn
-  have hsplit : (List.ofFn handle).prod = ((List.ofFn handle).take i).prod *
-      (handle i * ((List.ofFn handle).drop (i + 1)).prod) := by
-    conv_lhs => rw [← List.take_append_drop i (List.ofFn handle)]
-    rw [List.prod_append, List.drop_eq_getElem_cons (by omega), List.prod_cons,
-      List.getElem_ofFn]
-  -- The cocycle vanishes on any product of handles other than the `i`-th.
-  have hzero (l : List (FreeGroup (OrientableGenerator g 0)))
-      (hl : ∀ x ∈ l, ∃ (j : ℕ) (hj : j < g), j ≠ i ∧ handle ⟨j, hj⟩ = x) : c l.prod = 0 :=
-    cocycles₁_list_prod_eq_zero c fun x hx ↦ by
-      obtain ⟨j, hj, hji, rfl⟩ := hl x hx
-      exact hK _ fun h ↦ hji (congrArg Fin.val h)
-  have htake : c ((List.ofFn handle).take i).prod = 0 := hzero _ fun x hx ↦ by
-    obtain ⟨j, hj, rfl⟩ := List.mem_take_iff_getElem.1 hx
-    exact ⟨j, by omega, by omega, (List.getElem_ofFn ..).symm⟩
-  have hdrop : c ((List.ofFn handle).drop (i + 1)).prod = 0 := hzero _ fun x hx ↦ by
-    obtain ⟨j, hj, rfl⟩ := List.mem_drop_iff_getElem.1 hx
-    exact ⟨i + 1 + j, by omega, by omega, (List.getElem_ofFn ..).symm⟩
-  rw [foxMap_apply, ← hc, congrArg (⇑c) orientableRelator_eq_prod, hsplit, cocycles₁_map_mul,
-    cocycles₁_map_mul, hdrop, htake]
-  simp [hc, σ]
-
-/-- The value at the `i`-th commutator `a_i⁻¹ b_i⁻¹ a_i b_i` of the free cocycle with values `v`
-at the generators: Fox's formula `(ρ (a_i⁻¹ b_i⁻¹) - ρ a_i⁻¹) (v a_i) +
-(ρ (a_i⁻¹ b_i⁻¹ a_i) - ρ (a_i⁻¹ b_i⁻¹)) (v b_i)`. -/
-private theorem freeCocycle_handle (i : Fin g) (v : OrientableGenerator g 0 → V) :
-    freeCocycle (ρ.comp (PresentedGroup.mk _)) v (handle i) =
-      ρ (Orientable.a g 0 i)⁻¹ (ρ (Orientable.b g 0 i)⁻¹ (v (.a i))) -
-        ρ (Orientable.a g 0 i)⁻¹ (v (.a i)) +
-      (ρ (Orientable.a g 0 i)⁻¹ (ρ (Orientable.b g 0 i)⁻¹ (ρ (Orientable.a g 0 i) (v (.b i)))) -
-        ρ (Orientable.a g 0 i)⁻¹ (ρ (Orientable.b g 0 i)⁻¹ (v (.b i)))) := by
-  rw [handle, ← coe_freeCocycleEquiv_symm_apply, cocycles₁_apply_inv_mul_inv_mul_mul]
-  simp [Orientable.a_def, Orientable.b_def, PresentedGroup.of, mul_apply_eq_comp]
+      ρ (PresentedGroup.mk _ ((List.ofFn (orientableHandle g 0)).take i).prod)
+        (freeCocycle (ρ.comp (PresentedGroup.mk _)) v (orientableHandle g 0 i)) := by
+  -- The Fox maps of the other handles vanish at `v`, so only the `i`-th summand of the product
+  -- rule survives.
+  have hK (j : Fin g) (hj : j ≠ i) :
+      foxMap (ρ.comp (PresentedGroup.mk _)) (orientableHandle g 0 j) v = 0 := by
+    rw [foxMap_apply, freeCocycle_orientableHandle]
+    simp [(hv j hj).1, (hv j hj).2]
+  rw [congrArg (fun w ↦ foxMap _ w v) (orientableRelator_zero_eq_prod g), foxMap_prod_ofFn,
+    Finset.sum_eq_single i (fun j _ hj ↦ by rw [hK j hj, map_zero]) (by simp), foxMap_apply,
+    MonoidHom.comp_apply]
 
 /-- A functional invariant under `c` is invariant under `c⁻¹`. -/
 private theorem apply_inv_eq {ψ : Module.Dual k V} {c : Orientable g 0}
@@ -159,7 +134,7 @@ generators of the first `n` handles. -/
 private theorem apply_eq_of_forall_foxMap_take (ψ : Module.Dual k V)
     (hψ : ∀ v, ψ (foxMap (ρ.comp (PresentedGroup.mk _)) (orientableRelator g 0) v) = 0) (n : ℕ)
     (hn : n ≤ g) :
-    (∀ y, ψ (ρ (PresentedGroup.mk _ ((List.ofFn handle).take n).prod) y) = ψ y) ∧
+    (∀ y, ψ (ρ (PresentedGroup.mk _ ((List.ofFn (orientableHandle g 0)).take n).prod) y) = ψ y) ∧
       ∀ j : Fin g, (j : ℕ) < n →
         (∀ y, ψ (ρ (Orientable.a g 0 j) y) = ψ y) ∧ ∀ y, ψ (ρ (Orientable.b g 0 j) y) = ψ y := by
   induction n with
@@ -177,19 +152,15 @@ private theorem apply_eq_of_forall_foxMap_take (ψ : Module.Dual k V)
       (b := Orientable.b g 0 i) (fun y ↦ by
         have := hψ (Pi.single (.a i) y)
         rw [foxMap_orientableRelator_eq ρ i _ (hsupp _ y (.inl rfl)), hP,
-          freeCocycle_handle] at this
+          freeCocycle_orientableHandle] at this
         simpa [sub_eq_zero] using this) (fun y ↦ by
         have := hψ (Pi.single (.b i) y)
         rw [foxMap_orientableRelator_eq ρ i _ (hsupp _ y (.inr rfl)), hP,
-          freeCocycle_handle] at this
+          freeCocycle_orientableHandle] at this
         simpa [sub_eq_zero] using this)
     refine ⟨fun y ↦ ?_, fun j hj ↦ ?_⟩
-    · have hmk : PresentedGroup.mk {orientableRelator g 0} (handle i) =
-          (Orientable.a g 0 i)⁻¹ * (Orientable.b g 0 i)⁻¹ * Orientable.a g 0 i *
-            Orientable.b g 0 i := by
-        simp [handle, Orientable.a_def, Orientable.b_def, PresentedGroup.of]
-      rw [List.prod_take_succ _ _ (by simp; omega), List.getElem_ofFn, map_mul, map_mul,
-        mul_apply_eq_comp, hP, hmk]
+    · rw [List.prod_take_succ _ _ (by simp; omega), List.getElem_ofFn, map_mul, map_mul,
+        mul_apply_eq_comp, hP, Orientable.mk_orientableHandle g 0 i]
       simp only [map_mul, mul_apply_eq_comp, hb, ha, apply_inv_eq ρ hb, apply_inv_eq ρ ha]
     · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
       · exact hgen j hj

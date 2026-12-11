@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Topology.Algebra.Group.FirstCountable
@@ -17,6 +18,7 @@ public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -30,7 +32,10 @@ functions on `K` built from the product of principal minors
 `m_w = Matrix.principalMinorProd · w` that the character theory of `K` is stated with:
 
 * `TauCeti.Fock.maxCompact ε`: the maximal compact subgroup `K_ε` of `U(ε)`, a compact
-  group (`TauCeti.Fock.isCompact_maxCompact`).
+  group (`TauCeti.Fock.isCompact_maxCompact`); every element of `K_ε` is `TauCeti.expU X` for
+  some `X ∈ 𝔲(ε)` (`TauCeti.Fock.exists_expU_eq_maxCompact`).
+* `TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra`: an element of `U(ε)` lies in
+  `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -55,16 +60,25 @@ source's Haar measure is Mathlib's `Measure.haarMeasure ⊤`; here it is the nor
 Haar measure `TauCeti.haarProb` of the compact group `K_ε`, the unique Haar probability
 measure on it.
 
+`TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra` is adapted from `New.mem_maxCompactU`
+and `New.conjTranspose_mul_self_eq_one_iff_commute`
+(`src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`) of the same repository.
+
 The bounds `TauCeti.Fock.kTypeNormSq_pos` and `TauCeti.Fock.kTypeNormSq_le_one` are adapted
 from `New.HCParam.kTypeNormSq_pos` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) and
 `norm_weightMinors_sq_le_exp` (`src/New/Appendix/DiscreteSeries/GaussianShape.lean`) of the same
 repository.
+
+`TauCeti.Fock.exists_expU_eq_maxCompact` is adapted from `New.exists_expU_eq_maxCompactU`
+(`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, commit `72fead1`) of the same
+repository, generalized so that `X` lies in every centralizer
+`TauCeti.Fock.blockDiagonalSubalgebra ε'` containing `k`.
 -/
 
 public section
 
 open MeasureTheory Matrix
-open scoped ComplexConjugate
+open scoped ComplexConjugate Matrix.Norms.L2Operator
 
 namespace TauCeti.Fock
 
@@ -86,6 +100,15 @@ theorem mem_maxCompact_iff {g : GL ι ℂ} :
 theorem maxCompact_le_unitaryGroup : maxCompact ε ≤ unitaryGroup ε :=
   inf_le_left
 
+/-- **`K_ε` is the block-diagonal part of `U(ε)`.** An element `g` of `U(ε)` lies in `K_ε` if and
+only if it is block diagonal, that is, its matrix commutes with `diag ε`
+(`TauCeti.Fock.mem_blockDiagonalSubalgebra`). -/
+theorem mem_maxCompact_iff_mem_blockDiagonalSubalgebra {g : GL ι ℂ} (hg : g ∈ unitaryGroup ε) :
+    g ∈ maxCompact ε ↔ (g : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε := by
+  rw [mem_maxCompact_iff, and_iff_right hg, mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
+    mem_blockDiagonalSubalgebra]
+  exact Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hg
+
 /-- **`K_ε` is compact**: it is a closed subset of the compact unitary group. -/
 theorem isCompact_maxCompact : IsCompact (maxCompact ε : Set (GL ι ℂ)) := by
   rw [maxCompact, Subgroup.coe_inf]
@@ -98,6 +121,27 @@ instance : CompactSpace (maxCompact ε) :=
 noncomputable instance : MeasurableSpace (maxCompact ε) := borel _
 
 instance : BorelSpace (maxCompact ε) := ⟨rfl⟩
+
+/-- Every `k ∈ TauCeti.Fock.maxCompact ε` is `TauCeti.expU X` for some
+`X ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)` that lies in every block-diagonal
+centralizer `TauCeti.Fock.blockDiagonalSubalgebra ε'` containing `k`. -/
+theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
+    ∃ X : Matrix.unitaryLieAlgebraOf (signMatrix ε),
+      TauCeti.expU X = ⟨k.val, ((mem_maxCompact_iff ε).1 k.property).1⟩ ∧
+        ∀ ε' : ι → ℤˣ, (k.val : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' →
+          (X : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' := by
+  have hk := (mem_maxCompact_iff ε).1 k.property
+  have h_unitary : (k.val : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
+    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2
+  obtain ⟨L, h_skew, h_exp_log, h_comm_all⟩ :=
+    Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup h_unitary
+  have h_comm_ε : Commute (k.val : Matrix ι ι ℂ) (signMatrix ε) :=
+    (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hk.1).1 h_unitary
+  have h_lie : L ∈ Matrix.unitaryLieAlgebraOf (signMatrix ε) := by
+    rw [Matrix.mem_unitaryLieAlgebraOf_iff, h_skew, Matrix.neg_mul, (h_comm_all _ h_comm_ε).eq]
+  exact ⟨⟨L, h_lie⟩, Subtype.ext (Units.ext (by simpa [TauCeti.coe_expU] using h_exp_log)),
+    fun ε' hε' ↦ mem_blockDiagonalSubalgebra.2
+      (h_comm_all _ (mem_blockDiagonalSubalgebra.1 hε'))⟩
 
 /-! ### The diagonal torus of `K_ε` -/
 

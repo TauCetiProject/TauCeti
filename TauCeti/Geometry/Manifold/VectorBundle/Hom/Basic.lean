@@ -66,7 +66,9 @@ trivializations).
 Fibrewise composition preserves joint `Cⁿ` regularity along any common base map
 (`ContMDiff.clm_bundle_comp`, and `ContMDiffWithinAt.clm_bundle_comp` within a set). The
 corresponding native section operation is `ContMDiffSection.clmComp`; it requires no finite rank
-or completeness assumption.
+or completeness assumption. It is associative (`ContMDiffSection.clmComp_assoc`) with unit the
+identity bundle map `ContMDiffSection.clmId`, and a `C^n` bundle map `φ` over the identity sends a
+`C^n` section `s` to the `C^n` section `x ↦ φ x (s x)` (`ContMDiffSection.clmApply`).
 Multiplying a `C^n` hom-bundle section by a constant scalar acting on the target fibres gives a
 `C^n` section (`TauCeti.Manifold.contMDiffOn_hom_const_smul`), with no finiteness or regularity
 assumption on the bundles.
@@ -450,6 +452,100 @@ theorem ContMDiffSection.clmComp_apply
     A.clmComp C x = (A x).comp (C x) := (rfl)
 
 end Composition
+
+namespace ContMDiffSection
+
+/-! ### Identity bundle maps and bundle maps acting on sections -/
+
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F₁ F₂ F₃ F₄ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃]
+  [NormedAddCommGroup F₄] [NormedSpace 𝕜 F₄] {n : WithTop ℕ∞}
+  {V₁ V₂ V₃ V₄ : M → Type*}
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module 𝕜 (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module 𝕜 (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+  [∀ x, AddCommGroup (V₃ x)] [∀ x, Module 𝕜 (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+  [∀ x, AddCommGroup (V₄ x)] [∀ x, Module 𝕜 (V₄ x)] [∀ x, TopologicalSpace (V₄ x)]
+  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul 𝕜 (V₂ x)]
+  [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul 𝕜 (V₃ x)]
+  [∀ x, IsTopologicalAddGroup (V₄ x)] [∀ x, ContinuousSMul 𝕜 (V₄ x)]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle 𝕜 F₁ V₁]
+  [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
+  [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle 𝕜 F₃ V₃]
+  [TopologicalSpace (TotalSpace F₄ V₄)] [FiberBundle F₄ V₄] [VectorBundle 𝕜 F₄ V₄]
+
+variable (I F₁ n V₁) in
+/-- The identity bundle map `x ↦ ContinuousLinearMap.id 𝕜 (V₁ x)`, as a `C^n` section of the
+endomorphism bundle of `V₁`. -/
+def clmId [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] :
+    Cₛ^n⟮I; F₁ →L[𝕜] F₁, fun x ↦ V₁ x →L[𝕜] V₁ x⟯ :=
+  ⟨fun x ↦ ContinuousLinearMap.id 𝕜 (V₁ x), TauCeti.contMDiff_id_endomorphism⟩
+
+@[simp]
+theorem clmId_apply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] (x : M) :
+    clmId I F₁ n V₁ x = ContinuousLinearMap.id 𝕜 (V₁ x) := (rfl)
+
+/-- Composing with the identity bundle map on the right does nothing. -/
+@[simp]
+theorem clmComp_clmId [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) : φ.clmComp (clmId I F₁ n V₁) = φ := by
+  ext x v
+  simp
+
+/-- Composing with the identity bundle map on the left does nothing. -/
+@[simp]
+theorem clmId_clmComp (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    (clmId I F₂ n V₂).clmComp φ = φ := by
+  ext x v
+  simp
+
+/-- Composition of bundle maps is associative. -/
+theorem clmComp_assoc (χ : Cₛ^n⟮I; F₃ →L[𝕜] F₄, fun x ↦ V₃ x →L[𝕜] V₄ x⟯)
+    (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    (χ.clmComp ψ).clmComp φ = χ.clmComp (ψ.clmComp φ) := by
+  ext x v
+  simp
+
+/-- The image `x ↦ φ x (s x)` of a `C^n` section `s` of `V₁` under a `C^n` bundle map
+`φ : V₁ → V₂` over the identity. -/
+def clmApply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) :
+    Cₛ^n⟮I; F₂, V₂⟯ :=
+  ⟨fun x ↦ φ x (s x), φ.contMDiff.clm_bundle_apply s.contMDiff⟩
+
+@[simp]
+theorem clmApply_apply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (s : Cₛ^n⟮I; F₁, V₁⟯) (x : M) : φ.clmApply s x = φ x (s x) := (rfl)
+
+@[simp]
+theorem clmApply_add (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s t : Cₛ^n⟮I; F₁, V₁⟯) :
+    φ.clmApply (s + t) = φ.clmApply s + φ.clmApply t := by
+  ext x
+  simp
+
+@[simp]
+theorem clmApply_zero (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    φ.clmApply (0 : Cₛ^n⟮I; F₁, V₁⟯) = 0 := by
+  ext x
+  simp
+
+/-- The identity bundle map fixes every section. -/
+@[simp]
+theorem clmId_clmApply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
+    (s : Cₛ^n⟮I; F₁, V₁⟯) : (clmId I F₁ n V₁).clmApply s = s := by
+  ext x
+  simp
+
+/-- Applying a composite of bundle maps to a section applies the two maps in turn. -/
+@[simp]
+theorem clmComp_clmApply (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) :
+    (ψ.clmComp φ).clmApply s = ψ.clmApply (φ.clmApply s) := by
+  ext x
+  simp
+
+end ContMDiffSection
 
 namespace TauCeti.Manifold
 
@@ -987,11 +1083,9 @@ variable {𝕜 B EB HB F₁ F₂ : Type*} [NontriviallyNormedField 𝕜] [Topolo
   [FiberBundle F₁ E₁] [FiberBundle F₂ E₂] {n : ℕ∞ω}
 
 /-- A fibrewise map whose expression in the preferred trivializations at every point `a` is a
-family of continuous linear maps of the model fibres, `C^n` on the common base set at `a`, is
-`C^n` on total spaces. -/
-theorem contMDiff_bundleMap_of_contMDiffOn_coordinates (φ : ∀ x, E₁ x → E₂ x)
-    (hφ : ∀ a, ∃ Ψ : B → F₁ →L[𝕜] F₂, ContMDiffOn IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n Ψ
-        ((trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet) ∧
+family of continuous linear maps of the model fibres, `C^n` at `a`, is `C^n` on total spaces. -/
+theorem contMDiff_bundleMap_of_contMDiffAt_coordinates (φ : ∀ x, E₁ x → E₂ x)
+    (hφ : ∀ a, ∃ Ψ : B → F₁ →L[𝕜] F₂, ContMDiffAt IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n Ψ a ∧
       ∀ x ∈ (trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet, ∀ v,
         (trivializationAt F₂ E₂ a ⟨x, φ x v⟩).2 = Ψ x (trivializationAt F₁ E₁ a ⟨x, v⟩).2) :
     ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₂)) n
@@ -1007,10 +1101,25 @@ theorem contMDiff_bundleMap_of_contMDiffOn_coordinates (φ : ∀ x, E₁ x → E
   refine ⟨contMDiffAt_proj _, ?_⟩
   have hc := (Bundle.contMDiffAt_totalSpace_iff.mp
     (contMDiffAt_id (I := IB.prod 𝓘(𝕜, F₁)) (x := p) (n := n))).2
-  refine (((hΨ.contMDiffAt hU).comp p (contMDiffAt_proj _)).clm_apply
-    hc).congr_of_eventuallyEq ?_
+  refine ((hΨ.comp p (contMDiffAt_proj _)).clm_apply hc).congr_of_eventuallyEq ?_
   filter_upwards [(FiberBundle.continuous_proj F₁ E₁).continuousAt.preimage_mem_nhds hU] with q hq
   exact hΨφ q.proj hq q.snd
+
+/-- A fibrewise map whose expression in the preferred trivializations at every point `a` is a
+family of continuous linear maps of the model fibres, `C^n` on the common base set at `a`, is
+`C^n` on total spaces. -/
+theorem contMDiff_bundleMap_of_contMDiffOn_coordinates (φ : ∀ x, E₁ x → E₂ x)
+    (hφ : ∀ a, ∃ Ψ : B → F₁ →L[𝕜] F₂, ContMDiffOn IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n Ψ
+        ((trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet) ∧
+      ∀ x ∈ (trivializationAt F₁ E₁ a).baseSet ∩ (trivializationAt F₂ E₂ a).baseSet, ∀ v,
+        (trivializationAt F₂ E₂ a ⟨x, φ x v⟩).2 = Ψ x (trivializationAt F₁ E₁ a ⟨x, v⟩).2) :
+    ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₂)) n
+      (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ (E := E₂) p.proj (φ p.proj p.snd)) :=
+  contMDiff_bundleMap_of_contMDiffAt_coordinates φ fun a ↦ by
+    obtain ⟨Ψ, hΨ, hΨφ⟩ := hφ a
+    exact ⟨Ψ, hΨ.contMDiffAt (((trivializationAt F₁ E₁ a).open_baseSet.inter
+      (trivializationAt F₂ E₂ a).open_baseSet).mem_nhds
+        ⟨mem_baseSet_trivializationAt F₁ E₁ a, mem_baseSet_trivializationAt F₂ E₂ a⟩), hΨφ⟩
 
 /-- A fibrewise map with a fixed continuous-linear expression in preferred native frames
 is smooth on total spaces. -/

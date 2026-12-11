@@ -35,6 +35,11 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   induce the same conjugation of `GL n R` exactly when they differ by a unit scalar.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv`: if `A = g * B * g⁻¹` then
   `g⁻¹ *ᵥ (A *ᵥ v) = B *ᵥ (g⁻¹ *ᵥ v)`.
+* `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
+  `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
+  a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
+  rectangular matrix `X`.
 * `Matrix.GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: `a ᵥ* g = y` exactly when
   `a = y ᵥ* g⁻¹`.
 * `Matrix.GeneralLinearGroup.dotProduct_conj_sub_one_mulVec`: conjugation by `g` carries
@@ -77,6 +82,27 @@ theorem inv_mulVec_mulVec_of_eq_mul_mul_inv [Semiring R] (g : GL n R)
 theorem inv_mulVec_mulVec [Semiring R] (g : GL n R) (v : n → R) :
     (g⁻¹ : GL n R) *ᵥ ((g : Matrix n n R) *ᵥ v) = v := by
   rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+
+/-- `g (g⁻¹ v) = v` for `g ∈ GL n R` and a vector `v`. -/
+theorem mulVec_inv_mulVec [Semiring R] (g : GL n R) (v : n → R) :
+    (g : Matrix n n R) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = v := by
+  rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+
+omit [DecidableEq n] in
+/-- Conjugating a rectangular matrix by `g⁻¹` and `h` and then by `g` and `h⁻¹` gives it back:
+`g (g⁻¹ X h) h⁻¹ = X`. -/
+theorem coe_mul_coe_inv_mul_mul_coe_mul_coe_inv {m : Type*} [Fintype m] [DecidableEq m]
+    [Semiring R] [DecidableEq n] (g : GL m R) (h : GL n R) (X : Matrix m n R) :
+    (g : Matrix m m R) * ((↑g⁻¹ : Matrix m m R) * X * (h : Matrix n n R)) *
+      (↑h⁻¹ : Matrix n n R) = X := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Matrix.mul_assoc,
+    Units.mul_inv, Matrix.mul_one]
+
+/-- If `g ∈ GL n R` fixes a vector `v`, so does `g⁻¹`. -/
+theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}
+    (hv : (g : Matrix n n R) *ᵥ v = v) : (g⁻¹ : GL n R) *ᵥ v = v := by
+  conv_lhs => rw [← hv]
+  exact inv_mulVec_mulVec g v
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/

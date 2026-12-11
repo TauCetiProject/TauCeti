@@ -43,8 +43,9 @@ term with `|G|² ≤ C` on the disc therefore bounds the energy by the boundary 
 The boundary period vanishes when the boundary of the disc lies on an isotropic submanifold and
 bounds there in homology. Let `i : N → V` be a smooth map with isotropic tangent images, such as a
 Lagrangian embedding, and let the boundary loop of `u` lift along `i` to a `C¹` curve `c` in `N`
-tracing a loop whose class in `H₁(N; ℤ)` vanishes, for instance a null-homotopic loop. Then `i^* λ`
-is closed, its periods factor through `H₁(N; ℤ)`, and so the boundary period of `u` is zero
+tracing a loop whose class in `H₁(N; ℤ)`, or only in real homology `H₁(N; ℝ)`, vanishes, for
+instance a null-homotopic loop. Then `i^* λ` is closed, its periods factor through these homology
+groups, and so the boundary period of `u` is zero
 (`TauCeti.SymplecticForm.pathIntegral_radialPrimitive_circleMap_eq_zero_of_loopClass_eq_zero`).
 For such a disc the energy is bounded by the forcing alone,
 `E(u) ≤ π b² C / 2` (`TauCeti.SymplecticForm.stdComplexLineEnergy_ball_le_of_loopClass_eq_zero`),
@@ -190,34 +191,33 @@ open TauCeti.HurewiczOne
 variable {σ : SymplecticForm V} {E' H' : Type*} {N : Type} [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   [TopologicalSpace N] [ChartedSpace H' N] [T2Space N] [IsManifold I' ∞ N] {i : N → V} {c : ℝ → N}
+  {R : Type} [Ring R] [Module R ℝ]
 
 /-- **Boundaries bounding on an isotropic submanifold have zero period.** Let `i : N → V` be a
 smooth map with isotropic tangent images, and let the boundary loop of a disc `u` lift along `i` to
 a `C¹` curve `c` in `N`, `u(z₀ + b e^{iθ}) = i(c(θ))` for `θ ∈ [-π, π]`, which traces a loop `γ`
-whose class in `H₁(N; ℤ)` vanishes. Then the boundary period `∮ u^* λ` of the radial primitive
-vanishes. -/
+whose class in `H₁(N; R)` vanishes, for a coefficient ring `R` acting on `ℝ` such as `ℤ` or `ℝ`.
+Then the boundary period `∮ u^* λ` of the radial primitive vanishes. -/
 theorem pathIntegral_radialPrimitive_circleMap_eq_zero_of_loopClass_eq_zero
     (hi : ContMDiff I' 𝓘(ℝ, V) ∞ i) (hiso : (isNondegenerate_constSmooth σ).IsIsotropicMap I' i)
     (hc : ContMDiff 𝓘(ℝ, ℝ) I' 1 c) (hbd : ∀ θ ∈ uIcc (-π) π, u (circleMap z₀ b θ) = i (c θ))
     {x : N} {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c (2 * π * t - π))
-    (h0 : H₁AddEquivHomology ℤ (.of N) (loopClass ℤ (X := .of N) γ) = 0) :
+    (h0 : loopClass R (X := .of N) γ = 0) :
     pathIntegral σ.radialPrimitive.val (fun θ ↦ u (circleMap z₀ b θ)) (-π) π = 0 := by
-  have hclosed := σ.isClosed_mpullback_radialPrimitive hi hiso
-  rw [SmoothForm.isClosed_def, SmoothForm.coe_mpullback] at hclosed
+  obtain ⟨hsmooth, hclosed⟩ :=
+    σ.isSmoothForm_mpullback_radialPrimitive_and_mextDeriv_eq_zero hi hiso
   rw [pathIntegral_congr_of_eqOn_uIoo (γ' := i ∘ c) fun θ hθ ↦ hbd θ (uIoo_subset_uIcc_self hθ),
     ← pathIntegral_mpullback _ (fun θ _ ↦ (hi (c θ)).mdifferentiableAt (by simp))
       fun θ _ ↦ (hc θ).mdifferentiableAt one_ne_zero]
-  refine pathIntegral_eq_zero_of_loopClass_eq_zero ?_ hclosed hc (fun t ↦ ?_) h0
-  · rw [← SmoothForm.coe_mpullback i hi]
-    exact (SmoothForm.mpullback i hi σ.radialPrimitive).isSmoothForm.of_le (by simp)
-  · rw [hγ t]
-    ring_nf
+  refine pathIntegral_eq_zero_of_loopClass_eq_zero hsmooth hclosed hc (fun t ↦ ?_) h0
+  rw [hγ t]
+  ring_nf
 
 /-- **The energy of a disc bounding on an isotropic submanifold.** For a compatible pair
 `(σ, J)`, let `u` be `C²` on the open disc `D = {‖z - z₀‖ < b}` and `C¹` up to its boundary circle,
 with Cauchy–Riemann defect `|∂ₛu + J ∂ₜu|² ≤ C` on `D`. If the boundary loop of `u` lifts along a
-smooth isotropic map `i : N → V` to a `C¹` curve tracing a loop whose class in `H₁(N; ℤ)` vanishes,
-then the energy of `u` on `D` is at most `π b² C / 2`. -/
+smooth isotropic map `i : N → V` to a `C¹` curve tracing a loop whose class in `H₁(N; R)` vanishes,
+for a coefficient ring `R` acting on `ℝ`, then the energy of `u` on `D` is at most `π b² C / 2`. -/
 theorem stdComplexLineEnergy_ball_le_of_loopClass_eq_zero (hcompat : σ.Compatible J)
     (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
     {C : ℝ} (hC : ∀ z ∈ ball z₀ b, σ.associatedBilinForm J (fderiv ℝ u z 1 + J (fderiv ℝ u z I))
@@ -225,7 +225,7 @@ theorem stdComplexLineEnergy_ball_le_of_loopClass_eq_zero (hcompat : σ.Compatib
     (hi : ContMDiff I' 𝓘(ℝ, V) ∞ i) (hiso : (isNondegenerate_constSmooth σ).IsIsotropicMap I' i)
     (hc : ContMDiff 𝓘(ℝ, ℝ) I' 1 c) (hbd : ∀ θ ∈ uIcc (-π) π, u (circleMap z₀ b θ) = i (c θ))
     {x : N} {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c (2 * π * t - π))
-    (h0 : H₁AddEquivHomology ℤ (.of N) (loopClass ℤ (X := .of N) γ) = 0) :
+    (h0 : loopClass R (X := .of N) γ = 0) :
     σ.stdComplexLineEnergy J
         (fun z ↦ ((fderiv ℝ u z).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :
           (ℝ × ℝ) →ₗ[ℝ] V))
@@ -237,8 +237,9 @@ theorem stdComplexLineEnergy_ball_le_of_loopClass_eq_zero (hcompat : σ.Compatib
 /-- **Holomorphic discs bounding on an isotropic submanifold are constant.** Let `u` be a
 holomorphic disc, `C²` on the open disc `‖z - z₀‖ < b` and `C¹` up to its boundary circle, whose
 target structure is tamed by `σ` along its image. If its boundary loop lifts along a smooth
-isotropic map `i : N → V` to a `C¹` curve tracing a loop whose class in `H₁(N; ℤ)` vanishes, then
-`u` is constant on the closed disc. -/
+isotropic map `i : N → V` to a `C¹` curve tracing a loop whose class in `H₁(N; R)` vanishes, for a
+coefficient ring `R` acting on `ℝ` such as `ℤ` or `ℝ`, then `u` is constant on the closed disc. So
+the boundary loop of a nonconstant such disc is nonzero in real homology `H₁(N; ℝ)`. -/
 theorem exists_eqOn_const_of_loopClass_eq_zero {J : V → AlmostComplexStructure V}
     (hu : ∀ z ∈ ball z₀ b, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b))
     (hhol : ∀ z ∈ ball z₀ b,
@@ -247,7 +248,7 @@ theorem exists_eqOn_const_of_loopClass_eq_zero {J : V → AlmostComplexStructure
     (hi : ContMDiff I' 𝓘(ℝ, V) ∞ i) (hiso : (isNondegenerate_constSmooth σ).IsIsotropicMap I' i)
     (hc : ContMDiff 𝓘(ℝ, ℝ) I' 1 c) (hbd : ∀ θ ∈ uIcc (-π) π, u (circleMap z₀ b θ) = i (c θ))
     {x : N} {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c (2 * π * t - π))
-    (h0 : H₁AddEquivHomology ℤ (.of N) (loopClass ℤ (X := .of N) γ) = 0) :
+    (h0 : loopClass R (X := .of N) γ = 0) :
     ∃ x, EqOn u (fun _ ↦ x) (closedBall z₀ b) := by
   rcases le_or_gt b 0 with hb | hb
   · -- A closed disc of nonpositive radius is at most a point.

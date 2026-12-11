@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Ideal.CodimensionOne
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Primitive
@@ -68,21 +68,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The ideal of global holomorphic sections on `X` vanishing at `x : X`. -/
 def globalVanishingIdeal (x : X) :
-    Ideal ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) where
-  carrier := {s | s ⟨x, trivial⟩ = 0}
-  zero_mem' := zero_apply ⟨x, trivial⟩
-  add_mem' {a b} ha hb := by
-    rw [Set.mem_ofPred_eq, add_apply, ha, hb, add_zero]
-  smul_mem' c {a} ha := by
-    rw [Set.mem_ofPred_eq, smul_eq_mul, mul_apply, ha, mul_zero]
+    Ideal ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
+  RingHom.ker (evalTopAlgHom I X x)
 
 /-- A global holomorphic section belongs to `globalVanishingIdeal I X x` if and only if it vanishes
 at `x`. -/
 @[simp]
 theorem mem_globalVanishingIdeal_iff (x : X)
     (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
-    s ∈ globalVanishingIdeal I X x ↔ s ⟨x, trivial⟩ = 0 :=
-  Iff.rfl
+    s ∈ globalVanishingIdeal I X x ↔ s ⟨x, trivial⟩ = 0 := by
+  rw [globalVanishingIdeal, RingHom.mem_ker, evalTopAlgHom_apply]
 
 /-- Pulling back the stalk evaluation kernel at `x` along the global germ map gives
 `globalVanishingIdeal I X x`. -/
@@ -91,8 +86,8 @@ theorem comap_germ_ker_eval (x : X) (hx : x ∈ (⊤ : Opens X)) :
     Ideal.comap ((holomorphicStructureSheaf I X).presheaf.germ ⊤ x hx).hom
       (RingHom.ker (eval I X x)) = globalVanishingIdeal I X x := by
   ext s
+  rw [mem_globalVanishingIdeal_iff I X x s]
   simp only [Ideal.mem_comap, RingHom.mem_ker, eval_germ]
-  rfl
 
 /-- On global sections, the divisor-vanishing ideal of a single point with multiplicity one is
 `globalVanishingIdeal`. -/
@@ -315,21 +310,6 @@ theorem cofiniteIntGlobalIdeal_ne_top :
   rw [Ideal.ne_top_iff_one, mem_cofiniteIntGlobalIdeal_iff]
   simp [Set.infinite_univ]
 
-private theorem deriv_sin_mul_pi_int_ne_zero (n : ℤ) :
-    deriv (fun w : ℂ ↦ Complex.sin (w * Real.pi)) (n : ℂ) ≠ 0 := by
-  have hd : deriv (Complex.sin ∘ fun w : ℂ ↦ w * Real.pi) (n : ℂ) =
-      Complex.cos ((n : ℂ) * Real.pi) * Real.pi := by
-    rw [deriv_comp (n : ℂ) Complex.differentiableAt_sin (by fun_prop), Complex.deriv_sin,
-      deriv_mul_const_field, deriv_id'', one_mul]
-  rw [Function.comp_def] at hd
-  rw [hd]
-  have hcos : Complex.cos ((n : ℂ) * Real.pi) = (-1 : ℂ) ^ n := by
-    rw [← Complex.ofReal_intCast, ← Complex.ofReal_mul, ← Complex.ofReal_cos,
-      Real.cos_int_mul_pi, Complex.ofReal_zpow, Complex.ofReal_neg, Complex.ofReal_one]
-  rw [hcos]
-  exact mul_ne_zero (zpow_ne_zero n (neg_ne_zero.mpr one_ne_zero))
-    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
-
 /-- For every `a : ℂ`, `cofiniteIntGlobalIdeal` is not contained in the point-vanishing ideal at
 `a`: when `a ∉ ℤ` it contains `z ↦ sin(π z)`, and when `a = n` for `n : ℤ` it contains the entire
 difference quotient `dslope (z ↦ sin(π z)) n`, neither of which vanishes at `a`. -/
@@ -351,7 +331,10 @@ theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
       simp [g, Complex.sin_int_mul_pi]
     have hsa := (mem_globalVanishingIdeal_iff 𝓘(ℂ) ℂ (n : ℂ) s).mp (hle hs)
     rw [entireSection_apply, dslope_same] at hsa
-    exact deriv_sin_mul_pi_int_ne_zero n hsa
+    have hd : HasDerivAt g ((Real.pi : ℂ) * (-1) ^ n) (n : ℂ) := by
+      simpa only [g, mul_comm] using Complex.hasDerivAt_sin_pi_mul_intCast n
+    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
+      (zpow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) (hd.deriv.symm.trans hsa)
   · let s := entireSection g hg
     have hs : s ∈ cofiniteIntGlobalIdeal := by
       rw [mem_cofiniteIntGlobalIdeal_iff]

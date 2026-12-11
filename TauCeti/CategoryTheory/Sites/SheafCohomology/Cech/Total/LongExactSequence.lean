@@ -44,17 +44,23 @@ cocycle lifts in the cover colimit.
 
 * `TauCeti.CategoryTheory.cechHypercohomologyδ`: the connecting map from degree `n₀`
   hypercohomology of `P₃` to degree `n₁` hypercohomology of `P₁`, for `n₀ + 1 = n₁`.
+* `TauCeti.CategoryTheory.cokernelCechTotalComplexIso`: the total Čech complex of the cokernel of
+  a monomorphism of presheaves of complexes is the cokernel of the total Čech complexes.
 
 ## Main results
 
 * `TauCeti.CategoryTheory.shortExact_map_cechTotalComplexFunctor`: total Čech complexes of a
   sequence of presheaves of complexes which is short exact at the finite products of members.
+* `TauCeti.CategoryTheory.shortExact_cokernelSequence_map_cechTotalComplexFunctor`: total Čech
+  complexes of the cokernel sequence of a monomorphism of presheaves of complexes.
 * `TauCeti.CategoryTheory.cechHypercohomology_exact₁`,
   `TauCeti.CategoryTheory.cechHypercohomology_exact₂` and
   `TauCeti.CategoryTheory.cechHypercohomology_exact₃`: exactness of the long exact sequence.
 * `TauCeti.CategoryTheory.isIso_cechHypercohomology_map_g_of_isZero` and
   `TauCeti.CategoryTheory.isIso_cechHypercohomology_map_f_of_isZero`: a coefficient with zero
   hypercohomology in every degree does not change the hypercohomology of the other two.
+* `TauCeti.CategoryTheory.isIso_cechHypercohomologyδ_of_isZero`: if the middle coefficient has zero
+  hypercohomology in every degree, the connecting maps are isomorphisms.
 
 ## References
 
@@ -117,6 +123,74 @@ theorem shortExact_map_cechTotalComplexFunctor (S : ShortComplex (Cᵒᵖ ⥤ Co
       { exact := ShortComplex.exact_of_isZero_X₂ _ (hzero S.X₂)
         mono_f := ⟨fun _ _ _ ↦ (hzero S.X₁).eq_of_tgt _ _⟩
         epi_g := ⟨fun _ _ _ ↦ (hzero S.X₃).eq_of_src _ _⟩ }
+
+/-- The total Čech complexes of the cokernel sequence `P ⟶ Q ⟶ Q/P` of a monomorphism of
+presheaves of complexes are short exact. -/
+lemma shortExact_cokernelSequence_map_cechTotalComplexFunctor
+    {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    ((ShortComplex.cokernelSequence α).map (cechTotalComplexFunctor U)).ShortExact :=
+  shortExact_map_cechTotalComplexFunctor U _ fun _ _ ↦
+    (TauCeti.cokernelSequence_shortExact α).map_of_exact _
+
+/-- Total Čech complexes preserve monomorphisms of presheaves of complexes. -/
+instance mono_cechTotalComplexFunctor_map {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    Mono ((cechTotalComplexFunctor U).map α) :=
+  (shortExact_cokernelSequence_map_cechTotalComplexFunctor U α).mono_f
+
+/-- The total Čech complex of the cokernel of a monomorphism of presheaves of complexes is the
+cokernel of its total Čech complexes: the cokernel sequence stays short exact. -/
+def cokernelCechTotalComplexIso {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    cokernel ((cechTotalComplexFunctor U).map α) ≅ (cechTotalComplexFunctor U).obj (cokernel α) :=
+  (cokernelIsCokernel _).coconePointUniqueUpToIso
+    (shortExact_cokernelSequence_map_cechTotalComplexFunctor U α).gIsCokernel
+
+/-- The comparison `cokernelCechTotalComplexIso` is induced by the total Čech complex of the
+projection onto the cokernel. -/
+@[reassoc (attr := simp)]
+lemma π_cokernelCechTotalComplexIso_hom {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) [Mono α] :
+    cokernel.π _ ≫ (cokernelCechTotalComplexIso U α).hom =
+      (cechTotalComplexFunctor U).map (cokernel.π α) :=
+  (cokernelIsCokernel _).comp_coconePointUniqueUpToIso_hom _ WalkingParallelPair.one
+
+variable {T : C} (hT : IsTerminal T)
+
+/-- **Two out of three for total Čech augmentations: the middle term.** If a sequence of presheaves
+of complexes is short exact at the terminal object and at every finite product of members of `U`,
+and the augmentations of the total Čech complexes of its outer terms are quasi-isomorphisms, then
+so is the augmentation for its middle term. -/
+theorem quasiIso_cechTotalComplexAugmentation_X₂_of_shortExact
+    (S : ShortComplex (Cᵒᵖ ⥤ CochainComplex A ℤ))
+    (hST : (S.map ((evaluation Cᵒᵖ _).obj (op T))).ShortExact)
+    (hSU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      (S.map ((evaluation Cᵒᵖ _).obj (op (∏ᶜ fun j ↦ U (a j))))).ShortExact)
+    (h₁ : QuasiIso (cechTotalComplexAugmentation U hT S.X₁))
+    (h₃ : QuasiIso (cechTotalComplexAugmentation U hT S.X₃)) :
+    QuasiIso (cechTotalComplexAugmentation U hT S.X₂) := by
+  have := HomologicalComplex.HomologySequence.quasiIso_τ₂
+    (S.mapNatTrans (cechTotalComplexAugmentationNatTrans U hT)) hST
+    (shortExact_map_cechTotalComplexFunctor U S hSU)
+  simp only [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₂,
+    ShortComplex.mapNatTrans_τ₃, cechTotalComplexAugmentationNatTrans_app] at this
+  exact this h₁ h₃
+
+/-- **Two out of three for total Čech augmentations: the right term.** If a sequence of presheaves
+of complexes is short exact at the terminal object and at every finite product of members of `U`,
+and the augmentations of the total Čech complexes of its left and middle terms are
+quasi-isomorphisms, then so is the augmentation for its right term. -/
+theorem quasiIso_cechTotalComplexAugmentation_X₃_of_shortExact
+    (S : ShortComplex (Cᵒᵖ ⥤ CochainComplex A ℤ))
+    (hST : (S.map ((evaluation Cᵒᵖ _).obj (op T))).ShortExact)
+    (hSU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      (S.map ((evaluation Cᵒᵖ _).obj (op (∏ᶜ fun j ↦ U (a j))))).ShortExact)
+    (h₁ : QuasiIso (cechTotalComplexAugmentation U hT S.X₁))
+    (h₂ : QuasiIso (cechTotalComplexAugmentation U hT S.X₂)) :
+    QuasiIso (cechTotalComplexAugmentation U hT S.X₃) := by
+  have := HomologicalComplex.HomologySequence.quasiIso_τ₃
+    (S.mapNatTrans (cechTotalComplexAugmentationNatTrans U hT)) hST
+    (shortExact_map_cechTotalComplexFunctor U S hSU)
+  simp only [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₂,
+    ShortComplex.mapNatTrans_τ₃, cechTotalComplexAugmentationNatTrans_app] at this
+  exact this h₁ h₂
 
 end ShortExact
 
@@ -287,6 +361,19 @@ theorem isIso_cechHypercohomology_map_f_of_isZero
   have : Mono ((cechHypercohomology A E hE n).map S.f) :=
     (ShortComplex.exact_iff_mono _ ((h₃ (n - 1)).eq_zero_of_src _)).1
       (cechHypercohomology_exact₁ E hE hS (n - 1) n (by omega))
+  exact isIso_of_mono_of_epi _
+
+/-- If the middle coefficient has zero hypercohomology in every degree, the connecting maps are
+isomorphisms. -/
+theorem isIso_cechHypercohomologyδ_of_isZero
+    (h₂ : ∀ n, IsZero ((cechHypercohomology A E hE n).obj S.X₂)) (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
+    IsIso (cechHypercohomologyδ E hE hS n₀ n₁ h) := by
+  have : Mono (cechHypercohomologyδ E hE hS n₀ n₁ h) :=
+    (ShortComplex.exact_iff_mono _ ((h₂ n₀).eq_zero_of_src _)).1
+      (cechHypercohomology_exact₃ E hE hS n₀ n₁ h)
+  have : Epi (cechHypercohomologyδ E hE hS n₀ n₁ h) :=
+    (ShortComplex.exact_iff_epi _ ((h₂ n₁).eq_zero_of_tgt _)).1
+      (cechHypercohomology_exact₁ E hE hS n₀ n₁ h)
   exact isIso_of_mono_of_epi _
 
 end TauCeti.CategoryTheory

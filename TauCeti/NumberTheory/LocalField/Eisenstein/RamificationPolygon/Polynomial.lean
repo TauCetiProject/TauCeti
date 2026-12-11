@@ -360,6 +360,14 @@ theorem irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_t
     normalizedRealAddVal_valuation_irreducible hξ,
     ramificationIndex_eq_natDegree_of_eisenstein_adjoin_eq_top φ hφ ⟨α, hα⟩ hroot' hgen⟩
 
+/-- An Eisenstein generator of `L` has positive degree, the ramification index of `L/K`. -/
+theorem natDegree_pos_of_eisenstein_adjoin_eq_top {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 𝓂[K])
+    {α : L} (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α)
+    (hgen : K⟮α⟯ = ⊤) : 0 < φ.natDegree := by
+  obtain ⟨-, -, -, -, -, he⟩ :=
+    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+  exact he ▸ ramificationIndex_pos (K := K) (L := L)
+
 /-- Exact valuation formula for `1 ≤ i`:
 `v_L(ρ_i) + n = min_{i ≤ h ≤ n} (n · v_K(C(h, i) φ_h) + h)`, where `n = φ.natDegree`. -/
 theorem normalizedRealAddVal_valuation_coeff_ramificationPolynomial_add_natDegree {φ : 𝒪[K][X]}

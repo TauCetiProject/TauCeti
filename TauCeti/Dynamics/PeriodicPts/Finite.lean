@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Idempotent
+public import Mathlib.Data.Set.Card
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Group.Action.End
+import Mathlib.Order.Interval.Set.Nat
 
 /-!
 # Finiteness and periodic points
@@ -57,6 +59,14 @@ The same argument applies to a single point `x` whose forward orbit is finite: i
 most `m` points and at most `k` points, then `f^[k] x` is fixed by `f^[m !]`
 (`Function.isPeriodicPt_factorial_iterate_of_card_le`). This is the form used for endomorphisms
 whose orbits are finite modulo each power of an ideal, although the quotients themselves are not.
+
+## Finite invariant sets
+
+A map `f` that sends a finite set `s` into itself, injectively, permutes `s`, so every point of `s`
+is a periodic point of `f` (`Set.MapsTo.mem_periodicPts`).
+
+Whether or not `f` is injective on `s`, the minimal period of a point of `s` is at most the number
+of elements of `s` (`Set.MapsTo.minimalPeriod_le_ncard`).
 
 ## References
 
@@ -272,5 +282,24 @@ theorem isPeriodicPt_factorial_iterate_of_card_le (hfin : (Set.range fun j ↦ f
   exact h
 
 end FiniteOrbit
+
+/-- **Minimal periods in a finite invariant set are bounded by its size.** If `f` maps a finite
+set `s` into itself, then the minimal period of every point `x ∈ s` is at most the number of
+elements of `s`: the points `f^[k] x`, `k < minimalPeriod f x`, are distinct and lie in `s`. -/
+theorem _root_.Set.MapsTo.minimalPeriod_le_ncard {α : Type*} {f : α → α} {s : Set α}
+    (h : Set.MapsTo f s s) (hs : s.Finite) {x : α} (hx : x ∈ s) :
+    minimalPeriod f x ≤ s.ncard := by
+  simpa using Set.ncard_le_ncard_of_injOn (f^[·] x) (fun k _ ↦ h.iterate k hx)
+    iterate_injOn_Iio_minimalPeriod hs
+
+/-- **Points of a finite set permuted by a map are periodic.** If `f` maps a finite set `s` into
+itself and is injective on `s`, it permutes `s`, so every point of `s` is a periodic point of
+`f`. -/
+theorem _root_.Set.MapsTo.mem_periodicPts {α : Type*} {f : α → α} {s : Set α}
+    (h : Set.MapsTo f s s) (hs : s.Finite) (hf : Set.InjOn f s) {x : α} (hx : x ∈ s) :
+    x ∈ periodicPts f :=
+  have : Finite s := hs.to_subtype
+  Semiconj.mapsTo_periodicPts (g := Subtype.val) (fa := h.restrict f s s) h.val_restrict_apply
+    ((h.restrict_inj.2 hf).mem_periodicPts ⟨x, hx⟩)
 
 end Function

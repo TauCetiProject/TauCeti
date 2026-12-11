@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Topology.Compactness.SigmaCompact
 
@@ -33,6 +37,15 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 ## Main declarations
 
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
+* `TauCeti.tendsto_eLpNorm_smul_sub_of_ae_tendsto_one`: uniformly bounded scalar multipliers
+  `c n` tending to `1` almost everywhere give `c n • f → f` in `Lᵖ` for `f ∈ Lᵖ`.
+* `TauCeti.ae_norm_le_of_ae_tendsto`: an almost everywhere bound passes to almost everywhere
+  limits.
+* `TauCeti.ae_norm_sub_le_of_ae_tendsto`: functions bounded by `C` almost everywhere are within
+  `C + C` of their almost everywhere limit.
+* `ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if
+  bounded multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
+  `B (Mₙ - M₀) vₙ → 0` in `L^r` for `1 / r = 1 / q + 1 / p`, `q < ∞`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
 * `TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem`: for a finite exponent, the `Lᵖ`
@@ -99,6 +112,96 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
     hlint.ennrpow_const (1 / q.toReal)
+
+/-- **Multipliers tending to one.** For a finite exponent `q` and `f ∈ Lᵖ`, if the scalar
+functions `c n` are eventually almost everywhere strongly measurable and almost everywhere bounded
+by a constant `C`, and `c n → 1` almost everywhere, then `c n • f → f` in the `Lᵖ` seminorm. The
+errors `‖c n • f - f‖ₑ` are dominated by `(C + 1) ‖f‖ₑ`
+(`TauCeti.eNorm_smul_sub_self_le`). -/
+theorem tendsto_eLpNorm_smul_sub_of_ae_tendsto_one {α ι 𝕜 F : Type*} [MeasurableSpace α]
+    {m : Measure α} [NormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} [l.IsCountablyGenerated] {q : ℝ≥0∞} (hq : q ≠ ∞) {f : α → F}
+    (hf : MemLp f q m) {c : ι → α → 𝕜} (hc : ∀ᶠ n in l, AEStronglyMeasurable (c n) m) {C : ℝ}
+    (hcC : ∀ᶠ n in l, ∀ᵐ x ∂m, ‖c n x‖ ≤ C) (hlim : ∀ᵐ x ∂m, Tendsto (fun n ↦ c n x) l (𝓝 1)) :
+    Tendsto (fun n ↦ eLpNorm ((fun x ↦ c n x • f x) - f) q m) l (𝓝 0) := by
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq (hc.mono fun _ hn ↦ hn.smul hf.aestronglyMeasurable)
+    hf (C := C.toNNReal + 1) (hcC.mono fun _ hn ↦ hn.mono fun x hx ↦ ?_)
+    (hlim.mono fun x hx ↦ by simpa only [one_smul] using hx.smul_const (f x))
+  refine (eNorm_smul_sub_self_le _ _).trans (mul_le_mul_left ?_ _)
+  rw [ENNReal.coe_add, ENNReal.coe_one, ← ofReal_norm]
+  exact add_le_add_left (ENNReal.ofReal_le_ofReal hx) 1
+
+/-- An almost everywhere limit of functions bounded almost everywhere by `C` is bounded almost
+everywhere by `C`. -/
+theorem ae_norm_le_of_ae_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SeminormedAddGroup E] {M : ℕ → α → E} {M₀ : α → E} {C : ℝ}
+    (hMC : ∀ n, ∀ᵐ x ∂μ, ‖M n x‖ ≤ C)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => M n x) atTop (𝓝 (M₀ x))) :
+    ∀ᵐ x ∂μ, ‖M₀ x‖ ≤ C := by
+  filter_upwards [hlim, ae_all_iff.2 hMC] with x hx hxC
+  exact le_of_tendsto' hx.norm hxC
+
+/-- Functions bounded almost everywhere by `C` lie within `C + C` of their almost everywhere
+limit. -/
+theorem ae_norm_sub_le_of_ae_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [SeminormedAddGroup E] {M : ℕ → α → E} {M₀ : α → E} {C : ℝ}
+    (hMC : ∀ n, ∀ᵐ x ∂μ, ‖M n x‖ ≤ C)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => M n x) atTop (𝓝 (M₀ x))) (n : ℕ) :
+    ∀ᵐ x ∂μ, ‖M n x - M₀ x‖ ≤ C + C := by
+  filter_upwards [hMC n, ae_norm_le_of_ae_tendsto hMC hlim] with x hx hx₀
+  exact (norm_sub_le _ _).trans (add_le_add hx hx₀)
+
+end TauCeti
+
+namespace ContinuousLinearMap
+
+open Filter MeasureTheory TauCeti
+open scoped NNReal ENNReal Topology
+
+/-- **Bounded multipliers converging almost everywhere, against `Lᵖ`-bounded sequences.** Let
+`μ` be finite, let `B` be a bounded bilinear map, and let `q`, `p`, `r` satisfy
+`1 / r = 1 / q + 1 / p` with `q` finite. If `Mₙ → M₀` almost everywhere with `‖Mₙ‖ ≤ C`, and the
+`vₙ` are bounded in `Lᵖ(μ)`, then `B (Mₙ - M₀) vₙ → 0` in `L^r(μ)`.
+
+No convergence of the `vₙ` is assumed: by dominated convergence `Mₙ - M₀ → 0` in `L^q`, and
+Hölder's inequality bounds `‖B (Mₙ - M₀) vₙ‖_r` by `‖B‖ ‖Mₙ - M₀‖_q ‖vₙ‖_p`. With `r = 1`, this is
+how a product of coefficients converging almost everywhere with weakly converging functions, such
+as the second derivatives of solutions, passes to the limit. -/
+theorem tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto {α 𝕜 E F G : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (B : E →L[𝕜] F →L[𝕜] G) {p q r : ℝ≥0∞} [ENNReal.HolderTriple q p r]
+    (hq : q ≠ ∞) {M : ℕ → α → E} {M₀ : α → E} {C : ℝ}
+    (hM : ∀ n, AEStronglyMeasurable (M n) μ) (hMC : ∀ n, ∀ᵐ x ∂μ, ‖M n x‖ ≤ C)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => M n x) atTop (𝓝 (M₀ x))) {v : ℕ → α → F}
+    (hv : ∀ n, AEStronglyMeasurable (v n) μ) {R : ℝ≥0∞} (hR : R ≠ ∞)
+    (hvR : ∀ n, eLpNorm (v n) p μ ≤ R) :
+    Tendsto (fun n => eLpNorm (fun x => B (M n x - M₀ x) (v n x)) r μ) atTop (𝓝 0) := by
+  have hM₀ : AEStronglyMeasurable M₀ μ := aestronglyMeasurable_of_tendsto_ae atTop hM hlim
+  -- The limit inherits the bound, so `‖Mₙ - M₀‖ ≤ C + C`, and `Mₙ - M₀ → 0` in `L^q`.
+  have hdiff : Tendsto (fun n => eLpNorm (M n - M₀) q μ) atTop (𝓝 0) := by
+    refine tendsto_eLpNorm_sub_of_ae_tendsto hq (.of_forall hM)
+      (memLp_const (C + C)) (C := 1) (.of_forall fun n => ?_) hlim
+    filter_upwards [ae_norm_sub_le_of_ae_tendsto hMC hlim n] with x hx
+    simpa using eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
+  -- Hölder's inequality.
+  have hbound (n : ℕ) : eLpNorm (fun x => B (M n x - M₀ x) (v n x)) r μ ≤
+      ‖B‖₊ * eLpNorm (M n - M₀) q μ * R :=
+    (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (fun a b => B a b) ‖B‖₊ B.continuous₂
+      ((hM n).sub hM₀) (hv n) (.of_forall fun x => B.le_opNorm₂ _ _)).trans
+      (mul_le_mul_right (hvR n) _)
+  have hlim' : Tendsto (fun n => (‖B‖₊ : ℝ≥0∞) * eLpNorm (M n - M₀) q μ * R) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.mul_const
+      (ENNReal.Tendsto.const_mul hdiff (Or.inr ENNReal.coe_ne_top)) (Or.inr hR)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim'
+    (fun _ => zero_le) hbound
+
+end ContinuousLinearMap
+
+namespace TauCeti
+
+open Filter MeasureTheory
+open scoped NNReal ENNReal Topology
 
 /-- **Dominated convergence in `Lp`.** For a finite exponent `p ≥ 1`, if `uₙ → u` almost
 everywhere with `‖uₙ‖ ≤ ‖u‖` almost everywhere, and `v ∈ Lp` is a representative of `u`, then the

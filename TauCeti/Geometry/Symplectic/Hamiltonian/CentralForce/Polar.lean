@@ -234,7 +234,7 @@ theorem norm_smul_polarRadialUnit {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) :
 
 /-- In the frame `(e_r, e_θ)`, the inner product of `a e_r + b e_θ` and `c e_r + d e_θ` is
 `a c + b d`. -/
-private theorem inner_polar_smul_add_smul (θ a b c d : ℝ) :
+theorem inner_smul_polarRadialUnit_add_smul_polarAngularUnit (θ a b c d : ℝ) :
     ⟪a • polarRadialUnit u w θ + b • polarAngularUnit u w θ,
         c • polarRadialUnit u w θ + d • polarAngularUnit u w θ⟫_ℝ = a * c + b * d := by
   simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
@@ -331,7 +331,7 @@ theorem inner_snd_polarCanonical_fderiv_fst {x : (ℝ × ℝ) × (ℝ × ℝ)} (
     ⟪(polarCanonical u w x).2, (fderiv ℝ (polarCanonical u w) x δ).1⟫_ℝ =
       x.1.2 * δ.1.1 + x.2.2 * δ.2.1 := by
   rw [fderiv_polarCanonical_apply u w hr, polarCanonical,
-    inner_polar_smul_add_smul hu hw huw]
+    inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw]
   field_simp
 
 /-- **Polar coordinates are canonical.** At a point with `r ≠ 0`, the polar canonical
@@ -343,9 +343,10 @@ theorem stdSymplecticForm_fderiv_polarCanonical {x : (ℝ × ℝ) × (ℝ × ℝ
     stdSymplecticForm (fderiv ℝ (polarCanonical u w) x δ) (fderiv ℝ (polarCanonical u w) x δ') =
       ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))) δ δ' := by
   rw [stdSymplecticForm_apply, fderiv_polarCanonical_apply u w hr,
-    fderiv_polarCanonical_apply u w hr, inner_polar_smul_add_smul hu hw huw,
-    inner_polar_smul_add_smul hu hw huw, SymplecticForm.prod_apply, stdSymplecticForm_apply,
-    stdSymplecticForm_apply]
+    fderiv_polarCanonical_apply u w hr,
+    inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw,
+    inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw, SymplecticForm.prod_apply,
+    stdSymplecticForm_apply, stdSymplecticForm_apply]
   simp only [RCLike.inner_apply, conj_trivial]
   field_simp
   ring
@@ -364,7 +365,8 @@ theorem norm_fst_polarCanonical (x : (ℝ × ℝ) × (ℝ × ℝ)) :
 theorem radialMomentum_polarCanonical {x : (ℝ × ℝ) × (ℝ × ℝ)} (hr : 0 < x.1.1) :
     radialMomentum (polarCanonical u w x) = x.1.2 := by
   rw [radialMomentum_def, norm_fst_polarCanonical hu hw huw, abs_of_pos hr]
-  have h := inner_polar_smul_add_smul hu hw huw x.2.1 x.1.1 0 x.1.2 (x.2.2 / x.1.1)
+  have h := inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw x.2.1 x.1.1 0 x.1.2
+    (x.2.2 / x.1.1)
   rw [zero_smul, add_zero] at h
   rw [polarCanonical, h]
   field_simp
@@ -391,7 +393,7 @@ theorem centralForceHamiltonian_polarCanonical (m : ℝ) (U : ℝ → ℝ) {x : 
   rw [← Prod.mk.eta (p := polarCanonical u w x), centralForceHamiltonian_apply,
     norm_fst_polarCanonical hu hw huw, abs_of_pos hr,
     effectivePotential_apply, ← real_inner_self_eq_norm_sq, polarCanonical,
-    inner_polar_smul_add_smul hu hw huw]
+    inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw]
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · field_simp

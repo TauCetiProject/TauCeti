@@ -43,6 +43,10 @@ This file gives the basic structure of `V`.
   `x₀ y₋₁|0⟩ = [x, y]₋₁|0⟩`, `x₁ y₋₁|0⟩ = -a Φ(x, y) |0⟩` and `xₙ y₋₁|0⟩ = 0` for `n ≥ 2`. With
   `Φ = -κ` and `a = 1` these are the operator product expansion
   `J^x(z) J^y(w) ∼ κ(x, y) / (z - w)² + J^{[x, y]}(w) / (z - w)` of the affine vertex algebra.
+* **Level comparison.** If `Ψ = k • Φ`, the vacuum quotient for `Ψ` at central value one
+  is linearly equivalent to the quotient for `Φ` at central value `k`
+  (`TauCeti.CurrentAlgebra.levelVacuumEquiv`). The equivalence and its inverse preserve the
+  vacuum and intertwine all current modes and the corresponding enveloping actions.
 * **Coordinate changes.** Over a field, an algebra automorphism `σ` of `K⟦X⟧` lifts to an algebra
   automorphism `σ̂` of `U` which substitutes `σ X` in the currents and preserves `I₀`
   (`TauCeti.CurrentAlgebra.coordinateEnvelopingAut`). It therefore descends to `V`, giving a group
@@ -475,6 +479,23 @@ theorem vacuumPBWEquiv_mul (y y' : Uneg) :
       negativeEnvelopingHom Φ hΦ hΦs a y • vacuumPBWEquiv Φ hΦ hΦs a y' := by
   simp [mul_smul]
 
+section
+
+variable (Φ hΦ hΦs a)
+
+/-- PBW left multiplication by a negative mode is the actual enveloping-current action. -/
+theorem vacuumPBWEquiv_ι_negativeMode_mul (n : ℕ) (x : L)
+    (u : _root_.UniversalEnvelopingAlgebra K (negativeLieSubalgebra Φ hΦ hΦs)) :
+    vacuumPBWEquiv Φ hΦ hΦs a
+      (_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x) * u) =
+      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
+        (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) •
+          vacuumPBWEquiv Φ hΦ hΦs a u := by
+  rw [vacuumPBWEquiv_mul]
+  simp only [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+
+end
+
 /-- Negative-mode creation on the vacuum is injective: for `m < 0`, `xₘ |0⟩ = 0` only when
 `x = 0`. -/
 theorem envelopingι_single_smul_vacuum_injective {m : ℤ} (hm : m < 0) :
@@ -486,5 +507,103 @@ theorem envelopingι_single_smul_vacuum_injective {m : ℤ} (hm : m < 0) :
   simpa [sub_eq_zero, coeff_tmul] using coeff_eq_zero_of_mem_orderSubmodule K L hxy hm
 
 end PBW
+
+section LevelComparison
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  {Φ Ψ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
+  (hΨ : Ψ.lieInvariant L) (hΨs : Ψ.IsSymm) {k : R}
+
+local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
+local notation "cΨ" => twoCocycleOfBilinear R L Ψ hΨ hΨs
+local notation "UΦ" => CentralQuotient R (centralElement cΦ) k
+local notation "UΨ" => CentralQuotient R (centralElement cΨ) 1
+local notation "IΦ" => orderLeftIdeal Φ hΦ hΦs k 0
+local notation "IΨ" => orderLeftIdeal Ψ hΨ hΨs 1 0
+
+/-- The vacuum quotients for `Ψ` at central value one and `Φ` at central value `k` are
+linearly equivalent when `Ψ = k • Φ`. -/
+def levelVacuumEquiv (h : Ψ = k • Φ) :
+    VacuumModule Ψ hΨ hΨs 1 ≃ₗ[R] VacuumModule Φ hΦ hΦs k :=
+  (Submodule.Quotient.restrictScalarsEquiv R IΨ).symm.trans
+    ((Submodule.Quotient.equiv ((IΨ).restrictScalars R) ((IΦ).restrictScalars R)
+      (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).toLinearEquiv
+      (map_orderLeftIdeal_levelEnvelopingEquiv hΦ hΦs hΨ hΨs h)).trans
+      (Submodule.Quotient.restrictScalarsEquiv R IΦ))
+
+/-- Level comparison sends the class of an enveloping-algebra element to the class of its
+image under the enveloping-algebra level comparison. -/
+theorem levelVacuumEquiv_mk (h : Ψ = k • Φ) (u : UΨ) :
+    levelVacuumEquiv hΦ hΦs hΨ hΨs h (Submodule.Quotient.mk u) =
+      Submodule.Quotient.mk (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h u) := by
+  rfl
+
+/-- The vacuum comparison intertwines the enveloping actions along the level comparison. -/
+@[simp]
+theorem levelVacuumEquiv_smul (h : Ψ = k • Φ) (u : UΨ)
+    (v : VacuumModule Ψ hΨ hΨs 1) :
+    levelVacuumEquiv hΦ hΦs hΨ hΨs h (u • v) =
+      levelEnvelopingEquiv hΦ hΦs hΨ hΨs h u • levelVacuumEquiv hΦ hΦs hΨ hΨs h v := by
+  refine Submodule.Quotient.induction_on _ v fun x ↦ ?_
+  simp only [← Submodule.Quotient.mk_smul, smul_eq_mul, levelVacuumEquiv_mk, map_mul]
+
+/-- Level comparison preserves the vacuum vector. -/
+@[simp]
+theorem levelVacuumEquiv_vacuum (h : Ψ = k • Φ) :
+    levelVacuumEquiv hΦ hΦs hΨ hΨs h (vacuum Ψ hΨ hΨs 1) = vacuum Φ hΦ hΦs k := by
+  simpa only [mk_eq_smul_vacuum, map_one, one_smul] using
+    levelVacuumEquiv_mk hΦ hΦs hΨ hΨs h (1 : UΨ)
+
+local notation "JΦ" => currentField
+  (envelopingAction (M := VacuumModule Φ hΦ hΦs k) Φ hΦ hΦs k)
+  (Iff.mpr (isSmooth_envelopingAction_iff Φ hΦ hΦs k)
+    (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs k 0))
+local notation "JΨ" => currentField
+  (envelopingAction (M := VacuumModule Ψ hΨ hΨs 1) Ψ hΨ hΨs 1)
+  (Iff.mpr (isSmooth_envelopingAction_iff Ψ hΨ hΨs 1)
+    (smoothModules_quotient_orderLeftIdeal Ψ hΨ hΨs 1 0))
+
+/-- Inverse level comparison sends a quotient class to the class of its inverse image. -/
+theorem levelVacuumEquiv_symm_mk (h : Ψ = k • Φ) (u : UΦ) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (Submodule.Quotient.mk u) =
+      Submodule.Quotient.mk ((levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm u) := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp only [LinearEquiv.apply_symm_apply, levelVacuumEquiv_mk, AlgEquiv.apply_symm_apply]
+
+/-- Inverse level comparison intertwines the enveloping actions along the inverse algebra map. -/
+@[simp]
+theorem levelVacuumEquiv_symm_smul (h : Ψ = k • Φ) (u : UΦ)
+    (v : VacuumModule Φ hΦ hΦs k) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (u • v) =
+      (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm u •
+        (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm v := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp only [LinearEquiv.apply_symm_apply, levelVacuumEquiv_smul, AlgEquiv.apply_symm_apply]
+
+/-- Inverse level comparison preserves the vacuum vector. -/
+@[simp]
+theorem levelVacuumEquiv_symm_vacuum (h : Ψ = k • Φ) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (vacuum Φ hΦ hΦs k) =
+      vacuum Ψ hΨ hΨs 1 := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp
+
+/-- Every current mode is preserved by level comparison, including negative modes. -/
+theorem levelVacuumEquiv_ncoeff_currentField (h : Ψ = k • Φ) (x : L) (n : ℤ)
+    (v : VacuumModule Ψ hΨ hΨs 1) :
+    levelVacuumEquiv hΦ hΦs hΨ hΨs h (((JΨ x)[[n]]) v) =
+      ((JΦ x)[[n]]) (levelVacuumEquiv hΦ hΦs hΨ hΨs h v) := by
+  simp only [ncoeff_currentField, envelopingAction_apply]
+  rw [levelVacuumEquiv_smul, levelEnvelopingEquiv_envelopingι]
+
+/-- Inverse level comparison preserves every current mode, including negative modes. -/
+theorem levelVacuumEquiv_symm_ncoeff_currentField (h : Ψ = k • Φ) (x : L) (n : ℤ)
+    (v : VacuumModule Φ hΦ hΦs k) :
+    (levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm (((JΦ x)[[n]]) v) =
+      ((JΨ x)[[n]]) ((levelVacuumEquiv hΦ hΦs hΨ hΨs h).symm v) := by
+  apply (levelVacuumEquiv hΦ hΦs hΨ hΨs h).injective
+  simp only [LinearEquiv.apply_symm_apply, levelVacuumEquiv_ncoeff_currentField]
+
+end LevelComparison
 
 end TauCeti.CurrentAlgebra

@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.Perm.Basic
+import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
@@ -40,6 +41,12 @@ with the maps `α → ι` having fibers of the same sizes as those of `f`
 the description of the tabloids as the row-colourings of `α`, and the fixed points of a
 permutation `π` on the cosets are the rearrangements `c` with `c ∘ π = c`
 (`TauCeti.card_fixedPoints_quotient_fiberSubgroup`).
+
+Splitting off the fiber over one value `y`, a fiber-preserving permutation is a permutation of
+that fiber together with a fiber-preserving permutation of its complement
+(`TauCeti.subtypeCongrEquivFiberSubgroup`), so the order of `fiberSubgroup f` is the factorial of
+the size of that fiber times the order of the fiber subgroup of the complement
+(`TauCeti.natCard_fiberSubgroup_eq_factorial_mul`).
 
 The order of `fiberSubgroup f` is the product of the factorials of the fiber sizes
 (`TauCeti.natCard_fiberSubgroup`).  Summing these orders over all colourings `α → ι`, each
@@ -286,6 +293,13 @@ theorem fiberSubgroupMulEquivStabilizer_symm_apply_coe (f : α → ι)
       DomMulAct.mk.symm (g.unop : (Equiv.Perm α)ᵈᵐᵃ) := by
   conv_rhs => rw [← (fiberSubgroupMulEquivStabilizer f).apply_symm_apply g]
   rw [fiberSubgroupMulEquivStabilizer_apply_unop_coe, Equiv.symm_apply_apply]
+
+/-- The orbit of `f` under the domain action of `Equiv.Perm α` on `α → ι` consists of the
+precompositions `f ∘ σ`. -/
+theorem mem_orbit_domMulAct_iff {f g : α → ι} :
+    g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
+  simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
+    DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
 
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.
@@ -552,5 +566,95 @@ theorem sum_natCard_fiberSubgroup_smul [DecidableEq α] {M : Type*} [AddCommMono
     Fintype.card_perm]
 
 end Count
+
+section SplitFiber
+
+/-! ### Splitting off one fiber -/
+
+variable {f : α → ι} {y : ι} [DecidableEq ι]
+
+/-- A permutation of the fiber of `f` over `y`, combined with a fiber-preserving permutation of
+its complement, preserves every fiber of `f`. -/
+theorem subtypeCongr_mem_fiberSubgroup (gA : Equiv.Perm {a // f a = y})
+    {gB : Equiv.Perm {a // ¬f a = y}} (hgB : gB ∈ fiberSubgroup fun a : {a // ¬f a = y} => f a) :
+    gA.subtypeCongr gB ∈ fiberSubgroup f := by
+  intro a
+  by_cases h : f a = y
+  · rw [Equiv.Perm.subtypeCongr.left_apply gA gB h, h]
+    exact (gA ⟨a, h⟩).property
+  · rw [Equiv.Perm.subtypeCongr.right_apply gA gB h]
+    exact hgB ⟨a, h⟩
+
+/-- Every fiber-preserving permutation is a permutation of the fiber over `y` combined with a
+fiber-preserving permutation of its complement. -/
+theorem exists_subtypeCongr_eq_of_mem_fiberSubgroup {g : Equiv.Perm α}
+    (hg : g ∈ fiberSubgroup f) :
+    ∃ gA : Equiv.Perm {a // f a = y}, ∃ gB ∈ fiberSubgroup fun a : {a // ¬f a = y} => f a,
+      gA.subtypeCongr gB = g := by
+  have hp (a : α) : f (g a) = y ↔ f a = y := by rw [hg a]
+  refine ⟨g.subtypePerm hp, g.subtypePerm fun a => not_congr (hp a), fun a => hg a, ?_⟩
+  ext a
+  by_cases h : f a = y <;> simp [h]
+
+variable (f y) in
+/-- A fiber-preserving permutation is the same as a permutation of the fiber over `y` together
+with a fiber-preserving permutation of its complement. The inverse restricts a fiber-preserving
+permutation to the fiber over `y` and to its complement. -/
+def subtypeCongrEquivFiberSubgroup :
+    Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a) ≃
+      fiberSubgroup f where
+  toFun g := ⟨g.fst.subtypeCongr g.snd, subtypeCongr_mem_fiberSubgroup g.fst g.snd.property⟩
+  invFun g := ((g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a],
+    ⟨(g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]),
+      fun a => g.property a⟩)
+  left_inv g := by
+    refine Prod.ext ?_ (Subtype.ext ?_) <;> ext a <;> simp
+  right_inv g := by
+    ext a
+    by_cases h : f a = y <;> simp [h]
+
+/-- The permutation underlying `subtypeCongrEquivFiberSubgroup f y g` combines the two
+components of `g`. -/
+-- This and the two `symm_apply` lemmas below are the defining equations of the `toFun` and
+-- `invFun` fields; the definition is not exposed, so `(rfl)` checks them inside this module.
+@[simp]
+theorem coe_subtypeCongrEquivFiberSubgroup_apply
+    (g : Equiv.Perm {a // f a = y} × (fiberSubgroup fun a : {a // ¬f a = y} => f a)) :
+    (subtypeCongrEquivFiberSubgroup f y g : Equiv.Perm α) = g.fst.subtypeCongr g.snd :=
+  (rfl)
+
+/-- The two components of `(subtypeCongrEquivFiberSubgroup f y).symm g` recombine to `g`. -/
+theorem subtypeCongr_subtypeCongrEquivFiberSubgroup_symm (g : fiberSubgroup f) :
+    ((subtypeCongrEquivFiberSubgroup f y).symm g).fst.subtypeCongr
+      ((subtypeCongrEquivFiberSubgroup f y).symm g).snd = (g : Equiv.Perm α) := by
+  rw [← coe_subtypeCongrEquivFiberSubgroup_apply, Equiv.apply_symm_apply]
+
+/-- The first component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
+`g` to the fiber over `y`. -/
+@[simp]
+theorem subtypeCongrEquivFiberSubgroup_symm_apply_fst (g : fiberSubgroup f) :
+    ((subtypeCongrEquivFiberSubgroup f y).symm g).fst =
+      (g : Equiv.Perm α).subtypePerm fun a => by rw [g.property a] :=
+  (rfl)
+
+/-- The second component of `(subtypeCongrEquivFiberSubgroup f y).symm g` is the restriction of
+`g` to the complement of the fiber over `y`. -/
+@[simp]
+theorem subtypeCongrEquivFiberSubgroup_symm_apply_snd_coe (g : fiberSubgroup f) :
+    (((subtypeCongrEquivFiberSubgroup f y).symm g).snd : Equiv.Perm {a // ¬f a = y}) =
+      (g : Equiv.Perm α).subtypePerm fun a => not_congr (by rw [g.property a]) :=
+  (rfl)
+
+omit [DecidableEq ι] in
+/-- The order of the fiber subgroup is the factorial of the size of the fiber over `y` times the
+order of the fiber subgroup of the complement. -/
+theorem natCard_fiberSubgroup_eq_factorial_mul [Finite α] (f : α → ι) (y : ι) :
+    Nat.card (fiberSubgroup f) =
+      (Nat.card {a // f a = y}).factorial *
+        Nat.card (fiberSubgroup fun a : {a // ¬f a = y} => f a) := by
+  classical
+  rw [← Nat.card_congr (subtypeCongrEquivFiberSubgroup f y), Nat.card_prod, Nat.card_perm]
+
+end SplitFiber
 
 end TauCeti

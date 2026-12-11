@@ -9,14 +9,14 @@ public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Analysis.LocallyConvex.BalancedCoreHull
 public import Mathlib.Topology.Connected.LocallyPathConnected
 import Mathlib.Topology.LocallyFinite
+import TauCeti.Topology.Algebra.Module.LocallyContractible
 
 /-!
 # Convex sets are locally path-connected
 
 A convex subset `s` of a real topological vector space is locally path-connected
-(`Convex.locallyPathConnectedSpace'`). The neighbourhoods in `s` of a point `x ∈ s` of the form
-`s ∩ (x + W)`, with `W` a balanced neighbourhood of zero, form a basis, and each of them is
-star-convex about `x`, hence path-connected.
+(`Convex.locallyPathConnectedSpace'`), as an immediate consequence of strong local contractibility
+(`Convex.stronglyLocallyContractibleSpace`).
 
 Mathlib's `Convex.locallyPathConnectedSpace` proves this for locally convex spaces only; balanced
 neighbourhoods of zero exist in every real topological vector space, so local convexity is not
@@ -33,19 +33,15 @@ public section
 open Set
 open scoped Topology
 
+/-- A convex subset of a real topological vector space is locally path-connected. -/
+theorem Convex.locallyPathConnectedSpace' {E : Type*} [AddCommMonoid E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {s : Set E} (hs : Convex ℝ s) :
+    LocallyPathConnectedSpace s :=
+  have := hs.stronglyLocallyContractibleSpace
+  inferInstance
+
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] {s : Set E}
-
-/-- A convex subset of a real topological vector space is locally path-connected. -/
-theorem Convex.locallyPathConnectedSpace' (hs : Convex ℝ s) : LocallyPathConnectedSpace s := by
-  refine .of_bases (fun x : s ↦ nhds_subtype s x ▸ map_add_left_nhds_zero x.val ▸
-    ((nhds_basis_balanced ℝ E).map (x.val + ·)).comap ((↑) : s → E)) fun x W hW ↦ ?_
-  rw [← Subtype.preimage_coe_self_inter]
-  refine IsPathConnected.preimage_coe ?_ inter_subset_left
-  have hW' : StarConvex ℝ x.val ((x.val + ·) '' W) := by
-    simpa only [add_zero] using hW.2.starConvex.add_left x.val
-  exact ((hs.starConvex x.property).inter hW').isPathConnected ⟨x.property, 0, mem_of_mem_nhds hW.1,
-      add_zero _⟩
 
 /-- A locally finite union of closed convex sets in a real topological vector space is
 locally path-connected. -/

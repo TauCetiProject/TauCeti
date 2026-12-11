@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 public import TauCeti.RingTheory.Derivation.FormalFlow
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Directional multiplicities at Waldschmidt grid points
@@ -64,6 +65,50 @@ theorem waldschmidtDerivation_X_zero :
 theorem waldschmidtDerivation_X_none :
     waldschmidtDerivation (n := n) (K := K) (X none) = X none := by
   simp [waldschmidtDerivation, pderiv_X]
+
+/-- On polynomials independent of the torus coordinate, the invariant direction is
+partial differentiation in the additive coordinate `z₀`. -/
+@[simp]
+theorem waldschmidtDerivation_rename (F : MvPolynomial (Fin (n + 1)) K) :
+    waldschmidtDerivation (rename some F) = rename some (pderiv 0 F) := by
+  have h : pderiv none (rename some F) = 0 := by
+    apply pderiv_eq_zero_of_notMem_vars
+    intro hm
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.1 (vars_rename _ _ hm)
+    cases hi
+  rw [waldschmidtDerivation_apply, pderiv_rename (Option.some_injective _), h, mul_zero, add_zero]
+
+/-- The coefficient of `Yᵏ` is differentiated by `∂/∂z₀ + k`. -/
+theorem waldschmidtDerivation_rename_mul_pow (F : MvPolynomial (Fin (n + 1)) K) (k : ℕ) :
+    waldschmidtDerivation (rename some F * X none ^ k) =
+      rename some (pderiv 0 F + (k : K) • F) * X none ^ k := by
+  have hpow : waldschmidtDerivation (n := n) (K := K) (X none ^ k) =
+      (k : K) • (X none : MvPolynomial (Option (Fin (n + 1))) K) ^ k := by
+    rw [Derivation.leibniz_pow, waldschmidtDerivation_X_none]
+    cases k <;> simp [← pow_succ, Algebra.smul_def]
+  simp [Derivation.leibniz, hpow, Algebra.smul_def]
+  ring
+
+/-- A polynomial differential operator on `G(z)Yᵏ` is the Taylor-shifted
+operator on `G`, times `Yᵏ`. -/
+theorem aeval_waldschmidtDerivation_rename_mul_pow (F : MvPolynomial (Fin (n + 1)) K)
+    (k : ℕ) (P : Polynomial K) :
+    Polynomial.aeval (waldschmidtDerivation (n := n) (K := K)).toLinearMap P
+        (rename some F * X none ^ k) =
+      rename some (Polynomial.aeval (pderiv (0 : Fin (n + 1)) :
+        Derivation K (MvPolynomial (Fin (n + 1)) K) _).toLinearMap
+          (Polynomial.taylor (k : K) P) F) * X none ^ k := by
+  let f : MvPolynomial (Fin (n + 1)) K →ₗ[K] MvPolynomial (Option (Fin (n + 1))) K :=
+    (LinearMap.mulRight K (X none ^ k)).comp (rename some).toLinearMap
+  have h : (waldschmidtDerivation (n := n) (K := K)).toLinearMap.comp f =
+      f.comp ((pderiv (0 : Fin (n + 1))).toLinearMap +
+        algebraMap K (Module.End K (MvPolynomial (Fin (n + 1)) K)) (k : K)) := by
+    apply LinearMap.ext
+    intro G
+    simpa [f, Algebra.algebraMap_eq_smul_one, Algebra.smul_def] using
+      waldschmidtDerivation_rename_mul_pow G k
+  have he := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq h P) F
+  simpa [f, Polynomial.taylor_apply, Polynomial.aeval_comp] using he
 
 end Direction
 

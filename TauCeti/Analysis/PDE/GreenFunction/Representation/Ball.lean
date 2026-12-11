@@ -85,9 +85,8 @@ potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
   `TauCeti.integral_ballGreenKernel_mul_eq_zero_of_norm_eq_one`,
   `TauCeti.laplacian_integral_ballGreenKernel_mul`: the Green potential of data of class `C²`
   supported in the ball is the classical solution of the Dirichlet problem.
-* `TauCeti.integrable_ballGreenKernel_mul`,
-  `TauCeti.exists_eLpNorm_setIntegral_ballGreenKernel_mul_le`: the Green operator on `L¹(B)`, and
-  its boundedness there.
+* `TauCeti.integrable_ballGreenKernel_mul`: the Green operator on `L¹(B)`; it is bounded there by
+  `MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_integral_ballGreenKernel_mul`: the
   representation for data of class `C²` supported in the ball.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_ballGreenKernel_mul`: the
@@ -123,92 +122,9 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
     (hg : IntegrableOn g (ball 0 1)) :
     Integrable (Function.uncurry fun x y => ballGreenKernel (n + 1) x y * g y)
       ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
-    ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
-    measurableSet_ball isBounded_ball (C := |newtonianKernel (n + 1) z|)
-    (measurable_ballGreenKernel _).aestronglyMeasurable (fun x hx y hy hxy => ?_) hg
-  rw [newtonianKernel_sub_comm _ x y]
-  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
-
-/-- **The columns of the Green kernel are bounded in `L¹(B)` uniformly in `y ∈ B`.** For
-`y ∈ B` and `‖z‖ = 2`, the `L¹(B)` norm of `G(·, y)` is at most
-`‖Φ‖_{L¹(ball 0 2)} + |Φ(z)| |B|`. -/
-theorem setLIntegral_enorm_ballGreenKernel_le {y z : EuclideanSpace ℝ (Fin (n + 1))}
-    (hy : y ∈ ball 0 1) (hz : ‖z‖ = 2) :
-    ∫⁻ x in ball 0 1, ‖ballGreenKernel (n + 1) x y‖ₑ ≤
-      (∫⁻ t, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-        (newtonianKernel (n + 1)) t‖ₑ) +
-        ‖newtonianKernel (n + 1) z‖ₑ * volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-  have hle : ∀ᵐ x ∂volume.restrict (ball 0 1), ‖ballGreenKernel (n + 1) x y‖ₑ ≤
-      ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator (newtonianKernel (n + 1))
-        (y - x)‖ₑ + ‖newtonianKernel (n + 1) z‖ₑ := by
-    have hy' : ∀ᵐ x ∂volume.restrict (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1), x ≠ y :=
-      ae_restrict_of_ae (ae_iff.2 (by simp))
-    filter_upwards [hy', ae_restrict_mem measurableSet_ball] with x hxy hx
-    have hyx : y - x ∈ ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2 := by
-      rw [mem_ball_zero_iff] at hx hy ⊢
-      exact (norm_sub_le y x).trans_lt (by linarith)
-    rw [indicator_of_mem hyx, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-      ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal (abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx)
-      (mem_ball_zero_iff.1 hy) hxy.symm hz)
-  calc ∫⁻ x in ball 0 1, ‖ballGreenKernel (n + 1) x y‖ₑ
-      ≤ ∫⁻ x in ball 0 1, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-          (newtonianKernel (n + 1)) (y - x)‖ₑ + ‖newtonianKernel (n + 1) z‖ₑ :=
-        lintegral_mono_ae hle
-    _ ≤ (∫⁻ x, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-          (newtonianKernel (n + 1)) (y - x)‖ₑ) +
-          ‖newtonianKernel (n + 1) z‖ₑ * volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
-        rw [lintegral_add_right _ measurable_const, setLIntegral_const]
-        exact add_le_add (setLIntegral_le_lintegral _ _) le_rfl
-    _ = _ := by
-        rw [lintegral_sub_left_eq_self
-          (fun t ↦ ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-            (newtonianKernel (n + 1)) t‖ₑ)]
-
-/-- **The Green operator of the unit ball is bounded on `L¹`.** There is a finite `C` with
-`‖x ↦ ∫_B G(x, y) g(y) dy‖_{L¹(B)} ≤ C ‖g‖_{L¹(B)}` for every `g` that is a.e.-strongly measurable
-on `B`. -/
-theorem exists_eLpNorm_setIntegral_ballGreenKernel_mul_le :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
-      AEStronglyMeasurable g (volume.restrict (ball 0 1)) →
-      eLpNorm (fun x ↦ ∫ y in ball 0 1, ballGreenKernel (n + 1) x y * g y) 1
-          (volume.restrict (ball 0 1)) ≤
-        C * eLpNorm g 1 (volume.restrict (ball 0 1)) := by
-  set B := ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
-  obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
-    ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine ⟨(∫⁻ t, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-      (newtonianKernel (n + 1)) t‖ₑ) + ‖newtonianKernel (n + 1) z‖ₑ * volume B, ?_,
-    fun g hg ↦ ?_⟩
-  · refine ENNReal.add_ne_top.2 ⟨?_, ENNReal.mul_ne_top eNorm_ne_top measure_ball_lt_top.ne⟩
-    exact (integrable_indicator_ball_newtonianKernel (n + 1) 0 2).hasFiniteIntegral.ne
-  have hGm : AEMeasurable (fun p : EuclideanSpace ℝ (Fin (n + 1)) × _ ↦
-      ‖ballGreenKernel (n + 1) p.1 p.2‖ₑ * ‖g p.2‖ₑ)
-      ((volume.restrict B).prod (volume.restrict B)) :=
-    (measurable_ballGreenKernel (n + 1)).eNorm.aemeasurable.mul
-      (hg.aemeasurable.eNorm.comp_snd)
-  have hGg : AEStronglyMeasurable (fun x ↦ ∫ y in B, ballGreenKernel (n + 1) x y * g y)
-      (volume.restrict B) :=
-    ((measurable_ballGreenKernel (n + 1)).aestronglyMeasurable.mul
-      hg.comp_snd).integral_prod_right'
-  rw [eLpNorm_one_eq_lintegral_eNorm hGg, eLpNorm_one_eq_lintegral_eNorm hg]
-  calc ∫⁻ x in B, ‖∫ y in B, ballGreenKernel (n + 1) x y * g y‖ₑ
-      ≤ ∫⁻ x in B, ∫⁻ y in B, ‖ballGreenKernel (n + 1) x y‖ₑ * ‖g y‖ₑ :=
-        lintegral_mono fun x ↦ (eNorm_integral_le_lintegral_eNorm _).trans_eq
-          (lintegral_congr fun y ↦ eNorm_mul _ _)
-    _ = ∫⁻ y in B, (∫⁻ x in B, ‖ballGreenKernel (n + 1) x y‖ₑ) * ‖g y‖ₑ := by
-        rw [lintegral_lintegral_swap hGm]
-        refine lintegral_congr fun y ↦ ?_
-        have hmeas : Measurable fun x ↦ ballGreenKernel (n + 1) x y :=
-          (measurable_ballGreenKernel (n + 1)).comp (measurable_id.prodMk measurable_const)
-        exact lintegral_mul_const'' _ hmeas.eNorm.aemeasurable
-    _ ≤ _ := by
-        rw [← lintegral_const_mul'' _ hg.aemeasurable.eNorm]
-        refine setLIntegral_mono' measurableSet_ball fun y hy ↦ ?_
-        gcongr
-        exact setLIntegral_enorm_ballGreenKernel_le hy hz
+  obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le (n + 1)
+  exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
+    measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
 
 end Integrals
 

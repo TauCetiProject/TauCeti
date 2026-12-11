@@ -63,6 +63,9 @@ of the relative `K₁` of `A`, it compares relative `K₁` over different scalar
   and the retraction preserve unitary matrices.
 * `TauCeti.units_map_unitizationGLFstOneEquiv_symm`: the inverse isomorphisms for two scalar rings
   `R → S` are compatible with `Unitization R A → Unitization S A`.
+* `TauCeti.mem_range_starMap_of_map_starMap_eq_map_algebraMap`: for an extension
+  `0 → J → A → Q → 0`, the entries of a matrix over `A⁺` congruent to a scalar matrix modulo `J`
+  lie in the image of `J⁺`.
 * `TauCeti.exists_units_map_starMap_eq_of_units_map_starMap_eq_one`: for an extension
   `0 → J → A → Q → 0`, an invertible matrix over `A⁺` congruent to the identity modulo `J` comes
   from an invertible matrix over `J⁺`.
@@ -336,6 +339,17 @@ variable {R J A Q : Type*} [CommSemiring R] [StarRing R]
   [NonUnitalSemiring Q] [StarRing Q] [Module R Q] [IsScalarTower R Q Q] [SMulCommClass R Q Q]
   [StarModule R Q] {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- **Matrices congruent to a scalar matrix modulo an ideal.** Let `π : A → Q` vanish only on the
+image of `ι : J → A`, as for an extension `0 → J → A → Q → 0`. The entries of a matrix over `A⁺`
+which `π⁺` sends to a scalar matrix lie in the image of `ι⁺`. -/
+theorem mem_range_starMap_of_map_starMap_eq_map_algebraMap {ι : J →⋆ₙₐ[R] A}
+    {π : A →⋆ₙₐ[R] Q} (h : ∀ a, π a = 0 → a ∈ Set.range ι) {l m : Type*}
+    {M : Matrix l m (Unitization R A)} {N : Matrix l m R}
+    (hM : M.map (starMap π) = N.map (algebraMap R (Unitization R Q))) (i : l) (j : m) :
+    M i j ∈ Set.range (starMap ι) :=
+  mem_range_starMap_iff.2 <| h _ <| by
+    simpa using congrArg (fun x : Unitization R Q ↦ x.snd) (congr_fun₂ hM i j)
+
 /-- **Invertible matrices congruent to the identity modulo an ideal.** Let `ι : J → A` be injective
 and `π : A → Q` vanish only on the image of `ι`, as for an extension `0 → J → A → Q → 0`. An
 invertible matrix over `A⁺` which `π⁺` sends to the identity matrix is the image under `ι⁺` of an
@@ -352,12 +366,8 @@ theorem exists_units_map_starMap_eq_of_units_map_starMap_eq_one {ι : J →⋆�
   have hrange {M : Matrix n n (Unitization R A)}
       (hM : (starMap π : Unitization R A →+* Unitization R Q).mapMatrix M = 1) :
       M ∈ Set.range (starMap ι : Unitization R J →+* Unitization R A).mapMatrix := by
-    have hentry (i j : n) : M i j ∈ Set.range (starMap ι) := by
-      refine mem_range_starMap_iff.2 (h _ ?_)
-      have := congr_arg (fun z ↦ z.snd) (congr_fun₂ hM i j)
-      rw [RingHom.mapMatrix_apply, Matrix.map_apply] at this
-      simpa [Matrix.one_apply, apply_ite (fun z : Unitization R Q ↦ z.snd)] using this
-    choose N hN using hentry
+    choose N hN using mem_range_starMap_of_map_starMap_eq_map_algebraMap h (M := M) (N := 1)
+      (by rw [Matrix.map_one _ (map_zero _) (map_one _)]; simpa using hM)
     exact ⟨Matrix.of N, Matrix.ext fun i j ↦ hN i j⟩
   refine exists_units_map_eq_of_mem_range
     (Matrix.map_injective (starMap_injective hι)) (hrange ?_) (hrange ?_)

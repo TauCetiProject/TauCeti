@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -23,6 +24,16 @@ exponent `p < 1` gives `m ^ (1 - p) ≤ K`, which turns an estimate `μ(A) ≤ K
 isoperimetric form `μ(A) ^ (1 - 1/n) ≤ K`. Two variants of this cancellation, with an extra
 factor `x` or an outer power `s`, turn the inequalities of Maz'ya's truncation method into
 Sobolev–Poincaré inequalities.
+
+Dually, for conjugate exponents `p` and `q` and `0 < A < ∞`, the bounds `C H < A ^ (1 / q)` and
+`A ≤ L H` give `C A ^ (1 / p) < L`, since `A ^ (1 / q) A ^ (1 / p) = A`. This is the last step of a
+duality argument, which turns a lower bound on a pairing into a lower bound on the norm of a dual
+operator.
+
+For `1 ≤ r`, the tangent-line inequality `v ^ r ≤ u ^ r + r v ^ (r - 1) (v - u)` holds for all
+`u, v` in `ℝ≥0∞`, with truncated subtraction; summed along partial sums it bounds the `r`-th power
+of a sum, truncated at any height `M`, by its increments weighted with the slope at each partial
+sum (`ENNReal.min_sum_rpow_le`).
 
 The product `x ^ y * x ^ z` is at most `x ^ (y + z)` for all real exponents `y` and `z`, with no
 hypothesis on `x`; this combines the powers of a function at two exponents when one of them may be
@@ -76,7 +87,10 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
 A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
-along any nontrivial filter.
+along any nontrivial filter. A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to
+`0` when `a → 0` and `b` is eventually bounded by a finite constant. Its geometric-mean case
+`r + s = 1` is the last step of density arguments in interpolation, where one endpoint error
+vanishes and the other stays bounded.
 
 A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as `ofReal a ^ d * ofReal r ^ d`
 for every exponent `d`, since neither factor is `∞`. This rescales the gauge `(2 r) ^ d` of
@@ -100,7 +114,9 @@ Marcinkiewicz interpolation at the height `t / 2` produces the constant
 `2 * p * 2 ^ (p - 1) / (p - 1)` times that constant.
 
 For a base in `ℝ≥0` greater than one, power comparisons also express rational bounds and
-closed intervals for a reciprocal radius parameter `α / r`.
+closed intervals for a reciprocal radius parameter `α / r`. For two distinct real exponents
+`x₀ ≠ x₁`, the two-parameter family `K * a ^ x` with `0 < a` takes any two prescribed nonzero
+values at `x₀` and `x₁`; this fits rank-one operators to two endpoint constants.
 
 For a nonzero real `y` and every real exponent `s`, the extended norm of `|y| ^ s` is
 `‖y‖ₑ ^ s`. This complements Mathlib's `Real.eNorm_rpow_of_nonneg`, which needs a nonnegative
@@ -118,14 +134,24 @@ For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
+For `γ > 0`, a monotone `a : ℝ → ℝ≥0∞` that is nonzero somewhere and a finite cutoff
+`ENNReal.ofReal b` with `b : ℝ`, the sublevel set `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above,
+since `r ^ γ a(r)` tends to `∞`.
+
 For nonnegative reals and a nonnegative exponent, `ENNReal.ofReal` preserves the power of a
 finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 
 ## Main declarations
 
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
+* `ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow`: `x ^ ρ ≤ c * y ^ ρ` gives `x ≤ c ^ ρ⁻¹ * y` for
+  `ρ > 0`.
+* `ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow`: `a ≤ C * b ^ δ` gives
+  `a ^ (1 / δ) ≤ C ^ (1 / δ) * b` for `δ > 0`.
 * `ENNReal.le_of_rpow_le_mul_rpow_sub_one`: `X ^ r ≤ C * X ^ (r - 1)` gives `X ≤ C` for a finite
   `X`.
+* `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
+  `C A ^ (1 / p) < L` for conjugate `p, q` and `0 < A < ∞`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
 * `ENNReal.rpow_one_sub_le_of_le_mul_rpow`: `m ≤ K * m ^ p` gives `m ^ (1 - p) ≤ K` for a finite
   `m` and `p < 1`.
@@ -134,6 +160,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_le_of_le_rpow_mul_rpow`: `X ≤ (Z X ^ a) ^ s` gives `X ^ b ≤ Z` for a finite `X`
   when `s⁻¹ = b + a` and `b, s > 0`.
 * `ENNReal.rpow_mul_rpow_one_sub`: `x ^ p * x ^ (1 - p) = x` for `p ∈ [0, 1]`.
+* `ENNReal.mul_rpow_one_sub_mul_mul_rpow`:
+  `(a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c` for `θ ∈ [0, 1]`.
 * `ENNReal.zero_rpow_mul_zero_rpow_one_sub`: `0 ^ α * 0 ^ (1 - α) = 0` for every real `α`.
 * `ENNReal.mul_rpow_of_ne_zero_of_ne_top`: `(c * r) ^ z = c ^ z * r ^ z` for `r ≠ 0, ∞`.
 * `ENNReal.rpow_mul_rpow_one_sub_rpow_inv_mul_rpow`:
@@ -146,6 +174,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.inv_mul_rpow_mul_inv_mul_rpow`:
   `(F⁻¹ * a) ^ p * (G⁻¹ * b) ^ q = (F ^ p * G ^ q)⁻¹ * (a ^ p * b ^ q)` for finite `F`, `G`.
 * `ENNReal.sq_rpow_one_half`: `(x ^ 2) ^ (1 / 2) = x`, with no hypothesis on `x`.
+* `ENNReal.coe_mul_rpow_inv_two`: `(c x) ^ (1 / 2) = √c x ^ (1 / 2)` for `c : ℝ≥0`.
 * `ENNReal.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
   computed in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_rpow`: `ofReal (a * r) ^ d = ofReal a ^ d * ofReal r ^ d` for `0 ≤ a`.
@@ -155,6 +184,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_sub_one`: `ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for `0 < x`.
 * `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
+* `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
+  and any real `p`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
@@ -171,6 +202,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_const_mul_rpow_one_div_atTop`: `M * c ^ (1 / p) → M` as `p → ∞` for
   `c ∉ {0, ∞}` and any `M : ℝ≥0∞`.
 * `ENNReal.liminf_rpow`: `(liminf u) ^ q = liminf (u ^ q)` for `0 ≤ q` along a nontrivial filter.
+* `ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero`: `a ^ r * b ^ s → 0` when `a → 0`, `b` is
+  eventually at most a finite `c`, `0 < r` and `0 ≤ s`.
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
@@ -187,12 +220,17 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
 * `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
   `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
+* `ENNReal.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow`:
+  `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every `q ≥ 0`.
 * `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
   `0 ≤ p`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
 * `TauCeti.tendsto_const_mul_nnnorm_rpow_nhds_zero`: `c * ‖x‖₊ ^ a → 0` as `x → 0` for `0 < a`.
+* `TauCeti.bddAbove_setOf_ofReal_rpow_mul_le`: `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above for
+  `γ > 0`, a monotone `a` that is nonzero somewhere and a finite cutoff `ENNReal.ofReal b`
+  with `b : ℝ`.
 -/
 
 public section
@@ -210,6 +248,19 @@ theorem rpow_rpow_div_cancel (x : ℝ≥0∞) {y : ℝ} (z : ℝ) (hy : y ≠ 0)
     (x ^ y) ^ (z / y) = x ^ z := by
   rw [← rpow_mul, mul_div_cancel₀ z hy]
 
+/-- Taking `ρ`-th roots, `ρ > 0`: if `x ^ ρ ≤ c * y ^ ρ`, then `x ≤ c ^ ρ⁻¹ * y`. -/
+theorem le_rpow_inv_mul_of_rpow_le_mul_rpow {x y c : ℝ≥0∞} {ρ : ℝ} (hρ : 0 < ρ)
+    (h : x ^ ρ ≤ c * y ^ ρ) : x ≤ c ^ ρ⁻¹ * y := by
+  calc x ≤ (c * y ^ ρ) ^ ρ⁻¹ := (le_rpow_inv_iff hρ).2 h
+    _ = c ^ ρ⁻¹ * y := by rw [mul_rpow_of_nonneg _ _ (inv_nonneg.2 hρ.le), rpow_rpow_inv hρ.ne']
+
+/-- Taking `δ`-th roots, `δ > 0`: if `a ≤ C * b ^ δ`, then `a ^ (1 / δ) ≤ C ^ (1 / δ) * b`. -/
+theorem rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow {a b C : ℝ≥0∞} {δ : ℝ} (hδ : 0 < δ)
+    (h : a ≤ C * b ^ δ) : a ^ (1 / δ) ≤ C ^ (1 / δ) * b :=
+  (rpow_le_rpow h (one_div_pos.2 hδ).le).trans_eq <| by
+    rw [mul_rpow_of_nonneg _ _ (one_div_pos.2 hδ).le, ← rpow_mul, mul_one_div_cancel hδ.ne',
+      rpow_one]
+
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
     (h : X ^ r ≤ C * X ^ (r - 1)) : X ≤ C := by
@@ -222,6 +273,26 @@ theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ 
   rw [hXr, mul_comm C] at h
   exact (ENNReal.mul_le_mul_iff_right hpow0 (rpow_ne_top_of_ne_zero hX0 hX)).1 h
 
+/-- For conjugate exponents `p` and `q` and `0 < A < ∞`: if `C * H < A ^ (1 / q)` and
+`A ≤ L * H`, then `C * A ^ (1 / p) < L`. This is the last step of a duality argument, where `A`
+is the pairing of a test function `A ^ (1 / p)` with a function of norm `H` and `L` bounds the
+norm of the dual operator applied to the test function. -/
+theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
+    {A C H L : ℝ≥0∞} (hA0 : A ≠ 0) (hA : A ≠ ∞) (hC : C * H < A ^ (1 / q)) (hL : A ≤ L * H) :
+    C * A ^ (1 / p) < L := by
+  have hp : 0 < 1 / p := one_div_pos.2 hpq.pos
+  have hAp0 : A ^ (1 / p) ≠ 0 := by simp [rpow_eq_zero_iff, hA0, hpq.nonneg]
+  have hApt : A ^ (1 / p) ≠ ∞ := rpow_ne_top_of_nonneg hp.le hA
+  -- `C H A^(1/p) < A^(1/q) A^(1/p) = A ≤ L H`, and `H` cancels.
+  have h₁ : C * H * A ^ (1 / p) < A := by
+    have hsplit : A ^ (1 / q) * A ^ (1 / p) = A := by
+      rw [← rpow_add_of_nonneg _ _ (one_div_pos.2 hpq.symm.pos).le hp.le, add_comm,
+        hpq.one_div_add_one_div, one_div_one, rpow_one]
+    simpa only [hsplit] using ENNReal.mul_lt_mul_left hAp0 hApt hC
+  refine lt_of_not_ge fun hle ↦ (h₁.trans_le hL).not_ge ?_
+  calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
+    _ = C * H * A ^ (1 / p) := by ring
+
 /-- For `1 ≤ r` and `a ≤ b`, `a ^ r ≤ b ^ (r - 1) * a`. -/
 theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (hr : 1 ≤ r) :
     a ^ r ≤ b ^ (r - 1) * a := by
@@ -229,6 +300,69 @@ theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (h
         conv_lhs => rw [← sub_add_cancel r 1]
         rw [rpow_add_of_nonneg _ _ (by linarith) zero_le_one, rpow_one]
     _ ≤ b ^ (r - 1) * a := by gcongr
+
+/-- **The tangent-line inequality for powers in `ℝ≥0∞`.** For `1 ≤ r`, the increment of `x ↦ x ^ r`
+from `u` to `v` is at most its slope `r * v ^ (r - 1)` at the right endpoint times `v - u`. If
+`v ≤ u`, the truncated difference vanishes and the inequality is monotonicity. -/
+theorem rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub {r : ℝ} (hr : 1 ≤ r) (u v : ℝ≥0∞) :
+    v ^ r ≤ u ^ r + ENNReal.ofReal r * v ^ (r - 1) * (v - u) := by
+  rcases le_total v u with hvu | huv
+  · exact (rpow_le_rpow hvu (by linarith)).trans le_self_add
+  rcases eq_or_ne v ∞ with rfl | hv
+  · rcases eq_or_ne u ∞ with rfl | hu
+    · exact le_self_add
+    have hslope : ENNReal.ofReal r * ∞ ^ (r - 1) ≠ 0 :=
+      mul_ne_zero (ofReal_pos.2 (by linarith)).ne'
+        (rpow_pos_of_nonneg zero_lt_top (by linarith)).ne'
+    rw [top_sub hu, mul_top hslope, add_top]
+    exact le_top
+  lift v to ℝ≥0 using hv
+  lift u to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top huv
+  have huv' : u ≤ v := coe_le_coe.1 huv
+  have hr0 : (0 : ℝ) ≤ r := by linarith
+  have h := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow hr u.coe_nonneg v.coe_nonneg
+  -- The inequality in `ℝ≥0`, checked in `ℝ`, then cast to `ℝ≥0∞`.
+  have key : v ^ r ≤ u ^ r + r.toNNReal * v ^ (r - 1) * (v - u) := by
+    rw [← NNReal.coe_le_coe]
+    push_cast [NNReal.coe_sub huv', Real.coe_toNNReal _ hr0]
+    nlinarith
+  simpa [ENNReal.ofReal, coe_sub, coe_rpow_of_nonneg _ hr0,
+    coe_rpow_of_nonneg _ (sub_nonneg.2 hr)] using coe_le_coe.2 key
+
+/-- Telescoping the power `x ↦ min x M ^ r` along the partial sums of a finite family indexed by a
+linear order bounds the truncated power of the total sum by the increments weighted with the slope
+at each partial sum: `min (∑ᵢ bᵢ) M ^ r ≤ r ∑ⱼ min (∑_{i ≤ j} bᵢ) M ^ (r - 1) bⱼ` for `1 ≤ r`.
+With `M = ∞` this is the untruncated estimate. -/
+theorem min_sum_rpow_le {ι : Type*} [LinearOrder ι] (s : Finset ι) (b : ι → ℝ≥0∞)
+    (M : ℝ≥0∞) {r : ℝ} (hr : 1 ≤ r) :
+    min (∑ i ∈ s, b i) M ^ r ≤
+      ENNReal.ofReal r * ∑ j ∈ s, min (∑ i ∈ s with i ≤ j, b i) M ^ (r - 1) * b j := by
+  classical
+  induction s using Finset.induction_on_max with
+  | empty => simp [ENNReal.zero_rpow_of_pos (by linarith : (0 : ℝ) < r)]
+  | insert a s ha ih =>
+    have has : a ∉ s := fun h ↦ lt_irrefl a (ha a h)
+    -- The partial sums of the earlier indices do not see the new, largest index `a`.
+    have hfilter : ∀ j ∈ s, ∑ i ∈ insert a s with i ≤ j, b i = ∑ i ∈ s with i ≤ j, b i :=
+      fun j hj ↦ by simp [Finset.filter_insert, not_le.2 (ha j hj)]
+    have hfull : ∑ i ∈ insert a s with i ≤ a, b i = b a + ∑ i ∈ s, b i := by
+      rw [Finset.filter_true_of_mem fun i hi ↦ ?_, Finset.sum_insert has]
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      exacts [le_rfl, (ha i hi).le]
+    have hinc : min (b a + ∑ i ∈ s, b i) M - min (∑ i ∈ s, b i) M ≤ b a := by
+      rw [tsub_le_iff_left, ← min_add_add_right]
+      exact min_le_min (add_comm _ _).le le_self_add
+    have hsum : ∑ j ∈ s, min (∑ i ∈ insert a s with i ≤ j, b i) M ^ (r - 1) * b j =
+        ∑ j ∈ s, min (∑ i ∈ s with i ≤ j, b i) M ^ (r - 1) * b j :=
+      Finset.sum_congr rfl fun j hj ↦ by rw [hfilter j hj]
+    rw [Finset.sum_insert has, Finset.sum_insert has, hfull, hsum, mul_add]
+    calc min (b a + ∑ i ∈ s, b i) M ^ r
+        ≤ min (∑ i ∈ s, b i) M ^ r + ENNReal.ofReal r * min (b a + ∑ i ∈ s, b i) M ^ (r - 1) *
+            (min (b a + ∑ i ∈ s, b i) M - min (∑ i ∈ s, b i) M) :=
+          rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub hr _ _
+      _ ≤ _ := by
+          rw [add_comm, ← mul_assoc]
+          gcongr
 
 /-- If `m ≤ K * m ^ p` for a finite `m` and an exponent `p < 1`, then `m ^ (1 - p) ≤ K`: the
 factor `m ^ p` cancels. -/
@@ -274,6 +408,13 @@ theorem rpow_le_of_le_rpow_mul_rpow {X Z : ℝ≥0∞} {a b s : ℝ} (hb : 0 < b
 theorem rpow_mul_rpow_one_sub (x : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
     x ^ p * x ^ (1 - p) = x := by
   rw [← rpow_add_of_nonneg _ _ hp₀ (sub_nonneg.2 hp₁), add_sub_cancel, rpow_one]
+
+/-- For `0 ≤ θ ≤ 1`, the powers `1 - θ` and `θ` of `a * c` and `b * c` multiply to
+`a ^ (1 - θ) * b ^ θ * c`: the common factor `c` is recombined from its two powers. -/
+theorem mul_rpow_one_sub_mul_mul_rpow {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (a b c : ℝ≥0∞) :
+    (a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c := by
+  rw [mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ₁), mul_rpow_of_nonneg _ _ hθ₀, mul_mul_mul_comm,
+    mul_comm (c ^ (1 - θ)), rpow_mul_rpow_one_sub c hθ₀ hθ₁]
 
 /-- For every real `α`, `0 ^ α * 0 ^ (1 - α) = 0` in `ℝ≥0∞`: one of the two exponents is
 positive. -/
@@ -419,6 +560,12 @@ theorem sq_rpow_one_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
   rw [← rpow_two, ← rpow_mul]
   norm_num
 
+/-- The square root of `c x`, for `c : ℝ≥0`, is `√c` times the square root of `x`. -/
+theorem coe_mul_rpow_inv_two (c : ℝ≥0) (x : ℝ≥0∞) :
+    ((c : ℝ≥0∞) * x) ^ (2⁻¹ : ℝ) = NNReal.sqrt c * x ^ (2⁻¹ : ℝ) := by
+  rw [mul_rpow_of_nonneg _ _ (by norm_num), ← coe_rpow_of_nonneg _ (by norm_num),
+    ← one_div, ← NNReal.sqrt_eq_rpow]
+
 /-- In `ℝ≥0∞`, `a ^ 2 ≤ b * c` if and only if `a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹`. -/
 theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
     a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
@@ -466,6 +613,13 @@ real exponent `a`. -/
 theorem ofReal_eq_ofReal_rpow_mul_ofReal_rpow {x : ℝ} (hx : 0 < x) (a : ℝ) :
     ENNReal.ofReal x = ENNReal.ofReal (x ^ a) * ENNReal.ofReal (x ^ (1 - a)) := by
   rw [← ofReal_rpow_add hx, add_sub_cancel, Real.rpow_one]
+
+/-- For a positive real `x` and any real exponent `p`, dividing by `ENNReal.ofReal x` before
+raising to the power `p` is multiplying by `ENNReal.ofReal (x ^ (-p))` afterwards. -/
+theorem div_ofReal_rpow_of_pos {p x : ℝ} (hx : 0 < x) (a : ℝ≥0∞) :
+    (a / ENNReal.ofReal x) ^ p = a ^ p * ENNReal.ofReal (x ^ (-p)) := by
+  rw [div_eq_mul_inv, mul_rpow_eq_ite, ite_eq_right_iff.2 (by simp [hx]), inv_rpow, ← rpow_neg,
+    ofReal_rpow_of_pos hx]
 
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,
@@ -571,6 +725,20 @@ along a nontrivial filter. -/
 theorem liminf_rpow {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → ℝ≥0∞) {q : ℝ} (hq : 0 ≤ q) :
     Filter.liminf u l ^ q = Filter.liminf (fun i ↦ u i ^ q) l :=
   (monotone_rpow_of_nonneg hq).map_liminf_of_continuousAt u continuous_rpow_const.continuousAt
+
+/-- A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to `0` when `a` tends to
+`0` and `b` is eventually bounded by a finite constant. The weights need not sum to `1`; the
+geometric-mean case is `r + s = 1`. -/
+theorem tendsto_rpow_mul_rpow_of_tendsto_zero {ι : Type*} {l : Filter ι} {a b : ι → ℝ≥0∞}
+    {c : ℝ≥0∞} {r s : ℝ} (ha : Filter.Tendsto a l (𝓝 0)) (hb : ∀ᶠ i in l, b i ≤ c)
+    (hc : c ≠ ∞) (hr : 0 < r) (hs : 0 ≤ s) :
+    Filter.Tendsto (fun i ↦ a i ^ r * b i ^ s) l (𝓝 0) := by
+  have h0 := ((continuous_rpow_const (y := r)).tendsto 0).comp ha
+  rw [zero_rpow_of_pos hr] at h0
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using Tendsto.mul_const h0 (.inr (rpow_ne_top_of_nonneg hs hc)))
+    (.of_forall fun _ ↦ zero_le) (hb.mono fun i hi ↦ ?_)
+  exact mul_le_mul' le_rfl (rpow_le_rpow hi hs)
 
 /-- As `ε → 0⁺` in `ℝ≥0`, `ε⁻¹ ^ d → ∞` for every positive exponent `d`. -/
 theorem tendsto_inv_rpow_nhdsGT_zero {d : ℝ} (hd : 0 < d) :
@@ -736,6 +904,17 @@ theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [Seminorme
   exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
     (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
 
+/-- The power mean inequality `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every
+`q ≥ 0`: the constant is `2 ^ (q - 1)` for `q ≥ 1` by convexity, and `1` for `q ≤ 1` by
+subadditivity of `t ↦ t ^ q`. -/
+theorem rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (x y : ℝ≥0∞) {q : ℝ} (hq : 0 ≤ q) :
+    (x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q) := by
+  rcases le_total 1 q with h | h
+  · rw [max_eq_left h]
+    exact rpow_add_le_mul_rpow_add_rpow _ _ h
+  · rw [max_eq_right h, sub_self, rpow_zero, one_mul]
+    exact rpow_add_le_add_rpow _ _ hq h
+
 /-- For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family `a` in `ℝ≥0∞` is at most
 the `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family. -/
 theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι) {r p : ℝ} (hr : 0 < r)
@@ -825,6 +1004,20 @@ lemma max_two_mul_le_toNNReal {α C M ρ : ℝ≥0} {C₀ D N R : ℝ} (hα1 : (
         gcongr
         exact le_max_right _ _
 
+/-- For distinct exponents `x₀ ≠ x₁`, the family `K * a ^ x` with `0 < a` takes any two nonzero
+values `M₀` and `M₁` at `x₀` and `x₁`. -/
+theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ M₁ : ℝ≥0} (h₀ : M₀ ≠ 0)
+    (h₁ : M₁ ≠ 0) : ∃ a K : ℝ≥0, 0 < a ∧ K * a ^ x₀ = M₀ ∧ K * a ^ x₁ = M₁ := by
+  set a := (M₀ / M₁) ^ (x₀ - x₁)⁻¹
+  have ha : 0 < a := by positivity
+  refine ⟨a, M₀ * a ^ (-x₀), ha, ?_, ?_⟩
+  · rw [mul_assoc, ← rpow_add ha.ne', neg_add_cancel, rpow_zero, mul_one]
+  · have hx' : (x₀ - x₁)⁻¹ * (-x₀ + x₁) = -1 := by
+      field_simp [sub_ne_zero.2 hx]
+      ring
+    rw [mul_assoc, ← rpow_add ha.ne', ← rpow_mul, hx', rpow_neg_one, inv_div,
+      mul_div_cancel₀ _ h₀]
+
 end NNReal
 
 namespace Real
@@ -845,5 +1038,28 @@ theorem tendsto_const_mul_nnnorm_rpow_nhds_zero {E : Type*} [SeminormedAddGroup 
   have h : Continuous fun x : E ↦ c * ‖x‖₊ ^ a :=
     continuous_const.mul ((NNReal.continuous_rpow_const ha.le).comp continuous_nnNorm)
   simpa [NNReal.zero_rpow ha.ne'] using h.tendsto 0
+
+/-- For `γ > 0` and a monotone `a : ℝ → ℝ≥0∞` with `a(s₁) ≠ 0`, the set of `r > 0` with
+`r ^ γ a(r) ≤ ENNReal.ofReal b` is bounded above for every finite cutoff `b : ℝ`. -/
+theorem bddAbove_setOf_ofReal_rpow_mul_le {γ : ℝ} (hγ : 0 < γ) {a : ℝ → ℝ≥0∞} (ha : Monotone a)
+    {s₁ : ℝ} (hs₁ : a s₁ ≠ 0) (b : ℝ) :
+    BddAbove {r : ℝ | 0 < r ∧ ENNReal.ofReal (r ^ γ) * a r ≤ ENNReal.ofReal b} := by
+  -- Beyond `s₁`, `a` is at least `α = min (a s₁) 1`, which is neither `0` nor `∞`.
+  set α := min (a s₁) 1
+  have hαtop : α ≠ ∞ := ((min_le_right _ _).trans_lt ENNReal.one_lt_top).ne
+  have hα : 0 < α.toReal :=
+    ENNReal.toReal_pos (lt_min (pos_iff_ne_zero.2 hs₁) zero_lt_one).ne' hαtop
+  refine ⟨max s₁ ((max b 0 / α.toReal) ^ γ⁻¹), fun r hr ↦ ?_⟩
+  by_contra hrM
+  rw [not_le, max_lt_iff] at hrM
+  have hlt : max b 0 < r ^ γ * α.toReal := by
+    rw [← div_lt_iff₀ hα]
+    calc max b 0 / α.toReal
+        = ((max b 0 / α.toReal) ^ γ⁻¹) ^ γ := (Real.rpow_inv_rpow (by positivity) hγ.ne').symm
+      _ < r ^ γ := Real.rpow_lt_rpow (by positivity) hrM.2 hγ
+  refine hr.2.not_gt ((ENNReal.ofReal_le_ofReal (le_max_left b 0)).trans_lt
+    ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (le_max_right b 0)).2 hlt) |>.trans_le ?_)
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg hr.1.le _), ENNReal.ofReal_toReal hαtop]
+  exact mul_le_mul_right ((min_le_left _ _).trans (ha hrM.1.le)) _
 
 end TauCeti

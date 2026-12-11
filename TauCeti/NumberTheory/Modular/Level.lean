@@ -11,8 +11,10 @@ public import TauCeti.Combinatorics.PermutationTriple.GeometryType
 public import TauCeti.GroupTheory.Subgroup.IsSubnormal
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.NumberTheory.Modular.CosetTriple
+public import TauCeti.NumberTheory.Modular.Invariants
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
+import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.NumberTheory.LcmUpto
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Obstructions
@@ -33,6 +35,11 @@ that the normal closure of `Tᴺ` in `SL(2, ℤ)` is contained in `±Γ'`. It do
 numbering and is a conjugacy invariant. For `Γ ≤ SL(2, ℤ)` the strict level of `Γ` is the general
 level of its image in `PSL(2, ℤ)` or twice it, with equality when `-1 ∈ Γ`. The image of `Γ(N)`
 has general level `N`, although for `N ≥ 3` it does not contain `-1`.
+
+For a normal subgroup `Γ'`, `σinf` is the left-regular image of `T` in the quotient group
+`PSL(2, ℤ) ⧸ Γ'`, so all its cycles have the same length, the general level: every cusp of `Γ'`
+has width the general level `N`, and the cusps number `n / N`. In particular the `n` cosets of the
+image of `Γ(N)` fall into `n / N` cusps, each of width `N`.
 
 The general level is the modulus of Wohlfahrt's theorem for the full preimage: `±Γ'` is a
 congruence subgroup exactly when it contains `Γ(N)` for `N` the general level. This yields the
@@ -59,7 +66,14 @@ nonabelian simple composition factor of the monodromy group of `Γ'` is isomorph
   independence of the numbering and conjugation invariance.
 * `TauCeti.ModularGroup.strictLevel_eq_generalLevel_or_eq_two_mul`: the strict level of
   `Γ ≤ SL(2, ℤ)` is the general level of its image or twice it.
+* `TauCeti.ModularGroup.minimalPeriod_permT_eq_generalLevel_of_normal`,
+  `TauCeti.ModularGroup.cuspWidths_eq_replicate_of_normal`,
+  `TauCeti.ModularGroup.generalLevel_mul_cuspCount_of_normal`: every cusp of a normal subgroup has
+  width the general level `N`, and there are `n / N` cusps.
 * `TauCeti.ModularGroup.generalLevel_GammaProjective`: `GammaProjective N` has general level `N`.
+* `TauCeti.ModularGroup.cuspWidths_GammaProjective`,
+  `TauCeti.ModularGroup.mul_cuspCount_GammaProjective`: `GammaProjective N` has `n / N` cusps, each
+  of width `N`.
 * `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff`,
   `TauCeti.ModularGroup.isCongruenceSubgroup_liftSL_iff_Gamma_le_of_dvd`: Wohlfahrt's theorem for
   `±Γ'`, at the general level and at any nonzero multiple of it.
@@ -208,6 +222,46 @@ theorem generalLevel_conjAct_smul : generalLevel (g • Γ') e' = generalLevel �
 
 end Invariance
 
+/-! ### Normal subgroups -/
+
+section Normal
+
+variable [Γ'.Normal]
+
+/-- For normal `Γ'`, `σinf` is the left-regular image of `T` in the quotient group
+`PSL(2, ℤ) ⧸ Γ'`. -/
+private theorem permT_eq_permutationRepresentation_of_normal :
+    permT Γ' e = permutationRepresentation e ((T : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ') := by
+  ext i
+  obtain ⟨q, rfl⟩ := e.surjective i
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  simp [permT, permutationRepresentation_apply, MulAction.Quotient.smul_mk]
+
+/-- **The cusp widths of a normal subgroup**: `n / N` cusps, each of width the general level `N`. -/
+theorem cuspWidths_eq_replicate_of_normal :
+    cuspWidths Γ' e = Multiset.replicate (n / generalLevel Γ' e) (generalLevel Γ' e) := by
+  rw [cuspWidths_def, generalLevel_def, permT_eq_permutationRepresentation_of_normal,
+    fullCycleType_permutationRepresentation, Fintype.card_fin,
+    orderOf_injective _ (permutationRepresentation_injective e)]
+
+/-- **Every cusp of a normal subgroup has width the general level**: for normal `Γ'`, every cycle
+of `σinf` has length `generalLevel Γ' e`. -/
+theorem minimalPeriod_permT_eq_generalLevel_of_normal (i : Fin n) :
+    Function.minimalPeriod (permT Γ' e) i = generalLevel Γ' e := by
+  have h : Function.minimalPeriod (permT Γ' e) i ∈ cuspWidths Γ' e := by
+    rw [cuspWidths_def]
+    exact Perm.mem_fullCycleType_iff.mpr ⟨i, rfl⟩
+  rw [cuspWidths_eq_replicate_of_normal] at h
+  exact Multiset.eq_of_mem_replicate h
+
+/-- A normal subgroup of index `n` and general level `N` has `n / N` cusps: `N ε∞ = n`. -/
+theorem generalLevel_mul_cuspCount_of_normal : generalLevel Γ' e * cuspCount Γ' e = n := by
+  have hs := sum_cuspWidths Γ' e
+  rw [cuspWidths_eq_replicate_of_normal, Multiset.sum_replicate, smul_eq_mul] at hs
+  rw [← card_cuspWidths, cuspWidths_eq_replicate_of_normal, Multiset.card_replicate, mul_comm, hs]
+
+end Normal
+
 /-! ### Comparison with the strict level and examples -/
 
 section Comparison
@@ -215,24 +269,25 @@ section Comparison
 variable (Γ : Subgroup SL(2, ℤ))
   (e : PSL(2, ℤ) ⧸ Γ.map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))) ≃ Fin n)
 
-/-- The general level of the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℤ)` is the strict level of
-`Γ·{±1}`. -/
-theorem generalLevel_map_eq_strictLevel_withCenter :
-    generalLevel _ e = Γ.withCenter.strictLevel := by
-  rw [generalLevel_eq_strictLevel_liftSL, Subgroup.liftSL_map]
+/-- The general level of the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℤ)` is the geometric level of
+`Γ`, the strict level of `Γ·{±1}`. -/
+theorem generalLevel_map_eq_geometricLevel :
+    generalLevel _ e = Γ.geometricLevel := by
+  rw [generalLevel_eq_strictLevel_liftSL, Subgroup.liftSL_map,
+    Subgroup.geometricLevel_eq_strictLevel_withCenter]
 
 /-- The general level of the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℤ)` divides the strict level of
 `Γ`. -/
 theorem generalLevel_map_dvd_strictLevel : generalLevel _ e ∣ Γ.strictLevel := by
-  rw [generalLevel_map_eq_strictLevel_withCenter]
-  exact Γ.strictLevel_withCenter_dvd
+  rw [generalLevel_map_eq_geometricLevel]
+  exact Γ.geometricLevel_dvd_strictLevel
 
 /-- **The strict level of `Γ ≤ SL(2, ℤ)` is the general level of its image in `PSL(2, ℤ)`, or
 twice it.** -/
 theorem strictLevel_eq_generalLevel_or_eq_two_mul :
     Γ.strictLevel = generalLevel _ e ∨ Γ.strictLevel = 2 * generalLevel _ e := by
-  rw [generalLevel_map_eq_strictLevel_withCenter]
-  exact Γ.strictLevel_eq_or_eq_two_mul_strictLevel_withCenter
+  rw [generalLevel_map_eq_geometricLevel]
+  exact Γ.strictLevel_eq_or_eq_two_mul_geometricLevel
 
 /-- For `Γ ≤ SL(2, ℤ)` containing `-1`, the strict level of `Γ` is the general level of its image
 in `PSL(2, ℤ)`. -/
@@ -263,11 +318,22 @@ the group `Γ(N)` does not contain `-1`, but neither `Tᵐ` nor `-Tᵐ` lies in 
 theorem generalLevel_GammaProjective (N : ℕ)
     (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
     generalLevel _ e = N := by
-  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_GammaProjective]
-  refine Nat.dvd_antisymm ?_ ?_
-  · simpa only [strictLevel_Gamma] using (Gamma N).strictLevel_withCenter_dvd
-  · simpa only [strictLevel_Gamma0] using
-      Subgroup.strictLevel_dvd_of_le (withCenter_le_Gamma0 (Gamma_le_Gamma0 N))
+  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_GammaProjective,
+    ← Subgroup.geometricLevel_eq_strictLevel_withCenter, geometricLevel_Gamma]
+
+/-- **The cusp widths of `GammaProjective N`**: its `n` cosets fall into `n / N` cusps, each of
+width `N`. -/
+@[simp]
+theorem cuspWidths_GammaProjective (N : ℕ)
+    (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
+    cuspWidths _ e = Multiset.replicate (n / N) N := by
+  rw [cuspWidths_eq_replicate_of_normal, generalLevel_GammaProjective]
+
+/-- `GammaProjective N`, of index `n`, has `n / N` cusps: `N ε∞ = n`. -/
+theorem mul_cuspCount_GammaProjective (N : ℕ)
+    (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
+    N * cuspCount _ e = n := by
+  simpa only [generalLevel_GammaProjective] using generalLevel_mul_cuspCount_of_normal _ e
 
 /-! ### Wohlfahrt's theorem and the order obstruction -/
 

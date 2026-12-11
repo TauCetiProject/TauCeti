@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.NilHecke.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import Mathlib.Algebra.Algebra.Tower
+public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
+public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -128,20 +130,20 @@ instance : SMulCommClass (NilHeckeAlgebra R n) (symmetricSubalgebra (Fin n) R)
     simpa only [smul_eq_polynomialRepresentation] using
       (polynomialRepresentation R n a).map_smul s p
 
-open scoped IsMulCommutative in
 /-- Evaluation at the commuting dot generators inside the presented nilHecke algebra. -/
-def polynomialMap : MvPolynomial (Fin n) R →ₐ[R] NilHeckeAlgebra R n := by
-  let S := Algebra.adjoin R (Set.range (x (R := R) (n := n)))
-  haveI : IsMulCommutative S := Algebra.isMulCommutative_adjoin R <| by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _
-    exact commute_x i j
-  exact S.val.comp (MvPolynomial.aeval fun i ↦
-    (⟨x i, Algebra.subset_adjoin (Set.mem_range_self i)⟩ : S))
+def polynomialMap : MvPolynomial (Fin n) R →ₐ[R] NilHeckeAlgebra R n :=
+  aevalOfCommute x commute_x
 
 /-- Evaluation at dots sends each polynomial variable to the corresponding dot. -/
 @[simp]
 theorem polynomialMap_X (i : Fin n) : polynomialMap R n (X i) = x i := by
   simp [polynomialMap]
+
+/-- Evaluation at dots is the ordered evaluation at the dots. -/
+theorem polynomialMap_eq_orderedProdEval (p : MvPolynomial (Fin n) R) :
+    polynomialMap R n p = orderedProdEval x p := by
+  conv_lhs => rw [← aeval_X_left_apply p, ← orderedProdEval_eq_aeval, AlgHom.map_orderedProdEval]
+  simp only [Function.comp_def, polynomialMap_X]
 
 /-- Composing dot evaluation with the polynomial representation gives the regular
 multiplication action of the polynomial ring. -/

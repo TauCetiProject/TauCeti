@@ -42,8 +42,8 @@ derivatives.
 
 For a function `a(x, ξ)` of a position and a frequency, `TauCeti.mixedDeriv α β a x ξ` is the
 mixed derivative `∂_x^α ∂_ξ^β a(x, ξ)`, taking the frequency derivatives first. It is linear in
-smooth `a`, depends only on the germ of `a` at `(x, ξ)` (`Filter.EventuallyEq.mixedDeriv_eq`), and
-for smooth `a` the order of the two kinds of derivatives does not matter
+smooth `a`. The germ and cutoff lemmas are in `TauCeti.Analysis.Calculus.CoordinateDeriv.Locality`.
+For smooth `a` the order of the two kinds of derivatives does not matter
 (`TauCeti.mixedDeriv_eq_coordinateDeriv_snd`). Conversely, the full Fréchet derivatives of a
 function on `ℝⁿ × ℝⁿ` are bounded by its mixed derivatives
 (`TauCeti.norm_iteratedFDeriv_le_sum_mixedDeriv`).
@@ -332,6 +332,14 @@ theorem coordinateDeriv_neg (α : List (Fin n)) (f : CoordinateSpace n → A) :
     funext x
     rw [coordinateDeriv_cons, ih, fderiv_neg, neg_apply, Pi.neg_apply,
       coordinateDeriv_cons]
+
+/-- Coordinate derivatives along a word of length `k` of a difference of `C^k` functions are the
+difference of the coordinate derivatives. -/
+theorem coordinateDeriv_sub (α : List (Fin n)) {f g : CoordinateSpace n → A}
+    (hf : ContDiff ℝ α.length f) (hg : ContDiff ℝ α.length g) :
+    coordinateDeriv α (f - g) = coordinateDeriv α f - coordinateDeriv α g := by
+  rw [sub_eq_add_neg, coordinateDeriv_add α hf (by simpa only [Pi.neg_def] using hg.neg),
+    coordinateDeriv_neg, sub_eq_add_neg]
 
 @[simp]
 theorem coordinateDeriv_zero (α : List (Fin n)) :
@@ -999,6 +1007,15 @@ theorem _root_.ContinuousLinearMap.mixedDeriv_comp_left {B : Type*} [NormedAddCo
   rw [mixedDeriv_def, h, L.coordinateDeriv_comp_left α
     ((contDiff_coordinateDeriv_slice ha β ξ).of_le (by exact_mod_cast le_top)), mixedDeriv_def]
 
+/-- A continuous linear map applied to the values multiplies the norm of a mixed derivative by at
+most its operator norm. -/
+theorem _root_.ContinuousLinearMap.norm_mixedDeriv_comp_left_le {B : Type*}
+    [NormedAddCommGroup B] [NormedSpace ℝ B] (L : A →L[ℝ] B) (ha : ContDiff ℝ ∞ a)
+    (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
+    ‖mixedDeriv α β (L ∘ a) x ξ‖ ≤ ‖L‖ * ‖mixedDeriv α β a x ξ‖ := by
+  rw [L.mixedDeriv_comp_left ha]
+  exact L.le_opNorm _
+
 theorem mixedDeriv_add (ha : ContDiff ℝ ∞ a) (hb : ContDiff ℝ ∞ b) (α β : List (Fin n))
     (x ξ : CoordinateSpace n) :
     mixedDeriv α β (a + b) x ξ = mixedDeriv α β a x ξ + mixedDeriv α β b x ξ := by
@@ -1050,56 +1067,6 @@ theorem mixedDeriv_zero (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
     funext _
     exact congrFun (coordinateDeriv_zero β) ξ
   rw [mixedDeriv_def, h, coordinateDeriv_zero, Pi.zero_apply]
-
-/-- Mixed derivatives at `x` only depend on the values at positions near `x`: if `a` and `b` agree
-for all frequencies at all positions near `x`, then so do all their mixed derivatives at `x`. -/
-theorem mixedDeriv_congr_of_eventually {x : CoordinateSpace n}
-    (h : ∀ᶠ y in nhds x, ∀ η, a (y, η) = b (y, η)) (α β : List (Fin n)) (ξ : CoordinateSpace n) :
-    mixedDeriv α β a x ξ = mixedDeriv α β b x ξ := by
-  have h' : (fun y => coordinateDeriv β (fun η => a (y, η)) ξ) =ᶠ[nhds x]
-      fun y => coordinateDeriv β (fun η => b (y, η)) ξ := by
-    filter_upwards [h] with y hy
-    rw [show (fun η => a (y, η)) = fun η => b (y, η) from funext hy]
-  rw [mixedDeriv_def, mixedDeriv_def, (h'.coordinateDeriv α).eq_of_nhds]
-
-/-- If `a` vanishes for all frequencies at all positions near `x`, then so do all its mixed
-derivatives at `x`. -/
-theorem mixedDeriv_eq_zero_of_eventually {x : CoordinateSpace n}
-    (h : ∀ᶠ y in nhds x, ∀ η, a (y, η) = 0) (α β : List (Fin n)) (ξ : CoordinateSpace n) :
-    mixedDeriv α β a x ξ = 0 :=
-  (mixedDeriv_congr_of_eventually (b := 0) h α β ξ).trans (mixedDeriv_zero α β x ξ)
-
-/-- Away from the support of a position cutoff `ψ`, every mixed derivative of `ψ(x) a(x, ξ)`
-vanishes. -/
-theorem mixedDeriv_comp_fst_smul_eq_zero_of_notMem_tsupport {ψ : CoordinateSpace n → ℝ}
-    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (α β : List (Fin n)) (ξ : CoordinateSpace n) :
-    mixedDeriv α β (fun p => ψ p.1 • a p) x ξ = 0 := by
-  refine mixedDeriv_eq_zero_of_eventually ?_ α β ξ
-  filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy η
-  simp [hy]
-
-/-- Cutting `a` off outside the positions of an open set `U` does not change its mixed derivatives
-at positions of `U`. -/
-theorem mixedDeriv_indicator_prod_univ_of_mem {U : Set (CoordinateSpace n)} (hU : IsOpen U)
-    {x : CoordinateSpace n} (hx : x ∈ U) (α β : List (Fin n)) (ξ : CoordinateSpace n) :
-    mixedDeriv α β ((U ×ˢ Set.univ).indicator a) x ξ = mixedDeriv α β a x ξ := by
-  refine mixedDeriv_congr_of_eventually ?_ α β ξ
-  filter_upwards [hU.mem_nhds hx] with y hy η
-  exact Set.indicator_of_mem (Set.mk_mem_prod hy (Set.mem_univ η)) _
-
-/-- Mixed derivatives at `(x, ξ)` only depend on the germ of the function at `(x, ξ)`. -/
-theorem _root_.Filter.EventuallyEq.mixedDeriv_eq {x ξ : CoordinateSpace n}
-    (h : a =ᶠ[nhds (x, ξ)] b) (α β : List (Fin n)) :
-    mixedDeriv α β a x ξ = mixedDeriv α β b x ξ := by
-  rw [nhds_prod_eq] at h
-  obtain ⟨pa, hpa, pb, hpb, hab⟩ := Filter.eventually_prod_iff.1 h
-  have h' : (fun y => coordinateDeriv β (fun η => a (y, η)) ξ) =ᶠ[nhds x]
-      fun y => coordinateDeriv β (fun η => b (y, η)) ξ := by
-    filter_upwards [hpa] with y hy
-    have hy' : (fun η => a (y, η)) =ᶠ[nhds ξ] fun η => b (y, η) := by
-      filter_upwards [hpb] with η hη using hab hy hη
-    exact (hy'.coordinateDeriv β).eq_of_nhds
-  rw [mixedDeriv_def, mixedDeriv_def, (h'.coordinateDeriv α).eq_of_nhds]
 
 /-- Mixed derivatives of a finite sum of smooth functions are the sums of the mixed
 derivatives. -/
@@ -1397,17 +1364,6 @@ theorem norm_mixedDeriv_comp_snd_smul_le_mul_rpow_weight (hψ : ContDiff ℝ ∞
           (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
         gcongr
         exact hB i
-
-/-- Away from the support of a smooth frequency cutoff `ψ`, every mixed derivative of
-`ψ(ξ) a(x, ξ)` vanishes. -/
-theorem mixedDeriv_comp_snd_smul_eq_zero_of_notMem_tsupport (hψ : ContDiff ℝ ∞ ψ)
-    (ha : ContDiff ℝ ∞ a) (α β : List (Fin n)) (x : CoordinateSpace n) {ξ : CoordinateSpace n}
-    (hξ : ξ ∉ tsupport ψ) :
-    mixedDeriv α β (fun p => ψ p.2 • a p) x ξ = 0 := by
-  refine norm_le_zero_iff.1 ((norm_mixedDeriv_comp_snd_smul_le hψ ha α β x ξ).trans_eq ?_)
-  refine Finset.sum_eq_zero fun i _ => ?_
-  rw [Function.notMem_support.1 (fun h => hξ (support_iteratedFDeriv_subset (𝕜 := ℝ) i h)),
-    norm_zero, mul_zero, zero_mul]
 
 end Cutoff
 

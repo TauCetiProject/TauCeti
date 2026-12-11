@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
@@ -55,8 +56,10 @@ quadratic exponential correction used to construct the reduced sigma function in
   `Im(ω₂ / ω₁) < 0`.
 * `PeriodPair.sigmaCorrection`: the complex-linear coefficient `s₂` of the quasi-period map.
 * `PeriodPair.quasiPeriod_sub_sigmaCorrection_mul`: `η(l) - s₂ l = (π/A) conj(l)`.
+* `PeriodPair.weierstrassZeta_eq_of_two_mul_mem`: `ζ(t) = s₂ t + (π/A) conj(t)` when `2 t ∈ Λ`.
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
+* `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
 
 ## References
 
@@ -240,6 +243,17 @@ theorem quasiPeriod_sub_sigmaCorrection_mul (l : L.lattice) :
   simp only [map_intCast]
   linear_combination (m : ℂ) * h₁ + (n : ℂ) * h₂
 
+/-- **`ζ (t) = s₂ t + (π / A) conj(t)` at a half-period.** For `2 t ∈ Λ`, where `A` is the
+area of `ℂ / Λ`. -/
+theorem weierstrassZeta_eq_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
+    L.weierstrassZeta t = L.sigmaCorrection * t +
+      (Real.pi / ZLattice.covolume L.lattice : ℝ) * conj t := by
+  -- `ζ (t) = η (2 t) / 2` by `quasiPeriod_eq_two_mul_weierstrassZeta`
+  have h := L.quasiPeriod_sub_sigmaCorrection_mul ⟨2 * t, h2t⟩
+  rw [L.quasiPeriod_eq_two_mul_weierstrassZeta, mul_div_cancel_left₀ _ two_ne_zero] at h
+  simp only [map_mul, map_ofNat] at h
+  linear_combination h / 2
+
 /-- The sigma correction is the unique coefficient making the corrected quasi-period map
 conjugate-linear with coefficient `π / area(ℂ/Λ)`. -/
 theorem eq_sigmaCorrection_iff (c : ℂ) :
@@ -262,5 +276,24 @@ theorem sigmaCorrection_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
   refine (L.eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
   rw [quasiPeriod_eq_of_lattice_eq h l]
   simpa only [h] using L'.quasiPeriod_sub_sigmaCorrection_mul ⟨l, h ▸ l.property⟩
+
+/-- Rescaling the lattice by `c ∈ ℂˣ` scales the sigma correction by `c⁻²`. -/
+@[simp]
+theorem sigmaCorrection_smul (c : ℂˣ) :
+    (c • L).sigmaCorrection = (c : ℂ)⁻¹ ^ 2 * L.sigmaCorrection := by
+  apply Eq.symm
+  refine ((c • L).eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
+  set l' := (L.latticeSMulEquiv c).symm l
+  have hl : l = L.latticeSMulEquiv c l' := ((L.latticeSMulEquiv c).apply_symm_apply l).symm
+  have hcov_pos : (ZLattice.covolume L.lattice MeasureTheory.volume : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne'
+  have hc : (c : ℂ) ≠ 0 := c.ne_zero
+  have hconj : conj (c : ℂ) ≠ 0 := (map_ne_zero (starRingEnd ℂ)).mpr hc
+  rw [hl, quasiPeriod_smul, coe_latticeSMulEquiv, map_mul, covolume_lattice_smul]
+  have hL := L.quasiPeriod_sub_sigmaCorrection_mul l'
+  push_cast at hL ⊢
+  rw [← Complex.mul_conj']
+  field_simp [hc, hconj, hcov_pos] at hL ⊢
+  linear_combination hL
 
 end PeriodPair

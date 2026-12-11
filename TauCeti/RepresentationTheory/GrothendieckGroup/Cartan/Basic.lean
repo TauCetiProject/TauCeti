@@ -39,6 +39,8 @@ modules: the row index is the simple module and the column index is the projecti
 * `TauCeti.projectiveSimplePairing_isPerfPair`: for a finite indexing set, the multiplicity
   pairing is perfect.
 * `TauCeti.cartanMatrix_apply`: the `(i,j)` entry is `[P j : S i]`.
+* `TauCeti.cartanMatrix_transpose_eq_jordanHolderMultiplicity`: transposing gives the row
+  convention `[P i : S j]`.
 * `TauCeti.cartanMap_of_eq_sum`: the `j`th Cartan-map column is the composition-factor vector of
   `P j`.
 
@@ -53,6 +55,7 @@ public section
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.ObjectProperty
+open scoped Matrix
 
 universe u v
 
@@ -167,6 +170,17 @@ theorem cartanMatrix_apply (i j : I) :
   rw [cartanMatrix, LinearMap.toMatrix_apply,
     indecomposableProjectiveClassBasis_apply, AddMonoidHom.coe_toIntLinearMap, cartanMap_of,
     simpleClassBasis_repr_apply, jordanHolderCoordinate_of]
+
+/-- Transposing the column Cartan matrix gives the row convention: its `(i,j)` entry
+is the multiplicity of `S j` in `P i`. This identity needs only an Artinian ring. -/
+theorem cartanMatrix_transpose_eq_jordanHolderMultiplicity :
+    (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive)ᵀ =
+      Matrix.of fun i j ↦ (jordanHolderMultiplicity R
+        (⟨(P i).obj, (ModuleCat.isFG_iff (P i).obj).mpr
+          (finiteProjectiveModules_iff.mp (P i).property).1⟩ : FGModuleCat.{u} R)
+        (S j) : ℤ) := by
+  ext i j
+  exact cartanMatrix_apply P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive j i
 
 /-- **The Cartan matrix is the matrix of the Cartan map** in the indecomposable-projective basis
 on the source and the simple-class basis on the target. -/

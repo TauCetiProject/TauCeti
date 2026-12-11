@@ -36,6 +36,8 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 
 * `TauCeti.Place.tameValue_eq_residueUnit`: the defining formula
   `(-1) ^ (ord_P f · ord_P g) · (f ^ ord_P g / g ^ ord_P f)(P)`.
+* `TauCeti.Place.normResidueOrOne_tameUnit`: the norm of the tame value is the local factor
+  `TauCeti.Place.normResidueOrOne` of the tame unit `Valuation.tameUnit` of the valuation of `P`.
 * `TauCeti.Place.tameValue_zpow_mul_zpow_mul`: the leading-unit formula
   `tameValue P (t ^ a u) (t ^ b w) = (-1) ^ (a b) u(P) ^ b w(P) ^ (-a)` for `t` of order one and
   `u`, `w` of order zero; in particular it does not depend on `t`.
@@ -44,6 +46,8 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 * `TauCeti.Place.tameValue_of_add_eq_one`, `TauCeti.Place.tameValue_one_sub`: the Steinberg
   relation.
 * `TauCeti.Place.tameValue_of_ord_eq_zero`: two units at `P` have tame value one.
+* `TauCeti.Place.tameValue_map_algebraMap_left`, `TauCeti.Place.tameValue_map_algebraMap_right`:
+  the tame value of a function `f` against a constant `c` is `c ^ (± ord_P f)`.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
 
 ## References
@@ -99,6 +103,16 @@ theorem tameValue_eq_residueUnit (f g : Kˣ) :
   simp only [hunit]
   rw [← residueUnit_eq_map_unitGroupToResidueFieldUnits P (ord_mul_eq_zero hn hq),
     residueUnit_mul hn hq, residueUnit_zpow h1, residueUnit_neg_one]
+
+/-- The norm of the tame value of `f` and `g` at `P` is the local factor of the tame unit
+`Valuation.tameUnit` of the valuation of `P`, a function of order zero at `P`. -/
+theorem normResidueOrOne_tameUnit (f g : Kˣ) :
+    P.normResidueOrOne (P.valuation.tameUnit f g) = Algebra.normUnits k (P.tameValue f g) := by
+  have h : P.ord (P.valuation.tameUnit f g : K) = 0 := by
+    rw [← ord_valuation]
+    exact Valuation.ord_tameUnit _ f g
+  rw [← normUnits_residueUnit_eq_normResidueOrOne h,
+    residueUnit_eq_map_unitGroupToResidueFieldUnits, tameValue_def, Valuation.tameSymbol_def]
 
 /-! ### Bimultiplicativity and antisymmetry -/
 
@@ -159,6 +173,20 @@ theorem tameValue_of_ord_eq_zero_left {u : Kˣ} (hu : P.ord (u : K) = 0) (f : K�
 theorem tameValue_of_ord_eq_zero_right (f : Kˣ) {u : Kˣ} (hu : P.ord (u : K) = 0) :
     P.tameValue f u = P.residueUnit u hu ^ (-P.ord (f : K)) := by
   rw [tameValue_swap, tameValue_of_ord_eq_zero_left P hu, zpow_neg]
+
+/-- The tame value of a nonzero constant `c ∈ kˣ` and any `f` is `c ^ ord_P f`, read in the
+residue field. -/
+theorem tameValue_map_algebraMap_left (c : kˣ) (f : Kˣ) :
+    P.tameValue (Units.map (algebraMap k K : k →* K) c) f =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ P.ord (f : K) := by
+  rw [tameValue_of_ord_eq_zero_left P (by simp), residueUnit_map_algebraMap]
+
+/-- The tame value of any `f` and a nonzero constant `c ∈ kˣ` is `c ^ (-ord_P f)`, read in the
+residue field. -/
+theorem tameValue_map_algebraMap_right (f : Kˣ) (c : kˣ) :
+    P.tameValue f (Units.map (algebraMap k K : k →* K) c) =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ (-P.ord (f : K)) := by
+  rw [tameValue_of_ord_eq_zero_right P f (by simp), residueUnit_map_algebraMap]
 
 /-- **Two functions of order zero have tame value one.** -/
 theorem tameValue_of_ord_eq_zero {f g : Kˣ} (hf : P.ord (f : K) = 0) (hg : P.ord (g : K) = 0) :

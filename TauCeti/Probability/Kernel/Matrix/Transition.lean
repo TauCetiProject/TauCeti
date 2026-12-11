@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
+import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -30,10 +32,16 @@ the fundamental matrix of a finite chain.
   Markov kernel (`transitionMatrix_mem_rowStochastic`), with `transitionMatrix_pow` turning kernel
   powers into matrix powers.
 * `ProbabilityTheory.Kernel.transitionMatrix_mulVec`: `P *ᵥ g` is the one-step expectation of
-  `g`; for a Markov kernel it fixes the constants (`transitionMatrix_mulVec_const`) and stays
-  between the bounds of `g` (`transitionMatrix_mulVec_apply_le_of_forall_le`,
-  `le_transitionMatrix_mulVec_apply_of_forall_le`) and does not increase squares on average
-  (`transitionMatrix_mulVec_apply_sq_le`).
+  `g`, the finite sum `∑ y, κ(x, y) g y` (`transitionMatrix_mulVec_apply`); for a Markov kernel
+  it fixes the constants (`transitionMatrix_mulVec_const`) and stays between the bounds of `g`
+  (`transitionMatrix_mulVec_apply_le_of_forall_le`,
+  `le_transitionMatrix_mulVec_apply_of_forall_le`); for any kernel it is monotone
+  (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
+  average (`transitionMatrix_mulVec_apply_sq_le`), with equality at `x` exactly when `g` is
+  constant on the states charged from `x` (`transitionMatrix_mulVec_apply_sq_eq_iff`).
+* `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
+  function that is nonpositive on a set `A` reachable from every state and subharmonic off `A` is
+  nonpositive.
 * `ProbabilityTheory.Kernel.invariant_iff_vecMul_transitionMatrix`: stationarity of a finite
   measure as the real row-vector identity `π ᵥ* P = π`. The forward implication
   (`ProbabilityTheory.Kernel.Invariant.vecMul_transitionMatrix`) does not require a finite kernel;
@@ -104,6 +112,13 @@ theorem sum_transitionMatrix_apply (κ : Kernel S S) [IsMarkovKernel κ] (x : S)
   classical
   exact Matrix.sum_row_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic x
 
+omit [MeasurableSingletonClass S] in
+/-- One step of the real transition matrix as a finite sum:
+`(P *ᵥ g) x = ∑ y, κ(x, y) g y`. -/
+theorem transitionMatrix_mulVec_apply (κ : Kernel S S) (g : S → ℝ) (x : S) :
+    (κ.transitionMatrix *ᵥ g) x = ∑ y, (κ x).real {y} * g y := by
+  simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply]
+
 /-- The real transition matrix of a finite kernel sends a function to its expectation after one
 step: `(P *ᵥ g) x = ∫ g ∂(κ x)`. -/
 theorem transitionMatrix_mulVec (κ : Kernel S S) [IsFiniteKernel κ] (g : S → ℝ) :
@@ -117,6 +132,11 @@ theorem transitionMatrix_mulVec_const (κ : Kernel S S) [IsMarkovKernel κ] (c :
     κ.transitionMatrix *ᵥ (fun _ => c) = fun _ => c := by
   funext x
   simp [Matrix.mulVec, dotProduct, ← Finset.sum_mul]
+
+omit [MeasurableSingletonClass S] in
+/-- One step of any kernel is monotone: `g ≤ g'` implies `P g ≤ P g'`. -/
+theorem transitionMatrix_mulVec_mono (κ : Kernel S S) : Monotone (κ.transitionMatrix *ᵥ ·) :=
+  fun _ _ h => Matrix.mulVec_mono (transitionMatrix_nonneg κ) h
 
 /-- One step of a Markov kernel does not raise a function above an upper bound. -/
 theorem transitionMatrix_mulVec_apply_le_of_forall_le {κ : Kernel S S} [IsMarkovKernel κ]
@@ -143,6 +163,18 @@ theorem transitionMatrix_mulVec_apply_sq_le (κ : Kernel S S) [IsMarkovKernel κ
     (Even.convexOn_pow even_two).map_sum_le (t := Finset.univ)
       (fun y _ => transitionMatrix_nonneg κ x y) (sum_transitionMatrix_apply κ x)
       (fun y _ => Set.mem_univ (g y))
+
+/-- **The equality case of Jensen's inequality** for one step of a kernel whose row at `x` is a
+probability measure: `(P g x) ^ 2 = P (g ^ 2) x` exactly when `g` takes the value `P g x` at every
+state charged from `x`. -/
+theorem transitionMatrix_mulVec_apply_sq_eq_iff (κ : Kernel S S) (g : S → ℝ) (x : S)
+    [IsProbabilityMeasure (κ x)] :
+    (κ.transitionMatrix *ᵥ g) x ^ 2 = (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x ↔
+      ∀ y, 0 < κ x {y} → g y = (κ.transitionMatrix *ᵥ g) x := by
+  have h := (Even.strictConvexOn_pow even_two two_ne_zero).map_sum_eq_iff' (t := Finset.univ)
+    (w := fun y => (κ x).real {y}) (p := g) (fun y _ => measureReal_nonneg) (by simp)
+    (fun y _ => Set.mem_univ (g y))
+  simpa [transitionMatrix_mulVec_apply, measureReal_ne_zero_iff, pos_iff_ne_zero] using h
 
 /-- If one step of a Markov kernel leaves a function unchanged at a point where it is maximal,
 then the function takes the same value at every state charged from that point. -/
@@ -182,6 +214,52 @@ theorem transitionMatrix_pow [DecidableEq S] (κ : Kernel S S) [IsFiniteKernel �
     (κ ^ n).transitionMatrix = κ.transitionMatrix ^ n := by
   simp only [transitionMatrix_def, toMatrix_pow]
   rw [← NNReal.coe_toRealHom, Matrix.map_pow]
+
+/-- **The maximum principle off a reachable set.** On a finite state space, let `A` be reachable
+from every state. A function `u : S → ℝ` that is nonpositive on `A` and subharmonic off `A`,
+`u x ≤ ∑ y, κ(x, y) u y` for every state `x ∉ A`, is nonpositive everywhere. -/
+theorem nonpos_of_forall_le_sum_measureReal_mul {κ : Kernel S S} [IsMarkovKernel κ] {A : Set S}
+    (hA : ∀ x, ∃ n : ℕ, 0 < (κ ^ n) x A) {u : S → ℝ} (hA0 : ∀ a ∈ A, u a ≤ 0)
+    (hu : ∀ x ∉ A, u x ≤ ∑ y, (κ x).real {y} * u y) (x : S) : u x ≤ 0 := by
+  classical
+  have : Nonempty S := ⟨x⟩
+  -- The positive part `f` of `u` is subharmonic everywhere, hence for every power of the chain.
+  set f : S → ℝ := fun y => max (u y) 0 with hf
+  have hsub (y : S) : f y ≤ (κ.transitionMatrix *ᵥ f) y := by
+    have hnn : 0 ≤ (κ.transitionMatrix *ᵥ f) y :=
+      le_transitionMatrix_mulVec_apply_of_forall_le (fun z => le_max_right _ _) y
+    by_cases hy : y ∈ A
+    · exact (max_eq_right (hA0 y hy)).trans_le hnn
+    · refine max_le ((hu y hy).trans ?_) hnn
+      rw [← transitionMatrix_mulVec_apply]
+      exact transitionMatrix_mulVec_mono κ (fun z => le_max_left _ _) y
+  have hpow (n : ℕ) (y : S) : f y ≤ ((κ ^ n).transitionMatrix *ᵥ f) y := by
+    rw [transitionMatrix_pow]
+    induction n generalizing y with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', ← Matrix.mulVec_mulVec]
+      exact (hsub y).trans (transitionMatrix_mulVec_mono κ ih y)
+  -- At a maximum `x₀` of `f`, the law after `n` steps charges `A`, where `f` vanishes.
+  obtain ⟨x₀, hx₀⟩ := Finite.exists_max f
+  obtain ⟨n, hn⟩ := hA x₀
+  have hAm : MeasurableSet A := A.toFinite.measurableSet
+  have hle : f x₀ ≤ f x₀ - ((κ ^ n) x₀).real A * f x₀ :=
+    calc f x₀ ≤ ((κ ^ n).transitionMatrix *ᵥ f) x₀ := hpow n x₀
+      _ = ∫ y, f y ∂(κ ^ n) x₀ := by rw [transitionMatrix_mulVec]
+      _ ≤ ∫ y, (f x₀ - A.indicator (fun _ => f x₀) y) ∂(κ ^ n) x₀ := by
+          refine integral_mono Integrable.of_finite Integrable.of_finite fun y => ?_
+          by_cases hy : y ∈ A
+          · simp only [Set.indicator_of_mem hy, sub_self, hf, max_eq_right (hA0 y hy), le_rfl]
+          · simpa only [Set.indicator_of_notMem hy, sub_zero] using hx₀ y
+      _ = f x₀ - ((κ ^ n) x₀).real A * f x₀ := by
+          rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
+            integral_indicator_const _ hAm, probReal_univ, one_smul, smul_eq_mul]
+  have hpos : 0 < ((κ ^ n) x₀).real A := by
+    rw [measureReal_def]
+    exact ENNReal.toReal_pos hn.ne' (measure_ne_top _ _)
+  have hmax : f x₀ ≤ 0 := by nlinarith
+  exact (le_max_left _ _).trans ((hx₀ x).trans hmax)
 
 /-- The real mass row vector of a finite invariant measure is fixed by the transition
 matrix, even when the kernel is not finite. -/

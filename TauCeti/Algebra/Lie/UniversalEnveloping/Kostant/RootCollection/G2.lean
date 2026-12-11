@@ -157,12 +157,28 @@ theorem dividedPower_root_mul_dividedPower_root_of_reverse_triple_chain
             dividedPower (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) (e β)) := by
   obtain ⟨h₂, h₃, h₄⟩ := ι_root_mul_ι_root_of_triple_chain c hγ hδ hε hζ
   obtain ⟨h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := commute_ι_root_of_triple_chain c hγ hδ hε hζ
-  have h₁' := TauCeti.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hγ)
-  have h₂' := TauCeti.op_mul_op_eq_add_neg_op h₂
-  have h₃' := TauCeti.op_mul_op_eq_add_neg_op h₃
-  have h₄' := TauCeti.op_mul_op_eq_add_neg_op h₄
-  simp only [MulOpposite.op_smul, ← smul_neg] at h₁' h₂' h₃' h₄'
-  simp only [smul_neg (_ : ℤ), ← neg_smul (_ : ℤ)] at h₁' h₂' h₃' h₄'
+  -- The four relations in the opposite ring, in the shape `x * y = y * x + n • (a • z)` of
+  -- `dividedPower_mul_dividedPower_of_g2_zsmul`, with each negation in the integer coefficient.
+  have h₁' : MulOpposite.op (e α) * MulOpposite.op (e β) =
+      MulOpposite.op (e β) * MulOpposite.op (e α) +
+        (-c.structConst α β) • MulOpposite.op (e γ) := by
+    simpa only [MulOpposite.op_smul, neg_smul] using
+      TauCeti.op_mul_op_eq_add_neg_op (ι_root_mul_ι_root_of_root_eq_add c hγ)
+  have h₂' : MulOpposite.op (e α) * MulOpposite.op (e γ) =
+      MulOpposite.op (e γ) * MulOpposite.op (e α) +
+        2 • ((-(c.structConst α γ).sign) • MulOpposite.op (e δ)) := by
+    simpa only [MulOpposite.op_smul, neg_smul, smul_neg] using
+      TauCeti.op_mul_op_eq_add_neg_op h₂
+  have h₃' : MulOpposite.op (e α) * MulOpposite.op (e δ) =
+      MulOpposite.op (e δ) * MulOpposite.op (e α) +
+        3 • ((-(c.structConst α δ).sign) • MulOpposite.op (e ε)) := by
+    simpa only [MulOpposite.op_smul, neg_smul, smul_neg] using
+      TauCeti.op_mul_op_eq_add_neg_op h₃
+  have h₄' : MulOpposite.op (e δ) * MulOpposite.op (e γ) =
+      MulOpposite.op (e γ) * MulOpposite.op (e δ) +
+        3 • ((-(c.structConst δ γ).sign) • MulOpposite.op (e ζ)) := by
+    simpa only [MulOpposite.op_smul, neg_smul, smul_neg] using
+      TauCeti.op_mul_op_eq_add_neg_op h₄
   have h := dividedPower_mul_dividedPower_of_g2_zsmul
     (-c.structConst α β) (-(c.structConst α γ).sign)
     (-(c.structConst α δ).sign) (-(c.structConst δ γ).sign)

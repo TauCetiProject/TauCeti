@@ -69,10 +69,14 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 ## Main definitions
 
 * `Representation.orbitMap`: the orbit map `G ⧸ ρ.stabilizer v → V`.
+* `Subrepresentation.invariantsToRepresentationCompToInvariants`: the inclusion of the invariants
+  of a subrepresentation into the invariants of the ambient representation.
 
 ## Main results
 
 * `Subrepresentation.stabilizer_toRepresentation`
+* `Subrepresentation.mem_invariants_toRepresentation_comp_iff`: a vector of a subrepresentation is
+  invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
@@ -93,6 +97,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   from the `U`-invariants to the `gUg⁻¹`-invariants. The forward and inverse actions on
   vectors are `ρ g` and `ρ g⁻¹`, as given by `Representation.invariantsConjLinearEquiv_apply`
   and `Representation.invariantsConjLinearEquiv_symm_apply`.
+* `Representation.invariantsTrivialEquiv`: the invariants of a trivial representation, restricted
+  to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
@@ -130,6 +136,36 @@ theorem stabilizer_toRepresentation {A G V : Type*} [Semiring A] [Group G]
   ext g
   rw [Representation.mem_stabilizer, Representation.mem_stabilizer,
     Subrepresentation.toRepresentation_apply_coe]
+
+/-- A vector of a subrepresentation is invariant under `S.toRepresentation.comp φ` exactly when it
+is invariant under `ρ.comp φ` in the ambient representation. -/
+theorem mem_invariants_toRepresentation_comp_iff {A G H V : Type*} [CommRing A] [Group G]
+    [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    {S : Subrepresentation ρ} {φ : H →* G} {v : S.toSubmodule} :
+    v ∈ Representation.invariants (S.toRepresentation.comp φ) ↔
+      (v : V) ∈ Representation.invariants (ρ.comp φ) := by
+  rw [Representation.mem_invariants, Representation.mem_invariants]
+  exact forall_congr' fun _ ↦ Subtype.ext_iff
+
+/-- The inclusion of the vectors of a subrepresentation invariant under
+`S.toRepresentation.comp φ` into the vectors invariant under `ρ.comp φ`. -/
+def invariantsToRepresentationCompToInvariants {A G H V : Type*} [CommRing A] [Group G]
+    [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (S : Subrepresentation ρ) (φ : H →* G) :
+    Representation.invariants (S.toRepresentation.comp φ) →ₗ[A]
+      Representation.invariants (ρ.comp φ) where
+  toFun v := ⟨v.val.val, mem_invariants_toRepresentation_comp_iff.1 v.property⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- `invariantsToRepresentationCompToInvariants` does not change the underlying vector. -/
+@[simp]
+theorem coe_invariantsToRepresentationCompToInvariants_apply {A G H V : Type*} [CommRing A]
+    [Group G] [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    (S : Subrepresentation ρ) (φ : H →* G)
+    (v : Representation.invariants (S.toRepresentation.comp φ)) :
+    (S.invariantsToRepresentationCompToInvariants φ v : V) = v.val.val :=
+  (rfl)
 
 /-- Taking the quotient by a subrepresentation can only enlarge the stabilizer of a vector. -/
 theorem le_stabilizer_quotient_mk {A G V : Type*} [Ring A] [Group G]
@@ -179,6 +215,11 @@ theorem stabilizer_add_of_forall [IsRightCancelAdd V] {ν : V} (hν : ∀ g, ρ 
 theorem stabilizer_eq_top (ρ : Representation A G V) [ρ.IsTrivial] (v : V) :
     ρ.stabilizer v = ⊤ :=
   stabilizer_eq_top_of_forall fun g ↦ isTrivial_apply ρ g v
+
+/-- Every group element stabilizes every vector of a trivial representation. -/
+theorem mem_stabilizer_of_isTrivial (ρ : Representation A G V) [ρ.IsTrivial] (g : G) (v : V) :
+    g ∈ ρ.stabilizer v :=
+  mem_stabilizer.2 (isTrivial_apply ρ g v)
 
 /-- Every vector in a representation on a subsingleton module has stabilizer `⊤`. -/
 @[simp]
@@ -391,6 +432,22 @@ theorem invariantsConjLinearEquiv_symm_apply (ρ : Representation A G V) {U : Su
   symm
   apply ρ.inv_apply_eq_iff.mpr
   rw [← invariantsConjLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The invariants of a trivial representation, restricted to any subgroup, are the whole
+module. -/
+noncomputable def invariantsTrivialEquiv (K : Subgroup G) :
+    invariants ((trivial A G V).comp K.subtype) ≃ₗ[A] V :=
+  LinearEquiv.ofTop _ (eq_top_iff.2 fun v _ _ ↦ by simp)
+
+@[simp]
+theorem invariantsTrivialEquiv_apply (K : Subgroup G)
+    (v : invariants ((trivial A G V).comp K.subtype)) : invariantsTrivialEquiv K v = v :=
+  (rfl)
+
+@[simp]
+theorem coe_invariantsTrivialEquiv_symm_apply (K : Subgroup G) (v : V) :
+    ((invariantsTrivialEquiv (A := A) K).symm v : V) = v := by
+  rw [← invariantsTrivialEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end CommRing
 

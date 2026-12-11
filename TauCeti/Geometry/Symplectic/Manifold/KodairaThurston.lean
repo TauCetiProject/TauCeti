@@ -30,8 +30,9 @@ is the unique two-form whose pullback to the cover is `ω₀`
 quotients by discrete groups (`TauCeti.SmoothTwoForm.isSymplectic_descend_iff`).
 
 Thus the Kodaira–Thurston manifold is a compact symplectic four-manifold. Thurston observed that
-its first Betti number is `3`, so by Hodge theory it admits no Kähler structure; neither the Betti
-number nor the Kähler obstruction is proved here.
+its first Betti number is `3` (`TauCeti.KodairaThurston.finrank_deRhamCohomology_one`), so it admits
+no Kähler structure (`TauCeti.KodairaThurston.not_isKahler`, in
+`TauCeti.Geometry.Symplectic.Manifold.KodairaThurston.Kahler`).
 
 ## Main definitions
 

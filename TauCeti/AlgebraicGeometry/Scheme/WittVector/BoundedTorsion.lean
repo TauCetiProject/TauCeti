@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Frobenius.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Power
-public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Ideal
+public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Ideal.Basic
 public import TauCeti.RingTheory.WittVector.BoundedTorsion
 
 /-!
@@ -225,10 +225,8 @@ theorem isoModSerre_wittVectorSheafRestrict_of_isNilpotent (hX : (p : Γ(X, ⊤)
     {J : X.IdealSheafData} (hJ : IsNilpotent J) :
     (isBoundedTorsion _).isoModSerre (J.wittVectorSheafRestrict p) := by
   obtain ⟨n, hn⟩ := hJ
-  refine (isoModSerre_wittVectorSheafRestrict_iff p hX J).2 ⟨n, fun U a ha ↦ ?_⟩
-  -- `J ^ n = 0`, so `a ^ p ^ n` is a section of the zero ideal sheaf.
-  have han :=
-    pow_mem_ideal_of_pow_le (hn.trans zero_eq_bot).le (Nat.lt_pow_self hp.out.one_lt).le U ha
-  rwa [ideal_bot, Pi.bot_apply, Ideal.mem_bot] at han
+  -- `J ^ n = 0` and `n ≤ p ^ n`.
+  exact (isoModSerre_wittVectorSheafRestrict_iff p hX J).2
+    ⟨n, fun U _ ha ↦ pow_eq_zero_of_mem_ideal hn (Nat.lt_pow_self hp.out.one_lt).le U ha⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

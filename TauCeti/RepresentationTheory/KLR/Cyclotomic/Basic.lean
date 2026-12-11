@@ -34,7 +34,7 @@ is zero.
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
   Khovanov–Lauda–Rouquier algebras*, §4, for the cyclotomic quotient.
-* The quotient construction follows `TauCeti.Algebra.NilHecke.Cyclotomic`.
+* The quotient construction follows `TauCeti.Algebra.NilHecke.Cyclotomic.Basic`.
 -/
 
 public section
@@ -138,6 +138,12 @@ def mkAlgHom : QuiverHeckeAlgebra P n →ₐ[k] CyclotomicQuiverHeckeAlgebra P n
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom (P := P) (n := n) (Λ := Λ)) :=
   RingCon.mkₐ_surjective _
 
+variable (P n Λ) in
+/-- Sequence idempotents remain idempotent in the cyclotomic quotient. -/
+theorem isIdempotentElem_mkAlgHom_e (i : Fin n → I) :
+    IsIdempotentElem (mkAlgHom (Λ := Λ) (e (P := P) i)) :=
+  (isIdempotentElem_e P n i).map _
+
 /-- An element vanishes in the cyclotomic quotient exactly when it lies in the cyclotomic
 ideal. -/
 @[simp]
@@ -159,6 +165,21 @@ theorem mkAlgHom_y_pow_mul_mkAlgHom_e (r : Fin n) (hr : (r : ℕ) = 0) (i : Fin 
     mkAlgHom (Λ := Λ) (y (P := P) r) ^ Λ (i r) * mkAlgHom (e i) = 0 := by
   rw [← map_pow, ← map_mul, mkAlgHom_eq_zero_iff]
   exact y_pow_mul_e_mem_cyclotomicIdeal Λ r hr i
+
+/-- The first dot of the cyclotomic quotient is annihilated by a power bounded by the total
+weight `∑ c, Λ c`. -/
+theorem mkAlgHom_y_pow_sum_eq_zero (r : Fin n) (hr : (r : ℕ) = 0) :
+    mkAlgHom (Λ := Λ) (y (P := P) r) ^ (∑ c, Λ c) = 0 := by
+  rw [← mul_one (_ ^ _), ← map_one mkAlgHom, ← sum_e (P := P), map_sum, Finset.mul_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [← map_pow, ← map_mul, mkAlgHom_eq_zero_iff]
+  exact y_pow_mul_e_mem_cyclotomicIdeal_of_le Λ r hr i
+    (Finset.single_le_sum (fun c _ => Nat.zero_le (Λ c)) (Finset.mem_univ (i r)))
+
+/-- The first dot of the cyclotomic quotient is nilpotent. -/
+theorem isNilpotent_mkAlgHom_y (r : Fin n) (hr : (r : ℕ) = 0) :
+    IsNilpotent (mkAlgHom (Λ := Λ) (y (P := P) r)) :=
+  ⟨_, mkAlgHom_y_pow_sum_eq_zero r hr⟩
 
 /-- A sequence idempotent vanishes in the quotient when the weight vanishes at its first
 colour. -/
@@ -226,6 +247,20 @@ theorem lift_unique (f : QuiverHeckeAlgebra P n →ₐ[k] B)
   hom_ext (hg.trans (lift_comp_mkAlgHom f h).symm)
 
 end UniversalProperty
+
+/-- Two ring homomorphisms out of a cyclotomic quotient agree when they agree on scalars and on
+the images of sequence idempotents, dots and crossings. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {g g' : CyclotomicQuiverHeckeAlgebra P n Λ →+* B}
+    (hk : ∀ a, g (algebraMap k _ a) = g' (algebraMap k _ a))
+    (he : ∀ i, g (mkAlgHom (e i)) = g' (mkAlgHom (e i)))
+    (hy : ∀ r, g (mkAlgHom (y r)) = g' (mkAlgHom (y r)))
+    (hpsi : ∀ r, g (mkAlgHom (psi r)) = g' (mkAlgHom (psi r))) : g = g' := by
+  have h : g.comp (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom =
+      g'.comp (mkAlgHom (Λ := Λ)).toRingHom :=
+    QuiverHeckeAlgebra.ringHom_ext (fun a => by simpa using hk a) he hy hpsi
+  ext z
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  exact RingHom.congr_fun h z
 
 /-- The images of sequence idempotents, dots and crossings generate the cyclotomic quotient. -/
 theorem adjoin_range_mkAlgHom_e_union_range_mkAlgHom_y_union_range_mkAlgHom_psi :

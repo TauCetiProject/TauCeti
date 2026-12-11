@@ -325,20 +325,6 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation
       (hω.integral_floerEnergyDensity_plumbedTruncation hq hHa hHb hHas hHbs hab hL hR hu).symm))
   rwa [hTP] at h
 
-/-- The plane minus the three input punctures `c_q`, `ψ(1)` and `c_r` of a plumbed sphere, listed
-as the centers of its input ends, is the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`. -/
-private theorem setOf_forall_ne_plumbedCenters {r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
-    (hr : r ≠ inf) (L : ℝ) :
-    {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        (![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i} =
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-        Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
-  ext z
-  simp only [mem_ofPred_eq, Fin.forall_fin_succ, Matrix.cons_val_zero, Matrix.cons_val_succ]
-  rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    simp only [endCenter_zero, endCenter_one, IsEmpty.forall_iff, and_true] <;> tauto
-
 /-- **The energy identity on a plumbed sphere, in the coordinates of moving input ends.** Plumb
 the output end of a pair of pants with Hamiltonians `Ha` into the input end `q ≠ ∞` of one with
 Hamiltonians `Hb`, along a neck of length `L > 4` carrying the Hamiltonian `N`, for bounded
@@ -393,7 +379,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_update
             (fun z x ↦ plumbedPerturbation (update Ha inf N) (update Hb q N) q L
               (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   subst hc ha hH
-  rw [setOf_forall_ne_plumbedCenters hq hrq hr L] at hu hE hA ⊢
+  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L] at hu hE hA ⊢
   -- The plumbed datum with the neck Hamiltonian `N` on both sides of the neck.
   rw [hω.integral_floerEnergyDensity_plumbedPerturbation hq
     ((forall_update_iff Ha fun _ f => Periodic f 1).2 ⟨hN, hHa⟩)
@@ -469,7 +455,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation_upda
           (Complex.equivRealProdCLM.symm z) x Complex.I) u)
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
   subst hc
-  rw [setOf_forall_ne_plumbedCenters hq hrq hr L] at hu he hA ⊢
+  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L] at hu he hA ⊢
   exact hω.integrableOn_floerEnergyDensity_plumbedPerturbation hq
     ((forall_update_iff Ha fun _ f => Periodic f 1).2 ⟨hN, hHa⟩)
     ((forall_update_iff Hb fun _ f => Periodic f 1).2 ⟨hN, hHb⟩)

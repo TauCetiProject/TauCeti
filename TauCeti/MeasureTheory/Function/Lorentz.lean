@@ -8,8 +8,10 @@ module
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Lorentz gauges and Lorentz function classes
@@ -33,7 +35,9 @@ log-convexity give `‖f‖_{p, q₁} ≤ (q₀ / p) ^ (1 / q₀ - 1 / q₁) ‖
 Shifted subadditivity gives the quasi-triangle inequality with constant `2 ^ (1 / p)` for
 `1 ≤ q ≤ ∞` (`TauCeti.eLorentzNorm_add_le`), while cyclic shifts on `Fin 3` show non-subadditivity
 at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t ^ (-1 / p)` separates
-`L^p` from `L^{p, ∞}` (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`, `TauCeti.eLpNorm_rpow_neg_inv_Ioi`).
+`L^p` from `L^{p, ∞}` (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`, `TauCeti.eLpNorm_rpow_neg_inv_Ioi`),
+and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed fibre, whose gauge is
+`‖x‖` (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`, `TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`).
 
 ## Main declarations
 
@@ -47,8 +51,15 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   `TauCeti.measure_gt_le_eLorentzNorm_top_div_rpow`,
   `TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`: weak-`L^p` formulas and
   Chebyshev's bound, also at a real height with a real exponent.
+* `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`: conversely, a bound on
+  `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
+* `TauCeti.eLpNorm_le_mul_eLorentzNorm_top_of_bands`: conversely to `L^p ⊆ L^{p, ∞}`, for
+  `0 < p < ∞` an a.e. strongly measurable function whose norm is a.e. nearly constant on each of
+  `n` sets and a.e. vanishes off them has `‖f‖_p ≤ n ^ (1 / p) r ‖f‖_{p, ∞}`, where `r` bounds
+  the ratio of its values on each set.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
+* `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
   `MeasureTheory.MemLp.decreasingRearrangement_lt_top`,
   `MeasureTheory.MemLp.tendsto_decreasingRearrangement_atTop_nhds_zero`: size of the decreasing
@@ -59,6 +70,9 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   quasi-triangle inequalities and closure under addition.
 * `TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`, `TauCeti.eLpNorm_rpow_neg_inv_Ioi`,
   `TauCeti.exists_lt_eLorentzNorm_add_top`: concrete separation and non-subadditivity witnesses.
+* `TauCeti.eLorentzNorm_rpow_neg_inv_smul_Ioi`, `TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`,
+  `TauCeti.eLpNorm_rpow_neg_inv_smul_Ioi`, `TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`: the
+  vector-valued separation witness `t ↦ t ^ (-1 / p) • x`.
 
 ## References
 
@@ -353,6 +367,32 @@ theorem measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top {r : ℝ} (hr :
         rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hr.le, mul_comm]
     _ = ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by rw [hinv]
 
+/-- **Weak `L^r` from the distribution function.** For real `r > 0` and an a.e. strongly
+measurable `f`, if `t ^ r μ {‖f‖ > t} ≤ K` at every height `t > 0`, then `‖f‖_{r, ∞} ^ r ≤ K`.
+This is the converse of Chebyshev's inequality
+`TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`. -/
+theorem eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le {r : ℝ} (hr : 0 < r) {K : ℝ≥0∞}
+    (hf : AEStronglyMeasurable f μ)
+    (h : ∀ t : ℝ, 0 < t → ENNReal.ofReal t ^ r * μ {y | ENNReal.ofReal t < ‖f y‖ₑ} ≤ K) :
+    eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r ≤ K := by
+  rw [← ENNReal.le_rpow_inv_iff hr, eLorentzNorm_top_eq_iSup_mul_measure_rpow hf
+    (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, ENNReal.toReal_inv,
+    ENNReal.toReal_ofReal hr.le]
+  refine iSup_le fun c => ?_
+  induction c using ENNReal.cases_top_zero_ofReal with
+  | top =>
+    have hempty : {y | ∞ < ‖f y‖ₑ} = ∅ :=
+      eq_empty_of_forall_notMem fun y hy => not_top_lt (mem_ofPred.1 hy)
+    rw [hempty, measure_empty, ENNReal.zero_rpow_of_pos (inv_pos.2 hr), mul_zero]
+    exact zero_le
+  | zero =>
+    rw [zero_mul]
+    exact zero_le
+  | ofReal t ht =>
+    rw [ENNReal.le_rpow_inv_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
+      inv_mul_cancel₀ hr.ne', ENNReal.rpow_one]
+    exact h t ht
+
 /-! ### Scalar multiplication in `ℝ≥0∞`, indicators, and secondary-exponent embeddings -/
 
 /-- Multiplication by a constant in `ℝ≥0∞` commutes with the Lorentz gauge of an a.e. measurable
@@ -525,6 +565,13 @@ theorem MemLorentz.mono_exponent (hp0 : p ≠ 0) (hptop : p ≠ ∞) {q₀ q₁ 
     MemLorentz f p q₁ μ :=
   (eLorentzNorm_le_of_exponent_le hp0 hptop hq₀ hq).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+
+/-- **`Lᵖ` embeds into weak `Lᵖ`.** For `0 < p < ∞` (`p ≠ 0`, `p ≠ ∞`), a function in `Lᵖ(μ)`
+lies in `L^{p, ∞}(μ)`. -/
+theorem _root_.MeasureTheory.MemLp.memLorentz_top {ε' : Type*} [TopologicalSpace ε']
+    [ContinuousENorm ε'] {f : α → ε'} (hf : MemLp f p μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    MemLorentz f p ∞ μ :=
+  (memLorentz_self.2 hf).mono_exponent hp0 hptop hp0 le_top
 
 end Defs
 
@@ -902,6 +949,73 @@ end SeminormedAddCommGroup
 
 end Algebraic
 
+/-! ### Reverse weak-type inequalities -/
+
+section Bands
+
+variable {α ε : Type*} {mα : MeasurableSpace α} [TopologicalSpace ε] [ENorm ε] {μ : Measure α}
+  {f : α → ε} {p : ℝ≥0∞}
+
+/-- **Reverse weak-type inequality on bands.** Let `0 < p < ∞` and let `f` be almost everywhere
+strongly measurable. Suppose that almost everywhere `‖f‖ₑ` vanishes outside the union of finitely
+many sets `s i`, which need not be measurable, and takes values in `[a i, r * a i]` on each `s i`.
+Then `‖f‖_p ≤ n ^ (1 / p) * r * ‖f‖_{p, ∞}`, where `n` is the number of sets. -/
+theorem eLpNorm_le_mul_eLorentzNorm_top_of_bands {ι : Type*} [Fintype ι] {s : ι → Set α}
+    {a : ι → ℝ≥0∞} {r : ℝ≥0∞} (hf : AEStronglyMeasurable f μ)
+    (hlow : ∀ i, ∀ᵐ x ∂μ, x ∈ s i → a i ≤ ‖f x‖ₑ)
+    (hup : ∀ i, ∀ᵐ x ∂μ, x ∈ s i → ‖f x‖ₑ ≤ r * a i)
+    (hzero : ∀ᵐ x ∂μ, x ∉ ⋃ i, s i → ‖f x‖ₑ = 0) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    eLpNorm f p μ ≤ (Fintype.card ι : ℝ≥0∞) ^ (p⁻¹).toReal * r * eLorentzNorm f p ∞ μ := by
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
+  -- On each band `‖f‖ₑ` exceeds every `c < a i`, so `a i μ (s i) ^ (1 / p) ≤ ‖f‖_{p, ∞}`.
+  have hband (i : ι) : a i ^ p.toReal * μ (s i) ≤ eLorentzNorm f p ∞ μ ^ p.toReal := by
+    have hW : a i * μ (s i) ^ (p⁻¹).toReal ≤ eLorentzNorm f p ∞ μ :=
+      ENNReal.mul_le_of_forall_lt fun c hc b hb ↦ by
+        have hmono : μ (s i) ≤ μ {y | c < ‖f y‖ₑ} := measure_mono_ae <| by
+          filter_upwards [hlow i] with x hx hxs using hc.trans_le (hx hxs)
+        calc c * b ≤ c * μ {y | c < ‖f y‖ₑ} ^ (p⁻¹).toReal := by
+              gcongr
+              exact hb.le.trans (ENNReal.rpow_le_rpow hmono ENNReal.toReal_nonneg)
+          _ ≤ eLorentzNorm f p ∞ μ := by
+              rw [eLorentzNorm_top_eq_iSup_mul_measure_rpow hf hp0 hptop]
+              exact le_iSup (fun c ↦ c * μ {y | c < ‖f y‖ₑ} ^ (p⁻¹).toReal) c
+    calc a i ^ p.toReal * μ (s i) = (a i * μ (s i) ^ (p⁻¹).toReal) ^ p.toReal := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.toReal_inv,
+            ENNReal.rpow_inv_rpow hq.ne']
+      _ ≤ _ := ENNReal.rpow_le_rpow hW hq.le
+  -- Cover almost all points by the bands and by the zero set of `f`, which has weight `0`.
+  have hint : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ ≤
+      Fintype.card ι * (r ^ p.toReal * eLorentzNorm f p ∞ μ ^ p.toReal) := by
+    rw [← setLIntegral_univ]
+    refine (setLIntegral_le_tsum_of_ae_exists_mul_measure_le
+      (S := fun o : Option ι ↦ o.elim {x | ‖f x‖ₑ = 0} s)
+      (w := fun o ↦ o.elim 0 fun i ↦ (r * a i) ^ p.toReal * μ (s i)) ?_).trans ?_
+    · filter_upwards [hzero, ae_all_iff.2 hup] with x hx0 hxup _
+      by_cases hx : x ∈ ⋃ i, s i
+      · obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+        refine ⟨some i, hi, ?_⟩
+        dsimp only [Option.elim]
+        gcongr
+        exact hxup i hi
+      · exact ⟨none, hx0 hx, by simp [hx0 hx, ENNReal.zero_rpow_of_pos hq]⟩
+    · rw [tsum_fintype, Fintype.sum_option]
+      calc 0 + ∑ i, (r * a i) ^ p.toReal * μ (s i) ≤
+            ∑ _i : ι, r ^ p.toReal * eLorentzNorm f p ∞ μ ^ p.toReal := by
+            rw [zero_add]
+            refine Finset.sum_le_sum fun i _ ↦ ?_
+            rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, mul_assoc]
+            exact mul_le_mul_right (hband i) _
+        _ = _ := by simp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf, one_div, ENNReal.toReal_inv]
+  calc (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ ≤
+        (Fintype.card ι * (r ^ p.toReal * eLorentzNorm f p ∞ μ ^ p.toReal)) ^ p.toReal⁻¹ :=
+        ENNReal.rpow_le_rpow hint (inv_nonneg.2 hq.le)
+    _ = _ := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hq.le),
+          ENNReal.rpow_rpow_inv hq.ne', mul_assoc]
+
+end Bands
+
 /-! ### Concrete checks: `L^p` vs. `L^{p, ∞}` and non-subadditivity of `‖·‖_{2, ∞}` -/
 
 section Checks
@@ -949,6 +1063,56 @@ theorem eLpNorm_rpow_neg_inv_Ioi {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : p ≠
       ENNReal.toReal_inv, neg_mul, inv_mul_cancel₀ hp.ne']
   rw [setLIntegral_congr_fun measurableSet_Ioi hcongr, lintegral_ofReal_rpow_Ioi,
     ENNReal.top_rpow_of_pos (one_div_pos.2 hp)]
+
+section WeakPower
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞}
+
+/-- The power `t ↦ t ^ (-1 / p)` is a.e. strongly measurable on `(0, ∞)`. -/
+private theorem aestronglyMeasurable_rpow_neg_inv_Ioi :
+    AEStronglyMeasurable (fun t : ℝ ↦ t ^ (-(p⁻¹).toReal)) (volume.restrict (Ioi 0)) :=
+  (measurable_id.pow_const _).aestronglyMeasurable
+
+/-- `‖t ^ a • x‖ₑ = ‖‖x‖ • t ^ a‖ₑ`, which turns the vector-valued power into a scalar multiple of
+the scalar one. -/
+private theorem eNorm_rpow_smul_eq (a t : ℝ) (x : E) : ‖t ^ a • x‖ₑ = ‖‖x‖ • t ^ a‖ₑ := by
+  simp [eNorm_smul, mul_comm]
+
+/-- On `(0, ∞)`, the vector-valued power `t ↦ t ^ (-1 / p) • x` (`0 < p < ∞`) has weak-`L^p`
+gauge `‖x‖`. -/
+theorem eLorentzNorm_rpow_neg_inv_smul_Ioi (hp0 : p ≠ 0) (hptop : p ≠ ∞) (x : E) :
+    eLorentzNorm (fun t : ℝ ↦ t ^ (-(p⁻¹).toReal) • x) p ∞ (volume.restrict (Ioi 0)) = ‖x‖ₑ := by
+  have hf := aestronglyMeasurable_rpow_neg_inv_Ioi (p := p)
+  rw [eLorentzNorm_congr_eNorm_ae (hf.smul_const x) (hf.const_smul ‖x‖)
+      (.of_forall fun t ↦ eNorm_rpow_smul_eq _ t x),
+    eLorentzNorm_const_smul, eLorentzNorm_rpow_neg_inv_Ioi hp0 hptop, mul_one, eNorm_norm]
+
+/-- On `(0, ∞)`, the vector-valued power `t ↦ t ^ (-1 / p) • x` (`0 < p < ∞`) lies in weak
+`L^p`. -/
+theorem memLorentz_rpow_neg_inv_smul_Ioi (hp0 : p ≠ 0) (hptop : p ≠ ∞) (x : E) :
+    MemLorentz (fun t : ℝ ↦ t ^ (-(p⁻¹).toReal) • x) p ∞ (volume.restrict (Ioi 0)) := by
+  rw [memLorentz_iff, eLorentzNorm_rpow_neg_inv_smul_Ioi hp0 hptop]
+  exact eNorm_lt_top
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On `(0, ∞)`, the vector-valued power `t ↦ t ^ (-1 / p) • x` (`0 < p < ∞`, `x ≠ 0`) has
+infinite `L^p` norm. -/
+theorem eLpNorm_rpow_neg_inv_smul_Ioi (hp0 : p ≠ 0) (hptop : p ≠ ∞) {x : F} (hx : x ≠ 0) :
+    eLpNorm (fun t : ℝ ↦ t ^ (-(p⁻¹).toReal) • x) p (volume.restrict (Ioi 0)) = ∞ := by
+  have hf := aestronglyMeasurable_rpow_neg_inv_Ioi (p := p)
+  rw [eLpNorm_congr_eNorm_ae (hf.smul_const x) (hf.const_smul ‖x‖)
+      (.of_forall fun t ↦ eNorm_rpow_smul_eq _ t x),
+    eLpNorm_const_smul, eLpNorm_rpow_neg_inv_Ioi hp0 hptop, eNorm_norm,
+    ENNReal.mul_top (eNorm_ne_zero.2 hx)]
+
+/-- On `(0, ∞)`, the vector-valued power `t ↦ t ^ (-1 / p) • x` (`0 < p < ∞`, `x ≠ 0`) does not
+lie in `L^p`. -/
+theorem not_memLp_rpow_neg_inv_smul_Ioi (hp0 : p ≠ 0) (hptop : p ≠ ∞) {x : F} (hx : x ≠ 0) :
+    ¬MemLp (fun t : ℝ ↦ t ^ (-(p⁻¹).toReal) • x) p (volume.restrict (Ioi 0)) := fun h ↦
+  h.eLpNorm_ne_top (eLpNorm_rpow_neg_inv_smul_Ioi hp0 hptop hx)
+
+end WeakPower
 
 private theorem eLorentzNorm_fin_three_le (f : Fin 3 → ℝ) (σ : Equiv.Perm (Fin 3))
     (hσ₀ : |f (σ 0)| ≤ 4) (hσ₁ : |f (σ 1)| ≤ 3) (hσ₂ : |f (σ 2)| ≤ 2) :

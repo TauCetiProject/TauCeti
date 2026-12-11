@@ -18,7 +18,9 @@ import TauCeti.RepresentationTheory.Irreducible
 
 `Representation.IsAbsolutelyIrreducible` expresses absolute irreducibility by Burnside's
 span criterion, avoiding extension of scalars. In finite dimension, the criterion is equivalent
-to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
+to irreducibility after extending scalars to an algebraic closure; for matrix representations this
+is `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`, in
+`TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL`.
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
 on a one-dimensional space is absolutely irreducible. An absolutely irreducible representation is
 finite-dimensional, its monoid algebra maps onto its endomorphisms
@@ -107,6 +109,24 @@ theorem IsIrreducible.isAbsolutelyIrreducible [IsAlgClosed k] [FiniteDimensional
     {ρ : Representation k G V} (h : ρ.IsIrreducible) : ρ.IsAbsolutelyIrreducible :=
   have : Nontrivial V := h.nontrivial
   ⟨Module.finrank_pos, span_range_eq_top_of_isIrreducible h⟩
+
+/-- The image of an absolutely irreducible representation under an equivalence is absolutely
+irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
+private theorem IsAbsolutelyIrreducible.of_equiv {W : Type*} [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ)
+    (h : ρ.IsAbsolutelyIrreducible) : σ.IsAbsolutelyIrreducible := by
+  refine ⟨e.toLinearEquiv.finrank_eq ▸ h.finrank_pos, ?_⟩
+  let c := e.toLinearEquiv.conj.toLinearMap
+  have : Set.range σ = c '' Set.range ρ := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range (funext fun g ↦ (e.conj_apply_self g).symm)
+  rw [this, Submodule.span_image, h.span_range_eq_top, Submodule.map_top, LinearEquiv.range]
+
+/-- **Absolute irreducibility is invariant under equivalence of representations.** -/
+theorem Equiv.isAbsolutelyIrreducible_iff {W : Type*} [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) :
+    ρ.IsAbsolutelyIrreducible ↔ σ.IsAbsolutelyIrreducible :=
+  ⟨.of_equiv e, .of_equiv e.symm⟩
 
 end Field
 

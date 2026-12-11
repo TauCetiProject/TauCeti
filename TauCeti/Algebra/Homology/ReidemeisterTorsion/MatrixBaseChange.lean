@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.MatrixBaseChange
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -31,7 +32,13 @@ with the exponents of the basis-change formulas over a field
 `HomologicalComplex.parityTorsion_matrixBaseChange_eq_mul_det`). The coordinate base changes of
 `(C, c)` and `(C, c')` are different complexes, but the first, in the basis given by the columns
 of the image under `φ` of the matrix of `c' i` in `c i`, has the differential matrices of the
-second.
+second. In particular their differentials have images of the same dimensions
+(`HomologicalComplex.finrank_range_matrixBaseChange_d_eq`).
+
+For a periodic complex `C`, shifting and taking the coordinate base change commute, in the sense
+that the coordinate base change of `C⟦k⟧` in the bases `c (i + k)` and the shift of the coordinate
+base change of `C` have the same differential matrices
+(`HomologicalComplex.toMatrix_matrixBaseChange_shift_d`).
 
 ## Main results
 
@@ -42,6 +49,10 @@ second.
 * `HomologicalComplex.reidemeisterTorsion_matrixBaseChange_eq_mul_finprod_det`,
   `HomologicalComplex.parityTorsion_matrixBaseChange_eq_mul_det`: the change of the torsion of the
   coordinate base change under a change of the bases of `C`.
+* `HomologicalComplex.finrank_range_matrixBaseChange_d_eq`: the ranks of the differentials of the
+  coordinate base change do not depend on the bases of `C`.
+* `HomologicalComplex.toMatrix_matrixBaseChange_shift_d`: the coordinate base change of a shifted
+  periodic complex has the matrices of differentials of the shift of the coordinate base change.
 -/
 
 public section
@@ -118,6 +129,16 @@ private theorem det_basisChangeBasis (i : ι) :
     simp
   rw [basisChangeBasis, Basis.det_map_eq_det_toMatrix, hE, det_toMatrix_matrixBaseChangeMap_id]
 
+/-- The differentials of the coordinate base changes of `(C, c)` and of `(C, c')` along `φ` have
+images of the same dimension: in suitable bases they have the same matrices. -/
+theorem finrank_range_matrixBaseChange_d_eq (i j : ι) :
+    Module.finrank K (LinearMap.range ((C.matrixBaseChange c' φ).d i j).hom) =
+      Module.finrank K (LinearMap.range ((C.matrixBaseChange c φ).d i j).hom) :=
+  (finrank_range_d_eq_of_toMatrix_eq (RingHom.id K) (c := C.matrixBaseChangeBasis c' φ)
+    (e := basisChangeBasis φ c c') (by
+      rw [toMatrix_basisChangeBasis_d, toMatrix_matrixBaseChange_d, RingHom.coe_id,
+        Matrix.map_id])).symm
+
 /-- The basis-change formula for the torsion of a coordinate base change: replacing the bases
 `c i` of a based two-periodic complex `C` over a commutative ring `A` by `c' i` multiplies the
 torsion of its coordinate base change along `φ : A →+* K` by
@@ -150,5 +171,25 @@ theorem reidemeisterTorsion_matrixBaseChange_eq_mul_finprod_det
   simp_rw [det_basisChangeBasis]
 
 end BasisChange
+
+section Shift
+
+open CategoryTheory
+
+/-- The coordinate base change of the shift `C⟦k⟧` of a periodic complex, in the bases `c (i + k)`
+of its terms, and the shift of the coordinate base change of `C` have the same matrices of
+differentials: those of `C` multiplied by `(-1) ^ k`, with `φ` applied to every entry. -/
+theorem toMatrix_matrixBaseChange_shift_d {B : Type*} [CommRing B] (φ : A →+* B) {p : ℕ}
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod p))} {n : ZMod p → ℕ}
+    (c : ∀ i, Basis (Fin (n i)) A (C.X i)) (k : ℤ) (i j : ZMod p) :
+    LinearMap.toMatrix ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ i)
+        ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ j)
+        (((C⟦k⟧).matrixBaseChange (fun i ↦ c (i + k)) φ).d i j).hom =
+      LinearMap.toMatrix (C.matrixBaseChangeBasis c φ (i + k)) (C.matrixBaseChangeBasis c φ (j + k))
+        (((C.matrixBaseChange c φ)⟦k⟧).d i j).hom := by
+  rw [toMatrix_matrixBaseChange_d, toMatrix_shift_d, toMatrix_shift_d,
+    toMatrix_matrixBaseChange_d, Matrix.map_smul _ _ fun a ↦ map_zsmul φ _ a]
+
+end Shift
 
 end HomologicalComplex

@@ -50,11 +50,17 @@ built from finitely many eigenvectors.
   `HilbertBasis.projection_eq_starProjection`: in a complete space it is the star projection
   onto the closure of the span of `b '' s`, and onto the span itself for finite `s`
   (`HilbertBasis.projection_eq_starProjection_of_finite`).
-* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`: the norm of the
-  projection of a vector, and the bound `‖b.projection s‖ ≤ 1`.
+* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`,
+  `HilbertBasis.norm_projection`: the norm of the projection of a vector, the bound
+  `‖b.projection s‖ ≤ 1`, and equality for nonempty `s`.
 * `HilbertBasis.hasFiniteRange_projection`: the projection has finite rank for finite `s`.
 * `HilbertBasis.mul_norm_projection_sq_le`, `HilbertBasis.mul_norm_apply_projection_sq_le`: the
   weighted bounds above.
+* `HilbertBasis.mul_norm_apply_sub_apply_projection_le`,
+  `HilbertBasis.norm_comp_sub_comp_projection_comp_le`,
+  `HilbertBasis.tendsto_norm_comp_sub_comp_projection_comp`: for a bounded map `J : G → E` with
+  `‖v‖² = ∑ w i ‖⟪b i, J v⟫‖²`, the bound `‖T ∘ J - T ∘ b.projection {i | w i ≤ R²} ∘ J‖ ≤ ‖T‖ / R`
+  and the resulting norm convergence as `R → ∞`.
 
 ## References
 
@@ -208,6 +214,14 @@ theorem norm_projection_le : ‖b.projection s‖ ≤ 1 :=
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_projection_sq s x) (b.hasSum_norm_inner_sq x)
     by_cases hi : i ∈ s <;> simp [hi]
 
+/-- The coordinate projection onto a nonempty set of indices has norm exactly one: it is a
+contraction, and it fixes the basis vectors `b i` with `i ∈ s`. -/
+theorem norm_projection {s : Set ι} (hs : s.Nonempty) : ‖b.projection s‖ = 1 := by
+  obtain ⟨i, hi⟩ := hs
+  refine le_antisymm (b.norm_projection_le s) ?_
+  have h := (b.projection s).le_opNorm (b i)
+  rwa [projection_apply_self, Set.indicator_of_mem hi, b.orthonormal.1, mul_one] at h
+
 /-- The coordinate projection onto a finite set of indices has finite rank. -/
 theorem hasFiniteRange_projection (hs : s.Finite) :
     (b.projection s : E →ₗ[𝕜] E).HasFiniteRange :=
@@ -288,5 +302,54 @@ theorem mul_norm_apply_projection_sq_le {F : Type*} [SeminormedAddCommGroup F]
         exact pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm _) 2
     _ = ‖T‖ ^ 2 * (c * ‖b.projection s x‖ ^ 2) := by ring
     _ ≤ ‖T‖ ^ 2 * q := by gcongr; exact b.mul_norm_projection_sq_le s hc hw hq
+
+section FormNorm
+
+variable {G F : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {J : G →L[𝕜] E} {w : ι → ℝ}
+
+/-- **Truncation estimate in a form norm.** Let `J : G → E` be a bounded operator and `w` a family
+of nonnegative weights with `‖v‖² = ∑ w i ‖⟪b i, J v⟫‖²` for every `v`, so that `G` carries the form
+norm of the operator with eigenvalues `w i` in the eigenbasis `b`. For every bounded operator `T`,
+every `R ≥ 0` and every `v`, `R ‖T (J v) - T (Π_R (J v))‖ ≤ ‖T‖ ‖v‖`, where
+`Π_R = b.projection {i | w i ≤ R²}`. -/
+theorem mul_norm_apply_sub_apply_projection_le (hw : ∀ i, 0 ≤ w i)
+    (hJ : ∀ v, HasSum (fun i ↦ w i * ‖⟪b i, J v⟫_𝕜‖ ^ 2) (‖v‖ ^ 2)) (T : E →L[𝕜] F) {R : ℝ}
+    (hR : 0 ≤ R) (v : G) :
+    R * ‖T (J v) - T (b.projection {i | w i ≤ R ^ 2} (J v))‖ ≤ ‖T‖ * ‖v‖ := by
+  have hsub : T (J v) - T (b.projection {i | w i ≤ R ^ 2} (J v)) =
+      T (b.projection {i | w i ≤ R ^ 2}ᶜ (J v)) := by
+    simp [b.projection_compl]
+  -- The coordinates of `J v - Π_R (J v)` live where `R² < w i`.
+  have h := b.mul_norm_apply_projection_sq_le {i | w i ≤ R ^ 2}ᶜ T (sq_nonneg R)
+    (fun i hi ↦ le_of_lt (not_le.1 hi)) (fun i _ ↦ hw i) (hJ v)
+  rw [hsub, ← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow, mul_pow]
+  exact h
+
+/-- **Truncation estimate in the operator norm from a form domain.** Under the hypotheses of
+`HilbertBasis.mul_norm_apply_sub_apply_projection_le`, for every bounded operator `T` and `R > 0`,
+the operator `T ∘ Π_R ∘ J` approximates `T ∘ J`: `‖T ∘ J - T ∘ Π_R ∘ J‖ ≤ ‖T‖ / R`, where
+`Π_R = b.projection {i | w i ≤ R²}`. -/
+theorem norm_comp_sub_comp_projection_comp_le (hw : ∀ i, 0 ≤ w i)
+    (hJ : ∀ v, HasSum (fun i ↦ w i * ‖⟪b i, J v⟫_𝕜‖ ^ 2) (‖v‖ ^ 2)) (T : E →L[𝕜] F) {R : ℝ}
+    (hR : 0 < R) : ‖T ∘L J - T ∘L b.projection {i | w i ≤ R ^ 2} ∘L J‖ ≤ ‖T‖ / R := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm _ R]
+  simp only [sub_apply, ContinuousLinearMap.comp_apply]
+  exact b.mul_norm_apply_sub_apply_projection_le hw hJ T hR.le v
+
+/-- **Norm convergence of truncations from a form domain.** Under the hypotheses of
+`HilbertBasis.mul_norm_apply_sub_apply_projection_le`, for every bounded operator `T` the operators
+`T ∘ b.projection {i | w i ≤ R²} ∘ J` converge to `T ∘ J` in the operator norm as `R → ∞`. -/
+theorem tendsto_norm_comp_sub_comp_projection_comp (hw : ∀ i, 0 ≤ w i)
+    (hJ : ∀ v, HasSum (fun i ↦ w i * ‖⟪b i, J v⟫_𝕜‖ ^ 2) (‖v‖ ^ 2)) (T : E →L[𝕜] F) :
+    Filter.Tendsto (fun R : ℝ ↦ ‖T ∘L J - T ∘L b.projection {i | w i ≤ R ^ 2} ∘L J‖)
+      Filter.atTop (𝓝 0) :=
+  squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _)
+    ((Filter.eventually_gt_atTop 0).mono fun _ hR ↦
+      b.norm_comp_sub_comp_projection_comp_le hw hJ T hR)
+    (tendsto_const_nhds.div_atTop Filter.tendsto_id)
+
+end FormNorm
 
 end HilbertBasis

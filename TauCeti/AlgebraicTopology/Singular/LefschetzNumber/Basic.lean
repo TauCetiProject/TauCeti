@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 public import TauCeti.Topology.Homotopy.Contractible
+public import TauCeti.Topology.Homotopy.Homotopic.Iterate
+import TauCeti.Topology.Homotopy.Homotopic.Translation
 
 /-!
 # The Lefschetz number and the Lefschetz zeta function of a continuous map
@@ -34,7 +36,11 @@ Lefschetz number, without any finiteness hypothesis
 (`ContinuousMap.lefschetzNumber_homeomorph_conj`). The identity map has Lefschetz number the
 Euler characteristic (`ContinuousMap.lefschetzNumber_id`), and every self-map of a contractible
 space has Lefschetz number one (`ContinuousMap.lefschetzNumber_of_contractibleSpace`), so its
-Lefschetz zeta function below is `(1 - t)⁻¹`.
+Lefschetz zeta function below is `(1 - t)⁻¹`. In a topological additive monoid, a translation by an
+element joined to `0` is homotopic to the identity, so following a map by it does not change the
+Lefschetz number (`ContinuousMap.lefschetzNumber_addRight_comp`), and on a space of finite CW type
+the translation itself has Lefschetz number the Euler characteristic
+(`ContinuousMap.lefschetzNumber_addRight`).
 
 The iterates of `f` act on homology by the powers of `f_*`
 (`ContinuousMap.singularHomologyMap_iterate`), so their Lefschetz numbers are the alternating sums
@@ -43,8 +49,10 @@ of the traces of these powers. Over a field of characteristic zero the **Lefsche
 `ζ_f = exp (∑ₙ L(fⁿ) tⁿ / n)`
 
 (`ContinuousMap.lefschetzZeta`) is a formal power series defined for every continuous map, whether
-or not its fixed points are isolated. For a space of finite CW type it is the alternating product
-of the reversed characteristic polynomials `det (1 - t f_*)` of the actions of `f` on homology:
+or not its fixed points are isolated. Homotopic maps have homotopic iterates, so it is a homotopy
+invariant as well (`ContinuousMap.lefschetzZeta_eq_of_homotopic`). For a space of finite CW type
+it is the alternating product of the reversed characteristic polynomials `det (1 - t f_*)` of the
+actions of `f` on homology:
 
 `ζ_f = ∏ₙ det (1 - t f_* | Hₙ(X; k)) ^ (-1) ^ (n + 1)`
 
@@ -72,6 +80,12 @@ dynamical zeta function of `f`; that theorem is not proved here.
   characteristic.
 * `ContinuousMap.lefschetzNumber_of_contractibleSpace`: a self-map of a contractible space has
   Lefschetz number one.
+* `ContinuousMap.lefschetzNumber_addRight_comp`, `ContinuousMap.lefschetzNumber_addRight`:
+  translations by elements joined to `0` do not change Lefschetz numbers, and have the Euler
+  characteristic as Lefschetz number.
+* `ContinuousMap.lefschetzNumber_iterate_eq_of_homotopic`,
+  `ContinuousMap.lefschetzZeta_eq_of_homotopic`: homotopy invariance of the Lefschetz numbers of
+  the iterates and of the Lefschetz zeta function.
 * `ContinuousMap.lefschetzZeta_eq_prod_odd_mul_inv`: the Lefschetz zeta function is the
   alternating product of the polynomials `det (1 - t f_* | Hₙ(X; k))`.
 * `ContinuousMap.lefschetzZeta_of_contractibleSpace`: on a contractible space it is `(1 - t)⁻¹`.
@@ -185,6 +199,29 @@ theorem lefschetzNumber_of_contractibleSpace [ContractibleSpace X] (f : C(X, X))
   rw [lefschetzNumber_eq_of_homotopic (homotopic_of_contractibleSpace f (ContinuousMap.id X)),
     lefschetzNumber_id, eulerChar_of_contractibleSpace, Int.cast_one]
 
+section Translation
+
+variable {G : Type u} [TopologicalSpace G] [AddZeroClass G] [ContinuousAdd G] {c : G}
+
+/-- **Translations joined to zero do not change the Lefschetz number.** In a topological additive
+monoid `G`, following a self-map `f` by the translation `x ↦ x + c` by an element `c` joined to `0`
+gives a map homotopic to `f`, hence with the same Lefschetz number. -/
+theorem lefschetzNumber_addRight_comp (hc : Joined 0 c) (f : C(G, G)) :
+    ((ContinuousMap.addRight c).comp f).lefschetzNumber k = f.lefschetzNumber k := by
+  have h := hc.homotopic_id_addRight.symm.comp (Homotopic.refl f)
+  rw [ContinuousMap.id_comp] at h
+  exact lefschetzNumber_eq_of_homotopic h
+
+/-- **The Lefschetz number of a translation.** In a topological additive monoid of finite CW type,
+the translation `x ↦ x + c` by an element `c` joined to `0` is homotopic to the identity, so its
+Lefschetz number is the Euler characteristic. -/
+theorem lefschetzNumber_addRight [FiniteCWType G] (hc : Joined 0 c) :
+    (ContinuousMap.addRight c).lefschetzNumber k = eulerChar G := by
+  rw [← ContinuousMap.comp_id (ContinuousMap.addRight c), lefschetzNumber_addRight_comp hc,
+    lefschetzNumber_id]
+
+end Translation
+
 /-! ### Iterates and the Lefschetz zeta function -/
 
 variable (k) in
@@ -209,6 +246,19 @@ private theorem lefschetzZeta_eq_subst [Algebra ℚ k] {s : Finset ℕ}
     f.lefschetzZeta k = (PowerSeries.exp k).subst (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ •
       ∑ i ∈ s, (-1) ^ i * LinearMap.trace k _ (singularHomologyMap k i f ^ n)) := by
   simp_rw [lefschetzZeta_def, lefschetzNumber_eq_sum hs, singularHomologyMap_iterate]
+
+/-- Homotopic self-maps have iterates with the same Lefschetz numbers, since the iterates of
+homotopic maps are homotopic (`ContinuousMap.Homotopic.iterate`). -/
+theorem lefschetzNumber_iterate_eq_of_homotopic {f g : C(X, X)} (H : f.Homotopic g) (n : ℕ) :
+    (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k =
+      (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k :=
+  lefschetzNumber_eq_of_homotopic (H.iterate n)
+
+/-- **Homotopy invariance of the Lefschetz zeta function.** Homotopic self-maps have the same
+Lefschetz zeta function: their iterates have the same Lefschetz numbers. -/
+theorem lefschetzZeta_eq_of_homotopic [Algebra ℚ k] {f g : C(X, X)} (H : f.Homotopic g) :
+    f.lefschetzZeta k = g.lefschetzZeta k := by
+  simp_rw [lefschetzZeta_def, lefschetzNumber_iterate_eq_of_homotopic H]
 
 /-- **The Lefschetz zeta function as a product**, stated without inverses. Let `X` have
 finite-dimensional singular homology over a field `k` of characteristic zero, vanishing outside a

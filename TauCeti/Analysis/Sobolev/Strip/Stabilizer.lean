@@ -31,9 +31,9 @@ every finite `p`.
 * **Stabilizers.** For `p ≠ ∞`, a Fredholm operator `D` from a Banach space into `Lᵖ` has a
   finite-dimensional stabilizer `S`, a topological complement of its range, whose sections all
   vanish for `|s|` beyond some `T`, and the stabilized operator has a bounded linear right inverse
-  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`). The parts `|s| > n` of
-  the strip decrease to the empty set, so this is an instance of the general
-  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`.
+  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`). This is the general
+  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable` for the
+  function `|s|`.
 * **Gluing Fredholm pieces.** For two first-order operators `D₁`, `D₂` over the strip with
   matching ends, Fredholm on `jetClosure p S`, such stabilizers `S₁` and `S₂` stabilize every glued
   operator `D_R` with a long neck, with right inverses of `D_R ⊕ j_R` bounded independently of `R`
@@ -103,16 +103,9 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero {D : E →L[ℝ] Lp W p s
     ∃ S : Submodule ℝ (Lp W p stripMeasure), S.IsTopCompl D.range ∧ FiniteDimensional ℝ S ∧
       (∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) ∧
       ∃ Q : Lp W p stripMeasure →L[ℝ] E × S,
-        (D.coprod S.subtypeL).comp Q = ContinuousLinearMap.id ℝ _ := by
-  -- The parts `|s| > n` of the strip decrease to the empty set.
-  obtain ⟨S, hS, hfin, ⟨n, hn⟩, Q, hQ⟩ := hD.exists_isTopCompl_forall_ae_eq_zero_of_antitone
-    (s := fun n : ℕ ↦ {z : ℝ × ℝ | (n : ℝ) < |z.1|})
-    (fun _ ↦ measurableSet_lt measurable_const (continuous_abs.comp continuous_fst).measurable)
-    (fun _ _ hmn ↦ ofPred_subset_ofPred.2 fun _ ↦ (Nat.cast_le.2 hmn).trans_lt)
-    (eq_empty_of_forall_notMem fun z hz ↦
-      have ⟨n, hn⟩ := exists_nat_gt |z.1|
-      (mem_iInter.1 hz n).not_gt hn) hp
-  exact ⟨S, hS, hfin, ⟨n, hn⟩, Q, hQ⟩
+        (D.coprod S.subtypeL).comp Q = ContinuousLinearMap.id ℝ _ :=
+  hD.exists_isTopCompl_forall_ae_eq_zero_of_measurable
+    (continuous_abs.comp continuous_fst).measurable hp
 
 end ContinuousLinearMap
 

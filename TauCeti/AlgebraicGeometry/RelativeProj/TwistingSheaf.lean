@@ -73,7 +73,7 @@ trivialize its twisting sheaves.
 
 public section
 
-open CategoryTheory DirectSum
+open CategoryTheory Limits DirectSum
 
 namespace CategoryTheory.CommMon
 
@@ -126,6 +126,27 @@ noncomputable def relativeProjTwistingSheafGlueData (n : ℤ) :
     ((congrArg A.restrictGradedSectionsGradedHom ((toOpensFunctor X).map_comp i j)).trans
       (A.restrictGradedSectionsGradedHom_comp _ _)) n
 
+/-- On sections over an open `W` of the colimit, the transition map of the twisting sheaves of the
+charts of a relative `Proj` is the pullback of sections along restriction of graded sections. -/
+theorem relativeProjTwistingSheafGlueData_transition_app
+    {U V : X.AffineZariskiSite} (i : U ⟶ V)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) (n : ℤ)
+    (x : Γ(Proj.twistingSheaf (A.gradedSectionsGrading V.toOpens) n,
+      colimit.ι A.relativeProjGluingData.functor V ⁻¹ᵁ W)) :
+    (((A.relativeProjTwistingSheafGlueData n).transition i).app W x :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
+      Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+        (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
+  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
+  -- these section types and the exposed chart object of the gluing datum.
+  erw [ModulesGlueData.transition_app_apply]
+  simp only [relativeProjTwistingSheafGlueData_map]
+  erw [Proj.twistingSheafMap_app]
+  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
+    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+    (fun _ h ↦ h) _ x
+
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts
 `Proj (⨁ n, Γ(Aₙ, U))` over the affine opens `U` of `X`. -/
@@ -139,6 +160,23 @@ twisting sheaves of the charts. -/
 theorem relativeProjTwistingSheaf_def (n : ℤ) :
     A.relativeProjTwistingSheaf n = (A.relativeProjTwistingSheafGlueData n).glued :=
   (rfl)
+
+variable {A} in
+/-- Transporting a section of a twisting sheaf of a relative `Proj` along an equality `k = k'` of
+degrees does not change its values in the charts. -/
+@[simp]
+theorem π_app_eqToHom_relativeProjTwistingSheaf_apply {W : A.relativeProj.Opens} {k k' : ℤ}
+    (h : k = k') (U : X.AffineZariskiSite) (s : Γ(A.relativeProjTwistingSheaf k, W))
+    (x : colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) :
+    ((((A.relativeProjTwistingSheafGlueData k').π U).app W
+        (Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf h)) W s) :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k',
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x =
+      ((((A.relativeProjTwistingSheafGlueData k).π U).app W s :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x := by
+  subst h
+  rfl
 
 /-- The maps of twisting sheaves along the transition maps of the charts of the relative `Proj`
 are bijective on sections over opens inside the images of the transition maps. -/

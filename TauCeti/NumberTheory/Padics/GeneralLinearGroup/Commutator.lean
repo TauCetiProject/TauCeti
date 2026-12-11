@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 -- Non-public: the elements of `GL₂(𝔽₂)` whose cube is `1`, in one proof only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FieldCardTwo
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The commutator subgroup of `GL₂(ℤ_ℓ)`

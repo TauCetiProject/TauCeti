@@ -17,9 +17,19 @@ as the leading terms. This is equivalent to weighted homogeneity of its paramete
 with variable weights twice the symmetrizer. These are the degrees in the quadratic relations
 of the graded quiver Hecke algebra.
 
+When each pair of distinct colours has a Cartan entry at least `-1`, as in finite type or for a
+simply laced datum, a homogeneous family has no lower coefficients at all.
+
 Deleting coefficients of the wrong weight gives a homogeneous parameter family. Its parameter
 polynomial is exactly the component of the original polynomial at the prescribed leading weight;
 this construction commutes with coefficient change.
+
+## Main results
+
+* `TauCeti.KLR.Parameters.IsHomogeneous.eq_ofUnits`: when each pair of colours has a Cartan entry
+  at least `-1`, homogeneous families have no lower coefficients.
+* `TauCeti.KLR.Parameters.IsHomogeneous.eq_ofUnits_of_isSimplyLaced`: the same for a simply laced
+  datum.
 
 ## References
 
@@ -73,6 +83,38 @@ theorem isHomogeneous_ofUnits (t : ∀ i j : I, i ≠ j → kˣ) (ht) :
   intro i j hij p q _
   simp
 
+/-- **Homogeneous families have no lower coefficients when each pair of distinct colours has a
+Cartan entry at least `-1`**, as in finite type: a lower monomial then involves only one of the
+two variables, below its leading exponent, so its weight is smaller than the leading weight. -/
+theorem IsHomogeneous.eq_ofUnits
+    (hA : ∀ i j : I, i ≠ j → -1 ≤ A.cartan i j ∨ -1 ≤ A.cartan j i)
+    {P : Parameters A k} (hP : P.IsHomogeneous) : P = ofUnits P.t P.t_symm := by
+  refine Parameters.ext (funext fun i ↦ funext fun j ↦ funext fun h ↦ (ofUnits_t _ _ i j h).symm)
+    (funext fun i ↦ funext fun j ↦ funext fun h ↦ funext fun p ↦ funext fun q ↦ ?_)
+  rw [ofUnits_s]
+  refine hP.s_eq_zero i j h p q ?_
+  have hdi := A.symmetrizer_pos i
+  have hdj := A.symmetrizer_pos j
+  have hsym := symmetrizer_mul_edgeDegree A i j
+  have hp := p.isLt
+  have hq := q.isLt
+  rcases hA i j h with hij | hji
+  · -- The first leading exponent is at most one, so the lower monomial is a power of `v`.
+    have he : edgeDegree A i j ≤ 1 := by have := natCast_edgeDegree A h; omega
+    have hp0 : (p : ℕ) = 0 := by omega
+    rw [hp0, zero_mul, zero_add, hsym, mul_comm (q : ℕ)]
+    exact (Nat.mul_lt_mul_of_pos_left hq hdj).ne
+  · -- The second leading exponent is at most one, so the lower monomial is a power of `u`.
+    have he : edgeDegree A j i ≤ 1 := by have := natCast_edgeDegree A (Ne.symm h); omega
+    have hq0 : (q : ℕ) = 0 := by omega
+    rw [hq0, zero_mul, add_zero, mul_comm]
+    exact (Nat.mul_lt_mul_of_pos_left hp hdi).ne
+
+/-- For a simply laced datum, homogeneous families have no lower coefficients. -/
+theorem IsHomogeneous.eq_ofUnits_of_isSimplyLaced (hA : A.cartan.IsSimplyLaced)
+    {P : Parameters A k} (hP : P.IsHomogeneous) : P = ofUnits P.t P.t_symm :=
+  hP.eq_ofUnits fun i j h ↦ Or.inl (by rcases hA h with hz | hz <;> omega)
+
 /-- Delete all lower coefficients whose weight differs from the leading weight. -/
 noncomputable def homogeneousPart : Parameters A k where
   t := P.t
@@ -99,6 +141,12 @@ theorem homogeneousPart_s (i j : I) (h : i ≠ j) (p q) :
 theorem isHomogeneous_homogeneousPart : P.homogeneousPart.IsHomogeneous := by
   intro i j h p q hw
   simp [hw]
+
+/-- The parameter family obtained by deleting coefficients of the wrong weight is homogeneous, so
+instances requiring homogeneous parameters, such as the grading of its quiver Hecke algebra, apply
+to it. -/
+instance : Fact P.homogeneousPart.IsHomogeneous :=
+  ⟨P.isHomogeneous_homogeneousPart⟩
 
 /-- A family is unchanged by coefficient deletion exactly when it is homogeneous. -/
 @[simp]
@@ -209,6 +257,24 @@ theorem isHomogeneous_iff_isWeightedHomogeneous_Q : P.IsHomogeneous ↔ ∀ i j,
   simp only [map_add, Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
     nsmul_eq_mul, Nat.cast_id]
   exact (lowerTerm_degree_eq_iff i j p q).not.mpr hpq
+
+/-- A bijection of colours matching the Cartan matrix, symmetrizer and relation polynomials
+preserves and reflects homogeneity of parameters. -/
+theorem isHomogeneous_iff_of_relabel {J : Type*} {A' : SymmetrizableDatum J}
+    {P' : Parameters A' k} (σ : I ≃ J)
+    (hA : ∀ i j, A'.cartan (σ i) (σ j) = A.cartan i j)
+    (hd : ∀ i, A'.symmetrizer (σ i) = A.symmetrizer i)
+    (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) :
+    P.IsHomogeneous ↔ P'.IsHomogeneous := by
+  rw [isHomogeneous_iff_isWeightedHomogeneous_Q,
+    isHomogeneous_iff_isWeightedHomogeneous_Q]
+  constructor
+  · intro h i j
+    obtain ⟨i, rfl⟩ := σ.surjective i
+    obtain ⟨j, rfl⟩ := σ.surjective j
+    simpa only [hQ, hd, edgeDegree_def, hA] using h i j
+  · intro h i j
+    simpa only [hQ, hd, edgeDegree_def, hA] using h (σ i) (σ j)
 
 end Parameters
 

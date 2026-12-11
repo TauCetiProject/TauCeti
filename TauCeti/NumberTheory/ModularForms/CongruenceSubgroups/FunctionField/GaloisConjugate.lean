@@ -17,6 +17,9 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Galois
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.CuspComplementDescent
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.RingTheory.RootsOfUnity.Minpoly
 
 /-!
 # Galois conjugates of modular forms of level `N`
@@ -67,6 +70,12 @@ again invariant under `Γ₁(N)`, and conjugation commutes with every diamond op
   the exponent `d` with `σ (ζ_N) = ζ_N ^ d`.
 * `CuspForm.exists_qExpansion_diamondOpCusp_eq_map`: the conjugate of a cusp form on `Γ₁(N)`,
   with the expansions at `∞` of all its diamond translates.
+* `ModularForm.qExpansion_slash_coeff_mem`, `ModularForm.isAlgebraic_qExpansion_slash_coeff`: a
+  subfield of `ℂ` containing `ζ_N` and the coefficients at `∞` of a form on a group containing
+  `Γ(N)` contains its coefficients at every cusp; in particular, algebraicity at `∞` propagates
+  to every cusp.
+* `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map`: the conjugate of a cusp form of
+  nebentypus `χ` has nebentypus `σ ∘ χ`.
 
 ## References
 
@@ -607,6 +616,60 @@ theorem exists_qExpansion_eq_map (f : ModularForm (Gamma N) k) (σ : ℂ ≃+* �
   obtain ⟨g, h⟩ := f.exists_qExpansion_slash_eq_map hd
   exact ⟨g, by simpa only [SlashAction.slash_one] using h 1 1 (by simp)⟩
 
+section CoefficientField
+
+variable {Γ : Subgroup (GL (Fin 2) ℝ)}
+
+/-- If the coefficients at `∞` of a form on a group containing `Γ(N)` lie in a subfield
+containing the standard primitive `N`-th root of unity, then so do all the coefficients of its
+slashes by `SL₂(ℤ)`, read at the common period `N`. -/
+theorem qExpansion_slash_coeff_mem (f : ModularForm Γ k)
+    (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ) (K : Subfield ℂ)
+    (hζ : ZMod.stdAddChar (1 : ZMod N) ∈ K)
+    (hf : ∀ n, (qExpansion N f).coeff n ∈ K) (γ : SL(2, ℤ)) (n : ℕ) :
+    (qExpansion N (⇑f ∣[k] γ)).coeff n ∈ K := by
+  -- An automorphism of `ℂ` fixing `K` fixes the expansion at `∞` and the root of unity, so it
+  -- fixes the form, and the translate law shows that it fixes every cusp coefficient. The fixed
+  -- field of these automorphisms is `K`. No automorphism is applied to analytic values.
+  suffices h : (qExpansion N (⇑f ∣[k] γ)).coeff n ∈ Set.range (algebraMap K ℂ) by
+    obtain ⟨x, hx⟩ := h
+    exact hx ▸ x.property
+  refine (TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed _).mpr fun σ ↦ ?_
+  have hfix {x : ℂ} (hx : x ∈ K) : σ x = x := σ.commutes ⟨x, hx⟩
+  -- Work on `Γ(N)` with the restriction of `f`, which has the same underlying function.
+  obtain ⟨g, hg⟩ := (restrict hΓ f).exists_qExpansion_slash_eq_map (σ := σ.toRingEquiv) (d := 1)
+    (by simpa using hfix hζ)
+  have hgf : g = restrict hΓ f := by
+    refine (qExpansion_inj (Nat.cast_pos.mpr (NeZero.pos N))
+      (by rw [strictPeriods_Gamma]; exact AddSubgroup.mem_zmultiples _)).mp ?_
+    have h := hg 1 1 (by simp)
+    simp only [SlashAction.slash_one] at h
+    rw [h]
+    ext i
+    simpa only [PowerSeries.coeff_map, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      coe_restrict] using hfix (hf i)
+  have h := congrArg (fun F : PowerSeries ℂ ↦ F.coeff n)
+    (hg γ γ (by simp only [Units.val_one, Matrix.diagonal_vec2, ← Matrix.one_fin_two,
+      mul_one, one_mul]))
+  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingEquiv.coe_toRingHom,
+    AlgEquiv.coe_toRingEquiv] using h.symm
+
+/-- Algebraicity of the expansion at `∞` of a form on a group containing `Γ(N)` implies
+algebraicity at every cusp, using the common period `N`. -/
+theorem isAlgebraic_qExpansion_slash_coeff (f : ModularForm Γ k)
+    (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ)
+    (hf : ∀ n, IsAlgebraic ℚ ((qExpansion N f).coeff n)) (γ : SL(2, ℤ)) (n : ℕ) :
+    IsAlgebraic ℚ ((qExpansion N (⇑f ∣[k] γ)).coeff n) :=
+  -- The field of algebraic numbers contains the needed roots of unity.
+  mem_algebraicClosure_iff.mp (f.qExpansion_slash_coeff_mem hΓ
+    (algebraicClosure ℚ ℂ).toSubfield
+    (mem_algebraicClosure_iff.mpr
+      (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top
+        (A := ℚ)).isAlgebraic)
+    (fun n ↦ mem_algebraicClosure_iff.mpr (hf n)) γ n)
+
+end CoefficientField
+
 end ModularForm
 
 namespace CuspForm
@@ -746,3 +809,22 @@ theorem exists_qExpansion_diamondOpCusp_eq_map (f : CuspForm ((Gamma1 N).map (ma
   simpa only [PowerSeries.coeff_expand_mul] using congrArg (PowerSeries.coeff (N * n)) hexp
 
 end CuspForm
+
+namespace TauCeti
+
+open Matrix.SpecialLinearGroup
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- **The conjugate of a form of nebentypus `χ` has nebentypus `σ ∘ χ`.** For `f ∈ S_k(N, χ)` and
+an automorphism `σ` of `ℂ`, some `g ∈ S_k(N, σ ∘ χ)` has the `q`-expansion of `f` with `σ`
+applied to every coefficient. -/
+theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map {χ : (ZMod N)ˣ →* ℂˣ}
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) (σ : ℂ ≃+* ℂ) :
+    ∃ g ∈ cuspFormCharSpace k ((Units.map σ.toMonoidHom).comp χ),
+      qExpansion 1 g = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f) := by
+  obtain ⟨g, hg⟩ := CuspForm.exists_qExpansion_diamondOpCusp_eq_map f σ
+  exact ⟨g, mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map (σ : ℂ →+* ℂ) hf hg,
+    qExpansion_eq_map_of_diamondOpCusp_eq_map hg⟩
+
+end TauCeti

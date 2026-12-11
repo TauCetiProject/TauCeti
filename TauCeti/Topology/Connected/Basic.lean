@@ -18,6 +18,10 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A preconnected set meeting an open parametrized image lies in that image when it admits
+continuous coordinates which are a left inverse of the parametrization
+(`IsPreconnected.subset_image_of_leftInvOn`).
+
 Dually, when a preconnected set is the union of a locally finite family of closed sets, any two
 nonempty members are joined by a chain of members in which consecutive sets meet
 (`IsPreconnected.transGen_of_iUnion_of_isClosed`). For instance, the irreducible components of a
@@ -86,6 +90,33 @@ public section
 open Filter Function Set Topology
 
 variable {α ι : Type*} [TopologicalSpace α]
+
+/-- A preconnected set meeting the open image of a continuous parametrization lies in that
+image if it admits continuous coordinates there which are a left inverse of the parametrization.
+The coordinate domain may be any subset of a topological space. -/
+theorem IsPreconnected.subset_image_of_leftInvOn {β : Type*} [TopologicalSpace β] [T2Space α]
+    {U : Set α} {D : Set β} {σ : β → α} {a : α → β} (hU : IsPreconnected U)
+    (hσ : ContinuousOn σ D) (ha : ContinuousOn a U) (haD : MapsTo a U D)
+    (hleft : LeftInvOn a σ D) (hopen : IsOpen (σ '' D))
+    (hmeets : (U ∩ σ '' D).Nonempty) : U ⊆ σ '' D := by
+  let S : Set U := Subtype.val ⁻¹' (σ '' D)
+  have hc : Continuous (fun x : U ↦ σ (a x)) :=
+    continuousOn_iff_continuous_domRestrict.1 (hσ.comp ha haD)
+  have hclosed : IsClosed S := by
+    convert isClosed_eq hc continuous_subtypeVal using 1
+    ext x
+    simp only [S, mem_preimage, mem_ofPred_eq]
+    constructor
+    · rintro ⟨y, hy, hxy⟩
+      rw [← hxy, hleft hy]
+    · intro hx
+      exact ⟨a x, haD x.property, hx⟩
+  have := isPreconnected_iff_preconnectedSpace.1 hU
+  obtain ⟨x, hxU, hxW⟩ := hmeets
+  have hS : S = univ := IsClopen.eq_univ ⟨hclosed, hopen.preimage continuous_subtypeVal⟩
+    ⟨⟨x, hxU⟩, hxW⟩
+  intro y hy
+  exact Set.eq_univ_iff_forall.1 hS ⟨y, hy⟩
 
 /-- If `f` continuously maps a preconnected set `s` into `u` and is continuous within `s`
 at `t ∈ closure s`, then `f t` lies in the closure of `connectedComponentIn u (f x)` for any

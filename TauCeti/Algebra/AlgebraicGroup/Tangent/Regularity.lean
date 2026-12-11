@@ -85,11 +85,11 @@ theorem smooth_iff_isRegularLocalRing_augmentationStalk [Algebra.FiniteType k H]
         (k := k) (K := k) m (x := 1) (by simpa only [hm.isPrime.radical] using m.one_notMem)
       have hker : RingHom.ker (g : H →+* k) = m :=
         (hm.eq_of_le (RingHom.ker_ne_top g.toRingHom) hmg).symm
-      let e := (rightTranslationAlgEquiv (WithConv.toConv g)).toRingEquiv
+      let e := (rightTranslationAlgAut (WithConv.toConv g)).toRingEquiv
       have hcomap : (Bialgebra.AugmentationIdeal k H).comap e = m := by
         rw [← hker, ← Ideal.comap_coe (f := e)]
         simpa only [e, RingHom.comap_ker, AlgHom.comp_toRingHom,
-          ← rightTranslationAlgEquiv_toAlgHom, AlgEquiv.toAlgHom_toRingHom,
+          ← rightTranslationAlgAut_toAlgHom, AlgEquiv.toAlgHom_toRingHom,
           AlgEquiv.toRingEquiv_toRingHom] using
           congrArg (fun f : H →ₐ[k] k ↦ RingHom.ker (f : H →+* k))
             (counitAlgHom_comp_rightTranslationAlgHom (WithConv.toConv g))

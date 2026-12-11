@@ -59,15 +59,18 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 * `TauCeti.PELData Φ φ₀ n`: PEL data of rank `#n`.
 * `TauCeti.PELData.levelTorsion`: the classes of `T_n` killed by the level `𝔑`.
 * `TauCeti.PELData.rTorsion`: the `r`-torsion `T[r]` of `T`.
+* `TauCeti.PELData.rescaledBeta`: the integer `β₁ = #T β - ⌊#T / 2⌋`.
 * `TauCeti.PELData.IsGoodAt`, `TauCeti.PELData.IsGoodOver`: goodness at an ideal of `𝓞_E` and
   over a subring of `E`.
 
 ## Main results
 
 * `TauCeti.eventually_hasPadding`: every large enough natural number is a padded norm of `c`.
+* `TauCeti.PELData.one_lt_paddedNorm`, `TauCeti.PELData.paddedNorm_ne_zero`: `1 < r` and `r ≠ 0`.
 * `TauCeti.PELData.lagrangian_le_dualTorsion`: `Λ ⊆ T`.
 * `TauCeti.PELData.dualTorsion_le_levelTorsion`: `𝔑` kills `T`.
 * `TauCeti.PELData.rTorsion_le_lagrangian`: `T[r] ⊆ Λ`.
+* `TauCeti.PELData.conj_rescaledBeta`: `conj β₁ = 1 - β₁`.
 * `TauCeti.PELData.IsGoodAt.level_notMem`: the level does not lie in an ideal at which `D` is
   good.
 * `TauCeti.PELData.IsGoodOver.isUnit_of_forall_notMem`: if `D` is good over `R`, an element of
@@ -81,7 +84,8 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, files `Lib/Shimura/ThetaModuli/PELThetaTori.lean`
   (`New.PEL`, `New.Variety.HasPadding`, `New.PEL.levelTorsion`, `New.PEL.IsGoodAt`,
-  `New.PEL.dualTorsion_le_levelTorsion`), `Lib/Shimura/ThetaModuli/FlatClosure.lean`
+  `New.PEL.dualTorsion_le_levelTorsion`, `New.PEL.rescaledBeta`),
+  `Lib/Shimura/ThetaModuli/FlatClosure.lean`
   (`New.Variety.ThetaNull.thetaRanks`), `Lib/Shimura/ThetaModuli/UniversalFamily.lean`
   (`New.Variety.ThetaNull.IsGoodOver`) and `Lib/Shimura/IntegralModel/PELDataExistence.lean`
   (`New.Variety.eventually_hasPadding`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
@@ -267,6 +271,14 @@ namespace PELData
 
 variable {Φ : CMType E} {φ₀ : Φ} {n : Type v} [Fintype n] (D : PELData E Φ φ₀ n)
 
+/-- `1 < r`, as `r ≥ 3`. -/
+theorem one_lt_paddedNorm : 1 < D.paddedNorm :=
+  Nat.lt_of_lt_of_le (by decide) D.three_le_paddedNorm
+
+/-- `r ≠ 0`, as `r ≥ 3`. -/
+theorem paddedNorm_ne_zero : D.paddedNorm ≠ 0 :=
+  Nat.ne_zero_of_lt D.one_lt_paddedNorm
+
 /-- `Λ ⊆ T`. -/
 theorem lagrangian_le_dualTorsion : D.lagrangian ≤ D.dualTorsion := by
   -- a class pairing trivially with `Λ` pairs trivially with the integral vectors, of class `0 ∈ Λ`
@@ -307,6 +319,30 @@ theorem mem_rTorsion_iff {s : n → AdeleQuotient (𝓞 E) E} :
 /-- `T[r] ⊆ Λ`. -/
 theorem rTorsion_le_lagrangian : D.rTorsion ≤ D.lagrangian :=
   fun _ hs ↦ D.mem_lagrangian_of_nsmul_eq_zero _ (D.mem_rTorsion_iff.1 hs).2
+
+/-- `T[r]` is the kernel of multiplication by `r`, as `Λ ⊆ T` contains every class killed by `r`. -/
+theorem rTorsion_eq_ker_nsmulAddMonoidHom :
+    D.rTorsion = (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) D.paddedNorm).ker :=
+  le_antisymm (fun _ hs ↦ (D.mem_rTorsion_iff.1 hs).2) fun _ hs ↦ D.mem_rTorsion_iff.2
+    ⟨D.lagrangian_le_dualTorsion (D.mem_lagrangian_of_nsmul_eq_zero _ hs), hs⟩
+
+/-- The integer `β₁ = #T β - ⌊#T / 2⌋` of `E`. As `#T` is odd, `conj β₁ = 1 - β₁`
+(`TauCeti.PELData.conj_rescaledBeta`), like `β`. -/
+def rescaledBeta : 𝓞 E :=
+  Nat.card D.dualTorsion • D.beta - (Nat.card D.dualTorsion / 2 : ℕ)
+
+theorem rescaledBeta_def :
+    D.rescaledBeta = Nat.card D.dualTorsion • D.beta - (Nat.card D.dualTorsion / 2 : ℕ) :=
+  (rfl)
+
+/-- `conj β₁ = 1 - β₁`: with `#T = 2 τ + 1`, `β₁ = (2 τ + 1) β - τ`, and `conj β = 1 - β`. -/
+theorem conj_rescaledBeta : ringOfIntegersComplexConj E D.rescaledBeta = 1 - D.rescaledBeta := by
+  obtain ⟨τ, hτ⟩ := D.odd_natCard_dualTorsion
+  have h_half : Nat.card D.dualTorsion / 2 = τ := by omega
+  rw [rescaledBeta_def, h_half, hτ, map_sub, map_nsmul, D.conj_beta]
+  simp only [map_natCast, nsmul_eq_mul]
+  push_cast
+  ring
 
 /-! ### Good ideals -/
 

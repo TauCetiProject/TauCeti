@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
 public import TauCeti.LinearAlgebra.TensorProduct.Separation
+public import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Comm
@@ -49,8 +50,13 @@ the kernel isomorphism `g` only through the determinant of a change of `g`: repl
 `g'` multiplies it by `det (g⁻¹ ∘ g')` (`ContinuousLinearMap.detLineGluingEquiv_apply_eq_det_smul`).
 Over `ℝ`, if the segment between `g` and `g'` consists of isomorphisms, this determinant is
 positive (`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`), so the transported
-orientation does not change. Through `g`, the stabilization sequence of `D` becomes an exact
-sequence `0 → ker D → K₁ × K₂ → S₁ × S₂ → coker D → 0`, and the gluing isomorphism is its four-term
+orientation does not change. This applies to kernel isomorphisms given by a family of maps affine
+in a right inverse `Q` of `D.coprod j` and bijective along the segment between two right inverses,
+as the gluing maps of analytic gluing are between right inverses of norm at most `C`: the two
+right inverses give the same orientation
+(`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse`). Through
+`g`, the stabilization sequence of `D` becomes an exact sequence
+`0 → ker D → K₁ × K₂ → S₁ × S₂ → coker D → 0`, and the gluing isomorphism is its four-term
 isomorphism up to sign
 (`ContinuousLinearMap.detLineGluingEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv`).
 
@@ -112,6 +118,9 @@ with gluing (`TauCeti.detLineOrientationTransport_detLineGluingEquiv`).
 * `ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`: over `ℝ`, kernel
   isomorphisms joined by a segment of isomorphisms give gluing isomorphisms differing by a
   positive factor.
+* `ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse`: over `ℝ`,
+  kernel isomorphisms affine in a right inverse and bijective along a segment of right inverses
+  give gluing isomorphisms differing by a positive factor.
 * `ContinuousLinearMap.detLineChartEquiv_detLineGluingEquiv_tmul`: read in kernel charts with the
   gluing stabilizers, it is the gathering of the readings of the pieces transported along the
   coordinate form `G₁ × G₂ ≃ G` of `g`, up to a Koszul sign depending only on the charts.
@@ -300,22 +309,6 @@ private theorem neg_one_pow_stabilizerChange {R : Type*} [Monoid R] [HasDistribN
     s₁ * (k₂ + s₂) + c * (s₁ + s₂) + ((k₂ + s₂) * q₁ + c * (q₁ + q₂)) + 2 * (q₂ * (s₁ + q₁)) by
     ring, pow_add _ _ (2 * _), pow_mul, neg_one_sq, one_pow, mul_one]
 
-omit [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 S₁] [FiniteDimensional 𝕜 D₂.ker]
-  [FiniteDimensional 𝕜 S₂] in
-/-- Through an isomorphism `g : K₁ × K₂ ≃ K` of stabilized kernels, the stabilization sequence
-`0 → ker D → K → S₁ × S₂ → coker D → 0` of `D` becomes an exact sequence
-`0 → ker D → K₁ × K₂ → S₁ × S₂ → coker D → 0`. -/
-private theorem exact_symm_comp_kerCoprodHom
-    (g : ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) ≃ₗ[𝕜] (D.coprod j).ker) :
-    Function.Injective (g.symm.toLinearMap ∘ₗ (kerCoprodHom D j : D.ker →ₗ[𝕜] (D.coprod j).ker)) ∧
-      Function.Exact (g.symm.toLinearMap ∘ₗ (kerCoprodHom D j : D.ker →ₗ[𝕜] (D.coprod j).ker))
-        ((parameterProj D j : (D.coprod j).ker →ₗ[𝕜] S₁ × S₂) ∘ₗ g.toLinearMap) ∧
-      Function.Exact ((parameterProj D j : (D.coprod j).ker →ₗ[𝕜] S₁ × S₂) ∘ₗ g.toLinearMap)
-        (parameterToCoker D j) :=
-  ⟨g.symm.injective.comp (kerCoprodHom_injective D j),
-    (LinearEquiv.conj_symm_exact_iff_exact _ _ g).2 (exact_kerCoprodHom_parameterProj D j),
-    LinearEquiv.precomp_exact_iff_exact.2 (exact_parameterProj_parameterToCoker D j)⟩
-
 variable {S₁' S₂' : Type*} [AddCommGroup S₁'] [Module 𝕜 S₁'] [TopologicalSpace S₁']
   [AddCommGroup S₂'] [Module 𝕜 S₂'] [TopologicalSpace S₂'] [FiniteDimensional 𝕜 S₁']
   [FiniteDimensional 𝕜 S₂'] {ι₁' : S₁' →L[𝕜] F₁} {ι₂' : S₂' →L[𝕜] F₂}
@@ -458,8 +451,12 @@ theorem detLineGluingEquiv_eq_of_kerCoprodMap (h₁ : Function.Surjective (D₁.
   set b := (parameterProj D j : (D.coprod j).ker →ₗ[𝕜] S₁ × S₂) ∘ₗ g.toLinearMap
   set fK' := g'.symm.toLinearMap ∘ₗ (kerCoprodHom D j' : D.ker →ₗ[𝕜] (D.coprod j').ker)
   set b' := (parameterProj D j' : (D.coprod j').ker →ₗ[𝕜] S₁' × S₂') ∘ₗ g'.toLinearMap
-  obtain ⟨hf, hfb, hbc⟩ := exact_symm_comp_kerCoprodHom g
-  obtain ⟨hf', hfb', hbc'⟩ := exact_symm_comp_kerCoprodHom g'
+  have hf := injective_symm_comp_kerCoprodHom D j g
+  have hfb := exact_symm_comp_kerCoprodHom_parameterProj_comp D j g
+  have hbc := exact_parameterProj_comp_parameterToCoker D j g.surjective
+  have hf' := injective_symm_comp_kerCoprodHom D j' g'
+  have hfb' := exact_symm_comp_kerCoprodHom_parameterProj_comp D j' g'
+  have hbc' := exact_parameterProj_comp_parameterToCoker D j' g'.surjective
   have hJf : (kerCoprodMap D₁ hκ₁).prodMap (kerCoprodMap D₂ hκ₂) ∘ₗ fK = fK' := by
     refine LinearMap.ext fun v ↦ g'.injective ?_
     have hv := hg (g.symm (kerCoprodHom D j v)).1 (g.symm (kerCoprodHom D j v)).2
@@ -524,7 +521,7 @@ private theorem neg_one_pow_glue_comm {k₁ k₂ s₁ s₂ n₁ n₂ : ℕ} (e�
   rw [← pow_add, ← pow_add]
   refine neg_one_pow_congr ?_
   simp only [Nat.even_add, Nat.even_mul] at e₁ e₂ ⊢
-  tauto
+  grind
 
 /-- **Commutativity of the gluing isomorphism.** Glue `D₁` to `D₂` along `g : K₁ × K₂ ≃ K`, with
 `D` stabilized by `j` on `S₁ × S₂`, or glue `D₂` to `D₁` along `g' : K₂ × K₁ ≃ K'`, with `D`
@@ -668,6 +665,40 @@ theorem exists_pos_detLineGluingEquiv_apply_eq_smul (h₁ : Function.Surjective 
     ∃ c : ℝ, 0 < c ∧ ∀ t, detLineGluingEquiv h₁ h₂ h g' t = c • detLineGluingEquiv h₁ h₂ h g t :=
   ⟨_, LinearEquiv.det_trans_symm_pos_of_forall_bijective g g' hg,
     detLineGluingEquiv_apply_eq_det_smul h₁ h₂ h g g'⟩
+
+/-- **Gluing maps affine in the right inverse glue to the same orientation.** Let `Φ` assign to
+every right inverse `Q` of `D.coprod j` a continuous linear map `K₁ × K₂ → K` of stabilized
+kernels, affine in `Q`: the right inverse `a Q + b Q'` with `a + b = 1`
+(`ContinuousLinearMap.rightInverse_smul_add_smul`) is sent to `a Φ Q + b Φ Q'`. If `Φ` is
+bijective along the segment of right inverses `(1 - s) Q + s Q'`, `s ∈ [0, 1]`, as it is when
+`Φ` is bijective on a convex set of right inverses, such as a ball, containing `Q` and `Q'`, then
+the gluing isomorphisms along `Φ Q` and `Φ Q'` differ by a positive factor: the segment between
+`Φ Q` and `Φ Q'` consists of isomorphisms
+(`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`). The gluing maps of analytic
+gluing, which correct a pregluing along the range of `Q`, are such a family. -/
+theorem exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse
+    [ContinuousAdd E] [ContinuousConstSMul ℝ E] [ContinuousAdd S₁] [ContinuousConstSMul ℝ S₁]
+    [ContinuousAdd S₂] [ContinuousConstSMul ℝ S₂]
+    (h₁ : Function.Surjective (D₁.coprod ι₁)) (h₂ : Function.Surjective (D₂.coprod ι₂))
+    (Φ : ∀ Q : F →L[ℝ] E × (S₁ × S₂), Function.RightInverse Q (D.coprod j) →
+      ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) →L[ℝ] (D.coprod j).ker)
+    (hΦ : ∀ (Q Q' : F →L[ℝ] E × (S₁ × S₂)) (hQ : Function.RightInverse Q (D.coprod j))
+      (hQ' : Function.RightInverse Q' (D.coprod j)) {a b : ℝ} (hab : a + b = 1),
+      (Φ (a • Q + b • Q') (rightInverse_smul_add_smul hQ hQ' hab)).toLinearMap =
+        a • (Φ Q hQ).toLinearMap + b • (Φ Q' hQ').toLinearMap)
+    {Q Q' : F →L[ℝ] E × (S₁ × S₂)} (hQ : Function.RightInverse Q (D.coprod j))
+    (hQ' : Function.RightInverse Q' (D.coprod j)) (hΦQ : Function.Bijective (Φ Q hQ))
+    (hΦQ' : Function.Bijective (Φ Q' hQ'))
+    (hΦs : ∀ s ∈ Set.Icc (0 : ℝ) 1, Function.Bijective
+      (Φ ((1 - s) • Q + s • Q') (rightInverse_smul_add_smul hQ hQ' (sub_add_cancel 1 s)))) :
+    ∃ c : ℝ, 0 < c ∧ ∀ t,
+      detLineGluingEquiv h₁ h₂ hQ'.surjective (LinearEquiv.ofBijective (Φ Q' hQ').toLinearMap hΦQ')
+          t =
+        c • detLineGluingEquiv h₁ h₂ hQ.surjective
+          (LinearEquiv.ofBijective (Φ Q hQ).toLinearMap hΦQ) t := by
+  refine exists_pos_detLineGluingEquiv_apply_eq_smul h₁ h₂ hQ.surjective _ _ fun s hs ↦ ?_
+  convert hΦs s hs using 1
+  exact (congrArg DFunLike.coe (hΦ Q Q' hQ hQ' (sub_add_cancel 1 s))).symm
 
 end Real
 

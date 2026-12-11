@@ -25,7 +25,11 @@ functions. It still behaves like one locally:
   (`HasCompactSupport.memLp_convolution_right_of_isBounded`); quantitatively, on `ball 0 R` and
   for `f` vanishing off `ball 0 R'`, `‖K ⋆ f‖_{Lᵖ(ball 0 R)}` is at most `‖L‖` times the `L¹` norm
   of `K` on `ball 0 (R + R')` times `‖f‖_{Lᵖ(ball 0 R')}`
-  (`MeasureTheory.eLpNorm_convolution_restrict_ball_le`).
+  (`MeasureTheory.eLpNorm_convolution_restrict_ball_le`), so `f ↦ K ⋆ f` is bounded from
+  `Lᵖ(ball 0 R')` to `Lᵖ(ball 0 R)`
+  (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le`);
+* `K ⋆ (f - f') = K ⋆ f - K ⋆ f'` almost everywhere for `f`, `f'` integrable with compact support
+  (`HasCompactSupport.ae_convolution_sub_right`).
 
 All of these follow from one observation. At a point `x` of the closed ball `closedBall 0 R`, the
 convolution `(K ⋆ f) x = ∫ L (K t) (f (x - t)) dt` only sees `K` on the compact set of differences
@@ -97,6 +101,16 @@ theorem _root_.HasCompactSupport.ae_convolutionExistsAt_right (hfc : HasCompactS
   exact (convolutionExistsAt_indicator_iff_of_forall_sub_mem L
     (mem_image_sub_closedBall_prod (mem_closedBall_zero_iff.2 hxk))).1 (hx k)
 
+/-- **Convolution with a locally integrable kernel is additive almost everywhere** on compactly
+supported integrable functions: `K ⋆ (f - f') = K ⋆ f - K ⋆ f'` almost everywhere. -/
+theorem _root_.HasCompactSupport.ae_convolution_sub_right {f' : G → E'}
+    (hfc : HasCompactSupport f) (hfc' : HasCompactSupport f') (hK : LocallyIntegrable K μ)
+    (hf : Integrable f μ) (hf' : Integrable f' μ) :
+    ∀ᵐ x ∂μ, (K ⋆[L, μ] (f - f')) x = (K ⋆[L, μ] f) x - (K ⋆[L, μ] f') x := by
+  filter_upwards [hfc.ae_convolutionExistsAt_right L hK hf,
+    hfc'.ae_convolutionExistsAt_right L hK hf'] with x h h'
+  exact h.distrib_sub h'
+
 /-- **The convolution of a locally integrable kernel with a compactly supported integrable
 function is locally integrable.** -/
 theorem _root_.HasCompactSupport.locallyIntegrable_convolution_right (hfc : HasCompactSupport f)
@@ -152,6 +166,20 @@ theorem eLpNorm_convolution_restrict_ball_le {R R' R'' : ℝ} (hR : R + R' ≤ R
     _ ≤ _ := by
         rw [eLpNorm_restrict_eq_of_support_subset hf hsupp]
         exact eLpNorm_convolution_le L (hK.indicator measurableSet_ball) hf hp
+
+/-- **Convolution with a locally integrable kernel is bounded on `Lᵖ` of a ball.** For `1 ≤ p` there
+is a finite `C` with `‖K ⋆ f‖_{Lᵖ(ball 0 R)} ≤ C ‖f‖_{Lᵖ(ball 0 R')}` for every a.e.-strongly
+measurable `f` vanishing off `ball 0 R'`. -/
+theorem LocallyIntegrable.exists_eLpNorm_convolution_restrict_ball_le (hK : LocallyIntegrable K μ)
+    (R R' : ℝ) {p : ENNReal} (hp : 1 ≤ p) :
+    ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ {f : G → E'}, AEStronglyMeasurable f μ →
+      (∀ y ∉ ball (0 : G) R', f y = 0) →
+      eLpNorm (K ⋆[L, μ] f) p (μ.restrict (ball 0 R)) ≤ C * eLpNorm f p (μ.restrict (ball 0 R')) :=
+  ⟨‖L‖ₑ * eLpNorm ((ball (0 : G) (R + R')).indicator K) 1 μ,
+    ENNReal.mul_ne_top eNorm_ne_top (memLp_one_iff_integrable.2
+      (((hK.integrableOn_isCompact (isCompact_closedBall 0 (R + R'))).mono_set
+        ball_subset_closedBall).integrable_indicator measurableSet_ball)).eLpNorm_ne_top,
+    fun hf hfs ↦ eLpNorm_convolution_restrict_ball_le L le_rfl hK.aestronglyMeasurable hf hfs hp⟩
 
 end Proper
 
