@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Meridian
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.DefectCochain.Coboundary
+import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Geometry.Convex.PolyhedralCochain.Sweep.Homotopy
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Sum
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Basic
@@ -60,14 +61,6 @@ private theorem addWeightOfEPs_sub {ι' E : Type*} [AddCommGroup E]
   | cons p e ih =>
     simp only [Quiver.Path.addWeightOfEPs_cons, ih]
     abel
-
-private theorem addWeightOfEPs_map {ι' E E' : Type*} [AddCommGroup E] [AddCommGroup E']
-    {W : ι' → Set V} {x y : WallComplement W} (p : Quiver.Path x y)
-    (φ : E →+ E') (f : WallComplement W → WallComplement W → E) :
-    φ (p.addWeightOfEPs f) = p.addWeightOfEPs (fun a b => φ (f a b)) := by
-  induction p with
-  | nil => simp [Quiver.Path.addWeightOfEPs_nil]
-  | cons p e ih => simp only [Quiver.Path.addWeightOfEPs_cons, map_add, ih]
 
 private theorem addWeightOfEPs_eq_of_vertices_map_val_eq {ι₁ ι₂ E : Type*} [AddCommGroup E]
     {W₁ : ι₁ → Set V} {W₂ : ι₂ → Set V}
@@ -486,7 +479,7 @@ theorem coe_loopObstruction_sum_eq_neg_addWeightOfEPs_sub
     rw [coe_loopObstruction, E.restrict_sum_inl_levelPathProduct_eq q r hqr,
       ← A.pathProduct_def r, ← T.coe_logPathDefect_loop r,
       T.logPathDefect_eq_addWeightOfEPs_intersectionPairing r σ_wall hσ_wall, hsub_coe,
-      addWeightOfEPs_map r (K).toSubmodule.subtype.toAddMonoidHom]
+      Quiver.Path.addWeightOfEPs, Quiver.Path.map_addWeight]
     have hcomp (a b : V) :
         (K).toSubmodule.subtype.toAddMonoidHom
             (OrientedCell.intersectionPairing (R := ℚ) ![a, b]
