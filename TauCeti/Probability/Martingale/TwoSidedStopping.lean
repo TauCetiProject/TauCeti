@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.StoppingNorm
 public import TauCeti.Probability.Process.Filtration.BackwardLimit
 import TauCeti.Probability.Martingale.OnCover
@@ -72,7 +71,7 @@ protected theorem Martingale.stoppedPath (hf : Martingale f ℱ μ)
     (fun _ j _ ↦ (hint j).sigmaIntegrable) fun i ↦ ?_)
   rw [stoppedPath_sub_stoppedPath_of_covBy (Order.covBy_succ i)]
   simpa using (hf.martingaleOnCover.isRelativeCondExp_sub (Order.le_succ i)).indicator
-    (hτ.measurableSet_le_of_covBy (Order.covBy_succ i))
+    (hτ.measurableSet_ge_of_covBy (Order.covBy_succ i))
 
 /-- An integer-indexed martingale stopped at a two-sided stopping time, using its backward limit
 `limUnder atBot (f · ω)` as the value on `{τ = ⊥}`, is a martingale, provided that limit exists

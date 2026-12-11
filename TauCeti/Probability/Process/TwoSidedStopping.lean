@@ -27,7 +27,7 @@ If `j` covers `i`, for instance `j = i + 1` in `ℤ`, the increment of the stopp
 `j` is the increment of `f` on `{j ≤ τ}`, and that of the started path `f - f^τ` is the increment
 of `f` on `{τ < j}` (`TauCeti.stoppedPath_sub_stoppedPath_of_covBy`,
 `TauCeti.sub_stoppedPath_sub_sub_stoppedPath_of_covBy`); the event `{j ≤ τ}` is known at time `i`
-(`TauCeti.IsTwoSidedStoppingTime.measurableSet_le_of_covBy`).
+(`TauCeti.IsTwoSidedStoppingTime.measurableSet_ge_of_covBy`).
 
 Clamping `τ` below at a deterministic time `a` gives a Mathlib stopping time
 (`TauCeti.IsTwoSidedStoppingTime.isStoppingTime_max_unbotD`). As `a → −∞` the clamped stopped
@@ -106,7 +106,7 @@ theorem IsTwoSidedStoppingTime.measurableSet_gt (hτ : IsTwoSidedStoppingTime �
 
 /-- If `j` covers `i`, for instance `j = i + 1` in `ℤ`, the event `{j ≤ τ}` is known at time `i`:
 the stopped path moves between `i` and `j` on an `ℱ i`-measurable event. -/
-theorem IsTwoSidedStoppingTime.measurableSet_le_of_covBy (hτ : IsTwoSidedStoppingTime ℱ τ)
+theorem IsTwoSidedStoppingTime.measurableSet_ge_of_covBy (hτ : IsTwoSidedStoppingTime ℱ τ)
     {i j : ι} (hij : i ⋖ j) :
     MeasurableSet[ℱ i] {ω | ((j : WithTop ι) : WithBot (WithTop ι)) ≤ τ ω} := by
   have h : ((i : WithTop ι) : WithBot (WithTop ι)) ⋖ ((j : WithTop ι) : WithBot (WithTop ι)) :=
