@@ -39,7 +39,7 @@ namespace TauCeti
 /-- Abel's identity for the normalized weighted sieve diagonal. The integral has
 a nonnegative integrand, so lower bounds for its partial sums give lower bounds
 for the diagonal. -/
-theorem weightedSieveDiagonal_eq_add_integral (Q N : ℕ) :
+theorem mul_weightedSieveDiagonal_eq_add_integral (Q N : ℕ) :
     (N : ℝ) * weightedSieveDiagonal 1 Q N =
       N / (N + 3 / 2 * Q * Q) *
         (∑ n ∈ Icc 1 Q, (μ n : ℝ) ^ 2 / φ n) +
@@ -160,7 +160,7 @@ theorem le_mul_weightedSieveDiagonal_of_log_le {Q N : ℕ} {z A : ℝ}
   have hend := mul_le_mul_of_nonneg_left (hS Q ⟨hzQ, le_rfl⟩)
     (by positivity : (0 : ℝ) ≤ N / (N + 3 / 2 * Q * Q))
   rw [Nat.floor_natCast] at hend
-  rw [weightedSieveDiagonal_eq_add_integral Q N, ← diagonal_log_model Q N hz hzQ A]
+  rw [mul_weightedSieveDiagonal_eq_add_integral Q N, ← diagonal_log_model Q N hz hzQ A]
   dsimp [K, S] at hInt hzero hsplit
   linarith
 
@@ -168,7 +168,7 @@ theorem le_mul_weightedSieveDiagonal_of_log_le {Q N : ℕ} {z A : ℝ}
 constant in the unweighted bound. At `A = 1.07` this is Montgomery–Vaughan's
 estimate. The restriction `3 Q² ≤ 2 N` allows any integral cutoff at or below
 `√(2 N / 3)`. -/
-theorem le_mul_weightedSieveDiagonal_of_log_add_le {Q N : ℕ} {A : ℝ} (hQ : 6 ≤ Q)
+theorem le_mul_weightedSieveDiagonal_six_of_log_le {Q N : ℕ} {A : ℝ} (hQ : 6 ≤ Q)
     (hQN : 3 * (Q : ℝ) ^ 2 ≤ 2 * N)
     (hS : ∀ t ∈ Set.Icc (6 : ℝ) Q, log t + A ≤
       ∑ n ∈ Icc 1 ⌊t⌋₊, (μ n : ℝ) ^ 2 / φ n) :
