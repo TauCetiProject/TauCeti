@@ -64,6 +64,8 @@ whole arithmetic content of the file; everything else is bookkeeping around it.
   counterpart: `𝒲_N (𝒲_N f) = (-1) ^ k • f`.
 * `TauCeti.normalizedFrickeOperator_involutive`,
   `TauCeti.normalizedFrickeOperatorCusp_involutive`: **in even weight `𝒲_N` is an involution**.
+* `TauCeti.normalizedFrickeOperator_level_one`, `TauCeti.normalizedFrickeOperatorCusp_level_one`:
+  at level one `𝒲₁` is the identity, as the Fricke matrix is then `S` (`TauCeti.frickeGL_one`).
 * `TauCeti.isCompl_eigenspace_normalizedFrickeOperator`,
   `TauCeti.isCompl_eigenspace_normalizedFrickeOperatorCusp`: in even weight the `+1` and `-1`
   eigenspaces of `𝒲_N` are complementary — the splitting the sign of the functional equation is
@@ -211,6 +213,28 @@ public theorem normalizedFrickeOperator_involutive {k : ℤ} (hk : Even k) :
 public theorem normalizedFrickeOperatorCusp_involutive {k : ℤ} (hk : Even k) :
     Function.Involutive (normalizedFrickeOperatorCusp (N := N) k) := fun f ↦ by
   rw [normalizedFrickeOperatorCusp_normalizedFrickeOperatorCusp_apply, hk.neg_one_zpow, one_smul]
+
+/-! ### Level one -/
+
+/-- **At level one `𝒲₁` is the identity** on modular forms: the Fricke matrix is `S`, which lies in
+`Γ₁(1)`, and the scalar is `1`. -/
+@[simp]
+public theorem normalizedFrickeOperator_level_one {k : ℤ}
+    (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    normalizedFrickeOperator (N := 1) k f = f := by
+  apply DFunLike.coe_injective
+  rw [coe_normalizedFrickeOperator, atkinLehnerNormalizer_one, one_smul,
+    SlashInvariantFormClass.slash_action_eq _ _ frickeGL_one_mem]
+
+/-- **At level one `𝒲₁` is the identity** on cusp forms, as on modular forms
+(`normalizedFrickeOperator_level_one`). -/
+@[simp]
+public theorem normalizedFrickeOperatorCusp_level_one {k : ℤ}
+    (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    normalizedFrickeOperatorCusp (N := 1) k f = f := by
+  apply DFunLike.coe_injective
+  rw [coe_normalizedFrickeOperatorCusp, atkinLehnerNormalizer_one, one_smul,
+    SlashInvariantFormClass.slash_action_eq _ _ frickeGL_one_mem]
 
 /-! ### The bundled automorphism -/
 
