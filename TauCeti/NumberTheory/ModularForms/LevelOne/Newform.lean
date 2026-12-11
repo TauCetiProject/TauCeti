@@ -46,8 +46,6 @@ and weight twelve, and the only one.
   intertwines every `Tₙ` with an endomorphism of its target and is nonzero on every newform is
   injective.
 * `TauCeti.eq_discriminantNewform`: `Δ` is the only newform of level one and weight twelve.
-* `TauCeti.qExpansion_levelRaise_discriminantNewform_coeff`: the `q`-expansion coefficients of
-  the level-raise `V_d Δ` are `aₙ(V_d Δ) = τ(n / d)` for `d ∣ n`, and `0` otherwise.
 -/
 
 public section
@@ -183,25 +181,5 @@ level and weight being `Δ` alone. -/
 theorem eq_discriminantNewform (f : Newform 1 12) : f = discriminantNewform :=
   Newform.ext ((eq_discriminantEigenform_toCuspForm_of_coeff_one f.isNorm).trans
     discriminantNewform_toCuspForm.symm)
-
-open scoped Pointwise in
-/-- **The `q`-expansion of `V_d Δ`, on coefficients.** `aₙ(V_d Δ) = τ(n / d)` when `d ∣ n`, and
-`0` otherwise, where `τ(m)` is the `m`-th coefficient of `Δ`. -/
-theorem qExpansion_levelRaise_discriminantNewform_coeff {𝒢' : Subgroup (GL (Fin 2) ℝ)}
-    [𝒢'.HasDetOne] {d : ℕ} [NeZero d]
-    (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • (Gamma1 1).map (mapGL ℝ)) (n : ℕ) :
-    (qExpansion 1 (CuspForm.levelRaise d hle discriminantNewform.toCuspForm)).coeff n =
-      if d ∣ n then (qExpansion 1 ModularForm.discriminant).coeff (n / d) else 0 := by
-  rw [CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map 1),
-    coe_discriminantNewform]
-
-open scoped Pointwise in
-/-- `V₁ Δ` has the `q`-expansion coefficients of `Δ`. -/
-theorem qExpansion_levelRaise_one_discriminantNewform_coeff {𝒢' : Subgroup (GL (Fin 2) ℝ)}
-    [𝒢'.HasDetOne] (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
-    (n : ℕ) :
-    (qExpansion 1 (CuspForm.levelRaise 1 hle discriminantNewform.toCuspForm)).coeff n =
-      (qExpansion 1 ModularForm.discriminant).coeff n := by
-  rw [qExpansion_levelRaise_discriminantNewform_coeff, ite_eq_left (one_dvd n), Nat.div_one]
 
 end TauCeti

@@ -192,7 +192,7 @@ example (h : 1 * 1 ∣ 11) {f : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12
     rw [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map 11),
       PowerSeries.coeff_smul, smul_eq_mul]
   have h₁ : (qExpansion 1 f).coeff 1 = 11⁻¹ := by
-    rw [hf, hq, qExpansion_levelRaise_one_discriminantNewform_coeff,
+    rw [hf, hq, CuspForm.qExpansion_levelRaise_one, coe_discriminantNewform,
       ModularForm.discriminant_qExpansion_coeff_one, mul_one]
   have hV : (11 : ℂ) • f = CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h)
       discriminantNewform.toCuspForm := by
@@ -209,7 +209,8 @@ example (h : 1 * 1 ∣ 11) {f : _root_.CuspForm ((Gamma1 11).map (mapGL ℝ)) 12
     omega
   · -- the diamond operators of level `11` act on `V₁ Δ` through the trivial group `(ℤ/1)ˣ`
     rw [hV, CuspForm.diamondOpCusp_levelRaise h, Subsingleton.elim (ZMod.unitsMap _ d) 1,
-      diamondOpCusp_one, LinearMap.id_apply, qExpansion_levelRaise_one_discriminantNewform_coeff]
+      diamondOpCusp_one, LinearMap.id_apply, CuspForm.qExpansion_levelRaise_one,
+      coe_discriminantNewform]
     obtain ⟨m, hm⟩ := ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast n
     exact RingHom.mem_range.mpr ⟨m, by rw [eq_intCast, hm]⟩
 

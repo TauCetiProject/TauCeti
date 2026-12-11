@@ -109,8 +109,9 @@ example (c : ℂ) (h₁ : 1 * 1 ∣ 2) (h₂ : 2 * 1 ∣ 2) {F : CuspForm ((Gamm
         discriminantNewform.toCuspForm)
     rwa [← hF, _root_.map_smul, smul_eq_mul, CuspForm.qExpansionCoeffₗ_apply,
       CuspForm.qExpansionCoeffₗ_apply, CuspForm.qExpansionCoeffₗ_apply,
-      qExpansion_levelRaise_one_discriminantNewform_coeff,
-      qExpansion_levelRaise_discriminantNewform_coeff] at hlin
+      CuspForm.qExpansion_levelRaise_one,
+      CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map 1),
+      coe_discriminantNewform] at hlin
   have hc₁ : (qExpansion 1 F).coeff 1 = 1 := by
     simp [hcoeff, ModularForm.discriminant_qExpansion_coeff_one]
   have hF0 : F ≠ 0 := fun h0 ↦ zero_ne_one <| by

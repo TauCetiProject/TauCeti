@@ -314,7 +314,7 @@ example (h : 1 * 1 ∣ 2) :
     (EigenformAwayFromLevel.conductor_ne_self_iff_mem_cuspFormsOld _).mp (by omega),
     fun hnew ↦ absurd ((EigenformAwayFromLevel.conductor_eq_self_iff_mem_cuspFormsNew _).mpr hnew)
       (by omega)⟩
-  rw [EigenformAwayFromLevel.levelRaise_toCuspForm,
-    TauCeti.qExpansion_levelRaise_one_discriminantNewform_coeff]
+  rw [EigenformAwayFromLevel.levelRaise_toCuspForm, CuspForm.qExpansion_levelRaise_one,
+    TauCeti.coe_discriminantNewform]
 
 end HeckeRing.GL2.Newform
