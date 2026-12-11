@@ -33,6 +33,14 @@ theorem blockStrictUpperPart_apply {ι α β R : Type*} [Zero R] [LT α] [Decida
     Z.blockStrictUpperPart ε o i j = if ε i = ε j ∧ o i < o j then Z i j else 0 :=
   (rfl)
 
+/-- The blockwise strict upper part of the zero matrix is zero. -/
+@[simp]
+theorem blockStrictUpperPart_zero {ι α β R : Type*} [Zero R] [LT α] [DecidableLT α]
+    [DecidableEq β] (ε : ι → β) (o : ι → α) :
+    (0 : Matrix ι ι R).blockStrictUpperPart ε o = 0 := by
+  ext i j
+  simp
+
 /-- The blockwise strict upper part vanishes on the diagonal. -/
 @[simp high] -- Simplify diagonal entries before expanding `blockStrictUpperPart_apply`.
 theorem blockStrictUpperPart_apply_self {ι α β R : Type*} [Zero R] [LT α] [DecidableLT α]

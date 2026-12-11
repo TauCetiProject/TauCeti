@@ -53,6 +53,12 @@ theorem reducedExp_def (Z : Matrix ι ι 𝕜) (ε : ι → β) (o : ι → α) 
       exp (-Z.blockStrictUpperPart ε (OrderDual.toDual ∘ o)) :=
   (rfl)
 
+/-- The reduced exponential sends the zero matrix to the identity matrix. -/
+@[simp]
+theorem reducedExp_zero (ε : ι → β) (o : ι → α) :
+    (0 : Matrix ι ι 𝕜).reducedExp ε o = 1 := by
+  simp [reducedExp_def]
+
 /-- The determinant of the reduced exponential depends only on the trace of the original matrix. -/
 @[simp]
 theorem det_reducedExp [Std.Irrefl ((· < ·) : α → α → Prop)]
