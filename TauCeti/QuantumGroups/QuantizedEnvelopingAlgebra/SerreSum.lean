@@ -33,7 +33,7 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreElements D q`: the quantum Serre elements
   `serreSum D q (FreeAlgebra.ι K) i j`, `i ≠ j`, of the free algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
-* `TauCeti.QuantizedEnvelopingAlgebra.serreSum_mem_graded`, `serreSum_of`: homogeneity.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`: homogeneity.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
   length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
   to sign.
@@ -287,27 +287,6 @@ theorem serreSum_add {A : Type*} [Ring A] [Algebra K A]
   simp_rw [mul_add, add_mul, smul_add, sum_add_distrib]
   rw [hleft, hright]
 
-/-- For `aᵢⱼ = 0`, the quantum Serre combination is the reversed commutator scaled by
-`[1]ᵢ⁻¹`. This formula holds for every parameter, including those for which `[1]ᵢ = 0`. -/
-theorem serreSum_of_cartan_eq_zero {A : Type*} [Ring A] [Algebra K A]
-    (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι}
-    (hcartan : D.cartan i j = 0) :
-    serreSum D q x i j =
-      (quantumInteger (q ^ D.symmetrizer i) 1)⁻¹ • (x j * x i - x i * x j) := by
-  rw [serreSum_def, D.serreLength_of_cartan_eq_zero hcartan, sum_range_succ, sum_range_one]
-  simp only [pow_zero, pow_one, one_smul, neg_one_smul, Nat.sub_zero, Nat.sub_self,
-    quantumDividedPower_def, quantumFactorial_zero, quantumFactorial_one, inv_one, one_mul,
-    mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_neg, sub_eq_add_neg]
-
-/-- When `aᵢⱼ = 0` and `qᵢ - qᵢ⁻¹ ≠ 0`, vanishing of the quantum Serre combination
-`serreSum D q x i j` implies that `x i` and `x j` commute. -/
-theorem commute_of_serreSum_eq_zero {A : Type*} [Ring A] [Algebra K A]
-    (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} (hcartan : D.cartan i j = 0)
-    (hq : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0) (h : serreSum D q x i j = 0) :
-    Commute (x i) (x j) := by
-  rw [serreSum_of_cartan_eq_zero D q hcartan, quantumInteger_one hq, inv_one, one_smul] at h
-  exact (sub_eq_zero.mp h).symm
-
 /-- The Serre elements in the free algebra with prescribed power coefficients. -/
 def serreElementsWithCoefficients {R : Type*} [CommRing R]
     (D : CartanDatum ι X Y) (c : ι → ℕ → R) : Set (FreeAlgebra R ι) :=
@@ -374,18 +353,6 @@ theorem serreSumWithCoefficients_mem_graded {R A Γ S : Type*} [CommRing R] [Sem
     (SetLike.mul_mem_graded (SMulMemClass.smul_mem _ (SetLike.pow_mem_graded r hxi)) hxj)
     (SMulMemClass.smul_mem _ (SetLike.pow_mem_graded _ hxi))
 
-/-- For any `K`-scalar-closed additive submonoid family `𝒜 : Γ → S` (`[AddSubmonoidClass S A]`,
-`[SMulMemClass S K A]`) forming a `SetLike.GradedMonoid` over a commutative additive monoid `Γ`
-(without requiring an internal direct-sum decomposition), if `x i ∈ 𝒜 cx` and `x j ∈ 𝒜 cy`, then
-`serreSum D q x i j ∈ 𝒜 (D.serreLength i j • cx + cy)`. -/
-theorem serreSum_mem_graded {A Γ S : Type*} [Semiring A] [Algebra K A] [AddCommMonoid Γ]
-    [SetLike S A] [AddSubmonoidClass S A] [SMulMemClass S K A] {𝒜 : Γ → S}
-    [SetLike.GradedMonoid 𝒜] (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} {cx cy : Γ}
-    (hxi : x i ∈ 𝒜 cx) (hxj : x j ∈ 𝒜 cy) :
-    serreSum D q x i j ∈ 𝒜 (D.serreLength i j • cx + cy) := by
-  rw [serreSum_eq_serreSumWithCoefficients]
-  exact serreSumWithCoefficients_mem_graded D _ hxi hxj
-
 /-- The Serre polynomial in homogeneous direct-sum injections is the injection of the
 underlying polynomial into its multidegree. -/
 theorem serreSumWithCoefficients_of {R A Γ : Type*} [CommRing R] [Semiring A] [Algebra R A]
@@ -399,20 +366,5 @@ theorem serreSumWithCoefficients_of {R A Γ : Type*} [CommRing R] [Semiring A] [
     (serreSumWithCoefficients_mem_graded (𝒜 := DirectSum.summand R fun c' => 𝒜 c') D a
       (DirectSum.of_mem_summand (R := R) _ _) (DirectSum.of_mem_summand (R := R) _ _))
     (by simp only [map_serreSumWithCoefficients, DirectSum.coeAlgHom_of])
-
-/-- For any family of submodules `𝒜 : Γ → Submodule K A` forming a `SetLike.GradedMonoid` over a
-commutative additive monoid `Γ`, the quantum Serre combination of direct-sum injections
-`DirectSum.of (fun c' => 𝒜 c') (c l) (x l)` equals the direct-sum injection of the underlying
-`serreSum` into degree `D.serreLength i j • c i + c j`. -/
-@[simp]
-theorem serreSum_of {A Γ : Type*} [Semiring A] [Algebra K A] [AddCommMonoid Γ] [DecidableEq Γ]
-    {𝒜 : Γ → Submodule K A} [SetLike.GradedMonoid 𝒜]
-    (D : CartanDatum ι X Y) (q : K) (i j : ι) {c : ι → Γ} (x : ∀ l, 𝒜 (c l)) :
-    serreSum D q (fun l => DirectSum.of (fun c' => 𝒜 c') (c l) (x l)) i j =
-      DirectSum.of (fun c' => 𝒜 c') (D.serreLength i j • c i + c j)
-        ⟨serreSum D q (fun l => (x l : A)) i j,
-          serreSum_mem_graded D q (x i).property (x j).property⟩ := by
-  simpa only [serreSum_eq_serreSumWithCoefficients] using
-    serreSumWithCoefficients_of D (serreCoefficients D q i) i j x
 
 end TauCeti.QuantizedEnvelopingAlgebra

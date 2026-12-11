@@ -57,6 +57,11 @@ theorem diagScale_diagScale (c d : I → R) (x : FreeAlgebra R I) :
     diagScale c (diagScale d x) = diagScale (c * d) x :=
   DFunLike.congr_fun (diagScale_comp_diagScale c d) x
 
+/-- Evaluating a diagonally scaled element is evaluating at the scaled images of the generators. -/
+theorem lift_diagScale {A : Type*} [Semiring A] [Algebra R A] (c : I → R) (e : I → A)
+    (x : FreeAlgebra R I) : lift R e (diagScale c x) = lift R (fun i => c i • e i) x := by
+  simp [diagScale, hom_map_lift, Function.comp_def]
+
 /-- Two diagonal scalings commute. -/
 theorem diagScale_comm (c d : I → R) (x : FreeAlgebra R I) :
     diagScale c (diagScale d x) = diagScale d (diagScale c x) := by

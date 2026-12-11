@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SerreSum
 
 /-!
 # The generator values of Lusztig's braid operators
@@ -261,7 +262,6 @@ theorem braidImage_commutator_self (i j : ι)
   · exact braidImage_commutator_self_self i
   · exact braidImage_commutator_self_of_ne hij hfac
 
-omit [DecidableEq ι] in
 /-- The top raising string `xₙ`, `n = -aᵢⱼ`, `qᵢ`-commutes with `Eᵢ`: this is the quantum Serre
 relation. -/
 private theorem e_mul_adStringE_top {i j : ι} (hij : i ≠ j)
@@ -269,13 +269,12 @@ private theorem e_mul_adStringE_top {i j : ι} (hij : i ≠ j)
     e D q i * adStringE D q i j (-D.cartan i j).toNat =
       (q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat : ℤ) •
         (adStringE D q i j (-D.cartan i j).toNat * e D q i) := by
-  rw [D.serreLength_eq_toNat_add_one hij] at hfac
-  have h := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j) hfac
+  have h := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j)
+    (D.serreLength_eq_toNat_add_one hij ▸ hfac)
   rw [← adStringE_def, ← adStringE_def, ← D.serreLength_eq_toNat_add_one hij,
-    adStringE_serreLength_eq_zero hij, smul_zero, sub_eq_zero] at h
+    adStringE_serreLength_eq_zero hij hfac, smul_zero, sub_eq_zero] at h
   rw [h, D.natCast_toNat_neg_cartan hij]; congr 2; ring
 
-omit [DecidableEq ι] in
 private theorem f_mul_adStringF_top {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     f D q i * adStringF D q i j (-D.cartan i j).toNat =
@@ -283,7 +282,6 @@ private theorem f_mul_adStringF_top {i j : ι} (hij : i ≠ j)
         (adStringF D q i j (-D.cartan i j).toNat * f D q i) := by
   simpa using congrArg (chevalleyInvolution D q) (e_mul_adStringE_top hij hfac)
 
-omit [DecidableEq ι] in
 private theorem commute_fK_adStringF_top {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Commute (f D q i * simpleK D q i) (adStringF D q i j (-D.cartan i j).toNat) := by
@@ -301,7 +299,6 @@ private theorem commute_fK_adStringF_top {i j : ι} (hij : i ≠ j)
     (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * ((-D.cartan i j).toNat : ℤ))) • e2 +
     hexp • (adStringF D q i j (-D.cartan i j).toNat * (f D q i * simpleK D q i))
 
-omit [DecidableEq ι] in
 private theorem commute_adStringE_top_kInvE {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     Commute (adStringE D q i j (-D.cartan i j).toNat) (simpleKInv D q i * e D q i) := by

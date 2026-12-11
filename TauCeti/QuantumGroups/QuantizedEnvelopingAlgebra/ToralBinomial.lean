@@ -61,7 +61,7 @@ namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
 
 /-- The toral binomial `[K_y; c choose m]_u = ∏_{s=1}^m (K_y u^(c-s+1) - K_y⁻¹ u^(-c+s-1)) /

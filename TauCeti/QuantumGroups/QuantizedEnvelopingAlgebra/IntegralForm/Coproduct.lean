@@ -13,9 +13,7 @@ public import TauCeti.Algebra.HopfAlgebra.Form
 # The integral form is stable under the Hopf operations
 
 Let `A = ℤ[v, v⁻¹]`, let `K` be a field with an `A`-algebra structure, `v = laurentParameter K`,
-assume the Serre quantum factorials `[1 - aᵢⱼ]_(vᵢ)!` are nonzero so that `U_v` carries its Hopf
-structure (`hopfAlgebra`), and let `U_A ⊆ U_v` be Lusztig's integral form
-(`TauCeti.QuantizedEnvelopingAlgebra.integralForm`).
+and let `U_A ⊆ U_v` be Lusztig's integral form (`TauCeti.QuantizedEnvelopingAlgebra.integralForm`).
 This file proves that the coproduct `Δ` of `U_v` maps `U_A` into the image of
 `Subalgebra.tensorSquareMap K U_A : U_A ⊗[A] U_A → U_v ⊗[K] U_v`, the `A`-span of the tensors
 `x ⊗ y` with `x, y ∈ U_A`. With the stability under the counit and the antipode from
@@ -58,21 +56,17 @@ namespace QuantizedEnvelopingAlgebra
 
 section IntegralForm
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
-  {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
-
-variable (hserre : ∀ i j, i ≠ j →
-  quantumFactorial (laurentParameter K ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
-include hserre
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
+  {D : CartanDatum ι X Y} {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
 /-- `Δ(Eᵢ^(m))` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_quantumDividedPower_e_mem_range_tensorSquareMap (i : ι) (m : ℕ) :
-    comulAlgHom D (laurentParameter K) hserre
+    comulAlgHom D (laurentParameter K)
         (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D (laurentParameter K) i)
           m) ∈ (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   by_cases hm : quantumFactorial (laurentParameter K ^ D.symmetrizer i) m = 0
   · simp [quantumDividedPower_def, hm]
-  rw [comulAlgHom_quantumDividedPower_e _ _ _ hm]
+  rw [comulAlgHom_quantumDividedPower_e _ _ hm]
   refine sum_mem fun a _ => ?_
   rw [← zpow_natCast]
   exact laurentParameter_pow_zpow_smul_mem _ _ (Subalgebra.tmul_mem_range_tensorSquareMap
@@ -81,12 +75,12 @@ theorem comulAlgHom_quantumDividedPower_e_mem_range_tensorSquareMap (i : ι) (m 
 
 /-- `Δ(Fᵢ^(m))` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_quantumDividedPower_f_mem_range_tensorSquareMap (i : ι) (m : ℕ) :
-    comulAlgHom D (laurentParameter K) hserre
+    comulAlgHom D (laurentParameter K)
         (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D (laurentParameter K) i)
           m) ∈ (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   by_cases hm : quantumFactorial (laurentParameter K ^ D.symmetrizer i) m = 0
   · simp [quantumDividedPower_def, hm]
-  rw [comulAlgHom_quantumDividedPower_f _ _ _ hm]
+  rw [comulAlgHom_quantumDividedPower_f _ _ hm]
   refine sum_mem fun a _ => ?_
   rw [← zpow_natCast]
   exact laurentParameter_pow_zpow_smul_mem _ _ (Subalgebra.tmul_mem_range_tensorSquareMap
@@ -96,11 +90,11 @@ theorem comulAlgHom_quantumDividedPower_f_mem_range_tensorSquareMap (i : ι) (m 
 
 /-- `Δ([Kᵢ; 0 choose m])` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap (i : ι) (m : ℕ) :
-    comulAlgHom D (laurentParameter K) hserre (simpleToralBinomial D (laurentParameter K) i m) ∈
+    comulAlgHom D (laurentParameter K) (simpleToralBinomial D (laurentParameter K) i m) ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   by_cases H : ∀ s < m, (laurentParameter K ^ D.symmetrizer i) ^ ((s : ℤ) + 1) -
       (laurentParameter K ^ D.symmetrizer i) ^ (-((s : ℤ) + 1)) ≠ 0
-  · rw [simpleToralBinomial_def, comulAlgHom_toralBinomial _ _ _ H]
+  · rw [simpleToralBinomial_def, comulAlgHom_toralBinomial _ _ H]
     refine sum_mem fun a _ => ?_
     simp only [zero_mul, zpow_zero, one_smul, ← simpleToralBinomial_def]
     exact Subalgebra.tmul_mem_range_tensorSquareMap
@@ -113,12 +107,12 @@ theorem comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap (i : ι) (m : 
 
 /-- `Δ([K_y; c choose m])` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap (y : Y) (c : ℤ) (m : ℕ) :
-    comulAlgHom D (laurentParameter K) hserre
+    comulAlgHom D (laurentParameter K)
         (toralBinomial D (laurentParameter K) (laurentParameter K) y c m) ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   by_cases H : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
       laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0
-  · rw [comulAlgHom_toralBinomial _ _ _ H]
+  · rw [comulAlgHom_toralBinomial _ _ H]
     exact sum_mem fun a _ => laurentParameter_zpow_smul_mem _
       (Subalgebra.tmul_mem_range_tensorSquareMap
         (mul_mem (toralBinomial_mem_integralForm y c a) (k_mem_integralForm _))
@@ -130,7 +124,7 @@ theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap (y : Y) (c : ℤ) (m
 
 /-- `Δ(K_y) = K_y ⊗ K_y` lies in the image of `U_A ⊗[A] U_A`. -/
 theorem comulAlgHom_k_mem_range_tensorSquareMap (y : Y) :
-    comulAlgHom D (laurentParameter K) hserre (k D (laurentParameter K) y) ∈
+    comulAlgHom D (laurentParameter K) (k D (laurentParameter K) y) ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   rw [comulAlgHom_k]
   exact Subalgebra.tmul_mem_range_tensorSquareMap (k_mem_integralForm y) (k_mem_integralForm y)
@@ -139,17 +133,15 @@ theorem comulAlgHom_k_mem_range_tensorSquareMap (y : Y) :
 operations of `U_v`. It suffices to check the generators (`Subalgebra.IsStableUnderHopfOps.adjoin`).
 -/
 theorem isStableUnderHopfOps_integralForm :
-    letI := hopfAlgebra D (laurentParameter K) hserre
     (integralForm D K).IsStableUnderHopfOps K := by
-  let := hopfAlgebra D (laurentParameter K) hserre
-  have hcomul : integralFormGenerators D K ⊆ {x | comulAlgHom D (laurentParameter K) hserre x ∈
+  have hcomul : integralFormGenerators D K ⊆ {x | comulAlgHom D (laurentParameter K) x ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range} :=
     (integralFormGenerators_subset_iff D K).mpr
-      ⟨comulAlgHom_quantumDividedPower_e_mem_range_tensorSquareMap hserre,
-        comulAlgHom_quantumDividedPower_f_mem_range_tensorSquareMap hserre,
-        comulAlgHom_k_mem_range_tensorSquareMap hserre,
-        comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap hserre,
-        comulAlgHom_toralBinomial_mem_range_tensorSquareMap hserre⟩
+      ⟨comulAlgHom_quantumDividedPower_e_mem_range_tensorSquareMap,
+        comulAlgHom_quantumDividedPower_f_mem_range_tensorSquareMap,
+        comulAlgHom_k_mem_range_tensorSquareMap,
+        comulAlgHom_simpleToralBinomial_mem_range_tensorSquareMap,
+        comulAlgHom_toralBinomial_mem_range_tensorSquareMap⟩
   rw [integralForm_def] at hcomul ⊢
   refine Subalgebra.IsStableUnderHopfOps.adjoin (fun x hx => ?_) (fun x hx => ?_) (fun x hx => ?_)
   · simpa using hcomul hx
@@ -162,10 +154,9 @@ theorem isStableUnderHopfOps_integralForm :
 `U_A ⊗[A] U_A → U_v ⊗[K] U_v`, the `A`-span of the tensors `x ⊗ y` with `x, y ∈ U_A`. -/
 theorem comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
-    comulAlgHom D (laurentParameter K) hserre x ∈
+    comulAlgHom D (laurentParameter K) x ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
-  let := hopfAlgebra D (laurentParameter K) hserre
-  simpa using (isStableUnderHopfOps_integralForm hserre).comul_mem hx
+  simpa using (isStableUnderHopfOps_integralForm).comul_mem hx
 
 end IntegralForm
 

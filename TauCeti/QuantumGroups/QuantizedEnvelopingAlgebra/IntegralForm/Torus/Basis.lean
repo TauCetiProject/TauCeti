@@ -213,13 +213,8 @@ end Basis
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {κ : Type*}
-
-theorem torusAlgHom_laurentParameter_injective [FaithfulSMul ℤ[T;T⁻¹] K] :
-    Function.Injective (torusAlgHom D (laurentParameter K)) :=
-  torusAlgHom_injective D _ fun _ i _ _ => quantumFactorial_ne_zero
-    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) _
 
 /-- When `ℤ[v, v⁻¹] → K` is injective, the elements `K_(Σ_{j ∈ S} b_j) ∏_j [K_(b_j); 0 choose n_j]`
 are linearly independent over `ℤ[v, v⁻¹]`. -/
@@ -228,7 +223,7 @@ theorem linearIndependent_torusAlgHom_integralToralFamily [FaithfulSMul ℤ[T;T�
       (torusAlgHom D (laurentParameter K) ∘ integralToralFamily b) :=
   (linearIndependent_integralToralFamily_laurent b).map'
     ((torusAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toLinearMap
-    (LinearMap.ker_eq_bot.mpr (torusAlgHom_laurentParameter_injective D))
+    (LinearMap.ker_eq_bot.mpr (torusAlgHom_injective D _))
 
 variable (K) in
 /-- **The toral basis.** When `ℤ[v, v⁻¹] → K` is injective, for every `ℤ`-basis `b` of
