@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.Algebra.Polynomial.CompNegX
-public import TauCeti.Basic.Sign.Basic
+public import TauCeti.Data.Multiset.Filter
+public import TauCeti.Data.SignType.Parity
 
 /-!
 # Sign variations of `f(x)` and `f(-x)`
@@ -104,11 +105,8 @@ theorem signVariations_eq_countP_pos_of_card_roots_eq_natDegree {f : R[X]}
   classical
   -- Split the roots into positive, negative and zero ones.
   have hsplit :
-      f.roots.card = f.roots.countP (0 < ·) + f.roots.countP (· < 0) + f.roots.count 0 := by
-    rw [Multiset.card_eq_countP_add_countP (0 < ·), add_assoc,
-      Multiset.countP_eq_countP_filter_add _ (fun x ↦ ¬0 < x) (· < 0), Multiset.countP_filter,
-      Multiset.countP_filter, Multiset.count_eq_card_filter_eq, ← Multiset.countP_eq_card_filter]
-    congr 2 <;> exact Multiset.countP_congr rfl fun x _ ↦ by grind
+      f.roots.card = f.roots.countP (0 < ·) + f.roots.countP (· < 0) + f.roots.count 0 :=
+    f.roots.card_eq_countP_gt_add_countP_lt_add_count 0
   have hneg : f.roots.countP (· < 0) ≤ (f.comp (-X)).signVariations := by
     refine le_of_eq_of_le ?_ (roots_countP_pos_le_signVariations _)
     rw [roots_comp_neg_X, Multiset.countP_map]
