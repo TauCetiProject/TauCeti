@@ -41,8 +41,9 @@ values are the pure powers `⨂ₜ i, x`, the tensors with the same vector in ev
   torsion-free group that vanishes on the diagonal is zero.
 * `PiTensorProduct.sum_neg_one_pow_card_smul_tprod_sum_compl`: its tensor-power instance, writing
   the full symmetrization of a pure tensor as an alternating sum of pure powers.
-* `TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`: the signed count of the maps into the
-  complements of the subsets of `ι`, which keeps only the permutations.
+* `TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`: the signed sum of a function `F` over
+  the maps into the complements `Sᶜ` of the subsets `S ⊆ ι` reduces to its sum over the
+  permutations of `ι`.
 * `TauCeti.factorial_nsmul_eq_sum_neg_one_pow_zsmul`: polarization for a function of `ι`
   arguments in a commutative additive monoid, additive in each argument and symmetric at `h`.
 * `TauCeti.map_add_add_sub_map_add_of_map_add`: the explicit three-variable polarization identity
@@ -148,6 +149,8 @@ theorem factorial_nsmul_eq_sum_neg_one_pow_zsmul [Fintype ι] {K N : Type*} [Add
     induction c with
     | zero => simpa using hadd h j 0 0
     | succ c ih => rw [succ_nsmul, hadd, ih, succ_nsmul]
+  -- The structure fields bind their own `DecidableEq ι` instance; `convert` only identifies it
+  -- with the section instance used in `hadd` and `hsmul`.
   let F : MultilinearMap (RingHom.id ℕ) (fun _ : ι => K) N :=
     { toFun := ρ
       map_update_add' := fun h j f g => by convert hadd h j f g

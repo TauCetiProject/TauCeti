@@ -36,6 +36,8 @@ the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
 
 ## Main results
 
+* `Convex.nsmul_eq_smul`: the Minkowski sum of `k` copies of a nonempty convex set is its
+  dilation by `k`.
 * `TauCeti.mixedVolume_fin_zero`: the mixed volume of the empty family is `1`.
 * `TauCeti.mixedVolume_comp_perm`: the mixed volume is symmetric in its arguments.
 * `TauCeti.mixedVolume_const`: the mixed volume of `n` copies of a nonempty convex set `P` is
@@ -55,6 +57,14 @@ public section
 
 open MeasureTheory
 open scoped Pointwise Finset
+
+/-- The Minkowski sum of `k` copies of a nonempty convex set `s` is its dilation by `k`. -/
+theorem Convex.nsmul_eq_smul {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s) (hne : s.Nonempty) (k : ℕ) :
+    k • s = (k : 𝕜) • s := by
+  induction k with
+  | zero => simp [Set.zero_smul_set hne]
+  | succ k ih => rw [succ_nsmul, ih, Nat.cast_succ, hs.add_smul k.cast_nonneg zero_le_one, one_smul]
 
 namespace TauCeti
 
@@ -86,13 +96,6 @@ theorem mixedVolume_comp_perm {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) (σ 
 `P` is `n!` times its volume. -/
 theorem mixedVolume_const {n : ℕ} {P : Set (Fin n → ℝ)} (hP : Convex ℝ P) (hne : P.Nonempty) :
     mixedVolume (fun _ : Fin n => P) = n.factorial * volume.real P := by
-  -- The Minkowski sum of `k` copies of `P` is the dilation `(k : ℝ) • P`.
-  have hdil : ∀ k : ℕ, k • P = (k : ℝ) • P := by
-    intro k
-    induction k with
-    | zero => simp [Set.zero_smul_set hne]
-    | succ k ih => rw [succ_nsmul, ih, Nat.cast_succ, hP.add_smul k.cast_nonneg zero_le_one,
-        one_smul]
   -- Polarizing `(t₁, …, tₙ) ↦ t₁ ⋯ tₙ` at `(1, …, 1)` gives `n! = ∑_I (-1)^(n + #I) #I^n`.
   have hpol := factorial_nsmul_eq_sum_neg_one_pow_zsmul (ι := Fin n) (K := ℝ) (N := ℝ)
     (fun t => ∏ i, t i) (fun t j a b => by
@@ -103,6 +106,6 @@ theorem mixedVolume_const {n : ℕ} {P : Set (Fin n → ℝ)} (hP : Convex ℝ P
     Int.cast_one] at hpol
   rw [mixedVolume_def, hpol, Finset.sum_mul]
   refine Finset.sum_congr rfl fun I _ => ?_
-  simp [hdil, Measure.real, Measure.addHaar_smul, mul_assoc]
+  simp [hP.nsmul_eq_smul hne, Measure.real, Measure.addHaar_smul, mul_assoc]
 
 end TauCeti
