@@ -142,9 +142,7 @@ theorem exists_eq_sum_mul_one_add (h : IsComputedDot rnd u x y s) (hn : (n : ℝ
     omega
   have hu : 0 ≤ u := h.nonneg (by omega)
   have hn' : ((n - 1 : ℕ) : ℝ) * u < 1 := natCast_mul_lt_one_of_le (Nat.sub_le n 1) hn
-  have hu1 : u < 1 := by
-    have := natCast_mul_lt_one_of_le (j := 1) (by omega) hn
-    simpa using this
+  have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn
   obtain ⟨hdepth, ε, heval, hε⟩ := t.exists_roundedEval_eq_sum_mul hperm hn' hstable
   choose δ hδ hδeq using hprod
   have hθ (i : Fin n) : HasRelativeError (roundingGamma u n) 1 ((1 + δ i) * (1 + ε i)) := by
