@@ -403,13 +403,7 @@ theorem exists_finitePart_adelicChar_eq_neg_pow {w : HeightOneSpectrum (𝓞 E)}
     (hδw : Valued.v ((δ : 𝔸ᶠ[E]) w) ≤ 1) (hδ : ∀ v ≠ w, (δ : 𝔸ᶠ[E]) v = 1) :
     ∃ k : ℕ, (W.adelicChar.finitePart δ : ℂ) = (-(r : ℂ)) ^ k := by
   -- a uniformizer `ϖ` at `w`, and the finite idele `ϖ_w` concentrated at `w`
-  obtain ⟨π, hπ⟩ := w.valuation_exists_uniformizer E
-  have hπ' : Valued.v (π : w.adicCompletion E) = WithZero.exp (-1) := by
-    rw [valuedAdicCompletion_eq_valuation', hπ]
-  set ϖ : (w.adicCompletion E)ˣ := Units.mk0 _ (by
-    rw [← (Valued.v (R := w.adicCompletion E)).ne_zero_iff, hπ']
-    exact WithZero.coe_ne_zero)
-  have hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1) := by rw [Units.val_mk0, hπ']
+  obtain ⟨ϖ, hϖ⟩ := w.exists_unit_valued_eq_exp E (-1)
   -- `δ = ϖ_w ^ k · ν` with `ν ∈ Ô^×`, and `χ_𝔸` is trivial on `Ô^×`
   obtain ⟨k, hk⟩ : ∃ k : ℕ, Valued.v ((δ : 𝔸ᶠ[E]) w) = WithZero.exp (-(k : ℤ)) := by
     have h0 : Valued.v ((δ : 𝔸ᶠ[E]) w) ≠ 0 :=
