@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.DoubleCoset.RightCoset
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Coset.RightCosetFamily
+import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
@@ -96,8 +97,8 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
 * `HeckeCoset.eq_of_mem_doubleCoset_rep`: two double cosets sharing a point are equal, and
   `HeckeCoset.rep_coe_injective`: distinct double cosets `H₁gH₂` have representatives in distinct
   left cosets of `H₂`.
-* `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in `Δ` when `H₁`
-  and `H₂` do; `IsHeckeTriple.mem_of_mem_doubleCoset` is the case of a Hecke triple.
+* `IsHeckeTriple.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in `Δ` for a
+  Hecke triple, the case of `Submonoid.mem_of_mem_doubleCoset`.
 * `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem`,
   `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem`: the function `∑_D f(D) 1_D` on
   `G` of `f ∈ HeckeCosetModule Δ H₁ H₂ R` takes the value `f(D)` on each double coset `D`, and
@@ -242,8 +243,7 @@ representatives lie in the same left coset of `H₂` are equal. -/
 lemma rep_coe_injective :
     Function.Injective fun D : HeckeCoset Δ H₁ H₂ ↦ ((D.rep : G) : G ⧸ H₂) := fun D D' h ↦
   eq_of_mem_doubleCoset_rep (mem_doubleCoset_self H₁ H₂ (D.rep : G))
-    (mem_doubleCoset.mpr ⟨1, H₁.one_mem, (D'.rep : G)⁻¹ * D.rep, QuotientGroup.eq.mp h.symm,
-      by rw [_root_.one_mul, mul_inv_cancel_left]⟩)
+    (mem_doubleCoset_of_quotient_eq H₁.one_mem (by rw [_root_.one_mul]; exact h))
 
 /-- The chosen representative of a double coset lies in its underlying set.
 
@@ -958,14 +958,6 @@ theorem card_filter_eq_of_rightCosetRep_smul_eq {Γ₁ Γ₂ : Subgroup G} (D : 
   rw [hfib, hm]
 
 end DoubleCoset
-
-/-- Every member of the double coset `H₁gH₂` of an element `g ∈ Δ` lies in `Δ` when `H₁` and `H₂`
-lie in `Δ`. -/
-theorem Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
-    (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {g x : G} (hg : g ∈ Δ)
-    (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ := by
-  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hx
-  exact Δ.mul_mem (Δ.mul_mem (h₁ ha) hg) (h₂ hb)
 
 namespace IsHeckeTriple
 

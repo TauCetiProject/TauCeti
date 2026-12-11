@@ -69,6 +69,8 @@ cosets, which is Shimura's multiplicity (`HeckeCoset.sum_indicator_mul`).
   `Submonoid.cosetFunctionHom`.
 * `Submonoid.cosetFunctionHom_apply_mk`: the image of `a` takes the value `(a ⋆ 1_K)(g K)` at
   `K g K`.
+* `Submonoid.sum_mul_indicator_cosetFunctionHom_apply`: the function `∑_D f(D) 1_D` on `G` of the
+  image `f` of `a` is the coset function `x ↦ (a ⋆ 1_K)(x K)`.
 * `Submonoid.cosetFunctionHom_surjective`, `Submonoid.cosetFunctionHom_eq_cosetFunctionHom_iff`,
   `Submonoid.cosetFunctionHom_eq_zero_iff`: the homomorphism is onto, and its fibres are the
   elements with a given coset function.
@@ -185,8 +187,7 @@ theorem mapDomain_coeff_toMonoidAlgebra_apply (f : HeckeCosetModule Δ H₁ H₂
   · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem]
     rintro ⟨y, hy, hyx⟩
     exact hx (doubleCoset_eq_of_mem hy ▸
-      mem_doubleCoset.mpr ⟨1, H₁.one_mem, y⁻¹ * x, QuotientGroup.eq.mp hyx,
-        by rw [_root_.one_mul, mul_inv_cancel_left]⟩)
+      mem_doubleCoset_of_quotient_eq H₁.one_mem (by rw [_root_.one_mul, hyx]))
 
 /-- On the diagonal, the representative of `f ∈ 𝕋 Δ K A` as a finite sum. -/
 private theorem toMonoidAlgebra_eq_sum {K : Subgroup G} [IsHeckeTriple Δ K K] (f : 𝕋 Δ K A) :
@@ -309,14 +310,6 @@ private theorem mapDomain_coeff_toMonoidAlgebra_mul_apply_rep (f₁ f₂ : 𝕋 
         (toMonoidAlgebra A f₁ * toMonoidAlgebra A f₂).coeff ((E.rep : G) : G ⧸ K) =
       (f₁ * f₂) E := by
   classical
-  -- left multiplication by `g` translates the coset function by `g⁻¹`
-  have h_single (g y : G) (b : MonoidAlgebra A G) :
-      Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (MonoidAlgebra.single g 1 * b).coeff
-          (y : G ⧸ K) =
-        Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) b.coeff ((g⁻¹ * y : G) : G ⧸ K) := by
-    simp only [← MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one, map_mul,
-      mul_apply_eq_comp, asAlgebraHom_single, one_smul, coeff_ofMulAction,
-      MulAction.Quotient.smul_mk, smul_eq_mul]
   -- the left cosets of `D₁ D₂` meeting `K E.rep` are counted by the structure constants
   have h_count (D₁ D₂ : HeckeCoset Δ K K) :
       ∑ i : DecompQuotient K K (D₁.rep : G), (doubleCoset (D₂.rep : G) K K).indicator (1 : G → A)
@@ -330,8 +323,9 @@ private theorem mapDomain_coeff_toMonoidAlgebra_mul_apply_rep (f₁ f₂ : 𝕋 
   rw [toMonoidAlgebra_eq_sum f₁]
   simp only [Finset.sum_mul, smul_mul_assoc, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
     Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_smul, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul, h_single,
-    mapDomain_coeff_toMonoidAlgebra_apply f₂ fun _ _ ↦ inferInstance, HeckeCosetModule.sum_def]
+    Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.mapDomain_coeff_single_mul_apply,
+    _root_.one_mul, mapDomain_coeff_toMonoidAlgebra_apply f₂ fun _ _ ↦ inferInstance,
+    HeckeCosetModule.sum_def]
   refine Finset.sum_congr rfl fun D₁ _ ↦ ?_
   rw [Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_congr rfl fun D₂ _ ↦ ?_
@@ -397,6 +391,17 @@ private theorem cosetFunctionHom_apply (a : Δ.heckeRepresentatives K A) :
     cosetFunctionHom Δ K A a = heckeRingOfMonoidAlgebra Δ K A a :=
   (rfl)
 
+/-- **The image of `a ∈ 𝔄(Δ, K)` as a function on `G`.** The function `∑_D f(D) 1_D` on `G` of the
+image `f` of `a` in the Hecke ring is the coset function `x ↦ (a ⋆ 1_K)(x K)` of `a`; in
+particular this coset function vanishes outside `Δ`. -/
+theorem sum_mul_indicator_cosetFunctionHom_apply (a : Δ.heckeRepresentatives K A) (x : G) :
+    ∑ D ∈ (cosetFunctionHom Δ K A a).support,
+        cosetFunctionHom Δ K A a D * (doubleCoset (D.rep : G) K K).indicator 1 x =
+      Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (a : MonoidAlgebra A G).coeff
+        (x : G ⧸ K) :=
+  sum_mul_indicator_heckeRingOfMonoidAlgebra_apply
+    (fun _ hk ↦ IsHeckeTriple.mem_of_mem_left K hk) a.property x
+
 /-- **The image of `a ∈ 𝔄(Δ, K)` in the Hecke ring** takes the value `(a ⋆ 1_K)(g K)` of the coset
 function at the double coset `K g K`. -/
 @[simp]
@@ -404,11 +409,8 @@ theorem cosetFunctionHom_apply_mk (a : Δ.heckeRepresentatives K A) (g : Δ) :
     cosetFunctionHom Δ K A a (HeckeCoset.mk K K g) =
       Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (a : MonoidAlgebra A G).coeff
         ((g : G) : G ⧸ K) := by
-  rw [cosetFunctionHom_apply]
-  exact (sum_mul_indicator_doubleCoset_apply_of_mem _
-    (HeckeCoset.mem_doubleCoset_rep_mk g)).symm.trans
-    (sum_mul_indicator_heckeRingOfMonoidAlgebra_apply
-      (fun _ hk ↦ IsHeckeTriple.mem_of_mem_left K hk) a.property g)
+  rw [← sum_mul_indicator_cosetFunctionHom_apply,
+    sum_mul_indicator_doubleCoset_apply_of_mem _ (HeckeCoset.mem_doubleCoset_rep_mk g)]
 
 /-- **An element of `𝔄(Δ, K)` acts on `K`-fixed vectors through its image in the Hecke ring.** For
 `a ∈ 𝔄(Δ, K)` and a `K`-fixed vector `v` of a representation `ρ` of `G`, `ρ(a) v` is the Hecke
@@ -418,9 +420,7 @@ theorem _root_.Representation.asAlgebraHom_apply_eq_heckeOperator_cosetFunctionH
     (v : weightSpace (ρ.comp K.subtype) 1) :
     ρ.asAlgebraHom a v = ρ.heckeOperator K (fun g ↦ ∑ D ∈ (cosetFunctionHom Δ K A a).support,
       cosetFunctionHom Δ K A a D * (doubleCoset (D.rep : G) K K).indicator 1 g) v := by
-  rw [asAlgebraHom_apply_eq_heckeOperator ρ K a v, cosetFunctionHom_apply]
-  simp only [sum_mul_indicator_heckeRingOfMonoidAlgebra_apply
-    (fun _ hk ↦ IsHeckeTriple.mem_of_mem_left K hk) a.property]
+  simp only [asAlgebraHom_apply_eq_heckeOperator ρ K a v, sum_mul_indicator_cosetFunctionHom_apply]
 
 /-- The representative `HeckeCosetModule.toMonoidAlgebra A f` of `f` maps to `f` in the Hecke
 ring. -/
@@ -440,13 +440,10 @@ theorem cosetFunctionHom_eq_cosetFunctionHom_iff {a b : Δ.heckeRepresentatives 
     cosetFunctionHom Δ K A a = cosetFunctionHom Δ K A b ↔
       Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (a : MonoidAlgebra A G).coeff =
         Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (b : MonoidAlgebra A G).coeff := by
-  have hK : K.toSubmonoid ≤ Δ := fun _ hk ↦ IsHeckeTriple.mem_of_mem_left K hk
   refine ⟨fun h ↦ Finsupp.ext fun q ↦ ?_, fun h ↦ HeckeCosetModule.ext fun D ↦ ?_⟩
   · induction q using QuotientGroup.induction_on with
     | H x =>
-      rw [← sum_mul_indicator_heckeRingOfMonoidAlgebra_apply hK a.property x,
-        ← sum_mul_indicator_heckeRingOfMonoidAlgebra_apply hK b.property x,
-        ← cosetFunctionHom_apply, ← cosetFunctionHom_apply, h]
+      rw [← sum_mul_indicator_cosetFunctionHom_apply, ← sum_mul_indicator_cosetFunctionHom_apply, h]
   · rw [cosetFunctionHom_apply, cosetFunctionHom_apply, heckeRingOfMonoidAlgebra_apply,
       heckeRingOfMonoidAlgebra_apply, h]
 

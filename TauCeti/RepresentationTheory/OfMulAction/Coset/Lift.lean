@@ -41,6 +41,8 @@ a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwini
   vector of the coset `U` in `A[G ⧸ U]` lies in the `U`-fixed vectors.
 * `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one`: `a ∈ A[G]` sends the basis vector of
   the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
+* `MonoidAlgebra.mapDomain_coeff_single_mul_apply`: left multiplication by `r [x]` multiplies the
+  coset function by `r` and translates it by `x⁻¹`.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
 -/
@@ -61,6 +63,23 @@ theorem _root_.MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one {A G : Ty
   congr 1
   funext g
   simp [MulAction.Quotient.smul_mk]
+
+/-- Left multiplication by `r [x]` multiplies the coset function of `b ∈ A[G]` by `r` and
+translates it by `x⁻¹`: the coset function of `r [x] * b` at `g U` is `r` times that of `b` at
+`x⁻¹ g U`. -/
+theorem _root_.MonoidAlgebra.mapDomain_coeff_single_mul_apply {A G : Type*} [Semiring A] [Group G]
+    {U : Subgroup G} (x : G) (r : A) (b : MonoidAlgebra A G) (g : G) :
+    Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ U) (MonoidAlgebra.single x r * b).coeff
+        (g : G ⧸ U) =
+      r * Finsupp.mapDomain QuotientGroup.mk b.coeff ((x⁻¹ * g : G) : G ⧸ U) := by
+  classical
+  refine MonoidAlgebra.induction_linear b (by simp)
+    (fun b₁ b₂ h₁ h₂ ↦ by simp [mul_add, Finsupp.mapDomain_add, h₁, h₂]) fun y s ↦ ?_
+  simp only [MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_single,
+    Finsupp.mapDomain_single, Finsupp.single_apply, mul_ite, mul_zero]
+  have h_eq : ((x * y : G) : G ⧸ U) = (g : G ⧸ U) ↔
+      (y : G ⧸ U) = ((x⁻¹ * g : G) : G ⧸ U) := by simp [QuotientGroup.eq, mul_assoc]
+  simp [h_eq]
 
 section Semiring
 

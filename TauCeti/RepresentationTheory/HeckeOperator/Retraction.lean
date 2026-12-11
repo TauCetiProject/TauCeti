@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 /-!
 # Group-algebra realization and retraction stability of Hecke operators
@@ -113,19 +114,9 @@ theorem IsHeckeOperatorOf.heckeOperator_mul {G' : Type*} [Group G'] {ρ : Repres
   obtain ⟨b, hf, hT⟩ := isHeckeOperatorOf_iff.mp hT
   refine isHeckeOperatorOf_iff.mpr
     ⟨(∑ q ∈ hF.toFinset, MonoidAlgebra.single (a q.out) (F q.out)) * b, fun g ↦ ?_, fun v ↦ ?_⟩
-  · have h_single (x : G) (r : A) :
-        Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (MonoidAlgebra.single x r * b).coeff g =
-          r * Finsupp.mapDomain QuotientGroup.mk b.coeff ((x⁻¹ * g : G) : G ⧸ K) := by
-      refine MonoidAlgebra.induction_linear b (by simp)
-        (fun b₁ b₂ h₁ h₂ ↦ by simp [mul_add, Finsupp.mapDomain_add, h₁, h₂]) fun y s ↦ ?_
-      simp only [MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_single,
-        Finsupp.mapDomain_single, Finsupp.single_apply, mul_ite, mul_zero]
-      have h_eq : ((x * y : G) : G ⧸ K) = (g : G ⧸ K) ↔
-          (y : G ⧸ K) = ((x⁻¹ * g : G) : G ⧸ K) := by simp [QuotientGroup.eq, mul_assoc]
-      simp [h_eq]
-    rw [heckeOperator_eq_sum hF, Finset.sum_mul, MonoidAlgebra.coeff_sum,
+  · rw [heckeOperator_eq_sum hF, Finset.sum_mul, MonoidAlgebra.coeff_sum,
       Finsupp.mapDomain_finsetSum]
-    simp [funLeft_apply, hf, h_single]
+    simp [funLeft_apply, hf, MonoidAlgebra.mapDomain_coeff_single_mul_apply]
   · simp [hT, heckeOperator_eq_sum hF, map_sum, asAlgebraHom_single]
 
 /-- If `ψ : G → A` is left-invariant under `(a h)⁻¹` for every `h : H` with `F h ≠ 0`, then
