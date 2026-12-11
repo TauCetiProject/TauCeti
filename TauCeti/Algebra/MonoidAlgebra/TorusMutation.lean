@@ -28,10 +28,10 @@ Hacking and Keel, [*Birational geometry of cluster algebras*](https://arxiv.org/
 
 public section
 
-namespace AddMonoidAlgebra
-
-open Multiplicative TauCeti
+open AddMonoidAlgebra Multiplicative
 open scoped AddMonoidAlgebra
+
+namespace TauCeti
 
 variable (R : Type*) [CommSemiring R] {L : Type*} [AddCommGroup L]
 
@@ -47,8 +47,7 @@ theorem torusExchangeFactor_def (v : L) :
 /-- Reversing the exchange exponent multiplies the binomial by the inverse monomial. -/
 theorem torusExchangeFactor_neg (v : L) :
     torusExchangeFactor R (-v) = torusExchangeFactor R v * single (-v) 1 := by
-  rw [torusExchangeFactor_def, torusExchangeFactor_def, add_mul, one_mul,
-    single_mul_single, add_neg_cancel, mul_one, ← one_def, add_comm]
+  simp [torusExchangeFactor_def, add_mul, single_mul_single, one_def, add_comm]
 
 /-- A nonzero exponent gives a nonzero exchange binomial over every nontrivial scalar semiring. -/
 theorem torusExchangeFactor_ne_zero [Nontrivial R] {v : L} (hv : v ≠ 0) :
@@ -57,7 +56,7 @@ theorem torusExchangeFactor_ne_zero [Nontrivial R] {v : L} (hv : v ≠ 0) :
   intro h
   have he := congrArg (toMultiplicativeAlgEquiv R R L) h
   rw [map_add, map_one, toMultiplicativeAlgEquiv_single, map_zero] at he
-  exact TauCeti.one_add_single_ne_zero (R := R) (M := Multiplicative L) hv 1 he
+  exact one_add_single_ne_zero (R := R) (M := Multiplicative L) hv 1 he
 
 /-- The zero exponent gives the constant exchange binomial `2`. -/
 @[simp]
@@ -137,6 +136,16 @@ private theorem torusMutationHom_unit (w : L →+ ℤ) (hv : w v = 0) :
       torusMutationEval_factor _ _ _ hv]
   exact Units.ext h
 
+omit [IsScalarTower R R[L] T] in
+private theorem torusMutationHom_exchangeUnit_zpow (w : L →+ ℤ) (hv : w v = 0) (n : ℤ) :
+    torusMutationHom (R := R) (S := S) (T := T) w hv
+        (↑(torusExchangeUnit (R := R) (S := S) v ^ n) : S) =
+      (↑(torusExchangeUnit (R := R) (S := T) v ^ n) : T) := by
+  let f := (torusMutationHom (R := R) (S := S) (T := T) w hv).toMonoidHom
+  have h := (map_zpow (Units.map f) (torusExchangeUnit (R := R) (S := S) v) n).trans
+    (congrArg (fun u : Tˣ ↦ u ^ n) (torusMutationHom_unit w hv))
+  exact congrArg Units.val h
+
 private theorem torusMutationHom_comp (w w' : L →+ ℤ) (hv : w v = 0) (hv' : w' v = 0) :
     (torusMutationHom (R := R) (S := T) (T := U) w' hv').comp
         (torusMutationHom (R := R) (S := S) w hv) =
@@ -149,15 +158,7 @@ private theorem torusMutationHom_comp (w w' : L →+ ℤ) (hv : w v = 0) (hv' : 
   -- Restrict the localized maps to the starting group algebra and evaluate its monomial.
   simp only [AlgHom.comp_apply, Algebra.algHom, IsScalarTower.toAlgHom_apply,
     torusMutationHom_single, map_mul, AddMonoidHom.add_apply, zpow_add, Units.val_mul]
-  have hu (n : ℤ) :
-      torusMutationHom (R := R) (S := T) (T := U) w' hv'
-          (↑(torusExchangeUnit (R := R) (S := T) v ^ n) : T) =
-        (↑(torusExchangeUnit (R := R) (S := U) v ^ n) : U) := by
-    let f := (torusMutationHom (R := R) (S := T) (T := U) w' hv').toMonoidHom
-    have hh := (map_zpow (Units.map f) (torusExchangeUnit (R := R) (S := T) v) n).trans
-      (congrArg (fun u : Uˣ ↦ u ^ n) (torusMutationHom_unit w' hv'))
-    exact congrArg Units.val hh
-  rw [hu, mul_assoc]
+  rw [torusMutationHom_exchangeUnit_zpow, mul_assoc]
 
 private theorem torusMutationHom_eq_id {w : L →+ ℤ} (hv : w v = 0) (hw : w = 0) :
     torusMutationHom (R := R) (S := S) (T := S) w hv = AlgHom.id R S := by
@@ -190,6 +191,14 @@ theorem torusMutationEquiv_symm (w : L →+ ℤ) (hv : w v = 0) :
       torusMutationEquiv (R := R) (-w) (v := v) (by simp [hv]) :=
   AlgEquiv.ext fun _ ↦ rfl
 
+variable [IsScalarTower R R[L] U] in
+/-- Composing mutations with the same exchange exponent adds their weights. -/
+theorem torusMutationEquiv_trans (w w' : L →+ ℤ) (hv : w v = 0) (hv' : w' v = 0) :
+    (torusMutationEquiv (R := R) (S := S) (T := T) w hv).trans
+        (torusMutationEquiv (R := R) (T := U) w' hv') =
+      torusMutationEquiv (R := R) (v := v) (w' + w) (by simp [hv, hv']) :=
+  AlgEquiv.ext fun a ↦ DFunLike.congr_fun (torusMutationHom_comp w w' hv hv') a
+
 variable (R) in
 /-- The negative-exponent localization also inverts the positive-exponent exchange binomial. -/
 theorem isLocalizationAway_torusExchangeFactor_neg (v : L) :
@@ -218,4 +227,16 @@ theorem torusMutationPullback_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a 
   let := isLocalizationAway_torusExchangeFactor_neg R v
   exact torusMutationEquiv_single (v := v) w hv a
 
-end AddMonoidAlgebra
+/-- The inverse pullback multiplies a monomial by the original exchange unit to the
+negative of its weight, viewed in the negative-exponent localization. -/
+theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) :
+    letI := isLocalizationAway_torusExchangeFactor_neg R v
+    (torusMutationPullback R v w hv).symm (algebraMap R[L] _ (single a 1)) =
+      algebraMap R[L] _ (single a 1) *
+        (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R (-v))) v ^
+          (-w a)) : Localization.Away (torusExchangeFactor R (-v))) := by
+  let := isLocalizationAway_torusExchangeFactor_neg R v
+  unfold torusMutationPullback
+  rw [torusMutationEquiv_symm, torusMutationEquiv_single, AddMonoidHom.neg_apply]
+
+end TauCeti

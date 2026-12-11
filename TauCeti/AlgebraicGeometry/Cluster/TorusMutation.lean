@@ -28,7 +28,8 @@ The character formulas follow Gross, Hacking and Keel,
 
 public section
 
-open AddMonoidAlgebra AlgebraicGeometry CategoryTheory
+open AddMonoidAlgebra (single)
+open AlgebraicGeometry CategoryTheory
 open scoped AddMonoidAlgebra
 
 namespace TauCeti
@@ -56,6 +57,15 @@ theorem torusMutationOpenIso_hom (v : L) (w : L →+ ℤ) (hv : w v = 0) :
         (R := .of R[L]) (torusExchangeFactor R (-v))).hom =
       (basicOpenIsoSpecAway (R := .of R[L]) (torusExchangeFactor R v)).hom ≫
         Spec.map (CommRingCat.ofHom (torusMutationPullback R v w hv).toRingHom) := by
+  simp [torusMutationOpenIso]
+
+/-- On affine spectra, the inverse open isomorphism is induced by the inverse pullback. -/
+@[reassoc]
+theorem torusMutationOpenIso_inv (v : L) (w : L →+ ℤ) (hv : w v = 0) :
+    (torusMutationOpenIso R v w hv).inv ≫ (basicOpenIsoSpecAway
+        (R := .of R[L]) (torusExchangeFactor R v)).hom =
+      (basicOpenIsoSpecAway (R := .of R[L]) (torusExchangeFactor R (-v))).hom ≫
+        Spec.map (CommRingCat.ofHom (torusMutationPullback R v w hv).symm.toRingHom) := by
   simp [torusMutationOpenIso]
 
 /-- The mutation overlap isomorphism commutes with the maps to the scalar base scheme. -/
@@ -148,32 +158,36 @@ theorem aTorusMutationWeight_skewMap :
   simp only [aTorusMutationWeight_apply, Int.cast_neg, intCast_skewMap_apply, Int.cast_zero]
   rw [map_zsmul, d.form_self, smul_zero, neg_zero]
 
+include hk in
+private theorem xTorusMutationWeight_mem_range (n : N) :
+    d.form (k • e.val) n ∈ LinearMap.range (Int.castAddHom ℚ).toIntLinearMap :=
+  ⟨(d.form (k • e.val) n).num, Rat.intCast_num_of_den_eq_one
+    (d.form_unfrozen_inf_dualSublattice_left_den_eq_one
+      ⟨d.unfrozen.smul_mem k e.property, hk⟩ n)⟩
+
 /-- The exponent of the `X`-torus exchange binomial is the unfrozen vector itself. Its
 weight on a character is the integral skew pairing with the weighted unfrozen vector. -/
 noncomputable def xTorusMutationWeight : N →+ ℤ :=
   ((d.form (k • e.val)).codRestrictOfInjective (Int.castAddHom ℚ).toIntLinearMap
-    (Int.cast_injective (α := ℚ)) fun n ↦
-      ⟨(d.form (k • e.val) n).num, Rat.intCast_num_of_den_eq_one
-        (d.form_unfrozen_inf_dualSublattice_left_den_eq_one
-          ⟨d.unfrozen.smul_mem k e.property, hk⟩ n)⟩).toAddMonoidHom
+    (Int.cast_injective (α := ℚ)) (d.xTorusMutationWeight_mem_range e k hk)).toAddMonoidHom
+
+/-- Casting the integral `X`-mutation weight recovers pairing with the weighted vector. -/
+theorem intCast_xTorusMutationWeight_apply_eq_form (n : N) :
+    (d.xTorusMutationWeight e k hk n : ℚ) = d.form (k • e.val) n :=
+  LinearMap.codRestrictOfInjective_comp_apply (d.form (k • e.val))
+    (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ))
+    (d.xTorusMutationWeight_mem_range e k hk) n
 
 /-- The weight on an `X`-torus character is `-k {n, e}` in the skew-form convention. -/
 @[simp]
 theorem intCast_xTorusMutationWeight_apply (n : N) :
     (d.xTorusMutationWeight e k hk n : ℚ) = -(k : ℚ) * d.form n e.val := by
-  have h := LinearMap.codRestrictOfInjective_comp_apply (d.form (k • e.val))
-    (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ))
-    (fun n ↦ ⟨(d.form (k • e.val) n).num, Rat.intCast_num_of_den_eq_one
-      (d.form_unfrozen_inf_dualSublattice_left_den_eq_one
-        ⟨d.unfrozen.smul_mem k e.property, hk⟩ n)⟩) n
-  -- The codomain inclusion of the integral restriction is the integer cast into the form's field.
-  change (d.xTorusMutationWeight e k hk n : ℚ) = d.form (k • e.val) n at h
-  rw [h, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, d.form_skew e.val n, mul_neg,
-    neg_mul]
+  rw [d.intCast_xTorusMutationWeight_apply_eq_form]
+  simp [zsmul_eq_mul, d.form_skew e.val n]
 
 /-- The exchange exponent of the `X` torus has weight zero. -/
 @[simp]
-theorem xTorusMutationWeight_pivot :
+theorem xTorusMutationWeight_val :
     d.xTorusMutationWeight e k hk e.val = 0 := by
   apply Int.cast_injective (α := ℚ)
   simp
@@ -193,6 +207,13 @@ noncomputable def aTorusMutationOpenIso :
   torusMutationOpenIso R (d.skewMap e) (d.aTorusMutationWeight e k hk)
     (d.aTorusMutationWeight_skewMap e k hk)
 
+/-- The `A`-torus overlap is the generic torus mutation for the dual-lattice weight. -/
+theorem aTorusMutationOpenIso_def :
+    aTorusMutationOpenIso R d e k hk =
+      torusMutationOpenIso R (d.skewMap e) (d.aTorusMutationWeight e k hk)
+        (d.aTorusMutationWeight_skewMap e k hk) :=
+  (rfl)
+
 /-- The `A`-torus overlap map on affine spectra is given by the localized character pullback. -/
 @[reassoc]
 theorem aTorusMutationOpenIso_hom :
@@ -202,8 +223,9 @@ theorem aTorusMutationOpenIso_hom :
         (torusExchangeFactor R (d.skewMap e))).hom ≫
         Spec.map (CommRingCat.ofHom (torusMutationPullback R (d.skewMap e)
           (d.aTorusMutationWeight e k hk)
-          (d.aTorusMutationWeight_skewMap e k hk)).toRingHom) :=
-  torusMutationOpenIso_hom R _ _ _
+          (d.aTorusMutationWeight_skewMap e k hk)).toRingHom) := by
+  rw [aTorusMutationOpenIso_def]
+  exact torusMutationOpenIso_hom R _ _ _
 
 /-- The overlap isomorphism for `X`-torus mutation in the weighted direction `k • e`. -/
 noncomputable def xTorusMutationOpenIso :
@@ -212,7 +234,14 @@ noncomputable def xTorusMutationOpenIso :
     (Scheme.Opens.toScheme (X := Spec (.of R[N]))
       (PrimeSpectrum.basicOpen (torusExchangeFactor R (-e.val)))) :=
   torusMutationOpenIso R e.val (d.xTorusMutationWeight e k hk)
-    (d.xTorusMutationWeight_pivot e k hk)
+    (d.xTorusMutationWeight_val e k hk)
+
+/-- The `X`-torus overlap is the generic torus mutation for the integral skew weight. -/
+theorem xTorusMutationOpenIso_def :
+    xTorusMutationOpenIso R d e k hk =
+      torusMutationOpenIso R e.val (d.xTorusMutationWeight e k hk)
+        (d.xTorusMutationWeight_val e k hk) :=
+  (rfl)
 
 /-- The `X`-torus overlap map on affine spectra is given by the localized character pullback. -/
 @[reassoc]
@@ -222,8 +251,9 @@ theorem xTorusMutationOpenIso_hom :
       (basicOpenIsoSpecAway (R := .of R[N]) (torusExchangeFactor R e.val)).hom ≫
         Spec.map (CommRingCat.ofHom (torusMutationPullback R e.val
           (d.xTorusMutationWeight e k hk)
-          (d.xTorusMutationWeight_pivot e k hk)).toRingHom) :=
-  torusMutationOpenIso_hom R _ _ _
+          (d.xTorusMutationWeight_val e k hk)).toRingHom) := by
+  rw [xTorusMutationOpenIso_def]
+  exact torusMutationOpenIso_hom R _ _ _
 
 section Integral
 
@@ -247,6 +277,13 @@ theorem aTorusMutationPartialIso_of_ne_zero (he : e ≠ 0)
         (d.aTorusMutationWeight_skewMap e k hk) (hfactor he) := by
   simp [aTorusMutationPartialIso, he]
 
+/-- At a nonzero pivot, the partial `A`-mutation carries the `A`-torus overlap isomorphism. -/
+theorem aTorusMutationPartialIso_iso (he : e ≠ 0)
+    (hfactor : e ≠ 0 → torusExchangeFactor R (d.skewMap e) ≠ 0) :
+    (aTorusMutationPartialIso R d e k hk hfactor).iso ≍ aTorusMutationOpenIso R d e k hk := by
+  rewrite [aTorusMutationPartialIso_of_ne_zero R d e k hk he hfactor, aTorusMutationOpenIso_def]
+  exact torusMutationPartialIso_iso R _ _ _ _
+
 /-- The zero-pivot `A`-mutation acts by the identity on the whole torus. -/
 @[simp]
 theorem aTorusMutationPartialIso_zero (h : k • (0 : d.unfrozen).val ∈ d.dualSublattice)
@@ -261,14 +298,20 @@ noncomputable def xTorusMutationPartialIso :
   classical
   exact if he : e.val = 0 then Scheme.PartialIso.refl _
     else torusMutationPartialIso R e.val (d.xTorusMutationWeight e k hk)
-      (d.xTorusMutationWeight_pivot e k hk) (torusExchangeFactor_ne_zero R he)
+      (d.xTorusMutationWeight_val e k hk) (torusExchangeFactor_ne_zero R he)
 
 /-- With nonzero pivot, the partial `X`-mutation is represented by the binomial overlap. -/
 theorem xTorusMutationPartialIso_of_ne_zero (he : e.val ≠ 0) :
     xTorusMutationPartialIso R d e k hk =
       torusMutationPartialIso R e.val (d.xTorusMutationWeight e k hk)
-        (d.xTorusMutationWeight_pivot e k hk) (torusExchangeFactor_ne_zero R he) := by
+        (d.xTorusMutationWeight_val e k hk) (torusExchangeFactor_ne_zero R he) := by
   simp [xTorusMutationPartialIso, he]
+
+/-- At a nonzero pivot, the partial `X`-mutation carries the `X`-torus overlap isomorphism. -/
+theorem xTorusMutationPartialIso_iso (he : e.val ≠ 0) :
+    (xTorusMutationPartialIso R d e k hk).iso ≍ xTorusMutationOpenIso R d e k hk := by
+  rewrite [xTorusMutationPartialIso_of_ne_zero R d e k hk he, xTorusMutationOpenIso_def]
+  exact torusMutationPartialIso_iso R _ _ _ _
 
 /-- The zero-pivot `X`-mutation acts by the identity on the whole torus. -/
 @[simp]
