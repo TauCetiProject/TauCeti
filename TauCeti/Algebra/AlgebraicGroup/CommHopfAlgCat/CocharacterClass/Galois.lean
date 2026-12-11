@@ -61,13 +61,14 @@ theorem scalarConjCocharacter_hom_one_tmul (σ : K ≃ₐ[k] K)
       laurentBaseChange (σ • (laurentBaseChange).symm (μ.hom (1 ⊗ₜ h))) := by
   simp [scalarConjCocharacter]
 
-private theorem scalarConjCocharacter_smul (σ : K ≃ₐ[k] K)
+private theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
     (μ : baseChange (K := K) H ⟶ L) :
     scalarConjCocharacter σ (((baseChange (K := K) H).innerConjugationIso g).hom ≫ μ) =
       ((baseChange (K := K) H).innerConjugationIso (scalarConjGroundPoint (H := H) σ g)).hom ≫
         scalarConjCocharacter σ μ := by
-  have h := scalarConj_smul (H := H) (G := CommHopfAlgCat.of k (LaurentPolynomial k)) σ g
+  have h := scalarConj_innerConjugation (H := H)
+    (G := CommHopfAlgCat.of k (LaurentPolynomial k)) σ g
     (CommHopfAlgCat.ofHom ((laurentBaseChange).symm.toBialgHom.comp μ.hom))
   apply CommHopfAlgCat.hom_ext
   simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom] at h
@@ -82,7 +83,8 @@ noncomputable instance instMulActionScalarAut : MulAction (K ≃ₐ[k] K)
     intro μ ν h
     have hμν : ofHom μ = ofHom ν := by simpa only [ofHom_eq_mk] using Quotient.sound h
     obtain ⟨g, hg⟩ := ofHom_eq_ofHom_iff.mp hμν
-    rw [← hg, CommHopfAlgCat.smul_hom_def, scalarConjCocharacter_smul, ofHom_innerConjugation])
+    rw [← hg, CommHopfAlgCat.smul_hom_def, scalarConjCocharacter_innerConjugation,
+      ofHom_innerConjugation])
   one_smul X := CocharacterClass.inductionOn X fun μ ↦ by
     nth_rw 1 [ofHom_eq_mk μ]
     -- The action on a representative is the defining quotient lift.

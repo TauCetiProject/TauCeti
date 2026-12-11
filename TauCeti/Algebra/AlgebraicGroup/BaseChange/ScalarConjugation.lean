@@ -92,7 +92,7 @@ theorem scalarConjPoints_mapValue_ofId (σ : K ≃ₐ[k] K)
 
 /-- Scalar conjugation carries the conjugate of a morphism to the conjugate of the
 transported morphism by the transported point. -/
-theorem scalarConj_smul (σ : K ≃ₐ[k] K)
+theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
     (f : baseChange (K := K) H ⟶ baseChange (K := K) G) :
     (((baseChange (K := K) H).innerConjugationIso g).hom ≫ f).hom.scalarConj σ =
