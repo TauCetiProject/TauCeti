@@ -26,7 +26,7 @@ This module is deliberately lightweight: it imports only
 `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange`, so consumers of the transfer
 (such as restriction of projective modules for group algebras) do not pull in the ring structure
 on `K₀`. The projection formula for commutative rings, which does need that ring structure, is in
-`TauCeti/Algebra/Category/ModuleCat/FiniteProjective/KZero/Transfer.lean`.
+`TauCeti/Algebra/Category/ModuleCat/FiniteProjective/KZero/Transfer/ProjectionFormula.lean`.
 
 ## Main definitions
 

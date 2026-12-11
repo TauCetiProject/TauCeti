@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.TransferBasic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 
 /-!
@@ -38,7 +38,7 @@ satisfies the **projection formula** `f_*(y · f^* x) = f_*(y) · x`. This comes
 
 * `RingHom.finiteProjectiveModulesK0Restrict`: the transfer `K₀(S) →+ K₀(R)`. The transfer
   itself and its ring-level functoriality live in
-  `TauCeti/Algebra/Category/ModuleCat/FiniteProjective/KZero/TransferBasic.lean`, whose import
+  `TauCeti/Algebra/Category/ModuleCat/FiniteProjective/KZero/Transfer/Basic.lean`, whose import
   cone is light; this file adds the projection formula for commutative rings.
 
 ## Main results
