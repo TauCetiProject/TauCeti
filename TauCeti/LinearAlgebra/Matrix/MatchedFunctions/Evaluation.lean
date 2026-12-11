@@ -33,7 +33,7 @@ namespace Subring.AreMatrixPartners
 and column values of matched data differ by the ambient determinant character. The changes
 act on the left of the row frame and on the right of the column frame. -/
 theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
-    {A C b a : Type*} [CommRing A] [CommGroupWithZero C]
+    {A C b a : Type*} [CommRing A] [CommMonoidWithZero C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
     {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners (χ.domRestrict O) Φ Ψ)

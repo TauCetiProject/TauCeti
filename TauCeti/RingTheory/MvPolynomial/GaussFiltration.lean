@@ -38,6 +38,8 @@ filtration this is the Gauss valuation with weights of the variables, read as a 
 * `MvPolynomial.IsHomogeneous.mem_gaussFiltration_of_dvd_coeff`: a homogeneous polynomial of
   degree `n` whose coefficients are divisible by `w ^ a` lies at level `a + n * b` of the
   `w`-adic Gauss filtration if all variables occurring in it have weight at least `b`.
+* `AlgHom.mem_of_mem_gaussFiltration`: a substitution preserving the variable weights and
+  coefficient levels preserves Gauss-filtration membership without target antitonicity.
 * `TauCeti.algHom_sub_mem_of_mem_gaussFiltration`: substitutions respect weights. If `χ` sends
   each variable `X i` to level `c i` of a multiplicative filtration `G` of an algebra, and
   `ψ X i - χ X i` lies higher, at level `c i + ε` for some `ε ≥ 0`, then `ψ` sends level `t` of
@@ -197,6 +199,32 @@ theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : 
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 end Filtration
+
+/-- A substitution preserving the weights of variables and the coefficient levels sends
+level `t` of the Gauss filtration into level `t` of a multiplicative target family `G`.
+The target need not be decreasing. -/
+theorem _root_.AlgHom.mem_of_mem_gaussFiltration {σ R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A) [SetLike.GradedMul G]
+    {F : ℝ → AddSubgroup R} {c : σ → ℝ} {t : ℝ} {f : MvPolynomial σ R}
+    (hf : f ∈ gaussFiltration F c t) (hχ : ∀ i : σ, χ (X i) ∈ G (c i))
+    (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) : χ f ∈ G t := by
+  -- A monomial contributes the sum of its coefficient level and its variable weights.
+  have hmono (α : σ →₀ ℕ) {s : ℝ} {x : R} (hx : x ∈ F s) :
+      χ (monomial α x) ∈ G (s + weight c α) := by
+    induction α using Finsupp.induction with
+    | zero => simpa [← C_apply] using hF hx
+    | single_add i m α _ _ ih =>
+      rw [add_comm (single i m) α, monomial_add_single, map_mul, map_pow, map_add, weight_single,
+        ← add_assoc]
+      have hpow (d : ℕ) : χ (monomial α x) * χ (X i) ^ d ∈ G (s + weight c α + d • c i) := by
+        induction d with
+        | zero => simpa using ih
+        | succ d hd =>
+          simpa only [pow_succ, succ_nsmul, add_assoc, mul_assoc] using mul_mem_graded hd (hχ i)
+      exact hpow m
+  conv in χ f => rw [f.as_sum, map_sum]
+  exact sum_mem fun α _ ↦ by
+    simpa only [sub_add_cancel] using hmono α (mem_gaussFiltration_iff.mp hf α)
 
 end TauCeti
 

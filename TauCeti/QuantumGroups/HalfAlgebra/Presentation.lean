@@ -41,7 +41,7 @@ radical `J` of Lusztig's form, `I_S ≤ J`, and `T / I_S` maps onto the half qua
 
 * `TauCeti.halfSerreIdeal_le_iff`: `I_S` is contained in a two-sided ideal exactly when the
   latter contains every `Sᵢⱼ`.
-* `TauCeti.freeHalfScale_mem_halfSerreIdeal`, `TauCeti.star_mem_halfSerreIdeal_iff`,
+* `TauCeti.diagScale_mem_halfSerreIdeal`, `TauCeti.star_mem_halfSerreIdeal_iff`,
   `TauCeti.freeRemove_mem_halfSerreIdeal`, `TauCeti.freeRemoveRight_mem_halfSerreIdeal`: stability
   of `I_S` under the scalings, word reversal and the skew derivatives.
 * `TauCeti.halfSerreIdeal_le_halfIdeal`: `I_S ≤ J`.
@@ -134,11 +134,11 @@ theorem halfSerreIdeal_induction
 
 variable {D q} in
 /-- Every diagonal scaling `θₗ ↦ cₗ θₗ` preserves the quantum Serre ideal. -/
-theorem freeHalfScale_mem_halfSerreIdeal (c : I → K) {x : FreeAlgebra K I}
-    (hx : x ∈ halfSerreIdeal D q) : freeHalfScale c x ∈ halfSerreIdeal D q := by
+theorem diagScale_mem_halfSerreIdeal (c : I → K) {x : FreeAlgebra K I}
+    (hx : x ∈ halfSerreIdeal D q) : diagScale c x ∈ halfSerreIdeal D q := by
   induction hx using halfSerreIdeal_induction with
   | serre i j hij =>
-    rw [freeHalfScale_serreSum]
+    rw [diagScale_serreSum]
     exact Submodule.smul_of_tower_mem _ _ (serreSum_mem_halfSerreIdeal hij)
   | zero => simp
   | add x y _ _ hx hy => simpa using add_mem hx hy
@@ -195,7 +195,7 @@ theorem freeRemove_mem_halfSerreIdeal
     exact add_mem (Ideal.mul_mem_left _ _ hx) (Ideal.mul_mem_left _ _ hxS)
   | mul_right b x hxS hx =>
     rw [SigmaDerivation.leibniz]
-    exact add_mem (Ideal.mul_mem_right _ _ (freeHalfScale_mem_halfSerreIdeal _ hxS))
+    exact add_mem (Ideal.mul_mem_right _ _ (diagScale_mem_halfSerreIdeal _ hxS))
       (Ideal.mul_mem_right _ _ hx)
 
 variable {D q} in
@@ -376,6 +376,13 @@ theorem halfSerreToHalf_generator (i : I) :
 theorem halfSerreToHalf_surjective : Function.Surjective (halfSerreToHalf D q hfac) :=
   Ideal.Quotient.lift_surjective_of_surjective _ _
     (halfMk_surjective (cartanBraiding D q) (cartanBraiding_symm D q))
+
+/-- The comparison from the Serre presentation preserves the augmentation. -/
+@[simp]
+theorem halfAugmentation_halfSerreToHalf (x : HalfSerre D q) :
+    halfAugmentation _ _ (halfSerreToHalf D q hfac x) = halfSerreAugmentation D q x := by
+  obtain ⟨y, rfl⟩ := halfSerreMk_surjective D q x
+  simp
 
 /-- The kernel of `T / I_S → f` is the image of the radical `J` of Lusztig's form. -/
 theorem halfSerreToHalf_halfSerreMk_eq_zero_iff (x : FreeAlgebra K I) :

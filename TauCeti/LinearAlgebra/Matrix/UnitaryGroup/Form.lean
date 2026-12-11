@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The unitary group of a sesquilinear form
@@ -47,11 +48,15 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 
 ## Main results
 
-* `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`.
+* `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`, and
+  `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership is preservation of the form,
+  `⟨g x, g y⟩ = ⟨x, y⟩`.
 * `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
+* `Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf`: for invertible `A`, an element of
+  `unitaryGroupOf A` is unitary exactly when it commutes with `A`.
 * `Matrix.inv_mul_mul_mem_unitaryGroupOf`: conjugation by an invertible `x` pulling the form `A`
   back to `B` (`star x * A * x = B`) maps `unitaryGroupOf A` into `unitaryGroupOf B`, and
   `Matrix.star_mul_mul_mul_eq_of_mem_unitaryGroupOf`: such an `x` still pulls `A` back to `B` after
@@ -111,6 +116,21 @@ theorem unitaryGroupOf.ext {g h : unitaryGroupOf A}
     (H : ((g : GL n R) : Matrix n n R) = ((h : GL n R) : Matrix n n R)) : g = h :=
   Subtype.ext <| Units.ext H
 
+/-- **`unitaryGroupOf A` is the group of isometries of the form**: `g ∈ unitaryGroupOf A` exactly
+when `⟨g x, g y⟩ = ⟨x, y⟩` for all `x` and `y`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
+theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
+    g ∈ unitaryGroupOf A ↔ ∀ x y : n → R,
+      star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ (g *ᵥ y) = star x ⬝ᵥ A *ᵥ y := by
+  -- `⟨g x, g y⟩` is the value at `(x, y)` of the form of `star g * A * g`.
+  have key (x y : n → R) : star ((g : Matrix n n R) *ᵥ x) ⬝ᵥ A *ᵥ ((g : Matrix n n R) *ᵥ y) =
+      star x ⬝ᵥ (star (g : Matrix n n R) * A * (g : Matrix n n R)) *ᵥ y := by
+    rw [star_eq_conjTranspose, star_dotProduct_conjTranspose_mul_mul_mulVec]
+  simp only [key, mem_unitaryGroupOf_iff]
+  refine ⟨fun h x y ↦ by rw [h], fun h ↦ ?_⟩
+  -- Evaluate both forms at pairs of standard basis vectors.
+  ext i j
+  simpa [mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
+
 /-- For an element `g` of `unitaryGroupOf A`, `A * g⁻¹ = star g * A`; no invertibility of `A` is
 needed. -/
 theorem mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ unitaryGroupOf A) :
@@ -160,6 +180,19 @@ theorem unitaryGroupOf_one : unitaryGroupOf (1 : Matrix n n R) = unitarySubgroup
     and_iff_left_of_imp fun h ↦ mul_eq_one_iff_inv_eq.2 (mul_eq_one_iff_eq_inv.1 h).symm,
     Units.ext_iff, Units.val_mul, Units.coe_star, Units.val_one]
 
+/-- **Unitarity from commuting with the form.** For an invertible Gram matrix `A`, an element of
+`unitaryGroupOf A` is unitary for the ordinary metric exactly when it commutes with `A`. -/
+theorem mem_unitary_iff_commute_of_mem_unitaryGroupOf {g : GL n R} (hA : IsUnit A)
+    (hg : g ∈ unitaryGroupOf A) :
+    (g : Matrix n n R) ∈ unitary (Matrix n n R) ↔ Commute (g : Matrix n n R) A := by
+  have hgA := mem_unitaryGroupOf_iff.mp hg
+  refine ⟨fun hu ↦ (commute_unitary_iff_star_left_conjugate hu).2 hgA, fun h ↦ ?_⟩
+  · have h₁ : star (g : Matrix n n R) * g = 1 := hA.mul_right_cancel (by
+      rw [Matrix.one_mul, Matrix.mul_assoc, h.eq, ← Matrix.mul_assoc]
+      exact hgA)
+    -- a left inverse of the invertible `g` is its inverse
+    exact Unitary.mem_iff.mpr ⟨h₁, by rw [Units.eq_inv_of_mul_eq_one_right h₁, Units.mul_inv]⟩
+
 /-- **Conjugation by an invertible matrix pulling back the form.** If `x` pulls the form of Gram
 matrix `A` back to the form of Gram matrix `B`, that is `star x * A * x = B`, then
 `g ↦ x⁻¹ * g * x` maps `unitaryGroupOf A` into `unitaryGroupOf B`. -/
@@ -179,6 +212,26 @@ theorem inv_mul_mul_mem_unitaryGroupOf {B : Matrix n n R} {x : GL n R}
   rw [Units.val_mul, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg,
     ← star_eq_conjTranspose (x : Matrix n n R), hx] at h'
   simpa only [y, Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using h'
+
+/-- A matrix is self-adjoint for `J` if and only if it is Hermitian in a frame that pulls `J`
+back to the identity form. -/
+theorem GeneralLinearGroup.isHermitian_inv_mul_mul_iff (F : GL n R) {J P : Matrix n n R}
+    (hF : (F : Matrix n n R)ᴴ * J * F = 1) :
+    ((↑F⁻¹ : Matrix n n R) * P * (F : Matrix n n R)).IsHermitian ↔ Pᴴ * J = J * P := by
+  have hF' : star (F : Matrix n n R) * J * F = 1 := by
+    simpa only [star_eq_conjTranspose] using hF
+  have hJ : J.IsHermitian := by
+    apply isHermitian_iff_isSelfAdjoint.2
+    apply (F.isUnit.isSelfAdjoint_conjugate_iff').1
+    rw [hF']
+    exact IsSelfAdjoint.one _
+  have hinv := Units.eq_inv_of_mul_eq_one_right hF'
+  -- The matrix in the new frame is the star-congruence of `J * P` by `F`.
+  calc
+    _ ↔ IsSelfAdjoint (star (F : Matrix n n R) * (J * P) * F) := by
+      rw [← hinv, Matrix.mul_assoc _ J P, isHermitian_iff_isSelfAdjoint]
+    _ ↔ IsSelfAdjoint (J * P) := F.isUnit.isSelfAdjoint_conjugate_iff'
+    _ ↔ _ := by rw [isSelfAdjoint_iff, star_eq_conjTranspose, conjTranspose_mul, hJ.eq]
 
 namespace unitaryGroupOf
 

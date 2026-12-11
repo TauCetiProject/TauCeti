@@ -37,7 +37,7 @@ namespace Subring.AreMatrixPartners
 
 /-- Split integral normalizations identify the only potentially contributing cosets. -/
 private theorem finsum_eq_of_normalizations
-    {A C b a : Type*} [CommRing A] [Semifield C]
+    {A C b a : Type*} [CommRing A] [CommSemiring C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
     {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners (χ.domRestrict O) Φ Ψ)
@@ -95,7 +95,7 @@ left coset modulo the corresponding integral general linear group, weighted by `
 determinant. The two sets of representatives are independent. If the blocks have no integral
 completion after changes of frame, all summands on both sides vanish. -/
 theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
-    {A C b a : Type*} [CommRing A] [Semifield C]
+    {A C b a : Type*} [CommRing A] [CommSemiring C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
     {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners (χ.domRestrict O) Φ Ψ)
