@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Cast.Lemmas
-public import Mathlib.RingTheory.Polynomial.Dickson
 import Mathlib.Tactic.Ring
 
 /-!
@@ -22,18 +21,10 @@ and repeated-root specializations such as `lucasU 2 1 n = n` and `lucasU 0 1 2 =
 and universal polynomial identities in `P` and `Q` hold in every commutative ring, including
 characteristic `2`.
 
-The values `(dickson 2 a j).eval t` of Mathlib's Dickson polynomials of the second kind satisfy
-the same recurrence, with `P = t` and `Q = a`; they are `lucasU t a (j + 1)`
-(`TauCeti.lucasU_succ_eq_dickson_eval`). The evaluator `TauCeti.dicksonIter` performs `m` steps of
-the recurrence from a pair of consecutive values. Its definition is exposed, so importing modules
-can reduce it, for instance in kernel computations at integers.
-
 ## Main definitions
 
 * `TauCeti.lucasU`: the Lucas sequence of the first kind `Uₙ(P, Q)`.
 * `TauCeti.lucasV`: the Lucas sequence of the second kind `Vₙ(P, Q)`.
-* `TauCeti.dicksonIter a t m x y`: `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of
-  the Dickson values `E_j = (dickson 2 a j).eval t`, starting from `(x, y)`.
 
 ## Main results
 
@@ -53,8 +44,6 @@ can reduce it, for instance in kernel computations at integers.
 * `TauCeti.lucasU_mul`, `TauCeti.lucasV_mul`: the index-multiplication identities
   `U_{m * n}(P, Q) = U_m(P, Q) * U_n(V_m(P, Q), Q ^ m)` and
   `V_{m * n}(P, Q) = V_n(V_m(P, Q), Q ^ m)`.
-* `TauCeti.dicksonIter_eval_dickson`: `m` steps of `dicksonIter` from `(E_j, E_{j+1})` give
-  `E_{j+m}`.
 
 ## References
 
@@ -421,37 +410,5 @@ theorem lucasV_mul (P Q : R) (m n : ℕ) :
     rw [hmul, lucasV_add_two_mul, ← hmul1, ih₁, ih₀, lucasV_add_two]
 
 end Identities
-
-section DicksonIter
-
-variable {R : Type*} [CommRing R]
-
-/-! ### Evaluating Dickson polynomials by the recurrence -/
-
-open Polynomial
-
-/-- `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of the Dickson values
-`E_j = (dickson 2 a j).eval t`, from the pair `(x, y) = (E_j, E_{j+1})` to `E_{j+m}`
-(`TauCeti.dicksonIter_eval_dickson`). It performs `m` recurrence steps, and its definition is
-exposed, so importing modules can reduce it, for instance at integers
-(`Polynomial.dickson_two_eval_intCast`). -/
-@[expose] def dicksonIter (a t : R) : ℕ → R → R → R
-  | 0, x, _ => x
-  | m + 1, x, y => dicksonIter a t m y (t * y - a * x)
-
-/-- `m` steps of `dicksonIter` from `(E_j, E_{j+1})` reach `E_{j+m}`, where
-`E_j = (dickson 2 a j).eval t`. -/
-theorem dicksonIter_eval_dickson (a t : R) (m j : ℕ) :
-    dicksonIter a t m ((dickson 2 a j).eval t) ((dickson 2 a (j + 1)).eval t) =
-      (dickson 2 a (j + m)).eval t := by
-  induction m generalizing j with
-  | zero => rfl
-  | succ m ih =>
-    have h : t * (dickson 2 a (j + 1)).eval t - a * (dickson 2 a j).eval t =
-        (dickson 2 a (j + 1 + 1)).eval t := by
-      simp [dickson_add_two]
-    rw [dicksonIter, h, ih, add_right_comm, add_assoc]
-
-end DicksonIter
 
 end TauCeti

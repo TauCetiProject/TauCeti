@@ -27,9 +27,10 @@ This file computes it from the Eichler–Selberg trace formula
   need the Hurwitz class numbers `H(4n - t²)` for `t² ≤ 4n`, and its Dickson values
   `P₆₀(t, n) = E₅₈(t, n)` are computed in the integers by `TauCeti.dicksonIter`
   (`Polynomial.dickson_two_eval_intCast`), so the kernel evaluates both sides.
-* `T_{2^j} = E_j(T₂, 2⁵⁹)` (`TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`) writes `T₂ʲ`
-  for `j ≤ 5` as a combination of `T₁, T₂, …, T_{2^j}`, so the traces of the powers of `T₂` follow
-  from the traces above and `dim S₆₀(SL(2, ℤ)) = 5`.
+* `T_{2^j} = E_j(T₂, 2⁵⁹)` (`TauCeti.heckeTCuspLevelOne_prime_pow_eq_aeval_dickson`) and the
+  expansion of `X ^ j` in the `E_i` (`Polynomial.X_pow_eq_sum_dickson_two`) write `T₂ʲ` for `j ≤ 5`
+  as a combination of `T₁, T₂, …, T_{2^j}`, so the traces of the powers of `T₂` follow from the
+  traces above and `dim S₆₀(SL(2, ℤ)) = 5`.
 * Newton's identities (`LinearMap.mul_coeff_reverse_charpoly_eq_neg_sum`) turn the traces of
   `T₂, T₂², …, T₂⁵` into the coefficients of the characteristic polynomial.
 
@@ -132,21 +133,8 @@ theorem trace_heckeTCuspLevelOne_sixty_thirtyTwo :
 private theorem finrank_cuspForm_sixty : finrank ℂ (CuspForm 𝒮ℒ 60) = 5 := by
   simpa [Nat.ModEq] using CuspForm.dimension_level_one 60 (by decide)
 
-/-- `X², …, X⁵` as combinations of the Dickson polynomials `dickson 2 e j` of degree at most `5`,
-inverting `dickson 2 e j = X ^ j - (j - 1) e X ^ (j - 2) + ⋯`: the cases that the power sums of
-the eigenvalues of `T₂` in weight `60` need. -/
-private theorem X_pow_eq_dickson {R : Type*} [CommRing R] (e : R) :
-    (X : R[X]) ^ 2 = dickson 2 e 2 + C e ∧
-      (X : R[X]) ^ 3 = dickson 2 e 3 + C (2 * e) * dickson 2 e 1 ∧
-      (X : R[X]) ^ 4 = dickson 2 e 4 + C (3 * e) * dickson 2 e 2 + C (2 * e ^ 2) ∧
-      (X : R[X]) ^ 5 =
-        dickson 2 e 5 + C (4 * e) * dickson 2 e 3 + C (5 * e ^ 2) * dickson 2 e 1 := by
-  simp only [dickson_add_two, zero_add, Nat.reduceAdd, dickson_one, dickson_zero, map_mul,
-    map_pow, map_ofNat, Nat.cast_ofNat]
-  refine ⟨by ring, by ring, by ring, by ring⟩
-
 /-- The traces of `T₂², …, T₂⁵` on `S₆₀(SL(2, ℤ))`, from those of `T₄, …, T₃₂` through
-`T_{2^j} = E_j(T₂, 2⁵⁹)`. -/
+`T_{2^j} = E_j(T₂, 2⁵⁹)` and the expansion of `X ^ j` in the `E_i`. -/
 private theorem trace_pow_heckeTCuspLevelOne_sixty_two :
     LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2 ^ 2) = 4621123140656662080 ∧
       LinearMap.trace ℂ _ (heckeTCuspLevelOne 60 2 ^ 3) = -863623069397468870551340544 ∧
@@ -157,15 +145,16 @@ private theorem trace_pow_heckeTCuspLevelOne_sixty_two :
   have hpow (P : ℂ[X]) (m : ℕ) (h : X ^ m = P) :
       heckeTCuspLevelOne 60 2 ^ m = aeval (heckeTCuspLevelOne 60 2) P := by
     rw [← h, map_pow, aeval_X]
-  obtain ⟨h2, h3, h4, h5⟩ := X_pow_eq_dickson (((2 : ℕ) : ℂ) ^ ((60 : ℤ) - 1))
+  have h (m : ℕ) := hpow _ m (X_pow_eq_sum_dickson_two (((2 : ℕ) : ℂ) ^ ((60 : ℤ) - 1)) m)
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
-  · simp only [hpow _ _ h2, hpow _ _ h3, hpow _ _ h4, hpow _ _ h5, map_add, map_mul,
+  · simp only [h, Nat.reduceDiv, Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub,
+      Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose, map_add, map_zsmul, map_mul,
       ← heckeTCuspLevelOne_prime_pow_eq_aeval_dickson, aeval_C, Algebra.algebraMap_eq_smul_one,
-      smul_mul_assoc, one_mul, map_smul, smul_eq_mul, LinearMap.trace_one, finrank_cuspForm_sixty,
-      Nat.reducePow, pow_one, trace_heckeTCuspLevelOne_sixty_two,
-      trace_heckeTCuspLevelOne_sixty_four, trace_heckeTCuspLevelOne_sixty_eight,
-      trace_heckeTCuspLevelOne_sixty_sixteen, trace_heckeTCuspLevelOne_sixty_thirtyTwo]
-    norm_num
+      smul_mul_assoc, one_mul, map_smul, smul_eq_mul, Nat.reducePow, pow_one,
+      trace_heckeTCuspLevelOne_sixty_two, trace_heckeTCuspLevelOne_sixty_four,
+      trace_heckeTCuspLevelOne_sixty_eight, trace_heckeTCuspLevelOne_sixty_sixteen,
+      trace_heckeTCuspLevelOne_sixty_thirtyTwo]
+    norm_num [finrank_cuspForm_sixty]
 
 /-- **The characteristic polynomial of `T₂` on `S₆₀(SL(2, ℤ))`**: on this five-dimensional space,
 `T₂` has the monic quintic characteristic polynomial

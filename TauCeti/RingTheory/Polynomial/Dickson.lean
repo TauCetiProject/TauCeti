@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.NumberTheory.LucasSequence.Basic
 import Mathlib.Algebra.Ring.GeomSum
 
 /-!
@@ -23,6 +22,12 @@ the generating function and the closed forms the trace formula consumes. The cen
 evaluation at a sum `x + y` with `x * y = a`: when `t` and `a` are the trace and determinant of a
 `2 × 2` matrix with eigenvalues `x` and `y`, the weight `P_{n+2}(t, a)` is the trace of the matrix
 on homogeneous polynomials of degree `n`.
+
+## Main definitions
+
+* `TauCeti.dicksonIter a t m x y`: `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of
+  the values `E_j = (dickson 2 a j).eval t`, starting from `(x, y)`. Its definition is exposed, so
+  importing modules can reduce it, for instance in kernel computations at integers.
 
 ## Main results
 
@@ -49,9 +54,11 @@ on homogeneous polynomials of degree `n`.
   `t = 0, 1, -1` of the elliptic elements of `SL(2, ℤ)`, which have periods `4`, `6` and `3` in `n`
   (`Polynomial.dickson_eval_one_six_mul_add`, `Polynomial.dickson_eval_neg_one_three_mul_add`).
   The periods at `t = ±1` hold for Dickson polynomials of every kind with parameter `1`.
-* `Polynomial.dickson_two_eval_intCast`: at a natural number `a` and an integer `t`, the value
-  `(dickson 2 a m).eval t` is the image of the integer that `TauCeti.dicksonIter` computes by the
-  recurrence.
+* `Polynomial.X_pow_eq_sum_dickson_two`: `X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}`
+  for `E_j = dickson 2 e j`, which inverts `E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯`.
+* `TauCeti.dicksonIter_eval_dickson`, `Polynomial.dickson_two_eval_intCast`: `dicksonIter`
+  computes the Dickson values, and at a natural number `a` and an integer `t` the value
+  `(dickson 2 a m).eval t` is the image of the integer it computes.
 
 ## References
 
@@ -262,7 +269,100 @@ theorem dickson_eval_neg_one_three_mul_add (k j r : ℕ) :
   | succ j ih =>
     rw [Nat.mul_succ, add_right_comm, dickson_eval_neg_one_add_three, ih]
 
+/-! ### Powers of `X` -/
+
+/-- **Powers of `X` in terms of the Dickson polynomials of the second kind**:
+`X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}` for `E_j = dickson 2 e j`, which inverts
+`E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯`. The subtracted coefficient is written
+`n.choose (n + 1 - i)`: by symmetry it is `C(n, i - 1)` for `i ≥ 1`, and it is `0` at `i = 0`. The
+proof inducts on `n` with `X E_m = E_{m+1} + e E_{m-1}` and Pascal's rule. -/
+theorem X_pow_eq_sum_dickson_two (e : R) (n : ℕ) :
+    (X : R[X]) ^ n = ∑ i ∈ range (n / 2 + 1),
+      ((n.choose i : ℤ) - n.choose (n + 1 - i)) • (C (e ^ i) * dickson 2 e (n - 2 * i)) := by
+  -- the coefficients, and the terms extended by `0` past `i = n / 2`
+  let c (n i : ℕ) : ℤ := n.choose i - n.choose (n + 1 - i)
+  let F (n i : ℕ) : R[X] := if n < 2 * i then 0 else C (e ^ i) * dickson 2 e (n - 2 * i)
+  have hF (n : ℕ) : X ^ n = ∑ i ∈ range (n + 1), c n i • F n i := by
+    induction n with
+    | zero => norm_num [c, F]
+    | succ n ih =>
+      -- `X * E_m = E_{m+1} + e E_{m-1}`, and `X * E_0 = E_1`
+      have hX (i : ℕ) (hi : 2 * i ≠ n + 1) : X * F n i = F (n + 1) i + F (n + 1) (i + 1) := by
+        rcases lt_trichotomy n (2 * i) with h | rfl | h
+        · simp [F, h, show n + 1 < 2 * i by omega, show n + 1 < 2 * (i + 1) by omega]
+        · norm_num [F, show 2 * i + 1 < 2 * (i + 1) by omega]
+          ring
+        · obtain ⟨m, hm⟩ : ∃ m, n - 2 * i = m + 1 := ⟨n - 2 * i - 1, by omega⟩
+          simp only [F, show ¬ n < 2 * i by omega, show ¬ n + 1 < 2 * i by omega,
+            show ¬ n + 1 < 2 * (i + 1) by omega, ite_false, hm,
+            show n + 1 - 2 * i = m + 2 by omega, show n + 1 - 2 * (i + 1) = m by omega,
+            dickson_add_two, pow_succ, C_mul]
+          ring
+      -- Pascal's rule
+      have hc (i : ℕ) (hi : i ∈ range (n + 1)) : c (n + 1) (i + 1) = c n (i + 1) + c n i := by
+        simp only [c, mem_range] at hi ⊢
+        rw [show n + 1 + 1 - (i + 1) = n - i + 1 by omega, show n + 1 - (i + 1) = n - i by omega,
+          show n + 1 - i = n - i + 1 by omega, Nat.choose_succ_succ', Nat.choose_succ_succ']
+        push_cast; ring
+      have hterm (i : ℕ) (_ : i ∈ range (n + 1)) :
+          X * (c n i • F n i) = c n i • F (n + 1) i + c n i • F (n + 1) (i + 1) := by
+        rw [mul_smul_comm, ← smul_add]
+        by_cases h : 2 * i = n + 1
+        · simp [c, show n + 1 - i = i by omega]
+        · rw [hX i h]
+      have hc0 (n : ℕ) : c n 0 = 1 := by simp [c]
+      have hFn : F (n + 1) (n + 1) = 0 := by simp [F, show n + 1 < 2 * (n + 1) by omega]
+      rw [pow_succ', ih, mul_sum, sum_congr rfl hterm, sum_add_distrib, sum_range_succ' _ (n + 1),
+        sum_congr rfl fun i hi => congrArg (· • F (n + 1) (i + 1)) (hc i hi)]
+      simp only [add_smul, sum_add_distrib]
+      rw [sum_range_succ' (fun i => c n i • F (n + 1) i),
+        sum_range_succ (fun i => c n (i + 1) • F (n + 1) (i + 1)), hc0, hc0, hFn, smul_zero]
+      abel
+  rw [hF n, ← sum_range_add_sum_Ico _ (show n / 2 + 1 ≤ n + 1 by omega),
+    sum_eq_zero (s := Ico (n / 2 + 1) (n + 1)) fun i hi => ?_, add_zero]
+  · refine sum_congr rfl fun i hi => ?_
+    have : ¬ n < 2 * i := by simp only [mem_range] at hi; omega
+    simp only [c, F, this, ite_false]
+  · have : n < 2 * i := by simp only [mem_Ico] at hi; omega
+    simp only [F, this, ite_true, smul_zero]
+
+end Polynomial
+
 /-! ### Evaluation by the recurrence -/
+
+namespace TauCeti
+
+open Polynomial
+
+variable {R : Type*} [CommRing R]
+
+/-- `m` steps of the recurrence `E_{j+2} = t E_{j+1} - a E_j` of the Dickson values
+`E_j = (dickson 2 a j).eval t`, from the pair `(x, y) = (E_j, E_{j+1})` to `E_{j+m}`
+(`TauCeti.dicksonIter_eval_dickson`). It performs `m` recurrence steps, and its definition is
+exposed, so importing modules can reduce it, for instance at integers
+(`Polynomial.dickson_two_eval_intCast`). -/
+@[expose] def dicksonIter (a t : R) : ℕ → R → R → R
+  | 0, x, _ => x
+  | m + 1, x, y => dicksonIter a t m y (t * y - a * x)
+
+/-- `m` steps of `dicksonIter` from `(E_j, E_{j+1})` reach `E_{j+m}`, where
+`E_j = (dickson 2 a j).eval t`. -/
+theorem dicksonIter_eval_dickson (a t : R) (m j : ℕ) :
+    dicksonIter a t m ((dickson 2 a j).eval t) ((dickson 2 a (j + 1)).eval t) =
+      (dickson 2 a (j + m)).eval t := by
+  induction m generalizing j with
+  | zero => rfl
+  | succ m ih =>
+    have h : t * (dickson 2 a (j + 1)).eval t - a * (dickson 2 a j).eval t =
+        (dickson 2 a (j + 1 + 1)).eval t := by
+      simp [dickson_add_two]
+    rw [dicksonIter, h, ih, add_right_comm, add_assoc]
+
+end TauCeti
+
+namespace Polynomial
+
+variable {R : Type*} [CommRing R]
 
 /-- The Dickson value `(dickson 2 a m).eval t` at a natural number `a` and an integer `t` is the
 image of the integer that `TauCeti.dicksonIter` computes from `(E₀, E₁) = (1, t)`. -/
