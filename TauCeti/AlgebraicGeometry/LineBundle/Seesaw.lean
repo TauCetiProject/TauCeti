@@ -23,7 +23,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
