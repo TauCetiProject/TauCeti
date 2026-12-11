@@ -103,11 +103,6 @@ theorem CanMoveHorizontal.not_symm (h : φ.CanMoveHorizontal a b) : ¬φ.CanMove
 private def conjSwap (φ : StrandDiagram α) (a b : α) : α ≃. α :=
   (Equiv.swap a b).toPEquiv.trans (φ.toPEquiv.trans (Equiv.swap a b).toPEquiv)
 
-omit [Fintype α] in
-private theorem conjSwap_comm (φ : StrandDiagram α) (a b : α) :
-    φ.conjSwap a b = φ.conjSwap b a := by
-  rw [conjSwap, conjSwap, Equiv.swap_comm]
-
 private theorem mem_conjSwap_iff (h : φ.CanMoveHorizontal a b) :
     y ∈ φ.conjSwap a b x ↔ (x = b ∧ y = b) ∨ (x ≠ a ∧ x ≠ b ∧ y ∈ φ x) := by
   rw [conjSwap, Option.mem_def]
