@@ -429,6 +429,13 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
 
+/-- An element of the quiver Hecke algebra is determined by its products with all sequence
+idempotents on the left. -/
+theorem eq_of_forall_e_mul_eq {z w : QuiverHeckeAlgebra P n} (h : ∀ l, e l * z = e l * w) :
+    z = w := by
+  rw [← one_mul z, ← one_mul w, ← sum_e (P := P), Finset.sum_mul, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun l _ ↦ h l
+
 /-- A sequence idempotent moves to the right of a crossing with its adjacent colours
 exchanged. -/
 theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
@@ -773,6 +780,36 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
   rw [← hgen, Set.range_comp,
     Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
   exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
+
+/-- A representation commutes with an element as soon as its values on the generators do. -/
+theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
+    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
+    (z : QuiverHeckeAlgebra P n) : Commute (f z) c := by
+  have hz : f z ∈ Algebra.adjoin k (f '' (Set.range e ∪ Set.range y ∪ Set.range psi)) := by
+    rw [Algebra.adjoin_image, adjoin_range_e_union_range_y_union_range_psi]
+    exact ⟨z, trivial, rfl⟩
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm
+  rintro _ ⟨_, (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩, rfl⟩
+  exacts [(he i).symm, (hy r).symm, (hpsi r).symm]
+
+/-- A diagonal element whose weights are invariant under permuting the colour sequence is
+central, since it commutes with every sequence idempotent, dot and crossing. -/
+theorem isMulCentral_diagonal (g : (Fin n → I) → k)
+    (hg : ∀ (i : Fin n → I) (σ : Equiv.Perm (Fin n)), g (i ∘ σ) = g i) :
+    IsMulCentral (diagonal (P := P) g) := by
+  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
+  intro a
+  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪
+      Set.range psi) := by
+    rw [adjoin_range_e_union_range_y_union_range_psi]
+    exact Algebra.mem_top
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
+  rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
+  · exact commute_diagonal_e g i
+  · exact commute_diagonal_y g r
+  · rw [commute_iff_eq, diagonal_mul_psi]
+    simp only [hg]
 
 end QuiverHeckeAlgebra
 

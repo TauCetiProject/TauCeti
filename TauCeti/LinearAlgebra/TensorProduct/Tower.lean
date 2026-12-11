@@ -87,6 +87,10 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   `grh/src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>; Apache 2.0,
   Copyright 2026 Anthropic, PBC).
+* `AddMonoidHom.ext_on_of_span_one_tmul_eq_top` generalizes the spanning argument in
+  `Mei/Algebra/Lie/Logarithmic/Detection.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
+  ([Mei](https://github.com/yuma-mizuno-lean/Mei), Apache 2.0, Copyright 2026 Mei contributors,
+  original author Codex).
 -/
 
 public section
@@ -265,6 +269,27 @@ theorem AlgHom.distribBaseChange_symm_rTensor_tmul {R A B M N : Type*} [CommSemi
     | tmul b n =>
       simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
         AlgebraTensorModule.distribBaseChange_symm_tmul, map_mul]
+
+namespace TensorProduct
+
+section NSMul
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+  {T : Type*} [AddCommMonoid T] [Module R T]
+
+/-- A natural multiple maps to scalar multiplication in the scalar extension. -/
+theorem one_tmul_nsmul (k : ℕ) (x : T) :
+    (1 : A) ⊗ₜ[R] (k • x) = (k : A) • ((1 : A) ⊗ₜ[R] x) := by
+  simpa only [mk_apply, Nat.cast_smul_eq_nsmul] using map_nsmul (mk R A T 1) k x
+
+/-- An equality of natural multiples gives an equality of scalar multiples of their images. -/
+theorem natCast_smul_one_tmul_eq_of_nsmul_eq {a b : ℕ} {x y : T} (h : a • x = b • y) :
+    (a : A) • ((1 : A) ⊗ₜ[R] x) = (b : A) • ((1 : A) ⊗ₜ[R] y) := by
+  rw [← one_tmul_nsmul, ← one_tmul_nsmul, h]
+
+end NSMul
+
+end TensorProduct
 
 /-- In `R ⊗[B] M`, for a subring `B` of `R`, an element `r ∈ B` can be moved across the tensor
 sign: `r ⊗ m = 1 ⊗ r • m`. -/
@@ -502,6 +527,19 @@ theorem AddMonoidHom.eq_liftBaseChangeSemilinear_iff {f : X →+ V} {σ : S →+
     {g : (S ⊗[ℤ] X) →ₛₗ[σ] V} :
     g = f.liftBaseChangeSemilinear σ ↔ ∀ x : X, g (1 ⊗ₜ[ℤ] x) = f x :=
   LinearMap.eq_liftBaseChangeSemilinear_iff
+
+/-- Additive homomorphisms into an `S`-module are determined by their values on a set whose
+images under `x ↦ 1 ⊗ₜ x` span `S ⊗[ℤ] X` over `S`. -/
+theorem AddMonoidHom.ext_on_of_span_one_tmul_eq_top [Module S V] {f g : X →+ V} {s : Set X}
+    (hspan : Submodule.span S ((fun x : X ↦ (1 : S) ⊗ₜ[ℤ] x) '' s) = ⊤)
+    (h : Set.EqOn f g s) : f = g := by
+  have hlift : f.liftBaseChangeSemilinear (RingHom.id S) =
+      g.liftBaseChangeSemilinear (RingHom.id S) := by
+    refine LinearMap.ext_on hspan ?_
+    rintro _ ⟨x, hx, rfl⟩
+    simpa using h hx
+  ext x
+  simpa using DFunLike.congr_fun hlift ((1 : S) ⊗ₜ[ℤ] x)
 
 /-- Evaluating `F : V →ₗ[T] T` on `f.liftBaseChangeSemilinear σ z` agrees with `σ (φ z)` whenever
 they agree on every `1 ⊗ₜ[ℤ] x`. -/

@@ -37,6 +37,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.monic_descPochhammer`: `descPochhammer R n` is monic over any ring `R`.
 * `TauCeti.descPochhammer_natDegree`: `(descPochhammer R n).natDegree = n` for nontrivial `R`.
 * `TauCeti.descPochhammer_degree`: `(descPochhammer R n).degree = n` for nontrivial `R`.
+* `TauCeti.descPochhammer_eq_prod_range`: over a commutative ring, `descPochhammer R n` is the
+  product of the linear factors `X - j` for `j < n`.
 * `TauCeti.descPochhammer_succ_eval_add_one`: the falling factorial of degree `m + 1` at `x + 1` is
   `x + 1` times the one of degree `m` at `x`.
 * `TauCeti.mul_descPochhammer_eval`: `x` times the falling factorial of degree `j` at `x` is the
@@ -151,6 +153,14 @@ theorem descPochhammer_degree {R : Type*} [Ring R] [Nontrivial R] (n : ℕ) :
     (descPochhammer R n).degree = n := by
   rw [Polynomial.degree_eq_natDegree (monic_descPochhammer n).ne_zero,
     descPochhammer_natDegree n]
+
+/-- Over a commutative ring, the falling factorial polynomial `descPochhammer R n` is the
+product of the linear factors `X - j` for `j < n`. -/
+theorem descPochhammer_eq_prod_range {R : Type*} [CommRing R] (n : ℕ) :
+    descPochhammer R n = ∏ j ∈ Finset.range n, (X - (j : R[X])) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [descPochhammer_succ_right, ih, Finset.prod_range_succ]
 
 /-- Shifting the argument of a falling factorial by one strips off its leading linear factor:
 the degree `m + 1` falling factorial at `x + 1` is `(x + 1)` times the degree `m` one at `x`. -/

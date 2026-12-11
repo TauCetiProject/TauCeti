@@ -65,6 +65,8 @@ optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 * `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 * `TauCeti.hardy_rpow_weight_sharp`, `TauCeti.hardy_tail_rpow_weight_sharp`: their constants
   cannot be lowered.
+* `TauCeti.hardy_sharp`: the unweighted case `ε = 0`, so `(p / (p - 1))^p` is the best constant
+  in `TauCeti.hardy_le`.
 * `TauCeti.setLIntegral_Ioc_multHaar_ne_top`: for `θ > 0`, `1 ≤ p ≤ ∞` and an almost everywhere
   measurable `ψ`, the prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite when
   `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is.
@@ -258,6 +260,13 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
     (by ring) (monotone_setLIntegral_Ioc f 0).measurable.aemeasurable hf
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
 
+/-- At the weight exponent `ε = 0`, the constant `(1 - 1/p - ε)^(-p)` of the weighted Hardy
+inequality is `(p / (p - 1))^p`. -/
+private theorem one_sub_inv_sub_zero_rpow_neg {p : ℝ} (hp : 1 < p) :
+    (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
+  rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
+    inv_inv, Real.conjExponent]
+
 /-- **Hardy's inequality** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
 `∫₀^∞ ((∫₀ˣ f) / x)^p dx ≤ (p / (p - 1))^p ∫₀^∞ f^p dx`. This is the case `ε = 0` of
 `TauCeti.hardy_rpow_weight_le`. -/
@@ -265,15 +274,11 @@ theorem hardy_le {p : ℝ} (hp : 1 < p) {f : ℝ → ℝ≥0∞}
     (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
     ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi 0, f x ^ p := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
   have h := hardy_rpow_weight_le hp.le (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp]) hf
-  have hc : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-    rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
-      inv_inv, Real.conjExponent]
-  simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg] at h
-  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) h
-  rw [← ENNReal.ofReal_rpow_of_pos hx, ENNReal.rpow_neg, ENNReal.div_rpow_of_nonneg _ _ hp0.le,
-    div_eq_mul_inv]
+  simp only [one_sub_inv_sub_zero_rpow_neg hp, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
+    mul_one, zero_sub, mul_neg] at h
+  exact le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
+    ENNReal.div_ofReal_rpow_of_pos hx _) h
 
 /-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
 Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
@@ -373,6 +378,23 @@ theorem hardy_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : ε < 1 - p⁻¹
   rw [hR]
   exact (ENNReal.mul_lt_mul_left (ENNReal.ofReal_pos.2 (inv_pos.2 hδp)).ne'
     ENNReal.ofReal_ne_top hcδ).trans_le hL
+
+/-- **The constant of Hardy's inequality cannot be lowered** (Hardy–Littlewood–Pólya,
+Theorem 327): for `p > 1` and every `c < (p / (p - 1))^p` there is a measurable `f` with
+`∫₀^∞ f^p dx < ∞` and `c ∫₀^∞ f^p dx < ∫₀^∞ ((∫₀ˣ f) / x)^p dx`. Together with
+`TauCeti.hardy_le`, `(p / (p - 1))^p` is the best constant. This is the case `ε = 0` of
+`TauCeti.hardy_rpow_weight_sharp`. -/
+theorem hardy_sharp {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞}
+    (hc : c < ENNReal.ofReal ((p / (p - 1)) ^ p)) :
+    ∃ f : ℝ → ℝ≥0∞, Measurable f ∧ ∫⁻ x in Ioi 0, f x ^ p ≠ ∞ ∧
+      c * ∫⁻ x in Ioi 0, f x ^ p <
+        ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p := by
+  obtain ⟨f, hf, hfin, hlt⟩ := hardy_rpow_weight_sharp (zero_lt_one.trans hp) (ε := 0)
+    (by linarith [inv_lt_one_of_one_lt₀ hp]) ((one_sub_inv_sub_zero_rpow_neg hp).symm ▸ hc)
+  simp only [zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg]
+    at hfin hlt
+  exact ⟨f, hf, hfin, hlt.trans_eq (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
+    (ENNReal.div_ofReal_rpow_of_pos hx _).symm)⟩
 
 /-- **The constant of the tail form of Hardy's inequality with a power weight cannot be lowered**
 (Balinsky–Evans–Lewis, Theorem 1.2.1, p. 4): for `p > 0`, `ε > 1 - 1/p` and every

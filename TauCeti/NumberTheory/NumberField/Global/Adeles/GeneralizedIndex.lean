@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -35,10 +37,14 @@ invertible over `Ô` has index `1`.
 * `NumberField.FiniteAdeleRing.genIndex_eq_cardQuot`: `[g] = [Ô : gÔ]`.
 * `NumberField.FiniteAdeleRing.cardQuot_span_singleton_ne_zero`: `[Ô : gÔ] ≠ 0` for `g` a unit
   of `𝔸_f`.
+* `NumberField.FiniteAdeleRing.absNorm_le_genIndex_of_mem_completedIdeal`: `N(I) ≤ [a]` when
+  `a ∈ IÔ` and `a` is a unit of `𝔸_f`.
 * `NumberField.FiniteAdeleRing.genIndex_map`: invariance under automorphisms preserving `Ô`.
 * `NumberField.FiniteAdeleRing.genIndex_det_map_eq_one`: `[det U] = 1` for `U ∈ GL_r(Ô)`.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_one_of_mul_eq_one`: the same for a matrix over
   `𝔸_f` with entries in `Ô` and a right inverse with entries in `Ô`.
+* `NumberField.FiniteAdeleRing.genIndex_det_map_val_eq_one`: the same for the image in
+  `GL_r(𝔸_f)` of `k ∈ GL_r(Ô)`.
 
 ## Attribution
 
@@ -165,6 +171,20 @@ theorem cardQuot_span_singleton_ne_zero {g : integralAdeles (𝓞 K) K} (hg : Is
   rw [genIndex_eq_cardQuot hg] at h
   exact_mod_cast h
 
+/-- If an integral finite idele belongs to a completed ideal, its index is at least the
+absolute norm of that ideal. -/
+theorem absNorm_le_genIndex_of_mem_completedIdeal {I : Ideal (𝓞 K)}
+    {a : integralAdeles (𝓞 K) K} (ha : IsUnit (a : 𝔸ᶠ[K])) (h : a ∈ completedIdeal K I) :
+    (Ideal.absNorm I : ℚ) ≤ genIndex K a := by
+  by_cases hI : I = ⊥
+  · simpa [hI] using genIndex_nonneg (a : 𝔸ᶠ[K])
+  have hle : Ideal.span {a} ≤ completedIdeal K I := (Ideal.span_singleton_le_iff_mem _).mpr h
+  have hdvd : (completedIdeal K I).cardQuot ∣ (Ideal.span {a}).cardQuot := by
+    rw [Submodule.cardQuot, Submodule.cardQuot]
+    exact AddSubgroup.index_dvd_of_le ((Submodule.toAddSubgroup_le _ _).mpr hle)
+  rw [genIndex_eq_cardQuot ha, Ideal.absNorm_apply, ← cardQuot_completedIdeal K hI]
+  exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero (cardQuot_span_singleton_ne_zero ha)) hdvd
+
 /-- The generalised index is invariant under a ring automorphism `σ` of the finite adeles that
 preserves the integral finite adeles. -/
 theorem genIndex_map (σ : 𝔸ᶠ[K] ≃+* 𝔸ᶠ[K])
@@ -207,5 +227,17 @@ theorem genIndex_det_eq_one_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n
     (FaithfulSMul.algebraMap_injective (integralAdeles (𝓞 K) K) 𝔸ᶠ[K]) ?_)
   dsimp only
   rw [Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- The image in `GL_n(𝔸_f)` of a matrix `k ∈ GL_n(Ô)` has a determinant of generalised index `1`.
+-/
+theorem genIndex_det_map_val_eq_one {n : Type*} [Fintype n] [DecidableEq n]
+    (k : GL n (integralAdeles (𝓞 K) K)) :
+    genIndex K (Matrix.GeneralLinearGroup.map (integralAdeles (𝓞 K) K).val.toRingHom k :
+      Matrix n n 𝔸ᶠ[K]).det = 1 :=
+  genIndex_det_eq_one_of_mul_eq_one
+    (M' := Matrix.GeneralLinearGroup.map (integralAdeles (𝓞 K) K).val.toRingHom k⁻¹)
+    (Subalgebra.mem_matrix.1 (Matrix.GeneralLinearGroup.coe_map_val_mem_matrix _))
+    (Subalgebra.mem_matrix.1 (Matrix.GeneralLinearGroup.coe_map_val_mem_matrix _))
+    (by rw [← Units.val_mul, Matrix.GeneralLinearGroup.map_mul_map_inv, Units.val_one])
 
 end NumberField.FiniteAdeleRing
