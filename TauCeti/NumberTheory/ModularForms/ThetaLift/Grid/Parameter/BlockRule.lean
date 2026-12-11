@@ -18,13 +18,19 @@ satisfy the block rule `TauCeti.DiscreteSeries.IsBlockRule` for every gap `gap �
 of every node (`TauCeti.ThetaLift.hasGap_gridSign_gridParam`). Throughout, `t` and `k - 1 + m`
 are odd, `t < 2 g`, `0 < k` and `k ≤ k / 2 + κ + 2 g`:
 
-* the step `(i, j) → (i, j + 1)` with offset `o`, for `i ≤ m`, `o + j < m` and `o` even or
-  `i = 0`, inserts the down centre `-κ_{o+j+1}`, and `g(i, j)`, `g(i, j + 1)` satisfy it for
-  the weights `⌊N/2⌋ - κ_{o+j+1}`
-  (`TauCeti.ThetaLift.isBlockRule_gridParam_succ_right`);
-* the step `(i, j) → (i + 1, j)` with even offset `o`, for `i < m` and `o + j ≤ m`, inserts the
-  up centre `κ_{i+1}`, and `-g(i, j)`, `-g(i + 1, j)` satisfy it for the weights `⌈N/2⌉ - κ_{i+1}`
-  (`TauCeti.ThetaLift.isBlockRule_neg_gridParam_succ_left`).
+Write `p(i, j) = gridParam enlarged k κ g m t o i j`. This is `g(i, j)` in the ordinary grid and
+`gTilde(i, j)` in the enlarged grid, where the space of the node has the doubled parameter
+`-gTilde(i, j)`.
+
+* The step `(i, j) → (i, j + 1)` with offset `o`, for `i ≤ m`, `o + j < m` and `o` even or
+  `i = 0`, inserts the down centre `-κ_{o+j+1}`. Then `p(i, j)` and `p(i, j + 1)` satisfy the
+  block rule for the weights `⌊N/2⌋ - κ_{o+j+1}`
+  (`TauCeti.ThetaLift.isBlockRule_gridParam_succ_right`). In the enlarged grid these are
+  `gTilde`, the negated parameters of the spaces.
+* The step `(i, j) → (i + 1, j)` with even offset `o`, for `i < m` and `o + j ≤ m`, inserts the
+  up centre `κ_{i+1}`. Then `-p(i, j)` and `-p(i + 1, j)` satisfy the block rule for the weights
+  `⌈N/2⌉ - κ_{i+1}` (`TauCeti.ThetaLift.isBlockRule_neg_gridParam_succ_left`). In the enlarged
+  grid these are `-gTilde`, the parameters of the spaces themselves.
 
 Here `N` is the rank of each node and `κ_a = κ + (2 a + 1) g`. For `enlarged = true`, under
 these oddness assumptions, the ranks are even, so the weights agree with `⌈N/2⌉ - κ_{o+j+1}`,
