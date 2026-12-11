@@ -296,23 +296,14 @@ section Single
 
 variable [DecidableEq ι]
 
-omit [StarOrderedRing A] in
-/-- A family supported at the index `i`, with value `v` there, pairs with any family `x` to
-`⟪v, x i⟫_A`. -/
-private theorem hasSum_inner_single (i : ι) (v : E i) (x : ∀ j, E j) :
-    HasSum (fun j ↦ ⟪Pi.single i v j, x j⟫_A) ⟪v, x i⟫_A := by
-  convert hasSum_single (f := fun j ↦ ⟪Pi.single i v j, x j⟫_A) i fun j hj ↦ ?_ using 1
-  · rw [Pi.single_eq_same]
-  · rw [Pi.single_eq_of_ne hj, CStarModule.inner_zero_left]
-
 /-- The inclusion of the `i`-th summand into the Hilbert direct sum, as a linear isometry:
 `single i v` has `i`-th coordinate `v` and all other coordinates zero. -/
 noncomputable def single (i : ι) : E i →ₗᵢ[ℂ] HilbertDirectSum A E where
-  toFun v := ⟨Pi.single i v, (hasSum_inner_single i v (Pi.single i v)).summable⟩
+  toFun v := ⟨Pi.single i v, (CStarModule.hasSum_inner_single i v (Pi.single i v)).summable⟩
   map_add' v w := DFunLike.coe_injective (Pi.single_add i v w)
   map_smul' c v := DFunLike.coe_injective (Pi.single_smul i c v)
   norm_map' v := CStarModule.norm_eq_of_inner_self_eq (A := A) <|
-    (hasSum_inner _ _).unique (by simpa using hasSum_inner_single i v (Pi.single i v))
+    (hasSum_inner _ _).unique (by simpa using CStarModule.hasSum_inner_single i v (Pi.single i v))
 
 @[simp]
 theorem coe_single (i : ι) (v : E i) :
@@ -324,7 +315,7 @@ coordinate: the inclusion is adjoint to the coordinate projection. -/
 @[simp]
 theorem inner_single_left (i : ι) (v : E i) (x : HilbertDirectSum A E) :
     ⟪single i v, x⟫_A = ⟪v, x i⟫_A :=
-  (hasSum_inner (single i v) x).unique (hasSum_inner_single i v x)
+  (hasSum_inner (single i v) x).unique (CStarModule.hasSum_inner_single i v x)
 
 /-- Pairing with the inclusion of the `i`-th summand on the right reads off the `i`-th
 coordinate. -/
