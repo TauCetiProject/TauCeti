@@ -54,6 +54,8 @@ below `k` gives the Schur complement form of the reduced matrix.
   orders up to `k`, the rows `i ≥ k` of the reduced matrix are those of the Schur complement
   `A₂₂ - A₂₁ A₁₁⁻¹ A₁₂` of the leading block `A₁₁` of order `k` (and vanish in the columns
   `j < k`).
+* `Matrix.det_gaussReduced`: while the earlier pivots are nonzero, elimination preserves the
+  determinant.
 
 ## References
 
@@ -416,6 +418,54 @@ theorem gaussReduced_eq_schurComplement (A : Matrix (Fin n) (Fin n) K) (k : ℕ)
   rw [TauCeti.prefixSum_eq_sum_castLE hk, ← dotProduct] at hT
   rw [hdouble]
   exact eq_sub_of_add_eq hT.symm
+
+/-- A stage of elimination whose pivot row vanishes to the left of the pivot column is the
+multiplication by a unit lower triangular matrix, so it preserves the determinant. -/
+theorem det_gaussStep (A : Matrix (Fin n) (Fin n) K) {k : Fin n} (h : ∀ j < k, A k j = 0) :
+    (gaussStep A k).det = A.det := by
+  -- the multipliers of the stage, in column `k` below the pivot
+  let N : Matrix (Fin n) (Fin n) K := of fun i l ↦ if k < i ∧ l = k then A i k / A k k else 0
+  have hN (i j : Fin n) : (N * A) i j = if k < i then A i k / A k k * A k j else 0 := by
+    simp only [N, Matrix.mul_apply, of_apply, ite_mul, zero_mul]
+    split_ifs with hi <;> simp [hi]
+  have hE : gaussStep A k = (1 - N) * A := by
+    ext i j
+    rw [Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, hN, gaussStep_apply]
+    by_cases hi : k < i
+    · by_cases hj : k ≤ j
+      · simp only [hi, hj, and_self, ite_true]
+      · simp only [hi, hj, and_false, ite_false, ite_true, h j (not_le.1 hj), mul_zero,
+          sub_zero]
+    · simp [hi]
+  have hNt : (1 - N).IsLowerTriangular := by
+    intro i l hil
+    -- `hil : toDual l < toDual i`, that is, `i < l`
+    have hil : i < l := hil
+    have hN0 : N i l = 0 := by
+      simp only [N, of_apply, ite_eq_right_iff, and_imp]
+      rintro hki rfl
+      exact absurd (hki.trans hil) (lt_irrefl _)
+    rw [Matrix.sub_apply, one_apply_ne hil.ne, hN0, sub_zero]
+  have hNd (i : Fin n) : N i i = 0 := by
+    simp only [N, of_apply, ite_eq_right_iff, and_imp]
+    rintro hki rfl
+    exact absurd hki (lt_irrefl _)
+  rw [hE, det_mul, det_of_isLowerTriangular _ hNt]
+  simp [hNd]
+
+/-- While the pivots of the stages `j` with `j + 1 < m` are nonzero, elimination preserves the
+determinant: `det (gaussReduced A m) = det A`. -/
+theorem det_gaussReduced (A : Matrix (Fin n) (Fin n) K) {m : ℕ}
+    (h : ∀ j : Fin n, (j : ℕ) + 1 < m → gaussPivot A j ≠ 0) : (gaussReduced A m).det = A.det := by
+  induction m with
+  | zero => rw [gaussReduced_zero]
+  | succ m ih =>
+    rw [← ih fun j hj ↦ h j (by omega)]
+    rcases lt_or_ge m n with hm | hm
+    · rw [gaussReduced_succ A hm]
+      exact det_gaussStep _ fun j hj ↦ gaussReduced_apply_eq_zero A hj (Fin.lt_def.1 hj)
+        (h j (by have := Fin.lt_def.1 hj; simp only at this; omega))
+    · rw [gaussReduced_succ_of_le A hm]
 
 end Field
 
