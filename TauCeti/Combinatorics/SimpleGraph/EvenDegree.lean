@@ -49,36 +49,23 @@ theorem Walk.IsTrail.even_degree_fromEdgeSet {u : V} {c : G.Walk u u} (hc : c.Is
   have hinc : (fromEdgeSet c.edgeSet).incidenceSet v = ↑(c.edges.filter (v ∈ ·)).toFinset := by
     ext e
     simp [incidenceSet, and_comm]
-  rw [← ncard_incidenceSet, hinc, Set.ncard_coe_finset,
-    List.toFinset_card_of_nodup (hc.edges_nodup.filter _), ← List.countP_eq_length_filter,
-    hc.even_countP_edges_iff]
+  have hcard : (fromEdgeSet c.edgeSet).degree v = c.edges.countP (v ∈ ·) := by
+    rw [← ncard_incidenceSet, hinc, Set.ncard_coe_finset]
+    simpa [List.countP_eq_length_filter] using
+      List.toFinset_card_of_nodup (hc.edges_nodup.filter (v ∈ ·))
+  rw [hcard, hc.even_countP_edges_iff]
   exact fun h ↦ (h rfl).elim
 
 /-- Deleting the edges of a closed trail keeps the parity of every degree. -/
 theorem Walk.IsTrail.even_degree_deleteEdges_iff {u : V} {c : G.Walk u u} (hc : c.IsTrail)
     (v : V) [Fintype (G.neighborSet v)] [Fintype ((G.deleteEdges c.edgeSet).neighborSet v)] :
     Even ((G.deleteEdges c.edgeSet).degree v) ↔ Even (G.degree v) := by
-  have hK : fromEdgeSet c.edgeSet ≤ G :=
-    (fromEdgeSet_le (G := G)).mpr fun e he ↦ c.edgeSet_subset_edgeSet he.1
-  have hG : G.deleteEdges c.edgeSet ⊔ fromEdgeSet c.edgeSet = G := by
-    refine le_antisymm (sup_le (G.deleteEdges_le _) hK) ?_
-    rw [sup_comm]
-    exact (deleteEdges_le_iff _ _).mp le_rfl
-  have hdisj : Disjoint (G.deleteEdges c.edgeSet) (fromEdgeSet c.edgeSet) := by
-    rw [disjoint_fromEdgeSet, edgeSet_deleteEdges]
-    exact Set.disjoint_sdiff_left
-  -- The neighbour sets of the two parts lie in the finite neighbour set of `v` in `G`.
+  -- The neighbour set of `v` in the graph of the edges of `c` lies in the finite one of `G`.
   have : Fintype ((fromEdgeSet c.edgeSet).neighborSet v) :=
-    ((G.neighborSet v).toFinite.subset (neighborSet_mono hK v)).fintype
-  have : Fintype ((G.deleteEdges c.edgeSet ⊔ fromEdgeSet c.edgeSet).neighborSet v) :=
-    ((G.neighborSet v).toFinite.subset (neighborSet_mono hG.le v)).fintype
-  have hsum := degree_sup_of_disjoint v hdisj
-  have hK' := hc.even_degree_fromEdgeSet v
-  -- Degrees as cardinalities of neighbour sets do not depend on the `Fintype` instances.
-  simp only [← ncard_neighborSet] at hsum hK' ⊢
-  rw [hG] at hsum
-  rw [hsum, Nat.even_add]
-  exact (iff_true_right hK').symm
+    ((G.neighborSet v).toFinite.subset (neighborSet_mono
+      ((fromEdgeSet_le (G := G)).mpr fun e he ↦ c.edgeSet_subset_edgeSet he.1) v)).fintype
+  rw [← degree_deleteEdges_add_degree_fromEdgeSet c.edgeSet_subset_edgeSet, Nat.even_add]
+  exact (iff_true_right (hc.even_degree_fromEdgeSet v)).symm
 
 /-- A cycle partition of `G.deleteEdges c.edgeSet` together with the edge set of the cycle `c`
 is a cycle partition of `G`. -/

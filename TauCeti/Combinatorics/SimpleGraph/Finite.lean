@@ -6,11 +6,11 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -50,6 +50,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
   `G₁.edgeFinset ∆ G₂.edgeFinset`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
+* `SimpleGraph.degree_deleteEdges_add_degree_fromEdgeSet` — deleting a set of edges of `G`
+  lowers each degree by the degree in the graph that these edges form.
 * `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
   deletions counts each edge once for every vertex other than its two endpoints.
 * `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
@@ -189,6 +191,22 @@ theorem degree_sup_of_disjoint {G₁ G₂ : SimpleGraph V} (v : V)
     (h : Disjoint G₁ G₂) : (G₁ ⊔ G₂).degree v = G₁.degree v + G₂.degree v := by
   simp only [← card_neighborFinset_eq_degree, neighborFinset_sup_of_disjoint _ h,
     card_disjUnion]
+
+/-- Deleting a set `s` of edges of `G` lowers the degree of a vertex by its degree in the graph
+that the edges of `s` form. -/
+theorem degree_deleteEdges_add_degree_fromEdgeSet {G : SimpleGraph V} {s : Set (Sym2 V)}
+    (hs : s ⊆ G.edgeSet) (v : V) [Fintype (G.neighborSet v)]
+    [Fintype ((G.deleteEdges s).neighborSet v)] [Fintype ((fromEdgeSet s).neighborSet v)] :
+    (G.deleteEdges s).degree v + (fromEdgeSet s).degree v = G.degree v := by
+  have hG : G.deleteEdges s ⊔ fromEdgeSet s = G :=
+    sdiff_sup_cancel ((fromEdgeSet_le (G := G)).mpr fun e he ↦ hs he.1)
+  have hdisj : Disjoint (G.deleteEdges s) (fromEdgeSet s) := disjoint_sdiff_self_left
+  have : Fintype ((G.deleteEdges s ⊔ fromEdgeSet s).neighborSet v) :=
+    ((G.neighborSet v).toFinite.subset (neighborSet_mono hG.le v)).fintype
+  have hsum := degree_sup_of_disjoint v hdisj
+  -- Degrees as cardinalities of neighbour sets do not depend on the `Fintype` instances.
+  simp only [← ncard_neighborSet, hG] at hsum ⊢
+  exact hsum.symm
 
 /-- On a finite vertex type, summing the edge counts of the vertex-deleted induced subgraphs
 counts each edge once for every vertex other than its two endpoints. -/
