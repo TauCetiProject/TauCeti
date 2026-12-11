@@ -69,7 +69,11 @@ theorem card_filter_le_val_add (n k : ℕ) : #{i : Fin n | n ≤ (i : ℕ) + k} 
 theorem card_filter_univ_castSucc {n : ℕ} (p : Fin (n + 1) → Prop) [DecidablePred p] :
     #{x | p x} = #{x : Fin n | p x.castSucc} + if p (last n) then 1 else 0 := by
   rw [univ_castSuccEmb, filter_cons, apply_ite Finset.card, card_cons, filter_map, card_map]
-  split_ifs <;> rfl
+  have hfilter : univ.filter (p ∘ castSuccEmb) =
+      univ.filter (fun x : Fin n => p x.castSucc) :=
+    filter_congr fun x _ => (congrArg p (castSuccEmb_apply x)).to_iff
+  rw [hfilter]
+  split_ifs <;> simp
 
 end Fin
 

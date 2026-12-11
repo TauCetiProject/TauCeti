@@ -195,7 +195,7 @@ variable {μ : Measure Ω} {X : ℕ → Ω → ι} {a : ι → ℝ}
 probability `1`. -/
 theorem IsPolyaUrn.isProbabilityMeasure (h : IsPolyaUrn μ X a) : IsProbabilityMeasure μ := by
   have h0 := h.word 0 Fin.elim0
-  simp only [IsEmpty.forall_iff, Set.ofPred_true, polyaWordProb_zero] at h0
+  simp only [IsEmpty.forall_iff, Set.ofPred_true, polyaWordProb_zero, measureReal_def] at h0
   exact ⟨ENNReal.toReal_eq_one_iff _ |>.1 h0⟩
 
 /-- For a Pólya urn, the first `n` draws form a word in the finite set `T` with probability
