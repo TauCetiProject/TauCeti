@@ -137,22 +137,23 @@ theorem qsfCoord_succ_of_ne (n : ℕ) {i : Fin 4} (hi : i ≠ (n : Fin 4)) :
   simp [qsfCoord_eq_pointMutationWordEquiv, cyclicWord_succ,
     YSeed.pointMutationWordEquiv_append, hi]
 
+/-- The exchange matrix of the Y-seed reached by `cyclicWord n` is `exchangeMatrix n`. -/
+private theorem initialYSeed_mutationWord_exchangeMatrix_matrix (n : ℕ) :
+    (initialYSeed.mutationWord (cyclicWord n)).exchangeMatrix.matrix = exchangeMatrix n := by
+  simp [YSeed.mutationWord_exchangeMatrix, initialYSeed_exchangeMatrix]
+
 /-- In `Qsf (Fin 4)`, the coordinate updated at step `n` satisfies the Somos–4 division rule. -/
 theorem qsfCoord_succ_self (n : ℕ) :
     qsfCoord (n + 1) (n : Fin 4) =
       (qsfCoord n ((n : Fin 4) + 1) * qsfCoord n ((n : Fin 4) + 3) +
         qsfCoord n ((n : Fin 4) + 2) ^ 2) / qsfCoord n (n : Fin 4) := by
-  rw [qsfCoord_eq_pointMutationWordEquiv (n + 1)]
-  simp only [cyclicWord_succ, YSeed.pointMutationWordEquiv_append, Equiv.trans_apply,
-    YSeed.pointMutationWordEquiv_cons, YSeed.pointMutationEquiv_apply,
-    YSeed.pointMutationWordEquiv_nil, Equiv.refl_apply, YSeed.pointMutation_self,
-    YSeed.pointExchange_def, ← YSeed.mutationWord_eq_foldl,
-    YSeed.mutationWord_exchangeMatrix, initialYSeed_exchangeMatrix,
-    ExchangeMatrix.mutationWord_matrix, initialExchangeMatrix_matrix,
-    matrixMutationWord_initialMatrix_cyclicWord, MonoidHom.one_apply, one_mul, div_one,
-    ← qsfCoord_eq_pointMutationWordEquiv]
-  simp_rw [posPart_def, ← Int.ofNat_toNat, zpow_natCast]
-  rw [prod_pow_toNat_exchangeMatrix, prod_pow_toNat_neg_exchangeMatrix]
+  have hx : initialYSeed.pointMutationWordEquiv 1 (cyclicWord n) Qsf.X = qsfCoord n :=
+    funext fun i ↦ (qsfCoord_eq_pointMutationWordEquiv n i).symm
+  rw [qsfCoord_eq_pointMutationWordEquiv, cyclicWord_succ, YSeed.pointMutationWordEquiv_append,
+    ← YSeed.mutationWord_eq_foldl]
+  simp [YSeed.pointExchange_def, -YSeed.mutationWord_exchangeMatrix, -exchangeMatrix_apply_col,
+    initialYSeed_mutationWord_exchangeMatrix_matrix, hx, posPart_def,
+    ← Int.ofNat_toNat, prod_pow_toNat_exchangeMatrix, prod_pow_toNat_neg_exchangeMatrix]
 
 /-- Cleared-denominator Somos–4 recurrence for `qsfCoord` in `Qsf (Fin 4)`. -/
 theorem qsfCoord_succ_mul (n : ℕ) :
