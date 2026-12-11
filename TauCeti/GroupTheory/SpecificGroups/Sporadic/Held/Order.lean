@@ -910,14 +910,15 @@ private theorem entry_lt (t i : ℕ) : entry t i < 2058 :=
 
 private theorem entry_eq (t i : ℕ) : entry t i = Nat.bitField 12 t i % 2058 := by
   rw [entry, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq, Nat.shiftRight_eq_div_pow,
-    Nat.and_two_pow_sub_one_eq_mod _ 12]
-  rfl
+    Nat.and_two_pow_sub_one_eq_mod _ 12, Nat.bitField]
+  -- the two sides differ only in that `entry` calls `Nat.mod`, the function behind `%` on `ℕ`
+  with_reducible_and_instances rfl
 
-private theorem coe_a_apply (x : Fin 2058) : (a x : ℕ) = entry aTable x :=
-  (entry_eq aTable x).symm
+private theorem coe_a_apply (x : Fin 2058) : (a x : ℕ) = entry aTable x := by
+  simp only [a, Equiv.coe_fn_mk, Fin.val_ofNat, entry_eq]
 
-private theorem coe_b_apply (x : Fin 2058) : (b x : ℕ) = entry bTable x :=
-  (entry_eq bTable x).symm
+private theorem coe_b_apply (x : Fin 2058) : (b x : ℕ) = entry bTable x := by
+  simp only [b, Equiv.coe_fn_mk, Fin.val_ofNat, entry_eq]
 
 /-- The bits of `mask g r` are the values of `g` at the `136` entries of the row `r`. -/
 private theorem testBit_mask (g : ℕ → ℕ) (r p : ℕ) :
@@ -951,7 +952,7 @@ private noncomputable def adj (x y : Fin 2058) : Bool :=
 private theorem adj_eq_true_iff (x y : Fin 2058) :
     adj x y = true ↔ ∃ j < 136, entry (nbrs x) j = y := by
   rw [adj, (outRow_eq x).1, testBit_mask]
-  rfl
+  simp only [id_eq]
 
 /-- A permutation given by a table whose images of the rows of out-neighbours are rows of
 out-neighbours preserves the digraph. -/
