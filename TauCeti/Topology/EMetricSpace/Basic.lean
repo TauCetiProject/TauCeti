@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Topology.EMetricSpace.Basic
+public import Mathlib.Topology.EMetricSpace.Weak
+import Mathlib.Topology.MetricSpace.Isometry
 
 /-!
 # Basic extended-metric inequalities
@@ -22,6 +24,9 @@ Elementary triangle-inequality bounds in weak extended pseudometric spaces:
   `2 * r` when `r₁ = r₂ = r`).
 
 ## Main results
+
+* `TauCeti.edist_edist_edist_eq_edist_dist`: the real and extended distance kernels have the
+  same pairwise discrepancy.
 
 * `TauCeti.edist_le_Ico_min_max_sum_edist`: the distance between two terms of a sequence is at most
   the sum of the steps taken between them, whichever index is larger.
@@ -76,5 +81,12 @@ theorem edist_lt_two_mul_of_mem_eball {p x y : X} {r : ℝ≥0∞}
     (hx : x ∈ Metric.eball p r) (hy : y ∈ Metric.eball p r) :
     edist x y < 2 * r :=
   (edist_lt_add_of_mem_eball hx hy).trans_eq (two_mul r).symm
+
+/-- Real and extended distance kernels have the same pairwise discrepancy. -/
+theorem edist_edist_edist_eq_edist_dist {A B : Type*} [PseudoMetricSpace A] [PseudoMetricSpace B]
+    (x x' : A) (y y' : B) : edist (edist x x') (edist y y') =
+      edist (dist x x') (dist y y') := by
+  rw [← coe_nnreal_ennreal_nnDist x x', ← coe_nnreal_ennreal_nnDist y y', ENNReal.edist_coe]
+  simpa only [coe_nnDist] using (NNReal.isometry_coe (nnDist x x') (nnDist y y')).symm
 
 end TauCeti

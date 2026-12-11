@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.Topology.EMetricSpace.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance.Basic
 
@@ -96,8 +97,8 @@ open Metric Set
 variable {A B : Type*} [MetricSpace A] [MetricSpace B] [MeasurableSpace A] [MeasurableSpace B]
   {μ : Measure A} {ν : Measure B} {π : Measure (A × B)}
 
-/-- A uniform essential bound on the pairwise distortion holds everywhere on the support of a
-plan: each of the two continuous distance variables extends an almost-everywhere bound. -/
+/-- An essential bound on the distortion bounds the distance discrepancy of every pair of
+support points. -/
 private theorem abs_dist_sub_dist_le_of_mem_support [SFinite π] {r : ℝ} (hr : 0 ≤ r)
     (hD : gromovWassersteinDistortion ∞ (fun z : A × A ↦ dist z.1 z.2)
       (fun z : B × B ↦ dist z.1 z.2) π ≤ ENNReal.ofReal r) (z z' : π.support) :
@@ -120,8 +121,8 @@ private theorem abs_dist_sub_dist_le_of_mem_support [SFinite π] {r : ℝ} (hr :
 variable [OpensMeasurableSpace A] [OpensMeasurableSpace B]
   [SecondCountableTopology A] [SecondCountableTopology B]
 
-/-- At a positive gluing radius, a probability coupling of distortion at most twice that radius
-can be realized with all support pairs at the chosen cross distance. -/
+/-- If a probability coupling has infinity-distortion at most `2 * r` with `0 < r`, then the
+Sturm distance at exponent infinity is at most `r`. -/
 private theorem sturmEDist_top_le_of_distortion_le [IsProbabilityMeasure π] (hπ : IsCoupling π μ ν)
     {r : ℝ} (hr : 0 < r) (hD : gromovWassersteinDistortion ∞ (fun z : A × A ↦ dist z.1 z.2)
       (fun z : B × B ↦ dist z.1 z.2) π ≤ ENNReal.ofReal (2 * r)) :

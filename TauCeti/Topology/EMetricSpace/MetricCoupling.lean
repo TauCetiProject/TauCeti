@@ -31,6 +31,10 @@ coupling of the two measures, and of the Gromov–Prokhorov distance
 `TauCeti.gromovProkhorovEDist`, which minimises a Lévy–Prokhorov distance over metric couplings.
 These distances use the following facts proved here.
 
+* A relation whose distance discrepancies are at most `2 * r`, with `0 < r`, can be glued so that
+  every related pair has cross distance exactly `r`. In any metric coupling, the discrepancy
+  between two within-space distances is bounded by the sum of the two cross distances.
+
 * Every pair of isometric embeddings into a common space induces a metric coupling
   (`TauCeti.IsMetricCoupling.of_isometry`); in particular the distance of `X` is a metric coupling
   of `X` with itself, and two spaces can always be glued at a point
@@ -58,6 +62,11 @@ coupling or identically `∞`.
 * `TauCeti.IsMetricCoupling.pseudoEMetricSpace hf`: that extended pseudometric on `X ⊕ Y`.
 
 ## Main statements
+
+* `TauCeti.exists_isMetricCoupling_of_abs_dist_sub_dist_le`: gluing along a relation with
+  distance discrepancies at most `2 * r` and prescribed cross distance `r > 0`.
+* `TauCeti.IsMetricCoupling.edist_edist_le_add`: the two cross distances bound the change
+  in within-space distance.
 
 * `TauCeti.isMetricCoupling_iff_exists_pseudoEMetricSpace`: the characterization by extended
   pseudometrics on the disjoint union.
@@ -395,8 +404,9 @@ theorem hausdorffEDist_comp_le (hf : IsMetricCoupling f) (hg : IsMetricCoupling 
 
 end IsMetricCoupling
 
-/-- Bounded discrepancies on a relation give a metric coupling with the prescribed
-cross distance on every related pair. This includes the empty relation. -/
+/-- If the distance discrepancies on a relation are at most `2 * r` with `0 < r`, some metric
+coupling places every related pair at cross distance exactly `r`.
+The relation may be empty. -/
 theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
     [MetricSpace A] [MetricSpace B] (C : Set (A × B)) {r : ℝ} (hr : 0 < r)
     (h : ∀ u v : C, |dist u.val.1 v.val.1 - dist u.val.2 v.val.2| ≤ 2 * r) :
@@ -410,12 +420,5 @@ theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
     obtain ⟨hl, hr', he⟩ := hm
     exact ⟨_, IsMetricCoupling.of_isometry hl hr', fun u ↦ by
       simp only [edist_dist, he u]⟩
-
-/-- Real and extended distance kernels have the same pairwise discrepancy. -/
-theorem edist_edist_edist_eq_edist_dist {A B : Type*} [PseudoMetricSpace A] [PseudoMetricSpace B]
-    (x x' : A) (y y' : B) : edist (edist x x') (edist y y') =
-      edist (dist x x') (dist y y') := by
-  rw [← coe_nnreal_ennreal_nnDist x x', ← coe_nnreal_ennreal_nnDist y y', ENNReal.edist_coe]
-  simpa only [coe_nnDist] using (NNReal.isometry_coe (nnDist x x') (nnDist y y')).symm
 
 end TauCeti
