@@ -346,6 +346,13 @@ theorem scalar_mem_center (u : kˣ) :
   Subgroup.mem_center_iff.mpr fun g => Units.ext
     ((Matrix.scalar_commute (u : k) (fun _ => Commute.all _ _) (g : Matrix ι ι k)).symm.eq)
 
+/-- A scalar matrix in a subgroup of a general linear group is central in that subgroup. -/
+theorem _root_.Subgroup.scalar_mem_center {H : Subgroup (GL ι k)} {g : H} {u : kˣ}
+    (hg : (g : GL ι k) = Matrix.GeneralLinearGroup.scalar ι u) : g ∈ Subgroup.center H := by
+  have hc : (g : GL ι k) ∈ Subgroup.center (GL ι k) := hg.symm ▸ TauCeti.scalar_mem_center u
+  exact Subgroup.comap_center_le_center (f := H.subtype) H.subtype_injective
+    (Subgroup.mem_comap.mpr hc)
+
 /-- **The centralizer of a scalar matrix is everything**, scalar matrices being central. The size of
 its conjugacy class is `TauCeti.ncard_carrier_mk_scalar`, in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer`. -/

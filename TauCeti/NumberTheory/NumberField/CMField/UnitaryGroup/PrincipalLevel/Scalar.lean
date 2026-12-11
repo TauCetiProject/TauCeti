@@ -108,8 +108,8 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
       principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) := by
     apply (finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff z S).2
     intro v hv
-    rw [hres, v.integralUnitsReduction_eq_of_unitsProj_eq x 1
-      (hsupp v (ne_of_mem_of_not_mem hv hS) (ne_of_mem_of_not_mem hv hSc)), map_one, Units.val_one]
+    rw [hres, v.integralUnitsReduction_eq_one_of_unitsProj_eq_one x
+      (hsupp v (ne_of_mem_of_not_mem hv hS) (ne_of_mem_of_not_mem hv hSc)), Units.val_one]
   refine ⟨z, haux, ?_, fun i ↦ ?_⟩
   · intro v hv hvc
     have he : ((z : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = (x : (𝔸ᶠ[E])ˣ) := by
@@ -170,8 +170,8 @@ theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
   · intro h v hv
     rcases eq_or_ne v w with rfl | hvw
     · exact orderOf_dvd_iff_pow_eq_one.mp (ho.symm ▸ h.resolve_left (not_not_intro hv))
-    · have hvone := v.integralUnitsReduction_eq_of_unitsProj_eq x 1
-        (by simpa only [Subgroup.coe_one] using hs v hvw (ne_of_mem_of_not_mem hv hS))
+    · have hvone := v.integralUnitsReduction_eq_one_of_unitsProj_eq_one x
+        (hs v hvw (ne_of_mem_of_not_mem hv hS))
       simp [hvone]
 
 end IsDedekindDomain.HeightOneSpectrum
