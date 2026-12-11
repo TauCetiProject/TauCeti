@@ -84,8 +84,10 @@ theorem weylWalk_smul_fundamentalCoweightBasis_flip_sub
       exact b.weylWalk_succ_succ c x (m + 1)
     rw [hleft1, hleft2, mul_smul, mul_smul, ← smul_sub, ih, hw, mul_smul]
 
-/-- A Weyl walk whose last step has a colour different from that of `i` fixes `ϖ_i` at that
-step. -/
+/-- The first factor applied by the Weyl walk `b.weylWalk c (!y) (k + 2)` (its second step, after
+the initial identity step) is the colour-class product of colour `y`. When `y` differs from the
+colour of `i`, this factor fixes `ϖ_i`, so the walk acts on `ϖ_i` as the shorter walk
+`b.weylWalk c y (k + 1)`. -/
 theorem weylWalk_smul_fundamentalCoweightBasis_flip_of_ne
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {y : Bool} {i : b.support}
     (hi : c i ≠ y) (k : ℕ) :
