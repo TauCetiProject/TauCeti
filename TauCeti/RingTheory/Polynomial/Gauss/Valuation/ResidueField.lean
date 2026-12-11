@@ -27,8 +27,8 @@ Gauss valuations at a single point of prescribed valuation `v c`.
 
 ## Main results
 
-* `Polynomial.gaussValuation_le_one_iff_mem_lifts`: a polynomial over `K` has radius-`1` Gauss
-  valuation at most `1` iff it has coefficients in `v.valuationSubring`.
+* `Valuation.gaussValuation_le_one_iff_mem_lifts`: a polynomial over a ring `R` with a valuation
+  `v` has radius-`1` Gauss valuation at most `1` iff it has coefficients in `v.integer`.
 * `Polynomial.gaussValuation_map_valuationSubring_eq_one_iff`: a polynomial over
   `v.valuationSubring` has radius-`1` Gauss valuation `1` iff its reduction is nonzero.
 * `Polynomial.exists_eq_C_mul_map_residue_ne_zero`: primitive factorization of any polynomial over
@@ -49,32 +49,41 @@ Gauss valuations at a single point of prescribed valuation `v c`.
 
 public section
 
+namespace Valuation
+
+open Polynomial
+
+variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀)
+
+/-- A polynomial over `R` has radius-`1` Gauss valuation at most `1` iff all of its coefficients
+lie in `v.integer`, that is, iff it lifts to a polynomial over `v.integer`. -/
+theorem gaussValuation_le_one_iff_mem_lifts {p : R[X]} :
+    p.gaussValuation v 1 ≤ 1 ↔ p ∈ lifts v.integer.subtype := by
+  simp only [gaussValuation_le_iff, one_pow, mul_one, lifts_iff_coeff_lifts, Subring.coe_subtype,
+    Subtype.range_coe_subtype]
+  rfl
+
+/-- A polynomial with coefficients in `v.integer` has radius-`1` Gauss valuation at most `1`. -/
+@[simp↓]
+theorem gaussValuation_map_integer_subtype_le_one (q : v.integer[X]) :
+    (q.map v.integer.subtype).gaussValuation v 1 ≤ 1 :=
+  v.gaussValuation_le_one_iff_mem_lifts.mpr ((mem_lifts _).mpr ⟨q, rfl⟩)
+
+end Valuation
+
 namespace Polynomial
 
 section GenericEvaluation
 
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
 
-/-- A polynomial over `K` has radius-`1` Gauss valuation at most `1` iff all of its coefficients
-lie in `v.valuationSubring`, that is, iff it lifts to a polynomial over `v.valuationSubring`. -/
-theorem gaussValuation_le_one_iff_mem_lifts {p : K[X]} :
-    p.gaussValuation v 1 ≤ 1 ↔ p ∈ lifts (algebraMap v.valuationSubring K) := by
-  simp only [gaussValuation_le_iff, one_pow, mul_one, lifts_iff_coeff_lifts,
-    ValuationSubring.algebraMap_apply, ← Valuation.mem_valuationSubring_iff, Set.mem_range]
-  exact forall_congr' fun n ↦ ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, by rintro ⟨a, ha⟩; exact ha ▸ a.property⟩
-
-/-- A polynomial with coefficients in `v.valuationSubring` has radius-`1` Gauss valuation at
-most `1`. -/
-theorem gaussValuation_map_valuationSubring_le_one (q : v.valuationSubring[X]) :
-    (q.map (algebraMap v.valuationSubring K)).gaussValuation v 1 ≤ 1 :=
-  (gaussValuation_le_one_iff_mem_lifts v).mpr ((mem_lifts _).mpr ⟨q, rfl⟩)
-
 /-- A polynomial `q` over `v.valuationSubring` has radius-`1` Gauss valuation `1` iff its
 reduction modulo the maximal ideal is nonzero. -/
 theorem gaussValuation_map_valuationSubring_eq_one_iff (q : v.valuationSubring[X]) :
     (q.map (algebraMap v.valuationSubring K)).gaussValuation v 1 = 1 ↔
       q.map (IsLocalRing.residue v.valuationSubring) ≠ 0 := by
-  have hle := gaussValuation_map_valuationSubring_le_one v q
+  have hle : (q.map (algebraMap v.valuationSubring K)).gaussValuation v 1 ≤ 1 :=
+    v.gaussValuation_map_integer_subtype_le_one q
   constructor
   · intro h1 hzero
     obtain ⟨n, hn, -⟩ := exists_min_eq_gaussValuation v 1 (q.map (algebraMap v.valuationSubring K))
@@ -116,7 +125,8 @@ theorem exists_eq_C_mul_map_residue_ne_zero (p : K[X]) :
   have hnorm : (C d * p).gaussValuation v 1 = 1 :=
     le_antisymm ((gaussValuation_le_iff v 1).mpr fun n ↦ by simpa using hle n)
       (by simpa [hD] using le_gaussValuation v 1 (C d * p) D)
-  obtain ⟨q, hq⟩ := (mem_lifts _).mp ((gaussValuation_le_one_iff_mem_lifts v).mp hnorm.le)
+  obtain ⟨q, hq⟩ : ∃ q : v.valuationSubring[X], q.map (algebraMap v.valuationSubring K) = C d * p :=
+    (mem_lifts _).mp (v.gaussValuation_le_one_iff_mem_lifts.mp hnorm.le)
   refine ⟨d⁻¹, q, ?_, ?_, ?_, ?_⟩
   · simp only [gaussValuation_mul, gaussValuation_C] at hnorm
     rw [map_inv₀, inv_eq_of_mul_eq_one_right hnorm]
