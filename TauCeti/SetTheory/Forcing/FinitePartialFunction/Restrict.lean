@@ -165,11 +165,13 @@ theorem restrict_restrict : (p.restrict s).restrict t = p.restrict (s ∩ t) :=
   ext fun _ => by grind
 
 /-- Inserting at a coordinate in `s` commutes with restriction to `s`. -/
+@[simp]
 theorem restrict_insert_of_mem (h : i ∈ s) :
     (p.insert i b).restrict s = (p.restrict s).insert i b :=
   ext fun j => by rcases eq_or_ne j i with rfl | hj <;> grind
 
 /-- Inserting at a coordinate outside `s` does not change the restriction to `s`. -/
+@[simp]
 theorem restrict_insert_of_notMem (h : i ∉ s) : (p.insert i b).restrict s = p.restrict s :=
   ext fun _ => by grind
 
