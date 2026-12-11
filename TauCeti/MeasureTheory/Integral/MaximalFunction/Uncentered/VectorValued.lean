@@ -38,6 +38,8 @@ are treated in `TauCeti.exists_memLp_lp_uncenteredMaximalFunction`.
 * `TauCeti.tsum_uncenteredMaximalFunction_rpow_le`,
   `TauCeti.tsum_uncenteredMaximalFunction_rpow_rpow_le`: the pointwise comparison
   `∑' i, (M_u fᵢ) ^ r ≤ (2ⁿ) ^ r ∑' i, (M fᵢ) ^ r`, and its `s / r`-th power.
+* `TauCeti.lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_mul_lintegral`: the integrated
+  comparison, from which each `Lᵖ(ℓʳ)` bound follows.
 * `TauCeti.mul_measure_lt_tsum_uncenteredMaximalFunction_rpow_rpow_inv_le`: the weak type `(1, 1)`
   bound.
 * `TauCeti.lintegral_tsum_uncenteredMaximalFunction_rpow_le`: the `Lᵖ(ℓᵖ)` bound on the diagonal
@@ -100,6 +102,20 @@ theorem tsum_uncenteredMaximalFunction_rpow_rpow_le (f : κ → E → F) {r s : 
   refine (ENNReal.rpow_le_rpow (tsum_uncenteredMaximalFunction_rpow_le μ f hr.le x) hsr).trans_eq ?_
   rw [ENNReal.mul_rpow_of_nonneg _ _ hsr, ← ENNReal.rpow_mul, mul_div_cancel₀ s hr.ne']
 
+variable (μ) in
+/-- The comparison `TauCeti.tsum_uncenteredMaximalFunction_rpow_rpow_le` integrated, for `0 < r`
+and `0 ≤ s`:
+
+`∫⁻ (∑' i, (M_u fᵢ) ^ r) ^ (s / r) ∂μ ≤ (2ⁿ) ^ s ∫⁻ (∑' i, (M fᵢ) ^ r) ^ (s / r) ∂μ`.
+
+Each `Lˢ(ℓʳ)` bound for the uncentred maximal function follows from it and the centred bound. -/
+theorem lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_mul_lintegral (f : κ → E → F)
+    {r s : ℝ} (hr : 0 < r) (hs : 0 ≤ s) :
+    ∫⁻ x, (∑' i, uncenteredMaximalFunction μ (f i) x ^ r) ^ (s / r) ∂μ ≤
+      (2 ^ finrank ℝ E) ^ s * ∫⁻ x, (∑' i, maximalFunction μ (f i) x ^ r) ^ (s / r) ∂μ := by
+  rw [← lintegral_const_mul' _ _ (by finiteness)]
+  exact lintegral_mono fun x => tsum_uncenteredMaximalFunction_rpow_rpow_le μ f hr hs x
+
 variable [Countable κ]
 
 variable (μ) in
@@ -116,15 +132,11 @@ theorem lintegral_tsum_uncenteredMaximalFunction_rpow_le {f : κ → E → F}
     ∫⁻ x, ∑' i, uncenteredMaximalFunction μ (f i) x ^ p ∂μ ≤
       (2 ^ finrank ℝ E) ^ p * maximalFunctionConst (finrank ℝ E) p *
         ∫⁻ x, ∑' i, ‖f i x‖ₑ ^ p ∂μ := by
-  calc ∫⁻ x, ∑' i, uncenteredMaximalFunction μ (f i) x ^ p ∂μ
-      ≤ ∫⁻ x, (2 ^ finrank ℝ E) ^ p * ∑' i, maximalFunction μ (f i) x ^ p ∂μ :=
-        lintegral_mono fun x => tsum_uncenteredMaximalFunction_rpow_le μ f (by linarith) x
-    _ = (2 ^ finrank ℝ E) ^ p * ∫⁻ x, ∑' i, maximalFunction μ (f i) x ^ p ∂μ :=
-        lintegral_const_mul' _ _ (by finiteness)
-    _ ≤ _ := by
-        rw [mul_assoc]
-        gcongr
-        exact lintegral_tsum_maximalFunction_rpow_le μ hf hp
+  have hp0 : 0 < p := by linarith
+  have h := lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_mul_lintegral μ f hp0 hp0.le
+  simp only [div_self hp0.ne', ENNReal.rpow_one] at h
+  rw [mul_assoc]
+  exact h.trans (by gcongr; exact lintegral_tsum_maximalFunction_rpow_le μ hf hp)
 
 variable (μ) in
 /-- **The vector-valued maximal inequality for the uncentred maximal function above the exponent of
@@ -143,16 +155,11 @@ theorem lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_of_exponent_lt {f 
           (ENNReal.ofReal (2 * (p / (p - r)) * 2 ^ (p / (p - r) - 1) / (p / (p - r) - 1)) *
             4 ^ finrank ℝ E) ^ ((p - r) / p)) ^ (p / r) *
         ∫⁻ x, (∑' i, ‖f i x‖ₑ ^ r) ^ (p / r) ∂μ := by
-  calc ∫⁻ x, (∑' i, uncenteredMaximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ
-      ≤ ∫⁻ x, (2 ^ finrank ℝ E) ^ p * (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ :=
-        lintegral_mono fun x =>
-          tsum_uncenteredMaximalFunction_rpow_rpow_le μ f (by linarith) (by linarith) x
-    _ = (2 ^ finrank ℝ E) ^ p * ∫⁻ x, (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ :=
-        lintegral_const_mul' _ _ (by finiteness)
-    _ ≤ _ := by
-        rw [mul_assoc]
-        gcongr
-        exact lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt μ hf hr hrp
+  rw [mul_assoc]
+  refine (lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_mul_lintegral μ f (by linarith)
+    (by linarith)).trans ?_
+  gcongr
+  exact lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt μ hf hr hrp
 
 end FiniteDimensional
 
@@ -224,17 +231,11 @@ theorem lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_of_lt_exponent
   have := e.symm.toLinearEquiv.finiteDimensional
   have hn : finrank ℝ E = Fintype.card ι := by
     rw [e.toLinearEquiv.finrank_eq, finrank_fintype_fun_eq_card]
-  calc ∫⁻ x, (∑' i, uncenteredMaximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ
-      ≤ ∫⁻ x, (2 ^ Fintype.card ι) ^ p * (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ :=
-        lintegral_mono fun x => by
-          simpa only [hn] using
-            tsum_uncenteredMaximalFunction_rpow_rpow_le μ f (by linarith) (by linarith) x
-    _ = (2 ^ Fintype.card ι) ^ p * ∫⁻ x, (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ :=
-        lintegral_const_mul' _ _ (by finiteness)
-    _ ≤ _ := by
-        rw [mul_assoc]
-        gcongr
-        exact lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent μ e hf hp hpr
+  rw [mul_assoc, ← hn]
+  refine (lintegral_rpow_tsum_uncenteredMaximalFunction_rpow_le_mul_lintegral μ f (by linarith)
+    (by linarith)).trans ?_
+  gcongr
+  simpa only [hn] using lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent μ e hf hp hpr
 
 end Transfer
 
