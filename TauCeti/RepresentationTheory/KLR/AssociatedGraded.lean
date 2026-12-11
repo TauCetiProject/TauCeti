@@ -422,9 +422,8 @@ private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
   rw [hw, mul_assoc] at hq
   rw [Parameters.Q_homogeneousPart, hσ, hw, orderedProdEval_gY_mul_gE_eq_sym σ i hq, hy]
   congr 1
-  rw [A.crossingDegree_comm b a, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  rw [A.crossingDegree_comm b a, crossingDegree_eq_symmetrizer_mul_edgeDegree A hab]
   push_cast
-  rw [natCast_edgeDegree A hab]
   ring
 
 /-- The sum of the degrees of the three successive coloured crossings. -/
@@ -452,7 +451,6 @@ private theorem gPsi_mul_gPsi_mul_gPsi_mul_gE (u v : Fin (n - 1)) (i : Fin n →
     gPsi (P := P) u * gPsi v * gPsi u * gE i =
       sym (tripleCrossingDegree (A := A) u v i)
         (psi u * (psi v * (psi u * e i))) := by
-  rw [sym_of_mem (psi_mul_psi_mul_psi_mul_e_mem u v i)]
   rw [mul_assoc, mul_assoc, gPsi_mul_gE,
     gPsi_mul_sym (e_mul_psi_mul_e u i)
       (psi_mul_e_mem_degreeFiltration u i) v,
@@ -461,7 +459,7 @@ private theorem gPsi_mul_gPsi_mul_gPsi_mul_gE (u v : Fin (n - 1)) (i : Fin n →
       (psi_mul_mem_degreeFiltration
         (e_mul_psi_mul_e u i)
         (psi_mul_e_mem_degreeFiltration u i) v) u]
-  exact sym_of_mem (psi_mul_psi_mul_psi_mul_e_mem u v i)
+  rfl
 
 include hP in
 /-- On a sequence whose outer colours agree, the symbol of the braid defect of the filtered
@@ -502,9 +500,8 @@ private theorem sym_braidPolynomial_mul_e (r : Fin (n - 1)) (hs : (r : ℕ) + 1 
     hy]
   congr 1
   rw [← hac, A.crossingDegree_self, A.crossingDegree_comm b a,
-    A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+    crossingDegree_eq_symmetrizer_mul_edgeDegree A hab]
   push_cast [Nat.cast_sub he]
-  rw [natCast_edgeDegree A hab]
   ring
 
 include hP in

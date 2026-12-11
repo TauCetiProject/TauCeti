@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import Mathlib.Algebra.MvPolynomial.Rename
 
 /-!
@@ -48,6 +48,12 @@ theorem natCast_edgeDegree (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
     (edgeDegree A i j : ℤ) = -A.cartan i j := by
   rw [edgeDegree_def]
   exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.offDiag_nonpos i j h))
+
+/-- For distinct colours, the crossing degree is the symmetrizer times the edge degree. -/
+theorem crossingDegree_eq_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
+    (h : i ≠ j) : A.crossingDegree i j = (A.symmetrizer i * edgeDegree A i j : ℕ) := by
+  rw [A.crossingDegree_eq_neg_symmetrizer_mul_cartan, Nat.cast_mul, natCast_edgeDegree A h]
+  ring
 
 @[simp]
 theorem edgeDegree_eq_zero_iff (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
