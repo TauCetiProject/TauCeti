@@ -124,17 +124,26 @@ theorem diagramGraph_cartanCompanion_matrixMutation_reachable_iff (h : B.IsSkewS
   rw [matrixMutation_matrixMutation] at hinv
   exact hinv hr
 
-/-- Connected component equivalence induced by a single mutation. -/
+omit [DecidableEq K] in
+/-- Two graphs on `K` with the same reachability relation have the same connected component
+supports under the identity quotient map `Quot.congrRight`. -/
+private theorem mem_supp_quotCongrRight {G G' : SimpleGraph K}
+    (hiff : ∀ a b, G.Reachable a b ↔ G'.Reachable a b) (C : G.ConnectedComponent) (a : K) :
+    a ∈ SimpleGraph.ConnectedComponent.supp (G := G') (Quot.congrRight hiff C) ↔ a ∈ C.supp := by
+  induction C using SimpleGraph.ConnectedComponent.ind with | h b =>
+  change G'.connectedComponentMk a = G'.connectedComponentMk b ↔
+    G.connectedComponentMk a = G.connectedComponentMk b
+  simp only [SimpleGraph.ConnectedComponent.eq]
+  exact (hiff a b).symm
+
+/-- Connected component equivalence induced by a single mutation: both graphs have the same
+reachability relation, so their quotients agree. -/
 def connectedComponentEquivMatrixMutation (h : B.IsSkewSymmetrizer s) (k : K) :
     (diagramGraph B.cartanCompanion).ConnectedComponent ≃
       (diagramGraph
-        (matrixMutation (Function.Embedding.refl K) B k).cartanCompanion).ConnectedComponent where
-  toFun := Quot.map id fun a b hr ↦
-    (h.diagramGraph_cartanCompanion_matrixMutation_reachable_iff k a b).mpr hr
-  invFun := Quot.map id fun a b hr ↦
-    (h.diagramGraph_cartanCompanion_matrixMutation_reachable_iff k a b).mp hr
-  left_inv := by rintro ⟨a⟩; rfl
-  right_inv := by rintro ⟨a⟩; rfl
+        (matrixMutation (Function.Embedding.refl K) B k).cartanCompanion).ConnectedComponent :=
+  Quot.congrRight fun a b ↦
+    (h.diagramGraph_cartanCompanion_matrixMutation_reachable_iff k a b).symm
 
 /-- The mutation component equivalence sends the component of `a` to the component of `a`. -/
 @[simp]
@@ -148,11 +157,8 @@ theorem connectedComponentEquivMatrixMutation_mk (h : B.IsSkewSymmetrizer s) (k 
 /-- The mutation component equivalence preserves supports. -/
 theorem mem_supp_connectedComponentEquivMatrixMutation (h : B.IsSkewSymmetrizer s) (k : K)
     (C : (diagramGraph B.cartanCompanion).ConnectedComponent) (a : K) :
-    a ∈ (h.connectedComponentEquivMatrixMutation k C).supp ↔ a ∈ C.supp := by
-  induction C using SimpleGraph.ConnectedComponent.ind with | h b =>
-  simp only [SimpleGraph.ConnectedComponent.mem_supp_iff,
-    connectedComponentEquivMatrixMutation_mk, SimpleGraph.ConnectedComponent.eq]
-  exact h.diagramGraph_cartanCompanion_matrixMutation_reachable_iff k a b
+    a ∈ (h.connectedComponentEquivMatrixMutation k C).supp ↔ a ∈ C.supp :=
+  mem_supp_quotCongrRight _ C a
 
 /-- Every mutation word preserves reachability in `diagramGraph B.cartanCompanion`. -/
 theorem diagramGraph_cartanCompanion_matrixMutationWord_reachable_iff (h : B.IsSkewSymmetrizer s)
@@ -206,19 +212,16 @@ theorem submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'
     have hx₂ : (diagramGraph B.cartanCompanion).connectedComponentMk x₂.val = C₂ := x₂.property
     exact h.apply_eq_zero_of_connectedComponentMk_ne fun hmk ↦ hC (hx₁.symm.trans (hmk.trans hx₂))
 
-/-- Connected component equivalence induced by a mutation word. -/
+/-- Connected component equivalence induced by a mutation word: both graphs have the same
+reachability relation, so their quotients agree. -/
 def connectedComponentEquivMatrixMutationWord (h : B.IsSkewSymmetrizer s) (w : List K) :
     (diagramGraph B.cartanCompanion).ConnectedComponent ≃
       (diagramGraph
-        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).ConnectedComponent
-    where
-  toFun := Quot.map id fun a b hr ↦
-    (h.diagramGraph_cartanCompanion_matrixMutationWord_reachable_iff w a b).mpr hr
-  invFun := Quot.map id fun a b hr ↦
-    (h.diagramGraph_cartanCompanion_matrixMutationWord_reachable_iff w a b).mp hr
-  left_inv := by rintro ⟨a⟩; rfl
-  right_inv := by rintro ⟨a⟩; rfl
+        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).ConnectedComponent :=
+  Quot.congrRight fun a b ↦
+    (h.diagramGraph_cartanCompanion_matrixMutationWord_reachable_iff w a b).symm
 
+/-- The word component equivalence sends the component of `a` to the component of `a`. -/
 @[simp]
 theorem connectedComponentEquivMatrixMutationWord_mk (h : B.IsSkewSymmetrizer s)
     (w : List K) (a : K) :
@@ -228,13 +231,11 @@ theorem connectedComponentEquivMatrixMutationWord_mk (h : B.IsSkewSymmetrizer s)
         (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).connectedComponentMk
           a := (rfl)
 
+/-- The word component equivalence preserves supports. -/
 theorem mem_supp_connectedComponentEquivMatrixMutationWord (h : B.IsSkewSymmetrizer s)
     (w : List K) (C : (diagramGraph B.cartanCompanion).ConnectedComponent) (a : K) :
-    a ∈ (h.connectedComponentEquivMatrixMutationWord w C).supp ↔ a ∈ C.supp := by
-  induction C using SimpleGraph.ConnectedComponent.ind with | h b =>
-  simp only [SimpleGraph.ConnectedComponent.mem_supp_iff,
-    connectedComponentEquivMatrixMutationWord_mk, SimpleGraph.ConnectedComponent.eq]
-  exact h.diagramGraph_cartanCompanion_matrixMutationWord_reachable_iff w a b
+    a ∈ (h.connectedComponentEquivMatrixMutationWord w C).supp ↔ a ∈ C.supp :=
+  mem_supp_quotCongrRight _ C a
 
 /-- Mutating at `k ∈ C.supp` commutes with restricting to the component `C`. -/
 theorem submatrix_matrixMutation_component_of_mem
@@ -458,68 +459,37 @@ section FiniteTypeComponents
 
 variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ}
 
-private theorem isHermitian_componentSymmetrization (h : B.IsSkewSymmetrizer s)
-    (dC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, C.supp → ℚ)
-    (hpdC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
-      (Matrix.of fun i j : C.supp ↦ dC C i *
-        ((B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val)).cartanCompanion
-          i j : ℚ)).PosDef) :
+/-- Partitioning `K` into connected components puts the symmetrization `d i * B.cartanCompanion i j`
+built from per-component weights `dC` into block-diagonal form, with the per-component
+symmetrizations as blocks. -/
+private theorem submatrix_componentSymmetrization_eq_blockDiagonal'
+    [DecidableEq (diagramGraph B.cartanCompanion).ConnectedComponent]
+    (h : B.IsSkewSymmetrizer s)
+    (dC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, C.supp → ℚ) :
     (Matrix.of fun i j : K ↦
-      dC ((diagramGraph B.cartanCompanion).connectedComponentMk i) ⟨i, rfl⟩ *
-        (B.cartanCompanion i j : ℚ)).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, Matrix.of_apply, star_trivial]
-  by_cases hcomp : (diagramGraph B.cartanCompanion).connectedComponentMk i =
-      (diagramGraph B.cartanCompanion).connectedComponentMk j
-  · set C := (diagramGraph B.cartanCompanion).connectedComponentMk j
-    have hi : i ∈ C.supp := hcomp
-    have hsym := (hpdC C).isHermitian.apply ⟨i, hi⟩ ⟨j, rfl⟩
-    simp only [Matrix.of_apply, star_trivial, cartanCompanion_submatrix _ Subtype.val_injective,
-      Matrix.submatrix_apply] at hsym
-    have hd_eq : ∀ {C' : (diagramGraph B.cartanCompanion).ConnectedComponent},
-        C' = C → ∀ (h1 : i ∈ C'.supp) (h2 : i ∈ C.supp), dC C' ⟨i, h1⟩ = dC C ⟨i, h2⟩ := by
-      rintro _ rfl _ _; rfl
-    rw [hsym, ← hd_eq hcomp rfl hi]
-  · have hij : i ≠ j := fun h' ↦ hcomp (congrArg _ h')
-    have hBij : B i j = 0 := h.apply_eq_zero_of_connectedComponentMk_ne hcomp
-    have hBji : B j i = 0 := h.apply_eq_zero_iff.mp hBij
-    simp [hij, hij.symm, hBij, hBji]
-
-open scoped Classical in
-private theorem dotProduct_mulVec_componentSymmetrization [Fintype K] (h : B.IsSkewSymmetrizer s)
-    (dC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, C.supp → ℚ)
-    (x : K → ℚ) :
-    star x ⬝ᵥ ((Matrix.of fun i j ↦
         dC ((diagramGraph B.cartanCompanion).connectedComponentMk i) ⟨i, rfl⟩ *
-          (B.cartanCompanion i j : ℚ)) *ᵥ x) =
-      ∑ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
-        star (fun i : C.supp ↦ x i.val) ⬝ᵥ ((Matrix.of fun i j : C.supp ↦ dC C i *
+          (B.cartanCompanion i j : ℚ)).submatrix
+        (diagramGraph B.cartanCompanion).verticesEquivSigmaConnectedComponent.symm
+        (diagramGraph B.cartanCompanion).verticesEquivSigmaConnectedComponent.symm =
+      Matrix.blockDiagonal' fun C : (diagramGraph B.cartanCompanion).ConnectedComponent ↦
+        Matrix.of fun i j : C.supp ↦ dC C i *
           ((B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val)).cartanCompanion
-            i j : ℚ)) *ᵥ (fun i : C.supp ↦ x i.val)) := by
-  let e := (diagramGraph B.cartanCompanion).verticesEquivSigmaConnectedComponent
-  have he (i : K) : e i = ⟨(diagramGraph B.cartanCompanion).connectedComponentMk i, ⟨i, rfl⟩⟩ := rfl
-  simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, star_trivial, Finset.mul_sum]
-  rw [Fintype.sum_equiv e _
-    (fun p ↦ ∑ q : Σ D : (diagramGraph B.cartanCompanion).ConnectedComponent, D.supp,
-      x p.snd.val * (dC p.fst p.snd * (B.cartanCompanion p.snd.val q.snd.val : ℚ) * x q.snd.val))
-    fun i ↦ by
-      rw [he i, Fintype.sum_equiv e _
-        (fun q ↦ x i *
-          (dC ((diagramGraph B.cartanCompanion).connectedComponentMk i) ⟨i, rfl⟩ *
-            (B.cartanCompanion i q.snd.val : ℚ) * x q.snd.val))
-        fun j ↦ by rw [he j]]
-      rfl]
-  rw [Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun C _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Fintype.sum_sigma, Finset.sum_eq_single C]
-  · simp [cartanCompanion_submatrix _ Subtype.val_injective]
-  · intro D _ hDC
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hnot : B i.val j.val = 0 := h.apply_eq_zero_of_connectedComponentMk_ne fun hmk ↦
-      hDC (j.property.symm.trans (hmk.symm.trans i.property))
-    have hij : i.val ≠ j.val := fun heq ↦ hDC (j.property.symm.trans (heq ▸ i.property))
-    simp [hij, hnot]
-  · intro hC; exact absurd (Finset.mem_univ C) hC
+            i j : ℚ) := by
+  ext ⟨C₁, x₁, hx₁⟩ ⟨C₂, x₂, hx₂⟩
+  replace hx₁ : (diagramGraph B.cartanCompanion).connectedComponentMk x₁ = C₁ := hx₁
+  replace hx₂ : (diagramGraph B.cartanCompanion).connectedComponentMk x₂ = C₂ := hx₂
+  -- `verticesEquivSigmaConnectedComponent.symm` sends `⟨C, ⟨x, hx⟩⟩` to `x` by definition.
+  change dC ((diagramGraph B.cartanCompanion).connectedComponentMk x₁) ⟨x₁, rfl⟩ *
+    (B.cartanCompanion x₁ x₂ : ℚ) = _
+  rw [blockDiagonal'_apply']
+  split_ifs with hC
+  · subst hC hx₁
+    simp [cartanCompanion_submatrix _ Subtype.val_injective]
+  · have hne : (diagramGraph B.cartanCompanion).connectedComponentMk x₁ ≠
+        (diagramGraph B.cartanCompanion).connectedComponentMk x₂ :=
+      fun hmk ↦ hC (hx₁.symm.trans (hmk.trans hx₂))
+    have hij : x₁ ≠ x₂ := fun h' ↦ hne (congrArg _ h')
+    simp [cartanCompanion_apply_of_ne _ hij, h.apply_eq_zero_of_connectedComponentMk_ne hne]
 
 /-- On a finite index type, `B.cartanCompanion` is of finite type iff every connected component
 block's Cartan companion is of finite type. -/
@@ -532,23 +502,15 @@ theorem isFiniteType_cartanCompanion_iff_forall_component [Finite K] (h : B.IsSk
   refine ⟨fun hft C ↦ ?_, fun hftC ↦ ?_⟩
   · rw [cartanCompanion_submatrix _ Subtype.val_injective]
     exact hft.submatrix Subtype.val_injective
-  · let _ := Fintype.ofFinite K
-    choose dC hdC_pos hpdC using fun C ↦ (hftC C).exists_symmetrizer
+  · choose dC hdC_pos hpdC using fun C ↦ (hftC C).exists_symmetrizer
     let G := diagramGraph B.cartanCompanion
     let d : K → ℚ := fun i ↦ dC (G.connectedComponentMk i) ⟨i, rfl⟩
     refine isFiniteType_of B.cartanCompanion_apply_self
       (fun _ _ hij ↦ B.cartanCompanion_nonpos_of_ne hij) (d := d)
       (fun i ↦ hdC_pos (G.connectedComponentMk i) ⟨i, rfl⟩) ?_
-    refine Matrix.PosDef.of_dotProduct_mulVec_pos
-      (isHermitian_componentSymmetrization h dC hpdC) fun x hx ↦ ?_
-    rw [dotProduct_mulVec_componentSymmetrization h dC x]
-    obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
-    let xC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, C.supp → ℚ :=
-      fun C i ↦ x i.val
-    refine Finset.sum_pos' (fun C _ ↦ (hpdC C).posSemidef.dotProduct_mulVec_nonneg (xC C))
-      ⟨(diagramGraph B.cartanCompanion).connectedComponentMk i₀, Finset.mem_univ _,
-        (hpdC _).dotProduct_mulVec_pos ?_⟩
-    exact Function.ne_iff.mpr ⟨⟨i₀, rfl⟩, hi₀⟩
+    rw [← posDef_submatrix_equiv G.verticesEquivSigmaConnectedComponent.symm,
+      submatrix_componentSymmetrization_eq_blockDiagonal' h dC]
+    exact posDef_blockDiagonal'_iff.mpr hpdC
 
 /-- Some matrix in the mutation class of `B` has a finite-type Cartan companion iff `K` is finite
 and each connected component block reaches a finite-type Cartan companion. -/

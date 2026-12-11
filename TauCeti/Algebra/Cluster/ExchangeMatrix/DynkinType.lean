@@ -84,23 +84,9 @@ private theorem isSkewSymmetrizer_comp_of_cartanCompanion_eq_transpose {K : Type
     (hcomp : ∀ i j, B.cartanCompanion i j = t.cartanMatrixᵀ (e i) (e j)) :
     B.IsSkewSymmetrizer (fun i ↦ t.rootLength (e i)) where
   pos i := t.rootLength_pos (e i)
-  mul_apply i j := by
-    by_cases hij : i = j
-    · subst j; simp [h.apply_self]
-    have habs : t.rootLength (e i) * |B i j| = t.rootLength (e j) * |B j i| := by
-      have h1 : B.cartanCompanion i j = -|B i j| := B.cartanCompanion_apply_of_ne hij
-      have h2 : B.cartanCompanion j i = -|B j i| := B.cartanCompanion_apply_of_ne (Ne.symm hij)
-      rw [hcomp i j, Matrix.transpose_apply] at h1
-      rw [hcomp j i, Matrix.transpose_apply] at h2
-      have hm := t.cartanMatrix_mul_rootLength (e j) (e i)
-      rw [h1, h2] at hm
-      linarith
-    rcases lt_trichotomy (B i j) 0 with hneg | hzero | hpos
-    · rw [abs_of_neg hneg, abs_of_pos (h.apply_pos_iff.mpr hneg)] at habs
-      linarith
-    · simp [hzero, h.apply_eq_zero_iff.mp hzero]
-    · rw [abs_of_pos hpos, abs_of_neg (h.apply_pos_iff.mp hpos)] at habs
-      linarith
+  mul_apply := h.mul_apply_eq_neg_of_mul_cartanCompanion_eq (R := ℤ) fun i j ↦ by
+    simp only [Int.cast_id, hcomp, Matrix.transpose_apply]
+    linarith [t.cartanMatrix_mul_rootLength (e j) (e i)]
 
 namespace DynkinType
 

@@ -53,8 +53,6 @@ and a finite one is a forest exactly when equality holds.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
-* `SimpleGraph.IsAcyclic.exists_inv_mul_eq`: any group-valued skew cocycle on the edges of a
-  forest is a vertex coboundary `(f u)⁻¹ * f v = σ u v`.
 
 The distance lemmas for trees are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
@@ -372,63 +370,5 @@ theorem isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent {V : Type*} {G :
     Set.eq_of_subset_of_ncard_le (edgeSet_mono hF.le) (by omega) G.edgeSet.toFinite
   rw [← edgeSet_inj.1 hE]
   exact hF.isAcyclic
-
-section Cocycle
-
-variable {V M : Type*} [Group M] {G : SimpleGraph V}
-
-/-- **Forest coboundary lemma.** Any group-valued function `σ` on oriented edges of an acyclic
-simple graph satisfying `σ v u = (σ u v)⁻¹` along edges is of the form `(f u)⁻¹ * f v`. -/
-@[to_additive /-- **Additive forest coboundary lemma.** Any additive-group-valued function `σ` on
-oriented edges of an acyclic simple graph satisfying `σ v u = -σ u v` along edges is of the form
-`-f u + f v`. -/]
-theorem IsAcyclic.exists_inv_mul_eq (hG : G.IsAcyclic) (σ : V → V → M)
-    (hσ : ∀ ⦃u v⦄, G.Adj u v → σ v u = (σ u v)⁻¹) :
-    ∃ f : V → M, ∀ ⦃u v⦄, G.Adj u v → (f u)⁻¹ * f v = σ u v := by
-  classical
-  let root (v : V) : V := (G.connectedComponentMk v).out
-  have hreach (v : V) : G.Reachable (root v) v :=
-    ConnectedComponent.exact (Quot.out_eq (G.connectedComponentMk v))
-  choose path hpath using fun v ↦ (hreach v).exists_isPath
-  let val {u v : V} (w : G.Walk u v) : M := (w.darts.map fun d ↦ σ d.fst d.snd).prod
-  refine ⟨fun v ↦ val (path v), fun u v hadj ↦ ?_⟩
-  have hroot : root u = root v :=
-    congrArg Quot.out (ConnectedComponent.connectedComponentMk_eq_of_adj hadj)
-  have step_of_notMem : ∀ {a b : V}, G.Adj a b →
-      b ∉ (path a).support → (val (path a))⁻¹ * val (path b) = σ a b := by
-    intro a b hab hnot
-    have hrt : root a = root b :=
-      congrArg Quot.out (ConnectedComponent.connectedComponentMk_eq_of_adj hab)
-    let q : G.Walk (root b) b := ((path a).copy hrt rfl).concat hab
-    have hq : q.IsPath := by
-      simpa [q, Walk.isPath_concat, Walk.isPath_copy] using ⟨hpath a, hnot⟩
-    have heq : path b = q :=
-      congrArg Subtype.val ((hG.subsingleton_path (root b) b).elim ⟨path b, hpath b⟩ ⟨q, hq⟩)
-    have hprod : val (path b) = val (path a) * σ a b := by
-      simp [val, heq, q, Walk.darts_concat, Walk.darts_copy]
-    rw [hprod, inv_mul_cancel_left]
-  by_cases hvu : v ∈ (path u).support
-  · have huv : u ∉ (path v).support := by
-      intro huv
-      have hsub1 : (path u).takeUntil v hvu = (path v).copy hroot.symm rfl :=
-        congrArg Subtype.val ((hG.subsingleton_path (root u) v).elim
-          ⟨(path u).takeUntil v hvu, (hpath u).takeUntil hvu⟩
-          ⟨(path v).copy hroot.symm rfl, (Walk.isPath_copy _ _ _).mpr (hpath v)⟩)
-      have hsub2 : (path v).takeUntil u huv = (path u).copy hroot rfl :=
-        congrArg Subtype.val ((hG.subsingleton_path (root v) u).elim
-          ⟨(path v).takeUntil u huv, (hpath v).takeUntil huv⟩
-          ⟨(path u).copy hroot rfl, (Walk.isPath_copy _ _ _).mpr (hpath u)⟩)
-      have h1 := (congrArg Walk.length hsub1).symm.trans_lt
-        ((path u).length_takeUntil_lt_length hvu hadj.ne.symm)
-      have h2 := (congrArg Walk.length hsub2).symm.trans_lt
-        ((path v).length_takeUntil_lt_length huv hadj.ne)
-      simp only [Walk.length_copy] at h1 h2
-      omega
-    have hsym := congrArg Inv.inv (step_of_notMem hadj.symm huv)
-    rw [hσ hadj, inv_inv] at hsym
-    simpa [mul_inv_rev] using hsym
-  · exact step_of_notMem hadj hvu
-
-end Cocycle
 
 end SimpleGraph

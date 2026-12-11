@@ -247,6 +247,13 @@ private theorem symmetrization_quasiCartanMutation_eq_conj [Fintype K] {B : Matr
   simp_rw [hcol]
   exact symmetrization_quasiCartanMutation_eq_conj_aux h hA k i j
 
+/-- The rational cast of the mutation congruence is an involution. -/
+private theorem quasiCartanCongruence_map_mul_self [Fintype K] (B A : Matrix K K ℤ) (k : K) :
+    (quasiCartanCongruence B A k).map (Int.cast : ℤ → ℚ) *
+      (quasiCartanCongruence B A k).map (Int.cast : ℤ → ℚ) = 1 := by
+  have h := congrArg (Int.castRingHom ℚ).mapMatrix (quasiCartanCongruence_mul_self B A k)
+  simpa only [map_mul, map_one, RingHom.mapMatrix_apply, Int.coe_castRingHom] using h
+
 /-- Mutation of a quasi-Cartan companion preserves positive definiteness of its symmetrization. -/
 theorem IsQuasiCartanCompanion.posDef_quasiCartanMutation [Finite K] {B : Matrix K K ℤ}
     {s : K → ℤ} {A : Matrix K K ℤ} (h : B.IsSkewSymmetrizer s)
@@ -256,10 +263,7 @@ theorem IsQuasiCartanCompanion.posDef_quasiCartanMutation [Finite K] {B : Matrix
   let _ := Fintype.ofFinite K
   rw [symmetrization_quasiCartanMutation_eq_conj h hA k]
   let Rq : Matrix K K ℚ := (quasiCartanCongruence B A k).map (Int.cast : ℤ → ℚ)
-  have hRq_mul : Rq * Rq = 1 := by
-    have hRq' : Rq = (Int.castRingHom ℚ).mapMatrix (quasiCartanCongruence B A k) := by
-      simp only [Rq, RingHom.mapMatrix_apply, Int.coe_castRingHom]
-    rw [hRq', ← map_mul, quasiCartanCongruence_mul_self B A k, map_one]
+  have hRq_mul : Rq * Rq = 1 := quasiCartanCongruence_map_mul_self B A k
   have hRq_inj : Function.Injective Rq.mulVec := fun x y hxy ↦ by
     have h1 := congrArg Rq.mulVec hxy
     simpa only [Matrix.mulVec_mulVec, hRq_mul, Matrix.one_mulVec] using h1
@@ -271,10 +275,7 @@ theorem IsQuasiCartanCompanion.det_quasiCartanMutation [Fintype K] {B : Matrix K
     (hA : B.IsQuasiCartanCompanion s A) (k : K) :
     (quasiCartanMutation B A k).det = A.det := by
   let Rq : Matrix K K ℚ := (quasiCartanCongruence B A k).map (Int.cast : ℤ → ℚ)
-  have hRq_mul : Rq * Rq = 1 := by
-    have hRq' : Rq = (Int.castRingHom ℚ).mapMatrix (quasiCartanCongruence B A k) := by
-      simp only [Rq, RingHom.mapMatrix_apply, Int.coe_castRingHom]
-    rw [hRq', ← map_mul, quasiCartanCongruence_mul_self B A k, map_one]
+  have hRq_mul : Rq * Rq = 1 := quasiCartanCongruence_map_mul_self B A k
   have hRq_det : Rq.det * Rq.det = 1 := by
     simpa only [Matrix.det_mul, Matrix.det_one] using congrArg Matrix.det hRq_mul
   have hsymm_det (M : Matrix K K ℤ) :
@@ -286,10 +287,8 @@ theorem IsQuasiCartanCompanion.det_quasiCartanMutation [Fintype K] {B : Matrix K
       simp [Matrix.diagonal_mul]
     rw [heq, Matrix.det_mul, Matrix.det_diagonal, ← RingHom.map_det, Int.coe_castRingHom]
   have hdet := congrArg Matrix.det (symmetrization_quasiCartanMutation_eq_conj h hA k)
-  have hRqH : Rqᴴ.det = Rq.det := by
-    have : Rqᴴ = Rqᵀ := by ext i j; simp
-    rw [this, Matrix.det_transpose]
-  rw [hsymm_det, Matrix.det_mul, Matrix.det_mul, hRqH, hsymm_det] at hdet
+  rw [hsymm_det, Matrix.det_mul, Matrix.det_mul, Matrix.det_conjTranspose, star_trivial,
+    hsymm_det] at hdet
   have hdetQ : ((quasiCartanMutation B A k).det : ℚ) = (A.det : ℚ) := by
     have hs_ne : (∏ i : K, (s i : ℚ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun i _ ↦ Int.cast_ne_zero.mpr (h.pos i).ne'

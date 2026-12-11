@@ -10,12 +10,14 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Tactic.Linarith
 
 /-!
 # Cartan companions of integer matrices
 
 The Cartan companion has diagonal entries two and off-diagonal entries `-|bᵢⱼ|`.
-Every positive skew-symmetrizer of an exchange matrix symmetrizes its companion.
+Every positive skew-symmetrizer of an exchange matrix symmetrizes its companion, and conversely
+weights symmetrizing the companion skew-symmetrize the matrix.
 The construction commutes with transposition and injective simultaneous restriction; its
 block formula applies even when the off-diagonal blocks are nonzero. Source or sink mutation
 preserves the companion. No finite-index
@@ -133,6 +135,28 @@ theorem mul_cartanCompanion_apply {B : Matrix K K ℤ} {s : K → ℤ}
   · have habs := congrArg abs (h.mul_apply i j)
     simp only [abs_mul, abs_of_pos (h.pos i), abs_of_pos (h.pos j), abs_neg] at habs
     simpa [hij, Ne.symm hij] using congrArg Neg.neg habs
+
+/-- Converse of `Matrix.IsSkewSymmetrizer.mul_cartanCompanion_apply`: weights `d` for which the
+weighted Cartan companion `d i * B.cartanCompanion i j` is symmetric make `d i * B i j`
+skew-symmetric, since `B i j` and `B j i` have opposite signs. -/
+theorem mul_apply_eq_neg_of_mul_cartanCompanion_eq {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetrizer s)
+    {d : K → R}
+    (hd : ∀ i j, d i * (B.cartanCompanion i j : R) = d j * (B.cartanCompanion j i : R))
+    (i j : K) : d i * (B i j : R) = -(d j * (B j i : R)) := by
+  have hsym := hd i j
+  by_cases hij : i = j
+  · subst hij; simp [h.apply_self i]
+  rcases lt_trichotomy (B i j) 0 with hneg | hz | hpos
+  · have hji : 0 < B j i := (h.apply_pos_iff (i := j) (j := i)).mpr hneg
+    simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
+      abs_of_neg hneg, abs_of_pos hji, Int.cast_neg] at hsym
+    linarith
+  · simp [hz, h.apply_eq_zero_iff.mp hz]
+  · have hji : B j i < 0 := h.apply_pos_iff.mp hpos
+    simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
+      abs_of_pos hpos, abs_of_neg hji, neg_neg, Int.cast_neg] at hsym
+    linarith
 
 /-- Scaling the rows of the Cartan companion by a positive skew-symmetrizer gives a
 symmetric matrix. -/

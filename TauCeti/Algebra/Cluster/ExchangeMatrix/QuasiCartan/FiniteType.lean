@@ -62,26 +62,6 @@ section FiniteTypeTwoFinite
 
 variable {K : Type*} {B : Matrix K K ℤ} {s : K → ℤ}
 
-private theorem skew_of_cartanCompanion_posDef [DecidableEq K]
-    (h : B.IsSkewSymmetrizer s) {d : K → ℚ}
-    (hpd : (Matrix.of fun i j ↦ d i * (B.cartanCompanion i j : ℚ)).PosDef) (i j : K) :
-    d i * (B i j : ℚ) = -(d j * (B j i : ℚ)) := by
-  have hsym := hpd.isHermitian.apply i j
-  simp only [Matrix.of_apply, star_trivial] at hsym
-  by_cases hij : i = j
-  · subst hij; simp [h.apply_self i]
-  · rcases lt_trichotomy (B i j) 0 with hneg | hz | hpos
-    · have hji : 0 < B j i := (h.apply_pos_iff (i := j) (j := i)).mpr hneg
-      simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
-        abs_of_neg hneg, abs_of_pos hji, Int.cast_neg] at hsym
-      linarith
-    · have hji : B j i = 0 := h.apply_eq_zero_iff.mp hz
-      simp [hz, hji]
-    · have hji : B j i < 0 := (h.apply_pos_iff (i := i) (j := j)).mp hpos
-      simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
-        abs_of_pos hpos, abs_of_neg hji, neg_neg, Int.cast_neg] at hsym
-      linarith
-
 open scoped Classical in
 private theorem quad_symmetrization_cartanCompanion_eq [Fintype K] [DecidableEq K]
     (h : B.IsSkewSymmetrizer s) {d : K → ℚ}
@@ -140,7 +120,8 @@ private theorem symmetrization_cartanCompanion_posDef_of_exists [Finite K] [Deci
   classical
   let _ := Fintype.ofFinite K
   let G := SimpleGraph.fromRel (fun i j : K ↦ B i j ≠ 0)
-  have hd_skew := skew_of_cartanCompanion_posDef h hpd
+  have hd_skew := h.mul_apply_eq_neg_of_mul_cartanCompanion_eq fun i j ↦ by
+    simpa using (hpd.isHermitian.apply i j).symm
   have hd_inv (i j : K) : (B i j : ℚ) * (d j)⁻¹ = -((B j i : ℚ) * (d i)⁻¹) := by
     field_simp [(hd i).ne', (hd j).ne']
     linear_combination hd_skew i j

@@ -8,25 +8,22 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
+import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
 
 /-!
 # Determinants and invariants of standard Dynkin types
 
-This file computes the determinant of the standard Cartan matrix
-`TauCeti.DynkinType.cartanMatrix` for each family (`A`, `B`, `C`, `D`, `E₆`, `E₇`, `E₈`, `F₄`,
-`G₂`).
-
-Combining rank, lacing number, determinant, and the multiplicity of root length `2` yields
+Combining rank, lacing number, the determinant of the standard Cartan matrix
+`TauCeti.DynkinType.cartanMatrix` (computed family by family in `CartanMatrix`), and the
+multiplicity of root length `2` yields
 `TauCeti.DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq`: two valid Dynkin types with the same
 rank, matching root-length profiles, and equal Cartan determinants must coincide. This distinguishes
 `Bₙ` from `Cₙ` (`n ≥ 3`) via root lengths and `Aₙ` from `Dₙ` and `Eₙ` via determinants.
 
 ## Main results
 
-* `TauCeti.DynkinType.det_cartanMatrix_A`, `…_B`, `…_C`, `…_D`, `…_E6`, `…_E7`, `…_E8`, `…_F4`,
-  `…_G2`: determinants of standard Cartan matrices.
 * `TauCeti.DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq`: rank, determinant, and root lengths
   uniquely determine a valid `DynkinType`.
 -/
@@ -34,43 +31,6 @@ rank, matching root-length profiles, and equal Cartan determinants must coincide
 public section
 
 namespace TauCeti.DynkinType
-
-/-- The Cartan matrix of type `Aₙ` has determinant `n + 1` for every rank `n`. -/
-theorem det_cartanMatrix_A (n : ℕ) : (A n).cartanMatrix.det = (n : ℤ) + 1 := by
-  rw [cartanMatrix_A]; exact CartanMatrix.A_det n
-
-/-- The Cartan matrix of type `Bₙ` has determinant `2` for every rank `n ≥ 1`. -/
-theorem det_cartanMatrix_B {n : ℕ} (hn : 0 < n) : (B n).cartanMatrix.det = 2 := by
-  rw [cartanMatrix_B]; exact CartanMatrix.B_det hn
-
-/-- The Cartan matrix of type `Cₙ` has determinant `2` for every rank `n ≥ 1`. -/
-theorem det_cartanMatrix_C {n : ℕ} (hn : 0 < n) : (C n).cartanMatrix.det = 2 := by
-  rw [cartanMatrix_C]; exact CartanMatrix.C_det hn
-
-/-- The Cartan matrix of type `Dₙ` has determinant `4` for every rank `n ≥ 2`. -/
-theorem det_cartanMatrix_D {n : ℕ} (hn : 2 ≤ n) : (D n).cartanMatrix.det = 4 := by
-  rw [cartanMatrix_D]; exact CartanMatrix.D_det hn
-
-/-- The Cartan matrix of type `E₆` has determinant `3`. -/
-theorem det_cartanMatrix_E6 : E6.cartanMatrix.det = 3 := by
-  rw [cartanMatrix_E6]; exact CartanMatrix.E₆_det
-
-/-- The Cartan matrix of type `E₇` has determinant `2`. -/
-theorem det_cartanMatrix_E7 : E7.cartanMatrix.det = 2 := by
-  rw [cartanMatrix_E7]; exact CartanMatrix.E₇_det
-
-/-- The Cartan matrix of type `E₈` has determinant `1`. -/
-theorem det_cartanMatrix_E8 : E8.cartanMatrix.det = 1 := by
-  rw [cartanMatrix_E8]; exact CartanMatrix.E₈_det
-
-/-- The Cartan matrix of type `F₄` has determinant `1`. -/
-theorem det_cartanMatrix_F4 : F4.cartanMatrix.det = 1 := by
-  rw [cartanMatrix_F4]; exact CartanMatrix.F₄_det
-
-/-- The Cartan matrix of type `G₂` has determinant `1`. -/
-theorem det_cartanMatrix_G2 : G2.cartanMatrix.det = 1 := by
-  rw [cartanMatrix_G2]
-  exact (Matrix.det_transpose CartanMatrix.G₂).trans CartanMatrix.G₂_det
 
 private theorem card_filter_rootLength_eq_two_B {n : ℕ} (hn : 1 ≤ n) :
     (Finset.univ.filter fun i : Fin (B n).rank ↦ (B n).rootLength i = 2).card = n - 1 := by
@@ -106,13 +66,17 @@ private theorem key_of_isSimplyLaced {t : DynkinType} (ht : t.Valid) (hs : t.IsS
       (t = .E8 ∧ r = 8 ∧ d = 1) := by
   subst hr hd
   cases t with
-  | A n => exact Or.inl ⟨rfl, det_cartanMatrix_A n⟩
+  | A n => exact Or.inl ⟨rfl, by rw [cartanMatrix_A]; exact CartanMatrix.A_det n⟩
   | D n =>
     have hn : 4 ≤ n := valid_D.mp ht
-    exact Or.inr (Or.inl ⟨rfl, det_cartanMatrix_D (by omega), hn⟩)
-  | E6 => exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl, det_cartanMatrix_E6⟩))
-  | E7 => exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, det_cartanMatrix_E7⟩)))
-  | E8 => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, det_cartanMatrix_E8⟩)))
+    exact Or.inr (Or.inl ⟨rfl, by rw [cartanMatrix_D]; exact CartanMatrix.D_det (by omega),
+      hn⟩)
+  | E6 => exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl, by
+      rw [cartanMatrix_E6]; exact CartanMatrix.E₆_det⟩))
+  | E7 => exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, by
+      rw [cartanMatrix_E7]; exact CartanMatrix.E₇_det⟩)))
+  | E8 => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, by
+      rw [cartanMatrix_E8]; exact CartanMatrix.E₈_det⟩)))
   | B _ | C _ | F4 | G2 => simp at hs
 
 private theorem eq_of_valid_of_isSimplyLaced {t₁ t₂ : DynkinType}
@@ -136,13 +100,14 @@ private theorem key_of_lacingNumber_eq_two {t : DynkinType} (ht : t.Valid)
   cases t with
   | B n =>
     have hn : 2 ≤ n := valid_B.mp ht
-    exact Or.inl ⟨rfl, det_cartanMatrix_B (by omega), card_filter_rootLength_eq_two_B (by omega),
-      hn⟩
+    exact Or.inl ⟨rfl, by rw [cartanMatrix_B]; exact CartanMatrix.B_det (by omega),
+      card_filter_rootLength_eq_two_B (by omega), hn⟩
   | C n =>
     have hn : 3 ≤ n := valid_C.mp ht
-    exact Or.inr (Or.inl ⟨rfl, det_cartanMatrix_C (by omega),
+    exact Or.inr (Or.inl ⟨rfl, by rw [cartanMatrix_C]; exact CartanMatrix.C_det (by omega),
       card_filter_rootLength_eq_two_C (by omega), hn⟩)
-  | F4 => exact Or.inr (Or.inr ⟨rfl, rfl, det_cartanMatrix_F4⟩)
+  | F4 => exact Or.inr (Or.inr ⟨rfl, rfl, by
+      rw [cartanMatrix_F4]; exact CartanMatrix.F₄_det⟩)
   | A _ | D _ | E6 | E7 | E8 | G2 => simp at hl
 
 private theorem eq_of_valid_of_lacingNumber_eq_two {t₁ t₂ : DynkinType}
@@ -168,29 +133,16 @@ theorem eq_of_valid_of_det_eq_of_rootLength_eq {t₁ t₂ : DynkinType}
     t₁ = t₂ := by
   have hrank : t₁.rank = t₂.rank := by simpa using Fintype.card_congr e
   have hrange : Set.range t₁.rootLength = Set.range t₂.rootLength := by
-    ext x
-    constructor
-    · rintro ⟨i, rfl⟩; exact ⟨e i, (hlen i).symm⟩
-    · rintro ⟨j, rfl⟩; exact ⟨e.symm j, by simp [hlen]⟩
-  rw [range_rootLength ht₁, range_rootLength ht₂] at hrange
+    rw [show t₁.rootLength = t₂.rootLength ∘ e from funext hlen, e.surjective.range_comp]
+  rw [range_rootLength ht₁, range_rootLength ht₂, Set.pair_eq_pair_iff] at hrange
   have hlacing : t₁.lacingNumber = t₂.lacingNumber := by
-    by_cases h1 : t₁.lacingNumber = 1
-    · have hmem : t₂.lacingNumber ∈ ({1, t₁.lacingNumber} : Set ℤ) := by
-        rw [hrange]; simp
-      simp only [h1, Set.mem_insert_iff, Set.mem_singleton_iff, or_self] at hmem
-      exact h1.trans hmem.symm
-    · have hmem : t₁.lacingNumber ∈ ({1, t₂.lacingNumber} : Set ℤ) := by
-        rw [← hrange]; simp
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-      exact hmem.resolve_left h1
+    rcases hrange with ⟨-, h⟩ | ⟨h₁, h₂⟩
+    exacts [h, h₂.trans h₁]
   have hcard2 : (Finset.univ.filter fun i ↦ t₁.rootLength i = 2).card =
       (Finset.univ.filter fun j ↦ t₂.rootLength j = 2).card := by
-    refine Finset.card_bij (fun i _ ↦ e i) (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ e.injective h)
-      (fun j hj ↦ ⟨e.symm j, ?_, e.apply_symm_apply j⟩)
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-      rw [← hlen i, hi]
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-      rw [hlen, e.apply_symm_apply, hj]
+    rw [← Function.occCount_eq_card_filter, ← Function.occCount_eq_card_filter]
+    exact le_antisymm (Function.occCount_le_of_comp e.toEmbedding (fun i ↦ (hlen i).symm) 2)
+      (Function.occCount_le_of_comp e.symm.toEmbedding (fun j ↦ by simp [hlen]) 2)
   have hl_cases : t₁.lacingNumber = 1 ∨ t₁.lacingNumber = 2 ∨ t₁.lacingNumber = 3 := by
     cases t₁ <;> simp
   rcases hl_cases with hl | hl | hl

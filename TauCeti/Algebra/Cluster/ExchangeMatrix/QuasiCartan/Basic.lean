@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Finset
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Cohomology.Holonomy
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Int.Sign
 import Mathlib.Algebra.Order.Star.Rat
@@ -331,19 +331,20 @@ private theorem exists_sign_mul_eq_of_isAcyclic {K : Type*} [DecidableEq K]
     (hacyc : (diagramGraph B.cartanCompanion).IsAcyclic) :
     ∃ ε : K → ℤˣ, ∀ ⦃i j : K⦄, i ≠ j → B i j ≠ 0 →
       (ε i : ℤ) * (ε j : ℤ) = if 0 < A i j then -1 else 1 := by
-  let σ : K → K → ℤˣ := fun u v ↦ if 0 < A u v then -1 else 1
-  have hσ : ∀ ⦃u v⦄, (diagramGraph B.cartanCompanion).Adj u v → σ v u = (σ u v)⁻¹ := by
-    intro u v _hadj
-    have hsign := hA.sign_symm h u v
-    have hpos : 0 < A u v ↔ 0 < A v u := by
-      rw [← Int.sign_eq_one_iff_pos, ← Int.sign_eq_one_iff_pos, hsign]
+  let G := diagramGraph B.cartanCompanion
+  let σ : G.Dart → ℤˣ := fun d ↦ if 0 < A d.fst d.snd then -1 else 1
+  have hσ : σ ∈ G.oneCochains ℤˣ := SimpleGraph.mem_oneCochains_iff.mpr fun d ↦ by
+    have hpos : 0 < A d.snd d.fst ↔ 0 < A d.fst d.snd := by
+      rw [← Int.sign_eq_one_iff_pos, ← Int.sign_eq_one_iff_pos, hA.sign_symm h]
     simp [σ, hpos]
-  obtain ⟨ε, hε⟩ := hacyc.exists_inv_mul_eq σ hσ
+  obtain ⟨ε, hε⟩ := SimpleGraph.FirstCohomology.mk_eq_one_iff.mp
+    (hacyc.firstCohomology_mk_eq_one ⟨σ, hσ⟩)
   refine ⟨ε, fun i j hij hBij ↦ ?_⟩
-  have hadj : (diagramGraph B.cartanCompanion).Adj i j := by
-    simp [diagramGraph_adj, hij, hBij, (h.apply_eq_zero_iff (i := i) (j := j)).not.mp hBij]
-  have := congrArg (Units.coeHom ℤ) (hε hadj)
-  simpa [σ, Int.units_inv_eq_self, apply_ite (fun x : ℤˣ ↦ (x : ℤ))] using this
+  have hadj : G.Adj i j := by
+    simp [G, diagramGraph_adj, hij, hBij, (h.apply_eq_zero_iff (i := i) (j := j)).not.mp hBij]
+  have := congrArg (fun c : G.oneCochains ℤˣ ↦ ((c : G.Dart → ℤˣ) ⟨(i, j), hadj⟩ : ℤ)) hε
+  simpa [σ, div_eq_mul_inv, mul_comm, Int.units_inv_eq_self, apply_ite (fun x : ℤˣ ↦ (x : ℤ))]
+    using this
 
 /-- When the diagram of `B` is acyclic, every quasi-Cartan companion `A` of `B` is entrywise
 diagonally sign-conjugate to `B.cartanCompanion`. -/

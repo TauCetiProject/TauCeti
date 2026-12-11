@@ -41,7 +41,8 @@ its diagonal entries and order-two principal minors are positive.
 ## Main results
 
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
-* `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix is positive definite exactly when
+* `Matrix.posDef_blockDiagonal'_iff`, `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix
+  (with blocks of varying or uniform sizes) is positive definite exactly when
   its blocks are.
 * `Matrix.posDef_fin_one_iff`: a `1 × 1` matrix is positive definite exactly when its single
   entry is positive.
@@ -204,32 +205,44 @@ theorem _root_.Matrix.PosDef.of_isEmpty {R : Type*} [Ring R] [PartialOrder R] [S
   ⟨_root_.Matrix.ext fun i _ ↦ isEmptyElim i,
     fun _ hx ↦ (hx (Finsupp.ext fun i ↦ isEmptyElim i)).elim⟩
 
+/-- **A block-diagonal matrix with blocks of varying sizes is positive definite exactly when each
+of its blocks is.** -/
+theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [Finite o] [∀ k, Finite (m k)]
+    [DecidableEq o] {M : ∀ k, _root_.Matrix (m k) (m k) R} :
+    (_root_.Matrix.blockDiagonal' M).PosDef ↔ ∀ k, (M k).PosDef := by
+  have := Fintype.ofFinite o
+  have (k : o) : Fintype (m k) := Fintype.ofFinite (m k)
+  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
+  · have hk : (_root_.Matrix.blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
+      ext
+      simp [_root_.Matrix.blockDiagonal'_apply]
+    exact hk ▸ h.submatrix sigma_mk_injective
+  -- The quadratic form is the sum of the quadratic forms of the blocks.
+  rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
+  refine ⟨_root_.Matrix.isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian,
+    fun x hx ↦ ?_⟩
+  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal' M *ᵥ x) =
+      ∑ k, star (fun i ↦ x ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun i ↦ x ⟨k, i⟩) := by
+    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec, Fintype.sum_sigma,
+      _root_.Matrix.blockDiagonal'_apply', Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+    simp
+  obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
+  rw [hsum]
+  exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
+
 /-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
 theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [IsOrderedAddMonoid R] [Finite m] [Finite o] [DecidableEq o]
     {M : o → _root_.Matrix m m R} :
     (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
-  have := Fintype.ofFinite m
-  have := Fintype.ofFinite o
-  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (_root_.Matrix.blockDiagonal M).submatrix (·, k) (·, k) = M k := by
-      ext
-      simp [_root_.Matrix.blockDiagonal_apply]
-    exact hk ▸ h.submatrix fun _ _ h ↦ (Prod.ext_iff.1 h).1
-  -- The quadratic form is the sum of the quadratic forms of the blocks.
-  rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨_root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (hM k).isHermitian,
-    fun x hx ↦ ?_⟩
-  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal M *ᵥ x) =
-      ∑ k, star (fun i ↦ x (i, k)) ⬝ᵥ (M k *ᵥ fun i ↦ x (i, k)) := by
-    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec,
-      _root_.Matrix.blockDiagonal_apply, ite_mul, zero_mul, Fintype.sum_prod_type,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
-    exact Finset.sum_comm
-  obtain ⟨⟨i, k⟩, hik⟩ := Function.ne_iff.1 hx
-  rw [hsum]
-  exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
-    ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
+  rw [← _root_.Matrix.blockDiagonal'_submatrix_eq_blockDiagonal,
+    ← _root_.Matrix.posDef_blockDiagonal'_iff]
+  exact _root_.Matrix.posDef_submatrix_equiv
+    ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
 
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/
