@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -27,14 +25,17 @@ open scoped TensorProduct
 
 namespace TensorProduct
 
-/-- In a torsion-free integer module, a vector lies on the positive ray of a nonzero vector
+/-- In a torsion-free integer module, a vector lies on the positive ray of a vector
 after scalar extension exactly when they have a common positive natural multiple. -/
 theorem exists_pos_smul_one_tmul_iff {R N : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] [AddCommGroup N] [Module.IsTorsionFree ℤ N] {n y : N} (hn : n ≠ 0) :
+    [IsStrictOrderedRing R] [AddCommGroup N] [Module.IsTorsionFree ℤ N] {n y : N} :
     (∃ r : R, 0 < r ∧ (1 ⊗ₜ[ℤ] y : R ⊗[ℤ] N) = r • (1 ⊗ₜ[ℤ] n)) ↔
       ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ b • y = a • n := by
   constructor
   · rintro ⟨r, hr, h⟩
+    rcases eq_or_ne n 0 with rfl | hn
+    · refine ⟨1, 1, one_pos, one_pos, ?_⟩
+      rw [Module.Flat.tensorProduct_mk_injective ℤ N R (a₁ := y) (a₂ := 0) (by simpa using h)]
     let v : Fin 2 → N := ![y, n]
     have hdep : ¬ LinearIndependent ℤ v := by
       intro hi

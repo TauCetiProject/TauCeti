@@ -47,28 +47,31 @@ private theorem rankTwoScaleMap_even {x y : Fin 2 → ℤ} (hy : y ∈ LinearMap
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Nat.cast_ofNat]
   ring
 
-/-- Rank-two skew lattice datum with `{e₀, e₁} = 1/2` and multipliers `(2, 4)`. -/
-private def rankTwoExampleDatum : SkewLatticeDatum (Fin 2 → ℤ) :=
-  let form : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) →ₗ[ℤ] ℚ := LinearMap.mk₂ ℤ
+/-- The rank-two skew form `{x, y} = (x₀ y₁ - x₁ y₀) / 2`. -/
+private def rankTwoForm : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) →ₗ[ℤ] ℚ :=
+  LinearMap.mk₂ ℤ
     (fun x y ↦ ((x 0 * y 1 - x 1 * y 0 : ℤ) : ℚ) / 2)
     (fun x₁ x₂ y ↦ by simp only [Pi.add_apply, Int.cast_add, Int.cast_sub, Int.cast_mul]; ring)
     (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, Int.cast_sub, Int.cast_mul]; ring)
     (fun x y₁ y₂ ↦ by simp only [Pi.add_apply, Int.cast_add, Int.cast_sub, Int.cast_mul]; ring)
     (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, Int.cast_sub, Int.cast_mul]; ring)
+
+private theorem rankTwoForm_den_eq_one {x y : Fin 2 → ℤ}
+    (hy : y ∈ LinearMap.range rankTwoScaleMap) : (rankTwoForm x y).den = 1 := by
+  obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy
+  simp only [rankTwoForm, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
+  rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast]
+
+/-- Rank-two skew lattice datum with `{e₀, e₁} = 1/2` and multipliers `(2, 4)`. -/
+private def rankTwoExampleDatum : SkewLatticeDatum (Fin 2 → ℤ) :=
   { unfrozen := ⊤, unfrozen_saturated := ClosureOperator.isClosed_top _,
     dualSublattice := LinearMap.range rankTwoScaleMap,
-    dualSublattice_finiteIndex := rankTwoScaleMap_range_finiteIndex, form := form,
+    dualSublattice_finiteIndex := rankTwoScaleMap_range_finiteIndex, form := rankTwoForm,
     form_skew := fun x y ↦ by
-      simp only [form, LinearMap.mk₂_apply, Int.cast_sub, Int.cast_mul]
+      simp only [rankTwoForm, LinearMap.mk₂_apply, Int.cast_sub, Int.cast_mul]
       ring,
-    form_unfrozen_dualSublattice_den_eq_one := fun {x y} _ hy ↦ by
-      obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy
-      simp only [form, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
-      rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast],
-    form_unfrozen_inf_dualSublattice_den_eq_one := fun x {y} hy ↦ by
-      obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy.2
-      simp only [form, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
-      rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast] }
+    form_unfrozen_dualSublattice_den_eq_one := fun _ hy ↦ rankTwoForm_den_eq_one hy,
+    form_unfrozen_inf_dualSublattice_den_eq_one := fun _ _ hy ↦ rankTwoForm_den_eq_one hy.2 }
 
 /-- Non-integral `ℚ`-valued rank-two skew lattice datum (`{e₀, e₁} = 1/2`, multipliers `(2, 4)`)
 exhibiting integrality of `{·, κ(n) n}` despite fractional `{e₀, e₁}`. -/
@@ -97,7 +100,7 @@ public theorem exists_rankTwoSkewLatticeDatum_form_eq_half :
   have hweight : B.weight = ![2, 4] := rfl
   refine ⟨rankTwoExampleDatum, ?_, ?_, ?_, fun x ↦
     rankTwoExampleDatum.form_rayGenerator_den_eq_one x (by simp [rankTwoExampleDatum])⟩
-  · norm_num [rankTwoExampleDatum, LinearMap.mk₂_apply, Pi.single_apply]
+  · norm_num [rankTwoExampleDatum, rankTwoForm, LinearMap.mk₂_apply, Pi.single_apply]
   · simpa [hbasis, hweight, b, Pi.basisFun_apply] using B.rayMultiplier_basis 0
   · simpa [hbasis, hweight, b, Pi.basisFun_apply] using B.rayMultiplier_basis 1
 

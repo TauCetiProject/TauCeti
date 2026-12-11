@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 
-import Mathlib.Algebra.Module.Submodule.Equiv
-import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.LinearAlgebra.TensorProduct.IntegralRay
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import Mathlib.Tactic.Linarith
 
 /-!
 # Ray multipliers and integral normals of a skew lattice datum
@@ -140,6 +136,11 @@ theorem rayMultiplier_pos {n : N} (hn : n ≠ 0) : 0 < d.rayMultiplier n := by
 theorem rayMultiplier_ne_zero {n : N} (hn : n ≠ 0) : d.rayMultiplier n ≠ 0 :=
   (d.rayMultiplier_pos hn).ne'
 
+/-- `rayMultiplier n` is zero if and only if `n = 0`. -/
+@[simp]
+theorem rayMultiplier_eq_zero_iff (n : N) : d.rayMultiplier n = 0 ↔ n = 0 :=
+  ⟨not_imp_not.mp d.rayMultiplier_ne_zero, fun h ↦ h ▸ d.rayMultiplier_zero⟩
+
 /-- `rayGenerator n` is zero if and only if `n = 0`. -/
 @[simp]
 theorem rayGenerator_eq_zero_iff (n : N) : d.rayGenerator n = 0 ↔ n = 0 := by
@@ -163,11 +164,17 @@ theorem exists_pos_nsmul_rayGenerator_eq {n : N} (hn : n ≠ 0) :
   refine ⟨dualQuotientOrder d p, c, dualQuotientOrder_pos d p, hc, ?_, hκ⟩
   rw [hgen, hnp, smul_smul, smul_smul, mul_comm]
 
-/-- A vector `y ∈ N°` is a positive rational multiple of `n ≠ 0` if and only if `y` is a
+/-- A vector `y ∈ N°` is a positive rational multiple of `n` if and only if `y` is a
 positive natural multiple of `rayGenerator d n`. -/
-theorem mem_dualSublattice_and_pos_smul_iff {n : N} (hn : n ≠ 0) (y : N) :
+theorem mem_dualSublattice_and_pos_smul_iff (n y : N) :
     (y ∈ d.dualSublattice ∧ ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ b • y = a • n) ↔
       ∃ t : ℕ, 0 < t ∧ y = t • (d.rayGenerator n : N) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [smul_zero, rayGenerator_zero, ZeroMemClass.coe_zero]
+    refine ⟨fun ⟨_, _, b, _, hb, h⟩ ↦ ⟨1, one_pos, ?_⟩, fun ⟨_, _, h⟩ ↦
+      ⟨h ▸ d.dualSublattice.zero_mem, 1, 1, one_pos, one_pos, by simp [h]⟩⟩
+    exact (smul_eq_zero_iff_right (Int.natCast_ne_zero.mpr hb.ne')).mp
+      (by simpa only [natCast_zsmul] using h)
   constructor
   · rintro ⟨hy, a, b, ha, _hb, hby⟩
     obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
@@ -196,16 +203,16 @@ theorem rayGenerator_isPrimitive {n : N} (hn : n ≠ 0) : IsPrimitive (d.rayGene
   obtain ⟨a, b, ha, hb, hab, _⟩ := d.exists_pos_nsmul_rayGenerator_eq hn
   have hmul : (b * m) • (p : N) = a • n := by
     simpa only [hgen, Submodule.coe_smul_of_tower, smul_smul] using hab
-  obtain ⟨t, _, ht⟩ := (d.mem_dualSublattice_and_pos_smul_iff hn (p : N)).mp
+  obtain ⟨t, _, ht⟩ := (d.mem_dualSublattice_and_pos_smul_iff n (p : N)).mp
     ⟨p.property, a, b * m, ha, Nat.mul_pos hb hm, hmul⟩
   have hpt : p = t • d.rayGenerator n :=
     Subtype.ext (by simpa only [Submodule.coe_smul_of_tower] using ht)
   rw [hp.eq_one_of_eq_nsmul hpt, one_nsmul] at hpt
   exact hpt ▸ hp
 
-/-- Extending scalars to a characteristic-zero field, multiplication by `κ(n)` takes the
+/-- Extending scalars to a characteristic-zero division ring, multiplication by `κ(n)` takes the
 image of `n` to the image of its ray generator. -/
-theorem rayMultiplier_smul_tmul {R : Type*} [Field R] [CharZero R] (n : N) :
+theorem rayMultiplier_smul_tmul {R : Type*} [DivisionRing R] [CharZero R] (n : N) :
     (d.rayMultiplier n : R) • (1 ⊗ₜ[ℤ] n : R ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] (d.rayGenerator n : N) := by
   by_cases hn : n = 0
   · simp [hn]
@@ -213,29 +220,32 @@ theorem rayMultiplier_smul_tmul {R : Type*} [Field R] [CharZero R] (n : N) :
     have hbR : (b : R) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
     apply smul_right_injective (R ⊗[ℤ] N) hbR
     dsimp only
-    rw [smul_smul, hκ, Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast, mul_div_cancel₀ _ hbR]
+    rw [smul_smul, hκ, Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast,
+      (Nat.cast_commute b _).eq, div_mul_cancel₀ _ hbR]
     exact TensorProduct.natCast_smul_one_tmul_eq_of_nsmul_eq ℤ R hgen.symm
 
 /-- The real ray `ℝ_{>0} n` meets `N°` in the positive integer multiples of `κ(n) n`
 inside `ℝ ⊗[ℤ] N`. -/
-theorem real_ray_inter_dualSublattice_iff {n : N} (hn : n ≠ 0) (v : ℝ ⊗[ℤ] N) :
+theorem real_ray_inter_dualSublattice_iff (n : N) (v : ℝ ⊗[ℤ] N) :
     ((∃ y ∈ d.dualSublattice, (1 ⊗ₜ[ℤ] y : ℝ ⊗[ℤ] N) = v) ∧
       (∃ r : ℝ, 0 < r ∧ v = r • (1 ⊗ₜ[ℤ] n))) ↔
       ∃ t : ℕ, 0 < t ∧ v = (t : ℝ) • ((d.rayMultiplier n : ℝ) • (1 ⊗ₜ[ℤ] n)) := by
   constructor
   · rintro ⟨⟨y, hy, rfl⟩, hr⟩
-    obtain ⟨t, ht, hy'⟩ := (d.mem_dualSublattice_and_pos_smul_iff hn y).mp
-      ⟨hy, (TensorProduct.exists_pos_smul_one_tmul_iff hn).mp hr⟩
+    obtain ⟨t, ht, hy'⟩ := (d.mem_dualSublattice_and_pos_smul_iff n y).mp
+      ⟨hy, TensorProduct.exists_pos_smul_one_tmul_iff.mp hr⟩
     refine ⟨t, ht, ?_⟩
     rw [d.rayMultiplier_smul_tmul, hy']
     exact TensorProduct.one_tmul_nsmul ℤ ℝ _ _
   · rintro ⟨t, ht, rfl⟩
     refine ⟨⟨t • (d.rayGenerator n : N),
-        d.dualSublattice.nsmul_mem (d.rayGenerator n).property t, ?_⟩,
-        (t : ℝ) * (d.rayMultiplier n : ℝ),
-        mul_pos (Nat.cast_pos.mpr ht) (Rat.cast_pos.mpr (d.rayMultiplier_pos hn)),
-        (mul_smul _ _ _).symm⟩
-    rw [d.rayMultiplier_smul_tmul, TensorProduct.one_tmul_nsmul]
+        d.dualSublattice.nsmul_mem (d.rayGenerator n).property t, ?_⟩, ?_⟩
+    · rw [d.rayMultiplier_smul_tmul, TensorProduct.one_tmul_nsmul]
+    rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨1, one_pos, by simp⟩
+    exact ⟨(t : ℝ) * (d.rayMultiplier n : ℝ),
+      mul_pos (Nat.cast_pos.mpr ht) (Rat.cast_pos.mpr (d.rayMultiplier_pos hn)),
+      (mul_smul _ _ _).symm⟩
 
 /-- The ray multiplier `κ(n)` is uniquely determined by `ℝ_{>0} n ∩ N° = ℕ_{>0} κ(n) n`
 in `ℝ ⊗[ℤ] N`. -/
@@ -246,7 +256,7 @@ theorem eq_rayMultiplier_of_real_ray_inter {n : N} (hn : n ≠ 0) {q : ℚ} (hq 
         ∃ t : ℕ, 0 < t ∧ v = (t : ℝ) • ((q : ℝ) • (1 ⊗ₜ[ℤ] n))) :
     q = d.rayMultiplier n := by
   have hmem_q := (h ((q : ℝ) • (1 ⊗ₜ[ℤ] n))).mpr ⟨1, one_pos, by simp⟩
-  obtain ⟨t₂, _, heq₂⟩ := (d.real_ray_inter_dualSublattice_iff hn ((q : ℝ) • (1 ⊗ₜ[ℤ] n))).mp hmem_q
+  obtain ⟨t₂, _, heq₂⟩ := (d.real_ray_inter_dualSublattice_iff n ((q : ℝ) • (1 ⊗ₜ[ℤ] n))).mp hmem_q
   have hgen_mem :
       (∃ y ∈ d.dualSublattice, (1 ⊗ₜ[ℤ] y : ℝ ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] (d.rayGenerator n : N)) ∧
         ∃ r : ℝ, 0 < r ∧ (1 ⊗ₜ[ℤ] (d.rayGenerator n : N) : ℝ ⊗[ℤ] N) = r • (1 ⊗ₜ[ℤ] n) :=
@@ -363,7 +373,7 @@ theorem rayMultiplier_of_rat_smul_tmul {m n : N} {t : ℚ} (ht : 0 < t)
       simpa only [TensorProduct.mk_apply, hn, TensorProduct.tmul_zero, smul_zero] using h)
     simp [hm, hn]
   · obtain ⟨a, b, ha, hb, hab⟩ :=
-      (TensorProduct.exists_pos_smul_one_tmul_iff (R := ℚ) hn).mp ⟨t, ht, h⟩
+      (TensorProduct.exists_pos_smul_one_tmul_iff (R := ℚ)).mp ⟨t, ht, h⟩
     have hab' := TensorProduct.natCast_smul_one_tmul_eq_of_nsmul_eq ℤ ℚ hab
     have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
     have ht_eq : (b : ℚ) * t = a := by
@@ -462,33 +472,30 @@ private theorem Equiv.dualQuotientOrder_map {d₁ : SkewLatticeDatum N₁} {d₂
   let q := Submodule.Quotient.equiv d₁.dualSublattice d₂.dualSublattice e.toLinearEquiv he
   exact q.toAddEquiv.addOrderOf_eq (Submodule.Quotient.mk p)
 
+private theorem Equiv.ray_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
+    (e : d₁.Equiv d₂) (n : N₁) :
+    (d₂.rayGenerator (e n) : N₂) = e (d₁.rayGenerator n : N₁) ∧
+      d₂.rayMultiplier (e n) = d₁.rayMultiplier n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [map_zero, rayGenerator_zero, rayMultiplier_zero, ZeroMemClass.coe_zero, and_self]
+  obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
+  have hep : IsPrimitive (e p) := e.toLinearEquiv.isPrimitive_iff.mpr hp
+  have henp : e n = c • e p := by rw [hnp, map_nsmul]
+  obtain ⟨hgen₂, hκ₂⟩ := d₂.ray_eq_of_isPrimitive_smul hc hep henp
+  obtain ⟨hgen₁, hκ₁⟩ := d₁.ray_eq_of_isPrimitive_smul hc hp hnp
+  rw [hgen₂, hgen₁, hκ₂, hκ₁, e.dualQuotientOrder_map, map_nsmul]
+  exact ⟨rfl, rfl⟩
+
 /-- Isomorphisms of skew lattice data preserve `rayGenerator`. -/
 theorem Equiv.rayGenerator_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
     (e : d₁.Equiv d₂) (n : N₁) :
-    (d₂.rayGenerator (e n) : N₂) = e (d₁.rayGenerator n : N₁) := by
-  by_cases hn : n = 0
-  · subst hn
-    simp only [map_zero, rayGenerator_zero, ZeroMemClass.coe_zero]
-  · obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
-    have hep : IsPrimitive (e p) := (e.toLinearEquiv.isPrimitive_iff).mpr hp
-    have henp : e n = c • e p := by
-      simp only [hnp, map_nsmul]
-    rw [(d₂.ray_eq_of_isPrimitive_smul hc hep henp).1,
-      (d₁.ray_eq_of_isPrimitive_smul hc hp hnp).1, e.dualQuotientOrder_map]
-    simp only [map_nsmul]
+    (d₂.rayGenerator (e n) : N₂) = e (d₁.rayGenerator n : N₁) :=
+  (e.ray_map n).1
 
 /-- Isomorphisms of skew lattice data preserve `rayMultiplier`. -/
 theorem Equiv.rayMultiplier_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
-    (e : d₁.Equiv d₂) (n : N₁) : d₂.rayMultiplier (e n) = d₁.rayMultiplier n := by
-  by_cases hn : n = 0
-  · subst hn
-    simp only [map_zero, rayMultiplier_zero]
-  · obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
-    have hep : IsPrimitive (e p) := e.toLinearEquiv.isPrimitive_iff.mpr hp
-    have henp : e n = c • e p := by
-      simp only [hnp, map_nsmul]
-    rw [(d₂.ray_eq_of_isPrimitive_smul hc hep henp).2,
-      (d₁.ray_eq_of_isPrimitive_smul hc hp hnp).2, e.dualQuotientOrder_map]
+    (e : d₁.Equiv d₂) (n : N₁) : d₂.rayMultiplier (e n) = d₁.rayMultiplier n :=
+  (e.ray_map n).2
 
 end Invariance
 

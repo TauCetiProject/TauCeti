@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
-public import TauCeti.Algebra.PositiveDegrees.Cone
+public import TauCeti.Algebra.PositiveDegrees.FinitelyGenerated
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Ray
-public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.PositiveDegrees.Basis
-import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
 # Adapted bases of a skew lattice datum
@@ -25,8 +21,8 @@ An adapted basis for a `TauCeti.SkewLatticeDatum` consists of a `ℤ`-basis `e` 
 
 An adapted basis induces `ℤ`-bases on `N_uf` and `N°`. The basis of `N°` has a dual basis on
 `M° = Hom(N°, ℤ)`. The vectors `(e_i)_{i ∈ I_uf}` generate the positive monoid `N_B^+`, with its
-`PositiveDegrees` structure and corresponding lattice-rational cone in `ℝ ⊗[ℤ] N`,
-whose lattice points are precisely the positive monoid.
+`PositiveDegrees` structure. The corresponding lattice-rational cone in `ℝ ⊗[ℤ] N` is in
+`TauCeti.Geometry.ScatteringDiagram.SkewLattice.Cone`.
 
 ## References
 
@@ -210,15 +206,9 @@ theorem ext {B₁ B₂ : d.AdaptedBasis I} (h : B₁.basis = B₂.basis) : B₁ 
 theorem form_basis_mul_weight_den_eq_one {i j : I}
     (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) :
     (d.form (B.basis i) (B.basis j) * (B.weight j : ℚ)).den = 1 := by
-  have hmul : d.form (B.basis i) (B.basis j) * (B.weight j : ℚ) =
-      d.form (B.basis i) (B.weight j • B.basis j) := by
-    rw [map_nsmul, nsmul_eq_mul, mul_comm]
-  rw [hmul]
-  rcases h with hi | hj
-  · exact d.form_unfrozen_dualSublattice_den_eq_one ((B.basis_mem_unfrozen_iff i).mpr hi)
-      (B.weight_smul_basis_mem j)
-  · exact d.form_unfrozen_inf_dualSublattice_den_eq_one (B.basis i)
-      ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff j).mpr hj) _, B.weight_smul_basis_mem j⟩
+  simpa only [Int.cast_natCast] using d.form_mul_intCast_den_eq_one_of_zsmul_mem
+    (k := B.weight j) (by simpa only [natCast_zsmul] using B.weight_smul_basis_mem j)
+    (h.imp (B.basis_mem_unfrozen_iff i).mpr (B.basis_mem_unfrozen_iff j).mpr)
 
 section DualBasis
 
@@ -373,63 +363,6 @@ theorem positiveDegrees_degree_eq_sum [Fintype I] [DecidablePred (· ∈ B.unfro
   rw [B.positiveDegrees_degree, LinearMap.toAddMonoidHom_coe]
   simp only [Module.Basis.constr_apply_fintype, Module.Basis.equivFun_apply, smul_eq_mul,
     Set.indicator_apply, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
-
-/-- The rational cone in `ℝ ⊗[ℤ] N` spanned by the unfrozen basis rays `1 ⊗ₜ B.basis i`. -/
-def posCone : PointedCone ℝ (ℝ ⊗[ℤ] N) :=
-  PointedCone.hull ℝ ((fun i ↦ (1 ⊗ₜ[ℤ] B.basis i : ℝ ⊗[ℤ] N)) '' B.unfrozenIndex)
-
-/-- Coordinates of points in `B.posCone` with respect to `B.basis.baseChange ℝ`. -/
-theorem mem_posCone_iff {v : ℝ ⊗[ℤ] N} :
-    v ∈ B.posCone ↔
-      (∀ i, 0 ≤ (B.basis.baseChange ℝ).repr v i) ∧
-        (∀ i, i ∉ B.unfrozenIndex → (B.basis.baseChange ℝ).repr v i = 0) := by
-  have himg : ((fun i ↦ (1 ⊗ₜ[ℤ] B.basis i : ℝ ⊗[ℤ] N)) '' B.unfrozenIndex) =
-      (B.basis.baseChange ℝ) '' B.unfrozenIndex := by
-    ext w
-    simp [Module.Basis.baseChange_apply]
-  rw [posCone, himg, PointedCone.mem_hull_image_iff_linearCombination]
-  constructor
-  · rintro ⟨c, hcA, hc0, rfl⟩
-    have hrepr : (B.basis.baseChange ℝ).repr
-        (Finsupp.linearCombination ℝ (B.basis.baseChange ℝ) c) = c :=
-      (B.basis.baseChange ℝ).repr_linearCombination c
-    rw [hrepr]
-    exact ⟨hc0, fun i hi ↦ Finsupp.notMem_support_iff.mp fun his ↦
-      hi ((Finsupp.mem_supported _ _).1 hcA his)⟩
-  · rintro ⟨h0, hzero⟩
-    refine ⟨(B.basis.baseChange ℝ).repr v, (Finsupp.mem_supported _ _).2 fun i hi ↦ ?_,
-      h0, (B.basis.baseChange ℝ).linearCombination_repr v⟩
-    exact by_contra fun hnot ↦ Finsupp.mem_support_iff.mp hi (hzero i hnot)
-
-/-- The positive cone `B.posCone` is lattice rational for `n ↦ 1 ⊗ₜ n`. -/
-theorem isLatticeRational_posCone :
-    TauCeti.Toric.IsLatticeRational (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom B.posCone := by
-  classical
-  have := B.finite_index
-  rw [TauCeti.Toric.isLatticeRational_iff]
-  refine ⟨(Set.toFinite B.unfrozenIndex).toFinset.image B.basis, ?_⟩
-  rw [posCone]
-  congr 1
-  ext v
-  simp
-
-/-- `B.posMonoid` consists precisely of the lattice points of `B.posCone`. -/
-theorem posMonoid_eq_comap_posCone :
-    B.posMonoid = B.posCone.toAddSubmonoid.comap (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom := by
-  ext n
-  rw [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, LinearMap.toAddMonoidHom_coe,
-    TensorProduct.mk_apply, B.mem_posMonoid_iff, B.mem_posCone_iff]
-  simp [Module.Basis.baseChange_repr_tmul]
-
-/-- `B.positiveDegrees` and `PositiveDegrees.ofCone` on `B.posCone` share the same allowed
-monoid. -/
-theorem positiveDegrees_monoid_eq_ofCone (δ : N →+ ℤ)
-    (hδ : ∀ {n}, (1 ⊗ₜ[ℤ] n : ℝ ⊗[ℤ] N) ∈ B.posCone → n ≠ 0 → 0 < δ n) :
-    B.positiveDegrees.monoid =
-      (PositiveDegrees.ofCone B.isLatticeRational_posCone
-        Toric.isIntegralLattice_mk_one δ hδ).monoid := by
-  rw [positiveDegrees_monoid, B.posMonoid_eq_comap_posCone]
-  exact (PositiveDegrees.ofCone_monoid _ _ _ _).symm
 
 end PositiveDegrees
 

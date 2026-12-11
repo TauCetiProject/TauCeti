@@ -5,19 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Lattice
-public import Mathlib.Data.Rat.Defs
-public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Tactic.Linarith
 
 /-!
 # Skew lattice data for scattering diagrams
@@ -137,6 +131,15 @@ theorem form_unfrozen_inf_dualSublattice_left_den_eq_one {x : N}
   rw [d.form_skew, Rat.neg_den]
   exact d.form_unfrozen_inf_dualSublattice_den_eq_one y hx
 
+/-- If `k • y ∈ N°` and either `x` or `y` lies in `N_uf`, then `{x, y} * k` is an integer. -/
+theorem form_mul_intCast_den_eq_one_of_zsmul_mem {x y : N} {k : ℤ}
+    (hk : k • y ∈ d.dualSublattice) (h : x ∈ d.unfrozen ∨ y ∈ d.unfrozen) :
+    (d.form x y * k).den = 1 := by
+  rw [mul_comm, ← zsmul_eq_mul, ← map_zsmul]
+  rcases h with hx | hy
+  · exact d.form_unfrozen_dualSublattice_den_eq_one hx hk
+  · exact d.form_unfrozen_inf_dualSublattice_den_eq_one x ⟨d.unfrozen.smul_mem k hy, hk⟩
+
 /-- On `N_uf × N°`, the skew form equals the integer cast of its numerator. -/
 theorem intCast_form_num_of_mem_unfrozen_of_mem_dualSublattice {x y : N}
     (hx : x ∈ d.unfrozen) (hy : y ∈ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
@@ -198,33 +201,19 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
   rw [pair_apply, div_eq_div_iff d.index_cast_ne_zero hk']
   linarith
 
-/-- The pairing can be computed using any nonzero integer multiple of `n` that lies in `N°`. -/
-theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
-    (φ : Module.Dual ℤ d.dualSublattice) :
-    d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
-  have hkabs : k.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hk
-  by_cases h : 0 ≤ k
-  · have hcast : (k.natAbs : ℤ) = k := Int.natAbs_of_nonneg h
-    have hmem : k.natAbs • n ∈ d.dualSublattice := by
-      rwa [← natCast_zsmul, hcast]
-    have hsub : (⟨k.natAbs • n, hmem⟩ : d.dualSublattice) = ⟨k • n, hkn⟩ :=
-      Subtype.ext (by simp only [← natCast_zsmul, hcast])
-    rw [d.pair_eq_div_of_nsmul_mem hkabs hmem, hsub, ← Int.cast_natCast, hcast]
-  · have hcast : (k.natAbs : ℤ) = -k := Int.ofNat_natAbs_of_nonpos (le_of_not_ge h)
-    have hmem : k.natAbs • n ∈ d.dualSublattice := by
-      rw [← natCast_zsmul, hcast, neg_smul]
-      exact d.dualSublattice.neg_mem hkn
-    have hsub : (⟨k.natAbs • n, hmem⟩ : d.dualSublattice) = -⟨k • n, hkn⟩ :=
-      Subtype.ext (by simp only [← natCast_zsmul, hcast, neg_smul, Submodule.coe_neg])
-    rw [d.pair_eq_div_of_nsmul_mem hkabs hmem, hsub, map_neg, Int.cast_neg,
-      ← Int.cast_natCast, hcast, Int.cast_neg, neg_div_neg_eq]
-
 /-- On `N° × M°`, `pair` agrees with the canonical integer evaluation. -/
 @[simp]
 theorem pair_of_mem {n : N} (hn : n ∈ d.dualSublattice)
     (φ : Module.Dual ℤ d.dualSublattice) : d.pair n φ = (φ ⟨n, hn⟩ : ℚ) := by
   have h := d.pair_eq_div_of_nsmul_mem one_ne_zero (by simpa using hn) φ
   simpa using h
+
+/-- The pairing can be computed using any nonzero integer multiple of `n` that lies in `N°`. -/
+theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
+    (φ : Module.Dual ℤ d.dualSublattice) :
+    d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
+  rw [← d.pair_of_mem hkn, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul,
+    mul_div_cancel_left₀ _ (Int.cast_ne_zero.mpr hk)]
 
 /-- Pairing `n ∈ N` with a functional from `M = Hom(N, ℤ)` agrees with direct evaluation. -/
 @[simp]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 
 /-!
@@ -158,6 +157,7 @@ theorem isoOfEquiv_equivOfIso (e : X ≅ Y) : isoOfEquiv (equivOfIso e) = e :=
   Iso.ext (hom_ext fun x ↦ by simp)
 
 /-- The forgetful functor sending a skew lattice datum to its underlying abelian group. -/
+@[expose, simps]
 def forgetLattice : SkewLatticeDatumCat.{u} ⥤ AddCommGrpCat.{u} where
   obj X := AddCommGrpCat.of X.carrier
   map f := AddCommGrpCat.ofHom f.hom.toLinearMap.toAddMonoidHom
