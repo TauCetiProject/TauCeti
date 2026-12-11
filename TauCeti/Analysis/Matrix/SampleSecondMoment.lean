@@ -33,6 +33,11 @@ entry by entry.
   Hermitian, and positive semidefinite in finite dimension.
 * `TauCeti.sampleSecondMoment_eq_inv_smul_transpose_mul`: it is the normalized Gram matrix
   `r⁻¹ Vᵀ conj V` of the matrix `V` whose rows are the samples.
+* `TauCeti.weightedCovariance`: the covariance matrix `∑ᵢ pᵢ xᵢ xᵢᵀ - μ μᵀ`, `μ = ∑ᵢ pᵢ xᵢ`, of
+  real vectors under weights `p`, with its entries (`TauCeti.weightedCovariance_apply`), its
+  centred form for weights summing to one
+  (`TauCeti.weightedCovariance_eq_sum_smul_vecMulVec_sub`), and
+  `TauCeti.vecMul_weightedCovariance`: `uᵀ Cov = ∑ᵢ pᵢ (uᵀ xᵢ) (xᵢ - μ)ᵀ`.
 * `Matrix.sampleCovariance`: the sample covariance matrix `X Xᴴ / n` of a `p × n` data matrix, whose
   columns are the samples; `Matrix.sampleCovariance_eq_sampleSecondMoment` identifies it with the
   empirical second-moment matrix of the columns, and `Matrix.isHermitian_sampleCovariance` and
@@ -98,6 +103,62 @@ theorem sampleSecondMoment_eq_inv_smul_transpose_mul (v : ι → n → 𝕜) :
       (Fintype.card ι : 𝕜)⁻¹ • ((Matrix.of v)ᵀ * (Matrix.of v).map star) := by
   ext k l
   simp [finiteMean_eq_inv_smul_sum, Matrix.mul_apply]
+
+/-! ### Weighted covariance -/
+
+section WeightedCovariance
+
+variable (p : ι → ℝ) (X : ι → n → ℝ)
+
+/-- The weighted covariance matrix `∑ᵢ pᵢ xᵢ xᵢᵀ - μ μᵀ` of real vectors `xᵢ` under weights
+`p`, where `μ = ∑ᵢ pᵢ xᵢ`. For probability weights (nonnegative and summing to one) it is the
+covariance matrix of the distribution placing mass `pᵢ` on `xᵢ`, and it then has the centred form
+`∑ᵢ pᵢ (xᵢ - μ) (xᵢ - μ)ᵀ` (`TauCeti.weightedCovariance_eq_sum_smul_vecMulVec_sub`). The
+definition and its other identities need no condition on the weights. -/
+noncomputable def weightedCovariance : Matrix n n ℝ :=
+  ∑ i, p i • vecMulVec (X i) (X i) - vecMulVec (∑ i, p i • X i) (∑ i, p i • X i)
+
+/-- The weighted covariance matrix is `∑ᵢ pᵢ xᵢ xᵢᵀ - μ μᵀ` with `μ = ∑ᵢ pᵢ xᵢ`. -/
+theorem weightedCovariance_def :
+    weightedCovariance p X =
+      ∑ i, p i • vecMulVec (X i) (X i) - vecMulVec (∑ i, p i • X i) (∑ i, p i • X i) := by
+  rw [weightedCovariance.eq_def]
+
+/-- The entries of the weighted covariance matrix: `Cov a b = ∑ᵢ pᵢ xᵢₐ xᵢ_b - μₐ μ_b`. -/
+@[simp]
+theorem weightedCovariance_apply (a b : n) :
+    weightedCovariance p X a b =
+      ∑ i, p i * X i a * X i b - (∑ i, p i • X i) a * (∑ i, p i • X i) b := by
+  simp [weightedCovariance_def, Matrix.sum_apply, vecMulVec_apply, mul_assoc]
+
+/-- For weights summing to one, the weighted covariance matrix is the weighted mean
+`∑ᵢ pᵢ (xᵢ - μ) (xᵢ - μ)ᵀ` of the centred outer products, where `μ = ∑ᵢ pᵢ xᵢ`. -/
+theorem weightedCovariance_eq_sum_smul_vecMulVec_sub (hp : ∑ i, p i = 1) :
+    weightedCovariance p X =
+      ∑ i, p i • vecMulVec (X i - ∑ l, p l • X l) (X i - ∑ l, p l • X l) := by
+  ext a b
+  simp only [weightedCovariance_apply, Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply,
+    Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  set ma := ∑ i, p i * X i a
+  set mb := ∑ i, p i * X i b
+  -- Expand the centred products and use `∑ᵢ pᵢ = 1`.
+  rw [Finset.sum_congr rfl fun i _ ↦ show p i * ((X i a - ma) * (X i b - mb)) =
+      p i * X i a * X i b - mb * (p i * X i a) - ma * (p i * X i b) + ma * mb * p i by ring,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    ← Finset.mul_sum, ← Finset.mul_sum, hp]
+  ring
+
+/-- The weighted covariance matrix applied to a row vector `u`:
+`uᵀ Cov = ∑ᵢ pᵢ (uᵀ xᵢ) (xᵢ - μ)ᵀ`. -/
+theorem vecMul_weightedCovariance [Fintype n] (u : n → ℝ) :
+    u ᵥ* weightedCovariance p X = ∑ i, (p i * (u ⬝ᵥ X i)) • (X i - ∑ l, p l • X l) := by
+  simp only [weightedCovariance_def, vecMul_sub, vecMul_sum, vecMul_smul, vecMul_vecMulVec,
+    smul_sub, Finset.sum_sub_distrib, smul_smul, ← Finset.sum_smul]
+  congr 2
+  rw [dotProduct_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [dotProduct_smul, smul_eq_mul, mul_comm]
+
+end WeightedCovariance
 
 end TauCeti
 

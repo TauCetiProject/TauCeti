@@ -5,6 +5,7 @@ Authors: the Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -32,15 +33,13 @@ of dot-product self-attention when there are at least two tokens and `A` and `B`
 * `TauCeti.selfAttentionProbs`: the weights `P_i· = softmax (j ↦ x_iᵀ A x_j)`.
 * `TauCeti.attentionMean`: the weighted mean `μ_i = Σ_j P_ij x_j` of the tokens.
 * `TauCeti.selfAttention`: self-attention, row `i` being `μ_iᵀ B = Σ_j P_ij x_jᵀ B`.
-* `TauCeti.weightedCovariance`: the covariance `Σ_j p_j x_j x_jᵀ - μ μᵀ`, `μ = Σ_j p_j x_j`, of
-  the tokens under arbitrary weights `p`.
 * `TauCeti.attentionCovariance`: the covariance `Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ` under the
-  self-attention weights of row `i`.
+  self-attention weights of row `i`, the weighted covariance `TauCeti.weightedCovariance` of the
+  tokens for the weights `P_i·`.
 
 ## Main results
 
-* `TauCeti.vecMul_weightedCovariance`, `TauCeti.vecMul_attentionCovariance`:
-  `uᵀ Cov_i = Σ_j P_ij (uᵀ x_j) (x_j - μ_i)ᵀ`.
+* `TauCeti.vecMul_attentionCovariance`: `uᵀ Cov_i = Σ_j P_ij (uᵀ x_j) (x_j - μ_i)ᵀ`.
 * `TauCeti.selfAttentionProbs_of_eq_zero`: the weights of a zero query row are uniform.
 * `TauCeti.fderiv_attentionMean_apply`, `TauCeti.fderiv_selfAttention_apply`: the derivative of
   the weighted mean and of self-attention, in covariance form.
@@ -80,48 +79,10 @@ def attentionMean (A : Matrix d d ℝ) (X : n → d → ℝ) (i : n) : d → ℝ
 def selfAttention (A : Matrix d d ℝ) (B : Matrix d e ℝ) (X : n → d → ℝ) (i : n) : e → ℝ :=
   attentionMean A X i ᵥ* B
 
-/-- The covariance matrix `Σ_j p_j x_j x_jᵀ - μ μᵀ` of the rows `x_j` of `X` under the weights
-`p`, where `μ = Σ_j p_j x_j`. -/
-def weightedCovariance (p : n → ℝ) (X : n → d → ℝ) : Matrix d d ℝ :=
-  ∑ j, p j • vecMulVec (X j) (X j) - vecMulVec (∑ j, p j • X j) (∑ j, p j • X j)
-
 /-- The covariance matrix `Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ` of the rows of `X` under the
 self-attention weights of row `i`. -/
 def attentionCovariance (A : Matrix d d ℝ) (X : n → d → ℝ) (i : n) : Matrix d d ℝ :=
   weightedCovariance (selfAttentionProbs A X i) X
-
-/-! ### Weighted covariance -/
-
-section WeightedCovariance
-
-variable (p : n → ℝ) (X : n → d → ℝ)
-
-omit [Fintype d] in
-/-- The weighted covariance matrix is `Σ_j p_j x_j x_jᵀ - μ μᵀ` with `μ = Σ_j p_j x_j`. -/
-theorem weightedCovariance_def :
-    weightedCovariance p X =
-      ∑ j, p j • vecMulVec (X j) (X j) - vecMulVec (∑ j, p j • X j) (∑ j, p j • X j) := by
-  rw [weightedCovariance.eq_def]
-
-omit [Fintype d] in
-/-- The entries of the weighted covariance matrix: `Cov a b = Σ_j p_j x_ja x_jb - μ_a μ_b`. -/
-@[simp]
-theorem weightedCovariance_apply (a b : d) :
-    weightedCovariance p X a b =
-      ∑ j, p j * X j a * X j b - (∑ j, p j • X j) a * (∑ j, p j • X j) b := by
-  simp [weightedCovariance_def, Matrix.sum_apply, vecMulVec_apply, mul_assoc]
-
-/-- The weighted covariance matrix applied to a row vector `u`:
-`uᵀ Cov = Σ_j p_j (uᵀ x_j) (x_j - μ)ᵀ`. -/
-theorem vecMul_weightedCovariance (u : d → ℝ) :
-    u ᵥ* weightedCovariance p X = ∑ j, (p j * (u ⬝ᵥ X j)) • (X j - ∑ l, p l • X l) := by
-  simp only [weightedCovariance_def, vecMul_sub, vecMul_sum, vecMul_smul, vecMul_vecMulVec,
-    smul_sub, Finset.sum_sub_distrib, smul_smul, ← Finset.sum_smul]
-  congr 2
-  rw [dotProduct_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [dotProduct_smul, smul_eq_mul, mul_comm]
-
-end WeightedCovariance
 
 /-! ### Basic API -/
 
@@ -172,25 +133,31 @@ theorem selfAttention_one [DecidableEq d] :
   funext i
   rw [selfAttention_def, vecMul_one]
 
-/-- The covariance matrix of the tokens is `Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ`. -/
+/-- The covariance matrix of row `i` is the weighted covariance of the tokens under the
+self-attention weights of row `i`. -/
 theorem attentionCovariance_def :
+    attentionCovariance A X i = weightedCovariance (selfAttentionProbs A X i) X := by
+  rw [attentionCovariance.eq_def]
+
+/-- The covariance matrix of the tokens is `Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ`. -/
+theorem attentionCovariance_eq_sum_sub_vecMulVec :
     attentionCovariance A X i = ∑ j, selfAttentionProbs A X i j • vecMulVec (X j) (X j) -
       vecMulVec (attentionMean A X i) (attentionMean A X i) := by
-  rw [attentionCovariance.eq_def, weightedCovariance_def, attentionMean_def]
+  rw [attentionCovariance_def, weightedCovariance_def, attentionMean_def]
 
 /-- The entries of the covariance matrix: `Cov_i a b = Σ_j P_ij x_ja x_jb - μ_ia μ_ib`. -/
 @[simp]
 theorem attentionCovariance_apply (a b : d) :
     attentionCovariance A X i a b = ∑ j, selfAttentionProbs A X i j * X j a * X j b -
       attentionMean A X i a * attentionMean A X i b := by
-  rw [attentionCovariance.eq_def, weightedCovariance_apply, attentionMean_def]
+  rw [attentionCovariance_def, weightedCovariance_apply, attentionMean_def]
 
 /-- The covariance matrix applied to a row vector `u`:
 `uᵀ Cov_i = Σ_j P_ij (uᵀ x_j) (x_j - μ_i)ᵀ`. -/
 theorem vecMul_attentionCovariance (u : d → ℝ) :
     u ᵥ* attentionCovariance A X i =
       ∑ j, (selfAttentionProbs A X i j * (u ⬝ᵥ X j)) • (X j - attentionMean A X i) := by
-  rw [attentionCovariance.eq_def, vecMul_weightedCovariance, attentionMean_def]
+  rw [attentionCovariance_def, vecMul_weightedCovariance, attentionMean_def]
 
 end Basic
 
