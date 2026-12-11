@@ -44,8 +44,7 @@ theorem weightFiltration_dual_le_dualAnnihilator (i : ℤ) :
   have H : weightFiltration K h M (-i - 1) ≤ LinearMap.ker φ := by
     refine weightFiltration_le_iff.mpr fun k hk m hm ↦ ?_
     exact φ.apply_eq_zero_of_mem_eigenspace hφ hm (by
-      rw [← Int.cast_add, Ne, Int.cast_eq_zero]
-      omega)
+      exact_mod_cast (show j + k ≠ 0 by omega))
   exact fun m hm ↦ H hm
 
 end Domain
@@ -83,8 +82,7 @@ theorem IsSl2TripleOrZero.weightFiltration_dual_eq_dualAnnihilator
     · exact (Submodule.mem_dualAnnihilator φ).mp hφ.1 m
         (eigenspace_le_weightFiltration hk hm)
     · exact φ.apply_eq_zero_of_mem_eigenspace hφ.2 hm (by
-        rw [← Int.cast_add, Ne, Int.cast_eq_zero]
-        omega)
+        exact_mod_cast (show j + k ≠ 0 by omega))
   have hzero : φ = 0 := LinearMap.ext fun m ↦ hker (Submodule.mem_top : m ∈ ⊤)
   simp [hzero]
 
