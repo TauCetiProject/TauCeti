@@ -18,6 +18,9 @@ along `x ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. So `R · 1`
 `S`, which is what it takes to descend a span over `S` back to a span over `R`
 (`TauCeti.mem_of_mem_span_of_mem_span_range`).
 
+Without a power basis, a root `x` of a monic polynomial `p` still has all its powers in the span of
+`1, x, …, x ^ (p.natDegree - 1)` (`Polynomial.Monic.aeval_mem_span_pow`).
+
 ## Main statements
 
 * `PowerBasis.exists_linearMap_apply_one`: an algebra with a power basis retracts onto its scalars.
@@ -28,12 +31,27 @@ along `x ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. So `R · 1`
   of Mathlib's `charpoly_leftMulMatrix`.
 * `PowerBasis.norm_gen_sub_algebraMap`: the norm of `pb.gen - a` for a scalar `a` is
   `(-1) ^ pb.dim` times the minimal polynomial of the generator evaluated at `a`.
+* `Polynomial.Monic.aeval_mem_span_pow`: if `x` is a root of a monic polynomial `p`, every
+  polynomial expression in `x` is a combination of the powers `x ^ i` with `i < p.natDegree`.
 * `PowerBasis.roots_map_minpoly_eq_map_algHom`: in a domain `E`, the roots of the minimal
   polynomial of the generator are the images of the generator under the `R`-algebra embeddings
   `S →ₐ[R] E`, each counted once.
 -/
 
 public section
+
+open Polynomial in
+/-- If `x` is a root of a monic polynomial `p`, every polynomial expression in `x` is a combination
+of the powers `x ^ i` with `i < p.natDegree`. This is Mathlib's `IsIntegral.mem_span_pow` for any
+monic polynomial killing `x` instead of the minimal polynomial, over any commutative ring. -/
+theorem Polynomial.Monic.aeval_mem_span_pow {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    {p : R[X]} (hp : p.Monic) {x : S} (hx : aeval x p = 0) (f : R[X]) :
+    aeval x f ∈ Submodule.span R (Set.range fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [Subsingleton.elim f 0, map_zero]
+    exact zero_mem _
+  refine PowerBasis.mem_span_pow'.2 ⟨f %ₘ p, ?_, (aeval_modByMonic_eq_self_of_root hx).symm⟩
+  exact (degree_modByMonic_lt f hp).trans_le degree_le_natDegree
 
 /-- **An algebra with a power basis retracts onto its scalars**: the coordinate along
 `pb.gen ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. -/

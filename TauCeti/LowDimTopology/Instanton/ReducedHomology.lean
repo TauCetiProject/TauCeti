@@ -8,10 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import Mathlib.RingTheory.PowerBasis
+import TauCeti.RingTheory.PowerBasis
 
 /-!
 # Frøyshov's reduced instanton homology
@@ -60,10 +61,11 @@ complexification all fit.
   `TauCeti.Instanton.ReducibleMaps.reducedBoundaries_eq_bot`: the degrees where `Z(I)` and `B(I)`
   are trivial.
 * `TauCeti.Instanton.ReducibleMaps.reducedCycles_eq_iInf_fin`,
-  `TauCeti.Instanton.ReducibleMaps.reducedBoundaries_eq_span_fin`: over a commutative ring, if `Cᵢ`
-  is finitely generated then `Z(I)` and `B(I)` in degree `i` are cut out by the `δⱼ` and spanned by
-  the `δ'ⱼ` with `j < 2 n`, where `n` is the degree of the minimal polynomial of `ν²` on `Cᵢ`
-  (Cayley–Hamilton).
+  `TauCeti.Instanton.ReducibleMaps.reducedBoundaries_eq_span_fin`: over a commutative ring, if `ν²`
+  on `Cᵢ` is a root of a monic polynomial of degree `n`, then `Z(I)` and `B(I)` in degree `i` are
+  cut out by the `δⱼ` and spanned by the `δ'ⱼ` with `j < 2 n`. The `_minpoly` versions take the
+  minimal polynomial of `ν²` for finitely generated `Cᵢ`, the `_charpoly` versions its
+  characteristic polynomial for finite free `Cᵢ` (Cayley–Hamilton).
 
 ## References
 
@@ -143,6 +145,12 @@ lemma δIter_zero (i : ZMod 8) : D.δIter 0 i = D.δ i := (rfl)
 
 lemma δIter_succ (k : ℕ) (i : ZMod 8) :
     D.δIter (k + 1) i = D.δIter k (i - 4) ∘ₗ D.ν i (i - 4) := (rfl)
+
+/-- `δ νᵏ⁺¹ = δ νᵏ ν`, for any presentation of the degrees. -/
+lemma δIter_succ' (k : ℕ) {i j : ZMod 8} (h : j + 4 = i) :
+    D.δIter (k + 1) i = D.δIter k j ∘ₗ D.ν i j := by
+  obtain rfl : j = i - 4 := eq_sub_of_add_eq h
+  exact (rfl)
 
 @[simp]
 lemma δ'Iter_zero (i : ZMod 8) : D.δ'Iter 0 i = D.δ' i := (rfl)
@@ -233,8 +241,7 @@ private lemma add_four_add_four (i : ZMod 8) : i + 4 + 4 = i := by
 
 /-- `δ νᵏ⁺² = δ νᵏ ν²`. -/
 lemma δIter_add_two (k : ℕ) (i : ZMod 8) : D.δIter (k + 2) i = D.δIter k i ∘ₗ D.νSq i := by
-  have h : i - 4 = i + 4 := by rw [sub_eq_iff_eq_add, add_four_add_four]
-  rw [δIter_succ, h, δIter_succ, add_sub_cancel_right, νSq,
+  rw [D.δIter_succ' (k + 1) (add_four_add_four i), D.δIter_succ' k rfl, νSq,
     LinearMap.comp_assoc]
 
 /-- `νᵏ⁺² δ'(1) = ν² νᵏ δ'(1)`. -/
@@ -488,103 +495,135 @@ end TauCeti.Instanton
 
 /-! ### Finitely many conditions
 
-Over a commutative ring, when `Cᵢ` is finitely generated the endomorphism `ν²` of `Cᵢ` is
-integral over the coefficients by Cayley–Hamilton, so its powers are combinations of the powers
-below the degree `n` of its minimal polynomial. Since `δνᵏ⁺² = δνᵏ ν²` and
-`νᵏ⁺² δ'(1) = ν² νᵏ δ'(1)`, the iterates `δⱼ` and `δ'ⱼ` with `j < 2 n` span all the others, and the
-infinite families of conditions defining `Z(I)` and `B(I)` in degree `i` reduce to finitely many.
-A flat change of coefficients, such as localization, commutes with finite intersections of
-kernels but not with infinite ones, so this reduction is the input for comparing the reduced
-group with its localization. -/
+Over a commutative ring, suppose the endomorphism `ν²` of `Cᵢ` is a root of a monic polynomial `p`
+of degree `n`, for instance its characteristic polynomial when `Cᵢ` is finite free (Cayley–Hamilton)
+or its minimal polynomial when `Cᵢ` is finitely generated. Then the powers of `ν²` are combinations
+of those below `n`. Since `δνᵏ⁺² = δνᵏ ν²` and `νᵏ⁺² δ'(1) = ν² νᵏ δ'(1)`, the iterates `δⱼ` and
+`δ'ⱼ` with `j < 2 n` span all the others, and the infinite families of conditions defining `Z(I)`
+and `B(I)` in degree `i` reduce to finitely many. A flat change of coefficients, such as
+localization, commutes with finite intersections of kernels but not with infinite ones, so this
+reduction is the input for comparing the reduced group with its localization. A monic polynomial
+killing `ν²` maps to one killing the base-changed `ν²`, of the same degree, so the same index set
+serves both sides. -/
 
 namespace TauCeti.Instanton.ReducibleMaps
 
+open Polynomial
+
 variable {R : Type*} [CommRing R] {C : ChainComplex (ModuleCat R) (ZMod 8)} (D : ReducibleMaps C)
 
-variable {i : ZMod 8} [Module.Finite R (C.X i)]
+variable {i : ZMod 8} {p : R[X]}
 
-/-- Cayley–Hamilton: every power of `ν²` on a finitely generated `Cᵢ` is a combination of the
-powers below the degree of its minimal polynomial. -/
-private lemma νSq_pow_mem_span (m : ℕ) :
-    D.νSq i ^ m ∈ Submodule.span R
-      (Set.range fun l : Fin (minpoly R (D.νSq i)).natDegree ↦ D.νSq i ^ (l : ℕ)) := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · have := Module.subsingleton R (Module.End R (C.X i))
-    rw [Subsingleton.elim (D.νSq i ^ m) 0]
-    exact zero_mem _
-  exact (Algebra.IsIntegral.isIntegral _).mem_span_pow
-    ⟨Polynomial.X ^ m, (Polynomial.aeval_X_pow _).symm⟩
+/-- A family `v` with `v (k + 2 m) = Φₖ ((ν²)ᵐ)` for linear maps `Φₖ` is spanned by its terms with
+index below `2 n`, when `ν²` is a root of a monic polynomial `p` of degree `n`. -/
+private lemma mem_span_of_add_two_mul {M : Type*} [AddCommGroup M] [Module R M] (hp : p.Monic)
+    (hpν : aeval (D.νSq i) p = 0) (v : ℕ → M) (Φ : ℕ → Module.End R (C.X i) →ₗ[R] M)
+    (hv : ∀ k m, v (k + 2 * m) = Φ k (D.νSq i ^ m)) (k : ℕ) :
+    v k ∈ Submodule.span R (Set.range fun j : Fin (2 * p.natDegree) ↦ v j) := by
+  have h := Submodule.mem_map_of_mem (f := Φ (k % 2))
+    (hp.aeval_mem_span_pow hpν (Polynomial.X ^ (k / 2)))
+  rw [aeval_X_pow, ← hv, Nat.mod_add_div, Submodule.map_span, ← Set.range_comp] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨l, rfl⟩
+  exact ⟨⟨k % 2 + 2 * l, by omega⟩, by simp [hv]⟩
 
-/-- **Finitely many `δⱼ`.** If `Cᵢ` is finitely generated and `n` is the degree of the minimal
-polynomial of `ν²` on `Cᵢ`, every `δ νᵏ : Cᵢ → R` is a combination of those with `k < 2 n`. -/
-theorem δIter_mem_span (k : ℕ) :
+/-- **Finitely many `δⱼ`.** If `ν²` on `Cᵢ` is a root of a monic polynomial `p` of degree `n`,
+every `δ νᵏ : Cᵢ → R` is a combination of those with `k < 2 n`. -/
+theorem δIter_mem_span (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) (k : ℕ) :
     D.δIter k i ∈ Submodule.span R
-      (Set.range fun j : Fin (2 * (minpoly R (D.νSq i)).natDegree) ↦ D.δIter j i) := by
-  have h := Submodule.mem_map_of_mem (f := LinearMap.compRight R (D.δIter (k % 2) i))
-    (D.νSq_pow_mem_span (k / 2))
-  rw [Submodule.map_span, ← Set.range_comp, LinearMap.compRight_apply,
-    ← δIter_add_two_mul, Nat.mod_add_div] at h
-  refine Submodule.span_mono ?_ h
-  rintro _ ⟨l, rfl⟩
-  exact ⟨⟨k % 2 + 2 * l, by omega⟩, by simp [δIter_add_two_mul]⟩
+      (Set.range fun j : Fin (2 * p.natDegree) ↦ D.δIter j i) :=
+  D.mem_span_of_add_two_mul hp hpν (D.δIter · i) (fun k ↦ LinearMap.compRight R (D.δIter k i))
+    (D.δIter_add_two_mul · · i) k
 
-/-- **Finitely many `δ'ⱼ`.** If `Cᵢ` is finitely generated and `n` is the degree of the minimal
-polynomial of `ν²` on `Cᵢ`, every `νᵏ δ'(1) ∈ Cᵢ` is a combination of those with `k < 2 n`. -/
-theorem δ'Iter_mem_span (k : ℕ) :
+/-- **Finitely many `δ'ⱼ`.** If `ν²` on `Cᵢ` is a root of a monic polynomial `p` of degree `n`,
+every `νᵏ δ'(1) ∈ Cᵢ` is a combination of those with `k < 2 n`. -/
+theorem δ'Iter_mem_span (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) (k : ℕ) :
     D.δ'Iter k i ∈ Submodule.span R
-      (Set.range fun j : Fin (2 * (minpoly R (D.νSq i)).natDegree) ↦ D.δ'Iter j i) := by
-  have h := Submodule.mem_map_of_mem (f := LinearMap.applyₗ (R := R) (D.δ'Iter (k % 2) i))
-    (D.νSq_pow_mem_span (k / 2))
-  rw [Submodule.map_span, ← Set.range_comp, LinearMap.applyₗ_apply_apply,
-    ← δ'Iter_add_two_mul, Nat.mod_add_div] at h
-  refine Submodule.span_mono ?_ h
-  rintro _ ⟨l, rfl⟩
-  exact ⟨⟨k % 2 + 2 * l, by omega⟩, by simp [δ'Iter_add_two_mul]⟩
+      (Set.range fun j : Fin (2 * p.natDegree) ↦ D.δ'Iter j i) :=
+  D.mem_span_of_add_two_mul hp hpν (D.δ'Iter · i) (fun k ↦ LinearMap.applyₗ (D.δ'Iter k i))
+    (D.δ'Iter_add_two_mul · · i) k
 
-/-- **Finitely many `δⱼ` on homology.** If `Cᵢ` is finitely generated and `n` is the degree of the
-minimal polynomial of `ν²` on `Cᵢ`, every `δⱼ` on `Hᵢ` is a combination of those with `j < 2 n`. -/
-theorem homologyδ_mem_span (k : ℕ) :
+/-- **Finitely many `δⱼ` on homology.** If `ν²` on `Cᵢ` is a root of a monic polynomial `p` of
+degree `n`, every `δⱼ` on `Hᵢ` is a combination of those with `j < 2 n`. -/
+theorem homologyδ_mem_span (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) (k : ℕ) :
     D.homologyδ k i ∈ Submodule.span R
-      (Set.range fun j : Fin (2 * (minpoly R (D.νSq i)).natDegree) ↦ D.homologyδ j i) := by
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 (D.δIter_mem_span (i := i) k)
+      (Set.range fun j : Fin (2 * p.natDegree) ↦ D.homologyδ j i) := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 (D.δIter_mem_span hp hpν k)
   refine (Submodule.mem_span_range_iff_exists_fun R).2 ⟨c, LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨z, rfl⟩ := C.moduleCatKerHomologyClass_surjective (ChainComplex.next _ i) x
   simp [homologyδ_moduleCatKerHomologyClass, ← hc]
 
-/-- **Finitely many `δ'ⱼ` on homology.** If `Cᵢ` is finitely generated and `n` is the degree of
-the minimal polynomial of `ν²` on `Cᵢ`, every class `δ'ⱼ ∈ Hᵢ` is a combination of those with
-`j < 2 n`. -/
-theorem homologyδ'_mem_span (k : ℕ) :
+/-- **Finitely many `δ'ⱼ` on homology.** If `ν²` on `Cᵢ` is a root of a monic polynomial `p` of
+degree `n`, every class `δ'ⱼ ∈ Hᵢ` is a combination of those with `j < 2 n`. -/
+theorem homologyδ'_mem_span (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) (k : ℕ) :
     D.homologyδ' k i ∈ Submodule.span R
-      (Set.range fun j : Fin (2 * (minpoly R (D.νSq i)).natDegree) ↦ D.homologyδ' j i) := by
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 (D.δ'Iter_mem_span (i := i) k)
+      (Set.range fun j : Fin (2 * p.natDegree) ↦ D.homologyδ' j i) := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 (D.δ'Iter_mem_span hp hpν k)
   refine (Submodule.mem_span_range_iff_exists_fun R).2 ⟨c, ?_⟩
   have hz : (⟨D.δ'Iter k i, D.d_δ'Iter k i (i - 1)⟩ : LinearMap.ker (C.d i (i - 1)).hom) =
       ∑ j, c j • ⟨D.δ'Iter j i, D.d_δ'Iter j i (i - 1)⟩ :=
     Subtype.ext (by simp [← hc])
   simp only [homologyδ'_def, hz, map_sum, map_smul]
 
-/-- **`Z(I)` by finitely many conditions.** If `Cᵢ` is finitely generated and `n` is the degree
-of the minimal polynomial of `ν²` on `Cᵢ`, then `Z(I) = ⋂_{j < 2 n} ker δⱼ` in degree `i`. -/
-theorem reducedCycles_eq_iInf_fin :
-    D.reducedCycles i =
-      ⨅ j : Fin (2 * (minpoly R (D.νSq i)).natDegree), LinearMap.ker (D.homologyδ j i) := by
+/-- **`Z(I)` by finitely many conditions.** If `ν²` on `Cᵢ` is a root of a monic polynomial `p`
+of degree `n`, then `Z(I) = ⋂_{j < 2 n} ker δⱼ` in degree `i`. -/
+theorem reducedCycles_eq_iInf_fin (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) :
+    D.reducedCycles i = ⨅ j : Fin (2 * p.natDegree), LinearMap.ker (D.homologyδ j i) := by
   refine le_antisymm (le_iInf fun j ↦ iInf_le _ (j : ℕ)) fun x hx ↦
     D.mem_reducedCycles_iff.2 fun k ↦ ?_
-  have hle : Submodule.span R
-      (Set.range fun j : Fin (2 * (minpoly R (D.νSq i)).natDegree) ↦ D.homologyδ j i) ≤
-        LinearMap.ker (LinearMap.applyₗ (R := R) x) := by
+  have hle : Submodule.span R (Set.range fun j : Fin (2 * p.natDegree) ↦ D.homologyδ j i) ≤
+      LinearMap.ker (LinearMap.applyₗ (R := R) x) := by
     rw [Submodule.span_le, Set.range_subset_iff]
     exact fun j ↦ by simpa using (Submodule.mem_iInf _).1 hx j
-  simpa using hle (D.homologyδ_mem_span (i := i) k)
+  simpa using hle (D.homologyδ_mem_span hp hpν k)
 
-/-- **`B(I)` by finitely many generators.** If `Cᵢ` is finitely generated and `n` is the degree
-of the minimal polynomial of `ν²` on `Cᵢ`, then `B(I)` is spanned by the `δ'ⱼ` with `j < 2 n` in
-degree `i`. -/
-theorem reducedBoundaries_eq_span_fin :
+/-- **`B(I)` by finitely many generators.** If `ν²` on `Cᵢ` is a root of a monic polynomial `p`
+of degree `n`, then `B(I)` is spanned by the `δ'ⱼ` with `j < 2 n` in degree `i`. -/
+theorem reducedBoundaries_eq_span_fin (hp : p.Monic) (hpν : aeval (D.νSq i) p = 0) :
+    D.reducedBoundaries i = Submodule.span R
+      (Set.range fun j : Fin (2 * p.natDegree) ↦ D.homologyδ' j i) :=
+  le_antisymm (D.reducedBoundaries_le_iff.2 fun k ↦ D.homologyδ'_mem_span hp hpν k)
+    (Submodule.span_mono (Set.range_subset_iff.2 fun j ↦ ⟨j, rfl⟩))
+
+section Finite
+
+variable (i) [Module.Finite R (C.X i)]
+
+/-- **`Z(I)` by finitely many conditions, via the minimal polynomial.** If `Cᵢ` is finitely
+generated and `n` is the degree of the minimal polynomial of `ν²` on `Cᵢ`, then
+`Z(I) = ⋂_{j < 2 n} ker δⱼ` in degree `i`. -/
+theorem reducedCycles_eq_iInf_fin_minpoly :
+    D.reducedCycles i =
+      ⨅ j : Fin (2 * (minpoly R (D.νSq i)).natDegree), LinearMap.ker (D.homologyδ j i) :=
+  D.reducedCycles_eq_iInf_fin (minpoly.monic (Algebra.IsIntegral.isIntegral _)) (minpoly.aeval _ _)
+
+/-- **`B(I)` by finitely many generators, via the minimal polynomial.** If `Cᵢ` is finitely
+generated and `n` is the degree of the minimal polynomial of `ν²` on `Cᵢ`, then `B(I)` is spanned
+by the `δ'ⱼ` with `j < 2 n` in degree `i`. -/
+theorem reducedBoundaries_eq_span_fin_minpoly :
     D.reducedBoundaries i = Submodule.span R
       (Set.range fun j : Fin (2 * (minpoly R (D.νSq i)).natDegree) ↦ D.homologyδ' j i) :=
-  le_antisymm (D.reducedBoundaries_le_iff.2 fun k ↦ D.homologyδ'_mem_span (i := i) k)
-    (Submodule.span_mono (Set.range_subset_iff.2 fun j ↦ ⟨j, rfl⟩))
+  D.reducedBoundaries_eq_span_fin (minpoly.monic (Algebra.IsIntegral.isIntegral _))
+    (minpoly.aeval _ _)
+
+variable [Module.Free R (C.X i)]
+
+/-- **`Z(I)` by finitely many conditions, via Cayley–Hamilton.** If `Cᵢ` is finite free and `n` is
+the degree of the characteristic polynomial of `ν²` on `Cᵢ`, then `Z(I) = ⋂_{j < 2 n} ker δⱼ` in
+degree `i`. -/
+theorem reducedCycles_eq_iInf_fin_charpoly :
+    D.reducedCycles i =
+      ⨅ j : Fin (2 * (D.νSq i).charpoly.natDegree), LinearMap.ker (D.homologyδ j i) :=
+  D.reducedCycles_eq_iInf_fin (LinearMap.charpoly_monic _) (LinearMap.aeval_self_charpoly _)
+
+/-- **`B(I)` by finitely many generators, via Cayley–Hamilton.** If `Cᵢ` is finite free and `n` is
+the degree of the characteristic polynomial of `ν²` on `Cᵢ`, then `B(I)` is spanned by the `δ'ⱼ`
+with `j < 2 n` in degree `i`. -/
+theorem reducedBoundaries_eq_span_fin_charpoly :
+    D.reducedBoundaries i = Submodule.span R
+      (Set.range fun j : Fin (2 * (D.νSq i).charpoly.natDegree) ↦ D.homologyδ' j i) :=
+  D.reducedBoundaries_eq_span_fin (LinearMap.charpoly_monic _) (LinearMap.aeval_self_charpoly _)
+
+end Finite
 
 end TauCeti.Instanton.ReducibleMaps
