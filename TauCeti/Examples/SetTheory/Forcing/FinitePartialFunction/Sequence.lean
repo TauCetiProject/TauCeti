@@ -12,7 +12,8 @@ import TauCeti.SetTheory.Forcing.FinitePartialFunction.Sequence
 
 The Cohen condition `{2 ↦ true}` is not the condition of any finite binary sequence, since its
 domain `{2}` is not an initial segment of `ℕ`. It is strengthened by the condition of the sequence
-`[false, false, true]` of length three, which fills the gaps at `0` and `1`.
+`[false, false, true]` of length three, which fills the gaps at `0` and `1`. The conditions of the
+incomparable sequences `[true]` and `[false]` have no common strengthening.
 -/
 
 open TauCeti.Forcing FinitePartialFunction
@@ -38,3 +39,7 @@ example :
   · rw [lookup_insert_self] at hb
     simp [← Option.some_inj.1 hb]
   · simp [lookup_insert_of_ne hi] at hb
+
+-- The conditions of incomparable sequences are incompatible.
+example : ¬ ∃ r, r ≤ ofList [true] ∧ r ≤ ofList [false] := by
+  simp [exists_le_ofList_le_ofList_iff]

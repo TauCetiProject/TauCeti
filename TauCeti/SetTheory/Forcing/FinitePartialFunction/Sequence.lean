@@ -13,9 +13,12 @@ public import TauCeti.SetTheory.Forcing.FinitePartialFunction
 A finite sequence `l : List A` determines the finite partial function `ofList l` on `ℕ` that assigns
 `l[i]` to each `i < l.length`: a condition whose domain is an initial segment of `ℕ`. Extending a
 sequence strengthens its condition, and conversely, so `ofList` embeds finite sequences ordered by
-reverse prefix into finite partial functions ordered by reverse extension.
+reverse prefix into finite partial functions ordered by reverse extension. The embedding also
+preserves incompatibility: the conditions of two sequences have a common strengthening exactly
+when one sequence is a prefix of the other.
 
-The image is dense: every condition `p` is strengthened by the condition of a sequence,
+The image is dense, so `ofList` is a dense embedding in the sense of forcing: every condition `p`
+is strengthened by the condition of a sequence,
 obtained by filling the gaps of the domain of `p` below its largest coordinate with any value. A
 condition whose domain has a gap is not the condition of a sequence, so for nonempty `A` the image
 is not all conditions. For Cohen forcing, `A := Bool`, this compares finite binary sequences with
@@ -29,6 +32,9 @@ the finite conditions of `Fn(ℕ, 2)`.
 
 * `TauCeti.Forcing.FinitePartialFunction.ofList_le_ofList_iff`: the condition of `l₂` strengthens
   that of `l₁` exactly when `l₁` is a prefix of `l₂`.
+* `TauCeti.Forcing.FinitePartialFunction.agree_ofList_iff` and `exists_le_ofList_le_ofList_iff`:
+  the conditions of two sequences agree, equivalently have a common strengthening, exactly when one
+  sequence is a prefix of the other.
 * `TauCeti.Forcing.FinitePartialFunction.ofList_injective` and `ofList_inj`: distinct sequences
   give distinct conditions.
 * `TauCeti.Forcing.FinitePartialFunction.ofList_nil` and `ofList_append_singleton`: the empty
@@ -84,6 +90,27 @@ theorem ofList_le_ofList_iff {l₁ l₂ : List A} : ofList l₂ ≤ ofList l₁ 
   refine ⟨fun h i hi => h (List.getElem?_eq_getElem hi), fun h i b hb => ?_⟩
   obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hb
   exact h i hi
+
+/-- The conditions of two sequences agree exactly when one sequence is a prefix of the other. -/
+theorem agree_ofList_iff {l₁ l₂ : List A} :
+    (ofList l₁).Agree (ofList l₂) ↔ l₁ <+: l₂ ∨ l₂ <+: l₁ := by
+  classical
+  simp only [agree_iff_lookup_eq, keys_ofList, Finset.mem_range, lookup_ofList]
+  refine ⟨fun h => ?_, ?_⟩
+  · rcases le_total l₁.length l₂.length with hl | hl
+    · exact .inl (List.prefix_iff_getElem?.2 fun i hi => by
+        rw [← h hi (hi.trans_le hl), List.getElem?_eq_getElem hi])
+    · exact .inr (List.prefix_iff_getElem?.2 fun i hi => by
+        rw [h (hi.trans_le hl) hi, List.getElem?_eq_getElem hi])
+  · rintro (h | h) i hi₁ hi₂
+    · rw [List.getElem?_eq_getElem hi₁, List.getElem?_eq_getElem hi₂, h.getElem hi₁]
+    · rw [List.getElem?_eq_getElem hi₁, List.getElem?_eq_getElem hi₂, h.getElem hi₂]
+
+/-- **Incompatibility is preserved.** The conditions of two sequences have a common strengthening
+exactly when one sequence is a prefix of the other. -/
+theorem exists_le_ofList_le_ofList_iff {l₁ l₂ : List A} :
+    (∃ r, r ≤ ofList l₁ ∧ r ≤ ofList l₂) ↔ l₁ <+: l₂ ∨ l₂ <+: l₁ :=
+  exists_le_le_iff_agree.trans agree_ofList_iff
 
 /-- Distinct sequences give distinct conditions. -/
 theorem ofList_injective : Function.Injective (ofList : List A → FinitePartialFunction _) :=
