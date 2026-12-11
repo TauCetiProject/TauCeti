@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Multiplier
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Duality
 import Mathlib.Analysis.Normed.Module.DoubleDual
-import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 
 /-!
 # Adjoint randomized tests for projection decompositions
@@ -50,9 +49,7 @@ theorem norm_partialSum_le_of_adjoint_rademacher_bound {p q : ℝ}
   intro f
   have h := norm_sum_apply_le_rademacherMoment_mul hpq
     (fun i : s ↦ f.comp (D.component i)) (fun i : s ↦ D.component i x)
-  simp only [ContinuousLinearMap.comp_apply, D.component_component, ite_true,
-    ← map_sum] at h
-  rw [sum_coe_sort s (fun i ↦ D.component i x), ← partialSum_apply] at h
+  rw [← D.apply_partialSum_eq_sum] at h
   exact h.trans ((mul_le_mul_of_nonneg_right (hB f) (rademacherMoment_nonneg _ _)).trans_eq
     (by ring))
 
@@ -66,10 +63,20 @@ theorem norm_partialSum_le_of_adjoint_sign_bound (s : Finset ι) {B : ℝ≥0}
   intro f
   have h := norm_sum_apply_le_mul_rademacherMoment_one
     (fun i : s ↦ f.comp (D.component i)) (fun i : s ↦ D.component i x) (hB f)
-  simp only [ContinuousLinearMap.comp_apply, D.component_component, ite_true,
-    ← map_sum] at h
-  rw [sum_coe_sort s (fun i ↦ D.component i x), ← partialSum_apply] at h
+  rw [← D.apply_partialSum_eq_sum] at h
   exact h.trans_eq (by ring)
+
+omit [DecidableEq ι] in
+private theorem unconditional_of_dense_of_two_sided_bound
+    (hd : Dense D.finiteSumsOfRanges) {m : Finset ι → E → ℝ} {A B : ℝ≥0}
+    (hA : ∀ s x, m s x ≤ A * ‖x‖)
+    (hB : ∀ s x, ‖D.partialSum s x‖ ≤ B * m s x) : D.Unconditional := by
+  apply D.unconditional_of_dense_of_bound hd (C := B * A)
+  intro s
+  apply (D.partialSum s).opNorm_le_bound (by positivity)
+  intro x
+  exact (hB s x).trans
+    ((mul_le_mul_of_nonneg_left (hA s x) B.coe_nonneg).trans_eq (by ring))
 
 /-- Primal and adjoint upper moment bounds imply unconditionality when finite component sums
 are dense. Completeness is not needed. -/
@@ -80,12 +87,8 @@ theorem unconditional_of_dense_of_adjoint_rademacher_bounds {p q : ℝ}
     (hB : ∀ (s : Finset ι) (f : StrongDual 𝕜 E),
       rademacherMoment q (fun i : s ↦ f.comp (D.component i)) ≤ B * ‖f‖) :
     D.Unconditional := by
-  apply D.unconditional_of_dense_of_bound hd (C := B * A)
-  intro s
-  apply (D.partialSum s).opNorm_le_bound (by positivity)
-  intro x
-  exact (D.norm_partialSum_le_of_adjoint_rademacher_bound hpq s (hB s) x).trans
-    ((mul_le_mul_of_nonneg_left (hA s x) B.coe_nonneg).trans_eq (by ring))
+  exact D.unconditional_of_dense_of_two_sided_bound hd hA fun s x ↦
+    D.norm_partialSum_le_of_adjoint_rademacher_bound hpq s (hB s) x
 
 /-- The endpoint primal first-moment and adjoint sign bounds imply unconditionality, without
 completeness, when finite component sums are dense. -/
@@ -95,12 +98,8 @@ theorem unconditional_of_dense_of_adjoint_sign_bounds (hd : Dense D.finiteSumsOf
       rademacherMoment 1 (fun i : s ↦ D.component i x) ≤ A * ‖x‖)
     (hB : ∀ (s : Finset ι) (f : StrongDual 𝕜 E) (ε : s → ℤˣ),
       ‖∑ i : s, ε i • f.comp (D.component i)‖ ≤ B * ‖f‖) : D.Unconditional := by
-  apply D.unconditional_of_dense_of_bound hd (C := B * A)
-  intro s
-  apply (D.partialSum s).opNorm_le_bound (by positivity)
-  intro x
-  exact (D.norm_partialSum_le_of_adjoint_sign_bound s (hB s) x).trans
-    ((mul_le_mul_of_nonneg_left (hA s x) B.coe_nonneg).trans_eq (by ring))
+  exact D.unconditional_of_dense_of_two_sided_bound hd hA fun s x ↦
+    D.norm_partialSum_le_of_adjoint_sign_bound s (hB s) x
 
 variable {D} in
 /-- An unconditional decomposition has an upper primal moment bound and a uniform upper
@@ -115,21 +114,8 @@ theorem Unconditional.exists_rademacher_adjoint_sign_bounds [CompleteSpace E]
   obtain ⟨C, hC⟩ := hD.exists_norm_partialSum_le
   have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC ∅)
   let K : ℝ≥0 := ⟨4 * C, by positivity⟩
-  have hK : (K : ℝ) = 4 * C := rfl
-  have hT (s : Finset ι) (ε : s → ℤˣ) : ‖∑ i : s, ε i • D.component i‖ ≤ K := by
-    let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 0
-    have ha (i : ι) (hi : i ∈ s) : ‖a i‖ ≤ 1 := by
-      rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [a, hi, h]
-    have heq : ∑ i : s, ε i • D.component i = ∑ i ∈ s, a i • D.component i := by
-      calc
-        _ = ∑ i : s, a i • D.component i := by
-          apply sum_congr rfl
-          intro i _
-          simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
-        _ = _ := sum_coe_sort s (fun i ↦ a i • D.component i)
-    rw [heq, hK]
-    simpa only [mul_one] using norm_sum_smul_le_four_mul (s := s) (v := D.component)
-      (fun t _ ↦ by simpa only [D.partialSum_def] using hC t) zero_le_one ha
+  have hT (s : Finset ι) (ε : s → ℤˣ) : ‖∑ i : s, ε i • D.component i‖ ≤ K :=
+    D.norm_sum_units_smul_component_le_of_partialSum_bound hC s ε
   refine ⟨K, K, ?_, ?_⟩
   · intro s x
     apply rademacherMoment_le_of_rpow_le hp (by positivity)

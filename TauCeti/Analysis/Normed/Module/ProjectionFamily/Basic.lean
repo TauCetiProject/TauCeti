@@ -54,9 +54,6 @@ variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGr
 /-- The projection onto a finite set of components. -/
 def partialSum (s : Finset ι) : E →L[𝕜] E := ∑ i ∈ s, D.component i
 
-/-- A finite projection is the sum of its component operators. -/
-theorem partialSum_def (s : Finset ι) : D.partialSum s = ∑ i ∈ s, D.component i := (rfl)
-
 /-- A finite projection acts by summing its components. -/
 @[simp]
 theorem partialSum_apply (s : Finset ι) (x : E) :
@@ -74,6 +71,14 @@ theorem component_component [DecidableEq ι] (i j : ι) (x : E) :
     D.component i (D.component j x) = if i = j then D.component i x else 0 := by
   rw [← mul_apply_eq_comp, D.orthogonal.mul_eq]
   split_ifs <;> rfl
+
+/-- Applying a continuous linear map to a finite projection pairs each component with itself. -/
+theorem apply_partialSum_eq_sum {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (f : E →L[𝕜] F) (s : Finset ι) (x : E) :
+    f (D.partialSum s x) = ∑ i : s, (f.comp (D.component i)) (D.component i x) := by
+  classical
+  simp only [ContinuousLinearMap.comp_apply, D.component_component, ite_true, ← map_sum]
+  rw [Finset.sum_coe_sort s (fun i ↦ D.component i x), partialSum_apply]
 
 /-- A component of a finite projection is retained exactly when its index is present. -/
 theorem component_partialSum [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
