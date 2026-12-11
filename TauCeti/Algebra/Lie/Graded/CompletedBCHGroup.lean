@@ -29,13 +29,14 @@ at a single finite order, to the vanishing of the bracket of the two transition 
 exponentials of two Lie ideals are exponentials of their bracket
 (`LieIdeal.commutator_bchSubgroup_le`).
 
-A graded Lie homomorphism `f` over a positive degree map `T` induces the map of towers
-`TauCeti.GradedLieHom.bchTowerHom`, reindexed along the cutoff modulus of `T`, and hence the
-homomorphism `TauCeti.GradedLieHom.completedMap` of completed BCH groups. It is computed levelwise
-by `TauCeti.BCHGroup.map` of the rational restrictions of the truncated Lie maps. It respects
-identities and composition, depends only on the underlying Lie homomorphism, and carries the
-filtration term of order `T.modulus k + 1` into that of order `k + 1`. It also preserves the
-ordered products of families with finite support at each order.
+A graded Lie homomorphism `f` over a positive degree map `T` induces a map of towers,
+reindexed along the cutoff modulus of `T`, and hence the homomorphism
+`TauCeti.GradedLieHom.completedMap` of completed BCH groups. It is computed levelwise
+by `TauCeti.BCHGroup.map` of the rational restrictions of the truncated Lie maps. The two Lie
+algebras may live in different universes. The completed map respects identities and composition,
+depends only on the underlying Lie homomorphism, and carries the filtration term of order
+`T.modulus k + 1` into that of order `k + 1`. It also preserves the ordered products of families
+with finite support at each order.
 
 ## Main definitions
 
@@ -231,7 +232,7 @@ end PositiveDegrees
 
 namespace GradedLieHom
 
-variable {N M P R : Type*} {L L' L'' : Type u} [CommRing R] [SMul ℚ R]
+variable {N M P R L L' L'' : Type*} [CommRing R] [SMul ℚ R]
   [AddCommMonoid N] [AddCommMonoid M] [AddCommMonoid P] [DecidableEq N] [DecidableEq M]
   [DecidableEq P] [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
@@ -261,28 +262,13 @@ private theorem map_truncatedMap_truncationMap (f : GradedLieHom T ℒ ℳ) {k a
   simp only [BCHGroup.log_map, LieHom.restrictScalars_apply, BCHGroup.log_truncationMap]
   exact LieHom.congr_fun (f.truncatedMap_comp_truncationMap ha hab) _
 
-/-- The map of BCH towers induced by a graded Lie homomorphism, reindexed along its cutoff
-modulus: at order `k` it is induced by the truncated map from order `T.modulus k` after rational
-scalar restriction. -/
-noncomputable def bchTowerHom (f : GradedLieHom T ℒ ℳ) :
-    T.modulusHom.toFunctor.op ⋙ d.bchTower ℒ ⟶ e.bchTower ℳ where
-  app k := GrpCat.ofHom (BCHGroup.map ((f.truncatedMap k.unop le_rfl).restrictScalars ℚ))
-  naturality k l g := by
-    ext a
-    -- Both composites of `GrpCat.ofHom` morphisms evaluate, by definition of `bchTower`, to the
-    -- composites of BCH maps compared by `truncationMap_map_truncatedMap`.
-    exact (truncationMap_map_truncatedMap f (leOfHom g.unop) a).symm
-
-/-- The component acts by the BCH homomorphism of the induced Lie quotient map. -/
-@[simp]
-theorem bchTowerHom_app (f : GradedLieHom T ℒ ℳ) (k : ℕᵒᵖ) :
-    f.bchTowerHom.app k =
-      GrpCat.ofHom (BCHGroup.map ((f.truncatedMap k.unop le_rfl).restrictScalars ℚ)) := (rfl)
-
 /-- The homomorphism of completed BCH groups induced by a graded Lie homomorphism. -/
 noncomputable def completedMap (f : GradedLieHom T ℒ ℳ) :
     d.completedBCHGroup ℒ →* e.completedBCHGroup ℳ :=
-  CompletedGroup.map T.modulusHom f.bchTowerHom
+  let φ (k : ℕ) : BCHGroup (d.truncatedLie ℒ (T.modulus k)) →* BCHGroup (e.truncatedLie ℳ k) :=
+    BCHGroup.map ((f.truncatedMap k le_rfl).restrictScalars ℚ)
+  CompletedGroup.map (F := d.bchTower ℒ) (G := e.bchTower ℳ) T.modulusHom φ
+    (fun _ _ h a => truncationMap_map_truncatedMap f h a)
 
 /-- The order-`k` projection of `completedMap` is the BCH map of the truncated Lie map applied to
 the projection of order `T.modulus k`. -/
@@ -292,7 +278,7 @@ theorem projection_completedMap (f : GradedLieHom T ℒ ℳ) (k : ℕ)
     CompletedGroup.projection k (f.completedMap x) =
       BCHGroup.map ((f.truncatedMap k le_rfl).restrictScalars ℚ)
         (CompletedGroup.projection (T.modulus k) x) :=
-  CompletedGroup.projection_map _ _ k x
+  CompletedGroup.projection_map _ _ _ k x
 
 /-- At each cutoff, taking logarithms of the projected completed map recovers the
 induced map of Lie quotients. -/
@@ -363,13 +349,13 @@ theorem completedMap_mem_degreeFiltration (f : GradedLieHom T ℒ ℳ) (k : ℕ)
     {x : d.completedBCHGroup ℒ}
     (hx : x ∈ CompletedGroup.degreeFiltration (d.bchTower ℒ) (T.modulus k + 1)) :
     f.completedMap x ∈ CompletedGroup.degreeFiltration (e.bchTower ℳ) (k + 1) :=
-  CompletedGroup.map_mem_degreeFiltration T.modulusHom f.bchTowerHom k hx
+  CompletedGroup.map_mem_degreeFiltration T.modulusHom _ _ k hx
 
 /-- The completed map preserves finite support at each order. -/
 theorem hasFiniteSupport_completedMap (f : GradedLieHom T ℒ ℳ) {ι : Type*}
     {x : ι → d.completedBCHGroup ℒ} (hx : CompletedGroup.HasFiniteSupport x) :
     CompletedGroup.HasFiniteSupport fun i => f.completedMap (x i) :=
-  hx.map T.modulusHom f.bchTowerHom
+  hx.map T.modulusHom _ _
 
 /-- The completed map preserves ordered products of families with finite support at each
 order. -/
@@ -378,7 +364,7 @@ theorem completedMap_orderedProd {ι : Type*} [LinearOrder ι] (f : GradedLieHom
     f.completedMap (CompletedGroup.orderedProd x hx) =
       CompletedGroup.orderedProd (fun i => f.completedMap (x i))
         (f.hasFiniteSupport_completedMap hx) :=
-  CompletedGroup.map_orderedProd T.modulusHom f.bchTowerHom x hx
+  CompletedGroup.map_orderedProd T.modulusHom _ _ x hx
 
 end GradedLieHom
 
