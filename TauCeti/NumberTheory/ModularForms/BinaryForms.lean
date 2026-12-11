@@ -411,6 +411,7 @@ theorem binaryFormDual_apply (φ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R)
   simp [binaryFormDual, Module.Basis.equivFun_symm_apply, mul_assoc]
 
 /-- The coordinate of `D φ` on `Xʲ Yʷ⁻ʲ` is `(-1)ʷ⁻ʲ (w choose j) φ (Xʷ⁻ʲ Yʲ)`. -/
+@[simp]
 theorem binaryFormMonomialBasis_repr_binaryFormDual
     (φ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) (j : Fin (w + 1)) :
     (binaryFormMonomialBasis R w).repr (binaryFormDual R w φ) j =
@@ -493,11 +494,9 @@ theorem binaryFormDual_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)) :
     Function.Injective (binaryFormDual R w) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro φ hφ
-  have hc : ∀ j : Fin (w + 1),
+  have hc (j : Fin (w + 1)) :
       (-1 : R) ^ (w - j) * (w.choose j : R) * φ (binaryFormMonomialBasis R w (Fin.rev j)) = 0 := by
-    intro j
-    have := congrArg (fun P ↦ (binaryFormMonomialBasis R w).repr P j) hφ
-    simpa [binaryFormDual_apply, Finsupp.single_apply] using this
+    rw [← binaryFormMonomialBasis_repr_binaryFormDual, hφ, map_zero, Finsupp.zero_apply]
   refine (binaryFormMonomialBasis R w).ext fun j ↦ ?_
   have hj := hc (Fin.rev j)
   rw [Fin.rev_rev, mul_assoc, ((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero] at hj
@@ -607,8 +606,12 @@ theorem binaryFormPairing_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro φ hφ
   refine binaryFormDual_injective h ((binaryFormMonomialBasis R w).ext_elem fun j ↦ ?_)
-  rw [map_zero, map_zero, Finsupp.zero_apply, ← Module.Basis.coord_apply,
-    ← binaryFormPairing_apply, binaryFormPairing_swap, hφ, LinearMap.zero_apply, mul_zero]
+  -- The `j`th coordinate of `D φ` is the pairing of the `j`th coordinate functional with `φ`,
+  -- which vanishes by `hφ` after swapping the two functionals.
+  have hj : binaryFormPairing R w ((binaryFormMonomialBasis R w).coord j) φ = 0 := by
+    rw [binaryFormPairing_swap, hφ, LinearMap.zero_apply, mul_zero]
+  rw [binaryFormPairing_apply, Module.Basis.coord_apply] at hj
+  rw [hj, map_zero, map_zero, Finsupp.zero_apply]
 
 /-- `D` sends the evaluation at `v` to `(v₁ X - v₀ Y)ʷ`, the `w`th power of the linear form
 vanishing at `v`. -/
@@ -700,6 +703,7 @@ theorem binaryFormPairing_eq_binaryFormDetPairing (h : ∀ j ≤ w, IsUnit (w.ch
 /-- The `w`th powers of two linear forms pair to the `w`th power of their determinant:
 `⟨(xY - yX)ʷ, (x'Y - y'X)ʷ⟩ = (xy' - yx')ʷ`. In the coordinates `uX + vY` and `sX + tY` of the
 two linear forms this is `(ut - vs)ʷ`. -/
+@[simp]
 theorem binaryFormDetPairing_linearFormPow (h : ∀ j ≤ w, IsUnit (w.choose j : R))
     (x y x' y' : R) :
     binaryFormDetPairing R w h (linearFormPow R w x y) (linearFormPow R w x' y') =
@@ -713,6 +717,7 @@ theorem binaryFormDetPairing_linearFormPow (h : ∀ j ≤ w, IsUnit (w.choose j 
 
 /-- **The pairing on monomials**: `⟨Xⁱ Yʷ⁻ⁱ, Xʲ Yʷ⁻ʲ⟩ = (-1)ʷ⁻ⁱ / (w choose i)` if `i + j = w`, and
 `0` otherwise. -/
+@[simp]
 theorem binaryFormDetPairing_binaryFormMonomialBasis (h : ∀ j ≤ w, IsUnit (w.choose j : R))
     (i j : Fin (w + 1)) :
     binaryFormDetPairing R w h (binaryFormMonomialBasis R w i) (binaryFormMonomialBasis R w j) =
