@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.ExponentialSum.Interval
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter.Reciprocal
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
+public import TauCeti.Analysis.Calculus.Deriv.UnitDifferences
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Algebra.BigOperators.Module
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
@@ -43,7 +43,10 @@ open scoped Real
 
 namespace TauCeti
 
-private theorem kusminLandau_norm_sum_le {δ : ℕ → ℝ} {z : ℕ → ℂ} {n : ℕ}
+/-- Summation by parts for unit complex terms with successive rotations in `(0, 1)`.
+The two endpoint coefficients and the cotangent variation are retained separately, so
+this bound also applies when the endpoint phase differences have asymmetric bounds. -/
+theorem norm_sum_range_le_of_expTwoPiI_step {δ : ℕ → ℝ} {z : ℕ → ℂ} {n : ℕ}
     (hδ : ∀ i ≤ n, 0 < δ i ∧ δ i < 1)
     (hz : ∀ i ≤ n + 1, ‖z i‖ = 1)
     (hstep : ∀ i ≤ n, z (i + 1) = z i * expTwoPiI (δ i)) :
@@ -83,42 +86,6 @@ private theorem kusminLandau_norm_sum_le {δ : ℕ → ℝ} {z : ℕ → ℂ} {n
     (hδ (i + 1) (by omega)).1 (hδ (i + 1) (by omega)).2
     (hδ i (by omega)).1 (hδ i (by omega)).2
 
-private theorem kusminLandau_cot_variation {δ : ℕ → ℝ} {n : ℕ} {θ : ℝ}
-    (hδ : ∀ i ≤ n, 0 < δ i ∧ δ i < 1)
-    (hc : ∀ i ≤ n, |Real.cot (Real.pi * δ i)| ≤ Real.cot (Real.pi * θ))
-    (hm : MonotoneOn δ (Set.Iic n) ∨ AntitoneOn δ (Set.Iic n)) :
-    (∑ i ∈ range n, |Real.cot (Real.pi * δ (i + 1)) - Real.cot (Real.pi * δ i)|) ≤
-      2 * Real.cot (Real.pi * θ) := by
-  have horder i (hi : i ≤ n) j (hj : j ≤ n) (hij : δ i ≤ δ j) :
-      Real.cot (Real.pi * δ j) ≤ Real.cot (Real.pi * δ i) :=
-    Real.strictAntiOn_cot.antitoneOn
-      ⟨mul_pos Real.pi_pos (hδ i hi).1, mul_lt_of_lt_one_right Real.pi_pos (hδ i hi).2⟩
-      ⟨mul_pos Real.pi_pos (hδ j hj).1, mul_lt_of_lt_one_right Real.pi_pos (hδ j hj).2⟩
-      (mul_le_mul_of_nonneg_left hij Real.pi_pos.le)
-  rcases hm with hm | hm
-  · have hsum : (∑ i ∈ range n, |Real.cot (Real.pi * δ (i + 1)) - Real.cot (Real.pi * δ i)|) =
-        Real.cot (Real.pi * δ 0) - Real.cot (Real.pi * δ n) := by
-      rw [← sum_range_sub' (fun i ↦ Real.cot (Real.pi * δ i)) n]
-      apply sum_congr rfl
-      intro i hi
-      have hin := mem_range.mp hi
-      rw [abs_of_nonpos (sub_nonpos.mpr (horder i (by omega) (i + 1) (by omega)
-        (hm hin.le
-          (Nat.succ_le_of_lt hin) (by omega)))), neg_sub]
-    rw [hsum]
-    linarith [(abs_le.mp (hc 0 (by omega))).2, (abs_le.mp (hc n le_rfl)).1]
-  · have hsum : (∑ i ∈ range n, |Real.cot (Real.pi * δ (i + 1)) - Real.cot (Real.pi * δ i)|) =
-        Real.cot (Real.pi * δ n) - Real.cot (Real.pi * δ 0) := by
-      rw [← sum_range_sub (fun i ↦ Real.cot (Real.pi * δ i)) n]
-      apply sum_congr rfl
-      intro i hi
-      have hin := mem_range.mp hi
-      exact abs_of_nonneg (sub_nonneg.mpr (horder (i + 1) (by omega) i (by omega)
-        (hm hin.le
-          (Nat.succ_le_of_lt hin) (by omega))))
-    rw [hsum]
-    linarith [(abs_le.mp (hc n le_rfl)).2, (abs_le.mp (hc 0 (by omega))).1]
-
 /-- **The discrete Kusmin–Landau inequality.** Monotone successive phase differences in
 `[θ, 1 - θ]` give Landau's sharp bound, independently of the length of the sum. -/
 theorem norm_sum_range_expTwoPiI_le_cot {f : ℕ → ℝ} {N : ℕ} {θ : ℝ}
@@ -147,12 +114,12 @@ theorem norm_sum_range_expTwoPiI_le_cot {f : ℕ → ℝ} {N : ℕ} {θ : ℝ}
     intro i hi
     simp only [Set.mem_Iic, Set.mem_Iio] at *
     omega
-  have hvar := kusminLandau_cot_variation hd01
+  have hvar := Real.sum_range_abs_cot_pi_mul_sub_le hd01
     (fun i hi ↦ Real.abs_cot_le_cot hpθ
       (mul_le_mul_of_nonneg_left (hd i hi).1 Real.pi_pos.le)
       (by nlinarith [(hd i hi).2, Real.pi_pos]))
     (hm.imp (fun h ↦ h.mono hmn) (fun h ↦ h.mono hmn))
-  have hb := kusminLandau_norm_sum_le hd01 (fun i _ ↦ norm_expTwoPiI (f i))
+  have hb := norm_sum_range_le_of_expTwoPiI_step hd01 (fun i _ ↦ norm_expTwoPiI (f i))
     (fun i _ ↦ by rw [expTwoPiI_sub]; exact (mul_div_cancel₀ _ (expTwoPiI_ne_zero _)).symm)
   refine hb.trans ?_
   have hhalf : 1 / Real.sin (Real.pi * θ) =
@@ -210,48 +177,10 @@ theorem norm_sum_range_expTwoPiI_le_cot_of_hasDerivAt {f D : ℝ → ℝ} {x θ 
     (hm : MonotoneOn D (Set.Ioo x (x + (N - 1 : ℕ))) ∨
       AntitoneOn D (Set.Ioo x (x + (N - 1 : ℕ)))) :
     ‖∑ i ∈ range N, expTwoPiI (f (x + i))‖ ≤ Real.cot (Real.pi * θ / 2) := by
-  have hsub i (hi : i < N - 1) :
-      Set.Ioo (x + i) (x + (i + 1 : ℕ)) ⊆ Set.Ioo x (x + (N - 1 : ℕ)) := by
-    have hir : (i + 1 : ℝ) ≤ (N - 1 : ℕ) := by exact_mod_cast hi
-    intro t ht
-    simp only [Set.mem_Ioo, Nat.cast_add, Nat.cast_one] at *
-    constructor <;> linarith [Nat.cast_nonneg (α := ℝ) i]
-  have hmean i (hi : i < N - 1) : ∃ c ∈ Set.Ioo (x + i) (x + (i + 1 : ℕ)),
-      D c = f (x + (i + 1 : ℕ)) - f (x + i) := by
-    have hir : (i + 1 : ℝ) ≤ (N - 1 : ℕ) := by exact_mod_cast hi
-    have hcc : Set.Icc (x + i) (x + (i + 1 : ℕ)) ⊆ Set.Icc x (x + (N - 1 : ℕ)) := by
-      intro t ht; simp only [Set.mem_Icc, Nat.cast_add, Nat.cast_one] at *
-      constructor <;> linarith [Nat.cast_nonneg (α := ℝ) i]
-    obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope f D
-      (by push_cast; linarith : x + (i : ℝ) < x + (i + 1 : ℕ))
-      (hf.mono hcc) (fun t ht ↦ hD t (hsub i hi ht))
-    exact ⟨c, hc, by simpa using he⟩
   apply norm_sum_range_expTwoPiI_le_cot_of_sub_int hθ hθh k
-  · intro i hi
-    obtain ⟨c, hc, he⟩ := hmean i hi
-    simpa only [← he] using hb c (hsub i hi hc)
-  · have htransfer (R : ℝ → ℝ → Prop)
-        (h : ∀ c ∈ Set.Ioo x (x + (N - 1 : ℕ)),
-          ∀ d ∈ Set.Ioo x (x + (N - 1 : ℕ)), c ≤ d → R (D c) (D d)) :
-        ∀ i < N - 1, ∀ j < N - 1, i < j →
-          R (f (x + (i + 1 : ℕ)) - f (x + i))
-            (f (x + (j + 1 : ℕ)) - f (x + j)) := by
-      intro i hi j hj hij
-      obtain ⟨c, hc, he⟩ := hmean i hi
-      obtain ⟨d, hd, hd'⟩ := hmean j hj
-      have hijr : (i + 1 : ℝ) ≤ j := by exact_mod_cast hij
-      rw [← he, ← hd']
-      exact h c (hsub i hi hc) d (hsub j hj hd) (by
-        simp only [Set.mem_Ioo, Nat.cast_add, Nat.cast_one] at hc hd; linarith)
-    rcases hm with hm | hm
-    · left; intro i hi j hj hij
-      rcases eq_or_lt_of_le hij with rfl | hij
-      · exact le_rfl
-      · exact htransfer (· ≤ ·) (fun _ hc _ hd hcd ↦ hm hc hd hcd) i hi j hj hij
-    · right; intro i hi j hj hij
-      rcases eq_or_lt_of_le hij with rfl | hij
-      · exact le_rfl
-      · exact htransfer (fun u v ↦ v ≤ u) (fun _ hc _ hd hcd ↦ hm hc hd hcd) i hi j hj hij
+  · exact fun i hi ↦ hf.unit_sub_mem_of_hasDerivAt (s := {v | θ ≤ v - k ∧ v - k ≤ 1 - θ}) hD hb hi
+  · exact hm.imp (fun h ↦ h.unit_sub_of_hasDerivAt hf hD)
+      (fun h ↦ h.unit_sub_of_hasDerivAt hf hD)
 
 /-- **Kusmin–Landau on a real interval.** A monotone derivative between `k + θ` and
 `k + 1 - θ` bounds the sum over all integers in `[a, b]` by `cot (π θ / 2)`. -/
