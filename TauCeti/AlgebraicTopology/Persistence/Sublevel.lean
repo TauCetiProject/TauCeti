@@ -38,7 +38,7 @@ sets, so their offset modules are interleaved by the Hausdorff distance.
 * `TauCeti.sublevelModule R f p`: the persistent homology of the sublevel sets `{x | f x ≤ t}` of
   `f`.
 * `TauCeti.offsetModule R A p`: the persistent homology of the offsets of `A`, the sublevel module
-  of `x ↦ infDist x A`.
+  of `x ↦ infDist x A`; it vanishes at negative radii (`TauCeti.isZero_offsetModule_obj`).
 
 ## Main results
 
@@ -76,7 +76,7 @@ theorem setFiltrationModule_obj (F : ℝ → Set X) (hF : Monotone F) (p : ℕ) 
     (setFiltrationModule R F hF p).obj t =
       ((singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)).obj
         (TopCat.of (F t)) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem setFiltrationModule_map (F : ℝ → Set X) (hF : Monotone F) (p : ℕ) {s t : ℝ}
@@ -84,7 +84,7 @@ theorem setFiltrationModule_map (F : ℝ → Set X) (hF : Monotone F) (p : ℕ) 
     (setFiltrationModule R F hF p).map f =
       ((singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)).map
         (TopCat.ofHom (ContinuousMap.inclusion (hF f.le))) :=
-  rfl
+  (rfl)
 
 /-- At a level where the filtration is empty, its persistent homology vanishes in every degree. -/
 theorem isZero_setFiltrationModule_obj {F : ℝ → Set X} (hF : Monotone F) (p : ℕ) {t : ℝ}
@@ -93,48 +93,57 @@ theorem isZero_setFiltrationModule_obj {F : ℝ → Set X} (hF : Monotone F) (p 
   isZero_singularHomology_of_isEmpty _ (TopCat.of (F t)) p
 
 /-- The persistent homology of the sublevel sets of `f`: the persistence module
-`t ↦ H_p({x | f x ≤ t}; R)`, with structure maps induced by the inclusions of sublevel sets. -/
+`t ↦ H_p({x | f x ≤ t}; R)`, the sublevel functor `TauCeti.sublevelFunctor f` followed by
+singular homology, so its structure maps are induced by the inclusions of sublevel sets. -/
 @[expose]
 def sublevelModule (f : X → ℝ) (p : ℕ) : PersistenceModule R :=
-  setFiltrationModule R (fun t ↦ {x | f x ≤ t}) (sublevel_mono f) p
+  sublevelFunctor f ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)
 
+/-- The sublevel module is the persistent homology of the sublevel filtration. -/
 theorem sublevelModule_eq_setFiltrationModule (f : X → ℝ) (p : ℕ) :
     sublevelModule R f p =
       setFiltrationModule R (fun t ↦ {x | f x ≤ t}) (sublevel_mono f) p :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem sublevelModule_obj (f : X → ℝ) (p : ℕ) (t : ℝ) :
     (sublevelModule R f p).obj t =
       ((singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)).obj
         (TopCat.of {x | f x ≤ t}) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem sublevelModule_map (f : X → ℝ) (p : ℕ) {s t : ℝ} (h : s ⟶ t) :
     (sublevelModule R f p).map h =
       ((singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)).map
-        (TopCat.ofHom (ContinuousMap.inclusion (sublevel_mono f h.le))) :=
+        (TopCat.ofHom (sublevelInclusion f s t h.le)) := by
+  rw [sublevelInclusion_eq_inclusion]
   rfl
 
 /-- Below the values of `f` the sublevel set is empty, so the sublevel module vanishes there in
 every degree. -/
 theorem isZero_sublevelModule_obj {f : X → ℝ} (p : ℕ) {t : ℝ} (ht : ∀ x, t < f x) :
     IsZero ((sublevelModule R f p).obj t) :=
-  isZero_setFiltrationModule_obj R _ p (Set.eq_empty_of_forall_notMem fun x hx ↦
+  isZero_setFiltrationModule_obj R (sublevel_mono f) p (Set.eq_empty_of_forall_notMem fun x hx ↦
     (ht x).not_ge hx)
 
 /-- The persistent homology of the offsets of a set `A` in a pseudometric space: the sublevel
 module of the distance function `x ↦ infDist x A`. For `r ≥ 0` the sublevel set at `r` is the
 closed `r`-thickening of `A` when `A` is nonempty; for `A = ∅` the junk value `infDist x ∅ = 0`
 makes it the whole space. -/
-@[expose]
 def offsetModule {E : Type} [PseudoMetricSpace E] (A : Set E) (p : ℕ) : PersistenceModule R :=
   sublevelModule R (fun x ↦ infDist x A) p
 
 theorem offsetModule_eq_sublevelModule {E : Type} [PseudoMetricSpace E] (A : Set E) (p : ℕ) :
     offsetModule R A p = sublevelModule R (fun x ↦ infDist x A) p :=
-  rfl
+  (rfl)
+
+/-- At a negative radius the offset of any set is empty, so the offset module vanishes there in
+every degree. -/
+theorem isZero_offsetModule_obj {E : Type} [PseudoMetricSpace E] (A : Set E) (p : ℕ) {r : ℝ}
+    (hr : r < 0) : IsZero ((offsetModule R A p).obj r) :=
+  offsetModule_eq_sublevelModule R A p ▸
+    isZero_sublevelModule_obj R p fun _ ↦ hr.trans_le infDist_nonneg
 
 /-- **Interleaved filtrations have interleaved persistent homology.** If `F t ⊆ G (t + δ)` and
 `G t ⊆ F (t + δ)` for every `t`, the persistent homology modules of `F` and `G` are
@@ -149,7 +158,7 @@ theorem isInterleaved_setFiltrationModule {F G : ℝ → Set X} (hF : Monotone F
 modules of `f` and `g` in every degree (Chazal–de Silva–Glisse–Oudot, Example 4.3, p. 69). -/
 theorem isInterleaved_sublevelModule {f g : X → ℝ} {δ : ℝ≥0} (h : ∀ x, |f x - g x| ≤ δ)
     (p : ℕ) : IsInterleaved (sublevelModule R f p) (sublevelModule R g p) δ :=
-  isInterleaved_setFiltrationModule R _ _
+  isInterleaved_setFiltrationModule R (sublevel_mono f) (sublevel_mono g)
     (fun _ x hx ↦ by have := (abs_le.1 (h x)).1; simp only [Set.mem_ofPred_eq] at hx ⊢; linarith)
     (fun _ x hx ↦ by have := (abs_le.1 (h x)).2; simp only [Set.mem_ofPred_eq] at hx ⊢; linarith)
     p
