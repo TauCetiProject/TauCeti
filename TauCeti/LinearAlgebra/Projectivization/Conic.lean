@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.FinThree
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # The conic matrix of vectors of `R³`
