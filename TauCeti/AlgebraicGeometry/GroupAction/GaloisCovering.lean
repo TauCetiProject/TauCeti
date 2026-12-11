@@ -5,88 +5,112 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import Mathlib.CategoryTheory.Comma.Over.Basic
-public import Mathlib.CategoryTheory.Endomorphism
+public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Fppf
 
 /-!
-# Galois coverings of schemes over a base
+# Galois coverings of schemes
 
-A morphism `c : W ⟶ Z` of schemes over `Spec R`, with a finite group `Δ` acting on `W` through
-`a : Δ →* End W`, is a *Galois covering* if every element of `Δ` acts over `Z`, the underlying
-morphism of schemes of `c` is surjective, and on points with values in fields of characteristic
-zero, `Δ` acts simply transitively on the fibres of `c`. This is a pointwise condition, made for
+A morphism of schemes `c : W ⟶ Z`, with a finite group `Δ` acting on `W` by automorphisms
+through `a : Δ →* Aut W`, is a *Galois covering* if every element of `Δ` acts over `Z`, `c` is
+surjective, and on points with values in fields of characteristic zero, two points with the same
+image under `c` differ by a unique element of `Δ`. This is a pointwise condition, made for
 coverings whose geometry is only controlled through such points; it does not ask `c` to be finite
 or etale.
 
 ## Main definitions and results
 
-* `TauCeti.AlgebraicGeometry.IsGaloisCovering`: Galois coverings with a finite group.
-* `TauCeti.AlgebraicGeometry.IsGaloisCovering.comp_left_eq`: the action preserves the fibres of
+* `TauCeti.SchemeAction.IsGaloisCovering`: Galois coverings with a finite group.
+* `TauCeti.SchemeAction.IsGaloisCovering.comp_hom_comp_eq`: the action preserves the fibres of
   `c` on points.
-* `TauCeti.AlgebraicGeometry.IsGaloisCovering.eq_one_of_comp_eq`: the action is free on points
-  with values in fields of characteristic zero.
-* `TauCeti.AlgebraicGeometry.IsGaloisCovering.of_isIso`: an isomorphism is a Galois covering
-  with a trivial group.
+* `TauCeti.SchemeAction.IsGaloisCovering.eq_one_of_comp_eq`: the action is free on points with
+  values in fields of characteristic zero.
+* `TauCeti.SchemeAction.IsGaloisCovering.of_isIso`: an isomorphism is a Galois covering with a
+  trivial group.
+* `TauCeti.SchemeAction.isGaloisCovering_projection_of_free`: the quotient projection of a free
+  action of a finite group is a Galois covering.
 
 ## Attribution
 
 Adapted from `New.Variety.IsGaloisCovering` in `grh-lean` (commit 72fead1), file
 `grh/src/Lib/Cohomology/Etale/Basic.lean`,
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/Basic.lean;
-Apache 2.0, Copyright 2026 Anthropic, PBC. Here the finite group is a type with `Group` and
-`Finite` instances, and the test fields live in the universe of the base ring.
+Apache 2.0, Copyright 2026 Anthropic, PBC. There the covering is a morphism of schemes over a base
+`Spec R` and the group acts through endomorphisms over the base; here it is a morphism of schemes,
+the group acts through automorphisms (`Aut W`), and the test fields live in the universe of the
+schemes.
 -/
 
 public section
 
-open CategoryTheory _root_.AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry TauCeti.InvariantQuotient
 
-universe u
+universe u v
 
-namespace TauCeti.AlgebraicGeometry
+namespace TauCeti.SchemeAction
 
-variable {R : CommRingCat.{u}} {W Z : Over (Spec R)} (c : W ⟶ Z) {Δ : Type*} [Group Δ]
-  (a : Δ →* End W)
+variable {W Z : Scheme.{u}} (c : W ⟶ Z) {Δ : Type v} [Group Δ] (a : Δ →* Aut W)
 
-/-- `c : W ⟶ Z` is a Galois covering with the finite group `Δ`, which acts on `W` through `a`:
-every `a δ` is an endomorphism of `W` over `Z`, the morphism of schemes underlying `c` is
-surjective, and two points of `W` with values in a field of characteristic zero and with the same
-image under `c` differ by a unique element of `Δ`. -/
+/-- `c : W ⟶ Z` is a Galois covering with the finite group `Δ`, which acts on `W` by
+automorphisms through `a`: every automorphism `a δ` lies over `Z`, `c` is surjective, and two
+points of `W` with values in a field of characteristic zero and with the same image under `c`
+differ by a unique element of `Δ`. -/
 structure IsGaloisCovering [Finite Δ] : Prop where
-  /-- Every `δ ∈ Δ` acts over `Z`: `a δ` followed by `c` is `c`. -/
-  comp_eq (δ : Δ) : (a δ).asHom ≫ c = c
-  /-- The morphism of schemes underlying `c` is surjective. -/
-  surjective : Surjective c.left
+  /-- Every `δ ∈ Δ` acts over `Z`: the automorphism `a δ` followed by `c` is `c`. -/
+  comp_eq (δ : Δ) : (a δ).asIso.hom ≫ c = c
+  /-- The morphism `c` is surjective. -/
+  surjective : Surjective c
   /-- Two points with values in a field of characteristic zero with the same image under `c`
   differ by a unique element of `Δ`. -/
-  torsor (k : Type u) [Field k] [CharZero k] (x y : Spec (CommRingCat.of k) ⟶ W.left) :
-    x ≫ c.left = y ≫ c.left → ∃! δ : Δ, x ≫ (a δ).asHom.left = y
+  existsUnique_comp_eq_of_comp_eq (k : Type u) [Field k] [CharZero k]
+    (x y : Spec (CommRingCat.of k) ⟶ W) : x ≫ c = y ≫ c → ∃! δ : Δ, x ≫ (a δ).asIso.hom = y
 
 namespace IsGaloisCovering
 
 variable {c a} [Finite Δ]
 
 /-- The action of `Δ` preserves the fibres of `c` on points with values in any scheme. -/
-theorem comp_left_eq (h : IsGaloisCovering c a) {T : Scheme.{u}} (x : T ⟶ W.left) (δ : Δ) :
-    x ≫ (a δ).asHom.left ≫ c.left = x ≫ c.left := by
-  rw [← Over.comp_left, h.comp_eq]
+theorem comp_hom_comp_eq (h : IsGaloisCovering c a) {T : Scheme.{u}} (x : T ⟶ W) (δ : Δ) :
+    x ≫ (a δ).asIso.hom ≫ c = x ≫ c := by
+  rw [h.comp_eq]
 
 /-- The action of `Δ` is free on points with values in fields of characteristic zero: an element
 fixing such a point is the identity. -/
 theorem eq_one_of_comp_eq (h : IsGaloisCovering c a) {k : Type u} [Field k] [CharZero k]
-    {x : Spec (CommRingCat.of k) ⟶ W.left} {δ : Δ} (hδ : x ≫ (a δ).asHom.left = x) : δ = 1 :=
-  (h.torsor k x x rfl).unique hδ (by simp)
+    {x : Spec (CommRingCat.of k) ⟶ W} {δ : Δ} (hδ : x ≫ (a δ).asIso.hom = x) : δ = 1 :=
+  (h.existsUnique_comp_eq_of_comp_eq k x x rfl).unique hδ (by simp)
 
-/-- An isomorphism over `Spec R` is a Galois covering with a trivial group. -/
+/-- An isomorphism is a Galois covering with a trivial group. -/
 theorem of_isIso [IsIso c] [Subsingleton Δ] : IsGaloisCovering c a where
   comp_eq δ := by simp [Subsingleton.elim δ 1]
-  surjective := inferInstanceAs (Surjective ((Over.forget _).map c))
-  torsor k _ _ x y hxy := by
-    have : IsIso ((Over.forget _).map c) := inferInstance
-    refine ⟨1, ?_, fun δ _ ↦ Subsingleton.elim δ 1⟩
-    simpa using (cancel_mono ((Over.forget _).map c)).1 hxy
+  surjective := inferInstance
+  existsUnique_comp_eq_of_comp_eq k _ _ x y hxy :=
+    ⟨1, by simpa using (cancel_mono c).1 hxy, fun δ _ ↦ Subsingleton.elim δ 1⟩
 
 end IsGaloisCovering
 
-end TauCeti.AlgebraicGeometry
+variable {X : Scheme.{u}} {G : Type v} [Group G] [Finite G] {σ : G →* Aut X}
+
+/-- **The quotient projection of a free action is a Galois covering.** If a finite group acts on
+`X` by automorphisms, with an invariant affine cover by opens on which the action is free (every
+`g ≠ 1` generates the unit ideal by the differences `g • f - f`), then the quotient projection
+`X ⟶ X/G` is a Galois covering with the group `G`. -/
+theorem isGaloisCovering_projection_of_free (hσ : HasInvariantAffineCover σ)
+    (hG : ∀ x : X, ∃ U : InvariantAffineOpens σ, x ∈ U.val ∧
+      letI := Scheme.sectionsMulSemiringAction σ U.property.2
+      ∀ g : G, g ≠ 1 → Ideal.span (Set.range fun f : Γ(X, U.val) ↦ g • f - f) = ⊤) :
+    IsGaloisCovering (projection σ hσ) σ where
+  comp_eq := asIso_hom_projection hσ
+  surjective := inferInstance
+  existsUnique_comp_eq_of_comp_eq k _ _ x y hxy := by
+    obtain ⟨g, hg⟩ := exists_comp_eq_of_comp_projection_eq hσ hxy
+    refine ⟨g, hg, fun g' hg' ↦ ?_⟩
+    -- The points `x ≫ ι g` and `x ≫ ι g'` of `∐_g X` agree in the kernel pair of the projection.
+    have hpb := isPullback_projection_of_free hσ hG
+    have heq : x ≫ Sigma.ι (fun _ : G ↦ X) g' = x ≫ Sigma.ι (fun _ : G ↦ X) g :=
+      hpb.hom_ext (by simp) (by simp [hg, hg'])
+    -- The summands of `∐_g X` are disjoint, and `Spec k` has a point.
+    have hpt := congr($heq (default : Spec (CommRingCat.of k)))
+    simp only [Scheme.Hom.comp_apply, sigmaι_eq_iff] at hpt
+    exact (Sigma.mk.inj hpt).1
+
+end TauCeti.SchemeAction
