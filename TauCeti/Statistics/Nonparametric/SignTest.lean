@@ -64,12 +64,12 @@ theorem measure_card_filter_mem_ge {ι α : Type*} [Fintype ι] [MeasurableSpace
     Probability.binomial_tail_eq_sum, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hjN : j ≤ N := (Finset.mem_Icc.1 hj).2
-  rw [show ((N.choose j : ℝ) * ((1 / 2 : ℝ)) ^ j * (1 - 1 / 2) ^ (N - j)) =
-      N.choose j / 2 ^ N by
-    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc, ← pow_add, Nat.add_sub_cancel' hjN,
-      one_div, inv_pow, div_eq_mul_inv],
-    ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+  -- the binomial weight with `p = 1/2` is `C(N, j) / 2 ^ N`
+  have hw : (N.choose j : ℝ) * (1 / 2 : ℝ) ^ j * (1 - 1 / 2) ^ (N - j) = N.choose j / 2 ^ N := by
+    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc, ← pow_add, Nat.add_sub_cancel' hjN]
+    simp [div_eq_mul_inv]
+  rw [hw, ENNReal.ofReal_div_of_pos (by positivity)]
+  simp [ENNReal.ofReal_pow]
 
 /-- **The sign test**: if independent real observations have laws `P i` with
 `P i (θ₀, ∞) = 1/2`, then the count `#{i | θ₀ < x i}` is at least `k` with probability

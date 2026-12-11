@@ -23,7 +23,8 @@ so `W⁺` has the law of `∑ j, (j + 1) B j` for independent Bernoulli variable
 with success probability `1/2`. Hence `E W⁺ = n(n + 1)/4` and `Var W⁺ = n(n + 1)(2n + 1)/24`.
 
 Van der Vaart's signed rank statistic `∑ i, absRank x i · sign (x i)` is `2 W⁺ - n(n + 1)/2`
-when no observation vanishes; it has null mean `0`.
+when no observation vanishes and the absolute values `|x i|` are distinct, hence almost surely
+under the null hypothesis; it has null mean `0`.
 
 ## Main definitions
 
@@ -86,6 +87,18 @@ signed-rank statistic in terms of the signs listed by absolute rank. -/
 private noncomputable abbrev rankSum (c : Fin n → Bool) : ℝ :=
   ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * if c j then 1 else 0
 
+/-- The point `1/2` of the unit interval, the success probability of a fair coin. -/
+private noncomputable abbrev half : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
+
+/-- The fair coin on `Bool`. -/
+private noncomputable abbrev fairCoin : Measure Bool := bernoulliMeasure true false half
+
+/-- Pushing the fair coin forward by the indicator `if b then 1 else 0` gives the fair Bernoulli
+law on `{0, 1}`. -/
+private theorem map_fairCoin_indicator :
+    fairCoin.map (fun b : Bool ↦ if b then (1 : ℝ) else 0) = bernoulliMeasure (1 : ℝ) 0 half := by
+  simp only [fairCoin, map_bernoulliMeasure, ite_true, Bool.false_eq_true, ite_false]
+
 open scoped Classical in
 /-- Under a symmetric law with null singletons, the Wilcoxon signed-rank statistic lies in `S`
 with probability `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
@@ -130,37 +143,40 @@ private theorem measure_signedRankStatistic_preimage (P : Measure ℝ) [IsProbab
   have hrel (σ : Equiv.Perm (Fin n)) : (∑ b : Fin n → Bool,
       if rankSum (b ∘ σ.symm) ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0) =
       ∑ c : Fin n → Bool, if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0 :=
-    Equiv.sum_comp (σ.arrowCongr (Equiv.refl Bool)) fun c ↦
-      if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0
+    Fintype.sum_equiv (σ.arrowCongr (Equiv.refl Bool)) _ _ fun b ↦ by
+      have h : σ.arrowCongr (Equiv.refl Bool) b = b ∘ σ.symm := by
+        funext i
+        simp only [Equiv.arrowCongr_apply, Equiv.refl_apply, Function.comp_apply]
+      rw [h]
+  -- The `n!` permutations contribute equally, and `n! (2ⁿ n!)⁻¹ = (2ⁿ)⁻¹`.
+  have hc : (n.factorial : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n * n.factorial)⁻¹ = ((2 : ℝ≥0∞) ^ n)⁻¹ := by
+    rw [ENNReal.mul_inv (by simp) (by simp), mul_comm ((2 : ℝ≥0∞) ^ n)⁻¹,
+      ENNReal.mul_inv_cancel_left (by simp [Nat.factorial_ne_zero]) (by simp)]
   simp only [hrel, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
     Finset.sum_ite, nsmul_eq_mul]
   push_cast
-  rw [ENNReal.mul_inv (by simp) (by simp), mul_zero, add_zero, mul_comm, mul_assoc,
-    mul_assoc ((2 : ℝ≥0∞) ^ n)⁻¹,
-    ENNReal.inv_mul_cancel (by simp [Nat.factorial_ne_zero]) (by simp), mul_one]
+  rw [mul_zero, add_zero, mul_left_comm, hc]
 
 /-- The law of `∑ j, (j + 1) B j` for independent fair Bernoulli variables, as the law of
 `rankSum` under the uniform law on sign vectors. -/
 private theorem map_sum_pi_bernoulliMeasure_half :
-    (Measure.pi fun _ : Fin n ↦
-          bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩).map
+    (Measure.pi fun _ : Fin n ↦ bernoulliMeasure (1 : ℝ) 0 half).map
         (fun b ↦ ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * b j) =
-      (Measure.pi fun _ : Fin n ↦
-        bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩).map rankSum := by
-  have h := Measure.pi_map_pi (μ := fun _ : Fin n ↦
-      bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩)
+      (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
+  have h := Measure.pi_map_pi (μ := fun _ : Fin n ↦ fairCoin)
     (f := fun _ (b : Bool) ↦ if b then (1 : ℝ) else 0)
     fun _ ↦ (measurable_of_finite _).aemeasurable
-  simp only [map_bernoulliMeasure, ite_true, Bool.false_eq_true, ite_false] at h
+  simp only [map_fairCoin_indicator] at h
   rw [← h, Measure.map_map (by fun_prop) (measurable_of_finite _)]
+  -- the weighted sum composed with the coordinatewise indicator is `rankSum`, by the definition
+  -- of the abbreviation `rankSum`
   congr 1
 
 open scoped Classical in
 /-- The uniform law on sign vectors gives `rankSum` a value in `S` with probability
 `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
 private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
-    (Measure.pi fun _ : Fin n ↦
-        bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩).map rankSum S =
+    (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum S =
       #(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) * ((2 : ℝ≥0∞) ^ n)⁻¹ := by
   have hpre : rankSum ⁻¹' S =
       (↑(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) : Set (Fin n → Bool)) := by
@@ -201,11 +217,8 @@ theorem map_signedRankStatistic_pi (P : Measure ℝ) [IsProbabilityMeasure P]
 /-- Under the uniform law on sign vectors, `rankSum` has mean `n(n + 1)/4` and variance
 `n(n + 1)(2n + 1)/24`. -/
 private theorem integral_variance_rankSum :
-    ∫ c, rankSum c ∂(Measure.pi fun _ : Fin n ↦
-        bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩) = n * (n + 1) / 4 ∧
-      Var[rankSum; Measure.pi fun _ : Fin n ↦
-        bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩] =
-        n * (n + 1) * (2 * n + 1) / 24 := by
+    ∫ c, rankSum c ∂(Measure.pi fun _ : Fin n ↦ fairCoin) = n * (n + 1) / 4 ∧
+      Var[rankSum; Measure.pi fun _ : Fin n ↦ fairCoin] = n * (n + 1) * (2 * n + 1) / 24 := by
   -- `∑_{j < n} (j + 1) = n(n + 1)/2` and `∑_{j < n} (j + 1)² = n(n + 1)(2n + 1)/6`.
   have hs : ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) = n * (n + 1) / 2 ∧
       ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) ^ 2 = n * (n + 1) * (2 * n + 1) / 6 := by
@@ -217,19 +230,14 @@ private theorem integral_variance_rankSum :
       rw [Finset.sum_range_succ, Finset.sum_range_succ, ih.1, ih.2]
       push_cast
       constructor <;> ring
-  set ν := Measure.pi fun _ : Fin n ↦
-    bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩
+  set ν := Measure.pi fun _ : Fin n ↦ fairCoin
   -- The coordinates `1_{c j}` are independent fair Bernoulli variables under `ν`.
   let B : Fin n → (Fin n → Bool) → ℝ := fun j c ↦ if c j then 1 else 0
-  have hB (j : Fin n) :
-      HasLaw (B j) (bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩) ν := by
-    have := (measurePreserving_eval (fun _ : Fin n ↦
-      bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩) j).hasLaw
-    have h2 := (hasLaw_map (P := bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩)
-      (X := fun b : Bool ↦ if b then (1 : ℝ) else 0)
-      (measurable_of_finite _).aemeasurable).comp this
-    simp only [map_bernoulliMeasure, ite_true, Bool.false_eq_true, ite_false] at h2
-    exact h2
+  have hB (j : Fin n) : HasLaw (B j) (bernoulliMeasure (1 : ℝ) 0 half) ν := by
+    have h2 := (hasLaw_map (P := fairCoin) (X := fun b : Bool ↦ if b then (1 : ℝ) else 0)
+      (measurable_of_finite _).aemeasurable).comp
+        (measurePreserving_eval (fun _ : Fin n ↦ fairCoin) j).hasLaw
+    rwa [map_fairCoin_indicator] at h2
   have hind : iIndepFun B ν := iIndepFun_pi (X := fun _ (b : Bool) ↦ if b then (1 : ℝ) else 0)
     fun _ ↦ (measurable_of_finite _).aemeasurable
   have hsum : rankSum = ∑ j : Fin n, fun c ↦ ((j : ℕ) + 1 : ℝ) * B j c := by
@@ -264,14 +272,12 @@ theorem integral_variance_signedRankStatistic (P : Measure ℝ) [IsProbabilityMe
   have hW := measurable_signedRankStatistic (n := n)
   have hR : Measurable (rankSum (n := n)) := measurable_of_finite _
   have e1 : ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) =
-      ∫ c, rankSum c ∂(Measure.pi fun _ : Fin n ↦
-        bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩) :=
+      ∫ c, rankSum c ∂(Measure.pi fun _ : Fin n ↦ fairCoin) :=
     (integral_map hW.aemeasurable aestronglyMeasurable_id).symm.trans (by
       rw [hlaw, integral_map hR.aemeasurable aestronglyMeasurable_id]
-      rfl)
+      simp only [id_eq])
   have e2 : Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
-      Var[rankSum; Measure.pi fun _ : Fin n ↦
-        bernoulliMeasure true false ⟨1 / 2, by norm_num, by norm_num⟩] := by
+      Var[rankSum; Measure.pi fun _ : Fin n ↦ fairCoin] := by
     rw [← Function.id_comp signedRankStatistic, ← variance_map aemeasurable_id hW.aemeasurable,
       hlaw, variance_map aemeasurable_id hR.aemeasurable, Function.id_comp]
   exact ⟨e1.trans integral_variance_rankSum.1, e2.trans integral_variance_rankSum.2⟩
