@@ -447,6 +447,41 @@ theorem adjoin_clusterGen_eq_top (s : Seed c row u B)
   rw [s.range_clusterGen S, s.clusterAlgebra_def S]
   exact Algebra.adjoin_adjoin_coe_preimage
 
+/-- A ring homomorphism on a cluster algebra lands in a subsemiring if it sends the
+scalars, mutable cluster variables, frozen coordinates and selected frozen inverses there. -/
+theorem clusterAlgebra_ringHom_mem_of_generators {D : Type*} [Semiring D]
+    (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+    (f : s.clusterAlgebra S →+* D) (A : Subsemiring D)
+    (hR : ∀ r, f (algebraMap R (s.clusterAlgebra S) r) ∈ A)
+    (hm : ∀ t (ht : s.Reachable t) k, f ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ ∈ A)
+    (hf : ∀ j, f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ ∈ A)
+    (hi : ∀ j (hj : j ∈ S), f ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ ∈ A)
+    (x : s.clusterAlgebra S) : f x ∈ A := by
+  let P : Subalgebra R (s.clusterAlgebra S) :=
+    { toSubsemiring := A.comap f
+      algebraMap_mem' := hR }
+  let ι := (s.clusterAlgebra S).val
+  have hle : s.clusterAlgebra S ≤ P.map ι :=
+    (s.clusterAlgebra_le_iff S _).2
+      ⟨fun t ht k ↦ Subalgebra.mem_map.mpr ⟨_, hm t ht k, rfl⟩,
+        fun j ↦ Subalgebra.mem_map.mpr ⟨_, hf j, rfl⟩,
+        fun j hj ↦ Subalgebra.mem_map.mpr ⟨_, hi j hj, rfl⟩⟩
+  obtain ⟨y, hy, hxy⟩ := Subalgebra.mem_map.mp (hle x.property)
+  exact (Subtype.ext hxy : y = x) ▸ hy
+
+/-- An algebra homomorphism into a cluster algebra is surjective if its range contains the
+mutable cluster variables, frozen coordinates and selected frozen inverses. -/
+theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] [Algebra R A]
+    (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+    (f : A →ₐ[R] s.clusterAlgebra S)
+    (hm : ∀ t (ht : s.Reachable t) k,
+      ∃ a, f a = ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩)
+    (hf : ∀ j, ∃ a, f a = ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩)
+    (hi : ∀ j (hj : j ∈ S), ∃ a, f a = ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩) :
+    Function.Surjective f := fun x ↦
+  s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _) f.range.toSubsemiring
+    (fun r ↦ f.range.algebraMap_mem r) hm hf hi x
+
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
