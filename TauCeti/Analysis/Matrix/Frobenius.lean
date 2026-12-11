@@ -98,6 +98,8 @@ and the inner product together.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products, and
   `Matrix.UnitaryGroup.frobenius_norm_conj` — it preserves the norm.
+* `Matrix.UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie` — the displacement under conjugation
+  is the Frobenius norm of the commutator.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
 * `Matrix.frobenius_norm_sq_eq_sum_submatrix_prod` — the squared Frobenius norm is the sum
   of the squared norms of the rectangular blocks of a product-indexed matrix.
@@ -493,6 +495,20 @@ theorem UnitaryGroup.frobenius_norm_conj [DecidableEq n]
     ‖(U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ‖ = ‖X‖ := by
   rw [← star_eq_conjTranspose, ← Unitary.coe_star, UnitaryGroup.frobenius_norm_mul_right,
     UnitaryGroup.frobenius_norm_mul_left]
+
+/-- The Frobenius norm of the difference between `X` and its conjugate by a unitary `U` equals
+the Frobenius norm of the commutator of `X` and `U`. -/
+theorem UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie [DecidableEq n]
+    (U : unitaryGroup n 𝕜) (X : Matrix n n 𝕜) :
+    ‖(U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ - X‖ = ‖⁅X, (U : Matrix n n 𝕜)⁆‖ := by
+  have hU : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 :=
+    mem_unitaryGroup_iff.mp U.property
+  have heq : (U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ - X =
+      ⁅(U : Matrix n n 𝕜), X⁆ * (U : Matrix n n 𝕜)ᴴ := by
+    rw [Ring.lie_def, sub_mul, Matrix.mul_assoc X, hU, mul_one]
+  rw [heq, ← star_eq_conjTranspose, ← UnitaryGroup.inv_val,
+    UnitaryGroup.frobenius_norm_mul_right]
+  simp only [Ring.lie_def, norm_sub_rev]
 
 /-- The Frobenius inner product with a skew-Hermitian first argument is `-tr(XY)`. -/
 theorem frobenius_inner_eq_neg_trace_mul_of_conjTranspose_eq_neg {X : Matrix n n 𝕜}
