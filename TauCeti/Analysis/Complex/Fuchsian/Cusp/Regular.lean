@@ -65,19 +65,6 @@ namespace Subgroup
 
 variable {Γ : Subgroup PSL(2, ℝ)}
 
-/-- For `Γ'` lifting `Γ`, every element of `Γ` lifts to `Γ'`. -/
-theorem exists_mem_coe_eq_of_mem {Γ' : _root_.Subgroup SL(2, ℝ)}
-    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) {γ : PSL(2, ℝ)}
-    (hγ : γ ∈ Γ) : ∃ g ∈ Γ', (g : PSL(2, ℝ)) = γ := by
-  obtain ⟨g, hg, hgγ⟩ := _root_.Subgroup.mem_map.mp ((SetLike.ext_iff.mp hΓ _).mpr hγ)
-  exact ⟨g, hg, hgγ⟩
-
-/-- For `Γ'` lifting `Γ`, the generator of a cusp datum lifts to `Γ'`. -/
-theorem CuspDatum.exists_mem_coe_eq_generator {Γ' : _root_.Subgroup SL(2, ℝ)}
-    (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ) (D : Γ.CuspDatum) :
-    ∃ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator :=
-  exists_mem_coe_eq_of_mem hΓ D.generator.property
-
 namespace CuspDatum
 
 variable {D : Γ.CuspDatum} {s g : SL(2, ℝ)}

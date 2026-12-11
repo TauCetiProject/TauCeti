@@ -17,7 +17,6 @@ import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Invert
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
-import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Data.Int.NegEDiv
