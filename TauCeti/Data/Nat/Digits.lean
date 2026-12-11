@@ -35,7 +35,18 @@ of length exactly `n`. Such redundant words of a fixed length let an automaton a
 suffix of length `n` to two prefixes and reach every offset in the doubled interval `[0, 2 b ^ n]`,
 as in Krebs's proof of Cobham's theorem.
 
+The word with digits `d 0, …, d (n - 1)` has the value `∑_{k < n} d k * b ^ k`, and when every
+digit is less than `b` its digit `i` is read back as `(∑_{k < n} d k * b ^ k) / b ^ i % b`. This is
+how a table of `n` fields is packed in one natural number and read again.
+
 ## Main results
+
+* `Nat.ofDigits_div_pow_mod`: digit `i` of `Nat.ofDigits b L`, for digits less than `b`, is
+  `L.getD i 0`.
+* `Nat.ofDigits_map_range`: `Nat.ofDigits b ((List.range n).map d) = ∑_{k < n} d k * b ^ k`.
+* `Nat.sum_range_mul_pow_lt`, `Nat.sum_range_mul_pow_div_pow_mod`: for digits `d k < b`, the sum
+  `∑_{k < n} d k * b ^ k` is less than `b ^ n`, and its digit `i` is `d i` if `i < n` and `0`
+  otherwise.
 
 * `Nat.exists_length_eq_ofDigits_eq_of_le_two_mul_pow`: for `n ≥ 1`, every `z ≤ 2 b ^ n` is the
   value of a word of length `n` with digits at most `2b`.
@@ -271,6 +282,49 @@ theorem sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul {b f m t : ℕ}
   simp_rw [hd, mul_comm m d, mul_left_comm _ d t, mul_mod_mul_left, ← mul_sum,
     mul_left_comm _ d, mul_assoc d m] at h
   exact Nat.eq_of_mul_eq_mul_left hd0 h
+
+/-- **Digit `i` of a word.** If every digit of `L` is less than `b`, then the base-`b` digit `i`
+of `Nat.ofDigits b L` is entry `i` of `L`, and `0` beyond the end of `L`. -/
+theorem ofDigits_div_pow_mod {b : ℕ} {L : List ℕ} (hL : ∀ x ∈ L, x < b) (i : ℕ) :
+    ofDigits b L / b ^ i % b = L.getD i 0 := by
+  induction L generalizing i with
+  | nil => simp
+  | cons a t ih =>
+    have ha : a < b := hL a List.mem_cons_self
+    cases i with
+    | zero => simp [ofDigits_cons, Nat.mod_eq_of_lt ha]
+    | succ i =>
+      rw [ofDigits_cons, pow_succ', ← Nat.div_div_eq_div_mul,
+        Nat.add_mul_div_left _ _ (by omega : 0 < b), Nat.div_eq_of_lt ha, zero_add,
+        ih (fun x hx ↦ hL x (List.mem_cons_of_mem a hx)), List.getD_cons_succ]
+
+/-- The word whose digits are the values `d 0, …, d (n - 1)` of a function has the value
+`∑_{k < n} d k * b ^ k`. -/
+theorem ofDigits_map_range (b : ℕ) (d : ℕ → ℕ) (n : ℕ) :
+    ofDigits b ((List.range n).map d) = ∑ k ∈ Finset.range n, d k * b ^ k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, ofDigits_append, ih, Finset.sum_range_succ]
+    simp [mul_comm]
+
+/-- A sum `∑_{k < n} d k * b ^ k` with digits `d k < b` is less than `b ^ n`. -/
+theorem sum_range_mul_pow_lt {b n : ℕ} {d : ℕ → ℕ} (hd : ∀ k < n, d k < b) :
+    ∑ k ∈ Finset.range n, d k * b ^ k < b ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 := ih fun k hk ↦ hd k (by omega)
+    have h2 : (d n + 1) * b ^ n ≤ b * b ^ n := Nat.mul_le_mul_right _ (hd n (by omega))
+    rw [Finset.sum_range_succ, pow_succ']
+    linarith
+
+/-- **Digit `i` of a sum `∑_{k < n} d k * b ^ k`** with digits `d k < b`: it is `d i` if `i < n`,
+and `0` otherwise. -/
+theorem sum_range_mul_pow_div_pow_mod {b n : ℕ} {d : ℕ → ℕ} (hd : ∀ k < n, d k < b) (i : ℕ) :
+    (∑ k ∈ Finset.range n, d k * b ^ k) / b ^ i % b = if i < n then d i else 0 := by
+  rw [← ofDigits_map_range, ofDigits_div_pow_mod (by simpa using hd)]
+  split_ifs with hi <;> simp [List.getD_eq_getElem?_getD, hi]
 
 -- The endpoint has a redundant most-significant-first representation [4, 0].
 example : ofDigits 2 (([4, 0] : List ℕ).reverse) = 2 * 2 ^ 2 := by decide
