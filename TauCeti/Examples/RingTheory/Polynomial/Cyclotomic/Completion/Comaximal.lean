@@ -184,10 +184,21 @@ example (S : Set ℕ) (n : S) :
 example : Function.Surjective (universalValues ℚ (Set.Subset.refl ({1, 2} : Set ℕ))) :=
   universalValues_surjective pairwise_isCoprime_cyclotomic_one_two_rat
 
-/-- The universal values do not determine the elements of `ℚ[q]^{1, 2}`: `(q - 1) e₁`, for the
-idempotent `e₁` at order one, is nonzero with universal values `0`. -/
+/-- The universal values do not determine the elements of `ℚ[q]^{1, 2}`. -/
 example : ¬Function.Injective (universalValues ℚ (Set.Subset.refl ({1, 2} : Set ℕ))) :=
   universalValues_not_injective pairwise_isCoprime_cyclotomic_one_two_rat (n := 1) (by simp)
     one_pos
+
+/-- The witness: for the idempotent `e₁` of `ℚ[q]^{1, 2}` restricting to `1` at order one and to
+`0` at order two, `(q - 1) e₁` is nonzero, and its universal values are `0`. -/
+example :
+    fromPoly ℚ {1, 2} (X - 1) * (piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat).symm
+        (Pi.single ⟨1, by simp⟩ 1) ≠ 0 ∧
+      universalValues ℚ (Set.Subset.refl _) (fromPoly ℚ {1, 2} (X - 1) *
+        (piSingletonEquiv pairwise_isCoprime_cyclotomic_one_two_rat).symm
+          (Pi.single ⟨1, by simp⟩ 1)) = 0 := by
+  rw [← cyclotomic_one]
+  exact ⟨cyclotomic_mul_piSingletonEquiv_symm_single_ne_zero _ _ one_pos,
+    universalValues_cyclotomic_mul_piSingletonEquiv_symm_single _ _⟩
 
 end TauCeti.Examples

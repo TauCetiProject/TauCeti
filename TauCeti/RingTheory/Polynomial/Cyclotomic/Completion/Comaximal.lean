@@ -412,36 +412,50 @@ theorem universalValues_surjective
   rw [universalValues_apply, ← hy n, ← restrict_piSingletonEquiv_symm hS y n, proj_restrict]
   rfl
 
+/-- The universal values of the product of `Φ_n` with the element restricting to `1` on `{n}` and
+to `0` on the other orders of `S` are all `0`. -/
+theorem universalValues_cyclotomic_mul_piSingletonEquiv_symm_single
+    (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R)) {n : ℕ} (hn : n ∈ S) :
+    universalValues R (Set.Subset.refl S) (fromPoly R S (cyclotomic n R) *
+      (piSingletonEquiv hS).symm (Pi.single ⟨n, hn⟩ 1)) = 0 := by
+  classical
+  funext m
+  rw [Pi.zero_apply, universalValues_apply, map_mul]
+  rcases eq_or_ne m ⟨n, hn⟩ with rfl | hmn
+  · -- Modulo `Φ_n`, the factor `Φ_n` vanishes.
+    rw [proj_fromPoly]
+    exact mul_eq_zero_of_left AdjoinRoot.mk_self _
+  · -- Modulo `Φ_m` for `m ≠ n`, the other factor vanishes, as its restriction to `{m}` does.
+    have h := proj_restrict (Set.singleton_subset_iff.2 m.property)
+      (⟨cyclotomic m R, cyclotomic_mem_cycloIndex rfl⟩ : cycloIndex R {(m : ℕ)})
+      ((piSingletonEquiv hS).symm (Pi.single ⟨n, hn⟩ 1))
+    rw [restrict_piSingletonEquiv_symm, Pi.single_eq_of_ne hmn, map_zero] at h
+    exact mul_eq_zero_of_right _ h.symm
+
+/-- Over a nontrivial ring, for a positive order `n ∈ S`, the product of `Φ_n` with the element
+restricting to `1` on `{n}` and to `0` on the other orders is nonzero: its restriction to `{n}` is
+the image of `Φ_n`. -/
+theorem cyclotomic_mul_piSingletonEquiv_symm_single_ne_zero [Nontrivial R]
+    (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R)) {n : ℕ} (hn : n ∈ S)
+    (hn0 : 0 < n) :
+    fromPoly R S (cyclotomic n R) * (piSingletonEquiv hS).symm (Pi.single ⟨n, hn⟩ 1) ≠ 0 := by
+  classical
+  intro hx
+  have h := congrArg (restrict R (Set.singleton_subset_iff.2 hn)) hx
+  rw [map_mul, restrict_fromPoly, restrict_piSingletonEquiv_symm hS _ ⟨n, hn⟩, Pi.single_eq_same,
+    mul_one, map_zero] at h
+  exact cyclotomic_ne_zero n R
+    (fromPoly_injective (Set.mem_singleton n) hn0 (h.trans (map_zero _).symm))
+
 /-- Over a nontrivial ring, if the cyclotomic polynomials of distinct orders of `S` are coprime
 and `S` contains a positive order `n`, the universal values do not determine the elements of
 `R[q]^S`: the product of `Φ_n` with the element restricting to `1` on `{n}` and to `0` on the
 other orders is nonzero, with all universal values `0`. -/
 theorem universalValues_not_injective [Nontrivial R]
     (hS : S.Pairwise fun m n ↦ IsCoprime (cyclotomic m R) (cyclotomic n R)) {n : ℕ} (hn : n ∈ S)
-    (hn0 : 0 < n) : ¬Function.Injective (universalValues R (Set.Subset.refl S)) := by
-  classical
-  -- `e` restricts to `1` on `{n}` and to `0` on the other orders.
-  obtain ⟨e, he⟩ : ∃ e : CycloCompletion R S, ∀ m : S,
-      restrict R (Set.singleton_subset_iff.2 m.property) e =
-        Pi.single (M := fun m : S ↦ CycloCompletion R {(m : ℕ)}) ⟨n, hn⟩ 1 m :=
-    ⟨_, restrict_piSingletonEquiv_symm hS _⟩
-  intro hinj
-  have hx : fromPoly R S (cyclotomic n R) * e = 0 := hinj <| funext fun m ↦ by
-    rw [map_zero, Pi.zero_apply, universalValues_apply, map_mul]
-    rcases eq_or_ne m ⟨n, hn⟩ with rfl | hmn
-    · -- Modulo `Φ_n`, the factor `Φ_n` vanishes.
-      rw [proj_fromPoly]
-      exact mul_eq_zero_of_left AdjoinRoot.mk_self _
-    · -- Modulo `Φ_m` for `m ≠ n`, the factor `e` vanishes, as its restriction to `{m}` does.
-      have h := proj_restrict (Set.singleton_subset_iff.2 m.property)
-        (⟨cyclotomic m R, cyclotomic_mem_cycloIndex rfl⟩ : cycloIndex R {(m : ℕ)}) e
-      rw [he, Pi.single_eq_of_ne hmn, map_zero] at h
-      exact mul_eq_zero_of_right _ h.symm
-  -- The restriction to `{n}` is the image of `Φ_n`, which is nonzero.
-  have h := congrArg (restrict R (Set.singleton_subset_iff.2 hn)) hx
-  rw [map_mul, restrict_fromPoly, he ⟨n, hn⟩, Pi.single_eq_same, mul_one, map_zero] at h
-  exact cyclotomic_ne_zero n R
-    (fromPoly_injective (Set.mem_singleton n) hn0 (h.trans (map_zero _).symm))
+    (hn0 : 0 < n) : ¬Function.Injective (universalValues R (Set.Subset.refl S)) := fun hinj ↦
+  cyclotomic_mul_piSingletonEquiv_symm_single_ne_zero hS hn hn0 <| hinj <| by
+    rw [universalValues_cyclotomic_mul_piSingletonEquiv_symm_single, map_zero]
 
 /-- If every order of `S` is a unit of `R` and `S` has two orders, then `R[q]^S` is not a domain:
 the cyclotomic polynomials of distinct orders of `S` are coprime, and over a nontrivial ring the
