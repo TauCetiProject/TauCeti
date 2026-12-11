@@ -472,12 +472,6 @@ lemma matrixBilinearForm_self (A : Matrix n n ℝ) (ξ : EuclideanSpace ℝ n) :
     matrixBilinearForm A ξ ξ = A.toQuadraticForm' ξ := by
   rw [matrixBilinearForm_apply, Matrix.toQuadraticForm'_apply]
 
-/-- The matrix bilinear form is the inner-product pairing with the associated operator. -/
-lemma matrixBilinearForm_eq_inner_toEuclideanCLM (A : Matrix n n ℝ)
-    (η ξ : EuclideanSpace ℝ n) :
-    matrixBilinearForm A η ξ = inner ℝ η (Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ) := by
-  rw [matrixBilinearForm_apply, Matrix.inner_toEuclideanCLM]
-
 /-- The difference of two matrix bilinear forms with the same first argument `g` splits as
 `gᵀ M (g + h) - gᵀ N h = gᵀ M g + gᵀ (M - N) h`. With `M` and `N` a coefficient frozen at two
 functions, this is the identity behind comparison and monotonicity estimates for quasilinear

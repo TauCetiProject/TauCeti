@@ -13,7 +13,8 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 
 A weak directional derivative transfers from the gradient of a differentiated scalar test
 function to a vector field. The identity follows by testing the weak derivative against the
-bundled test gradient and commuting its classical derivatives.
+bundled test gradient and commuting its classical derivatives. As a consequence, weak
+directional derivatives preserve weak solenoidality.
 -/
 
 public noncomputable section

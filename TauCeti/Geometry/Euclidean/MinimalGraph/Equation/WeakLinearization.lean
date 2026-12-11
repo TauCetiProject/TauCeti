@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Gradient
 public import TauCeti.Analysis.Sobolev.W1p.ContDiff
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Linearization
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Weak linearization of the minimal graph equation at finite regularity
@@ -21,6 +23,8 @@ linearized divergence equation. On every relatively compact open subdomain, the 
 has a native H¹ realization with the same value and gradient almost everywhere and with
 zero principal energy pairing against every H¹₀ test. This weak equation
 supplies the solution input for divergence-form interior estimates on the height derivatives.
+The weak equation holds on finite-dimensional real inner-product spaces; the H¹ realization
+and its matrix energy pairing are stated in `EuclideanSpace ℝ ι`.
 
 Adapted from Otis Chodosh's finite-regularity formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/f2d78185da1ed3b232e2cbdfeec25e7f18fbf23d).
@@ -98,7 +102,7 @@ theorem exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
       ∀ φ : W1p0 μ Ω 2, PDE.energyFormH1
         (fun x ↦ fluxJacobianMatrix (∇ u x)) 0 0 w (φ : W1p μ Ω 2) = 0 := by
   have hd : ContDiffOn ℝ 1 (fun x ↦ fderiv ℝ u x e) Ω :=
-    (hu.fderiv_of_isOpen Ω.isOpen (by norm_num)).clm_apply contDiffOn_const
+    hu.fderiv_apply_of_isOpen Ω.isOpen (by norm_num) e
   obtain ⟨w, hw, hgrad⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn hd hv hg
   refine ⟨w, hw, hgrad, PDE.forall_energyFormH1_eq_zero_of_forall_testFunction ?_ ?_⟩
   · have hcont : ContinuousOn (fun x ↦ fluxJacobianMatrix (∇ u x)) Ω := by
@@ -117,7 +121,7 @@ theorem exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
           ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂μ := by
         refine integral_congr_ae ?_
         filter_upwards [hgrad] with x hx
-        rw [hx, PDE.matrixBilinearForm_eq_inner_toEuclideanCLM,
+        rw [hx, PDE.matrixBilinearForm_apply, ← Matrix.inner_toEuclideanCLM,
           toEuclideanCLM_fluxJacobianMatrix, real_inner_comm]
       _ = 0 := integral_inner_fluxJacobian_gradient_fderiv_eq_zero hu hPDE e φ
 
@@ -134,13 +138,17 @@ theorem exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_isCom
       ∀ φ : W1p0 μ V 2, PDE.energyFormH1
         (fun x ↦ fluxJacobianMatrix (∇ u x)) 0 0 w (φ : W1p μ V 2) = 0 := by
   have hd : ContDiffOn ℝ 1 (fun x ↦ fderiv ℝ u x e) Ω :=
-    (hu.fderiv_of_isOpen Ω.isOpen (by norm_num)).clm_apply contDiffOn_const
-  obtain ⟨w, hw, hgrad⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
-    (mu := μ) (p := 2) (Omega := V) Ω.isOpen hd hVc subset_closure hVΩ
+    hu.fderiv_apply_of_isOpen Ω.isOpen (by norm_num) e
+  have hgrad : ContinuousOn (∇ (fun x ↦ fderiv ℝ u x e)) Ω :=
+    (InnerProductSpace.toDual ℝ _).symm.continuous.comp_continuousOn
+      (hd.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl)
   exact exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
     (hu.mono (subset_closure.trans hVΩ))
     (fun x hx ↦ hPDE x (hVΩ (subset_closure hx))) e
-    ((Lp.memLp (W1p.value w)).ae_eq hw) ((Lp.memLp (W1p.gradient w)).ae_eq hgrad)
+    ((hd.continuousOn.mono hVΩ).memLp_restrict_of_subset_isCompact hVc V.isOpen.measurableSet
+      subset_closure 2)
+    ((hgrad.mono hVΩ).memLp_restrict_of_subset_isCompact hVc V.isOpen.measurableSet
+      subset_closure 2)
 
 end Realization
 
