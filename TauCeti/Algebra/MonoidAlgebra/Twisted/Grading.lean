@@ -277,6 +277,7 @@ theorem gradeByAddHom_eq {ι : Type*} [AddMonoid ι]
 
 /-- Homogeneous projection for an additive weight retains exactly the coordinates of the
 specified degree. -/
+@[simp]
 theorem repr_decompose_gradeByAddHom {ι : Type*} [DecidableEq ι] [AddMonoid ι]
     (α : Multiplicative L → Multiplicative L → kˣ) [IsFactorSet α]
     (w : L →+ ι) (x : twistedMonoidAlgebra k (Multiplicative L) α) (i : ι) (a : L) :

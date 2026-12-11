@@ -142,6 +142,31 @@ theorem frozenCoordinate_mem_range_of_exists_mem_grade {s : Seed c row u B}
   obtain ⟨a, _, ha⟩ := hcoord j.val
   exact ⟨a, ha⟩
 
+private theorem realizeClusterAlgebra_clusterGen_mem_grade {s : Seed c row u B}
+    (S : Set {i : I // i ∉ Set.range row}) {𝒜 : H → Submodule R A} [GradedAlgebra 𝒜]
+    (ι : A →ₐ[R] B) (hι : Function.Injective ι) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g)
+    (hvar : s.clusterVariables ⊆ ι.range)
+    (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
+      ι x = (s.chart.monomial (Finsupp.single i 1) : B))
+    (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
+    (i : s.ClusterGenIndex S) :
+    s.realizeClusterAlgebra S ι hι hvar (frozenCoordinate_mem_range_of_exists_mem_grade hcoord)
+      hinv (s.clusterGen S i) ∈ 𝒜 (s.clusterGenDegree S g i) := by
+  suffices ∃ a ∈ 𝒜 (s.clusterGenDegree S g i), ι a = (s.clusterGen S i : B) by
+    obtain ⟨a, ha, hae⟩ := this
+    have heq := s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar
+      (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv hae
+    exact heq ▸ ha
+  cases i with
+  | mutable hw k =>
+    simpa only [coe_clusterGen_mutable, clusterGenDegree_mutable] using
+      hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
+  | frozen j => simpa only [coe_clusterGen_frozen, clusterGenDegree_frozen] using hcoord j.val
+  | frozenInv j =>
+    simpa only [coe_clusterGen_frozenInv, clusterGenDegree_frozenInv, map_neg] using
+      (s.chart.monomial (Finsupp.single j.val.val 1)).exists_mem_graded_inv_of_mem_range
+        (𝒜 := 𝒜) ι hι (hcoord j.val.val) (hinv j.val j.property)
+
 /-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
 to a homogeneous element of `𝒜`, `s.realizeClusterAlgebra` upgrades to a `GradedAlgHom`. -/
 noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
@@ -153,28 +178,13 @@ noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
       ι x = (s.chart.monomial (Finsupp.single i 1) : B))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
     letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
-    (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 := by
+    (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 :=
   letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
-  let φ := s.realizeClusterAlgebra S ι hι hvar
-    (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv
-  refine GradedAlgHom.ofAdjoinRangeEqTop φ
-    (s.adjoin_clusterGen_eq_top S) (s.clusterGen_mem_grade hg hU S) ?_
-  intro i
-  suffices ∃ a ∈ 𝒜 (s.clusterGenDegree S g i), ι a = (s.clusterGen S i : B) by
-    obtain ⟨a, ha, hae⟩ := this
-    have heq : φ (s.clusterGen S i) = a :=
-      s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar
-        (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv hae
-    exact heq ▸ ha
-  cases i with
-  | mutable hw k =>
-    simpa only [coe_clusterGen_mutable, clusterGenDegree_mutable] using
-      hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
-  | frozen j => simpa only [coe_clusterGen_frozen, clusterGenDegree_frozen] using hcoord j.val
-  | frozenInv j =>
-    simpa only [coe_clusterGen_frozenInv, clusterGenDegree_frozenInv, map_neg] using
-      (s.chart.monomial (Finsupp.single j.val.val 1)).exists_mem_graded_inv_of_mem_range
-        (𝒜 := 𝒜) ι hι (hcoord j.val.val) (hinv j.val j.property)
+  GradedAlgHom.ofAdjoinRangeEqTop
+    (s.realizeClusterAlgebra S ι hι hvar
+      (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv)
+    (s.adjoin_clusterGen_eq_top S) (s.clusterGen_mem_grade hg hU S)
+    (realizeClusterAlgebra_clusterGen_mem_grade S ι hι hg hvar hcoord hinv)
 
 /-- The underlying algebra homomorphism of `realizeClusterAlgebraGradedOfSubset` is
 `realizeClusterAlgebra`. -/
@@ -191,10 +201,10 @@ theorem toAlgHom_realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
     (s.realizeClusterAlgebraGradedOfSubset S ι hι hg hU hvar hcoord hinv).toAlgHom =
       s.realizeClusterAlgebra S ι hι hvar
         (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv := by
-  apply AlgHom.ext
-  intro x
-  simp only [realizeClusterAlgebraGradedOfSubset, GradedAlgHom.coe_toAlgHom,
-    GradedAlgHom.coe_ofAdjoinRangeEqTop]
+  let := clusterAlgebraGradedAlgebraOfSubset hg hU S
+  apply DFunLike.coe_injective
+  rw [GradedAlgHom.coe_toAlgHom]
+  exact GradedAlgHom.coe_ofAdjoinRangeEqTop ..
 
 /-- The graded realization acts by the underlying realization homomorphism. -/
 @[simp]

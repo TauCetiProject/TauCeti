@@ -126,20 +126,14 @@ theorem column_eq_degree_smul_dividedColumnVector [Finite I] (d : ExchangeData �
 theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
     {i j : K} (h : LinearIndependent ℤ ![d.exchange.matrix.col i, d.exchange.matrix.col j]) :
     LinearIndependent ℤ ![d.dividedColumnVector i, d.dividedColumnVector j] := by
-  have hdiv : LinearIndependent ℤ ![((d.polynomial i).degree : ℤ) • d.dividedColumn i,
-      ((d.polynomial j).degree : ℤ) • d.dividedColumn j] := by
-    have hcol (k : K) :
-        ((d.polynomial k).degree : ℤ) • d.dividedColumn k = d.exchange.matrix.col k := by
-      simpa only [Finsupp.coe_smul, dividedColumnVector_def, Finsupp.coe_equivFunOnFinite_symm]
-        using (congrArg (fun v : I →₀ ℤ ↦ (v : I → ℤ))
-          (d.column_eq_degree_smul_dividedColumnVector k)).symm
-    simpa only [hcol] using h
-  have hli := (LinearIndependent.pair_add_smul_add_smul_iff
-    (x := d.dividedColumn i) (y := d.dividedColumn j)
-    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hdiv)
-  apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
-  simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, dividedColumnVector,
-    Finsupp.coe_equivFunOnFinite_symm] using hli.1
+  have hcol : LinearIndependent ℤ ![Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col i),
+      Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col j)] := by
+    apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
+    simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, Finsupp.coe_equivFunOnFinite_symm] using h
+  simp only [d.column_eq_degree_smul_dividedColumnVector] at hcol
+  exact ((LinearIndependent.pair_add_smul_add_smul_iff
+    (x := d.dividedColumnVector i) (y := d.dividedColumnVector j)
+    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hcol)).1
 
 /-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
 @[simp]

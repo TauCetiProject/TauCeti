@@ -17,9 +17,9 @@ A cluster grading `g` on a seed `s` transports along every finite admitted mutat
 `ExchangeMatrix.degreeMutationWord`. For an element of the upper cluster algebra with all frozen
 coordinates inverted, its homogeneous components coincide in all charts along any admitted word.
 
-Consequently, every chart algebra, upper cluster algebra, and (under the Laurent property, in
-particular over any division ring) cluster algebra inherits an internal graded-algebra structure
-from `g`. When the Laurent property holds, every reachable monomial with nonnegative mutable
+The upper cluster algebra inherits an internal graded-algebra structure from `g`, as does the
+cluster algebra under the Laurent property (in particular over a division ring).
+When the Laurent property holds, every reachable monomial with nonnegative mutable
 exponents is homogeneous of its transported degree in the initial chart and quantum torus.
 
 ## References
