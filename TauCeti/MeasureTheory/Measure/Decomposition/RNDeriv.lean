@@ -129,10 +129,11 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
 
-/-- The Radon–Nikodym derivative is monotone in the measure: if `μ₁ ≤ μ₂` for σ-finite `μ₁`,
-`μ₂` and `ν`, then `dμ₁/dν ≤ dμ₂/dν` holds `ν`-almost everywhere. -/
-theorem rnDeriv_le_rnDeriv_of_le {μ₁ μ₂ ν : Measure α} [SigmaFinite μ₁] [SigmaFinite μ₂]
-    [SigmaFinite ν] (h : μ₁ ≤ μ₂) : μ₁.rnDeriv ν ≤ᵐ[ν] μ₂.rnDeriv ν := by
+/-- The Radon–Nikodym derivative is monotone in the measure: if `μ₁ ≤ μ₂` for σ-finite `μ₂`
+and `ν`, then `dμ₁/dν ≤ dμ₂/dν` holds `ν`-almost everywhere. -/
+theorem rnDeriv_le_rnDeriv_of_le {μ₁ μ₂ ν : Measure α} [SigmaFinite μ₂] [SigmaFinite ν]
+    (h : μ₁ ≤ μ₂) : μ₁.rnDeriv ν ≤ᵐ[ν] μ₂.rnDeriv ν := by
+  have := sigmaFinite_of_le μ₂ h
   -- Compare the densities with respect to `ξ = μ₂ + ν`, which dominates `μ₁`, `μ₂` and `ν`.
   have h₁ : μ₁ ≪ μ₂ + ν := (absolutelyContinuous_of_le h).add_right ν
   have h₂ : μ₂ ≪ μ₂ + ν := AbsolutelyContinuous.rfl.add_right ν

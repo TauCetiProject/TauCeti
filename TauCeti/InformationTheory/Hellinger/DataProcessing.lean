@@ -59,9 +59,9 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {α : ℝ}
 
 /-- For `0 ≤ α`, the Hellinger integral is monotone in the first measure: `P₁ ≤ P₂` gives
 `H_α(P₁, Q) ≤ H_α(P₂, Q)`. -/
-theorem hellingerIntegral_mono_left {P₁ P₂ Q : Measure X} [SigmaFinite P₁] [SigmaFinite P₂]
-    [SigmaFinite Q] (hα : 0 ≤ α) (h : P₁ ≤ P₂) :
-    hellingerIntegral α P₁ Q ≤ hellingerIntegral α P₂ Q := by
+theorem hellingerIntegral_mono_left {P₁ P₂ Q : Measure X} [SigmaFinite P₂] [SigmaFinite Q]
+    (hα : 0 ≤ α) (h : P₁ ≤ P₂) : hellingerIntegral α P₁ Q ≤ hellingerIntegral α P₂ Q := by
+  have := Measure.sigmaFinite_of_le P₂ h
   have hP₂ := Measure.absolutelyContinuous_self_add P₂ Q
   have hQ := Measure.absolutelyContinuous_add_self P₂ Q
   rw [hellingerIntegral_eq_lintegral ((Measure.absolutelyContinuous_of_le h).trans hP₂) hQ,
