@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.PartitionOfUnity.TangentCoordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
@@ -852,7 +853,9 @@ private theorem exists_isModel_nhds [T2Space M] [SecondCountableTopology M] [T2S
 /-! ### Gluing first-order models -/
 
 /-- **A smooth family of first-order models.** Local smooth families of first-order models glue,
-by a smooth partition of unity, since first-order models form a convex set at each point. -/
+by a smooth partition of unity
+(`TauCeti.exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local`), since first-order
+models form a convex set at each point. -/
 private theorem exists_isModel [T2Space M] [SecondCountableTopology M] [Nonempty Λ] [T2Space Λ]
     [SecondCountableTopology Λ] [SigmaCompactSpace Λ] (hD : IsContactDistribution J ∞ D)
     (ι : SmoothEmbedding I J ∞ Λ M) (hι : IsLegendrianImmersion I D ι)
@@ -869,37 +872,16 @@ private theorem exists_isModel [T2Space M] [SecondCountableTopology M] [Nonempty
             (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) ι A q) q) ∧
         ∀ q, ∃ c, IsModel ι lam hlam q (A q) c := by
   have : Nonempty M := ⟨ι (Classical.arbitrary Λ)⟩
-  choose U hUo hqU A hA using fun q₀ ↦ exists_isModel_nhds hD ι hι hlam hlamc q₀
-  obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ U hUo
-    fun q _ ↦ mem_iUnion.2 ⟨q, hqU q⟩
-  refine ⟨fun q ↦ ∑ k ∈ f.finsupport q, f k q • A k q, fun q₀ ↦ ?_, fun q ↦ ?_⟩
-  · -- In tangent coordinates the glued family is the locally finite sum of the local families.
-    have hsum (q : Λ) : inTangentCoordinates (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J
-        (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) ι
-          (fun q ↦ ∑ k ∈ f.finsupport q, f k q • A k q) q₀ q =
-        ∑ᶠ k, f k q • inTangentCoordinates (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J
-          (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) ι (A k) q₀ q := by
-      rw [← f.sum_finsupport_smul_eq_finsum]
-      refine ContinuousLinearMap.ext fun v ↦ ?_
-      simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates,
-        ContinuousLinearMap.comp_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-        Pi.smul_apply, map_sum, map_smul]
-    rw [show (inTangentCoordinates (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J
-        (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) ι
-          (fun q ↦ ∑ k ∈ f.finsupport q, f k q • A k q) q₀) = _ from funext hsum]
-    exact f.contMDiffAt_finsum (n := ⊤) fun k hk ↦ (hA k q₀ (hf k hk)).1
-  · -- At each point the glued model is a convex combination of first-order models.
-    have hval (k : f.finsupport q) : ∃ c, IsModel ι lam hlam q (A k q) c := by
-      refine (hA k q (hf k (subset_tsupport _ ?_))).2
-      exact (f.mem_finsupport q).1 k.property
-    choose c hc using hval
-    refine ⟨∑ k : f.finsupport q, f k q * c k, ?_⟩
-    -- Beta-reduce the glued family at `q`.
-    change IsModel ι lam hlam q (∑ k ∈ f.finsupport q, f k q • A k q) _
-    rw [← Finset.sum_coe_sort (f.finsupport q)]
-    exact isModel_sum hι (fun k : f.finsupport q ↦ f.nonneg k q)
-      ((Finset.sum_coe_sort (f.finsupport q) fun k ↦ f k q).trans
-        (f.sum_finsupport (x₀ := q) (Set.mem_univ q))) hc
+  refine exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local (n := ⊤)
+    (S := fun q ↦ {A | ∃ c, IsModel ι lam hlam q A c}) (fun q ↦ ?_) fun q₀ ↦ ?_
+  · -- First-order models form a convex set: a convex combination of two of them is one.
+    rintro A₀ ⟨c₀, h₀⟩ A₁ ⟨c₁, h₁⟩ a b ha hb hab
+    have h := isModel_sum hι (ρ := ![a, b]) (A := ![A₀, A₁]) (c := ![c₀, c₁])
+      (fun k ↦ by fin_cases k <;> simpa) (by simpa [Fin.sum_univ_two] using hab)
+      fun k ↦ by fin_cases k <;> simpa
+    exact ⟨a * c₀ + b * c₁, by simpa [Fin.sum_univ_two] using h⟩
+  · obtain ⟨U, hU, hqU, A, hA⟩ := exists_isModel_nhds hD ι hι hlam hlamc q₀
+    exact ⟨U, hU, hqU, A, fun q hq ↦ (hA q hq).1, fun q hq ↦ (hA q hq).2⟩
 
 /-! ### The neighbourhood theorem -/
 
@@ -956,10 +938,10 @@ theorem exists_partialDiffeomorph_map_mfderiv_cartanDistribution_eq [T2Space M]
     rw [hζ]
     exact ((hc q).map hι).2.2.choose
   rw [← hζ]
-  exact ζ.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hC.isContMDiffDistribution
+  exact (ζ.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hC.isContMDiffDistribution
     hD.isContMDiffDistribution (fun q ↦ hC.bijective_distributionLeviForm _) ι.contMDiff
     ι.isEmbedding.isInducing (A := A) (by rw [hζ]; exact hAs) (fun q ↦ ((hc q).map hι).2.1)
     (by rw [hζ]; exact fun q ↦ ((hc q).map hι).1)
-    hAξ (fun q ↦ hAL q _ (congrFun hζ q).symm (hAξ q))
+    hAξ (fun q ↦ hAL q _ (congrFun hζ q).symm (hAξ q))).imp fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
 
 end TauCeti.SmoothEmbedding

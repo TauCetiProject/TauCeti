@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Diagonal and off-diagonal decomposition of matrix forms

@@ -42,6 +42,11 @@ The normalizations of the degree are visible at this level.
   (`LinearMap.cobordismDegree_blowup`). For `k = ±1`, the spinᶜ structures of maximal degree over
   the blowup, it is unchanged: `-1 - 2 + 3 = 0`. Without the factor `3` in front of `σ` it would
   change.
+* **Two-handles.** Attaching a two-handle to `S³ × [0, 1]` along an unknot with framing `-a`,
+  `a > 0`, gives rank-one groups with intersection form `⟨-a⟩`, Euler characteristic `1` and
+  signature `-1`. If `c₁` takes the value `k` on the core of the handle, then `c² = -k² / a` and the
+  degree is `(a - k²) / (4 a)` (`LinearMap.cobordismDegree_neg_mul_smul_one`). For `a = 1` this is
+  the exceptional sphere of a blowup.
 * **Changing the spinᶜ structure.** Twisting `𝔰` by a class `l ∈ H²(W, ∂W)` changes `c₁` by
   `2 j l`, and the degree by `P l c + P l (j l)` (`LinearMap.cobordismDegree_add_two_smul`).
 * **Reversing the orientation.** It negates the intersection pairing, hence `c²` and `σ`, so the
@@ -61,6 +66,8 @@ The normalizations of the degree are visible at this level.
 
 * `LinearMap.cobordismDegree_of_subsingleton`: product cobordisms have degree `0`.
 * `LinearMap.cobordismDegree_compl₁₂_fst_add_compl₁₂_snd`: additivity under orthogonal sums.
+* `LinearMap.cobordismDegree_neg_mul_smul_one`: the two-handle along an unknot with framing `-a`
+  has degree `(a - k²) / (4 a)`.
 * `LinearMap.cobordismDegree_blowup`: a blowup changes the degree by `(1 - k²) / 4`.
 * `LinearMap.cobordismDegree_neg_add_cobordismDegree`: a cobordism and its reverse have degrees
   adding up to `-χ`.
@@ -186,12 +193,12 @@ end Prod
 
 section Blowup
 
-/-- The intersection form `-s t` of the exceptional sphere is negative definite. -/
-private theorem posDef_neg_toQuadraticMap_compl₂_neg_mul :
+/-- The rank-one intersection form `-a s t` is negative definite for `a > 0`. -/
+private theorem posDef_neg_toQuadraticMap_compl₂_neg_mul_smul {a : K} (ha : 0 < a) :
     (-BilinMap.toQuadraticMap
-      ((-(LinearMap.mul K K)).compl₂ (LinearMap.id : K →ₗ[K] K))).PosDef := by
+      ((-(LinearMap.mul K K)).compl₂ (a • LinearMap.id : K →ₗ[K] K))).PosDef := by
   intro x hx
-  simpa using mul_self_pos.2 hx
+  simpa [mul_left_comm] using mul_pos ha (mul_self_pos.2 hx)
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- The intersection form `-s t` of the exceptional sphere is symmetric. -/
@@ -199,17 +206,30 @@ private theorem isSymm_compl₂_neg_mul :
     ((-(LinearMap.mul K K)).compl₂ (LinearMap.id : K →ₗ[K] K)).IsSymm :=
   isSymm_def.2 fun _ _ ↦ by simp [mul_comm]
 
+/-- **A two-handle along a framed unknot.** The rank-one cohomological data with pairing `-s t` and
+`j` multiplication by `a > 0`, whose intersection form `-a s t` is that of the two-handle cobordism
+attached along an unknot with framing `-a`, has degree `(a - k²) / (4 a)` at the class `k` and Euler
+characteristic `1`. -/
+theorem cobordismDegree_neg_mul_smul_one {a : K} (ha : 0 < a) (k : K) :
+    (-(LinearMap.mul K K)).cobordismDegree (a • LinearMap.id) k 1 = (a - k ^ 2) / (4 * a) := by
+  have hj : (a • LinearMap.id : K →ₗ[K] K) (k / a) = k := by simp [mul_div_cancel₀ _ ha.ne']
+  have hsq : (-(LinearMap.mul K K)).relativeSquare (a • LinearMap.id) k = -(k ^ 2 / a) := by
+    have := relativeSquare_of_injective (P := -(LinearMap.mul K K)) (j := a • LinearMap.id)
+      (fun x y h => by simpa [ha.ne'] using h) (k / a)
+    rw [hj] at this
+    rw [this]
+    simp only [LinearMap.neg_apply, LinearMap.mul_apply']
+    ring
+  rw [cobordismDegree_of_negDef (posDef_neg_toQuadraticMap_compl₂_neg_mul_smul ha), hsq,
+    Module.finrank_self]
+  field_simp
+  ring
+
 /-- **The exceptional sphere.** The summand `⟨-1⟩` of a blowup, with pairing `-s t`, Euler
 characteristic `1` and first Chern class `k`, has degree `(1 - k²) / 4`. -/
 theorem cobordismDegree_neg_mul_one (k : K) :
     (-(LinearMap.mul K K)).cobordismDegree LinearMap.id k 1 = (1 - k ^ 2) / 4 := by
-  have hsq : (-(LinearMap.mul K K)).relativeSquare LinearMap.id k = -(k * k) := by
-    simpa using relativeSquare_of_injective (P := -(LinearMap.mul K K)) (j := LinearMap.id)
-      (by simpa using Function.injective_id) k
-  rw [cobordismDegree_of_negDef posDef_neg_toQuadraticMap_compl₂_neg_mul, hsq,
-    Module.finrank_self]
-  push_cast
-  ring
+  simpa using cobordismDegree_neg_mul_smul_one one_pos k
 
 /-- **Blowing up a point.** Adding the orthogonal summand `⟨-1⟩` of the exceptional sphere, on
 which the first Chern class takes the value `k`, and raising the Euler characteristic by one

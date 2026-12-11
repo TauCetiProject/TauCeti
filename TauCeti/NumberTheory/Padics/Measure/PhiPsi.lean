@@ -110,6 +110,16 @@ theorem phiMeasure_dirac (x : ℤ_[p]) : phiMeasure (dirac R x) = dirac R ((p : 
 theorem phiMeasure_apply_one (μ : D(ℤ_[p], R)) : phiMeasure μ 1 = μ 1 := by
   rw [phiMeasure_apply, one_comp]
 
+/-- `φ` multiplies the `k`-th moment of an integral measure by `p ^ k`:
+`(φ μ) (x ^ k) = p ^ k μ (x ^ k)`. -/
+theorem phiMeasure_apply_id_pow (μ : D(ℤ_[p], ℤ_[p])) (k : ℕ) :
+    phiMeasure μ (ContinuousMap.id ℤ_[p] ^ k) =
+      (p : ℤ_[p]) ^ k * μ (ContinuousMap.id ℤ_[p] ^ k) := by
+  rw [phiMeasure_apply, ← smul_eq_mul, ← map_smul]
+  congr 1
+  ext x
+  simp [mul_pow]
+
 variable [Algebra ℤ_[p] R] [ContinuousSMul ℤ_[p] R]
 
 /-- **The Amice transform of a dilation**: the pushforward along multiplication by `m` composes
@@ -244,6 +254,11 @@ theorem unitRestriction_eq_self_iff_psiMeasure_eq_zero (μ : D(ℤ_[p], R)) :
     unitRestriction μ = μ ↔ psiMeasure μ = 0 := by
   rw [unitRestriction_eq_self_iff_restrictMultiples_eq_zero,
     psiMeasure_eq_zero_iff_restrictMultiples_eq_zero]
+
+/-- `ψ` kills the unit restriction of every measure. -/
+@[simp]
+theorem psiMeasure_unitRestriction (μ : D(ℤ_[p], R)) : psiMeasure (unitRestriction μ) = 0 :=
+  (psiMeasure_eq_zero_iff_restrictMultiples_eq_zero _).2 (restrictMultiples_unitRestriction μ)
 
 /-- Dilation by a unit preserves the kernel of measure psi. -/
 theorem psiMeasure_map_mulLeft_unit_eq_zero

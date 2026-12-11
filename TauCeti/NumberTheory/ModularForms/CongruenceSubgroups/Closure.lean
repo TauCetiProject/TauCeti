@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 import TauCeti.NumberTheory.ModularForms.WithCenter
 
 /-!
@@ -300,8 +301,9 @@ theorem congruenceClosure_eq_withCenter_of_not_isCongruenceSubgroup {Γ : Subgro
     (hwith : IsCongruenceSubgroup Γ.withCenter) (hnot : ¬ IsCongruenceSubgroup Γ) :
     congruenceClosure Γ = Γ.withCenter := by
   have : NeZero Γ.strictLevel :=
-    ⟨ne_zero_of_dvd_ne_zero (mul_ne_zero two_ne_zero hwith.strictLevel_ne_zero)
-      Γ.strictLevel_dvd_two_mul_strictLevel_withCenter⟩
+    ⟨ne_zero_of_dvd_ne_zero (mul_ne_zero two_ne_zero
+      (Γ.geometricLevel_eq_strictLevel_withCenter ▸ hwith.strictLevel_ne_zero))
+      Γ.strictLevel_dvd_two_mul_geometricLevel⟩
   have hle : congruenceClosure Γ ≤ Γ.withCenter :=
     ClosureOperator.closure_min Γ.le_withCenter hwith.congruenceClosure_isClosed
   refine le_antisymm hle

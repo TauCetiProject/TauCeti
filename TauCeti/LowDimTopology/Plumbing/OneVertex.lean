@@ -69,6 +69,10 @@ vertex, whose boundary is the three-sphere, every characteristic covector is spi
   `k₀² / w`, where `k₀ = k 0`.
 * `TauCeti.oneVertexPlumbing_latticeCorrectionTerm`: for framing `-p < 0` and `|k₀| ≤ p`, where
   `k₀ = k 0`, the lattice correction term is `(p - k₀²) / (4 p)`.
+* `TauCeti.isCharacteristicVector_oneVertexPlumbing_neg_one_one`: the covector `1` is
+  characteristic on the `(-1)`-framed vertex.
+* `TauCeti.characteristicWeight_oneVertexPlumbing_neg_one_single`: for that covector the
+  generator `E` has characteristic weight `0`.
 * `TauCeti.oneVertexPlumbing_neg_one_latticeCorrectionTerm`: for framing `-1` it is `0`.
 
 ## References
@@ -490,6 +494,20 @@ theorem oneVertexPlumbing_latticeCorrectionTerm {p : ℤ} (hp : 0 < p)
   field_simp
   ring
 
+/-- The covector `1` is characteristic on the `(-1)`-framed vertex. -/
+theorem isCharacteristicVector_oneVertexPlumbing_neg_one_one :
+    (oneVertexPlumbing (-1)).IsCharacteristicVector (fun _ => 1) :=
+  ((oneVertexPlumbing (-1)).isCharacteristicVector_iff _).2 fun _ => by
+    rw [oneVertexPlumbing_weight]
+    decide
+
+/-- For the covector `1` on the `(-1)`-framed vertex the weight of the generator `E` is
+`χ(E) = -(1 + E · E) / 2 = 0`. -/
+theorem characteristicWeight_oneVertexPlumbing_neg_one_single :
+    (oneVertexPlumbing (-1)).characteristicWeight
+      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (Pi.single 0 1) = 0 := by
+  simp [PlumbingGraph.characteristicWeight_single, oneVertexPlumbing_weight]
+
 /-- **The `(-1)`-framed vertex.** The boundary of the `(-1)`-framed one-vertex plumbing is the
 three-sphere, and every characteristic covector has lattice correction term `0`. -/
 theorem oneVertexPlumbing_neg_one_latticeCorrectionTerm
@@ -500,11 +518,8 @@ theorem oneVertexPlumbing_neg_one_latticeCorrectionTerm
     have := (((oneVertexPlumbing (-1)).isCharacteristicVector_iff k.val).1 k.property 0).symm
     rw [oneVertexPlumbing_weight, Int.ModEq] at this
     exact ⟨k.val 0 / 2, by omega⟩
-  have h1 : (oneVertexPlumbing (-1)).IsCharacteristicVector (fun _ => 1) :=
-    ((oneVertexPlumbing (-1)).isCharacteristicVector_iff _).2 fun _ => by
-      rw [oneVertexPlumbing_weight]
-      decide
-  have hk : (oneVertexPlumbing (-1)).IsSpinCEquivalent ⟨fun _ => 1, h1⟩ k := by
+  have hk : (oneVertexPlumbing (-1)).IsSpinCEquivalent
+      ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ k := by
     refine ((oneVertexPlumbing (-1)).isSpinCEquivalent_iff _ _).2 ⟨fun _ => -m, ?_⟩
     ext v
     obtain rfl := Subsingleton.elim v 0

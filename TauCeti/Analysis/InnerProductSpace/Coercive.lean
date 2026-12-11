@@ -32,6 +32,12 @@ real part of every spectral value below by the coercivity constant.
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
+For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
+`a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
+(`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
+`⟪T v, v⟫ ≤ b ‖v‖²` gives `spectrum ℝ T ⊆ (-∞, b]`
+(`ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq`).
+
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
 general bound `ContinuousLinearMap.abs_re_inner_map_self_le_opNorm`. Two consequences
@@ -245,6 +251,31 @@ theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
   have h₂ := le_of_abs_le (D.abs_re_inner_map_self_le_opNorm v)
   rw [RCLike.re_to_real] at h₂
   linarith
+
+/-- A lower bound `a ‖v‖² ≤ ⟪T v, v⟫` for the quadratic form of an operator `T` on a real Hilbert
+space confines the spectrum of `T` to `[a, ∞)`. Self-adjointness is not needed. -/
+theorem spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner [CompleteSpace F] (T : F →L[ℝ] F)
+    {a : ℝ} (h : ∀ v, a * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : spectrum ℝ T ⊆ Set.Ici a := by
+  intro c hc
+  by_contra hnot
+  have hunit : IsUnit (T - algebraMap ℝ (F →L[ℝ] F) c) :=
+    isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ by
+      rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
+        one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
+        sub_mul]
+      exact sub_le_sub_right (h v) _
+  exact spectrum.mem_iff.1 hc (IsUnit.sub_iff.1 hunit)
+
+/-- An upper bound `⟪T v, v⟫ ≤ b ‖v‖²` for the quadratic form of an operator `T` on a real Hilbert
+space confines the spectrum of `T` to `(-∞, b]`. Self-adjointness is not needed. -/
+theorem spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq [CompleteSpace F] (T : F →L[ℝ] F)
+    {b : ℝ} (h : ∀ v, ⟪T v, v⟫_ℝ ≤ b * ‖v‖ ^ 2) : spectrum ℝ T ⊆ Set.Iic b := by
+  intro c hc
+  by_contra hnot
+  refine spectrum.mem_iff.1 hc (isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ ?_)
+  rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
+    one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, sub_mul]
+  exact sub_le_sub_left (h v) _
 
 end Real
 

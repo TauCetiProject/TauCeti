@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Jordan
 import TauCeti.Data.Nat.Factorial.Prime
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Sylow.Basic
 

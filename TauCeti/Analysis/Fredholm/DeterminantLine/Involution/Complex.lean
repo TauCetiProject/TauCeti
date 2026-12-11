@@ -24,7 +24,9 @@ orientations split in the same way.
 * **Eigenspaces are complex.** `J` restricts to an almost complex structure on each eigenspace of
   an endomorphism commuting with it (`TauCeti.AlmostComplexStructure.restrictEigenspace`). An
   operator intertwining `J` and `J'` restricts to operators intertwining these
-  (`TauCeti.IsComplexLinearMap.restrictEigenspace`).
+  (`TauCeti.IsComplexLinearMap.restrictEigenspace`). The same holds for the almost complex
+  structures induced on an eigenspace by commuting maps squaring to `-1` there
+  (`TauCeti.isComplexLinearMap_restrictEigenspace_ofEigenspace`).
 * **Complex orientations split.** For an operator `A` intertwining `J` and `J'` whose
   restrictions have finite-dimensional kernels and cokernels, the element of `det A`
   corresponding to the tensor product of complex positive elements of `det A₊` and `det A₋` is
@@ -87,6 +89,8 @@ exchanges the two eigenspaces.
 
 ## Main results
 
+* `TauCeti.isComplexLinearMap_restrictEigenspace_ofEigenspace`: an operator intertwining maps
+  that square to `-1` on eigenspaces restricts to a complex-linear map between them.
 * `TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_detLineEigenspaceEquiv_symm_tmul`: complex
   orientations split along the eigenspaces.
 * `IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEigenspaceEquiv_symm`:
@@ -137,6 +141,23 @@ theorem IsComplexLinearMap.restrictEigenspace {A : E →L[ℝ] F}
         eigenspace (σF : End ℝ F) μ) :=
   (isComplexLinearMap_iff_apply _ _ _).2 fun x ↦ Subtype.ext <| by
     simpa using (isComplexLinearMap_iff_apply _ _ _).1 hA x
+
+/-- An operator `C` intertwining continuous linear endomorphisms `σE`, `σF` and `KE`, `KF`, where
+`K` commutes with `σ` and squares to `-1` on the `μ`-eigenspace, restricts to a complex-linear map
+between the `μ`-eigenspaces for the almost complex structures induced there by `KE` and `KF`
+(`TauCeti.AlmostComplexStructure.ofEigenspace`). -/
+theorem isComplexLinearMap_restrictEigenspace_ofEigenspace {KE : E →L[ℝ] E} {KF : F →L[ℝ] F}
+    (hKσE : ∀ x, σE (KE x) = KE (σE x)) (hKσF : ∀ y, σF (KF y) = KF (σF y)) (μ : ℝ)
+    (hKE : ∀ x, σE x = μ • x → KE (KE x) = -x) (hKF : ∀ y, σF y = μ • y → KF (KF y) = -y)
+    {C : E →L[ℝ] F} (hCσ : C.comp σE = σF.comp C) (hCK : C.comp KE = KF.comp C) :
+    IsComplexLinearMap
+      (AlmostComplexStructure.ofEigenspace (σ := (σE : End ℝ E)) (K := (KE : End ℝ E)) hKσE μ hKE)
+      (AlmostComplexStructure.ofEigenspace (σ := (σF : End ℝ F)) (K := (KF : End ℝ F)) hKσF μ hKF)
+      (C.restrictEigenspace hCσ μ : eigenspace (σE : End ℝ E) μ →ₗ[ℝ]
+        eigenspace (σF : End ℝ F) μ) :=
+  (isComplexLinearMap_iff_apply _ _ _).2 fun x ↦ Subtype.ext <| by
+    simpa only [AlmostComplexStructure.coe_ofEigenspace_apply, coe_restrictEigenspace_apply,
+      ContinuousLinearMap.coe_coe, comp_apply] using DFunLike.congr_fun hCK (x : E)
 
 /-! ### Complex orientations -/
 

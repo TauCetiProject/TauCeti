@@ -550,6 +550,34 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff (hA : IsSelfAdjoin
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Iio.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Iic.mpr (by linarith)⟩
 
+/-- Spectral support above a real lower bound is equivalent to that lower bound on
+all original-domain diagonal forms. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_ge_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+    (∀ᶠ t in (A.spectralPVM hA).ae, c ≤ t) ↔
+      ∀ x : A.domain, c * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
+  constructor
+  · intro h
+    apply (hA.spectralPVM_proj_Iio_eq_zero_iff c).1
+    apply ((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Iio).2
+    filter_upwards [h] with t ht
+    exact not_lt.2 ht
+  · intro h
+    have hz := (hA.spectralPVM_proj_Iio_eq_zero_iff c).2 h
+    filter_upwards [((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
+      measurableSet_Iio).1 hz] with t ht
+    exact not_lt.1 ht
+
+/-- Nonnegative original-domain diagonal forms give nonnegative spectral support. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_nonneg (hA : IsSelfAdjoint A)
+    (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
+    ∀ᶠ t in (A.spectralPVM hA).ae, 0 ≤ t := by
+  apply (hA.spectralPVM_ae_ge_iff 0).2
+  intro x
+  calc
+    0 * ‖(x : H)‖ ^ 2 = 0 := zero_mul _
+    _ ≤ (inner ℂ (A x) (x : H)).re := hpos x
+    _ = RCLike.re (inner ℂ (A x) (x : H)) := (RCLike.re_to_complex).symm
+
 /-- **Spectral support below `c` and the upper form bound.** The spectral measure of a
 self-adjoint partial linear map `A` vanishes on `(c, ∞)` exactly when `re ⟪A x, x⟫ ≤ c ‖x‖²` for
 every `x ∈ dom A`. -/
@@ -574,6 +602,23 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_iff (hA : IsSelfAdjoin
     ((A.spectralPVM hA).proj_iUnion_eq_zero _ _ hε)
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Ioi.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Ici.mpr (by linarith)⟩
+
+/-- Spectral support below a real upper bound is equivalent to that upper bound on
+all original-domain diagonal forms. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_le_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+    (∀ᶠ t in (A.spectralPVM hA).ae, t ≤ c) ↔
+      ∀ x : A.domain, re ⟪A x, x⟫_ℂ ≤ c * ‖(x : H)‖ ^ 2 := by
+  constructor
+  · intro h
+    apply (hA.spectralPVM_proj_Ioi_eq_zero_iff c).1
+    apply ((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Ioi).2
+    filter_upwards [h] with t ht
+    exact not_lt.2 ht
+  · intro h
+    have hz := (hA.spectralPVM_proj_Ioi_eq_zero_iff c).2 h
+    filter_upwards [((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
+      measurableSet_Ioi).1 hz] with t ht
+    exact not_lt.1 ht
 
 /-- **Uniqueness of the spectral measure.** A projection-valued measure `P` on `ℝ` is the spectral
 measure of a self-adjoint partial linear map `A` iff its diagonal measures represent the

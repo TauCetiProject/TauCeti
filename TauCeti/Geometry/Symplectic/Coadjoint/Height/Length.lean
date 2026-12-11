@@ -185,10 +185,7 @@ theorem exists_forall_weylOrbitPoint_eq_coreflection (γ : ↥(range α ∪ -ran
     ∃ w : T.normalizerQuotient, ∀ μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule,
       weylOrbitPoint ht μ w =
         (hD.rootPairing hBs hBp hB hF hα).coreflection γ (weylOrbitPoint ht μ 1) := by
-  obtain ⟨i, hi⟩ : ∃ i, (γ : Dual ℝ t) = α i ∨ (γ : Dual ℝ t) = -α i := by
-    rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
-    · exact ⟨i, Or.inl hi.symm⟩
-    · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
+  obtain ⟨i, hi⟩ := exists_coe_eq_or_eq_neg γ
   obtain ⟨c, hc, hcB, w, hw⟩ :=
     (hD.isRootPlane i).exists_forall_weylOrbitPoint_eq_reflection ht hT hBs hBp hB (hα i) (hF i)
   refine ⟨w, fun μ ↦ (hw μ).trans ?_⟩

@@ -80,6 +80,9 @@ maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`)
   to be tested against the differentials of the elements `f a` with `a ∈ S`.
 * `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace`: it is the space of invariant
   vectors of the tangent representation.
+* `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq`: at a point
+  whose stabilizer is `K`, the fixed tangent subspace of `K` is the space of invariants of the
+  tangent representation of the stabilizer.
 * `TauCeti.iUnion_fixedPointsOfFinrank`, `TauCeti.pairwise_disjoint_fixedPointsOfFinrank`: the
   sets `M^K_d` partition the fixed set.
 * `TauCeti.fixedPointsOfFinrank_finrank_of_smul_eq_self`: for an action by identity maps, the
@@ -221,6 +224,19 @@ theorem mem_fixedTangentSubspace_iff_of_coe_eq_image (hK : (K : Set G) = f '' S)
   · rw [← SetLike.mem_coe, hK] at hg
     obtain ⟨a, ha, rfl⟩ := hg
     exact hv a ha
+
+/-- At a point whose stabilizer is the subgroup `K`, the tangent vectors fixed by `K` are the
+invariant vectors of the tangent representation of the stabilizer. -/
+theorem invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq {y : M}
+    (hK : stabilizer G y = K)
+    (hd : ∀ g ∈ stabilizer G y, MDifferentiableAt I I (fun z : M ↦ g • z) y) :
+    (tangentRepresentation hd).toRepresentation.invariants = fixedTangentSubspace I K y := by
+  have hy : y ∈ MulAction.fixedPoints K M := fun k ↦
+    mem_stabilizer_iff.1 (hK ▸ k.property : (k : G) ∈ stabilizer G y)
+  ext v
+  rw [mem_invariants_tangentRepresentation_iff,
+    mem_fixedTangentSubspace_iff_of_coe_eq_image (f := id) (S := K) (by simp) hy, hK]
+  simp only [SetLike.mem_coe, id_eq]
 
 end Image
 

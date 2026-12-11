@@ -44,6 +44,8 @@ and `log` is the logarithm `cfc Real.log` of the continuous functional calculus.
   independent `Xₖ`, with `ProbabilityTheory.iIndepFun.integrable_re_trace_exp_add_sum`.
 * `TauCeti.Probability.measureReal_exists_le_mem_spectrum_le`: **the Laplace transform bound**
   `P(λ_max(Y) ≥ t) ≤ e^{-θ t} E Tr exp (θ Y)` for `θ > 0`.
+* `TauCeti.Probability.measureReal_exists_mem_spectrum_le_card`: the trivial bound `d` on the
+  probability that a random `d × d` matrix has an eigenvalue in a given set.
 * `ProbabilityTheory.iIndepFun.measureReal_exists_le_mem_spectrum_sum_le`: **the master tail
   bound** for sums of independent random Hermitian matrices.
 
@@ -262,6 +264,16 @@ theorem measureReal_exists_le_mem_spectrum_le {𝕜 : Type*} [RCLike 𝕜] [IsFi
   rw [neg_mul, Real.exp_neg, ← div_eq_inv_mul, le_div_iff₀' (Real.exp_pos _)]
   exact (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono (measure_ne_top _ _)
     (measure_mono_ae hsub)) (Real.exp_pos _).le).trans hM
+
+/-- The probability that a random `d × d` matrix has an eigenvalue in a given set is at most `d`:
+it is at most `1`, and the spectrum is empty when `d = 0`. Spectral tail bounds of the form
+`d e^{…}` reduce to it when the exponent vanishes. -/
+theorem measureReal_exists_mem_spectrum_le_card {R : Type*} [Ring R] [Algebra ℝ R]
+    [IsZeroOrProbabilityMeasure μ] (Y : Ω → Matrix n n R) (p : ℝ → Prop) :
+    μ.real {ω | ∃ x ∈ spectrum ℝ (Y ω), p x} ≤ Fintype.card n := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [spectrum.of_subsingleton]
+  · exact measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos)
 
 end TauCeti.Probability
 

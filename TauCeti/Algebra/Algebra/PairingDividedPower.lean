@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import TauCeti.Algebra.BigOperators.Ring.SquareZero
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Tactic.Abel
 
 /-!
 # Divided powers of quadratic elements in anticommuting generators
@@ -54,6 +55,12 @@ the wall-crossing formula for Seiberg–Witten invariants of four-manifolds with
   endpoints of the pairs in `t` are not distinct.
 * `TauCeti.pairDividedPower_eq_sum_filter_nodup`: `u^[k]` is the sum over the `k`-element sets of
   pairwise disjoint pairs.
+* `TauCeti.pairDividedPower_map`: reindexing along an embedding of the index type.
+* `TauCeti.mul_pairDividedPower_union_of_mul_eq_zero`: summands killed by `y` do not change
+  `y * u^[k]`.
+* `TauCeti.pairDividedPower_union_succ_of_forall_mem`: adding pairs with a common endpoint.
+* `TauCeti.pairDividedPower_eq_zero_of_card_lt_two_mul`: `u^[k] = 0` when the pairs involve fewer
+  than `2 k` generators.
 
 ## References
 
@@ -130,6 +137,47 @@ theorem pairDividedPower_insert_succ [DecidableEq ι] (a : ι × ι → R) {P : 
   exact Finset.sum_noncommProd_powersetCard_succ_insert_of_pairwise_commute hp _
     (pairwise_commute_smul_mul hν a) k
 
+/-- **Reindexing along an embedding.** The divided powers over the image of `P` under `f × f`
+are those, over `P`, of the pulled back quadratic element in the generators `ν ∘ f`. -/
+theorem pairDividedPower_map {κ : Type*} (f : κ ↪ ι) (a : ι × ι → R) (P : Finset (κ × κ))
+    (k : ℕ) :
+    pairDividedPower hν a (P.map (f.prodMap f)) k =
+      pairDividedPower (ν := fun i ↦ ν (f i)) (fun i j ↦ hν (f i) (f j))
+        (fun p ↦ a (f p.1, f p.2)) P k := by
+  classical
+  induction P using Finset.induction_on generalizing k with
+  | empty =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rw [pairDividedPower_eq_zero_of_card_lt _ _ (by simp),
+        pairDividedPower_eq_zero_of_card_lt _ _ (by simp)]
+  | insert p P hp ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rw [Finset.map_insert, pairDividedPower_insert_succ _ _ ((Finset.mem_map' _).not.2 hp),
+        pairDividedPower_insert_succ _ _ hp, ih, ih, Function.Embedding.coe_prodMap, Prod.map]
+
+/-- **Multiplication by an element killing some summands.** If `y` annihilates on the left the
+summand of every pair of `S`, then `y * u^[k]` is the same over `P ∪ S` as over `P`. -/
+theorem mul_pairDividedPower_union_of_mul_eq_zero [DecidableEq ι] {y : A} (a : ι × ι → R)
+    (P : Finset (ι × ι)) {S : Finset (ι × ι)} (hS : ∀ p ∈ S, y * (a p • (ν p.1 * ν p.2)) = 0)
+    (k : ℕ) :
+    y * pairDividedPower hν a (P ∪ S) k = y * pairDividedPower hν a P k := by
+  induction S using Finset.induction_on generalizing k with
+  | empty => simp
+  | insert p S _ ih =>
+    have ih' := ih fun q hq ↦ hS q (Finset.mem_insert_of_mem hq)
+    rw [Finset.union_insert]
+    by_cases hpPS : p ∈ P ∪ S
+    · rw [Finset.insert_eq_of_mem hpPS, ih']
+    · cases k with
+      | zero => simp
+      | succ k =>
+        rw [pairDividedPower_insert_succ _ _ hpPS, mul_add, ← mul_assoc,
+          hS p (Finset.mem_insert_self p S), zero_mul, add_zero, ih']
+
 /-- Scaling the coefficients by `c` scales the `k`-th divided power by `c ^ k`. -/
 theorem pairDividedPower_smul (c : R) (a : ι × ι → R) (P : Finset (ι × ι)) (k : ℕ) :
     pairDividedPower hν (c • a) P k = c ^ k • pairDividedPower hν a P k := by
@@ -153,6 +201,38 @@ theorem mul_mul_eq_zero_of_anticommute {i j k : ι} (h : i = j ∨ i = k) :
   rcases h with rfl | rfl
   · rw [← mul_assoc, hν₀, zero_mul]
   · rw [← (commute_mul_of_anticommute hν j i i).eq, mul_assoc, hν₀, mul_zero]
+
+/-- The products `ν p.1 * ν p.2` and `ν q.1 * ν q.2` of two pairs with a common endpoint `i`
+multiply to zero. -/
+theorem mul_mul_mul_eq_zero_of_anticommute {p q : ι × ι} {i : ι} (hp : i = p.1 ∨ i = p.2)
+    (hq : i = q.1 ∨ i = q.2) : ν p.1 * ν p.2 * (ν q.1 * ν q.2) = 0 := by
+  rcases hp with hp | hp
+  · rw [← hp, mul_assoc, ← (commute_mul_of_anticommute hν q.1 q.2 p.2).eq, ← mul_assoc,
+      mul_mul_eq_zero_of_anticommute hν hν₀ hq, zero_mul]
+  · rw [← hp, mul_assoc, mul_mul_eq_zero_of_anticommute hν hν₀ hq, mul_zero]
+
+/-- **Adding pairs with a common endpoint.** If all pairs of `S` share the endpoint `i`, their
+summands multiply pairwise to zero, so for `S` disjoint from `P` the divided power over `P ∪ S`
+is `u_P^[k + 1] + (∑_{p ∈ S} a p • (ν p.1 * ν p.2)) * u_P^[k]`. -/
+theorem pairDividedPower_union_succ_of_forall_mem [DecidableEq ι] (a : ι × ι → R)
+    {P S : Finset (ι × ι)} (hPS : Disjoint P S) {i : ι} (hS : ∀ p ∈ S, i = p.1 ∨ i = p.2)
+    (k : ℕ) :
+    pairDividedPower hν a (P ∪ S) (k + 1) =
+      pairDividedPower hν a P (k + 1) +
+        (∑ p ∈ S, a p • (ν p.1 * ν p.2)) * pairDividedPower hν a P k := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert p S hp ih =>
+    have hpS : ∀ q ∈ S, i = q.1 ∨ i = q.2 := fun q hq ↦ hS q (Finset.mem_insert_of_mem hq)
+    have hpPS : p ∉ P ∪ S := by
+      simpa [hp] using Finset.disjoint_right.1 hPS (Finset.mem_insert_self p S)
+    rw [Finset.union_insert, pairDividedPower_insert_succ _ _ hpPS,
+      ih (Finset.disjoint_of_subset_right (Finset.subset_insert p S) hPS) hpS,
+      mul_pairDividedPower_union_of_mul_eq_zero _ _ _ fun q hq ↦ by
+        rw [smul_mul_smul_comm, mul_mul_mul_eq_zero_of_anticommute hν hν₀
+          (hS p (Finset.mem_insert_self p S)) (hpS q hq), smul_zero],
+      Finset.sum_insert hp, add_mul]
+    abel
 
 /-- A summand `c • (ν i * ν j)` of a quadratic element squares to zero. -/
 theorem smul_mul_mul_self_eq_zero (c : R) (i j : ι) : c • (ν i * ν j) * (c • (ν i * ν j)) = 0 := by
@@ -236,6 +316,26 @@ theorem pairDividedPower_eq_sum_filter_nodup [DecidableEq ι] (a : ι × ι → 
   rw [Finset.sum_filter_of_ne fun t _ h ↦ ?_, pairDividedPower_def]
   by_contra ht
   exact h (noncommProd_smul_mul_eq_zero_of_not_nodup hν hν₀ a ht)
+
+/-- **Divided powers above half the number of generators vanish.** If the endpoints of all pairs
+of `P` lie in a set `s` with fewer than `2 k` elements, then `u^[k] = 0`: a product of `k`
+summands with distinct endpoints would involve `2 k` distinct generators. -/
+theorem pairDividedPower_eq_zero_of_card_lt_two_mul (a : ι × ι → R) {P : Finset (ι × ι)}
+    {s : Finset ι} (hP : ∀ p ∈ P, p.1 ∈ s ∧ p.2 ∈ s) {k : ℕ} (hk : s.card < 2 * k) :
+    pairDividedPower hν a P k = 0 := by
+  classical
+  rw [pairDividedPower_eq_sum_filter_nodup hν hν₀]
+  refine Finset.sum_eq_zero fun t ht ↦ absurd hk (not_lt.2 ?_)
+  obtain ⟨ht, hnodup⟩ := Finset.mem_filter.1 ht
+  obtain ⟨htP, htk⟩ := Finset.mem_powersetCard.1 ht
+  have hcard : Multiset.card (t.val.bind fun p ↦ {p.1, p.2}) = 2 * k := by
+    simp [htk, two_mul]
+  have hsub : (t.val.bind fun p ↦ {p.1, p.2}).toFinset ⊆ s := fun x hx ↦ by
+    obtain ⟨p, hp, hx⟩ := Multiset.mem_bind.1 (Multiset.mem_toFinset.1 hx)
+    rcases (by simpa using hx : x = p.1 ∨ x = p.2) with rfl | rfl
+    exacts [(hP p (htP hp)).1, (hP p (htP hp)).2]
+  rw [← hcard, ← Multiset.toFinset_card_of_nodup hnodup]
+  exact Finset.card_le_card hsub
 
 end Anticommute
 

@@ -42,8 +42,11 @@ commutes with it; this is the reduction map used to define congruence level subg
 ## Main definitions
 
 * `TauCeti.GSp l R`: the symplectic similitude group, as a subgroup of `GL (l ⊕ l) R`.
+* `TauCeti.GSp.ofMatrix`: the similitude given by a matrix `A` with `A J Aᵀ = c • J`.
 * `TauCeti.GSp.multiplier`: the similitude multiplier `GSp l R →* Rˣ`, for nonempty `l`.
-* `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier.
+* `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier;
+  `TauCeti.GSp.siegelCocharacterFin` is the same cocharacter in `Fin (m + m)` coordinates, scaling
+  `TauCeti.JFin` by `c` (`TauCeti.GSp.siegelCocharacterFin_mul_JFin_mul_transpose`).
 * `TauCeti.GSp.map`: the morphism induced by a ring morphism of value rings.
 * `TauCeti.GSp.ofSymplecticGroup`: Mathlib's symplectic group, read into the similitude group.
 
@@ -152,6 +155,23 @@ theorem mem_iff_mul_J_mul_transpose_eq_neg_apply_smul (i : l) {M : GL (l ⊕ l) 
   rw [hc]
   simp [Matrix.J]
 
+/-- **A similitude from a matrix**: a matrix `A` with `A J Aᵀ = c • J` for a unit `c` is
+invertible, with inverse `-c⁻¹ • J Aᵀ J`, so it is an element of the similitude group. -/
+noncomputable def ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
+    (h : A * J l R * Aᵀ = (c : R) • J l R) : GSp l R :=
+  ⟨GeneralLinearGroup.mk'' A <| isUnit_det_of_right_inverse
+    (B := -((c⁻¹ : Rˣ) : R) • (J l R * Aᵀ * J l R)) (by
+      rw [Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.smul_mul, J_squared,
+        smul_smul]
+      simp), c, h⟩
+
+/-- The underlying matrix of `TauCeti.GSp.ofMatrix A c h` is `A`. -/
+@[simp]
+theorem coe_ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
+    (h : A * J l R * Aᵀ = (c : R) • J l R) :
+    ((ofMatrix A c h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = A :=
+  (rfl)
+
 variable (l R) in
 /-- Every symplectic matrix is a similitude, with multiplier `1`. -/
 theorem GLSymplectic_le_GSp : GLSymplectic l R ≤ GSp l R :=
@@ -211,6 +231,13 @@ theorem multiplier_eq_iff {M : GSp l R} {c : Rˣ} :
   refine ⟨fun h ↦ h ▸ mul_J_mul_transpose M, fun h ↦ Units.ext ?_⟩
   exact eq_of_mul_J_mul_transpose_eq (mul_J_mul_transpose M) h
 
+/-- The multiplier of `TauCeti.GSp.ofMatrix A c h` is `c`. -/
+@[simp]
+theorem multiplier_ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
+    (h : A * J l R * Aᵀ = (c : R) • J l R) :
+    multiplier l R (ofMatrix A c h) = c :=
+  multiplier_eq_iff.2 h
+
 /-- **The inverse of a similitude**: `γ⁻¹ = -c(γ)⁻¹ • J γᵀ J`. -/
 theorem coe_inv_eq_neg_smul_J_mul_transpose_mul_J (M : GSp l R) :
     ((M⁻¹ : GSp l R) : GL (l ⊕ l) R).val =
@@ -239,6 +266,12 @@ theorem ker_multiplier :
 theorem multiplier_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
     multiplier l R (ofSymplecticGroup l R S) = 1 :=
   (mem_GLSymplectic_iff _).1 (GLSymplectic.ofSymplecticGroup_mem l R S)
+
+/-- A symplectic matrix, read as a similitude, has multiplier `1`. -/
+@[simp]
+theorem multiplier_inclusion (M : GLSymplectic l R) :
+    multiplier l R (Subgroup.inclusion (GLSymplectic_le_GSp l R) M) = 1 :=
+  (mem_GLSymplectic_iff _).1 M.property
 
 variable (l R) in
 /-- **The symplectic group is the kernel of the multiplier**: the image of Mathlib's symplectic
@@ -413,6 +446,56 @@ theorem multiplier_eq_det (M : GSp l R) :
   exact (Matrix.transpose_mul_J_mul_eq_smul_iff.1 (transpose_mul_J_mul M)).symm
 
 end GenusOne
+
+/-! ### The `Fin`-indexed presentation
+
+The coordinate ring of `GLₙ` is indexed by `Fin n`, so the symplectic similitude group scheme
+cuts its points out of `GL (Fin (m + m)) R`, with the alternating form `TauCeti.JFin`. This
+section transports the Siegel cocharacter there along `finSumFinEquiv`. -/
+
+section FinIndex
+
+variable (m : ℕ)
+
+/-- **The Siegel cocharacter in `Fin (m + m)` coordinates**: `TauCeti.GSp.siegelCocharacter`,
+`c ↦ diag(1, c)` with blocks `1` and `c • 1`, reindexed along `finSumFinEquiv` as `TauCeti.JFin`
+is. Its matrix is `diag(1, …, 1, c, …, c)`, with `m` entries `1` followed by `m` entries `c`. -/
+def siegelCocharacterFin : Rˣ →* GL (Fin (m + m)) R :=
+  (Matrix.GeneralLinearGroup.reindex R finSumFinEquiv).toMonoidHom.comp
+    ((GSp (Fin m) R).subtype.comp (siegelCocharacter (Fin m) R))
+
+variable {m}
+
+/-- The matrix of the Siegel cocharacter is the reindexed block matrix `diag(1, c • 1)`. -/
+@[simp]
+theorem coe_siegelCocharacterFin (c : Rˣ) :
+    (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      (fromBlocks 1 0 0 ((c : R) • 1)).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
+  simp only [siegelCocharacterFin, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp,
+    MonoidHom.coe_ofClass, Subgroup.coe_subtype, Function.comp_apply,
+    GeneralLinearGroup.reindex_apply, Units.coe_map, coe_siegelCocharacter,
+    MulEquiv.coe_toMulEquiv, coe_reindexRingEquiv, reindex_apply]
+
+/-- **The Siegel cocharacter scales `Jₘ` by `c`**: `μ(c) Jₘ μ(c)ᵀ = c Jₘ`. -/
+theorem siegelCocharacterFin_mul_JFin_mul_transpose (c : Rˣ) :
+    (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R) * JFin m R *
+        (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R)ᵀ =
+      (c : R) • JFin m R := by
+  rw [coe_siegelCocharacterFin, JFin_eq_submatrix, transpose_submatrix, submatrix_mul_equiv,
+    submatrix_mul_equiv, fromBlocks_one_smul_one_mul_J_mul_transpose]
+  -- `(c • X).submatrix e e` is `c • X.submatrix e e`.
+  exact congrFun (congrFun (submatrix_smul (c : R) (J (Fin m) R)) _) _
+
+/-- The Siegel cocharacter in `Fin (m + m)` coordinates commutes with change of value ring. -/
+@[simp]
+theorem map_siegelCocharacterFin {S : Type*} [CommRing S] (f : R →+* S) (c : Rˣ) :
+    Matrix.GeneralLinearGroup.map f (siegelCocharacterFin m c) =
+      siegelCocharacterFin m (Units.map (f : R →* S) c) := by
+  simp only [siegelCocharacterFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← Matrix.GeneralLinearGroup.reindex_map, Subgroup.coe_subtype, ← coe_map,
+    map_siegelCocharacter]
+
+end FinIndex
 
 end GSp
 

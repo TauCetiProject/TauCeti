@@ -84,7 +84,7 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
   (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
   (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **The eigenfunctions of the `H²` realization of the Laplacian**, for a real eigenvalue `μ`: a
 complex `L²` function `u` satisfies `Δ_{H²} u = μ u` exactly when its real and imaginary parts lie

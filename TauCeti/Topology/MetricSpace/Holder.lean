@@ -83,6 +83,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 
 * `HolderOnWith.of_dist_le`: a Hölder bound stated with `dist` gives `HolderOnWith`; the converse
   is Mathlib's `HolderOnWith.dist_le`.
+* `HolderOnWith.edist_toReal_le`: the real extended-distance bound for a Hölder map on a
+  pseudometric domain.
 * `HolderOnWith.sub`: differences preserve the exponent and add the Hölder constants.
 * `MemHolder.sub`: the difference of two `r`-Hölder functions is `r`-Hölder.
 * `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
@@ -150,6 +152,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
   the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
   compact closure patch to a Hölder bound on the set.
+* `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
+  a compact set `K` is Hölder of every exponent on `K`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
   bound on the difference quotient.
 * `eHolderNorm_le_iff`: `eHolderNorm r f ≤ C` if and only if the Hölder inequality holds with the
@@ -847,6 +851,16 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
 
+/-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
+exponent `α`, with no upper bound on `α`. Compare
+`LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs `α ≤ 1`. -/
+theorem IsCompact.exists_holderOnWith_of_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : Set X} {f : X → Y} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C, HolderOnWith C α f K :=
+  -- Near each point `x`, `f` is `0`-Hölder on the level set of `f x`.
+  hK.exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl fun x hx ↦
+    ⟨_, hf x hx, 0, fun y hy z hz ↦ by simp [hy.1.out, hz.1.out]⟩
+
 namespace TauCeti
 
 /-- **Dyadic sums of smooth pieces are Hölder.** For `0 < α < 1` there is `C` such that, if the
@@ -1074,6 +1088,17 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     _ = (A * eHolderNorm r g + B * eHolderNorm r f) * edist x y ^ (r : ℝ) := by ring
 
 end TauCeti
+
+/-- A Hölder bound on a pseudometric domain controls the real value of the extended target
+distance. -/
+theorem HolderOnWith.edist_toReal_le {X Y : Type*} [PseudoMetricSpace X] [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} {s : Set X} {x y : X}
+    (hf : HolderOnWith C r f s) (hx : x ∈ s) (hy : y ∈ s) :
+    (edist (f x) (f y)).toReal ≤ (C : ℝ) * dist x y ^ (r : ℝ) := by
+  apply ENNReal.toReal_le_of_le_ofReal (by positivity)
+  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg, ← edist_dist]
+  exact hf.edist_le hx hy
 
 /-- A curve on a set `S` of times with `d(u s, u t)² ≤ c |s - t|` is `1/2`-Hölder continuous on `S`
 with constant `c ^ (1 / 2)`. -/

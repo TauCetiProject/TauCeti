@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Order.BigOperators.Sum.Filter
 public import TauCeti.Probability.Distributions.Dirichlet.Marginal
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Geometry.Convex.ConvexSpace.NNReal
 
 /-!

@@ -50,6 +50,8 @@ is what makes the bracket of product fields split.
   of the Lie brackets.
 * `TauCeti.Manifold.mlieBracket_prodVectorField_horizontal_vertical`: horizontal and vertical
   lifts commute.
+* `TauCeti.Manifold.mlieBracket_prodVectorField_vertical_vertical`: the bracket of vertical
+  lifts is the vertical lift of the bracket.
 
 ## References
 
@@ -257,6 +259,21 @@ theorem mlieBracket_prodVectorField_horizontal_vertical
   rw [mlieBracket_prodVectorField hX h0M h0N hV]
   simp only [prodVectorField, mlieBracket_zero_right, mlieBracket_zero_left]
   exact Prod.mk_zero_zero
+
+/-- The bracket of two vertical fields is the vertical lift of their bracket on the second
+factor. -/
+@[simp]
+theorem mlieBracket_prodVectorField_vertical_vertical
+    (hX : MDifferentiableAt J J.tangent (T% X₂) p.2)
+    (hY : MDifferentiableAt J J.tangent (T% Y₂) p.2) :
+    mlieBracket (I.prod J) (prodVectorField 0 X₂) (prodVectorField 0 Y₂) p =
+      prodVectorField 0 (mlieBracket J X₂ Y₂) p := by
+  have h12 : (1 : ℕ∞ω) ≤ 2 := by norm_num
+  have hmin : (1 : ℕ∞ω) ≤ minSmoothness 𝕜 2 := h12.trans le_minSmoothness
+  have : IsManifold I 1 M := .of_le hmin
+  have h0 : MDifferentiableAt I I.tangent (T% (0 : Π x : M, TangentSpace I x)) p.1 :=
+    (contMDiff_zeroSection 𝕜 (TangentSpace I)).mdifferentiableAt one_ne_zero
+  rw [mlieBracket_prodVectorField h0 h0 hX hY, mlieBracket_self]
 
 end LieBracket
 

@@ -46,7 +46,9 @@ the zeros of `g` along a disc:
   (`ContinuousMap.zeroClass_mul_pow`);
 * **degree**: on an oriented surface, the zero class of a function with compact zero set pairs with
   the fundamental class along the zero set to the local degree of the function at the origin
-  (`ContinuousMap.kronecker_zeroClass_fundamentalClassOn`).
+  (`ContinuousMap.kronecker_zeroClass_fundamentalClassOn`); for a function vanishing at a single
+  point, it pairs with the local orientation there to the local index of the function at that point
+  (`ContinuousMap.kronecker_zeroClass_eq_localIndex`).
 
 The multiplicity law is the local model for the line bundle of a divisor with multiplicities. A
 section `α` of a complex line which, in a local trivialization, is `u * g ^ m` with `u` vanishing
@@ -84,6 +86,8 @@ the same class: classes of that pair in degree two are determined on the fibres
 * `ContinuousMap.zeroClass_pow`, `ContinuousMap.zeroClass_mul_pow`: the multiplicity law.
 * `ContinuousMap.kronecker_zeroClass_fundamentalClassOn`: the pairing with the fundamental class
   along the zero set is the local degree.
+* `ContinuousMap.kronecker_zeroClass_eq_localIndex`: for a function vanishing at a single point, the
+  pairing with the local orientation there is the local index.
 * `TauCeti.singularCohomologyMap_pow_localCohomologyClass`: the power map `z ↦ z ^ m` acts on
   `H²(ℂ, ℂ ∖ {0}; ℤ)` by multiplication by `m`.
 
@@ -208,6 +212,30 @@ theorem kronecker_zeroClass_fundamentalClassOn {M E : Type} [TopologicalSpace M]
       o.localDegree oℂ hE g 0 :=
   Complex.orientation.kronecker_singularCohomologyMap_localCohomologyClass_fundamentalClassOn
     Complex.finrank_real_complex o hE oℂ hoℂ g h
+
+/-- **The zero class at an isolated zero is the local index.** Let `M` be a surface with
+homological orientation `o`, and let `g : M → ℂ` be continuous, vanishing at `x` and nowhere else.
+The zero class of `g` in `H²(M, M ∖ {x}; ℤ)` pairs with the local orientation `o x` to the local
+index of `g` at `x`, for any homological orientation `oℂ` of `ℂ` selecting the complex orientation
+at the origin. -/
+theorem kronecker_zeroClass_eq_localIndex {M E : Type} [TopologicalSpace M] [T2Space M]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
+    (o : HomologicalOrientation M E 2) (hE : finrank ℝ E = 2) (oℂ : HomologicalOrientation ℂ ℂ 2)
+    (hoℂ : oℂ 0 = Complex.orientation.localOrientation Complex.finrank_real_complex) (g : C(M, ℂ))
+    {x : M} (hg : g ⁻¹' {0} = {x}) :
+    (((TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M))).singularKronecker ℤ 2
+      (g.zeroClass fun b hb h0 ↦ hb (hg ▸ h0 : b ∈ ({x} : Set M)))).hom (o x).val).down =
+      o.localIndex oℂ g x := by
+  -- The zero set is `{x}`, along which the fundamental class is the local orientation at `x` and
+  -- the local degree at the origin is the local index at `x`.
+  have key : ∀ (Z : Set M) (hZ : g ⁻¹' {0} = Z) (hc : IsCompact Z),
+      (((TopPair.ofSubset (Zᶜ : Set (TopCat.of M))).singularKronecker ℤ 2
+        (g.zeroClass fun b hb h0 ↦ hb (hZ ▸ h0 : b ∈ Z))).hom (o.fundamentalClassOn hE hc)).down =
+        o.localDegree oℂ hE g 0 := by
+    rintro Z rfl hc
+    exact kronecker_zeroClass_fundamentalClassOn o hE oℂ hoℂ g hc
+  rw [← o.localDegree_eq_localIndex oℂ hE Complex.finrank_real_complex g hg,
+    ← key {x} hg isCompact_singleton, HomologicalOrientation.fundamentalClassOn_singleton]
 
 end ContinuousMap
 

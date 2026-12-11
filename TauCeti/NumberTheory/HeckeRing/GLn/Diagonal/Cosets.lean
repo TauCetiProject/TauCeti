@@ -39,6 +39,8 @@ The diagonal element `natDiagGL` itself, `diag(a₁,...,aₙ)` in `GL_n(ℚ)`, i
 
 * `exists_diagonal_representative`: every double coset of the arithmetic Hecke triple is
   `diagCoset a` for a positive divisibility chain `a` (Smith normal form).
+* `mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset`: an element whose double coset is `diagCoset a`
+  lies in the double coset of `natDiagGL n a`.
 * `diagCoset_bijective`: positive divisibility chains biject with the double cosets.
 * `diagCosetEquiv`: that bijection as an equivalence, the canonical index of the double
   cosets.
@@ -252,6 +254,15 @@ theorem exists_diagonal_representative (D : HeckeCoset (posDetInt n) (SLnZ n) (S
   obtain ⟨a, hpos, hchain, h⟩ := mk_eq_diagCoset (HeckeCoset.rep D)
   rw [HeckeCoset.mk_rep] at h
   exact ⟨a, hpos, hchain, h⟩
+
+/-- An element `γ` of `Δ` whose double coset is `diagCoset a` lies in the double coset
+`SL_n(ℤ) diag(a₁, …, aₙ) SL_n(ℤ)` of `natDiagGL n a`: the form in which a diagonal representative
+from `exists_diagonal_representative` is used. -/
+lemma mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset {γ : posDetInt n} {a : Fin n → ℕ}
+    (hD : HeckeCoset.mk (SLnZ n) (SLnZ n) γ = diagCoset a) :
+    (γ : GL (Fin n) ℚ) ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) := by
+  rw [← diagCoset_toSet, ← hD, HeckeCoset.toSet_mk]
+  exact mem_doubleCoset_self _ _ _
 
 /-- **Uniqueness of elementary divisors**: the entries of a diagonal representative with a
 divisibility chain are uniquely determined by the double coset. -/

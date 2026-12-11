@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Quiver.Path.LoopErasure
 
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Weights of walks and weighted distances
@@ -43,11 +44,15 @@ repeated. No infimum is taken, so no junk value appears in that case.
 
 * `TauCeti.walkWeight_eq_sum_arrows`: the weight of a walk is the sum of `w` over the list of
   arrows that it traverses.
+* `TauCeti.eq_add_walkWeight_of_forall_mem_arrows`: along a walk whose arrows `e` from `a` to
+  `b` all satisfy `y b = y a + w e`, the function `y` rises by the weight of the walk.
 * `TauCeti.isDist_top_iff` and `TauCeti.isDist_coe_iff`: the distance is `⊤` exactly when there
   is no walk, and a value `x : R` exactly when some shortest walk has weight `x`.
 * `TauCeti.IsDist.le_walkWeight`: the distance is at most the weight of every walk with the same
   ends.
 * `TauCeti.IsDist.unique`: at most one value is the distance.
+* `TauCeti.isDist_self_iff`: the distance from a vertex to itself exists exactly when the closed
+  walks there have nonnegative weight, and it is then `0`.
 * `TauCeti.IsDist.le_add`: the triangle inequality.
 * `TauCeti.IsShortest.of_comp_left` and `TauCeti.IsShortest.of_comp_right`: the two parts of a
   shortest walk are shortest walks.
@@ -113,6 +118,19 @@ theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q
   | cons p e ih => simp only [walkWeight_cons, ArrowWalk.arrows_cons, List.map_append,
       List.sum_append, ih, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
 
+/-- Along a walk all of whose arrows are tight for `y`, that is `y b = y a + w e` for each of its
+arrows `e` from `a` to `b`, the value of `y` rises by the weight of the walk. -/
+theorem eq_add_walkWeight_of_forall_mem_arrows {w : Assignment Q R} {y : V → WithTop R} {a b : V}
+    (p : ArrowWalk Q a b)
+    (hp : ∀ x ∈ p.arrows, y x.2.1 = y x.1 + (w x.2.2 : WithTop R)) :
+    y b = y a + ((walkWeight w p : R) : WithTop R) := by
+  induction p with
+  | nil => rw [walkWeight_nil, WithTop.coe_zero, add_zero]
+  | @cons c d p e ih =>
+    rw [ArrowWalk.arrows_cons] at hp
+    rw [hp ⟨c, d, e⟩ (by simp), ih fun x hx ↦ hp x (List.mem_append_left _ hx), walkWeight_cons,
+      WithTop.coe_add, add_assoc]
+
 /-- The weights of the paths ending at a given vertex, from any start, form a finite set when
 there are finitely many arrows. -/
 theorem ArrowWalk.finite_walkWeight_isPath_target [Finite (Σ x y, Q x y)] (w : Assignment Q R)
@@ -132,6 +150,14 @@ theorem ArrowWalk.finite_walkWeight_isPath_target [Finite (Σ x y, Q x y)] (w : 
 theorem ArrowWalk.finite_walkWeight_isPath [Finite (Σ x y, Q x y)] (w : Assignment Q R)
     (s t : V) : ((fun q : ArrowWalk Q s t ↦ walkWeight w q) '' {q | q.IsPath}).Finite :=
   (finite_walkWeight_isPath_target w t).subset fun _ ⟨q, hq, hr⟩ ↦ ⟨s, q, hq, hr⟩
+
+/-- A walk along the arrows of positive capacity for `c` has, in `Q`, the weight that it has for
+the restriction of the weight to those arrows. -/
+theorem PositiveHom.walkWeight_mapPath_incl {K : Type*} [Zero K] [LT K] {c : Assignment Q K}
+    (w : Assignment Q R) {s t : V} (p : ArrowWalk (PositiveHom c) s t) :
+    walkWeight w (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) =
+      walkWeight (Q := PositiveHom c) (fun _ _ a ↦ w a.val) p :=
+  @Prefunctor.addWeight_mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ R _ (incl c) (fun {_ _} e ↦ w e) s t p
 
 section LE
 
@@ -242,6 +268,29 @@ end LE
 theorem IsDist.unique [PartialOrder R] {w : Assignment Q R} {s t : V} {x y : WithTop R}
     (hx : IsDist w s t x) (hy : IsDist w s t y) : x = y :=
   IsLeast.unique hx hy
+
+/-- The distance from a vertex to itself exists exactly when every closed walk there has
+nonnegative weight, and it is then `0`. -/
+theorem isDist_self_iff [PartialOrder R] [AddLeftReflectLE R] {w : Assignment Q R} {s : V}
+    {x : WithTop R} :
+    IsDist w s s x ↔ x = 0 ∧ ∀ c : ArrowWalk Q s s, 0 ≤ walkWeight w c := by
+  constructor
+  · intro hx
+    induction x using WithTop.recTopCoe with
+    | top => exact ((isDist_top_iff.1 hx).false (ArrowWalk.nil s)).elim
+    | coe a =>
+      obtain ⟨p, hp, rfl⟩ := isDist_coe_iff.1 hx
+      have hc (c : ArrowWalk Q s s) : 0 ≤ walkWeight w c :=
+        le_of_add_le_add_left (a := walkWeight w p) <| by
+          simpa only [add_zero, walkWeight_comp] using isShortest_def.1 hp (p.comp c)
+      have hp₀ : walkWeight w p = 0 := le_antisymm
+        (by simpa only [walkWeight_nil] using isShortest_def.1 hp (ArrowWalk.nil s)) (hc p)
+      exact ⟨by rw [hp₀, WithTop.coe_zero], hc⟩
+  · rintro ⟨rfl, hc⟩
+    rw [← WithTop.coe_zero]
+    exact isDist_coe_iff.2 ⟨ArrowWalk.nil s,
+      isShortest_def.2 fun c ↦ by simpa only [walkWeight_nil] using hc c,
+      walkWeight_nil w s⟩
 
 section Preorder
 

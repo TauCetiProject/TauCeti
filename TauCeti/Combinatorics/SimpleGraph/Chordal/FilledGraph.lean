@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
-public import TauCeti.Combinatorics.SimpleGraph.Chordal.EliminationOrder
+public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 
 /-!
 # Elimination graphs and the filled graph
@@ -47,7 +47,8 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
   vertices are among the eliminated ones.
 * `SimpleGraph.filledGraph_adj_iff`: **the fill-path theorem**.
 * `SimpleGraph.isPerfectEliminationOrder_filledGraph`: **Parter's rule**, the natural order is
-  a perfect elimination ordering of the filled graph.
+  a perfect elimination ordering of the filled graph;
+  `SimpleGraph.filledGraph_adj_of_adj_of_adj` states it in terms of adjacency.
 * `SimpleGraph.filledGraph_le_of_isPerfectEliminationOrder`: the filled graph is the least
   supergraph of `G` for which the natural order is a perfect elimination ordering.
 * `SimpleGraph.isChordal_filledGraph`: the filled graph is chordal.
@@ -317,6 +318,14 @@ theorem isPerfectEliminationOrder_filledGraph (G : SimpleGraph (Fin n)) :
     grind
   · have := hw₂ a ha
     grind
+
+/-- Parter's rule in terms of adjacency: two distinct larger neighbours of a vertex in the filled
+graph are adjacent in the filled graph. -/
+theorem filledGraph_adj_of_adj_of_adj {v x y : Fin n} (hx : G.filledGraph.Adj v x)
+    (hy : G.filledGraph.Adj v y) (hvx : v < x) (hvy : v < y) (hxy : x ≠ y) :
+    G.filledGraph.Adj x y :=
+  (isPerfectEliminationOrder_filledGraph G).adj hx hy
+    (by rwa [Equiv.refl_apply, Equiv.refl_apply]) (by rwa [Equiv.refl_apply, Equiv.refl_apply]) hxy
 
 /-- **Minimality of the filled graph**: the filled graph is the least supergraph of `G` for which
 the natural order is a perfect elimination ordering. -/

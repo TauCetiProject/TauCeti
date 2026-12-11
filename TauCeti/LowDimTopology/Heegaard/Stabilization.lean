@@ -300,6 +300,13 @@ theorem stabilizeGeneratorEquiv_symm_apply (x : H.Generator) :
     (H.stabilizeGeneratorEquiv r₀).symm (H.stabilizeGenerator r₀ x) = x :=
   (H.stabilizeGeneratorEquiv r₀).symm_apply_eq.mpr rfl
 
+/-- Adding the new point back to a generator of the stabilized diagram with it forgotten returns
+the generator. -/
+@[simp]
+theorem stabilizeGenerator_stabilizeGeneratorEquiv_symm_apply (x : (H.stabilize r₀).Generator) :
+    H.stabilizeGenerator r₀ ((H.stabilizeGeneratorEquiv r₀).symm x) = x :=
+  (H.stabilizeGeneratorEquiv r₀).apply_symm_apply x
+
 end Generator
 
 section Domain

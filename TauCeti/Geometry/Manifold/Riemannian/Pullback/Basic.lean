@@ -62,6 +62,9 @@ the metric that a manifold with a geometric structure receives through its chart
   `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_pullback`: the bilinear forms induced by
   a family of maps jointly `C^(n+1)` at a point are jointly `C^n` there, and so are the metrics
   induced by a jointly `C^(n+1)` family of immersions.
+* `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_pullback_metric`: the metrics induced by
+  a fixed `C^(n+1)` immersion inherit joint `C^n` regularity from an ambient metric
+  parametrised by a manifold.
 * `Bundle.ContMDiffRiemannianMetric.pullback_rescale`: pulling back commutes with conformal
   rescaling, `f^* (h g) = (h ∘ f) f^* g`.
 * `Bundle.ContMDiffRiemannianMetric.conformalClass_pullback`: along a map with a `C^n` left
@@ -516,6 +519,57 @@ theorem contMDiffAt_uncurry_pullback
   -- `contMDiffAt_uncurry_bilinearForm_pullback`. Global smoothness and injectivity are needed
   -- only to construct the metrics `F_t^* g`.
   g.contMDiffAt_uncurry_bilinearForm_pullback hΦ.contMDiffAt
+
+/-- The inner products induced by a fixed `C^(n+1)` immersion inherit the joint `C^n`
+regularity of a manifold-parametrised ambient metric along the image of the immersion. -/
+theorem contMDiffAt_uncurry_pullback_metric
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+    {g : P → ContMDiffRiemannianMetric J n F (TangentSpace J : N → Type _)}
+    {f : M → N} (hf : ContMDiff I J (n + 1) f)
+    (hinj : ∀ y, Function.Injective (mfderiv I J f y)) {p₀ : P} (x : M)
+    (hg : ContMDiffAt (IP.prod J) (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p : P × N ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ)
+        p.2 ((g p.1).inner p.2)) (p₀, f x)) :
+    ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
+        p.2 (((g p.1).pullback f hf hinj).inner p.2)) (p₀, x) := by
+  have hs : ContMDiffAt (IP.prod I) I n (Prod.snd : P × M → M) (p₀, x) := contMDiffAt_snd
+  have hpair : ContMDiffAt (IP.prod I) (IP.prod J) n
+      (fun p : P × M ↦ (p.1, f p.2)) (p₀, x) :=
+    contMDiffAt_fst.prodMk (((hf x).of_le le_self_add).comp (p₀, x) hs)
+  have hL : ContMDiffAt (IP.prod I) 𝓘(ℝ, E →L[ℝ] F) n
+      (inTangentCoordinates I J (Prod.snd : P × M → M) (f ∘ Prod.snd)
+        (fun p ↦ mfderiv I J f p.2) (p₀, x)) (p₀, x) := by
+    have heq :
+        inTangentCoordinates I J (Prod.snd : P × M → M) (f ∘ Prod.snd)
+          (fun p ↦ mfderiv I J f p.2) (p₀, x) =
+          inTangentCoordinates I J id f (mfderiv I J f) x ∘ Prod.snd := by
+      funext p
+      simp only [inTangentCoordinates, Function.comp_apply, id_eq]
+    rw [heq]
+    exact ((hf x).mfderiv_const (m := n) le_rfl).comp (p₀, x) hs
+  let L (p : P × M) := mfderiv I J f p.2
+  let B (p : P × M) := (g p.1).inner (f p.2)
+  let form (p : P × M) :=
+    ((ContinuousLinearMap.precomp ℝ (L p)).comp ((B p).comp (L p)))
+  have hb := hg.comp (p₀, x) hpair
+  have ht := contMDiffAt_trivializationAt_bilinearForm_pullback
+    (IP := IP.prod I) (I := I) (J := J) (g := Prod.snd) (f := f ∘ Prod.snd)
+    (b := B) (L := L) (p₀ := (p₀, x)) hs.continuousAt hb hL
+  have hform : ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) p.2
+        (form p)) (p₀, x) :=
+    contMDiffAt_totalSpace_iff.2 ⟨hs, ht⟩
+  have hinner (p : P × M) : ((g p.1).pullback f hf hinj).inner p.2 = form p := by
+    ext v w
+    simp only [pullback_inner, form, L, B, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.precomp_apply]
+  simpa only [hinner] using hform
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}

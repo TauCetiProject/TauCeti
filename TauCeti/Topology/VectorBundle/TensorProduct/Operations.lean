@@ -110,6 +110,11 @@ def bundleTensorCongr (x : B) : (E₁ x ⊗[𝕜] E₂ x) ≃L[𝕜] (E₁' x �
     simp [bundleTensorCongr, bundleTensorMap]
 @[simp] theorem bundleTensorCongr_tmul (x : B) (v : E₁ x) (w : E₂ x) :
     bundleTensorCongr e₁ e₂ x (v ⊗ₜ[𝕜] w) = e₁ x v ⊗ₜ[𝕜] e₂ x w := by simp [bundleTensorCongr]
+/-- On each fibre, `bundleTensorCongr` is the tensor product of the two linear equivalences. -/
+theorem bundleTensorCongr_apply (x : B) (t : E₁ x ⊗[𝕜] E₂ x) :
+    bundleTensorCongr e₁ e₂ x t =
+      _root_.TensorProduct.congr (e₁ x).toLinearEquiv (e₂ x).toLinearEquiv t :=
+  congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) t
 @[simp] theorem bundleTensorCongr_symm (x : B) : (bundleTensorCongr e₁ e₂ x).symm =
     bundleTensorCongr (fun y ↦ (e₁ y).symm) (fun y ↦ (e₂ y).symm) x := by simp [bundleTensorCongr]
 end MapFiber

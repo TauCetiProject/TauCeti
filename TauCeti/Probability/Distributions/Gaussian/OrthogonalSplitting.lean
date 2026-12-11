@@ -32,6 +32,8 @@ More generally, the coordinates along an orthonormal family are independent stan
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
+* `TauCeti.Probability.map_cdf_inner_stdGaussian_of_norm_eq_one`: for a unit vector `ν`, the
+  level `Φ ⟪x, ν⟫` is uniform on `[0, 1]`.
 * `TauCeti.Probability.stdGaussian_setOf_inner_eq`: affine hyperplanes `{x | ⟪x, ν⟫ = a}` are
   null.
 * `Orthonormal.map_inner_stdGaussian`: the coordinates `⟪x, e i⟫` along an orthonormal family `e`
@@ -39,6 +41,8 @@ More generally, the coordinates along an orthonormal family are independent stan
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_lt`,
   `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_le`: for a unit vector `ν`, the open
   and the closed half-spaces `{x | ⟪x, ν⟫ < s}` and `{x | ⟪x, ν⟫ ≤ s}` have measure `Φ(s)`.
+* `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_add_smul_le`: for `σ ≠ 0`, the
+  shifted and scaled half-space `{z | ⟪x + σ • z, ν⟫ ≤ s}` has measure `Φ ((s - ⟪x, ν⟫) / |σ|)`.
 
 ## References
 
@@ -135,6 +139,17 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
   have hν' : ‖ν‖₊ ^ 2 = 1 := by simp [← NNReal.coe_inj, hν]
   rw [map_inner_stdGaussian, hν']
 
+/-- **Probability integral transform along a unit vector.** Under the standard Gaussian, the
+level `Φ ⟪x, ν⟫` along a unit vector `ν` is uniformly distributed on `[0, 1]`. -/
+theorem map_cdf_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
+    (stdGaussian E).map (fun x ↦ cdf (gaussianReal 0 1) ⟪x, ν⟫) =
+      volume.restrict (Icc (0 : ℝ) 1) := by
+  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
+  have hmap := Measure.map_map (μ := stdGaussian E) (cdf (gaussianReal 0 1)).mono.measurable
+    (by fun_prop : Measurable fun x : E ↦ ⟪x, ν⟫)
+  rw [map_inner_stdGaussian_of_norm_eq_one hν, Measure.cdf_map_eq_volume_restrict] at hmap
+  exact hmap.symm
+
 /-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
 vector `ν` is a null set. -/
 theorem stdGaussian_setOf_inner_eq {ν : E} (hν : ν ≠ 0) (a : ℝ) :
@@ -184,5 +199,28 @@ theorem measureReal_stdGaussian_setOf_inner_lt {ν : E} (hν : ‖ν‖ = 1) (s 
     ← map_measureReal_apply (by fun_prop) measurableSet_Iio,
     map_inner_stdGaussian_of_norm_eq_one hν, cdf_eq_real]
   exact measureReal_congr Iio_ae_eq_Iic
+
+/-- **Gaussian measure of a shifted and scaled closed half-space.** For a unit vector `ν`, a real
+`s`, `σ ≠ 0` and `x : E`, the point `x + σ • z` lies in the closed half-space `{y | ⟪y, ν⟫ ≤ s}`
+with standard Gaussian probability `Φ ((s - ⟪x, ν⟫) / |σ|)`. -/
+theorem measureReal_stdGaussian_setOf_inner_add_smul_le {σ : ℝ} {ν : E} (hν : ‖ν‖ = 1) (s : ℝ)
+    (hσ : σ ≠ 0) (x : E) :
+    (stdGaussian E).real {z | ⟪x + σ • z, ν⟫ ≤ s} =
+      cdf (gaussianReal 0 1) ((s - ⟪x, ν⟫) / |σ|) := by
+  have hσ' : 0 < |σ| := abs_pos.2 hσ
+  -- `x + σ • z` lies in the half-space exactly when `z` lies in the half-space with unit normal
+  -- `(|σ|⁻¹ * σ) • ν` and threshold `(s - ⟪x, ν⟫) / |σ|`.
+  have hset : {z : E | ⟪x + σ • z, ν⟫ ≤ s} =
+      {z : E | ⟪z, (|σ|⁻¹ * σ) • ν⟫ ≤ (s - ⟪x, ν⟫) / |σ|} := by
+    ext z
+    simp only [mem_ofPred_eq, inner_add_left, real_inner_smul_left, real_inner_smul_right]
+    -- Put the scaled inner product over `|σ|`, so both sides share the positive denominator.
+    have hdiv : |σ|⁻¹ * σ * ⟪z, ν⟫ = σ * ⟪z, ν⟫ / |σ| := by ring
+    rw [hdiv, div_le_div_iff_of_pos_right hσ']
+    constructor <;> intro h <;> linarith
+  have hnorm : ‖(|σ|⁻¹ * σ) • ν‖ = 1 := by
+    rw [norm_smul, hν, mul_one, Real.norm_eq_abs, abs_mul, abs_inv, abs_abs,
+      inv_mul_cancel₀ hσ'.ne']
+  rw [hset, measureReal_stdGaussian_setOf_inner_le hnorm]
 
 end TauCeti.Probability

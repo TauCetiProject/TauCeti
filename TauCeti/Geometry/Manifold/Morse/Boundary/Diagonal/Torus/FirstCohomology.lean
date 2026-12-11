@@ -480,10 +480,7 @@ theorem exists_sub_smul_sub_smul_mem_range_lcomp_prod_circleCosTwo (hδ : 0 < δ
 
 /-! ### The integral Morse cohomology of the two-torus in degree one -/
 
-variable (hsq : (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ℤ ∘ₗ
-  (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ℤ = 0)
+variable (hMS : (hX.prod hY).IsMorseSmale)
 
 variable (hX hY 𝔬 𝔬' hf hg) in
 /-- **Cocycles of degree one of the two-torus.** For the integral Morse cochain complex of the
@@ -506,28 +503,30 @@ theorem exists_sub_smul_sub_smul_mem_range_signedMorseCochainComplex_d_prod_circ
         (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd) //
       manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd)
         (P : AddCircle (2 * π) × AddCircle (2 * π)) = 1} →₀ ℤ) →ₗ[ℤ] R)
-    (hc : (((hX.prod hY).signedMorseCochainComplex
+    (hc : ((hMS.signedMorseCochainComplex
       (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).d 1 2).hom c = 0) :
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).d 1 2).hom c = 0) :
     ∃ s t : R, c - s • signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R
         1 0 1 rfl α (𝔬'.signedMorseCochainUnit R) - t • signedMorseCochainCrossProduct _ _
           hX.mdifferentiable hY.mdifferentiable R 0 1 1 rfl (𝔬.signedMorseCochainUnit R) β ∈
-      LinearMap.range (((hX.prod hY).signedMorseCochainComplex
+      LinearMap.range ((hMS.signedMorseCochainComplex
         (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).d 0 1).hom := by
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).d 0 1).hom := by
   -- The extension `Φ` of `c` is a form of degree one vanishing on boundaries.
   have hΦ₀ : signedMorseCochainExtension _ R 1 c ∘ₗ (hX.prod hY).signedMorseBoundary
       (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
       (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R = 0 :=
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff c).2
-      ((signedMorseCochainComplex_d_apply hsq 1 c).symm.trans hc)
+      ((hMS.signedMorseCochainComplex_d_apply 1 c).symm.trans hc)
   obtain ⟨s, t, Ψ, hΨ⟩ := exists_sub_smul_sub_smul_mem_range_lcomp_prod_circleCosTwo hδ hδ'
     (fun P hP ↦ signedMorseCochainExtension_single_of_ne _ c hP 1) hΦ₀
     (fun p hp ↦ signedMorseCochainExtension_single_of_ne _ α hp 1)
     (fun q hq ↦ signedMorseCochainExtension_single_of_ne _ β hq 1) hα hβ
   refine ⟨s, t, ?_⟩
   -- Restricting to the chains of index one turns `Ψ ∘ ∂` into a coboundary.
-  have hmem := signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range hsq 1 Ψ
+  have hmem := hMS.signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range
+    (𝔬 := 𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+    (hf := hf.comp_fst_add_comp_snd_chartedSpaceProd hg) 1 Ψ
   rw [LinearMap.lcomp_apply'] at hΨ
   rw [hΨ] at hmem
   simp only [map_sub, map_smul, signedMorseCochainRestriction_signedMorseCochainExtension] at hmem
@@ -553,30 +552,30 @@ theorem span_range_homologyπ_circleCosTwo_eq_top (hδ : 0 < δ) (hδ' : 0 < δ'
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') q = 1} →₀ ℤ) →ₗ[ℤ] R)
     (hα : signedMorseCochainExtension _ R 1 α (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 1)
     (hβ : signedMorseCochainExtension _ R 1 β (hY.signedMorseFundamentalChain 𝔬' oS hg R) = 1)
-    (z₁ z₂ : ((hX.prod hY).signedMorseCochainComplex
+    (z₁ z₂ : (hMS.signedMorseCochainComplex
       (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).cycles 1)
-    (hz₁ : (((hX.prod hY).signedMorseCochainComplex
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).cycles 1)
+    (hz₁ : ((hMS.signedMorseCochainComplex
       (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).iCycles 1).hom z₁ =
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).iCycles 1).hom z₁ =
         signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R 1 0 1 rfl α
           (𝔬'.signedMorseCochainUnit R))
-    (hz₂ : (((hX.prod hY).signedMorseCochainComplex
+    (hz₂ : ((hMS.signedMorseCochainComplex
       (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).iCycles 1).hom z₂ =
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).iCycles 1).hom z₂ =
         signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R 0 1 1 rfl
           (𝔬.signedMorseCochainUnit R) β) :
-    Submodule.span R (Set.range ![(((hX.prod hY).signedMorseCochainComplex
+    Submodule.span R (Set.range ![((hMS.signedMorseCochainComplex
         (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).homologyπ 1).hom z₁,
-      (((hX.prod hY).signedMorseCochainComplex
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).homologyπ 1).hom z₁,
+      ((hMS.signedMorseCochainComplex
         (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).homologyπ 1).hom z₂]) = ⊤ := by
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R).homologyπ 1).hom z₂]) = ⊤ := by
   refine eq_top_iff.2 fun x _ ↦ ?_
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ 1 x
   obtain ⟨s, t, y, hy⟩ :=
     exists_sub_smul_sub_smul_mem_range_signedMorseCochainComplex_d_prod_circleCosTwo hX hY 𝔬 𝔬' hf
-      hg hsq hδ hδ' oS α β hα hβ _ (HomologicalComplex.iCycles_d_apply _ 1 2 z)
+      hg hMS hδ hδ' oS α β hα hβ _ (HomologicalComplex.iCycles_d_apply _ 1 2 z)
   -- The class of `z - s z₁ - t z₂` vanishes, since its underlying cocycle is the coboundary `δy`.
   have h := (HomologicalComplex.moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ (m := 0) (by simp)
     (z - s • z₁ - t • z₂)).2 ⟨y, by
@@ -604,27 +603,24 @@ variable {X' : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
   {oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ))} {R : Type*}
   [CommRing R] (hf : IsMorse 𝓘(ℝ) (circleCosTwo 1 0))
   (hf' : IsMorse 𝓘(ℝ) (circleCosTwo 1 (π / 4)))
-  (hsq₁ : (hX.prod hX').signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') ℤ ∘ₗ
-    (hX.prod hX').signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') ℤ = 0)
+  (hMS₁ : (hX.prod hX').IsMorseSmale)
   (α : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo 1 0) //
     manifoldMorseIndex 𝓘(ℝ) (circleCosTwo 1 0) p = 1} →₀ ℤ) →ₗ[ℤ] R)
   (β' : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo 1 (π / 4)) //
     manifoldMorseIndex 𝓘(ℝ) (circleCosTwo 1 (π / 4)) p = 1} →₀ ℤ) →ₗ[ℤ] R)
   (hα : signedMorseCochainExtension _ R 1 α (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 1)
   (hβ' : signedMorseCochainExtension _ R 1 β' (hX'.signedMorseFundamentalChain 𝔬' oS hf' R) = 1)
-  (z₁ z₁' : ((hX.prod hX').signedMorseCochainComplex
+  (z₁ z₁' : (hMS₁.signedMorseCochainComplex
     (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).cycles 1)
-  (hz₁ : (((hX.prod hX').signedMorseCochainComplex
+    (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R).cycles 1)
+  (hz₁ : ((hMS₁.signedMorseCochainComplex
     (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).iCycles 1).hom z₁ =
+    (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R).iCycles 1).hom z₁ =
       signedMorseCochainCrossProduct _ _ hX.mdifferentiable hX'.mdifferentiable R 1 0 1 rfl α
         (𝔬'.signedMorseCochainUnit R))
-  (hz₁' : (((hX.prod hX').signedMorseCochainComplex
+  (hz₁' : ((hMS₁.signedMorseCochainComplex
     (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).iCycles 1).hom z₁' =
+    (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R).iCycles 1).hom z₁' =
       signedMorseCochainCrossProduct _ _ hX.mdifferentiable hX'.mdifferentiable R 0 1 1 rfl
         (𝔬.signedMorseCochainUnit R) β')
 
@@ -639,25 +635,25 @@ form a basis of the integral Morse cohomology `H¹(f ⊞ f'; R)`
 (`TauCeti.IsAdaptedPseudoGradient.coe_signedMorseCohomologyOneBasisCircleCosTwo`), which is
 therefore free of rank two. -/
 noncomputable def signedMorseCohomologyOneBasisCircleCosTwo :
-    Basis (Fin 2) R (((hX.prod hX').signedMorseCochainComplex
+    Basis (Fin 2) R ((hMS₁.signedMorseCochainComplex
       (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).homology 1) :=
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R).homology 1) :=
   Basis.mk
-    (linearIndependent_homologyπ_circleCosTwo hX hX' hf hf' hsq₁ α β' hα hβ' z₁ z₁' hz₁ hz₁')
-    (span_range_homologyπ_circleCosTwo_eq_top hX hX' 𝔬 𝔬' hf hf' hsq₁ one_pos one_pos oS α β' hα hβ'
+    (linearIndependent_homologyπ_circleCosTwo hX hX' hf hf' hMS₁ α β' hα hβ' z₁ z₁' hz₁ hz₁')
+    (span_range_homologyπ_circleCosTwo_eq_top hX hX' 𝔬 𝔬' hf hf' hMS₁ one_pos one_pos oS α β' hα hβ'
       z₁ z₁' hz₁ hz₁').ge
 
 /-- The basis `signedMorseCohomologyOneBasisCircleCosTwo` of the Morse `H¹(f ⊞ f'; R)` of the
 two-torus consists of the classes of `a = α × ε'` and `b' = ε × β'`. -/
 @[simp]
 theorem coe_signedMorseCohomologyOneBasisCircleCosTwo :
-    ⇑(signedMorseCohomologyOneBasisCircleCosTwo hX hX' hf hf' hsq₁ α β' hα hβ' z₁ z₁' hz₁ hz₁') =
-      ![(((hX.prod hX').signedMorseCochainComplex
+    ⇑(signedMorseCohomologyOneBasisCircleCosTwo hX hX' hf hf' hMS₁ α β' hα hβ' z₁ z₁' hz₁ hz₁') =
+      ![((hMS₁.signedMorseCochainComplex
           (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-          (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).homologyπ 1).hom z₁,
-        (((hX.prod hX').signedMorseCochainComplex
+          (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R).homologyπ 1).hom z₁,
+        ((hMS₁.signedMorseCochainComplex
           (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
-          (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).homologyπ 1).hom z₁'] :=
+          (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R).homologyπ 1).hom z₁'] :=
   Basis.coe_mk _ _
 
 end Basis

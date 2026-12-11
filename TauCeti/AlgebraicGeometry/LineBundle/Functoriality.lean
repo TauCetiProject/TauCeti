@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
@@ -12,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Functorial pullback of line bundles
@@ -34,7 +36,9 @@ homomorphism of Picard groups (`LineBundleClass.pullbackHom`), as needed for the
 `T ↦ Pic(X_T)`, a `ℤ`-linear map on the additively written Picard groups
 (`AlgebraicGeometry.Scheme.Hom.picardPullbackLinearMap`), and an isomorphism of schemes induces
 an equivalence of categories of line bundles (`InvertibleSheaf.pullbackEquiv`) and a group
-isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`).
+isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). A class that is trivial on every
+residue fibre of a morphism is trivial on every field-valued fibre
+(`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`).
 
 The identity and composition comparisons are restrictions of Mathlib's
 `Scheme.Modules.pullbackId` and `Scheme.Modules.pullbackComp`. The tensor comparison is natural
@@ -685,6 +689,16 @@ lemma pullback_pullback_of_comp_eq_id {s : X ⟶ Y} {p : Y ⟶ X} (h : s ≫ p =
     pullback s (pullback p a) = a := by
   rw [pullback_comp, h, pullback_id]
 
+/-- Pullback along the identification `Limits.pullback.congrHom` of the fibre products of `f`
+along two equal morphisms `g₁ = g₂` is transport along that equality: any function of the
+morphism and of a line-bundle class on its fibre product takes the same value on both sides. -/
+lemma apply_pullback_congrHom_hom {f : X ⟶ Z} {g₁ g₂ : Y ⟶ Z} (h : g₁ = g₂) {α : Sort*}
+    (F : ∀ g : Y ⟶ Z, LineBundleClass (Limits.pullback g f) → α)
+    (a : LineBundleClass (Limits.pullback g₂ f)) :
+    F g₁ (pullback (Limits.pullback.congrHom h rfl).hom a) = F g₂ a := by
+  subst h
+  rw [Limits.pullback.congrHom_hom, Limits.pullback.map_id, pullback_id]
+
 /-- Pullback preserves the class of the trivial line bundle. -/
 @[simp]
 lemma pullback_one (f : X ⟶ Y) : pullback f 1 = 1 := by
@@ -785,6 +799,19 @@ lemma pullbackEquiv_refl (X : Scheme.{u}) :
 lemma pullbackEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
     pullbackEquiv (e ≪≫ f) = (pullbackEquiv f).trans (pullbackEquiv e) :=
   MulEquiv.ext fun a ↦ (pullback_comp e.hom f.hom a).symm
+
+/-- Triviality on all residue fibres implies triviality on every field-valued fibre: the fibre over
+`b : Spec K ⟶ S` maps to the residue fibre over the image of the closed point. -/
+theorem pullback_eq_one_of_fiberwise_trivial (c : LineBundleClass X) (f : X ⟶ Y)
+    (hc : ∀ t, pullback (f.fiberι t) c = 1) {K : Type u} [Field K] (b : Spec (.of K) ⟶ Y) :
+    pullback (Limits.pullback.fst f b) c = 1 := by
+  let t := b (IsLocalRing.closedPoint K)
+  let k := Spec.map (Y.descResidueField (Scheme.stalkClosedPointTo b))
+  have hk : k ≫ Y.fromSpecResidueField t = b :=
+    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y b
+  let q : Limits.pullback f b ⟶ f.fiber t := Limits.pullback.mapSnd f _ b k hk
+  have hq : q ≫ f.fiberι t = Limits.pullback.fst f b := Limits.pullback.mapSnd_fst _ _ _ _ _
+  rw [← hq, ← pullback_comp, hc t, pullback_one]
 
 end LineBundleClass
 

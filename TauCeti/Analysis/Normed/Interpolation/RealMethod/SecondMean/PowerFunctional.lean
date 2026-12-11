@@ -25,7 +25,7 @@ between the real interpolation norm and the Lions–Peetre second mean
 (`TauCeti.CompatibleCouple.kMethodENorm_le_four_mul_secondMean`). It is one of the two
 inequalities identifying the domain of the second mean with the real interpolation space
 `(X₀, X₁)_{θ,p}`: every element of finite second mean lies in `(X₀, X₁)_{θ,p}`
-(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_lt_top`).
+(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_lt_top_of_le`).
 
 When `p₀ < p₁` the exponent `p` lies strictly between them, and the prefix and tail Hardy
 inequalities, which preserve the exponent, cannot be applied to a representation directly. The
@@ -535,7 +535,7 @@ theorem kMethodENorm_le_four_mul_secondMean (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 �
 
 /-- For `0 < θ < 1`, exponents `1 ≤ p₀ ≤ p₁ < ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`, every element
 of finite second mean lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem mem_kMethod_of_secondMean_lt_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
+theorem mem_kMethod_of_secondMean_lt_top_of_le (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
     (hle : p₀ ≤ p₁) (hp₁ : p₁ ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hx : C.secondMean θ p₀ p₁ x < ∞) : x ∈ C.kMethod θ p :=

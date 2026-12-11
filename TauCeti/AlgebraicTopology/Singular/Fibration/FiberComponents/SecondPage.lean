@@ -22,9 +22,9 @@ identifies the row `q = 0` of the second page of the Serre spectral sequence wit
 
 `E²_{n,0} ≅ Hₙ(C, D; H₀(F))`
 
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`). The fibres need not be path
-connected: for the double cover `S¹ ⟶ S¹` the coefficients are `R²`, on which the generator of
-`π₁(S¹)` swaps the two factors, and not the constant system `R`. When `C = B` and the fibres are
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`). The fibres need not
+be path connected: for the double cover `S¹ ⟶ S¹` the coefficients are `R²`, on which the generator
+of `π₁(S¹)` swaps the two factors, and not the constant system `R`. When `C = B` and the fibres are
 path connected this row is `Hₙ(B; R)`
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSingularHomology`).
 
@@ -60,7 +60,7 @@ is the page numbered `3`, and the classical position `(n, 0)` is `(a, b) = (1 - 
   fibre-class map.
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedCellularHomology`: `E²_{n,0}` is the
   cellular homology of `(C, D)` with coefficients in `H₀(F)`.
-* `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`:
+* `TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`:
   `E²_{n,0} ≅ Hₙ(C, D; H₀(F))`.
 
 ## Main results
@@ -70,7 +70,7 @@ is the page numbered `3`, and the classical position `(n, 0)` is `(a, b) = (1 - 
 * `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom`:
   on the class of a cycle of the first page, the identification is the class of its image under
   the fibre-class map.
-* `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedHomology_hom`: the
+* `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom`: the
   same for `E²_{n,0} ≅ Hₙ(C, D; H₀(F))`, followed by the cellular–singular comparison.
 
 ## References
@@ -312,8 +312,8 @@ second page (numbered `3`) of the Serre spectral sequence, at `pq = (a, b)` with
 `a + b = -n`, is the twisted homology `Hₙ(C, D; H₀(F))` with coefficients in the local system
 `H₀(F) : b ↦ H₀(p⁻¹(b); R)` of the path components of the fibres. The fibres need not be path
 connected. -/
-def serreSpectralSequenceSecondPageXIsoTwistedHomology (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
-    (ha : pq.1 + pq.2 = -n) :
+def serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology (n : ℕ) (pq : ℤ × ℤ)
+    (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((serreSpectralSequence C p R).page 3).X pq ≅
       (complexBasePair C).twistedHomology (serreFiberLocalSystemOn C R hp 0) n :=
   serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp R n pq hb ha ≪≫
@@ -321,24 +321,24 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (n : ℕ) (pq : ℤ × �
 
 /-- The identification `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` is the identification with cellular homology,
 followed by the cellular–singular comparison with local coefficients. -/
-lemma serreSpectralSequenceSecondPageXIsoTwistedHomology_hom (n : ℕ) (pq : ℤ × ℤ)
+lemma serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom (n : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    (serreSpectralSequenceSecondPageXIsoTwistedHomology C hp R n pq hb ha).hom =
+    (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp R n pq hb ha).hom =
       (serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp R n pq hb ha).hom ≫
         (twistedCellularSingularHomologyIso C (serreFiberLocalSystemOn C R hp 0) n).hom :=
   (rfl)
 
 /-- **The identification `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` on classes of cycles.** The class on the
 second page of a cycle `z` of the first page at `E¹_{n,0}` is sent by
-`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology` to the image under the
+`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology` to the image under the
 cellular–singular comparison of the class of the cellular cycle given by the image of `z` under the
 fibre-class map. -/
 @[reassoc]
-lemma homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedHomology_hom (n : ℕ)
+lemma homologyπ_comp_serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom (n : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
     ((serreSpectralSequence C p R).page 2 le_rfl).homologyπ pq ≫
         ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
-        (serreSpectralSequenceSecondPageXIsoTwistedHomology C hp R n pq hb ha).hom =
+        (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp R n pq hb ha).hom =
       (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).liftCycles
           (((serreSpectralSequence C p R).page 2 le_rfl).iCycles pq ≫
             (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
@@ -347,7 +347,7 @@ lemma homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedHomology_hom (n 
           (by simp only [Category.assoc, iCycles_comp_serreFiberClassFirstPageXIso_hom_comp_d]) ≫
         (twistedCellularChainComplex C (serreFiberLocalSystemOn C R hp 0)).homologyπ n ≫
         (twistedCellularSingularHomologyIso C (serreFiberLocalSystemOn C R hp 0) n).hom := by
-  rw [serreSpectralSequenceSecondPageXIsoTwistedHomology_hom,
+  rw [serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom,
     homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom_assoc]
 
 end TauCeti.TopCat

@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.Solvable
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import TauCeti.GroupTheory.GroupAction.Primitive.Socle
 import TauCeti.GroupTheory.SemidirectProduct
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # Imprimitivity gives a wreath product embedding

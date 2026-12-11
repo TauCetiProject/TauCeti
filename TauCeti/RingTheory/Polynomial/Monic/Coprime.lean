@@ -45,7 +45,7 @@ monic one (`TauCeti.pMaximalProportion_eq_one_sub_one_div_sq`).
 ## Main results
 
 * `TauCeti.Polynomial.ncard_monicCoprimePairs_zero`: `c(0, m) = q ^ m`.
-* `TauCeti.Polynomial.sum_pow_mul_ncard_monicCoprimePairs`: for `j ≤ m`,
+* `TauCeti.Polynomial.sum_pow_mul_ncard_monicCoprimePairs`: for all `j` and `m`,
   `∑_{k ≤ j} q ^ k * c(j - k, m - k) = q ^ (j + m)`.
 * `TauCeti.Polynomial.ncard_monicCoprimePairs`: for `1 ≤ j ≤ m`,
   `c(j, m) = q ^ (j + m) - q ^ (j + m - 1)`.
@@ -96,14 +96,14 @@ variable (K) in
 /-- Sorting the pairs `(e, s)` with `e` monic of degree `j` and `s` of degree `< m` by the degree
 `k` of their monic gcd `g`: such a pair is `(g * e', g * s')` for a unique coprime pair
 `(e', s')`. -/
-private noncomputable def gcdMulEquiv {j m : ℕ} (hjm : j ≤ m) :
+private noncomputable def gcdMulEquiv (j m : ℕ) :
     (Σ k : Fin (j + 1), {g : K[X] // g.Monic ∧ g.natDegree = k} ×
       monicCoprimePairs K (j - k) (m - k)) ≃
       {x : K[X] × K[X] // (x.1.Monic ∧ x.1.natDegree = j) ∧ x.2 ∈ degreeLT K m} :=
   Equiv.ofBijective
     (fun ⟨⟨k, hk⟩, ⟨g, hg, hgk⟩, ⟨⟨e, s⟩, ⟨he, hej⟩, hs, _⟩⟩ =>
       ⟨(g * e, g * s), ⟨hg.mul he, by rw [hg.natDegree_mul he, hgk, hej]; omega⟩,
-        mul_mem_degreeLT_of_natDegree_le hgk.le (by omega) hs⟩)
+        mul_mem_degreeLT_of_natDegree_le hgk.le hs⟩)
     (by
       constructor
       · rintro ⟨⟨k, hk⟩, ⟨g, hg, hgk⟩, ⟨⟨e, s⟩, ⟨he, hej⟩, hs, hes⟩⟩
@@ -159,12 +159,12 @@ instance (j m : ℕ) : Finite (monicCoprimePairs K j m) :=
 
 /-- **The gcd count.** Over a finite field `K` with `q` elements, with `c(j, m)` the number of
 coprime pairs `(e, s)` with `e` monic of degree `j` and `s` of degree `< m`,
-`∑_{0 ≤ k ≤ j} q ^ k * c(j - k, m - k) = q ^ (j + m)` whenever `j ≤ m`: each of the `q ^ (j + m)`
-pairs is uniquely `(g * e', g * s')` with `g` monic of some degree `k` and `(e', s')` coprime. -/
-theorem sum_pow_mul_ncard_monicCoprimePairs {j m : ℕ} (hjm : j ≤ m) :
+`∑_{0 ≤ k ≤ j} q ^ k * c(j - k, m - k) = q ^ (j + m)`: each of the `q ^ (j + m)` pairs is uniquely
+`(g * e', g * s')` with `g` monic of some degree `k` and `(e', s')` coprime. -/
+theorem sum_pow_mul_ncard_monicCoprimePairs (j m : ℕ) :
     ∑ k ∈ Finset.range (j + 1),
         Nat.card K ^ k * (monicCoprimePairs K (j - k) (m - k)).ncard = Nat.card K ^ (j + m) := by
-  have hcard := Nat.card_congr ((gcdMulEquiv K hjm).trans
+  have hcard := Nat.card_congr ((gcdMulEquiv K j m).trans
     (Equiv.subtypeProdEquivProd (p := fun e : K[X] => e.Monic ∧ e.natDegree = j)
       (q := (· ∈ degreeLT K m))))
   rw [Nat.card_sigma, Nat.card_prod, natCard_degreeLT, ← Set.coe_ofPred, Nat.card_coe_set_eq,
@@ -181,7 +181,7 @@ are `q ^ (j + m) - q ^ (j + m - 1)` pairs `(e, s)` with `e` monic of degree `j`,
 theorem ncard_monicCoprimePairs {j m : ℕ} (hj : 1 ≤ j) (hjm : j ≤ m) :
     (monicCoprimePairs K j m).ncard = Nat.card K ^ (j + m) - Nat.card K ^ (j + m - 1) := by
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
-  have h := sum_pow_mul_ncard_monicCoprimePairs K hjm
+  have h := sum_pow_mul_ncard_monicCoprimePairs K (i + 1) m
   rw [Finset.sum_range_succ'] at h
   -- The terms with `k ≥ 1` are `q` times the identity for `(j - 1, m - 1)`.
   have htail : ∑ k ∈ Finset.range (i + 1),
@@ -189,7 +189,7 @@ theorem ncard_monicCoprimePairs {j m : ℕ} (hj : 1 ≤ j) (hjm : j ≤ m) :
         Nat.card K ^ (i + m) := by
     obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ m)
     rw [show i + (l + 1) = i + l + 1 by omega, pow_succ',
-      ← sum_pow_mul_ncard_monicCoprimePairs K (by omega : i ≤ l), Finset.mul_sum]
+      ← sum_pow_mul_ncard_monicCoprimePairs K i l, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [show i + 1 - (k + 1) = i - k by omega, show l + 1 - (k + 1) = l - k by omega, pow_succ']
     ring

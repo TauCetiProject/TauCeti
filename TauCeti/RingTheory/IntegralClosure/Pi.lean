@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Pi
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
@@ -17,6 +18,13 @@ on the individual field factors.
 
 The finiteness assumption is essential: the integral equations for infinitely many
 coordinates need not have a common degree or common coefficients.
+
+## Main results
+
+* `TauCeti.isIntegral_pi_iff`: a tuple is integral exactly when each coordinate is.
+* `TauCeti.integralClosure_pi`: the integral closure in `∀ i, B i` is the product subalgebra of
+  the integral closures in the factors.
+* `TauCeti.integralClosurePiAlgEquiv`: the same comparison as an isomorphism of `R`-algebras.
 -/
 
 public section
@@ -43,6 +51,13 @@ theorem isIntegral_pi_iff {B : ι → Type*} [∀ i, Ring (B i)] [∀ i, Algebra
     exact mul_eq_zero_of_left (hroot i) _)
 
 variable (R) (B : ι → Type*) [∀ i, CommRing (B i)] [∀ i, Algebra R (B i)]
+
+/-- Integral closure commutes with finite products: the integral closure of `R` in `∀ i, B i` is
+the product of the integral closures of `R` in the factors `B i`. -/
+theorem integralClosure_pi :
+    integralClosure R (∀ i, B i) = Subalgebra.pi Set.univ fun i ↦ integralClosure R (B i) := by
+  ext x
+  simp [mem_integralClosure_iff]
 
 /-- Integral closure commutes with finite products, by taking coordinates of integral tuples. -/
 def integralClosurePiAlgEquiv :

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.ExtChartAt.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -925,22 +926,15 @@ private theorem exists_transition :
         (f ∘ (e.extend I).symm) ∘ φ) ∧
       ∀ f : M → ℝ, ContMDiffAt I 𝓘(ℝ) 2 f x →
         ContDiffAt ℝ 2 (f ∘ (e.extend I).symm) (φ (extChartAt I x x)) := by
-  have he1 : e ∈ IsManifold.maximalAtlas I 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by norm_num) he
-  have hext := e.contMDiffAt_extend he hx
   have hD := (TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm (I := I) (f := e.extend I)
     (x := x)).symm
-  have hinv := isInvertible_mvfderiv_extend he1 hx
   have hφx : (e.extend I ∘ (extChartAt I x).symm) (extChartAt I x x) = e.extend I x := by simp
-  refine ⟨e.extend I ∘ (extChartAt I x).symm, hφx,
-    contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.mp hext, hD, hD ▸ hinv, fun f ↦ ?_,
+  refine ⟨e.extend I ∘ (extChartAt I x).symm, hφx, contDiffAt_extend_comp_extChartAt_symm he hx,
+    hD, isInvertible_fderiv_extend_comp_extChartAt_symm
+      (IsManifold.maximalAtlas_subset_of_le (by norm_num) he) hx, fun f ↦ ?_,
     fun f hf ↦ hφx ▸ (contMDiffAt_iff_contDiffAt_comp_extend_symm he hx).mp hf⟩
-  have hmem : (extChartAt I x).symm ⁻¹' e.source ∈ 𝓝 (extChartAt I x x) :=
-    (continuousAt_extChartAt_symm (I := I) x).preimage_mem_nhds
-      (by simpa only [extChartAt_to_inv] using e.open_source.mem_nhds hx)
-  filter_upwards [hmem] with y hy
-  have hy' : (extChartAt I x).symm y ∈ (e.extend I).source := by rwa [e.extend_source]
-  simp only [comp_apply, (e.extend I).left_inv hy']
+  rw [comp_assoc]
+  exact (extend_symm_comp_extend_comp_extChartAt_symm_eventuallyEq hx).fun_comp f |>.symm
 
 /-- **The critical Hessian in an arbitrary chart.** At a critical point of a `C²` function on a
 boundaryless manifold, the critical Hessian is the Hessian of the coordinate expression in any

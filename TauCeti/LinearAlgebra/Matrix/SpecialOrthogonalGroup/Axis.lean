@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Frame
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.CrossProduct
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The axis of a rotation of `ℝ³`

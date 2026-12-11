@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
@@ -77,6 +78,10 @@ The pair-of-pants datum itself is the case of the inputs `0` and `1` with scales
 (`TauCeti.Floer.puncturedSpherePerturbation_eq_pairOfPantsPerturbation`), and with one input
 switched off it is the case of the single input end of the other input
 (`TauCeti.Floer.pairOfPantsPerturbation_update_zero_eq_puncturedSpherePerturbation`).
+
+Under the disjointness hypotheses above, every end chart `TauCeti.Floer.movingEndChart c a e`
+lies in the plane minus the centers beyond the height `1`
+(`TauCeti.Floer.movingEndChart_mem_of_one_lt`).
 
 ## References
 
@@ -455,6 +460,24 @@ theorem equivRealProdCLM_symm_positiveEndChart_inf_ne
   have : Real.exp (2 * π) < Real.exp (2 * π * ζ.1) :=
     Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
   linarith [hc j]
+
+omit [Fintype ι] in
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the disc
+`‖w‖ ≤ 2 exp (2π)`, then beyond the height `1` every end chart `movingEndChart c a e`, of nonzero
+scale for an input end, lies in the plane minus the centers. -/
+theorem movingEndChart_mem_of_one_lt {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
+    movingEndChart c a e ζ ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  cases e with
+  | none =>
+    rw [movingEndChart_none]
+    exact equivRealProdCLM_symm_positiveEndChart_inf_ne
+      (fun j ↦ by linarith [hout j, norm_nonneg (a j)]) hζ
+  | some i =>
+    rw [movingEndChart_some]
+    exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i rfl)
+      (zero_lt_one.trans hζ)
 
 end Sphere
 

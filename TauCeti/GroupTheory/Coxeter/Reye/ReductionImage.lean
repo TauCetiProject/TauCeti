@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Reye.ParabolicLongest
-public import TauCeti.GroupTheory.Coxeter.Reye.RadicalFixing
+public import TauCeti.GroupTheory.Coxeter.Reye.SymplecticImage
 
 /-!
-# The image of the T246 reflection group modulo two contains every shear
+# The image of the T246 reflection group modulo two
 
 The T246 Coxeter group `W` (`TauCeti.reyeDiagram`) acts on `H = R / 2R = F₂¹⁰`
 (`TauCeti.reyeReductionAction`) through the group `O_rad` of isometries of the quadratic form
@@ -34,7 +34,10 @@ not on `H` (`TauCeti.reyeReductionAction_reyeLongestE7'_mul_simple_ne_one`).
 Consequently:
 
 * the image of `W` in `O(q)` is all of `O_rad` exactly when `W` maps onto `Sp(V)`
-  (`TauCeti.range_reyeReductionAction_eq_reyeRadicalFixingSubgroup_iff`);
+  (`TauCeti.range_reyeReductionAction_eq_reyeRadicalFixingSubgroup_iff`). Since it does
+  (`TauCeti.reyeSymplecticAction_surjective`), **the image of `W` is exactly `O_rad`**
+  (`TauCeti.range_reyeReductionAction`), and `W / W(2) ≃ O_rad`
+  (`TauCeti.reyeReductionQuotientEquiv`);
 * the elements of `W` acting trivially on `V` map onto the shears
   (`TauCeti.map_ker_reyeSymplecticAction_reyeRadicalFixingAction`), so that, writing `Wbar(2)` for
   them and `W(2)` for the kernel of the action on `H`, the quotient `Wbar(2) / W(2)` is identified
@@ -44,6 +47,7 @@ Consequently:
 ## Main definitions
 
 * `TauCeti.reyeSymplecticKerQuotientEquiv`: the isomorphism `Wbar(2) / W(2) ≃ V*`.
+* `TauCeti.reyeReductionQuotientEquiv`: the isomorphism `W / W(2) ≃ O_rad`.
 
 ## Main results
 
@@ -55,6 +59,7 @@ Consequently:
 * `TauCeti.range_reyeReductionAction_eq_reyeRadicalFixingSubgroup_iff`: the image of `W` is `O_rad`
   if and only if `W` maps onto `Sp(V)`.
 * `TauCeti.map_ker_reyeSymplecticAction_reyeRadicalFixingAction`: `Wbar(2)` maps onto the shears.
+* `TauCeti.range_reyeReductionAction`: the image of `W` is `O_rad`.
 
 ## References
 
@@ -195,5 +200,36 @@ theorem reyeSymplecticKerQuotientEquiv_mk_apply_mk (w : reyeSymplecticAction.ker
   rw [← coe_reyeRadicalFixingAction, ← reyeShear_reyeSymplecticKerQuotientEquiv_mk,
     reyeShear_apply, add_sub_cancel_left]
   simp [reyeRadicalU]
+
+/-! ### The full image -/
+
+/-- **The image of the T246 Coxeter group modulo two** (Cossec–Dolgachev): the image of `W` in the
+isometries of `reyeQuadratic` is exactly the group of isometries fixing the radical of the polar
+form pointwise, the split extension of `Sp₈(F₂)` by the `2⁸` shears. -/
+theorem range_reyeReductionAction : reyeReductionAction.range = reyeRadicalFixingSubgroup :=
+  range_reyeReductionAction_eq_reyeRadicalFixingSubgroup_iff.mpr reyeSymplecticAction_surjective
+
+/-- Every isometry of `reyeQuadratic` fixing the polar radical pointwise is the action of an
+element of the T246 Coxeter group. -/
+theorem reyeRadicalFixingAction_surjective : Function.Surjective reyeRadicalFixingAction := by
+  rintro ⟨g, hg⟩
+  rw [← range_reyeReductionAction] at hg
+  obtain ⟨w, rfl⟩ := hg
+  exact ⟨w, Subtype.ext (coe_reyeRadicalFixingAction w)⟩
+
+/-- **`W / W(2) ≃ O_rad`**: the quotient of the T246 Coxeter group by the kernel `W(2)` of its
+action on `H = F₂¹⁰` is isomorphic to the group of isometries of `reyeQuadratic` fixing the polar
+radical pointwise. -/
+noncomputable def reyeReductionQuotientEquiv :
+    reyeDiagram.Group ⧸ reyeReductionAction.ker ≃* reyeRadicalFixingSubgroup :=
+  (QuotientGroup.quotientMulEquivOfEq ker_reyeRadicalFixingAction.symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ reyeRadicalFixingAction_surjective)
+
+/-- The class of `w` in `W / W(2)` corresponds to the action of `w`. -/
+@[simp]
+theorem reyeReductionQuotientEquiv_mk (w : reyeDiagram.Group) :
+    reyeReductionQuotientEquiv (w : reyeDiagram.Group ⧸ reyeReductionAction.ker) =
+      reyeRadicalFixingAction w :=
+  (rfl)
 
 end TauCeti

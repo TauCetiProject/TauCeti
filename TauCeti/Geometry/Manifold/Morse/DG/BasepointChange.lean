@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.TopComponent
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.MarkedEvaluation
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Monodromy
 public import TauCeti.Geometry.Manifold.Morse.DG.CollapseMap
+public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn
 
 /-!
 # Naturality of the DG Morse complex in the basepoint
@@ -40,6 +43,19 @@ in `𝓕` is identified with the DG Morse homology at `y₁` with coefficients i
 `𝓕` (`TauCeti.IsAdaptedPseudoGradient.dgMorseHomologyBasepointIso`). For `y₀ = y₁` the comparison
 of `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexCollapseHom` keeps the same coefficients instead.
 
+The comparison is compatible with the component at the maximum
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`), the Morse model of the shriek map of the
+inclusion of a point that Barraud–Damian–Humilière–Oancea use to say when a class lives over the
+fundamental class (their Proposition 2.5). Under the Morse–Smale condition no other critical point
+of index `n` has an entry into `x_max`, so the component at the maximum of the image of a class
+with component `a ∈ H(𝓕)` is `a ⊗ [γ]`, for the point chain `[γ]` of the track
+`γ = (t ↦ H (t, x_max))`, a Moore path from `y₀` to `y₁`, which is the image of `a` under the
+change of basepoint isomorphism `TauCeti.tensorPathChainPointCohomologyEquiv`
+(`coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`). So whether the component at the maximum vanishes does not
+depend on the basepoint (`dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom_eq_zero_iff`,
+in the same namespace).
+
 ## Main definitions
 
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaBasepointCocycle`: the continuation cocycle through
@@ -58,10 +74,19 @@ of `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexCollapseHom` keeps the same co
   homotopic collapse maps onto `y₀` and `y₁` give quasi-isomorphic DG Morse complexes, with
   coefficients in a DG local system at `y₀` and in its basepoint change to `y₁`.
 
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom`: changing the basepoint
+  tensors the component at the maximum with the point chain of the track at `x_max`.
+* `dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom_eq_zero_iff`: whether the
+  component at the maximum vanishes does not depend on the basepoint.
+
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, §5.3 and Chapter 6.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Proposition 2.5.
 -/
 
 public section
@@ -262,6 +287,105 @@ theorem exists_quasiIso_dgMorseComplex_basepointChange_of_homotopic (hMS : hX.Is
   by classical exact ⟨_, hX.quasiIso_dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H hMS T 𝓕⟩
 
 end BasepointChange
+
+/-! ### The component at the maximum -/
+
+section MaxComponent
+
+variable {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+  (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+  (𝓕 : DGLocalSystem.{max u v} Y y₀ R) {xmax : criticalPoints 𝓘(ℝ, E) f}
+  (hmax : manifoldMorseIndex 𝓘(ℝ, E) f xmax = Module.finrank ℝ E)
+
+-- `open ... in` shortens the name of the general bimodule statement applied in the proof.
+open BimoduleContinuationCocycle in
+/-- **The component at the maximum under a change of basepoint.** Under the Morse–Smale
+condition, let `H` be a homotopy from a collapse map `θ₀` onto `y₀` to a collapse map `θ₁` onto
+`y₁`. The continuation map `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexBasepointHom` of `H`, from
+the DG Morse complex with coefficients in `𝓕` to the one with coefficients in the basepoint change
+`𝓕 ⊗ C_*(P_{y₀→y₁} Y)`, sends a class with component `a ∈ H(𝓕)` at the maximum to a class with
+component `a ⊗ [γ]` at the maximum: the image of `a` under the change of basepoint isomorphism
+`TauCeti.tensorPathChainPointCohomologyEquiv` along the track `γ = (t ↦ H (t, x_max))` of the
+homotopy at `x_max`, a Moore path from `y₀` to `y₁`. -/
+theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom
+    (hMS : hX.IsMorseSmale)
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    {k : ℤ} (α : (hX.dgMorseComplex hf hdense hθ₀ hc S 𝓕).homology k) :
+    (hX.dgMorseMaxComponent hf hdense hθ₁ hc S ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕)
+        hmax k ((HomologicalComplex.homologyMap
+          (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕) k).hom α) :
+        ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕).isDGRightModule.Cohomology) =
+      tensorPathChainPointCohomologyEquiv 𝓕 (H.mooreTrackPath (hθ₀ xmax) (hθ₁ xmax))
+        (hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α) := by
+  have hempty {x : criticalPoints 𝓘(ℝ, E) f}
+      (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f xmax) :
+      IsEmpty (hX.morseBrokenTrajectorySpace c x xmax) := by
+    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hx.le]
+    infer_instance
+  -- The diagonal entry at `x_max` is the point chain of the track of `H`.
+  have hdiag : (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).ν xmax xmax =
+      pathChainPoint R (H.mooreTrackPath (hθ₀ xmax) (hθ₁ xmax)) := by
+    rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
+    exact TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_self _ _ _ hθ₀ hθ₁ H T
+      (hempty rfl)
+  -- Compare the two classes in the homology of the differential of `𝓕 ⊗ C_*(P_{y₀→y₁} Y)`, the
+  -- form in which the bimodule statement and `tensorPathChainPointCohomologyEquiv` are stated.
+  apply (DGRightModuleCat.tensorBimoduleObj 𝓕
+    (pathChainBimodule Y y₀ y₁ R)).isDGRightModule.cohomologyEquivHomology.injective
+  rw [coe_dgMorseMaxComponent, coe_dgMorseMaxComponent, dgMorseComplexBasepointHom_def]
+  -- The other critical points of index `n` have no entry into `x_max`.
+  refine (cohomologyEquivHomology_topComponentCohomology_homologyMap_continuationHom_of_forall_ne
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
+      (f := f) (x : M))
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
+      (f := f) (x : M))
+    (fun _ _ hxy ↦ ν_eq_zero_of_lt_of_nonpos _
+      (fun _ hn ↦ cubicalChainModuleGrading_eq_bot hn) hxy) 𝓕
+    ⟨xmax, by rw [sub_add_cancel, hmax]⟩ ⟨xmax, by rw [sub_add_cancel, hmax]⟩
+    (fun x hne ↦ ?_) α).trans ?_
+  · rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
+    refine TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_eq_zero_of_ne _ _ _
+      hθ₀ hθ₁ H T (hempty ?_) fun h ↦ hne (Subtype.ext h)
+    have hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = Module.finrank ℝ E :=
+      x.property.trans (sub_add_cancel _ _)
+    rw [hmax]
+    exact_mod_cast hx
+  · -- On the class of a cycle `z`, both sides are the class of `z ⊗ [γ]`.
+    obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective _
+      ((hX.barraudCorneaCocycle hf hdense hθ₀ hc S).topComponentCohomology 𝓕.differential
+        𝓕.isDGRightModule (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x)
+        ⟨xmax, by rw [sub_add_cancel, hmax]⟩ k α : 𝓕.isDGRightModule.Cohomology)
+    rw [← hz, IsDGRightModule.cohomologyEquivHomology_mk, LinearMap.homologyMap_mk,
+      tensorPathChainPointCohomologyEquiv_mk, IsDGRightModule.cohomologyEquivHomology_mk]
+    congr 2
+    simp only [LinearMap.flip_apply, BalancedTensorProduct.mk_apply, hdiag]
+    exact (tensorPathChainPoint_apply _ _ _).symm
+
+/-- **Whether the component at the maximum vanishes does not depend on the basepoint.** Under the
+Morse–Smale condition, the continuation map of a homotopy from a collapse map onto `y₀` to a
+collapse map onto `y₁` sends a class with zero component at the maximum to one with zero component
+at the maximum, and conversely: it carries the component along the change of basepoint isomorphism
+`TauCeti.tensorPathChainPointCohomologyEquiv`. -/
+theorem dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom_eq_zero_iff
+    (hMS : hX.IsMorseSmale)
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    {k : ℤ} (α : (hX.dgMorseComplex hf hdense hθ₀ hc S 𝓕).homology k) :
+    hX.dgMorseMaxComponent hf hdense hθ₁ hc S ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕)
+        hmax k ((HomologicalComplex.homologyMap
+          (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕) k).hom α) = 0 ↔
+      hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α = 0 := by
+  rw [← Submodule.coe_eq_zero,
+    ← Submodule.coe_eq_zero (x := hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α),
+    ← LinearEquiv.map_eq_zero_iff
+      (tensorPathChainPointCohomologyEquiv 𝓕 (H.mooreTrackPath (hθ₀ xmax) (hθ₁ xmax)))
+      (x := hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α)]
+  exact Iff.of_eq (congrArg (· = 0)
+    (hX.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H 𝓕
+      hmax hMS T α))
+
+end MaxComponent
 
 end IsAdaptedPseudoGradient
 

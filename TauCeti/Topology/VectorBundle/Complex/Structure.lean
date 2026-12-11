@@ -249,6 +249,16 @@ theorem coord_apply {b₀ b : B} (hb : b ∈ (trivializationAt F V b₀).baseSet
   simp only [coord, ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     Trivialization.symmL_continuousLinearMapAt _ hb]
 
+/-- On the base set of the trivialization `e` of `V` at `b₀`, `J b` is read through `e.symm` as
+`J.coord b₀ b`: the counterpart of `coord_apply` for the inverse of `e`. -/
+theorem apply_symm_trivializationAt {b₀ b : B}
+    (hb : b ∈ (trivializationAt F V b₀).baseSet) (x : F) :
+    J b ((trivializationAt F V b₀).symm b x) =
+      (trivializationAt F V b₀).symm b (J.coord b₀ b x) := by
+  simp only [coord_eq_inCoordinates, ContinuousLinearMap.inCoordinates,
+    ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hb,
+    Trivialization.continuousLinearMapAt_apply, Trivialization.symm_linearMapAt _ hb]
+
 @[simp]
 theorem coord_coord_apply {b₀ b : B} (hb : b ∈ (trivializationAt F V b₀).baseSet) (w : F) :
     J.coord b₀ b (J.coord b₀ b w) = -w := by

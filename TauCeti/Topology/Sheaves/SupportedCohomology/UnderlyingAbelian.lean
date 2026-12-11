@@ -189,6 +189,32 @@ lemma supportedModuleHPresheafForgetIso_inv_app_apply (S : Closeds X) (n : ℕ) 
       (F.supportedModuleHForgetAddEquiv S W.unop n).symm x :=
   (rfl)
 
+/-- The comparison with abelian coefficients commutes with Yoneda postcomposition.
+This includes coefficient morphisms and the connecting classes of short exact sequences. -/
+@[reassoc]
+lemma supportedModuleHPresheafForgetIso_hom_postcomp
+    {G : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)} (S : Closeds X)
+    {m n k : ℕ} (α : Ext F G n) (h : m + n = k) :
+    Functor.whiskerRight (supportedModuleHPresheafPostcomp S α h)
+        (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ≫
+        (G.supportedModuleHPresheafForgetIso S k).hom =
+      (F.supportedModuleHPresheafForgetIso S m).hom ≫
+        supportedHPresheafPostcomp S
+          (α.mapExactFunctor (sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))) h := by
+  ext W x
+  -- Unbundle composition and whiskering: forgetting scalars leaves the same section maps.
+  change (G.supportedModuleHPresheafForgetIso S k).hom.app W
+      ((supportedModuleHPresheafPostcomp S α h).app W x) =
+    (supportedHPresheafPostcomp S
+      (α.mapExactFunctor (sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))) h).app W
+      ((F.supportedModuleHPresheafForgetIso S m).hom.app W x)
+  -- The evaluated functor objects are bundled modules, whereas the computation lemmas
+  -- use Ext carriers; `erw` crosses these definitionally equal carrier wrappers.
+  erw [supportedModuleHPresheafForgetIso_hom_app_apply,
+    supportedModuleHPresheafPostcomp_app_apply, supportedHPresheafPostcomp_app_apply,
+    supportedModuleHPresheafForgetIso_hom_app_apply]
+  exact F.supportedModuleHForgetAddEquiv_comp S W.unop x α h
+
 end
 
 end CategoryTheory.Sheaf

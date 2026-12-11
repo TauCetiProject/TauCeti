@@ -28,10 +28,11 @@ with constant `C` if
 `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²`
 
 for every `C²` covector field `η` with compact support in `S`, where `E_u(η)` is the `W^{1,2}`
-energy of `η` read in the positive end charts `φ'_q` beyond a height `T ≥ 0` as the `(0, 1)`-forms
-`η'_q = η (φ'_q ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus the `W^{1,2}` energy of
-`η` on the truncation `S_T`. This file proves that the estimate forces the cokernel of `D_u` to
-vanish: the orthogonal complement of the range of `D_u` is zero
+energy of `η` read in a family `φ` of end charts, such as the positive end charts `φ'_q` or the
+recentred output-end chart of the input-exchange family, beyond a height `T ≥ 0` as the
+`(0, 1)`-forms `η'_q = η (φ q ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus the
+`W^{1,2}` energy of `η` on the truncation `S_T`. This file proves that the estimate forces the
+cokernel of `D_u` to vanish: the orthogonal complement of the range of `D_u` is zero
 (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot`).
 This is the sense in which the injectivity estimate of the formal adjoint expresses that `D_u` is
 onto. When the range of `D_u` is closed, as it is when the ends of `u` converge to nondegenerate
@@ -41,8 +42,7 @@ operator is then onto.
 Only the part of the estimate on the truncation is needed: if
 `∫_{S_T} ‖η‖² ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every such `η`, the cokernel vanishes
 (`orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_setIntegral_norm_sq_le`,
-in the namespace `TauCeti.SymplecticForm`). So the criterion also applies to energies read in
-other end charts, such as the recentred output end of the input-exchange family.
+in the namespace `TauCeti.SymplecticForm`). This is why the end charts `φ` are arbitrary.
 
 * **Cokernel elements are regular.** An element `h ∈ L²(S, V)` orthogonal to the range is
   represented by a covector field `η`, `C²` on `S`, with `D_u^* η = 0` there
@@ -189,11 +189,13 @@ pair of pants `S`, and let the coefficient field of the linearized Floer operato
 conformal jets of the cylindrical weight `ρ` be essentially bounded on `S`. Suppose that for some
 `T ≥ 0` the formal adjoint satisfies the injectivity estimate
 `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every `C²` covector field `η` with compact support in `S`, where
-`E_u(η)` is the energy of the `(0, 1)`-forms `η'_q = η (φ'_q ·) ∘ (a' + b' J)` on the half-cylinders
-`s > T` of the three ends plus the `W^{1,2}` energy of `η` on the truncation `S_T`. Then the
-orthogonal complement of the range of the realization `D_u : W^{1,2}_0(S, V) → L²(S, V)` is zero. -/
+`E_u(η)` is the energy of the `(0, 1)`-forms `η'_q = η (φ q ·) ∘ (a' + b' J)` on the half-cylinders
+`s > T` of the three ends, read in any family `φ` of end charts such as the positive end charts
+`φ'_q`, plus the `W^{1,2}` energy of `η` on the truncation `S_T`. Then the orthogonal complement of
+the range of the realization `D_u : W^{1,2}_0(S, V) → L²(S, V)` is zero. -/
 theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : SymplecticForm V)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 3
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
     (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 4 (uncurry Ks) (z, u z))
@@ -205,7 +207,7 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
     {T C : ℝ} (hT : 0 ≤ T)
     (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
-      (∑ q, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart q)
+      (∑ q, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ q)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       C * ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
@@ -214,7 +216,7 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ :=
   ω.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_setIntegral_norm_sq_le hJ
     hKs hKt hu hM hT fun _ hη hηc hηS ↦
-      ((setIntegral_norm_sq_le_adjointEnergy positiveEndChart _ u T
+      ((setIntegral_norm_sq_le_adjointEnergy φ _ u T
         ((continuous_sobolevDensity (hη.of_le one_le_two)).continuousOn.integrableOn_compact
           (isCompact_preimage_truncation T))).trans_eq (adjointEnergy_def _ _ _ _ _ _)).trans
         (hest hη hηc hηS)

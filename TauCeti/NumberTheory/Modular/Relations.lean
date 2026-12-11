@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Relations among the generators of `PSL(2, ℤ)`
@@ -39,6 +40,9 @@ and hence also its opposite group.
 * `TauCeti.ModularGroup.T_eq_transvection`, `TauCeti.ModularGroup.tPrime_eq_transvection`: `T`
   and `T′` are the elementary transvections `Matrix.SpecialLinearGroup.transvection` with
   parameter `1`.
+* `TauCeti.ModularGroup.map_T_eq_transvection`,
+  `TauCeti.ModularGroup.map_tPrime_eq_transvection`: so are their images in `SL(2, A)` under every
+  ring homomorphism `ℤ →+* A`.
 * `TauCeti.ModularGroup.coe_tPrime_sq`, `TauCeti.ModularGroup.tPrime_sq_eq`: the matrix
   `T′² = (1 0; 2 1)` and `T′² = S T⁻² S⁻¹`.
 * `TauCeti.ModularGroup.closure_T_tPrime`: `T` and `T′` generate `SL(2, ℤ)`.
@@ -170,6 +174,20 @@ theorem tPrime_eq_transvection :
     tPrime = Matrix.SpecialLinearGroup.transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.SpecialLinearGroup.transvection_coe]
+
+/-- The image of `T` in `SL(2, A)` under a ring homomorphism `ℤ →+* A` is the elementary
+transvection with parameter `1`. -/
+theorem map_T_eq_transvection {A : Type*} [CommRing A] (f : ℤ →+* A) :
+    SpecialLinearGroup.map f T =
+      Matrix.SpecialLinearGroup.transvection (zero_ne_one : (0 : Fin 2) ≠ 1) 1 := by
+  rw [T_eq_transvection, SpecialLinearGroup.map_transvection, map_one]
+
+/-- The image of `T′` in `SL(2, A)` under a ring homomorphism `ℤ →+* A` is the elementary
+transvection with parameter `1`. -/
+theorem map_tPrime_eq_transvection {A : Type*} [CommRing A] (f : ℤ →+* A) :
+    SpecialLinearGroup.map f tPrime =
+      Matrix.SpecialLinearGroup.transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 1 := by
+  rw [tPrime_eq_transvection, SpecialLinearGroup.map_transvection, map_one]
 
 /-- The matrix of `T′² = (1 0; 2 1)`. -/
 theorem coe_tPrime_sq : ((tPrime ^ 2 : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 2, 1] := by

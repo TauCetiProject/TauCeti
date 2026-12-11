@@ -36,8 +36,8 @@ with averaged Taylor polynomials. The order-zero estimate
 * `TauCeti.Wkp.norm_sub_averagedTaylorPolynomialL_ballBump_le`: the corresponding bound for the
   `W^{m+1,p}` norm of `u - Q^m u`.
 * `TauCeti.Wkp.exists_bramble_hilbert`: for a fixed measure and exponent `1 ≤ p ≤ ∞`, a
-  polynomial of degree at most `m` approximates `u` in every seminorm of order `j ≤ m`, with a
-  constant that, given `m` and `γ`, is the same for every domain, ball and `u`.
+  polynomial of degree at most `m` approximates `u` in every seminorm of order `j ≤ m + 1`, with
+  a constant that, given `m` and `γ`, is the same for every domain, ball and `u`.
 * `TauCeti.Wkp.le_mul_seminorm_of_le_mul_norm_of_add_eq`,
   `TauCeti.Wkp.le_opNorm_mul_seminorm`, `TauCeti.Wkp.le_opNorm₂_mul_seminorm_mul_seminorm`: the
   functional forms. A function bounded by a multiple of the norm and invariant under adding
@@ -256,39 +256,48 @@ theorem infDist_polynomialClasses_le
       (norm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam u))
 
 /-- **The Bramble–Hilbert lemma, uniform form.** Fix an additive Haar measure `μ` and an exponent
-`1 ≤ p ≤ ∞`. For a degree `m` and a chunkiness bound `γ` there is a constant `C` such that, on
+`1 ≤ p ≤ ∞`. For a degree `m` and a chunkiness bound `γ` there is a constant `C ≥ 0` such that, on
 every bounded domain `Ω ⊆ ℝⁿ` star-convex about every point of some ball of radius `ρ > 0` with
 `diam Ω ≤ γ ρ`, every `u ∈ W^{m+1,p}(Ω)` has a polynomial `q` of degree at most `m` with
-`|u - q|_{j,p} ≤ C (diam Ω)^{m+1-j} |u|_{m+1,p}` for every `j ≤ m`; `C` does not depend on `Ω`,
-the ball or `u`. The explicit constants of
+`|u - q|_{j,p} ≤ C (diam Ω)^{m+1-j} |u|_{m+1,p}` for every `j ≤ m + 1`; `C` does not depend on
+`Ω`, the ball or `u`. The explicit constants of
 `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le` depend only on `n`, `m`, `j`
-and `γ`. -/
+and `γ`; at the top order `j = m + 1`, subtracting `q` leaves the seminorm unchanged. -/
 theorem exists_bramble_hilbert (m : ℕ) (γ : ℝ) :
-    ∃ C : ℝ, ∀ (Ω : Opens (EuclideanSpace ℝ ι)) (x₀ : EuclideanSpace ℝ ι) (ρ : ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (Ω : Opens (EuclideanSpace ℝ ι)) (x₀ : EuclideanSpace ℝ ι) (ρ : ℝ),
       Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)) → 0 < ρ →
       (∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι))) →
       diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ →
       ∀ u : Wkp μ Ω p (m + 1), ∃ q ∈ polynomialsDegLE ι m, ∃ w : Wkp μ Ω p (m + 1),
         (value (m + 1) w : EuclideanSpace ℝ ι → ℝ) =ᵐ[μ.restrict Ω]
           (fun x ↦ value (m + 1) u x - q x) ∧
-        ∀ (j : ℕ) (hj : j ≤ m), seminorm (m + 1) j (hj.trans m.le_succ) w ≤
+        ∀ (j : ℕ) (hj : j ≤ m + 1), seminorm (m + 1) j hj w ≤
           C * diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (m + 1 - j) *
             seminorm (m + 1) (m + 1) le_rfl u := by
-  refine ⟨(Fintype.card ι + 1) ^ m * (4 * γ) ^ Fintype.card ι,
-    fun Ω x₀ ρ hb hρ hstar hdiam u ↦ ?_⟩
+  refine ⟨max ((Fintype.card ι + 1) ^ m * (4 * γ) ^ Fintype.card ι) 1,
+    zero_le_one.trans (le_max_right _ _), fun Ω x₀ ρ hb hρ hstar hdiam u ↦ ?_⟩
   have hγ : 0 ≤ γ := nonneg_of_mul_nonneg_left (diam_nonneg.trans hdiam) hρ
   refine ⟨_, (averagedTaylorPolynomialLp (μ.restrict Ω) p m ((ballBump x₀ hρ).normed μ)
     ((ballBump x₀ hρ).contDiff_normed) ((ballBump x₀ hρ).hasCompactSupport_normed)
-    (value (m + 1) u)).property, _, ?_, fun j hj ↦
-    (seminorm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam hj u).trans ?_⟩
+    (value (m + 1) u)).property, u - averagedTaylorPolynomialL hb (m + 1) m
+    ((ballBump x₀ hρ).normed μ) ((ballBump x₀ hρ).contDiff_normed)
+    ((ballBump x₀ hρ).hasCompactSupport_normed) u, ?_, fun j hj ↦ ?_⟩
   · filter_upwards [value_sub_ae (m + 1) u _,
       value_averagedTaylorPolynomialL_ae hb (m + 1) m _ _ _ u] with x h₁ h₂
     rw [h₁, Pi.sub_apply, h₂]
-  · gcongr
-    refine (div_le_self (by positivity) (Nat.one_le_cast.2 (Nat.factorial_pos _))).trans ?_
+  rcases hj.lt_or_eq with hj | rfl
+  · refine (seminorm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam
+      (Nat.lt_succ_iff.1 hj) u).trans ?_
+    gcongr
+    refine (div_le_self (by positivity) (Nat.one_le_cast.2 (Nat.factorial_pos _))).trans
+      (le_trans ?_ (le_max_left _ _))
     gcongr
     exact (pow_le_pow_left₀ (by positivity) (by linarith) j).trans
-      (pow_le_pow_right₀ (by linarith) hj)
+      (pow_le_pow_right₀ (by linarith) (Nat.lt_succ_iff.1 hj))
+  -- At the top order, subtracting a polynomial of degree `m` leaves the seminorm unchanged.
+  rw [seminorm_sub_averagedTaylorPolynomialL hb m.lt_succ_self le_rfl, Nat.sub_self, pow_zero,
+    mul_one]
+  exact le_mul_of_one_le_left (apply_nonneg _ _) (le_max_right _ _)
 
 /-! ### Functional forms -/
 

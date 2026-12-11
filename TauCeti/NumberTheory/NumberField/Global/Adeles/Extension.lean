@@ -45,7 +45,8 @@ under base change and norm.
 * `NumberField.infiniteAdeleExtensionAlgebra`, `NumberField.adeleExtensionAlgebra`: the induced
   algebra structures, available in the corresponding scopes.
 * `NumberField.zhatUnitsMap`: the units of the integral finite adeles `Ô_ℚ` of `ℚ` mapped to the
-  units of the finite adeles of a number field.
+  units of the finite adeles of a number field; their images are integral
+  (`NumberField.zhatUnitsMap_mem_integralAdeles`).
 
 ## Provenance
 
@@ -193,6 +194,16 @@ theorem coe_zhatUnitsMap (ε : (integralAdeles ℤ ℚ)ˣ) :
     (zhatUnitsMap E ε : FiniteAdeleRing (𝓞 E) E) =
       finiteAdeleExtension ℤ ℚ (𝓞 E) E (ε : integralAdeles ℤ ℚ) :=
   (rfl)
+
+variable {E} in
+/-- Units of the integral finite adeles `Ô_ℚ` of `ℚ`, read in `𝔸ᶠ[E]`, are integral. -/
+theorem zhatUnitsMap_mem_integralAdeles (ε : (integralAdeles ℤ ℚ)ˣ) :
+    (zhatUnitsMap E ε : FiniteAdeleRing (𝓞 E) E) ∈ integralAdeles (𝓞 E) E := by
+  rw [coe_zhatUnitsMap, mem_integralAdeles]
+  intro w
+  rw [finiteAdeleExtension_apply]
+  exact HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers ℚ E _ w
+    ⟨_, mem_integralAdeles.1 (ε : integralAdeles ℤ ℚ).property (w.under ℤ)⟩
 
 end IntegralUnits
 

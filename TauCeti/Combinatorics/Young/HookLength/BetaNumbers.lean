@@ -66,9 +66,12 @@ when `(j, c) ∉ μ`. Disjointness plus a count of both sides then forces the un
   rows `i < μ.colLen 0` are the hook lengths of the first column.
 * `YoungDiagram.image_betaNumber_sub_hookLength_union_image_betaNumber`: the row description of the
   hook lengths.
-* `YoungDiagram.prod_hookLength_row_mul_prod_betaNumber_sub_eq_factorial`: the identity for one row.
-* `YoungDiagram.prod_hookLength_mul_prod_betaNumber_sub_eq_prod_factorial`: the hook-length
-  product identity.
+* `YoungDiagram.prod_apply_hookLength_row_mul_prod_apply_betaNumber_sub`,
+  `YoungDiagram.prod_hookLength_row_mul_prod_betaNumber_sub_eq_factorial`: the identity for one
+  row, for the values of any function and for the numbers themselves.
+* `YoungDiagram.prod_apply_hookLength_mul_prod_apply_betaNumber_sub`,
+  `YoungDiagram.prod_hookLength_mul_prod_betaNumber_sub_eq_prod_factorial`: the hook-length
+  product identity, in the same two forms.
 * `YoungDiagram.IsCorner.betaNumber_erase`: erasing a corner lowers exactly one beta-number, by
   one.
 
@@ -212,25 +215,52 @@ theorem image_betaNumber_sub_hookLength_union_image_betaNumber (hr : μ.colLen 0
       card_range, card_range, Nat.card_Ico, betaNumber_def]
     omega
 
+/-- **The hook lengths of a single row, through beta-numbers, under any function.** Applying
+`f : ℕ → M` to the hook lengths of row `i` and to the differences `βᵢ - βⱼ` between its
+beta-number and the later ones, the product of all these values is `f 1 * f 2 * ⋯ * f βᵢ`. -/
+theorem prod_apply_hookLength_row_mul_prod_apply_betaNumber_sub {M : Type*} [CommMonoid M]
+    (f : ℕ → M) (hr : μ.colLen 0 ≤ r) :
+    ((∏ c ∈ range (μ.rowLen i), f (μ.hookLength (i, c))) *
+        ∏ j ∈ Ico (i + 1) r, f (μ.betaNumber r i - μ.betaNumber r j))
+      = ∏ m ∈ range (μ.betaNumber r i), f (m + 1) := by
+  -- `f 1 ⋯ f βᵢ` is the reflected product of the `f (βᵢ - m)`, `m < βᵢ`
+  have hrefl : ∏ m ∈ range (μ.betaNumber r i), f (μ.betaNumber r i - m)
+      = ∏ m ∈ range (μ.betaNumber r i), f (m + 1) := by
+    rw [← prod_range_reflect]
+    exact prod_congr rfl fun m hm => congrArg f (by have := mem_range.mp hm; omega)
+  rw [← hrefl, ← image_betaNumber_sub_hookLength_union_image_betaNumber hr,
+    prod_union disjoint_image_betaNumber_sub_hookLength,
+    prod_image (strictMonoOn_betaNumber_sub_hookLength hr).injOn,
+    prod_image (μ.injOn_betaNumber_Ico r i)]
+  refine congrArg₂ (· * ·) (prod_congr rfl fun c hc => congrArg f ?_) rfl
+  have hc' : c < μ.rowLen i := mem_range.mp hc
+  have := hookLength_add_eq_betaNumber (colLen_le_of_colLen_zero_le hr c) hc'
+  omega
+
 /-- **The hook-length product identity for a single row.** The hook lengths of row `i`, multiplied
 by the differences `βᵢ - βⱼ` between its beta-number and the later ones, give `βᵢ !`. -/
 theorem prod_hookLength_row_mul_prod_betaNumber_sub_eq_factorial (hr : μ.colLen 0 ≤ r) :
     ((∏ c ∈ range (μ.rowLen i), μ.hookLength (i, c)) *
         ∏ j ∈ Ico (i + 1) r, (μ.betaNumber r i - μ.betaNumber r j))
       = (μ.betaNumber r i) ! := by
-  -- the descending product `∏_{m < L} (L - m)` is `L !`
-  have hfact : ∏ m ∈ range (μ.betaNumber r i), (μ.betaNumber r i - m) = (μ.betaNumber r i) ! := by
-    rw [← Nat.descFactorial_eq_prod_range, Nat.descFactorial_self]
-  rw [← hfact, ← image_betaNumber_sub_hookLength_union_image_betaNumber hr,
-    prod_union disjoint_image_betaNumber_sub_hookLength,
-    prod_image (strictMonoOn_betaNumber_sub_hookLength hr).injOn,
-    prod_image (μ.injOn_betaNumber_Ico r i)]
-  refine congrArg₂ (· * ·) (prod_congr rfl fun c hc => ?_) rfl
-  have hc' : c < μ.rowLen i := mem_range.mp hc
-  have := hookLength_add_eq_betaNumber (colLen_le_of_colLen_zero_le hr c) hc'
-  omega
+  rw [← prod_range_add_one_eq_factorial]
+  exact prod_apply_hookLength_row_mul_prod_apply_betaNumber_sub id hr
 
 /-! ### The hook-length product -/
+
+/-- **The hook-length product identity under any function.** For a Young diagram `μ` with at most
+`r` rows and any `f : ℕ → M`, the product of the values of `f` at all the hook lengths of `μ` and
+at all the differences `βᵢ - βⱼ`, `i < j < r`, of its beta-numbers is
+`∏_{i < r} (f 1 * f 2 * ⋯ * f βᵢ)`. For `f = id` this is
+`YoungDiagram.prod_hookLength_mul_prod_betaNumber_sub_eq_prod_factorial`; for `f` the `q`-integers
+it is its `q`-analogue. -/
+theorem prod_apply_hookLength_mul_prod_apply_betaNumber_sub {M : Type*} [CommMonoid M]
+    (μ : YoungDiagram) (f : ℕ → M) (hr : μ.colLen 0 ≤ r) :
+    ((∏ c ∈ μ.cells, f (μ.hookLength c)) *
+        ∏ i ∈ range r, ∏ j ∈ Ico (i + 1) r, f (μ.betaNumber r i - μ.betaNumber r j))
+      = ∏ i ∈ range r, ∏ m ∈ range (μ.betaNumber r i), f (m + 1) := by
+  rw [prod_cells_eq_prod_range μ hr, ← prod_mul_distrib]
+  exact prod_congr rfl fun i _ => prod_apply_hookLength_row_mul_prod_apply_betaNumber_sub f hr
 
 /-- **The hook-length product identity.** For a Young diagram `μ` with at most `r` rows, the
 product of all its hook lengths, multiplied by the Vandermonde-style product of the differences of
@@ -244,8 +274,8 @@ theorem prod_hookLength_mul_prod_betaNumber_sub_eq_prod_factorial (μ : YoungDia
     ((∏ c ∈ μ.cells, μ.hookLength c) *
         ∏ i ∈ range r, ∏ j ∈ Ico (i + 1) r, (μ.betaNumber r i - μ.betaNumber r j))
       = ∏ i ∈ range r, (μ.betaNumber r i) ! := by
-  rw [prod_cells_eq_prod_range μ hr, ← prod_mul_distrib]
-  exact prod_congr rfl fun i _ => prod_hookLength_row_mul_prod_betaNumber_sub_eq_factorial hr
+  simp_rw [← prod_range_add_one_eq_factorial]
+  exact μ.prod_apply_hookLength_mul_prod_apply_betaNumber_sub id hr
 
 /-! ### Erasing a corner -/
 

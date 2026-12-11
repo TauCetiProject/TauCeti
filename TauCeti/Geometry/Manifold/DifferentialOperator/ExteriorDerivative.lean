@@ -48,8 +48,11 @@ complex: if `ξ ∧ β = 0` and `ξ(r) = 1`, the homotopy formula
 `ι_r (ξ ∧ β) + ξ ∧ ι_r β = ξ(r) β` gives `β = ξ ∧ ι_r β`. In degree `0` the symbol `c ↦ c ξ`
 is injective (`TauCeti.injective_sectionPrincipalSymbol_mextDerivSection_zero`), but its image is
 the line through `ξ`, so `d` on functions is elliptic exactly in dimension at most one
-(`TauCeti.isSectionEllipticAt_mextDerivSection_zero_iff`): a single exterior derivative is not
-elliptic in general, only the complex is.
+(`TauCeti.isSectionEllipticAt_mextDerivSection_zero_iff`). In degrees `1 ≤ k ≤ dim M` the symbol
+`ξ ∧ ·` kills a nonzero `k`-form, and above the dimension both form bundles are zero, so `d` on
+`k`-forms is elliptic exactly when `dim M < k`, or `k = 0` and `dim M ≤ 1`
+(`TauCeti.isSectionEllipticAt_mextDerivSection_iff`). Once `dim M ≥ 2`, a single exterior
+derivative is elliptic in no degree `k ≤ dim M`; only the complex is.
 
 ## Main results
 
@@ -62,6 +65,8 @@ elliptic in general, only the complex is.
   `ξ ∧ ·`.
 * `TauCeti.mextDerivSection_comp_mextDerivSection`, `TauCeti.mextDerivSection_mextDerivSection`:
   `d ∘ d = 0`, also in the applied form `d (d s) = 0`.
+* `TauCeti.mextDerivSection_eq_zero_of_finrank_le`: `d` vanishes on forms of degree at least the
+  dimension, so top-degree forms are closed.
 * `TauCeti.sectionPrincipalSymbol_mextDerivSection_comp_sectionPrincipalSymbol_mextDerivSection`:
   the principal symbols of `d` form a complex.
 * `TauCeti.exact_sectionPrincipalSymbol_mextDerivSection`: this symbol complex is exact at every
@@ -70,6 +75,8 @@ elliptic in general, only the complex is.
   is injective at every nonzero covector.
 * `TauCeti.isSectionEllipticAt_mextDerivSection_zero_iff`: `d` on functions is elliptic exactly in
   dimension at most one.
+* `TauCeti.isSectionEllipticAt_mextDerivSection_iff`: `d` on `k`-forms is elliptic exactly above the
+  dimension, or on functions in dimension at most one.
 
 ## References
 
@@ -142,6 +149,15 @@ theorem mextDerivSection_mextDerivSection
     (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) :
     mextDerivSection I M (k + 1) (mextDerivSection I M k s) = 0 :=
   LinearMap.congr_fun mextDerivSection_comp_mextDerivSection s
+
+/-- **The exterior derivative vanishes in degrees at least the dimension**: on a manifold of
+finite dimension at most `k`, the exterior derivative of smooth `k`-forms, read on sections of
+`Λᵏ T*M`, is zero. -/
+theorem mextDerivSection_eq_zero_of_finrank_le [FiniteDimensional ℝ E] (h : finrank ℝ E ≤ k) :
+    mextDerivSection I M k = 0 := by
+  ext s x : 2
+  rw [mextDerivSection_apply, mextDeriv_eq_zero_of_finrank_le h, LinearMap.zero_apply,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
 
 /-- **The Leibniz rule** `d (f ω) = df ∧ ω + f dω` for a smooth function `f` and a smooth section
 `ω` of `Λᵏ T*M`, evaluated on tangent vectors: `df ∧ ω` is the wedge of the `1`-form
@@ -273,7 +289,7 @@ theorem injective_sectionPrincipalSymbol_mextDerivSection_zero (hx : I.IsInterio
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro c hc
   have ha : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) ξ ≠ 0 :=
-    fun ha ↦ hξ <| ContinuousLinearMap.ext fun v ↦ by simpa using congrArg (· ![v]) ha
+    mt (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).1 hξ
   exact (ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero ha).1
     ((sectionPrincipalSymbol_mextDerivSection_eq_zero_iff hx ξ c).1 hc)
 
@@ -308,6 +324,46 @@ theorem isSectionEllipticAt_mextDerivSection_zero_iff (hx : I.IsInteriorPoint x)
     rw [ContinuousLinearMap.dual_finrank_eq] at hpos
     rw [hrank.1, hrank.2]
     omega
+
+/-- **`d` is not elliptic in degrees from `1` to the dimension.** At an interior point,
+`d : Γ(Λᵏ T*M) → Γ(Λᵏ⁺¹ T*M)` is elliptic exactly when `dim M < k`, where both form bundles are
+zero, or `k = 0` and `dim M ≤ 1`. For `1 ≤ k ≤ dim M` and a nonzero covector `ξ`, the symbol
+`ξ ∧ ·` kills a nonzero `k`-form; on a curve, for instance, `d` on `1`-forms has the zero bundle as
+target. -/
+theorem isSectionEllipticAt_mextDerivSection_iff (hx : I.IsInteriorPoint x) :
+    IsSectionEllipticAt
+        ⟨mextDerivSection I M k, mextDerivSection_mem_differentialOperators_one I M k⟩ x ↔
+      finrank ℝ E < k ∨ k = 0 ∧ finrank ℝ E ≤ 1 := by
+  rcases k with _ | k
+  · rw [isSectionEllipticAt_mextDerivSection_zero_iff hx]
+    omega
+  refine ⟨fun h ↦ .inl ?_, fun hE ↦ isSectionEllipticAt_iff.2 fun _ ξ _ ↦ ?_⟩
+  · -- For `k + 1 ≤ dim E`, the symbol at a nonzero covector `ξ` kills a nonzero `(k + 1)`-form.
+    -- The covector `ξ` lives on `TangentSpace I x`, which is by definition `E`.
+    by_contra! hE
+    have : Nontrivial (TangentSpace I x →L[ℝ] ℝ) := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
+      rw [ContinuousLinearMap.dual_finrank_eq]
+      change 0 < finrank ℝ E
+      omega
+    obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace I x →L[ℝ] ℝ)
+    have ha : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) ξ ≠ 0 :=
+      mt (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).1 hξ
+    have hk : k < finrank ℝ (TangentSpace I x) := by
+      change k < finrank ℝ E
+      omega
+    obtain ⟨ψ, hψ, hw⟩ := ContinuousAlternatingMap.exists_ne_zero_pairedWedge_eq_zero ha hk
+    refine hψ ((isSectionEllipticAt_iff.1 h hx ξ hξ).injective ?_)
+    rw [map_zero, sectionPrincipalSymbol_mextDerivSection_eq_zero_iff hx]
+    exact hw
+  · -- Above the dimension both form bundles are zero; `TangentSpace I x` is by definition `E`.
+    have hk : finrank ℝ (TangentSpace I x) < k + 1 := by
+      change finrank ℝ E < k + 1
+      omega
+    refine ⟨fun α β _ ↦ ?_, fun β ↦ ⟨0, ?_⟩⟩
+    · rw [ContinuousAlternatingMap.eq_zero_of_finrank_lt (K := ℝ) α (by simpa using hk),
+        ContinuousAlternatingMap.eq_zero_of_finrank_lt (K := ℝ) β (by simpa using hk)]
+    · rw [map_zero, ContinuousAlternatingMap.eq_zero_of_finrank_lt (K := ℝ) β
+        (by simpa using hk.trans (Nat.lt_add_one _))]
 
 end PrincipalSymbol
 

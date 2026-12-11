@@ -35,6 +35,8 @@ semistable objects of phase `φ`.
   isomorphisms and along shifts by integers, the latter adding the integer to every phase.
 * `TauCeti.HNFiltration.ofIsZero`, `TauCeti.HNFiltration.single`: the filtration of a zero
   object with no factors, and the filtration of a nonzero object of `P φ` with one factor.
+* `TauCeti.HNFiltration.snoc`: the extension of a filtration of `E` by one more step `E → E'`
+  whose factor has a phase smaller than every phase of the filtration.
 * `TauCeti.Slicing C`: slicings of `C`.
 
 ## Main results
@@ -90,7 +92,7 @@ structure HNFiltration (P : ℝ → ObjectProperty C) (E : C) where
 
 namespace HNFiltration
 
-variable {P : ℝ → ObjectProperty C} {E E' : C}
+variable {P : ℝ → ObjectProperty C} {E E' A : C}
 
 /-- Transport of a Harder–Narasimhan filtration along an isomorphism `E ≅ E'`: the steps,
 factors and phases are unchanged. -/
@@ -147,11 +149,50 @@ noncomputable def single {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : 
   not_isZero_factor _ := hA'
   mem_factor _ := hA
 
+/-- The one-factor filtration of a nonzero object has a factor. -/
+instance {φ : ℝ} {A : C} (hA : P φ A) (hA' : ¬ IsZero A) : NeZero (single hA hA').n :=
+  ⟨by simp⟩
+
+/-- The step `E₁` of a Harder–Narasimhan filtration with a factor is isomorphic to the first
+factor `A₀`. -/
+lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) [NeZero F.n] :
+    Nonempty (F.obj (0 : Fin F.n).succ ≅ F.factor 0) := by
+  obtain ⟨g, h, hT⟩ := F.exists_distTriang 0
+  have h₀ : IsZero (F.obj (0 : Fin F.n).castSucc) := by
+    rw [Fin.castSucc_zero]
+    exact F.isZero_obj_zero
+  have : IsIso g := (Triangle.isZero₁_iff_isIso₂ _ hT).1 h₀
+  exact ⟨asIso g⟩
+
+/-- Every Harder–Narasimhan filtration of a nonzero object has a factor. -/
+lemma n_pos (F : HNFiltration P E) (hE : ¬ IsZero E) : 0 < F.n :=
+  Nat.pos_of_ne_zero fun h ↦ hE (F.isZero_of_n_eq_zero h)
+
+/-- Every phase of a Harder–Narasimhan filtration is at most the first phase `φ₀`. -/
+lemma phase_le_phase_zero (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
+    F.phase j ≤ F.phase 0 :=
+  F.phase_strictAnti.antitone (Fin.zero_le j)
+
+/-- The last phase `φₙ₋₁` of a Harder–Narasimhan filtration, at the last index `⊤`, is at most
+every phase. -/
+lemma phase_last_le_phase (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
+    F.phase ⊤ ≤ F.phase j :=
+  F.phase_strictAnti.antitone le_top
+
+/-- The isomorphism `Eₙ ≅ E` of the top step of a Harder–Narasimhan filtration with a factor,
+with `Eₙ` indexed as the step after the last factor index `⊤`. -/
+@[simps!]
+def isoSuccTop (F : HNFiltration P E) [NeZero F.n] : F.obj (⊤ : Fin F.n).succ ≅ E :=
+  eqToIso (congrArg F.obj (by rw [Fin.succ_top, Fin.top_eq_last])) ≪≫ F.isoTop
+
+-- Only `n` is generated: the rewrite rules for the other fields (`shift_obj`, `shift_factor`,
+-- `shift_mor`, `shift_isoTop`, `shift_phase_eq_add`) are stated at the indices of the shifted
+-- filtration, which `@[simps]` would state at the indices of `F`
 /-- Transport of a Harder–Narasimhan filtration of `E` to one of `E⟦a⟧` for an integer `a`,
 when `P φ X` implies `P (φ + a) (X⟦a⟧)`: the steps and factors are shifted by `a`, the phases
 are increased by `a`, and the maps are shifted by `a` and multiplied by the sign `(-1) ^ a` of
 Mathlib's shift of triangles (`CategoryTheory.Pretriangulated.Triangle.shiftFunctor`). -/
-@[simps]
+@[simps n]
 def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) :
     HNFiltration P (E⟦a⟧) where
   n := F.n
@@ -170,6 +211,152 @@ def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X 
   not_isZero_factor i h :=
     F.not_isZero_factor i (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C a) _ h)
   mem_factor i := hP _ _ (F.mem_factor i)
+
+/-- The steps of `F.shift a hP` at its own indices: the step at `j : Fin ((F.shift a hP).n + 1)`
+is `Eⱼ⟦a⟧`, with `j` carried to `Fin (F.n + 1)` along `HNFiltration.shift_n`. -/
+@[simp]
+lemma shift_obj (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin ((F.shift a hP).n + 1)) :
+    (F.shift a hP).obj j = (F.obj (j.cast (congrArg (· + 1) (F.shift_n a hP))))⟦a⟧ :=
+  (rfl)
+
+/-- The factors of `F.shift a hP` at its own indices: the factor at `j : Fin (F.shift a hP).n` is
+`Aⱼ⟦a⟧`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n`. -/
+@[simp]
+lemma shift_factor (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
+    (F.shift a hP).factor j = (F.factor (j.cast (F.shift_n a hP)))⟦a⟧ :=
+  (rfl)
+
+/-- The maps of `F.shift a hP` at its own indices: the map at `j : Fin (F.shift a hP).n` is
+`(-1) ^ a • fⱼ⟦a⟧`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n` and its source and
+target identified by `HNFiltration.shift_obj`. -/
+@[simp]
+lemma shift_mor (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
+    (F.shift a hP).mor j = eqToHom (X := (F.shift a hP).obj j.castSucc) (by simp) ≫
+      (a.negOnePow • (F.mor (j.cast (F.shift_n a hP)))⟦a⟧') ≫
+        eqToHom (Y := (F.shift a hP).obj j.succ) (by simp) :=
+  -- both `eqToHom`s are identities and `(F.shift a hP).mor j` is the shifted map, by definition
+  -- of `shift`
+  (Category.comp_id _).symm.trans (Category.id_comp _).symm
+
+/-- The isomorphism `Eₙ⟦a⟧ ≅ E⟦a⟧` of `F.shift a hP` is the shift of `Eₙ ≅ E`, with the top step
+of `F.shift a hP` identified by `HNFiltration.shift_obj`. -/
+@[simp]
+lemma shift_isoTop (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) :
+    (F.shift a hP).isoTop = eqToIso (by simp) ≪≫ (shiftFunctor C a).mapIso F.isoTop :=
+  -- the `eqToIso` is the identity and `(F.shift a hP).isoTop` is the shifted isomorphism, by
+  -- definition of `shift`
+  Iso.ext (Category.id_comp _).symm
+
+/-- The phases of `F.shift a hP` at its own indices: the phase at `j : Fin (F.shift a hP).n` is
+`φⱼ + a`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n`. -/
+@[simp]
+lemma shift_phase_eq_add (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
+    (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
+  (rfl)
+
+/-- A shifted filtration has a factor whenever the original filtration has a factor. -/
+instance (F : HNFiltration P E) [NeZero F.n] (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) : NeZero (F.shift a hP).n :=
+  ⟨by simpa using NeZero.ne F.n⟩
+
+/-- The extension of a Harder–Narasimhan filtration `0 = E₀ → ⋯ → Eₙ ≅ E` of `E` by one step
+`E → E'`, along a distinguished triangle `E → E' → A → E⟦1⟧` whose third vertex `A` is nonzero
+and lies in `P φ` for a phase `φ` smaller than every phase of the filtration: the filtration
+`0 = E₀ → ⋯ → Eₙ → E'` of `E'`, with the factors of `F` followed by `A`. -/
+@[simps n obj isoTop factor phase]
+def snoc (F : HNFiltration P E) {φ : ℝ} (f : E ⟶ E') (g : E' ⟶ A)
+    (h : A ⟶ E⟦(1 : ℤ)⟧) (hT : Triangle.mk f g h ∈ distTriang C) (hA : P φ A)
+    (hA' : ¬ IsZero A) (hφ : ∀ i, φ < F.phase i) : HNFiltration P E' where
+  n := F.n + 1
+  obj := Fin.snoc (α := fun _ ↦ C) F.obj E'
+  isZero_obj_zero := by
+    rw [← Fin.castSucc_zero, Fin.snoc_castSucc]
+    exact F.isZero_obj_zero
+  isoTop := eqToIso (Fin.snoc_last (α := fun _ ↦ C) _ _)
+  mor := Fin.lastCases (motive := fun i ↦ Fin.snoc (α := fun _ ↦ C) F.obj E' i.castSucc ⟶
+      Fin.snoc (α := fun _ ↦ C) F.obj E' i.succ)
+    (eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) _ _ _) ≫ F.isoTop.hom ≫ f ≫
+      eqToHom (by rw [Fin.succ_last, Fin.snoc_last]))
+    (fun i ↦ eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) _ _ _) ≫ F.mor i ≫
+      eqToHom (by rw [Fin.succ_castSucc, Fin.snoc_castSucc]))
+  factor := Fin.snoc (α := fun _ ↦ C) F.factor A
+  phase := Fin.snoc (α := fun _ ↦ ℝ) F.phase φ
+  phase_strictAnti i j hij := by
+    obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.mpr (Fin.ne_last_of_lt hij)
+    rcases j.eq_castSucc_or_eq_last with ⟨j, rfl⟩ | rfl
+    · simpa using F.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.mp hij)
+    · simpa using hφ i
+  exists_distTriang i := by
+    induction i using Fin.lastCases with
+    | last =>
+      have e₁ : Fin.snoc (α := fun _ ↦ C) F.obj E' (Fin.last F.n).castSucc =
+          F.obj (Fin.last F.n) := Fin.snoc_castSucc ..
+      have e₂ : Fin.snoc (α := fun _ ↦ C) F.obj E' (Fin.last F.n).succ = E' := by
+        rw [Fin.succ_last, Fin.snoc_last]
+      have e₃ : Fin.snoc (α := fun _ ↦ C) F.factor A (Fin.last F.n) = A := Fin.snoc_last ..
+      rw [Fin.lastCases_last]
+      refine ⟨eqToHom e₂ ≫ g ≫ eqToHom e₃.symm,
+        eqToHom e₃ ≫ h ≫ (F.isoTop.inv ≫ eqToHom e₁.symm)⟦(1 : ℤ)⟧', ?_⟩
+      refine isomorphic_distinguished _ hT _ (Triangle.isoMk _ _
+        (eqToIso e₁ ≪≫ F.isoTop) (eqToIso e₂) (eqToIso e₃) ?_ ?_ ?_)
+      · simp
+      · simp
+      · simp [← Functor.map_comp]
+    | cast i =>
+      have e₁ : Fin.snoc (α := fun _ ↦ C) F.obj E' i.castSucc.castSucc = F.obj i.castSucc :=
+        Fin.snoc_castSucc ..
+      have e₂ : Fin.snoc (α := fun _ ↦ C) F.obj E' i.castSucc.succ = F.obj i.succ := by
+        rw [Fin.succ_castSucc, Fin.snoc_castSucc]
+      have e₃ : Fin.snoc (α := fun _ ↦ C) F.factor A i.castSucc = F.factor i :=
+        Fin.snoc_castSucc ..
+      rw [Fin.lastCases_castSucc]
+      obtain ⟨g, h, hT⟩ := F.exists_distTriang i
+      refine ⟨eqToHom e₂ ≫ g ≫ eqToHom e₃.symm,
+        eqToHom e₃ ≫ h ≫ (eqToHom e₁.symm)⟦(1 : ℤ)⟧', ?_⟩
+      refine isomorphic_distinguished _ hT _ (Triangle.isoMk _ _
+        (eqToIso e₁) (eqToIso e₂) (eqToIso e₃) ?_ ?_ ?_)
+      · simp
+      · simp
+      · simp [eqToHom_map]
+  not_isZero_factor i := by
+    rcases i.eq_castSucc_or_eq_last with ⟨i, rfl⟩ | rfl
+    · simpa using F.not_isZero_factor i
+    · simpa using hA'
+  mem_factor i := by
+    rcases i.eq_castSucc_or_eq_last with ⟨i, rfl⟩ | rfl
+    · simpa using F.mem_factor i
+    · simpa using hA
+
+section snoc
+
+variable (F : HNFiltration P E) {φ : ℝ} (f : E ⟶ E') (g : E' ⟶ A) (h : A ⟶ E⟦(1 : ℤ)⟧)
+  (hT : Triangle.mk f g h ∈ distTriang C) (hA : P φ A) (hA' : ¬ IsZero A)
+  (hφ : ∀ i, φ < F.phase i)
+
+/-- The last map of `F.snoc f g h hT hA hA' hφ` is `f`, up to the identifications of its source
+with `F.obj (Fin.last F.n)` (through `F.isoTop`) and of its target with `E'`. -/
+@[simp]
+lemma snoc_mor_last :
+    (F.snoc f g h hT hA hA' hφ).mor (Fin.last F.n) =
+      eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) _ _ _) ≫ F.isoTop.hom ≫ f ≫
+        eqToHom (Fin.snoc_last (α := fun _ ↦ C) (p := F.obj) (x := E')).symm := by
+  simp only [snoc, Fin.lastCases_last]
+
+/-- The maps of `F.snoc f g h hT hA hA' hφ` before the last one are those of `F`, up to the
+identifications of the steps. -/
+@[simp]
+lemma snoc_mor_castSucc (i : Fin F.n) :
+    (F.snoc f g h hT hA hA' hφ).mor i.castSucc =
+      eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) _ _ _) ≫ F.mor i ≫
+        eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) (p := F.obj) (x := E') (i := i.succ)).symm := by
+  simp only [snoc, Fin.lastCases_castSucc]
+
+end snoc
 
 end HNFiltration
 

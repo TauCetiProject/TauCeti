@@ -70,6 +70,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   energy over a half-strip is the drop of the action between its end and its boundary loop.
 * `IsNondegenerate.contractibleLoopAction_le_of_tendsto`: the action of the asymptotic loop at
   `s = ∞` is at most that at `s = -∞`.
+* `forall_exists_isCap_and_tendsto_contractibleLoopAction`: if the loops of a map converge in
+  `C¹` at both ends, to a capped loop at `s = ∞`, then all its loops have caps and their actions
+  converge to those of the asymptotic loops.
 * `IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub`: the
   energy over a rectangle `[a, b] × [0, 1]` is the drop of the action, as a Lebesgue integral.
 * `IsNondegenerate.antitone_contractibleLoopAction`: the action decreases along a Floer
@@ -151,7 +154,7 @@ theorem IsNondegenerate.antitone_contractibleLoopAction (hω : ω.IsNondegenerat
 `C²`, `1`-periodic loop `x₀` as `s → -∞` and to a loop `x₁` with a cap as `s → ∞`. Then every loop
 of `u` has a cap, and for a continuous weakly exact form and a continuous Hamiltonian the actions of
 the loops of `u` tend to those of `x₀` and `x₁`. -/
-private theorem forall_exists_isCap_and_tendsto_contractibleLoopAction (hωe : IsWeaklyExact ω.val)
+theorem forall_exists_isCap_and_tendsto_contractibleLoopAction (hωe : IsWeaklyExact ω.val)
     (hH : Continuous (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) {x₀ x₁ : ℝ → M} (hx₀ : ContMDiff 𝓘(ℝ) I 2 x₀)
     (hx₀p : Periodic x₀ 1) {v : ℝ × ℝ → M} (hv : IsCap I v x₁)

@@ -86,7 +86,7 @@ measure integral. -/
 theorem pseudoMeasureFun_smul (μ : M) (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) :
     pseudoMeasureFun j hj (μ • z) κ =
       κ.val.weightTest.extendedCharacterRingHom j hj μ * pseudoMeasureFun j hj z κ := by
-  simp [pseudoMeasureFun, extendedPseudoCharacterEval_smul]
+  simp only [pseudoMeasureFun, AddMonoidHom.pi_apply, extendedPseudoCharacterEval_smul]
 
 /-- Multiplication by the principal disc coordinate clears the denominator at the principal
 generator, including at weights with zero coordinate and nontrivial finite character. -/

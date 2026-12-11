@@ -31,17 +31,31 @@ abbrev GridIndex (enlarged : Bool) (r t i j : ℕ) :=
     ((Fin i × Fin (t + enlarged.toNat)) ⊕ (Fin j × Fin (t - enlarged.toNat)))
 
 /-- The sign on a base index `n`: for `a = n + 1 - k` (truncated subtraction), the exponent
-of `-1` is `o + a + min (a - o) j`, where `o` is the offset. Added indices have sign `1`. -/
+of `-1` is `o + a + min (a - o) j`, where `o` is the offset. -/
+def gridBaseSign (k o j n : ℕ) : ℤˣ :=
+  let a := n + 1 - k
+  if Odd (o + a + min (a - o) j) then -1 else 1
+
+/-- The base sign is negative exactly when its exponent is odd. -/
+theorem gridBaseSign_def (k o j n : ℕ) :
+    gridBaseSign k o j n =
+      if Odd (o + (n + 1 - k) + min (n + 1 - k - o) j : ℕ) then -1 else 1 := (rfl)
+
+/-- Grid signs are given by `gridBaseSign` on base indices and are positive on added indices. -/
 def gridSign {enlarged : Bool} {r t i j : ℕ} (k o : ℕ) : GridIndex enlarged r t i j → ℤˣ :=
-  Sum.elim (fun n ↦
-    let a := (n : ℕ) + 1 - k
-    if Odd (o + a + min (a - o) j) then -1 else 1) (fun _ ↦ 1)
+  Sum.elim (fun n ↦ gridBaseSign k o j n) (fun _ ↦ 1)
+
+/-- Restricting the grid signature to base indices gives `gridBaseSign`. -/
+theorem gridSign_inl_eq_gridBaseSign {enlarged : Bool} {r t i j : ℕ} (k o : ℕ)
+    (n : Fin (r + enlarged.toNat)) :
+    gridSign (t := t) (i := i) (j := j) k o (Sum.inl n) = gridBaseSign k o j n := (rfl)
 
 /-- The sign at a base index, expressed through the parity of its exponent. -/
 @[simp] theorem gridSign_inl {enlarged : Bool} {r t i j : ℕ} (k o : ℕ)
     (n : Fin (r + enlarged.toNat)) :
     gridSign (t := t) (i := i) (j := j) k o (Sum.inl n) =
-      if Odd (o + (n + 1 - k) + min (n + 1 - k - o) j : ℕ) then -1 else 1 := (rfl)
+      if Odd (o + (n + 1 - k) + min (n + 1 - k - o) j : ℕ) then -1 else 1 := by
+  rw [gridSign_inl_eq_gridBaseSign, gridBaseSign_def]
 
 /-- The parity criterion for a negative base index, at arbitrary offset. -/
 theorem gridSign_inl_eq_neg_one_iff {enlarged : Bool} {r t i j : ℕ} (k o : ℕ)
