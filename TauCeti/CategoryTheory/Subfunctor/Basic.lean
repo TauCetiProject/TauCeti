@@ -12,7 +12,8 @@ public import Mathlib.Tactic.DSimpPercent
 # The distributive lattice of subfunctors, and restriction along a functor
 
 The subfunctors of a functor `F : C ⥤ Type w` form a distributive lattice, since their suprema
-and infima are computed objectwise as unions and intersections of sets.
+and infima are computed objectwise as unions and intersections of sets. The inclusions of nested
+subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`.
@@ -34,6 +35,12 @@ variable {C : Type*} [Category* C] {F : C ⥤ Type*}
 objectwise as unions and intersections. -/
 instance instDistribLattice : DistribLattice (Subfunctor F) :=
   DistribLattice.ofInfSupLe fun _ _ _ _ ↦ (inf_sup_left (α := Set _) _ _ _).le
+
+/-- The inclusions `A ⟶ B ⟶ D` of nested subfunctors compose to the inclusion `A ⟶ D`. -/
+@[reassoc]
+lemma homOfLe_comp_homOfLe {A B D : Subfunctor F} (h : A ≤ B) (h' : B ≤ D) :
+    homOfLe h ≫ homOfLe h' = homOfLe (h.trans h') :=
+  rfl
 
 /-- The restriction of a subfunctor `U` of `F` along `φ : C' ⥤ C`, as a subfunctor of `φ ⋙ F`. -/
 def whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F) :
