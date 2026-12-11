@@ -47,7 +47,9 @@ at most `|x - Re e| ^ s`.
   `TauCeti.integrableOn_norm_rpow_ball_iff`: its converse on a nontrivial space.
 * `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
   supported in a centred ball is integrable on the whole space.
-* `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
+* `TauCeti.integral_norm_rpow_ball`: the exact radial integral, and
+  `TauCeti.tendsto_inv_mul_integral_norm_ball_of_norm_le_rpow`: a function dominated by
+  `C ‖x‖ ^ s` with `s > 1 - d` has `r⁻¹ ∫_{B(0, r)} ‖u‖ → 0` as `r → 0⁺`.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
@@ -331,6 +333,48 @@ theorem integral_norm_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < 
   rw [hconv, hradial, hradialIntegral]
   simp only [nsmul_eq_mul, smul_eq_mul]
   simp [d, mul_assoc]
+
+open Filter Topology in
+/-- **Functions dominated by a norm power are small in mean on small balls.** If
+`‖u x‖ ≤ C ‖x‖ ^ s` on `ball 0 R`, `R > 0`, with `s > 1 - dim E`, then the scaled mean
+`r⁻¹ ∫_{B(0, r)} ‖u‖` tends to `0` as `r → 0⁺`: it is at most a multiple of
+`r ^ (dim E + s - 1)`. This smallness makes the origin removable for weak derivatives
+(`TauCeti.HasWeakFDerivOn.of_diff_singleton`). -/
+theorem tendsto_inv_mul_integral_norm_ball_of_norm_le_rpow {F : Type*} [NormedAddCommGroup F]
+    {u : E → F} {C s R : ℝ} (hs : 1 - (Module.finrank ℝ E : ℝ) < s) (hR : 0 < R)
+    (hu : ∀ x ∈ ball (0 : E) R, ‖u x‖ ≤ C * ‖x‖ ^ s) :
+    Tendsto (fun r ↦ r⁻¹ * ∫ x in ball (0 : E) r, ‖u x‖ ∂mu) (𝓝[>] 0) (𝓝 0) := by
+  set d : ℝ := (Module.finrank ℝ E : ℝ)
+  have hs' : -d < s := by linarith
+  set K : ℝ := C * (d * mu.real (ball (0 : E) 1) / (d + s))
+  have hbound : ∀ r ∈ Ioo (0 : ℝ) R,
+      r⁻¹ * ∫ x in ball (0 : E) r, ‖u x‖ ∂mu ≤ K * r ^ (d + s - 1) := by
+    rintro r ⟨hr0, hrR⟩
+    -- Compare with `∫_{B(0, r)} C ‖x‖ ^ s = C d |B(0, 1)| r ^ (d + s) / (d + s)`.
+    have hle : ∫ x in ball (0 : E) r, ‖u x‖ ∂mu ≤ ∫ x in ball (0 : E) r, C * ‖x‖ ^ s ∂mu :=
+      integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ norm_nonneg _)
+        ((integrableOn_norm_rpow_ball hs').const_mul C)
+        ((ae_restrict_mem measurableSet_ball).mono fun x hx ↦ hu x (ball_subset_ball hrR.le hx))
+    rw [integral_const_mul, integral_norm_rpow_ball hs' hr0.le] at hle
+    calc r⁻¹ * ∫ x in ball (0 : E) r, ‖u x‖ ∂mu
+        ≤ r⁻¹ * (C * (d * mu.real (ball (0 : E) 1) * (r ^ (d + s) / (d + s)))) := by gcongr
+      _ = K * r ^ (d + s - 1) := by
+          have h1 : r ^ (d + s) = r ^ (d + s - 1) * r := by
+            rw [← Real.rpow_add_one hr0.ne']
+            ring_nf
+          have hds : d + s ≠ 0 := by linarith
+          rw [h1]
+          simp only [K]
+          field_simp
+  have hlim : Tendsto (fun r : ℝ ↦ K * r ^ (d + s - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun r : ℝ ↦ K * r ^ (d + s - 1) :=
+      continuous_const.mul (continuous_id.rpow_const fun _ ↦ Or.inr (by linarith))
+    simpa [Real.zero_rpow (by linarith : d + s - 1 ≠ 0)] using
+      (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine squeeze_zero' ?_ ?_ hlim
+  · filter_upwards [self_mem_nhdsWithin] with r hr
+    exact mul_nonneg (inv_nonneg.2 (le_of_lt hr)) (integral_nonneg fun _ ↦ norm_nonneg _)
+  · filter_upwards [Ioo_mem_nhdsGT hR] with r hr using hbound r hr
 
 /-- The kernel with pole `x` and exponent `s > -dim E` is integrable on every ball centred
 at `x`. -/
