@@ -155,10 +155,6 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
         rw [mem_Icc, not_and_or, not_le, not_le] at hy
         exact hy.imp (fun h ↦ by linarith) fun h ↦ by linarith
       rw [hzero y (hout ε hε), add_zero, hzero' y (hout ε' hε'), add_zero]
-  have hdiff (y : ℝ) : HasDerivAt (fun y ↦ y + d y) (1 + deriv d y) y :=
-    (hasDerivAt_id y).add ((hd.differentiable hn y).hasDerivAt)
-  have hderiv : deriv (fun y ↦ y + d y) = fun y ↦ 1 + deriv d y :=
-    funext fun y ↦ (hdiff y).deriv
   -- The derivative is `1` to the left of `[a, b]`, hence positive everywhere.
   have hone : 1 + deriv d (a - 1) = 1 := by
     have ha : a - 1 < a + ε := by linarith
@@ -166,12 +162,8 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
       filter_upwards [Iio_mem_nhds ha] with y hy
       exact hzero y (Or.inl hy)
     rw [this.deriv_eq, deriv_const, add_zero]
-  have h := Function.LeftInverse.deriv_pos (g := fun y ↦ y + d' y) hinv
-    (fun y ↦ (hdiff y).differentiableAt)
-    (hderiv ▸ continuous_const.add (hd.continuous_deriv (ENat.one_le_iff_ne_zero_withTop.mpr hn)))
-    (differentiable_id.add (hd'.differentiable hn)) (x₀ := a - 1)
-    (by rw [(hdiff _).deriv, hone]; exact zero_lt_one) x
-  rwa [(hdiff x).deriv] at h
+  exact Function.LeftInverse.one_add_deriv_pos hinv (hd.differentiable hn) (hd'.differentiable hn)
+    (x₀ := a - 1) (by rw [hone]; exact zero_lt_one) x
 
 /-- The real straight-line map `x ↦ x + (1 - t) d x`, from the extended map of `f` at `t = 0` to the
 identity at `t = 1`. -/

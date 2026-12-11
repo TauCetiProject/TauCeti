@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
-public import TauCeti.Geometry.Diffeomorphism.Group
+public import TauCeti.Geometry.Diffeomorphism.Prod
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
@@ -62,8 +62,6 @@ the point jointly.
 
 ## Main definitions
 
-* `Diffeomorph.sndPreservingSubgroup`: the diffeomorphisms of a product `M × N` preserving the
-  second coordinate.
 * `TauCeti.horizontalRectangleDiff a b c d n`: the `C^n` diffeomorphisms of `[a, b] × [c, d]` equal
   to the identity near the boundary and preserving the second coordinate.
 * `TauCeti.straightenRectangle`: the straight-line contraction
@@ -92,35 +90,6 @@ noncomputable section
 
 open Set Filter Function Topology
 open scoped Manifold ContDiff TauCeti.DiffeomorphWeakWhitney TauCeti.ManifoldWeakWhitney
-
-namespace Diffeomorph
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {n : ℕ∞ω}
-
-/-- The subgroup of self-diffeomorphisms of a product `M × N` preserving the second coordinate,
-`(f p).2 = p.2`: those mapping every slice `M × {y}` to itself. -/
-def sndPreservingSubgroup : Subgroup ((M × N) ≃ₘ^n⟮I.prod J, I.prod J⟯ (M × N)) where
-  carrier := {f | ∀ p, (f p).2 = p.2}
-  mul_mem' {f g} hf hg p := by
-    rw [mul_apply, hf, hg]
-  one_mem' _ := rfl
-  inv_mem' {f} hf p := by
-    have h := hf (f⁻¹ p)
-    rw [← mul_apply, mul_inv_cancel, one_apply] at h
-    exact h.symm
-
-/-- Membership in `sndPreservingSubgroup` is preserving the second coordinate. -/
-@[simp]
-theorem mem_sndPreservingSubgroup_iff {f : (M × N) ≃ₘ^n⟮I.prod J, I.prod J⟯ (M × N)} :
-    f ∈ sndPreservingSubgroup ↔ ∀ p, (f p).2 = p.2 :=
-  Iff.rfl
-
-end Diffeomorph
 
 namespace TauCeti
 
@@ -169,14 +138,10 @@ private theorem contMDiffOn_projRect :
 private theorem projRect_mem_boundary {z : ℝ × ℝ} (hz : z ∉ Ioo a b ×ˢ Ioo c d) :
     projRect z ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d) := by
   rw [ModelWithCorners.boundary_prod, boundary_Icc, boundary_Icc]
+  change projRect z ∈ univ ×ˢ _ ∪ _ ×ˢ univ
   simp only [mem_prod, mem_Ioo, not_and_or, not_lt] at hz
-  simp only [Set.prod, mem_union, mem_univ, true_and, and_true, mem_insert_iff,
-    mem_singleton_iff, projRect]
-  rcases hz with (h | h) | h | h
-  · exact Or.inr (Or.inl (Subtype.ext (by rw [projIcc_of_le_left _ h, Set.Icc.coe_bot])))
-  · exact Or.inr (Or.inr (Subtype.ext (by rw [projIcc_of_right_le _ h, Set.Icc.coe_top])))
-  · exact Or.inl (Or.inl (Subtype.ext (by rw [projIcc_of_le_left _ h, Set.Icc.coe_bot])))
-  · exact Or.inl (Or.inr (Subtype.ext (by rw [projIcc_of_right_le _ h, Set.Icc.coe_top])))
+  rcases hz with (h | h) | h | h <;>
+    simp [projRect, projIcc_of_le_left, projIcc_of_right_le, h, Subtype.ext_iff]
 
 /-- The horizontal displacement `(x, y) ↦ f₁ (x, y) - x` of a self-map `f` of the rectangle,
 extended to the plane through the nearest point projection. -/
@@ -248,23 +213,14 @@ private theorem contDiff_hDisp_line
 corresponding map of `f⁻¹`, and its derivative is `1` to the left of the rectangle. -/
 private theorem one_add_deriv_hDisp_pos (hn : n ≠ 0) (hf : f ∈ horizontalRectangleDiff a b c d n)
     (x y : ℝ) : 0 < 1 + deriv (fun x ↦ hDisp f (x, y)) x := by
-  have hd := contDiff_hDisp_line hf.1 (n := n) y
-  have hd' := contDiff_hDisp_line (inv_mem hf).1 (n := n) y
-  have hdiff (u : ℝ) : HasDerivAt (fun u ↦ u + hDisp f (u, y))
-      (1 + deriv (fun x ↦ hDisp f (x, y)) u) u :=
-    (hasDerivAt_id u).add ((hd.differentiable hn u).hasDerivAt)
-  have hderiv : deriv (fun u ↦ u + hDisp f (u, y)) = fun u ↦ 1 + deriv (fun x ↦ hDisp f (x, y)) u :=
-    funext fun u ↦ (hdiff u).deriv
   -- To the left of the rectangle the displacement vanishes, so the slope is `1` there.
   have hzero : (fun x ↦ hDisp f (x, y)) =ᶠ[𝓝 (a - 1)] fun _ ↦ 0 := by
     filter_upwards [Iio_mem_nhds (sub_one_lt a)] with u hu
     exact hDisp_eq_zero hf.1 fun h ↦ lt_asymm hu h.1.1
-  have h := LeftInverse.deriv_pos (g := fun u ↦ u + hDisp ⇑f⁻¹ (u, y))
-    (fun u ↦ add_hDisp_inv hf (u, y)) (fun u ↦ (hdiff u).differentiableAt)
-    (hderiv ▸ continuous_const.add (hd.continuous_deriv (ENat.one_le_iff_ne_zero_withTop.mpr hn)))
-    (differentiable_id.add (hd'.differentiable hn)) (x₀ := a - 1)
-    (by rw [(hdiff _).deriv, hzero.deriv_eq, deriv_const, add_zero]; exact one_pos) x
-  rwa [(hdiff x).deriv] at h
+  exact LeftInverse.one_add_deriv_pos (d' := fun u ↦ hDisp ⇑f⁻¹ (u, y))
+    (fun u ↦ add_hDisp_inv hf (u, y)) ((contDiff_hDisp_line hf.1 y).differentiable hn)
+    ((contDiff_hDisp_line (inv_mem hf).1 y).differentiable hn) (x₀ := a - 1)
+    (by rw [hzero.deriv_eq, deriv_const, add_zero]; exact one_pos) x
 
 private theorem one_add_mul_deriv_hDisp_pos (hn : n ≠ 0)
     (hf : f ∈ horizontalRectangleDiff a b c d n) (t : unitInterval) (x y : ℝ) :
