@@ -66,8 +66,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `𝒩_{<j}`; `TauCeti.mem_floorFixingSubgroup_succ`: an element of `Q_{l+1} ∩ H_l` that fixes `e*_l`
   lies in `H_{l+1}`; `TauCeti.mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup`: an
   element of `H_a` that fixes `e_a` lies in `Q_{a+1}`;
-  `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an element of `U` fixing every `e*_b` is
-  `1`.
+  `TauCeti.mem_floorFixingSubgroup_succ_of_apply_z`: an element of `H_ϱ` that fixes `z` lies in
+  `H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an element of `U` fixing
+  every `e*_b` is `1`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading minors
@@ -402,6 +403,21 @@ theorem mem_floorFixingSubgroup_succ {l : ℕ} {s : unitaryGroupOf (splitGram ϱ
   · simp only [besselFloor_z] at hj
     exact key ((splitLevel_middle _).trans_le (by omega)) (splitLevel_middle _).le
   · exact hfix b (by simpa using hj) i
+
+/-- An element of `H_ϱ` that fixes `z` lies in `H_{ϱ+1}`: `z` is the only basis vector of
+floor `ϱ`. -/
+theorem mem_floorFixingSubgroup_succ_of_apply_z {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T ϱ)
+    (hz : ∀ i, ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+      (BesselIndex.z ϱ κ) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+        (BesselIndex.z ϱ κ)) :
+    s ∈ floorFixingSubgroup ϱ T (ϱ + 1) := by
+  rw [mem_floorFixingSubgroup] at hs ⊢
+  rintro i (b | (j | ⟨⟩) | b) hj
+  · exact hs i _ (by simp)
+  · simp at hj
+  · exact hz i
+  · exact hs i _ (by simp)
 
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
