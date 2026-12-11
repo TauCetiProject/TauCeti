@@ -21,7 +21,10 @@ degree of `u`. This file proves the two exact double-counting identities for cod
 ordered pairs of vertices, the diagonal included:
 
 * `SimpleGraph.sum_sum_card_inter_neighborFinset`: the codegrees sum to `∑ x, (deg x) ^ 2`, since
-  both count the triples `u ~ x ~ v`;
+  both count the triples `u ~ x ~ v`; more generally
+  `SimpleGraph.sum_sq_card_filter_adj_eq_sum_sum_card_inter_neighborFinset` sums the codegrees over
+  the pairs of a vertex set `s` as the sum of the squared numbers of neighbours in `s`, whose
+  first moment is the degree sum over `s` (`SimpleGraph.sum_card_filter_adj_eq_sum_degree`);
 * `SimpleGraph.card_hom_cycleGraph_four_eq_sum_sum_sq_card_inter_neighborFinset`: the squared
   codegrees sum to the number of homomorphisms from the `4`-cycle, since a closed walk
   `a ~ b ~ c ~ d ~ a` is a pair `(a, c)` together with two common neighbours `b` and `d`.
@@ -52,17 +55,36 @@ theorem card_inter_neighborFinset_eq_sum (u v : V) :
   rw [neighborFinset_eq_filter, neighborFinset_eq_filter, ← filter_and, card_filter]
   simp_rw [ite_zero_mul_ite_zero, mul_one]
 
+omit [DecidableEq V] in
+/-- The numbers of neighbours in a vertex set `s`, summed over all vertices, add up to the sum of
+the degrees over `s`: both count the pairs `(x, y)` with `y ∈ s` and `x ~ y`. -/
+theorem sum_card_filter_adj_eq_sum_degree (s : Finset V) :
+    ∑ x, #{y ∈ s | G.Adj x y} = ∑ y ∈ s, G.degree y := by
+  simp_rw [card_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun y _ ↦ ?_
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, card_filter]
+  simp_rw [G.adj_comm y]
+
+/-- The squared numbers of neighbours in a vertex set `s`, summed over all vertices, add up to the
+sum of the codegrees over the ordered pairs of vertices of `s`, the diagonal included: both count
+the triples `(u, x, v)` with `u, v ∈ s` and `u ~ x ~ v`. -/
+theorem sum_sq_card_filter_adj_eq_sum_sum_card_inter_neighborFinset (s : Finset V) :
+    ∑ x, #{y ∈ s | G.Adj x y} ^ 2 =
+      ∑ u ∈ s, ∑ v ∈ s, #(G.neighborFinset u ∩ G.neighborFinset v) := by
+  simp_rw [card_inter_neighborFinset_eq_sum, card_filter, sq, sum_mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun u _ ↦ ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun v _ ↦ sum_congr rfl fun x _ ↦ ?_
+  simp only [G.adj_comm x u, G.adj_comm x v]
+
 /-- The codegrees of all ordered pairs of vertices sum to the sum of the squared degrees: both
 count the triples `(u, x, v)` with `u ~ x ~ v`. -/
 theorem sum_sum_card_inter_neighborFinset :
     ∑ u, ∑ v, #(G.neighborFinset u ∩ G.neighborFinset v) = ∑ x, G.degree x ^ 2 := by
-  have hdeg (x : V) : G.degree x = ∑ u, if G.Adj u x then 1 else 0 := by
-    rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, card_filter]
-    simp_rw [G.adj_comm x]
-  simp_rw [card_inter_neighborFinset_eq_sum, hdeg, sq, sum_mul_sum]
-  calc _ = ∑ u, ∑ x, ∑ v, (if G.Adj u x then 1 else 0) * (if G.Adj v x then 1 else 0) :=
-        sum_congr rfl fun _ _ ↦ sum_comm
-    _ = _ := sum_comm
+  rw [← G.sum_sq_card_filter_adj_eq_sum_sum_card_inter_neighborFinset univ]
+  simp_rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
 
 /-- **Homomorphisms of the `4`-cycle and codegrees.** The number of homomorphisms from the
 `4`-cycle to `G`, that is of closed walks `a ~ b ~ c ~ d ~ a`, is the sum of the squared
