@@ -120,30 +120,30 @@ private theorem map_coinvariantCoaction_ofConv_inv_mul_eq [Module.Flat R H] {v :
   let U : HopfAlgebra.points (R := R) (H := H) A₃ := toConv Algebra.TensorProduct.includeLeft
   let j : CommAlgCat.of R (H ⊗[R] (H ⧸ I.toIdeal)) ⟶ A₃ :=
     CommAlgCat.ofHom (Algebra.TensorProduct.includeRight.restrictScalars R)
-  -- The base change `F f = id ⊗ f` fixes `u` and applies `f` to `u'`; `rfl` unfolds inclusions.
+  -- The base change `F f = id ⊗ f` fixes `u` and applies `f` to `u'`.
   let F (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) : A₂ ⟶ A₃ := CommAlgCat.ofHom
     ((Algebra.TensorProduct.map (AlgHom.id I.coinvariants H) f).restrictScalars R)
   have hFu (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
       HopfAlgebra.mapPoints (H := H) (F f) u = U := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [HopfAlgebra.mapPoints_apply, ofConv_toConv, AlgHom.comp_apply]
-    exact (Algebra.TensorProduct.map_tmul (AlgHom.id I.coinvariants H) f x 1).trans
-      (by rw [map_one, AlgHom.id_apply]; rfl)
+    rw [HopfAlgebra.mapPoints_toConv]
+    refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
+    rw [AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, map_one,
+      AlgHom.id_apply, Algebra.TensorProduct.includeLeft_apply]
   have hFu' (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
       HopfAlgebra.mapPoints (H := H) (F f) u' =
         HopfAlgebra.mapPoints (H := H) j (toConv (f.restrictScalars R)) := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [HopfAlgebra.mapPoints_apply, HopfAlgebra.mapPoints_apply, ofConv_toConv, ofConv_toConv,
-      AlgHom.comp_apply, AlgHom.comp_apply]
-    exact (Algebra.TensorProduct.map_tmul (AlgHom.id I.coinvariants H) f 1 x).trans
-      (by rw [map_one]; rfl)
+    rw [HopfAlgebra.mapPoints_toConv, HopfAlgebra.mapPoints_toConv]
+    refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
+    simp only [F, j, AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeRight_apply]
+    rw [Algebra.TensorProduct.map_tmul, map_one]
   have key (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
       Algebra.TensorProduct.map (AlgHom.id I.coinvariants H) f ((u⁻¹ * u').ofConv v) =
         (U⁻¹ * HopfAlgebra.mapPoints (H := H) j (toConv (f.restrictScalars R))).ofConv v := by
     have h := HopfAlgebra.mapPoints_apply (H := H) (F f) (u⁻¹ * u')
     rw [map_mul, map_inv, hFu, hFu'] at h
-    rw [h, ofConv_toConv, AlgHom.comp_apply]
-    rfl
+    rw [h, ofConv_toConv, AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply]
   -- The trivial coaction gives a point of the fibre of `G → Spec H^{co H/I}` over the identity.
   have hone : (U⁻¹ * HopfAlgebra.mapPoints (H := H) j (toConv Algebra.TensorProduct.includeLeft)
       ).ofConv.comp I.coinvariants.val =
@@ -172,11 +172,20 @@ private theorem exists_eq_tmul_one_of_map_coinvariantCoaction_eq [Module.Flat I.
         Algebra.TensorProduct.includeLeft t) :
     ∃ a : H, t = a ⊗ₜ[I.coinvariants] 1 := by
   let ι₁ : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal) := Algebra.TensorProduct.includeLeft
-  -- Membership in the equalizer of two linear maps is by definition their agreement.
+  -- As a linear map, the base change `id ⊗ f` of an algebra map `f` is the left tensoring of `f`.
+  have hlTensor (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
+      TensorProduct.AlgebraTensorModule.lTensor I.coinvariants H f.toLinearMap =
+        (Algebra.TensorProduct.map (AlgHom.id I.coinvariants H) f).toLinearMap :=
+    TensorProduct.ext' fun a b ↦ by
+      rw [TensorProduct.AlgebraTensorModule.lTensor_tmul, AlgHom.toLinearMap_apply,
+        AlgHom.toLinearMap_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
   have hmem : t ∈ LinearMap.eqLocus
       (TensorProduct.AlgebraTensorModule.lTensor I.coinvariants H
         I.coinvariantCoaction.toLinearMap)
-      (TensorProduct.AlgebraTensorModule.lTensor I.coinvariants H ι₁.toLinearMap) := ht
+      (TensorProduct.AlgebraTensorModule.lTensor I.coinvariants H ι₁.toLinearMap) := by
+    rw [LinearMap.mem_eqLocus, hlTensor, hlTensor, AlgHom.toLinearMap_apply,
+      AlgHom.toLinearMap_apply]
+    exact ht
   rw [Module.Flat.eqLocus_lTensor_eq] at hmem
   obtain ⟨z, hz⟩ := hmem
   have hrange (z : H ⊗[I.coinvariants]
@@ -275,15 +284,18 @@ theorem coinvariants_map_mkQuotient_eq_bot [Module.Flat R H] [Module.Flat I.coin
   let Θ : CommAlgCat.of R (H ⊗[I.coinvariants] H) ⟶ CommAlgCat.of R (H ⧸ J.toIdeal) :=
     CommAlgCat.ofHom (θ.restrictScalars R)
   have hu : HopfAlgebra.mapPoints (H := H) Θ (toConv Algebra.TensorProduct.includeLeft) = 1 := by
+    rw [HopfAlgebra.mapPoints_toConv]
     refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [HopfAlgebra.mapPoints_apply, ofConv_toConv, AlgHom.comp_apply]
-    exact (hθ₁ x).trans (AlgHom.convOne_apply x).symm
+    rw [ofConv_toConv, AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeLeft_apply, hθ₁, AlgHom.convOne_apply]
   have hu' : HopfAlgebra.mapPoints (H := H) Θ
       (toConv (Algebra.TensorProduct.includeRight.restrictScalars R)) =
       toConv (Ideal.Quotient.mkₐ R J.toIdeal) := by
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [HopfAlgebra.mapPoints_apply, ofConv_toConv, ofConv_toConv, AlgHom.comp_apply]
-    exact hθ₂ x
+    rw [HopfAlgebra.mapPoints_toConv]
+    refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
+    rw [AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
+      AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply, hθ₂,
+      Ideal.Quotient.mkₐ_eq_mk]
   have hΘ := HopfAlgebra.mapPoints_apply (H := H) Θ ((toConv Algebra.TensorProduct.includeLeft)⁻¹ *
     toConv (Algebra.TensorProduct.includeRight.restrictScalars R))
   rw [map_mul, map_inv, hu, hu', inv_one, one_mul] at hΘ

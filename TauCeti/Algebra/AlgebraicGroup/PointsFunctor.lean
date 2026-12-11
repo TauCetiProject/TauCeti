@@ -108,6 +108,13 @@ lemma mapPoints_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
     mapPoints (H := H) φ f = toConv (φ.hom.comp f.ofConv) :=
   AlgHom.mapValue_apply φ.hom f
 
+/-- On the point given by an algebra homomorphism `f`, `mapPoints` is post-composition with the
+algebra homomorphism `φ`. -/
+-- Not `@[simp]`, for the same reason as `mapPoints_apply`; use it by name.
+lemma mapPoints_toConv {A B : CommAlgCat.{w} R} (φ : A ⟶ B) (f : H →ₐ[R] A) :
+    mapPoints (H := H) φ (toConv f) = toConv (φ.hom.comp f) := by
+  rw [mapPoints_apply, ofConv_toConv]
+
 /-- `mapPoints` preserves identity morphisms of value algebras. -/
 @[simp]
 lemma mapPoints_id (A : CommAlgCat.{w} R) :
