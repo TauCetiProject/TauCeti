@@ -6,22 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.Biproducts
-import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
-# Limits and biproducts in the idempotent completion
+# Limits, retracts and biproducts in the idempotent completion
 
 * The embedding `toKaroubi` preserves all limits and colimits.
 * `CategoryTheory.Idempotents.Karoubi.retractClosure_essImage_toKaroubi_eq_top`: every object of
   `Karoubi C` is a retract of an object of `C`.
 * `CategoryTheory.Idempotents.Karoubi.retract_i_eq_decompId_i` and
-  `CategoryTheory.Idempotents.Karoubi.retract_r_eq_decompId_p`: the canonical retract of `P` onto
-  `(toKaroubi C).obj P.X` has maps `P.decompId_i` and `P.decompId_p`.
-* `HasZeroObject (Karoubi C)` when `HasZeroObject C` (for any category `C`) or when `C` is a
-  nonempty preadditive category.
-* `HasBinaryBiproduct P Q` (when `HasBinaryBiproduct P.X Q.X`), `HasBinaryBiproducts (Karoubi C)`
-  (when `HasBinaryBiproducts C`), and `HasFiniteBiproducts (Karoubi C)` (when `Nonempty C` and
-  `HasBinaryBiproducts C`) for a preadditive category `C`.
+  `CategoryTheory.Idempotents.Karoubi.retract_r_eq_decompId_p` identify the maps exhibiting
+  `P` as a retract of `(toKaroubi C).obj P.X` with `P.decompId_i` and `P.decompId_p`.
+* `HasZeroObject (Karoubi C)` when `C` has a zero object or is nonempty with zero morphisms.
+* For preadditive `C`, a binary biproduct of `P.X` and `Q.X` gives one of `P` and `Q`.
+  Thus binary biproducts in `C` give binary biproducts in `Karoubi C`, and even finite
+  biproducts when `Karoubi C` has a zero object, in particular when `C` is nonempty.
 -/
 
 public section
@@ -96,22 +95,31 @@ theorem retractClosure_essImage_toKaroubi_eq_top :
     (toKaroubi C).essImage.retractClosure = ⊤ :=
   top_le_iff.1 fun P _ ↦ ⟨_, (toKaroubi C).obj_mem_essImage P.X, ⟨P.retract⟩⟩
 
-/-- The idempotent completion of a category with a zero object has a zero object. -/
+/-- In a nonempty category with zero morphisms, the zero idempotent on any object gives a
+zero object of the idempotent completion. Compatibility with this idempotent forces every
+morphism to or from it to have underlying map zero. -/
+instance [Nonempty C] [HasZeroMorphisms C] : HasZeroObject (Karoubi C) := by
+  obtain ⟨X⟩ := ‹Nonempty C›
+  refine ⟨⟨⟨X, 0, by simp⟩, ?_, ?_⟩⟩
+  · intro P
+    refine ⟨⟨⟨0, by simp⟩, fun f ↦ ?_⟩⟩
+    ext
+    simpa using (p_comp f).symm
+  · intro P
+    refine ⟨⟨⟨0, by simp⟩, fun f ↦ ?_⟩⟩
+    ext
+    simpa using (comp_p f).symm
+
+/-- A zero object in `C` supplies both an object and zero morphisms for the construction above. -/
 instance [HasZeroObject C] : HasZeroObject (Karoubi C) := by
   obtain ⟨Z, hZ⟩ := ‹HasZeroObject C›
-  exact ⟨⟨(toKaroubi C).obj Z,
-    ⟨fun P ↦ ⟨⟨⟨hZ.to_ P.X, hZ.eq_of_src _ _⟩⟩, fun _ ↦ by ext; exact hZ.eq_of_src _ _⟩,
-     fun P ↦ ⟨⟨⟨hZ.from_ P.X, hZ.eq_of_tgt _ _⟩⟩, fun _ ↦ by ext; exact hZ.eq_of_tgt _ _⟩⟩⟩⟩
+  have : Nonempty C := ⟨Z⟩
+  let _ : HasZeroMorphisms C := hZ.hasZeroMorphisms
+  infer_instance
 
 section Biproducts
 
 variable [Preadditive C]
-
-/-- The idempotent completion of a nonempty preadditive category has a zero object: for any
-object `X : C`, the formal direct factor `(X, 0)` is a zero object. -/
-instance [Nonempty C] : HasZeroObject (Karoubi C) :=
-  let ⟨X⟩ := ‹Nonempty C›
-  ⟨⟨⟨X, 0, by simp⟩, (IsZero.iff_id_eq_zero _).mpr (by ext; simp)⟩⟩
 
 /-- Two objects of `Karoubi C` have a binary biproduct whenever their underlying objects in `C`
 do. -/
@@ -133,11 +141,12 @@ biproducts. -/
 instance [HasBinaryBiproducts C] : HasBinaryBiproducts (Karoubi C) where
   has_binary_biproduct _ _ := inferInstance
 
-/-- The idempotent completion of a nonempty preadditive category with binary biproducts has
-finite biproducts. -/
-instance [Nonempty C] [HasBinaryBiproducts C] : HasFiniteBiproducts (Karoubi C) :=
-  have : HasFiniteProducts (Karoubi C) := hasFiniteProducts_of_has_binary_and_terminal
-  HasFiniteBiproducts.of_hasFiniteProducts
+/-- Binary biproducts in `C` give finite biproducts in `Karoubi C` once the completion has a
+zero object. Asking for the zero object in the completion lets instance search use either
+`Nonempty C` or `HasZeroObject C`. -/
+instance (priority := 100) [HasBinaryBiproducts C] [HasZeroObject (Karoubi C)] :
+    HasFiniteBiproducts (Karoubi C) :=
+  TauCeti.hasFiniteBiproducts_of_hasBinaryBiproducts
 
 end Biproducts
 

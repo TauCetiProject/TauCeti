@@ -14,8 +14,8 @@ import TauCeti.CategoryTheory.Retract.Basic
 
 Let `F : C ⥤ D` be a fully faithful functor out of a preadditive category `C`.
 
-* `CategoryTheory.Retract.biprodSwapIso`: given retractions of an object `Q : D` onto `F.obj B`
-  and `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`.
+* `CategoryTheory.Retract.biprodSwapIso`: given a common retract `Q : D` of `F.obj B` and
+  `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`.
 * `CategoryTheory.RetractArrow.compBiprodPreimage`: if `i : P ⟶ Q` and `j : Q ⟶ R` are retracts
   of `F.map a` and `F.map b`, then `i ≫ j` is a retract of the image under `F` of
   `(a ⊞ 𝟙 B') ≫ θ ≫ (𝟙 B ⊞ b)`, where `θ` is `biprodSwapIso`.
@@ -44,8 +44,9 @@ private theorem biprodSwap_comp_self :
     biprodSwap r₁ r₂ ≫ biprodSwap r₁ r₂ = 𝟙 (B ⊞ B') := by
   ext <;> simp [biprodSwap, Preadditive.comp_sub, Preadditive.sub_comp]
 
-/-- Given retractions of `Q` onto `F.obj B` and `F.obj B'` for a fully faithful functor `F` out of
-a preadditive category, the involution of `B ⊞ B'` exchanging the two copies of `Q`. -/
+/-- The involution of `B ⊞ B'` exchanging the two copies of the common retract `Q` of `F.obj B`
+and `F.obj B'`. Its off-diagonal entries lift the maps through `Q` by full faithfulness of `F`.
+The diagonal entries are the complementary idempotents in `C`. -/
 noncomputable def biprodSwapIso : B ⊞ B' ≅ B ⊞ B' where
   hom := biprodSwap r₁ r₂
   inv := biprodSwap r₁ r₂

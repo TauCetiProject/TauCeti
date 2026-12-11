@@ -10,11 +10,11 @@ public import Mathlib.CategoryTheory.Retract
 /-!
 # Retracts
 
-This module extends `Mathlib.CategoryTheory.Retract` with:
+This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas.
 
 * `CategoryTheory.Retract.r_comp_i_idempotent`: the ambient idempotence equation of a retract.
 * `CategoryTheory.Retract.preimage_comp_preimage`: composition of preimages of transition maps
-  between retractions of a common object onto objects in the image of a fully faithful functor.
+  between objects in the image of a fully faithful functor that share a common retract.
 -/
 
 public section
@@ -28,7 +28,7 @@ theorem r_comp_i_idempotent {X Y : C} (e : Retract X Y) :
     (e.r ≫ e.i) ≫ (e.r ≫ e.i) = e.r ≫ e.i := by
   simp only [Category.assoc, Retract.retract_assoc]
 
-/-- For a fully faithful functor `F` and three retractions of `Q` onto objects in its image,
+/-- If `Q` is a common retract of three objects in the image of a fully faithful functor `F`,
 the preimages of `s₁.r ≫ s₂.i` and `s₂.r ≫ s₃.i` compose to the preimage of `s₁.r ≫ s₃.i`. -/
 @[reassoc (attr := simp)]
 theorem preimage_comp_preimage {D : Type*} [Category* D] {F : C ⥤ D} [F.Full] [F.Faithful]
