@@ -55,7 +55,7 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
     have hCard := Nat.card_Ioc_filter_modEq_filter_dvd (q := q) (a := a) (u := d ^ 2) (X := X)
     have he : (X / q) * coprimeMoebiusTerm q d =
         (ArithmeticFunction.moebius d : ℝ) * (X / ((d ^ 2 : ℕ) : ℝ) / q) := by
-      simp only [coprimeMoebiusTerm_of_coprime (Nat.coprime_iff_gcd_eq_one.mp hcop), Nat.cast_pow]
+      simp only [coprimeMoebiusTerm_of_coprime hcop, Nat.cast_pow]
       ring
     rw [residueInterval, hCard, he, ← mul_sub]
     refine (ArithmeticFunction.abs_moebius_mul_le _ _).trans ?_
