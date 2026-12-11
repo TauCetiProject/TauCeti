@@ -52,7 +52,9 @@ theorem eLpNorm_paleyWalshProcess_le_of_forall_norm_eq_one
   have hmem (i : Fin n) : MemLp (paleyWalshIncrement r v i) p μ := by
     rw [paleyWalshIncrement_eq_comp_bitPrefix]
     exact MemLp.of_discrete.comp_of_map (measurable_bitPrefix hr _).aemeasurable
-  apply eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp hmem
+  refine (eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
+    (s := Finset.univ) (fun i _ ↦ hmem i) (C := B) (t := 1)
+    (a := fun i ↦ a i) ?_ ?_).trans_eq (by simp)
   · intro ε hε
     let c (k : ℕ) : 𝕂 := if h : k < n then ε ⟨k, h⟩ else 1
     have hc (k : ℕ) : ‖c k‖ = 1 := by
@@ -61,11 +63,11 @@ theorem eLpNorm_paleyWalshProcess_le_of_forall_norm_eq_one
     have h := hB c hc
     rw [paleyWalshProcess_zero_smul_eq_sum] at h
     simpa [c] using h
-  · exact fun i ↦ ha i i.isLt
+  · exact fun i _ ↦ ha i i.isLt
 
 /-- Testing deterministic phase coefficients or deterministic coefficients in the closed
 unit disk gives the same bound on all finite zero-start Paley–Walsh paths. -/
-theorem paleyWalshProcess_transform_bound_unitSphere_iff_unitBall
+theorem paleyWalshProcess_transform_bound_unitSphere_iff_unitClosedBall
     (hr : ∀ i, Measurable (r i)) {p : ℝ≥0∞} (hp : 1 ≤ p) (C : ℝ≥0∞) :
     (∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕂),
       (∀ k, ‖c k‖ = 1) →
