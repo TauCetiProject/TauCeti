@@ -39,6 +39,8 @@ have a support generating `ℤ`. What does characterize it is the group generate
   span one is not a point mass; `MeasureTheory.Measure.not_hasMaximalSpanOne_dirac`.
 * `MeasureTheory.Measure.HasMaximalSpanOne.variance_pos`: an integer random variable whose law
   has maximal span one and which has a finite second moment has positive variance.
+* `MeasureTheory.Measure.HasMaximalSpanOne.aemeasurable_of_map`: an integer random variable whose
+  law has maximal span one is almost everywhere measurable.
 * `Measure.hasMaximalSpanOne_of_measure_singleton_ne_zero_of_measure_singleton_add_one_ne_zero`:
   a measure with atoms at two consecutive integers has maximal span one;
   `MeasureTheory.Measure.hasMaximalSpanOne_bernoulliMeasure_iff`: the Bernoulli law
@@ -99,12 +101,34 @@ theorem HasMaximalSpanOne.measure_compl_singleton_ne_zero (hμ : μ.HasMaximalSp
 theorem not_hasMaximalSpanOne_dirac (b : ℤ) : ¬ (dirac b).HasMaximalSpanOne := fun h ↦
   h.measure_compl_singleton_ne_zero b (by simp)
 
+/-- If a coset `b + hℤ` carries `μ`, then the differences of atoms of `μ` generate a subgroup of
+`hℤ`. -/
+theorem closure_sub_le_zmultiples_of_measure_setOfPred_not_dvd_sub_eq_zero {b h : ℤ}
+    (hb : μ {k : ℤ | ¬ h ∣ k - b} = 0) :
+    AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
+      AddSubgroup.zmultiples h := by
+  -- Every atom lies in `b + hℤ`.
+  have hdvd := ae_iff_of_countable.1 (ae_iff.2 hb)
+  rw [AddSubgroup.closure_le]
+  rintro _ ⟨k, hk, l, hl, rfl⟩
+  rw [SetLike.mem_coe, Int.mem_zmultiples_iff]
+  simpa only [sub_sub_sub_cancel_right] using dvd_sub (hdvd k hk) (hdvd l hl)
+
+/-- If the differences of atoms of `μ` generate a subgroup of `hℤ`, then the coset `a + hℤ`
+through any atom `a` of `μ` carries `μ`. -/
+theorem measure_setOfPred_not_dvd_sub_eq_zero_of_closure_sub_le {a h : ℤ} (ha : μ {a} ≠ 0)
+    (hle : AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
+      AddSubgroup.zmultiples h) :
+    μ {k : ℤ | ¬ h ∣ k - a} = 0 := by
+  refine ae_iff.1 (ae_iff_of_countable.2 fun k hk ↦ ?_)
+  rw [← Int.mem_zmultiples_iff]
+  exact hle (AddSubgroup.subset_closure (Set.sub_mem_sub hk ha))
+
 /-- A measure on `ℤ` has maximal span one if and only if the differences `k - l` of its atoms
 generate `ℤ` as an additive group. -/
 theorem hasMaximalSpanOne_iff_closure_sub_eq_top :
     μ.HasMaximalSpanOne ↔
       AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) = ⊤ := by
-  rw [hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero]
   set S := {k : ℤ | μ {k} ≠ 0}
   constructor
   · intro hμ
@@ -114,21 +138,17 @@ theorem hasMaximalSpanOne_iff_closure_sub_eq_top :
     by_cases h1 : i.natAbs = 1
     · rw [← hi, ← Int.zmultiples_natAbs, h1, Nat.cast_one, Int.zmultiples_one]
     obtain ⟨h, hh, hhi⟩ := Nat.exists_prime_and_dvd h1
-    obtain ⟨b, hb, -⟩ := hμ 0 2 le_rfl
-    obtain ⟨k, hk, hkb⟩ := hμ b h hh.two_le
-    refine absurd ((Int.natCast_dvd.2 hhi).trans ?_) hkb
-    rw [← Int.mem_zmultiples_iff, hi]
-    exact AddSubgroup.subset_closure (Set.sub_mem_sub hk hb)
-  · intro htop b h hh
-    by_contra! hdvd
-    have hle : AddSubgroup.closure (S - S) ≤ AddSubgroup.zmultiples (h : ℤ) := by
-      rw [AddSubgroup.closure_le]
-      rintro _ ⟨k, hk, l, hl, rfl⟩
-      rw [SetLike.mem_coe, Int.mem_zmultiples_iff]
-      simpa using dvd_sub (hdvd k hk) (hdvd l hl)
-    have h1 : (h : ℤ) ∣ 1 := by
-      rw [← Int.mem_zmultiples_iff]
-      exact hle (htop ▸ AddSubgroup.mem_top 1)
+    obtain ⟨b, hb, -⟩ := hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero.1 hμ 0 2 le_rfl
+    refine absurd (measure_setOfPred_not_dvd_sub_eq_zero_of_closure_sub_le hb ?_)
+      (hμ b h hh.two_le)
+    rw [← hi, Int.zmultiples_le_zmultiples_iff]
+    exact Int.natCast_dvd.2 hhi
+  · intro htop
+    refine hasMaximalSpanOne_iff.2 fun b h hh hb ↦ ?_
+    have h1 : (1 : ℤ) ∈ AddSubgroup.zmultiples (h : ℤ) :=
+      closure_sub_le_zmultiples_of_measure_setOfPred_not_dvd_sub_eq_zero hb
+        (by rw [htop]; exact AddSubgroup.mem_top 1)
+    rw [Int.mem_zmultiples_iff] at h1
     have : h = 1 := by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1
     omega
 
@@ -169,6 +189,23 @@ theorem hasMaximalSpanOne_bernoulliMeasure_iff {x y : ℤ} {p : I} :
         (k := x) hx
         (by rwa [show x + 1 = y by push_cast at h; omega])
 
+/-- An integer random variable `X` is almost everywhere measurable if the image of its law under
+some map `g` has maximal span one: otherwise its law would be zero or a point mass. -/
+theorem HasMaximalSpanOne.aemeasurable_of_map_map {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℤ} {g : ℤ → ℤ} (hX : ((P.map X).map g).HasMaximalSpanOne) :
+    AEMeasurable X P := by
+  by_contra hXm
+  have hP : P ≠ 0 := by
+    rintro rfl
+    exact hX.ne_zero (by simp)
+  rw [map_of_not_aemeasurable_of_ne_zero hXm hP, map_dirac' (measurable_of_countable g)] at hX
+  exact not_hasMaximalSpanOne_dirac _ hX
+
+/-- An integer random variable whose law has maximal span one is almost everywhere measurable. -/
+theorem HasMaximalSpanOne.aemeasurable_of_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpanOne) : AEMeasurable X P :=
+  aemeasurable_of_map_map (g := id) (by rwa [map_id])
+
 /-- An integer random variable whose law has maximal span one and which has a finite second
 moment has positive variance: otherwise it would be almost surely constant, and its law a point
 mass. -/
@@ -179,12 +216,7 @@ theorem HasMaximalSpanOne.variance_pos {Ω : Type*} [MeasurableSpace Ω] {P : Me
   refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
   have hnull := ae_iff.1 (ae_eq_integral_of_variance_eq_zero hX h0)
   set m := P[fun ω ↦ (X ω : ℝ)]
-  have hXm : AEMeasurable X P := by
-    by_contra hXnm
-    have hP : P ≠ 0 := by
-      rintro rfl
-      exact hspan.ne_zero (by simp)
-    exact not_hasMaximalSpanOne_dirac _ (map_of_not_aemeasurable_of_ne_zero hXnm hP ▸ hspan)
+  have hXm := hspan.aemeasurable_of_map
   obtain ⟨k, hk, -⟩ := hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero.1 hspan 0 2 le_rfl
   rw [map_apply_of_aemeasurable hXm (measurableSet_singleton k)] at hk
   have hkm : (k : ℝ) = m := by

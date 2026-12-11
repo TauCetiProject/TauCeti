@@ -48,6 +48,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 * `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
   starting the search one step later does not change the hitting time of a set the process is
   not in.
+* `MeasureTheory.hittingAfter_eq_iff`: in discrete time, the first entrance time equals `j`
+  exactly when `j` is an entrance time preceded by none.
 * `MeasureTheory.hittingAfter_mem_set_int`, `MeasureTheory.hittingAfter_le_iff_int`,
   `MeasureTheory.hittingAfter_eq_iff_int`, `MeasureTheory.isStoppingTime_hittingAfter_int`:
   attainment, sublevel and exact-hit characterizations, and the stopping-time property on integer
@@ -135,6 +137,24 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
     · exact absurd hjs h
     · exact hlt
   · exact iff_of_true ((hittingBtwn_le ω).trans hi) ((hittingBtwn_le ω).trans hi)
+
+/-- In discrete time, the first entrance time into `s` after time `m` equals `j` exactly when the
+process lies in `s` at a time `j ≥ m` and outside `s` at every time in `[m, j)`. -/
+theorem hittingAfter_eq_iff {j : ℕ} :
+    hittingAfter u s m ω = j ↔ m ≤ j ∧ u j ω ∈ s ∧ ∀ i ∈ Set.Ico m j, u i ω ∉ s := by
+  rw [← WithTop.coe_natCast, Nat.cast_id]
+  constructor
+  · intro h
+    have hmem := hittingAfter_mem_set_of_ne_top (h ▸ WithTop.coe_ne_top :
+      hittingAfter u s m ω ≠ ⊤)
+    rw [h] at hmem
+    refine ⟨by simpa [h] using le_hittingAfter (u := u) (s := s) (n := m) ω, hmem,
+      fun i hi ↦ ?_⟩
+    exact notMem_of_lt_hittingAfter (by rw [h]; exact_mod_cast hi.2) hi.1
+  · rintro ⟨hm, hj, hbefore⟩
+    refine le_antisymm (hittingAfter_le_of_mem hm hj) (not_lt.1 fun hlt ↦ ?_)
+    obtain ⟨i, hi, his⟩ := hittingAfter_lt_iff.1 hlt
+    exact hbefore i hi his
 
 end DiscreteTime
 
