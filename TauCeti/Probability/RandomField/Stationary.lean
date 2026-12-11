@@ -156,6 +156,7 @@ theorem variance_sub (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
   ring
 
 /-- The semivariogram of an intrinsically stationary field is even: `γ(-h) = γ(h)`. -/
+@[simp]
 theorem semivariogram_neg (hZ : IsIntrinsicallyStationary Z P) (h : G) :
     semivariogram Z P (-h) = semivariogram Z P h := by
   have hv := hZ.variance_sub_eq h 0 (-h)

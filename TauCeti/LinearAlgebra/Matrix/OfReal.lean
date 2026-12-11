@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Real matrices as complex matrices
@@ -273,48 +274,16 @@ theorem PosDef.map_re [Finite n] {K : Matrix n n ℂ} (hK : K.PosDef) :
     rw [← hre]
     exact (Complex.pos_iff.1 (hK.dotProduct_mulVec_pos hxc)).1
 
-/-- A real positive definite matrix is positive definite as a complex matrix: for `x = a + i b`,
-`x* Y x = aᵀ Y a + bᵀ Y b`. -/
+/-- A real positive definite matrix is positive definite as a complex matrix. -/
 theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
     (Y.map ((↑) : ℝ → ℂ)).PosDef := by
   classical
   have := Fintype.ofFinite n
-  refine PosDef.of_dotProduct_mulVec_pos hY.isHermitian.map_ofReal fun x hx ↦ ?_
-  set a : n → ℝ := fun i ↦ (x i).re
-  set b : n → ℝ := fun i ↦ (x i).im
-  have hab : a ≠ 0 ∨ b ≠ 0 := by
-    by_contra! h
-    exact hx (funext fun i ↦ Complex.ext (by simpa [a] using congrFun h.1 i)
-      (by simpa [b] using congrFun h.2 i))
-  have hsymm : ∀ i j, Y i j = Y j i := fun i j ↦ by
-    simpa using congrFun (congrFun hY.isHermitian.eq j) i
-  -- the cross terms cancel by symmetry of `Y`
-  have hcross : ∑ i, ∑ j, (a i * Y i j * b j - b i * Y i j * a j) = 0 := by
-    simp only [Finset.sum_sub_distrib]
-    rw [sub_eq_zero, Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-      rw [hsymm i j]; ring
-  have key : star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x) =
-      ((a ⬝ᵥ (Y *ᵥ a) + b ⬝ᵥ (Y *ᵥ b) : ℝ) : ℂ) := by
-    apply Complex.ext
-    · simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.re_sum,
-        Complex.ofReal_re, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      simp [a, b, Complex.mul_re, Complex.mul_im]
-    · have : (star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x)).im =
-          ∑ i, ∑ j, (a i * Y i j * b j - b i * Y i j * a j) := by
-        simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.im_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-        simp only [RCLike.star_def, Complex.mul_im, Complex.mul_re, Complex.conj_re,
-          Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im, a, b]
-        ring
-      rw [this, hcross, Complex.ofReal_im]
-  rw [key, Complex.zero_lt_real]
-  rcases hab with ha | hb
-  · exact add_pos_of_pos_of_nonneg (by simpa using hY.dotProduct_mulVec_pos ha)
-      (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg b)
-  · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg a)
-      (by simpa using hY.dotProduct_mulVec_pos hb)
+  -- the entrywise coercion is a monotone `*`-ring map, so it preserves positive
+  -- semidefiniteness; it preserves invertibility, which upgrades this to definiteness
+  have hs : (Y.map Complex.ofRealHom).PosSemidef :=
+    hY.posSemidef.map Complex.ofRealHom (fun _ _ h ↦ Complex.real_le_real.2 h) fun x ↦ by simp
+  exact hs.posDef_iff_isUnit.mpr (hY.isUnit.map Complex.ofRealHom.mapMatrix)
 
 /-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
 Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
