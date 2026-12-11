@@ -92,6 +92,30 @@ theorem exists_sparse_packing {D : ℕ} (hD : D ≤ Fintype.card ι) :
     simpa only [Nat.cast_mul, Nat.cast_ofNat] using
       Real.mul_log_natCast_div_le_log_of_pow_le_mul_pow (by positivity) hm' hpow
 
+open Function in
+/-- For `1 ≤ D ≤ card ι` and every real `t` there are two vectors with exactly `D` nonzero
+coordinates that differ by `t` in one coordinate. -/
+theorem exists_hammingNorm_eq_sub_eq_single {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {D : ℕ} (hD1 : 1 ≤ D) (hD : D ≤ Fintype.card ι) (t : ℝ) :
+    ∃ (β₀ β₁ : EuclideanSpace ℝ ι) (j : ι), hammingNorm (WithLp.ofLp β₀) = D ∧
+      hammingNorm (WithLp.ofLp β₁) = D ∧ β₁ - β₀ = EuclideanSpace.single j t := by
+  obtain ⟨C, ⟨x, hx⟩, hmem, -, -⟩ := exists_sparse_packing hD
+  obtain ⟨h01, hxD⟩ := hmem x hx
+  obtain ⟨j, hj⟩ : ∃ j, x j ≠ 0 := Function.ne_iff.1 (hammingNorm_ne_zero_iff.1 (by omega))
+  have hj1 : x j = 1 := (h01 j).resolve_left hj
+  -- adding `c ≥ 0` to the coordinate `x j = 1` keeps the support of `x`
+  have hsupp (c : ℝ) (hc : 0 ≤ c) : hammingNorm (x + Pi.single j c) = D := by
+    rw [← hxD]
+    refine hammingNorm_eq_hammingNorm_of_support_eq (Set.ext fun i ↦ ?_)
+    rcases eq_or_ne i j with rfl | hij
+    · simp only [mem_support, Pi.add_apply, Pi.single_eq_same, hj1]
+      exact iff_of_true (by positivity) one_ne_zero
+    · simp only [mem_support, Pi.add_apply, Pi.single_eq_of_ne hij, add_zero]
+  refine ⟨WithLp.toLp 2 (x + Pi.single j |t|), WithLp.toLp 2 (x + Pi.single j (|t| + t)), j,
+    hsupp _ (abs_nonneg t), hsupp _ (by linarith [neg_abs_le t]), ?_⟩
+  rw [← WithLp.toLp_sub, add_sub_add_left_eq_sub, ← Pi.single_sub, add_sub_cancel_left]
+  exact PiLp.toLp_single (β := fun _ ↦ ℝ) 2 j t
+
 /-- Scaled sparse packing in Euclidean space. All parameters have the same squared norm,
 and distinct parameters have squared distance strictly greater than that norm. -/
 theorem exists_sparse_euclidean_packing {D : ℕ} (hD : D ≤ Fintype.card ι) {a : ℝ} (ha : a ≠ 0) :

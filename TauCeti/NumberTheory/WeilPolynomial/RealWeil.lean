@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
-import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The real Weil polynomial criterion
@@ -26,6 +25,8 @@ root of `h_P`, and for a root `u` of `h_P`, the roots of `z ^ 2 - u z + q` are r
 * `TauCeti.IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots`: for `0 < q` and a `q`-symmetric `P` of
   genus `g`, not necessarily monic, if every complex root of `realWeilPolynomial q g P` is real in
   `[-2 √q, 2 √q]`, then every complex root of `P` has absolute value `√q`.
+* `TauCeti.isWeilPolynomial_weilLift`: for a monic `h ∈ ℤ[X]` whose complex roots are real numbers
+  in `[-2 √q, 2 √q]`, the Weil lift `TauCeti.weilLift q h.natDegree h` is a Weil `q`-polynomial.
 
 ## References
 
@@ -66,14 +67,8 @@ theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
     rw [hP.aeval_eq_pow_mul_aeval_add hq hzw] at hz
     exact (mul_eq_zero.1 hz).resolve_left (pow_ne_zero g hz0)
   obtain ⟨him, hre⟩ := H _ hu
-  -- `z` is a root of `X ^ 2 - t X + q` with `t = Re u` and `t ^ 2 ≤ 4 q`
-  set t := (z + q / z).re
-  have ht : ((t : ℂ)) = z + q / z := Complex.ext (Complex.ofReal_re _) (by simp [him])
-  refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := t)
-    ((Real.abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre) ?_
-  · rw [ht, Complex.ofReal_natCast]
-    field_simp
-    ring
+  exact norm_eq_sqrt_of_im_add_div_eq_zero (Nat.cast_nonneg q) hz0 (by simpa using him)
+    (by simpa using hre)
 
 /-- **The real Weil polynomial criterion.** For `0 < q`, a monic `q`-symmetric polynomial `P` of
 genus `g` is a Weil `q`-polynomial if and only if every complex root of its real Weil polynomial
@@ -89,5 +84,27 @@ theorem isWeilPolynomial_iff_realWeilPolynomial (hq : 0 < q) (hP : IsWeilSymmetr
   rw [Complex.ofReal_natCast] at hz
   rw [hP.aeval_eq_pow_mul_aeval_add hq (y := u - z) (by linear_combination -hz), add_sub_cancel,
     hu, mul_zero]
+
+/-- **The Weil lift of a polynomial with roots in `[-2 √q, 2 √q]` is a Weil polynomial.** If
+`h ∈ ℤ[X]` is monic and every complex root of `h` is a real number in `[-2 √q, 2 √q]`, then
+`weilLift q h.natDegree h` is a Weil `q`-polynomial. -/
+theorem isWeilPolynomial_weilLift {h : ℤ[X]} (hh : h.Monic)
+    (H : ∀ u ∈ h.aroots ℂ, u.im = 0 ∧ |u.re| ≤ 2 * √q) :
+    IsWeilPolynomial q (weilLift (q : ℤ) h.natDegree h) := by
+  refine ⟨monic_weilLift hh.coeff_natDegree, fun z hz ↦ ?_⟩
+  obtain ⟨-, hz⟩ := mem_aroots.1 hz
+  rcases eq_or_ne z 0 with rfl | hz0
+  · -- the constant term `q ^ deg h` of the Weil lift vanishes, so `q = 0`
+    rw [← coeff_zero_eq_aeval_zero', coeff_zero_weilLift, hh.coeff_natDegree, mul_one,
+      map_eq_zero_iff _ (RingHom.injective_int _)] at hz
+    obtain rfl : q = 0 := Nat.cast_eq_zero.1 (pow_eq_zero_iff'.1 hz).1
+    simp
+  -- `u = z + q / z` is a root of `h`, hence real in `[-2 √q, 2 √q]`
+  have hzw : z * (q / z) = algebraMap ℤ ℂ q := by rw [mul_div_cancel₀ _ hz0, map_natCast]
+  rw [aeval_weilLift le_rfl hzw] at hz
+  obtain ⟨him, hre⟩ := H _ <| mem_aroots.2
+    ⟨hh.ne_zero, (mul_eq_zero.1 hz).resolve_left (pow_ne_zero _ hz0)⟩
+  exact norm_eq_sqrt_of_im_add_div_eq_zero (Nat.cast_nonneg q) hz0 (by simpa using him)
+    (by simpa using hre)
 
 end TauCeti
