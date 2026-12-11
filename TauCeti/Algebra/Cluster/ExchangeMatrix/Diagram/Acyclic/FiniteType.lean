@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classical
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Components
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Reindex
-import TauCeti.LinearAlgebra.RootSystem.RankTwo
 import Mathlib.Data.Fin.Tuple.Sort
 
 /-!

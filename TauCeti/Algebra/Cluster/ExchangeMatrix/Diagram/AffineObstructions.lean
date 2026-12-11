@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.Contraction
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.ListComputation
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SymmWeight
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.NormNum
 
@@ -282,25 +283,6 @@ end FixedAffineTrees
 /-! ### Infinite affine tree families via degree-two contraction -/
 
 section InfiniteAffineTrees
-
-/-- Symmetrize an upper-triangular weight specification on `Fin m`. -/
-private def symmFinWeight {m : ℕ} (f : ℕ → ℕ → ℝ) (i j : Fin m) : ℝ :=
-  if i.val < j.val then f i.val j.val
-  else if j.val < i.val then f j.val i.val
-  else 0
-
-private theorem symmFinWeight_symm {m : ℕ} (f : ℕ → ℕ → ℝ) (i j : Fin m) :
-    symmFinWeight f j i = symmFinWeight f i j := by
-  dsimp [symmFinWeight]
-  split_ifs <;> first | rfl | omega
-
-private theorem symmFinWeight_self {m : ℕ} (f : ℕ → ℕ → ℝ) (i : Fin m) :
-    symmFinWeight f i i = 0 := by
-  simp [symmFinWeight]
-
-private theorem symmFinWeight_of_lt {m : ℕ} (f : ℕ → ℕ → ℝ) {i j : Fin m} (h : i.val < j.val) :
-    symmFinWeight f i j = f i.val j.val := by
-  simp [symmFinWeight, h]
 
 /-- A diagram whose weights symmetrize `f` is acyclic when, for every `j`, at most one `i < j`
 has `f i j ≠ 0`: each vertex then has at most one neighbour of smaller index. -/

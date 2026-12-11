@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
-import TauCeti.LinearAlgebra.Matrix.Block
-import Mathlib.Algebra.Order.Star.Rat
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Connected-component decomposition of finite-type Cartan matrices
@@ -46,33 +45,6 @@ private theorem apply_eq_zero_of_connectedComponentMk_ne {A : Matrix B B ℤ}
     diagramGraph_adj.mpr ⟨hij, hA, fun hji ↦ hA (hzero j i hji)⟩
   exact hne (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj hadj)
 
-/-- A rational matrix vanishing between distinct connected components of a graph `G` is positive
-definite when its restriction to every connected component is. -/
-private theorem posDef_of_forall_connectedComponent [Finite B] {G : SimpleGraph B}
-    {M : Matrix B B ℚ}
-    (hzero : ∀ i j, G.connectedComponentMk i ≠ G.connectedComponentMk j → M i j = 0)
-    (hpd : ∀ C : G.ConnectedComponent,
-      (M.submatrix (Subtype.val : C.supp → B) Subtype.val).PosDef) :
-    M.PosDef := by
-  classical
-  let : Fintype B := Fintype.ofFinite B
-  have hM_symm : M.IsHermitian := by
-    ext i j; simp only [Matrix.conjTranspose_apply, star_trivial]
-    by_cases hij : G.connectedComponentMk i = G.connectedComponentMk j
-    · have h := (hpd (G.connectedComponentMk j)).isHermitian.apply ⟨j, rfl⟩ ⟨i, hij⟩
-      rw [Matrix.submatrix_apply, Matrix.submatrix_apply, star_trivial] at h
-      exact h.symm
-    · rw [hzero j i (Ne.symm hij), hzero i j hij]
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos hM_symm fun x hx ↦ ?_
-  let : ∀ C : G.ConnectedComponent, Fintype {i // G.connectedComponentMk i = C} :=
-    fun C ↦ (inferInstance : Fintype C.supp)
-  rw [Matrix.star_dotProduct_mulVec_eq_sum_fiber G.connectedComponentMk hzero x]
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
-  refine Finset.sum_pos' (fun C _ ↦ (hpd C).posSemidef.dotProduct_mulVec_nonneg _)
-    ⟨G.connectedComponentMk i₀, Finset.mem_univ _, (hpd _).dotProduct_mulVec_pos
-      (x := fun y : (G.connectedComponentMk i₀).supp ↦ x y)
-      (Function.ne_iff.mpr ⟨⟨i₀, rfl⟩, hi₀⟩)⟩
-
 /-- **Connected-component assembly for finite type.** A matrix over a finite index type with a
 symmetric vanishing pattern is of finite type whenever its restriction to every connected component
 of `diagramGraph A` is of finite type. -/
@@ -109,9 +81,8 @@ theorem isFiniteType_of_forall_connectedComponent [Finite B] {A : Matrix B B ℤ
           dC C y * ((A.submatrix Subtype.val Subtype.val y z : ℤ) : ℚ) := by
     ext y z; simp [M, hd_eq C y]
   refine isFiniteType_of hdiag hle (fun i ↦ hdC_pos _ _)
-    (posDef_of_forall_connectedComponent hM_zero fun C ↦ ?_)
-  rw [hM_sub C]
-  exact hdC_pd C
+    (Matrix.posDef_of_forall_fiber (diagramGraph A).connectedComponentMk hM_zero fun C ↦ ?_)
+  exact (hM_sub C).symm ▸ hdC_pd C
 
 /-- **Characterization of finite type via connected components.** Over a finite index type, a
 matrix is of finite type if and only if its vanishing pattern is symmetric and its restriction to
