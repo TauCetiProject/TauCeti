@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Projective.FinitisticDimension
+public import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Class
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Data.ENat.Monoid
@@ -15,7 +16,7 @@ import TauCeti.Data.ENat.Monoid
 
 This file studies the object properties `ℐ_{≤ n}` and `ℐ_{< ∞}` of objects of bounded or finite
 injective dimension in an abelian category `C`, dual to the projective dimension subcategories in
-`TauCeti.CategoryTheory.Abelian.Projective.FinitisticDimension`.
+`TauCeti.CategoryTheory.Abelian.Projective.Dimension.Class`.
 
 The classes `hasInjectiveDimensionLE C n` and `hasFiniteInjectiveDimension C` are closed under
 retracts, extensions, isomorphisms, finite products, finite coproducts, and cokernels of

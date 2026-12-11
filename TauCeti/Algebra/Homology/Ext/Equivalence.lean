@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import TauCeti.Algebra.Homology.Ext.Map.Adjunction
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # `Ext` groups are invariant under an additive equivalence
