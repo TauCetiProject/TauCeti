@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
 import TauCeti.Analysis.Variational.FirstVariation
