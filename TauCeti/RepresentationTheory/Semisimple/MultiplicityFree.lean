@@ -137,17 +137,31 @@ private theorem span_range_subtype_eq_top (R : G →* GL n K) :
   rw [hy']
   exact sum_mem fun g _ ↦ smul_mem _ _ (subset_span ⟨g, rfl⟩)
 
+/-- A diagonal matrix unit, placed in a block and reindexed, has trace `1`. -/
+private theorem trace_reindex_blockDiagonal'_single {ι : Type*} [Finite ι] [DecidableEq ι]
+    {d : ι → Type*} [∀ i, Finite (d i)] [∀ i, DecidableEq (d i)] {N : Type*} [Fintype N]
+    (e : (Σ i, d i) ≃ N) (i : ι) (b : d i) :
+    (reindex e e (blockDiagonal' (Pi.single i (single b b (1 : K))))).trace = 1 := by
+  have := Fintype.ofFinite ι
+  have := fun i ↦ Fintype.ofFinite (d i)
+  rw [trace_reindex_self, trace_blockDiagonal',
+    Finset.sum_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)]
+  simp
+
 variable [IsAlgClosed K] [CharZero K]
 
 /-- **The multiplicity-free retract of a semisimple matrix representation.** Over an algebraically
 closed field of characteristic zero, a semisimple matrix representation `R : G →* GL n K` has a
 retract `r : G →* GL (Fin b) K` (matrices `P`, `Q` with `Q * P = 1`, `R g * P = P * r g` and
-`r g * Q = Q * R g`) whose image spans every diagonal matrix. -/
+`r g * Q = Q * R g`) whose image spans every diagonal matrix, and which keeps every constituent of
+`R`: the map `x ↦ Q * x * P`, which sends `R g` to `r g`, is injective on the span of the image of
+`R`. -/
 theorem exists_retract_diagonal_mem_span_range (R : G →* GL n K)
     [Representation.IsSemisimpleRepresentation (Representation.ofGL R)] :
     ∃ (b : ℕ) (r : G →* GL (Fin b) K) (P : Matrix n (Fin b) K) (Q : Matrix (Fin b) n K),
       Q * P = 1 ∧ (∀ g, (R g : Matrix n n K) * P = P * (r g : Matrix (Fin b) (Fin b) K)) ∧
         (∀ g, (r g : Matrix (Fin b) (Fin b) K) * Q = Q * (R g : Matrix n n K)) ∧
+        (∀ x ∈ span K (Set.range fun g ↦ (R g : Matrix n n K)), Q * x * P = 0 → x = 0) ∧
         ∀ v : Fin b → K, diagonal v ∈
           span K (Set.range fun g ↦ (r g : Matrix (Fin b) (Fin b) K)) := by
   classical
@@ -167,27 +181,32 @@ theorem exists_retract_diagonal_mem_span_range (R : G →* GL n K)
     exact LinearMap.range_eq_top.2 pres.equiv.surjective
   let eκ := Fintype.equivFin (Σ i, Fin (pres.degree i))
   let f' := (reindexAlgEquiv K K eκ).toAlgHom.comp (blockDiagonal'AlgHom _ K K)
+  have hf'z (z) : f' z = reindex eκ eκ (blockDiagonal' z) := by
+    simp only [f', AlgHom.comp_apply, blockDiagonal'AlgHom_apply]
+    rfl
   let f := A.val.comp pres.equiv.symm.toAlgHom
   have hf (g : G) : f (s g) = R g := by simp [f, s, ι]
   obtain ⟨P, Q, hQP, hfP, hf'Q⟩ := exists_piMatrix_retract_of_trace_eq_one f f'
     (fun i b h ↦ by
       have h0 := (map_eq_zero_iff f (Subtype.val_injective.comp pres.equiv.symm.injective)).1 h
       simpa using congrFun (congrFun (congrFun h0 i) b) b)
-    (fun i b ↦ by
-      have hf' : f' (Pi.single i (single b b 1)) =
-          reindex eκ eκ (blockDiagonal' (Pi.single i (single b b 1))) := by
-        simp only [f', AlgHom.comp_apply, blockDiagonal'AlgHom_apply]
-        rfl
-      rw [hf', trace_reindex_self, trace_blockDiagonal',
-        Finset.sum_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)]
-      simp)
+    (fun i b ↦ by rw [hf'z]; exact trace_reindex_blockDiagonal'_single eκ i b)
   let r := (f'.toMonoidHom.comp s).toHomUnits
   have hr (g : G) : (r g : Matrix _ _ K) = f' (s g) := rfl
-  refine ⟨_, r, P, Q, hQP, fun g ↦ ?_, fun g ↦ ?_, fun v ↦ ?_⟩
+  refine ⟨_, r, P, Q, hQP, fun g ↦ ?_, fun g ↦ ?_, fun x hx h0 ↦ ?_, fun v ↦ ?_⟩
   · rw [hr, ← hf g]
     exact hfP (s g)
   · rw [hr, ← hf g]
     exact hf'Q (s g)
+  · -- `x = f z` with `f' z = Q * x * P = 0`, and `f'` is injective.
+    rw [← toSubmodule_adjoin_range] at hx
+    set z := pres.equiv ⟨x, hx⟩
+    have hz : f' z = Q * x * P := by
+      have hx' : f z = x := by simp [f, z]
+      rw [← hx', ← hf'Q, Matrix.mul_assoc, hQP, Matrix.mul_one]
+    have : z = 0 := blockDiagonal'_injective ((reindex eκ eκ).injective (by
+      rw [← hf'z, hz, h0]; simp))
+    simpa [z] using congrArg Subtype.val (pres.equiv.injective (this.trans (map_zero _).symm))
   · have h := diagonal_mem_span_range_blockDiagonal' s hs (v ∘ eκ)
     have := mem_map_of_mem (f := (reindexAlgEquiv K K eκ).toLinearMap) h
     rw [map_span, ← Set.range_comp] at this
