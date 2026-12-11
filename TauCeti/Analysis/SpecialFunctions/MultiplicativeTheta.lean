@@ -93,6 +93,23 @@ theorem multTheta_zero_left (z : 𝕜) : multTheta (0 : 𝕜) z = 1 + z := by
   · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
     simp [zero_zpow _ (Int.mul_sub_one_ediv_two_ne_zero hm.1 hm.2)]
 
+/-- For `1 ≤ ‖q‖` the series of `Θ_q(z)` diverges at every `z ≠ 0`, as infinitely many of its
+terms have norm at least `1`, so `Θ_q(z) = 0`. -/
+theorem multTheta_eq_zero_of_one_le_norm {q z : 𝕜} (hq : 1 ≤ ‖q‖) (hz : z ≠ 0) :
+    multTheta q z = 0 := by
+  rw [multTheta_def]
+  refine tsum_eq_zero_of_not_summable fun hs ↦ ?_
+  have hfin := Filter.eventually_cofinite.mp
+    (NormedAddGroup.tendsto_nhds_zero.mp hs.tendsto_cofinite_zero 1 one_pos)
+  have h1 (k : ℤ) (hk : 1 ≤ ‖z‖ ^ k) : ¬‖q ^ (k * (k - 1) / 2) * z ^ k‖ < 1 := by
+    rw [not_lt, norm_mul, norm_zpow, norm_zpow]
+    exact one_le_mul_of_one_le_of_one_le
+      (one_le_zpow₀ hq (Int.ediv_nonneg (by nlinarith [Int.le_self_sq k]) zero_le_two)) hk
+  rcases le_or_gt 1 ‖z‖ with hz1 | hz1
+  · exact Set.Ici_infinite (0 : ℤ) (hfin.subset fun k hk ↦ h1 k (one_le_zpow₀ hz1 hk))
+  · exact Set.Iic_infinite (0 : ℤ) (hfin.subset fun k hk ↦
+      h1 k (one_le_zpow_of_nonpos₀ (norm_pos_iff.mpr hz) hz1.le hk))
+
 private lemma multTheta_term_eq (q z : 𝕜) (m : ℤ) :
     (-1 : 𝕜) ^ m * q ^ (m * (m - 1) / 2) * (-z) ^ m = q ^ (m * (m - 1) / 2) * z ^ m := by
   rw [mul_right_comm, ← mul_zpow, neg_one_mul, neg_neg, mul_comm]
