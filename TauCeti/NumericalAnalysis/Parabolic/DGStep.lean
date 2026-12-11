@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Operator-valued discontinuous Galerkin time steps
@@ -24,12 +26,18 @@ amplification factor is the scalar polynomial's value at `1`. No self-adjointnes
 finite-dimensionality is needed for this reduction.
 
 The one-coefficient case is characterized by `isDGStep_one_iff`: it is the backward Euler
-resolvent equation with the time-averaged forcing.
+resolvent equation with the time-averaged forcing. For a finite-dimensional trial space,
+`existsUnique_isDGStep` establishes unique solvability with integrable forcing when the
+operator is symmetric positive semidefinite, the step length is nonnegative and the degree
+bound is positive.
 
 ## References
 
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer,
-  2006, (12.4), p. 204, and (12.6), p. 205; the eigenvector reduction is on p. 206.
+  2006, (12.4), p. 204, and the unique solvability argument and (12.6), p. 205;
+  the eigenvector reduction is on p. 206.
+* The scalar DG form and its nondegeneracy are from the preceding scalar step theory,
+  itself adapted from lean-NASC (see the references in the scalar step module).
 -/
 
 public section
@@ -331,37 +339,212 @@ theorem isDGStep_of_isDGHeatStep (A : S →L[ℝ] S) {lam : ℝ} {x : S}
   · simp only [hl0, ite_false, zero_pow hl0, mul_zero, add_zero] at h ⊢
     rw [h, zero_mul]
 
+end Step
+
+section MomentMap
+
+variable {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
+  {A : S →L[ℝ] S} {k : ℝ} {q : ℕ}
+
+/-- The polynomial residual of a DG step, weighted by the test monomial, is integrable. -/
+theorem intervalIntegrable_dgStepResidual (A : S →L[ℝ] S) (k : ℝ)
+    (c : Fin q → S) (l : Fin q) :
+    IntervalIntegrable (fun τ ↦ τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ)))
+      volume 0 1 :=
+  (by fun_prop : Continuous fun τ ↦
+    τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))).intervalIntegrable 0 1
+
+/-- The DG moment operator: each component is the integral of the polynomial residual
+against one monomial, plus the left-endpoint contribution for the constant monomial. -/
+def dgStepMap (A : S →L[ℝ] S) (k : ℝ) (q : ℕ) :
+    (Fin q → S) →ₗ[ℝ] (Fin q → S) where
+  toFun c l := (∫ τ in (0 : ℝ)..1,
+    τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))) +
+      if (l : ℕ) = 0 then dgPoly c 0 else 0
+  map_add' c d := by
+    ext l
+    simp only [dgPoly_add, dgPolyDeriv_add, map_add, Pi.add_apply]
+    have h (τ : ℝ) :
+        τ ^ (l : ℕ) • (dgPolyDeriv c τ + dgPolyDeriv d τ +
+          k • (A (dgPoly c τ) + A (dgPoly d τ))) =
+        τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ)) +
+          τ ^ (l : ℕ) • (dgPolyDeriv d τ + k • A (dgPoly d τ)) := by module
+    rw [intervalIntegral.integral_congr fun τ _ ↦ h τ,
+      intervalIntegral.integral_add (intervalIntegrable_dgStepResidual A k c l)
+        (intervalIntegrable_dgStepResidual A k d l)]
+    split_ifs <;> abel
+  map_smul' r c := by
+    ext l
+    simp only [dgPoly_smul, dgPolyDeriv_smul, map_smul, Pi.smul_apply, RingHom.id_apply]
+    have h (τ : ℝ) :
+        τ ^ (l : ℕ) • (r • dgPolyDeriv c τ + k • r • A (dgPoly c τ)) =
+        r • (τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))) := by module
+    rw [intervalIntegral.integral_congr fun τ _ ↦ h τ, intervalIntegral.integral_smul]
+    split_ifs <;> simp [smul_add]
+
+/-- Evaluation of the DG moment operator at a test monomial. -/
+@[simp]
+theorem dgStepMap_apply (c : Fin q → S) (l : Fin q) :
+    dgStepMap A k q c l =
+      (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) • (dgPolyDeriv c τ + k • A (dgPoly c τ))) +
+        if (l : ℕ) = 0 then dgPoly c 0 else 0 := (rfl)
+
+end MomentMap
+
+section Solvability
+
+variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
+  {A : S →L[ℝ] S} {k : ℝ} {q : ℕ}
+
+/-- For a positive degree bound and integrable forcing, the DG step equation is equivalent
+to the vector moment system. -/
+theorem isDGStep_iff_dgStepMap [CompleteSpace S] {g : ℝ → S}
+    (hg : IntervalIntegrable g volume 0 1) (hq : 0 < q) (U₀ : S) (c : Fin q → S) :
+    IsDGStep A k g U₀ c ↔
+      dgStepMap A k q c = fun l : Fin q ↦
+        k • (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) • g τ) +
+          if (l : ℕ) = 0 then U₀ else 0 := by
+  have hload (l : Fin q) : IntervalIntegrable (fun τ ↦ τ ^ (l : ℕ) • g τ) volume 0 1 :=
+    hg.continuousOn_smul (by fun_prop)
+  have htest (l : Fin q) (ψ : S) :
+      ⟪dgStepMap A k q c l, ψ⟫_ℝ =
+        ⟪k • (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) • g τ) +
+          (if (l : ℕ) = 0 then U₀ else 0), ψ⟫_ℝ ↔
+      (∫ τ in (0 : ℝ)..1,
+        (⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (l : ℕ)) +
+        (if (l : ℕ) = 0 then ⟪dgPoly c 0 - U₀, ψ⟫_ℝ else 0) =
+          k * ∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ) := by
+    rw [dgStepMap_apply, inner_add_left, inner_add_left, real_inner_smul_left]
+    have hres := (innerSL ℝ ψ).intervalIntegral_comp_comm
+      (intervalIntegrable_dgStepResidual A k c l)
+    have hfor := (innerSL ℝ ψ).intervalIntegral_comp_comm (hload l)
+    simp only [innerSL_apply_apply, real_inner_comm _ ψ, inner_add_left,
+      real_inner_smul_left] at hres hfor
+    simp_rw [mul_comm (_ ^ (l : ℕ))] at hres hfor
+    rw [← hres, ← hfor]
+    split_ifs <;> simp only [inner_sub_left, inner_zero_left, add_zero]
+    constructor <;> (intro h; linarith)
+  rw [isDGStep_iff]
+  constructor
+  · rintro ⟨_, _, h⟩
+    funext l
+    exact ext_inner_right ℝ fun ψ ↦ (htest l ψ).2 (h l ψ)
+  · intro h
+    refine ⟨hq, ?_, fun l ψ ↦ (htest l ψ).1 (congrArg (fun f ↦ ⟪f l, ψ⟫_ℝ) h)⟩
+    intro l ψ
+    have hi : IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ) volume 0 1 :=
+      ⟨hg.1.inner_const ψ, hg.2.inner_const ψ⟩
+    exact hi.mul_continuousOn (by fun_prop)
+
 /-- With one coefficient, the DG step is the backward Euler equation with the averaged load. -/
-theorem isDGStep_one_iff [CompleteSpace S] {c : Fin 1 → S}
+theorem isDGStep_one_iff [CompleteSpace S] {g : ℝ → S} {U₀ : S} {c : Fin 1 → S}
     (hg : IntervalIntegrable g volume 0 1) :
     IsDGStep A k g U₀ c ↔
       c 0 - U₀ + k • A (c 0) = k • ∫ τ in (0 : ℝ)..1, g τ := by
-  have heq (ψ : S) :
-      (∫ τ in (0 : ℝ)..1,
-          (⟪dgPolyDeriv c τ, ψ⟫_ℝ + k * ⟪A (dgPoly c τ), ψ⟫_ℝ) * τ ^ (0 : ℕ)) +
-          ⟪dgPoly c 0 - U₀, ψ⟫_ℝ = k * ∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ * τ ^ (0 : ℕ) ↔
-        ⟪c 0 - U₀ + k • A (c 0), ψ⟫_ℝ = ⟪k • ∫ τ in (0 : ℝ)..1, g τ, ψ⟫_ℝ := by
-    have hint : (∫ τ in (0 : ℝ)..1, ⟪g τ, ψ⟫_ℝ) =
-        ⟪∫ τ in (0 : ℝ)..1, g τ, ψ⟫_ℝ := by
-      simpa only [innerSL_apply_apply, real_inner_comm] using
-        (innerSL ℝ ψ).intervalIntegral_comp_comm hg
-    simp [hint, inner_add_left, real_inner_smul_left, add_comm]
-  constructor
-  · intro hc
-    exact ext_inner_right ℝ fun ψ ↦ (heq ψ).1 (by
-      simpa using (isDGStep_iff.1 hc).2.2 0 ψ)
-  · intro hc
-    refine isDGStep_iff.2 ⟨by decide, ?_, ?_⟩
-    · intro l ψ
-      have hi : IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ) volume 0 1 :=
-        ⟨hg.1.inner_const ψ, hg.2.inner_const ψ⟩
-      exact hi.mul_continuousOn (by fun_prop)
-    intro l ψ
-    have hl : l = 0 := Subsingleton.elim _ _
-    subst l
-    simpa using (heq ψ).2 (congrArg (fun y ↦ ⟪y, ψ⟫_ℝ) hc)
+  rw [isDGStep_iff_dgStepMap hg (by decide) U₀ c, funext_iff, Fin.forall_fin_one]
+  simp only [Fin.isValue, dgStepMap_apply, Fin.val_eq_zero, pow_zero, dgPolyDeriv_fin_one,
+    dgPoly_fin_one, zero_add, one_smul, intervalIntegral.integral_smul,
+    intervalIntegral.integral_const, sub_zero, reduceIte]
+  rw [← sub_eq_iff_eq_add]
+  abel_nf
 
-end Step
+/-- The inner product of a DG polynomial with a fixed vector is the scalar polynomial
+whose coefficients are the corresponding inner products. -/
+theorem dgPoly_inner_eq_eval (c : Fin q → S) (ψ : S) (τ : ℝ) :
+    ⟪dgPoly c τ, ψ⟫_ℝ =
+      ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪c i, ψ⟫_ℝ) : ℝ[X]).eval τ := by
+  rw [eval_eq_sum_degreeLTEquiv (Subtype.prop _), dgPoly_apply, sum_inner,
+    LinearEquiv.apply_symm_apply]
+  simp only [real_inner_smul_left, mul_comm]
+
+/-- The derivative of the scalar polynomial obtained by taking inner products of DG
+coefficients evaluates to the inner product of the DG derivative with the fixed vector. -/
+theorem dgPolyDeriv_inner_eq_eval (c : Fin q → S) (ψ : S) (τ : ℝ) :
+    ⟪dgPolyDeriv c τ, ψ⟫_ℝ =
+      ((degreeLTEquiv ℝ q).symm (fun i ↦ ⟪c i, ψ⟫_ℝ) : ℝ[X]).derivative.eval τ := by
+  have hi := (innerSL ℝ ψ).hasFDerivAt.comp_hasDerivAt τ (hasDerivAt_dgPoly c τ)
+  simp only [Function.comp_def, innerSL_apply_apply, real_inner_comm _ ψ] at hi
+  rw [funext (dgPoly_inner_eq_eval c ψ)] at hi
+  exact hi.unique (Polynomial.hasDerivAt _ _)
+
+/-- A homogeneous DG step from zero has zero component along every eigenvector of the
+symmetric operator whose eigenvalue multiplied by the step length is nonnegative. -/
+theorem IsDGStep.inner_coeff_eq_zero_of_eigenvector {c : Fin q → S}
+    (hc : IsDGStep A k 0 0 c) (hA : (A : S →ₗ[ℝ] S).IsSymmetric)
+    {lam : ℝ} {ψ : S} (hψ : A ψ = lam • ψ) (hz : 0 ≤ k * lam) (i : Fin q) :
+    ⟪c i, ψ⟫_ℝ = 0 := by
+  obtain ⟨hq, _, heq⟩ := isDGStep_iff.1 hc
+  let P : degreeLT ℝ q := (degreeLTEquiv ℝ q).symm (fun j ↦ ⟪c j, ψ⟫_ℝ)
+  have hdeg : (P : ℝ[X]).natDegree < q := by
+    rcases eq_or_ne (P : ℝ[X]) 0 with hp | hp
+    · simpa [hp] using hq
+    · exact (natDegree_lt_iff_degree_lt hp).2 (mem_degreeLT.mp P.property)
+  have hzero : (P : ℝ[X]) = 0 := by
+    apply eq_zero_of_forall_dgHeatForm_eq_zero hz hdeg
+    suffices h : ∀ p ∈ degreeLT ℝ q, dgHeatForm (k * lam) P p = 0 by
+      exact fun p hp ↦ h p (mem_degreeLT.mpr
+        (degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr hp)))
+    rw [LinearMap.forall_mem_degreeLT_map_eq_zero_iff]
+    intro l hlq
+    have h := heq ⟨l, hlq⟩ ψ
+    simp only [Pi.zero_apply, inner_zero_left, zero_mul, intervalIntegral.integral_zero,
+      mul_zero, sub_zero] at h
+    simp only [dgHeatForm_apply, eval_pow, eval_X]
+    have hdiag (x : S) : ⟪A x, ψ⟫_ℝ = lam * ⟪x, ψ⟫_ℝ := by
+      rw [hA.apply_clm, hψ, real_inner_smul_right]
+    simp only [hdiag, dgPoly_inner_eq_eval, dgPolyDeriv_inner_eq_eval] at h
+    by_cases hl : l = 0
+    · simpa [P, hl, mul_assoc] using h
+    · simpa [P, hl, zero_pow hl, mul_assoc] using h
+  have hP0 : P = 0 := Subtype.ext hzero
+  have hp : degreeLTEquiv ℝ q P = 0 := by rw [hP0, map_zero]
+  simpa only [P, LinearEquiv.apply_symm_apply, Pi.zero_apply] using congrFun hp i
+
+/-- The DG moment operator on a finite-dimensional real inner product space is bijective
+for a symmetric positive semidefinite operator and nonnegative step length. -/
+theorem dgStepMap_bijective [FiniteDimensional ℝ S]
+    (hA : (A : S →ₗ[ℝ] S).IsSymmetric) (hpos : ∀ x, 0 ≤ ⟪A x, x⟫_ℝ)
+    (hk : 0 ≤ k) :
+    Function.Bijective (dgStepMap A k q) := by
+  suffices hinj : Function.Injective (dgStepMap A k q) from
+    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).1 hinj⟩
+  by_cases hq : 0 < q
+  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro c hc
+    have hs : IsDGStep A k 0 0 c :=
+      (isDGStep_iff_dgStepMap (g := 0) IntervalIntegrable.zero hq 0 c).2 (by
+        rw [hc]
+        funext l
+        simp)
+    funext i
+    apply InnerProductSpace.ext_inner_right_basis (hA.eigenvectorBasis rfl).toBasis
+    intro j
+    simp only [Pi.zero_apply, inner_zero_left, OrthonormalBasis.coe_toBasis]
+    have hnonneg := eigenvalue_nonneg_of_nonneg
+      (hA.hasEigenvalue_eigenvalues rfl j)
+      (fun x ↦ by
+        simpa only [RCLike.re_to_real, ContinuousLinearMap.coe_coe, real_inner_comm x] using hpos x)
+    exact hs.inner_coeff_eq_zero_of_eigenvector hA (hA.apply_eigenvectorBasis rfl j)
+      (mul_nonneg hk hnonneg) i
+  · have hq0 : q = 0 := by omega
+    subst q
+    exact Function.injective_of_subsingleton _
+
+/-- A DG time step of positive degree bound has a unique coefficient vector for a symmetric
+positive semidefinite operator on a finite-dimensional real inner product space, a nonnegative
+step length, and interval-integrable forcing. -/
+theorem existsUnique_isDGStep [FiniteDimensional ℝ S]
+    (A : S →L[ℝ] S) (hA : (A : S →ₗ[ℝ] S).IsSymmetric)
+    (hpos : ∀ x, 0 ≤ ⟪A x, x⟫_ℝ) (hk : 0 ≤ k) {g : ℝ → S}
+    (hg : IntervalIntegrable g volume 0 1) (U₀ : S) (hq : 0 < q) :
+    ∃! c : Fin q → S, IsDGStep A k g U₀ c := by
+  obtain ⟨hinj, hsurj⟩ := dgStepMap_bijective (q := q) hA hpos hk
+  obtain ⟨c, hc⟩ := hsurj (fun l : Fin q ↦ k • (∫ τ in (0 : ℝ)..1, τ ^ (l : ℕ) • g τ) +
+    if (l : ℕ) = 0 then U₀ else 0)
+  exact ⟨c, (isDGStep_iff_dgStepMap hg hq U₀ c).2 hc, fun d hd ↦
+    hinj (((isDGStep_iff_dgStepMap hg hq U₀ d).1 hd).trans hc.symm)⟩
+
+end Solvability
 
 section Nodal
 
