@@ -31,13 +31,9 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
 
-/-- The cutoff is at most the target rank. -/
-theorem cutoff_le_rank (D : AdmissibleData P vacuumBound x) : x ≤ 3 ^ D.e' :=
-  (Nat.le_self_pow (by decide) x).trans D.rank_mem.1
-
 /-- The dyadic chain length is at most the target rank. -/
 theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
-  D.chainLength_le_cutoff.trans D.cutoff_le_rank
+  D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
 
 /-- The half-gap `(3 ^ e') ^ 8` is at most `x ^ 41`. -/
 theorem halfGap_le_pow_forty_one (D : AdmissibleData P vacuumBound x) :

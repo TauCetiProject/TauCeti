@@ -39,33 +39,31 @@ variable {E : Type*} [Field E] [NumberField E]
 local notation "E⁺" => maximalRealSubfield E
 local notation "U" => normOneIdeles E⁺ E
 
-section General
-
-variable {G : Type*} [Group G] [TopologicalSpace G]
-
 /-- At lift `j`, multiply the initial character by `j` copies of the level character and of the
 splitting character raised to minus twice the half-gap. -/
-noncomputable def untwistedLiftCharacter (g j : ℕ) (μ υ χ : G →ₜ* Circle) : G →ₜ* Circle :=
-  μ * (υ ^ (-(2 * (g : ℤ))) * χ) ^ j
+noncomputable def untwistedLiftCharacter (g j : ℕ) (μ υ : U →ₜ* Circle)
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q) : U →ₜ* Circle :=
+  μ * (υ ^ (-(2 * (g : ℤ))) * χ.toContinuousMonoidHom) ^ j
 
 /-- Evaluation of the untwisted character in terms of the three input characters. -/
-@[simp] theorem untwistedLiftCharacter_apply (g j : ℕ) (μ υ χ : G →ₜ* Circle) (x : G) :
-    untwistedLiftCharacter g j μ υ χ x = μ x * ((υ x) ^ (-(2 * (g : ℤ))) * χ x) ^ j := by
+@[simp] theorem untwistedLiftCharacter_apply (g j : ℕ) (μ υ : U →ₜ* Circle)
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q) (x : U) :
+    untwistedLiftCharacter g j μ υ χ x =
+      μ x * ((υ x) ^ (-(2 * (g : ℤ))) * χ.toContinuousMonoidHom x) ^ j := by
   simp [untwistedLiftCharacter, ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.zpow_apply]
 
 /-- At index zero the lift-character formula recovers the initial character. -/
-@[simp] theorem untwistedLiftCharacter_zero (g : ℕ) (μ υ χ : G →ₜ* Circle) :
+@[simp] theorem untwistedLiftCharacter_zero (g : ℕ) (μ υ : U →ₜ* Circle)
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q) :
     untwistedLiftCharacter g 0 μ υ χ = μ := by
   simp [untwistedLiftCharacter]
-
-end General
 
 /-- The lift character is trivial at a principal norm-one idele where the initial and
 splitting characters are both trivial. -/
 theorem untwistedLiftCharacter_apply_principal (g j : ℕ) {μ υ : U →ₜ* Circle}
     {Q : Finset (HeightOneSpectrum (𝓞 E))} (χ : NormOneTameCharacter E⁺ E Q)
     (x : U) (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hμ : μ x = 1) (hυ : υ x = 1) :
-    untwistedLiftCharacter g j μ υ χ.toContinuousMonoidHom x = 1 := by
+    untwistedLiftCharacter g j μ υ χ x = 1 := by
   rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_principal x hx]
   simp
 
@@ -112,7 +110,7 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
       ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩)
     (hυ : υ x = normOneWeightCharacter (fun _ : InfinitePlace E ↦ 1)
       ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩) :
-    untwistedLiftCharacter g j μ υ χ.toContinuousMonoidHom x =
+    untwistedLiftCharacter g j μ υ χ x =
       normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g))
         ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩ *
         ∏ w : Q, (χ.residueCharacter w
@@ -148,7 +146,7 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
       ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩)
     (hυ : υ x = normOneWeightCharacter (fun _ : InfinitePlace E ↦ 1)
       ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩) :
-    (untwistedLiftCharacter g j μ υ χ.toContinuousMonoidHom * (ξ ^ n).toContinuousMonoidHom) x =
+    (untwistedLiftCharacter g j μ υ χ * (ξ ^ n).toContinuousMonoidHom) x =
       normOneWeightCharacter (fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g))
         ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩ *
         ∏ w ∈ Q ∪ R, liftTamePart j n χ ξ w
