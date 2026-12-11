@@ -7,11 +7,13 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Group.Coset.Average
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -23,8 +25,7 @@ Let `E` be a CM field with Weil data, `ψ₀` the character of `𝔸_f` for whic
 measure on `𝔸_fⁿ`. For `g`, `s ∈ G_f` the finite cocycle of the multiplier `Δ_f` is
 `Δ_f(g) Δ_f(s) Δ_f((gs)⁻¹)` times `I = ∫∫ e_f(s x) e_f(g s y) β_f(x, y) e_f(x + y) dλ(x) dλ(y)`.
 The integrand of `I` is `ψ₀(conj c₀ · y* x)` on the compact `Ô`-module `M` of the `(x, y)` with
-`x + y`, `s x`, `g s y ∈ Ôⁿ` and `0` off it, so `I` is the volume of `M ∩ (Ôⁿ × Ôⁿ)` times a
-Gauss sum over the finite module `M / (M ∩ (Ôⁿ × Ôⁿ))`.
+`x + y`, `s x`, `g s y ∈ Ôⁿ`, so `I` is a volume times a Gauss sum over `M / (M ∩ (Ôⁿ × Ôⁿ))`.
 
 ## Attribution
 
@@ -70,8 +71,7 @@ theorem semichar_unitary_smul (h : finiteAdelicUnitaryGroup E n) (z : n → 𝔸
     congrArg (W.selfDualAddChar <| algebraMap E _ (W.traceOne / 2) * ·)
       (star_unitary_smul_dotProduct h z z)
 
-/-- **The semicharacter law off the lattice**:
-`semi(x) semi(y) β_f(x, y) semi(x + y) = semi(x + y)² ψ₀(conj c₀ · y* x)` for all `x, y ∈ 𝔸_fⁿ`. -/
+/-- **The semicharacter law off the lattice**, for all `x, y ∈ 𝔸_fⁿ`. -/
 theorem semichar_mul_semichar_mul_finiteDatum_mul_semichar (x y : n → 𝔸ᶠ[E]) :
     (W.semichar x * W.semichar y : ℂ) * W.finiteDatum n x y * W.semichar (x + y) =
       (W.semichar (x + y) : ℂ) ^ 2 *
@@ -112,8 +112,7 @@ private def cocyclePairs (g s : finiteAdelicUnitaryGroup E n) :
     exact ⟨smul_add t p.1 p.2 ▸ ht hp.1, (hs s p.1).symm ▸ ht hp.2.1,
       (hs (g * s) p.2).symm ▸ ht hp.2.2⟩
 
-/-- **The integrand of the finite cocycle**: `e_f(s x) e_f(g s y) β_f(x, y) e_f(x + y)` is
-`ψ₀(conj c₀ · y* x)` if `x + y`, `s x` and `g s y` lie in `Ôⁿ`, and `0` otherwise. -/
+/-- **The integrand of the finite cocycle** is `ψ₀(conj c₀ · y* x)` on `M` and `0` off it. -/
 theorem finiteVacuum_mul_finiteVacuum_mul_finiteDatum_mul_finiteVacuum
     (g s : finiteAdelicUnitaryGroup E n) (x y : n → 𝔸ᶠ[E]) :
     W.finiteVacuum n (s • x) * W.finiteVacuum n ((g * s) • y) * W.finiteDatum n x y *
@@ -140,22 +139,20 @@ private theorem selfDualAddChar_eq_of_sub_mem {g s : finiteAdelicUnitaryGroup E 
   have hdot {a b : n → 𝔸ᶠ[E]} (ha : a ∈ Ôⁿ) (hb : b ∈ Ôⁿ) : star a ⬝ᵥ b ∈ Ô := by
     rw [mem_piIntegralAdeles] at ha hb
     exact TauCeti.dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.mpr ha) hb
-  -- `p'₂* p'₁ − p₂* p₁` is a combination of four integral pairings.
   have hB : star p'.1 ⬝ᵥ (p'.1 - p.1) ∈ Ô := by
     rw [← star_unitary_smul_dotProduct s, smul_sub]
     exact hdot hp'.2.1 (sub_mem hp'.2.1 hp.2.1)
   have hD : star (p'.2 - p.2) ⬝ᵥ p.2 ∈ Ô := by
     rw [← star_unitary_smul_dotProduct (g * s), smul_sub]
     exact hdot (sub_mem hp'.2.2 hp.2.2) hp.2.2
-  have hc : algebraMap E 𝔸ᶠ[E] (star W.traceOne) ∈ Ô := by
-    simpa [algebraMap_star_comm] using W.algebraMap_traceOne_mem_integralAdeles
   have hdiff : star p'.2 ⬝ᵥ p'.1 = star p.2 ⬝ᵥ p.1 +
       ((star (p'.1 + p'.2) ⬝ᵥ (p' - p).1 - star p'.1 ⬝ᵥ (p'.1 - p.1)) +
         (star (p' - p).2 ⬝ᵥ (p.1 + p.2) - star (p'.2 - p.2) ⬝ᵥ p.2)) := by
     simp only [Prod.fst_sub, Prod.snd_sub, star_add, star_sub, add_dotProduct, dotProduct_add,
       sub_dotProduct, dotProduct_sub]
     ring
-  rw [hdiff, mul_add, AddChar.map_add_eq_mul, W.selfDualAddChar_eq_one_of_mem (mul_mem hc
+  rw [hdiff, mul_add, AddChar.map_add_eq_mul, W.selfDualAddChar_eq_one_of_mem (mul_mem
+    (by simpa [algebraMap_star_comm] using W.algebraMap_traceOne_mem_integralAdeles)
     (add_mem (sub_mem (hdot hp'.1 hd₁) hB) (sub_mem (hdot hd₂ hp.1) hD))), mul_one]
 
 /-- The module `M` of the pairs `(x, y)` with `x + y`, `s x` and `g s y` in `Ôⁿ` is compact. -/
@@ -178,7 +175,6 @@ omit [DecidableEq n] in
 private theorem pairing_smul (t : Ô) (p : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E])) :
     algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star (t • p).2 ⬝ᵥ (t • p).1) =
       star (t : 𝔸ᶠ[E]) * t * (algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star p.2 ⬝ᵥ p.1)) := by
-  -- `Ô` acts on `𝔸_fⁿ` through its inclusion in `𝔸_f`
   have hv (v : n → 𝔸ᶠ[E]) : t • v = (t : 𝔸ᶠ[E]) • v := rfl
   simp only [Prod.smul_fst, Prod.smul_snd, hv, star_smul, smul_dotProduct, dotProduct_smul,
     smul_eq_mul]
@@ -197,12 +193,10 @@ private theorem smul_mem_prod_of_mem_cocyclePairs {g s : finiteAdelicUnitaryGrou
   have h₁ : t • p.1 ∈ Ôⁿ := he ▸ mem_piIntegralAdeles.mpr (Matrix.mulVec_apply_mem
     (fun i j ↦ by simpa only [Matrix.smul_apply, smul_eq_mul] using ht i j)
     (mem_piIntegralAdeles.mp hp.2.1))
-  refine ⟨h₁, ?_⟩
-  simpa [smul_add] using sub_mem ((cocyclePairs g s).smul_mem t hp).1 h₁
+  exact ⟨h₁, by simpa [smul_add] using sub_mem ((cocyclePairs g s).smul_mem t hp).1 h₁⟩
 
-/-- **The double integral of the finite cocycle is a Gauss sum**: it is
-`λ(Ôⁿ ∩ s⁻¹Ôⁿ) λ(Ôⁿ ∩ (g s)⁻¹Ôⁿ) Σ_{q ∈ Q} ψ₀(γ(q))` for a finite `Ô`-module `Q` and a
-`γ : Q → 𝔸_f` that is hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
+/-- **The double integral of the finite cocycle is a Gauss sum** over a finite `Ô`-module `Q`, for
+a `γ : Q → 𝔸_f` hermitian modulo `ker ψ₀`, with `t Q = 0` whenever `t s⁻¹` is integral. -/
 theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup E n) :
     ∃ (Q : Type (max u v)) (_ : AddCommGroup Q) (_ : Module Ô Q) (_ : Fintype Q)
       (γ : Q → 𝔸ᶠ[E]),
@@ -216,10 +210,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
         W.selfDualAddChar (γ (t • q)) = W.selfDualAddChar (star (t : 𝔸ᶠ[E]) * t * γ q) ∧
         ((∀ i j, (t : 𝔸ᶠ[E]) * (((s : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j ∈ Ô) →
           t • q = 0) := by
-  -- `Ôⁿ × Ôⁿ` as an `Ô`-submodule, `M` and the finite quotient `Q = M / (M ∩ (Ôⁿ × Ôⁿ))`
   set L := LinearMap.range ((Algebra.linearMap Ô 𝔸ᶠ[E]).compLeft n)
-  have hL (x : n → 𝔸ᶠ[E]) : x ∈ L ↔ x ∈ Ôⁿ :=
-    SetLike.ext_iff.mp toAddSubgroup_range_compLeft_algebraLinearMap x
+  have hL (x) : x ∈ L ↔ x ∈ Ôⁿ := SetLike.ext_iff.mp toAddSubgroup_range_compLeft_algebraLinearMap x
   set M := cocyclePairs g s
   set N := (L.prod L ⊓ M).submoduleOf M
   set F : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) → 𝔸ᶠ[E] :=
@@ -235,10 +227,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
   have hQ : Fintype (M ⧸ N) := @Fintype.ofFinite _ this -- `M ⧸ N` is that quotient
   have hMm : MeasurableSet (M : Set ((n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]))) := hM.isClosed.measurableSet
   let o : M ⧸ N → M := Quotient.out (s := N.quotientRel)
-  refine ⟨M ⧸ N, inferInstance, inferInstance, hQ, fun q ↦ F (o q), ?_,
-    fun t q ↦ ⟨?_, fun ht ↦ ?_⟩⟩
+  refine ⟨M ⧸ N, inferInstance, inferInstance, hQ, fun q ↦ F (o q), ?_, fun t q ↦ ⟨?_, fun ht ↦ ?_⟩⟩
   · simp_rw [finiteVacuum_mul_finiteVacuum_mul_finiteDatum_mul_finiteVacuum]
-    -- the set of the indicator is the carrier of `M`
     change ∫ x, ∫ y, (M : Set _).indicator (fun p ↦ (W.selfDualAddChar (F p) : ℂ)) (x, y) ∂_ ∂_ = _
     have hc : Continuous fun p ↦ (W.selfDualAddChar (F p) : ℂ) :=
       continuous_subtypeVal.comp (W.continuous_selfDualAddChar.comp (by fun_prop))
@@ -259,12 +249,44 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
   · have h₁ : (Submodule.Quotient.mk (o (t • q)) : M ⧸ N) = Submodule.Quotient.mk (t • o q) :=
       (Quotient.out_eq (t • q)).trans (congrArg (t • · : M ⧸ N → M ⧸ N) (Quotient.out_eq q)).symm
     have h₂ := ((Submodule.Quotient.eq N).mp h₁).1
-    have hF (p) : F (t • p) = star (t : 𝔸ᶠ[E]) * t * F p := W.pairing_smul t p
     exact (W.selfDualAddChar_eq_of_sub_mem (t • o q).property (o (t • q)).property
-      ((hL _).mp h₂.1) ((hL _).mp h₂.2)).trans (congrArg W.selfDualAddChar (hF (o q)))
+      ((hL _).mp h₂.1) ((hL _).mp h₂.2)).trans (congrArg W.selfDualAddChar (W.pairing_smul t _))
   · obtain ⟨p, rfl⟩ := Submodule.Quotient.mk_surjective N q
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
     have h := smul_mem_prod_of_mem_cocyclePairs p.property ht
     exact ⟨⟨(hL _).mpr h.1, (hL _).mpr h.2⟩, (t • p).property⟩
+
+/-- **The finite cocycle is a Gauss sum**: `c_f(g, s) Δ_f(s⁻¹) Δ_f(g s) = (Σ_q ψ₀(γ(q))) Δ_f(g)`. -/
+theorem exists_finiteCocycle_mul_eq_sum_mul (g s : finiteAdelicUnitaryGroup E n) :
+    ∃ (Q : Type (max u v)) (_ : AddCommGroup Q) (_ : Module Ô Q) (_ : Fintype Q) (γ : Q → 𝔸ᶠ[E]),
+      W.finMultiplier g.val * W.finMultiplier s.val * W.finMultiplier ((g * s)⁻¹).val *
+          (∫ x, ∫ y, W.finiteVacuum n (s • x) * W.finiteVacuum n ((g * s) • y) *
+            W.finiteDatum n x y * W.finiteVacuum n (x + y)
+              ∂finiteVectorMeasure (𝓞 E) E n ∂finiteVectorMeasure (𝓞 E) E n) *
+          W.finMultiplier (s⁻¹).val * W.finMultiplier (g * s).val =
+        (∑ q, (W.selfDualAddChar (γ q) : ℂ)) * W.finMultiplier g.val ∧
+      ∀ (t : Ô) (q : Q),
+        W.selfDualAddChar (γ (t • q)) = W.selfDualAddChar (star (t : 𝔸ᶠ[E]) * t * γ q) ∧
+        ((∀ i j, (t : 𝔸ᶠ[E]) * (((s : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j ∈ Ô) →
+          t • q = 0) := by
+  obtain ⟨Q, i₁, i₂, i₃, γ, h, h'⟩ := W.exists_integral_finiteVacuum_eq_smul_sum g s
+  have hn (k : finiteAdelicUnitaryGroup E n) : W.finMultiplier k.val * W.finMultiplier (k⁻¹).val *
+      ((finiteVectorMeasure (𝓞 E) E n).real {x | x ∈ Ôⁿ ∧ k • x ∈ Ôⁿ} : ℂ) = 1 := by
+    have hO := (isOpen_piIntegralAdeles (𝓞 E) E n).measurableSet
+    set H := (Ôⁿ).comap ((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom
+    have hk := W.norm_finMultiplier_sq k.val
+    have : (Ôⁿ ⊓ H).IsFiniteRelIndex Ôⁿ := ⟨(AddSubgroup.inf_relIndex_left _ _).trans_ne <|
+      Nat.cast_ne_zero (R := ℝ) |>.mp (hk ▸ by simp [finMultiplier_ne_zero])⟩
+    have h1 := congrArg ENNReal.toReal <| AddSubgroup.relIndex_mul_measure_of_le (inf_le_left :
+      Ôⁿ ⊓ H ≤ _) hO (hO.inter ((continuous_const.matrix_mulVec continuous_id).measurable hO))
+        (finiteVectorMeasure _ E n)
+    rw [Subgroup.coe_inv, finMultiplier_coe_inv, Complex.mul_conj', ← Complex.ofReal_pow,
+      hk, ← Complex.ofReal_mul, Complex.ofReal_eq_one]
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def, ← measureReal_def,
+      measureReal_piIntegralAdeles, AddSubgroup.inf_relIndex_left] at h1
+  refine ⟨Q, i₁, i₂, i₃, γ, ?_, h'⟩
+  rw [h, Complex.real_smul, Complex.ofReal_mul]
+  linear_combination (W.finMultiplier g.val * ∑ q, (W.selfDualAddChar (γ q) : ℂ)) *
+    congrArg₂ HMul.hMul (hn s) (hn (g * s))
 
 end TauCeti.WeilData
