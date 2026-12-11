@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.Matrix.SpanCol
 
 /-!
 # The multiplier of `GL_n` of the finite adeles
@@ -116,10 +118,11 @@ theorem exists_isSaturating (g : GL n 𝔸ᶠ[E]) :
       · simp [hij]
     · exact hN₀g (j, i)
   have hM_open : IsOpen (M : Set (n → 𝔸ᶠ[E])) :=
-    Submodule.isOpen_mono le_sup_left (by simpa using isOpen_span_col (1 : GL n 𝔸ᶠ[E]))
+    Submodule.isOpen_mono le_sup_left
+      (by simpa using isOpen_span_col (isOpen_integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]))
   obtain ⟨a, ha, -⟩ := exists_span_col_mul_eq_of_gl b hM
     (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hM_open
-      (isCompact_span_col (b : Matrix n n 𝔸ᶠ[E])))
+      (isCompact_span_col isCompact_integralAdeles (b : Matrix n n 𝔸ᶠ[E])))
   -- A basis `w = b a` of `Ôⁿ + gᵀ Ôⁿ` gives the saturating matrix `(wᵀ)⁻¹`.
   refine ⟨((transposeMulEquiv n (b * a)).unop)⁻¹, isSaturating_iff_span_col_transpose_eq.2 ?_⟩
   rw [inv_inv, coe_unop_transposeMulEquiv, transpose_transpose, ha]
