@@ -64,7 +64,6 @@ Let `L` be a nonzero finite-dimensional representation and `N⁺` the upper unip
 
 All of the following are in the namespace `TauCeti.SpecialLinear`.
 
-* `isSimpleOrder_binaryFormsSocle`: the socle of the binary forms is a simple comodule.
 * `exists_hom_polynomial_ne_zero`: a nonzero finite-dimensional representation has a nonzero
   morphism to the polynomial functions.
 * `exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder`: a simple representation is isomorphic
@@ -101,11 +100,6 @@ universe u v
 variable {k : Type u} [Field k]
 
 attribute [local instance] GeneralLinear.standardComodule standardComodule polynomialComodule
-
-/-- The socle of the binary forms of degree `d` is a simple representation of `SL₂`. -/
-instance isSimpleOrder_binaryFormsSocle (d : ℕ) :
-    IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k 2) (binaryFormsSocle k d)) :=
-  Subcomodule.isSimpleOrder_of_isAtom isAtom_binaryFormsSocle
 
 /-! ### Morphisms to the polynomial functions -/
 
@@ -224,49 +218,6 @@ end Simple
 
 section Uniqueness
 
-/-- **A morphism out of a subrepresentation containing `yᵈ` preserves its highest weight.** If a
-subrepresentation `W` of the polynomial functions contains `yᵈ`, every morphism of
-representations `g` out of `W` sends `yᵈ` to a vector on which the upper-triangular subgroup acts
-through the character `aᵈ`: restricted to that subgroup, the coaction of `g(yᵈ)` is
-`g(yᵈ) ⊗ aᵈ`. -/
-theorem lTensor_coact_apply_X_one_pow
-    {W : Subcomodule k (coordinateHopfAlgebra k 2) (MvPolynomial (Fin 2) k)} {d : ℕ}
-    (hW : (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) k) ∈ W) {M : Type v} [AddCommGroup M]
-    [Module k M] [Comodule k (coordinateHopfAlgebra k 2) M]
-    (g : Comodule.Hom k (coordinateHopfAlgebra k 2) W M) :
-    (UpperTriangular.coordinateMap k 2).hom.toLinearMap.lTensor M
-        (Comodule.coact (R := k) (C := coordinateHopfAlgebra k 2) (g ⟨MvPolynomial.X 1 ^ d, hW⟩)) =
-      g ⟨MvPolynomial.X 1 ^ d, hW⟩ ⊗ₜ ((UpperTriangular.coordinateMap k 2).hom
-        (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
-          (Pi.basisFun k (Fin 2)) 0 0) ^ d) := by
-  let q := (UpperTriangular.coordinateMap k 2).hom.toLinearMap
-  -- The identity holds in `W`, because it holds after the inclusion into the polynomials.
-  have hv : q.lTensor W (Comodule.coact (R := k) (C := coordinateHopfAlgebra k 2)
-      (⟨MvPolynomial.X 1 ^ d, hW⟩ : W)) = (⟨MvPolynomial.X 1 ^ d, hW⟩ : W) ⊗ₜ
-        ((UpperTriangular.coordinateMap k 2).hom (Comodule.coefficientMatrix
-          (C := coordinateHopfAlgebra k 2) (Pi.basisFun k (Fin 2)) 0 0) ^ d) := by
-    apply Module.Flat.rTensor_preserves_injective_linearMap (SMulMemClass.subtype W)
-      Subtype.val_injective
-    rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      LinearMap.comp_apply, Subcomodule.subtype_rTensor_coact, LinearMap.rTensor_tmul]
-    exact lTensor_coact_X_one_pow d
-  rw [← g.map_coact_apply, ← LinearMap.rTensor_def, ← LinearMap.comp_apply,
-    LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, hv,
-    LinearMap.rTensor_tmul, Comodule.Hom.coe_toLinearMap]
-
-/-- **A morphism into the binary forms sends `yᵈ` to a multiple of `yᵉ`.** If a
-subrepresentation `W` of the polynomial functions contains `yᵈ`, a morphism of representations
-from `W` to the polynomial functions which sends `yᵈ` to a binary form of degree `e` sends it to a
-multiple of `yᵉ`: its image spans a line stable under the upper-triangular subgroup. -/
-theorem exists_smul_X_one_pow_eq_apply
-    {W : Subcomodule k (coordinateHopfAlgebra k 2) (MvPolynomial (Fin 2) k)} {d e : ℕ}
-    (hW : (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) k) ∈ W)
-    (g : Comodule.Hom k (coordinateHopfAlgebra k 2) W (MvPolynomial (Fin 2) k))
-    (hg : g ⟨MvPolynomial.X 1 ^ d, hW⟩ ∈ binaryForms k e) :
-    ∃ c : k, c • (MvPolynomial.X 1 ^ e : MvPolynomial (Fin 2) k) = g ⟨MvPolynomial.X 1 ^ d, hW⟩ :=
-  Submodule.mem_span_singleton.mp
-    ((exists_lTensor_coact_eq_tmul_iff_mem_span hg).mp ⟨_, lTensor_coact_apply_X_one_pow hW g⟩)
-
 /-- **Endomorphisms of the socle of the binary forms are scalars**, over every field: an
 endomorphism multiplies `yᵈ` by a scalar `c`, and a morphism out of a simple representation is
 determined by its value at one nonzero vector. -/
@@ -357,9 +308,9 @@ theorem existsUnique_hom_binaryFormsSocle_bijective_of_isSimpleOrder :
   refine ⟨d, ⟨g, hg⟩, fun e ⟨g', hg'⟩ ↦ ?_⟩
   refine exists_hom_binaryFormsSocle_binaryFormsSocle_bijective_iff.mp
     ⟨g.comp (g'.inverse hg'), ?_⟩
-  rw [show ⇑(g.comp (g'.inverse hg')) = g ∘ g'.inverse hg' from
-    funext fun x ↦ Comodule.Hom.comp_apply ..]
-  exact hg.comp (Comodule.Hom.inverse_bijective g' hg')
+  convert hg.comp (Comodule.Hom.inverse_bijective g' hg') using 1
+  funext x
+  exact Comodule.Hom.comp_apply ..
 
 /-- **Schur's lemma for `SL₂` over an arbitrary field.** Every endomorphism of a simple
 representation of `SL₂` is multiplication by a scalar; the field need not be algebraically
