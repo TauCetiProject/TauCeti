@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
@@ -21,6 +22,8 @@ degree-`n` Taylor partial sum `∑ k ∈ range (n + 1), z ^ k / k!` equals the s
 ## Main results
 
 * `Complex.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Complex.exp`.
+* `Complex.norm_exp_sub_sum_le_of_re_nonpos`: on the closed left half-plane the remainder after
+  `n` terms is at most `‖z‖ ^ n / n!`, for every `z` and not only for `‖z‖ ≤ 1`.
 * `Real.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Real.exp`.
 * `Real.sum_le_exp_of_even`: since the remainder after a partial sum with an even number of terms
   carries an even power of `x`, such partial sums lie below `exp x` for every real `x`.
@@ -78,6 +81,37 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (z : ℂ) :
     ring
   rw [hf1, hpoly, hint] at hrem
   exact hrem
+
+/-- On the closed left half-plane the exponential series is approximated by its partial sums with
+the remainder bound of the alternating real series: `‖e^z - ∑_{k < n} z^k / k!‖ ≤ ‖z‖^n / n!`
+whenever `z.re ≤ 0`, with no restriction on `‖z‖`. -/
+theorem norm_exp_sub_sum_le_of_re_nonpos {z : ℂ} (hz : z.re ≤ 0) (n : ℕ) :
+    ‖exp z - ∑ k ∈ Finset.range n, z ^ k / (k ! : ℂ)‖ ≤ ‖z‖ ^ n / (n ! : ℝ) := by
+  cases n with
+  | zero => simpa [Complex.norm_exp] using hz
+  | succ n =>
+    rw [exp_sub_sum_range_succ_eq_integral, norm_mul, norm_div, norm_pow, Complex.norm_natCast]
+    -- `‖e^{z s}‖ ≤ 1` on `[0, 1]`, and `∫₀¹ (1 - s)^n ds = 1 / (n + 1)`
+    have hint : ‖∫ s in (0 : ℝ)..1, (1 - (s : ℂ)) ^ n * exp (z * s)‖ ≤ 1 / (n + 1) := by
+      calc ‖∫ s in (0 : ℝ)..1, (1 - (s : ℂ)) ^ n * exp (z * s)‖
+          ≤ ∫ s in (0 : ℝ)..1, (1 - s) ^ n := by
+            refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+              (MeasureTheory.ae_of_all _ fun s hs ↦ ?_)
+              (Continuous.intervalIntegrable (by fun_prop) _ _)
+            rw [norm_mul, norm_pow, Complex.norm_exp, Complex.re_mul_ofReal,
+              ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+              Real.norm_of_nonneg (by linarith [hs.2])]
+            exact mul_le_of_le_one_right (pow_nonneg (by linarith [hs.2]) _)
+              (Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hz hs.1.le))
+        _ = 1 / (n + 1) := by
+          rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ ↦ s ^ n) 1]
+          simp [integral_pow]
+    calc ‖z‖ ^ (n + 1) / (n ! : ℝ) * ‖∫ s in (0 : ℝ)..1, (1 - (s : ℂ)) ^ n * exp (z * s)‖
+        ≤ ‖z‖ ^ (n + 1) / (n ! : ℝ) * (1 / (n + 1)) := by gcongr
+      _ = ‖z‖ ^ (n + 1) / ((n + 1)! : ℝ) := by
+        rw [Nat.factorial_succ]
+        push_cast
+        field_simp
 
 end Complex
 
