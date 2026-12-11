@@ -40,6 +40,10 @@ form, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for all `t`, with equality at
   convex `φ`.
 * `TauCeti.increasingConvexOrderLE_iff_stopLoss`: the stop-loss characterization.
 * `TauCeti.increasingConvexOrderLE_iff_quantile`: the upper quantile-integral characterization.
+* `TauCeti.setIntegral_quantile_le_add_integral_max_sub`,
+  `TauCeti.integral_max_sub_eq_setIntegral_quantile_sub`, `TauCeti.integral_max_sub_quantile_eq`,
+  `TauCeti.integral_max_sub_eq_setIntegral_quantile_cdf_sub`: the upper quantile integral
+  `∫_(p,1) Q` is `min_t ((1 - p) t + ∫ (x - t)⁺)`, attained at `t = Q(p)` and at `p = F(t)`.
 * `TauCeti.increasingConvexOrderLE_refl`, `TauCeti.IncreasingConvexOrderLE.trans`.
 
 ## References
@@ -108,16 +112,6 @@ theorem IncreasingConvexOrderLE.integral_max_sub_le [IsFiniteMeasure ν]
     exact integral_nonneg fun _ ↦ le_max_right _ _
 
 end Basic
-
-/-- **Layer-cake formula for the stop-loss transform**, in `ℝ≥0∞`:
-`∫⁻ (x - t)⁺ dρ = ∫⁻ s in (0, ∞), ρ (Ioi (t + s))`, for every measure `ρ` on `ℝ`. -/
-theorem lintegral_max_sub_zero_eq_lintegral_measure_Ioi (ρ : Measure ℝ) (t : ℝ) :
-    ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂ρ = ∫⁻ s in Ioi 0, ρ (Ioi (t + s)) := by
-  rw [lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) ρ
-    (ae_of_all _ fun _ ↦ le_max_right _ _)
-    ((measurable_id.sub_const t).max measurable_const).aemeasurable]
-  exact setLIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
-    rw [setOf_lt_max_sub_zero hs.le]
 
 /-- If the stop-loss transforms of `μ` are dominated by those of `ν`, then so are the tail
 integrals `∫⁻_(0,∞) μ(x > a + t) g(t) dt` against a nondecreasing weight `g`: the layer-cake
@@ -221,45 +215,6 @@ section Probability
 
 variable {μ ν ρ : Measure ℝ}
 
-/-- For a nondecreasing `φ` integrable under a probability measure `ρ` and every `a`, the
-truncation `x ↦ φ (max x a)` is integrable and `∫ φ (max x a) dρ = φ a + ∫⁻ (φ (max x a) - φ a)`. -/
-private theorem integral_comp_max_eq [IsProbabilityMeasure ρ] {φ : ℝ → ℝ} (hφ : Monotone φ)
-    (hφρ : Integrable φ ρ) (a : ℝ) :
-    Integrable (fun x ↦ φ (max x a)) ρ ∧ ∫ x, φ (max x a) ∂ρ =
-      φ a + (∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ρ).toReal := by
-  have hm : AEStronglyMeasurable (fun x ↦ φ (max x a)) ρ :=
-    (hφ.measurable.comp (measurable_id.max measurable_const)).aestronglyMeasurable
-  have hi : Integrable (fun x ↦ φ (max x a)) ρ := by
-    refine (hφρ.abs.add (integrable_const |φ a|)).mono' hm (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_eq_abs, Pi.add_apply]
-    rcases le_total x a with hxa | hxa
-    · rw [max_eq_right hxa]; linarith [abs_nonneg (φ x)]
-    · rw [max_eq_left hxa]; linarith [abs_nonneg (φ a)]
-  refine ⟨hi, ?_⟩
-  rw [← integral_eq_lintegral_of_nonneg_ae
-    (ae_of_all _ fun x ↦ sub_nonneg.2 (hφ (le_max_right x a))) (hm.sub aestronglyMeasurable_const),
-    integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul, add_sub_cancel]
-
-/-- For a nondecreasing `φ` integrable under a finite measure `ρ`,
-`∫ φ (max x (-n)) dρ → ∫ φ dρ`, by dominated convergence with bound `|φ x| + |φ 0|`. -/
-private theorem tendsto_integral_comp_max_neg [IsFiniteMeasure ρ] {φ : ℝ → ℝ}
-    (hφ : Monotone φ) (hφρ : Integrable φ ρ) :
-    Tendsto (fun n : ℕ ↦ ∫ x, φ (max x (-n)) ∂ρ) atTop (𝓝 (∫ x, φ x ∂ρ)) := by
-  refine tendsto_integral_of_dominated_convergence (fun x ↦ |φ x| + |φ 0|)
-    (fun n ↦ (hφ.measurable.comp (measurable_id.max measurable_const)).aestronglyMeasurable)
-    (hφρ.abs.add (integrable_const _)) (fun n ↦ ae_of_all _ fun x ↦ ?_)
-    (ae_of_all _ fun x ↦ tendsto_const_nhds.congr' ?_)
-  · rw [Real.norm_eq_abs, abs_le]
-    have hup : φ (max x (-n)) ≤ φ (max x 0) :=
-      hφ (max_le_max le_rfl (neg_nonpos.2 (Nat.cast_nonneg n)))
-    constructor
-    · linarith [neg_abs_le (φ x), abs_nonneg (φ 0), hφ (le_max_left x (-n))]
-    · rcases le_total x 0 with hx | hx
-      · rw [max_eq_right hx] at hup; linarith [abs_nonneg (φ x), le_abs_self (φ 0)]
-      · rw [max_eq_left hx] at hup; linarith [abs_nonneg (φ 0), le_abs_self (φ x)]
-  · filter_upwards [eventually_ge_atTop ⌈-x⌉₊] with n hn
-    rw [max_eq_left (neg_le.1 ((Nat.le_ceil _).trans (Nat.cast_le.2 hn)))]
-
 /-- Between probability measures with finite first moment, comparison of the stop-loss transforms
 `t ↦ ∫ (x - t)⁺` implies the increasing convex order. -/
 theorem increasingConvexOrderLE_of_integral_max_sub_le [IsProbabilityMeasure μ]
@@ -272,13 +227,11 @@ theorem increasingConvexOrderLE_of_integral_max_sub_le [IsProbabilityMeasure μ]
       (ae_of_all _ fun _ ↦ le_max_right _ _), ← ofReal_integral_eq_lintegral_ofReal
       (hν.max_sub_zero (measure_ne_top _ _)) (ae_of_all _ fun _ ↦ le_max_right _ _)]
     exact ENNReal.ofReal_le_ofReal (h t)
-  refine le_of_tendsto_of_tendsto' (tendsto_integral_comp_max_neg hφ hφμ)
-    (tendsto_integral_comp_max_neg hφ hφν) fun n ↦ ?_
-  obtain ⟨-, hμeq⟩ := integral_comp_max_eq hφ hφμ (-n)
-  obtain ⟨hνi, hνeq⟩ := integral_comp_max_eq hφ hφν (-n)
+  refine le_of_tendsto_of_tendsto' (hφ.tendsto_integral_comp_max_neg hφμ)
+    (hφ.tendsto_integral_comp_max_neg hφν) fun n ↦ ?_
   have hfin : ∫⁻ x, ENNReal.ofReal (φ (max x (-n)) - φ (-n)) ∂ν ≠ ∞ :=
-    (hνi.sub (integrable_const _)).lintegral_lt_top.ne
-  rw [hμeq, hνeq]
+    ((hφ.integrable_comp_max hφν _).sub (integrable_const _)).lintegral_lt_top.ne
+  rw [hφ.integral_comp_max_eq hφμ, hφ.integral_comp_max_eq hφν]
   exact (add_le_add_iff_left _).2 (ENNReal.toReal_mono hfin
     (lintegral_comp_max_sub_le_of_lintegral_max_sub_le hlin hφ hφc _))
 
@@ -298,18 +251,11 @@ theorem IncreasingConvexOrderLE.trans [IsProbabilityMeasure μ] [IsProbabilityMe
   increasingConvexOrderLE_of_integral_max_sub_le h₁.integrable_left h₂.integrable_right
     fun t ↦ (h₁.integral_max_sub_le t).trans (h₂.integral_max_sub_le t)
 
-/-- The stop-loss transform of a probability measure as an integral of its quantile function:
-`∫_(0,1) (Q(u) - t)⁺ du = ∫ (x - t)⁺`. -/
-private theorem setIntegral_max_quantile_sub [IsProbabilityMeasure μ] (t : ℝ) :
-    ∫ u in Ioo 0 1, max (μ.quantile u - t) 0 = ∫ x, max (x - t) 0 ∂μ := by
-  rw [← integral_map (f := fun x ↦ max (x - t) 0) (Measure.measurable_quantile μ).aemeasurable
-    ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable,
-    Measure.map_quantile_volume_Ioo]
-
 /-- For a probability measure with finite first moment, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺`
-for every `p ∈ [0, 1]` and every `t`. -/
-private theorem setIntegral_quantile_le [IsProbabilityMeasure μ] (hμ : Integrable id μ) {p : ℝ}
-    (hp : p ∈ Icc (0 : ℝ) 1) (t : ℝ) :
+for every `p ∈ [0, 1]` and every `t`, where `Q` is the lower quantile function. Equality holds at
+`t = Q(p)` for `p ∈ (0, 1)` (`TauCeti.integral_max_sub_quantile_eq`). -/
+theorem setIntegral_quantile_le_add_integral_max_sub [IsProbabilityMeasure μ]
+    (hμ : Integrable id μ) {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) (t : ℝ) :
     ∫ u in Ioo p 1, μ.quantile u ≤ (1 - p) * t + ∫ x, max (x - t) 0 ∂μ := by
   have hQ : IntegrableOn μ.quantile (Ioo 0 1) := (Measure.integrableOn_quantile_iff μ).2 hμ
   have hsub : Ioo p 1 ⊆ Ioo 0 1 := Ioo_subset_Ioo_left hp.1
@@ -323,14 +269,17 @@ private theorem setIntegral_quantile_le [IsProbabilityMeasure μ] (hμ : Integra
         rw [integral_add (integrableOn_const (by simp)) (hM.mono_set hsub), setIntegral_const,
           Real.volume_real_Ioo_of_le hp.2, smul_eq_mul]
     _ ≤ (1 - p) * t + ∫ x, max (x - t) 0 ∂μ := by
-        rw [← setIntegral_max_quantile_sub]
+        rw [← Measure.setIntegral_comp_quantile μ (f := fun x ↦ max (x - t) 0)
+          ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable]
         exact (add_le_add_iff_left _).2 (setIntegral_mono_set hM
           (ae_of_all _ fun _ ↦ le_max_right _ _) (Eventually.of_forall hsub))
 
 /-- For a probability measure with finite first moment, if `Q ≤ t` on `(0, p]` and `Q ≥ t` on
-`(p, 1)`, with `p ∈ [0, 1]`, then `∫ (x - t)⁺ = ∫_(p,1) Q - (1 - p) t`. -/
-private theorem integral_max_sub_eq [IsProbabilityMeasure μ] (hμ : Integrable id μ) {p t : ℝ}
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hle : ∀ u ∈ Ioo (0 : ℝ) 1, u ≤ p → μ.quantile u ≤ t)
+`(p, 1)`, with `p ∈ [0, 1]`, then `∫ (x - t)⁺ = ∫_(p,1) Q - (1 - p) t`, where `Q` is the lower
+quantile function. -/
+theorem integral_max_sub_eq_setIntegral_quantile_sub [IsProbabilityMeasure μ]
+    (hμ : Integrable id μ) {p t : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hle : ∀ u ∈ Ioo (0 : ℝ) 1, u ≤ p → μ.quantile u ≤ t)
     (hge : ∀ u ∈ Ioo (0 : ℝ) 1, p < u → t ≤ μ.quantile u) :
     ∫ x, max (x - t) 0 ∂μ = (∫ u in Ioo p 1, μ.quantile u) - (1 - p) * t := by
   have hQ : IntegrableOn μ.quantile (Ioo p 1) :=
@@ -345,9 +294,33 @@ private theorem integral_max_sub_eq [IsProbabilityMeasure μ] (hμ : Integrable 
     ext u
     simp only [mem_inter_iff, mem_Ioo, mem_Ioi]
     exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨hp0.trans_lt h.1, h.2⟩, h.1⟩⟩
-  rw [← setIntegral_max_quantile_sub, setIntegral_congr_fun measurableSet_Ioo hind,
+  rw [← Measure.setIntegral_comp_quantile μ (f := fun x ↦ max (x - t) 0)
+    ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable,
+    setIntegral_congr_fun measurableSet_Ioo hind,
     setIntegral_indicator measurableSet_Ioi, hset, integral_sub hQ (integrableOn_const (by simp)),
     setIntegral_const, Real.volume_real_Ioo_of_le hp1, smul_eq_mul]
+
+/-- For a probability measure with finite first moment and `p ∈ (0, 1)`, the bound
+`TauCeti.setIntegral_quantile_le_add_integral_max_sub` is attained at `t = Q(p)`:
+`∫ (x - Q(p))⁺ = ∫_(p,1) Q - (1 - p) Q(p)`, where `Q` is the lower quantile function. -/
+theorem integral_max_sub_quantile_eq [IsProbabilityMeasure μ] (hμ : Integrable id μ) {p : ℝ}
+    (hp : p ∈ Ioo (0 : ℝ) 1) :
+    ∫ x, max (x - μ.quantile p) 0 ∂μ =
+      (∫ u in Ioo p 1, μ.quantile u) - (1 - p) * μ.quantile p := by
+  have hmono := Measure.monotoneOn_quantile μ
+  exact integral_max_sub_eq_setIntegral_quantile_sub hμ hp.1.le hp.2.le
+    (fun _ hu hup ↦ hmono hu hp hup) (fun _ hu hpu ↦ hmono hp hu hpu.le)
+
+/-- For a probability measure with finite first moment and every `t`,
+`∫ (x - t)⁺ = ∫_(F(t),1) Q - (1 - F(t)) t`, where `F` is the distribution function and `Q` the
+lower quantile function. -/
+theorem integral_max_sub_eq_setIntegral_quantile_cdf_sub [IsProbabilityMeasure μ]
+    (hμ : Integrable id μ) (t : ℝ) :
+    ∫ x, max (x - t) 0 ∂μ = (∫ u in Ioo (cdf μ t) 1, μ.quantile u) - (1 - cdf μ t) * t :=
+  integral_max_sub_eq_setIntegral_quantile_sub hμ (cdf_nonneg μ t) (cdf_le_one μ t)
+    (fun _ hu hup ↦ (Measure.quantile_le_iff μ hu.1 hu.2).2 hup)
+    (fun _ hu hpu ↦ (not_le.1 fun hle ↦
+      hpu.not_ge ((Measure.quantile_le_iff μ hu.1 hu.2).1 hle)).le)
 
 /-- **The upper quantile-integral characterization of the increasing convex order.** For
 probability measures, `μ ≤icx ν` exactly when both have a finite first moment and
@@ -365,25 +338,21 @@ theorem increasingConvexOrderLE_iff_quantile [IsProbabilityMeasure μ] [IsProbab
     rcases hp.2.eq_or_lt with rfl | hp1
     · simp
     -- For `p ∈ (0, 1)`, compare at `t = Q_ν(p)`, where the bound for `ν` is attained.
-    have hmono := Measure.monotoneOn_quantile ν
     calc ∫ u in Ioo p 1, μ.quantile u ≤ (1 - p) * ν.quantile p +
-          ∫ x, max (x - ν.quantile p) 0 ∂μ := setIntegral_quantile_le hμ hp _
+          ∫ x, max (x - ν.quantile p) 0 ∂μ := setIntegral_quantile_le_add_integral_max_sub hμ hp _
       _ ≤ (1 - p) * ν.quantile p + ∫ x, max (x - ν.quantile p) 0 ∂ν :=
           (add_le_add_iff_left _).2 (h _)
       _ = ∫ u in Ioo p 1, ν.quantile u := by
-        rw [integral_max_sub_eq hν hp.1 hp.2 (fun u hu hup ↦ hmono hu ⟨hp0, hp1⟩ hup)
-          (fun u hu hpu ↦ hmono ⟨hp0, hp1⟩ hu hpu.le)]
+        rw [integral_max_sub_quantile_eq hν ⟨hp0, hp1⟩]
         ring
   · -- Compare at `p = F_μ(t)`, where the bound for `μ` is attained.
     have hp : cdf μ t ∈ Icc (0 : ℝ) 1 := ⟨cdf_nonneg μ t, cdf_le_one μ t⟩
     calc ∫ x, max (x - t) 0 ∂μ = (∫ u in Ioo (cdf μ t) 1, μ.quantile u) - (1 - cdf μ t) * t :=
-          integral_max_sub_eq hμ hp.1 hp.2
-            (fun u hu hup ↦ (Measure.quantile_le_iff μ hu.1 hu.2).2 hup)
-            (fun u hu hpu ↦ (not_le.1 fun hle ↦
-              hpu.not_ge ((Measure.quantile_le_iff μ hu.1 hu.2).1 hle)).le)
+          integral_max_sub_eq_setIntegral_quantile_cdf_sub hμ t
       _ ≤ (∫ u in Ioo (cdf μ t) 1, ν.quantile u) - (1 - cdf μ t) * t :=
           sub_le_sub_right (h _ hp) _
-      _ ≤ ∫ x, max (x - t) 0 ∂ν := by linarith [setIntegral_quantile_le hν hp t]
+      _ ≤ ∫ x, max (x - t) 0 ∂ν := by
+          linarith [setIntegral_quantile_le_add_integral_max_sub hν hp t]
 
 end Probability
 

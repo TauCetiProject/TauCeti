@@ -1028,6 +1028,15 @@ theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbability
   rw [← integral_map (f := fun x ↦ x) (measurable_quantile μ).aemeasurable
     aestronglyMeasurable_id, map_quantile_volume_Ioo]
 
+/-- **Integrals through the quantile function.** For a real probability law `μ` and a function `f`
+measurable with respect to `μ`, `∫_(0,1) f (Q(u)) du = ∫ f dμ`, where `Q` is the lower quantile
+function. -/
+theorem setIntegral_comp_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} (hf : AEStronglyMeasurable f μ) :
+    ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ x, f x ∂μ := by
+  rw [← integral_map (measurable_quantile μ).aemeasurable (by rwa [map_quantile_volume_Ioo]),
+    map_quantile_volume_Ioo]
+
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can
 differ only at the countably many levels where `f` jumps. -/
