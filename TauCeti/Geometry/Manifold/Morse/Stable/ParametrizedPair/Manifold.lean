@@ -52,7 +52,7 @@ are endpoints.
   `ℝ × T W^u_{X₀}(a)`, so it does not vanish in the parameter direction. By the implicit function
   theorem, near a point `z = (λ₀, y₀)` the pairs `(λ, y)` with `Φ λ y ∈ W^s_{X₁}(b)` are then the
   graph of a function `Λ` of the point, over a set `Z ∋ y₀` of `M` flattened by a chart, of
-  dimension `n - ind a` and transverse to `W^u_{X₀}(a)`
+  dimension `dim M - ind a` and transverse to `W^u_{X₀}(a)`
   (`IsParametrizedMorseSmalePair.exists_isSliceChart_graph`). This reduces gluing at the
   configurations broken at the source to gluing into a transverse set of `M`.
 
@@ -626,7 +626,7 @@ Morse–Smale with `(λ, y) ↦ Φ λ y` smooth, and `z = (λ₀, y₀)` a point
 intersection from `a` to `b` with `ind b = ind a + 1`, so that the intersection is rigid there.
 Then near `z` the pairs `(λ, y)` with `Φ λ y ∈ W^s_{X₁}(b)` form the graph of a function `Λ` over
 a set `Z ∋ y₀` of `M` which a chart of the maximal atlas flattens onto a subspace of dimension
-`n - ind a`, transverse to `W^u_{X₀}(a)` at `y₀`; `Λ` is continuous on `Z`, with `Λ y₀ = λ₀` and
+`dim M - ind a`, transverse to `W^u_{X₀}(a)` at `y₀`; `Λ` is continuous on `Z`, with `Λ y₀ = λ₀` and
 values in any prescribed neighbourhood `O` of `λ₀`.
 
 So `Z` is the set swept near `y₀` by the preimages `(Φ λ)⁻¹ (W^s_{X₁}(b))`, `λ` near `λ₀`: it has
@@ -671,7 +671,7 @@ theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ 
     hu₀Vt (Q.contDiff.comp_contDiffOn ((hH.comp (hΛc.prodMk contDiffOn_id) fun x hx ↦
       (hVg x hx).1).mono inter_subset_left)) hGd hG₀ hrange
     (.of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _))
-  -- `Z` has dimension `n + 1 - ind b = n - ind a`, by `hK`.
+  -- `Z` has dimension `dim M + 1 - ind b = dim M - ind a`, by `hK`.
   refine ⟨fun y ↦ Λc (χ y), _, _, φ, hφ, hcut, hyφ, ⟨⟨mem_extChartAt_source y₀, hu₀Vt⟩, hG₀⟩,
     by omega, ?_, (hΛc.continuousOn.mono fun u (hu : u ∈ Vt) ↦ hu.1).comp
       ((continuousOn_extChartAt y₀).mono fun y hy ↦ hy.1.1) fun y hy ↦ hy.1.2, hΛc₀, ?_, ?_⟩
