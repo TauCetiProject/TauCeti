@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.DegreeFiltration
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The associated graded algebra of the degree filtration
@@ -409,18 +410,6 @@ private theorem orderedProdEval_gY_mul_gE_eq_sym {m : ℕ} (σ : Fin m → Fin n
     orderedProdEval_mul_eq_of_mul_eq (x' := fun t => y (σ t)) (fun t => by
       rw [mul_assoc, (isIdempotentElem_e P n _).eq]) (fun t => commute_y_e (σ t) i)]
 
-/-- A function composed with a vector of two entries is the vector of the two values. -/
-private theorem comp_vecCons₂ {α β : Type*} (f : α → β) (a b : α) :
-    (fun t => f (![a, b] t)) = ![f a, f b] := by
-  funext t
-  fin_cases t <;> rfl
-
-/-- A function composed with a vector of three entries is the vector of the three values. -/
-private theorem comp_vecCons₃ {α β : Type*} (f : α → β) (a b c : α) :
-    (fun t => f (![a, b, c] t)) = ![f a, f b, f c] := by
-  funext t
-  fin_cases t <;> rfl
-
 include hP in
 private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
     gPsi (P := P) r * gPsi r * gE i =
@@ -437,12 +426,12 @@ private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
       sym_zero]
   let σ : Fin 2 → Fin n := ![⟨r, by omega⟩, ⟨r + 1, by omega⟩]
   have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1, by omega⟩] = fun t => gY (σ t) :=
-    (comp_vecCons₂ _ _ _).symm
+    (Matrix.comp_vec2 _ _ _).symm
   have hy : ![y (P := P) ⟨r, by omega⟩, y ⟨r + 1, by omega⟩] = fun t => y (σ t) :=
-    (comp_vecCons₂ _ _ _).symm
+    (Matrix.comp_vec2 _ _ _).symm
   have hw : ![2 * A.symmetrizer a, 2 * A.symmetrizer b] =
       fun t => 2 * A.symmetrizer (i (σ t)) :=
-    (comp_vecCons₂ (fun x => 2 * A.symmetrizer (i x)) _ _).symm
+    (Matrix.comp_vec2 (fun x => 2 * A.symmetrizer (i x)) _ _).symm
   have hq := hP.Q_mem_weightFiltration a b
   rw [hw, mul_assoc] at hq
   rw [Parameters.Q_homogeneousPart, hσ, hw, orderedProdEval_gY_mul_gE_eq_sym σ i hq, hy]
@@ -513,13 +502,14 @@ private theorem sym_braidPolynomial_mul_e (r : Fin (n - 1)) (hs : (r : ℕ) + 1 
   let σ : Fin 3 → Fin n := ![⟨r, by omega⟩, ⟨r + 1 + 1, by omega⟩, ⟨r + 1, by omega⟩]
   have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1 + 1, by omega⟩, gY ⟨r + 1, by omega⟩] =
       fun t => gY (σ t) :=
-    (comp_vecCons₃ _ _ _ _).symm
+    (Matrix.comp_vec3 _ _ _ _).symm
   have hy : ![y (P := P) ⟨r, by omega⟩, y ⟨r + 1 + 1, by omega⟩, y ⟨r + 1, by omega⟩] =
       fun t => y (σ t) :=
-    (comp_vecCons₃ _ _ _ _).symm
+    (Matrix.comp_vec3 _ _ _ _).symm
   have hw : ![2 * A.symmetrizer a, 2 * A.symmetrizer a, 2 * A.symmetrizer b] =
       fun t => 2 * A.symmetrizer (i (σ t)) := by
-    rw [comp_vecCons₃ (fun x => 2 * A.symmetrizer (i x)), ← hac]
+    refine Eq.trans ?_ (Matrix.comp_vec3 (fun x => 2 * A.symmetrizer (i x)) _ _ _).symm
+    rw [← hac]
   have hq := hP.braidPolynomial_mem_weightFiltration a b
   rw [hw, mul_assoc] at hq
   rw [Parameters.braidPolynomial_homogeneousPart, hσ, hw, orderedProdEval_gY_mul_gE_eq_sym σ i hq,

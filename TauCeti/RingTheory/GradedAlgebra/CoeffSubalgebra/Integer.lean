@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The Rees algebra of an integer-indexed multiplicative family
@@ -75,18 +76,6 @@ variable {F}
 theorem mem_laurentCoeffSubalgebra_iff {x : AddMonoidAlgebra B ℤ} :
     x ∈ laurentCoeffSubalgebra F ↔ ∀ p, x.coeff p ∈ F p :=
   Iff.rfl
-
-/-- Every coefficient of the Laurent monomial `b zᵖ` lies in the corresponding member of a
-family `G` of submodules exactly when `b ∈ G p`. -/
-theorem forall_coeff_single_mem_iff {G : ℤ → Submodule R B} {p : ℤ} {b : B} :
-    (∀ q, (AddMonoidAlgebra.single p b).coeff q ∈ G q) ↔ b ∈ G p := by
-  classical
-  refine ⟨fun h ↦ by simpa only [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] using h p,
-    fun hb q ↦ ?_⟩
-  rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  split_ifs with h
-  · exact h ▸ hb
-  · exact zero_mem _
 
 /-- A Laurent monomial `b zᵖ` lies in the Rees algebra exactly when `b ∈ F p`. -/
 theorem single_mem_laurentCoeffSubalgebra_iff {p : ℤ} {b : B} :

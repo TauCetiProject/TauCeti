@@ -82,6 +82,8 @@ none of the further theory built on it.
 * `TauCeti.MonoidAlgebra.singleOneSMulLinearMap` and `LinearMap.toMonoidAlgebraLinearMap`:
   noncommutative (`Semiring`) generalizations of Mathlib's `MonoidAlgebra.GroupSMul.linearMap` and
   `MonoidAlgebra.equivariantOfLinearOfComm`.
+* `TauCeti.forall_coeff_single_mem_iff`: every coefficient of the monomial `single p b` lies in
+  the corresponding member of a family of submodules exactly when `b` lies in the one at `p`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
 * `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
@@ -349,6 +351,24 @@ end Equivariant
 end ModuleAction
 
 end MonoidAlgebra
+
+section Coefficients
+
+variable {R B M : Type*} [Semiring R] [Semiring B] [Module R B]
+
+/-- Every coefficient of the monomial `single p b` of `B[M]` lies in the corresponding member of a
+family `G` of submodules exactly when `b ∈ G p`. -/
+theorem forall_coeff_single_mem_iff {G : M → Submodule R B} {p : M} {b : B} :
+    (∀ q, (AddMonoidAlgebra.single p b).coeff q ∈ G q) ↔ b ∈ G p := by
+  classical
+  refine ⟨fun h ↦ by simpa only [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] using h p,
+    fun hb q ↦ ?_⟩
+  rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs with h
+  · exact h ▸ hb
+  · exact zero_mem _
+
+end Coefficients
 
 end TauCeti
 

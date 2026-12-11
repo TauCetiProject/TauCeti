@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval.WeightFiltration
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The associated graded algebra of an integer filtration, via the Rees algebra
