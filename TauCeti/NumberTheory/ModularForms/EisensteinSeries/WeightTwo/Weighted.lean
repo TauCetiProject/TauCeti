@@ -82,6 +82,8 @@ how `G₂^W` is compared with series built from Mathlib's `EisensteinSeries.G2`.
   `TauCeti.EisensteinSeries.weightedG2_single_slash` for a single residue.
 * `TauCeti.EisensteinSeries.weightedG2_comp_neg`: the series is unchanged when the residues are
   negated.
+* `TauCeti.EisensteinSeries.weierstrassP_periodPair_div_eq_val`: the division value
+  `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b` modulo `N`.
 * `TauCeti.EisensteinSeries.mdifferentiable_weierstrassP_periodPair_div`: the division values
   `z ↦ ℘((b₀ z + b₁) / N; ℤ z + ℤ)` are holomorphic on `ℍ`.
 * `TauCeti.EisensteinSeries.weightedG2_mdifferentiable`: holomorphy on `ℍ`.
@@ -222,6 +224,18 @@ private lemma weierstrassP_divisionPoint_eq (b : Fin 2 → ℤ) (z : ℍ) :
   rw [h]
   exact z.periodPair.weierstrassP_add_coe _
     ⟨_, intCast_mul_add_intCast_mem_lattice_periodPair z m n⟩
+
+omit [NeZero N] in
+/-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
+`℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:
+the two division points differ by a lattice vector. For `N = 0` both sides are `℘(0)`. -/
+theorem weierstrassP_periodPair_div_eq_val (b : Fin 2 → ℤ) (z : ℍ) :
+    ℘[z.periodPair] (((b 0 : ℂ) * z + b 1) / N) =
+      ℘[z.periodPair] (((b 0 : ZMod N).val * (z : ℂ) + (b 1 : ZMod N).val) / N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : NeZero N := ⟨hN⟩
+  simpa [divisionPoint, lift] using weierstrassP_divisionPoint_eq (N := N) b z
 
 /-- The summands of the lattice series at a division point, as Eisenstein summands. -/
 private lemma one_div_divisionPoint_sub_sq (b y : Fin 2 → ℤ) (z : ℍ) :

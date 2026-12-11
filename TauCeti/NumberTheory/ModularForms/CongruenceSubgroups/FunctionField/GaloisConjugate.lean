@@ -129,7 +129,7 @@ on `Γ(N)`, the quotient `f / η ^ (2 k)` has weight zero and is invariant under
 exponential growth at every cusp. -/
 private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
     MeromorphicFunction ((Gamma (12 * N)).map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfGammaInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
+  meromorphicFunctionOfInvariant (Gamma (12 * N)) (fun τ ↦ f τ / η τ ^ (2 * k))
     (mdifferentiable_div_eta_zpow hf.mdifferentiable)
     (fun γ hγ τ ↦ by
       rw [ModularForm.div_eta_smul_zpow_two_mul,
@@ -140,7 +140,7 @@ private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
 
 private theorem divEtaZPow_ofQuotient_mk (hf : IsWeakForm (Gamma N) k f) (τ : ℍ) :
     divEtaZPow k hf (ofQuotient (Quotient.mk _ τ)) = ((f τ / η τ ^ (2 * k) : ℂ) : OnePoint ℂ) :=
-  meromorphicFunctionOfGammaInvariant_ofQuotient_mk _ _ _ τ
+  meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- **Fractional linear maps on `f / η ^ (2 k)`.** Composing `f / η ^ (2 k)` with `γ ∈ SL(2, ℤ)`
 gives `ε(γ) ^ (-2 k)` times the quotient `(f ∣[k] γ) / η ^ (2 k)`. -/

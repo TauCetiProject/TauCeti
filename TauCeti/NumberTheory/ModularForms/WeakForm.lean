@@ -51,6 +51,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm`: the predicate.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
   `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`: closure properties.
+* `TauCeti.IsWeakForm.of_slash_eq`: a weak form on one subgroup that is invariant under another is
+  a weak form on the other.
 * `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`;
   `TauCeti.IsWeakForm.slash_of_normal`: on a normal subgroup, a weak form on `Γ` itself.
 * `ModularFormClass.isWeakForm`, `TauCeti.exists_modularForm_coe_eq_iff`: modular forms are the
@@ -115,6 +117,11 @@ namespace IsWeakForm
 /-- A weak form on `Γ` is a weak form on every subgroup of `Γ`, in the same weight. -/
 theorem mono (hf : IsWeakForm Γ k f) (h : Γ' ≤ Γ) : IsWeakForm Γ' k f :=
   ⟨hf.mdifferentiable, fun γ hγ ↦ hf.slash_eq γ (h hγ), hf.exists_isBigO_exp⟩
+
+/-- A weak form on `Γ'` that is invariant under the weight-`k` slash action of `Γ` is a weak form
+on `Γ`: holomorphy and the growth at the cusps do not depend on the group. -/
+theorem of_slash_eq (hf : IsWeakForm Γ' k f) (h : ∀ γ ∈ Γ, f ∣[k] γ = f) : IsWeakForm Γ k f :=
+  ⟨hf.mdifferentiable, h, hf.exists_isBigO_exp⟩
 
 /-- The sum of two weak forms of the same weight is a weak form. -/
 theorem add (hf : IsWeakForm Γ k f) (hf' : IsWeakForm Γ k f') : IsWeakForm Γ k (f + f') where

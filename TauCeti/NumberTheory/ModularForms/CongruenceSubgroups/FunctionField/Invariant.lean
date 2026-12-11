@@ -24,9 +24,9 @@ bounded factor, for `w` the width of the cusp.
 
 This file packages the extension (`TauCeti.meromorphicFunctionOfInvariant`), so that a modular
 function for `H` can be produced from its formula on the upper half-plane, its transformation law
-under `H` and its growth at `i∞`. For the principal congruence subgroup `Γ(N)` this is
-`TauCeti.meromorphicFunctionOfGammaInvariant`, and the action of `SL(2, ℤ)` on the result is
-computed on the upper half-plane by `TauCeti.modularFunctionAction_apply_ofQuotient`.
+under `H` and its growth at `i∞`. For the principal congruence subgroup `Γ(N)`, the action of
+`SL(2, ℤ)` on the result is computed on the upper half-plane by
+`TauCeti.modularFunctionAction_apply_ofQuotient`.
 
 ## Main declarations
 
@@ -34,7 +34,6 @@ computed on the upper half-plane by `TauCeti.modularFunctionAction_apply_ofQuoti
   holomorphic `H`-invariant function of exponential growth at every cusp.
 * `TauCeti.meromorphicFunctionOfInvariant_ofQuotient_mk`: its value at the orbit of `τ` is
   `f τ`.
-* `TauCeti.meromorphicFunctionOfGammaInvariant`: the case `H = Γ(N)`.
 -/
 
 public noncomputable section
@@ -126,40 +125,5 @@ theorem finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk (hf : MDiff f)
       (ofQuotient (Quotient.mk _ τ)) = f τ :=
   MeromorphicFunction.finitePart_of_eq_coe
     (meromorphicFunctionOfInvariant_ofQuotient_mk H hf hinv hgrowth τ)
-
-/-! ### Level `N` -/
-
-variable {N : ℕ} [NeZero N]
-
-/-- **A modular function of level `N` from its values on the upper half-plane**: the case
-`H = Γ(N)` of `TauCeti.meromorphicFunctionOfInvariant`. -/
-def meromorphicFunctionOfGammaInvariant (f : ℍ → ℂ) (hf : MDiff f)
-    (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ)
-    (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
-      (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) :
-    MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfInvariant (Gamma N) f hf hinv hgrowth
-
-/-- The value of `TauCeti.meromorphicFunctionOfGammaInvariant f` at the orbit of `τ` is
-`f τ`. -/
-@[simp]
-theorem meromorphicFunctionOfGammaInvariant_ofQuotient_mk (hf : MDiff f)
-    (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ)
-    (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
-      (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) (τ : ℍ) :
-    meromorphicFunctionOfGammaInvariant f hf hinv hgrowth (ofQuotient (Quotient.mk _ τ)) =
-      f τ :=
-  meromorphicFunctionOfInvariant_ofQuotient_mk _ hf hinv hgrowth τ
-
-/-- The finite part of `TauCeti.meromorphicFunctionOfGammaInvariant f` at the orbit of `τ` is
-`f τ`. -/
-@[simp]
-theorem finitePart_meromorphicFunctionOfGammaInvariant_ofQuotient_mk (hf : MDiff f)
-    (hinv : ∀ γ ∈ Gamma N, ∀ τ : ℍ, f (γ • τ) = f τ)
-    (hgrowth : ∀ γ : SL(2, ℤ), ∃ c : ℝ,
-      (fun τ : ℍ ↦ f (γ • τ)) =O[atImInfty] fun τ ↦ Real.exp (c * τ.im)) (τ : ℍ) :
-    (meromorphicFunctionOfGammaInvariant f hf hinv hgrowth).finitePart
-      (ofQuotient (Quotient.mk _ τ)) = f τ :=
-  finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk _ hf hinv hgrowth τ
 
 end TauCeti
