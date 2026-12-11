@@ -33,8 +33,7 @@ namespace ExpChar
 
 /-- Let `R` be a finite commutative ring with `q` elements and exponential characteristic `p`,
 and let `a : R → R` be a map with `∑ c, a c ^ t = 0` for `1 ≤ t ≤ q - 2` with `p ∤ t`. Then
-`∑ c, a c ^ t = 0` for every `t < q - 1`: the case `t = 0` is `q = 0` in `R`, and
-`∑ c, a c ^ (p s) = (∑ c, a c ^ s) ^ p`. -/
+`∑ c, a c ^ t = 0` for every `t < q - 1`. -/
 theorem sum_pow_eq_zero_of_not_dvd {R : Type*} [CommRing R] [Fintype R] (p : ℕ) [ExpChar R p]
     {a : R → R} (h : ∀ t, 1 ≤ t → t ≤ Fintype.card R - 2 → ¬ p ∣ t → ∑ c, a c ^ t = 0) :
     ∀ t < Fintype.card R - 1, ∑ c, a c ^ t = 0 := by

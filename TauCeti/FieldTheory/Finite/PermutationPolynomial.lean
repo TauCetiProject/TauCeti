@@ -167,8 +167,7 @@ theorem isPermutationPolynomial_iff_hermite {f : K[X]} :
   simp [Finset.sum_sub_distrib]
 
 /-- Over a finite field `K` with `q` elements, a polynomial `f` whose degree `d > 1` divides
-`q - 1` is not a permutation polynomial: `f ^ ((q - 1) / d)` has degree `q - 1`, so its power
-sum `∑ c, f(c) ^ ((q - 1) / d)` is minus its leading coefficient, which is not zero. -/
+`q - 1` is not a permutation polynomial (Lidl and Niederreiter, Corollary 7.5). -/
 theorem not_isPermutationPolynomial_of_natDegree_dvd_card_sub_one {f : K[X]}
     (hd : 1 < f.natDegree) (hdvd : f.natDegree ∣ Nat.card K - 1) :
     ¬ IsPermutationPolynomial f := by
