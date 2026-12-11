@@ -40,9 +40,9 @@ vanishing of `f` at `∞` to the norm.
   (`ModularForm.sturmCoeffsₗ_injective`).
 * `TauCeti.finiteDimensional_modularForm_finiteIndex`: `ModularForm 𝒢 k` is
   finite-dimensional over `ℂ`.
-* `TauCeti.sturmBound N k`: the Sturm bound `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` of `Γ₁(N)`, one less
-  than its `ModularForm.sturmLength` (`TauCeti.sturmLength_Gamma1`), and positive when there is a
-  nonzero cusp form of weight `k` for `Γ₁(N)` (`TauCeti.sturmBound_pos`).
+* `TauCeti.sturmBound N k`: the Sturm bound `max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` of `Γ₁(N)` for
+  `N ≠ 0`, one less than its `ModularForm.sturmLength` (`TauCeti.sturmLength_Gamma1`), and
+  positive when there is a nonzero cusp form of weight `k` for `Γ₁(N)` (`TauCeti.sturmBound_pos`).
 
 ## References
 
@@ -235,14 +235,15 @@ instance finiteDimensional_cuspForm_finiteIndex
     Module.Finite ℂ (CuspForm 𝒢 k) :=
   Module.Finite.of_injective CuspForm.toModularFormₗ CuspForm.toModularFormₗ_injective
 
-/-- The **Sturm bound** `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` in level `N` and weight `k`: cusp forms
-for `Γ₁(N)` of weight `k` whose `q`-expansions agree in `a₁, …, a_B` are equal
-(`CuspForm.eq_of_sturm_bound_SL2Z`). It is one less than `ModularForm.sturmLength` of `Γ₁(N)`
-(`sturmLength_Gamma1`). -/
+/-- The **Sturm bound** `B = max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋` in level `N ≠ 0` and weight `k`,
+so `B = 0` for `k < 0`: cusp forms for `Γ₁(N)` of weight `k` whose `q`-expansions agree in
+`a₁, …, a_B` are equal (`CuspForm.eq_of_sturm_bound_SL2Z`). It is one less than
+`ModularForm.sturmLength` of `Γ₁(N)` (`sturmLength_Gamma1`). -/
 def sturmBound (N : ℕ) (k : ℤ) : ℕ :=
   (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12
 
-/-- The Sturm bound as `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. -/
+/-- The Sturm bound as `⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, with `Int.toNat` sending a negative
+numerator to `0`. -/
 theorem sturmBound_def (N : ℕ) (k : ℤ) :
     sturmBound N k = (k * (CongruenceSubgroup.Gamma1 N).index).toNat / 12 :=
   (rfl)

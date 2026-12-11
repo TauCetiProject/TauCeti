@@ -17,8 +17,9 @@ LMFDB's labels. The prefix `N.k.a` names the newspace `S_k^new(N, [χ])` spanned
 level `N` and weight `k` whose nebentypus lies in the Galois orbit `[χ]`: the component `a` is the
 label of the Galois orbit of `χ` among the Galois orbits of Dirichlet characters modulo `N`
 (`DirichletCharacter.galoisOrbitIndex`), which lists the trivial orbit first and the others by
-their trace vectors. It agrees with the LMFDB's letter exactly when the two orders of the orbits
-modulo `N` agree. The last component `x` labels the Galois orbit of `f` inside this newspace.
+their trace vectors. It agrees with the LMFDB's letter when the orbit `[χ]` has the same index in
+both orders, as every orbit does exactly when the two orders of the orbits modulo `N` agree. The
+last component `x` labels the Galois orbit of `f` inside this newspace.
 
 We record the prefix as a `TauCeti.NewformLabelPrefix`, with the character component as its
 index `0, 1, 2, …`, written in base `26` with the digits `a, …, z`. Two newforms

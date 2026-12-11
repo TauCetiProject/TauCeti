@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.TraceForm
 public import TauCeti.NumberTheory.ModularForms.SturmBound
 
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
+import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 
 /-!
 # The labels `N.k.a.x` of newforms
@@ -37,10 +38,13 @@ Galois conjugate (`HeckeRing.GL2.Newform.label_eq_label_iff`).
 
 The Galois conjugates of `f` have the label prefix of `f`
 (`HeckeRing.GL2.Newform.labelPrefix_smul`), so the newforms with a given prefix are a union of
-Galois orbits. The newforms are linearly independent, so the span of those with a given prefix
-has their number as its dimension, and the degrees of their orbits sum to it
-(`TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newformSpan`). Classically this span is
-the newspace `S_k^new(N, [χ])`; it is not identified with it here.
+Galois orbits. The prefix `N.k.a` names the newspace `S_k^new(N, [χ])`, the sum of the new
+subspaces `S_k(N, ψ)ⁿᵉʷ` over the characters `ψ` in the Galois orbit `[χ]`
+(`TauCeti.NewformLabelPrefix.newspace`). The newforms of nebentypus `ψ` span `S_k(N, ψ)ⁿᵉʷ`, so
+the newforms with the prefix span the newspace
+(`TauCeti.NewformLabelPrefix.newformSpan_eq_newspace`). They are linearly independent, so its
+dimension is their number, and the degrees of their orbits sum to it
+(`TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newspace`).
 
 ## Main definitions
 
@@ -51,6 +55,8 @@ the newspace `S_k^new(N, [χ])`; it is not identified with it here.
   `TauCeti.NewformLabelPrefix.newformSpan N k p`, the least subspace containing them
   (`TauCeti.NewformLabelPrefix.newformSpan_le_iff`), and their trace vectors are
   `TauCeti.NewformLabelPrefix.traceVectors N k p`.
+* `TauCeti.NewformLabelPrefix.newspace N k p`: the newspace `S_k^new(N, [χ])` named by `p`, the
+  sum of `S_k(Γ₁(N))ⁿᵉʷ ⊓ S_k(N, χ)` over the characters `χ` of its Galois orbit.
 * `HeckeRing.GL2.Newform.orbitIndex f`: the position of the Galois orbit of `f` among the orbits
   of the newforms with its label prefix, counted from `0`.
 * `TauCeti.NewformLabel`, `HeckeRing.GL2.Newform.label f`: the label `N.k.a.x` of `f`, written
@@ -60,10 +66,12 @@ the newspace `S_k^new(N, [χ])`; it is not identified with it here.
 
 * `HeckeRing.GL2.Newform.traceVector_eq_traceVector_iff`: the trace vector separates the Galois
   orbits.
-* `TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newformSpan`: the degrees `[K_g : ℚ]`
-  of the Galois orbits of the newforms with label prefix `p` sum to the dimension of their span,
-  so orbits whose degrees reach it are all of them
-  (`TauCeti.NewformLabelPrefix.eq_univ_of_sum_natCard_orbit_eq_finrank_newformSpan`).
+* `TauCeti.NewformLabelPrefix.newformSpan_eq_newspace`: the newforms with label prefix `p` span
+  the newspace named by `p`.
+* `TauCeti.NewformLabelPrefix.sum_natCard_orbit_eq_finrank_newspace`: the degrees `[K_g : ℚ]` of
+  the Galois orbits of the newforms with label prefix `p` sum to the dimension of the newspace, so
+  orbits whose degrees reach it are all of them
+  (`TauCeti.NewformLabelPrefix.eq_univ_of_sum_natCard_orbit_eq_finrank_newspace`).
 * `HeckeRing.GL2.Newform.orbitIndex_lt_orbitIndex_iff`: for newforms with one label prefix, the
   index lists the orbits in the order of their trace vectors, so by degree first
   (`HeckeRing.GL2.Newform.orbitIndex_lt_orbitIndex_of_finrank_lt`).
@@ -193,8 +201,8 @@ theorem mem_newforms {p : NewformLabelPrefix} {g : Newform N k} :
 
 variable (N k) in
 /-- **The span of the newforms with label prefix `p`**, among the cusp forms of level `N` and
-weight `k`. Classically it is the newspace `S_k^new(N, [χ])` of the Galois orbit `[χ]` named by
-`p`; it is not identified with it here. -/
+weight `k`. It is the newspace `S_k^new(N, [χ])` of the Galois orbit `[χ]` named by `p`
+(`newformSpan_eq_newspace`). -/
 def newformSpan (p : NewformLabelPrefix) : Submodule ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
   Submodule.span ℂ ((fun g : Newform N k ↦ g.toCuspForm) '' p.newforms N k)
 
@@ -219,6 +227,44 @@ theorem finrank_newformSpan (p : NewformLabelPrefix) :
   rw [newformSpan, Set.image_eq_range, Nat.card_eq_fintype_card]
   exact finrank_span_eq_card (Newform.linearIndependent_toCuspForm.comp _ Subtype.val_injective)
 
+variable (N k) in
+/-- **The newspace `S_k^new(N, [χ])` named by the label prefix `p`**: the sum of the new subspaces
+`S_k(N, χ)ⁿᵉʷ = S_k(Γ₁(N))ⁿᵉʷ ⊓ S_k(N, χ)` over the characters `χ` modulo `N` whose prefix
+`N.k.a`, with `a` the index of the Galois orbit of `χ`, is `p`. It is `⊥` unless `p` has level `N`
+and weight `k`. -/
+def newspace (p : NewformLabelPrefix) : Submodule ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
+  ⨆ (χ : (ZMod N)ˣ →* ℂˣ)
+    (_ : (⟨N, k, DirichletCharacter.galoisOrbitIndex (MulChar.ofUnitHom χ)⟩ :
+      NewformLabelPrefix) = p),
+    cuspFormsNew N k ⊓ cuspFormCharSpace k χ
+
+/-- **The newforms with label prefix `p` span the newspace named by `p`**: the newforms of
+nebentypus `χ` span `S_k(N, χ)ⁿᵉʷ`
+(`HeckeRing.GL2.Newform.span_image_toCuspForm_eq_cuspFormsNew_inf_cuspFormCharSpace`), and a
+newform has prefix `p` exactly when its nebentypus is one of the characters of `p`. -/
+theorem newformSpan_eq_newspace (p : NewformLabelPrefix) : p.newformSpan N k = p.newspace N k := by
+  -- a newform has prefix `p` exactly when its nebentypus has prefix `p`
+  have hp : (p.newforms N k : Set (Newform N k)) = ⋃ (χ : (ZMod N)ˣ →* ℂˣ)
+      (_ : (⟨N, k, DirichletCharacter.galoisOrbitIndex (MulChar.ofUnitHom χ)⟩ :
+        NewformLabelPrefix) = p), {g | g.χ = χ} := by
+    ext g
+    simp only [SetLike.mem_coe, mem_newforms, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+    have hg : (⟨N, k, DirichletCharacter.galoisOrbitIndex (MulChar.ofUnitHom g.χ)⟩ :
+        NewformLabelPrefix) = g.labelPrefix :=
+      NewformLabelPrefix.ext g.labelPrefix_level.symm g.labelPrefix_weight.symm
+        (by rw [Newform.labelPrefix_charOrbit, Newform.dirichletLift_def])
+    refine ⟨fun h ↦ ⟨g.χ, hg.trans h, rfl⟩, fun ⟨χ, h, hχ⟩ ↦ ?_⟩
+    subst hχ
+    exact hg.symm.trans h
+  rw [newformSpan, newspace, hp, Set.image_iUnion₂, Submodule.span_iUnion₂]
+  simp_rw [Newform.span_image_toCuspForm_eq_cuspFormsNew_inf_cuspFormCharSpace]
+
+/-- **The dimension of the newspace named by `p` is the number of newforms with prefix `p`**
+(`newformSpan_eq_newspace`, `finrank_newformSpan`). -/
+theorem finrank_newspace (p : NewformLabelPrefix) :
+    finrank ℂ (p.newspace N k) = Nat.card (p.newforms N k) := by
+  rw [← newformSpan_eq_newspace, finrank_newformSpan]
+
 /-- The Galois orbit of a newform among the newforms with its label prefix is its whole Galois
 orbit, with `[K_g : ℚ]` elements (`HeckeRing.GL2.Newform.natCard_orbit`). -/
 theorem natCard_orbit_newforms {p : NewformLabelPrefix} (g : p.newforms N k) :
@@ -227,21 +273,22 @@ theorem natCard_orbit_newforms {p : NewformLabelPrefix} (g : p.newforms N k) :
     Nat.card_image_of_injective Subtype.val_injective]
 
 /-- **The degrees of the Galois orbits of the newforms with label prefix `p` sum to the dimension
-of their span**: the orbits have `[K_g : ℚ]` elements (`natCard_orbit_newforms`) and partition
-these newforms, whose number is the dimension of their span (`finrank_newformSpan`). -/
-theorem sum_natCard_orbit_eq_finrank_newformSpan (p : NewformLabelPrefix)
+of the newspace named by `p`**: the orbits have `[K_g : ℚ]` elements (`natCard_orbit_newforms`)
+and partition these newforms, whose number is the dimension of the newspace
+(`finrank_newspace`). -/
+theorem sum_natCard_orbit_eq_finrank_newspace (p : NewformLabelPrefix)
     [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))] :
     ∑ ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k),
-      Nat.card ω.orbit = finrank ℂ (p.newformSpan N k) := by
-  rw [finrank_newformSpan, MulAction.sum_natCard_orbit]
+      Nat.card ω.orbit = finrank ℂ (p.newspace N k) := by
+  rw [finrank_newspace, MulAction.sum_natCard_orbit]
 
-/-- **Orbits whose degrees fill the span are all of the orbits**, since every orbit is nonempty
-(`MulAction.eq_univ_of_sum_natCard_orbit_eq`). -/
-theorem eq_univ_of_sum_natCard_orbit_eq_finrank_newformSpan {p : NewformLabelPrefix}
+/-- **Orbits whose degrees fill the newspace are all of the orbits**, since every orbit is
+nonempty (`MulAction.eq_univ_of_sum_natCard_orbit_eq`). -/
+theorem eq_univ_of_sum_natCard_orbit_eq_finrank_newspace {p : NewformLabelPrefix}
     [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))]
     {S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (p.newforms N k))}
-    (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (p.newformSpan N k)) : S = Finset.univ :=
-  MulAction.eq_univ_of_sum_natCard_orbit_eq (h.trans (finrank_newformSpan p))
+    (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (p.newspace N k)) : S = Finset.univ :=
+  MulAction.eq_univ_of_sum_natCard_orbit_eq (h.trans (finrank_newspace p))
 
 variable (N k) in
 /-- The trace vectors of the newforms with label prefix `p`, one for each of their Galois orbits
@@ -263,12 +310,12 @@ open TauCeti Module
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- **Newforms spanning a line are alone with their prefix**: if the newforms with the label
-prefix of `f` span a line, then a newform `g` with this prefix is `f`. -/
-theorem eq_of_finrank_newformSpan_eq_one {f g : Newform N k}
-    (h : finrank ℂ (f.labelPrefix.newformSpan N k) = 1) (hg : g.labelPrefix = f.labelPrefix) :
+/-- **A newform with a one-dimensional newspace is alone with its prefix**: if the newspace named
+by the label prefix of `f` is a line, then a newform `g` with this prefix is `f`. -/
+theorem eq_of_finrank_newspace_eq_one {f g : Newform N k}
+    (h : finrank ℂ (f.labelPrefix.newspace N k) = 1) (hg : g.labelPrefix = f.labelPrefix) :
     g = f := by
-  rw [NewformLabelPrefix.finrank_newformSpan, Nat.card_eq_one_iff_unique] at h
+  rw [NewformLabelPrefix.finrank_newspace, Nat.card_eq_one_iff_unique] at h
   exact congrArg Subtype.val (h.1.elim ⟨g, hg⟩ ⟨f, rfl⟩)
 
 /-! ### The index of the orbit -/
@@ -399,14 +446,14 @@ theorem label_eq_of_forall_mem_orbit {f : Newform N k} (hχ : f.χ = 1)
 
 /-! ### Checks -/
 
-/-- A newform of level `11`, weight `2` and trivial nebentypus whose label prefix has a
-one-dimensional span of newforms, as the rational newform of level `11` has, is the only newform
-with its prefix. Its Galois orbit consists of newforms with this prefix, so its first trace
+/-- A newform of level `11`, weight `2` and trivial nebentypus whose label prefix names a
+one-dimensional newspace, as the rational newform of level `11` has, is the only newform with its
+prefix. Its Galois orbit consists of newforms with this prefix, so its first trace
 coefficient is `[K_f : ℚ] = 1`, and its label is `11.2.a.a`. -/
-example {f : Newform 11 2} (hχ : f.χ = 1) (h : finrank ℂ (f.labelPrefix.newformSpan 11 2) = 1) :
+example {f : Newform 11 2} (hχ : f.χ = 1) (h : finrank ℂ (f.labelPrefix.newspace 11 2) = 1) :
     f.traceCoeff 1 = 1 ∧ toString f.label = "11.2.a.a" := by
   have hf (g : Newform 11 2) (hg : g.labelPrefix = f.labelPrefix) : g = f :=
-    eq_of_finrank_newformSpan_eq_one h hg
+    eq_of_finrank_newspace_eq_one h hg
   refine ⟨?_, ?_⟩
   · have horbit : Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) = 1 := by
       refine Nat.card_eq_one_iff_unique.mpr

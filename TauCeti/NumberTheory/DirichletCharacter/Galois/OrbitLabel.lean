@@ -25,8 +25,9 @@ the units `1 ≤ u ≤ N` do. This letter is the character component `a` of the 
 classical modular form.
 
 The LMFDB writes labels of the same form, but orders the orbits first by the order of the
-characters and then by their traces. Both orders put the trivial orbit first, and these letters
-agree with the LMFDB's exactly when the two orders of the orbits modulo `N` agree.
+characters and then by their traces. Both orders put the trivial orbit first. The letter of an
+orbit agrees with the LMFDB's when the orbit has the same index in both orders, so the letters of
+all the orbits modulo `N` agree with the LMFDB's exactly when the two orders agree.
 
 For the order to be a labelling, the sort key must be constant on Galois orbits and must
 separate them. Constancy holds by construction. Separation holds already for the trace vector:
