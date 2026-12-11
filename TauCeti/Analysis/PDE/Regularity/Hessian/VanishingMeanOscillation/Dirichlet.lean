@@ -28,14 +28,13 @@ not lie in `W^{2,n}(Ω)`, which the Aleksandrov–Bakelman–Pucci maximum princ
 
 The same holds with a bounded measurable drift `b`, for `L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_memVMO`), in the
-same range `n < 2p`; the theorem without drift is its case `b = 0`. For `p > n` this needs no
+same range `n < 2p`; the theorem without drift is its case `b = 0`. For `p ≥ n` this needs no
 regularity of `A` (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero`).
 
 ## The argument
 
 By Morrey's embedding `u` has a representative continuous on `closure Ω` and zero on `∂Ω`, and the
-weak maximum principle needs `u ∈ W^{2,n}` only near each compact subset of `Ω`, with the continuous
-representative `C¹` in `Ω`
+weak maximum principle needs `u ∈ W^{2,n}` only near each compact subset of `Ω`
 (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_wkpLoc`). The
 Sobolev embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` on the Lipschitz domain `Ω` (in the `TauCeti.Wkp`
 namespace, `exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain`) puts the value of `u` and its
@@ -43,7 +42,7 @@ weak gradient in `L^{2p}(Ω)`, and so the datum `-(⟪b, ∇u⟫ + c u)` as well
 regularity for coefficients of vanishing mean oscillation (in the `TauCeti.PDE` namespace,
 `exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset`),
 applied with `q = 2p` to `tr (A ∘ D²u) = -(⟪b, ∇u⟫ + c u)`, then places `u` in `W^{2,2p}` near each
-compact subset of `Ω`. As `2p > n`, Morrey's embedding makes it `C¹` there.
+compact subset of `Ω`, hence in `W^{2,n}` there, since `2p > n`.
 
 ## References
 
@@ -91,7 +90,7 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_m
       traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = 0) :
     u = 0 := by
-  -- The exponent `2p > n` of the interior regularity, which makes the solution `C¹` inside.
+  -- The exponent `2p > n` of the interior regularity.
   have h2p : (1 : ℝ≥0∞) < 2 * p := ENNReal.one_lt_two.trans_le (le_mul_of_one_le_right' hp.le)
   have : Fact (1 ≤ 2 * p) := ⟨h2p.le⟩
   have : IsFiniteMeasure (volume.restrict (Omega : Set F)) :=
@@ -117,7 +116,7 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_m
       rw [norm_mul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
   refine eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_wkpLoc hp_top hpn
-    hpn hΩ hb (ae_of_all _ fun x ξ hξ =>
+    hpn.le hΩ hb (ae_of_all _ fun x ξ hξ =>
       (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hell x ξ))
     (PDE.setLIntegral_ofReal_norm_pow_div_det_ne_top hb.measure_lt_top.ne hlam
       (ae_of_all _ hell) hbβ) hc hu0 heq fun K hK hKc => ?_
