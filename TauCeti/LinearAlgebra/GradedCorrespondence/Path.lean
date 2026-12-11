@@ -137,18 +137,26 @@ private theorem restrict_transfer {u v : Q} (e : u ⟶ v) :
 admissible sequence under injective output regradings. Degree types and admissible
 sets may differ at every vertex. No reflection of admissibility or injectivity of
 coefficient maps is required. Identity degree maps recover coefficient truncation. -/
-theorem restrict_transferFunctor_map_hom {a b : Q} (q : Quiver.Path a b) (x : 𝒜 a (p a)) :
+theorem transferFunctor_naturality_apply {a b : Q} (q : Quiver.Path a b) (x : 𝒜 a (p a)) :
     (r b).restrict (hr b (p b)) (((transferFunctor 𝒜 C p hp).map q).hom x) =
       ((transferFunctor 𝒜' D (fun q => σ q (p q))
         (fun {_ _} e ↦ (f e).admissible_left (hp e))).map q).hom
           ((r a).restrict (hr a (p a)) x) := by
-  induction q with
-  | nil => rfl
-  | @cons b c q e ih =>
-    have hstep := LinearMap.congr_fun
-      (restrict_transfer 𝒜 C p hp 𝒜' D r σ hr hσ f hl hv e)
-      (((transferFunctor 𝒜 C p hp).map q).hom x)
-    exact hstep.trans (congrArg _ ih)
+  -- The vertex types of `transferFunctor` agree with the selected pieces only up to unfolding,
+  -- so `rw` cannot use `LinearMap.id_apply` and `LinearMap.comp_apply` here; they are applied
+  -- as terms after the functor laws are rewritten.
+  induction q using Paths.induction_fixed_source with
+  | id =>
+    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, SemimoduleCat.hom_id,
+      SemimoduleCat.hom_id]
+    exact (congrArg _ (LinearMap.id_apply x)).trans (LinearMap.id_apply ((r a).restrict _ x)).symm
+  | comp q e ih =>
+    rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, SemimoduleCat.hom_comp,
+      SemimoduleCat.hom_comp, Paths.of_map, transferFunctor_map_toPath_hom,
+      transferFunctor_map_toPath_hom]
+    exact (congrArg _ (LinearMap.comp_apply _ _ x)).trans
+      ((LinearMap.congr_fun (restrict_transfer 𝒜 C p hp 𝒜' D r σ hr hσ f hl hv e) _).trans
+        ((congrArg _ ih).trans (LinearMap.comp_apply _ _ _).symm))
 
 end Intertwining
 

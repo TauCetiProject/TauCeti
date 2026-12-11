@@ -267,8 +267,13 @@ noncomputable def completedMap (f : GradedLieHom T ℒ ℳ) :
     d.completedBCHGroup ℒ →* e.completedBCHGroup ℳ :=
   let φ (k : ℕ) : BCHGroup (d.truncatedLie ℒ (T.modulus k)) →* BCHGroup (e.truncatedLie ℳ k) :=
     BCHGroup.map ((f.truncatedMap k le_rfl).restrictScalars ℚ)
-  CompletedGroup.map (F := d.bchTower ℒ) (G := e.bchTower ℳ) T.modulusHom φ
-    (fun _ _ h a => truncationMap_map_truncatedMap f h a)
+  CompletedGroup.map (F := d.bchTower ℒ) (G := e.bchTower ℳ) T.modulusHom φ (by
+    intro k l h a
+    rw [PositiveDegrees.bchTower_map, PositiveDegrees.bchTower_map]
+    -- The tower objects are the BCH groups only up to unfolding, so `GrpCat.ofHom_apply` is
+    -- applied as a term.
+    exact (GrpCat.ofHom_apply _ _).trans ((truncationMap_map_truncatedMap f h a).trans
+      (congrArg (φ k) (GrpCat.ofHom_apply _ a).symm)))
 
 /-- The order-`k` projection of `completedMap` is the BCH map of the truncated Lie map applied to
 the projection of order `T.modulus k`. -/
