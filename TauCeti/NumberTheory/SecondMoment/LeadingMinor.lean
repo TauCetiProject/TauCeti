@@ -40,7 +40,7 @@ private theorem one_le_of_card_le_pow_eleven {F : Type*} [Nonempty F] [Fintype F
 
 /-- At a field size between `b^10` and `b^11`, a leading principal minor accounts for
 at most `3 / b^10` of the mass when the two stabilizer masses are at most `1 / b^(6*k)` of
-it. The rank budget holds for `r = k + 2*n - 1` and `44*n ≤ k`. -/
+it. The rank budget `hr` holds when `Fintype.card ι = k + 2*n - 1` and `44*n ≤ k`. -/
 theorem sum_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintype G]
     [Field F] [Fintype F] [DecidableEq F] [Fintype ι] [DecidableEq ι]
     [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -62,16 +62,16 @@ theorem sum_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintyp
   have h := PositiveType.card_mul_sum_det_submatrix_eq_zero_le π A B
     ⟨Fin.castLE hl, Fin.castLE_injective hl⟩ hΘ hu (div_nonneg hm (by positivity)) hcol hrow
   simp only [Function.Embedding.coeFn_mk, Fintype.card_fin] at h
-  let r := Fintype.card ι
   -- Squaring reduces the field-size estimate to the natural-number rank budget.
-  have herr : (Fintype.card F : ℝ) ^ l * √((Fintype.card F : ℝ) ^ r) ≤ b ^ (6 * k) := by
+  have herr : (Fintype.card F : ℝ) ^ l * √((Fintype.card F : ℝ) ^ Fintype.card ι) ≤
+      b ^ (6 * k) := by
     refine (sq_le_sq₀ (by positivity) (by positivity)).mp ?_
     calc
-      _ = (Fintype.card F : ℝ) ^ (2 * l + r) := by
+      _ = (Fintype.card F : ℝ) ^ (2 * l + Fintype.card ι) := by
         rw [mul_pow, Real.sq_sqrt (by positivity)]
         ring
-      _ ≤ (b ^ 11) ^ (2 * l + r) := pow_le_pow_left₀ (Nat.cast_nonneg _) hq₂ _
-      _ = b ^ (11 * (2 * l + r)) := (pow_mul _ _ _).symm
+      _ ≤ (b ^ 11) ^ (2 * l + Fintype.card ι) := pow_le_pow_left₀ (Nat.cast_nonneg _) hq₂ _
+      _ = b ^ (11 * (2 * l + Fintype.card ι)) := (pow_mul _ _ _).symm
       _ ≤ b ^ (12 * k) := pow_le_pow_right₀ hb hr
       _ = (b ^ (6 * k)) ^ 2 := by ring
   have hterm := mul_le_mul_of_nonneg_right herr (div_nonneg hm (by positivity : 0 ≤ b ^ (6 * k)))
