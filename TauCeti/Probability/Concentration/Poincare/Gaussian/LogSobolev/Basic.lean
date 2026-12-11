@@ -296,8 +296,7 @@ private theorem integral_sq_deriv_div_gaussianInterp_le
     gaussianInterp_pos hg hε hg_lo hg_hi θ x
   have hpt (x : ℝ) :=
     integral_sq_deriv_div_gaussianInterp_pointwise_le hf hA hB hε θ x
-  have hmp := (measurePreserving_fst (μ := γ) (ν := γ)).comp
-    (measurePreserving_reflection_gaussianReal θ)
+  have hmp := measurePreserving_rot_fst_gaussianReal θ
   have hrot_int : Integrable (fun p : ℝ × ℝ ↦ deriv f (cos θ * p.1 + sin θ * p.2) ^ 2)
       (Measure.prod γ γ) := hmp.integrable_comp_of_integrable hdsq_int
   have hnum_sm : StronglyMeasurable fun x ↦

@@ -99,7 +99,7 @@ private theorem integral_deriv_mul_deriv_rot_le {f : ℝ → ℝ} {B : ℝ}
   have hD : D = ∫ x, deriv f x ^ 2 ∂γ := rfl
   let J : ℝ → ℝ := fun θ =>
     ∫ p, deriv f p.1 * deriv f (cos θ * p.1 + sin θ * p.2) ∂(Measure.prod γ γ)
-  have hmp := measurePreserving_reflection_gaussianReal θ
+  have hmp := measurePreserving_rot_fst_gaussianReal θ
   have hg : Continuous fun x => deriv f x ^ 2 := by fun_prop
   have e1 : ∫ p, deriv f p.1 ^ 2 ∂(Measure.prod γ γ) = D := by
     rw [hD]
@@ -107,8 +107,7 @@ private theorem integral_deriv_mul_deriv_rot_le {f : ℝ → ℝ} {B : ℝ}
       hg.aestronglyMeasurable
   have e2 : ∫ p, deriv f (cos θ * p.1 + sin θ * p.2) ^ 2 ∂(Measure.prod γ γ) = D := by
     rw [hD]
-    exact ((measurePreserving_fst (μ := γ) (ν := γ)).comp hmp).hasLaw.integral_comp
-      hg.aestronglyMeasurable
+    exact hmp.hasLaw.integral_comp hg.aestronglyMeasurable
   have hint : Integrable (fun x => deriv f x ^ 2) γ :=
     Integrable.of_bound hg.aestronglyMeasurable (B ^ 2)
       (ae_of_all _ fun x => by
@@ -118,7 +117,7 @@ private theorem integral_deriv_mul_deriv_rot_le {f : ℝ → ℝ} {B : ℝ}
     (measurePreserving_fst (μ := γ) (ν := γ)).integrable_comp_of_integrable hint
   have i2 : Integrable (fun p : ℝ × ℝ => deriv f (cos θ * p.1 + sin θ * p.2) ^ 2)
       (Measure.prod γ γ) :=
-    ((measurePreserving_fst (μ := γ) (ν := γ)).comp hmp).integrable_comp_of_integrable hint
+    hmp.integrable_comp_of_integrable hint
   have hle : J θ ≤ ∫ p, (deriv f p.1 ^ 2 + deriv f (cos θ * p.1 + sin θ * p.2) ^ 2) / 2
       ∂(Measure.prod γ γ) := by
     refine integral_mono (Integrable.of_bound

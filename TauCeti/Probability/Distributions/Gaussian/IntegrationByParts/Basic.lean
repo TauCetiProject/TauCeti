@@ -32,6 +32,13 @@ open scoped NNReal
 
 namespace TauCeti.Probability
 
+/-- A rotated coordinate of two independent standard Gaussians is standard Gaussian. -/
+theorem measurePreserving_rot_fst_gaussianReal (θ : ℝ) :
+    MeasurePreserving (fun p : ℝ × ℝ => cos θ * p.1 + sin θ * p.2)
+      (Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) (gaussianReal 0 1) :=
+  (measurePreserving_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).comp
+    (measurePreserving_reflection_gaussianReal θ)
+
 /-- **Gaussian integration by parts** for vector-valued test functions. For a differentiable
 function whose derivative and centered first moment are integrable under `gaussianReal μ v`, its
 centered first moment is `v` times the expectation of its derivative. At zero variance both sides
