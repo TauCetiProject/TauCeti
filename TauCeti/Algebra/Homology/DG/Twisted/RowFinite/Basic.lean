@@ -67,9 +67,10 @@ is a cycle.
   `RowFiniteTwistingCocycle.sum_subtype_m_mul_m_of_eq_add_two`,
   `RowFiniteTwistingCocycle.indexRowSupport`), and the resulting differential graded left module
   (`RowFiniteTwistingCocycle.isDGLeftModule_rowFiniteTwistedDifferential`).
-* `TwistingCocycle.toRowFinite` and
-  `linearEquivFunOnFinite_rowFiniteTwistedDifferential`: recovery of the finite prototype
-  through `Finsupp.linearEquivFunOnFinite`.
+* `RowFiniteTwistingCocycle.ofFintype`, `TwistingCocycle.toRowFinite` and
+  `linearEquivFunOnFinite_rowFiniteTwistedDifferential`: recovery of the finite prototype, and of
+  any matrix satisfying the twisting equation on a finite set, through
+  `Finsupp.linearEquivFunOnFinite`.
 * `TwistingCocycle.wellFounded_mem_support_toRowFinite`: a finite twisting cocycle is semi-free.
 
 ## References
@@ -1115,6 +1116,35 @@ theorem linearEquivFunOnFinite_rowFiniteTwistedDifferential
   simp [rowFiniteTwistedDifferential_apply, Finsupp.sum_fintype, twistedDifferential_apply,
     MulOpposite.smul_eq_mul_unop]
 
+namespace RowFiniteTwistingCocycle
+
+variable {R : Type uR} {A : Type uA} {P : Type uP}
+  [CommRing R] [Ring A] [Algebra R A]
+  {𝒜 : ℤ → Submodule R A} {d : A →ₗ[R] A} {ind : P → ℤ} [Fintype P]
+
+/-- **A matrix satisfying the twisting equation on a finite set of generators, as finite-support
+Maurer–Cartan rows.** Its entries have degree `ind y - ind x + 1` and satisfy
+`d (m x y) = ∑ z, (-1) ^ (ind x - ind z) m x z * m z y`; no one-sidedness is asked. -/
+noncomputable def ofFintype (m : P → P → A) (hm : ∀ x y, m x y ∈ 𝒜 (ind y - ind x + 1))
+    (htw : ∀ x y, d (m x y) = ∑ z, (ind x - ind z).negOnePow • (m x z * m z y)) :
+    RowFiniteTwistingCocycle 𝒜 d P ind where
+  m x := (Finsupp.linearEquivFunOnFinite R A P).symm (m x)
+  mem_graded x y := hm x y
+  twisting x := by
+    ext y
+    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
+      Finsupp.sum_apply, Finsupp.smul_apply, smul_eq_mul]
+    rw [Finsupp.sum_fintype _ _ (by intro z; simp)]
+    exact htw x y
+
+@[simp]
+theorem ofFintype_m (m : P → P → A) (hm : ∀ x y, m x y ∈ 𝒜 (ind y - ind x + 1))
+    (htw : ∀ x y, d (m x y) = ∑ z, (ind x - ind z).negOnePow • (m x z * m z y)) (x y : P) :
+    (ofFintype m hm htw).m x y = m x y :=
+  (rfl)
+
+end RowFiniteTwistingCocycle
+
 namespace TwistingCocycle
 
 variable {R : Type uR} {A : Type uA} {P : Type uP}
@@ -1124,15 +1154,8 @@ variable {R : Type uR} {A : Type uA} {P : Type uP}
 /-- A finite twisting cocycle, viewed as finite-support Maurer–Cartan rows. Its extra
 one-sidedness condition is not needed by the free differential graded module construction. -/
 noncomputable def toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
-    RowFiniteTwistingCocycle 𝒜 d P ind where
-  m x := (Finsupp.linearEquivFunOnFinite R A P).symm (m.m x)
-  mem_graded x y := m.mem_graded x y
-  twisting x := by
-    ext y
-    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      Finsupp.sum_apply, Finsupp.smul_apply, smul_eq_mul]
-    rw [Finsupp.sum_fintype _ _ (by intro z; simp)]
-    exact m.twisting x y
+    RowFiniteTwistingCocycle 𝒜 d P ind :=
+  .ofFintype m.m m.mem_graded m.twisting
 
 @[simp]
 theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
