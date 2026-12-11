@@ -20,6 +20,7 @@ Let `A = M - N` be a weak regular splitting of a real square matrix: `M` is inve
 and `G = M⁻¹ * N` are entrywise nonnegative. If `A` is invertible with entrywise nonnegative
 inverse, then the spectral radius of `G` over `ℂ` is `τ / (1 + τ)`, where `τ` is the spectral
 radius of `T = A⁻¹ * N`. So the stationary iteration converges at the rate `τ / (1 + τ) < 1`.
+Regular splittings and their convergence theory are due to Varga (*Matrix Iterative Analysis*).
 
 Let `A` be invertible with entrywise nonnegative inverse. Two regular splittings
 `A = M₁ - N₁ = M₂ - N₂` with `N₁ ≤ N₂` entrywise compare in the same direction: the spectral
@@ -51,6 +52,12 @@ Both eigenvector relations are instances of
 
 * Y. Saad, *Iterative Methods for Sparse Linear Systems*, second edition, SIAM, 2003:
   Theorem 4.4, p. 118, the convergence criterion that this file refines.
+* R. S. Varga, *Matrix Iterative Analysis*, Prentice-Hall, Englewood Cliffs, 1962; second
+  edition, Springer Series in Computational Mathematics 27, Springer, Berlin, 2000: regular
+  splittings and the comparison theorem for regular splittings.
+* L. Elsner, *Comparisons of weak regular splittings and multisplitting methods*,
+  Numer. Math. 56 (1989), 283-289: Section 3, Lemma, case a), the comparison argument that
+  `Matrix.spectralRadius_inv_mul_le_spectralRadius_inv_mul_of_le` follows.
 -/
 
 public section
@@ -154,7 +161,11 @@ theorem isUnit_and_inv_nonneg_of_eq_sub_of_le {A M N M' N' : Matrix ι ι ℝ} (
 /-- **Comparison of regular splittings.** Let `A` be invertible with entrywise nonnegative
 inverse, and let `A = M₁ - N₁ = M₂ - N₂` with `M₂` invertible, `M₂⁻¹` entrywise nonnegative and
 `0 ≤ N₁ ≤ N₂` entrywise. Then the spectral radius of `M₁⁻¹ * N₁` is at most that of `M₂⁻¹ * N₂`,
-both viewed as complex matrices. -/
+both viewed as complex matrices.
+
+Both splittings are then regular, and for regular splittings this is Varga's comparison theorem.
+The proof follows case a) of the Lemma in Section 3 of Elsner, *Comparisons of weak regular
+splittings and multisplitting methods* (1989). -/
 theorem spectralRadius_inv_mul_le_spectralRadius_inv_mul_of_le {A M₁ N₁ M₂ N₂ : Matrix ι ι ℝ}
     (hAMN₁ : A = M₁ - N₁) (hAMN₂ : A = M₂ - N₂) (hM₂ : IsUnit M₂) (hM₂inv : ∀ i j, 0 ≤ M₂⁻¹ i j)
     (hN₁ : ∀ i j, 0 ≤ N₁ i j) (hN : ∀ i j, N₁ i j ≤ N₂ i j) (hA : IsUnit A)
