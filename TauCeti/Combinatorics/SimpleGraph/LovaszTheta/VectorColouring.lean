@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
+import TauCeti.Analysis.InnerProductSpace.RegularSimplex
 import TauCeti.Analysis.Matrix.Elliptope
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Sandwich
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
@@ -38,17 +39,20 @@ Gram matrix of a strict vector colouring with parameter `t`; conversely a strict
   (strict) vector colouring of `G` with parameter `t`.
 * `SimpleGraph.vectorChromaticNumber G`, `SimpleGraph.strictVectorChromaticNumber G`: the infima
   of the parameters.
-* `SimpleGraph.simplexVertex m k`: the `k`-th vertex of a regular simplex with `m` vertices, a
-  unit vector of `ℝ^m`.
 
 ## Main results
 
+* `SimpleGraph.isVectorColouring_iff`, `SimpleGraph.isStrictVectorColouring_iff`: the defining
+  conditions.
 * `SimpleGraph.IsStrictVectorColouring.isVectorColouring`: a strict vector colouring is a vector
   colouring.
+* `SimpleGraph.vectorChromaticNumber_le`, `SimpleGraph.strictVectorChromaticNumber_le`: the
+  parameter of a (strict) vector colouring bounds the (strict) vector chromatic number.
+* `SimpleGraph.one_le_vectorChromaticNumber`,
+  `SimpleGraph.vectorChromaticNumber_le_strictVectorChromaticNumber`: `1 ≤ χ_v ≤ χ_sv` on a
+  finite vertex type.
 * `SimpleGraph.isStrictVectorColouring_one_iff`: a strict vector colouring with parameter `1` is
   a family of unit vectors on a graph without edges.
-* `SimpleGraph.inner_simplexVertex`: the vertices of a regular simplex with `m ≥ 2` vertices are
-  unit vectors at inner product `-1 / (m - 1)`.
 * `SimpleGraph.Colorable.exists_isStrictVectorColouring`: a colouring with `m ≥ 1` colours gives a
   strict vector colouring with parameter `m`.
 * `SimpleGraph.isLeast_strictVectorColouring`: on a nonempty vertex type, `ϑ(Gᶜ)` is the least
@@ -91,88 +95,114 @@ colourings. -/
 noncomputable def strictVectorChromaticNumber : ℝ :=
   sInf {t | ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsStrictVectorColouring u t}
 
-variable {G}
+variable {G} {d : ℕ} {u : V → EuclideanSpace ℝ (Fin d)} {t : ℝ}
+
+/-- The defining conditions of a vector colouring. -/
+theorem isVectorColouring_iff : G.IsVectorColouring u t ↔
+    1 ≤ t ∧ (∀ x, ‖u x‖ = 1) ∧ ∀ x y, G.Adj x y → (t - 1) * ⟪u x, u y⟫_ℝ ≤ -1 :=
+  Iff.rfl
+
+/-- The defining conditions of a strict vector colouring. -/
+theorem isStrictVectorColouring_iff : G.IsStrictVectorColouring u t ↔
+    1 ≤ t ∧ (∀ x, ‖u x‖ = 1) ∧ ∀ x y, G.Adj x y → (t - 1) * ⟪u x, u y⟫_ℝ = -1 :=
+  Iff.rfl
+
+namespace IsVectorColouring
+
+/-- The parameter of a vector colouring is at least `1`. -/
+theorem one_le (h : G.IsVectorColouring u t) : 1 ≤ t := h.1
+
+/-- The vectors of a vector colouring are unit vectors. -/
+theorem norm_eq_one (h : G.IsVectorColouring u t) (x : V) : ‖u x‖ = 1 := h.2.1 x
+
+/-- At an edge, the vectors of a vector colouring satisfy `(t - 1) ⟪u x, u y⟫ ≤ -1`. -/
+theorem mul_inner_le (h : G.IsVectorColouring u t) {x y : V} (hxy : G.Adj x y) :
+    (t - 1) * ⟪u x, u y⟫_ℝ ≤ -1 :=
+  h.2.2 x y hxy
+
+end IsVectorColouring
+
+namespace IsStrictVectorColouring
+
+/-- The parameter of a strict vector colouring is at least `1`. -/
+theorem one_le (h : G.IsStrictVectorColouring u t) : 1 ≤ t := h.1
+
+/-- The vectors of a strict vector colouring are unit vectors. -/
+theorem norm_eq_one (h : G.IsStrictVectorColouring u t) (x : V) : ‖u x‖ = 1 := h.2.1 x
+
+/-- At an edge, the vectors of a strict vector colouring satisfy `(t - 1) ⟪u x, u y⟫ = -1`. -/
+theorem mul_inner_eq (h : G.IsStrictVectorColouring u t) {x y : V} (hxy : G.Adj x y) :
+    (t - 1) * ⟪u x, u y⟫_ℝ = -1 :=
+  h.2.2 x y hxy
 
 /-- A strict vector colouring is a vector colouring. -/
-theorem IsStrictVectorColouring.isVectorColouring {d : ℕ} {u : V → EuclideanSpace ℝ (Fin d)}
-    {t : ℝ} (h : G.IsStrictVectorColouring u t) : G.IsVectorColouring u t :=
-  ⟨h.1, h.2.1, fun x y hxy ↦ (h.2.2 x y hxy).le⟩
+theorem isVectorColouring (h : G.IsStrictVectorColouring u t) : G.IsVectorColouring u t :=
+  ⟨h.one_le, h.norm_eq_one, fun _ _ hxy ↦ (h.mul_inner_eq hxy).le⟩
+
+end IsStrictVectorColouring
+
+/-- The parameter of a vector colouring is an upper bound for the vector chromatic number. -/
+theorem vectorChromaticNumber_le (h : G.IsVectorColouring u t) : G.vectorChromaticNumber ≤ t :=
+  csInf_le ⟨1, fun _ ⟨_, _, h⟩ ↦ h.one_le⟩ ⟨d, u, h⟩
+
+/-- The parameter of a strict vector colouring is an upper bound for the strict vector chromatic
+number. -/
+theorem strictVectorChromaticNumber_le (h : G.IsStrictVectorColouring u t) :
+    G.strictVectorChromaticNumber ≤ t :=
+  csInf_le ⟨1, fun _ ⟨_, _, h⟩ ↦ h.one_le⟩ ⟨d, u, h⟩
 
 /-- A strict vector colouring with parameter `1` is a family of unit vectors on a graph without
-edges: at an edge, `0 * ⟪u x, u y⟫ = -1` fails. -/
-theorem isStrictVectorColouring_one_iff {d : ℕ} {u : V → EuclideanSpace ℝ (Fin d)} :
+edges. -/
+theorem isStrictVectorColouring_one_iff :
     G.IsStrictVectorColouring u 1 ↔ (∀ x, ‖u x‖ = 1) ∧ G = ⊥ := by
-  refine ⟨fun h ↦ ⟨h.2.1, eq_bot_iff_forall_not_adj.2 fun x y hxy ↦ ?_⟩,
+  refine ⟨fun h ↦ ⟨h.norm_eq_one, eq_bot_iff_forall_not_adj.2 fun x y hxy ↦ ?_⟩,
     fun ⟨hu, hG⟩ ↦ ⟨le_rfl, hu, fun x y hxy ↦ by simp [hG] at hxy⟩⟩
-  simpa using h.2.2 x y hxy
-
-/-- The vectors of a regular simplex with `m` vertices in `ℝ^m`: the vector `e_k - 𝟙 / m`,
-scaled to unit length. -/
-noncomputable def simplexVertex (m : ℕ) (k : Fin m) : EuclideanSpace ℝ (Fin m) :=
-  WithLp.toLp 2 fun l ↦ √(m / (m - 1)) * ((if l = k then 1 else 0) - 1 / m)
-
-/-- For `m ≥ 2`, the vertices of the regular simplex are unit vectors at inner product
-`-1 / (m - 1)`. -/
-theorem inner_simplexVertex {m : ℕ} (hm : 2 ≤ m) (k l : Fin m) :
-    ⟪simplexVertex m k, simplexVertex m l⟫_ℝ = if k = l then 1 else (-1 / (m - 1) : ℝ) := by
-  have hm' : (1 : ℝ) < m := by exact_mod_cast hm
-  have hs : √(m / (m - 1) : ℝ) ^ 2 = m / (m - 1) :=
-    Real.sq_sqrt (div_nonneg (by linarith) (by linarith))
-  simp only [simplexVertex, EuclideanSpace.inner_toLp_toLp, dotProduct, star_trivial]
-  generalize √(m / (m - 1) : ℝ) = s at hs ⊢
-  have hsum : ∀ i : Fin m, s * ((if i = l then 1 else 0) - 1 / m) *
-      (s * ((if i = k then 1 else 0) - 1 / m)) =
-      s ^ 2 * ((if i = k then if k = l then 1 else 0 else 0) -
-        1 / m * (if i = k then 1 else 0) - 1 / m * (if i = l then 1 else 0) + 1 / m ^ 2) := by
-    intro i
-    clear hs hm'
-    by_cases hik : i = k <;> by_cases hil : i = l <;> simp only [hik, hil] <;>
-      simp_all <;> ring
-  simp only [hsum, ← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, hs]
-  have hm0 : (m : ℝ) ≠ 0 := by linarith
-  have hm1 : (m : ℝ) - 1 ≠ 0 := by linarith
-  split_ifs <;> field_simp <;> ring
+  simpa using h.mul_inner_eq hxy
 
 /-- **A colouring gives a strict vector colouring.** If `G` is colourable with `m ≥ 1` colours,
-then `G` has a strict vector colouring with parameter `m` in `ℝ^m`: for `m ≥ 2`, the vertices of a
-regular simplex with `m` vertices, assigned along the colouring; for `m = 1`, the graph has no
-edges and any unit vectors will do. -/
+then `G` has a strict vector colouring with parameter `m` in `ℝ^m`. -/
 theorem Colorable.exists_isStrictVectorColouring {m : ℕ} (h : G.Colorable m) (hm : 1 ≤ m) :
     ∃ u : V → EuclideanSpace ℝ (Fin m), G.IsStrictVectorColouring u m := by
+  -- For `m = 1` the graph has no edges and any unit vectors will do; for `m ≥ 2` the vertices
+  -- of a regular simplex with `m` vertices are assigned along the colouring.
   rcases hm.eq_or_lt with rfl | hm
   · refine ⟨fun _ ↦ EuclideanSpace.single 0 1, ?_⟩
     rw [Nat.cast_one, isStrictVectorColouring_one_iff]
     exact ⟨fun _ ↦ by simp, colorable_one_iff.1 h⟩
   obtain ⟨C⟩ := h
   have hm' : (1 : ℝ) < m := by exact_mod_cast hm
-  refine ⟨fun x ↦ simplexVertex m (C x), hm'.le, fun x ↦ ?_, fun x y hxy ↦ ?_⟩
-  · rw [norm_eq_sqrt_real_inner, inner_simplexVertex hm]
+  refine ⟨fun x ↦ TauCeti.EuclideanSpace.regularSimplexVertex m (C x), hm'.le, fun x ↦ ?_,
+    fun x y hxy ↦ ?_⟩
+  · rw [norm_eq_sqrt_real_inner, TauCeti.EuclideanSpace.inner_regularSimplexVertex hm]
     simp
-  · simp only [inner_simplexVertex hm, C.valid hxy, ↓reduceIte]
+  · simp only [TauCeti.EuclideanSpace.inner_regularSimplexVertex hm, C.valid hxy, ↓reduceIte]
     field_simp [show (m : ℝ) - 1 ≠ 0 by linarith]
 
 variable (G) in
-private theorem bddBelow_isVectorColouring :
-    BddBelow {t | ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsVectorColouring u t} :=
-  ⟨1, fun _ ⟨_, _, h⟩ ↦ h.1⟩
-
-/-- A positive semidefinite real matrix with unit diagonal and `(t - 1) B x y = -1` at the edges
-of `G` is the Gram matrix of a strict vector colouring with parameter `t`. -/
-private theorem exists_isStrictVectorColouring_of_posSemidef [Finite V] {B : Matrix V V ℝ}
-    (hB : B.PosSemidef) (hdiag : ∀ x, B x x = 1) {t : ℝ} (ht : 1 ≤ t)
-    (hBG : ∀ x y, G.Adj x y → (t - 1) * B x y = -1) :
-    ∃ (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsStrictVectorColouring u t := by
+/-- Every graph on a finite vertex type has a strict vector colouring. -/
+theorem exists_isStrictVectorColouring [Finite V] :
+    ∃ (t : ℝ) (d : ℕ) (u : V → EuclideanSpace ℝ (Fin d)), G.IsStrictVectorColouring u t := by
   have := Fintype.ofFinite V
-  obtain ⟨u, hu, rfl⟩ := (TauCeti.mem_elliptope_iff_exists_eq_gram (X := B)).1
-    (TauCeti.mem_elliptope_iff.2 ⟨hB, hdiag⟩)
-  -- Transport the vectors from `EuclideanSpace ℝ V` to `EuclideanSpace ℝ (Fin (card V))`.
-  let e := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Fintype.equivFin V)
-  refine ⟨Fintype.card V, fun x ↦ e (u x), ht, fun x ↦ by rw [e.norm_map, hu],
-    fun x y hxy ↦ ?_⟩
-  rw [e.inner_map_map, ← gram_apply]
-  exact hBG x y hxy
+  cases isEmpty_or_nonempty V with
+  | inl _ => exact ⟨1, 0, isEmptyElim, le_rfl, isEmptyElim, fun x ↦ isEmptyElim x⟩
+  | inr _ =>
+    obtain ⟨u, hu⟩ := G.colorable_of_fintype.exists_isStrictVectorColouring Fintype.card_pos
+    exact ⟨_, _, u, hu⟩
+
+variable (G) in
+/-- On a finite vertex type, the vector chromatic number is at least `1`. -/
+theorem one_le_vectorChromaticNumber [Finite V] : 1 ≤ G.vectorChromaticNumber := by
+  obtain ⟨t, d, u, hu⟩ := G.exists_isStrictVectorColouring
+  exact le_csInf ⟨t, d, u, hu.isVectorColouring⟩ fun _ ⟨_, _, h⟩ ↦ h.one_le
+
+variable (G) in
+/-- On a finite vertex type, the vector chromatic number is at most the strict vector chromatic
+number. -/
+theorem vectorChromaticNumber_le_strictVectorChromaticNumber [Finite V] :
+    G.vectorChromaticNumber ≤ G.strictVectorChromaticNumber := by
+  obtain ⟨t, d, u, hu⟩ := G.exists_isStrictVectorColouring
+  exact csInf_le_csInf ⟨1, fun _ ⟨_, _, h⟩ ↦ h.one_le⟩ ⟨t, d, u, hu⟩
+    fun _ ⟨d, u, hu⟩ ↦ ⟨d, u, hu.isVectorColouring⟩
 
 variable (G)
 
@@ -192,19 +222,24 @@ theorem isLeast_strictVectorColouring [Fintype V] [Nonempty V] :
     -- The edge `xy` of `G` is a coclique of `Gᶜ`, so `ϑ(Gᶜ) ≥ 2`.
     have h2 : (2 : ℝ) ≤ Gᶜ.lovaszTheta := by
       have hs : Gᶜ.IsIndepSet ↑({x, y} : Finset V) := by
-        intro a ha b hb hab
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff] at ha hb
-        rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp_all [hxy.symm]
+        rw [Finset.coe_pair, isIndepSet_compl, isClique_pair]
+        exact fun _ ↦ hxy
       simpa [Finset.card_pair hxy.ne] using hs.card_le_lovaszTheta
     obtain ⟨A, hAG, hA⟩ := Gᶜ.exists_posSemidef_lovaszTheta_smul_one_sub
     have hθ : 0 < Gᶜ.lovaszTheta - 1 := by linarith
-    refine exists_isStrictVectorColouring_of_posSemidef
-      (B := (Gᶜ.lovaszTheta - 1)⁻¹ • (Gᶜ.lovaszTheta • 1 - A)) (hA.smul (inv_nonneg.2 hθ.le))
-      (fun z ↦ ?_) (by linarith) (fun z w hzw ↦ ?_)
-    · simp [hAG z z (by simp), hθ.ne']
-    · simp [hAG z w (by simp [hzw]), hzw.ne]
-      field_simp
+    -- `(t • 1 - A) / (t - 1)` is the Gram matrix of a strict vector colouring in
+    -- `EuclideanSpace ℝ V`, which transports to `EuclideanSpace ℝ (Fin (card V))`.
+    obtain ⟨u, hu, hBu⟩ := (TauCeti.mem_elliptope_iff_exists_eq_gram
+      (X := (Gᶜ.lovaszTheta - 1)⁻¹ • (Gᶜ.lovaszTheta • 1 - A))).1
+      (TauCeti.mem_elliptope_iff.2 ⟨hA.smul (inv_nonneg.2 hθ.le),
+        fun z ↦ by simp [hAG z z (by simp), hθ.ne']⟩)
+    let e := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Fintype.equivFin V)
+    refine ⟨Fintype.card V, fun z ↦ e (u z), by linarith, fun z ↦ by rw [e.norm_map, hu],
+      fun z w hzw ↦ ?_⟩
+    rw [e.inner_map_map, ← gram_apply, ← hBu]
+    simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply_ne hzw.ne,
+      hAG z w (by simp [hzw]), smul_eq_mul, mul_zero, zero_sub]
+    field_simp
   -- Conversely, `t • 1 - (t - 1) • gram u` is `1` off the edges of `Gᶜ`.
   refine Gᶜ.lovaszTheta_le_of_posSemidef_smul_one_sub
     (A := t • (1 : Matrix V V ℝ) - (t - 1) • gram ℝ u) (fun i j hij ↦ ?_) ?_
@@ -223,8 +258,7 @@ theorem strictVectorChromaticNumber_eq [Fintype V] [Nonempty V] :
       G.strictVectorChromaticNumber ≤ G.chromaticNumber.toNat := by
   have h := G.isLeast_strictVectorColouring
   have heq : G.strictVectorChromaticNumber = Gᶜ.lovaszTheta := h.csInf_eq
-  refine ⟨heq, csInf_le_csInf (bddBelow_isVectorColouring G) ⟨_, h.1⟩
-    fun t ⟨d, u, hu⟩ ↦ ⟨d, u, hu.isVectorColouring⟩, ?_⟩
+  refine ⟨heq, G.vectorChromaticNumber_le_strictVectorChromaticNumber, ?_⟩
   -- The upper half of the sandwich theorem for `Gᶜ`.
   rw [heq]
   exact Gᶜ.lovaszTheta_le_of_colorable_compl
