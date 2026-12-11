@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -34,6 +37,8 @@ monoidal category `Over (Spec R)`, as for the points of group schemes over `Spec
   back functions along it.
 * `AlgebraicGeometry.Scheme.Hom.pointsEquivAlgHom_symm_apply_left`: the point attached to a
   character `φ` is `Spec φ`.
+* `AlgebraicGeometry.Scheme.Hom.finite_points_of_isFinite`: a scheme finite over a field has
+  finitely many rational points.
 -/
 
 public section
@@ -110,5 +115,15 @@ theorem Scheme.Hom.pointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)) [I
   rw [Scheme.Hom.pointsEquivAlgHom, Equiv.symm_trans_apply]
   exact congr($(TauCeti.AlgebraicGeometry.coe_specOverHomEquivAlgHom_symm_apply φ) ≫
     X.isoSpec.inv)
+
+/-- **A finite scheme over a field has finitely many rational points.** Its coordinate ring is a
+finite-dimensional algebra, and the characters of such an algebra are linearly independent. -/
+theorem Scheme.Hom.finite_points_of_isFinite {K : Type u} [Field K] (f : X ⟶ Spec (.of K))
+    [IsFinite f] : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk f) := by
+  have : IsAffine X := isAffine_of_isAffineHom f
+  let := ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom.toAlgebra
+  have hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom := rfl
+  have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop hf
+  exact .of_equiv _ (f.pointsEquivAlgHom hf).symm
 
 end AlgebraicGeometry

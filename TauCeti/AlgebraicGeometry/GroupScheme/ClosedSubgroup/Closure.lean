@@ -241,6 +241,30 @@ theorem exists_comp_ofPointSubgroup_arrow_iff {p : 𝟙_ (Over (Spec (.of K))) �
     rw [Grp.comp_hom_hom] at h
     exact (Category.assoc _ _ _).trans ((congrArg (q ≫ ·) h).trans hq)
 
+/-- The rational points of the closure subgroup that lie over the given subgroup are dense in
+it. -/
+theorem dense_pointValue_ofPointSubgroup :
+    Dense (Over.pointValue '' {q : 𝟙_ (Over (Spec (.of K))) ⟶
+      ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X |
+        q ≫ (ofPointSubgroup H).val.arrow.hom.hom ∈ H}) := by
+  set i := (ofPointSubgroup H).val.arrow.hom.hom
+  have hi : Topology.IsClosedEmbedding i.left := i.left.isClosedEmbedding
+  rw [dense_iff_closure_eq, hi.isEmbedding.closure_eq_preimage_closure_image,
+    Set.eq_univ_iff_forall]
+  intro z
+  -- The image of these points in `G` is the set of points of the subgroup.
+  have himage : i.left '' (Over.pointValue '' {q | q ≫ i ∈ H}) =
+      Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) := by
+    refine Set.Subset.antisymm ?_ ?_
+    · rintro _ ⟨_, ⟨q, hq, rfl⟩, rfl⟩
+      exact ⟨q ≫ i, hq, Over.pointValue_comp q i⟩
+    · rintro _ ⟨h, hh, rfl⟩
+      obtain ⟨q, hq⟩ := (exists_comp_ofPointSubgroup_arrow_iff H).2 (point_mem_closure hh)
+      exact ⟨Over.pointValue q, ⟨q, show q ≫ i ∈ H from hq ▸ hh, rfl⟩,
+        (Over.pointValue_comp q i).symm.trans (congrArg Over.pointValue hq)⟩
+  rw [Set.mem_preimage, himage, ← range_ofPointSubgroup_arrow H]
+  exact ⟨z, rfl⟩
+
 /-- The closure subgroup is the least closed subgroup scheme whose support contains the
 underlying points of the given subgroup. The competing subgroup scheme can have nilpotents. -/
 theorem ofPointSubgroup_le_iff (P : ClosedSubgroupScheme G) :
