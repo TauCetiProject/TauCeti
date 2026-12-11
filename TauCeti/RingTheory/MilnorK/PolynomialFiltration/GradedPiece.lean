@@ -461,8 +461,8 @@ private theorem mk_symbol_mem_range_sumSection (n d : ℕ) {l : List (RatFunc F)
     exact (l.get i).ne_zero (by rw [← hau, h, map_zero])
   -- The class of `a i` is a unit, since `π` has larger degree and so does not divide `a i`.
   have hg (i : Fin l.length) : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (a i)) :=
-    Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr (hi.coprime_iff_not_dvd.mpr fun h ↦
-      absurd (natDegree_le_of_dvd h (ha0 i)) (by have := ha i; omega))
+    Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr
+      (hi.coprime_iff_not_dvd.mpr (not_dvd_of_natDegree_lt (ha0 i) (by have := ha i; omega)))
   let g (i : Fin l.length) : (F[X] ⧸ Ideal.span {π})ˣ := (hg i).unit
   refine ⟨DirectSum.lof ℤ _
     (fun π : {π : F[X] // π.Monic ∧ Irreducible π ∧ π.natDegree = d + 1} ↦

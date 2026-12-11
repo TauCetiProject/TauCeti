@@ -187,7 +187,7 @@ theorem ratFuncPlaceTransfer_degreeOneEquiv (π : {π : F[X] // π.Monic ∧ Irr
       ratFuncPlaceTransfer_degreeMap_algebraMap, h2, hd, ofMul_pow, map_nsmul]
   · -- On a monic irreducible `p` of smaller degree, Weil's formula for `{p, π}` and induction.
     have hndvd : ¬p ∣ π := fun h ↦
-      absurd (natDegree_le_of_dvd (hpi.dvd_symm π.property.2 h) hpi.ne_zero) (by omega)
+      not_dvd_of_natDegree_lt hpi.ne_zero hpd (hpi.dvd_symm π.property.2 h)
     have hv := Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr (hpi.coprime_iff_not_dvd.mpr hndvd)
     -- The norm of `p mod π` is `Res(π, p) = (-1) ^ (d e) Res(p, π)`, so it is `(-1) ^ (e d)` times
     -- the norm of `π mod p`.

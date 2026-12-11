@@ -76,13 +76,14 @@ theorem quotientSpan_units_induction {π : K[X]} (hπ : Irreducible π)
       exact u.isUnit
     have ha' := isUnit_of_mul_isUnit_right hunit
     -- Split `p` as its leading coefficient times the monic irreducible `normalize p`, whose class
-    -- is a unit since `π` has larger degree and so does not divide it.
+    -- is a unit since the class of `p` is.
     have hc0 : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hp0
     have hq : (normalize p).Monic := monic_normalize hp0
     have hqdeg : (normalize p).natDegree = p.natDegree := natDegree_normalize
-    have hqu : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (normalize p)) :=
-      Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr (hπ.coprime_iff_not_dvd.mpr fun h ↦
-        absurd (natDegree_le_of_dvd h hq.ne_zero) (by omega))
+    have hqu : IsUnit (Ideal.Quotient.mk (Ideal.span {π}) (normalize p)) := by
+      have hpu := isUnit_of_mul_isUnit_left hunit
+      rw [← leadingCoeff_mul_normalize p, map_mul] at hpu
+      exact isUnit_of_mul_isUnit_right hpu
     have hu' : u = Units.map (algebraMap K (K[X] ⧸ Ideal.span {π}) : K →* _)
         (Units.mk0 _ hc0) * hqu.unit * ha'.unit := by
       ext
