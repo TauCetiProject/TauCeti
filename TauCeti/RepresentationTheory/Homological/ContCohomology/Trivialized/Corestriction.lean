@@ -69,13 +69,9 @@ private theorem cor_mem {p : (X → M) × (P → M)}
     dsimp only
     rw [cochainsCor1_apply]
     refine Finset.sum_eq_zero fun u _ ↦ ?_
-    have h_fix : g⁻¹ • u = u := by
-      induction u using QuotientGroup.induction_on with
-      | H s =>
-        rw [MulAction.Quotient.smul_mk, QuotientGroup.eq, smul_eq_mul, mul_inv_rev, inv_inv]
-        exact hIP (hI g hg s)
     have h_mem : lWord P t u g ∈ I := by
-      simpa only [lWord_def, h_fix] using hI g hg (t u)
+      rw [lWord_eq_conj_of_forall_conj_mem P t (fun s ↦ hIP (hI g hg s))]
+      exact hI g hg (t u)
     rw [hcI _ h_mem, smul_zero]
   · -- Match the term of the coset `g⁻¹ • v` on the left with the term of `v` on the right.
     simp only [cochainsCor1_apply, Finset.smul_sum, ← Finset.sum_add_distrib]
