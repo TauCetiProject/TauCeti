@@ -17,15 +17,18 @@ level `g` the quotient of the simple-root sum by `g` is integral
 (`TauCeti.inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup`), and so is the
 quotient of the difference of the simple-root sums of two Bessel elements that agree modulo the
 level after conjugation (`TauCeti.inv_mul_sub_besselSimpleRootSum_mem_of_conj_congruent`).
-Together these let the same simple-root sum be read in archimedean and integral coordinates.
+Membership in `besselS` and the simple-root sum are compatible with entrywise ring maps
+(`TauCeti.mem_besselS_of_coe_eq_map`, `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`). Together
+these let the same simple-root sum be compared across a ring map and a level.
 
 ## References
 
-* The dilation and congruence steps are split out of the proof of
-  `New.Filling.prod_wave_eq_star_unipotentChar` in grh-lean
+* The dilation follows `New.Filling.simpleRootSum_adelicToInf` and the conjugated congruence
+  follows `New.Filling.unipotentChar_eq_of_mem_principalLevel` in grh-lean
   (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), in the file
-  `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean`.
+  `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean`. The generalisation from `besselU`
+  to `besselS` and to arbitrary rings is Tau Ceti's.
 * Adapted from [Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784)
   by sqrt-of-2.
 -/
@@ -65,8 +68,8 @@ theorem inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup
   refine sum_mem fun a _ ↦ ?_
   have hne := besselFrame_injective (ϱ := ϱ) (κ := κ) |>.ne (Fin.castSucc_lt_succ (i := a)).ne
   have hentry := (Set.mem_matrix.mp h) (besselFrame a.castSucc) (besselFrame a.succ)
-  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, one_apply_ne hne, sub_zero] at hentry
-  exact hentry
+  simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, one_apply_ne hne, sub_zero,
+    SetLike.mem_coe, Subsemiring.mem_toAddSubmonoid, Subring.mem_toSubsemiring] using hentry
 
 /-- The simple-root sum modulo the level is unchanged if two Bessel elements agree modulo the
 principal congruence subgroup after conjugation by a Bessel element. The conjugating element
@@ -84,5 +87,30 @@ theorem inv_mul_sub_besselSimpleRootSum_mem_of_conj_congruent
       besselSimpleRootSum_inv hh]
     abel
   simpa only [hσ] using inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup hcong
+
+section map
+
+variable {S : Type*} [CommRing S] [StarRing S] {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) S}
+  {f : R →+* S} {γ : unitaryGroupOf (splitGram ϱ T)} {u : unitaryGroupOf (splitGram ϱ T')}
+
+/-- An isometry whose matrix is the entrywise image of a Bessel element under a ring map is a
+Bessel element. -/
+theorem mem_besselS_of_coe_eq_map
+    (hmat : ((u : GL (BesselIndex ϱ κ) S) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S) =
+      ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).map f)
+    (hγ : γ ∈ besselS ϱ T) : u ∈ besselS ϱ T' := by
+  refine mem_partialUnitriangularSubgroup.mpr fun i j hji hj ↦ ?_
+  rw [hmat, Matrix.map_apply, mem_partialUnitriangularSubgroup.mp hγ i j hji hj]
+  simp [Matrix.one_apply]
+
+/-- The simple-root sum of an isometry whose matrix is the entrywise image of that of `γ` under a
+ring map is the image of the simple-root sum of `γ`. -/
+theorem besselSimpleRootSum_eq_of_coe_eq_map
+    (hmat : ((u : GL (BesselIndex ϱ κ) S) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S) =
+      ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).map f) :
+    besselSimpleRootSum u = f (besselSimpleRootSum γ) := by
+  simp only [besselSimpleRootSum_def, map_sum, hmat, Matrix.map_apply]
+
+end map
 
 end TauCeti
