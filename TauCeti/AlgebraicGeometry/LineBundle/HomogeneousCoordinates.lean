@@ -27,10 +27,19 @@ coordinates of a point `x : T ⟶ X` with `T` affine generate the unit ideal of 
 on `T`, and one of them is a unit for a point with values in a local ring. Homogeneous coordinates
 are compatible with composition of points and with lifts of morphisms.
 
+A vector `v` of homogeneous coordinates of `x` for the sections `s` comes with a lift of `x` to
+the structure sheaf that maps `s` to `v`; a choice of one is the *evaluation* of the global
+sections of `M` in the coordinates `v`
+(`AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval`). It is the quotient of a section
+by the sections `s i`, times `v i`.
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates`: `x.IsHomogeneousCoordinates M s v` says
   that `v` is a vector of homogeneous coordinates of the point `x` for the sections `s` of `M`.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval`: for homogeneous coordinates `v`
+  of `x` for the sections `s`, the evaluation `h.eval t` of a global section `t` of `M`, a
+  function on `T`.
 
 ## Main results
 
@@ -55,6 +64,15 @@ are compatible with composition of points and with lifts of morphisms.
   sections without common zero, the coordinates of a point on an affine scheme generate the unit
   ideal, and one of them is a unit when the ring of functions is local, in particular for a point
   with values in a local ring.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.isSectionLift_eval`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_section`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_mul_apply`: the evaluation is a lift
+  of the point to the structure sheaf that maps `s i` to `v i`, and it is the quotient by the
+  sections `s i`, times `v i`, in every lift of the point.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_units_eval_apply_eq_mul`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eval`:
+  the evaluation is compatible with a lift of a morphism up to a unit function, and the preimage
+  of the nonvanishing locus of a section is the locus where its evaluation is invertible.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.of_isSectionLift`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_sections`: compatibility with
@@ -262,6 +280,67 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
   h.exists_isUnit hs
 
 end Invertible
+
+section Eval
+
+/-- **Evaluation of sections in homogeneous coordinates.** For a vector `v` of homogeneous
+coordinates of a point `x : T ⟶ X` for the sections `s`, a lift of `x` to the structure sheaf of
+`T` that maps each `s i` to `v i`, chosen once and for all: it assigns a function on `T` to every
+global section of `M`. When one of the `v i` is a unit, it does not depend on the choice
+(`AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_mul_apply`). -/
+noncomputable def eval (h : x.IsHomogeneousCoordinates M s v) : Γ(M, ⊤) → Γ(T, ⊤) :=
+  (isHomogeneousCoordinates_iff.1 h).choose
+
+/-- The evaluation in homogeneous coordinates is a lift of the point to the structure sheaf. -/
+theorem isSectionLift_eval (h : x.IsHomogeneousCoordinates M s v) :
+    x.IsSectionLift M (𝟙_ T.Modules) h.eval :=
+  (isHomogeneousCoordinates_iff.1 h).choose_spec.1
+
+/-- The evaluation in the homogeneous coordinates `v` maps the section `s i` to `v i`. -/
+@[simp]
+theorem eval_section (h : x.IsHomogeneousCoordinates M s v) (i : ι) : h.eval (s i) = v i :=
+  (isHomogeneousCoordinates_iff.1 h).choose_spec.2 i
+
+/-- The evaluations of any family of sections are homogeneous coordinates of the point for that
+family. -/
+theorem isHomogeneousCoordinates_eval {κ : Type*} (h : x.IsHomogeneousCoordinates M s v)
+    (t : κ → Γ(M, ⊤)) : x.IsHomogeneousCoordinates M t fun j ↦ h.eval (t j) :=
+  h.isSectionLift_eval.isHomogeneousCoordinates t
+
+/-- **The evaluation is the quotient by the coordinates, times `v`.** For every lift `Ψ` of the
+point to the structure sheaf, the evaluation `h.eval t` of a section `t` satisfies
+`h.eval t * Ψ (s i) = v i * Ψ t`: where `Ψ (s i)` is invertible, it is `v i` times the quotient of
+`Ψ t` by `Ψ (s i)`. -/
+theorem eval_mul_apply (h : x.IsHomogeneousCoordinates M s v) {Ψ : Γ(M, ⊤) → Γ(T, ⊤)}
+    (hΨ : x.IsSectionLift M (𝟙_ T.Modules) Ψ) (t : Γ(M, ⊤)) (i : ι) :
+    h.eval t * Ψ (s i) = v i * Ψ t := by
+  obtain ⟨u, hu⟩ := h.isSectionLift_eval.exists_units_eq_smul hΨ
+  have hu' (t : Γ(M, ⊤)) : Ψ t = u * h.eval t :=
+    (hu t).trans (Scheme.Modules.unit_smul_eq_mul _ _ _ _)
+  rw [hu', hu', eval_section]
+  ring
+
+/-- **Evaluation and lifts of morphisms.** Let `Λ` be a lift of a morphism `f : X' ⟶ X` from `M`
+to `M'`, and `x'` a point of `X'` with image `y` in `X`. Then the evaluation of the sections
+`Λ t` in homogeneous coordinates of `x'` is the evaluation of the sections `t` in homogeneous
+coordinates of `y`, up to a unit function that does not depend on `t`. -/
+theorem exists_units_eval_apply_eq_mul {f : X' ⟶ X} {M' : X'.Modules}
+    {Λ : Γ(M, ⊤) → Γ(M', ⊤)} (hΛ : f.IsSectionLift M M' Λ) {x' : T ⟶ X'} {y : T ⟶ X}
+    (hy : x' ≫ f = y) {ι' : Type*} {s' : ι' → Γ(M', ⊤)} {v' : ι' → Γ(T, ⊤)}
+    (h : y.IsHomogeneousCoordinates M s v) (h' : x'.IsHomogeneousCoordinates M' s' v') :
+    ∃ u : Γ(T, ⊤)ˣ, ∀ t, h'.eval (Λ t) = u * h.eval t := by
+  subst hy
+  obtain ⟨u, hu⟩ := h.isSectionLift_eval.exists_units_eq_smul (hΛ.comp h'.isSectionLift_eval)
+  exact ⟨u, fun t ↦ (hu t).trans (Scheme.Modules.unit_smul_eq_mul _ _ _ _)⟩
+
+/-- The preimage under a point `x` of the locus where a section `t` does not vanish is the locus
+where its evaluation in homogeneous coordinates of `x` is invertible. -/
+theorem preimage_nonvanishingLocus_eval [SheafOfModules.isInvertible X M]
+    (h : x.IsHomogeneousCoordinates M s v) (t : Γ(M, ⊤)) :
+    x ⁻¹ᵁ M.nonvanishingLocus t = T.basicOpen (h.eval t) :=
+  (h.isHomogeneousCoordinates_eval fun _ : Unit ↦ t).preimage_nonvanishingLocus ()
+
+end Eval
 
 end IsHomogeneousCoordinates
 
