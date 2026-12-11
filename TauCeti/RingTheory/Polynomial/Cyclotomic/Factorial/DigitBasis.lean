@@ -65,13 +65,16 @@ namespace TauCeti
 
 variable (R : Type*) [CommRing R]
 
+variable {R} in
+/-- A polynomial lies in `R[X]_(n + 1)` exactly when its degree is at most `n`. -/
+private theorem mem_degreeLT_succ_iff {n : ℕ} {p : R[X]} : p ∈ R[X]_(n + 1) ↔ p.degree ≤ n := by
+  rw [degreeLT_succ_eq_degreeLE, mem_degreeLE]
+
 /-- The factorial digit vector at precision `N`: the first `N` factorial digits `a_n` of a
 polynomial, each in the space `R[X]_(n + 1)` of polynomials of degree at most `n`. -/
 noncomputable def factorialDigitVector (N : ℕ) : R[X] →ₗ[R] ∀ n : Fin N, R[X]_(n + 1) :=
   LinearMap.pi fun n ↦
-    { toFun g := ⟨g.factorialDigit n, by
-        rw [degreeLT_succ_eq_degreeLE, mem_degreeLE]
-        exact degree_factorialDigit_le g n⟩
+    { toFun g := ⟨g.factorialDigit n, mem_degreeLT_succ_iff.2 (degree_factorialDigit_le g n)⟩
       map_add' g h := Subtype.ext (factorialDigit_add g h n)
       map_smul' r g := Subtype.ext (factorialDigit_smul r g n) }
 
@@ -112,8 +115,7 @@ theorem factorialDigitVector_sum_mul_factorialPoly (N : ℕ) (a : ∀ n : Fin N,
   -- The digits as a family indexed by `ℕ`, zero from `N` on.
   let a' (i : ℕ) : R[X] := if h : i < N then a ⟨i, h⟩ else 0
   have ha' (i : ℕ) (hi : i < N) : (a' i).degree ≤ i := by
-    simpa [a', hi] using
-      mem_degreeLE.1 ((Submodule.ext_iff.1 degreeLT_succ_eq_degreeLE _).1 (a ⟨i, hi⟩).property)
+    simpa [a', hi] using mem_degreeLT_succ_iff.1 (a ⟨i, hi⟩).property
   have hsum : ∑ n : Fin N, (a n : R[X]) * factorialPoly R n =
       ∑ i ∈ range N, a' i * factorialPoly R i := by
     rw [← Fin.sum_univ_eq_sum_range (fun i ↦ a' i * factorialPoly R i)]
@@ -142,11 +144,20 @@ noncomputable def factorialDigitEquiv (N : ℕ) :
 /-- The digit equivalence sends the class of `g` to the first `N` factorial digits of `g`. -/
 @[simp]
 theorem factorialDigitEquiv_mk (N : ℕ) (g : R[X]) :
-    factorialDigitEquiv R N (AdjoinRoot.mk _ g) = factorialDigitVector R N g :=
-  (rfl)
+    factorialDigitEquiv R N (AdjoinRoot.mk _ g) = factorialDigitVector R N g := by
+  -- Unfold `factorialDigitEquiv`. `AdjoinRoot.mk` is by definition the quotient map
+  -- `Submodule.Quotient.mk` of `(P_N)`, which each of the three equivalences carries along.
+  change ((Submodule.Quotient.restrictScalarsEquiv R (Ideal.span {factorialPoly R N})).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (ker_factorialDigitVector (R := R) N).symm ≪≫ₗ
+    (factorialDigitVector R N).quotKerEquivOfSurjective (factorialDigitVector_surjective N))
+      (Submodule.Quotient.mk g) = _
+  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The inverse of the digit equivalence sends `(a_n)_{n < N}` to the class of
 `∑_{n < N} a_n P_n`. -/
+@[simp]
 theorem factorialDigitEquiv_symm_apply (N : ℕ) (a : ∀ n : Fin N, R[X]_(n + 1)) :
     (factorialDigitEquiv R N).symm a =
       AdjoinRoot.mk _ (∑ n : Fin N, (a n : R[X]) * factorialPoly R n) := by
@@ -161,6 +172,7 @@ noncomputable def factorialDigitBasis (N : ℕ) :
   (Pi.basis fun n : Fin N ↦ degreeLT.basis R (n + 1)).map (factorialDigitEquiv R N).symm
 
 /-- The digit basis vector of index `(n, k)` is the class of `q ^ k P_n`. -/
+@[simp]
 theorem factorialDigitBasis_apply (N : ℕ) (n : Fin N) (k : Fin (n + 1)) :
     factorialDigitBasis R N ⟨n, k⟩ = AdjoinRoot.mk _ (X ^ (k : ℕ) * factorialPoly R n) := by
   rw [factorialDigitBasis, Module.Basis.map_apply, LinearEquiv.symm_apply_eq,
@@ -193,11 +205,15 @@ instance instFiniteAdjoinRootFactorialPoly (N : ℕ) :
 /-- Over a nontrivial ring `R[q]/(P_N)` has rank `1 + 2 + ⋯ + N = N (N + 1) / 2`. -/
 theorem finrank_adjoinRoot_factorialPoly [Nontrivial R] (N : ℕ) :
     Module.finrank R (AdjoinRoot (factorialPoly R N)) = N * (N + 1) / 2 := by
-  rw [Module.finrank_eq_card_basis (factorialDigitBasis R N), Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  rw [Fin.sum_univ_eq_sum_range (fun n ↦ n + 1) N]
-  have h := Finset.sum_range_succ' (fun i ↦ i) N
-  rw [add_zero] at h
-  rw [← h, Finset.sum_range_id, Nat.add_sub_cancel, Nat.mul_comm]
+  -- Twice `1 + 2 + ⋯ + N` is `N (N + 1)`.
+  have h : N * (N + 1) = (∑ n ∈ range N, (n + 1)) * 2 := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [sum_range_succ, add_mul (∑ n ∈ range N, (n + 1)), ← ih]
+      ring
+  rw [Module.finrank_eq_card_basis (factorialDigitBasis R N), Fintype.card_sigma,
+    Nat.div_eq_of_eq_mul_left two_pos h]
+  simp [Fin.sum_univ_eq_sum_range (fun n ↦ n + 1) N]
 
 end TauCeti

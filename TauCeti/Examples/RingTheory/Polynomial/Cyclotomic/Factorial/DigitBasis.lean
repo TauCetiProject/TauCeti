@@ -25,7 +25,7 @@ namespace TauCeti.Examples
 example : factorialDigitBasis ℤ 2 ⟨0, 0⟩ = AdjoinRoot.mk _ 1 ∧
     factorialDigitBasis ℤ 2 ⟨1, 0⟩ = AdjoinRoot.mk _ (1 - X) ∧
     factorialDigitBasis ℤ 2 ⟨1, 1⟩ = AdjoinRoot.mk _ (X * (1 - X)) := by
-  simp [factorialDigitBasis_apply, factorialPoly_zero, factorialPoly_one]
+  simp [factorialPoly_zero, factorialPoly_one]
 
 /-- Modulo `P_2`, `q = 1 - (1 - q)` has digit coordinates `[1, -1, 0]`. -/
 example : (factorialDigitBasis ℤ 2).repr (AdjoinRoot.mk _ X) ⟨0, 0⟩ = 1 ∧
