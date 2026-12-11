@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.PruferDomain.Basic
-import Mathlib.RingTheory.Bezout
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.Algebra
