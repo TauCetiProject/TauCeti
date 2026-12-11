@@ -67,11 +67,10 @@ theorem posDef_bdf2G : bdf2G.PosDef := by
   · have hx' : x 0 ≠ 0 ∨ x 1 ≠ 0 := by
       by_contra! h
       exact hx (funext fun i ↦ by fin_cases i <;> simp [h.1, h.2])
-    simp only [bdf2G, star_trivial, dotProduct, mulVec, Fin.sum_univ_two, of_apply, cons_val',
-      cons_val_zero, cons_val_one, empty_val', cons_val_fin_one, Pi.star_apply]
-    rcases hx' with h | h
-    · nlinarith [sq_nonneg (5 * x 1 - 2 * x 0), sq_pos_of_ne_zero h]
-    · nlinarith [sq_nonneg (x 0 - 2 * x 1), sq_pos_of_ne_zero h]
+    have hpos : 0 < x 0 ^ 2 + x 1 ^ 2 := by
+      rcases hx' with h | h <;> positivity
+    simp [bdf2G, dotProduct, mulVec, Fin.sum_univ_two]
+    nlinarith [sq_nonneg (9 * x 0 - 20 * x 1)]
 
 /-- The two-step backward differentiation formula is G-stable with `G = (1/2, -1; -1, 5/2)`. -/
 theorem bdf2_isGStableWith : bdf2.IsGStableWith bdf2G := by

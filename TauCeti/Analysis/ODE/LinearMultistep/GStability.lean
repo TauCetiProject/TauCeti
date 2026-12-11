@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.QuadraticBounds
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 
 /-!
 # G-stability of one-leg methods
@@ -115,9 +116,7 @@ theorem IsGStableWith.sum_mul_inner_sub_le {F : Type*} [SeminormedAddCommGroup F
     linarith [hG.sum_mul_sub_le y]
   have hinner : ∑ a, ∑ b, m.β a * m.α b * ⟪e a, e b⟫_ℝ =
       ⟪∑ j, m.β j • e j, ∑ j, m.α j • e j⟫_ℝ := by
-    rw [sum_inner]
-    simp only [inner_sum, real_inner_smul_left, real_inner_smul_right]
-    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
+    simp only [inner_sum_smul_sum_smul, star_trivial]
   have h := S.sum_mul_inner_nonneg_of_quadratic_nonneg hquad e
   rw [hS fun a b ↦ ⟪e a, e b⟫_ℝ, hinner] at h
   linarith
