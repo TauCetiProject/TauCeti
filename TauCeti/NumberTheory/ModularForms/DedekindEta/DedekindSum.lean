@@ -203,14 +203,16 @@ example (n : ℕ) (γ : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !
     ring
   refine ⟨hval, fun h3 ↦ ?_⟩
   subst h3
-  rw [hval, dedekindSum_one_left (by norm_num)]
-  norm_num
+  have h0 : ((1 + 1) / (12 * 3) - dedekindSum 1 3 : ℂ) = 0 := by
+    rw [dedekindSum_one_left (by norm_num)]
+    norm_num
+  rw [hval, h0, mul_zero, Complex.exp_zero]
   intro h
   obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp h
   have : ((-(1 / 4) : ℝ) : ℂ) = ((2 * m : ℝ) : ℂ) := by
     have hpi : (π : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast Real.pi_ne_zero) I_ne_zero
     apply mul_right_cancel₀ hpi
-    push_cast
+    push_cast at hm ⊢
     linear_combination hm
   have h' : (-(1 / 4) : ℝ) = 2 * m := by exact_mod_cast this
   have : (-1 : ℝ) = 8 * m := by linarith
@@ -257,6 +259,11 @@ example (n : ℕ) (γ : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !
   push_cast
   ring
 
+/-- `s(2, 3) = 1/18 - 1/9 = -1/18`, from the two terms of the defining sum. -/
+private lemma dedekindSum_two_three : dedekindSum 2 3 = -1 / 18 := by
+  rw [dedekindSum_def, show Finset.Ioo (0 : ℤ) 3 = {1, 2} by decide, Finset.sum_pair (by decide)]
+  norm_num
+
 /-- Reciprocity at `(h, c) = (2, 3)`: `s(2, 3) = 1/18 - 1/9 = -1/18` and `s(3, 2) = s(1, 2) = 0`,
 while `(4 + 9 + 1) / 72 - 1/4 = -1/18`; without the `-1/4` the right side would be `7/36`. At
 `h = 1` reciprocity gives `s(1, c) = (c² + 2) / (12 c) - 1/4`, which is `(c - 1)(c - 2) / (12 c)`,
@@ -266,11 +273,9 @@ example : dedekindSum 2 3 = -1 / 18 ∧ dedekindSum 3 2 = 0 ∧
     ((2 : ℚ) ^ 2 + 3 ^ 2 + 1) / (12 * 2 * 3) = 7 / 36 ∧
     ∀ c : ℤ, 0 < c → dedekindSum 1 c = ((c : ℚ) ^ 2 + 2) / (12 * c) - 1 / 4 ∧
       ((c : ℚ) ^ 2 + 2) / (12 * c) - 1 / 4 = (c - 1) * (c - 2) / (12 * c) := by
-  have h23 : dedekindSum 2 3 = -1 / 18 := by
-    rw [dedekindSum_def, show Finset.Ioo (0 : ℤ) 3 = {1, 2} by decide, Finset.sum_pair (by decide)]
-    norm_num
   have h32 : dedekindSum 3 2 = 0 := dedekindSum_two_right 3
-  refine ⟨h23, h32, by rw [h23, h32]; norm_num, by norm_num, fun c hc ↦ ⟨?_, ?_⟩⟩
+  refine ⟨dedekindSum_two_three, h32, by rw [dedekindSum_two_three, h32]; norm_num, by norm_num,
+    fun c hc ↦ ⟨?_, ?_⟩⟩
   · have h := dedekindSum_add_dedekindSum one_pos hc isCoprime_one_left
     rw [dedekindSum_one_right] at h
     push_cast at h
@@ -289,37 +294,40 @@ example (γ γ' : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0
       etaMultiplier (γ * S) = cexp (-(π * I / 4)) * etaMultiplier γ ∧
       etaMultiplier γ' = cexp (-(π * I / 3)) ∧ etaMultiplier (γ' * S) = cexp (5 * π * I / 12) ∧
       etaMultiplier (γ' * S) = -cexp (-(π * I / 4)) * etaMultiplier γ' := by
+  have h00 : γ 0 0 = 1 := by simp [hγ]
+  have h01 : γ 0 1 = 0 := by simp [hγ]
+  have h10 : γ 1 0 = 2 := by simp [hγ]
+  have h11 : γ 1 1 = 1 := by simp [hγ]
+  have h00' : γ' 0 0 = 1 := by simp [hγ']
+  have h01' : γ' 0 1 = -1 := by simp [hγ']
+  have h10' : γ' 1 0 = 3 := by simp [hγ']
+  have h11' : γ' 1 1 = -2 := by simp [hγ']
   have hγS : etaMultiplier (γ * S) = cexp (-(5 * π * I / 12)) := by
-    rw [etaMultiplier_of_c_eq_one _ (by simp [TauCeti.ModularGroup.mul_S_apply_apply_zero, hγ]),
-      TauCeti.ModularGroup.mul_S_apply_apply_zero, TauCeti.ModularGroup.mul_S_apply_apply_one]
-    simp only [hγ]
+    rw [etaMultiplier_of_c_eq_one _ (by rw [TauCeti.ModularGroup.mul_S_apply_apply_zero, h11]),
+      TauCeti.ModularGroup.mul_S_apply_apply_zero, TauCeti.ModularGroup.mul_S_apply_apply_one,
+      h01, h10]
     congr 1
-    simp
+    push_cast
     ring
   have hγ₁ : etaMultiplier γ = cexp (-(π * I / 6)) := by
-    rw [etaMultiplier_of_c_pos γ (by simp [hγ])]
-    simp only [hγ]
-    simp
+    rw [etaMultiplier_of_c_pos γ (by rw [h10]; norm_num), h00, h10, h11, dedekindSum_two_right]
     congr 1
+    push_cast
     ring
-  have h23 : dedekindSum (-2) 3 = 1 / 18 := by
-    rw [dedekindSum_neg, dedekindSum_def, show Finset.Ioo (0 : ℤ) 3 = {1, 2} by decide,
-      Finset.sum_pair (by decide)]
-    norm_num
   have hγ'S : etaMultiplier (γ' * S) = cexp (5 * π * I / 12) := by
-    rw [etaMultiplier_of_c_neg _ (by simp [TauCeti.ModularGroup.mul_S_apply_apply_zero, hγ']),
+    rw [etaMultiplier_of_c_neg _
+        (by rw [TauCeti.ModularGroup.mul_S_apply_apply_zero, h11']; norm_num),
       TauCeti.ModularGroup.mul_S_apply_apply_zero, TauCeti.ModularGroup.mul_S_apply_apply_zero,
-      TauCeti.ModularGroup.mul_S_apply_apply_one]
-    simp only [hγ']
-    simp
+      TauCeti.ModularGroup.mul_S_apply_apply_one, h01', h11', h10', neg_neg, dedekindSum_two_right]
     congr 1
+    push_cast
     ring
   refine ⟨hγS, hγ₁, by rw [hγS, hγ₁, ← Complex.exp_add]; congr 1; ring, ?_, hγ'S,
-    etaMultiplier_mul_S_of_c_pos_of_d_neg γ' (by simp [hγ']) (by simp [hγ'])⟩
-  rw [etaMultiplier_of_c_pos γ' (by simp [hγ'])]
-  simp only [hγ']
-  simp [h23]
+    etaMultiplier_mul_S_of_c_pos_of_d_neg γ' (by rw [h10']; norm_num) (by rw [h11']; norm_num)⟩
+  rw [etaMultiplier_of_c_pos γ' (by rw [h10']; norm_num), h00', h10', h11', dedekindSum_neg,
+    dedekindSum_two_three]
   congr 1
+  push_cast
   ring
 
 end TauCeti.ModularForm

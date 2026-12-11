@@ -519,6 +519,46 @@ theorem etaQuotientCuspForm_mem_cuspFormCharSpace (N : ℕ) [NeZero N] (r : ℕ 
 
 /-! ### Checks -/
 
+/-- The divisors of `23` are `1` and `23`. -/
+private lemma divisors_twentythree : (23 : ℕ).divisors = {1, 23} := by decide
+
+/-- For `η(z) η(23 z)` the exponents sum to `2 k` with `k = 1`. -/
+private lemma sum_divisors_twentythree_one : ∑ _ ∈ (23 : ℕ).divisors, (1 : ℤ) = 2 * 1 := by
+  rw [divisors_twentythree, Finset.sum_pair (by norm_num)]
+  norm_num
+
+/-- For `η(z) η(23 z)` the first congruence sum `∑ δ r_δ` is `24`. -/
+private lemma sum_divisors_twentythree_mul_one :
+    ∑ δ ∈ (23 : ℕ).divisors, (δ : ℤ) * 1 = 24 := by
+  rw [divisors_twentythree, Finset.sum_pair (by norm_num)]
+  norm_num
+
+/-- For `η(z) η(23 z)` the second congruence sum `∑ (23 / δ) r_δ` is `24`. -/
+private lemma sum_divisors_twentythree_div_mul_one :
+    ∑ δ ∈ (23 : ℕ).divisors, ((23 / δ : ℕ) : ℤ) * 1 = 24 := by
+  rw [divisors_twentythree, Finset.sum_pair (by norm_num)]
+  norm_num
+
+/-- The Jacobi symbol `(5 / 23)` is `-1`. -/
+private lemma kroneckerSym_five_twentythree : kroneckerSym 5 23 = -1 := by
+  rw [kroneckerSym_of_odd 5 (by decide)]
+  norm_num
+
+/-- At `γ = (14 3; 23 5)` the Kronecker form gives `ε(γ) = (5 / 23) e(1/3)`. -/
+private lemma etaMultiplier_eq_kroneckerSym_five_twentythree_mul {γ : SL(2, ℤ)}
+    (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![14, 3; 23, 5]) :
+    etaMultiplier γ = kroneckerSym 5 23 * cexp (2 * π * I * (1 / 3)) := by
+  have h00 : γ 0 0 = 14 := by simp [hγ]
+  have h01 : γ 0 1 = 3 := by simp [hγ]
+  have h10 : γ 1 0 = 23 := by simp [hγ]
+  have h11 : γ 1 1 = 5 := by simp [hγ]
+  have h8 : ((14 + 5) * 23 - 3 * 5 * (23 ^ 2 - 1) - 3 * 23 : ℤ) ≡ 8 [ZMOD 24] := by decide
+  rw [etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c γ (by rw [h10]; norm_num)
+    (by rw [h10]; decide), h00, h01, h10, h11, ← e24_def, e24_congr h8, e24_def]
+  congr 2
+  push_cast
+  ring
+
 /-- `η(z)² η(11 z)²`, with `r_δ = 2` at both divisors of `11`: both congruence sums are `24`,
 `k = 2`, `m = 1² · 11² = 11²` and the character is trivial. The orders at the cusps `0` (`d = 1`,
 of width `11`) and `∞` (`d = 11`, of width `1`) are both `1`, so this is a cusp form of weight two
@@ -581,15 +621,12 @@ example : ∃ (hk : ∑ _ ∈ (23 : ℕ).divisors, (1 : ℤ) = 2 * 1)
       etaQuotientCuspForm 23 (fun _ ↦ 1) 1 hk h24 h24' hord ∈
         cuspFormCharSpace 1 (etaQuotientChar 23 (fun _ ↦ 1) 1 hk h24 h24') ∧
       23 * etaQuotientOrder 23 (fun _ ↦ 1) 1 = 1 ∧ etaQuotientOrder 23 (fun _ ↦ 1) 23 = 1 := by
-  have hdiv : (23 : ℕ).divisors = {1, 23} := by decide
-  have hk : ∑ _ ∈ (23 : ℕ).divisors, (1 : ℤ) = 2 * 1 := by
-    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
-  have hs : ∑ δ ∈ (23 : ℕ).divisors, (δ : ℤ) * 1 = 24 := by
-    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
-  have hs' : ∑ δ ∈ (23 : ℕ).divisors, ((23 / δ : ℕ) : ℤ) * 1 = 24 := by
-    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
-  have h24 : (24 : ℤ) ∣ ∑ δ ∈ (23 : ℕ).divisors, (δ : ℤ) * 1 := by rw [hs]
-  have h24' : (24 : ℤ) ∣ ∑ δ ∈ (23 : ℕ).divisors, ((23 / δ : ℕ) : ℤ) * 1 := by rw [hs']
+  have hdiv := divisors_twentythree
+  have hk := sum_divisors_twentythree_one
+  have h24 : (24 : ℤ) ∣ ∑ δ ∈ (23 : ℕ).divisors, (δ : ℤ) * 1 := by
+    rw [sum_divisors_twentythree_mul_one]
+  have h24' : (24 : ℤ) ∣ ∑ δ ∈ (23 : ℕ).divisors, ((23 / δ : ℕ) : ℤ) * 1 := by
+    rw [sum_divisors_twentythree_div_mul_one]
   have ho1 : etaQuotientOrder 23 (fun _ ↦ 1) 1 = 1 / 23 := by
     rw [etaQuotientOrder_def, hdiv, Finset.sum_pair (by norm_num)]; norm_num
   have ho23 : etaQuotientOrder 23 (fun _ ↦ 1) 23 = 1 := by
@@ -604,7 +641,8 @@ example : ∃ (hk : ∑ _ ∈ (23 : ℕ).divisors, (1 : ℤ) = 2 * 1)
       show (-23 : ℤ) = -1 * 23 by norm_num,
       kroneckerSym_mul_left (a := -1) (a' := 23) (by norm_num) (by norm_num)]
     simp [kroneckerSym_one_left]
-  refine ⟨hk, h24, h24', hord, hs, hs', by rw [hdiv]; norm_num, hχ, ?_,
+  refine ⟨hk, h24, h24', hord, sum_divisors_twentythree_mul_one,
+    sum_divisors_twentythree_div_mul_one, by rw [hdiv]; norm_num, hχ, ?_,
     etaQuotientCuspForm_mem_cuspFormCharSpace 23 _ 1 hk h24 h24' hord, by rw [ho1]; norm_num,
     ho23⟩
   rw [hχ (-1) (-1) (by simp), kroneckerSym_neg_one_right]
@@ -635,13 +673,12 @@ example (γ : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![14, 3; 2
       dedekindSum 5 23 = 7 / 46 ∧ etaMultiplier γ = cexp (2 * π * I * (-1 / 6)) ∧
       etaMultiplier γ ≠ cexp (2 * π * I * (1 / 3)) := by
   have h00 : γ 0 0 = 14 := by simp [hγ]
-  have h01 : γ 0 1 = 3 := by simp [hγ]
   have h10 : γ 1 0 = 23 := by simp [hγ]
   have h11 : γ 1 1 = 5 := by simp [hγ]
-  have hks : kroneckerSym 5 23 = -1 := by rw [kroneckerSym_of_odd 5 (by decide)]; norm_num
+  -- `s(5, 3) = s(-1, 3) = -s(1, 3)`, then reciprocity gives `s(3, 5)` and `s(5, 23)`
   have h53 : dedekindSum 5 3 = -1 / 18 := by
-    rw [show (5 : ℤ) = 2 + 3 by norm_num, dedekindSum_add_self, dedekindSum_def,
-      show Finset.Ioo (0 : ℤ) 3 = {1, 2} by decide, Finset.sum_pair (by decide)]
+    rw [show (5 : ℤ) = -1 + 2 * 3 by norm_num, dedekindSum_add_mul_self, dedekindSum_neg,
+      dedekindSum_one_left (by norm_num)]
     norm_num
   have h35 : dedekindSum 3 5 = 0 := by
     have := dedekindSum_add_dedekindSum (h := 3) (c := 5) (by norm_num) (by norm_num)
@@ -655,25 +692,17 @@ example (γ : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![14, 3; 2
     rw [show (23 : ℤ) = 3 + 4 * 5 by norm_num, dedekindSum_add_mul_self, h35] at this
     norm_num at this ⊢
     linarith
-  have hK : etaMultiplier γ = kroneckerSym 5 23 * cexp (2 * π * I * (1 / 3)) := by
-    rw [etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c γ (by rw [h10]; norm_num)
-      (by rw [h10]; decide), h00, h01, h10, h11, ← e24_def,
-      e24_congr (show ((14 + 5) * 23 - 3 * 5 * (23 ^ 2 - 1) - 3 * 23 : ℤ) ≡ 8 [ZMOD 24] by
-        decide), e24_def]
-    congr 2
-    push_cast
-    ring
+  have hK := etaMultiplier_eq_kroneckerSym_five_twentythree_mul hγ
   have hD : etaMultiplier γ =
       cexp (π * I * ((14 + 5) / (12 * 23) - dedekindSum 5 23 - 1 / 4)) := by
     rw [etaMultiplier_of_c_pos γ (by rw [h10]; norm_num), h00, h10, h11]
-    push_cast
-    rfl
-  refine ⟨hK, hks, hD, hs, ?_, ?_⟩
+    norm_num
+  refine ⟨hK, kroneckerSym_five_twentythree, hD, hs, ?_, ?_⟩
   · rw [hD, hs]
     congr 1
     push_cast
     ring
-  · rw [hK, hks, Int.cast_neg, Int.cast_one, neg_one_mul]
+  · rw [hK, kroneckerSym_five_twentythree, Int.cast_neg, Int.cast_one, neg_one_mul]
     exact fun h ↦ Complex.exp_ne_zero _ (CharZero.neg_eq_self_iff.mp h)
 
 /-- At the even-`c` matrices `(1 0; 2 1)` and `(-1 0; 2 -1)` the Kronecker form gives `e(-1/12)`
@@ -732,33 +761,25 @@ example (γ γ₂₃ : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !!
       ∀ γ' ∈ Gamma0 23, γ' 1 1 = 1 ∨ γ' 1 1 = 2 →
         (fun τ : ℍ ↦ etaQuotient 23 (fun _ ↦ 1) τ) ∣[(1 : ℤ)] γ' =
           fun τ : ℍ ↦ etaQuotient 23 (fun _ ↦ 1) τ := by
-  have h00 : γ 0 0 = 14 := by simp [hγ]
-  have h01 : γ 0 1 = 3 := by simp [hγ]
   have h10 : γ 1 0 = 23 := by simp [hγ]
   have h11 : γ 1 1 = 5 := by simp [hγ]
-  have hks : kroneckerSym 5 23 = -1 := by rw [kroneckerSym_of_odd 5 (by decide)]; norm_num
   have hks' : kroneckerSym (-23) 5 = -1 := by rw [kroneckerSym_of_odd _ (by decide)]; norm_num
   have hε : etaMultiplier γ = -cexp (2 * π * I * (1 / 3)) := by
-    rw [etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c γ (by rw [h10]; norm_num)
-      (by rw [h10]; decide), h00, h01, h10, h11, hks, ← e24_def,
-      e24_congr (show ((14 + 5) * 23 - 3 * 5 * (23 ^ 2 - 1) - 3 * 23 : ℤ) ≡ 8 [ZMOD 24] by
-        decide), e24_def, Int.cast_neg, Int.cast_one, neg_one_mul, neg_inj]
+    rw [etaMultiplier_eq_kroneckerSym_five_twentythree_mul hγ, kroneckerSym_five_twentythree,
+      Int.cast_neg, Int.cast_one, neg_one_mul]
+  have hε₂₃ : etaMultiplier γ₂₃ = cexp (2 * π * I * (2 / 3)) := by
+    have h00₂₃ : γ₂₃ 0 0 = 14 := by simp [hγ₂₃]
+    have h11₂₃ : γ₂₃ 1 1 = 5 := by simp [hγ₂₃]
+    rw [etaMultiplier_of_c_eq_one γ₂₃ (by simp [hγ₂₃]), h00₂₃, h11₂₃]
     congr 1
     push_cast
     ring
-  have hε₂₃ : etaMultiplier γ₂₃ = cexp (2 * π * I * (2 / 3)) := by
-    rw [etaMultiplier_of_c_eq_one γ₂₃ (by simp [hγ₂₃])]
-    simp only [hγ₂₃]
-    congr 1
-    simp
-    ring
-  have hdiv : (23 : ℕ).divisors = {1, 23} := by decide
-  have hk : ∑ _ ∈ (23 : ℕ).divisors, (1 : ℤ) = 2 * 1 := by
-    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
+  have hdiv := divisors_twentythree
+  have hk := sum_divisors_twentythree_one
   have h24 : (24 : ℤ) ∣ ∑ δ ∈ (23 : ℕ).divisors, (δ : ℤ) * 1 := by
-    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
+    rw [sum_divisors_twentythree_mul_one]
   have h24' : (24 : ℤ) ∣ ∑ δ ∈ (23 : ℕ).divisors, ((23 / δ : ℕ) : ℤ) * 1 := by
-    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
+    rw [sum_divisors_twentythree_div_mul_one]
   refine ⟨hε, hε₂₃, ?_, hks', ?_, fun γ' hγ' hd ↦ ?_⟩
   · rw [hε, hε₂₃, hks', neg_mul, ← Complex.exp_add,
       show (2 * π * I * (1 / 3) + 2 * π * I * (2 / 3) : ℂ) = 2 * π * I by ring,
