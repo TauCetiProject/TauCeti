@@ -37,10 +37,22 @@ and `Complex.hasSum_regularizedHGFunCoeff_shift_top`, live in
 relations in `TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Gauss.lean` are derived
 from them. This file states them for `regularizedHGFun` on the unit disk.
 
+For the upper parameter `1` and at most as many upper as lower parameters, raising every lower
+parameter by one is a shift of the series itself, valid on the whole plane:
+
+```text
+𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)
+```
+
+which is the second relation at `a₀ = 0` with no further upper parameters, since
+`𝐅(0; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹` (`Complex.regularizedHGFun_of_zero_mem`).
+
 ## Main results
 
 * `Complex.regularizedHGFun_shift_bottom`, `Complex.regularizedHGFun_shift_top`: the shift
   relations of `regularizedHGFun` on the unit disk, when `a.card ≤ b.card + 1`.
+* `Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`: the shift of all lower parameters of
+  `𝐅(1; 𝐛; ·)` on the whole plane.
 
 ## References
 
@@ -88,5 +100,22 @@ theorem regularizedHGFun_shift_top {a₀ b₀ : ℂ} {a b : Multiset ℂ} (h : a
     hasSum_regularizedHGFunCoeff_shift_top
       (hasSum_regularizedHGFun_of_card_le_add_one (hc _ _) hz)
       (hasSum_regularizedHGFun_of_card_le_add_one hc' hz)
+
+/-- The shift of the lower parameters of the entire series with upper parameter `1`:
+`𝐅(1; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹ + z 𝐅(1; 𝐛 + 1; z)`, for all lower parameters (at least one) and every
+`z`. -/
+theorem regularizedHGFun_one_left_eq_inv_prod_add_mul {b : Multiset ℂ} (hb : 1 ≤ b.card) (z : ℂ) :
+    regularizedHGFun {1} b z =
+      ((b.map Gamma).prod)⁻¹ + z * regularizedHGFun {1} (b.map (· + 1)) z := by
+  obtain ⟨b₀, hb₀⟩ := Multiset.card_pos_iff_exists_mem.1 hb
+  obtain ⟨b, rfl⟩ := Multiset.exists_cons_of_mem hb₀
+  -- the shift raising the upper parameter `0` to `1`, where `𝐅(0; 𝐛; z) = (∏ⱼ Γ(bⱼ))⁻¹`
+  have h := (hasSum_regularizedHGFun (by simp) z).unique <|
+    hasSum_regularizedHGFunCoeff_shift_top (a₀ := 0) (b₀ := b₀) (a := 0) (b := b)
+      (hasSum_regularizedHGFun (by simp) z) (hasSum_regularizedHGFun (by simp) z)
+  rw [regularizedHGFun_of_zero_mem (Multiset.mem_cons_self 0 0)] at h
+  simp only [zero_add, Multiset.cons_zero, Multiset.map_zero, Multiset.prod_zero, mul_one] at h
+  rw [h, Multiset.map_cons]
+  ring
 
 end Complex

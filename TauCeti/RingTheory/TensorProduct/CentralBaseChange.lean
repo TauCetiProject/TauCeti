@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.TensorProduct.BaseChange
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.IsBaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -47,6 +49,11 @@ multiplication of `S ⊗[A] Λ` on itself is still found first. Mathlib's
 together here as an `S`-algebra map `TauCeti.CentralBaseChange.lsmul` into
 `Module.End S (S ⊗[A] M)`. The action and `TauCeti.CentralBaseChange.includeRight` need only
 commutative semirings `A` and `S`, a semiring `Λ`, and an additive monoid `M`.
+
+For a right `Λ`-module, `TauCeti.CentralBaseChange.rightModule` extends the action to
+`(S ⊗[A] Λ)ᵐᵒᵖ` using the compatibility of scalar extension with opposite algebras.
+Open `scoped TauCeti.CentralBaseChange` for this right action, its `S`-scalar tower, and
+commutation with the extended left action when `M` is a bimodule.
 
 ## Main definitions
 
@@ -170,6 +177,54 @@ noncomputable def includeRight :
 theorem includeRight_apply (m : M) : includeRight A S Λ M m = (1 : S) ⊗ₜ[A] m := (rfl)
 
 end Semiring
+
+section RightAction
+
+open MulOpposite
+
+variable (A : Type*) [CommSemiring A] (S : Type*) [CommSemiring S] [Algebra A S]
+  (Λ : Type*) [Semiring Λ] [Algebra A Λ]
+  (M : Type*) [AddCommMonoid M] [Module A M] [Module Λᵐᵒᵖ M] [IsScalarTower A Λᵐᵒᵖ M]
+
+attribute [local instance low] module
+
+/-- The right action on `S ⊗[A] M` obtained by extending the `Λᵐᵒᵖ`-action on `M`. -/
+noncomputable scoped instance rightModule : Module (S ⊗[A] Λ)ᵐᵒᵖ (S ⊗[A] M) :=
+  Module.compHom _ (Algebra.TensorProduct.baseChangeOpAlgEquiv A S Λ).symm.toRingHom
+
+variable {A S Λ M} in
+/-- The extended right action on pure tensors multiplies the `S` coefficients and acts on `M`. -/
+@[simp]
+theorem op_tmul_smul_tmul (a b : S) (l : Λ) (m : M) :
+    op (a ⊗ₜ[A] l) • (b ⊗ₜ[A] m) = (a * b) ⊗ₜ[A] (op l • m) := by
+  let e := (Algebra.TensorProduct.baseChangeOpAlgEquiv A S Λ).symm
+  calc
+    _ = e (op (a ⊗ₜ[A] l)) • (b ⊗ₜ[A] m) :=
+      MulAction.compHom_smul_def e.toRingHom.toMonoidHom _ _
+    _ = _ := by simp only [e, Algebra.TensorProduct.baseChangeOpAlgEquiv_symm_tmul, tmul_smul_tmul]
+
+/-- The extended right action restricts to the scalar action of `S`. -/
+scoped instance rightTower : IsScalarTower S (S ⊗[A] Λ)ᵐᵒᵖ (S ⊗[A] M) :=
+  (Algebra.TensorProduct.baseChangeOpAlgEquiv A S Λ).symm.toAlgHom.isScalarTower_compHom
+    (M := S ⊗[A] M)
+
+variable [Module Λ M] [IsScalarTower A Λ M] [SMulCommClass Λ Λᵐᵒᵖ M]
+
+/-- Commuting left and right actions on `M` extend to commuting actions on `S ⊗[A] M`. -/
+scoped instance actionComm : SMulCommClass (S ⊗[A] Λ) (S ⊗[A] Λ)ᵐᵒᵖ (S ⊗[A] M) where
+  smul_comm l r x := by
+    obtain ⟨r, rfl⟩ := op_surjective r
+    induction l using TensorProduct.inductionOn with
+    | add l l' hl hl' => simp only [add_smul, smul_add, hl, hl']
+    | tmul a l =>
+      induction r using TensorProduct.inductionOn with
+      | add r r' hr hr' => simp only [op_add, add_smul, smul_add, hr, hr']
+      | tmul b r =>
+        induction x using TensorProduct.inductionOn with
+        | add x x' hx hx' => simp only [smul_add, hx, hx']
+        | tmul c m => simp [mul_left_comm, smul_comm l (op r)]
+
+end RightAction
 
 variable {A : Type*} [CommRing A] {S : Type*} [CommRing S] [Algebra A S]
   {Λ : Type*} [Ring Λ] [Algebra A Λ]

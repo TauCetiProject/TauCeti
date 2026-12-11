@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.Convex.Recession.Constant
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.PotentialEnergy
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -440,15 +441,7 @@ theorem boltzmannEntropy_tilted [IsFiniteMeasure μ] {f : X → ℝ}
     (hf : Integrable (fun x ↦ Real.exp (f x)) m) (hfμ : Integrable f μ) :
     boltzmannEntropy (m.tilted f) μ = boltzmannEntropy m μ - ((∫ x, f x ∂μ : ℝ) : EReal) +
       ((μ.real univ * Real.log (∫ x, Real.exp (f x) ∂m) : ℝ) : EReal) := by
-  have : SigmaFinite m := by
-    have hne : ∀ x, ENNReal.ofReal (Real.exp (f x)) ≠ 0 := fun x ↦
-      (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
-    have := isFiniteMeasure_withDensity_ofReal (μ := m) hf.2
-    have hs : SigmaFinite ((m.withDensity fun x ↦ ENNReal.ofReal (Real.exp (f x))).withDensity
-        fun x ↦ (ENNReal.ofReal (Real.exp (f x)))⁻¹) :=
-      SigmaFinite.withDensity_of_ne_top' fun x ↦ ENNReal.inv_ne_top.2 (hne x)
-    rwa [withDensity_inv_same₀ hf.1.aemeasurable.ennreal_ofReal (Filter.Eventually.of_forall hne)
-      (Filter.Eventually.of_forall fun x ↦ ENNReal.ofReal_ne_top)] at hs
+  have : SigmaFinite m := Measure.sigmaFinite_of_integrable_exp hf
   -- A zero reference has zero tilt, and only the zero measure is absolutely continuous to it.
   rcases eq_zero_or_neZero m with rfl | hm
   · rcases eq_zero_or_neZero μ with rfl | hμ

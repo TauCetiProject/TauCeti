@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Topology.Algebra.Module.Submodule
+import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -28,7 +29,9 @@ a period pair `L`:
 * `PeriodPair.eq_of_eqOn_compl_lattice`, `PeriodPair.eq_of_eqOn_add_notMem_lattice`: continuous
   functions that agree off the lattice, or off a translate of it, are equal;
 * `PeriodPair.differentiable_of_periodic`: a lattice-periodic function that is differentiable at
-  `0` and off the lattice is entire.
+  `0` and off the lattice is entire;
+* `PeriodPair.exists_eqOn_const_of_periodic`: a lattice-periodic function, analytic off the lattice
+  and meromorphic at `0` without a pole there, is constant off the lattice (Liouville).
 
 The lattice is stable under integer multiples (`PeriodPair.intCast_mul_mem_lattice`), and the
 coordinates of `m ω₁ + n ω₂` in `PeriodPair.latticeBasis` are `m` and `n`
@@ -134,7 +137,8 @@ lemma eq_of_eqOn_add_notMem_lattice (t : ℂ) {f g : ℂ → ℂ} (hf : Continuo
 
 /-- A function that is periodic under every lattice vector, differentiable at `0` and
 differentiable off the lattice is differentiable everywhere. -/
-lemma differentiable_of_periodic {H : ℂ → ℂ} (hper : ∀ w ∈ L.lattice, Function.Periodic H w)
+lemma differentiable_of_periodic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : ℂ → E} (hper : ∀ w ∈ L.lattice, Function.Periodic H w)
     (h₀ : DifferentiableAt ℂ H 0) (hoff : ∀ x ∉ L.lattice, DifferentiableAt ℂ H x) :
     Differentiable ℂ H := by
   intro x
@@ -144,6 +148,41 @@ lemma differentiable_of_periodic {H : ℂ → ℂ} (hper : ∀ w ∈ L.lattice, 
     rw [hcomp]
     exact differentiableAt_comp_sub_const.mpr (by simpa using h₀)
   · exact hoff x hx
+
+/-- A function into a complex normed space that is periodic and analytic off the period lattice
+is constant there if its meromorphic germ at zero has nonnegative order. Compare
+`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`, for scalar functions that are
+meromorphic and periodic everywhere. Adapted from Tau Ceti PR #50388 by sqrt-of-2. -/
+theorem exists_eqOn_const_of_periodic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℂ → E}
+    (ha : AnalyticOnNhd ℂ f (L.lattice : Set ℂ)ᶜ) (h₀ : MeromorphicAt f 0)
+    (hper : ∀ l : L.lattice, Set.EqOn (fun z ↦ f (z + l)) f (L.lattice : Set ℂ)ᶜ)
+    (hord : 0 ≤ meromorphicOrderAt f 0) :
+    ∃ c : E, Set.EqOn f (fun _ ↦ c) (L.lattice : Set ℂ)ᶜ := by
+  obtain ⟨a, ha₀, hfa⟩ := (h₀.meromorphicOrderAt_nonneg_iff).mp hord
+  classical
+  let g : ℂ → E := fun z ↦ if z ∈ L.lattice then a 0 else f z
+  have hga : Set.EqOn g f (L.lattice : Set ℂ)ᶜ := fun _ hz ↦ ite_eq_right hz
+  have hgp (l : L.lattice) : Function.Periodic g l := by
+    intro z
+    by_cases hz : z ∈ L.lattice
+    · simp [g, add_mem hz l.property, hz]
+    · simp only [g, L.lattice.add_mem_iff_left l.property, ite_eq_right hz, hper l hz]
+  have hg₀ : DifferentiableAt ℂ g 0 := by
+    apply (ha₀.congr ?_).differentiableAt
+    rw [← nhdsNE_sup_pure]
+    refine eventually_sup.mpr ⟨?_, ?_⟩
+    · filter_upwards [hfa, L.eventually_notMem_lattice 0] with z hza hz
+      exact hza.symm.trans (hga hz).symm
+    · simp [g]
+  have hg : Differentiable ℂ g := L.differentiable_of_periodic
+    (fun l hl ↦ hgp ⟨l, hl⟩) hg₀ fun z hz ↦
+      (ha z hz).differentiableAt.congr_of_eventuallyEq
+        (Filter.Eventually.mono (L.isClosed_lattice.isOpen_compl.mem_nhds hz) hga)
+  obtain ⟨c, h⟩ := hg.exists_eq_const_of_bounded
+    (IsZLattice.isCompact_range_of_periodic L.lattice g hg.continuous
+      fun z l hl ↦ hgp ⟨l, hl⟩ z).isBounded
+  exact ⟨c, fun z hz ↦ (hga hz).symm.trans (congrFun h z)⟩
 
 /-- The lattice is stable under multiplication by integers. -/
 lemma intCast_mul_mem_lattice (n : ℤ) {z : ℂ} (hz : z ∈ L.lattice) : (n : ℂ) * z ∈ L.lattice := by

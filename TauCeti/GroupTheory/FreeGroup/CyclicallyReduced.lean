@@ -5,125 +5,121 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.Rotate
 public import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 public import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.Data.List.Infix
-import TauCeti.Data.List.Rotate
 
 /-!
 # Cyclic reduction and word length in a free group
 
-These lemmas bound the length of a cyclic reduction, relate cyclic reduction to the identity
-and give the length of a positive power. Words of constant sign are cyclically reduced, and being
-cyclically reduced is decidable. A nonzero power of an element is at least as long as the element
-(`FreeGroup.norm_le_norm_zpow`), and less than half of a nontrivial element cancels in its square
-(`FreeGroup.two_mul_cancelLength_self_lt`).
+These lemmas characterize cyclic reduction of words and powers, relate cyclic reduction to the
+identity and word length, and control prefixes of reduced words of powers.
+
+Words in which no generator occurs with both signs—in particular words of constant sign—are
+cyclically reduced (`FreeGroup.isCyclicallyReduced_of_forall_mem`,
+`FreeGroup.isCyclicallyReduced_of_forall_snd_eq`). A power `wⁿ = (List.replicate n w).flatten` is
+cyclically reduced exactly when `n = 0` or `w` is cyclically reduced
+(`FreeGroup.isCyclicallyReduced_flatten_replicate_iff`, complementing Mathlib's
+`FreeGroup.IsCyclicallyReduced.flatten_replicate`). Being cyclically reduced is decidable
+(`FreeGroup.instDecidableIsCyclicallyReduced`).
+
+The length of a word splits as twice its conjugator length plus the length of its cyclic reduction
+(`FreeGroup.two_mul_length_conjugator_add_length_reduceCyclically`). A reduced word has empty
+cyclic reduction exactly when it is empty (`FreeGroup.IsReduced.reduceCyclically_eq_nil_iff`).
+Word length of nonzero natural and integer powers is computed explicitly
+(`FreeGroup.norm_pow_eq`, `FreeGroup.norm_zpow_eq`) and is monotone in the absolute exponent
+(`FreeGroup.norm_pow_le_norm_pow`, `FreeGroup.norm_zpow_le_norm_zpow`). The cancellation in a
+square `x * x` equals the conjugator length (`FreeGroup.cancelLength_self`), so less than half of
+`x` cancels in `x * x` exactly when `x ≠ 1` (`FreeGroup.two_mul_cancelLength_self_lt_iff`).
 
 If the reduced word of `x ≠ 1` is `c ++ v ++ c⁻¹` with `v` cyclically reduced, then the reduced
-word of `x ^ m` is `c ++ vᵐ ++ c⁻¹` for `m ≥ 1`. Its first `L` letters therefore do not depend on
-`m ≥ L` (`FreeGroup.take_toWord_pow_of_le`): they are the first `L` letters of the attracting ray
-`c ++ v ++ v ++ ⋯` of `x`. In particular, the reduced word of `x ^ m` has at least `m` letters
-(`FreeGroup.length_take_toWord_pow`).
-
-If a nonzero power `wⁿ = (List.replicate n w).flatten` is cyclically reduced, then so is `w`
-(`FreeGroup.IsCyclicallyReduced.of_flatten_replicate`, the converse of Mathlib's
-`FreeGroup.IsCyclicallyReduced.flatten_replicate`). If a word `a` and its formal inverse both
-occur in powers of a cyclically reduced word `b`, then `b` is a cyclic rotation of
-`a ++ v ++ invRev a ++ u` (`FreeGroup.IsCyclicallyReduced.exists_isRotated_append_invRev`,
-Lemma 7 of Lyndon and Schützenberger); in particular `b` is at least twice as long as `a`.
-
-## References
-
-* R. C. Lyndon, M. P. Schützenberger, *The equation `a^M = b^N c^P` in a free group*, Michigan
-  Math. J. 9 (1962), 289–298, §2, Lemma 7.
+word of `x ^ m` is `c ++ vᵐ ++ c⁻¹` for `m ≥ 1`. In particular `x ^ m` has word length at least
+`m` (`FreeGroup.le_norm_pow`), and its first `L` letters do not depend on `m ≥ L`
+(`FreeGroup.take_toWord_pow_of_le`): they are the first `L` letters of the attracting ray
+`c ++ v ++ v ++ ⋯` of `x`.
 -/
 
 public section
 
 namespace FreeGroup
 
+variable {α : Type*}
+
+/-- A word in which no generator occurs with both signs is cyclically reduced. -/
+@[to_additive]
+theorem isCyclicallyReduced_of_forall_mem {w : List (α × Bool)}
+    (h : ∀ x ∈ w, ∀ y ∈ w, x.1 = y.1 → x.2 = y.2) : IsCyclicallyReduced w :=
+  ⟨(List.pairwise_of_forall_mem_list h).isChain,
+    fun x hx y hy ↦ h x (List.mem_of_getLast? hx) y (List.mem_of_mem_head? hy)⟩
+
 /-- A word all of whose letters have the same sign is cyclically reduced. -/
-theorem isCyclicallyReduced_of_forall_snd_eq {α : Type*} {w : List (α × Bool)} {e : Bool}
+@[to_additive]
+theorem isCyclicallyReduced_of_forall_snd_eq {w : List (α × Bool)} {e : Bool}
     (h : ∀ x ∈ w, x.2 = e) : IsCyclicallyReduced w :=
-  ⟨isReduced_of_forall_snd_eq h, fun x hx y hy _ ↦
-    (h x (List.mem_of_getLast? hx)).trans (h y (List.mem_of_mem_head? hy)).symm⟩
+  isCyclicallyReduced_of_forall_mem fun x hx y hy _ ↦ (h x hx).trans (h y hy).symm
+
+/-- A power `wⁿ` of a word is cyclically reduced exactly when `n = 0` or `w` is cyclically
+reduced. -/
+@[to_additive (attr := simp)]
+theorem isCyclicallyReduced_flatten_replicate_iff {w : List (α × Bool)} {n : ℕ} :
+    IsCyclicallyReduced (List.replicate n w).flatten ↔ n = 0 ∨ IsCyclicallyReduced w := by
+  refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hn ↦ ?_, ?_⟩
+  · refine ⟨h.isReduced.infix (List.infix_of_mem_flatten (List.mem_replicate.2 ⟨hn, rfl⟩)),
+      fun x hx y hy ↦ h.2 x ?_ y ?_⟩
+    · rwa [List.getLast?_flatten_replicate hn]
+    · rwa [List.head?_flatten_replicate hn]
+  · rintro (rfl | hw)
+    · simp
+    · exact hw.flatten_replicate n
 
 /-- If a nonzero power `wⁿ` of a word is cyclically reduced, then so is `w`. This is the converse
 of `FreeGroup.IsCyclicallyReduced.flatten_replicate`. -/
 @[to_additive]
-theorem IsCyclicallyReduced.of_flatten_replicate {α : Type*} {w : List (α × Bool)} {n : ℕ}
+theorem IsCyclicallyReduced.of_flatten_replicate {w : List (α × Bool)} {n : ℕ}
     (h : IsCyclicallyReduced (List.replicate n w).flatten) (hn : n ≠ 0) :
-    IsCyclicallyReduced w := by
-  refine ⟨h.isReduced.infix (List.infix_of_mem_flatten (List.mem_replicate.2 ⟨hn, rfl⟩)),
-    fun x hx y hy ↦ h.2 x ?_ y ?_⟩
-  · rwa [List.getLast?_flatten_replicate hn]
-  · rwa [List.head?_flatten_replicate hn]
+    IsCyclicallyReduced w :=
+  (isCyclicallyReduced_flatten_replicate_iff.1 h).resolve_left hn
 
-/-- **Lyndon–Schützenberger, Lemma 7.** If a word `a` and its formal inverse both occur in powers
-of a cyclically reduced word `b`, then `b` is a cyclic rotation of a word
-`a ++ v ++ invRev a ++ u`. In particular `2 * a.length ≤ b.length`. -/
-theorem IsCyclicallyReduced.exists_isRotated_append_invRev {α : Type*} {a b : List (α × Bool)}
-    {m n : ℕ} (hb : IsCyclicallyReduced b) (h₁ : a <:+: (List.replicate m b).flatten)
-    (h₂ : FreeGroup.invRev a <:+: (List.replicate n b).flatten) :
-    ∃ u v : List (α × Bool), b ~r a ++ v ++ FreeGroup.invRev a ++ u := by
-  rcases eq_or_ne a [] with rfl | ha₀
-  · exact ⟨b, [], by simpa [FreeGroup.invRev] using List.IsRotated.refl b⟩
-  have ha : IsReduced a := (hb.flatten_replicate m).isReduced.infix h₁
-  -- Rotating `bᵐ⁺ⁿ = s ++ (a ++ t ++ bⁿ)` gives a power of a rotation `b'` of `b` that begins
-  -- with `a` and contains `bⁿ`, hence `invRev a`.
-  obtain ⟨s, t, hst⟩ := h₁
-  obtain ⟨b', hb', hpow⟩ :=
-    List.exists_isRotated_flatten_replicate_of_append_eq (n := m + n) (s := s)
-      (t := a ++ t ++ (List.replicate n b).flatten)
-      (by rw [List.replicate_add, List.flatten_append, ← hst]; simp)
-  have ha' : a <+: (List.replicate (m + n) b').flatten :=
-    ⟨t ++ (List.replicate n b).flatten ++ s, by rw [← hpow]; simp⟩
-  have h₂' : FreeGroup.invRev a <:+: (List.replicate (m + n) b').flatten :=
-    h₂.trans ⟨a ++ t, s, by rw [← hpow]⟩
-  have hb'p : b' <+: (List.replicate (m + n) b').flatten := by
-    simpa using List.flatten_replicate_prefix_flatten_replicate b'
-      (Nat.one_le_iff_ne_zero.2 fun h ↦ ha₀ (by simpa [h] using ha'))
-  rcases List.prefix_or_prefix_of_prefix ha' hb'p with ⟨c, rfl⟩ | hba
-  · -- `b' = a ++ c`: by Corollary 6.1, `invRev a` is a factor of `c`.
-    obtain ⟨v, u, rfl⟩ := ha.invRev_infix_of_infix_flatten_replicate_append (m := 1) (b := c)
-      Nat.one_ne_zero (by simpa using h₂')
-    exact ⟨u, v, by simpa [List.append_assoc] using hb'.symm⟩
-  · -- `b'` is a prefix of `a`, so `invRev b'` is a factor of a power of `b'`: by Corollary 6.2,
-    -- `b' = []`, and then `a = []`.
-    have : b' = [] := (ha.infix hba.isInfix).eq_nil_of_invRev_infix_flatten_replicate
-      ((invRev_isInfix_invRev.2 hba.isInfix).trans h₂')
-    exact absurd (by simpa [this] using ha') ha₀
-
-variable {α : Type*} [DecidableEq α]
+variable [DecidableEq α]
 
 /-- A word is cyclically reduced exactly when free reduction leaves it alone and its last letter
 does not cancel against its first, and both halves of that are decidable. -/
+@[to_additive]
 instance instDecidableIsCyclicallyReduced (w : List (α × Bool)) :
     Decidable (IsCyclicallyReduced w) :=
   decidable_of_iff _ (and_congr_left' isReduced_iff_reduce_eq).symm
+
+/-- The length of a word is twice the length of its cyclic-reduction conjugator plus the length
+of its cyclic reduction. -/
+@[to_additive]
+theorem two_mul_length_conjugator_add_length_reduceCyclically (L : List (α × Bool)) :
+    2 * (reduceCyclically.conjugator L).length + (reduceCyclically L).length = L.length := by
+  have h := congrArg List.length (reduceCyclically.conj_conjugator_reduceCyclically L)
+  simp only [List.length_append, invRev_length] at h
+  omega
 
 /-- Cyclic reduction does not lengthen a word. -/
 @[to_additive]
 theorem length_reduceCyclically_le (L : List (α × Bool)) :
     (reduceCyclically L).length ≤ L.length := by
-  have h := congrArg List.length (reduceCyclically.conj_conjugator_reduceCyclically L)
-  simp only [List.length_append] at h
+  have := two_mul_length_conjugator_add_length_reduceCyclically L
   omega
+
+/-- A reduced word has empty cyclic reduction exactly when it is empty. -/
+@[to_additive (attr := simp)]
+theorem IsReduced.reduceCyclically_eq_nil_iff {L : List (α × Bool)} (hL : IsReduced L) :
+    reduceCyclically L = [] ↔ L = [] := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  have hw := reduceCyclically.conj_conjugator_reduceCyclically L
+  rw [h, List.append_nil] at hw
+  have hm : mk L = 1 := by simpa [← mul_mk, ← inv_mk] using (congrArg mk hw).symm
+  rw [← hL.reduce_eq, ← toWord_mk, hm, toWord_one]
 
 /-- A free-group element has empty cyclic reduction exactly when it is the identity. -/
 @[to_additive (attr := simp)]
 theorem reduceCyclically_toWord_eq_nil_iff {x : FreeGroup α} :
-    reduceCyclically x.toWord = [] ↔ x = 1 := by
-  constructor
-  · intro h
-    have hw := reduceCyclically.conj_conjugator_reduceCyclically x.toWord
-    rw [h, List.append_nil] at hw
-    have hm := congrArg mk hw
-    simpa [← mul_mk, ← inv_mk, mk_toWord] using hm.symm
-  · intro h
-    subst x
-    simp [toWord_one]
+    reduceCyclically x.toWord = [] ↔ x = 1 :=
+  isReduced_toWord.reduceCyclically_eq_nil_iff.trans toWord_eq_nil_iff
 
 /-- A free-group element has nonempty cyclic reduction exactly when it is not the identity. -/
 @[to_additive]
@@ -143,78 +139,104 @@ theorem norm_pow_eq (x : FreeGroup α) {n : ℕ} (hn : 0 < n) :
     List.length_flatten, List.map_replicate]
   omega
 
+/-- The reduced-word length of a nonzero integer power is twice the length of the conjugating
+prefix plus the absolute value of the exponent times the cyclically reduced length. -/
+@[to_additive]
+theorem norm_zpow_eq (x : FreeGroup α) {n : ℤ} (hn : n ≠ 0) :
+    norm (x ^ n) = 2 * (reduceCyclically.conjugator x.toWord).length +
+      n.natAbs * (reduceCyclically x.toWord).length := by
+  obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · simpa [zpow_natCast] using norm_pow_eq x (Nat.pos_of_ne_zero (by lia))
+  · simpa [zpow_neg, zpow_natCast, norm_inv_eq] using norm_pow_eq x (Nat.pos_of_ne_zero (by lia))
+
+/-- Word length is monotone along natural powers of an element. -/
+@[to_additive]
+theorem norm_pow_le_norm_pow (x : FreeGroup α) {m n : ℕ} (h : m ≤ n) :
+    norm (x ^ m) ≤ norm (x ^ n) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  rw [norm_pow_eq x hm, norm_pow_eq x (hm.trans_le h)]
+  exact Nat.add_le_add_left (Nat.mul_le_mul_right _ h) _
+
+/-- Word length is monotone in the absolute value of the integer exponent. -/
+@[to_additive]
+theorem norm_zpow_le_norm_zpow (x : FreeGroup α) {m n : ℤ} (h : m.natAbs ≤ n.natAbs) :
+    norm (x ^ m) ≤ norm (x ^ n) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rw [norm_zpow_eq x hm, norm_zpow_eq x (Int.natAbs_ne_zero.1 (by omega))]
+  exact Nat.add_le_add_left (Nat.mul_le_mul_right _ h) _
+
 /-- A nonzero natural power of an element is at least as long as the element. -/
 @[to_additive]
 theorem norm_le_norm_pow (x : FreeGroup α) {n : ℕ} (hn : n ≠ 0) : norm x ≤ norm (x ^ n) := by
-  have h1 := norm_pow_eq x one_pos
-  rw [pow_one] at h1
-  rw [h1, norm_pow_eq x (Nat.pos_of_ne_zero hn)]
-  have := Nat.le_mul_of_pos_left (reduceCyclically x.toWord).length (Nat.pos_of_ne_zero hn)
-  lia
+  simpa using norm_pow_le_norm_pow x (Nat.one_le_iff_ne_zero.2 hn)
 
 /-- A nonzero integer power of an element is at least as long as the element. -/
 @[to_additive]
 theorem norm_le_norm_zpow (x : FreeGroup α) {n : ℤ} (hn : n ≠ 0) : norm x ≤ norm (x ^ n) := by
-  obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
-  · rw [zpow_natCast]
-    exact norm_le_norm_pow x (by lia)
-  · rw [zpow_neg, zpow_natCast, norm_inv_eq]
-    exact norm_le_norm_pow x (by lia)
+  simpa using norm_zpow_le_norm_zpow x (m := 1) (Int.natAbs_pos.2 hn)
 
-/-- Less than half of a nontrivial element cancels against itself in its square. -/
-theorem two_mul_cancelLength_self_lt {x : FreeGroup α} (hx : x ≠ 1) :
-    2 * cancelLength x x < norm x := by
-  have h₁ := norm_pow_eq x one_pos
-  have h₂ := norm_pow_eq x (n := 2) (by omega)
-  have h₃ := length_reduceCyclically_toWord_pos_iff.2 hx
-  have h₄ := norm_mul_add_two_mul_cancelLength x x
-  rw [pow_one] at h₁
-  rw [← sq] at h₄
-  omega
-
-section Prefix
-
-open reduceCyclically
-
-/-- The word `c ++ vᵐ`, where `c ++ v ++ c⁻¹` is the reduced word of `x` with `v` cyclically
-reduced. Its prefixes are the prefixes of the attracting ray of `x`. -/
-private def ray (x : FreeGroup α) (m : ℕ) : List (α × Bool) :=
-  conjugator x.toWord ++ (List.replicate m (reduceCyclically x.toWord)).flatten
-
-private theorem le_length_ray {x : FreeGroup α} (hx : x ≠ 1) (m : ℕ) : m ≤ (ray x m).length := by
-  simp only [ray, List.length_append, List.length_flatten, List.map_replicate,
-    List.sum_replicate, smul_eq_mul]
-  exact (Nat.le_mul_of_pos_right m (length_reduceCyclically_toWord_pos_iff.2 hx)).trans
+/-- For a nonidentity element `x`, the reduced word of `x ^ n` has length at least `n`. -/
+@[to_additive]
+theorem le_norm_pow {x : FreeGroup α} (hx : x ≠ 1) (n : ℕ) : n ≤ norm (x ^ n) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  rw [norm_pow_eq x hn]
+  exact (Nat.le_mul_of_pos_right n (length_reduceCyclically_toWord_pos_iff.2 hx)).trans
     (Nat.le_add_left _ _)
 
-/-- For `m ≥ L` and `m ≠ 0`, the reduced word of `x ^ m` begins with the first `L` letters of
-`c ++ vᴸ`. -/
-private theorem take_toWord_pow {x : FreeGroup α} (hx : x ≠ 1) {L m : ℕ} (hL : L ≤ m)
-    (hm : m ≠ 0) : (x ^ m).toWord.take L = (ray x L).take L := by
-  have hw : (x ^ m).toWord = ray x m ++ invRev (conjugator x.toWord) := by
-    simp [ray, toWord_pow, reduce_flatten_replicate isReduced_toWord, hm]
-  have hp : ray x L <+: ray x m :=
-    (List.prefix_append_right_inj _).2 (List.flatten_replicate_prefix_flatten_replicate _ hL)
-  rw [hw, List.take_append_of_le_length (hL.trans (le_length_ray hx m)), eq_comm,
-    List.prefix_iff_eq_take.1 hp, List.take_take, Nat.min_eq_left (le_length_ray hx L)]
+/-- The number of letters cancelling in `x * x` is the length of the cyclic-reduction conjugator
+of `x`. -/
+theorem cancelLength_self (x : FreeGroup α) :
+    cancelLength x x = (reduceCyclically.conjugator x.toWord).length := by
+  have h₁ := two_mul_length_conjugator_add_length_reduceCyclically x.toWord
+  have h₂ := norm_pow_eq x (n := 2) (by omega)
+  have h₃ := norm_mul_add_two_mul_cancelLength x x
+  rw [← norm] at h₁
+  rw [← sq] at h₃
+  omega
+
+/-- Less than half of an element cancels against itself in its square exactly when the element is
+nontrivial. -/
+@[simp]
+theorem two_mul_cancelLength_self_lt_iff {x : FreeGroup α} :
+    2 * cancelLength x x < norm x ↔ x ≠ 1 := by
+  rw [cancelLength_self, ← length_reduceCyclically_toWord_pos_iff]
+  have h := two_mul_length_conjugator_add_length_reduceCyclically x.toWord
+  rw [← norm] at h
+  omega
 
 /-- The first `L` letters of the reduced word of `x ^ m` are the same for every `m ≥ L`: they are
 the first `L` letters of the attracting ray of `x`. -/
+@[to_additive]
 theorem take_toWord_pow_of_le (x : FreeGroup α) {L m : ℕ} (h : L ≤ m) :
     (x ^ m).toWord.take L = (x ^ L).toWord.take L := by
   rcases eq_or_ne x 1 with rfl | hx
   · simp
   rcases Nat.eq_zero_or_pos L with rfl | hL
   · simp
-  rw [take_toWord_pow hx h (by omega), take_toWord_pow hx le_rfl (by omega)]
+  set c := reduceCyclically.conjugator x.toWord
+  set v := reduceCyclically x.toWord
+  have hlen : L ≤ (c ++ (List.replicate L v).flatten).length := by
+    simp only [List.length_append, List.length_flatten, List.map_replicate,
+      List.sum_replicate, smul_eq_mul]
+    exact (Nat.le_mul_of_pos_right L (length_reduceCyclically_toWord_pos_iff.2 hx)).trans
+      (Nat.le_add_left _ _)
+  have hp : c ++ (List.replicate L v).flatten <+: c ++ (List.replicate m v).flatten :=
+    (List.prefix_append_right_inj c).2 (List.flatten_replicate_prefix_flatten_replicate v h)
+  have hw (k : ℕ) (hk : k ≠ 0) :
+      (x ^ k).toWord = c ++ (List.replicate k v).flatten ++ invRev c := by
+    simp [c, v, toWord_pow, reduceCyclically.reduce_flatten_replicate isReduced_toWord, hk]
+  rw [hw m (by omega), hw L hL.ne',
+    List.take_append_of_le_length (hlen.trans hp.length_le),
+    List.take_append_of_le_length hlen,
+    List.prefix_iff_eq_take.1 hp, List.take_take, Nat.min_eq_left hlen]
 
 /-- For `x ≠ 1` and `L ≤ m`, the reduced word of `x ^ m` has at least `L` letters. -/
+@[to_additive]
 theorem length_take_toWord_pow {x : FreeGroup α} (hx : x ≠ 1) {L m : ℕ} (h : L ≤ m) :
-    ((x ^ m).toWord.take L).length = L := by
-  rcases Nat.eq_zero_or_pos L with rfl | hL
-  · simp
-  rw [take_toWord_pow hx h (by omega), List.length_take, Nat.min_eq_left (le_length_ray hx L)]
-
-end Prefix
+    ((x ^ m).toWord.take L).length = L :=
+  List.length_take_of_le (h.trans (le_norm_pow hx m))
 
 end FreeGroup

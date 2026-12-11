@@ -54,6 +54,13 @@ the lists.
 * `Subgroup.stabilizerChain_eq_bot_of_sift`: the points form a base.
 * `TauCeti.transversalCheck`, `TauCeti.siftCheck`: the finite hypotheses as checks that `decide`
   can run.
+* `TauCeti.sortedTransversalCheck`: the transversal check with strictly increasing images in
+  place of distinct ones, which compares only consecutive images
+  (`TauCeti.transversalCheck_eq_true_of_sortedTransversalCheck`).
+* `Subgroup.prod_length_le_natCard_of_transversalCheck`: the lower bound from the transversal
+  check.
+* `Subgroup.isPretransitive_of_transversalCheck`: transitivity on a finite type from a first list
+  that is as long as the type.
 * `Subgroup.natCard_eq_prod_length_of_siftCheck`, `Subgroup.stabilizerChain_eq_bot_of_siftCheck`:
   the same conclusions from these checks and a list of generators of `H` that sift.
 
@@ -159,6 +166,36 @@ theorem transversalCheck_eq_true_iff {k : ℕ} :
       (∀ r ∈ T i, ∀ j < i, r • b j = b j) ∧ ((T i).map (· • b i)).Nodup := by
   simp only [transversalCheck, List.all_eq_true, List.mem_range, Bool.and_eq_true,
     Bool.not_eq_true', List.isEmpty_eq_false_iff, decide_eq_true_eq, and_assoc]
+
+/-- The checks of `transversalCheck` for points in a preorder, with the distinctness of the images
+of `b i` replaced by the stronger condition that they are strictly increasing along the list
+`T i`. This test compares only consecutive images, where the distinctness test compares all pairs,
+so it is the form of the check that `decide` can run on long lists. The body is exposed so that
+`decide` can run the check in an importing module. -/
+@[expose] def sortedTransversalCheck [Preorder α] [DecidableLT α] (b : ℕ → α) (T : ℕ → List G)
+    (k : ℕ) : Bool :=
+  (List.range k).all fun i ↦ !(T i).isEmpty &&
+    ((T i).all fun r ↦ (List.range i).all fun j ↦ decide (r • b j = b j)) &&
+    decide ((T i).map (· • b i)).SortedLT
+
+omit [DecidableEq G] in
+/-- The sorted transversal check succeeds exactly when every list is nonempty, its elements fix
+all earlier base points, and their images of the current base point are strictly increasing. -/
+@[simp]
+theorem sortedTransversalCheck_eq_true_iff [Preorder α] [DecidableLT α] {k : ℕ} :
+    sortedTransversalCheck b T k = true ↔ ∀ i < k, T i ≠ [] ∧
+      (∀ r ∈ T i, ∀ j < i, r • b j = b j) ∧ ((T i).map (· • b i)).SortedLT := by
+  simp only [sortedTransversalCheck, List.all_eq_true, List.mem_range, Bool.and_eq_true,
+    Bool.not_eq_true', List.isEmpty_eq_false_iff, decide_eq_true_eq, and_assoc]
+
+omit [DecidableEq G] in
+/-- Strictly increasing images are distinct, so lists that pass `sortedTransversalCheck` pass
+`transversalCheck`. -/
+theorem transversalCheck_eq_true_of_sortedTransversalCheck [Preorder α] [DecidableLT α] {k : ℕ}
+    (h : sortedTransversalCheck b T k = true) : transversalCheck b T k = true :=
+  transversalCheck_eq_true_iff.2 fun i hi ↦
+    let ⟨hne, hfix, hsorted⟩ := sortedTransversalCheck_eq_true_iff.1 h i hi
+    ⟨hne, hfix, hsorted.nodup⟩
 
 /-- The sifting conditions at level `i`: for `i ≤ j < k`, every product `s * r` with `s ∈ T j`
 and `r ∈ T i` sifts through `T i, …, T (k - 1)`. The body is exposed so that `decide` can run the
@@ -345,6 +382,31 @@ theorem mem_stabilizerChain_of_transversalCheck {i : ℕ} {r : G} (hrH : r ∈ H
     (hr : r ∈ T i) : r ∈ H.stabilizerChain b i :=
   (mem_stabilizerChain_iff _ _).2
     ⟨hrH, (TauCeti.transversalCheck_eq_true_iff.1 htrans i hi).2.1 r hr⟩
+
+omit [DecidableEq G] in
+/-- **A lower bound for the order from the transversal check.** A form of
+`prod_length_le_natCard` whose finite hypothesis is the check `TauCeti.transversalCheck`, which
+`decide` can run: if the lists `T 0, …, T (k - 1)` consist of elements of a finite subgroup `H`
+and pass the check, then the product of their lengths is at most the order of `H`. No sifting is
+needed. For long lists the check follows from `TauCeti.sortedTransversalCheck`. -/
+theorem prod_length_le_natCard_of_transversalCheck [Finite H] (hT : ∀ i < k, ∀ r ∈ T i, r ∈ H)
+    (htrans : TauCeti.transversalCheck b T k = true) :
+    ∏ i ∈ Finset.range k, (T i).length ≤ Nat.card H :=
+  prod_length_le_natCard
+    (fun i hi r hr ↦ mem_stabilizerChain_of_transversalCheck (hT i hi r hr) htrans hi hr)
+    fun i hi ↦ (TauCeti.transversalCheck_eq_true_iff.1 htrans i hi).2.2
+
+omit [DecidableEq G] in
+/-- **Transitivity from the transversal check.** If the lists `T 0, …, T (k - 1)` with `k ≠ 0`
+pass the check, the elements of `T 0` belong to `H`, and `T 0` has at least as many elements as
+the finite type `α`, then `H` is transitive on `α`: the images of `b 0` under `T 0` are distinct
+points of the orbit of `b 0`, so this orbit is all of `α`. -/
+theorem isPretransitive_of_transversalCheck [Finite α] (hk : k ≠ 0) (hT : ∀ r ∈ T 0, r ∈ H)
+    (htrans : TauCeti.transversalCheck b T k = true) (hcard : Nat.card α ≤ (T 0).length) :
+    IsPretransitive H α :=
+  (isPretransitive_iff_orbit_eq_univ (b 0)).2 <| (Set.eq_univ_iff_ncard _).2 <|
+    (Set.ncard_le_card _).antisymm <| hcard.trans <| length_le_ncard_orbit hT
+      (TauCeti.transversalCheck_eq_true_iff.1 htrans 0 (Nat.pos_of_ne_zero hk)).2.2
 
 /-- The hypotheses of `natCard_eq_prod_length_of_sift` other than the generation of `H`, from the
 finite checks `TauCeti.transversalCheck` and `TauCeti.siftCheck` and the memberships of the listed

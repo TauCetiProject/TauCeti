@@ -251,6 +251,21 @@ theorem subst_binomialSeries_sub_one (r s : R) :
 
 end CommRing
 
+section IntExponent
+
+variable {A B : Type*} [CommRing A] [CommRing B]
+
+/-- A ring homomorphism maps the rescaled binomial series `(1 + a X) ^ c` with an integer exponent
+to `(1 + φ(a) X) ^ c`. -/
+theorem map_rescale_binomialSeries (φ : A →+* B) (a : A) (c : ℤ) :
+    (rescale a (binomialSeries A c)).map φ = rescale (φ a) (binomialSeries B c) := by
+  rw [← rescale_map]
+  congr 1
+  ext n
+  simp
+
+end IntExponent
+
 end BinomialSeries
 
 section InvOneSubPow
