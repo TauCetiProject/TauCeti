@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Nat.Sqrt
 import TauCeti.Analysis.Polynomial.CircleAverageCoeff
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.JordanCosineSum
 
 /-!
 # The arithmetic progressions in an interval
@@ -46,8 +47,6 @@ terms is at most `2 n (4 L - 1)`, so some set has imbalance at least `n ^ (1 / 4
 
 ## References
 
-* N. Bansal and A. Nikolov, *Discrepancy Theory: An Algorithmic and Geometric Perspective*,
-  arXiv:2608.00140v1 (2026).
 * J. Fox, M. W. Xu and Y. Zhou, *Discrepancy in modular arithmetic progressions*,
   arXiv:2104.03929v1 (2021), §1, p. 1 (statement of Roth's bound).
 * L. Li and A. Nikolov, *Discrepancy of arithmetic progressions in boxes and convex bodies*,
@@ -80,6 +79,7 @@ theorem mem_arithProg {n : ℕ} {p : Fin n × Fin n × Fin (n + 1)} {x : Fin n} 
   simp [arithProg_def]
 
 /-- The arithmetic progression of length `1` with start `a` is the single point `a`. -/
+@[simp]
 theorem arithProg_singleton {n : ℕ} (a d : Fin n) : arithProg n (a, d, 1) = {a} := by
   have h1 : 1 < n + 1 := Nat.succ_lt_succ a.pos
   ext x
@@ -127,10 +127,13 @@ theorem sum_arithProg_eq_sum_range {n : ℕ} (f : Fin n → M)
 
 /-- The sum `∑ k < L, f (m - k * d)` of the extension of `f` by `0`, over the terms with
 `k * d ≤ m`, is the sum of `f` over a set of `arithProg n`. -/
-private theorem exists_sum_arithProg_eq {n L d : ℕ} (f : Fin n → M) (hLn : L ≤ n)
-    (hd : 0 < d) (hdn : d < n) (m : ℕ) :
-    ∃ p, ∑ v ∈ arithProg n p, f v =
-      ∑ k ∈ range L, if k * d ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 := by
+private theorem exists_sum_arithProg_eq {n : ℕ} (f : Fin n → M) (L : Fin (n + 1)) (d : Fin n)
+    (hd : 0 < (d : ℕ)) (m : ℕ) :
+    ∃ p, ∑ v ∈ arithProg n p, f v = ∑ k ∈ range L,
+      if k * (d : ℕ) ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 := by
+  obtain ⟨L, hLn⟩ := L
+  obtain ⟨d, hdn⟩ := d
+  dsimp only at hd ⊢
   rcases Nat.eq_zero_or_pos L with rfl | hL
   · exact ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), by simp⟩
   obtain ⟨q, hq⟩ : ∃ q, q = m / d := ⟨_, rfl⟩
@@ -182,6 +185,37 @@ private theorem sum_range_add_mul_succ_le {n L : ℕ} (h : 2 * L * (L - 1) ≤ n
   rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum]
   nlinarith
 
+/-- For every `L`, `L ^ 2 / 4` times the average of `‖p.eval z‖ ^ 2` over the unit circle is at
+most the sum over `1 ≤ d ≤ 4 L - 1` of the averages of `‖(p * ∑ k < L, X ^ (k * d)).eval z‖ ^ 2`.
+At every point of the circle one of the factors `∑ k < L, z ^ (k * d)` has norm at least
+`L / 2`. -/
+private theorem sq_div_four_mul_circleAverage_le_sum_circleAverage (p : ℂ[X]) (L : ℕ) :
+    (L : ℝ) ^ 2 / 4 * Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ 2) 0 1 ≤
+      ∑ i ∈ range (4 * L - 1), Real.circleAverage
+        (fun z ↦ ‖(p * ∑ k ∈ range L, X ^ (k * (i + 1))).eval z‖ ^ 2) 0 1 := by
+  rcases Nat.eq_zero_or_pos L with rfl | hL
+  · simp
+  set G : ℕ → ℂ[X] := fun d ↦ ∑ k ∈ range L, X ^ (k * d) with hG
+  have hint : ∀ g : ℂ → ℝ, Continuous g → CircleIntegrable g 0 1 :=
+    fun g hg ↦ hg.continuousOn.circleIntegrable'
+  rw [← Real.circleAverage_fun_sum (f := fun i z ↦ ‖(p * G (i + 1)).eval z‖ ^ 2)
+    fun i _ ↦ hint _ ((p * G (i + 1)).continuous.norm.pow 2), ← smul_eq_mul,
+    ← Real.circleAverage_fun_smul]
+  refine Real.circleAverage_mono (hint _ (by have := p.continuous; fun_prop))
+    (hint _ (continuous_finsetSum _ fun i _ ↦ ((p * G (i + 1)).continuous.norm.pow 2)))
+    fun z hz ↦ ?_
+  have hz' : ‖z‖ = 1 := by simpa using hz
+  obtain ⟨d, hd0, hd4, hdz⟩ := Complex.exists_div_two_le_norm_sum_range_pow_mul hz' hL
+  have hGd : (L : ℝ) ^ 2 / 4 ≤ ‖(G d).eval z‖ ^ 2 := by
+    simp only [hG, eval_finsetSum, eval_pow, eval_X]
+    calc (L : ℝ) ^ 2 / 4 = (L / 2) ^ 2 := by ring
+      _ ≤ _ := pow_le_pow_left₀ (by positivity) hdz 2
+  calc ((L : ℝ) ^ 2 / 4) • ‖p.eval z‖ ^ 2 ≤ ‖(p * G (d - 1 + 1)).eval z‖ ^ 2 := by
+        rw [Nat.sub_add_cancel hd0, eval_mul, norm_mul, mul_pow, smul_eq_mul, mul_comm]
+        gcongr
+    _ ≤ _ := single_le_sum (f := fun i ↦ ‖(p * G (i + 1)).eval z‖ ^ 2)
+        (fun i _ ↦ by positivity) (mem_range.2 (by omega))
+
 /-- The Fourier step of Roth's theorem: if `|f| = 1` on `{0, ..., n - 1}`, every set of
 `arithProg n` has imbalance at most `c`, and `4 L ≤ n`, then
 `L ^ 2 / 4 * n ≤ c ^ 2 * ∑_{1 ≤ d ≤ 4 L - 1} (n + (L - 1) d)`. -/
@@ -220,8 +254,8 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
     have hi := mem_range.1 hi
     rw [← sum_range_sq_norm_coeff_eq_circleAverage _ (hvanish (i + 1))]
     calc _ ≤ ∑ m ∈ range (n + (L - 1) * (i + 1)), c ^ 2 := sum_le_sum fun m _ ↦ by
-          obtain ⟨p, hp⟩ := exists_sum_arithProg_eq (L := L) (d := i + 1) f (by omega) i.succ_pos
-            (by omega) m
+          obtain ⟨p, hp⟩ := exists_sum_arithProg_eq f ⟨L, by omega⟩ ⟨i + 1, by omega⟩
+            i.succ_pos m
           rw [hPc, Complex.norm_real, Real.norm_eq_abs, ← hp]
           exact pow_le_pow_left₀ (abs_nonneg _) (hc p) 2
       _ = _ := by rw [sum_const, card_range, nsmul_eq_mul, mul_comm]
