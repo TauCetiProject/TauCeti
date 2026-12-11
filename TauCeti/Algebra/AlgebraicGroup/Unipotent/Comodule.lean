@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
+import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 
 /-!
@@ -44,6 +45,9 @@ is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
 * `TauCeti.unipotentCommHopfAlgProperty`: unipotence of an affine group, by fixed vectors.
 * `TauCeti.unipotentCommHopfAlgProperty.hasNonzeroFixedVector`: every nonzero comodule, in any
   universe and of any dimension, has a nonzero fixed vector.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_mem_ne_zero_lTensor_coact_eq_tmul_one`: a nonzero
+  subrepresentation of a representation of a larger group contains a nonzero vector fixed by a
+  unipotent subgroup.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_basis_coefficientMatrix_isUpperUnitriangular`:
   upper-unitriangular bases of finite-dimensional comodules.
 * `TauCeti.unipotentCommHopfAlgProperty_iff_forall_exists_basis`: unipotence is equivalent to
@@ -133,6 +137,22 @@ theorem hasNonzeroFixedVector {M : Type w} [AddCommGroup M] [Module k M] [Comodu
     [Nontrivial M] : HasNonzeroFixedVector k H M :=
   hasNonzeroFixedVector_of_forall_subcomodule fun _ _ _ ↦
     hasNonzeroFixedVector_of_finiteDimensional hH
+
+/-- **A nonzero subrepresentation contains a nonzero vector fixed by a unipotent subgroup.** Let
+`M` be a representation of an affine group `G = Spec C` over a field, and let the unipotent group
+`U = Spec H` map to `G` through a coalgebra morphism `g : C →ₗc[k] H`. Every nonzero subcomodule
+`W` of `M` contains a nonzero vector `v` fixed by `U`: its coaction restricted to `H` is
+`v ⊗ 1`. -/
+theorem exists_mem_ne_zero_lTensor_coact_eq_tmul_one {C : Type*} [AddCommGroup C] [Module k C]
+    [Coalgebra k C] {M : Type w} [AddCommGroup M] [Module k M] [Comodule k C M]
+    (g : C →ₗc[k] H) {W : Subcomodule k C M} (hW : W ≠ ⊥) :
+    ∃ v ∈ W, v ≠ 0 ∧ (g : C →ₗ[k] H).lTensor M (coact (R := k) (C := C) (M := M) v) =
+      v ⊗ₜ[k] (1 : H) := by
+  obtain ⟨v, hvW, hv⟩ := Subcomodule.ne_bot_iff.mp hW
+  have : Nontrivial W := ⟨⟨⟨v, hvW⟩, 0, fun h ↦ hv (congrArg Subtype.val h)⟩⟩
+  let _ : Comodule k H W := Corestrict g
+  obtain ⟨n, hn, hnc⟩ := hasNonzeroFixedVector_iff.mp (hH.hasNonzeroFixedVector (M := W))
+  exact ⟨n, n.property, fun h ↦ hn (Subtype.ext h), W.map_id_coact_coe_eq_tmul_one g hnc⟩
 
 /-- **Every finite-dimensional representation of a unipotent group is unipotent**: it has a basis
 in which its coefficient matrix is upper unitriangular. -/

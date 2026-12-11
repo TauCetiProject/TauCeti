@@ -572,7 +572,7 @@ theorem isIso_coefficientFunctor_map_of_isUnit_of_comp_eq_mulBy_of_comp_eq_mulBy
 
 /-- Transporting a mapped integral homomorphism to the coefficient objects gives its
 native coefficient Hom image. -/
-private lemma eqToHom_coefficientFunctor_map_eq (R : Type v) [CommRing R] (f : A ⟶ B) :
+lemma eqToHom_coefficientFunctor_map_eq (R : Type v) [CommRing R] (f : A ⟶ B) :
     eqToHom (coefficientFunctor_obj R A).symm ≫ (coefficientFunctor R).map f ≫
       eqToHom (coefficientFunctor_obj R B) =
         (WithCoefficients.homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R f) := by

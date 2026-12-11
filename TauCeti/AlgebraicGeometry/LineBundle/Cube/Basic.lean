@@ -166,6 +166,13 @@ lemma pairing_inv_right_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBun
     pairing c x y⁻¹ = (pairing c x y)⁻¹ := by
   simpa only [pairingHom_apply] using map_inv (pairingHom hc T x) y
 
+/-- For a class with trivial cube, the pairing is bimultiplicative also for integer powers:
+`⟨xᵐ, yⁿ⟩_c = ⟨x, y⟩_c ^ (m n)`. -/
+lemma pairing_zpow_zpow_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
+    (hc : cubeClass c = 1) {T : Over S} (x y : T ⟶ G) (m n : ℤ) :
+    pairing c (x ^ m) (y ^ n) = pairing c x y ^ (m * n) := by
+  simp only [← pairingHom_apply hc, map_zpow, MonoidHom.zpow_apply, ← zpow_mul]
+
 /-- For a class with trivial cube, the pairing of a point with itself is the product of the
 pullbacks along the point and along its inverse, both normalized at the unit point. -/
 lemma pairing_self_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
