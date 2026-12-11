@@ -26,7 +26,7 @@ theorem abs_smul_lattice (c : ℝ) (x : E) : |c • x| = |c| • |x| := by
     rcases hr.eq_or_lt with rfl | hr
     · simp [abs]
     have hs := (OrderIso.smulRight (β := E) hr).map_sup x (-x)
-    change r • (x ⊔ -x) = r • x ⊔ r • (-x) at hs
+    simp only [OrderIso.smulRight_apply] at hs
     rw [abs, abs, hs, smul_neg]
   rcases le_total 0 c with hc | hc
   · rw [abs_of_nonneg hc]
