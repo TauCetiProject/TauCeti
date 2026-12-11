@@ -40,6 +40,8 @@ linearly ordered `α` it also preserves and reflects the order.
   of `α` is a square, the largest lower set disjoint from a submonoid is idempotent.
 * `LowerSet.mul_notMem_of_isIdempotentElem`: in a linearly ordered group, the complement of an
   idempotent lower set is closed under products.
+* `OrderMonoidHom.mapLowerSet_lowerClosure`, `OrderMonoidHom.mapLowerSet_Iic`: the extension
+  sends the cut `M⁺` to `(f '' M)⁺` and the principal cut `a⁺` to `(f a)⁺`.
 * `OrderMonoidHom.mapLowerSet_le_mapLowerSet_iff`: for an injective `f` on a linearly ordered
   `α`, the extension of lower sets preserves and reflects the order.
 
@@ -166,6 +168,26 @@ of `f '' s`. -/]
 theorem mapLowerSet_apply (f : α →*o β) (s : LowerSet α) :
     f.mapLowerSet s = lowerClosure (f '' s) :=
   (rfl)
+
+/-- The extension of the cut `M⁺ = lowerClosure M` along `f` is the cut `(f '' M)⁺`. -/
+@[to_additive (attr := simp) /-- The extension of the cut `M⁺ = lowerClosure M` along `f` is the
+cut `(f '' M)⁺`. -/]
+theorem mapLowerSet_lowerClosure (f : α →*o β) (M : Set α) :
+    f.mapLowerSet (lowerClosure M) = lowerClosure (f '' M) := by
+  rw [mapLowerSet_apply]
+  refine le_antisymm (lowerClosure_le.2 ?_)
+    (lowerClosure_mono (Set.image_mono subset_lowerClosure))
+  rintro _ ⟨a, ha, rfl⟩
+  obtain ⟨m, hm, ham⟩ := mem_lowerClosure.1 ha
+  exact mem_lowerClosure.2 ⟨f m, ⟨m, hm, rfl⟩, f.monotone' ham⟩
+
+/-- The extension of the principal cut `a⁺ = Iic a` along `f` is the principal cut `(f a)⁺`. -/
+@[to_additive (attr := simp) /-- The extension of the principal cut `a⁺ = Iic a` along `f` is
+the principal cut `(f a)⁺`. -/]
+theorem mapLowerSet_Iic (f : α →*o β) (a : α) :
+    f.mapLowerSet (LowerSet.Iic a) = LowerSet.Iic (f a) := by
+  rw [← lowerClosure_singleton, mapLowerSet_lowerClosure, Set.image_singleton,
+    lowerClosure_singleton]
 
 end Preorder
 
