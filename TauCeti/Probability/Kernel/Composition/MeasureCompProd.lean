@@ -242,24 +242,18 @@ theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
     {μ : Measure W} {κ : Kernel W Z} {f : W → Z} (hf : (Set.range f).Countable)
     (hκ : ∀ᵐ a ∂μ, κ a = Measure.dirac (f a)) :
     ∀ᵐ x ∂(μ ⊗ₘ κ), x.2 = f x.1 := by
-  let E : Set (W × Z) := ⋃ z ∈ Set.range f, {w | κ w {z} = 1} ×ˢ {z}
-  have hE : MeasurableSet E :=
-    MeasurableSet.biUnion hf fun z _ ↦
-      ((κ.measurable_coe (measurableSet_singleton z)) (measurableSet_singleton 1)).prod
-        (measurableSet_singleton z)
-  have hE_ae : ∀ᵐ x ∂(μ ⊗ₘ κ), x ∈ E := by
-    refine ae_compProd_of_ae_ae hE ?_
+  -- Test each possible output separately, since the graph of f need not be measurable.
+  have h : ∀ᵐ x ∂(μ ⊗ₘ κ), ∀ z ∈ Set.range f, κ x.1 {z} = 1 → x.2 = z := by
+    refine (ae_ball_iff hf).2 fun z _ ↦ ae_compProd_of_ae_ae ?_ ?_
+    · exact MeasurableSet.imp
+        (((κ.measurable_coe (measurableSet_singleton z)).comp measurable_fst)
+          (measurableSet_singleton 1))
+        (measurable_snd (measurableSet_singleton z))
     filter_upwards [hκ] with w hw
-    rw [hw, ae_dirac_iff (measurable_prodMk_left hE)]
-    refine Set.mem_biUnion (Set.mem_range_self w) ⟨?_, rfl⟩
-    simp [hw]
-  filter_upwards [hE_ae, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with ⟨w, z⟩ hxE hw
-  rcases Set.mem_iUnion₂.1 hxE with ⟨y, _, hyw, hyz⟩
-  rw [Set.mem_singleton_iff] at hyz
-  subst hyz
-  have h1 : Measure.dirac (f w) {z} = 1 := hw ▸ hyw
-  by_contra hne
-  simp [Measure.dirac_apply' _ (measurableSet_singleton z), Ne.symm hne] at h1
+    rw [hw, ae_dirac_eq, Filter.eventually_pure]
+    simp [Set.indicator_eq_one_iff_mem]
+  filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
+  exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
 
 end MeasureTheory.Measure
 

@@ -17,12 +17,12 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 (in particular, any countable space with measurable singletons) into a Markov kernel. Conversely,
 `Kernel.toPMF` reads the singleton masses of a Markov kernel with countable target. These
 operations are inverse when the source is discrete and the target is countable with measurable
-singletons, so normalized transition weights determine a unique Markov kernel without introducing a
-separate notion of probability vector.
+singletons. Even for uncountable targets with measurable singletons, normalized transition
+weights determine a unique Markov kernel by `Kernel.existsUnique_isMarkovKernel_of_tsum_eq_one`.
 
 Propagating a PMF through an arbitrary kernel yields the weighted sum of its rows
 (`Kernel.comp_toMeasure_eq_sum`). Consequently, kernel composition and propagation of an initial
-law agree with `PMF.bind`, and mapping the target agrees with `PMF.map`.
+law agree with `PMF.bind`. Mapping the target agrees with `PMF.map`.
 
 The constructions use Mathlib's `PMF.toMeasure` and `Measure.toPMF`.
 For the transition-weight interpretation, see J. R. Norris, *Markov Chains* (1997), §1.1.
@@ -65,7 +65,7 @@ theorem ofPMF_injective [MeasurableSingletonClass β] :
     Function.Injective (ofPMF : (α → PMF β) → Kernel α β) := by
   intro p q h
   funext a
-  exact PMF.toMeasure_injective (by simpa only [ofPMF_apply] using congr($h a))
+  exact PMF.toMeasure_injective congr($h a)
 
 /-- Families of PMFs determine the same kernel iff they agree pointwise. -/
 @[simp]
@@ -128,16 +128,14 @@ theorem toPMF_inj {κ η : Kernel α β} [IsMarkovKernel κ] [IsMarkovKernel η]
 /-- Reading the row PMFs of `ofPMF p` recovers the original family `p`. -/
 @[simp]
 theorem toPMF_ofPMF [DiscreteMeasurableSpace α] (p : α → PMF β) :
-    (ofPMF p).toPMF = p := by
-  funext a
-  exact PMF.ext fun b => ofPMF_apply_singleton p a b
+    (ofPMF p).toPMF = p :=
+  funext fun a ↦ PMF.toMeasure_toPMF (p a)
 
 /-- A Markov kernel from a discrete source to a countable target is recovered from its row PMFs. -/
 @[simp]
 theorem ofPMF_toPMF [DiscreteMeasurableSpace α] (κ : Kernel α β)
-    [IsMarkovKernel κ] : ofPMF κ.toPMF = κ := by
-  ext a : 1
-  rw [ofPMF_apply, toPMF_toMeasure]
+    [IsMarkovKernel κ] : ofPMF κ.toPMF = κ :=
+  Kernel.ext (toPMF_toMeasure κ)
 
 end ToPMF
 
@@ -163,11 +161,8 @@ theorem comp_toMeasure_eq_sum {α β : Type*} [MeasurableSpace α] [MeasurableSp
     κ ∘ₘ p.toMeasure = Measure.sum fun a ↦ p a • κ a := by
   have hp : p.toMeasure = Measure.sum fun a ↦ p a • Measure.dirac a := by
     simpa only [PMF.bind_pure, PMF.toMeasure_pure] using p.toMeasure_bind_eq_sum PMF.pure
-  ext s hs
-  rw [Measure.bind_apply hs κ.aemeasurable, hp, lintegral_sum_measure, Measure.sum_apply _ hs]
-  refine tsum_congr fun a ↦ ?_
-  rw [lintegral_smul_measure, lintegral_dirac' _ (κ.measurable_coe hs),
-    smul_apply, smul_eq_mul]
+  rw [hp, Measure.bind_sum _ _ κ.aemeasurable]
+  simp_rw [Measure.bind_smul _ _ κ.aemeasurable, Measure.dirac_bind κ.measurable]
 
 end ProbabilityTheory.Kernel
 
