@@ -31,6 +31,7 @@ semilinear map, the reduction is `AdjoinRoot.factorSemilinearMap`.
 
 ## Main results
 
+* `AdjoinRoot.mk_smul`: the class of `p` in `R[X]/(f)` acts on `N/(f)N` as `p`.
 * `AdjoinRoot.factor_smul`: the reduction `N/(f)N → N/(g)N` sends `c • y` to the reduction of `c`
   times that of `y`.
 -/
@@ -53,6 +54,12 @@ end Polynomial
 
 namespace AdjoinRoot
 
+/-- The class of `p` in `AdjoinRoot f = R[X]/(f)` acts on `N/(f)N` as `p`. -/
+@[simp]
+theorem mk_smul (f p : R[X]) (y : N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :
+    mk f p • y = p • y :=
+  Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_quotient_ideal_smul N _) p y
+
 /-- For `g ∣ f`, the reduction `N/(f)N → N/(g)N` is semilinear over the reduction
 `AdjoinRoot.algHomOfDvd : R[X]/(f) → R[X]/(g)`. -/
 @[simp]
@@ -73,7 +80,6 @@ theorem factor_smul {f g : R[X]} (h : g ∣ f) (c : AdjoinRoot f)
 variable (N) in
 /-- For `g ∣ f`, the reduction `N/(f)N → N/(g)N` as a semilinear map over the reduction
 `AdjoinRoot.algHomOfDvd : R[X]/(f) → R[X]/(g)`. -/
-@[expose]
 noncomputable def factorSemilinearMap {f g : R[X]} (h : g ∣ f) :
     N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)
       →ₛₗ[(algHomOfDvd R f g h : AdjoinRoot f →+* AdjoinRoot g)]
@@ -88,6 +94,6 @@ theorem factorSemilinearMap_apply {f g : R[X]} (h : g ∣ f)
     (y : N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :
     factorSemilinearMap N h y =
       Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd h ⊤) y :=
-  rfl
+  (rfl)
 
 end AdjoinRoot

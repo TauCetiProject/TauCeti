@@ -220,7 +220,6 @@ noncomputable instance : Module (PolyFamilyLimit g) (PolyFamilyLimitModule g N) 
 
 /-- The projection to `N/(g i)N` as a semilinear map over the projection
 `TauCeti.PolyFamilyLimit.proj i` of the limit ring. -/
-@[expose]
 noncomputable def projSemilinearMap (i : ι) :
     PolyFamilyLimitModule g N
       →ₛₗ[(PolyFamilyLimit.proj (g := g) i : PolyFamilyLimit g →+* AdjoinRoot (g i))]
@@ -233,16 +232,13 @@ noncomputable def projSemilinearMap (i : ι) :
 @[simp]
 theorem projSemilinearMap_apply (i : ι) (x : PolyFamilyLimitModule g N) :
     projSemilinearMap i x = proj i x :=
-  rfl
+  (rfl)
 
 /-- The action of the polynomial-family limit extends that of `R[X]`. -/
 @[simp]
 theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
-  ext fun i ↦ by
-    simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, map_smul]
-    -- The class of `p` in `AdjoinRoot (g i) = R[X]/(g i)` acts on `N/(g i)N` as `p`.
-    exact Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_quotient_ideal_smul N _) p _
+  ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
 
 end PolyFamilyLimitModule
 
