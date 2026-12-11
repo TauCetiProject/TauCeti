@@ -228,14 +228,13 @@ theorem exists_measurable_penalizedSelector (hn : 0 < n) [Countable M] [Nonempty
   · exact hmin m' h
   · exact (hmin m₀ (le_refl L)).trans h
 
-local notation "𝔼ⁿ" => EuclideanSpace ℝ (Fin n)
-
 /-- **The pointwise oracle inequality.** If the model `mh` has a criterion at `f + ε` no larger
 than that of `m`, then
 `‖P_{S mh} (f + ε) - f‖² ≤ 2 (‖f - P_{S m} f‖² + n pen m) + 4 ⟪f - P_{S m} f, ε⟫ +
 (4 ‖P_K ε‖² - 2 n pen mh)`, where `K` is `S mh` with the direction `f - P_{S mh} f` adjoined. -/
 theorem norm_starProjection_add_sub_sq_le_of_penalizedCriterion_le (hn : 0 < n)
-    (S : M → Submodule ℝ 𝔼ⁿ) (pen : M → ℝ) (mh m : M) (f ε : 𝔼ⁿ)
+    (S : M → Submodule ℝ (EuclideanSpace ℝ (Fin n))) (pen : M → ℝ) (mh m : M)
+    (f ε : EuclideanSpace ℝ (Fin n))
     (hsel : penalizedCriterion S pen (f + ε) mh ≤ penalizedCriterion S pen (f + ε) m) :
     ‖(S mh).starProjection (f + ε) - f‖ ^ 2 ≤
       2 * (‖f - (S m).starProjection f‖ ^ 2 + n * pen m) +
@@ -265,12 +264,13 @@ variable [Countable M]
 
 /-- The expected sum over the models of the positive parts of the excesses
 `4 σ² ‖P_{K m} ξ‖² - 2 n pen m` is at most `16 √2 σ²`. -/
-private theorem lintegral_tsum_excess_le (hn : 0 < n) (K : M → Submodule ℝ 𝔼ⁿ) (d : M → ℕ)
+private theorem lintegral_tsum_excess_le (hn : 0 < n)
+    (K : M → Submodule ℝ (EuclideanSpace ℝ (Fin n))) (d : M → ℕ)
     (hK : ∀ m, Module.finrank ℝ (K m) ≤ d m + 1) (π pen : M → ℝ) {κ σ : ℝ} (hκ : 8 ≤ κ)
     (hπ : ∀ m, 0 < π m) (hsum : Summable π) (hsum1 : ∑' m, π m ≤ 1)
     (hpen : ∀ m, κ * σ ^ 2 * (d m + Real.log (1 / π m)) / n ≤ pen m) :
     ∫⁻ ξ, ∑' m, ENNReal.ofReal (4 * σ ^ 2 * ‖(K m).starProjection ξ‖ ^ 2 - 2 * n * pen m)
-      ∂stdGaussian 𝔼ⁿ ≤ ENNReal.ofReal (16 * √2 * σ ^ 2) := by
+      ∂stdGaussian (EuclideanSpace ℝ (Fin n)) ≤ ENNReal.ofReal (16 * √2 * σ ^ 2) := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hc (m : M) : 16 * σ ^ 2 * (d m + Real.log (1 / π m)) ≤ 2 * n * pen m := by
     have hx := log_one_div_weight_nonneg hπ hsum hsum1 m
@@ -279,7 +279,7 @@ private theorem lintegral_tsum_excess_le (hn : 0 < n) (K : M → Submodule ℝ �
     nlinarith [mul_le_mul_of_nonneg_right hκ h0]
   rw [lintegral_tsum fun m ↦ by fun_prop]
   calc ∑' m, ∫⁻ ξ, ENNReal.ofReal (4 * σ ^ 2 * ‖(K m).starProjection ξ‖ ^ 2 - 2 * n * pen m)
-        ∂stdGaussian 𝔼ⁿ
+        ∂stdGaussian (EuclideanSpace ℝ (Fin n))
       ≤ ∑' m, ENNReal.ofReal (16 * √2 * σ ^ 2 * π m) :=
         tsum_le_tsum fun m ↦ Submodule.lintegral_ofReal_norm_starProjection_sq_sub_le (K m)
           (hπ m) (hK m) (hc m)
@@ -297,21 +297,24 @@ variable [MeasurableSpace M] [MeasurableSingletonClass M]
 squared error of the selected fit at `Y = f + σ ξ` is integrable, with expectation at most
 `2 (‖f - P_{S m} f‖² + n pen m) + 16 √2 σ²` for every model `m`. -/
 theorem integrable_and_integral_norm_starProjection_sub_sq_le (hn : 0 < n)
-    (S : M → Submodule ℝ 𝔼ⁿ) (π pen : M → ℝ) {κ σ : ℝ} (f : 𝔼ⁿ) {mh : 𝔼ⁿ → M} (hκ : 8 ≤ κ)
+    (S : M → Submodule ℝ (EuclideanSpace ℝ (Fin n))) (π pen : M → ℝ) {κ σ : ℝ}
+    (f : EuclideanSpace ℝ (Fin n)) {mh : EuclideanSpace ℝ (Fin n) → M} (hκ : 8 ≤ κ)
     (hπ : ∀ m, 0 < π m) (hsum : Summable π) (hsum1 : ∑' m, π m ≤ 1)
     (hpen : ∀ m, κ * σ ^ 2 * (Module.finrank ℝ (S m) + Real.log (1 / π m)) / n ≤ pen m)
     (hmh : Measurable mh)
     (hsel : ∀ Y m, penalizedCriterion S pen Y (mh Y) ≤ penalizedCriterion S pen Y m) (m : M) :
     Integrable (fun ξ ↦ ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2)
-        (stdGaussian 𝔼ⁿ) ∧
-      ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 ∂stdGaussian 𝔼ⁿ ≤
+        (stdGaussian (EuclideanSpace ℝ (Fin n))) ∧
+      ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2
+          ∂stdGaussian (EuclideanSpace ℝ (Fin n)) ≤
         2 * (‖f - (S m).starProjection f‖ ^ 2 + n * pen m) + 16 * √2 * σ ^ 2 := by
-  set μ := stdGaussian 𝔼ⁿ
-  have hY : Measurable fun ξ : 𝔼ⁿ ↦ f + σ • ξ := by fun_prop
-  set K : M → Submodule ℝ 𝔼ⁿ := fun m' ↦ S m' ⊔ ℝ ∙ (f - (S m').starProjection f)
+  set μ := stdGaussian (EuclideanSpace ℝ (Fin n))
+  have hY : Measurable fun ξ : EuclideanSpace ℝ (Fin n) ↦ f + σ • ξ := by fun_prop
+  set K : M → Submodule ℝ (EuclideanSpace ℝ (Fin n)) :=
+    fun m' ↦ S m' ⊔ ℝ ∙ (f - (S m').starProjection f)
   have hKrank (m' : M) : Module.finrank ℝ (K m') ≤ Module.finrank ℝ (S m') + 1 :=
     Submodule.finrank_sup_span_singleton_le _ _
-  set Z : 𝔼ⁿ → ℝ≥0∞ := fun ξ ↦
+  set Z : EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := fun ξ ↦
     ∑' m', ENNReal.ofReal (4 * σ ^ 2 * ‖(K m').starProjection ξ‖ ^ 2 - 2 * n * pen m')
   have hZm : Measurable Z := Measurable.tsum fun m' ↦ by fun_prop
   have hZint : ∫⁻ ξ, Z ξ ∂μ ≤ ENNReal.ofReal (16 * √2 * σ ^ 2) :=
@@ -320,7 +323,7 @@ theorem integrable_and_integral_norm_starProjection_sub_sq_le (hn : 0 < n)
   have hZae : ∀ᵐ ξ ∂μ, Z ξ < ∞ := ae_lt_top hZm hZfin
   set g := f - (S m).starProjection f with hg
   set A := ‖g‖ ^ 2 + n * pen m with hA
-  set H : 𝔼ⁿ → ℝ := fun ξ ↦ 2 * A + 4 * σ * ⟪g, ξ⟫ + (Z ξ).toReal with hH
+  set H : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ ↦ 2 * A + 4 * σ * ⟪g, ξ⟫ + (Z ξ).toReal with hH
   have hpt : ∀ᵐ ξ ∂μ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 ≤ H ξ := by
     filter_upwards [hZae] with ξ hξ
     have h1 := norm_starProjection_add_sub_sq_le_of_penalizedCriterion_le hn S pen
@@ -360,12 +363,14 @@ theorem integrable_and_integral_norm_starProjection_sub_sq_le (hn : 0 < n)
 `E ‖P_{S mh} Y - f‖² / n ≤ 23 (inf_m (‖f - P_{S m} f‖² / n + pen m) + σ² / n)` at
 `Y = f + σ ξ`. -/
 theorem integral_norm_starProjection_sub_sq_div_le (hn : 0 < n)
-    (S : M → Submodule ℝ 𝔼ⁿ) (π pen : M → ℝ) {κ σ : ℝ} (f : 𝔼ⁿ) {mh : 𝔼ⁿ → M} (hκ : 8 ≤ κ)
+    (S : M → Submodule ℝ (EuclideanSpace ℝ (Fin n))) (π pen : M → ℝ) {κ σ : ℝ}
+    (f : EuclideanSpace ℝ (Fin n)) {mh : EuclideanSpace ℝ (Fin n) → M} (hκ : 8 ≤ κ)
     (hπ : ∀ m, 0 < π m) (hsum : Summable π) (hsum1 : ∑' m, π m ≤ 1)
     (hpen : ∀ m, κ * σ ^ 2 * (Module.finrank ℝ (S m) + Real.log (1 / π m)) / n ≤ pen m)
     (hmh : Measurable mh)
     (hsel : ∀ Y m, penalizedCriterion S pen Y (mh Y) ≤ penalizedCriterion S pen Y m) :
-    ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 / n ∂stdGaussian 𝔼ⁿ ≤
+    ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 / n
+        ∂stdGaussian (EuclideanSpace ℝ (Fin n)) ≤
       23 * ((⨅ m, (‖f - (S m).starProjection f‖ ^ 2 / n + pen m)) + σ ^ 2 / n) := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have : Nonempty M := ⟨mh 0⟩
@@ -376,7 +381,8 @@ theorem integral_norm_starProjection_sub_sq_div_le (hn : 0 < n)
     have := log_one_div_weight_nonneg hπ hsum hsum1 m
     positivity
   have hmodel (m : M) :
-      ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 / n ∂stdGaussian 𝔼ⁿ ≤
+      ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 / n
+          ∂stdGaussian (EuclideanSpace ℝ (Fin n)) ≤
         23 * (‖f - (S m).starProjection f‖ ^ 2 / n + pen m + σ ^ 2 / n) := by
     have hm := (integrable_and_integral_norm_starProjection_sub_sq_le hn S π pen f hκ hπ hsum
       hsum1 hpen hmh hsel m).2
