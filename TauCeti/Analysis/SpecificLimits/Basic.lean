@@ -21,7 +21,8 @@ coefficients are nonnegative from some index `m` onward and whose coefficient at
 positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
 `n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
-large `i`, with series dominated by a geometric sequence `b / x ^ e`, and with the stability of a
+large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
+inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, and with the stability of a
 limit under the correction `d / (n + 1)`.
 
 ## Main results
@@ -53,6 +54,8 @@ limit under the correction `d / (n + 1)`.
   `1 < x`, is summable.
 * `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
   `(1 - x⁻¹)⁻¹ b / x ^ n`.
+* `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
+  in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
@@ -259,6 +262,15 @@ theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ}
           h_geom ((summable_geometric_of_lt_one (by positivity) hx').mul_left _)
     _ = (1 - x⁻¹)⁻¹ * b / x ^ n := by
         rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx']; ring
+
+/-- For `k ≠ 0`, the inverse powers `((n + 1) ^ k)⁻¹` of the shifted natural numbers tend to `0`
+in an Archimedean linearly ordered semifield with the order topology, such as `ℝ` or `ℝ≥0`. -/
+theorem tendsto_inv_natCast_add_one_pow_atTop_nhds_zero {𝕜 : Type*} [Semifield 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜]
+    [OrderTopology 𝕜] {k : ℕ} (hk : k ≠ 0) :
+    Tendsto (fun n : ℕ ↦ (((n : 𝕜) + 1) ^ k)⁻¹) atTop (nhds 0) :=
+  tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop hk).comp
+    (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop))
 
 /-- A sequence keeps its limit after the correction `d / (n + 1)` is added. -/
 theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSemiring 𝕜]
