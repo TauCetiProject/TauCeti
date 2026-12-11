@@ -21,8 +21,7 @@ No analytic convergence is involved.
 This file constructs the series from `symPowerKloostermanMoment`, proves its differential
 and coefficient identities, and computes `Z₀ = (1 - X)/(1 - pX)` and `Z₁ = Z₂ = 1 - X`.
 The latter identities use nontriviality of the canonical character in every extension.
-The zeroth series has nonzero coefficients in every positive degree, so polynomiality of
-positive symmetric-power moments cannot be extended to exponent zero.
+The zeroth series has nonzero coefficients in every positive degree and is not a polynomial.
 
 ## References
 
@@ -129,11 +128,10 @@ theorem coeff_two_symPowerKloostermanMomentSeries (k : ℕ) :
 @[simp]
 theorem symPowerKloostermanMomentSeries_one :
     symPowerKloostermanMomentSeries p 1 = 1 - X := by
-  have hlinear : logOf (1 - X : ℂ⟦X⟧) = mk fun n ↦ (n : ℚ)⁻¹ • (-1 : ℂ) := by
-    simpa using logOf_one_sub_C_mul_X (1 : ℂ)
   rw [← logOf_inj (constantCoeff_symPowerKloostermanMomentSeries p 1) (by simp),
-    logOf_symPowerKloostermanMomentSeries, hlinear]
-  simp only [symPowerKloostermanMomentAt_one]
+    logOf_symPowerKloostermanMomentSeries]
+  simpa only [symPowerKloostermanMomentAt_one, map_one, one_mul, one_pow] using
+    (logOf_one_sub_C_mul_X (1 : ℂ)).symm
 
 /-- For exponent zero, multiplying by `1 - pX` gives `1 - X`. This form of the rational
 identity avoids division in the power series ring. -/
@@ -141,13 +139,16 @@ theorem symPowerKloostermanMomentSeries_zero_mul :
     symPowerKloostermanMomentSeries p 0 * (1 - C (p : ℂ) * X) = 1 - X := by
   rw [← logOf_inj (by simp) (by simp),
     logOf_mul (constantCoeff_symPowerKloostermanMomentSeries p 0) (by simp),
-    logOf_symPowerKloostermanMomentSeries, logOf_one_sub_C_mul_X,
-    ← symPowerKloostermanMomentSeries_one p, logOf_symPowerKloostermanMomentSeries]
-  ext n
-  by_cases hn : n = 0
-  · simp [hn]
-  · simp [symPowerKloostermanMomentAt_zero p hn, smul_sub]
-    abel
+    logOf_symPowerKloostermanMomentSeries, logOf_one_sub_C_mul_X]
+  calc
+    _ = mk (fun n ↦ (n : ℚ)⁻¹ • (-1 : ℂ)) := by
+      ext n
+      by_cases hn : n = 0
+      · simp [hn]
+      · simp [symPowerKloostermanMomentAt_zero p hn, smul_sub]
+        abel
+    _ = logOf (1 - X : ℂ⟦X⟧) := by
+      simpa only [map_one, one_mul, one_pow] using (logOf_one_sub_C_mul_X (1 : ℂ)).symm
 
 /-- The zeroth moment series is the rational series `(1 - X)/(1 - pX)`. -/
 theorem symPowerKloostermanMomentSeries_zero :

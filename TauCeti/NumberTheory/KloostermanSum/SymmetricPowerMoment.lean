@@ -210,8 +210,8 @@ theorem symPowerKloostermanMomentAt_def (k m : ℕ) :
 theorem symPowerKloostermanMomentAt_zero {m : ℕ} (hm : m ≠ 0) :
     symPowerKloostermanMomentAt p 0 m = (p : ℂ) ^ m - 1 := by
   rw [symPowerKloostermanMomentAt_def, symPowerKloostermanMoment_zero, Nat.card_units,
-    GaloisField.card p m hm, Nat.cast_sub (Nat.one_le_pow m p (Fact.out : p.Prime).pos),
-    Nat.cast_pow, Nat.cast_one]
+    GaloisField.card p m hm]
+  simp [Nat.cast_sub (Nat.one_le_pow m p (Fact.out : p.Prime).pos)]
 
 /-- The first symmetric-power moment is `-1` in every extension. -/
 @[simp]
