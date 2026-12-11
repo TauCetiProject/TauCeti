@@ -61,7 +61,7 @@ private theorem archimedeanOverheads_le (D : AdmissibleData P vacuumBound x) :
       nlinarith [sq_nonneg ((x : ℝ) - 8)]
     _ = _ := by ring
   have hxb : (x : ℝ) ^ 72 ≤ D.b := by
-    exact_mod_cast (D.pow_x_le_x₁_of_le (n := 72) (by decide)).trans D.x_le_x₁_and_x₁_le_b.2
+    exact_mod_cast D.pow_x_le_b (n := 72) (by decide)
   have hf : 1 ≤ f := Nat.one_le_cast.mpr Fintype.card_pos
   have hbA : (D.b : ℝ) ≤ A := by
     dsimp only [A]
