@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
+import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 
 /-!
 # Conditional expectations under measure-preserving maps
@@ -25,11 +26,11 @@ are covered using Mathlib's convention that their conditional expectation is zer
 
 The same holds for relative conditional expectations, which need neither integrability nor
 σ-finiteness of the trimmed measure: σ-integrability pulls back along a measure-preserving map
-(`MeasureTheory.MeasurePreserving.sigmaIntegrable_comp`), and so does every relative conditional
-expectation of an almost everywhere strongly measurable observable
-(`MeasureTheory.MeasurePreserving.isRelativeCondExp_comp`). Set integrals over preimages are
-computed by `MeasureTheory.MeasurePreserving.setIntegral_preimage`, which needs no injectivity of
-the map.
+(`MeasureTheory.MeasurePreserving.sigmaIntegrable_comp_of_sigmaIntegrable`), and so does every
+relative conditional expectation of an almost everywhere strongly measurable observable
+(`MeasureTheory.MeasurePreserving.isRelativeCondExp_comp_of_isRelativeCondExp`). Set integrals
+over preimages are computed by `MeasureTheory.MeasurePreserving.setIntegral_preimage`, which needs
+no injectivity of the map.
 
 The proof uses the characterization of conditional expectation by integrals over measurable
 sets, as in Tao, *Topics in Random Matrix Theory* (2012), §1.1.
@@ -46,21 +47,11 @@ open TauCeti
 variable {α β E : Type*} {m : MeasurableSpace β} [mα : MeasurableSpace α] [mβ : MeasurableSpace β]
   [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} {g : α → β}
 
-/-- The integral of `f ∘ g` over the preimage `g ⁻¹' t` is the integral of `f` over `t`. Unlike
-Mathlib's `MeasureTheory.MeasurePreserving.setIntegral_preimage_emb`, the map need not be a
-measurable embedding, but `f` must be almost everywhere strongly measurable on `t`. -/
-theorem setIntegral_preimage [NormedSpace ℝ E] (hg : MeasurePreserving g μ ν) {t : Set β}
-    (ht : MeasurableSet t) {f : β → E} (hf : AEStronglyMeasurable f (ν.restrict t)) :
-    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν := by
-  have hgt := hg.restrict_preimage ht
-  rw [← hgt.map_eq] at hf ⊢
-  exact (integral_map hgt.measurable.aemeasurable hf).symm
-
 /-- **σ-integrability pulls back along a measure-preserving map.** If `f` is σ-integrable with
 respect to a sub-σ-algebra `m`, then `f ∘ g` is σ-integrable with respect to `m.comap g`: the
 preimages of a cover for `f` form a cover for `f ∘ g`. -/
-theorem sigmaIntegrable_comp (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) {f : β → E}
-    (hf : SigmaIntegrable m f ν) : SigmaIntegrable (m.comap g) (f ∘ g) μ := by
+theorem sigmaIntegrable_comp_of_sigmaIntegrable (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ)
+    {f : β → E} (hf : SigmaIntegrable m f ν) : SigmaIntegrable (m.comap g) (f ∘ g) μ := by
   obtain ⟨A, hA, hAU, hfA⟩ := sigmaIntegrable_def.1 hf
   refine sigmaIntegrable_def.2 ⟨fun n ↦ g ⁻¹' A n, fun n ↦ ⟨A n, hA n, rfl⟩, by
     rw [← Set.preimage_iUnion, hAU, Set.preimage_univ], fun n ↦ ?_⟩
@@ -70,8 +61,9 @@ theorem sigmaIntegrable_comp (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) {
 relative conditional expectation of an almost everywhere strongly measurable `f` with respect to
 `m`, then `h ∘ g` is one of `f ∘ g` with respect to `m.comap g`. The map need not be injective and
 the trimmed measures need not be σ-finite. -/
-theorem isRelativeCondExp_comp [NormedSpace ℝ E] (hg : MeasurePreserving g μ ν) {hm : m ≤ mβ}
-    {f h : β → E} (hf : AEStronglyMeasurable f ν) (hfh : IsRelativeCondExp hm ν f h) :
+theorem isRelativeCondExp_comp_of_isRelativeCondExp [NormedSpace ℝ E]
+    (hg : MeasurePreserving g μ ν) {hm : m ≤ mβ} {f h : β → E} (hf : AEStronglyMeasurable f ν)
+    (hfh : IsRelativeCondExp hm ν f h) :
     IsRelativeCondExp ((MeasurableSpace.comap_mono hm).trans hg.measurable.comap_le) μ (f ∘ g)
       (h ∘ g) := by
   obtain ⟨h₀, hh₀, hae⟩ := hfh.exists_finStronglyMeasurable_trim_ae_eq

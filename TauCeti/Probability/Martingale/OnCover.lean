@@ -116,12 +116,13 @@ theorem comp_measurePreserving (hf : MartingaleOnCover f ℱ μ) {Ω' : Type*}
     exact (hf.stronglyAdapted i).comp_measurable (comap_measurable g)
   sigmaIntegrable i _ hij := by
     rw [hℱ' i]
-    exact hg.sigmaIntegrable_comp (ℱ.le i) (hf.sigmaIntegrable hij)
+    exact hg.sigmaIntegrable_comp_of_sigmaIntegrable (ℱ.le i) (hf.sigmaIntegrable hij)
   isRelativeCondExp i j hij := by
     -- The conditioning σ-algebra occurs in the type of the inclusion proof, so it is identified
     -- with the pulled-back level by `convert` rather than rewritten.
-    convert hg.isRelativeCondExp_comp ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
-      (hf.isRelativeCondExp hij) using 2
+    convert hg.isRelativeCondExp_comp_of_isRelativeCondExp
+      ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable (hf.isRelativeCondExp hij)
+      using 2
     exact hℱ' i
 
 end MartingaleOnCover
