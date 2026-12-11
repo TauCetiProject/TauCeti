@@ -112,8 +112,26 @@ instance : CommSemiring (Coeff φ) :=
 def Coeff.ringEquiv : k ≃+* Coeff φ :=
   (Coeff.equiv φ).ringEquiv.symm
 
+@[simp]
+theorem Coeff.ringEquiv_apply (μ : k) : Coeff.ringEquiv φ μ = Coeff.of μ :=
+  (rfl)
+
+@[simp]
+theorem Coeff.ringEquiv_symm_apply (c : Coeff φ) : (Coeff.ringEquiv φ).symm c = c.val :=
+  (rfl)
+
 instance : Algebra k (Coeff φ) :=
   ((Coeff.ringEquiv φ : k →+* Coeff φ).comp φ).toAlgebra
+
+/-- The scalar `λ` acts on the coefficients through `φ`: its image is `φ λ`. -/
+@[simp]
+theorem Coeff.algebraMap_apply (μ : k) : algebraMap k (Coeff φ) μ = Coeff.of (φ μ) :=
+  (rfl)
+
+/-- The scalar `λ` multiplies a coefficient by `φ λ`. -/
+@[simp]
+theorem Coeff.val_smul (μ : k) (c : Coeff φ) : (μ • c).val = φ μ * c.val :=
+  (rfl)
 
 end AlgebraTwist
 
@@ -155,27 +173,26 @@ theorem tensorEquiv_symm_mk (a : A) : (tensorEquiv φ A).symm (mk φ A a) = 1 �
   (rfl)
 
 private theorem algebraMap_apply (μ : k) :
-    algebraMap k (AlgebraTwist φ A) μ = tensorEquiv φ A (Coeff.ringEquiv φ μ ⊗ₜ 1) :=
+    algebraMap k (AlgebraTwist φ A) μ = tensorEquiv φ A (Coeff.of μ ⊗ₜ 1) :=
   (rfl)
 
 /-- The element `λ • mk a` of the twist is `λ ⊗ a`. -/
 theorem smul_mk_eq_tensorEquiv (μ : k) (a : A) :
-    μ • mk φ A a = tensorEquiv φ A (Coeff.ringEquiv φ μ ⊗ₜ a) := by
+    μ • mk φ A a = tensorEquiv φ A (Coeff.of μ ⊗ₜ a) := by
   rw [Algebra.smul_def, algebraMap_apply, mk_apply, ← map_mul,
     Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
 
 @[simp]
 theorem tensorEquiv_tmul (c : Coeff φ) (a : A) :
-    tensorEquiv φ A (c ⊗ₜ a) = (Coeff.ringEquiv φ).symm c • mk φ A a := by
-  rw [smul_mk_eq_tensorEquiv, RingEquiv.apply_symm_apply]
+    tensorEquiv φ A (c ⊗ₜ a) = c.val • mk φ A a := by
+  rw [smul_mk_eq_tensorEquiv]
 
 /-- The tautological map is `φ`-semilinear on scalars: `mk λ = φ λ`. -/
 @[simp]
 theorem mk_algebraMap (μ : k) :
     mk φ A (algebraMap k A μ) = algebraMap k (AlgebraTwist φ A) (φ μ) := by
-  rw [mk_apply, algebraMap_apply, Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul,
-    Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
-    RingEquiv.coe_toRingHom]
+  rw [mk_apply, ← Algebra.TensorProduct.tmul_one_eq_one_tmul, Coeff.algebraMap_apply,
+    algebraMap_apply]
 
 /-- The balancing relation of the twist: the tautological map is `φ`-semilinear,
 `mk (λ • a) = φ λ • mk a`. -/
@@ -223,12 +240,13 @@ private def liftAux : AlgebraTwist φ A →+* B :=
     ((tensorEquiv φ A).symm : AlgebraTwist φ A →+* Coeff φ ⊗[k] A)
 
 private theorem liftAux_tensorEquiv_tmul (c : Coeff φ) (a : A) :
-    liftAux φ A g hg f h (tensorEquiv φ A (c ⊗ₜ a)) = g ((Coeff.ringEquiv φ).symm c) * f a :=
-  (rfl)
+    liftAux φ A g hg f h (tensorEquiv φ A (c ⊗ₜ a)) = g c.val * f a := by
+  simp only [liftAux, RingHom.comp_apply, RingEquiv.symm_apply_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, Algebra.TensorProduct.lift_tmul, AlgHom.coe_mk, Coeff.ringEquiv_symm_apply]
 
 private theorem liftAux_smul_mk (μ : k) (a : A) :
     liftAux φ A g hg f h (μ • mk φ A a) = g μ * f a := by
-  rw [smul_mk_eq_tensorEquiv, liftAux_tensorEquiv_tmul, RingEquiv.symm_apply_apply]
+  rw [smul_mk_eq_tensorEquiv, liftAux_tensorEquiv_tmul]
 
 private theorem liftAux_mk (a : A) : liftAux φ A g hg f h (mk φ A a) = f a := by
   simpa using liftAux_smul_mk φ A g hg f h 1 a
@@ -305,9 +323,9 @@ variable {φ}
 private noncomputable def coeffAlgEquiv (hφ : Function.Bijective φ) : Coeff φ ≃ₐ[k] k :=
   AlgEquiv.ofCommutes ((Coeff.ringEquiv φ).symm.trans (RingEquiv.ofBijective φ hφ).symm)
     fun μ ↦ by
-      rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.coe_toRingHom,
-        RingEquiv.trans_apply, RingEquiv.symm_apply_apply, ← RingEquiv.ofBijective_apply φ hφ,
-        RingEquiv.symm_apply_apply, Algebra.algebraMap_self, RingHom.id_apply]
+      simp only [RingEquiv.trans_apply, Coeff.algebraMap_apply, Coeff.ringEquiv_symm_apply,
+        Algebra.algebraMap_self, RingHom.id_apply, RingEquiv.symm_apply_eq,
+        RingEquiv.ofBijective_apply]
 
 /-- For bijective `φ`, the twist is isomorphic to `A` as a ring, inverting the tautological map:
 `λ ⊗ a ↦ φ⁻¹ λ • a`. Under this isomorphism `λ` acts on `A` as `φ⁻¹ λ`
@@ -381,17 +399,18 @@ private def formEquivInv : k ⊗[R] A₀ →ₐ[k] AlgebraTwist (ψ : k →+* k)
     { (mk (ψ : k →+* k) (k ⊗[R] A₀)).comp
         (Algebra.TensorProduct.includeRight : A₀ →ₐ[R] k ⊗[R] A₀).toRingHom with
       commutes' := fun r ↦ by
-        have h := mk_algebraMap (ψ : k →+* k) (k ⊗[R] A₀) (algebraMap R k r)
-        rw [RingHom.coe_coe, ψ.commutes, ← IsScalarTower.algebraMap_apply] at h
-        have hR : algebraMap R (AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀)) r =
-            algebraMap k _ (algebraMap R k r) := IsScalarTower.algebraMap_apply R k _ r
-        rw [hR, ← h]
+        -- By the scalar tower `R → k → A^(ψ)` above, `r` acts on the twist through `k`, where
+        -- `algebraMap R k r` is fixed by `ψ`.
+        rw [IsScalarTower.algebraMap_apply R k (AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀)),
+          ← ψ.commutes r, ← RingHom.coe_coe ψ, ← mk_algebraMap,
+          ← IsScalarTower.algebraMap_apply R k (k ⊗[R] A₀)]
         exact congrArg (mk (ψ : k →+* k) (k ⊗[R] A₀))
           (Algebra.TensorProduct.includeRight.commutes r) }
 
 private theorem formEquivInv_tmul (μ : k) (a : A₀) :
-    formEquivInv ψ A₀ (μ ⊗ₜ a) = μ • mk (ψ : k →+* k) (k ⊗[R] A₀) (1 ⊗ₜ a) :=
-  (rfl)
+    formEquivInv ψ A₀ (μ ⊗ₜ a) = μ • mk (ψ : k →+* k) (k ⊗[R] A₀) (1 ⊗ₜ a) := by
+  simp only [formEquivInv, AlgHom.liftEquiv_tmul, AlgHom.coe_mk, RingHom.comp_apply,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
 
 /-- **Identifying the twist through a form.** For an `R`-algebra endomorphism `ψ` of `k` and an
 `R`-algebra `A₀`, the twist of `k ⊗[R] A₀` along `ψ` is `k ⊗[R] A₀` itself, the tautological map
@@ -418,8 +437,9 @@ theorem formEquiv_mk (x : k ⊗[R] A₀) :
 
 @[simp]
 theorem formEquiv_symm_tmul (μ : k) (a : A₀) :
-    (formEquiv ψ A₀).symm (μ ⊗ₜ a) = μ • mk (ψ : k →+* k) (k ⊗[R] A₀) (1 ⊗ₜ a) :=
-  (rfl)
+    (formEquiv ψ A₀).symm (μ ⊗ₜ a) = μ • mk (ψ : k →+* k) (k ⊗[R] A₀) (1 ⊗ₜ a) := by
+  rw [AlgEquiv.symm_apply_eq, map_smul, formEquiv_mk]
+  simp [smul_tmul']
 
 variable {ψ A₀} (f : k ⊗[R] A₀ →+* B)
   (hf : ∀ μ, f (algebraMap k (k ⊗[R] A₀) μ) = algebraMap k B ((ψ : k →+* k) μ))
