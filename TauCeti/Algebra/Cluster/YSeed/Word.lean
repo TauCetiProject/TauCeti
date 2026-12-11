@@ -104,6 +104,14 @@ theorem map_mutationWord (s : YSeed K P) (f : CoefficientSemifieldHom P Q) (w : 
   exact (List.foldl_hom (fun s : YSeed K P ↦ s.map f)
     (fun s k ↦ (s.map_mutation f k).symm)).symm
 
+/-- The coefficients reached along a word from specialized coefficients are the specialized
+coefficients reached along that word. -/
+theorem coefficient_mutationWord_map (s : YSeed K P) (f : CoefficientSemifieldHom P Q)
+    (w : List K) :
+    ((s.map f).mutationWord w).coefficient = f ∘ (s.mutationWord w).coefficient := by
+  rw [← map_mutationWord]
+  exact funext fun a ↦ map_coefficient _ f a
+
 /-- Relabelling transports both the seed and every direction of its mutation word. -/
 theorem reindex_mutationWord [DecidableEq K'] (e : K ≃ K') (s : YSeed K P) (w : List K) :
     reindex e (s.mutationWord w) = (reindex e s).mutationWord (w.map e) := by

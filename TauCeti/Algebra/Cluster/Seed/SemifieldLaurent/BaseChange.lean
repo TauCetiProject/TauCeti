@@ -6,17 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.SemifieldLaurent.Specialization
-public import TauCeti.Algebra.Cluster.CoefficientSemifield.Tropical
-public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Base change of cluster algebras along coefficient realizations
 
 When a commutative ring `C` carries a `ℤ[P]`-algebra structure extending a realization
-`φ : P →* Cˣ`, this module extends `Seed.clusterAlgebraHomOfRealization` to a `C`-algebra
-homomorphism `Seed.baseChangeClusterAlgebraOfRealization` from `C ⊗[ℤ[P]] sP.clusterAlgebra S`
-to `sC.clusterAlgebra S`, proves surjectivity when `sP` is generating, proves compatibility with
-`Seed.clusterLaurentExpansion`, and records concrete examples.
+`φ : P →* Cˣ`, the ring specialization `Seed.clusterAlgebraHomOfRealization` of the universal
+`ℤ[P]` cluster algebra into the cluster algebra of an admissible generating realized seed `sC`
+extends to a `C`-algebra homomorphism `Seed.baseChangeClusterAlgebraOfRealization` from
+`C ⊗[ℤ[P]] sP.clusterAlgebra S` to `sC.clusterAlgebra S`. It sends `1 ⊗ x_{j;t}` to the
+corresponding coordinate of `sC`, is surjective when `sP` is generating, intertwines the cluster
+Laurent expansions, and is compatible with factoring a realization through a coefficient-semifield
+homomorphism. Injectivity is not asserted.
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
+  Remark 12.11, where the cluster algebra of finite type over a semifield is obtained from the one
+  with universal coefficients by a tensor product, the finite-type precedent for this base change.
+  Here the corresponding map is constructed, and shown surjective, for every admissible ring
+  realization.
 -/
 
 public section
@@ -49,24 +58,22 @@ noncomputable def baseChangeClusterAlgebraOfRealization
     (hstateC : sC.state = ExchangeData.ofNormalizedBinomials B y)
     (S : Set {i : I // i ∉ Set.range row})
     (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ) :
-    (C ⊗[MonoidAlgebra ℤ P] sP.clusterAlgebra S) →ₐ[C] sC.clusterAlgebra S := by
+    (C ⊗[MonoidAlgebra ℤ P] sP.clusterAlgebra S) →ₐ[C] sC.clusterAlgebra S :=
   letI : Algebra (MonoidAlgebra ℤ P) (sC.clusterAlgebra S) :=
     Algebra.compHom (sC.clusterAlgebra S) (algebraMap (MonoidAlgebra ℤ P) C)
   haveI : IsScalarTower (MonoidAlgebra ℤ P) C (sC.clusterAlgebra S) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have hψ : algebraMap (MonoidAlgebra ℤ P) C =
-      (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom :=
-    MonoidAlgebra.ringHom_ext' (Subsingleton.elim _ _)
-      (MonoidHom.ext fun p ↦ by simpa [MonoidAlgebra.lift_of] using hφ p)
-  let g : sP.clusterAlgebra S →ₐ[MonoidAlgebra ℤ P] sC.clusterAlgebra S :=
-    { clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP with
+    IsScalarTower.of_algebraMap_eq' (Algebra.compHom_algebraMap_eq _ _).symm
+  Algebra.TensorProduct.lift (Algebra.ofId C (sC.clusterAlgebra S))
+    { toRingHom := clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP
       commutes' := fun r ↦ by
-        change clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP
-            (algebraMap (MonoidAlgebra ℤ P) _ r) =
-          algebraMap C (sC.clusterAlgebra S) (algebraMap (MonoidAlgebra ℤ P) C r)
-        rw [clusterAlgebraHomOfRealization_algebraMap, hψ]
-        rfl }
-  exact Algebra.TensorProduct.lift (Algebra.ofId C (sC.clusterAlgebra S)) g
+        rw [Algebra.compHom_algebraMap_apply, RingHom.toFun_eq_coe,
+          clusterAlgebraHomOfRealization_algebraMap]
+        -- `algebraMap ℤ[P] C` is the lift of `φ`, as both send `of p` to `φ p`.
+        congr 1
+        refine (DFunLike.congr_fun (MonoidAlgebra.ringHom_ext' (Subsingleton.elim _ _)
+          (MonoidHom.ext fun p ↦ ?_) : (MonoidAlgebra.lift ℤ C P
+            ((Units.coeHom C).comp φ)).toRingHom = algebraMap (MonoidAlgebra ℤ P) C) r)
+        simpa [MonoidAlgebra.lift_of] using (hφ p).symm }
     (fun _ _ ↦ mul_comm _ _)
 
 /-- Evaluating `baseChangeClusterAlgebraOfRealization` on a pure tensor. -/
@@ -86,6 +93,8 @@ theorem baseChangeClusterAlgebraOfRealization_tmul
         (c ⊗ₜ[MonoidAlgebra ℤ P] x) =
       c • clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP x := by
   rw [Algebra.smul_def]
+  -- `Algebra.TensorProduct.lift f g _ (c ⊗ₜ x) = f c * g x` holds by definition; the bundled
+  -- commutation proof in the definition does not match `lift_tmul` syntactically.
   rfl
 
 /-- On pure tensors `1 ⊗ₜ x`, `baseChangeClusterAlgebraOfRealization` sends each coordinate over
@@ -117,7 +126,8 @@ section BaseChangeSurjective
 open scoped TensorProduct
 
 /-- When the universal `ℤ[P]`-seed `sP` is generating over a commutative ring `F`, the base-change
-homomorphism `baseChangeClusterAlgebraOfRealization` is surjective. -/
+homomorphism `baseChangeClusterAlgebraOfRealization` is surjective. Its Laurent containment
+hypothesis is then `IsGenerating.clusterAlgebra_le_chartAlgebra_univ`. -/
 theorem baseChangeClusterAlgebraOfRealization_surjective
     {P I K F C E : Type*} [CoefficientSemifield P]
     [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
@@ -132,10 +142,10 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
     (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
     (hsC : sC.IsGenerating) (haC : sC.Admissible)
     (hstateC : sC.state = ExchangeData.ofNormalizedBinomials B y)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ) :
-    Function.Surjective
-      (baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC S hleP) := by
+    (S : Set {i : I // i ∉ Set.range row}) :
+    Function.Surjective (baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC
+      S (hsP.clusterAlgebra_le_chartAlgebra_univ S)) := by
+  let hleP := hsP.clusterAlgebra_le_chartAlgebra_univ S
   let bc := baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC S hleP
   let T : Subalgebra C E := bc.range.map (sC.clusterAlgebra S).val
   have hle : sC.clusterAlgebra S ≤ T := by
@@ -143,31 +153,21 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
     refine ⟨fun tC htC k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
     · obtain ⟨w, hwC⟩ := reachable_iff_exists_isMutationWord.mp htC
       let htot := isTotal_isGenerating_ofCoefficientSemifield (P := P) (row := row) (F := F)
-      let tP := htot.mutationWord ⟨sP, hsP⟩ w
-      have hwP : sP.IsMutationWord w tP.val := htot.isMutationWord_mutationWord ⟨sP, hsP⟩ w
-      let g : sP.clusterAlgebra S := ⟨tP.val.chart.monomial (Finsupp.single (row k) 1),
-        mutable_coordinate_mem_clusterAlgebra hwP.reachable S k⟩
-      exact ⟨bc (1 ⊗ₜ g), ⟨1 ⊗ₜ g, rfl⟩,
+      have hwP := htot.isMutationWord_mutationWord ⟨sP, hsP⟩ w
+      exact ⟨bc (1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩), ⟨_, rfl⟩,
         val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
           haC hstateC S hleP hwP hwC (row k)⟩
-    · let g : sP.clusterAlgebra S := ⟨sP.chart.monomial (Finsupp.single j.val 1),
-        sP.frozen_coordinate_mem_clusterAlgebra S j⟩
-      exact ⟨bc (1 ⊗ₜ g), ⟨1 ⊗ₜ g, rfl⟩,
+    · exact ⟨bc (1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra (.refl sP) S j.val⟩), ⟨_, rfl⟩,
         val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
-          haC hstateC S hleP (IsMutationWord.nil sP) (IsMutationWord.nil sC) j.val⟩
-    · let g : sP.clusterAlgebra S := ⟨((sP.chart.monomial (Finsupp.single j.val 1))⁻¹ : Fˣ),
-        sP.inv_frozen_mem_clusterAlgebra S hj⟩
-      refine ⟨bc (1 ⊗ₜ g), ⟨1 ⊗ₜ g, rfl⟩, ?_⟩
-      rw [baseChangeClusterAlgebraOfRealization_tmul, one_smul]
-      change ((clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP g :
-          sC.clusterAlgebra S) : E) = _
-      have hinv : sP.clusterLaurentExpansion S hleP g =
-          AddMonoidAlgebra.single (-Finsupp.single j.val (1 : ℤ)) (1 : MonoidAlgebra ℤ P) := by
-        apply sP.laurentChart_injective
-        rw [laurentChart_clusterLaurentExpansion, laurentChart_single, one_smul,
-          ← sP.chart.monomial_inv sP.isAlt]
-      rw [val_clusterAlgebraHomOfRealization, hinv, AddMonoidAlgebra.mapRingHom_single, map_one,
-        laurentChart_single, one_smul, ← sC.chart.monomial_inv sC.isAlt]
+          haC hstateC S hleP (.nil sP) (.nil sC) j.val⟩
+    · have hinv : ((bc (1 ⊗ₜ ⟨_, sP.inv_frozen_mem_clusterAlgebra S hj⟩) :
+          sC.clusterAlgebra S) : E) =
+          (((sC.chart.monomial (Finsupp.single j.val 1))⁻¹ : Eˣ) : E) := by
+        rw [baseChangeClusterAlgebraOfRealization_tmul, one_smul,
+          val_clusterAlgebraHomOfRealization, clusterLaurentExpansion_inv_frozen sP S hleP hj,
+          AddMonoidAlgebra.mapRingHom_single, map_one, laurentChart_single, one_smul,
+          ← sC.chart.monomial_inv sC.isAlt]
+      exact ⟨bc (1 ⊗ₜ ⟨_, sP.inv_frozen_mem_clusterAlgebra S hj⟩), ⟨_, rfl⟩, hinv⟩
   intro y
   obtain ⟨z, ⟨a, rfl⟩, hz⟩ := hle y.property
   exact ⟨a, Subtype.ext hz⟩
@@ -186,7 +186,7 @@ variable {P I K F C E : Type*} [CoefficientSemifield P]
 
 /-- `baseChangeClusterAlgebraOfRealization` intertwines `clusterLaurentExpansion` with
 `C`-linear extension of `AddMonoidAlgebra.mapRingHom`. -/
-theorem clusterLaurentExpansion_baseChangeClusterAlgebraOfRealization
+theorem clusterLaurentExpansion_baseChangeClusterAlgebraOfRealization_tmul
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
       row 1 F)
@@ -209,60 +209,52 @@ theorem clusterLaurentExpansion_baseChangeClusterAlgebraOfRealization
 
 end BaseChangeCont
 
-section Examples
+section BaseChangeComp
 
-open CoefficientSemifield
+open scoped TensorProduct
 
-/-- Rank-one zero exchange matrix: mutating once at `()` yields
-`X(())⁻¹ + y(()) • X(())⁻¹`. -/
-example (P : Type*) [CoefficientSemifield P] (y : Unit → P) :
-    let B : ExchangeMatrix (Function.Embedding.refl Unit) :=
-      ⟨0, fun _ ↦ 1, ⟨fun _ ↦ zero_lt_one, fun _ _ ↦ by simp⟩⟩
-    B.normalizedLaurent y [()] () =
-      MonoidAlgebra.of ℤ P (y () + 1)⁻¹ •
-        (MonoidAlgebra.of ℤ P (y ()) •
-            AddMonoidAlgebra.single (-Finsupp.single () (1 : ℤ)) (1 : MonoidAlgebra ℤ P) +
-          AddMonoidAlgebra.single (-Finsupp.single () (1 : ℤ)) (1 : MonoidAlgebra ℤ P)) := by
-  intro B
-  have : IsEmpty {x : Unit // x ≠ ()} := ⟨fun ⟨(), h⟩ ↦ h rfl⟩
-  have hex := B.normalizedLaurent_append_singleton_mul y [] ()
-  simp only [List.nil_append, YSeed.mutationWord_nil, ExchangeMatrix.mutationWord_nil,
-    normalizedLaurent_nil] at hex
-  have huniv : (Finset.univ : Finset {x : Unit // x ≠ ()}) = ∅ := Finset.univ_eq_empty
-  simp only [huniv, Finset.prod_empty] at hex
-  have hmul : B.normalizedLaurent y [()] () =
-      (B.normalizedLaurent y [()] () * LaurentRing.X ()) *
-        AddMonoidAlgebra.single (-Finsupp.single () (1 : ℤ)) (1 : MonoidAlgebra ℤ P) := by
-    rw [mul_assoc, LaurentRing.X_def, AddMonoidAlgebra.single_mul_single, add_neg_cancel,
-      one_mul, ← AddMonoidAlgebra.one_def, mul_one]
-  rw [hmul, hex]
-  simp only [Algebra.smul_def, add_mul, mul_add, mul_one]
-  simp [AddMonoidAlgebra.single_mul_single]
+variable {P Q I K F G C E : Type*} [CoefficientSemifield P] [CoefficientSemifield Q]
+  [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
+  [CommSemiring F] [Algebra (MonoidAlgebra ℤ P) F] [CommRing G] [Algebra (MonoidAlgebra ℤ Q) G]
+  [CommRing C] [Algebra (MonoidAlgebra ℤ P) C] [Algebra (MonoidAlgebra ℤ Q) C]
+  [CommRing E] [Algebra C E]
 
-/-- A specialization of the universal `ℤ[Trop Unit]` seed sending the tropical generator to `-1`
-over `ℚ` makes `y () + 1` vanish in `ℚ`, yielding an inadmissible seed for the zero rank-one
-exchange matrix. -/
-example :
-    let B : ExchangeMatrix (Function.Embedding.refl Unit) :=
-      ⟨0, fun _ ↦ 1, ⟨fun _ ↦ zero_lt_one, fun _ _ ↦ by simp⟩⟩
-    let φ : Trop Unit →* ℚˣ := Trop.eval fun _ : Unit ↦ (-1 : ℚˣ)
-    let y : Unit → Trop Unit := fun _ ↦ Trop.generator ()
-    let d := ExchangeData.ofNormalizedBinomials B y
-    let s : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl Unit) 1
-        (FractionRing (LaurentRing ℚ Unit)) :=
-      Seed.ofLaurentChart d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
-        (Algebra.algHom ℚ (LaurentRing ℚ Unit) (FractionRing (LaurentRing ℚ Unit)))
-        (IsFractionRing.injective _ _)
-    ¬ s.Admissible := by
-  intro B φ y d s hadm
-  rw [admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomials s
-    (Seed.ofLaurentChart_state _ _ _ _)] at hadm
-  have hu := hadm () (fun _ ↦ rfl)
-  have hφy : (φ (y ()) : ℚ) = -1 := by
-    simp [φ, y, Trop.eval_generator]
-  rw [hφy, neg_add_cancel, map_zero] at hu
-  exact zero_ne_one (isUnit_zero_iff.mp hu)
+/-- **Composition law** on pure tensors: base change along `φQ.comp ψ.toMonoidHom` agrees, on
+ambient values, with applying `clusterAlgebraHomOfSemifieldHom` for `ψ` to the second factor
+and then base changing along `φQ`, when the two realized seeds share their Laurent chart. -/
+theorem val_baseChangeClusterAlgebraOfRealization_comp_tmul
+    (ψ : CoefficientSemifieldHom P Q) (φQ : Q →* Cˣ)
+    (hφP : ∀ p, algebraMap (MonoidAlgebra ℤ P) C (MonoidAlgebra.of ℤ P p) = (φQ (ψ p) : C))
+    (hφQ : ∀ q, algebraMap (MonoidAlgebra ℤ Q) C (MonoidAlgebra.of ℤ Q q) = (φQ q : C))
+    {B : ExchangeMatrix row} {y : K → P}
+    (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
+      row 1 F)
+    (sQ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ Q).toHomUnits)
+      row 1 G)
+    (sCQ : Seed (CoefficientSystem.ofCoefficientSemifield φQ) row 1 E)
+    (sCP : Seed (CoefficientSystem.ofCoefficientSemifield (φQ.comp ψ.toMonoidHom)) row 1 E)
+    (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
+    (hsQ : sQ.IsGenerating) (hstateQ : sQ.state = ExchangeData.ofNormalizedBinomials B (ψ ∘ y))
+    (hsCQ : sCQ.IsGenerating) (haCQ : sCQ.Admissible)
+    (hstateCQ : sCQ.state = ExchangeData.ofNormalizedBinomials B (ψ ∘ y))
+    (hsCP : sCP.IsGenerating) (haCP : sCP.Admissible)
+    (hstateCP : sCP.state = ExchangeData.ofNormalizedBinomials B y)
+    (hchart : sCQ.laurentChart = sCP.laurentChart)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ)
+    (hleQ : sQ.clusterAlgebra S ≤ sQ.chartAlgebra Set.univ)
+    (c : C) (x : sP.clusterAlgebra S) :
+    ((baseChangeClusterAlgebraOfRealization (φQ.comp ψ.toMonoidHom) hφP sP sCP hstateP hsCP haCP
+        hstateCP S hleP (c ⊗ₜ[MonoidAlgebra ℤ P] x) : sCP.clusterAlgebra S) : E) =
+      (baseChangeClusterAlgebraOfRealization φQ hφQ sQ sCQ hstateQ hsCQ haCQ hstateCQ S hleQ
+        (c ⊗ₜ[MonoidAlgebra ℤ Q]
+          clusterAlgebraHomOfSemifieldHom sP sQ ψ hstateP hsQ hstateQ S hleP x) :
+        sCQ.clusterAlgebra S) := by
+  rw [baseChangeClusterAlgebraOfRealization_tmul, baseChangeClusterAlgebraOfRealization_tmul,
+    Subalgebra.coe_smul, Subalgebra.coe_smul,
+    val_clusterAlgebraHomOfRealization_comp_homOfSemifieldHom_apply sP sQ ψ φQ sCQ sCP hstateP
+      hsQ hstateQ hsCQ haCQ hstateCQ hsCP haCP hstateCP hchart S hleP hleQ x]
 
-end Examples
+end BaseChangeComp
 
 end TauCeti.Seed

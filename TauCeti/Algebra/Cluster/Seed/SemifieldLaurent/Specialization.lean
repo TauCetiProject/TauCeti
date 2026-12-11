@@ -10,18 +10,37 @@ public import TauCeti.Algebra.Cluster.Seed.SemifieldLaurent.Basic
 /-!
 # Semifield functoriality and ring specialization of cluster algebras
 
-Using the normalized Laurent expansion homomorphism `Seed.clusterLaurentExpansion` over the group
-ring `ℤ[P]`, this module constructs:
+Let `sP` be a normalized binomial seed over the group ring `ℤ[P]` with initial data `(B, y)` and
+`s.clusterAlgebra S ≤ s.chartAlgebra Set.univ` (for generating `sP` this is
+`Seed.IsGenerating.clusterAlgebra_le_chartAlgebra_univ`, with arbitrary frozen rows). Using the
+cluster Laurent expansion `Seed.clusterLaurentExpansion` of `sP`, this module constructs:
 
-1. Coefficient-semifield functoriality (`Seed.clusterAlgebraHomOfSemifieldHom`): any
-   `CoefficientSemifieldHom P Q` induces a canonical ring homomorphism between the corresponding
-   cluster algebras over `ℤ[P]` and `ℤ[Q]`, intertwining `clusterLaurentExpansion` via
-   `AddMonoidAlgebra.mapRingHom`.
-2. Ring specialization (`Seed.IsMutationWord.laurentChart_mapRingHom_normalizedLaurent` and
-   `Seed.clusterAlgebraHomOfRealization`): any realization `φ : P →* Cˣ` into the units of a
-   commutative ring `C` transports normalized Laurent expansions along every mutation word when `s`
-   has no frozen variables, and induces a canonical specialization map `sP.clusterAlgebra S →+*
-   sC.clusterAlgebra S` whenever the target seed `sC` is generating and admissible.
+1. Coefficient-semifield functoriality (`Seed.clusterAlgebraHomOfSemifieldHom`): for
+   `φ : CoefficientSemifieldHom P Q` and a *generating* seed `sQ` over `ℤ[Q]` whose state is the
+   normalized binomial state for `(B, φ ∘ y)`, a ring homomorphism
+   `sP.clusterAlgebra S →+* sQ.clusterAlgebra S` sending each coordinate reached along a word to
+   the coordinate of `sQ` reached along the same word, with identity, composition and re-rooting
+   laws, and intertwining the Laurent expansions via `AddMonoidAlgebra.mapRingHom`.
+2. Ring specialization (`Seed.clusterAlgebraHomOfRealization`): for a unit realization
+   `φ : P →* Cˣ` into a commutative ring and a *generating and admissible* realized seed `sC`
+   whose state is the normalized binomial state for `(B, y)`, the corresponding
+   ring homomorphism `sP.clusterAlgebra S →+* sC.clusterAlgebra S`, with the same coordinate,
+   uniqueness and expansion laws, and its factorization through semifield functoriality.
+
+Both constructions transport coordinates along every mutation word that exists on both sides;
+the targets are total classes, so every word exists there. Without frozen variables, the
+specialized formal representatives `B.normalizedLaurent y w j` represent the realized coordinates
+of *any* realized normalized binomial seed
+(`Seed.IsMutationWord.laurentChart_mapRingHom_normalizedLaurent`), so its cluster algebra lies in
+its upper cluster algebra.
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
+  Definition 12.1 (coefficient specialization) and Proposition 12.2 (its extension to a ring
+  homomorphism of cluster algebras). `Seed.clusterAlgebraHomOfSemifieldHom` is this
+  specialization for coefficient-semifield homomorphisms, and
+  `Seed.clusterAlgebraHomOfRealization` extends it to admissible ring realizations.
 -/
 
 public section
@@ -30,190 +49,7 @@ namespace TauCeti.Seed
 
 open CoefficientSemifield ExchangeMatrix
 
-section Totality
-
-/-- Over a commutative coefficient ring, admissible generating seeds at unit parameter `1` form a
-total class. -/
-theorem isTotal_isGenerating_admissible
-    {𝕂 C I K B : Type*} [CommMonoidWithZero 𝕂] [CommRing C]
-    [Fintype I] [DecidableEq I] [DecidableEq K]
-    [Semiring B] [Algebra C B] {cC : CoefficientSystem 𝕂 C} {row : K ↪ I} :
-    IsTotal {s : Seed cC row 1 B | s.IsGenerating ∧ s.Admissible} where
-  isUnit_exchangeElement {_} hs k := hs.1.isUnit_exchangeElement hs.2 k
-  mem_of_isMutation {_ _ _} hs h := ⟨h.isGenerating hs.1, h.admissible_iff.mpr hs.2⟩
-
-/-- In a commutative ambient ring, any mutation word starting at an admissible generating seed
-terminates at a unique reachable seed. -/
-theorem IsGenerating.existsUnique_isMutationWord_of_admissible
-    {𝕂 C I K B : Type*} [CommMonoidWithZero 𝕂] [CommRing C]
-    [Fintype I] [DecidableEq I] [DecidableEq K]
-    [Semiring B] [Algebra C B] {cC : CoefficientSystem 𝕂 C} {row : K ↪ I}
-    {s : Seed cC row 1 B} (hs : s.IsGenerating) (ha : s.Admissible) (w : List K) :
-    ∃! t, s.IsMutationWord w t :=
-  ⟨(isTotal_isGenerating_admissible.mutationWord ⟨s, hs, ha⟩ w).val,
-    isTotal_isGenerating_admissible.isMutationWord_mutationWord ⟨s, hs, ha⟩ w,
-    fun t ht ↦ ((isTotal_isGenerating_admissible.isMutationWord_iff ⟨s, hs, ha⟩ t w).mp ht).symm⟩
-
-/-- Without frozen variables, a generating normalized binomial seed over `ℤ[P]` has its cluster
-algebra contained in the universal Laurent chart algebra. -/
-theorem clusterAlgebra_le_chartAlgebra_univ_of_ofNormalizedBinomials
-    {P K F : Type*} [CoefficientSemifield P] [Fintype K] [DecidableEq K]
-    [CommRing F] [Algebra (MonoidAlgebra ℤ P) F]
-    {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      (Function.Embedding.refl K) 1 F}
-    (hs : s.IsGenerating) (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
-    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) :
-    s.clusterAlgebra S ≤ s.chartAlgebra Set.univ := by
-  refine (clusterAlgebra_le_upperClusterAlgebra_of_ofNormalizedBinomials hs hstate S).trans ?_
-  rw [← chartAlgebra_eq_chartAlgebra_univ_of_refl s S, upperClusterAlgebra_def]
-  exact iInf₂_le s (Reachable.refl s)
-
-end Totality
-
 section Helpers
-
-private theorem addMonoidAlgebra_mapRingHom_smul
-    {R S M : Type*} [CommSemiring R] [CommSemiring S] [AddMonoid M] (ψ : R →+* S) (r : R)
-    (p : AddMonoidAlgebra R M) :
-    AddMonoidAlgebra.mapRingHom M ψ (r • p) = ψ r • AddMonoidAlgebra.mapRingHom M ψ p := by
-  induction p using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [smul_add, map_add, ha, hb, map_add, smul_add]
-  | single m a =>
-    rw [AddMonoidAlgebra.smul_single, AddMonoidAlgebra.mapRingHom_single,
-      AddMonoidAlgebra.mapRingHom_single, AddMonoidAlgebra.smul_single, smul_eq_mul, smul_eq_mul,
-      map_mul]
-
-private theorem laurentChart_mapRingHom_algebraMap
-    {𝕂 R S I A : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [CommSemiring S]
-    [Fintype I] [DecidableEq I] {cS : CoefficientSystem 𝕂 S}
-    {K : Type*} {row : K ↪ I} [Semiring A] [Algebra S A]
-    (sS : Seed cS row 1 A) (ψ : R →+* S) (r : R) :
-    sS.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ (algebraMap R (LaurentRing R I) r)) =
-      algebraMap S A (ψ r) := by
-  rw [Algebra.algebraMap_eq_smul_one, addMonoidAlgebra_mapRingHom_smul, map_one, map_smul,
-    map_one, Algebra.algebraMap_eq_smul_one]
-
-private theorem clusterLaurentExpansion_inv_frozen
-    {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R]
-    [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-    [CommSemiring B] [Algebra R B]
-    (s : Seed c row 1 B) (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.clusterAlgebra S ≤ s.chartAlgebra Set.univ)
-    {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) :
-    s.clusterLaurentExpansion S hle
-        ⟨((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ),
-          s.inv_frozen_mem_clusterAlgebra S hj⟩ =
-      AddMonoidAlgebra.single (-Finsupp.single j.val (1 : ℤ)) (1 : R) := by
-  apply s.laurentChart_injective
-  rw [laurentChart_clusterLaurentExpansion, laurentChart_single, one_smul,
-    ← s.chart.monomial_inv s.isAlt]
-
-private theorem eq_of_clusterAlgebra_generators
-    {𝕂 R I K B A : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R]
-    [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-    [CommSemiring B] [Algebra R B] [Semiring A]
-    (s : Seed c row 1 B) (S : Set {i : I // i ∉ Set.range row})
-    {f g : s.clusterAlgebra S →+* A}
-    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
-    (hvar : ∀ (t : Seed c row 1 B) (ht : s.Reachable t) (k : K),
-      f ⟨t.chart.monomial (Finsupp.single (row k) 1),
-          mutable_coordinate_mem_clusterAlgebra ht S k⟩ =
-        g ⟨t.chart.monomial (Finsupp.single (row k) 1),
-          mutable_coordinate_mem_clusterAlgebra ht S k⟩)
-    (hfr : ∀ j : {i : I // i ∉ Set.range row},
-      f ⟨s.chart.monomial (Finsupp.single j.val 1),
-          s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
-        g ⟨s.chart.monomial (Finsupp.single j.val 1),
-          s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
-    f = g := by
-  let E : Subalgebra R B :=
-    { carrier := {y : B | ∃ hy : y ∈ s.clusterAlgebra S, f ⟨y, hy⟩ = g ⟨y, hy⟩}
-      mul_mem' := fun ⟨hx, hfx⟩ ⟨hy, hfy⟩ ↦ ⟨Subalgebra.mul_mem _ hx hy, by
-        rw [show (⟨_, Subalgebra.mul_mem _ hx hy⟩ : s.clusterAlgebra S) = ⟨_, hx⟩ * ⟨_, hy⟩
-          from rfl, map_mul, hfx, hfy, map_mul]⟩
-      one_mem' := ⟨Subalgebra.one_mem _, by
-        rw [show (⟨1, Subalgebra.one_mem _⟩ : s.clusterAlgebra S) = 1 from rfl, map_one, map_one]⟩
-      add_mem' := fun ⟨hx, hfx⟩ ⟨hy, hfy⟩ ↦ ⟨Subalgebra.add_mem _ hx hy, by
-        rw [show (⟨_, Subalgebra.add_mem _ hx hy⟩ : s.clusterAlgebra S) = ⟨_, hx⟩ + ⟨_, hy⟩
-          from rfl, map_add, hfx, hfy, map_add]⟩
-      zero_mem' := ⟨Subalgebra.zero_mem _, by
-        rw [show (⟨0, Subalgebra.zero_mem _⟩ : s.clusterAlgebra S) = 0 from rfl, map_zero,
-          map_zero]⟩
-      algebraMap_mem' := fun r ↦ ⟨Subalgebra.algebraMap_mem _ r, halg r⟩ }
-  have hle : s.clusterAlgebra S ≤ E := by
-    rw [s.clusterAlgebra_le_iff S E]
-    refine ⟨fun t ht k ↦ ⟨mutable_coordinate_mem_clusterAlgebra ht S k, hvar t ht k⟩,
-      fun j ↦ ⟨s.frozen_coordinate_mem_clusterAlgebra S j, hfr j⟩,
-      fun j hj ↦ ⟨s.inv_frozen_mem_clusterAlgebra S hj, ?_⟩⟩
-    let u : s.clusterAlgebra S :=
-      ⟨s.chart.monomial (Finsupp.single j.val 1), s.frozen_coordinate_mem_clusterAlgebra S j⟩
-    let v : s.clusterAlgebra S :=
-      ⟨((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ),
-        s.inv_frozen_mem_clusterAlgebra S hj⟩
-    have huv : u * v = 1 := Subtype.ext (Units.mul_inv _)
-    have hvu : v * u = 1 := Subtype.ext (Units.inv_mul _)
-    calc
-      f v = (g v * g u) * f v := by rw [← map_mul, hvu, map_one, one_mul]
-      _ = (g v * f u) * f v := by rw [← hfr j]
-      _ = g v * (f u * f v) := mul_assoc _ _ _
-      _ = g v := by rw [← map_mul, huv, map_one, mul_one]
-  exact RingHom.ext fun x ↦ (hle x.property).2
-
-private theorem ringHom_mem_subsemiring_of_generators
-    {𝕂 R I K B A S' : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R]
-    [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-    [CommSemiring B] [Algebra R B] [Semiring A] [SetLike S' A] [SubsemiringClass S' A]
-    (s : Seed c row 1 B) (S : Set {i : I // i ∉ Set.range row})
-    (T : S') (f : s.clusterAlgebra S →+* A)
-    (halg : ∀ r : R, f (algebraMap R _ r) ∈ T)
-    (hvar : ∀ (t : Seed c row 1 B) (ht : s.Reachable t) (k : K),
-      f ⟨t.chart.monomial (Finsupp.single (row k) 1),
-          mutable_coordinate_mem_clusterAlgebra ht S k⟩ ∈ T)
-    (hfr : ∀ j : {i : I // i ∉ Set.range row},
-      f ⟨s.chart.monomial (Finsupp.single j.val 1),
-          s.frozen_coordinate_mem_clusterAlgebra S j⟩ ∈ T)
-    (hinv : ∀ j (hj : j ∈ S),
-      f ⟨((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ),
-          s.inv_frozen_mem_clusterAlgebra S hj⟩ ∈ T)
-    (x : s.clusterAlgebra S) : f x ∈ T := by
-  let E : Subalgebra R B :=
-    { carrier := {y : B | ∃ hy : y ∈ s.clusterAlgebra S, f ⟨y, hy⟩ ∈ T}
-      mul_mem' := fun ⟨hx, hfx⟩ ⟨hy, hfy⟩ ↦ ⟨Subalgebra.mul_mem _ hx hy, by
-        rw [show (⟨_, Subalgebra.mul_mem _ hx hy⟩ : s.clusterAlgebra S) = ⟨_, hx⟩ * ⟨_, hy⟩
-          from rfl, map_mul]
-        exact mul_mem hfx hfy⟩
-      one_mem' := ⟨Subalgebra.one_mem _, by
-        rw [show (⟨1, Subalgebra.one_mem _⟩ : s.clusterAlgebra S) = 1 from rfl, map_one]
-        exact one_mem T⟩
-      add_mem' := fun ⟨hx, hfx⟩ ⟨hy, hfy⟩ ↦ ⟨Subalgebra.add_mem _ hx hy, by
-        rw [show (⟨_, Subalgebra.add_mem _ hx hy⟩ : s.clusterAlgebra S) = ⟨_, hx⟩ + ⟨_, hy⟩
-          from rfl, map_add]
-        exact add_mem hfx hfy⟩
-      zero_mem' := ⟨Subalgebra.zero_mem _, by
-        rw [show (⟨0, Subalgebra.zero_mem _⟩ : s.clusterAlgebra S) = 0 from rfl, map_zero]
-        exact zero_mem T⟩
-      algebraMap_mem' := fun r ↦ ⟨Subalgebra.algebraMap_mem _ r, by
-        rw [show (⟨algebraMap R B r, Subalgebra.algebraMap_mem _ r⟩ : s.clusterAlgebra S) =
-          algebraMap R _ r from rfl]
-        exact halg r⟩ }
-  have hle : s.clusterAlgebra S ≤ E :=
-    (s.clusterAlgebra_le_iff S E).mpr
-      ⟨fun t ht k ↦ ⟨_, hvar t ht k⟩, fun j ↦ ⟨_, hfr j⟩, fun j hj ↦ ⟨_, hinv j hj⟩⟩
-  exact (hle x.property).2
-
-private theorem isMutationWord_ySeed_coefficient_comp
-    {P Q K : Type*} [CoefficientSemifield P] [CoefficientSemifield Q] [DecidableEq K]
-    (φ : CoefficientSemifieldHom P Q) (B : ExchangeMatrix (Function.Embedding.refl K))
-    (y : K → P) (w : List K) :
-    ((YSeed.mk (φ ∘ y) B).mutationWord w).coefficient =
-      φ ∘ ((YSeed.mk y B).mutationWord w).coefficient := by
-  have hmap : (YSeed.mk y B).map φ = YSeed.mk (φ ∘ y) B :=
-    YSeed.ext (funext fun _ ↦ YSeed.map_coefficient _ _ _) (YSeed.map_exchangeMatrix _ _)
-  rw [← hmap, ← YSeed.map_mutationWord]
-  funext a
-  exact YSeed.map_coefficient _ _ a
 
 private theorem coordinate_mul_eq_in_clusterAlgebra_ofNormalizedBinomials
     {P I K F : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] [DecidableEq K]
@@ -224,11 +60,8 @@ private theorem coordinate_mul_eq_in_clusterAlgebra_ofNormalizedBinomials
     (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
     (S : Set {i : I // i ∉ Set.range row})
     {w : List K} {k : K} (hwP : sP.IsMutationWord w tP₁) (hstepP : tP₁.IsMutation k tP₂) :
-    (⟨(tP₂.chart.monomial (Finsupp.single (row k) 1) : F) *
-        tP₁.chart.monomial (Finsupp.single (row k) 1),
-        Subalgebra.mul_mem _
-          (coordinate_mem_clusterAlgebra (hwP.reachable.trans hstepP.step.reachable) S (row k))
-          (coordinate_mem_clusterAlgebra hwP.reachable S (row k))⟩ : sP.clusterAlgebra S) =
+    (⟨_, coordinate_mem_clusterAlgebra (hwP.reachable.trans hstepP.step.reachable) S (row k)⟩ *
+        ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩ : sP.clusterAlgebra S) =
       MonoidAlgebra.of ℤ P
           (((YSeed.mk y B.principal).mutationWord w).coefficient k + 1)⁻¹ •
         (MonoidAlgebra.of ℤ P (((YSeed.mk y B.principal).mutationWord w).coefficient k) •
@@ -252,7 +85,7 @@ private theorem laurentChart_mapRingHom_clusterLaurentExpansion_step_aux
     {P Q' I K F C' G : Type*} [CoefficientSemifield P] [CoefficientSemifield Q']
     [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
     [CommSemiring F] [Algebra (MonoidAlgebra ℤ P) F]
-    [CommRing C'] [CommRing G] [Algebra C' G]
+    [CommSemiring C'] [CommSemiring G] [Algebra C' G]
     (σ : CoefficientSemifieldHom P Q') (φ' : Q' →* C'ˣ) (ψ : MonoidAlgebra ℤ P →+* C')
     (hψ : ∀ p : P, ψ (MonoidAlgebra.of ℤ P p) = (φ' (σ p) : C'))
     {B : ExchangeMatrix row} {y : K → P}
@@ -283,38 +116,28 @@ private theorem laurentChart_mapRingHom_clusterLaurentExpansion_step_aux
     let F_hom : sP.clusterAlgebra S →+* G :=
       (sG.laurentChart.toRingHom.comp (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ)).comp
         (sP.clusterLaurentExpansion S hleP).toRingHom
+    have hF (x : sP.clusterAlgebra S) :
+        F_hom x = sG.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ
+          (sP.clusterLaurentExpansion S hleP x)) := rfl
     have hF_alg (r : MonoidAlgebra ℤ P) :
         F_hom (algebraMap (MonoidAlgebra ℤ P) _ r) = algebraMap C' G (ψ r) := by
-      simpa only [F_hom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        AlgHom.commutes] using laurentChart_mapRingHom_algebraMap sG ψ r
-    have hwG_state : tG₁.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
-        ((YSeed.mk (σ ∘ y) B.principal).mutationWord w).coefficient := by
-      rw [hwG.state_eq, hstateG, ExchangeData.mutationWord_ofNormalizedBinomials]
-    have hexG := tG₁.exchangeElement_mul_coordinate_ofNormalizedBinomials hwG_state k
+      rw [hF, AlgHom.commutes, laurentChart_mapRingHom_algebraMap]
+    have hexG := tG₁.exchangeElement_mul_coordinate_ofNormalizedBinomials
+      (hwG.state_eq_ofNormalizedBinomials_map σ hstateG) k
     rw [← hstepG.coordinate_eq] at hexG
-    have hih (j' : I) :
-        F_hom ⟨tP₁.chart.monomial (Finsupp.single j' 1),
-          coordinate_mem_clusterAlgebra hwP.reachable S j'⟩ =
-          (tG₁.chart.monomial (Finsupp.single j' 1) : G) := ih j'
-    have hcoeff : ((YSeed.mk (σ ∘ y) B.principal).mutationWord w).coefficient =
-        σ ∘ ((YSeed.mk y B.principal).mutationWord w).coefficient :=
-      isMutationWord_ySeed_coefficient_comp σ B.principal y w
-    have hmul : F_hom ⟨tP₂.chart.monomial (Finsupp.single (row k) 1),
-          coordinate_mem_clusterAlgebra (hwP.reachable.trans hstepP.step.reachable) S (row k)⟩ *
+    have hmul : F_hom ⟨_, coordinate_mem_clusterAlgebra
+          (hwP.reachable.trans hstepP.step.reachable) S (row k)⟩ *
         (tG₁.chart.monomial (Finsupp.single (row k) 1) : G) =
-        F_hom ⟨(tP₂.chart.monomial (Finsupp.single (row k) 1) : F) *
-            tP₁.chart.monomial (Finsupp.single (row k) 1),
-          Subalgebra.mul_mem _
-            (coordinate_mem_clusterAlgebra (hwP.reachable.trans hstepP.step.reachable) S (row k))
-            (coordinate_mem_clusterAlgebra hwP.reachable S (row k))⟩ := by
-      rw [← hih (row k), ← map_mul]; rfl
-    change F_hom ⟨tP₂.chart.monomial (Finsupp.single (row k) 1),
-          coordinate_mem_clusterAlgebra (hwP.reachable.trans hstepP.step.reachable) S (row k)⟩ *
-        (tG₁.chart.monomial (Finsupp.single (row k) 1) : G) = _
-    rw [hmul, coordinate_mul_eq_in_clusterAlgebra_ofNormalizedBinomials hstateP S hwP hstepP,
+        F_hom (⟨_, coordinate_mem_clusterAlgebra
+            (hwP.reachable.trans hstepP.step.reachable) S (row k)⟩ *
+          ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩) := by
+      have hb : F_hom ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩ =
+          (tG₁.chart.monomial (Finsupp.single (row k) 1) : G) := ih (row k)
+      rw [map_mul, hb]
+    rw [← hF, hmul, coordinate_mul_eq_in_clusterAlgebra_ofNormalizedBinomials hstateP S hwP hstepP,
       Algebra.smul_def, Algebra.smul_def, map_mul, map_add, map_mul, map_prod, map_prod]
-    simp only [map_pow, hF_alg, hih]
-    rw [hexG, hcoeff, Algebra.smul_def, Algebra.smul_def]
+    simp only [map_pow, hF_alg, hF, ih]
+    rw [hexG, Algebra.smul_def, Algebra.smul_def]
     simp only [Function.comp_apply, hψ, map_inv, map_add, map_one]
   · have hP :
         (⟨(tP₂.chart.monomial (Finsupp.single j 1) : F),
@@ -330,7 +153,7 @@ private theorem laurentChart_mapRingHom_clusterLaurentExpansion_word_aux
     {P Q' I K F C' G : Type*} [CoefficientSemifield P] [CoefficientSemifield Q']
     [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
     [CommSemiring F] [Algebra (MonoidAlgebra ℤ P) F]
-    [CommRing C'] [CommRing G] [Algebra C' G]
+    [CommSemiring C'] [CommSemiring G] [Algebra C' G]
     (σ : CoefficientSemifieldHom P Q') (φ' : Q' →* C'ˣ) (ψ : MonoidAlgebra ℤ P →+* C')
     (hψ : ∀ p : P, ψ (MonoidAlgebra.of ℤ P p) = (φ' (σ p) : C'))
     {B : ExchangeMatrix row} {y : K → P}
@@ -364,6 +187,78 @@ private theorem laurentChart_mapRingHom_clusterLaurentExpansion_word_aux
       hleP hwP₁ (isMutationWord_singleton_iff.mp hstepP₁) hwG₁
       (isMutationWord_singleton_iff.mp hstepG₁) (fun j' ↦ ih hwP₁ hwG₁ j') j
 
+private theorem mem_clusterAlgebra_of_mapRingHom_aux
+    {P Q' I K F C' G : Type*} [CoefficientSemifield P] [CoefficientSemifield Q']
+    [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
+    [CommSemiring F] [Algebra (MonoidAlgebra ℤ P) F]
+    [CommSemiring C'] [CommSemiring G] [Algebra C' G]
+    (σ : CoefficientSemifieldHom P Q') (φ' : Q' →* C'ˣ) (ψ : MonoidAlgebra ℤ P →+* C')
+    (hψ : ∀ p : P, ψ (MonoidAlgebra.of ℤ P p) = (φ' (σ p) : C'))
+    {B : ExchangeMatrix row} {y : K → P}
+    {sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
+      row 1 F}
+    {sG : Seed (CoefficientSystem.ofCoefficientSemifield φ') row 1 G}
+    (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
+    (hstateG : sG.state = ExchangeData.ofNormalizedBinomials B (σ ∘ y))
+    (hword : ∀ w : List K, ∃ t, sG.IsMutationWord w t)
+    (S : Set {i : I // i ∉ Set.range row}) (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ)
+    (x : sP.clusterAlgebra S) :
+    sG.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ
+        (sP.clusterLaurentExpansion S hleP x)) ∈ sG.clusterAlgebra S := by
+  let F_hom : sP.clusterAlgebra S →+* G :=
+    (sG.laurentChart.toRingHom.comp (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ)).comp
+      (sP.clusterLaurentExpansion S hleP).toRingHom
+  have hF (x : sP.clusterAlgebra S) :
+      F_hom x = sG.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ
+        (sP.clusterLaurentExpansion S hleP x)) := rfl
+  rw [← hF]
+  refine ringHom_mem_subsemiring_of_generators sP S (sG.clusterAlgebra S).toSubsemiring F_hom
+    (fun r ↦ ?_) (fun tP htP k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) x
+  · rw [hF, AlgHom.commutes, laurentChart_mapRingHom_algebraMap]
+    exact (sG.clusterAlgebra S).algebraMap_mem (ψ r)
+  · obtain ⟨w, hwP⟩ := reachable_iff_exists_isMutationWord.mp htP
+    obtain ⟨tG, hwG⟩ := hword w
+    rw [hF, laurentChart_mapRingHom_clusterLaurentExpansion_word_aux σ φ' ψ hψ hstateP hstateG S
+      hleP hwP hwG (row k)]
+    exact mutable_coordinate_mem_clusterAlgebra hwG.reachable S k
+  · rw [hF, laurentChart_mapRingHom_clusterLaurentExpansion_word_aux σ φ' ψ hψ hstateP hstateG S
+      hleP (.nil sP) (.nil sG) j.val]
+    exact sG.frozen_coordinate_mem_clusterAlgebra S j
+  · rw [hF, clusterLaurentExpansion_inv_frozen sP S hleP hj, AddMonoidAlgebra.mapRingHom_single,
+      map_one,
+      laurentChart_single, one_smul, ← sG.chart.monomial_inv sG.isAlt]
+    exact sG.inv_frozen_mem_clusterAlgebra S hj
+
+private theorem eq_of_coordinates_aux
+    {𝕂 𝕂' R R' I K F G : Type*} [CommMonoidWithZero 𝕂] [CommMonoidWithZero 𝕂']
+    [CommSemiring R] [CommSemiring R'] [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
+    [Semiring F] [Algebra R F] [Semiring G] [Algebra R' G]
+    {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R'}
+    {sP : Seed c row 1 F} {sG : Seed c' row 1 G} (S : Set {i : I // i ∉ Set.range row})
+    (hword : ∀ w : List K, ∃ t, sG.IsMutationWord w t)
+    {f g : sP.clusterAlgebra S →+* sG.clusterAlgebra S}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hf : ∀ (w : List K) (tP : Seed c row 1 F) (tG : Seed c' row 1 G)
+      (hwP : sP.IsMutationWord w tP) (_hwG : sG.IsMutationWord w tG) (k : K),
+      (f ⟨_, mutable_coordinate_mem_clusterAlgebra hwP.reachable S k⟩ : G) =
+        tG.chart.monomial (Finsupp.single (row k) 1))
+    (hg : ∀ (w : List K) (tP : Seed c row 1 F) (tG : Seed c' row 1 G)
+      (hwP : sP.IsMutationWord w tP) (_hwG : sG.IsMutationWord w tG) (k : K),
+      (g ⟨_, mutable_coordinate_mem_clusterAlgebra hwP.reachable S k⟩ : G) =
+        tG.chart.monomial (Finsupp.single (row k) 1))
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      (f ⟨_, sP.frozen_coordinate_mem_clusterAlgebra S j⟩ : G) =
+        sG.chart.monomial (Finsupp.single j.val 1))
+    (hgr : ∀ j : {i : I // i ∉ Set.range row},
+      (g ⟨_, sP.frozen_coordinate_mem_clusterAlgebra S j⟩ : G) =
+        sG.chart.monomial (Finsupp.single j.val 1)) :
+    f = g := by
+  refine eq_of_clusterAlgebra_generators sP S halg (fun tP htP k ↦ Subtype.ext ?_)
+    (fun j ↦ Subtype.ext ((hfr j).trans (hgr j).symm))
+  obtain ⟨w, hwP⟩ := reachable_iff_exists_isMutationWord.mp htP
+  obtain ⟨tG, hwG⟩ := hword w
+  exact (hf w tP tG hwP hwG k).trans (hg w tP tG hwP hwG k).symm
+
 end Helpers
 
 section SemifieldHom
@@ -395,54 +290,21 @@ private theorem laurentChart_mapRingHom_clusterLaurentExpansion_word
     (MonoidAlgebra.of ℤ Q).toHomUnits (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)
     (fun p ↦ by simp [MonoidAlgebra.of_apply]) hstateP hstateQ S hleP hwP hwQ j
 
-private theorem clusterAlgebra_hom_mem_target_of_semifieldHom
-    {B : ExchangeMatrix row} {y : K → P}
-    {sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      row 1 F}
+omit [CoefficientSemifield P] in
+private theorem exists_isMutationWord_of_isGenerating
     {sQ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ Q).toHomUnits)
-      row 1 G}
-    (φ : CoefficientSemifieldHom P Q)
-    (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
-    (hsQ : sQ.IsGenerating) (hstateQ : sQ.state = ExchangeData.ofNormalizedBinomials B (φ ∘ y))
-    (S : Set {i : I // i ∉ Set.range row}) (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ)
-    (x : sP.clusterAlgebra S) :
-    sQ.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
-        (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)
-        (sP.clusterLaurentExpansion S hleP x)) ∈
-      sQ.clusterAlgebra S := by
-  let ψ := MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom
-  let G_hom : sP.clusterAlgebra S →+* G :=
-    (sQ.laurentChart.toRingHom.comp (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ)).comp
-      (sP.clusterLaurentExpansion S hleP).toRingHom
-  refine ringHom_mem_subsemiring_of_generators sP S (sQ.clusterAlgebra S) G_hom
-    (fun r ↦ ?_) (fun tP htP k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) x
-  · simpa only [G_hom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.commutes, laurentChart_mapRingHom_algebraMap] using
-      (sQ.clusterAlgebra S).algebraMap_mem (ψ r)
-  · obtain ⟨w, hwP⟩ := reachable_iff_exists_isMutationWord.mp htP
-    let htot := isTotal_isGenerating_ofCoefficientSemifield (P := Q) (row := row) (F := G)
-    let tQ := htot.mutationWord ⟨sQ, hsQ⟩ w
-    have hwQ : sQ.IsMutationWord w tQ.val := htot.isMutationWord_mutationWord ⟨sQ, hsQ⟩ w
-    have hval := laurentChart_mapRingHom_clusterLaurentExpansion_word φ hstateP hstateQ S
-      hleP hwP hwQ (row k)
-    change G_hom ⟨tP.chart.monomial (Finsupp.single (row k) 1), _⟩ ∈ sQ.clusterAlgebra S
-    simpa only [G_hom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ψ, hval]
-      using mutable_coordinate_mem_clusterAlgebra hwQ.reachable S k
-  · have hval := laurentChart_mapRingHom_clusterLaurentExpansion_word φ hstateP hstateQ S
-      hleP (IsMutationWord.nil sP) (IsMutationWord.nil sQ) j.val
-    change G_hom ⟨sP.chart.monomial (Finsupp.single j.val 1), _⟩ ∈ sQ.clusterAlgebra S
-    simpa only [G_hom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ψ, hval]
-      using sQ.frozen_coordinate_mem_clusterAlgebra S j
-  · dsimp only [G_hom]
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      clusterLaurentExpansion_inv_frozen _ _ _ hj, AddMonoidAlgebra.mapRingHom_single, map_one,
-      laurentChart_single, one_smul, ← sQ.chart.monomial_inv sQ.isAlt]
-    exact sQ.inv_frozen_mem_clusterAlgebra S hj
+      row 1 G} (hsQ : sQ.IsGenerating) (w : List K) :
+    ∃ t, sQ.IsMutationWord w t :=
+  ⟨_, (isTotal_isGenerating_ofCoefficientSemifield (P := Q) (row := row) (F := G))
+    |>.isMutationWord_mutationWord ⟨sQ, hsQ⟩ w⟩
 
-/-- A coefficient-semifield homomorphism `φ : CoefficientSemifieldHom P Q` induces a canonical
-ring homomorphism `sP.clusterAlgebra S →+* sQ.clusterAlgebra S` intertwining the normalized
-Laurent expansions whenever `sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ` and `sQ` is
-generating. -/
+/-- **Coefficient specialization along a semifield homomorphism** (FZ IV, Definition 12.1 and
+Proposition 12.2). Let `sP` over `ℤ[P]` have normalized binomial state `(B, y)` and Laurent
+containment `hleP` (supplied for generating `sP` by
+`IsGenerating.clusterAlgebra_le_chartAlgebra_univ`), and let `sQ` over `ℤ[Q]` be generating with
+normalized binomial state `(B, φ ∘ y)`. Then `φ : CoefficientSemifieldHom P Q` induces the ring
+homomorphism `sP.clusterAlgebra S →+* sQ.clusterAlgebra S` which expands in the chart of `sP`,
+maps coefficients along `φ`, and evaluates in the chart of `sQ`. -/
 noncomputable def clusterAlgebraHomOfSemifieldHom
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
@@ -461,7 +323,9 @@ noncomputable def clusterAlgebraHomOfSemifieldHom
           (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom))).comp
       (sP.clusterLaurentExpansion S hleP).toRingHom)
     (sQ.clusterAlgebra S)
-    (clusterAlgebra_hom_mem_target_of_semifieldHom φ hstateP hsQ hstateQ S hleP)
+    (mem_clusterAlgebra_of_mapRingHom_aux φ (MonoidAlgebra.of ℤ Q).toHomUnits
+      (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom) (fun p ↦ by simp [MonoidAlgebra.of_apply])
+      hstateP hstateQ (exists_isMutationWord_of_isGenerating hsQ) S hleP)
 
 /-- Unfolding the ambient value of `clusterAlgebraHomOfSemifieldHom`. -/
 theorem val_clusterAlgebraHomOfSemifieldHom
@@ -553,24 +417,18 @@ theorem clusterAlgebraHomOfSemifieldHom_unique
       (f ⟨sP.chart.monomial (Finsupp.single j.val 1),
           sP.frozen_coordinate_mem_clusterAlgebra S j⟩ : G) =
         sQ.chart.monomial (Finsupp.single j.val 1)) :
-    f = clusterAlgebraHomOfSemifieldHom sP sQ φ hstateP hsQ hstateQ S hleP := by
-  refine eq_of_clusterAlgebra_generators sP S
+    f = clusterAlgebraHomOfSemifieldHom sP sQ φ hstateP hsQ hstateQ S hleP :=
+  eq_of_coordinates_aux S (exists_isMutationWord_of_isGenerating hsQ)
     (fun r ↦ (halg r).trans
       (clusterAlgebraHomOfSemifieldHom_algebraMap sP sQ φ hstateP hsQ hstateQ S hleP r).symm)
-    (fun tP htP k ↦ Subtype.ext ?_) (fun j ↦ Subtype.ext ?_)
-  · obtain ⟨w, hwP⟩ := reachable_iff_exists_isMutationWord.mp htP
-    let htot := isTotal_isGenerating_ofCoefficientSemifield (P := Q) (row := row) (F := G)
-    let tQ := htot.mutationWord ⟨sQ, hsQ⟩ w
-    have hwQ : sQ.IsMutationWord w tQ.val := htot.isMutationWord_mutationWord ⟨sQ, hsQ⟩ w
-    exact (hvar w tP tQ.val hwP hwQ k).trans
-      (val_clusterAlgebraHomOfSemifieldHom_coordinate sP sQ φ hstateP hsQ hstateQ S hleP
-        hwP hwQ (row k)).symm
-  · exact (hfr j).trans
-      (val_clusterAlgebraHomOfSemifieldHom_coordinate sP sQ φ hstateP hsQ hstateQ S hleP
-        (IsMutationWord.nil sP) (IsMutationWord.nil sQ) j.val).symm
+    hvar (fun _ _ _ hwP hwQ k ↦ val_clusterAlgebraHomOfSemifieldHom_coordinate sP sQ φ hstateP
+      hsQ hstateQ S hleP hwP hwQ (row k))
+    hfr (fun j ↦ val_clusterAlgebraHomOfSemifieldHom_coordinate sP sQ φ hstateP hsQ hstateQ S
+      hleP (.nil sP) (.nil sQ) j.val)
 
 /-- `clusterAlgebraHomOfSemifieldHom` commutes with `clusterLaurentExpansion` via
 `AddMonoidAlgebra.mapRingHom`. -/
+@[simp]
 theorem clusterLaurentExpansion_clusterAlgebraHomOfSemifieldHom
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
@@ -592,6 +450,7 @@ theorem clusterLaurentExpansion_clusterAlgebraHomOfSemifieldHom
   rw [laurentChart_clusterLaurentExpansion, ← val_clusterAlgebraHomOfSemifieldHom]
 
 /-- `clusterAlgebraHomOfSemifieldHom` for `CoefficientSemifieldHom.id` is the identity map. -/
+@[simp]
 theorem clusterAlgebraHomOfSemifieldHom_id
     {B : ExchangeMatrix row} {y : K → Q}
     (sQ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ Q).toHomUnits)
@@ -606,8 +465,7 @@ theorem clusterAlgebraHomOfSemifieldHom_id
   refine clusterAlgebraHomOfSemifieldHom_unique sQ sQ (CoefficientSemifieldHom.id Q) hstateQ hsQ
     (by simpa using hstateQ) S hleQ (RingHom.id _) ?_ ?_ (fun _ ↦ rfl)
   · intro r
-    rw [RingHom.id_apply,
-      show (CoefficientSemifieldHom.id Q).toMonoidHom = MonoidHom.id Q by ext x; simp,
+    rw [RingHom.id_apply, CoefficientSemifieldHom.toMonoidHom_id,
       MonoidAlgebra.mapDomainRingHom_id, RingHom.id_apply]
   · intro w tQ tQ' hwQ hwQ' k
     obtain rfl := hwQ.eq hwQ'
@@ -641,9 +499,7 @@ theorem clusterAlgebraHomOfSemifieldHom_comp
     rw [RingHom.comp_apply, clusterAlgebraHomOfSemifieldHom_algebraMap,
       clusterAlgebraHomOfSemifieldHom_algebraMap,
       ← RingHom.comp_apply (MonoidAlgebra.mapDomainRingHom ℤ χ.toMonoidHom),
-      ← MonoidAlgebra.mapDomainRingHom_comp]
-    rw [show MonoidHom.comp χ.toMonoidHom φ.toMonoidHom = (χ.comp φ).toMonoidHom by
-      ext x; simp]
+      ← MonoidAlgebra.mapDomainRingHom_comp, CoefficientSemifieldHom.toMonoidHom_comp]
   · intro w tP tR hwP hwR k
     let htot := isTotal_isGenerating_ofCoefficientSemifield (P := Q) (row := row) (F := G)
     let tQ := htot.mutationWord ⟨sQ, hsQ⟩ w
@@ -672,23 +528,10 @@ theorem clusterAlgebraHomOfSemifieldHom_comp
     exact val_clusterAlgebraHomOfSemifieldHom_coordinate sQ sR χ hstateQ hsR hstateR S hleQ
       (IsMutationWord.nil sQ) (IsMutationWord.nil sR) j.val
 
-private theorem isMutationWord_state_eq_ofNormalizedBinomials_comp
-    {P Q I K G : Type*} [CoefficientSemifield P] [CoefficientSemifield Q]
-    [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
-    [CommRing G] [Algebra (MonoidAlgebra ℤ Q) G]
-    {B : ExchangeMatrix row} {y : K → P} (φ : CoefficientSemifieldHom P Q)
-    {sQ tQ : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ Q).toHomUnits)
-      row 1 G}
-    (hstateQ : sQ.state = ExchangeData.ofNormalizedBinomials B (φ ∘ y))
-    {w : List K} (hwQ : sQ.IsMutationWord w tQ) :
-    tQ.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
-      (φ ∘ ((YSeed.mk y B.principal).mutationWord w).coefficient) := by
-  rw [hwQ.state_eq, hstateQ, ExchangeData.mutationWord_ofNormalizedBinomials,
-    isMutationWord_ySeed_coefficient_comp]
-
 /-- Re-rooting `sP` and `sQ` along matching mutation words commutes with
-`clusterAlgebraHomOfSemifieldHom`. -/
-theorem clusterAlgebraHomOfSemifieldHom_reroot
+`clusterAlgebraHomOfSemifieldHom`: the map built from the re-rooted seeds `tP`, `tQ` (with their
+reached normalized states) agrees on ambient values with the original one. -/
+theorem val_clusterAlgebraHomOfSemifieldHom_reroot
     {B : ExchangeMatrix row} {y : K → P}
     {sP tP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
       row 1 F}
@@ -705,58 +548,44 @@ theorem clusterAlgebraHomOfSemifieldHom_reroot
     ((clusterAlgebraHomOfSemifieldHom tP tQ φ
         (B := B.mutationWord w) (y := ((YSeed.mk y B.principal).mutationWord w).coefficient)
         (by rw [hwP.state_eq, hstateP, ExchangeData.mutationWord_ofNormalizedBinomials])
-        (hwQ.isGenerating hsQ)
-        (by
-          have hy : (YSeed.mk y B.principal).map φ = YSeed.mk (φ ∘ y) B.principal :=
-            YSeed.ext (funext fun _ ↦ YSeed.map_coefficient _ _ _)
-              (YSeed.map_exchangeMatrix _ _)
-          rw [hwQ.state_eq, hstateQ, ExchangeData.mutationWord_ofNormalizedBinomials, ← hy,
-            ← YSeed.map_mutationWord]
-          congr 1
-          funext a
-          exact YSeed.map_coefficient _ _ a)
+        (hwQ.isGenerating hsQ) (hwQ.state_eq_ofNormalizedBinomials_map φ hstateQ)
         S hletP
         ⟨(x : F), by rw [hwP.reachable.clusterAlgebra_eq S]; exact x.property⟩ :
         tQ.clusterAlgebra S) : G) =
       (clusterAlgebraHomOfSemifieldHom sP sQ φ hstateP hsQ hstateQ S hleP x :
         sQ.clusterAlgebra S) := by
-  let eP := Subalgebra.inclusion (le_of_eq (hwP.reachable.clusterAlgebra_eq S).symm)
-  let eQ := Subalgebra.inclusion (le_of_eq (hwQ.reachable.clusterAlgebra_eq S))
-  let htstateP : tP.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
+  have htstateP : tP.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
       ((YSeed.mk y B.principal).mutationWord w).coefficient := by
     rw [hwP.state_eq, hstateP, ExchangeData.mutationWord_ofNormalizedBinomials]
-  let htstateQ := isMutationWord_state_eq_ofNormalizedBinomials_comp φ hstateQ hwQ
-  let hom := clusterAlgebraHomOfSemifieldHom tP tQ φ htstateP (hwQ.isGenerating hsQ) htstateQ
-    S hletP
-  let f : sP.clusterAlgebra S →+* sQ.clusterAlgebra S :=
-    eQ.toRingHom.comp (hom.comp eP.toRingHom)
-  suffices h : f = clusterAlgebraHomOfSemifieldHom sP sQ φ hstateP hsQ hstateQ S hleP from
-    Subtype.ext_iff.mp (RingHom.congr_fun h x)
-  refine clusterAlgebraHomOfSemifieldHom_unique sP sQ φ hstateP hsQ hstateQ S hleP f
-    (fun r ↦ by
-      change eQ (hom (eP (algebraMap (MonoidAlgebra ℤ P) _ r))) = _
-      rw [eP.commutes, clusterAlgebraHomOfSemifieldHom_algebraMap, eQ.commutes])
-    (fun w' uP uQ hwuP hwuQ k ↦ ?_) (fun j ↦ ?_)
-  · have htuP : tP.IsMutationWord (w.reverse ++ w') uP := hwP.reverse.append hwuP
-    have htuQ : tQ.IsMutationWord (w.reverse ++ w') uQ := hwQ.reverse.append hwuQ
-    have h := val_clusterAlgebraHomOfSemifieldHom_coordinate tP tQ φ htstateP (hwQ.isGenerating hsQ)
-      htstateQ S hletP htuP htuQ (row k)
-    change ((eQ (hom (eP ⟨(uP.chart.monomial (Finsupp.single (row k) 1) : F),
-        mutable_coordinate_mem_clusterAlgebra (hwP.reachable.trans htuP.reachable) S k⟩)) :
-        sQ.clusterAlgebra S) : G) = _
-    rw [Subalgebra.coe_inclusion]
-    exact h
-  · have hfrP := hwP.reachable.frozen_coordinate_eq j.property
-    have h1 := val_clusterAlgebraHomOfSemifieldHom_coordinate tP tQ φ htstateP
-      (hwQ.isGenerating hsQ) htstateQ S hletP (IsMutationWord.nil tP) (IsMutationWord.nil tQ)
-      j.val
-    change ((eQ (hom (eP ⟨(sP.chart.monomial (Finsupp.single j.val 1) : F),
-        sP.frozen_coordinate_mem_clusterAlgebra S j⟩)) : sQ.clusterAlgebra S) : G) = _
-    rw [Subalgebra.coe_inclusion, show eP ⟨(sP.chart.monomial (Finsupp.single j.val 1) : F),
-        sP.frozen_coordinate_mem_clusterAlgebra S j⟩ =
-      ⟨tP.chart.monomial (Finsupp.single j.val 1),
-        tP.frozen_coordinate_mem_clusterAlgebra S j⟩ from
-      Subtype.ext (congrArg Units.val hfrP.symm), h1, hwQ.reachable.frozen_coordinate_eq j.property]
+  let eP := Subalgebra.inclusion (le_of_eq (hwP.reachable.clusterAlgebra_eq S).symm)
+  let eQ := Subalgebra.inclusion (le_of_eq (hwQ.reachable.clusterAlgebra_eq S))
+  let hom := clusterAlgebraHomOfSemifieldHom tP tQ φ htstateP (hwQ.isGenerating hsQ)
+    (hwQ.state_eq_ofNormalizedBinomials_map φ hstateQ) S hletP
+  -- The ambient value of the re-rooted map, read through the two inclusions.
+  have hval (z : sP.clusterAlgebra S) :
+      ((eQ.toRingHom.comp (hom.comp eP.toRingHom) z : sQ.clusterAlgebra S) : G) =
+        (hom (eP z) : G) := by
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    exact Subalgebra.coe_inclusion _ _
+  -- A frozen coordinate of `sP` is the same element as the frozen coordinate of `tP`.
+  have hfrozen (j : {i : I // i ∉ Set.range row}) :
+      eP ⟨_, sP.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        ⟨_, tP.frozen_coordinate_mem_clusterAlgebra S j⟩ :=
+    Subtype.ext (congrArg Units.val (hwP.reachable.frozen_coordinate_eq j.property).symm)
+  suffices h : eQ.toRingHom.comp (hom.comp eP.toRingHom) =
+      clusterAlgebraHomOfSemifieldHom sP sQ φ hstateP hsQ hstateQ S hleP by
+    rw [← h, hval]
+    rfl
+  refine clusterAlgebraHomOfSemifieldHom_unique sP sQ φ hstateP hsQ hstateQ S hleP _
+    (fun r ↦ ?_) (fun w' uP uQ hwuP hwuQ k ↦ ?_) (fun j ↦ ?_)
+  · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    rw [eP.commutes, clusterAlgebraHomOfSemifieldHom_algebraMap, eQ.commutes]
+  · rw [hval]
+    exact val_clusterAlgebraHomOfSemifieldHom_coordinate tP tQ φ htstateP (hwQ.isGenerating hsQ)
+      _ S hletP (hwP.reverse.append hwuP) (hwQ.reverse.append hwuQ) (row k)
+  · rw [hval, hfrozen, val_clusterAlgebraHomOfSemifieldHom_coordinate tP tQ φ htstateP
+      (hwQ.isGenerating hsQ) _ S hletP (.nil tP) (.nil tQ) j.val,
+      hwQ.reachable.frozen_coordinate_eq j.property]
 
 end SemifieldHom
 
@@ -789,40 +618,36 @@ private theorem laurentChart_mapRingHom_normalizedLaurent_step
       (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
     let F_hom : LaurentRing (MonoidAlgebra ℤ P) K →+* E :=
       s.laurentChart.toRingHom.comp (AddMonoidAlgebra.mapRingHom (K →₀ ℤ) ψ)
+    have hF (p : LaurentRing (MonoidAlgebra ℤ P) K) :
+        F_hom p = s.laurentChart (AddMonoidAlgebra.mapRingHom (K →₀ ℤ) ψ p) := rfl
     have hF_smul (r : MonoidAlgebra ℤ P) (p : LaurentRing (MonoidAlgebra ℤ P) K) :
         F_hom (r • p) = ψ r • F_hom p := by
-      dsimp only [F_hom]
-      rw [RingHom.comp_apply, addMonoidAlgebra_mapRingHom_smul, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, map_smul]
-      rfl
+      rw [hF, hF, AddMonoidAlgebra.mapRingHom_smul, map_smul]
+    have hψ (p : P) : ψ (MonoidAlgebra.of ℤ P p) = (φ p : C) := by
+      simp [ψ]
     have hF_ih (j' : K) :
         F_hom (B.normalizedLaurent y w j') = (t₁.chart.monomial (Finsupp.single j' 1) : E) :=
       ih j'
-    have hmul :
-        F_hom (B.normalizedLaurent y (w ++ [k]) k) *
-            (t₁.chart.monomial (Finsupp.single k 1) : E) =
-          F_hom (B.normalizedLaurent y (w ++ [k]) k * B.normalizedLaurent y w k) := by
-      rw [← hF_ih k, ← map_mul]
-    have hw₁_state : t₁.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
-        ((YSeed.mk y B).mutationWord w).coefficient := by
-      rw [hw₁.state_eq, hstate, ExchangeData.mutationWord_ofNormalizedBinomials,
-        B.principal_eq_self]
-    have hex := t₁.exchangeElement_mul_coordinate_ofNormalizedBinomials hw₁_state k
+    have hmul : F_hom (B.normalizedLaurent y (w ++ [k]) k) *
+          (t₁.chart.monomial (Finsupp.single k 1) : E) =
+        F_hom (B.normalizedLaurent y (w ++ [k]) k * B.normalizedLaurent y w k) := by
+      rw [map_mul, hF_ih k]
+    have hex := t₁.exchangeElement_mul_coordinate_ofNormalizedBinomials
+      (hw₁.state_eq_ofNormalizedBinomials hstate) k
     rw [← hstep.coordinate_eq] at hex
     simp only [Function.Embedding.refl_apply] at hex
-    change F_hom (B.normalizedLaurent y (w ++ [k]) k) *
-        (t₁.chart.monomial (Finsupp.single k 1) : E) = _
-    rw [hmul, ExchangeMatrix.normalizedLaurent_append_singleton_mul, hF_smul, map_add, hF_smul,
-      map_prod, map_prod]
-    simp only [map_pow, hF_ih, ψ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MonoidAlgebra.lift_of,
-      MonoidHom.comp_apply, Units.coeHom_apply]
-    convert hex.symm <;> rfl
+    rw [← hF, hmul, ExchangeMatrix.normalizedLaurent_append_singleton_mul, hF_smul, map_add,
+      hF_smul, map_prod, map_prod]
+    simp only [map_pow, hF_ih, hψ]
+    -- `hex` is indexed by `{i // i ≠ Embedding.refl K k}`, definitionally `{i // i ≠ k}`.
+    exact hex.symm
   · rw [normalizedLaurent_append_singleton_of_ne B y w hj.symm, ih j,
       hstep.coordinate_eq_of_ne j (fun h ↦ hj (by simpa using h.symm))]
 
-/-- For a realized normalized binomial seed without frozen variables, applying the specialization
-ring map `ℤ[P] →+* C` to the formal normalized Laurent representative recovers every reachable
-cluster coordinate in the ambient ring `E`. -/
+/-- For a realized normalized binomial seed without frozen variables (no generating or
+admissibility hypothesis), applying the specialization ring map `ℤ[P] →+* C` to the formal
+normalized Laurent representative recovers every coordinate reached along a mutation word in the
+ambient ring `E`. -/
 theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
@@ -842,7 +667,8 @@ theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
       (isMutationWord_singleton_iff.mp hstep) (fun j' ↦ ih hw₁ j') j
 
 /-- Every coordinate reached from a realized normalized binomial seed without frozen variables lies
-in the initial chart algebra `s.chartAlgebra S`. -/
+in the initial chart algebra `s.chartAlgebra S` (for every `S`, all equal to the full-inversion
+chart algebra since there are no frozen coordinates). -/
 theorem Reachable.coordinate_mem_chartAlgebra_of_ofNormalizedBinomials_realization
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
@@ -851,14 +677,13 @@ theorem Reachable.coordinate_mem_chartAlgebra_of_ofNormalizedBinomials_realizati
     (t.chart.monomial (Finsupp.single j 1) : E) ∈ s.chartAlgebra S := by
   obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
   rw [← hw.laurentChart_mapRingHom_normalizedLaurent φ hstate j,
-    chartAlgebra_eq_chartAlgebra_univ_of_refl, laurentChart_mem_chartAlgebra_iff,
-    show Set.range (Function.Embedding.refl K) = Set.univ from Set.range_id,
-    Set.univ_union, LaurentRing.partiallyLaurent_univ]
-  exact Algebra.mem_top
+    s.chartAlgebra_eq_chartAlgebra_univ_of_surjective Function.surjective_id S,
+    ← range_laurentChart_eq_chartAlgebra_univ]
+  exact AlgHom.mem_range_self _ _
 
-/-- For any realized normalized binomial seed without frozen variables over a commutative ring `C`,
-every cluster algebra `s.clusterAlgebra S` is contained in the upper cluster algebra
-`s.upperClusterAlgebra S`. -/
+/-- For any realized normalized binomial seed without frozen variables over a commutative ring `C`
+(in particular over `ℤ[P]` itself, with `φ = (MonoidAlgebra.of ℤ P).toHomUnits`), every cluster
+algebra `s.clusterAlgebra S` is contained in the upper cluster algebra `s.upperClusterAlgebra S`. -/
 theorem clusterAlgebra_le_upperClusterAlgebra_of_ofNormalizedBinomials_realization
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
@@ -869,44 +694,38 @@ theorem clusterAlgebra_le_upperClusterAlgebra_of_ofNormalizedBinomials_realizati
   intro t ht _ hx
   obtain ⟨v, hv, k, rfl⟩ := mem_clusterVariables_iff.mp hx
   obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-  have ht_state : t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
-      ((YSeed.mk y B).mutationWord w).coefficient := by
-    rw [hw.state_eq, hstate, ExchangeData.mutationWord_ofNormalizedBinomials, B.principal_eq_self]
-  exact Reachable.coordinate_mem_chartAlgebra_of_ofNormalizedBinomials_realization φ ht_state
-    (ht.symm.trans hv) S k
+  exact Reachable.coordinate_mem_chartAlgebra_of_ofNormalizedBinomials_realization φ
+    (hw.state_eq_ofNormalizedBinomials hstate) (ht.symm.trans hv) S k
 
 /-- Without frozen variables, a realized normalized binomial seed has its cluster algebra contained
-in the universal Laurent chart algebra. -/
+in the full-inversion Laurent chart algebra. -/
 theorem clusterAlgebra_le_chartAlgebra_univ_of_ofNormalizedBinomials_realization
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
     (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
     (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) :
     s.clusterAlgebra S ≤ s.chartAlgebra Set.univ := by
-  refine (clusterAlgebra_le_upperClusterAlgebra_of_ofNormalizedBinomials_realization
-    φ hstate S).trans ?_
-  rw [← chartAlgebra_eq_chartAlgebra_univ_of_refl s S, upperClusterAlgebra_def]
-  exact iInf₂_le s (Reachable.refl s)
+  rw [← s.chartAlgebra_eq_chartAlgebra_univ_of_surjective Function.surjective_id S]
+  exact (clusterAlgebra_le_upperClusterAlgebra_of_ofNormalizedBinomials_realization
+    φ hstate S).trans (s.upperClusterAlgebra_le_chartAlgebra_self S)
 
 /-- On every mutable coordinate reached by a mutation word `w`, `s.clusterLaurentExpansion` for a
-realized normalized binomial seed without frozen variables evaluates the specialized formal
+realized normalized binomial seed without frozen variables is the specialized formal
 representative `B.normalizedLaurent y w j`. -/
 theorem IsMutationWord.clusterLaurentExpansion_coordinate_of_realization
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
     (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
     {w : List K} (h : s.IsMutationWord w t)
-    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)})
-    (hle : s.clusterAlgebra S ≤ s.chartAlgebra Set.univ) (j : K) :
-    s.clusterLaurentExpansion S hle
-        ⟨(t.chart.monomial (Finsupp.single j 1) : E),
-          mutable_coordinate_mem_clusterVariables h.reachable j |>
-            s.clusterVariables_subset_clusterAlgebra S⟩ =
+    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) (j : K) :
+    s.clusterLaurentExpansion S
+        (clusterAlgebra_le_chartAlgebra_univ_of_ofNormalizedBinomials_realization φ hstate S)
+        ⟨_, coordinate_mem_clusterAlgebra h.reachable S j⟩ =
       AddMonoidAlgebra.mapRingHom (K →₀ ℤ)
         (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
-        (B.normalizedLaurent y w j) := by
-  apply s.laurentChart_injective
-  rw [laurentChart_clusterLaurentExpansion, h.laurentChart_mapRingHom_normalizedLaurent φ hstate j]
+        (B.normalizedLaurent y w j) :=
+  s.clusterLaurentExpansion_eq_of_laurentChart_eq S _
+    (h.laurentChart_mapRingHom_normalizedLaurent φ hstate j)
 
 end NoFrozen
 
@@ -936,66 +755,17 @@ private theorem laurentChart_mapRingHom_clusterLaurentExpansion_word_realization
   laurentChart_mapRingHom_clusterLaurentExpansion_word_aux (CoefficientSemifieldHom.id P) φ
     (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
     (fun p ↦ by simp) hstateP
-    (by
-      rw [show CoefficientSemifieldHom.id P ∘ y = y from funext fun _ ↦
-        CoefficientSemifieldHom.id_apply _]
-      exact hstateC)
+    (by rwa [CoefficientSemifieldHom.coe_id, Function.id_comp])
     S hleP hwP hwC j
 
-private theorem clusterAlgebra_hom_mem_target_of_realization
-    {B : ExchangeMatrix row} {y : K → P}
-    {sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
-      row 1 F}
-    {sC : Seed (CoefficientSystem.ofCoefficientSemifield φ) row 1 E}
-    (hstateP : sP.state = ExchangeData.ofNormalizedBinomials B y)
-    (hsC : sC.IsGenerating) (haC : sC.Admissible)
-    (hstateC : sC.state = ExchangeData.ofNormalizedBinomials B y)
-    (S : Set {i : I // i ∉ Set.range row}) (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ)
-    (x : sP.clusterAlgebra S) :
-    sC.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
-        (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
-        (sP.clusterLaurentExpansion S hleP x)) ∈
-      sC.clusterAlgebra S := by
-  let ψ : MonoidAlgebra ℤ P →+* C :=
-    (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
-  let G_hom : sP.clusterAlgebra S →+* E :=
-    (sC.laurentChart.toRingHom.comp (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ)).comp
-      (sP.clusterLaurentExpansion S hleP).toRingHom
-  refine ringHom_mem_subsemiring_of_generators sP S (sC.clusterAlgebra S) G_hom
-    (fun r ↦ ?_) (fun tP htP k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) x
-  · simpa only [G_hom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.commutes, laurentChart_mapRingHom_algebraMap] using
-      (sC.clusterAlgebra S).algebraMap_mem (ψ r)
-  · obtain ⟨w, hwP⟩ := reachable_iff_exists_isMutationWord.mp htP
-    let htot := isTotal_isGenerating_admissible (cC := CoefficientSystem.ofCoefficientSemifield φ)
-      (row := row) (B := E)
-    let tC := htot.mutationWord ⟨sC, hsC, haC⟩ w
-    have hwC : sC.IsMutationWord w tC.val := htot.isMutationWord_mutationWord ⟨sC, hsC, haC⟩ w
-    have hval := laurentChart_mapRingHom_clusterLaurentExpansion_word_realization φ hstateP hstateC
-      S hleP hwP hwC (row k)
-    change sC.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
-        (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
-        (sP.clusterLaurentExpansion S hleP
-          ⟨tP.chart.monomial (Finsupp.single (row k) 1), _⟩)) ∈ sC.clusterAlgebra S
-    rw [hval]
-    exact mutable_coordinate_mem_clusterAlgebra hwC.reachable S k
-  · have hval := laurentChart_mapRingHom_clusterLaurentExpansion_word_realization φ hstateP hstateC
-      S hleP (IsMutationWord.nil sP) (IsMutationWord.nil sC) j.val
-    change sC.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
-        (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
-        (sP.clusterLaurentExpansion S hleP
-          ⟨sP.chart.monomial (Finsupp.single j.val 1), _⟩)) ∈ sC.clusterAlgebra S
-    rw [hval]
-    exact sC.frozen_coordinate_mem_clusterAlgebra S j
-  · dsimp only [G_hom]
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      clusterLaurentExpansion_inv_frozen _ _ _ hj, AddMonoidAlgebra.mapRingHom_single, map_one,
-      laurentChart_single, one_smul, ← sC.chart.monomial_inv sC.isAlt]
-    exact sC.inv_frozen_mem_clusterAlgebra S hj
-
-/-- Any unit realization `φ : P →* Cˣ` induces a canonical specialization ring homomorphism
-`sP.clusterAlgebra S →+* sC.clusterAlgebra S` from the universal `ℤ[P]` cluster algebra
-to any admissible generating realized seed `sC`. -/
+/-- **Ring specialization of the universal cluster algebra** (extending FZ IV, Definition 12.1
+and Proposition 12.2, to admissible ring realizations). Let `sP` over `ℤ[P]` have normalized
+binomial state `(B, y)` and Laurent containment `hleP` (supplied for generating `sP` by
+`IsGenerating.clusterAlgebra_le_chartAlgebra_univ`), and let `sC` be a generating and admissible
+seed for the realization `φ : P →* Cˣ` with the same normalized binomial state `(B, y)`. Then
+`φ` induces the ring homomorphism `sP.clusterAlgebra S →+* sC.clusterAlgebra S` which expands in
+the chart of `sP`, applies `ℤ[P] →+* C` to the coefficients, and evaluates in the chart of
+`sC`. -/
 noncomputable def clusterAlgebraHomOfRealization
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
@@ -1012,7 +782,10 @@ noncomputable def clusterAlgebraHomOfRealization
         (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom)).comp
       (sP.clusterLaurentExpansion S hleP).toRingHom)
     (sC.clusterAlgebra S)
-    (clusterAlgebra_hom_mem_target_of_realization φ hstateP hsC haC hstateC S hleP)
+    (mem_clusterAlgebra_of_mapRingHom_aux (CoefficientSemifieldHom.id P) φ
+      (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom (fun p ↦ by simp) hstateP
+      (by rwa [CoefficientSemifieldHom.coe_id, Function.id_comp])
+      (fun w ↦ (hsC.existsUnique_isMutationWord_of_admissible haC w).exists) S hleP)
 
 /-- Unfolding the ambient value of `clusterAlgebraHomOfRealization`. -/
 theorem val_clusterAlgebraHomOfRealization
@@ -1102,25 +875,18 @@ theorem clusterAlgebraHomOfRealization_unique
       (f ⟨sP.chart.monomial (Finsupp.single j.val 1),
           sP.frozen_coordinate_mem_clusterAlgebra S j⟩ : E) =
         sC.chart.monomial (Finsupp.single j.val 1)) :
-    f = clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP := by
-  refine eq_of_clusterAlgebra_generators sP S
+    f = clusterAlgebraHomOfRealization φ sP sC hstateP hsC haC hstateC S hleP :=
+  eq_of_coordinates_aux S (fun w ↦ (hsC.existsUnique_isMutationWord_of_admissible haC w).exists)
     (fun r ↦ (halg r).trans
       (clusterAlgebraHomOfRealization_algebraMap φ sP sC hstateP hsC haC hstateC S hleP r).symm)
-    (fun tP htP k ↦ Subtype.ext ?_) (fun j ↦ Subtype.ext ?_)
-  · obtain ⟨w, hwP⟩ := reachable_iff_exists_isMutationWord.mp htP
-    let htot := isTotal_isGenerating_admissible (cC := CoefficientSystem.ofCoefficientSemifield φ)
-      (row := row) (B := E)
-    let tC := htot.mutationWord ⟨sC, hsC, haC⟩ w
-    have hwC : sC.IsMutationWord w tC.val := htot.isMutationWord_mutationWord ⟨sC, hsC, haC⟩ w
-    exact (hvar w tP tC.val hwP hwC k).trans
-      (val_clusterAlgebraHomOfRealization_coordinate φ sP sC hstateP hsC haC hstateC S hleP
-        hwP hwC (row k)).symm
-  · exact (hfr j).trans
-      (val_clusterAlgebraHomOfRealization_coordinate φ sP sC hstateP hsC haC hstateC S hleP
-        (IsMutationWord.nil sP) (IsMutationWord.nil sC) j.val).symm
+    hvar (fun _ _ _ hwP hwC k ↦ val_clusterAlgebraHomOfRealization_coordinate φ sP sC hstateP
+      hsC haC hstateC S hleP hwP hwC (row k))
+    hfr (fun j ↦ val_clusterAlgebraHomOfRealization_coordinate φ sP sC hstateP hsC haC hstateC S
+      hleP (.nil sP) (.nil sC) j.val)
 
 /-- `clusterAlgebraHomOfRealization` intertwines `clusterLaurentExpansion` via
 `AddMonoidAlgebra.mapRingHom`. -/
+@[simp]
 theorem clusterLaurentExpansion_clusterAlgebraHomOfRealization
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
@@ -1141,8 +907,10 @@ theorem clusterLaurentExpansion_clusterAlgebraHomOfRealization
   apply sC.laurentChart_injective
   rw [laurentChart_clusterLaurentExpansion, ← val_clusterAlgebraHomOfRealization]
 
-/-- Factoring a realization `φQ.comp ψ.toMonoidHom` through `clusterAlgebraHomOfSemifieldHom`. -/
-theorem clusterAlgebraHomOfRealization_comp_homOfSemifieldHom
+/-- **Composition law**: specializing along `φQ.comp ψ.toMonoidHom` agrees, on ambient values,
+with first applying `clusterAlgebraHomOfSemifieldHom` for `ψ` and then specializing along `φQ`,
+when the two realized seeds share their Laurent chart. -/
+theorem val_clusterAlgebraHomOfRealization_comp_homOfSemifieldHom_apply
     {Q G : Type*} [CoefficientSemifield Q] [CommRing G] [Algebra (MonoidAlgebra ℤ Q) G]
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)

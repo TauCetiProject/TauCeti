@@ -334,6 +334,24 @@ theorem IsGenerating.isUnit_exchangeElement {s : Seed cC row 1 B} (hs : s.IsGene
     exact (hs.isUnit_exchangeElement_iff k).mpr
       (s.state.isRegular_exchangeNumerator_of_matrix_ne_zero cC hi)
 
+variable [DecidableEq K]
+
+/-- Over a commutative coefficient ring, admissible generating seeds at unit parameter `1` form a
+total class. -/
+theorem isTotal_isGenerating_admissible :
+    IsTotal {s : Seed cC row 1 B | s.IsGenerating ∧ s.Admissible} where
+  isUnit_exchangeElement {_} hs k := hs.1.isUnit_exchangeElement hs.2 k
+  mem_of_isMutation {_ _ _} hs h := ⟨h.isGenerating hs.1, h.admissible_iff.mpr hs.2⟩
+
+/-- Over a commutative coefficient ring, every mutation word starting at an admissible
+generating seed at unit parameter `1` terminates at a unique reachable seed. -/
+theorem IsGenerating.existsUnique_isMutationWord_of_admissible {s : Seed cC row 1 B}
+    (hs : s.IsGenerating) (ha : s.Admissible) (w : List K) :
+    ∃! t, s.IsMutationWord w t :=
+  ⟨(isTotal_isGenerating_admissible.mutationWord ⟨s, hs, ha⟩ w).val,
+    isTotal_isGenerating_admissible.isMutationWord_mutationWord ⟨s, hs, ha⟩ w,
+    fun t ht ↦ ((isTotal_isGenerating_admissible.isMutationWord_iff ⟨s, hs, ha⟩ t w).mp ht).symm⟩
+
 end CommRing
 
 end TauCeti.Seed
