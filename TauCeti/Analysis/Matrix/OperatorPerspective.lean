@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.OperatorMonotone.ChoiDavisJensen
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # Operator perspectives
@@ -63,53 +64,31 @@ private theorem opMean_sum_smul_le_of_isStrictlyPositive (hf : IsOperatorConvexO
     (hC : ∀ j, (C j).PosDef) (hD : ∀ j, (D j).PosDef)
     (hDs : IsStrictlyPositive (∑ j, θ j • D j)) :
     opMean f (∑ j, θ j • D j) (∑ j, θ j • C j) ≤ ∑ j, θ j • opMean f (D j) (C j) := by
-  -- The square roots `s` of `∑ θ j • D j` and `t j` of `D j`, with inverses `r` and `(t j)⁻¹ʳ`.
-  set s := sqrt (∑ j, θ j • D j)
-  set r := s⁻¹ʳ
-  have hsu : IsUnit s := hDs.isUnit_cfcSqrt
-  have hsa : IsSelfAdjoint s := (IsStrictlyPositive.sqrt _ hDs).isSelfAdjoint
-  obtain ⟨hsr, hrs, hra⟩ : s * r = 1 ∧ r * s = 1 ∧ IsSelfAdjoint r :=
-    ⟨Ring.mul_inverse_cancel s hsu, Ring.inverse_mul_cancel s hsu,
-      (isSelfAdjoint_ringInverse_iff hsu).2 hsa⟩
-  have hss : s * s = ∑ j, θ j • D j := sqrt_mul_sqrt_self _ hDs.nonneg
-  set t : J → Matrix ι ι ℂ := fun j ↦ sqrt (D j)
-  have htu (j : J) : IsUnit (t j) := (hD j).isStrictlyPositive.isUnit_cfcSqrt
-  have hta (j : J) : IsSelfAdjoint (t j) :=
-    (IsStrictlyPositive.sqrt _ (hD j).isStrictlyPositive).isSelfAdjoint
-  have htt (j : J) : t j * t j = D j := sqrt_mul_sqrt_self _ (hD j).isStrictlyPositive.nonneg
-  -- The Jensen operator inequality for `K j = √(θ j) • t j * r`.
-  set K : J → Matrix ι ι ℂ := fun j ↦ √(θ j) • (t j * r)
-  have hconj (j : J) (Y : Matrix ι ι ℂ) : (K j)ᴴ * Y * K j = θ j • (r * (t j * Y * t j) * r) := by
-    simp only [K, ← star_eq_conjTranspose, star_smul, star_trivial, star_mul, hra.star_eq,
-      (hta j).star_eq, smul_mul_assoc, mul_smul_comm, smul_smul, Real.mul_self_sqrt (hθ j),
-      mul_assoc]
-  have hsum (Y : J → Matrix ι ι ℂ) : ∑ j, θ j • (r * Y j * r) = r * (∑ j, θ j • Y j) * r := by
-    rw [Finset.mul_sum, Finset.sum_mul]
-    simp only [mul_smul_comm, smul_mul_assoc]
+  -- `K j = √(θ j) • √(D j) * √(∑ θ j • D j)⁻¹` conjugates by `√(D j)`, scales by `θ j` and
+  -- conjugates by `√(∑ θ j • D j)⁻¹`.
+  set K : J → Matrix ι ι ℂ := fun j ↦ √(θ j) • (sqrt (D j) * sqrt (∑ j, θ j • D j)⁻¹ʳ)
+  have hst (X : Matrix ι ι ℂ) : star (sqrt X) = sqrt X := (sqrt_nonneg X).isSelfAdjoint.star_eq
+  have hconj (j : J) (Y : Matrix ι ι ℂ) :
+      (K j)ᴴ * Y * K j = θ j • conjSqrt (∑ j, θ j • D j)⁻¹ʳ (conjSqrt (D j) Y) := by
+    simp only [K, conjSqrt_apply, ← star_eq_conjTranspose, star_smul, star_trivial, star_mul,
+      hst, smul_mul_assoc, mul_smul_comm, smul_smul, Real.mul_self_sqrt (hθ j), mul_assoc]
+  have hsum (Y : J → Matrix ι ι ℂ) : ∑ j, θ j • conjSqrt (∑ j, θ j • D j)⁻¹ʳ (Y j) =
+      conjSqrt (∑ j, θ j • D j)⁻¹ʳ (∑ j, θ j • Y j) := by
+    simp only [map_sum, map_smul]
   have hK : ∑ j, (K j)ᴴ * K j = 1 := by
-    have h1 (j : J) : (K j)ᴴ * K j = θ j • (r * D j * r) := by
-      simpa only [mul_one, htt] using hconj j 1
-    rw [Finset.sum_congr rfl fun j _ ↦ h1 j, hsum, ← hss, ← mul_assoc r s s, hrs, one_mul, hsr]
-  have hX (j : J) : IsStrictlyPositive ((t j)⁻¹ʳ * C j * (t j)⁻¹ʳ) := by
-    have h := ((htu j).ringInverse.isStrictlyPositive_star_right_conjugate_iff).2
-      (hC j).isStrictlyPositive
-    rwa [((isSelfAdjoint_ringInverse_iff (htu j)).2 (hta j)).star_eq] at h
-  have hJ := hf.cfc_sum_conjTranspose_mul_mul_le (fun j ↦ (hX j).isSelfAdjoint.isHermitian)
-    (fun j ↦ fun x hx ↦ (hX j).spectrum_pos hx) hK
-  have hmid : ∑ j, (K j)ᴴ * ((t j)⁻¹ʳ * C j * (t j)⁻¹ʳ) * K j = r * (∑ j, θ j • C j) * r := by
-    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans (hsum C)
-    rw [hconj]
-    simp only [mul_assoc]
-    rw [← mul_assoc (t j) (t j)⁻¹ʳ, Ring.mul_inverse_cancel _ (htu j), one_mul,
-      ← mul_assoc (t j)⁻¹ʳ (t j), Ring.inverse_mul_cancel _ (htu j), one_mul]
-  have hright : ∑ j, (K j)ᴴ * cfc f ((t j)⁻¹ʳ * C j * (t j)⁻¹ʳ) * K j =
-      r * (∑ j, θ j • opMean f (D j) (C j)) * r := by
-    simp only [hconj, ← hsum, opMean_eq_sqrt_mul_mul]
-    rfl
-  have h := hsa.conjugate_le_conjugate (hmid ▸ hright ▸ hJ)
-  simp only [← mul_assoc, hsr, one_mul] at h
-  rw [mul_assoc _ r s, hrs, mul_one] at h
-  exact (opMean_eq_sqrt_mul_mul f _ _).trans_le h
+    have h1 (j : J) : (K j)ᴴ * K j = θ j • conjSqrt (∑ j, θ j • D j)⁻¹ʳ (D j) := by
+      simpa only [mul_one, conjSqrt_one _ (hD j).posSemidef.nonneg] using hconj j 1
+    rw [Finset.sum_congr rfl fun j _ ↦ h1 j, hsum, conjSqrt_ringInverse_self _ hDs]
+  -- The Jensen operator inequality for the strictly positive `conjSqrt (D j)⁻¹ (C j)`.
+  have hJ := hf.cfc_sum_conjTranspose_mul_mul_le
+    (fun j ↦ (isStrictlyPositive_conjSqrt_ringInverse (hD j).isStrictlyPositive
+      (hC j).isStrictlyPositive).isSelfAdjoint.isHermitian)
+    (fun j ↦ spectrum_conjSqrt_ringInverse_subset_Ioi (hD j).isStrictlyPositive
+      (hC j).isStrictlyPositive) hK
+  simp only [hconj, conjSqrt_conjSqrt_ringInverse _ _ (hD _).isStrictlyPositive, hsum,
+    ← opMean_def] at hJ
+  rw [opMean_def]
+  exact (conjSqrt_le_iff hDs).2 hJ
 
 /-- **Joint convexity of the operator perspective.** For `f` operator convex on `(0, ∞)`,
 positive definite `C j` and `D j` and weights `θ j ≥ 0`,
@@ -157,51 +136,27 @@ theorem opMean_map_le_map_opMean (hf : IsOperatorConvexOn f (Ioi 0))
     (Φ : Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ) (hΦ : ∀ X, X.PosSemidef → (Φ X).PosSemidef)
     {A B : Matrix n n ℂ} (hA : A.PosDef) (hB : B.PosDef) (hΦA : (Φ A).PosDef) :
     opMean f (Φ A) (Φ B) ≤ Φ (opMean f A B) := by
-  -- The square roots `a` of `A` and `s` of `Φ A`, with inverses `b` and `r`.
-  set a := sqrt A
-  set b := a⁻¹ʳ
-  have hau : IsUnit a := hA.isStrictlyPositive.isUnit_cfcSqrt
-  have haa : IsSelfAdjoint a := (IsStrictlyPositive.sqrt _ hA.isStrictlyPositive).isSelfAdjoint
-  have hbs : IsSelfAdjoint b := (isSelfAdjoint_ringInverse_iff hau).2 haa
-  have hab : a * b = 1 := Ring.mul_inverse_cancel a hau
-  have hba : b * a = 1 := Ring.inverse_mul_cancel a hau
-  have hA' : a * a = A := sqrt_mul_sqrt_self _ hA.isStrictlyPositive.nonneg
-  set s := sqrt (Φ A)
-  set r := s⁻¹ʳ
-  have hsu : IsUnit s := hΦA.isStrictlyPositive.isUnit_cfcSqrt
-  have hsa : IsSelfAdjoint s := (IsStrictlyPositive.sqrt _ hΦA.isStrictlyPositive).isSelfAdjoint
-  have hra : IsSelfAdjoint r := (isSelfAdjoint_ringInverse_iff hsu).2 hsa
-  have hsr : s * r = 1 := Ring.mul_inverse_cancel s hsu
-  have hrs : r * s = 1 := Ring.inverse_mul_cancel s hsu
-  have hss : s * s = Φ A := sqrt_mul_sqrt_self _ hΦA.isStrictlyPositive.nonneg
-  -- The positive unital map `Ψ Y = r * Φ (a * Y * a) * r`.
-  let Ψ₀ : Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ := (LinearMap.mulLeft ℂ r ∘ₗ LinearMap.mulRight ℂ r) ∘ₗ
-    Φ ∘ₗ (LinearMap.mulLeft ℂ a ∘ₗ LinearMap.mulRight ℂ a)
-  have hΨ₀ (Y : Matrix n n ℂ) : Ψ₀ Y = r * Φ (a * Y * a) * r := by
-    simp [Ψ₀, mul_assoc]
+  have hA' := hA.isStrictlyPositive
+  have hΦA' := hΦA.isStrictlyPositive
+  -- The positive unital map `Ψ Y = conjSqrt (Φ A)⁻¹ (Φ (conjSqrt A Y))`, built from ℂ-linear
+  -- multiplications because `conjSqrt` is only ℝ-linear.
+  let Ψ₀ : Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ :=
+    (LinearMap.mulLeft ℂ (sqrt (Φ A)⁻¹ʳ) ∘ₗ LinearMap.mulRight ℂ (sqrt (Φ A)⁻¹ʳ)) ∘ₗ
+      Φ ∘ₗ (LinearMap.mulLeft ℂ (sqrt A) ∘ₗ LinearMap.mulRight ℂ (sqrt A))
+  have hΨ₀ (Y : Matrix n n ℂ) : Ψ₀ Y = conjSqrt (Φ A)⁻¹ʳ (Φ (conjSqrt A Y)) := by
+    simp [Ψ₀, conjSqrt_apply, mul_assoc]
   let Ψ : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ := PositiveLinearMap.mk₀ Ψ₀ fun Y hY ↦ by
     rw [hΨ₀]
-    exact hra.conjugate_nonneg (hΦ _ (nonneg_iff_posSemidef.1 (haa.conjugate_nonneg hY))).nonneg
-  have hΨ (Y : Matrix n n ℂ) : Ψ Y = r * Φ (a * Y * a) * r := hΨ₀ Y
+    exact conjSqrt_nonneg _ (hΦ _ (nonneg_iff_posSemidef.1 (conjSqrt_nonneg _ hY))).nonneg
+  have hΨ (Y : Matrix n n ℂ) : Ψ Y = conjSqrt (Φ A)⁻¹ʳ (Φ (conjSqrt A Y)) := hΨ₀ Y
   have hΨ1 : Ψ 1 = 1 := by
-    rw [hΨ, mul_one, hA', ← hss, ← mul_assoc r s s, hrs, one_mul, hsr]
-  -- Choi–Davis–Jensen for `X = b * B * b`.
-  have hX : IsStrictlyPositive (b * B * b) := by
-    have h := (hau.ringInverse.isStrictlyPositive_star_right_conjugate_iff).2
-      hB.isStrictlyPositive
-    -- `a⁻¹ʳ` is `b` by definition.
-    change IsStrictlyPositive (b * B * star b) at h
-    rwa [hbs.star_eq] at h
-  have h := hf.cfc_map_le_map_cfc Ψ hΨ1 hX.isSelfAdjoint.isHermitian fun x hx ↦ hX.spectrum_pos hx
-  rw [hΨ, hΨ] at h
-  have hB' : a * (b * B * b) * a = B := by
-    simp only [← mul_assoc, hab, one_mul]
-    rw [mul_assoc, hba, mul_one]
-  rw [hB'] at h
-  have h' := hsa.conjugate_le_conjugate h
-  simp only [← mul_assoc] at h'
-  rw [hsr, one_mul, mul_assoc _ r s, hrs, mul_one] at h'
-  rw [opMean_eq_sqrt_mul_mul, opMean_eq_sqrt_mul_mul]
-  exact h'
+    rw [hΨ, conjSqrt_one A hA'.nonneg, conjSqrt_ringInverse_self (Φ A) hΦA']
+  -- Choi–Davis–Jensen for `X = conjSqrt A⁻¹ B`, then conjugation by `√(Φ A)`.
+  have h := hf.cfc_map_le_map_cfc Ψ hΨ1
+    (isStrictlyPositive_conjSqrt_ringInverse hA' hB.isStrictlyPositive).isSelfAdjoint.isHermitian
+    (spectrum_conjSqrt_ringInverse_subset_Ioi hA' hB.isStrictlyPositive)
+  rw [hΨ, hΨ, conjSqrt_conjSqrt_ringInverse A B hA'] at h
+  rw [opMean_def, opMean_def]
+  exact (conjSqrt_le_iff hΦA').2 h
 
 end TauCeti
