@@ -8,7 +8,10 @@ module
 public import Mathlib.CategoryTheory.Iso
 
 /-!
-# Heterogeneous equality of inverse isomorphisms
+# Heterogeneous equality of isomorphisms
+
+Isomorphisms with identified endpoints are determined by heterogeneous equality of their
+forward morphisms.
 
 In a family of categories, equality of the fibre indices identifies their category structures.
 If the endpoints and forward morphisms of two isomorphisms then agree heterogeneously,
@@ -25,6 +28,14 @@ public section
 universe w v u
 
 namespace CategoryTheory.Iso
+
+/-- Isomorphisms with equal endpoints are heterogeneously equal when their forward
+morphisms are. -/
+theorem hext {C : Type*} [Category* C] {X Y X' Y' : C}
+    (e : X ≅ Y) (e' : X' ≅ Y') (hX : X = X') (hY : Y = Y')
+    (he : HEq e.hom e'.hom) : HEq e e' := by
+  subst hX hY
+  exact heq_of_eq (Iso.ext (eq_of_heq he))
 
 variable {I : Type u} {D : I → Type v} [∀ i, Category.{w} (D i)]
 
