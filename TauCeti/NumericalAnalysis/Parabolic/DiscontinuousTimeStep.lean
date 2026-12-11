@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # The scalar discontinuous Galerkin time step
@@ -32,7 +33,9 @@ value `U(1)` is the amplification factor of the scheme.
 
 * `TauCeti.dgHeatForm_self`: the energy identity
   `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²` (Thomée (12.5), p. 205).
-* `TauCeti.existsUnique_isDGHeatStep`: for `q ≥ 1` and `z ≥ 0` the step exists and is unique.
+* `TauCeti.existsUnique_dgHeatForm_eq`: solvability with arbitrary linear right-hand side
+  for `q ≥ 1` and `z ≥ 0`. In particular, `TauCeti.existsUnique_isDGHeatStep` treats the homogeneous
+  step.
 * `TauCeti.isDGHeatStep_one`: for `q = 1` the step is backward Euler, `U = (1 + z)⁻¹`
   (Thomée (12.6), p. 205).
 * `TauCeti.eval_one_of_isDGHeatStep_two`: for `q = 2`,
@@ -133,6 +136,17 @@ theorem isDGHeatStep_iff_dgHeatForm {q : ℕ} {z : ℝ} {U : ℝ[X]} :
   rw [dgHeatForm_apply]
   constructor <;> intro h <;> linarith
 
+/-- The form at parameter `z` differs from the form at zero by `z` times the mass pairing. -/
+theorem dgHeatForm_eq_dgHeatForm_zero_add (z : ℝ) (U p : ℝ[X]) :
+    dgHeatForm z U p = dgHeatForm 0 U p + z * ∫ t in (0 : ℝ)..1, U.eval t * p.eval t := by
+  rw [dgHeatForm_apply, dgHeatForm_apply]
+  simp only [zero_mul, add_zero, add_mul, mul_assoc z]
+  rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun t ↦ U.derivative.eval t * p.eval t).intervalIntegrable 0 1)
+      ((by fun_prop : Continuous fun t ↦ z * (U.eval t * p.eval t)).intervalIntegrable 0 1),
+    intervalIntegral.integral_const_mul]
+  ring
+
 /-- **Energy identity** of the dG form: `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²`
 (Thomée (12.5), p. 205). -/
 theorem dgHeatForm_self (z : ℝ) (W : ℝ[X]) :
@@ -180,33 +194,45 @@ theorem eq_zero_of_forall_dgHeatForm_eq_zero {q : ℕ} {z : ℝ} (hz : 0 ≤ z) 
     linarith
   rw [eq_C_of_derivative_eq_zero hD', coeff_zero_eq_eval_zero, h0, C_0]
 
+/-- The dG form on polynomials of degree less than a positive `q` is uniquely solvable
+for the restriction of any polynomial linear functional, when `z ≥ 0`. -/
+theorem existsUnique_dgHeatForm_eq {q : ℕ} (hq : 1 ≤ q) {z : ℝ} (hz : 0 ≤ z)
+    (ℓ : ℝ[X] →ₗ[ℝ] ℝ) :
+    ∃! U : ℝ[X], U.natDegree < q ∧
+      ∀ p : ℝ[X], p.natDegree < q → dgHeatForm z U p = ℓ p := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
+  have : FiniteDimensional ℝ (degreeLT ℝ (n + 1)) :=
+    LinearEquiv.finiteDimensional (degreeLTEquiv ℝ (n + 1)).symm
+  let B : degreeLT ℝ (n + 1) →ₗ[ℝ] Module.Dual ℝ (degreeLT ℝ (n + 1)) :=
+    (dgHeatForm z).compl₁₂ (degreeLT ℝ (n + 1)).subtype (degreeLT ℝ (n + 1)).subtype
+  have hinj : Function.Injective B := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro W hW
+    apply Subtype.ext
+    simp only [Submodule.coe_zero]
+    refine eq_zero_of_forall_dgHeatForm_eq_zero hz
+      (Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 W.property)) fun p hp ↦ ?_
+    simpa only [B, LinearMap.compl₁₂_apply, Submodule.subtype_apply, LinearMap.zero_apply]
+      using LinearMap.congr_fun hW ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
+  obtain ⟨U, hU⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).1 hinj (ℓ.comp (degreeLT ℝ (n + 1)).subtype)
+  have hstep (p : ℝ[X]) (hp : p.natDegree < n + 1) : dgHeatForm z U p = ℓ p := by
+    simpa only [B, LinearMap.compl₁₂_apply, Submodule.subtype_apply, LinearMap.comp_apply]
+      using LinearMap.congr_fun hU ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
+  have hdeg : (U : ℝ[X]).natDegree < n + 1 :=
+    Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 U.property)
+  refine ⟨U, ⟨hdeg, hstep⟩, fun V hV ↦ ?_⟩
+  refine sub_eq_zero.1 (eq_zero_of_forall_dgHeatForm_eq_zero hz
+    ((natDegree_sub_le V U).trans_lt (max_lt hV.1 hdeg)) fun p hp ↦ ?_)
+  rw [map_sub, LinearMap.sub_apply, hV.2 p hp, hstep p hp, sub_self]
+
 /-- **Unique solvability of the dG step**: for `q ≥ 1` and `z ≥ 0` there is exactly one
 polynomial `U` of degree less than `q` with `∫₀¹ (U' + z U) p + (U(0) - 1) p(0) = 0` for every
 `p` of degree less than `q` (Thomée, p. 205). -/
 theorem existsUnique_isDGHeatStep {q : ℕ} (hq : 1 ≤ q) {z : ℝ} (hz : 0 ≤ z) :
     ∃! U, IsDGHeatStep q z U := by
-  have hmem : ∀ p : ℝ[X], p ∈ degreeLT ℝ q ↔ p.natDegree < q := fun p ↦ by
-    rcases eq_or_ne p 0 with rfl | hp
-    · simp only [Submodule.zero_mem, natDegree_zero, true_iff]
-      omega
-    · rw [mem_degreeLT, natDegree_lt_iff_degree_lt hp]
-  have : FiniteDimensional ℝ (degreeLT ℝ q) :=
-    LinearEquiv.finiteDimensional (degreeLTEquiv ℝ q).symm
-  let B : degreeLT ℝ q →ₗ[ℝ] Module.Dual ℝ (degreeLT ℝ q) :=
-    (dgHeatForm z).compl₁₂ (degreeLT ℝ q).subtype (degreeLT ℝ q).subtype
-  have hinj : Function.Injective B := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    exact fun W hW ↦ Subtype.ext (eq_zero_of_forall_dgHeatForm_eq_zero hz ((hmem _).1 W.property)
-      fun p hp ↦ LinearMap.congr_fun hW ⟨p, (hmem p).2 hp⟩)
-  obtain ⟨U, hU⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hinj ((leval 0).comp (degreeLT ℝ q).subtype)
-  have hstep : IsDGHeatStep q z U := isDGHeatStep_iff_dgHeatForm.2
-    ⟨(hmem _).1 U.property, fun p hp ↦ LinearMap.congr_fun hU ⟨p, (hmem p).2 hp⟩⟩
-  refine ⟨U, hstep, fun V hV ↦ ?_⟩
-  rw [isDGHeatStep_iff_dgHeatForm] at hstep hV
-  refine sub_eq_zero.1 (eq_zero_of_forall_dgHeatForm_eq_zero hz
-    ((natDegree_sub_le V U).trans_lt (max_lt hV.1 hstep.1)) fun p hp ↦ ?_)
-  rw [map_sub, LinearMap.sub_apply, hV.2 p hp, hstep.2 p hp, sub_self]
+  simpa only [isDGHeatStep_iff_dgHeatForm, leval_apply] using
+    existsUnique_dgHeatForm_eq hq hz (leval 0)
 
 /-- **Backward Euler**: for `q = 1` the dG step is the constant `(1 + z)⁻¹`, provided
 `1 + z ≠ 0` (Thomée (12.6), p. 205). -/
