@@ -111,10 +111,7 @@ theorem bendingEnergy_eq_integral {a b : ℝ} {s : ℝ → ℝ} (hab : a < b)
     (hs : ContDiffOn ℝ 2 s (Icc a b)) :
     bendingEnergy a b s = ∫ y in a..b, iteratedDerivWithin 2 s (Icc a b) y ^ 2 := by
   rw [bendingEnergy_def]
-  refine intervalIntegral.integral_congr_ae ?_
-  rw [uIoc_of_le hab.le]
-  filter_upwards [(Ioo_ae_eq_Ioc (μ := volume) (a := a) (b := b)).mem_iff] with y hy hyI
-  have hyo := hy.mpr hyI
+  refine intervalIntegral.integral_congr_Ioo_of_le hab.le fun y hyo => ?_
   have hd := hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
     (Icc_mem_nhds hyo.1 hyo.2)
   simpa only [iteratedDerivWithin_one] using congrArg (fun z : ℝ => z ^ 2) hd.deriv

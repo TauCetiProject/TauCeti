@@ -54,15 +54,6 @@ open scoped Interval Topology
 
 namespace TauCeti
 
-/-- At an interior point, a function differentiable on `[a, b]` has its derivative within
-`[a, b]` as its derivative. -/
-private theorem hasDerivAt_derivWithin_Icc {a b y : ℝ} {φ : ℝ → ℝ}
-    (h : DifferentiableOn ℝ φ (Icc a b)) (hy : y ∈ Ioo a b) :
-    HasDerivAt φ (derivWithin φ (Icc a b) y) y := by
-  have hn : Icc a b ∈ 𝓝 y := Icc_mem_nhds hy.1 hy.2
-  rw [derivWithin_of_mem_nhds hn]
-  exact ((h y (Ioo_subset_Icc_self hy)).differentiableAt hn).hasDerivAt
-
 /-- Almost every point of `Ι a b`, for `a < b`, lies in `Ioo a b`. -/
 private theorem ae_mem_Ioo {a b : ℝ} (hab : a < b) :
     ∀ᵐ y ∂volume, y ∈ Ι a b → y ∈ Ioo a b := by
@@ -70,12 +61,25 @@ private theorem ae_mem_Ioo {a b : ℝ} (hab : a < b) :
   filter_upwards [(Ioo_ae_eq_Ioc (μ := volume) (a := a) (b := b)).mem_iff] with y hy
   exact hy.mpr
 
+/-- Almost everywhere in the interior, `f' - s'` has derivative `f'' - s''`. -/
+private theorem ae_hasDerivAt_derivWithin_sub {a b : ℝ} {f s : ℝ → ℝ} (hf : IsK2 a b f)
+    (hs : ContDiffOn ℝ 2 s (Icc a b)) :
+    ∀ᵐ y ∂volume, y ∈ Ioo a b →
+      HasDerivAt (derivWithin f (Icc a b) - derivWithin s (Icc a b))
+        (deriv (derivWithin f (Icc a b)) y - iteratedDerivWithin 2 s (Icc a b) y) y := by
+  filter_upwards [hf.absolutelyContinuous.ae_differentiableAt] with y hd hy
+  exact ((hd (Icc_subset_uIcc (Ioo_subset_Icc_self hy))).hasDerivAt.sub
+    (by
+      simpa only [iteratedDerivWithin_one] using
+        hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
+          (Icc_mem_nhds hy.1 hy.2)))
+
 /-- Almost everywhere in `[a, b]`, the second derivative of `f - s` is `f'' - s''`. -/
 private theorem ae_deriv_derivWithin_sub {a b : ℝ} {f s : ℝ → ℝ} (hab : a < b) (hf : IsK2 a b f)
     (hs : ContDiffOn ℝ 2 s (Icc a b)) :
     ∀ᵐ y ∂volume, y ∈ Ι a b → y ∈ Ioo a b ∧ deriv (derivWithin (f - s) (Icc a b)) y =
       deriv (derivWithin f (Icc a b)) y - iteratedDerivWithin 2 s (Icc a b) y := by
-  filter_upwards [ae_mem_Ioo hab, hf.absolutelyContinuous.ae_differentiableAt] with y hy hd hyI
+  filter_upwards [ae_mem_Ioo hab, ae_hasDerivAt_derivWithin_sub hf hs] with y hy hd hyI
   have hy' := hy hyI
   refine ⟨hy', ?_⟩
   have hev : derivWithin (f - s) (Icc a b) =ᶠ[𝓝 y]
@@ -84,11 +88,7 @@ private theorem ae_deriv_derivWithin_sub {a b : ℝ} {f s : ℝ → ℝ} (hab : 
     exact derivWithin_sub (hf.contDiffOn.differentiableOn (by norm_num) z (Ioo_subset_Icc_self hz))
       (hs.differentiableOn (by norm_num) z (Ioo_subset_Icc_self hz))
   rw [hev.deriv_eq]
-  exact ((hd (Icc_subset_uIcc (Ioo_subset_Icc_self hy'))).hasDerivAt.sub
-    (by
-      simpa only [iteratedDerivWithin_one] using
-        hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
-          (Icc_mem_nhds hy'.1 hy'.2))).deriv
+  exact (hd hy').deriv
 
 /-- The second derivative within `[a, b]` of a `C²` function is continuous on `[a, b]`. -/
 private theorem continuousOn_iteratedDerivWithin_two {a b : ℝ} {s : ℝ → ℝ} (hab : a < b)
@@ -142,7 +142,7 @@ private theorem integral_sub_sq {a b : ℝ} {f s : ℝ → ℝ} (hab : a < b) (h
 
 /-- One piece of Holladay's identity: on `[c, d] ⊆ [a, b]`, where `s` is a cubic polynomial and
 `f = s` at both ends, `∫ (f'' - s'') s'' = [(f' - s') s'']_c^d`. -/
-private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]} (hab : a < b)
+private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]}
     (hcd : c < d) (hsub : Icc c d ⊆ Icc a b) (hp : p.natDegree ≤ 3) (hf : IsK2 a b f)
     (hs : ContDiffOn ℝ 2 s (Icc a b))
     (hS2 : EqOn (iteratedDerivWithin 2 s (Icc a b)) (fun y => p.derivative.derivative.eval y)
@@ -162,6 +162,7 @@ private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]} 
   set q := p.derivative.derivative
   have hac : a ≤ c := (hsub (left_mem_Icc.2 hcd.le)).1
   have hdb : d ≤ b := (hsub (right_mem_Icc.2 hcd.le)).2
+  have hab : a < b := hac.trans_lt (hcd.trans_le hdb)
   have hcI : uIcc c d ⊆ Icc a b := by rwa [uIcc_of_le hcd.le]
   have hS1 : ContDiffOn ℝ 1 (derivWithin s (Icc a b)) (Icc a b) :=
     hs.derivWithin (uniqueDiffOn_Icc hab) (by norm_num)
@@ -176,8 +177,10 @@ private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]} 
       hg.continuousOn.intervalIntegrable]
     · simp [hc, hd]
     · have hy' : y ∈ Ioo a b := ⟨hac.trans_lt hy.1, hy.2.trans_le hdb⟩
-      exact (hasDerivAt_derivWithin_Icc (hf.contDiffOn.differentiableOn (by norm_num)) hy').sub
-        (hasDerivAt_derivWithin_Icc (hs.differentiableOn (by norm_num)) hy')
+      exact ((hf.contDiffOn.differentiableOn (by norm_num) y
+        (Ioo_subset_Icc_self hy')).hasDerivWithinAt.hasDerivAt (Icc_mem_nhds hy'.1 hy'.2)).sub
+        ((hs.differentiableOn (by norm_num) y
+          (Ioo_subset_Icc_self hy')).hasDerivWithinAt.hasDerivAt (Icc_mem_nhds hy'.1 hy'.2))
   have hparts := hq.contDiffOn.absolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul hg
   have hlast : ∫ y in c..d, deriv (fun y => q.eval y) y *
       (derivWithin f (Icc a b) - derivWithin s (Icc a b)) y = 0 := by
@@ -187,16 +190,12 @@ private theorem integral_piece {a b c d : ℝ} {f s : ℝ → ℝ} {p : ℝ[X]} 
   have he₁ : q.eval d = iteratedDerivWithin 2 s (Icc a b) d := (hS2 (right_mem_Icc.2 hcd.le)).symm
   have he₂ : q.eval c = iteratedDerivWithin 2 s (Icc a b) c := (hS2 (left_mem_Icc.2 hcd.le)).symm
   refine (intervalIntegral.integral_congr_ae ?_).trans (hparts.trans ?_)
-  · filter_upwards [ae_mem_Ioo hcd, hf.absolutelyContinuous.ae_differentiableAt] with y hyc hd hyI
+  · filter_upwards [ae_mem_Ioo hcd, ae_hasDerivAt_derivWithin_sub hf hs] with y hyc hd hyI
     have hyo := hyc hyI
     have hy' : y ∈ Ioo a b := ⟨hac.trans_lt hyo.1, hyo.2.trans_le hdb⟩
     have hder : deriv (derivWithin f (Icc a b) - derivWithin s (Icc a b)) y =
         deriv (derivWithin f (Icc a b)) y - iteratedDerivWithin 2 s (Icc a b) y :=
-      ((hd (Icc_subset_uIcc (Ioo_subset_Icc_self hy'))).hasDerivAt.sub
-        (by
-          simpa only [iteratedDerivWithin_one] using
-            hs.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
-              (Icc_mem_nhds hy'.1 hy'.2))).deriv
+      (hd hy').deriv
     rw [hder, hS2 (Ioo_subset_Icc_self hyo)]
     ring
   · simp only [Pi.sub_apply, he₁, he₂]
@@ -240,7 +239,7 @@ private theorem integral_sub_mul_eq (hx : StrictMono x) (hn : 0 < n)
       ext
       simp [j, min_eq_left (Nat.succ_le_of_lt hi)]
     rw [hA₁, hA₂]
-    exact integral_piece hab (hx j.castSucc_lt_succ) (hx.monotone.Icc_castSucc_succ_subset j) hp
+    exact integral_piece (hx j.castSucc_lt_succ) (hx.monotone.Icc_castSucc_succ_subset j) hp
       hf hs.contDiffOn (hs.eqOn_iteratedDerivWithin_two hx j he) (hfs _) (hfs _)
   have hA₀ : A 0 = x 0 := by
     apply congrArg x
@@ -303,7 +302,7 @@ private theorem eqOn_of_bendingEnergy_sub_eq_zero (hx : StrictMono x)
       HasDerivAt (derivWithin f D - derivWithin s D) 0 y := by
     rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioc] at hae
     have hne : ∀ᵐ y ∂volume, y ≠ x 0 := by simp [ae_iff]
-    filter_upwards [hae, ae_mem_Ioo hab, hf.absolutelyContinuous.ae_differentiableAt, hne]
+    filter_upwards [hae, ae_mem_Ioo hab, ae_hasDerivAt_derivWithin_sub hf hs.contDiffOn, hne]
       with y h1 h2 h3 h4 hy
     have hyI : y ∈ Ioc (x 0) (x (Fin.last n)) := by
       rw [uIcc_of_le hab.le] at hy
@@ -313,17 +312,16 @@ private theorem eqOn_of_bendingEnergy_sub_eq_zero (hx : StrictMono x)
       have h := h1 hyI
       simp only [Pi.zero_apply] at h
       exact (pow_eq_zero_iff two_ne_zero).1 h
-    have h := (h3 hy).hasDerivAt.sub (by
-      simpa only [iteratedDerivWithin_one] using
-        hs.contDiffOn.hasDerivAt_iteratedDerivWithin (k := 1) (by norm_num)
-          (Icc_mem_nhds hyo.1 hyo.2))
+    have h := h3 hyo
     rwa [hz] at h
   obtain ⟨C, hC⟩ := hg.const_of_ae_hasDerivAt_zero hae'
   simp only [D, Pi.sub_apply] at hC
   have hder (y : ℝ) (hy : y ∈ Ioo (x 0) (x (Fin.last n))) :
       HasDerivAt (f - s) C y := by
-    have hd := (hasDerivAt_derivWithin_Icc (hf.contDiffOn.differentiableOn (by norm_num)) hy).sub
-      (hasDerivAt_derivWithin_Icc (hs.contDiffOn.differentiableOn (by norm_num)) hy)
+    have hd := ((hf.contDiffOn.differentiableOn (by norm_num) y
+      (Ioo_subset_Icc_self hy)).hasDerivWithinAt.hasDerivAt (Icc_mem_nhds hy.1 hy.2)).sub
+      ((hs.contDiffOn.differentiableOn (by norm_num) y
+        (Ioo_subset_Icc_self hy)).hasDerivWithinAt.hasDerivAt (Icc_mem_nhds hy.1 hy.2))
     rwa [hC y (Icc_subset_uIcc (Ioo_subset_Icc_self hy))] at hd
   obtain ⟨_, _, hC0⟩ := exists_hasDerivAt_eq_zero hab
     (hf.contDiffOn.continuousOn.sub hs.contDiffOn.continuousOn)
