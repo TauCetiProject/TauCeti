@@ -22,8 +22,6 @@ agreement from the starting point to the ending transversal.
 
 * Yu. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), §2.2,
   arXiv:math/0504095v2, p. 8.
-* The formal proof adapts the argument in
-  [Tau Ceti PR #56723](https://github.com/TauCetiProject/TauCeti/pull/56723).
 -/
 
 public section
@@ -45,6 +43,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable {N₀ N₁ : Type*} [TopologicalSpace N₀] {ι₀ : N₀ → M} {ι₁ : N₁ → M}
   {γ : ℝ → M} {z₀ : N₀} {U V : Set N₀} {Γ Δ : N₀ → ℝ → M} {h g : N₀ → N₁}
 
+-- The formal proof adapts the argument in Tau Ceti PR #56723:
+-- https://github.com/TauCetiProject/TauCeti/pull/56723
 private theorem IsSliding.eventually_snd_eq_one [FiniteDimensional ℝ E] [I.Boundaryless]
     [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (hn : 1 ≤ n) (hP : finrank ℝ P = k)
     (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E)
@@ -94,20 +94,21 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 starting point. The starting map can be arbitrary because the slidings start at the same point
 for each parameter. -/
 theorem IsSliding.germ_eq_of_isSliding (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
-    (hs' : F.IsSliding ι₀ ι₁ γ z₀ V Δ g) (hn : 1 ≤ n) (hι : F.IsTransversal J 1 ι₁) :
+    (hs' : F.IsSliding ι₀ ι₁ γ z₀ V Δ g) (hn : 1 ≤ n) {m : ℕ∞ω}
+    (hι : F.IsTransversal J m ι₁) (hm : m ≠ 0) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
   apply Filter.Germ.coe_eq.2
   let : FiniteDimensional ℝ G :=
     FiniteDimensional.of_injective (mfderiv J I ι₁ (h z₀)).toLinearMap
-      (hι.mfderiv_injective one_ne_zero _)
+      (hι.mfderiv_injective hm _)
   have hP : finrank ℝ (Fin k → ℝ) = k := finrank_fin_fun ℝ
   have hPQ : finrank ℝ (Fin k → ℝ) + finrank ℝ G = finrank ℝ E := by
     rw [hP, add_comm]
-    exact hι.finrank_add_eq one_ne_zero (h z₀)
+    exact hι.finrank_add_eq hm (h z₀)
   obtain ⟨φ, _, hφ, hφ₁, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
     (by simpa using hn) hP hPQ (γ 1)
   have hbase : h z₀ = g z₀ := hs.apply_eq_of_injective hι.injective hs'.path_one
-  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι one_ne_zero one_ne_zero
+  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι one_ne_zero hm
     (hs.path_one ▸ hφ₁)
   have hhs := (hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
     (hs.isOpen.mem_nhds hs.mem)

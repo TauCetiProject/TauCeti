@@ -147,9 +147,7 @@ theorem sameLeaf_of_snd_eq (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {y z : M
     (hseg.trans (htarget ▸ prod_mono subset_rfl (singleton_subset_iff.2 hyt.2)))
   have heq := hpath.sameLeaf (s := 0) (t := 1) (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
-  simpa only [Function.comp_apply, AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one,
-    PartialDiffeomorph.symm_toPartialEquiv, φ.toPartialEquiv.left_inv hy,
-    φ.toPartialEquiv.left_inv hz] using heq
+  simpa [hy, hz] using heq
 
 /-- **Plaques lie in leaves.** Two points of the same plaque of a foliation chart lie on the same
 leaf. -/
@@ -240,9 +238,7 @@ private theorem exists_mem_nhds_snd_eq_imp (hφ : F.IsFoliationChart φ)
   have hsrc : MapsTo (φ.symm ∘ AffineMap.lineMap (φ y) (φ z)) (Icc (0 : ℝ) 1) ψ.source :=
     fun _ ht ↦ (hball (hseg (lineMap_mem_segment ℝ (φ y) (φ z) ht))).2
   have heq := hψ.snd_eq_of_isLeafwisePath hm' hpath Subset.rfl hsrc zero_le_one
-  simpa only [Function.comp_apply, AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one,
-    PartialDiffeomorph.symm_toPartialEquiv, φ.toPartialEquiv.left_inv hy.1,
-    φ.toPartialEquiv.left_inv hz.1] using heq
+  simpa [hy.1, hz.1] using heq
 
 /-- Near a point in the overlap of two foliation charts, equality of transverse coordinates
 in one chart is equivalent to equality of transverse coordinates in the other. -/
