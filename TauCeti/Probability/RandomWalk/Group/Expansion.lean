@@ -31,6 +31,11 @@ every element of `G`.
 
 ## Main results
 
+* `TauCeti.edgeBoundary_empty`, `TauCeti.edgeBoundary_of_not_summable`,
+  `TauCeti.edgeBoundary_eq_tsum_compl_one`: the empty set and non-summable `μ` give `0`, and the
+  step `s = 1` contributes `0`.
+* `TauCeti.summable_mul_card_smul_finset_sdiff_iff`: for nonempty `K`, the family defining the
+  edge boundary is summable exactly when `μ` is.
 * `TauCeti.edgeBoundary_nonneg`, `TauCeti.edgeBoundary_le_tsum_mul_card`: for nonnegative `μ`
   with sum `m`, `0 ≤ edgeBoundary μ K ≤ m |K|`.
 * `TauCeti.expansionConst_nonneg`, `TauCeti.expansionConst_le_tsum`: for nonnegative `μ` with
@@ -78,10 +83,20 @@ theorem expansionConst_def (μ : G → ℝ) :
     expansionConst μ = ⨅ K : {K : Finset G // K.Nonempty}, edgeBoundary μ K.val / #K.val :=
   (rfl)
 
-/-- `|sK \ K| ≤ |K|`. -/
-private theorem card_smul_finset_sdiff_le [DecidableEq G] (s : G) (K : Finset G) :
-    (#((s • K) \ K) : ℝ) ≤ #K := by
-  exact_mod_cast (card_le_card sdiff_subset).trans (card_smul_finset s K).le
+/-- The edge boundary of the empty set is `0`. -/
+@[simp]
+theorem edgeBoundary_empty (μ : G → ℝ) : edgeBoundary μ ∅ = 0 := by
+  simp [edgeBoundary_def]
+
+open scoped Classical in
+/-- The step `s = 1` contributes `0` to the edge boundary, so the sum may be taken over `s ≠ 1`.
+-/
+theorem edgeBoundary_eq_tsum_compl_one (μ : G → ℝ) (K : Finset G) :
+    edgeBoundary μ K = ∑' s : ({1}ᶜ : Set G), μ s * #(((s : G) • K) \ K) := by
+  rw [edgeBoundary_def]
+  refine (tsum_subtype_eq_of_support_subset fun s hs ↦ ?_).symm
+  rintro rfl
+  simp at hs
 
 open scoped Classical in
 /-- For summable `μ`, the family `s ↦ μ(s) |sK \ K|` defining the edge boundary is summable. -/
@@ -89,14 +104,7 @@ theorem summable_mul_card_smul_finset_sdiff {μ : G → ℝ} (hμ : Summable μ)
     Summable fun s ↦ μ s * #((s • K) \ K) :=
   Summable.of_norm_bounded (hμ.abs.mul_right (#K : ℝ)) fun s ↦ by
     rw [Real.norm_eq_abs, abs_mul, Nat.abs_cast]
-    exact mul_le_mul_of_nonneg_left (card_smul_finset_sdiff_le s K) (abs_nonneg _)
-
-/-- For nonempty `K`, `|sK \ K| ≥ 1` for `s` outside the finite set `K K⁻¹`. -/
-private theorem one_le_card_smul_finset_sdiff [DecidableEq G] {K : Finset G} {s : G}
-    (hs : s ∉ K * K⁻¹) (hK : K.Nonempty) : (1 : ℝ) ≤ #((s • K) \ K) := by
-  obtain ⟨k, hk⟩ := hK
-  have : s • k ∉ K := fun h ↦ hs (by simpa using mul_mem_mul h (inv_mem_inv hk))
-  exact_mod_cast card_pos.mpr ⟨s • k, mem_sdiff.mpr ⟨smul_mem_smul_finset hk, this⟩⟩
+    exact mul_le_mul_of_nonneg_left (mod_cast card_smul_finset_sdiff_le s K) (abs_nonneg _)
 
 open scoped Classical in
 /-- Conversely, for nonempty `K`, if the family `s ↦ μ(s) |sK \ K|` is summable, so is `μ`. -/
@@ -106,23 +114,38 @@ theorem summable_of_summable_mul_card_smul_finset_sdiff {μ : G → ℝ} {K : Fi
   refine Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) (fun s ↦ ?_)
     (h.abs.comp_injective Subtype.val_injective)
   rw [Function.comp_apply, abs_mul, Nat.abs_cast]
-  exact le_mul_of_one_le_right (abs_nonneg _) (one_le_card_smul_finset_sdiff s.property hK)
+  exact le_mul_of_one_le_right (abs_nonneg _)
+    (mod_cast (smul_finset_sdiff_nonempty s.property hK).card_pos)
+
+open scoped Classical in
+/-- For nonempty `K`, the family `s ↦ μ(s) |sK \ K|` defining the edge boundary is summable
+exactly when `μ` is. -/
+theorem summable_mul_card_smul_finset_sdiff_iff {μ : G → ℝ} {K : Finset G} (hK : K.Nonempty) :
+    (Summable fun s ↦ μ s * #((s • K) \ K)) ↔ Summable μ :=
+  ⟨summable_of_summable_mul_card_smul_finset_sdiff hK,
+    fun hμ ↦ summable_mul_card_smul_finset_sdiff hμ K⟩
+
+/-- For non-summable `μ`, the edge boundary is the junk value `0`. -/
+theorem edgeBoundary_of_not_summable {μ : G → ℝ} (hμ : ¬ Summable μ) (K : Finset G) :
+    edgeBoundary μ K = 0 := by
+  classical
+  rcases K.eq_empty_or_nonempty with rfl | hK
+  · exact edgeBoundary_empty μ
+  · rw [edgeBoundary_def, tsum_eq_zero_of_not_summable
+      (mt (summable_mul_card_smul_finset_sdiff_iff hK).1 hμ)]
 
 open scoped Classical in
 /-- For every `μ`, `-(∑ₛ |μ(s)|) |K| ≤ edgeBoundary μ K`. -/
 private theorem neg_tsum_abs_mul_card_le_edgeBoundary (μ : G → ℝ) (K : Finset G) :
     -((∑' s, |μ s|) * #K) ≤ edgeBoundary μ K := by
-  rw [edgeBoundary_def]
-  by_cases h : Summable fun s ↦ μ s * #((s • K) \ K)
-  · rcases K.eq_empty_or_nonempty with rfl | hK
-    · simp
-    have hμ := (summable_of_summable_mul_card_smul_finset_sdiff hK h).abs
-    rw [← tsum_mul_right, ← tsum_neg]
-    refine (hμ.mul_right _).neg.tsum_le_tsum (fun s ↦ ?_) h
-    have := card_smul_finset_sdiff_le s K
+  by_cases hμ : Summable μ
+  · rw [edgeBoundary_def, ← tsum_mul_right, ← tsum_neg]
+    refine (hμ.abs.mul_right _).neg.tsum_le_tsum (fun s ↦ ?_)
+      (summable_mul_card_smul_finset_sdiff hμ K)
+    have : (#((s • K) \ K) : ℝ) ≤ #K := mod_cast card_smul_finset_sdiff_le s K
     have := neg_abs_le (μ s)
     nlinarith [abs_nonneg (μ s), (Nat.cast_nonneg _ : (0 : ℝ) ≤ #((s • K) \ K))]
-  · rw [tsum_eq_zero_of_not_summable h, neg_nonpos]
+  · rw [edgeBoundary_of_not_summable hμ, neg_nonpos]
     exact mul_nonneg (tsum_nonneg fun _ ↦ abs_nonneg _) (Nat.cast_nonneg _)
 
 /-- The edge boundary of a nonnegative `μ` is nonnegative. -/
@@ -144,15 +167,12 @@ is not summable, both sides are `0`. -/
 theorem edgeBoundary_le_tsum_mul_card {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) (K : Finset G) :
     edgeBoundary μ K ≤ (∑' s, μ s) * #K := by
   classical
-  rw [edgeBoundary_def]
-  by_cases h : Summable fun s ↦ μ s * #((s • K) \ K)
-  · rcases K.eq_empty_or_nonempty with rfl | hK
-    · simp
-    have hμ := summable_of_summable_mul_card_smul_finset_sdiff hK h
-    rw [← tsum_mul_right]
-    exact h.tsum_le_tsum
-      (fun s ↦ mul_le_mul_of_nonneg_left (card_smul_finset_sdiff_le s K) (h0 s)) (hμ.mul_right _)
-  · rw [tsum_eq_zero_of_not_summable h]
+  by_cases hμ : Summable μ
+  · rw [edgeBoundary_def, ← tsum_mul_right]
+    exact (summable_mul_card_smul_finset_sdiff hμ K).tsum_le_tsum
+      (fun s ↦ mul_le_mul_of_nonneg_left (mod_cast card_smul_finset_sdiff_le s K) (h0 s))
+      (hμ.mul_right _)
+  · rw [edgeBoundary_of_not_summable hμ]
     exact mul_nonneg (tsum_nonneg h0) (Nat.cast_nonneg _)
 
 /-- The ratios defining `expansionConst μ` are bounded below by `-∑ₛ |μ(s)|`. -/
@@ -176,8 +196,8 @@ private instance : Nonempty {K : Finset G // K.Nonempty} :=
 theorem expansionConst_nonneg {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 ≤ expansionConst μ :=
   le_ciInf fun _ ↦ div_nonneg (edgeBoundary_nonneg h0 _) (Nat.cast_nonneg _)
 
-/-- For nonnegative `μ` with sum `m`, `Φ(μ) ≤ m`; in particular `Φ(μ) ≤ 1` for a step
-measure. -/
+/-- For nonnegative `μ` with sum `m`, `Φ(μ) ≤ m`; in particular `Φ(μ) ≤ 1` when `μ` is a
+probability (nonnegative with sum `1`). -/
 theorem expansionConst_le_tsum {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) :
     expansionConst μ ≤ ∑' s, μ s := by
   have h1 : ({1} : Finset G).Nonempty := singleton_nonempty 1
@@ -194,14 +214,12 @@ private theorem edgeBoundary_le_of_card_smul_finset_symmDiff_le {μ : G → ℝ}
     (hS : ∑' s : {s // s ∉ S}, μ s ≤ ε) :
     edgeBoundary μ F ≤ (ε * (∑' s, μ s) / 2 + ε) * #F := by
   have hε : 0 ≤ ε := (tsum_nonneg fun s : {s // s ∉ S} ↦ h0 s).trans hS
-  rcases F.eq_empty_or_nonempty with rfl | hFne
-  · simp [edgeBoundary_def]
-  by_cases hsum : Summable fun s ↦ μ s * #((s • F) \ F)
+  by_cases hμ : Summable μ
   swap
-  · rw [edgeBoundary_def, tsum_eq_zero_of_not_summable hsum]
+  · rw [edgeBoundary_of_not_summable hμ]
     exact mul_nonneg (add_nonneg (div_nonneg (mul_nonneg hε (tsum_nonneg h0)) zero_le_two) hε)
       (Nat.cast_nonneg _)
-  have hμ := summable_of_summable_mul_card_smul_finset_sdiff hFne hsum
+  have hsum := summable_mul_card_smul_finset_sdiff hμ F
   have h1 : ∑ s ∈ S, μ s * #((s • F) \ F) ≤ ε / 2 * #F * ∑' s, μ s := by
     calc ∑ s ∈ S, μ s * #((s • F) \ F) ≤ ∑ s ∈ S, μ s * (ε / 2 * #F) := by
           refine sum_le_sum fun s hs ↦ mul_le_mul_of_nonneg_left ?_ (h0 s)
@@ -214,7 +232,7 @@ private theorem edgeBoundary_le_of_card_smul_finset_symmDiff_le {μ : G → ℝ}
   have h2 : ∑' s : {s // s ∉ S}, μ s * #(((s : G) • F) \ F) ≤ ε * #F := by
     calc ∑' s : {s // s ∉ S}, μ s * #(((s : G) • F) \ F) ≤ ∑' s : {s // s ∉ S}, μ s * #F :=
           (hsum.subtype _).tsum_le_tsum
-            (fun s ↦ mul_le_mul_of_nonneg_left (card_smul_finset_sdiff_le _ F) (h0 s))
+            (fun s ↦ mul_le_mul_of_nonneg_left (mod_cast card_smul_finset_sdiff_le _ F) (h0 s))
             ((hμ.subtype _).mul_right _)
       _ ≤ ε * #F := by
           rw [tsum_mul_right]
