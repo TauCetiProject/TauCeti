@@ -66,34 +66,6 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
 namespace MartingaleOnCover
 
-/-- A martingale on a cover, started at time `k` on an `ℱ k`-measurable set `A` and stopped at
-time `b ≥ k`, is a martingale on a cover. It is the difference of `f` stopped at `b` and `f`
-stopped at the stopping time equal to `k` on `A` and to `b` off `A`. -/
-private theorem indicator_sub_min {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {k b : ℤ}
-    (hkb : k ≤ b) {A : Set Ω} (hA : MeasurableSet[ℱ k] A) :
-    MartingaleOnCover (fun n ↦ A.indicator (f (min n b) - f (min n k))) ℱ μ := by
-  classical
-  -- Where a stopping time equals `t`, the stopped process samples `f` at `min n t`.
-  have hval (τ : Ω → WithTop ℤ) {t : ℤ} (n : ℤ) {ω : Ω} (h : τ ω = t) :
-      MeasureTheory.stoppedProcess f τ n ω = f (min n t) ω := by
-    rcases le_total n t with h' | h'
-    · rw [stoppedProcess_eq_of_le (h ▸ WithTop.coe_le_coe.2 h'), min_eq_left h']
-    · rw [stoppedProcess_eq_of_ge (h ▸ WithTop.coe_le_coe.2 h')]
-      simp [h, min_eq_right h']
-  have heq : MeasureTheory.stoppedProcess f (fun _ ↦ (b : WithTop ℤ)) -
-      MeasureTheory.stoppedProcess f (A.piecewise (fun _ ↦ (k : WithTop ℤ)) fun _ ↦ b) =
-        fun n ↦ A.indicator (f (min n b) - f (min n k)) := by
-    funext n ω
-    by_cases hω : ω ∈ A
-    · simp [Set.indicator_of_mem hω, hval (fun _ ↦ (b : WithTop ℤ)) (t := b) n (ω := ω) rfl,
-        hval (A.piecewise (fun _ ↦ (k : WithTop ℤ)) fun _ ↦ b) (t := k) n
-          (Set.piecewise_eq_of_mem A (fun _ ↦ (k : WithTop ℤ)) (fun _ ↦ (b : WithTop ℤ)) hω)]
-    · simp [Set.indicator_of_notMem hω, hval (fun _ ↦ (b : WithTop ℤ)) (t := b) n (ω := ω) rfl,
-        hval (A.piecewise (fun _ ↦ (k : WithTop ℤ)) fun _ ↦ b) (t := b) n
-          (Set.piecewise_eq_of_notMem A (fun _ ↦ (k : WithTop ℤ)) (fun _ ↦ (b : WithTop ℤ)) hω)]
-  exact heq ▸ (hf.stoppedProcess (isStoppingTime_const ℱ b)).sub
-    (hf.stoppedProcess (isStoppingTime_piecewise_const hkb hA))
-
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- The transform on `(k, b]` of `f` started at time `k` on `A` and stopped at time `b` is `1_A`
 times the transform of `f` on `(k, b]`. -/
