@@ -22,6 +22,13 @@ On a group scheme, the kernel `K(c)` of the pairing of a class `c`
 which `a × id : T ×ₛ G ⟶ G ×ₛ G` pulls the Mumford class of `c` back to the trivial class. Hence
 `K(c)` is everything exactly when the Mumford class of `c` is trivial, and pulling `c` back along a
 homomorphism `f` enlarges its kernel to contain `f⁻¹ K(c)`.
+
+The Mumford class of a class with trivial cube class is also unchanged by translating that class
+by a section of `G`.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §6, Corollary 4.
 -/
 
 public section
@@ -138,6 +145,14 @@ theorem mumfordClass_pullback_eq_one_iff_of_isIso {G H : Over S} [MonObj G] [Mon
 theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S) :
     mumfordClass G (pullback G.hom L) = 1 := by
   rw [mumfordClass_eq_pairing, pairing_pullback_hom]
+
+/-- On a group scheme, translating a class with trivial cube class by a section `a` of `G` does not
+change its Mumford class: `Λ(t_a^*L) = Λ(L)`, where `t_a` is the left translation `g ↦ a g`. -/
+theorem mumfordClass_pullback_leftTranslation_of_cubeClass_eq_one (G : Over S) [GrpObj G]
+    {L : LineBundleClass G.left} (hL : cubeClass L = 1) (a : 𝟙_ (Over S) ⟶ G) :
+    mumfordClass G (pullback (leftTranslation a).hom.left L) = mumfordClass G L := by
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing,
+    pairing_pullback_leftTranslation_of_cubeClass_eq_one hL]
 
 section Group
 

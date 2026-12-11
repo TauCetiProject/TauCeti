@@ -260,6 +260,12 @@ theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 �
     _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
 
+/-- The ninth power of the large cutoff is at least two. -/
+theorem two_le_b_pow_nine (D : AdmissibleData P vacuumBound x) : 2 ≤ D.b ^ 9 := by
+  have hb : (2 : ℝ) ≤ D.b := by
+    linarith [Real.log_le_self (Nat.cast_nonneg D.b), D.sixty_four_le_log_b]
+  exact (Nat.cast_le.mp hb).trans (Nat.le_self_pow (by decide) D.b)
+
 /-- The square of the dyadic chain length lies between the short cutoff and four times it. -/
 theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
     ((2 : ℕ) ^ D.e) ^ 2 ∈ Icc x (4 * x) := by
