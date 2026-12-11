@@ -65,10 +65,11 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
 * `Matrix.principalMinorProd_zero`, `Matrix.principalMinorProd_one`,
   `Matrix.principalMinorProd_const`, `Matrix.principalMinorProd_const_add`,
   `Matrix.principalMinorProd_natCast_eq_prod_range`, `Matrix.principalMinorProd_smul`,
-  `Matrix.principalMinorProd_transpose`, `Matrix.principalMinorProd_map`: the weight zero, the
-  identity matrix, constant weights (`m_k(g) = det(g)^k`), constant shifts
-  (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative integer weights, scalar multiples,
-  transposition and field homomorphisms.
+  `Matrix.principalMinorProd_transpose`, `Matrix.principalMinorProd_map`,
+  `Matrix.principalMinorProd_conjTranspose`: the weight zero, the identity matrix, constant
+  weights (`m_k(g) = det(g)^k`), constant shifts (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative
+  integer weights, scalar multiples, transposition, field homomorphisms and conjugate
+  transposition.
 * `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
   `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
   identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
@@ -180,6 +181,15 @@ minors of the mapped matrix. -/
 theorem principalMinorProd_map {L : Type*} [Field L] (f : K →+* L) (g : Matrix ι ι K)
     (w : ι → ℤ) : (g.map f).principalMinorProd w = f (g.principalMinorProd w) := by
   simp [principalMinorProd_def, map_prod, map_div₀, apply_ite, RingHom.map_det]
+
+/-- Over a field with an involution, the product of principal minors of the conjugate transpose
+is the conjugate of the product of principal minors: `m_w(gᴴ) = star (m_w(g))`. -/
+@[simp]
+theorem principalMinorProd_conjTranspose [StarRing K] (g : Matrix ι ι K) (w : ι → ℤ) :
+    gᴴ.principalMinorProd w = star (g.principalMinorProd w) := by
+  rw [conjTranspose, ← principalMinorProd_transpose g w, ← starRingEnd_apply,
+    ← principalMinorProd_map (starRingEnd K)]
+  rfl
 
 /-- The product of principal minors of weight `w` is multiplicative on a pair of matrices whose
 principal minors on the superlevel sets `{a | t ≤ w a}` are multiplicative. -/
