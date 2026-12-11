@@ -47,8 +47,9 @@ integral.
 
 ## Provenance
 
-Adapted from `New.CMLattice.norm_coeff_le_one_of_hasIntegralValues` and
-`New.CMLattice.mem_span_monomialSection` in
+Adapted from `New.CMLattice.norm_coeff_le_one_of_hasIntegralValues`,
+`New.CMLattice.mem_span_monomialSection` and `New.CMLattice.exists_polynomial_of_even` (the source
+of `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`) in
 `grh/src/Lib/CM/Integrality/IntegralSections.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from CM lattices and `ℂ_[p]` to normalised pointed lattices with
