@@ -682,17 +682,6 @@ noncomputable def successiveMinimum (Λ : Submodule k[X] (Fin N → RatFunc.Comp
     WithZero.exp h.choose
   else 0
 
-private theorem linearIndependent_cols_of_gl (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    LinearIndependent (RatFunc.CompletionAtInfty k)
-      fun j : Fin N => fun i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc j
-  have hmul : (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ c = 0 := by
-    ext i
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using congrFun hc i
-  have hinv := congrArg ((↑D⁻¹ : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ ·) hmul
-  simpa [Matrix.mulVec_mulVec, ← Units.val_mul] using congrFun hinv j
-
 theorem inftyVecVal_map_mulVec_of_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} (c : Fin N → k[X]) :
@@ -788,7 +777,7 @@ private theorem exp_le_of_hasLinIndepInBall
   let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X]) D := by
-    rw [hM, coefficientLattice_mul_map]
+    rw [hM, coefficientLattice_mul]
   rcases h with ⟨u, hli, hu⟩
   by_contra hlt
   rw [not_le] at hlt
@@ -820,12 +809,12 @@ private theorem hasLinIndepInBall_of_exp_le
   let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X]) D := by
-    rw [hM, coefficientLattice_mul_map]
+    rw [hM, coefficientLattice_mul]
   let incl (t : Fin (i.val + 1)) : Fin N := ⟨t.val, by omega⟩
   have hincl : Function.Injective incl := fun _ _ h =>
     Fin.ext (by simpa [incl] using congrArg Fin.val h)
   refine ⟨fun t r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' (incl t),
-    (linearIndependent_cols_of_gl D).comp incl hincl, fun t => ⟨?_, ?_⟩⟩
+    (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit).comp incl hincl, fun t => ⟨?_, ?_⟩⟩
   · rw [hΛ, mem_coefficientLattice_iff]
     refine ⟨Pi.single (incl t) 1, ?_⟩
     ext r'
@@ -948,13 +937,6 @@ theorem successiveMinimum_map_valuationSubring_mul
   rw [successiveMinimum_eq_exp_of_factorization he hUM i,
     successiveMinimum_eq_exp_of_factorization he hM i]
 
-private theorem scalar_mul_comm {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-    (c : Rˣ) (A : GL n R) :
-    GeneralLinearGroup.scalar n c * A = A * GeneralLinearGroup.scalar n c := by
-  apply Units.ext
-  ext a b
-  simp [GeneralLinearGroup.coe_scalar, Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm]
-
 /-- Scaling `M` by `T^j` multiplies every successive minimum by `exp j`. -/
 theorem successiveMinimum_scalar_unitX_zpow_mul (j : ℤ)
     (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
@@ -965,7 +947,8 @@ theorem successiveMinimum_scalar_unitX_zpow_mul (j : ℤ)
   have hscal : GeneralLinearGroup.scalar (Fin N) (unitX k ^ j) * M =
       GeneralLinearGroup.map (algebraMap _ _) U *
         diagGL (fun r => unitX k ^ (j + e r)) * GeneralLinearGroup.map (algebraMap k[X] _) γ := by
-    rw [hM, ← mul_assoc, ← mul_assoc, scalar_mul_comm _ (GeneralLinearGroup.map _ U)]
+    rw [hM, ← mul_assoc, ← mul_assoc,
+      GeneralLinearGroup.scalar_commute _ (GeneralLinearGroup.map _ U)]
     congr 1
     rw [mul_assoc (GeneralLinearGroup.map _ U)]
     congr 1
@@ -1040,9 +1023,10 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
       have := congrFun hp i
       simpa [Algebra.smul_def] using this
     exact algebraMap_polynomial_injective
-      (by simpa using (Fintype.linearIndependent_iff.mp (linearIndependent_cols_of_gl D)) _ hpK j)
+      (by simpa using (Fintype.linearIndependent_iff.mp
+        (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit)) _ hpK j)
   refine ⟨v, hli_A, ?_, fun c => ?_, fun j => ?_⟩
-  · rw [span_cols_eq_coefficientLattice D, hM, coefficientLattice_mul_map]
+  · rw [span_cols_eq_coefficientLattice D, hM, coefficientLattice_mul]
   · have hsum : ∑ j : Fin N, c j • v j =
         (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ c := by
       ext i; simp [v, Matrix.mulVec, dotProduct, mul_comm]

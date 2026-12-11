@@ -153,7 +153,7 @@ private noncomputable def latticeBallEquivProd
         ∃ c : Fin N → k[X],
           (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
             (algebraMap k[X] _ ∘ c) = v := by
-    rw [hM, coefficientLattice_mul_map, mem_coefficientLattice_iff]
+    rw [hM, coefficientLattice_mul, mem_coefficientLattice_iff]
   { toFun := fun c =>
       ⟨(D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
           (algebraMap k[X] _ ∘ fun i => (c i).val),
@@ -519,7 +519,7 @@ private theorem blockMatrix_exponent_add_rev
   have h2 : successiveMinimum (adjointCoefficientLattice (R := k[X]) M) i =
       WithZero.exp (a - c + e i) := by
     rw [← coefficientLattice_inverseTranspose, inverseTranspose_blockMatrix hγ a c,
-      coefficientLattice_mul_map, mul_assoc,
+      coefficientLattice_mul, mul_assoc,
       successiveMinimum_scalar_unitX_zpow_mul, successiveMinimum_map_valuationSubring_mul,
       successiveMinimum_eq_exp_of_factorization he hM i, WithZero.exp_add]
   have heq := WithZero.exp_injective (h1.symm.trans h2)
