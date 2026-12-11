@@ -54,6 +54,10 @@ instance : NullSingletonClass arcsineMeasure := by
 theorem ae_mem_Ioo_arcsineMeasure : ∀ᵐ x ∂arcsineMeasure, x ∈ Ioo (0 : ℝ) 1 := by
   simpa only [arcsineMeasure] using ae_mem_Ioo_betaMeasure (1 / 2) (1 / 2)
 
+/-- An arcsine variable lies almost everywhere in the closed unit interval. -/
+theorem ae_mem_Icc_arcsineMeasure : ∀ᵐ x ∂arcsineMeasure, x ∈ Icc (0 : ℝ) 1 := by
+  simpa only [arcsineMeasure] using ae_mem_Icc_betaMeasure (1 / 2) (1 / 2)
+
 /-- The topological support of the arcsine law is the closed unit interval. -/
 @[simp]
 theorem support_arcsineMeasure : arcsineMeasure.support = Icc 0 1 := by
@@ -111,6 +115,11 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem ae_mem_Ioo_arcsineMeasure (hX : HasLaw X arcsineMeasure P) :
     ∀ᵐ ω ∂P, X ω ∈ Set.Ioo (0 : ℝ) 1 :=
   hX.ae_iff measurableSet_Ioo.mem |>.2 TauCeti.Probability.ae_mem_Ioo_arcsineMeasure
+
+/-- A random variable with the arcsine law lies almost everywhere in the closed unit interval. -/
+theorem ae_mem_Icc_arcsineMeasure (hX : HasLaw X arcsineMeasure P) :
+    ∀ᵐ ω ∂P, X ω ∈ Set.Icc (0 : ℝ) 1 :=
+  hX.ae_iff measurableSet_Icc.mem |>.2 TauCeti.Probability.ae_mem_Icc_arcsineMeasure
 
 /-- Every natural power of an arcsine random variable is integrable. -/
 theorem integrable_pow_arcsineMeasure (hX : HasLaw X arcsineMeasure P) (n : ℕ) :
