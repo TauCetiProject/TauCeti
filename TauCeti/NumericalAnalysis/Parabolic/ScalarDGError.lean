@@ -9,7 +9,7 @@ public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 public import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.RingTheory.Polynomial.DegreeLT
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -44,54 +44,6 @@ open Polynomial Set MeasureTheory
 
 namespace TauCeti
 
-/-- For nonnegative `z`, solving the dG variational equation with right-hand side
-`p ↦ B₀(D,p)` does not increase the squared integral norm of the polynomial `D`,
-provided both polynomials have degree less than `q`. -/
-theorem integral_eval_sq_le_of_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
-    {W D : ℝ[X]} (hW : W.natDegree < q) (hD : D.natDegree < q)
-    (h : ∀ p : ℝ[X], p.natDegree < q → dgHeatForm z W p = dgHeatForm 0 D p) :
-    (∫ t in (0 : ℝ)..1, W.eval t ^ 2) ≤ ∫ t in (0 : ℝ)..1, D.eval t ^ 2 := by
-  rcases eq_or_lt_of_le hz with hz | hz
-  · subst z
-    have heq : W = D := sub_eq_zero.1 (eq_zero_of_forall_dgHeatForm_eq_zero le_rfl
-      ((natDegree_sub_le W D).trans_lt (max_lt hW hD)) fun p hp ↦ by
-        rw [map_sub, LinearMap.sub_apply, h p hp, sub_self])
-    rw [heq]
-  let E := W - D
-  have hE : E.natDegree < q := (natDegree_sub_le W D).trans_lt (max_lt hW hD)
-  have hB : dgHeatForm z E E = -(z * ∫ t in (0 : ℝ)..1, D.eval t * E.eval t) := by
-    calc
-      dgHeatForm z E E = dgHeatForm z W E - dgHeatForm z D E := by
-        simp only [E, map_sub, LinearMap.sub_apply]
-        ring
-      _ = _ := by rw [h E hE, dgHeatForm_eq_dgHeatForm_zero_add z D E]; ring
-  rw [dgHeatForm_self] at hB
-  have hmass : (∫ t in (0 : ℝ)..1, E.eval t ^ 2) +
-      (∫ t in (0 : ℝ)..1, D.eval t * E.eval t) ≤ 0 := by
-    apply nonpos_of_mul_nonpos_left _ hz
-    nlinarith [sq_nonneg (E.eval 1), sq_nonneg (E.eval 0)]
-  have hsq : (∫ t in (0 : ℝ)..1, W.eval t ^ 2) =
-      (∫ t in (0 : ℝ)..1, E.eval t ^ 2) +
-        2 * (∫ t in (0 : ℝ)..1, D.eval t * E.eval t) +
-        (∫ t in (0 : ℝ)..1, D.eval t ^ 2) := by
-    calc
-      _ = ∫ t in (0 : ℝ)..1, (E.eval t ^ 2 + 2 * (D.eval t * E.eval t)) + D.eval t ^ 2 := by
-        apply intervalIntegral.integral_congr
-        intro t _
-        simp only [E, eval_sub]
-        ring
-      _ = _ := by
-        rw [intervalIntegral.integral_add
-          (Continuous.intervalIntegrable (by fun_prop) _ _)
-          (Continuous.intervalIntegrable (by fun_prop) _ _),
-          intervalIntegral.integral_add
-          (Continuous.intervalIntegrable (by fun_prop) _ _)
-          (Continuous.intervalIntegrable (by fun_prop) _ _),
-          intervalIntegral.integral_const_mul]
-  have hnon := intervalIntegral.integral_nonneg (μ := volume) zero_le_one
-    (f := fun t ↦ E.eval t ^ 2) (fun _ _ ↦ sq_nonneg _)
-  linarith
-
 /-- For a dG step of order `q` and a test polynomial `p` of degree below `q`, the
 endpoint error times `p(1)` equals the integral of the error against `p' - z p`. -/
 theorem IsDGHeatStep.sub_exp_mul_eval_one_eq_integral {q : ℕ} {z : ℝ} {U p : ℝ[X]}
@@ -120,11 +72,11 @@ theorem IsDGHeatStep.sub_exp_mul_eval_one_eq_integral {q : ℕ} {z : ℝ} {U p :
 
 /-- The dG form applied to the Taylor polynomial of `exp (-z X)` of degree at most `n`
 equals `p(0)` minus the residual coefficient `(-z)^(n+1)/n!` times the moment against `t^n`. -/
-theorem dgHeatForm_trunc_rescale_exp_neg (z : ℝ) (n : ℕ) (p : ℝ[X]) :
+theorem dgHeatForm_trunc_rescale_neg_exp (z : ℝ) (n : ℕ) (p : ℝ[X]) :
     dgHeatForm z (PowerSeries.trunc (n + 1) (PowerSeries.rescale (-z) (PowerSeries.exp ℝ))) p =
       p.eval 0 - ((-z) ^ (n + 1) / n.factorial) * ∫ t in (0 : ℝ)..1, t ^ n * p.eval t := by
-  rw [dgHeatForm_apply, PowerSeries.eval_zero_trunc_rescale_exp, one_mul]
-  have hres (t : ℝ) := PowerSeries.eval_derivative_sub_mul_trunc_rescale_exp (-z) t n
+  rw [dgHeatForm_apply, eval_zero_trunc_rescale_exp, one_mul]
+  have hres (t : ℝ) := eval_derivative_sub_mul_trunc_rescale_exp (-z) t n
   simp only [neg_mul, sub_neg_eq_add, one_div, map_inv₀, map_natCast] at hres
   rw [intervalIntegral.integral_congr
       (g := fun t ↦ -((-z) ^ (n + 1) / n.factorial) * (t ^ n * p.eval t)) (fun t _ ↦ by
@@ -149,9 +101,9 @@ private theorem integral_abs_sub_taylor_le {n : ℕ} {z : ℝ} (hz : 0 ≤ z) {U
   have hW : (U - T).natDegree < n + 1 := (natDegree_sub_le U T).trans_lt
     (max_lt (isDGHeatStep_iff.1 hU).1 (PowerSeries.natDegree_trunc_lt _ _))
   have hD' : (a • D).natDegree < n + 1 := (natDegree_smul_le a D).trans_lt hD
-  have hsq := integral_eval_sq_le_of_forall_dgHeatForm_eq hz hW hD' (fun p hp ↦ by
+  have hsq := integral_sq_eval_le_of_forall_dgHeatForm_eq hz hW hD' (fun p hp ↦ by
     simp only [T, map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      (isDGHeatStep_iff_dgHeatForm.1 hU).2 p hp, dgHeatForm_trunc_rescale_exp_neg, hm p hp, a]
+      (isDGHeatStep_iff_dgHeatForm.1 hU).2 p hp, dgHeatForm_trunc_rescale_neg_exp, hm p hp, a]
     ring)
   simp only [eval_sub, eval_smul, smul_eq_mul, mul_pow,
     intervalIntegral.integral_const_mul] at hsq
@@ -178,13 +130,15 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
   | zero =>
       exact ⟨0, le_rfl, fun z _ U hU ↦ (Nat.not_lt_zero _ (isDGHeatStep_iff.1 hU).1).elim⟩
   | succ n =>
-      obtain ⟨D, hD, _⟩ := existsUnique_dgHeatForm_eq (q := n + 1) (by omega) le_rfl
-        (dgHeatForm 1 (X ^ n) - dgHeatForm 0 (X ^ n))
+      obtain ⟨D, hD, _⟩ := existsUnique_dgHeatForm_eq le_rfl
+        ((dgHeatForm 1 (X ^ n) - dgHeatForm 0 (X ^ n)).comp (degreeLT ℝ (n + 1)).subtype)
       have hm (p : ℝ[X]) (hp : p.natDegree < n + 1) :
           dgHeatForm 0 D p = ∫ t in (0 : ℝ)..1, t ^ n * p.eval t := by
-        rw [hD.2 p hp, LinearMap.sub_apply, dgHeatForm_eq_dgHeatForm_zero_add 1]
+        have hDp := hD ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
+        rw [hDp, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sub_apply,
+          dgHeatForm_eq_dgHeatForm_zero_add 1]
         simp only [eval_pow, eval_X, one_mul, add_sub_cancel_left]
-      refine ⟨√(∫ t in (0 : ℝ)..1, D.eval t ^ 2) + 1, by positivity, ?_⟩
+      refine ⟨√(∫ t in (0 : ℝ)..1, (D : ℝ[X]).eval t ^ 2) + 1, by positivity, ?_⟩
       intro z hz U hU
       let T := PowerSeries.trunc (n + 1) (PowerSeries.rescale (-z) (PowerSeries.exp ℝ))
       have htay (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
@@ -192,8 +146,8 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
         rw [abs_sub_comm]
         calc
           _ ≤ |-z * t| ^ (n + 1) / (n + 1).factorial := by
-            simpa only [T, PowerSeries.eval_trunc_rescale_exp, one_div, map_inv₀, map_natCast,
-              inv_mul_eq_div] using Real.abs_exp_sub_sum_range_succ_le_of_nonpos n
+            simpa only [T, eval_trunc_rescale_exp, one_div, map_inv₀, map_natCast,
+              inv_mul_eq_div] using Real.abs_exp_sub_sum_range_succ_le_of_nonpos (-z * t) n
                 (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hz) ht.1)
           _ ≤ |-z * t| ^ (n + 1) :=
             div_le_self (by positivity) (by exact_mod_cast Nat.factorial_pos (n + 1))
@@ -212,7 +166,8 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
             (Continuous.intervalIntegrable (by fun_prop) 0 1) intervalIntegrable_const]
           simp
         _ ≤ _ := by
-          have hb := integral_abs_sub_taylor_le hz hU hD.1 hm
+          have hdeg := Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 D.property)
+          have hb := integral_abs_sub_taylor_le hz hU hdeg hm
           simp only [T]
           nlinarith only [hb]
 
@@ -229,12 +184,12 @@ theorem exists_dgHeatStep_error_le_pow (q : ℕ) :
   let p := PowerSeries.trunc (n + 1) (PowerSeries.rescale z (PowerSeries.exp ℝ))
   have hp : p.natDegree < n + 1 := PowerSeries.natDegree_trunc_lt _ _
   have hp1 : 1 ≤ p.eval 1 := by
-    simpa only [p] using PowerSeries.one_le_eval_trunc_rescale_exp
+    simpa only [p] using one_le_eval_trunc_rescale_exp
       (z := z) (t := 1) (by positivity) n
   have hres (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       |p.derivative.eval t - z * p.eval t| ≤ z ^ (n + 1) := by
     simpa only [p, abs_of_nonneg hz] using
-      PowerSeries.abs_eval_derivative_sub_mul_trunc_rescale_exp_le z
+      abs_eval_derivative_sub_mul_trunc_rescale_exp_le z
         ((abs_of_nonneg ht.1).trans_le ht.2) n
   calc
     |U.eval 1 - Real.exp (-z)| ≤ |(U.eval 1 - Real.exp (-z)) * p.eval 1| := by

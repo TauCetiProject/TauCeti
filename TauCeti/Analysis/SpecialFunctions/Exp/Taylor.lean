@@ -23,6 +23,8 @@ degree-`n` Taylor partial sum `∑ k ∈ range (n + 1), z ^ k / k!` equals the s
 
 * `Complex.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Complex.exp`.
 * `Real.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Real.exp`.
+* `Complex.norm_exp_sub_sum_range_le_of_re_nonpos`: on the closed left half-plane the
+  norm of the Taylor remainder is bounded by the magnitude of the first omitted term.
 * `Real.abs_exp_sub_sum_range_succ_le_of_nonpos`: on nonpositive arguments the absolute
   Taylor remainder is bounded by the magnitude of the first omitted term.
 * `Real.sum_le_exp_of_even`: since the remainder after a partial sum with an even number of terms
@@ -82,6 +84,30 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (z : ℂ) :
   rw [hf1, hpoly, hint] at hrem
   exact hrem
 
+/-- On the closed left half-plane, the error after `n` terms of the exponential series
+is bounded in norm by `‖z‖^n / n!`. -/
+theorem norm_exp_sub_sum_range_le_of_re_nonpos (z : ℂ) (n : ℕ) (hz : z.re ≤ 0) :
+    ‖exp z - ∑ k ∈ Finset.range n, z ^ k / (k ! : ℂ)‖ ≤ ‖z‖ ^ n / (n ! : ℝ) := by
+  cases n with
+  | zero => simpa [norm_exp] using Real.exp_le_one_iff.2 hz
+  | succ n =>
+    rw [exp_sub_sum_range_succ_eq_integral, norm_mul, norm_div, norm_pow, norm_natCast]
+    calc
+      _ ≤ ‖z‖ ^ (n + 1) / (n ! : ℝ) * (∫ s in (0 : ℝ)..1, (1 - s) ^ n) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        refine (intervalIntegral.norm_integral_le_integral_norm zero_le_one).trans
+          (intervalIntegral.integral_mono_on zero_le_one
+            (Continuous.intervalIntegrable (by fun_prop) 0 1)
+            (Continuous.intervalIntegrable (by fun_prop) 0 1) fun s hs ↦ ?_)
+        rw [← ofReal_one, ← ofReal_sub, norm_mul, norm_pow, norm_real, Real.norm_eq_abs,
+          abs_of_nonneg (sub_nonneg.2 hs.2), norm_exp]
+        simp only [mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+        exact mul_le_of_le_one_right (pow_nonneg (sub_nonneg.2 hs.2) n)
+          (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hz hs.1))
+      _ = _ := by
+        rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ ↦ s ^ n) 1]
+        simp [Nat.factorial_succ, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+
 end Complex
 
 namespace Real
@@ -101,27 +127,13 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (x : ℝ) :
 
 /-- At a nonpositive argument, the absolute Taylor remainder of the exponential is bounded
 by the magnitude of the first omitted term, `|x|^(n+1) / (n+1)!`. -/
-theorem abs_exp_sub_sum_range_succ_le_of_nonpos (n : ℕ) {x : ℝ} (hx : x ≤ 0) :
+theorem abs_exp_sub_sum_range_succ_le_of_nonpos (x : ℝ) (n : ℕ) (hx : x ≤ 0) :
     |exp x - ∑ k ∈ Finset.range (n + 1), x ^ k / (k ! : ℝ)| ≤
       |x| ^ (n + 1) / ((n + 1) ! : ℝ) := by
-  rw [exp_sub_sum_range_succ_eq_integral]
-  simp only [abs_mul, abs_div, abs_pow,
-    abs_of_nonneg (Nat.cast_nonneg n.factorial : (0 : ℝ) ≤ n.factorial)]
-  have hnon : 0 ≤ ∫ s in (0 : ℝ)..1, (1 - s) ^ n * exp (x * s) :=
-    intervalIntegral.integral_nonneg zero_le_one fun s hs ↦
-      mul_nonneg (pow_nonneg (sub_nonneg.2 hs.2) n) (exp_pos _).le
-  rw [abs_of_nonneg hnon]
-  calc
-    _ ≤ |x| ^ (n + 1) / (n ! : ℝ) * (∫ s in (0 : ℝ)..1, (1 - s) ^ n) :=
-      mul_le_mul_of_nonneg_left
-        (intervalIntegral.integral_mono_on zero_le_one
-          (Continuous.intervalIntegrable (by fun_prop) 0 1)
-          (Continuous.intervalIntegrable (by fun_prop) 0 1) fun s hs ↦
-            mul_le_of_le_one_right (pow_nonneg (sub_nonneg.2 hs.2) n)
-              (exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hx hs.1))) (by positivity)
-    _ = _ := by
-      rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ ↦ s ^ n) 1]
-      simp [Nat.factorial_succ, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc]
+  simpa only [← Complex.ofReal_exp, ← Complex.ofReal_pow, ← Complex.ofReal_natCast,
+    ← Complex.ofReal_div, ← Complex.ofReal_sum, ← Complex.ofReal_sub, Complex.norm_real,
+    Real.norm_eq_abs] using
+      (x : ℂ).norm_exp_sub_sum_range_le_of_re_nonpos (n + 1) (by simpa using hx)
 
 /-- A partial sum of the exponential series with an even number of terms lies below `exp x` for
 every real `x`; for `0 ≤ x` every partial sum does (`Real.sum_le_exp_of_nonneg`). -/

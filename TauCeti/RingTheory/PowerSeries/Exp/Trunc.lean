@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
-public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.Algebra.Algebra.Rat
 
 import TauCeti.RingTheory.PowerSeries.Exp.Derivative
@@ -22,9 +21,9 @@ first coefficient lost when differentiating the truncated series.
 public section
 
 open scoped Polynomial Nat
-open Finset
+open Finset PowerSeries
 
-namespace PowerSeries
+namespace TauCeti
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
 
@@ -64,34 +63,42 @@ theorem eval_derivative_sub_mul_trunc_rescale_exp (z t : A) (n : ℕ) :
     Polynomial.eval_neg, Polynomial.eval_monomial, neg_mul]
     using congrArg (Polynomial.eval t) (derivative_sub_C_mul_trunc_rescale_exp z n)
 
-section OrderedField
+section Ordered
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable [LinearOrder A] [IsStrictOrderedRing A]
+
+private theorem inv_factorial_mem_Icc (n : ℕ) :
+    algebraMap ℚ A (1 / n !) ∈ Set.Icc (0 : A) 1 := by
+  have hpos : (0 : A) < n.factorial := Nat.cast_pos.2 (Nat.factorial_pos n)
+  have hmul : algebraMap ℚ A (1 / n !) * n.factorial = 1 := by
+    rw [← map_natCast (algebraMap ℚ A), ← map_mul, div_mul_cancel₀ _ (by positivity), map_one]
+  constructor
+  · exact (mul_le_mul_iff_left₀ hpos).1 (by rw [hmul, zero_mul]; exact zero_le_one)
+  · apply (mul_le_mul_iff_left₀ hpos).1
+    rw [hmul, one_mul]
+    exact_mod_cast Nat.factorial_pos n
 
 /-- The Taylor polynomial of positive truncation length is at least `1` at a point with
 nonnegative rescaled argument. -/
-theorem one_le_eval_trunc_rescale_exp {z t : K} (h : 0 ≤ z * t) (n : ℕ) :
-    1 ≤ (trunc (n + 1) (rescale z (exp K))).eval t := by
+theorem one_le_eval_trunc_rescale_exp {z t : A} (h : 0 ≤ z * t) (n : ℕ) :
+    1 ≤ (trunc (n + 1) (rescale z (exp A))).eval t := by
   rw [eval_trunc_rescale_exp, sum_range_succ']
   simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, map_one, mul_one]
   apply le_add_of_nonneg_left
-  refine sum_nonneg fun i _ ↦ ?_
-  simp only [one_div, map_inv₀, map_natCast]
-  positivity
+  exact sum_nonneg fun i _ ↦ mul_nonneg (inv_factorial_mem_Icc (i + 1)).1 (pow_nonneg h _)
 
 /-- At any point with absolute value at most `1`, the absolute residual of the Taylor
 polynomial in `P' = z P` is at most `|z|^(n+1)`. -/
-theorem abs_eval_derivative_sub_mul_trunc_rescale_exp_le (z : K) {t : K} (ht : |t| ≤ 1) (n : ℕ) :
-    |(trunc (n + 1) (rescale z (exp K))).derivative.eval t -
-        z * (trunc (n + 1) (rescale z (exp K))).eval t| ≤ |z| ^ (n + 1) := by
+theorem abs_eval_derivative_sub_mul_trunc_rescale_exp_le (z : A) {t : A} (ht : |t| ≤ 1) (n : ℕ) :
+    |(trunc (n + 1) (rescale z (exp A))).derivative.eval t -
+        z * (trunc (n + 1) (rescale z (exp A))).eval t| ≤ |z| ^ (n + 1) := by
   rw [eval_derivative_sub_mul_trunc_rescale_exp]
-  simp only [one_div, map_inv₀, map_natCast, abs_mul, abs_neg, abs_pow, abs_inv,
-    abs_of_nonneg (Nat.cast_nonneg n.factorial : (0 : K) ≤ n.factorial)]
-  refine (mul_le_of_le_one_right (by positivity) (pow_le_one₀ (abs_nonneg t) ht)).trans ?_
-  simpa only [div_eq_mul_inv] using
-    div_le_self (by positivity : (0 : K) ≤ |z| ^ (n + 1))
-      (by exact_mod_cast Nat.factorial_pos n : (1 : K) ≤ n.factorial)
+  have hcoeff := inv_factorial_mem_Icc (A := A) n
+  simp only [abs_mul, abs_neg, abs_pow, abs_of_nonneg hcoeff.1]
+  have hz : 0 ≤ |z| ^ (n + 1) := by positivity
+  exact (mul_le_of_le_one_right (mul_nonneg hz hcoeff.1) (pow_le_one₀ (abs_nonneg t) ht)).trans
+    (mul_le_of_le_one_right hz hcoeff.2)
 
-end OrderedField
+end Ordered
 
-end PowerSeries
+end TauCeti
