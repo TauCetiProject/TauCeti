@@ -72,6 +72,8 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
 * `TauCeti.integral_exp_neg_mul_rpow_mul_abs_log_le`: the absolute logarithmic Gamma moment
   `∫₀^∞ e^{-xt} t^{s-1} |log t| dt` is at most `x^{-s} (M + Γ(s) |log x|)` with
   `M = ∫₀^∞ e^{-u} u^{s-1} |log u| du`, for `s > 0` and `x > 0`.
+* `Complex.integral_exp_neg_mul_rpow_Ioi_of_re_pos`: the stretched-exponential integral
+  `∫₀^∞ e^{-b t^p} dt = b^{-1/p} Γ(1/p + 1)` for `p > 0` and `Re b > 0`.
 
 ## References
 
@@ -628,3 +630,32 @@ theorem integral_exp_neg_mul_rpow_mul_abs_log_le {s x : ℝ} (hs : 0 < s) (hx : 
       exact mul_le_mul_of_nonneg_left hg (by positivity)
 
 end TauCeti
+
+namespace Complex
+
+/-- The stretched-exponential integral with a complex rate: for `p > 0` and `Re b > 0`,
+`∫₀^∞ e^{-b t^p} dt = b^{-1/p} Γ(1/p + 1)` with the principal power. Mathlib's
+`integral_exp_neg_mul_rpow` is the case of a positive real rate. -/
+theorem integral_exp_neg_mul_rpow_Ioi_of_re_pos {p : ℝ} (hp : 0 < p) {b : ℂ} (hb : 0 < b.re) :
+    ∫ t in Ioi (0 : ℝ), exp (-(b * ((t ^ p : ℝ) : ℂ))) =
+      b ^ (-1 / (p : ℂ)) * Gamma (1 / p + 1) := by
+  have hs : 0 < (1 / (p : ℂ)).re := by
+    rw [← ofReal_one, ← ofReal_div, ofReal_re]
+    positivity
+  have key := integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hb
+  rw [← integral_comp_rpow_Ioi_of_pos hp] at key
+  -- On `t > 0`, the substitution weight `p t^{p-1}` cancels `(t^p)^{1/p-1} = t^{1-p}`.
+  have hcongr : ∫ t in Ioi (0 : ℝ), (p * t ^ (p - 1)) • (((t ^ p : ℝ) : ℂ) ^ (1 / (p : ℂ) - 1) *
+      exp (-(b * ((t ^ p : ℝ) : ℂ)))) =
+        ∫ t in Ioi (0 : ℝ), (p : ℂ) * exp (-(b * ((t ^ p : ℝ) : ℂ))) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+    have hw : (1 / (p : ℂ) - 1) = ((1 / p - 1 : ℝ) : ℂ) := by push_cast; ring
+    rw [hw, ← ofReal_cpow (Real.rpow_nonneg ht.le _), ← Real.rpow_mul ht.le, real_smul,
+      ← mul_assoc, ← ofReal_mul, mul_assoc, ← Real.rpow_add ht, show p - 1 + p * (1 / p - 1) = 0 by
+        field_simp; ring, Real.rpow_zero, mul_one]
+  rw [hcongr, integral_const_mul] at key
+  have hp0 : (p : ℂ) ≠ 0 := ofReal_ne_zero.mpr hp.ne'
+  rw [Gamma_add_one _ (one_div_ne_zero hp0), neg_div, ← mul_right_inj' hp0, key]
+  field_simp
+
+end Complex
