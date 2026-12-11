@@ -5,7 +5,6 @@ Authors: Wentao Li
 -/
 module
 
-public import Mathlib.Data.Set.Operations
 public import TauCeti.Logic.Modal.Formula
 
 /-!
@@ -78,17 +77,34 @@ theorem frameValid_iff {φ : Formula α} : FrameValid R φ ↔ ∀ V w, Sat R V 
 /-- Necessity distributes over implication on every frame. -/
 theorem frameValid_distrib (φ ψ : Formula α) :
     FrameValid R (imp (box (imp φ ψ)) (imp (box φ) (box ψ))) := by
-  intro V w h hφ y hy
-  exact h y hy (hφ y hy)
+  rw [frameValid_iff]
+  simp only [sat_imp, sat_box]
+  intro V w h
+  exact forall₂_imp h
+
+/-- Frame validity is closed under modus ponens. -/
+theorem FrameValid.mp {R : W → W → Prop} {φ ψ : Formula α}
+    (h : FrameValid R (imp φ ψ)) (hφ : FrameValid R φ) : FrameValid R ψ :=
+  (frameValid_iff R).mpr fun V w =>
+    (sat_imp R V w _ _).mp ((frameValid_iff R).mp h V w) ((frameValid_iff R).mp hφ V w)
+
+/-- A formula valid on a frame is necessary on that frame. -/
+theorem FrameValid.box {R : W → W → Prop} {φ : Formula α}
+    (h : FrameValid R φ) : FrameValid R (Formula.box φ) :=
+  (frameValid_iff R).mpr fun V w =>
+    (sat_box R V w φ).mpr fun y _ => (frameValid_iff R).mp h V y
 
 /-- Restricting a model to a successor-closed set of worlds preserves truth there. -/
 theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y ∈ s)
     (x : s) (φ : Formula α) :
     Sat (fun a b : s => R a b) (fun p => Subtype.val ⁻¹' V p) x φ ↔ Sat R V x φ := by
   induction φ generalizing x with
-  | var | bot => rfl
-  | imp φ ψ ihφ ihψ => exact imp_congr (ihφ x) (ihψ x)
+  | var p => simp only [sat_var, Set.mem_preimage]
+  | bot => simp only [not_sat_bot]
+  | imp φ ψ ihφ ihψ =>
+    simp only [sat_imp, ihφ x, ihψ x]
   | box φ ih =>
+    simp only [sat_box]
     constructor
     · intro h y hy
       exact (ih ⟨y, hs x.property hy⟩).mp (h _ hy)
@@ -97,7 +113,8 @@ theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y
 
 end Truth
 
-variable {C : (X : Type u) → (X → X → Prop) → Prop} {Γ : Set (Formula α)} {φ : Formula α}
+variable {C D : (X : Type u) → (X → X → Prop) → Prop}
+  {Γ Δ : Set (Formula α)} {φ ψ : Formula α}
 
 theorem entails_iff : Entails C Γ φ ↔
     ∀ (X : Type u) (R : X → X → Prop), C X R →
@@ -108,17 +125,56 @@ theorem entails_iff : Entails C Γ φ ↔
     ∀ (X : Type u) (R : X → X → Prop), C X R → FrameValid R φ := by
   simp [Entails, FrameValid]
 
+/-- A premise follows from its own context on any class of frames. -/
+theorem entails_of_mem (h : φ ∈ Γ) : Entails C Γ φ :=
+  entails_iff.mpr fun _ _ _ _ _ hΓ => hΓ φ h
+
+/-- Local consequence on a frame class is closed under modus ponens in a shared context. -/
+theorem Entails.mp (h : Entails C Γ (imp φ ψ)) (hφ : Entails C Γ φ) : Entails C Γ ψ := by
+  rw [entails_iff] at h hφ ⊢
+  intro X R hC V w hΓ
+  exact (sat_imp R V w _ _).mp (h X R hC V w hΓ) (hφ X R hC V w hΓ)
+
+/-- Local consequence allows additional premises. -/
+theorem Entails.mono (h : Entails C Γ φ) (hΓ : Γ ⊆ Δ) : Entails C Δ φ := by
+  rw [entails_iff] at h ⊢
+  exact fun X R hC V w hΔ => h X R hC V w fun χ hχ => hΔ χ (hΓ hχ)
+
+/-- Local consequence passes to a smaller class of frames. -/
+theorem Entails.mono_frames (h : Entails C Γ φ)
+    (hD : ∀ (X : Type u) (R : X → X → Prop), D X R → C X R) : Entails D Γ φ := by
+  rw [entails_iff] at h ⊢
+  exact fun X R hR => h X R (hD X R hR)
+
+/-- The semantic deduction theorem for a local premise. -/
+theorem entails_insert_iff : Entails C (insert ψ Γ) φ ↔ Entails C Γ (imp ψ φ) := by
+  constructor
+  · rw [entails_iff, entails_iff]
+    intro h X R hC V w hΓ
+    apply (sat_imp R V w _ _).mpr
+    intro hψ
+    apply h X R hC V w
+    intro χ hχ
+    rcases Set.mem_insert_iff.mp hχ with rfl | hχ
+    · exact hψ
+    · exact hΓ χ hχ
+  · intro h
+    exact (h.mono (Set.subset_insert ψ Γ)).mp (entails_of_mem (Set.mem_insert ψ Γ))
+
 /-- Equivalence frames and universal frames have the same local consequences. -/
 theorem entails_equivalence_iff_universal (Γ : Set (Formula α)) (φ : Formula α) :
     Entails (fun _ R => Equivalence R) Γ φ ↔ Entails (fun _ R => ∀ x y, R x y) Γ φ := by
+  simp only [entails_iff]
   constructor
   · intro h X R hR
     exact h X R ⟨fun x => hR x x, fun _ => hR _ _, fun _ _ => hR _ _⟩
   · intro h X R hR V w hΓ
     let s : Set X := {x | R w x}
-    let x : s := ⟨w, hR.refl w⟩
-    have hs : ∀ ⦃a b⦄, a ∈ s → R a b → b ∈ s := fun _ _ ha hab => hR.trans ha hab
-    have hu : ∀ a b : s, R a b := fun a b => hR.trans (hR.symm a.property) b.property
+    let x : s := ⟨w, Set.mem_ofPred.mpr (hR.refl w)⟩
+    have hs : ∀ ⦃a b⦄, a ∈ s → R a b → b ∈ s := fun _ _ ha hab =>
+      Set.mem_ofPred.mpr (hR.trans (Set.mem_ofPred.mp ha) hab)
+    have hu : ∀ a b : s, R a b := fun a b =>
+      hR.trans (hR.symm (Set.mem_ofPred.mp a.property)) (Set.mem_ofPred.mp b.property)
     apply (sat_subtype_iff R V hs x φ).mp
     exact h s _ hu _ x fun ψ hψ => (sat_subtype_iff R V hs x ψ).mpr (hΓ ψ hψ)
 
@@ -129,7 +185,7 @@ theorem not_exists_frameValid_iff_universal :
   have h : Entails (fun _ R => ∀ x y, R x y) ∅ φ :=
     entails_empty_iff.mpr fun X R => (hφ X R).mpr
   have he := entails_empty_iff.mp ((entails_equivalence_iff_universal ∅ φ).mpr h)
-  have hu := (hφ (ULift.{u} Bool) Eq).mp (he _ _ ⟨Eq.refl, Eq.symm, Eq.trans⟩)
+  have hu := (hφ (ULift.{u} Bool) Eq).mp (he _ _ eq_equivalence)
   cases hu ⟨true⟩ ⟨false⟩
 
 end TauCeti.Modal
