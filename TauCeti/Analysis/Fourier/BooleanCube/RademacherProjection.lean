@@ -30,13 +30,6 @@ open Finset
 
 namespace TauCeti
 
-/-- A singleton Walsh character is the corresponding coordinate sign. -/
-@[simp] theorem walsh_singleton_signCubeEquiv {ι : Type*} (ε : ι → ℤˣ) (i : ι) :
-    walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
-  rw [walsh_singleton, signCubeEquiv_apply]
-  rcases Int.units_eq_one_or (ε i) with h | h <;>
-    simp [h, additiveIntUnitsAddEquiv_apply, ZMod.val_one]
-
 /-- Singleton Walsh coefficients agree with the sign-cube Rademacher coefficients. -/
 theorem walshCoeff_singleton_eq_rademacherCoeff {ι E : Type*} [Fintype ι] [DecidableEq ι]
     [AddCommGroup E] [Module ℝ E] (f : (ι → ZMod 2) → E) (i : ι) :

@@ -186,7 +186,8 @@ squared Walsh coefficients on the sets containing `i`. -/
 theorem influence_eq_sum_sq_walshCoeff (i : ι) (f : (ι → ZMod 2) → ℝ) :
     influence i f = ∑ S with i ∈ S, walshCoeff f S ^ 2 := by
   rw [influence_def, expect_sq_eq_sum_sq_walshCoeff]
-  simp_rw [walshCoeff_sub_add_single_div_two]
+  simp_rw [div_eq_inv_mul, ← smul_eq_mul (2 : ℝ)⁻¹,
+    walshCoeff_half_smul_sub_add_single]
   rw [sum_filter]
   exact sum_congr rfl fun S _ ↦ by split_ifs <;> simp
 
@@ -195,7 +196,8 @@ theorem influence_eq_sum_sq_walshCoeff (i : ι) (f : (ι → ZMod 2) → ℝ) :
     (f : (ι → ZMod 2) → ℝ) :
     𝔼 x, f x * ((f x - f (x + Pi.single i 1)) / 2) = influence i f := by
   rw [expect_mul_eq_sum_walshCoeff, influence_eq_sum_sq_walshCoeff]
-  simp_rw [walshCoeff_sub_add_single_div_two, mul_ite, mul_zero, ← sq, sum_filter]
+  simp_rw [div_eq_inv_mul, ← smul_eq_mul (2 : ℝ)⁻¹,
+    walshCoeff_half_smul_sub_add_single, mul_ite, mul_zero, ← sq, sum_filter]
 
 /-- **Spectral formula for the total influence:** the total influence is the sum of the squared
 Walsh coefficients weighted by the sizes of the sets. -/

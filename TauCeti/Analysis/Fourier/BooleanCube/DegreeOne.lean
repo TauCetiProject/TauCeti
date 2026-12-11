@@ -61,8 +61,8 @@ private lemma walshCoeff_singleton_eq_zero_or_sq_eq_one {f : (ι → ZMod 2) →
     (i : ι) : walshCoeff f {i} = 0 ∨ walshCoeff f {i} ^ 2 = 1 := by
   -- The directional Laplacian in direction `i` is a multiple of `walsh {i}`.
   have hcoeff (S : Finset ι) (hS : S ≠ {i}) :
-      walshCoeff (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) S = 0 := by
-    rw [walshCoeff_sub_add_single_div_two]
+      walshCoeff (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) S = 0 := by
+    rw [walshCoeff_half_smul_sub_add_single]
     split_ifs with hi
     · refine hdeg S ?_
       by_contra! h
@@ -70,7 +70,8 @@ private lemma walshCoeff_singleton_eq_zero_or_sq_eq_one {f : (ι → ZMod 2) →
     · rfl
   -- Evaluating at `0` expresses the coefficient through two values of `f`.
   have h0 := congrFun (eq_walsh_smul_walshCoeff hcoeff) 0
-  simp only [walshCoeff_sub_add_single_div_two, mem_singleton, ite_true,
+  rw [walshCoeff_half_smul_sub_add_single] at h0
+  simp only [mem_singleton, ite_true,
     walsh_zero, smul_eq_mul, one_mul, zero_add] at h0
   rw [← h0]
   rcases hf 0 with h | h <;> rcases hf (Pi.single i 1) with h' | h' <;> norm_num [h, h']

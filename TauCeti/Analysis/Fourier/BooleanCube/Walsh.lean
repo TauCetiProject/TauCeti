@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
 import Mathlib.Algebra.BigOperators.Pi
-import TauCeti.Data.ZMod.IntUnitsPower
+public import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Walsh characters and the Walsh expansion on the Boolean cube
@@ -81,6 +82,13 @@ lemma walsh_def (S : Finset ι) (x : ι → ZMod 2) :
 
 lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).val := by
   simp [walsh_def]
+
+/-- A singleton Walsh character is the corresponding coordinate sign. -/
+@[simp] theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
+    walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
+  rw [walsh_singleton, signCubeEquiv_apply]
+  rcases Int.units_eq_one_or (ε i) with h | h <;>
+    simp [h, additiveIntUnitsAddEquiv_apply, ZMod.val_one]
 
 /-- A coordinate function takes the same value at two points exactly when the points agree at
 that coordinate. -/
@@ -241,16 +249,15 @@ noncomputable def walshMonoidHomEquiv :
     (AddChar.toMonoidHomEquiv.trans MonoidHom.toHomUnitsMulEquiv.toEquiv)
 
 omit [DecidableEq ι] in
+/-- Evaluating the bundled character and coercing to ℝ gives the Walsh character at the
+corresponding additive cube point. -/
 @[simp] theorem walshMonoidHomEquiv_apply (S : Finset ι) (x : Multiplicative (ι → ZMod 2)) :
     (walshMonoidHomEquiv S x : ℝ) = walsh S x.toAdd := (rfl)
 
 omit [Fintype ι] [DecidableEq ι] in
 private local instance [Finite ι] :
-    HasEnoughRootsOfUnity ℝ (Monoid.exponent (Multiplicative (ι → ZMod 2))) := by
-  let := Fintype.ofFinite ι
-  exact HasEnoughRootsOfUnity.of_dvd ℝ (n := 2) (by
-    rw [Monoid.exponent_multiplicative, AddMonoid.exponent_pi]
-    exact Finset.lcm_dvd fun i _ ↦ by rw [ZMod.exponent])
+    HasEnoughRootsOfUnity ℝ (Monoid.exponent (Multiplicative (ι → ZMod 2))) :=
+  hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent ℝ 2
 
 /-- The Walsh character kernel is the cardinality of the cube on the diagonal and zero off it. -/
 theorem sum_walsh_mul_walsh (x y : ι → ZMod 2) :
@@ -284,6 +291,8 @@ lemma walshCoeff_eq_inv_card_smul_sum
   rw [walshCoeff, expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
   simp
 
+/-- For real-valued functions, the Walsh coefficient is the uniform average of the pointwise
+product `f x * walsh S x`. -/
 lemma walshCoeff_eq_expect_mul_walsh (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
     walshCoeff f S = 𝔼 x, f x * walsh S x := by
   simp [walshCoeff_eq_inv_card_smul_sum, Fintype.expect_eq_sum_div_card, div_eq_inv_mul, mul_comm]
@@ -323,17 +332,19 @@ lemma walshCoeff_add_right (f : (ι → ZMod 2) → E) (a : ι → ZMod 2) (S : 
     walsh_mul_self, mul_one]
 
 /-- The Walsh coefficient at `S` of the directional Laplacian
-`x ↦ (f x - f (x + Pi.single i 1)) / 2` is `walshCoeff f S` if `i ∈ S` and `0` otherwise. -/
-@[simp] theorem walshCoeff_sub_add_single_div_two (i : ι)
-    (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
-    walshCoeff (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) S =
+`x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))` is `walshCoeff f S` if `i ∈ S` and
+`0` otherwise. -/
+@[simp] theorem walshCoeff_half_smul_sub_add_single {G : Type*} [AddCommGroup G] [Module ℝ G]
+    (i : ι) (f : (ι → ZMod 2) → G) (S : Finset ι) :
+    walshCoeff (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) S =
       if i ∈ S then walshCoeff f S else 0 := by
-  have hL : (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) =
-      (1 / 2 : ℝ) • (f - fun x ↦ f (x + Pi.single i 1)) := by
-    ext x
-    simp [div_eq_inv_mul]
+  have hL : (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) =
+      (2 : ℝ)⁻¹ • (f - fun x ↦ f (x + Pi.single i 1)) := rfl
   rw [hL, walshCoeff_smul, walshCoeff_sub, walshCoeff_add_right, walsh_single_one]
-  split_ifs <;> ring
+  split_ifs
+  · simp only [neg_one_smul, sub_neg_eq_add, ← two_smul ℝ, smul_smul]
+    norm_num
+  · simp
 
 lemma walshCoeff_sum {κ : Type*} (s : Finset κ) (f : κ → (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (∑ k ∈ s, f k) S = ∑ k ∈ s, walshCoeff (f k) S := by
