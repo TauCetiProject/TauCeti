@@ -61,6 +61,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `g ∘ f` on `s` add up to an even number.
 * `Finset.neg_one_pow_card_inversions_comp`: the inversion sign of `g ∘ f` on `s` is the product
   of the inversion signs of `f` on `s` and of `g` on `f(s)`.
+* `Finset.card_inversions_map_symm`: the inverse of an equivalence `e` has as many inversions on
+  `e(s)` as `e` has on `s`.
 * `Finset.prod_univ_inversions_eq_comp_succAbove`: deleting the entry at `k` of a tuple splits
   a product over its inversions into the product over the inversions of the remaining entries and
   the factors at the inversions involving `k`.
@@ -376,11 +378,24 @@ theorem neg_one_pow_card_inversions_comp {R : Type*} [Monoid R] [HasDistribNeg R
   have h := even_card_inversions_comp (f := f) hg s
   rw [add_assoc, Nat.even_add] at h
   rw [← pow_add]
-  rcases Nat.even_or_odd #(s.inversions (g ∘ f)) with h' | h'
-  · rw [h'.neg_one_pow, (h.1 h').neg_one_pow]
-  · have h'' : Odd (#(s.inversions f) + #((s.map f).inversions g)) :=
-      Nat.not_even_iff_odd.1 fun h'' ↦ Nat.not_even_iff_odd.2 h' (h.2 h'')
-    rw [h'.neg_one_pow, h''.neg_one_pow]
+  exact neg_one_pow_congr h
+
+/-- **The inverse of an equivalence reverses as many pairs.** The pairs of `e(s)` whose order
+`e.symm` reverses are the images of the pairs of `s` whose order `e` reverses, with their entries
+exchanged. -/
+theorem card_inversions_map_symm (e : α ≃ β) (s : Finset α) :
+    #((s.map e.toEmbedding).inversions e.symm) = #(s.inversions e) := by
+  refine card_nbij' (fun p => (e.symm p.2, e.symm p.1)) (fun p => (e p.2, e p.1)) ?_ ?_ ?_ ?_
+  · rintro ⟨a, b⟩ h
+    simp only [mem_coe, mem_inversions, mem_map_equiv, Equiv.apply_symm_apply] at h ⊢
+    exact ⟨h.2.1, h.1, h.2.2.2, h.2.2.1⟩
+  · rintro ⟨a, b⟩ h
+    simp only [mem_coe, mem_inversions, mem_map_equiv, Equiv.symm_apply_apply] at h ⊢
+    exact ⟨h.2.1, h.1, h.2.2.2, h.2.2.1⟩
+  · rintro ⟨a, b⟩ -
+    simp
+  · rintro ⟨a, b⟩ -
+    simp
 
 section Tuple
 
