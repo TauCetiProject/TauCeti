@@ -111,7 +111,26 @@ theorem bezout_add_right (f g₁ g₂ : R[X]) (d : ℕ) :
   simp only [bezout_apply, Matrix.add_apply, coeff_add, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by simp only [mul_add]; abel
 
+@[simp]
+theorem bezout_neg_left (f g : R[X]) (d : ℕ) : bezout (-f) g d = -bezout f g d := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← bezout_add_left, neg_add_cancel, bezout_zero_left]
+
+@[simp]
+theorem bezout_neg_right (f g : R[X]) (d : ℕ) : bezout f (-g) d = -bezout f g d := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← bezout_add_right, neg_add_cancel, bezout_zero_right]
+
+theorem bezout_sub_left (f₁ f₂ g : R[X]) (d : ℕ) :
+    bezout (f₁ - f₂) g d = bezout f₁ g d - bezout f₂ g d := by
+  simp only [sub_eq_add_neg, bezout_add_left, bezout_neg_left]
+
+theorem bezout_sub_right (f g₁ g₂ : R[X]) (d : ℕ) :
+    bezout f (g₁ - g₂) d = bezout f g₁ d - bezout f g₂ d := by
+  simp only [sub_eq_add_neg, bezout_add_right, bezout_neg_right]
+
 /-- The Bézout matrix commutes with ring homomorphisms applied to the coefficients. -/
+@[simp]
 theorem bezout_map (φ : R →+* S) (f g : R[X]) (d : ℕ) :
     bezout (f.map φ) (g.map φ) d = φ.mapMatrix (bezout f g d) := by
   ext i j
@@ -222,8 +241,9 @@ theorem sum_monomial_bezout {f g : R[X]} {d : ℕ} (hf : f.natDegree ≤ d) (hg 
     have : P.natDegree ≤ d - 1 := natDegree_le_iff_coeff_eq_zero.2 fun N hN ↦
       coeff_iterate_divX_succ_mul_sub_eq_zero hf hg j (by omega)
     omega
-  rw [as_sum_range' P d hP, ← Fin.sum_univ_eq_sum_range (fun i ↦ monomial i (P.coeff i))]
-  simp only [bezout_apply_eq_coeff, P]
+  simp only [bezout_apply_eq_coeff]
+  exact (sum_fin (fun i a ↦ monomial i a) monomial_zero_right
+    (degree_le_natDegree.trans_lt (by exact_mod_cast hP))).trans (sum_monomial_eq P)
 
 /-- The differences `divX^[n] f * g - divX^[n] g * f` telescope against `X - Y`. -/
 private theorem X_sub_Y_mul_sum_range (f g : R[X]) (n : ℕ) :
@@ -260,8 +280,8 @@ theorem X_sub_Y_mul_sum_bezout {f g : R[X]} {d : ℕ} (hf : f.natDegree ≤ d)
   have hgd : divX^[d] g = C (g.coeff d) := iterate_divX_eq_C_iff.2 hg
   have hmap : ∀ p : R[X], p.natDegree ≤ d →
       p.map C = ∑ j ∈ Finset.range (d + 1), C (C (p.coeff j)) * Y ^ j := fun p hp ↦ by
-    rw [as_sum_range' (p.map C) (d + 1) ((natDegree_map_le).trans_lt (by omega))]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [coeff_map, C_mul_X_pow_eq_monomial]
+    simpa only [coeff_map] using
+      (p.map C).as_sum_range_C_mul_X_pow' (natDegree_map_le.trans_lt (by omega))
   rw [hsum, X_sub_Y_mul_sum_range, hfd, hgd, hmap f hf, hmap g hg, Finset.mul_sum,
     Finset.sum_mul, ← Finset.sum_sub_distrib, Finset.sum_range_succ (n := d), sub_eq_add_neg]
   congr 1
@@ -310,18 +330,6 @@ private theorem det_sylvesterReduction {p : R[X]} {d : ℕ} (hp : p.natDegree �
     simp only [sylvesterReduction, Matrix.of_apply, coeff_iterate_divX]
     exact coeff_eq_zero_of_natDegree_lt (by have : (j : ℕ) < m := hjm; omega)
 
-/-- For `deg p ≤ d` and `j < d`, the polynomial `divX^[d - j] p` is the sum of its first `d`
-monomials. -/
-private theorem sum_monomial_iterate_divX {p : R[X]} {d : ℕ} (hp : p.natDegree ≤ d)
-    (j : Fin d) : ∑ a : Fin d, monomial a ((divX^[d - j] p).coeff a) = divX^[d - j] p := by
-  have h : (divX^[d - j] p).natDegree < d := by
-    have : (divX^[d - j] p).natDegree ≤ j := natDegree_le_iff_coeff_eq_zero.2 fun N hN ↦ by
-      rw [coeff_iterate_divX]
-      exact coeff_eq_zero_of_natDegree_lt (by omega)
-    omega
-  conv_rhs => rw [as_sum_range' _ d h]
-  exact Fin.sum_univ_eq_sum_range (fun a ↦ monomial a ((divX^[d - j] p).coeff a)) d
-
 /-- `∑_{a<d} (Xᵃ q)_n c_a` is the coefficient of `Xⁿ` in `(∑_{a<d} c_a Xᵃ) q`. -/
 private theorem sum_coeff_X_pow_mul (q : R[X]) {d : ℕ} (c : Fin d → R) (n : ℕ) :
     ∑ a : Fin d, (X ^ (a : ℕ) * q).coeff n * c a =
@@ -338,6 +346,12 @@ private theorem sylvester_mul_fromBlocks {f g : R[X]} {d : ℕ} (hf : f.natDegre
         Matrix.fromBlocks (sylvesterReduction f d) 0 (-sylvesterReduction g d) 1 =
       Matrix.fromBlocks ((bezout f g d).submatrix id Fin.revPerm)
         (Matrix.of fun i j ↦ (X ^ (j : ℕ) * f).coeff i) 0 (sylvesterReduction f d) := by
+  have hsum (p : R[X]) (hp : p.natDegree ≤ d) (j : Fin d) :
+      ∑ a : Fin d, monomial a ((divX^[d - j] p).coeff a) = divX^[d - j] p := by
+    have hd := natDegree_iterate_divX_le (d - j) p
+    have hdeg : (divX^[d - j] p).natDegree < d := by omega
+    exact (sum_fin (fun i a ↦ monomial i a) monomial_zero_right
+      (degree_le_natDegree.trans_lt (by exact_mod_cast hdeg))).trans (sum_monomial_eq _)
   set e : Fin d ⊕ Fin d ≃ Fin (d + d) := finSumFinEquiv
   set N : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) R :=
     Matrix.fromBlocks (sylvesterReduction f d) 0 (-sylvesterReduction g d) 1
@@ -356,7 +370,7 @@ private theorem sylvester_mul_fromBlocks {f g : R[X]} {d : ℕ} (hf : f.natDegre
     simp only [Matrix.mul_apply, Fintype.sum_sum_type, hs, hs', N, Matrix.fromBlocks_apply₁₁,
       Matrix.fromBlocks_apply₂₁, sylvesterReduction, Matrix.of_apply, Matrix.neg_apply,
       mul_neg, Finset.sum_neg_distrib, ← sub_eq_add_neg, sum_coeff_X_pow_mul,
-      sum_monomial_iterate_divX hf, sum_monomial_iterate_divX hg, coeff_sub]
+      hsum f hf, hsum g hg, coeff_sub]
   have hcol' : ∀ x j, ((sylvester f g d d).submatrix e e * N) x (Sum.inr j) =
       (X ^ (j : ℕ) * f).coeff (e x) := fun x j ↦ by
     rw [← hs']
@@ -412,12 +426,12 @@ theorem det_bezout {f g : R[X]} {d : ℕ} (hf : f.natDegree ≤ d) (hg : g.natDe
   have h := hreg.right (resultant_mul_coeff_pow hF hG)
   rw [Matrix.det_permute', Fin.sign_revPerm] at h
   set φ : R[X] →+* R := evalRingHom 0
+  have hφC : φ.comp C = RingHom.id R := RingHom.ext fun r ↦ by simp [φ]
   have hFφ : F.map φ = f := by
     simp only [F, Polynomial.map_add, map_map, map_monomial, φ, coe_evalRingHom, eval_X]
-    rw [show φ.comp C = RingHom.id R from RingHom.ext fun r ↦ by simp [φ], map_id,
-      monomial_zero_right, add_zero]
+    rw [hφC, map_id, monomial_zero_right, add_zero]
   have hGφ : G.map φ = g := by
-    rw [map_map, show φ.comp C = RingHom.id R from RingHom.ext fun r ↦ by simp [φ], map_id]
+    rw [map_map, hφC, map_id]
   have h' := congrArg φ h
   rw [← resultant_map_map, hFφ, hGφ, map_mul, RingHom.map_det, ← bezout_map, hFφ, hGφ] at h'
   rw [h', ← mul_assoc, Nat.choose_two_right]
