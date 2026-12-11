@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.PowerSeries
 
 /-!
@@ -201,12 +202,6 @@ theorem expFDeriv_eq_tsum (x : R) :
 
 end Definitions
 
-private theorem coe_lt_radius_ofScalars_factorial_inv (𝕂 : Type*) [NontriviallyNormedField 𝕂]
-    [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] (r : NNReal) :
-    (r : ℝ≥0∞) < (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by
-  rw [← expSeries_eq_ofScalars, expSeries_radius_eq_top]
-  exact ENNReal.coe_lt_top
-
 variable [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
   [NormedRing R] [NormedAlgebra 𝕂 R] [CompleteSpace R]
 
@@ -220,7 +215,8 @@ theorem expFDerivTerm_eq_derivSeries (x : R) (n : ℕ) :
 
 /-- The operator-valued derivative series is summable. -/
 theorem summable_expFDerivTerm (x : R) : Summable (expFDerivTerm 𝕂 x) := by
-  have hx := coe_lt_radius_ofScalars_factorial_inv 𝕂 ‖x‖₊
+  have hx : (‖x‖₊ : ℝ≥0∞) <
+      (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by simp
   refine ((summable_nat_add_iff 1).2
     (summable_norm_smul_fderiv_pow (𝔸 := R) (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx).of_norm).congr
       fun n ↦ ?_
@@ -241,7 +237,8 @@ theorem expFDeriv_apply (x y : R) :
 `expFDeriv 𝕂 x` as its Fréchet derivative at `x`. -/
 theorem hasFDerivAt_exp (x : R) :
     HasFDerivAt exp (expFDeriv 𝕂 x) x := by
-  have hx := coe_lt_radius_ofScalars_factorial_inv 𝕂 ‖x‖₊
+  have hx : (‖x‖₊ : ℝ≥0∞) <
+      (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by simp
   have h := hasFDerivAt_tsum_smul_pow_of_lt_radius (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx
   have hs := (summable_norm_smul_fderiv_pow (𝔸 := R) (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx).of_norm
   rw [hs.tsum_eq_zero_add] at h
