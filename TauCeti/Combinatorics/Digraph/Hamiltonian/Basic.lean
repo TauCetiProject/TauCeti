@@ -37,6 +37,8 @@ path, with `List.insertionSort`.
 * `Digraph.IsSpanningPath.finite`, `Digraph.not_isSpanningPath_of_infinite`: a digraph with a
   spanning path has a finite vertex type.
 * `Digraph.IsSpanningPath.length_eq`: a spanning path has one entry for each vertex.
+* `Digraph.card_isSpanningPath_of_subsingleton`: a digraph on at most one vertex has exactly
+  one spanning path, the empty path when the vertex type is empty.
 * `Digraph.isSpanningCycle_iff_isCycle`: a spanning cycle is a cycle in the sense of
   `Equiv.Perm.IsCycle` that moves every vertex and has an arc from each vertex to its image.
 * `Digraph.not_isSpanningCycle_of_subsingleton`, `Digraph.not_isSpanningCycle_one`: a digraph on

@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Digraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.Digraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.RowCol
-import TauCeti.GroupTheory.Perm.List
+import TauCeti.GroupTheory.Perm.Cycle.Notation
 
 /-!
 # Counting spanning paths by rooted cyclic permutations
