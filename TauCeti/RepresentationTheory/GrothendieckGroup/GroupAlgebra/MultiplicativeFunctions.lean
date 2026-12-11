@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Quotient
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
@@ -48,7 +47,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ZeroObject
 
-universe u v w w'
+universe u v w w' w''
 
 /-! ### Multiplicative functions along a composition series -/
 
@@ -145,7 +144,7 @@ the type-level additivity `TauCeti.jordanHolderMultiplicity_eq_add_of_exact`; th
 Noetherian and Artinian hypotheses on the three terms are exactly the finite-length
 hypotheses that additivity rests on. -/
 theorem prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact {β : Type w} [CommMonoid β]
-    {I : Type w'} [Fintype I] (c : I → β) (S' : I → Type v)
+    {I : Type w'} [Fintype I] (c : I → β) (S' : I → Type w'')
     [∀ i, AddCommGroup (S' i)] [∀ i, Module A (S' i)]
     {T : ShortComplex (ModuleCat.{v} A)} (hT : T.ShortExact)
     [IsNoetherian A T.X₁] [IsArtinian A T.X₁]
