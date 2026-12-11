@@ -5,6 +5,7 @@ Authors: Wentao Li
 -/
 module
 
+public import Mathlib.Order.Minimal
 public import TauCeti.Logic.Modal.Derivability
 import Mathlib.Order.TeichmullerTukey
 
@@ -75,21 +76,6 @@ theorem Consistent.insert_or_insert_neg (hΓ : Consistent Ax Γ) (φ : Formula �
     neg_def]
   exact fun h hneg => hΓ (hneg.mp h)
 
-/-- **Lindenbaum's lemma**. Every consistent set extends to a maximal consistent set. -/
-theorem exists_isMaxConsistent_of_consistent (hΓ : Consistent Ax Γ) :
-    ∃ Δ, Γ ⊆ Δ ∧ IsMaxConsistent Ax Δ := by
-  have hfin : Order.IsOfFiniteCharacter {Δ | Consistent Ax Δ} := by
-    intro Δ
-    refine ⟨fun h _ hsub _ => Consistent.anti h hsub, ?_⟩
-    intro h hd
-    obtain ⟨l, hl, hp⟩ := derives_iff.mp hd
-    exact h _ (fun {ψ} => hl ψ) l.finite_toSet (derives_iff.mpr ⟨l, fun _ hψ => hψ, hp⟩)
-  obtain ⟨Δ, hsub, hΔ⟩ := hfin.exists_maximal hΓ
-  have hmem (ψ : Formula α) (hc : Consistent Ax (insert ψ Δ)) : ψ ∈ Δ :=
-    hΔ.2 hc (Set.subset_insert ψ Δ) (Set.mem_insert ψ Δ)
-  refine ⟨Δ, hsub, hΔ.prop, fun φ => ?_⟩
-  exact (Consistent.insert_or_insert_neg hΔ.prop φ).imp (hmem _) (hmem _)
-
 namespace IsMaxConsistent
 
 /-- A maximal consistent set is consistent. -/
@@ -123,6 +109,34 @@ theorem neg_mem_iff (hΓ : IsMaxConsistent Ax Γ) : φ.neg ∈ Γ ↔ φ ∉ Γ 
   simp only [neg_def, hΓ.imp_mem_iff, hΓ.consistent.bot_notMem, or_false]
 
 end IsMaxConsistent
+
+/-- Deciding every formula in a consistent set is equivalent to inclusion-maximality
+among consistent sets. -/
+theorem isMaxConsistent_iff_maximal :
+    IsMaxConsistent Ax Γ ↔ Maximal (Consistent Ax) Γ := by
+  constructor
+  · intro hΓ
+    refine ⟨hΓ.consistent, fun Δ hΔ hsub φ hφ => ?_⟩
+    have hc := hΔ.anti (Set.insert_subset hφ hsub)
+    exact (hΓ.mem_or_neg_mem φ).resolve_right fun hn =>
+      consistent_insert_iff.mp hc (.of_mem hn)
+  · intro hΓ
+    have hmem (ψ : Formula α) (hc : Consistent Ax (insert ψ Γ)) : ψ ∈ Γ :=
+      hΓ.2 hc (Set.subset_insert ψ Γ) (Set.mem_insert ψ Γ)
+    refine ⟨hΓ.prop, fun φ => ?_⟩
+    exact (hΓ.prop.insert_or_insert_neg φ).imp (hmem _) (hmem _)
+
+/-- **Lindenbaum's lemma**. Every consistent set extends to a maximal consistent set. -/
+theorem exists_isMaxConsistent_of_consistent (hΓ : Consistent Ax Γ) :
+    ∃ Δ, Γ ⊆ Δ ∧ IsMaxConsistent Ax Δ := by
+  have hfin : Order.IsOfFiniteCharacter {Δ | Consistent Ax Δ} := by
+    intro Δ
+    refine ⟨fun h _ hsub _ => Consistent.anti h hsub, ?_⟩
+    intro h hd
+    obtain ⟨l, hl, hp⟩ := derives_iff.mp hd
+    exact h _ (fun {ψ} => hl ψ) l.finite_toSet (derives_iff.mpr ⟨l, fun _ hψ => hψ, hp⟩)
+  obtain ⟨Δ, hsub, hΔ⟩ := hfin.exists_maximal hΓ
+  exact ⟨Δ, hsub, isMaxConsistent_iff_maximal.mpr hΔ⟩
 
 /-- Local derivability is membership in every maximal consistent extension. -/
 theorem derives_iff_forall_isMaxConsistent :
