@@ -6,29 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence
-public import TauCeti.Probability.Gibbs.Specification
+public import TauCeti.Probability.Gibbs.Closed
+import TauCeti.MeasureTheory.Integral.Bochner.SetwiseConvergence
 
 /-!
 # Local limits of resampled measures are Gibbs
 
 Let `γ` be a specification on the full shift of configurations `I → S`, over an arbitrary
-measurable spin space `S`. The *Gibbs set* `γ.gibbsSet` is the set of Gibbs probability measures
-of `γ`, a set of `MeasureTheory.ProbabilityMeasure`s, on which the topology of local convergence
-`TauCeti.localConvergence` lives.
+measurable spin space `S`. The topology of local convergence `TauCeti.localConvergence` lives on
+the Gibbs set `γ.gibbsSet` of Gibbs probability measures of `γ`.
 
 The main result is Georgii's Theorem (4.17): for a uniformly quasilocal specification, a local
-limit of measures resampled in growing finite volumes is Gibbs. If finite measures `ν i` are
-resampled by the kernels `γ_{Λ i}` of finite volumes `Λ i` tending to `I` along a nontrivial
-filter, and the masses of all cylinder events under `ν i γ_{Λ i}` converge to those under a
-finite measure `μ`, then `μ` is Gibbs. The proof passes to the limit in the consistency equation
-`ν_i γ_{Λ_i} γ_Λ (C) = ν_i γ_{Λ_i} (C)` for `Λ ⊆ Λ_i` and a cylinder event `C`: the integrand
-`γ_Λ (C | ·)` is uniformly approximated by functions of finitely many spins, whose integrals
-converge.
+limit of measures resampled in growing finite volumes is Gibbs. If measures `ν i`, not
+necessarily finite, are resampled by the kernels `γ_{Λ i}` of finite volumes `Λ i` tending to `I`
+along a nontrivial filter, and the masses of all cylinder events under `ν i γ_{Λ i}` converge to
+those under a finite measure `μ`, then `μ` is Gibbs. The proof passes to the limit in the
+consistency equation `ν_i γ_{Λ_i} γ_Λ (C) = ν_i γ_{Λ_i} (C)` for `Λ ⊆ Λ_i` and a cylinder event
+`C`: the integrand `γ_Λ (C | ·)` is uniformly approximated by functions of finitely many spins,
+whose integrals converge.
 
 ## Main statements
 
-* `TauCeti.IsQuasilocalFun.exists_measurable_abs_sub_le`: a quasilocal function is uniformly
-  approximated by its composition with a measurable extension of finitely many spins.
+* `TauCeti.IsQuasilocalFun.exists_abs_sub_updateFinset_le`: a quasilocal function is uniformly
+  approximated by freezing all spins outside a finite set.
 * `TauCeti.IsQuasilocalFun.tendsto_integral`: integrals of a bounded measurable quasilocal
   function converge along measures whose masses of cylinder events converge to those of a finite
   measure.
@@ -36,8 +36,6 @@ converge.
   limit of measures each of which is eventually invariant under every kernel `γ_Λ` is Gibbs.
 * `TauCeti.Specification.isGibbs_of_tendsto_bind`: a local limit of measures `ν i γ_{Λ i}`,
   with `Λ i` tending to `I`, is Gibbs (Georgii, Theorem (4.17)).
-* `TauCeti.Specification.gibbsSet`, with `TauCeti.Specification.mem_gibbsSet_iff` and
-  `TauCeti.Specification.preimage_gibbsMeasures`: the Gibbs probability measures.
 * `TauCeti.Specification.isClosed_gibbsSet`: for a uniformly quasilocal specification the Gibbs
   set is closed for local convergence.
 
@@ -61,22 +59,15 @@ namespace TauCeti
 
 variable {I S : Type*} [MeasurableSpace S]
 
-/-- **Local approximation of a quasilocal function.** A quasilocal function `f` is uniformly
-within `δ > 0` of `f ∘ e ∘ restrict_Δ` for a finite set `Δ` and a measurable extension
-`e` of configurations on `Δ`: freeze the spins off `Δ` to a fixed configuration `ζ`. -/
-theorem IsQuasilocalFun.exists_measurable_abs_sub_le {f : (I → S) → ℝ} (hf : IsQuasilocalFun f)
-    (ζ : I → S) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ (Δ : Finset I) (e : (Δ → S) → I → S), Measurable e ∧
-      ∀ ω : I → S, |f ω - f (e (Δ.restrict ω))| ≤ δ := by
-  classical
+omit [MeasurableSpace S] in
+/-- **Local approximation of a quasilocal function.** For a quasilocal function `f`, a
+configuration `ζ` and `δ > 0`, there is a finite set `Δ` such that `f` is uniformly within `δ` of
+the function that replaces the spins off `Δ` by those of `ζ`. -/
+theorem IsQuasilocalFun.exists_abs_sub_updateFinset_le [DecidableEq I] {f : (I → S) → ℝ}
+    (hf : IsQuasilocalFun f) (ζ : I → S) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ Δ : Finset I, ∀ ω : I → S, |f ω - f (Function.updateFinset ζ Δ (Δ.restrict ω))| ≤ δ := by
   obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hf δ hδ
-  refine ⟨Δ, fun x i ↦ if hi : i ∈ Δ then x ⟨i, hi⟩ else ζ i, measurable_pi_iff.2 fun i ↦ ?_,
-    fun ω ↦ hΔ _ _ fun i hi ↦ by simp only [Finset.restrict, hi, dite_true]⟩
-  by_cases hi : i ∈ Δ
-  · simp only [hi, dite_true]
-    exact measurable_pi_apply _
-  · simp only [hi, dite_false]
-    exact measurable_const
+  exact ⟨Δ, fun ω ↦ hΔ _ _ fun i hi ↦ by simp [Function.updateFinset, hi]⟩
 
 /-- **Integrals of quasilocal functions converge along local limits.** Let `f` be a bounded
 measurable quasilocal function of the configurations `I → S`. If the masses of all measurable
@@ -90,83 +81,20 @@ theorem IsQuasilocalFun.tendsto_integral {f : (I → S) → ℝ} (hf : IsQuasilo
     Tendsto (fun i ↦ ∫ ω, f ω.val ∂μs i) l (𝓝 (∫ ω, f ω.val ∂μ)) := by
   rcases isEmpty_or_nonempty (I → S) with hI | ⟨⟨ζ⟩⟩
   · simp only [integral_of_isEmpty, tendsto_const_nhds]
+  classical
   have huniv := h univ (univ_mem_measurableCylinders _)
   simp only [preimage_univ] at huniv
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  set M := μ.real univ + 1
-  have hM : 0 < M := by positivity
-  -- `f` is within `δ` of the function `g` of the spins in `Δ`, frozen to `ζ` off `Δ`.
-  set δ := ε / (3 * M)
-  obtain ⟨Δ, e, he, hfg⟩ := hf.exists_measurable_abs_sub_le ζ (by positivity : 0 < δ)
-  set g : (Δ → S) → ℝ := f ∘ e
-  have hg : Measurable g := hfm.comp he
-  have hmeas : Measurable fun ω : X ↦ f ω.val := hfm.comp measurable_subtypeVal
-  have hmeas' : Measurable fun ω : X ↦ g (Δ.restrict ω.val) :=
-    hg.comp ((Finset.measurable_restrict Δ).comp measurable_subtypeVal)
-  -- Against a finite measure `ν`, the two integrals differ by at most `δ ν(X)`.
-  have hclose (ν : Measure X) [IsFiniteMeasure ν] :
-      dist (∫ ω, f ω.val ∂ν) (∫ ω, g (Δ.restrict ω.val) ∂ν) ≤ δ * ν.real univ := by
-    rw [dist_eq_norm, ← integral_sub (.of_bound hmeas.aestronglyMeasurable C
-      (ae_of_all _ fun ω ↦ hC _)) (.of_bound hmeas'.aestronglyMeasurable C
-      (ae_of_all _ fun ω ↦ hC _))]
-    exact norm_integral_le_of_norm_le_const (ae_of_all _ fun ω ↦ hfg ω.val)
-  have hlim := tendsto_integral_of_forall_tendsto_cylinder h hg fun x ↦ hC _
-  have hmass : ∀ᶠ i in l, μs i univ < ENNReal.ofReal M :=
-    huniv.eventually (gt_mem_nhds (by
-      rw [← ofReal_measureReal (measure_ne_top μ univ)]
-      exact ENNReal.ofReal_lt_ofReal_iff hM |>.2 (lt_add_one _)))
-  filter_upwards [hmass, Metric.tendsto_nhds.1 hlim (ε / 3) (by positivity)] with i hi hig
-  have : IsFiniteMeasure (μs i) := ⟨hi.trans ENNReal.ofReal_lt_top⟩
-  have hiM : (μs i).real univ ≤ M := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_le_of_le_ofReal hM.le hi.le
-  have h1 := hclose (μs i)
-  have h2 := hclose μ
-  have hδ : δ * M = ε / 3 := by
-    simp only [δ]
-    field_simp
-  calc dist (∫ ω, f ω.val ∂μs i) (∫ ω, f ω.val ∂μ)
-      ≤ dist (∫ ω, f ω.val ∂μs i) (∫ ω, g (Δ.restrict ω.val) ∂μs i) +
-        dist (∫ ω, g (Δ.restrict ω.val) ∂μs i) (∫ ω, g (Δ.restrict ω.val) ∂μ) +
-        dist (∫ ω, g (Δ.restrict ω.val) ∂μ) (∫ ω, f ω.val ∂μ) := dist_triangle4 _ _ _ _
-    _ < δ * M + ε / 3 + δ * M := by
-      rw [dist_comm (∫ ω, g (Δ.restrict ω.val) ∂μ)]
-      exact add_lt_add_of_lt_of_le (add_lt_add_of_le_of_lt
-        (h1.trans (mul_le_mul_of_nonneg_left hiM (by positivity))) hig)
-        (h2.trans (mul_le_mul_of_nonneg_left (by simp [M]) (by positivity)))
-    _ = ε := by rw [hδ]; ring
+  refine tendsto_integral_of_forall_exists_dist_le huniv fun δ hδ ↦ ?_
+  -- `f` is within `δ` of the function of the spins in `Δ` that freezes the others to `ζ`.
+  obtain ⟨Δ, hfg⟩ := hf.exists_abs_sub_updateFinset_le ζ hδ
+  have hg : Measurable (f ∘ Function.updateFinset ζ Δ) := hfm.comp measurable_updateFinset
+  exact ⟨fun ω ↦ (f ∘ Function.updateFinset ζ Δ) (Δ.restrict ω.val),
+    hg.comp ((Finset.measurable_restrict Δ).comp measurable_subtypeVal), fun ω ↦ hfg ω.val,
+    tendsto_integral_of_forall_tendsto_cylinder h hg fun _ ↦ hC _⟩
 
 namespace Specification
 
 variable {Γ : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S]
-
-/-! ### The Gibbs set -/
-
-section GibbsSet
-
-variable {X : Subshift Γ I S} (γ : Specification X)
-
-/-- The *Gibbs set* of a specification `γ`: the probability measures that are Gibbs for `γ`. -/
-def gibbsSet : Set (ProbabilityMeasure X) :=
-  {μ | γ.IsGibbs (μ : Measure X)}
-
-variable {γ}
-
-@[simp]
-theorem mem_gibbsSet_iff {μ : ProbabilityMeasure X} :
-    μ ∈ γ.gibbsSet ↔ γ.IsGibbs (μ : Measure X) :=
-  Iff.rfl
-
-variable (γ) in
-/-- The Gibbs set consists of the probability measures whose underlying measures are the Gibbs
-probability measures `γ.gibbsMeasures`. -/
-theorem preimage_gibbsMeasures :
-    ((↑) : ProbabilityMeasure X → Measure X) ⁻¹' γ.gibbsMeasures = γ.gibbsSet := by
-  ext μ
-  simp only [mem_preimage, mem_gibbsMeasures_iff, mem_gibbsSet_iff, and_iff_right_iff_imp]
-  exact fun _ ↦ inferInstance
-
-end GibbsSet
 
 /-! ### Local limits on the full shift -/
 
@@ -237,9 +165,9 @@ theorem isClosed_gibbsSet (hγ : γ.IsUniformlyQuasilocal) :
   refine @isClosed_iff_clusterPt _ (localConvergence _) _ |>.2 fun μ hμ ↦ ?_
   -- Along the trace on the Gibbs set of the local neighbourhoods of `μ`, every measure is Gibbs.
   let L := @nhds _ (localConvergence ((⊤ : Subshift Γ I S) : Set (I → S))) μ
-  have : (L ⊓ 𝓟 γ.gibbsSet).NeBot := hμ
-  refine isGibbs_of_tendsto hγ (μs := ((↑) : ProbabilityMeasure _ → Measure _))
-    (l := L ⊓ 𝓟 γ.gibbsSet)
+  have : (L ⊓ 𝓟 γ.gibbsSet).NeBot := @ClusterPt.neBot _ (localConvergence _) _ _ hμ
+  refine mem_gibbsSet_iff.2 <| isGibbs_of_tendsto hγ
+    (μs := ((↑) : ProbabilityMeasure _ → Measure _)) (l := L ⊓ 𝓟 γ.gibbsSet)
     (fun Λ ↦ Filter.mem_of_superset (Filter.mem_inf_of_right (mem_principal_self _))
       fun ν hν ↦ (mem_gibbsSet_iff.1 hν).bind_kernel Λ) fun A hA ↦ ?_
   have := (tendsto_localConvergence_iff.1 (@tendsto_id _ L) A hA).mono_left

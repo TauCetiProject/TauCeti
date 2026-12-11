@@ -30,6 +30,10 @@ action on a metrisable Borel space
 (`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`), so the invariant Gibbs
 measures do too (`TauCeti.Specification.isClosed_setOf_mem_gibbsInvariant`).
 
+The *Gibbs set* `TauCeti.Specification.gibbsSet` of a specification on any subshift is the set of
+its Gibbs probability measures, as a set of `MeasureTheory.ProbabilityMeasure`s
+(`TauCeti.Specification.mem_gibbsSet_iff`, `TauCeti.Specification.preimage_gibbsMeasures`).
+
 The route: a probability measure `μ` is Gibbs iff `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite
 `Λ` and every cylinder event `C` (`TauCeti.Specification.isGibbs_iff_forall_lintegral_eq`). Both
 sides are weakly continuous in `μ`: the left one because `γ_Λ (C | ·)` is a continuous function
@@ -54,6 +58,32 @@ namespace TauCeti
 variable {Γ I S : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S] [MeasurableSpace S]
 
 namespace Specification
+
+section GibbsSet
+
+variable {X : Subshift Γ I S} (γ : Specification X)
+
+/-- The *Gibbs set* of a specification `γ`: the probability measures that are Gibbs for `γ`. -/
+def gibbsSet : Set (ProbabilityMeasure X) :=
+  {μ | γ.IsGibbs (μ : Measure X)}
+
+variable {γ}
+
+@[simp]
+theorem mem_gibbsSet_iff {μ : ProbabilityMeasure X} :
+    μ ∈ γ.gibbsSet ↔ γ.IsGibbs (μ : Measure X) :=
+  Iff.rfl
+
+variable (γ) in
+/-- The Gibbs set consists of the probability measures whose underlying measures are the Gibbs
+probability measures `γ.gibbsMeasures`. -/
+theorem preimage_gibbsMeasures :
+    ((↑) : ProbabilityMeasure X → Measure X) ⁻¹' γ.gibbsMeasures = γ.gibbsSet := by
+  ext μ
+  simp only [mem_preimage, mem_gibbsMeasures_iff, mem_gibbsSet_iff, and_iff_right_iff_imp]
+  exact fun _ ↦ inferInstance
+
+end GibbsSet
 
 variable {X : Subshift Γ I S} {γ : Specification X} [Countable I] [Countable S] [DiscreteTopology S]
   [DiscreteMeasurableSpace S]
