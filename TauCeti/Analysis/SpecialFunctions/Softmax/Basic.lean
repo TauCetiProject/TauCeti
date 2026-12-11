@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -30,6 +30,7 @@ structure of that derivative.
 
 ## Main results
 
+* `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
@@ -46,13 +47,18 @@ softmax versions also cover the empty index type.
 
 ## References
 
+* I. Goodfellow, Y. Bengio and A. Courville, *Deep Learning*, MIT Press, 2016, §6.2.2.3,
+  equation (6.30) (`TauCeti.log_softmax`).
 * B. Gao and L. Pavel, *On the properties of the softmax function with application in game
-  theory and reinforcement learning*, arXiv:1704.00805, 2017, Proposition 2.
+  theory and reinforcement learning*, arXiv:1704.00805v4, 2018, Proposition 2.
 * H. Kim, G. Papamakarios and A. Mnih, *The Lipschitz constant of self-attention*, ICML 2021,
   Appendix A and Appendix C, equation (13).
 * The quotient-rule computation of `TauCeti.hasFDerivAt_softmax` follows
   `TauCeti.Probability.hasFDerivAt_logisticNormalChart_coords`, the same Jacobian for the
   logistic chart in coordinates away from a reference category.
+* Prior formalization: `Real.log_softmax` in
+  `MathlibExt/Analysis/SpecialFunctions/LogSumExp.lean` of facebookresearch/atlas-lean (commit
+  f99a5a5dc) proves `TauCeti.log_softmax` for a nonempty index type.
 -/
 
 public section
@@ -94,6 +100,12 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   funext i
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
+
+/-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
+theorem log_softmax (z : ι → ℝ) (i : ι) :
+    Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
+  rw [softmax_apply, Real.log_div (Real.exp_pos _).ne'
+    (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne', Real.log_exp]
 
 /-! ### The softmax Jacobian -/
 
