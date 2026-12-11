@@ -384,7 +384,7 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
   simp [heq, d, f, tripleCombine_comp_tripleLift_apply]
 
 /-- If an integer is a unit on an affine test scheme, multiplication by it is bijective on the
-kernel of reduction of points of a group scheme over a square-zero ideal. -/
+kernel of reduction, modulo a square-zero ideal, of points of a group scheme over a field. -/
 public theorem bijective_zpow_infinitesimalPoints_quotient_of_sq_eq_bot {K : Type u} [Field K]
     (G : Over (Spec (.of K))) [GrpObj G] {B : CommRingCat.{u}} (t : Spec B ⟶ Spec (.of K))
     (I : Ideal B) (hI : I ^ 2 = ⊥) (n : ℤ) (hn : IsUnit (n : B)) :
