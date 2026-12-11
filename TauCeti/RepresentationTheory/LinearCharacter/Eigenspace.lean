@@ -70,6 +70,10 @@ those components.
   `#G • S_χ`.
 * `Representation.charSum_apply_eq_zero_of_mem_invariants`: over a domain, a nontrivial character
   sum kills invariant vectors.
+* `Representation.charSum_apply_eq_sum_sub`: over a domain, a nontrivial character sum is
+  `S_χ(v) = ∑ g, χ(g)⁻¹ (ρ(g) v - v)`.
+* `Representation.IntertwiningMap.apply_mem_charEigenspace_iff`: injective intertwining maps
+  reflect `V^χ`.
 * `Representation.charSum_self_apply`, `Representation.charSum_sub_self_inv_apply`: the translation
   law and the Euler-factor identity.
 * `Representation.IntertwiningMap.map_charSum`: intertwining maps commute with character sums.
@@ -172,6 +176,16 @@ theorem charEigenspaceMap_comp (f : IntertwiningMap σ τ) (f' : IntertwiningMap
     (f.comp f').charEigenspaceMap χ = f.charEigenspaceMap χ ∘ₗ f'.charEigenspaceMap χ :=
   (rfl)
 
+/-- **Injective intertwining maps reflect eigenvectors**: if `f : ρ → σ` is injective, then `f v`
+lies in `W^χ` exactly when `v` lies in `V^χ`. -/
+theorem apply_mem_charEigenspace_iff {f : IntertwiningMap ρ σ} (hf : Function.Injective f)
+    {v : V} : f v ∈ σ.charEigenspace χ ↔ v ∈ ρ.charEigenspace χ := by
+  refine ⟨fun h ↦ ?_, f.apply_mem_charEigenspace χ⟩
+  rw [mem_charEigenspace_iff] at h ⊢
+  intro g
+  apply hf
+  rw [f.isIntertwining, h, map_smul]
+
 /-- Taking `χ`-eigensubmodules preserves injectivity. -/
 theorem charEigenspaceMap_injective {f : IntertwiningMap ρ σ} (hf : Function.Injective f) :
     Function.Injective (f.charEigenspaceMap χ) := fun _ _ h =>
@@ -258,6 +272,18 @@ theorem charSum_apply_eq_zero_of_mem_invariants [IsDomain k] (hχ : χ ≠ 1) {v
   simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
     MonoidHom.inv_apply] at this
   rw [charSum_apply_of_mem_invariants ρ χ hv, this, zero_smul]
+
+/-- **The character sum of a nontrivial character only sees differences**: over a domain,
+`S_χ(v) = ∑ g, χ(g)⁻¹ (ρ(g) v - v)`, because `∑ g, χ(g)⁻¹ = 0`. So `S_χ(v)` lies in every
+submodule containing all the differences `ρ(g) v - v`. -/
+theorem charSum_apply_eq_sum_sub [IsDomain k] (hχ : χ ≠ 1) (v : V) :
+    ρ.charSum χ v = ∑ g, (((χ g)⁻¹ : kˣ) : k) • (ρ g v - v) := by
+  -- the character sum of `v` for the trivial action is `(∑ g, χ(g)⁻¹) • v = 0`
+  have h := (trivial k G V).charSum_apply_eq_zero_of_mem_invariants χ hχ (v := v)
+    (by simp [mem_invariants])
+  rw [charSum_apply] at h
+  simp only [smul_sub, Finset.sum_sub_distrib, charSum_apply, trivial_apply] at h ⊢
+  rw [h, sub_zero]
 
 /-- **The character sum squares to the group order times itself**: `S_χ ∘ S_χ = #G • S_χ`. -/
 theorem charSum_comp_charSum : ρ.charSum χ ∘ₗ ρ.charSum χ = Nat.card G • ρ.charSum χ :=

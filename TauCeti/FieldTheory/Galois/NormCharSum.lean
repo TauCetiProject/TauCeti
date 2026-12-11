@@ -59,6 +59,9 @@ The basic properties are:
   `TauCeti.charSumNorm_units_map_algebraMap_mul`: for a nontrivial character with values in a
   domain, `ξ_χ` vanishes when the norm is Galois invariant, and so is unchanged by the sign and by
   scalars from `F`.
+* `TauCeti.charSumNorm_mem_range_baseChange`: for a nontrivial character with values in a
+  domain, `ξ_χ(z)` lies in the image of `O ⊗ A` for any `f : A →* Lˣ` whose range contains the
+  ratios `δ(N_{M/L} z) / N_{M/L} z`.
 * `TauCeti.baseChange_units_map_charSumNorm` and `TauCeti.baseChange_units_map_charSumNorm_eq_sum`:
   for `M/F` finite Galois, the image of `ξ_χ(z)` in `O ⊗ Mˣ` is the character sum of `1 ⊗ z` for
   the character `χ ∘ res` of `Gal(M/F)`.
@@ -166,6 +169,20 @@ theorem charSumNorm_units_map_algebraMap_mul [Algebra F M] [IsScalarTower F L M]
   have h : Algebra.norm L (algebraMap F M c) = algebraMap F L c ^ Module.finrank L M := by
     rw [IsScalarTower.algebraMap_apply F L M, Algebra.norm_algebraMap]
   simp [h]
+
+/-- **`ξ_χ(z)` depends only on the ratios of conjugates of the norm.** For a nontrivial character
+with values in a domain, if each ratio `δ(N_{M/L} z) / N_{M/L} z` with `δ ∈ Gal(L/F)` lies in the
+image of a homomorphism `f : A →* Lˣ`, then `ξ_χ(z)` lies in the image of `O ⊗ A`. For instance,
+with `f` the inclusion of the units of the ring of integers, `ξ_χ(z)` is a unit even when
+`N_{M/L} z` is not. -/
+theorem charSumNorm_mem_range_baseChange [IsDomain O] (hχ : χ ≠ 1) {A : Type*} [CommGroup A]
+    (f : A →* Lˣ) {z : Mˣ} (hz : ∀ σ : L ≃ₐ[F] L,
+      σ • Units.map (Algebra.norm L) z / Units.map (Algebra.norm L) z ∈ f.range) :
+    charSumNorm χ z ∈ LinearMap.range (f.toAdditive.toIntLinearMap.baseChange O) := by
+  rw [charSumNorm_def, charSum_apply_eq_sum_sub _ χ hχ]
+  refine Submodule.sum_mem _ fun σ _ ↦ ?_
+  obtain ⟨a, ha⟩ := hz σ
+  exact Submodule.smul_mem _ _ ⟨1 ⊗ₜ Additive.ofMul a, by simp [ha, ← tmul_sub, ofMul_div]⟩
 
 section Galois
 
