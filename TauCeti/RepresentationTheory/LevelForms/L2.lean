@@ -45,8 +45,9 @@ noncomputable def levelFormsEquivL2 (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) 
 /-- Evaluation in the `ℓ²` model gives the original coefficient at the representative. -/
 @[simp] theorem coe_levelFormsEquivL2_apply (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
     (f : ρ.levelForms Γ) (q : DoubleCoset.Quotient (Γ : Set G) J) :
-    ((ρ.levelFormsEquivL2 Γ c hc f).ofLp q : M) = (f : G → M) (c q) :=
-  coe_levelFormsEquivPi_apply c hc f q
+    ((ρ.levelFormsEquivL2 Γ c hc f).ofLp q : M) = (f : G → M) (c q) := by
+  simp only [levelFormsEquivL2, LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv,
+    WithLp.ofLp_toLp, coe_levelFormsEquivPi_apply]
 
 /-- The form reconstructed from an `ℓ²` tuple `z` takes the value `ρ (op u) (z.ofLp q)`
 at `γ * c q * u` for `γ ∈ Γ` and `u ∈ J`. -/
