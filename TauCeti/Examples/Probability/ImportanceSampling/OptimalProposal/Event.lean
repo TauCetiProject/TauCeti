@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.ImportanceSampling.OptimalProposalDivergence
+public import TauCeti.Probability.ImportanceSampling.OptimalProposal.Divergence
 
 /-!
 # Importance sampling for an event probability
