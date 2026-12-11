@@ -55,6 +55,40 @@ theorem centeringMatrix_apply (i j : ι) :
     centeringMatrix ι i j = (if i = j then 1 else 0) - (Fintype.card ι : ℝ)⁻¹ := by
   simp [centeringMatrix_def, Matrix.one_apply]
 
+/-- The centering matrix is unchanged by transposition. -/
+@[simp]
+theorem transpose_centeringMatrix : (centeringMatrix ι)ᵀ = centeringMatrix ι := by
+  ext i j
+  simp [centeringMatrix_apply, eq_comm]
+
+/-- The centering matrix annihilates constant column vectors. -/
+@[simp]
+theorem centeringMatrix_mulVec_const (c : ℝ) :
+    centeringMatrix ι *ᵥ (fun _ ↦ c) = 0 := by
+  ext i
+  have : Nonempty ι := ⟨i⟩
+  have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  simp [mulVec, dotProduct, centeringMatrix_apply, sub_mul, Finset.sum_sub_distrib, hn]
+
+/-- The centering matrix annihilates constant row vectors. -/
+@[simp]
+theorem const_vecMul_centeringMatrix (c : ℝ) :
+    (fun _ ↦ c) ᵥ* centeringMatrix ι = 0 := by
+  rw [← transpose_centeringMatrix, vecMul_transpose, centeringMatrix_mulVec_const]
+
+/-- Centering twice has the same effect as centering once. -/
+@[simp]
+theorem centeringMatrix_mul_self : centeringMatrix ι * centeringMatrix ι = centeringMatrix ι := by
+  have h : centeringMatrix ι * (of fun _ _ ↦ (1 : ℝ)) = 0 := by
+    ext i _
+    exact congrFun (centeringMatrix_mulVec_const (ι := ι) 1) i
+  calc
+    centeringMatrix ι * centeringMatrix ι =
+        centeringMatrix ι * (1 - (Fintype.card ι : ℝ)⁻¹ • of fun _ _ ↦ 1) := by
+      rw [← centeringMatrix_def]
+    _ = centeringMatrix ι := by
+      simp only [mul_sub, mul_one, Matrix.mul_smul, h, smul_zero, sub_zero]
+
 /-- The entries of a doubly centred matrix: `(H M H)ᵢⱼ` is `Mᵢⱼ` minus the mean of column `j`,
 minus the mean of row `i`, plus the grand mean of `M`. -/
 theorem centeringMatrix_mul_mul_apply (M : Matrix ι ι ℝ) (i j : ι) :

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Analysis.Matrix.Centering
+public import TauCeti.LinearAlgebra.Matrix.Centering
 import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
@@ -18,10 +18,11 @@ For a dissimilarity matrix `Δ : Matrix ι ι ℝ` the doubly centred matrix is
 `B = -½ H (Δ ∘ Δ) H`, where `H` is the centering matrix and `Δ ∘ Δ` squares entrywise. For the
 distance matrix `Δᵢⱼ = ‖xᵢ - xⱼ‖` of points of a real inner product space, `B` is the Gram matrix
 `Bᵢⱼ = ⟪xᵢ - m, xⱼ - m⟫` of the points centred at their centroid `m`. Conversely, for a symmetric
-`Δ` with zero diagonal, `Bᵢᵢ + Bⱼⱼ - 2 Bᵢⱼ = Δᵢⱼ²`, so any Gram factorization of `B` realizes
-`Δ` as a distance matrix. This is classical (Torgerson–Gower) scaling, and gives Schoenberg's
-criterion with the dimension: a symmetric nonnegative `Δ` with zero diagonal is the distance
-matrix of points of `ℝᵖ` exactly when `B` is positive semidefinite of rank at most `p`.
+`Δ` with zero diagonal, `Bᵢᵢ + Bⱼⱼ - 2 Bᵢⱼ = Δᵢⱼ²`, so if `Δ` is also nonnegative, any Gram
+factorization of `B` realizes `Δ` as a distance matrix. This is classical (Torgerson–Gower) scaling,
+and gives Schoenberg's criterion with the dimension: a symmetric nonnegative `Δ` with zero diagonal
+is the distance matrix of points of `ℝᵖ` exactly when `B` is positive semidefinite of rank at most
+`p`.
 
 ## Main definitions
 
@@ -68,6 +69,17 @@ theorem doubleCenteredGram_def (Δ : Matrix ι ι ℝ) :
       (-(1 / 2 : ℝ)) • (centeringMatrix ι * Δ.map (· ^ 2) * centeringMatrix ι) :=
   (rfl)
 
+/-- Double centering preserves symmetry. -/
+theorem IsSymm.doubleCenteredGram {Δ : Matrix ι ι ℝ} (h : Δ.IsSymm) :
+    (doubleCenteredGram Δ).IsSymm := by
+  simp only [doubleCenteredGram_def, IsSymm, transpose_smul, transpose_mul,
+    transpose_centeringMatrix, (h.map (· ^ 2)).eq, Matrix.mul_assoc]
+
+/-- Double centering preserves the Hermitian property for real matrices. -/
+theorem IsHermitian.doubleCenteredGram {Δ : Matrix ι ι ℝ} (h : Δ.IsHermitian) :
+    (doubleCenteredGram Δ).IsHermitian := by
+  simpa only [isHermitian_iff_isSymm] using h.isSymm.doubleCenteredGram
+
 /-- The entries of the doubly centred matrix, with `n = card ι`:
 `Bᵢⱼ = -½ (Δᵢⱼ² - n⁻¹ ∑ₖ Δₖⱼ² - n⁻¹ ∑ₖ Δᵢₖ² + n⁻² ∑ₖ ∑ₗ Δₖₗ²)`. -/
 theorem doubleCenteredGram_apply (Δ : Matrix ι ι ℝ) (i j : ι) :
@@ -102,8 +114,7 @@ theorem doubleCenteredGram_dist {E : Type*} [SeminormedAddCommGroup E] [InnerPro
   have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   -- The centred points sum to `0`.
   have hsum : ∑ k, y k = 0 := by
-    rw [hy, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℝ,
-      smul_smul, mul_inv_cancel₀ hn, one_smul, sub_self]
+    simp [hy, Finset.sum_sub_distrib, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn]
   have hd (k l : ι) : dist (x k) (x l) ^ 2 = ‖y k‖ ^ 2 + ‖y l‖ ^ 2 - 2 * ⟪y k, y l⟫ := by
     rw [dist_eq_norm, show x k - x l = y k - y l by simp only [hy, sub_sub_sub_cancel_right],
       norm_sub_sq_real]
@@ -122,18 +133,7 @@ theorem exists_euclidean_realization_iff (Δ : Matrix ι ι ℝ) (hsymm : Δ.IsS
     (hdiag : ∀ i, Δ i i = 0) (hnn : ∀ i j, 0 ≤ Δ i j) (p : ℕ) :
     (∃ x : ι → EuclideanSpace ℝ (Fin p), ∀ i j, Δ i j = dist (x i) (x j)) ↔
       (doubleCenteredGram Δ).PosSemidef ∧ (doubleCenteredGram Δ).rank ≤ p := by
-  -- A positive-semidefinite matrix of rank at most `p` is a Gram matrix of vectors of `ℝᵖ`.
-  have key : (doubleCenteredGram Δ).PosSemidef ∧ (doubleCenteredGram Δ).rank ≤ p ↔
-      ∃ v : ι → EuclideanSpace ℝ (Fin p), doubleCenteredGram Δ = gram ℝ v := by
-    have h := posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self (𝕜 := ℝ) (m := Fin p)
-      (B := doubleCenteredGram Δ)
-    rw [Fintype.card_fin] at h
-    rw [h]
-    refine ⟨fun ⟨A, hA⟩ ↦ ⟨_, hA.trans (conjTranspose_mul_self_eq_gram A)⟩, fun ⟨v, hv⟩ ↦
-      ⟨of fun k i ↦ v i k, hv.trans ?_⟩⟩
-    rw [conjTranspose_mul_self_eq_gram]
-    simp only [of_apply, WithLp.toLp_ofLp]
-  rw [key]
+  rw [← Fintype.card_fin p, posSemidef_and_rank_le_iff_eq_gram, Fintype.card_fin]
   constructor
   · rintro ⟨x, hx⟩
     refine ⟨fun i ↦ x i - (Fintype.card ι : ℝ)⁻¹ • ∑ j, x j, ?_⟩
