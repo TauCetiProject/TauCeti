@@ -116,10 +116,9 @@ theorem hasParahoricType_one_iff_forall_mem_parahoricSubgroup
     σ.HasParahoricType v e b 1 (fun _ ↦ 1) (fun _ ↦ v) ↔
       ∀ k ∈ parahoricSubgroup (OrderDual.toDual ∘ b) (maximalIdeal R), σ k v = v := by
   have hmem (k : GL ι R) : GeneralLinearGroup.map (residue R) k ∈ blockTriangularGroup _ b ↔
-      k ∈ parahoricSubgroup (OrderDual.toDual ∘ b) (maximalIdeal R) := by
-    simp only [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
-      Function.comp_apply, OrderDual.toDual_lt_toDual, ← residue_eq_zero_iff,
-      GeneralLinearGroup.map_apply]
+      k ∈ parahoricSubgroup (OrderDual.toDual ∘ b) (maximalIdeal R) :=
+    SetLike.ext_iff.mp (comap_generalLinearGroupMap_residue_blockTriangularGroup
+      (τ := OrderDual.toDual ∘ b)) k
   refine ⟨fun h k hk ↦ (h.apply_eq_of_mem k ((hmem k).2 hk)).trans ?_,
     fun h ↦ ⟨he, fun k x hk _ ↦ (h k ((hmem k).1 hk)).trans ?_⟩⟩
   all_goals simp only [MulChar.toUnitHom_one, detProdCharOn_one, MulChar.one_apply_coe,
