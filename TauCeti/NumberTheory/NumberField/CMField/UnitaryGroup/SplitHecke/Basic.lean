@@ -365,19 +365,10 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
 @[simp]
 theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw 0 v = v := by
-  set K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
-  have hvK := (mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv
-  rw [splitHeckeOperator, minusculeDiag_zero,
-    doubleCosetOperator_apply_eq_finsum _ hvK]
-  -- there is a single term since `K ∩ 1 K 1⁻¹ = K`, and it is `v`
-  have : Subsingleton (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
-      K).subgroupOf K) := by
-    rw [map_one, one_smul, Subgroup.subgroupOf_self]
-    exact QuotientGroup.subsingleton_quotient_top
-  have : Unique (K ⧸ (ConjAct.toConjAct (1 : GL (Fin n) (w.adicCompletion E)) •
-      K).subgroupOf K) := Unique.mk' _
-  rw [finsum_unique, mul_one]
-  simpa using mem_weightSpace.1 hvK (Quotient.out _)
+  rw [splitHeckeOperator, minusculeDiag_zero, Representation.doubleCosetOperator_def,
+    TauCeti.doubleCoset_one_self]
+  exact (ρ.comp (ofSplitPlace E (Fin n) w hw)).heckeOperator_indicator_self_apply
+    ((mem_splitSphericalVectors_iff_mem_weightSpace hw).1 hv)
 
 /-- **Intertwiners commute with `T_{w,j}`.** A linear map `L` with
 `L ∘ ρ(ι_w(x)) = ρ'(ι_w(x)) ∘ L` for every `x ∈ GL_n(E_w)` carries `T_{w,j}` for `ρ` to `T_{w,j}`
