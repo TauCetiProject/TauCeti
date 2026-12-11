@@ -29,19 +29,9 @@ open TauCeti.ConstantFormSimilitude (inl coordinateMap multiplierCoordinateMap)
 
 namespace TauCeti.SymplecticSimilitude
 
-universe u w
+universe u
 
 variable (R : Type u) [CommRing R]
-
-private theorem pointsMulEquiv_matrixProjection (A : CommAlgCat.{w} R)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 1) A) :
-    GeneralLinear.pointsMulEquiv 2
-      ((CommHopfAlgCat.Hom.mapPointsFunctor (inl R 2 ≫ coordinateMap R 2 (JFin 1 R))).app A p) =
-        pointsMulEquivGLTwo R A p := by
-  rw [pointsMulEquivGLTwo_apply, ← ConstantFormSimilitude.pointsMulEquiv_coe R 2 (JFin 1 R) p,
-    ConstantFormSimilitude.ambientPointsMulEquiv_apply,
-    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, ConstantFormSimilitude.coordinateMap_def]
-  rfl
 
 /-- The canonical Hopf-algebra isomorphism `O(GSp₂) ≅ O(GL₂)` over any commutative base ring. -/
 noncomputable def coordinateIsoGLTwo :
@@ -59,30 +49,35 @@ noncomputable def coordinateIsoGLTwo :
   exact (asIso f).symm
 
 /-- The inverse is pullback along the matrix projection `GSp₂ → GL₂`. -/
-@[simp]
+-- Keep the inverse intact for the generic isomorphism cancellation lemmas.
 theorem coordinateIsoGLTwo_inv :
     (coordinateIsoGLTwo R).inv = inl R 2 ≫ coordinateMap R 2 (JFin 1 R) :=
   (rfl)
 
+/-- The forward isomorphism recovers every function pulled back from the matrix factor. -/
+-- Simplify before the composite is expanded into two applications.
+@[simp↓]
+theorem coordinateIsoGLTwo_hom_matrixProjection (x : GeneralLinear.coordinateHopfAlgebra R 2) :
+    (coordinateIsoGLTwo R).hom.hom
+      ((inl R 2 ≫ coordinateMap R 2 (JFin 1 R)).hom x) = x := by
+  rw [← coordinateIsoGLTwo_inv, ← CommHopfAlgCat.comp_apply, Iso.inv_hom_id,
+    CommHopfAlgCat.id_apply]
+
 /-- Under the rank-one isomorphism the multiplier coordinate is the generic determinant. -/
-@[simp]
+@[simp↓]
 theorem coordinateIsoGLTwo_hom_multiplier :
     (coordinateIsoGLTwo R).hom.hom ((multiplierCoordinateMap R 2 (JFin 1 R)).hom
       (LaurentPolynomial.T 1)) = GeneralLinear.determinantGroupLike R 2 := by
   let A := CommAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R 2)
   let p := toConv (coordinateIsoGLTwo R).hom.hom.toAlgHom
-  have h := pointsMulEquiv_matrixProjection R A p
-  rw [← coordinateIsoGLTwo_inv, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  have hid : p.ofConv.comp (coordinateIsoGLTwo R).inv.hom.toAlgHom = AlgHom.id R _ :=
-    congrArg (fun f ↦ (_root_.CommHopfAlgCat.Hom.hom f).toAlgHom)
-      (coordinateIsoGLTwo R).inv_hom_id
-  rw [hid] at h
   calc
     _ = ((multiplierPoints R 1 A (pointsMulEquiv R 1 A p) : Aˣ) : A) :=
       (multiplierPoints_pointsMulEquiv p).symm
     _ = _ := by
-      rw [← det_pointsMulEquivGLTwo, ← h, Matrix.GeneralLinearGroup.val_det_apply,
+      rw [← det_pointsMulEquivGLTwo, ← pointsMulEquiv_matrixProjection R A p,
+        CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, Matrix.GeneralLinearGroup.val_det_apply,
         GeneralLinear.pointsMulEquiv_apply, ← GeneralLinear.point_apply_determinantGroupLike]
-      rfl
+      rw [ofConv_toConv, AlgHom.comp_apply, ofConv_toConv]
+      simp only [BialgHom.coe_toAlgHom, coordinateIsoGLTwo_hom_matrixProjection R]
 
 end TauCeti.SymplecticSimilitude
