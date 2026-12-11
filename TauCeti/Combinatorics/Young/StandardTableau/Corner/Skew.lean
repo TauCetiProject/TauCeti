@@ -244,10 +244,11 @@ noncomputable def extend (hc : outer.IsCorner c)
 
 /-- The restored corner carries the largest label. -/
 @[simp]
-theorem extend_apply_self (hc : outer.IsCorner c)
-    (U : SkewStandardYoungTableau inner (outer.erase c)) (hd : c ∈ outer.cells \ inner.cells) :
-    (extend hc U ⟨c, hd⟩).val = (outer.erase c).card - inner.card :=
-  extendLabel_of_eq hc U _ rfl
+theorem extend_apply_val_of_eq (hc : outer.IsCorner c)
+    (U : SkewStandardYoungTableau inner (outer.erase c)) (d : ↥(outer.cells \ inner.cells))
+    (hd : d.val = c) :
+    (extend hc U d).val = (outer.erase c).card - inner.card :=
+  extendLabel_of_eq hc U d hd
 
 /-- Away from the restored corner the labels are unchanged. -/
 @[simp]
@@ -278,7 +279,7 @@ theorem extend_restrict (hc : outer.IsCorner c) (T : SkewStandardYoungTableau in
   by_cases hd : d.val = c
   · obtain ⟨d, hd'⟩ := d
     subst hd
-    rw [extend_apply_self]
+    rw [extend_apply_val_of_eq _ _ _ rfl]
     have hT' : (T ⟨d, hd'⟩).val + 1 = outer.card - inner.card := hT
     have := hc.card_sub_card_eq_card_erase_sub_card_add_one (le_erase_of_notMem T.le hci)
     omega
@@ -305,7 +306,7 @@ private noncomputable def cornerFiberEquiv (h : inner.card < outer.card)
   invFun U := ⟨extend (mem_corners.mp c.property) U, Subtype.ext <|
     (maxCell_eq_iff h _ (Finset.mem_sdiff.mpr ⟨(mem_corners.mp c.property).mem,
       notMem_inner U⟩)).mpr <| by
-      rw [extend_apply_self]
+      rw [extend_apply_val_of_eq (mem_corners.mp c.property) U _ rfl]
       exact ((mem_corners.mp c.property).card_sub_card_eq_card_erase_sub_card_add_one U.le).symm⟩
   left_inv T := Subtype.ext (extend_restrict _ _ _ _)
   right_inv U := restrict_extend _ _ _ _
