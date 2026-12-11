@@ -38,9 +38,11 @@ the bound `C` is supplied by `UnconditionalSchauderBasis.nnNormProjBound`.
 
 In a Banach space every bounded scalar family `a ∈ ℓ^∞(β, 𝕜)` then defines the multiplier
 `x ↦ ∑' i, a i • b.coord i x • b i`, whose series converges unconditionally
-(`UnconditionalSchauderBasis.hasSum_multiplier`). This is the continuous bilinear map
-`UnconditionalSchauderBasis.multiplier`, of norm at most `4 * b.nnNormProjBound` (and at most `C`
-over `ℝ` or `2 * C` over `𝕜` from initial-segment sign bounds `C`); it acts on each basis vector
+via `UnconditionalSchauderBasis.unconditional_toProjectionFamily` and
+`TauCeti.ProjectionFamily.Unconditional.hasSum_multiplier`. The resulting continuous bilinear map
+`TauCeti.ProjectionFamily.Unconditional.multiplier` has norm at most `4 * b.nnNormProjBound`
+(and at most `C` over `ℝ` or `2 * C` over `𝕜` from initial-segment sign bounds `C`);
+it acts on each basis vector
 by its coefficient and is multiplicative, sending `1` to the identity.
 
 ## References
@@ -56,14 +58,14 @@ noncomputable section
 open Filter Set Topology
 open scoped ENNReal lp
 
-namespace UnconditionalSchauderBasis
+namespace GeneralSchauderBasis
 
-section Reindex
+section ProjectionFamily
 
 variable {β γ 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  (b : UnconditionalSchauderBasis β 𝕜 X)
+  {L : SummationFilter β} (b : GeneralSchauderBasis β 𝕜 X L)
 
-/-- The rank-one projection family associated to an unconditional Schauder basis. -/
+/-- The rank-one projection family associated to a generalized Schauder basis. -/
 def toProjectionFamily : TauCeti.ProjectionFamily β 𝕜 X where
   proj i := b.proj {i}
   orthogonal := by
@@ -89,8 +91,19 @@ theorem toProjectionFamily_partialSum (s : Finset β) :
   ext x
   simp
 
+end ProjectionFamily
+
+end GeneralSchauderBasis
+
+namespace UnconditionalSchauderBasis
+
+section Reindex
+
+variable {β γ 𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  (b : UnconditionalSchauderBasis β 𝕜 X)
+
 /-- The associated rank-one projection family is unconditional. -/
-theorem toProjectionFamily_unconditional : b.toProjectionFamily.Unconditional := by
+theorem unconditional_toProjectionFamily : b.toProjectionFamily.Unconditional := by
   rw [TauCeti.ProjectionFamily.unconditional_iff]
   intro x
   simpa only [b.toProjectionFamily_proj_apply] using b.expansion x
@@ -154,9 +167,9 @@ with scalar coefficients of norm at most `t` has norm at most `4 * t * C`. -/
 theorem norm_sum_smul_coord_smul_le {C : ℝ} (hC : ∀ A : Finset β, ‖b.proj A‖ ≤ C)
     (A : Finset β) {a : β → 𝕜} {t : ℝ} (ht : 0 ≤ t) (ha : ∀ i ∈ A, ‖a i‖ ≤ t) (x : X) :
     ‖∑ i ∈ A, a i • b.coord i x • b i‖ ≤ 4 * t * C * ‖x‖ := by
-  rw [mul_assoc _ C]
-  refine TauCeti.norm_sum_smul_le_four_mul (fun u _ ↦ ?_) ht ha
-  simpa using (b.proj u).le_of_opNorm_le (hC u) x
+  simpa only [b.toProjectionFamily_proj_apply, smul_smul, mul_assoc, mul_comm t C] using
+    b.toProjectionFamily.norm_sum_smul_le_of_partialSum_bound
+      (by simpa only [b.toProjectionFamily_partialSum] using hC) A ht ha x
 
 /-- If signed coordinate multipliers of a generalized Schauder basis over a finite set `B` satisfy
 `‖∑ i ∈ B, (ε i : 𝕜) • b.coord i x • b i‖ ≤ K * ‖b.proj B x‖` for all `ε : β → ℝ` with
@@ -300,118 +313,87 @@ section Multiplier
 variable {β 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [CompleteSpace X] (b : UnconditionalSchauderBasis β 𝕜 X)
 
-/-- In a Banach space, the expansion of a vector along an unconditional basis stays
-unconditionally summable after multiplying its terms by a bounded scalar family. -/
-theorem summable_smul_coord_smul (a : ℓ^∞(β, 𝕜)) (x : X) :
-    Summable fun i ↦ a i • b.coord i x • b i := by
-  simpa only [b.toProjectionFamily_proj_apply, smul_smul] using
-    b.toProjectionFamily_unconditional.summable_smul a x
-
-/-- The coordinate multiplier of an unconditional basis of a Banach space: a bounded scalar family
-`a` acts by `x ↦ ∑' i, a i • b.coord i x • b i`. -/
-def multiplier : ℓ^∞(β, 𝕜) →L[𝕜] X →L[𝕜] X :=
-  b.toProjectionFamily_unconditional.multiplier
-
-/-- The coordinate multiplier series converges unconditionally to the multiplier. -/
-theorem hasSum_multiplier (a : ℓ^∞(β, 𝕜)) (x : X) :
-    HasSum (fun i ↦ a i • b.coord i x • b i) (b.multiplier a x) := by
-  simpa only [multiplier, b.toProjectionFamily_proj_apply, smul_smul] using
-    b.toProjectionFamily_unconditional.hasSum_multiplier a x
-
-/-- The coordinate multiplier is the sum of the multiplied expansion. -/
-theorem multiplier_apply (a : ℓ^∞(β, 𝕜)) (x : X) :
-    b.multiplier a x = ∑' i, a i • b.coord i x • b i := by
-  simpa only [multiplier, b.toProjectionFamily_proj_apply, smul_smul] using
-    b.toProjectionFamily_unconditional.multiplier_apply a x
-
-/-- If every finite partial sum of the multiplied expansion has operator norm at most `M`, with
-`0 ≤ M`, then `b.multiplier a` has operator norm at most `M`. -/
-theorem norm_multiplier_le_of_forall_sum_le (a : ℓ^∞(β, 𝕜)) {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : ∀ (A : Finset β) (x : X), ‖∑ i ∈ A, a i • b.coord i x • b i‖ ≤ M * ‖x‖) :
-    ‖b.multiplier a‖ ≤ M :=
-  b.toProjectionFamily_unconditional.norm_multiplier_le_of_forall_sum_le a hM0
-    (by simpa only [b.toProjectionFamily_proj_apply, smul_smul] using hM)
-
 /-- The coordinate multiplier has norm at most `4` times the basis constant and the norm of the
 coefficient family. -/
 theorem norm_multiplier_le (a : ℓ^∞(β, 𝕜)) :
-    ‖b.multiplier a‖ ≤ 4 * b.nnNormProjBound * ‖a‖ :=
-  b.toProjectionFamily_unconditional.norm_multiplier_le_of_partialSum_bound
+    ‖b.unconditional_toProjectionFamily.multiplier a‖ ≤ 4 * b.nnNormProjBound * ‖a‖ :=
+  b.unconditional_toProjectionFamily.norm_multiplier_le_of_partialSum_bound
     (by simpa only [b.toProjectionFamily_partialSum] using b.norm_proj_le_nnNormProjBound) a
 
 /-- The coordinate multiplier map has norm at most `4` times the basis constant. -/
-theorem norm_multiplier_le' : ‖b.multiplier‖ ≤ 4 * b.nnNormProjBound :=
-  b.multiplier.opNorm_le_bound (by positivity) b.norm_multiplier_le
+theorem norm_multiplier_le' :
+    ‖b.unconditional_toProjectionFamily.multiplier‖ ≤ 4 * b.nnNormProjBound :=
+  b.unconditional_toProjectionFamily.multiplier.opNorm_le_bound (by positivity) b.norm_multiplier_le
 
 /-- Coordinates of a multiplied vector are multiplied by the coefficients. -/
 @[simp]
 theorem coord_multiplier (a : ℓ^∞(β, 𝕜)) (i : β) (x : X) :
-    b.coord i (b.multiplier a x) = a i * b.coord i x := by
-  have h := b.toProjectionFamily_unconditional.proj_multiplier a i x
+    b.coord i (b.unconditional_toProjectionFamily.multiplier a x) = a i * b.coord i x := by
+  have h := b.unconditional_toProjectionFamily.proj_multiplier a i x
   simp only [b.toProjectionFamily_proj_apply, smul_smul] at h
   exact (smul_left_injective 𝕜 (b.linearIndependent.ne_zero i)) h
 
 /-- The coordinate multiplier acts on a basis vector by its coefficient. -/
 @[simp]
-theorem multiplier_apply_basis (a : ℓ^∞(β, 𝕜)) (i : β) : b.multiplier a (b i) = a i • b i := by
-  classical
-  rw [multiplier_apply, tsum_eq_single i fun j hj ↦ by simp [b.ortho, hj]]
-  simp [b.ortho]
+theorem multiplier_apply_basis (a : ℓ^∞(β, 𝕜)) (i : β) :
+    b.unconditional_toProjectionFamily.multiplier a (b i) = a i • b i := by
+  simpa only [b.toProjectionFamily_proj_apply, b.ortho, Pi.single_eq_same, one_smul] using
+    b.unconditional_toProjectionFamily.multiplier_proj a i (b i)
 
 /-- A bounded operator is the coordinate multiplier of `a` exactly when it acts on each basis
 vector by the corresponding coefficient. -/
 theorem multiplier_eq_iff {a : ℓ^∞(β, 𝕜)} {T : X →L[𝕜] X} :
-    b.multiplier a = T ↔ ∀ i, T (b i) = a i • b i := by
+    b.unconditional_toProjectionFamily.multiplier a = T ↔ ∀ i, T (b i) = a i • b i := by
   refine ⟨fun h i ↦ h ▸ b.multiplier_apply_basis a i, fun h ↦ ?_⟩
-  refine ContinuousLinearMap.ext_on b.dense_span ?_
-  rintro _ ⟨i, rfl⟩
-  rw [multiplier_apply_basis, h]
-
-/-- The constant coefficient family `1` multiplies by the identity. -/
-@[simp]
-theorem multiplier_one : b.multiplier 1 = ContinuousLinearMap.id 𝕜 X :=
-  b.multiplier_eq_iff.2 fun i ↦ by simp [lp.infty_coeFn_one]
-
-/-- Coordinate multipliers compose by multiplying their coefficient families. -/
-theorem multiplier_mul (a c : ℓ^∞(β, 𝕜)) :
-    b.multiplier (a * c) = (b.multiplier a).comp (b.multiplier c) :=
-  b.multiplier_eq_iff.2 fun i ↦ by simp [lp.infty_coeFn_mul, smul_smul, mul_comm]
+  apply b.unconditional_toProjectionFamily.multiplier_eq_iff.2
+  intro i x
+  simp only [b.toProjectionFamily_proj_apply, map_smul, h, smul_smul, mul_comm]
 
 end Multiplier
 
 section NatMultiplier
 
 /-- Over `ℝ`, if every `±1`-signed coordinate multiplier along an initial segment `Finset.range N`
-has operator norm at most `C`, then `b.multiplier a` has operator norm at most `C * ‖a‖`. -/
+has operator norm at most `C`, then the coordinate multiplier of `a` has operator norm at most
+`C * ‖a‖`. -/
 theorem norm_multiplier_le_of_forall_range_abs_eq_one
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     (b : UnconditionalSchauderBasis ℕ ℝ X) {C : ℝ}
     (hC : ∀ (N : ℕ) (ε : ℕ → ℝ), (∀ n, |ε n| = 1) →
       ∀ x, ‖∑ n ∈ Finset.range N, ε n • b.coord n x • b n‖ ≤ C * ‖x‖)
     (a : ℓ^∞(ℕ, ℝ)) :
-    ‖b.multiplier a‖ ≤ C * ‖a‖ := by
+    ‖b.unconditional_toProjectionFamily.multiplier a‖ ≤ C * ‖a‖ := by
   have hC0 : 0 ≤ C :=
     b.nonneg_of_forall_range_abs_eq_one fun N ε hε x ↦ by simpa using hC N ε hε x
-  exact b.norm_multiplier_le_of_forall_sum_le a (mul_nonneg hC0 (norm_nonneg a)) fun A x ↦ by
-    have h := TauCeti.norm_sum_ofReal_smul_le_of_forall_range_abs_eq_one (𝕜 := ℝ)
-      (v := fun n ↦ b.coord n x • b n) (fun N ε hε ↦ by simpa using hC N ε hε x) A
-      (norm_nonneg a) fun n _ ↦ by simpa using lp.norm_apply_le_norm ENNReal.top_ne_zero a n
-    simpa only [RCLike.ofReal_real_eq_id, id_eq] using h.trans_eq (by ring)
+  apply b.unconditional_toProjectionFamily.norm_multiplier_le_of_forall_sum_le a
+    (mul_nonneg hC0 (norm_nonneg a))
+  intro A x
+  simp only [b.toProjectionFamily_proj_apply, smul_smul]
+  have h := TauCeti.norm_sum_ofReal_smul_le_of_forall_range_abs_eq_one (𝕜 := ℝ)
+    (v := fun n ↦ b.coord n x • b n) (fun N ε hε ↦ by simpa using hC N ε hε x) A
+    (norm_nonneg a) fun n _ ↦ by simpa using lp.norm_apply_le_norm ENNReal.top_ne_zero a n
+  have heq : ‖a‖ * (C * ‖x‖) = C * ‖a‖ * ‖x‖ := by ring
+  simpa only [RCLike.ofReal_real_eq_id, id_eq, smul_smul] using h.trans_eq heq
 
 /-- If every `±1`-signed coordinate multiplier along an initial segment `Finset.range N` has
-operator norm at most `C`, then `b.multiplier a` has operator norm at most `2 * C * ‖a‖`. -/
+operator norm at most `C`, then the coordinate multiplier of `a` has operator norm at most
+`2 * C * ‖a‖`. -/
 theorem norm_multiplier_le_two_mul_of_forall_range_abs_eq_one
     {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
     (b : UnconditionalSchauderBasis ℕ 𝕜 X) {C : ℝ}
     (hC : ∀ (N : ℕ) (ε : ℕ → ℝ), (∀ n, |ε n| = 1) →
       ∀ x, ‖∑ n ∈ Finset.range N, (ε n : 𝕜) • b.coord n x • b n‖ ≤ C * ‖x‖)
     (a : ℓ^∞(ℕ, 𝕜)) :
-    ‖b.multiplier a‖ ≤ 2 * C * ‖a‖ := by
+    ‖b.unconditional_toProjectionFamily.multiplier a‖ ≤ 2 * C * ‖a‖ := by
   have := b.nonneg_of_forall_range_abs_eq_one hC
-  exact b.norm_multiplier_le_of_forall_sum_le a (by positivity) fun A x ↦
+  apply b.unconditional_toProjectionFamily.norm_multiplier_le_of_forall_sum_le a (by positivity)
+  intro A x
+  simp only [b.toProjectionFamily_proj_apply, smul_smul]
+  have heq : 2 * ‖a‖ * (C * ‖x‖) = 2 * C * ‖a‖ * ‖x‖ := by ring
+  simpa only [smul_smul] using
     (TauCeti.norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one (v := fun n ↦ b.coord n x • b n)
       (fun N ε hε ↦ hC N ε hε x) A (norm_nonneg a)
-      fun n _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a n).trans_eq (by ring)
+      fun n _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a n).trans_eq heq
 
 end NatMultiplier
 

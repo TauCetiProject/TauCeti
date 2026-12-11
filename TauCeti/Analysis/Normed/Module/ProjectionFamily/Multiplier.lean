@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 /-!
 # Multipliers of unconditional decompositions
 
-Every bounded scalar family defines a bounded multiplier of an unconditional projection family:
+On a real or complex Banach space, every bounded scalar family defines a bounded multiplier
+of an unconditional projection family:
 the vector `x` is sent to the unconditional sum of `a i • D.proj i x`. The construction is
 continuous and bilinear in the coefficients and vector. Its components are the original
 components multiplied by their coefficients, and composition corresponds to multiplication
@@ -22,8 +23,8 @@ The operator norm inherits every uniform estimate on finite multiplied sums, wit
 of the constant. A bound on the unweighted finite projections also supplies an estimate with
 factor four over real or complex scalars.
 
-The bilinear summation construction follows the existing rank-one
-`UnconditionalSchauderBasis.multiplier` construction, with arbitrary projection ranges in place
+The bilinear summation construction generalizes the rank-one coordinate multiplier from
+`TauCeti.Analysis.Normed.Module.Bases.Unconditional`, with arbitrary projection ranges in place
 of one-dimensional components. The finite scalar phase tests and the bounded multipliers have
 the same admissible bound.
 
@@ -42,7 +43,7 @@ open scoped ENNReal NNReal lp
 
 namespace TauCeti.ProjectionFamily
 
-variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   (D : ProjectionFamily ι 𝕜 E)
 
 /-- A bound on all finite projections controls finite multipliers with bounded coefficients. -/
@@ -54,10 +55,35 @@ theorem norm_sum_smul_le_of_partialSum_bound {C : ℝ}
     (fun t _ ↦ by simpa using (D.partialSum t).le_of_opNorm_le (hC t) x) hM ha
   exact h.trans_eq (by ring)
 
-/-- Finite coefficient tests and density characterize an unconditional decomposition. The
+/-- Density and a finite closed-unit-ball coefficient bound imply unconditionality, without
+completeness. The denominator is the norm of the unweighted sum over the same finite set. -/
+theorem unconditional_of_dense_of_coefficient_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
+    (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
+      ‖∑ i ∈ s, a i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional :=
+  D.unconditional_of_dense_of_bound hd (D.norm_partialSum_le_of_coefficient_bound hd hC)
+
+/-- Density and a finite real-sign bound imply unconditionality over real or complex scalars,
+without completeness. -/
+theorem unconditional_of_dense_of_sign_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
+    (hC : ∀ (s : Finset ι) (x : E) (ε : ι → ℝ), (∀ i, |ε i| = 1) →
+      ‖∑ i ∈ s, (ε i : 𝕜) • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional := by
+  refine D.unconditional_of_dense_of_coefficient_bound hd (C := 2 * C) fun s x a ha ↦ ?_
+  have h := norm_sum_smul_le_two_mul_of_forall_abs_eq_one (hC s x) zero_le_one
+    (fun i _ ↦ ha i)
+  exact h.trans_eq (by simp; ring)
+
+/-- Density and a finite scalar-phase bound imply unconditionality without completeness. -/
+theorem unconditional_of_dense_of_phase_bound (hd : Dense D.finiteSumsOfRanges) {C : ℝ≥0}
+    (hC : ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
+      ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖) : D.Unconditional := by
+  refine D.unconditional_of_dense_of_coefficient_bound hd (C := C) fun s x a ha ↦ ?_
+  simpa only [one_mul] using norm_sum_smul_le_of_forall_norm_eq_one (hC s x)
+    zero_le_one (fun i _ ↦ ha i)
+
+/-- In a complete space, finite coefficient tests and density characterize unconditionality. The
 denominator is the norm of the unweighted sum over the same finite set. -/
 theorem unconditional_iff_dense_and_coefficient_bound [CompleteSpace E] :
-    D.Unconditional ↔ Dense D.finiteSupport ∧ ∃ C : ℝ≥0,
+    D.Unconditional ↔ Dense D.finiteSumsOfRanges ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
         ‖∑ i ∈ s, a i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
   classical
@@ -77,47 +103,45 @@ theorem unconditional_iff_dense_and_coefficient_bound [CompleteSpace E] :
       D.norm_sum_smul_le_of_partialSum_bound hC s zero_le_one (fun i _ ↦ ha i)
         (D.partialSum s x)
   · rintro ⟨hd, C, hC⟩
-    exact D.unconditional_of_dense_of_bound hd (D.norm_partialSum_le_of_coefficient_bound hd hC)
+    exact D.unconditional_of_dense_of_coefficient_bound hd hC
 
-/-- Real sign tests on finite sums, together with density, characterize unconditional
-decompositions over both real and complex scalars. -/
+/-- In a complete space, real sign tests on finite sums together with density characterize
+unconditional decompositions over both real and complex scalars. -/
 theorem unconditional_iff_dense_and_sign_bound [CompleteSpace E] :
-    D.Unconditional ↔ Dense D.finiteSupport ∧ ∃ C : ℝ≥0,
+    D.Unconditional ↔ Dense D.finiteSumsOfRanges ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (ε : ι → ℝ), (∀ i, |ε i| = 1) →
         ‖∑ i ∈ s, (ε i : 𝕜) • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
-  rw [D.unconditional_iff_dense_and_coefficient_bound]
   constructor
-  · rintro ⟨hd, C, hC⟩
+  · intro hD
+    obtain ⟨hd, C, hC⟩ := D.unconditional_iff_dense_and_coefficient_bound.1 hD
     exact ⟨hd, C, fun s x ε hε ↦ hC s x _ fun i ↦ by simp [hε i]⟩
   · rintro ⟨hd, C, hC⟩
-    refine ⟨hd, 2 * C, fun s x a ha ↦ ?_⟩
-    have h := norm_sum_smul_le_two_mul_of_forall_abs_eq_one (hC s x) zero_le_one
-      (fun i _ ↦ ha i)
-    exact h.trans_eq (by simp; ring)
+    exact D.unconditional_of_dense_of_sign_bound hd hC
 
-/-- Scalar phase tests characterize unconditional decompositions. For same-constant transfer,
+/-- In a complete space, a uniform finite scalar-phase bound together with density of finite
+sums of component ranges characterizes unconditionality. For same-constant transfer,
 see `norm_sum_smul_le_of_forall_norm_eq_one` and
 `Unconditional.norm_multiplier_le_of_phase_bound`. -/
 theorem unconditional_iff_dense_and_phase_bound [CompleteSpace E] :
-    D.Unconditional ↔ Dense D.finiteSupport ∧ ∃ C : ℝ≥0,
+    D.Unconditional ↔ Dense D.finiteSumsOfRanges ∧ ∃ C : ℝ≥0,
       ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
         ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
-  rw [D.unconditional_iff_dense_and_coefficient_bound]
   constructor
-  · rintro ⟨hd, C, hC⟩
+  · intro hD
+    obtain ⟨hd, C, hC⟩ := D.unconditional_iff_dense_and_coefficient_bound.1 hD
     exact ⟨hd, C, fun s x ε hε ↦ hC s x ε fun i ↦ (hε i).le⟩
   · rintro ⟨hd, C, hC⟩
-    refine ⟨hd, C, fun s x a ha ↦ ?_⟩
-    simpa only [one_mul] using norm_sum_smul_le_of_forall_norm_eq_one (hC s x)
-      zero_le_one (fun i _ ↦ ha i)
+    exact D.unconditional_of_dense_of_phase_bound hd hC
 
 namespace Unconditional
 
-variable {D} [CompleteSpace E] (hD : D.Unconditional)
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  {D : ProjectionFamily ι 𝕜 E} (hD : D.Unconditional)
 
 include hD
 
-/-- Bounded coefficients preserve unconditional convergence of a projection decomposition. -/
+/-- In a complete space, bounded coefficients preserve unconditional convergence of a
+projection decomposition. -/
 theorem summable_smul (a : ℓ^∞(ι, 𝕜)) (x : E) :
     Summable fun i ↦ a i • D.proj i x := by
   classical
@@ -130,9 +154,9 @@ theorem summable_smul (a : ℓ^∞(ι, 𝕜)) (x : E) :
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
     simpa [mul_assoc] using D.norm_sum_smul_le_of_partialSum_bound hC s (norm_nonneg a)
       (fun i _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a i) y
-  apply closure_minimal (s := D.finiteSupport) ?_ hclosed (hD.dense x)
+  apply closure_minimal (s := D.finiteSumsOfRanges) ?_ hclosed (hD.dense x)
   intro y hy
-  obtain ⟨s, z, rfl⟩ := D.mem_finiteSupport_iff y |>.1 hy
+  obtain ⟨s, z, rfl⟩ := D.mem_finiteSumsOfRanges_iff y |>.1 hy
   exact summable_of_ne_finset_zero (s := s) fun i hi ↦ by
     simp [hi]
 
@@ -142,8 +166,8 @@ theorem norm_tsum_smul_le (a : ℓ^∞(ι, 𝕜)) {M : ℝ}
     ‖∑' i, a i • D.proj i x‖ ≤ M * ‖x‖ :=
   le_of_tendsto' (hD.summable_smul a x).hasSum.norm fun s ↦ hM s x
 
-/-- The multiplier of an unconditional projection family, continuous and bilinear in its
-bounded scalar coefficients and its vector argument. -/
+/-- The multiplier of an unconditional projection family on a real or complex Banach space,
+continuous and bilinear in its bounded scalar coefficients and its vector argument. -/
 def multiplier : ℓ^∞(ι, 𝕜) →L[𝕜] E →L[𝕜] E :=
   let C := hD.exists_norm_partialSum_le.choose
   have hC := hD.exists_norm_partialSum_le.choose_spec
@@ -161,9 +185,9 @@ def multiplier : ℓ^∞(ι, 𝕜) →L[𝕜] E →L[𝕜] E :=
       (fun c a x ↦ by
         simp only [map_smul, smul_comm (a _) c]
         exact (hD.summable_smul a x).tsum_const_smul c))
-    (4 * C) (fun a x ↦ (hD.norm_tsum_smul_le a
-      (fun s y ↦ D.norm_sum_smul_le_of_partialSum_bound hC s (norm_nonneg a)
-        (fun i _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a i) y) x).trans_eq (by ring))
+    (4 * C) (fun a x ↦ (norm_tsum_smul_le_of_forall_norm_sum_le
+      (fun s ↦ by simpa using (D.partialSum s).le_of_opNorm_le (hC s) x)
+      (norm_nonneg a) (lp.norm_apply_le_norm ENNReal.top_ne_zero a)).trans_eq (by ring))
 
 /-- The multiplier acts by the unconditional sum of its multiplied components. -/
 theorem multiplier_apply (a : ℓ^∞(ι, 𝕜)) (x : E) :
@@ -223,7 +247,35 @@ theorem multiplier_proj (a : ℓ^∞(ι, 𝕜)) (i : ι) (x : E) :
 theorem multiplier_eq_iff {a : ℓ^∞(ι, 𝕜)} {T : E →L[𝕜] E} :
     hD.multiplier a = T ↔ ∀ i x, T (D.proj i x) = a i • D.proj i x := by
   exact ⟨fun h i x ↦ h ▸ hD.multiplier_proj a i x,
-    fun h ↦ hD.ext fun i x ↦ (hD.multiplier_proj a i x).trans (h i x).symm⟩
+    fun h ↦ D.ext_of_dense hD.dense fun i x ↦ (hD.multiplier_proj a i x).trans (h i x).symm⟩
+
+/-- Coefficients equal to the indicator of a finite set give its finite projection. -/
+theorem multiplier_eq_partialSum [DecidableEq ι] (a : ℓ^∞(ι, 𝕜)) (s : Finset ι)
+    (ha : ∀ i, a i = if i ∈ s then 1 else 0) : hD.multiplier a = D.partialSum s := by
+  refine hD.multiplier_eq_iff.2 fun i x ↦ ?_
+  rw [D.partialSum_proj, ha]
+  split_ifs <;> simp
+
+/-- On a real or complex Banach space, the bilinear multiplier norm has exactly the same
+admissible bounds as the finite scalar-phase test relative to the unweighted sum. -/
+theorem norm_multiplier_le_iff_phase_bound {C : ℝ≥0} :
+    ‖hD.multiplier‖ ≤ C ↔
+      ∀ (s : Finset ι) (x : E) (ε : ι → 𝕜), (∀ i, ‖ε i‖ = 1) →
+        ‖∑ i ∈ s, ε i • D.proj i x‖ ≤ C * ‖D.partialSum s x‖ := by
+  constructor
+  · intro hn s x ε hε
+    let a : ℓ^∞(ι, 𝕜) := ⟨ε, memℓp_infty ⟨1, by
+      rintro _ ⟨i, rfl⟩
+      exact (hε i).le⟩⟩
+    have ha : ‖a‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun i ↦ (hε i).le
+    have hnorm : ‖hD.multiplier a‖ ≤ C := calc
+      ‖hD.multiplier a‖ ≤ ‖hD.multiplier‖ * ‖a‖ := hD.multiplier.le_opNorm a
+      _ ≤ C * 1 := by gcongr
+      _ = C := mul_one _
+    have h := (hD.multiplier a).le_of_opNorm_le hnorm (D.partialSum s x)
+    simpa only [partialSum_apply, map_sum, hD.multiplier_proj] using h
+  · intro hC
+    exact hD.multiplier.opNorm_le_bound C.coe_nonneg (hD.norm_multiplier_le_of_phase_bound hC)
 
 /-- Constant coefficient one gives the identity operator. -/
 @[simp]

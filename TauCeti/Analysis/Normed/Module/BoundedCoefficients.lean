@@ -208,17 +208,14 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
     (hS : ∀ ε : ι → 𝕜, (∀ i, ‖ε i‖ = 1) → ‖∑ i ∈ s, ε i • v i‖ ≤ S) (ht : 0 ≤ t)
     {a : ι → 𝕜} (ha : ∀ i ∈ s, ‖a i‖ ≤ t) :
     ‖∑ i ∈ s, a i • v i‖ ≤ t * S := by
-  choose c hc hca using fun i ↦ RCLike.exists_norm_eq_mul_self (a i)
-  have hc0 (i : ι) : c i ≠ 0 := by intro h; simpa [h] using hc i
-  have hfactor (i : ι) : (‖a i‖ : 𝕜) * (c i)⁻¹ = a i := by
-    rw [hca i, mul_comm (c i) (a i), mul_assoc, mul_inv_cancel₀ (hc0 i), mul_one]
+  choose c hc hca using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
   have h := norm_sum_ofReal_smul_le_of_forall_abs_eq_one
-    (v := fun i ↦ (c i)⁻¹ • v i) (s := s) (S := S) (a := fun i ↦ ‖a i‖)
+    (v := fun i ↦ c i • v i) (s := s) (S := S) (a := fun i ↦ ‖a i‖)
     (fun ε hε ↦ by
-      simpa only [mul_smul] using hS (fun i ↦ (ε i : 𝕜) * (c i)⁻¹)
+      simpa only [mul_smul] using hS (fun i ↦ (ε i : 𝕜) * c i)
         (fun i ↦ by simp [norm_mul, hε i, hc i])) ht
     (fun i hi ↦ by simpa only [abs_norm] using ha i hi)
-  simpa only [← mul_smul, hfactor] using h
+  simpa only [← mul_smul, mul_comm _ (c _), hca] using h
 
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/

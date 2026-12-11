@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 # Bounds and blocks for infinite sums
 
 Every unconditionally summable family has uniformly bounded finite subsums
-(`Summable.exists_norm_sum_le`), without a completeness assumption. This supplies pointwise
+(`CauchySeq.exists_norm_sum_le`), without a completeness assumption. This supplies pointwise
 boundedness when applying the uniform boundedness principle to finite projection sums.
 
 If a family `u` in a seminormed group has at most one nonzero term, then every finite partial sum
@@ -36,15 +36,15 @@ from the union of the previous ones, through Mathlib's `exists_seq_of_forall_fin
 
 public section
 
-/-- The finite subsums of an unconditionally summable family are uniformly bounded in norm. -/
-theorem Summable.exists_norm_sum_le {ι E : Type*} [SeminormedAddCommGroup E] {f : ι → E}
-    (hf : Summable f) : ∃ C : ℝ, ∀ s : Finset ι, ‖∑ i ∈ s, f i‖ ≤ C := by
+/-- A family with Cauchy finite partial sums has uniformly bounded finite subsums. -/
+theorem CauchySeq.exists_norm_sum_le {ι E : Type*} [SeminormedAddCommGroup E] {f : ι → E}
+    (hf : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, f i) :
+    ∃ C : ℝ, ∀ s : Finset ι, ‖∑ i ∈ s, f i‖ ≤ C := by
   classical
-  obtain ⟨s, hs⟩ := cauchySeq_finset_iff_vanishing_norm.1 hf.hasSum.cauchySeq 1 zero_lt_one
+  obtain ⟨s, hs⟩ := cauchySeq_finset_iff_vanishing_norm.1 hf 1 zero_lt_one
   refine ⟨(∑ i ∈ s, ‖f i‖) + 1, fun t ↦ ?_⟩
-  have hsplit : ∑ i ∈ t, f i = ∑ i ∈ t ∩ s, f i + ∑ i ∈ t \ s, f i := by
-    rw [← Finset.sum_union (Finset.disjoint_sdiff_inter t s).symm,
-      Finset.union_comm, Finset.sdiff_union_inter]
+  have hsplit : ∑ i ∈ t, f i = ∑ i ∈ t ∩ s, f i + ∑ i ∈ t \ s, f i :=
+    (Finset.sum_inter_add_sum_sdiff t s f).symm
   rw [hsplit]
   exact (norm_add_le _ _).trans (add_le_add
     ((norm_sum_le _ _).trans (Finset.sum_le_sum_of_subset_of_nonneg
