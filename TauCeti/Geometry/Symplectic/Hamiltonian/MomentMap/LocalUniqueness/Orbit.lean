@@ -24,9 +24,9 @@ same stabilizer and the same moment value, and their slices are identified by a 
 linear symplectomorphism, then a `G`-equivariant symplectomorphism `Φ` from a `G`-invariant
 neighbourhood of `x₁` into `M₂`, with `Φ x₁ = x₂`, intertwines the moment maps: `μ₂ ∘ Φ = μ₁`.
 The theorem also takes, as extra inputs that are not constructed here, a Lie group structure on
-`K` of dimension `dim 𝔤_{x₁}` and a linear slice `L` at `x₁`: an injective `K`-equivariant linear
-map onto a complement of the orbit tangent space. These are the inputs of the comparison of orbit
-neighbourhoods used in the second step below.
+`K` and a linear slice `L` at `x₁`: an injective `K`-equivariant linear map onto a complement of
+the orbit tangent space. These are the inputs of the comparison of orbit neighbourhoods used in
+the second step below.
 
 This is the uniqueness statement behind the local normal form of Marle and of Guillemin and
 Sternberg, and the form in which local models of Hamiltonian spaces are compared, for instance
@@ -88,16 +88,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
   [DistribMulAction K EZ] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, EZ) ∞ K EZ]
 
+include F in
 /-- **Points with the same linear data have isomorphic Hamiltonian neighbourhoods.** Let a compact
 Lie group `G` act smoothly on boundaryless Hausdorff manifolds `M₁` and `M₂` with symplectic forms
 `σ₁` and `σ₂`, preserving them, with coadjoint-equivariant moment maps `μ₁` and `μ₂`. Let
-`x₁ ∈ M₁` and `x₂ ∈ M₂` have the same stabilizer `K`, with a Lie group structure of dimension
-`dim 𝔤_{x₁}`, and the same moment value `μ₁(x₁) = μ₂(x₂)`, and let `B` be a `K`-equivariant linear
-symplectomorphism between their symplectic slices. Let `L : EZ → T_{x₁} M₁` be a linear slice at
-`x₁`: an injective `K`-equivariant linear map from a smooth representation `EZ` of `K` onto a
-complement of the orbit tangent space. Then there is a `G`-equivariant partial diffeomorphism `Φ`
-from a `G`-invariant neighbourhood of `x₁` into `M₂`, with `Φ x₁ = x₂`, which pulls `σ₂` back to
-`σ₁` and satisfies `μ₂ ∘ Φ = μ₁` on its source. -/
+`x₁ ∈ M₁` and `x₂ ∈ M₂` have the same stabilizer `K`, with a Lie group structure, and the same
+moment value `μ₁(x₁) = μ₂(x₂)`, and let `B` be a `K`-equivariant linear symplectomorphism
+between their symplectic slices. Let `L : EZ → T_{x₁} M₁` be a linear slice at `x₁`: an
+injective `K`-equivariant linear map from a smooth representation `EZ` of `K` onto a complement
+of the orbit tangent space. Then there is a `G`-equivariant partial diffeomorphism `Φ` from a
+`G`-invariant neighbourhood of `x₁` into `M₂`, with `Φ x₁ = x₂`, which pulls `σ₂` back to `σ₁`
+and satisfies `μ₂ ∘ Φ = μ₁` on its source. -/
 theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
     {σ₁ : SmoothTwoForm I₁ M₁} {σ₂ : SmoothTwoForm I₂ M₂}
     {μ₁ : M₁ → Dual ℝ (GroupLieAlgebra I G)} {μ₂ : M₂ → Dual ℝ (GroupLieAlgebra I G)}
@@ -110,7 +111,6 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
     {x₁ : M₁} {x₂ : M₂} (hK₁ : (K : Set G) = stabilizer G x₁)
     (hK₂ : (K : Set G) = stabilizer G x₂) (hμ : μ₁ x₁ = μ₂ x₂)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G I₁ M₁).isotropy x₁))
     (L : EZ →L[ℝ] TangentSpace I₁ x₁) (hLinj : Injective L)
     (hLc : IsCompl ((InfinitesimalAction.fundamental I G I₁ M₁).orbitTangent x₁)
       (LinearMap.range L.toLinearMap))
@@ -143,8 +143,8 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
     (hμ₂.momentCocycle_eq_zero x₂) hstab hμ B hB fun k v ↦ by
       simpa using hBK ⟨k, (Set.ext_iff.1 hK₁ k).2 k.property⟩ v
   -- Moser's argument along the orbit realizes `A`.
-  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq hσ₁c hσ₂c
-    hG₁ hG₂ (hσ₁.nondegenerate_bilinFormAt x₁) hK₁ hK₂ hF L hLinj hLc hL A
+  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq (F := F)
+    hσ₁c hσ₂c hG₁ hG₂ (hσ₁.nondegenerate_bilinFormAt x₁) hK₁ hK₂ L hLinj hLc hL A
     (fun k v ↦ hAK k ((Set.ext_iff.1 hK₁ k).1 k.property) v) hAG hA
   -- Restrict to where the moment maps agree.
   obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ :=
