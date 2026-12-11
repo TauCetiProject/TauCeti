@@ -27,6 +27,7 @@ over a general nontrivially normed field, it is analyticity.
 ## Main definitions
 
 * `spatialFDeriv`: the spatial Jacobian of a parametric map.
+* `parameterFDeriv`: the partial Fréchet derivative in the parameter.
 * `timeFDeriv`: the parameter velocity at a specified parameter value.
 
 ## Main results
@@ -145,6 +146,40 @@ theorem spatialFDeriv_apply (F : P × E → F') (x : E) (t : P) (w : E) :
 
 end Spatial
 
+namespace TauCeti
+
+section Parameter
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+
+/-- The parameter derivative of a parametric map at a fixed spatial point `x`. Its value at
+`t` is zero when `F` is not jointly differentiable at `(t, x)`. -/
+def parameterFDeriv (F : P × E → F') (x : E) (t : P) : P →L[𝕜] F' :=
+  (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E)
+
+/-- The parameter derivative is the restriction of the joint derivative to the first factor. -/
+theorem parameterFDeriv_def (F : P × E → F') (x : E) (t : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t =
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
+  (rfl)
+
+/-- The parameter derivative acts on an increment of the parameter with zero spatial increment. -/
+@[simp]
+theorem parameterFDeriv_apply (F : P × E → F') (x : E) (t v : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t v = fderiv 𝕜 F (t, x) (v, 0) :=
+  (rfl)
+
+/-- For a jointly differentiable map, the derivative of the fixed-space slice is the parameter
+derivative. -/
+theorem fderiv_parameterSlice {F : P × E → F'} {t : P} {x : E}
+    (hF : DifferentiableAt 𝕜 F (t, x)) :
+    fderiv 𝕜 (fun s ↦ F (s, x)) t = parameterFDeriv (𝕜 := 𝕜) F x t := by
+  rw [parameterFDeriv_def, TauCeti.fderiv_slice_left hF]
+
+end Parameter
+
+end TauCeti
+
 /-- The parameter velocity of a parametric map at `(t, x)`. If `F` is not differentiable there,
 this is the junk value `0`. -/
 def timeFDeriv (F : 𝕜 × E → F') (t : 𝕜) (x : E) : F' :=
@@ -193,6 +228,16 @@ theorem fderiv_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     (hF : DifferentiableAt 𝕜 F (t, x)) :
     fderiv 𝕜 (fun y => F (t, y)) x = spatialFDeriv (𝕜 := 𝕜) F x t :=
   TauCeti.fderiv_slice_right hF
+
+/-- The spatial derivative has operator norm at most the Lipschitz constant of the slice
+at that parameter. -/
+theorem LipschitzWith.norm_spatialFDeriv_le {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {t : P} {x : E} {K : NNReal}
+    (h : LipschitzWith K (fun y ↦ F (t, y))) : ‖spatialFDeriv (𝕜 := 𝕜) F x t‖ ≤ K := by
+  by_cases hF : DifferentiableAt 𝕜 F (t, x)
+  · rw [← fderiv_timeSlice hF]
+    exact norm_fderiv_le_of_lipschitz 𝕜 h
+  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hF]
 
 namespace TauCeti
 
