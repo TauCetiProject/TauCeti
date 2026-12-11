@@ -57,6 +57,11 @@ private noncomputable def expInnerHom (K : Set E) : Multiplicative E →* C(K, �
   map_one' := by ext; simp
   map_mul' a b := by ext; simp [inner_add_left, Real.exp_add]
 
+/-- Evaluation of `expInnerHom`. -/
+@[simp] private lemma expInnerHom_apply (K : Set E) (a : Multiplicative E) (x : K) :
+    expInnerHom K a x = Real.exp ⟪a.toAdd, (x : E)⟫ :=
+  rfl
+
 /-- The exponential ridge functions `x ↦ exp ⟪a, x⟫` span a subspace of `E → ℝ` that is dense on
 compact sets. -/
 theorem denseOnCompacts_span_exp_inner :
@@ -68,6 +73,7 @@ theorem denseOnCompacts_span_exp_inner :
   have hsep : A.SeparatesPoints := by
     intro x y hxy
     refine ⟨_, ⟨expInnerHom K (.ofAdd ((x : E) - y)), Algebra.subset_adjoin ⟨_, rfl⟩, rfl⟩, ?_⟩
+    simp only [expInnerHom_apply, toAdd_ofAdd]
     have hne : (x : E) - y ≠ 0 := sub_ne_zero.mpr (Subtype.coe_injective.ne hxy)
     have hlt : ⟪(x : E) - y, y⟫ < ⟪(x : E) - y, x⟫ := by
       have := real_inner_self_pos.mpr hne
@@ -76,29 +82,25 @@ theorem denseOnCompacts_span_exp_inner :
     exact (Real.exp_lt_exp.mpr hlt).ne'
   obtain ⟨g, hg⟩ := ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints A
     hsep (K.domRestrict f) (continuousOn_iff_continuous_domRestrict.mp hf) ε hε
-  -- Every member of `A` is the restriction of a member of the span.
-  have hspan : ∀ u ∈ Submodule.span ℝ (MonoidHom.mrange (expInnerHom K) : Set C(K, ℝ)),
-      ∃ G ∈ Submodule.span ℝ (Set.range fun (a : E) (x : E) => Real.exp ⟪a, x⟫),
-        ∀ x : K, u x = G x := by
-    intro u hu
-    induction hu using Submodule.span_induction with
-    | mem u hu =>
-      obtain ⟨a, rfl⟩ := hu
-      exact ⟨_, Submodule.subset_span ⟨a.toAdd, rfl⟩, fun x => rfl⟩
-    | zero => exact ⟨0, Submodule.zero_mem _, fun x => rfl⟩
-    | add u v _ _ hu hv =>
-      obtain ⟨G, hG, hGu⟩ := hu
-      obtain ⟨H, hH, hHv⟩ := hv
-      exact ⟨G + H, Submodule.add_mem _ hG hH, fun x => by simp [hGu, hHv]⟩
-    | smul c u _ hu =>
-      obtain ⟨G, hG, hGu⟩ := hu
-      exact ⟨c • G, Submodule.smul_mem _ c hG, fun x => by simp [hGu]⟩
   have hgA : (g : C(K, ℝ)) ∈ Submodule.span ℝ (MonoidHom.mrange (expInnerHom K) : Set C(K, ℝ)) := by
     rw [← Submonoid.closure_eq (MonoidHom.mrange (expInnerHom K)), ← Algebra.adjoin_eq_span]
     exact g.property
-  obtain ⟨G, hG, hGg⟩ := hspan _ hgA
+  -- The coercion of the span of the restricted exponentials is the restriction of the span.
+  have himg : ContinuousMap.coeFnLinearMap ℝ '' (MonoidHom.mrange (expInnerHom K) : Set C(K, ℝ)) =
+      LinearMap.funLeft ℝ ℝ ((↑) : K → E) '' Set.range fun (a : E) (x : E) => Real.exp ⟪a, x⟫ := by
+    ext u
+    simp only [Set.mem_image, MonoidHom.coe_mrange, Set.exists_range_iff]
+    refine ⟨fun ⟨a, ha⟩ => ⟨a.toAdd, ?_⟩, fun ⟨a, ha⟩ => ⟨.ofAdd a, ?_⟩⟩ <;>
+      rw [← ha] <;> ext x <;> simp
+  have hmap := Submodule.mem_map_of_mem (f := ContinuousMap.coeFnLinearMap ℝ) hgA
+  rw [Submodule.map_span, himg, ← Submodule.map_span] at hmap
+  obtain ⟨G, hG, hGg⟩ := Submodule.mem_map.mp hmap
   refine ⟨G, hG, fun x hx => ?_⟩
-  rw [Real.dist_eq, abs_sub_comm, ← hGg ⟨x, hx⟩]
+  have hGx : G x = (g : C(K, ℝ)) ⟨x, hx⟩ := by
+    simpa only [LinearMap.funLeft_apply, ContinuousMap.coeFnLinearMap_apply,
+      AddMonoidHom.toFun_eq_coe, ContinuousMap.coeFnAddMonoidHom_apply] using
+      congrFun hGg ⟨x, hx⟩
+  rw [Real.dist_eq, abs_sub_comm, hGx]
   exact hg ⟨x, hx⟩
 
 /-- **Density of ridge functions** (Pinkus, Theorem 3.2): the linear span of the functions
