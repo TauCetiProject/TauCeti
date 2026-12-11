@@ -79,7 +79,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff`: `Γ_{V,f}` consists of the
   `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
-  `Γ_V` in `G_f`.
+  `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
+  `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
   matrix `J` of a space is hermitian and invertible, and
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
@@ -185,6 +186,13 @@ theorem star_inv_frame_snd :
     star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
+
+/-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
+theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
+    star (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
+      (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
+  star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
+    (unitaryGroupOf_one.ge g.property)
 
 /-! ### The Gram pairing -/
 
@@ -403,6 +411,24 @@ theorem finiteRationalPoints_eq_map :
   rw [finiteRationalPoints_def, rationalPoints_def, ← MonoidHom.range_comp]
   exact congrArg MonoidHom.range (MonoidHom.ext fun γ ↦ (V.finitePart_rationalEmbedding γ).symm)
 
+/-- The bijection `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`: both are images of `U(J)(E⁺)` under injective
+embeddings. -/
+def rationalPointsEquivFinite : V.rationalPoints ≃* V.finiteRationalPoints :=
+  (MulEquiv.subgroupCongr V.rationalPoints_def).trans <|
+    (MonoidHom.ofInjective V.rationalEmbedding_injective).symm.trans <|
+      (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
+        (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
+
+/-- `rationalPointsEquivFinite` is the finite component. -/
+@[simp]
+theorem coe_rationalPointsEquivFinite (γ : V.rationalPoints) :
+    (V.rationalPointsEquivFinite γ : finiteAdelicUnitaryGroup E ι) =
+      adelicUnitaryGroup.finitePart E s γ := by
+  rw [rationalPointsEquivFinite, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply, MonoidHom.ofInjective_apply,
+    ← finitePart_rationalEmbedding, MonoidHom.apply_ofInjective_symm,
+    MulEquiv.subgroupCongr_apply]
+
 /-- `Γ_{V,f}` consists of the conjugates `x_f⁻¹ γ x_f` of the elements `γ ∈ U(J)(E⁺)` by the
 finite component `x_f` of the frame. -/
 theorem mem_finiteRationalPoints_iff {g : finiteAdelicUnitaryGroup E ι} :
@@ -523,9 +549,7 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
         rw [Prod.fst_mul, Units.val_mul]
         exact star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_fst g.unop.property.1
       star_mul_gram_mul_snd := by
-        rw [Prod.snd_mul, Units.val_mul]
-        exact star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
-          (unitaryGroupOf_one.ge g.unop.property.2) }
+        exact V.star_mul_gram_mul_finiteFrame ⟨_, g.unop.property.2⟩ }
   -- Elaborated as tactic blocks, after the proofs in `smul`, so that the frames reduce.
   one_smul V := by exact FramedHermitianSpace.ext rfl (mul_one V.frame)
   mul_smul _ _ _ := by exact FramedHermitianSpace.ext rfl (mul_assoc _ _ _).symm

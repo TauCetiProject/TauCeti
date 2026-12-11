@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.HyperplaneSubgroup
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Idempotent
+import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Annihilator
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Hyperplane
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
@@ -25,9 +26,15 @@ the character sum `∑_{h ∈ N} χ⁻¹ (det h) h` times the label idempotent
 `e_c = labelIdempotent T n c` is zero in `ℂ[GL n k]`. So `e_c` kills every vector on which `N`
 acts by `χ ∘ det`.
 
+For finitely many finite fields `(k_w)_{w ∈ ι}` and a tuple `c` of polynomials, it follows that if
+`χ ^ M = 1` and `c_w` has no root `x` with `x ^ M = 1`, then a pure tensor in `ℂ[∏_v GL n (k_v)]`
+whose factor at `w` is such a hyperplane character sum kills the tuple element `⊗_v e_{c_v}`: the
+character `χ` is named by a unit `a` with `a ^ M = 1`.
+
 ## Main results
 
 * `TauCeti.HallAlgebra.subgroupCharSum_hyperplaneFixingSubgroup_mul_labelIdempotent_eq_zero`.
+* `TauCeti.HallAlgebra.piTensor_mul_tupleIdempotent_eq_zero`: the version for tuple elements.
 
 ## Implementation notes
 
@@ -45,7 +52,8 @@ nonzero vector on which `N` acts by `χ ∘ det`.
 
 `New.hyperplaneSum_mul_labelIdem` in `grh/src/Lib/LocalGL/Green/LabelCharacters.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
-PBC), also ported in TauCetiProject/TauCeti#49637 by sqrt-of-2.
+PBC), also ported in TauCetiProject/TauCeti#49637 by sqrt-of-2. The tuple version is adapted from
+`New.Data.hyperplaneSum_mul_e₀` in `grh/src/New/UpperBound/Objects/LabelsAndIndexTypes.lean`.
 -/
 
 public section
@@ -53,6 +61,8 @@ public section
 open Polynomial TauCeti.Matrix.GeneralLinearGroup
 
 namespace TauCeti.HallAlgebra
+
+section Label
 
 variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K]
 
@@ -113,5 +123,42 @@ theorem subgroupCharSum_hyperplaneFixingSubgroup_mul_labelIdempotent_eq_zero [Is
     (by rw [← Fintype.card_smul_expect, h_avg, smul_zero])
   rw [mul_comm]
   simp [e, Matrix.toLin'_apply']
+
+end Label
+
+section Tuple
+
+variable {ι : Type*} [Fintype ι] {k K : ι → Type*} [∀ w, Field (k w)] [∀ w, Finite (k w)]
+  [∀ w, Field (K w)] [∀ w, Algebra (k w) (K w)]
+
+/-- Let `K w` be algebraically closed and let `T w` be injective on the
+`(|k w| ^ deg P - 1)`-th roots of unity for irreducible `P ∈ (k w)[X]` of degree at most `|n|`, at
+one place `w`. Let `χ ^ M = 1`, and let `c w` have no root `x` with `x ^ M = 1`. If the factor
+`x w` of a pure tensor `⊗_v x v` is the sum of `χ⁻¹ (det h) h` over
+`h ∈ hyperplaneFixingSubgroup l` with `l ≠ 0`, then `(⊗_v x v) * tupleIdempotent T n c = 0`. -/
+theorem piTensor_mul_tupleIdempotent_eq_zero (T : ∀ w, MulChar (K w) ℂ) {n : Type*}
+    [Fintype n] [DecidableEq n] {w : ι} [IsAlgClosed (K w)]
+    (hT : ∀ P : (k w)[X], Irreducible P → P.natDegree ≤ Fintype.card n →
+      Set.InjOn (T w) {x | x ^ (Nat.card (k w) ^ P.natDegree - 1) = 1})
+    {M : ℕ} {c : ∀ w, (k w)[X]} (hc : ∀ x : k w, x ^ M = 1 → ¬(c w).IsRoot x)
+    {χ : MulChar (k w) ℂ} (hχ : χ ^ M = 1) {l : n → k w} (hl : l ≠ 0)
+    [Fintype (hyperplaneFixingSubgroup l)] {x : ∀ v, MonoidAlgebra ℂ (GL n (k v))}
+    (hx : x w = subgroupCharSum ((χ⁻¹ : MulChar (k w) ℂ).toMonoidHom.comp
+        ((Units.coeHom (k w)).comp _root_.Matrix.GeneralLinearGroup.det))
+        (hyperplaneFixingSubgroup l)) :
+    MonoidAlgebra.piTensor x * tupleIdempotent T n c = 0 := by
+  obtain ⟨i, -⟩ := Function.ne_iff.mp hl
+  have hT' := MulChar.eq_one_of_injOn_rootsOfUnity (by
+    simpa using hT X irreducible_X (by rw [natDegree_X]; exact Fintype.card_pos_iff.mpr ⟨i⟩))
+  set a := (T w).thetaCharMulEquiv hT' χ
+  have ha : (a : k w) ^ M = 1 := by
+    rw [← Units.val_pow_eq_pow_val, ← map_pow, hχ, map_one, Units.val_one]
+  rw [tupleIdempotent_def]
+  refine MonoidAlgebra.piTensor_mul_eq_zero w ?_
+  rw [hx]
+  exact subgroupCharSum_hyperplaneFixingSubgroup_mul_labelIdempotent_eq_zero (T w) hT a.ne_zero χ
+    (fun y ↦ ((T w).thetaChar_thetaCharMulEquiv hT' χ y).symm) (hc _ ha) hl
+
+end Tuple
 
 end TauCeti.HallAlgebra

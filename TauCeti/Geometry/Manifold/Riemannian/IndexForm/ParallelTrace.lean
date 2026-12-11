@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Trace of the index form in a parallel frame
@@ -14,6 +15,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 For a parallel orthonormal frame along a curve, scaling each field by the
 same scalar cutoff makes the sum of diagonal index integrands the cutoff
 derivative energy times dimension minus the cutoff square times Ricci curvature.
+Integration gives the trace of the index forms on either orientation of a
+parameter interval.
 
 ## References
 
@@ -24,8 +27,8 @@ derivative energy times dimension minus the cutoff square times Ricci curvature.
 
 public noncomputable section
 
-open Bundle CovariantDerivative
-open scoped ContDiff Manifold RealInnerProductSpace
+open Bundle CovariantDerivative Filter Set
+open scoped ContDiff Manifold RealInnerProductSpace Topology intervalIntegral
 
 namespace TauCeti.Manifold
 
@@ -63,5 +66,39 @@ theorem sum_indexFormIntegrand_smul_of_parallel
     exact Finset.sum_congr rfl (fun i _ ↦ real_inner_comm _ _)
   simp only [hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     ← Finset.mul_sum, htrace, v]
+
+/-- The trace of the index form on a parallel orthonormal frame scaled by a scalar function
+is the integrated derivative energy of the multiplier counted once per frame vector,
+minus the weighted radial Ricci term. The frame lifts and the multiplier are `C¹` on the closed
+interval, and the frame is parallel and orthonormal on its interior. -/
+theorem sum_indexForm_smul_parallel_eq_integral_ricci
+    {P : ι → ∀ t, TangentSpace I (γ t)} {a b : ℝ}
+    (hP : ∀ i, ContMDiffOn 𝓘(ℝ) I.tangent 1
+      (fun s ↦ TotalSpace.mk' E (γ s) (P i s)) (uIcc a b))
+    (hparallel : ∀ i t, t ∈ uIoo a b → alongCurve (leviCivitaConnection I M) γ (P i) t = 0)
+    (hbasis : ∀ t ∈ uIoo a b,
+      ∃ d : OrthonormalBasis ι ℝ (TangentSpace I (γ t)), ∀ i, d i = P i t)
+    {φ : ℝ → ℝ} (hφ : ContDiffOn ℝ 1 φ (uIcc a b)) :
+    (∑ i, indexForm I γ (fun t ↦ φ t • P i t) (fun t ↦ φ t • P i t) a b) =
+      ∫ t in a..b, (Fintype.card ι : ℝ) * deriv φ t ^ 2 -
+        φ t ^ 2 * (leviCivitaConnection I M).ricciTensor (γ t)
+          (curveVelocity I γ t) (curveVelocity I γ t) := by
+  classical
+  have hV (i : ι) : ContMDiffOn 𝓘(ℝ) I.tangent 1
+      (fun t ↦ TotalSpace.mk' E (γ t) (φ t • P i t)) (uIcc a b) :=
+    hφ.contMDiffOn.smul_totalSpace (hP i)
+  simp only [indexForm_def]
+  rw [← intervalIntegral.integral_finsetSum]
+  · apply intervalIntegral.integral_congr_uIoo
+    intro t ht
+    have ht' := uIoo_subset_uIcc_self ht
+    have hnhds : uIcc a b ∈ 𝓝 t := mem_of_superset
+      (isOpen_Ioo.mem_nhds ht) uIoo_subset_uIcc_self
+    have hφt := ((hφ t ht').contDiffAt hnhds).differentiableAt one_ne_zero
+    obtain ⟨d, hd⟩ := hbasis t ht
+    exact sum_indexFormIntegrand_smul_of_parallel d hd
+      (fun i ↦ ((hP i t ht').contMDiffAt hnhds).mdifferentiableAt one_ne_zero)
+      (fun i ↦ hparallel i t ht) hφt.hasDerivAt
+  · exact fun i _ ↦ intervalIntegrable_indexFormIntegrand (hV i) (hV i)
 
 end TauCeti.Manifold

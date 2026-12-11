@@ -272,21 +272,9 @@ variable {β 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
 /-- In a Banach space, the expansion of a vector along an unconditional basis stays
 unconditionally summable after multiplying its terms by a bounded scalar family. -/
 theorem summable_smul_coord_smul (a : ℓ^∞(β, 𝕜)) (x : X) :
-    Summable fun i ↦ a i • b.coord i x • b i := by
-  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
-  -- The tails of the expansion of `x` are uniformly small, and so are the multiplied tails.
-  have hδ : 0 < ε / (4 * (‖a‖ + 1)) := by positivity
-  obtain ⟨A₀, hA₀⟩ := summable_iff_vanishing_norm.1 (b.expansion x).summable _ hδ
-  refine ⟨A₀, fun B hB ↦ ?_⟩
-  calc
-    ‖∑ i ∈ B, a i • b.coord i x • b i‖ ≤ 4 * ‖a‖ * (ε / (4 * (‖a‖ + 1))) :=
-      TauCeti.norm_sum_smul_le_four_mul (fun u hu ↦ (hA₀ u (hB.mono_left hu)).le)
-        (norm_nonneg a) fun i _ ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero a i
-    _ = ε * (‖a‖ / (‖a‖ + 1)) := by field_simp
-    _ < ε * 1 := by
-      gcongr
-      exact (div_lt_one (by positivity)).2 (lt_add_one _)
-    _ = ε := mul_one ε
+    Summable fun i ↦ a i • b.coord i x • b i :=
+  (b.expansion x).summable.smul_of_norm_bounded fun i ↦
+    lp.norm_apply_le_norm ENNReal.top_ne_zero a i
 
 /-- The coordinate multiplier series of a bounded scalar family is bounded by `4` times the
 basis constant, the norm of the family and the norm of the vector. -/

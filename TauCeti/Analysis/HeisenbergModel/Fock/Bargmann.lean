@@ -47,6 +47,9 @@ identifies it with a space of entire functions:
   formula for `𝔟 v`, and `𝔟 v` is entire.
 * `TauCeti.Fock.integrable_norm_bargmann_mul_exp`, `TauCeti.Fock.integral_norm_bargmann_mul_exp`,
   `TauCeti.Fock.bargmann_injective`: `𝔟` is an injective isometry for the weighted `L¹` norm.
+* `TauCeti.Fock.integrable_norm_bargmann_sq_mul_exp`,
+  `TauCeti.Fock.integral_norm_bargmann_sq_mul_exp_le`: `𝔟 v` lies in the Gaussian `L²` space,
+  with `∫ |𝔟 v (z)|² exp (-|z|²) dμ(z) ≤ ‖v‖²`.
 * `TauCeti.Fock.bargmann_ofEntire`, `TauCeti.Fock.ofEntire_bargmann`,
   `TauCeti.Fock.mem_range_bargmann_iff`: `𝔟` is a bijection of `𝓕(ε)` onto the entire functions
   `F` with `∫ |F(z)| exp (-|z|² / 2) dμ(z) < ∞`, inverted by `TauCeti.Fock.ofEntire`.
@@ -177,6 +180,21 @@ theorem integral_norm_bargmann_mul_exp (v : FockSpace ε) :
   rw [measurePreserving_holomorphicCoord.integral_comp measurableEmbedding_holomorphicCoord
     (fun x ↦ ‖v x‖), ReproducingModel.norm_eq_integral_norm]
 
+/-- **The Bargmann image of a Fock vector lies in the Gaussian `L²` space**:
+`|𝔟 v (z)|² exp (-|z|²)` is integrable for `μ = π^{-|ι|} dx`. -/
+theorem integrable_norm_bargmann_sq_mul_exp (v : FockSpace ε) :
+    Integrable (fun z ↦ ‖bargmann ε v z‖ ^ 2 * Real.exp (-∑ i, ‖z i‖ ^ 2)) (measure ι) :=
+  integrable_measure_iff.2 <| integrable_norm_sq_mul_exp_neg_sum_norm_sq
+    (differentiable_bargmann v) (integrable_measure_iff.1 (integrable_norm_bargmann_mul_exp v))
+
+/-- **The Gaussian `L²` norm is bounded by the Fock norm**:
+`∫ |𝔟 v (z)|² exp (-|z|²) dμ(z) ≤ ‖v‖²` for `μ = π^{-|ι|} dx`. -/
+theorem integral_norm_bargmann_sq_mul_exp_le (v : FockSpace ε) :
+    ∫ z, ‖bargmann ε v z‖ ^ 2 * Real.exp (-∑ i, ‖z i‖ ^ 2) ∂measure ι ≤ ‖v‖ ^ 2 := by
+  have h := integral_norm_sq_mul_exp_neg_sum_norm_sq_le (differentiable_bargmann v)
+    (integrable_measure_iff.1 (integrable_norm_bargmann_mul_exp v))
+  rwa [← measure_def, integral_norm_bargmann_mul_exp] at h
+
 /-- The Bargmann map is injective. -/
 theorem bargmann_injective : Function.Injective (bargmann ε) := by
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ norm_eq_zero.1 ?_
@@ -224,8 +242,7 @@ private theorem integral_gaussian_mul_comp_holomorphicCoord_mul_kernel {F : (ι 
     ∫ y, gaussian ι y * F (holomorphicCoord ε y) *
         (heisenbergDatum ε y x * gaussian ι (x - y)) ∂measure ι =
       gaussian ι x * F (holomorphicCoord ε x) := by
-  rw [measure_def, integrable_smul_measure (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    ENNReal.ofReal_ne_top] at h1
+  rw [integrable_measure_iff] at h1
   have hsq (y : ι → ℂ) : gaussian ι y * gaussian ι y = cexp (-∑ i, (‖y i‖ : ℂ) ^ 2) := by
     rw [gaussian_apply, ← Complex.exp_add]
     ring_nf

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Evaluating multivariate polynomials at dual numbers
@@ -25,10 +27,18 @@ Lazard ring in a polynomial ring.
 More generally, evaluating `p` at `v + ε w` gives `p(v) + ε ∑ⱼ wⱼ ∂ⱼp(v)`, so derivatives of
 polynomials can be computed as values over the dual numbers.
 
+At an infinitesimal point `ε x` with coordinates in an `R`-algebra `A`, the value is
+`p(0) + ε ℓ(x)`, where `ℓ` is the homogeneous component of degree one of `p`. Hence a point of
+`A[ε]` lying over the origin is a zero of `p` exactly when `p(0) = 0` and the linear part of `p`
+vanishes at it: the tangent space at the origin of the zero locus of an ideal is cut out by the
+linear parts of its elements.
+
 ## Main results
 
 * `MvPolynomial.aeval_single_eps`: `p(ε eᵢ) = p(0) + (coefficient of Xᵢ in p) ε`.
 * `MvPolynomial.aeval_inl_add_inr`: `p(v + ε w) = p(v) + ε ∑ⱼ wⱼ ∂ⱼp(v)`.
+* `MvPolynomial.aeval_inr`: `p(ε x) = p(0) + ε ℓ(x)` over every `R`-algebra, with `ℓ` the
+  homogeneous component of degree one of `p`.
 -/
 
 public section
@@ -65,6 +75,28 @@ theorem aeval_inl_add_inr [Fintype σ] (f : MvPolynomial σ R) (v w : σ → R) 
       rw [mul_comm (eval v p)]
       congr 1
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **Evaluation at an infinitesimal point.** Evaluating a polynomial `p` over `R` at the point
+`ε x` of `A[ε]`, where `ε² = 0` and `x` has coordinates in an `R`-algebra `A`, gives the constant
+coefficient of `p` plus `ε` times the value at `x` of the homogeneous component of degree one of
+`p`. -/
+theorem aeval_inr {A : Type*} [CommSemiring A] [Algebra R A] (p : MvPolynomial σ R)
+    (x : σ → A) :
+    aeval (fun i ↦ (TrivSqZeroExt.inr (x i) : TrivSqZeroExt A A)) p =
+      TrivSqZeroExt.inl (algebraMap R A (constantCoeff p)) +
+        TrivSqZeroExt.inr (aeval x (homogeneousComponent 1 p)) := by
+  induction p using MvPolynomial.induction_on with
+  | C a =>
+    simp [TrivSqZeroExt.algebraMap_eq_inl', homogeneousComponent_of_mem (isHomogeneous_C σ a)]
+  | add p q hp hq =>
+    simp only [map_add, hp, hq, TrivSqZeroExt.inl_add, TrivSqZeroExt.inr_add]
+    abel
+  | mul_X p i hp =>
+    rw [map_mul, hp, aeval_X, IsHomogeneous.homogeneousComponent_mul_right (isHomogeneous_X R i),
+      homogeneousComponent_zero]
+    ext
+    · simp
+    · simp [constantCoeff_eq]
 
 variable [DecidableEq σ]
 
