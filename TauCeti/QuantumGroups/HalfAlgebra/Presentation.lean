@@ -377,6 +377,13 @@ theorem halfSerreToHalf_surjective : Function.Surjective (halfSerreToHalf D q hf
   Ideal.Quotient.lift_surjective_of_surjective _ _
     (halfMk_surjective (cartanBraiding D q) (cartanBraiding_symm D q))
 
+/-- The comparison from the Serre presentation preserves the augmentation. -/
+@[simp]
+theorem halfAugmentation_halfSerreToHalf (x : HalfSerre D q) :
+    halfAugmentation _ _ (halfSerreToHalf D q hfac x) = halfSerreAugmentation D q x := by
+  obtain ⟨y, rfl⟩ := halfSerreMk_surjective D q x
+  simp
+
 /-- The kernel of `T / I_S → f` is the image of the radical `J` of Lusztig's form. -/
 theorem halfSerreToHalf_halfSerreMk_eq_zero_iff (x : FreeAlgebra K I) :
     halfSerreToHalf D q hfac (halfSerreMk D q x) = 0 ↔ x ∈ halfRadical (cartanBraiding D q) := by
