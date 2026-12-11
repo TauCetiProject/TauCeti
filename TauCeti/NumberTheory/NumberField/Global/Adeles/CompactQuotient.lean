@@ -33,6 +33,9 @@ finiteness input used in the compactness theorem for the norm-one idele class gr
 * `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem`: entrywise, there is a
   compact set of adelic matrices containing a translate of every adelic matrix by a matrix over
   the number field.
+* `TauCeti.GlobalNumberFields.compactSpace_quotient_principalMatrixProdSubgroup`: so the quotient
+  of the adelic matrices, given by their archimedean and finite components, by the matrices over
+  the number field (`TauCeti.GlobalNumberFields.principalMatrixProdSubgroup`) is compact.
 
 ## References
 
@@ -104,5 +107,32 @@ theorem exists_isCompact_forall_exists_add_map_mem (ι κ : Type*) :
   refine ⟨-Matrix.of q, (Matrix.prodHomeomorph _ _ _ _).symm M - (Matrix.of q).map (algebraMap K _),
     fun i _ j _ ↦ hq i j, ?_⟩
   ext i j <;> simp [sub_eq_add_neg]
+
+/-- The matrices `(q, q)` with `q ∈ M_{ι × κ}(K)`, embedded in the adelic matrices given by their
+archimedean and finite components. -/
+noncomputable def principalMatrixProdSubgroup (ι κ : Type*) :
+    AddSubgroup (Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]) :=
+  ((algebraMap K (InfiniteAdeleRing K)).toAddMonoidHom.mapMatrix.prod
+    (algebraMap K 𝔸ᶠ[K]).toAddMonoidHom.mapMatrix).range
+
+/-- The adelic matrices in `TauCeti.GlobalNumberFields.principalMatrixProdSubgroup` are those whose
+two components are the images of one matrix over `K`. -/
+@[simp]
+theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
+    {M : Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]} :
+    M ∈ principalMatrixProdSubgroup K ι κ ↔
+      ∃ q : Matrix ι κ K, (q.map (algebraMap K _), q.map (algebraMap K _)) = M :=
+  Iff.rfl
+
+/-- **The quotient of the adelic matrices by the matrices over `K` is compact**: it is the image of
+the compact set of `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem`. -/
+instance compactSpace_quotient_principalMatrixProdSubgroup (ι κ : Type*) :
+    CompactSpace ((Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]) ⧸
+      principalMatrixProdSubgroup K ι κ) := by
+  obtain ⟨C, hC, hcover⟩ := exists_isCompact_forall_exists_add_map_mem K ι κ
+  refine ⟨Set.eq_univ_of_forall (fun x ↦ ?_) ▸ hC.image continuous_quot_mk⟩
+  obtain ⟨M, rfl⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨q, hq⟩ := hcover M
+  exact ⟨_, hq, QuotientAddGroup.mk_add_of_mem M (b := (q.map _, q.map _)) ⟨q, rfl⟩⟩
 
 end TauCeti.GlobalNumberFields
