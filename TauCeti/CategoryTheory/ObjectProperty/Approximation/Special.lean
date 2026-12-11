@@ -46,9 +46,8 @@ theorem isRightApproximation (hS : S.ShortExact) (h₂ : P S.X₂)
   refine IsRightApproximation.mk h₂ fun Y hY ψ ↦ ?_
   obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ Y hS (Ext.mk₀ ψ) (n₁ := 1) rfl
     (extRightOrthogonal_iff.1 h₁ hY _)
-  refine ⟨Ext.addEquiv₀ x, Ext.homEquiv₀.symm.injective ?_⟩
-  rw [← Ext.mk₀_addEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
-  exact hx
+  refine ⟨Ext.addEquiv₀ x, (Ext.mk₀_bijective _ _).1 ?_⟩
+  rwa [← Ext.mk₀_addEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
 
 /-- A short exact sequence with middle term in a property and last term in its degree-one
 left orthogonal gives a left approximation. -/
