@@ -140,11 +140,7 @@ functions `G → A` with compact support. The inverse sends an invariant functio
 noncomputable def equivDualInvariants :
     HaarMeasureWithValues A G ≃ₗ[A] (compactlySupportedRep A G G A).dual.invariants :=
   (equivInvariants A A G).trans <|
-    (CompactOpensAddContent.equivDual A G).ofSubmodules _ _ <| by
-      rw [Submodule.map_equiv_eq_comap_symm]
-      ext L
-      rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-        ← equivDual_mem_invariants_iff, LinearEquiv.apply_symm_apply]
+    (CompactOpensAddContent.equivDual A G).ofSubmodules _ _ (map_equivDual_invariants A G G)
 
 @[simp]
 theorem coe_equivDualInvariants_apply (μ : HaarMeasureWithValues A G) :
