@@ -89,18 +89,6 @@ theorem eq_sum_restrict_setOf_strictMono_comp [OpensMeasurableSpace α]
   rw [← Measure.restrict_iUnion hdis measurableSet_setOf_strictMono_comp,
     Measure.restrict_eq_self_of_ae_mem hcover]
 
-omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
-  [MeasurableSpace α] in
-/-- The strictly decreasing tuples form the strictly increasing chamber of the order-reversing
-permutation `Fin.revPerm`. -/
-theorem setOf_strictMono_comp_revPerm :
-    {x : Fin n → α | StrictMono (x ∘ Fin.revPerm)} = {x | StrictAnti x} := by
-  ext x
-  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
-  simp only [Set.mem_ofPred_eq, hrev]
-  refine ⟨fun h a b hab ↦ ?_, fun h a b hab ↦ h (Fin.rev_lt_rev.mpr hab)⟩
-  simpa using h (Fin.rev_lt_rev.mpr hab)
-
 section Exchangeable
 
 variable [OpensMeasurableSpace α] {ρ : Measure (Fin n → α)}

@@ -30,6 +30,13 @@ the test on the diagonal, so only the ordered-eigenvalue integral remains.
 The marginal formula `exists_lintegral_orderedEigenvalues_eq` gives this integral directly for
 tests of the ordered eigenvalues.
 
+Weighting Frobenius volume by a function of the ordered eigenvalues weights the chamber factor of
+this decomposition by the same function, with an unchanged constant
+(`exists_withDensity_comp_orderedEigenvalues_eq_smul_map`). Conversely,
+`map_orderedEigenvalues_map_selfAdjointConj_diagonal` recovers a measure carried by the decreasing
+tuples as the ordered eigenvalue law of its pushforward under `(d, U) ↦ U diag(d) U⋆`, which is
+measurable by `measurable_selfAdjointConj_selfAdjointDiagonal`.
+
 The spectral Jacobian and Haar disintegration are those of Anderson, Guionnet and Zeitouni,
 *An Introduction to Random Matrices* (2010), proof of Theorem 2.5.2.
 -/
@@ -141,6 +148,21 @@ private theorem setLIntegral_ordered_spectralPatch {d₀ : Fin n → ℝ} (hd₀
         rw [lintegral_indicator_const_comp hconj hJ,
           haarProb_spectralPatch_preimage hd₀ hJ A hA, mul_comm])
 
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
+private theorem measurable_vandermonde_weight :
+    Measurable fun d : Fin n → ℝ ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) :=
+  (by fun_prop : Continuous fun d : Fin n → ℝ ↦
+    |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal
+
+/-- The map `(d, U) ↦ U diag(d) U⋆` from real tuples and unitary frames to self-adjoint matrices
+is measurable. -/
+theorem measurable_selfAdjointConj_selfAdjointDiagonal :
+    Measurable fun p : (Fin n → ℝ) × Frames ↦
+      selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1) :=
+  continuous_selfAdjointConj.measurable.comp
+    ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
+
 private theorem setLIntegral_spectralPatch_eq_prod
     {B : Set Angles} (hB : MeasurableSet B)
     (hinj : InjOn (spectralMatrix (1 : Frames)) (chamber ×ˢ B))
@@ -155,9 +177,7 @@ private theorem setLIntegral_spectralPatch_eq_prod
   let w (d : Fin n → ℝ) := ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) * g d
   have hj : Measurable j :=
     (continuous_abs_det_spectralAngularFDeriv (𝕜 := 𝕜)).measurable.ennreal_ofReal
-  have hw : Measurable w :=
-    ((by fun_prop : Continuous fun d : Fin n → ℝ ↦
-      |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal).mul hg
+  have hw : Measurable w := (measurable_vandermonde_weight (𝕜 := 𝕜)).mul hg
   have hs : MeasurableSet (chamber ×ˢ B) := isOpen_setOf_strictAnti.measurableSet.prod hB
   rw [lintegral_image_spectralMatrix volume 1 hs.nullMeasurableSet hinj
     (fun A : Herm ↦ g (orderedEigenvalues A)), hc, setLIntegral_smul_measure]
@@ -230,9 +250,8 @@ private theorem exists_lintegral_selfAdjoint_spectral_measurable :
   refine ⟨c, hc, fun f hf ↦ ?_⟩
   let G (A : Herm) (U : Frames) := f (selfAdjointConj U A)
   let g (d : Fin n → ℝ) := ∫⁻ U : Frames, G (selfAdjointDiagonal d) U ∂haarProb Frames
-  have hG : Measurable (Function.uncurry G) := hf.comp continuous_selfAdjointConj.measurable
-  have hg : Measurable g := Measurable.lintegral_prod_right (hG.comp
-    ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd))
+  have hg : Measurable g :=
+    Measurable.lintegral_prod_right (hf.comp measurable_selfAdjointConj_selfAdjointDiagonal)
   calc
     (∫⁻ A, f A ∂volume) = ∫⁻ A, ∫⁻ U, G A U ∂haarProb Frames ∂volume :=
       lintegral_eq_lintegral_lintegral_of_measurePreserving
@@ -244,21 +263,6 @@ private theorem exists_lintegral_selfAdjoint_spectral_measurable :
       conv_lhs => rw [hV]
       exact lintegral_haarProb_conj_conj hf V (selfAdjointDiagonal (orderedEigenvalues A))
     _ = _ := h g hg
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-private theorem measurable_vandermonde_weight :
-    Measurable fun d : Fin n → ℝ ↦
-      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) :=
-  (by fun_prop : Continuous fun d : Fin n → ℝ ↦
-    |(vandermonde d).det| ^ Module.finrank ℝ 𝕜).measurable.ennreal_ofReal
-
-/-- The map `(d, U) ↦ U diag(d) U⋆` from real tuples and unitary frames to self-adjoint matrices
-is measurable. -/
-theorem measurable_selfAdjointConj_selfAdjointDiagonal :
-    Measurable fun p : (Fin n → ℝ) × Frames ↦
-      selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1) :=
-  continuous_selfAdjointConj.measurable.comp
-    ((selfAdjointDiagonal.continuous.measurable.comp measurable_fst).prodMk measurable_snd)
 
 private theorem lintegral_map_spectral {f : Herm → ℝ≥0∞}
     (hf : AEMeasurable f

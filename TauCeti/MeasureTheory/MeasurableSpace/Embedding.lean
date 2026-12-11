@@ -24,8 +24,8 @@ and the product of the factor ranges then constrains only countably many coordin
 
 On measurable equivalences, function-coercion simp lemmas identify `MeasurableEquiv.refl`,
 `MeasurableEquiv.prodCongr`, and `MeasurableEquiv.prodComm` with `id`, `Prod.map`, and `Prod.swap`,
-the coordinate relabelling `MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` is
-precomposition with `σ`, and `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd`
+and the coordinate relabelling `MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` with
+precomposition by `σ`. `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd`
 to `(Bool → α) ≃ᵐ α × α`.
 Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
 
@@ -138,6 +138,7 @@ theorem coe_prodComm {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
 
 /-- Relabelling the coordinates along `σ`: the coercion of `MeasurableEquiv.arrowCongr' σ.symm`
 with the identity on values is precomposition `x ↦ x ∘ σ`. -/
+@[simp]
 theorem coe_arrowCongr'_symm_refl {α₁ α₂ β : Type*} [MeasurableSpace β] (σ : α₁ ≃ α₂) :
     ⇑(arrowCongr' σ.symm (refl β)) = fun x ↦ x ∘ σ := by
   ext x i
