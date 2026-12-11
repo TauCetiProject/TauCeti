@@ -256,8 +256,7 @@ private theorem exists_contDiffOn_rpow_frameMatrix
           (t.symm (e.symm q.1) (L.symm w)))) := by
   set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
   have hfin : ∀ x, FiniteDimensional ℂ (E x) := fun x ↦ VectorBundle.finiteDimensional ℂ V E x
-  obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he (t' := t) (t := t)
-    (by simpa using hφ)
+  obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he (t' := t) (t := t) (by simpa using hφ)
   obtain ⟨K, hK, hKs⟩ := t.exists_contMDiffOn_gram hE L
   have hOt : ∀ q ∈ O, e.symm q.1 ∈ t.baseSet := fun q hq ↦
     hφ (subset_tsupport _ (by simp [hU _ hq.1.2]))
@@ -277,9 +276,8 @@ private theorem exists_contDiffOn_rpow_frameMatrix
   have hξ : ∀ q ∈ O, (innerSL ℝ q.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)) ≠ 0 :=
     fun q hq ↦ (innerSL_comp_mvfderiv_eq_zero_iff
       (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2
-  have hKpos : ∀ q ∈ O, IsStrictlyPositive (K (e.symm q.1)) := fun q hq ↦ by
-    obtain ⟨T, -, -, hK, -⟩ := hT q hq
-    exact hK ▸ T.symm.isStrictlyPositive_gram
+  have hKpos : ∀ q ∈ O, IsStrictlyPositive (K (e.symm q.1)) := fun q hq ↦
+    (hT q hq).elim fun T hT ↦ hT.2.2.1 ▸ T.symm.isStrictlyPositive_gram
   have hK' : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ K (e.symm q.1)) O :=
     (contMDiffOn_iff_contDiffOn.1 (hK.comp ((contMDiffOn_symm_of_mem_maximalAtlas he).mono
       inter_subset_left) fun y hy ↦ hy.2)).comp contDiffOn_fst fun q hq ↦ ⟨hq.1.1, hOt q hq⟩
