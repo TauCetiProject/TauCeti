@@ -38,15 +38,12 @@ open HeckeRing.GLn HeckeRing.GL2 MvPolynomial
 
 namespace TauCeti.Examples.HeckePolynomialRing
 
-/-- In rank one, the variable `X 0` is evaluated at the central coset `T(p)`. -/
-theorem heckeGen_rank_one (p : ℕ) : heckeGen 1 p 0 = diagElem fun _ ↦ p :=
-  heckeGen_rev_zero 1 p
-
 /-- **Rank one**: `XᵃXᵇ` maps to the double coset of `p^(a+b)`. At `p = 0` both sides are `1`,
 the value of `diagElem` off positive tuples. -/
 theorem evalHom_rank_one_X_pow_mul_X_pow (p a b : ℕ) :
     evalHom 1 p (X 0 ^ a * X 0 ^ b) = diagElem fun _ ↦ p ^ (a + b) := by
-  rw [← pow_add, map_pow, evalHom_X, heckeGen_rank_one]
+  have h₀ : heckeGen 1 p 0 = diagElem fun _ ↦ p := heckeGen_rev_zero 1 p
+  rw [← pow_add, map_pow, evalHom_X, h₀]
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · rcases Nat.eq_zero_or_pos (a + b) with h | h
     · rw [h, pow_zero, pow_zero, diagElem_one]
@@ -87,35 +84,43 @@ theorem heckeTDiag_one_two_mul_self :
 /-- **At `p = 2`, `T(1, 4)` is the image of `X₀² - 3 X₁`**: the lower term `3 T(2, 2)` of
 `T(1, 2)²` cannot be dropped in an integral presentation. -/
 example : evalHom 2 2 (X 0 ^ 2 - 3 * X 1) = heckeTDiag 1 4 := by
-  rw [map_sub, map_mul, map_pow, map_ofNat, evalHom_X, evalHom_X,
-    heckeGen_zero_eq_heckeTDiag 2 two_pos, heckeGen_one_eq_heckeTScalar 2 two_pos,
-    heckeTScalar_def, sq, heckeTDiag_one_two_mul_self, zsmul_eq_mul, Int.cast_ofNat,
-    add_sub_cancel_right]
+  have h : evalHom 2 2 (X 0 ^ 2 - 3 * X 1) = heckeTDiag 1 2 ^ 2 - 3 * heckeTDiag 2 2 := by
+    simp [map_ofNat, evalHom_X, heckeGen_zero_eq_heckeTDiag 2 two_pos,
+      heckeGen_one_eq_heckeTScalar 2 two_pos, heckeTScalar_def]
+  rw [h, sq, heckeTDiag_one_two_mul_self]
+  simp [zsmul_eq_mul]
 
-/-- **At `p = 1` the generators collapse**: every `T(1, …, 1)` is the identity. -/
-theorem heckeGen_p_one (n : ℕ) (k : Fin n) : heckeGen n 1 k = 1 := by
-  rw [heckeGen_def, ← diagElem_one (n := n)]
-  exact congrArg diagElem (funext fun i ↦ by simp [heckeGenDiag_apply])
-
-/-- **At `p = 1` evaluation is not injective** in positive rank: `X₀` and `1` have the same
-image. -/
+/-- **At `p = 1` evaluation is not injective** in positive rank: every generator is the identity
+(`heckeGen_p_one`), so `X₀` and `1` have the same image. -/
 example (n : ℕ) [NeZero n] : ¬Function.Injective (evalHom n 1) := fun h ↦ by
   have hX := h ((evalHom_X n 1 0).trans ((heckeGen_p_one n 0).trans (map_one _).symm))
   simpa using congrArg totalDegree hX
 
 /-- **Rank zero**: there are no variables and both rings are `ℤ`, so the presentation needs no
-rank hypothesis. -/
-example {p : ℕ} (hp : p.Prime) : Function.Bijective (evalHomLocal 0 p) :=
-  ⟨evalHomLocal_injective 0 hp, evalHomLocal_surjective 0 hp⟩
+rank hypothesis. Nor does it need `p` prime: in rank zero neither `evalHom` nor `R_p` involves `p`,
+so the case `p = 2` gives every `p`. -/
+example (p : ℕ) : Function.Bijective (evalHomLocal 0 p) := by
+  have hev : evalHom 0 p = evalHom 0 2 :=
+    MvPolynomial.ringHom_ext' (RingHom.ext_int _ _) fun i ↦ i.elim0
+  have hR : pLocalSubring 0 p = pLocalSubring 0 2 := by
+    have he (e : Fin 0 → ℕ) : primePowDiag 0 p e = primePowDiag 0 2 e := Subsingleton.elim _ _
+    simp only [pLocalSubring_def, he]
+  refine ⟨fun P Q hPQ ↦ evalHom_injective 0 Nat.prime_two ?_, ?_⟩
+  · rw [← hev, ← evalHomLocal_coe, ← evalHomLocal_coe, hPQ]
+  · rintro ⟨y, hy⟩
+    rw [hR] at hy
+    obtain ⟨f, hf⟩ := (range_evalHom 0 Nat.prime_two).ge hy
+    exact ⟨f, Subtype.ext ((evalHomLocal_coe 0 p f).trans (hev ▸ hf))⟩
 
 /-- **Rank one, the polynomial-to-Laurent inclusion**: `X` is sent to the double coset `T(p)`. -/
 example {p : ℕ} (hp : p.Prime) :
     (laurentPolynomialRingEquiv 1 hp (algebraMap (MvPolynomial (Fin 1) ℤ)
         (Localization.Away (X 0 : MvPolynomial (Fin 1) ℤ)) (X 0)) : RationalHeckeRing 1) =
       integralToRational 1 (diagElem fun _ ↦ p) := by
+  have h₀ : heckeGen 1 p 0 = diagElem fun _ ↦ p := heckeGen_rev_zero 1 p
   have h := congrArg Subtype.val
     ((laurentPolynomialRingEquiv_apply 1 hp _).trans (laurentEvalHomLocal_algebraMap 1 p (X 0)))
-  rwa [integralToRationalLocal_coe, evalHomLocal_coe, evalHom_X, heckeGen_rank_one] at h
+  rwa [integralToRationalLocal_coe, evalHomLocal_coe, evalHom_X, h₀] at h
 
 /-- **Rank one, the formal inverse**: `X⁻¹` is sent to the double coset of `p⁻¹`. -/
 example {p : ℕ} (hp : p.Prime) :
