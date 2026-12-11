@@ -44,6 +44,8 @@ lies in the line spanned by a nonzero common eigenvector.
 * `TauCeti.hasSignature_iff_exists_common_eigenvector_span`: over a field, the signature
   condition in terms of a nonzero common eigenvector whose span contains the image of
   `m b - ρ b' • 1`.
+* `TauCeti.hasSignature_iff_of_linearEquiv`: over a field, the same for linear maps `F a` of a
+  space `V` with `T (F a v) = m a *ᵥ T v` for a linear isomorphism `T : V ≃ Kⁿ`.
 
 ## References
 
@@ -180,5 +182,23 @@ theorem hasSignature_iff_exists_common_eigenvector_span {K : Type*} [Field K] {�
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hY
     obtain ⟨ξ, hξ⟩ := forall_mulVec_mem_span_singleton_iff.mp hM
     exact ⟨Y, ξ, ⟨i, hi.isUnit⟩, hmY, hξ⟩
+
+/-- **The signature condition for linear maps with given matrices.** Over a field, let `F a` be
+linear maps of a space `V` and `T : V ≃ Kⁿ` a linear isomorphism with `T (F a v) = m a *ᵥ T v`.
+Then the matrices `m a` satisfy the signature condition if and only if some `Y ≠ 0` in `V` has
+`F a Y = ρ a • Y` for all `a` and `F b - ρ b'` maps `V` into the line `K Y`. -/
+theorem hasSignature_iff_of_linearEquiv {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    {ρ : O → K} {m : O → Matrix n n K} {b b' : O} (F : O → V →ₗ[K] V) (T : V ≃ₗ[K] (n → K))
+    (hT : ∀ a v, T (F a v) = m a *ᵥ T v) :
+    HasSignature ρ m b b' ↔ ∃ Y : V, Y ≠ 0 ∧ (∀ a, F a Y = ρ a • Y) ∧
+      ∀ v, F b v - ρ b' • v ∈ Submodule.span K {Y} := by
+  -- The matrix `m b - ρ b' • 1` is `F b - ρ b'` read through `T`.
+  have key (v : V) : (m b - ρ b' • 1) *ᵥ T v = T (F b v - ρ b' • v) := by
+    simp [Matrix.sub_mulVec, Matrix.smul_mulVec, hT]
+  rw [hasSignature_iff_exists_common_eigenvector_span]
+  refine T.surjective.exists.trans (exists_congr fun Y ↦ and_congr T.map_ne_zero_iff
+    (and_congr (forall_congr' fun a ↦ ?_) (T.surjective.forall.trans (forall_congr' fun v ↦ ?_))))
+  · rw [← hT, ← map_smul, T.injective.eq_iff]
+  · simp only [key, Submodule.mem_span_singleton, ← map_smul, T.injective.eq_iff]
 
 end TauCeti
