@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RepresentationTheory.KLR.CentralScalars
+public import TauCeti.Algebra.Polynomial.Center
 public import TauCeti.Algebra.Polynomial.Eval.Pi
 
 import Mathlib.Tactic.NoncommRing
@@ -294,6 +295,22 @@ theorem coeff_centralColorPolynomial_mem_center (F : I → MvPolynomial (Fin 2) 
   rw [coeff_centralColorPolynomial]
   exact polynomialFamilyMap_mem_center
     (coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies F m)
+
+/-- Projecting a colour polynomial to a sequence evaluates its whole strandwise product. -/
+@[simp]
+theorem centralColorPolynomial_mul_C_e (F : I → MvPolynomial (Fin 2) k) (i : Fin n → I) :
+    centralColorPolynomial P n F * Polynomial.C (e i) =
+      (colorPolynomialProduct F i).map
+        (aevalOfCommute (y (P := P)) commute_y).toRingHom * Polynomial.C (e i) := by
+  ext m
+  simp only [Polynomial.coeff_mul_C, coeff_centralColorPolynomial,
+    polynomialFamilyMap_mul_e, Polynomial.coeff_map, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom, orderedProdEval_eq_aevalOfCommute y commute_y]
+
+/-- A colour polynomial is central as a polynomial, not just coefficientwise. -/
+theorem centralColorPolynomial_mem_center (F : I → MvPolynomial (Fin 2) k) :
+    centralColorPolynomial P n F ∈ Subalgebra.center k (Polynomial (QuiverHeckeAlgebra P n)) :=
+  (Polynomial.mem_center_iff_coeff _).mpr (coeff_centralColorPolynomial_mem_center F)
 
 /-- Symmetric polynomials in the dots are central in the quiver Hecke algebra. -/
 theorem orderedProdEval_y_mem_center {p : MvPolynomial (Fin n) k} (hp : p.IsSymmetric) :

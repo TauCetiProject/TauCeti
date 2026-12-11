@@ -103,11 +103,11 @@ theorem colorPolynomialProduct_comp [Fintype σ] (F : I → MvPolynomial (Fin 2)
       Polynomial.map (rename (R := k) w).toRingHom
           (eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X r)] p) =
         eval₂ (Polynomial.C.comp C) ![Polynomial.X, Polynomial.C (X (w r))] p := by
-    induction p using MvPolynomial.induction_on with
-    | C a => simp
-    | add p q hp hq => rw [eval₂_add, Polynomial.map_add, hp, hq, eval₂_add]
-    | mul_X p a hp =>
-      rw [eval₂_mul, Polynomial.map_mul, hp, eval₂_mul]
+    rw [← Polynomial.coe_mapRingHom, MvPolynomial.eval₂_comp_left]
+    congr 1
+    · ext a
+      simp
+    · funext a
       fin_cases a <;> simp
   simp only [colorPolynomialProduct, Polynomial.map_prod, hr]
   exact Fintype.prod_equiv w.symm _ _ (fun r => by simp)
@@ -117,10 +117,10 @@ theorem coeff_colorPolynomialProduct_mem_invariantPolynomialFamilies [Fintype σ
     (F : I → MvPolynomial (Fin 2) k) (m : ℕ) :
     (fun i : σ → I => (colorPolynomialProduct F i).coeff m) ∈
       invariantPolynomialFamilies I σ k := by
+  rw [mem_invariantPolynomialFamilies]
   intro w i
-  dsimp only
-  rw [colorPolynomialProduct_comp, Polynomial.coeff_map]
-  rfl
+  simpa only [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+    congrArg (fun p => p.coeff m) (colorPolynomialProduct_comp F w i)
 
 /-- Symmetric polynomials give invariant constant families. -/
 def constantSymmetricFamily : symmetricSubalgebra σ k →ₐ[k]

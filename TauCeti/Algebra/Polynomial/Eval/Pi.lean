@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
-public import Mathlib.Algebra.Ring.Pi
 
 /-!
 # Polynomial evaluation over products
@@ -30,7 +29,12 @@ namespace Polynomial
 /-- The polynomial/Pi equivalence projects the coefficients to each coordinate. -/
 @[simp] theorem piEquiv_apply {ι : Type*} [Finite ι] (R : ι → Type*)
     [∀ i, Semiring (R i)] (p : Polynomial (∀ i, R i)) (i : ι) :
-    piEquiv R p i = p.map (Pi.evalRingHom R i) := (rfl)
+    piEquiv R p i = p.map (Pi.evalRingHom R i) := by
+  unfold piEquiv
+  -- The unfolded bijectivity proof is a conjunction, so ofBijective_apply does not match
+  -- at rewrite transparency. Expose the underlying homomorphism to project its coordinate.
+  change (RingHom.pi fun i => mapRingHom (Pi.evalRingHom R i)) p i = _
+  simp only [RingHom.pi_apply, coe_mapRingHom]
 
 /-- A coefficient of the polynomial assembled from a finite family is computed coordinatewise. -/
 @[simp] theorem coeff_piEquiv_symm {ι : Type*} [Finite ι] (R : ι → Type*)
