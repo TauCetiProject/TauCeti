@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
-import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Probability.Martingale.PaleyWalsh.InitialValue
 
 /-!
@@ -39,7 +38,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
-variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable (𝕜 E : Type*) [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- A common terminal Lᵖ bound for all finite Paley–Walsh transforms by deterministic
 scalar phases. Both seminorms use uniform probability on the length-`n` Boolean cube.
@@ -70,8 +69,9 @@ theorem beta_def : beta 𝕜 E p =
     ⨅ C : {C : ℝ≥0 // CubeBound 𝕜 E p C}, (C.val : ℝ≥0∞) := (rfl)
 
 /-- Every admissible constant bounds the optimal constant from above. -/
-theorem CubeBound.beta_le (h : CubeBound 𝕜 E p C) : beta 𝕜 E p ≤ C :=
-  iInf_le_of_le ⟨C, h⟩ le_rfl
+theorem CubeBound.beta_le (h : CubeBound 𝕜 E p C) : beta 𝕜 E p ≤ C := by
+  rw [beta_def]
+  exact iInf_le_of_le ⟨C, h⟩ le_rfl
 
 /-- Lower bounds on the optimal constant are exactly lower bounds on all admissible constants. -/
 theorem le_beta_iff {b : ℝ≥0∞} : b ≤ beta 𝕜 E p ↔
@@ -82,6 +82,7 @@ theorem le_beta_iff {b : ℝ≥0∞} : b ≤ beta 𝕜 E p ↔
 a finite optimal constant is attained, rather than merely approached by admissible bounds. -/
 theorem cubeBound_iff_beta_le : CubeBound 𝕜 E p C ↔ beta 𝕜 E p ≤ C := by
   refine ⟨CubeBound.beta_le, fun h ↦ ?_⟩
+  rw [beta_def] at h
   obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top :
     (⨅ D : {D : ℝ≥0 // CubeBound 𝕜 E p D}, (D.val : ℝ≥0∞)) < ∞)
   have : Nonempty {D : ℝ≥0 // CubeBound 𝕜 E p D} := ⟨D⟩
@@ -150,7 +151,8 @@ theorem CubeBound.one_le [NontrivialTopology E] (h : CubeBound 𝕜 E p C) (hp :
   exact_mod_cast (ENNReal.mul_le_mul_iff_left (by simpa using hx) ENNReal.coe_ne_top).mp
     (by simpa using htest : (1 : ℝ≥0∞) * ‖x‖₊ ≤ (C : ℝ≥0∞) * ‖x‖₊)
 
-/-- The optimal bound is at least one on a fibre with nontrivial topology. -/
+/-- The optimal bound is at least one at every nonzero exponent on a fibre with
+nontrivial topology. -/
 theorem one_le_beta [NontrivialTopology E] (hp : p ≠ 0) : 1 ≤ beta 𝕜 E p :=
   le_beta_iff.mpr fun _ h ↦ by exact_mod_cast h.one_le hp
 
@@ -192,41 +194,87 @@ theorem CubeBound.eLpNorm_paleyWalshProcess_le_of_independent {Ω : Type*}
   h.eLpNorm_paleyWalshProcess_le n v c hc (measurable_bitPrefix hr n).aemeasurable
     (map_bitPrefix_eq_uniformOn hr hind hfair n)
 
+/-- On any realization with uniform finite prefix laws, the zero-start path tests characterize
+exactly the same admissible constants as the finite uniform cubes. -/
+theorem cubeBound_iff_paleyWalshProcess_transform_bound_zero_start {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {r : ℕ → Ω → Bool}
+    (hr : ∀ n, AEMeasurable (bitPrefix r n) μ)
+    (hlaw : ∀ n, μ.map (bitPrefix r n) = uniformOn Set.univ) :
+    CubeBound 𝕜 E p C ↔
+      ∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜), (∀ k, ‖c k‖ = 1) →
+        eLpNorm (paleyWalshProcess r 0 (fun k a ↦ c k • v k a) n) p μ ≤
+          C * eLpNorm (paleyWalshProcess r 0 v n) p μ := by
+  refine ⟨fun h n v c hc ↦ h.eLpNorm_paleyWalshProcess_le n v c hc (hr n) (hlaw n), ?_⟩
+  intro h n v c hc
+  have htest := h n v c hc
+  rwa [eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ (hr n) (hlaw n),
+    eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ (hr n) (hlaw n)] at htest
+
 /-- On any realization of independent fair bits, the zero-start path tests characterize
 exactly the same admissible constants as the finite uniform cubes. -/
-theorem cubeBound_iff_paleyWalshProcess {Ω : Type*} [MeasurableSpace Ω]
+theorem cubeBound_iff_paleyWalshProcess_transform_bound_zero_start_of_independent
+    {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {r : ℕ → Ω → Bool} (hr : ∀ i, Measurable (r i))
     (hind : iIndepFun r μ) (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) :
     CubeBound 𝕜 E p C ↔
       ∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜), (∀ k, ‖c k‖ = 1) →
         eLpNorm (paleyWalshProcess r 0 (fun k a ↦ c k • v k a) n) p μ ≤
-          C * eLpNorm (paleyWalshProcess r 0 v n) p μ := by
-  refine ⟨fun h ↦ h.eLpNorm_paleyWalshProcess_le_of_independent hr hind hfair, ?_⟩
-  intro h n v c hc
-  have htest := h n v c hc
-  rwa [eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair,
-    eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair] at htest
+          C * eLpNorm (paleyWalshProcess r 0 v n) p μ :=
+  cubeBound_iff_paleyWalshProcess_transform_bound_zero_start
+    (fun n ↦ (measurable_bitPrefix hr n).aemeasurable)
+    (map_bitPrefix_eq_uniformOn hr hind hfair)
+
+/-- Transforming the initial value as well as the differences gives exactly the finite
+cube bound, with no change of constant, for any sequence with uniform finite prefix laws. -/
+theorem cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value
+    {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {r : ℕ → Ω → Bool}
+    (hr : ∀ n, AEMeasurable (bitPrefix r n) μ)
+    (hlaw : ∀ n, μ.map (bitPrefix r n) = uniformOn Set.univ) :
+    CubeBound 𝕜 E p C ↔
+      ∀ (n : ℕ) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜),
+        (∀ k, ‖c k‖ = 1) →
+        eLpNorm (paleyWalshProcess r (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n) p μ ≤
+          C * eLpNorm (paleyWalshProcess r x v n) p μ := by
+  have hpi (k : ℕ) : uniformOn (Set.univ : Set (Fin k → Bool)) =
+      Measure.pi (fun _ : Fin k ↦ uniformOn (Set.univ : Set Bool)) := by
+    simpa only [Set.pi_univ] using
+      (uniformOn_pi (f := fun _ : Fin k ↦ (Set.univ : Set Bool)))
+  have htail (n : ℕ) : MeasurePreserving
+      (Fin.tail : (Fin (n + 1) → Bool) → (Fin n → Bool))
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+    simpa only [hpi, Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_zero, Fin.consEquiv_symm_apply, Fin.succAbove_zero, ← Fin.tail_def] using
+      (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
+        (ν := Measure.pi fun _ : Fin n ↦ uniformOn (Set.univ : Set Bool))).comp
+        (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦
+          uniformOn (Set.univ : Set Bool)) 0)
+  have hshift (n : ℕ) :
+      IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
+    have heq : bitPrefix (fun k ↦ r (k + 1)) n = Fin.tail ∘ bitPrefix r (n + 1) := by
+      ext ω i
+      simp [Fin.tail_def]
+    refine ⟨heq ▸ (htail n).measurable.comp_aemeasurable (hr (n + 1)), hr n, ?_⟩
+    rw [heq, ← AEMeasurable.map_map_of_aemeasurable
+      (htail n).measurable.aemeasurable (hr (n + 1)), hlaw, (htail n).map_eq, hlaw]
+  exact (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start hr hlaw).trans
+    (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value hshift
+      {c : 𝕜 | ‖c‖ = 1} p C)
 
 /-- Transforming the initial value as well as the differences gives exactly the finite
 cube bound, with no change of constant, for any sequence of independent fair bits. -/
-theorem cubeBound_iff_paleyWalshProcess_with_initialValue {Ω : Type*} [MeasurableSpace Ω]
+theorem cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value_of_independent
+    {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {r : ℕ → Ω → Bool} (hr : ∀ i, Measurable (r i))
     (hind : iIndepFun r μ) (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) :
     CubeBound 𝕜 E p C ↔
       ∀ (n : ℕ) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜),
         (∀ k, ‖c k‖ = 1) →
         eLpNorm (paleyWalshProcess r (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n) p μ ≤
-          C * eLpNorm (paleyWalshProcess r x v n) p μ := by
-  have hlaw (n : ℕ) : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ :=
-    ⟨(measurable_bitPrefix (fun k ↦ hr (k + 1)) n).aemeasurable,
-      (measurable_bitPrefix hr n).aemeasurable, by
-        rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
-          (hind.precomp (g := fun k : ℕ ↦ k + 1) (fun _ _ h ↦ Nat.add_right_cancel h))
-          (fun k ↦ hfair (k + 1)),
-          map_bitPrefix_eq_uniformOn hr hind hfair]⟩
-  exact (cubeBound_iff_paleyWalshProcess hr hind hfair).trans
-    (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value hlaw
-      {c : 𝕜 | ‖c‖ = 1} p C)
+          C * eLpNorm (paleyWalshProcess r x v n) p μ :=
+  cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value
+    (fun n ↦ (measurable_bitPrefix hr n).aemeasurable)
+    (map_bitPrefix_eq_uniformOn hr hind hfair)
 
 end TauCeti.UMD
 
@@ -234,7 +282,7 @@ namespace LinearIsometry
 
 open TauCeti.UMD
 
-variable {𝕜 E G : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E G : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 /-- An isometrically embedded space has no larger optimal cube bound than its ambient space. -/
@@ -247,7 +295,7 @@ namespace LinearIsometryEquiv
 
 open TauCeti.UMD
 
-variable {𝕜 E G : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E G : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 /-- Isometric equivalences preserve every admissible cube bound. -/

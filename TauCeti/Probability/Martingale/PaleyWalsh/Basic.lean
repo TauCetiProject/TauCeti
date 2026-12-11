@@ -390,16 +390,63 @@ theorem integrable_paleyWalshIncrement [IsFiniteMeasure μ] (hr : ∀ i, Measura
   rw [paleyWalshIncrement_eq_comp_bitPrefix]
   exact Integrable.comp_measurable Integrable.of_finite (measurable_bitPrefix hr _)
 
+/-- The terminal value of a length-`n` Paley–Walsh path on its finite sign cube.
+The amplitude of difference `k` depends only on the preceding `k` coordinates. -/
+def paleyWalshCube {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) : E :=
+  x + ∑ k : Fin n, if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+    else -v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+
+/-- Evaluation of the finite cube path as a sum of signed predictable amplitudes. -/
+theorem paleyWalshCube_apply {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) :
+    paleyWalshCube x v n e =
+      x + ∑ k : Fin n, if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+        else -v k (fun i ↦ e (Fin.castLE k.isLt.le i)) := (rfl)
+
+/-- A path of length zero consists of its initial value. -/
+@[simp]
+theorem paleyWalshCube_zero {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (e : Fin 0 → Bool) :
+    paleyWalshCube x v 0 e = x := by
+  simp [paleyWalshCube_apply]
+
+/-- A cube path with vanishing amplitudes is constant at its initial value. -/
+@[simp]
+theorem paleyWalshCube_zero_amplitudes {E : Type*} [AddCommGroup E]
+    (x : E) (n : ℕ) (e : Fin n → Bool) :
+    paleyWalshCube x (fun _ _ ↦ 0) n e = x := by
+  simp [paleyWalshCube_apply]
+
+/-- Additive maps commute with finite Paley–Walsh evaluation. -/
+@[simp]
+theorem map_paleyWalshCube {E G F : Type*} [AddCommGroup E] [AddCommGroup G]
+    [FunLike F E G] [AddMonoidHomClass F E G] (f : F) (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) :
+    f (paleyWalshCube x v n e) = paleyWalshCube (f x) (fun k a ↦ f (v k a)) n e := by
+  simp only [paleyWalshCube_apply, map_add, map_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro k _
+  split <;> simp_all
+
+/-- Extending a cube path by one bit adds the signed last amplitude to its prefix value. -/
+theorem paleyWalshCube_succ {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin (n + 1) → Bool) :
+    paleyWalshCube x v (n + 1) e = paleyWalshCube x v n (Fin.init e) +
+      if e (Fin.last n) then v n (Fin.init e) else -v n (Fin.init e) := by
+  simp only [paleyWalshCube_apply, Fin.sum_univ_castSucc, add_assoc]
+  rfl
+
 /-- At time `j` the Paley–Walsh process is a function of the first `j.toNat` bits: the initial
 value `x` plus, for each `k < j`, the signed term `± v k` of the first `k` of those bits. -/
 theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E]
     (r : ℕ → Ω → Bool) (x : E)
     (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
-    paleyWalshProcess r x v j = (fun e : Fin j.toNat → Bool ↦ x + ∑ k : Fin j.toNat,
-      if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
-        else -v k (fun i ↦ e (Fin.castLE k.isLt.le i))) ∘ bitPrefix r j.toNat := by
+    paleyWalshProcess r x v j = paleyWalshCube x v j.toNat ∘ bitPrefix r j.toNat := by
   ext ω
-  rw [paleyWalshProcess_apply, Function.comp_apply, ← Fin.sum_univ_eq_sum_range]
+  rw [paleyWalshProcess_apply, Function.comp_apply, paleyWalshCube_apply,
+    ← Fin.sum_univ_eq_sum_range]
   refine congrArg (x + ·) (Finset.sum_congr rfl fun k _ ↦ ?_)
   -- The first `k` of the first `j.toNat` bits are the first `k` bits.
   have hk : (fun i : Fin k ↦ r (Fin.castLE k.isLt.le i) ω) = bitPrefix r k ω :=

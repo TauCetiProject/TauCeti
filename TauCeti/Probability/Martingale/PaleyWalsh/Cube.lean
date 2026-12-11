@@ -30,54 +30,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The terminal value of a length-`n` Paley–Walsh path on its finite sign cube.
-The amplitude of difference `k` depends only on the preceding `k` coordinates. -/
-def paleyWalshCube {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
-    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) : E :=
-  x + ∑ k : Fin n, if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
-    else -v k (fun i ↦ e (Fin.castLE k.isLt.le i))
-
-/-- Evaluation of the finite cube path as a sum of signed predictable amplitudes. -/
-theorem paleyWalshCube_apply {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
-    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) :
-    paleyWalshCube x v n e =
-      x + ∑ k : Fin n, if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
-        else -v k (fun i ↦ e (Fin.castLE k.isLt.le i)) := (rfl)
-
-/-- A path of length zero consists of its initial value. -/
-@[simp]
-theorem paleyWalshCube_zero {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
-    (v : (k : ℕ) → (Fin k → Bool) → E) (e : Fin 0 → Bool) :
-    paleyWalshCube x v 0 e = x := by
-  simp [paleyWalshCube_apply]
-
-/-- A cube path with vanishing amplitudes is constant at its initial value. -/
-@[simp]
-theorem paleyWalshCube_zero_amplitudes {E : Type*} [AddCommGroup E]
-    (x : E) (n : ℕ) (e : Fin n → Bool) :
-    paleyWalshCube x (fun _ _ ↦ 0) n e = x := by
-  simp [paleyWalshCube_apply]
-
-/-- Additive maps commute with finite Paley–Walsh evaluation. -/
-@[simp]
-theorem map_paleyWalshCube {E G F : Type*} [AddCommGroup E] [AddCommGroup G]
-    [FunLike F E G] [AddMonoidHomClass F E G] (f : F) (x : E)
-    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) :
-    f (paleyWalshCube x v n e) = paleyWalshCube (f x) (fun k a ↦ f (v k a)) n e := by
-  simp only [paleyWalshCube_apply, map_add, map_sum]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro k _
-  split <;> simp_all
-
-/-- Evaluating a process at time `n` factors through its finite cube path. -/
-theorem paleyWalshProcess_natCast_eq_cube_comp {Ω E : Type*} [AddCommMonoid E] [Neg E]
-    (r : ℕ → Ω → Bool) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) :
-    paleyWalshProcess r x v n = paleyWalshCube x v n ∘ bitPrefix r n := by
-  rw [paleyWalshProcess_eq_comp_bitPrefix]
-  simp only [Int.toNat_natCast]
-  rfl
-
 /-- A uniform finite prefix law identifies the terminal Lᵖ seminorm with the cube seminorm.
 No independence outside this prefix is required. -/
 theorem eLpNorm_paleyWalshProcess_eq_cube {Ω E : Type*} [MeasurableSpace Ω]
@@ -88,7 +40,7 @@ theorem eLpNorm_paleyWalshProcess_eq_cube {Ω E : Type*} [MeasurableSpace Ω]
     (hlaw : μ.map (bitPrefix r n) = uniformOn Set.univ) :
     eLpNorm (paleyWalshProcess r x v n) p μ =
       eLpNorm (paleyWalshCube x v n) p (uniformOn Set.univ) := by
-  rw [paleyWalshProcess_natCast_eq_cube_comp,
+  rw [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
     ← eLpNorm_map_measure StronglyMeasurable.of_discrete.aestronglyMeasurable hr, hlaw]
 
 /-- Independent fair bits give the same terminal Lᵖ seminorm as the uniform finite cube. -/
