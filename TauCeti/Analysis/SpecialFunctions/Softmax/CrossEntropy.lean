@@ -6,6 +6,8 @@ Authors: the Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
+public import TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Convex.Function.Basic
@@ -14,7 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
 import TauCeti.Statistics.ExponentialFamily.Basic
 
 /-!
-# The cross-entropy of softmax scores: gradient and convexity
+# The cross-entropy of softmax scores: gradient, convexity and smoothness
 
 For a label vector `y : ι → ℝ` and scores `z : ι → ℝ`, the cross-entropy is
 `TauCeti.crossEntropy y z = -∑ i, y i * log (softmax z i)`. For a probability vector `y` this is
@@ -28,6 +30,15 @@ log-sum-exp function has gradient `softmax z`
 cross-entropy has gradient `(∑ j, y j) • softmax z - y`, and it is convex whenever
 `∑ j, y j ≥ 0`. The sign condition is sharp: with at least two classes and `∑ j, y j < 0` the
 cross-entropy is not convex.
+
+The gradients at two score vectors differ by `(∑ j, y j) • (softmax z - softmax w)`. Hence the
+gradient is `|∑ j, y j| / 2`-Lipschitz for the sup norm and for the Euclidean norm, by the
+Lipschitz bounds for softmax in `TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz`; for a
+probability vector `y` the constant is `1/2`. When `∑ j, y j ≠ 0`, dividing this difference of
+gradients by `∑ j, y j` gives the difference `softmax z - softmax w`, so a `K`-Lipschitz gradient
+makes softmax `K / |∑ j, y j|`-Lipschitz; with at least two classes the constant is therefore
+sharp for both norms. When `∑ j, y j = 0` the gradient is the constant `-y`, and the constant
+`0` is optimal.
 
 ## Main definitions
 
@@ -45,6 +56,16 @@ cross-entropy is not convex.
   `∑ j, y j ≥ 0`.
 * `TauCeti.not_convexOn_crossEntropy`: it is not convex when `∑ j, y j < 0` and there are at
   least two classes.
+* `TauCeti.lipschitzWith_fderiv_crossEntropy_single`,
+  `TauCeti.nnNorm_sum_div_two_le_of_lipschitzWith_fderiv_crossEntropy_single`: the vector of
+  partial derivatives of `crossEntropy y` is `|∑ j, y j| / 2`-Lipschitz for the sup norm, and with
+  at least two classes no smaller constant works.
+* `TauCeti.hasGradientAt_crossEntropy_ofLp`, `TauCeti.gradient_crossEntropy_ofLp`: the gradient of
+  the cross-entropy as a function on `EuclideanSpace ℝ ι`.
+* `TauCeti.lipschitzWith_gradient_crossEntropy_ofLp`,
+  `TauCeti.nnNorm_sum_div_two_le_of_lipschitzWith_gradient_crossEntropy_ofLp`: that gradient is
+  `|∑ j, y j| / 2`-Lipschitz for the Euclidean norm, and with at least two classes no smaller
+  constant works.
 
 ## References
 
@@ -182,5 +203,102 @@ theorem not_convexOn_crossEntropy [Nontrivial ι] {y : ι → ℝ} (hy : ∑ j, 
     hval] at hmid
   simp only [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv] at hmid hlt
   linarith [mul_lt_mul_of_neg_left hlt hy]
+
+
+/-! ### The gradient of the cross-entropy is Lipschitz -/
+
+section LipschitzSmulSubConst
+
+variable {α 𝕜 E : Type*} [PseudoMetricSpace α] [NormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E]
+
+/-- If `f` is `K`-Lipschitz, then `fun x ↦ c • f x - b` is `‖c‖₊ * K`-Lipschitz. -/
+private theorem lipschitzWith_smul_sub_const {f : α → E} {K : NNReal} (hf : LipschitzWith K f)
+    (c : 𝕜) (b : E) : LipschitzWith (‖c‖₊ * K) fun x ↦ c • f x - b :=
+  LipschitzWith.of_dist_le_mul fun x x' ↦ by
+    simpa [dist_sub_right] using ((lipschitzWith_smul c).comp hf).dist_le_mul x x'
+
+/-- For `c ≠ 0`, if `fun x ↦ c • f x - b` is `K`-Lipschitz, then `f` is `K / ‖c‖₊`-Lipschitz. -/
+private theorem lipschitzWith_of_smul_sub_const {f : α → E} {K : NNReal} {c : 𝕜} (hc : c ≠ 0)
+    {b : E} (hf : LipschitzWith K fun x ↦ c • f x - b) : LipschitzWith (K / ‖c‖₊) f := by
+  convert lipschitzWith_smul_sub_const hf c⁻¹ (-(c⁻¹ • b)) using 1
+  · rw [nnNorm_inv, div_eq_inv_mul]
+  · ext x
+    simp [smul_sub, smul_smul, hc]
+
+end LipschitzSmulSubConst
+
+/-- The vector of partial derivatives of the cross-entropy is `(∑ j, y j) • softmax z - y`. -/
+private theorem fderiv_crossEntropy_single_eq [DecidableEq ι] (y : ι → ℝ) :
+    (fun z i ↦ fderiv ℝ (crossEntropy y) z (Pi.single i 1)) =
+      fun z ↦ (∑ j, y j) • softmax z - y := by
+  ext z i
+  simp
+
+/-- **The cross-entropy has a Lipschitz gradient for the sup norm.** The vector of partial
+derivatives of `crossEntropy y`, which is `(∑ j, y j) • softmax z - y`, is
+`|∑ j, y j| / 2`-Lipschitz in the scores for the sup norm on `ι → ℝ`. For a probability vector
+`y` the constant is `1/2`. -/
+theorem lipschitzWith_fderiv_crossEntropy_single [DecidableEq ι] (y : ι → ℝ) :
+    LipschitzWith (‖∑ j, y j‖₊ / 2) fun z i ↦ fderiv ℝ (crossEntropy y) z (Pi.single i 1) := by
+  rw [fderiv_crossEntropy_single_eq, div_eq_mul_inv]
+  exact lipschitzWith_smul_sub_const lipschitzWith_softmax _ y
+
+/-- **The constant `|∑ j, y j| / 2` is sharp for the sup norm.** With at least two classes, every
+Lipschitz constant of the vector of partial derivatives of `crossEntropy y` for the sup norm on
+`ι → ℝ` is at least `|∑ j, y j| / 2`. -/
+theorem nnNorm_sum_div_two_le_of_lipschitzWith_fderiv_crossEntropy_single [DecidableEq ι]
+    (hι : 2 ≤ Fintype.card ι) {y : ι → ℝ} {K : NNReal}
+    (hK : LipschitzWith K fun z i ↦ fderiv ℝ (crossEntropy y) z (Pi.single i 1)) :
+    ‖∑ j, y j‖₊ / 2 ≤ K := by
+  rw [fderiv_crossEntropy_single_eq] at hK
+  rcases eq_or_ne (∑ j, y j) 0 with h0 | h0
+  · simp [h0]
+  rw [div_eq_inv_mul]
+  exact (le_div_iff₀ (nnNorm_pos.2 h0)).1
+    (inv_two_le_of_lipschitzWith_softmax hι (lipschitzWith_of_smul_sub_const h0 hK))
+
+/-- The gradient of the cross-entropy, as a function on `EuclideanSpace ℝ ι`, is
+`(∑ j, y j) • softmaxL2 x - y`. -/
+theorem hasGradientAt_crossEntropy_ofLp (y : ι → ℝ) (x : EuclideanSpace ℝ ι) :
+    HasGradientAt (fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x))
+      ((∑ j, y j) • softmaxL2 x - WithLp.toLp 2 y) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine ((hasFDerivAt_crossEntropy y (WithLp.ofLp x)).comp x
+    (EuclideanSpace.equiv ι ℝ : EuclideanSpace ℝ ι →L[ℝ] (ι → ℝ)).hasFDerivAt).congr_fderiv ?_
+  ext v
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProductCLM_apply,
+    PiLp.coe_continuousLinearEquiv, dotProduct_comm (WithLp.ofLp v)]
+
+/-- The gradient of the cross-entropy, as a function on `EuclideanSpace ℝ ι`, is
+`(∑ j, y j) • softmaxL2 x - y`. -/
+theorem gradient_crossEntropy_ofLp (y : ι → ℝ) :
+    gradient (fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x)) =
+      fun x ↦ (∑ j, y j) • softmaxL2 x - WithLp.toLp 2 y :=
+  gradient_eq (hasGradientAt_crossEntropy_ofLp y)
+
+/-- **The cross-entropy has a Lipschitz gradient for the Euclidean norm.** As a function on
+`EuclideanSpace ℝ ι`, the cross-entropy `crossEntropy y` has `|∑ j, y j| / 2`-Lipschitz gradient.
+For a probability vector `y` the constant is `1/2`. -/
+theorem lipschitzWith_gradient_crossEntropy_ofLp (y : ι → ℝ) :
+    LipschitzWith (‖∑ j, y j‖₊ / 2)
+      (gradient fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x)) := by
+  rw [gradient_crossEntropy_ofLp, div_eq_mul_inv]
+  exact lipschitzWith_smul_sub_const lipschitzWith_softmaxL2 _ _
+
+/-- **The constant `|∑ j, y j| / 2` is sharp for the Euclidean norm.** With at least two classes,
+every Lipschitz constant of the gradient of the cross-entropy `crossEntropy y` as a function on
+`EuclideanSpace ℝ ι` is at least `|∑ j, y j| / 2`. -/
+theorem nnNorm_sum_div_two_le_of_lipschitzWith_gradient_crossEntropy_ofLp
+    (hι : 2 ≤ Fintype.card ι) {y : ι → ℝ} {K : NNReal}
+    (hK : LipschitzWith K
+      (gradient fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x))) :
+    ‖∑ j, y j‖₊ / 2 ≤ K := by
+  rw [gradient_crossEntropy_ofLp] at hK
+  rcases eq_or_ne (∑ j, y j) 0 with h0 | h0
+  · simp [h0]
+  rw [div_eq_inv_mul]
+  exact (le_div_iff₀ (nnNorm_pos.2 h0)).1
+    (inv_two_le_of_lipschitzWith_softmaxL2 hι (lipschitzWith_of_smul_sub_const h0 hK))
 
 end TauCeti

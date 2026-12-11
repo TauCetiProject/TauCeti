@@ -6,8 +6,6 @@ Authors: Claude
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
-public import TauCeti.Analysis.SpecialFunctions.Softmax.CrossEntropy
-public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Algebra.Order.Star.Real
@@ -24,22 +22,13 @@ import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
-# Lipschitz bounds for softmax and the cross-entropy gradient
+# Lipschitz bounds for softmax
 
 This file proves Lipschitz-type bounds for normalized exponential weights: the softmax map is
 `1/2`-Lipschitz both for the sup norm on `ι → ℝ` and for the Euclidean norm, where it is the map
 `TauCeti.softmaxL2` on `EuclideanSpace ℝ ι`, and finite Boltzmann event probabilities depend
 Lipschitz-continuously on the log weights. With at least two coordinates no smaller constant
 works for either norm.
-
-The gradient of the cross-entropy `TauCeti.crossEntropy y` in the scores is
-`(∑ j, y j) • softmax z - y` (`TauCeti.hasFDerivAt_crossEntropy`), so the gradients at two
-score vectors differ by `(∑ j, y j) • (softmax z - softmax w)`. Hence the gradient is
-`|∑ j, y j| / 2`-Lipschitz for the sup norm and for the Euclidean norm, which for a probability
-vector `y` is the constant `1/2`. When `∑ j, y j ≠ 0`, dividing this difference of gradients by
-`∑ j, y j` gives the difference `softmax z - softmax w`, so a `K`-Lipschitz gradient makes softmax
-`K / |∑ j, y j|`-Lipschitz; with at least two classes the constant is therefore sharp for both
-norms. When `∑ j, y j = 0` the gradient is the constant `-y`, and the constant `0` is optimal.
 
 ## The softmax map is `1/2`-Lipschitz for the sup norm
 
@@ -101,16 +90,6 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 * `TauCeti.lipschitzWith_softmaxL2`: `softmaxL2` is `1/2`-Lipschitz for the Euclidean norm.
 * `TauCeti.inv_two_le_of_lipschitzWith_softmaxL2`: with at least two coordinates, no smaller
   Lipschitz constant works for the Euclidean norm.
-* `TauCeti.lipschitzWith_fderiv_crossEntropy_single`,
-  `TauCeti.nnNorm_sum_div_two_le_of_lipschitzWith_fderiv_crossEntropy_single`: the vector of
-  partial derivatives of `crossEntropy y` is `|∑ j, y j| / 2`-Lipschitz for the sup norm, and with
-  at least two classes no smaller constant works.
-* `TauCeti.hasGradientAt_crossEntropy_ofLp`, `TauCeti.gradient_crossEntropy_ofLp`: the gradient of
-  the cross-entropy as a function on `EuclideanSpace ℝ ι`.
-* `TauCeti.lipschitzWith_gradient_crossEntropy_ofLp`,
-  `TauCeti.nnNorm_sum_div_two_le_of_lipschitzWith_gradient_crossEntropy_ofLp`: that gradient is
-  `|∑ j, y j| / 2`-Lipschitz for the Euclidean norm, and with at least two classes no smaller
-  constant works.
 
 ## Implementation notes
 
@@ -597,98 +576,5 @@ theorem inv_two_le_of_lipschitzWith_softmaxL2 (hι : 2 ≤ Fintype.card ι) {K :
   refine NNReal.coe_le_coe.mp ?_
   push_cast
   exact le_of_tendsto' hlim hle
-
-/-! ### The gradient of the cross-entropy -/
-
-/-- The vector of partial derivatives of the cross-entropy is `(∑ j, y j) • softmax z - y`. -/
-private theorem fderiv_crossEntropy_single_eq [DecidableEq ι] (y : ι → ℝ) :
-    (fun z i ↦ fderiv ℝ (crossEntropy y) z (Pi.single i 1)) =
-      fun z ↦ (∑ j, y j) • softmax z - y := by
-  ext z i
-  simp
-
-/-- **The cross-entropy has a Lipschitz gradient for the sup norm.** The vector of partial
-derivatives of `crossEntropy y`, which is `(∑ j, y j) • softmax z - y`, is
-`|∑ j, y j| / 2`-Lipschitz in the scores for the sup norm on `ι → ℝ`. For a probability vector
-`y` the constant is `1/2`. -/
-theorem lipschitzWith_fderiv_crossEntropy_single [DecidableEq ι] (y : ι → ℝ) :
-    LipschitzWith (‖∑ j, y j‖₊ / 2) fun z i ↦ fderiv ℝ (crossEntropy y) z (Pi.single i 1) := by
-  rw [fderiv_crossEntropy_single_eq]
-  refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
-  rw [dist_sub_right, dist_smul₀, NNReal.coe_div, coe_nnNorm, div_eq_mul_inv, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (mod_cast lipschitzWith_softmax.dist_le_mul z w)
-    (norm_nonneg _)
-
-/-- **The constant `|∑ j, y j| / 2` is sharp for the sup norm.** With at least two classes, every
-Lipschitz constant of the vector of partial derivatives of `crossEntropy y` for the sup norm on
-`ι → ℝ` is at least `|∑ j, y j| / 2`. -/
-theorem nnNorm_sum_div_two_le_of_lipschitzWith_fderiv_crossEntropy_single [DecidableEq ι]
-    (hι : 2 ≤ Fintype.card ι) {y : ι → ℝ} {K : NNReal}
-    (hK : LipschitzWith K fun z i ↦ fderiv ℝ (crossEntropy y) z (Pi.single i 1)) :
-    ‖∑ j, y j‖₊ / 2 ≤ K := by
-  rw [fderiv_crossEntropy_single_eq] at hK
-  rcases eq_or_ne (∑ j, y j) 0 with h0 | h0
-  · simp [h0]
-  have hc : 0 < ‖∑ j, y j‖ := norm_pos_iff.2 h0
-  -- dividing the gradient by `∑ j, y j` recovers `softmax` up to a constant
-  have hs : LipschitzWith (K / ‖∑ j, y j‖₊) (softmax : (ι → ℝ) → ι → ℝ) :=
-    LipschitzWith.of_dist_le_mul fun z w ↦ by
-      rw [NNReal.coe_div, coe_nnNorm, div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm,
-        ← dist_smul₀, ← dist_sub_right _ _ y]
-      exact hK.dist_le_mul z w
-  rw [div_eq_inv_mul]
-  exact (le_div_iff₀ (nnNorm_pos.2 h0)).1 (inv_two_le_of_lipschitzWith_softmax hι hs)
-
-/-- The gradient of the cross-entropy, as a function on `EuclideanSpace ℝ ι`, is
-`(∑ j, y j) • softmaxL2 x - y`. -/
-theorem hasGradientAt_crossEntropy_ofLp (y : ι → ℝ) (x : EuclideanSpace ℝ ι) :
-    HasGradientAt (fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x))
-      ((∑ j, y j) • softmaxL2 x - WithLp.toLp 2 y) x := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  refine ((hasFDerivAt_crossEntropy y (WithLp.ofLp x)).comp x
-    (EuclideanSpace.equiv ι ℝ : EuclideanSpace ℝ ι →L[ℝ] (ι → ℝ)).hasFDerivAt).congr_fderiv ?_
-  ext v
-  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProductCLM_apply,
-    PiLp.coe_continuousLinearEquiv, dotProduct_comm (WithLp.ofLp v)]
-
-/-- The gradient of the cross-entropy, as a function on `EuclideanSpace ℝ ι`, is
-`(∑ j, y j) • softmaxL2 x - y`. -/
-theorem gradient_crossEntropy_ofLp (y : ι → ℝ) :
-    gradient (fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x)) =
-      fun x ↦ (∑ j, y j) • softmaxL2 x - WithLp.toLp 2 y :=
-  gradient_eq (hasGradientAt_crossEntropy_ofLp y)
-
-/-- **The cross-entropy has a Lipschitz gradient for the Euclidean norm.** As a function on
-`EuclideanSpace ℝ ι`, the cross-entropy `crossEntropy y` has `|∑ j, y j| / 2`-Lipschitz gradient.
-For a probability vector `y` the constant is `1/2`. -/
-theorem lipschitzWith_gradient_crossEntropy_ofLp (y : ι → ℝ) :
-    LipschitzWith (‖∑ j, y j‖₊ / 2)
-      (gradient fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x)) := by
-  rw [gradient_crossEntropy_ofLp]
-  refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
-  rw [dist_sub_right, dist_smul₀, NNReal.coe_div, coe_nnNorm, div_eq_mul_inv, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (mod_cast lipschitzWith_softmaxL2.dist_le_mul z w)
-    (norm_nonneg _)
-
-/-- **The constant `|∑ j, y j| / 2` is sharp for the Euclidean norm.** With at least two classes,
-every Lipschitz constant of the gradient of the cross-entropy `crossEntropy y` as a function on
-`EuclideanSpace ℝ ι` is at least `|∑ j, y j| / 2`. -/
-theorem nnNorm_sum_div_two_le_of_lipschitzWith_gradient_crossEntropy_ofLp
-    (hι : 2 ≤ Fintype.card ι) {y : ι → ℝ} {K : NNReal}
-    (hK : LipschitzWith K
-      (gradient fun x : EuclideanSpace ℝ ι ↦ crossEntropy y (WithLp.ofLp x))) :
-    ‖∑ j, y j‖₊ / 2 ≤ K := by
-  rw [gradient_crossEntropy_ofLp] at hK
-  rcases eq_or_ne (∑ j, y j) 0 with h0 | h0
-  · simp [h0]
-  have hc : 0 < ‖∑ j, y j‖ := norm_pos_iff.2 h0
-  -- dividing the gradient by `∑ j, y j` recovers `softmaxL2` up to a constant
-  have hs : LipschitzWith (K / ‖∑ j, y j‖₊) (softmaxL2 (ι := ι)) :=
-    LipschitzWith.of_dist_le_mul fun z w ↦ by
-      rw [NNReal.coe_div, coe_nnNorm, div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm,
-        ← dist_smul₀, ← dist_sub_right _ _ (WithLp.toLp 2 y)]
-      exact hK.dist_le_mul z w
-  rw [div_eq_inv_mul]
-  exact (le_div_iff₀ (nnNorm_pos.2 h0)).1 (inv_two_le_of_lipschitzWith_softmaxL2 hι hs)
 
 end TauCeti
