@@ -163,6 +163,25 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   simpa only [Int.cast_mul, Int.cast_natCast] using
     D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
 
+/-- The conjugate of the stored quadratic norm witness, viewed in the cyclotomic host. -/
+def AdmissibleData.auxiliaryLevelFactor {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : 𝓞 (P.hostField (22 * D.e)) :=
+  algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))
+    (ringOfIntegersComplexConj P.baseField D.πM)
+
+/-- The image of the conjugate norm witness in the host. -/
+theorem AdmissibleData.auxiliaryLevelFactor_def {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.auxiliaryLevelFactor =
+    algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))
+      (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+
+/-- The selected integral level factor is nonzero. -/
+theorem AdmissibleData.πN_ne_zero {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.πN ≠ 0 := by
+  apply left_ne_zero_of_mul (b := ringOfIntegersComplexConj _ D.πN)
+  rw [D.πN_mul_conj]
+  exact Nat.cast_ne_zero.mpr D.prime_N.ne_zero
+
 namespace AdmissibleData
 
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
