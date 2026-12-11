@@ -47,7 +47,8 @@ Every closure property proved here follows directly from the definition:
 
 Conversely, every semialgebraic set is described by a condition on the signs of finitely many
 polynomials (`TauCeti.IsSemialgebraic.exists_eq_setOf_sign_eval`), and so membership in it depends
-on only finitely many coordinates (`TauCeti.IsSemialgebraic.exists_finset_mem_iff_of_eqOn`).
+on only finitely many coordinates (`TauCeti.IsSemialgebraic.exists_finset_mem_iff_of_eqOn`,
+`TauCeti.IsSemialgebraic.exists_sumElim_mem_iff`).
 
 Closure under projection is recorded as the property `TauCeti.HasSemialgebraicProjections R` of the
 ordered ring `R`, with field `TauCeti.HasSemialgebraicProjections.isSemialgebraic_image_tail`.
@@ -459,6 +460,25 @@ theorem IsSemialgebraic.exists_finset_mem_iff_of_eqOn {s : Set (σ → R)} (hs :
   have h (i : Fin m) : eval x (p i) = eval y (p i) :=
     eval₂Hom_congr' rfl (fun j hj _ => hxy (by simpa using ⟨i, hj⟩)) rfl
   simp [h]
+
+/-- **Finitely many parameters.** Membership of `Sum.elim y x` in a semialgebraic set
+`S ⊆ σ ⊕ τ → R` depends on only finitely many coordinates `y (a j)`, `j : Fin N`, of `y`: it is
+membership of `Sum.elim (y ∘ a) x` in a semialgebraic set `T ⊆ Fin N ⊕ τ → R`. The coordinates
+`x` are all kept. -/
+theorem IsSemialgebraic.exists_sumElim_mem_iff {S : Set (σ ⊕ τ → R)} (hS : IsSemialgebraic S) :
+    ∃ (N : ℕ) (a : Fin N → σ) (T : Set (Fin N ⊕ τ → R)), IsSemialgebraic T ∧
+      ∀ y x, Sum.elim y x ∈ S ↔ Sum.elim (y ∘ a) x ∈ T := by
+  classical
+  obtain ⟨F, hF⟩ := hS.exists_finset_mem_iff_of_eqOn
+  let e := F.toLeft.equivFin
+  -- Read the kept coordinates of `σ` from the first block and fill the others with `0`.
+  let p : σ ⊕ τ → MvPolynomial (Fin F.toLeft.card ⊕ τ) R :=
+    Sum.elim (fun b => if hb : b ∈ F.toLeft then X (Sum.inl (e ⟨b, hb⟩)) else 0)
+      fun i => X (Sum.inr i)
+  refine ⟨F.toLeft.card, fun j => (e.symm j).val, _, hS.preimage_eval p, fun y x => hF _ _ ?_⟩
+  rintro (b | i) hbi
+  · simp [p, Finset.mem_coe.1 hbi]
+  · simp [p]
 
 /-! ### Projection closure -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.RepresentationTheory.QuotSMulTop
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # The torsion of a representation, and the connecting map of multiplication by a scalar
@@ -32,6 +33,10 @@ representations. For `k = ℤ`, `r = ℓ` a prime and `G` a group acting on abel
 the sequence of `G`-modules behind the comparison of `V ⧸ ℓV` with `V[ℓ]` in
 Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, (7.3.3).
 
+Every operator `ρ g` also preserves the whole torsion submodule, so `ρ` descends to the quotient
+of `V` by its torsion, `Representation.quotientTorsion`. For `k = ℤ` this is the action on a
+finitely generated abelian group modulo its torsion, a lattice.
+
 The vectors annihilated by an ideal `I` similarly carry a representation over `k ⧸ I`,
 `Representation.torsionByIdeal`, functorial in intertwining maps. For the maximal ideal of a
 local coefficient ring this gives the representation on the socle over the residue field.
@@ -40,6 +45,7 @@ local coefficient ring this gives the representation on the socle over the resid
 
 * `Representation.torsionBySubrepresentation`: the `r`-torsion `V[r]` as a subrepresentation.
 * `Representation.torsionBy`: the representation induced by `ρ` on the `r`-torsion `V[r]`.
+* `Representation.quotientTorsion`: the representation induced by `ρ` on `V` modulo its torsion.
 * `Representation.IntertwiningMap.torsionBy`: the restriction of an intertwining map to the
   `r`-torsion.
 * `Representation.IntertwiningMap.torsionByδ`: the connecting map `V₃[r] → V₁ ⧸ rV₁` of a short
@@ -99,6 +105,18 @@ theorem torsionBy_apply (ρ : Representation k G V) (r : k) (g : G) :
 /-- `ρ.torsionBy r g` acts on an `r`-torsion vector as `ρ g`. -/
 theorem coe_torsionBy_apply (ρ : Representation k G V) (r : k) (g : G)
     (x : Submodule.torsionBy k V r) : (ρ.torsionBy r g x : V) = ρ g x :=
+  (rfl)
+
+/-- The representation induced by `ρ` on the quotient `V ⧸ Submodule.torsion k V` of `V` by its
+torsion, which every `k`-linear operator `ρ g` preserves. -/
+noncomputable def quotientTorsion (ρ : Representation k G V) :
+    Representation k G (V ⧸ Submodule.torsion k V) :=
+  ρ.quotient _ fun g ↦ (ρ g).le_comap_torsion
+
+/-- `ρ.quotientTorsion g` sends the class of `x` to the class of `ρ g x`. -/
+@[simp]
+theorem quotientTorsion_mk (ρ : Representation k G V) (g : G) (x : V) :
+    ρ.quotientTorsion g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
   (rfl)
 
 section IdealTorsion

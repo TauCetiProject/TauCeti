@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The Delzant quotient is a Hamiltonian torus manifold

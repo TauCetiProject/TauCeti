@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Contraction
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
@@ -361,18 +362,12 @@ theorem exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add 
   rw [Real.mul_rpow hO (by positivity), show ρ / r = κ⁻¹ by rw [hr_def]; field_simp,
     Real.inv_rpow hκ0.le, ← div_eq_mul_inv] at hdec
   -- The mean oscillation of `D²u` against those of `D²h` and `D²w`.
-  have hHs : MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) (ENNReal.ofReal γ)
-      (volume.restrict (ball c r)) :=
-    (((Lp.memLp (Wkp.iteratedGradient 1 u)).restrict (ball c r)).mono_measure
-      (by rw [Measure.restrict_restrict measurableSet_ball, inter_eq_left.2 hcΩ])).mono_exponent
-        hγs
-  obtain ⟨hT1, -⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
-    (le_mul_of_one_le_left hρ.le hκ) hHs (Lp.memLp _) (Lp.memLp _) hsplit
-  obtain ⟨-, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
+  obtain ⟨hT1, -⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ.le
+    (le_mul_of_one_le_left hρ.le hκ) (Lp.memLp _) (Lp.memLp _) hsplit
+  obtain ⟨-, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ.le
     (le_mul_of_one_le_left hρ.le hκ) (H := fun x => Wkp.iteratedGradient 1 u x - M)
     (Hh := fun x => Wkp.iteratedGradient 1 h x - M) (Hw := fun x => Wkp.iteratedGradient 1 w x)
-    (hHs.sub (memLp_const M)) ((Lp.memLp (Wkp.iteratedGradient 1 h)).sub (memLp_const M))
+    ((Lp.memLp (Wkp.iteratedGradient 1 h)).sub (memLp_const M))
     (Lp.memLp _) (hsplit.mono fun x hx => by simp only [hx]; abel)
   rw [finrank_euclideanSpace_fin, show r / ρ = κ by rw [hr_def]; field_simp] at hT1
   exact le_div_rpow_mul_add_mul_pow_mul hγ0 hκ hO hC₀0 (average_nonneg fun y => by positivity)

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.GrowthOrder
 public import TauCeti.Analysis.Complex.GrowthOrder.Exponential
 public import TauCeti.Analysis.Analytic.ExtractZeros
 
+import Mathlib.Analysis.Polynomial.Basic
+
 /-!
 # Removing a zero without increasing the order of growth
 
@@ -25,7 +27,9 @@ PNT+ Hadamard denominator.
 Removing finitely many zeros in turn gives the finite-zero case of Hadamard factorization: an
 entire function of order at most `ρ` with only finitely many zeros is `P(z) exp(Q(z))` for
 polynomials `P` and `Q` with `Q` of natural degree at most `⌊ρ⌋₊`
-(`TauCeti.OrderLE.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros`).
+(`TauCeti.OrderLE.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros`). When `Q` has natural
+degree at most one, `P(z) exp(Q(z))` is `O(exp (c ‖z‖))` at infinity for some real `c`
+(`TauCeti.exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one`).
 
 ## References
 
@@ -106,5 +110,30 @@ theorem OrderLE.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros {f : ℂ → 
   obtain ⟨Q, hQ, hgQ⟩ := hgρ.exists_eq_cexp_polynomial_eval_of_forall_ne_zero hg
     fun z hz ↦ hgs z (hfin.mem_toFinset.mpr (by simp [hfg z, hz])) hz
   exact ⟨P, Q, hQ, fun z ↦ by rw [hfg z, hgQ z]⟩
+
+/-- A polynomial times the exponential of a polynomial of natural degree at most one grows at
+most exponentially: it is `O(exp (c ‖z‖))` at infinity for some real `c`. -/
+theorem exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one {P Q : Polynomial ℂ}
+    (hQ : Q.natDegree ≤ 1) :
+    ∃ c : ℝ, (fun z ↦ P.eval z * exp (Q.eval z)) =O[cobounded ℂ]
+      fun z ↦ Real.exp (c * ‖z‖) := by
+  refine ⟨P.natDegree + ‖Q.coeff 1‖, ?_⟩
+  -- The polynomial factor is `O(‖z‖ ^ d)`, and `‖z‖ ^ d ≤ exp (d ‖z‖)`.
+  have hP : P.eval =O[cobounded ℂ] fun z ↦ Real.exp (P.natDegree * ‖z‖) :=
+    P.isBigO_cobounded_pow_natDegree.trans <| IsBigO.of_bound 1 <| .of_forall fun z ↦ by
+      rw [norm_pow, Real.norm_of_nonneg (Real.exp_pos _).le, one_mul, Real.exp_natCast_mul]
+      exact pow_le_pow_left₀ (norm_nonneg z) (by linarith [Real.add_one_le_exp ‖z‖]) _
+  -- The exponential factor is `exp (Re (a + b z)) ≤ exp ‖a‖ exp (‖b‖ ‖z‖)`.
+  have hQab (z : ℂ) : Q.eval z = Q.coeff 1 * z + Q.coeff 0 := by
+    conv_lhs => rw [Polynomial.eq_X_add_C_of_natDegree_le_one hQ]
+    simp
+  have hE : (fun z ↦ exp (Q.eval z)) =O[cobounded ℂ] fun z ↦ Real.exp (‖Q.coeff 1‖ * ‖z‖) :=
+    IsBigO.of_bound (Real.exp ‖Q.coeff 0‖) <| .of_forall fun z ↦ by
+      rw [norm_exp, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add, Real.exp_le_exp,
+        hQab]
+      refine (re_le_norm _).trans ((norm_add_le _ _).trans ?_)
+      rw [norm_mul, add_comm]
+  refine (hP.mul hE).congr_right fun z ↦ ?_
+  rw [← Real.exp_add, add_mul]
 
 end TauCeti

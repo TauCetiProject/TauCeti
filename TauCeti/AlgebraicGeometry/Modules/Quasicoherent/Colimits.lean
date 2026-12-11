@@ -43,6 +43,8 @@ components.
   binary biproducts;
 * `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_sigma`: a small coproduct of quasicoherent
   sheaves is quasicoherent;
+* `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_free_tensorObj`: the tensor product of a free
+  module with a quasicoherent module is quasicoherent;
 * `AlgebraicGeometry.IsAffineOpen.restrictFromSpecCompModuleSpecΓFunctorIso`: over an affine
   open, sections are naturally global sections on the affine chart;
 * `TauCeti.AlgebraicGeometry.isColimitMapCoconeSectionsFunctor`,
@@ -145,6 +147,15 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_sigma {X : Sche
     [∀ i, (M i).IsQuasicoherent] : (∐ M).IsQuasicoherent :=
   isQuasicoherent_of_isColimit (fun i ↦ inferInstanceAs (M i.as).IsQuasicoherent)
     (colimit.isColimit _)
+
+/-- The tensor product of a free module with a quasicoherent module is quasicoherent. This
+specializes `Scheme.Modules.isQuasicoherent_tensorObj`, whose scheme instance search cannot
+recover from the free module of the underlying sheaf category. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_free_tensorObj {X : Scheme.{u}}
+    {ι : Type u} (N : X.Modules) [N.IsQuasicoherent] :
+    (MonoidalCategory.tensorObj (C := X.Modules)
+      (SheafOfModules.free (R := X.ringCatSheaf) ι) N).IsQuasicoherent :=
+  isQuasicoherent_tensorObj X _ _
 
 /-- On a spectrum, global sections send a colimit of a small diagram of quasicoherent sheaves to a
 colimit of modules: the colimit is quasicoherent, so the colimit cocone lies in the full
@@ -293,19 +304,11 @@ universe w w' u
 
 variable {J : Type w} [Category.{w'} J] [EssentiallySmall.{u} J] {X : Scheme.{u}} {U : X.Opens}
 
-/-- Sections over an affine open preserve the colimit of any small diagram of quasicoherent
-sheaves. -/
-theorem preservesColimit_sectionsFunctor_of_isAffineOpen
-    {K : J ⥤ X.Modules} (hK : ∀ j, (K.obj j).IsQuasicoherent) (hU : IsAffineOpen U) :
-    PreservesColimit K (sectionsFunctor U) :=
-  ⟨fun hc ↦ ⟨isColimitMapCoconeSectionsFunctor hK hc hU⟩⟩
-
 /-- Sections over an affine open preserve the colimit of any parallel pair of morphisms between
 quasicoherent sheaves (in particular coequalizers and cokernels). -/
 theorem preservesColimit_parallelPair_sectionsFunctor_of_isAffineOpen
     {M N : X.Modules} (f g : M ⟶ N) [M.IsQuasicoherent] [N.IsQuasicoherent]
     (hU : IsAffineOpen U) : PreservesColimit (parallelPair f g) (sectionsFunctor U) :=
-  preservesColimit_sectionsFunctor_of_isAffineOpen
-    (by rintro (_ | _) <;> dsimp <;> infer_instance) hU
+  preservesColimit_sectionsFunctor (by rintro (_ | _) <;> dsimp <;> infer_instance) hU
 
 end AlgebraicGeometry.Scheme.Modules

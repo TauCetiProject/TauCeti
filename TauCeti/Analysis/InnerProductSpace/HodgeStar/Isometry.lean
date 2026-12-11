@@ -43,6 +43,8 @@ companions). Consequently a self-dual or anti-self-dual two-vector is determined
 along `e₀ ∧ e₁`, `e₀ ∧ e₂` and `e₀ ∧ e₃`, and its squared norm is twice the sum of their squares
 (`Orientation.inner_ιMulti_two_of_hodgeStar_eq_neg`, `Orientation.norm_sq_of_hodgeStar_eq_neg`,
 `Orientation.inner_ιMulti_two_of_hodgeStar_eq_self`, `Orientation.norm_sq_of_hodgeStar_eq_self`). A
+self-dual two-vector is these coordinates times `e₀ ∧ e₁ + e₂ ∧ e₃`, `e₀ ∧ e₂ - e₁ ∧ e₃` and
+`e₀ ∧ e₃ + e₁ ∧ e₂` (`Orientation.eq_inner_smul_add_of_hodgeStar_eq_self`). A
 self-dual or anti-self-dual two-vector thus vanishes exactly when these three coordinates do
 (`Orientation.eq_zero_iff_of_hodgeStar_eq_neg`, `Orientation.eq_zero_iff_of_hodgeStar_eq_self`).
 
@@ -370,6 +372,17 @@ theorem norm_sq_of_hodgeStar_eq_self {F : ⋀[ℝ]^2 V} (hF : o.hodgeStar hkl F 
   obtain ⟨h23, h13, h12⟩ := o.inner_ιMulti_two_of_hodgeStar_eq_self hkl he hF
   rw [e.norm_sq_eq_sum_sq_inner_ιMulti_two, h23, h13, h12]
   ring
+
+/-- For a positively oriented orthonormal basis `e` in dimension four, a self-dual `F`, with
+`⋆F = F`, is its coordinates along `e₀ ∧ e₁`, `e₀ ∧ e₂` and `e₀ ∧ e₃` times the self-dual
+two-vectors `e₀ ∧ e₁ + e₂ ∧ e₃`, `e₀ ∧ e₂ - e₁ ∧ e₃` and `e₀ ∧ e₃ + e₁ ∧ e₂`. -/
+theorem eq_inner_smul_add_of_hodgeStar_eq_self {F : ⋀[ℝ]^2 V} (hF : o.hodgeStar hkl F = F) :
+    F = ⟪F, ιMulti ℝ 2 ![e 0, e 1]⟫ • (ιMulti ℝ 2 ![e 0, e 1] + ιMulti ℝ 2 ![e 2, e 3]) +
+      ⟪F, ιMulti ℝ 2 ![e 0, e 2]⟫ • (ιMulti ℝ 2 ![e 0, e 2] - ιMulti ℝ 2 ![e 1, e 3]) +
+      ⟪F, ιMulti ℝ 2 ![e 0, e 3]⟫ • (ιMulti ℝ 2 ![e 0, e 3] + ιMulti ℝ 2 ![e 1, e 2]) := by
+  obtain ⟨h23, h13, h12⟩ := o.inner_ιMulti_two_of_hodgeStar_eq_self hkl he hF
+  conv_lhs => rw [e.eq_sum_inner_smul_ιMulti_two F, h23, h13, h12]
+  module
 
 omit [Fact (finrank ℝ V = 4)] he in
 /-- A two-vector whose squared norm is twice the sum of the squares of its coordinates along

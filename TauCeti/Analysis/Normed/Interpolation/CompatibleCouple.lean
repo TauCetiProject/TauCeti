@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Normed.Module.Quotient
 
 /-!
@@ -34,6 +35,9 @@ We realise both spaces without choosing a norm on `V`:
 * `TauCeti.CompatibleCouple`: two continuous injective linear maps into a common space.
 * `TauCeti.CompatibleCouple.inter`: the intersection, with its two norm-nonincreasing
   inclusions `interFst`, `interSnd`.
+* `TauCeti.CompatibleCouple.tendsto_of_norm_le_rpow_mul_rpow`: for an additive map `T` out of the
+  intersection with `‖T x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` and `0 ≤ θ < 1`, convergence in
+  `X₀` with bounded errors in `X₁` gives convergence of the images.
 * `TauCeti.CompatibleCouple.SumSpace`: the sum, with its norm-nonincreasing inclusions
   `fstToSum`, `sndToSum` and the injective map `sumSpaceEmbed` into `V`.
 * `TauCeti.CompatibleCouple.toSum`: the factorisation through the sum space of a linear map into
@@ -113,6 +117,18 @@ instance [T2Space V] : IsClosed (C.inter : Set (X₀ × X₁)) :=
 instance [T2Space V] [CompleteSpace X₀] [CompleteSpace X₁] : CompleteSpace C.inter :=
   IsClosed.completeSpace_coe
 
+/-- For a `T₁` ambient space with continuous addition the intersection is closed: it is the kernel
+of the continuous linear map `(x₀, x₁) ↦ x₀ - x₁` into the ambient space. -/
+instance isClosed_inter_of_t1Space [ContinuousAdd V] [T1Space V] :
+    IsClosed (C.inter : Set (X₀ × X₁)) := by
+  convert (C.embed₀.comp (.fst 𝕜 X₀ X₁) + C.embed₁.comp (-.snd 𝕜 X₀ X₁)).isClosed_ker using 1
+  ext x
+  simp [← sub_eq_add_neg, sub_eq_zero]
+
+instance completeSpace_inter_of_t1Space [ContinuousAdd V] [T1Space V] [CompleteSpace X₀]
+    [CompleteSpace X₁] : CompleteSpace C.inter :=
+  IsClosed.completeSpace_coe
+
 /-- The inclusion of the intersection into the first space. -/
 def interFst : C.inter →L[𝕜] X₀ :=
   (ContinuousLinearMap.fst 𝕜 X₀ X₁).comp C.inter.subtypeL
@@ -155,6 +171,31 @@ theorem norm_interFst_le (x : C.inter) : ‖C.interFst x‖ ≤ ‖x‖ :=
 
 theorem norm_interSnd_le (x : C.inter) : ‖C.interSnd x‖ ≤ ‖x‖ :=
   norm_snd_le (x : X₀ × X₁)
+
+open Filter Topology in
+/-- **Convergence criterion for interpolation-type maps.** Let `T` be an additive map out of
+`X₀ ∩ X₁` satisfying an interpolation inequality `‖T x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ`
+with `0 ≤ θ < 1`. Then convergence in `X₀` together with eventually bounded errors in `X₁` gives
+convergence of the images under `T`: the norm of the error is at most
+`|c| ‖x i - y‖_{X₀} ^ (1 - θ) M ^ θ`. -/
+theorem tendsto_of_norm_le_rpow_mul_rpow {E F : Type*} [SeminormedAddCommGroup E]
+    [FunLike F C.inter E] [AddMonoidHomClass F C.inter E] (T : F) {θ c : ℝ}
+    (hθ : θ ∈ Set.Ico 0 1)
+    (hT : ∀ x, ‖T x‖ ≤ c * (‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ))
+    {ι : Type*} {l : Filter ι} {x : ι → C.inter} {y : C.inter} {M : ℝ}
+    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
+    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
+    Tendsto (fun i ↦ T (x i)) l (𝓝 (T y)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hpow : Tendsto (fun i ↦ |c| * (‖C.interFst (x i - y)‖ ^ (1 - θ) * M ^ θ)) l (𝓝 0) := by
+    simpa only [zero_mul, mul_zero] using
+      ((h₀.rpow_const_nhds_zero (sub_pos.2 hθ.2)).mul_const _).const_mul _
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
+  filter_upwards [h₁] with i hi
+  rw [← map_sub]
+  exact (hT _).trans ((mul_le_mul_of_nonneg_right (le_abs_self c) (by positivity)).trans
+    (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (norm_nonneg _) hi hθ.1) (by positivity)) (abs_nonneg c)))
 
 /-- The intersection is the common part of the two ranges in the ambient space. -/
 theorem range_embed₀_comp_interFst :
@@ -310,6 +351,13 @@ theorem sndToSum_injective : Function.Injective C.sndToSum := fun x y h =>
 /-- The two routes from the intersection to the sum agree. -/
 theorem fstToSum_interFst (x : C.inter) : C.fstToSum (C.interFst x) = C.sndToSum (C.interSnd x) :=
   C.sumSpace_ext <| by simpa using C.embed₀_interFst x
+
+/-- Elements `x₀ ∈ X₀` and `x₁ ∈ X₁` have the same image in the sum exactly when they have the same
+image in the ambient space, that is, when `(x₀, x₁)` lies in the intersection. -/
+@[simp]
+theorem fstToSum_eq_sndToSum_iff {x₀ : X₀} {x₁ : X₁} :
+    C.fstToSum x₀ = C.sndToSum x₁ ↔ C.embed₀ x₀ = C.embed₁ x₁ :=
+  ⟨fun h ↦ by simpa using congrArg C.sumSpaceEmbed h, fun h ↦ C.sumSpace_ext (by simpa using h)⟩
 
 section ToSum
 

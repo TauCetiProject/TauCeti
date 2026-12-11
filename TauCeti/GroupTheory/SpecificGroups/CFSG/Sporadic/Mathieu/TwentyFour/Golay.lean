@@ -37,6 +37,11 @@ to `golayCoordPerm`, together with the direct linear automorphism isomorphism
 `M24.golayCodePermutationAutEquiv` for `M24.golayCode`, and determines the exact order `244823040`
 of the Golay permutation automorphism groups.
 
+The exact order also gives the multiple transitivity of the group. Octad rigidity bounds the
+lengths of the basic orbits along the base `0, 1, 2, 3, 4, 17, 5` by `24, 23, 22, 21, 20, 3, 16`,
+whose product is `244823040`; so every bound is attained, the stabilizer of the first `i < 5` base
+points is transitive on the remaining coordinates, and the group is 5-transitive.
+
 ## Main declarations
 
 * `TauCeti.Sporadic.M24.golayCoordPerm`: coordinate permutation identifying the ATLAS `M24`
@@ -57,6 +62,10 @@ of the Golay permutation automorphism groups.
   `M24 ≃* TauCeti.permutationAut M24.golayCode` compatible with `M24`'s natural action on `Fin 24`.
 * `TauCeti.BinaryGolay.natCard_permutationAut_code_toAddSubgroup`,
   `TauCeti.BinaryGolay.natCard_permutationAut_code`: the exact order `244823040`.
+* `TauCeti.BinaryGolay.isMultiplyPretransitive_permutationAut_five`: the automorphism group of the
+  Golay code is 5-transitive on the coordinates, since the exact order forces the first five
+  basic orbits to be as large as possible
+  (`TauCeti.BinaryGolay.orbit_stabilizerChain_permutationAut_eq_compl`).
 
 ## References
 
@@ -302,5 +311,50 @@ theorem natCard_permutationAut_code :
     Nat.card (TauCeti.permutationAut code) = 244823040 := by
   rw [← AdditiveCode.natCard_permutationAut_toAddSubgroup,
     natCard_permutationAut_code_toAddSubgroup]
+
+/-! ### Multiple transitivity -/
+
+open MulAction
+
+/-- **The first five basic orbits of the Golay automorphism group are as large as possible**: for
+`i < 5`, the automorphisms fixing the first `i` points of the base `0, 1, 2, 3, 4, 17, 5` carry
+the next base point to every other coordinate: the `i`-th basic orbit is the complement of the
+earlier base points. -/
+theorem orbit_stabilizerChain_permutationAut_eq_compl {i : ℕ} (hi : i < 5) :
+    orbit ((AdditiveCode.permutationAut code.toAddSubgroup).stabilizerChain base i) (base i) =
+      (base '' Set.Iio i)ᶜ := by
+  set A := AdditiveCode.permutationAut code.toAddSubgroup
+  have hi7 : i < 7 := by omega
+  have hbound : ![24, 23, 22, 21, 20, 3, 16] (⟨i, hi7⟩ : Fin 7) = 24 - i := by
+    interval_cases i <;> rfl
+  -- The product of the seven basic-orbit lengths equals the product of their upper bounds.
+  have hprod : ∏ j : Fin 7, (orbit (A.stabilizerChain base j.val) (base j.val)).ncard =
+      ∏ j : Fin 7, ![24, 23, 22, 21, 20, 3, 16] j := by
+    rw [Fin.prod_univ_eq_prod_range (fun j ↦ (orbit (A.stabilizerChain base j) (base j)).ncard) 7,
+      A.prod_ncard_orbit_stabilizerChain_eq_card base stabilizerChain_permutationAut_seven,
+      natCard_permutationAut_code_toAddSubgroup]
+    decide
+  -- Hence no bound is strict.
+  have hcard : (orbit (A.stabilizerChain base i) (base i)).ncard = 24 - i := by
+    by_contra hne
+    exact (Finset.prod_lt_prod₀ (fun j _ ↦ (Set.ncard_pos (Set.toFinite _)).mpr (nonempty_orbit _))
+      (fun j _ ↦ ncard_orbit_stabilizerChain_permutationAut_le j)
+      ⟨⟨i, hi7⟩, Finset.mem_univ _, lt_of_le_of_ne
+        (ncard_orbit_stabilizerChain_permutationAut_le ⟨i, hi7⟩) (hbound ▸ hne)⟩).ne hprod
+  refine Set.eq_of_subset_of_ncard_le (orbit_stabilizerChain_subset_compl_of_lt_seven hi7) ?_
+  rw [ncard_compl_image_base_Iio hi7, hcard]
+
+/-- **The automorphism group `M₂₄` of the extended binary Golay code is 5-transitive** on the
+twenty-four coordinates. -/
+instance isMultiplyPretransitive_permutationAut_five :
+    IsMultiplyPretransitive (AdditiveCode.permutationAut code.toAddSubgroup) (Fin 24) 5 :=
+  Subgroup.isMultiplyPretransitive_of_compl_subset_orbit_stabilizerChain fun _ hi ↦
+    (orbit_stabilizerChain_permutationAut_eq_compl hi).ge
+
+/-- The automorphism group of the extended binary Golay code is transitive on the twenty-four
+coordinates. -/
+instance isPretransitive_permutationAut :
+    IsPretransitive (AdditiveCode.permutationAut code.toAddSubgroup) (Fin 24) :=
+  is_one_pretransitive_iff.mp (isMultiplyPretransitive_of_le (n := 5) (by norm_num) (by simp))
 
 end TauCeti.BinaryGolay

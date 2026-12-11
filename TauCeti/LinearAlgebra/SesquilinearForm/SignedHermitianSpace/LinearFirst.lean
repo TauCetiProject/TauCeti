@@ -29,6 +29,12 @@ convention:
   `TauCeti.SignedHermitianSpace.IsometryEquiv.flip_form_map_app`,
   `TauCeti.SignedHermitianSpace.forall_flip_form_map_eq_iff`) and the same orthogonal
   complements (`TauCeti.SignedHermitianSpace.orthogonalBilin_flip_form`);
+* in a basis, the Gram matrix of `h` is the transpose `Gᵀ` of the Gram matrix `G` of `k`
+  (`LinearMap.toMatrix₂_flip`), which is `ε σ(G)`: `σ(G)` for a hermitian form and `-σ(G)` for a
+  skew-hermitian one, not the conjugate `σ(G)` in general
+  (`TauCeti.SignedHermitianSpace.toMatrix₂_flip_form_eq_smul_map`). The Gram determinants of `k`
+  and `h` agree (`LinearMap.det_toMatrix₂_flip`), so the two conventions give the same
+  determinant classes;
 * over a field, the adjoint `signedHermitianHomAdjoint` of signed hermitian spaces,
   characterized by `k(X v, w) = k(v, X^τ w)`, is also the adjoint for the linear-first forms,
   characterized by `h(X v, w) = h(v, X^τ w)`: neither an inverse nor a sign enters
@@ -114,6 +120,15 @@ complement for the signed hermitian form. -/
 theorem orthogonalBilin_flip_form (S : Submodule K V) :
     S.orthogonalBilin H.form.flip = S.orthogonalBilin H.form :=
   H.isRefl.orthogonalBilin_flip S
+
+/-- The Gram matrix of the linear-first form is `ε σ(G)`, for `G` the Gram matrix of `k`: the
+conjugate `σ(G)` for a hermitian form and its negative for a skew-hermitian form. -/
+theorem toMatrix₂_flip_form_eq_smul_map {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι K V) :
+    LinearMap.toMatrix₂ b b H.form.flip = ε • (LinearMap.toMatrix₂ b b H.form).map σ := by
+  ext i j
+  rw [LinearMap.toMatrix₂_apply, LinearMap.flip_apply, H.form_swap (b i) (b j)]
+  simp
 
 end CommRing
 

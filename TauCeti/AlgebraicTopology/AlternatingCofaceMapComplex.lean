@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Op
+import TauCeti.Algebra.BigOperators.AlternatingSum
 
 /-!
 # The alternating coface map complex: differential, augmentation and reversal
@@ -25,6 +26,10 @@ of cofaces as differentials.
   alternating coface map complex of a cosimplicial object in a preadditive category is the
   alternating sum `∑ᵢ (-1)ⁱ δⁱ` of the cofaces. For a cosimplicial abelian group it is evaluated
   at a cochain (`AlgebraicTopology.AlternatingCofaceMapComplex.obj_d_hom_apply`).
+* `AlgebraicTopology.AlternatingCofaceMapComplex.sum_zsmul_comp_sum_zsmul_eq_zero` shows that the
+  alternating sums of any family of coface maps satisfying the first cosimplicial identity compose
+  to zero, without codegeneracies. This builds cochain complexes, such as the Davydov–Yetter
+  complex, whose cofaces are given explicitly.
 * `AlgebraicTopology.AlternatingCofaceMapComplex.ε` is the natural cochain map from the
   augmentation object, placed in degree `0`, to the alternating coface map complex of an augmented
   cosimplicial object. Its degree `0` component is the augmentation. It is the cosimplicial
@@ -71,6 +76,27 @@ theorem obj_d_hom_apply (X : CosimplicialObject AddCommGrpCat.{u}) (n : ℕ) (x 
   change AddCommGrpCat.homAddEquiv (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • X.δ i) x = _
   rw [map_sum, AddMonoidHom.finsetSum_apply]
   simp only [map_zsmul, AddCommGrpCat.homAddEquiv_apply, AddMonoidHom.zsmul_apply]
+
+/-- The alternating sums of a family of coface maps satisfying the first cosimplicial identity
+compose to zero. Here `d n i : K n ⟶ K (n + 1)`, for `i : Fin (n + 2)`, need not come from a
+cosimplicial object: only the identities `d n i ≫ d (n + 1) j.succ = d n j ≫ d (n + 1) i.castSucc`
+for `i ≤ j` are used, and no codegeneracies. For the cofaces of a cosimplicial object this is
+Mathlib's `AlgebraicTopology.AlternatingCofaceMapComplex.d_squared`. The cancellation is
+`TauCeti.sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero`, the argument of Mathlib's
+`AlgebraicTopology.AlternatingFaceMapComplex.d_squared` (Joël Riou, Adam Topaz, Johan Commelin). -/
+theorem sum_zsmul_comp_sum_zsmul_eq_zero {C : Type*} [Category* C] [Preadditive C] {K : ℕ → C}
+    (d : ∀ n, Fin (n + 2) → (K n ⟶ K (n + 1)))
+    (hd : ∀ n (i j : Fin (n + 2)), i ≤ j → d n i ≫ d (n + 1) j.succ = d n j ≫ d (n + 1) i.castSucc)
+    (n : ℕ) :
+    (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • d n i) ≫
+      (∑ j : Fin (n + 3), (-1 : ℤ) ^ (j : ℕ) • d (n + 1) j) = 0 := by
+  -- Expand the composite as the alternating double sum of the terms `d n i ≫ d (n + 1) j`, whose
+  -- cancellation is `TauCeti.sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero`.
+  rw [Preadditive.comp_sum]
+  refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
+    (TauCeti.sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero
+      (fun j i ↦ d n i ≫ d (n + 1) j) (hd n))
+  simp only [Preadditive.comp_zsmul, Preadditive.sum_comp, Preadditive.zsmul_comp]
 
 end AlgebraicTopology.AlternatingCofaceMapComplex
 

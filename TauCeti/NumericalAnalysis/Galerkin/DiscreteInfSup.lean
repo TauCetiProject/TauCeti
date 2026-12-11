@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
@@ -22,6 +23,10 @@ is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
 
 ## Main results
 
+* `ContinuousLinearMap.injective_restrict_iff`: for finite-dimensional `X`, the discrete operator
+  is injective if and only if the discrete inf-sup condition holds with some `α > 0`.
+* `ContinuousLinearMap.sub_mul_norm_le_norm_starProjection_of_le_re_inner`: a test operator
+  gives a discrete inf-sup bound on a real or complex inner product space.
 * `ContinuousLinearMap.bijective_restrict_iff`: for finite-dimensional `X` and `Y`, the discrete
   problem is uniquely solvable for all data if and only if `X` and `Y` have the same dimension and
   the discrete inf-sup condition holds with some `α > 0`.
@@ -52,6 +57,22 @@ section CompleteField
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
+/-- **Injectivity is the discrete inf-sup condition.** For a finite-dimensional trial space
+`X ≤ V`, the discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is injective if and
+only if the discrete inf-sup condition holds with some `α > 0`. -/
+theorem injective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
+    (Y : Submodule 𝕜 W) [FiniteDimensional 𝕜 X] :
+    Injective (fun v : X ↦ (A v).comp Y.subtypeL) ↔
+      ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
+  -- The discrete operator, bundled as a linear map.
+  let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
+    (precomp 𝕜 Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
+  have hTv (v : X) : T v = (A v).comp Y.subtypeL := by simp [T]
+  simp_rw [← hTv, ← antilipschitzWith_iff_exists_mul_le_norm]
+  rw [T.injective_iff_antilipschitz]
+  exact ⟨fun ⟨K, _, hK⟩ ↦ ⟨K, hK⟩,
+    fun ⟨K, hK⟩ ↦ ⟨K + 1, by positivity, fun x y ↦ (hK x y).trans (by gcongr; simp)⟩⟩
+
 /-- **Discrete well-posedness.** For finite-dimensional subspaces `X ≤ V` and `Y ≤ W`, the
 discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is bijective if and only if
 `finrank X = finrank Y` and the discrete inf-sup condition holds with some `α > 0`. -/
@@ -62,19 +83,12 @@ theorem bijective_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodu
   -- The discrete operator, bundled as a linear map.
   let T : X →ₗ[𝕜] StrongDual 𝕜 Y :=
     (precomp 𝕜 Y.subtypeL ∘L A ∘L X.subtypeL : X →L[𝕜] StrongDual 𝕜 Y)
-  have hTv (v : X) : T v = (A v).comp Y.subtypeL := by simp [T]
+  have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T := funext fun v ↦ by simp [T]
   have hdim : finrank 𝕜 (StrongDual 𝕜 Y) = finrank 𝕜 Y :=
     (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := Y) (F' := 𝕜)).symm.finrank_eq.trans
       Subspace.dual_finrank_eq
   -- In finite dimension, injectivity of `T` is the discrete inf-sup condition.
-  have hinj : Injective T ↔ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
-    simp_rw [← hTv, ← antilipschitzWith_iff_exists_mul_le_norm]
-    rw [T.injective_iff_antilipschitz]
-    exact ⟨fun ⟨K, _, hK⟩ ↦ ⟨K, hK⟩,
-      fun ⟨K, hK⟩ ↦ ⟨K + 1, by positivity, fun x y ↦ (hK x y).trans (by gcongr; simp)⟩⟩
-  have hT : (fun v : X ↦ (A v).comp Y.subtypeL) = T :=
-    funext fun v ↦ (hTv v).symm
-  rw [hT, ← hinj]
+  rw [← injective_restrict_iff, hT]
   refine ⟨fun h ↦ ⟨(LinearEquiv.ofBijective T h).finrank_eq.trans hdim, h.1⟩,
     fun ⟨hd, h⟩ ↦ ⟨h, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (hd.trans hdim.symm)).1 h⟩⟩
@@ -127,5 +141,41 @@ theorem infSup_restrict_of_coercive (B : V →L[ℝ] StrongDual ℝ V) (X : Subm
   mul_norm_le_norm_of_mul_sq_le (by simpa using hB v)
 
 end Real
+
+section InnerProductSpace
+
+open scoped InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **A discrete inf-sup bound from a test operator.** Let `α ‖v‖² ≤ re ⟪v - C v, B v⟫` for all
+`v`, and let `P` be the orthogonal projection onto a subspace `X`. Then for `v ∈ X`,
+`(α - ‖(P - 1) C‖ ‖B‖) ‖v‖ ≤ ‖1 - C‖ ‖P B v‖`. -/
+theorem sub_mul_norm_le_norm_starProjection_of_le_re_inner (B C : H →L[𝕜] H)
+    (X : Submodule 𝕜 H) [X.HasOrthogonalProjection] {α : ℝ}
+    (hC : ∀ v, α * ‖v‖ ^ 2 ≤ RCLike.re ⟪v - C v, B v⟫_𝕜) {v : H} (hv : v ∈ X) :
+    (α - ‖(X.starProjection - 1) ∘L C‖ * ‖B‖) * ‖v‖ ≤ ‖1 - C‖ * ‖X.starProjection (B v)‖ := by
+  -- The projected test vector differs from `v - C v` by `((P - 1) ∘L C) v`.
+  have hsplit : v - C v = X.starProjection (v - C v) + ((X.starProjection - 1) ∘L C) v := by
+    simp [Submodule.starProjection_eq_self_iff.2 hv]
+  have h1 : RCLike.re ⟪X.starProjection (v - C v), B v⟫_𝕜 ≤
+      ‖1 - C‖ * ‖v‖ * ‖X.starProjection (B v)‖ := by
+    rw [Submodule.inner_starProjection_left_eq_right]
+    refine (RCLike.re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+    gcongr
+    exact (1 - C).le_opNorm v
+  have h2 : RCLike.re ⟪((X.starProjection - 1) ∘L C) v, B v⟫_𝕜 ≤
+      ‖(X.starProjection - 1) ∘L C‖ * ‖v‖ * (‖B‖ * ‖v‖) := by
+    refine (RCLike.re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+    gcongr <;> exact le_opNorm _ _
+  have h := hC v
+  rw [hsplit, inner_add_left, map_add] at h
+  rcases (norm_nonneg v).eq_or_lt with hv0 | hv0
+  · rw [← hv0, mul_zero]
+    positivity
+  · refine le_of_mul_le_mul_right ?_ hv0
+    linarith
+
+end InnerProductSpace
 
 end ContinuousLinearMap

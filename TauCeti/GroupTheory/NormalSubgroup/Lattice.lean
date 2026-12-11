@@ -38,6 +38,8 @@ subgroups with simple quotient.
 ## Main results
 
 * `Subgroup.isMinimalNormal_top_iff`: the whole group is minimal normal exactly when it is simple.
+* `Subgroup.isMinimalNormal_of_isSimpleGroup`: a normal subgroup that is a simple group is minimal
+  normal.
 * `Subgroup.exists_isMinimalNormal_le`: a nontrivial finite normal subgroup contains a minimal
   normal subgroup.
 * `Subgroup.IsMinimalNormal.map_mulEquiv`: minimal normality is transported by isomorphisms.
@@ -152,6 +154,15 @@ theorem Subgroup.isMinimalNormal_top_iff : (⊤ : Subgroup G).IsMinimalNormal �
     IsSimpleGroup.eq_bot_or_eq_top_of_normal M⟩⟩
   have : Nontrivial G := nontrivial_iff.1 (nontrivial_of_ne _ _ h.ne_bot)
   exact ⟨fun M hM ↦ h.eq_bot_or_eq hM le_top⟩
+
+/-- A normal subgroup that is a simple group is a minimal normal subgroup. -/
+theorem Subgroup.isMinimalNormal_of_isSimpleGroup (N : Subgroup G) [N.Normal] [IsSimpleGroup N] :
+    N.IsMinimalNormal := by
+  refine isMinimalNormal_iff.2 ⟨inferInstance, (nontrivial_iff_ne_bot N).1 inferInstance,
+    fun M hMN hM ↦ ?_⟩
+  rcases (hM.subgroupOf N).eq_bot_or_eq_top with h | h
+  · exact Or.inl ((subgroupOf_eq_bot.1 h).eq_bot_of_le hMN)
+  · exact Or.inr (le_antisymm hMN (subgroupOf_eq_top.1 h))
 
 namespace TauCeti
 

@@ -30,12 +30,6 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 
-/-- The admissibility bounds make the initial cutoff at least `(10^12)^4`. -/
-theorem ten_pow_twelve_pow_four_le_cutoff (D : AdmissibleData P vacuumBound x) :
-    (10 ^ 12 : ℝ) ^ 4 ≤ x :=
-  (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans
-    (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
-
 private theorem twice_last_definite_rank_le (D : AdmissibleData P vacuumBound x) :
     let r := (3 : ℕ) ^ D.e'
     let m := (2 : ℕ) ^ D.e

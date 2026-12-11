@@ -31,6 +31,8 @@ of `x` in `X₀` and `X₁`, even when these agree with each other, and it depen
 ## Main declarations
 
 * `TauCeti.CompatibleCouple.norm_fstToSum_of_norm_le`: the sum norm on `X₀` is the norm of `X₀`.
+* `TauCeti.CompatibleCouple.kFunctional_fstToSum_eq_iInf`: for `x ∈ X₀`,
+  `K(t, x) = inf_y (‖x - ι y‖ + t ‖y‖)`.
 * `TauCeti.CompatibleCouple.kFunctional_sndToSum_of_norm_le`: `K(t, x) = min 1 t * ‖x‖` when the
   two norms of `x` agree.
 * `TauCeti.CompatibleCouple.kMethodENorm_sndToSum_of_norm_le`: then `‖x‖_{θ,q} = c_{θ,q} ‖x‖`.
@@ -68,6 +70,19 @@ theorem norm_fstToSum_of_norm_le (hι : ∀ x, C.embed₀ (ι x) = C.embed₁ x)
     rw [map_add, fstToSum_eq_sndToSum hι, hy]
   rw [hx]
   exact (norm_add_le _ _).trans (by gcongr; exact hιn y₁)
+
+/-- **The `K`-functional on `X₀`.** If `ι : X₁ → X₀` is compatible with the embeddings, then a
+decomposition of `x ∈ X₀` in the sum space is determined by its `X₁`-part `y`, and for `t ≥ 0`
+`K(t, x) = inf_y (‖x - ι y‖ + t ‖y‖)`. -/
+theorem kFunctional_fstToSum_eq_iInf (hι : ∀ x, C.embed₀ (ι x) = C.embed₁ x) {t : ℝ} (ht : 0 ≤ t)
+    (x : X₀) : C.kFunctional t (C.fstToSum x) = ⨅ y : X₁, ‖x - ι y‖ + t * ‖y‖ := by
+  refine le_antisymm (le_ciInf fun y ↦ C.kFunctional_le ht ?_) ((le_kFunctional_iff ht).2 ?_)
+  · rw [map_sub, fstToSum_eq_sndToSum hι, sub_add_cancel]
+  · intro y₀ y hy
+    have hx : x - ι y = y₀ := C.fstToSum_injective <| by
+      rw [map_sub, fstToSum_eq_sndToSum hι, ← hy, add_sub_cancel_right]
+    rw [← hx]
+    exact ciInf_le ⟨0, by rintro _ ⟨y, rfl⟩; positivity⟩ y
 
 /-- **The `K`-functional of an element with equal norms.** If `X₁` embeds in `X₀` without
 increasing norms and `x ∈ X₁` has the same norm in `X₀`, then `K(t, x) = min 1 t * ‖x‖`, as for the

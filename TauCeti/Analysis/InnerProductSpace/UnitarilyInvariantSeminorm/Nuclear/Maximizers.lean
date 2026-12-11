@@ -57,7 +57,7 @@ theorem re_trace_adjoint_comp_eq_nuclear_iff {D A : E →ₗ[𝕜] F} (hD : opNo
   refine forall_congr' fun i ↦ ?_
   by_cases hi : A.singularValues i = 0
   · simp [hi]
-  have hu : ‖A.leftSingularVector i‖ = 1 := A.orthonormal_leftSingularVector.1 ⟨i, hi⟩
+  have hu : ‖A.leftSingularVector i‖ = 1 := A.norm_leftSingularVector hi
   constructor
   · intro h _
     refine eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := 𝕜) ((hDv i).trans_eq hu.symm) ?_

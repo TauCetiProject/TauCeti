@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 -- `Subalgebra`, `Submonoid.units` and quotient modules occur in the statements below.
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
@@ -62,6 +63,8 @@ the neighbours of `A²` in the tree of homothety classes of lattices.
 ## Main results
 
 * `TauCeti.GL2K0.eq_units_M2O0`: `K₀(I)` is the unit group of `O₀(I)`.
+* `TauCeti.mem_map_M2O0_iff`: the image of `O₀(I)` in `M₂(K)`, for an `A`-algebra `K`, consists
+  of the matrices with entries in `A` and lower-left entry in `I`.
 * `TauCeti.M2O0.index_toAddSubgroup`: `[M₂(A) : O₀(I)] = #(A ⧸ I)` as additive groups, and
   `TauCeti.M2O0.index_toAddSubgroup_maximalIdeal_pow`: `[M₂(A) : O₀(𝔭ᵉ)] = qᵉ` over a discrete
   valuation ring.
@@ -121,6 +124,23 @@ theorem GL2K0.eq_units_M2O0 : GL2K0 I = (M2O0 I).toSubmonoid.units := by
   simp only [Submonoid.mem_units_iff, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring,
     ← GL2K0.mem_iff_val_mem_M2O0]
   exact ⟨fun hg ↦ ⟨hg, inv_mem hg⟩, And.left⟩
+
+variable {I} in
+/-- A matrix over an `A`-algebra `K` lies in the image of the standard order `O₀(I)` of `M₂(A)`
+exactly when its entries come from `A` and its lower-left entry comes from `I`. -/
+theorem mem_map_M2O0_iff {K : Type*} [CommRing K] [Algebra A K] {x : Matrix (Fin 2) (Fin 2) K} :
+    x ∈ (M2O0 I).map (Algebra.ofId A K).mapMatrix ↔
+      x ∈ (⊥ : Subalgebra A K).matrix ∧ x 1 0 ∈ Submodule.map (Algebra.linearMap A K) I := by
+  rw [Subalgebra.mem_map]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨fun i j => Algebra.mem_bot.2 ⟨y i j, by simp [AlgHom.mapMatrix_apply]⟩,
+      ⟨y 1 0, (mem_M2O0 I).1 hy, by simp [AlgHom.mapMatrix_apply]⟩⟩
+  · rintro ⟨hx, c, hc, hcx⟩
+    choose z hz using fun i j => Algebra.mem_bot.1 (hx i j)
+    refine ⟨!![z 0 0, z 0 1; c, z 1 1], by simpa using hc, ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [hz, ← hcx]
 
 /-- **The additive index of `O₀(I)`**: `[M₂(A) : O₀(I)] = #(A ⧸ I)`, the lower-left entry modulo
 `I` identifying the quotient with `A ⧸ I`. When `A ⧸ I` is infinite both sides are `0`. -/
@@ -185,17 +205,14 @@ variable (I)
 ring. -/
 theorem stabilizer_lattice : MulAction.stabilizer (GL (Fin 2) A) (lattice I) = GL2K0 I := by
   ext g
-  rw [MulAction.mem_stabilizer_iff]
-  refine ⟨fun hg ↦ ?_, fun hg ↦ le_antisymm (smul_lattice_le hg) ?_⟩
-  · -- `g • (1, 0) ∈ g • (A ⊕ I) = A ⊕ I` is the first column of `g`.
-    have h : g • (Pi.single 0 1 : Fin 2 → A) ∈ g • lattice I :=
-      Submodule.smul_mem_pointwise_smul _ _ _ (mem_lattice.mpr (by simp))
-    rw [hg, mem_lattice, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec_single_one] at h
-    simpa using h
-  · calc lattice I = g • g⁻¹ • lattice I := (smul_inv_smul g _).symm
-      _ ≤ g • lattice I := fun x hx ↦ by
-        obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-        exact Submodule.smul_mem_pointwise_smul _ _ _ (smul_lattice_le (inv_mem hg) hy)
+  refine ⟨fun hg ↦ ?_, fun hg ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
+    ⟨smul_lattice_le hg, smul_lattice_le (inv_mem hg)⟩⟩
+  -- `g • (1, 0) ∈ g • (A ⊕ I) = A ⊕ I` is the first column of `g`.
+  have h : g • (Pi.single 0 1 : Fin 2 → A) ∈ g • lattice I :=
+    Submodule.smul_mem_pointwise_smul _ _ _ (mem_lattice.mpr (by simp))
+  rw [MulAction.mem_stabilizer_iff.mp hg, mem_lattice, Units.smul_def, Matrix.smul_eq_mulVec,
+    Matrix.mulVec_single_one] at h
+  simpa using h
 
 /-! ### The quotient `A² ⧸ (A ⊕ I)` -/
 

@@ -375,6 +375,22 @@ theorem ae_exists_symm_iterate_mem [IsFiniteMeasure μ] (hT : MeasurePreserving 
     hT.ae_exists_symm_iterate_mem_of_exists_iterate_mem hA] with x ⟨k, hk⟩ hx
   exact hk.elim (fun h ↦ hx ⟨k, h⟩) fun h ↦ ⟨k, h⟩
 
+/-- For a finite measure, the forward saturation `⋃ n, T^[n] ⁻¹' A` of a null-measurable
+complete section `A` has full measure. -/
+theorem measure_iUnion_preimage_iterate_eq_measure_univ_of_isCompleteSection [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : NullMeasurableSet A μ)
+    (hcs : T.IsCompleteSection μ A) :
+    μ (⋃ n, T^[n] ⁻¹' A) = μ univ := by
+  have hcs' : T.symm.IsCompleteSection μ A := by
+    refine MeasurableEquiv.isCompleteSection_iff.2 ?_
+    filter_upwards [MeasurableEquiv.isCompleteSection_iff.1 hcs] with x ⟨k, hk⟩
+    exact ⟨k, by simpa only [MeasurableEquiv.symm_symm, or_comm] using hk⟩
+  have h := hT.symm.ae_exists_symm_iterate_mem hA hcs'
+  simp only [MeasurableEquiv.symm_symm] at h
+  refine measure_congr (ae_eq_univ.2 (measure_eq_zero_iff_ae_notMem.2 ?_))
+  filter_upwards [h] with x ⟨k, hk⟩ hx
+  exact hx (mem_iUnion.2 ⟨k, hk⟩)
+
 /-- **Small complete sections.** Let `T` preserve `μ` on a countably separated measurable space
 (for instance a standard Borel space), and let `T` be aperiodic: for every `n ≥ 1` the points
 with `T^[n] x = x` form a null set. Then for every `N` there is a measurable set `A` with

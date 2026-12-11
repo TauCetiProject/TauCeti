@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 
 /-!
 # Depth for detecting forms by restriction periods

@@ -1,0 +1,283 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
+public import TauCeti.RingTheory.Idempotents.Combination
+public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import Mathlib.Data.Finsupp.Multiset
+public import Mathlib.Data.Finsupp.Weight
+
+/-!
+# Fixed-content summands of quiver Hecke algebras
+
+The content of a colour sequence `i : Fin n → I` is the finitely supported function
+`KLR.content i : I →₀ ℕ` counting how often each colour occurs; it is an element of `Q⁺` of
+height `n`, and it is invariant under permuting the positions. The relations of the quiver
+Hecke algebra `Rₙ` only ever move a sequence idempotent `e(i)` to `e(w i)` for a permutation `w`
+of the strands, so for `ν : I →₀ ℕ` the sum
+
+  `e(ν) = ∑_{content i = ν} e(i)`
+
+(`QuiverHeckeAlgebra.contentIdempotent`) is a central idempotent. These idempotents are pairwise
+orthogonal and sum to one over the contents of height `n`, so `Rₙ` is the product of the corner
+algebras `R(ν) = e(ν) Rₙ e(ν)` (`QuiverHeckeAlgebra.contentAlgEquiv`); these corners are the
+fixed-content quiver Hecke algebras `R(ν)`, on which induction, restriction and the cyclotomic
+quotients `R^Λ(ν)` are built. A relabelling of colours `σ` sends `e(ν)` to `e(σν)`, so it
+restricts to an isomorphism `R(ν) ≃ₐ R(σν)` (`QuiverHeckeAlgebra.contentRelabelEquiv`).
+
+Everything holds over every commutative ring, for all parameters, and uses only the
+presentation.
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.1, for the algebras `R(ν)` and the decomposition of `Rₙ`.
+* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2.
+-/
+
+public section
+
+noncomputable section
+
+open Finset
+
+namespace TauCeti.KLR
+
+section Content
+
+variable {I J : Type*} [DecidableEq I] [DecidableEq J] {n : ℕ}
+
+/-- The content of a colour sequence: `content i c` is the number of positions of `i` with
+colour `c`. -/
+def content (i : Fin n → I) : I →₀ ℕ :=
+  (Finset.univ.val.map i).toFinsupp
+
+/-- The content of a sequence counts the positions carrying a given colour. -/
+theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} := by
+  rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
+  simp [Finset.card, Finset.filter_val, eq_comm]
+
+/-- The colours occurring in a sequence form the support of its content. -/
+@[simp]
+theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
+  ext c
+  rw [Finsupp.mem_support_iff, content_apply, ← Nat.pos_iff_ne_zero, Finset.card_pos,
+    Finset.filter_nonempty_iff]
+  simp
+
+/-- The content of a sequence of length `n` has height `n`. -/
+@[simp]
+theorem degree_content (i : Fin n → I) : (content i).degree = n := by
+  rw [Finsupp.degree_apply, support_content]
+  simp_rw [content_apply]
+  rw [← Finset.card_eq_sum_card_image, Finset.card_univ, Fintype.card_fin]
+
+/-- A content is represented by a sequence of length `n` exactly when it has height `n`. -/
+@[simp]
+theorem exists_content_iff {ν : I →₀ ℕ} :
+    (∃ i : Fin n → I, content i = ν) ↔ ν.degree = n := by
+  constructor
+  · rintro ⟨i, rfl⟩
+    exact degree_content i
+  · intro hν
+    let l := ν.toMultiset.toList
+    have hl : l.length = n := by
+      simpa [l, Finsupp.card_toMultiset, Finsupp.sum, Finsupp.degree_apply] using hν
+    rw [← hl]
+    refine ⟨l.get, ?_⟩
+    rw [content, Fin.univ_val_map, List.ofFn_get]
+    simpa only [l, Multiset.coe_toList] using Finsupp.toMultiset_toFinsupp ν
+
+/-- Permuting the positions of a sequence does not change its content. -/
+@[simp]
+theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
+    content (i ∘ w) = content i := by
+  rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- Relabelling the colours of a sequence relabels its content. -/
+theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
+    content (σ ∘ i) = (content i).equivMapDomain σ := by
+  ext c
+  simp [content_apply, ← Equiv.eq_symm_apply]
+
+end Content
+
+namespace QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
+
+/-- The sequence idempotents form a complete family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_e :
+    CompleteOrthogonalIdempotents (e (P := P) (n := n)) where
+  idem i := by simp [IsIdempotentElem]
+  ortho i j hij := by simp [hij]
+  complete := sum_e
+
+/-- The idempotent `e(ν)` of content `ν`: the sum of the sequence idempotents `e(i)` over the
+sequences `i` of content `ν`. It is zero unless `ν` has height `n`. -/
+def contentIdempotent (ν : I →₀ ℕ) : QuiverHeckeAlgebra P n :=
+  ∑ i with content i = ν, e i
+
+theorem contentIdempotent_def (ν : I →₀ ℕ) :
+    contentIdempotent (P := P) (n := n) ν = ∑ i with content i = ν, e i := (rfl)
+
+/-- `e(ν) e(i)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
+@[simp]
+theorem contentIdempotent_mul_e (ν : I →₀ ℕ) (i : Fin n → I) :
+    contentIdempotent (P := P) ν * e i = if content i = ν then e i else 0 := by
+  simp [contentIdempotent_def, Finset.sum_mul]
+
+/-- `e(i) e(ν)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
+@[simp]
+theorem e_mul_contentIdempotent (ν : I →₀ ℕ) (i : Fin n → I) :
+    e i * contentIdempotent (P := P) ν = if content i = ν then e i else 0 := by
+  simp [contentIdempotent_def, Finset.mul_sum, eq_comm]
+
+/-- The content idempotents are pairwise orthogonal idempotents. -/
+theorem orthogonalIdempotents_contentIdempotent :
+    OrthogonalIdempotents (contentIdempotent (P := P) (n := n)) :=
+  completeOrthogonalIdempotents_e.toOrthogonalIdempotents.sum_fiberwise content
+
+/-- Each content idempotent `e(ν)` is idempotent; its corner is the algebra `R(ν)`. -/
+theorem isIdempotentElem_contentIdempotent (ν : I →₀ ℕ) :
+    IsIdempotentElem (contentIdempotent (P := P) (n := n) ν) :=
+  orthogonalIdempotents_contentIdempotent.idem ν
+
+/-- Content idempotents multiply as `e(ν) e(μ) = δ_{νμ} e(ν)`. -/
+@[simp]
+theorem contentIdempotent_mul_contentIdempotent (ν μ : I →₀ ℕ) :
+    contentIdempotent (P := P) (n := n) ν * contentIdempotent μ =
+      if ν = μ then contentIdempotent ν else 0 :=
+  orthogonalIdempotents_contentIdempotent.mul_eq ν μ
+
+/-- The idempotent of a content not of height `n` vanishes. -/
+theorem contentIdempotent_eq_zero_of_degree_ne {ν : I →₀ ℕ} (hν : ν.degree ≠ n) :
+    contentIdempotent (P := P) (n := n) ν = 0 :=
+  Finset.sum_eq_zero fun i hi ↦
+    absurd ((degree_content i).symm.trans (congrArg _ (Finset.mem_filter.mp hi).2)) hν.symm
+
+/-- The content idempotents, over the contents of the sequences of length `n`, form a complete
+family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_contentIdempotent :
+    CompleteOrthogonalIdempotents fun ν : Finset.univ.image (content (I := I) (n := n)) ↦
+      contentIdempotent (P := P) (n := n) ν.val :=
+  completeOrthogonalIdempotents_e.sum_fiberwise_of_maps_to fun i ↦
+    Finset.mem_image_of_mem _ (Finset.mem_univ i)
+
+/-- The content idempotents of the sequences of length `n` sum to one. -/
+theorem sum_contentIdempotent :
+    ∑ ν ∈ Finset.univ.image (content (I := I) (n := n)),
+      contentIdempotent (P := P) (n := n) ν = 1 := by
+  rw [← Finset.sum_coe_sort]
+  exact completeOrthogonalIdempotents_contentIdempotent.complete
+
+/-- The content idempotents are central, in the form used by Mathlib's product decomposition
+`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`. -/
+theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
+    IsMulCentral (contentIdempotent (P := P) (n := n) ν) := by
+  classical
+  have h : contentIdempotent (P := P) (n := n) ν =
+      diagonal (fun i => if content i = ν then (1 : k) else 0) := by
+    simp [contentIdempotent_def, diagonal_def, Finset.sum_filter, ite_smul]
+  rw [h]
+  exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
+
+/-- The content idempotents are central. -/
+theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :
+    contentIdempotent (P := P) (n := n) ν ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) :=
+  Subalgebra.mem_center_iff.mpr (Semigroup.mem_center_iff.mp
+    (isMulCentral_contentIdempotent ν))
+
+/-- Content idempotents commute with sequence idempotents. -/
+theorem commute_contentIdempotent_e (ν : I →₀ ℕ) (i : Fin n → I) :
+    Commute (contentIdempotent (P := P) ν) (e i) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+/-- Content idempotents commute with dots. -/
+theorem commute_contentIdempotent_y (ν : I →₀ ℕ) (r : Fin n) :
+    Commute (contentIdempotent (P := P) ν) (y r) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+/-- A crossing permutes the sequences of each content among themselves, so it commutes with
+the content idempotents. -/
+theorem commute_contentIdempotent_psi (ν : I →₀ ℕ) (r : Fin (n - 1)) :
+    Commute (contentIdempotent (P := P) ν) (psi r) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+variable (P n) in
+/-- **The decomposition of `Rₙ` by content.** The quiver Hecke algebra on `n` strands is the
+product of its fixed-content algebras `R(ν) = e(ν) Rₙ e(ν)`, over the contents `ν` of the
+sequences of length `n`, by `x ↦ (e(ν) x)_ν`. -/
+def contentAlgEquiv :
+    QuiverHeckeAlgebra P n ≃ₐ[k] ∀ ν : Finset.univ.image (content (I := I) (n := n)),
+      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν.val).Corner :=
+  completeOrthogonalIdempotents_contentIdempotent.algEquivOfIsMulCentral
+    fun ν ↦ isMulCentral_contentIdempotent ν.val
+
+/-- The component of `x` in `R(ν)` is `e(ν) x`. -/
+@[simp]
+theorem val_contentAlgEquiv_apply (x : QuiverHeckeAlgebra P n)
+    (ν : Finset.univ.image (content (I := I) (n := n))) :
+    (contentAlgEquiv P n x ν).val = contentIdempotent ν.val * x :=
+  CompleteOrthogonalIdempotents.val_algEquivOfIsMulCentral_apply _ _ x ν
+
+/-- A family of elements of the `R(ν)` corresponds to their sum in `Rₙ`. -/
+@[simp]
+theorem contentAlgEquiv_symm_apply
+    (z : ∀ ν : Finset.univ.image (content (I := I) (n := n)),
+      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν.val).Corner) :
+    (contentAlgEquiv P n).symm z = ∑ ν, (z ν).val :=
+  CompleteOrthogonalIdempotents.algEquivOfIsMulCentral_symm_apply _ _ z
+
+section Relabel
+
+variable {J : Type*} [Fintype J] [DecidableEq J] {A' : SymmetrizableDatum J}
+  {P' : Parameters A' k} {σ : I ≃ J} (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
+
+/-- Relabelling colours along `σ` sends the idempotent of content `ν` to that of content `σν`. -/
+@[simp]
+theorem relabelEquiv_contentIdempotent (ν : I →₀ ℕ) :
+    relabelEquiv (n := n) σ hQ (contentIdempotent ν) = contentIdempotent (ν.equivMapDomain σ) := by
+  rw [contentIdempotent_def, contentIdempotent_def, map_sum]
+  simp_rw [relabelEquiv_e]
+  refine Finset.sum_nbij' (σ ∘ ·) (σ.symm ∘ ·) (fun i hi ↦ ?_) (fun j hj ↦ ?_) (fun i _ ↦ ?_)
+    (fun j _ ↦ ?_) fun _ _ ↦ rfl
+  · rw [Finset.mem_filter] at hi ⊢
+    exact ⟨Finset.mem_univ _, by rw [content_comp_equiv, hi.2]⟩
+  · rw [Finset.mem_filter] at hj ⊢
+    refine ⟨Finset.mem_univ _, ?_⟩
+    rw [content_comp_equiv, hj.2, ← Finsupp.equivMapDomain_trans, Equiv.self_trans_symm,
+      Finsupp.equivMapDomain_refl]
+  · ext; simp
+  · ext; simp
+
+/-- **Relabelling the colours of a fixed-content algebra.** For a bijection of colours `σ`
+matching the relation polynomials, `R(ν) ≃ₐ[k] R(σν)`; it sends `e(i)` to `e(σ ∘ i)` and fixes
+dots and crossings. -/
+def contentRelabelEquiv (ν : I →₀ ℕ) :
+    (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner ≃ₐ[k]
+      (isIdempotentElem_contentIdempotent (P := P') (n := n) (ν.equivMapDomain σ)).Corner :=
+  IsIdempotentElem.cornerAlgEquiv _ _ (relabelEquiv σ hQ) (relabelEquiv_contentIdempotent hQ ν)
+
+@[simp]
+theorem val_contentRelabelEquiv_apply (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
+    (contentRelabelEquiv hQ ν x).val = relabelEquiv σ hQ x.val :=
+  IsIdempotentElem.val_cornerAlgEquiv_apply _ _ _ _ x
+
+@[simp]
+theorem val_contentRelabelEquiv_symm_apply (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P') (n := n) (ν.equivMapDomain σ)).Corner) :
+    ((contentRelabelEquiv hQ ν).symm x).val = (relabelEquiv σ hQ).symm x.val :=
+  IsIdempotentElem.val_cornerAlgEquiv_symm_apply _ _ _ _ x
+
+end Relabel
+
+end QuiverHeckeAlgebra
+
+end TauCeti.KLR

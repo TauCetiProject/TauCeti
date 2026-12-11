@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -113,6 +114,10 @@ In the namespace `TauCeti.SymplecticForm`:
 * `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComparison_longNeck`:
   a single subsequence along which the solutions converge on the pair of pants and the translated
   solutions converge on the caps of all three PSS planes.
+* `isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add_of_cappedPerturbation`,
+  `isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEndChart_add`: a map
+  solves the capped Floer equation beyond the neck if and only if its reading in the translated
+  positive end chart solves the equation of the PSS plane.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedPerturbation`,
   `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedPerturbation_plane`:
   for the capped datum with arbitrary neck lengths, convergence on the pair of pants and on the
@@ -259,8 +264,8 @@ long necks.** Let `H_q` be period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, l
 ends. Fix a truncation `S_T` of the pair of pants and a compact `K ⊆ V`. There is a threshold
 `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the
 three-pole sphere solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures
-`J_{Rₖ}(z, u)` of the comparison family, with `Rₖ ≥ 2` and `T ≤ Rₖ + 1`, integrable energy density,
-symplectic area at most `A`, and `uₖ(Ω) ⊆ K` for an open `Ω ⊆ S_T`. Then there are a subsequence
+`J_{Rₖ}(z, u)` of the comparison family, with `Rₖ ≥ 2` and `T ≤ Rₖ + 1`, integrable symplectic area
+density, area at most `A`, and `uₖ(Ω) ⊆ K` for an open `Ω ⊆ S_T`. Then there are a subsequence
 `φ`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)`, and a continuous `v : Ω \ Z → K`
 such that along `φ` every disc about a point of `Z` eventually carries Floer energy at least `δ` for
 the pair-of-pants perturbation, the differentials are uniformly bounded on every compact subset of
@@ -281,9 +286,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I)
           (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ k, MapsTo (u k) Ω K) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I) (u k))) →
+      (∀ k, Integrable fun z ↦
+        ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) →
       (∀ k, ∫ z, ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag) ≤
         A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → V), StrictMono φ ∧
@@ -304,7 +308,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
     (isCompact_preimage_truncation T) hK
     (prod_mono (preimage_truncation_subset_thricePuncturedSphereReal T) (subset_univ K))
     fun z _ x _ ↦ tames_cappedAlmostComplex h₀ 1 T _ x
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩT hR2 hRT hu hfl huK hint harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩT hR2 hRT hu hfl huK hA harea ↦ ?_⟩
   set KR : ℕ → ℂ → ℝ × ℝ → V → ℝ := fun k v z x ↦
     cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x v
   set Kb : ℂ → ℝ × ℝ → V → ℝ := fun v z x ↦
@@ -324,7 +328,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
       ω.floerEnergyDensity_congr_perturbation (u k) (hKb k hz 1).symm (hKb k hz I).symm]
     exact setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le ω h₀ hJ hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB (by linarith [hR2 k])
-      ((hu k).of_le (by norm_num)) (hfl k) (hint k) (harea k) Ω
+      ((hu k).of_le (by norm_num)) (hfl k) (hA k) (harea k) Ω
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (ω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   exact hconv hΩ hΩT (fun k ↦ (hu k).contDiffOn)
     (fun k z hz ↦ by
       have h := hfl k z
@@ -341,7 +348,7 @@ necks.** Let
 compact sets `D ⊆ ℝ × ℝ` and `K ⊆ V`. There is a threshold `δ > 0` with the following property. Let
 `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the comparison family, with
-`Rₖ ≥ 2`, integrable energy density and symplectic area at most `A`. Read them beyond the necks of
+`Rₖ ≥ 2`, integrable symplectic area density and area at most `A`. Read them beyond the necks of
 length `Rₖ - 1` through the translations
 `χₖ = TauCeti.ThricePuncturedSphere.Puncture.endShift q (Rₖ - 1)` along the end `q`. Let `Ω ⊆ D` be
 open, made of points that are the center `c_q` of the end `q`, its pole for an input end, or have
@@ -371,9 +378,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_fin
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I)
           (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ k, MapsTo (u k ∘ realChart (q.endShift (R k - 1))) Ω K) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I) (u k))) →
+      (∀ k, Integrable fun z ↦
+        ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) →
       (∀ k, ∫ z, ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag) ≤
         A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → V), StrictMono φ ∧
@@ -395,7 +401,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_fin
     (contDiff_cappedPerturbation_apply hH hHs 1 0 I).contDiffOn
     (contDiff_cappedAlmostComplex_equivRealProdCLM h₀ hJp hJs 1 0).contDiffOn hD hK
     (subset_univ _) fun z _ x _ ↦ tames_cappedAlmostComplex h₀ 1 0 _ x
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hΩq hR2 hu hfl huK hint harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hΩq hR2 hu hfl huK hA harea ↦ ?_⟩
   have hHs1 (r : Puncture) : ContDiff ℝ 1 (uncurry (H r)) := (hHs r).of_le (by norm_num)
   have hud (k : ℕ) (z : ℝ × ℝ) : DifferentiableAt ℝ (u k) z :=
     ((hu k).differentiable (by norm_num)) z
@@ -409,7 +415,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_fin
     rw [← ω.integral_floerEnergyDensity_image_endShift hH hHs1 (hR2 k) hΩ.measurableSet hΩq
       fun w _ ↦ hud k _]
     exact setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le ω h₀ hJ hH hHs1 hB
-      (by linarith [hR2 k]) ((hu k).of_le (by norm_num)) (hfl k) (hint k) (harea k) _
+      (by linarith [hR2 k]) ((hu k).of_le (by norm_num)) (hfl k) (hA k) (harea k) _
   -- The energy density of the translated map is continuous, so integrable on the compact `D`.
   have hint0 (k : ℕ) : IntegrableOn (ω.floerEnergyDensity
       (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
@@ -430,7 +436,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_fin
 compact windows `D_q ⊆ ℝ × ℝ` of the plane for the three PSS planes, and a compact `K ⊆ V`. There is
 a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart
 `ℝ × ℝ ≅ ℂ` of the three-pole sphere solving the Floer equation of the comparison family at
-parameters `Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with integrable energy density and symplectic area at most
+parameters `Rₖ ≥ 2` with `T ≤ Rₖ + 1`, with integrable symplectic area density and area at most
 `A`. Let `Ω ⊆ S_T` be open with `uₖ(Ω) ⊆ K`, and for each end `q` let `Ω'_q ⊆ D_q` be open, made of
 points that are the center `c_q` of the end `q`, its pole for an input end, or have signed
 longitudinal coordinate at least `2` on it, with `uₖ(χ_{q,k}(Ω'_q)) ⊆ K` for the translations
@@ -462,9 +468,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
           (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ k, MapsTo (u k) Ω K) →
       (∀ q k, MapsTo (u k ∘ realChart (q.endShift (R k - 1))) (Ω' q) K) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I) (u k))) →
+      (∀ k, Integrable fun z ↦
+        ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) →
       (∀ k, ∫ z, ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag) ≤
         A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (Z' : Puncture → Finset (ℝ × ℝ)) (v : ℝ × ℝ → V)
@@ -483,7 +488,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
       ω h₀ hJ hJp hJs hH hHs hB q (hD q) hK
   refine ⟨min δc (min (δp .zero) (min (δp .one) (δp .inf))),
     lt_min hδc (lt_min (hδp _) (lt_min (hδp _) (hδp _))),
-    fun Ω Ω' R u A hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT hu hfl huK huK' hint harea ↦ ?_⟩
+    fun Ω Ω' R u A hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT hu hfl huK huK' hA harea ↦ ?_⟩
   have hcard {δ' : ℝ} (hδ' : min δc (min (δp .zero) (min (δp .one) (δp .inf))) ≤ δ')
       {Z₀ : Finset (ℝ × ℝ)} (h : Z₀.card * δ' ≤ A + 2 * ∑ q, B q) :
       Z₀.card * min δc (min (δp .zero) (min (δp .one) (δp .inf))) ≤ A + 2 * ∑ q, B q :=
@@ -491,19 +496,19 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
   -- Compactness on the pair of pants, then on the caps of the three PSS planes along further
   -- subsequences.
   obtain ⟨φ₀, Z, v, hφ₀, hZ, hZE, -, -, hvc, hvK, hv⟩ :=
-    hcore hΩ hΩT hR2 hRT hu hfl huK hint harea
+    hcore hΩ hΩT hR2 hRT hu hfl huK hA harea
   obtain ⟨φ₁, Z₀, v₀, hφ₁, hZ₀, hZ₀E, -, -, hv₀c, hv₀K, hv₀⟩ :=
     hplane .zero (hΩ' .zero) (hΩ'D .zero) (hΩ'q .zero) (fun k ↦ hR2 (φ₀ k))
       (fun k ↦ hu (φ₀ k)) (fun k ↦ hfl (φ₀ k)) (fun k ↦ huK' .zero (φ₀ k))
-      (fun k ↦ hint (φ₀ k)) (fun k ↦ harea (φ₀ k))
+      (fun k ↦ hA (φ₀ k)) (fun k ↦ harea (φ₀ k))
   obtain ⟨φ₂, Z₁, v₁, hφ₂, hZ₁, hZ₁E, -, -, hv₁c, hv₁K, hv₁⟩ :=
     hplane .one (hΩ' .one) (hΩ'D .one) (hΩ'q .one) (fun k ↦ hR2 (φ₀ (φ₁ k)))
       (fun k ↦ hu (φ₀ (φ₁ k))) (fun k ↦ hfl (φ₀ (φ₁ k))) (fun k ↦ huK' .one (φ₀ (φ₁ k)))
-      (fun k ↦ hint (φ₀ (φ₁ k))) (fun k ↦ harea (φ₀ (φ₁ k)))
+      (fun k ↦ hA (φ₀ (φ₁ k))) (fun k ↦ harea (φ₀ (φ₁ k)))
   obtain ⟨φ₃, Z₂, v₂, hφ₃, hZ₂, hZ₂E, -, -, hv₂c, hv₂K, hv₂⟩ :=
     hplane .inf (hΩ' .inf) (hΩ'D .inf) (hΩ'q .inf) (fun k ↦ hR2 (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ hu (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hfl (φ₀ (φ₁ (φ₂ k))))
-      (fun k ↦ huK' .inf (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hint (φ₀ (φ₁ (φ₂ k))))
+      (fun k ↦ huK' .inf (φ₀ (φ₁ (φ₂ k)))) (fun k ↦ hA (φ₀ (φ₁ (φ₂ k))))
       (fun k ↦ harea (φ₀ (φ₁ (φ₂ k))))
   refine ⟨φ₀ ∘ φ₁ ∘ φ₂ ∘ φ₃, Z, fun q ↦ match q with | .zero => Z₀ | .one => Z₁ | .inf => Z₂, v,
     fun q ↦ match q with | .zero => v₀ | .one => v₁ | .inf => v₂,
@@ -683,6 +688,47 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add_of_cappedPe
       equivRealProdCLM_symm_stdComplexLineReal, one_mul])
     (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation hH hz,
       equivRealProdCLM_symm_stdComplexLineImag, one_mul])] at h'
+
+/-- **Capped solutions from the PSS plane pieces.** Let `w` be differentiable at the image of
+`y = (s, t)` with `s + L ≥ -2` under the positive end chart of `q` translated by `L + 4`. If the
+translated map `w ∘ φ'_q(· + (L + 4, 0))` solves at `y` the Floer equation of the negative PSS
+plane with Hamiltonian `H'_q = positiveEndHamiltonian H q`, read in the end coordinates of the
+plane, then `w` solves at the image of `y` the Floer equation of the capped perturbation with neck
+length `L`. This is the converse of
+`isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add_of_cappedPerturbation`. -/
+theorem isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEndChart_add
+    (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
+    {J : AlmostComplexStructure V} {w : ℝ × ℝ → V} {y : ℝ × ℝ} (hy : -2 ≤ y.1 + L)
+    (hw : DifferentiableAt ℝ w (positiveEndChart q (y + (L + 4, 0))))
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) I)
+      (fun y ↦ w (positiveEndChart q (y + (L + 4, 0)))) y : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
+      (fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y I) w
+      (positiveEndChart q (y + (L + 4, 0))) : ℝ × ℝ →ₗ[ℝ] V) := by
+  have hψ := hasFDerivAt_positiveEndChart_add q (L + 4, 0) y
+  have hK := differentiableAt_cappedPerturbation_apply hH hHs 1 L
+    (positiveEndChart q (y + (L + 4, 0))) (w (positiveEndChart q (y + (L + 4, 0))))
+  have key := ω.perturbedFDeriv_perturbationPullback
+    (Ks := fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt := fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y I)
+    hψ.differentiableAt hw (hK 1) (hK I)
+  -- The pulled-back capped datum at `y` is the datum of the negative plane.
+  rw [ω.perturbedFDeriv_congr (Ks' := PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+    (Kt' := PSSPlane.negative.endComponent (positiveEndHamiltonian H q) I) _
+    (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
+      equivRealProdCLM_symm_stdComplexLineReal, one_mul])
+    (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
+      equivRealProdCLM_symm_stdComplexLineImag, one_mul])] at key
+  simp only [Function.comp_def] at key
+  rw [key, hψ.fderiv, ContinuousLinearMap.toLinearMap_comp] at h
+  -- The derivative of the chart is a complex-linear surjection, along which complex linearity
+  -- descends.
+  exact (isComplexLinearMap_comp_iff_of_surjective
+    (isComplexLinearMap_fderiv_positiveEndChart q _) (surjective_fderiv_positiveEndChart q _)).1 h
 
 /-- **The energy of a PSS plane piece.** Let `Ω` be a measurable subset of a band `ℝ × [t₀, t₀ + 1)`
 of angular width one, with `s + L ≥ -2` at its points `(s, t)`, and `u` a map differentiable on
