@@ -12,16 +12,14 @@ public import Mathlib.Combinatorics.Quiver.Subquiver
 /-!
 # Prefunctors on paths, on vertices and on total arrows
 
-Elementary facts about a prefunctor `φ : Q ⥤q R` which `Prefunctor.mapPath` and `Prefunctor.comp`
-leave unrecorded: two prefunctors that agree on vertices and heterogeneously on arrows are equal,
-pushing a path along `φ` preserves its length and maps its vertices along `φ.obj`, a prefunctor
-with a two-sided inverse is bijective on vertices, a pair of composable one-sided inverse pairs
-composes to a one-sided inverse pair, and a prefunctor that undoes another on vertices and arrows
-also undoes it on paths. A prefunctor maps heterogeneously equal arrows, whose endpoints agree
-only up to equalities of vertices, to heterogeneously equal arrows, and singleton paths preserve
-and reflect heterogeneous equality of arrows with equal endpoints. It also records the map
-`Prefunctor.mapTotal` that a prefunctor induces on the total spaces of arrows `Quiver.Total`, used
-to state that a functor between categories with topologies on their arrows is continuous.
+When two prefunctors agree on vertices, the endpoints of their images of an arrow need only
+be propositionally equal. `Prefunctor.hext` lets us compare those images by heterogeneous
+equality without writing endpoint casts. Applied to a composite and the identity, it shows
+that a prefunctor that undoes another on vertices and arrows also undoes it on paths.
+
+We also describe how `Prefunctor.mapPath` acts on lengths and vertex lists, and define
+`Prefunctor.mapTotal` on the total space of arrows `Quiver.Total` for use in stating continuity
+of functors.
 
 ## Main results
 
@@ -29,7 +27,7 @@ to state that a functor between categories with topologies on their arrows is co
   change its vertex list or its length.
 * `Quiver.Hom.toPath_heq_iff`: singleton paths preserve and reflect heterogeneous equality of arrows
   with equal endpoints.
-* `Prefunctor.ext_heq`: two prefunctors agreeing on vertices and heterogeneously on arrows are
+* `Prefunctor.hext`: two prefunctors agreeing on vertices and heterogeneously on arrows are
   equal.
 * `Prefunctor.mapPath_heq_self`: a prefunctor fixing vertices and arrows fixes every path up to
   heterogeneous equality.
@@ -43,19 +41,19 @@ to state that a functor between categories with topologies on their arrows is co
   endpoints.
 * `Prefunctor.cast_mapPath_mapPath`: a prefunctor that undoes another on vertices and arrows
   undoes it on paths.
-* `Prefunctor.map_congr_heq`: a prefunctor maps heterogeneously equal arrows to heterogeneously
-  equal arrows.
+* `Prefunctor.map_congr_heq`: a prefunctor preserves heterogeneous equality of arrows with
+  equal endpoints.
 * `Prefunctor.mapTotal`: the map induced by a prefunctor on total spaces of arrows, with its
   identity and composition laws `Prefunctor.mapTotal_id` and `Prefunctor.mapTotal_comp`.
 
 ## References
 
-`Prefunctor.length_mapPath`, `Prefunctor.obj_bijective_of_comp_eq_id`, and
-`Prefunctor.comp_comp_comp_eq_id` feed `TauCeti.PathAlgebra.mapAlgHom` and
-`TauCeti.PathAlgebra.mapAlgEquiv` in `TauCeti/RepresentationTheory/Quiver/PathAlgebra/Map.lean`,
-whose uniform hypothesis is bijectivity on vertices, and the transport of the zigzag relations in
-`TauCeti/RepresentationTheory/Quiver/Zigzag/Isomorphism.lean`, which is stated in terms of path
-lengths.
+`TauCeti.PathAlgebra.mapAlgEquiv` uses `Prefunctor.obj_bijective_of_comp_eq_id` to supply the
+vertex bijections required by `TauCeti.PathAlgebra.mapAlgHom`. The composition law for
+`TauCeti.PathAlgebra.mapAlgEquiv` uses
+`Prefunctor.comp_comp_comp_eq_id`. Transport of zigzag relations in
+`TauCeti/RepresentationTheory/Quiver/Zigzag/Isomorphism.lean` uses `Prefunctor.length_mapPath`.
+
 `Prefunctor.cast_mapPath_mapPath` gives the inverse laws for path transport along isomorphisms of
 bounded networks in `TauCeti/Combinatorics/Network/Isomorphism/Basic.lean`.
 -/
@@ -106,20 +104,16 @@ universe u u' u'' v v' v''
 variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R] [Quiver.{v''} S]
 
 /-- Two prefunctors that agree on vertices and heterogeneously on arrows are equal. -/
-theorem ext_heq {φ ψ : Q ⥤q R} (hobj : ∀ a, φ.obj a = ψ.obj a)
+theorem hext {φ ψ : Q ⥤q R} (hobj : ∀ a, φ.obj a = ψ.obj a)
     (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ ψ.map f) : φ = ψ := by
-  rcases φ with ⟨obj₁, map₁⟩
-  rcases ψ with ⟨obj₂, map₂⟩
-  obtain rfl : obj₁ = obj₂ := funext hobj
-  congr
-  funext a b f
-  exact eq_of_heq (hmap f)
+  refine Prefunctor.ext hobj fun _ _ f ↦ ?_
+  simpa only [← heq_iff_eq, heq_eqRec_iff] using hmap f
 
 /-- A prefunctor fixing objects and arrows fixes every path up to heterogeneous equality. -/
 theorem mapPath_heq_self (φ : Q ⥤q Q)
     (hobj : ∀ a, φ.obj a = a) (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ f)
     {a b : Q} (p : Quiver.Path a b) : φ.mapPath p ≍ p := by
-  obtain rfl : φ = 𝟭q Q := ext_heq hobj hmap
+  obtain rfl : φ = 𝟭q Q := hext hobj hmap
   exact heq_of_eq (mapPath_id p)
 
 /-- **Pushing a path along a prefunctor preserves its length**: the image path traverses the image
@@ -145,9 +139,8 @@ theorem obj_bijective_of_comp_eq_id (φ : Q ⥤q R) (ψ : R ⥤q Q)
     Function.Bijective φ.obj :=
   Function.bijective_iff_has_inverse.mpr ⟨ψ.obj, congr_obj hφψ, congr_obj hψφ⟩
 
-/-- **One-sided inverse pairs of prefunctors compose**: if `ψ` is a right inverse of `φ` and `ψ'`
-one of `φ'`, then `ψ' ⋙q ψ` is a right inverse of `φ ⋙q φ'`. Applying this to a mutually inverse
-pair in each order gives both inverse laws for the composite pair. -/
+/-- If `φ` followed by `ψ` and `φ'` followed by `ψ'` are identities, then so is
+`φ ⋙q φ'` followed by `ψ' ⋙q ψ`. -/
 theorem comp_comp_comp_eq_id (φ : Q ⥤q R) (ψ : R ⥤q Q) (φ' : R ⥤q S)
     (ψ' : S ⥤q R) (hφψ : φ.comp ψ = 𝟭q Q) (hφψ' : φ'.comp ψ' = 𝟭q R) :
     (φ.comp φ').comp (ψ'.comp ψ) = 𝟭q Q := by
