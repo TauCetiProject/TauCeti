@@ -28,15 +28,21 @@ that layer.
 
 ## Main results
 
-* `TauCeti.softCoupling_bounds`: `0 < softCoupling κ ≤ 1` for `0 ≤ κ`.
-* `TauCeti.darkRingTransfer_apply`: the entries `softCoupling κ * (v i * v j)`.
-* `TauCeti.posSemidef_darkRingTransfer`: `darkRingTransfer κ v` is positive semidefinite
+* `TauCeti.goldenRatio.softCoupling_bounds`: `0 < softCoupling κ ≤ 1` for `0 ≤ κ`.
+* `TauCeti.goldenRatio.darkRingTransfer_apply`: the entries `softCoupling κ * (v i * v j)`.
+* `TauCeti.goldenRatio.posSemidef_darkRingTransfer`: `darkRingTransfer κ v` is positive semidefinite
   for `0 ≤ κ`.
+
+The namespace is `goldenRatio` because the scale of the discrete lattice is
+`SimpleGraph.largestEigenvalue_pathGraph_four`, `(pathGraph 4).largestEigenvalue = Real.goldenRatio`,
+already on main (Bors #54850).
 -/
 
 public section
 
 namespace TauCeti
+
+namespace goldenRatio
 
 /-- Soft-coupling attenuation factor `1 / (1 + κ)` for a dimensionless coupling `κ`. -/
 noncomputable def softCoupling (κ : ℝ) : ℝ := 1 / (1 + κ)
@@ -71,5 +77,7 @@ theorem posSemidef_darkRingTransfer {ι : Type*} {κ : ℝ} (hκ : 0 ≤ κ)
   have h := Matrix.posSemidef_vecMulVec_self_star v
   simp only [star_trivial] at h
   exact h.smul (softCoupling_bounds hκ).1.le
+
+end goldenRatio
 
 end TauCeti
