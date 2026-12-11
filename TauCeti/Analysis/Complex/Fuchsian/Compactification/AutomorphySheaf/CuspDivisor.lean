@@ -98,7 +98,8 @@ attribute [local instance] finite_cuspOrbit
 
 variable (ω : OneForm Γ.CompactifiedQuotient)
 
-/-- **The weight-`2` divisor minus the cusps is canonical**: `D_2 - C = div ω`. -/
+/-- **The weight-`2` divisor minus the cusps is the divisor of `ω`**: `D_2 - C = div ω`. When `ω`
+is meromorphic and of finite order everywhere, `D_2 - C` is therefore a canonical divisor. -/
 theorem automorphyDivisor_one_sub_cuspDivisor :
     automorphyDivisor ω 1 - cuspDivisor Γ = ω.divisor := by
   refine Finsupp.ext fun x ↦ ?_
