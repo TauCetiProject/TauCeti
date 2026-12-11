@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.ResolutionClass
+public import TauCeti.RepresentationTheory.Quiver.Kronecker.CartanMap
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.EulerForm
 public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Simple.ExtEuler
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
@@ -46,10 +46,8 @@ calculation obtained from the length-one projective resolutions of the two verte
 * `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_src` and
   `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_tgt`: the Cartan map sends `[P₁]` to
   `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
-* `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src` and
-  `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src_A2`: the inverse of the
-  Cartan equivalence sends `[S_src]` to `[P_src] - (#A) • [P_tgt]`, and `[S₁]` to `[P₁] - [P₂]`
-  for `A₂`.
+* `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src_A2`: the inverse of the
+  Cartan equivalence sends `[S₁]` to `[P₁] - [P₂]`.
 * `TauCeti.Quiver.Kronecker.submatrix_toMatrix_eulerForm_eq_eulerMatrixA2`: the quiver Euler
   matrix is
   `[1, -1; 0, 1]`.
@@ -76,7 +74,7 @@ universe u v
 
 namespace Quiver.Kronecker
 
-variable {A : Type v}
+variable {A : Type v} [Unique A]
 
 /-- The Cartan matrix `[1, 0; 1, 1]` of the quiver `1 ⟶ 2`, with simple coordinates in the
 rows and indecomposable projectives in the columns. -/
@@ -87,10 +85,6 @@ def cartanMatrixA2 : Matrix (Fin 2) (Fin 2) ℤ := !![1, 0; 1, 1]
 theorem cartanMatrixA2_apply (i j : Fin 2) :
     cartanMatrixA2 i j = !![1, 0; 1, 1] i j := by
   rw [cartanMatrixA2]
-
-section Unique
-
-variable [Unique A]
 
 /-- The columns of the `A₂` Cartan matrix are the dimension vectors of its indecomposable
 projectives. In particular, they are `P₁ = (1, 1)` and `P₂ = (0, 1)`. -/
@@ -145,25 +139,9 @@ theorem cartanMap_vertexProjective_tgt (k : Type v) [Field k] :
   rw [PathAlgebra.cartanMap_vertexProjective]
   simp
 
-end Unique
-
-/-- **The inverse of the Cartan equivalence on the source vertex simple** of a generalized
-Kronecker quiver sends `[S_src]` to `[P_src] - (#A) • [P_tgt]`. -/
-theorem cartanEquiv_symm_vertexSimpleModuleFG_src [Finite A] (k : Type v) [Field k] :
-    (cartanEquiv (pathAlgebra k (Kronecker A))
-        (PathAlgebra.finiteModules_le_admitsFiniteResolution k (Kronecker A))).symm
-        (ExactK0.of.{v} (vertexSimpleModuleFG k (Kronecker A) src)) =
-      ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) src) -
-        (Nat.card A : ℤ) • ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) tgt) := by
-  let _ : Fintype A := Fintype.ofFinite A
-  have hcard : Nat.card ((src : Kronecker A) ⟶ tgt) = Nat.card A := by
-    rw [Nat.card_eq_fintype_card, card_hom_src_tgt, Nat.card_eq_fintype_card]
-  simp only [PathAlgebra.cartanEquiv_symm_vertexSimpleModuleFG, sum_univ, Nat.card_of_isEmpty,
-    CharP.cast_eq_zero, zero_smul, hcard, zero_add]
-
 /-- **The inverse of the Cartan equivalence of `1 ⟶ 2` sends `[S₁]` to `[P₁] - [P₂]`**, matching
 the finite projective resolution `0 ⟶ P₂ ⟶ P₁ ⟶ S₁ ⟶ 0`. -/
-theorem cartanEquiv_symm_vertexSimpleModuleFG_src_A2 [Unique A] (k : Type v) [Field k] :
+theorem cartanEquiv_symm_vertexSimpleModuleFG_src_A2 (k : Type v) [Field k] :
     (cartanEquiv (pathAlgebra k (Kronecker A))
         (PathAlgebra.finiteModules_le_admitsFiniteResolution k (Kronecker A))).symm
         (ExactK0.of.{v} (vertexSimpleModuleFG k (Kronecker A) src)) =
@@ -181,8 +159,6 @@ def eulerMatrixA2 : Matrix (Fin 2) (Fin 2) ℤ := !![1, -1; 0, 1]
 theorem eulerMatrixA2_apply (i j : Fin 2) :
     eulerMatrixA2 i j = !![1, -1; 0, 1] i j := by
   rw [eulerMatrixA2]
-
-variable [Unique A]
 
 /-- The Ringel Euler matrix of `1 ⟶ 2` is `[1, -1; 0, 1]` in source-first coordinates. -/
 theorem submatrix_toMatrix_eulerForm_eq_eulerMatrixA2 :

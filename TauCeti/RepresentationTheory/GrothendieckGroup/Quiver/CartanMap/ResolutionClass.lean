@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Matrix
-import TauCeti.RepresentationTheory.GrothendieckGroup.UnimodularCartanMatrix
 
 /-!
 # Resolution classes of quiver vertex simples under the inverse Cartan map
@@ -23,8 +21,8 @@ isomorphism whose inverse sends the class of a module to the alternating class
 For each vertex `j`, the first-arrow projective resolution
 `0 ⟶ ⨁_{a : Σ i, (j ⟶ i)} kQ e_{a.1} ⟶ kQ eⱼ ⟶ Sⱼ ⟶ 0` expresses the inverse Cartan image of
 `[Sⱼ]` in `K₀(proj kQ)` as `[kQ eⱼ] - ∑ i, #(j ⟶ i) • [kQ eᵢ]`. This file proves that formula by
-identifying `TauCeti.inverseCartanMatrix` with `1 - Aᵀ` using
-`TauCeti.PathAlgebra.one_sub_transpose_mul_cartanMatrix_vertexProjective_eq_one`, which gives the
+identifying `TauCeti.inverseCartanMatrix` with `1 - Aᵀ` via
+`TauCeti.PathAlgebra.inverseCartanMatrix_vertexProjective_eq_one_sub_transpose`, which gives the
 coordinates of each simple class in the vertex-projective class basis.
 
 ## Main results
@@ -71,33 +69,13 @@ theorem moduleEulerClassOf_vertexSimpleModule (j : Q)
     (isIndecomposableModule_vertexProjective k Q)
     (pairwise_isEmpty_linearEquiv_vertexProjective k Q)
     (isExhaustiveIndecomposableProjectiveFamily_vertexProjective k Q)
-  let bS := simpleClassBasis (vertexSimpleModuleFG k Q)
-    (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
-    (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)
-  have hinv :
-      inverseCartanMatrix (vertexProjective k Q) (vertexSimpleModuleFG k Q)
-          (isIndecomposableModule_vertexProjective k Q)
-          (pairwise_isEmpty_linearEquiv_vertexProjective k Q)
-          (isExhaustiveIndecomposableProjectiveFamily_vertexProjective k Q)
-          (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
-          (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)
-          (finiteModules_le_admitsFiniteResolution k Q) =
-        1 - (Matrix.of fun i j : Q ↦ (Nat.card (i ⟶ j) : ℤ))ᵀ :=
-    Matrix.left_inv_eq_left_inv
-      (inverseCartanMatrix_mul_cartanMatrix (vertexProjective k Q) (vertexSimpleModuleFG k Q)
-        (isIndecomposableModule_vertexProjective k Q)
-        (pairwise_isEmpty_linearEquiv_vertexProjective k Q)
-        (isExhaustiveIndecomposableProjectiveFamily_vertexProjective k Q)
-        (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
-        (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)
-        (finiteModules_le_admitsFiniteResolution k Q))
-      (one_sub_transpose_mul_cartanMatrix_vertexProjective_eq_one k Q)
   have hcoord (i : Q) :
       bP.repr (moduleEulerClassOf (pathAlgebra k Q) hj) i =
         (if i = j then (1 : ℤ) else 0) - (Nat.card (j ⟶ i) : ℤ) := by
-    simpa only [bP, bS, inverseCartanMatrix_apply, simpleClassBasis_apply, cartanInverse_of,
+    simpa only [bP, inverseCartanMatrix_apply, simpleClassBasis_apply, cartanInverse_of,
       vertexSimpleModuleFG_obj, Matrix.sub_apply, Matrix.one_apply, Matrix.transpose_apply,
-      Matrix.of_apply] using congrFun₂ hinv i j
+      Matrix.of_apply] using
+      congrFun₂ (inverseCartanMatrix_vertexProjective_eq_one_sub_transpose k Q) i j
   calc
     moduleEulerClassOf (pathAlgebra k Q) hj
         = ∑ i, bP.repr (moduleEulerClassOf (pathAlgebra k Q) hj) i • bP i :=
