@@ -17,8 +17,11 @@ import TauCeti.NumberTheory.SecondMoment.BadShare
 /-!
 # Good-label weights at admissible scales
 
-The good polynomial tuples carry all but `1/(2b⁸)` of the uniform lower weight at either
-auxiliary level. This count does not need splitting extensions or Green characters.
+For fields of common size `q ∈ [b¹⁰, b¹¹]`, the good polynomial tuples of degree `r = 3 ^ e'`
+for the root-exclusion modulus `q₂(22e)` have total weight at least `1 - 1/(2b⁸)`. Each tuple
+is assigned weight `((1 - r / q) / q ^ r) ^ f`, where `f` is the number of indices, equal to
+the number of infinite places of the cyclotomic host. This count does not need splitting
+extensions or Green characters.
 
 For fields of size `p ∈ [b¹⁰, b¹¹]`, indexed by as many indices as the host has infinite places,
 the good tuples of degree `3 ^ e'` for modulus `q₂` have summed Green identity coefficient with
@@ -175,9 +178,12 @@ private theorem good_tuple_combined_loss_le {p : ℕ} (hp : D.b ^ 10 ≤ p) :
           _ = (D.b : ℝ) ^ 10 := (pow_add _ 2 8).symm
     exact (add_le_add hallow hprim).trans_eq (by ring)
 
-/-- At either auxiliary level the good polynomial tuples carry all but `1/(2b⁸)` of the
-uniform lower weight for the Green idempotents. The fields have the same size `q`, and the
-number of indices equals the number of infinite places of the cyclotomic host. -/
+/-- Let the fields `K w` all have size `q ∈ [b¹⁰, b¹¹]`, and let the number of indices `f`
+equal the number of infinite places of the cyclotomic host. For good polynomial tuples of
+degree `r = 3 ^ e'` and root-exclusion modulus `q₂(22e)`, one minus their count times the
+per-tuple weight `((1 - r / q) / q ^ r) ^ f` is at most `1/(2b⁸)`.
+
+The intended application takes `K w` to be the selected residue fields above `p₀` or `p₁`. -/
 theorem one_sub_ncard_isGoodTuple_mul_le_admissible {ι : Type*} [Fintype ι]
     {K : ι → Type*} [∀ w, Field (K w)] {q : ℕ}
     (hq : q ∈ Icc (D.b ^ 10) (D.b ^ 11)) (hK : ∀ w, Nat.card (K w) = q)
