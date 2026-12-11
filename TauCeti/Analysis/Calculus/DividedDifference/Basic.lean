@@ -109,6 +109,27 @@ theorem dividedDifference_succ_of_ne {n : ℕ} {x : Fin (n + 2) → 𝕜}
         (x (Fin.last (n + 1)) - x 0) := by
   simp only [dividedDifference_succ, h, ↓reduceIte]
 
+/-- At a tuple of equal nodes, the divided difference is the normalized iterated derivative at
+their common value. -/
+@[simp]
+theorem dividedDifference_const_nodes (n : ℕ) (a : 𝕜) :
+    dividedDifference f n (fun _ ↦ a) = iteratedDeriv n f a / n.factorial := by
+  cases n with
+  | zero => simp
+  | succ n => exact dividedDifference_succ_of_eq f rfl
+
+/-- Every positive-order divided difference of a constant function vanishes. -/
+@[simp]
+theorem dividedDifference_succ_const (c : 𝕜) (n : ℕ) (x : Fin (n + 2) → 𝕜) :
+    dividedDifference (fun _ ↦ c) (n + 1) x = 0 := by
+  induction n with
+  | zero => simp [dividedDifference_succ, iteratedDeriv_const]
+  | succ n ih =>
+    rw [dividedDifference_succ]
+    split
+    · simp [iteratedDeriv_const]
+    · simp only [ih, sub_self, zero_div]
+
 /-- The divided difference on two nodes is Mathlib's `dslope`: the slope for distinct nodes and
 the derivative for equal ones. -/
 theorem dividedDifference_one (x : Fin 2 → 𝕜) :
