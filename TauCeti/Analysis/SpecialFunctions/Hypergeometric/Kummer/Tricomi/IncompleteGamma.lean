@@ -52,6 +52,27 @@ open scoped Real
 
 namespace Complex
 
+/-- For `a ∉ ℤ`, the connection formula DLMF 13.2.42 at `b = a`:
+`U(a, a, z) = e^z Q(1 - a, z) Γ(1 - a)`. -/
+private theorem kummerU_self_of_ne_intCast {a z : ℂ} (ha : ∀ n : ℤ, a ≠ n) (hz : z ≠ 0) :
+    kummerU a a z = exp z * (regularizedGammaQ (1 - a) z * Gamma (1 - a)) := by
+  have hG : Gamma (1 - a) ≠ 0 := Gamma_ne_zero fun n h ↦ ha (n + 1) <| by
+    rw [Int.cast_add, Int.cast_natCast, Int.cast_one]; linear_combination -h
+  have hGa : Gamma a ≠ 0 := Gamma_ne_zero fun n h ↦ ha (-n) <| by
+    rw [Int.cast_neg, Int.cast_natCast, h]
+  have he : exp z * exp (-z) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have h₂ : 1 - a + 1 = 2 - a := by ring
+  -- The connection formula, with `𝐌(a, a, z) = e^z / Γ(a)` and `Γ(1) = 1`.
+  rw [kummerU_eq_div_sin a ha hz, sub_self, zero_add, Gamma_one, div_one,
+    regularizedHGFun_singleton_self]
+  -- The reflection formula `π / sin(πa) = Γ(a) Γ(1 - a)`, and
+  -- `Q(1 - a, z) = 1 - z^{1 - a} e^{-z} 𝐅(1; 2 - a; z)`.
+  rw [← Gamma_mul_Gamma_one_sub, regularizedGammaQ_def, regularizedGamma_def,
+    tricomiIncompleteGamma_def, h₂]
+  field_simp
+  -- After clearing `Γ(a)`, the two sides differ by a multiple of `e^z e^{-z} - 1`.
+  linear_combination (z ^ (1 - a) * regularizedHGFun {1} {2 - a} z) * he
+
 /-- **DLMF 13.6.6**: `U(a, a, z) = e^z Γ(1 - a, z)` on the slit plane, for every complex `a`. -/
 theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     kummerU a a z = exp z * upperIncompleteGamma (1 - a) z := by
@@ -62,19 +83,8 @@ theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (continuous_const.sub continuous_id))) fun a hb ↦ ?_) a
   have hG : Gamma (1 - a) ≠ 0 := Gamma_ne_zero fun n h ↦ hb (n + 1) <| by
     rw [Int.cast_add, Int.cast_natCast, Int.cast_one]; linear_combination -h
-  have hGa : Gamma a ≠ 0 := Gamma_ne_zero fun n h ↦ hb (-n) <| by
-    rw [Int.cast_neg, Int.cast_natCast, h]
-  have he : exp z * exp (-z) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  have h₂ : 1 - a + 1 = 2 - a := by ring
-  calc kummerU a a z
-      = exp z * (regularizedGammaQ (1 - a) z * Gamma (1 - a)) := by
-        rw [kummerU_eq_div_sin a hb (slitPlane_ne_zero hz), sub_self, zero_add, Gamma_one, div_one,
-          regularizedHGFun_singleton_self, ← Gamma_mul_Gamma_one_sub, regularizedGammaQ_def,
-          regularizedGamma_def, tricomiIncompleteGamma_def, h₂]
-        field_simp
-        linear_combination (z ^ (1 - a) * regularizedHGFun {1} {2 - a} z) * he
-    _ = exp z * upperIncompleteGamma (1 - a) z := by
-        rw [regularizedGammaQ_eq_upperIncompleteGamma_div _ hz, div_mul_cancel₀ _ hG]
+  rw [kummerU_self_of_ne_intCast hb (slitPlane_ne_zero hz),
+    regularizedGammaQ_eq_upperIncompleteGamma_div _ hz, div_mul_cancel₀ _ hG]
 
 /-- **DLMF 13.6.8**: `U(½, ½, z²) = √π e^{z²} erfc z` for `Re z > 0`. The condition is needed: at
 `z = -1` the left side is `√π e erfc 1`. -/
