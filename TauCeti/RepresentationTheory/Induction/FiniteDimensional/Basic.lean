@@ -257,6 +257,19 @@ theorem _root_.Representation.indVEquivPi_symm_apply [S.FiniteIndex]
     Subsingleton.elim _ _
   rfl
 
+/-- **Induction from a finite-index subgroup preserves torsion-freeness** of the
+underlying module, for a representation on a module in any universe: in the coset
+model (`Representation.indVEquivPi`) the induced carrier is a product of copies of
+the original carrier. Stated as a lemma rather than an instance: torsion-freeness
+of an induced carrier is consumed explicitly, and a global instance would add a
+search rule for every `Module.IsTorsionFree` goal on an `IndV` carrier. -/
+theorem _root_.Representation.isTorsionFree_indV [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] [Module.IsTorsionFree k W]
+    (σ : Representation k S W) :
+    Module.IsTorsionFree k (Representation.IndV S.subtype σ) :=
+  (Representation.indVEquivPi σ).injective.moduleIsTorsionFree _
+    (fun c x ↦ by simp)
+
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module, for
 a representation on a module in any universe. -/
 instance _root_.Representation.finite_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]

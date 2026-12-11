@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Projection
 import TauCeti.RepresentationTheory.Induction.BaseChange
@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Induction.BaseChange
 Let `O` be a discrete valuation ring with fraction field `K` of characteristic zero and
 residue field `k`, let `G` be a finite group and `S ≤ G` a subgroup. The decomposition map
 `TauCeti.decompositionMap : G₀(K[G]) →+ G₀(k[G])` of
-`TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/DecompositionMap.lean` commutes
+`TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/DecompositionMap/Basic.lean` commutes
 with induction from `S`:
 
 ```text
@@ -35,6 +35,9 @@ of the reduction class of `L`, that is, of `V`.
 
 ## Main results
 
+* `TauCeti.reductionK0_ind_subtype`: over a general commutative ring `O` and a
+  commutative `O`-algebra `k`, the reduction class of an induced representation of a
+  finitely generated `S`-representation is the induction of its reduction class.
 * `FDRep.reductionK0_indFDRep`: the reduction class of an induced finite-dimensional
   representation is the induction of the reduction class.
 * `TauCeti.decompositionMap_comp_indK0` and `TauCeti.decompositionMap_indK0`: the
@@ -58,33 +61,34 @@ namespace TauCeti
 
 universe u
 
-variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
-  {G : Type u} [Group G] [Finite G] (S : Subgroup G)
+section InductionOverGeneralRing
 
-section InductionOverO
+variable {O : Type u} [CommRing O] {G : Type u} [Group G] [Finite G] (S : Subgroup G)
+  {W : Type u} [AddCommGroup W] [Module O W]
 
-variable {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite O W]
-
-/-- **The reduction class of an induced representation over `O`.** For a finitely
-generated representation `ρ` of `S` over `O`, the reduction class of the induced
-representation `Ind_S^G ρ` is the induction of the reduction class of `ρ`: scalar
-extension to the residue field commutes with induction
-(`Rep.indBaseChangeEquiv`). -/
-theorem reductionK0_ind_subtype (ρ : Representation O S W) :
-    reductionK0 (IsLocalRing.ResidueField O) (Representation.ind S.subtype ρ) =
-      indK0 (IsLocalRing.ResidueField O) S
-        (reductionK0 (IsLocalRing.ResidueField O) ρ) := by
+/-- **The reduction class of an induced representation.** For a finitely
+generated representation `ρ` of `S` over a commutative ring `O` and a commutative
+`O`-algebra `k`, the reduction class of the induced representation `Ind_S^G ρ` is
+the induction of the reduction class of `ρ`: scalar extension to `k` commutes
+with induction (`Rep.indBaseChangeEquiv`). -/
+theorem reductionK0_ind_subtype (k : Type u) [CommRing k] [Algebra O k]
+    [Module.Finite O W] (ρ : Representation O S W) :
+    reductionK0 k (Representation.ind S.subtype ρ) =
+      indK0 k S (reductionK0 k ρ) := by
   have : S.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   rw [reductionK0_def, reductionK0_def]
   refine (ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R :=
-    (IsLocalRing.ResidueField O)[G])
+    k[G])
     (Representation.asModuleLinearEquivOfEquiv
       (Rep.indBaseChangeEquiv (Rep.of ρ))))).trans ?_
-  exact (indK0_of_asModule_of_equiv (IsLocalRing.ResidueField O) S _ _
+  exact (indK0_of_asModule_of_equiv k S _ _
     (Representation.Equiv.refl _)).symm
 
-end InductionOverO
+end InductionOverGeneralRing
+
+variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+  {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
+  {G : Type u} [Group G] [Finite G] (S : Subgroup G)
 
 omit [CharZero K] in
 /-- **The reduction class of an induced representation.** For a finite-dimensional
@@ -115,8 +119,7 @@ theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
   have : Module.Finite O M.toSubmodule := Submodule.IsLattice.finite K _
   have : Module.Free O M.toSubmodule := Submodule.IsLattice.free K _
   have : Module.IsTorsionFree O (Representation.IndV S.subtype L.toRepresentation) :=
-    (Representation.indVEquivPi L.toRepresentation).injective.moduleIsTorsionFree _
-      (fun c x ↦ by simp)
+    Representation.isTorsionFree_indV L.toRepresentation
   have : Module.IsTorsionFree O (Representation.IndV S.subtype V.ρ) :=
     Module.IsTorsionFree.trans_faithfulSMul O K (Representation.IndV S.subtype V.ρ)
   let M' : Subrepresentation (Representation.restrictScalars O (indFDRep V).ρ) :=
@@ -141,7 +144,7 @@ theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
         reductionK0_residueField_eq_of_nonempty_equiv_baseChange K hbase
     _ = indK0 (IsLocalRing.ResidueField O) S
           (reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation) :=
-        reductionK0_ind_subtype S L.toRepresentation
+        reductionK0_ind_subtype S (IsLocalRing.ResidueField O) L.toRepresentation
     _ = indK0 (IsLocalRing.ResidueField O) S
           (FDRep.reductionK0 (O := O) (K := K) (G := S) V) := by
         rw [FDRep.reductionK0_eq_of_isFullLattice V L]
