@@ -58,16 +58,16 @@ theorem normDet_sq_mul_det_compression_range (T : V →L[𝕜] V) (u : U →L[�
     set r := u.rangeRestrict
     let e : U ≃ₗ[𝕜] u.range := .ofBijective r
       ⟨(LinearMap.injective_rangeRestrict_iff _).mpr hu, u.surjective_rangeRestrict⟩
-    -- As `u = u.range.subtypeL ∘L r` by definition, `compression_comp` passes through the range.
+    -- `u` factors through its range, so `compression_comp` passes through the range.
+    have hfac : u.range.subtypeL ∘L r = u :=
+      subtypeL_comp_codRestrict u _ (LinearMap.mem_range_self _)
     set S := T.compression u.range.subtypeL
-    have hT : T.compression u = S.compression r := T.compression_comp u.range.subtypeL r
+    have hT : T.compression u = S.compression r := by
+      rw [← T.compression_comp, hfac]
     have hgram : adjoint u ∘L u = adjoint r ∘L r := by
-      have h1 : (1 : V →L[𝕜] V).compression u =
-          ((1 : V →L[𝕜] V).compression u.range.subtypeL).compression r :=
-        compression_comp 1 u.range.subtypeL r
-      have h2 : (1 : V →L[𝕜] V).compression u.range.subtypeL = 1 :=
-        compression_one u.range.subtypeₗᵢ
-      rwa [h2, compression_def, compression_def, one_def, id_comp, one_def, id_comp] at h1
+      conv_lhs => rw [← hfac]
+      rw [adjoint_comp, comp_assoc, ← Submodule.subtypeₗᵢ_toContinuousLinearMap,
+        LinearIsometry.adjoint_comp_self_comp]
     have he (y : U) : e y = r y := LinearEquiv.ofBijective_apply _ y
     have hconj : (S.compression r : U →ₗ[𝕜] U) =
         (adjoint r ∘L r : U →ₗ[𝕜] U) ∘ₗ
