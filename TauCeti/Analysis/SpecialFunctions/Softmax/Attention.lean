@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.LinearAlgebra.Matrix.Symmetric
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Scaled dot-product attention and its derivative
@@ -401,9 +402,18 @@ private theorem fderiv_attention_vecMul_apply [Finite e] (WQ WK : Matrix d k ℝ
     ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap W.vecMulLinear
   let LV : (n → d → ℝ) →L[ℝ] n → e → ℝ :=
     ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap WV.vecMulLinear
-  have h := (hasFDerivAt_attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK)
-    (fun i ↦ X i ᵥ* WV)).comp X ((L WQ).prod ((L WK).prod LV)).hasFDerivAt
-  exact DFunLike.congr_fun h.fderiv H
+  let P := (L WQ).prod ((L WK).prod LV)
+  have hP (Y : n → d → ℝ) :
+      P Y = ((fun i ↦ Y i ᵥ* WQ), (fun i ↦ Y i ᵥ* WK), (fun i ↦ Y i ᵥ* WV)) := by
+    simp [P, L, LV, funext_iff, Pi.map_apply]
+  have hg := hasFDerivAt_attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)
+  rw [← hP X] at hg
+  have hf : (fun X : n → d → ℝ ↦
+      attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) =
+      (fun x : (n → k → ℝ) × (n → k → ℝ) × (n → e → ℝ) ↦ attention x.1 x.2.1 x.2.2) ∘ P :=
+    funext fun Y ↦ by rw [Function.comp_apply, hP]
+  rw [hf, (hg.comp X P.hasFDerivAt).fderiv, ContinuousLinearMap.comp_apply, hP,
+    attentionDerivCLM_apply]
 
 /-- At the token matrix whose only nonzero row is row `i₁`, equal to `r • u`, every score of a
 query `i₀ ≠ i₁` vanishes, so its weights are uniform `1 / N`. In the direction whose only nonzero
@@ -428,31 +438,6 @@ private theorem attentionDeriv_vecMul_single_apply [DecidableEq n] {i₀ i₁ : 
     smul_vecMul, attentionScores_apply, h, ite_div]
   ring
 
-/-- With `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0` there are `u`, `v` and a coordinate `c` with
-`(v W_Q) ⬝ᵥ (u W_K) ≠ 0` and `(u W_V)_c ≠ 0`. -/
-private theorem exists_dotProduct_vecMul_mul_vecMul_ne_zero {WQ WK : Matrix d k ℝ}
-    {WV : Matrix d e ℝ} (hQK : WQ * WKᵀ ≠ 0) (hV : WV ≠ 0) :
-    ∃ (u v : d → ℝ) (c : e), (v ᵥ* WQ) ⬝ᵥ (u ᵥ* WK) * (u ᵥ* WV) c ≠ 0 := by
-  -- Some `u` lies outside both the kernel of `W_Q W_Kᵀ` and that of `u ↦ u W_V`.
-  obtain ⟨u, hu, huV⟩ : ∃ u : d → ℝ, (WQ * WKᵀ) *ᵥ u ≠ 0 ∧ u ᵥ* WV ≠ 0 := by
-    obtain ⟨u₁, h₁⟩ : ∃ u, (WQ * WKᵀ) *ᵥ u ≠ 0 := by
-      by_contra! h
-      exact hQK (ext_iff_mulVec.2 fun u ↦ by rw [h, zero_mulVec])
-    obtain ⟨u₂, h₂⟩ : ∃ u, u ᵥ* WV ≠ 0 := by
-      by_contra! h
-      exact hV (transpose_eq_zero.1 (ext_iff_mulVec.2 fun u ↦ by
-        rw [mulVec_transpose, h, zero_mulVec]))
-    by_cases h₁V : u₁ ᵥ* WV = 0
-    · by_cases h₂Q : (WQ * WKᵀ) *ᵥ u₂ = 0
-      · exact ⟨u₁ + u₂, by rwa [mulVec_add, h₂Q, add_zero], by rwa [add_vecMul, h₁V, zero_add]⟩
-      · exact ⟨u₂, h₂Q, h₂⟩
-    · exact ⟨u₁, h₁, h₁V⟩
-  obtain ⟨c, hc⟩ := Function.ne_iff.1 huV
-  -- With `v = W_Q W_Kᵀ u`, the first factor is `v ⬝ᵥ v`.
-  refine ⟨u, (WQ * WKᵀ) *ᵥ u, c, mul_ne_zero ?_ hc⟩
-  rw [← dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec]
-  exact dotProduct_self_eq_zero.not.2 hu
-
 /-- **The derivative of dot-product self-attention is unbounded.** With at least two tokens, if
 `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, then the derivative of self-attention
 `X ↦ attention (X W_Q) (X W_K) (X W_V)` has unbounded operator norm for the sup norm. -/
@@ -462,7 +447,8 @@ theorem not_bddAbove_range_norm_fderiv_attention_vecMul [Fintype e] (hn : 2 ≤ 
       attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) X‖) := by
   classical
   rintro ⟨C, hC⟩
-  obtain ⟨u, v, c, huvc⟩ := exists_dotProduct_vecMul_mul_vecMul_ne_zero hQK hV
+  obtain ⟨u, v, c, huvc⟩ := exists_dotProduct_mulVec_mul_vecMul_ne_zero hQK hV
+  rw [← mulVec_mulVec, dotProduct_mulVec, mulVec_transpose] at huvc
   obtain ⟨i₀, i₁, h⟩ := Fintype.exists_pair_of_one_lt_card hn
   have hk : Nonempty k := by
     by_contra! hk
