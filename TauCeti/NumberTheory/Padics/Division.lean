@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.Topology.ContinuousMap.Clopen
 import Mathlib.Topology.ContinuousMap.Compact
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Exact division on p-adic multiples

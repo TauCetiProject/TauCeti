@@ -87,6 +87,7 @@ criteria across submodules of `Q.radical` and `Q.polarBilin.ker`.
   `x ^ 2 + x * y + y ^ 2`.
 * `QuadraticMap.two_mul_card_subtype_apply_eq_zero_of_finrank_eq`,
   `QuadraticMap.card_subtype_apply_eq_zero_of_pos_of_finrank_eq`,
+  `QuadraticMap.natCard_subtype_apply_eq_zero_of_arf_eq_zero`,
   `QuadraticMap.arf_eq_zero_iff_card_subtype_apply_eq_one_lt_card_subtype_apply_eq_zero`: zero-locus
   counts and majority-vote criterion.
 * `QuadraticMap.gaussSum_eq_card_mul_gaussSum_lift`, `QuadraticMap.gaussSum_eq_zero_iff`: quotient
@@ -575,6 +576,34 @@ theorem card_subtype_apply_eq_one_of_pos_of_finrank_eq {Q : QuadraticForm (ZMod 
   have hpow : (2 : ℤ) * 2 ^ (2 * m - 1) = 2 ^ (2 * m) :=
     mul_pow_sub_one (by omega : 2 * m ≠ 0) (2 : ℤ)
   omega
+
+omit [Fintype V] in
+/-- For `0 < m` and `Module.finrank (ZMod 2) V = 2 * m` with `Q.polarBilin` nondegenerate and
+`Q.arf = 0`, `#{v : V | Q v = 0} = 2 ^ (2 * m - 1) + 2 ^ (m - 1)`. -/
+theorem natCard_subtype_apply_eq_zero_of_arf_eq_zero [Finite V] {Q : QuadraticForm (ZMod 2) V}
+    (hQ : Q.polarBilin.Nondegenerate) {m : ℕ} (hm : 0 < m)
+    (hdim : Module.finrank (ZMod 2) V = 2 * m) (harf : Q.arf = 0) :
+    Nat.card {v : V // Q v = 0} = 2 ^ (2 * m - 1) + 2 ^ (m - 1) := by
+  have := Fintype.ofFinite V
+  have h := Q.card_subtype_apply_eq_zero_of_pos_of_finrank_eq hQ hm hdim
+  rw [harf, ZMod.val_zero, pow_zero, one_mul] at h
+  rw [Nat.card_eq_fintype_card]
+  exact_mod_cast h
+
+omit [Fintype V] in
+/-- For `0 < m` and `Module.finrank (ZMod 2) V = 2 * m` with `Q.polarBilin` nondegenerate and
+`Q.arf = 0`, `#{v : V | Q v = 1} = 2 ^ (2 * m - 1) - 2 ^ (m - 1)`. -/
+theorem natCard_subtype_apply_eq_one_of_arf_eq_zero [Finite V] {Q : QuadraticForm (ZMod 2) V}
+    (hQ : Q.polarBilin.Nondegenerate) {m : ℕ} (hm : 0 < m)
+    (hdim : Module.finrank (ZMod 2) V = 2 * m) (harf : Q.arf = 0) :
+    Nat.card {v : V // Q v = 1} = 2 ^ (2 * m - 1) - 2 ^ (m - 1) := by
+  have := Fintype.ofFinite V
+  have h := Q.card_subtype_apply_eq_one_of_pos_of_finrank_eq hQ hm hdim
+  rw [harf, ZMod.val_zero, pow_zero, one_mul] at h
+  have hle : 2 ^ (m - 1) ≤ 2 ^ (2 * m - 1) := Nat.pow_le_pow_right (by decide) (by omega)
+  rw [Nat.card_eq_fintype_card]
+  zify [hle]
+  exact h
 
 /-- A quadratic form over `ZMod 2` with nondegenerate polar form has nonzero Gauss sum. -/
 theorem gaussSum_ne_zero_of_nondegenerate_polarBilin {Q : QuadraticForm (ZMod 2) V}

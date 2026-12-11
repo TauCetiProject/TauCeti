@@ -58,7 +58,9 @@ coordinate vectors in `ℓ²` sit at pairwise distance `√2` (`lp.dist_single_o
 Subtracting a finite sum of coordinate vectors
 zeroes out those coordinates (`lp.sub_sum_single_apply`) and does not increase the `ℓᵖ` norm, for
 any `p` (`lp.norm_sub_sum_single_le`); in `ℓ∞`, a family vanishing at infinity is the sum of
-its coordinate vectors (`lp.hasSum_single_of_tendsto_cofinite`). Coordinate vectors commute with
+its coordinate vectors (`lp.hasSum_single_of_tendsto_cofinite`). For `1 ≤ p < ∞`,
+`lp.hasSum_single` gives density of finitely supported families (`lp.dense_setOf_finite_support`).
+Coordinate vectors commute with
 `star` (`lp.single_star`) and, in `ℓ∞`, with multiplication (`lp.single_mul`). In `ℓ²`, the
 squared norm of a finite sum of single-coordinate vectors is the sum of the squared norms of its
 coordinates
@@ -506,6 +508,16 @@ theorem norm_sum_lsmul_comp_evalCLM_le (s : Finset ι) (a : ι → R) :
 end Operator
 
 section Density
+
+/-- Finitely supported families are dense in `lp E p` for `1 ≤ p < ∞`. -/
+theorem dense_setOf_finite_support {ι : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    Dense {f : lp E p | Set.Finite {i | f i ≠ 0}} := by
+  classical
+  intro f
+  refine mem_closure_of_tendsto (lp.hasSum_single hp f) (Eventually.of_forall fun s ↦ ?_)
+  rw [Set.mem_ofPred_eq]
+  exact (s.finite_toSet.image id).subset (support_sum_single_subset (g := id))
 
 variable {ι 𝕜 : Type*} {E : ι → Type*} [NontriviallyNormedField 𝕜]
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {p : ℝ≥0∞} [Fact (1 ≤ p)]

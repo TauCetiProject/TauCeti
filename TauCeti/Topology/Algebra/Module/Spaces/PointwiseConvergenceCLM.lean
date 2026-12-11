@@ -19,7 +19,10 @@ computed pointwise (`PointwiseConvergenceCLM.continuousSMul`). Post-composition 
 as `postcomp E L f x = L (f x)` (`PointwiseConvergenceCLM.postcomp_apply_apply`), and
 post-composition by the identity is the identity (`PointwiseConvergenceCLM.postcomp_id`). For a
 basis `(e_j)` of a finite-dimensional codomain with coordinate functionals `(c_j)`, every map is
-`∑ⱼ e_j (c_j u)` (`PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord`). For
+`∑ⱼ e_j (c_j u)` (`PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord`), so it is
+determined by its coordinates `c_j ∘ u` (`PointwiseConvergenceCLM.ext_postcomp_coord`), and for
+scalar values post-composition by `z ↦ z • c` is multiplication by `c`
+(`PointwiseConvergenceCLM.postcomp_toSpanSingleton_eq_smul`). For
 seminormed codomains, closure in the topology of pointwise convergence is characterized by
 simultaneous norm approximation on finite sets of vectors
 (`PointwiseConvergenceCLM.mem_closure_iff`,
@@ -34,7 +37,9 @@ not be first countable, nets or filters cannot in general be replaced by sequenc
 Closure membership yields finite-vector approximation witnesses in the set (via
 `exists_mem_forall_norm_sub_apply_lt_of_toPointwiseConvergenceCLM_mem_closure_image` in
 `ContinuousLinearMap`). Every closed operator-norm ball is closed in the topology of pointwise
-convergence (`ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall`).
+convergence (`ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall`). An
+intertwining relation `a ∘L v i = v i ∘L b` passes to a pointwise limit of the maps `v i`
+(`ContinuousLinearMap.comp_eq_comp_of_tendsto`).
 -/
 
 public section
@@ -110,6 +115,25 @@ theorem sum_postcomp_toSpanSingleton_coord {𝕜 E F ι : Type*} [NontriviallyNo
   ext x
   simp only [_root_.sum_apply, postcomp_apply_apply, ContinuousLinearMap.toSpanSingleton_apply]
   exact b.sum_repr (u x)
+
+/-- A map `u : E →Lₚₜ[𝕜] F` into a finite-dimensional space is determined by its scalar coordinates
+`c_j ∘ u` in a basis of `F`. -/
+theorem ext_postcomp_coord {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [FiniteDimensional 𝕜 F] (b : Module.Basis ι 𝕜 F) {u v : E →Lₚₜ[𝕜] F}
+    (h : ∀ j, postcomp E (b.coord j).toContinuousLinearMap u =
+      postcomp E (b.coord j).toContinuousLinearMap v) : u = v := by
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← sum_postcomp_toSpanSingleton_coord b u, ← sum_postcomp_toSpanSingleton_coord b v]
+  simp only [h]
+
+/-- For scalar-valued maps, post-composition with `z ↦ z • c` is multiplication by `c`. -/
+theorem postcomp_toSpanSingleton_eq_smul {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E]
+    [TopologicalSpace E] [Module 𝕜 E] (c : 𝕜) (u : E →Lₚₜ[𝕜] 𝕜) :
+    postcomp E (ContinuousLinearMap.toSpanSingleton 𝕜 c) u = c • u := by
+  ext x
+  rw [postcomp_apply_apply, ContinuousLinearMap.toSpanSingleton_apply, _root_.smul_apply,
+    smul_eq_mul, smul_eq_mul, mul_comm]
 
 end PointwiseConvergenceCLM
 
@@ -220,5 +244,16 @@ theorem isClosed_image_toPointwiseConvergenceCLM_closedBall (f₀ : E →SL[σ] 
     exact (congrFun hT x).trans (toPointwiseConvergenceCLM_apply_apply g x)
 
 end ClosedBall
+
+/-- An intertwining relation `a ∘L v i = v i ∘L b` along a filter passes to a pointwise limit `w`
+of the maps `v i`: `a ∘L w = w ∘L b`. -/
+theorem comp_eq_comp_of_tendsto {R E F ι : Type*} [Semiring R] [TopologicalSpace E]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace F] [T2Space F] [AddCommMonoid F]
+    [Module R F] {l : Filter ι} [l.NeBot] {v : ι → E →L[R] F} {w : E →L[R] F} {a : F →L[R] F}
+    {b : E →L[R] E} (hw : ∀ x, Tendsto (fun i ↦ v i x) l (𝓝 (w x)))
+    (h : ∀ i, a ∘L v i = v i ∘L b) : a ∘L w = w ∘L b := by
+  ext x
+  refine tendsto_nhds_unique ((a.continuous.tendsto _).comp (hw x)) ?_
+  simpa only [Function.comp_def, ← comp_apply, h] using hw (b x)
 
 end ContinuousLinearMap

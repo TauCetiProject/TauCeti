@@ -132,10 +132,10 @@ theorem euclideanBackwardParabolicOperatorL_prod_spatialTraceL_weightedCoeff_eq_
           c (slabMk x t) * u x t) = exp (ℓ x) * f (slabMk x t)) ∧
         ∀ x, u x t₁ = exp (ℓ x) * g x := by
   have hu₁ (x : EuclideanSpace ℝ ι) :
-      u x t₁ = exp (ℓ x) * v.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ x := by
-    rw [spatialTrace_apply]
+      u x t₁ = exp (ℓ x) * spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ v x := by
+    rw [spatialTraceL_apply]
     exact hu x ⟨t₁, right_mem_Icc.2 ht.le⟩
-  rw [ContinuousLinearMap.prod_apply, spatialTraceL_apply, Prod.mk.injEq,
+  rw [ContinuousLinearMap.prod_apply, Prod.mk.injEq,
     euclideanBackwardParabolicOperatorL_weightedCoeff_eq_iff hα hℓ hdℓ hd2ℓ v hu f]
   refine and_congr_right' ⟨fun h x ↦ by rw [hu₁, h], fun h ↦ CkHolderSpace.ext fun x ↦ ?_⟩
   exact mul_left_cancel₀ (exp_pos (ℓ x)).ne' ((hu₁ x).symm.trans (h x))

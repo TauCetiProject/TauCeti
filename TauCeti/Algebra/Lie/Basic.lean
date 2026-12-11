@@ -10,17 +10,19 @@ public import Mathlib.Algebra.Lie.EngelSubalgebra
 public import Mathlib.Algebra.Lie.IdealOperations
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.Algebra.Lie.Semisimple.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
-# Basic infrastructure for Lie modules
+# Basic infrastructure for Lie algebras and Lie modules
 
-This file supplies general constructions for Lie modules that are missing from Mathlib.
+This file supplies general constructions and lemmas for Lie algebras and Lie modules that are
+missing from Mathlib.
 
 ## Main definitions
 
-* `TauCeti.LieModuleEquiv.ofBijective`: a bijective morphism of Lie modules is an equivalence.
+* `LieModuleEquiv.ofBijective`: a bijective morphism of Lie modules is an equivalence.
 * `LieModuleEquiv.restrictLie`: an equivalence of Lie modules over a Lie algebra, read as
   one over a Lie subalgebra.
 * `LieModuleEquiv.congrRight` and `LieModuleEquiv.congrLeft`: postcomposition and
@@ -31,42 +33,12 @@ This file supplies general constructions for Lie modules that are missing from M
   Lie homomorphism into that ideal.
 * `LieIdeal.orderIsoMapComap`: an equivalence of Lie algebras as an order isomorphism of the
   lattices of Lie ideals.
+* `LieEquiv.centerCongr`: the Lie equivalence between centres induced by a Lie equivalence.
 
 ## Main results
 
-* `LieIdeal.center_eq_bot_of_isCompl_center`: an ideal complementary to the centre is
-  centreless; this needs only a commutative base ring, with no finite-dimensionality assumption.
-* `LieHom.center_eq_bot_of_range_eq_of_isCompl`: a Lie algebra embedded onto an ideal
-  complementary to the centre is centreless. This reads the Lie algebra of a subgroup integrating
-  `⁅𝔤, 𝔤⁆`.
-* `LieHom.map_center_le_center` and `LieEquiv.map_center`: a surjective Lie algebra homomorphism
-  maps the centre into the centre, and a Lie algebra isomorphism maps it onto the centre.
-* `LieEquiv.isCompl_map`: a Lie algebra isomorphism maps complementary ideals to complementary
-  ideals.
-* `LieEquiv.isCompl_center_derivedSeries_iff`: whether the centre and the derived ideal are
-  complementary is invariant under isomorphism of Lie algebras.
-* `LieModule.isIrreducible_compLieHom_of_eq_bot_or_eq_top`: an underlying-submodule dichotomy for
-  a representation implies irreducibility of the induced Lie module.
-* `Module.Basis.repr_lie_eq_sum`: a Lie bracket coordinate is a weighted sum of bracket columns.
-
-* `TauCeti.LieModuleHom.instModuleFinite`: the morphism space is finitely generated when its
-  source is finitely generated and its target is Noetherian over the base ring.
-* `TauCeti.instIsTrivialLieSubalgebra`: a trivial Lie module is trivial over every Lie
-  subalgebra.
-* `TauCeti.lieSpan_le_lieAnnihilator`: a vector annihilated by a generating set is annihilated by
-  the Lie subalgebra it generates.
-* `TauCeti.mem_lieAnnihilator`: membership in `lieAnnihilator R L v` is equivalent to vanishing
-  of the Lie action on `v`.
-* `TauCeti.lieAnnihilator_eq_top_iff` and `TauCeti.lieAnnihilator_eq_top`: the annihilator of
-  `v` is all of `L` exactly when every element annihilates `v`, in particular in a trivial module.
-* `TauCeti.lieAnnihilator_zero`: the annihilator of the zero vector is all of `L`.
-* `TauCeti.apply_lie_eq_zero_of_lieAnnihilator_eq_top`: a coadjoint-fixed functional vanishes on
-  brackets.
-* `TauCeti.instIsTrivialDual`: the dual of a trivial Lie module is trivial, so for an abelian
-  Lie algebra the annihilator of every element of the dual is the whole algebra.
+### Trivial modules, abelian algebras, and actions
 * `LieAlgebra.ad_eq_toEnd`: the adjoint action is the action `toEnd R L L` of `L` on itself.
-* `LieSubalgebra.apply_mem_of_mem`: every element of a Lie subalgebra `L` of `𝔤𝔩(V)` preserves
-  each `L`-submodule of `V`.
 * `LieModule.toEnd_eq_zero_of_isTrivial` and `LieAlgebra.ad_eq_zero_of_isLieAbelian`: on a
   trivial Lie module, in particular in an abelian Lie algebra, every element acts by zero.
 * `LieModule.commute_toEnd_of_isLieAbelian`: the actions of two elements of an abelian Lie
@@ -75,68 +47,70 @@ This file supplies general constructions for Lie modules that are missing from M
   abelian Lie subalgebra, or of an abelian Lie ideal, have zero bracket in the ambient Lie algebra.
 * `LieIdeal.lie_eq_zero_of_disjoint`: the bracket vanishes between Lie ideals with trivial
   intersection.
-* `LieHom.map_ad_pow`: a Lie homomorphism carries `(ad x) ^ n y` to `(ad (f x)) ^ n (f y)`.
-* `LieEquiv.map_engel`: a Lie algebra isomorphism carries the Engel subalgebra of `x` onto that
-  of its image.
-* `LieEquiv.ker_ad_apply`: a Lie algebra isomorphism carries the centralizer of `x` onto that of
-  its image.
-* `TauCeti.iInf_ker_ad_eq_of_forall_lt`: a maximal abelian subspace is its own centralizer.
-* `LieHom.isNilpotent_ad_of_surjective`: adjoint nilpotence descends along a surjective
-  Lie homomorphism.
-* `LieHom.lieIdealComap_injective`: the restriction of an injective Lie homomorphism to the
-  preimage of a Lie ideal is injective.
-* `LieSubmodule.lie_iSup`: bracketing with a Lie ideal distributes over suprema of Lie submodules.
-* `TauCeti.ad_pow_succ_apply`: an additional adjoint action can be applied to the argument.
-* `TauCeti.ad_neg_pow_apply_eq_zero`: negating the acting element preserves adjoint vanishing.
-* `LieSubalgebra.engel_neg`: negating the acting element preserves the Engel subalgebra.
-* `TauCeti.ad_pow_apply_eq_ad_pow_apply`: iterating the adjoint action gives the same element
-  whichever base ring the Lie algebra is read over.
+* `LieSubalgebra.apply_mem_of_mem`: every element of a Lie subalgebra `L` of `𝔤𝔩(V)` preserves
+  each `L`-submodule of `V`.
+* `TauCeti.instIsTrivialLieSubalgebra` and `TauCeti.instIsTrivialDual`: triviality is inherited
+  by restriction to any Lie subalgebra and by passing to the dual module.
 * `TauCeti.left_ne_zero_of_lie_eq_smul`: an element acting on a nonzero vector by a nonzero
-  scalar is nonzero.
-* `TauCeti.left_ne_zero_of_lie_eq_nsmul`: the same for a nonzero natural multiple, in a module
-  without natural-number torsion.
-* `TauCeti.isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top`: a Lie module generated by
-  a vector annihilated by the Lie algebra is trivial.
-* `LinearMap.ext_on_of_lieSpan_eq_top`: a linear map carrying the action of each `x` to that of
-  `φ x` is determined on a set generating its source as a Lie module.
-* `LieModuleHom.ext_of_lieSpan_eq_top`: a morphism of Lie modules is determined on a set
-  generating its source.
-* `LieEquiv.apply_mem_center_iff`, `LieEquiv.centerCongr`, `LieEquiv.coe_centerCongr`,
-  `LieEquiv.centerCongr_symm`, `LieEquiv.involutive_centerCongr`: a Lie equivalence transports
-  membership in the centre and induces an equivalence between centres.
+  scalar (under any torsion-free scalar action) is nonzero.
+* `TauCeti.isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top`: a Lie module generated by a set of
+  vectors annihilated by the Lie algebra is trivial.
+* `TauCeti.map_lie_swap`: an additive map respecting the bracket on `(v, w)` respects it on
+  `(w, v)`.
+
+### Irreducibility and morphism spaces
+* `LieModule.isIrreducible_compLieHom_iff`: irreducibility of a representation pulled back along
+  `L →ₗ⁅R⁆ Module.End R M` is equivalent to the invariant-submodule dichotomy.
+* `LieModuleHom.instIsNoetherian`: the morphism space is Noetherian (hence finitely generated)
+  when its source is finitely generated and its target is Noetherian over the base ring.
+* `LinearMap.ext_on_of_lieSpan_eq_top` and `LieModuleHom.ext_of_lieSpan_eq_top`: intertwining
+  semilinear maps, and in particular Lie module morphisms, are determined on a Lie generating set.
+
+### Submodules, subalgebras, and ideals
+* `LieSubmodule.map_lieSpan`: a morphism of Lie modules carries the submodule generated by a set
+  onto the submodule generated by its image.
+* `LieSubmodule.lie_iSup`: bracketing with a Lie ideal distributes over suprema of Lie submodules.
+* `TauCeti.lie_mem_of_mem_iSup` and `TauCeti.lie_eq_zero_of_mem_iSup`: brackets between suprema
+  of submodules are controlled by brackets of summands.
+* `LieSubalgebra.map_toSubmodule`: the underlying submodule of a Lie subalgebra image is its
+  linear image.
+* `LieHom.lieIdealComap_injective`: restricting an injective Lie homomorphism to the preimage of
+  a Lie ideal stays injective.
+* `LieEquiv.isSimple_iff` and `LieEquiv.isCompl_map_iff`: a Lie equivalence preserves and
+  reflects simplicity and complementary ideals.
+
+### Annihilator, adjoint action, and Engel subalgebras
+* `TauCeti.mem_lieAnnihilator`, `TauCeti.lieAnnihilator_eq_top_iff`,
+  `TauCeti.lieAnnihilator_eq_top`, `TauCeti.lieAnnihilator_zero`,
+  `TauCeti.apply_lie_eq_zero_of_lieAnnihilator_eq_top`, and `TauCeti.lieSpan_le_lieAnnihilator_iff`:
+  characterization of the annihilator subalgebra of a vector.
+* `TauCeti.ad_pow_apply_eq_ad_pow_apply`, `TauCeti.ad_pow_succ_apply`, `TauCeti.ad_neg_pow`,
+  `TauCeti.ad_neg_pow_apply_eq_zero_iff`, and `LieSubalgebra.engel_neg`: basic identities for
+  iterated adjoint actions and Engel subalgebras.
+* `LieHom.map_ad_pow`, `LieEquiv.map_engel`, `LieEquiv.ker_ad_apply`,
+  `LieHom.isNilpotent_ad_of_surjective`, and `LieEquiv.isNilpotent_ad_apply_iff`: transport of
+  iterated adjoint actions, Engel subalgebras, centralizers, and ad-nilpotence.
+
+### Centres and basis coordinates
+* `LieIdeal.center_eq_comap_incl_of_codisjoint` and `LieIdeal.center_eq_bot_of_isCompl_center`:
+  the centre of an ideal supplementing the ambient centre is its intersection with the centre, and
+  hence vanishes for an ideal complementary to the centre.
+* `LieHom.center_eq_bot_of_range_eq_of_isCompl`: a Lie algebra embedded onto an ideal
+  complementary to the centre is centreless.
+* `LieHom.map_center_le_center`, `LieEquiv.map_center`, `LieEquiv.apply_mem_center_iff`,
+  `LieEquiv.isCompl_center_derivedSeries_iff`, `LieEquiv.coe_centerCongr`,
+  `LieEquiv.centerCongr_symm`, and `LieEquiv.involutive_centerCongr`: transport of centres and
+  centre/derived-series complements under Lie homomorphisms and equivalences.
+* `Module.Basis.repr_lie_eq_sum`: a Lie bracket coordinate is a weighted sum of bracket columns.
 -/
 
 public section
 
-namespace LieModule
+universe u v w w₁ w₂
 
-universe u v w
+/-! ### Trivial modules, abelian algebras, and actions -/
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-variable {R : Type u} [CommRing R] {L : Type v} [LieRing L] [LieAlgebra R L]
-  {M : Type w} [AddCommGroup M] [Module R M] [Nontrivial M]
-
-/-- A dichotomy for the underlying submodules invariant under a representation makes the module
-obtained by pulling back the endomorphism action along that representation irreducible. -/
-theorem isIrreducible_compLieHom_of_eq_bot_or_eq_top (f : L →ₗ⁅R⁆ Module.End R M)
-    (h : ∀ N : Submodule R M, (∀ x, N.map (f x) ≤ N) → N = ⊥ ∨ N = ⊤) :
-    letI : LieRingModule L M := LieRingModule.compLieHom _ f
-    letI : LieModule R L M := LieModule.compLieHom _ f
-    IsIrreducible R L M := by
-  let _ : LieRingModule L M := LieRingModule.compLieHom _ f
-  let _ : LieModule R L M := LieModule.compLieHom _ f
-  refine IsIrreducible.mk fun N hN => ?_
-  rw [← LieSubmodule.toSubmodule_eq_top]
-  refine (h N.toSubmodule ?_).resolve_left ?_
-  · intro x
-    rintro _ ⟨m, hm, rfl⟩
-    have hm' := N.lie_mem (x := x) hm
-    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply] at hm'
-    exact (LieSubmodule.mem_carrier (N := N)).mp hm'
-  · exact fun hbot => hN ((LieSubmodule.toSubmodule_eq_bot N).mp hbot)
-
-end LieModule
+section Actions
 
 /-- The adjoint action `ad R L` is by definition the action `LieModule.toEnd R L L` of `L` on
 itself. Rewriting with this lemma moves results about Lie modules to the adjoint action. -/
@@ -182,31 +156,6 @@ theorem LieIdeal.lie_eq_zero_of_disjoint {R L : Type*} [CommRing R] [LieRing L] 
   (LieSubmodule.mem_bot _).mp <| h.le_bot <|
     (LieSubmodule.mem_inf _ _ _).mpr ⟨lie_mem_left R L I x y hx, lie_mem_right R L J x y hy⟩
 
-/-- An equivalence of Lie algebras induces an order isomorphism of the lattices of Lie ideals,
-acting by `LieIdeal.map` with inverse `LieIdeal.comap`. -/
-noncomputable def LieIdeal.orderIsoMapComap {R L L' : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') :
-    LieIdeal R L ≃o LieIdeal R L' where
-  toFun I := I.map e.toLieHom
-  invFun J := J.comap e.toLieHom
-  left_inv I := by ext; simp
-  right_inv J := by ext; simp
-  map_rel_iff' {I J} := by
-    refine ⟨fun h x hx ↦ ?_, fun h ↦ LieIdeal.map_mono h⟩
-    simpa using h (LieIdeal.mem_map (f := e.toLieHom) hx)
-
-@[simp]
-theorem LieIdeal.orderIsoMapComap_apply {R L L' : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') (I : LieIdeal R L) :
-    LieIdeal.orderIsoMapComap e I = I.map e.toLieHom :=
-  (rfl)
-
-@[simp]
-theorem LieIdeal.orderIsoMapComap_symm_apply {R L L' : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') (J : LieIdeal R L') :
-    (LieIdeal.orderIsoMapComap e).symm J = J.comap e.toLieHom :=
-  (rfl)
-
 section EndSubalgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -219,32 +168,94 @@ theorem LieSubalgebra.apply_mem_of_mem {K V : Type*} [CommRing K] [AddCommGroup 
 
 end EndSubalgebra
 
-section LieEquivOfBijective
-
-variable {R L₁ L₂ : Type*} [CommRing R] [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂]
-  [LieAlgebra R L₂]
-
-/-- The equivalence `LieEquiv.ofBijective f h` applies `f`. Mathlib provides only
-`LieEquiv.toLinearEquiv_ofBijective`. -/
-@[simp]
-theorem LieEquiv.ofBijective_apply (f : L₁ →ₗ⁅R⁆ L₂) (h : Function.Bijective f) (x : L₁) :
-    LieEquiv.ofBijective f h x = f x :=
-  rfl
-
-end LieEquivOfBijective
-
 namespace TauCeti
 
-universe u v w w₁ w₂
+/-- A trivial Lie module is trivial over every Lie subalgebra, which acts through `L`. -/
+instance instIsTrivialLieSubalgebra {R : Type u} {L : Type v} {M : Type w}
+    [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [LieRingModule L M]
+    [LieModule.IsTrivial L M] (H : LieSubalgebra R L) :
+    LieModule.IsTrivial H M where
+  trivial x m := by rw [LieSubalgebra.coe_bracket_of_module, trivial_lie_zero]
 
-section LieModule
+/-- The dual of a trivial Lie module is trivial: `⁅x, f⁆ m = - f ⁅x, m⁆ = 0`. For an abelian Lie
+algebra this makes the coadjoint module `Module.Dual R L` trivial. -/
+instance instIsTrivialDual {R : Type u} {L : Type v} {M : Type w}
+    [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] [LieModule.IsTrivial L M] :
+    LieModule.IsTrivial L (Module.Dual R M) where
+  trivial x f := by
+    ext m
+    simp [trivial_lie_zero]
 
-variable {R : Type u} {L : Type v} {M : Type w}
-variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+/-- An element of `L` acting on a nonzero vector by a nonzero scalar (under any torsion-free
+scalar action, e.g. by the base ring or by `ℕ`) is itself nonzero. -/
+theorem left_ne_zero_of_lie_eq_smul {α L M : Type*} [Zero α] [LieRing L] [AddCommGroup M]
+    [LieRingModule L M] [SMul α M] [NoZeroSMulDivisors α M] {x : L} {m : M} {t : α}
+    (hx : ⁅x, m⁆ = t • m) (ht : t ≠ 0) (hm : m ≠ 0) : x ≠ 0 := by
+  rintro rfl
+  rw [zero_lie] at hx
+  exact hm ((eq_zero_or_eq_zero_of_smul_eq_zero hx.symm).resolve_left ht)
+
+/-- A Lie module generated by a set of vectors annihilated by every element of the Lie algebra is
+trivial. -/
+theorem isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top {R : Type u} {L : Type v} {M : Type w}
+    [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] {s : Set M}
+    (h : ∀ v ∈ s, ∀ x : L, ⁅x, v⁆ = 0) (hgen : LieSubmodule.lieSpan R L s = ⊤) :
+    LieModule.IsTrivial L M := by
+  rw [LieModule.isTrivial_iff_max_triv_eq_top (R := R) (L := L) (M := M),
+    eq_top_iff, ← hgen, LieSubmodule.lieSpan_le]
+  exact fun v hv ↦ (LieModule.mem_maxTrivSubmodule R L M v).mpr (h v hv)
+
+/-- An additive map between Lie rings that respects the bracket on a pair `(v, w)` respects it on
+the swapped pair. -/
+theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
+    [AddMonoidHomClass F L M] {f : F} {v w : L} (h : f ⁅v, w⁆ = ⁅f v, f w⁆) :
+    f ⁅w, v⁆ = ⁅f w, f v⁆ := by
+  rw [← lie_skew w v, map_neg, h, lie_skew]
+
+end TauCeti
+
+end Actions
+
+/-! ### Irreducibility -/
+
+namespace LieModule
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R : Type u} [CommRing R] {L : Type v} [LieRing L] [LieAlgebra R L]
+  {M : Type w} [AddCommGroup M] [Module R M] [Nontrivial M]
+
+/-- The Lie module obtained by pulling back the endomorphism action along a representation
+`f : L →ₗ⁅R⁆ Module.End R M` is irreducible if and only if every `f`-invariant submodule of `M` is
+`⊥` or `⊤`. -/
+theorem isIrreducible_compLieHom_iff (f : L →ₗ⁅R⁆ Module.End R M) :
+    letI : LieRingModule L M := LieRingModule.compLieHom _ f
+    IsIrreducible R L M ↔ ∀ N : Submodule R M, (∀ x, N.map (f x) ≤ N) → N = ⊥ ∨ N = ⊤ := by
+  let _ : LieRingModule L M := LieRingModule.compLieHom _ f
+  refine ⟨fun _ N hN ↦ ?_, fun h ↦ IsIrreducible.mk fun N hN ↦ ?_⟩
+  · let N' : LieSubmodule R L M :=
+      { N with
+        lie_mem := fun {x m} hm ↦ hN x ⟨m, hm, rfl⟩ }
+    simpa only [← LieSubmodule.toSubmodule_eq_bot, ← LieSubmodule.toSubmodule_eq_top] using
+      IsSimpleOrder.eq_bot_or_eq_top N'
+  · rw [← LieSubmodule.toSubmodule_eq_top]
+    refine (h N.toSubmodule fun x _ ⟨m, hm, hm'⟩ ↦ ?_).resolve_left
+      fun hbot ↦ hN ((LieSubmodule.toSubmodule_eq_bot N).mp hbot)
+    have hm'' := N.lie_mem (x := x) hm
+    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply, hm'] at hm''
+    exact hm''
+
+end LieModule
+
+/-! ### Lie module morphisms and equivalences -/
 
 namespace LieModuleEquiv
 
-variable {N : Type w₁} [AddCommGroup N] [Module R N] [LieRingModule L N]
+variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
+variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+variable [AddCommGroup N] [Module R N] [LieRingModule L N]
 
 /-- A bijective morphism of Lie modules is an equivalence of Lie modules. This is the Lie module
 analogue of `LieEquiv.ofBijective`. -/
@@ -255,23 +266,26 @@ noncomputable def ofBijective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Bijective
 
 @[simp]
 theorem ofBijective_apply (f : M →ₗ⁅R,L⁆ N) (hf : Function.Bijective f) (m : M) :
-    ofBijective f hf m = f m := by rfl
+    ofBijective f hf m = f m :=
+  (rfl)
 
 /-- **An equivalence of `L`-modules is an equivalence of `L'`-modules** for a Lie subalgebra
 `L' ≤ L`, with the same underlying map. This is Mathlib's `LieModuleHom.restrictLie` for
 equivalences. -/
-noncomputable def _root_.LieModuleEquiv.restrictLie [LieAlgebra R L] (e : M ≃ₗ⁅R,L⁆ N)
-    (L' : LieSubalgebra R L) : M ≃ₗ⁅R,L'⁆ N :=
-  ofBijective ((e : M →ₗ⁅R,L⁆ N).restrictLie L') ⟨e.injective, e.surjective⟩
+def restrictLie [LieAlgebra R L] (e : M ≃ₗ⁅R,L⁆ N) (L' : LieSubalgebra R L) :
+    M ≃ₗ⁅R,L'⁆ N where
+  __ := e.toLinearEquiv
+  map_lie' {x m} := e.map_lie (x : L) m
 
 @[simp]
-theorem _root_.LieModuleEquiv.coe_restrictLie [LieAlgebra R L] (e : M ≃ₗ⁅R,L⁆ N)
-    (L' : LieSubalgebra R L) :
-    ⇑(e.restrictLie L') = e := by
-  funext m
-  refine (ofBijective_apply ((e : M →ₗ⁅R,L⁆ N).restrictLie L') _ m).trans ?_
-  rw [LieModuleHom.coe_restrictLie]
-  rfl
+theorem coe_restrictLie [LieAlgebra R L] (e : M ≃ₗ⁅R,L⁆ N) (L' : LieSubalgebra R L) :
+    ⇑(e.restrictLie L') = e :=
+  (rfl)
+
+@[simp]
+theorem symm_restrictLie [LieAlgebra R L] (e : M ≃ₗ⁅R,L⁆ N) (L' : LieSubalgebra R L) :
+    (e.restrictLie L').symm = e.symm.restrictLie L' :=
+  (rfl)
 
 section CongrRight
 
@@ -282,7 +296,7 @@ variable [LieAlgebra R L] [LieModule R L N] [LieModule R L P]
 `(M →ₗ⁅R,L⁆ N) ≃ₗ[R] (M →ₗ⁅R,L⁆ P)` of morphism spaces. This is the Lie-module analogue of
 `LinearEquiv.congrRight`, which is unavailable here because a `LieModuleHom` is not a
 `LinearMap`. -/
-def _root_.LieModuleEquiv.congrRight (e : N ≃ₗ⁅R,L⁆ P) : (M →ₗ⁅R,L⁆ N) ≃ₗ[R] (M →ₗ⁅R,L⁆ P) where
+def congrRight (e : N ≃ₗ⁅R,L⁆ P) : (M →ₗ⁅R,L⁆ N) ≃ₗ[R] (M →ₗ⁅R,L⁆ P) where
   toFun f := (e : N →ₗ⁅R,L⁆ P).comp f
   invFun g := (e.symm : P →ₗ⁅R,L⁆ N).comp g
   map_add' _ _ := by ext m; simp
@@ -291,14 +305,18 @@ def _root_.LieModuleEquiv.congrRight (e : N ≃ₗ⁅R,L⁆ P) : (M →ₗ⁅R,L
   right_inv g := by ext m; simp
 
 @[simp]
-theorem _root_.LieModuleEquiv.congrRight_apply (e : N ≃ₗ⁅R,L⁆ P) (f : M →ₗ⁅R,L⁆ N) (m : M) :
-    LieModuleEquiv.congrRight (M := M) e f m = e (f m) := by
-  rfl
+theorem congrRight_apply (e : N ≃ₗ⁅R,L⁆ P) (f : M →ₗ⁅R,L⁆ N) (m : M) :
+    congrRight (M := M) e f m = e (f m) :=
+  (rfl)
 
 @[simp]
-theorem _root_.LieModuleEquiv.congrRight_symm_apply (e : N ≃ₗ⁅R,L⁆ P) (g : M →ₗ⁅R,L⁆ P) (m : M) :
-    (LieModuleEquiv.congrRight (M := M) e).symm g m = e.symm (g m) := by
-  rfl
+theorem congrRight_symm_apply (e : N ≃ₗ⁅R,L⁆ P) (g : M →ₗ⁅R,L⁆ P) (m : M) :
+    (congrRight (M := M) e).symm g m = e.symm (g m) :=
+  (rfl)
+
+theorem congrRight_symm (e : N ≃ₗ⁅R,L⁆ P) :
+    (congrRight (M := M) e).symm = congrRight (M := M) e.symm :=
+  (rfl)
 
 end CongrRight
 
@@ -310,7 +328,7 @@ variable [LieAlgebra R L] [LieModule R L P]
 /-- **Precomposition with an equivalence of Lie modules**, as an `R`-linear equivalence
 `(M →ₗ⁅R,L⁆ P) ≃ₗ[R] (N →ₗ⁅R,L⁆ P)` of morphism spaces. This is the source-variable companion of
 `LieModuleEquiv.congrRight`. -/
-def _root_.LieModuleEquiv.congrLeft (e : M ≃ₗ⁅R,L⁆ N) : (M →ₗ⁅R,L⁆ P) ≃ₗ[R] (N →ₗ⁅R,L⁆ P) where
+def congrLeft (e : M ≃ₗ⁅R,L⁆ N) : (M →ₗ⁅R,L⁆ P) ≃ₗ[R] (N →ₗ⁅R,L⁆ P) where
   toFun f := f.comp (e.symm : N →ₗ⁅R,L⁆ M)
   invFun g := g.comp (e : M →ₗ⁅R,L⁆ N)
   map_add' _ _ := by ext n; simp
@@ -319,39 +337,95 @@ def _root_.LieModuleEquiv.congrLeft (e : M ≃ₗ⁅R,L⁆ N) : (M →ₗ⁅R,L�
   right_inv g := by ext n; simp
 
 @[simp]
-theorem _root_.LieModuleEquiv.congrLeft_apply (e : M ≃ₗ⁅R,L⁆ N) (f : M →ₗ⁅R,L⁆ P) (n : N) :
-    LieModuleEquiv.congrLeft (P := P) e f n = f (e.symm n) := by
-  rfl
+theorem congrLeft_apply (e : M ≃ₗ⁅R,L⁆ N) (f : M →ₗ⁅R,L⁆ P) (n : N) :
+    congrLeft (P := P) e f n = f (e.symm n) :=
+  (rfl)
 
 @[simp]
-theorem _root_.LieModuleEquiv.congrLeft_symm_apply (e : M ≃ₗ⁅R,L⁆ N) (g : N →ₗ⁅R,L⁆ P) (m : M) :
-    (LieModuleEquiv.congrLeft (P := P) e).symm g m = g (e m) := by
-  rfl
+theorem congrLeft_symm_apply (e : M ≃ₗ⁅R,L⁆ N) (g : N →ₗ⁅R,L⁆ P) (m : M) :
+    (congrLeft (P := P) e).symm g m = g (e m) :=
+  (rfl)
+
+theorem congrLeft_symm (e : M ≃ₗ⁅R,L⁆ N) :
+    (congrLeft (P := P) e).symm = congrLeft (P := P) e.symm :=
+  (rfl)
 
 end CongrLeft
 
 end LieModuleEquiv
 
-/-- An element of `L` acting on a nonzero vector by a nonzero scalar is itself nonzero. -/
-theorem left_ne_zero_of_lie_eq_smul [NoZeroSMulDivisors R M] {x : L} {m : M} {t : R}
-    (hx : ⁅x, m⁆ = t • m) (ht : t ≠ 0) (hm : m ≠ 0) : x ≠ 0 := by
-  rintro rfl
-  rw [zero_lie] at hx
-  exact hm ((eq_zero_or_eq_zero_of_smul_eq_zero hx.symm).resolve_left ht)
+namespace LinearMap
 
-/-- In a Lie module without natural-number torsion (for instance, one over a field of
-characteristic zero), an element of `L` acting on a nonzero vector by a nonzero natural multiple is
-itself nonzero. -/
-theorem left_ne_zero_of_lie_eq_nsmul [NoZeroSMulDivisors ℕ M] {x : L} {m : M}
-    {n : ℕ} (hx : ⁅x, m⁆ = n • m) (hn : n ≠ 0) (hm : m ≠ 0) : x ≠ 0 := by
-  rintro rfl
-  rw [zero_lie] at hx
-  exact hm ((smul_eq_zero.mp hx.symm).resolve_left hn)
+/-- **A semilinear map intertwining two bracket actions is determined on a generating set.** Let
+`φ : L → L'` be any map. Two `σ`-semilinear maps `f g : M →ₛₗ[σ] N` that both carry the action of
+every `x : L` on `M` to the bracket action of `φ x` on `N`, and that agree on a set generating `M`
+as a Lie module, are equal.
 
-variable [LieAlgebra R L]
+For `σ = id` and `φ = id` this is extensionality of Lie module morphisms on a generating set; for
+an automorphism `φ` of `L` it applies to the linear maps from `M` to the twist of `N` by `φ`. -/
+theorem ext_on_of_lieSpan_eq_top {R S L L' M N : Type*} [CommRing R] [Semiring S] {σ : R →+* S}
+    [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    [AddCommMonoid N] [Module S N] [Bracket L' N]
+    {s : Set M} (hs : LieSubmodule.lieSpan R L s = ⊤) (φ : L → L')
+    {f g : M →ₛₗ[σ] N} (hf : ∀ x m, f ⁅x, m⁆ = ⁅φ x, f m⁆) (hg : ∀ x m, g ⁅x, m⁆ = ⁅φ x, g m⁆)
+    (h : Set.EqOn f g s) : f = g := by
+  -- The locus where `f` and `g` agree is a Lie submodule, and it contains the generating set.
+  let P : LieSubmodule R L M :=
+    { LinearMap.eqLocus f g with
+      lie_mem := fun {x m} hm ↦ by
+        simp only [Submodule.mem_carrier, SetLike.mem_coe, LinearMap.mem_eqLocus] at hm ⊢
+        rw [hf, hg, hm] }
+  have hle : (⊤ : LieSubmodule R L M) ≤ P := hs ▸ LieSubmodule.lieSpan_le.mpr h
+  exact LinearMap.ext fun m ↦ LinearMap.mem_eqLocus.mp (hle (LieSubmodule.mem_top m))
+
+end LinearMap
+
+namespace LieModuleHom
+
+/-- When the source is finitely generated and the target is Noetherian as modules over the base
+ring, their space of Lie module morphisms is Noetherian (and hence finitely generated) over that
+ring. In particular, the morphism space of two finite-dimensional Lie modules over a field is
+finite-dimensional. -/
+instance instIsNoetherian {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
+    [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [Module.Finite R M]
+    [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
+    [IsNoetherian R N] :
+    IsNoetherian R (M →ₗ⁅R,L⁆ N) :=
+  isNoetherian_of_injective
+    ({ toFun := (↑), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } :
+      (M →ₗ⁅R,L⁆ N) →ₗ[R] (M →ₗ[R] N))
+    (fun _ _ h ↦ LieModuleHom.ext fun m ↦ LinearMap.congr_fun h m)
+
+/-- **A morphism of Lie modules is determined on a generating set**: two morphisms that agree on a
+set generating their source as a Lie module are equal. -/
+theorem ext_of_lieSpan_eq_top {R L M N : Type*} [CommRing R] [LieRing L] [AddCommGroup M]
+    [Module R M] [LieRingModule L M] [AddCommGroup N] [Module R N] [LieRingModule L N]
+    {s : Set M} (hs : LieSubmodule.lieSpan R L s = ⊤) {f g : M →ₗ⁅R,L⁆ N}
+    (h : Set.EqOn f g s) : f = g := by
+  have key : (f : M →ₗ[R] N) = g :=
+    LinearMap.ext_on_of_lieSpan_eq_top hs _root_.id f.map_lie g.map_lie h
+  exact LieModuleHom.ext fun m ↦ LinearMap.congr_fun key m
+
+end LieModuleHom
+
+/-! ### Lie submodules, subalgebras, and ideals -/
+
+namespace LieSubmodule
+
+/-- **The image of a generated submodule is generated by the image**: a morphism of Lie modules
+carries the Lie submodule generated by `s` onto the one generated by `f '' s`. This is the module
+counterpart of Mathlib's `LieSubalgebra.map_lieSpan`. -/
+theorem map_lieSpan {R L M N : Type*} [CommRing R] [LieRing L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [AddCommGroup N] [Module R N] [LieRingModule L N]
+    (f : M →ₗ⁅R,L⁆ N) (s : Set M) : (lieSpan R L s).map f = lieSpan R L (f '' s) :=
+  le_antisymm
+    (map_le_iff_le_comap.2 <| lieSpan_le.2 fun m hm ↦ mem_comap.2 <| subset_lieSpan ⟨m, hm, rfl⟩)
+    (lieSpan_le.2 <| Set.image_subset_iff.2 fun _ hm ↦ mem_map_of_mem <| subset_lieSpan hm)
 
 /-- Bracketing with a Lie ideal distributes over suprema of Lie submodules. -/
-theorem _root_.LieSubmodule.lie_iSup {ι : Type*} (I : LieIdeal R L)
+theorem lie_iSup {R L M : Type*} {ι : Sort*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] (I : LieIdeal R L)
     (N : ι → LieSubmodule R L M) : ⁅I, ⨆ i, N i⁆ = ⨆ i, ⁅I, N i⁆ := by
   refine le_antisymm ?_ (iSup_le fun i ↦ LieSubmodule.mono_lie_right _ (le_iSup N i))
   rw [LieSubmodule.lie_le_iff]
@@ -362,24 +436,125 @@ theorem _root_.LieSubmodule.lie_iSup {ι : Type*} (I : LieIdeal R L)
   · rw [lie_add]
     exact add_mem hy hz
 
-/-- A trivial Lie module is trivial over every Lie subalgebra, which acts through `L`. -/
-instance instIsTrivialLieSubalgebra [LieModule.IsTrivial L M] (H : LieSubalgebra R L) :
-    LieModule.IsTrivial H M where
-  trivial x m := by rw [LieSubalgebra.coe_bracket_of_module, trivial_lie_zero]
+end LieSubmodule
 
-variable [LieModule R L M]
+namespace TauCeti
 
-/-- The dual of a trivial Lie module is trivial: `⁅x, f⁆ m = - f ⁅x, m⁆ = 0`. For an abelian Lie
-algebra this makes the coadjoint module `Module.Dual R L` trivial. -/
-instance instIsTrivialDual [LieModule.IsTrivial L M] :
-    LieModule.IsTrivial L (Module.Dual R M) where
-  trivial x f := by
-    ext m
-    simp [trivial_lie_zero]
+variable {R L M : Type*} {ι κ : Sort*} [Semiring R] [LieRing L] [Module R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M]
+
+/-- Brackets of two submodule sums lie in a submodule if all brackets of summands do. -/
+theorem lie_mem_of_mem_iSup (A : ι → Submodule R L) (B : κ → Submodule R M)
+    (K : Submodule R M)
+    (h : ∀ i j, ∀ x ∈ A i, ∀ y ∈ B j, ⁅x, y⁆ ∈ K)
+    {x : L} {y : M} (hx : x ∈ ⨆ i, A i) (hy : y ∈ ⨆ j, B j) : ⁅x, y⁆ ∈ K := by
+  refine Submodule.iSup_induction _ (motive := fun x ↦ ⁅x, y⁆ ∈ K) hx
+    (fun i x hx ↦ ?_) (by simp) (fun x z hx hz ↦ by simpa [add_lie] using K.add_mem hx hz)
+  exact Submodule.iSup_induction _ (motive := fun y ↦ ⁅x, y⁆ ∈ K) hy
+    (fun j y hy ↦ h i j x hx y hy) (by simp)
+    (fun y z hy hz ↦ by simpa [lie_add] using K.add_mem hy hz)
+
+/-- Brackets between two submodule sums vanish if all brackets of summands vanish. -/
+theorem lie_eq_zero_of_mem_iSup (A : ι → Submodule R L) (B : κ → Submodule R M)
+    (h : ∀ i j, ∀ x ∈ A i, ∀ y ∈ B j, ⁅x, y⁆ = 0)
+    {x : L} {y : M} (hx : x ∈ ⨆ i, A i) (hy : y ∈ ⨆ j, B j) : ⁅x, y⁆ = 0 :=
+  (Submodule.mem_bot R).mp (lie_mem_of_mem_iSup A B ⊥
+    (fun i j x hx y hy ↦ (Submodule.mem_bot R).mpr (h i j x hx y hy)) hx hy)
+
+end TauCeti
+
+section SubalgebraAndIdeal
+
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
+  [LieAlgebra R L']
+
+/-- The underlying submodule of a Lie subalgebra image is its linear image. -/
+@[simp]
+theorem LieSubalgebra.map_toSubmodule (K : LieSubalgebra R L) (f : L →ₗ⁅R⁆ L') :
+    (K.map f).toSubmodule = K.toSubmodule.map f.toLinearMap := by
+  ext x
+  simp only [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map, Submodule.mem_map,
+    LieHom.coe_toLinearMap]
+
+/-- The restriction of a Lie homomorphism `f` to the preimage of a Lie ideal `I`, as a Lie
+homomorphism into `I`. This is the Lie analogue of `LinearMap.submoduleComap`. -/
+def LieHom.lieIdealComap (f : L →ₗ⁅R⁆ L') (I : LieIdeal R L') : I.comap f →ₗ⁅R⁆ I where
+  toFun x := ⟨f x, LieIdeal.mem_comap.mp x.property⟩
+  map_add' _ _ := Subtype.ext (map_add f _ _)
+  map_smul' _ _ := Subtype.ext (map_smul f _ _)
+  map_lie' := Subtype.ext (f.map_lie _ _)
+
+@[simp]
+theorem LieHom.coe_lieIdealComap_apply (f : L →ₗ⁅R⁆ L') (I : LieIdeal R L') (x : I.comap f) :
+    (f.lieIdealComap I x : L') = f x :=
+  (rfl)
+
+/-- The restriction of an injective Lie homomorphism to the preimage of a Lie ideal is
+injective. -/
+theorem LieHom.lieIdealComap_injective (f : L →ₗ⁅R⁆ L') (I : LieIdeal R L')
+    (hf : Function.Injective f) : Function.Injective (f.lieIdealComap I) := fun _ _ h ↦
+  Subtype.ext (hf (by simpa using congrArg Subtype.val h))
+
+/-- An equivalence of Lie algebras induces an order isomorphism of the lattices of Lie ideals,
+acting by `LieIdeal.map` with inverse `LieIdeal.comap`. -/
+def LieIdeal.orderIsoMapComap (e : L ≃ₗ⁅R⁆ L') : LieIdeal R L ≃o LieIdeal R L' where
+  toFun I := I.map e.toLieHom
+  invFun J := J.comap e.toLieHom
+  left_inv I := by ext; simp
+  right_inv J := by ext; simp
+  map_rel_iff' {I J} := by
+    refine ⟨fun h x hx ↦ ?_, fun h ↦ LieIdeal.map_mono h⟩
+    simpa using h (LieIdeal.mem_map (f := e.toLieHom) hx)
+
+@[simp]
+theorem LieIdeal.orderIsoMapComap_apply (e : L ≃ₗ⁅R⁆ L') (I : LieIdeal R L) :
+    LieIdeal.orderIsoMapComap e I = I.map e.toLieHom :=
+  (rfl)
+
+@[simp]
+theorem LieIdeal.orderIsoMapComap_symm_apply (e : L ≃ₗ⁅R⁆ L') (J : LieIdeal R L') :
+    (LieIdeal.orderIsoMapComap e).symm J = J.comap e.toLieHom :=
+  (rfl)
+
+theorem LieIdeal.orderIsoMapComap_symm (e : L ≃ₗ⁅R⁆ L') :
+    (LieIdeal.orderIsoMapComap e).symm = LieIdeal.orderIsoMapComap e.symm := by
+  ext J x
+  simp [LieIdeal.comap_equiv_eq_map_symm]
+
+/-- The equivalence `LieEquiv.ofBijective f h` applies `f`. Mathlib provides only
+`LieEquiv.toLinearEquiv_ofBijective`. -/
+@[simp]
+theorem LieEquiv.ofBijective_apply (f : L →ₗ⁅R⁆ L') (h : Function.Bijective f) (x : L) :
+    LieEquiv.ofBijective f h x = f x :=
+  rfl
+
+/-- Simplicity of Lie algebras is invariant under Lie algebra equivalences. -/
+theorem LieEquiv.isSimple_iff (e : L ≃ₗ⁅R⁆ L') :
+    LieAlgebra.IsSimple R L ↔ LieAlgebra.IsSimple R L' := by
+  have ha := lie_abelian_iff_equiv_lie_abelian e
+  by_cases h : IsLieAbelian L
+  · exact ⟨fun hs ↦ False.elim (hs.non_abelian h), fun hs ↦ False.elim (hs.non_abelian (ha.mp h))⟩
+  · rw [← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ h,
+      ← LieAlgebra.isSimple_iff_of_not_isLieAbelian R _ (fun h' ↦ h (ha.mpr h'))]
+    exact (LieIdeal.orderIsoMapComap e).isSimpleOrder_iff
+
+/-- A Lie algebra isomorphism preserves and reflects complementarity of Lie ideals. -/
+@[simp]
+theorem LieEquiv.isCompl_map_iff (e : L ≃ₗ⁅R⁆ L') {I J : LieIdeal R L} :
+    IsCompl (I.map (e : L →ₗ⁅R⁆ L')) (J.map (e : L →ₗ⁅R⁆ L')) ↔ IsCompl I J :=
+  (LieIdeal.orderIsoMapComap e).isCompl_iff.symm
+
+end SubalgebraAndIdeal
+
+/-! ### Annihilator of a vector -/
+
+namespace TauCeti
 
 section Annihilator
 
-variable (R L)
+variable (R : Type u) (L : Type v) {M : Type w}
+variable [CommRing R] [LieRing L] [LieAlgebra R L]
+variable [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
 
 /-- The elements of `L` annihilating a fixed vector `v` form a Lie subalgebra: the bracket is
 linear in its left argument, and the Leibniz rule `lie_lie` closes the set under brackets. -/
@@ -429,46 +604,15 @@ theorem apply_lie_eq_zero_of_lieAnnihilator_eq_top {ν : Module.Dual R L}
   have := LinearMap.congr_fun ((lieAnnihilator_eq_top_iff R L).1 hν x) y
   rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at this
 
-/-- **A vector annihilated by a set of Lie elements is annihilated by the Lie subalgebra that set
-generates.** The annihilator is a Lie subalgebra, so the universal property of `lieSpan` promotes
-vanishing on a generating set to vanishing on the whole span. -/
-theorem lieSpan_le_lieAnnihilator {s : Set L} {v : M} (hs : ∀ x ∈ s, ⁅x, v⁆ = 0) :
-    LieSubalgebra.lieSpan R L s ≤ lieAnnihilator R L v :=
-  LieSubalgebra.lieSpan_le.mpr fun x hx => (mem_lieAnnihilator R L).mpr (hs x hx)
+/-- **A vector is annihilated by a generated Lie subalgebra if and only if it is annihilated by
+the generating set.** -/
+theorem lieSpan_le_lieAnnihilator_iff {s : Set L} {v : M} :
+    LieSubalgebra.lieSpan R L s ≤ lieAnnihilator R L v ↔ ∀ x ∈ s, ⁅x, v⁆ = 0 :=
+  LieSubalgebra.lieSpan_le
 
 end Annihilator
 
-/-- A Lie module generated by a vector annihilated by every element of the Lie algebra is
-trivial. -/
-theorem isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top {v : M}
-    (h : ∀ x : L, ⁅x, v⁆ = 0) (hgen : LieSubmodule.lieSpan R L {v} = ⊤) :
-    _root_.LieModule.IsTrivial L M := by
-  refine (_root_.LieModule.isTrivial_iff_max_triv_eq_top
-    (R := R) (L := L) (M := M)).mpr ?_
-  apply eq_top_iff.mpr
-  rw [← hgen, LieSubmodule.lieSpan_le]
-  exact Set.singleton_subset_iff.mpr
-    ((_root_.LieModule.mem_maxTrivSubmodule R L M v).mpr h)
-
-end LieModule
-
-namespace LieModuleHom
-
-/-! ### Morphism spaces of Lie modules -/
-
-/-- When the source is finitely generated and the target is Noetherian as modules over the base
-ring, their space of Lie module morphisms is finitely generated over that ring. In particular,
-the morphism space of two finite-dimensional Lie modules over a field is finite-dimensional. -/
-instance instModuleFinite {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
-    [CommRing R] [LieRing L] [LieAlgebra R L]
-    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] [Module.Finite R M]
-    [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
-    [IsNoetherian R N] :
-    Module.Finite R (M →ₗ⁅R,L⁆ N) :=
-  Module.Finite.equiv (LieModule.maxTrivLinearMapEquivLieModuleHom (R := R) (L := L)
-    (M := M) (N := N))
-
-end LieModuleHom
+/-! ### Adjoint action, Engel subalgebras, and centralizers -/
 
 /-- **The adjoint action does not depend on the base ring.** A Lie algebra over two commutative
 rings has one bracket, so iterating `ad` over either ring gives the same element. This reads a
@@ -479,12 +623,12 @@ theorem ad_pow_apply_eq_ad_pow_apply {L : Type*} [LieRing L] (R S : Type*) [Comm
   induction k generalizing y with
   | zero => simp
   | succ k ih =>
-      simp only [pow_succ, _root_.mul_apply_eq_comp, LieAlgebra.ad_apply]
-      exact ih ⁅x, y⁆
+    simp only [pow_succ, _root_.mul_apply_eq_comp, LieAlgebra.ad_apply]
+    exact ih ⁅x, y⁆
 
 section Adjoint
 
-variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+variable {R : Type*} {L : Type u} {L' : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
   [LieRing L'] [LieAlgebra R L']
 
 /-- An additional adjoint action can be applied to the argument before the preceding powers. -/
@@ -492,12 +636,16 @@ theorem ad_pow_succ_apply (x y : L) (n : ℕ) :
     (LieAlgebra.ad R L x ^ (n + 1)) y = (LieAlgebra.ad R L x ^ n) ⁅x, y⁆ := by
   rw [pow_succ, _root_.mul_apply_eq_comp, LieAlgebra.ad_apply]
 
-/-- If the `n`-fold adjoint action of `x` annihilates `y`, then so does that of `-x`. -/
-theorem ad_neg_pow_apply_eq_zero {x y : L} {n : ℕ} (h : (LieAlgebra.ad R L x ^ n) y = 0) :
-    (LieAlgebra.ad R L (-x) ^ n) y = 0 := by
-  have hneg : LieAlgebra.ad R L (-x) = (-1 : R) • LieAlgebra.ad R L x := by
-    rw [map_neg, neg_smul, one_smul]
-  rw [hneg, smul_pow, LinearMap.smul_apply, h, smul_zero]
+/-- Iterating the adjoint action of `-x` scales that of `x` by `(-1) ^ n`. -/
+theorem ad_neg_pow (x : L) (n : ℕ) :
+    LieAlgebra.ad R L (-x) ^ n = (-1 : R) ^ n • LieAlgebra.ad R L x ^ n := by
+  rw [map_neg, ← neg_one_smul R, smul_pow]
+
+/-- The `n`-fold adjoint action of `-x` annihilates `y` if and only if that of `x` does. -/
+theorem ad_neg_pow_apply_eq_zero_iff {x y : L} {n : ℕ} :
+    (LieAlgebra.ad R L (-x) ^ n) y = 0 ↔ (LieAlgebra.ad R L x ^ n) y = 0 := by
+  rw [ad_neg_pow]
+  rcases neg_one_pow_eq_or R n with h | h <;> simp [h]
 
 /-- The Engel subalgebra of `-x` is that of `x`: the powers of `ad (-x)` are those of `ad x` up to
 sign. -/
@@ -505,9 +653,7 @@ sign. -/
 theorem _root_.LieSubalgebra.engel_neg (x : L) :
     LieSubalgebra.engel R (-x) = LieSubalgebra.engel R x := by
   ext y
-  simp only [LieSubalgebra.mem_engel_iff]
-  refine ⟨fun ⟨n, hn⟩ => ⟨n, ?_⟩, fun ⟨n, hn⟩ => ⟨n, ad_neg_pow_apply_eq_zero hn⟩⟩
-  simpa using ad_neg_pow_apply_eq_zero hn
+  simp only [LieSubalgebra.mem_engel_iff, ad_neg_pow_apply_eq_zero_iff]
 
 /-- **A Lie homomorphism carries the iterated adjoint action.** `f ((ad x) ^ n y)` is
 `(ad (f x)) ^ n (f y)`; relations of the form `(ad x) ^ n y = 0`, such as
@@ -537,9 +683,6 @@ section Centralizer
 
 open LieAlgebra LinearMap Module
 
-variable {R : Type*} {L : Type u} {L' : Type v} [CommRing R] [LieRing L] [LieAlgebra R L]
-  [LieRing L'] [LieAlgebra R L']
-
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- A Lie algebra isomorphism carries the centralizer of `x` onto the centralizer of its image. -/
@@ -560,28 +703,6 @@ theorem _root_.LieEquiv.lift_rank_ker_ad_apply (e : L ≃ₗ⁅R⁆ L') (x : L) 
     Cardinal.lift.{u} (Module.rank R (ker (ad R L' (e x)))) =
       Cardinal.lift.{v} (Module.rank R (ker (ad R L x))) := by
   rw [e.ker_ad_apply, LinearEquiv.lift_rank_map_eq]
-
-/-- **A maximal abelian subspace is its own centralizer.** If `t` is an abelian subspace of `L`
-contained in no larger abelian subspace, every element commuting with all of `t` lies in `t`.
-This holds over every commutative ring. -/
-theorem iInf_ker_ad_eq_of_forall_lt {t : Submodule R L} (ht : ∀ H ∈ t, ∀ H' ∈ t, ⁅H, H'⁆ = 0)
-    (hmax : ∀ s : Submodule R L, t < s → ¬ ∀ H ∈ s, ∀ H' ∈ s, ⁅H, H'⁆ = 0) :
-    ⨅ H : t, LinearMap.ker (LieAlgebra.ad R L H) = t := by
-  refine le_antisymm (fun Y hY ↦ ?_) fun H' hH' ↦
-    Submodule.mem_iInf _ |>.2 fun H ↦ by simpa using ht H H.property H' hH'
-  have hY' (H : L) (hH : H ∈ t) : ⁅H, Y⁆ = 0 := by
-    simpa using (Submodule.mem_iInf _).1 hY ⟨H, hH⟩
-  by_contra hYt
-  -- Otherwise `t + R Y` is a strictly larger abelian subspace.
-  refine hmax (t ⊔ R ∙ Y) (lt_of_le_of_ne le_sup_left fun h ↦ hYt ?_) fun a ha b hb ↦ ?_
-  · rw [h]
-    exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self Y)
-  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 ha
-  obtain ⟨x', hx', y', hy', rfl⟩ := Submodule.mem_sup.1 hb
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
-  obtain ⟨c', rfl⟩ := Submodule.mem_span_singleton.1 hy'
-  have hYx' : ⁅Y, x'⁆ = 0 := by rw [← lie_skew, hY' x' hx', neg_zero]
-  simp [ht x hx x' hx', hY' x hx, hYx']
 
 end Centralizer
 
@@ -606,172 +727,68 @@ theorem _root_.LieEquiv.isNilpotent_ad_apply_iff (e : L ≃ₗ⁅R⁆ L') (x : L
   simpa only [LieEquiv.coe_toLieHom, LieEquiv.symm_apply_apply] using
     e.symm.toLieHom.isNilpotent_ad_of_surjective e.symm.surjective h
 
-variable (f : L →ₗ⁅R⁆ L') (I : LieIdeal R L')
-
-/-- The restriction of a Lie homomorphism `f` to the preimage of a Lie ideal `I`, as a Lie
-homomorphism into `I`. This is the Lie analogue of `LinearMap.submoduleComap`. -/
-def _root_.LieHom.lieIdealComap : I.comap f →ₗ⁅R⁆ I where
-  toFun x := ⟨f x, LieIdeal.mem_comap.mp x.property⟩
-  map_add' _ _ := Subtype.ext (map_add f _ _)
-  map_smul' _ _ := Subtype.ext (map_smul f _ _)
-  map_lie' := Subtype.ext (f.map_lie _ _)
-
-@[simp]
-theorem _root_.LieHom.coe_lieIdealComap_apply (x : I.comap f) :
-    (f.lieIdealComap I x : L') = f x := by
-  rfl
-
-/-- The restriction of an injective Lie homomorphism to the preimage of a Lie ideal is
-injective. -/
-theorem _root_.LieHom.lieIdealComap_injective (hf : Function.Injective f) :
-    Function.Injective (f.lieIdealComap I) := fun x y h ↦
-  Subtype.ext (hf (by simpa using congrArg Subtype.val h))
-
 end Adjoint
 
 end TauCeti
 
-namespace Module.Basis
+/-! ### Centres -/
 
-/-- A bracket coordinate is the sum of the bracket columns weighted by the first argument's
-basis coordinates. -/
-theorem repr_lie_eq_sum {R L ι : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [Fintype ι] (b : Basis ι R L) (X Y : L) (k : ι) :
-    b.repr ⁅X, Y⁆ k = ∑ i : ι, b.repr X i * b.repr ⁅b i, Y⁆ k := by
-  classical
-  conv_lhs => rw [← b.sum_repr X]
-  rw [sum_lie]
-  simp [smul_lie, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    smul_eq_mul]
-
-end Module.Basis
-
-namespace LinearMap
-
-/-! ### Linear maps intertwining two Lie actions -/
-
-/-- **A linear map intertwining two Lie actions is determined on a generating set.** Let `φ` be any
-map `L → L'`. Two linear maps `f g : M →ₗ[R] N` that both carry the action of every `x : L` on `M`
-to the action of `φ x` on `N`, and that agree on a set generating `M` as a Lie module, are equal.
-
-For `φ = id` this is extensionality of Lie module morphisms on a generating set; for an
-automorphism `φ` of `L` it applies to the linear maps from `M` to the twist of `N` by `φ`. -/
-theorem ext_on_of_lieSpan_eq_top {R L L' M N : Type*} [CommRing R] [LieRing L]
-    [LieRing L'] [AddCommGroup M] [Module R M] [LieRingModule L M] [AddCommGroup N] [Module R N]
-    [LieRingModule L' N] {s : Set M} (hs : LieSubmodule.lieSpan R L s = ⊤) (φ : L → L')
-    {f g : M →ₗ[R] N} (hf : ∀ x m, f ⁅x, m⁆ = ⁅φ x, f m⁆) (hg : ∀ x m, g ⁅x, m⁆ = ⁅φ x, g m⁆)
-    (h : Set.EqOn f g s) : f = g := by
-  -- The locus where `f` and `g` agree is a Lie submodule, and it contains the generating set.
-  let P : LieSubmodule R L M :=
-    { LinearMap.eqLocus f g with
-      lie_mem := fun {x m} hm => by
-        simp only [Submodule.mem_carrier, SetLike.mem_coe, LinearMap.mem_eqLocus] at hm ⊢
-        rw [hf, hg, hm] }
-  have hle : (⊤ : LieSubmodule R L M) ≤ P := hs ▸ LieSubmodule.lieSpan_le.mpr h
-  exact LinearMap.ext fun m => LinearMap.mem_eqLocus.mp (hle (LieSubmodule.mem_top m))
-
-/-- A linear map between Lie algebras that respects the bracket on a pair `(v, w)` respects it on
-the swapped pair. -/
-theorem map_lie_swap {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing M]
-    [LieAlgebra R M] {f : L →ₗ[R] M} {v w : L} (h : f ⁅v, w⁆ = ⁅f v, f w⁆) :
-    f ⁅w, v⁆ = ⁅f w, f v⁆ := by
-  calc f ⁅w, v⁆ = f (-⁅v, w⁆) := by rw [lie_skew w v]
-    _ = -f ⁅v, w⁆ := map_neg _ _
-    _ = -⁅f v, f w⁆ := by rw [h]
-    _ = ⁅f w, f v⁆ := lie_skew (f w) (f v)
-
-end LinearMap
-
-namespace LieModuleHom
-
-/-- **A morphism of Lie modules is determined on a generating set**: two morphisms that agree on a
-set generating their source as a Lie module are equal. -/
-theorem ext_of_lieSpan_eq_top {R L M N : Type*} [CommRing R] [LieRing L] [AddCommGroup M]
-    [Module R M] [LieRingModule L M] [AddCommGroup N] [Module R N] [LieRingModule L N]
-    {s : Set M} (hs : LieSubmodule.lieSpan R L s = ⊤) {f g : M →ₗ⁅R,L⁆ N}
-    (h : Set.EqOn f g s) : f = g := by
-  have key : (f : M →ₗ[R] N) = g :=
-    LinearMap.ext_on_of_lieSpan_eq_top hs _root_.id f.map_lie g.map_lie h
-  exact LieModuleHom.ext fun m ↦ LinearMap.congr_fun key m
-
-end LieModuleHom
-
-namespace LieIdeal
+section Center
 
 open LieAlgebra
 
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
+  [LieAlgebra R L']
+
+namespace LieIdeal
+
+/-- If an ideal `J` supplements the centre of `L` (`center R L ⊔ J = ⊤`), then the centre of `J`
+is the preimage of `center R L` along the inclusion `J → L`. -/
+theorem center_eq_comap_incl_of_codisjoint (J : LieIdeal R L)
+    (h : Codisjoint (center R L) J) :
+    center R J = (center R L).comap J.incl := by
+  ext x
+  refine ⟨fun hx ↦ ?_, fun hx y ↦ Subtype.ext <|
+    (LieModule.mem_maxTrivSubmodule R L L (x : L)).mp hx (y : L)⟩
+  rw [LieIdeal.mem_comap, LieIdeal.incl_apply, LieModule.mem_maxTrivSubmodule]
+  intro y
+  have hy : y ∈ center R L ⊔ J := by
+    rw [h.eq_top]
+    exact LieSubmodule.mem_top y
+  obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup (center R L) J y).mp hy
+  have hcbr : ⁅c, (x : L)⁆ = 0 := by
+    rw [← lie_skew c (x : L),
+      (LieModule.mem_maxTrivSubmodule R L L c).mp hc (x : L), neg_zero]
+  rw [add_lie, hcbr, zero_add]
+  have hdbr := (LieModule.mem_maxTrivSubmodule R J J x).mp hx (⟨d, hd⟩ : J)
+  simpa only [LieHom.map_lie, map_zero, LieIdeal.incl_apply] using congrArg J.incl hdbr
+
 /-- An ideal complementary to the centre of a Lie algebra has zero centre. -/
-theorem center_eq_bot_of_isCompl_center {R L : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] (J : LieIdeal R L) (hcompl : IsCompl (LieAlgebra.center R L) J) :
-    LieAlgebra.center R J = ⊥ := by
-  rw [LieSubmodule.eq_bot_iff]
+theorem center_eq_bot_of_isCompl_center (J : LieIdeal R L) (hcompl : IsCompl (center R L) J) :
+    center R J = ⊥ := by
+  rw [center_eq_comap_incl_of_codisjoint J hcompl.codisjoint, LieSubmodule.eq_bot_iff]
   intro x hx
-  have hcx : (x : L) ∈ center R L := by
-    apply (LieModule.mem_maxTrivSubmodule R L L (x : L)).mpr
-    intro y
-    have hy : y ∈ center R L ⊔ J := by
-      rw [hcompl.sup_eq_top]
-      exact LieSubmodule.mem_top y
-    obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup (center R L) J y).mp hy
-    have hcbr : ⁅c, (x : L)⁆ = 0 := by
-      rw [← lie_skew c (x : L),
-        (LieModule.mem_maxTrivSubmodule R L L c).mp hc (x : L), neg_zero]
-    rw [add_lie, hcbr, zero_add]
-    have hdbr := (LieModule.mem_maxTrivSubmodule R J J x).mp hx (⟨d, hd⟩ : J)
-    simpa only [LieHom.map_lie, map_zero, LieIdeal.incl_apply] using congrArg J.incl hdbr
-  have hzero : (x : L) ∈ (⊥ : LieIdeal R L) := hcompl.disjoint.le_bot
-    ((LieSubmodule.mem_inf _ _ _).mpr ⟨hcx, x.property⟩)
+  have hzero : (x : L) ∈ (⊥ : LieIdeal R L) :=
+    hcompl.disjoint.le_bot ((LieSubmodule.mem_inf _ _ _).mpr ⟨hx, x.property⟩)
   exact Subtype.ext ((LieSubmodule.mem_bot _).mp hzero)
 
 end LieIdeal
 
 namespace LieHom
 
-open LieAlgebra
-
-variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
-  [LieAlgebra R L']
-
-/-- A Lie algebra embedded onto an ideal complementary to the centre has zero centre. -/
-theorem center_eq_bot_of_range_eq_of_isCompl (f : L' →ₗ⁅R⁆ L) (hf : Function.Injective f)
-    (J : LieIdeal R L) (hr : LinearMap.range f.toLinearMap = J.toSubmodule)
-    (hc : IsCompl (center R L) J) : center R L' = ⊥ := by
-  have hJ (y : L) (hy : y ∈ J) : ∃ a, f a = y := by
-    rw [← LieSubmodule.mem_toSubmodule, ← hr] at hy
-    exact hy
-  rw [LieSubmodule.eq_bot_iff]
-  intro x hx
-  have hfx : f x ∈ J := by
-    rw [← LieSubmodule.mem_toSubmodule, ← hr]
-    exact LinearMap.mem_range_self _ x
-  -- `f x`, read in `J`, is central there: every element of `J` is `f a`, and `⁅a, x⁆ = 0`.
-  have hcen : (⟨f x, hfx⟩ : J) ∈ center R J := by
-    refine (LieModule.mem_maxTrivSubmodule R J J _).mpr fun y ↦ Subtype.ext ?_
-    obtain ⟨a, ha⟩ := hJ y y.property
-    simpa [← ha] using congrArg f ((LieModule.mem_maxTrivSubmodule R L' L' x).mp hx a)
-  rw [LieIdeal.center_eq_bot_of_isCompl_center J hc, LieSubmodule.mem_bot] at hcen
-  exact hf (by simpa using congrArg Subtype.val hcen)
-
 /-- A surjective Lie algebra homomorphism maps the centre into the centre. -/
 theorem map_center_le_center (f : L' →ₗ⁅R⁆ L) (hf : Function.Surjective f) :
     (center R L').map f ≤ center R L := by
-  intro y hy
-  rw [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_map_of_surjective hf] at hy
-  obtain ⟨x, hx, rfl⟩ := hy
-  rw [LieSubmodule.coe_toSubmodule, SetLike.mem_coe, LieModule.mem_maxTrivSubmodule] at hx
-  rw [LieHom.coe_toLinearMap, LieModule.mem_maxTrivSubmodule]
+  rw [LieIdeal.map_le_iff_le_comap]
+  intro x hx
+  rw [LieIdeal.mem_comap, LieModule.mem_maxTrivSubmodule]
   intro z
   obtain ⟨w, rfl⟩ := hf z
-  simpa using congrArg f (hx w)
+  simpa using congrArg f ((LieModule.mem_maxTrivSubmodule R L' L' x).mp hx w)
 
 end LieHom
 
 namespace LieEquiv
-
-open LieAlgebra
-
-variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
-  [LieAlgebra R L']
 
 /-- A Lie algebra isomorphism maps the centre onto the centre. -/
 theorem map_center (e : L' ≃ₗ⁅R⁆ L) : (center R L').map (e : L' →ₗ⁅R⁆ L) = center R L := by
@@ -780,70 +797,15 @@ theorem map_center (e : L' ≃ₗ⁅R⁆ L) : (center R L').map (e : L' →ₗ�
     (LieIdeal.mem_map hx)
   simpa using LieIdeal.mem_map (f := (e : L' →ₗ⁅R⁆ L)) hx'
 
-/-- A Lie algebra isomorphism maps complementary ideals to complementary ideals. -/
-theorem isCompl_map (e : L' ≃ₗ⁅R⁆ L) {I J : LieIdeal R L'} (h : IsCompl I J) :
-    IsCompl (I.map (e : L' →ₗ⁅R⁆ L)) (J.map (e : L' →ₗ⁅R⁆ L)) := by
-  rw [← LieSubmodule.isCompl_toSubmodule, LieIdeal.coe_map_of_surjective e.surjective,
-    LieIdeal.coe_map_of_surjective e.surjective]
-  exact Submodule.isCompl_map e.toLinearEquiv (LieSubmodule.isCompl_toSubmodule.mpr h)
-
-/-- **Isomorphic Lie algebras have complementary centre and derived algebra together.** -/
-theorem isCompl_center_derivedSeries_iff (e : L' ≃ₗ⁅R⁆ L) :
-    IsCompl (center R L') (derivedSeries R L' 1) ↔ IsCompl (center R L) (derivedSeries R L 1) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa only [e.map_center, LieIdeal.derivedSeries_map_eq 1 e.surjective] using e.isCompl_map h
-  · simpa only [e.symm.map_center, LieIdeal.derivedSeries_map_eq 1 e.symm.surjective] using
-      e.symm.isCompl_map h
-
-end LieEquiv
-
-namespace TauCeti
-
-variable {R L M : Type*} {ι κ : Sort*} [Semiring R] [LieRing L] [Module R L]
-  [AddCommGroup M] [Module R M] [LieRingModule L M]
-
-/-- Brackets of two submodule sums lie in a submodule if all brackets of summands do. -/
-theorem lie_mem_of_mem_iSup (A : ι → Submodule R L) (B : κ → Submodule R M)
-    (K : Submodule R M)
-    (h : ∀ i j, ∀ x ∈ A i, ∀ y ∈ B j, ⁅x, y⁆ ∈ K)
-    {x : L} {y : M} (hx : x ∈ ⨆ i, A i) (hy : y ∈ ⨆ j, B j) : ⁅x, y⁆ ∈ K := by
-  refine Submodule.iSup_induction _ (motive := fun x => ⁅x, y⁆ ∈ K) hx
-    (fun i x hx => ?_) (by simp) (fun x z hx hz => by simpa [add_lie] using K.add_mem hx hz)
-  exact Submodule.iSup_induction _ (motive := fun y => ⁅x, y⁆ ∈ K) hy
-    (fun j y hy => h i j x hx y hy) (by simp)
-    (fun y z hy hz => by simpa [lie_add] using K.add_mem hy hz)
-
-/-- Brackets between two submodule sums vanish if all brackets of summands vanish. -/
-theorem lie_eq_zero_of_mem_iSup (A : ι → Submodule R L) (B : κ → Submodule R M)
-    (h : ∀ i j, ∀ x ∈ A i, ∀ y ∈ B j, ⁅x, y⁆ = 0)
-    {x : L} {y : M} (hx : x ∈ ⨆ i, A i) (hy : y ∈ ⨆ j, B j) : ⁅x, y⁆ = 0 :=
-  (Submodule.mem_bot R).mp (lie_mem_of_mem_iSup A B ⊥
-    (fun i j x hx y hy => (Submodule.mem_bot R).mpr (h i j x hx y hy)) hx hy)
-
-end TauCeti
-
-/-- The underlying submodule of a Lie subalgebra image is its linear image. -/
-@[simp]
-theorem LieSubalgebra.map_toSubmodule {R L L' : Type*} [CommRing R]
-    [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
-    (K : LieSubalgebra R L) (f : L →ₗ⁅R⁆ L') :
-    (K.map f).toSubmodule = K.toSubmodule.map f.toLinearMap := by
-  ext x
-  simp only [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map, Submodule.mem_map,
-    LieHom.coe_toLinearMap]
-
-namespace LieEquiv
-
-open LieAlgebra
-
-variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+/-- **Isomorphic Lie algebras have complementary centre and `k`-th derived ideal together.** -/
+theorem isCompl_center_derivedSeries_iff (e : L' ≃ₗ⁅R⁆ L) {k : ℕ} :
+    IsCompl (center R L') (derivedSeries R L' k) ↔ IsCompl (center R L) (derivedSeries R L k) := by
+  rw [← e.isCompl_map_iff, e.map_center, LieIdeal.derivedSeries_map_eq k e.surjective]
 
 /-- A Lie equivalence preserves membership in the centre. -/
 theorem apply_mem_center_iff (e : L ≃ₗ⁅R⁆ L') {x : L} :
     e x ∈ center R L' ↔ x ∈ center R L := by
-  rw [← e.map_center, ← LieSubmodule.mem_toSubmodule, LieIdeal.coe_map_of_surjective e.surjective]
-  exact (Submodule.mem_map_equiv (e := e.toLinearEquiv) _).trans
-    (by rw [LieSubmodule.mem_toSubmodule, ← e.coe_toLinearEquiv, LinearEquiv.symm_apply_apply])
+  rw [← e.map_center, LieIdeal.mem_map_equiv, e.symm_apply_apply]
 
 /-- The Lie equivalence between centres induced by a Lie equivalence. -/
 def centerCongr (e : L ≃ₗ⁅R⁆ L') : center R L ≃ₗ⁅R⁆ center R L' :=
@@ -870,3 +832,40 @@ theorem involutive_centerCongr {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involuti
   fun x ↦ Subtype.ext (hθ x)
 
 end LieEquiv
+
+namespace LieHom
+
+/-- A Lie algebra embedded onto an ideal complementary to the centre has zero centre. -/
+theorem center_eq_bot_of_range_eq_of_isCompl (f : L' →ₗ⁅R⁆ L) (hf : Function.Injective f)
+    (J : LieIdeal R L) (hr : LinearMap.range f.toLinearMap = J.toSubmodule)
+    (hc : IsCompl (center R L) J) : center R L' = ⊥ := by
+  let e : L' ≃ₗ⁅R⁆ J :=
+    (f.equivRangeOfInjective hf).trans
+      (LieEquiv.ofEq f.range J.toLieSubalgebra <| by
+        rw [← LieSubalgebra.coe_toSubmodule, ← LieSubalgebra.coe_toSubmodule,
+          LieIdeal.toLieSubalgebra_toSubmodule]
+        exact SetLike.ext'_iff.mp hr)
+  rw [LieSubmodule.eq_bot_iff]
+  intro x hx
+  have hx' : e x ∈ center R J := e.apply_mem_center_iff.mpr hx
+  rw [LieIdeal.center_eq_bot_of_isCompl_center J hc, LieSubmodule.mem_bot] at hx'
+  exact e.injective (hx'.trans (map_zero e).symm)
+
+end LieHom
+
+end Center
+
+/-! ### Basis coordinates -/
+
+namespace Module.Basis
+
+/-- A bracket coordinate is the sum of the bracket columns weighted by the first argument's
+basis coordinates. -/
+theorem repr_lie_eq_sum {R L ι : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [Fintype ι] (b : Basis ι R L) (X Y : L) (k : ι) :
+    b.repr ⁅X, Y⁆ k = ∑ i : ι, b.repr X i * b.repr ⁅b i, Y⁆ k := by
+  conv_lhs => rw [← b.sum_repr X]
+  rw [sum_lie]
+  simp [smul_lie, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, smul_eq_mul]
+
+end Module.Basis

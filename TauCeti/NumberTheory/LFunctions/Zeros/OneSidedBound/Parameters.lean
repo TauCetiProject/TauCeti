@@ -31,8 +31,9 @@ exponent `s : ℕ` then determines the numbers
 This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`; the bounds
 `27 s < l₀ s ≤ 81 s`; every prime `p` of `q₁ s` divides `q₀`, divides `(d + 1) / 4` and has
 `(p / d) = 1` (by reciprocity for the Jacobi symbol, since `d ≡ -1 (mod 4p)`), so a prime with
-`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`; and no power of
-`d` is `-1` modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
+`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`;
+`2 ^ (s + 6) ≤ q₂ s`, so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`; and no power of `d` is `-1`
+modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
 
 ## Main definitions
 
@@ -49,11 +50,14 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
 * `TauCeti.OneSidedBound.lt_l₀`, `TauCeti.OneSidedBound.l₀_le`, and the zero-inclusive
   upper bound `TauCeti.OneSidedBound.l₀_le_mul_max`.
 * `Parameters.two_pow_succ_dvd_q₁`.
+* `Parameters.five_thousand_forty_dvd_q₁`: the host order is divisible by `5040`.
 * `Parameters.dvd_q₀_of_dvd_q₁`, `Parameters.primeFactors_q₁`,
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
   `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.eleven_le_of_legendreSym_ne_one`.
 * `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`.
+* `Parameters.two_pow_add_six_le_q₂`, `Parameters.eight_mul_two_pow_lt_q₂`: `2 ^ (s + 6) ≤ q₂ s`,
+  so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`.
 * `Parameters.d_pow_ne_neg_one`.
 
 ## References
@@ -172,8 +176,18 @@ instance neZero_q₀ : NeZero P.q₀ := ⟨P.q₀_ne_zero⟩
 /-- `1680 ≤ q₀`. -/
 theorem le_q₀ : 1680 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
 
+/-- The negative unit is distinct from the identity at the base level. -/
+theorem units_q₀_neg_one_ne_one : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := by
+  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 1680).trans_le P.le_q₀⟩
+  intro h
+  apply ZMod.neg_one_ne_one (n := P.q₀)
+  simpa only [Units.val_neg, Units.val_one] using congrArg Units.val h
+
 /-- `2 ∣ q₀`. -/
 theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 1680).trans P.dvd_q₀
+
+/-- `4` divides the base modulus `q₀`. -/
+theorem four_dvd_q₀ : 4 ∣ P.q₀ := (by decide : 4 ∣ 1680).trans P.dvd_q₀
 
 /-- `3 ∣ q₀`. -/
 theorem three_dvd_q₀ : 3 ∣ P.q₀ := (by norm_num : 3 ∣ 1680).trans P.dvd_q₀
@@ -218,8 +232,9 @@ theorem four_dvd_d_add_one : 4 ∣ P.d + 1 := (by norm_num : 4 ∣ 8).trans P.ei
 /-- `d ≡ 7 (mod 8)`. -/
 theorem d_mod_eight : P.d % 8 = 7 := by
   have hd := P.modEq_div_two_sub_one.of_dvd ((by decide : 8 ∣ 1680).trans P.dvd_q₀)
-  have h₇ := Nat.div_two_sub_one_modEq_of_mul_dvd (m := 8) P.q₀_ne_zero
-    ((by norm_num : 2 * 8 ∣ 1680).trans P.dvd_q₀)
+  have h₁₆ : 16 ∣ P.q₀ := (by norm_num : 16 ∣ 1680).trans P.dvd_q₀
+  have h₇ := (Nat.sub_one_modEq_sub_one_iff_dvd (n := P.q₀ / 2) (m := 8)
+    (by have := P.q₀_ne_zero; omega) (by norm_num)).2 (by omega)
   simp_all [Nat.ModEq]
 
 /-- `d` is odd. -/
@@ -238,6 +253,13 @@ theorem two_pow_succ_dvd_q₁ (s : ℕ) : 2 ^ (s + 1) ∣ P.q₁ s := by
 
 /-- `q₀ ∣ q₁ s`. -/
 theorem q₀_dvd_q₁ (s : ℕ) : P.q₀ ∣ P.q₁ s := dvd_mul_right _ _
+
+/-- The order `q₁(s)` is a multiple of `5040`. A primitive `q₁(s)`-th root therefore gives a
+primitive `5040`-th root by taking the `q₁(s) / 5040`-th power. -/
+theorem five_thousand_forty_dvd_q₁ (s : ℕ) : 5040 ∣ P.q₁ s := by
+  rw [q₁_def, towerDeg_def, mul_assoc 3]
+  exact (by decide : 5040 ∣ 1680 * 3).trans
+    (Nat.mul_dvd_mul P.dvd_q₀ (dvd_mul_right 3 _))
 
 /-- Every prime factor of `q₁ s` divides `q₀`. -/
 theorem dvd_q₀_of_dvd_q₁ {p s : ℕ} (hp : p.Prime) (h : p ∣ P.q₁ s) : p ∣ P.q₀ := by
@@ -299,6 +321,13 @@ theorem legendreSym_eq_one_of_dvd_q₁ {n s : ℕ} (h : n ∣ P.q₁ s) : legend
     rw [Nat.cast_mul, legendreSym.mul, ha (dvd_of_mul_right_dvd h),
       hb (dvd_of_mul_left_dvd h), one_mul]
 
+/-- A prime that does not split is a unit modulo the base level: every prime dividing the
+base level has Legendre symbol `1`. -/
+theorem isUnit_natCast_of_legendreSym_ne_one (P : Parameters) {p : ℕ} (hp : p.Prime)
+    (hχ : legendreSym P.d p ≠ 1) : IsUnit (p : ZMod P.q₀) :=
+  ZMod.isUnit_prime_of_not_dvd hp
+    (fun h ↦ hχ (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) (h.trans (P.q₀_dvd_q₁ 0))))
+
 /-- A prime `p` with `(p / d) ≠ 1` is at least `11`: the primes below `11` divide `q₀`. -/
 theorem eleven_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSym P.d p ≠ 1) :
     11 ≤ p := by
@@ -332,6 +361,20 @@ theorem q₁_mul_d_dvd_q₂ (s : ℕ) : P.q₁ s * P.d ∣ P.q₂ s := by
   -- regroup `q₂ s` as `q₀ · q₀ ^ (s + 5) · d ^ (s + 6)`, matching `q₀ · towerDeg s · d` factorwise
   rw [q₁_def, q₂_def, show (P.q₀ * P.d) ^ (s + 6) = P.q₀ * P.q₀ ^ (s + 5) * P.d ^ (s + 6) by ring]
   exact mul_dvd_mul (mul_dvd_mul_left _ hT) (dvd_pow_self _ (by omega))
+
+/-- `2 ^ (s + 6) ≤ q₂ s`, since `q₀ d ≥ 2`. -/
+theorem two_pow_add_six_le_q₂ (s : ℕ) : 2 ^ (s + 6) ≤ P.q₂ s := by
+  have hbase : 2 ≤ P.q₀ * P.d :=
+    ((by decide : 2 ≤ 1680).trans P.le_q₀).trans (Nat.le_mul_of_pos_right _ P.prime_d.pos)
+  rw [q₂_def]
+  exact Nat.pow_le_pow_left hbase _
+
+/-- `8 · 2 ^ e < q₂ s` whenever `e ≤ s + 2`. -/
+theorem eight_mul_two_pow_lt_q₂ {e s : ℕ} (h : e ≤ s + 2) : 8 * 2 ^ e < P.q₂ s :=
+  calc
+    8 * 2 ^ e = 2 ^ (e + 3) := by rw [pow_add]; norm_num [mul_comm]
+    _ < 2 ^ (s + 6) := Nat.pow_lt_pow_right (by norm_num) (by omega)
+    _ ≤ P.q₂ s := P.two_pow_add_six_le_q₂ s
 
 /-- No power of `d` is `-1` modulo `q₀`: `d ^ 2 = 1` in `ZMod q₀`, so every power of `d` is `1`
 or `d`, and neither is `-1` since `q₀ ∤ 2` and `q₀ ∤ d + 1`. -/

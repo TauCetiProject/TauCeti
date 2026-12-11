@@ -31,8 +31,17 @@ attached to `K(a)`, the character that describes a quadratic twist of an ellipti
   `2 ≠ 0` in `L`.
 * `TauCeti.eq_one_of_apply_eq_zsmul_of_apply_eq_self`: the sign of an automorphism fixing `a` is
   `1` when `a ≠ 0` and `2 ≠ 0` in `L`.
+* `TauCeti.apply_mul_eq_zsmul_of_apply_eq_zsmul`, `TauCeti.mul_eq_one_iff_apply_mul_eq_self`:
+  action of `g` on `a * b₁ * b₂` and characterization of `s₁ * s₂ = 1`.
 * `TauCeti.forall_mem_eq_one_iff_le_fixingSubgroup_adjoin`: the sign character is trivial on a
   subgroup exactly when the subgroup fixes `K⟮a⟯`.
+
+## Provenance
+
+* `TauCeti.apply_mul_eq_zsmul_of_apply_eq_zsmul` and `TauCeti.mul_eq_one_iff_apply_mul_eq_self`
+  are adapted from `symmetrise_sqrtChar_apply_eq_zero_iff` in
+  `src/Lib/GaloisRep/Main/QuadraticStep.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -92,6 +101,31 @@ theorem eq_one_of_apply_eq_zsmul_of_apply_eq_self {a : L} (ha : a ≠ 0) (h2 : (
   · rw [hfix, h1, Units.val_neg, Units.val_one, neg_one_smul] at hg
     exact (ha ((mul_eq_zero.mp (by linear_combination hg : (2 : L) * a = 0)).resolve_left
       h2)).elim
+
+/-- If `g : L ≃ₐ[K] L` scales `b₁` by `s₁` and `b₂` by `s₂`, then it scales `a * b₁ * b₂` by
+`s₁ * s₂` for every `a ∈ K`.
+
+Adapted from `symmetrise_sqrtChar_apply_eq_zero_iff` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem apply_mul_eq_zsmul_of_apply_eq_zsmul {g : L ≃ₐ[K] L} {b₁ b₂ : L} {s₁ s₂ : ℤˣ}
+    (h₁ : g b₁ = (s₁ : ℤ) • b₁) (h₂ : g b₂ = (s₂ : ℤ) • b₂) (a : K) :
+    g (algebraMap K L a * b₁ * b₂) = ((s₁ * s₂ : ℤˣ) : ℤ) • (algebraMap K L a * b₁ * b₂) := by
+  simp [h₁, h₂, zsmul_eq_mul]
+  ring
+
+/-- For nonzero `a ∈ K`, `b₁, b₂ ∈ L` with `2 ≠ 0` in `L`, if `g` scales `b₁` by `s₁` and `b₂` by
+`s₂`, then `s₁ * s₂ = 1` iff `g` fixes `a * b₁ * b₂`.
+
+Adapted from `symmetrise_sqrtChar_apply_eq_zero_iff` in `src/Lib/GaloisRep/Main/QuadraticStep.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem mul_eq_one_iff_apply_mul_eq_self (h2 : (2 : L) ≠ 0) {a : K} (ha : a ≠ 0) {b₁ b₂ : L}
+    (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0) {g : L ≃ₐ[K] L} {s₁ s₂ : ℤˣ}
+    (h₁ : g b₁ = (s₁ : ℤ) • b₁) (h₂ : g b₂ = (s₂ : ℤ) • b₂) :
+    s₁ * s₂ = 1 ↔ g (algebraMap K L a * b₁ * b₂) = algebraMap K L a * b₁ * b₂ := by
+  have hact := apply_mul_eq_zsmul_of_apply_eq_zsmul h₁ h₂ a
+  have hne : algebraMap K L a * b₁ * b₂ ≠ 0 := by simp [ha, hb₁, hb₂]
+  exact ⟨fun h ↦ by rw [hact, h, Units.val_one, one_smul],
+    eq_one_of_apply_eq_zsmul_of_apply_eq_self hne h2 hact⟩
 
 /-- **The sign character is trivial exactly where `K⟮a⟯` is fixed.** If `a ≠ 0` and `2 ≠ 0` in `L`
 and `g a = η(g) • a` for every automorphism `g`, then `η` is trivial on a subgroup `H` exactly when

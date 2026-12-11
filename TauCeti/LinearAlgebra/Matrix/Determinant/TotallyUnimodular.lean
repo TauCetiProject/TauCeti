@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
+import TauCeti.Data.SignType.Basic
 
 /-!
 # Totally unimodular matrices: signed incidence and interval matrices
@@ -29,6 +30,12 @@ This file proves two classical sufficient criteria for `Matrix.IsTotallyUnimodul
    `1 - TauCeti.superdiagonalShift k`, which has determinant one, turns each such column into
    one with at most one `1` and at most one `-1`, and the first criterion applies.
 
+Multiplying the rows of a totally unimodular matrix by signs keeps it totally unimodular; this
+turns the incidence matrix of a bipartite graph into a signed incidence matrix.
+
+A nonsingular square submatrix of a totally unimodular matrix has determinant `1` or `-1`, a unit;
+this is what makes Cramer's rule produce integer solutions.
+
 Interval matrices are the constraint matrices of the type-A Kostant partition function in
 simple-root coordinates, where total unimodularity is one of the hypotheses under which vector
 partition counts are piecewise polynomial.
@@ -39,6 +46,10 @@ partition counts are piecewise polynomial.
   most one `1`, at most one `-1` and zeros elsewhere are totally unimodular.
 * `Matrix.isTotallyUnimodular_of_col_eq_indicator_ordConnected`: matrices whose columns are
   indicators of order-connected sets of rows are totally unimodular.
+* `Matrix.IsTotallyUnimodular.signType_mul`: multiplying the rows by signs preserves total
+  unimodularity.
+* `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a nonzero square minor of a totally
+  unimodular matrix is a unit.
 
 ## References
 
@@ -217,5 +228,27 @@ theorem isTotallyUnimodular_of_col_eq_indicator_ordConnected [LinearOrder m] {A 
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ.symm) with h | h
   · exact ⟨s, by simp [h]⟩
   · exact ⟨-s, by simp [h]⟩
+
+/-- Multiplying each row of a totally unimodular matrix by a sign `0`, `1` or `-1` gives a totally
+unimodular matrix: every square minor is multiplied by a product of signs. -/
+theorem IsTotallyUnimodular.signType_mul {A : Matrix m n R} (hA : A.IsTotallyUnimodular)
+    (s : m → SignType) : (of fun i j ↦ (s i : R) * A i j).IsTotallyUnimodular := by
+  intro k f g hf hg
+  obtain ⟨t, ht⟩ := hA k f g hf hg
+  refine ⟨(∏ i, s (f i)) * t, ?_⟩
+  -- the minor is the minor of `A` with its rows scaled, the shape `det_mul_column` expects
+  have hsub : (of fun i j ↦ (s i : R) * A i j).submatrix f g =
+      of fun i j ↦ (s (f i) : R) * A.submatrix f g i j := by
+    ext
+    simp
+  rw [hsub, det_mul_column, ← ht, SignType.coe_mul]
+  congr 1
+  exact map_prod (SignType.castHom : SignType →*₀ R) _ _
+
+/-- A nonsingular square submatrix of a totally unimodular matrix has unit determinant. -/
+theorem IsTotallyUnimodular.isUnit_det_submatrix {A : Matrix m n R} (hA : A.IsTotallyUnimodular)
+    {k : Type*} [Fintype k] [DecidableEq k] {f : k → m} {g : k → n}
+    (h : (A.submatrix f g).det ≠ 0) : IsUnit (A.submatrix f g).det :=
+  SignType.isUnit_of_mem_range_cast ((isTotallyUnimodular_iff_fintype A).1 hA k f g) h
 
 end Matrix
