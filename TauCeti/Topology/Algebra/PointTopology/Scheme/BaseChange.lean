@@ -129,6 +129,12 @@ theorem pointsBaseChangeEquiv_symm_apply_val (y : Points (R := R) g) :
       rw [y.property, Spec.algebraMap_comp_algebraMap]) :=
   (rfl)
 
+/-- The point of the base change of a point `y` of `Y`, composed with the projection `q : P ⟶ Y`,
+is `y`. -/
+theorem pointsBaseChangeEquiv_symm_apply_val_comp (y : Points (R := R) g) :
+    ((pointsBaseChangeEquiv hP).symm y).val ≫ q = y.val :=
+  hP.lift_fst _ _ _
+
 /-- A regular function `s` on an open `U` of `Y` takes at the point of `Y` of a point `x` of the
 base change the value of its pull-back to `q ⁻¹ U` at `x`. -/
 theorem sectionValue_pointsBaseChangeEquiv (x : Points (R := R) π) {U : Y.Opens} (s : Γ(Y, U)) :
