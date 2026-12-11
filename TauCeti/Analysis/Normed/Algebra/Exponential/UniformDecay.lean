@@ -45,8 +45,8 @@ theorem norm_exp_smul_le_of_le_on_Icc {a : B} {T C ω : ℝ} (hT : 0 < T)
     induction k with
     | zero => simpa using hseg r hr
     | succ k ih =>
-      rw [Nat.cast_succ, add_mul, one_mul, ← add_assoc, exp_add_smul, mul_add, Real.exp_add,
-        ← mul_assoc]
+      have hk : r + ((k + 1 : ℕ) : ℝ) * T = (r + k * T) + T := by push_cast; ring
+      rw [hk, exp_add_smul, mul_add, Real.exp_add, ← mul_assoc]
       exact norm_mul_le_of_le ih hstep
   simpa [r] using h n
 
@@ -93,7 +93,7 @@ theorem IsCompact.exists_norm_exp_smul_le {X : Type*} [TopologicalSpace X] {K : 
   refine TauCeti.norm_exp_smul_le_of_le_on_Icc hT ?_ ?_ ht
   · simpa [T, neg_mul, hT.ne'] using (hn (A x) hx').le
   · intro r hr
-    have hb := hM (r, A x) ⟨hr, hx'⟩
-    rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
-    simpa [f, norm_smul, Real.norm_of_nonneg, Real.exp_nonneg, mul_comm] using
-      hb.trans (le_max_left M 1)
+    have hf : ‖f (r, A x)‖ = Real.exp (T⁻¹ * r) * ‖exp (r • A x)‖ := by
+      simp only [f, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
+    rw [neg_mul, Real.exp_neg, le_mul_inv_iff₀' (Real.exp_pos _), ← hf]
+    exact (hM (r, A x) ⟨hr, hx'⟩).trans (le_max_left M 1)
