@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Quadratic forms of a vector of independent standard Gaussian coordinates
@@ -18,8 +19,8 @@ let `A` be a real matrix. This file computes the moment-generating function of t
 ## Main statements
 
 * `TauCeti.Probability.mgf_dotProduct_mulVec_pi_gaussianReal`: for a real symmetric `A` with
-  eigenvalues `λ j`, the moment-generating function is `∏ j, (1 - 2 t λ j) ^ (-1 / 2)` when
-  `2 t λ j < 1` for every `j`.
+  eigenvalues `λ j`, the moment-generating function is `∏ j, (1 - 2 t λ j) ^ (-1 / 2)`; off the
+  domain `∀ j, 2 t λ j < 1` both sides are `0`.
 * `TauCeti.Probability.mgf_dotProduct_mulVec_pi_gaussianReal_le`: for a positive semidefinite `A`
   and `2 t tr A < 1`, the moment-generating function is at most `(1 - 2 t tr A) ^ (-1 / 2)`, the
   moment-generating function of `tr A` times a chi-squared variable with one degree of freedom.
@@ -44,12 +45,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ} {t : ℝ}
 
-/-- The quadratic form `x ⬝ᵥ A *ᵥ x` on coordinate vectors is the quadratic form
-`⟪x, A x⟫` on Euclidean space. -/
-private theorem inner_toEuclideanLin_toLp (A : Matrix ι ι ℝ) (x : ι → ℝ) :
-    ⟪WithLp.toLp 2 x, A.toEuclideanLin (WithLp.toLp 2 x)⟫ = x ⬝ᵥ (A *ᵥ x) := by
-  simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.toLpLin_apply, dotProduct_comm]
-
 /-- The exponential moment of order `t` of the quadratic form of a real symmetric matrix `A`
 under independent standard Gaussian coordinates is finite exactly when `2 * t * λ < 1` for every
 eigenvalue `λ` of `A`. -/
@@ -62,18 +57,31 @@ theorem mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff (hA : A.IsHer
     ← map_pi_eq_stdGaussian]
   simp only [integrableExpSet, Set.mem_ofPred_eq]
   rw [integrable_map_measure (by fun_prop) (by fun_prop), Function.comp_def]
-  simp only [inner_toEuclideanLin_toLp]
+  simp only [real_inner_comm (A.toEuclideanLin _),
+    Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec]
 
 /-- The moment-generating function of the quadratic form of a real symmetric matrix `A` under
 independent standard Gaussian coordinates is `∏ j, (1 - 2 * t * λ j) ^ (-1 / 2)` over the
-eigenvalues `λ j` of `A`, on its domain. -/
-theorem mgf_dotProduct_mulVec_pi_gaussianReal (hA : A.IsHermitian)
-    (ht : ∀ j, 2 * t * hA.eigenvalues j < 1) :
+eigenvalues `λ j` of `A`. Off the domain `∀ j, 2 * t * λ j < 1` both sides are `0`: the
+moment-generating function of a non-integrable exponential is `0`, and a factor with
+`1 - 2 * t * λ j ≤ 0` is `0` by the conventions of `Real.rpow`. -/
+theorem mgf_dotProduct_mulVec_pi_gaussianReal (hA : A.IsHermitian) (t : ℝ) :
     mgf (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) t =
       ∏ j, (1 - 2 * t * hA.eigenvalues j) ^ (-1 / 2 : ℝ) := by
-  rw [← mgf_inner_toEuclideanLin_stdGaussian hA ht, ← map_pi_eq_stdGaussian,
-    mgf_map (by fun_prop) (by fun_prop), Function.comp_def]
-  simp only [inner_toEuclideanLin_toLp]
+  by_cases ht : ∀ j, 2 * t * hA.eigenvalues j < 1
+  · rw [← mgf_inner_toEuclideanLin_stdGaussian hA ht, ← map_pi_eq_stdGaussian,
+      mgf_map (by fun_prop) (by fun_prop), Function.comp_def]
+    simp only [real_inner_comm (A.toEuclideanLin _),
+      Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec]
+  push Not at ht
+  obtain ⟨j, hj⟩ := ht
+  rw [mgf_undef fun hint ↦ by
+    linarith [(mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff hA t).1 hint j]]
+  refine (Finset.prod_eq_zero (Finset.mem_univ j) ?_).symm
+  rcases (sub_nonpos.2 hj).lt_or_eq with h | h
+  · rw [Real.rpow_def_of_neg h, show (-1 / 2 : ℝ) * Real.pi = -(Real.pi / 2) by ring,
+      Real.cos_neg, Real.cos_pi_div_two, mul_zero]
+  · rw [h, Real.zero_rpow (by norm_num)]
 
 /-- For a positive semidefinite matrix `A` with eigenvalues `λ j` and `2 * t * tr A < 1`, every
 `2 * t * λ j` is less than `1`, and the product of the `1 - 2 * t * λ j` is at least
@@ -123,7 +131,7 @@ theorem mgf_dotProduct_mulVec_pi_gaussianReal_le (hA : A.PosSemidef)
       (1 - 2 * t * A.trace) ^ (-1 / 2 : ℝ) := by
   classical
   obtain ⟨hlt, hprod⟩ := forall_lt_and_le_prod_of_posSemidef hA ht
-  rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 hlt,
+  rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 t,
     Real.finsetProd_rpow _ _ (fun j _ ↦ (sub_pos.2 (hlt j)).le)]
   exact Real.rpow_le_rpow_of_nonpos (sub_pos.2 ht) hprod (by norm_num)
 

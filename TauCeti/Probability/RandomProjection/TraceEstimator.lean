@@ -41,7 +41,7 @@ deviation event is empty, because the average is nonnegative.
 
 * Haim Avron and Sivan Toledo, *Randomized algorithms for estimating the trace of an implicit
   symmetric positive semi-definite matrix*, Journal of the ACM 58 (2011), Article 8; the preprint
-  available from the second author's page. Compare Theorem 10, p. 6.
+  available from the second author's page.
 -/
 
 public section
@@ -157,8 +157,7 @@ private theorem measureReal_sum_dotProduct_mulVec_lt_one_sub_mul (hA : A.PosSemi
     rw [hempty, measureReal_empty]
     positivity
 
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {Z : Ω → m → n → ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Z : Ω → m → n → ℝ}
 
 /-- **The Gaussian trace estimator.** Let `A` be a positive semidefinite real matrix and let
 `Z ω i`, for `i` in a finite type of cardinality `k`, be random vectors whose coordinates are
@@ -171,6 +170,7 @@ theorem gaussian_trace_estimator_tail (hA : A.PosSemidef) {ε : ℝ} (hε : 0 �
     μ.real {ω | ε * A.trace <
         |(Fintype.card m : ℝ)⁻¹ * ∑ i, Z ω i ⬝ᵥ (A *ᵥ Z ω i) - A.trace|} ≤
       2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
+  have := hind.isProbabilityMeasure
   rcases hA.trace_nonneg.eq_or_lt with hτ | hτ
   · -- For `A = 0` the event is empty.
     obtain rfl : A = 0 := hA.trace_eq_zero_iff.1 hτ.symm
