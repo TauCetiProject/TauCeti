@@ -169,16 +169,18 @@ theorem integral_log_betaGasWeight_pi [NullSingletonClass μ] (n : ℕ) (β : �
 
 /-- **Gibbs' lower bound on a set.** If a probability measure satisfies `μ ≤ c • volume` for a
 finite `c`, and `V` and the pair logarithm are integrable for `μ` and `μ ⊗ μ`, then for every
-set `A` of configurations of positive probability `p` under `P = μ^⊗n`, the weight
-`∫_A w` is at least `c⁻ⁿ p exp (p⁻¹ ∫_A log w dP)`. -/
+set `A` of configurations, of probability `p` under `P = μ^⊗n`, the weight `∫_A w` is at least
+`c⁻ⁿ p exp (p⁻¹ ∫_A log w dP)`. For `p = 0` the left side `p exp (…)` is `0`. -/
 theorem pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight {c : ℝ≥0∞} (hc : c ≠ ∞)
     (hμ : μ ≤ c • volume) (hV : Integrable V μ)
     (hlog : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ)) (n : ℕ)
-    {A : Set (Fin n → ℝ)} (hA0 : Measure.pi (fun _ : Fin n ↦ μ) A ≠ 0) :
+    (A : Set (Fin n → ℝ)) :
     Measure.pi (fun _ : Fin n ↦ μ) A * ENNReal.ofReal (exp
       ((Measure.pi (fun _ : Fin n ↦ μ) A).toReal⁻¹ *
         ∫ x in A, Real.log (betaGasWeight n β V x) ∂Measure.pi fun _ : Fin n ↦ μ)) ≤
       c ^ n * ∫⁻ x in A, ENNReal.ofReal (betaGasWeight n β V x) := by
+  rcases eq_or_ne (Measure.pi (fun _ : Fin n ↦ μ) A) 0 with hA0 | hA0
+  · simp [hA0]
   have : NullSingletonClass μ :=
     NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
   set P := Measure.pi fun _ : Fin n ↦ μ
@@ -232,7 +234,7 @@ theorem ofReal_exp_le_pow_mul_lintegral_betaGasWeight {c : ℝ≥0∞} (hc : c �
   have : NullSingletonClass μ :=
     NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
   have h := pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight (β := β) hc hμ hV hlog n
-    (A := univ) (by simp)
+    univ
   rwa [measure_univ, ENNReal.toReal_one, inv_one, one_mul, one_mul, setIntegral_univ,
     integral_log_betaGasWeight_pi n β hV hlog, Measure.restrict_univ] at h
 
@@ -273,7 +275,7 @@ private theorem ofReal_exp_le_setLIntegral_betaGasWeight {c : ℝ≥0∞} (hc : 
       Real.exp_add, Real.exp_log hqpos]
   refine (ENNReal.mul_le_mul_iff_left (pow_ne_zero n hc0) (ENNReal.pow_ne_top hc)).mp ?_
   rw [hkey]
-  exact (pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight hc hμ hV hlog n hA0).trans_eq
+  exact (pi_mul_ofReal_exp_le_pow_mul_setLIntegral_betaGasWeight hc hμ hV hlog n A).trans_eq
     (mul_comm _ _)
 
 /-- **The logarithmic weight over a set of small probability.** For every level `K ≥ 0`, the
