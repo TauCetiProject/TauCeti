@@ -20,10 +20,10 @@ combination of size `B`* if `F = Σ_x r_x ϱ_f(x) vac°` for finitely many finit
 of `ℂ`.
 
 The scale is an explicit parameter. It is meant to be the vacuum scale `c₀`, chosen at each level
-`q₁`: a nonzero scalar such that, for every finite adelic vector `x`, the theta value of the finite
-Heisenberg translate `ϱ_f(x) (c₀ • vac₁)` of the scaled standard vacuum `vac₁` of rank one is
-integral at every prime, and each of its conjugates over the reflex field has absolute value at most
-`exp (C * q₁ ^ 2)`. The constant `C` depends only on the fixed parameters of the construction and
+`q₁`: a nonzero scalar such that, for every finite adelic vector `x`, the value
+`c₀ * vac₁ (finVec x)` of the scaled standard vacuum `vac₁` of rank one (a function on the adeles)
+at the point `finVec x` (archimedean part `0`, finite part `x`) is integral at every prime, and each
+of its conjugates over the reflex field has absolute value at most `exp (C * q₁ ^ 2)`. The constant `C` depends only on the fixed parameters of the construction and
 is shared by all levels: scales that are bounded at each level separately, with constants growing
 with the level, do not qualify. Integrality alone does not determine `c₀`; it is a choice. Every
 statement here holds for an arbitrary `c`, so in particular for `c₀`.
