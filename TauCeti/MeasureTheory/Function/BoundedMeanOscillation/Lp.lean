@@ -12,7 +12,7 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 -- `TauCeti.MeasureTheory.Integral.Average.Oscillation` supplies
--- `TauCeti.setLAverage_enorm_sub_const_eq_top` for `TauCeti.bmoSeminormLp_add_const`.
+-- `TauCeti.setLAverage_enorm_sub_const_rpow_eq_top` for `TauCeti.bmoSeminormLp_add_const`.
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -198,15 +198,6 @@ finite there, and the shift may change them. -/
 @[simp]
 theorem bmoSeminormLp_add_const [CompleteSpace F] (hp : 1 ≤ p) (hf : AEStronglyMeasurable f μ)
     (b : F) : bmoSeminormLp (fun y => f y + b) p μ = bmoSeminormLp f p μ := by
-  have hp0 : 0 < p := one_pos.trans_le hp
-  -- On a ball of finite measure where `g` is not integrable, the `p`-th order oscillation of `g`
-  -- about any constant is infinite, by Jensen's inequality and the case `p = 1`.
-  have htop {g : X → F} {s : Set X} (hg : AEStronglyMeasurable g (μ.restrict s)) (hs : μ s ≠ ∞)
-      (hgs : ¬IntegrableOn g s μ) (v : F) : ⨍⁻ y in s, ‖g y - v‖ₑ ^ p ∂μ = ∞ := by
-    have h := rpow_laverage_le_laverage_rpow (μ := μ.restrict s)
-      (u := fun y => ‖g y - v‖ₑ) hp
-    rwa [setLAverage_enorm_sub_const_eq_top hg hs hgs, ENNReal.top_rpow_of_pos hp0,
-      top_le_iff] at h
   have hball (c : X) (r : ℝ) :
       ⨍⁻ y in ball c r, ‖f y + b - ⨍ z in ball c r, (f z + b) ∂μ‖ₑ ^ p ∂μ =
         ⨍⁻ y in ball c r, ‖f y - ⨍ z in ball c r, f z ∂μ‖ₑ ^ p ∂μ := by
@@ -221,9 +212,10 @@ theorem bmoSeminormLp_add_const [CompleteSpace F] (hp : 1 ≤ p) (hf : AEStrongl
         simp only [Pi.add_apply] at h
         rw [h, setAverage_const h0 hinf]
       simp_rw [havg, add_sub_add_right_eq_sub]
-    · rw [htop hf.restrict hinf hfs, htop (g := fun y => f y + b)
-        (hf.add aestronglyMeasurable_const).restrict hinf
-        (fun h => hfs (integrable_add_const_iff.1 h))]
+    · rw [setLAverage_enorm_sub_const_rpow_eq_top hp hf.restrict hinf hfs,
+        setLAverage_enorm_sub_const_rpow_eq_top (f := fun y => f y + b) hp
+          (hf.add aestronglyMeasurable_const).restrict hinf
+          (fun h => hfs (integrable_add_const_iff.1 h))]
   simp only [bmoSeminormLp_def, hball]
 
 /-- **The `BMO^p` seminorm increases with the order.** For `0 < q ≤ p`,
