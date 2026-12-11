@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.PruferDomain.Basic
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Localization.AsSubring
+import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import TauCeti.RingTheory.PruferDomain.Localization
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
 import TauCeti.RingTheory.Valuation.ValuationRing.Overring
@@ -92,17 +93,6 @@ theorem IsPruferDomain.of_isAlgebraic [IsPruferDomain R] {C : Type*} [CommRing C
     let := Localization.AtPrime.algebraOfLiesOver (M.under R) M
     have : IsIntegrallyClosed (Localization.AtPrime M) :=
       isIntegrallyClosed_of_isLocalization _ M.primeCompl M.primeCompl_le_nonZeroDivisors
-    have : FaithfulSMul C (Localization.AtPrime M) :=
-      (faithfulSMul_iff_algebraMap_injective _ _).mpr
-        (IsLocalization.injective _ M.primeCompl_le_nonZeroDivisors)
-    have : FaithfulSMul R (Localization.AtPrime M) := .trans R C _
-    have : FaithfulSMul (Localization.AtPrime (M.under R)) (Localization.AtPrime M) :=
-      (faithfulSMul_iff_algebraMap_injective _ _).mpr <|
-        IsLocalization.injective_of_map_algebraMap_zero (M := (M.under R).primeCompl)
-          (S := Localization.AtPrime (M.under R)) _ fun x hx ↦ by
-          rw [← IsScalarTower.algebraMap_apply,
-            map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R _)] at hx
-          rw [hx, map_zero]
     have : Algebra.IsAlgebraic C (Localization.AtPrime M) :=
       IsLocalization.isAlgebraic _ M.primeCompl
     have : Algebra.IsAlgebraic R (Localization.AtPrime M) := .trans R C _
