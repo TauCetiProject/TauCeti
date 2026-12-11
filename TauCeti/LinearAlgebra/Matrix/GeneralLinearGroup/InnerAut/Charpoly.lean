@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
@@ -38,6 +39,8 @@ projective linear groups, such as `PU(1, n)`, are defined.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`: in the basis of matrix units,
+  conjugation by `g` has matrix `g ⊗ₖ (g⁻¹)ᵀ`.
 * `Matrix.GeneralLinearGroup.map_charpoly_innerAut`: after mapping to a field over which the
   characteristic polynomial of `g` splits, that of `Ad g` is `∏ (X - λ / μ)` over pairs of roots.
 * `Matrix.GeneralLinearGroup.aroots_charpoly_innerAut`: its roots there are the ratios `λ / μ`.
@@ -55,6 +58,7 @@ projective linear groups, such as `PU(1, n)`, are defined.
 public section
 
 open Module Polynomial
+open scoped Kronecker
 
 namespace Matrix.GeneralLinearGroup
 
@@ -63,6 +67,17 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- **The matrix of conjugation.** In the standard basis of matrix units, conjugation
+`X ↦ g X g⁻¹` by an invertible matrix `g` has the Kronecker product `g ⊗ₖ (g⁻¹)ᵀ` as its
+matrix. -/
+theorem toMatrix_stdBasis_innerAut (g : GL n R) :
+    LinearMap.toMatrix (stdBasis R n n) (stdBasis R n n) (innerAut g).toLinearMap =
+      (g : Matrix n n R) ⊗ₖ (↑g⁻¹ : Matrix n n R)ᵀ := by
+  have hconj : (innerAut g).toLinearMap =
+      LinearMap.mulLeft R (g : Matrix n n R) ∘ₗ LinearMap.mulRight R (↑g⁻¹ : Matrix n n R) :=
+    LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc]
+  rw [hconj, toMatrix_stdBasis_mulLeft_comp_mulRight]
 
 variable {Ω : Type*} [Field Ω] [Algebra R Ω]
 
@@ -76,11 +91,7 @@ theorem map_charpoly_innerAut (g : GL n R)
       ((((g : Matrix n n R).charpoly.aroots Ω ×ˢ (g : Matrix n n R).charpoly.aroots Ω).map
         fun x ↦ x.1 / x.2).map (X - C ·)).prod := by
   -- In the standard basis, conjugation by `g` has matrix `g ⊗ₖ (g⁻¹)ᵀ`.
-  have hconj : (innerAut g).toLinearMap =
-      LinearMap.mulLeft R (g : Matrix n n R) ∘ₗ LinearMap.mulRight R (↑g⁻¹ : Matrix n n R) :=
-    LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc]
-  rw [hconj, ← LinearMap.charpoly_toMatrix _ (stdBasis R n n),
-    toMatrix_stdBasis_mulLeft_comp_mulRight,
+  rw [← LinearMap.charpoly_toMatrix _ (stdBasis R n n), toMatrix_stdBasis_innerAut,
     map_charpoly_kronecker _ hg (by rw [charpoly_transpose]; exact splits_map_charpoly_inv g hg),
     charpoly_transpose, ← aroots_def, ← aroots_def, aroots_charpoly_inv]
   -- Pairing `λ` with `μ⁻¹` and multiplying is pairing `λ` with `μ` and dividing.
