@@ -67,7 +67,7 @@ theorem concatIdempotent_eq_sum :
   rw [Finset.sum_comm]
 
 /-- The projection is the product of the two block content projections. -/
-theorem concatIdempotent_eq_mul :
+theorem concatIdempotent_def :
     concatIdempotent P Λ n m β ν =
       initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β)) *
         mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν)) :=
