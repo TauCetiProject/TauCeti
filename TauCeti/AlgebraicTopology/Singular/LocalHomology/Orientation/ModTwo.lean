@@ -351,6 +351,7 @@ theorem eq_orientationLocalSystemModTwo (hd : finrank ℝ E = d)
 of the orientation local system of `M` with that of its interior
 (`ModelWithCorners.orientationLocalSystemInteriorIso`), the reduction modulo `2` of `M` restricts
 to the reduction modulo `2` of the interior. -/
+@[reassoc]
 theorem orientationLocalSystemInteriorIso_hom_comp_localHomologySystemModTwo
     (hd : finrank ℝ E = d) :
     (I.orientationLocalSystemInteriorIso M d).hom ≫ localHomologySystemModTwo hd =
