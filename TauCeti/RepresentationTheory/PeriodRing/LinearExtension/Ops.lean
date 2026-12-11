@@ -161,13 +161,19 @@ theorem liftBaseChange_comp_periodLinearExt {V₁ V₂ V₃ : Type*}
         (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ f₁ hφE hmem₁))
         (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) =
       ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compr₂
-        (ρ₃.periodLinearExt B E hbij₃ (ρ₃.periodInvariantsEnd B E φ f₃ hφE hmem₃)) := by
-  refine ρ₁.ext_of_periodComparison_surjective hbij₁.surjective fun x₁ ↦ ?_
-  refine ρ₂.ext_of_periodComparison_surjective hbij₂.surjective fun x₂ ↦ ?_
-  simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply,
-    periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe]
-  rw [← periodInvariants.coe_bilinearMap Φ hΦ x₁ x₂, periodLinearExt_apply_coe,
-    periodInvariantsEnd_apply_coe, periodInvariants.coe_bilinearMap]
-  exact Φ.liftBaseChange_tensorMap φ f₁ f₂ f₃ hf x₁ x₂
+        (ρ₃.periodLinearExt B E hbij₃ (ρ₃.periodInvariantsEnd B E φ f₃ hφE hmem₃)) :=
+  liftBaseChange_compl₁₂_eq_compr₂_of_periodComparisonFilter_surjective B E ⊤ Φ hΦ
+    (ρ₁.periodComparisonFilter_surjective_top_iff.mpr hbij₁.surjective)
+    (ρ₂.periodComparisonFilter_surjective_top_iff.mpr hbij₂.surjective)
+    φ f₁ f₂ f₃ hf
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ₁.periodLinearExt_apply_coe hbij₁ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ₂.periodLinearExt_apply_coe hbij₂ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ₃.periodLinearExt_apply_coe hbij₃ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
 
 end LinearMap

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Ops
-import TauCeti.Algebra.Polynomial.Eval.Degree
-import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.PeriodRing.Filter.CharacterTwist
 
 /-!
 # Character twists of period-admissible representations and linear extensions
@@ -62,9 +61,10 @@ theorem periodComparison_surjective_of_smul_twist (hμ : ∀ g a, ρ_μ g a = μ
     (hsurj_μ : Function.Surjective (ρ_μ.periodComparison B E))
     (hsurj : Function.Surjective (ρ.periodComparison B E)) :
     Function.Surjective (ρ'.periodComparison B E) :=
-  periodComparison_surjective_of_bilinear B E (Algebra.lsmul F F V).toLinearMap
-    (lsmul_equivariant_of_smul_twist hμ hρR hρ') (fun v ↦ ⟨(1 : R) ⊗ₜ[F] v, by simp⟩)
-    hsurj_μ hsurj
+  ρ'.periodComparisonFilter_surjective_top_iff.mp <|
+    periodComparisonFilter_surjective_of_smul_twist B E ⊤ hμ hρR hρ'
+      (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hsurj_μ)
+      (ρ.periodComparisonFilter_surjective_top_iff.mpr hsurj)
 
 /-- On `ρ' = μ • ρ`, if `periodLinearExt` on `ρ_μ` sends `1 ⊗ a` to `1 ⊗ b`, then
 `periodLinearExt ρ' * (Algebra.lsmul F F V a).baseChange B =
@@ -88,13 +88,20 @@ theorem periodLinearExt_mul_lsmul_baseChange_of_smul_twist (hμ : ∀ g a, ρ_μ
     ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem') *
         (Algebra.lsmul F F V a).baseChange B =
       (Algebra.lsmul F F V b).baseChange B *
-        ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) := by
-  have hcomp := LinearMap.liftBaseChange_comp_periodLinearExt (B := B) (E := E)
-    (Algebra.lsmul F F V).toLinearMap (lsmul_equivariant_of_smul_twist hμ hρR hρ')
-    hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem'
-  refine LinearMap.ext fun x ↦ ?_
-  have hx := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] a) x).symm
-  simpa [hab, mul_apply_eq_comp] using hx
+        ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) :=
+  mul_lsmul_baseChange_eq_of_smul_twist_of_periodComparisonFilter_surjective B E ⊤ hμ hρR hρ'
+    (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hbij_μ.surjective)
+    (ρ.periodComparisonFilter_surjective_top_iff.mpr hbij.surjective) φ f_μ f f' hf
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ_μ.periodLinearExt_apply_coe hbij_μ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ'.periodLinearExt_apply_coe hbij' _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    hab
 
 /-- On `ρ' = μ • ρ`, if `periodLinearExt` on `ρ_μ` sends `1 ⊗ 1` to `1 ⊗ c`, then
 `periodLinearExt` on `ρ'` equals `(Algebra.lsmul F F V c).baseChange B * periodLinearExt ρ`. -/
@@ -116,10 +123,20 @@ theorem periodLinearExt_of_smul_twist (hμ : ∀ g a, ρ_μ g a = μ g * a)
       ((1 : B) ⊗ₜ[F] (1 : R)) = (1 : B) ⊗ₜ[F] c) :
     ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem') =
       (Algebra.lsmul F F V c).baseChange B *
-        ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) := by
-  simpa [LinearMap.baseChange_one] using
-    periodLinearExt_mul_lsmul_baseChange_of_smul_twist B E hμ hρR hρ' hbij_μ hbij hbij'
-      φ f_μ f f' hφE hf hmem_μ hmem hmem' hc
+        ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) :=
+  eq_lsmul_baseChange_mul_of_smul_twist_of_periodComparisonFilter_surjective B E ⊤ hμ hρR hρ'
+    (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hbij_μ.surjective)
+    (ρ.periodComparisonFilter_surjective_top_iff.mpr hbij.surjective) φ f_μ f f' hf
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ_μ.periodLinearExt_apply_coe hbij_μ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ'.periodLinearExt_apply_coe hbij' _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    hc
 
 /-- If `X - C c` annihilates `periodLinearExt` on the character `ρ_μ` and `Q.comp (C c * X)`
 annihilates `periodLinearExt` on `ρ`, then `Q` annihilates `periodLinearExt` on `ρ' = μ • ρ`. -/
@@ -144,24 +161,20 @@ theorem eval₂_periodLinearExt_eq_zero_of_smul_twist (hμ : ∀ g a, ρ_μ g a 
       ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) = 0) :
     Q.eval₂ ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
-      (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) = 0 := by
-  have hβ_μ : ρ_μ.periodLinearExt B E hbij_μ (ρ_μ.periodInvariantsEnd B E φ f_μ hφE hmem_μ) =
-      (Algebra.lsmul F F R c).baseChange B := by
-    rw [eval₂_sub, eval₂_X, eval₂_C, sub_eq_zero] at hkill_μ
-    exact hkill_μ.trans (LinearMap.baseChangeHom_apply F B R R _)
-  have hpow (n : ℕ) :
-      ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem') ^ n =
-        (Algebra.lsmul F F V (c ^ n)).baseChange B *
-          ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) ^ n := by
-    induction n with
-    | zero => simp [LinearMap.baseChange_one]
-    | succ n ih =>
-      have hstep := periodLinearExt_mul_lsmul_baseChange_of_smul_twist B E hμ hρR hρ'
-        hbij_μ hbij hbij' φ f_μ f f' hφE hf hmem_μ hmem hmem' (a := c ^ n) (b := c * c ^ n)
-        (by simp [hβ_μ])
-      rw [pow_succ', ih, ← mul_assoc, hstep, mul_assoc, ← pow_succ', ← pow_succ']
-  rw [← eval₂_comp_C_mul_X_of_pow_eq (c := c) (fun n ↦
-    (hpow n).trans (congrArg (· * _) (LinearMap.baseChangeHom_apply F B V V _).symm)) Q, hkill]
+      (ρ'.periodLinearExt B E hbij' (ρ'.periodInvariantsEnd B E φ f' hφE hmem')) = 0 :=
+  eval₂_eq_zero_of_smul_twist_of_periodComparisonFilter_surjective B E ⊤ hμ hρR hρ'
+    (ρ_μ.periodComparisonFilter_surjective_top_iff.mpr hbij_μ.surjective)
+    (ρ.periodComparisonFilter_surjective_top_iff.mpr hbij.surjective) φ f_μ f f' hf
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ_μ.periodLinearExt_apply_coe hbij_μ _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    (fun x hx ↦ by
+      rw [periodInvariantsFilter_top] at hx
+      rw [ρ'.periodLinearExt_apply_coe hbij' _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe])
+    hkill_μ hkill
 
 end CharacterTwist
 
