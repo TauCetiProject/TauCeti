@@ -30,7 +30,7 @@ point `x` with a unit vector `η` has the density `c_n (1 - t²)^{(n-3)/2}` on `
 
 ## Main results
 
-* `TauCeti.Probability.integral_smul_uniformSphereMeasure`: `∫ f(g x) dσ(x) = ∫ f dσ` for
+* `TauCeti.Probability.integral_comp_smul_uniformSphereMeasure`: `∫ f(g x) dσ(x) = ∫ f dσ` for
   `g ∈ SO(n)`.
 * `TauCeti.Probability.map_smul_haarProb_specialOrthogonalGroup`: for `n ≥ 2`, the image of the
   Haar probability measure of `SO(n)` under `g ↦ g η` is the uniform law.
@@ -73,19 +73,19 @@ instance smulInvariantMeasure_specialOrthogonalGroup_uniformSphereMeasure :
         Subtype.map e fun x hx ↦ by simpa using hx := by
       funext x
       apply Subtype.ext
-      rw [coe_specialUnitaryGroup_smul_unitSphere]
-      exact SpecialOrthogonalGroup.smul_eq_toLinearIsometryEquiv g x
+      rw [SpecialUnitaryGroup.coe_smul_unitSphere]
+      exact SpecialUnitaryGroup.smul_eq_toLinearIsometryEquiv g x
     rw [hg, ← Measure.map_apply (e.continuous.measurable.subtype_map _) hs,
       e.map_uniformSphereMeasure]
 
 /-- **Invariance of the uniform law on the sphere** under `SO(n)`:
 `∫ f(g x) dσ(x) = ∫ f dσ`. -/
-theorem integral_smul_uniformSphereMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem integral_comp_smul_uniformSphereMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (g : specialOrthogonalGroup ι ℝ) (f : EuclideanSpace ℝ ι → F) :
     ∫ x : sphere (0 : EuclideanSpace ℝ ι) 1, f (g • (x : EuclideanSpace ℝ ι))
         ∂uniformSphereMeasure (EuclideanSpace ℝ ι) =
       ∫ x : sphere (0 : EuclideanSpace ℝ ι) 1, f x ∂uniformSphereMeasure (EuclideanSpace ℝ ι) := by
-  simp_rw [SpecialOrthogonalGroup.smul_eq_toLinearIsometryEquiv]
+  simp_rw [SpecialUnitaryGroup.smul_eq_toLinearIsometryEquiv]
   exact LinearIsometryEquiv.integral_comp_uniformSphereMeasure _ f
 
 /-- **The Haar measure of `SO(n)` pushes forward to the uniform law on the sphere.** For `n ≥ 2`

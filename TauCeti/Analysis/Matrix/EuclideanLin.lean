@@ -210,6 +210,12 @@ end applyEuclideanCLM
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
 
+/-- The action of a matrix on Euclidean space is its associated linear map. -/
+theorem smul_eq_toEuclideanLin (A : Matrix ι ι 𝕜) (x : EuclideanSpace 𝕜 ι) :
+    A • x = A.toEuclideanLin x := by
+  apply WithLp.ofLp_injective 2
+  rw [WithLp.ofLp_smul, smul_eq_mulVec, toLpLin_apply, WithLp.ofLp_toLp]
+
 /-- Pulling the quadratic form of `B` back along the linear map of `A` gives the quadratic form
 of the congruent matrix `Aᴴ * B * A`. -/
 theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix κ κ 𝕜)
@@ -454,6 +460,18 @@ theorem continuous_toEuclideanCLM :
   LinearMap.continuous_of_finiteDimensional
     (toEuclideanCLM (n := ι) (𝕜 := 𝕜)).toAlgEquiv.toLinearEquiv.toLinearMap
 
+/-- Matrix multiplication acts jointly continuously on Euclidean space. Submonoids of matrices
+inherit this continuity. -/
+instance instContinuousSMulEuclideanSpace :
+    ContinuousSMul (Matrix ι ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  continuous_smul := by
+    have h : (fun p : Matrix ι ι 𝕜 × EuclideanSpace 𝕜 ι ↦ p.1 • p.2) =
+        fun p ↦ toEuclideanCLM (n := ι) (𝕜 := 𝕜) p.1 p.2 := by
+      funext p
+      rw [smul_eq_toEuclideanLin, toEuclideanCLM_apply]
+    rw [h]
+    exact (continuous_toEuclideanCLM.comp continuous_fst).clm_apply continuous_snd
+
 /-- The matrix of a continuous linear map on Euclidean space depends continuously on the map. -/
 theorem continuous_toEuclideanCLM_symm :
     Continuous ((toEuclideanCLM (n := ι) (𝕜 := 𝕜)).symm :
@@ -572,6 +590,14 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     UnitaryGroup.toLinearIsometryEquiv A x = WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ x.ofLp) :=
   (rfl)
+
+/-- A special unitary matrix acts as the linear isometry of its underlying unitary matrix. -/
+theorem SpecialUnitaryGroup.smul_eq_toLinearIsometryEquiv (g : specialUnitaryGroup ι 𝕜)
+    (x : EuclideanSpace 𝕜 ι) :
+    g • x = UnitaryGroup.toLinearIsometryEquiv
+      (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g) x := by
+  rw [Submonoid.smul_def, smul_eq_toEuclideanLin,
+    UnitaryGroup.toLinearIsometryEquiv_apply, toLpLin_apply, Submonoid.coe_inclusion]
 
 namespace UnitaryGroup
 
@@ -768,6 +794,14 @@ theorem coe_specialUnitaryGroup_smul_unitSphere (A : specialUnitaryGroup ι 𝕜
     ((A • x : Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1) : EuclideanSpace 𝕜 ι) =
       WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ WithLp.ofLp (x : EuclideanSpace 𝕜 ι)) :=
   UnitaryGroup.coe_smul_unitSphere (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A) x
+
+/-- Coercing the special unitary action on the unit sphere gives its action on Euclidean space. -/
+theorem SpecialUnitaryGroup.coe_smul_unitSphere (g : specialUnitaryGroup ι 𝕜)
+    (x : Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1) :
+    ((g • x : Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1) : EuclideanSpace 𝕜 ι) =
+      g • (x : EuclideanSpace 𝕜 ι) := by
+  rw [coe_specialUnitaryGroup_smul_unitSphere, Submonoid.smul_def,
+    smul_eq_toEuclideanLin, toLpLin_apply]
 
 /-- The action of the special unitary group on the unit sphere is jointly continuous. -/
 instance instContinuousSMulSpecialUnitaryGroupUnitSphere :

@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
-import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
@@ -31,7 +30,6 @@ which on the unit sphere is the cosine of the angle between `η` and `g η`.
 
 * `Matrix.SpecialOrthogonalGroup.exists_smul_eq`: for `n ≥ 2`, two vectors of the same norm are
   related by a rotation.
-* `Matrix.SpecialOrthogonalGroup.isClosed_stabilizer`: the stabilizer `K_η` is closed.
 * `Matrix.SpecialOrthogonalGroup.exists_mul_mul_eq_iff_inner`: for `n ≥ 3`,
   `h ∈ K_η g K_η` exactly when `⟪η, g η⟫ = ⟪η, h η⟫`.
 
@@ -54,56 +52,19 @@ namespace Matrix.SpecialOrthogonalGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A special orthogonal matrix acts on `EuclideanSpace ℝ ι` as the linear isometry of its
-orthogonal matrix. -/
-theorem smul_eq_toLinearIsometryEquiv (g : specialOrthogonalGroup ι ℝ)
-    (x : EuclideanSpace ℝ ι) :
-    g • x = UnitaryGroup.toLinearIsometryEquiv
-      (⟨g.val, (mem_specialOrthogonalGroup_iff.mp g.property).1⟩ : orthogonalGroup ι ℝ) x := by
-  rw [UnitaryGroup.toLinearIsometryEquiv_apply]
-  rfl
-
-/-- The action of `SO(n)` on `EuclideanSpace ℝ ι` is jointly continuous. -/
-instance : ContinuousSMul (specialOrthogonalGroup ι ℝ) (EuclideanSpace ℝ ι) where
-  continuous_smul := by
-    have h : (fun p : specialOrthogonalGroup ι ℝ × EuclideanSpace ℝ ι ↦ p.1 • p.2) =
-        fun p ↦ toEuclideanCLM (n := ι) (𝕜 := ℝ) p.1.val p.2 := by
-      funext p
-      rw [toEuclideanCLM_apply]
-      -- the action of a matrix on `EuclideanSpace` is `Matrix.toEuclideanLin`
-      exact (rfl : p.1 • p.2 = toEuclideanLin p.1.val p.2)
-    rw [h]
-    exact (continuous_toEuclideanCLM.comp (continuous_subtypeVal.comp continuous_fst)).clm_apply
-      continuous_snd
-
-/-- Orthogonality for the standard quadratic form is Euclidean orthogonality. -/
-private theorem isOrtho_toQuadraticForm'_one_iff (x y : EuclideanSpace ℝ ι) :
-    (toQuadraticForm' (1 : Matrix ι ι ℝ)).IsOrtho x.ofLp y.ofLp ↔ ⟪x, y⟫_ℝ = 0 := by
-  rw [← QuadraticMap.isOrtho_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    TauCeti.polar_toQuadraticForm'_one, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-    dotProduct_comm]
-  simp
-
-private theorem standardSpecialOrthogonalGroupEquiv_smul
-    (e : TauCeti.QuadraticMap.specialOrthogonalGroup (toQuadraticForm' (1 : Matrix ι ι ℝ)))
-    {x y : EuclideanSpace ℝ ι} (h : (e : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)) x.ofLp = y.ofLp) :
-    TauCeti.standardSpecialOrthogonalGroupEquiv
-      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e • x = y := by
-  apply WithLp.ofLp_injective 2
-  -- the action of a matrix on `EuclideanSpace` is `mulVec` on the underlying vector
-  change (TauCeti.standardSpecialOrthogonalGroupEquiv _ e : Matrix ι ι ℝ) *ᵥ x.ofLp = y.ofLp
-  rw [TauCeti.coe_standardSpecialOrthogonalGroupEquiv_apply, LinearMap.toMatrix'_mulVec]
-  exact h
-
 /-- **Transitivity.** For `n ≥ 2`, `SO(n)` carries every vector to every vector of the same
 norm. -/
 theorem exists_smul_eq (hn : 2 ≤ Fintype.card ι) {η ξ : EuclideanSpace ℝ ι} (h : ‖η‖ = ‖ξ‖) :
     ∃ g : specialOrthogonalGroup ι ℝ, g • η = ξ := by
   obtain ⟨A, hA, hAx⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq hn
     (x := η.ofLp) (y := ξ.ofLp)
-    (by rw [← TauCeti.toQuadraticForm'_one_apply, ← TauCeti.toQuadraticForm'_one_apply,
-      TauCeti.PDE.toQuadraticForm'_one, TauCeti.PDE.toQuadraticForm'_one, h])
-  exact ⟨⟨A, hA⟩, WithLp.ofLp_injective 2 hAx⟩
+    (by
+      have hsq := congrArg (fun r : ℝ ↦ r ^ 2) h
+      rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq] at hsq
+      simpa only [dotProduct, pow_two] using hsq)
+  refine ⟨⟨A, hA⟩, WithLp.ofLp_injective 2 ?_⟩
+  rw [WithLp.ofLp_smul, Submonoid.smul_def, Matrix.smul_eq_mulVec]
+  exact hAx
 
 /-- For `n ≥ 2`, `SO(n)` acts transitively on the unit sphere. -/
 theorem isPretransitive_sphere (hn : 2 ≤ Fintype.card ι) :
@@ -113,14 +74,8 @@ theorem isPretransitive_sphere (hn : 2 ≤ Fintype.card ι) :
     obtain ⟨g, hg⟩ := exists_smul_eq hn (η := x) (ξ := y)
       (by rw [norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y])
     refine ⟨g, Subtype.ext ?_⟩
-    rw [coe_specialUnitaryGroup_smul_unitSphere]
+    rw [SpecialUnitaryGroup.coe_smul_unitSphere]
     exact hg
-
-/-- The stabilizer `K_η` of a vector is a closed subgroup of `SO(n)`. -/
-theorem isClosed_stabilizer (η : EuclideanSpace ℝ ι) :
-    IsClosed (MulAction.stabilizer (specialOrthogonalGroup ι ℝ) η :
-      Set (specialOrthogonalGroup ι ℝ)) :=
-  isClosed_eq (continuous_id.smul continuous_const) continuous_const
 
 /-- For `n ≥ 3`, the stabilizer of `η` carries a vector `p` to every vector `q` of the same norm
 and the same inner product with `η`. -/
@@ -148,31 +103,34 @@ theorem exists_mem_stabilizer_smul_eq (hn : 3 ≤ Fintype.card ι) (η : Euclide
   have hdη : ⟪p - q, η⟫_ℝ = 0 := by rw [real_inner_comm, inner_sub_right, hinner, sub_self]
   -- the product of the reflections in `z` and in `p - q`
   let Q := toQuadraticForm' (1 : Matrix ι ι ℝ)
+  have hQnorm (x : E) : Q x.ofLp = ‖x‖ ^ 2 := by
+    rw [TauCeti.toQuadraticForm'_one_apply, EuclideanSpace.real_norm_sq_eq]
+    simp only [dotProduct, pow_two]
   have hzQ : Q z.val.ofLp ≠ 0 := by
-    rw [TauCeti.PDE.toQuadraticForm'_one]
+    rw [hQnorm]
     exact pow_ne_zero _ (norm_ne_zero_iff.mpr hz₀)
   have hdQ : Q (p.ofLp - q.ofLp) ≠ 0 := by
-    rw [← WithLp.ofLp_sub, TauCeti.PDE.toQuadraticForm'_one]
+    rw [← WithLp.ofLp_sub, hQnorm]
     exact pow_ne_zero _ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hpq))
   let : Invertible (Q z.val.ofLp) := (isUnit_iff_ne_zero.mpr hzQ).invertible
   let : Invertible (Q (p.ofLp - q.ofLp)) := (isUnit_iff_ne_zero.mpr hdQ).invertible
   let e := QuadraticMap.reflectionPairSpecialOrthogonal Q z.val.ofLp (p.ofLp - q.ofLp)
   have hQ : Q p.ofLp = Q q.ofLp := by
-    rw [TauCeti.PDE.toQuadraticForm'_one, TauCeti.PDE.toQuadraticForm'_one, hnorm]
+    rw [hQnorm, hQnorm, hnorm]
   have hdη' : Q.IsOrtho (p.ofLp - q.ofLp) η.ofLp :=
-    (isOrtho_toQuadraticForm'_one_iff (p - q) η).mpr hdη
+    (EuclideanSpace.isOrtho_toQuadraticForm'_one_iff (p - q) η).mpr hdη
   refine ⟨TauCeti.standardSpecialOrthogonalGroupEquiv
       ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e,
-    MulAction.mem_stabilizer_iff.mpr (standardSpecialOrthogonalGroupEquiv_smul e ?_),
-    standardSpecialOrthogonalGroupEquiv_smul e ?_⟩
+    MulAction.mem_stabilizer_iff.mpr (TauCeti.standardSpecialOrthogonalGroupEquiv_smul e ?_),
+    TauCeti.standardSpecialOrthogonalGroupEquiv_smul e ?_⟩
   · rw [QuadraticMap.reflectionPairSpecialOrthogonal_apply,
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _ hdη',
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _
-        ((isOrtho_toQuadraticForm'_one_iff _ _).mpr hzη)]
+        ((EuclideanSpace.isOrtho_toQuadraticForm'_one_iff _ _).mpr hzη)]
   · rw [QuadraticMap.reflectionPairSpecialOrthogonal_apply,
       TauCeti.QuadraticMap.reflection_sub_apply_eq_of_map_eq Q _ _ hQ,
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _
-        ((isOrtho_toQuadraticForm'_one_iff _ _).mpr hzq)]
+        ((EuclideanSpace.isOrtho_toQuadraticForm'_one_iff _ _).mpr hzq)]
 
 /-- **Double cosets.** For `n ≥ 3` and any vector `η`, `h ∈ K_η g K_η` exactly when
 `⟪η, g η⟫ = ⟪η, h η⟫`, where `K_η` is the stabilizer of `η`. -/
