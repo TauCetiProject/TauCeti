@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 
 /-!

@@ -27,8 +27,9 @@ Jacobian this pointwise product is the tensor product of line bundles.
   (a `scoped instance`);
 * `AbelianVariety.Hom.homMulEquiv`: the identification of `A ⟶ B` with homomorphisms of the
   underlying commutative group objects as a multiplicative equivalence;
-* `AbelianVariety.Hom.toOverHom_mul`, `toOverHom_one`, `toOverHom_inv`, `toOverHom_div`: the
-  underlying morphism over `Spec K` is a homomorphism of these groups;
+* `AbelianVariety.Hom.toOverHom_mul`, `toOverHom_one`, `toOverHom_inv`, `toOverHom_div`, and
+  `AbelianVariety.toOverHom_zpow`: the underlying morphism over `Spec K` is a homomorphism of
+  these groups;
 * `AbelianVariety.Hom.toSchemeHom_one`: the underlying scheme morphism of the identity element of
   `A ⟶ B` is the structure morphism of `A` followed by the zero section of `B`;
 * `AbelianVariety.Hom.mul_comp` and `AbelianVariety.Hom.comp_mul`: composition is bimultiplicative,
@@ -217,6 +218,25 @@ def rightComp (A : AbelianVariety K) {B C : AbelianVariety K} (g : B ⟶ C) : (A
   simpa using (rightComp A g).map_zpow f n
 
 end Hom
+
+open scoped Hom
+
+/-- The underlying morphism over `Spec K` sends the `n`-th power of a homomorphism to the pointwise
+`n`-th power, completing `Hom.toOverHom_mul`, `Hom.toOverHom_inv` and `Hom.toOverHom_div`. -/
+@[simp] lemma toOverHom_zpow {A B : AbelianVariety K} (f : A ⟶ B) (n : ℤ) :
+    Hom.toOverHom (f ^ n) = Hom.toOverHom f ^ n := by
+  rw [Hom.toOverHom_eq_homMulEquiv, Hom.toOverHom_eq_homMulEquiv, map_zpow]
+  simp only [Grp.Hom.hom_hom_zpow]
+
+/-- Post-composition by a homomorphism distributes over finite pointwise products. -/
+@[simp, reassoc] lemma finset_prod_comp {A B C : AbelianVariety K} {J : Type*} (s : Finset J)
+    (f : J → (A ⟶ B)) (g : B ⟶ C) : (∏ j ∈ s, f j) ≫ g = ∏ j ∈ s, f j ≫ g :=
+  map_prod (Hom.rightComp A g) f s
+
+/-- Pre-composition by a homomorphism distributes over finite pointwise products. -/
+@[simp, reassoc] lemma comp_finset_prod {A B C : AbelianVariety K} {J : Type*} (s : Finset J)
+    (f : A ⟶ B) (g : J → (B ⟶ C)) : f ≫ (∏ j ∈ s, g j) = ∏ j ∈ s, f ≫ g j :=
+  map_prod (Hom.leftComp C f) g s
 
 end
 

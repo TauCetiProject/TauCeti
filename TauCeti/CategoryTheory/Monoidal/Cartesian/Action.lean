@@ -249,7 +249,8 @@ theorem translation_hom_comp (g : 𝟙_ C ⟶ G) (f : X ⟶ Y) [IsModHom G f] :
 theorem leftTranslation_hom_orbitMap (g : 𝟙_ C ⟶ G) (x : 𝟙_ C ⟶ X) :
     (TauCeti.leftTranslation g).hom ≫ orbitMap G x =
       orbitMap G x ≫ (translation X g).hom := by
-  simp [TauCeti.leftTranslation_hom, comp_smul, SemigroupAction.mul_smul, orbitMap]
+  simp [TauCeti.leftTranslation_hom, TauCeti.MonObj.mulLeft_def, comp_smul,
+    SemigroupAction.mul_smul, orbitMap]
 
 /-- Moving the base point of an orbit morphism amounts to right multiplication on the group.
 The order of multiplication matters for a noncommutative group. -/

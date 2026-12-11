@@ -68,6 +68,10 @@ The Moore free loop space `MooreFreeLoopSpace X` is homotopy equivalent to `C(S�
 * `TauCeti.MooreFreeLoopSpace.signExponent`: for a family of characters with values in `ℤˣ`, the
   exponent `0` or `-1` of a free Moore loop, constant on path components
   (`TauCeti.MooreFreeLoopSpace.signExponent_eq_of_joined`).
+* `TauCeti.MooreFreeLoopSpace.apply_fundamentalGroupHom_toMooreLoop_map`,
+  `TauCeti.MooreFreeLoopSpace.signExponent_map`: characters of free Moore loops and their sign
+  exponents are natural under free loop maps, for the family of characters pulled back along the
+  map.
 
 ## References
 
@@ -359,6 +363,18 @@ theorem apply_fundamentalGroupHom_toMooreLoop_eq_of_joined {G : Type*} [CommGrou
   rw [MooreLoopSpace.fundamentalGroupHom_apply, MooreLoopSpace.fundamentalGroupHom_apply, map_inv,
     map_inv, apply_fromPath_eq_of_joined_toCircle χ hχ h']
 
+/-- **Characters of free Moore loops are natural under free loop maps.** For a family `χ` of
+homomorphisms out of the fundamental groups of `Y` and a map `f : X → Y`, the value of `χ` on the
+image of a free loop `γ` under the free loop map of `f` is the value on `γ` of the pulled-back
+family `χ (f x) ∘ f_*`. -/
+theorem apply_fundamentalGroupHom_toMooreLoop_map {Y : Type*} [TopologicalSpace Y] {G : Type*}
+    [MulOneClass G] (χ : ∀ y : Y, FundamentalGroup Y y →* G) (f : C(X, Y))
+    (γ : MooreFreeLoopSpace X) :
+    χ (map f γ).basepoint (MooreLoopSpace.fundamentalGroupHom _ (map f γ).toMooreLoop) =
+      χ (f γ.basepoint) (FundamentalGroup.map f γ.basepoint
+        (MooreLoopSpace.fundamentalGroupHom γ.basepoint γ.toMooreLoop)) :=
+  MooreLoopSpace.apply_fundamentalGroupHom_congr_map χ f (by simp)
+
 variable (χ : ∀ x : X, FundamentalGroup X x →* ℤˣ)
 
 /-- The **sign exponent** `w(γ)` of a free Moore loop `γ` for a family `χ` of characters of the
@@ -402,6 +418,16 @@ theorem signExponent_eq_of_joined
 @[simp]
 theorem signExponent_const (x : X) : signExponent χ (const x) = 0 := by
   rw [signExponent_eq_zero_iff, toMooreLoop_const, map_one, map_one]
+
+/-- **The sign exponent is natural under free loop maps**: the sign exponent of `χ` at the image of
+`γ` under the free loop map of `f : X → Y` is the sign exponent at `γ` of the pulled-back family
+`χ (f x) ∘ f_*`. -/
+@[simp]
+theorem signExponent_map {Y : Type*} [TopologicalSpace Y] (χ : ∀ y : Y, FundamentalGroup Y y →* ℤˣ)
+    (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
+    signExponent χ (map f γ) =
+      signExponent (fun x ↦ (χ (f x)).comp (FundamentalGroup.map f x)) γ := by
+  simp only [signExponent, apply_fundamentalGroupHom_toMooreLoop_map, MonoidHom.comp_apply]
 
 end MooreFreeLoopSpace
 

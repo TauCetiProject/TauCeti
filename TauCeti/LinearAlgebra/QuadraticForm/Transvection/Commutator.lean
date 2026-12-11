@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
 import Mathlib.GroupTheory.IsPerfect
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -287,15 +288,8 @@ private theorem exists_forall_transvection_mem_commutator (hQ : (polarBilin Q).N
   -- Four vectors do not span a space of dimension at least five.
   obtain ⟨y, hy⟩ : ∃ y, y ∉ Submodule.span K ({e₁, e₂, p, q} : Set V) := by
     classical
-    by_contra! h
-    have hrank : Module.rank K (Submodule.span K ({e₁, e₂, p, q} : Set V)) ≤ 4 := by
-      have h₄ : ((({e₁, e₂, p, q} : Finset V).card : ℕ) : Cardinal) ≤ 4 :=
-        mod_cast Finset.card_le_four
-      have hcoe : (({e₁, e₂, p, q} : Finset V) : Set V) = {e₁, e₂, p, q} := by simp
-      rw [← hcoe]
-      exact (rank_span_finset_le (R := K) _).trans h₄
-    rw [Submodule.eq_top_iff'.mpr h, rank_top] at hrank
-    exact hrank.not_gt hV
+    simpa using Submodule.exists_notMem_span_finset_of_card_lt_rank (R := K)
+      (s := {e₁, e₂, p, q}) (hV.trans_le' (mod_cast Finset.card_le_four))
   obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, hab⟩ := exists_polar_eq_one_of_notMem_span hQ he₁
     (hW.apply_eq_zero h₂) (hW.polar_eq_zero h₁ h₂) he₁p he₂p he₁q hy
   exact ⟨e₁, hW.apply_eq_zero h₁, he₁, fun x hux =>

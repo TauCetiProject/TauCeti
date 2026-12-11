@@ -81,8 +81,11 @@ the twisted determinant signs at restricted characters that are nondegenerate tw
 are those of the torus, `s'(χ|Λ') = s(χ)`
 (`TauCeti.torusTwistSign_comp_inclusion_of_odd_relIndex`, in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.OddDegree`), the determinant-level form
-of `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_of_injective`. The other covers of higher
-degree are not compared here. For double covers the kernels split exactly
+of `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_of_injective`. Every finite cover factors
+into a cover of odd degree and one of degree a power of two, so its twisted determinant signs are
+the cover signs at nondegenerate twists (`TauCeti.torusTwistSign_eq_coverTwistSign`, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign`). For double covers the
+kernels split exactly
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`).
 
 As in the double cover file, the coefficients are given on each torus, with the relations between

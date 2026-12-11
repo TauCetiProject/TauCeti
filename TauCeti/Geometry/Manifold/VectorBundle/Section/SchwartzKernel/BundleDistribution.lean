@@ -62,7 +62,8 @@ same support (`ContinuousLinearMap.dsupport_sectionSchwartzKernelDistribution`).
   test of `W`, bilinear (`TauCeti.BundleTest.dualDensityProdₗ`).
 * `TauCeti.BundleTest.dualDensityProdRightCLM`, `TauCeti.BundleTest.dualDensityProdLeftCLM`: the
   product is continuous in each factor, and `TauCeti.BundleTest.tsupport_dualDensityProd_subset`:
-  it is supported in the product of the supports.
+  it is supported in the product of the supports. Multiplying it by `(x, y) ↦ f x * g y`
+  multiplies `φ` by `f` and `s` by `g` (`TauCeti.BundleTest.smulLeftCLM_mulProd_dualDensityProd`).
 * `TauCeti.BundleTest.ext_dualDensityProd`: distributional sections of `V ⊠ Hom(W, |Λ|_N)` are
   determined by their values on these products.
 * `LinearMap.existsUnique_schwartzKernel_dualDensityProd_of_continuous`,
@@ -280,6 +281,18 @@ theorem tsupport_dualDensityProd_subset (φ : DualDensityTest I M F V) (s : Bund
   rw [← tsupport_dualDensityExternalTensorEquiv_symm,
     dualDensityExternalTensorEquiv_symm_dualDensityProd]
   exact tsupport_externalTensor_subset φ s
+
+/-- Multiplying the product `φ ⊗ s` of a dual-density test of `V` and a test of `W` by
+`(x, y) ↦ f x * g y` multiplies `φ` by `f` and `s` by `g`. -/
+theorem smulLeftCLM_mulProd_dualDensityProd (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯)
+    (φ : DualDensityTest I M F V) (s : BundleTest J G W) :
+    smulLeftCLM (f.mulProd g) (φ.dualDensityProd s) =
+      (smulLeftCLM f φ).dualDensityProd (smulLeftCLM g s) := by
+  rw [← dualDensityExternalTensorEquiv_externalTensor,
+    ← dualDensityExternalTensorEquiv_externalTensor, ← smulLeftCLM_mulProd_externalTensor]
+  refine BundleTest.ext fun p ↦ ?_
+  rw [smulLeftCLM_apply, dualDensityExternalTensorEquiv_apply,
+    dualDensityExternalTensorEquiv_apply, smulLeftCLM_apply, map_smul]
 
 variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
   [SigmaCompactSpace N] [T2Space N]

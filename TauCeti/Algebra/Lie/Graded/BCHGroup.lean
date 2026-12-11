@@ -21,50 +21,91 @@ public section
 
 namespace TauCeti.BCHGroup
 
-variable {N L : Type*} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgebra ℚ L]
-  (d : PositiveDegrees N) (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [LieRing L]
+  [LieAlgebra R L] [LieAlgebra ℚ L] [SMul ℚ R] [IsScalarTower ℚ R L]
+  (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
 
 /-- The transition from the BCH group of the order-`l` Lie truncation to that of order
 `k ≤ l`, induced by `PositiveDegrees.truncationMap`. -/
 noncomputable def truncationMap {k l : ℕ} (h : k ≤ l) :
     BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℒ k) :=
-  map (d.truncationMap ℒ h)
+  map ((d.truncationMap ℒ h).restrictScalars ℚ)
+
+/-- The BCH transition is induced by the rational restriction of the Lie algebra truncation map. -/
+theorem truncationMap_eq_map {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ h = map ((d.truncationMap ℒ h).restrictScalars ℚ) := (rfl)
 
 /-- The BCH transition sends an exponential to the exponential of its Lie truncation. -/
 @[simp]
 theorem truncationMap_exp {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :
-    truncationMap d ℒ h (exp x) = exp (d.truncationMap ℒ h x) :=
-  map_exp _ _
+    truncationMap d ℒ h (exp x) = exp (d.truncationMap ℒ h x) := by
+  simp [truncationMap]
 
 /-- The logarithm of a BCH transition is the Lie truncation of the logarithm. -/
 @[simp]
 theorem log_truncationMap {k l : ℕ} (h : k ≤ l) (a : BCHGroup (d.truncatedLie ℒ l)) :
-    log (truncationMap d ℒ h a) = d.truncationMap ℒ h (log a) :=
-  log_map _ _
+    log (truncationMap d ℒ h a) = d.truncationMap ℒ h (log a) := by
+  simp [truncationMap]
 
 /-- The kernel of a BCH transition is the subgroup of exponentials of the kernel of the Lie
 transition. -/
 theorem ker_truncationMap {k l : ℕ} (h : k ≤ l) :
-    (truncationMap d ℒ h).ker = ((d.truncationMap ℒ h).ker : LieSubalgebra ℚ _).bchSubgroup :=
-  ker_map _
+    (truncationMap d ℒ h).ker =
+      ((d.truncationMap ℒ h).ker.restrictScalars ℚ : LieSubalgebra ℚ _).bchSubgroup := by
+  rw [truncationMap, ker_map]
+  congr 1
+  ext x
+  simp
+
+/-- An element is in the kernel of a BCH transition exactly when its logarithm is in the
+kernel of the corresponding Lie transition. -/
+theorem mem_ker_truncationMap_iff {k l : ℕ} (h : k ≤ l) {b : BCHGroup (d.truncatedLie ℒ l)} :
+    b ∈ (truncationMap d ℒ h).ker ↔ log b ∈ (d.truncationMap ℒ h).ker := by
+  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
+    LieSubmodule.mem_restrictScalars]
+
+/-- The logarithm of an element of the successive truncation kernel lies in the Lie center. -/
+theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
+    {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
+    (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
+    log b ∈ LieAlgebra.center R (d.truncatedLie ℒ (k + 1)) :=
+  d.ker_truncationMap_succ_le_center ℒ k ((mem_ker_truncationMap_iff d ℒ (Nat.le_succ k)).mp hb)
+
+/-- Right multiplication by an element of the successive truncation kernel adds its logarithm. -/
+theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
+    (a : BCHGroup (d.truncatedLie ℒ (k + 1))) {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
+    (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
+    log (a * b) = log a + log b :=
+  log_mul_of_right_log_mem_center (log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb)
 
 /-- BCH transitions are surjective. -/
 theorem truncationMap_surjective {k l : ℕ} (h : k ≤ l) :
-    Function.Surjective (truncationMap d ℒ h) :=
-  map_surjective (d.truncationMap_surjective ℒ h)
+    Function.Surjective (truncationMap d ℒ h) := by
+  apply map_surjective
+  simpa only [Function.Surjective, LieHom.restrictScalars_apply] using
+    d.truncationMap_surjective ℒ h
 
 /-- The BCH transition at equal orders is the identity. -/
 @[simp]
 theorem truncationMap_refl (k : ℕ) :
     truncationMap d ℒ (le_refl k) = MonoidHom.id (BCHGroup (d.truncatedLie ℒ k)) := by
-  rw [truncationMap, PositiveDegrees.truncationMap_refl, map_id]
+  rw [truncationMap, PositiveDegrees.truncationMap_refl, LieHom.restrictScalars_id, map_id]
 
 /-- Two successive BCH transitions compose to the direct transition. -/
 @[simp]
 theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
     (truncationMap d ℒ hkl).comp (truncationMap d ℒ hlm) =
       truncationMap d ℒ (hkl.trans hlm) := by
-  rw [truncationMap, truncationMap, truncationMap, ← map_comp, PositiveDegrees.truncationMap_comp]
+  rw [truncationMap, truncationMap, truncationMap, ← map_comp, ← LieHom.restrictScalars_comp,
+    PositiveDegrees.truncationMap_comp]
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+
+/-- Over `ℚ`, the Lie truncation itself induces the BCH transition. -/
+theorem truncationMap_eq_map_rat (ℒ' : N → Submodule ℚ L')
+    [GradedLieAlgebra ℒ'] [IsPositiveGrading d ℒ'] {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ' h = map (d.truncationMap ℒ' h) := by
+  rw [truncationMap_eq_map, LieHom.restrictScalars_self]
 
 end TauCeti.BCHGroup
 

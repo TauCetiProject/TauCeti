@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FreeLevel.Residue
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonempty
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -21,10 +23,21 @@ host. On a definite framed space, trivial reduction at any one chosen place ther
 all class stabilizers trivial. This remains true when the level conditions at other places are
 changed, as in enlarging a source level by a scalar translation supported away from that place.
 
+Since there is an auxiliary place (`auxiliaryPrimePlaces_nonempty`), on a definite
+framed space every subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C`
+include an auxiliary place has trivial class stabilizers, whatever the twist places `Q`
+(`mackeySubgroup_eq_bot_of_le_lastLevel`). In particular this holds for the last levels with the
+auxiliary places as chosen places (`mackeySubgroup_lastLevel_eq_bot`). This is the freeness
+under which the class inner product of algebraic modular forms of the level equals the
+stabilizer-weighted class sum.
+
 This is the chosen-place freeness of `New.Data.classAut_eq_bot_of_le_levelOf_chosenPlace` in
-`New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof].
+`New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof], and, for the last
+levels, of `New.Data.classAut_lastResidueLevel_eq_bot` in
+[`New/Reduction/IntegralTargetForms.lean`][target-forms] of the same repository.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
+[target-forms]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/IntegralTargetForms.lean
 -/
 
 public section
@@ -66,5 +79,28 @@ theorem mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces
     with h₀ | h₁
   · exact freeAt D.p₀ D.prime_p₀ D.p₀_mem.1 D.p₀_modEq_one_q₂
   · exact freeAt D.p₁ D.prime_p₁ D.p₁_mem.1 D.p₁_modEq_one_q₂
+
+/-- A subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C` contain an
+auxiliary place has trivial class stabilizers on a definite framed space: its residues are
+trivial at that place. -/
+theorem mackeySubgroup_eq_bot_of_le_lastLevel {ι β : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder β] (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β} {w : HeightOneSpectrum (𝓞 E)}
+    (hwC : w ∈ C) (hw : w ∈ D.auxiliaryPrimePlaces) {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hJ : J ≤ ThetaLift.lastLevel C Q b) (g : finiteAdelicUnitaryGroup E ι) :
+    mackeySubgroup g J V.finiteRationalPoints = ⊥ :=
+  D.mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces V (fun _ : Unit ↦ w) ()
+    hw (H := ⊥) (fun a ha ↦ by rw [Subgroup.mem_bot.1 ha, Pi.one_apply])
+    (hJ.trans (ThetaLift.lastLevel_le_residueLevel_of_mem b hwC)) g
+
+/-- The last levels with the auxiliary places as chosen places have trivial class stabilizers
+on a definite framed space, for every set `Q` of twist places. -/
+@[simp] theorem mackeySubgroup_lastLevel_eq_bot {ι β : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder β] (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) (g : finiteAdelicUnitaryGroup E ι) :
+    mackeySubgroup g (ThetaLift.lastLevel D.auxiliaryPrimePlaces Q b) V.finiteRationalPoints =
+      ⊥ :=
+  have ⟨_, hw⟩ := D.auxiliaryPrimePlaces_nonempty
+  D.mackeySubgroup_eq_bot_of_le_lastLevel V hw hw le_rfl g
 
 end TauCeti.OneSidedBound.AdmissibleData

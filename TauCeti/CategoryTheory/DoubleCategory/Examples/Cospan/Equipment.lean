@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Mono
 public import Mathlib.CategoryTheory.Limits.Types.Coproducts
 public import Mathlib.CategoryTheory.Limits.Types.Pushouts
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
 
 /-!
 # Companions, conjoints, restrictions, and extensions in cospans
@@ -185,100 +186,39 @@ theorem conjointCounit_hcomp_unit {a b : CospanDbl C} (f : a ⟶ b) :
   dsimp [conjoint]
   simp
 
-private noncomputable def companionAdjunctionUnit {a b : CospanDbl C} (f : a ⟶ b) :
-    Globular (looseId a)
-      (looseComp (a := a) (b := b) (c := a) (companion f.hom) (conjoint f.hom)) where
-  hom := f.hom ≫ pushout.inl (𝟙 b.obj) (𝟙 b.obj)
-  left_hom := by dsimp [companion, conjoint]; simp
-  right_hom := by
-    dsimp [companion, conjoint]
-    simpa [Category.assoc] using
-      congrArg (f.hom ≫ ·) (pushout.condition (f := 𝟙 b.obj) (g := 𝟙 b.obj))
+private noncomputable def companionData {a b : CospanDbl C} (f : a ⟶ b) : Companion f where
+  loose := companion f.hom
+  unit := companionUnit f
+  counit := companionCounit f
+  unit_vcomp_counit := companionUnit_vcomp_counit f
+  leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := companionUnit_hcomp_counit f
 
-private noncomputable def companionAdjunctionCounit {a b : CospanDbl C} (f : a ⟶ b) :
-    Globular
-      (looseComp (a := b) (b := a) (c := b) (conjoint f.hom) (companion f.hom))
-      (looseId b) where
-  hom := pushout.desc (𝟙 b.obj) (𝟙 b.obj) rfl
-  left_hom := by dsimp [companion, conjoint]; simp
-  right_hom := by dsimp [companion, conjoint]; simp
-
-private theorem companionAdjunction_left_triangle {a b : CospanDbl C} (f : a ⟶ b) :
-    Bicategory.leftZigzag (B := LooseBicat (CospanDbl C)) (a := { obj := a }) (b := { obj := b })
-      (f := companion f.hom) (g := conjoint f.hom)
-      (companionAdjunctionUnit f) (companionAdjunctionCounit f) =
-        (Bicategory.leftUnitor (B := LooseBicat (CospanDbl C)) (a := { obj := a })
-          (b := { obj := b }) (companion f.hom)).hom ≫
-          (Bicategory.rightUnitor (B := LooseBicat (CospanDbl C)) (a := { obj := a })
-            (b := { obj := b }) (companion f.hom)).inv := by
-  let fc : ({ obj := a } : LooseBicat (CospanDbl C)) ⟶ { obj := b } := companion f.hom
-  let fg : ({ obj := b } : LooseBicat (CospanDbl C)) ⟶ { obj := a } := conjoint f.hom
-  have hzig : ∀ {η : 𝟙 ({ obj := a } : LooseBicat (CospanDbl C)) ⟶ fc ≫ fg}
-      {ε : fg ≫ fc ⟶ 𝟙 ({ obj := b } : LooseBicat (CospanDbl C))},
-      Bicategory.leftZigzag η ε =
-        Bicategory.whiskerRight η fc ≫ (Bicategory.associator fc fg fc).hom ≫
-          Bicategory.whiskerLeft fc ε := by
-    intro η ε; dsimp only [Bicategory.leftZigzag]; bicategory
-  rw [hzig]
-  apply cell_ext
-  -- Normalize the bicategory's induced hom-category before applying the cell API.
-  -- Its category projections do not match LooseHom.comp_def under simp's transparency.
-  dsimp only [Quiver.Hom, CategoryStruct.comp, Category.toCategoryStruct, Bicategory.homCategory,
-    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct]
-  simp only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, Globular.comp_def,
-    Globular.whiskerLeft_def, Globular.whiskerRight_def, vcomp_hom, hcomp_hom, cellId_hom,
-    associator_hom, leftUnitor_hom, rightUnitorInv_hom]
-  dsimp [fc, fg, companionAdjunctionUnit, companionAdjunctionCounit, companion, conjoint,
-    CategoryStruct.id, LooseBicat.categoryStruct, PseudoDoubleCategoryStruct.looseId, Cospan.id]
-  apply pushout.hom_ext <;> simp [inl_eq_inr_of_epi_eq]
-
-private theorem companionAdjunction_right_triangle {a b : CospanDbl C} (f : a ⟶ b) :
-    Bicategory.rightZigzag (B := LooseBicat (CospanDbl C)) (a := { obj := a }) (b := { obj := b })
-      (f := companion f.hom) (g := conjoint f.hom)
-      (companionAdjunctionUnit f) (companionAdjunctionCounit f) =
-        (Bicategory.rightUnitor (B := LooseBicat (CospanDbl C)) (a := { obj := b })
-          (b := { obj := a }) (conjoint f.hom)).hom ≫
-          (Bicategory.leftUnitor (B := LooseBicat (CospanDbl C)) (a := { obj := b })
-            (b := { obj := a }) (conjoint f.hom)).inv := by
-  let fc : ({ obj := a } : LooseBicat (CospanDbl C)) ⟶ { obj := b } := companion f.hom
-  let fg : ({ obj := b } : LooseBicat (CospanDbl C)) ⟶ { obj := a } := conjoint f.hom
-  have hzig : ∀ {η : 𝟙 ({ obj := a } : LooseBicat (CospanDbl C)) ⟶ fc ≫ fg}
-      {ε : fg ≫ fc ⟶ 𝟙 ({ obj := b } : LooseBicat (CospanDbl C))},
-      Bicategory.rightZigzag η ε =
-        Bicategory.whiskerLeft fg η ≫ (Bicategory.associator fg fc fg).inv ≫
-          Bicategory.whiskerRight ε fg := by
-    intro η ε; dsimp only [Bicategory.rightZigzag]; bicategory
-  rw [hzig]
-  apply cell_ext
-  -- Normalize the bicategory's induced hom-category before applying the cell API.
-  -- Its category projections do not match LooseHom.comp_def under simp's transparency.
-  dsimp only [Quiver.Hom, CategoryStruct.comp, Category.toCategoryStruct, Bicategory.homCategory,
-    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct]
-  simp only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def, LooseBicat.rightUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.associator_inv, Globular.comp_def,
-    Globular.whiskerLeft_def, Globular.whiskerRight_def, vcomp_hom, hcomp_hom, cellId_hom,
-    associatorInv_hom, rightUnitor_hom, leftUnitorInv_hom]
-  dsimp [fc, fg, companionAdjunctionUnit, companionAdjunctionCounit, companion, conjoint,
-    CategoryStruct.id, LooseBicat.categoryStruct, PseudoDoubleCategoryStruct.looseId, Cospan.id]
-  apply pushout.hom_ext <;> simp [inl_eq_inr_of_epi_eq]
+private noncomputable def conjointData {a b : CospanDbl C} (f : a ⟶ b) : Conjoint f where
+  loose := conjoint f.hom
+  unit := conjointUnit f
+  counit := conjointCounit f
+  unit_vcomp_counit := conjointUnit_vcomp_counit f
+  rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := conjointCounit_hcomp_unit f
 
 /-- The companion `f_!` is left adjoint to the conjoint `f^*` in `LooseBicat (CospanDbl C)`. -/
 noncomputable def companionAdjunction {a b : CospanDbl C} (f : a ⟶ b) :
     Bicategory.Adjunction (B := LooseBicat (CospanDbl C)) (a := ⟨a⟩) (b := ⟨b⟩)
-      (companion f.hom) (conjoint f.hom) where
-  unit := companionAdjunctionUnit f
-  counit := companionAdjunctionCounit f
-  left_triangle := companionAdjunction_left_triangle f
-  right_triangle := companionAdjunction_right_triangle f
+      (companion f.hom) (conjoint f.hom) :=
+  (companionData f).adjunction (conjointData f)
 
 @[simp]
 theorem companionAdjunction_unit_hom {a b : CospanDbl C} (f : a ⟶ b) :
-    (companionAdjunction f).unit.hom = f.hom ≫ pushout.inl (𝟙 b.obj) (𝟙 b.obj) := (rfl)
+    (companionAdjunction f).unit.hom = f.hom ≫ pushout.inl (𝟙 b.obj) (𝟙 b.obj) := by
+  rw [companionAdjunction, Companion.adjunction_unit, vcomp_hom, hcomp_hom, rightUnitorInv_hom]
+  dsimp [companionData, conjointData, companion, conjoint, looseId, Cospan.id]
+  rw [pushout.inl_desc, companionUnit_hom]
 
 @[simp]
 theorem companionAdjunction_counit_hom {a b : CospanDbl C} (f : a ⟶ b) :
-    (companionAdjunction f).counit.hom = pushout.desc (𝟙 b.obj) (𝟙 b.obj) rfl := (rfl)
+    (companionAdjunction f).counit.hom = pushout.desc (𝟙 b.obj) (𝟙 b.obj) rfl := by
+  rw [companionAdjunction, Companion.adjunction_counit, vcomp_hom, hcomp_hom, rightUnitor_hom]
+  dsimp [companionData, conjointData, companion, conjoint, looseId, Cospan.id]
+  apply pushout.hom_ext <;> simp [conjointCounit_hom, companionCounit_hom]
 
 end CompanionsConjoints
 

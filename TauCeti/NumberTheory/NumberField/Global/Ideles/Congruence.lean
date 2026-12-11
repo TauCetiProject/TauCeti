@@ -8,7 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Lattice
+
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!
 # The idele congruence subgroup of a modulus
@@ -280,6 +283,24 @@ theorem valued_snd_sub_one_le_of_pow_dvd (hx : x ∈ ideleCongruenceSubgroup �
     refine (valued_ideleFiniteCoord_sub_one_le hx).trans (WithZero.exp_le_exp.mpr ?_)
     have := (𝔪.pow_dvd_finitePart_iff_le_exponent v).mp hn
     omega
+
+open FiniteAdeleRing in
+/-- The finite part of an idele in the congruence subgroup is an everywhere-integral unit. -/
+theorem toFiniteIdele_mem_integralUnits (hx : x ∈ ideleCongruenceSubgroup 𝔪) :
+    IdeleGroup.toFiniteIdele (𝓞 K) K x ∈ integralUnits (𝓞 K) K := by
+  refine mem_integralUnits_iff.mpr fun v ↦ ?_
+  simpa only [IdeleGroup.coe_toFiniteIdele, ← coe_ideleFiniteCoord] using
+    valued_ideleFiniteCoord_eq_one hx v
+
+open FiniteAdeleRing in
+/-- At each prime dividing the finite part of the modulus, a congruence idele reduces to one. -/
+theorem integralUnitsReduction_eq_one (hx : x ∈ ideleCongruenceSubgroup 𝔪)
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v.asIdeal ∣ 𝔪.finitePart) :
+    v.integralUnitsReduction
+      ⟨IdeleGroup.toFiniteIdele (𝓞 K) K x, toFiniteIdele_mem_integralUnits hx⟩ = 1 := by
+  refine (v.integralUnitsReduction_eq_one_iff _).mpr ?_
+  simpa only [coe_unitsProj_apply, IdeleGroup.coe_toFiniteIdele, Nat.cast_one] using
+    valued_snd_sub_one_le_of_pow_dvd hx (n := 1) (by rwa [pow_one])
 
 end ideleCongruenceSubgroup
 

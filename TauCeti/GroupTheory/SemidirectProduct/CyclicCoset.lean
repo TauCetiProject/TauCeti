@@ -347,4 +347,26 @@ theorem natCard_nsmul_sum_inr_mul_inl_eq_of_coprime [Fintype X]
   rw [Fintype.card_eq_nat_card, Fintype.card_eq_nat_card] at hsum
   exact hsum
 
+/-- The centralizer index of a generator of the acting group is the index of the fixed
+subgroup in the normal factor. No coprimality assumption is needed. -/
+theorem index_centralizer_inr [Finite X] [Finite S] (ha : zpowers a = ⊤) :
+    (centralizer ({inr a} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S))).index =
+      (FixedPoints.subgroup S X).index := by
+  have hmem (g : X ⋊[MulDistribMulAction.toMulAut S X] S) :
+      g ∈ centralizer {inr a} ↔ g.left ∈ FixedPoints.subgroup S X := by
+    simpa using mem_centralizer_singleton_inr_mul_inl_iff_of_coprime
+      (t := (1 : FixedPoints.subgroup S X)) (g := g) ha (by simp)
+  have hcard := natCard_eq_natCard_mul_natCard_of_forall_mem_iff hmem
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := S))
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := FixedPoints.subgroup S X))
+  calc
+    _ = (centralizer ({inr a} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S))).index *
+        Nat.card (centralizer ({inr a} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S))) := by
+      rw [hcard]
+      ac_rfl
+    _ = Nat.card X * Nat.card S := by rw [index_mul_card, SemidirectProduct.card]
+    _ = ((FixedPoints.subgroup S X).index * Nat.card (FixedPoints.subgroup S X)) *
+        Nat.card S := by rw [(FixedPoints.subgroup S X).index_mul_card]
+    _ = _ := by ac_rfl
+
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.Perfectoid.Untilt
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -35,6 +36,9 @@ root `ε ^ (1 / p)` still has untilt different from `1`.
 
 * `PreTilt.IsPrimitiveRootSystem.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm`: the untilt
   of `ε ^ (1 / p ^ n)` is a primitive `p ^ n`-th root of unity.
+* `PreTilt.IsPrimitiveRootSystem.hasEnoughRootsOfUnity`: if `A` is a domain whose tilt has a
+  primitive root system, then `A` has enough `p ^ n`-th roots of unity for every `n`, so that
+  Mathlib's cyclotomic character of `A` is described by its action on these roots of unity.
 * `PreTilt.isPrimitiveRootSystem_iff_isPrimitiveRoot`: `ε` is a primitive root system if and only
   if `(ε ^ (1 / p))♯` is a primitive `p`-th root of unity.
 * `PreTilt.not_isPrimitiveRootSystem_one`,
@@ -100,6 +104,14 @@ is `ε`, whose untilt is `1`. -/
 theorem not_isPrimitiveRootSystem_frobeniusEquiv (h : IsPrimitiveRootSystem ε) :
     ¬IsPrimitiveRootSystem (frobeniusEquiv (PreTilt A p) p ε) := fun h' ↦
   h'.untilt_frobeniusEquiv_symm_ne_one (by rw [RingEquiv.symm_apply_apply, h.untilt_eq_one])
+
+/-- If the tilt of a domain `A` has a primitive root system, then `A` has enough `p ^ n`-th roots
+of unity for every `n`: a primitive one, and a cyclic group of them. So Mathlib's cyclotomic
+character of an action on `A` is characterised by its action on these roots of unity
+(`cyclotomicCharacter.spec`) rather than taking its default value. -/
+theorem hasEnoughRootsOfUnity [IsDomain A] (h : IsPrimitiveRootSystem ε) (n : ℕ) :
+    HasEnoughRootsOfUnity A (p ^ n) :=
+  ⟨⟨_, h.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm n⟩, rootsOfUnity.isCyclic _ _⟩
 
 end IsPrimitiveRootSystem
 

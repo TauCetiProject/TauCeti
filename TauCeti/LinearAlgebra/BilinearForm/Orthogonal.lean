@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
@@ -12,6 +13,8 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
@@ -50,6 +53,10 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   a linearly independent family are realized, and vectors expand in a pair of dual families.
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_biSup`: in a pairwise orthogonal family, the sums over
   disjoint sets of indices are orthogonal.
+* `LinearMap.BilinForm.apply_decompose_left_eq_apply_decompose_right`: the projections of a
+  pairwise orthogonal decomposition are self-adjoint for the form.
+* `LinearMap.BilinForm.Nondegenerate.restrict_of_orthogonal`: a nondegenerate form restricts to a
+  nondegenerate form on each summand of a pairwise orthogonal decomposition.
 * `LinearMap.BilinForm.iIsOrtho.apply_sum_sum`: the self-pairing of the sum of a finite
   orthogonal family is the sum of the self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
@@ -216,6 +223,45 @@ theorem apply_eq_zero_of_mem_biSup (B : LinearMap.BilinForm K V) {ι : Type*}
         iSup₂_le fun j hj y hy ↦ hO i j (hst.ne_of_mem hi hj) x hx y hy
       simpa only [Submodule.mem_iInf, LinearMap.mem_ker, flip_apply] using fun y hy ↦ hker hy
   simpa using (Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp (hle hx) y) hy
+
+/-- In a pairwise orthogonal decomposition, projecting either argument to the same summand gives
+the same pairing. -/
+theorem apply_decompose_left_eq_apply_decompose_right (B : LinearMap.BilinForm K V) {ι : Type*}
+    [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
+    (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) (x y : V) :
+    B (DirectSum.decompose N x i) y = B x (DirectSum.decompose N y i) := by
+  have h : B.compLeft (TauCeti.homogeneousComponent N i) =
+      B.compRight (TauCeti.homogeneousComponent N i) := by
+    apply DirectSum.decompose_lhom_ext₂ N N
+    intro j k a ha b hb
+    have component {l : ι} {z : V} (hz : z ∈ N l) :
+        TauCeti.homogeneousComponent N i z = if l = i then z else 0 := by
+      simpa only [TauCeti.homogeneousComponent_apply, TauCeti.homogeneousProj_apply] using
+        TauCeti.coe_homogeneousProj_apply_of_mem (η := i) N hz
+    rw [compLeft_apply, compRight_apply, component ha, component hb]
+    split_ifs with hj hk hk
+    · rfl
+    · simp [hO j k (fun h => hk (h.symm.trans hj)) a ha b hb]
+    · simp [hO j k (fun h => hj (h.trans hk)) a ha b hb]
+    · simp
+  simpa only [compLeft_apply, compRight_apply, TauCeti.homogeneousComponent_apply] using
+    congrArg (fun C : LinearMap.BilinForm K V => C x y) h
+
+/-- A nondegenerate bilinear form remains nondegenerate on each summand of a pairwise orthogonal
+decomposition. -/
+theorem Nondegenerate.restrict_of_orthogonal {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate)
+    {ι : Type*} [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
+    (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) :
+    (B.restrict (N i)).Nondegenerate := by
+  constructor <;> intro x hx <;> apply Subtype.ext
+  · refine hB.1 x fun y ↦ ?_
+    have h := B.apply_decompose_left_eq_apply_decompose_right N hO i x y
+    rw [DirectSum.decompose_of_mem_same N x.property] at h
+    exact h.trans (hx (DirectSum.decompose N y i))
+  · refine hB.2 x fun y ↦ ?_
+    have h := B.apply_decompose_left_eq_apply_decompose_right N hO i y x
+    rw [DirectSum.decompose_of_mem_same N x.property] at h
+    exact h.symm.trans (hx (DirectSum.decompose N y i))
 
 /-- Adjoining a submodule `S` to one member `N k` of a pairwise orthogonal family of submodules of
 the orthogonal complement of `S` keeps the family pairwise orthogonal. -/
