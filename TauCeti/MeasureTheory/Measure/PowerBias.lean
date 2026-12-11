@@ -26,7 +26,8 @@ For a law carried by `(0, ∞)` the weight `x ^ q` is `exp (q * log x)` almost e
 biasing is the exponential tilting of `μ` by `q * log x` (`powerBias_eq_tilted`). A law with a
 density `f` whose product with `x ^ q` is proportional to another probability density `g` has the
 law with density `g` as its power bias (`powerBias_withDensity_ofReal`); this is the form in which
-family identities are proved.
+family identities are proved. More generally, if weighting `μ` by `x ^ q` gives `c • ν` for a
+probability measure `ν`, then `ν` is the power bias (`powerBias_eq_of_withDensity_eq_smul`).
 
 ## References
 
@@ -208,6 +209,15 @@ theorem absolutelyContinuous_powerBias {μ : Measure ℝ} {q : ℝ} (hpos : ∀�
   rw [powerBias_eq_tilted hpos]
   exact absolutelyContinuous_tilted (hq.congr (rpow_eventuallyEq_exp_mul_log hpos q))
 
+/-- If weighting `μ` by `x ^ q` gives `c • ν` for a probability measure `ν` and a constant
+`c ≠ 0, ∞`, then `ν` is the power bias of `μ` by `q`. -/
+theorem powerBias_eq_of_withDensity_eq_smul {μ ν : Measure ℝ} [IsProbabilityMeasure ν] {q : ℝ}
+    {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    (h : (μ.withDensity fun x => ENNReal.ofReal (x ^ q)) = c • ν) : μ.powerBias q = ν := by
+  rw [powerBias_def]
+  refine weighted_eq_of_withDensity_eq_smul hc0 hc ?_
+  simpa only [ENNReal.ofNNReal_toNNReal] using h
+
 /-- **Power biasing a law with a density.** Let `ρ.withDensity f` be a law with a nonnegative
 density `f`, and suppose `f x * x ^ q = c * g x` almost everywhere for a constant `c > 0` and a
 function `g` such that `ρ.withDensity g` is a probability measure. Then the power-biased law is
@@ -218,10 +228,8 @@ theorem powerBias_withDensity_ofReal {ρ : Measure ℝ} {f g : ℝ → ℝ} {q c
     (hfg : ∀ᵐ x ∂ρ, f x * x ^ q = c * g x) :
     (ρ.withDensity fun x => ENNReal.ofReal (f x)).powerBias q =
       ρ.withDensity fun x => ENNReal.ofReal (g x) := by
-  rw [powerBias_def]
-  refine weighted_eq_of_withDensity_eq_smul (c := ENNReal.ofReal c)
+  refine powerBias_eq_of_withDensity_eq_smul (c := ENNReal.ofReal c)
     (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top ?_
-  simp_rw [ENNReal.ofNNReal_toNNReal]
   rw [← withDensity_mul₀ hf.ennreal_ofReal (by fun_prop),
     ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
   refine withDensity_congr_ae ?_

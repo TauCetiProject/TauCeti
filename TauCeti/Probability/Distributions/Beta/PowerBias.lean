@@ -48,9 +48,7 @@ theorem powerBias_betaMeasure {a b q : ℝ} (ha : 0 < a) (hb : 0 < b) (hq : -a <
   simp only [rpow_zero, mul_one, add_zero] at h
   have hc : ENNReal.ofReal (beta (a + q) b / beta a b) ≠ 0 := by
     simpa using div_pos (beta_pos haq hb) (beta_pos ha hb)
-  rw [Measure.powerBias_def]
-  refine Measure.weighted_eq_of_withDensity_eq_smul hc ENNReal.ofReal_ne_top ?_
-  simpa only [ENNReal.ofNNReal_toNNReal] using h
+  exact Measure.powerBias_eq_of_withDensity_eq_smul hc ENNReal.ofReal_ne_top h
 
 /-- At or below the sharp threshold `q ≤ -a` the power `x ^ q` is not integrable under the beta
 law, so the totalized power bias is the zero measure. -/
