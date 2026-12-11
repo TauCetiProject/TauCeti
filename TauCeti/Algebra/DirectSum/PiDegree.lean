@@ -53,6 +53,11 @@ theorem mem_piDegreePiece_iff {d : ι → κ} {k : κ} {x : ∀ i, V i} :
     x ∈ piDegreePiece R V d k ↔ ∀ i, d i ≠ k → x i = 0 := by
   simp only [piDegreePiece, Submodule.mem_pi, Set.mem_ofPred_eq, Submodule.mem_bot]
 
+/-- A family supported at the single index `i` lies in the piece of the degree of `i`. -/
+theorem single_mem_piDegreePiece [DecidableEq ι] (d : ι → κ) (i : ι) (v : V i) :
+    Pi.single i v ∈ piDegreePiece R V d (d i) :=
+  mem_piDegreePiece_iff.2 fun _ hj ↦ Pi.single_eq_of_ne (fun hji ↦ hj (congrArg d hji)) v
+
 section PiMap
 
 variable {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
@@ -74,19 +79,15 @@ theorem bijective_restrict_piMap_piDegreePiece_iff (g : ∀ i, V i →ₗ[R] W i
   classical
   constructor
   · rintro ⟨hinj, hsurj⟩ i rfl
-    -- A family supported at the single index `i` lies in the piece of degree `d i`.
-    have hsingle (v : V i) : Pi.single i v ∈ piDegreePiece R V d (d i) :=
-      mem_piDegreePiece_iff.2 fun j hj ↦ Pi.single_eq_of_ne (fun hji ↦ hj (congrArg d hji)) v
-    have hsingle' (w : W i) : Pi.single i w ∈ piDegreePiece R W d (d i) :=
-      mem_piDegreePiece_iff.2 fun j hj ↦ Pi.single_eq_of_ne (fun hji ↦ hj (congrArg d hji)) w
     refine ⟨fun v w hvw ↦ ?_, fun φ ↦ ?_⟩
-    · have := @hinj ⟨_, hsingle v⟩ ⟨_, hsingle w⟩ (Subtype.ext (funext fun j ↦ ?_))
+    · have := @hinj ⟨_, single_mem_piDegreePiece d i v⟩ ⟨_, single_mem_piDegreePiece d i w⟩
+        (Subtype.ext (funext fun j ↦ ?_))
       · simpa using congrArg (fun x : piDegreePiece R V d (d i) ↦ (x : ∀ i, V i) i) this
       · by_cases hj : j = i
         · subst hj
           simpa using hvw
         · simp [Pi.single_eq_of_ne hj]
-    · obtain ⟨a, ha⟩ := hsurj ⟨_, hsingle' φ⟩
+    · obtain ⟨a, ha⟩ := hsurj ⟨_, single_mem_piDegreePiece d i φ⟩
       exact ⟨(a : ∀ i, V i) i,
         by simpa using congrArg (fun x : piDegreePiece R W d (d i) ↦ (x : ∀ i, W i) i) ha⟩
   · intro hg
