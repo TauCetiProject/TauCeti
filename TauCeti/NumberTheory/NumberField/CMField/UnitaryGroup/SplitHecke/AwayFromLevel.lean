@@ -34,8 +34,8 @@ which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.eigenPart`).
 * `TauCeti.IsSplitOffLevel.restrict_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel`: for every
   `j`, the restrictions of `T_{v,j}` to the `K_H`-fixed vectors of a family of representations
   lie in the simultaneous Hecke algebra `Subgroup.heckeAlgebraAwayFromLevel`.
-* `TauCeti.iSupIndep_eigenPart`, `TauCeti.finite_setOf_eigenPart_ne_bot`: the eigenparts are
-  independent, and only finitely many are nonzero on a finite-dimensional space.
+* `TauCeti.iSupIndep_eigenPart`, `TauCeti.finite_setOf_eigenPart_ne_bot`: over a domain the
+  eigenparts are independent, and only finitely many are nonzero on a noetherian level space.
 * `TauCeti.iSup_eigenPart_eq_top`: the eigenparts span a finite-dimensional level space of a
   representation preserving a definite sesquilinear form.
 * `TauCeti.exists_heckeAlgebraAwayFromLevel_apply_eigenPart_eq_ite`: a common projector onto an
@@ -45,7 +45,8 @@ which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.eigenPart`).
 
 Adapted from `New.Data.IsSplitOffLevel`, `New.Data.principalHeckeSplit_mem_heckeAlgebra`,
 `New.Data.heckeOperator`, `New.Data.eigenPart`, `New.Data.iSupIndep_eigenPart`,
-`New.Data.iSup_eigenPart_eq_top` and `New.Data.exists_hecke_proj_eigenPart` in
+`New.Data.finite_setOf_inf_eigenPart_ne_bot`, `New.Data.iSup_eigenPart_eq_top` and
+`New.Data.exists_hecke_proj_eigenPart` in
 `grh/src/New/Spanning/Multiplicities/HeckeEigensystems.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC)
 at `72fead102f663d5c7a407964a13dc0cf9d977207`.
@@ -90,23 +91,15 @@ theorem pair_subset_compl (hv : IsSplitOffLevel w v) :
   · exact hv.conjPlace_notMem_range ⟨i, h.symm⟩
   · exact hv.notMem_range ⟨i, by simpa using (congrArg conjPlace h).symm⟩
 
-/-- The spherical subgroup `K_v` lies in every level cut out at the chosen places. -/
-theorem sphericalSubgroup_le_residueLevel (hv : IsSplitOffLevel w v)
-    (H : Subgroup (∀ i, GL ι (IsLocalRing.ResidueField ((w i).adicCompletionIntegers E)))) :
-    sphericalSubgroup E ι v hv.conjPlace_ne ≤ residueLevel E ι w H := by
-  rw [sphericalSubgroup_eq]
-  refine (inf_le_inf_left _ (supportedOn_mono ?_)).trans inf_supportedOn_compl_le_residueLevel
-  exact hv.pair_subset_compl.trans <| Set.compl_subset_compl.mpr fun _ ⟨i, hi⟩ ↦
-    Set.mem_iUnion.mpr ⟨i, Or.inl hi.symm⟩
-
 /-- The vectors fixed by a level cut out at the chosen places are spherical at `v`. -/
 theorem mem_splitSphericalVectors (hv : IsSplitOffLevel w v) {A W : Type*} [CommRing A]
     [AddCommGroup W] [Module A W] {ρ : Representation A (finiteAdelicUnitaryGroup E ι) W}
     {H : Subgroup (∀ i, GL ι (IsLocalRing.ResidueField ((w i).adicCompletionIntegers E)))} {x : W}
     (hx : x ∈ invariants (ρ.comp (residueLevel E ι w H).subtype)) :
     x ∈ ρ.splitSphericalVectors v hv.conjPlace_ne :=
-  (mem_splitSphericalVectors_iff _).mpr fun g hg ↦
-    (mem_invariants _ _).mp hx ⟨g, hv.sphericalSubgroup_le_residueLevel H hg⟩
+  weightSpace_le_splitSphericalVectors _ hv.notMem_range hv.conjPlace_notMem_range <|
+    mem_weightSpace_comp_subgroup_subtype_one_iff.mpr fun g hg ↦
+      (mem_invariants _ _).mp hx ⟨g, inf_supportedOn_compl_le_residueLevel hg⟩
 
 variable {n : ℕ}
   {H : Subgroup (∀ i, GL (Fin n) (IsLocalRing.ResidueField ((w i).adicCompletionIntegers E)))}
@@ -217,16 +210,17 @@ theorem coe_heckeAwayFromLevel_apply {v : HeightOneSpectrum (𝓞 E)} (hv : IsSp
   simp [heckeAwayFromLevel, hv]
 
 /-- The operators `T_x` commute. -/
-theorem commute_heckeAwayFromLevel (v u : HeightOneSpectrum (𝓞 E)) (i j : ℕ) :
-    Commute (heckeAwayFromLevel H ρ (v, i)) (heckeAwayFromLevel H ρ (u, j)) := by
-  by_cases hv : IsSplitOffLevel w v
-  · by_cases hu : IsSplitOffLevel w u
-    · refine Subtype.ext (funext fun k ↦ LinearMap.ext fun z ↦ Subtype.ext ?_)
-      simpa [coe_heckeAwayFromLevel_apply hv, coe_heckeAwayFromLevel_apply hu] using
-        splitHeckeOperator_apply_splitHeckeOperator_apply_comm hv.conjPlace_ne hu.conjPlace_ne
-          (hv.mem_splitSphericalVectors z.property) i j
-    · simp [heckeAwayFromLevel, hu]
-  · simp [heckeAwayFromLevel, hv]
+theorem commute_heckeAwayFromLevel :
+    ∀ x y, Commute (heckeAwayFromLevel H ρ x) (heckeAwayFromLevel H ρ y)
+  | (v, i), (u, j) => by
+    by_cases hv : IsSplitOffLevel w v
+    · by_cases hu : IsSplitOffLevel w u
+      · refine Subtype.ext (funext fun k ↦ LinearMap.ext fun z ↦ Subtype.ext ?_)
+        simpa [coe_heckeAwayFromLevel_apply hv, coe_heckeAwayFromLevel_apply hu] using
+          splitHeckeOperator_apply_splitHeckeOperator_apply_comm hv.conjPlace_ne hu.conjPlace_ne
+            (hv.mem_splitSphericalVectors z.property) i j
+      · simp [heckeAwayFromLevel, hu]
+    · simp [heckeAwayFromLevel, hv]
 
 /-- The **eigenpart** of an eigensystem `p` on the `k`-th level space: the vectors on which every
 `T_x` acts by the scalar `p x`. -/
@@ -241,37 +235,39 @@ theorem mem_eigenPart_iff {k : κ} {p : HeightOneSpectrum (𝓞 E) × ℕ → R}
     y ∈ eigenPart H ρ k p ↔ ∀ x, (heckeAwayFromLevel H ρ x).val k y = p x • y := by
   simp only [eigenPart, Submodule.mem_iInf, End.mem_eigenspace_iff]
 
-section Field
-
-variable {𝕜 : Type*} [Field 𝕜] {V : κ → Type*} [∀ k, AddCommGroup (V k)] [∀ k, Module 𝕜 (V k)]
-  (ρ : ∀ k, Representation 𝕜 (finiteAdelicUnitaryGroup E (Fin n)) (V k))
+variable [IsDomain R] [∀ k, IsTorsionFree R (V k)]
 
 /-- The eigenparts are independent. -/
 theorem iSupIndep_eigenPart (k : κ) : iSupIndep (eigenPart H ρ k) :=
   iSupIndep.iInf _ fun _ ↦ End.eigenspaces_iSupIndep _
 
-/-- On a finite-dimensional level space only finitely many eigenparts are nonzero. -/
+/-- On a noetherian level space only finitely many eigenparts are nonzero. -/
 theorem finite_setOf_eigenPart_ne_bot (k : κ)
-    [FiniteDimensional 𝕜 (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))] :
+    [IsNoetherian R (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))] :
     {p | eigenPart H ρ k p ≠ ⊥}.Finite :=
   Submodule.finite_ne_bot_of_iSupIndep (iSupIndep_eigenPart H ρ k)
 
+section Field
+
+variable {𝕜 : Type*} [Field 𝕜] {V : κ → Type*} [∀ k, AddCommGroup (V k)] [∀ k, Module 𝕜 (V k)]
+  (ρ : ∀ k, Representation 𝕜 (finiteAdelicUnitaryGroup E (Fin n)) (V k))
+
 /-- **The eigenparts span** a finite-dimensional level space over an algebraically closed field if
-the representation preserves a sesquilinear form `B` with `B y y = 0` only for `y = 0`: the adjoint
-of `T_{(v, j)}` is `T_{(conj v, j)}`. -/
+the representation preserves a sesquilinear form `B` with `B y y = 0` only for `y = 0` on the level
+space: the adjoint of `T_{(v, j)}` is `T_{(conj v, j)}`. -/
 theorem iSup_eigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : κ)
     [FiniteDimensional 𝕜 (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))]
-    (B : V k →ₗ⋆[𝕜] V k →ₗ[𝕜] 𝕜) (hB : ∀ y, B y y = 0 → y = 0)
+    (B : V k →ₗ⋆[𝕜] V k →ₗ[𝕜] 𝕜)
+    (hB : ∀ y ∈ invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype), B y y = 0 → y = 0)
     (hρ : ∀ g x y, B (ρ k g x) (ρ k g y) = B x y) :
     ⨆ p, eigenPart H ρ k p = ⊤ := by
   let L := invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype)
   let T (x : HeightOneSpectrum (𝓞 E) × ℕ) := (heckeAwayFromLevel H ρ x).val k
   refine iSup_iInf_eigenspace_eq_top_of_adjoint (B := (B.comp L.subtype).compl₂ L.subtype) T
-    (fun x ↦ T (x.1.conjPlace, x.2)) ?_
-    (fun ⟨v, j⟩ y z ↦ ?_) (fun x y _ ↦ congrFun (congrArg Subtype.val
-      (commute_heckeAwayFromLevel H ρ x.1 y.1 x.2 y.2).eq) k)
-    (fun x ↦ congrFun (congrArg Subtype.val (commute_heckeAwayFromLevel H ρ _ _ _ _).eq) k)
-  · exact fun y hy ↦ Subtype.ext (hB y hy)
+    (fun x ↦ T (x.1.conjPlace, x.2)) ?_ (fun ⟨v, j⟩ y z ↦ ?_)
+    (fun x y _ ↦ congrFun (congrArg Subtype.val (commute_heckeAwayFromLevel H ρ x y).eq) k)
+    (fun x ↦ congrFun (congrArg Subtype.val (commute_heckeAwayFromLevel H ρ _ _).eq) k)
+  · exact fun y hy ↦ Subtype.ext (hB y y.property hy)
   by_cases hv : IsSplitOffLevel w v
   · simpa [T, coe_heckeAwayFromLevel_apply hv, coe_heckeAwayFromLevel_apply hv.conjPlace] using
       splitHeckeOperator_adjoint hv.conjPlace_ne B j (hv.mem_splitSphericalVectors y.property)
