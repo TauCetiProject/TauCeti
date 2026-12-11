@@ -112,6 +112,12 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
 
+/-- The softmax of the logarithms of positive weights is the normalized weight vector. -/
+theorem softmax_log {p : ι → ℝ} (hp : ∀ i, 0 < p i) :
+    softmax (fun i ↦ Real.log (p i)) = fun i ↦ p i / ∑ j, p j := by
+  funext i
+  simp_rw [softmax_apply, Real.exp_log (hp _)]
+
 /-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
 theorem log_softmax (z : ι → ℝ) (i : ι) :
     Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
