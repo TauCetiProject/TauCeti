@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Category.Cat
 # Whiskering strong transformations by a pseudofunctor
 
 `Pseudofunctor.StrongTrans.hext` compares strong transformations after identifying
-their endpoint pseudofunctors, from their components and naturality isomorphisms.
+their endpoint pseudofunctors, from their components and forward naturality 2-cells.
 
 For a pseudofunctor `P : B ⥤ᵖ B'` and a strong transformation `η : F ⟶ G` between pseudofunctors
 `F G : B' ⥤ᵖ C`, the strong transformation `P.whiskerLeft η : P.comp F ⟶ P.comp G` has
@@ -58,11 +58,11 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {B' : Type u₂} [Bicategor
   {C : Type u₃} [Bicategory.{w₃, v₃} C]
 
 /-- Strong transformations with identified source and target pseudofunctors are determined
-by their object components and naturality isomorphisms. -/
+by their object components and forward naturality 2-cells. -/
 theorem StrongTrans.hext {F G F' G' : B ⥤ᵖ C}
     (η : StrongTrans F G) (θ : StrongTrans F' G') (hF : F = F') (hG : G = G')
     (happ : ∀ a, HEq (η.app a) (θ.app a))
-    (hnat : ∀ {a b} (f : a ⟶ b), HEq (η.naturality f) (θ.naturality f)) : HEq η θ := by
+    (hnat : ∀ {a b} (f : a ⟶ b), HEq (η.naturality f).hom (θ.naturality f).hom) : HEq η θ := by
   subst hF hG
   cases η with | mk ηapp ηnat =>
   cases θ with | mk θapp θnat =>
@@ -70,7 +70,7 @@ theorem StrongTrans.hext {F G F' G' : B ⥤ᵖ C}
   subst ha
   have hn : @ηnat = @θnat := by
     funext a b f
-    exact eq_of_heq (hnat f)
+    exact Iso.ext (eq_of_heq (hnat f))
   subst hn
   rfl
 
