@@ -26,12 +26,14 @@ along multiples of a point and, when `G` is commutative, on the pairing
 * `LineBundleClass.ParallelogramLaw.pairing_pow_left` and
   `LineBundleClass.ParallelogramLaw.pairing_zpow_left`: `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℕ` and
   `n ∈ ℤ`;
-* `LineBundleClass.ParallelogramLaw.pullback_zpow_point_of_subsingleton`,
-  `LineBundleClass.ParallelogramLaw.pullback_pow_point_of_subsingleton` and
-  `LineBundleClass.ParallelogramLaw.pullback_pow_id_of_subsingleton`: over a base `S` with trivial
-  Picard group, where `0^*c` is trivial, `(n x)^*c = n²·x^*c`, and in particular `[m]^*c = m²c`
-  for the multiplication `[m]` by `m ∈ ℕ` on `G`. This covers the spectrum of a local ring through
-  the instance `LineBundleClass.subsingleton_spec_of_isLocalRing`.
+* `LineBundleClass.ParallelogramLaw.pullback_zpow_point_of_unit_eq_one`,
+  `LineBundleClass.ParallelogramLaw.pullback_pow_point_of_unit_eq_one` and
+  `LineBundleClass.ParallelogramLaw.pullback_pow_id_of_unit_eq_one`: when `c` is trivial along the
+  unit section, so that `0^*c` is trivial, `(n x)^*c = n²·x^*c`, and in particular `[m]^*c = m²c`
+  for the multiplication `[m]` by `m ∈ ℕ` on `G`;
+* `LineBundleClass.ParallelogramLaw.pullback_pow_id_of_subsingleton`: `[m]^*c = m²c` over a base
+  `S` with trivial Picard group. This covers the spectrum of a local ring through the instance
+  `LineBundleClass.subsingleton_spec_of_isLocalRing`.
 
 The parallelogram law for `c` says that the normalised pullback `x ↦ x^*c − 0^*c`, a function from
 the `T`-points of `G` to `Pic(T)`, satisfies the parallelogram law; its polarisation is the
@@ -168,37 +170,43 @@ lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (
 
 end Group
 
-section TrivialPicard
+section UnitTrivial
 
-variable {S : AlgebraicGeometry.Scheme.{u}} [Subsingleton (LineBundleClass S)] {G : Over S}
-  [GrpObj G] {c : LineBundleClass G.left}
+variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
 
-/-- Over a base with trivial Picard group, such as the spectrum of a local ring, pullback along an
-integer power of a point is the power with the squared exponent: `(xⁿ)^*c = (x^*c)^{n²}`,
-additively `(n x)^*c = n²·x^*c`. -/
-lemma pullback_zpow_point_of_subsingleton (hc : ParallelogramLaw c) {T : Over S} (x : T ⟶ G)
-    (n : ℤ) : pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
-  -- The unit point factors through the base, whose Picard group is trivial.
-  rw [hc.pullback_zpow_point, pullback_one_point (Subsingleton.elim (α := LineBundleClass S) _ _),
-    one_zpow, _root_.mul_one]
+/-- For a class trivial along the unit section, pullback along an integer power of a point is the
+power with the squared exponent: `(xⁿ)^*c = (x^*c)^{n²}`, additively `(n x)^*c = n²·x^*c`. -/
+lemma pullback_zpow_point_of_unit_eq_one (hc : ParallelogramLaw c)
+    (hunit : pullback η[G].left c = 1) {T : Over S} (x : T ⟶ G) (n : ℤ) :
+    pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
+  rw [hc.pullback_zpow_point, pullback_one_point hunit, one_zpow, _root_.mul_one]
 
-/-- Over a base with trivial Picard group, such as the spectrum of a local ring, pullback along a
-natural power of a point is the power with the squared exponent: `(xⁿ)^*c = (x^*c)^{n²}`,
-additively `(n x)^*c = n²·x^*c`. -/
-lemma pullback_pow_point_of_subsingleton (hc : ParallelogramLaw c) {T : Over S} (x : T ⟶ G)
-    (n : ℕ) : pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
-  have h := hc.pullback_zpow_point_of_subsingleton x n
+/-- For a class trivial along the unit section, pullback along a natural power of a point is the
+power with the squared exponent: `(xⁿ)^*c = (x^*c)^{n²}`, additively `(n x)^*c = n²·x^*c`. -/
+lemma pullback_pow_point_of_unit_eq_one (hc : ParallelogramLaw c)
+    (hunit : pullback η[G].left c = 1) {T : Over S} (x : T ⟶ G) (n : ℕ) :
+    pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
+  have h := hc.pullback_zpow_point_of_unit_eq_one hunit x n
   rwa [zpow_natCast, ← Nat.cast_pow, zpow_natCast] at h
+
+/-- For a class trivial along the unit section, pullback along the multiplication `[m]` by
+`m ∈ ℕ` is the `m²`-th power: `[m]^*c = c^{m²}`, additively `[m]^*c = m²c`. Here `[m]` is the
+`m`-th power of the tautological point `𝟙 G`, the identity morphism of `G` viewed as a `G`-point
+of `G`. -/
+lemma pullback_pow_id_of_unit_eq_one (hc : ParallelogramLaw c)
+    (hunit : pullback η[G].left c = 1) (m : ℕ) :
+    pullback (𝟙 G ^ m).left c = c ^ (m ^ 2) := by
+  rw [hc.pullback_pow_point_of_unit_eq_one hunit, Over.id_left, pullback_id]
 
 /-- Over a base with trivial Picard group, such as the spectrum of a local ring, pullback along the
 multiplication `[m]` by `m ∈ ℕ` is the `m²`-th power: `[m]^*c = c^{m²}`, additively
-`[m]^*c = m²c`. Here `[m]` is the `m`-th power of the tautological point `𝟙 G`, the identity
-morphism of `G` viewed as a `G`-point of `G`. -/
-lemma pullback_pow_id_of_subsingleton (hc : ParallelogramLaw c) (m : ℕ) :
-    pullback (𝟙 G ^ m).left c = c ^ (m ^ 2) := by
-  rw [hc.pullback_pow_point_of_subsingleton, Over.id_left, pullback_id]
+`[m]^*c = m²c`. -/
+lemma pullback_pow_id_of_subsingleton [Subsingleton (LineBundleClass S)]
+    (hc : ParallelogramLaw c) (m : ℕ) : pullback (𝟙 G ^ m).left c = c ^ (m ^ 2) :=
+  -- The class pulled back along the unit section lives on the base, whose Picard group is trivial.
+  hc.pullback_pow_id_of_unit_eq_one (Subsingleton.elim (α := LineBundleClass S) _ _) m
 
-end TrivialPicard
+end UnitTrivial
 
 end ParallelogramLaw
 
