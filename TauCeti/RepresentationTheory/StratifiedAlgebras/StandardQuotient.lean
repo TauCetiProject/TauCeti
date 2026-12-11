@@ -44,12 +44,30 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I]
   (P : I → ModuleCat.{v} R) (i : I)
 
 /-- The sum of the traces in `P i` of the modules whose labels are not at most `i`. -/
-noncomputable def standardKernel : Submodule R (P i) :=
+noncomputable abbrev standardKernel : Submodule R (P i) :=
   Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
+
+/-- The standard kernel is the family trace indexed by the excluded labels. -/
+theorem standardKernel_def :
+    standardKernel P i = Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i) :=
+  rfl
+
+/-- Every map from an excluded label has range contained in the standard kernel. -/
+theorem range_le_standardKernel (j : I) (hji : ¬j ≤ i) (f : P j ⟶ P i) :
+    LinearMap.range f.hom ≤ standardKernel P i :=
+  Module.range_le_traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i) ⟨j, hji⟩ f.hom
+
+/-- The standard kernel is the least submodule containing the ranges from excluded labels. -/
+theorem standardKernel_le_iff (p : Submodule R (P i)) :
+    standardKernel P i ≤ p ↔
+      ∀ j, ¬j ≤ i → ∀ f : P j ⟶ P i, LinearMap.range f.hom ≤ p := by
+  rw [standardKernel_def, Module.traceFamily_le_iff]
+  exact ⟨fun h j hji f ↦ h ⟨j, hji⟩ f.hom,
+    fun h j f ↦ h j j.property (ModuleCat.ofHom f)⟩
 
 /-- The quotient by the traces of the excluded labels. -/
 noncomputable abbrev standardQuotient : ModuleCat.{v} R :=
-  ModuleCat.of R ((P i) ⧸ standardKernel P i)
+  Module.traceQuotient (fun j : {j // ¬j ≤ i} ↦ P j) (P i)
 
 /-- The canonical projection onto the standard quotient. -/
 noncomputable def standardQuotientπ : P i ⟶ standardQuotient P i :=
@@ -73,7 +91,7 @@ instance : Epi (standardQuotientπ P i) := by
 theorem standardKernel_le_ker_iff {N : ModuleCat.{v} R} (g : P i ⟶ N) :
     standardKernel P i ≤ LinearMap.ker g.hom ↔
       ∀ j, ¬j ≤ i → ∀ f : P j ⟶ P i, f ≫ g = 0 := by
-  simpa only [standardKernel, Subtype.forall] using
+  simpa only [standardKernel_def, Subtype.forall] using
     Module.traceFamily_le_ker_iff_comp_eq_zero (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N g
 
 /-- Precomposition with the quotient projection identifies maps out of the standard quotient
@@ -92,13 +110,30 @@ theorem standardQuotientHomEquiv_apply (N : ModuleCat.{v} R)
     standardQuotientHomEquiv P i N hN f = standardQuotientπ P i ≫ f := by
   exact Module.traceQuotientHomEquiv_apply _ _ _ _ f
 
+/-- The inverse universal map is the trace quotient lift for the excluded labels. -/
+@[simp]
+theorem standardQuotientHomEquiv_symm_apply (N : ModuleCat.{v} R)
+    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    (standardQuotientHomEquiv P i N hN).symm g =
+      Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
+        (fun j ↦ hN j j.property) g := by
+  exact Module.traceQuotientHomEquiv_symm_apply _ _ _ _ g
+
 /-- The map supplied by the universal property factors the original map. -/
 @[reassoc (attr := simp)]
+theorem standardQuotientπ_lift (N : ModuleCat.{v} R)
+    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    standardQuotientπ P i ≫
+      Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
+        (fun j ↦ hN j j.property) g = g := by
+  exact Module.traceQuotientπ_lift _ _ _ _ g
+
+/-- Precomposing the inverse universal map with the projection recovers the original map. -/
+@[reassoc]
 theorem standardQuotientπ_comp_homEquiv_symm (N : ModuleCat.{v} R)
     (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
     standardQuotientπ P i ≫ (standardQuotientHomEquiv P i N hN).symm g = g := by
-  simpa only [standardQuotientHomEquiv_apply] using
-    (standardQuotientHomEquiv P i N hN).apply_symm_apply g
+  simp
 
 /-- An excluded projective module has no nonzero map to the standard quotient. Projectivity
 is required only of this excluded source, not of `P i` or the rest of the family. -/
@@ -112,30 +147,46 @@ noncomputable def standardQuotientIsoOfKerEq {N : ModuleCat.{v} R} (g : P i ⟶ 
   ((Submodule.quotEquivOfEq _ _ hg.symm).trans
     (g.hom.quotKerEquivOfSurjective ((ModuleCat.epi_iff_surjective g).1 inferInstance))).toModuleIso
 
+/-- The recognition isomorphism is induced by the given surjection. -/
+@[simp]
+theorem standardQuotientIsoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]
+    (hg : LinearMap.ker g.hom = standardKernel P i) :
+    (standardQuotientIsoOfKerEq P i g hg).hom.hom = (standardKernel P i).liftQ g.hom hg.ge := by
+  unfold standardQuotientIsoOfKerEq
+  apply Submodule.quot_hom_ext
+  intro x
+  rfl
+
 /-- The quotient recognition isomorphism commutes with the given surjection. -/
 @[reassoc (attr := simp)]
 theorem standardQuotientπ_isoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]
     (hg : LinearMap.ker g.hom = standardKernel P i) :
     standardQuotientπ P i ≫ (standardQuotientIsoOfKerEq P i g hg).hom = g := by
   ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ_hom,
-    standardQuotientIsoOfKerEq, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.mkQ_apply,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  simp
 
 variable {P i}
 
 /-- Isomorphisms of the chosen modules carry the standard kernels onto each other. -/
 theorem map_standardKernel {P' : I → ModuleCat.{v} R} (e : ∀ j, P j ≅ P' j) (i : I) :
     (standardKernel P i).map (e i).hom.hom = standardKernel P' i := by
-  unfold standardKernel
-  rw [← Iso.toLinearMap_toLinearEquiv, Module.map_traceFamily_linearEquiv]
+  rw [standardKernel_def, standardKernel_def, ← Iso.toLinearMap_toLinearEquiv,
+    Module.map_traceFamily_linearEquiv]
   exact Module.traceFamily_congr R _ _ (fun j : {j // ¬j ≤ i} ↦ (e j).toLinearEquiv)
 
 /-- Pointwise isomorphisms of a family induce isomorphisms of its standard quotients. -/
 noncomputable def standardQuotientIso {P' : I → ModuleCat.{v} R}
     (e : ∀ j, P j ≅ P' j) (i : I) : standardQuotient P i ≅ standardQuotient P' i :=
   (Submodule.Quotient.equiv _ _ (e i).toLinearEquiv (map_standardKernel e i)).toModuleIso
+
+/-- The standard quotient isomorphism is induced by the given map at the label. -/
+@[simp]
+theorem standardQuotientIso_hom {P' : I → ModuleCat.{v} R}
+    (e : ∀ j, P j ≅ P' j) (i : I) :
+    (standardQuotientIso e i).hom.hom = (standardKernel P i).mapQ (standardKernel P' i)
+      (e i).hom.hom (Submodule.map_le_iff_le_comap.1 (map_standardKernel e i).le) := by
+  unfold standardQuotientIso
+  rfl
 
 /-- The standard quotient comparison is induced by the selected isomorphism at the label. -/
 @[reassoc (attr := simp)]
@@ -144,17 +195,7 @@ theorem standardQuotientπ_iso_hom {P' : I → ModuleCat.{v} R}
     standardQuotientπ P i ≫ (standardQuotientIso e i).hom =
       (e i).hom ≫ standardQuotientπ P' i := by
   ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ_hom,
-    standardQuotientIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply]
-  calc
-    _ = (standardKernel P i).mapQ (standardKernel P' i)
-        ((e i).toLinearEquiv : (P i) →ₗ[R] P' i)
-        (Submodule.map_le_iff_le_comap.1 (map_standardKernel e i).le)
-        (Submodule.Quotient.mk x) :=
-      Submodule.Quotient.equiv_apply _ _ (e i).toLinearEquiv _ _
-    _ = Submodule.Quotient.mk ((e i).toLinearEquiv x) := Submodule.mapQ_apply _ _ _ _
-    _ = _ := by rw [Iso.toLinearEquiv_apply]
+  simp
 
 variable {J : Type w'} [LE J]
 
@@ -169,7 +210,7 @@ theorem standardKernel_comp_of_surjective (e : J → I) (he : Function.Surjectiv
     rintro ⟨j, hj⟩
     obtain ⟨k, rfl⟩ := he j
     exact ⟨⟨k, fun h ↦ hj ((hi k).2 h)⟩, rfl⟩
-  simpa only [standardKernel, Function.comp_def, e'] using
+  simpa only [standardKernel_def, Function.comp_def, e'] using
     Module.traceFamily_comp_of_surjective R
       (fun j : {j : I // ¬j ≤ e i} ↦ ↥(P j)) (P (e i)) e' he'
 
@@ -180,6 +221,16 @@ noncomputable def standardQuotientReindexIso (e : J → I) (he : Function.Surjec
     standardQuotient (P ∘ e) i ≅ standardQuotient P (e i) :=
   (Submodule.quotEquivOfEq _ _ (standardKernel_comp_of_surjective e he P i hi)).toModuleIso
 
+/-- The reindexing comparison is induced by equality of the standard kernels. -/
+@[simp]
+theorem standardQuotientReindexIso_hom (e : J → I) (he : Function.Surjective e)
+    (P : I → ModuleCat.{v} R) (i : J) (hi : ∀ j, e j ≤ e i ↔ j ≤ i) :
+    (standardQuotientReindexIso e he P i hi).hom.hom =
+      (Submodule.quotEquivOfEq _ _
+        (standardKernel_comp_of_surjective e he P i hi)).toLinearMap := by
+  unfold standardQuotientReindexIso
+  rfl
+
 /-- The reindexing comparison commutes with the quotient projection. -/
 @[reassoc (attr := simp)]
 theorem standardQuotientπ_reindexIso_hom (e : J → I) (he : Function.Surjective e)
@@ -187,8 +238,6 @@ theorem standardQuotientπ_reindexIso_hom (e : J → I) (he : Function.Surjectiv
     standardQuotientπ (P ∘ e) i ≫ (standardQuotientReindexIso e he P i hi).hom =
       standardQuotientπ P (e i) := by
   ext x
-  simp only [Function.comp_def, ModuleCat.hom_comp, LinearMap.comp_apply, standardQuotientπ_hom,
-    standardQuotientReindexIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk]
+  simp
 
 end TauCeti.StratifiedAlgebras

@@ -182,27 +182,46 @@ variable (R : Type*) [Semiring R] {ι : Type*} (P : ι → Type*)
 noncomputable def traceFamily : Submodule R M :=
   ⨆ j, trace R (P j) M
 
+/-- The family trace is the supremum of the individual traces. -/
+theorem traceFamily_def :
+    traceFamily R P M = ⨆ j, trace R (P j) M := by
+  rfl
+
+/-- Each individual trace lies in the trace of the family. -/
+theorem trace_le_traceFamily (j : ι) :
+    trace R (P j) M ≤ traceFamily R P M :=
+  le_iSup (fun j ↦ trace R (P j) M) j
+
 /-- The range of a map from a member of the family lies in its family trace. -/
 theorem range_le_traceFamily (j : ι) (f : P j →ₗ[R] M) :
     LinearMap.range f ≤ traceFamily R P M :=
-  (range_le_trace f).trans (le_iSup (fun j ↦ trace R (P j) M) j)
+  (range_le_trace f).trans (trace_le_traceFamily R P M j)
+
+/-- The family trace is the least submodule containing all ranges from the family. -/
+theorem traceFamily_le_iff (p : Submodule R M) :
+    traceFamily R P M ≤ p ↔ ∀ j (f : P j →ₗ[R] M), LinearMap.range f ≤ p := by
+  simp only [traceFamily_def, iSup_le_iff, trace_le_iff]
 
 /-- A map kills a family trace exactly when it kills every map from that family. -/
 theorem traceFamily_le_ker_iff (g : M →ₗ[R] N) :
     traceFamily R P M ≤ LinearMap.ker g ↔ ∀ j (f : P j →ₗ[R] M), g.comp f = 0 := by
-  simp only [traceFamily, iSup_le_iff, trace_le_ker_iff]
+  simp only [traceFamily_le_iff, LinearMap.range_le_ker_iff]
 
 /-- The family trace is zero exactly when every linear map from the family is zero. -/
 theorem traceFamily_eq_bot_iff :
     traceFamily R P M = ⊥ ↔ ∀ j (f : P j →ₗ[R] M), f = 0 := by
-  simp only [traceFamily, iSup_eq_bot, trace_eq_bot_iff]
+  simp only [← le_bot_iff, traceFamily_le_iff, LinearMap.range_le_bot_iff]
 
 /-- Linear maps carry a family trace into the corresponding trace in the target. -/
 theorem map_traceFamily_le (g : M →ₗ[R] N) :
     (traceFamily R P M).map g ≤ traceFamily R P N := by
   rw [traceFamily, Submodule.map_iSup]
-  exact iSup_le fun j ↦ (map_trace_le g).trans
-    (le_iSup (fun j ↦ trace R (P j) N) j)
+  exact iSup_le fun j ↦ (map_trace_le g).trans (trace_le_traceFamily R P N j)
+
+/-- A family trace lies in the preimage of the corresponding trace in the target. -/
+theorem traceFamily_le_comap (g : M →ₗ[R] N) :
+    traceFamily R P M ≤ (traceFamily R P N).comap g :=
+  Submodule.map_le_iff_le_comap.1 (map_traceFamily_le R P M g)
 
 /-- A linear equivalence of targets carries a family trace onto the corresponding trace. -/
 theorem map_traceFamily_linearEquiv (e : M ≃ₗ[R] N) :

@@ -17,8 +17,7 @@ The quotient of a left module `M` by the sum of the traces of a family `P` is
 functorial in `M`. Maps into a module receiving no maps from the family factor uniquely
 through this quotient, without any projectivity assumption.
 
-If a member of the family is projective, it has no nonzero maps into the quotient: lift
-such a map through the quotient projection and use the defining trace to kill the lift.
+If a member of the family is projective, every map from it into the trace quotient is zero.
 For a projective family this proves that the construction is the largest quotient receiving
 no maps from that family. Standard quotients for stratified algebras use the family of
 projectives at excluded labels. The universal Hom equivalence is additive over an arbitrary ring.
@@ -79,14 +78,14 @@ variable {M} {N : ModuleCat.{v} R}
 noncomputable def traceQuotientMap (f : M ⟶ N) : traceQuotient P M ⟶ traceQuotient P N :=
   ModuleCat.ofHom ((traceFamily R (fun j ↦ ↥(P j)) M).mapQ
     (traceFamily R (fun j ↦ ↥(P j)) N) f.hom
-    (Submodule.map_le_iff_le_comap.1 (map_traceFamily_le R (fun j ↦ ↥(P j)) M f.hom)))
+    (traceFamily_le_comap R (fun j ↦ ↥(P j)) M f.hom))
 
 /-- The induced map commutes with the trace-quotient projections. -/
 @[reassoc (attr := simp)]
 theorem traceQuotientπ_map (f : M ⟶ N) :
     traceQuotientπ P M ≫ traceQuotientMap P f = f ≫ traceQuotientπ P N :=
   ModuleCat.hom_ext (Submodule.mapQ_mkQ _ _ _
-    (h := Submodule.map_le_iff_le_comap.1 (map_traceFamily_le R (fun j ↦ ↥(P j)) M f.hom)))
+    (h := traceFamily_le_comap R (fun j ↦ ↥(P j)) M f.hom))
 
 /-- The map on trace quotients preserves identity morphisms. -/
 @[simp]
@@ -102,24 +101,41 @@ theorem traceQuotientMap_comp {N' : ModuleCat.{v} R} (f : M ⟶ N) (g : N ⟶ N'
   simp
 
 /-- Quotienting by the traces of a fixed family is an endofunctor of the module category. -/
-noncomputable def traceQuotientFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R where
+noncomputable abbrev traceQuotientFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R where
   obj := traceQuotient P
   map := traceQuotientMap P
   map_id _ := traceQuotientMap_id P
   map_comp f g := traceQuotientMap_comp P f g
 
+/-- The trace-quotient functor takes a module to its quotient by the family trace. -/
+@[simp]
+theorem traceQuotientFunctor_obj (X : ModuleCat.{v} R) :
+    (traceQuotientFunctor P).obj X = traceQuotient P X := by
+  rfl
+
+/-- The trace-quotient functor takes a morphism to the induced map of quotients. -/
+@[simp]
+theorem traceQuotientFunctor_map (f : M ⟶ N) :
+    (traceQuotientFunctor P).map f = traceQuotientMap P f := by
+  rfl
+
 /-- The trace-quotient functor is additive. -/
 instance : (traceQuotientFunctor P).Additive where
   map_add {X Y} {f g} := by
-    -- The functor maps a morphism by the induced map of trace quotients.
-    change traceQuotientMap P (f + g) = traceQuotientMap P f + traceQuotientMap P g
-    apply (cancel_epi (traceQuotientπ P _)).1
+    rw [traceQuotientFunctor_map]
+    apply (cancel_epi (traceQuotientπ P X)).1
     simp only [Preadditive.comp_add, traceQuotientπ_map, Preadditive.add_comp]
 
 /-- Quotient projections form a natural transformation from the identity functor. -/
 noncomputable def traceQuotientProjection : 𝟭 (ModuleCat.{v} R) ⟶ traceQuotientFunctor P where
   app := traceQuotientπ P
   naturality _ _ f := (traceQuotientπ_map P f).symm
+
+/-- Each component of the projection is the canonical quotient map. -/
+@[simp]
+theorem traceQuotientProjection_app (X : ModuleCat.{v} R) :
+    (traceQuotientProjection P).app X = traceQuotientπ P X := by
+  rfl
 
 variable (M N)
 
@@ -151,8 +167,15 @@ theorem traceQuotientHomEquiv_apply (hN : ∀ j (f : P j ⟶ N), f = 0)
     traceQuotientHomEquiv P M N hN f = traceQuotientπ P M ≫ f := by
   rfl
 
+/-- The inverse universal map sends a morphism to its lift from the trace quotient. -/
+@[simp]
+theorem traceQuotientHomEquiv_symm_apply (hN : ∀ j (f : P j ⟶ N), f = 0)
+    (g : M ⟶ N) :
+    (traceQuotientHomEquiv P M N hN).symm g = traceQuotientLift P M N hN g := by
+  rfl
+
 /-- Maps into a module orthogonal to the source family have unique descended maps. -/
-theorem existsUnique_traceQuotientLift (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
+theorem existsUnique_traceQuotientπ_comp_eq (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
     ∃! f : traceQuotient P M ⟶ N, traceQuotientπ P M ≫ f = g :=
   ⟨traceQuotientLift P M N hN g, traceQuotientπ_lift P M N hN g,
     fun f hf ↦ (cancel_epi (traceQuotientπ P M)).1 (by simpa using hf)⟩
