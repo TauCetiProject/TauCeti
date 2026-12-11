@@ -551,10 +551,8 @@ theorem existsUnique_laurent_eq_subtractionFreeCoordinate {J : Type*} [Finite J]
     rw [← laurentChart_classicalBinary B,
       (classicalBinary B).laurentChart_classicalLaurentExpansion ht.reachable (Sum.inl j),
       ht.coordinate_classicalBinary_eq_toFractionRing j]
-  have hpart := (B.toTropicalYSeed
-    B.hasFiniteFrozenColumnSupport_of_finite).mem_partiallyLaurent_of_eq_subtractionFreeCoordinate
-      w j (QsfZero.algebraMap_eq_toLaurentFractionRing_of_toPolynomialFractionRing_eq hp)
-  exact ⟨p, ⟨hp, hpart⟩, fun q ⟨hq, _⟩ ↦
+  exact ⟨p, ⟨hp, (classicalBinary B).classicalLaurentExpansion_mem_partiallyLaurent ht.reachable
+    (Sum.inl j)⟩, fun q ⟨hq, _⟩ ↦
     LaurentRing.toPolynomialFractionRing_injective (hq.trans hp.symm)⟩
 
 end ClassicalBinary
@@ -676,10 +674,8 @@ theorem algebraMap_principalLaurent (B : ExchangeMatrix (Function.Embedding.refl
 /-- Every `principalLaurent` has nonnegative exponents in the principal coefficient variables. -/
 theorem principalLaurent_mem_partiallyLaurent (B : ExchangeMatrix (Function.Embedding.refl K))
     (w : List K) (j : K) :
-    B.principalLaurent w j ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) := by
-  apply B.principalYSeed.mem_partiallyLaurent_of_eq_subtractionFreeCoordinate w j
-  rw [principalYSeed_subtractionFreeCoordinate]
-  exact B.algebraMap_principalLaurent w j
+    B.principalLaurent w j ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) :=
+  (Seed.classicalPrincipal B).classicalLaurentExpansion_mem_partiallyLaurent _ (Sum.inl j)
 
 /-- Before any mutations, `principalLaurent` is the initial mutable variable. -/
 @[simp]

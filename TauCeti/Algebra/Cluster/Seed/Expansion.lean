@@ -241,16 +241,11 @@ theorem laurentChartExpansion_map (f : B →ₐ[R] C) (hf : Function.Injective f
     {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
     (s.map f hf).laurentChartExpansion S ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
       s.laurentChartExpansion S x := by
-  unfold laurentChartExpansion
-  simp only [AlgHom.comp_apply, s.laurentExpansion_map f hf]
-  have h (Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)) (e : s.form = Λ) :
-      (QuantumTorus.untwistedEquiv (1 : Rˣ) Λ (fun _ _ ↦ one_zpow _))
-          (e ▸ s.laurentExpansion S x) =
-        (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _))
-          (s.laurentExpansion S x) := by
-    cases e
-    rfl
-  exact h _ (s.map_form f hf).symm
+  have hchart : (s.map f hf).laurentChart = f.comp s.laurentChart :=
+    LaurentRing.algHom_ext fun i ↦ by
+      rw [laurentChart_X, AlgHom.comp_apply, laurentChart_X, map_monomial, Units.coe_map,
+        AlgHom.coe_toMonoidHom]
+  rw [laurentChartExpansion_eq_iff, hchart, AlgHom.comp_apply, laurentChart_laurentChartExpansion]
 
 /-- An exchange element expands to the formal exchange numerator divided by the old variable. -/
 theorem laurentChartExpansion_exchangeElement (k : K) :

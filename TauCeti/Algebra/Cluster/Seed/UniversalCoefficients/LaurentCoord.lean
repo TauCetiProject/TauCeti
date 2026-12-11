@@ -148,4 +148,17 @@ theorem laurentCoord_append_singleton_mul (B : ExchangeMatrix row) (r : K → �
   exact (t.map_aeval_eq_laurentChart_toLaurent s.laurentChart _
     (laurentChart_laurentCoord_of_isMutationWord B r hr hd ht) _).symm
 
+/-- `laurentCoord_append_singleton_mul` for the universal seed `seedOf d r hdeg` of exchange data
+`d`: clearing the old coordinate evaluates the ordinary exchange numerator of the mutated
+universal exchange data in the preceding Laurent coordinates. -/
+theorem laurentCoordOf_append_singleton_mul {𝕂 : Type*} [CommMonoidWithZero 𝕂]
+    (d : ExchangeData 𝕂 row) (r : K → ℕ) (hdeg : ∀ k, (d.polynomial k).degree = r k)
+    (w : List K) (k : K) :
+    laurentCoordOf d r hdeg (w ++ [k]) (row k) * laurentCoordOf d r hdeg w (row k) =
+      MvPolynomial.aeval (laurentCoordOf d r hdeg w)
+        (((seedOf d r hdeg).state.mutationWord (CoefficientSystem.trivial _)
+          w).exchangeNumeratorPolynomial (CoefficientSystem.trivial _) k) := by
+  rw [seedOf, seed_state]
+  exact laurentCoord_append_singleton_mul _ _ _ _ w k
+
 end TauCeti.UniversalCoefficientRing

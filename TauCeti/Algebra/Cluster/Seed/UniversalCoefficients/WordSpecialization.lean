@@ -65,14 +65,12 @@ private theorem isMutationWord_laurentChart_step
       (t'.chart.monomial (Finsupp.single (row k) 1) : B) =
       t'.exchangeElement k * (t'.chart.monomial (Finsupp.single (row k) 1) : B) := by
     calc
+      _ = s.laurentChart (g (laurentCoordOf s.state r hdeg (w ++ [k]) (row k) *
+            laurentCoordOf s.state r hdeg w (row k))) := by
+        rw [map_mul, map_mul, ih]
       _ = s.laurentChart (g (MvPolynomial.aeval x
             (d.exchangeNumeratorPolynomial (CoefficientSystem.trivial _) k))) := by
-        simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-          map_mul, g, φ, ih, d, x, seedOf, seed_state, laurentCoordOf] using
-          congrArg (s.laurentChart.toRingHom.comp g)
-            (laurentCoord_append_singleton_mul s.state.exchange r
-              (fun j ↦ hdeg j ▸ (s.state.polynomial j).degree_pos)
-              (fun i j ↦ hdeg j ▸ s.state.degree_dvd i j) w k)
+        rw [laurentCoordOf_append_singleton_mul]
       _ = s.laurentChart (MvPolynomial.aeval (fun i ↦ g (x i))
             (t'.state.exchangeNumeratorPolynomial (CoefficientSystem.trivial C) k)) := by
         dsimp only [g]
