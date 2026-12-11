@@ -48,7 +48,7 @@ open MvPolynomial
 
 namespace MonomialOrder
 
-variable {σ R : Type*} [CommRing R] (m : MonomialOrder σ) (n : σ → ℕ)
+variable {σ R : Type*} [CommSemiring R] (m : MonomialOrder σ) (n : σ → ℕ)
 
 /-- The pure powers of the variables have leading coefficient `1`. -/
 private theorem isUnit_leadingCoeff_X_pow :
