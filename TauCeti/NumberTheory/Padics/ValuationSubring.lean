@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.RingTheory.Valuation.PValuation.Invariants
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -38,6 +39,9 @@ onto because every `p`-adic integer is congruent modulo `p` to a natural number.
   `Padic.natCard_mulValuation_valuationSubring_quotient_span_p`: by `p`, it has `p` elements.
 * `Rat.natCard_padicValuation_valuationSubring_quotient_span_p`: the quotient of the valuation
   subring of `Rat.padicValuation p` by `p` has `p` elements.
+* `Padic.isPValuationOfType_mulValuation_valuationSubring`,
+  `Rat.isPValuationOfType_padicValuation_valuationSubring`: both valuation subrings are
+  p-valuations of p-rank `1` and of type `(1, 1)`, so `e = f = d = 1`.
 -/
 
 public section
@@ -96,6 +100,18 @@ theorem natCard_mulValuation_valuationSubring_quotient_span_p :
   rw [natCard_mulValuation_valuationSubring_quotient_span hp0, map_natCast, PadicInt.valuation_p,
     pow_one]
 
+/-- The valuation subring `ℤ_[p]` of `Padic.mulValuation` is a p-valuation of p-rank `1`. -/
+theorem isPValuation_mulValuation_valuationSubring :
+    TauCeti.IsPValuation p 1 (mulValuation (p := p)).valuationSubring :=
+  ⟨hp.out, inferInstance, one_pos, by
+    rw [natCard_mulValuation_valuationSubring_quotient_span_p, pow_one]⟩
+
+/-- The valuation subring `ℤ_[p]` of `Padic.mulValuation` is a p-valuation of type `(1, 1)`: its
+ramification index and residue degree are both `1`. -/
+theorem isPValuationOfType_mulValuation_valuationSubring :
+    TauCeti.IsPValuationOfType p 1 1 (mulValuation (p := p)).valuationSubring :=
+  (isPValuation_mulValuation_valuationSubring p).isPValuationOfType
+
 end Padic
 
 namespace Rat
@@ -125,5 +141,17 @@ theorem natCard_padicValuation_valuationSubring_quotient_span_p :
   rw [map_natCast, ← map_natCast (Ideal.Quotient.mk _), eq_comm, Ideal.Quotient.eq,
     Ideal.mem_span_singleton]
   exact hdvd
+
+/-- The valuation subring `ℤ_(p)` of `Rat.padicValuation p` is a p-valuation of p-rank `1`. -/
+theorem isPValuation_padicValuation_valuationSubring :
+    TauCeti.IsPValuation p 1 (padicValuation p).valuationSubring :=
+  ⟨Fact.out, inferInstance, one_pos, by
+    rw [natCard_padicValuation_valuationSubring_quotient_span_p, pow_one]⟩
+
+/-- The valuation subring `ℤ_(p)` of `Rat.padicValuation p` is a p-valuation of type `(1, 1)`: its
+ramification index and residue degree are both `1`. -/
+theorem isPValuationOfType_padicValuation_valuationSubring :
+    TauCeti.IsPValuationOfType p 1 1 (padicValuation p).valuationSubring :=
+  (isPValuation_padicValuation_valuationSubring p).isPValuationOfType
 
 end Rat

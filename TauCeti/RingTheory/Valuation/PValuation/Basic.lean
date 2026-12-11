@@ -94,10 +94,8 @@ theorem span_natCast_le_maximalIdeal (h : IsPValuation p d V) :
 
 /-- A p-valuation has residue characteristic `p`. -/
 theorem charP_residueField (h : IsPValuation p d V) :
-    CharP (IsLocalRing.ResidueField V) p := by
-  apply (CharP.charP_iff_prime_eq_zero h.prime).mpr
-  rw [← map_natCast (IsLocalRing.residue V)]
-  exact (IsLocalRing.residue_eq_zero_iff _).mpr h.natCast_mem_maximalIdeal
+    CharP (IsLocalRing.ResidueField V) p :=
+  (charP_residueField_iff h.prime).mpr h.natCast_mem_maximalIdeal
 
 /-- The residue field of a p-valuation is finite. -/
 theorem finite_residueField (h : IsPValuation p d V) : Finite (IsLocalRing.ResidueField V) := by
