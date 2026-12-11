@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.SuccPred.Archimedean
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+public import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
@@ -17,8 +18,9 @@ A Banach-valued martingale on a cover is a strongly adapted process whose later 
 relative conditional expectations on earlier levels, where they are σ-integrable. This allows
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
-Martingales on a cover are closed under sums, negatives and constant scalar multiples, and under
-restriction of the measure to an event measurable at every time. On a σ-finite filtration the
+Martingales on a cover are closed under sums, negatives and constant scalar multiples, under
+restriction of the measure to an event measurable at every time, and under sampling along a
+monotone time map. On a σ-finite filtration the
 definition agrees with Mathlib's martingales for integrable levels.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
@@ -85,6 +87,15 @@ theorem restrict (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, Mea
     MartingaleOnCover f ℱ (μ.restrict s) :=
   ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).restrict s,
     fun i _ hij ↦ (hf.isRelativeCondExp hij).restrict (hs i)⟩
+
+/-- Sampling a martingale on a cover along a monotone time map gives a martingale on a cover for
+the sampled filtration. -/
+theorem comp {κ : Type*} [Preorder κ] (hf : MartingaleOnCover f ℱ μ) {τ : κ → ι}
+    (hτ : Monotone τ) : MartingaleOnCover (fun k ↦ f (τ k)) (ℱ.comp hτ) μ :=
+  ⟨hf.stronglyAdapted.comp hτ, fun i _ hij ↦ ℱ.comp_apply hτ i ▸ hf.sigmaIntegrable (hτ hij),
+    fun i _ hij ↦ by
+      convert hf.isRelativeCondExp (hτ hij) using 1
+      exact ℱ.comp_apply hτ i⟩
 
 end MartingaleOnCover
 
