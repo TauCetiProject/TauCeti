@@ -121,13 +121,10 @@ action of its inverse on `L`. -/
 theorem dual_map_hom_apply {x y : FundamentalGroupoid X} (γ : x ⟶ y)
     (φ : Module.Dual R (L.obj x)) :
     (L.dual.map γ).hom φ = φ ∘ₗ (L.map (CategoryTheory.inv γ)).hom := by
-  have h : CategoryTheory.inv γ = Path.Homotopic.Quotient.symm γ := by
-    rw [← CategoryTheory.Groupoid.inv_eq_inv]
-    induction γ using Quotient.inductionOn
-    rfl
-  rw [h, dual_map]
-  refine LinearMap.ext fun a ↦ ?_
-  change φ (transport L _ a) = φ _
-  rw [transport_apply]
+  -- The reversed path class is a right inverse of `γ` (`Path.Homotopic.Quotient.trans_symm`),
+  -- hence its groupoid inverse.
+  rw [CategoryTheory.IsIso.inv_eq_of_hom_inv_id (Path.Homotopic.Quotient.trans_symm γ), dual_map]
+  exact LinearMap.ext fun a ↦
+    (LinearMap.dualMap_apply _ φ a).trans (congrArg φ (transport_apply L _ a))
 
 end TauCeti.LocalCoefficientSystem

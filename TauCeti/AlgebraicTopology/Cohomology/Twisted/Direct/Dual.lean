@@ -65,15 +65,19 @@ def cochainComplexDualXEquiv (n : ℕ) :
   toFun c := twistedChainComplexDesc L fun σ ↦ ModuleCat.ofHom (cochainComplexEval L.dual n σ c)
   invFun g := (cochainComplexXIso L.dual n).inv fun σ ↦ (ιTwistedChainComplex L n σ ≫ g).hom
   map_add' c d := by
+    -- The sum on the right lives in the `linearYonedaObj` carrier; read it as a sum of morphisms
+    -- out of the twisted chains, where `twistedChainComplex_hom_ext` applies.
     change _ = (_ + _ : (twistedChainComplex L).X n ⟶ ModuleCat.of R R)
     refine twistedChainComplex_hom_ext L fun σ ↦ ?_
     simp only [Preadditive.comp_add, ιTwistedChainComplex_twistedChainComplexDesc, map_add]
-    rfl
+    exact ModuleCat.ofHom_add _ _
   map_smul' r c := by
+    -- As for `map_add'`, read the scalar multiple as one of morphisms out of the twisted chains.
     change _ = (r • _ : (twistedChainComplex L).X n ⟶ ModuleCat.of R R)
     refine twistedChainComplex_hom_ext L fun σ ↦ ?_
     simp only [Linear.comp_smul, ιTwistedChainComplex_twistedChainComplexDesc, map_smul]
-    rfl
+    -- `ModuleCat.ofHom` is the inverse of the linear equivalence `ModuleCat.homLinearEquiv`.
+    exact (ModuleCat.homLinearEquiv (S := R) (N := ModuleCat.of R R)).symm.map_smul r _
   left_inv c := cochainComplex_ext L.dual fun σ ↦
     (cochainComplexXIso_inv_eval L.dual n _ σ).trans
       (congrArg ModuleCat.Hom.hom (ιTwistedChainComplex_twistedChainComplexDesc L _ σ))
@@ -118,8 +122,11 @@ lemma cochainComplexDualXEquiv_d (n : ℕ) (c : L.dual.cochainComplex.X n) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Preadditive.zsmul_comp, ModuleCat.hom_zsmul, Category.assoc,
     ιTwistedChainComplex_cochainComplexDualXEquiv_apply, ModuleCat.hom_comp]
-  exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·)
-    ((dual_map_hom_apply L _ _).trans (by rw [IsIso.inv_inv]; rfl))
+  -- By `dual_map_hom_apply`, the inverse of the first edge acts on a linear form by precomposition
+  -- with the action of the edge itself on `L`, the transport of the twisted boundary.
+  exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) ((dual_map_hom_apply L _ _).trans (by
+    rw [IsIso.inv_inv]
+    exact congrArg (· ∘ₗ _) (ModuleCat.hom_ofHom _).symm))
 
 /-- **Cochains with values in the dual system are linear forms on twisted chains.** The singular
 cochains of `X` with values in the dual `L^∨` of a local system `L` form the complex

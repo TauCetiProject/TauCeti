@@ -78,13 +78,20 @@ def cochainComplexConstantXEquiv (n : ℕ) :
   toFun c := ModuleCat.ofHom (chainsDesc fun σ ↦ constantEval X M n σ c)
   invFun g := (cochainComplexXIso _ n).inv fun σ ↦ g.hom (simplexChain σ 1)
   map_add' c d := by
+    -- The sum on the right lives in the `linearYonedaObj` carrier; read it as a sum of morphisms
+    -- out of the singular chains, where `singularChains_linearMap_ext` applies.
     change _ = (_ + _ : ((TopCat.toSSet.obj X).chainComplex (ModuleCat.of R R)).X n ⟶ M)
     refine ModuleCat.hom_ext (singularChains_linearMap_ext fun σ ↦ ?_)
+    -- Unfold `ModuleCat.ofHom` and the sum of morphisms to `chainsDesc` on the chain of `σ`. The
+    -- carriers `(singularChains R).obj X` and `TopCat.toSSet.obj X` of the chains differ only up to
+    -- unfolding, so `ModuleCat.hom_ofHom` and `ModuleCat.hom_add` do not rewrite here.
     change chainsDesc (fun τ ↦ constantEval X M n τ (c + d)) (simplexChain σ (1 : R)) =
       chainsDesc (fun τ ↦ constantEval X M n τ c) (simplexChain σ (1 : R)) +
         chainsDesc (fun τ ↦ constantEval X M n τ d) (simplexChain σ (1 : R))
     simp only [chainsDesc_simplexChain_one, map_add]
   map_smul' r c := by
+    -- As for `map_add'`, read the scalar multiple as one of morphisms out of the singular chains,
+    -- then unfold both sides to `chainsDesc` on the chain of `σ`.
     change _ = (r • _ : ((TopCat.toSSet.obj X).chainComplex (ModuleCat.of R R)).X n ⟶ M)
     refine ModuleCat.hom_ext (singularChains_linearMap_ext fun σ ↦ ?_)
     change chainsDesc (fun τ ↦ constantEval X M n τ (r • c)) (simplexChain σ (1 : R)) =
@@ -126,6 +133,9 @@ lemma cochainComplexConstantXEquiv_d (n : ℕ)
         (cochainComplexConstantXEquiv X M n c) := by
   rw [ChainComplex.linearYonedaObj_d_apply]
   refine ModuleCat.hom_ext (singularChains_linearMap_ext fun σ ↦ ?_)
+  -- Unfold both sides to `chainsDesc`, the composite on the right to the singular boundary
+  -- followed by `chainsDesc`; as in `map_add'`, the two carriers of the chains block a rewrite
+  -- with `cochainComplexConstantXEquiv_apply_simplexChain` and `ModuleCat.hom_comp`.
   change chainsDesc (fun τ ↦ constantEval X M (n + 1) τ _) (simplexChain σ (1 : R)) =
     chainsDesc (fun τ ↦ constantEval X M n τ c)
       (((singularChains R).obj X).d (n + 1) n (simplexChain σ (1 : R)))
@@ -181,6 +191,9 @@ lemma cochainComplexConstantIso_hom_naturality {Y : TopCat.{u}} (f : Y ⟶ X) :
       (cochainComplexConstantIso X M).hom ≫ TopCat.singularCochainComplexMap f := by
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun c ↦
     ModuleCat.hom_ext (singularChains_linearMap_ext (k := R) fun σ ↦ ?_))
+  -- Unfold the composites, `cochainComplexConstantIso` and `TopCat.singularCochainComplexMap`
+  -- (precomposition with the chain map of `f`) to evaluations of the degreewise identification,
+  -- which `simp` cannot reach through the `linearYonedaObj` carriers.
   change (cochainComplexConstantXEquiv Y M n
       ((cochainComplexCoefficientMap (pullbackConstantIso f.hom M).hom).f n
         ((cochainComplexPullback f ((constantFunctor X).obj M)).f n c))).hom (simplexChain σ 1) =
@@ -188,7 +201,8 @@ lemma cochainComplexConstantIso_hom_naturality {Y : TopCat.{u}} (f : Y ⟶ X) :
   rw [singularChains_map_f_simplexChain, cochainComplexConstantXEquiv_apply_simplexChain,
     cochainComplexConstantXEquiv_apply_simplexChain, cochainComplexCoefficientMap_eval,
     cochainComplexPullback_eval, pullbackConstantIso_hom_app]
-  rfl
+  -- The value lies in the fibre at the initial vertex of the constant system, which is `M`.
+  exact congrArg ((1 : R) • ·) (CategoryTheory.id_apply (X := M) _)
 
 variable {M} in
 /-- The constant-system comparison commutes with a morphism of fibres, acting on cochains with
@@ -204,13 +218,16 @@ lemma cochainComplexConstantIso_hom_naturality_coefficient {M' : ModuleCat.{u} R
   simp only [HomologicalComplex.comp_f,
     ChainComplex.linearYonedaObjMap_f_hom_apply, cochainComplexConstantIso_hom_f_apply,
     ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- Restate the goal with the chains of `(singularChains R).obj X`, on which
+  -- `cochainComplexConstantXEquiv_apply_simplexChain` is stated.
   change (cochainComplexConstantXEquiv X M' n
       ((cochainComplexCoefficientMap ((constantFunctor X).map g)).f n c)).hom
         (simplexChain σ (1 : R)) =
     g.hom ((cochainComplexConstantXEquiv X M n c).hom (simplexChain σ (1 : R)))
   rw [cochainComplexConstantXEquiv_apply_simplexChain,
     cochainComplexConstantXEquiv_apply_simplexChain, one_smul, one_smul,
-    cochainComplexCoefficientMap_eval]
+    cochainComplexCoefficientMap_eval, constantFunctor_map_app]
+  -- `ConcreteCategory.hom` on `ModuleCat` is `ModuleCat.Hom.hom`.
   rfl
 
 variable {X} in
