@@ -19,7 +19,9 @@ the quotient of nested submodules; for ideals `J ≤ I` of a commutative ring `B
 `Submodule.Subquotient p q` names this quotient. As an abbreviation it carries Mathlib's quotient
 instances. Elaborated once for a module over a general ring, it also applies to ideals of rings for
 which elaborating the quotient directly fails instance search, such as the cyclotomic completion
-`TauCeti.CycloCompletion R S`, a subalgebra of a product of quotient rings.
+`TauCeti.CycloCompletion R S`, a subalgebra of a product of quotient rings. The graded piece
+`TauCeti.GradedPiece F p` of an increasing filtration `F` is the subquotient of `F p` by
+`F (p - 1)`.
 
 ## Main definitions
 

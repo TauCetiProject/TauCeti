@@ -44,7 +44,7 @@ nontrivial ring.
 * `TauCeti.CycloCompletion.ker_factorialGradedMap`: for `N ≠ 0`, the kernel is the ideal of
   `q ^ N - 1`.
 * `TauCeti.CycloCompletion.factorialGradedEquiv_mk`: the equivalence sends the class of `g` to the
-  class of `P_{N-1} g`.
+  class of `P_{N-1} g`, and `TauCeti.CycloCompletion.factorialGradedEquiv_symm_mk` is its inverse.
 * `TauCeti.CycloCompletion.finrank_factorialGraded`: over a nontrivial ring the graded piece has
   rank `N`.
 
@@ -122,8 +122,23 @@ noncomputable def factorialGradedEquiv (N : ℕ) [NeZero N] :
 /-- The factorial graded equivalence sends the class of `g` to the class of `P_{N-1} g`. -/
 @[simp]
 theorem factorialGradedEquiv_mk {N : ℕ} [NeZero N] (g : R[X]) :
-    factorialGradedEquiv R N (AdjoinRoot.mk _ g) = factorialGradedMap R N g :=
-  (rfl)
+    factorialGradedEquiv R N (AdjoinRoot.mk _ g) = factorialGradedMap R N g := by
+  -- Unfold `factorialGradedEquiv`. `AdjoinRoot.mk` is by definition the quotient map
+  -- `Submodule.Quotient.mk` of `(q ^ N - 1)`, which each of the three equivalences carries along.
+  change ((Submodule.Quotient.restrictScalarsEquiv R (Ideal.span {X ^ N - 1} : Ideal R[X])).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (ker_factorialGradedMap (R := R) (N := N)).symm ≪≫ₗ
+    (factorialGradedMap R N).quotKerEquivOfSurjective (factorialGradedMap_surjective N))
+      (Submodule.Quotient.mk g) = _
+  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+/-- The inverse of the factorial graded equivalence sends the class of `P_{N-1} g` to the class
+of `g`. -/
+@[simp]
+theorem factorialGradedEquiv_symm_mk {N : ℕ} [NeZero N] (g : R[X]) :
+    (factorialGradedEquiv R N).symm (factorialGradedMap R N g) = AdjoinRoot.mk _ g :=
+  (LinearEquiv.symm_apply_eq _).2 (factorialGradedEquiv_mk g).symm
 
 /-- **The factorial graded pieces have rank `N`.** Over a nontrivial ring, `H_{R,N} / H_{R,N+1}`
 has rank `N`, the rank of `R[q]/(q ^ N - 1)`. -/
