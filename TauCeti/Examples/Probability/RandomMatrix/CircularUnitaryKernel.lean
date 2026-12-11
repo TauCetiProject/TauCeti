@@ -10,8 +10,8 @@ public import TauCeti.Probability.RandomMatrices.CircularUnitary.Kernel
 /-!
 # Checks for the CUE kernel
 
-The roadmap checks for the kernel of the circular unitary ensemble, relative to Lebesgue measure
-on `[0, 2π)`:
+Sanity checks for the kernel of the circular unitary ensemble, relative to Lebesgue measure on
+`[0, 2π)`:
 
 * `K(θ, θ) = n / (2π)` and `∫₀^{2π} K(θ, θ) dθ = n`; at `n = 2` these are `1 / π` and `2`;
 * at `n = 2`, `∫∫ |e^{iθ₁} - e^{iθ₂}|² dθ₁ dθ₂ = 2 (2π)²` over `[0, 2π)²`, so the eigenangle
