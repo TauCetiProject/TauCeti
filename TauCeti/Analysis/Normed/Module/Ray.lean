@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Analysis.Normed.Module.Ray
 public import TauCeti.LinearAlgebra.Ray
 
 /-!
@@ -17,10 +18,15 @@ vanishes at every earlier point. For a map into a normed additive group, this va
 follows from monotonicity of the norm. No compatibility between the norm and scalar
 multiplication is needed.
 
+In a real normed space, the segment between two points of a ray keeps any lower bound on the norm
+of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
+
 ## Main results
 
 * `TauCeti.sameRay_of_partition_of_monotoneOn_norm`: rays chain through a partition when the norm
   is nondecreasing.
+* `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
+  `r` has norm at least `r`.
 -/
 
 public section
@@ -47,3 +53,21 @@ theorem sameRay_of_partition_of_monotoneOn_norm {k : ℕ} (τ : Fin (k + 2) → 
     ht
 
 end TauCeti
+
+namespace SameRay
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x y : E} {a b r : ℝ}
+
+/-- **The segment between two points of a ray keeps a lower bound on the norm.** If `x` and `y`
+lie on the same ray and both have norm at least `r`, then so does every convex combination
+`a • x + b • y`. -/
+theorem le_norm_smul_add_smul (h : SameRay ℝ x y) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) : r ≤ ‖a • x + b • y‖ := by
+  rw [((h.nonneg_smul_left ha).nonneg_smul_right hb).norm_add, norm_smul_of_nonneg ha,
+    norm_smul_of_nonneg hb]
+  have hr : r = a * r + b * r := by rw [← add_mul, hab, one_mul]
+  have h₁ := mul_le_mul_of_nonneg_left hx ha
+  have h₂ := mul_le_mul_of_nonneg_left hy hb
+  linarith
+
+end SameRay

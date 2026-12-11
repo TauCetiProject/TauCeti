@@ -69,6 +69,8 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal_of_nonneg` and
   `TauCeti.Floer.continuous_apply_endChart_of_nonneg`: on an input end, the circles at heights
   `x ≥ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
+* `TauCeti.Floer.endChart_inf_mem_thricePuncturedSphereReal_of_nonpos`: on the output end, the
+  circles at heights `x ≤ 0` lie in `S`.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
   `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
   radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
@@ -637,6 +639,11 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
 theorem endChart_mem_thricePuncturedSphereReal_of_nonneg {q : Puncture} (hq : q ≠ inf) {x : ℝ}
     (hx : 0 ≤ x) (t : ℝ) : endChart q (x, t) ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; exact hx)
+
+/-- The point of the output end at a height `x ≤ 0` lies in the pair of pants. -/
+theorem endChart_inf_mem_thricePuncturedSphereReal_of_nonpos {x : ℝ} (hx : x ≤ 0) (t : ℝ) :
+    endChart inf (x, t) ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by simp; linarith)
 
 /-- The loop `t ↦ u(φ_q(x, t))` of a map `u` continuous on the pair of pants, along an input end
 `q` at a height `x ≥ 0`, is continuous. -/

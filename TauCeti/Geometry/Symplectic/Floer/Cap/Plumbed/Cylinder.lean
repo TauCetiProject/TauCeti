@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.OutputPlane
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
+import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.OutputSweep
 
 /-!
@@ -397,6 +398,11 @@ private theorem tendsto_neckFamily_atTop (hu : ContinuousOn u thricePuncturedSph
 
 end Family
 
+/-- Pairing with a fixed member `μ` of a family sends a filter `l` to `𝓝 μ ×ˢ l`. -/
+private theorem tendsto_prodMk_left_nhds (μ : I) {l : Filter (ℝ × ℝ)} :
+    Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
+  tendsto_const_nhds.prodMk tendsto_id
+
 /-! ### Transport of cap classes along the input end -/
 
 namespace SphericalCapClass
@@ -423,13 +429,12 @@ private theorem exists_transportAlong_pairOfPantsInputHomotopy_eq
         G (r, t) = plumbedReceivingMap q L u (endChart q (max (-Real.log (r / (1 - r))) 0, t))) ∧
       ∀ κ : SphericalCapClass ω c γ, transportAlong (pairOfPantsInputHomotopy hu hq hγ) κ =
         transportAlong G (transportAlong (plumbedEndHomotopy hu hq (by linarith) hγ) κ) := by
-  have hmk (μ : I) {l : Filter (ℝ × ℝ)} :
-      Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
-    tendsto_const_nhds.prodMk tendsto_id
   have hW := continuous_neckFamily hu hq (by linarith : 2 < L)
   have hw (μ : I) : Continuous (neckFamily u q L μ) := hW.comp (Continuous.prodMk_right μ)
-  have h₀ (μ : I) (t : I) := (tendsto_neckFamily_atBot hu hq (by linarith) μ t).comp (hmk μ)
-  have h₁ (μ : I) (t : I) := (tendsto_neckFamily_atTop hu hq (by linarith) μ t).comp (hmk μ)
+  have h₀ (μ : I) (t : I) := (tendsto_neckFamily_atBot hu hq (by linarith) μ t).comp
+    (tendsto_prodMk_left_nhds μ)
+  have h₁ (μ : I) (t : I) := (tendsto_neckFamily_atTop hu hq (by linarith) μ t).comp
+    (tendsto_prodMk_left_nhds μ)
   -- The free homotopies of the members of the family.
   let Φ : I → HomotopyWith
       (plumbedNeckLoop (continuousOn_plumbedSphere_of_thricePuncturedSphereReal q L hu) hq
@@ -654,11 +659,6 @@ section OutputEndCylinder
 
 variable {X : Type*} [TopologicalSpace X] {h : ℝ} {u : ℝ × ℝ → X}
 
-/-- The points of the output end at the heights `s ≤ 0` lie in the pair of pants. -/
-private theorem endChart_inf_mem {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
-    endChart inf (s, t) ∈ thricePuncturedSphereReal :=
-  endChart_mem_thricePuncturedSphereReal (by simp; linarith)
-
 /-- The part of the output end of `u` beyond the circle `s_∞ = h`, with its height shifted by
 `2μ`: its loop at `s` is the loop of `u` along the output end at the height `min (2μ - s) h`. The
 member `μ = 0` traces `TauCeti.Floer.outputEndHomotopy`; the member `μ = 1` is the part of the
@@ -669,7 +669,7 @@ private def outputEndMap (u : ℝ × ℝ → X) (h : ℝ) (μ : I) (z : ℝ × �
 private theorem continuous_outputEndMap (hu : ContinuousOn u thricePuncturedSphereReal)
     (hh : h ≤ 0) : Continuous fun q : I × ℝ × ℝ ↦ outputEndMap u h q.1 q.2 :=
   hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
-    fun q ↦ endChart_inf_mem ((min_le_right _ _).trans hh) _
+    fun q ↦ endChart_inf_mem_thricePuncturedSphereReal_of_nonpos ((min_le_right _ _).trans hh) _
 
 omit [TopologicalSpace X] in
 private theorem outputEndMap_mk_zero (u : ℝ × ℝ → X) (h : ℝ) (μ : I) (s : ℝ) :
@@ -718,8 +718,8 @@ def outputEndHomotopy (hu : ContinuousOn u thricePuncturedSphereReal) (hh : h �
     HomotopyWith (outputNeckLoop hu hh).toContinuousMap γ.toContinuousMap fun g ↦ g 0 = g 1 :=
   asymptoticLoopHomotopy (w := outputEndMap u h 0)
     ((continuous_outputEndMap hu hh).comp (Continuous.prodMk_right 0)) (outputEndMap_mk_zero u h 0)
-    (fun t ↦ (tendsto_outputEndMap_atBot hu hh 0 t).comp (tendsto_const_nhds.prodMk tendsto_id))
-    (fun t ↦ (tendsto_outputEndMap_atTop hγ 0 t).comp (tendsto_const_nhds.prodMk tendsto_id))
+    (fun t ↦ (tendsto_outputEndMap_atBot hu hh 0 t).comp (tendsto_prodMk_left_nhds 0))
+    (fun t ↦ (tendsto_outputEndMap_atTop hγ 0 t).comp (tendsto_prodMk_left_nhds 0))
 
 /-- At a time `r ∈ (0, 1)`, the loop of the end cylinder along the output end is the loop of `u`
 along the output end at the height `min (-log (r / (1 - r))) h`. -/
@@ -756,23 +756,6 @@ private theorem outputReceivingMap_pairOfPantsOutputSweep (hh : h ≤ -1) {s : �
   outputReceivingMap_eq_of_le ((norm_symm_pairOfPantsOutputSweep_le hs t).trans
     (two_le_endRadius_inf (by linarith)))
 
-omit [TopologicalSpace X] in
-/-- The receiving half of `u` at the circle `s_∞ = h ≤ -1` is `u` on the parts `s ≥ 0` of the input
-ends, which lie within distance `3/2` of `0`. -/
-private theorem outputReceivingMap_endChart_eq_of_nonneg (hh : h ≤ -1) {q : Puncture} (hq : q ≠ inf)
-    {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
-    outputReceivingMap h u (endChart q (s, t)) = u (endChart q (s, t)) := by
-  refine outputReceivingMap_eq_of_le ?_
-  rw [equivRealProdCLM_symm_endChart]
-  have hd := norm_cylindricalEndLift_sub_endCenter q (Complex.equivRealProdCLM.symm (s, t))
-  have h₁ := endRadius_le_half hq (x := (Complex.equivRealProdCLM.symm (s, t)).re)
-    (by simpa using hs)
-  have h₂ := norm_endCenter_le_one q
-  have h₃ := norm_sub_norm_le (q.cylindricalEndLift (Complex.equivRealProdCLM.symm (s, t)))
-    q.endCenter
-  have h₄ := two_le_endRadius_inf (x := h + 1) (by linarith)
-  linarith
-
 /-- The point of the output sweep at the height `σ`, moved towards the circle `s_∞ = h`: the point
 with parameter `μ` of the segment from the point of the sweep at the height `min σ (2 - h)` to the
 image of the point at the height `σ` under the radial clamp of the receiving half. Up to the height
@@ -804,23 +787,6 @@ private theorem outputNeckPoint_mk_zero (h μ s : ℝ) :
     simpa using pairOfPantsOutputSweep_apply_add_one x 0
   simp only [outputNeckPoint, hp]
 
-/-- A point of a segment between two positive multiples `e v` and `f v` of a complex number `v`, at
-distance at least `2` from `0`, is at distance at least `2` from `0`. -/
-private theorem two_le_norm_smul_add_smul {v : ℂ} {e f μ : ℝ} (he : 0 ≤ e) (hf : 0 ≤ f)
-    (hμ₀ : 0 ≤ μ) (hμ₁ : μ ≤ 1) (hev : 2 ≤ e * ‖v‖) (hfv : 2 ≤ f * ‖v‖) :
-    2 ≤ ‖(1 - μ) • ((e : ℂ) * v) + μ • ((f : ℂ) * v)‖ := by
-  have hcoef : 0 ≤ (1 - μ) * e + μ * f :=
-    add_nonneg (mul_nonneg (by linarith) he) (mul_nonneg hμ₀ hf)
-  have hP : (1 - μ) • ((e : ℂ) * v) + μ • ((f : ℂ) * v) = (((1 - μ) * e + μ * f : ℝ) : ℂ) * v := by
-    simp only [Complex.real_smul]
-    push_cast
-    ring
-  rw [hP, norm_mul, Complex.norm_real, Real.norm_of_nonneg hcoef,
-    show ((1 - μ) * e + μ * f) * ‖v‖ = (1 - μ) * (e * ‖v‖) + μ * (f * ‖v‖) by ring]
-  have h₁ : (1 - μ) * 2 ≤ (1 - μ) * (e * ‖v‖) := mul_le_mul_of_nonneg_left hev (by linarith)
-  have h₂ : μ * 2 ≤ μ * (f * ‖v‖) := mul_le_mul_of_nonneg_left hfv hμ₀
-  linarith
-
 /-- Beyond the height `2` of the output sweep, the segment of `TauCeti.Floer.outputNeckPoint` lies
 on the ray from `0` through the point `v` of the output end at the height `2 - σ`, at distance at
 least `2` from `0`: its ends are the positive multiples of `v` at the radii of the circle at the
@@ -843,35 +809,39 @@ private theorem two_le_norm_symm_outputNeckPoint (hh : h ≤ -1) {μ : ℝ} (hμ
   have hvpos : 0 < ‖v‖ := hv ▸ inf.endRadius_pos _
   -- The first end of the segment is `e • v`, at the radius of the circle at the height `2 - m`.
   set e := Real.exp (2 * Real.pi * (2 - s - (2 - m)))
-  have hy : inf.cylindricalEndLift (↑(2 - m) + ↑t * Complex.I) = (e : ℂ) * v := by
+  have hy : inf.cylindricalEndLift (↑(2 - m) + ↑t * Complex.I) = e • v := by
     have h' := cylindricalEndLift_sub_endCenter_eq_exp_mul inf (2 - s) (2 - m) t
-    rwa [endCenter_inf, sub_zero, sub_zero] at h'
-  have hA : Complex.equivRealProdCLM.symm (pairOfPantsOutputSweep (m, t)) = (e : ℂ) * v := by
+    rwa [endCenter_inf, sub_zero, sub_zero, ← Complex.real_smul] at h'
+  have hA : Complex.equivRealProdCLM.symm (pairOfPantsOutputSweep (m, t)) = e • v := by
     rw [pairOfPantsOutputSweep_mk_of_two_lt hm, hsymm, hy]
-  have he : 2 ≤ e * ‖v‖ := by
+  have he : 2 ≤ ‖e • v‖ := by
     have h' := norm_cylindricalEndLift_sub_endCenter inf (↑(2 - m) + ↑t * Complex.I)
-    rw [endCenter_inf, sub_zero, hy, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le] at h'
+    rw [endCenter_inf, sub_zero, hy] at h'
     rw [h']
     exact two_le_endRadius_inf (by simp; linarith)
   -- The second end is `f • v`, at the clamped radius `g = f ‖v‖`, between the radius of the
   -- circle `s_∞ = h` and `‖v‖`.
   set g := smoothLowerTruncation (inf.endRadius h) (inf.endRadius (h + 1)) ‖v‖
   have hB : Complex.equivRealProdCLM.symm (outputReceivingMap h id (pairOfPantsOutputSweep (s, t)))
-      = ((g / ‖v‖ : ℝ) : ℂ) * v := by
-    rw [pairOfPantsOutputSweep_mk_of_two_lt hs, outputReceivingMap_apply, id_eq,
+      = (g / ‖v‖) • v := by
+    simp only [pairOfPantsOutputSweep_mk_of_two_lt hs, outputReceivingMap_apply, id_eq,
       equivRealProdCLM_symm_realChart, hsymm, radialClamp_def, radialRescale_apply, endCenter_inf,
-      zero_add, sub_zero, Complex.real_smul]
+      zero_add, sub_zero, v, g]
   have hg : 2 ≤ g := by
     have h₁ := two_le_endRadius_inf (x := h) (by linarith)
     have h₂ : 2 ≤ ‖v‖ := hv ▸ two_le_endRadius_inf (by linarith)
     rcases Set.mem_uIcc.1 (smoothLowerTruncation_mem_uIcc (inf.endRadius h)
       (inf.endRadius (h + 1)) ‖v‖) with hg | hg <;> linarith [hg.1]
+  have hf : 0 ≤ g / ‖v‖ := div_nonneg (by linarith) hvpos.le
+  have hgv : 2 ≤ ‖(g / ‖v‖) • v‖ := by
+    rwa [norm_smul_of_nonneg hf, div_mul_cancel₀ _ hvpos.ne']
   have hQ : outputNeckPoint h μ (s, t) = (1 - μ) • pairOfPantsOutputSweep (m, t) +
-      μ • outputReceivingMap h id (pairOfPantsOutputSweep (s, t)) := rfl
+      μ • outputReceivingMap h id (pairOfPantsOutputSweep (s, t)) := by
+    simp only [outputNeckPoint, m]
   rw [hQ, map_add, map_smul, map_smul, hA, hB]
-  exact two_le_norm_smul_add_smul (Real.exp_pos _).le (div_nonneg (by linarith) hvpos.le) hμ₀ hμ₁
-    he (by rwa [div_mul_cancel₀ _ hvpos.ne'])
+  -- Both ends are nonnegative multiples of `v`, so they lie on one ray.
+  exact ((SameRay.refl v).nonneg_smul_left (Real.exp_pos _).le).nonneg_smul_right hf
+    |>.le_norm_smul_add_smul (by linarith) hμ₀ (sub_add_cancel 1 μ) he hgv
 
 private theorem outputNeckPoint_mem (hh : h ≤ -1) {μ : ℝ} (hμ₀ : 0 ≤ μ) (hμ₁ : μ ≤ 1)
     (z : ℝ × ℝ) : outputNeckPoint h μ z ∈ thricePuncturedSphereReal := by
@@ -944,14 +914,13 @@ private theorem exists_transportAlong_outputEndHomotopy_eq
         F (r, t) = u (endChart inf (min (2 - Real.log (r / (1 - r))) h, t))) ∧
       ∀ κ : SphericalCapClass ω c (outputNeckLoop hu hh),
         transportAlong (outputEndHomotopy hu hh hγ) κ = transportAlong F κ := by
-  have hmk (μ : I) {l : Filter (ℝ × ℝ)} :
-      Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
-    tendsto_const_nhds.prodMk tendsto_id
   -- The family of end cylinders with their heights shifted by `2μ`.
   have hE := continuous_outputEndMap hu hh
   have he (μ : I) : Continuous (outputEndMap u h μ) := hE.comp (Continuous.prodMk_right μ)
-  have e₀ (μ : I) (t : I) := (tendsto_outputEndMap_atBot hu hh μ t).comp (hmk μ)
-  have e₁ (μ : I) (t : I) := (tendsto_outputEndMap_atTop (h := h) hγ μ t).comp (hmk μ)
+  have e₀ (μ : I) (t : I) := (tendsto_outputEndMap_atBot hu hh μ t).comp
+    (tendsto_prodMk_left_nhds μ)
+  have e₁ (μ : I) (t : I) := (tendsto_outputEndMap_atTop (h := h) hγ μ t).comp
+    (tendsto_prodMk_left_nhds μ)
   let Ψ : I → HomotopyWith (outputNeckLoop hu hh).toContinuousMap γ.toContinuousMap
       fun g ↦ g 0 = g 1 := fun μ ↦
     asymptoticLoopHomotopy (he μ) (outputEndMap_mk_zero u h μ) (e₀ μ) (e₁ μ)
@@ -980,9 +949,6 @@ private theorem exists_transportAlong_pairOfPantsOutputHomotopy_eq
         transportAlong (pairOfPantsOutputHomotopy hu hγ) κ =
           transportAlong (outputEndHomotopy hu (by linarith) hγ) (transportAlong G κ) := by
   have hh₀ : h ≤ 0 := by linarith
-  have hmk (μ : I) {l : Filter (ℝ × ℝ)} :
-      Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
-    tendsto_const_nhds.prodMk tendsto_id
   -- The family deforming the core and output end of `u` up to the circle into those of the
   -- receiving half.
   have hW : Continuous fun q : I × ℝ × ℝ ↦ u (outputNeckPoint h q.1 q.2) :=
@@ -991,8 +957,10 @@ private theorem exists_transportAlong_pairOfPantsOutputHomotopy_eq
   have hw (μ : I) : Continuous fun z ↦ u (outputNeckPoint h μ z) :=
     hW.comp (Continuous.prodMk_right μ)
   have hl (μ : I) (s : ℝ) := congrArg u (outputNeckPoint_mk_zero h μ s)
-  have h₀ (μ : I) (t : I) := (tendsto_outputNeckPoint_atBot hu hh μ t).comp (hmk μ)
-  have h₁ (μ : I) (t : I) := (tendsto_outputNeckPoint_atTop hu hh μ t).comp (hmk μ)
+  have h₀ (μ : I) (t : I) := (tendsto_outputNeckPoint_atBot hu hh μ t).comp
+    (tendsto_prodMk_left_nhds μ)
+  have h₁ (μ : I) (t : I) := (tendsto_outputNeckPoint_atTop hu hh μ t).comp
+    (tendsto_prodMk_left_nhds μ)
   let Φ : I → HomotopyWith ((pairOfPantsInputLoop hu (q := zero) (by decide)).collaredTrans
       (pairOfPantsInputLoop hu (q := one) (by decide))).toContinuousMap
       (outputNeckLoop hu hh₀).toContinuousMap fun g ↦ g 0 = g 1 := fun μ ↦
@@ -1056,7 +1024,7 @@ theorem pantsGlue_pairOfPantsHom_eq_transportAlong_pantsGlue_outputReceivingHom
   -- The receiving half is `u` on the input ends, so only the core and output end differ.
   have hl (p : Puncture) (hp : p ≠ inf) (t : I) :
       pairOfPantsInputLoop hR hp t = pairOfPantsInputLoop hu hp t := by
-    simpa using outputReceivingMap_endChart_eq_of_nonneg (u := u) hh hp le_rfl t
+    simpa using outputReceivingMap_endChart_of_nonneg (u := u) hh hp le_rfl t
   have hF (p : Puncture) (hp : p ≠ inf) {z : X} {δ : Path z z}
       (hδ : ∀ t : I, Tendsto (u ∘ endChart p) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (δ t))) (r t : I)
       (hr : (r : ℝ) ∈ Ioo 0 1) :
@@ -1064,7 +1032,7 @@ theorem pantsGlue_pairOfPantsHom_eq_transportAlong_pantsGlue_outputReceivingHom
         (r, t) = pairOfPantsInputHomotopy hu hp hδ (r, t) := by
     rw [pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr,
       pairOfPantsInputHomotopy_apply_of_mem_Ioo _ _ _ hr]
-    exact outputReceivingMap_endChart_eq_of_nonneg hh hp (le_max_right _ _) _
+    exact outputReceivingMap_endChart_of_nonneg hh hp (le_max_right _ _) _
   exact (transportAlong_pantsGlue_congr (by simpa using hl zero (by decide) 0)
     (hl zero (by decide)) (hl one (by decide))
     (fun r t hr ↦ by rw [pairOfPantsOutputHomotopy_apply_of_mem_Ioo _ _ hr, hG r t hr])
