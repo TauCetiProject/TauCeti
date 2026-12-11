@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
-public import TauCeti.MeasureTheory.Integral.Dunford.Lp
+public import TauCeti.MeasureTheory.Integral.Pettis.DunfordLp
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 

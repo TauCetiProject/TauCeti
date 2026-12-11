@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.DoubleDual
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
-public import TauCeti.MeasureTheory.Integral.Dunford.Lp
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
+public import TauCeti.MeasureTheory.Integral.Pettis.DunfordLp
 
 /-!
 # Pettis integrals against essentially bounded multipliers
@@ -173,17 +173,25 @@ variable [CompleteSpace X] {hf : PettisIntegrable 𝕜 f μ}
 variable (f) in
 /-- The Pettis integration operator `g ↦ (P)∫ g • f` from `L∞(μ)` to a Banach space `X`, for a
 Pettis integrable function `f`. Its value at `g` is the unique `x ∈ X` with
-`x' x = ∫ s, g s * x' (f s) ∂μ` for every `x' ∈ X*` (`TauCeti.pettisLinftyCLM_apply_eq_iff`). -/
+`x' x = ∫ s, g s * x' (f s) ∂μ` for every `x' ∈ X*` (`TauCeti.pettisLinftyCLM_apply_eq_iff`).
+It is defined as the lift to `X` of the Dunford integration operator `TauCeti.dunfordLpCLM` at
+`p = 1`, `q = ∞`, so the lemmas below obtain its properties from the lemmas about such lifts by
+unfolding this definition once. -/
 def pettisLinftyCLM (hf : PettisIntegrable 𝕜 f μ) : Lp 𝕜 ∞ μ →L[𝕜] X :=
-  (dunfordLinftyCLM f hf.weaklyIntegrable).liftDoubleDual (dunfordLinftyCLM_mem_range hf)
+  ContinuousLinearMap.liftDoubleDual
+    (dunfordLpCLM f fun x' ↦ memLp_one_iff_integrable.2 (hf.weaklyIntegrable.integrable_apply x'))
+    fun g ↦ by
+      rw [← dunfordLinftyCLM_eq_dunfordLpCLM (hf := hf.weaklyIntegrable)]
+      exact dunfordLinftyCLM_mem_range hf g
 
 /-- The canonical image of the Pettis integral `(P)∫ g • f` in the bidual is the functional
 `x' ↦ ∫ g * x' ∘ f`. -/
 @[simp]
 theorem inclusionInDoubleDual_pettisLinftyCLM (g : Lp 𝕜 ∞ μ) :
     inclusionInDoubleDual 𝕜 X (pettisLinftyCLM f hf g) =
-      dunfordLinftyCLM f hf.weaklyIntegrable g :=
-  ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual _ _ g
+      dunfordLinftyCLM f hf.weaklyIntegrable g := by
+  rw [dunfordLinftyCLM_eq_dunfordLpCLM]
+  exact ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual _ _ g
 
 /-- The scalar tests of the Pettis integral `(P)∫ g • f` are the integrals of `g` against the
 scalar tests of `f`. -/
@@ -201,8 +209,9 @@ theorem pettisLinftyCLM_apply_eq_iff (g : Lp 𝕜 ∞ μ) (x : X) :
 /-- The Pettis integral `(P)∫ g • f` has the norm of the functional `x' ↦ ∫ g * x' ∘ f`, since the
 canonical embedding of `X` into its bidual is isometric. -/
 theorem norm_pettisLinftyCLM_apply (g : Lp 𝕜 ∞ μ) :
-    ‖pettisLinftyCLM f hf g‖ = ‖dunfordLinftyCLM f hf.weaklyIntegrable g‖ :=
-  ContinuousLinearMap.norm_liftDoubleDual_apply _ _ g
+    ‖pettisLinftyCLM f hf g‖ = ‖dunfordLinftyCLM f hf.weaklyIntegrable g‖ := by
+  rw [dunfordLinftyCLM_eq_dunfordLpCLM]
+  exact ContinuousLinearMap.norm_liftDoubleDual_apply _ _ g
 
 /-- The Pettis integration operator is bounded by the norm of the scalar-evaluation operator
 `x' ↦ [x' ∘ f]` into `L¹(μ)`. -/
