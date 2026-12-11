@@ -357,8 +357,7 @@ theorem exists_withDensity_comp_orderedEigenvalues_eq_smul_map :
       (g := fun A ↦ h (orderedEigenvalues A))
       (hh.comp continuous_orderedEigenvalues.measurable).aemeasurable,
     withDensity_congr_ae hpull, ← prod_withDensity_left hh,
-    ← withDensity_mul _ measurable_vandermonde_weight hh]
-  rfl
+    ← withDensity_mul _ measurable_vandermonde_weight hh, Pi.mul_def]
 
 end Measure
 

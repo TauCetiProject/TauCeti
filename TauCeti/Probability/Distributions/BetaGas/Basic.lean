@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
@@ -318,10 +319,7 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
       (betaGasMeasure n β V) := by
   let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := by
-    ext x i
-    rw [← MeasurableEquiv.coe_toEquiv]
-    exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl ℝ) x i
+  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
   have hvol : MeasurePreserving e volume volume :=
     volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
   have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e =
