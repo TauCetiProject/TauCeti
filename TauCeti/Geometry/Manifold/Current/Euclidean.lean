@@ -218,13 +218,8 @@ theorem image_support_testFunctionEquiv (s : TestForm 𝓘(ℝ, E) Ω k) :
 /-- The closed support of a manifold test form maps exactly to its Euclidean closed support. -/
 theorem image_tsupport_testFunctionEquiv (s : TestForm 𝓘(ℝ, E) Ω k) :
     Subtype.val '' closure {x | s x ≠ 0} = tsupport (testFunctionEquiv Ω k s) := by
-  apply le_antisymm
-  · simpa only [image_support_testFunctionEquiv, tsupport] using
-      image_closure_subset_closure_image continuous_subtypeVal (s := {x | s x ≠ 0})
-  · apply closure_minimal
-    · rw [← image_support_testFunctionEquiv]
-      exact image_mono subset_closure
-    · exact (s.isCompact_tsupport.image continuous_subtypeVal).isClosed
+  simpa only [image_support_testFunctionEquiv, tsupport] using
+    image_closure_of_isCompact s.isCompact_tsupport continuous_subtypeVal.continuousOn
 
 end TauCeti.TestForm
 
@@ -251,6 +246,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 @[simp] theorem euclideanEquiv_apply (T : Current 𝓘(ℝ, E) Ω k)
     (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
     euclideanEquiv Ω k T φ = T ((TestForm.testFunctionEquiv Ω k).symm φ) := (rfl)
+
+/-- The inverse current identification acts by the native test-form equivalence. -/
+@[simp] theorem euclideanEquiv_symm_apply (D : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
+    (s : TestForm 𝓘(ℝ, E) Ω k) :
+    (euclideanEquiv Ω k).symm D s = D (TestForm.testFunctionEquiv Ω k s) := (rfl)
 
 /-- The current identification commutes with the boundary. -/
 @[simp] theorem euclideanEquiv_boundaryCLM (T : Current 𝓘(ℝ, E) Ω (k + 1)) :
