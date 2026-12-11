@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Stability of signed wall crossings
@@ -43,13 +44,8 @@ private theorem ker_eq_direction_of_mem_crossings (e : x ⟶ y) {i : ι} {t : �
     (ht : (i, t) ∈ crossings x y) {ν : V →ₗ[ℝ] ℝ}
     (hν : LinearMap.ker ν ≤ (affineSpan ℝ (W i)).direction) :
     LinearMap.ker ν = (affineSpan ℝ (W i)).direction := by
-  have hne := e.down.apply_sub_ne_zero_of_mem_crossings ht hν
-  have hνne : ν ≠ 0 := by
-    intro h
-    simp [h] at hne
-  have hcoatom := LinearMap.isCoatom_ker_of_surjective (ν.surjective_of_ne_zero hνne)
   have htrans := e.down.transverse i ⟨t, (mem_crossings x y i t).mp ht⟩
-  exact ((hcoatom.le_iff.mp hν).resolve_left fun h => htrans (by simp [h])).symm
+  exact ν.ker_eq_of_le_of_ne_top hν fun h => htrans (by simp [h])
 
 section Geometry
 

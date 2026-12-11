@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 
 /-!
 # The inversion `τ ↦ -1/τ` of Jacobi's theta functions
@@ -27,6 +28,11 @@ three follow from it by the half-period translations. All four hold for every `�
 
 * `TauCeti.jacobiThetaOne_neg_inv`, `TauCeti.jacobiThetaTwo_neg_inv`,
   `TauCeti.jacobiThetaThree_neg_inv`, `TauCeti.jacobiThetaFour_neg_inv`: the four laws above.
+* `TauCeti.jacobiThetaTwo_zero_neg_inv`, `TauCeti.jacobiThetaThree_zero_neg_inv`,
+  `TauCeti.jacobiThetaFour_zero_neg_inv`, `TauCeti.deriv_jacobiThetaOne_zero_neg_inv`: the theta
+  constants at `-1/τ`.
+* `TauCeti.neg_I_mul_cpow_half_ne_zero`: the factor `(-iτ)^{1/2}` of these laws is nonzero for
+  `τ ≠ 0`.
 
 ## Attribution
 
@@ -111,5 +117,34 @@ theorem jacobiThetaOne_neg_inv (z τ : ℂ) :
     ring
   rw [h]
   field_simp
+
+/-! ### The theta constants -/
+
+/-- The factor `(-iτ)^{1/2}` of the theta inversion laws is nonzero for `τ ≠ 0`. -/
+theorem neg_I_mul_cpow_half_ne_zero {τ : ℂ} (hτ : τ ≠ 0) : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+  cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ))
+
+/-- The theta constant `θ₃(0|-1/τ) = (-iτ)^{1/2} θ₃(0|τ)`, for every `τ`. -/
+theorem jacobiThetaThree_zero_neg_inv (τ : ℂ) :
+    jacobiThetaThree 0 (-1 / τ) = (-I * τ) ^ (1 / 2 : ℂ) * jacobiThetaThree 0 τ := by
+  simpa using (jacobiThetaThree_neg_inv 0 τ).symm
+
+/-- The theta constant `θ₂(0|-1/τ) = (-iτ)^{1/2} θ₄(0|τ)`, for every `τ`. -/
+theorem jacobiThetaTwo_zero_neg_inv (τ : ℂ) :
+    jacobiThetaTwo 0 (-1 / τ) = (-I * τ) ^ (1 / 2 : ℂ) * jacobiThetaFour 0 τ := by
+  simpa using (jacobiThetaFour_neg_inv 0 τ).symm
+
+/-- The theta constant `θ₄(0|-1/τ) = (-iτ)^{1/2} θ₂(0|τ)`, for every `τ`. -/
+theorem jacobiThetaFour_zero_neg_inv (τ : ℂ) :
+    jacobiThetaFour 0 (-1 / τ) = (-I * τ) ^ (1 / 2 : ℂ) * jacobiThetaTwo 0 τ := by
+  simpa using (jacobiThetaTwo_neg_inv 0 τ).symm
+
+/-- The theta constant `θ₁′(0|-1/τ) = ((-iτ)^{1/2})³ θ₁′(0|τ)`, for every `τ`. -/
+theorem deriv_jacobiThetaOne_zero_neg_inv (τ : ℂ) :
+    deriv (jacobiThetaOne · (-1 / τ)) 0 =
+      ((-I * τ) ^ (1 / 2 : ℂ)) ^ 3 * deriv (jacobiThetaOne · τ) 0 := by
+  rw [deriv_jacobiThetaOne_zero, deriv_jacobiThetaOne_zero, jacobiThetaTwo_zero_neg_inv,
+    jacobiThetaThree_zero_neg_inv, jacobiThetaFour_zero_neg_inv]
+  ring
 
 end TauCeti
