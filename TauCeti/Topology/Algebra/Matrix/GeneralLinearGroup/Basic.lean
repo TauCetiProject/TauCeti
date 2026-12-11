@@ -55,6 +55,9 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   `f` is.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
+  retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
+  on a neighborhood of `1` in `H`.
 -/
 
 public section
@@ -195,6 +198,32 @@ theorem transposeContinuousMulEquiv_symm_apply (g : (GL n A)ᵐᵒᵖ) :
   rfl
 
 end Transpose
+
+/-- **Retract transfer of eventual triviality near `1`.** If `φ : G' →* G` is an open map between
+topological groups, `S ∈ 𝓝 1`, `P' * P = 1`, `r' g * P = P * r (φ g)` on `S`, and `r'` is
+eventually `1` on `H'` near `1` where `φ g ∈ H → g ∈ H'`, then `r` is eventually `1` on `H` near
+`1`. -/
+theorem eventually_eq_one_of_retract {R G G' m m' : Type*} [Semiring R]
+    [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
+    [Group G] [Group G'] [TopologicalSpace G] [TopologicalSpace G']
+    {φ : G' →* G} (hφ_open : IsOpenMap φ)
+    {r : G →* (Matrix m m R)ˣ} {r' : G' →* (Matrix m' m' R)ˣ}
+    {P : Matrix m' m R} {P' : Matrix m m' R}
+    (hP : P' * P = 1) {S : Set G'} (hS : S ∈ nhds (1 : G'))
+    (hcomm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val)
+    {H : Set G} {H' : Set G'} (hH : ∀ g : G', φ g ∈ H → g ∈ H')
+    (hr' : ∀ᶠ g in nhds (1 : G'), g ∈ H' → r' g = 1) :
+    ∀ᶠ s in nhds (1 : G), s ∈ H → r s = 1 := by
+  obtain ⟨U, hU_sub, hU_open, hU1⟩ := mem_nhds_iff.mp (Filter.inter_mem hS hr')
+  refine Filter.mem_of_superset ((hφ_open U hU_open).mem_nhds ⟨1, hU1, map_one φ⟩) ?_
+  rintro s ⟨g, hgU, rfl⟩ hsH
+  obtain ⟨hgS, hrg⟩ := hU_sub hgU
+  have h1 : (r' g).val = 1 := congrArg Units.val (hrg (hH g hsH))
+  refine Units.ext ?_
+  calc
+    (r (φ g)).val = (P' * P) * (r (φ g)).val := by rw [hP, Matrix.one_mul]
+    _ = P' * ((r' g).val * P) := by rw [Matrix.mul_assoc, ← hcomm g hgS]
+    _ = 1 := by rw [h1, Matrix.one_mul, hP]
 
 end Matrix.GeneralLinearGroup
 
