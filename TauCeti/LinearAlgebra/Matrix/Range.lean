@@ -884,7 +884,10 @@ theorem mem_span_col_fromBlocks_zero_iff {R A : Type*} [Semiring R] [AddCommMono
   rw [hv, Submodule.map_span, ← Set.range_comp, LinearEquiv.coe_toLinearMap, h,
     Set.Sum.elim_range, Set.range_comp, Set.range_comp, LinearMap.span_inl_union_inr,
     Submodule.mem_prod]
-  rfl
+  -- The two components of `e v` are the restrictions of `v` to `m` and to `m'`.
+  have h₁ : (e v).1 = v ∘ Sum.inl := funext (LinearEquiv.sumArrowLequivProdArrow_apply_fst v)
+  have h₂ : (e v).2 = v ∘ Sum.inr := funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd v)
+  rw [h₁, h₂]
 
 /-- **The block matrix `[X, -c; Y, c]` spans `L₁ × L₂`.** Let `L₁`, `L₂` be `R`-submodules of
 `Aᵐ`, let the columns of `c` span `L₁ ∩ L₂`, and let `X` and `Y` have columns in `L₁` and in `L₂`

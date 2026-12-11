@@ -43,7 +43,8 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 * `Δ(k g k') = Δ(g)` for `k`, `k' ∈ GL_n(Ô)`, and `Δ(g) = 1` if `g` is integral;
 * `Δ(k d k') = ∏ᵢ δᵢ` for `d` diagonal, where `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô`;
 * `Δ(g⁻¹) = det g · Δ(g)` and `Δ(gᵀ) = Δ(g)`;
-* `Δ(σ g) = σ Δ(g)` for a ring endomorphism `σ` of `𝔸_f` preserving `Ô`, such as conjugation;
+* `Δ(σ g) = σ Δ(g)` for a ring homomorphism `σ : 𝔸_f(E) → 𝔸_f(L)` carrying `Ô_E` into `Ô_L`,
+  such as conjugation;
 * `Δ` is multiplicative on block-diagonal matrices, and on products `a b` where `a` is `1`
   along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of `𝔸_f`: for instance `a`
   supported at a set `S` of finite places and `b` supported off `S`.
@@ -226,19 +227,22 @@ theorem glMultiplier_transpose (g : GL n 𝔸ᶠ[E]) :
   rw [← range_units_map_val_eq_integralUnits]
   exact ⟨t, rfl⟩
 
-/-- A ring endomorphism `σ` of `𝔸_f` mapping `Ô` into itself maps `Ô^×` into itself. -/
-theorem integralUnits_le_comap_units_map {σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]}
-    (hσ : ∀ x ∈ integralAdeles (𝓞 E) E, σ x ∈ integralAdeles (𝓞 E) E) :
-    integralUnits (𝓞 E) E ≤ (integralUnits (𝓞 E) E).comap (Units.map (σ : 𝔸ᶠ[E] →* 𝔸ᶠ[E])) := by
-  rw [integralUnits_eq_units_integralAdeles]
+/-- A ring homomorphism `σ : 𝔸_f(E) → 𝔸_f(L)` mapping `Ô_E` into `Ô_L` maps `Ô_E^×` into
+`Ô_L^×`. -/
+theorem integralUnits_le_comap_units_map {L : Type*} [Field L] [NumberField L]
+    {σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[L]}
+    (hσ : ∀ x ∈ integralAdeles (𝓞 E) E, σ x ∈ integralAdeles (𝓞 L) L) :
+    integralUnits (𝓞 E) E ≤ (integralUnits (𝓞 L) L).comap (Units.map (σ : 𝔸ᶠ[E] →* 𝔸ᶠ[L])) := by
+  rw [integralUnits_eq_units_integralAdeles, integralUnits_eq_units_integralAdeles]
   exact fun u hu ↦ ⟨hσ _ hu.1, hσ _ hu.2⟩
 
-/-- **The multiplier along a ring endomorphism.** If a ring endomorphism `σ` of `𝔸_f` maps `Ô`
-into itself, then `Δ(σ g)` is the image of `Δ(g)` under the map that `σ` induces on
-`𝔸_f^× / Ô^×`. -/
-theorem glMultiplier_map {σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]}
-    (hσ : ∀ x ∈ integralAdeles (𝓞 E) E, σ x ∈ integralAdeles (𝓞 E) E) (g : GL n 𝔸ᶠ[E]) :
-    glMultiplier (map σ g) = QuotientGroup.map _ _ (Units.map (σ : 𝔸ᶠ[E] →* 𝔸ᶠ[E]))
+/-- **The multiplier along a ring homomorphism.** If a ring homomorphism `σ : 𝔸_f(E) → 𝔸_f(L)`
+maps `Ô_E` into `Ô_L`, then `Δ(σ g)` is the image of `Δ(g)` under the map
+`𝔸_f(E)^× / Ô_E^× → 𝔸_f(L)^× / Ô_L^×` that `σ` induces. Conjugation on `𝔸_f` of a CM field is
+the case `L = E`. -/
+theorem glMultiplier_map {L : Type*} [Field L] [NumberField L] {σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[L]}
+    (hσ : ∀ x ∈ integralAdeles (𝓞 E) E, σ x ∈ integralAdeles (𝓞 L) L) (g : GL n 𝔸ᶠ[E]) :
+    glMultiplier (map σ g) = QuotientGroup.map _ _ (Units.map (σ : 𝔸ᶠ[E] →* 𝔸ᶠ[L]))
       (integralUnits_le_comap_units_map hσ) (glMultiplier g) := by
   obtain ⟨u, hu⟩ := exists_isSaturating g
   rw [(hu.map σ hσ).glMultiplier_eq, hu.glMultiplier_eq, GeneralLinearGroup.map_det,

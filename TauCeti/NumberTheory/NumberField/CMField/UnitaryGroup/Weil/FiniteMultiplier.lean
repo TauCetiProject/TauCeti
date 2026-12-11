@@ -58,15 +58,17 @@ elements supported at a set of places.
   saturating matrix `u` of `g`.
 * `TauCeti.WeilData.finMultiplier_ne_zero`: `Δ_f(g) ≠ 0`.
 * `TauCeti.WeilData.isLocallyConstant_finMultiplier`: `Δ_f` is locally constant.
-* `TauCeti.WeilData.finMultiplier_map_mul_mul_map`, `TauCeti.WeilData.finMultiplier_mul_mul_of_mem`:
-  `Δ_f(k g k') = Δ_f(g)` for `k`, `k'` in `GL_n(Ô)`, and in particular in `K₀`.
+* `TauCeti.WeilData.finMultiplier_integralGL_mul_mul_integralGL`,
+  `TauCeti.WeilData.finMultiplier_mul_mul_of_mem`: `Δ_f(k g k') = Δ_f(g)` for `k`, `k'` in
+  `GL_n(Ô)`, and in particular in `K₀`.
 * `TauCeti.WeilData.finMultiplier_inv`, `TauCeti.WeilData.norm_finMultiplier_sq`,
   `TauCeti.WeilData.finMultiplier_transpose`,
   `TauCeti.WeilData.finMultiplier_map_star`, `TauCeti.WeilData.finMultiplier_star`,
-  `TauCeti.WeilData.finMultiplier_map_mul_diagGL_mul_map`,
+  `TauCeti.WeilData.finMultiplier_integralGL_mul_diagGL_mul_integralGL`,
   `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
   `TauCeti.WeilData.finMultiplier_cutGL_mul_cutGL_one_sub`: the laws on `GL_n(𝔸_f)`.
-* `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
+* `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_coe_inv`,
+  `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
@@ -129,22 +131,21 @@ theorem finMultiplier_one : W.finMultiplier (1 : GL n 𝔸ᶠ[E]) = 1 := by
     Units.val_one]
 
 /-- **Bi-invariance.** `Δ_f(k g k') = Δ_f(g)` for `k`, `k' ∈ GL_n(Ô)`. -/
-theorem finMultiplier_map_mul_mul_map (k k' : GL n (integralAdeles (𝓞 E) E)) (g : GL n 𝔸ᶠ[E]) :
-    W.finMultiplier (map (integralAdeles (𝓞 E) E).val.toRingHom k * g *
-      map (integralAdeles (𝓞 E) E).val.toRingHom k') = W.finMultiplier g := by
-  simp only [finMultiplier, glMultiplier_map_mul_mul_map]
+theorem finMultiplier_integralGL_mul_mul_integralGL (k k' : GL n (integralAdeles (𝓞 E) E))
+    (g : GL n 𝔸ᶠ[E]) :
+    W.finMultiplier (integralGL E n k * g * integralGL E n k') = W.finMultiplier g := by
+  simp only [finMultiplier, integralGL_def, glMultiplier_map_mul_mul_map]
 
 /-- **Local constancy.** `Δ_f` is locally constant on `GL_n(𝔸_f)`: by bi-invariance it is
 constant on each coset `g GL_n(Ô)`, which is open. -/
 theorem isLocallyConstant_finMultiplier : IsLocallyConstant (W.finMultiplier (n := n)) := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_
-  have hg : g⁻¹ * g ∈ Set.range (integralGL E n (R := 𝓞 E)) :=
-    ⟨1, by rw [map_one, inv_mul_cancel]⟩
-  filter_upwards [((isOpenEmbedding_integralGL E n).isOpen_range.preimage
-    (continuous_const.mul continuous_id : Continuous fun x : GL n 𝔸ᶠ[E] ↦ g⁻¹ * x)).mem_nhds hg]
-    with h ⟨k, hk⟩
-  obtain rfl : h = g * integralGL E n k := by rw [hk]; exact (mul_inv_cancel_left g h).symm
-  simpa [integralGL_def] using W.finMultiplier_map_mul_mul_map 1 k g
+  have hU : IsOpen ((integralGL E n (R := 𝓞 E)).range : Set (GL n 𝔸ᶠ[E])) := by
+    rw [MonoidHom.coe_range]
+    exact (isOpenEmbedding_integralGL E n).isOpen_range
+  filter_upwards [(hU.leftCoset g).mem_nhds (mem_own_leftCoset _ g)] with h hh
+  obtain ⟨_, ⟨k, rfl⟩, rfl⟩ := Set.mem_smul_set.1 hh
+  simpa using W.finMultiplier_integralGL_mul_mul_integralGL 1 k g
 
 /-- **The finite multiplier of the inverse.** `Δ_f(g⁻¹) = χ_𝔸(det g) Δ_f(g)`. -/
 theorem finMultiplier_inv (g : GL n 𝔸ᶠ[E]) :
@@ -181,24 +182,26 @@ theorem finMultiplier_map_star (g : GL n 𝔸ᶠ[E]) :
 theorem finMultiplier_star (g : GL n 𝔸ᶠ[E]) :
     W.finMultiplier (star g) = conj (W.finMultiplier g) := by
   -- `g*` is the transpose of the entrywise conjugate of `g`.
+  have h_conj : (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]) = starRingEnd 𝔸ᶠ[E] :=
+    RingHom.ext fun a ↦ (finiteAdeleConj_apply a).trans (starRingEnd_apply a).symm
   have h : star g = (transposeMulEquiv n (map (starRingEnd 𝔸ᶠ[E]) g)).unop := Units.ext <| by
     rw [Units.coe_star, star_eq_transpose_map_finiteAdeleConj, coe_unop_transposeMulEquiv,
-      val_map_apply]
-    rfl -- `finiteAdeleConj E` is `star` (`finiteAdeleConj_apply`)
+      val_map_apply, h_conj]
   rw [h, finMultiplier_transpose, finMultiplier_map_star]
 
 /-- **The finite multiplier through elementary divisors.** For `k`, `k' ∈ GL_n(Ô)` and a diagonal
 matrix `d`, `Δ_f(k d k') = ∏ᵢ χ_𝔸(δᵢ)` whenever `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô` for every `i`. -/
-theorem finMultiplier_map_mul_diagGL_mul_map (k k' : GL n (integralAdeles (𝓞 E) E))
+theorem finMultiplier_integralGL_mul_diagGL_mul_integralGL
+    (k k' : GL n (integralAdeles (𝓞 E) E))
     {d δ : n → 𝔸ᶠ[E]ˣ}
     (hδ : ∀ i, Submodule.span (integralAdeles (𝓞 E) E) {(δ i : 𝔸ᶠ[E])} =
       Submodule.span (integralAdeles (𝓞 E) E) {1} ⊓
         Submodule.span (integralAdeles (𝓞 E) E) {(((d i)⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])}) :
-    W.finMultiplier (map (integralAdeles (𝓞 E) E).val.toRingHom k * TauCeti.diagGL d *
-      map (integralAdeles (𝓞 E) E).val.toRingHom k') =
+    W.finMultiplier (integralGL E n k * TauCeti.diagGL d * integralGL E n k') =
         ∏ i, (W.adelicChar.finitePart (δ i) : ℂ) := by
-  simp only [finMultiplier, glMultiplier_map_mul_diagGL_mul_map k k' hδ, map_prod, Units.coe_prod,
-    QuotientGroup.lift_mk, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  simp only [finMultiplier, integralGL_def, glMultiplier_map_mul_diagGL_mul_map k k' hδ, map_prod,
+    Units.coe_prod, QuotientGroup.lift_mk, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass]
 
 /-- **Multiplicativity on block-diagonal matrices.** -/
 theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁ : GL n 𝔸ᶠ[E])
@@ -212,6 +215,13 @@ theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁
 theorem finMultiplier_inv_of_mem {g : GL n 𝔸ᶠ[E]} (hg : g ∈ finiteAdelicUnitaryGroup E n) :
     W.finMultiplier g⁻¹ = conj (W.finMultiplier g) := by
   rw [inv_eq_of_mul_eq_one_right (Unitary.mul_star_self_of_mem hg), finMultiplier_star]
+
+/-- `Δ_f(g⁻¹) = conj Δ_f(g)` for `g ∈ G_f`, stated for the inverse of the matrix of `g`, the
+`simp` normal form of the inverse in `G_f`. -/
+@[simp]
+theorem finMultiplier_coe_inv (g : finiteAdelicUnitaryGroup E n) :
+    W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹ = conj (W.finMultiplier (g : GL n 𝔸ᶠ[E])) :=
+  W.finMultiplier_inv_of_mem g.property
 
 /-- `Δ_f(g) = 1` for `g` in the integral subgroup `K₀ = G_f ∩ GL_n(Ô)`. -/
 theorem finMultiplier_eq_one_of_mem {g : finiteAdelicUnitaryGroup E n}
@@ -227,7 +237,7 @@ theorem finMultiplier_mul_mul_of_mem {k k' : finiteAdelicUnitaryGroup E n}
     W.finMultiplier ((k : GL n 𝔸ᶠ[E]) * g * (k' : GL n 𝔸ᶠ[E])) = W.finMultiplier g := by
   obtain ⟨k₀, hk₀⟩ := mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk
   obtain ⟨k₀', hk₀'⟩ := mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk'
-  rw [← hk₀, ← hk₀', integralGL_def, finMultiplier_map_mul_mul_map]
+  rw [← hk₀, ← hk₀', finMultiplier_integralGL_mul_mul_integralGL]
 
 /-- `|Δ_f(g)|² = [Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]` for `g ∈ G_f`. -/
 theorem norm_finMultiplier_sq_eq_relIndexLattice (g : finiteAdelicUnitaryGroup E n) :
@@ -245,9 +255,12 @@ theorem finitePart_upsilon_det_mul_finMultiplier {g : GL n 𝔸ᶠ[E]}
       ← finiteAdelicUnitaryGroup.coe_detNormOne (g := ⟨g, hg⟩)]
     exact (congrArg ideleNorm (finiteAdelicUnitaryGroup.detNormOne E n ⟨g, hg⟩).property).trans
       (map_one _)
-  rw [← finMultiplier_inv_of_mem W hg, finMultiplier_inv, HeckeCharacter.finitePart_apply,
-    HeckeCharacter.finitePart_apply, adelicChar_apply, ideleClassNorm_mk, h_norm]
-  simp
+  -- Hence `[det g] = |det g|⁻¹ = 1`.
+  have h_index : (genIndex E (det g : 𝔸ᶠ[E]) : ℝ) = 1 := by
+    rw [genIndex_units_eq_inv_norm, ← coe_ideleNorm_ofFiniteIdele, h_norm, Units.val_one,
+      NNReal.coe_one, inv_one]
+  rw [← finMultiplier_inv_of_mem W hg, finMultiplier_inv, finitePart_adelicChar_apply, h_index,
+    Real.one_rpow, Complex.ofReal_one, mul_one]
 
 /-- **Multiplicativity along complementary idempotents.** For an idempotent `e` of `𝔸_f`, the
 finite multiplier of `a b`, where `a` is `g₁` along `e` and `1` along `1 - e` and `b` is `1` along

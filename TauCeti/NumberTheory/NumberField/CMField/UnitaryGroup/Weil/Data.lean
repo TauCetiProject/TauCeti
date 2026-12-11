@@ -87,13 +87,17 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`:
-  `(υ |·|^{−1/2})(x) = υ(x) [x]^{1/2}` at the idele with finite part `x` and infinite part `1`,
-  where `[x] = |x|⁻¹` is the generalised index; for a splitting character `υ`, with
+* `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_normPow_apply`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.norm_finitePart_apply`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_of_mem_integralUnits` and
+  `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`: at the idele
+  with finite part `x` and infinite part `1`, `|x|^s = [x]^{−s}`, where `[x] = |x|⁻¹` is the
+  generalised index, `|χ(x)| = [x]^{−σ}` for a Hecke character `χ` of shift `σ`, `χ |·|^s = χ` on
+  `Ô^×`, and `(υ |·|^{−1/2})(x) = υ(x) [x]^{1/2}`; for a splitting character `υ`, with
   `IsSplitting.integralUnits_le_ker_finitePart_mul_normPow`,
   `IsSplitting.norm_finitePart_mul_normPow_neg_half_sq` and
-  `IsSplitting.finitePart_mul_normPow_neg_half_star`: `υ |·|^s` is trivial on `Ô^×`,
-  `|(υ |·|^{−1/2})(x)|² = [x]` and `(υ |·|^{−1/2})(conj x) = conj (υ |·|^{−1/2})(x)`.
+  `IsSplitting.finitePart_mul_normPow_star`: `υ |·|^s` is trivial on `Ô^×`,
+  `|(υ |·|^{−1/2})(x)|² = [x]` and `(υ |·|^s)(conj x) = conj (υ |·|^{conj s})(x)`.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
@@ -133,11 +137,41 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
-/-! ### The character `υ |·|^{−1/2}` on finite ideles -/
+/-! ### The characters `χ |·|^s` on finite ideles -/
 
 namespace GlobalNumberFields.HeckeCharacter
 
 open NumberField.FiniteAdeleRing
+
+omit [IsCMField E] in
+/-- **`|·|^s` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
+`|x|^s = [x]^{−s}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem finitePart_normPow_apply (s : ℂ) (x : 𝔸ᶠ[E]ˣ) :
+    ((normPow E s).finitePart x : ℂ) = ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) : ℂ) ^ (-s) := by
+  have h_arg : ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg (by exact_mod_cast genIndex_nonneg _)]
+    exact Real.pi_pos.ne
+  rw [finitePart_apply, normPow_apply, coe_ideleClassNorm_ofFiniteIdele, Complex.ofReal_inv,
+    Complex.inv_cpow _ _ h_arg, Complex.cpow_neg]
+
+omit [IsCMField E] in
+/-- **The modulus of a Hecke character on finite ideles.** At the idele with finite part `x` and
+infinite part `1`, `|χ(x)| = [x]^{−σ}`, where `σ` is the shift of `χ` and `[x] = |x|⁻¹` is the
+generalised index of `x`. -/
+theorem norm_finitePart_apply (χ : HeckeCharacter E) (x : 𝔸ᶠ[E]ˣ) :
+    ‖(χ.finitePart x : ℂ)‖ = (genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (-χ.shift) := by
+  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
+  rw [finitePart_apply, norm_apply_eq_rpow_shift, coe_ideleClassNorm_ofFiniteIdele,
+    Real.inv_rpow h_nonneg, Real.rpow_neg h_nonneg]
+
+omit [IsCMField E] in
+/-- **A norm twist on integral units.** For every Hecke character `χ` and every `s`, `χ |·|^s`
+agrees with `χ` at the ideles with finite part a unit of `Ô` and infinite part `1`. -/
+theorem finitePart_mul_normPow_of_mem_integralUnits (χ : HeckeCharacter E) (s : ℂ)
+    {u : 𝔸ᶠ[E]ˣ} (hu : u ∈ integralUnits (𝓞 E) E) :
+    (χ * normPow E s).finitePart u = χ.finitePart u := by
+  ext
+  simp [finitePart_apply, ideleClassNorm_mk, ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hu]
 
 omit [IsCMField E] in
 /-- **`υ |·|^{−1/2}` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
@@ -145,11 +179,9 @@ omit [IsCMField E] in
 theorem finitePart_mul_normPow_neg_half_apply (υ : HeckeCharacter E) (x : 𝔸ᶠ[E]ˣ) :
     ((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ) =
       υ.finitePart x * ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
-  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
-  have h_exp : (-(2⁻¹ : ℂ)) = ((-(2⁻¹ : ℝ) : ℝ) : ℂ) := by push_cast; rfl
-  simp only [finitePart_apply, ContinuousMonoidHom.mul_apply, Units.val_mul, normPow_apply]
-  rw [coe_ideleClassNorm_ofFiniteIdele, h_exp, ← Complex.ofReal_cpow (inv_nonneg.2 h_nonneg),
-    Real.rpow_neg_eq_inv_rpow, inv_inv]
+  rw [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply, neg_neg,
+    Complex.ofReal_cpow (by exact_mod_cast genIndex_nonneg _)]
+  norm_num
 
 variable {Φ : CMType E} {υ : HeckeCharacter E}
 
@@ -157,28 +189,30 @@ variable {Φ : CMType E} {υ : HeckeCharacter E}
 part a unit of `Ô` and infinite part `1`. -/
 theorem IsSplitting.integralUnits_le_ker_finitePart_mul_normPow (hυ : υ.IsSplitting Φ) (s : ℂ) :
     integralUnits (𝓞 E) E ≤ (υ * normPow E s).finitePart.toMonoidHom.ker := fun u hu ↦ by
-  rw [MonoidHom.mem_ker]
+  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    finitePart_mul_normPow_of_mem_integralUnits _ _ hu]
   ext
-  simp [finitePart_apply, hυ.apply_ofFiniteIdele hu, ideleClassNorm_mk,
-    ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hu]
+  simp [finitePart_apply, hυ.apply_ofFiniteIdele hu]
 
 /-- `|(υ |·|^{−1/2})(x)|² = [x]` on finite ideles, for a splitting character `υ`. -/
 theorem IsSplitting.norm_finitePart_mul_normPow_neg_half_sq (hυ : υ.IsSplitting Φ)
     (x : 𝔸ᶠ[E]ˣ) :
     ‖((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) := by
-  have h_nonneg : (0 : ℝ) ≤ genIndex E (x : 𝔸ᶠ[E]) := by exact_mod_cast genIndex_nonneg _
-  rw [finitePart_mul_normPow_neg_half_apply, norm_mul, finitePart_apply, hυ.norm_apply, one_mul,
-    Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg h_nonneg _)]
-  simpa using Real.rpow_inv_natCast_pow h_nonneg (n := 2) two_ne_zero
+  rw [norm_finitePart_apply, shift_mul, (shift_eq_zero_iff υ).2 hυ.norm_apply, shift_normPow,
+    ← Real.rpow_mul_natCast (by exact_mod_cast genIndex_nonneg _)]
+  norm_num
 
-/-- `(υ |·|^{−1/2})(conj x) = conj (υ |·|^{−1/2})(x)` on finite ideles, for a splitting
+/-- `(υ |·|^s)(conj x) = conj ((υ |·|^{conj s})(x))` on finite ideles, for a splitting
 character `υ`. -/
-theorem IsSplitting.finitePart_mul_normPow_neg_half_star (hυ : υ.IsSplitting Φ)
-    (x : 𝔸ᶠ[E]ˣ) :
-    ((υ * normPow E (-(2⁻¹ : ℂ))).finitePart (star x) : ℂ) =
-      conj ((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ) := by
-  rw [finitePart_mul_normPow_neg_half_apply, finitePart_mul_normPow_neg_half_apply,
-    Units.coe_star, IsCMField.genIndex_star, hυ.finitePart_star, map_mul, Complex.conj_ofReal]
+theorem IsSplitting.finitePart_mul_normPow_star (hυ : υ.IsSplitting Φ) (s : ℂ) (x : 𝔸ᶠ[E]ˣ) :
+    ((υ * normPow E s).finitePart (star x) : ℂ) =
+      conj ((υ * normPow E (conj s)).finitePart x : ℂ) := by
+  have h_arg : ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg (by exact_mod_cast genIndex_nonneg _)]
+    exact Real.pi_pos.ne
+  simp only [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply,
+    Units.coe_star, IsCMField.genIndex_star, hυ.finitePart_star]
+  rw [← map_neg, Complex.cpow_conj _ _ h_arg, Complex.conj_ofReal, Complex.conj_conj]
 
 end GlobalNumberFields.HeckeCharacter
 
@@ -495,8 +529,8 @@ fires before `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_apply` unfold
 side. -/
 @[simp↓]
 theorem finitePart_adelicChar_star (x : 𝔸ᶠ[E]ˣ) :
-    (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) :=
-  W.isSplitting.finitePart_mul_normPow_neg_half_star x
+    (W.adelicChar.finitePart (star x) : ℂ) = conj (W.adelicChar.finitePart x : ℂ) := by
+  rw [adelicChar, W.isSplitting.finitePart_mul_normPow_star, map_neg, map_inv₀, map_ofNat]
 
 /-! ### The adelic vacuum and the semicharacter -/
 
