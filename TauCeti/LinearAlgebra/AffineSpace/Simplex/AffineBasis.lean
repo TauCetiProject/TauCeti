@@ -21,6 +21,11 @@ The coordinates of an affine combination of the vertices are its weights
 (`Affine.Simplex.coord_affineBasis_affineCombination`), and the affine span of a face is cut out
 by the vanishing of the coordinates at the vertices outside the face
 (`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`).
+Over an ordered ring, the closed simplex is cut out by the nonnegativity of the coordinates
+(`Affine.Simplex.mem_closedInterior_iff_coord_nonneg`), the open simplex by their positivity
+(`Affine.Simplex.mem_interior_iff_coord_pos`), and a closed facet by the nonnegativity of the
+coordinates together with the vanishing of the coordinate of the opposite vertex
+(`Affine.Simplex.mem_closedInterior_faceOpposite_iff_coord`).
 -/
 
 public section
@@ -62,5 +67,61 @@ theorem mem_affineSpan_faceOpposite_iff [Nontrivial k] [NeZero n] (i : Fin (n + 
       (s.affineBasis hs).coord i x = 0 := by
   rw [range_faceOpposite_points, ← s.coe_affineBasis hs, AffineBasis.mem_affineSpan_image_iff]
   simp
+
+section Order
+
+variable [PartialOrder k] [IsOrderedRing k]
+
+/-- A point lies in the closed simplex iff its barycentric coordinates are nonnegative. -/
+theorem mem_closedInterior_iff_coord_nonneg {x : P} :
+    x ∈ s.closedInterior ↔ ∀ i, 0 ≤ (s.affineBasis hs).coord i x := by
+  set b := s.affineBasis hs
+  have hx := b.affineCombination_coord_eq_self x
+  rw [coe_affineBasis] at hx
+  have h := s.affineCombination_mem_closedInterior_iff (b.sum_coord_apply_eq_one x)
+  rw [hx] at h
+  rw [h]
+  refine ⟨fun h i ↦ (h i).1, fun h i ↦ ⟨h i, ?_⟩⟩
+  rw [← b.sum_coord_apply_eq_one x]
+  exact single_le_sum (fun j _ ↦ h j) (mem_univ i)
+
+/-- A point lies in the closed facet opposite the vertex `vᵢ` iff its barycentric coordinates are
+nonnegative and its `i`-th coordinate vanishes. -/
+theorem mem_closedInterior_faceOpposite_iff_coord [NeZero n] (i : Fin (n + 1)) {x : P} :
+    x ∈ (s.faceOpposite i).closedInterior ↔
+      (∀ j, 0 ≤ (s.affineBasis hs).coord j x) ∧ (s.affineBasis hs).coord i x = 0 := by
+  set b := s.affineBasis hs
+  have hx := b.affineCombination_coord_eq_self x
+  rw [coe_affineBasis] at hx
+  have h := s.affineCombination_mem_closedInterior_face_iff_nonneg
+    (fs := {i}ᶜ) (m := n - 1) (by simp [card_compl, NeZero.one_le])
+    (b.sum_coord_apply_eq_one x)
+  rw [hx] at h
+  rw [faceOpposite, h]
+  simp only [mem_compl, mem_singleton, not_not, forall_eq]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨fun j ↦ ?_, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨fun j _ ↦ h₁ j, h₂⟩⟩
+  by_cases hj : j = i
+  · rw [hj, h₂]
+  · exact h₁ j hj
+
+end Order
+
+/-- A point lies in the open simplex of positive dimension iff its barycentric coordinates are
+positive. -/
+theorem mem_interior_iff_coord_pos [PartialOrder k] [IsStrictOrderedRing k] [NeZero n] {x : P} :
+    x ∈ s.interior ↔ ∀ i, 0 < (s.affineBasis hs).coord i x := by
+  set b := s.affineBasis hs
+  have hx := b.affineCombination_coord_eq_self x
+  rw [coe_affineBasis] at hx
+  have h := s.affineCombination_mem_interior_iff (b.sum_coord_apply_eq_one x)
+  rw [hx] at h
+  rw [h]
+  refine ⟨fun h i ↦ (h i).1, fun h i ↦ ⟨h i, ?_⟩⟩
+  -- Some other vertex has a positive coordinate, because the dimension is positive.
+  have : Nontrivial (Fin (n + 1)) :=
+    Fin.nontrivial_iff_two_le.mpr (Nat.succ_le_succ (Nat.one_le_iff_ne_zero.mpr (NeZero.ne n)))
+  obtain ⟨j, hji⟩ := exists_ne i
+  rw [← b.sum_coord_apply_eq_one x]
+  exact single_lt_sum hji (mem_univ i) (mem_univ j) (h j) fun l _ _ ↦ (h l).le
 
 end Affine.Simplex

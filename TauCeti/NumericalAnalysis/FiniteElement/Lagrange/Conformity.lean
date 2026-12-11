@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 public import TauCeti.NumericalAnalysis.FiniteElement.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 
@@ -18,6 +20,10 @@ polynomial on each closed cell, hence Lipschitz on each closed cell with a commo
 conformity of piecewise Lipschitz functions it is therefore, for every `1 ≤ p ≤ ∞`, the value of
 an element of `W^{1,p}` of the open mesh domain, whose weak gradient is its classical gradient,
 and, if it vanishes on the frontier of the mesh region and `p < ∞`, of an element of `W^{1,p}_0`.
+Conversely, for `p < ∞` a Lagrange function that is the value of an element of `W^{1,p}_0`
+vanishes on the frontier: that frontier is the union of the closed boundary facets of the cells
+(`TauCeti.SimplicialMesh.frontier_domain_eq_iUnion`), and on such a facet the Sobolev trace of the
+zero-boundary function, which vanishes, is the restriction of the cell polynomial.
 This is what makes the Lagrange spaces the discrete spaces of a conforming Galerkin method for
 second-order elliptic problems.
 
@@ -35,6 +41,10 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
   an element of `W^{1,p}` of the open mesh domain, with its classical gradient as weak gradient.
 * `TauCeti.SimplicialMesh.exists_W1p0_of_mem_lagrangeSpace`: for `p < ∞`, a Lagrange function
   vanishing on the frontier of the mesh region is the value of an element of `W^{1,p}_0`.
+* `TauCeti.SimplicialMesh.eqOn_zero_frontier_of_mem_w1p0Submodule`: conversely, for `p < ∞`, a
+  Lagrange function that is the value of an element of `W^{1,p}_0` vanishes on the frontier, so
+  that the Sobolev version of a Lagrange function lies in `W^{1,p}_0` iff the function vanishes
+  on the frontier (`TauCeti.SimplicialMesh.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff`).
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`, `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`:
   the Lagrange finite element functions in `W^{1,p}(Ω)` and in `W^{1,p}_0(Ω)`, both
   finite-dimensional.
@@ -271,6 +281,63 @@ theorem coe_lagrangeEquivW1p_mem_w1p0Submodule (hp : p ≠ ∞) (v : M.lagrangeS
   obtain ⟨u, hu, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace hp v.property h0
   rw [(M.coe_lagrangeEquivW1p_eq_iff v _).2 hu]
   exact u.property
+
+/-- **Zero boundary values of Lagrange functions.** For `1 ≤ p < ∞`, a Lagrange function that is
+the value of an element of `W^{1,p}_0` of the open mesh domain vanishes on the frontier of the
+mesh region. This is the converse of `TauCeti.SimplicialMesh.exists_W1p0_of_mem_lagrangeSpace`. -/
+theorem eqOn_zero_frontier_of_mem_w1p0Submodule (hp : p ≠ ∞) (hf : f ∈ M.lagrangeSpace k)
+    {u : W1p volume M.domainOpens p} (hu : u ∈ w1p0Submodule volume M.domainOpens p)
+    (huf : W1p.value u =ᵐ[volume.restrict M.domainOpens] f) :
+    EqOn f 0 (frontier M.domain) := by
+  intro x hx
+  cases d with
+  | zero =>
+    -- In dimension zero the ambient space is a point, and frontiers are empty.
+    have hne : M.domain.Nonempty := closure_nonempty_iff.mp ⟨x, frontier_subset_closure hx⟩
+    rw [Subsingleton.eq_univ_of_nonempty hne, frontier_univ] at hx
+    exact absurd hx (notMem_empty x)
+  | succ n =>
+  -- The point lies in a closed boundary facet of a cell, where the cell polynomial of `f` is
+  -- the trace of `u`, which vanishes because `u` has zero boundary values.
+  obtain ⟨i, j, hb, hxF⟩ := M.exists_isBoundaryFacet_of_mem_frontier hx
+  obtain ⟨q, hq, hfq⟩ := (M.mem_lagrangeSpace_iff.mp hf).2 i
+  have hF : Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) = n + 1 :=
+    finrank_euclideanSpace_fin
+  have hK := M.cellOpen_le_domainOpens i
+  have hface : ((M.cell i).faceOpposite j).closedInterior ⊆
+      frontier (M.domainOpens : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by
+    rw [M.frontier_domainOpens]
+    exact hb.closedInterior_subset_frontier
+  have hqc : Continuous q := (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous
+  have hs : ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ M.domainOpens :=
+    SetLike.coe_subset_coe.mpr hK
+  have hvalue : W1p.value (W1p.restrictL hK u) =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)]
+      q := by
+    have hu' : W1p.value u =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f :=
+      ae_restrict_of_ae_restrict_of_subset hs huf
+    refine (W1p.value_restrictL_ae hK u).trans (hu'.trans ?_)
+    refine (hfq.mono ?_).aeEq_restrict (M.cell i).cellOpen.isOpen.measurableSet
+    rw [Affine.Simplex.coe_cellOpen]
+    exact interior_subset
+  have htrace := (M.cell i).facetTrace_ae_eq_of_continuousOn hF hp j hqc.continuousOn hvalue
+  rw [(M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule hF hp j hK hface hu] at htrace
+  have hq0 := htrace.symm.trans (Lp.coeFn_zero _ _ _)
+  rw [hF, Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
+    Measure.ae_smul_measure_eq (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero _)]
+    at hq0
+  have hqF := ((M.cell i).faceOpposite j).eqOn_closedInterior_of_ae_eq_hausdorffMeasure
+    hqc.continuousOn continuousOn_const hq0
+  rw [hfq ((M.cell i).closedInterior_faceOpposite_subset_closedInterior j hxF)]
+  exact hqF hxF
+
+/-- For `1 ≤ p < ∞`, the Sobolev version of a Lagrange function lies in `W^{1,p}_0` of the open
+mesh domain iff the function vanishes on the frontier of the mesh region. -/
+theorem coe_lagrangeEquivW1p_mem_w1p0Submodule_iff (hp : p ≠ ∞) (v : M.lagrangeSpace k) :
+    (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) ∈
+        w1p0Submodule volume M.domainOpens p ↔
+      EqOn (v : EuclideanSpace ℝ (Fin d) → ℝ) 0 (frontier M.domain) :=
+  ⟨fun h => M.eqOn_zero_frontier_of_mem_w1p0Submodule hp v.property h
+    (M.value_lagrangeEquivW1p_ae v), M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp v⟩
 
 /-- At positive degree the dimension of the Lagrange finite element functions in `W^{1,p}` of the
 open mesh domain is the number of distinct global nodes. -/
