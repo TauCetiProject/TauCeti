@@ -179,8 +179,8 @@ theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
   -- `B` and `C` are the subtypes of their underlying subrings, which are equal.
   let e : B ≃+* C := RingEquiv.subringCongr (toSubring_eq_integralClosure_of_comap_eq hB)
   have he : e b = algebraMap A C a := Subtype.ext <| by
-    rw [RingEquiv.coe_subringCongr_apply, hb]
-    exact IsScalarTower.algebraMap_apply A K L a
+    rw [RingEquiv.coe_subringCongr_apply, hb, Subalgebra.coe_algebraMap,
+      IsScalarTower.algebraMap_apply A K L, ValuationSubring.algebraMap_apply]
   have : Module.Free A C := IsIntegralClosure.module_free A K L C
   have : Module.Finite A C := IsIntegralClosure.finite A K L C
   rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {algebraMap A C a}) e
