@@ -24,10 +24,10 @@ in its cluster algebra and extends to a surjective algebra homomorphism after ba
   T. Nakanishi, [*Structure of seeds in generalized cluster
   algebras*](https://arxiv.org/abs/1409.5967), §2, for polynomial exchange patterns.
 * Mathlib's `AlgHom.liftEquiv` for the extension of specialization to the tensor product.
-* The chart pullback, restriction, and surjectivity arguments follow
-  `specializeOneChartPullback` (now shared through
-  `Seed.clusterAlgebra_ringHom_mem_of_generators`), `Seed.specializeOneChart_mem_clusterAlgebra`,
-  and `Seed.specializeOneClusterAlgebra_surjective` in
+* The restriction to the cluster algebra uses the shared generator criterion
+  `Seed.clusterAlgebra_ringHom_mem_of_generators`. The chart pullback, restriction, and
+  surjectivity arguments follow `Seed.specializeOneChart_mem_clusterAlgebra` and
+  `Seed.specializeOneClusterAlgebra_surjective` in
   `TauCeti.Algebra.Cluster.Seed.Specialization.Quantum`.
 -/
 
