@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.Geometry.Convex.Cone.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -84,9 +85,9 @@ private theorem one_tmul_mk_eq_one_tmul_mk_iff {A : AbelianVariety K} {R : Type*
     (1 : R) ⊗ₜ[ℤ] (Additive.ofMul (MumfordQuotient.mk c) : Additive (NeronSeveri A)) =
         (1 : R) ⊗ₜ[ℤ] Additive.ofMul (MumfordQuotient.mk d) ↔
       ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
-  rw [← sub_eq_zero, ← TensorProduct.tmul_sub, ← ofMul_div, ← map_div,
-    one_tmul_eq_zero_iff_isOfFinAddOrder, isOfFinAddOrder_ofMul_iff, isOfFinOrder_iff_pow_eq_one]
-  simp_rw [← map_pow, MumfordQuotient.mk_eq_one_iff]
+  rw [← sub_eq_zero, ← TensorProduct.tmul_sub, one_tmul_eq_zero_iff_isOfFinAddOrder]
+  simp only [← ofMul_div, ← map_div, isOfFinAddOrder_ofMul_iff, isOfFinOrder_iff_pow_eq_one,
+    ← map_pow, MumfordQuotient.mk_eq_one_iff]
 
 section Rational
 
@@ -177,43 +178,8 @@ weight `w ≥ 0` on line-bundle classes, supported on ample classes. -/
 theorem mem_ampleCone_iff {v : RealNeronSeveri A} :
     v ∈ ampleCone A ↔ ∃ w : LineBundleClass A.toScheme →₀ ℝ, w ≠ 0 ∧ 0 ≤ w ∧
       (∀ c ∈ w.support, c.IsAmple) ∧
-      v = w.sum fun c r ↦ r • toReal A (.ofMul (MumfordQuotient.mk c)) := by
-  classical
-  set g : LineBundleClass A.toScheme → RealNeronSeveri A :=
-    fun c ↦ toReal A (.ofMul (MumfordQuotient.mk c))
-  constructor
-  · -- The positive combinations form a convex cone containing every ample class.
-    let C : ConvexCone ℝ (RealNeronSeveri A) :=
-      { carrier := {v | ∃ w : LineBundleClass A.toScheme →₀ ℝ, w ≠ 0 ∧ 0 ≤ w ∧
-          (∀ c ∈ w.support, c.IsAmple) ∧ v = w.sum fun c r ↦ r • g c}
-        smul_mem' := by
-          rintro r hr _ ⟨w, hw0, hwpos, hwamp, rfl⟩
-          refine ⟨r • w, smul_ne_zero hr.ne' hw0, smul_nonneg hr.le hwpos, ?_, ?_⟩
-          · intro c hc
-            exact hwamp c (Finsupp.support_smul hc)
-          · rw [Finsupp.sum_smul_index' (h := fun c r ↦ r • g c) fun _ ↦ zero_smul ℝ _,
-              Finsupp.smul_sum]
-            exact Finsupp.sum_congr fun c _ ↦ (mul_smul r (w c) (g c)).symm
-        add_mem' := by
-          rintro _ ⟨w, hw0, hwpos, hwamp, rfl⟩ _ ⟨w', -, hwpos', hwamp', rfl⟩
-          refine ⟨w + w', ?_, add_nonneg hwpos hwpos', ?_, ?_⟩
-          · obtain ⟨c, hc⟩ := Finsupp.ne_iff.mp hw0
-            refine Finsupp.ne_iff.mpr ⟨c, (add_pos_of_pos_of_nonneg ?_ (hwpos' c)).ne'⟩
-            exact (hwpos c).lt_of_ne' hc
-          · intro c hc
-            rcases Finset.mem_union.mp (Finsupp.support_add hc) with hc | hc
-            exacts [hwamp c hc, hwamp' c hc]
-          · exact (Finsupp.sum_add_index' (h := fun c r ↦ r • g c) (fun _ ↦ zero_smul ℝ _)
-              fun _ _ _ ↦ add_smul _ _ _).symm }
-    refine fun hv ↦ (ConvexCone.hull_min (C := C) ?_) hv
-    rintro _ ⟨c, hc, rfl⟩
-    refine ⟨Finsupp.single c 1, by simp, by simp, fun d hd ↦ ?_, by simp [g]⟩
-    rwa [Finset.mem_singleton.mp (Finsupp.support_single_subset hd)]
-  · rintro ⟨w, hw0, hwpos, hwamp, rfl⟩
-    refine Finset.sum_induction_nonempty _ (· ∈ ampleCone A) (fun _ _ ↦ add_mem)
-      (Finsupp.support_nonempty_iff.mpr hw0) fun c hc ↦ ?_
-    exact (ampleCone A).smul_mem ((hwpos c).lt_of_ne' (Finsupp.mem_support_iff.mp hc))
-      (toReal_mem_ampleCone (hwamp c hc))
+      v = w.sum fun c r ↦ r • toReal A (.ofMul (MumfordQuotient.mk c)) :=
+  ConvexCone.mem_hull_image_iff (s := {c : LineBundleClass A.toScheme | c.IsAmple})
 
 /-- Pullback `NS(B)_ℝ → NS(A)_ℝ` along a homomorphism `f : A ⟶ B` of abelian varieties: the real
 extension of pullback of line-bundle classes. -/
