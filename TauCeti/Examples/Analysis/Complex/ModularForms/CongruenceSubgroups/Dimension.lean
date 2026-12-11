@@ -25,6 +25,7 @@ curves.
   genus `1`, no elliptic points and two cusps, so `dim M₂(Γ₀(11)) = 0 + 2 = 2` and
   `dim S₂(Γ₀(11)) = 1`.
 * `finrank_cuspForm_Gamma0_twentyThree_two`: `X₀(23)` has genus `2`, so `dim S₂(Γ₀(23)) = 2`.
+* `finrank_cuspForm_Gamma0_twentyTwo_two`: `X₀(22)` has genus `2`, so `dim S₂(Γ₀(22)) = 2`.
 * `finrank_cuspForm_Gamma0_two_two`: `X₀(2)` has genus `0`, so `dim S₂(Γ₀(2)) = 0`.
 * `finrank_cuspForm_Gamma1_thirteen_two`, `finrank_cuspForm_Gamma0_thirteen_two`: `X₁(13)` has
   genus `2` but `X₀(13)` has genus `0`, so `dim S₂(Γ₁(13)) = 2` while `dim S₂(Γ₀(13)) = 0`.
@@ -80,6 +81,25 @@ theorem genus_compactifiedQuotient_Gamma0_twentyThree :
 theorem finrank_cuspForm_Gamma0_twentyThree_two :
     Module.finrank ℂ (CuspForm (Gamma0 23) 2) = 2 := by
   rw [Subgroup.finrank_cuspForm_map_mapGL_two, genus_compactifiedQuotient_Gamma0_twentyThree]
+
+/-- `X₀(22)` has genus `2`: `d = 3 · 12 = 36`, `ε₂ = ε₃ = 0` and `ε∞ = 4`, so `g = 1 + 3 - 2`. -/
+theorem genus_compactifiedQuotient_Gamma0_twentyTwo :
+    genus ((Gamma0 22).map sl2zToPSL2R).CompactifiedQuotient = 2 := by
+  have h2 : Fintype.card {x : ZMod 22 // x ^ 2 + 1 = 0} = 0 := by decide
+  have h3 : Fintype.card {x : ZMod 22 // x ^ 2 - x + 1 = 0} = 0 := by decide
+  have hc : ∑ g ∈ Nat.divisors 22, Nat.totient (Nat.gcd g (22 / g)) = 4 := by decide
+  have h22 : (22 : ℕ) = 2 * 11 := by norm_num
+  have hd : (Gamma0 22).index = 36 := by
+    rw [h22, Gamma0_index_mul_of_coprime (by decide), Gamma0_prime_index 2 Nat.prime_two,
+      Gamma0_prime_index 11 (by decide)]
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add 22
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, h2, h3, hc, hd] at h
+  omega
+
+/-- **`dim S₂(Γ₀(22)) = 2`**, the genus of `X₀(22)`. -/
+theorem finrank_cuspForm_Gamma0_twentyTwo_two :
+    Module.finrank ℂ (CuspForm (Gamma0 22) 2) = 2 := by
+  rw [Subgroup.finrank_cuspForm_map_mapGL_two, genus_compactifiedQuotient_Gamma0_twentyTwo]
 
 /-- `X₀(2)` has genus `0`: `d = 3`, `ε₂ = 1`, `ε₃ = 0` and `ε∞ = 2`, so
 `g = 1 + 1 / 4 - 1 / 4 - 1`. -/

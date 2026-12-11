@@ -8,16 +8,18 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Subgroups mapping isomorphically onto a quotient by a normal subgroup
 
 Let `G` be an affine group of finite type over a field `k`, let `N` be a normal closed subgroup,
 cut out by a normal Hopf ideal `I`, and let `T` be a closed subgroup of `G`, cut out by a Hopf
-ideal `J`. This file proves that if `T` is geometrically reduced and the composite
-`T → G → G ⧸ N` has trivial scheme-theoretic kernel, then it is a closed immersion. If moreover
-`G` is smooth and geometrically connected, `T` is smooth and connected, and the Lie algebra of
-`T` has dimension at least that of `G ⧸ N`, then the composite is an isomorphism.
+ideal `J`. If the composite `T → G → G ⧸ N` has trivial scheme-theoretic kernel, then it is a
+closed immersion, by `CommHopfAlgCat.Hom.surjective_of_kernelHopfIdeal_eq_augmentation`. This
+file proves that if moreover `G` is smooth and geometrically connected, `T` is smooth and
+connected, and the Lie algebra of `T` has dimension at least that of `G ⧸ N`, then the composite
+is an isomorphism.
 
 Coordinate rings reverse arrows: `O(G ⧸ N)` is the Hopf subalgebra of right coinvariants, and
 the composite is the coordinate map `coinvariantsι ≫ mkQuotient G J`. The main case is
@@ -26,11 +28,9 @@ the composite is the coordinate map `coinvariantsι ≫ mkQuotient G J`. The mai
 
 ## Main declarations
 
-* `TauCeti.FiniteTypeCommHopfAlgCat.coinvariantsι_comp_mkQuotient_surjective`: a geometrically
-  reduced subgroup meeting `N` trivially maps to `G ⧸ N` by a closed immersion.
-* `TauCeti.FiniteTypeCommHopfAlgCat.isIso_coinvariantsι_comp_mkQuotient`: if moreover `G` and the
-  subgroup are smooth and connected and the Lie dimension of the subgroup is at least that of
-  `G ⧸ N`, it maps isomorphically onto `G ⧸ N`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.isIso_coinvariantsι_comp_mkQuotient`: if `G` and a subgroup
+  meeting `N` trivially are smooth and connected and the Lie dimension of the subgroup is at
+  least that of `G ⧸ N`, the subgroup maps isomorphically onto `G ⧸ N`.
 
 ## References
 
@@ -46,26 +46,6 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 universe u
 
 variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
-
-/-- **A geometrically reduced subgroup meeting a normal subgroup `N` trivially maps to `G ⧸ N`
-by a closed immersion**, over any field; `G` itself need not be reduced. If the Hopf ideal `J`
-cuts out a geometrically reduced subgroup `T`, the normal Hopf ideal `I` cuts out `N`, and the
-composite `T → G → G ⧸ N` has trivial kernel,
-then its coordinate map `coinvariantsι ≫ mkQuotient G J` is surjective. -/
-theorem coinvariantsι_comp_mkQuotient_surjective
-    {I : HopfIdeal k G} (hI : I.IsNormal)
-    {J : HopfIdeal k G}
-    [Algebra.IsGeometricallyReduced k (quotient G J)]
-    (hker : CommHopfAlgCat.kernelHopfIdeal
-        (CommHopfAlgCat.coinvariantsι hI ≫
-          CommHopfAlgCat.mkQuotient G.obj J) =
-      HopfIdeal.augmentation k (CommHopfAlgCat.quotient G.obj J)) :
-    Function.Surjective
-      (CommHopfAlgCat.coinvariantsι hI ≫
-        CommHopfAlgCat.mkQuotient G.obj J).hom := by
-  let _ := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
-  have : Algebra.FiniteType k (CommHopfAlgCat.coinvariants hI) := hI.finiteType_coinvariants
-  exact CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation _ hker
 
 /-- **A smooth connected subgroup meeting a normal subgroup `N` trivially, of Lie dimension at
 least that of `G ⧸ N`, maps isomorphically onto `G ⧸ N`**, for a smooth geometrically connected
@@ -103,7 +83,7 @@ theorem isIso_coinvariantsι_comp_mkQuotient [Algebra.Smooth k G]
   have hQ_smooth : smoothCommHopfAlgProperty k (CommHopfAlgCat.coinvariants hI) :=
     smoothCommHopfAlgProperty_of_geometricallyReduced k _
       (geometricallyReducedCommHopfAlgProperty.of_injective _ hinj hG_red)
-  exact CommHopfAlgCat.isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le _
+  exact CommHopfAlgCat.Hom.isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le _
     hQ_smooth
     (geometricallyConnectedCommHopfAlgProperty.of_injective _ hinj hG).connectedSpace
     hJ_smooth hJ_connected hker hfinrank

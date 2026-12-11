@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Degree
-public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus
+public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.SphereMap
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
