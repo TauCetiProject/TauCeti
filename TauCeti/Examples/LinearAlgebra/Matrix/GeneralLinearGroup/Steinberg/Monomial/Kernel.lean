@@ -58,14 +58,9 @@ end Int
 field `F` the finite-rank symbol is a Steinberg pairing, which vanishes, so `C_n(F) = 1` for
 every `n ≥ 3`. -/
 example {F : Type*} [Field F] [Finite F] {n : ℕ} (hn : 3 ≤ n) : monomialKernel (Fin n) F = ⊥ := by
-  have hc : IsSteinbergPairing fun u v : Fˣ ↦ Additive.ofMul (symbol hn u v) :=
-    { map_mul_left := fun _ _ _ ↦ by rw [symbol_mul_left, ofMul_mul]
-      map_mul_right := fun _ _ _ ↦ by rw [symbol_mul_right, ofMul_mul]
-      map_one_left := fun _ ↦ by rw [symbol_one_left, ofMul_one]
-      map_one_right := fun _ ↦ by rw [symbol_one_right, ofMul_one]
-      map_add_eq_one := fun _ _ hab ↦ by rw [symbol_of_add_eq_one hn hab, ofMul_one] }
   rw [monomialKernel_eq_symbolSubgroup hn, eq_bot_iff, symbolSubgroup_le_iff]
-  exact fun u v ↦ Subgroup.mem_bot.2 (ofMul_eq_zero.1 (hc.eq_zero_of_finite u v))
+  exact fun u v ↦
+    Subgroup.mem_bot.2 (ofMul_eq_zero.1 ((isSteinbergPairing_symbol hn).eq_zero_of_finite u v))
 
 /-- Over the zero ring the Steinberg group is trivial, and Steinberg's theorem holds with
 `C_n = S_n = 1`. -/

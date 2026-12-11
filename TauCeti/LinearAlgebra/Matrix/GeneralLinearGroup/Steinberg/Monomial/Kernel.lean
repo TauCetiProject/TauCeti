@@ -242,6 +242,16 @@ private theorem prod_mulSingle_partialProd {d : Fin n → Rˣ} (hd : ∏ k, d k 
   rw [Finset.prod_mul_distrib, h₁, h₂]
   exact funext fun k ↦ by rw [Pi.mul_apply, mul_comm, Fin.partialProd_right_inv]
 
+/-- A family of units `d` with `d₀ ⋯ d_{n-1} = 1` is the image in `GL_n(R)` of the product of
+adjacent diagonal elements with coordinates the partial products `c_i = d₀ ⋯ d_i`. -/
+private theorem toGL_adjacentDiagonalProd_partialProd
+    (d : (Matrix.GeneralLinearGroup.det.comp (diagGL (k := R) (ι := Fin n))).ker) :
+    toGL (adjacentDiagonalProd fun i ↦ Fin.partialProd (d : Fin n → Rˣ) (strand i).succ) =
+      diagGL (d : Fin n → Rˣ) := by
+  have hd := MonoidHom.mem_ker.1 d.property
+  rw [MonoidHom.comp_apply, det_diagGL] at hd
+  rw [toGL_adjacentDiagonalProd, prod_mulSingle_partialProd hd]
+
 /-- The diagonal entries of the image in `GL_n(R)` of an element of `H_n(R)`. -/
 private noncomputable def diagonalSubgroupDiag : diagonalSubgroup (Fin n) R →* (Fin n → Rˣ) :=
   (diagonalTorusEquiv R n).symm.toMonoidHom.comp
@@ -251,9 +261,7 @@ private noncomputable def diagonalSubgroupDiag : diagonalSubgroup (Fin n) R →*
 
 private theorem diagGL_diagonalSubgroupDiag (x : diagonalSubgroup (Fin n) R) :
     diagGL (diagonalSubgroupDiag x) = toGL (x : IndexedSteinbergGroup (Fin n) R) := by
-  rw [diagonalSubgroupDiag, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ← coe_diagonalTorusEquiv_apply, MulEquiv.apply_symm_apply, MonoidHom.codRestrict_apply,
-    Subtype.coe_mk, MonoidHom.comp_apply, Subgroup.coe_subtype]
+  simp [diagonalSubgroupDiag, ← coe_diagonalTorusEquiv_apply]
 
 private theorem ker_diagonalSubgroupDiag (hn : 3 ≤ n) :
     (diagonalSubgroupDiag (R := R) (n := n)).ker =
@@ -283,12 +291,10 @@ private theorem ker_diagonalSubgroupTorus (hn : 3 ≤ n) :
 
 private theorem diagonalSubgroupTorus_surjective :
     Function.Surjective (diagonalSubgroupTorus (R := R) (n := n)) := fun d ↦ by
-  have hd := MonoidHom.mem_ker.1 d.property
-  rw [MonoidHom.comp_apply, det_diagGL] at hd
   refine ⟨⟨_, adjacentDiagonalProd_mem_diagonalSubgroup
     fun i ↦ Fin.partialProd (d : Fin n → Rˣ) (strand i).succ⟩, Subtype.ext (diagGL_injective ?_)⟩
-  rw [coe_diagonalSubgroupTorus, diagGL_diagonalSubgroupDiag, toGL_adjacentDiagonalProd,
-    prod_mulSingle_partialProd hd]
+  rw [coe_diagonalSubgroupTorus, diagGL_diagonalSubgroupDiag,
+    toGL_adjacentDiagonalProd_partialProd]
 
 variable (R) in
 /-- **The diagonal subgroup modulo the symbols is the determinant-one unit torus** (Milnor, proof
@@ -323,12 +329,9 @@ theorem diagonalSubgroupQuotientMulEquivTorus_symm_apply (hn : 3 ≤ n)
     (diagonalSubgroupQuotientMulEquivTorus R hn).symm d =
       (⟨adjacentDiagonalProd fun i ↦ Fin.partialProd (d : Fin n → Rˣ) (strand i).succ,
         adjacentDiagonalProd_mem_diagonalSubgroup _⟩ : diagonalSubgroup (Fin n) R) := by
-  have hd := MonoidHom.mem_ker.1 d.property
-  rw [MonoidHom.comp_apply, det_diagGL] at hd
   rw [MulEquiv.symm_apply_eq]
   refine Subtype.ext (diagGL_injective ?_)
-  rw [diagGL_diagonalSubgroupQuotientMulEquivTorus_mk, toGL_adjacentDiagonalProd,
-    prod_mulSingle_partialProd hd]
+  rw [diagGL_diagonalSubgroupQuotientMulEquivTorus_mk, toGL_adjacentDiagonalProd_partialProd]
 
 end Torus
 
