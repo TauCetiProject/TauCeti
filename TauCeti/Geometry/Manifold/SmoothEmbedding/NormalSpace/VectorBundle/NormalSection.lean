@@ -5,17 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
-public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Riemannian
+public import Mathlib.Topology.VectorBundle.Riemannian
+import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LineTrivialization
 
 /-!
-# Triviality of the normal line from a nonzero normal section
+# Triviality of the normal line from a nowhere-zero normal section
 
-A smooth nonzero normal to a codimension-one smooth embedding gives a nowhere-zero smooth section
-of its intrinsic normal bundle. The line-bundle frame criterion then produces a global smooth
-linear trivialization of that bundle. No compactness or completeness assumption is needed.
+A smooth nowhere-zero orthogonal normal section of a codimension-one embedding gives a
+nowhere-zero smooth section of its intrinsic normal bundle. More generally, a transverse
+`C^m` ambient tangent section along a `C^n` embedding suffices when `m + 1 ≤ n`, without a metric.
+The resulting bundle diffeomorphism sends a scalar to its multiple of the chosen normal class;
+its inverse reads the scalar coordinate. These maps identify intrinsic normal graphs with scalar
+graphs in the chosen section, as needed in MS12.1 of the minimal-surfaces roadmap.
+
+The compatible linear trivialization uses `IsLocalFrameOn.of_finrank_eq_one`,
+`IsLocalFrameOn.trivialization`, and `IsLocalFrameOn.trivialization_symm_apply`.
+The composable diffeomorphism uses `TauCeti.VectorBundle.lineSectionDiffeomorph`.
+No compactness, completeness, or normalization assumption is needed.
 -/
 
 public noncomputable section
@@ -30,68 +39,121 @@ variable {E E' H H' M S : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H] [TopologicalSpace H']
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [TopologicalSpace S] [ChartedSpace H' S] [IsManifold I' ∞ S]
-  [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
+  [TopologicalSpace M] [ChartedSpace H M]
+  [TopologicalSpace S] [ChartedSpace H' S]
+  {n m : ℕ∞ω} [IsManifold I (m + 1) M] [IsManifold I' (m + 1) S]
+  (f : SmoothEmbedding I' I n S M) (hn : n ≠ 0) (hm : m + 1 ≤ n)
+  (hdim : Module.finrank ℝ ℝ = Module.finrank ℝ E - Module.finrank ℝ E')
+  (ν : ∀ x : S, TangentSpace I (f x))
+  (hν : haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    ContMDiff I' I.tangent m (fun x ↦ TotalSpace.mk' E (f x) (ν x)))
+  (hνclass : ∀ x, f.isImmersion.normalClass x hn (ν x) ≠ 0)
 
-/-- A nonzero normal determines a smooth trivialization whose inverse sends `t` to `t` times its
-intrinsic normal class. -/
-theorem exists_normalSpace_trivialization_symm_smul_normal
-    (f : SmoothEmbedding I' I ∞ S M)
-    (hdim : Module.finrank ℝ E' + 1 = Module.finrank ℝ E)
-    (ν : ∀ x : S, TangentSpace I (f x))
-    (hν : ContMDiff I' I.tangent ∞
-      (fun x ↦ TotalSpace.mk' E (f x) (ν x)))
-    (hν_ne : ∀ x, ν x ≠ 0)
-    (hν₀ : ∀ x (v : TangentSpace I' x),
-      ⟪ν x, mfderiv I' I (f : S → M) x v⟫_ℝ = 0) :
-    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-    letI := f.normalSpaceFiberBundle (P := ℝ) hn (by simp; omega :
-      Module.finrank ℝ ℝ = Module.finrank ℝ E - Module.finrank ℝ E')
+/-- A transverse `C^m` tangent section along an embedding trivializes its intrinsic normal line.
+The forward map takes a scalar to its multiple of the normal class of the section. -/
+def normalSpaceLineDiffeomorph :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    TotalSpace ℝ (Trivial S ℝ) ≃ₘ^m⟮I'.prod 𝓘(ℝ, ℝ), I'.prod 𝓘(ℝ, ℝ)⟯
+      TotalSpace ℝ (fun x ↦ f.isImmersion.NormalSpace x hn) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact VectorBundle.lineSectionDiffeomorph (by simp)
+    (f.contMDiff_normalClass_section hn hm hdim ν hν) hνclass
+
+/-- Scalar normal coordinates map to the corresponding multiple of the chosen normal class. -/
+@[simp]
+theorem normalSpaceLineDiffeomorph_apply (p : TotalSpace ℝ (Trivial S ℝ)) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    f.normalSpaceLineDiffeomorph hn hm hdim ν hν hνclass p =
+      TotalSpace.mk' ℝ p.proj (p.snd • f.isImmersion.normalClass p.proj hn (ν p.proj)) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact VectorBundle.lineSectionDiffeomorph_apply _ _ _ p
+
+/-- The inverse reads the scalar coordinate along the chosen nowhere-zero normal class. -/
+@[simp]
+theorem normalSpaceLineDiffeomorph_symm_apply
+    (p : TotalSpace ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    (f.normalSpaceLineDiffeomorph hn hm hdim ν hν hνclass).symm p =
+      TotalSpace.mk' ℝ (E := Trivial S ℝ) p.proj
+        (VectorBundle.lineCoord (E := fun x ↦ f.isImmersion.NormalSpace x hn)
+          (by simp : Module.finrank ℝ ℝ = 1) (hνclass p.proj) p.snd) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact VectorBundle.lineSectionDiffeomorph_symm_apply _ _ _ p
+
+include hm hν hνclass in
+/-- A transverse `C^m` tangent section along a codimension-one embedding determines a compatible
+linear trivialization whose inverse sends `t` to `t` times its intrinsic normal class. -/
+theorem exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
     ∃ (e : Trivialization ℝ (π ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)))
       (_ : e.IsLinear ℝ),
       e.toOpenPartialHomeomorph ∈
-        (contMDiffFiberwiseLinear S ℝ I' ∞).maximalAtlas
+        (contMDiffFiberwiseLinear S ℝ I' m).maximalAtlas
           (TotalSpace ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)) ∧
       e.baseSet = univ ∧
       ∀ x : S, ∀ t : ℝ, e.symm x t = t • f.isImmersion.normalClass x hn (ν x) := by
-  let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  have : IsManifold I' (∞ + 1) S := by simpa using (inferInstance : IsManifold I' ∞ S)
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have hcodim : Module.finrank ℝ ℝ = Module.finrank ℝ E - Module.finrank ℝ E' := by
-    simp
-    omega
-  let := f.normalSpaceFiberBundle (P := ℝ) hn hcodim
-  let := f.normalSpaceVectorBundle (P := ℝ) hn hcodim
-  let := f.normalSpaceContMDiffVectorBundle (P := ℝ) (m := ∞) hn (by simp) hcodim
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
   let σ : (x : S) → f.isImmersion.NormalSpace x hn := fun x ↦ f.isImmersion.normalClass x hn (ν x)
-  have hσ : ContMDiff I' (I'.prod 𝓘(ℝ, ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' ℝ x (σ x)) := by
-    let fc : C^∞⟮I', S; I, M⟯ := ⟨f, f.contMDiff⟩
-    let := TangentBundle.contMDiffVectorBundle (I := I) (M := M) (n := ∞)
-    let := ContMDiffVectorBundle.pullback E (TangentSpace I) I' fc
-    have hpb : ContMDiff I' (I'.prod 𝓘(ℝ, E)) ∞
-        (fun x : S ↦ (⟨x, ν x⟩ : TotalSpace E ((f : S → M) *ᵖ (TangentSpace I)))) :=
-      (Pullback.contMDiff_iff fc.toContinuousMap f.contMDiff).2 ⟨contMDiff_id, hν⟩
-    have h := (f.contMDiff_normalQuotientMap hn (by simp) hcodim).comp hpb
-    exact h.congr (fun x ↦ by simp [σ])
-  have hσ₀ : ∀ x, σ x ≠ 0 := by
-    intro x hz
-    have hmem : ν x ∈ f.isImmersion.tangentRange x hn :=
-      (f.isImmersion.normalClass_eq_zero_iff x hn (ν x)).mp hz
-    obtain ⟨v, hv⟩ := hmem
-    have horth := hν₀ x v
-    have hinner : ⟪ν x, ν x⟫_ℝ = 0 :=
-      (congrArg (fun w : TangentSpace I (f x) ↦ ⟪ν x, w⟫_ℝ) hv.symm).trans horth
-    exact hν_ne x (inner_self_eq_zero.mp hinner)
   let b : Basis Unit ℝ ℝ := Basis.singleton Unit ℝ
-  let hs : IsLocalFrameOn I' ℝ ∞ (fun _ : Unit ↦ σ) univ :=
-    IsLocalFrameOn.of_finrank_eq_one (by simp) hσ.contMDiffOn (fun x _ ↦ hσ₀ x)
+  let hs : IsLocalFrameOn I' ℝ m (fun _ : Unit ↦ σ) univ :=
+    IsLocalFrameOn.of_finrank_eq_one (by simp)
+      (f.contMDiff_normalClass_section hn hm hdim ν hν).contMDiffOn (fun x _ ↦ hνclass x)
   let e := hs.trivialization isOpen_univ b
   have heq (x : S) (t : ℝ) : e.symm x t = t • σ x := by
     rw [hs.trivialization_symm_apply (by simp)]
     all_goals simp [b]
   exact ⟨e, inferInstance, hs.trivialization_mem_maximalAtlas isOpen_univ b,
     hs.baseSet_trivialization isOpen_univ b, heq⟩
+
+include hm hν in
+/-- A `C^m` nowhere-zero orthogonal normal section of a codimension-one embedding determines a
+compatible linear trivialization whose inverse sends `t` to `t` times its intrinsic normal class. -/
+theorem exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass_of_orthogonal
+    [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
+    (hν_ne : ∀ x, ν x ≠ 0)
+    (hν₀ : ∀ x (v : TangentSpace I' x), ⟪ν x, mfderiv I' I (f : S → M) x v⟫_ℝ = 0) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    ∃ (e : Trivialization ℝ (π ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)))
+      (_ : e.IsLinear ℝ),
+      e.toOpenPartialHomeomorph ∈
+        (contMDiffFiberwiseLinear S ℝ I' m).maximalAtlas
+          (TotalSpace ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)) ∧
+      e.baseSet = univ ∧
+      ∀ x : S, ∀ t : ℝ, e.symm x t = t • f.isImmersion.normalClass x hn (ν x) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold I' 1 S := .of_le (n := m + 1) le_add_self
+  apply f.exists_normalSpace_trivialization_symm_apply_eq_smul_normalClass hn hm hdim ν hν
+  intro x hz
+  let w : orthogonalNormalSpace I' I (f : S → M) x :=
+    ⟨ν x, mem_orthogonalNormalSpace_iff.mpr fun v ↦ (real_inner_comm _ _).trans (hν₀ x v)⟩
+  have heq : orthogonalNormalSpaceEquivQuotient (f : S → M) x w = 0 :=
+    (f.orthogonalNormalSpaceEquivQuotient_eq_normalClass x hn w).trans hz
+  have hw : w = 0 :=
+    (orthogonalNormalSpaceEquivQuotient (I := I') (J := I) (f : S → M) x).map_eq_zero_iff.mp heq
+  exact hν_ne x (congrArg Subtype.val hw)
 
 end TauCeti.SmoothEmbedding
