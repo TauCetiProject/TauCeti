@@ -279,8 +279,8 @@ def attentionDerivCLM (Q : n → d → ℝ) (K : m → d → ℝ) (V : m → e �
 theorem attentionDerivCLM_apply (Q : n → d → ℝ) (K : m → d → ℝ) (V : m → e → ℝ)
     (dQ : n → d → ℝ) (dK : m → d → ℝ) (dV : m → e → ℝ) :
     attentionDerivCLM Q K V (dQ, dK, dV) = attentionDeriv Q K V dQ dK dV := by
-  rw [attentionDerivCLM.eq_def]
-  rfl
+  rw [attentionDerivCLM.eq_def, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
+    AddHom.coe_mk]
 
 /-- **The derivative of attention.** At `(Q, K, V)`, the map `(Q, K, V) ↦ attention Q K V` has
 derivative `attentionDerivCLM Q K V`, which sends the direction `(dQ, dK, dV)` to
@@ -293,9 +293,9 @@ theorem hasFDerivAt_attention (Q : n → d → ℝ) (K : m → d → ℝ) (V : m
   cases nonempty_fintype e
   refine hasFDerivAt_pi'.2 fun i ↦ ?_
   obtain ⟨L, hL, hLe⟩ := hasFDerivAt_attention_row Q K V i
-  refine hL.congr_fderiv (ContinuousLinearMap.ext fun dx ↦ ?_)
-  rw [hLe]
-  rfl
+  refine hL.congr_fderiv (ContinuousLinearMap.ext fun ⟨dQ, dK, dV⟩ ↦ ?_)
+  rw [hLe, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+    attentionDerivCLM_apply]
 
 /-- Scaled dot-product attention is differentiable in the queries, keys and values. -/
 theorem differentiable_attention :
@@ -352,8 +352,15 @@ theorem sum_attentionDeriv_dotProduct (Q : n → d → ℝ) (K : m → d → ℝ
   simp only [hrow, Finset.sum_add_distrib]
   simp only [attentionBackQ_def, attentionBackK_def, attentionBackV_def, dotProduct_smul,
     dotProduct_sum, smul_eq_mul, Finset.mul_sum]
-  rw [Finset.sum_comm (s := (Finset.univ : Finset m)) (t := (Finset.univ : Finset n)),
-    Finset.sum_comm (s := (Finset.univ : Finset m)) (t := (Finset.univ : Finset n))]
+  -- Put the key and value sums in the order `Σ_i Σ_j` of the query sum.
+  have hK :
+      ∑ j, ∑ i, (√(Fintype.card d : ℝ))⁻¹ * (attentionBackScores Q K V dO i j * dK j ⬝ᵥ Q i) =
+        ∑ i, ∑ j, (√(Fintype.card d : ℝ))⁻¹ * (attentionBackScores Q K V dO i j * dK j ⬝ᵥ Q i) :=
+    Finset.sum_comm
+  have hV : ∑ j, ∑ i, attentionProbs Q K i j * dV j ⬝ᵥ dO i =
+      ∑ i, ∑ j, attentionProbs Q K i j * dV j ⬝ᵥ dO i :=
+    Finset.sum_comm
+  rw [hK, hV]
   simp only [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [attentionScores_apply, dotProduct_comm (dK j) (Q i), dotProduct_comm (dV j) (dO i)]
