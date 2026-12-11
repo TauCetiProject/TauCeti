@@ -31,6 +31,22 @@ namespace TauCeti
 
 open Filter MeasureTheory Set Topology
 
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {a b : ℝ}
+
+/-- A function agreeing on `[a, b]` with a function `g` differentiable at `a` has the right
+derivative `deriv g a` at `a`. -/
+theorem hasDerivWithinAt_Ici_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g a)
+    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g a) (Ici a) a :=
+  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
+    (h (left_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hab)
+
+/-- A function agreeing on `[a, b]` with a function `g` differentiable at `b` has the left
+derivative `deriv g b` at `b`. -/
+theorem hasDerivWithinAt_Iic_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g b)
+    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g b) (Iic b) b :=
+  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
+    (h (right_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hab)
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {f f' : ℝ → E} {a b c : ℝ}
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.IntegrableSecondDeriv
+public import TauCeti.Analysis.Calculus.Deriv.Endpoint
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Contour.Winding.Integrand
 import Mathlib.Analysis.Calculus.Deriv.Linear
@@ -17,8 +18,8 @@ Let `γ` be a planar curve, continuous on `[a, b]`, `C²` and of unit speed in `
 curvature is `k = Im (γ'' · conj γ')`, and `γ'' = i k γ'`: the acceleration is orthogonal to the
 velocity. If `k` is interval integrable on `[a, b]`, so is `γ''`, and the unit tangent `γ'`
 extends continuously to `[a, b]`. Hence `γ` is the restriction to `[a, b]` of a `C¹` curve on
-the line with unit tangents on `[a, b]`, and the one-sided derivatives of `γ` at `a` and `b`
-exist and are unit vectors. The curvature may be unbounded near the endpoints.
+the line with unit tangents on `[a, b]`. If `a < b`, the one-sided derivatives of `γ` at `a`
+and `b` exist and are unit vectors. The curvature may be unbounded near the endpoints.
 
 ## Main results
 
@@ -39,30 +40,11 @@ open scoped ComplexConjugate Topology
 
 namespace TauCeti
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {a b : ℝ}
-
-/-- A function agreeing on `[a, b]` with a function `g` differentiable at `a` has the right
-derivative `deriv g a` at `a`. -/
-theorem hasDerivWithinAt_Ici_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g a)
-    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g a) (Ici a) a :=
-  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
-    (h (left_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hab)
-
-/-- A function agreeing on `[a, b]` with a function `g` differentiable at `b` has the left
-derivative `deriv g b` at `b`. -/
-theorem hasDerivWithinAt_Iic_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g b)
-    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g b) (Iic b) b :=
-  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
-    (h (right_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hab)
+variable {a b : ℝ}
 
 namespace Contour
 
 variable {γ : ℝ → ℂ}
-
-/-- At a unit vector `z`, the angular integrand of `(z, v)` is `Im (v · conj z)`. -/
-theorem realWindingIntegrand_eq_im_mul_conj {z : ℂ} (hz : ‖z‖ = 1) (v : ℂ) :
-    realWindingIntegrand z v = (v * conj z).im := by
-  rw [realWindingIntegrand_def, Complex.inv_eq_conj hz, mul_comm]
 
 /-- The acceleration of a planar curve of unit speed is orthogonal to its velocity. -/
 theorem re_deriv_deriv_mul_conj_deriv_eq_zero (hγ : ContDiffOn ℝ 2 γ (Ioo a b))
@@ -119,7 +101,9 @@ theorem exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one
       have hd : HasDerivAt (fun t : ℝ ↦ γ a + (t - a : ℝ)) (1 : ℂ) t := by
         simpa using (Complex.ofRealCLM.hasDerivAt.sub_const (a : ℂ)).const_add (γ a)
       rw [hd.deriv, norm_one]
-  obtain ⟨G, hG, hGγ⟩ := exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv hc hγ
+  obtain ⟨G, hG, hGγ⟩ := exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv hc
+    (hγ.differentiableOn two_ne_zero)
+    ((hγ.deriv_of_isOpen isOpen_Ioo (m := 1) (by norm_num)).differentiableOn one_ne_zero)
     (intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one hab.le hγ hunit hk)
   refine ⟨G, hG, hGγ, fun t ht ↦ ?_⟩
   have hcont : Continuous fun s ↦ ‖deriv G s‖ := (hG.continuous_deriv le_rfl).norm

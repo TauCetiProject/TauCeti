@@ -12,9 +12,10 @@ public import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
 /-!
 # `C¹` regularity up to the endpoints from an integrable second derivative
 
-Let `f` be continuous on `[a, b]` and `C²` in `(a, b)`, with values in a real Banach space. If
-the second derivative of `f` is interval integrable on `[a, b]`, then the first derivative is a
-primitive of an integrable function in `(a, b)`, so it extends continuously to `[a, b]`. Hence
+Let `f` be continuous on `[a, b]` and twice differentiable in `(a, b)`, with values in a real
+Banach space. If the second derivative of `f` is interval integrable on `[a, b]`, then the
+first derivative is a primitive of an integrable function in `(a, b)`, so it extends
+continuously to `[a, b]`. Hence
 `f` is `C¹` on the closed interval, and it is the restriction of a `C¹` function on `ℝ`. The
 second derivative may be unbounded near the endpoints.
 
@@ -34,10 +35,11 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {a b : ℝ} {f : ℝ → F}
 
-/-- A function continuous on `[a, b]` and `C²` in `(a, b)` whose second derivative is interval
-integrable is `C¹` on `[a, b]`. -/
+/-- A function continuous on `[a, b]` and twice differentiable in `(a, b)` whose second
+derivative is interval integrable is `C¹` on `[a, b]`. -/
 theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
-    (hc : ContinuousOn f (Icc a b)) (hf : ContDiffOn ℝ 2 f (Ioo a b))
+    (hc : ContinuousOn f (Icc a b)) (hf : DifferentiableOn ℝ f (Ioo a b))
+    (hd : DifferentiableOn ℝ (deriv f) (Ioo a b))
     (hi : IntervalIntegrable (deriv (deriv f)) volume a b) : ContDiffOn ℝ 1 f (Icc a b) := by
   rcases lt_or_ge a b with hab | hba
   swap
@@ -51,14 +53,12 @@ theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
       (uIcc_of_le hab.le ▸ Ioo_subset_Icc_self hm)
     rw [uIcc_of_le hab.le] at h
     exact continuousOn_const.add h
-  have hd1 : ContDiffOn ℝ 1 (deriv f) (Ioo a b) := hf.deriv_of_isOpen isOpen_Ioo (by norm_num)
   have hVeq : ∀ t ∈ Ioo a b, V t = deriv f t := by
     intro t ht
     have hsub : uIcc ((a + b) / 2) t ⊆ Ioo a b := ordConnected_Ioo.uIcc_subset hm ht
     have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := deriv f)
       (f' := deriv (deriv f)) (a := (a + b) / 2) (b := t)
-      (fun s hs ↦ ((hd1.differentiableOn one_ne_zero).differentiableAt
-        (isOpen_Ioo.mem_nhds (hsub hs))).hasDerivAt)
+      (fun s hs ↦ (hd.differentiableAt (isOpen_Ioo.mem_nhds (hsub hs))).hasDerivAt)
       (hi.mono_set (by
         rw [uIcc_of_le hab.le]
         exact hsub.trans Ioo_subset_Icc_self))
@@ -67,8 +67,7 @@ theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
   have hfd : ∀ x ∈ Ioo a b, HasDerivAt f (V x) x := by
     intro x hx
     rw [hVeq x hx]
-    exact ((hf.differentiableOn two_ne_zero).differentiableAt
-      (isOpen_Ioo.mem_nhds hx)).hasDerivAt
+    exact (hf.differentiableAt (isOpen_Ioo.mem_nhds hx)).hasDerivAt
   refine mod_cast contDiffOn_Icc_of_continuous_jet (n := 1)
     (J := fun j ↦ if j = 0 then f else V) (by simpa using eqOn_refl _ _) ?_ ?_
   · rintro (_ | j) _
@@ -78,13 +77,14 @@ theorem contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv
     obtain rfl : j = 0 := by omega
     simpa using hfd x hx
 
-/-- A function continuous on `[a, b]` and `C²` in `(a, b)` whose second derivative is interval
-integrable agrees on `[a, b]` with a `C¹` function on the line. -/
+/-- A function continuous on `[a, b]` and twice differentiable in `(a, b)` whose second
+derivative is interval integrable agrees on `[a, b]` with a `C¹` function on the line. -/
 theorem exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv
-    (hc : ContinuousOn f (Icc a b)) (hf : ContDiffOn ℝ 2 f (Ioo a b))
+    (hc : ContinuousOn f (Icc a b)) (hf : DifferentiableOn ℝ f (Ioo a b))
+    (hd : DifferentiableOn ℝ (deriv f) (Ioo a b))
     (hi : IntervalIntegrable (deriv (deriv f)) volume a b) :
     ∃ g : ℝ → F, ContDiff ℝ 1 g ∧ EqOn g f (Icc a b) :=
   mod_cast exists_contDiff_extension_Icc (n := 1) f
-    (mod_cast contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv hc hf hi)
+    (mod_cast contDiffOn_one_Icc_of_intervalIntegrable_deriv_deriv hc hf hd hi)
 
 end TauCeti
