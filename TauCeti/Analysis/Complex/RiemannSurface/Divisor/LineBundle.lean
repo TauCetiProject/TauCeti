@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sheaf
-public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
-import TauCeti.Analysis.Complex.RiemannSurface.SphereMap
+import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Trivialization
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization.Section
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Meromorphic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.VectorBundle.Trivialization.Ratio
 
@@ -29,10 +27,10 @@ meromorphic functions with divisor at least `-D`
 function `t / s`, and a function `f` goes back to the section `f s`.
 
 The quotient of two vectors of a fibre of `L` is the same in every trivialization
-(`Bundle.Trivialization.snd_div_snd_eq`), so `t / s` is a function on `X`. Only the values of `s`
-off a closed discrete set matter: both maps fill in removable singularities, and the map to `𝒪_D`
-resets the values at the poles allowed by `D`. Off a closed discrete set they are the pointwise
-operations `t ↦ t / s` and `f ↦ f s`
+(`Bundle.Trivialization.snd_div_snd_eq`), so `t / s` is a function on `X`
+(`Bundle.sectionRatio`). Only the values of `s` off a closed discrete set matter: both maps fill
+in removable singularities, and the map to `𝒪_D` resets the values at the poles allowed by `D`.
+Off a closed discrete set they are the pointwise operations `t ↦ t / s` and `f ↦ f s`
 (`TauCeti.RiemannSurface.holomorphicSectionsEquivDivisorSections_smul` and
 `TauCeti.RiemannSurface.holomorphicSectionsEquivDivisorSections_symm_apply`).
 
@@ -78,33 +76,6 @@ section Fibre
 
 omit [IsManifold 𝓘(ℂ) 1 X]
 
-/-- The quotient `t z / s z` of two sections of a line bundle, read in the trivialization at
-`z`. -/
-private def sectionRatio (t s : ∀ x, L x) (z : X) : ℂ :=
-  (trivializationAt ℂ L z ⟨z, t z⟩).2 / (trivializationAt ℂ L z ⟨z, s z⟩).2
-
-omit [ChartedSpace ℂ X] in
-/-- Near `x`, `sectionRatio t s` is the quotient of the coordinates of `t` and `s` in the
-trivialization at `x`. -/
-private theorem sectionRatio_eventuallyEq (t s : ∀ x, L x) (x : X) :
-    sectionRatio t s =ᶠ[𝓝 x]
-      fun z ↦ (trivializationAt ℂ L x ⟨z, t z⟩).2 / (trivializationAt ℂ L x ⟨z, s z⟩).2 := by
-  filter_upwards [(trivializationAt ℂ L x).open_baseSet.mem_nhds
-    (mem_baseSet_trivializationAt ℂ L x)] with z hz
-  exact Trivialization.snd_div_snd_eq _ _ (mem_baseSet_trivializationAt ℂ L z) hz _ _
-
-omit [ChartedSpace ℂ X] in
-/-- Where `s` does not vanish, `sectionRatio t s z` is the coordinate of `t z` in the basis `s z`
-of its fibre. -/
-private theorem sectionRatio_smul {t s : ∀ x, L x} {z : X} (hs : s z ≠ 0) :
-    sectionRatio t s z • s z = t z := by
-  have hz := mem_baseSet_trivializationAt ℂ L z
-  have hne : (trivializationAt ℂ L z ⟨z, s z⟩).2 ≠ 0 :=
-    (Trivialization.snd_apply_ne_zero_iff ℂ _ hz).2 hs
-  apply ((trivializationAt ℂ L z).linearEquivAt ℂ z hz).injective
-  rw [Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_apply,
-    Trivialization.snd_apply_mk_smul _ hz, smul_eq_mul, sectionRatio, div_mul_cancel₀ _ hne]
-
 /-- The product of a function `f` and a section `s`, read at `y` in the trivialization at `y`,
 with its removable singularity at `y` filled in. -/
 private def multiplyValue (s : ∀ x, L x) (f : X → ℂ) (y : X) : L y :=
@@ -118,8 +89,7 @@ private theorem multiplyValue_eq_smul {s : ∀ x, L x} {f : X → ℂ} {y : X}
     multiplyValue s f y = f y • s y := by
   have hy := mem_baseSet_trivializationAt ℂ L y
   rw [multiplyValue, sphereMap_of_continuousAt (hf.fun_mul hs), OnePoint.affineChart_coe,
-    ← smul_eq_mul, ← Trivialization.linearEquivAt_symm_apply (R := ℂ) _ _ hy, map_smul,
-    Trivialization.linearEquivAt_symm_apply, Trivialization.symm_apply_apply_mk _ hy]
+    ← smul_eq_mul, Trivialization.symm_apply_smul _ hy, Trivialization.symm_apply_apply_mk _ hy]
 
 end Fibre
 
@@ -138,29 +108,6 @@ private theorem eventually_contMDiffAt_extend
   filter_upwards [U.isOpen.mem_nhds hx] with y hy
   exact (contMDiff_mk_iff_extendSection _).1 (contMDiff t) ⟨y, hy⟩
 
-/-- A section of `L` whose coordinate in the trivialization at `x` is meromorphic at `x` is
-holomorphic on a punctured neighbourhood of `x`. -/
-theorem eventually_contMDiffAt_mk_of_meromorphicAt {x : X}
-    (hs : MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x) :
-    ∀ᶠ y in 𝓝[≠] x,
-      ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, ℂ)) ω (fun z ↦ TotalSpace.mk' ℂ z (s z)) y := by
-  filter_upwards [hs.eventually_contMDiffAt, nhdsWithin_le_nhds
-    ((trivializationAt ℂ L x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℂ L x))]
-    with y hy hyb
-  exact ((trivializationAt ℂ L x).contMDiffAt_section_iff hyb).2 hy
-
-omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω ℂ L 𝓘(ℂ)] in
-/-- A section of `L` whose coordinate in the trivialization at `x` is meromorphic at `x`, of finite
-order, does not vanish on a punctured neighbourhood of `x`. -/
-theorem eventually_ne_zero_of_meromorphicOrderAt_ne_top {x : X}
-    (hs : MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x)
-    (ho : meromorphicOrderAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x ≠ ⊤) :
-    ∀ᶠ y in 𝓝[≠] x, s y ≠ 0 := by
-  filter_upwards [hs.eventually_ne_zero ho, nhdsWithin_le_nhds
-    ((trivializationAt ℂ L x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℂ L x))]
-    with y hy hyb h
-  exact hy ((Trivialization.snd_apply_eq_zero_iff ℂ _ hyb).2 h)
-
 variable (hs : ∀ x, MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x)
   (hD : ∀ x, meromorphicOrderAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x = D x)
 include hs hD
@@ -175,21 +122,21 @@ least `-D x`. -/
 private theorem meromorphicAt_sectionRatio {t : ∀ x, L x} {x : X}
     (ht : ∀ᶠ y in 𝓝 x,
       ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, ℂ)) ω (fun z ↦ TotalSpace.mk' ℂ z (t z)) y) :
-    MeromorphicAt (sectionRatio t s) x ∧
-      ((-D x : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (sectionRatio t s) x := by
+    MeromorphicAt (sectionRatio ℂ t s) x ∧
+      ((-D x : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (sectionRatio ℂ t s) x := by
   have hc := eventually_contMDiffAt_trivializationAt ht
   have hm : MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, t z⟩).2) x :=
     meromorphicAt_of_eventually_mdifferentiableAt
       (hc.mono fun _ h ↦ h.mdifferentiableAt (by simp))
   have heq : (fun z ↦ (trivializationAt ℂ L x ⟨z, t z⟩).2) *
-      (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2)⁻¹ =ᶠ[𝓝[≠] x] sectionRatio t s :=
-    ((sectionRatio_eventuallyEq t s x).filter_mono nhdsWithin_le_nhds).mono fun z h ↦ by
+      (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2)⁻¹ =ᶠ[𝓝[≠] x] sectionRatio ℂ t s :=
+    ((sectionRatio_eventuallyEq ℂ t s x).filter_mono nhdsWithin_le_nhds).mono fun z h ↦ by
       simp only [h, Pi.mul_apply, Pi.inv_apply, div_eq_mul_inv]
   refine ⟨(hm.mul (hs x).inv).congr heq, ?_⟩
-  rw [← meromorphicOrderAt_congr heq, meromorphicOrderAt_mul hm (hs x).inv,
-    meromorphicOrderAt_inv, hD x, ← WithTop.LinearOrderedAddCommGroup.coe_neg]
-  exact le_add_of_nonneg_left
-    (meromorphicOrderAt_nonneg_of_continuousAt hc.self_of_nhds.continuousAt)
+  rw [← meromorphicOrderAt_congr heq]
+  simpa using sub_le_meromorphicOrderAt_mul (D := 0) (E := 0) (F := D) hm (hs x).inv
+    (by simpa using meromorphicOrderAt_nonneg_of_continuousAt hc.self_of_nhds.continuousAt)
+    (by rw [meromorphicOrderAt_inv, hD x]; simp)
 
 /-- If `f` is a local section of `𝒪_D` near `x`, then `multiplyValue s f` is a section of `L`
 which is holomorphic at `x`. -/
@@ -203,11 +150,8 @@ private theorem contMDiffAt_multiplyValue {f : X → ℂ} {x : X}
   set e := trivializationAt ℂ L x with he
   have hm : MeromorphicAt (f * fun z ↦ (e ⟨z, s z⟩).2) x := hfx.meromorphicAt.mul (hs x)
   have ho : 0 ≤ meromorphicOrderAt (f * fun z ↦ (e ⟨z, s z⟩).2) x := by
-    rw [meromorphicOrderAt_mul hfx.meromorphicAt (hs x), hD x]
-    calc (0 : WithTop ℤ) = ((-D x : ℤ) : WithTop ℤ) + ((D x : ℤ) : WithTop ℤ) := by
-          norm_cast
-          ring
-      _ ≤ _ := add_le_add_left hfx.neg_le_meromorphicOrderAt _
+    simpa using sub_le_meromorphicOrderAt_mul (D := 0) (E := D) (F := 0) hfx.meromorphicAt
+      (hs x) (by simpa using hfx.neg_le_meromorphicOrderAt) (by rw [hD x]; simp)
   refine (contMDiffAt_section_iff x).2
     ((contMDiffAt_affineChart_sphereMap hm ho).congr_of_eventuallyEq ?_)
   refine eventuallyEq_nhds_of_eventuallyEq_nhdsNE ?_ ?_
@@ -218,8 +162,7 @@ private theorem contMDiffAt_multiplyValue {f : X → ℂ} {x : X}
     have hsc : ContinuousAt (fun z ↦ (e ⟨z, s z⟩).2) y :=
       ((e.contMDiffAt_section_iff hyb).1 hsy).continuousAt
     rw [multiplyValue_eq_smul hfc ((contMDiffAt_section_iff y).1 hsy).continuousAt,
-      ← Trivialization.linearEquivAt_apply (R := ℂ) e y hyb, map_smul,
-      Trivialization.linearEquivAt_apply, smul_eq_mul,
+      e.snd_apply_mk_smul hyb, smul_eq_mul,
       sphereMap_of_continuousAt (hfc.mul hsc : ContinuousAt (f * fun z ↦ (e ⟨z, s z⟩).2) y),
       OnePoint.affineChart_coe]
     rfl
@@ -229,7 +172,7 @@ private theorem contMDiffAt_multiplyValue {f : X → ℂ} {x : X}
 /-- Division of a holomorphic section of `L` over `U` by `s`, as a section of `𝒪_D`. -/
 private def divideSection (t : (holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op U)) :
     divisorSections D U :=
-  ⟨toDivisorSection D (sectionRatio (extendSectionByZero ⇑t) s) ∘ Subtype.val,
+  ⟨toDivisorSection D (sectionRatio ℂ (extendSectionByZero ⇑t) s) ∘ Subtype.val,
     comp_val_mem_divisorSections fun _ hx ↦
       (meromorphicAt_sectionRatio hs hD (eventually_contMDiffAt_extend t hx)).elim
         isDivisorSectionAt_toDivisorSection⟩
@@ -238,19 +181,18 @@ private def divideSection (t : (holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj
 punctured neighbourhood of every point of `U`. -/
 private theorem toDivisorSection_sectionRatio_smul_eventuallyEq
     (t : (holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op U)) {x : X} (hx : x ∈ U) :
-    ∀ᶠ y in 𝓝[≠] x, toDivisorSection D (sectionRatio (extendSectionByZero ⇑t) s) y • s y =
+    ∀ᶠ y in 𝓝[≠] x, toDivisorSection D (sectionRatio ℂ (extendSectionByZero ⇑t) s) y • s y =
       extendSectionByZero ⇑t y := by
   filter_upwards [toDivisorSection_eventuallyEq D
       (meromorphicAt_sectionRatio hs hD (eventually_contMDiffAt_extend t hx)).1,
     eventually_ne_zero hs hD x] with y hy hne
-  rw [hy, sectionRatio_smul hne]
+  rw [hy, sectionRatio_smul ℂ hne]
 
 private theorem divideSection_smul_eventuallyEq
     (t : (holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op U)) (x : U) :
     ∀ᶠ y in 𝓝[≠] x, (divideSection hs hD t).val y • s y = t y := by
-  have ht := continuous_subtypeVal.continuousAt.tendsto_nhdsNE (x := x) Subtype.val_injective
-  filter_upwards [ht.eventually (toDivisorSection_sectionRatio_smul_eventuallyEq hs hD t
-    x.property)] with y hy
+  filter_upwards [(tendsto_subtype_val_nhdsNE x).eventually
+    (toDivisorSection_sectionRatio_smul_eventuallyEq hs hD t x.property)] with y hy
   exact hy.trans (extendSectionByZero_apply_coe _ y)
 
 /-- Multiplication of a section of `𝒪_D` over `U` by `s`, as a holomorphic section of `L`. -/
@@ -281,15 +223,13 @@ private theorem multiplyValue_extend_eventuallyEq (f : divisorSections D U) {x :
 
 private theorem multiplySection_eventuallyEq (f : divisorSections D U) (x : U) :
     ∀ᶠ y in 𝓝[≠] x, multiplySection hs hD f y = f.val y • s y := by
-  have ht := continuous_subtypeVal.continuousAt.tendsto_nhdsNE (x := x) Subtype.val_injective
-  filter_upwards [ht.eventually (multiplyValue_extend_eventuallyEq hs f x.property)]
-    with y hy
+  filter_upwards [(tendsto_subtype_val_nhdsNE x).eventually
+    (multiplyValue_extend_eventuallyEq hs f x.property)] with y hy
   rw [multiplySection_apply, hy, Subtype.val_injective.extend_apply]
 
 omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω ℂ L 𝓘(ℂ)] in
 private theorem eventually_apply_ne_zero (x : U) : ∀ᶠ y : U in 𝓝[≠] x, s y ≠ 0 :=
-  (continuous_subtypeVal.continuousAt.tendsto_nhdsNE Subtype.val_injective).eventually
-    (eventually_ne_zero hs hD x)
+  (tendsto_subtype_val_nhdsNE x).eventually (eventually_ne_zero hs hD x)
 
 /-- **Division by `s` on sections.** If `s` is a section of a holomorphic line bundle `L` which
 is meromorphic everywhere, with order `D x` at every point `x`, then `t ↦ t / s` identifies the
@@ -316,14 +256,10 @@ def holomorphicSectionsEquivDivisorSections (U : Opens X) :
     simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul] at hct ⊢
     rw [hct, mul_smul, ht, holomorphicSectionSheaf.smul_apply]
   left_inv t := haveI := ChartedSpace.perfectSpace (H := ℂ) (X := X)
-    holomorphicSectionSheaf.ext_nhdsNE fun x hx ↦ by
-      filter_upwards [multiplyValue_extend_eventuallyEq hs (divideSection hs hD t) hx,
-        toDivisorSection_sectionRatio_smul_eventuallyEq hs hD t hx,
-        nhdsWithin_le_nhds (U.isOpen.mem_nhds hx)] with y h₁ h₂ hyU
-      rw [extendSectionByZero_of_mem _ hyU, multiplySection_apply]
-      refine h₁.trans (Eq.trans ?_ h₂)
-      congr 1
-      exact Subtype.val_injective.extend_apply (divideSection hs hD t).val 0 ⟨y, hyU⟩
+    holomorphicSectionSheaf.ext_nhdsNE fun x ↦ by
+      filter_upwards [multiplySection_eventuallyEq hs hD (divideSection hs hD t) x,
+        divideSection_smul_eventuallyEq hs hD t x] with y h₁ h₂
+      exact h₁.trans h₂
   right_inv f := divisorSections_ext_nhdsNE fun x ↦ by
     filter_upwards [divideSection_smul_eventuallyEq hs hD (multiplySection hs hD f) x,
       multiplySection_eventuallyEq hs hD f x, eventually_apply_ne_zero hs hD x]
@@ -409,6 +345,7 @@ variable (hs : ∀ x, MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s
 
 /-- On sections, `holomorphicSectionSheafIsoDivisorSheaf` is
 `holomorphicSectionsEquivDivisorSections`. -/
+@[simp]
 theorem holomorphicSectionSheafIsoDivisorSheaf_hom_app (U : Opens X)
     (t : (holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op U)) :
     divisorSheafSectionsEquiv D U
@@ -418,6 +355,7 @@ theorem holomorphicSectionSheafIsoDivisorSheaf_hom_app (U : Opens X)
 
 /-- On sections, the inverse of `holomorphicSectionSheafIsoDivisorSheaf` is the inverse of
 `holomorphicSectionsEquivDivisorSections`. -/
+@[simp]
 theorem holomorphicSectionSheafIsoDivisorSheaf_inv_app (U : Opens X)
     (f : (divisorSheaf D).obj.obj (op U)) :
     (holomorphicSectionSheafIsoDivisorSheaf s hs hD).inv.hom.app (op U) f =

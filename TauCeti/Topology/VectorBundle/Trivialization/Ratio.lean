@@ -15,13 +15,16 @@ of a fibre as a scalar. Changing the trivialization multiplies these scalars in 
 nonzero factor, the scalar coordinate change
 (`Bundle.Trivialization.apply_coordChangeL_eq_scalarCoordChange_mul`). So the quotient of the
 coordinates of two vectors of a fibre does not depend on the trivialization
-(`Bundle.Trivialization.snd_div_snd_eq`): it is a function on the bundle, as for the quotient of
-two sections of a line bundle.
+(`Bundle.Trivialization.snd_div_snd_eq`): it is a function on the bundle. For two sections `t` and
+`s` this is `Bundle.sectionRatio 𝕜 t s`, read at each point in the trivialization there; near a
+point it is the quotient of the coordinates in the trivialization at that point
+(`Bundle.sectionRatio_eventuallyEq`), and where `s` does not vanish, `sectionRatio 𝕜 t s • s = t`
+(`Bundle.sectionRatio_smul`).
 -/
 
 public section
 
-open Bundle
+open Bundle Filter Topology
 
 namespace Bundle.Trivialization
 
@@ -41,3 +44,38 @@ theorem snd_div_snd_eq (e e' : Trivialization 𝕜 (π 𝕜 E)) [e.IsLinear 𝕜
   rw [h v, h w, mul_div_mul_left _ _ (e.scalarCoordChange_ne_zero e' q q b)]
 
 end Bundle.Trivialization
+
+namespace Bundle
+
+variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] {E : B → Type*}
+  [TopologicalSpace (TotalSpace 𝕜 E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+  [∀ b, TopologicalSpace (E b)] [FiberBundle 𝕜 E] [VectorBundle 𝕜 𝕜 E]
+
+variable (𝕜)
+
+/-- The quotient `t b / s b` of two sections of a bundle with model fibre `𝕜`, read in the
+trivialization at `b`. -/
+@[expose] def sectionRatio (t s : ∀ b, E b) (b : B) : 𝕜 :=
+  (trivializationAt 𝕜 E b ⟨b, t b⟩).2 / (trivializationAt 𝕜 E b ⟨b, s b⟩).2
+
+/-- Near `b`, `sectionRatio t s` is the quotient of the coordinates of `t` and `s` in the
+trivialization at `b`. -/
+theorem sectionRatio_eventuallyEq (t s : ∀ b, E b) (b : B) :
+    sectionRatio 𝕜 t s =ᶠ[𝓝 b]
+      fun z ↦ (trivializationAt 𝕜 E b ⟨z, t z⟩).2 / (trivializationAt 𝕜 E b ⟨z, s z⟩).2 := by
+  filter_upwards [(trivializationAt 𝕜 E b).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt 𝕜 E b)] with z hz
+  exact Trivialization.snd_div_snd_eq _ _ (mem_baseSet_trivializationAt 𝕜 E z) hz _ _
+
+/-- Where `s` does not vanish, `sectionRatio t s b` is the coordinate of `t b` in the basis `s b`
+of its fibre. -/
+theorem sectionRatio_smul {t s : ∀ b, E b} {b : B} (hs : s b ≠ 0) :
+    sectionRatio 𝕜 t s b • s b = t b := by
+  have hb := mem_baseSet_trivializationAt 𝕜 E b
+  have hne : (trivializationAt 𝕜 E b ⟨b, s b⟩).2 ≠ 0 :=
+    (Trivialization.snd_apply_ne_zero_iff 𝕜 _ hb).2 hs
+  apply ((trivializationAt 𝕜 E b).linearEquivAt 𝕜 b hb).injective
+  rw [Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_apply,
+    Trivialization.snd_apply_mk_smul _ hb, smul_eq_mul, sectionRatio, div_mul_cancel₀ _ hne]
+
+end Bundle

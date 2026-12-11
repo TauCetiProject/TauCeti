@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -242,18 +243,21 @@ theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionShea
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
 
-/-- Over a base without isolated points, two sections of the sheaf over an open set whose
-extensions by zero agree on a punctured neighbourhood of every point of the set are equal: at each
-point both values are limits along the punctured neighbourhood
-(`Bundle.apply_eq_of_eventually_nhdsNE`). -/
+/-- Over a base without isolated points, two sections of the sheaf over an open set which agree on
+a punctured neighbourhood of every point of the set are equal: at each point both values are limits
+along the punctured neighbourhood (`Bundle.apply_eq_of_eventually_nhdsNE`). -/
 theorem ext_nhdsNE [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
     {s t : (holomorphicSectionSheaf I F V).obj.obj U}
-    (h : ∀ x ∈ unop U, ∀ᶠ y in 𝓝[≠] x, extendSectionByZero ⇑s y = extendSectionByZero ⇑t y) :
-    s = t :=
+    (h : ∀ x : ↥(unop U), ∀ᶠ y in 𝓝[≠] x, s y = t y) : s = t :=
   ext fun z ↦ by
+    -- the open embedding of `U` carries punctured neighbourhoods to punctured neighbourhoods
+    have hz : ∀ᶠ y in 𝓝[≠] (z : X), extendSectionByZero ⇑s y = extendSectionByZero ⇑t y := by
+      rw [← (unop U).isOpen.isOpenEmbedding_subtypeVal.map_nhdsNE_eq, Filter.eventually_map]
+      filter_upwards [h z] with y hy
+      rw [extendSectionByZero_apply_coe, extendSectionByZero_apply_coe, hy]
     simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
       ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
-      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt (h z z.property)
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hz
 
 /-- Over a base without isolated points, two sections of the sheaf over an open set that agree
 off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`; both
