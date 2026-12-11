@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Analysis.Sobolev.Fractional.Basic
+
+/-!
+# The boundary energy and fractional Sobolev classes on a boundary
+
+Let `Ω` be a subset of a real normed space `F` of dimension `d`. Its surface measure
+`σ = TauCeti.boundaryMeasure Ω` is the `(d - 1)`-dimensional Euclidean Hausdorff measure
+restricted to `frontier Ω`, the measure of the frontier traces of Sobolev functions on Lipschitz
+domains. (The formulas are meant for `1 ≤ d < ∞`; for an infinite-dimensional `F`, where
+`finrank ℝ F = 0`, they are junk.) The boundary energy of `g : F → X` of order `s` and
+exponent `p` is
+
+`[g]ᵖ_{s,p,∂Ω} = ∫∫ ‖g x - g y‖ᵖ / ‖x - y‖ ^ (d - 1 + s p) dσ(y) dσ(x)`,
+
+an extended nonnegative real (`TauCeti.boundaryEnergy`): the kernel has the exponent of the
+dimension `d - 1` of the boundary, not that of `F`. The class `W^{s,p}(∂Ω)` is the set of
+`Lᵖ(σ)` classes of finite boundary energy (`TauCeti.boundarySobolevSet`).
+
+Since `d - 1 + s p = d + (s - 1 / p) p`, the boundary energy is the Gagliardo–Slobodeckij energy
+`TauCeti.slobodeckijEnergy σ (s - 1 / p) p g` of `F` for the measure `σ`
+(`TauCeti.boundaryEnergy_eq_slobodeckijEnergy`), and Minkowski's inequality for that energy
+gives Minkowski's inequality for the boundary energy.
+
+## Main definitions
+
+* `TauCeti.boundaryMeasure Ω`: the surface measure `μHE[d - 1]` restricted to `frontier Ω`.
+* `TauCeti.boundaryEnergy Ω s p g`: the boundary energy `[g]ᵖ_{s,p,∂Ω}`, as an iterated integral.
+* `TauCeti.boundarySobolevSet Ω s p`: the `Lᵖ(σ)` classes of finite boundary energy.
+
+## Main statements
+
+* `TauCeti.boundaryEnergy_congr_ae`: the boundary energy depends only on the `σ`-class of `g`.
+* `TauCeti.boundaryEnergy_eq_slobodeckijEnergy`: for `0 < p < ∞`, an s-finite `σ` and an
+  a.e. strongly measurable `g`, the boundary energy is a Gagliardo–Slobodeckij energy.
+* `TauCeti.boundaryEnergy_add_rpow_le`: Minkowski's inequality
+  `[f + g]_{s,p,∂Ω} ≤ [f]_{s,p,∂Ω} + [g]_{s,p,∂Ω}` for `1 ≤ p < ∞`, s-finite `σ` and a.e.
+  strongly measurable `f` and `g` (trivially `1 ≤ 1 + 1` at `p = ∞`).
+
+## References
+
+* E. Di Nezza, G. Palatucci and E. Valdinoci, *Hitchhiker's guide to the fractional Sobolev
+  spaces*, Bull. Sci. Math. **136** (2012), 521–573, §2.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open MeasureTheory Module
+open scoped ENNReal
+
+section Definitions
+
+variable {F X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
+  [BorelSpace F] [NormedAddCommGroup X]
+
+/-- The surface measure of `Ω ⊆ F`: the `(d - 1)`-dimensional Euclidean Hausdorff measure on
+`frontier Ω`, where `d = finrank ℝ F`. -/
+def boundaryMeasure (Ω : Set F) : Measure F :=
+  (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)
+
+/-- The **boundary energy** `∫∫ ‖g x - g y‖ᵖ / ‖x - y‖ ^ (d - 1 + s p) dσ(y) dσ(x)` of `g : F → X`
+for the surface measure `σ` of `Ω`, where `d = finrank ℝ F`. It is meaningful for finite `p`. -/
+def boundaryEnergy (Ω : Set F) (s : ℝ) (p : ℝ≥0∞) (g : F → X) : ℝ≥0∞ :=
+  ∫⁻ x, ∫⁻ y, ‖g x - g y‖ₑ ^ p.toReal / ‖x - y‖ₑ ^ ((finrank ℝ F : ℝ) - 1 + s * p.toReal)
+    ∂boundaryMeasure Ω ∂boundaryMeasure Ω
+
+/-- **`W^{s,p}(∂Ω)`**: the classes in `Lᵖ(σ; X)` of finite boundary energy. -/
+def boundarySobolevSet {X : Type*} [NormedAddCommGroup X] (Ω : Set F) (s : ℝ) (p : ℝ≥0∞) :
+    Set (Lp X p (boundaryMeasure Ω)) :=
+  {g | boundaryEnergy Ω s p ⇑g ≠ ∞}
+
+/-- The surface measure is Euclidean Hausdorff measure restricted to the frontier. -/
+theorem boundaryMeasure_def (Ω : Set F) :
+    boundaryMeasure Ω = (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω) :=
+  (rfl)
+
+/-- The defining iterated integral of the boundary energy. -/
+theorem boundaryEnergy_def (Ω : Set F) (s : ℝ) (p : ℝ≥0∞) (g : F → X) :
+    boundaryEnergy Ω s p g =
+      ∫⁻ x, ∫⁻ y, ‖g x - g y‖ₑ ^ p.toReal / ‖x - y‖ₑ ^ ((finrank ℝ F : ℝ) - 1 + s * p.toReal)
+        ∂boundaryMeasure Ω ∂boundaryMeasure Ω :=
+  (rfl)
+
+/-- A class lies in `W^{s,p}(∂Ω)` exactly when its boundary energy is finite. -/
+theorem mem_boundarySobolevSet_iff {Ω : Set F} {s : ℝ} {p : ℝ≥0∞}
+    {g : Lp X p (boundaryMeasure Ω)} :
+    g ∈ boundarySobolevSet Ω s p ↔ boundaryEnergy Ω s p ⇑g ≠ ∞ :=
+  Iff.rfl
+
+end Definitions
+
+section Energy
+
+variable {F X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
+  [BorelSpace F] [NormedAddCommGroup X] {Ω : Set F} {s : ℝ} {p : ℝ≥0∞} {f g : F → X}
+
+/-- The boundary energy depends only on the class of the function for the surface measure. -/
+theorem boundaryEnergy_congr_ae (h : f =ᵐ[boundaryMeasure Ω] g) :
+    boundaryEnergy Ω s p f = boundaryEnergy Ω s p g := by
+  refine lintegral_congr_ae ?_
+  filter_upwards [h] with x hx
+  refine lintegral_congr_ae ?_
+  filter_upwards [h] with y hy
+  rw [hx, hy]
+
+variable [SecondCountableTopology F]
+
+/-- For `0 < p < ∞`, the boundary energy of order `s` is the Gagliardo–Slobodeckij energy of
+order `s - 1 / p` for the surface measure, whose kernel exponent `d + (s - 1 / p) p` is
+`d - 1 + s p`. -/
+theorem boundaryEnergy_eq_slobodeckijEnergy [SFinite (boundaryMeasure Ω)] (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) (hg : AEStronglyMeasurable g (boundaryMeasure Ω)) :
+    boundaryEnergy Ω s p g = slobodeckijEnergy (boundaryMeasure Ω) (s - 1 / p.toReal) p g := by
+  have hpr : p.toReal ≠ 0 := (ENNReal.toReal_pos hp0 hp).ne'
+  have hexp : (finrank ℝ F : ℝ) + (s - 1 / p.toReal) * p.toReal =
+      (finrank ℝ F : ℝ) - 1 + s * p.toReal := by
+    rw [sub_mul, one_div, inv_mul_cancel₀ hpr]
+    ring
+  rw [slobodeckijEnergy_eq_lintegral_lintegral hg, hexp, boundaryEnergy_def]
+
+/-- **Minkowski's inequality for the boundary energy**: for `1 ≤ p < ∞` and an s-finite surface
+measure, `[f + g]_{s,p,∂Ω} ≤ [f]_{s,p,∂Ω} + [g]_{s,p,∂Ω}` for a.e. strongly measurable `f` and
+`g`, where `[g]_{s,p,∂Ω} = ([g]ᵖ_{s,p,∂Ω}) ^ (1 / p)`. For `p = ∞` the exponent `1 / p.toReal`
+is `0` and the inequality reads `1 ≤ 1 + 1`. -/
+theorem boundaryEnergy_add_rpow_le (Ω : Set F) [SFinite (boundaryMeasure Ω)] {s : ℝ}
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {f g : F → X}
+    (hf : AEStronglyMeasurable f (boundaryMeasure Ω))
+    (hg : AEStronglyMeasurable g (boundaryMeasure Ω)) :
+    boundaryEnergy Ω s p (f + g) ^ (1 / p.toReal) ≤
+      boundaryEnergy Ω s p f ^ (1 / p.toReal) + boundaryEnergy Ω s p g ^ (1 / p.toReal) := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · simp only [ENNReal.toReal_top, div_zero, ENNReal.rpow_zero]
+    exact le_add_self
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  rw [boundaryEnergy_eq_slobodeckijEnergy hp0 hp' (hf.add hg),
+    boundaryEnergy_eq_slobodeckijEnergy hp0 hp' hf, boundaryEnergy_eq_slobodeckijEnergy hp0 hp' hg]
+  exact slobodeckijEnergy_add_rpow_le hp hf hg
+
+end Energy
+
+end TauCeti
