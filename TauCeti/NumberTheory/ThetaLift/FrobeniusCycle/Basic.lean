@@ -371,7 +371,8 @@ theorem letterMatrix_of_isEven {s : ZMod N} (hs : T.isEven s = true) (g : GL (Fi
 @[simp]
 theorem letterMatrix_of_not_isEven {s : ZMod N} (hs : T.isEven s = false) (g : GL (Fin k) W) :
     T.letterMatrix s g = (↑g⁻¹ : Matrix (Fin k) (Fin k) W)ᵀ.map (T.ι s) := by
-  simp [letterMatrix, hs, GeneralLinearGroup.coe_inverseTranspose]
+  simp [letterMatrix, hs, Matrix.inv_eq_left_inv (GeneralLinearGroup.coe_map_inv_mul_map _ g),
+    Matrix.transpose_map]
 
 /-- The letter matrix of the transpose of `g` is the transpose of the letter matrix of `g`. -/
 @[simp]

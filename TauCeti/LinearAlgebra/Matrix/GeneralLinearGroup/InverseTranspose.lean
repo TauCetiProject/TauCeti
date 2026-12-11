@@ -145,7 +145,7 @@ theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
 
 /-- `map_inverseTranspose`, stated with `Matrix.GeneralLinearGroup.map`. -/
-theorem map_inverseTranspose' {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+@[simp] theorem map_inverseTranspose' {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (g : GL n R) :
     map f (inverseTranspose g) = inverseTranspose (map f g) :=
   Units.ext <| Matrix.ext fun i j ↦ by
