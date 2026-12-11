@@ -172,6 +172,23 @@ theorem map_unitSquareClass {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (
   rw [unitSquareClass_coe, map_of, ← MonoidHom.coe_ofClass f, ← Units.coe_map,
     unitSquareClass_coe]
 
+/-- A homomorphism that reflects units maps the square class of every element to the square class
+of its image: an element is a unit exactly when its image is, and both classes vanish otherwise. -/
+theorem map_unitSquareClass_of_isLocalHom {F : Type*} [FunLike F M N] [MonoidHomClass F M N]
+    (f : F) [IsLocalHom f] (x : M) :
+    ElementaryTwoQuotientGroupRing.map (Units.map (f : M →* N)) (unitSquareClass M x) =
+      unitSquareClass N (f x) := by
+  by_cases hx : IsUnit x
+  · exact map_unitSquareClass f hx
+  · rw [unitSquareClass_of_not_isUnit hx, map_zero,
+      unitSquareClass_of_not_isUnit ((isUnit_map_iff f x).not.2 hx)]
+
+/-- Multiplying an element by the square of a unit does not change its square class. -/
+theorem unitSquareClass_mul_self_mul (u : Mˣ) (x : M) :
+    unitSquareClass M (u * u * x) = unitSquareClass M x := by
+  rw [map_mul, map_mul, unitSquareClass_coe, ElementaryTwoQuotientGroupRing.of_mul_of_self,
+    one_mul]
+
 end CommMonoid
 
 end TauCeti
