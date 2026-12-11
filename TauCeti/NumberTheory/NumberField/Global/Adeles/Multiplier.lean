@@ -11,9 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactOpenSubmodule
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Matrix.SpanCol
 
 /-!
@@ -32,10 +31,9 @@ the generalised index `[det u]`.
 
 Existence is a lattice statement. A matrix `u` is saturating for `g` exactly when the columns of
 `(u⁻¹)ᵀ` span the lattice `Ôⁿ + gᵀÔⁿ`
-(`Matrix.GeneralLinearGroup.isSaturating_iff_span_col_transpose_eq`). That lattice lies between
-`Ôⁿ` and `N⁻¹Ôⁿ` for an integer `N` with `N g` integral, so it has finite index in `N⁻¹Ôⁿ` (an open
-subgroup of a compact one), and has a basis by
-`NumberField.FiniteAdeleRing.exists_span_col_mul_eq_of_gl`.
+(`Matrix.GeneralLinearGroup.isSaturating_iff_span_col_transpose_eq`). That lattice is the column
+span of `fromCols 1 gᵀ`, so it is compact, and it contains the open `Ôⁿ`, so it is open; hence it
+has a basis by `NumberField.FiniteAdeleRing.exists_basis_span_eq_of_isCompact_of_isOpen`.
 The index `[Ôⁿ : u Ôⁿ]` of an integral `u` is `[det u]`
 (`NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`, in
 `TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice`).
@@ -95,37 +93,31 @@ variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [Decidabl
 /-- **Saturating matrices exist** over the finite adeles: every `g ∈ GL_n(𝔸_f)` has one. -/
 theorem exists_isSaturating (g : GL n 𝔸ᶠ[E]) :
     ∃ u : GL n 𝔸ᶠ[E], IsSaturating (integralAdeles (𝓞 E) E) g u := by
-  -- An integer `N₀ ≠ 0` with `N₀ g` integral.
-  obtain ⟨N₀, hN₀, hN₀g⟩ :=
-    exists_natCast_mul_forall_mem_integralAdeles (Function.uncurry (g : Matrix n n 𝔸ᶠ[E]))
-  replace hN₀ : (N₀ : E) ≠ 0 := Nat.cast_ne_zero.2 hN₀
-  -- The lattice `Ôⁿ + gᵀ Ôⁿ` lies in `N₀⁻¹ Ôⁿ`, the column span of `b = N₀⁻¹ · 1`.
-  let t : 𝔸ᶠ[E]ˣ := (hN₀.isUnit.map (algebraMap E 𝔸ᶠ[E])).unit
-  have ht : (t : 𝔸ᶠ[E]) = N₀ := by simp [t]
-  let b : GL n 𝔸ᶠ[E] := TauCeti.diagGL fun _ ↦ t⁻¹
-  have hb {x : n → 𝔸ᶠ[E]} : x ∈ Submodule.span (integralAdeles (𝓞 E) E)
-      (Set.range (b : Matrix n n 𝔸ᶠ[E]).col) ↔
-        ∀ i, (N₀ : 𝔸ᶠ[E]) * x i ∈ integralAdeles (𝓞 E) E := by
-    rw [mem_span_col_iff_mulVec_inv_mem, ← map_inv, TauCeti.diagGL_coe]
-    simp [mulVec_diagonal, ht]
   set M := Submodule.span (integralAdeles (𝓞 E) E) (Set.range (1 : Matrix n n 𝔸ᶠ[E]).col) ⊔
     Submodule.span (integralAdeles (𝓞 E) E) (Set.range (g : Matrix n n 𝔸ᶠ[E])ᵀ.col)
-  have hM : M ≤ Submodule.span (integralAdeles (𝓞 E) E) (Set.range (b : Matrix n n 𝔸ᶠ[E]).col) := by
-    refine sup_le (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_) <;>
-      rintro _ ⟨j, rfl⟩ <;> refine hb.2 fun i ↦ ?_
-    · rcases eq_or_ne i j with rfl | hij
-      · simp
-      · simp [hij]
-    · exact hN₀g (j, i)
+  -- `Ôⁿ + gᵀ Ôⁿ` is the column span of `fromCols 1 gᵀ`, hence compact, and it contains the open
+  -- `Ôⁿ`, hence open.
+  have hM_eq : M = Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (fromCols (1 : Matrix n n 𝔸ᶠ[E]) (g : Matrix n n 𝔸ᶠ[E])ᵀ).col) := by
+    have : (fromCols (1 : Matrix n n 𝔸ᶠ[E]) (g : Matrix n n 𝔸ᶠ[E])ᵀ).col =
+        Sum.elim (1 : Matrix n n 𝔸ᶠ[E]).col (g : Matrix n n 𝔸ᶠ[E])ᵀ.col :=
+      funext fun j ↦ by cases j <;> ext <;> simp
+    rw [this, Set.Sum.elim_range, Submodule.span_union]
+  have hM_compact : IsCompact (M : Set (n → 𝔸ᶠ[E])) :=
+    hM_eq ▸ isCompact_span_col isCompact_integralAdeles _
   have hM_open : IsOpen (M : Set (n → 𝔸ᶠ[E])) :=
     Submodule.isOpen_mono le_sup_left
       (by simpa using isOpen_span_col (isOpen_integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]))
-  obtain ⟨a, ha, -⟩ := exists_span_col_mul_eq_of_gl b hM
-    (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hM_open
-      (isCompact_span_col isCompact_integralAdeles (b : Matrix n n 𝔸ᶠ[E])))
-  -- A basis `w = b a` of `Ôⁿ + gᵀ Ôⁿ` gives the saturating matrix `(wᵀ)⁻¹`.
-  refine ⟨((transposeMulEquiv n (b * a)).unop)⁻¹, isSaturating_iff_span_col_transpose_eq.2 ?_⟩
-  rw [inv_inv, coe_unop_transposeMulEquiv, transpose_transpose, ha]
+  -- A basis `β` of `M`, as the columns of an invertible matrix `w`.
+  obtain ⟨β, hβ⟩ := exists_basis_span_eq_of_isCompact_of_isOpen hM_compact hM_open
+  let := (Pi.basisFun 𝔸ᶠ[E] n).invertibleToMatrix β
+  let w : GL n 𝔸ᶠ[E] := unitOfInvertible ((Pi.basisFun 𝔸ᶠ[E] n).toMatrix β)
+  have hw : (w : Matrix n n 𝔸ᶠ[E]).col = β := by
+    ext j i : 2
+    simp [w, Module.Basis.toMatrix_apply]
+  -- The basis `w` of `Ôⁿ + gᵀ Ôⁿ` gives the saturating matrix `(wᵀ)⁻¹`.
+  refine ⟨((transposeMulEquiv n w).unop)⁻¹, isSaturating_iff_span_col_transpose_eq.2 ?_⟩
+  rw [inv_inv, coe_unop_transposeMulEquiv, transpose_transpose, hw, hβ]
 
 /-- **Saturating matrices are the bases of `Ôⁿ ∩ g⁻¹Ôⁿ`.** A matrix `u ∈ GL_n(𝔸_f)` is saturating
 for `g` exactly when the `Ô`-span of its columns is `Ôⁿ ∩ g⁻¹Ôⁿ`. -/

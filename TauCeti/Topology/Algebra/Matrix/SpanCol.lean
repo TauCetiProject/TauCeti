@@ -22,7 +22,8 @@ compact open.
 
 ## Main results
 
-* `Matrix.isCompact_span_col`: the `S`-span of the columns of any matrix is compact when `S` is.
+* `Matrix.isCompact_span_col`: the `S`-span of the columns of a matrix with finitely many columns
+  is compact when `S` is.
 * `Matrix.GeneralLinearGroup.isOpen_span_col`: the `S`-span of the columns of `w ∈ GL_n(A)` is
   open when `S` is.
 -/
@@ -34,7 +35,8 @@ namespace Matrix
 variable {T A : Type*} [CommSemiring T] [CommSemiring A] [Algebra T A] [TopologicalSpace A]
   [IsTopologicalSemiring A] {S : Subalgebra T A}
 
-/-- The `S`-span of the columns of a matrix is compact when `S` is compact. -/
+/-- The `S`-span of the columns of a matrix with finitely many columns is compact when `S` is
+compact. -/
 theorem isCompact_span_col (hS : IsCompact (S : Set A)) {m o : Type*} [Finite o]
     (M : Matrix m o A) : IsCompact (Submodule.span S (Set.range M.col) : Set (m → A)) := by
   have := Fintype.ofFinite o
