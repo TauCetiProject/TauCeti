@@ -293,7 +293,6 @@ def jacobiMomentMap (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)
   (symmJacobi p.1 p.2 ^ (r.val + 1)) 0 0
 
 /-- The `r`-th moment is the `(0, 0)` entry of the indicated power of the reconstructed matrix. -/
-@[simp]
 theorem jacobiMomentMap_apply (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) :
     jacobiMomentMap n x r =
       (symmJacobi ((jacobiCoordEquiv n).symm x).1 ((jacobiCoordEquiv n).symm x).2 ^
@@ -316,7 +315,6 @@ def spectralMomentMap (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 
   ∑ k : Fin (n + 1), dirichletChart (Fin.last n) p.2 k * p.1 k ^ (r.val + 1)
 
 /-- Coordinate formula for `spectralMomentMap`. -/
-@[simp]
 theorem spectralMomentMap_apply (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) :
     spectralMomentMap n y r =
       ∑ k : Fin (n + 1), dirichletChart (Fin.last n) ((spectralCoordEquiv n).symm y).2 k *
