@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.HopfAlgebra.Augmentation
 public import Mathlib.RingTheory.Ideal.Height
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # Translations of an affine group
@@ -29,6 +30,10 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
 * `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
+* `TauCeti.HopfAlgebra.comp_rightTranslationAlgHom`: on points with values in any algebra,
+  precomposition with right translation by `g` is right multiplication by `g`.
+* `TauCeti.HopfAlgebra.map_id_rightTranslationAlgHom_comp_comulAlgHom`: right translation commutes
+  with the comultiplication on the second factor, `(ρ_g f)(x y) = f(x (y g))`.
 * `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
   point is the given point.
 * `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
@@ -178,6 +183,48 @@ theorem toConv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) :
     WithConv.toConv (rightTranslationAlgHom g) =
       WithConv.toConv (AlgHom.id k H) * AlgHom.mapValue (Algebra.ofId k H) g := by
   rw [rightTranslationAlgHom_eq, AlgHom.mapValue_apply]
+
+/-- Right translation by the inverse point undoes right translation. -/
+@[simp]
+theorem rightTranslationAlgHom_inv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgHom g⁻¹ (rightTranslationAlgHom g x) = x := by
+  rw [← AlgHom.mul_apply, ← map_mul, inv_mul_cancel, map_one, AlgHom.one_apply]
+
+/-- Right translation undoes right translation by the inverse point. -/
+@[simp]
+theorem rightTranslationAlgHom_rightTranslationAlgHom_inv (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgHom g (rightTranslationAlgHom g⁻¹ x) = x := by
+  rw [← AlgHom.mul_apply, ← map_mul, mul_inv_cancel, map_one, AlgHom.one_apply]
+
+/-- Right translation by a point is injective. -/
+theorem rightTranslationAlgHom_injective (g : WithConv (H →ₐ[k] k)) :
+    Function.Injective (rightTranslationAlgHom g) :=
+  Function.LeftInverse.injective (rightTranslationAlgHom_inv_rightTranslationAlgHom g)
+
+/-- Precomposition by right translation is right multiplication by the corresponding constant
+point: `(x ∘ ρ_g)(f) = f(x g)` for a point `x` with values in any commutative algebra. For a point
+with values in the base ring this is `toConv_comp_rightTranslationAlgHom`. -/
+theorem comp_rightTranslationAlgHom {A : Type*} [CommSemiring A] [Algebra k A]
+    (x : WithConv (H →ₐ[k] A)) (g : WithConv (H →ₐ[k] k)) :
+    WithConv.toConv (x.ofConv.comp (rightTranslationAlgHom g)) =
+      x * AlgHom.mapValue (H := H) (Algebra.ofId k A) g := by
+  have h := congrArg (AlgHom.mapValue (H := H) x.ofConv) (toConv_rightTranslationAlgHom g)
+  rw [map_mul, AlgHom.mapValue_mapValue_ofId] at h
+  simpa [AlgHom.mapValue_apply] using h
+
+/-- **Right translation commutes with left translation.** The comultiplication of a
+right-translated function is the right translate, in the second variable, of its
+comultiplication: `(ρ_g f)(x y) = f(x (y g))`. -/
+theorem map_id_rightTranslationAlgHom_comp_comulAlgHom (g : WithConv (H →ₐ[k] k)) :
+    (Algebra.TensorProduct.map (AlgHom.id k H) (rightTranslationAlgHom g)).comp
+        (_root_.Bialgebra.comulAlgHom k H) =
+      (_root_.Bialgebra.comulAlgHom k H).comp (rightTranslationAlgHom g) := by
+  apply WithConv.toConv_injective
+  rw [_root_.AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id,
+    comp_rightTranslationAlgHom
+      (x := WithConv.toConv (Algebra.TensorProduct.includeRight : H →ₐ[k] H ⊗[k] H)),
+    comp_rightTranslationAlgHom, Bialgebra.comulPoint_eq_include_mul, mul_assoc]
 
 /-- Evaluating a right-translated function at the identity evaluates the original function at
 the translating point. -/

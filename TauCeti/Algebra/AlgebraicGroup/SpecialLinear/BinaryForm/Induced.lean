@@ -39,17 +39,13 @@ induced from `χ⁻ᵈ` in the sense of the cotensor product (`binaryFormsInduce
 (`induced_diagonalGroupLike_zpow_eq_bot_of_pos`). Under this isomorphism the counit of Frobenius
 reciprocity, evaluation at the identity, is `f ↦ f(1, 0)` (`inducedEval_binaryFormsInducedHom`).
 
-The following comparison with the other common normalization is informal: it is not proved in
-this file, which works with the upper-triangular subgroup `B` throughout. If the roots of the
-opposite, lower-triangular Borel subgroup `B⁻` are taken as negative, so that `χ` is the
-fundamental dominant weight, conjugation by the Weyl element `[[0, -1], [1, 0]]` should carry the
-module induced from the character `χ⁻ⁿ` of `B` to the module induced from the character `χⁿ` of
-`B⁻`. In that normalization the results of this file would read: the module induced from the
-character `χⁿ` of `B⁻` is zero for `n < 0`, and for `n = d ≥ 0` it is the module of binary forms
-of degree `d`, over every commutative ring. The latter is nonzero as soon as the ring is nonzero,
-so over a nonzero ring the induced module is nonzero exactly when the character is dominant. The
-form `yᵈ`, which spans a line stable under `B` on which `B` acts through `χᵈ`, corresponds to the
-function `cᵈ`.
+This file works with the upper-triangular subgroup `B` throughout. The other common
+normalization takes the roots of the opposite, lower-triangular Borel subgroup `B⁻` as negative
+and induces from `B⁻`. Conjugation by the Weyl element `[[0, -1], [1, 0]]` carries the results of
+this file to that normalization: this is proved in
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.InducedOpposite`, where the module induced
+from the `n`-th power of the fundamental dominant weight of `B⁻` is shown to be zero for `n < 0`
+and to be the module of binary forms of degree `d` for `n = d ≥ 0`, over every commutative ring.
 
 ## Main declarations
 
