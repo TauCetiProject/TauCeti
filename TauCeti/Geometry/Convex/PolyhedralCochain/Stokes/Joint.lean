@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Convex.PolyhedralCochain.Coboundary
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Facet
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
@@ -162,6 +163,91 @@ theorem exists_ball_isTransverse_and_sum_incident_eq_sum_succAbove
   · rw [← intersectionPairing_coboundaryPresentation_eq_sum_incident (R := R) C f hf
       ⟨p, hphull, intrinsicInterior_subset hp⟩ ho]
     exact hpair
+
+/-- Combining all signed boundary facets of a codimension-one presentation that share a
+joint carrier collects their signed coefficients on a chosen oriented cell of that joint. -/
+theorem sum_mk_boundaryFacets_carrier_eq (f : OrientedCell h 1 →₀ E) {J : Set V}
+    (τ₀ : OrientedCell h 2) (hτ₀ : τ₀.carrier = J) {s : Affine.Triangle ℝ V}
+    (hpos : 0 < τ₀.orientation.someVector (fun a : Fin 2 => s.points a.succ - s.points 0)) :
+    (∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets with τ.carrier = J,
+        PolyhedralCochain.mk (R := R) τ (f σ)) =
+      PolyhedralCochain.mk (R := R) τ₀
+        (∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets with τ.carrier = J,
+          (τ.orientation.evalSign (fun a : Fin 2 => s.points a.succ - s.points 0) : ℤ) • f σ) := by
+  simp only [map_sum, map_zsmul]
+  refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ hτ => ?_
+  have hτJ : τ.carrier = J := (Finset.mem_filter.mp hτ).2
+  rcases τ.eq_or_eq_reverse_of_carrier_eq τ₀ (hτJ.trans hτ₀.symm) with rfl | rfl
+  · have hs : τ.orientation.evalSign (fun a : Fin 2 => s.points a.succ - s.points 0) = 1 := by
+      rw [Module.Ray.evalSign_eq_sign_someVector, sign_pos hpos]
+    simp [hs]
+  · have hs : τ₀.reverse.orientation.evalSign
+        (fun a : Fin 2 => s.points a.succ - s.points 0) = -1 := by
+      rw [OrientedCell.reverse_orientation, Module.Ray.evalSign_neg,
+        Module.Ray.evalSign_eq_sign_someVector, sign_pos hpos]
+    rw [hs, PolyhedralCochain.mk_reverse]
+    simp
+
+/-- The coboundary of a finite presentation supported on complex walls decomposes over the
+joints of the complex, with each joint coefficient given by the signed incidence sum measured
+on a positively oriented triangle. -/
+theorem coboundary_ofFinsupp_eq_sum_joints (C : FinitePolyhedralComplex h)
+    (f : OrientedCell h 1 →₀ E) (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.walls)
+    (σ : C.joints → OrientedCell h 2) (hσ : ∀ j, (σ j).carrier = (j : Set V))
+    (s : C.joints → Affine.Triangle ℝ V)
+    (hpos : ∀ j, 0 < (σ j).orientation.someVector
+      (fun a : Fin 2 => (s j).points a.succ - (s j).points 0)) :
+    letI := Fintype.ofFinite C.joints
+    coboundary (ofFinsupp (R := R) f) =
+      ∑ j : C.joints, PolyhedralCochain.mk (R := R) (σ j)
+        (∑ σ_wall ∈ f.support, ∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
+          (τ.orientation.evalSign
+            (fun a : Fin 2 => (s j).points a.succ - (s j).points 0) : ℤ) • f σ_wall) := by
+  classical
+  let := Fintype.ofFinite C.joints
+  have hsplit (σ_wall : OrientedCell h 1) (hσw : σ_wall ∈ f.support) :
+      (∑ τ ∈ σ_wall.boundaryFacets, PolyhedralCochain.mk (R := R) τ (f σ_wall)) =
+        ∑ j : C.joints, ∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
+          PolyhedralCochain.mk (R := R) τ (f σ_wall) := by
+    have hsum (j : C.joints) :
+        (∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
+            PolyhedralCochain.mk (R := R) τ (f σ_wall)) =
+          ∑ τ ∈ σ_wall.boundaryFacets.attach,
+            if τ.val.carrier = (j : Set V) then PolyhedralCochain.mk (R := R) τ.val (f σ_wall)
+            else 0 := by
+      rw [Finset.sum_filter, ← Finset.sum_attach σ_wall.boundaryFacets
+        (f := fun τ => if τ.carrier = (j : Set V) then
+          PolyhedralCochain.mk (R := R) τ (f σ_wall) else 0)]
+    simp_rw [hsum]
+    rw [Finset.sum_comm, ← Finset.sum_attach σ_wall.boundaryFacets
+      (f := fun τ => PolyhedralCochain.mk (R := R) τ (f σ_wall))]
+    refine Finset.sum_congr rfl fun τ _ => ?_
+    let j₀ : C.joints :=
+      ⟨τ.val.carrier, σ_wall.mem_cellsOfCodimension_of_mem_boundaryFacets C
+        (FinitePolyhedralComplex.mem_cellsOfCodimension.mp (hf σ_wall hσw)).1 τ.property⟩
+    have hite : (∑ j : C.joints, if τ.val.carrier = (j : Set V) then
+          PolyhedralCochain.mk (R := R) τ.val (f σ_wall) else 0) =
+        ∑ j : C.joints, if j₀ = j then
+          PolyhedralCochain.mk (R := R) τ.val (f σ_wall) else 0 := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp [j₀, Subtype.ext_iff]
+    rw [hite, Finset.sum_ite_eq Finset.univ j₀]
+    simp
+  calc
+    coboundary (ofFinsupp (R := R) f)
+      = ∑ σ_wall ∈ f.support, ∑ τ ∈ σ_wall.boundaryFacets,
+          PolyhedralCochain.mk (R := R) τ (f σ_wall) := by
+        rw [coboundary_ofFinsupp, coboundaryPresentation_apply, map_sum]
+        simp_rw [map_sum, ofFinsupp_single]
+    _ = ∑ σ_wall ∈ f.support, ∑ j : C.joints,
+          ∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
+            PolyhedralCochain.mk (R := R) τ (f σ_wall) :=
+        Finset.sum_congr rfl fun σ_wall hσw => hsplit σ_wall hσw
+    _ = ∑ j : C.joints, ∑ σ_wall ∈ f.support,
+          ∑ τ ∈ σ_wall.boundaryFacets with τ.carrier = (j : Set V),
+            PolyhedralCochain.mk (R := R) τ (f σ_wall) := Finset.sum_comm
+    _ = _ := Finset.sum_congr rfl fun j _ =>
+          sum_mk_boundaryFacets_carrier_eq f (σ j) (hσ j) (hpos j)
 
 end PolyhedralCochain
 

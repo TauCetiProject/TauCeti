@@ -116,6 +116,24 @@ def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
 theorem ofFinite_wall [Finite ι] (wall : ι → DirectedWall (d := d) h H) (j : ι) :
     (ofFinite wall).wall j = wall j := (rfl)
 
+/-- The disjoint union of two directed diagrams. -/
+def sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) : DirectedDiagram (d := d) h H (ι ⊕ κ) where
+  wall := Sum.elim D.wall E.wall
+  finite_active k := finite_preimage_inl_and_inr.mp ⟨D.finite_active k, E.finite_active k⟩
+
+/-- Left indices of the disjoint union keep the first diagram's walls. -/
+@[simp]
+theorem sum_wall_inl {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (j : ι) :
+    (D.sum E).wall (Sum.inl j) = D.wall j := (rfl)
+
+/-- Right indices of the disjoint union keep the second diagram's walls. -/
+@[simp]
+theorem sum_wall_inr {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (j : κ) :
+    (D.sum E).wall (Sum.inr j) = E.wall j := (rfl)
+
 /-- The indices whose labels are nonidentity at order `k`. -/
 def active (k : ℕ) : Set ι :=
   Function.mulSupport (fun j => projection k (D.wall j).label)
@@ -125,6 +143,18 @@ def active (k : ℕ) : Set ι :=
 theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
   Iff.rfl
+
+/-- A left index is active in the disjoint union exactly when it is active in the first
+diagram. -/
+theorem inl_mem_active_sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (j : ι) :
+    Sum.inl j ∈ (D.sum E).active k ↔ j ∈ D.active k := (Iff.rfl)
+
+/-- A right index is active in the disjoint union exactly when it is active in the second
+diagram. -/
+theorem inr_mem_active_sum {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (k : ℕ) (j : κ) :
+    Sum.inr j ∈ (D.sum E).active k ↔ j ∈ E.active k := (Iff.rfl)
 
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Events
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
+public import TauCeti.Geometry.ScatteringDiagram.Path.Subdivision
 public import TauCeti.Data.Finset.NoncommProd
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 import Mathlib.Analysis.Normed.Module.Convex
@@ -535,6 +536,100 @@ theorem segmentPathProduct_eq_prod (e : x ⟶ y) :
 
 end TauCeti.WallComplement
 
+namespace TauCeti.WallComplement
+
+variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι] [Group G]
+  {W : ι → Set V} (ν : ι → V →ₗ[ℝ] ℝ) (label : ι → G)
+  (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j))
+  {x y z : WallComplement W}
+
+private theorem orderedCrossingTimes_subdivide (e : x ⟶ y) (e₁ : x ⟶ z) (e₂ : z ⟶ y)
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (hz : z.val = AffineMap.lineMap x.val y.val t) :
+    orderedCrossingTimes e =
+      (orderedCrossingTimes e₁).map (· * t) ++
+        (orderedCrossingTimes e₂).map (fun s => 1 - (1 - s) * (1 - t)) := by
+  have ht0 : 0 < t := ht.1
+  have ht1 : 0 < 1 - t := sub_pos.mpr ht.2
+  have hp : ((orderedCrossingTimes e₁).map (· * t) ++
+      (orderedCrossingTimes e₂).map (fun s => 1 - (1 - s) * (1 - t))).Pairwise (· < ·) := by
+    rw [List.pairwise_append]
+    refine ⟨(pairwise_orderedCrossingTimes e₁).map _ (fun _ _ h => mul_lt_mul_of_pos_right h ht0),
+      (pairwise_orderedCrossingTimes e₂).map _ (fun a b hab => by nlinarith), ?_⟩
+    rintro a ha b hb
+    obtain ⟨s₁, hs₁, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨s₂, hs₂, rfl⟩ := List.mem_map.mp hb
+    have hs₁I := mem_Ioo_of_mem_orderedCrossingTimes e₁ hs₁
+    have hs₂I := mem_Ioo_of_mem_orderedCrossingTimes e₂ hs₂
+    nlinarith [mul_lt_mul_of_pos_right hs₁I.2 ht0, mul_pos (sub_pos.mpr hs₂I.1) ht1]
+  apply (pairwise_orderedCrossingTimes e).eq_of_mem_iff hp
+  intro r
+  rw [mem_orderedCrossingTimes, List.mem_append, List.mem_map, List.mem_map]
+  simp_rw [mem_orderedCrossingTimes]
+  constructor
+  · rintro ⟨j, hj⟩
+    rw [crossings_subdivide hz ht] at hj
+    rcases hj with ⟨⟨j', s⟩, hs, he⟩ | ⟨⟨j', s⟩, hs, he⟩
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      exact Or.inl ⟨s, ⟨j', hs⟩, rfl⟩
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+      exact Or.inr ⟨s, ⟨j', hs⟩, rfl⟩
+  · rintro (⟨s, ⟨j, hj⟩, rfl⟩ | ⟨s, ⟨j, hj⟩, rfl⟩) <;> refine ⟨j, ?_⟩
+    · rw [crossings_subdivide hz ht]
+      exact Or.inl ⟨(j, s), hj, rfl⟩
+    · rw [crossings_subdivide hz ht]
+      exact Or.inr ⟨(j, s), hj, rfl⟩
+
+/-- Splitting an admissible segment at an allowed interior vertex factors its segment transport,
+with the second subsegment acting on the left. -/
+theorem segmentPathProduct_subdivide (e : x ⟶ y) (e₁ : x ⟶ z) (e₂ : z ⟶ y)
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (hz : z.val = AffineMap.lineMap x.val y.val t) :
+    segmentPathProduct ν label hcomm e =
+      segmentPathProduct ν label hcomm e₂ * segmentPathProduct ν label hcomm e₁ := by
+  have ht0 : 0 < t := ht.1
+  have ht1 : 0 < 1 - t := sub_pos.mpr ht.2
+  have hL1 (s : ℝ) (hs : s ∈ orderedCrossingTimes e₁) :
+      crossingEventProduct ν label hcomm e (s * t) =
+        crossingEventProduct ν label hcomm e₁ s := by
+    have hsI := Ioo_subset_Icc_self (mem_Ioo_of_mem_orderedCrossingTimes e₁ hs)
+    have hstI : s * t ∈ Icc (0 : ℝ) 1 :=
+      ⟨mul_nonneg hsI.1 ht0.le, (mul_le_of_le_one_left ht0.le hsI.2).trans ht.2.le⟩
+    have hp : AffineMap.lineMap x.val y.val (s * t) = AffineMap.lineMap x.val z.val s := by
+      rw [hz, AffineMap.lineMap_lineMap_right]
+    have hdir : z.val - x.val = t • (y.val - x.val) := by
+      rw [hz]
+      simpa only [vsub_eq_sub] using AffineMap.lineMap_vsub_left x.val y.val t
+    rw [crossingEventProduct_eq_germCrossingProduct ν label hcomm e hstI,
+      crossingEventProduct_eq_germCrossingProduct ν label hcomm e₁ hsI]
+    simp_rw [hp]
+    rw [hdir, germCrossingProduct_smul_direction _ _ _ _ ht0]
+  have hL2 (s : ℝ) (hs : s ∈ orderedCrossingTimes e₂) :
+      crossingEventProduct ν label hcomm e (1 - (1 - s) * (1 - t)) =
+        crossingEventProduct ν label hcomm e₂ s := by
+    have hsI := Ioo_subset_Icc_self (mem_Ioo_of_mem_orderedCrossingTimes e₂ hs)
+    have hstI : 1 - (1 - s) * (1 - t) ∈ Icc (0 : ℝ) 1 := by
+      constructor <;> nlinarith [hsI.1, hsI.2, ht0, ht1]
+    have hp : AffineMap.lineMap x.val y.val (1 - (1 - s) * (1 - t)) =
+        AffineMap.lineMap z.val y.val s := by
+      rw [hz, AffineMap.lineMap_apply_module', AffineMap.lineMap_apply_module',
+        AffineMap.lineMap_apply_module']
+      module
+    have hdir : y.val - z.val = (1 - t) • (y.val - x.val) := by
+      rw [hz]
+      simpa only [vsub_eq_sub] using AffineMap.right_vsub_lineMap x.val y.val t
+    rw [crossingEventProduct_eq_germCrossingProduct ν label hcomm e hstI,
+      crossingEventProduct_eq_germCrossingProduct ν label hcomm e₂ hsI]
+    simp_rw [hp]
+    rw [hdir, germCrossingProduct_smul_direction _ _ _ _ ht1]
+  rw [segmentPathProduct_def, orderedCrossingTimes_subdivide e e₁ e₂ ht hz, List.reverse_append,
+    List.map_append, List.prod_append, segmentPathProduct_def, segmentPathProduct_def]
+  congr 1 <;> simp only [List.map_reverse, List.map_map, Function.comp_def]
+  · congr 2
+    exact List.map_congr_left hL2
+  · congr 2
+    exact List.map_congr_left hL1
+
+end TauCeti.WallComplement
+
 namespace Quiver.Path
 
 open TauCeti WallComplement
@@ -701,6 +796,17 @@ theorem wallPathProduct_mem {S : Subgroup G} (hS : ∀ i, label i ∈ S) (p : Ad
   refine S.list_prod_mem fun g hg => ?_
   obtain ⟨a, -, rfl⟩ := List.mem_map.mp hg
   exact zpow_mem (hS a.1) _
+
+/-- Subdividing an admissible polygonal path preserves its wall path product. -/
+theorem IsSubdivision.wallPathProduct_eq {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
+    q.wallPathProduct ν label hcomm = p.wallPathProduct ν label hcomm := by
+  induction hpq with
+  | refl => rfl
+  | split e e₁ e₂ ht hz =>
+    simp only [wallPathProduct_comp, wallPathProduct_toPath,
+      ← segmentPathProduct_subdivide ν label hcomm e e₁ e₂ ht hz]
+  | comp _ _ ihp ihq => simp only [wallPathProduct_comp, ihp, ihq]
+  | trans _ _ ihpq ihqr => exact ihqr.trans ihpq
 
 end Quiver.Path
 

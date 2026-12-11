@@ -273,4 +273,22 @@ theorem IsSubdivision.image_crossingEvents {x y : WallComplement W}
     rw [ihp, ihq]
   | trans _ _ ihpq ihqr => exact ihpq.trans ihqr
 
+/-- Pushing an admissible path forward along a wall coarsening preserves subdivisions. -/
+theorem IsSubdivision.map_coarsenPrefunctor {κ : Type*} {W' : κ → Set V}
+    (hsingular : singularSupport W ⊆ singularSupport W')
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧
+      (affineSpan ℝ (W j)).direction ≤ (affineSpan ℝ (W' a)).direction)
+    {x y : WallComplement W'} {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
+    ((WallComplement.coarsenPrefunctor hsingular hcover).mapPath p).IsSubdivision
+      ((WallComplement.coarsenPrefunctor hsingular hcover).mapPath q) := by
+  induction hpq with
+  | refl r => exact .refl _
+  | split e e₁ e₂ ht hz =>
+    simp only [Prefunctor.mapPath_toPath, Prefunctor.mapPath_comp]
+    exact .split _ _ _ ht (by simpa only [WallComplement.coarsenPrefunctor_obj_val] using hz)
+  | comp _ _ ihp ihq =>
+    simp only [Prefunctor.mapPath_comp]
+    exact .comp ihp ihq
+  | trans _ _ ihpq ihqr => exact ihpq.trans ihqr
+
 end Quiver.Path
