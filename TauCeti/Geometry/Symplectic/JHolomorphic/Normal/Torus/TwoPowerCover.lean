@@ -45,8 +45,9 @@ restricting to `ψ`; any other `ψ` has `s₁ ψ ≠ -1`
 the sign characters of `Λ` restricting to `φ` by their restrictions to `ker ι`
 (`TauCeti.finprod_mem_fiberwise`) gives the product over them.
 
-The covers of odd degree, on which restriction of sign characters is a bijection, are not treated
-here.
+The covers of odd degree, on which restriction of sign characters is a bijection, are treated in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.OddDegree`, and the two cases combine
+to covers of every finite degree in `TauCeti.torusTwistSign_eq_coverTwistSign`.
 
 ## Main results
 

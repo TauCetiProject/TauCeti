@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -36,6 +37,12 @@ entries it adds a function of the complex ones. It follows that the free entries
 if `u` and `v` have the same free entries, then `u v⁻¹` has those of `1`, so it fixes the frame
 and has the free entries of `1` as an element of `U⁰`, on which the free entries are injective.
 
+For `N` real and nonzero the free entries are also onto (`TauCeti.surjective_besselUFreeEntries`).
+The free coordinates vanishing at the positions whose column is a frame vector form the subspace
+`TauCeti.besselUFreeCoordsOffFrame`; each of them is the free entries of an element of `U⁰`
+(`TauCeti.exists_mem_besselU0_besselUFreeEntries_eq`), and for `g ∈ U` the linear map `L_g` is
+injective and preserves this subspace.
+
 ## Main definitions
 
 * `TauCeti.IsBesselUFreePos`: the positions of the complex free entries.
@@ -45,15 +52,22 @@ and has the free entries of `1` as an element of `U⁰`, on which the free entri
   right multiplication by `G` acts on the free entries.
 * `Matrix.besselUFreeMulRightMatrix G`: the complex matrix by which that linear map acts on the
   complex coordinates.
+* `TauCeti.besselUFreeCoordsOffFrame`: the free coordinates vanishing at the positions whose column
+  is a frame vector.
 
 ## Main results
 
 * `TauCeti.besselUFreeEntries_mul`: right multiplication by `G` acts on the free entries of block
   unitriangular matrices by `c ↦ Matrix.besselUFreeCoordsMulRight G c + c(G)`.
+* `TauCeti.besselUFreeEntries_coe_mul`: the same for a product `u v` in `U`.
 * `TauCeti.measurePreserving_besselUFreeCoordsMulRight`: that linear map preserves Lebesgue
   measure.
 * `TauCeti.eq_one_of_besselUFreeEntries_eq_zero`, `TauCeti.injective_besselUFreeEntries`: the free
   entries are injective on `U`.
+* `TauCeti.exists_mem_besselU0_besselUFreeEntries_eq`: the free coordinates vanishing at the frame
+  positions (`TauCeti.besselUFreeCoordsOffFrame`) are free entries of elements of `U⁰`.
+* `TauCeti.surjective_besselUFreeEntries`: the free entries are onto on `U`, for `N` real and
+  nonzero.
 
 ## References
 
@@ -63,7 +77,9 @@ and has the free entries of `1` as an element of `U⁰`, on which the free entri
   `src/Lib/DiscreteSeries/Bessel/Basic.lean`, declarations `New.RealPlace.freeEntries` and
   `New.RealPlace.IsFreeEntry`, and file `src/Lib/DiscreteSeries/Bessel/UnipotentHaarMeasure.lean`,
   declarations `New.RealPlace.exists_measurePreserving_freeEntries` and
-  `New.RealPlace.injective_freeEntries_besselU`, whose proofs are followed here. There the
+  `New.RealPlace.injective_freeEntries_besselU`, whose proofs are followed here, and
+  `New.RealPlace.measurePreserving_freeEntries_besselHaar`, whose lift of the frame block
+  (`New.RealPlace.liftUnitriangular`) is the one used for the surjectivity. There the
   coordinates are stated for the real group `G₁` (`N = 1`) and for a subgroup cut out by
   prescribed entries, with the action of a right translation an unnamed measure preserving map;
   here the action is stated for block unitriangular complex matrices, as an explicit affine map,
@@ -89,6 +105,13 @@ def IsBesselUFreePos (x : Fin ϱ × BesselIndex ϱ κ) : Prop :=
     IsBesselUFreePos x ↔ (x.1 : ℕ) < splitLevel x.2 ∧ splitLevel x.2 < 2 * ϱ - x.1 :=
   Iff.rfl
 
+/-- The column of a free position `(a, j)` is not `e_a`, as its level is above `a`. -/
+theorem inl_ne_of_isBesselUFreePos {a : Fin ϱ} {j : BesselIndex ϱ κ}
+    (hx : IsBesselUFreePos (a, j)) : (.inl a : BesselIndex ϱ κ) ≠ j := fun h ↦ by
+  have := hx.1
+  rw [← h, splitLevel_inl] at this
+  exact this.false
+
 instance : DecidablePred (IsBesselUFreePos (ϱ := ϱ) (κ := κ)) :=
   fun x ↦ inferInstanceAs
     (Decidable ((x.1 : ℕ) < splitLevel x.2 ∧ splitLevel x.2 < 2 * ϱ - x.1))
@@ -101,6 +124,23 @@ abbrev BesselUFreeCoords (ϱ : ℕ) (κ : Type*) : Type _ :=
 /-- Lebesgue measure on the free coordinates of `U` is an additive Haar measure. -/
 instance [Fintype κ] : (volume : Measure (BesselUFreeCoords ϱ κ)).IsAddHaarMeasure :=
   Measure.prod.instIsAddHaarMeasure _ _
+
+variable (ϱ κ) in
+/-- The free coordinates of `U` that vanish at the free positions `(a, j)` whose column `j` is a
+frame vector `e_b` or `z`. Each of them is the free entries of an element of the subgroup `U⁰`
+fixing the frame (`TauCeti.exists_mem_besselU0_besselUFreeEntries_eq`). -/
+def besselUFreeCoordsOffFrame : Submodule ℝ (BesselUFreeCoords ϱ κ) where
+  carrier := {q | ∀ x : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x},
+    x.val.2 ∈ Set.range besselFrame → q.1 x = 0}
+  add_mem' hq hq' x hx := by simp [hq x hx, hq' x hx]
+  zero_mem' _ _ := rfl
+  smul_mem' c q hq x hx := by simp [hq x hx]
+
+/-- Membership in `TauCeti.besselUFreeCoordsOffFrame`. -/
+@[simp] theorem mem_besselUFreeCoordsOffFrame {q : BesselUFreeCoords ϱ κ} :
+    q ∈ besselUFreeCoordsOffFrame ϱ κ ↔ ∀ x : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x},
+      x.val.2 ∈ Set.range besselFrame → q.1 x = 0 :=
+  Iff.rfl
 
 end TauCeti
 
@@ -134,12 +174,7 @@ def besselUFreeEntries :
 @[simp] theorem besselUFreeEntries_one [DecidableEq κ] :
     besselUFreeEntries (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) = 0 := by
   refine Prod.ext (funext fun x ↦ ?_) (funext fun a ↦ ?_)
-  · -- the column of a free position has level above `a`, so it is not `e_a`
-    have hx : (.inl x.val.1 : BesselIndex ϱ κ) ≠ x.val.2 := fun h ↦ by
-      have := x.property.1
-      rw [← h, splitLevel_inl] at this
-      exact this.false
-    simp [one_apply_ne hx]
+  · simp [one_apply_ne (inl_ne_of_isBesselUFreePos x.property)]
   · simp
 
 /-- The free entries depend continuously on the matrix. -/
@@ -244,12 +279,6 @@ private theorem sub_one_mul_sub_one_apply_inl {M G : Matrix (BesselIndex ϱ κ) 
       (hX : X.BlockUnitriangular splitLevel) {i k : BesselIndex ϱ κ}
       (h : splitLevel k ≤ splitLevel i) : (X - 1) i k = 0 := by
     rw [Matrix.sub_apply, blockUnitriangular_iff_forall_le.1 hX i k h, sub_self]
-  -- a free position has a column of level above its row, so `M - 1` agrees with `M` there
-  have hne {i : BesselIndex ϱ κ} (hi : IsBesselUFreePos (a, i)) :
-      (.inl a : BesselIndex ϱ κ) ≠ i := fun h ↦ by
-    have := hi.1
-    rw [← h, splitLevel_inl] at this
-    exact this.false
   have h_fst {x : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x}}
       (hx : (if x.val.1 = a then (G - 1) x.val.2 j else 0) * (besselUFreeEntries M).1 x ≠ 0) :
       x.val.1 = a :=
@@ -265,14 +294,14 @@ private theorem sub_one_mul_sub_one_apply_inl {M G : Matrix (BesselIndex ϱ κ) 
       ⟨lt_of_not_ge fun h ↦ hMi (h_sub hM (by simpa using h)),
         (lt_of_not_ge fun h ↦ hGi (h_sub hG h)).trans_le hj⟩
     have hMi' : M (.inl a) i ≠ 0 := by
-      rwa [Matrix.sub_apply, one_apply_ne (hne hx), sub_zero] at hMi
+      rwa [Matrix.sub_apply, one_apply_ne (inl_ne_of_isBesselUFreePos hx), sub_zero] at hMi
     refine ⟨⟨(a, i), hx⟩, mem_univ _, ?_, rfl⟩
     simp only [besselUFreeEntries_fst_apply, ↓reduceIte]
     exact mul_ne_zero hGi hMi'
   · rintro ⟨⟨a', i⟩, hx⟩ _ hx0
     obtain rfl : a' = a := h_fst hx0
     simp only [besselUFreeEntries_fst_apply, ↓reduceIte]
-    rw [Matrix.sub_apply M, one_apply_ne (hne hx), sub_zero, mul_comm]
+    rw [Matrix.sub_apply M, one_apply_ne (inl_ne_of_isBesselUFreePos hx), sub_zero, mul_comm]
 
 /-- **Right multiplication acts on the free entries by an affine map preserving Lebesgue
 measure**: for complex matrices `M` and `G` that are block unitriangular for the levels,
@@ -298,6 +327,21 @@ theorem besselUFreeEntries_mul {M G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ
   have h_prod : M * G = (M - 1) * (G - 1) + M + G - 1 := by noncomm_ring
   rw [h_prod, map_sub, map_add, map_add, besselUFreeEntries_one, sub_zero, key]
   abel
+
+/-- **Multiplication in the unipotent Bessel group `U` acts on the free entries by an affine
+map**: for `u, v ∈ U`, `c(u v) = L_v (c(u)) + c(v)`, where `c` is `Matrix.besselUFreeEntries` and
+`L_v` is `Matrix.besselUFreeCoordsMulRight v`. -/
+theorem besselUFreeEntries_coe_mul {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) ℂ} (u v : besselU ϱ T) :
+    besselUFreeEntries (((u * v : besselU ϱ T) : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
+      besselUFreeCoordsMulRight
+        ((v : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+        (besselUFreeEntries
+          ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) +
+      besselUFreeEntries
+        ((v : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul]
+  exact besselUFreeEntries_mul ((mem_besselU ϱ _).1 u.property) ((mem_besselU ϱ _).1 v.property)
 
 /-- **An element of the unipotent Bessel group `U` whose free entries vanish is `1`**, for the
 split form of `diag(1_κ, -N)` with `N ≠ 0`. -/
@@ -346,21 +390,119 @@ theorem injective_besselUFreeEntries {N : ℂ} (hN : N ≠ 0) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
   intro u v (huv : besselUFreeEntries _ = besselUFreeEntries _)
   -- right multiplication by `v⁻¹` sends `u` and `v` to `u v⁻¹` and `1`
-  have hv' := (mem_besselU ϱ _).1 (v⁻¹).property
-  have hmat (x : besselU ϱ (middleGram (κ := κ) N)) :
-      ((((x * v⁻¹ : besselU ϱ (middleGram (κ := κ) N)) :
-          unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
-      (((x : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) : GL (BesselIndex ϱ κ) ℂ) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
-        ((((v⁻¹ : besselU ϱ (middleGram (κ := κ) N)) :
-          unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) : GL (BesselIndex ϱ κ) ℂ) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
-    simp only [Subgroup.coe_mul, Units.val_mul]
-  have h1 := hmat v
-  rw [mul_inv_cancel, OneMemClass.coe_one, OneMemClass.coe_one, Units.val_one] at h1
+  have h1 := besselUFreeEntries_coe_mul v v⁻¹
+  rw [mul_inv_cancel, OneMemClass.coe_one, OneMemClass.coe_one, Units.val_one,
+    besselUFreeEntries_one] at h1
   refine mul_inv_eq_one.1 (eq_one_of_besselUFreeEntries_eq_zero hN ?_)
-  rw [hmat, besselUFreeEntries_mul ((mem_besselU ϱ _).1 u.property) hv', huv,
-    ← besselUFreeEntries_mul ((mem_besselU ϱ _).1 v.property) hv', ← h1, besselUFreeEntries_one]
+  rw [besselUFreeEntries_coe_mul, huv, ← h1]
+
+/-! ### Surjectivity -/
+
+/-- **The linear map `Matrix.besselUFreeCoordsMulRight G` is injective** when `G` is block
+unitriangular for the levels. -/
+theorem injective_besselUFreeCoordsMulRight {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
+    (hG : G.BlockUnitriangular splitLevel) : Function.Injective (besselUFreeCoordsMulRight G) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro q hq
+  have h1 : q.1 = 0 := eq_zero_of_mulVec_eq_zero
+    (by rw [det_besselUFreeMulRightMatrix hG]; exact one_ne_zero)
+    (by simpa using congrArg Prod.fst hq)
+  exact Prod.ext h1 (funext fun a ↦ by simpa [h1] using congrFun (congrArg Prod.snd hq) a)
+
+/-- **The linear map `Matrix.besselUFreeCoordsMulRight G` keeps the coordinates vanishing at the
+frame positions** when `G` is block unitriangular for the levels: at a frame position the matrix
+`Matrix.besselUFreeMulRightMatrix G` only involves frame positions, as the frame vectors have
+level at most `ϱ` and the other columns level at least `ϱ`. -/
+theorem besselUFreeCoordsMulRight_mem_besselUFreeCoordsOffFrame
+    {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ} (hG : G.BlockUnitriangular splitLevel)
+    {q : BesselUFreeCoords ϱ κ} (hq : q ∈ besselUFreeCoordsOffFrame ϱ κ) :
+    besselUFreeCoordsMulRight G q ∈ besselUFreeCoordsOffFrame ϱ κ := by
+  intro x hx
+  rw [besselUFreeCoordsMulRight_fst]
+  refine Finset.sum_eq_zero fun y _ ↦ ?_
+  by_cases hy : y.val.2 ∈ Set.range besselFrame
+  · rw [hq y hy, mul_zero]
+  have hxy : x ≠ y := fun h ↦ hy (by rwa [← h])
+  have hG0 : (G - 1) y.val.2 x.val.2 = 0 := by
+    rw [Matrix.sub_apply, blockUnitriangular_iff_forall_le.1 hG _ _
+      ((splitLevel_le_of_mem_range_besselFrame hx).trans
+        (le_splitLevel_of_notMem_range_besselFrame hy)), sub_self]
+  simp [hxy, hG0]
+
+/-- **Every free coordinate vanishing at the frame positions is the free entries of an element of
+`U⁰`**, the subgroup of `U` fixing the frame, for the split form of `diag(1_κ, -N)`: an Eichler
+matrix. -/
+theorem exists_mem_besselU0_besselUFreeEntries_eq (N : ℂ) {v : BesselUFreeCoords ϱ κ}
+    (hv : v ∈ besselUFreeCoordsOffFrame ϱ κ) :
+    ∃ w ∈ besselU0 ϱ (middleGram (κ := κ) N),
+      besselUFreeEntries ((w : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) = v := by
+  -- the free coordinates of `U⁰` read off `v`
+  let c : BesselFreeCoords ϱ κ :=
+    (fun a i ↦ v.1 ⟨(a, .inr (.inl (.inl i))), by simp; omega⟩,
+      fun p ↦ v.1 ⟨(p.val.1, .inr (.inr p.val.2)), by simp; omega⟩, v.2)
+  set w := besselEichlerU0 N (besselMuOfFreeCoords_add_conjTranspose c)
+  have hw : besselFreeEntries ((w : GL (BesselIndex ϱ κ) ℂ) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) = c := by
+    rw [coe_besselEichlerU0,
+      besselFreeEntries_besselEichler_besselOmegaOfFreeCoords_besselMuOfFreeCoords]
+  have hframe := ((mem_besselU0 ϱ _).1 w.property).2
+  refine ⟨w, w.property, Prod.ext (funext fun ⟨⟨a, j⟩, hx⟩ ↦ ?_) (funext fun a ↦ ?_)⟩
+  · by_cases hj : j ∈ Set.range besselFrame
+    · -- at a frame column, `w` has the entries of `1`
+      rw [hv _ hj, besselUFreeEntries_fst_apply,
+        (mem_frameFixingSubgroup ϱ _).1 hframe _ _ hj, one_apply_ne (inl_ne_of_isBesselUFreePos hx)]
+    rcases j with b | (i | ⟨⟩) | b
+    · exact absurd ⟨b.castSucc, besselFrame_castSucc b⟩ hj
+    · simpa [besselFreeEntries_def, c] using congrFun (congrFun (congrArg Prod.fst hw) a) i
+    · exact absurd ⟨Fin.last ϱ, besselFrame_last⟩ hj
+    · have hab : a < b := by
+        have := hx.2
+        simp only [splitLevel_eStar] at this
+        omega
+      simpa [besselFreeEntries_def, c] using congrFun (congrArg (fun c ↦ c.2.1) hw) ⟨(a, b), hab⟩
+  · simpa [besselFreeEntries_def, c] using congrFun (congrArg (fun c ↦ c.2.2) hw) a
+
+/-- **The free entries are onto the free coordinates on the unipotent Bessel group `U`**, for the
+split form of `diag(1_κ, -N)` with `N` real and nonzero. -/
+theorem surjective_besselUFreeEntries {N : ℂ} (hN : N ≠ 0) (hNs : star N = N) :
+    Function.Surjective fun u : besselU ϱ (middleGram (κ := κ) N) ↦
+      besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
+  intro c
+  -- an element `g` of `U` whose block on the frame has the entries of `c` above its diagonal
+  let M : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ := of fun i j ↦
+    if h : i < j then c.1 ⟨(⟨i, by omega⟩, besselFrame j), by simp; omega⟩
+    else (1 : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ) i j
+  have hM : M.BlockUnitriangular id :=
+    blockUnitriangular_iff_forall_le.2 fun i j hij ↦ by
+      simp only [M, of_apply]
+      exact dite_eq_right (not_lt.2 hij)
+  obtain ⟨g, hg, hgM⟩ := exists_mem_besselU_submatrix_besselFrame_eq (κ := κ) (τ := (1 / 2 : ℂ))
+    (by norm_num [Complex.ext_iff]) hN.isUnit hNs hM
+  have hG := (mem_besselU ϱ _).1 hg
+  -- `c - c(g)` vanishes at the frame positions, so it is `L_g v` with `v = c(w)`, `w ∈ U⁰`
+  have hd : c - besselUFreeEntries ((g : GL (BesselIndex ϱ κ) ℂ) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) ∈ besselUFreeCoordsOffFrame ϱ κ := by
+    rintro ⟨⟨a, j⟩, hx⟩ ⟨b, rfl⟩
+    have hab : a.castSucc < b := by
+      have := hx.1
+      rw [splitLevel_besselFrame] at this
+      exact this
+    have hgab := congrFun₂ hgM a.castSucc b
+    simp only [submatrix_apply, besselFrame_castSucc, M, of_apply, hab, ↓reduceDIte] at hgab
+    simp [hgab]
+  let L := (besselUFreeCoordsMulRight ((g : GL (BesselIndex ϱ κ) ℂ) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).restrict
+    fun _ hq ↦ besselUFreeCoordsMulRight_mem_besselUFreeCoordsOffFrame hG hq
+  have hL : Function.Injective L := fun v v' h ↦ Subtype.ext <|
+    injective_besselUFreeCoordsMulRight hG <| by
+      simpa only [L, LinearMap.coe_restrict_apply] using congrArg Subtype.val h
+  obtain ⟨v, hv⟩ := LinearMap.injective_iff_surjective.1 hL ⟨_, hd⟩
+  obtain ⟨w, hw, hwv⟩ := exists_mem_besselU0_besselUFreeEntries_eq N v.property
+  have hLv := congrArg Subtype.val hv
+  rw [LinearMap.coe_restrict_apply] at hLv
+  refine ⟨⟨w, ((mem_besselU0 ϱ _).1 hw).1⟩ * ⟨g, hg⟩, (besselUFreeEntries_coe_mul _ _).trans ?_⟩
+  rw [Subgroup.coe_mk, Subgroup.coe_mk, hwv, hLv, sub_add_cancel]
 
 end TauCeti

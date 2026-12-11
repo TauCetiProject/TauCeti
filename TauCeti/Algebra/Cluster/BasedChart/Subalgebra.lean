@@ -9,6 +9,10 @@ public import TauCeti.Algebra.Cluster.BasedChart.Basic
 public import TauCeti.Algebra.Cluster.ExponentLattice
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RingTheory.AlgebraTower
+public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.Algebra.Order.Monoid.Submonoid
+public import Mathlib.Algebra.Ring.Action.ConjAct
+public import Mathlib.Algebra.Ring.Subsemiring.Pointwise
 
 /-!
 # The subalgebra of a based chart on a set of exponents
@@ -23,7 +27,7 @@ Conjugation by a unit that maps these monomials into the subalgebra maps all of 
 in particular conjugation by any chart monomial or its inverse does, since it rescales each
 monomial by a power of `u`. So does conjugation by a unit `y` commuting with these monomials up
 to scalar units, and by its inverse; hence the product of `y` with a chart monomial normalizes
-the subalgebra. If `N` is a subgroup and no nonzero multiple of `e` lies in `N`, the integer
+the subalgebra. If `N` is a subgroup and `n • e ∈ N` implies `n = 0`, the integer
 powers of the monomial at `e` have unique left coefficients in the subalgebra.
 
 ## Main definitions
@@ -90,6 +94,27 @@ theorem subalgebra_eq_adjoin (M : BasedChart u Λ B) (N : S) :
     M.subalgebra N = Algebra.adjoin R ((fun a ↦ (M.monomial a : B)) '' N) :=
   (rfl)
 
+/-- Every exponent-submonoid subalgebra lies in the range of `M.eval`. -/
+theorem subalgebra_le_range {S : Type*} [SetLike S L] (M : BasedChart u Λ B) (N : S) :
+    M.subalgebra N ≤ M.eval.range := by
+  rw [M.subalgebra_eq_adjoin N]
+  refine Algebra.adjoin_le ?_
+  rintro _ ⟨a, _, rfl⟩
+  exact M.monomial_mem_range a
+
+/-- Viewing an exponent subgroup as an integer submodule gives the same chart subalgebra. -/
+@[simp]
+theorem subalgebra_toIntSubmodule (M : BasedChart u Λ B) (N : AddSubgroup L) :
+    M.subalgebra N.toIntSubmodule = M.subalgebra N := by
+  rw [subalgebra_eq_adjoin, subalgebra_eq_adjoin, AddSubgroup.coe_toIntSubmodule]
+
+omit [AddSubmonoidClass S L] in
+/-- Enlarging the set of exponents enlarges the corresponding chart subalgebra. -/
+theorem subalgebra_mono (M : BasedChart u Λ B) {N N' : S} (h : (N : Set L) ⊆ N') :
+    M.subalgebra N ≤ M.subalgebra N' := by
+  rw [M.subalgebra_eq_adjoin, M.subalgebra_eq_adjoin]
+  exact Algebra.adjoin_mono (Set.image_mono h)
+
 /-- The underlying submodule of the subalgebra of `N` is the span of its monomials. -/
 @[simp]
 theorem toSubmodule_subalgebra (M : BasedChart u Λ B) (N : S) :
@@ -123,6 +148,44 @@ theorem monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} {a : L}
     (ha : a ∈ N) : (M.monomial a : B) ∈ M.subalgebra N :=
   Algebra.subset_adjoin ⟨a, ha, rfl⟩
 
+omit [AddSubmonoidClass S L] in
+/-- A scalar unit times a chart monomial belongs to the unit group of the subalgebra on an
+additive subgroup containing its exponent. -/
+theorem algebraMap_mul_monomial_mem_subalgebra_units [AddSubgroupClass S L]
+    (M : BasedChart u Λ B) {N : S} (r : Rˣ) {a : L} (ha : a ∈ N) :
+    Units.map (algebraMap R B).toMonoidHom r * M.monomial a ∈
+      (M.subalgebra N).toSubmonoid.units := by
+  apply mul_mem
+  · rw [Submonoid.mem_units_iff, ← map_inv, Units.coe_map, Units.coe_map]
+    exact ⟨(M.subalgebra N).algebraMap_mem _, (M.subalgebra N).algebraMap_mem _⟩
+  · rw [Submonoid.mem_units_iff, M.val_inv_monomial]
+    exact ⟨M.monomial_mem_subalgebra ha,
+      (M.subalgebra N).smul_mem (M.monomial_mem_subalgebra (neg_mem ha)) _⟩
+
+omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
+/-- A property of chart monomials follows from the one-coordinate cases if it holds for one
+and is closed under multiplication and unit scalars, with exponents added under products. -/
+theorem monomial_induction_on {I : Type*}
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (a : I →₀ ℤ)
+    {P : (I →₀ ℤ) → B → Prop} (hone : P 0 1)
+    (hsingle : ∀ i, P (Finsupp.single i (a i)) (M.monomial (Finsupp.single i (a i)) : B))
+    (hmul : ∀ {b c x y}, P b x → P c y → P (b + c) (x * y))
+    (hsmul : ∀ (r : Rˣ) {b x}, P b x → P b (r • x)) :
+    P a (M.monomial a : B) := by
+  classical
+  have hsum (s : Finset I) :
+      P (∑ i ∈ s, Finsupp.single i (a i)) (M.monomial (∑ i ∈ s, Finsupp.single i (a i)) : B) := by
+    induction s using Finset.induction with
+    | empty => simpa only [Finset.sum_empty, M.monomial_zero, Units.val_one] using hone
+    | insert i s hi ih =>
+      let r := u ^ Λ (Finsupp.single i (a i)) (∑ j ∈ s, Finsupp.single j (a j))
+      rw [Finset.sum_insert hi]
+      have h := hsmul r⁻¹ (hmul (hsingle i) ih)
+      rw [M.val_monomial_mul, ← Units.smul_def, inv_smul_smul] at h
+      exact h
+  have ha : ∑ i ∈ a.support, Finsupp.single i (a i) = a := a.sum_single
+  simpa only [ha] using hsum a.support
+
 omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
 /-- A chart monomial belongs to a subalgebra whenever it contains the coordinates and
 inverse coordinates used by the positive and negative entries of its exponent. -/
@@ -132,36 +195,18 @@ theorem monomial_mem_of_coordinate_mem {I : Type*}
     (hpos : ∀ i, 0 < a i → (M.monomial (Finsupp.single i 1) : B) ∈ A)
     (hneg : ∀ i, a i < 0 → (((M.monomial (Finsupp.single i 1))⁻¹ : Bˣ) : B) ∈ A) :
     (M.monomial a : B) ∈ A := by
-  classical
-  induction a using Finsupp.induction with
-  | zero =>
-    simpa only [BasedChart.monomial_zero, Units.val_one] using A.one_mem
-  | single_add i n a hi _ ih =>
-    have hzero : a i = 0 := Finsupp.notMem_support_iff.mp hi
-    have hsingle : (Finsupp.single i n + a) i = n := by simp [hzero]
-    have hoff (j : I) (hj : a j ≠ 0) : (Finsupp.single i n + a) j = a j := by
-      have hji : j ≠ i := fun h ↦ hj (h ▸ hzero)
-      simp [hji]
-    have ha : (M.monomial a : B) ∈ A := ih
-      (fun j hj ↦ hpos j ((hoff j hj.ne').symm ▸ hj))
-      (fun j hj ↦ hneg j ((hoff j hj.ne).symm ▸ hj))
-    have hn : (M.monomial (Finsupp.single i n) : B) ∈ A := by
-      rw [← Finsupp.smul_single_one, ← M.monomial_zpow hΛ]
-      cases n with
-      | ofNat m =>
-        cases m with
-        | zero =>
-          rw [Int.ofNat_eq_natCast, Nat.cast_zero, zpow_zero, Units.val_one]
-          exact A.one_mem
-        | succ m =>
-          simpa only [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val] using
-            A.pow_mem (hpos i (by rw [hsingle]; exact Int.natCast_pos.mpr m.succ_pos)) (m + 1)
-      | negSucc m =>
-        simpa only [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val] using
-          A.pow_mem (hneg i (by rw [hsingle]; exact Int.negSucc_lt_zero m)) (m + 1)
-    apply (A.toSubmodule.smul_mem_iff_of_isUnit (u ^ Λ (Finsupp.single i n) a).isUnit).mp
-    rw [← M.val_monomial_mul]
-    exact A.mul_mem hn ha
+  refine M.monomial_induction_on a (P := fun _ x ↦ x ∈ A) A.one_mem ?_
+    (fun hx hy ↦ A.mul_mem hx hy) (fun r {_ _} hx ↦ A.smul_mem hx (r : R))
+  intro i
+  rw [← Finsupp.smul_single_one, ← M.monomial_zpow hΛ]
+  obtain hn | hn | hn := lt_trichotomy (a i) 0
+  · rw [← neg_neg (a i), zpow_neg, ← inv_zpow,
+      ← Int.toNat_of_nonneg (neg_nonneg.mpr hn.le), zpow_natCast, Units.val_pow_eq_pow_val]
+    exact A.pow_mem (hneg i hn) _
+  · rw [hn, zpow_zero, Units.val_one]
+    exact A.one_mem
+  · rw [← Int.toNat_of_nonneg hn.le, zpow_natCast, Units.val_pow_eq_pow_val]
+    exact A.pow_mem (hpos i hn) _
 
 omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
 /-- If every exponent in `H` is nonnegative at `j` and every positive or negative unit
@@ -212,6 +257,62 @@ theorem subalgebra_pairHalfspace_eq_adjoin {I : Type*}
     obtain ⟨hi, hj⟩ := mem_pairLattice.mp ha
     exact M.monomial_mem_subalgebra (mem_pairHalfspace.mpr ⟨hi, hj.ge⟩)
 
+/-- The underlying subring of the pair halfspace algebra is generated as a ring by the
+pair lattice algebra and the coordinate monomial at `j`. -/
+theorem toSubring_subalgebra_pairHalfspace_eq_closure {R B I : Type*}
+    [CommRing R] [Ring B] [Algebra R B] {u : Rˣ}
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
+    {i j : I} (hij : i ≠ j) :
+    (M.subalgebra (pairHalfspace i j)).toSubring =
+      Subring.closure (insert (M.monomial (Finsupp.single j 1) : B)
+        (M.subalgebra (pairLattice i j) : Set B)) := by
+  rw [M.subalgebra_pairHalfspace_eq_adjoin hΛ hij, Algebra.adjoin_eq_ring_closure,
+    Set.union_eq_right.mpr (Set.range_subset_iff.mpr fun r ↦
+      Set.mem_insert_of_mem _ ((M.subalgebra (pairLattice i j)).algebraMap_mem r))]
+
+omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
+/-- A subalgebra contains the chart subalgebra on exponents supported in `U` and nonnegative
+outside `V ⊆ U` exactly when it contains the coordinates on `U` and the inverse coordinates on
+`V`. -/
+theorem subalgebra_le_iff_of_mem_iff {I : Type*} {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
+    (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) {S : Type*} [SetLike S (I →₀ ℤ)] (N : S)
+    {U V : Set I} (hVU : V ⊆ U)
+    (hN : ∀ a : I →₀ ℤ, a ∈ N ↔ (∀ i ∉ U, a i = 0) ∧ ∀ i ∉ V, 0 ≤ a i)
+    (A : Subalgebra R B) :
+    M.subalgebra N ≤ A ↔
+      (∀ i ∈ U, (M.monomial (Finsupp.single i 1) : B) ∈ A) ∧
+      ∀ i ∈ V, (((M.monomial (Finsupp.single i 1))⁻¹ : Bˣ) : B) ∈ A := by
+  classical
+  constructor
+  · intro h
+    have hsingle (i : I) (n : ℤ) (hiU : i ∈ U) (hn : i ∉ V → 0 ≤ n) :
+        (M.monomial (Finsupp.single i n) : B) ∈ A := by
+      refine h (M.monomial_mem_subalgebra ((hN _).mpr ⟨fun j hjU ↦ ?_, fun j hjV ↦ ?_⟩))
+      · exact Finsupp.single_eq_of_ne (fun hji ↦ hjU (hji ▸ hiU))
+      · by_cases hji : j = i
+        · subst j; simpa using hn hjV
+        · simp [Finsupp.single_eq_of_ne hji]
+    refine ⟨fun i hi ↦ hsingle i 1 hi (fun _ ↦ zero_le_one), fun i hi ↦ ?_⟩
+    rw [M.monomial_inv hΛ, ← Finsupp.single_neg]
+    exact hsingle i (-1) (hVU hi) fun hnot ↦ (hnot hi).elim
+  · rintro ⟨hU, hV⟩
+    rw [M.subalgebra_eq_adjoin]
+    refine Algebra.adjoin_le ?_
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨hsupp, hnonneg⟩ := (hN a).mp ha
+    refine M.monomial_mem_of_coordinate_mem hΛ A
+      (fun i hi ↦ hU i (by_contra fun hnot ↦ hi.ne' (hsupp i hnot)))
+      (fun i hi ↦ hV i (by_contra fun hnot ↦ hi.not_ge (hnonneg i hnot)))
+
+omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
+/-- Nonnegative-exponent monomials lie in the algebra generated by the chart coordinates. -/
+theorem subalgebra_nonneg_le_adjoin_coordinates {I : Type*}
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) :
+    M.subalgebra (AddSubmonoid.nonneg (I →₀ ℤ)) ≤
+      Algebra.adjoin R (Set.range fun i : I ↦ (M.monomial (Finsupp.single i 1) : B)) := by
+  exact (M.subalgebra_le_iff_of_mem_iff hΛ _ (U := Set.univ) (V := ∅) (Set.empty_subset _)
+    (fun a ↦ by simp [Finsupp.le_def]) _).mpr ⟨fun i _ ↦ Algebra.subset_adjoin ⟨i, rfl⟩, by simp⟩
+
 /-- The monomials of `N`, viewed in the subalgebra of `N`, span it over `R`. -/
 theorem span_range_monomial_subalgebra (M : BasedChart u Λ B) (N : S) :
     Submodule.span R (Set.range fun a : N ↦
@@ -260,6 +361,28 @@ theorem monomial_inv_mul_mul_mem_subalgebra (M : BasedChart u Λ B) {N : S} (b :
   rw [inv_inv, mul_assoc, val_monomial_mul_monomial_eq_smul_mul_sub]
   simpa only [mul_smul_comm, ← mul_assoc, Units.inv_mul, one_mul] using
     Subalgebra.smul_mem _ (M.monomial_mem_subalgebra ha) ((u ^ (Λ a b - Λ b a) : Rˣ) : R)
+
+section
+
+open scoped Pointwise
+
+omit [AddSubmonoidClass S L] in
+/-- A chart monomial normalizes every chart subalgebra defined by a set of exponents. -/
+theorem toConjAct_monomial_smul_subalgebra (M : BasedChart u Λ B) (N : S) (e : L) :
+    ConjAct.toConjAct (M.monomial e) • (M.subalgebra N).toSubsemiring =
+      (M.subalgebra N).toSubsemiring := by
+  refine le_antisymm ?_ (Subsemiring.subset_pointwise_smul_iff.mpr ?_)
+  · intro b hb
+    obtain ⟨a, ha, rfl⟩ := Subsemiring.mem_smul_pointwise_iff_exists _ _ _ |>.mp hb
+    simpa only [Subalgebra.mem_toSubsemiring, ConjAct.units_smul_def,
+      ConjAct.ofConjAct_toConjAct] using M.monomial_mul_mul_inv_mem_subalgebra (N := N) e ha
+  · intro b hb
+    obtain ⟨a, ha, rfl⟩ := Subsemiring.mem_smul_pointwise_iff_exists _ _ _ |>.mp hb
+    simpa only [Subalgebra.mem_toSubsemiring, ConjAct.units_smul_def, ConjAct.ofConjAct_inv,
+      ConjAct.ofConjAct_toConjAct, inv_inv] using
+        M.monomial_inv_mul_mul_mem_subalgebra (N := N) e ha
+
+end
 
 omit [AddSubmonoidClass S L] in
 /-- Conjugation by the inverse of `M(a)` preserves left divisibility by `M(b)` with
@@ -329,15 +452,28 @@ theorem mul_monomial_mul_mul_inv_mem_subalgebra_iff (M : BasedChart u Λ B) {N :
     simpa [mul_assoc] using
       M.mul_mul_inv_mem_subalgebra_of_forall_exists hy (M.monomial_mul_mul_inv_mem_subalgebra b hc)
 
+/-- The powers of the monomial at `e` have unique left coefficients in the subalgebra of
+`N` when each exponent is written as `a + n • e` for at most one pair `(a, n) ∈ N × ℤ`.
+The coefficient exponents may form an additive submonoid. -/
+theorem linearIndependent_zpow_monomial_of_injective (M : BasedChart u Λ B) {N : S}
+    {e : L} (hinj : Function.Injective fun p : N × ℤ ↦ (p.1 : L) + p.2 • e) :
+    LinearIndependent (M.subalgebra N) fun n : ℤ ↦ ((M.monomial e ^ n : Bˣ) : B) := by
+  refine LinearIndependent.of_smul_of_span_eq_top ?_ (M.span_range_monomial_subalgebra N)
+  choose r hr using M.exists_val_monomial_zpow e
+  convert (M.linearIndependent.comp _ hinj).units_smul
+    (fun p : N × ℤ ↦ r p.2 * u ^ (Λ p.1 (p.2 • e))) using 1
+  funext p
+  rw [Subalgebra.smul_def, hr, smul_eq_mul, mul_smul_comm, val_monomial_mul, smul_smul]
+  simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
+
 omit [AddSubmonoidClass S L] in
-/-- If no nonzero multiple of `e` lies in `N`, the integer powers of the monomial at `e` have
-unique left coefficients in the subalgebra of `N`. Here `N` is closed under subtraction, as a
-subgroup is. -/
+/-- If `n • e ∈ N` implies `n = 0` for `n : ℤ`, the integer powers of the monomial at `e`
+have unique left coefficients in the subalgebra of `N`. Here `N` is closed under subtraction,
+as a subgroup is. -/
 theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u Λ B) {N : S}
     {e : L}
     (he : ∀ n : ℤ, n • e ∈ N → n = 0) :
     LinearIndependent (M.subalgebra N) fun n : ℤ ↦ ((M.monomial e ^ n : Bˣ) : B) := by
-  refine LinearIndependent.of_smul_of_span_eq_top ?_ (M.span_range_monomial_subalgebra N)
   have hinj : Function.Injective fun p : N × ℤ ↦ (p.1 : L) + p.2 • e := by
     rintro ⟨a, n⟩ ⟨b, m⟩ h
     have hnm : n = m := by
@@ -348,12 +484,7 @@ theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u
       exact sub_eq_zero.mp (he _ (h' ▸ sub_mem b.property a.property))
     subst hnm
     exact Prod.ext (Subtype.ext (add_right_cancel h)) rfl
-  choose r hr using M.exists_val_monomial_zpow e
-  convert (M.linearIndependent.comp _ hinj).units_smul
-    (fun p : N × ℤ ↦ r p.2 * u ^ (Λ p.1 (p.2 • e))) using 1
-  funext p
-  rw [Subalgebra.smul_def, hr, smul_eq_mul, mul_smul_comm, val_monomial_mul, smul_smul]
-  simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
+  exact M.linearIndependent_zpow_monomial_of_injective hinj
 
 end Subalgebra
 

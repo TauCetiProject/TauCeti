@@ -100,7 +100,7 @@ theorem isCoprime_levelPrime_πM : IsCoprime (D.N : 𝓞 P.baseField) D.πM := b
   exact h.of_isCoprime_of_dvd_right (dvd_mul_right _ _)
 
 /-- The auxiliary level factor in the cyclotomic host is coprime to the rational level prime. -/
-theorem isCoprime_levelPrime_auxiliaryFactor :
+theorem isCoprime_levelPrime_auxiliaryLevelFactor :
     IsCoprime (D.N : 𝓞 (P.hostField (22 * D.e))) D.auxiliaryLevelFactor := by
   simpa only [auxiliaryLevelFactor_def, RingHom.comp_apply, map_natCast,
     RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] using

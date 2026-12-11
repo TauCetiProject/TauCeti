@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
@@ -34,6 +35,10 @@ vanishes (`TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneFixingSubgrou
 * `TauCeti.Matrix.GeneralLinearGroup.mem_hyperplaneFixingSubgroup_iff`: membership characterization.
 * `TauCeti.Matrix.GeneralLinearGroup.mulVec_eq_self_of_mem_hyperplaneFixingSubgroup`: elements of
   `hyperplaneFixingSubgroup l` fix `{x | l ⬝ᵥ x = 0}` pointwise.
+* `TauCeti.Matrix.GeneralLinearGroup.mem_hyperplaneFixingSubgroup_iff_forall_mulVec_eq_self`: for
+  unimodular `l`, these are all the invertible matrices that do so.
+* `TauCeti.Matrix.GeneralLinearGroup.toLin_mem_fixingSubgroup_ker_iff`: the same, read as the
+  pointwise fixer of `ker (l ⬝ᵥ ·)` among the automorphisms of `r → R`.
 * `TauCeti.Matrix.GeneralLinearGroup.det_comp_subtype_hyperplaneFixingSubgroup_surjective`:
   surjectivity of `det` on `hyperplaneFixingSubgroup l` whenever `∃ w, l ⬝ᵥ w = 1`.
 * `TauCeti.Matrix.GeneralLinearGroup.sum_hom_det_hyperplaneFixingSubgroup_eq_zero`: vanishing of
@@ -98,6 +103,33 @@ theorem mulVec_eq_self_of_mem_hyperplaneFixingSubgroup {R r : Type*} [Ring R] [F
     (hx : l ⬝ᵥ x = 0) : (s : Matrix r r R) *ᵥ x = x := by
   obtain ⟨v, hv⟩ := hs
   simp [hv, add_mulVec, vecMulVec_mulVec, hx]
+
+/-- If `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), an invertible matrix lies in
+`hyperplaneFixingSubgroup l` exactly when it fixes `{x | l ⬝ᵥ x = 0}` pointwise. -/
+theorem mem_hyperplaneFixingSubgroup_iff_forall_mulVec_eq_self {R r : Type*} [Ring R]
+    [Fintype r] [DecidableEq r] {l : r → R} (hl : ∃ w : r → R, l ⬝ᵥ w = 1) {s : GL r R} :
+    s ∈ hyperplaneFixingSubgroup l ↔ ∀ x : r → R, l ⬝ᵥ x = 0 → (s : Matrix r r R) *ᵥ x = x := by
+  refine ⟨fun hs _ hx ↦ mulVec_eq_self_of_mem_hyperplaneFixingSubgroup hs hx, fun h ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hl
+  refine mem_hyperplaneFixingSubgroup_iff.mpr
+    ⟨(s : Matrix r r R) *ᵥ w - w, mulVec_injective (funext fun x ↦ ?_)⟩
+  -- `x - w (l ⬝ᵥ x)` lies on the hyperplane, so `s` fixes it.
+  have hx := h (x - MulOpposite.op (l ⬝ᵥ x) • w) (by
+    rw [dotProduct_sub, dotProduct_smul, hw, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+      one_mul, sub_self])
+  rw [mulVec_sub, mulVec_smul, sub_eq_iff_eq_add] at hx
+  simp only [add_mulVec, one_mulVec, vecMulVec_mulVec, hx, smul_sub]
+  abel
+
+/-- Over a commutative ring `R`, for unimodular `l`, the automorphism `toLin s` of `r → R` fixes the
+kernel of `l ⬝ᵥ ·` pointwise exactly when `s ∈ hyperplaneFixingSubgroup l`. -/
+theorem toLin_mem_fixingSubgroup_ker_iff {R r : Type*} [CommRing R] [Fintype r] [DecidableEq r]
+    {l : r → R} (hl : ∃ w : r → R, l ⬝ᵥ w = 1) {s : GL r R} :
+    GeneralLinearGroup.toLin s ∈ fixingSubgroup (Module.End R (r → R))ˣ
+        (LinearMap.ker (dotProductEquiv R r l) : Set (r → R)) ↔
+      s ∈ hyperplaneFixingSubgroup l := by
+  rw [mem_hyperplaneFixingSubgroup_iff_forall_mulVec_eq_self hl, mem_fixingSubgroup_iff]
+  simp [Units.smul_def]
 
 /-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), then the
 determinant restricts to a surjective homomorphism `hyperplaneFixingSubgroup l →* Rˣ`. -/
