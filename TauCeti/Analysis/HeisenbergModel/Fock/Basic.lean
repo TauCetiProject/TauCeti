@@ -313,6 +313,13 @@ theorem measure_def :
     measure ι = ENNReal.ofReal ((1 / Real.pi) ^ Fintype.card ι) • volume := (rfl)
 
 omit [DecidableEq ι] in
+/-- Integrability for `μ = π^{-|ι|} dx` is integrability for Lebesgue measure. -/
+theorem integrable_measure_iff {E : Type*} [NormedAddCommGroup E] {f : (ι → ℂ) → E} :
+    Integrable f (measure ι) ↔ Integrable f := by
+  rw [measure_def, integrable_smul_measure (ENNReal.ofReal_pos.2 (by positivity)).ne'
+    ENNReal.ofReal_ne_top]
+
+omit [DecidableEq ι] in
 instance : (measure ι).IsAddHaarMeasure :=
   Measure.IsAddHaarMeasure.smul _ (by simp [Real.pi_pos]) ENNReal.ofReal_ne_top
 
