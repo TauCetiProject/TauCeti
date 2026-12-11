@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 public import TauCeti.Probability.Martingale.ScalarTransform
 import TauCeti.MeasureTheory.Integral.ComapSubtype
+import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Approximation of a martingale transform along one-split partitions
@@ -61,35 +63,6 @@ namespace TauCeti
 variable {Ω E 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-section Subtype
-
-variable {s : Set Ω}
-
-/-- A martingale for `μ` restricted to a measurable set `s` of finite measure is a martingale on
-the subtype `s`, for the pulled back filtration and measure. -/
-private theorem martingale_subtypeVal (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
-    {G : Filtration ℕ m} {G' : Filtration ℕ (inferInstance : MeasurableSpace s)}
-    (hG' : ∀ j, G' j = (G j).comap Subtype.val) {g : ℕ → Ω → E}
-    (hg : Martingale g G (μ.restrict s)) :
-    Martingale (fun j (x : s) ↦ g j x) G' (μ.comap Subtype.val) := by
-  have : IsFiniteMeasure (μ.restrict s) := ⟨by simpa using hμs.lt_top⟩
-  have : IsFiniteMeasure (μ.comap Subtype.val) :=
-    ⟨by rw [comap_subtypeVal_apply hs, image_univ, Subtype.range_coe]; exact hμs.lt_top⟩
-  have hval (j : ℕ) : Measurable[G' j, G j] (Subtype.val : s → Ω) := by
-    rw [hG']
-    exact comap_measurable _
-  refine martingale_of_setIntegral_eq_succ
-    (fun j ↦ (hg.stronglyAdapted j).comp_measurable (hval j))
-    (fun j ↦ (integrableOn_iff_comap_subtypeVal hs).1 (hg.integrable j)) fun j A hA ↦ ?_
-  rw [hG'] at hA
-  obtain ⟨B, hB, rfl⟩ := hA
-  have he := MeasurableEmbedding.subtypeVal hs
-  rw [← he.setIntegral_map (μ := μ.comap Subtype.val),
-    ← he.setIntegral_map (μ := μ.comap Subtype.val), map_comap_subtypeVal hs]
-  exact hg.setIntegral_eq (Nat.le_succ j) hB
-
-end Subtype
-
 section Refinement
 
 variable [NormedField 𝕜] [NormedSpace 𝕜 E]
@@ -130,8 +103,8 @@ private theorem exists_oneSplitPartitions_subtype {s : Set Ω} (hs : MeasurableS
       le' := fun j ↦ MeasurableSpace.comap_mono (G.le j) }
   have hval (j : ℕ) : Measurable[G' j, G j] (Subtype.val : s → Ω) := comap_measurable _
   obtain ⟨N, P, g', w', t, hP, ht, htN, hgP, hw0P, hwP, hT, hg0, hcard⟩ :=
-    (martingale_subtypeVal hs hμs (G' := G') (fun _ ↦ rfl)
-      hgM).exists_oneSplitPartitions_scalarTransform (n := n) (v := fun j (x : s) ↦ w j x)
+    (hgM.comp_subtypeVal hs hμs (𝒢 := G') fun _ ↦ rfl).exists_oneSplitPartitions_scalarTransform
+      (n := n) (v := fun j (x : s) ↦ w j x)
       (fun j _ ↦ ((hGfin j).image (Subtype.val ⁻¹' ·)).subset fun _ hA ↦ hA)
       (hw0.comp_measurable (hval 0)) fun j hj ↦ (hwG j hj).comp_measurable (hval j)
   refine ⟨N, P, g', w', t, hP, ht, htN, fun j hj x ↦ ?_, hgP, fun A hA ↦ ?_, fun j hj ↦ ?_,

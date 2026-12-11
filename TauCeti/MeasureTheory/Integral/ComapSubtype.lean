@@ -19,8 +19,8 @@ Bochner integral bridges `lintegral_subtype_comap`, `integrableOn_iff_comap_subt
 
 This file completes that bridge in three directions:
 
-1. **`AEStronglyMeasurable`, `eLpNorm`, `MemLp`, set integrals and almost everywhere equality on
-   `μ.comap (↑)`**: exact subtype counterparts of `μ.restrict s`.
+1. **`AEStronglyMeasurable`, `eLpNorm`, `MemLp` and set integrals on `μ.comap (↑)`**: exact
+   subtype counterparts of `μ.restrict s`.
 2. **Agreement with ambient integrals and norms**: when `f =ᵐ[μ.restrict sᶜ] 0`, strong
    measurability, `lintegral`, `eLpNorm`, `MemLp`, `Integrable`, and the Bochner integral against
    `μ` on `α` agree with those of `x : s ↦ f x` against `μ.comap (↑)` on `s`.
@@ -35,8 +35,6 @@ This file completes that bridge in three directions:
   restriction-to-subtype equivalences.
 * `MeasureTheory.setIntegral_subtype`: the Bochner integral over a set of the subtype is the
   integral over its image.
-* `MeasureTheory.ae_eq_iff_comap_subtypeVal_of_eqOn_compl`: functions agreeing off `s` agree almost
-  everywhere exactly when their restrictions to the subtype do.
 * `MeasureTheory.aestronglyMeasurable_iff_comap_subtypeVal_of_ae_eq_zero`,
   `MeasureTheory.lintegral_eq_subtype_comap_of_ae_eq_zero`,
   `MeasureTheory.eLpNorm_eq_comap_subtypeVal_of_ae_eq_zero`,
@@ -106,19 +104,6 @@ theorem setIntegral_subtype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   rw [map_comap_subtypeVal hs, Measure.restrict_restrict_of_subset (Subtype.coe_image_subset s t),
     Set.preimage_image_eq t Subtype.val_injective] at h
   exact h.symm
-
-/-- Two functions that agree off a measurable set `s` agree `μ`-almost everywhere if and only if
-their restrictions to the subtype `s` agree `μ.comap (↑)`-almost everywhere. -/
-theorem ae_eq_iff_comap_subtypeVal_of_eqOn_compl {β : Type*} (hs : MeasurableSet s) {f g : α → β}
-    (hfg : Set.EqOn f g sᶜ) :
-    f =ᵐ[μ] g ↔ (fun x : s ↦ f x) =ᵐ[μ.comap ((↑) : s → α)] fun x ↦ g x := by
-  refine ⟨fun h ↦ (ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).1 (ae_restrict_of_ae h),
-    fun h ↦ ?_⟩
-  filter_upwards [(ae_restrict_iff' hs).1 ((ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).2
-    h)] with x hx
-  by_cases hxs : x ∈ s
-  · exact hx hxs
-  · exact hfg hxs
 
 end RestrictBridge
 

@@ -44,6 +44,8 @@ of `μ.comap (↑)`:
   back to one on every open interval.
 * For a measurable set `s`, `Prod.map id (↑)` carries `μ.prod (ν.comap (↑))` on `α × s` to the
   restriction of `μ.prod ν` to `univ ×ˢ s`.
+* Two functions agreeing off a measurable set `s` agree almost everywhere exactly when their
+  restrictions to `s` agree almost everywhere for `μ.comap (↑)`.
 * On a measurable conull set `s`, `μ.comap (↑)` gives each preimage `(↑) ⁻¹' B` the mass `μ B`, so
   a map between measurable conull sets preserving the pulled-back measures extends to a
   measure-preserving map of the whole spaces.
@@ -77,6 +79,8 @@ of `μ.comap (↑)`:
   a measure charging every nonempty open set charges every nonempty open set.
 * `MeasureTheory.measurePreserving_prodMap_subtype_coe`: the inclusion `α × s → α × β` is
   measure preserving from `μ.prod (ν.comap (↑))` to `(μ.prod ν).restrict (univ ×ˢ s)`.
+* `MeasureTheory.ae_eq_iff_comap_subtypeVal_of_eqOn_compl`: functions agreeing off a measurable set
+  `s` agree almost everywhere exactly when their restrictions to the subtype `s` do.
 * `MeasureTheory.comap_subtypeVal_preimage_of_conull`: on a measurable conull set `s`,
   `μ.comap (↑) ((↑) ⁻¹' B) = μ B`.
 * `MeasureTheory.MeasurePreserving.extend_subtypeVal`: extending a map between measurable conull
@@ -242,6 +246,25 @@ theorem measurePreserving_prodMap_subtype_coe {α β : Type*} [MeasurableSpace �
       ((μ.prod ν).restrict (univ ×ˢ s)) := by
   have := (MeasurePreserving.id μ).prod (measurePreserving_subtypeVal (μa := ν) hs)
   rwa [← Measure.prod_restrict, Measure.restrict_univ]
+
+section AEEq
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+
+/-- Two functions that agree off a measurable set `s` agree `μ`-almost everywhere if and only if
+their restrictions to the subtype `s` agree `μ.comap (↑)`-almost everywhere. -/
+theorem ae_eq_iff_comap_subtypeVal_of_eqOn_compl {β : Type*} (hs : MeasurableSet s) {f g : α → β}
+    (hfg : Set.EqOn f g sᶜ) :
+    f =ᵐ[μ] g ↔ (fun x : s ↦ f x) =ᵐ[μ.comap ((↑) : s → α)] fun x ↦ g x := by
+  refine ⟨fun h ↦ (ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).1 (ae_restrict_of_ae h),
+    fun h ↦ ?_⟩
+  filter_upwards [(ae_restrict_iff' hs).1 ((ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).2
+    h)] with x hx
+  by_cases hxs : x ∈ s
+  · exact hx hxs
+  · exact hfg hxs
+
+end AEEq
 
 section Conull
 
