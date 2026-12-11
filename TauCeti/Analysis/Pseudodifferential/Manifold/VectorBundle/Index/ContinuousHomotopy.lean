@@ -52,10 +52,9 @@ frequencies within the margin over every point, so it is elliptic, and they have
 
 * `TauCeti.index_sectionChartSobolevExtension_eq_of_continuous_homotopy`: the index is invariant
   along continuous homotopies of elliptic principal symbols.
-* `Bundle.Trivialization.frameReading`, `Bundle.Trivialization.chartFrameReading`: the readings
-  `t'ₓ ∘ L ∘ t⁻¹ₓ` of linear maps of fibres in frames, and of families indexed by covectors in a
-  chart and frames, with the change of frames
-  (`Bundle.Trivialization.frameReading_apply_eq_coordChangeL`).
+* `Bundle.Trivialization.chartFrameReading`: the readings of families of linear maps of fibres
+  indexed by covectors in a chart and frames, built from the readings
+  `Bundle.Trivialization.frameReading` of linear maps of fibres in frames.
 * `TauCeti.exists_mem_forall_dist_chartFrameReading_lt`: a positively homogeneous family whose
   readings at unit frequencies are continuous is approximated, in every chart of a partition of
   unity, by the principal symbol of a classical pseudodifferential operator.
@@ -97,39 +96,13 @@ omit [VectorBundle ℂ V E] [VectorBundle ℂ W F] [FiniteDimensional ℂ W]
 variable (t : Trivialization V (π V E)) [t.IsLinear ℂ] (t' : Trivialization W (π W F))
   [t'.IsLinear ℂ]
 
-/-- The reading `t'ₓ ∘ L ∘ t⁻¹ₓ : V → W` of a linear map `L : E_x → F_x` in the frames of linear
-trivializations `t` of `E` and `t'` of `F`, as a linear function of `L`. -/
-def frameReading (x : M) : (E x →ₗ[ℂ] F x) →ₗ[ℂ] V →L[ℂ] W where
-  toFun L := LinearMap.toContinuousLinearMap
-    ((t'.continuousLinearMapAt ℂ x).toLinearMap ∘ₗ L ∘ₗ (t.symmL ℂ x).toLinearMap)
-  map_add' L L' := by ext; simp
-  map_smul' a L := by ext; simp
-
-/-- The reading of `L` in frames sends `v` to `t'ₓ (L (t⁻¹ₓ v))`. -/
-@[simp]
-theorem frameReading_apply (x : M) (L : E x →ₗ[ℂ] F x) (v : V) :
-    t.frameReading t' x L v = t'.continuousLinearMapAt ℂ x (L (t.symmL ℂ x v)) :=
-  (rfl)
-
-/-- **Change of frames.** Over the base sets of trivializations `t`, `t₀` of `E` and `t'`, `t₀'` of
-`F`, the reading of a linear map in `t₀`, `t₀'` is its reading in `t`, `t'` between the coordinate
-changes. -/
-theorem frameReading_apply_eq_coordChangeL (t₀ : Trivialization V (π V E)) [t₀.IsLinear ℂ]
-    (t₀' : Trivialization W (π W F)) [t₀'.IsLinear ℂ] {x : M} (hx : x ∈ t₀.baseSet ∩ t.baseSet)
-    (hx' : x ∈ t'.baseSet ∩ t₀'.baseSet) (L : E x →ₗ[ℂ] F x) (v : V) :
-    t₀.frameReading t₀' x L v =
-      t'.coordChangeL ℂ t₀' x (t.frameReading t' x L (t₀.coordChangeL ℂ t x v)) := by
-  rw [frameReading_apply, frameReading_apply, t.symmL_coordChangeL ℂ t₀ hx]
-  conv_lhs => rw [← t'.symmL_continuousLinearMapAt (R := ℂ) hx'.1 (L (t₀.symmL ℂ x v)),
-    ← t₀'.symmL_coordChangeL ℂ t' hx', t₀'.continuousLinearMapAt_symmL hx'.2]
-
 /-- The reading of a family `s(x, ξ) : E_x → F_x` of linear maps indexed by covectors in a chart `c`
 and the frames of `t`, `t'`, as a function of a position `y` and a frequency `u` in `ℝⁿ`: the
 reading of `s` at the point `c⁻¹ y` and the covector `⟪u, ·⟫ ∘ dc`. -/
 def chartFrameReading (c : OpenPartialHomeomorph M (CoordinateSpace n))
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
     (z : CoordinateSpace n × CoordinateSpace n) : V →L[ℂ] W :=
-  t.frameReading t' (c.symm z.1)
+  t.frameReading ℂ t' (c.symm z.1)
     (s (c.symm z.1) ((innerSL ℝ z.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm z.1))))
 
 variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -139,7 +112,7 @@ variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
 theorem chartFrameReading_apply
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
     (z : CoordinateSpace n × CoordinateSpace n) :
-    t.chartFrameReading t' c s z = t.frameReading t' (c.symm z.1)
+    t.chartFrameReading t' c s z = t.frameReading ℂ t' (c.symm z.1)
       (s (c.symm z.1) ((innerSL ℝ z.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm z.1)))) :=
   (rfl)
 
@@ -147,9 +120,9 @@ theorem chartFrameReading_apply
 theorem chartFrameReading_of_mem
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) {x : M}
     (hx : x ∈ c.source) (η : CoordinateSpace n) :
-    t.chartFrameReading t' c s (c x, η) = t.frameReading t' x
+    t.chartFrameReading t' c s (c x, η) = t.frameReading ℂ t' x
       (s x ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x))) :=
-  congrArg (fun x' ↦ t.frameReading t' x'
+  congrArg (fun x' ↦ t.frameReading ℂ t' x'
     (s x' ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x')))) (c.left_inv hx)
 
 /-- The chart reading of a positively homogeneous family of degree `m` is positively homogeneous of
@@ -255,12 +228,12 @@ theorem bijective_smul_add_smul_of_dist_lt
     conv_lhs => rw [hηu]
     rw [map_smul, ContinuousLinearMap.smul_comp]
   -- The reading at the unit frequency is within `δᵢ` of that of `G`, hence invertible.
-  have h₁ : dist (frameReading (T i) (T' i) _ (s _ ξ₁))
+  have h₁ : dist (frameReading ℂ (T i) (T' i) _ (s _ ξ₁))
       (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := hsG i y hy u hu
-  have h₂ : dist (frameReading (T i) (T' i) _ (s' _ ξ₁))
+  have h₂ : dist (frameReading ℂ (T i) (T' i) _ (s' _ ξ₁))
       (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := hs'G i y hy u hu
-  have hconv : ((1 - τ : ℝ) : ℂ) • frameReading (T i) (T' i) _ (s _ ξ₁) +
-      (τ : ℂ) • frameReading (T i) (T' i) _ (s' _ ξ₁) ∈
+  have hconv : ((1 - τ : ℝ) : ℂ) • frameReading ℂ (T i) (T' i) _ (s _ ξ₁) +
+      (τ : ℂ) • frameReading ℂ (T i) (T' i) _ (s' _ ξ₁) ∈
         ball (chartFrameReading (T i) (T' i) (c i) G (y, u)) (δ i) := by
     rw [Complex.coe_smul, Complex.coe_smul]
     exact convex_ball _ _ (mem_ball.2 h₁) (mem_ball.2 h₂) (sub_nonneg.2 hτ.2) hτ.1
@@ -545,7 +518,7 @@ private theorem norm_frameReading_sectionClassicalPrincipalSymbol_sub_smul_le
     (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'] {x : M}
     (hx₀ : x ∈ t₀.baseSet) (hx₀' : x ∈ t₀'.baseSet)
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (v : V) :
-    ‖frameReading t₀ t₀' x
+    ‖frameReading ℂ t₀ t₀' x
         (sectionClassicalPrincipalSymbol m (c.sectionChartQuantization hc t t' θ ψ hθ hψ
           (ClassicalSymbol.ofHomogeneous default h)) x ξ -
           ((c.cutoffPullback hc θ 1 x : ℝ) : ℂ) • G x ξ) v‖ ≤
@@ -569,21 +542,21 @@ private theorem norm_frameReading_sectionClassicalPrincipalSymbol_sub_smul_le
     innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hxs ξ
   set D := h.coefficient (c x, η) - chartFrameReading t t' c G (c x, η)
   -- In the frames `t`, `t'`, `Q` reads as `θ(c x) h(c x, η)` and `G` as its chart reading.
-  have hQ : frameReading t t' x (sectionClassicalPrincipalSymbol m Q x ξ) =
+  have hQ : frameReading ℂ t t' x (sectionClassicalPrincipalSymbol m Q x ξ) =
       ((θ (c x) : ℝ) : ℂ) • h.coefficient (c x, η) := by
     ext w
     rw [frameReading_apply, sectionClassicalPrincipalSymbol_sectionChartQuantization_ofHomogeneous
       hc t t' hθ hψ hψθ h hxs, t.continuousLinearMapAt_symmL hb.1, map_smul,
       ← t'.symmL_apply (R := ℂ) hb.2, t'.continuousLinearMapAt_symmL hb.2]
     rfl
-  have hGr : frameReading t t' x (G x ξ) = chartFrameReading t t' c G (c x, η) := by
+  have hGr : frameReading ℂ t t' x (G x ξ) = chartFrameReading t t' c G (c x, η) := by
     rw [chartFrameReading_of_mem t t' G hxs, hξη]
   -- The difference is the error `D` between the changes of frames.
-  have hdiff : frameReading t₀ t₀' x (sectionClassicalPrincipalSymbol m Q x ξ -
+  have hdiff : frameReading ℂ t₀ t₀' x (sectionClassicalPrincipalSymbol m Q x ξ -
       ((c.cutoffPullback hc θ 1 x : ℝ) : ℂ) • G x ξ) v =
       ((θ (c x) : ℝ) : ℂ) • t'.coordChangeL ℂ t₀' x (D (t₀.coordChangeL ℂ t x v)) := by
-    rw [frameReading_apply_eq_coordChangeL t t' t₀ t₀' ⟨hx₀, hb.1⟩ ⟨hb.2, hx₀'⟩, map_sub, map_smul,
-      hQ, hGr, c.cutoffPullback_one_apply_of_mem hc _ hxs, ← smul_sub, _root_.smul_apply,
+    rw [frameReading_apply_eq_coordChangeL ℂ t t' t₀ t₀' ⟨hx₀, hb.1⟩ ⟨hb.2, hx₀'⟩, map_sub,
+      map_smul, hQ, hGr, c.cutoffPullback_one_apply_of_mem hc _ hxs, ← smul_sub, _root_.smul_apply,
       map_smul]
   have hD := norm_coefficient_sub_chartFrameReading_le t t' h hG
     (fun u hu ↦ hhG _ (subset_tsupport _ hθx) u hu)
@@ -668,7 +641,7 @@ private theorem dist_chartFrameReading_sum_le
     exact_mod_cast hθ x
   have hsplit : chartFrameReading (T i₀) (T' i₀) (c i₀) (sectionClassicalPrincipalSymbol m
       (∑ i, Q i)) (y, u) - chartFrameReading (T i₀) (T' i₀) (c i₀) G (y, u) =
-      ∑ i, frameReading (T i₀) (T' i₀) x (sectionClassicalPrincipalSymbol m (Q i) x ξ -
+      ∑ i, frameReading ℂ (T i₀) (T' i₀) x (sectionClassicalPrincipalSymbol m (Q i) x ξ -
         (((c i).cutoffPullback (hc i) (θ i) 1 x : ℝ) : ℂ) • G x ξ) := by
     rw [chartFrameReading_apply, chartFrameReading_apply, ← map_sub, ← map_sum,
       Finset.sum_sub_distrib, ← Finset.sum_smul, hsum, one_smul,
