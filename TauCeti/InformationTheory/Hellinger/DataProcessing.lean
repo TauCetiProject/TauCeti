@@ -38,6 +38,8 @@ skew symmetry.
 * `TauCeti.integrable_toReal_rnDeriv_rpow`, `TauCeti.hellingerIntegral_eq_ofReal_integral`: a
   finite Hellinger integral is the real integral `∫ (dP/dQ)^α dQ` for `0 ≤ α`, if `α < 1` or
   `P ≪ Q`.
+* `TauCeti.hellingerIntegral_eq_zero_iff_of_one_le`: for `α ≥ 1`, the Hellinger integral
+  vanishes exactly when `P = 0`.
 * `TauCeti.hellingerIntegral_one_map`: the Hellinger integral of order `1` does not change under
   a map.
 * `TauCeti.hellingerIntegral_map_le`: `H_α(P.map g, Q.map g) ≤ H_α(P, Q)` for `1 ≤ α`.
@@ -93,6 +95,29 @@ theorem integrable_toReal_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P] [SigmaF
     rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ)] at hH
     simpa only [ENNReal.toReal_rpow] using
       integrable_toReal_of_lintegral_ne_top ((P.measurable_rnDeriv Q).pow_const α).aemeasurable hH
+
+/-- For `α ≥ 1`, the Hellinger integral of σ-finite measures vanishes exactly when `P = 0`. -/
+theorem hellingerIntegral_eq_zero_iff_of_one_le {P Q : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] (hα : 1 ≤ α) : hellingerIntegral α P Q = 0 ↔ P = 0 := by
+  rcases hα.eq_or_lt with rfl | hα
+  · rw [hellingerIntegral_one, Measure.measure_univ_eq_zero]
+  have hα0 : 0 < α := zero_lt_one.trans hα
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hPQ : P ≪ Q := by
+      by_contra hPQ
+      rw [hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ] at h
+      exact ENNReal.top_ne_zero h
+    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ),
+      lintegral_eq_zero_iff ((P.measurable_rnDeriv Q).pow_const α)] at h
+    refine Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hPQ
+      ((Measure.rnDeriv_eq_zero P Q).mp ?_)
+    filter_upwards [h] with x hx
+    simpa [ENNReal.rpow_eq_zero_iff, hα0, hα0.not_gt] using hx
+  · subst h
+    rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr (.zero Q)),
+      lintegral_eq_zero_iff ((Measure.measurable_rnDeriv 0 Q).pow_const α)]
+    filter_upwards [Measure.rnDeriv_zero Q] with x hx
+    simp [hx, ENNReal.zero_rpow_of_pos hα0]
 
 /-- If `0 ≤ α`, if `α < 1` or `P ≪ Q`, and if `(dP/dQ)^α` is `Q`-integrable, then the Hellinger
 integral is `ENNReal.ofReal` of the real integral `∫ (dP/dQ)^α dQ`. -/
