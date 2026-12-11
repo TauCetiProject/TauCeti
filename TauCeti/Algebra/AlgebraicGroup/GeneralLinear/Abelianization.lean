@@ -25,7 +25,8 @@ the group of rational points, which can behave differently over small finite fie
 
 The proof reuses Mathlib's `Matrix.GeneralLinearGroup.det_surjective`, the determinant
 comparison on convolution points, the kernel-quotient comparison, and
-`Algebra.IsEffective.of_section` for descent of invariant functions.
+`CommHopfAlgCat.Hom.coinvariants_kernelHopfIdeal_eq_range_of_leftInverse` for descent of
+invariant functions along a coordinate map with a retraction.
 
 ## References
 
@@ -90,12 +91,8 @@ theorem coinvariants_specialLinear_eq_range_determinant (hn : 0 < n) :
     (SpecialLinear.definingHopfIdeal R n).coinvariants =
       (determinantCoordinateMap R n).hom.toAlgHom.range := by
   obtain ⟨s, hs⟩ := exists_retraction_determinantCoordinateMap (R := R) hn
-  apply CommHopfAlgCat.coinvariants_kernelHopfIdeal_eq_range_of_isEffective
-  let := (determinantCoordinateMap R n).hom.toAlgHom.toAlgebra
-  let s' : coordinateHopfAlgebra R n →ₐ[MonoidAlgebra R (Multiplicative ℤ)]
-      MonoidAlgebra R (Multiplicative ℤ) :=
-    { s.toRingHom with commutes' := fun x ↦ DFunLike.congr_fun hs x }
-  exact Algebra.IsEffective.of_section s'
+  exact (determinantCoordinateMap R n).coinvariants_kernelHopfIdeal_eq_range_of_leftInverse
+    s.toRingHom fun x ↦ DFunLike.congr_fun hs x
 
 section Field
 

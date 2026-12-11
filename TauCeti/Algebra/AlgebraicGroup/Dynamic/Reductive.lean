@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 
@@ -83,15 +84,10 @@ cocharacter whose dynamic parabolic is the whole group is a connected normal smo
 closed subgroup. -/
 theorem isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal [Algebra.Smooth k H]
     (l : H →ₐc[k] LaurentPolynomial k) (hl : parabolicDefiningHopfIdeal l = ⊥) :
-    HopfIdeal.IsUnipotentRadicalCandidate H l.unipotentDefiningHopfIdeal := by
-  refine .mk (isNormal_unipotentDefiningHopfIdeal_of_parabolicDefiningHopfIdeal_eq_bot l hl)
+    HopfIdeal.IsUnipotentRadicalCandidate H l.unipotentDefiningHopfIdeal :=
+  .mk (isNormal_unipotentDefiningHopfIdeal_of_parabolicDefiningHopfIdeal_eq_bot l hl)
     (Cocharacter.geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
-    ?_
-  rw [smoothUnipotentCommHopfAlgProperty_iff]
-  refine ⟨?_, fun g ↦ isUnipotentPoint_quotient_of_le_unipotent _ _ l (AlgebraicClosure k) ?_ g⟩
-  · exact (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
-  · rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+    (smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
 
 end BialgHom
 
@@ -139,8 +135,7 @@ theorem leviDefiningHopfIdeal_eq_bot_iff (hH : reductiveCommHopfAlgProperty k H)
     (l : H →ₐc[k] LaurentPolynomial k) :
     leviDefiningHopfIdeal l = ⊥ ↔ parabolicDefiningHopfIdeal l = ⊥ := by
   refine ⟨fun h ↦ ?_, fun hl ↦ ?_⟩
-  · rw [← le_bot_iff, ← h, leviDefiningHopfIdeal_def]
-    exact le_sup_left
+  · exact eq_bot_mono (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) h
   apply HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq (H := _root_.CommHopfAlgCat.of k H)
   rintro ⟨A⟩
   rw [quotientPointsSubgroup_leviDefiningHopfIdeal, CommHopfAlgCat.quotientPointsSubgroup_bot]

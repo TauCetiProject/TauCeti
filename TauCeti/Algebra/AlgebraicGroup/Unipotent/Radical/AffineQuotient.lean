@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Extension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Image
 
 /-!
 # The unipotent radical of the affine quotient by the unipotent radical
@@ -20,9 +21,10 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 The inverse image of a smooth connected normal unipotent subgroup under a faithfully flat
 homomorphism with smooth connected unipotent kernel is again such a subgroup: smoothness,
 geometric connectedness and unipotence of geometric points are all closed under extensions.
-Consequently, a quotient homomorphism whose kernel is the unipotent radical has a target with
-trivial unipotent radical. In particular this applies to the actual affine quotient `G ⧸ R_u(G)`
-constructed from normal coinvariants.
+Hence the unipotent radical of the source is the inverse image of the unipotent radical of the
+target. Consequently, a quotient homomorphism whose kernel is the unipotent radical has a target
+with trivial unipotent radical. In particular this applies to the actual affine quotient
+`G ⧸ R_u(G)` constructed from normal coinvariants.
 
 These statements hold over every field and concern the radical over the ground field, that is,
 the `k`-unipotent radical. Over an imperfect field this radical need not become the geometric
@@ -33,6 +35,10 @@ asserted here.
 
 * `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.map`: inverse images of connected normal smooth
   unipotent subgroups along a quotient homomorphism with such a kernel.
+* `TauCeti.FiniteTypeCommHopfAlgCat.
+    unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate`:
+  the unipotent radical is the inverse image of the unipotent radical of the quotient by a
+  connected normal smooth unipotent subgroup.
 * `TauCeti.FiniteTypeCommHopfAlgCat.
     unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel_eq_unipotentRadical`:
   a faithfully flat quotient whose kernel is the unipotent radical has trivial unipotent radical.
@@ -99,6 +105,22 @@ end HopfIdeal.IsUnipotentRadicalCandidate
 namespace FiniteTypeCommHopfAlgCat
 
 variable {k : Type u} [Field k]
+
+/-- **The unipotent radical is the inverse image of the unipotent radical of the quotient by a
+connected normal smooth unipotent subgroup.** If `p` is the coordinate map of a faithfully flat
+homomorphism `G → Q` whose kernel is a connected normal smooth unipotent subgroup, then
+`R_u(G)` is the inverse image of `R_u(Q)`: its defining Hopf ideal is the extension along `p` of
+the defining Hopf ideal of `R_u(Q)`. -/
+theorem unipotentRadicalDefiningIdeal_eq_map_of_isUnipotentRadicalCandidate
+    {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.IsGeometricallyReduced k Q]
+    (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hN : HopfIdeal.IsUnipotentRadicalCandidate G (CommHopfAlgCat.kernelHopfIdeal p)) :
+    unipotentRadicalDefiningIdeal G = (unipotentRadicalDefiningIdeal Q).map p.hom := by
+  refine le_antisymm (unipotentRadicalDefiningIdeal_le G _
+    ((isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal Q).map p hp hN)) ?_
+  rw [HopfIdeal.map_le_iff]
+  intro x hx
+  exact HopfIdeal.mem_comap.mp (unipotentRadicalDefiningIdeal_le_comap G Q p hp.injective hx)
 
 /-- A faithfully flat quotient whose kernel is the unipotent radical has target with trivial
 unipotent radical. Only the target is required to be geometrically reduced; the kernel is

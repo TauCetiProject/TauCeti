@@ -95,7 +95,7 @@ theorem parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe
     (l : H →ₐc[R] LaurentPolynomial R) :
     parabolicLimitToLeviCoordinateMap l ≫
         CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-          (by rw [leviDefiningHopfIdeal_def]; exact le_sup_left) = 𝟙 _ := by
+          (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) = 𝟙 _ := by
   apply CommHopfAlgCat.mkQuotient_hom_ext
   rw [← Category.assoc, mkQuotient_comp_parabolicLimitToLeviCoordinateMap,
     parabolicLimitCoordinateMap_comp_quotientMapOfLe, Category.comp_id]
@@ -152,7 +152,7 @@ instance isIso_kernelFppfQuotientHom_parabolicLimitToLeviCoordinateMap
         (parabolicDefiningHopfIdeal l) ⟶
       CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l) :=
     CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-      (by rw [leviDefiningHopfIdeal_def]; exact le_sup_left)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)
   refine ⟨A, 𝟙 A, y.comp s.hom.toAlgHom, ?_, ?_, ?_⟩
   · exact RingHom.FaithfullyFlat.of_bijective Function.bijective_id
   · exact RingHom.FinitePresentation.id A

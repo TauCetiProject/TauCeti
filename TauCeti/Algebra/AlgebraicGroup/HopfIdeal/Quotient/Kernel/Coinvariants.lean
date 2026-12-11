@@ -20,9 +20,14 @@ This is the coordinate exactness statement for a faithfully flat quotient of aff
 No finite presentation or smoothness hypothesis is needed.
 
 More generally, the equality holds whenever the coordinate map satisfies
-`Algebra.IsEffective`. The kernel-invariance characterization identifies invariant functions
-with functions constant on fibers over every value algebra, connecting the functor-of-points
-and coordinate-algebra descriptions of affine-group quotients. As a consequence, under flatness
+`Algebra.IsEffective`, for instance when it has a retraction
+(`CommHopfAlgCat.Hom.coinvariants_kernelHopfIdeal_eq_range_of_leftInverse`). In that case the
+image of the section is a complement of the kernel: restriction along the section is bijective
+on the invariant functions
+(`CommHopfAlgCat.Hom.bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse`). The
+kernel-invariance characterization identifies invariant functions with functions constant on
+fibers over every value algebra, connecting the functor-of-points and coordinate-algebra
+descriptions of affine-group quotients. As a consequence, under flatness
 hypotheses a faithfully flat morphism `f : H ⟶ K` satisfies the quotient universal property
 `existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat`: a morphism `g : M ⟶ K` factors
 uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`.
@@ -31,8 +36,8 @@ uniquely through `f` iff `kernelHopfIdeal g ≤ kernelHopfIdeal f`.
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §16.3.
 * J. S. Milne, *Algebraic Groups* (2017), §5.c.
-* Mathlib's `Algebra.IsEffective.eqLocus_includeLeft_includeRight` and
-  `Algebra.IsEffective.of_faithfullyFlat`.
+* Mathlib's `Algebra.IsEffective.eqLocus_includeLeft_includeRight`,
+  `Algebra.IsEffective.of_faithfullyFlat` and `Algebra.IsEffective.of_section`.
 -/
 
 public section
@@ -189,6 +194,45 @@ namespace CommHopfAlgCat.Hom
 open TauCeti TauCeti.CommHopfAlgCat
 
 universe u v
+
+/-- The functions invariant under the kernel of an affine-group morphism with a section are
+precisely the pullbacks of functions on its target: if the coordinate map `f` has a retraction,
+the coinvariants of its kernel Hopf ideal are the range of `f`. This holds over every commutative
+base ring, with no flatness hypothesis. -/
+theorem coinvariants_kernelHopfIdeal_eq_range_of_leftInverse
+    {R : Type u} [CommRing R] {H K : CommHopfAlgCat.{v} R} (f : H ⟶ K) (s : K →+* H)
+    (hs : Function.LeftInverse s f.hom) :
+    (kernelHopfIdeal f).coinvariants = f.hom.toAlgHom.range := by
+  let := f.hom.toAlgHom.toAlgebra
+  exact coinvariants_kernelHopfIdeal_eq_range_of_isEffective f
+    (Algebra.IsEffective.of_section { s with commutes' := hs })
+
+/-- **The image of a section is a complement of the kernel.** If the coordinate map `f` of an
+affine-group morphism has a retraction `s`, the coordinate map of a section, then restriction
+along the section maps the functions invariant under the kernel bijectively onto the functions on
+the image of the section: the composite `K^N → K → K ⧸ ker s` is bijective, where `N` is the
+kernel of the morphism. This holds over every commutative base ring. -/
+theorem bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse
+    {R : Type u} [CommRing R] {H K : CommHopfAlgCat.{v} R} (f : H ⟶ K) (s : K →+* H)
+    (hs : Function.LeftInverse s f.hom) :
+    Function.Bijective
+      ((Ideal.Quotient.mkₐ R (RingHom.ker s)).comp (kernelHopfIdeal f).coinvariants.val) := by
+  have hrange (x : K) : x ∈ (kernelHopfIdeal f).coinvariants ↔ ∃ z, f.hom z = x := by
+    rw [coinvariants_kernelHopfIdeal_eq_range_of_leftInverse f s hs, AlgHom.mem_range,
+      BialgHom.coe_toAlgHom]
+  constructor
+  · intro x y hxy
+    obtain ⟨a, ha⟩ := (hrange x).mp x.property
+    obtain ⟨b, hb⟩ := (hrange y).mp y.property
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, Subalgebra.coe_val, ← ha, ← hb,
+      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk_iff_sub_mem, RingHom.mem_ker, map_sub,
+      hs a, hs b, sub_eq_zero] at hxy
+    exact Subtype.ext (ha.symm.trans ((congrArg _ hxy).trans hb))
+  · intro y
+    obtain ⟨p, rfl⟩ := Ideal.Quotient.mkₐ_surjective R _ y
+    refine ⟨⟨_, (hrange _).mpr ⟨s p, rfl⟩⟩, ?_⟩
+    rw [AlgHom.comp_apply, Subalgebra.coe_val, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.mk_eq_mk_iff_sub_mem, RingHom.mem_ker, map_sub, hs, sub_self]
 
 /-- An idempotent invariant under the kernel of a faithfully flat affine-group morphism
 is the pullback of an idempotent on the target. No finite-type hypothesis is needed. -/

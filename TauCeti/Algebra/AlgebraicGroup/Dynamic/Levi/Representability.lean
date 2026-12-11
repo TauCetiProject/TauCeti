@@ -53,6 +53,12 @@ theorem leviDefiningHopfIdeal_def (l : H →ₐc[R] LaurentPolynomial R) :
     leviDefiningHopfIdeal l =
       parabolicDefiningHopfIdeal l ⊔ parabolicDefiningHopfIdeal l.oppositeCocharacter := (rfl)
 
+/-- The Levi defining ideal contains the parabolic defining ideal: the dynamic Levi is a closed
+subgroup of the dynamic parabolic. -/
+theorem parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPolynomial R) :
+    parabolicDefiningHopfIdeal l ≤ leviDefiningHopfIdeal l :=
+  le_sup_left.trans_eq (leviDefiningHopfIdeal_def l).symm
+
 /-- Opposite cocharacters define the same closed Levi subgroup scheme. -/
 @[simp]
 theorem leviDefiningHopfIdeal_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
