@@ -94,6 +94,19 @@ theorem restrictionInclusion_restrictionMk (x : M) (hx) :
     restrictionInclusion P Λ β ν M (restrictionMk P Λ β ν M x hx) = x := by
   rfl
 
+/-- The inclusion of a restricted vector is fixed by the block idempotent. -/
+@[simp]
+theorem concatIdempotent_smul_restrictionInclusion (y : (restriction P Λ β ν).obj M) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (concatIdempotent P Λ β.degree ν.degree β ν) •
+        restrictionInclusion P Λ β ν M y = restrictionInclusion P Λ β ν M y := by
+  -- The scalar restrictions preserve carriers and the corner membership property.
+  exact (IsIdempotentElem.mem_smul_top_iff_smul_eq_self
+    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+    (S := ℤ)).mp y.property
+
 /-- The restricted module is exactly the fixed part of the block idempotent.
 The compression regards that idempotent as an element of the total-content algebra. -/
 @[simp]
