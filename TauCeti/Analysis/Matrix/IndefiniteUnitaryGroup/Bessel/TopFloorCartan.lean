@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # The Cartan decomposition of the top floor of the split unitary group over `ℂ`
@@ -37,6 +36,7 @@ The boosts are the radial part of the Cartan decomposition of the group `H_ϱ` o
 * `TauCeti.splitBoost_mem_floorFixingSubgroup`: `b(a) ∈ H_ϱ`.
 * `TauCeti.splitBoost_mulVec_single_z`: `b(a) z = s x_{k₀} - a z`.
 * `TauCeti.frameGram_splitBoost_last_last`: `h(z, b(a) z) = a`.
+* `TauCeti.floorChart_top`, `TauCeti.floorChart_of_lt`: the chart on the floors `l ≤ ϱ`.
 * `TauCeti.frameGram_floorChart_top_last_last`: `h(z, w_ϱ(c) z) = c` for `1 ≤ |c|`.
 * `TauCeti.one_le_norm_frameGram_of_mem_floorFixingSubgroup`: `1 ≤ |h(z, σ z)|` for `σ ∈ H_ϱ`.
 * `TauCeti.exists_eq_splitInclusion_mul_floorChart_mul`: the Cartan decomposition: every
@@ -118,11 +118,8 @@ theorem coe_splitBoost (k₀ : κ) (a : ℂ) (ha : 1 ≤ ‖a‖) :
 theorem splitBoost_mem_floorFixingSubgroup (k₀ : κ) (a : ℂ) (ha : 1 ≤ ‖a‖) :
     splitBoost ϱ k₀ a ha ∈ floorFixingSubgroup ϱ (middleGram 1) ϱ := by
   rw [mem_floorFixingSubgroup]
-  rintro i (b | (j | ⟨⟩) | b) hj
-  · rcases i with c | (m | ⟨⟩) | c <;> simp [splitBoostMatrix, Matrix.one_apply]
-  · simp at hj
-  · simp at hj
-  · rcases i with c | (m | ⟨⟩) | c <;> simp [splitBoostMatrix, Matrix.one_apply]
+  rintro (c | (m | ⟨⟩) | c) (b | (j | ⟨⟩) | b) hj <;>
+    simp [splitBoostMatrix, Matrix.one_apply] at hj ⊢
 
 /-- The boost sends `z` to `s x_{k₀} - a z`, with `s = √(‖a‖² - 1)`. -/
 theorem splitBoost_mulVec_single_z (k₀ : κ) (a : ℂ) (ha : 1 ≤ ‖a‖) :
@@ -139,7 +136,7 @@ theorem frameGram_splitBoost_last_last (k₀ : κ) (a : ℂ) (ha : 1 ≤ ‖a‖
   simp [splitBoostMatrix, Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- For `c ≠ 0` the point `c / min(1, ‖c‖)` lies outside the open unit disc. -/
-private theorem one_le_norm_div_min {c : ℂ} (hc : c ≠ 0) : 1 ≤ ‖c / (min 1 ‖c‖ : ℝ)‖ := by
+theorem one_le_norm_div_min {c : ℂ} (hc : c ≠ 0) : 1 ≤ ‖c / (min 1 ‖c‖ : ℝ)‖ := by
   have h_pos : 0 < min 1 ‖c‖ := lt_min one_pos (norm_pos_iff.2 hc)
   rw [norm_div, Complex.norm_real, Real.norm_of_nonneg h_pos.le, one_le_div h_pos]
   exact min_le_right _ _
@@ -154,18 +151,28 @@ noncomputable def floorChart (k₀ : κ) (l : ℕ) (c : ℂ) :
   else if h' : l < ϱ ∧ c ≠ 0 then floorWeylElement (middleGram 1) ⟨l, h'.1⟩ (Units.mk0 c h'.2)
   else 1
 
+/-- On the top floor and for `c ≠ 0` the chart is the boost at `c / min(1, ‖c‖)`. -/
+theorem floorChart_top (k₀ : κ) {c : ℂ} (hc : c ≠ 0) :
+    floorChart ϱ k₀ ϱ c = splitBoost ϱ k₀ (c / (min 1 ‖c‖ : ℝ)) (one_le_norm_div_min hc) := by
+  simp [floorChart, hc]
+
 /-- On the top floor and for `1 ≤ ‖c‖` the chart is the boost at `c`. -/
 theorem floorChart_top_of_one_le (k₀ : κ) {c : ℂ} (hc : 1 ≤ ‖c‖) :
     floorChart ϱ k₀ ϱ c = splitBoost ϱ k₀ c hc := by
-  have hc0 : c ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hc)
-  simp only [floorChart, ne_eq, hc0, not_false_eq_true, and_self, ↓reduceDIte]
-  congr 1
-  rw [min_eq_left hc, Complex.ofReal_one, div_one]
+  rw [floorChart_top k₀ (norm_pos_iff.1 (one_pos.trans_le hc))]
+  congr 1; rw [min_eq_left hc, Complex.ofReal_one, div_one]
 
 /-- Below the top floor and for `c ≠ 0` the chart is the Weyl element `w_l(c)` of the floor. -/
 theorem floorChart_of_lt (k₀ : κ) {l : ℕ} {c : ℂ} (hl : l < ϱ) (hc : c ≠ 0) :
     floorChart ϱ k₀ l c = floorWeylElement (middleGram 1) ⟨l, hl⟩ (Units.mk0 c hc) := by
   simp [floorChart, hl.ne, hl, hc]
+
+/-- At `c = 0` the chart is the junk value `1`. -/
+@[simp] theorem floorChart_zero (k₀ : κ) (l : ℕ) : floorChart ϱ k₀ l 0 = 1 := by simp [floorChart]
+
+/-- Above the top floor the chart is the junk value `1`. -/
+theorem floorChart_of_gt (k₀ : κ) {l : ℕ} (c : ℂ) (hl : ϱ < l) : floorChart ϱ k₀ l c = 1 := by
+  simp [floorChart, hl.ne', lt_asymm hl]
 
 /-- **The chart of the top floor has `h(z, w_ϱ(c) z) = c`** for `1 ≤ ‖c‖`. -/
 theorem frameGram_floorChart_top_last_last (k₀ : κ) {c : ℂ} (hc : 1 ≤ ‖c‖) :
@@ -239,14 +246,12 @@ theorem exists_eq_splitInclusion_mul_floorChart_mul (k₀ : κ) {c : ℂ}
       mulVec_single_one]
     have he (a : Fin ϱ) := apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt (BesselIndex.z ϱ κ)
     have hes (a : Fin ϱ) := apply_eStar_of_mem_floorFixingSubgroup hσ a.isLt (BesselIndex.z ϱ κ)
-    have hzz := apply_z_z_eq_neg_frameGram G
-    rw [hc] at hzz
+    have hzz := hc ▸ apply_z_z_eq_neg_frameGram G
     simp only [← hG, BesselIndex.z] at he hes hzz
-    ext (a | (i | u) | a)
+    ext (a | (i | ⟨⟩) | a)
     · simp [mulVec, dotProduct, Fintype.sum_sum_type, he, Matrix.one_apply]
     · simpa [mulVec, dotProduct, Fintype.sum_sum_type, Pi.single_apply] using congrFun huv i
-    · cases u
-      simp [mulVec, dotProduct, Fintype.sum_sum_type, hzz]
+    · simp [mulVec, dotProduct, Fintype.sum_sum_type, hzz]
     · simp [mulVec, dotProduct, Fintype.sum_sum_type, hes, Matrix.one_apply]
   have hgH : g ∈ floorFixingSubgroup ϱ (middleGram 1) ϱ :=
     mul_mem (floorFixingSubgroup_antitone (Nat.le_succ ϱ)
