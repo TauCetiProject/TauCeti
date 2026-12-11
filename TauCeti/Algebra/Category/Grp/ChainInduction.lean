@@ -27,6 +27,17 @@ and, in the surjective half, every element of `G.obj t` comes from a stage of `c
 
 * `CategoryTheory.NatTrans.app_injective_of_isChain_of_map_eq_zero`: the injective half.
 * `CategoryTheory.NatTrans.app_surjective_of_isChain_of_map_eq_zero`: the surjective half.
+
+## Provenance
+
+Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`New.Variety.injective_of_isFilteredColimit_of_map_eq_zero` and
+`New.Variety.surjective_of_isFilteredColimit_of_exists_lift` in
+`src/Lib/Cohomology/Etale/ProperFunctors.lean`.
+
+Ports the approach of @weiwensangsang,
+[Tau Ceti PR #47828](https://github.com/TauCetiProject/TauCeti/pull/47828).
 -/
 
 public section
