@@ -18,6 +18,11 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 An additive degree on the exponent lattice grades the image of a based chart.
 Its components are the spans of the normalized monomials of the respective degrees.
 Faithfulness gives uniqueness of the homogeneous components inside the ambient algebra.
+
+The induced grading on `M.eval.range` is internal and gives a `GradedAlgebra` instance.
+The map `M.laurentExpansion` commutes with taking homogeneous components.
+If the chart coordinates admit homogeneous lifts of the assigned degrees, then
+`exists_mem_grade_of_nonneg` gives homogeneous lifts of chart monomials with nonnegative exponents.
 -/
 
 public section

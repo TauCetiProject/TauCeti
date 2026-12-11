@@ -14,14 +14,15 @@ import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 /-!
 # Homogeneous lifts along cluster realizations
 
-Given an injective algebra homomorphism `ι : A →ₐ[R] B` into a graded algebra `𝒜` over `R`, if
-the initial coordinates of a seed `s` lift to homogeneous elements of `𝒜` of the degrees assigned
-by a cluster grading `g`, then every reachable coordinate and every selected frozen inverse that
-lies in the image of `ι` lifts to a homogeneous element of `𝒜` of its transported degree.
+Let `ι : A →ₐ[R] B` be an injective algebra homomorphism from an algebra `A` graded by `𝒜`.
+Suppose that the initial coordinates of a seed `s` lift to homogeneous elements of the degrees
+assigned by a cluster grading `g`. If all cluster variables lie in `ι.range`, the coordinates
+along each admitted mutation word lift to homogeneous elements of the transported degrees.
+A selected frozen inverse in `ι.range` lifts in the negative of its coordinate's degree.
 
-Consequently, whenever the Laurent property holds (in particular over any division ring), the
-realization homomorphism `Seed.realizeClusterAlgebra` is homogeneous and defines a `GradedAlgHom`
-into `𝒜`.
+If all selected frozen inverses are in `ι.range` and the Laurent property holds (in particular
+over any division ring), the realization `Seed.realizeClusterAlgebra` defines a `GradedAlgHom`
+into `A`.
 
 ## References
 
@@ -171,7 +172,7 @@ noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
       hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
   | frozen j => simpa only [coe_clusterGen_frozen, clusterGenDegree_frozen] using hcoord j.val
   | frozenInv j =>
-    simpa only [coe_clusterGen_frozen_inv, clusterGenDegree_frozen_inv, map_neg] using
+    simpa only [coe_clusterGen_frozenInv, clusterGenDegree_frozenInv, map_neg] using
       (s.chart.monomial (Finsupp.single j.val.val 1)).exists_mem_graded_inv_of_mem_range
         (𝒜 := 𝒜) ι hι (hcoord j.val.val) (hinv j.val j.property)
 

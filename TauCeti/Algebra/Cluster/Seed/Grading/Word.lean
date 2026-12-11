@@ -226,7 +226,7 @@ theorem clusterGenDegree_frozen (s : Seed c row u B)
 
 /-- A selected inverse generator has the degree of the negated frozen exponent. -/
 @[simp]
-theorem clusterGenDegree_frozen_inv (s : Seed c row u B)
+theorem clusterGenDegree_frozenInv (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (g : (I →₀ ℤ) →ₗ[ℤ] H) (j : S) :
     s.clusterGenDegree S g (.frozenInv j) = g (-Finsupp.single j.val.val 1) :=
   (rfl)
@@ -245,7 +245,7 @@ theorem clusterGen_mem_grade {s : Seed c row u B} {g : (I →₀ ℤ) →ₗ[ℤ
     rw [Subalgebra.mem_grading_iff, coe_clusterGen_frozen, clusterGenDegree_frozen]
     exact s.chart.monomial_mem_grade g.toAddMonoidHom _
   | frozenInv j =>
-    simp only [Subalgebra.mem_grading_iff, coe_clusterGen_frozen_inv, clusterGenDegree_frozen_inv,
+    simp only [Subalgebra.mem_grading_iff, coe_clusterGen_frozenInv, clusterGenDegree_frozenInv,
       s.chart.monomial_inv s.isAlt]
     exact s.chart.monomial_mem_grade g.toAddMonoidHom _
 

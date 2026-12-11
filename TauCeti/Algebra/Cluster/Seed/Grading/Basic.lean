@@ -9,12 +9,16 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Grading
 public import TauCeti.Algebra.Cluster.Seed.Homogeneous
 
 /-!
-# Homogeneous polynomial exchanges
+# Seed gradings and homogeneous polynomial exchanges
 
-If a degree map vanishes on the divided exchange columns, every summand of a polynomial
-exchange has the degree assigned to the new coordinate by matrix mutation. Therefore the
-new coordinate is homogeneous in the old chart, with respect to the grading of the based
-torus by the exponent degree map. Scalars have degree zero.
+`Seed.IsGrading` means that the degree map vanishes on the divided exchange columns.
+Every summand of a polynomial exchange then has the degree assigned to the new coordinate
+by matrix mutation. Thus the new coordinate is homogeneous in the old chart. Scalars have
+degree zero.
+
+On the intersection of two adjacent chart ranges, the homogeneous components computed in
+the two charts agree under the transported degree map. In particular, membership in a given
+degree can be checked in either chart.
 
 This calculation applies to classical and quantum charts and uses the same degree transport
 as the principal g-vector recurrence. In the binomial case it is the one-step homogeneity

@@ -379,7 +379,7 @@ theorem coe_clusterGen_frozen (s : Seed c row u B) (S : Set {i : I // i ∉ Set.
 
 /-- A selected inverse generator evaluates to the inverse of its frozen coordinate. -/
 @[simp]
-theorem coe_clusterGen_frozen_inv (s : Seed c row u B)
+theorem coe_clusterGen_frozenInv (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (j : S) :
     (s.clusterGen S (.frozenInv j) : B) =
       (((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B) :=
