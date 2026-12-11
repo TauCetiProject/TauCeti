@@ -152,13 +152,6 @@ theorem monic_normalized_mul_prod_eval₂_Q {p : S[X]} (hp : p.Monic) :
     MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q (a r) (b r)))] at h
   simpa only [← map_prod, mul_left_comm] using h
 
-/-- Multiplication by a finite product whose indexed colour pairs are distinct preserves
-regularity of any regular prefix, including over rings with zero divisors. -/
-theorem isRegular_mul_prod_eval₂_Q {p : S[X]} (hp : IsRegular p) :
-    IsRegular (p * ∏ r ∈ s,
-      MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q (a r) (b r))) :=
-  hp.mul (IsRegular.prod (fun r hr => P.isRegular_eval₂_Q (hne r hr) f (v r)))
-
 private theorem prod_leadingCoeff_eval₂_Q_ne_zero [Nontrivial S] :
     (∏ r ∈ s, (MvPolynomial.eval₂ (C.comp f) ![X, C (v r)]
       (P.Q (a r) (b r))).leadingCoeff) ≠ 0 := by
