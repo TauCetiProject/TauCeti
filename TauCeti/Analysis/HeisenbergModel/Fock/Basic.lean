@@ -59,6 +59,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 ## Main results
 
+* `TauCeti.Fock.gaussian_mulVec_of_mem_matrixUnitaryGroup`: the Gaussian is invariant under
+  unitary matrices; its proof is adapted from Tau Ceti pull request #51036 by sqrt-of-2.
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
@@ -723,6 +725,12 @@ private theorem det_cocycleMatrix (g h : unitaryGroup ε) :
 omit [DecidableEq ι] in
 theorem gaussian_eq_exp_star_dotProduct (x : ι → ℂ) : gaussian ι x = cexp (-(star x ⬝ᵥ x) / 2) := by
   simp [gaussian, dotProduct, ofReal_norm_sq]
+
+/-- The Gaussian is invariant under a matrix that is unitary for the ordinary metric. -/
+@[simp]
+theorem gaussian_mulVec_of_mem_matrixUnitaryGroup {U : Matrix ι ι ℂ}
+    (hU : U ∈ Matrix.unitaryGroup ι ℂ) (x : ι → ℂ) : gaussian ι (U *ᵥ x) = gaussian ι x := by
+  simp only [gaussian_eq_exp_star_dotProduct, star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hU]
 
 /-- The quadratic form of the Gaussian integrand of the cocycle is strictly accretive. -/
 private theorem isStrictlyAccretive_cocycleMatrix (g h : unitaryGroup ε) :
