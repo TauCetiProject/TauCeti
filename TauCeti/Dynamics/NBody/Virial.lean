@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.NBody.LagrangeJacobi
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import TauCeti.Dynamics.NBody.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Dynamics.NBody.LagrangeJacobi
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # The virial theorem for the Newtonian `n`-body problem
