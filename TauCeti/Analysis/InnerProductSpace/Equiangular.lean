@@ -36,7 +36,7 @@ When the family has more members than the dimension `r` of its span and `S` has 
 distinct eigenvalues, the Gram matrix is a multiple of an idempotent of rank `r`, and comparing
 the traces of the Gram matrix and of its square gives equality in the relative bound,
 `n (1 - r α ^ 2) = r (1 - α ^ 2)`
-(`TauCeti.IsEquiangular.card_mul_eq_of_ncard_eigenvalues_seidelMatrix_eq_two`).
+(`TauCeti.IsEquiangular.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMatrix_eq_two`).
 
 Changing the signs of the vectors indexed by a set `U` changes the sign graph by Seidel switching
 with respect to `U` as soon as no inner product between distinct members vanishes
