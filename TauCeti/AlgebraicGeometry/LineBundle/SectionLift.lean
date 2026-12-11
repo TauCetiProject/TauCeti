@@ -22,7 +22,8 @@ when `L'` is only known to be isomorphic to `f^* L`: lifts of a translation of a
 the sections of a line bundle are the action of its theta group.
 
 A lift is additive and semilinear over pull-back of global functions, so it is linear over a
-common base ring. Lifts compose. Two lifts to a line bundle differ by a unit global function of the
+common base ring. Lifts compose, and a lift of a composite `g ≫ f` factors through any lift of
+`f`. Two lifts to a line bundle differ by a unit global function of the
 source, since an automorphism of a line bundle is multiplication by such a unit; so they are
 proportional by an element of the base ring `R` when every global function of the source comes
 from `R`. For line bundles, a lift from `L` to `L'` exists exactly when the
@@ -43,6 +44,8 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_id`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.comp`: the identity map is a lift of the identity
   morphism, and lifts compose.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_comp_eq`: a lift of a composite
+  `g ≫ f` is a lift of `f` followed by a lift of `g`, for any given lift of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_appTop`: pull-back of global functions is a lift
   between the structure sheaves.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorObj`,
@@ -147,6 +150,22 @@ theorem comp {g : X'' ⟶ X'} {M'' : X''.Modules} {Ψ : Γ(M', ⊤) → Γ(M'', 
   refine ⟨d ≪≫ e', fun s ↦ ?_⟩
   rw [Function.comp_apply, he', ← hd, Iso.trans_hom, Scheme.Modules.Hom.comp_app,
     ConcreteCategory.comp_apply, id_eq]
+
+/-- **A lift of a composite factors through a lift of its second morphism.** If `Φ` is a lift of
+`f` from `M` to `M'` and `Θ` is a lift of `g ≫ f` from `M` to `M''`, then `Θ` is `Φ` followed by a
+lift of `g` from `M'` to `M''`. -/
+theorem exists_isSectionLift_comp_eq {g : X'' ⟶ X'} {M'' : X''.Modules}
+    {Θ : Γ(M, ⊤) → Γ(M'', ⊤)} (hΦ : f.IsSectionLift M M' Φ)
+    (hΘ : (g ≫ f).IsSectionLift M M'' Θ) :
+    ∃ Ψ : Γ(M', ⊤) → Γ(M'', ⊤), g.IsSectionLift M' M'' Ψ ∧ ∀ s, Ψ (Φ s) = Θ s := by
+  obtain ⟨e, he⟩ := hΦ
+  obtain ⟨e', he'⟩ := hΘ
+  obtain ⟨d, hd⟩ := exists_pullbackIso_comp_of_pullback f M ⊤ g ⊤ f.preimage_top.ge e id Φ
+    (fun s ↦ (he s).symm) g.preimage_top.ge
+  refine ⟨_, isSectionLift_of_iso g (d.symm ≪≫ e'), fun s ↦ ?_⟩
+  -- `d⁻¹` carries the pull-back of `Φ s` along `g` back to the pull-back of `s` along `g ≫ f`
+  rw [he', ← hd]
+  simp [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
 
 open MonoidalCategory in
 /-- **Lifts to a tensor product.** For lifts `Φ` and `Ψ` of `f`, from `M` to `M'` and from `N` to
