@@ -20,6 +20,12 @@ Bayes' formula for a measure given by a nonnegative density. The multiplication 
 not require the density to be strictly positive. The quotient form holds almost everywhere
 for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
 Observables may have infinite expectation.
+On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another in set
+integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
+conditional expectation of the other
+(`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). This domination is preserved
+by truncating both functions at a constant level, and by countable suprema
+(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`).
 For a finite measure, the real conditional probability of a set agrees almost everywhere with
 the nonnegative conditional expectation of its indicator, and the lower integral of a measurable
 multiplier over a measurable set is its lower integral against that conditional probability.
@@ -209,6 +215,64 @@ theorem condLExp_withDensity (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     (condLExp_withDensity_mul hm hZ hX), condLExp_ne_zero_withDensity hm,
     (withDensity_absolutelyContinuous P Z).ae_le (ae_of_ae_trim hm htop)] with ω hmul hzero hfinite
   exact (ENNReal.eq_div_iff hzero hfinite).2 hmul
+
+/-- **Domination by a conditional expectation.** On a sigma-finite sub-sigma-algebra, an
+`m`-measurable `X` lies almost everywhere below `E[Y | m]` exactly when it is dominated by `Y` in
+set integrals over the `m`-measurable sets: `∫_s X ≤ ∫_s Y`. -/
+theorem ae_le_condLExp_iff_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    {Y : Ω → ℝ≥0∞} (hX : Measurable[m] X) :
+    X ≤ᵐ[P] P⁻[Y | m] ↔
+      ∀ s, MeasurableSet[m] s → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Y ω ∂P := by
+  refine ⟨fun h s hs ↦ ?_, fun hXY ↦ ?_⟩
+  · rw [← setLIntegral_condLExp hm P Y hs]
+    exact lintegral_mono_ae (ae_restrict_of_ae h)
+  · refine ae_le_of_ae_le_trim (hm := hm) (ae_le_of_forall_setLIntegral_le_of_sigmaFinite hX
+      fun t ht _ ↦ ?_)
+    rw [setLIntegral_trim hm hX ht, setLIntegral_condLExp_trim hm P Y ht]
+    exact hXY t ht
+
+/-- **Suprema preserve domination in set integrals.** On a sigma-finite sub-sigma-algebra, let
+`X i` and `Y i` be countable families of functions, each `X i` being `m`-measurable and dominated
+by `Y i` in set integrals over the `m`-measurable sets. Then `⨆ i, X i` is dominated by
+`⨆ i, Y i` in the same sense. For instance, the supremum of countably many nonnegative
+submartingales is dominated by its value at a later time, as Doob's inequalities require. -/
+theorem setLIntegral_iSup_le_of_forall_setLIntegral_le {ι : Type*} [Countable ι] (hm : m ≤ m₀)
+    [SigmaFinite (P.trim hm)] {X Y : ι → Ω → ℝ≥0∞} (hX : ∀ i, Measurable[m] (X i))
+    (hXY : ∀ i s, MeasurableSet[m] s → ∫⁻ ω in s, X i ω ∂P ≤ ∫⁻ ω in s, Y i ω ∂P)
+    {s : Set Ω} (hs : MeasurableSet[m] s) :
+    ∫⁻ ω in s, ⨆ i, X i ω ∂P ≤ ∫⁻ ω in s, ⨆ i, Y i ω ∂P := by
+  have h : ∀ᵐ ω ∂P, ∀ i, X i ω ≤ P⁻[fun ω ↦ ⨆ i, Y i ω | m] ω := ae_all_iff.2 fun i ↦
+    ((ae_le_condLExp_iff_forall_setLIntegral_le hm (hX i)).2 (hXY i)).trans
+      (condLExp_mono (.of_forall fun ω ↦ le_iSup (fun i ↦ Y i ω) i))
+  calc ∫⁻ ω in s, ⨆ i, X i ω ∂P ≤ ∫⁻ ω in s, P⁻[fun ω ↦ ⨆ i, Y i ω | m] ω ∂P :=
+        lintegral_mono_ae (ae_restrict_of_ae (h.mono fun _ hω ↦ iSup_le hω))
+    _ = ∫⁻ ω in s, ⨆ i, Y i ω ∂P := setLIntegral_condLExp hm P _ hs
+
+/-- On a sigma-finite sub-sigma-algebra, domination in set integrals survives truncation at a
+constant. If `X` is `m`-measurable and `∫_s X ≤ ∫_s Y` for every `m`-measurable set `s`, then
+`∫_s (X - c) ≤ ∫_s (Y - c)` for every such `s` and every `c`, with truncated subtraction.
+
+Sigma-finiteness is needed: for the trivial sigma-algebra under a measure of infinite mass, the
+constants `X = 2` and `Y = 1` satisfy the hypothesis, while `X - 1` has infinite integral and
+`Y - 1` vanishes. -/
+theorem setLIntegral_tsub_le_of_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    {Y : Ω → ℝ≥0∞} (hX : Measurable[m] X)
+    (hXY : ∀ s, MeasurableSet[m] s → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Y ω ∂P) (c : ℝ≥0∞)
+    {s : Set Ω} (hs : MeasurableSet[m] s) :
+    ∫⁻ ω in s, (X ω - c) ∂P ≤ ∫⁻ ω in s, (Y ω - c) ∂P := by
+  -- `X` lies below the conditional expectation of `Y`, which lies below that of `Y - c` plus `c`.
+  have hXle : X ≤ᵐ[P] P⁻[Y | m] := (ae_le_condLExp_iff_forall_setLIntegral_le hm hX).2 hXY
+  have hmono : P⁻[Y | m] ≤ᵐ[P] P⁻[(fun ω ↦ Y ω - c) + fun _ ↦ c | m] :=
+    condLExp_mono (Filter.Eventually.of_forall fun ω ↦ le_tsub_add)
+  have hadd := condLExp_add_right (mΩ := m) (P := P) (fun ω ↦ Y ω - c)
+    (aemeasurable_const (b := c) (μ := P))
+  rw [condLExp_const hm P c] at hadd
+  calc ∫⁻ ω in s, (X ω - c) ∂P ≤ ∫⁻ ω in s, P⁻[fun ω ↦ Y ω - c | m] ω ∂P := by
+        refine lintegral_mono_ae (ae_restrict_of_ae ?_)
+        filter_upwards [hXle, hmono, hadd] with ω h₁ h₂ h₃
+        rw [h₃] at h₂
+        exact tsub_le_iff_right.2 (h₁.trans h₂)
+    _ = ∫⁻ ω in s, (Y ω - c) ∂P := setLIntegral_condLExp hm P _ hs
 
 /-- **A localized conditional bound from set integrals.** On a conditioning set `S`, a bound
 `∫_A X ≤ b P(A)` on the sets `A ⊆ S` of the conditioning sigma-algebra of finite measure bounds
