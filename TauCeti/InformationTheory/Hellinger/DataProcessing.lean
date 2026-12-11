@@ -17,7 +17,8 @@ import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 /-!
 # Data processing for the Hellinger integral
 
-For finite measures `P` and `Q` and a measurable map `g`, the Hellinger integral of order `α`
+For finite measures `P` and `Q` and a map `g` that is almost everywhere measurable for `P`
+and `Q`, the Hellinger integral of order `α`
 does not increase under `g` when `α ≥ 1` or `α ≤ 0`, and does not decrease when `0 ≤ α ≤ 1`.
 For a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ κ` have the Hellinger integral of
 `P` and `Q`.
@@ -111,19 +112,24 @@ theorem hellingerIntegral_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMe
 
 variable {P Q : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q] {g : X → Y}
 
-/-- At order `1`, the Hellinger integral of finite measures does not change under a measurable
-map: both sides are the total mass of `P`. -/
-private lemma hellingerIntegral_one_map (hg : Measurable g) :
+/-- At order `1`, the Hellinger integral of finite measures does not change under a map that is
+almost everywhere measurable for `P`: both sides are the total mass of `P`. -/
+private lemma hellingerIntegral_one_map (hgP : AEMeasurable g P) :
     hellingerIntegral 1 (P.map g) (Q.map g) = hellingerIntegral 1 P Q := by
-  rw [hellingerIntegral_one, hellingerIntegral_one, Measure.map_apply hg MeasurableSet.univ,
-    preimage_univ]
+  rw [hellingerIntegral_one, hellingerIntegral_one,
+    Measure.map_apply_of_aemeasurable hgP MeasurableSet.univ, preimage_univ]
 
-/-- **Data processing** for the Hellinger integral of order `α ≥ 1`: a measurable map does not
-increase it, `H_α(P.map g, Q.map g) ≤ H_α(P, Q)` for finite measures `P` and `Q`. -/
-theorem hellingerIntegral_map_le (hα : 1 ≤ α) (hg : Measurable g) :
+/-- **Data processing** for the Hellinger integral of order `α ≥ 1`: a map that is almost
+everywhere measurable for `P` and `Q` does not increase it, `H_α(P.map g, Q.map g) ≤ H_α(P, Q)`
+for finite measures `P` and `Q`. -/
+theorem hellingerIntegral_map_le (hα : 1 ≤ α) (hgP : AEMeasurable g P) (hgQ : AEMeasurable g Q) :
     hellingerIntegral α (P.map g) (Q.map g) ≤ hellingerIntegral α P Q := by
   rcases hα.eq_or_lt with rfl | hα
-  · exact (hellingerIntegral_one_map hg).le
+  · exact (hellingerIntegral_one_map hgP).le
+  -- Replace `g` by a measurable map that agrees with it almost everywhere for `P + Q`.
+  obtain ⟨g', hg, hgg'⟩ := hgP.add_measure hgQ
+  rw [Measure.map_congr ((Measure.absolutelyContinuous_self_add P Q).ae_le hgg'),
+    Measure.map_congr ((Measure.absolutelyContinuous_add_self P Q).ae_le hgg')]
   by_cases hPQ : P ≪ Q
   swap
   · rw [hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ]
@@ -142,11 +148,13 @@ theorem hellingerIntegral_map_le (hα : 1 ≤ α) (hg : Measurable g) :
     (ConvexOn.integral_comp_rnDeriv_map_le hcvx hPQ hg hcont.stronglyMeasurable
       hcont.continuousWithinAt hint)
 
-/-- **Data processing** for the Hellinger integral of order `α ≤ 0`: a measurable map does not
-increase it, `H_α(P.map g, Q.map g) ≤ H_α(P, Q)` for finite measures `P` and `Q`. -/
-theorem hellingerIntegral_map_le_of_nonpos (hα : α ≤ 0) (hg : Measurable g) :
+/-- **Data processing** for the Hellinger integral of order `α ≤ 0`: a map that is almost
+everywhere measurable for `P` and `Q` does not increase it, `H_α(P.map g, Q.map g) ≤ H_α(P, Q)`
+for finite measures `P` and `Q`. -/
+theorem hellingerIntegral_map_le_of_nonpos (hα : α ≤ 0) (hgP : AEMeasurable g P)
+    (hgQ : AEMeasurable g Q) :
     hellingerIntegral α (P.map g) (Q.map g) ≤ hellingerIntegral α P Q := by
-  have h := hellingerIntegral_map_le (α := 1 - α) (P := Q) (Q := P) (by linarith) hg
+  have h := hellingerIntegral_map_le (α := 1 - α) (by linarith) hgQ hgP
   rwa [hellingerIntegral_one_sub, hellingerIntegral_one_sub] at h
 
 /-- The case `P ≪ Q` of `hellingerIntegral_le_hellingerIntegral_map`, for `0 ≤ α < 1`: Jensen's
@@ -166,12 +174,18 @@ private lemma hellingerIntegral_le_hellingerIntegral_map_of_absolutelyContinuous
     hellingerIntegral_eq_ofReal_integral hα0 (.inl hα1) hint']
   exact ENNReal.ofReal_le_ofReal hJ
 
-/-- **Data processing** for the Hellinger integral of order `0 ≤ α ≤ 1`: a measurable map does
-not decrease it, `H_α(P, Q) ≤ H_α(P.map g, Q.map g)` for finite measures `P` and `Q`. -/
+/-- **Data processing** for the Hellinger integral of order `0 ≤ α ≤ 1`: a map that is almost
+everywhere measurable for `P` and `Q` does not decrease it,
+`H_α(P, Q) ≤ H_α(P.map g, Q.map g)` for finite measures `P` and `Q`. -/
 theorem hellingerIntegral_le_hellingerIntegral_map (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
-    (hg : Measurable g) : hellingerIntegral α P Q ≤ hellingerIntegral α (P.map g) (Q.map g) := by
+    (hgP : AEMeasurable g P) (hgQ : AEMeasurable g Q) :
+    hellingerIntegral α P Q ≤ hellingerIntegral α (P.map g) (Q.map g) := by
   rcases hα1.eq_or_lt with rfl | hα1
-  · exact (hellingerIntegral_one_map hg).ge
+  · exact (hellingerIntegral_one_map hgP).ge
+  -- Replace `g` by a measurable map that agrees with it almost everywhere for `P + Q`.
+  obtain ⟨g', hg, hgg'⟩ := hgP.add_measure hgQ
+  rw [Measure.map_congr ((Measure.absolutelyContinuous_self_add P Q).ae_le hgg'),
+    Measure.map_congr ((Measure.absolutelyContinuous_add_self P Q).ae_le hgg')]
   -- Only the part `Q.withDensity (dP/dQ)` of `P` that is absolutely continuous with respect to
   -- `Q` contributes to the Hellinger integral of order `α < 1`.
   calc hellingerIntegral α P Q = hellingerIntegral α (Q.withDensity (P.rnDeriv Q)) Q := by
@@ -180,10 +194,10 @@ theorem hellingerIntegral_le_hellingerIntegral_map (hα0 : 0 ≤ α) (hα1 : α 
         refine lintegral_congr_ae ?_
         filter_upwards [Measure.rnDeriv_withDensity Q (P.measurable_rnDeriv Q)] with x hx
         rw [hx]
-    _ ≤ hellingerIntegral α ((Q.withDensity (P.rnDeriv Q)).map g) (Q.map g) :=
+    _ ≤ hellingerIntegral α ((Q.withDensity (P.rnDeriv Q)).map g') (Q.map g') :=
         hellingerIntegral_le_hellingerIntegral_map_of_absolutelyContinuous hα0 hα1
           (withDensity_absolutelyContinuous Q _) hg
-    _ ≤ hellingerIntegral α (P.map g) (Q.map g) :=
+    _ ≤ hellingerIntegral α (P.map g') (Q.map g') :=
         hellingerIntegral_mono_left hα0 (Measure.map_mono (Measure.withDensity_rnDeriv_le P Q) hg)
 
 end TauCeti
