@@ -539,25 +539,18 @@ theorem sum_sum_sum_smul_eq_zero_of_cyclic {ι R W : Type*} [Fintype ι] [Semiri
     (hc : ∀ i k l, c k l i = c i k l)
     (hx : ∀ i k l, x i k l + x k l i + x l i k = 0) :
     ∑ i, ∑ k, ∑ l, c i k l • x i k l = 0 := by
-  -- Reindexing the sum cyclically moves each cyclic shift of `x` onto `x` itself.
-  have h₁ : ∑ i, ∑ k, ∑ l, c i k l • x k l i = ∑ i, ∑ k, ∑ l, c i k l • x i k l := by
-    calc ∑ i, ∑ k, ∑ l, c i k l • x k l i = ∑ i, ∑ k, ∑ l, c k l i • x k l i :=
+  -- Apply the same rotation twice to account for both cyclic shifts of `x`.
+  have rotate (y : ι → ι → ι → W) :
+      ∑ i, ∑ k, ∑ l, c i k l • y k l i = ∑ i, ∑ k, ∑ l, c i k l • y i k l := by
+    calc ∑ i, ∑ k, ∑ l, c i k l • y k l i = ∑ i, ∑ k, ∑ l, c k l i • y k l i :=
           Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
             Finset.sum_congr rfl fun l _ ↦ by rw [hc i k l]
-      _ = ∑ k, ∑ i, ∑ l, c k l i • x k l i := Finset.sum_comm
-      _ = ∑ k, ∑ l, ∑ i, c k l i • x k l i := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-  have h₂ : ∑ i, ∑ k, ∑ l, c i k l • x l i k = ∑ i, ∑ k, ∑ l, c i k l • x i k l := by
-    calc ∑ i, ∑ k, ∑ l, c i k l • x l i k = ∑ i, ∑ k, ∑ l, c l i k • x l i k :=
-          Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
-            Finset.sum_congr rfl fun l _ ↦ by rw [hc l i k]
-      _ = ∑ i, ∑ l, ∑ k, c l i k • x l i k := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-      _ = ∑ l, ∑ i, ∑ k, c l i k • x l i k := Finset.sum_comm
-  -- So three times the sum is the sum against the cyclic sums of `x`, which vanish.
+      _ = ∑ k, ∑ i, ∑ l, c k l i • y k l i := Finset.sum_comm
+      _ = ∑ k, ∑ l, ∑ i, c k l i • y k l i := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+  apply (smul_eq_zero_iff_right (NeZero.ne (3 : R))).mp
   have h : ∑ i, ∑ k, ∑ l, c i k l • (x i k l + x k l i + x l i k) = 0 := by simp [hx]
-  simp only [smul_add, Finset.sum_add_distrib, h₁, h₂] at h
-  have h₃ : (3 : R) • ∑ i, ∑ k, ∑ l, c i k l • x i k l = 0 := by
-    rwa [← Nat.cast_ofNat, Nat.cast_smul_eq_nsmul, succ_nsmul, two_nsmul]
-  exact (smul_eq_zero_iff_right (NeZero.ne (3 : R))).1 h₃
+  simpa only [ofNat_smul_eq_nsmul, three_nsmul, add_assoc, smul_add, Finset.sum_add_distrib,
+    rotate x, rotate (fun i k l ↦ x k l i)] using h
 
 /-! ### Grouping vectors by last nonzero coordinate -/
 
@@ -614,7 +607,8 @@ theorem prod_by_last_nonzero_coord {k ι M : Type*} [Zero k] [Fintype k] [Decida
 /-- For a finset `I` of indices strictly below `j` in an irreflexive finite type `ι`, multiplying
 the counting coefficient `b ^ #(insert j I) * a ^ #{r | r < j ∧ r ∉ I}` by `a ^ #I` recovers
 `b ^ #I * (b * a ^ #{r | r < j})`. -/
-@[to_additive /-- For a finset `I` of indices strictly below `j` in an irreflexive finite type `ι`,
+@[to_additive card_nsmul_add_card_insert_nsmul_add_card_filter_lt_notMem_nsmul
+/-- For a finset `I` of indices strictly below `j` in an irreflexive finite type `ι`,
 adding `#I • a` to `#(insert j I) • b + #{r | r < j ∧ r ∉ I} • a` recovers
 `#I • b + (b + #{r | r < j} • a)`. -/]
 theorem pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem {ι M : Type*} [Fintype ι]
