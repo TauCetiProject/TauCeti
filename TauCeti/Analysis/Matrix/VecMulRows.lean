@@ -5,16 +5,17 @@ Authors: the Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+public import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Rowwise right multiplication by a matrix
 
-A family `Y : n → d → 𝕜` of row vectors, multiplied row by row on the right by a matrix
-`M : Matrix d e 𝕜`, gives the family `i ↦ Y i ᵥ* M`. Over a complete nontrivially normed field
-this is a continuous linear map `Matrix.vecMulRowsCLM M`, so a function whose rows are multiplied
-by `M` can be differentiated by composing with it.
+A family `Y : n → d → R` of row vectors, multiplied row by row on the right by a matrix
+`M : Matrix d e R`, gives the family `i ↦ Y i ᵥ* M`. Over a topological commutative semiring this
+is a continuous linear map `Matrix.vecMulRowsCLM M`, so a function whose rows are multiplied by `M`
+can be differentiated by composing with it.
 
 ## Main definitions
 
@@ -27,20 +28,21 @@ noncomputable section
 
 namespace Matrix
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
   {n d e : Type*} [Fintype d]
 
 /-- Right multiplication `Y ↦ (i ↦ Y i ᵥ* M)` of every row of a family of row vectors by a
 matrix `M`, as a continuous linear map. -/
-def vecMulRowsCLM (M : Matrix d e 𝕜) : (n → d → 𝕜) →L[𝕜] (n → e → 𝕜) :=
-  ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap M.vecMulLinear
+def vecMulRowsCLM (M : Matrix d e R) : (n → d → R) →L[R] (n → e → R) :=
+  ContinuousLinearMap.piMap fun _ ↦
+    ⟨M.vecMulLinear, continuous_id.matrix_vecMul continuous_const⟩
 
 /-- `Matrix.vecMulRowsCLM M` sends `Y` to `i ↦ Y i ᵥ* M`. -/
 @[simp]
-theorem vecMulRowsCLM_apply (M : Matrix d e 𝕜) (Y : n → d → 𝕜) :
+theorem vecMulRowsCLM_apply (M : Matrix d e R) (Y : n → d → R) :
     vecMulRowsCLM M Y = fun i ↦ Y i ᵥ* M := by
   funext i
-  rw [vecMulRowsCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply,
-    LinearMap.coe_toContinuousLinearMap', vecMulLinear_apply]
+  rw [vecMulRowsCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply]
+  exact vecMulLinear_apply M (Y i)
 
 end Matrix
