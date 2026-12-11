@@ -11,8 +11,9 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Pseudo
 /-!
 # Doctrinal adjunction for double categories
 
-By the doctrinal adjunction theorem for double categories (Grandis–Paré [GP04, Theorem 4.3]),
-given a prelax adjunction `adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor` where
+By the doctrinal adjunction construction for double categories (Grandis–Paré [GP04, §3.3(a)] for the
+mate correspondence and the dual of [GP04, Theorem 3.6] for the construction from underlying
+adjoints), given a prelax adjunction `adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor` where
 `G : LaxDoubleFunctor E D` is lax, taking mates of `G.mapUnitNatTrans` and `G.mapCompNatTrans`
 endows `F` with a canonical oplax double functor structure
 `OplaxDoubleFunctor.ofLaxRightAdjoint G adj` such that `adj` upgrades to an oplax–lax adjunction
@@ -21,8 +22,9 @@ endows `F` with a canonical oplax double functor structure
 
 When both inverse-mate natural transformations are isomorphisms, `F` upgrades to a pseudo double
 functor `PseudoDoubleFunctor.ofLaxRightAdjoint G adj`; in particular, this holds automatically
-when `adj.adj₀` and `adj.adj₁` have invertible units and counits (`isIso_mateEquiv_symm_mapUnit`,
-`isIso_mateEquiv_symm_mapComp`).
+when `G` has invertible unit and composition comparisons (`G.IsNormal` and invertible `G.mapComp`
+cells) and `adj.adj₀.unit`, `adj.adj₁.unit`, and `adj.adj₁.counit` are isomorphisms
+(`isIso_mateEquiv_symm_mapUnit`, `isIso_mateEquiv_symm_mapComp`).
 
 ## Main declarations
 
@@ -34,12 +36,13 @@ when `adj.adj₀` and `adj.adj₁` have invertible units and counits (`isIso_mat
 * `TauCeti.PseudoDoubleFunctor.ofLaxRightAdjoint`: upgrade to a pseudo double functor when the
   inverse mates are isomorphisms.
 * `TauCeti.isIso_mateEquiv_symm_mapUnit` and `TauCeti.isIso_mateEquiv_symm_mapComp`: automatic
-  invertibility when the tight and loose-arrow units and counits are isomorphisms.
+  invertibility when `G` has invertible unit/composition comparisons and the relevant adjunction
+  units and counits are isomorphisms.
 
 ## References
 
 * M. Grandis and R. Paré, *Adjoints for double categories*, Cahiers de Topologie et Géométrie
-  Différentielle Catégoriques **45** (2004), no. 3, 193–240, §4.1 (Theorem 4.3).
+  Différentielle Catégoriques **45** (2004), no. 3, 193–240, §3.3(a), Theorem 3.6.
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §7.
 -/
@@ -935,7 +938,7 @@ theorem PseudoDoubleFunctor.ofLaxRightAdjoint_toOplax {F : PrelaxDoubleFunctor D
     ((OplaxDoubleFunctor.isNormal_ofLaxRightAdjoint_iff G adj).mpr hUnit)
     ((OplaxDoubleFunctor.isIsoCell_ofLaxRightAdjoint_mapComp_iff G adj).mpr hComp)
 
-/-! ### Automatic invertibility for categorical equivalences -/
+/-! ### Automatic invertibility for invertible comparisons of `G` and equivalences -/
 
 section IsIso
 
@@ -958,12 +961,12 @@ theorem isIso_mateEquiv_symm_mapUnit {F : PrelaxDoubleFunctor D E} (G : LaxDoubl
   haveI : IsIso G.mapUnitNatTrans := G.isIso_mapUnitNatTrans_iff.mpr inferInstance
   isIso_mateEquiv_symm adj.adj₀ adj.adj₁ G.mapUnitNatTrans
 
-/-- When `adj₀.unit`, `adj₁.unit`, and `adj₁.counit` are isomorphisms and `G.mapComp` cells are
-invertible, the inverse mate giving the composition comparison of
-`OplaxDoubleFunctor.ofLaxRightAdjoint` is an isomorphism. -/
+/-- When `adj₁.unit` and `adj₁.counit` are isomorphisms and `G.mapComp` cells are invertible, the
+inverse mate giving the composition comparison of `OplaxDoubleFunctor.ofLaxRightAdjoint` is an
+isomorphism. -/
 theorem isIso_mateEquiv_symm_mapComp {F : PrelaxDoubleFunctor D E} (G : LaxDoubleFunctor E D)
     (adj : PrelaxAdjunction F G.toPrelaxDoubleFunctor)
-    [IsIso adj.adj₀.unit] [IsIso adj.adj₁.unit] [IsIso adj.adj₁.counit]
+    [IsIso adj.adj₁.unit] [IsIso adj.adj₁.counit]
     [hG : ∀ {a b c : E} (m : Loose a b) (n : Loose b c), IsIsoCell (G.mapComp m n)] :
     IsIso ((mateEquiv adj.adjPair adj.adj₁).symm G.mapCompNatTrans) :=
   haveI : IsIso adj.adjPair.unit := adj.isIso_adjPair_unit
