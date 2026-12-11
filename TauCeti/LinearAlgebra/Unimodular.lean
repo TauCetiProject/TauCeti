@@ -67,6 +67,8 @@ and, since the rows of an invertible matrix are unimodular, it gives every such 
   (`LinearMap.finite_ker_of_apply_eq_one`).
 * `Module.IsUnimodular.notMem_smul_top`: a unimodular element does not lie in `I • M` for a
   proper ideal `I`, since a linear functional maps `I • M` into `I`.
+* `TauCeti.Module.isUnimodular_pi_iff_forall_notMem_smul_top`: a coordinate vector is unimodular
+  exactly when it lies in `I • Rⁿ` for no maximal ideal `I`.
 -/
 
 public section
@@ -282,7 +284,7 @@ theorem RingEquiv.isUnimodular_comp_iff {R S ι : Type*} [Semiring R] [Semiring 
   change transport f (rows v) = 1 ↔ f v = 1
   rw [LinearEquiv.arrowCongrAddEquiv_apply rows e.toSemilinearEquiv f]
   have hinverse : rows.symm.toLinearMap (rows v) = v := rows.symm_apply_apply v
-  simp only [LinearMap.comp_apply, hinverse, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, hinverse, LinearEquiv.coe_toLinearMap,
     RingEquiv.toSemilinearEquiv_apply, e.map_eq_one_iff]
 
 -- Restrict a witness to a ring factor by extending rows by zero before applying the functional,
@@ -476,3 +478,20 @@ theorem IsUnimodular.notMem_smul_top (hv : IsUnimodular R v) {I : Ideal R} (hI :
   exact fun h ↦ hI ((Ideal.eq_top_iff_one I).2 (hf ▸ f.apply_mem_of_mem_smul_top h))
 
 end Module
+
+namespace TauCeti.Module
+
+/-- Over a commutative semiring, a finitely indexed coordinate vector `v : ι → R` is unimodular if
+and only if it lies in `I • Rⁿ` for no maximal ideal `I`, that is, no maximal ideal contains all its
+coordinates. -/
+theorem isUnimodular_pi_iff_forall_notMem_smul_top {R ι : Type*} [CommSemiring R] [Finite ι]
+    {v : ι → R} :
+    Module.IsUnimodular R v ↔ ∀ I : Ideal R, I.IsMaximal → v ∉ I • (⊤ : Submodule R (ι → R)) := by
+  refine ⟨fun hv I hI ↦ hv.notMem_smul_top hI.ne_top, fun h ↦ ?_⟩
+  rw [isUnimodular_pi_iff_span_range_eq_top]
+  by_contra hne
+  obtain ⟨I, hI, hle⟩ := Ideal.exists_le_maximal _ hne
+  refine h I hI ((Pi.basisFun R ι).mem_smul_top_iff.2 fun i ↦ ?_)
+  simpa using hle (Ideal.subset_span ⟨i, rfl⟩)
+
+end TauCeti.Module

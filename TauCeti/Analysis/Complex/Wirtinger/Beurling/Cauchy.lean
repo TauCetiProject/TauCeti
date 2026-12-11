@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Beurling.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Schwartz
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -73,7 +74,7 @@ theorem conjTranspose_kroneckerPi_mul_mul_le [DecidableEq S] [∀ s, Fintype (b 
     {H : ∀ s, Matrix (b s) (b s) 𝕜} (hH : ∀ s, 0 ≤ H s) (c : S → ℝ)
     (h : ∀ s, (A s)ᴴ * H s * A s ≤ c s • G s) :
     (kroneckerPi A)ᴴ * kroneckerPi H * kroneckerPi A ≤ (∏ s, c s) • kroneckerPi G := by
-  rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul, ← kroneckerPi_smul]
+  rw [conjTranspose_kroneckerPi_mul_mul, ← kroneckerPi_smul]
   exact kroneckerPi_le_kroneckerPi
     (fun s ↦ ((nonneg_iff_posSemidef.mp (hH s)).conjTranspose_mul_mul_same (A s)).nonneg) h
 
@@ -87,8 +88,7 @@ theorem star_dotProduct_kroneckerPi_mulVec_le [DecidableEq S]
     star (kroneckerPi A *ᵥ x) ⬝ᵥ (kroneckerPi H *ᵥ (kroneckerPi A *ᵥ x)) ≤
       (∏ s, c s) • (star x ⬝ᵥ (kroneckerPi G *ᵥ x)) := by
   have hp := Matrix.le_iff.mp (conjTranspose_kroneckerPi_mul_mul_le A G hH c h)
-  simpa only [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, sub_nonneg,
-    star_mulVec, mulVec_mulVec, dotProduct_mulVec, vecMul_vecMul, Matrix.mul_assoc] using
-      hp.dotProduct_mulVec_nonneg x
+  simpa only [star_dotProduct_sub_conjTranspose_mul_mul_mulVec, smul_mulVec, dotProduct_smul,
+    sub_nonneg] using hp.dotProduct_mulVec_nonneg x
 
 end Matrix

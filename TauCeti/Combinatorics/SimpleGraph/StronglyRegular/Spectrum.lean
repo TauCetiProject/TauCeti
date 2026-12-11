@@ -40,6 +40,8 @@ feasibility conditions on the parameters are read off from this spectrum.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS`:
   `(A - r I)(A - s I) = μ J`.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero`: `(A - k I)(A - r I)(A - s I) = 0`.
+* `SimpleGraph.IsSRGWith.srgEigenvalues_compl`: for a graph that is neither complete nor edgeless,
+  the complement parameters from `SimpleGraph.IsSRGWith.compl` give roots `-1 - s` and `-1 - r`.
 * `SimpleGraph.IsSRGWith.spectrum_adjMatrix`: a strongly regular graph that is neither complete
   nor edgeless has spectrum exactly `{k, r, s}`.
 * `SimpleGraph.IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR`,
@@ -159,6 +161,36 @@ eigenvalue `s` is less than the larger one `r`. -/
 theorem IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤)
     (hbot : G ≠ ⊥) : srgEigenvalueS k ℓ μ < srgEigenvalueR k ℓ μ :=
   TauCeti.srgEigenvalueS_lt_srgEigenvalueR (h.le_of_ne_top htop) (h.lt_of_ne_bot hbot)
+
+/-- For a strongly regular graph that is neither complete nor edgeless, the larger and smaller
+roots of the complement are `-1 - s` and `-1 - r`, respectively, where `r` and `s` are the
+original roots (Brouwer and Haemers, *Spectra of Graphs*, §9.1.1). -/
+theorem IsSRGWith.srgEigenvalues_compl (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤)
+    (hbot : G ≠ ⊥) :
+    srgEigenvalueR (n - k - 1) (n - (2 * k - μ) - 2) (n - (2 * k - ℓ)) =
+        -1 - srgEigenvalueS k ℓ μ ∧
+      srgEigenvalueS (n - k - 1) (n - (2 * k - μ) - 2) (n - (2 * k - ℓ)) =
+        -1 - srgEigenvalueR k ℓ μ := by
+  classical
+  obtain ⟨v, _, _⟩ := ne_bot_iff_exists_adj.1 hbot
+  have hk : k + 1 ≤ n := h.succ_le_card v
+  have hℓ : 2 * k - ℓ ≤ n := h.two_mul_sub_le v
+  have hμ : 2 * k - μ + 2 ≤ n := h.two_mul_sub_add_two_le_of_ne_top htop
+  have hk2 : k ≤ 2 * k := by omega
+  have hcastℓ : ℓ ≤ 2 * k := (h.lt_of_ne_bot hbot).le.trans hk2
+  have hcastμ : μ ≤ 2 * k := (h.le_of_ne_top htop).trans hk2
+  -- The change of variable `x ↦ -1 - x` leaves the discriminant unchanged.
+  have hlinear : ((n - (2 * k - μ) - 2 : ℕ) : ℝ) - (↑(n - (2 * k - ℓ)) : ℝ) =
+      -((ℓ : ℝ) - μ) - 2 := by
+    rw [Nat.sub_sub]
+    push_cast [Nat.cast_sub hμ, Nat.cast_sub hcastμ, Nat.cast_sub hℓ, Nat.cast_sub hcastℓ]
+    ring
+  have hdisc : srgDiscriminant (n - k - 1) (n - (2 * k - μ) - 2) (n - (2 * k - ℓ)) =
+      srgDiscriminant k ℓ μ := by
+    rw [srgDiscriminant_def, srgDiscriminant_def, hlinear, Nat.sub_sub]
+    push_cast [Nat.cast_sub hk, Nat.cast_sub hℓ, Nat.cast_sub hcastℓ]
+    ring
+  constructor <;> rw [srgEigenvalueR_def, srgEigenvalueS_def, hdisc, hlinear] <;> ring
 
 /-- In a strongly regular graph with an edge and `0 < μ`, the larger restricted eigenvalue `r` is
 less than the degree `k`. -/

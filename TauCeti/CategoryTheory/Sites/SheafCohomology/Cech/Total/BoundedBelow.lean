@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
 public import Mathlib.CategoryTheory.Abelian.Basic
 
@@ -16,7 +17,9 @@ import Mathlib.Data.Int.Interval
 
 A common strict lower bound on the coefficient complexes makes each total degree contain
 only finitely many nonzero Čech summands. Termwise acyclic augmented Čech complexes then
-make the canonical total augmentation a quasi-isomorphism.
+make the canonical total augmentation a quasi-isomorphism. In a thin category this applies to the
+restriction `P(Y × -)` of a presheaf of complexes to an object `Y` mapping to a member of the family
+(`TauCeti.CategoryTheory.quasiIso_cechTotalComplexAugmentation_prod_of_hom`).
 
 ## References
 
@@ -175,6 +178,17 @@ theorem quasiIso_cechTotalComplexAugmentation (b : ℤ)
     exact (quasiIso_iff_comp_right _ (extendedCechRowIso U P q).hom).1 he
   rw [cechTotalComplexAugmentation_def]
   exact quasiIso_totalCoaugmentationUpInt _ _ _ hfin hr
+
+/-- **Restriction to an object mapping to a member has an acyclic augmented total Čech complex.**
+In a thin category, if `Y` maps to a member of the family `U`, the augmentation of the total Čech
+complex of `P(Y × -)` for `U` is a quasi-isomorphism, for a presheaf of complexes `P` vanishing
+below a common degree. This is the total-complex form of `quasiIso_cechAugmentation_prod_of_hom`.
+-/
+theorem quasiIso_cechTotalComplexAugmentation_prod_of_hom [Quiver.IsThin C] (b : ℤ)
+    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) (Y : C) {i₀ : ι} (g : Y ⟶ U i₀) :
+    QuasiIso (cechTotalComplexAugmentation U hT ((prod.functor.obj Y).op ⋙ P)) :=
+  quasiIso_cechTotalComplexAugmentation U _ hT b (fun _ q hq ↦ hP _ q hq) fun q ↦
+    quasiIso_cechAugmentation_prod_of_hom U hT (P ⋙ HomologicalComplex.eval A _ q) Y g
 
 end
 

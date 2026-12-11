@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.ActionSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
+public import TauCeti.Algebra.Homology.DG.Twisted.Map
 public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyFunctorOfHomotopy
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
@@ -40,7 +41,10 @@ When colimits of shape `ι` are exact, as filtered colimits of modules are, the 
 long exact sequences is exact at each of its three kinds of terms
 (`TauCeti.ContinuationSystem.Subsystem.exact_map_colim_homologyι_homologyπ`,
 `TauCeti.ContinuationSystem.Subsystem.exact_map_colim_homologyπ_homologyδ`,
-`TauCeti.ContinuationSystem.Subsystem.exact_map_colim_homologyδ_homologyι`).
+`TauCeti.ContinuationSystem.Subsystem.exact_map_colim_homologyδ_homologyι`). So when the direct
+limit of the whole system moreover vanishes in two consecutive degrees, the connecting morphism of
+a subsystem is an isomorphism in the direct limit
+(`TauCeti.ContinuationSystem.Subsystem.isIso_colimMap_homologyδ`).
 
 In Floer theory the generators carry actions, the differentials and the continuation cocycles of
 monotone homotopies do not raise them, and the generators of action below a level `a` form a
@@ -55,6 +59,8 @@ least `a`, the algebraic content of the tautological long exact sequence of symp
   cocycles which are functorial up to parametrized cocycles.
 * `TauCeti.ContinuationSystem.homologyFunctor`: their cohomology in degree `n`, a functor on `ι`.
 * `TauCeti.ContinuationSystem.const`: the constant system of a single twisting cocycle.
+* `TauCeti.ContinuationSystem.map`: the image of a continuation system under a morphism of DG
+  algebras, such as the classical system of an augmentation.
 * `TauCeti.ContinuationSystem.Subsystem`: sets of generators spanning subcomplexes throughout.
 * `TauCeti.ContinuationSystem.Subsystem.toSub`, `TauCeti.ContinuationSystem.Subsystem.toQuotient`:
   the continuation systems of their subcomplexes and of the quotient complexes.
@@ -72,6 +78,9 @@ least `a`, the algebraic content of the tautological long exact sequence of symp
   `TauCeti.ContinuationSystem.Subsystem.exact_map_colim_homologyπ_homologyδ`,
   `TauCeti.ContinuationSystem.Subsystem.exact_map_colim_homologyδ_homologyι`: its colimit is exact
   when colimits of shape `ι` are.
+* `TauCeti.ContinuationSystem.Subsystem.isIso_colimMap_homologyδ`: when colimits of shape `ι` are
+  exact and the direct limit of the whole system vanishes in degrees `n` and `n + 1`, the
+  connecting morphism of a subsystem is an isomorphism in the direct limit.
 
 ## References
 
@@ -88,7 +97,7 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti
 
-universe w uR uA uM uP
+universe w uR uA uB uM uP
 
 variable {R : Type uR} {A : Type uA} {M : Type uM}
   [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
@@ -202,6 +211,49 @@ theorem homologyFunctor_const_map (n : ℤ) {i j : ι} (g : i ⟶ j) :
   exact hn
 
 end Const
+
+/-! ### Images under morphisms of differential graded algebras -/
+
+section Map
+
+variable {B : Type uB} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+  {dB : B →ₗ[R] B} {hB : IsDGAlgebra ℬ dB} (f : DGAlgHom h hB)
+
+/-- The **image of a continuation system** under a morphism `f` of differential graded algebras:
+the same generators, with the images of its twisting cocycles and of its continuation cocycles.
+For an augmentation `ε`, the image is the system of classical complexes with scalar entries
+`ε(m x y)` and `ε(ν x y)`. The body is exposed: the continuation and parametrized cocycles of the
+image are typed by its cocycles, which are definitionally the images of those of `S`. -/
+@[expose]
+def map : ContinuationSystem.{w, uR, uB, uP} ℬ dB hB ι where
+  P := S.P
+  ind := S.ind
+  m i := (S.m i).map f
+  ν _ _ hij := (S.ν hij).map f
+  nonempty_refl i := (S.nonempty_refl i).map fun η ↦ by
+    rw [← ContinuationCocycle.map_refl]
+    exact η.map f
+  nonempty_comp _ _ _ hij hjk := (S.nonempty_comp hij hjk).map fun η ↦ by
+    rw [← ContinuationCocycle.map_comp]
+    exact η.map f
+
+@[simp]
+theorem map_P (i : ι) : (S.map f).P i = S.P i :=
+  (rfl)
+
+@[simp]
+theorem map_ind (i : ι) : (S.map f).ind i = S.ind i :=
+  (rfl)
+
+@[simp]
+theorem map_m (i : ι) : (S.map f).m i = (S.m i).map f :=
+  (rfl)
+
+@[simp]
+theorem map_ν {i j : ι} (hij : i ≤ j) : (S.map f).ν hij = (S.ν hij).map f :=
+  (rfl)
+
+end Map
 
 /-! ### Subsystems -/
 
@@ -352,6 +404,32 @@ theorem toQuotient_ν {i j : ι} (hij : i ≤ j) :
       (T.carrier j)ᶜ (T.compl_m_eq_zero j) (T.compl_ν_eq_zero hij) :=
   (rfl)
 
+/-- The entries of the twisting cocycles of the subcomplexes are those of the system. -/
+@[simp↓]
+theorem toSub_m_apply (i : ι) (x y : T.toSub.P i) :
+    (T.toSub.m i).m x y = (S.m i).m (Subtype.val x) (Subtype.val y) :=
+  TwistingCocycle.restrict_m _ _ _ x y
+
+/-- The entries of the continuation cocycles of the subcomplexes are those of the system. -/
+@[simp↓]
+theorem toSub_ν_apply {i j : ι} (hij : i ≤ j) (x : T.toSub.P i) (y : T.toSub.P j) :
+    (T.toSub.ν hij).ν x y = (S.ν hij).ν (Subtype.val x) (Subtype.val y) :=
+  ContinuationCocycle.restrictSubcomplex_ν _ _ _ _ _ _ x y
+
+/-- The entries of the twisting cocycles of the quotient complexes are those of the system. -/
+@[simp↓]
+theorem toQuotient_m_apply (i : ι) (x y : T.toQuotient.P i) :
+    (T.toQuotient.m i).m x y = (S.m i).m (Subtype.val x) (Subtype.val y) :=
+  TwistingCocycle.restrict_m _ _ _ x y
+
+/-- The entries of the continuation cocycles of the quotient complexes are those of the
+system. -/
+@[simp↓]
+theorem toQuotient_ν_apply {i j : ι} (hij : i ≤ j) (x : T.toQuotient.P i)
+    (y : T.toQuotient.P j) :
+    (T.toQuotient.ν hij).ν x y = (S.ν hij).ν (Subtype.val x) (Subtype.val y) :=
+  ContinuationCocycle.restrictQuotient_ν _ _ _ _ _ _ x y
+
 /-! ### The long exact sequence of a subsystem -/
 
 /-- The short exact sequence `0 → S i → P i → P i ∖ S i → 0` of twisted complexes at `i`. -/
@@ -481,6 +559,19 @@ theorem exact_map_colim_homologyδ_homologyι (n m : ℤ) (hnm : n + 1 = m) :
     ((ShortComplex.mk _ _ (T.homologyδ_comp_homologyι hM n m hnm)).map colim).Exact :=
   (T.exact_homologyδ_homologyι hM n m hnm).map colim
 
+/-- **The connecting morphism is an isomorphism when the direct limit vanishes**: when colimits of
+shape `ι` are exact and the direct limit of the cohomology of the whole system vanishes in degrees
+`n` and `m = n + 1`, the connecting morphism `lim H^n(P i ∖ S i) ⟶ lim H^m(S i)` of a subsystem is
+an isomorphism. -/
+theorem isIso_colimMap_homologyδ (n m : ℤ) (hnm : n + 1 = m)
+    (hn : IsZero (colim.obj (S.homologyFunctor hM n)))
+    (hm : IsZero (colim.obj (S.homologyFunctor hM m))) :
+    IsIso (colimMap (T.homologyδ hM n m hnm)) := by
+  have hmono := (T.exact_map_colim_homologyπ_homologyδ hM n m hnm).mono_g (hn.eq_of_src _ _)
+  have hepi := (T.exact_map_colim_homologyδ_homologyι hM n m hnm).epi_f (hm.eq_of_tgt _ _)
+  simp only [ShortComplex.map_g, ShortComplex.map_f, colim_map] at hmono hepi
+  exact isIso_of_mono_of_epi _
+
 end Subsystem
 
 /-! ### Action windows -/
@@ -525,6 +616,11 @@ def sublevel (a : Γ) : S.Subsystem where
 @[simp]
 theorem sublevel_carrier (a : Γ) (i : ι) : (hS.sublevel a).carrier i = {x | act i x < a} :=
   (rfl)
+
+/-- The generators of the action sublevel subsystem `a` are those of action `< a`. -/
+theorem mem_sublevel_carrier {a : Γ} {i : ι} {x : S.P i} :
+    x ∈ (hS.sublevel a).carrier i ↔ act i x < a :=
+  Iff.rfl
 
 end IsActionNonincreasing
 

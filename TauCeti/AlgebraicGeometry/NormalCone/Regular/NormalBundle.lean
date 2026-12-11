@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Rank
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Affine
-import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Pullback.Quasicoherent
+import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Conormal
 import TauCeti.RingTheory.Ideal.AssociatedGraded.SymmetricPower
 
@@ -88,9 +88,6 @@ noncomputable def pullbackSymmetricPowerConormalAffineChartIsoTilde (n : ℕ)
     (Scheme.Modules.pullback (i.liftCoborder.affineChart U)).obj
       (((gradedSymmetricAlgebra X).obj i.conormal).obj.X n) ≅
       tilde ((ModuleCat.of _ (i.liftCoborder.ker.ideal U).Cotangent).symmetricPower n) :=
-  have : i.conormal.obj.IsQuasicoherent := i.conormal.property
-  -- Instance search does not find the comparison isomorphism over the chart, so it is named here.
-  have := isIso_pullbackSymmetricPowerComparison_app (i.liftCoborder.affineChart U) n i.conormal.obj
   (Scheme.Modules.pullback (i.liftCoborder.affineChart U)).mapIso
       (eqToIso (gradedSymmetricAlgebra_obj_obj_X _ n)) ≪≫
     asIso ((Scheme.Modules.pullbackSymmetricPowerComparison

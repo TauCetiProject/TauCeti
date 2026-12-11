@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 public import TauCeti.Geometry.Manifold.ContMDiff.Prod
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
 /-!
@@ -44,6 +45,9 @@ constant form `TauCeti.SymplecticForm.constSmooth`.
   uniform integrated curvature bound for a family with a common compact domain support.
 * `SmoothTwoForm.IsNondegenerate.integrable_hamiltonianCurvature_of_isCompact`: the curvature of a
   single compactly supported `C¹` one-form is integrable along every map continuous on its support.
+* `SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact`,
+  `SymplecticForm.integrable_floerEnergyDensity_iff_of_isCompact`: for a compactly supported `C¹`
+  one-form, a `C¹` map has finite energy exactly when it has finite symplectic area.
 * `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_add_of_eq_zero_on`: a perturbation supported
   inside the zero region of a one-form adds its integrated curvature exactly.
 
@@ -213,6 +217,35 @@ theorem IsNondegenerate.integrable_hamiltonianCurvature_of_isCompact (hω : ω.I
       (s := D) (f := fun z ↦ (((0 : ℝ), z), u z))).integrableOn_compact hD) fun z hz ↦ ?_
   exact ω.hamiltonianCurvature_eq_zero_of_notMem hD.isClosed hs ht hz (u z)
 
+/-- **Finite energy is finite area for a compactly supported perturbation.** For a nondegenerate
+two-form on a finite-dimensional manifold, a jointly `C¹` Hamiltonian one-form `K = K_s ds + K_t dt`
+supported in a compact domain set `D`, and a `C¹` map `u` of the plane, the Floer energy density
+of `u` is integrable exactly when its symplectic area density `ω(∂ₛu, ∂ₜu)` is. The two densities
+agree outside `D`, and both are integrable over it. -/
+theorem IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact (hω : ω.IsNondegenerate)
+    {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) {D : Set (ℝ × ℝ)}
+    (hD : IsCompact D) (hs : ∀ z ∉ D, Ks z = 0) (ht : ∀ z ∉ D, Kt z = 0) {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
+    Integrable (ω.floerEnergyDensity Ks Kt u) ↔
+      Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
+  have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+    hKt.contMDiffOn hD (subset_univ D)
+    (hω.integrable_hamiltonianCurvature_of_isCompact hKs hKt hD hs ht
+      hu.continuous.continuousOn).integrableOn
+  have hA := ω.integrableOn_eval₂_mfderiv isOpen_univ hu.contMDiffOn hD (subset_univ D)
+    stdComplexLineReal stdComplexLineImag
+  -- Outside `D` the one-form vanishes, so the energy density is the area density.
+  have heq : EqOn (ω.floerEnergyDensity Ks Kt u)
+      (fun z ↦ (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) Dᶜ := fun z hz ↦
+    ω.floerEnergyDensity_of_eq_zero u (hs z hz) (ht z hz)
+  rw [← integrableOn_univ, ← integrableOn_univ, ← union_compl_self D, integrableOn_union,
+    integrableOn_union, integrableOn_congr_fun heq hD.isClosed.measurableSet.compl]
+  exact ⟨fun h ↦ ⟨hA, h.2⟩, fun h ↦ ⟨hE, h.2⟩⟩
+
 omit [FiniteDimensional ℝ E] in
 /-- Adding a perturbation `δ` supported in a closed set `D`, inside an open set `U` on which the
 one-form `K` vanishes, adds the integrated curvatures exactly: along every map `u`, the integral
@@ -288,5 +321,23 @@ theorem exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact
         (contMDiff_prod_modelWithCornersSelf_iff.2 hKs.contMDiff))
       (contMDiff_prod_prod_modelWithCornersSelf_iff.2
         (contMDiff_prod_modelWithCornersSelf_iff.2 hKt.contMDiff)) hA hD hQ hs ht
+
+/-- **Finite energy is finite area for a compactly supported perturbation, for a vector space
+target.** For a jointly `C¹` Hamiltonian one-form `K = K_s ds + K_t dt` on a symplectic vector
+space, supported in a compact domain set `D`, and a `C¹` map `u` of the plane, the Floer energy
+density of `u` is integrable exactly when its symplectic area density `ω(∂ₛu, ∂ₜu)` is. This is
+the case of the constant form `TauCeti.SymplecticForm.constSmooth`. -/
+theorem integrable_floerEnergyDensity_iff_of_isCompact (ω : SymplecticForm V)
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hKs : ContDiff ℝ 1 (uncurry Ks)) (hKt : ContDiff ℝ 1 (uncurry Kt))
+    {D : Set (ℝ × ℝ)} (hD : IsCompact D) (hs : ∀ z ∉ D, Ks z = 0) (ht : ∀ z ∉ D, Kt z = 0)
+    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) :
+    Integrable (ω.floerEnergyDensity Ks Kt u) ↔
+      Integrable fun z ↦ ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) := by
+  have h := (isNondegenerate_constSmooth ω).integrable_floerEnergyDensity_iff_of_isCompact
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hKs.contMDiff)
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hKt.contMDiff) hD hs ht hu.contMDiff
+  have hE : ω.constSmooth.floerEnergyDensity Ks Kt u = ω.floerEnergyDensity Ks Kt u :=
+    funext (floerEnergyDensity_constSmooth ω Ks Kt u)
+  simpa only [hE, eval₂_constSmooth_mfderiv_stdComplexLine] using h
 
 end TauCeti.SymplecticForm

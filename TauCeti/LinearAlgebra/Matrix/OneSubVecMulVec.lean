@@ -15,8 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.Block
 This file develops the matrix calculus for the rank-one perturbations `1 - vecMulVec u v` of the
 identity: their products, the commutation and braid relations, the quadratic relation, the
 inverse, the determinant, and the resulting element of the general linear group. Everything is
-stated for plain pairs of vectors, and every hypothesis is a value of one of the pairings
-`v ⬝ᵥ u` of the vectors involved.
+stated for plain pairs of vectors, and apart from the annihilation hypothesis `l ᵥ* x = 0` below,
+every hypothesis is a value of one of the pairings `v ⬝ᵥ u` of the vectors involved.
 
 The products, the commutation and braid relations, the two-sided inverse, the general linear
 group element and the action on row vectors hold over an arbitrary ring, where the scalar of a
@@ -24,7 +24,8 @@ product sits between the two vectors: `vecMulVec u (c • v)` has entries `u i *
 quadratic relation, the determinant, the matrix inverse `⁻¹` and the induced linear automorphisms
 are stated over a commutative ring. The action of a scaled perturbation `1 - c • vecMulVec v w` on
 a column vector is computed for vectors in any algebra over a commutative ring. The file also
-computes leading block minors of rank-one perturbations of a diagonal matrix.
+computes leading block minors of rank-one perturbations of a diagonal matrix, and shows that over
+any semiring `1 + vecMulVec u l` fixes every matrix `x` with `l ᵥ* x = 0`.
 
 ## Main definitions
 
@@ -42,6 +43,8 @@ computes leading block minors of rank-one perturbations of a diagonal matrix.
 * `TauCeti.one_sub_vecMulVec_mulVec`, `TauCeti.oneSubVecMulVecGL_toLinearEquiv_apply`, and its
   inverse counterpart compute the matrix-vector product and induced linear automorphism on column
   vectors, and `TauCeti.vecMul_one_sub_vecMulVec` the vector-matrix product on row vectors.
+* `Matrix.one_add_vecMulVec_mul_eq_self`: if the row `l` annihilates `x`, then
+  `(1 + vecMulVec u l) * x = x` for every column `u`.
 * `Matrix.one_sub_smul_vecMulVec_mulVec`: the matrix `1 - c v wᵀ`, such as a Householder
   reflection, sends `x` to `x - c v (w ⬝ᵥ x)`.
 * `Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec`: leading block determinant of
@@ -197,6 +200,12 @@ namespace Matrix
 
 variable {n R α : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Ring α] [Algebra R α]
 
+/-- **Shears fixing a matrix.** If the row `l` annihilates `x`, then `(1 + u l) x = x` for every
+column `u`. -/
+theorem one_add_vecMulVec_mul_eq_self {S r : Type*} [Semiring S] {x : Matrix n r S} {l : n → S}
+    (hl : l ᵥ* x = 0) (u : n → S) : (1 + vecMulVec u l) * x = x := by
+  rw [Matrix.add_mul, Matrix.one_mul, vecMulVec_mul, hl, vecMulVec_zero, add_zero]
+
 /-- The matrix `1 - c v wᵀ` sends `x` to `x - c v (w ⬝ᵥ x)`, with the scalar `w ⬝ᵥ x` acting on
 the right of `v`. -/
 theorem one_sub_smul_vecMulVec_mulVec (c : R) (v w x : n → α) :
@@ -207,16 +216,16 @@ theorem one_sub_smul_vecMulVec_mulVec (c : R) (v w x : n → α) :
 `diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)` on any predicate `P : n → Prop`. -/
 theorem det_toSquareBlockProp_diagonal_sub_smul_vecMulVec (d v w : n → R) (c : R) (P : n → Prop)
     [DecidablePred P] :
-    ((diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P).det =
+    ((diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toBlock P P).det =
       (∏ i : {i // P i}, d i) * (1 - c * ∑ l ∈ Finset.univ.filter P, w l * d l * v l) := by
   let J_P : Matrix {i // P i} {i // P i} R := diagonal fun i ↦ d i
   let v_P : {i // P i} → R := fun i ↦ v i
   let w_P : {i // P i} → R := fun i ↦ w i * d i
-  have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P =
+  have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toBlock P P =
       J_P * (1 + (-c) • vecMulVec v_P w_P) := by
     ext i j
     by_cases hij : i = j <;>
-      simp [J_P, v_P, w_P, toSquareBlockProp_eq_submatrix, vecMulVec_apply, Subtype.val_inj,
+      simp [J_P, v_P, w_P, vecMulVec_apply, Subtype.val_inj,
         hij] <;> ring
   have hdot : w_P ⬝ᵥ v_P = ∑ l ∈ Finset.univ.filter P, w l * d l * v l := by
     simp only [w_P, v_P, dotProduct,

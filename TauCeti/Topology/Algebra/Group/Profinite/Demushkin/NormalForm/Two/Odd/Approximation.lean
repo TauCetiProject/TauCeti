@@ -72,7 +72,6 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoOddTop_mul_padicPow (
         e r = demushkinWordTwoOddTop n (freeProPGen 2 n) *
           ((List.finRange n).tail.map fun i ↦
             (isProP_freeProP 2 (Fin n)).padicPow (of i) (a i)).prod := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨m, rfl⟩ := hn
   -- The class of `r` is also the class of the level-`f = 2` word, at which the span statement and
   -- the coefficient computation are stated.

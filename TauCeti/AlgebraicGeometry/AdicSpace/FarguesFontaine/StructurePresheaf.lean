@@ -150,7 +150,7 @@ variable [CharP R p] [PerfectRing R p] {ϖ : R}
 
 /-- The Frobenius homeomorphism of `𝒴`, as a morphism of topological spaces. -/
 abbrev frobeniusTopHom : TopCat.of (spaY p ϖ) ⟶ TopCat.of (spaY p ϖ) :=
-  TopCat.ofHom (frobeniusHomeomorph hI : C(spaY p ϖ, spaY p ϖ))
+  TopCat.ofHom (frobeniusHomeomorph hI).toContinuousMap
 
 /-- The projection `q : 𝒴 → 𝒳`, as a morphism of topological spaces. -/
 abbrev quotientTopHom : TopCat.of (spaY p ϖ) ⟶ TopCat.of (spaX hI) :=

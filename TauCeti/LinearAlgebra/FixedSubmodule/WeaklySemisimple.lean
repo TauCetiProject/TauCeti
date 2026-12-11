@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Weak semisimplicity at the eigenvalue one
@@ -197,11 +198,9 @@ protected theorem _root_.LinearEquiv.isWeaklySemisimple_iff (f : End R M) (g : E
 @[simp]
 theorem isWeaklySemisimple_prodMap_iff (f : End R M) (g : End R N) :
     IsWeaklySemisimple (f.prodMap g) ↔ f.IsWeaklySemisimple ∧ g.IsWeaklySemisimple := by
-  have hsub : f.prodMap g - 1 = (f - 1).prodMap (g - 1) := by
-    ext <;> simp
-  simp only [isWeaklySemisimple_iff_isCompl, fixedSubmodule_prodMap, hsub, range_prodMap,
-    isCompl_iff, disjoint_iff, codisjoint_iff, prod_inf_prod, prod_sup_prod, prod_eq_bot_iff,
-    prod_eq_top_iff]
+  simp only [isWeaklySemisimple_iff_isCompl, fixedSubmodule_prodMap, Module.End.prodMap_sub_one,
+    range_prodMap, isCompl_iff, disjoint_iff, codisjoint_iff, prod_inf_prod, prod_sup_prod,
+    prod_eq_bot_iff, prod_eq_top_iff]
   tauto
 
 /-- A componentwise endomorphism of a product is weakly semisimple exactly when every component

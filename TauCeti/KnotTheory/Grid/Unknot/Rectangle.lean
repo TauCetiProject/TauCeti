@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Rectangle.Basic
+public import TauCeti.KnotTheory.Grid.Unblocked
 public import TauCeti.KnotTheory.Grid.Unknot.Basic
 
 /-!
@@ -13,7 +14,9 @@ public import TauCeti.KnotTheory.Grid.Unknot.Basic
 
 This file characterizes when a rectangle in a standard unknot grid avoids all markings. Since the
 `O` markings lie on the diagonal and the `X` markings one row above it, the condition can be read
-off column by column.
+off column by column. It also records the cyclic-shift parity criterion for rectangles into the
+`X`-marking state of the standard unknot grids (`even_card_unblockedRectangles_unknot_X` and its
+`2 × 2` case `even_card_unblockedRectangles_twoByTwo_X`).
 
 In grid number three the characterization leaves no freedom at all: both the column arc and the
 row arc must be single, the row arc must be the one row the column arc does not forbid, and the
@@ -27,6 +30,9 @@ avoidance conditions force the source state to equal the *subdiagonal* state
 * `TauCeti.GridRectangleBetween.avoidsMarkings_unknot_one_iff`: in grid number three a rectangle
   avoids the markings exactly when it leaves the subdiagonal state through two cyclically
   consecutive columns.
+* `TauCeti.GridDiagram.even_card_unblockedRectangles_unknot_X` and
+  `TauCeti.GridDiagram.even_card_unblockedRectangles_twoByTwo_X`: every grid state has an even
+  number of counted rectangles into the `X`-marking state of the standard unknot diagrams.
 
 ## References
 
@@ -68,6 +74,26 @@ theorem avoidsMarkings_unknot_iff (R : GridRectangleBetween x y) :
     R.toGridRectangle.avoidsMarkings_unknot_iff
 
 end GridRectangleBetween
+
+/-! ### Rectangles into the `X`-marking state -/
+
+namespace GridDiagram
+
+/-- Every grid state of the standard unknot diagram of size `n + 2` has an even number, zero or
+two, of rectangles into the `X`-marking state counted by the unblocked differential. -/
+theorem even_card_unblockedRectangles_unknot_X (n : ℕ) (y : GridState (n + 2)) :
+    Even ((unknot n).unblockedRectangles y (unknot n).X).card :=
+  (unknot n).even_card_unblockedRectangles_X_of_X_toPerm_eq_finRotate_pow y (k := 1)
+    (by rw [unknot_X_toPerm, pow_one])
+
+/-- Every grid state of the standard `2 × 2` unknot diagram has an even number, zero or two, of
+rectangles into the `X`-marking state counted by the unblocked differential. -/
+theorem even_card_unblockedRectangles_twoByTwo_X (y : GridState 2) :
+    Even (twoByTwo.unblockedRectangles y twoByTwo.X).card := by
+  rw [← unknot_zero]
+  exact even_card_unblockedRectangles_unknot_X 0 y
+
+end GridDiagram
 
 /-! ### Grid number three -/
 

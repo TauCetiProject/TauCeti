@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.Basic
 public import TauCeti.ModelTheory.RelationalConfiguration.Structure
+public import TauCeti.ModelTheory.RelationalConfiguration.ModelsOf
 public import TauCeti.ModelTheory.RelationalConfiguration.Topology
 public import Mathlib.ModelTheory.Graph
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
@@ -15,6 +16,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.ModelTheory.BackAndForth.Graph
+import TauCeti.ModelTheory.Scott.Isomorphism
 
 /-!
 # Simple graphs as relational configurations
@@ -26,7 +29,10 @@ simple graphs: this file identifies `SimpleGraph V` with them as a measurable eq
 shows that pulling a graph back along a vertex map corresponds to restricting its configuration.
 Forgetting the simple-graph conditions, a configuration is just its array of truth values on the
 adjacency atoms (`TauCeti.RelationalConfiguration.adjArrayEquiv`), and the array of a simple graph
-is its adjacency array.
+is its adjacency array. Because `SimpleGraph.toRelationalConfiguration` is a measurable map whose
+decoded structure is `G.structure`, every infinitary formula or sentence of `L_{ω₁ω}` defines a
+measurable event on `SimpleGraph V` for any countable vertex type `V`. The isomorphism class of a
+countable graph is one of these events, cut out by the graph's Scott sentence.
 
 ## Main definitions
 
@@ -43,7 +49,13 @@ is its adjacency array.
 * `SimpleGraph.measurableEmbedding_toRelationalConfiguration` — on a countable vertex type, the
   encoding is a measurable embedding onto the simple-graph configurations
   (`SimpleGraph.range_toRelationalConfiguration`), which is closed
-  (`TauCeti.RelationalConfiguration.isClosed_setOf_isSimpleGraph`);
+  (`SimpleGraph.isClosed_range_toRelationalConfiguration`, from
+  `TauCeti.RelationalConfiguration.isClosed_setOf_isSimpleGraph`);
+* `SimpleGraph.measurableSet_setOf_realize` and
+  `SimpleGraph.measurableSet_setOf_realize_sentenceInf` — on a countable vertex type, infinitary
+  formulas and sentences with countable branching define measurable events on `SimpleGraph V`;
+* `SimpleGraph.measurableSet_setOf_nonempty_iso` — the isomorphism class of any countable graph
+  is a measurable set of graphs;
 * `SimpleGraph.map_comap_toRelationalConfiguration` — a law on configurations concentrated on
   simple graphs is the encoding of its pullback to simple graphs;
 * `SimpleGraph.toRelationalConfiguration_comap` — encoding a pulled-back graph is restricting its
@@ -290,6 +302,12 @@ theorem range_toRelationalConfiguration :
     fun c hc => ⟨relationalConfigurationEquiv.symm ⟨c, hc⟩,
       congrArg Subtype.val (relationalConfigurationEquiv.apply_symm_apply ⟨c, hc⟩)⟩
 
+/-- The configurations of simple graphs form a closed set, for every vertex type. -/
+theorem isClosed_range_toRelationalConfiguration :
+    IsClosed (Set.range
+      (toRelationalConfiguration : SimpleGraph V → RelationalConfiguration Language.graph V)) :=
+  range_toRelationalConfiguration ▸ isClosed_setOf_isSimpleGraph
+
 /-- Encoding simple graphs as configurations is injective. -/
 theorem toRelationalConfiguration_injective :
     Function.Injective
@@ -392,5 +410,54 @@ theorem relationalConfigurationEquiv_symm_restrict (f : V → W)
       (relationalConfigurationEquiv.symm c).comap f := by
   ext u v
   simp
+
+/-! ### Measurable graph events -/
+
+/-- **Measurability of infinitary graph formulas.** On a countable vertex type (finite and empty
+types included), the simple graphs realizing an infinitary formula with countable branching at
+fixed valuations of its free and bound variables form a measurable set. -/
+theorem measurableSet_setOf_realize {ι α : Type*} {n : ℕ} [Countable ι] [Countable V]
+    (φ : Language.graph.BoundedFormulaInf ι α n) (v : α → V) (xs : Fin n → V) :
+    MeasurableSet {G : SimpleGraph V |
+      @Language.BoundedFormulaInf.Realize Language.graph ι α V G.structure n φ v xs} := by
+  have h := (RelationalConfiguration.measurableSet_setOf_realize (V := V) φ v xs).preimage
+    measurable_toRelationalConfiguration
+  rw [Set.preimage_ofPred_eq] at h
+  convert h using 3
+  rw [toStructure_toRelationalConfiguration]
+
+/-- **Measurability of infinitary graph sentences.** On a countable vertex type (finite and empty
+types included), satisfaction of an infinitary sentence with countable branching (in particular of
+any `L_{ω₁ω}` sentence) is a measurable event on `SimpleGraph V`. -/
+theorem measurableSet_setOf_realize_sentenceInf {ι : Type*} [Countable ι] [Countable V]
+    (φ : Language.graph.SentenceInf ι) :
+    MeasurableSet {G : SimpleGraph V |
+      @Language.SentenceInf.Realize Language.graph ι φ V G.structure} := by
+  simpa only [Language.SentenceInf.realize_def, Language.FormulaInf.realize_def] using
+    measurableSet_setOf_realize φ Empty.elim default
+
+/-- **Isomorphism classes of countable graphs are measurable.** The graphs on `V` isomorphic to a
+fixed graph `H` on a countable vertex type form a measurable set. On a countable `V` they are the
+graphs satisfying the Scott sentence of `H`; on an uncountable `V` there are none. -/
+theorem measurableSet_setOf_nonempty_iso {W : Type*} [Countable W] (H : SimpleGraph W) :
+    MeasurableSet {G : SimpleGraph V | Nonempty (G ≃g H)} := by
+  by_cases hV : Countable V
+  swap
+  · -- A graph isomorphism would be a bijection of `V` with the countable `W`.
+    have h : {G : SimpleGraph V | Nonempty (G ≃g H)} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun _ ⟨e⟩ => hV (Countable.of_equiv W e.toEquiv.symm)
+    rw [h]
+    exact .empty
+  let := H.structure
+  have h : {G : SimpleGraph V | Nonempty (G ≃g H)} = {G : SimpleGraph V |
+      @Language.SentenceInf.Realize Language.graph ℕ
+        (TauCeti.scottSentence (L := Language.graph) W) V G.structure} := by
+    ext G
+    let := G.structure
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, TauCeti.realize_scottSentence_iff,
+      nonempty_languageEquiv_iff]
+    exact ⟨fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e⟩ => ⟨e.symm⟩⟩
+  rw [h]
+  exact measurableSet_setOf_realize_sentenceInf _
 
 end SimpleGraph

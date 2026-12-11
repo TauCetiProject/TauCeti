@@ -370,8 +370,8 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
     have hs : ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c
         (contMDiffOn_of_mem_maximalAtlas hc) hcE (TestFunction.postcompCLM
           (ContinuousLinearMap.toSpanSingleton ℝ v) φ))).val.tsupport ⊆ c.symm '' tsupport χ := by
-      rw [val_symm_chartTestCLM, tsupport_chartTestSection, TestFunction.postcompCLM_apply]
-      refine image_mono ((tsupport_comp_subset (map_zero _) φ).trans fun y hy ↦ ?_)
+      rw [val_symm_chartTestCLM, tsupport_chartTestSection]
+      refine image_mono ((TestFunction.tsupport_postcompCLM_subset _ φ).trans fun y hy ↦ ?_)
       exact subset_tsupport _ (by rw [mem_support, hφχ y hy]; exact one_ne_zero)
     have hΦ₀p (p : M) : Φ₀ p = P ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c
         (contMDiffOn_of_mem_maximalAtlas hc) hcE (TestFunction.postcompCLM
