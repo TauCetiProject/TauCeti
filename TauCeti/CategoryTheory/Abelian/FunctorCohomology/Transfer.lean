@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
@@ -206,6 +207,44 @@ theorem mem_range_transferDescent_of_mem_range {c : C} {y : V.obj c}
   obtain ⟨w, rfl⟩ := hy
   exact ⟨(transferProj f p).app c (FreeAddCommGroup.of w), ConcreteCategory.congr_hom
     (NatTrans.congr_app (transferProj_comp_transferDescent f p) c) (FreeAddCommGroup.of w)⟩
+
+/-- If `transferDescent f p` is an `Ext`-equivalence for `F` and `Fintype.card J • ·` is injective
+on `Extⁿ(ℤ[V], F)`, then pullback along `ℤ[p']` is injective on `Extⁿ(-, F)`. -/
+theorem precomp_free_injective_of_transfer [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    {F : C ⥤ AddCommGrpCat.{w}} {V V' V'' : C ⥤ Type w} {J : Type*} [Fintype J]
+    (f : J → (V' ⟶ V'')) (p : V' ⟶ V) {p' : V'' ⟶ V} (hf : ∀ i : J, f i ≫ p' = p)
+    (hl : IsExtEquivFor.{t} F (transferDescent f p)) (n : ℕ)
+    (hcard : Function.Injective
+      (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦ Fintype.card J • x)) :
+    Function.Injective (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦
+      (Ext.mk₀ (Functor.whiskerRight p' AddCommGrpCat.free)).comp x (zero_add n)) := by
+  intro x y hxy
+  dsimp only at hxy
+  have hnsmul : Fintype.card J • (Ext.mk₀ (transferDescent f p)).comp x (zero_add n) =
+      Fintype.card J • (Ext.mk₀ (transferDescent f p)).comp y (zero_add n) := by
+    rw [← precomp_transferNorm_comp_free f p hf F n x,
+      ← precomp_transferNorm_comp_free f p hf F n y, hxy]
+  have hsmul_comm (z : Ext.{t} (V ⋙ AddCommGrpCat.free) F n) :
+      (Ext.mk₀ (transferDescent f p)).comp (Fintype.card J • z) (zero_add n) =
+        Fintype.card J • (Ext.mk₀ (transferDescent f p)).comp z (zero_add n) :=
+    map_nsmul ((Ext.bilinearComp _ _ _ 0 n n (zero_add n)) (Ext.mk₀ (transferDescent f p)))
+      (Fintype.card J) z
+  rw [← hsmul_comm x, ← hsmul_comm y] at hnsmul
+  exact hcard ((hl.bijective n).injective hnsmul)
+
+/-- Module-valued specialization of `precomp_free_injective_of_transfer`: if `Extⁿ(ℤ[V], F)` is a
+module over a ring `R` in which `(Fintype.card J : R)` is a unit, then pullback along `ℤ[p']` is
+injective on `Extⁿ(-, F)`. -/
+theorem precomp_free_injective_of_transfer_isUnit_card [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    {F : C ⥤ AddCommGrpCat.{w}} {V V' V'' : C ⥤ Type w} {J : Type*} [Fintype J]
+    (f : J → (V' ⟶ V'')) (p : V' ⟶ V) {p' : V'' ⟶ V} (hf : ∀ i : J, f i ≫ p' = p)
+    (hl : IsExtEquivFor.{t} F (transferDescent f p)) (n : ℕ)
+    (R : Type*) [Semiring R] [Module R (Ext.{t} (V ⋙ AddCommGrpCat.free) F n)]
+    (hcard : IsUnit (Fintype.card J : R)) :
+    Function.Injective (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦
+      (Ext.mk₀ (Functor.whiskerRight p' AddCommGrpCat.free)).comp x (zero_add n)) := by
+  refine precomp_free_injective_of_transfer f p hf hl n fun x y hxy ↦ hcard.smul_left_cancel.mp ?_
+  rwa [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]
 
 end Transfer
 
