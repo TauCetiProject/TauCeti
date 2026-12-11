@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Data.Nat.Cast.Prime
+public import TauCeti.RingTheory.Ideal.ScalarTorsion
 
 /-!
 # Rational elements of a commutative ring
@@ -23,7 +24,10 @@ element of `R` is *rational* when it lies in its image (`TauCeti.rationalSubring
 
 Rational elements form a subring which is closed under taking inverses and preserved by ring
 homomorphisms. In an additively torsion-free ring a nonzero rational element is a nonzerodivisor,
-and if the ring has characteristic zero then `ℤ[S⁻¹]` embeds into it.
+so rationality of a product with such a factor is equivalent to rationality of the other factor.
+In the torsion-free quotient, an element is rational exactly when some nonzero integer multiple
+of a representative lies in the image of the integer cast. In characteristic zero, `ℤ[S⁻¹]`
+embeds into the ring.
 
 In the theory of higher semiadditive categories, the cardinality of a `π`-finite space is an
 element of the endomorphism ring `R` of the unit; the bootstrap criterion for higher
@@ -242,6 +246,29 @@ theorem ringInverse_mem_rationalSubring {x : R} (hx : x ∈ rationalSubring R) :
     rw [← hnx, mul_assoc, Ring.mul_inverse_cancel x hu, mul_one]
   · simp [Ring.inverse_non_unit x hu]
 
+/-- A unit is rational exactly when its inverse is rational. -/
+@[simp]
+theorem units_inv_mem_rationalSubring_iff (u : Rˣ) :
+    (↑u⁻¹ : R) ∈ rationalSubring R ↔ (u : R) ∈ rationalSubring R := by
+  constructor <;> intro h <;> simpa only [Ring.inverse_unit, inv_inv] using
+    ringInverse_mem_rationalSubring h
+
+/-- The rational subring is contained in a subring precisely when every integer invertible
+in the ambient ring is invertible in the subring. -/
+theorem rationalSubring_le_iff (T : Subring R) :
+    rationalSubring R ≤ T ↔ ∀ b : ℤ, IsUnit (b : R) → IsUnit (b : T) := by
+  constructor
+  · intro h b hb
+    exact IsUnit.of_mul_eq_one
+      ⟨_, h (ringInverse_mem_rationalSubring (intCast_mem _ b))⟩
+      (Subtype.ext (Ring.mul_inverse_cancel _ hb))
+  · intro h x hx
+    obtain ⟨b, hb, a, hbx⟩ := mem_rationalSubring_iff_exists_intCast.mp hx
+    obtain ⟨y, hy⟩ := (h b hb).dvd (a := (a : T))
+    have hxy : x = (y : R) := hb.mul_left_cancel <| hbx.trans (by
+      simpa using congrArg T.subtype hy)
+    exact hxy ▸ y.property
+
 /-- Ring homomorphisms carry rational elements to rational elements. -/
 theorem map_rationalSubring_le {A : Type*} [CommRing A] (f : R →+* A) :
     (rationalSubring R).map f ≤ rationalSubring A := by
@@ -261,6 +288,85 @@ theorem mem_nonZeroDivisors_of_mem_rationalSubring [IsAddTorsionFree R] {x : R}
   have hmy : m • y = 0 := by
     rw [zsmul_eq_mul, ← hnx, mul_assoc, hy, mul_zero]
   exact (IsAddTorsionFree.zsmul_eq_zero_iff_right hm).mp hmy
+
+variable {x y : R}
+
+/-- An element is rational exactly when a regular integer multiple of it is an integer. -/
+theorem mem_rationalSubring_iff_exists_isRegular_int_mul :
+    x ∈ rationalSubring R ↔ ∃ a b : ℤ, IsRegular (b : R) ∧ (b : R) * x = a := by
+  constructor
+  · rintro hx
+    obtain ⟨b, hb, a, h⟩ := mem_rationalSubring_iff_exists_intCast.mp hx
+    exact ⟨a, b, hb.isRegular, h⟩
+  · rintro ⟨a, b, hb, h⟩
+    rcases subsingleton_or_nontrivial R with hR | hR
+    · exact (Subsingleton.elim x 0) ▸ (rationalSubring R).zero_mem
+    have hb₀ : b ≠ 0 := fun e ↦ hb.ne_zero (by simp [e])
+    obtain ⟨g, m, n, _, hmn, rfl, rfl⟩ :=
+      Int.exists_gcd_one' (Int.gcd_pos_of_ne_zero_right a hb₀)
+    -- The gcd divides the regular denominator, so it can be cancelled from the equation.
+    push_cast at hb h
+    have hred : (n : R) * x = m := by
+      apply hb.of_mul_right.left
+      linear_combination h
+    have hc := (Int.isCoprime_iff_gcd_eq_one.mpr hmn).symm.map (Int.castRingHom R)
+    exact mem_rationalSubring_iff_exists_intCast.mpr ⟨n, hc.isUnit_of_dvd ⟨x, hred.symm⟩, m, hred⟩
+
+/-- In an additively torsion-free ring an element is rational exactly when some nonzero
+integer multiple of it lies in the image of the integer cast. -/
+theorem mem_rationalSubring_iff_exists_int_mul [Module.IsTorsionFree ℤ R] :
+    x ∈ rationalSubring R ↔ ∃ a b : ℤ, b ≠ 0 ∧ (b : R) * x = a := by
+  constructor
+  · intro hx
+    rcases subsingleton_or_nontrivial R with hR | hR
+    · exact ⟨0, 1, one_ne_zero, Subsingleton.elim _ _⟩
+    obtain ⟨b, hb, a, h⟩ := mem_rationalSubring_iff_exists_intCast.mp hx
+    exact ⟨a, b, fun e ↦ hb.ne_zero (by simp [e]), h⟩
+  · rintro ⟨a, b, hb, h⟩
+    refine mem_rationalSubring_iff_exists_isRegular_int_mul.mpr ⟨a, b, ?_, h⟩
+    apply (Commute.isRegular_iff (fun _ ↦ .all _ _)).mpr
+    intro u v huv
+    exact smul_right_injective (M := R) hb (by simpa only [zsmul_eq_mul] using huv)
+
+/-- Multiplication by a regular rational element reflects rationality. -/
+@[simp]
+theorem mul_mem_rationalSubring_iff_of_isRegular (hx : x ∈ rationalSubring R)
+    (hreg : IsRegular x) : x * y ∈ rationalSubring R ↔ y ∈ rationalSubring R := by
+  refine ⟨fun h ↦ ?_, (rationalSubring R).mul_mem hx⟩
+  obtain ⟨b, hb, a, hbx⟩ := mem_rationalSubring_iff_exists_intCast.mp hx
+  obtain ⟨d, hd, c, hxy⟩ := mem_rationalSubring_iff_exists_intCast.mp h
+  have ha : IsRegular (a : R) := hbx ▸ hb.isRegular.mul hreg
+  refine mem_rationalSubring_iff_exists_isRegular_int_mul.mpr ⟨b * c, d * a, ?_, ?_⟩
+  · rw [Int.cast_mul]
+    exact hd.isRegular.mul ha
+  · rw [Int.cast_mul, Int.cast_mul, ← hbx, ← hxy]
+    ring
+
+/-- Multiplication by a nonzero rational element of an additively torsion-free ring
+reflects rationality. -/
+@[simp]
+theorem mul_mem_rationalSubring_iff [IsAddTorsionFree R]
+    (hx : x ∈ rationalSubring R) (hx₀ : x ≠ 0) :
+    x * y ∈ rationalSubring R ↔ y ∈ rationalSubring R :=
+  mul_mem_rationalSubring_iff_of_isRegular hx
+    (isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_mem_rationalSubring hx hx₀))
+
+/-- An element becomes rational modulo additive torsion precisely when some nonzero integer
+multiple of it is already an integer in the original ring. -/
+theorem mk_mem_rationalSubring_iff_exists_int_mul :
+    Ideal.Quotient.mk (scalarTorsionIdeal ℤ R) x ∈ rationalSubring _ ↔
+      ∃ a b : ℤ, b ≠ 0 ∧ (b : R) * x = a := by
+  rw [mem_rationalSubring_iff_exists_int_mul]
+  constructor
+  · rintro ⟨a, b, hb, h⟩
+    have he : Ideal.Quotient.mk (scalarTorsionIdeal ℤ R) ((b : R) * x) =
+        Ideal.Quotient.mk _ (a : R) := by simpa using h
+    obtain ⟨c, hc⟩ := mem_scalarTorsionIdeal.mp (Ideal.Quotient.eq.mp he)
+    refine ⟨(c : ℤ) * a, (c : ℤ) * b, mul_ne_zero (nonZeroDivisors.ne_zero c.property) hb, ?_⟩
+    simpa only [Submonoid.smul_def, zsmul_eq_mul, mul_sub, sub_eq_zero, Int.cast_mul, mul_assoc]
+      using hc
+  · rintro ⟨a, b, hb, h⟩
+    exact ⟨a, b, hb, by simpa using congrArg (Ideal.Quotient.mk (scalarTorsionIdeal ℤ R)) h⟩
 
 /-- In a ring of characteristic zero the homomorphism `ℤ[S⁻¹] →+* R` is injective, so the rational
 elements form a copy of `ℤ[S⁻¹]`. -/
