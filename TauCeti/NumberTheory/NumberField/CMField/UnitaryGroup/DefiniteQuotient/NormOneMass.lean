@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient.ClassSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.NormOneVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
@@ -19,23 +18,22 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
 Let `E` be a CM field, `G_f` the finite adelic unitary group of rank `n`, `Γ` the image in `G_f`
 of the rational unitary group of the standard space `I_n`, `K₀ = G_f ∩ GL_n(Ô)`, and
 `mass(n) = S_{Γ,K₀}(1)` the mass of the standard genus (`TauCeti.standardGenusMass E n`). This file
-proves `mass(n) > 0` and, when `E` contains a primitive fourth and a primitive seventh root of
-unity, that in rank `j + 1` the class sum over `Γ \ G_f / K₀` of the number of norm-one vectors
-of the lattice of `g` is `mass(j)`.
+proves, when `E` contains a primitive fourth and a primitive seventh root of unity, that in rank
+`j + 1` the class sum over `Γ \ G_f / K₀` of the number of norm-one vectors of the lattice of `g`
+is `mass(j)`.
 
-The norm-one vectors of the lattice of `g` map onto `Γ e ∩ g K₀ e` in `𝔸_f^n`, for a standard
-basis vector `e`, by Witt's theorem over `E` and over `Ô`. The stabiliser of the last basis vector
-of `E^{j+1}` is the image of the block embedding `a ↦ diag(a, 1)` of the group of rank `j`, and
-`diag(a, 1)` is rational, or integral, exactly when `a` is; unfolding the class sum along the
-orbit (`TauCeti.doubleCosetClassSum_ncard_orbit_inter`) gives the mass in rank `j`.
+Under the same root-of-unity hypotheses, the norm-one vectors of the lattice of `g` map onto
+`Γ e ∩ g K₀ e` in `𝔸_f^n`, for a standard basis vector `e`, by Witt's theorem over `E` and over
+`Ô` (`TauCeti.exists_mem_integralAdelicUnitaryGroup_smul_single_eq`). The stabiliser of the last
+basis vector of `E^{j+1}` is the image of the block embedding `a ↦ diag(a, 1)` of the group of
+rank `j`, and `diag(a, 1)` is rational, or integral, exactly when `a` is; unfolding the class sum
+along the orbit (`TauCeti.doubleCosetClassSum_ncard_orbit_inter`) gives the mass in rank `j`.
 
 ## Main results
 
-* `TauCeti.standardGenusMass_pos`: `0 < mass(n)`.
-* `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ` consists of the
-  elements of `G_f` with entries in `E`.
-* `TauCeti.FramedHermitianSpace.image_normOneVectors_standard_eq_orbit_inter`: the norm-one
-  vectors of the lattice of `g` form `Γ e ∩ g K₀ e`.
+* `TauCeti.FramedHermitianSpace.image_normOneVectors_standard_eq_orbit_inter`: when `E` contains
+  a primitive fourth and seventh root of unity, the image in `𝔸_f^n` of the norm-one vectors of
+  the lattice of `g` is `Γ e ∩ g K₀ e`.
 * `TauCeti.doubleCosetClassSum_ncard_normOneVectors_standard_eq_orbitMass`,
   `TauCeti.doubleCosetClassSum_ncard_normOneVectors_standard`: the class sum of the number of
   norm-one vectors in rank `j + 1` is the mass in rank `j`.
@@ -45,7 +43,8 @@ orbit (`TauCeti.doubleCosetClassSum_ncard_orbit_inter`) gives the mass in rank `
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/SiegelWeil/Mass.lean`, declarations `New.mem_stdRatPoints_iff`, `New.mass_pos`,
-`New.image_normOneLatticeVectors_eq_orbit_inter` and `New.classSum_card_norm_one_eq_mass`.
+`New.image_normOneLatticeVectors_eq_orbit_inter` and `New.classSum_card_norm_one_eq_mass`. The
+first two now live in `UnitaryGroup/AdelicFrame.lean` and `DefiniteQuotient/ClassSum.lean`.
 -/
 
 public section
@@ -59,64 +58,9 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
-variable (E) in
-/-- **The mass of the standard genus is positive.** -/
-theorem standardGenusMass_pos (n : ℕ) : 0 < standardGenusMass E n := by
-  rw [standardGenusMass_eq_orbitMass]
-  exact ((isUnitaryLevel_integralAdelicUnitaryGroup E (Fin n)).hasFiniteType_finiteRationalPoints
-    _).orbitMass_pos
-
 namespace FramedHermitianSpace
 
-/-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
-`E`. -/
-theorem mem_finiteRationalPoints_standard_iff {g : finiteAdelicUnitaryGroup E ι} :
-    g ∈ (standard E ι).finiteRationalPoints ↔
-      ∀ i j, ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j ∈ (algebraMap E 𝔸ᶠ[E]).range := by
-  rw [← GeneralLinearGroup.mem_range_map_iff, mem_finiteRationalPoints_iff]
-  simp only [frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
-  refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ, hγ⟩, fun ⟨γ, hγ⟩ ↦ ⟨⟨γ, ?_⟩, hγ⟩⟩
-  -- `γ` preserves the standard form, as its image `g` does.
-  have hg : (g : GL ι 𝔸ᶠ[E]) ∈ unitaryGroupOf 1 :=
-    (SetLike.ext_iff.1 unitaryGroupOf_one _).2 g.property
-  have hγ' : (γ : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E]) = (g : GL ι 𝔸ᶠ[E]) :=
-    congrArg Units.val hγ
-  rw [mem_unitaryGroupOf_iff, ← hγ'] at hg
-  rw [gram_standard, mem_unitaryGroupOf_iff]
-  refine Matrix.map_injective (FiniteAdeleRing.algebraMap_injective E
-    (RingOfIntegers.not_isField E)) ?_
-  beta_reduce
-  rw [Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose, conjTranspose_map _
-    fun x ↦ algebraMap_star_comm x, ← star_eq_conjTranspose, Matrix.map_one _ (map_zero _)
-    (map_one _)]
-  exact hg
-
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-open FiniteAdeleRing in
-/-- Witt over `Ô`: `K₀` moves a standard basis vector to every integral vector of norm one. -/
-private theorem exists_smul_single_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) (i₀ : κ) {z : κ → 𝔸ᶠ[E]} (hz : ∀ i, z i ∈ integralAdeles (𝓞 E) E)
-    (hzz : star z ⬝ᵥ z = 1) :
-    ∃ k : integralAdelicUnitaryGroup E κ, k • (Pi.single i₀ 1 : κ → 𝔸ᶠ[E]) = z := by
-  let X : Matrix κ Unit (integralAdeles (𝓞 E) E) := Matrix.of fun i _ ↦
-    (Pi.single i₀ 1 : κ → integralAdeles (𝓞 E) E) i
-  let Y : Matrix κ Unit (integralAdeles (𝓞 E) E) := Matrix.of fun i _ ↦ ⟨z i, hz i⟩
-  have hX : Xᴴ * X = 1 := by
-    refine Matrix.ext fun a b ↦ Subtype.ext ?_
-    simp [X, Matrix.mul_apply, Pi.single_apply, apply_ite]
-  have hY : Yᴴ * Y = 1 := by
-    refine Matrix.ext fun a b ↦ Subtype.ext ?_
-    have hYY : ((Yᴴ * Y) a b : 𝔸ᶠ[E]) = star z ⬝ᵥ z := by simp [Y, Matrix.mul_apply, dotProduct]
-    rw [hYY, hzz]
-    simp
-  obtain ⟨k, hk, hkXY⟩ :=
-    exists_mem_integralAdelicUnitaryGroup_mul_eq_of_conjTranspose_mul_self_eq_one h₄ h₇ hX hY
-  have hXe : X.map Subtype.val = Matrix.of fun i _ ↦ (Pi.single i₀ 1 : κ → 𝔸ᶠ[E]) i := by
-    ext i _
-    by_cases hi : i = i₀ <;> simp [X, hi]
-  rw [hXe] at hkXY
-  exact ⟨⟨k, hk⟩, funext fun i ↦ congrFun (congrFun hkXY i) ()⟩
 
 /-- **The norm-one vectors as an orbit intersection.** Let `E` contain a primitive fourth and a
 primitive seventh root of unity, and let `e` be a standard basis vector. The norm-one vectors of
@@ -150,7 +94,7 @@ theorem image_normOneVectors_standard_eq_orbit_inter {ζ₄ ζ₇ : E} (h₄ : I
     have hy1 : star (f ∘ y) ⬝ᵥ (f ∘ y) = 1 := by
       have hstar : f ∘ star y = star (f ∘ y) := funext fun i ↦ algebraMap_star_comm (y i)
       rw [← hstar, ← RingHom.map_dotProduct, hy.1, map_one]
-    refine exists_smul_single_eq h₄ h₇ i₀ hy.2 ?_
+    refine exists_mem_integralAdelicUnitaryGroup_smul_single_eq h₄ h₇ i₀ hy.2 ?_
     rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec,
       star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
         (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g⁻¹.property), hy1]
@@ -167,8 +111,7 @@ theorem image_normOneVectors_standard_eq_orbit_inter {ζ₄ ζ₇ : E} (h₄ : I
     -- `g⁻¹ y` is the column `k e` of `k ∈ K₀`.
     have hke' : (k : finiteAdelicUnitaryGroup E κ) • (Pi.single i₀ 1 : κ → 𝔸ᶠ[E]) =
         g⁻¹ • ((standard E κ).finiteRationalEmbedding u • (f ∘ Pi.single i₀ 1)) := by
-      rw [hfe]
-      exact hke
+      simpa only [hfe, Subgroup.smul_def, Subgroup.coe_mk] using hke
     simp only [hemb, Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, Subgroup.coe_inv] at hke'
     rw [← hke', mulVec_single_one, col_apply]
     exact mem_integralAdelicUnitaryGroup_iff.1 hk i i₀
@@ -189,9 +132,9 @@ private def blockInl :
     (finiteAdelicUnitaryGroup E ι).subtype) _ fun g ↦ by
     have h : fromBlocksGL ((g : GL ι 𝔸ᶠ[E]), (1 : GL Unit 𝔸ᶠ[E])) ∈ unitaryGroupOf
         (fromBlocks (1 : Matrix ι ι 𝔸ᶠ[E]) 0 0 (1 : Matrix Unit Unit 𝔸ᶠ[E])) :=
-      fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨by rw [unitaryGroupOf_one]; exact g.property,
-        one_mem _⟩
-    rwa [fromBlocks_one, unitaryGroupOf_one] at h
+      fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨unitaryGroupOf_one.ge g.property, one_mem _⟩
+    rw [fromBlocks_one] at h
+    exact unitaryGroupOf_one.le h
 
 private theorem coe_blockInl (g : finiteAdelicUnitaryGroup E ι) :
     ((blockInl E ι g : finiteAdelicUnitaryGroup E (ι ⊕ Unit)) : GL (ι ⊕ Unit) 𝔸ᶠ[E]) =
@@ -208,7 +151,8 @@ private theorem stabilizer_eq_range_blockInl :
   ext g
   have hA : (g : GL (ι ⊕ Unit) 𝔸ᶠ[E]) ∈
       unitaryGroupOf (fromBlocks (1 : Matrix ι ι 𝔸ᶠ[E]) 0 0 (1 : Matrix Unit Unit 𝔸ᶠ[E])) := by
-    rw [fromBlocks_one, unitaryGroupOf_one]; exact g.property
+    rw [fromBlocks_one]
+    exact unitaryGroupOf_one.ge g.property
   rw [mem_stabilizer_iff, Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, mulVec_single_one]
   have hcol : ((g : GL (ι ⊕ Unit) 𝔸ᶠ[E]) : Matrix (ι ⊕ Unit) (ι ⊕ Unit) 𝔸ᶠ[E]).col
       (Sum.inr ()) = Pi.single (Sum.inr ()) 1 ↔
@@ -218,10 +162,10 @@ private theorem stabilizer_eq_range_blockInl :
   rw [hcol, ← unitaryGroupOf.mem_range_fromBlocksInl_iff (g := ⟨_, hA⟩) isRegular_one.left]
   constructor
   · rintro ⟨a, ha⟩
-    exact ⟨⟨a, (SetLike.ext_iff.1 unitaryGroupOf_one _).1 a.property⟩,
+    exact ⟨⟨a, unitaryGroupOf_one.le a.property⟩,
       Subtype.ext ((unitaryGroupOf.coe_fromBlocksInl a).symm.trans (congrArg Subtype.val ha))⟩
   · rintro ⟨a, rfl⟩
-    exact ⟨⟨a, by rw [unitaryGroupOf_one]; exact a.property⟩,
+    exact ⟨⟨a, unitaryGroupOf_one.ge a.property⟩,
       Subtype.ext (unitaryGroupOf.coe_fromBlocksInl _)⟩
 
 private theorem comap_blockInl_finiteRationalPoints :
