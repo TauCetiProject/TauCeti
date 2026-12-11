@@ -310,7 +310,7 @@ theorem sSupIndep_simpleCoefficientSubmodules :
     sSupIndep (simpleCoefficientSubmodules k C) := by
   let D := WithConv (C →ₗ[k] k)
   apply ((Submodule.iSupIndep_restrictScalars_iff k).mpr
-    ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents D C))).sSupIndep_range.mono
+    (iSupIndep_isotypicComponents D C)).sSupIndep_range.mono
   rintro P ⟨M, hM, rfl⟩
   let := hM
   exact ⟨⟨_, isotypicComponent_convolution_mem_isotypicComponents (C := C) (M := M)⟩,

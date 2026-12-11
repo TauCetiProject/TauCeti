@@ -28,10 +28,11 @@ semisimplicity or finiteness assumption on `M`; in particular it preserves `finr
 (`TauCeti.finrank_linearMap_isotypicComponent`). A map from a semisimple isotypic module into an
 isotypic module of a different type is zero (`IsIsotypicOfType.linearMap_eq_zero`), and arbitrary
 dependent products (hence direct sums of copies) preserve `IsIsotypicOfType`
-(`IsIsotypicOfType.pi`, `IsIsotypicOfType.finsupp`). The isotypic components of pairwise
-non-isomorphic simple modules are independent (`TauCeti.iSupIndep_isotypicComponent`); this is the
-indexed form of Mathlib's `sSupIndep_isotypicComponents`, allowing types that do not occur in the
-module. In particular, the isotypic components of two non-isomorphic simple modules are disjoint
+(`IsIsotypicOfType.pi`, `IsIsotypicOfType.finsupp`). The family indexed by the nonzero
+components is independent (`TauCeti.iSupIndep_isotypicComponents`). Indexing instead by pairwise
+non-isomorphic simple modules allows types that do not occur in the module. The resulting family
+is still independent (`TauCeti.iSupIndep_isotypicComponent`). In particular, the isotypic
+components of two non-isomorphic simple modules are disjoint
 (`TauCeti.disjoint_isotypicComponent`), and a module with finitely many isotypic components receives
 nonzero maps from only finitely many of a family of pairwise non-isomorphic simple modules
 (`TauCeti.finite_setOf_nontrivial_linearMap`).
@@ -117,6 +118,12 @@ theorem isotypicComponent_mem_isotypicComponents_iff :
 
 end Hom
 
+/-- The nonzero isotypic components of any module form an independent family indexed by
+the components themselves. -/
+theorem iSupIndep_isotypicComponents (R M : Type*) [Ring R] [AddCommGroup M] [Module R M] :
+    iSupIndep fun c : isotypicComponents R M ↦ c.val :=
+  (sSupIndep_iff _).mp (sSupIndep_isotypicComponents R M)
+
 end TauCeti
 
 namespace IsIsotypicOfType
@@ -184,7 +191,7 @@ an element to its family of components, and its inverse adds the components up. 
 module-level counterpart of `IsSemisimpleModule.endAlgEquiv`. -/
 noncomputable def linearEquivIsotypicComponents : M ≃ₗ[R] Π₀ c : isotypicComponents R M, c.val := by
   classical
-  exact .symm <| ((sSupIndep_iff _).mp <| sSupIndep_isotypicComponents R M).linearEquiv <|
+  exact .symm <| (TauCeti.iSupIndep_isotypicComponents R M).linearEquiv <|
     (sSup_eq_iSup' _).symm.trans <| sSup_isotypicComponents R M
 
 variable {R M} [DecidableEq (isotypicComponents R M)]
@@ -195,7 +202,9 @@ theorem linearEquivIsotypicComponents_symm_apply (f : Π₀ c : isotypicComponen
       DFinsupp.lsum ℕ (fun c : isotypicComponents R M ↦ c.val.subtype) f := by
   simp only [linearEquivIsotypicComponents, LinearEquiv.symm_symm, iSupIndep.linearEquiv_apply,
     DFinsupp.lsum_apply_apply]
-  congr!
+  -- Only the subtype's decidable equality in the equivalence and the caller's instance differ.
+  congr 2
+  exact Subsingleton.elim _ _
 
 /-- The inverse of `linearEquivIsotypicComponents` sends the family that is `x` at the isotypic
 component `c` and zero elsewhere to `x`, viewed as an element of `M`. -/
@@ -344,7 +353,7 @@ theorem iSupIndep_isotypicComponent {κ : Type*} (S : κ → Type*) [∀ j, AddC
   -- Restricted to the nonzero components, the family is an injective reindexing of
   -- `isotypicComponents R M`.
   rw [← iSupIndep_ne_bot]
-  refine ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents R M)).comp
+  refine (iSupIndep_isotypicComponents R M).comp
     (f := fun j : {j // isotypicComponent R M (S j) ≠ ⊥} ↦
       ⟨_, isotypicComponent_mem_isotypicComponents_iff.mpr j.property⟩) ?_
   intro ⟨i, hi⟩ ⟨j, _⟩ hij

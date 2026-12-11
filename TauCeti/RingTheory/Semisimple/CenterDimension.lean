@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
+import TauCeti.RingTheory.SimpleModule.Isotypic
 
 /-!
 # The center bounds the number of simple modules of a semisimple algebra
@@ -110,8 +111,7 @@ private theorem exists_center_family :
       ∀ c, e c ∈ Subalgebra.center k R := by
   classical
   let _ : Fintype (isotypicComponents R R) := Fintype.ofFinite _
-  have hind : iSupIndep fun c : isotypicComponents R R ↦ c.val :=
-    (sSupIndep_iff _).mp (sSupIndep_isotypicComponents R R)
+  have hind := iSupIndep_isotypicComponents R R
   have htop : ⨆ c : isotypicComponents R R, c.val = ⊤ :=
     (sSup_eq_iSup' (isotypicComponents R R)).symm.trans (sSup_isotypicComponents R R)
   -- Any two decompositions along the components agree term by term.
@@ -175,7 +175,7 @@ theorem card_isotypicComponents_le_finrank_center [Module.Finite k (Subalgebra.c
   -- The chosen elements are linearly independent over `k`, one from each independent summand.
   have hli : LinearIndependent k e :=
     ((Submodule.iSupIndep_restrictScalars_iff k).mpr
-      ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents R R))).linearIndependent _ hmem hne
+      (iSupIndep_isotypicComponents R R)).linearIndependent _ hmem hne
   -- Read the independence inside the center and count.
   have hli' : LinearIndependent k fun c ↦ (⟨e c, hcen c⟩ : Subalgebra.center k R) :=
     LinearIndependent.of_comp (Subalgebra.center k R).val.toLinearMap hli

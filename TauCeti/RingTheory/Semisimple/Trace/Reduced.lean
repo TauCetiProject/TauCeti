@@ -248,7 +248,7 @@ theorem trace_mulLeft_eq_finsum_idealTrace (b : B) :
   have hint : DirectSum.IsInternal fun c : isotypicComponents B B ↦ c.val.restrictScalars F :=
     DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
       ((Submodule.iSupIndep_restrictScalars_iff F).mpr
-        ((sSupIndep_iff _).mp (sSupIndep_isotypicComponents B B))) <| by
+        (iSupIndep_isotypicComponents B B)) <| by
         rw [← Submodule.restrictScalars_iSup, ← sSup_eq_iSup', sSup_isotypicComponents,
           Submodule.restrictScalars_top]
   rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype,
