@@ -104,20 +104,31 @@ theorem IsThreshold.induce (h : G.IsThreshold) (s : Set V) : (G.induce s).IsThre
 theorem Iso.isThreshold_iff {H : SimpleGraph W} (e : G ≃g H) : G.IsThreshold ↔ H.IsThreshold :=
   ⟨fun h ↦ h.of_embedding e.symm.toEmbedding, fun h ↦ h.of_embedding e.toEmbedding⟩
 
+/-- Weights `w` on `s` describing the adjacency of the subgraph induced on `s` extend to weights
+`w'` on all vertices, equal to `w` on `s`, that describe the adjacency of distinct vertices of
+`s`. -/
+private theorem exists_extend_of_induce {s : Set V} {w : s → ℝ} {t : ℝ}
+    (hw : ∀ x y : s, x ≠ y → ((G.induce s).Adj x y ↔ t < w x + w y)) :
+    ∃ w' : V → ℝ, (∀ x (hx : x ∈ s), w' x = w ⟨x, hx⟩) ∧
+      ∀ x ∈ s, ∀ y ∈ s, x ≠ y → (G.Adj x y ↔ t < w' x + w' y) := by
+  have he (x : V) (hx : x ∈ s) : Function.extend Subtype.val w 0 x = w ⟨x, hx⟩ :=
+    Subtype.val_injective.extend_apply w _ ⟨x, hx⟩
+  refine ⟨Function.extend Subtype.val w 0, he, fun x hx y hy hxy ↦ ?_⟩
+  rw [he x hx, he y hy]
+  exact induce_adj.symm.trans (hw ⟨x, hx⟩ ⟨y, hy⟩ fun h ↦ hxy (congrArg Subtype.val h))
+
 /-- The subgraph induced on `s` is a threshold graph exactly when there are weights on all
 vertices and a threshold that describe the adjacency of distinct vertices of `s`. -/
 theorem isThreshold_induce_iff {s : Set V} :
     (G.induce s).IsThreshold ↔ ∃ (w : V → ℝ) (t : ℝ),
       ∀ x ∈ s, ∀ y ∈ s, x ≠ y → (G.Adj x y ↔ t < w x + w y) := by
-  classical
   constructor
   · rintro ⟨w, t, hw⟩
-    refine ⟨fun x ↦ if hx : x ∈ s then w ⟨x, hx⟩ else 0, t, fun x hx y hy hxy ↦ ?_⟩
-    simpa only [hx, hy, ↓reduceDIte, comap_adj, Function.Embedding.subtype_apply] using
-      hw ⟨x, hx⟩ ⟨y, hy⟩ (fun h ↦ hxy (congrArg Subtype.val h))
+    obtain ⟨w', -, hw'⟩ := exists_extend_of_induce hw
+    exact ⟨w', t, hw'⟩
   · rintro ⟨w, t, hw⟩
     exact ⟨fun x ↦ w x, t, fun x y hxy ↦
-      hw x x.property y y.property fun h ↦ hxy (Subtype.ext h)⟩
+      induce_adj.trans (hw x x.property y y.property fun h ↦ hxy (Subtype.ext h))⟩
 
 /-- If weights and a threshold describe the adjacency of distinct vertices of a nonempty finite
 set `S`, then `S` contains a vertex adjacent to no other vertex of `S`, or to all of them. -/
@@ -252,15 +263,9 @@ theorem IsThreshold.of_induce_compl_singleton {x : V} (h : (G.induce {x}ᶜ).IsT
   classical
   obtain ⟨w, hw₁, hw⟩ := h.exists_abs_lt_one
   -- Extend the bounded weights without losing their bounds or the zero threshold.
-  let w' : V → ℝ := Function.extend Subtype.val w (fun _ ↦ 0)
-  have he (y : V) (hy : y ≠ x) : w' y = w ⟨y, hy⟩ :=
-    Subtype.val_injective.extend_apply w _ ⟨y, hy⟩
+  obtain ⟨w', he, hw''⟩ := exists_extend_of_induce hw
   have hw' : ∀ a ∈ (Set.univ : Set V) \ {x}, ∀ b ∈ (Set.univ : Set V) \ {x},
-      a ≠ b → (G.Adj a b ↔ 0 < w' a + w' b) := by
-    intro a ha b hb hab
-    rw [he a ha.2, he b hb.2]
-    simpa only [comap_adj, Function.Embedding.subtype_apply] using
-      hw ⟨a, ha.2⟩ ⟨b, hb.2⟩ (fun h ↦ hab (congrArg Subtype.val h))
+      a ≠ b → (G.Adj a b ↔ 0 < w' a + w' b) := fun a ha b hb ↦ hw'' a ha.2 b hb.2
   -- The vertex `x` gets the weight `-1` if it is isolated and `1` if it is universal.
   have key (c : ℝ) (hc : ∀ y, y ≠ x → (G.Adj x y ↔ 0 < c + w' y)) : G.IsThreshold :=
     ⟨Function.update w' x c, 0, fun a b hab ↦
