@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Convex.Piecewise
+import TauCeti.Analysis.Convex.Reciprocal
 
 /-!
 # Burkholder's function and the scalar Bellman estimates
@@ -38,8 +40,15 @@ transforms on `Lᵖ([0, 1])`.
 * `TauCeti.mul_burkholderPhi_le`: the majorization estimate.
 * `TauCeti.convexOn_burkholderPhi_abs_add`: convexity of `t ↦ Φ_p(|x + t|, |y + ε t|)`.
 * `TauCeti.two_mul_burkholderPhi_abs_le`: the midpoint inequality.
+* `TauCeti.sub_one_le_of_concaveOn_reciprocal_majorant`: for `1 < p` and `0 ≤ b`,
+  a concave reciprocal majorant of `|(1 + t) / 2| ^ p - b ^ p * |(1 - t) / 2| ^ p`
+  forces `p - 1 ≤ b`. Domination is needed on `Icc (-1) 1`, and reciprocity only near
+  `1` from the left.
 
 ## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  §4.5, pp. 337–343.
 
 * D. L. Burkholder, *Boundary value problems and sharp inequalities for martingale transforms*,
   Ann. Probab. **12** (1984), 647–702.
@@ -52,6 +61,7 @@ public section
 namespace TauCeti
 
 open Set
+open scoped Topology
 
 /-- Burkholder's function `Φ_p(x, y) = (x + y) ^ (p - 1) * ((p - 1) * x - y)`. It is intended for
 nonnegative arguments, typically `x = |f|` and `y = |g|` for a function `f` and a transform `g`
@@ -73,10 +83,9 @@ variable {p : ℝ}
 `Φ_p(c x, c y) = c ^ p Φ_p(x, y)` for `c ≥ 0` and `x + y ≥ 0`. -/
 theorem burkholderPhi_mul_mul (hp : p ≠ 0) {c x y : ℝ} (hc : 0 ≤ c) (hxy : 0 ≤ x + y) :
     burkholderPhi p (c * x) (c * y) = c ^ p * burkholderPhi p x y := by
-  have hpow : c ^ p = c ^ (p - 1) * c := by
-    rw [← Real.rpow_add_one' hc (by simpa using hp)]
-    ring_nf
-  rw [burkholderPhi_def, burkholderPhi_def, ← mul_add, Real.mul_rpow hc hxy, hpow]
+  have he : p - 1 + 1 = p := sub_add_cancel p 1
+  conv_rhs => lhs; rw [← he, Real.rpow_add_one' hc (he.symm ▸ hp)]
+  rw [burkholderPhi_def, burkholderPhi_def, ← mul_add, Real.mul_rpow hc hxy]
   ring
 
 /-! ### The majorization estimate -/
@@ -185,18 +194,17 @@ private theorem burkholderConst_mul_le (hp : 2 ≤ p) {s : ℝ} (hs₀ : 0 ≤ s
   have hp₁' : 1 / p ≤ 1 := (div_le_one hp₀).2 (by linarith)
   suffices 0 ≤ F s by simp only [hF] at this; linarith
   rw [← hFp]
-  rcases le_total s (1 / p) with hsp | hsp
-  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 (1 / p)) hFc.continuousOn
-      (fun x _ => (hF' x).hasDerivWithinAt) (fun x hx => ?_) ⟨hs₀, hsp⟩
-      ⟨by positivity, le_rfl⟩ hsp
-    rw [interior_Icc] at hx
+  -- The same first derivative test applies to both exponent ranges.
+  refine isMinOn_Icc_of_deriv hFc.continuousAt hFc.continuousAt hFc.continuousAt
+    (fun x _ => (hF' x).differentiableAt.differentiableWithinAt)
+    (fun x _ => (hF' x).differentiableAt.differentiableWithinAt)
+    (fun x hx => ?_) (fun x hx => ?_) ⟨hs₀, hs₁⟩
+  · rw [(hF' x).deriv]
     have := (burkholderConst_sign hp hx.1.le (hx.2.le.trans hp₁')).1 hx.2.le
     exact mul_nonpos_of_nonneg_of_nonpos hp₀.le (by linarith)
-  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc (1 / p) 1) hFc.continuousOn
-      (fun x _ => (hF' x).hasDerivWithinAt) (fun x hx => ?_) ⟨le_rfl, hp₁'⟩ ⟨hsp, hs₁⟩ hsp
-    rw [interior_Icc] at hx
-    have := (burkholderConst_sign hp ((by positivity : (0 : ℝ) ≤ 1 / p).trans hx.1.le)
-      hx.2.le).2 hx.1.le
+  · rw [(hF' x).deriv]
+    have ha₀ : (0 : ℝ) ≤ 1 / p := by positivity
+    have := (burkholderConst_sign hp (ha₀.trans hx.1.le) hx.2.le).2 hx.1.le
     exact mul_nonneg hp₀.le (by linarith)
 
 /-- **The scalar Bellman majorization estimate.** For `2 ≤ p` and `x, y ≥ 0`,
@@ -388,5 +396,43 @@ theorem two_mul_burkholderPhi_abs_le (hp : 2 ≤ p) (x y a : ℝ) {ε : ℝ} (h�
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
   simp only [smul_eq_mul, mul_neg, ← sub_eq_add_neg, sub_self, mul_zero, add_zero] at h
   linarith
+
+/-- For `1 < p` and `0 ≤ b`, a concave reciprocal majorant of the scalar power difference
+forces the lower bound `p - 1 ≤ b`. Concavity is needed on a set containing `Icc (-1) 1`
+and a neighborhood of `1`, domination only on `Icc (-1) 1`, and reciprocity only eventually
+to the left of `1`. Differentiability and contact with the obstacle are not assumed. -/
+theorem sub_one_le_of_concaveOn_reciprocal_majorant {p b : ℝ} (hp : 1 < p) (hb : 0 ≤ b)
+    {w : ℝ → ℝ} {s : Set ℝ} (hw : ConcaveOn ℝ s w)
+    (hI : Icc (-1) 1 ⊆ s) (h1 : 1 ∈ interior s)
+    (hdom : ∀ t ∈ Icc (-1) 1, |(1 + t) / 2| ^ p - b ^ p * |(1 - t) / 2| ^ p ≤ w t)
+    (hs : ∀ᶠ t in 𝓝[<] 1, w t = |t| ^ p * w t⁻¹) : p - 1 ≤ b := by
+  have hp₀ : p ≠ 0 := by linarith
+  have hw₁ : 1 ≤ w 1 := by simpa [Real.zero_rpow hp₀] using hdom 1 (by constructor <;> norm_num)
+  -- The obstacle vanishes at a, whereas its value at 1 is one.
+  let a := (b - 1) / (b + 1)
+  have hb₁ : 0 < b + 1 := by positivity
+  have ha : a < 1 := (div_lt_one hb₁).2 (by linarith)
+  have ha₀ : -1 ≤ a := (le_div_iff₀ hb₁).2 (by linarith)
+  have hwa : 0 ≤ w a := by
+    have heq : (1 + a) / 2 = b * ((1 - a) / 2) := by dsimp [a]; field_simp; ring
+    have h := hdom a ⟨ha₀, ha.le⟩
+    rw [heq, abs_mul, abs_of_nonneg hb, Real.mul_rpow hb (abs_nonneg _), sub_self] at h
+    exact h
+  have hsec := hw.mul_le_two_mul_slope_of_reciprocal (hI ⟨ha₀, ha.le⟩) h1
+    (p := p) (by
+      filter_upwards [hs, (eventually_gt_nhds (zero_lt_one : (0 : ℝ) < 1)).filter_mono
+        nhdsWithin_le_nhds] with t ht ht₀
+      simpa [abs_of_pos ht₀] using ht) ha
+  rw [slope_comm, slope_def_field, ← mul_div_assoc] at hsec
+  have hsec' := (le_div_iff₀ (sub_pos.2 ha)).1 hsec
+  have hden : 1 - a = 2 / (b + 1) := by dsimp [a]; field_simp; ring
+  rw [hden] at hsec'
+  have hbound : p * w 1 ≤ (b + 1) * w 1 := by
+    have hstep : p * w 1 * 2 / (b + 1) ≤ 2 * w 1 := by
+      rw [mul_div_assoc]
+      nlinarith [hsec']
+    have := (div_le_iff₀ hb₁).1 hstep
+    nlinarith
+  nlinarith
 
 end TauCeti

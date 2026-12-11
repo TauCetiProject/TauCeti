@@ -115,6 +115,32 @@ theorem leechOctadVector_apply (c d : Fin 24 → ZMod 2) (k : Fin 24) :
     leechOctadVector c d k = 2 * (c k).val * (1 - 2 * (d k).val) :=
   (rfl)
 
+/-- The coordinates of a vector of the second shape have absolute value `2` where `c` is `1` and
+vanish where `c` is `0`. -/
+theorem abs_leechOctadVector (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    |leechOctadVector c d k| = 2 * ((c k).val : ℤ) := by
+  rw [leechOctadVector_apply]
+  generalize c k = x, d k = y
+  revert x y
+  decide
+
+/-- A coordinate of a vector of the second shape vanishes exactly where `c` is `0`. -/
+theorem leechOctadVector_eq_zero_iff {c d : Fin 24 → ZMod 2} {k : Fin 24} :
+    leechOctadVector c d k = 0 ↔ c k = 0 := by
+  rw [leechOctadVector_apply]
+  generalize c k = x, d k = y
+  revert x y
+  decide
+
+/-- The coordinates of a vector of the second shape have absolute value `2` where `c` is not
+`0`. -/
+theorem abs_leechOctadVector_of_ne_zero {c : Fin 24 → ZMod 2} (d : Fin 24 → ZMod 2) {k : Fin 24}
+    (h : c k ≠ 0) : |leechOctadVector c d k| = 2 := by
+  rw [leechOctadVector_apply]
+  generalize c k = x, d k = y at h ⊢
+  revert x y
+  decide
+
 /-- **The third shape of Leech minimal vectors**, in congruence coordinates: for a binary word `c`
 and a coordinate `j`, the integer vector whose coordinate `k ≠ j` is `-1` where `c` is `1` and
 `1` where `c` is `0`, and whose coordinate `j` is `3` where `c` is `1` and `-3` where `c` is
