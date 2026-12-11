@@ -212,8 +212,7 @@ theorem TwistingCocycle.twistedDifferential_map_comp [Fintype P] (f : DGAlgHom h
     simp
   rw [← linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, hf, hf,
     ← linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, toRowFinite_map,
-    mapRange_rowFiniteTwistedDifferential]
-  rfl
+    mapRange_rowFiniteTwistedDifferential, funext (RowFiniteTwistingCocycle.map_m f _)]
 
 namespace RowFiniteContinuationCocycle
 

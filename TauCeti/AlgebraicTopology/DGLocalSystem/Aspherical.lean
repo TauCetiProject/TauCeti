@@ -40,10 +40,7 @@ is that of the based path space. The degree-zero truncation induces an `R`-linea
 cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChainRight_eq_bot`) and is
 the group ring in degree zero (`TauCeti.loopChainRightCohomologyGradingZeroEquiv`).
 
-Over an aspherical space a cycle of the loop chain algebra whose truncation vanishes bounds a
-chain with any prescribed truncation
-(`TauCeti.exists_cubicalChainDifferential_eq_and_loopChainToGroupAlgebra_eq`): the truncation is a
-quasi-isomorphism, read on relative cycles. Since twisted complexes of semi-free cocycles preserve
+Since twisted complexes of semi-free cocycles preserve
 quasi-isomorphisms of DG algebras, a cycle of the twisted complex of a twisting cocycle over
 `C_*(Ω_b B; R)` is a boundary as soon as its truncation is a boundary of the twisted complex over
 `R[π₁(B, b)]` of the truncated cocycle (in the namespace `TauCeti.TwistingCocycle`,
@@ -60,8 +57,6 @@ quasi-isomorphisms of DG algebras, a cycle of the twisted complex of a twisting 
   degree-zero truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` is a quasi-isomorphism.
 * `TauCeti.exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero`: for an
   aspherical space, a cycle whose truncation vanishes is a boundary.
-* `TauCeti.exists_cubicalChainDifferential_eq_and_loopChainToGroupAlgebra_eq`: for an aspherical
-  space, a cycle whose truncation vanishes bounds a chain with any prescribed truncation.
 * `TauCeti.TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlgebraDGAlgHom`:
   for an aspherical space, a cycle of a twisted complex with loop-chain coefficients whose
   truncation is a boundary over the group ring is a boundary.
@@ -310,25 +305,6 @@ theorem loopChainRightCohomologyGradingZeroEquiv_apply (hB : ∀ n : ℕ, Subsin
       loopChainRightCohomologyToGroupAlgebra B b R c :=
   (rfl)
 
-/-- **Over an aspherical space, a cycle of the loop chain algebra with vanishing truncation bounds a
-chain with any prescribed truncation.** If `π_(n + 2)(B, b)` vanishes for every `n` and the
-degree-zero truncation `C_*(Ω_b B; R) → R[π₁(B, b)]` of a cycle `c` vanishes, then for every `a` in
-the group ring there is a chain `u` with `∂u = c` whose truncation is `a`. Since the group ring has
-the zero differential, this says that the truncation is a quasi-isomorphism. -/
-theorem exists_cubicalChainDifferential_eq_and_loopChainToGroupAlgebra_eq
-    (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) B b)) {c : loopChainAlgebra B b R}
-    (hc : cubicalChainDifferential (MooreLoopSpace B b) R c = 0)
-    (hT : loopChainToGroupAlgebra B b R c = 0) (a : MonoidAlgebra R (FundamentalGroup B b)) :
-    ∃ u, cubicalChainDifferential (MooreLoopSpace B b) R u = c ∧
-      loopChainToGroupAlgebra B b R u = a := by
-  obtain ⟨u, rfl⟩ :=
-    exists_cubicalChainDifferential_eq_of_loopChainToGroupAlgebra_eq_zero R hB hc hT
-  obtain ⟨y, hy⟩ := loopZeroChainToGroupAlgebra_surjective (R := R) (x := b)
-    (a - loopChainToGroupAlgebra B b R u)
-  refine ⟨u + cubicalChainLof (MooreLoopSpace B b) R 0 y, ?_, ?_⟩
-  · rw [map_add, cubicalChainDifferential_lof_zero, add_zero]
-  · rw [map_add, loopChainToGroupAlgebra_lof_zero, hy, add_sub_cancel]
-
 /-! ### Twisted complexes over an aspherical space -/
 
 variable {P : Type*} [Fintype P] {ind : P → ℤ}
@@ -360,9 +336,11 @@ theorem TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlg
   set E' := Finsupp.linearEquivFunOnFinite R (MonoidAlgebra R (FundamentalGroup B b)) P
   -- The truncation is a quasi-isomorphism, since the group ring has the zero differential.
   have hφ := (DGAlgHom.isQuasiIso_toRestrictScalars_iff φ).2 fun c w hc hcw ↦ by
-    obtain ⟨c', hc', hTc'⟩ := exists_cubicalChainDifferential_eq_and_loopChainToGroupAlgebra_eq R hB
-      hc (by simpa [φ] using hcw) w
-    exact ⟨c', 0, hc', by simpa [φ] using hTc'⟩
+    obtain ⟨c', hc', hTc'⟩ := φ.exists_d_eq_and_apply_eq
+      (fun a ↦ (loopChainToGroupAlgebra_surjective a).imp fun _ ↦
+        (loopChainToGroupAlgebraDGAlgHom_apply _).trans)
+      (bijective_cohomologyMap_loopChainToGroupAlgebraDGAlgHom R hB) hc hcw.symm
+    exact ⟨c', 0, hc', by rw [hTc', map_zero, add_zero]⟩
   -- Its injectivity on the cohomology of the free modules, written as finitely supported
   -- functions, gives the boundary.
   obtain ⟨u', -, hu', -⟩ := m.toRowFinite.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq

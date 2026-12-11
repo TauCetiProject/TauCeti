@@ -37,8 +37,9 @@ aspherical space the path-loop hypothesis, and with it the fibration theorem, re
 statement that the cycles of this complex over the group ring whose coefficient at `q` has
 augmentation zero are boundaries (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_groupAlgebra`). For a
-closed aspherical manifold `Y = M` and `θ` the identity, that statement is the acyclicity, away
-from the minimum, of the Morse complex of the contractible universal cover; it is not proved here.
+closed aspherical manifold `Y = M` and `θ` homotopic to the identity and sending every critical
+point to `y₀`, that statement is the acyclicity, away from the minimum, of the Morse complex of the
+contractible universal cover; it is not proved here.
 
 ## Main results
 
