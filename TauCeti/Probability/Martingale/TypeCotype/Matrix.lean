@@ -50,7 +50,9 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {K : Type} {mK : MeasurableSpace K} {ν : Measure K}
+section General
+
+variable {K : Type*} {mK : MeasurableSpace K} {ν : Measure K}
   {F : Filtration ℕ mK}
 
 /-- The `j`-th conditional difference of a function `g`: `E₀ g` for `j = 0` and
@@ -171,6 +173,13 @@ theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasura
       (Integrable.of_finite (f := f j))
     filter_upwards [h₁, h₃] with x hx₁ hx₃
     simp only [condDiff_succ, hd, hj, hx₃, Pi.sub_apply, hx₁, h₂, sub_self, sub_zero]
+
+end General
+
+/-! The type and cotype bounds quantify over martingales on spaces in `Type`, so the two matrix
+bounds below are stated for `K : Type`. -/
+
+variable {K : Type} {mK : MeasurableSpace K} {ν : Measure K} {F : Filtration ℕ mK}
 
 /-- **The synthesis matrix under a type bound.** If `X` has martingale type `q` with outer
 exponent `q` and constant `C`, the matrix of `(u₀, …, uₙ) ↦ E₀ u₀ + ∑_{j ≥ 1} (E_j - E_{j-1}) u_j`
