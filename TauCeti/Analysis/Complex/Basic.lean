@@ -56,9 +56,10 @@ For distinct points `x ≠ y` of the unit circle and real `t > 0`, `|t - 1| < �
 estimates describe the hyperbolic automorphisms of the unit disc fixing `x` and `y`.
 
 As a continuous real-linear equivalence, conjugation is its own inverse (`Complex.conjCLE_symm`,
-the counterpart of Mathlib's `Complex.conjLIE_symm`). Composing conjugation with negation gives
-the real-linear isometry `Complex.negConjLIE`, the reflection `z ↦ -conj z` across the imaginary
-axis.
+the counterpart of Mathlib's `Complex.conjLIE_symm`). Taking the real part of a real number read
+as a complex one is the identity, as continuous real-linear maps (`Complex.reCLM_comp_ofRealCLM`,
+the counterpart of `RCLike.reCLM_comp_ofRealCLM`). Composing conjugation with negation gives the
+real-linear isometry `Complex.negConjLIE`, the reflection `z ↦ -conj z` across the imaginary axis.
 
 If `c * a = conj c * b` for every complex `c`, then `a = b = 0`
 (`Complex.eq_zero_of_forall_mul_eq_conj_mul`).
@@ -488,6 +489,15 @@ theorem im_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).im = R
 @[simp]
 theorem conjCLE_symm : conjCLE.symm = conjCLE := by
   rw [← conjLIE_toCLE, ← LinearIsometryEquiv.toContinuousLinearEquiv_symm, conjLIE_symm]
+
+/-- Taking the real part of a real number read as a complex one gives it back, as continuous
+`ℝ`-linear maps. With `ContinuousLinearMap.compLp_comp_linear` and
+`ContinuousLinearMap.id_compLp`, `simp` reads off the real part of a real function read as a
+complex one. -/
+@[simp]
+theorem reCLM_comp_ofRealCLM : reCLM.comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp
 
 /-- The real-linear isometry that reflects the complex plane across the imaginary axis. -/
 noncomputable def negConjLIE : ℂ ≃ₗᵢ[ℝ] ℂ :=

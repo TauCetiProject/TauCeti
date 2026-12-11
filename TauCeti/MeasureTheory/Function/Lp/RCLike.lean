@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
@@ -32,11 +33,11 @@ of `w` (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp`, `MeasureTheory.Lp.im_inner
 Over `ℂ`, the real part of the inner product of `f + i g` and `f' + i g'` is `⟪f, f'⟫ + ⟪g, g'⟫`
 (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp_add_I_smul`).
 
-Over `ℂ`, taking the real part of a real number read as a complex one is the identity
-(`Complex.reCLM_comp_ofRealCLM`). The complex classes of `Lᵖ` that come from real ones under
-`Complex.ofRealCLM` are exactly those whose imaginary part vanishes almost everywhere
-(`MeasureTheory.Lp.mem_range_ofRealCLM_compLp_iff`); such a class is its real part read as a
-complex one (`MeasureTheory.Lp.ofRealCLM_compLp_reCLM_compLp`).
+Over `ℂ`, taking the real part of a real function read as a complex one gives it back
+(`MeasureTheory.Lp.reCLM_compLp_ofRealCLM_compLp`). The complex classes of `Lᵖ` that come from
+real ones under `Complex.ofRealCLM` are exactly those whose imaginary part vanishes almost
+everywhere (`MeasureTheory.Lp.mem_range_ofRealCLM_compLp_iff`); such a class is its real part read
+as a complex one (`MeasureTheory.Lp.ofRealCLM_compLp_reCLM_compLp`).
 -/
 
 public section
@@ -170,19 +171,6 @@ theorem re_inner_ofRealCLM_compLp_add_I_smul (f g f' g' : Lp ℝ 2 μ) :
   simp
 
 end MeasureTheory.Lp
-
-namespace Complex
-
-/-- Taking the real part of a real number read as a complex one gives it back, as continuous
-`ℝ`-linear maps. With `ContinuousLinearMap.compLp_comp_linear` and
-`ContinuousLinearMap.id_compLp`, `simp` reads off the real part of a real function read as a
-complex one. -/
-@[simp]
-theorem reCLM_comp_ofRealCLM : reCLM.comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
-  ext
-  simp
-
-end Complex
 
 namespace MeasureTheory.Lp
 
