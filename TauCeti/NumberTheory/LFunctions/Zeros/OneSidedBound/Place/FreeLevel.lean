@@ -27,9 +27,9 @@ Since there is an auxiliary place (`auxiliaryPrimePlaces_nonempty`), on a defini
 framed space every subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C`
 include an auxiliary place has trivial class stabilizers, whatever the twist places `Q`
 (`mackeySubgroup_eq_bot_of_le_lastLevel`). In particular this holds for the last levels with the
-auxiliary places as chosen places (`mackeySubgroup_lastLevel_eq_bot`). Their stabilizers then
-have one element (`natCard_mackeySubgroup_lastLevel`), the freeness under which the class inner
-product of algebraic modular forms of the level equals the stabilizer-weighted class sum.
+auxiliary places as chosen places (`mackeySubgroup_lastLevel_eq_bot`). This is the freeness
+under which the class inner product of algebraic modular forms of the level equals the
+stabilizer-weighted class sum.
 
 This is the chosen-place freeness of `New.Data.classAut_eq_bot_of_le_levelOf_chosenPlace` in
 `New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof], and, for the last
@@ -102,17 +102,5 @@ on a definite framed space, for every set `Q` of twist places. -/
       ⊥ :=
   have ⟨_, hw⟩ := D.auxiliaryPrimePlaces_nonempty
   D.mackeySubgroup_eq_bot_of_le_lastLevel V hw hw le_rfl g
-
-/-- The class stabilizers of a last level with the auxiliary places as chosen places have one
-element. This is the hypothesis `hfree` of
-`FramedHermitianSpace.levelClassInnerProductSpace_inner_eq_doubleCosetClassSum`, so at these
-levels the class inner product of algebraic modular forms equals the stabilizer-weighted class
-sum `doubleCosetClassSum`, all of whose weights are `1`. -/
-theorem natCard_mackeySubgroup_lastLevel {ι β : Type*} [Fintype ι] [DecidableEq ι]
-    [LinearOrder β] (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) (g : finiteAdelicUnitaryGroup E ι) :
-    Nat.card (mackeySubgroup g (ThetaLift.lastLevel D.auxiliaryPrimePlaces Q b)
-      V.finiteRationalPoints) = 1 := by
-  rw [D.mackeySubgroup_lastLevel_eq_bot V Q b g, Subgroup.card_bot]
 
 end TauCeti.OneSidedBound.AdmissibleData
