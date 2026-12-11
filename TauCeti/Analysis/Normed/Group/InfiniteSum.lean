@@ -28,6 +28,8 @@ A family whose finite partial sums are not Cauchy, for instance a non-summable f
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
 from the union of the previous ones, through Mathlib's `exists_seq_of_forall_finset_exists'`.
+For sequences, the blocks can be chosen in successive intervals with strictly increasing endpoints
+(`TauCeti.exists_strictMono_blocks_of_not_cauchySeq`).
 -/
 
 public section
@@ -83,5 +85,34 @@ theorem exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq {ι E : Type*}
       obtain ⟨t, hts, htε⟩ := hT (s.biUnion id)
       exact ⟨t, htε, (Finset.disjoint_biUnion_left s id t).1 hts.symm⟩
   exact ⟨ε, hε, t, ht, htε⟩
+
+open Finset in
+/-- Failure of the finite-tail Cauchy criterion gives large finite subsums in successive,
+disjoint intervals, with strictly increasing endpoints. -/
+theorem exists_strictMono_blocks_of_not_cauchySeq {E : Type*} [SeminormedAddCommGroup E]
+    {x : ℕ → E}
+    (hx : ¬CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, x i) :
+    ∃ ε > 0, ∃ n : ℕ → ℕ, StrictMono n ∧ ∃ t : ℕ → Finset ℕ,
+      (∀ k, t k ⊆ Ico (n k) (n (k + 1))) ∧ ∀ k, ε ≤ ‖∑ i ∈ t k, x i‖ := by
+  classical
+  rw [cauchySeq_finset_iff_vanishing_norm] at hx
+  push Not at hx
+  obtain ⟨ε, hε, ht⟩ := hx
+  have hb (N : ℕ) : ∃ t : Finset ℕ, (∀ i ∈ t, N ≤ i) ∧ ε ≤ ‖∑ i ∈ t, x i‖ := by
+    obtain ⟨t, hdisj, hnorm⟩ := ht (range N)
+    exact ⟨t, fun i hi ↦ Nat.le_of_not_lt fun h ↦
+      Finset.disjoint_left.1 hdisj hi (mem_range.2 h), hnorm⟩
+  choose b hbn hbe using hb
+  let step (N : ℕ) := max (N + 1) ((b N).sup id + 1)
+  let n (k : ℕ) := step^[k] 0
+  have hn (k : ℕ) : n (k + 1) = step (n k) := Function.iterate_succ_apply' _ _ _
+  have hmono : StrictMono n := strictMono_nat_of_lt_succ fun k ↦ by
+    rw [hn]
+    exact lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
+  refine ⟨ε, hε, n, hmono, fun k ↦ b (n k), ?_, fun k ↦ hbe (n k)⟩
+  intro k i hi
+  rw [mem_Ico, hn]
+  exact ⟨hbn _ i hi, lt_of_le_of_lt (Finset.le_sup (f := id) hi)
+    (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _))⟩
 
 end TauCeti

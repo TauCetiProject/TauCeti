@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import TauCeti.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
 # Ordered subseries and unconditional summability
@@ -31,33 +32,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {E : Type*} [SeminormedAddCommGroup E] {x : ℕ → E}
-
-/-- Failure of the finite-tail Cauchy criterion gives large finite subsums in successive,
-disjoint intervals, with strictly increasing endpoints. -/
-theorem exists_strictMono_blocks_of_not_cauchySeq
-    (hx : ¬CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, x i) :
-    ∃ ε > 0, ∃ n : ℕ → ℕ, StrictMono n ∧ ∃ t : ℕ → Finset ℕ,
-      (∀ k, t k ⊆ Ico (n k) (n (k + 1))) ∧ ∀ k, ε ≤ ‖∑ i ∈ t k, x i‖ := by
-  classical
-  rw [cauchySeq_finset_iff_vanishing_norm] at hx
-  push Not at hx
-  obtain ⟨ε, hε, ht⟩ := hx
-  have hb (N : ℕ) : ∃ t : Finset ℕ, (∀ i ∈ t, N ≤ i) ∧ ε ≤ ‖∑ i ∈ t, x i‖ := by
-    obtain ⟨t, hdisj, hnorm⟩ := ht (range N)
-    exact ⟨t, fun i hi ↦ Nat.le_of_not_lt fun h ↦
-      Finset.disjoint_left.1 hdisj hi (mem_range.2 h), hnorm⟩
-  choose b hbn hbe using hb
-  let step (N : ℕ) := max (N + 1) ((b N).sup id + 1)
-  let n (k : ℕ) := step^[k] 0
-  have hn (k : ℕ) : n (k + 1) = step (n k) := Function.iterate_succ_apply' _ _ _
-  have hmono : StrictMono n := strictMono_nat_of_lt_succ fun k ↦ by
-    rw [hn]
-    exact lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
-  refine ⟨ε, hε, n, hmono, fun k ↦ b (n k), ?_, fun k ↦ hbe (n k)⟩
-  intro k i hi
-  rw [mem_Ico, hn]
-  exact ⟨hbn _ i hi, lt_of_le_of_lt (Finset.le_sup (f := id) hi)
-    (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _))⟩
 
 /-- Finite partial sums are Cauchy if and only if every subseries has Cauchy partial sums in
 the original order. This criterion does not require the ambient space to be complete. -/
@@ -89,13 +63,9 @@ theorem cauchySeq_finset_iff_forall_cauchySeq_subseries :
         · rintro ⟨⟨hlo, hhi⟩, j, hij⟩
           have hj := mem_Ico.1 (ht j hij)
           have : j = k := by
-            apply le_antisymm <;> by_contra hle
-            · have hkj : k + 1 ≤ j := by omega
-              have := hn.monotone hkj
-              omega
-            · have hjk : j + 1 ≤ k := by omega
-              have := hn.monotone hjk
-              omega
+            by_contra hne
+            exact Set.disjoint_left.1 (hn.monotone.pairwise_disjoint_on_Ico_succ hne)
+              hj ⟨hlo, hhi⟩
           simpa [this] using hij
         · intro hi
           exact ⟨mem_Ico.1 (ht k hi), k, hi⟩
