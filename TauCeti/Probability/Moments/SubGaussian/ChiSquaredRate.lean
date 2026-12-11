@@ -37,7 +37,8 @@ the Johnson-Lindenstrauss exponent `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`.
 * `ProbabilityTheory.iIndepFun.measureReal_sum_sq_lt_one_sub_mul_card_le`: for `ε ≥ 0`,
   `P(S < (1 - ε) k) ≤ exp (-k g(ε) / 2)`.
 * `ProbabilityTheory.iIndepFun.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le`: the two tails
-  together, `P(|S / k - 1| > ε) ≤ 2 exp (-k g(ε) / 2)`.
+  together, `P(|S / k - 1| > ε) ≤ 2 exp (-k g(ε) / 2)` for `1`-sub-Gaussian `X i` with
+  `E X i ^ 2 = 1`, which implies `E X i ^ 4 ≤ 3`.
 
 ## References
 
@@ -201,12 +202,12 @@ theorem measureReal_sum_sq_lt_one_sub_mul_card_le (hindep : iIndepFun X P)
   linear_combination this
 
 /-- **Two-sided chi-squared tail for sums of squares of sub-Gaussian variables.** If the `X i`
-are independent and `1`-sub-Gaussian with `E X i ^ 2 = 1` and `E X i ^ 4 ≤ 3`, then for `ε ≥ 0`,
+are independent and `1`-sub-Gaussian with `E X i ^ 2 = 1`, then for `ε ≥ 0`,
 `P(|k⁻¹ ∑ i, X i ^ 2 - 1| > ε) ≤ 2 exp (-k (ε ^ 2 / 2 - ε ^ 3 / 3) / 2)`, where `k` is the number
 of variables. -/
 theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X P)
-    (hX : ∀ i, HasSubgaussianMGF (X i) 1 P) (h2 : ∀ i, ∫ ω, X i ω ^ 2 ∂P = 1)
-    (h4 : ∀ i, ∫ ω, X i ω ^ 4 ∂P ≤ 3) {ε : ℝ} (hε : 0 ≤ ε) :
+    (hX : ∀ i, HasSubgaussianMGF (X i) 1 P) (h2 : ∀ i, ∫ ω, X i ω ^ 2 ∂P = 1) {ε : ℝ}
+    (hε : 0 ≤ ε) :
     P.real {ω | ε < |(Fintype.card ι : ℝ)⁻¹ * ∑ i, X i ω ^ 2 - 1|} ≤
       2 * exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
@@ -230,7 +231,7 @@ theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X 
     _ ≤ _ := measureReal_union_le _ _
     _ ≤ _ := add_le_add (hindep.measureReal_one_add_mul_card_le_sum_sq_le hX hε)
         (hindep.measureReal_sum_sq_lt_one_sub_mul_card_le (fun i ↦ (hX i).memLp 4)
-          (fun i ↦ (h2 i).ge) h4 hε)
+          (fun i ↦ (h2 i).ge) (fun i ↦ (hX i).integral_pow_four_le_three (h2 i)) hε)
     _ = _ := (two_mul _).symm
 
 end ProbabilityTheory.iIndepFun
