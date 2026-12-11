@@ -429,6 +429,27 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
 
+/-- At three dots, the braid polynomial is the exact quotient of the difference of the two
+evaluations of `Q`: this is the numerator of the braid defect in `psi_braid`. -/
+theorem sub_mul_orderedProdEval_braidPolynomial (t t' u : Fin n) (a b : I) :
+    (y (P := P) t' - y t) * orderedProdEval ![y (P := P) t, y t', y u] (P.braidPolynomial a b) =
+      orderedProdEval ![y (P := P) t', y u] (P.Q a b) -
+        orderedProdEval ![y (P := P) t, y u] (P.Q a b) := by
+  have hx : ![y (P := P) t, y t', y u] = y ∘ ![t, t', u] := FinVec.map_eq y ![t, t', u]
+  have hc : Pairwise fun r s : Fin 3 =>
+      Commute ((y (P := P) ∘ ![t, t', u]) r) ((y ∘ ![t, t', u]) s) :=
+    fun _ _ _ => commute_y _ _
+  have h := congrArg (orderedProdEval (R := k) (y (P := P) ∘ ![t, t', u]))
+    (P.sub_mul_braidPolynomial a b)
+  rw [orderedProdEval_mul_of_pairwise_commute hc, map_sub, map_sub, orderedProdEval_X,
+    orderedProdEval_X, orderedProdEval_rename_of_pairwise_commute hc,
+    orderedProdEval_rename_of_pairwise_commute hc] at h
+  have h₁ : (y (P := P) ∘ ![t, t', u]) ∘ ![1, 2] = ![y t', y u] := by
+    ext r; fin_cases r <;> simp
+  have h₀ : (y (P := P) ∘ ![t, t', u]) ∘ ![0, 2] = ![y t, y u] := by
+    ext r; fin_cases r <;> simp
+  rwa [hx, ← h₁, ← h₀]
+
 /-- An element of the quiver Hecke algebra is determined by its products with all sequence
 idempotents on the left. -/
 theorem eq_of_forall_e_mul_eq {z w : QuiverHeckeAlgebra P n} (h : ∀ l, e l * z = e l * w) :
