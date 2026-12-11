@@ -21,7 +21,8 @@ the interpolation formula derived from `CompatibleCouple.ofReal_kFunctional_l1Li
 * `TauCeti.WeakLp`: weak Lebesgue space as the real interpolation space of `L¹` and `L^∞`.
 * `TauCeti.WeakLp.exists_ae_eq_iff_memLorentz`: identification with the weak Lorentz class.
 * `TauCeti.MemLorentz.toWeakLp`: construct a weak Lebesgue space element from a function.
-* `TauCeti.WeakLp.eNorm_eq_iSup_lintegral`: the norm as a supremum of weighted integrals
+* `TauCeti.WeakLp.eNorm_eq_iSup_integratedDecreasingRearrangement`: the norm as a supremum
+  of weighted integrals
   of the decreasing rearrangement.
 
 ## References
@@ -102,7 +103,7 @@ theorem exists_ae_eq_iff_memLorentz (hp : 1 < p) {f : α → E} :
     fun ⟨v, hv, hf⟩ ↦ ⟨KMethodSpace.mk v hv, by simpa only [toAEEqFun_mk] using hf⟩⟩
 
 /-- The interpolation norm is the Marcinkiewicz norm for the power gauge `t ^ (1 - 1/p)`. -/
-theorem eNorm_eq_iSup_lintegral (u : WeakLp E p μ) :
+theorem eNorm_eq_iSup_integratedDecreasingRearrangement (u : WeakLp E p μ) :
     ‖u‖ₑ = ⨆ t > 0, ENNReal.ofReal (t ^ (p⁻¹ - 1)) *
       μ.integratedDecreasingRearrangement (‖(toAEEqFun u) ·‖ₑ) t := by
   rw [KMethodSpace.eNorm_eq_kMethodENorm, toAEEqFun_apply u]

@@ -90,7 +90,7 @@ def marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) : FunctionNorm μ where
         c * μ.integratedDecreasingRearrangement f t := by
       rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_smul c f),
         ← μ.integratedDecreasingRearrangement_const_mul]
-      congr 1
+      simp [Pi.smul_def, ENNReal.smul_def]
     simp_rw [h, mul_div_assoc, ENNReal.mul_iSup]
   mono' f g hfg := iSup₂_mono fun t _ ↦ ENNReal.div_le_div_right
     (μ.integratedDecreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 hfg) t) _
