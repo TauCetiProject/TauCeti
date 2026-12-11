@@ -7,38 +7,37 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.GroupTheory.Perm.Sign
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Signed Laurent alternants
 
-For a labelling `ε : ι → S` (e.g. a sign vector) and an exponent `κ : ι → ℤ`, the signed
-alternant is the Laurent polynomial `∑ sgn(w) x ^ (κ ∘ w)` in `AddMonoidAlgebra R (ι → ℤ)`, summed
-over the permutations `w` of `ι` that preserve `ε`. For constant `ε` it is the full alternant over
-all permutations (`TauCeti.signedAlternant_const`).
+For a labelling `ε : ι → S` (e.g. a sign vector) and an exponent `κ : ι → A` (typically
+`A = ℤ`), the signed alternant is the Laurent polynomial `∑ sgn(w) x ^ (κ ∘ w)` in
+`AddMonoidAlgebra R (ι → A)`, summed over the permutations `w ∈ fiberSubgroup ε` preserving `ε`.
 
 This differs from `TauCeti.alternant`, the determinant `det (X_i ^ α_j)` in `MvPolynomial` with
 natural exponents and all permutations, and from `TauCeti.weylNumerator`, the alternating sum over
-the Weyl group of an abstract root pairing. Here exponents are integers and the group is the
-stabiliser of `ε` in the symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
+the Weyl group of an abstract root pairing. Here the group is the stabiliser of `ε` in the
+symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
 
 ## Main definitions
 
-* `TauCeti.signedAlternant R ε κ`: the Laurent polynomial `∑_{ε ∘ w = ε} sgn(w) x ^ (κ ∘ w)`.
-* `TauCeti.IsWeylAntisymm ε t`: `t (γ ∘ w) = sgn(w) t γ` for every `w` with `ε ∘ w = ε`.
+* `TauCeti.signedAlternant R ε κ`: the signed alternant `∑_{w ∈ fiberSubgroup ε} sgn(w) x^(κ ∘ w)`.
+* `TauCeti.IsWeylAntisymm ε t`: `t (γ ∘ w) = sgn(w) t γ` for every `w ∈ fiberSubgroup ε`.
 
 ## Main results
 
-* `TauCeti.coeff_signedAlternant`: the coefficient at `γ` is the sum of `sgn(w)` over the `w`
-  with `ε ∘ w = ε` and `κ ∘ w = γ`.
-* `TauCeti.coeff_signedAlternant_self`: if `i ↦ (ε i, κ i)` is injective, the coefficient at `κ`
-  is `1`.
+* `TauCeti.coeff_signedAlternant`: the coefficient at `γ` is the sum of `sgn(w)` over the
+  `w ∈ fiberSubgroup ε` with `κ ∘ w = γ`; if `i ↦ (ε i, κ i)` is injective, it is `1` at `κ`.
 * `TauCeti.exists_of_coeff_signedAlternant_ne_zero`: the exponents of the signed alternant of
-  `κ` are the `κ ∘ w` with `ε ∘ w = ε`.
-* `TauCeti.signedAlternant_comp_perm`: reindexing `κ` by `w` with `ε ∘ w = ε` multiplies the
-  signed alternant by `sgn(w)`.
-* `TauCeti.isWeylAntisymm_signedAlternant`: the coefficients of a signed alternant are
-  antisymmetric.
+  `κ` are contained in the orbit `{κ ∘ w | w ∈ fiberSubgroup ε}`.
+* `TauCeti.signedAlternant_comp_perm`, `TauCeti.isWeylAntisymm_signedAlternant`: reindexing `κ`
+  by `w ∈ fiberSubgroup ε` multiplies the signed alternant by `sgn(w)`, and its coefficients are
+  antisymmetric; `TauCeti.signedAlternant_eq_zero`: it vanishes if two indices share their label
+  and exponent.
 * `TauCeti.eq_smul_of_coeff_eq_on`: antisymmetric Laurent polynomials whose exponents all have
   conjugates in a set `L` and that agree on `L` up to a scalar are proportional.
 
@@ -60,112 +59,140 @@ namespace TauCeti
 
 open AddMonoidAlgebra Equiv Finset Function
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Type*}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S A : Type*}
 
-/-- A function `t` on `ℤ^ι` is **Weyl antisymmetric** for the labelling `ε` if
-`t (γ ∘ w) = sgn(w) t γ` for every permutation `w` that preserves `ε`. -/
-def IsWeylAntisymm {R : Type*} [Mul R] [IntCast R] (ε : ι → S) (t : (ι → ℤ) → R) : Prop :=
-  ∀ w : Perm ι, ε ∘ w = ε → ∀ γ : ι → ℤ, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ
+/-- A function `t` on `A^ι` is **Weyl antisymmetric** for the labelling `ε` if
+`t (γ ∘ w) = sgn(w) t γ` for every permutation `w` in `fiberSubgroup ε`. -/
+def IsWeylAntisymm {R : Type*} [Mul R] [IntCast R] (ε : ι → S) (t : (ι → A) → R) : Prop :=
+  ∀ w ∈ fiberSubgroup ε, ∀ γ : ι → A, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ
 
-theorem isWeylAntisymm_iff {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → ℤ) → R} :
-    IsWeylAntisymm ε t ↔
-      ∀ w : Perm ι, ε ∘ w = ε → ∀ γ : ι → ℤ, t (γ ∘ w) = (Perm.sign w : ℤ) * t γ :=
-  Iff.rfl
-
-theorem IsWeylAntisymm.apply {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → ℤ) → R}
-    (ht : IsWeylAntisymm ε t) {w : Perm ι} (hw : ε ∘ w = ε) (γ : ι → ℤ) :
+theorem IsWeylAntisymm.apply {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t : (ι → A) → R}
+    (ht : IsWeylAntisymm ε t) {w : Perm ι} (hw : w ∈ fiberSubgroup ε) (γ : ι → A) :
     t (γ ∘ w) = (Perm.sign w : ℤ) * t γ :=
   ht w hw γ
 
 section Ring
 
-variable (R : Type*) [Ring R] [DecidableEq S]
+variable (R : Type*) [Ring R]
 
-/-- The **signed alternant** `∑ sgn(w) x ^ (κ ∘ w)` of `κ : ι → ℤ`, summed over the permutations
-`w` that preserve the labelling `ε`, that is, over the stabiliser of `ε` in `Perm ι`. -/
-noncomputable def signedAlternant (ε : ι → S) (κ : ι → ℤ) : AddMonoidAlgebra R (ι → ℤ) :=
-  ∑ w ∈ univ.filter fun w : Perm ι ↦ ε ∘ w = ε, single (κ ∘ w) ((Perm.sign w : ℤ) : R)
+open Classical in
+/-- The **signed alternant** `∑ sgn(w) x ^ (κ ∘ w)` of `κ : ι → A`, summed over the permutations
+`w` in `fiberSubgroup ε`, the stabiliser of the labelling `ε` in `Perm ι`. -/
+noncomputable def signedAlternant (ε : ι → S) (κ : ι → A) : AddMonoidAlgebra R (ι → A) :=
+  ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)
 
 variable {R}
 
-theorem signedAlternant_def (ε : ι → S) (κ : ι → ℤ) :
+open Classical in
+theorem signedAlternant_def (ε : ι → S) (κ : ι → A) :
     signedAlternant R ε κ =
-      ∑ w ∈ univ.filter (fun w : Perm ι ↦ ε ∘ w = ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R) :=
+      ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R) :=
   (rfl)
 
 /-- For a constant labelling the signed alternant is the full alternant. -/
-theorem signedAlternant_const (s : S) (κ : ι → ℤ) :
+theorem signedAlternant_const (s : S) (κ : ι → A) :
     signedAlternant R (fun _ ↦ s) κ = ∑ w : Perm ι, single (κ ∘ w) ((Perm.sign w : ℤ) : R) := by
-  simp [signedAlternant, comp_def]
+  simp [signedAlternant]
 
+open Classical in
 /-- The coefficient of `x ^ γ` in the signed alternant of `κ` is the sum of the signs of the
-permutations `w` with `ε ∘ w = ε` and `κ ∘ w = γ`. -/
-theorem coeff_signedAlternant (ε : ι → S) (κ γ : ι → ℤ) :
+permutations `w ∈ fiberSubgroup ε` with `κ ∘ w = γ`. -/
+theorem coeff_signedAlternant (ε : ι → S) (κ γ : ι → A) :
     (signedAlternant R ε κ).coeff γ =
-      ∑ w ∈ univ.filter fun w : Perm ι ↦ ε ∘ w = ε ∧ κ ∘ w = γ, ((Perm.sign w : ℤ) : R) := by
+      ∑ w ∈ univ.filter fun w ↦ w ∈ fiberSubgroup ε ∧ κ ∘ w = γ, ((Perm.sign w : ℤ) : R) := by
   rw [signedAlternant, coeff_sum, Finsupp.finsetSum_apply, sum_filter, sum_filter]
   refine sum_congr rfl fun w _ ↦ ?_
   split_ifs <;> simp_all [coeff_single]
 
-/-- If `i ↦ (ε i, κ i)` is injective, the coefficient of `x ^ κ` in the signed alternant of `κ`
-is `1`. -/
+/-- If `i ↦ (ε i, κ i)` is injective, the coefficient of `x ^ κ` in the alternant of `κ` is `1`. -/
 @[simp]
-theorem coeff_signedAlternant_self {ε : ι → S} {κ : ι → ℤ} (hεκ : Injective fun i ↦ (ε i, κ i)) :
+theorem coeff_signedAlternant_self {ε : ι → S} {κ : ι → A} (hεκ : Injective fun i ↦ (ε i, κ i)) :
     (signedAlternant R ε κ).coeff κ = 1 := by
+  classical
   rw [coeff_signedAlternant, sum_eq_single_of_mem 1 (by simp) fun w hw hne ↦ absurd (Perm.ext
-    fun a ↦ hεκ (Prod.ext (congrFun (mem_filter.1 hw).2.1 a) (congrFun (mem_filter.1 hw).2.2 a)))
-    hne]
+    fun a ↦ hεκ (Prod.ext (mem_fiberSubgroup.1 (mem_filter.1 hw).2.1 a)
+    (congrFun (mem_filter.1 hw).2.2 a))) hne]
   simp
 
 /-- If the coefficient of `x ^ γ` in the signed alternant of `κ` is nonzero, then `γ = κ ∘ w` for
-some permutation `w` with `ε ∘ w = ε`. -/
-theorem exists_of_coeff_signedAlternant_ne_zero {ε : ι → S} {κ γ : ι → ℤ}
-    (h : (signedAlternant R ε κ).coeff γ ≠ 0) : ∃ w : Perm ι, ε ∘ w = ε ∧ κ ∘ w = γ := by
-  rw [coeff_signedAlternant] at h
-  obtain ⟨w, hw, -⟩ := exists_ne_zero_of_sum_ne_zero h
+some `w ∈ fiberSubgroup ε`. -/
+theorem exists_of_coeff_signedAlternant_ne_zero {ε : ι → S} {κ γ : ι → A}
+    (h : (signedAlternant R ε κ).coeff γ ≠ 0) : ∃ w ∈ fiberSubgroup ε, κ ∘ w = γ := by
+  classical
+  obtain ⟨w, hw, -⟩ := exists_ne_zero_of_sum_ne_zero (by rwa [coeff_signedAlternant] at h)
   exact ⟨w, (mem_filter.1 hw).2⟩
 
-/-- Reindexing `κ` by a permutation `w` with `ε ∘ w = ε` multiplies the signed alternant by
-`sgn(w)`. -/
-theorem signedAlternant_comp_perm {ε : ι → S} {w : Perm ι} (hw : ε ∘ w = ε) (κ : ι → ℤ) :
+/-- Reindexing `κ` by `w ∈ fiberSubgroup ε` multiplies the signed alternant by `sgn(w)`. -/
+@[simp]
+theorem signedAlternant_comp_perm {ε : ι → S} {w : Perm ι} (hw : w ∈ fiberSubgroup ε)
+    (κ : ι → A) :
     signedAlternant R ε (κ ∘ w) = ((Perm.sign w : ℤ) : R) • signedAlternant R ε κ := by
-  rw [signedAlternant, signedAlternant, smul_sum]
+  classical
+  rw [signedAlternant_def, signedAlternant_def, smul_sum]
   refine sum_equiv (Equiv.mulLeft w) (fun u ↦ ?_) fun u _ ↦ ?_
-  · simp [Perm.coe_mul, ← comp_assoc, hw]
+  · simp only [mem_filter_univ, Equiv.coe_mulLeft, (fiberSubgroup ε).mul_mem_cancel_left hw]
   · simp [smul_single, Perm.sign_mul, ← mul_assoc, ← Int.cast_mul, Perm.coe_mul, comp_assoc]
 
-/-- The coefficients of a signed alternant are Weyl antisymmetric. -/
-theorem isWeylAntisymm_signedAlternant (ε : ι → S) (κ : ι → ℤ) :
-    IsWeylAntisymm ε (signedAlternant R ε κ).coeff := by
+/-- If two indices share their label and exponent, the signed alternant vanishes. -/
+theorem signedAlternant_eq_zero {ε : ι → S} {κ : ι → A} {i j : ι} (hij : i ≠ j)
+    (hε : ε i = ε j) (hκ : κ i = κ j) : signedAlternant R ε κ = 0 := by
+  classical
+  refine sum_involution (fun u _ ↦ swap i j * u) (fun u _ ↦ ?_) (fun u _ _ h ↦ ?_)
+    (fun u hu ↦ by simpa using mul_mem (swap_mem_fiberSubgroup hε) (mem_filter.1 hu).2)
+    (fun u _ ↦ swap_mul_self_mul i j u)
+  · have hκs : κ ∘ swap i j = κ := funext fun x ↦ by
+      simp only [comp_apply, swap_apply_def]; split_ifs <;> simp_all
+    rw [Perm.coe_mul, ← comp_assoc, hκs, ← single_add, Perm.sign_mul, Perm.sign_swap hij]
+    simp
+  · exact hij (by simpa [swap_eq_one_iff] using h)
+
+/-- The product of a Weyl antisymmetric `P` with a `Q` whose coefficients are invariant under
+`fiberSubgroup ε` is Weyl antisymmetric. -/
+theorem IsWeylAntisymm.mul_left [AddMonoid A] {ε : ι → S} {P Q : AddMonoidAlgebra R (ι → A)}
+    (hP : IsWeylAntisymm ε P.coeff)
+    (hQ : ∀ w ∈ fiberSubgroup ε, ∀ γ : ι → A, Q.coeff (γ ∘ w) = Q.coeff γ) :
+    IsWeylAntisymm ε (Q * P).coeff := by
   intro w hw γ
-  have hcancel (f g : ι → ℤ) : f ∘ w = g ∘ w ↔ f = g := w.surjective.injective_comp_right.eq_iff
+  let e : (ι → A) ≃+ (ι → A) :=
+    { toFun := (· ∘ w.symm), invFun := (· ∘ w), left_inv := fun _ ↦ by simp [comp_assoc],
+      right_inv := fun _ ↦ by simp [comp_assoc], map_add' := fun _ _ ↦ rfl }
+  have key (F : AddMonoidAlgebra R (ι → A)) (δ : ι → A) :
+      (mapDomainRingEquiv R e F).coeff δ = F.coeff (δ ∘ w) := by
+    rw [coeff_mapDomainRingEquiv, Finsupp.equivMapDomain_apply]; rfl
+  have hQ' : mapDomainRingEquiv R e Q = Q := by ext δ; rw [key, hQ w hw]
+  have hP' : mapDomainRingEquiv R e P = (Perm.sign w : ℤ) • P := by
+    ext δ; rw [key, hP w hw, coeff_smul_apply, zsmul_eq_mul]
+  rw [← key, map_mul, hQ', hP', mul_smul_comm, coeff_smul_apply, zsmul_eq_mul]
+
+/-- The coefficients of a signed alternant are Weyl antisymmetric. -/
+@[simp]
+theorem isWeylAntisymm_signedAlternant (ε : ι → S) (κ : ι → A) :
+    IsWeylAntisymm ε (signedAlternant R ε κ).coeff := by
+  classical
+  intro w hw γ
   rw [coeff_signedAlternant, coeff_signedAlternant, mul_sum]
   refine (sum_equiv (Equiv.mulRight w) (fun u ↦ ?_) fun u _ ↦ ?_).symm
-  · have key : (ε ∘ u) ∘ w = ε ∘ w ↔ ε ∘ u = ε := w.surjective.injective_comp_right.eq_iff
-    rw [hw] at key
-    simp only [mem_filter_univ, Equiv.coe_mulRight, Perm.coe_mul, ← comp_assoc, hcancel, key]
+  · simp only [mem_filter_univ, Equiv.coe_mulRight, Perm.coe_mul, ← comp_assoc,
+      w.surjective.injective_comp_right.eq_iff, (fiberSubgroup ε).mul_mem_cancel_right hw]
   · simp [Perm.sign_mul, mul_comm]
 
 end Ring
 
 /-- Let `P` and `Q` be Weyl antisymmetric, and let each of their exponents have a conjugate in
 the set `L`. If `P` and `c • Q` agree at every exponent in `L`, they are equal. -/
-theorem eq_smul_of_coeff_eq_on {R : Type*} [Ring R] {ε : ι → S} {L : Set (ι → ℤ)} {c : R}
-    {P Q : AddMonoidAlgebra R (ι → ℤ)} (hP : IsWeylAntisymm ε P.coeff)
+theorem eq_smul_of_coeff_eq_on {R : Type*} [Ring R] {ε : ι → S} {L : Set (ι → A)} {c : R}
+    {P Q : AddMonoidAlgebra R (ι → A)} (hP : IsWeylAntisymm ε P.coeff)
     (hQ : IsWeylAntisymm ε Q.coeff)
-    (hP_low : ∀ γ : ι → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ γ ∘ w ∈ L)
-    (hQ_low : ∀ γ : ι → ℤ, Q.coeff γ ≠ 0 → ∃ w : Perm ι, ε ∘ w = ε ∧ γ ∘ w ∈ L)
+    (hP_low : ∀ γ : ι → A, P.coeff γ ≠ 0 → ∃ w ∈ fiberSubgroup ε, γ ∘ w ∈ L)
+    (hQ_low : ∀ γ : ι → A, Q.coeff γ ≠ 0 → ∃ w ∈ fiberSubgroup ε, γ ∘ w ∈ L)
     (h_low : ∀ γ ∈ L, P.coeff γ = c * Q.coeff γ) : P = c • Q := by
   ext γ
   by_contra ne
-  obtain ⟨w, hw, low_w⟩ : ∃ w : Perm ι, ε ∘ w = ε ∧ γ ∘ w ∈ L := by
-    by_cases P_γ : P.coeff γ = 0
-    · exact hQ_low γ fun Q_γ ↦ ne (by simp [P_γ, Q_γ])
-    · exact hP_low γ P_γ
+  obtain ⟨w, hw, low_w⟩ := (em (P.coeff γ = 0)).elim
+    (fun P_γ ↦ hQ_low γ fun Q_γ ↦ ne (by simp [P_γ, Q_γ])) (hP_low γ)
   have conj_eq : (Perm.sign w : ℤ) * P.coeff γ = c * ((Perm.sign w : ℤ) * Q.coeff γ) := by
     rw [← hP w hw γ, ← hQ w hw γ, h_low _ low_w]
-  have hsq : ((Perm.sign w : ℤ) : R) * (Perm.sign w : ℤ) = 1 := by
-    simp [← Int.cast_mul]
+  have hsq : ((Perm.sign w : ℤ) : R) * (Perm.sign w : ℤ) = 1 := by simp [← Int.cast_mul]
   apply ne
   simpa [(Int.cast_commute _ c).left_comm, ← mul_assoc, hsq] using
     congrArg ((Perm.sign w : ℤ) * · : R → R) conj_eq
