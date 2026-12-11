@@ -174,16 +174,12 @@ theorem homogeneousCoproduct_dp (a b : ℕ) (x : M) :
       ⟨dp R a x, dp_mem_homogeneousSubmodule _ _⟩ ⊗ₜ[R]
         ⟨dp R b x, dp_mem_homogeneousSubmodule _ _⟩ := by
   simp only [homogeneousCoproduct_apply, coproduct_dp, map_sum, TensorProduct.map_tmul]
-  rw [Finset.sum_eq_single (a, b)]
+  have hab : (a, b) ∈ antidiagonal (a + b) := mem_antidiagonal.mpr rfl
+  rw [Finset.sum_eq_single_of_mem (a, b) hab]
   · simp [homogeneousProj_apply_of_mem _ (dp_mem_homogeneousSubmodule _ _)]
-  · intro p _ hp
-    obtain ⟨i, j⟩ := p
-    by_cases hi : i = a
-    · subst i
-      have hj : j ≠ b := fun h ↦ hp (by simp [h])
-      simp [homogeneousProj_apply_of_mem_ne _ (dp_mem_homogeneousSubmodule _ _) hj]
-    · simp [homogeneousProj_apply_of_mem_ne _ (dp_mem_homogeneousSubmodule _ _) hi]
-  · simp
+  · intro p hp hne
+    have ha : p.1 ≠ a := fun h ↦ hne ((HasAntidiagonal.antidiagonal_congr hp hab).mpr h)
+    simp [homogeneousProj_apply_of_mem_ne _ (dp_mem_homogeneousSubmodule _ _) ha]
 
 section Naturality
 
@@ -218,9 +214,9 @@ variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
 using the homogeneous divided-power coproduct. -/
 def symmetricTensorsCoproduct (a b : ℕ) :
     symmetricTensors R M (a + b) →ₗ[R] symmetricTensors R M a ⊗[R] symmetricTensors R M b :=
-  TensorProduct.map (symmetricTensorEquiv R M a).toLinearMap
-    (symmetricTensorEquiv R M b).toLinearMap ∘ₗ homogeneousCoproduct R M a b ∘ₗ
-      (symmetricTensorEquiv R M (a + b)).symm.toLinearMap
+  LinearEquiv.arrowCongr (symmetricTensorEquiv R M (a + b))
+    (TensorProduct.congr (symmetricTensorEquiv R M a) (symmetricTensorEquiv R M b))
+    (homogeneousCoproduct R M a b)
 
 /-- The free-module comparison intertwines the coproduct with its symmetric-tensor realization. -/
 theorem symmetricTensorsCoproduct_symmetricTensorEquiv (a b : ℕ)
@@ -228,8 +224,8 @@ theorem symmetricTensorsCoproduct_symmetricTensorEquiv (a b : ℕ)
     symmetricTensorsCoproduct R M a b (symmetricTensorEquiv R M (a + b) z) =
       TensorProduct.map (symmetricTensorEquiv R M a).toLinearMap
         (symmetricTensorEquiv R M b).toLinearMap (homogeneousCoproduct R M a b z) := by
-  simp only [symmetricTensorsCoproduct, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
+  rw [symmetricTensorsCoproduct, LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply]
+  exact LinearMap.congr_fun (TensorProduct.toLinearMap_congr _ _) _
 
 /-- On a diagonal tensor, splitting the tensor factors has coefficient one. -/
 @[simp]
@@ -251,11 +247,16 @@ theorem symmetricTensorsCoproduct_comp_map {N : Type*} [AddCommMonoid N] [Module
         symmetricTensorsCoproduct R M a b := by
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨z, rfl⟩ := (symmetricTensorEquiv R M (a + b)).surjective x
-  have h := LinearMap.congr_fun (symmetricTensorEquiv_comp_mapHomogeneousSubmodule (a + b) f) z
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  have h : symmetricTensorEquiv R N (a + b) (mapHomogeneousSubmodule f (a + b) z) =
+      mapSymmetricTensors f (a + b) (symmetricTensorEquiv R M (a + b) z) := by
+    simpa only [LinearMap.comp_apply, symmetricTensorEquiv_apply] using
+      LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule (a + b) f) z
   have hcop := LinearMap.congr_fun (homogeneousCoproduct_comp_map a b f) z
   simp only [LinearMap.comp_apply] at hcop
   simp only [LinearMap.comp_apply, ← h, symmetricTensorsCoproduct_symmetricTensorEquiv, hcop,
-    TensorProduct.map_map, symmetricTensorEquiv_comp_mapHomogeneousSubmodule]
+    TensorProduct.map_map]
+  congr 2 <;> refine LinearMap.ext fun x ↦ ?_ <;>
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, symmetricTensorEquiv_apply]
+      using LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule _ f) x
 
 end TensorPower

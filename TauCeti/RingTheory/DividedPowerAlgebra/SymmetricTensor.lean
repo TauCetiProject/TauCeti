@@ -307,11 +307,4 @@ theorem symmetricTensorEquiv_dp [Module.Free R M] (d : ℕ) (x : M) :
       ⟨PiTensorProduct.tprod R (fun _ ↦ x), TensorPower.tprod_const_mem_symmetricTensors x⟩ :=
   Subtype.ext (by simp [toTensorPower_dp])
 
-/-- The free-module equivalence with symmetric tensors is natural in the coefficient module. -/
-theorem symmetricTensorEquiv_comp_mapHomogeneousSubmodule [Module.Free R M]
-    {N : Type*} [AddCommMonoid N] [Module R N] [Module.Free R N] (d : ℕ) (f : M →ₗ[R] N) :
-    (symmetricTensorEquiv R N d).toLinearMap ∘ₗ mapHomogeneousSubmodule f d =
-      TensorPower.mapSymmetricTensors f d ∘ₗ (symmetricTensorEquiv R M d).toLinearMap :=
-  symmetricTensorMap_comp_mapHomogeneousSubmodule d f
-
 end DividedPowerAlgebra
