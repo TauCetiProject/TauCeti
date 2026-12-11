@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.ZMod.Defs
@@ -54,8 +53,6 @@ Cartan companion.
   orientations of a finite acyclic diagram are source/sink-mutation equivalent.
 * `Matrix.IsSkewSymmetrizer.diagram_graph`: the underlying graph of `h.diagram` is
   `diagramGraph B.cartanCompanion`.
-* `Matrix.IsSkewSymmetrizer.diagramGraph_cartanCompanion_eq_fromRel`:
-  `diagramGraph B.cartanCompanion = SimpleGraph.fromRel (fun i j ↦ B i j ≠ 0)`.
 * `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_eq_of_isAcyclic` and
   `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_eq_of_isFiniteType`: source/sink matrix
   equivalence on a finite index type.
@@ -787,35 +784,6 @@ theorem diagram_graph_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
   rw [h.diagram_graph, diagramGraph_adj]
   refine and_congr_right fun hne ↦ ?_
   simp [hne, hne.symm, h.apply_eq_zero_iff (i := x) (j := y)]
-
-/-- Vertices are adjacent in `diagramGraph B.cartanCompanion` iff `B i j ≠ 0`. -/
-theorem diagramGraph_cartanCompanion_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
-    (h : B.IsSkewSymmetrizer s) {i j : K} :
-    (diagramGraph B.cartanCompanion).Adj i j ↔ B i j ≠ 0 := by
-  rw [← h.diagram_graph, h.diagram_graph_adj_iff]
-  exact and_iff_right_of_imp fun hB hij ↦ hB (hij ▸ h.apply_self i)
-
-/-- The diagram graph of `B.cartanCompanion` is the nonzero-entry graph of `B`. -/
-theorem diagramGraph_cartanCompanion_eq_fromRel {B : Matrix K K ℤ} {s : K → ℤ}
-    (h : B.IsSkewSymmetrizer s) :
-    diagramGraph B.cartanCompanion = SimpleGraph.fromRel (fun i j ↦ B i j ≠ 0) := by
-  ext i j
-  rw [h.diagramGraph_cartanCompanion_adj_iff, h.fromRel_adj_iff]
-
-/-- Entries of `B` between vertices that are not joined in `diagramGraph B.cartanCompanion`
-vanish. -/
-theorem apply_eq_zero_of_not_reachable {B : Matrix K K ℤ} {s : K → ℤ}
-    (h : B.IsSkewSymmetrizer s) {i j : K}
-    (hnot : ¬(diagramGraph B.cartanCompanion).Reachable i j) : B i j = 0 :=
-  by_contra fun hne ↦ hnot (h.diagramGraph_cartanCompanion_adj_iff.mpr hne).reachable
-
-/-- Entries of `B` between distinct connected components of `diagramGraph B.cartanCompanion`
-vanish. -/
-theorem apply_eq_zero_of_connectedComponentMk_ne {B : Matrix K K ℤ} {s : K → ℤ}
-    (h : B.IsSkewSymmetrizer s) {i j : K}
-    (hij : (diagramGraph B.cartanCompanion).connectedComponentMk i ≠
-      (diagramGraph B.cartanCompanion).connectedComponentMk j) : B i j = 0 :=
-  h.apply_eq_zero_of_not_reachable fun hr ↦ hij (SimpleGraph.ConnectedComponent.sound hr)
 
 omit [DecidableEq K] in
 /-- Three distinct vertices with nonzero cyclic matrix entries form a chordless triangle. -/

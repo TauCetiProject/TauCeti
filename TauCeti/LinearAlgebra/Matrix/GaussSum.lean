@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Gauss sums of quadratic forms over a finite semiring
@@ -99,16 +100,8 @@ theorem sum_addChar_dotProduct_blockDiagonal'_mulVec {o : Type*} [Fintype o] [De
       ∏ i, ∑ x : α i → S, ψ (x ⬝ᵥ A i *ᵥ x) := by
   rw [Finset.prod_univ_sum, ← (Equiv.piCurry fun _ _ ↦ S).symm.sum_comp]
   refine Fintype.sum_congr _ _ fun y ↦ ?_
-  rw [← AddChar.map_sum_eq_prod]
-  congr 1
-  simp only [dotProduct, mulVec, Fintype.sum_sigma, blockDiagonal'_apply]
-  refine Fintype.sum_congr _ _ fun i ↦ Fintype.sum_congr _ _ fun a ↦ ?_
-  congr 1
-  rw [Finset.sum_eq_single i]
-  · simp [Sigma.uncurry]
-  · intro i' _ hi'
-    simp [Ne.symm hi']
-  · simp
+  rw [← AddChar.map_sum_eq_prod, dotProduct_blockDiagonal'_mulVec]
+  rfl
 
 end Matrix
 

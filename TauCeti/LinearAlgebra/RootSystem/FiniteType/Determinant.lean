@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
+public import TauCeti.Data.Fintype.Fiber
 public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
-import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
 
 /-!
 # Determinants and invariants of standard Dynkin types
 
-Combining rank, lacing number, the determinant of the standard Cartan matrix
-`TauCeti.DynkinType.cartanMatrix` (computed family by family in `CartanMatrix`), and the
-multiplicity of root length `2` yields
-`TauCeti.DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq`: two valid Dynkin types with the same
-rank, matching root-length profiles, and equal Cartan determinants must coincide. This distinguishes
-`Bₙ` from `Cₙ` (`n ≥ 3`) via root lengths and `Aₙ` from `Dₙ` and `Eₙ` via determinants.
+Combining rank, the determinant of the standard Cartan matrix `TauCeti.DynkinType.cartanMatrix`
+(computed family by family in `CartanMatrix`), and the multiplicity of root length `2` yields
+`TauCeti.DynkinType.eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq`: two valid Dynkin types with
+the same rank, equal Cartan determinants, and the same number of simple roots of length `2` must
+coincide. This distinguishes `Bₙ` from `Cₙ` (`n ≥ 3`) via root lengths and `Aₙ` from `Dₙ` and `Eₙ`
+via determinants.
 
 ## Main results
 
-* `TauCeti.DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq`: rank, determinant, and root lengths
-  uniquely determine a valid `DynkinType`.
+* `TauCeti.DynkinType.eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq`: rank, determinant, and the
+  number of simple roots of length `2` uniquely determine a valid `DynkinType`.
 -/
 
 public section
@@ -123,34 +122,56 @@ private theorem eq_of_valid_of_lacingNumber_eq_two {t₁ t₂ : DynkinType}
     rw [h₁, h₂]
   all_goals omega
 
-/-- **Uniqueness from rank, Cartan determinant, and root lengths.** Two valid Dynkin types having
-the same rank, equal Cartan matrix determinants, and matching root-length profiles are equal.
-In particular, this separates `Bₙ` from `Cₙ` (`n ≥ 3`) and `Aₙ` from `Dₙ`, `E₆`, `E₇`, `E₈`. -/
-theorem eq_of_valid_of_det_eq_of_rootLength_eq {t₁ t₂ : DynkinType}
-    (ht₁ : t₁.Valid) (ht₂ : t₂.Valid) (e : Fin t₁.rank ≃ Fin t₂.rank)
+private theorem occCount_rootLength_two_pos_iff {t : DynkinType} (ht : t.Valid) :
+    0 < Function.occCount t.rootLength 2 ↔ t.lacingNumber = 2 := by
+  rw [Function.occCount_pos, ← Set.mem_range, range_rootLength ht, Set.mem_insert_iff,
+    Set.mem_singleton_iff]
+  omega
+
+private theorem det_cartanMatrix_G2 : G2.cartanMatrix.det = 1 := by
+  rw [cartanMatrix_G2]
+  exact (Matrix.det_transpose _).trans CartanMatrix.G₂_det
+
+/-- **Uniqueness from rank, Cartan determinant, and long roots.** Two valid Dynkin types having
+the same rank, equal Cartan matrix determinants, and the same number of simple roots of length `2`
+are equal. In particular, this separates `Bₙ` from `Cₙ` (`n ≥ 3`) and `Aₙ` from `Dₙ`, `E₆`, `E₇`,
+`E₈`. -/
+theorem eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq {t₁ t₂ : DynkinType}
+    (ht₁ : t₁.Valid) (ht₂ : t₂.Valid) (hrank : t₁.rank = t₂.rank)
     (hdet : t₁.cartanMatrix.det = t₂.cartanMatrix.det)
-    (hlen : ∀ i, t₁.rootLength i = t₂.rootLength (e i)) :
+    (hocc : Function.occCount t₁.rootLength 2 = Function.occCount t₂.rootLength 2) :
     t₁ = t₂ := by
-  have hrank : t₁.rank = t₂.rank := by simpa using Fintype.card_congr e
-  have hrange : Set.range t₁.rootLength = Set.range t₂.rootLength := by
-    rw [show t₁.rootLength = t₂.rootLength ∘ e from funext hlen, e.surjective.range_comp]
-  rw [range_rootLength ht₁, range_rootLength ht₂, Set.pair_eq_pair_iff] at hrange
-  have hlacing : t₁.lacingNumber = t₂.lacingNumber := by
-    rcases hrange with ⟨-, h⟩ | ⟨h₁, h₂⟩
-    exacts [h, h₂.trans h₁]
+  have hlacing : t₁.lacingNumber = 2 ↔ t₂.lacingNumber = 2 := by
+    rw [← occCount_rootLength_two_pos_iff ht₁, ← occCount_rootLength_two_pos_iff ht₂, hocc]
   have hcard2 : (Finset.univ.filter fun i ↦ t₁.rootLength i = 2).card =
       (Finset.univ.filter fun j ↦ t₂.rootLength j = 2).card := by
-    rw [← Function.occCount_eq_card_filter, ← Function.occCount_eq_card_filter]
-    exact le_antisymm (Function.occCount_le_of_comp e.toEmbedding (fun i ↦ (hlen i).symm) 2)
-      (Function.occCount_le_of_comp e.symm.toEmbedding (fun j ↦ by simp [hlen]) 2)
-  have hl_cases : t₁.lacingNumber = 1 ∨ t₁.lacingNumber = 2 ∨ t₁.lacingNumber = 3 := by
-    cases t₁ <;> simp
-  rcases hl_cases with hl | hl | hl
-  · exact eq_of_valid_of_isSimplyLaced ht₁ ht₂
-      (lacingNumber_eq_one_iff.mp hl) (lacingNumber_eq_one_iff.mp (hlacing.symm.trans hl))
-      hrank hdet
-  · exact eq_of_valid_of_lacingNumber_eq_two ht₁ ht₂ hl (hlacing.symm.trans hl) hrank hdet hcard2
-  · have hl2 : t₂.lacingNumber = 3 := hlacing.symm.trans hl
-    cases t₁ <;> cases t₂ <;> simp_all
+    rw [← Function.occCount_eq_card_filter, ← Function.occCount_eq_card_filter, hocc]
+  -- A simply-laced type of rank `2` is `A₂`, whose determinant `3` differs from that of `G₂`.
+  have hG2 {t : DynkinType} (ht : t.Valid) (hs : t.IsSimplyLaced) (hrank : t.rank = G2.rank)
+      (hdet : t.cartanMatrix.det = G2.cartanMatrix.det) : False := by
+    rw [det_cartanMatrix_G2] at hdet
+    rcases key_of_isSimplyLaced ht hs hrank hdet with
+      ⟨-, hd⟩ | ⟨-, hd, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩
+    · simp at hd
+    · simp at hd
+    all_goals simp at hr
+  have hl_cases (t : DynkinType) :
+      t.lacingNumber = 1 ∨ t.lacingNumber = 2 ∨ t.lacingNumber = 3 := by
+    cases t <;> simp
+  have hG2_of (t : DynkinType) (hl : t.lacingNumber = 3) : t = G2 := by
+    cases t <;> simp_all
+  rcases hl_cases t₁ with hl₁ | hl₁ | hl₁ <;> rcases hl_cases t₂ with hl₂ | hl₂ | hl₂
+  · exact eq_of_valid_of_isSimplyLaced ht₁ ht₂ (lacingNumber_eq_one_iff.mp hl₁)
+      (lacingNumber_eq_one_iff.mp hl₂) hrank hdet
+  · have := hlacing.mpr hl₂; omega
+  · obtain rfl := hG2_of t₂ hl₂
+    exact (hG2 ht₁ (lacingNumber_eq_one_iff.mp hl₁) hrank hdet).elim
+  · have := hlacing.mp hl₁; omega
+  · exact eq_of_valid_of_lacingNumber_eq_two ht₁ ht₂ hl₁ hl₂ hrank hdet hcard2
+  · have := hlacing.mp hl₁; omega
+  · obtain rfl := hG2_of t₁ hl₁
+    exact (hG2 ht₂ (lacingNumber_eq_one_iff.mp hl₂) hrank.symm hdet.symm).elim
+  · have := hlacing.mpr hl₂; omega
+  · rw [hG2_of t₁ hl₁, hG2_of t₂ hl₂]
 
 end TauCeti.DynkinType

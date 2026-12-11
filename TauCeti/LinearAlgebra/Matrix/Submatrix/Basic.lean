@@ -140,8 +140,9 @@ theorem submatrix_val_eq_submatrix_equivOfEq {m n α : Type*} (M : Matrix m n α
     {T T' : Set n} (hS : S = S') (hT : T = T') :
     M.submatrix (fun x : S ↦ x.val) (fun x : T ↦ x.val) =
       (M.submatrix (fun x : S' ↦ x.val) (fun x : T' ↦ x.val)).submatrix
-        (Set.equivOfEq hS) (Set.equivOfEq hT) :=
-  rfl
+        (Set.equivOfEq hS) (Set.equivOfEq hT) := by
+  ext i j
+  simp only [submatrix_apply, Set.equivOfEq_apply]
 
 section SelectRowsColumns
 

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -222,15 +223,8 @@ theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} 
   rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
   refine ⟨_root_.Matrix.isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian,
     fun x hx ↦ ?_⟩
-  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal' M *ᵥ x) =
-      ∑ k, star (fun i ↦ x ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun i ↦ x ⟨k, i⟩) := by
-    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec, Fintype.sum_sigma,
-      _root_.Matrix.blockDiagonal'_apply', Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
-    simp
   obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
-  rw [hsum]
+  rw [_root_.Matrix.dotProduct_blockDiagonal'_mulVec]
   exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
     ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
 

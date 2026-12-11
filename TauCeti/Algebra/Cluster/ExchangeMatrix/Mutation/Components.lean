@@ -9,9 +9,10 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Data.List.Attach
 public import Mathlib.Data.Matrix.Block
 
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
@@ -43,13 +44,13 @@ Cartan companion.
   `TauCeti.ExchangeMatrix.submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'`:
   `B` is simultaneously permutation-equivalent to `Matrix.blockDiagonal'` of its connected
   component blocks.
-* `TauCeti.filterWord`: the restriction of a word on `K` to the letters lying in a set `S`.
 * `Matrix.IsSkewSymmetrizer.submatrix_matrixMutationWord_component`: restricting a mutated matrix
   to a connected component is mutating that component block along the restricted word.
-* `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_forall_component`:
-  arbitrary mutation words on the connected components assemble into a single mutation word on `K`.
+* `Matrix.IsSkewSymmetrizer.exists_matrixMutationWord_forall_component`: when there are finitely
+  many connected components, arbitrary mutation words on the components assemble into a single
+  mutation word on `K`.
 * `Matrix.IsSkewSymmetrizer.isFiniteType_cartanCompanion_iff_forall_component` and
-  `Matrix.IsSkewSymmetrizer.exists_isFiniteType_cartanCompanion_iff_forall_component`:
+  `Matrix.IsSkewSymmetrizer.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component`:
   finite type reduces to the connected components.
 -/
 
@@ -86,14 +87,10 @@ private theorem reachable_of_matrixMutation_reachable (h : B.IsSkewSymmetrizer s
     (hr : (diagramGraph
       (matrixMutation (Function.Embedding.refl K) B k).cartanCompanion).Reachable i j) :
     (diagramGraph B.cartanCompanion).Reachable i j := by
-  obtain ⟨p⟩ := hr
-  induction p with
-  | nil => rfl
-  | @cons _ _ _ hab _ ih =>
-    refine SimpleGraph.Reachable.trans ?_ ih
-    by_contra hnot
-    have h0 := h.matrixMutation_apply_eq_zero_of_not_reachable hnot k
-    exact ((h.matrixMutation k).diagramGraph_cartanCompanion_adj_iff.mp hab) h0
+  refine hr.of_forall_adj_reachable fun a b hab ↦ ?_
+  by_contra hnot
+  exact (h.matrixMutation k).diagramGraph_cartanCompanion_adj_iff.mp hab
+    (h.matrixMutation_apply_eq_zero_of_not_reachable hnot k)
 
 /-- Single-step mutation preserves reachability in `diagramGraph B.cartanCompanion`. -/
 theorem diagramGraph_cartanCompanion_matrixMutation_reachable_iff (h : B.IsSkewSymmetrizer s)
@@ -224,95 +221,9 @@ end Matrix.IsSkewSymmetrizer
 
 namespace TauCeti
 
-section FilterWord
-
-variable {K : Type*}
-
-open scoped Classical in
-/-- Restrict a word on `K` to the letters lying in `S`, keeping their order. -/
-noncomputable def filterWord (S : Set K) (w : List K) : List S :=
-  w.filterMap fun k ↦ if hk : k ∈ S then some ⟨k, hk⟩ else none
-
-/-- Restricting the empty word gives the empty word. -/
-@[simp]
-theorem filterWord_nil (S : Set K) : filterWord S [] = [] := by
-  simp [filterWord]
-
-open scoped Classical in
-/-- Restricting `k :: w` to `S` keeps `k` exactly when `k ∈ S`. -/
-@[simp]
-theorem filterWord_cons (S : Set K) (k : K) (w : List K) :
-    filterWord S (k :: w) =
-      if hk : k ∈ S then ⟨k, hk⟩ :: filterWord S w else filterWord S w := by
-  by_cases hk : k ∈ S
-  · rw [filterWord, List.filterMap_cons]
-    simp only [hk, ↓reduceDIte]
-    rfl
-  · rw [filterWord, List.filterMap_cons]
-    simp only [hk, ↓reduceDIte]
-    rfl
-
-/-- A letter of `S` occurs in the restricted word iff it occurs in the original word. -/
-@[simp]
-theorem mem_filterWord {S : Set K} {w : List K} {x : S} : x ∈ filterWord S w ↔ (x : K) ∈ w := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    rw [filterWord_cons, List.mem_cons]
-    by_cases ha : a ∈ S
-    · simp only [ha, ↓reduceDIte, List.mem_cons, ih, Subtype.ext_iff]
-    · simp only [ha, ↓reduceDIte, ih, iff_or_self]
-      rintro rfl
-      exact absurd x.property ha
-
-/-- Restricting to equal sets gives the same word, transported along `Set.equivOfEq`. -/
-theorem map_filterWord_equivOfEq {S S' : Set K} (hS : S = S') (w : List K) :
-    (filterWord S w).map (Set.equivOfEq hS) = filterWord S' w := by
-  subst hS
-  exact List.map_id _
-
-/-- Restriction to `S` distributes over concatenation of words. -/
-@[simp]
-theorem filterWord_append (S : Set K) (u v : List K) :
-    filterWord S (u ++ v) = filterWord S u ++ filterWord S v :=
-  List.filterMap_append
-
-/-- Restricting to `S` a word on a subset `T ⊆ S` gives that word, included into `S`. -/
-theorem filterWord_map_val_of_subset {S T : Set K} (hTS : T ⊆ S) (w : List T) :
-    filterWord S (w.map Subtype.val) = w.map (Set.inclusion hTS) := by
-  induction w with
-  | nil => simp
-  | cons x w ih =>
-    rw [List.map_cons, filterWord_cons, dite_eq_left (hTS x.property), ih,
-      List.map_cons]
-
-/-- Restricting to `S` a word on `S` gives back that word. -/
-theorem filterWord_map_val (S : Set K) (w : List S) : filterWord S (w.map Subtype.val) = w := by
-  rw [filterWord_map_val_of_subset subset_rfl, Set.inclusion_eq_id, List.map_id]
-
-/-- Restricting to `S` a word on a set `T` disjoint from `S` gives the empty word. -/
-theorem filterWord_map_val_of_disjoint {S T : Set K} (hST : Disjoint S T) (w : List T) :
-    filterWord S (w.map Subtype.val) = [] := by
-  induction w with
-  | nil => simp
-  | cons x w ih =>
-    rw [List.map_cons, filterWord_cons,
-      dite_eq_right fun hx ↦ Set.disjoint_left.mp hST hx x.property, ih]
-
-end FilterWord
-
 section Restriction
 
 variable {K : Type*} [DecidableEq K]
-
-/-- Mutating at `k ∈ S` commutes with restricting to `S`. -/
-theorem submatrix_val_matrixMutation_refl (S : Set K) (B : Matrix K K ℤ) (k : S) :
-    (matrixMutation (Function.Embedding.refl K) B k.val).submatrix
-        (fun x : S ↦ x.val) (fun x : S ↦ x.val) =
-      matrixMutation (Function.Embedding.refl S)
-        (B.submatrix (fun x : S ↦ x.val) (fun x : S ↦ x.val)) k :=
-  (matrixMutation_submatrix (row := Function.Embedding.refl K)
-    (row' := Function.Embedding.refl S) Subtype.val_injective (fun _ ↦ rfl) B k).symm
 
 /-- Every connected component of `diagramGraph B.cartanCompanion` induces a connected diagram
 graph on its restricted exchange matrix. -/
@@ -346,18 +257,18 @@ private theorem submatrix_matrixMutationWord_component_step (h : B.IsSkewSymmetr
         matrixMutationWord (Function.Embedding.refl C'.supp)
           ((matrixMutation (Function.Embedding.refl K) B k).submatrix
             (fun x : C'.supp ↦ x.val) (fun x : C'.supp ↦ x.val))
-          (filterWord C'.supp w)) :
+          (w.filterSubtype C'.supp)) :
     let B₁ := matrixMutation (Function.Embedding.refl K) B k
     (matrixMutationWord (Function.Embedding.refl K) B₁ w).submatrix
         (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) =
       matrixMutationWord (Function.Embedding.refl C.supp)
         (B₁.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val))
-        (filterWord C.supp w) := by
+        (w.filterSubtype C.supp) := by
   intro B₁
   let C' := h.connectedComponentEquivMatrixMutation k C
   have hsupp : C.supp = C'.supp := (h.supp_connectedComponentEquivMatrixMutation k C).symm
   rw [Matrix.submatrix_val_eq_submatrix_equivOfEq _ hsupp hsupp, hstep C',
-    ← map_filterWord_equivOfEq hsupp w, ← matrixMutationWord_refl_submatrix_equiv,
+    ← List.map_filterSubtype_equivOfEq _ hsupp w, ← matrixMutationWord_refl_submatrix_equiv,
     ← Matrix.submatrix_val_eq_submatrix_equivOfEq]
 
 open scoped Classical in
@@ -369,50 +280,55 @@ theorem submatrix_matrixMutationWord_component (h : B.IsSkewSymmetrizer s)
         (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) =
       matrixMutationWord (Function.Embedding.refl C.supp)
         (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val))
-        (filterWord C.supp w) := by
+        (w.filterSubtype C.supp) := by
   induction w generalizing B C with
   | nil => simp
   | cons k w ih =>
     rw [matrixMutationWord_cons, submatrix_matrixMutationWord_component_step h C k w
-      (fun C' ↦ ih (h.matrixMutation k) C'), filterWord_cons]
+      (fun C' ↦ ih (h.matrixMutation k) C'), List.filterSubtype_cons]
     by_cases hk : k ∈ C.supp
     · simp only [hk, ↓reduceDIte, matrixMutationWord_cons]
-      rw [submatrix_val_matrixMutation_refl C.supp B ⟨k, hk⟩]
+      exact congrArg (matrixMutationWord (Function.Embedding.refl C.supp) · _)
+        (matrixMutation_submatrix (row := Function.Embedding.refl K)
+          (row' := Function.Embedding.refl C.supp) Subtype.val_injective (fun _ ↦ rfl) B
+          ⟨k, hk⟩).symm
     · simp only [hk, ↓reduceDIte]
       rw [submatrix_matrixMutation_component_of_notMem h C hk]
 
-private theorem filterWord_flatMap_val_of_notMem
+open scoped Classical in
+private theorem filterSubtype_flatMap_val_of_notMem
     (wC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, List C.supp)
     (l : List (diagramGraph B.cartanCompanion).ConnectedComponent)
     (C : (diagramGraph B.cartanCompanion).ConnectedComponent) (hCl : C ∉ l) :
-    filterWord C.supp (l.flatMap fun D ↦ (wC D).map Subtype.val) = [] := by
-  induction l with
-  | nil => simp
-  | cons D l ih =>
-    rw [List.mem_cons, not_or] at hCl
-    rw [List.flatMap_cons, filterWord_append, filterWord_map_val_of_disjoint
-      (SimpleGraph.pairwise_disjoint_supp_connectedComponent _ hCl.1), ih hCl.2, List.nil_append]
+    (l.flatMap fun D ↦ (wC D).unattach).filterSubtype C.supp = [] := by
+  rw [List.filterSubtype_flatMap, List.flatMap_eq_nil_iff]
+  exact fun D hD ↦ List.filterSubtype_unattach_of_disjoint
+    (SimpleGraph.pairwise_disjoint_supp_connectedComponent _ fun hCD ↦ hCl (by rwa [hCD])) _
 
-private theorem filterWord_flatMap_val
+open scoped Classical in
+private theorem filterSubtype_flatMap_val
     (wC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, List C.supp)
     (l : List (diagramGraph B.cartanCompanion).ConnectedComponent) (hl : l.Nodup)
     (C : (diagramGraph B.cartanCompanion).ConnectedComponent) (hCl : C ∈ l) :
-    filterWord C.supp (l.flatMap fun D ↦ (wC D).map Subtype.val) = wC C := by
+    (l.flatMap fun D ↦ (wC D).unattach).filterSubtype C.supp = wC C := by
   induction l with
   | nil => contradiction
   | cons D l ih =>
     rw [List.nodup_cons] at hl
-    rw [List.flatMap_cons, filterWord_append]
+    rw [List.flatMap_cons, List.filterSubtype_append]
     rcases List.mem_cons.mp hCl with rfl | hmem
-    · rw [filterWord_map_val, filterWord_flatMap_val_of_notMem wC l C hl.1, List.append_nil]
+    · rw [List.filterSubtype_unattach, filterSubtype_flatMap_val_of_notMem wC l C hl.1,
+        List.append_nil]
     · have hne : C ≠ D := fun h ↦ hl.1 (h ▸ hmem)
-      rw [filterWord_map_val_of_disjoint
+      rw [List.filterSubtype_unattach_of_disjoint
         (SimpleGraph.pairwise_disjoint_supp_connectedComponent _ hne), List.nil_append]
       exact ih hl.2 hmem
 
-/-- Given a mutation word on each connected component of `diagramGraph B.cartanCompanion`, there is
-a single mutation word on `K` realizing all of them simultaneously. -/
-theorem exists_matrixMutationWord_forall_component [Finite K] (h : B.IsSkewSymmetrizer s)
+/-- If `diagramGraph B.cartanCompanion` has finitely many connected components, then given a
+mutation word on each of them there is a single mutation word on `K` realizing all of them
+simultaneously. -/
+theorem exists_matrixMutationWord_forall_component
+    [Finite (diagramGraph B.cartanCompanion).ConnectedComponent] (h : B.IsSkewSymmetrizer s)
     (wC : ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent, List C.supp) :
     ∃ w : List K, ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
       (matrixMutationWord (Function.Embedding.refl K) B w).submatrix
@@ -421,9 +337,9 @@ theorem exists_matrixMutationWord_forall_component [Finite K] (h : B.IsSkewSymme
           (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val)) (wC C) := by
   classical
   let _ := Fintype.ofFinite (diagramGraph B.cartanCompanion).ConnectedComponent
-  refine ⟨Finset.univ.toList.flatMap fun D ↦ (wC D).map Subtype.val, fun C ↦ ?_⟩
+  refine ⟨Finset.univ.toList.flatMap fun D ↦ (wC D).unattach, fun C ↦ ?_⟩
   rw [submatrix_matrixMutationWord_component h C,
-    filterWord_flatMap_val wC Finset.univ.toList Finset.univ.nodup_toList C
+    filterSubtype_flatMap_val wC Finset.univ.toList Finset.univ.nodup_toList C
       (Finset.mem_toList.mpr (Finset.mem_univ C))]
 
 end ComponentWords
@@ -451,7 +367,9 @@ private theorem submatrix_componentSymmetrization_eq_blockDiagonal'
   ext ⟨C₁, x₁, hx₁⟩ ⟨C₂, x₂, hx₂⟩
   replace hx₁ : (diagramGraph B.cartanCompanion).connectedComponentMk x₁ = C₁ := hx₁
   replace hx₂ : (diagramGraph B.cartanCompanion).connectedComponentMk x₂ = C₂ := hx₂
-  -- `verticesEquivSigmaConnectedComponent.symm` sends `⟨C, ⟨x, hx⟩⟩` to `x` by definition.
+  -- `verticesEquivSigmaConnectedComponent.symm` sends `⟨C, ⟨x, hx⟩⟩` to `x` by definition. Mathlib
+  -- states this equivalence on `Σ c, ↥c` through the fibre type of `connectedComponentMk`, which is
+  -- only definitionally equal to it, so `Equiv.sigmaFiberEquiv_apply` cannot be rewritten here.
   change dC ((diagramGraph B.cartanCompanion).connectedComponentMk x₁) ⟨x₁, rfl⟩ *
     (B.cartanCompanion x₁ x₂ : ℚ) = _
   rw [blockDiagonal'_apply']
@@ -487,7 +405,8 @@ theorem isFiniteType_cartanCompanion_iff_forall_component [Finite K] (h : B.IsSk
 
 /-- Some matrix in the mutation class of `B` has a finite-type Cartan companion iff `K` is finite
 and each connected component block reaches a finite-type Cartan companion. -/
-theorem exists_isFiniteType_cartanCompanion_iff_forall_component (h : B.IsSkewSymmetrizer s) :
+theorem exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component
+    (h : B.IsSkewSymmetrizer s) :
     (∃ w : List K, TauCeti.IsFiniteType
         (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) ↔
       Finite K ∧ ∀ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
@@ -495,10 +414,11 @@ theorem exists_isFiniteType_cartanCompanion_iff_forall_component (h : B.IsSkewSy
           (matrixMutationWord (Function.Embedding.refl C.supp)
             (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val))
             wC).cartanCompanion := by
+  classical
   constructor
   · rintro ⟨w, hw⟩
     have : Finite K := hw.finite
-    refine ⟨‹Finite K›, fun C ↦ ⟨filterWord C.supp w, ?_⟩⟩
+    refine ⟨‹Finite K›, fun C ↦ ⟨w.filterSubtype C.supp, ?_⟩⟩
     rw [← submatrix_matrixMutationWord_component h C w,
       cartanCompanion_submatrix _ Subtype.val_injective]
     exact hw.submatrix Subtype.val_injective

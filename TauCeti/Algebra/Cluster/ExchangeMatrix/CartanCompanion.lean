@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Tactic.Linarith
 
 /-!
 # Cartan companions of integer matrices
@@ -139,9 +138,8 @@ theorem mul_cartanCompanion_apply {B : Matrix K K ℤ} {s : K → ℤ}
 /-- Converse of `Matrix.IsSkewSymmetrizer.mul_cartanCompanion_apply`: weights `d` for which the
 weighted Cartan companion `d i * B.cartanCompanion i j` is symmetric make `d i * B i j`
 skew-symmetric, since `B i j` and `B j i` have opposite signs. -/
-theorem mul_apply_eq_neg_of_mul_cartanCompanion_eq {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetrizer s)
-    {d : K → R}
+theorem mul_apply_eq_neg_of_mul_cartanCompanion_eq {R : Type*} [Ring R] {B : Matrix K K ℤ}
+    {s : K → ℤ} (h : B.IsSkewSymmetrizer s) {d : K → R}
     (hd : ∀ i j, d i * (B.cartanCompanion i j : R) = d j * (B.cartanCompanion j i : R))
     (i j : K) : d i * (B i j : R) = -(d j * (B j i : R)) := by
   have hsym := hd i j
@@ -150,13 +148,13 @@ theorem mul_apply_eq_neg_of_mul_cartanCompanion_eq {R : Type*} [CommRing R] [Lin
   rcases lt_trichotomy (B i j) 0 with hneg | hz | hpos
   · have hji : 0 < B j i := (h.apply_pos_iff (i := j) (j := i)).mpr hneg
     simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
-      abs_of_neg hneg, abs_of_pos hji, Int.cast_neg] at hsym
-    linarith
+      abs_of_neg hneg, abs_of_pos hji, neg_neg, Int.cast_neg, mul_neg] at hsym
+    exact hsym
   · simp [hz, h.apply_eq_zero_iff.mp hz]
   · have hji : B j i < 0 := h.apply_pos_iff.mp hpos
     simp only [cartanCompanion_apply_of_ne _ hij, cartanCompanion_apply_of_ne _ (Ne.symm hij),
-      abs_of_pos hpos, abs_of_neg hji, neg_neg, Int.cast_neg] at hsym
-    linarith
+      abs_of_pos hpos, abs_of_neg hji, neg_neg, Int.cast_neg, mul_neg] at hsym
+    rw [← hsym, neg_neg]
 
 /-- Scaling the rows of the Cartan companion by a positive skew-symmetrizer gives a
 symmetric matrix. -/

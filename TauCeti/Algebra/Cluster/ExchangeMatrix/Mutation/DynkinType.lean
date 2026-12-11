@@ -7,25 +7,36 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Bipartite
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Components
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.FiniteType
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.FiniteType
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
 public import Mathlib.Data.Multiset.Basic
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
+import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.FiniteType
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Determinant
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Symmetrizable
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 
 /-!
 # Dynkin-type classification of finite-type exchange matrices
+
+A skew-symmetrizable integer matrix `B` is *of finite type* when its mutation class contains a
+matrix whose Cartan companion is of finite type, that is, when
+`∃ w, TauCeti.IsFiniteType (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion`.
+This is a condition on the Cartan companions in the mutation class, not finiteness of the mutation
+class itself.
 
 Every connected finite-type skew-symmetrizable integer matrix `B` determines a unique valid
 `TauCeti.DynkinType` `t` such that some matrix in the mutation class of `B` has Cartan companion
@@ -45,8 +56,6 @@ if and only if their Dynkin-type multisets agree.
 
 ## Main definitions
 
-* `TauCeti.DynkinType.toSymmetrizableDatumTranspose`: packages `t.cartanMatrixᵀ` with the root
-  length vector `t.rootLength` as a `TauCeti.SymmetrizableDatum`.
 * `Matrix.IsSkewSymmetrizer.dynkinTypeOfConnected`: the unique valid `DynkinType` of a connected
   finite-type skew-symmetrizable mutation class.
 * `Matrix.IsSkewSymmetrizer.dynkinTypeMultiset`: the multiset of Dynkin types of the connected
@@ -60,6 +69,8 @@ if and only if their Dynkin-type multisets agree.
   is realized by a bipartite connected finite-type exchange matrix.
 * `Matrix.IsSkewSymmetrizer.existsUnique_dynkinType_of_connected`: existence and uniqueness of the
   Dynkin type in the transpose convention `t.cartanMatrixᵀ`.
+* `Matrix.IsSkewSymmetrizer.mem_dynkinTypeMultiset_iff`: the Dynkin types in the multiset are those
+  of the connected components.
 * `Matrix.IsSkewSymmetrizer.exists_equiv_range_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq`:
   connected finite-type mutation classes agree up to relabelling iff their Dynkin types agree.
 * `Matrix.IsSkewSymmetrizer.exists_equiv_range_matrixMutationWord_eq_iff_dynkinTypeMultiset_eq`:
@@ -92,29 +103,6 @@ namespace DynkinType
 
 section Realization
 
-/-- Package the transposed Cartan matrix `t.cartanMatrixᵀ` with the root length vector
-`t.rootLength` as a `TauCeti.SymmetrizableDatum`. -/
-def toSymmetrizableDatumTranspose (t : DynkinType) :
-    SymmetrizableDatum (Fin t.rank) where
-  cartan := t.cartanMatrixᵀ
-  diag i := by simp
-  offDiag_nonpos _ _ hij := t.cartanMatrix_apply_le_zero_of_ne hij.symm
-  zero_comm i j := by
-    simpa only [Matrix.transpose_apply] using (t.cartanMatrix_apply_eq_zero_iff_symm j i)
-  symmetrizer i := (t.rootLength i).toNat
-  symmetrizer_pos i := Int.pos_iff_toNat_pos.mp (t.rootLength_pos i)
-  symmetrizes i j := by
-    rw [Int.toNat_of_nonneg (t.rootLength_pos i).le, Int.toNat_of_nonneg (t.rootLength_pos j).le]
-    simpa only [Matrix.transpose_apply, mul_comm] using t.cartanMatrix_mul_rootLength j i
-
-@[simp]
-theorem toSymmetrizableDatumTranspose_cartan (t : DynkinType) :
-    t.toSymmetrizableDatumTranspose.cartan = t.cartanMatrixᵀ := (rfl)
-
-@[simp]
-theorem toSymmetrizableDatumTranspose_symmetrizer (t : DynkinType) (i : Fin t.rank) :
-    t.toSymmetrizableDatumTranspose.symmetrizer i = (t.rootLength i).toNat := (rfl)
-
 /-- **Realization of every valid Dynkin type.** Each `t : DynkinType` with `t.Valid` admits a
 bipartite connected finite-type exchange matrix whose Cartan companion is `t.cartanMatrixᵀ`. -/
 theorem exists_exchangeMatrix_cartanCompanion_eq_transpose (t : DynkinType) (ht : t.Valid) :
@@ -124,8 +112,9 @@ theorem exists_exchangeMatrix_cartanCompanion_eq_transpose (t : DynkinType) (ht 
         TauCeti.IsFiniteType B.matrix.cartanCompanion ∧
         (diagramGraph B.matrix.cartanCompanion).Connected := by
   have hft : TauCeti.IsFiniteType t.cartanMatrixᵀ := t.isFiniteType_cartanMatrix.transpose
-  have hcol : (diagramGraph t.toSymmetrizableDatumTranspose.cartan).Coloring Bool :=
-    hft.isAcyclic_diagramGraph.colorable_two.toColoring (α := Bool) (by simp)
+  have hcol : (diagramGraph t.toSymmetrizableDatumTranspose.cartan).Coloring Bool := by
+    rw [toSymmetrizableDatumTranspose_cartan]
+    exact hft.isAcyclic_diagramGraph.colorable_two.toColoring (α := Bool) (by simp)
   refine ⟨t.toSymmetrizableDatumTranspose.bipartiteExchangeMatrix hcol,
     by simp, by simp, by simpa using hft, ?_⟩
   simp only [SymmetrizableDatum.bipartiteExchangeMatrix_matrix,
@@ -230,13 +219,18 @@ private theorem eq_of_cartanCompanion_eq_transpose_of_connected
   rw [hM₂_word, hM₁, hM₂, Matrix.det_submatrix_equiv_self e₁,
     Matrix.det_submatrix_equiv_self e₂, Matrix.det_transpose, Matrix.det_transpose] at hdet_eq
   have hlen := rootLength_comp_eq_of_cartanCompanion_eq_transpose h hconn ht₁ ht₂ e₁ e₂ hw₁ hw₂
-  refine DynkinType.eq_of_valid_of_det_eq_of_rootLength_eq ht₁ ht₂ (e₁.symm.trans e₂) hdet_eq.symm
-    fun j ↦ ?_
-  simpa using hlen (e₁.symm j)
+  let e : Fin t₁.rank ≃ Fin t₂.rank := e₁.symm.trans e₂
+  have hlen' : t₁.rootLength = t₂.rootLength ∘ e :=
+    funext fun j ↦ by simpa [e] using hlen (e₁.symm j)
+  refine DynkinType.eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq ht₁ ht₂
+    (by simpa using Nat.card_congr e) hdet_eq.symm ?_
+  exact le_antisymm (Function.occCount_le_of_comp e.toEmbedding (fun j ↦ (congrFun hlen' j).symm) 2)
+    (Function.occCount_le_of_comp e.symm.toEmbedding (fun j ↦ by simp [hlen']) 2)
 
 /-- **Unique Dynkin type of a connected finite-type skew-symmetrizable matrix.**
-Every connected finite-type mutation class has a unique valid `DynkinType` `t` whose transposed
-Cartan matrix `t.cartanMatrixᵀ` appears as a Cartan companion in the mutation class. -/
+Every connected finite-type mutation class has a unique valid `DynkinType` `t` such that some
+matrix in the mutation class has Cartan companion equal to `t.cartanMatrixᵀ` after simultaneous
+relabelling of its indices along an equivalence `e : K ≃ Fin t.rank`. -/
 theorem existsUnique_dynkinType_of_connected (h : B.IsSkewSymmetrizer s)
     (hconn : (diagramGraph B.cartanCompanion).Connected)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
@@ -273,8 +267,9 @@ theorem valid_dynkinTypeOfConnected (h : B.IsSkewSymmetrizer s)
     (h.dynkinTypeOfConnected hconn hft).Valid :=
   (h.existsUnique_dynkinType_of_connected hconn hft).choose_spec.1.1
 
-/-- Some matrix in the connected finite-type mutation class realizes the transposed Cartan matrix
-of `h.dynkinTypeOfConnected hconn hft`. -/
+/-- Some matrix in the connected finite-type mutation class has Cartan companion equal to the
+transposed Cartan matrix of `h.dynkinTypeOfConnected hconn hft` after simultaneous relabelling of
+its indices along an equivalence `e`. -/
 theorem exists_matrixMutationWord_dynkinTypeOfConnected (h : B.IsSkewSymmetrizer s)
     (hconn : (diagramGraph B.cartanCompanion).Connected)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
@@ -285,8 +280,8 @@ theorem exists_matrixMutationWord_dynkinTypeOfConnected (h : B.IsSkewSymmetrizer
   (h.existsUnique_dynkinType_of_connected hconn hft).choose_spec.1.2
 
 /-- Uniqueness characterization of `dynkinTypeOfConnected`: any valid Dynkin type whose
-transposed Cartan matrix appears as a Cartan companion in the mutation class equals
-`h.dynkinTypeOfConnected hconn hft`. -/
+transposed Cartan matrix equals, after simultaneous relabelling along an equivalence `e`, the Cartan
+companion of some matrix in the mutation class is `h.dynkinTypeOfConnected hconn hft`. -/
 theorem dynkinTypeOfConnected_eq_of_valid (h : B.IsSkewSymmetrizer s)
     (hconn : (diagramGraph B.cartanCompanion).Connected)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
@@ -302,13 +297,11 @@ theorem dynkinTypeOfConnected_congr_symmetrizer {s' : K → ℤ}
     (h : B.IsSkewSymmetrizer s) (h' : B.IsSkewSymmetrizer s')
     (hconn : (diagramGraph B.cartanCompanion).Connected)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
-    (hft' : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
-    h.dynkinTypeOfConnected hconn hft = h'.dynkinTypeOfConnected hconn hft' := by
-  obtain ⟨w, e, he⟩ := h'.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft'
+    h.dynkinTypeOfConnected hconn hft = h'.dynkinTypeOfConnected hconn hft := by
+  obtain ⟨w, e, he⟩ := h'.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft
   exact h.dynkinTypeOfConnected_eq_of_valid hconn hft
-    (h'.valid_dynkinTypeOfConnected hconn hft') w e he
+    (h'.valid_dynkinTypeOfConnected hconn hft) w e he
 
 /-- Mutating a connected finite-type exchange matrix preserves its Dynkin type. -/
 @[simp]
@@ -399,7 +392,7 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
   constructor
   · rintro ⟨e, w, rfl⟩
     rw [dynkinTypeOfConnected_congr_symmetrizer h₁ ((h₂.matrixMutationWord w).submatrix e) hc₁
-      hft₁ hft₁]
+      hft₁]
     exact ((h₂.matrixMutationWord w).dynkinTypeOfConnected_submatrix e
       ((h₂.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w).mpr hc₂)
       ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B₂ w).mpr
@@ -453,12 +446,13 @@ noncomputable def dynkinTypeMultiset (h : B.IsSkewSymmetrizer s)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
     Multiset DynkinType :=
-  have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
   letI : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   Finset.univ.val.map fun C : (diagramGraph B.cartanCompanion).ConnectedComponent ↦
     (h.submatrix Subtype.val).dynkinTypeOfConnected
       (connected_diagramGraph_cartanCompanion_component C)
-      ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C)
+      ((h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).2 C)
 
 /-- Express `dynkinTypeMultiset` using any `Fintype` instance on the connected components. -/
 theorem dynkinTypeMultiset_eq_map_univ
@@ -470,22 +464,46 @@ theorem dynkinTypeMultiset_eq_map_univ
       Finset.univ.val.map fun C : (diagramGraph B.cartanCompanion).ConnectedComponent ↦
         (h.submatrix Subtype.val).dynkinTypeOfConnected
           (connected_diagramGraph_cartanCompanion_component C)
-          ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C) := by
+          ((h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).2 C) := by
   classical
-  have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
   exact congrArg (fun inst ↦ (@Finset.univ _ inst).val.map _) (Subsingleton.elim _ _)
+
+/-- A Dynkin type occurs in `h.dynkinTypeMultiset hft` iff it is the Dynkin type of a connected
+component block of `B`. -/
+theorem mem_dynkinTypeMultiset_iff (h : B.IsSkewSymmetrizer s)
+    (hft : ∃ w : List K, TauCeti.IsFiniteType
+      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) {t : DynkinType} :
+    t ∈ h.dynkinTypeMultiset hft ↔ ∃ C : (diagramGraph B.cartanCompanion).ConnectedComponent,
+      (h.submatrix Subtype.val).dynkinTypeOfConnected
+        (connected_diagramGraph_cartanCompanion_component C)
+        ((h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).2 C) =
+          t := by
+  classical
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
+  let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
+  rw [h.dynkinTypeMultiset_eq_map_univ hft, Multiset.mem_map]
+  simp only [Finset.mem_val, Finset.mem_univ, true_and]
 
 /-- Every Dynkin type occurring in `h.dynkinTypeMultiset hft` is valid. -/
 theorem valid_of_mem_dynkinTypeMultiset (h : B.IsSkewSymmetrizer s)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
     {t : DynkinType} (ht : t ∈ h.dynkinTypeMultiset hft) : t.Valid := by
-  classical
-  have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
-  rw [h.dynkinTypeMultiset_eq_map_univ hft, Multiset.mem_map] at ht
-  obtain ⟨C, -, rfl⟩ := ht
+  obtain ⟨C, rfl⟩ := (h.mem_dynkinTypeMultiset_iff hft).mp ht
   exact (h.submatrix Subtype.val).valid_dynkinTypeOfConnected _ _
+
+private theorem dynkinTypeOfConnected_congr_matrix {I : Type*} [DecidableEq I]
+    {M₁ M₂ : Matrix I I ℤ} (hM : M₁ = M₂) {t₁ t₂ : I → ℤ}
+    (ht₁ : M₁.IsSkewSymmetrizer t₁) (ht₂ : M₂.IsSkewSymmetrizer t₂)
+    (hc₁ : (diagramGraph M₁.cartanCompanion).Connected)
+    (hft₁ : ∃ w, TauCeti.IsFiniteType
+      (matrixMutationWord (Function.Embedding.refl I) M₁ w).cartanCompanion) :
+    ht₁.dynkinTypeOfConnected hc₁ hft₁ = ht₂.dynkinTypeOfConnected (hM ▸ hc₁) (hM ▸ hft₁) := by
+  subst hM
+  exact dynkinTypeOfConnected_congr_symmetrizer ht₁ ht₂ hc₁ hft₁
 
 /-- On a connected diagram, `dynkinTypeMultiset` is the singleton `{h.dynkinTypeOfConnected}`. -/
 @[simp]
@@ -495,24 +513,23 @@ theorem dynkinTypeMultiset_of_connected (h : B.IsSkewSymmetrizer s)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
     h.dynkinTypeMultiset hft = {h.dynkinTypeOfConnected hconn hft} := by
   classical
-  have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
-  have : Unique (diagramGraph B.cartanCompanion).ConnectedComponent := by
-    refine ⟨⟨(diagramGraph B.cartanCompanion).connectedComponentMk hconn.nonempty.some⟩, fun C ↦ ?_⟩
-    induction C using SimpleGraph.ConnectedComponent.ind with | h i =>
-    exact SimpleGraph.ConnectedComponent.eq.mpr (hconn.preconnected i hconn.nonempty.some)
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
+  have : Subsingleton (diagramGraph B.cartanCompanion).ConnectedComponent :=
+    hconn.preconnected.subsingleton_connectedComponent
+  have : Unique (diagramGraph B.cartanCompanion).ConnectedComponent :=
+    uniqueOfSubsingleton ((diagramGraph B.cartanCompanion).connectedComponentMk hconn.nonempty.some)
   rw [h.dynkinTypeMultiset_eq_map_univ hft, Finset.univ_unique, Finset.singleton_val,
     Multiset.map_singleton, Multiset.singleton_inj]
   let C₀ : (diagramGraph B.cartanCompanion).ConnectedComponent := default
   let eC : C₀.supp ≃ K := Equiv.subtypeUnivEquiv fun _ ↦ Subsingleton.elim _ _
-  have hftC : ∃ w : List C₀.supp, TauCeti.IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl C₀.supp) (B.submatrix eC eC)
-        w).cartanCompanion :=
-    (exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff eC B).mpr hft
-  have hcC : (diagramGraph (B.submatrix eC eC).cartanCompanion).Connected :=
-    connected_diagramGraph_cartanCompanion_component C₀
-  refine (dynkinTypeOfConnected_congr_symmetrizer (h.submatrix Subtype.val)
-    (h.submatrix eC) hcC _ hftC).trans ?_
-  exact h.dynkinTypeOfConnected_submatrix eC hconn hft
+  have hval : (fun x : C₀.supp ↦ x.val) = eC :=
+    funext fun x ↦ (Equiv.subtypeUnivEquiv_apply _ x).symm
+  have hB : B.submatrix (fun x : C₀.supp ↦ x.val) (fun x : C₀.supp ↦ x.val) =
+      B.submatrix eC eC := by
+    rw [hval]
+  exact (dynkinTypeOfConnected_congr_matrix hB (h.submatrix Subtype.val) (h.submatrix eC) _ _).trans
+    (h.dynkinTypeOfConnected_submatrix eC hconn hft)
 
 /-- On an empty index type, `dynkinTypeMultiset` is zero. -/
 @[simp]
@@ -521,8 +538,6 @@ theorem dynkinTypeMultiset_of_isEmpty [IsEmpty K] (h : B.IsSkewSymmetrizer s)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
     h.dynkinTypeMultiset hft = 0 := by
   classical
-  have : IsEmpty (diagramGraph B.cartanCompanion).ConnectedComponent := ⟨fun C ↦ by
-    induction C using SimpleGraph.ConnectedComponent.ind with | h i => exact isEmptyElim i⟩
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofIsEmpty
   rw [h.dynkinTypeMultiset_eq_map_univ hft]
   simp
@@ -531,28 +546,14 @@ theorem dynkinTypeMultiset_of_isEmpty [IsEmpty K] (h : B.IsSkewSymmetrizer s)
 theorem dynkinTypeMultiset_congr_symmetrizer {s' : K → ℤ}
     (h : B.IsSkewSymmetrizer s) (h' : B.IsSkewSymmetrizer s')
     (hft : ∃ w : List K, TauCeti.IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
-    (hft' : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
-    h.dynkinTypeMultiset hft = h'.dynkinTypeMultiset hft' := by
+    h.dynkinTypeMultiset hft = h'.dynkinTypeMultiset hft := by
   classical
-  have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
-  rw [h.dynkinTypeMultiset_eq_map_univ hft, h'.dynkinTypeMultiset_eq_map_univ hft']
+  rw [h.dynkinTypeMultiset_eq_map_univ hft, h'.dynkinTypeMultiset_eq_map_univ hft]
   congr 1
-
-private theorem dynkinTypeOfConnected_congr_matrix {I : Type*} [DecidableEq I]
-    {M₁ M₂ : Matrix I I ℤ} (hM : M₁ = M₂) {t₁ t₂ : I → ℤ}
-    (ht₁ : M₁.IsSkewSymmetrizer t₁) (ht₂ : M₂.IsSkewSymmetrizer t₂)
-    (hc₁ : (diagramGraph M₁.cartanCompanion).Connected)
-    (hc₂ : (diagramGraph M₂.cartanCompanion).Connected)
-    (hft₁ : ∃ w, TauCeti.IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl I) M₁ w).cartanCompanion)
-    (hft₂ : ∃ w, TauCeti.IsFiniteType
-      (matrixMutationWord (Function.Embedding.refl I) M₂ w).cartanCompanion) :
-    ht₁.dynkinTypeOfConnected hc₁ hft₁ = ht₂.dynkinTypeOfConnected hc₂ hft₂ := by
-  subst hM
-  exact dynkinTypeOfConnected_congr_symmetrizer ht₁ ht₂ hc₁ hft₁ hft₂
 
 /-- Mutating a finite-type exchange matrix preserves `dynkinTypeMultiset`. -/
 @[simp]
@@ -565,7 +566,8 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
           hft) =
       h.dynkinTypeMultiset hft := by
   classical
-  have : Finite K := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let eC := h.connectedComponentEquivMatrixMutationWord u
   let Bu := matrixMutationWord (Function.Embedding.refl K) B u
@@ -579,7 +581,7 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
   have hB :
       matrixMutationWord (Function.Embedding.refl C.supp)
           (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val))
-          (filterWord C.supp u) =
+          (u.filterSubtype C.supp) =
         ((matrixMutationWord (Function.Embedding.refl K) B u).submatrix
           (fun x : (eC C).supp ↦ x.val) (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
     rw [← submatrix_matrixMutationWord_component h C u]
@@ -588,16 +590,16 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
       (matrixMutationWord (Function.Embedding.refl K)
         (matrixMutationWord (Function.Embedding.refl K) B u) w).cartanCompanion :=
     (exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B u).mpr hft
-  have h1 := ((h.matrixMutationWord u).submatrix Subtype.val).dynkinTypeOfConnected_submatrix
+  have hu := h.matrixMutationWord u
+  have h1 := (hu.submatrix Subtype.val).dynkinTypeOfConnected_submatrix
     eV (connected_diagramGraph_cartanCompanion_component (eC C))
-    (((h.matrixMutationWord u).exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft_u).2
-      (eC C))
+    ((hu.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft_u).2 (eC C))
   have h2 := (h.submatrix Subtype.val).dynkinTypeOfConnected_matrixMutationWord
     (connected_diagramGraph_cartanCompanion_component C)
-    ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C)
-    (filterWord C.supp u)
+    ((h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).2 C)
+    (u.filterSubtype C.supp)
   rw [← h2, ← h1]
-  exact dynkinTypeOfConnected_congr_matrix hB _ _ _ _ _ _
+  exact dynkinTypeOfConnected_congr_matrix hB _ _ _ _
 
 /-- Simultaneous relabelling preserves `dynkinTypeMultiset`. -/
 @[simp]
@@ -608,7 +610,8 @@ theorem dynkinTypeMultiset_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymmetr
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff e B₂).mpr hft) =
       h.dynkinTypeMultiset hft := by
   classical
-  have : Finite K₂ := (h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).1
+  have : Finite K₂ :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
   have : Finite K₁ := Finite.of_equiv K₂ e.symm
   let _ : Fintype (diagramGraph B₂.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let φ := diagramGraphIsoOfEqSubmatrix e (cartanCompanion_submatrix B₂ e.injective)
@@ -623,45 +626,32 @@ theorem dynkinTypeMultiset_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymmetr
         (B₂.submatrix (fun x : (eC C).supp ↦ x.val)
           (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
     ext i j
-    have hv (x : C.supp) : (eV x : K₂) = e x := diagramGraphIsoOfEqSubmatrix_apply e _ x
+    have hv (x : C.supp) : (eV x : K₂) = e x := by
+      rw [SimpleGraph.ConnectedComponent.coe_isoEquivSupp_apply, diagramGraphIsoOfEqSubmatrix_apply]
     simp [hv]
   have h1 := (h.submatrix Subtype.val).dynkinTypeOfConnected_submatrix eV
     (connected_diagramGraph_cartanCompanion_component (eC C))
-    ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 (eC C))
-  refine Eq.trans ?_ h1
-  exact dynkinTypeOfConnected_congr_matrix hB _ _ _ _ _ _
+    ((h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).2 (eC C))
+  exact (dynkinTypeOfConnected_congr_matrix hB _ _ _ _).trans h1
 
 /-- The sum of the ranks of the Dynkin types in `h.dynkinTypeMultiset hft` equals the cardinality
 of `K`. -/
-theorem sum_rank_dynkinTypeMultiset [Fintype K] (h : B.IsSkewSymmetrizer s)
+theorem sum_rank_dynkinTypeMultiset (h : B.IsSkewSymmetrizer s)
     (hft : ∃ w : List K, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion) :
-    ((h.dynkinTypeMultiset hft).map DynkinType.rank).sum = Fintype.card K := by
+    ((h.dynkinTypeMultiset hft).map DynkinType.rank).sum = Nat.card K := by
   classical
+  have : Finite K :=
+    (h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).1
   let G := diagramGraph B.cartanCompanion
   let _ : Fintype G.ConnectedComponent := Fintype.ofFinite _
-  let _ (C : G.ConnectedComponent) : Fintype C.supp := Fintype.ofFinite _
-  rw [h.dynkinTypeMultiset_eq_map_univ hft, Multiset.map_map, Function.comp_def]
-  have hrank : ∀ C : G.ConnectedComponent,
-      ((h.submatrix Subtype.val).dynkinTypeOfConnected
-        (connected_diagramGraph_cartanCompanion_component C)
-        ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C)).rank =
-      Fintype.card C.supp := fun C ↦ by
-    obtain ⟨_, e, -⟩ := (h.submatrix Subtype.val).exists_matrixMutationWord_dynkinTypeOfConnected
-      (connected_diagramGraph_cartanCompanion_component C)
-      ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C)
-    simpa using (Fintype.card_congr e).symm.trans (Fintype.card_congr (Equiv.refl C.supp))
-  have hsum :
-      (Finset.univ.val.map fun C : G.ConnectedComponent ↦
-          ((h.submatrix Subtype.val).dynkinTypeOfConnected
-            (connected_diagramGraph_cartanCompanion_component C)
-            ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C)).rank).sum =
-        ∑ C : G.ConnectedComponent, Fintype.card C.supp := by
-    rw [Finset.sum_eq_multiset_sum]
-    congr 1
-    exact Multiset.map_congr rfl fun C _ ↦ hrank C
-  rw [hsum, ← Fintype.card_sigma]
-  exact (Fintype.card_congr G.verticesEquivSigmaConnectedComponent).symm
+  rw [h.dynkinTypeMultiset_eq_map_univ hft, Multiset.map_map, Function.comp_def,
+    ← G.sum_connectedComponent_ncard_supp, Finset.sum_eq_multiset_sum]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun C _ ↦ ?_)
+  obtain ⟨_, e, -⟩ := (h.submatrix Subtype.val).exists_matrixMutationWord_dynkinTypeOfConnected
+    (connected_diagramGraph_cartanCompanion_component C)
+    ((h.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft).2 C)
+  rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 private theorem exists_component_equiv_and_word_of_dynkinTypeMultiset_eq
     (h₁ : B₁.IsSkewSymmetrizer s₁)
@@ -681,18 +671,20 @@ private theorem exists_component_equiv_and_word_of_dynkinTypeMultiset_eq
             (fun x : (eC C).supp ↦ x.val) (fun x : (eC C).supp ↦ x.val)).submatrix
               (eBlk C) (eBlk C) := by
   classical
-  have : Finite K₁ := (h₁.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₁).1
-  have : Finite K₂ := (h₂.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₂).1
+  have : Finite K₁ :=
+    (h₁.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft₁).1
+  have : Finite K₂ :=
+    (h₂.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft₂).1
   let _ : Fintype (diagramGraph B₁.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let _ : Fintype (diagramGraph B₂.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   let f₁ (C : (diagramGraph B₁.cartanCompanion).ConnectedComponent) : DynkinType :=
     (h₁.submatrix Subtype.val).dynkinTypeOfConnected
       (connected_diagramGraph_cartanCompanion_component C)
-      ((h₁.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₁).2 C)
+      ((h₁.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft₁).2 C)
   let f₂ (C : (diagramGraph B₂.cartanCompanion).ConnectedComponent) : DynkinType :=
     (h₂.submatrix Subtype.val).dynkinTypeOfConnected
       (connected_diagramGraph_cartanCompanion_component C)
-      ((h₂.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₂).2 C)
+      ((h₂.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft₂).2 C)
   have hocc : ∀ t : DynkinType, Function.occCount f₁ t = Function.occCount f₂ t := fun t ↦ by
     rw [Function.occCount_eq_count_map_univ, Function.occCount_eq_count_map_univ,
       ← h₁.dynkinTypeMultiset_eq_map_univ hft₁, ← h₂.dynkinTypeMultiset_eq_map_univ hft₂, hm]
@@ -705,9 +697,10 @@ private theorem exists_component_equiv_and_word_of_dynkinTypeMultiset_eq
             wC).submatrix eB eB := fun C ↦
     (exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
       (h₁.submatrix Subtype.val) (connected_diagramGraph_cartanCompanion_component C)
-      ((h₁.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₁).2 C)
+      ((h₁.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft₁).2 C)
       (h₂.submatrix Subtype.val) (connected_diagramGraph_cartanCompanion_component (eC C))
-      ((h₂.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft₂).2 (eC C))).mpr
+      ((h₂.exists_isFiniteType_cartanCompanion_iff_finite_and_forall_component.mp hft₂).2
+        (eC C))).mpr
         (congrFun heC C).symm
   choose eBlk wC hwC using hpair
   let wC' (D : (diagramGraph B₂.cartanCompanion).ConnectedComponent) : List D.supp :=
@@ -724,7 +717,20 @@ private theorem exists_component_equiv_and_word_of_dynkinTypeMultiset_eq
   rw [hCw (eC.symm (eC C)) (eC.symm_apply_apply C)]
   exact hwC C
 
-private theorem eq_zero_of_ne_connectedComponentMk_sigmaCongr
+omit [DecidableEq K₁] [DecidableEq K₂] in
+/-- The vertex equivalence assembled from an equivalence `eC` of connected components and
+equivalences `eBlk` of their supports sends `x` to its image under the support equivalence of the
+component of `x`. -/
+private theorem verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply
+    {G₁ : SimpleGraph K₁} {G₂ : SimpleGraph K₂}
+    (eC : G₁.ConnectedComponent ≃ G₂.ConnectedComponent)
+    (eBlk : ∀ C : G₁.ConnectedComponent, C.supp ≃ (eC C).supp) (x : K₁) :
+    G₁.verticesEquivSigmaConnectedComponent.trans
+        ((Equiv.sigmaCongr eC eBlk).trans G₂.verticesEquivSigmaConnectedComponent.symm) x =
+      (eBlk (G₁.connectedComponentMk x) ⟨x, rfl⟩).val :=
+  (rfl)
+
+private theorem apply_eq_matrixMutationWord_apply_of_connectedComponentMk_ne
     (h₁ : B₁.IsSkewSymmetrizer s₁) (h₂ : B₂.IsSkewSymmetrizer s₂)
     (eC : (diagramGraph B₁.cartanCompanion).ConnectedComponent ≃
       (diagramGraph B₂.cartanCompanion).ConnectedComponent)
@@ -742,11 +748,13 @@ private theorem eq_zero_of_ne_connectedComponentMk_sigmaCongr
   have hcomp2 : (diagramGraph B₂.cartanCompanion).connectedComponentMk (e i) ≠
       (diagramGraph B₂.cartanCompanion).connectedComponentMk (e j) := by
     have h1 : (diagramGraph B₂.cartanCompanion).connectedComponentMk (e i) =
-        eC ((diagramGraph B₁.cartanCompanion).connectedComponentMk i) :=
-      (eBlk ((diagramGraph B₁.cartanCompanion).connectedComponentMk i) ⟨i, rfl⟩).property
+        eC ((diagramGraph B₁.cartanCompanion).connectedComponentMk i) := by
+      rw [verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply]
+      exact (eBlk _ _).property
     have h2 : (diagramGraph B₂.cartanCompanion).connectedComponentMk (e j) =
-        eC ((diagramGraph B₁.cartanCompanion).connectedComponentMk j) :=
-      (eBlk ((diagramGraph B₁.cartanCompanion).connectedComponentMk j) ⟨j, rfl⟩).property
+        eC ((diagramGraph B₁.cartanCompanion).connectedComponentMk j) := by
+      rw [verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply]
+      exact (eBlk _ _).property
     intro heq
     exact hcomp (eC.injective (h1.symm.trans (heq.trans h2)))
   have hreach2 : ¬(diagramGraph
@@ -774,7 +782,7 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeMultiset_eq
       h₁.dynkinTypeMultiset hft₁ = h₂.dynkinTypeMultiset hft₂ := by
   constructor
   · rintro ⟨e, w, rfl⟩
-    rw [dynkinTypeMultiset_congr_symmetrizer h₁ ((h₂.matrixMutationWord w).submatrix e) hft₁ hft₁]
+    rw [dynkinTypeMultiset_congr_symmetrizer h₁ ((h₂.matrixMutationWord w).submatrix e) hft₁]
     exact (dynkinTypeMultiset_submatrix e (h₂.matrixMutationWord w)
       ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B₂ w).mpr
         hft₂)).trans (h₂.dynkinTypeMultiset_matrixMutationWord hft₂ w)
@@ -793,9 +801,11 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeMultiset_eq
     · set C := G₁.connectedComponentMk i
       have hblk := congrArg (fun M : Matrix C.supp C.supp ℤ ↦ M ⟨i, rfl⟩ ⟨j, hcomp.symm⟩) (hw C)
       have he_eq : ∀ (x : K₁) {C' : G₁.ConnectedComponent} (hx : G₁.connectedComponentMk x = C'),
-          e x = (eBlk C' ⟨x, hx⟩).val := fun x C' hx ↦ by subst hx; rfl
+          e x = (eBlk C' ⟨x, hx⟩).val := fun x C' hx ↦ by
+        subst hx
+        exact verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply eC eBlk x
       simpa [he_eq i rfl, he_eq j hcomp.symm] using hblk
-    · exact eq_zero_of_ne_connectedComponentMk_sigmaCongr h₁ h₂ eC eBlk w hcomp
+    · exact apply_eq_matrixMutationWord_apply_of_connectedComponentMk_ne h₁ h₂ eC eBlk w hcomp
 
 /-- Two finite-type skew-symmetrizable matrices have the same mutation class up to simultaneous
 relabelling iff their Dynkin-type multisets coincide. -/
@@ -841,6 +851,16 @@ noncomputable def dynkinTypeOfConnected (B : ExchangeMatrix (Function.Embedding.
   B.isSkewSymmetrizer_matrix.dynkinTypeOfConnected hconn
     (by simpa only [mutationWord_matrix] using hft)
 
+/-- `B.dynkinTypeOfConnected` is the Dynkin type of the underlying matrix `B.matrix` with
+respect to the symmetrizer of `B`. -/
+theorem dynkinTypeOfConnected_def (B : ExchangeMatrix (Function.Embedding.refl K))
+    (hconn : (diagramGraph B.matrix.cartanCompanion).Connected)
+    (hft : ∃ w : List K, TauCeti.IsFiniteType (B.mutationWord w).matrix.cartanCompanion) :
+    B.dynkinTypeOfConnected hconn hft =
+      B.isSkewSymmetrizer_matrix.dynkinTypeOfConnected hconn
+        (by simpa only [mutationWord_matrix] using hft) :=
+  (rfl)
+
 /-- `B.dynkinTypeOfConnected` is valid. -/
 theorem valid_dynkinTypeOfConnected (B : ExchangeMatrix (Function.Embedding.refl K))
     (hconn : (diagramGraph B.matrix.cartanCompanion).Connected)
@@ -848,8 +868,9 @@ theorem valid_dynkinTypeOfConnected (B : ExchangeMatrix (Function.Embedding.refl
     (B.dynkinTypeOfConnected hconn hft).Valid :=
   B.isSkewSymmetrizer_matrix.valid_dynkinTypeOfConnected hconn _
 
-/-- Some exchange matrix in the mutation class of `B` realizes the transposed Cartan matrix of
-`B.dynkinTypeOfConnected hconn hft`. -/
+/-- Some exchange matrix in the mutation class of `B` has Cartan companion equal to the transposed
+Cartan matrix of `B.dynkinTypeOfConnected hconn hft` after simultaneous relabelling of its indices
+along an equivalence `e`. -/
 theorem exists_mutationWord_dynkinTypeOfConnected (B : ExchangeMatrix (Function.Embedding.refl K))
     (hconn : (diagramGraph B.matrix.cartanCompanion).Connected)
     (hft : ∃ w : List K, TauCeti.IsFiniteType (B.mutationWord w).matrix.cartanCompanion) :
@@ -877,6 +898,15 @@ noncomputable def dynkinTypeMultiset (B : ExchangeMatrix (Function.Embedding.ref
     Multiset DynkinType :=
   B.isSkewSymmetrizer_matrix.dynkinTypeMultiset (by simpa only [mutationWord_matrix] using hft)
 
+/-- `B.dynkinTypeMultiset` is the Dynkin-type multiset of the underlying matrix `B.matrix` with
+respect to the symmetrizer of `B`. -/
+theorem dynkinTypeMultiset_def (B : ExchangeMatrix (Function.Embedding.refl K))
+    (hft : ∃ w : List K, TauCeti.IsFiniteType (B.mutationWord w).matrix.cartanCompanion) :
+    B.dynkinTypeMultiset hft =
+      B.isSkewSymmetrizer_matrix.dynkinTypeMultiset
+        (by simpa only [mutationWord_matrix] using hft) :=
+  (rfl)
+
 /-- Every Dynkin type in `B.dynkinTypeMultiset hft` is valid. -/
 theorem valid_of_mem_dynkinTypeMultiset (B : ExchangeMatrix (Function.Embedding.refl K))
     (hft : ∃ w : List K, TauCeti.IsFiniteType (B.mutationWord w).matrix.cartanCompanion)
@@ -903,39 +933,30 @@ end Classification
 
 section Examples
 
-private theorem adj_false_zero_fin_two
-    (h : (0 : Matrix (Fin 2) (Fin 2) ℤ).IsSkewSymmetrizer (fun _ ↦ 1))
-    {u v : Fin 2} (hadj : (diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion).Adj u v) :
-    False := by
-  rw [h.diagramGraph_cartanCompanion_adj_iff] at hadj
-  exact hadj rfl
+private theorem diagramGraph_cartanCompanion_zero_fin_two :
+    diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion = ⊥ := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
 
-private theorem eq_of_reachable_zero_fin_two
-    (h : (0 : Matrix (Fin 2) (Fin 2) ℤ).IsSkewSymmetrizer (fun _ ↦ 1))
-    {u v : Fin 2}
+private theorem eq_of_reachable_zero_fin_two {u v : Fin 2}
     (hr : (diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion).Reachable u v) :
-    u = v := by
-  obtain ⟨p⟩ := hr
-  cases p with
-  | nil => rfl
-  | @cons _ _ _ hadj _ => exact (adj_false_zero_fin_two h hadj).elim
+    u = v :=
+  SimpleGraph.reachable_bot.mp (diagramGraph_cartanCompanion_zero_fin_two ▸ hr)
 
-private theorem subsingleton_supp_zero_fin_two
-    (h : (0 : Matrix (Fin 2) (Fin 2) ℤ).IsSkewSymmetrizer (fun _ ↦ 1)) (a : Fin 2) :
+private theorem subsingleton_supp_zero_fin_two (a : Fin 2) :
     Subsingleton
       ((diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion).connectedComponentMk a).supp :=
   ⟨fun x y ↦ Subtype.ext
-    ((eq_of_reachable_zero_fin_two h (SimpleGraph.ConnectedComponent.eq.mp x.property)).trans
-      (eq_of_reachable_zero_fin_two h (SimpleGraph.ConnectedComponent.eq.mp y.property)).symm)⟩
+    ((eq_of_reachable_zero_fin_two (SimpleGraph.ConnectedComponent.eq.mp x.property)).trans
+      (eq_of_reachable_zero_fin_two (SimpleGraph.ConnectedComponent.eq.mp y.property)).symm)⟩
 
-private theorem exists_equiv_cartanCompanion_zero_fin_two
-    (h : (0 : Matrix (Fin 2) (Fin 2) ℤ).IsSkewSymmetrizer (fun _ ↦ 1)) (a : Fin 2) :
+private theorem exists_equiv_cartanCompanion_zero_fin_two (a : Fin 2) :
     ∃ e : ((diagramGraph (0 : Matrix (Fin 2) (Fin 2) ℤ).cartanCompanion).connectedComponentMk
         a).supp ≃ Fin (DynkinType.A 1).rank,
       ∀ i j, ((0 : Matrix (Fin 2) (Fin 2) ℤ).submatrix
           (fun x ↦ x.val) (fun x ↦ x.val)).cartanCompanion i j =
         (DynkinType.A 1).cartanMatrixᵀ (e i) (e j) := by
-  have := subsingleton_supp_zero_fin_two h a
+  have := subsingleton_supp_zero_fin_two a
   refine ⟨⟨fun _ ↦ ⟨0, by simp⟩, fun _ ↦ ⟨a, rfl⟩, fun _ ↦ Subsingleton.elim _ _,
     fun x ↦ Fin.ext (by simp only [DynkinType.rank_A] at x ⊢; omega)⟩, fun i j ↦ ?_⟩
   have hij : i = j := Subsingleton.elim i j
@@ -943,23 +964,14 @@ private theorem exists_equiv_cartanCompanion_zero_fin_two
   simp only [Matrix.cartanCompanion_apply_self, Matrix.transpose_apply]
   exact (DynkinType.cartanMatrix_apply_same (.A 1) _).symm
 
-private theorem isFiniteType_zero_fin_two
+private theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_zero_fin_two
     (h : (0 : Matrix (Fin 2) (Fin 2) ℤ).IsSkewSymmetrizer (fun _ ↦ 1)) :
     ∃ w : List (Fin 2), TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl (Fin 2)) (0 : Matrix (Fin 2) (Fin 2) ℤ)
         w).cartanCompanion := by
   refine ⟨[], ?_⟩
   rw [matrixMutationWord_nil]
-  refine (h.isFiniteType_cartanCompanion_iff_forall_component).mpr fun C ↦ ?_
-  induction C using SimpleGraph.ConnectedComponent.ind with | h a =>
-  obtain ⟨e, he⟩ := exists_equiv_cartanCompanion_zero_fin_two h a
-  have he' : ((0 : Matrix (Fin 2) (Fin 2) ℤ).submatrix
-      (fun x ↦ x.val) (fun x ↦ x.val)).cartanCompanion =
-      (DynkinType.A 1).cartanMatrixᵀ.submatrix e e := by
-    ext i j
-    exact he i j
-  rw [he']
-  exact (DynkinType.A 1).isFiniteType_cartanMatrix.transpose.submatrix e.injective
+  exact (h.isFiniteType_cartanCompanion_iff_of_card_le_two (by simp)).mpr fun _ _ _ ↦ by simp
 
 /-- The `2 × 2` zero matrix has Dynkin-type multiset `{A₁, A₁}`. -/
 example :
@@ -970,21 +982,20 @@ example :
       h.dynkinTypeMultiset hft = {.A 1, .A 1} := by
   let B : Matrix (Fin 2) (Fin 2) ℤ := 0
   have h : B.IsSkewSymmetrizer (fun _ ↦ 1) := ⟨fun _ ↦ one_pos, fun i j ↦ by simp [B]⟩
-  have hft := isFiniteType_zero_fin_two h
+  have hft := exists_isFiniteType_cartanCompanion_matrixMutationWord_zero_fin_two h
   refine ⟨h, hft, ?_⟩
   classical
   let _ : Fintype (diagramGraph B.cartanCompanion).ConnectedComponent := Fintype.ofFinite _
   have hrep : ({.A 1, .A 1} : Multiset DynkinType) = Multiset.replicate 2 (.A 1) := rfl
   rw [h.dynkinTypeMultiset_eq_map_univ hft, hrep, Multiset.eq_replicate]
   have hcard : Fintype.card (diagramGraph B.cartanCompanion).ConnectedComponent = 2 := by
-    have hinj : Function.Injective (diagramGraph B.cartanCompanion).connectedComponentMk :=
-      fun i j hij ↦ eq_of_reachable_zero_fin_two h (SimpleGraph.ConnectedComponent.eq.mp hij)
-    exact (Fintype.card_of_bijective ⟨hinj, Quot.exists_rep⟩).symm.trans (Fintype.card_fin 2)
+    rw [← Nat.card_eq_fintype_card, diagramGraph_cartanCompanion_zero_fin_two,
+      SimpleGraph.natCard_connectedComponent_bot, Nat.card_eq_fintype_card, Fintype.card_fin]
   refine ⟨by simp [hcard], fun t ht ↦ ?_⟩
   rw [Multiset.mem_map] at ht
   obtain ⟨C, -, rfl⟩ := ht
   induction C using SimpleGraph.ConnectedComponent.ind with | h a =>
-  obtain ⟨e, he⟩ := exists_equiv_cartanCompanion_zero_fin_two h a
+  obtain ⟨e, he⟩ := exists_equiv_cartanCompanion_zero_fin_two a
   exact (h.submatrix Subtype.val).dynkinTypeOfConnected_eq_of_valid _ _ (by decide)
     [] e fun i j ↦ by
       rw [matrixMutationWord_nil]
@@ -1024,7 +1035,7 @@ example :
   rw [matrixMutationWord_nil, hcomp]
   rfl
 
-private theorem not_exists_equiv_matrixMutationWord_of_dynkinType_ne {t₁ t₂ : DynkinType}
+private theorem exists_inequivalent_realizations_of_dynkinType_ne {t₁ t₂ : DynkinType}
     (ht₁ : t₁.Valid) (ht₂ : t₂.Valid) (hne : t₁ ≠ t₂) :
     ∃ (B₁ : ExchangeMatrix (Function.Embedding.refl (Fin t₁.rank)))
       (B₂ : ExchangeMatrix (Function.Embedding.refl (Fin t₂.rank))),
@@ -1062,7 +1073,7 @@ example :
       ¬ ∃ (e : Fin 3 ≃ Fin 3) (w : List (Fin 3)),
         B₁.matrix = (matrixMutationWord (Function.Embedding.refl (Fin 3)) B₂.matrix w).submatrix
           e e :=
-  not_exists_equiv_matrixMutationWord_of_dynkinType_ne (t₁ := .B 3) (t₂ := .C 3)
+  exists_inequivalent_realizations_of_dynkinType_ne (t₁ := .B 3) (t₂ := .C 3)
     (by decide) (by decide) (fun h ↦ by cases h)
 
 /-- Realizations of the distinct valid Dynkin types `A₆` and `E₆` of the same rank, that is,
@@ -1077,7 +1088,7 @@ example :
       ¬ ∃ (e : Fin 6 ≃ Fin 6) (w : List (Fin 6)),
         B₁.matrix = (matrixMutationWord (Function.Embedding.refl (Fin 6)) B₂.matrix w).submatrix
           e e :=
-  not_exists_equiv_matrixMutationWord_of_dynkinType_ne (t₁ := .A 6) (t₂ := .E6)
+  exists_inequivalent_realizations_of_dynkinType_ne (t₁ := .A 6) (t₂ := .E6)
     (by decide) (by decide) (fun h ↦ by cases h)
 
 end Examples

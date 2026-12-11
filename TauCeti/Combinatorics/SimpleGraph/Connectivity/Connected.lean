@@ -32,6 +32,8 @@ components.
   reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
+* `SimpleGraph.ConnectedComponent.coe_isoEquivSupp_apply`: `isoEquivSupp` acts on vertices by the
+  graph isomorphism.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
@@ -187,6 +189,13 @@ theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V
   rw [reachable_iff_reflTransGen] at huv ⊢
   exact Relation.ReflTransGen.lift' id
     (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
+/-- `SimpleGraph.ConnectedComponent.isoEquivSupp` acts on vertices by the graph isomorphism. -/
+@[simp]
+theorem ConnectedComponent.coe_isoEquivSupp_apply {V W : Type*} {G : SimpleGraph V}
+    {G' : SimpleGraph W} (φ : G ≃g G') (C : G.ConnectedComponent) (v : C.supp) :
+    (ConnectedComponent.isoEquivSupp φ C v : W) = φ v :=
+  (rfl)
 
 /-- The functions on the connected components of a graph are the functions on its vertices that
 are constant along its edges. -/

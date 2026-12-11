@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Orientation
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
+import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Acyclic
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -37,12 +38,9 @@ matrix with a finite-type Cartan companion is 2-finite.
   `TauCeti.ExchangeMatrix.forall_abs_matrixMutationWord_mul_le_three_of_exists_isFiniteType`:
   if some matrix in the mutation class of `B` has a finite-type Cartan companion, then every matrix
   in the mutation class satisfies `|B' i j * B' j i| ≤ 3` for all `i ≠ j`.
-* `TauCeti.exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff` and
-  `TauCeti.exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff`: reaching a
-  finite-type Cartan companion is invariant under mutation and simultaneous relabelling.
-* `Matrix.IsSkewSymmetrizer.det_cartanCompanion_matrixMutationWord_eq`: when a finite-type
-  mutation class reaches another acyclic Cartan companion, the two Cartan companions have the same
-  determinant.
+* `Matrix.IsSkewSymmetrizer.det_cartanCompanion_matrixMutationWord_eq`: if `B.cartanCompanion` is
+  of finite type and a mutation word takes `B` to a matrix whose Cartan companion has an acyclic
+  diagram, then the two Cartan companions have the same determinant.
 
 ## References
 
@@ -254,47 +252,11 @@ theorem det_cartanCompanion_matrixMutationWord_eq (h : B.IsSkewSymmetrizer s)
     (ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic
       (h.diagram_graph ▸ hft.isAcyclic_diagramGraph))
   rw [← hdet']
-  exact (hA'.det_eq_det_cartanCompanion_of_isAcyclic (h.matrixMutationWord w) hacyc).symm
+  exact (hA'.det_eq_det_cartanCompanion_of_isAcyclic h.pos hacyc).symm
 
 end AcyclicMutationDeterminant
 
 end Matrix.IsSkewSymmetrizer
-
-namespace TauCeti
-
-section FiniteTypeMutationClass
-
-variable {K K₁ K₂ : Type*} [DecidableEq K] [DecidableEq K₁] [DecidableEq K₂]
-
-/-- Some matrix in the mutation class of a mutation of `B` has a finite-type Cartan companion iff
-some matrix in the mutation class of `B` has one. -/
-theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff
-    (B : Matrix K K ℤ) (u : List K) :
-    (∃ w : List K, IsFiniteType (matrixMutationWord (Function.Embedding.refl K)
-        (matrixMutationWord (Function.Embedding.refl K) B u) w).cartanCompanion) ↔
-      ∃ w : List K, IsFiniteType
-        (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨u ++ w, by rwa [matrixMutationWord_append]⟩, fun ⟨w, hw⟩ ↦
-    ⟨u.reverse ++ w, ?_⟩⟩
-  rwa [matrixMutationWord_append, matrixMutationWord_matrixMutationWord_reverse]
-
-/-- Some matrix in the mutation class of a simultaneous relabelling of `B` has a finite-type Cartan
-companion iff some matrix in the mutation class of `B` has one. -/
-theorem exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff (e : K₁ ≃ K₂)
-    (B : Matrix K₂ K₂ ℤ) :
-    (∃ w : List K₁, IsFiniteType
-        (matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) w).cartanCompanion) ↔
-      ∃ w : List K₂, IsFiniteType
-        (matrixMutationWord (Function.Embedding.refl K₂) B w).cartanCompanion := by
-  refine ⟨fun ⟨w, hw⟩ ↦ ⟨w.map e, ?_⟩, fun ⟨w, hw⟩ ↦ ⟨w.map e.symm, ?_⟩⟩
-  · rw [matrixMutationWord_refl_submatrix_equiv, cartanCompanion_submatrix _ e.injective] at hw
-    simpa [Matrix.submatrix_submatrix, Equiv.self_comp_symm] using hw.submatrix e.symm.injective
-  · rw [matrixMutationWord_refl_submatrix_equiv_map_symm, cartanCompanion_submatrix _ e.injective]
-    exact hw.submatrix e.injective
-
-end FiniteTypeMutationClass
-
-end TauCeti
 
 namespace TauCeti.ExchangeMatrix
 

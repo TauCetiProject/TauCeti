@@ -81,6 +81,8 @@ them.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
+* `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
+  of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
@@ -283,6 +285,23 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
 
 end ToBlocksMulVec
+
+section BlockDiagonal'MulVec
+
+variable {o α : Type*} {m : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]
+  [NonUnitalNonAssocSemiring α]
+
+/-- The pairing `u ⬝ᵥ (blockDiagonal' M *ᵥ v)` is the sum over the blocks `k` of the pairings of the
+restrictions of `u` and `v` to block `k` through `M k`. -/
+public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (m k) α)
+    (u v : (Σ k, m k) → α) :
+    u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun i ↦ v ⟨k, i⟩) := by
+  simp only [dotProduct, mulVec, Fintype.sum_sigma, blockDiagonal'_apply', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+  simp
+
+end BlockDiagonal'MulVec
 
 section ToBlocksLinear
 

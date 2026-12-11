@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Basic
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Int.Sign
+import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -32,7 +33,7 @@ oriented, chordless cycles through the mutated vertex remain coherently oriented
 * `Matrix.IsQuasiCartanCompanion.posDef_quasiCartanMutation`: mutation preserves positive
   definiteness of the symmetrization.
 * `Matrix.IsQuasiCartanCompanion.det_quasiCartanMutation`: mutation preserves the determinant of
-  a quasi-Cartan companion.
+  a quasi-Cartan companion `A` of `B` with respect to a positive skew-symmetrizer `s` of `B`.
 * `Matrix.IsQuasiCartanCompanion.matrixMutation`: mutation produces a quasi-Cartan companion of
   the mutated exchange matrix when the symmetrization is positive definite and the original
   chordless 3-cycles are coherently oriented.
@@ -269,7 +270,8 @@ theorem IsQuasiCartanCompanion.posDef_quasiCartanMutation [Finite K] {B : Matrix
     simpa only [Matrix.mulVec_mulVec, hRq_mul, Matrix.one_mulVec] using h1
   exact hpd.conjTranspose_mul_mul_same hRq_inj
 
-/-- Mutation of a quasi-Cartan companion preserves its determinant. -/
+/-- Mutation of a quasi-Cartan companion `A` of `B`, with respect to a positive skew-symmetrizer
+`s` of `B`, preserves its determinant. -/
 theorem IsQuasiCartanCompanion.det_quasiCartanMutation [Fintype K] {B : Matrix K K ℤ}
     {s : K → ℤ} {A : Matrix K K ℤ} (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A) (k : K) :
@@ -278,17 +280,9 @@ theorem IsQuasiCartanCompanion.det_quasiCartanMutation [Fintype K] {B : Matrix K
   have hRq_mul : Rq * Rq = 1 := quasiCartanCongruence_map_mul_self B A k
   have hRq_det : Rq.det * Rq.det = 1 := by
     simpa only [Matrix.det_mul, Matrix.det_one] using congrArg Matrix.det hRq_mul
-  have hsymm_det (M : Matrix K K ℤ) :
-      (Matrix.of fun i j ↦ (s i : ℚ) * (M i j : ℚ)).det =
-        (∏ i : K, (s i : ℚ)) * (M.det : ℚ) := by
-    have heq : (Matrix.of fun i j ↦ (s i : ℚ) * (M i j : ℚ)) =
-        Matrix.diagonal (fun i ↦ (s i : ℚ)) * (Int.castRingHom ℚ).mapMatrix M := by
-      ext i j
-      simp [Matrix.diagonal_mul]
-    rw [heq, Matrix.det_mul, Matrix.det_diagonal, ← RingHom.map_det, Int.coe_castRingHom]
   have hdet := congrArg Matrix.det (symmetrization_quasiCartanMutation_eq_conj h hA k)
-  rw [hsymm_det, Matrix.det_mul, Matrix.det_mul, Matrix.det_conjTranspose, star_trivial,
-    hsymm_det] at hdet
+  rw [Matrix.det_mul_column_intCast, Matrix.det_mul, Matrix.det_mul, Matrix.det_conjTranspose,
+    star_trivial, Matrix.det_mul_column_intCast] at hdet
   have hdetQ : ((quasiCartanMutation B A k).det : ℚ) = (A.det : ℚ) := by
     have hs_ne : (∏ i : K, (s i : ℚ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun i _ ↦ Int.cast_ne_zero.mpr (h.pos i).ne'

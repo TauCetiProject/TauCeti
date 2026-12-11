@@ -96,6 +96,7 @@ theorem diagramGraph_adj {i j : B} :
   tauto
 
 /-- Transposing a matrix does not change its diagram. -/
+@[simp]
 theorem diagramGraph_transpose (A : Matrix B B ℤ) :
     diagramGraph A.transpose = diagramGraph A := by
   ext i j
@@ -185,10 +186,10 @@ theorem diagramGraph_cartanMatrix_F4 :
   ext i j
   fin_cases i <;> fin_cases j <;> decide
 
-/-- **The diagram of `G₂ᵀ` (the standard `G₂` Cartan matrix) is the path graph on `2` nodes.** -/
+/-- **The diagram of `G₂` is the path graph on `2` nodes.** -/
 @[simp]
 theorem diagramGraph_cartanMatrix_G2 :
-    (diagramGraph CartanMatrix.G₂.transpose : _root_.SimpleGraph (Fin 2)) =
+    (diagramGraph CartanMatrix.G₂ : _root_.SimpleGraph (Fin 2)) =
       _root_.SimpleGraph.pathGraph 2 := by
   ext i j
   fin_cases i <;> fin_cases j <;> decide
@@ -202,7 +203,7 @@ theorem diagramGraph_cartanMatrix_of_not_isSimplyLaced {t : DynkinType} (ht : ¬
   | B n => rw [cartanMatrix_B]; exact diagramGraph_cartanMatrix_B n
   | C n => rw [cartanMatrix_C]; exact diagramGraph_cartanMatrix_C n
   | F4 => rw [cartanMatrix_F4]; exact diagramGraph_cartanMatrix_F4
-  | G2 => rw [cartanMatrix_G2]; exact diagramGraph_cartanMatrix_G2
+  | G2 => rw [cartanMatrix_G2]; exact (diagramGraph_transpose _).trans diagramGraph_cartanMatrix_G2
 
 /-- Every standard Dynkin diagram is isomorphic to the diagram of a simply-laced Dynkin type of the
 same rank (preserving validity), since the underlying simple graphs of `Bₙ`, `Cₙ`, `F₄`, and `G₂`

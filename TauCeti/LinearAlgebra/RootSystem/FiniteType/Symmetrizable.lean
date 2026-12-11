@@ -22,6 +22,11 @@ normalized symmetrizer of any nonempty indecomposable finite-type datum: its ent
 `{1, r}` for a lacing number `r ∈ {1, 2, 3}`, attaining both `1` and `r`
 (`TauCeti.SymmetrizableDatum.exists_lacing_normalizeSymmetrizer_of_isFiniteType`).
 
+## Main definitions
+
+* `TauCeti.DynkinType.toSymmetrizableDatumTranspose`: packages `t.cartanMatrixᵀ` with the root
+  length vector `t.rootLength` as a `TauCeti.SymmetrizableDatum`.
+
 ## Main results
 
 * `TauCeti.SymmetrizableDatum.connected_diagramGraph_iff`: on a finite index type, the diagram of
@@ -130,3 +135,32 @@ theorem exists_lacing_normalizeSymmetrizer_of_isFiniteType [Fintype I] [Nonempty
   simpa using hp k
 
 end TauCeti.SymmetrizableDatum
+
+open scoped Matrix
+
+namespace TauCeti.DynkinType
+
+/-- Package the transposed Cartan matrix `t.cartanMatrixᵀ` with the root length vector
+`t.rootLength` as a `TauCeti.SymmetrizableDatum`. -/
+def toSymmetrizableDatumTranspose (t : DynkinType) :
+    SymmetrizableDatum (Fin t.rank) where
+  cartan := t.cartanMatrixᵀ
+  diag i := by simp
+  offDiag_nonpos _ _ hij := t.cartanMatrix_apply_le_zero_of_ne hij.symm
+  zero_comm i j := by
+    simpa only [Matrix.transpose_apply] using (t.cartanMatrix_apply_eq_zero_iff_symm j i)
+  symmetrizer i := (t.rootLength i).toNat
+  symmetrizer_pos i := Int.pos_iff_toNat_pos.mp (t.rootLength_pos i)
+  symmetrizes i j := by
+    rw [Int.toNat_of_nonneg (t.rootLength_pos i).le, Int.toNat_of_nonneg (t.rootLength_pos j).le]
+    simpa only [Matrix.transpose_apply, mul_comm] using t.cartanMatrix_mul_rootLength j i
+
+@[simp]
+theorem toSymmetrizableDatumTranspose_cartan (t : DynkinType) :
+    t.toSymmetrizableDatumTranspose.cartan = t.cartanMatrixᵀ := (rfl)
+
+@[simp]
+theorem toSymmetrizableDatumTranspose_symmetrizer (t : DynkinType) (i : Fin t.rank) :
+    t.toSymmetrizableDatumTranspose.symmetrizer i = (t.rootLength i).toNat := (rfl)
+
+end TauCeti.DynkinType
