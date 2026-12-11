@@ -61,7 +61,15 @@ def Lp.averageProduct [CompleteSpace E] : Lp E p (μ.prod ν) →L[𝕜] Lp E p 
           (Lp.coeFn_add f g).integral_prod_left, (Lp.memLp f).ae_memLp_prod_right,
           (Lp.memLp g).ae_memLp_prod_right] with x hfg hf hg hadd hsum hfi hgi
         rw [hfg, hadd, Pi.add_apply, hf, hg, hsum]
-        exact integral_add (hfi.integrable Fact.out) (hgi.integrable Fact.out)
+        have hfi' := hfi.integrable Fact.out
+        have hgi' := hgi.integrable Fact.out
+        let F : β → E := fun y => f (x, y)
+        let G : β → E := fun y => g (x, y)
+        -- Use the Bochner integral on L¹, which requires a complete target.
+        have hadd : (∫ y, (F + G) y ∂ν) = (∫ y, F y ∂ν) + ∫ y, G y ∂ν := by
+          rw [integral_eq _ (hfi'.add hgi'), integral_eq _ hfi', integral_eq _ hgi',
+            Integrable.toL1_add, L1.integral_eq, L1.integral_eq, L1.integral_eq, map_add]
+        simpa only [F, G, Pi.add_apply] using hadd
       map_smul' c f := by
         apply Lp.ext
         filter_upwards [hA (c • f), hA f, Lp.coeFn_smul c (A f),
