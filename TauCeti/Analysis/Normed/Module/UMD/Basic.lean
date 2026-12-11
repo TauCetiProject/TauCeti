@@ -16,6 +16,9 @@ zero-start finite Paley–Walsh path has terminal Lᵖ seminorm at most `C` time
 original path. The tests use uniform probability on finite Boolean cubes. Their least
 constant `beta` is an extended nonnegative real, equal to infinity if no finite bound exists.
 Every finite upper bound on `beta` is admissible, so a finite optimal constant is attained.
+For real or complex scalars, `beta 𝕜 E p` is the Paley–Walsh form of the UMD constant
+β_{p,E} of Hytönen–van Neerven–Veraar–Weis §4.2, using 𝕜-unimodular phases (±1 over ℝ).
+It supplies the finite-test constant for UMD estimates.
 
 Linear isometric embeddings pull bounds back to their source; isometric equivalences
 preserve the optimal constant. A one-step path forces every admissible bound to be at
@@ -126,7 +129,8 @@ theorem cubeBound_zero_of_indiscreteTopology [IndiscreteTopology E] :
   intro n v c _
   simp only [ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero]
   exact eLpNorm_zero_of_ae_eNorm_zero' .of_discrete
-    (.of_forall fun e ↦ by simp [eNorm, indiscreteTopology_iff_forall_nnNorm_eq_zero.mp ‹_›])
+    (.of_forall fun e ↦ by
+      simp [eNorm_eq_nnNorm, indiscreteTopology_iff_forall_nnNorm_eq_zero.mp ‹_›])
 
 /-- A zero-seminorm fibre has optimal constant zero. -/
 @[simp]
@@ -144,7 +148,7 @@ theorem CubeBound.one_le [NontrivialTopology E] (h : CubeBound 𝕜 E p C) (hp :
       _ = eLpNorm (fun _ : Fin 1 → Bool ↦ (‖x‖₊ : ℝ≥0∞)) p (uniformOn Set.univ) := by
         refine eLpNorm_congr_eNorm_ae .of_discrete .of_discrete (.of_forall fun e ↦ ?_)
         simp only [paleyWalshCube_apply, zero_add, Fin.sum_univ_one]
-        split <;> simp [eNorm]
+        split <;> simp [eNorm_eq_nnNorm]
       _ = _ := by simp [eLpNorm_const _ hp (NeZero.ne _)]
   have htest := h 1 (fun _ _ ↦ x) (fun _ ↦ 1) (fun _ ↦ norm_one)
   simp only [one_smul, hnorm] at htest

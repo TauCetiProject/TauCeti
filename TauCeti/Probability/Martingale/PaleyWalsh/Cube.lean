@@ -40,7 +40,13 @@ theorem measurePreserving_tail_uniformOn (n : ℕ) :
     simpa only [Set.pi_univ] using
       (uniformOn_pi (f := fun _ : Fin k ↦ (Set.univ : Set Bool)))
   simp only [hpi]
-  simpa [Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply, ← Fin.tail_def] using
+  have htail :
+      (Prod.snd ∘ MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ Bool) 0) =
+        Fin.tail := by
+    funext e i
+    rfl
+  rw [← htail]
+  exact
     (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
       (ν := Measure.pi fun _ : Fin n ↦ uniformOn (Set.univ : Set Bool))).comp
       (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦
