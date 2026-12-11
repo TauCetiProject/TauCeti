@@ -139,8 +139,8 @@ section LevelEleven
 
 open HeckeRing.GL2
 
-/-- As `S₂(11, 1) ≅ S₂(Γ₀(11))` has dimension `1`, a newform of level `11` and weight `2` with
-trivial character is a multiple of `η(z)² η(11z)²`. -/
+/-- A newform of level `11` and weight `2` with trivial character is a multiple of
+`η(z)² η(11z)²`. -/
 theorem exists_smul_etaEleven_eq_toCuspForm (g : Newform 11 2) (hχ : g.χ = 1) :
     ∃ c : ℂ, c • etaEleven = g.toCuspForm := by
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero'
@@ -149,8 +149,7 @@ theorem exists_smul_etaEleven_eq_toCuspForm (g : Newform 11 2) (hχ : g.χ = 1) 
     ⟨g.toCuspForm, hχ ▸ g.mem_charSpace⟩
   exact ⟨c, congr_arg Subtype.val hc⟩
 
-/-- A newform of level `11` and weight `2` with trivial character is a multiple of
-`η(z)² η(11z)²`. So its Fricke sign is `-1`, and `a₁₁ = 1`. -/
+/-- A newform of level `11`, weight `2` and trivial character has `a₁₁ = 1`. -/
 theorem qExpansion_coeff_eleven_eq_one_of_χ_eq_one (g : Newform 11 2) (hχ : g.χ = 1) :
     (UpperHalfPlane.qExpansion 1 g.toCuspForm).coeff 11 = 1 := by
   obtain ⟨c, hg⟩ := exists_smul_etaEleven_eq_toCuspForm g hχ

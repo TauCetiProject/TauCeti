@@ -51,10 +51,7 @@ example {N : ℕ} [NeZero N] {k : ℤ} (f : Newform N k) {u : (ZMod N)ˣ}
 /-- The zero cusp form has real coefficients but is not the cusp form of a newform. -/
 example {N : ℕ} [NeZero N] {k : ℤ} :
     (∀ n, ((qExpansion 1 (0 : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff n).im = 0) ∧
-      ∀ f : Newform N k, f.toCuspForm ≠ 0 := by
-  refine ⟨fun n ↦ by simp [qExpansion_zero], fun f hf ↦ ?_⟩
-  have h₁ := f.qExpansion_coeff_one
-  rw [hf, FunLike.coe_zero, qExpansion_zero, map_zero] at h₁
-  exact zero_ne_one h₁
+      ∀ f : Newform N k, f.toCuspForm ≠ 0 :=
+  ⟨fun n ↦ by simp [qExpansion_zero], fun f ↦ f.ne_zero⟩
 
 end TauCeti.Examples.SelfDual

@@ -39,8 +39,6 @@ The LMFDB lists the bad primes of a newform as the prime divisors of its level (
 * `HeckeRing.GL2.Newform.mem_badPrimes_iff_zero_mem_satakeParameters`: a prime is bad exactly
   when one of the Satake parameters there vanishes, so that the Euler factor has degree at most
   one.
-* `HeckeRing.GL2.Newform.satakeParameters_eq_one_zero_of_qExpansion_coeff_eq_one`: at a prime
-  `p ∣ N` with `a_p = 1` the Satake parameters are `{1, 0}` and the Euler factor is `1 - x`.
 * `HeckeRing.GL2.Newform.mem_badPrimes_iff_forall_qExpansion_coeff_prime_pow`: a prime `p` is
   bad exactly when `a_{p^r} = a_p^r` for every `r`.
 * `HeckeRing.GL2.Newform.primeFactors_eq_of_forall_qExpansion_coeff_eq`: two newforms whose
@@ -117,28 +115,6 @@ theorem mem_badPrimes_iff_zero_mem_satakeParameters (f : Newform N k) {p : ℕ} 
     simp
   · by_contra hpN
     exact f.zero_notMem_satakeParameters hp.ne_zero (hp.coprime_iff_not_dvd.mpr hpN) h0
-
-/-- At a prime `p` dividing the level with `a_p = 1`, the Satake parameters are `{1, 0}` and the
-Euler factor `∏ (1 - α x)` is `1 - x`; no pair with product `p` is the pair of Satake
-parameters. -/
-theorem satakeParameters_eq_one_zero_of_qExpansion_coeff_eq_one (f : Newform N k) {p : ℕ}
-    (hpN : ¬ p.Coprime N) (ha : (qExpansion 1 f.toCuspForm).coeff p = 1) :
-    f.satakeParameters p = {1, 0} ∧
-      (∀ x : ℂ, ((f.satakeParameters p).map fun α ↦ 1 - α * x).prod = 1 - x) ∧
-      ∀ α β : ℂ, α * β = p → f.satakeParameters p ≠ {α, β} := by
-  -- `a₀ = 0` for a cusp form, so `p ≠ 0`
-  have hp : p ≠ 0 := by
-    rintro rfl
-    rw [CuspFormClass.qExpansion_coeff_zero f.toCuspForm one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma1_map N)] at ha
-    exact zero_ne_one ha
-  have h0 := f.dirichletLift_apply_eq_zero p hpN
-  refine ⟨by rw [f.satakeParameters_of_not_coprime hpN, ha], fun x ↦ ?_, fun α β hαβ h ↦ ?_⟩
-  · rw [f.prod_map_one_sub_mul_satakeParameters, ha, h0]
-    ring
-  · have h₂ := ((f.satakeParameters_eq_pair_iff p).mp h).2
-    rw [h0, zero_mul, hαβ] at h₂
-    exact hp (by exact_mod_cast h₂)
 
 /-- **At a bad prime the coefficients along the powers of `p` are geometric**: `a_{p^r} = a_p^r`
 for every `r`. -/
