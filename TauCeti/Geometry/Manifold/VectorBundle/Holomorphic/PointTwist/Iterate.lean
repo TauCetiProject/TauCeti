@@ -148,18 +148,7 @@ theorem pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv {x z : X
       (ih hz' (pointTwistDiv F (iteratedPointTwistCore F E x n).Fiber x z w))).trans
         (pointTwistCoord_smul_trivializationAt_pointTwistDiv hz' hzx w)
 
-variable {n : ℕ∞ω} [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
-
-/-- **The iterated point twists of a holomorphic bundle are holomorphic.** The coordinate changes
-of `E((m + 1) x)` are `C^n` over `𝓘(ℂ)` when those of `E` are, since point twists of `C^n` bundles
-are `C^n` (`TauCeti.signedPointTwistCore.isContMDiff`). -/
-instance iteratedPointTwistCore.isContMDiff (x : X) (m : ℕ) :
-    (iteratedPointTwistCore F E x m).IsContMDiff 𝓘(ℂ) n := by
-  induction m with
-  | zero => exact signedPointTwistCore.isContMDiff x true
-  | succ m ih =>
-    rw [iteratedPointTwistCore_succ]
-    exact signedPointTwistCore.isContMDiff (E := (iteratedPointTwistCore F E x m).Fiber) x true
+variable {n : ℕ∞ω}
 
 /-- Off `x`, reading a section of `E((m + 1) x)` as a section of `E` preserves smoothness:
 `TauCeti.iteratedPointTwistDiv` of a section that is `C^n` at `z₀ ≠ x` is `C^n` at `z₀`. -/
@@ -171,5 +160,18 @@ theorem contMDiffAt_iteratedPointTwistDiv_section {x z₀ : X} (h : z₀ ≠ x) 
   induction m with
   | zero => exact (contMDiffAt_pointTwist_section_iff_of_ne h).1 hτ
   | succ m ih => exact ih ((contMDiffAt_pointTwist_section_iff_of_ne h).1 hτ)
+
+variable [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
+
+/-- **The iterated point twists of a holomorphic bundle are holomorphic.** The coordinate changes
+of `E((m + 1) x)` are `C^n` over `𝓘(ℂ)` when those of `E` are, since point twists of `C^n` bundles
+are `C^n` (`TauCeti.signedPointTwistCore.isContMDiff`). -/
+instance iteratedPointTwistCore.isContMDiff (x : X) (m : ℕ) :
+    (iteratedPointTwistCore F E x m).IsContMDiff 𝓘(ℂ) n := by
+  induction m with
+  | zero => exact signedPointTwistCore.isContMDiff x true
+  | succ m ih =>
+    rw [iteratedPointTwistCore_succ]
+    exact signedPointTwistCore.isContMDiff (E := (iteratedPointTwistCore F E x m).Fiber) x true
 
 end TauCeti

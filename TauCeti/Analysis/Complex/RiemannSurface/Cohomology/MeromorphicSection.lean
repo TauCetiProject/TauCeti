@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.PointTwist
 public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Meromorphic
 
 /-!
 # Nonzero meromorphic sections of holomorphic vector bundles
@@ -22,15 +23,13 @@ Read as a section of `V` through `TauCeti.iteratedPointTwistDiv`, it is a nonzer
 section of `V` over the complement of `p`. In the charts at `p` its coordinate is the coordinate of
 `t` divided by the `(n + 1)`-th power of the centred chart coordinate
 (`TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`), so it is meromorphic
-at `p`. Thus every such bundle has a nonzero meromorphic section, with its only pole at a
-prescribed point; for line bundles this is the step that makes an arbitrary holomorphic line bundle
-the sheaf of a divisor (Forster, §29).
+at `p` (`TauCeti.RiemannSurface.meromorphicAt_trivializationAt_iteratedPointTwistDiv`). Thus every
+such bundle has a nonzero meromorphic section, with its only pole at a prescribed point; for line
+bundles this is the step that makes an arbitrary holomorphic line bundle the sheaf of a divisor
+(Forster, §29).
 
 ## Main results
 
-* `TauCeti.RiemannSurface.meromorphicAt_trivializationAt_iteratedPointTwistDiv`: reading a section
-  of `V((n + 1) p)` whose coordinate at `p` is meromorphic as a section of `V` gives a section whose
-  coordinate at `p` is meromorphic.
 * `TauCeti.RiemannSurface.exists_ne_zero_meromorphicAt_trivializationAt`: such a bundle has a
   nonzero holomorphic section over the complement of a point whose coordinate in the chart at the
   point is meromorphic there.
@@ -53,34 +52,7 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(�
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {V : X → Type} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
-
-/-- **Reading a twisted section as a meromorphic section.** If the coordinate of a section `τ` of
-`V((n + 1) p)` in its chart at `p` is meromorphic at `p`, then so is the coordinate in the chart of
-`V` at `p` of `τ` read as a section of `V`: off `p` it is the former divided by the `(n + 1)`-th
-power of the centred chart coordinate. -/
-theorem meromorphicAt_trivializationAt_iteratedPointTwistDiv {p : X} {n : ℕ}
-    {τ : ∀ z, (iteratedPointTwistCore F V p n).Fiber z}
-    (hτ : MeromorphicAt
-      (fun z ↦ (trivializationAt F (iteratedPointTwistCore F V p n).Fiber p ⟨z, τ z⟩).2) p) :
-    MeromorphicAt
-      (fun z ↦ (trivializationAt F V p ⟨z, iteratedPointTwistDiv F V p n z (τ z)⟩).2) p := by
-  have hcoord := OpenPartialHomeomorph.meromorphicAt_coordinate_zpow (chartAt ℂ p)
-    (IsManifold.chart_mem_maximalAtlas p) (chartAt ℂ p p) (-((n + 1 : ℕ) : ℤ))
-    (mem_chart_source ℂ p)
-  refine (hcoord.smul hτ).congr ?_
-  filter_upwards [nhdsWithin_le_nhds
-    ((trivializationAt F (iteratedPointTwistCore F V p n).Fiber p).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt F _ p)), self_mem_nhdsWithin] with z hz hzp
-  have hc : pointTwistCoord p z ^ (n + 1) ≠ 0 := by
-    rw [iteratedPointTwistCore_trivializationAt_baseSet] at hz
-    exact pow_ne_zero _ (pointTwistCoord_ne_zero hz.2 hzp)
-  have hpow : (chartAt ℂ p z - chartAt ℂ p p) ^ (-((n + 1 : ℕ) : ℤ)) =
-      (pointTwistCoord p z ^ (n + 1))⁻¹ := by
-    rw [zpow_neg, zpow_natCast, pointTwistCoord_apply]
-  exact (congrArg (· • _) hpow).trans ((eq_inv_smul_iff₀ hc).2
-    (pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv hz hzp (τ z))).symm
-
-variable [CompactSpace X] [T2Space X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)]
+  [CompactSpace X] [T2Space X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)]
 
 /-- **A holomorphic vector bundle has a nonzero meromorphic section.** On a compact Hausdorff
 Riemann surface, every nonzero holomorphic vector bundle `V` of finite rank with finite-dimensional
@@ -123,7 +95,7 @@ theorem exists_ne_zero_meromorphicAt_trivializationAt [Nontrivial F] [FiniteDime
     rw [holomorphicSectionSheaf.zero_apply]
     exact (extendSectionByZero_apply_coe ⇑t z).symm.trans
       (iteratedPointTwistDiv_injective (F := F) (E := V) hz n (hz'.trans (map_zero _).symm))
-  · refine (meromorphicAt_trivializationAt_iteratedPointTwistDiv (V := V)
+  · refine (meromorphicAt_trivializationAt_iteratedPointTwistDiv (E := V)
       (τ := extendSectionByZero ⇑t) (meromorphicAt_of_eventually_mdifferentiableAt ?_)).congr ?_
     · filter_upwards
         [(trivializationAt F (iteratedPointTwistCore F V p n).Fiber p).open_baseSet.mem_nhds

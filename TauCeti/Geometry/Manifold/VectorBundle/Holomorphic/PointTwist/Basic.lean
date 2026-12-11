@@ -768,6 +768,7 @@ theorem contMDiff_pointTwistMul_section {x : X} {σ : ∀ z, E z}
         (pointTwistMul F E x z (σ z))) :=
   fun z₀ ↦ contMDiffAt_pointTwistMul_section (hσ z₀)
 
+omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)] in
 /-- Away from `x`, a section of the point twist is `C^n` exactly when it is `C^n` as a section of
 `E`. -/
 theorem contMDiffAt_pointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x)
@@ -777,9 +778,7 @@ theorem contMDiffAt_pointTwist_section_iff_of_ne {x z₀ : X} (h : z₀ ≠ x)
         (fun z ↦ TotalSpace.mk' F z (pointTwistDiv F E x z (τ z))) z₀ := by
   have hz₀ : z₀ ∈ (pointTwistCore F E x).baseSet (z₀, false) :=
     ⟨mem_baseSet_trivializationAt F E z₀, h⟩
-  rw [(trivializationAt F (pointTwistCore F E x).Fiber z₀).contMDiffAt_section_iff
-      (mem_baseSet_trivializationAt F _ z₀),
-    (trivializationAt F E z₀).contMDiffAt_section_iff (mem_baseSet_trivializationAt F E z₀),
+  rw [contMDiffAt_section_iff, contMDiffAt_section_iff,
     signedPointTwistCore_trivializationAt_of_ne h]
   refine Filter.EventuallyEq.contMDiffAt_iff ?_
   filter_upwards [((pointTwistCore F E x).isOpen_baseSet _).mem_nhds hz₀] with z hz
