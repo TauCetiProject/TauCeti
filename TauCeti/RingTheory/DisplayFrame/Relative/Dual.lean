@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DisplayFrame.Relative.Window
 
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.RingTheory.Spectrum.Prime.Rank.BaseChange
 
 /-!
@@ -372,8 +373,8 @@ theorem span_range_dualDivFrobenius : span S (Set.range W.dualDivFrobenius) = �
     conv_lhs => rw [← hb y]
     simp only [map_sum, map_smulₛₗ, LinearMap.sum_apply, LinearMap.smul_apply,
       LinearMap.add_apply, LinearMap.comp_apply, dualDivFrobenius_apply_normalFrobenius,
-      dualFrobenius_apply_normalFrobenius, D.projection_T_projection_L, D.projection_T_projection_T,
-      D.projection_L_projection_T, D.projection_L_projection_L, map_zero, mul_zero, add_zero,
+      dualFrobenius_apply_normalFrobenius, projection_projection, projection_projection_eq_zero,
+      map_zero, mul_zero, add_zero,
       smul_eq_mul, RingHom.id_apply, AlgHom.coe_toRingHom, ← ZeroMemClass.zero_def, zero_add]
     -- each summand is `σ (sⱼ y) ψ (Ψ bⱼ)`, by `y = π_L y + π_T y`
     refine Finset.sum_congr rfl fun j _ ↦ ?_

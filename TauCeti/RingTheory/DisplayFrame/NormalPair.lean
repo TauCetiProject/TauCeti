@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.LinearAlgebra.Dual.Annihilator
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -66,9 +67,6 @@ dual windows.
 
 * `Submodule.NormalDecomposition.smul_top_le`, `Submodule.NormalDecomposition.eq_sup_smul_top`:
   `I M ⊆ M₁` and `M₁ = L ⊔ I M`.
-* `Submodule.NormalDecomposition.projection_L_projection_T`,
-  `Submodule.NormalDecomposition.projection_L_projection_L`: the projections `π_L` and `π_T` of
-  `M = L ⊕ T` are complementary idempotents.
 * `Submodule.NormalDecomposition.mem_iff`: `x ∈ M₁` exactly when the `T`-component of `x` lies in
   `I T`; in a basis of `T`, its coordinates then lie in `I`
   (`Submodule.NormalDecomposition.repr_projectionOnto_T_mem`).
@@ -110,7 +108,8 @@ namespace Submodule
 variable {S : Type u} [CommRing S] {M : Type v} [AddCommGroup M] [Module S M]
 
 /-- The *dual filtration* of a submodule `M₁` of `M` relative to an ideal `I`: the functionals `φ`
-on `M` with `φ M₁ ⊆ I`. For `I = ⊥` it is the dual annihilator of `M₁`. When `M₁` has a normal
+on `M` with `φ M₁ ⊆ I`. For `I = ⊥` it is the dual annihilator of `M₁`
+(`Submodule.dualFiltration_bot`). When `M₁` has a normal
 decomposition and `M` is finite projective, it has the dual normal decomposition
 (`Submodule.NormalDecomposition.dual`). -/
 def dualFiltration (M₁ : Submodule S M) (I : Ideal S) : Submodule S (Dual S M) where
@@ -123,6 +122,12 @@ def dualFiltration (M₁ : Submodule S M) (I : Ideal S) : Submodule S (Dual S M)
 theorem mem_dualFiltration {M₁ : Submodule S M} {I : Ideal S} {φ : Dual S M} :
     φ ∈ M₁.dualFiltration I ↔ ∀ x ∈ M₁, φ x ∈ I :=
   Iff.rfl
+
+/-- The dual filtration relative to the zero ideal is the dual annihilator. -/
+@[simp]
+theorem dualFiltration_bot (M₁ : Submodule S M) : M₁.dualFiltration ⊥ = M₁.dualAnnihilator := by
+  ext φ
+  simp [mem_dualAnnihilator]
 
 /-- The scalar multiples `I M^*` of functionals lie in every dual filtration relative to `I`. -/
 theorem smul_top_le_dualFiltration (M₁ : Submodule S M) (I : Ideal S) :
@@ -170,32 +175,6 @@ theorem inf_T_eq : M₁ ⊓ D.T = I • D.T := by
 theorem eq_comap_map_mkQ :
     M₁ = (D.L.map (I • (⊤ : Submodule S M)).mkQ).comap (I • (⊤ : Submodule S M)).mkQ := by
   rw [comap_map_mkQ, sup_comm, ← D.eq_sup_smul_top]
-
-/-- The projection `π_L` onto `L` along `T` vanishes on the image of the projection `π_T`. -/
-@[simp]
-theorem projection_L_projection_T (x : M) :
-    D.L.projection D.T D.isCompl (D.T.projection D.L D.isCompl.symm x) = 0 :=
-  projection_apply_of_mem_right D.isCompl (projection_apply_mem _ x)
-
-/-- The projection `π_T` onto `T` along `L` vanishes on the image of the projection `π_L`. -/
-@[simp]
-theorem projection_T_projection_L (x : M) :
-    D.T.projection D.L D.isCompl.symm (D.L.projection D.T D.isCompl x) = 0 :=
-  projection_apply_of_mem_right D.isCompl.symm (projection_apply_mem _ x)
-
-/-- The projection `π_L` onto `L` along `T` is idempotent. -/
-@[simp]
-theorem projection_L_projection_L (x : M) :
-    D.L.projection D.T D.isCompl (D.L.projection D.T D.isCompl x) =
-      D.L.projection D.T D.isCompl x :=
-  projection_apply_of_mem_left D.isCompl (projection_apply_mem _ x)
-
-/-- The projection `π_T` onto `T` along `L` is idempotent. -/
-@[simp]
-theorem projection_T_projection_T (x : M) :
-    D.T.projection D.L D.isCompl.symm (D.T.projection D.L D.isCompl.symm x) =
-      D.T.projection D.L D.isCompl.symm x :=
-  projection_apply_of_mem_left D.isCompl.symm (projection_apply_mem _ x)
 
 /-- An element lies in `M₁` exactly when its `T`-component along `L` lies in `I T`. -/
 theorem mem_iff {x : M} : x ∈ M₁ ↔ D.T.projection D.L D.isCompl.symm x ∈ I • D.T := by
@@ -467,7 +446,7 @@ theorem mem_iff_forall_mem_dualFiltration [Module.Finite S M] [Module.Projective
   have hs (j : Fin n) : s j (D.T.projection D.L D.isCompl.symm x) ∈ I :=
     h _ <| D.dual.L_le <| D.dual_L ▸ (mem_dualAnnihilator (s j ∘ₗ _)).2 fun y hy ↦ by
       simp [projection_apply_of_mem_right D.isCompl.symm hy]
-  rw [← D.projection_T_projection_T x,
+  rw [← projection_projection D.isCompl.symm x,
     ← hb (D.T.projection D.L D.isCompl.symm x), map_sum]
   exact sum_mem fun j _ ↦ by
     simpa using smul_mem_smul (hs j) (projection_apply_mem D.isCompl.symm (b j))
