@@ -47,9 +47,15 @@ variable {F : ℕᵒᵖ ⥤ GrpCat.{u}} {G : ℕᵒᵖ ⥤ GrpCat.{v}} {H : ℕ�
 variable (F G) in
 /-- A family of homomorphisms from the tower `F` reindexed along `ρ` to the tower `G` is
 compatible if it commutes with the transitions of the two towers. -/
-@[expose] def IsCompatible (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)) : Prop :=
+def IsCompatible (ρ : ℕ →o ℕ) (f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)) : Prop :=
   ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
     G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x)
+
+/-- A family is compatible exactly when it commutes with the transitions of the two towers. -/
+theorem isCompatible_iff {ρ : ℕ →o ℕ} {f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)} :
+    IsCompatible F G ρ f ↔ ∀ (k l : ℕ) (h : k ≤ l) (x : F.obj (op (ρ l))),
+      G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x) :=
+  Iff.rfl
 
 /-- Composing compatible families composes their reindexings in the order `ρ ∘ μ`. -/
 theorem IsCompatible.comp {ρ μ : ℕ →o ℕ} {f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)}
@@ -106,7 +112,7 @@ end Map
 /-- The identity family with unchanged cutoffs induces the identity. -/
 @[simp]
 theorem map_id : map (F := F) (OrderHom.id : ℕ →o ℕ) (fun k => MonoidHom.id (F.obj (op k)))
-    (fun _ _ _ _ => rfl) = MonoidHom.id _ := by
+    (isCompatible_iff.2 fun _ _ _ _ => rfl) = MonoidHom.id _ := by
   ext x k
   exact projection_map (F := F) (G := F) OrderHom.id _ _ k x
 
