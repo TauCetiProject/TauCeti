@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Monotone.Monovary
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Multiset.Fintype
 
 /-!
 # Chebyshev and Cauchy–Schwarz inequalities for finite sums
@@ -19,6 +20,9 @@ of the squares. Terms equal to zero contribute to neither sum, so only the nonze
 counted: `(∑ i ∈ s, f i) ^ 2 ≤ #{i ∈ s | f i ≠ 0} * ∑ i ∈ s, f i ^ 2`
 (`sq_sum_le_card_filter_ne_zero_mul_sum_sq`). This is the form used for sums with bounded overlap,
 in which every sum has many terms but at most a fixed number of them are nonzero at each point.
+For a multiset `m` over a linearly ordered semifield, the square of the mean is at most the mean of
+the squares: `(m.sum / card m) ^ 2 ≤ (m.map (· ^ 2)).sum / card m`
+(`Multiset.sum_div_card_sq_le_sum_sq_div_card`).
 
 For two functions satisfying `MonovaryOn` on a finset, with nonnegative weights on that finset,
 the product of their weighted sums is bounded by the weighted sum of their pointwise products
@@ -44,6 +48,23 @@ theorem sq_sum_le_card_filter_ne_zero_mul_sum_sq (s : Finset ι) (f : ι → α)
   exact sq_sum_le_card_mul_sum_sq
 
 end TauCeti
+
+namespace Multiset
+
+variable {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α] [ExistsAddOfLE α]
+
+/-- **Cauchy–Schwarz for the mean of a multiset.** The square of the mean of a multiset is at most
+the mean of the squares. This is the multiset form of `sum_div_card_sq_le_sum_sq_div_card`. -/
+theorem sum_div_card_sq_le_sum_sq_div_card (m : Multiset α) :
+    (m.sum / card m) ^ 2 ≤ (m.map (· ^ 2)).sum / card m := by
+  have h₁ : ∑ i ∈ m.toEnumFinset, i.1 = m.sum := by
+    simpa using (m.sum_map_eq_sum_toEnumFinset id).symm
+  have h₂ : ∑ i ∈ m.toEnumFinset, i.1 ^ 2 = (m.map (· ^ 2)).sum :=
+    (m.sum_map_eq_sum_toEnumFinset (· ^ 2)).symm
+  simpa only [h₁, h₂, card_toEnumFinset] using
+    _root_.sum_div_card_sq_le_sum_sq_div_card (s := m.toEnumFinset) (f := Prod.fst)
+
+end Multiset
 
 variable {ι R : Type*} [CommSemiring R] [LinearOrder R] [IsOrderedRing R]
   [IsOrderedCancelAddMonoid R] [ExistsAddOfLE R]

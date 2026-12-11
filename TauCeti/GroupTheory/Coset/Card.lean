@@ -25,6 +25,11 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
 * `Subgroup.ncard_image_mk_of_le`: for `W' ≤ W`, a union of left cosets of `W` meets `[W : W']`
   times as many left cosets of `W'` as of `W`.
 * `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
+* `Subgroup.relIndex_eq_ncard_orbit`: the relative index of `W` in any subgroup `U` is the number
+  of left cosets of `W` in the orbit of the coset `W` under `U`.
+* `Subgroup.finite_of_relIndex_ne_zero` and `Subgroup.natCard_le_of_relIndex_le`: one step of a
+  tower of subgroups. A subgroup `U` in which a finite subgroup `W` has nonzero relative index is
+  finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
 * `Subgroup.card_quotient_lt_card_of_ne_bot`: in a finite group, the coset space of a
   nontrivial subgroup has smaller cardinality than the group.
 -/
@@ -81,6 +86,34 @@ theorem ncard_image_mk_eq_relIndex {U : Subgroup G} (h : W ≤ U) :
     rw [mk_mem_image_iff_of_forall_mul_mem hU, mem_singleton_iff, eq_comm, QuotientGroup.eq,
       inv_one, one_mul, SetLike.mem_coe]
   rw [ncard_image_mk_of_le hU h, hone, ncard_singleton, one_mul]
+
+/-- The relative index of `W` in a subgroup `U` is the number of left cosets of `W` in the orbit
+of the coset `W` under `U`. Unlike `Subgroup.ncard_image_mk_eq_relIndex`, this does not assume
+`W ≤ U`. -/
+@[to_additive /-- The relative index of `W` in an additive subgroup `U` is the number of cosets
+of `W` in the orbit of the coset `W` under `U`. Unlike `AddSubgroup.ncard_image_mk_eq_relIndex`,
+this does not assume `W ≤ U`. -/]
+theorem relIndex_eq_ncard_orbit (W U : Subgroup G) :
+    W.relIndex U = (MulAction.orbit U ((1 : G) : G ⧸ W)).ncard := by
+  rw [relIndex, ← MulAction.index_stabilizer, ← MulAction.stabilizer_subgroupOf,
+    MulAction.stabilizer_quotient]
+
+/-- A subgroup `U` in which a finite subgroup `W` has nonzero relative index is finite. -/
+@[to_additive /-- An additive subgroup `U` in which a finite additive subgroup `W` has nonzero
+relative index is finite. -/]
+theorem finite_of_relIndex_ne_zero {U : Subgroup G} [Finite W] (h : W.relIndex U ≠ 0) :
+    Finite U :=
+  have : Finite (W ⊓ U : Subgroup G) := Finite.of_injective _ (inclusion_injective inf_le_left)
+  Nat.finite_of_card_ne_zero (W.relIndex_mul_card U ▸ mul_ne_zero h Nat.card_pos.ne')
+
+/-- A subgroup `U` in which a subgroup `W ≤ U` has relative index at most `n` has at most `n`
+times as many elements as `W`. -/
+@[to_additive /-- An additive subgroup `U` in which an additive subgroup `W ≤ U` has relative
+index at most `n` has at most `n` times as many elements as `W`. -/]
+theorem natCard_le_of_relIndex_le {U : Subgroup G} {n : ℕ} (h : W ≤ U)
+    (hn : W.relIndex U ≤ n) : Nat.card U ≤ n * Nat.card W := by
+  rw [← W.relIndex_mul_card U, inf_of_le_left h]
+  exact Nat.mul_le_mul_right _ hn
 
 /-- The coset space `G ⧸ H` of a nontrivial subgroup of a finite group `G` has strictly smaller
 cardinality than `G`, whether or not `H` is normal. -/

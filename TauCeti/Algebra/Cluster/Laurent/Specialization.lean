@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.CoefficientSemifield.Order
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Basic
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Universal
 public import TauCeti.Algebra.MvPolynomial.Laurent.FractionRing
@@ -60,6 +61,29 @@ theorem aeval_eq_of_toFractionRing_eq (φ : QsfZero K →+* R)
     _ = φ (algebraMap (MvPolynomial K ℕ) _ num) := by
       rw [hclear, heval_apply]
     _ = φ a * φ (algebraMap (MvPolynomial K ℕ) _ den) := by rw [← map_mul, hfrac]
+
+/-- An integral Laurent polynomial agreeing with a subtraction-free rational function in the
+polynomial fraction field also agrees with its image in the Laurent fraction field. -/
+theorem algebraMap_eq_toLaurentFractionRing_of_toPolynomialFractionRing_eq
+    {p : LaurentRing ℤ K} {a : QsfZero K}
+    (h : LaurentRing.toPolynomialFractionRing p = toFractionRing K a) :
+    algebraMap (LaurentRing ℤ K) (FractionRing (LaurentRing ℤ K)) p = toLaurentFractionRing a := by
+  -- Use the ℤ-algebra instance from aeval_eq_of_toFractionRing_eq.
+  let : Algebra ℤ (FractionRing (LaurentRing ℤ K)) := Ring.toIntAlgebra _
+  let incl : LaurentRing ℤ K →ₐ[ℤ] FractionRing (LaurentRing ℤ K) :=
+    { algebraMap (LaurentRing ℤ K) (FractionRing (LaurentRing ℤ K)) with
+      commutes' := fun r ↦ by
+        -- Expose the underlying ring homomorphism application for map_intCast.
+        change algebraMap (LaurentRing ℤ K) _ (algebraMap ℤ (LaurentRing ℤ K) r) = _
+        rw [eq_intCast (algebraMap ℤ (LaurentRing ℤ K)), map_intCast]
+        exact (eq_intCast (algebraMap ℤ (FractionRing (LaurentRing ℤ K))) r).symm }
+  have heval :
+      LaurentRing.aeval (fun i ↦ Units.map toLaurentFractionRing.toMonoidHom (Qsf.X i)) = incl := by
+    apply LaurentRing.algHom_ext
+    intro i
+    simp [Qsf.val_X, incl]
+  exact (DFunLike.congr_fun heval p).symm.trans
+    (aeval_eq_of_toFractionRing_eq toLaurentFractionRing h)
 
 end QsfZero
 

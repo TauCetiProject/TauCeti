@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.NumericalAnalysis.Galerkin.SaddlePoint
+import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.NumericalAnalysis.Galerkin.DiscreteInfSup
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Mixed Galerkin approximation of saddle-point problems
@@ -22,14 +28,21 @@ same subspaces: find `(u_h, p_h) ∈ V_h × Q_h` with
 Its stability is governed by the discrete kernel
 `K_h = {v ∈ V_h | b(v, q) = 0 for all q ∈ Q_h}`: by an inf-sup condition
 `α_h ‖v‖ ≤ ‖a(v, ·)|_{K_h}‖` on `K_h`, and by the discrete inf-sup condition
-`β_h ‖q‖ ≤ ‖b(·, q)|_{V_h}‖` on `Q_h`. This file proves the error estimates of the method in
-terms of these two constants, which reduce the error analysis of mixed finite element methods to
-approximation estimates.
+`β_h ‖q‖ ≤ ‖b(·, q)|_{V_h}‖` on `Q_h`. This file shows that for finite-dimensional `V_h` and
+`Q_h` these two conditions characterise unique solvability of the discrete problem, and proves the
+error estimates of the method in terms of the two constants, which reduce the error analysis of
+mixed finite element methods to approximation estimates.
 
 ## Main definitions and results
 
 * `TauCeti.discreteKernel B Vh Qh`: the discrete kernel `K_h`.
 * `TauCeti.IsDiscreteMixedSolution A B Vh Qh f g uh ph`: `(uh, ph)` solves the discrete problem.
+* `TauCeti.existsUnique_isDiscreteMixedSolution_iff`: **discrete well-posedness**. For
+  finite-dimensional `V_h` and `Q_h`, the discrete problem has exactly one solution for all data
+  if and only if both inf-sup conditions hold with positive constants. The sufficiency half,
+  `TauCeti.existsUnique_isDiscreteMixedSolution_of_infSup`, holds over any complete nontrivially
+  normed field; the equivalence is stated over `ℝ` or `ℂ` (`RCLike`), where every functional on
+  `K_h` extends to `V` by the Hahn–Banach theorem.
 * `TauCeti.norm_sub_le_of_isDiscreteMixedSolution`: for every `vh ∈ V_h` with
   `b(vh, q) = b(u, q)` for `q ∈ Q_h` and every `qh ∈ Q_h`,
   `‖u - u_h‖ ≤ (1 + ‖A‖ / α_h) ‖u - vh‖ + (‖B‖ / α_h) ‖p - qh‖` and
@@ -76,6 +89,14 @@ theorem mem_discreteKernel {v : V} :
     v ∈ discreteKernel B Vh Qh ↔ v ∈ Vh ∧ ∀ q ∈ Qh, B v q = 0 := by
   simp [discreteKernel]
 
+/-- The discrete kernel lies in the discrete velocity space. -/
+theorem discreteKernel_le : discreteKernel B Vh Qh ≤ Vh :=
+  inf_le_left
+
+/-- The discrete kernel of a finite-dimensional velocity space is finite-dimensional. -/
+instance [FiniteDimensional 𝕜 Vh] : FiniteDimensional 𝕜 (discreteKernel B Vh Qh) :=
+  Submodule.finiteDimensional_of_le discreteKernel_le
+
 /-- For the full spaces, the discrete kernel is the kernel of `B`. -/
 @[simp]
 theorem discreteKernel_top_top : discreteKernel B ⊤ ⊤ = B.ker := by
@@ -116,6 +137,37 @@ theorem IsDiscreteMixedSolution.galerkin_orthogonality (hu : IsMixedSolution A B
     simp only [map_sub, sub_apply]
     linear_combination h₁ - h₂
   · simp [hu.2 q, huh.second q hq]
+
+/-- The discrete problem is linear: the difference of two discrete solutions solves the discrete
+problem with the difference of the data. -/
+theorem IsDiscreteMixedSolution.sub {f' : StrongDual 𝕜 V} {g' : StrongDual 𝕜 Q} {uh' : V}
+    {ph' : Q} (h : IsDiscreteMixedSolution A B Vh Qh f g uh ph)
+    (h' : IsDiscreteMixedSolution A B Vh Qh f' g' uh' ph') :
+    IsDiscreteMixedSolution A B Vh Qh (f - f') (g - g') (uh - uh') (ph - ph') where
+  mem_left := Vh.sub_mem h.mem_left h'.mem_left
+  mem_right := Qh.sub_mem h.mem_right h'.mem_right
+  first v hv := by
+    simp only [map_sub, sub_apply, ← h.first v hv, ← h'.first v hv]
+    abel
+  second q hq := by simp [h.second q hq, h'.second q hq]
+
+/-- **Uniqueness for the discrete problem.** If `w ∈ K_h` with `a(w, v) = 0` for all `v ∈ K_h`
+forces `w = 0`, and `q ∈ Q_h` with `b(v, q) = 0` for all `v ∈ V_h` forces `q = 0`, then the
+discrete problem has at most one solution for given data. -/
+theorem IsDiscreteMixedSolution.unique
+    (hA : ∀ w ∈ discreteKernel B Vh Qh, (∀ v ∈ discreteKernel B Vh Qh, A w v = 0) → w = 0)
+    (hB : ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0) {uh' : V} {ph' : Q}
+    (h : IsDiscreteMixedSolution A B Vh Qh f g uh ph)
+    (h' : IsDiscreteMixedSolution A B Vh Qh f g uh' ph') : uh = uh' ∧ ph = ph' := by
+  have hd := h.sub h'
+  rw [sub_self, sub_self] at hd
+  have hker : uh - uh' ∈ discreteKernel B Vh Qh :=
+    mem_discreteKernel.2 ⟨hd.mem_left, fun q hq ↦ by simpa using hd.second q hq⟩
+  -- On `K_h` the pressure term `b(v, ph - ph')` vanishes, so `a(uh - uh', ·) = 0` there.
+  have hu : uh - uh' = 0 := hA _ hker fun v hv ↦ by
+    simpa [(mem_discreteKernel.1 hv).2 _ hd.mem_right] using hd.first v (discreteKernel_le hv)
+  refine ⟨sub_eq_zero.1 hu, sub_eq_zero.1 (hB _ hd.mem_right fun v hv ↦ ?_)⟩
+  simpa [hu] using hd.first v hv
 
 /-- The velocity part of the error analysis. If `vh ∈ V_h` satisfies the discrete constraint of
 `u` and the functionals `b(z, ·)`, `z ∈ K_h`, agree on `q'` and `ph`, then
@@ -243,6 +295,113 @@ theorem norm_sub_le_of_isDiscreteMixedSolution_of_le_ker {αh βh : ℝ}
     _ = (1 + ‖A‖ / αh) * ‖A‖ / βh * ‖u - vh‖ + (1 + ‖B‖ / βh) * ‖p - qh‖ := by ring
 
 end Basic
+
+section WellPosedness
+
+variable {𝕜 V Q : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+
+/-- **Discrete well-posedness, sufficiency.** Let `V_h` and `Q_h` be finite-dimensional, let `a`
+satisfy the inf-sup condition with constant `α_h > 0` on the discrete kernel `K_h` and `b` the
+discrete inf-sup condition with constant `β_h > 0` on `V_h × Q_h`. Then the discrete problem has
+exactly one solution for all data. Ern–Guermond II, Proposition 50.1. -/
+theorem existsUnique_isDiscreteMixedSolution_of_infSup (A : V →L[𝕜] StrongDual 𝕜 V)
+    (B : V →L[𝕜] StrongDual 𝕜 Q) {Vh : Submodule 𝕜 V} {Qh : Submodule 𝕜 Q}
+    [FiniteDimensional 𝕜 Vh] [FiniteDimensional 𝕜 Qh] {αh βh : ℝ} (hαh : 0 < αh)
+    (hβh : 0 < βh)
+    (hA : ∀ v : discreteKernel B Vh Qh,
+      αh * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖)
+    (hB : ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) (f : StrongDual 𝕜 V)
+    (g : StrongDual 𝕜 Q) :
+    ∃! up : V × Q, IsDiscreteMixedSolution A B Vh Qh f g up.1 up.2 := by
+  -- The two inf-sup conditions give the injectivity hypotheses of the uniqueness theorem.
+  have hA' : ∀ w ∈ discreteKernel B Vh Qh,
+      (∀ v ∈ discreteKernel B Vh Qh, A w v = 0) → w = 0 := fun w hw h ↦ by
+    simpa using eq_zero_of_mul_norm_le_norm hαh (hA ⟨w, hw⟩) (by ext v; exact h v v.property)
+  have hB' : ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := fun q hq h ↦ by
+    simpa using eq_zero_of_mul_norm_le_norm hβh (hB ⟨q, hq⟩) (by ext v; exact h v v.property)
+  -- The discrete operator `(u, p) ↦ (a(u, ·) + b(·, p), b(u, ·))` from `V_h × Q_h` to
+  -- `V_h⋆ × Q_h⋆` is injective, hence onto, since both sides have the same dimension.
+  let L : (Vh × Qh) →ₗ[𝕜] StrongDual 𝕜 Vh × StrongDual 𝕜 Qh :=
+    (((ContinuousLinearMap.precomp 𝕜 Vh.subtypeL ∘L A ∘L Vh.subtypeL).coprod
+      (ContinuousLinearMap.precomp 𝕜 Vh.subtypeL ∘L B.flip ∘L Qh.subtypeL)).prod
+      (ContinuousLinearMap.precomp 𝕜 Qh.subtypeL ∘L B ∘L Vh.subtypeL ∘L
+        ContinuousLinearMap.fst 𝕜 Vh Qh) : (Vh × Qh) →L[𝕜] StrongDual 𝕜 Vh × StrongDual 𝕜 Qh)
+  have hL (f' : StrongDual 𝕜 V) (g' : StrongDual 𝕜 Q) (x : Vh × Qh) :
+      L x = (f'.comp Vh.subtypeL, g'.comp Qh.subtypeL) ↔
+        IsDiscreteMixedSolution A B Vh Qh f' g' x.1 x.2 := by
+    simp only [L, Prod.ext_iff, ContinuousLinearMap.ext_iff]
+    exact ⟨fun h ↦ ⟨x.1.property, x.2.property, fun v hv ↦ by simpa using h.1 ⟨v, hv⟩,
+        fun q hq ↦ by simpa using h.2 ⟨q, hq⟩⟩,
+      fun h ↦ ⟨fun v ↦ by simpa using h.first v v.property,
+        fun q ↦ by simpa using h.second q q.property⟩⟩
+  have hinj : Function.Injective L := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro x hx
+    have h0 := (hL 0 0 x).1 (by simp [hx, Prod.zero_eq_mk])
+    obtain ⟨h₁, h₂⟩ := h0.unique hA' hB' (uh' := 0) (ph' := 0)
+      ⟨Vh.zero_mem, Qh.zero_mem, by simp, by simp⟩
+    exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂)
+  have hdim : Module.finrank 𝕜 (Vh × Qh) =
+      Module.finrank 𝕜 (StrongDual 𝕜 Vh × StrongDual 𝕜 Qh) := by
+    simp only [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
+  obtain ⟨x, hx⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj
+    (f.comp Vh.subtypeL, g.comp Qh.subtypeL)
+  exact ⟨((x.1 : V), (x.2 : Q)), (hL f g x).1 hx, fun y hy ↦ by
+    obtain ⟨h₁, h₂⟩ := hy.unique hA' hB' ((hL f g x).1 hx)
+    exact Prod.ext h₁ h₂⟩
+
+end WellPosedness
+
+section WellPosednessIff
+
+variable {𝕜 V Q : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+
+/-- **Discrete well-posedness.** For finite-dimensional `V_h` and `Q_h`, the discrete problem has
+exactly one solution for all data if and only if `a` satisfies the inf-sup condition with some
+constant `α_h > 0` on the discrete kernel `K_h` and `b` the discrete inf-sup condition with some
+constant `β_h > 0` on `V_h × Q_h`. Ern–Guermond II, Proposition 50.1. -/
+theorem existsUnique_isDiscreteMixedSolution_iff (A : V →L[𝕜] StrongDual 𝕜 V)
+    (B : V →L[𝕜] StrongDual 𝕜 Q) (Vh : Submodule 𝕜 V) (Qh : Submodule 𝕜 Q)
+    [FiniteDimensional 𝕜 Vh] [FiniteDimensional 𝕜 Qh] :
+    (∀ f g, ∃! up : V × Q, IsDiscreteMixedSolution A B Vh Qh f g up.1 up.2) ↔
+      (∃ αh > (0 : ℝ), ∀ v : discreteKernel B Vh Qh,
+          αh * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖) ∧
+        ∃ βh > (0 : ℝ), ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖ := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨⟨αh, hαh, hA⟩, βh, hβh, hB⟩ ↦
+    existsUnique_isDiscreteMixedSolution_of_infSup A B hαh hβh hA hB⟩
+  · -- `v ↦ a(v, ·)` maps `K_h` onto `K_h⋆`: extend a functional on `K_h` to `V` by Hahn–Banach
+    -- and solve with `g = 0`. In finite dimension it is then bijective.
+    set K := discreteKernel B Vh Qh
+    let T : K →ₗ[𝕜] StrongDual 𝕜 K :=
+      (ContinuousLinearMap.precomp 𝕜 K.subtypeL ∘L A ∘L K.subtypeL : K →L[𝕜] StrongDual 𝕜 K)
+    have hT : (fun v : K ↦ (A v).comp K.subtypeL) = T := funext fun v ↦ by ext; simp [T]
+    have hsurj : Function.Surjective T := fun φ ↦ by
+      obtain ⟨f, hf, -⟩ := exists_extension_norm_eq K φ
+      obtain ⟨⟨u, p⟩, hup, -⟩ := h f 0
+      have hu : u ∈ K :=
+        mem_discreteKernel.2 ⟨hup.mem_left, fun q hq ↦ by simpa using hup.second q hq⟩
+      refine ⟨⟨u, hu⟩, ContinuousLinearMap.ext fun z ↦ ?_⟩
+      have hz := hup.first z (discreteKernel_le z.property)
+      rw [(mem_discreteKernel.1 z.property).2 p hup.mem_right, add_zero, hf] at hz
+      simpa [T] using hz
+    refine ((ContinuousLinearMap.bijective_restrict_iff A K K).1 ?_).2
+    rw [hT]
+    exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      ContinuousLinearMap.dual_finrank_eq.symm).2 hsurj, hsurj⟩
+  · -- `q ↦ b(·, q)|_{V_h}` is injective on `Q_h`: if `b(·, q₁)` and `b(·, q₂)` agree on `V_h`,
+    -- then `(0, q₁)` and `(0, q₂)` solve the same problem. In finite dimension it is then
+    -- bounded below.
+    refine (ContinuousLinearMap.injective_restrict_iff B.flip Qh Vh).1 fun q₁ q₂ hq ↦ ?_
+    have hsol (q : Qh) (hq : (B.flip q).comp Vh.subtypeL = (B.flip q₁).comp Vh.subtypeL) :
+        IsDiscreteMixedSolution A B Vh Qh (B.flip q₁) 0 0 q :=
+      ⟨Vh.zero_mem, q.property, fun v hv ↦ by simpa using congr($hq ⟨v, hv⟩),
+        fun _ _ ↦ by simp⟩
+    exact Subtype.ext (congrArg Prod.snd
+      ((h _ 0).unique (y₁ := (0, q₁)) (y₂ := (0, q₂)) (hsol q₁ rfl) (hsol q₂ hq.symm)))
+
+end WellPosednessIff
 
 section BestApproximation
 

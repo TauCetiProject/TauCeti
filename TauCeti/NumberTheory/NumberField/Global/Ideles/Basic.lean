@@ -46,7 +46,8 @@ at almost every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_idele
 
 The embeddings of the units of the completions, at the infinite and at the finite places, into
 the idele group and the idele class group are continuous, and so are `toFiniteIdele` and
-`ofFiniteIdele`.
+`ofFiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele` sends a finite
+idele to its class after adjoining the trivial infinite component.
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -239,6 +240,15 @@ continuous. -/
 theorem continuous_ofAdicCompletion (v : HeightOneSpectrum R) :
     Continuous (ofAdicCompletion R K v) :=
   continuous_quot_mk.comp (IdeleGroup.continuous_ofAdicCompletion R K v)
+
+/-- Send a finite idele to the class of the idele with infinite component `1`. -/
+def ofFiniteIdele : (FiniteAdeleRing R K)ˣ →ₜ* IdeleClassGroup R K where
+  toMonoidHom := (QuotientGroup.mk' _).comp (IdeleGroup.ofFiniteIdele R K)
+  continuous_toFun := continuous_quot_mk.comp (IdeleGroup.continuous_ofFiniteIdele _ _)
+
+/-- Take the class of a finite idele after adjoining the trivial infinite component. -/
+@[simp] theorem ofFiniteIdele_apply (a : (FiniteAdeleRing R K)ˣ) :
+    ofFiniteIdele R K a = QuotientGroup.mk (IdeleGroup.ofFiniteIdele R K a) := (rfl)
 
 end NumberField.IdeleClassGroup
 

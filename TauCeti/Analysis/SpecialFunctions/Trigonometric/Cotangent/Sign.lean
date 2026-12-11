@@ -14,7 +14,8 @@ import Mathlib.Analysis.Real.Pi.Bounds
 On `(0, π)` the sine is positive, so the cotangent `cos x / sin x` has the sign of the cosine: it
 is positive on `(0, π/2)` (`Real.cot_pos_iff_of_mem_Ioo`) and negative on `(π/2, π)`
 (`Real.cot_neg_iff_of_mem_Ioo`). In particular `0 < cot 1 < 1` (`Real.cot_one_pos`,
-`Real.cot_one_lt_one`), since `π/4 < 1 < π/2`.
+`Real.cot_one_lt_one`), since `π/4 < 1 < π/2`. At `π/3` the cotangent is `√3/3`
+(`Real.cot_pi_div_three`), the counterpart of Mathlib's `Real.tan_pi_div_three`.
 -/
 
 public section
@@ -47,5 +48,11 @@ theorem cot_one_lt_one : cot 1 < 1 := by
     ← sin_pi_div_two_sub]
   exact sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [two_le_pi]) (by linarith [two_le_pi])
     (by linarith [pi_lt_four])
+
+/-- `cot (π/3) = √3/3`, the counterpart of Mathlib's `Real.tan_pi_div_three`. -/
+@[simp]
+theorem cot_pi_div_three : cot (π / 3) = √3 / 3 := by
+  rw [cot_eq_cos_div_sin, cos_pi_div_three, sin_pi_div_three,
+    div_div_div_cancel_right₀ two_ne_zero, sqrt_div_self']
 
 end Real

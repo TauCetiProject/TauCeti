@@ -26,6 +26,8 @@ integral kernels, be read as estimates in `lp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
+* `MeasureTheory.eLpNorm_count_fin_eq_sum_range`: on `Fin n`, the first formula for the first `n`
+  terms of a sequence, as a finite sum.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
   `MeasureTheory.eLpNorm_equivMapDomain_count`: reindexing by an equivalence, such as the
   reflection `i ↦ -i`, preserves these seminorms, also for finitely supported functions.
@@ -57,6 +59,14 @@ namespace MeasureTheory
 theorem eLpNorm_count_eq_tsum (hp0 : p ≠ 0) (hp : p ≠ ∞) (f : α → ε) :
     eLpNorm f p count = (∑' i, ‖f i‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp .of_discrete, lintegral_count]
+
+/-- The `L^q` seminorm for the counting measure on `Fin n` of the first `n` terms of a sequence
+is `(∑ j < n, ‖g j‖ ^ q) ^ (1 / q)`, for real `q > 0`. -/
+theorem eLpNorm_count_fin_eq_sum_range (g : ℕ → ε) (n : ℕ) {q : ℝ} (hq : 0 < q) :
+    eLpNorm (fun j : Fin n ↦ g j) (.ofReal q) count =
+      (∑ j ∈ Finset.range n, ‖g j‖ₑ ^ q) ^ (1 / q) := by
+  rw [eLpNorm_count_eq_tsum (by simpa using hq) ENNReal.ofReal_ne_top, tsum_fintype,
+    ENNReal.toReal_ofReal hq.le, Fin.sum_univ_eq_sum_range (fun j ↦ ‖g j‖ₑ ^ q)]
 
 /-- The `L^∞` seminorm for the counting measure is the supremum `⨆ i, ‖f i‖`. -/
 theorem eLpNorm_count_top (f : α → ε) : eLpNorm f ∞ count = ⨆ i, ‖f i‖ₑ := by

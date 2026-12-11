@@ -29,7 +29,8 @@ that are the pair-of-pants datum far out on every end.
   data is that of their translate by `c` at `φ'_∞(ζ)`, where the translated data are the
   pair-of-pants data. So the chart identity of the pair of pants bounds
   `2π |φ'_∞(ζ)| ‖C(z)‖` by the coefficients of the end datum `H'_∞(t) dt` along `u` read in the
-  recentred chart. Since `ρ(z)^(-1/2) ≤ |z| ≤ 2 |φ'_∞(ζ)|` for `|c| ≤ 1`, the coefficient field on
+  recentred chart. Since `ρ(z)^(-1/2) ≤ |z| ≤ 2 |φ'_∞(ζ)|` for `|c| ≤ 1`
+  (`TauCeti.Floer.inv_two_mul_norm_le_sqrt_cylindricalWeight_add`), the coefficient field on
   conformal jets is bounded there
   (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_inf_add_le`).
 * **Boundedness.** Far out on the output end the standard end chart and the recentred one cover
@@ -77,29 +78,6 @@ namespace TauCeti.SymplecticForm
 open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Far out on the output end, at a point `w` with `|w| > 8`, the inverse square root of the
-cylindrical weight at `w + c`, for `|c| ≤ 1`, is at most `2 |w|`, written as
-`π⁻¹ (2π |w - c_∞|)` with the center `c_∞ = 0` of the output end. -/
-private theorem inv_sqrt_cylindricalWeight_add_le {c : ℝ} (hc : |c| ≤ 1) {w : ℝ × ℝ}
-    (hw : 8 < ‖Complex.equivRealProdCLM.symm w‖) :
-    (√(cylindricalWeight (w + (c, 0))))⁻¹ ≤
-      π⁻¹ * (2 * π * ‖Complex.equivRealProdCLM.symm w - inf.endCenter‖) := by
-  have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
-  have hadd : Complex.equivRealProdCLM.symm (w + (c, 0)) = Complex.equivRealProdCLM.symm w + c :=
-    TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero w c
-  have hne : Complex.equivRealProdCLM.symm (w + (c, 0)) ≠ inf.endCenter := by
-    rw [hadd, endCenter_inf]
-    intro h
-    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm w) (-(c : ℂ))
-    rw [norm_neg, sub_neg_eq_add, h, norm_zero] at this
-    linarith
-  -- The weight at `w + c` is at least `|w + c|⁻²`, and `|w + c| ≤ |w| + 1 ≤ 2 |w|`.
-  refine (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter inf hne).trans ?_
-  rw [hadd, endCenter_inf, sub_zero, sub_zero,
-    show π⁻¹ * (2 * π * ‖Complex.equivRealProdCLM.symm w‖) =
-      2 * ‖Complex.equivRealProdCLM.symm w‖ by field_simp]
-  linarith [norm_add_le (Complex.equivRealProdCLM.symm w) (c : ℂ)]
 
 /-- **The coefficient field on conformal jets on a recentred output end.** Let `|c| ≤ 1`, and let
 `z = φ'_∞(ζ) + c`, with `ζ = (s, t)` and `s ≥ 2`, be a point of the output end of
@@ -165,7 +143,9 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_inf_add_le (ω : Symplectic
     (φ := fun ζ' ↦ positiveEndChart inf ζ' + a)
     (Je := fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap)
     (congrArg (fun j y ↦ (j y).toLinearMap.toContinuousLinearMap) hJz) hB hC
-    (inv_sqrt_cylindricalWeight_add_le hc h8) (inv_nonneg.2 pi_pos.le)).trans_eq (by ring)
+    ((inv_le_of_inv_le₀ (by positivity)
+      (inv_two_mul_norm_le_sqrt_cylindricalWeight_add hc (by linarith))).trans_eq
+        (by rw [endCenter_inf, sub_zero]; field_simp)) (inv_nonneg.2 pi_pos.le)).trans_eq (by ring)
 
 /-- **The coefficient field on the recentred output end.** Let `|c| ≤ 1`, and far out on the output
 end, beyond the height `T` of the end chart `c + φ'_∞` recentred at `c`, let the data be
@@ -663,7 +643,7 @@ theorem compatible_of_eq_on_recentered_ends (ω : SymplecticForm V) {c : ℝ} (h
     (q : Puncture) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
   rcases eq_or_ne q inf with rfl | hq
   · have h := hJc _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (ζ := (max R₁ 1, t))
-      hc (le_max_right R₁ 1)) y
+      hc (zero_lt_one.trans_le (le_max_right R₁ 1))) y
     rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
   · have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q)
       (z := (max R₁ 1, t)) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
