@@ -26,13 +26,16 @@ by a value matrix `W_V^h`, concatenating the results and multiplying by an outpu
 Unlike dot-product self-attention, this map is Lipschitz for the sup norm, with a constant that
 grows like `log N` in the number `N` of tokens (Kim–Papamakarios–Mnih, Theorem 3.2). This file
 sets up the maps and proves that bound. The derivative of the head is computed in covariance
-form; its covariance and cross terms are bounded in the sup norm (`Matrix.maxAbsRowSum` is the
-largest absolute row sum `‖·‖∞`) by `‖W‖∞ ‖Wᵀ‖∞` times the weighted mean
-`Σ_j P_ij (x_i - x_j)ᵀ A (x_i - x_j)` of the scaled squared distances. These are the squared
-distances `‖y_i - y_j‖²` of the scaled projected tokens `y_j = x_jᵀ W / m^{1/4}`, and by the
-Gaussian-weight bound `TauCeti.sum_exp_neg_div_mul_le` their weighted mean is at most `c`
-whenever `N - 1 ≤ c e^{c + 1}`. So for `N ≥ 1` the head has derivative of sup-norm operator norm
-at most `(4c + 1/√m) ‖W‖∞ ‖Wᵀ‖∞`; assembling the heads costs
+form. Its covariance and cross terms are `2 h_iᵀ A Cov_i A` and
+`2 Σ_j P_ij h_jᵀ A (x_i - x_j)(x_j - μ_i)ᵀ A` (notation below). The largest absolute row sum
+`‖·‖∞` (`Matrix.maxAbsRowSum`) of the matrix `A Cov_i A`, and the `P_ij`-weighted mean over `j`
+of that of `A (x_j - μ_i)(x_i - x_j)ᵀ A`, are each at most `‖W‖∞ ‖Wᵀ‖∞` times the weighted
+mean `Σ_j P_ij (x_i - x_j)ᵀ A (x_i - x_j)` of the scaled squared distances. These are the
+squared distances `‖y_i - y_j‖²` of the scaled projected tokens `y_j = x_jᵀ W / m^{1/4}`, and
+by the Gaussian-weight bound `TauCeti.sum_exp_neg_div_mul_le` their weighted mean is at most
+`c` whenever `N - 1 ≤ c e^{c + 1}`. So each of the two terms has sup norm at most
+`2c ‖W‖∞ ‖Wᵀ‖∞ ‖H‖`, and for `N ≥ 1` the head has derivative of sup-norm operator norm at most
+`(4c + 1/√m) ‖W‖∞ ‖Wᵀ‖∞`; assembling the heads costs
 `‖W_Oᵀ‖∞ max_h ‖(W_V^h)ᵀ‖∞`, and the mean value inequality turns the derivative bound into a
 Lipschitz constant. For `N = 0` the maps are constant; the bounds are stated for the nonnegative
 part (`Real.toNNReal`) of these constants, so that they hold for every `N`.
@@ -466,12 +469,6 @@ private theorem l2AttentionMatrix_mul_mul (K : Matrix d d ℝ) :
       ((√(Fintype.card k : ℝ))⁻¹ * (√(Fintype.card k : ℝ))⁻¹) • (W * (Wᵀ * K * W) * Wᵀ) := by
   simp only [l2AttentionMatrix_def, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
 
-/-- `(A K A)ᵀ = A Kᵀ A`, since `A` is symmetric. -/
-private theorem transpose_l2AttentionMatrix_mul_mul (K : Matrix d d ℝ) :
-    (l2AttentionMatrix W * K * l2AttentionMatrix W)ᵀ =
-      l2AttentionMatrix W * Kᵀ * l2AttentionMatrix W := by
-  rw [transpose_mul, transpose_mul, transpose_l2AttentionMatrix, Matrix.mul_assoc]
-
 /-- The largest absolute row sum of `A K A` is at most
 `‖W‖∞ ‖Wᵀ K W‖∞ ‖Wᵀ‖∞ / card k`. -/
 theorem maxAbsRowSum_l2AttentionMatrix_mul_mul_le (K : Matrix d d ℝ) :
@@ -489,7 +486,7 @@ theorem maxAbsRowSum_l2AttentionMatrix_mul_mul_le (K : Matrix d d ℝ) :
 variable (X : n → d → ℝ) (i : n)
 
 /-- The second moment of the L2 attention weights of row `i`, written in the coordinates
-`y_j = x_jᵀ W`: `Σ_j P_ij ‖y_j - y_i‖² ≤ √(card k) c`. -/
+`y_j = x_jᵀ W`: `Σ_j P_ij ‖y_j - y_i‖² ≤ √(card k) c` whenever `card n - 1 ≤ c e^{c + 1}`. -/
 private theorem sum_l2AttentionProbs_mul_dotProduct_vecMul_le {c : ℝ}
     (hc : (Fintype.card n : ℝ) - 1 ≤ c * Real.exp (c + 1)) :
     ∑ j, l2AttentionProbs W X i j * ((X j ᵥ* W - X i ᵥ* W) ⬝ᵥ (X j ᵥ* W - X i ᵥ* W)) ≤
@@ -622,7 +619,7 @@ private theorem norm_sum_l2AttentionProbs_smul_vecMul_le (H : n → d → ℝ) :
       (sum_l2AttentionProbs W X i) fun j _ ↦ norm_le_pi_norm H j
 
 /-- The covariance term of the derivative of the head:
-`‖h_iᵀ A C_i A‖ ≤ c ‖W‖∞ ‖Wᵀ‖∞ ‖H‖`. -/
+`‖h_iᵀ A C_i A‖ ≤ c ‖W‖∞ ‖Wᵀ‖∞ ‖H‖` whenever `card n - 1 ≤ c e^{c + 1}`. -/
 private theorem norm_vecMul_l2AttentionMatrix_mul_covariance_mul_le {c : ℝ}
     (hc : (Fintype.card n : ℝ) - 1 ≤ c * Real.exp (c + 1)) (H : n → d → ℝ) :
     ‖H i ᵥ* (l2AttentionMatrix W *
@@ -631,14 +628,15 @@ private theorem norm_vecMul_l2AttentionMatrix_mul_covariance_mul_le {c : ℝ}
         l2AttentionMatrix W)‖ ≤ c * (maxAbsRowSum W * maxAbsRowSum Wᵀ) * ‖H‖ := by
   have : Nonempty n := ⟨i⟩
   refine (norm_vecMul_le _ _).trans ?_
-  rw [transpose_l2AttentionMatrix_mul_mul, transpose_sum]
-  simp only [transpose_smul, transpose_vecMulVec]
+  simp only [transpose_mul, transpose_l2AttentionMatrix, ← Matrix.mul_assoc, transpose_sum,
+    transpose_smul, transpose_vecMulVec]
   exact mul_le_mul (maxAbsRowSum_l2AttentionMatrix_mul_covariance_mul_le W X i hc)
     (norm_le_pi_norm H i) (norm_nonneg _)
     (mul_nonneg (nonneg_of_card_sub_one_le_mul_exp hc) (by positivity))
 
 /-- The cross term of the derivative of the head:
-`‖Σ_j P_ij h_jᵀ A (x_i - x_j)(x_j - μ_i)ᵀ A‖ ≤ c ‖W‖∞ ‖Wᵀ‖∞ ‖H‖`. -/
+`‖Σ_j P_ij h_jᵀ A (x_i - x_j)(x_j - μ_i)ᵀ A‖ ≤ c ‖W‖∞ ‖Wᵀ‖∞ ‖H‖` whenever
+`card n - 1 ≤ c e^{c + 1}`. -/
 private theorem norm_sum_l2AttentionProbs_smul_vecMul_vecMulVec_le {c : ℝ}
     (hc : (Fintype.card n : ℝ) - 1 ≤ c * Real.exp (c + 1)) (H : n → d → ℝ) :
     ‖∑ j, l2AttentionProbs W X i j • (H j ᵥ* (l2AttentionMatrix W *
@@ -651,7 +649,8 @@ private theorem norm_sum_l2AttentionProbs_smul_vecMul_vecMulVec_le {c : ℝ}
         rw [norm_smul, Real.norm_of_nonneg (l2AttentionProbs_pos W X i j).le]
         refine mul_le_mul_of_nonneg_left ((norm_vecMul_le _ _).trans ?_)
           (l2AttentionProbs_pos W X i j).le
-        rw [transpose_l2AttentionMatrix_mul_mul, transpose_vecMulVec]
+        simp only [transpose_mul, transpose_l2AttentionMatrix, transpose_vecMulVec,
+          ← Matrix.mul_assoc]
         gcongr
         exact norm_le_pi_norm H j
     _ = (∑ j, l2AttentionProbs W X i j * (maxAbsRowSum (l2AttentionMatrix W *
@@ -664,7 +663,7 @@ private theorem norm_sum_l2AttentionProbs_smul_vecMul_vecMulVec_le {c : ℝ}
         exact sum_mul_maxAbsRowSum_l2AttentionMatrix_mul_vecMulVec_mul_le W X i hc
 
 /-- Row `i` of the derivative of the head has sup norm at most
-`(4c + 1/√(card k)) ‖W‖∞ ‖Wᵀ‖∞ ‖H‖`. -/
+`(4c + 1/√(card k)) ‖W‖∞ ‖Wᵀ‖∞ ‖H‖` whenever `card n - 1 ≤ c e^{c + 1}`. -/
 private theorem norm_l2AttentionHeadDeriv_apply_le {c : ℝ}
     (hc : (Fintype.card n : ℝ) - 1 ≤ c * Real.exp (c + 1)) (H : n → d → ℝ) :
     ‖l2AttentionHeadDeriv W X H i‖ ≤
@@ -729,30 +728,27 @@ theorem nnNorm_fderiv_l2MultiHeadAttention_le {c : ℝ}
       Real.toNNReal ((4 * c + (√(Fintype.card k : ℝ))⁻¹) * maxAbsRowSum WOᵀ *
         (Finset.univ.sup fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ) *
           Finset.univ.sup fun h ↦ maxAbsRowSum (WV h)ᵀ) := by
-  rw [← NNReal.coe_le_coe, coe_nnNorm]
-  cases isEmpty_or_nonempty n
-  · rw [ContinuousLinearMap.opNorm_subsingleton]
-    exact NNReal.coe_nonneg _
-  have hc0 := nonneg_of_card_sub_one_le_mul_exp hc
-  -- Each head contributes at most `(4c + 1/√(card k)) max_h ‖W_Q^h‖∞ ‖(W_Q^h)ᵀ‖∞`.
+  have hmul (r : ℝ) (p : ℝ≥0) : Real.toNNReal (r * p) = Real.toNNReal r * p := by
+    rw [mul_comm, Real.toNNReal_mul p.coe_nonneg, Real.toNNReal_coe, mul_comm]
+  -- Each head contributes at most the nonnegative part of `4c + 1/√(card k)` times
+  -- `max_h ‖W_Q^h‖∞ ‖(W_Q^h)ᵀ‖∞`.
   have hheads : ‖ContinuousLinearMap.pi fun h ↦ l2AttentionHeadDeriv (WQ h) X‖ ≤
-      (4 * c + (√(Fintype.card k : ℝ))⁻¹) *
-        ((Finset.univ.sup fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ : ℝ≥0) : ℝ) := by
-    refine ContinuousLinearMap.norm_pi_le_of_le (fun h ↦ ?_) (by positivity)
-    rw [← coe_nnNorm]
-    refine (NNReal.coe_le_coe.2 (nnNorm_l2AttentionHeadDeriv_le (WQ h) X hc)).trans ?_
-    rw [Real.coe_toNNReal _ (by positivity)]
+      (Real.toNNReal (4 * c + (√(Fintype.card k : ℝ))⁻¹) *
+        Finset.univ.sup fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ : ℝ≥0) := by
+    refine ContinuousLinearMap.norm_pi_le_of_le (fun h ↦ ?_) (NNReal.coe_nonneg _)
+    rw [← coe_nnNorm, NNReal.coe_le_coe]
+    refine (nnNorm_l2AttentionHeadDeriv_le (WQ h) X hc).trans ?_
+    rw [← NNReal.coe_mul, hmul]
     gcongr
-    exact_mod_cast Finset.le_sup (f := fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ)
+    exact Finset.le_sup (f := fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ)
       (Finset.mem_univ h)
-  rw [(hasFDerivAt_l2MultiHeadAttention WQ WV WO X).fderiv]
-  refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans ?_).trans (Real.le_coe_toNNReal _)
-  calc _ ≤ ((maxAbsRowSum WOᵀ * Finset.univ.sup fun h ↦ maxAbsRowSum (WV h)ᵀ : ℝ≥0) : ℝ) *
-          ((4 * c + (√(Fintype.card k : ℝ))⁻¹) *
-            ((Finset.univ.sup fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ : ℝ≥0) : ℝ)) :=
-        mul_le_mul (by exact_mod_cast nnNorm_multiHeadCombine_le WV WO) hheads (norm_nonneg _)
-          (by positivity)
-    _ = _ := by push_cast; ring
+  rw [(hasFDerivAt_l2MultiHeadAttention WQ WV WO X).fderiv, hmul, hmul, hmul]
+  refine (ContinuousLinearMap.opNNNorm_comp_le _ _).trans ?_
+  calc _ ≤ maxAbsRowSum WOᵀ * (Finset.univ.sup fun h ↦ maxAbsRowSum (WV h)ᵀ) *
+        (Real.toNNReal (4 * c + (√(Fintype.card k : ℝ))⁻¹) *
+          Finset.univ.sup fun h ↦ maxAbsRowSum (WQ h) * maxAbsRowSum (WQ h)ᵀ) :=
+      mul_le_mul' (nnNorm_multiHeadCombine_le WV WO) (by exact_mod_cast hheads)
+    _ = _ := by ring
 
 /-- **L2 multi-head self-attention is Lipschitz for the sup norm** (Kim–Papamakarios–Mnih,
 Theorem 3.2). Whenever `card n - 1 ≤ c e^{c + 1}`, multi-head L2 self-attention is Lipschitz with
