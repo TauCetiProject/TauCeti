@@ -461,6 +461,11 @@ theorem mapUnitIso_inv_naturality (F : OplaxDoubleFunctor D E) [F.IsNormal] {a c
 
 /-! ### Comparison natural transformations on loose-arrow categories -/
 
+/- In the comparison proofs below, the tight-frame goals from LooseArrow.Hom.ext' need dsimp only
+to put dependent endpoint types into a common form before identity simp lemmas can fire. For
+example, ((hcompFunctor K).obj ((F.comp G).mapComposablePair.obj X)).src reduces to
+(F.comp G).obj X.left; simplifying only the displayed morphisms does not align these types. -/
+
 /-- The unit comparison `F.mapUnit` packaged as a natural transformation
 `unit D ⋙ F.mapLooseArrow ⟶ F.toFunctor ⋙ unit E`. -/
 def mapUnitNatTrans (F : OplaxDoubleFunctor D E) :
