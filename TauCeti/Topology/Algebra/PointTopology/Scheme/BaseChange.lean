@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.FiberProduct
 
 /-!
 # Points of a base change
@@ -33,7 +34,14 @@ pairs whose second entry is the structure morphism.
 A regular function `s` on `Y` takes at the image of a point `x` of `P` the value of its pull-back
 `q^* s` at `x` (`TauCeti.SchemePointTopology.sectionValue_pointsBaseChangeEquiv`), so the bijection
 sends analytic families of points of `P` to analytic families of points of `Y`
-(`TauCeti.SchemePointTopology.IsAnalyticFamilyAt.pointsBaseChangeEquiv`).
+(`TauCeti.SchemePointTopology.IsAnalyticFamilyAt.pointsBaseChangeEquiv`). Conversely, a family of
+points of a fibre product of schemes `X₁` and `X₂` over a scheme `B` is analytic as soon as its
+projections to `X₁` and `X₂` are
+(`TauCeti.SchemePointTopology.isAnalyticFamilyAt_iff_of_isPullback`). Over `Spec k`, the base
+change `P` is such a fibre product of `Y` and `Spec K`, and the projection of a family of points
+of `P` to `Spec K` is constant. So a family of points of `P` is analytic exactly when the
+corresponding family of points of `Y` is
+(`TauCeti.SchemePointTopology.isAnalyticFamilyAt_pointsBaseChangeEquiv_iff`).
 
 ## Main definitions
 
@@ -49,8 +57,8 @@ sends analytic families of points of `P` to analytic families of points of `Y`
   of the points over `Spec k`.
 * `TauCeti.SchemePointTopology.sectionValue_pointsBaseChangeEquiv`: the values of regular functions
   at corresponding points.
-* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.pointsBaseChangeEquiv`: analytic families of
-  points of `P` give analytic families of points of `Y`.
+* `TauCeti.SchemePointTopology.isAnalyticFamilyAt_pointsBaseChangeEquiv_iff`: a family of points
+  of `P` is analytic exactly when the corresponding family of points of `Y` is.
 -/
 
 public section
@@ -195,9 +203,20 @@ end BaseChange
 section Analytic
 
 variable {k K 𝕜 : Type u} [CommRing k] [CommRing K] [NontriviallyNormedField 𝕜] [Algebra k K]
-  [Algebra k 𝕜] [Algebra K 𝕜] [IsScalarTower k K 𝕜] {Y P : Scheme.{u}} {g : Y ⟶ Spec (.of k)}
-  {π : P ⟶ Spec (.of K)} {q : P ⟶ Y} (hP : IsPullback q π g (Spec.algebraMap k K))
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) π} {w : E}
+  [Algebra k 𝕜] [Algebra K 𝕜] [IsScalarTower k K 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {w : E}
+
+/-- A family of `𝕜`-points of a scheme over `Spec K` is analytic exactly when it is analytic as a
+family of points over `Spec k`: both conditions are about the values of the same regular
+functions. -/
+@[simp]
+theorem isAnalyticFamilyAt_restrictBase_iff {X : Scheme.{u}} {f : X ⟶ Spec (.of K)}
+    {φ : E → Points (R := 𝕜) f} :
+    IsAnalyticFamilyAt (fun z ↦ restrictBase (k := k) f (φ z)) w ↔ IsAnalyticFamilyAt φ w := by
+  simp only [isAnalyticFamilyAt_iff, restrictBase_val]
+
+variable {Y P : Scheme.{u}} {g : Y ⟶ Spec (.of k)} {π : P ⟶ Spec (.of K)} {q : P ⟶ Y}
+  (hP : IsPullback q π g (Spec.algebraMap k K)) {φ : E → Points (R := 𝕜) π}
 
 /-- An analytic family of `𝕜`-points of the base change `P` of `Y` to `Spec K` gives an analytic
 family of `𝕜`-points of `Y`: the regular functions on `Y` pull back to `P`. -/
@@ -207,6 +226,35 @@ theorem IsAnalyticFamilyAt.pointsBaseChangeEquiv (hφ : IsAnalyticFamilyAt φ w)
   rw [pointsBaseChangeEquiv_apply_val, Scheme.Hom.comp_apply (φ w).val q (closedPoint 𝕜)] at hU
   simpa only [sectionValue_pointsBaseChangeEquiv] using
     isAnalyticFamilyAt_iff.mp hφ (q ⁻¹ᵁ U) ((Scheme.Hom.mem_preimage q).mpr hU) (q.app U s)
+
+/-- **Analytic families of points of a base change.** A family `φ` of `𝕜`-points of the base change
+`P` of `Y` to `Spec K` is analytic at `w` exactly when the family of `𝕜`-points of `Y` given by its
+composite with the projection `q : P ⟶ Y` is. So analyticity of a family of points of `P` can be
+tested on `Y`. -/
+@[simp]
+theorem isAnalyticFamilyAt_pointsBaseChangeEquiv_iff :
+    IsAnalyticFamilyAt (fun z ↦ pointsBaseChangeEquiv hP (φ z)) w ↔
+      IsAnalyticFamilyAt φ w := by
+  -- over `Spec k`, `P` is a fibre product of `Y` and `Spec K`, and the projection of `φ` to
+  -- `Spec K` is the constant point `Spec 𝕜 ⟶ Spec K`
+  have hq : (fun z ↦ map q hP.w (restrictBase (k := k) π (φ z))) =
+      fun z ↦ pointsBaseChangeEquiv hP (φ z) :=
+    funext fun z ↦ Subtype.ext (by rw [map_val, restrictBase_val, pointsBaseChangeEquiv_apply_val])
+  have hπ : (fun z ↦ map π rfl (restrictBase (k := k) π (φ z))) =
+      fun _ ↦ ⟨Spec.algebraMap K 𝕜, Spec.algebraMap_comp_algebraMap k K 𝕜⟩ :=
+    funext fun z ↦ Subtype.ext (by rw [map_val, restrictBase_val, (φ z).property])
+  rw [← isAnalyticFamilyAt_restrictBase_iff (k := k) (φ := φ),
+    isAnalyticFamilyAt_iff_of_isPullback hP hP.w rfl, hq, hπ,
+    and_iff_left (isAnalyticFamilyAt_const _ _)]
+
+/-- A family `ψ` of `𝕜`-points of `Y` gives an analytic family of `𝕜`-points of the base change `P`
+exactly when it is analytic. -/
+@[simp]
+theorem isAnalyticFamilyAt_pointsBaseChangeEquiv_symm_iff {ψ : E → Points (R := 𝕜) g} :
+    IsAnalyticFamilyAt (fun z ↦ (pointsBaseChangeEquiv hP).symm (ψ z)) w ↔
+      IsAnalyticFamilyAt ψ w := by
+  rw [← isAnalyticFamilyAt_pointsBaseChangeEquiv_iff hP]
+  simp only [Equiv.apply_symm_apply]
 
 end Analytic
 
