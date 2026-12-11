@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Subfunctor.Image
 import Mathlib.Algebra.Category.Grp.Abelian
+import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
+import TauCeti.CategoryTheory.Subfunctor.Pushout
 
 /-!
 # Relative free abelian functors
@@ -105,8 +107,8 @@ lemma relativeFreeMap_comp_relativeFreeMap_range_sup_eq_zero {V' V : C ⥤ Type 
       U.relativeFreeMap (range u ⊔ U) (𝟙 V) (le_sup_right.trans (preimage_id _).ge) = 0 := by
   refine (cancel_epi (cokernel.π _)).1 ?_
   simp only [relativeFreeMap_comp, π_comp_relativeFreeMap, Category.comp_id, comp_zero]
-  rw [← whiskerRight_lift_comp_whiskerRight_ι _ u (le_sup_left : range u ≤ range u ⊔ U),
-    Category.assoc, cokernel.condition, comp_zero]
+  conv_lhs => arg 1; arg 1; rw [← lift_ι u (le_sup_left : range u ≤ range u ⊔ U)]
+  rw [Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
 
 /-- For `U : Subfunctor V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a monomorphism), the
 sequence `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact. -/
@@ -119,14 +121,15 @@ theorem shortExact_relativeFreeMap {V' V : C ⥤ Type w} (U : Subfunctor V) (u :
   let b := Functor.whiskerRight (range u ⊔ U).ι AddCommGrpCat.free
   have hab : a ≫ b = Functor.whiskerRight U.ι AddCommGrpCat.free := by
     rw [← Functor.whiskerRight_comp, homOfLe_ι]
-  have := isIso_cokernel_map_of_isPushout (U.isPushout_free_preimage u hu)
+  have sq :=
+    (U.isPushout_preimage u hu).map ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free)
   refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
     (S₁ := ShortComplex.mk _ _ (relativeFreeMap_comp_relativeFreeMap_range_sup_eq_zero U u))
     (S₂ := TauCeti.cokernelCompSequence a b)
-    (asIso (cokernel.map _ _ _ _ (U.isPushout_free_preimage u hu).w.symm))
+    (@asIso _ _ _ _ _ (isIso_cokernel_map_of_isPushout sq))
     (cokernelIsoOfEq hab.symm) (Iso.refl _) ?_ ?_).symm
     (TauCeti.cokernelCompSequence_shortExact a b)
-  · exact coequalizer.hom_ext (by simp [b])
+  · exact coequalizer.hom_ext (by simp [a, b, ← Functor.whiskerRight_comp_assoc])
   · exact coequalizer.hom_ext (by simp [b])
 
 end Subfunctor

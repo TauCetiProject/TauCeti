@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
-public import Mathlib.CategoryTheory.Subfunctor.Image
+public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import Mathlib.Algebra.Category.Grp.Biproducts
 import Mathlib.Algebra.Category.Grp.EpiMono
@@ -21,7 +21,6 @@ import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Fintype.Lattice
 import TauCeti.CategoryTheory.Subfunctor.Basic
-import TauCeti.CategoryTheory.Subfunctor.Pushout
 
 /-!
 # Mayer–Vietoris short exact sequence for subfunctors
@@ -38,7 +37,6 @@ every finite family `U` of members.
 
 * `CategoryTheory.Subfunctor.isPushout_free`: the free abelian group functor sends the
   intersection-union square of `U, V : Subfunctor Y` to a pushout square.
-* `CategoryTheory.Subfunctor.isPushout_free_preimage`: `AddCommGrpCat.free` of `isPushout_preimage`.
 * `CategoryTheory.Subfunctor.mayerVietorisShortComplex`: the Mayer–Vietoris short complex
   `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`.
 * `CategoryTheory.Subfunctor.shortExact_mayerVietorisShortComplex`: the Mayer–Vietoris short
@@ -83,16 +81,6 @@ theorem Subfunctor.isPushout_free (U V : Subfunctor Y) :
     have hsq : Lattice.BicartSq ((U ⊓ V).obj c) (U.obj c) (V.obj c) ((U ⊔ V).obj c) :=
       ⟨Subfunctor.max_obj U V c, Subfunctor.min_obj U V c⟩
     exact (Types.isPushout_of_bicartSq hsq).map AddCommGrpCat.free
-
-/-- `Subfunctor.isPushout_preimage` after applying `AddCommGrpCat.free`. -/
-theorem Subfunctor.isPushout_free_preimage {V' : C ⥤ Type w} (U : Subfunctor Y) (u : V' ⟶ Y)
-    (hu : ∀ c, Set.InjOn (u.app c) ((U.preimage u).obj c)ᶜ) :
-    IsPushout (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
-      (Functor.whiskerRight (U.fromPreimage u) AddCommGrpCat.free)
-      (Functor.whiskerRight (lift u (le_sup_left : range u ≤ range u ⊔ U)) AddCommGrpCat.free)
-      (Functor.whiskerRight (homOfLe (le_sup_right : U ≤ range u ⊔ U)) AddCommGrpCat.free) :=
-  IsPushout.of_forall_isPushout_app fun c ↦
-    ((U.isPushout_preimage u hu).app c).map AddCommGrpCat.free
 
 /-- The Mayer–Vietoris short complex `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` for two subfunctors
 `U, V` of `Y`, with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`. -/

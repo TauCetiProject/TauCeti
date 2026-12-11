@@ -112,14 +112,6 @@ theorem preimage_ι_self (A : Subfunctor F) : A.preimage A.ι = ⊤ :=
 theorem preimage_ι_inf (A B : Subfunctor F) : (A ⊓ B).preimage A.ι = B.preimage A.ι := by
   rw [preimage_inf, preimage_ι_self, top_inf_eq]
 
-/-- Whiskering the factorization `lift f hf` of `f` through `G` and then the inclusion of `G`
-gives the whiskering of `f`. -/
-@[reassoc (attr := simp)]
-theorem whiskerRight_lift_comp_whiskerRight_ι {E : Type*} [Category* E] (L : Type w ⥤ E)
-    (f : F' ⟶ F) {G : Subfunctor F} (hf : range f ≤ G) :
-    Functor.whiskerRight (lift f hf) L ≫ Functor.whiskerRight G.ι L = Functor.whiskerRight f L := by
-  rw [← Functor.whiskerRight_comp, lift_ι]
-
 end Range
 
 end CategoryTheory.Subfunctor

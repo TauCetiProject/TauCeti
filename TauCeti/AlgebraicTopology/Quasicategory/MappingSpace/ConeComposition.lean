@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 public import TauCeti.AlgebraicTopology.Quasicategory.LeftMappingSpace
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Composition along right and left fibrations
@@ -122,7 +123,7 @@ inclusion. -/
 theorem isPullback_tgt :
     IsPullback (postcompSpace q y c).ι (tgt q y c)
       (π (yonedaEquiv.symm c)) (fiber q y).ι :=
-  Subcomplex.isPullback_fromPreimage _ _
+  Subfunctor.isPullback_fromPreimage _ _
 
 /-- The projection to the right mapping space between `y` and `q(c)`, induced by
 the map of slices associated to `q`. -/
@@ -149,10 +150,14 @@ theorem isPullback_src :
       (map (𝟙 Δ[0]) q (by rw [Category.id_comp, yonedaEquiv_symm_comp]))
       ((rightMappingSpace.sliceFiberIso y _).inv ≫
         (fiber (π (yonedaEquiv.symm (q.app _ c))) y).ι) := by
-  refine (Subcomplex.isPullback_fromPreimage _ _).of_iso
+  refine (Subfunctor.isPullback_fromPreimage _ _).of_iso
     (Subcomplex.eqToIso (postcompSpace_eq_preimage q y c)).symm
     (Iso.refl _) (rightMappingSpace.sliceFiberIso y _) (Iso.refl _) ?_ ?_ ?_ ?_
-  all_goals simp [src, Subcomplex.eqToIso, ← Category.assoc, Subcomplex.homOfLE_comp]
+  -- the first two goals compare `Subfunctor.preimage` with `Subcomplex.preimage`
+  · rfl
+  · rfl
+  · simp
+  · simp [← Category.assoc]
 
 /-- On underlying simplices the source projection composes the slice simplex with
 `q`, through the standard-simplex join isomorphism. -/
@@ -336,7 +341,7 @@ inclusion. -/
 theorem isPullback_tgt :
     IsPullback (precompSpace q c y).ι (tgt q c y)
       (π (yonedaEquiv.symm c)) (fiber q y).ι :=
-  Subcomplex.isPullback_fromPreimage _ _
+  Subfunctor.isPullback_fromPreimage _ _
 
 /-- The projection to the left mapping space between `y` and `q(c)`, induced by
 the map of coslices associated to `q`. -/
@@ -363,10 +368,14 @@ theorem isPullback_src :
       (map (𝟙 Δ[0]) q (by rw [Category.id_comp, yonedaEquiv_symm_comp]))
       ((leftMappingSpace.cosliceFiberIso _ y).inv ≫
         (fiber (π (yonedaEquiv.symm (q.app _ c))) y).ι) := by
-  refine (Subcomplex.isPullback_fromPreimage _ _).of_iso
+  refine (Subfunctor.isPullback_fromPreimage _ _).of_iso
     (Subcomplex.eqToIso (precompSpace_eq_preimage q c y)).symm
     (Iso.refl _) (leftMappingSpace.cosliceFiberIso _ y) (Iso.refl _) ?_ ?_ ?_ ?_
-  all_goals simp [src, Subcomplex.eqToIso, ← Category.assoc, Subcomplex.homOfLE_comp]
+  -- the first two goals compare `Subfunctor.preimage` with `Subcomplex.preimage`
+  · rfl
+  · rfl
+  · simp
+  · simp [← Category.assoc]
 
 /-- On underlying simplices the source projection composes the coslice simplex with
 `q`, through the standard-simplex join isomorphism. -/
