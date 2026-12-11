@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.RingTheory.Polynomial.Pochhammer
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
 
 /-!
@@ -34,7 +34,6 @@ polynomials for the binomial distribution.
 * `TauCeti.SU2.wignerSmallD_eq_krawtchouk`: for `0 < β < π` and `i, k ≤ d`,
   `d_{ik}(β) c^d = (-1)^k d! / √(i! k! (d-i)! (d-k)!) s^{i+k} c^{2d-i-k} K_i(k; s², d)` with
   `s = sin(β/2)`, `c = cos(β/2)`.
-* `TauCeti.SU2.sum_wignerSmallD_mul_wignerSmallD`: the columns of `d^j(β)` are orthonormal.
 * `TauCeti.SU2.krawtchouk_orthogonal`: for `0 < p < 1` and `s, q ≤ N`,
   `Σ_x C(N, x) p^x (1 - p)^{N-x} K_s(x) K_q(x) = δ_{sq} ((1 - p)/p)^s / C(N, s)`.
 
@@ -72,6 +71,22 @@ theorem krawtchouk_def (N s : ℕ) (p x : ℝ) :
 theorem krawtchouk_zero (N : ℕ) (p x : ℝ) : krawtchouk N 0 p x = 1 := by
   simp [krawtchouk_def]
 
+/-- `K_1(x; p, N) = 1 - x / (N p)`, including the totalized cases `N = 0` and `p = 0`. -/
+@[simp]
+theorem krawtchouk_one (N : ℕ) (p x : ℝ) :
+    krawtchouk N 1 p x = 1 - x / (N * p) := by
+  simp [krawtchouk_def, sum_range_succ, div_mul_eq_div_mul_one_div]
+  ring
+
+/-- The normalization at zero is `K_s(0; p, N) = 1`. -/
+@[simp]
+theorem krawtchouk_natCast_zero (N s : ℕ) (p : ℝ) : krawtchouk N s p 0 = 1 := by
+  rw [krawtchouk_def, sum_eq_single 0]
+  · simp
+  · intro k _ hk
+    simp [hk]
+  · simp
+
 /-- At a natural number `x`, the terms of the sum for `K_s(x)` with `k > x` vanish, so the sum may
 be taken over any range containing `0, …, min s x`. -/
 private theorem krawtchouk_eq_sum_range (N s x : ℕ) (p : ℝ) {m : ℕ} (hs : s ≤ m) :
@@ -97,11 +112,6 @@ theorem choose_mul_krawtchouk (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
     (N.choose x : ℝ) * krawtchouk N s p x =
       ∑ lr ∈ antidiagonal x,
         (s.choose lr.1 : ℝ) * (1 - p⁻¹) ^ lr.1 * ((N - s).choose lr.2 : ℝ) := by
-  -- `(-n)_k = (-1)^k n (n - 1) ⋯ (n - k + 1)`.
-  have hpoch (n k : ℕ) :
-      (ascPochhammer ℝ k).eval (-(n : ℝ)) = (-1) ^ k * (k ! * n.choose k : ℕ) := by
-    rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
-      Nat.descFactorial_eq_factorial_mul_choose]
   have hcoeff : ((C (1 - p⁻¹) * X + 1) ^ s * (X + 1) ^ (N - s)).coeff x = ∑ lr ∈ antidiagonal x,
       (s.choose lr.1 : ℝ) * (1 - p⁻¹) ^ lr.1 * ((N - s).choose lr.2 : ℝ) := by
     rw [coeff_mul, show (C (1 - p⁻¹) * X + 1) ^ s = ((X + 1) ^ s).comp (C (1 - p⁻¹) * X) by
@@ -127,8 +137,8 @@ theorem choose_mul_krawtchouk (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
     have hjf : (j ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
     have hmul : (N.choose x * x.choose j : ℝ) = N.choose j * (N - j).choose (x - j) := by
       exact_mod_cast Nat.choose_mul (n := N) (k := x) hjx
-    rw [hpoch, hpoch, hpoch]
-    push_cast
+    rw [ascPochhammer_eval_neg_natCast, ascPochhammer_eval_neg_natCast,
+      ascPochhammer_eval_neg_natCast]
     field_simp
     rw [neg_pow, one_pow, mul_one]
     linear_combination (-1 : ℝ) ^ j * (s.choose j : ℝ) * (1 / p) ^ j * hmul
@@ -203,7 +213,9 @@ private theorem wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le {d i k : ℕ} (hki 
       rw [show t + a + (t + n + b) - n - 2 * t = a + b by omega, show t + a - t = a by omega,
         show 2 * (t + a + (t + n + b)) - (t + a + n) - (t + a) = 2 * t + n + 2 * b by omega, hu,
         neg_pow (c ^ 2 / s ^ 2), div_pow, ← pow_mul, ← pow_mul, pow_add (-1 : ℝ) t a]
-      rcases neg_one_pow_eq_or ℝ a with h | h <;> rw [h] <;> field_simp <;> ring
+      field_simp
+      ring_nf
+      simp
     · rw [Nat.choose_eq_zero_of_lt (n := e) (by omega)]
       simp
   · rw [Nat.choose_eq_zero_of_lt (n := k) (by omega)]
@@ -232,7 +244,8 @@ theorem wignerSmallD_mul_cos_pow_eq_krawtchouk (d i k : ℕ) {β : ℝ}
   rw [wignerSmallD_swap, mul_assoc, wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le hik hk hs,
     krawtchouk_comm d i, show 2 * d - k - i = 2 * d - i - k by omega, add_comm k i,
     mul_comm (d.choose k : ℝ), pow_add]
-  rcases neg_one_pow_eq_or ℝ i with h | h <;> rw [h] <;> ring
+  ring_nf
+  simp
 
 /-- **Matrix elements as Krawtchouk polynomials of the column index.** For `0 < β < π` and
 `i, k ≤ d`, with `s = sin(β/2)`, `c = cos(β/2)`:
@@ -259,19 +272,36 @@ theorem wignerSmallD_eq_krawtchouk (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) {
       linear_combination ((d.choose k : ℝ) * k ! * (d - k)!) * h1 + (d ! : ℝ) * h2,
     Real.sqrt_sq (Nat.cast_nonneg _)]
 
-/-- **Orthogonality of the columns of `d^j(β)`.** For `s, q ≤ d`,
-`Σ_x d_{xs}(β) d_{xq}(β) = δ_{sq}`. -/
-theorem sum_wignerSmallD_mul_wignerSmallD (d s q : ℕ) (hs : s ≤ d) (hq : q ≤ d) (β : ℝ) :
-    ∑ x ∈ range (d + 1), wignerSmallD d x s β * wignerSmallD d x q β = if s = q then 1 else 0 := by
-  have h := sum_conj_matrixElement_mul_matrixElement (d := d) ⟨s, by omega⟩ ⟨q, by omega⟩
-    (eulerMiddle β)
-  simp only [matrixElement_eulerMiddle, Complex.conj_ofReal, Fin.mk.injEq] at h
-  rw [Fin.sum_univ_eq_sum_range (fun x ↦ (wignerSmallD d x s β : ℂ) * wignerSmallD d x q β)]
-    at h
-  apply Complex.ofReal_injective
-  push_cast
-  rw [h]
-  split_ifs <;> simp
+/-- Convert a weighted Krawtchouk product into a product of small `d`-matrix entries. -/
+private theorem krawtchouk_weight_mul_eq_wignerSmallD_mul (N s q x : ℕ)
+    (hs : s ≤ N) (hq : q ≤ N) (hx : x ≤ N) {p β : ℝ} (hp : p ∈ Set.Ioo 0 1)
+    (hsin : Real.sin (β / 2) = √p) (hcos : Real.cos (β / 2) = √(1 - p)) :
+    (N.choose x : ℝ) * p ^ x * (1 - p) ^ (N - x) *
+        krawtchouk N s p x * krawtchouk N q p x =
+      ((-1) ^ (s + q) * √(1 - p) ^ (2 * N) /
+        (√((N.choose s : ℝ) * N.choose q) * √p ^ (s + q) * √(1 - p) ^ (2 * N - s - q))) *
+          (wignerSmallD N x s β * wignerSmallD N x q β) := by
+  have hs0 : 0 < √p := Real.sqrt_pos.2 hp.1
+  have hc0 : 0 < √(1 - p) := Real.sqrt_pos.2 (by linarith [hp.2])
+  have h1p : 1 - p ≠ 0 := by linarith [hp.2]
+  have hpow (y : ℝ) (hy : 0 ≤ y) (m : ℕ) : y ^ m = √y ^ (2 * m) := by
+    rw [pow_mul, Real.sq_sqrt hy]
+  have h₁ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x s (hsin ▸ hs0.ne')
+  have h₂ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x q (hsin ▸ hs0.ne')
+  rw [hsin, hcos, Real.sq_sqrt hp.1.le, krawtchouk_comm N x] at h₁ h₂
+  rw [← eq_div_iff (pow_ne_zero _ hc0.ne')] at h₁ h₂
+  have hCx := Real.mul_self_sqrt (Nat.cast_nonneg (N.choose x) : (0 : ℝ) ≤ N.choose x)
+  simp only [h₁, h₂, Real.sqrt_mul (Nat.cast_nonneg _), Nat.sub_sub]
+  rw [pow_sub₀ _ hc0.ne' (by omega : x + s ≤ 2 * N), pow_sub₀ _ hc0.ne' (by omega : x + q ≤ 2 * N),
+    pow_sub₀ _ hc0.ne' (by omega : s + q ≤ 2 * N), pow_sub₀ _ h1p hx, hpow p hp.1.le,
+    hpow (1 - p) (by linarith [hp.2]), hpow (1 - p) (by linarith [hp.2]) x]
+  conv_lhs => rw [← hCx]
+  have hCs : √(N.choose s : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hs))
+  have hCq : √(N.choose q : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hq))
+  rw [pow_add (-1 : ℝ) s q]
+  field_simp
+  ring_nf
+  simp
 
 /-- **Krawtchouk orthogonality, from unitarity.** For `0 < p < 1` and `s, q ≤ N`,
 `Σ_x C(N, x) p^x (1 - p)^{N-x} K_s(x) K_q(x) = δ_{sq} ((1 - p)/p)^s / C(N, s)`: the columns of the
@@ -288,34 +318,16 @@ theorem krawtchouk_orthogonal (N s q : ℕ) (hs : s ≤ N) (hq : q ≤ N) {p : �
       (Real.sqrt_le_one.2 hp.2.le)]
   have hcos : Real.cos (β / 2) = √(1 - p) := by
     rw [show β / 2 = Real.arcsin √p by ring, Real.cos_arcsin, Real.sq_sqrt hp.1.le]
-  have hs0 : 0 < √p := Real.sqrt_pos.2 hp.1
   have hc0 : 0 < √(1 - p) := Real.sqrt_pos.2 (by linarith [hp.2])
-  have h1p : 1 - p ≠ 0 := by linarith [hp.2]
   have hpow (y : ℝ) (hy : 0 ≤ y) (m : ℕ) : y ^ m = √y ^ (2 * m) := by
     rw [pow_mul, Real.sq_sqrt hy]
   set R : ℝ := (-1) ^ (s + q) * √(1 - p) ^ (2 * N) /
     (√((N.choose s : ℝ) * N.choose q) * √p ^ (s + q) * √(1 - p) ^ (2 * N - s - q))
   have hterm : ∀ x ∈ range (N + 1), (N.choose x : ℝ) * p ^ x * (1 - p) ^ (N - x) *
       krawtchouk N s p x * krawtchouk N q p x =
-        R * (wignerSmallD N x s β * wignerSmallD N x q β) := fun x hx ↦ by
-    have hx : x ≤ N := Nat.lt_succ_iff.1 (mem_range.1 hx)
-    have h₁ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x s (hsin ▸ hs0.ne')
-    have h₂ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x q (hsin ▸ hs0.ne')
-    rw [hsin, hcos, Real.sq_sqrt hp.1.le, krawtchouk_comm N x] at h₁ h₂
-    rw [← eq_div_iff (pow_ne_zero _ hc0.ne')] at h₁ h₂
-    have hCx := Real.mul_self_sqrt (Nat.cast_nonneg (N.choose x) : (0 : ℝ) ≤ N.choose x)
-    simp only [R]
-    rw [h₁, h₂, Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_mul (Nat.cast_nonneg _),
-      Real.sqrt_mul (Nat.cast_nonneg _), Nat.sub_sub, Nat.sub_sub, Nat.sub_sub,
-      pow_sub₀ _ hc0.ne' (by omega : x + s ≤ 2 * N), pow_sub₀ _ hc0.ne' (by omega : x + q ≤ 2 * N),
-      pow_sub₀ _ hc0.ne' (by omega : s + q ≤ 2 * N), pow_sub₀ _ h1p hx, hpow p hp.1.le,
-      hpow (1 - p) (by linarith [hp.2]), hpow (1 - p) (by linarith [hp.2]) x]
-    nth_rewrite 1 [← hCx]
-    have hCs : √(N.choose s : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hs))
-    have hCq : √(N.choose q : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hq))
-    rw [pow_add (-1 : ℝ) s q]
-    rcases neg_one_pow_eq_or ℝ s with h | h <;> rcases neg_one_pow_eq_or ℝ q with h' | h' <;>
-      rw [h, h'] <;> field_simp <;> ring
+        R * (wignerSmallD N x s β * wignerSmallD N x q β) := fun x hx ↦
+    krawtchouk_weight_mul_eq_wignerSmallD_mul N s q x hs hq
+      (Nat.lt_succ_iff.1 (mem_range.1 hx)) hp hsin hcos
   rw [sum_congr rfl hterm, ← mul_sum, sum_wignerSmallD_mul_wignerSmallD N s q hs hq]
   split_ifs with hsq
   · subst hsq
