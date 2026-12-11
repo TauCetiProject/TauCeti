@@ -17,9 +17,9 @@ For a localization `S` of a commutative semiring `R` at a submonoid `M`, a ring 
 `g : R →+* P` that maps `M` into the units of `P` extends to `IsLocalization.lift hg : S →+* P`.
 Complementing Mathlib's `IsLocalization.lift_injective_iff` and `IsLocalization.eq_of_eq`, this file
 records that `IsLocalization.lift hg` is injective whenever `g` is injective
-(`IsLocalization.lift_injective_of_injective`), and more generally whenever some `m ∈ M`
-annihilates every element that `g` kills (`IsLocalization.lift_injective_of_mul_eq_zero`), and
-that its image consists of the `v ∈ P`
+(`IsLocalization.lift_injective_of_injective`), and, for commutative rings, more generally
+whenever some `m ∈ M` annihilates every element that `g` kills
+(`IsLocalization.lift_injective_of_mul_eq_zero`), and that its image consists of the `v ∈ P`
 with `g m * v` in the image of `g` for some `m ∈ M` (`IsLocalization.mem_range_lift_iff`).
 Likewise, an injective ring homomorphism of commutative rings that carries `M` into a submonoid
 of non-zero-divisors induces an injective map of localizations
