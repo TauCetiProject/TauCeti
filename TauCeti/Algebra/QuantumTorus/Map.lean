@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.QuantumTorus.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
+
 /-!
 # Functorial maps on based quantum tori
 
@@ -158,12 +160,9 @@ private noncomputable def mapAlgHom (Λ : LinearMap.BilinForm ℤ L) (φ : R →
     QuantumTorus R L u Λ →ₐ[R] QuantumTorus S L u' Λ := by
   letI := coeffMapAlgebra φ u' Λ
   refine lift u Λ (fun a ↦ monomial u' Λ a) (by rw [monomial_zero]) fun a b ↦ ?_
-  have hunit : Units.map (φ : R →* S) u = u' := Units.ext hφ
-  have hval : φ ((u ^ Λ a b : Rˣ) : R) = ((u' ^ Λ a b : Sˣ) : S) := by
-    calc
-      φ ((u ^ Λ a b : Rˣ) : R) = ((Units.map (φ : R →* S) (u ^ Λ a b) : Sˣ) : S) := rfl
-      _ = ((u' ^ Λ a b : Sˣ) : S) := by rw [map_zpow, hunit]
-  rw [monomial_mul_monomial, Algebra.smul_def, Algebra.smul_def, ← hval]
+  -- `algebraMap R` on the target is `algebraMap S ∘ φ` by construction of `coeffMapAlgebra`.
+  rw [monomial_mul_monomial, Algebra.smul_def, Algebra.smul_def,
+    ← Units.map_val_zpow hφ (Λ a b)]
   rfl
 
 /-- A coefficient ring homomorphism sending `u` to `u'` induces a ring homomorphism on based

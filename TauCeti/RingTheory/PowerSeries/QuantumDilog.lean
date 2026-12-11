@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 
 import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.PowerSeries.Rescale
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The formal quantum dilogarithm
@@ -59,9 +59,11 @@ private theorem zpow_two_pow_sub_one (u : Rˣ) (n : ℕ) :
     ((u ^ (2 : ℤ) : Rˣ) : R) ^ (n + 1) - 1 =
       ((u ^ ((n + 1 : ℕ) : ℤ) : Rˣ) : R) *
         (((u ^ ((n + 1 : ℕ) : ℤ) : Rˣ) : R) - ((u ^ (-((n + 1 : ℕ) : ℤ)) : Rˣ) : R)) := by
-  rw [zpow_neg, Units.val_mul_val_sub_val_inv, ← Units.val_pow_eq_pow_val,
-    ← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
-  rfl
+  -- Both sides are `(q ^ (n + 1)) ^ 2 - 1`.
+  have hpow : ((u ^ (2 : ℤ) : Rˣ) : R) ^ (n + 1) = ((u ^ ((n + 1 : ℕ) : ℤ) : Rˣ) : R) ^ 2 := by
+    simp only [← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
+    rw [Nat.cast_ofNat, mul_comm]
+  rw [hpow, zpow_neg, Units.val_mul_val_sub_val_inv]
 
 -- The successor coefficients of `F(q² T)` and `(1 + q T) F(T)` agree exactly when
 -- `((q²) ^ (n + 1) - 1) c_{n+1} = q c_n`.
@@ -80,17 +82,18 @@ theorem rescale_sq_quantumDilog (u : Rˣ)
       (1 + C (u : R) * X) * quantumDilog u hq := by
   ext n
   cases n with
-  | zero =>
-    rw [coeff_rescale, pow_zero, one_mul, coeff_zero_eq_constantCoeff_apply,
-      coeff_zero_eq_constantCoeff_apply, map_mul, map_add, map_one, map_mul, constantCoeff_X,
-      mul_zero, add_zero, one_mul]
+  | zero => simp [coeff_zero_eq_constantCoeff_apply]
   | succ n =>
-    rw [coeff_succ_rescale_sq_eq_iff, zpow_two_pow_sub_one u n, mul_assoc]
+    -- The unit witness cancels `q ^ (n + 1) - q ^ (-(n + 1))`, and `q ^ (n + 1) q ^ (-n) = q`.
+    have hcancel := (hq (n + 1) (Nat.succ_pos n)).mul_val_inv
+    have hexp : ((n + 1 : ℕ) : ℤ) + -(n : ℤ) = 1 := by omega
+    have hq1 : ((u ^ ((n + 1 : ℕ) : ℤ) : Rˣ) : R) * ((u ^ (-(n : ℤ)) : Rˣ) : R) = u := by
+      rw [← Units.val_mul, ← zpow_add, hexp, zpow_one]
+    rw [coeff_succ_rescale_sq_eq_iff, zpow_two_pow_sub_one u n]
     simp only [quantumDilog, coeff_mk, quantumDilogCoeff]
-    rw [← mul_assoc, ← mul_assoc, ← mul_assoc,
-      mul_assoc _ _ (((hq (n + 1) (Nat.succ_pos n)).unit⁻¹ : Rˣ) : R),
-      (hq (n + 1) (Nat.succ_pos n)).mul_val_inv, mul_one, ← Units.val_mul, ← zpow_add,
-      show ((n + 1 : ℕ) : ℤ) + -(n : ℤ) = 1 by omega, zpow_one]
+    linear_combination
+      ((u ^ ((n + 1 : ℕ) : ℤ) : Rˣ) : R) * ((u ^ (-(n : ℤ)) : Rˣ) : R) * quantumDilogCoeff u hq n *
+        hcancel + quantumDilogCoeff u hq n * hq1
 
 /-- `Ψ_q(T)` is the unique power series with constant coefficient `1` satisfying
 `F(q² T) = (1 + q T) F(T)`. -/
@@ -126,8 +129,9 @@ theorem rescale_zpow_quantumDilog (u : Rˣ)
     rw [← Units.val_mul, ← zpow_add, mul_add, mul_one, add_comm]
   have hlin : rescale ((u ^ (2 * s) : Rˣ) : R) (1 + C (u : R) * X) =
       1 + C ((u ^ (2 * s + 1) : Rˣ) : R) * X := by
-    rw [map_add, map_one, map_mul, rescale_C, rescale_X, ← mul_assoc, ← map_mul, ← Units.val_mul,
-      ← zpow_one_add, add_comm (1 : ℤ)]
+    have hval : (u : R) * ((u ^ (2 * s) : Rˣ) : R) = ((u ^ (2 * s + 1) : Rˣ) : R) := by
+      rw [← Units.val_mul, ← zpow_one_add, add_comm]
+    rw [map_add, map_one, map_mul, rescale_C, rescale_X, ← mul_assoc, ← map_mul, hval]
   rw [hmul, rescale_mul, RingHom.comp_apply, rescale_sq_quantumDilog, map_mul, hlin]
 
 end PowerSeries

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.LinearAlgebra.Determinant
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.QuantumTorus.RayAction
 import TauCeti.FieldTheory.RatFunc.Basic
@@ -27,7 +28,7 @@ open TauCeti.QuantumTorus LaurentPolynomial
 
 /-- The determinant pairing on `ℤ × ℤ`, the bilinear map of the determinant of the standard
 basis. -/
-private noncomputable def detPairing : LinearMap.BilinForm ℤ (ℤ × ℤ) :=
+public noncomputable def detPairing : LinearMap.BilinForm ℤ (ℤ × ℤ) :=
   (Module.Basis.finTwoProd ℤ).det.toMultilinearMap.toBilinMap
 
 private theorem detPairing_isAlt : detPairing.IsAlt :=
@@ -65,16 +66,10 @@ example {k : Type*} [CommRing k] (a b : ℤ × ℤ) :
   intro ev hev
   rw [monomial_mul_sub_mul_monomial (u := genericUnit k) detPairing_isAlt a b, mapRingHom_smul,
     map_sub]
-  have hunit : Units.map (ev : k[T;T⁻¹] →* k) (genericUnit k) = 1 := Units.ext hev
-  have hz (n : ℤ) : ev (((genericUnit k ^ n : (k[T;T⁻¹])ˣ) : k[T;T⁻¹])) = 1 := by
-    calc
-      ev (((genericUnit k ^ n : (k[T;T⁻¹])ˣ) : k[T;T⁻¹])) =
-          ((Units.map (ev : k[T;T⁻¹] →* k) (genericUnit k ^ n) : kˣ) : k) := rfl
-      _ = 1 := by rw [map_zpow, hunit, one_zpow, Units.val_one]
-  rw [hz, hz, sub_self, zero_smul]
+  rw [Units.map_val_zpow hev, Units.map_val_zpow hev, one_zpow, one_zpow, sub_self, zero_smul]
 
-/-- In `ℚ(q)`, `q^j - q^{-j}` is a unit for every `j > 0`. -/
-public theorem isUnit_ratFunc_q_pow_sub_inv (j : ℕ) (hj : 0 < j) :
+-- In `ℚ(q)`, `q^j - q^{-j}` is a unit for every `j > 0`.
+private theorem isUnit_ratFunc_q_pow_sub_inv (j : ℕ) (hj : 0 < j) :
     IsUnit (((Units.mk0 RatFunc.X RatFunc.X_ne_zero ^ (j : ℤ) : (RatFunc ℚ)ˣ) : RatFunc ℚ) -
       ((Units.mk0 RatFunc.X RatFunc.X_ne_zero ^ (-(j : ℤ)) : (RatFunc ℚ)ˣ) : RatFunc ℚ)) := by
   simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
@@ -92,8 +87,8 @@ example (j : ℕ) (hj : 2 ≤ j) :
   have hmul : quantumRayMultiplier q 1 G = 1 + PowerSeries.C (q : RatFunc ℚ) * PowerSeries.X := by
     simpa [Finset.prod_range_one] using
       quantumRayMultiplier_quantumDilog_nat q isUnit_ratFunc_q_pow_sub_inv 1
-  exact ⟨by simp [hmul], by simp [hmul],
-    by simp [hmul, PowerSeries.coeff_X, show j ≠ 0 by omega, show j ≠ 1 by omega]⟩
+  have hj : j ≠ 0 ∧ j ≠ 1 := by omega
+  exact ⟨by simp [hmul], by simp [hmul], by simp [hmul, PowerSeries.coeff_X, hj.1, hj.2]⟩
 
 -- With `β n (2 • p) = 2`, `θ(z^{2p}) = z^{2p} + (q + q⁻¹) z^{2p+n} + z^{2p+2n}`.
 example (j : ℕ) (hj : 3 ≤ j) :
@@ -130,8 +125,8 @@ example (j : ℕ) (hj : 3 ≤ j) :
     field_simp [q.ne_zero]
     ring
   · norm_num
-  · simp only [show j ≠ 0 by omega, show j ≠ 1 by omega, show j ≠ 2 by omega, ↓reduceIte,
-      add_zero]
+  · have hj : j ≠ 0 ∧ j ≠ 1 ∧ j ≠ 2 := by omega
+    simp only [hj.1, hj.2.1, hj.2.2, ↓reduceIte, add_zero]
 
 -- Unlike `k[q, q⁻¹]`, no ring homomorphism `k(q) →+* k` sends `q` to `1`.
 example {k : Type*} [Field k] : ¬ ∃ f : RatFunc k →+* k, f RatFunc.X = 1 := by

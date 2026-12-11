@@ -299,6 +299,13 @@ theorem monomial_mul_monomial_eq_smul_mul (hΛ : Λ.IsAlt) (a b : L) :
   rw [monomial_mul_monomial, monomial_mul_monomial, smul_smul, ← Units.val_mul,
     ← zpow_add, hexp, add_comm b a]
 
+/-- For an alternating integral form, pairing with a natural multiple of `n` on the right is
+`Λ(p, j • n) = -j * Λ(n, p)`. -/
+theorem _root_.LinearMap.BilinForm.IsAlt.apply_nsmul_eq_neg_mul_swap
+    {Λ : LinearMap.BilinForm ℤ L} (hΛ : Λ.IsAlt) (n p : L) (j : ℕ) :
+    Λ p (j • n) = -(j : ℤ) * Λ n p := by
+  rw [← natCast_zsmul n j, map_smul, smul_eq_mul, ← hΛ.neg_eq n p, mul_neg, neg_mul]
+
 /-- For an alternating form, the commutator of two normalized monomials is
 `z^a z^b - z^b z^a = (u ^ Λ(a, b) - u ^ (-Λ(a, b))) • z^(a + b)`. -/
 theorem monomial_mul_sub_mul_monomial {R : Type*} [CommRing R] {u : Rˣ}

@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.Trunc
-public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
@@ -27,7 +26,7 @@ This file collects facts used to compare power series to a finite order `m`:
 * the coefficients of a polynomial times a power series expand along the polynomial monomials,
   and
 * evaluating the `n`-truncation at an element with `x ^ n = 0` sees only the coefficients
-  below `n`, and is an algebra homomorphism compatible with substitution.
+  below `n`.
 
 ## Main results
 
@@ -70,9 +69,6 @@ This file collects facts used to compare power series to a finite order `m`:
   one of degree at most `m`.
 * `PowerSeries.aeval_trunc_eq_aeval_of_pow_eq_zero`: at an element with a vanishing `n`th power,
   the truncation below `n` evaluates like any polynomial with the same coefficients below `n`.
-* `PowerSeries.aevalOfPowEqZero`: evaluation `f ↦ aeval x (trunc n f)` at an element `x` of a
-  possibly noncommutative algebra with `x ^ n = 0`, as an algebra homomorphism;
-  `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`.
 * `PowerSeries.coeff_eval_trunc`: low coefficients of `Q.eval (trunc N f)` agree with those of
   `Polynomial.aeval f Q`.
 * `PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`: the coefficient of degree `n ≠ 0` of `f ^ m`
@@ -394,57 +390,6 @@ theorem aeval_trunc_eq_aeval_of_pow_eq_zero {A : Type*} [Semiring A] [Algebra R 
     rw [Finset.mem_range] at hd
     simp [coeff_trunc, hd, h d hd]
 
-/-- Evaluation at an element `x` of a possibly noncommutative `R`-algebra with `x ^ n = 0`: a power
-series is sent to the value at `x` of its truncation below `n`, the partial sum
-`∑_{i < n} cᵢ • xⁱ`. All higher terms vanish, so this is an algebra homomorphism. -/
-noncomputable def aevalOfPowEqZero {A : Type*} [Semiring A] [Algebra R A] (x : A) {n : ℕ}
-    (hx : x ^ n = 0) : R⟦X⟧ →ₐ[R] A where
-  toFun f := Polynomial.aeval x (trunc n f)
-  map_one' := by
-    rw [aeval_trunc_eq_aeval_of_pow_eq_zero hx (p := 1) fun d _ ↦ by
-      simp [coeff_one, Polynomial.coeff_one], map_one]
-  map_mul' f g := by
-    rw [← map_mul, aeval_trunc_eq_aeval_of_pow_eq_zero hx fun d hd ↦ by
-      rw [coeff_mul_eq_coeff_trunc_mul_trunc f g hd, ← Polynomial.coe_mul, Polynomial.coeff_coe]]
-  map_zero' := by simp
-  map_add' f g := by simp
-  commutes' r := by
-    rw [aeval_trunc_eq_aeval_of_pow_eq_zero hx (p := Polynomial.C r) fun d _ ↦ by
-      simp [coeff_C, Polynomial.coeff_C], Polynomial.aeval_C]
-
-/-- Evaluation at `x` is evaluation of the truncation below `n`. -/
-theorem aevalOfPowEqZero_apply {A : Type*} [Semiring A] [Algebra R A] {x : A} {n : ℕ}
-    (hx : x ^ n = 0) (f : R⟦X⟧) :
-    aevalOfPowEqZero x hx f = Polynomial.aeval x (trunc n f) :=
-  (rfl)
-
-/-- Evaluation at `x` sends the variable to `x`. -/
-@[simp]
-theorem aevalOfPowEqZero_X {A : Type*} [Semiring A] [Algebra R A] {x : A} {n : ℕ}
-    (hx : x ^ n = 0) :
-    aevalOfPowEqZero (R := R) x hx X = x := by
-  rw [aevalOfPowEqZero_apply, aeval_trunc_eq_aeval_of_pow_eq_zero hx (p := Polynomial.X)
-    fun d _ ↦ by simp [coeff_X, Polynomial.coeff_X, eq_comm], Polynomial.aeval_X]
-
-/-- Evaluation at `x` does not depend on the chosen exponent `n` with `x ^ n = 0`. -/
-theorem aevalOfPowEqZero_congr {A : Type*} [Semiring A] [Algebra R A] {x : A} {m n : ℕ}
-    (hm : x ^ m = 0) (hn : x ^ n = 0) :
-    aevalOfPowEqZero x hm = aevalOfPowEqZero (R := R) x hn := by
-  ext f
-  rw [aevalOfPowEqZero_apply, aevalOfPowEqZero_apply]
-  rcases le_total m n with hmn | hnm
-  · exact aeval_trunc_eq_aeval_of_pow_eq_zero hm fun d hd ↦ by
-      simp [coeff_trunc, hd.trans_le hmn]
-  · exact (aeval_trunc_eq_aeval_of_pow_eq_zero hn fun d hd ↦ by
-      simp [coeff_trunc, hd.trans_le hnm]).symm
-
-/-- Algebra homomorphisms commute with evaluation at an element with a vanishing power. -/
-theorem map_aevalOfPowEqZero {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-    (φ : A →ₐ[R] B) {x : A} {n : ℕ} (hx : x ^ n = 0) (f : R⟦X⟧) :
-    φ (aevalOfPowEqZero x hx f) =
-      aevalOfPowEqZero (n := n) (φ x) (by rw [← map_pow, hx, map_zero]) f := by
-  rw [aevalOfPowEqZero_apply, aevalOfPowEqZero_apply, Polynomial.aeval_algHom_apply]
-
 /-- Truncation commutes with the Euler operator `θ = X d/dX`. -/
 theorem X_mul_derivative_trunc (n : ℕ) (φ : R⟦X⟧) :
     Polynomial.X * Polynomial.derivative (trunc n φ) = trunc n (X * d⁄dX φ) := by
@@ -478,36 +423,6 @@ theorem mk_span_X_pow_eq_sum (n : ℕ) (p : R⟦X⟧) :
   simp only [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, Ideal.mem_span_singleton, X_pow_dvd_iff]
   intro m hm
   simp [Fin.sum_univ_eq_sum_range (fun k ↦ coeff k p • (X ^ k : R⟦X⟧)), coeff_X_pow, hm]
-
-/-- Evaluation at an element with a vanishing power turns substitution of a series `a` without
-constant term into polynomial evaluation of the truncation at the value of `a`. -/
-theorem aevalOfPowEqZero_subst {A : Type*} [Ring A] [Algebra R A] {x : A} {n : ℕ}
-    (hx : x ^ n = 0) {a : R⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧) :
-    aevalOfPowEqZero x hx (f.subst a) =
-      Polynomial.aeval (aevalOfPowEqZero x hx a) (trunc n f) := by
-  have hsub : HasSubst a := HasSubst.of_constantCoeff_zero' ha
-  -- The value of `a = X * b` is `x * y` with `y` commuting with `x`, so its `n`th power vanishes.
-  have hpow : aevalOfPowEqZero x hx a ^ n = 0 := by
-    obtain ⟨b, rfl⟩ := X_dvd_iff.mpr ha
-    have hcomm : Commute x (aevalOfPowEqZero x hx b) := by
-      simpa using (Commute.all X b).map (aevalOfPowEqZero x hx)
-    rw [map_mul, aevalOfPowEqZero_X, hcomm.mul_pow, hx, zero_mul]
-  conv_lhs => rw [eq_shift_mul_X_pow_add_trunc n f]
-  rw [subst_add hsub, subst_mul hsub, subst_pow hsub, subst_X hsub, subst_coe hsub, map_add,
-    map_mul, map_pow, hpow, mul_zero, zero_add, Polynomial.aeval_algHom_apply]
-
-/-- An algebra homomorphism out of `R⟦X⟧` whose value on `X` has a vanishing `n`th power is
-evaluation at that value. -/
-theorem eq_aevalOfPowEqZero {A : Type*} [Ring A] [Algebra R A] (φ : R⟦X⟧ →ₐ[R] A) {n : ℕ}
-    (hx : φ X ^ n = 0) :
-    φ = aevalOfPowEqZero (φ X) hx := by
-  have hpoly : φ.comp (Polynomial.coeToPowerSeries.algHom R) = Polynomial.aeval (φ X) :=
-    Polynomial.algHom_ext (by simp)
-  refine AlgHom.ext fun f ↦ ?_
-  conv_lhs => rw [eq_shift_mul_X_pow_add_trunc n f]
-  rw [map_add, map_mul, map_pow, hx, mul_zero, zero_add, aevalOfPowEqZero_apply,
-    ← AlgHom.congr_fun hpoly]
-  simp
 
 /-- Low coefficients of `Q.eval (trunc N f)` agree with those of `Polynomial.aeval f Q` for
 `i < N`. -/

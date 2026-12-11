@@ -129,8 +129,8 @@ theorem positiveMonomial_mul_positiveMonomial {a b : L} (ha : a ∈ P) (hb : b �
       ((u ^ (Λ a b) : Rˣ) : R) • positiveMonomial P u Λ (a + b) (P.add_mem ha hb) :=
   Subtype.ext (monomial_mul_monomial a b)
 
-/-- For an alternating form the twist factor `u ^ Λ(a, a)` vanishes, so powers of a positive
-monomial are positive monomials: `(z^a) ^ n = z^(n • a)`. -/
+/-- For an alternating form, `Λ(a, a) = 0`, so the twist factor `u ^ Λ(a, a)` is `1` and powers
+of a positive monomial are positive monomials: `(z^a) ^ n = z^(n • a)`. -/
 @[simp]
 theorem positiveMonomial_pow (hΛ : Λ.IsAlt) {a : L} (ha : a ∈ P) (n : ℕ) :
     positiveMonomial P u Λ a ha ^ n =
