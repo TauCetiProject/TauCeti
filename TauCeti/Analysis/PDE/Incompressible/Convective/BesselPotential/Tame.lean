@@ -61,8 +61,7 @@ private theorem exists_lp_top_ae_eq {F : Type*} [NormedAddCommGroup F] [InnerPro
 /-- The `L^∞` function of the component `wᵢ` of a real field `w ∈ Hˢ` bounded by `A`. -/
 private theorem exists_lp_top_componentCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
     (i : Fin (finrank ℝ E)) {w : H^{s}(E, E_ℂ)} {W : E → E} {A : ℝ}
-    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (W x)) (hA : 0 ≤ A)
-    (hWA : ∀ x, ‖W x‖ ≤ A) :
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (W x)) (hWA : ∀ x, ‖W x‖ ≤ A) :
     ∃ f : Lp ℂ ∞ (volume : Measure E), ⇑(inclusionLp (p := 2)
       (nonneg_of_finrank_lt_two_mul hs) (componentCLM s i w)) =ᵐ[volume] f ∧ ‖f‖ ≤ A := by
   have h0 := nonneg_of_finrank_lt_two_mul hs
@@ -74,7 +73,7 @@ private theorem exists_lp_top_componentCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
     filter_upwards [coeFn_inclusionLp_componentCLM h0 i w,
       coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw] with x h₁ h₂
     rw [h₁, h₂, complexificationOfRealₗᵢ_apply, complexification_inner_toLp_ofReal]
-  exact exists_lp_top_ae_eq h0 (by fun_prop) hA (fun x ↦ by
+  exact exists_lp_top_ae_eq h0 (by fun_prop) ((norm_nonneg _).trans (hWA 0)) (fun x ↦ by
     rw [Complex.norm_real, Real.norm_eq_abs]
     exact (abs_real_inner_le_norm _ _).trans (by rw [b.norm_eq_one, one_mul]; exact hWA x)) hc
 
@@ -82,7 +81,7 @@ private theorem exists_lp_top_componentCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
 `‖∇y‖ ≤ B`. -/
 private theorem exists_lp_top_lineDerivCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
     (i : Fin (finrank ℝ E)) {y : H^{s + 1}(E, E_ℂ)} {V : E → E} {B : ℝ}
-    (hy : ∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x)) (hB : 0 ≤ B)
+    (hy : ∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x))
     (hVB : ∀ x, ‖fderiv ℝ V x‖ ≤ B) :
     ∃ g : Lp E_ℂ ∞ (volume : Measure E), ⇑(inclusionLp (p := 2)
       (nonneg_of_finrank_lt_two_mul hs)
@@ -102,7 +101,8 @@ private theorem exists_lp_top_lineDerivCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
       rw [toDistr_lineDerivCLM, toDistr_lineDerivCLM, toDistr_inclusion])
   exact exists_lp_top_ae_eq (U := fun x ↦ complexificationOfRealₗᵢ E (fderiv ℝ V x (b i))) h0
     ((complexificationOfRealₗᵢ E).continuous.comp
-      ((hVc.continuous_fderiv one_ne_zero).clm_apply continuous_const)) hB (fun x ↦ by
+      ((hVc.continuous_fderiv one_ne_zero).clm_apply continuous_const))
+      ((norm_nonneg _).trans (hVB 0)) (fun x ↦ by
       rw [LinearIsometry.norm_map]
       exact ((fderiv ℝ V x).le_opNorm _).trans (by rw [b.norm_eq_one, mul_one]; exact hVB x)) hd
 
@@ -113,7 +113,7 @@ private theorem exists_norm_smulCLM_componentCLM_lineDerivCLM_le
       {W V : E → E} {A B : ℝ},
       (∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (W x)) →
       (∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x)) →
-      0 ≤ A → (∀ x, ‖W x‖ ≤ A) → 0 ≤ B → (∀ x, ‖fderiv ℝ V x‖ ≤ B) →
+      (∀ x, ‖W x‖ ≤ A) → (∀ x, ‖fderiv ℝ V x‖ ≤ B) →
       ‖smulCLM E_ℂ (by linarith) (componentCLM s i w)
         (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (stdOrthonormalBasis ℝ E i) y)‖ ≤
         C * (A * ‖y‖ + ‖w‖ * B) := by
@@ -122,10 +122,12 @@ private theorem exists_norm_smulCLM_componentCLM_lineDerivCLM_le
   set b := stdOrthonormalBasis ℝ E
   obtain ⟨C, hC, h⟩ := exists_norm_toBesselPotentialSpace_smul_le (E := E) (H := E_ℂ) hpos
   set K := ∑ j, ‖componentCLM (E := E) s j‖
-  refine ⟨C * (2 * π + K + 1), by positivity, fun i {w y W V A B} hw hy hA hWA hB hVB ↦ ?_⟩
+  refine ⟨C * (2 * π + K + 1), by positivity, fun i {w y W V A B} hw hy hWA hVB ↦ ?_⟩
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hWA 0)
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hVB 0)
   -- The component `wᵢ = ⟪bᵢ, W⟫` is bounded by `A`, the derivative `∂ᵢ y` by `B`.
-  obtain ⟨f, hf, hfA⟩ := exists_lp_top_componentCLM hs i hw hA hWA
-  obtain ⟨g, hg, hgB⟩ := exists_lp_top_lineDerivCLM hs i hy hB hVB
+  obtain ⟨f, hf, hfA⟩ := exists_lp_top_componentCLM hs i hw hWA
+  obtain ⟨g, hg, hgB⟩ := exists_lp_top_lineDerivCLM hs i hy hVB
   set hu := memSobolev_inclusionLp h0 (componentCLM s i w)
   set hv := memSobolev_inclusionLp h0
     (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y)
@@ -167,13 +169,13 @@ theorem exists_norm_convectiveCLM_le (hs : (finrank ℝ E : ℝ) < 2 * s) :
     ∃ C, 0 ≤ C ∧ ∀ {w : H^{s}(E, E_ℂ)} {y : H^{s + 1}(E, E_ℂ)} {W V : E → E} {A B : ℝ},
       (∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (W x)) →
       (∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x)) →
-      0 ≤ A → (∀ x, ‖W x‖ ≤ A) → 0 ≤ B → (∀ x, ‖fderiv ℝ V x‖ ≤ B) →
+      (∀ x, ‖W x‖ ≤ A) → (∀ x, ‖fderiv ℝ V x‖ ≤ B) →
       ‖convectiveCLM (by linarith) w y‖ ≤ C * (A * ‖y‖ + ‖w‖ * B) := by
   obtain ⟨C, hC, h⟩ := exists_norm_smulCLM_componentCLM_lineDerivCLM_le hs
-  refine ⟨finrank ℝ E * C, by positivity, fun {w y W V A B} hw hy hA hWA hB hVB ↦ ?_⟩
+  refine ⟨finrank ℝ E * C, by positivity, fun {w y W V A B} hw hy hWA hVB ↦ ?_⟩
   rw [convectiveCLM_apply]
   refine (norm_sum_le _ _).trans ?_
-  refine (Finset.sum_le_sum fun i _ ↦ h i hw hy hA hWA hB hVB).trans_eq ?_
+  refine (Finset.sum_le_sum fun i _ ↦ h i hw hy hWA hVB).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 

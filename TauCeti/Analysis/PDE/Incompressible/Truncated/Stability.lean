@@ -426,8 +426,7 @@ theorem exists_re_inner_sub_truncatedNavierStokesField_le (hs : (finrank ℝ E :
   have hB : -(⟪e, B e (P y)⟫_ℂ).re ≤
       C₂ * (C₄ * ‖inclusion (by linarith : s - 1 ≤ s) e‖ * ‖P y‖ + ‖e‖ * (C₃ * ‖y‖)) * ‖e‖ :=
     (neg_le_abs _).trans ((Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans
-      (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right (h₂ hW hPY (by positivity) hWA
-        (by positivity) (h₃ hY)) (norm_nonneg _))))
+      (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right (h₂ hW hPY hWA (h₃ hY)) (norm_nonneg _))))
   -- The viscous term is dissipative.
   have hΔ : (⟪e, ((ν : ℂ) • laplacianTruncationCLM N s e)⟫_ℂ).re ≤ 0 := by
     rw [inner_smul_right, Complex.re_ofReal_mul, ← inner_conj_symm, Complex.conj_re]
