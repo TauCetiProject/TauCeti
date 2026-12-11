@@ -72,8 +72,9 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   for the norm at `0`, `D⁻` is the closed unit ball of the dual space and, on a nontrivial
   space, `D⁺` is empty.
 
-The characterization by test functions that are `C¹`, or `C^∞` away from `x`, needs a smoothing
-construction and is not in this file.
+The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
+strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
+`TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff`.
 
 ## References
 
