@@ -7,14 +7,17 @@ module
 
 public import TauCeti.RingTheory.Henselization.Lift
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+import Mathlib.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 
 /-!
 # Infinitesimal neighbourhoods of a henselization
 
-Henselization preserves every quotient by a power of the defining ideal. The canonical
-isomorphisms commute with reduction between powers, and therefore identify the adic completions.
-No Noetherianity or finite generation hypothesis on the ideal is needed.
+Henselization preserves every quotient by a power of the defining ideal, hence every quotient
+by an ideal containing such a power; for a local ring at its maximal ideal, these are the
+quotients that are Artinian rings. The canonical isomorphisms commute with reduction between
+powers, and therefore identify the adic completions. No Noetherianity or finite generation
+hypothesis on the ideal is needed.
 
 The quotient comparison is the infinitesimal-neighbourhood assertion of Stacks Project,
 Lemma 15.12.2 (Tag 0AGU). Its inverse uses `Henselization.lift`, the universal property of
@@ -108,6 +111,20 @@ theorem factorPow_quotientPowEquiv_symm {m n : ℕ} (h : m ≤ n)
       (quotientPowEquiv I m).symm (Ideal.Quotient.factorPow (extended I) h x) := by
   apply (quotientPowEquiv I m).injective
   simp only [← factorPow_quotientPowEquiv, AlgEquiv.apply_symm_apply]
+
+variable {I} in
+/-- Henselization preserves the quotient by every ideal containing a power of the defining
+ideal. -/
+theorem reducedMap_bijective_of_pow_le {J : Ideal R} {n : ℕ} (hJ : I ^ n ≤ J) :
+    Function.Bijective (reducedMap J (algebra I)) :=
+  reducedMap_bijective_of_le (I ^ n) hJ _ (quotient_pow_bijective I n)
+
+/-- The henselization of a local ring at its maximal ideal preserves every Artinian quotient. -/
+theorem reducedMap_bijective_of_isArtinianRing [IsLocalRing R] (J : Ideal R)
+    [IsArtinianRing (R ⧸ J)] :
+    Function.Bijective (reducedMap J (algebra (IsLocalRing.maximalIdeal R))) :=
+  let ⟨_, hn⟩ := IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient J
+  reducedMap_bijective_of_pow_le hn
 
 private theorem completionBackward_compatible {m n : ℕ} (h : m ≤ n) :
     (Ideal.Quotient.factorₐ R (Ideal.pow_le_pow_right h)).comp
