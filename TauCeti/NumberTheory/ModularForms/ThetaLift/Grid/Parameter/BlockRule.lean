@@ -13,9 +13,10 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Sign
 Each step of a grid inserts one centre of `thetaGridCenterSystem k κ g m t enlarged`
 (`TauCeti.ThetaLift.gridBlocks_succ_left`, `TauCeti.ThetaLift.gridBlocks_succ_right`), and the
 doubled parameters of the nodes are the parameters `λ_B` with the grid signature
-(`TauCeti.ThetaLift.isParam_gridSign_gridParam`). So the parameters at the two ends of a step
-satisfy the block rule `TauCeti.DiscreteSeries.IsBlockRule` for every gap `gap ≤ 2 g`, the gap
-of every node (`TauCeti.ThetaLift.hasGap_gridSign_gridParam`). Throughout, `t` and `k - 1 + m`
+(`TauCeti.ThetaLift.isParam_gridSign_gridParam`). So along a step `(i, j) → (i, j + 1)` the
+parameters at the two ends, and along a step `(i, j) → (i + 1, j)` their negations, satisfy the
+block rule `TauCeti.DiscreteSeries.IsBlockRule` for every gap `gap ≤ 2 g`, the gap of every node
+(`TauCeti.ThetaLift.hasGap_gridSign_gridParam`). Throughout, `t` and `k - 1 + m`
 are odd, `t < 2 g`, `0 < k` and `k ≤ k / 2 + κ + 2 g`:
 
 Write `p(i, j) = gridParam enlarged k κ g m t o i j`. This is `g(i, j)` in the ordinary grid and
