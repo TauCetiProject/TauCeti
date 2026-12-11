@@ -46,6 +46,8 @@ a combination of the gradients of the equations.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.conjTranspose_mul_self_fromRows_add`: replacing pairs of rows by their sums adds the
+  cross term to the Gram matrix.
 * `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
   column spans of `x` and `y`.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
@@ -85,6 +87,20 @@ theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R)
   ext (i | i) j <;> rfl
 
 end Add
+
+/-- **Replacing pairs of rows by their sums.** If the Gram matrix `Aᴴ A` of the matrix `A` with
+rows `U`, `W` and `V` is `M • 1`, and the cross term `Uᴴ W + Wᴴ U` is `c • 1`, then the matrix with
+rows `U + W` and `V` has Gram matrix `(M + c) • 1`. For the embeddings of a family of vectors this
+is the replacement of pairs of members of a tight frame by their sums. -/
+theorem conjTranspose_mul_self_fromRows_add {R ι κ m : Type*} [Ring R] [StarRing R]
+    [Fintype ι] [Fintype κ] [DecidableEq m] (U W : Matrix ι m R) (V : Matrix κ m R) {M c : R}
+    (hframe : (fromRows (fromRows U W) V)ᴴ * fromRows (fromRows U W) V = M • 1)
+    (hcross : Uᴴ * W + Wᴴ * U = c • 1) :
+    (fromRows (U + W) V)ᴴ * fromRows (U + W) V = (M + c) • 1 := by
+  simp only [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows,
+    conjTranspose_add] at hframe ⊢
+  rw [add_smul, ← hframe, ← hcross, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add]
+  abel
 
 /-- The column span of `fromCols x y` is the supremum of the column spans of `x` and `y`. -/
 @[simp]
