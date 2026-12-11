@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!

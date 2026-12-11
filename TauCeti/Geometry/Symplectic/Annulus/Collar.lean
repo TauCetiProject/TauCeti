@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.PoincareBirkhoffLift
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Analysis.Calculus.ContDiff.Periodization
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.PeriodicExtension
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -34,11 +34,11 @@ translation on its whole source
 
 The construction has three steps.
 
-* *Extension.* Seeley's extension (`TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc`)
-  extends the displacement `f - id`, which has period one in `x` on `S`, to a `Cⁿ` map on the
-  plane, and periodizing in `x` (`TauCeti.exists_contDiff_eqOn_prod_univ_of_periodic`) makes the
-  extension periodic everywhere. So the extension `Φ = id + u` of `f` commutes with the deck
-  translation on the whole plane (`TauCeti.exists_contDiff_add_eqOn_univ_prod_Icc`).
+* *Extension.* The displacement `f - id` has period one in `x` on `S`, so it extends to a `Cⁿ`
+  map on the plane of period one in `x` everywhere
+  (`TauCeti.exists_contDiff_periodic_eqOn_univ_prod_Icc`: Seeley's extension, then periodizing in
+  `x`). So the extension `Φ = id + u` of `f` commutes with the deck translation on the whole
+  plane (`TauCeti.exists_contDiff_add_eqOn_univ_prod_Icc`).
 * *Invertible differential.* Differentiating `g ∘ f = id` and `f ∘ g = id` within `S`, which has
   unique derivatives (`HasFDerivWithinAt.isInvertible_of_invOn`), shows that the differential of
   `Φ` is invertible at every point of `S`. Invertibility is an open condition, so it holds on a
@@ -125,23 +125,15 @@ theorem exists_contDiff_add_eqOn_univ_prod_Icc {n : ℕ∞} {f : ℝ × ℝ → 
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, f (p + (1, 0)) = f p + (1, 0)) :
     ∃ u : ℝ × ℝ → ℝ × ℝ, ContDiff ℝ n u ∧ EqOn (fun p ↦ p + u p) f (univ ×ˢ Icc 0 1) ∧
       ∀ (p : ℝ × ℝ) (k : ℤ), u (p + ((k : ℝ), 0)) = u p := by
-  -- Extend the displacement `f - id` across the boundary lines.
-  obtain ⟨G, hG, hGf⟩ := HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc (hf.sub contDiffOn_id)
-  -- Periodize the extension in `x`, written as the second variable.
-  obtain ⟨v, hv, hvG, hvper⟩ := exists_contDiff_eqOn_prod_univ_of_periodic
-    (hG.comp (contDiff_snd.prodMk contDiff_fst)) (s := Icc (0 : ℝ) 1) fun y hy x ↦ by
-      have hp : ((x, y) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, hy⟩
-      have hp' : ((x + 1, y) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, hy⟩
-      have h := hdeck _ hp
+  -- Extend the displacement `f - id`, which is periodic in `x` on the strip.
+  obtain ⟨u, hu, hper, huf⟩ := exists_contDiff_periodic_eqOn_univ_prod_Icc (hf.sub contDiffOn_id)
+    fun x y hy ↦ by
+      have h := hdeck (x, y) ⟨mem_univ _, hy⟩
       simp only [Prod.mk_add_mk, add_zero] at h
-      simp only [comp_apply, hGf hp, hGf hp', id, h]
+      simp only [id, h]
       ext <;> simp
-  refine ⟨fun p ↦ v (p.2, p.1), hv.comp (contDiff_snd.prodMk contDiff_fst), fun p hp ↦ ?_,
-    fun p k ↦ ?_⟩
-  · have h := hvG (mk_mem_prod hp.2 (mem_univ p.1))
-    simp only [comp_apply, hGf hp, id] at h
-    simp [h]
-  · simpa using (hvper p.2).int_mul k p.1
+  refine ⟨u, hu, fun p hp ↦ by simp [huf hp], fun ⟨x, y⟩ k ↦ ?_⟩
+  simpa using apply_add_int_mul_of_periodic_fst hper k x y
 
 /-! ### Uniform bands -/
 

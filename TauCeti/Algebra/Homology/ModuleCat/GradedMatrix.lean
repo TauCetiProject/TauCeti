@@ -354,6 +354,25 @@ theorem toMatrix_gradedMatrixComplex_d_reindex_submatrix {μ : Type*} [Fintype �
     toMatrix_gradedMatrixComplex_d_reindex_apply]
   simp
 
+/-- **Transposed generators.** For a ring homomorphism `h : R →+* R'`, the complex of the
+transpose `(D.map h)ᵀ`, with the same degrees, is the dual of the complex of `D` read through `h`:
+in the bases of generators ordered by bijections `σ a`, its differential from degree `a` to degree
+`b` has the transpose of the image under `h` of the matrix of the differential of the complex of
+`D` from degree `b` to degree `a`. -/
+theorem toMatrix_gradedMatrixComplex_d_reindex_transpose_map {R' : Type*} [CommRing R']
+    (h : R →+* R') {hD' : ∀ i k, (D.map h)ᵀ i k ≠ 0 → e k = e i + 1}
+    {hDD' : (D.map h)ᵀ * (D.map h)ᵀ = 0} {κ : A → Type*} [∀ a, Fintype (κ a)]
+    [∀ a, DecidableEq (κ a)] (σ : ∀ a, {i // e i = a} ≃ κ a) (a b : A) :
+    LinearMap.toMatrix ((gradedMatrixComplexBasis e _ hD' hDD' a).reindex (σ a))
+        ((gradedMatrixComplexBasis e _ hD' hDD' b).reindex (σ b))
+        ((gradedMatrixComplex e (D.map h)ᵀ hD' hDD').d a b).hom =
+      ((LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD b).reindex (σ b))
+        ((gradedMatrixComplexBasis e D hD hDD a).reindex (σ a))
+        ((gradedMatrixComplex e D hD hDD).d b a).hom).map h)ᵀ := by
+  ext r s
+  rw [transpose_apply, map_apply, toMatrix_gradedMatrixComplex_d_reindex_apply σ,
+    toMatrix_gradedMatrixComplex_d_reindex_apply σ, transpose_apply, map_apply]
+
 instance (a : A) : Module.Free R ((gradedMatrixComplex e D hD hDD).X a) :=
   Module.Free.of_basis (gradedMatrixComplexBasis e D hD hDD a)
 

@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import Mathlib.NumberTheory.RamificationInertia.Inertia
 import TauCeti.Data.ZMod.DyadicOrder
-import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
 import TauCeti.NumberTheory.NumberField.Cyclotomic.ResidueDegree.Compositum
 
@@ -59,20 +58,13 @@ theorem inertiaDeg_baseField_eq_two_of_legendreSym_eq_neg_one (P : Parameters) {
   let : (Ideal.span {(p : ℤ)}).IsPrime := Q.isPrime_of_liesOver _
   have hp := P.prime_of_legendreSym_eq_neg_one hinert
   let : Fact p.Prime := ⟨hp⟩
-  have hd₄ : P.d % 4 = 3 := by have := P.d_mod_eight; omega
-  have hdisc :=
-    (Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant P.prime_d P.odd_d).isFundamentalDiscr
   have hχ : Multiquadratic.fundamentalDiscriminantChar (NumberField.discr P.baseField)
       (Multiquadratic.isFundamentalDiscr_discr P.finrank_baseField) p = -1 := by
-    rw [← Int.cast_natCast, Multiquadratic.fundamentalDiscriminantChar_intCast, P.discr_baseField,
-      ← Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three hd₄,
-      ← Multiquadratic.fundamentalDiscriminantChar_intCast hdisc,
-      Multiquadratic.fundamentalDiscriminantChar_oddPrimeDiscriminant P.odd_d, hinert]
-  apply pow_right_injective₀ hp.pos hp.ne_one
-  dsimp only
-  rw [Ideal.pow_inertiaDeg p Q,
-    Multiquadratic.absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one
-      P.finrank_baseField p Q hχ]
+    simpa only [Int.cast_natCast] using
+      (P.fundamentalDiscriminantChar_discr_baseField_eq_legendreSym p).trans hinert
+  rw [← Multiquadratic.span_natCast_eq_of_fundamentalDiscriminantChar_discr_eq_neg_one
+    P.finrank_baseField p Q hχ]
+  exact P.inertiaDeg_span_natCast_baseField_of_legendreSym_eq_neg_one hinert
 
 /-- At an inert prime with even signed order, every prime of the host has absolute norm
 `p` to that order. The order bound `two_pow_sub_dvd_orderOf_placeOfInt` implies the required

@@ -71,7 +71,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 * `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
   `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
 * `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
-  is integrable and has integral one.
+  is integrable and has integral one; `ContDiffBump.fourier_fourierInv`: its Fourier transform is
+  the bump function.
 * Mathlib's `SchwartzMap.dense_hasCompactSupport`: compactly supported functions are dense in
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
@@ -500,6 +501,12 @@ truncations, is integrable. -/
 theorem integrable_fourierInv : MeasureTheory.Integrable (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) := by
   rw [fourierInv_eq_lowPassSchwartz_one]
   exact (𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)).integrable
+
+/-- **Fourier inversion for a bump function**: the Fourier transform of `𝓕⁻ φ` is `φ`. -/
+theorem fourier_fourierInv : 𝓕 (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) = fun ξ ↦ (φ ξ : ℂ) := by
+  rw [fourierInv_eq_lowPassSchwartz_one, ← SchwartzMap.fourier_coe,
+    FourierInvPair.fourier_fourierInv_eq]
+  simp [coe_lowPassSchwartz]
 
 /-- The inverse Fourier transform `𝓕⁻ φ` of a bump function has integral `φ 0 = 1`. -/
 theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 := by

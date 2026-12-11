@@ -186,6 +186,22 @@ def gradedPositiveMulQuotientMk (he₀ : e ∈ 𝒜 0) :
     (Ideal.span {e} : Ideal A) →ₗ[A] gradedPositiveMulQuotient 𝒜 he₀ :=
   (LinearMap.range (positiveMulIdealInclusion 𝒜 he₀).hom).mkQ
 
+/-- The quotient map from `A` to `A / A₊`, using the identification of `A` with `A · 1`. -/
+def gradedPositiveMulQuotientMkOne (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜] :
+    A →ₗ[A] gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜) :=
+  (gradedPositiveMulQuotientMk (SetLike.one_mem_graded 𝒜)).comp
+    (LinearMap.id.codRestrict (Ideal.span {(1 : A)}) (fun _ => by simp))
+
+/-- The quotient map `A ⟶ A / A₊` sends each element to its class. -/
+@[simp]
+theorem gradedPositiveMulQuotientMkOne_apply (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜]
+    (a : A) :
+    gradedPositiveMulQuotientMkOne 𝒜 a =
+      gradedPositiveMulQuotientMk (SetLike.one_mem_graded 𝒜) ⟨a, by simp⟩ := by
+  unfold gradedPositiveMulQuotientMkOne
+  refine (LinearMap.comp_apply _ _ a).trans (congrArg _ (Subtype.ext ?_))
+  rw [LinearMap.codRestrict_apply, LinearMap.id_apply]
+
 /-- Every element of `Ae / A₊e` is the class of an element of `Ae`. -/
 theorem gradedPositiveMulQuotientMk_surjective (he₀ : e ∈ 𝒜 0) :
     Function.Surjective (gradedPositiveMulQuotientMk he₀) :=

@@ -44,9 +44,10 @@ change), and intertwining `ι * S(g) = Λ(g) * ι` with multi-place Schur matric
   `prodTensorEmbedding` form the identity matrix, giving a canonical left inverse and injectivity
   of `prodTensorEmbedding` on vectors.
 * `TauCeti.DualWeylModule.prodEvalVector_def`, `TauCeti.DualWeylModule.prodEvalVector_apply`,
-  `TauCeti.DualWeylModule.prodEvalVector_map`, and
+  `TauCeti.DualWeylModule.prodEvalVector_map`, `TauCeti.DualWeylModule.prodEvalVector_one`, and
   `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_prodEvalVector_apply`: defining formula, entry
-  formula, base change, and action of `prodTensorEmbedding` on product evaluation vectors.
+  formula, base change, value at the identity matrices (the coordinate vector of the highest weight
+  tableaux), and action of `prodTensorEmbedding` on product evaluation vectors.
 * `TauCeti.DualWeylModule.prodTensorCompound_def`,
   `TauCeti.DualWeylModule.prodTensorCompound_apply`,
   `TauCeti.DualWeylModule.prodTensorCompound_map`,
@@ -183,6 +184,18 @@ theorem prodEvalVector_map {S : Type*} [CommRing S] {n : Φ → ℕ} (μ : Φ �
     prodEvalVector μ hμ (fun τ ↦ (x τ).map φ) = φ ∘ prodEvalVector μ hμ x := by
   funext T
   simp only [Function.comp_apply, prodEvalVector_apply, evalVector_map, map_prod]
+
+/-- The product evaluation vector of the family of identity matrices is the coordinate vector of
+the family of highest weight tableaux. -/
+@[simp]
+theorem prodEvalVector_one (μ : Φ → YoungDiagram) [DecidableEq (∀ τ, BoundedSSYT (N τ) (μ τ))]
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) :
+    prodEvalVector μ hμ (fun τ ↦ (1 : Matrix (Fin (N τ)) (Fin (N τ)) R)) =
+      Pi.single (fun τ ↦ BoundedSSYT.highestWeight (μ τ) (hμ τ)) 1 := by
+  classical
+  funext T
+  simp only [prodEvalVector_apply, evalVector_one_eq_single_highestWeight, Pi.single_apply,
+    Finset.prod_boole, Finset.mem_univ, forall_const, ← funext_iff]
 
 /-- Action of `prodTensorEmbedding` on a product evaluation vector: the `S`-entry is the product
 over `τ` of the evaluated bideterminants of `(S τ).filling` at `x τ`, whenever each `μ τ` has at

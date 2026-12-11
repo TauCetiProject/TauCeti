@@ -258,6 +258,24 @@ theorem isHomogeneous_iff_isWeightedHomogeneous_Q : P.IsHomogeneous ↔ ∀ i j,
     nsmul_eq_mul, Nat.cast_id]
   exact (lowerTerm_degree_eq_iff i j p q).not.mpr hpq
 
+/-- A bijection of colours matching the Cartan matrix, symmetrizer and relation polynomials
+preserves and reflects homogeneity of parameters. -/
+theorem isHomogeneous_iff_of_relabel {J : Type*} {A' : SymmetrizableDatum J}
+    {P' : Parameters A' k} (σ : I ≃ J)
+    (hA : ∀ i j, A'.cartan (σ i) (σ j) = A.cartan i j)
+    (hd : ∀ i, A'.symmetrizer (σ i) = A.symmetrizer i)
+    (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) :
+    P.IsHomogeneous ↔ P'.IsHomogeneous := by
+  rw [isHomogeneous_iff_isWeightedHomogeneous_Q,
+    isHomogeneous_iff_isWeightedHomogeneous_Q]
+  constructor
+  · intro h i j
+    obtain ⟨i, rfl⟩ := σ.surjective i
+    obtain ⟨j, rfl⟩ := σ.surjective j
+    simpa only [hQ, hd, edgeDegree_def, hA] using h i j
+  · intro h i j
+    simpa only [hQ, hd, edgeDegree_def, hA] using h (σ i) (σ j)
+
 end Parameters
 
 end TauCeti.KLR

@@ -64,6 +64,8 @@ complex torus.
   the quasi-periodicity of `σ`.
 * `PeriodPair.weierstrassSigma_eq_of_lattice_eq`: `σ` depends only on the lattice, not on the
   chosen basis.
+* `PeriodPair.halfPeriodSigma_add_of_mem`, `PeriodPair.halfPeriodSigma_eq_of_lattice_eq`:
+  `σ_{W,t}` depends only on `t` modulo `Λ` and on the lattice.
 * `PeriodPair.weierstrassSigma_smul`: `σ_{c • Λ}(c z) = c σ_Λ(z)` for `c : ℂˣ`
   (lattice-homothety scaling).
 
@@ -418,6 +420,37 @@ theorem weierstrassSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L
     L.weierstrassSigma = L'.weierstrassSigma := by
   ext z
   rw [weierstrassSigma_def, weierstrassSigma_def, h]
+
+/-- `σ_{W,t}` depends only on `t` modulo `Λ`: `σ_{W,t + l} = σ_{W,t}` for `l ∈ Λ`. -/
+@[simp]
+theorem halfPeriodSigma_add_of_mem {t l : ℂ} (hl : l ∈ L.lattice) :
+    L.halfPeriodSigma (t + l) = L.halfPeriodSigma t := by
+  ext z
+  obtain ⟨ε, hε, h⟩ := L.exists_weierstrassSigma_add_coe ⟨l, hl⟩
+  rw [halfPeriodSigma_def, halfPeriodSigma_def, ← add_assoc, h, h,
+    L.weierstrassZeta_add_coe t ⟨l, hl⟩]
+  by_cases ht : L.weierstrassSigma t = 0
+  · simp [ht]
+  have hε₀ : ε ≠ 0 := by
+    rintro rfl
+    simp at hε
+  set η := L.quasiPeriod ⟨l, hl⟩
+  -- `exp (η (l) z)` cancels the shift `ζ (t + l) = ζ (t) + η (l)`
+  have hexp : cexp (-((L.weierstrassZeta t + η) * z)) * cexp (η * (z + t + l / 2)) =
+      cexp (-(L.weierstrassZeta t * z)) * cexp (η * (t + l / 2)) := by
+    rw [← exp_add, ← exp_add]
+    congr 1
+    ring
+  field_simp
+  ring_nf at hexp ⊢
+  linear_combination L.weierstrassSigma (z + t) * hexp
+
+/-- `σ_{W,t}` depends only on the lattice, not on the chosen pair of periods. -/
+theorem halfPeriodSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :
+    L.halfPeriodSigma = L'.halfPeriodSigma := by
+  ext t z
+  rw [halfPeriodSigma_def, halfPeriodSigma_def, weierstrassSigma_eq_of_lattice_eq h,
+    weierstrassZeta_eq_of_lattice_eq h]
 
 /-- **Homothety scaling of Weierstrass sigma**: `(c • L).weierstrassSigma (c * z) =
 c * L.weierstrassSigma z` for every `c : ℂˣ` and `z : ℂ`. -/

@@ -51,7 +51,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.tangentRepresentation_fundamentalVectorField`: at a fixed point `x` of `g`, the
   tangent representation carries `ξ_M(x)` to `(Ad_g ξ)_M(x)`.
 * `MonoidHom.fundamentalVectorField_groupLieAlgebraMap`: for an action through a homomorphism
-  `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`.
+  `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`; it
+  vanishes at points fixed by `φ K`
+  (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq`).
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
   `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
 * `TauCeti.fundamentalVectorField_prod_of_smul_eq`: for an action on `M × N` through
@@ -76,8 +78,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   integral curve of `ξ_M`, so `ξ_M` generates the flow `(t, x) ↦ exp(t ξ) • x`.
 * `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
   one-parameter subgroup `t ↦ exp (t v)` is an integral curve of the right-invariant field `v^R`.
-* `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt`: a map sends `ξ_M(x)` to the
-  derivative at `t = 0` of its values along `t ↦ exp(t ξ) • x`.
+* `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt`: a map between manifolds sends
+  `ξ_M(x)` to the velocity at `t = 0` of its values along `t ↦ exp(t ξ) • x`, and
+  `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt` is the case of a map to a normed space.
 * `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
   `ξ_M(x) = 0`.
 * `TauCeti.mlieBracket_fundamentalVectorField`: `[ξ_M, η_M] = -⁅ξ, η⁆_M`, so `ξ ↦ ξ_M` is an
@@ -500,6 +503,30 @@ theorem _root_.MonoidHom.fundamentalVectorField_groupLieAlgebraMap
     horbit]
   exact hcomp.symm
 
+/-- **The Lie algebra of a fixing subgroup acts trivially.** Let `φ : K →* G` be a homomorphism
+and let `x` be fixed by every `φ k`. Then the fundamental vector field of `dφ ξ` vanishes at `x`
+for every `ξ ∈ Lie(K)`. For instance, the Lie algebra of a Lie subgroup `K` acts trivially at a
+point fixed by `K`. -/
+theorem _root_.MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    (φ : K →* G) {x : M} (hx : ∀ k : K, φ k • x = x) (ξ : GroupLieAlgebra J K) :
+    fundamentalVectorField I' (φ.groupLieAlgebraMap J I ξ) x = 0 := by
+  rw [fundamentalVectorField_apply, φ.groupLieAlgebraMap_apply]
+  -- Where the orbit map of `x` or `φ` is not differentiable, its derivative is zero.
+  by_cases ho : MDifferentiableAt I I' (fun g : G ↦ g • x) 1
+  · by_cases hφ : MDifferentiableAt J I φ 1
+    · -- The orbit map of `x` composed with `φ` is constant.
+      have h := mfderiv_comp_apply_of_eq (1 : K) ho hφ (map_one φ) ξ
+      rw [show (fun g : G ↦ g • x) ∘ φ = fun _ ↦ x from funext hx, mfderiv_const] at h
+      -- `h` evaluates the zero map at `ξ`, which is zero by definition.
+      exact h.symm
+    · rw [mfderiv_zero_of_not_mdifferentiableAt hφ]
+      exact map_zero _
+  · rw [mfderiv_zero_of_not_mdifferentiableAt ho]
+    -- The zero continuous linear map evaluates to zero by definition.
+    rfl
+
 end Field
 
 section Bracket
@@ -645,31 +672,44 @@ theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorFi
   simpa only [smul_eq_mul, mul_one, mulInvariantExp_smul,
     fundamentalVectorField_eq_mulRightInvariantVectorField] using h
 
-/-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → F` is
-differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at `t = 0`, then the
+/-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → N` is
+differentiable at `x` and the curve `t ↦ f (exp (t ξ) • x)` has velocity `v` at `t = 0`, then the
 differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
-theorem mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
+theorem mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
     [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
-    (hf : MDifferentiableAt I' 𝓘(ℝ, F) f x) {ξ : GroupLieAlgebra I G} {v : F}
-    (hv : HasDerivAt (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) v 0) :
-    mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v := by
+    {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HN]
+    {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
+    {f : M → N} {x : M} (hf : MDifferentiableAt I' J f x) {ξ : GroupLieAlgebra I G}
+    {v : TangentSpace J (f x)}
+    (hv : HasMFDerivAt 𝓘(ℝ, ℝ) J (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight v)) :
+    mfderiv I' J f x (fundamentalVectorField I' ξ x) = v := by
   have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
     rw [zero_smul, mulInvariantExp_zero, one_smul]
   -- Differentiate `t ↦ f (exp (t ξ) • x)` at `t = 0` along the integral curve of `ξ_M`.
   have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
     (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0)
-  have hd := congrArg (fun T ↦ T (1 : ℝ))
-    (hcomp.mfderiv.symm.trans hv.hasFDerivAt.hasMFDerivAt.mfderiv)
+  have hd := congrArg (fun T ↦ T (1 : ℝ)) (hcomp.mfderiv.symm.trans hv.mfderiv)
   beta_reduce at hd
   rw [hx] at hd
-  have e₁ : ((mfderiv I' 𝓘(ℝ, F) f x).comp
+  have e₁ : ((mfderiv I' J f x).comp
       ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x))) (1 : ℝ) =
-      mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) := by
+      mfderiv I' J f x (fundamentalVectorField I' ξ x) := by
     simp
-  have e₂ : ContinuousLinearMap.toSpanSingleton ℝ v (1 : ℝ) = v := by
+  have e₂ : (1 : ℝ →L[ℝ] ℝ).smulRight v (1 : ℝ) = v := by
     simp
   exact e₁.symm.trans (hd.trans e₂)
+
+/-- **Fundamental vector fields are read off along the exponential flow, for maps to a normed
+space.** If `f : M → F` is differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at
+`t = 0`, then the differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
+theorem mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
+    [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
+    (hf : MDifferentiableAt I' 𝓘(ℝ, F) f x) {ξ : GroupLieAlgebra I G} {v : F}
+    (hv : HasDerivAt (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) v 0) :
+    mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v :=
+  mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hf hv.hasFDerivAt.hasMFDerivAt
 
 end Real
 

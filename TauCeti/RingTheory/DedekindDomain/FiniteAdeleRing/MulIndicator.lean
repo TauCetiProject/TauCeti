@@ -133,6 +133,19 @@ theorem indicatorOne_mul_indicatorOne (S T : Set (HeightOneSpectrum R)) :
   simpa [indicatorOne_apply, Set.indicator_apply] using
     (congrFun (Set.inter_indicator_one (M₀ := v.adicCompletion K) (s := S) (t := T)) v).symm
 
+/-- The indicators of disjoint sets of places are orthogonal: `e_S e_T = 0`. -/
+theorem indicatorOne_mul_indicatorOne_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) : indicatorOne (K := K) S * indicatorOne T = 0 := by
+  rw [indicatorOne_mul_indicatorOne, h.inter_eq, indicatorOne_empty]
+
+/-- The indicator of the union of disjoint sets of places is the sum of their indicators. -/
+theorem indicatorOne_union_of_disjoint {S T : Set (HeightOneSpectrum R)} (h : Disjoint S T) :
+    indicatorOne (K := K) (S ∪ T) = indicatorOne S + indicatorOne T := by
+  refine ext K fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · simp [hv, Set.disjoint_left.1 h hv]
+  · by_cases hv' : v ∈ T <;> simp [hv, hv']
+
 /-- The indicator of a set of places is idempotent. -/
 @[simp]
 theorem isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum R)) :
@@ -155,6 +168,17 @@ place-by-place unfolding `IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles` a
 theorem indicatorOne_mem_integralAdeles (S : Set (HeightOneSpectrum R)) :
     indicatorOne (K := K) S ∈ integralAdeles R K :=
   mulIndicator_mem_integralAdeles.2 fun _ _ ↦ zero_mem _
+
+/-- Cutting an adele to `S` is integral exactly when its components on `S` are integral. -/
+theorem indicatorOne_mul_mem_integralAdeles_iff (S : Set (HeightOneSpectrum R))
+    (a : 𝔸ᶠ[R, K]) : indicatorOne S * a ∈ integralAdeles R K ↔
+      ∀ v ∈ S, a v ∈ v.adicCompletionIntegers K := by
+  have h : indicatorOne S * a + indicatorOne Sᶜ = mulIndicator S a := by
+    refine ext K fun v ↦ ?_
+    by_cases hv : v ∈ S <;> simp [hv, add_apply, mul_apply]
+  rw [← mulIndicator_mem_integralAdeles, ← h]
+  exact ⟨fun ha ↦ add_mem ha (indicatorOne_mem_integralAdeles _), fun ha ↦ by
+    simpa only [add_sub_cancel_right] using sub_mem ha (indicatorOne_mem_integralAdeles Sᶜ)⟩
 
 /-- **Membership splits along a set of places.** A vector of a module over the finite adeles lies
 in a submodule over the integral finite adeles if and only if its part `e_S • y` at the places of

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
+public import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # The adelic Heisenberg datum of a CM field
@@ -56,6 +57,7 @@ is the datum `ψ_f (½ j α (conj α) · y* x)` on `𝔸_f^n`.
   `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint`,
   `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint`: they are trivial on
   the skew-adjoint adeles (see `TauCeti.NumberTheory.NumberField.CMField.AddChar`).
+* `TauCeti.isLocallyConstant_finiteHeisenbergDatum`: the finite datum is jointly locally constant.
 * `TauCeti.finiteHeisenbergDatum_smul_smul`: the finite datum in finite coordinates.
 * `TauCeti.adelicHeisenbergDatum_adelicSplitEquiv`: if `e` carries the signs `s` to `s₁` followed
   by `s₂`, the adelic datum of `s` along the splitting is the product of those of `s₁` and `s₂`.
@@ -126,6 +128,15 @@ theorem finiteHeisenbergDatum_apply (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint �
   rw [finiteHeisenbergDatum, HeisenbergDatum.ofSkewHermitian_apply, smul_mulVec, one_mulVec,
     dotProduct_smul, smul_eq_mul]
 
+/-- The finite Heisenberg datum is jointly locally constant in its two arguments. -/
+theorem isLocallyConstant_finiteHeisenbergDatum (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint 𝔸ᶠ[E]) :
+    IsLocallyConstant fun p : (ι → 𝔸ᶠ[E]) × (ι → 𝔸ᶠ[E]) ↦
+      finiteHeisenbergDatum ι t ht p.1 p.2 := by
+  simp only [finiteHeisenbergDatum_apply]
+  have h : Continuous (fun p : (ι → 𝔸ᶠ[E]) × (ι → 𝔸ᶠ[E]) ↦ t * (star p.2 ⬝ᵥ p.1)) :=
+    continuous_const.mul (continuous_snd.star.dotProduct continuous_fst)
+  exact (isLocallyConstant_finiteAdeleAddChar.comp_continuous h).comp ((↑) : Circle → ℂ)
+
 /-- In finite coordinates `x = c z`, the finite datum of `t` is the finite datum of
 `c t (conj c)`: `β_t (c x, c y) = β_{c t (conj c)} (x, y)`. -/
 theorem finiteHeisenbergDatum_smul_smul (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint 𝔸ᶠ[E]) (c : 𝔸ᶠ[E])
@@ -147,12 +158,15 @@ finite places. It is the product of the infinite datum and the finite datum of `
 imaginary `j ∈ E`, the datum `ψ (½ j · y* ε_s x)` is the case `t = ½ j`. -/
 def adelicHeisenbergDatum (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ) :
     HeisenbergDatum ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :=
-  (infiniteHeisenbergDatum ι (algebraMap E _ t) (by
-      rw [Algebra.algebraMap_eq_smul_one]
-      exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht) s).prod
-    (finiteHeisenbergDatum ι (algebraMap E _ t) (by
-      rw [Algebra.algebraMap_eq_smul_one]
-      exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht))
+  (infiniteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht) s).prod
+    (finiteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht))
+
+/-- The adelic Heisenberg datum is the product of the infinite and the finite datum. -/
+theorem adelicHeisenbergDatum_eq_prod (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ) :
+    adelicHeisenbergDatum ι t ht s =
+      (infiniteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht) s).prod
+        (finiteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht)) := by
+  rw [adelicHeisenbergDatum]
 
 @[simp]
 theorem adelicHeisenbergDatum_apply (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ)
@@ -161,7 +175,7 @@ theorem adelicHeisenbergDatum_apply (t : E) (ht : t ∈ skewAdjoint E) (s : ι �
       infiniteAdeleAddChar E (algebraMap E _ t *
         (star y.1 ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : _)) *ᵥ x.1)) *
       finiteAdeleAddChar E (algebraMap E _ t * (star y.2 ⬝ᵥ x.2)) := by
-  rw [adelicHeisenbergDatum, HeisenbergDatum.prod_apply, infiniteHeisenbergDatum_apply,
+  rw [adelicHeisenbergDatum_eq_prod, HeisenbergDatum.prod_apply, infiniteHeisenbergDatum_apply,
     finiteHeisenbergDatum_apply]
 
 /-! ### The adelic datum along a splitting -/

@@ -72,10 +72,15 @@ arbitrary beyond it. Abouzaid and Seidel's integrated maximum principle still co
 cylinders: if the structures are of contact type and the Hamiltonian is `h ∘ ρ` on the band, and
 `dα` tames the structures on `{ρ > a}`, a Floer cylinder whose ends lie in `{ρ ≤ a}` lies in
 `{ρ ≤ a}` (`TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends`). Here
-`ρ` need not be nonnegative. The proof integrates the energy density against a cutoff of `ρ ∘ u`
-(`TauCeti.le_of_curl_nonneg_of_le_cylinder_ends`): the one-form `θ = u^*α + K(u) dt` has curl the
-energy density `dα(∂ₛu, J ∂ₛu)`, and on the band `θ = -∂ₜ(ρ ∘ u) ds + (∂ₛ(ρ ∘ u) + Ψ(ρ ∘ u)) dt`
-with `Ψ(x) = h(x) - x h'(x)`.
+`ρ` need not be nonnegative. The same holds for the continuation cylinders
+`∂ₜu = J_w(u) ∂ₛu + κ(w) Y(u)` between the Hamiltonians `κ K` at the two ends, provided `∂ₛκ` has
+the sign of `K` on `{ρ > a}` and the sign opposite to `h(x) - x h'(x)` on the band
+(`TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_band_of_comp_le_cylinder_ends`); for
+`κ` nondecreasing in `s` this asks `K ≥ 0` beyond `a` and `h(x) ≤ x h'(x)` on the band. The proof
+integrates the energy density against a cutoff of `ρ ∘ u`
+(`TauCeti.le_of_curl_nonneg_of_le_cylinder_ends`): the one-form `θ = u^*α + κ K(u) dt` has curl
+`dα(∂ₛu, J ∂ₛu) + ∂ₛκ K(u)`, and on the band
+`θ = -∂ₜ(ρ ∘ u) ds + (∂ₛ(ρ ∘ u) + κ Ψ(ρ ∘ u)) dt` with `Ψ(x) = h(x) - x h'(x)`.
 
 ## Main results
 
@@ -97,11 +102,12 @@ In the namespace `TauCeti.Pseudoholomorphic`, the same confinement when only
 * `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_frontier`: on a compact domain;
 * `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends`: on a cylinder.
 
-The integrated maximum principle:
+The integrated maximum principle, in the namespace `TauCeti.Pseudoholomorphic`:
 
-* `TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends`: a Floer cylinder
-  of a Hamiltonian which is a function of `ρ` on the band `{a < ρ < b}`, with ends in `{ρ ≤ a}`,
-  lies in `{ρ ≤ a}`.
+* `comp_le_of_mfderiv_eq_add_smul_of_band_of_comp_le_cylinder_ends`: a continuation cylinder of
+  the Hamiltonians `κ K`, with `K` a function of `ρ` on the band `{a < ρ < b}` and `∂ₛκ` of the
+  right sign, with ends in `{ρ ≤ a}`, lies in `{ρ ≤ a}`.
+* `comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends`: the case `κ = 1` of Floer cylinders.
 
 ## References
 
@@ -458,20 +464,21 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends {R T : ℝ} (hR 
 
 section Integrated
 
-variable {K : M → ℝ} {Y : (x : M) → TangentSpace I x} {h : ℝ → ℝ}
+variable {K : M → ℝ} {Y : (x : M) → TangentSpace I x} {h : ℝ → ℝ} {κ : ℂ → ℝ}
 
-/-- **The energy identity.** Along a solution of the Floer equation `∂ₜu = J(u) ∂ₛu + Y(u)` at `w`,
-where `ι_Y dα = dK`, the curl of the one-form `θ = u^*α + K(u) dt` is the energy density
-`dα(∂ₛu, J ∂ₛu)`. -/
-private theorem fderiv_add_comp_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
+/-- **The energy identity.** Along a solution of the Floer equation `∂ₜu = J(u) ∂ₛu + κ Y(u)` at
+`w`, where `ι_Y dα = dK`, the curl of the one-form `θ = u^*α + κ K(u) dt` is the energy density
+`dα(∂ₛu, J ∂ₛu)` plus `∂ₛκ K(u)`. -/
+private theorem fderiv_add_mul_comp_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hK : ContMDiff I 𝓘(ℝ) 1 K) {w : ℂ}
+    (hκ : DifferentiableAt ℝ κ w)
     (hF : mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ) =
-      J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) + Y (u w))
+      J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) + κ w • Y (u w))
     (hdαY : ∀ v, mextDeriv α (u w) ![v, Y (u w)] = -mvfderiv I K (u w) v) :
-    fderiv ℝ (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + (K ∘ u) w) w 1 -
+    fderiv ℝ (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + κ w * (K ∘ u) w) w 1 -
         fderiv ℝ (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)]) w Complex.I =
       mextDeriv α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ),
-        J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ))] := by
+        J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ))] + fderiv ℝ κ w 1 * K (u w) := by
   have hA := hα.contDiff_apply_mfderiv hu Complex.I
   have hB := hα.contDiff_apply_mfderiv hu 1
   have hKu : ContDiff ℝ 1 (K ∘ u) := contMDiff_iff_contDiff.mp (hK.comp (hu.of_le one_le_two))
@@ -482,30 +489,38 @@ private theorem fderiv_add_comp_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
     exact (mvfderiv_eq_fderiv_apply (K ∘ u) w v).symm
   have hcurl := mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu w)
     (hα.contMDiff (u w)) ((hA.differentiable one_ne_zero) w) ((hB.differentiable one_ne_zero) w)
-  rw [hF, ContinuousAlternatingMap.apply_vecCons_add_right, hdαY] at hcurl
-  rw [fderiv_fun_add ((hA.differentiable one_ne_zero) w) ((hKu.differentiable one_ne_zero) w),
-    add_apply, hKs 1]
+  rw [hF, ContinuousAlternatingMap.apply_vecCons_add_right,
+    ContinuousAlternatingMap.apply_vecCons_smul_right, hdαY, smul_eq_mul] at hcurl
+  have hd : HasFDerivAt
+      (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + κ w * (K ∘ u) w)
+      (fderiv ℝ (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)]) w +
+        (κ w • fderiv ℝ (K ∘ u) w + (K ∘ u) w • fderiv ℝ κ w)) w :=
+    ((hA.differentiable one_ne_zero) w).hasFDerivAt.add
+      (hκ.hasFDerivAt.mul ((hKu.differentiable one_ne_zero) w).hasFDerivAt)
+  rw [hd.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul, hKs 1, Function.comp_apply]
   linarith
 
-/-- **The one-form `θ = u^*α + K(u) dt` on the band.** Where `u` maps a neighbourhood of `w` into
+/-- **The one-form `θ = u^*α + κ K(u) dt` on the band.** Where `u` maps a neighbourhood of `w` into
 `{a < ρ < b}`, on which the Hamiltonian is `h ∘ ρ`, the structures are of contact type and `X` is
 the Hamiltonian vector field of `ρ`, the coefficients of `θ` are `-∂ₜ(ρ ∘ u)` and
-`∂ₛ(ρ ∘ u) + h(ρ ∘ u) - (ρ ∘ u) h'(ρ ∘ u)`. -/
+`∂ₛ(ρ ∘ u) + κ (h(ρ ∘ u) - (ρ ∘ u) h'(ρ ∘ u))`. -/
 private theorem apply_mfderiv_eq_of_band {a b : ℝ} (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hρ : ContMDiff I 𝓘(ℝ) 2 ρ) {w : ℂ} (hband : ∀ᶠ y in 𝓝 w, a < ρ (u y) ∧ ρ (u y) < b)
     (hF : ∀ w, a < ρ (u w) → mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ) =
-      J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) + Y (u w))
+      J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) + κ w • Y (u w))
     (hKh : ∀ x, a < ρ x → ρ x < b → K x = h (ρ x))
     (hYX : ∀ x, a < ρ x → ρ x < b → Y x = deriv h (ρ x) • X x)
     (hρJ : ∀ w x, a < ρ x → ρ x < b → ∀ v, mvfderiv I ρ x (J w x v) = -α x ![v])
     (hαX : ∀ x, a < ρ x → ρ x < b → α x ![X x] = -ρ x)
     (hdαX : ∀ x, a < ρ x → ρ x < b → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v) :
     α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)] = -fderiv ℝ (ρ ∘ u) w Complex.I ∧
-      α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + (K ∘ u) w =
-        fderiv ℝ (ρ ∘ u) w 1 + (h ((ρ ∘ u) w) - (ρ ∘ u) w * deriv h ((ρ ∘ u) w)) := by
+      α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + κ w * (K ∘ u) w =
+        fderiv ℝ (ρ ∘ u) w 1 +
+          κ w * (h ((ρ ∘ u) w) - (ρ ∘ u) w * deriv h ((ρ ∘ u) w)) := by
   obtain ⟨-, ht, hs⟩ := eventually_fderiv_comp_of_mfderiv_eq_add_smul
-    (c := fun y ↦ deriv h (ρ (u y))) (hu w)
-    (hband.mono fun y hy ↦ by rw [hF y hy.1, hYX (u y) hy.1 hy.2])
+    (c := fun y ↦ κ y * deriv h (ρ (u y))) (hu w)
+    (hband.mono fun y hy ↦ by rw [hF y hy.1, hYX (u y) hy.1 hy.2, smul_smul])
     (hρ (u w)) (hband.mono fun y hy ↦ hρJ y (u y) hy.1 hy.2)
     (hband.mono fun y hy ↦ hαX (u y) hy.1 hy.2) (hband.mono fun y hy ↦ hdαX (u y) hy.1 hy.2)
   have ht' := ht.self_of_nhds
@@ -513,8 +528,61 @@ private theorem apply_mfderiv_eq_of_band {a b : ℝ} (hu : ContMDiff 𝓘(ℝ, �
   have hKw := hKh (u w) hband.self_of_nhds.1 hband.self_of_nhds.2
   simp only [Function.comp_apply] at ht' hs' ⊢
   refine ⟨by linarith, ?_⟩
-  rw [hKw]
-  linarith
+  rw [hKw, hs']
+  ring
+
+/-- **The integrated maximum principle for Floer and continuation cylinders.** Let `u : ℂ → M` be
+a `C²` map, periodic of period `I` (a map from the cylinder `ℝ × (ℝ ⧸ ℤ)`), solving the equation
+`∂ₜu = J_w(u) ∂ₛu + κ(w) Y(u)` at the points it maps into `{ρ > a}`, for a `C¹` function `κ` on the
+cylinder. Here `Y` is the Hamiltonian vector field of a `C¹` function `K` for the exact form `dα`,
+`ι_Y dα = dK`, and `dα` tames every `J_w` on `{ρ > a}`. Suppose that on the band `{a < ρ < b}` the
+structures `J_w` are of contact type, `dρ ∘ J_w = -α`, the vector field `X` satisfies `α(X) = -ρ`
+and `ι_X dα = dρ`, and the Hamiltonian is a function of `ρ` there: `K = h ∘ ρ` and `Y = h'(ρ) X`
+for a `C¹` function `h`. Suppose finally that at every `w` with `ρ(u w) > a`,
+`∂ₛκ(w) K(u w) ≥ 0` and `(h(x) - x h'(x)) ∂ₛκ(w) ≤ 0` for every `x` in `(a, b)`. If `u` maps the
+ends `|ℜ z| ≥ T` of the cylinder into `{ρ ≤ a}`, it maps the whole cylinder into `{ρ ≤ a}`.
+
+With `κ` nondecreasing in `s`, the sign conditions hold when `K ≥ 0` on `{ρ > a}` and
+`h(x) ≤ x h'(x)` on the band; this covers continuation cylinders between the Hamiltonians `κ K` at
+the two ends. Beyond these signs, the
+equation, `ι_Y dα = dK` and tameness, nothing is assumed about `K`, `Y` or `J_w` on `{ρ ≥ b}`:
+the band is a wall which these cylinders cannot cross. This is Lemma 7.2 of Abouzaid and Seidel
+for the one-form `κ dt` on the cylinder. -/
+theorem comp_le_of_mfderiv_eq_add_smul_of_band_of_comp_le_cylinder_ends {a b T : ℝ} (hab : a < b)
+    (hper : Function.Periodic u Complex.I) (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hα : IsSmoothForm I 1 α) (hρ : ContMDiff I 𝓘(ℝ) 2 ρ) (hK : ContMDiff I 𝓘(ℝ) 1 K)
+    (hh : ContDiff ℝ 1 h) (hκ : ContDiff ℝ 1 κ)
+    (hF : ∀ w, a < ρ (u w) → mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ) =
+      J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) + κ w • Y (u w))
+    (hdαY : ∀ x, a < ρ x → ∀ v, mextDeriv α x ![v, Y x] = -mvfderiv I K x v)
+    (htame : ∀ w x, a < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
+    (hKh : ∀ x, a < ρ x → ρ x < b → K x = h (ρ x))
+    (hYX : ∀ x, a < ρ x → ρ x < b → Y x = deriv h (ρ x) • X x)
+    (hρJ : ∀ w x, a < ρ x → ρ x < b → ∀ v, mvfderiv I ρ x (J w x v) = -α x ![v])
+    (hαX : ∀ x, a < ρ x → ρ x < b → α x ![X x] = -ρ x)
+    (hdαX : ∀ x, a < ρ x → ρ x < b → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
+    (hκK : ∀ w, a < ρ (u w) → 0 ≤ fderiv ℝ κ w 1 * K (u w))
+    (hκh : ∀ w, a < ρ (u w) → ∀ x, a < x → x < b → (h x - x * deriv h x) * fderiv ℝ κ w 1 ≤ 0)
+    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ a) (z : ℂ) : ρ (u z) ≤ a := by
+  have hu1 : ContMDiff 𝓘(ℝ, ℂ) I 1 u := hu.of_le one_le_two
+  have hG : ContDiff ℝ 1 (ρ ∘ u) := contMDiff_iff_contDiff.mp ((hρ.of_le one_le_two).comp hu1)
+  -- Apply the analytic core to the one-form `θ = u^*α + κ K(u) dt`, with coefficients
+  -- `θₛ = α(∂ₛu)` and `θₜ = α(∂ₜu) + κ K(u)`; its curl is `dα(∂ₛu, J ∂ₛu) + ∂ₛκ K(u)`.
+  refine TauCeti.le_of_curl_nonneg_of_le_cylinder_ends (G := ρ ∘ u)
+    (θs := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)])
+    (θt := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + κ w * (K ∘ u) w)
+    (Ψ := fun x ↦ h x - x * deriv h x) hG (hα.contDiff_apply_mfderiv hu _)
+    ((hα.contDiff_apply_mfderiv hu _).add (hκ.mul (contMDiff_iff_contDiff.mp (hK.comp hu1))))
+    hκ (hh.continuous.sub (continuous_id.mul (hh.continuous_deriv le_rfl)))
+    (fun w ↦ by simp [hper w]) (hper.apply_mfderiv _) hab (fun w hw ↦ ?_)
+    (fun w hw₁ hw₂ ↦ ?_) (fun w hw x hx₁ hx₂ ↦ hκh w hw x hx₁ hx₂) ⟨T, hends⟩ z
+  · -- The curl of `θ` is the energy density, nonnegative where `dα` tames `J`, plus `∂ₛκ K(u)`.
+    rw [fderiv_add_mul_comp_sub_fderiv_eq hα hu hK (hκ.differentiable one_ne_zero w) (hF w hw)
+      (hdαY (u w) hw)]
+    exact add_nonneg (htame w (u w) hw _) (hκK w hw)
+  · exact apply_mfderiv_eq_of_band hu hρ
+      ((hG.continuous.continuousAt.eventually (lt_mem_nhds hw₁)).and
+        (hG.continuous.continuousAt.eventually (gt_mem_nhds hw₂))) hF hKh hYX hρJ hαX hdαX
 
 /-- **The integrated maximum principle for Floer cylinders.** Let `u : ℂ → M` be a `C²` map,
 periodic of period `I` (a map from the cylinder `ℝ × (ℝ ⧸ ℤ)`), solving the Floer equation
@@ -541,25 +609,10 @@ theorem comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends {a b T : ℝ} (hab : 
     (hρJ : ∀ w x, a < ρ x → ρ x < b → ∀ v, mvfderiv I ρ x (J w x v) = -α x ![v])
     (hαX : ∀ x, a < ρ x → ρ x < b → α x ![X x] = -ρ x)
     (hdαX : ∀ x, a < ρ x → ρ x < b → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
-    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ a) (z : ℂ) : ρ (u z) ≤ a := by
-  have hu1 : ContMDiff 𝓘(ℝ, ℂ) I 1 u := hu.of_le one_le_two
-  have hG : ContDiff ℝ 1 (ρ ∘ u) := contMDiff_iff_contDiff.mp ((hρ.of_le one_le_two).comp hu1)
-  -- Apply the analytic core to the one-form `θ = u^*α + K(u) dt`, with coefficients
-  -- `θₛ = α(∂ₛu)` and `θₜ = α(∂ₜu) + K(u)`; its curl is the energy density `dα(∂ₛu, J ∂ₛu)`.
-  refine TauCeti.le_of_curl_nonneg_of_le_cylinder_ends (G := ρ ∘ u)
-    (θs := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)])
-    (θt := fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ)] + (K ∘ u) w)
-    (Ψ := fun x ↦ h x - x * deriv h x) hG (hα.contDiff_apply_mfderiv hu _)
-    ((hα.contDiff_apply_mfderiv hu _).add (contMDiff_iff_contDiff.mp (hK.comp hu1)))
-    (hh.continuous.sub (continuous_id.mul (hh.continuous_deriv le_rfl)))
-    (fun w ↦ by simp [hper w]) (hper.apply_mfderiv _) hab (fun w hw ↦ ?_)
-    (fun w hw₁ hw₂ ↦ ?_) ⟨T, hends⟩ z
-  · -- The curl of `θ` is the energy density, nonnegative where `dα` tames `J`.
-    rw [fderiv_add_comp_sub_fderiv_eq hα hu hK (hF w hw) (hdαY (u w) hw)]
-    exact htame w (u w) hw _
-  · exact apply_mfderiv_eq_of_band hu hρ
-      ((hG.continuous.continuousAt.eventually (lt_mem_nhds hw₁)).and
-        (hG.continuous.continuousAt.eventually (gt_mem_nhds hw₂))) hF hKh hYX hρJ hαX hdαX
+    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ a) (z : ℂ) : ρ (u z) ≤ a :=
+  comp_le_of_mfderiv_eq_add_smul_of_band_of_comp_le_cylinder_ends (κ := fun _ ↦ 1) hab hper hu hα
+    hρ hK hh contDiff_const (fun w hw ↦ by rw [hF w hw, one_smul]) hdαY htame hKh hYX hρJ hαX hdαX
+    (fun _ _ ↦ by simp) (fun _ _ _ _ _ ↦ by simp) hends z
 
 end Integrated
 

@@ -30,7 +30,14 @@ It also records that a morphism of short complexes `φ : S ⟶ S'` maps `kernelS
 
 Finally, `CategoryTheory.ShortComplex.transportX₂` replaces the middle term of a short complex
 along an isomorphism `e : S.X₂ ≅ X`, and `CategoryTheory.ShortComplex.transportX₂Iso` is the
-isomorphism from `S` to the result, along which exactness and splittings are transported.
+isomorphism from `S` to the result, along which exactness and splittings are transported. The
+components of `eqToHom h` for `h : S₁ = S₂` are `eqToHom`s
+(`CategoryTheory.ShortComplex.eqToHom_τ₁`, `eqToHom_τ₂`, `eqToHom_τ₃`).
+
+## References
+
+* https://github.com/TauCetiProject/TauCeti/pull/52087 (weiwensangsang):
+  `eqToHom_τ₁`, `eqToHom_τ₂` and `eqToHom_τ₃` are adapted from it.
 -/
 
 public section
@@ -108,5 +115,29 @@ def transportX₂Iso (e : S.X₂ ≅ X) : S ≅ S.transportX₂ e :=
     ((e.hom_inv_id_assoc _).trans (Category.comp_id _).symm)
 
 end TransportX₂
+
+section EqToHom
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {S₁ S₂ : ShortComplex C}
+
+/-- The `X₁` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₁ (h : S₁ = S₂) :
+    (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by
+  subst h; simp
+
+/-- The `X₂` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₂ (h : S₁ = S₂) :
+    (eqToHom h).τ₂ = eqToHom (congrArg ShortComplex.X₂ h) := by
+  subst h; simp
+
+/-- The `X₃` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
+@[simp]
+theorem eqToHom_τ₃ (h : S₁ = S₂) :
+    (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by
+  subst h; simp
+
+end EqToHom
 
 end CategoryTheory.ShortComplex

@@ -16,10 +16,10 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 /-!
 # Monomorphic quasi-isomorphisms of sheaf complexes and Čech hypercohomology
 
-On a compact normal space `X`, in particular on a compact Hausdorff space, let `f : K ⟶ L` be a
-monomorphism and quasi-isomorphism of complexes of sheaves of modules, where `L` vanishes below
-some degree. Then `f` induces isomorphisms on the cover-colimit Čech hypercohomology of the
-presheaves of section complexes, in every degree
+On a paracompact normal space `X`, in particular on a compact or a paracompact Hausdorff space,
+let `f : K ⟶ L` be a monomorphism and quasi-isomorphism of complexes of sheaves of modules, where
+`L` vanishes below some degree. Then `f` induces isomorphisms on the cover-colimit Čech
+hypercohomology of the presheaves of section complexes, in every degree
 (`TauCeti.Topology.isIso_cechHypercohomology_complexToPresheaf_map_of_mono_of_quasiIso`).
 
 A quasi-isomorphism of complexes of sheaves need not be a quasi-isomorphism on the sections over
@@ -54,14 +54,15 @@ namespace TauCeti.Topology
 
 variable {X : TopCat.{u}} {R : Type u} [Ring R]
 
-/-- **Monomorphic quasi-isomorphisms preserve Čech hypercohomology.** On a compact normal space,
-for instance a compact Hausdorff space, a monomorphism and quasi-isomorphism `f : K ⟶ L` of
-complexes of sheaves of modules, where `L` vanishes below a degree `b`, induces isomorphisms on
-the cover-colimit Čech hypercohomology of the presheaves of section complexes in every degree.
+/-- **Monomorphic quasi-isomorphisms preserve Čech hypercohomology.** On a paracompact normal
+space, for instance a compact or a paracompact Hausdorff space, a monomorphism and
+quasi-isomorphism `f : K ⟶ L` of complexes of sheaves of modules, where `L` vanishes below a
+degree `b`, induces isomorphisms on the cover-colimit Čech hypercohomology of the presheaves of
+section complexes in every degree.
 The map `f` need not be a quasi-isomorphism on the sections over a nonempty open, not even on
 global sections. -/
 theorem isIso_cechHypercohomology_complexToPresheaf_map_of_mono_of_quasiIso
-    [CompactSpace X] [NormalSpace X]
+    [ParacompactSpace X] [NormalSpace X]
     {K L : CochainComplex (X.Sheaf (ModuleCat.{u} R)) ℤ} (f : K ⟶ L) [Mono f] [QuasiIso f]
     (b : ℤ) [L.IsStrictlyGE b] (n : ℤ) :
     IsIso ((cechHypercohomology X (ModuleCat.{u} R) n).map

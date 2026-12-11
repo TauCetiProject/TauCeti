@@ -56,6 +56,9 @@ continuous representations, is built in
   representation is continuous. The zero representation is continuous as well, so
   `TauCeti.ContFDRep k G` has a zero object.
 * `FDRep.isContinuous_ofShrink_iff`: continuity of a representation given on any carrier.
+* `Subrepresentation.continuous_dual_apply_toRepresentation`: the matrix coefficients of a
+  subrepresentation are matrix coefficients of the ambient representation, so they are continuous
+  when those are.
 * `ContRepresentation.isContinuous_ofShrink_iff_continuous`: over a complete nontrivially normed
   field, a continuous representation on a finite-dimensional normed space has continuous matrix
   coefficients exactly when `G → (V →L[k] V)` is continuous.
@@ -199,6 +202,25 @@ theorem isContinuous_ofShrink_iff (ρ : Representation k G V) :
 end Shrink
 
 end FDRep
+
+namespace Subrepresentation
+
+variable {k G V : Type*} [Field k] [TopologicalSpace k] [Monoid G] [TopologicalSpace G]
+  [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+
+/-- **Matrix coefficients of a subrepresentation are continuous** when those of the ambient
+representation are: if every `g ↦ f (ρ g v)` is continuous, so is every `g ↦ f (σ g v)`. -/
+theorem continuous_dual_apply_toRepresentation (σ : Subrepresentation ρ)
+    (hρ : ∀ (f : Module.Dual k V) (v : V), Continuous fun g => f (ρ g v))
+    (f : Module.Dual k σ.toSubmodule) (v : σ.toSubmodule) :
+    Continuous fun g => f (σ.toRepresentation g v) := by
+  -- Extend `f` to the whole space; then each matrix coefficient of `σ` is one of `ρ`.
+  obtain ⟨F, hF⟩ := LinearMap.exists_extend f
+  have h (g : G) : f (σ.toRepresentation g v) = F (ρ g v) := by
+    rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply, coe_toRepresentation_apply]
+  simpa only [h] using hρ F v
+
+end Subrepresentation
 
 namespace ContRepresentation
 

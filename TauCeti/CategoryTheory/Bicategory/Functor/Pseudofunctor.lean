@@ -11,7 +11,11 @@ public import Mathlib.CategoryTheory.Functor.Currying
 /-!
 # Extensionality, composition, underlying lax functors, and pullbacks for pseudofunctors
 
-Composition is associative on the full pseudofunctor data (`Pseudofunctor.comp_assoc`).
+Composition is associative on the full pseudofunctor data (`Pseudofunctor.comp_assoc`), and its
+actions on objects, 1-morphisms, 2-morphisms, and comparison isomorphisms expand
+componentwise (`Pseudofunctor.comp_obj`, `Pseudofunctor.comp_map`, `Pseudofunctor.comp_map₂`,
+`Pseudofunctor.comp_mapId_hom`, `Pseudofunctor.comp_mapId_inv`, `Pseudofunctor.comp_mapComp_hom`,
+`Pseudofunctor.comp_mapComp_inv`).
 
 The composition comparison is natural in the pair of composable 1-morphisms
 (`Pseudofunctor.mapCompNatIso`). We bundle it as a natural isomorphism between composing then
@@ -19,8 +23,9 @@ applying a hom-functor and applying the two hom-functors then composing.
 
 Extensionality of pseudofunctors (`Pseudofunctor.hext`, `Pseudofunctor.ext_toLax`) and
 compatibility of `toLax` with identity and composition (`Pseudofunctor.id_toLax`,
-`Pseudofunctor.comp_toLax`), together with pulling back bicategorical operations through a
-locally fully faithful pseudofunctor.
+`Pseudofunctor.comp_toLax`), the unit laws for pseudofunctor composition
+(`Pseudofunctor.id_comp`, `Pseudofunctor.comp_id`), together with
+pulling back bicategorical operations through a locally fully faithful pseudofunctor.
 
 For a locally fully faithful pseudofunctor, local preimages preserve whiskering and coherence
 after inserting the pseudofunctor's comparison maps. These formulas supply the coherence laws
@@ -100,6 +105,84 @@ theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
 @[simp]
 theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
     (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
+
+/-- A composite pseudofunctor acts on objects by applying the two object maps in sequence. -/
+theorem comp_obj {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    (F.comp G).obj a = G.obj (F.obj a) := rfl
+
+/-- A composite pseudofunctor acts on 1-morphisms by applying the two morphism maps in sequence. -/
+theorem comp_map {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b : B} (f : a ⟶ b) : (F.comp G).map f = G.map (F.map f) := rfl
+
+/-- A composite pseudofunctor acts on 2-morphisms by applying the two 2-morphism maps in
+sequence. -/
+theorem comp_map₂ {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b : B} {f g : a ⟶ b} (η : f ⟶ g) : (F.comp G).map₂ η = G.map₂ (F.map₂ η) := rfl
+
+/-- The forward identity comparison of a composite pseudofunctor. -/
+theorem comp_mapId_hom {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    ((F.comp G).mapId a).hom = G.map₂ (F.mapId a).hom ≫ (G.mapId (F.obj a)).hom := rfl
+
+/-- The inverse identity comparison of a composite pseudofunctor. -/
+theorem comp_mapId_inv {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    ((F.comp G).mapId a).inv = (G.mapId (F.obj a)).inv ≫ G.map₂ (F.mapId a).inv := rfl
+
+/-- The forward composition comparison of a composite pseudofunctor. -/
+theorem comp_mapComp_hom {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.comp G).mapComp f g).hom =
+      G.map₂ (F.mapComp f g).hom ≫ (G.mapComp (F.map f) (F.map g)).hom := rfl
+
+/-- The inverse composition comparison of a composite pseudofunctor. -/
+theorem comp_mapComp_inv {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.comp G).mapComp f g).inv =
+      (G.mapComp (F.map f) (F.map g)).inv ≫ G.map₂ (F.mapComp f g).inv := rfl
+
+/-- Composing a pseudofunctor on the left with the identity pseudofunctor leaves it unchanged. -/
+@[simp]
+theorem id_comp (F : B ⥤ᵖ C) : (id B).comp F = F := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · rw [comp_mapId]
+    -- `((id B).comp F).obj a` agrees definitionally with `F.obj a` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapId, Iso.refl_hom,
+      PrelaxFunctor.map₂_id, Category.id_comp]
+    rfl
+  · rw [comp_mapComp]
+    -- `((id B).comp F).obj _` agrees definitionally with `F.obj _` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapComp, Iso.refl_hom,
+      PrelaxFunctor.map₂_id, Category.id_comp]
+    rfl
+
+/-- Composing a pseudofunctor on the right with the identity pseudofunctor leaves it unchanged. -/
+@[simp]
+theorem comp_id (F : B ⥤ᵖ C) : F.comp (id C) = F := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · rw [comp_mapId]
+    -- `(F.comp (id C)).obj a` agrees definitionally with `F.obj a` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapId, Iso.refl_hom, Category.comp_id]
+  · rw [comp_mapComp]
+    -- `(F.comp (id C)).obj _` agrees definitionally with `F.obj _` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapComp, Iso.refl_hom, Category.comp_id]
+
+/-- The inverse associator is mapped with all weak comparison isomorphisms retained. -/
+theorem map₂_associator_inv (H : B ⥤ᵖ C) {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    H.map₂ (α_ f g h).inv = (H.mapComp f (g ≫ h)).hom ≫
+      H.map f ◁ (H.mapComp g h).hom ≫ (α_ (H.map f) (H.map g) (H.map h)).inv ≫
+        (H.mapComp f g).inv ▷ H.map h ≫ (H.mapComp (f ≫ g) h).inv := by
+  have e : H.map₂Iso (α_ f g h) = H.mapComp (f ≫ g) h ≪≫
+      whiskerRightIso (H.mapComp f g) (H.map h) ≪≫ α_ (H.map f) (H.map g) (H.map h) ≪≫
+        whiskerLeftIso (H.map f) (H.mapComp g h).symm ≪≫
+          (H.mapComp f (g ≫ h)).symm := by
+    apply Iso.ext
+    simpa only [H.map₂Iso_hom, Iso.trans_hom, Iso.symm_hom,
+      whiskerLeftIso_hom, whiskerRightIso_hom, Category.assoc] using H.map₂_associator f g h
+  -- The inverse of map₂Iso is definitionally the mapped inverse 2-cell.
+  change (H.map₂Iso (α_ f g h)).inv = _
+  rw [e]
+  simp only [Iso.trans_inv, Iso.symm_inv, whiskerLeftIso_inv, whiskerRightIso_inv,
+    Category.assoc]
 
 variable (F : B ⥤ᵖ C)
 

@@ -10,6 +10,10 @@ public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Identity
 public import TauCeti.NumberTheory.HeckeRing.Basic
 
+import Mathlib.Algebra.FiniteSupport.Basic
+import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.DoubleCoset.Map
+
 /-!
 # Coset systems of a double coset
 
@@ -35,6 +39,17 @@ The decomposition `HgK = ⋃ᵢ σᵢ g K` over representatives `σᵢ` of `H �
 many left cosets of `K` there is one indexed by a `Fin`; for a Hecke triple `(H, Δ, K)` this holds
 for every double coset `D`, with exactly `D.degree` members.
 
+Let `a : G₀ →* G` be a homomorphism of groups with a retraction `r : G →* G₀`, `r ∘ a = id`, and
+let `L₀ ≤ G₀`, `L ≤ G` be subgroups with `a(L₀) ⊆ L` and `r(L) ⊆ L₀`. If conjugation by `a x` maps
+the elements of `L` killed by `r` into `L`, then `a` carries a coset system of `L₀ x L₀` to a
+coset system of `L a(x) L`: every `k ∈ L` is `a(r k)` times an element of `L ∩ ker r`, which moves
+past `a x` at the cost of a factor in `L`, so every left coset of `L` in `L a(x) L` is the image
+`a(h) L` of a left coset `h L₀` of `L₀` in `L₀ x L₀`, and `r` tells these images apart. Left
+multiplication by an element `c` normalizing `H` carries a coset system of `HgK` to one of
+`H(cg)K = c • HgK`. The coset function `xK ↦ #{i : reps i K = x K}` of a finite coset system of
+`HgK`, the image of `∑ᵢ [reps i]` in the functions on `G ⧸ K`, is the indicator of the image of
+`HgK` in `G ⧸ K`.
+
 Coset systems index the sums `a ↦ ∑ᵢ ρ(reps i) a` defining Hecke operators on `K`-invariant
 vectors of a representation `ρ`, and they compute the measure of a double coset for a
 left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
@@ -52,19 +67,37 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   `G ⧸ K`.
 * `Subgroup.IsCosetSystem.finite_support_indicator`: a finite coset system bounds the support
   of a double coset indicator on the left coset quotient.
+* `HeckeCosetModule.finite_support_sum_mul_indicator_doubleCoset_on_quotient`: the function
+  `∑_D f(D) 1_D` on `G` of `f ∈ HeckeCosetModule Δ H K R` is supported on finitely many left cosets
+  of `K` when each double coset in the support of `f` is a finite union of such cosets.
 * `Subgroup.isCosetSystem_congr`, `Subgroup.IsCosetSystem.mul_right`: changing representatives
   within their cosets; `Subgroup.isCosetSystem_comp_equiv_iff`: reindexing;
   `Subgroup.isCosetSystem_congr_of_mem`: changing the representative `g` of the double coset.
-* `Subgroup.isCosetSystem_out_mul`: the canonical coset system indexed by `H ⧸ (H ∩ gKg⁻¹)`.
+* `Subgroup.isCosetSystem_out_mul`, `Subgroup.isCosetSystem_mul_of_section`: coset systems
+  indexed by `H ⧸ (H ∩ gKg⁻¹)`, using the canonical or an arbitrary choice of representatives.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
+* `Subgroup.IsCosetSystem.map_of_retraction`: the image of a coset system along a group
+  homomorphism with a retraction.
+* `Subgroup.IsCosetSystem.mul_left_of_mem_normalizer`: left translation of a coset system by an
+  element normalizing the left subgroup.
+* `Subgroup.IsCosetSystem.coe_mapDomain_sum_single`: the coset function of a finite coset system
+  of `HgK` is the indicator of the image of `HgK` in `G ⧸ K`.
 
 ## References
 
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   §3.1.
+
+## Attribution
+
+The retraction argument is the coset form of the proof that the Hecke sum at a split place lies in
+the Hecke algebra, `New.Variety.heckeSum_mem_heckeAlgebra` in
+`src/Lib/Shimura/HeckeTower/Model.lean` of the Riemann Hypothesis project of the Lean community
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`),
+which descends from grh-lean (https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -196,6 +229,17 @@ theorem isCosetSystem_out_mul (H K : Subgroup G) (g : G) :
   doubleCoset_subset_iUnion := (doubleCoset_eq_iUnion_leftCosets H K g).le
   injective := mk_out_mul_injective H K g
 
+/-- Any choice of representatives of `H ⧸ (H ∩ gKg⁻¹)`, multiplied on the right by `g`,
+forms a coset system for `HgK`. -/
+theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
+    (hs : ∀ q, QuotientGroup.mk (s q) = q) :
+    IsCosetSystem H K g fun q ↦ (s q : G) * g := by
+  refine (isCosetSystem_congr (fun q ↦ QuotientGroup.eq.mpr ?_)).mpr
+    (isCosetSystem_out_mul H K g)
+  -- Equal decomposition classes give equal left cosets after right multiplication by `g`.
+  simpa only [_root_.mul_inv_rev, mul_assoc] using
+    conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
+
 namespace IsCosetSystem
 
 /-- The index type of a coset system is in bijection with the set of left cosets of `K` contained
@@ -282,3 +326,97 @@ theorem _root_.Subgroup.IsCosetSystem.natCard_eq_degree {ι : Type*} {reps : ι 
   h.natCard_eq_relIndex.trans (degree_eq_relIndex D).symm
 
 end HeckeCoset
+
+namespace HeckeCosetModule
+
+variable {R : Type*} [Semiring R] {Δ : Submonoid G} {H K : Subgroup G}
+
+/-- An element `f` of the Hecke coset module, read as the function `∑_D f(D) 1_D` on `G`, is
+supported on finitely many left cosets of `K` when each double coset in the support of `f` is a
+finite union of such cosets. -/
+theorem finite_support_sum_mul_indicator_doubleCoset_on_quotient (f : HeckeCosetModule Δ H K R)
+    (hf : ∀ D ∈ f.support, Finite (DecompQuotient H K (D.rep : G))) :
+    (Function.support fun q : G ⧸ K ↦
+      ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) H K).indicator 1 (q.out : G)).Finite := by
+  refine Function.HasFiniteSupport.sum (fun D ↦ ?_) f.support
+  by_cases hD : D ∈ f.support
+  · have := hf D hD
+    exact Function.HasFiniteSupport.mul_right (fun _ ↦ f D)
+      ((Subgroup.isCosetSystem_out_mul H K (D.rep : G)).finite_support_indicator (1 : G → R))
+  · simp [notMem_support_iff.mp hD, Function.HasFiniteSupport]
+
+end HeckeCosetModule
+
+/-! ### Coset systems along a retraction, under translation, and their coset functions -/
+
+namespace Subgroup.IsCosetSystem
+
+variable {G₀ : Type*} [Group G₀] {ι : Type*}
+
+/-- **Coset systems along a retraction.** Let `r ∘ a = id` for `a : G₀ →* G` and `r : G →* G₀`, and
+`L₀ ≤ G₀`, `L ≤ G` with `a(L₀) ⊆ L` and `r(L) ⊆ L₀`. If conjugation by `a x` maps `L ∩ ker r`
+into `L`, then the image under `a` of a coset system of `L₀ x L₀` is a coset system of
+`L a(x) L`. -/
+theorem map_of_retraction {a : G₀ →* G} {r : G →* G₀} (hr : ∀ h, r (a h) = h) {L : Subgroup G}
+    {L₀ : Subgroup G₀} (hL₀ : L₀ ≤ L.comap a) (hL : L ≤ L₀.comap r) {x : G₀}
+    (hconj : ∀ k ∈ r.ker ⊓ L, (a x)⁻¹ * k * a x ∈ L) {reps : ι → G₀}
+    (h : IsCosetSystem L₀ L₀ x reps) : IsCosetSystem L L (a x) fun i ↦ a (reps i) where
+  mem_doubleCoset i :=
+    map_mem_doubleCoset a (fun _ hk ↦ hL₀ hk) (fun _ hk ↦ hL₀ hk) (h.mem_doubleCoset i)
+  doubleCoset_subset_iUnion y hy := by
+    obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hy
+    -- `k₁ = a (r k₁) m` with `m ∈ L ∩ ker r`, and `(a x)⁻¹ m (a x) ∈ L`
+    set m := (a (r k₁))⁻¹ * k₁ with hm_def
+    have hm : m ∈ r.ker ⊓ L :=
+      mem_inf.mpr ⟨by rw [MonoidHom.mem_ker, hm_def, map_mul, map_inv, hr, inv_mul_cancel],
+        L.mul_mem (L.inv_mem (hL₀ (hL hk₁))) hk₁⟩
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (h.doubleCoset_subset_iUnion
+      (DoubleCoset.mem_doubleCoset.mpr ⟨r k₁, hL hk₁, 1, L₀.one_mem, (mul_one _).symm⟩))
+    refine Set.mem_iUnion.mpr ⟨i, (mem_leftCoset_iff _).mpr ?_⟩
+    have hi' : a ((reps i)⁻¹ * (r k₁ * x)) ∈ L := hL₀ ((mem_leftCoset_iff _).mp hi)
+    have hk : (a (reps i))⁻¹ * (k₁ * a x * k₂) =
+        a ((reps i)⁻¹ * (r k₁ * x)) * ((a x)⁻¹ * m * a x) * k₂ := by
+      simp only [hm_def, map_mul, map_inv]
+      group
+    rw [hk]
+    exact L.mul_mem (L.mul_mem hi' (hconj m hm)) hk₂
+  injective i j hij := h.injective (QuotientGroup.eq.mpr (by
+    simpa only [Subgroup.mem_comap, map_mul, map_inv, hr] using hL (QuotientGroup.eq.mp hij)))
+
+/-- **Left translation of a coset system.** If `c` normalizes `K`, then left multiplication by `c`
+carries a coset system of `KgL` to a coset system of `K(cg)L`, as `K(cg)L = c • KgL`. -/
+theorem mul_left_of_mem_normalizer {K L : Subgroup G} {g c : G}
+    (hc : c ∈ normalizer (K : Set G)) {reps : ι → G} (h : IsCosetSystem K L g reps) :
+    IsCosetSystem K L (c * g) fun i ↦ c * reps i := by
+  -- `K (c g) L = c • K g L`, as `c K = K c`
+  have hD : doubleCoset (c * g) K L = c • doubleCoset g K L := by
+    have hcK := set_mul_normalizer_comm {c} K (Set.singleton_subset_iff.mpr hc)
+    rw [doubleCoset, doubleCoset, ← Set.singleton_mul_singleton, ← mul_assoc, ← hcK,
+      mul_assoc, mul_assoc, Set.singleton_mul, ← mul_assoc]
+    exact Set.image_smul (a := c)
+  rw [isCosetSystem_iff, hD, ← h.iUnion_smul_eq, Set.smul_set_iUnion]
+  refine ⟨by simp only [mul_smul], fun i j hij ↦ ?_⟩
+  simpa only [Function.onFun, mul_smul] using
+    (Set.disjoint_smul_set (a := c)).mpr (h.pairwise_disjoint hij)
+
+/-- **The coset function of a coset system.** For a finite coset system `reps` of `KgL`, the image
+of `∑ᵢ [reps i]` under `G → G ⧸ L` is the indicator of the image of `KgL` in `G ⧸ L`. -/
+theorem coe_mapDomain_sum_single {S : Type*} [AddCommMonoid S] [One S] {K L : Subgroup G}
+    {g : G} [Fintype ι] {reps : ι → G} (h : IsCosetSystem K L g reps) :
+    ⇑(Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ L) (∑ i, Finsupp.single (reps i) (1 : S))) =
+      ((QuotientGroup.mk : G → G ⧸ L) '' doubleCoset g K L).indicator 1 := by
+  classical
+  -- the classes `reps i L` are distinct and fill the image of `KgL`
+  obtain ⟨hinj, hrange⟩ := isCosetSystem_iff_injective_and_range_eq.mp h
+  funext q
+  simp only [Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, Finsupp.finsetSum_apply,
+    Finsupp.single_apply, ← hrange]
+  by_cases hq : q ∈ Set.range fun i ↦ (reps i : G ⧸ L)
+  · obtain ⟨i, rfl⟩ := hq
+    rw [Set.indicator_of_mem (Set.mem_range_self i), Pi.one_apply,
+      Finset.sum_eq_single i (fun _ _ hne ↦ ite_eq_right fun he ↦ hne (hinj he)) (by simp),
+      ite_eq_left rfl]
+  · rw [Set.indicator_of_notMem hq]
+    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun he ↦ hq ⟨i, he⟩
+
+end Subgroup.IsCosetSystem

@@ -34,7 +34,9 @@ has degree `gr(x) - 2 k` and `U` lowers degrees by two:
 * `HF⁻ → HF^∞ → HF⁺ → HF⁻`: the first two maps have degree `0`
   (`IsMaslovGrading.isHomogeneous_minusToInfinity`,
   `IsMaslovGrading.isHomogeneous_infinityToPlus`), and the connecting map lowers degrees by one
-  (`IsMaslovGrading.isHomogeneous_plusToMinus`).
+  (`IsMaslovGrading.isHomogeneous_plusToMinus`). Since `HF⁻` vanishes above the grading of every
+  generator, a class of `HF⁺` of high enough degree therefore comes from `HF^∞`
+  (`IsMaslovGrading.mem_range_infinityToPlus_of_forall_lt`).
 
 The degrees of the connecting maps come from the general computation of the degree of a
 connecting map, `TauCeti.InternalGrading.exists_homogeneous_connecting_lift`, applied to the
@@ -89,6 +91,8 @@ of domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   `HF⁺ → HF̂` has degree `-1`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusToMinus`: the connecting map
   `HF⁺ → HF⁻` has degree `-1`.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.mem_range_infinityToPlus_of_forall_lt`: a class
+  of `HF⁺` of degree `q` comes from `HF^∞` when `q - 1` exceeds the grading of every generator.
 * `IsMaslovGrading.exists_mem_hatHomologyGrading_piece_hatToPlusHomology_eq`: a class of `HF⁺`
   killed by `U` comes from `HF̂`, in degree two less.
 * `IsMaslovGrading.exists_mem_hatHomologyGrading_piece_towerBottom_sub_two`: the bottom of the
@@ -370,6 +374,21 @@ theorem isHomogeneous_plusToMinus (h : H.IsMaslovGrading χ gr) :
     ← homologyPlusToMinus_eq_plusToMinus]
   exact isHomogeneous_homologyPlusToMinus infinityDifferential_mapRange_toLaurent
     plusDifferential_mk hd _ h.isHomogeneous_plusDifferential h.isHomogeneous_infinityDifferential
+
+/-- **In high degrees, `HF⁺` is all tower.** A class of `HF⁺` of degree `q` comes from `HF^∞` when
+`q - 1` exceeds the grading of every generator: its image under the connecting map `HF⁺ → HF⁻` has
+degree `q - 1`, above every degree of a nonzero class of `HF⁻`, so it vanishes. -/
+theorem mem_range_infinityToPlus_of_forall_lt (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    (hq : ∀ x, gr x < q - 1) {y : H.plusHomology χ hd}
+    (hy : y ∈ (h.plusHomologyGrading hd).piece q) :
+    y ∈ LinearMap.range (H.infinityToPlus hd) := by
+  refine (exact_infinityToPlus_plusToMinus hd y).mp ?_
+  by_contra hδ
+  obtain ⟨x, k, hxk⟩ := h.exists_eq_sub_two_mul_of_mem_minusHomologyGrading_piece
+    (h.isHomogeneous_plusToMinus.map_mem hy) hδ
+  have := hq x
+  have : (0 : ℚ) ≤ k := k.cast_nonneg
+  linarith
 
 /-! ### The bottom of the tower comes from `HF̂` -/
 

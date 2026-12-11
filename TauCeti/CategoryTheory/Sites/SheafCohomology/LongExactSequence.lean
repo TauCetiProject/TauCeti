@@ -39,7 +39,8 @@ follow from it.
   on `V`; the last is the degree zero case of the first, and says that
   sections over `V` of `F₂` map onto those of `F₃` when `H¹(V, F₁) = 0`, so that the sequence
   `0 ⟶ F₁(V) ⟶ F₂(V) ⟶ F₃(V) ⟶ 0` of sections is then short exact
-  (`H'.shortExact_map_sheafSections`);
+  (`H'.shortExact_map_sheafSections`, an instance of
+  `CategoryTheory.Sheaf.shortExact_map_sheafSections_of_surjective`);
 * `CategoryTheory.Sheaf.H'.subsingleton_X₁` and `H'.subsingleton_X₁_one`, the dimension-shifting
   steps `Hⁿ(V, F₃) = 0 ⇒ Hⁿ⁺¹(V, F₁) = 0` and `F₂(V) ↠ F₃(V) ⇒ H¹(V, F₁) = 0` when `F₂` has no
   cohomology on `V` in the next degree, both instances of
@@ -146,6 +147,29 @@ theorem δ_bijective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (_ : Subsingleton (
 
 end H
 
+section Sections
+
+open Opposite
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] {S : ShortComplex (Sheaf J AddCommGrpCat.{v})}
+
+/-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of abelian sheaves, if every section of `F₃`
+over `V` lifts to a section of `F₂`, then the sequence of sections
+`0 ⟶ F₁(V) ⟶ F₂(V) ⟶ F₃(V) ⟶ 0` is short exact. -/
+theorem shortExact_map_sheafSections_of_surjective (hS : S.ShortExact) (V : C)
+    (hg : Function.Surjective (S.g.hom.app (op V))) :
+    (S.map (sheafToPresheaf J AddCommGrpCat.{v} ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V))).ShortExact := by
+  have := hS.mono_f
+  refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
+  · exact hS.exact.map_of_mono_of_preservesKernel _ inferInstance inferInstance
+  · exact Functor.map_mono (sheafToPresheaf J AddCommGrpCat.{v} ⋙
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)) S.f
+  · exact (AddCommGrpCat.epi_iff_surjective _).2 hg
+
+end Sections
+
 namespace H'
 
 open Opposite TauCeti.CategoryTheory
@@ -222,13 +246,8 @@ theorem subsingleton_X₁_one (V : C) (hg : Function.Surjective (S.g.hom.app (op
 short exact. -/
 theorem shortExact_map_sheafSections (V : C) (h : Subsingleton (S.X₁.H' 1 V)) :
     (S.map (sheafToPresheaf J AddCommGrpCat.{v} ⋙
-      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V))).ShortExact := by
-  have := hS.mono_f
-  refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
-  · exact hS.exact.map_of_mono_of_preservesKernel _ inferInstance inferInstance
-  · exact Functor.map_mono (sheafToPresheaf J AddCommGrpCat.{v} ⋙
-      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V)) S.f
-  · exact (AddCommGrpCat.epi_iff_surjective _).2 (g_hom_app_surjective hS V h)
+      (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op V))).ShortExact :=
+  shortExact_map_sheafSections_of_surjective hS V (g_hom_app_surjective hS V h)
 
 end H'
 

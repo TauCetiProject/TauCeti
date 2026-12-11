@@ -344,42 +344,6 @@ theorem integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngu
   simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag]
   rw [← harea]
 
-/-- The energy density of a Floer solution for tamed almost complex structures, along a datum
-cylindrical on the ends, is integrable over `S`. -/
-private theorem integrableOn_floerEnergyDensity_of_isComplexLinearMap (hω : ω.IsNondegenerate)
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
-    (hHx : ∀ q, Tendsto (fun σ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * σ, t))))
-      atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x q t))))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
-      thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal :=
-  (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu
-    (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz))
-    (by rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
-      at hA)
-    (by rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
-      at hR)
-    hHx).integrableOn
-
 /-- **The capped asymptotic actions of a Floer pair of pants are bounded below, for data
 cylindrical on the ends.** Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngularForm`,
@@ -428,8 +392,8 @@ theorem neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngula
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   rw [hω.integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngularForm hK hKH
     hH hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hHx
-    (integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH hu hHx hA hR hJ
-      hfloer) hA hR] at hpos
+    (hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH hu hA hR hHx hJ hfloer)
+    hA hR] at hpos
   linarith
 
 /-- **The energy cutoff of a Floer pair of pants, for data cylindrical on the ends.** Under the
@@ -477,7 +441,7 @@ theorem setIntegral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_
         asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
         asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
           (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) + C := by
-  have hE := integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH hu hHx hA hR hJ
+  have hE := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH hu hA hR hHx hJ
     hfloer
   -- The energy density is nonnegative on `S`, so the energy over `Ω` is at most that over `S`.
   have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ

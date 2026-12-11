@@ -48,7 +48,9 @@ Hence, for every coadjoint orbit `O` of a compact Lie group and every division r
   (`Module.Dual.sum_bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard`), for
   instance the number of points of `O` lying over `t` for a regular `X ∈ t`;
 * so is the Euler characteristic of `O`, since no index is odd
-  (`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`);
+  (`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`), and it is
+  therefore positive, a height having at least one critical point
+  (`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_pos`);
 * if `G` is connected, `O` is simply connected
   (`Module.Dual.simplyConnectedSpace_quotient_stabilizer_coadjointRepresentation`), since no
   height has a critical point of index one.
@@ -72,6 +74,8 @@ is shown to be free and concentrated in even degrees in
   Betti number is the number of critical points of a Morse height.
 * `Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`: so is the Euler
   characteristic.
+* `Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_pos`: the Euler
+  characteristic is positive.
 * `Module.Dual.simplyConnectedSpace_quotient_stabilizer_coadjointRepresentation`: coadjoint orbits
   of compact connected Lie groups are simply connected.
 
@@ -223,6 +227,16 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)).ncard :=
   hX.eulerChar_eq_ncard_criticalPoints_of_even fun _ ↦
+    ν.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply
+
+/-- **Coadjoint orbits have positive Euler characteristic.** A coadjoint orbit `O` of a compact Lie
+group carries a Morse height, all of whose critical points have even index, so `χ(O)` is the
+number of critical points of that height, and this number is positive. -/
+theorem eulerChar_quotient_stabilizer_coadjointRepresentation_pos
+    [FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)] :
+    0 < eulerChar (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
+  obtain ⟨X, hX⟩ := ν.exists_isMorse_orbitMap_coadjointRepresentation_apply
+  exact hX.eulerChar_pos_of_even fun _ ↦
     ν.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply
 
 /-- **Coadjoint orbits of compact connected Lie groups are simply connected.** For a compact

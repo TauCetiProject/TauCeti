@@ -71,6 +71,8 @@ the paired sum.
   shells `{0 < w < η k}` tend to `0` as `η k` tends to `0`.
 * `TauCeti.integrable_of_hasSum_of_summable_integral_norm`: an a.e. pointwise sum of integrable
   functions whose integrated norms are summable is integrable.
+* `TauCeti.norm_integral_tsum_sub_integral_le`: the integral of an absolutely summable series
+  differs from the integral of one term by at most the sum of the integrated norms of the others.
 * `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
   a.e.-strongly measurable functions is a.e.-strongly measurable.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
@@ -134,6 +136,37 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCom
     _ = ENNReal.ofReal (∑' n, ∫ x, ‖G n x‖ ∂μ) :=
       (ENNReal.ofReal_tsum_of_nonneg (fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _) hsum).symm
     _ < ⊤ := ENNReal.ofReal_lt_top
+
+/-- The norm of the error after removing one integrated term from an integrated series is at most
+the sum of the integrated norms of all other terms, provided those norms are summable and each
+term is integrable. Adapted from TauCetiProject/TauCeti#50485 by sqrt-of-2 and from the
+summation step of `New.Exchange.norm_poincare_period_sub_le` in
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC). -/
+theorem norm_integral_tsum_sub_integral_le {E ι : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Countable ι] (i₀ : ι) {f : ι → α → E} (hf : ∀ i, Integrable (f i) μ)
+    (hs : Summable fun i : ({i₀}ᶜ : Set ι) ↦ ∫ x, ‖f i x‖ ∂μ) :
+    ‖(∫ x, ∑' i, f i x ∂μ) - ∫ x, f i₀ x ∂μ‖ ≤
+      ∑' i : ({i₀}ᶜ : Set ι), ∫ x, ‖f i x‖ ∂μ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [integral_of_not_completeSpace hE, sub_self, norm_zero]
+    exact tsum_nonneg fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _
+  have hsAll : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ :=
+    (finite_singleton i₀).summable_compl_iff.mp hs
+  have ht : HasSum (fun i ↦ ∫ x, f i x ∂μ) (∫ x, ∑' i, f i x ∂μ) :=
+    hasSum_integral_of_summable_integral_norm hf hsAll
+  have hn : Summable fun i : ({i₀}ᶜ : Set ι) ↦ ‖∫ x, f i x ∂μ‖ :=
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+      (fun i ↦ norm_integral_le_integral_norm (f i)) hs
+  have heq : (∫ x, f i₀ x ∂μ) + (∑' i : ({i₀}ᶜ : Set ι), ∫ x, f i x ∂μ) =
+      ∑' i, ∫ x, f i x ∂μ := by
+    rw [← tsum_singleton i₀ fun i ↦ ∫ x, f i x ∂μ]
+    exact Summable.tsum_add_tsum_compl
+      ((finite_singleton i₀).summable fun i ↦ ∫ x, f i x ∂μ) hn.of_norm
+  rw [← ht.tsum_eq, ← heq, add_sub_cancel_left]
+  exact (norm_tsum_le_tsum_norm hn).trans
+    (hn.tsum_le_tsum (fun i ↦ norm_integral_le_integral_norm (f i)) hs)
 
 /-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `ι` is
 countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are

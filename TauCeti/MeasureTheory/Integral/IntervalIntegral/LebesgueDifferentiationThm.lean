@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Covering.OneDim
 
+import TauCeti.Topology.Algebra.Order.Group
+
 /-!
 # Lebesgue differentiation on the line for extended nonnegative densities
 
@@ -82,9 +84,7 @@ theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ
   set v := IsUnifLocDoublingMeasure.vitaliFamily (volume : Measure ℝ) 1
   filter_upwards [v.ae_eventually_measure_zero_of_singular hρ] with t ht
   have hshift : Tendsto (fun δ : ℝ ↦ t + δ) (𝓝[>] 0) (𝓝[>] t) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (((continuous_const_add t).tendsto' 0 t (add_zero t)).mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ lt_add_of_pos_right t hδ)
+    tendsto_const_add_nhdsGT_zero t
   refine squeeze_zero' (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ by positivity)
     (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ ?_)
     ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp

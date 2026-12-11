@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma.Product
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Product
 public import Mathlib.NumberTheory.ModularForms.DedekindEta
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
@@ -46,8 +46,8 @@ namespace TauCeti.ModularForm
 /-- **The Siegel function through the Weierstrass `σ` function.** For `r = (r₁, r₂) ∈ ℝ²`, `τ` in
 the upper half-plane, `q = e^{2π i τ}` and `z = r₁ τ + r₂`,
 `g_r(τ) = 2π i η_D(τ)² e^{-η(z) z / 2} σ(z)`, where `η_D` is the Dedekind eta function, `σ` is
-the Weierstrass function of `ℤ τ + ℤ` and `η(z) = r₁ η(τ) + r₂ η(1)` extends its quasi-period map
-`ℝ`-linearly. -/
+the Weierstrass sigma function of `ℤ τ + ℤ` and `η(z) = r₁ η(τ) + r₂ η(1)` extends its
+quasi-period map `ℝ`-linearly. -/
 theorem siegelFunction_eq_weierstrassSigma (r : Fin 2 → ℝ) (τ : ℍ) :
     siegelFunction r τ = 2 * π * I * η τ ^ 2 *
       cexp (-(((r 0 : ℂ) * τ.periodPair.quasiPeriod ⟨_, τ.periodPair.ω₁_mem_lattice⟩ +

@@ -23,6 +23,9 @@ the magnetisation are governed on the exponential scale by the mean-field functi
 
 * `TauCeti.CurieWeiss.tendsto_log_partitionFunction_div`: for all real `β` and `h`,
   `(1 / N) log Z_N(β, h) → ψ(β, h)`.
+  In finite volume it lies between `h m_k - f_β(m_k) - log (N + 1) / N` for every level `m_k`
+  (`TauCeti.CurieWeiss.sub_log_div_le_log_partitionFunction_div`) and
+  `ψ(β, h) + log (N + 1) / N` (`TauCeti.CurieWeiss.log_partitionFunction_div_le`).
 * `TauCeti.CurieWeiss.tendsto_log_measureReal_magnetization_mem_div`: for `J ⊆ [-1, 1]`
   contained in the closure of its interior, the probability that the magnetisation lies in `J`
   satisfies `(1 / N) log P(m_N ∈ J) → -inf_J I_{β,h}`. The variant
@@ -151,6 +154,31 @@ theorem tendsto_log_sum_exp_neg_energy_div (β h : ℝ) {J : Set ℝ} [Decidable
     rw [log_mul (by positivity) (exp_pos _).ne', log_exp] at hW
     rw [div_le_iff₀ hN', add_mul, div_mul_cancel₀ _ hN'.ne']
     linarith
+
+/-- The finite-volume pressure is at most the variational pressure plus the entropy of
+choosing one of the `N + 1` magnetisation levels, divided by `N`. -/
+theorem log_partitionFunction_div_le {N : ℕ} (hN : 0 < N) (β h : ℝ) :
+    log (partitionFunction N β h) / N ≤ pressure β h + log (N + 1) / N := by
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  have hlog := log_le_log (partitionFunction_pos N β h) (partitionFunction_le N β h)
+  rw [log_mul (by positivity) (exp_pos _).ne', log_exp] at hlog
+  rw [div_le_iff₀ hN']
+  calc log (partitionFunction N β h) ≤ log (N + 1) + N * pressure β h := hlog
+    _ = (pressure β h + log (N + 1) / N) * N := by field_simp; ring
+
+/-- Every magnetisation level gives a lower bound for the finite-volume pressure, with
+error `log (N + 1) / N`. -/
+theorem sub_log_div_le_log_partitionFunction_div {N k : ℕ} (hN : 0 < N) (hk : k ≤ N)
+    (β h : ℝ) :
+    h * (((N : ℝ) - 2 * k) / N) - freeEnergy β (((N : ℝ) - 2 * k) / N) -
+        log (N + 1) / N ≤ log (partitionFunction N β h) / N := by
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  have hlog := log_le_log (by positivity) (exp_div_le_partitionFunction β h hk)
+  rw [log_div (exp_pos _).ne' (by positivity), log_exp] at hlog
+  rw [le_div_iff₀ hN']
+  calc _ = N * (h * (((N : ℝ) - 2 * k) / N) -
+        freeEnergy β (((N : ℝ) - 2 * k) / N)) - log (N + 1) := by field_simp
+    _ ≤ log (partitionFunction N β h) := hlog
 
 /-- **The thermodynamic limit of the pressure**: for all real `β` and `h`,
 `(1 / N) log Z_N(β, h) → ψ(β, h)`, the variational pressure `TauCeti.CurieWeiss.pressure β h`. -/

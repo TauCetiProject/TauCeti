@@ -300,9 +300,7 @@ theorem setIntegral_hamiltonianCurvature_exchangePerturbation_add_const (ω : Sm
       (uncurry fun t y ↦ H q t y + d q t) := fun q ↦
     (hHs q).add ((hds q).contMDiff.comp contMDiff_fst)
   -- `u ∘ Φ_c` is continuous on `S`, since `Φ_c` is continuous and maps `S` to itself.
-  have hv : ContinuousOn (u ∘ exchangeMap c) thricePuncturedSphereReal :=
-    hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn fun w hw ↦
-      (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw
+  have hv := continuousOn_comp_exchangeMap hc hu
   -- Transport both integrals along `Φ_c` and apply the pair-of-pants statement to `u ∘ Φ_c`.
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
   rw [← image_exchangeMap_thricePuncturedSphereReal hc,

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Map
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.TwoCategory.Represented
 
@@ -305,50 +304,21 @@ theorem representedImplicitTwoFunctor_comp_pathEvaluation (F : StrictPseudofunct
 `F.representedImplicitTwoFunctor`. -/
 theorem pathInclusion_comp_representedImplicitTwoFunctor (F : StrictPseudofunctor B C) :
     (Paths.pathInclusion B).comp F.representedImplicitTwoFunctor.toStrictPseudofunctor =
-      F.mapPaths.comp (Paths.pathInclusion C) := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b p; rfl
-  · intro a b p q θ
-    apply heq_of_eq
-    apply HorizontalGlobular.hom_ext
-    apply (Paths.pathCellEquiv _ _).injective
-    -- Unfold both strict compositions on 2-cells to compare their `pathCellEquiv` images.
-    change Paths.pathCellEquiv _ _
-        (F.representedImplicitTwoFunctor.map₂ ((Paths.pathInclusion B).map₂ θ)).cell =
-      Paths.pathCellEquiv _ _ ((Paths.pathInclusion C).map₂ (F.mapPaths.map₂ θ)).cell
-    rw [pathCellEquiv_representedImplicitTwoFunctor_map₂]
-    erw [Paths.pathInclusion_map₂, Paths.pathInclusion_map₂]
-    -- Both sides now apply mapPaths to the same original path cell.
-    rfl
+      F.mapPaths.comp (Paths.pathInclusion C) :=
+  StrictPseudofunctor.section_comp_eq_comp_retraction
+    (Paths.pathInclusion_comp_pathEvaluation B) (Paths.pathEvaluation_comp_pathInclusion C)
+    (representedImplicitTwoFunctor_comp_pathEvaluation F)
 
 /-- Inserting generators as singleton squares intertwines `F` with
 `F.representedImplicitTwoFunctor.generatorPseudofunctor`. -/
 theorem generatorInclusion_comp_representedImplicitTwoFunctor_generatorPseudofunctor
     (F : StrictPseudofunctor B C) :
     (Paths.generatorInclusion B).comp F.representedImplicitTwoFunctor.generatorPseudofunctor =
-      F.comp (Paths.generatorInclusion C) := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    apply heq_of_eq
-    apply (Paths.fullyFaithfulGeneratorEvaluation C _ _).map_injective
-    -- Unfold both sides to `Paths.generatorEvaluation C` so `generatorPseudofunctor_comp` applies.
-    change (Paths.generatorEvaluation C).map₂
-        (F.representedImplicitTwoFunctor.generatorPseudofunctor.map₂
-          ((Paths.generatorInclusion B).map₂ α)) =
-      (Paths.generatorEvaluation C).map₂ ((Paths.generatorInclusion C).map₂ (F.map₂ α))
-    have hnat : (Paths.generatorEvaluation C).map₂
-        (F.representedImplicitTwoFunctor.generatorPseudofunctor.map₂
-          ((Paths.generatorInclusion B).map₂ α)) =
-        F.map₂ ((Paths.generatorEvaluation B).map₂ ((Paths.generatorInclusion B).map₂ α)) :=
-      congr_arg_heq (fun K : StrictPseudofunctor _ C ↦ K.map₂ ((Paths.generatorInclusion B).map₂ α))
-        (representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvaluation F) |>.eq
-    rw [hnat, Paths.generatorEvaluation_generatorInclusion_map₂,
-      Paths.generatorEvaluation_generatorInclusion_map₂]
-    -- The remaining cell maps are both the original F.map₂.
-    rfl
+      F.comp (Paths.generatorInclusion C) :=
+  StrictPseudofunctor.section_comp_eq_comp_retraction
+    (Paths.generatorInclusion_comp_generatorEvaluation B)
+    (Paths.generatorEvaluation_comp_generatorInclusion C)
+    (representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvaluation F)
 
 /-- Strict two-sided inverse strict `2`-functors induce a represented implicit `2`-isomorphism
 between the canonical globular path presentations. -/

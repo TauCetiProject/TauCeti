@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Linearization
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
 /-!
 # The deformation complex of the commutator relation in `SU(r)`
@@ -58,6 +59,10 @@ centralizer of `x` does (`TauCeti.ker_commutatorProductCoboundary_eq_bot`).
   and `dim H¹ = (2g - 2)(r² - 1)`
   (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`); for
   `r = 2`, `ζ = -1` this is `6g - 6`.
+* **Central twists.** Multiplying the entries of `x` by central elements of `SU(r)` changes neither
+  `δ` (`TauCeti.commutatorProductCoboundary_center_mul`) nor `L`
+  (`TauCeti.commutatorProductLinearizationSpecialUnitary_center_mul`), so the deformation complex
+  of `x` depends only on the image of `x` in `PSU(r)^{2g}`.
 
 The named carrier `TauCeti.SpecialUnitaryDeformation.SurfaceH1` packages this quotient using
 `TauCeti.SpecialUnitaryDeformation.surfaceCoboundary`, the coboundary with codomain restricted
@@ -185,8 +190,8 @@ theorem coe_commutatorProductLinearizationSpecialUnitary_commutatorProductCoboun
     (Y : specialUnitaryLieAlgebra (Fin r)) :
     (commutatorProductLinearizationSpecialUnitary x (commutatorProductCoboundary x Y) :
         Matrix (Fin r) (Fin r) ℂ) =
-      Y - (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) * Y *
-        star (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) := by
+      Y - (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) * Y *
+        star (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) := by
   rw [coe_commutatorProductLinearizationSpecialUnitary_apply, commutatorProductLinearization_apply]
   simp only [coe_fst_commutatorProductCoboundary_apply, coe_snd_commutatorProductCoboundary_apply]
   -- The `j`-th summand is `f j - f (j + 1)` for the conjugates `f n = pₙ Y pₙ⁻¹` by the prefix
@@ -210,11 +215,11 @@ theorem commutatorProductLinearizationSpecialUnitary_commutatorProductCoboundary
     {Y : specialUnitaryLieAlgebra (Fin r)} :
     commutatorProductLinearizationSpecialUnitary x (commutatorProductCoboundary x Y) = 0 ↔
       Commute (Y : Matrix (Fin r) (Fin r) ℂ)
-        (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) := by
+        (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) := by
   rw [← Subtype.coe_inj,
     coe_commutatorProductLinearizationSpecialUnitary_commutatorProductCoboundary,
     ZeroMemClass.coe_zero, sub_eq_zero, eq_comm, ← commute_unitary_iff_star_right_conjugate
-      (specialUnitaryGroup_le_unitaryGroup (commutatorProduct r g x).property)]
+      (specialUnitaryGroup_le_unitaryGroup (commutatorProduct g x).property)]
   exact Commute.symm_iff
 
 /-- **The deformation complex is a complex on a twisted relation set**: if the commutator product
@@ -399,6 +404,24 @@ theorem commutatorProductCoboundary_snoc
   funext j
   refine Fin.lastCases ?_ (fun i ↦ ?_) j <;>
     apply Prod.ext <;> apply Subtype.ext <;> simp [← Matrix.star_eq_inv]
+
+/-- **Central twists do not change the coboundary.** Multiplying the entries of a tuple by central
+elements of `SU(r)` leaves the infinitesimal conjugation action `δ` unchanged, since conjugation of
+matrices by a central element, a scalar of modulus one, is trivial. Together with
+`TauCeti.commutatorProductLinearizationSpecialUnitary_center_mul`, the deformation complex of a
+tuple depends only on its image in `PSU(r)^{2g}`. -/
+@[simp]
+theorem commutatorProductCoboundary_center_mul
+    (ε : Fin g → Subgroup.center (specialUnitaryGroup (Fin r) ℂ) ×
+      Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    commutatorProductCoboundary (fun j ↦ ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) =
+      commutatorProductCoboundary x := by
+  refine LinearMap.ext fun Y ↦ funext fun j ↦ Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+  · rw [coe_fst_commutatorProductCoboundary_apply, coe_fst_commutatorProductCoboundary_apply,
+      specialUnitaryGroup.star_mul_mul_of_mem_center (ε j).1.property]
+  · rw [coe_snd_commutatorProductCoboundary_apply, coe_snd_commutatorProductCoboundary_apply,
+      specialUnitaryGroup.star_mul_mul_of_mem_center (ε j).2.property]
 
 namespace SpecialUnitaryDeformation
 

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCo
 import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.BundleMap
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 
@@ -63,7 +64,9 @@ applies.
   `deformationOperatorGramSection o L` for the Riemannian volume measure
   (`TauCeti.SeibergWitten.isFormalAdjoint_deformationOperatorGramSection`), since on a closed
   manifold the integrals of top forms in Green's formula are integrals against that measure
-  (`TauCeti.integralTopForm_smul_riemannianVolumeForm`).
+  (`TauCeti.integralTopForm_smul_riemannianVolumeForm`). Formal adjoints for that measure are
+  unique, so `L` has at most one Gram formal adjoint
+  (`TauCeti.SeibergWitten.IsGramFormalAdjoint.unique`).
 
 ## Main definitions
 
@@ -84,6 +87,7 @@ applies.
   commutator of `δ₀`, `L` read on the copies is elliptic.
 * `TauCeti.SeibergWitten.isFormalAdjoint_deformationOperatorGramSection`: Green's formula makes
   `L'` read on the copies a formal adjoint of `L` read on the copies.
+* `TauCeti.SeibergWitten.IsGramFormalAdjoint.unique`: the Gram formal adjoint is unique.
 * `TauCeti.SeibergWitten.HasAsdDeformationCommutator.isCompl_range_ker_of_isGramFormalAdjoint`:
   `Ω⁰ × Ω⁺ = L Ω¹ ⊕ ker L'`.
 * `TauCeti.SeibergWitten.HasAsdDeformationCommutator.finiteDimensional_ker`,
@@ -431,6 +435,25 @@ theorem isFormalAdjoint_deformationOperatorGramSection [CompactSpace M] [Measura
     ← integralTopForm_smul_riemannianVolumeForm o (hG _ _) (hc _),
     ← integralTopForm_smul_riemannianVolumeForm o (hG _ _) (hc _),
     ← integralTopForm_smul_riemannianVolumeForm o (hG _ _) (hc _), isGramFormalAdjoint_iff.1 hLL']
+
+/-- **Uniqueness of the Gram formal adjoint.** On a closed oriented Riemannian four-manifold, an
+operator `L : Ω¹ → Ω⁰ × Ω⁺` on smooth forms has at most one formal adjoint for the Gram inner
+products of forms: Green's formula determines `L'`. -/
+theorem IsGramFormalAdjoint.unique [CompactSpace M]
+    {L : SmoothForm I₀ M ℝ 1 →ₗ[ℝ]
+      SmoothForm I₀ M ℝ 0 × SmoothForm.selfDualForms (I := I₀) (M := M) o}
+    {L₁ L₂ : (SmoothForm I₀ M ℝ 0 × SmoothForm.selfDualForms (I := I₀) (M := M) o) →ₗ[ℝ]
+      SmoothForm I₀ M ℝ 1}
+    (h₁ : IsGramFormalAdjoint L L₁) (h₂ : IsGramFormalAdjoint L L₂) : L₁ = L₂ := by
+  -- Read on the copies, `L₁` and `L₂` are formal adjoints of the same operator for the
+  -- Riemannian volume, which is positive on open sets.
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have : IsLocallyFiniteMeasure (riemannianVolume I₀ M) := isLocallyFiniteMeasure_riemannianVolume
+  have h := (isFormalAdjoint_deformationOperatorGramSection h₁).unique
+    (isFormalAdjoint_deformationOperatorGramSection h₂)
+  refine LinearMap.ext fun p ↦ (oneFormGramSectionEquiv n M).injective ?_
+  simpa using LinearMap.congr_fun h (deformationTargetGramSectionEquiv o p)
 
 /-- The range of `L` read on the copies is the image of the range of `L`. -/
 theorem range_deformationOperatorGramSection

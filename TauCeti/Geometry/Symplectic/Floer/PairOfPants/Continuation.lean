@@ -364,6 +364,17 @@ theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le {r 
     rw [smoothTransition.zero_of_nonpos (by linarith), zero_mul, zero_smul]
   · simp
 
+/-- **Beyond the collar an end with no continuation carries the pair-of-pants datum.** At a point
+`w` of the end `q` whose signed longitudinal coordinate is at least `2`, the perturbation with no
+continuation on `q`, whose inner and outer Hamiltonians on `q` are both `G_q`, is the pair-of-pants
+perturbation of the inner Hamiltonians `G`, whatever the neck positions. -/
+theorem pairOfPantsContinuationPerturbation_update_self_of_two_le {q : Puncture} {w : ℂ}
+    (hw : 2 ≤ q.endSign * (q.endCoord w).re) (L : Puncture → ℝ) (x : M) :
+    pairOfPantsContinuationPerturbation G (update H q (G q)) L w x =
+      pairOfPantsPerturbation G w x := by
+  rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hw,
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw, update_self, continuationHomotopy_self]
+
 /-- **The perturbation is `H_r(t_r) dt_r` beyond the neck and the collar.** At a point `w` of the
 end `r` whose signed longitudinal coordinate is at least `2` and at least `L_r + 1`, the
 perturbation is the angular form of `r` scaled by the outer Hamiltonian `H_r` at the angular
@@ -614,6 +625,19 @@ theorem contDiffAt_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
     (f := fun p : (ℝ × ℝ) × V ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x)
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
+
+/-- In the real coordinates of `S`, the components of the perturbation are `Cⁿ` on `S × V`,
+jointly in the domain and target points, for `Cⁿ` inner and outer Hamiltonians. -/
+theorem contDiffOn_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContDiff ℝ n (uncurry (G q))) (hHs : ∀ q, ContDiff ℝ n (uncurry (H q)))
+    (L : Puncture → ℝ) (v : ℂ) :
+    ContDiffOn ℝ n
+      (uncurry fun z x ↦
+        pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x v)
+      (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
+  (contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs L hp.1 p.2
+    v).contDiffWithinAt
 
 /-- **The perturbation along a family of neck positions.** For neck positions `L p` depending on a
 parameter `p` of a normed space `P`, `Cⁿ` at `p`, the components of the perturbation in the real

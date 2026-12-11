@@ -405,12 +405,17 @@ theorem sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventu
   sliceDefect_eq_zero_of_eventuallyEq (x := fun _ ↦ 0)
     (hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq c q ζ.2) h
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (c : Puncture → ℝ) :
+/-- The coefficient field on conformal jets of the linearized operator of the pair-of-pants
+perturbation of the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, along the constant map `0`, is
+essentially bounded, so that `TauCeti.SymplecticForm.floerConformalSobolevOperator` realizes it. -/
+theorem memLp_floerConformalJetCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture → ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
-      modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
-      (volume.restrict thricePuncturedSphereReal) :=
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (equivRealProdCLM.symm z) x I)
+      (fun _ ↦ 0)) ∞ (volume.restrict thricePuncturedSphereReal) :=
   memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
     (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun q ↦ contDiff_div_two_mul_norm_sq c q)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
@@ -457,7 +462,8 @@ theorem denseRange_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
       (fun _ _ ↦ by ext v; simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul])
       (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
       (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
-      (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model c) hh
+      (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_pairOfPants_div_two_mul_norm_sq c)
+      hh
     have hη (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : DifferentiableAt ℝ η z :=
       ((hηc.contDiffAt (hU.mem_nhds hz)).differentiableAt two_ne_zero)
     obtain ⟨hnorm, hi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae

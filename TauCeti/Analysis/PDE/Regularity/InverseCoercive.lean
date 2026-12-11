@@ -37,9 +37,9 @@ the data for the equation with a right-hand side.
 * **De Giorgi's theorem.** A weak solution `u ∈ H¹(B(x₀, 2r))` has a precise representative
   which is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) r^(-n/2) ‖u‖_{L²(B(x₀, 2r))}`
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE`).
-* **Moser's weak Harnack inequality.** A nonnegative weak supersolution satisfies
-  `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for almost every `x ∈ B(x₀, r)`, for every `s > 0` with
-  `(n - 2) s < n`
+* **Moser's weak Harnack inequality.** A nonnegative weak supersolution on `Ω ⊇ B(x₀, 2r)`
+  satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for almost every `x ∈ B(x₀, r)`, for every
+  `s > 0` with `(n - 2) s < n`
   (`TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE`).
 * **Moser's Harnack inequality.** A nonnegative weak solution `u ∈ H¹(B(x₀, 4r))` satisfies
   `u(y) ≤ C u(x)` for almost every `x, y ∈ B(x₀, r)`
@@ -215,7 +215,7 @@ dimension and the normalization of the additive Haar measure `mu`, such that the
 Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants
 `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let `u ∈ H¹(Ω)` be a nonnegative weak
 supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≥ 0`, that is `a(u, v) ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`.
-Then on every ball with `B(x₀, 8√n r) ⊆ Ω`, `u^s` is integrable on `B(x₀, r)` and
+Then on every ball with `B(x₀, 2r) ⊆ Ω`, `u^s` is integrable on `B(x₀, r)` and
 
 `(⨍_{B(x₀, r)} u^s)^(1/s) ≤ C u(x)` for almost every `x ∈ B(x₀, r)`. -/
 theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE [Nonempty ι]
@@ -229,7 +229,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE
         (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
           0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
       (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
-      ball x₀ (8 * √(Fintype.card ι) * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ (2 * r) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       IntegrableOn (fun y => W1p.value u y ^ s) (ball x₀ r) mu ∧ ∀ᵐ x ∂mu.restrict (ball x₀ r),
         (⨍ y in ball x₀ r, W1p.value u y ^ s ∂mu) ^ s⁻¹ ≤ C * W1p.value u x := by
   obtain ⟨C, hC, hweak⟩ := exists_ae_setAverage_rpow_rpow_inv_le_mul_value (mu := mu)

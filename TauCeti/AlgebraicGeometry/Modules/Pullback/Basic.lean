@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalIsomorphism
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Refinement
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
@@ -384,11 +385,7 @@ variable {Z : Scheme.{u}}
 /-- Pullback along a morphism of schemes preserves the structure sheaf: `f^* 𝒪_Y ≅ 𝒪_X`, the
 isomorphism being Mathlib's comparison `SheafOfModules.pullbackObjUnitToUnit`. -/
 def pullbackObjUnitIso (f : X ⟶ Y) : (pullback f).obj (𝟙_ Y.Modules) ≅ 𝟙_ X.Modules :=
-  -- Instance search does not find Mathlib's `IsIso` instance for `pullbackObjUnitToUnit`, so it
-  -- is passed explicitly.
-  have : IsIso (SheafOfModules.pullbackObjUnitToUnit f.toRingCatSheafHom) :=
-    SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal _
-  @asIso _ _ _ _ (SheafOfModules.pullbackObjUnitToUnit f.toRingCatSheafHom) this
+  TauCeti.SheafOfModules.pullbackObjUnitIso f.toRingCatSheafHom
 
 /-- The hom of `pullbackObjUnitIso` is Mathlib's structure sheaf comparison map. -/
 @[simp]
@@ -454,6 +451,23 @@ lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
   -- On each open, `pushforwardId` and `(𝟙 X).toRingCatSheafHom` act as identities.
   ext U
   rfl
+
+/-- Transposing a composite through two successive pullbacks gives the composite of the
+successive adjunction transposes, followed by the pushforward composition isomorphism. -/
+lemma pullbackPushforwardAdjunction_homEquiv_comp {g : Y ⟶ Z} {f : X ⟶ Y}
+    {A : Z.Modules} {B : Y.Modules} {C D : X.Modules}
+    (a : (pullback g).obj A ⟶ B) (b : (pullback f).obj B ⟶ C) (c : C ⟶ D) :
+    (pullbackPushforwardAdjunction (f ≫ g)).homEquiv A D
+      ((pullbackComp f g).inv.app A ≫ (pullback f).map a ≫ b ≫ c) =
+      ((pullbackPushforwardAdjunction g).homEquiv A B a ≫
+        (pushforward g).map ((pullbackPushforwardAdjunction f).homEquiv B C b ≫
+          (pushforward f).map c)) ≫ (pushforwardComp f g).hom.app D := by
+  rw [← Adjunction.homEquiv_conjugateEquiv
+    ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f)),
+    conjugateEquiv_pullbackComp_inv]
+  simp only [Adjunction.comp_homEquiv, Equiv.trans_apply]
+  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
+    Adjunction.homEquiv_naturality_right]
 
 /-- The isomorphism `(f ≫ g)^* 𝒪_Z ≅ 𝒪_X` is the composite of `f^* (g^* 𝒪_Z ≅ 𝒪_Y)` and
 `f^* 𝒪_Y ≅ 𝒪_X`, through the composition isomorphism of pullback. -/

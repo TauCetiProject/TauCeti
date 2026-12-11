@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 
 /-!
@@ -13,7 +13,10 @@ public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 
 A horizontal representation evaluated in a bicategory has identity nullary and binary
 comparisons when its chosen generators are the ambient identities and composites.
-The recursive comparison then evaluates to an equality map, and the right-associated
+Such a representation already has the left-associated evaluation as its recursive
+representative (`HorizontalRepresentation.rep_eq_eval`).
+The recursive comparison then evaluates to an equality map, the concatenation
+comparison `repCompIso` evaluates to `Quiver.Path.evalComp`, and the right-associated
 length-three reduction evaluates to the ambient associator. These calculations apply
 both to globular path presentations and to horizontal paths of adjunction squares.
 
@@ -34,6 +37,18 @@ open CategoryTheory CategoryTheory.Bicategory Quiver
 variable {B : Type u} [Bicategory.{w, v} B] {V : Category.{v'} B}
   {D : StrictDoubleCategory.{s} B (pathCategory B inferInstance) V}
   (R : D.HorizontalRepresentation)
+
+/-- If a horizontal representation chooses the ambient identities and composites, its recursive
+representative is the left-associated evaluation of the path. -/
+theorem rep_eq_eval (hunit : ∀ a : B, R.unit a = 𝟙 a)
+    (hmul : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), R.mul f g = f ≫ g)
+    {a b : B} (p : Path a b) : R.rep p = p.eval := by
+  induction p with
+  | nil => exact hunit a
+  | cons p f ih =>
+    cases p with
+    | nil => rfl
+    | cons p g => exact (hmul _ f).trans (congrArg (· ≫ f) ih)
 
 /-- Evaluation of horizontal globular cells in the ambient bicategory, preserving pasting,
 whiskering, and the chosen nullary and binary comparisons. -/
@@ -77,15 +92,8 @@ def toFunctor (a b : B) : D.HorizontalGlobular a b ⥤ (a ⟶ b) where
   map_comp α β := E.map_comp α β
 
 /-- The chosen representative is the ambient left-associated evaluation. -/
-theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval := by
-  induction p with
-  | nil => exact E.unit_eq a
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g =>
-      simpa only [rep_cons_cons, E.mul_eq, Path.eval_cons_cons] using
-        congrArg (fun k ↦ k ≫ f) ih
+theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval :=
+  R.rep_eq_eval E.unit_eq E.mul_eq p
 
 /-- Whiskering a cell between nonempty paths by a singleton evaluates to ambient whiskering. -/
 theorem map_whiskerRight_toPath {a b c b' d : B} {p : Path a b} {g : b ⟶ c}
@@ -145,6 +153,77 @@ theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c �
       (α_ f g h) ≪≫ eqToIso (by rw [toFunctor_obj, Path.eval_toPath, E.mul_eq, E.mul_eq]) := by
   apply Iso.ext
   exact E.map_rightReductionIso_hom f g h
+
+/-- Pasting two horizontal globular cells evaluates to horizontal composition of the
+evaluated 2-cells conjugated by `Quiver.Path.evalComp`. -/
+theorem map_hCompHom {a b c : B} {p p' : Path a b} {q q' : Path b c}
+    (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    E.map (D.hCompHom σp σq) =
+      (Path.evalComp p q).hom ≫
+        E.map σp ▷ q.eval ≫ p'.eval ◁ E.map σq ≫ (Path.evalComp p' q').inv := by
+  have h1 : E.map (D.hCompHom σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c))) =
+      Path.whiskerRightEval (E.map σp) q := by
+    -- `hWhiskerRight.obj` uses `edgeComp` rather than explicit path composition.
+    erw [D.hCompHom_id]
+    exact E.map_whiskerRight σp q
+  have h2 : E.map (D.hCompHom (𝟙 (⟨p'⟩ : D.HorizontalGlobular a b)) σq) =
+      Path.whiskerLeftEval p' (E.map σq) := by
+    -- `hWhiskerLeft.obj` uses `edgeComp` rather than explicit path composition.
+    erw [D.id_hCompHom]
+    exact E.map_whiskerLeft p' σq
+  have h : D.hCompHom σp σq =
+      D.hCompHom σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) ≫
+        D.hCompHom (𝟙 (⟨p'⟩ : D.HorizontalGlobular a b)) σq := by
+    simpa only [Category.comp_id, Category.id_comp] using
+      D.hCompHom_comp σp (𝟙 (⟨p'⟩ : D.HorizontalGlobular a b))
+        (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) σq
+  rw [h, E.map_comp, h1, h2, Path.whiskerRightEval_def, Path.whiskerLeftEval_def]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- Evaluating the forward concatenation comparison `repCompIso` yields `Path.evalComp`,
+flanked by the equality transports identifying path evaluation with chosen representatives. -/
+theorem map_repCompIso_hom {a b c : B} (p : Path a b) (q : Path b c) :
+    E.map (R.repCompIso ⟨p⟩ ⟨q⟩).hom.hom =
+      eqToHom (E.rep_eq_eval (p.comp q)) ≫
+        (Path.evalComp p q).hom ≫
+        eqToHom ((E.mul_eq (R.rep p) (R.rep q)).trans
+          (congrArg₂ (· ≫ ·) (E.rep_eq_eval p) (E.rep_eq_eval q))).symm := by
+  have hfg : Path.evalComp (R.rep p).toPath (R.rep q).toPath = Iso.refl (R.rep p ≫ R.rep q) :=
+    (Path.evalComp_toPath _ _).trans (Path.evalCons_cons Path.nil _ _)
+  rw [HorizontalRepresentation.repCompIso_hom_hom]
+  dsimp only [StrictDoubleCategory.HorizontalGlobular.edge]
+  rw [E.map_comp, E.map_comp, StrictDoubleCategory.hCompIso_hom, E.map_hCompHom,
+    E.map_repIso_inv, E.map_repIso_hom, E.map_repIso_hom, E.map_mulIso_hom, hfg]
+  simp only [Path.eval_toPath, Iso.refl_inv,
+    Bicategory.eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom]
+  -- `Path.eval_toPath` and `eval_cons_cons` align `((R.rep p).toPath.comp (R.rep q).toPath).eval`
+  -- with `R.rep p ≫ R.rep q`, cancelling the middle identity and composing the transports.
+  change eqToHom (E.rep_eq_eval (p.comp q)) ≫
+      ((Path.evalComp p q).hom ≫ eqToHom _ ≫ eqToHom _ ≫ 𝟙 (R.rep p ≫ R.rep q)) ≫
+      eqToHom _ = _
+  simp only [Category.comp_id, Category.assoc, eqToHom_trans]
+
+/-- Isomorphism form of `PathEvaluation.map_repCompIso_hom`. -/
+theorem map_repCompIso {a b c : B} (p : Path a b) (q : Path b c) :
+    (E.toFunctor a c).mapIso ((D.singletonFunctor a c).mapIso (R.repCompIso ⟨p⟩ ⟨q⟩)) =
+      eqToIso (E.rep_eq_eval (p.comp q)) ≪≫ Path.evalComp p q ≪≫
+        eqToIso ((E.mul_eq (R.rep p) (R.rep q)).trans
+          (congrArg₂ (· ≫ ·) (E.rep_eq_eval p) (E.rep_eq_eval q))).symm :=
+  Iso.ext (E.map_repCompIso_hom p q)
+
+/-- Evaluating the inverse concatenation comparison `repCompIso` yields the inverse of
+`Path.evalComp`. -/
+theorem map_repCompIso_inv {a b c : B} (p : Path a b) (q : Path b c) :
+    E.map (R.repCompIso ⟨p⟩ ⟨q⟩).inv.hom =
+      eqToHom ((E.mul_eq (R.rep p) (R.rep q)).trans
+          (congrArg₂ (· ≫ ·) (E.rep_eq_eval p) (E.rep_eq_eval q))) ≫
+        (Path.evalComp p q).inv ≫
+        eqToHom (E.rep_eq_eval (p.comp q)).symm := by
+  have h := congrArg Iso.inv (E.map_repCompIso p q)
+  dsimp only [toFunctor, StrictDoubleCategory.singletonFunctor, inducedFunctor_obj] at h
+  simpa only [Functor.mapIso_inv, CategoryTheory.inducedFunctor_map,
+    Iso.trans_inv, eqToIso.inv, Category.assoc] using h
 
 end PathEvaluation
 

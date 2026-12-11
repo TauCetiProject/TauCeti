@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
+public import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
@@ -27,7 +29,10 @@ transverse to the orbits, and on the orbifold charts of `Z / G` built from such 
   (`TauCeti.SmoothTwoForm.eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero`). When the slice map
   `(g, v) ↦ g • s v` is a local diffeomorphism on `G × U`, the differential of `s` is injective
   on `U` with image a complement of `𝔤 · s v`, so `(ι ∘ s)^* σ` is a symplectic form on `U`
-  (`TauCeti.SmoothTwoForm.isSymplectic_mpullback_slice`).
+  (`TauCeti.SmoothTwoForm.isSymplectic_mpullback_slice`). The same holds for a map `s : X → Z`
+  from any boundaryless manifold `X` whose slice map is a local diffeomorphism `G × X → Z`, such as
+  a disjoint union of slices through countably many orbits
+  (`TauCeti.SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`).
 * **Orbifold charts.** If moreover the action is proper, `G` preserves `ι^* σ`, and the isotropy
   algebra at `x` is trivial, the finite-isotropy slice theorem
   (`ProperSMul.exists_slice_of_isotropy_eq_bot`) gives a slice `s : U → Z` through `x`, invariant
@@ -46,6 +51,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm`.
 
 * `eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero`: the pulled back form is nondegenerate on a
   complement of its kernel.
+* `isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: it is symplectic on a manifold of slices
+  transverse to the orbits.
 * `isSymplectic_mpullback_slice`: it is symplectic on a slice transverse to the orbits.
 * `exists_slice_isSymplectic_mpullback`: at a locally free point, a finite-isotropy slice on which
   it is a symplectic form invariant under the stabilizer.
@@ -116,31 +123,52 @@ variable {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [Topolog
   {IG : ModelWithCorners ℝ EG HG} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
   [LieGroup IG ∞ G] [MulAction G Z] [ContMDiffSMul IG IZ ∞ G Z]
 
+/-- **The pulled back form is symplectic on a manifold of slices.** Let `σ` be closed, with
+`ker (ι^* σ)_y = 𝔤 · y` at every point `y` of `Z`, and let `s : X → Z` be a map from a
+boundaryless manifold `X` whose slice map `(g, x) ↦ g • s x` is a smooth local diffeomorphism
+`G × X → Z`. Then the pullback of `σ` to `X` along `ι ∘ s` is a symplectic form on `X`. Unlike in
+`TauCeti.SmoothTwoForm.isSymplectic_mpullback_slice`, `X` need not be an open subset of a vector
+space: it can be a disjoint union of slices through countably many orbits, as in
+`TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot`. -/
+theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul [CompleteSpace EG] [CompleteSpace EZ]
+    (hσ : σ.IsClosed)
+    (hker : ∀ y, LinearMap.ker ((SmoothForm.mpullback ι hι σ).bilinFormAt y) =
+      (InfinitesimalAction.fundamental IG G IZ Z).orbitTangent y)
+    {ES HS X : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [CompleteSpace ES]
+    [TopologicalSpace HS] {J : ModelWithCorners ℝ ES HS} [TopologicalSpace X] [ChartedSpace HS X]
+    [IsManifold J ∞ X] [BoundarylessManifold J X] {s : X → Z}
+    (hloc : IsLocalDiffeomorph (IG.prod J) IZ ∞ fun p : G × X ↦ p.1 • s p.2) :
+    IsSymplectic (SmoothForm.mpullback (fun x ↦ ι (s x))
+      (hι.comp (contMDiff_of_contMDiff_smul_slice hloc.contMDiff)) σ) := by
+  have hs := contMDiff_of_contMDiff_smul_slice hloc.contMDiff
+  refine ⟨hσ.mpullback _ (hι.comp hs), ?_⟩
+  -- Nondegeneracy: the slice is transverse to the orbits at each of its points.
+  rw [isNondegenerate_iff_separatingLeft]
+  intro x w hw
+  obtain ⟨-, hinj, hcompl⟩ := (isLocalDiffeomorphAt_smul_slice_iff (I := IG) hs.contMDiffOn
+    isOpen_univ (mem_univ x)).1 (hloc (1, x))
+  exact eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero hι σ s hinj (hker (s x) ▸ hcompl) w
+    fun w' ↦ (SmoothForm.eval₂_mpullback _ _ σ x w w').symm.trans (hw w')
+
 /-- **The pulled back form is symplectic on slices.** Let `σ` be closed, with
-`ker (ι^* σ)_y = 𝔤 · y` at every point `y` of `Z`, and let `s : W → Z` be smooth on an open subset
-`U` of `W`, with slice map `(g, v) ↦ g • s v` a local diffeomorphism on `G × U`. Then the pullback
-of `σ` to `U` along `ι ∘ s` is a symplectic form on `U`. -/
+`ker (ι^* σ)_y = 𝔤 · y` at every point `y` of `Z`, and let `s : W → Z` have slice map
+`(g, v) ↦ g • s v` a local diffeomorphism on `G × U`, for an open subset `U` of `W`. Then the
+pullback of `σ` to `U` along `ι ∘ s` is a symplectic form on `U`. -/
 theorem isSymplectic_mpullback_slice [CompleteSpace EG] [CompleteSpace EZ] (hσ : σ.IsClosed)
     (hker : ∀ y, LinearMap.ker ((SmoothForm.mpullback ι hι σ).bilinFormAt y) =
       (InfinitesimalAction.fundamental IG G IZ Z).orbitTangent y)
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W] {s : W → Z}
     {U : Opens W} (hs : ContMDiff 𝓘(ℝ, W) IP ∞ (fun v : U ↦ ι (s v)))
-    (hsU : ContMDiffOn 𝓘(ℝ, W) IZ ∞ s U)
     (hloc : IsLocalDiffeomorphOn (IG.prod 𝓘(ℝ, W)) IZ ∞ (fun p : G × W ↦ p.1 • s p.2)
       (univ ×ˢ (U : Set W))) :
-    IsSymplectic (SmoothForm.mpullback _ hs σ) := by
-  refine ⟨hσ.mpullback _ hs, ?_⟩
-  -- Nondegeneracy: the slice is transverse to the orbits at each of its points.
-  rw [isNondegenerate_iff_separatingLeft]
-  intro v w hw
-  have hvU : (v : W) ∈ (U : Set W) := v.property
-  obtain ⟨-, hinj, hcompl⟩ := (isLocalDiffeomorphAt_smul_slice_iff (I := IG) hsU U.isOpen hvU).1
-    (hloc ⟨(1, v), mem_univ _, hvU⟩)
-  refine eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero hι σ s hinj (hker (s v) ▸ hcompl) w
-    fun w' ↦ ?_
-  -- On the open set `U` the differential of `ι ∘ s` is that of the slice map on `W`.
-  exact (eval₂_mpullback_comp_subtype_val (g := fun y : W ↦ ι (s y)) hs σ v w w').symm.trans
-    (hw w')
+    IsSymplectic (SmoothForm.mpullback _ hs σ) :=
+  -- On `G × U`, the slice map is that on `G × W` composed with the inclusion of an open subset.
+  isSymplectic_mpullback_of_isLocalDiffeomorph_smul hι σ hσ hker fun p ↦
+    -- Both sides send `(g, v)` to `g • s v`: the coercion of `Diffeomorph.refl` unfolds to `id`.
+    IsLocalDiffeomorphAt.comp
+      (hf := ((Diffeomorph.refl IG G ∞).isLocalDiffeomorph p.1).prodMap
+        (isLocalDiffeomorph_subtype_val p.2))
+      (hg := hloc ⟨(p.1, (p.2 : W)), mem_univ _, p.2.property⟩)
 
 /-! ### Symplectic slices at locally free points -/
 
@@ -205,7 +233,7 @@ theorem exists_slice_isSymplectic_mpullback [FiniteDimensional ℝ EG] [FiniteDi
     hcomplV, hρ, h0U, hs0, hsL, hloc, fun k v ↦ ⟨rfl, (hUinv k v v.property).2⟩, hiff,
     continuous_quot_mk.comp hsU'.continuous,
     TauCeti.MulAction.isOpenMap_quotientMk_slice hU hloc.isLocalHomeomorphOn,
-    isSymplectic_mpullback_slice hι σ hσ hker hs hsU hloc, fun k ↦ ?_⟩
+    isSymplectic_mpullback_slice hι σ hσ hker hs hloc, fun k ↦ ?_⟩
   -- Invariance: `ι ∘ s ∘ r k` is `ι ∘ s` followed by `k`, which preserves `ι^* σ`.
   have hk := ContMDiffSMul.contMDiff_const_smul (I := IG) (I' := IZ) (n := ∞) (k : G) (M := Z)
   rw [SmoothForm.mpullback_mpullback_of_comp_eq (hr k) hs hsU' (hι.comp hk)

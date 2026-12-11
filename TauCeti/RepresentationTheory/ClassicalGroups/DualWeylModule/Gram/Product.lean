@@ -36,17 +36,21 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
 * `TauCeti.DualWeylModule.prodGramMatrix_def`,
   `TauCeti.DualWeylModule.prodGramMatrix_apply`,
   `TauCeti.DualWeylModule.prodGramMatrix_map`,
+  `TauCeti.DualWeylModule.prodGramMatrix_unique`,
   `TauCeti.DualWeylModule.prodGramMatrix_eq_transpose_mul_self`,
   `TauCeti.DualWeylModule.isSymm_prodGramMatrix`,
   `TauCeti.DualWeylModule.transpose_prodGramMatrix`, and
-  `TauCeti.DualWeylModule.posDef_prodGramMatrix`: entry formula, base change, factorization
-  `G = ιᵀ * ι`, symmetry, and positive definiteness over any commutative star ring with
-  translation-invariant partial order satisfying `0 < star x * x` for `x ≠ 0`.
+  `TauCeti.DualWeylModule.posDef_prodGramMatrix`: entry formula, base change, the case of a single
+  place, factorization `G = ιᵀ * ι`, symmetry, and positive definiteness over any commutative star
+  ring with translation-invariant partial order satisfying `0 < star x * x` for `x ≠ 0`.
+* `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_unique`: over a single place, the Kronecker
+  product of Schur matrices is the one-place Schur matrix, reindexed.
 * `TauCeti.DualWeylModule.prodGramMatrix_mul_kroneckerPi_schurMatrix`: transpose adjointness
   `G * S(g) = S(gᵀ)ᵀ * G` for rectangular families `g`.
 * `TauCeti.DualWeylModule.prodWeylKernel_def`,
   `TauCeti.DualWeylModule.prodWeylKernel_map`,
   `TauCeti.DualWeylModule.prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec`,
+  `TauCeti.DualWeylModule.span_range_prodEvalVector_map_eq_top`,
   `TauCeti.DualWeylModule.span_range_algebraMap_prodEvalVector_eq_top`, and
   `TauCeti.DualWeylModule.prodGramMatrix_eq_iff`: defining formula, base change, kernel expansion
   `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)`, spanning by product evaluation vectors, and uniqueness of
@@ -103,6 +107,24 @@ theorem prodGramMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) (μ : Φ �
     (prodGramMatrix R N μ).map φ = prodGramMatrix S N μ := by
   rw [prodGramMatrix, map_kroneckerPi]
   simp only [prodGramMatrix, gramMatrix_map]
+
+/-- Over a single place, `prodGramMatrix` is the one-place Gram matrix, reindexed along
+`Equiv.piUnique`. -/
+theorem prodGramMatrix_unique [Unique Φ] (μ : Φ → YoungDiagram) :
+    prodGramMatrix R N μ = (gramMatrix R (N default) (μ default)).submatrix
+      (Equiv.piUnique fun τ ↦ BoundedSSYT (N τ) (μ τ))
+      (Equiv.piUnique fun τ ↦ BoundedSSYT (N τ) (μ τ)) :=
+  kroneckerPi_unique _
+
+/-- Over a single place, the Kronecker product of the Schur matrices `schurMatrix (μ τ) (z τ)` is
+the one-place Schur matrix of `z default`, reindexed along `Equiv.piUnique`. -/
+theorem kroneckerPi_schurMatrix_unique [Unique Φ] (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (kroneckerPi fun τ ↦ schurMatrix (μ τ) (z τ)) =
+      (schurMatrix (μ default) (z default)).submatrix
+        (Equiv.piUnique fun τ ↦ BoundedSSYT (N' τ) (μ τ))
+        (Equiv.piUnique fun τ ↦ BoundedSSYT (N τ) (μ τ)) :=
+  kroneckerPi_unique _
 
 /-- **Factorization of the multi-place Gram matrix**: `G = ιᵀ * ι`. -/
 theorem prodGramMatrix_eq_transpose_mul_self [DecidableEq Φ] (μ : Φ → YoungDiagram) :
@@ -173,6 +195,18 @@ theorem prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec [DecidableEq Φ] {n :
   exact Finset.prod_congr rfl fun τ _ ↦
     weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ τ) (x τ) (y τ)
 
+/-- For a ring homomorphism `φ : R →+* K` into a field with infinite image, the product evaluation
+vectors `prodEvalVector μ hμ (x.map φ)` at the images of families of `R`-valued matrices span
+`(∀ τ, BoundedSSYT (N τ) (μ τ)) → K`, whenever each `μ τ` has at most `n τ` rows. -/
+theorem span_range_prodEvalVector_map_eq_top {K : Type*} [Field K] {n : Φ → ℕ}
+    (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (φ : R →+* K)
+    (hφ : (Set.range φ).Infinite) :
+    Submodule.span K (Set.range fun x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R ↦
+      prodEvalVector μ hμ fun τ ↦ (x τ).map φ) = ⊤ := by
+  simpa only [prodEvalVector_def] using span_range_prod_coordinates_eq_top
+    (fun τ (x : Matrix (Fin (N τ)) (Fin (n τ)) R) ↦ evalVector (μ τ) (hμ τ) (x.map φ))
+    fun τ ↦ span_range_evalVector_map_eq_top (hμ τ) φ hφ
+
 /-- Over the fraction field of an infinite integral domain `R`, the images of the product evaluation
 vectors `prodEvalVector μ hμ x` span `(∀ τ, BoundedSSYT (N τ) (μ τ)) → FractionRing R`, whenever
 each `μ τ` has at most `n τ` rows. -/
@@ -181,10 +215,8 @@ theorem span_range_algebraMap_prodEvalVector_eq_top [IsDomain R] [Infinite R] {n
     Submodule.span (FractionRing R) (Set.range fun
         x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R ↦
         algebraMap R (FractionRing R) ∘ prodEvalVector μ hμ x) = ⊤ := by
-  simpa only [prodEvalVector_def, Function.comp_def, map_prod] using
-    span_range_prod_coordinates_eq_top
-      (fun τ x ↦ algebraMap R (FractionRing R) ∘ evalVector (μ τ) (hμ τ) x)
-      fun τ ↦ span_range_algebraMap_evalVector_eq_top (R := R) (N := N τ) (μ := μ τ) (hμ τ)
+  simpa only [prodEvalVector_map] using span_range_prodEvalVector_map_eq_top (N := N) μ hμ _
+    (Set.infinite_range_of_injective (IsFractionRing.injective R (FractionRing R)))
 
 /-- **Uniqueness of the multi-place Gram matrix.** Over an infinite integral domain, for instance
 `ℤ`, `prodGramMatrix R N μ` is the unique matrix `A` satisfying

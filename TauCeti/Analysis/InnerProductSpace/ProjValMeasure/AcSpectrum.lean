@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralType
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectrumOf
-public import Mathlib.Topology.Perfect
 
 /-!
 # The absolutely continuous spectrum of a projection-valued measure
@@ -47,15 +45,6 @@ quantifies over them directly.
   `TauCeti.ProjValMeasure.Icc_subset_acSpectrum_iff`: for `σ`-finite `ν`, criteria for an open
   set or a closed interval to lie in, or (on a hereditarily Lindelöf space) to avoid, `σ_ac(P)`
   in terms of the absolutely continuous parts of the diagonal measures.
-
-## Implementation notes
-
-The single-vector characterisation glues countably many vectors. Given a decreasing open
-neighbourhood basis `V_n` of `t`, each `V_n` is charged by some vector of absolutely continuous
-type, which then charges an annulus `V_n \ V_m` because it does not charge `{t}`. The annuli
-along a suitable subsequence are pairwise disjoint, and
-`TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_forall_diag_ne_zero` produces one vector
-of absolutely continuous type charging all of them.
 
 ## References
 
@@ -112,13 +101,8 @@ theorem mem_acSpectrum_iff_forall_exists_withDensity_rnDeriv [SigmaFinite ν] :
 /-- On a hereditarily Lindelöf space, if the reference measure has zero singleton masses, the
 absolutely continuous spectrum is a perfect set: it is closed and has no isolated points. -/
 theorem perfect_acSpectrum [HereditarilyLindelofSpace X] [NullSingletonClass ν] :
-    Perfect (P.acSpectrum ν) := by
-  refine ⟨isClosed_spectrumOf P _, preperfect_iff_nhds.2 fun t ht U hU ↦ ?_⟩
-  obtain ⟨f, hf, hpos⟩ := mem_spectrumOf_iff.1 ht U hU
-  have hdiff : 0 < P.diag f (U \ {t}) := by
-    rwa [measure_sdiff_null (hf (measure_singleton t))]
-  obtain ⟨y, ⟨hyU, hyt⟩, hy⟩ := nonempty_inter_support_of_pos hdiff
-  exact ⟨y, ⟨hyU, support_diag_subset_spectrumOf (f := f) hf hy⟩, hyt⟩
+    Perfect (P.acSpectrum ν) :=
+  perfect_spectrumOf fun _ hf x ↦ hf (measure_singleton x)
 
 /-- For `σ`-finite `ν`, an open set lies in the absolutely continuous spectrum exactly when each
 of its nonempty open subsets carries absolutely continuous mass of some diagonal measure. -/
@@ -152,57 +136,12 @@ section SingleVector
 
 variable [OpensMeasurableSpace X]
 
-/-- If no absolutely continuous diagonal measure charges `{t}` and `t ∈ σ_ac(P)`, then for a
-decreasing open neighbourhood basis `V` of `t` each `V n` contains an annulus `V n \ V m`, with
-`n < m`, charged by an absolutely continuous diagonal measure. -/
-private theorem exists_lt_diag_sdiff_ne_zero [T1Space X] (ht : t ∈ P.acSpectrum ν)
-    (hatom : ∀ g : H, P.diag g ≪ ν → P.diag g {t} = 0) {V : ℕ → Set X}
-    (hVo : ∀ n, IsOpen (V n)) (hV : (𝓝 t).HasAntitoneBasis V) (n : ℕ) :
-    ∃ m, n < m ∧ ∃ g : H, P.diag g ≪ ν ∧ P.diag g (V n \ V m) ≠ 0 := by
-  have hVinter : ⋂ n, V n = {t} := by simpa using biInter_basis_nhds hV.toHasBasis
-  obtain ⟨g, hg, hpos⟩ := mem_spectrumOf_iff.1 ht (V n) (hV.mem n)
-  have hlim : Tendsto (fun m ↦ P.diag g (V m)) atTop (𝓝 0) := by
-    simpa [Function.comp_def, hVinter, hatom g hg] using
-      tendsto_measure_iInter_atTop (μ := P.diag g)
-        (fun m ↦ (hVo m).measurableSet.nullMeasurableSet) hV.antitone ⟨0, measure_ne_top _ _⟩
-  obtain ⟨m, hnm, hm⟩ := ((eventually_gt_atTop n).and ((tendsto_order.1 hlim).2 _ hpos)).exists
-  refine ⟨m, hnm, g, hg, ?_⟩
-  rw [measure_sdiff (hV.antitone hnm.le) (hVo m).measurableSet.nullMeasurableSet
-    (measure_ne_top _ _)]
-  exact (tsub_pos_of_lt hm).ne'
-
 /-- On a first countable `T₁` opens-measurable space a single vector witnesses membership in the
 absolutely continuous spectrum: `t ∈ σ_ac(P)` exactly when `t` lies in the support of
 `P.diag f` for some `f` whose diagonal measure is absolutely continuous. -/
 theorem mem_acSpectrum_iff_exists_mem_support [FirstCountableTopology X] [T1Space X] :
-    t ∈ P.acSpectrum ν ↔ ∃ f : H, P.diag f ≪ ν ∧ t ∈ (P.diag f).support := by
-  refine ⟨fun ht ↦ ?_, fun ⟨f, hf, hft⟩ ↦ support_diag_subset_spectrumOf (f := f) hf hft⟩
-  -- An atom at `t` of an absolutely continuous diagonal measure witnesses membership.
-  by_cases hatom : ∃ g : H, P.diag g ≪ ν ∧ P.diag g {t} ≠ 0
-  · obtain ⟨g, hg, hgt⟩ := hatom
-    refine ⟨g, hg, (mem_support_iff_forall t).2 fun U hU ↦ ?_⟩
-    exact (pos_iff_ne_zero.2 hgt).trans_le
-      (measure_mono (singleton_subset_iff.2 (mem_of_mem_nhds hU)))
-  simp only [not_exists, not_and, not_not] at hatom
-  -- Otherwise use a decreasing open basis `V` at `t`; each `V n` is charged on an annulus.
-  obtain ⟨V, hVo, hV⟩ := (nhds_basis_opens t).exists_antitone_subbasis
-  choose m hm g hg hgV using exists_lt_diag_sdiff_ne_zero ht hatom (fun n ↦ (hVo n).2) hV
-  -- Along the iterates `s k = m^[k] 0` the annuli `V (s k) \ V (s (k + 1))` are disjoint.
-  set s : ℕ → ℕ := fun k ↦ m^[k] 0
-  have hs_succ : ∀ k, s (k + 1) = m (s k) := fun k ↦ Function.iterate_succ_apply' m k 0
-  have hs : StrictMono s := strictMono_nat_of_lt_succ fun k ↦ hs_succ k ▸ hm (s k)
-  set A : ℕ → Set X := fun k ↦ V (s k) \ V (s (k + 1))
-  have hA : ∀ k, MeasurableSet (A k) := fun k ↦
-    (hVo _).2.measurableSet.diff (hVo _).2.measurableSet
-  have hd : Pairwise (Disjoint on A) := by
-    refine (pairwise_disjoint_on A).2 fun i j hij ↦ ?_
-    refine disjoint_left.2 fun x hxi hxj ↦ hxi.2 ?_
-    exact hV.antitone (hs.monotone (Nat.succ_le_of_lt hij)) hxj.1
-  obtain ⟨f, hf, hfA⟩ := P.exists_diag_absolutelyContinuous_forall_diag_ne_zero hA hd
-    (fun k ↦ hg (s k)) fun k ↦ by simpa [A, hs_succ] using hgV (s k)
-  refine ⟨f, hf, (hV.toHasBasis.mem_measureSupport).2 fun i _ ↦ ?_⟩
-  refine (pos_iff_ne_zero.2 (hfA i)).trans_le (measure_mono ?_)
-  exact sdiff_subset.trans (hV.antitone (hs.le_apply))
+    t ∈ P.acSpectrum ν ↔ ∃ f : H, P.diag f ≪ ν ∧ t ∈ (P.diag f).support :=
+  mem_spectrumOf_iff_exists_mem_support fun _ _ hg hf ↦ hf.trans (absolutelyContinuous_sum_left hg)
 
 /-- On a first countable `T₁` opens-measurable space, for `σ`-finite `ν`, `t ∈ σ_ac(P)` exactly
 when `t` lies in the support of the absolutely continuous part `ν.withDensity (μ_f.rnDeriv ν)` of

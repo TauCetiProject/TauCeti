@@ -78,8 +78,8 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   `eventually_memLp_floerJetCoeff_preglue_of_eventually_eq`,
   `eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq`). The statements for the
   datum `K = H_t dt` are the case of constant data. From this comparison,
-  `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent` deduces right inverses of `D_{w_R}`
-  bounded independently of `R` and the additivity of the Fredholm index.
+  `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic` deduces right inverses of
+  `D_{w_R}` bounded independently of `R` and the additivity of the Fredholm index.
 * **The kernel along the pre-glued map.** On `W^{1,q}`, for every finite exponent `1 ≤ q`,
   stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish for `s > T` and for
   `s < -T` respectively, so that `(ξ, σ) ↦ D_u ξ + ι₁ σ` and `(ξ, σ) ↦ D_v ξ + ι₂ σ` have bounded

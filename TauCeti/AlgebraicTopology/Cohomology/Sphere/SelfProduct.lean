@@ -18,8 +18,14 @@ import TauCeti.Algebra.Ring.Basic
 
 The pullbacks of the normalized top class of `Sⁿ` along the first and second projections
 form a basis of `Hⁿ(Sⁿ × Sⁿ; k)` for `n > 0`, over any commutative ring. Their squares
-vanish, and their ordered cup product evaluates to one on the cross product of the native
-homology generators. The reverse order contributes the sign `(-1)^(n*n)`.
+vanish, and their ordered cup product evaluates on a cross product `u × v` to the product
+`⟨θ, u⟩ ⟨θ, v⟩` of the values of the dual `θ` of the native homology generator
+(`TauCeti.singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross`), so to one
+on the cross product of the native homology generators. The reverse order contributes the sign
+`(-1)^(n*n)`. On the image `g_* x` of a class under a map `g` to the product, each factor class
+evaluates as `θ` does on the image of `x` under the corresponding component of `g`
+(`TauCeti.singularKronecker_sphereSelfProdBasis_zero_map`,
+`TauCeti.singularKronecker_sphereSelfProdBasis_one_map`).
 
 In even dimension the matrix is the hyperbolic plane. In particular this computes the
 integral cup pairing of `S² × S²`, with the factor classes and their signs retained.
@@ -92,6 +98,40 @@ lemma singularCohomologySphereSelfProdBasis_one (d : ℕ) :
   rw [TopCat.singularCohomologySphereProdEquiv_apply]
   simp [singularCohomologyTopCatSphereEquiv_symm_eq_smul]
 
+/-- The first factor class evaluates on the image `g_* x` of a class under a map `g` to the product
+as the dual `θ` of the standard generator evaluates on the image of `x` under the first component
+`g ≫ pr₁` of `g`. -/
+lemma singularKronecker_sphereSelfProdBasis_zero_map (d : ℕ) {P : TopCat.{w}}
+    (g : P ⟶ TopCat.sphere.{w} (d + 1) ⊗ TopCat.sphere.{w} (d + 1))
+    (x : ((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj P) :
+    (TopCat.sphere.{w} (d + 1) ⊗ TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+        (singularCohomologySphereSelfProdBasis k d 0)
+        ((((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj (𝟙_ (ModuleCat.{w} k))).map
+          g) x) =
+      (TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+        (singularCohomologyTopCatSphereGenerator k d)
+        ((((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj (𝟙_ (ModuleCat.{w} k))).map
+          (g ≫ CartesianMonoidalCategory.fst _ _)) x) := by
+  rw [singularCohomologySphereSelfProdBasis_zero, TopCat.singularKronecker_naturality,
+    Functor.map_comp, ModuleCat.comp_apply, ModuleCat.comp_apply]
+
+/-- The second factor class evaluates on the image `g_* x` of a class under a map `g` to the
+product as the dual `θ` of the standard generator evaluates on the image of `x` under the second
+component `g ≫ pr₂` of `g`. -/
+lemma singularKronecker_sphereSelfProdBasis_one_map (d : ℕ) {P : TopCat.{w}}
+    (g : P ⟶ TopCat.sphere.{w} (d + 1) ⊗ TopCat.sphere.{w} (d + 1))
+    (x : ((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj (𝟙_ (ModuleCat.{w} k))).obj P) :
+    (TopCat.sphere.{w} (d + 1) ⊗ TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+        (singularCohomologySphereSelfProdBasis k d 1)
+        ((((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj (𝟙_ (ModuleCat.{w} k))).map
+          g) x) =
+      (TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+        (singularCohomologyTopCatSphereGenerator k d)
+        ((((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj (𝟙_ (ModuleCat.{w} k))).map
+          (g ≫ CartesianMonoidalCategory.snd _ _)) x) := by
+  rw [singularCohomologySphereSelfProdBasis_one, TopCat.singularKronecker_naturality,
+    Functor.map_comp, ModuleCat.comp_apply, ModuleCat.comp_apply]
+
 /-- The cross product of the two standard sphere homology generators, with coefficients
 transported from `k ⊗ k` to `k` by the left unitor. -/
 def singularHomologySphereSelfProdClass (d : ℕ) :
@@ -126,6 +166,26 @@ lemma singularCup_sphereSelfProd_basis_self (d : ℕ) (i : Fin 2) :
       singularCohomologySphereSelfProdBasis_one, TopCat.singularCup_naturality,
       TopCat.singularCup_singularCohomologyTopCatSphereGenerator_self, map_zero]
 
+/-- The ordered product of the factor classes evaluates on a cross product `u × v` to
+`⟨θ, u⟩ ⟨θ, v⟩`, where `θ` is the dual of the standard generator of `H_{d+1}(Sᵈ⁺¹; k)`. -/
+lemma singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross (d : ℕ)
+    (u v : ((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj
+      (𝟙_ (ModuleCat.{w} k))).obj (TopCat.sphere.{w} (d + 1))) :
+    (TopCat.sphere.{w} (d + 1) ⊗ TopCat.sphere.{w} (d + 1)).singularCupPairing k rfl
+      (((singularHomologyFunctor (ModuleCat.{w} k) (d + 1 + (d + 1))).map
+        (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app _
+        (TopCat.singularHomologyCross _ _ (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k))
+          (d + 1) (d + 1) (d + 1 + (d + 1)) rfl (u ⊗ₜ v)))
+      (singularCohomologySphereSelfProdBasis k d 0)
+      (singularCohomologySphereSelfProdBasis k d 1) =
+      (TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+          (singularCohomologyTopCatSphereGenerator k d) u *
+        (TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+          (singularCohomologyTopCatSphereGenerator k d) v := by
+  rw [singularCohomologySphereSelfProdBasis_zero, singularCohomologySphereSelfProdBasis_one,
+    TopCat.singularCupPairing_apply,
+    TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross]
+
 /-- The ordered product of the factor classes evaluates to one on the cross product
 of the standard homology generators. -/
 lemma singularCupPairing_sphereSelfProd_basis_zero_one (d : ℕ) :
@@ -133,9 +193,8 @@ lemma singularCupPairing_sphereSelfProd_basis_zero_one (d : ℕ) :
       (singularHomologySphereSelfProdClass k d)
       (singularCohomologySphereSelfProdBasis k d 0)
       (singularCohomologySphereSelfProdBasis k d 1) = 1 := by
-  rw [singularCohomologySphereSelfProdBasis_zero, singularCohomologySphereSelfProdBasis_one,
-    TopCat.singularCupPairing_apply, singularHomologySphereSelfProdClass_def,
-    TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross]
+  rw [singularHomologySphereSelfProdClass_def,
+    singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross]
   simp
 
 /-- Reversing the order of the factor classes gives the middle-degree commutativity sign. -/
