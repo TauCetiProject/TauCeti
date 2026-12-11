@@ -245,6 +245,13 @@ theorem pullbackCoeffPow_apply_of_continuousAt {n : ℕ} {σ : ℍ}
     pullbackCoeffPow ω hω n σ = ↑(pullbackCoeff ω σ ^ n) :=
   MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _ (hc.pow n)
 
+/-- The powers of the coefficient of `π^* ω` multiply: `f ^ (m + n) = f ^ m f ^ n`. -/
+theorem pullbackCoeffPow_add (m n : ℕ) :
+    pullbackCoeffPow ω hω (m + n) = pullbackCoeffPow ω hω m * pullbackCoeffPow ω hω n := by
+  simp only [pullbackCoeffPow, MeromorphicFunction.ofMeromorphic_pow
+    (fun τ ↦ meromorphicAt_pullbackCoeff ω (hω (ofQuotient (Quotient.mk _ τ))))]
+  exact pow_add _ m n
+
 include hω₀ in
 theorem pullbackCoeffPow_ne_zero (n : ℕ) : pullbackCoeffPow ω hω n ≠ 0 := by
   intro h

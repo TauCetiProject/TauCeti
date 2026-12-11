@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Tower
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Cusp
@@ -16,7 +17,8 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 # The cusps of `Γ(N)`
 
 Every cusp of `Γ(N)` has width `N`, and the number `ε∞` of cusps of `Γ(N)` satisfies
-`2 N ε∞ = |SL(2, ℤ / N)|` for `N ≥ 3`, while `Γ(1)` has one cusp and `Γ(2)` has three. These are
+`2 N ε∞ = |SL(2, ℤ / N)|` for `N ≥ 3`, while `Γ(1)` has one cusp, `Γ(2)` has three and `Γ(3)` has
+four. Every cusp of `Γ(N)` is regular, so in odd weight all of them count in `c_reg`. These are
 the cusp counts of the dimension formulas for `Γ(N)`. Cusps are counted as the cusp orbits of the
 effective image of `Γ(N)` in `PSL(2, ℝ)`, the boundary orbits adjoined to its analytic quotient
 `X(N)`.
@@ -40,8 +42,11 @@ At level `0` the group `Γ(0)` is trivial, so it has no cusps, and `±Γ(0)` has
   multiplicity `N` over `X(1)`.
 * `TauCeti.mul_card_cuspOrbit_Gamma`: `N ε∞ = [SL(2, ℤ) : ±Γ(N)]`.
 * `TauCeti.two_mul_mul_card_cuspOrbit_Gamma`: `2 N ε∞ = |SL(2, ℤ / N)|` for `N ≥ 3`.
-* `TauCeti.card_cuspOrbit_Gamma_one`, `TauCeti.card_cuspOrbit_Gamma_two`: `Γ(1)` has one cusp and
-  `Γ(2)` has three.
+* `TauCeti.card_cuspOrbit_Gamma_one`, `TauCeti.card_cuspOrbit_Gamma_two`,
+  `TauCeti.card_cuspOrbit_Gamma_three`: `Γ(1)` has one cusp, `Γ(2)` has three and `Γ(3)` has four.
+* `TauCeti.isRegular_cuspOrbit_Gamma`: every cusp of `Γ(N)` is regular for the image of `Γ(N)` in
+  `SL(2, ℝ)`, so `c_reg = ε∞` and `c_irr = 0` (`TauCeti.card_isRegular_cuspOrbit_Gamma` and
+  `TauCeti.card_not_isRegular_cuspOrbit_Gamma`).
 
 ## References
 
@@ -127,5 +132,47 @@ theorem card_cuspOrbit_Gamma_two : Nat.card ((Gamma 2).map sl2zToPSL2R).CuspOrbi
   rw [Subgroup.withCenter_eq_self_iff.mpr (Matrix.SpecialLinearGroup.center_le_iff_neg_one_mem.mpr
     (neg_one_mem_Gamma_iff.mpr dvd_rfl)), index_Gamma_two] at h
   omega
+
+/-- **`Γ(3)` has four cusps**: `-I ∉ Γ(3)`, so `6 ε∞ = |SL(2, ℤ / 3)| = 24`. -/
+@[simp]
+theorem card_cuspOrbit_Gamma_three : Nat.card ((Gamma 3).map sl2zToPSL2R).CuspOrbit = 4 := by
+  have h := two_mul_mul_card_cuspOrbit_Gamma (N := 3) le_rfl
+  rw [← index_Gamma, index_Gamma_three] at h
+  omega
+
+variable {N} in
+/-- **Every cusp of `Γ(N)` is regular**, for the image of `Γ(N)` in `SL(2, ℝ)`. For `N ∣ 2` that
+image contains `-1`. Otherwise the trace of an element of `Γ(N)` is `2` modulo `N ^ 2`
+(`CongruenceSubgroup.sq_dvd_two_sub_trace_of_mem_Gamma`), so it is never `-2`. -/
+@[simp]
+theorem isRegular_cuspOrbit_Gamma (C : ((Gamma N).map sl2zToPSL2R).CuspOrbit) :
+    C.IsRegular ((Gamma N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
+  by_cases h2 : N ∣ 2
+  · refine Subgroup.CuspOrbit.isRegular_of_neg_one_mem (Gamma N).map_mk'_map_specialLinearGroupMap
+      (Subgroup.mem_map.mpr ⟨-1, neg_one_mem_Gamma_iff.mpr h2, ?_⟩) C
+    exact Matrix.SpecialLinearGroup.map_neg_one _
+  refine Subgroup.CuspOrbit.isRegular_of_forall_trace_ne_neg_two
+    (Gamma N).map_mk'_map_specialLinearGroupMap (fun g hg htr ↦ h2 ?_) C
+  obtain ⟨γ, hγ, rfl⟩ := Subgroup.mem_map.mp hg
+  have htr' : (γ : Matrix (Fin 2) (Fin 2) ℤ).trace = -2 := by
+    simp only [Matrix.trace_fin_two, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
+      eq_intCast] at htr ⊢
+    exact_mod_cast htr
+  have h4 := sq_dvd_two_sub_trace_of_mem_Gamma hγ
+  rw [htr', sub_neg_eq_add, ← two_mul, ← sq] at h4
+  exact Int.natCast_dvd_natCast.mp ((Int.pow_dvd_pow_iff two_ne_zero).mp h4)
+
+/-- **All cusps of `Γ(N)` are regular**: `c_reg = ε∞`. -/
+theorem card_isRegular_cuspOrbit_Gamma :
+    Nat.card {C : ((Gamma N).map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular ((Gamma N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} =
+      Nat.card ((Gamma N).map sl2zToPSL2R).CuspOrbit :=
+  Nat.card_congr (Equiv.subtypeUnivEquiv isRegular_cuspOrbit_Gamma)
+
+/-- **`Γ(N)` has no irregular cusp**: `c_irr = 0`. -/
+theorem card_not_isRegular_cuspOrbit_Gamma :
+    Nat.card {C : ((Gamma N).map sl2zToPSL2R).CuspOrbit //
+      ¬C.IsRegular ((Gamma N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} = 0 :=
+  Nat.card_eq_zero.mpr (.inl ⟨fun C ↦ C.property (isRegular_cuspOrbit_Gamma C.val)⟩)
 
 end TauCeti
