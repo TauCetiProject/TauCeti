@@ -22,10 +22,12 @@ elementary, and every root element is therefore a commutator of elementary eleme
 
 The hypothesis on `s` holds over every field with more than three elements. It cannot be dropped:
 `SL₂(𝔽₂)` and `SL₂(𝔽₃)` are solvable. Over the fields with two and three elements, where no such
-`s` exists, the elementary subgroup is still perfect in rank at least two, with two exceptions:
-in the types `B₂` and `G₂` over the field with two elements it is not perfect. That statement is
+`s` exists, the elementary subgroup is still perfect in rank at least two, except possibly in the
+types `B₂` and `G₂` over the field with two elements: this is
 `ChevalleyDatum.isPerfect_elementarySubgroup_of_natCard_ne_two`, proved from the commutator
-formula in `TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.Perfect`.
+formula in `TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.Perfect`. That theorem says
+nothing about the two excluded cases. They are genuine exceptions, a fact that is not formalized
+here: `Sp₄(𝔽₂) ≅ S₆` and `G₂(𝔽₂)` each have a derived subgroup of index two.
 
 A perfect `E(A)` is the derived subgroup of `D.extendedElementarySubgroup A`, its product with the
 torus: see `ChevalleyDatum.commutator_extendedElementarySubgroup`.
