@@ -43,10 +43,16 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.hasDerivAt_expIntegralE`, `TauCeti.differentiableOn_expIntegralE`: DLMF 8.19.13,
   `E_p′ = −E_{p−1}` on `slitPlane`, and `TauCeti.differentiable_expIntegralE_left`: `E_p(z)` is
   entire in `p` for `z ∈ slitPlane`;
+* `TauCeti.hasDerivAt_exp_mul_expIntegralE`: DLMF 8.19.14,
+  `(e^z E_p(z))′ = e^z E_p(z) (1 + (p − 1)/z) − 1/z` on `slitPlane`;
 * `TauCeti.expIntegralELog_log`: `E_p(e^{log z}) = E_p(z)` on `slitPlane`;
-* the special values `E₀(z) = e^{−z}/z`, `E₁(z) = Γ(0, z)`, `E₂(z) = e^{−z} − z E₁(z)`, and
+* `TauCeti.expIntegralELog_add_two_pi_mul_I`: the monodromy DLMF 8.19.18 for `p ∉ ℤ_{>0}`,
+  `E_p(e^{w + 2πim}) = 2πi e^{mpπi} Γ(p)⁻¹ (sin(mpπ)/sin(pπ)) e^{(p−1)w} + E_p(e^w)`, and
+  `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I`, its limiting form
+  `E_{n+1}(e^{w + 2πim}) = E_{n+1}(e^w) − 2πim (−1)ⁿ e^{nw}/n!` at the positive integers, with
   `TauCeti.expIntegralELog_one_add_two_pi_mul_I`, the monodromy `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim`
-  (DLMF 6.4.2).
+  (DLMF 6.4.2), as its case `n = 0`;
+* the special values `E₀(z) = e^{−z}/z`, `E₁(z) = Γ(0, z)` and `E₂(z) = e^{−z} − z E₁(z)`.
 
 * `TauCeti.expIntegralE_one_eq_integral`, `TauCeti.expIntegralE_one_eq_exp_neg_mul_integral`,
   `TauCeti.expIntegralE_one_ofReal`: `E₁(z) = ∫_z^∞ e^{−t}/t dt` along the horizontal ray
@@ -76,7 +82,7 @@ public section
 noncomputable section
 
 open Complex Filter MeasureTheory Set
-open scoped Real Topology ComplexConjugate
+open scoped Nat Real Topology ComplexConjugate
 
 namespace TauCeti
 
@@ -222,6 +228,20 @@ theorem differentiable_expIntegralE_left {z : ℂ} (hz : z ∈ slitPlane) :
   ((differentiableAt_id.sub_const 1).const_cpow (Or.inl (slitPlane_ne_zero hz))).mul
     ((differentiable_upperIncompleteGamma_left hz).comp (differentiable_id.const_sub 1) p)
 
+/-- **DLMF 8.19.14**: on `slitPlane`,
+`(e^z E_p(z))′ = e^z E_p(z) (1 + (p − 1)/z) − 1/z`. -/
+theorem hasDerivAt_exp_mul_expIntegralE (p : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun z => cexp z * expIntegralE p z)
+      (cexp z * expIntegralE p z * (1 + (p - 1) / z) - 1 / z) z := by
+  have hz0 := slitPlane_ne_zero hz
+  -- `(p − 1) E_p(z) + z E_{p−1}(z) = e^{−z}`, DLMF 8.19.12 at `p − 1`
+  have hrec := expIntegralE_add_one (p - 1) hz
+  rw [sub_add_cancel] at hrec
+  have he : cexp z * cexp (-z) = 1 := by rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  refine ((hasDerivAt_exp z).mul (hasDerivAt_expIntegralE p hz)).congr_deriv ?_
+  field_simp
+  linear_combination (-cexp z) * hrec - he
+
 /-! ### The logarithmic plane -/
 
 /-- On the principal sheet, `E_p(e^{log z}) = E_p(z)` for `z ∈ slitPlane`. -/
@@ -247,14 +267,81 @@ theorem differentiable_expIntegralELog_left (w : ℂ) :
   ((differentiableAt_id.sub_const 1).mul_const w).cexp.mul
     ((differentiable_upperIncompleteGammaLog_left w).comp (differentiable_id.const_sub 1) p)
 
+/-- **DLMF 8.19.18**, the monodromy of `E_p` for `p ∉ ℤ_{>0}`: on the `m`-th sheet of the
+logarithmic plane,
+`E_p(e^{w + 2πim}) = 2πi e^{mpπi} Γ(p)⁻¹ (sin(mpπ)/sin(pπ)) e^{(p−1)w} + E_p(e^w)`. At
+`p ∈ ℤ_{≤0}` the correction term is `0` (Lean's `x / 0 = 0`), and `E_p(e^w)` is single-valued
+there. For `p ∈ ℤ_{>0}` see `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I`. -/
+theorem expIntegralELog_add_two_pi_mul_I {p : ℂ} (hp : ∀ n : ℕ, p ≠ n + 1) (w : ℂ) (m : ℤ) :
+    expIntegralELog p (w + 2 * π * I * m) =
+      2 * π * I * cexp (m * p * π * I) / Gamma p *
+          (Complex.sin (m * p * π) / Complex.sin (p * π)) * cexp ((p - 1) * w) +
+        expIntegralELog p w := by
+  have ha (n : ℕ) : 1 - p ≠ -n := fun h => hp n (by linear_combination -h)
+  -- the jump `(e^{2πimp} − 1) Γ(1 − p)`; at the integers both sides vanish, the left because
+  -- `e^{2πimp} = 1` and the right because `sin(pπ) = 0`
+  have hjump : (cexp (2 * π * I * m * p) - 1) * Gamma (1 - p) =
+      2 * π * I * cexp (m * p * π * I) / Gamma p *
+        (Complex.sin (m * p * π) / Complex.sin (p * π)) := by
+    by_cases hs : Complex.sin (p * π) = 0
+    · obtain ⟨k, hk⟩ := Complex.sin_eq_zero_iff.1 hs
+      have hpk : p = k := mul_right_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) hk
+      have he : cexp (2 * π * I * m * p) = 1 := by
+        rw [hpk, show 2 * π * I * m * k = ((m * k : ℤ) : ℂ) * (2 * π * I) by push_cast; ring,
+          exp_int_mul_two_pi_mul_I]
+      rw [he, hs, div_zero, mul_zero, sub_self, zero_mul]
+    · -- the reflection formula `Γ(p) Γ(1 − p) = π / sin(πp)`, and `e^{2ix} − 1 = 2i sin x · e^{ix}`
+      have hΓ := Gamma_mul_Gamma_one_sub p
+      rw [mul_comm (π : ℂ) p] at hΓ
+      have hGp : Gamma p ≠ 0 := fun h => by
+        rw [h, zero_mul] at hΓ
+        exact div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) hs hΓ.symm
+      set u := cexp (m * p * π * I) with hu
+      have hu₀ : u ≠ 0 := Complex.exp_ne_zero _
+      have hsin : Complex.sin (m * p * π) * (2 * I * u) = u * u - 1 := by
+        rw [Complex.sin, neg_mul, Complex.exp_neg, ← hu]
+        field_simp
+        linear_combination (1 - u ^ 2) * I_sq
+      have h₂ : cexp (2 * π * I * m * p) = u * u := by
+        rw [hu, ← Complex.exp_add]
+        ring_nf
+      have h₃ : Gamma (1 - p) = π / Complex.sin (p * π) / Gamma p :=
+        eq_div_of_mul_eq hGp (by rw [mul_comm]; exact hΓ)
+      rw [h₂, h₃, ← hsin]
+      field_simp
+  have h₁ : cexp ((p - 1) * (w + 2 * π * I * m)) * cexp (2 * π * I * m * (1 - p)) =
+      cexp ((p - 1) * w) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  have h₂ : cexp ((p - 1) * (w + 2 * π * I * m)) =
+      cexp (2 * π * I * m * p) * cexp ((p - 1) * w) := by
+    rw [← Complex.exp_add, show (2 * π * I * m * p + (p - 1) * w) =
+        (m : ℂ) * (2 * π * I) + (p - 1) * (w + 2 * π * I * m) by ring,
+      Complex.exp_add, exp_int_mul_two_pi_mul_I, one_mul]
+  rw [expIntegralELog_def, expIntegralELog_def, upperIncompleteGammaLog_add_two_pi_mul_I ha,
+    ← hjump]
+  linear_combination upperIncompleteGammaLog (1 - p) w * h₁ - Gamma (1 - p) * h₁ +
+    Gamma (1 - p) * h₂
+
+/-- **DLMF 8.19.18 at `p = n + 1`**, the limiting form at the positive integers: on the `m`-th
+sheet of the logarithmic plane,
+`E_{n+1}(e^{w + 2πim}) = E_{n+1}(e^w) − 2πim (−1)ⁿ e^{nw}/n!`. -/
+theorem expIntegralELog_natCast_add_one_add_two_pi_mul_I (n : ℕ) (w : ℂ) (m : ℤ) :
+    expIntegralELog (n + 1) (w + 2 * π * I * m) =
+      expIntegralELog (n + 1) w - 2 * π * I * m * (-1) ^ n * cexp (n * w) / (n ! : ℂ) := by
+  have h := upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I n w m
+  have he : cexp (n * (w + 2 * π * I * m)) = cexp (n * w) := by
+    rw [show (n : ℂ) * (w + 2 * π * I * m) = n * w + ((n * m : ℤ) : ℂ) * (2 * π * I) by
+        push_cast; ring, Complex.exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  rw [expIntegralELog_def, expIntegralELog_def, add_sub_cancel_right,
+    show (1 : ℂ) - (n + 1) = -n by ring, he, h]
+  ring
+
 /-- The monodromy of `E₁` (DLMF 6.4.2, the case `p = 1` of DLMF 8.19.18):
 `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim`. -/
 theorem expIntegralELog_one_add_two_pi_mul_I (w : ℂ) (m : ℤ) :
     expIntegralELog 1 (w + 2 * π * I * m) = expIntegralELog 1 w - 2 * π * I * m := by
-  have h := upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I 0 w m
-  simp only [Nat.cast_zero, neg_zero, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one,
-    mul_one] at h
-  simp [expIntegralELog_def, h]
+  simpa using expIntegralELog_natCast_add_one_add_two_pi_mul_I 0 w m
 
 /-! ### Special values -/
 
