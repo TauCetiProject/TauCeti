@@ -51,6 +51,12 @@ variable {I J k : Type*} [CommRing k] [Fintype I] [DecidableEq I] [Fintype J] [D
   {P : Parameters A k} {P' : Parameters A' k} {n : ℕ} {Λ : I → ℕ} {Λ' : J → ℕ}
   (f : J ↪ I) (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j) (hΛ : ∀ j, Λ (f j) = Λ' j)
 
+/-- Cyclotomic colour restriction preserves the content idempotent pushed forward along `f`. -/
+theorem restrictColors_mkAlgHom_contentIdempotent_embDomain (ν : J →₀ ℕ) :
+    restrictColors (n := n) f hQ hΛ (mkAlgHom (contentIdempotent (ν.embDomain f))) =
+      mkAlgHom (contentIdempotent ν) := by
+  rw [restrictColors_mkAlgHom, restrictColors_contentIdempotent_embDomain]
+
 /-- **Fixed-content cyclotomic quotients only see the colours of their content.** For an
 embedding of colours `f : J ↪ I` matching the relation polynomials and the weights, and a content
 `ν` on `J`, cyclotomic colour restriction is an isomorphism `R^Λ(f ν) ≃ₐ[k] R^Λ'(ν)`. It sends
@@ -60,7 +66,7 @@ def contentRestrictColorsEquiv {ν : J →₀ ℕ} {μ : I →₀ ℕ} (hμ : ν
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ') ν).Corner :=
   AlgEquiv.ofBijective
     (IsIdempotentElem.cornerAlgHom _ _ (restrictColors f hQ hΛ)
-      (by rw [← hμ, restrictColors_mkAlgHom, restrictColors_contentIdempotent_embDomain]))
+      (hμ ▸ restrictColors_mkAlgHom_contentIdempotent_embDomain f hQ hΛ _))
     ⟨IsIdempotentElem.cornerAlgHom_injective_of_injOn_corner _ _
       (by rw [← map_mul, ← hμ, rangeIdempotent_mul_contentIdempotent_embDomain])
       (by rw [← map_mul, ← hμ, contentIdempotent_embDomain_mul_rangeIdempotent]) _
@@ -82,7 +88,7 @@ theorem contentRestrictColorsEquiv_compress {ν : J →₀ ℕ} {μ : I →₀ �
       (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress (restrictColors f hQ hΛ x) := by
   dsimp only [contentRestrictColorsEquiv, AlgEquiv.ofBijective_apply]
   exact IsIdempotentElem.cornerAlgHom_compress _ _ (restrictColors f hQ hΛ)
-    (by rw [← hμ, restrictColors_mkAlgHom, restrictColors_contentIdempotent_embDomain]) x
+    (hμ ▸ restrictColors_mkAlgHom_contentIdempotent_embDomain f hQ hΛ _) x
 
 end CyclotomicQuiverHeckeAlgebra
 
