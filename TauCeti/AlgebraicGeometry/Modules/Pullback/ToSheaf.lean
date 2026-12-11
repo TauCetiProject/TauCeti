@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Adjunction.Mates
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.CategoryTheory.Sites.Pullback
 public import TauCeti.Topology.Sheaves.Functors
@@ -26,13 +27,15 @@ abelian sheaf of the module pullback, natural in `M`.
 * `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison`: the comparison `g⁻¹ M ⟶ g^* M`;
 * `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison_unit`: the unit of the module pullback
   is the unit of the abelian inverse image followed by the comparison;
+* `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison_unit_apply`: on sections, the comparison
+  after the unit of the abelian inverse image is `Scheme.Hom.pullbackSections`;
 * `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison_comp`: the comparison for `a ≫ b` is the
   comparison for `b` followed by that for `a` and `Scheme.Modules.pullbackComp`.
 -/
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory TopologicalSpace Opposite
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 open AlgebraicGeometry.Scheme.Modules
 
@@ -68,6 +71,20 @@ lemma toSheafPullbackComparison_unit (M : X.Modules) :
     (Scheme.Modules.pullbackPushforwardAdjunction g)
     ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
       (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)) (𝟙 _) M)
+
+/-- On sections, the comparison `g⁻¹ M ⟶ g^* M` after the unit of the abelian inverse image is
+pullback of sections of `M`. -/
+-- Not `@[simp]`: the types of the left-hand side contain `Functor.comp_obj` and `Functor.id_obj`
+-- redexes, which simp rewrites first, so this lemma could never fire.
+lemma toSheafPullbackComparison_unit_apply (M : X.Modules) (V : X.Opens)
+    (f : ((toSheaf X).obj M).obj.obj (op V)) :
+    ((toSheafPullbackComparison g).app M).hom.app (op (g ⁻¹ᵁ V))
+        ((((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
+          (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)).unit.app
+          ((toSheaf X).obj M)).hom.app (op V) f) =
+      g.pullbackSections M V f :=
+  (ConcreteCategory.congr_hom (congrArg (fun β ↦ β.hom.app (op V))
+    (g.toSheafPullbackComparison_unit M)) f).symm.trans (g.pullbackSections_apply M V f).symm
 
 section Comp
 
