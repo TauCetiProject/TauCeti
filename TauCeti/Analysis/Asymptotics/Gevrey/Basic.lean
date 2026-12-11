@@ -29,7 +29,8 @@ differentiation, for every real order.
 * `TauCeti.isGevrey_zero_iff`: order `0` is a geometric bound `‖aₙ‖ ≤ C Aⁿ`.
 * `TauCeti.IsGevrey.exists_nonneg_one_le`: the constants can be taken with `0 ≤ C` and `1 ≤ A`.
 * `TauCeti.IsGevrey.mono`: a Gevrey series of order `s` is Gevrey of every larger order.
-* `TauCeti.IsGevrey.add`, `TauCeti.IsGevrey.neg`, `TauCeti.IsGevrey.sub`: sums and differences.
+* `TauCeti.IsGevrey.add`, `TauCeti.IsGevrey.neg`, `TauCeti.IsGevrey.sub`,
+  `TauCeti.IsGevrey.const_smul`: sums, differences and constant multiples.
 * `TauCeti.IsGevrey.smul`: the termwise product of sequences of orders `s` and `t` has order
   `s + t`.
 * `TauCeti.IsGevrey.succ`, `TauCeti.IsGevrey.succ_nsmul_succ`: the shifted series `a (n + 1)` and
@@ -148,6 +149,13 @@ theorem IsGevrey.succ_nsmul_succ (h : IsGevrey s a) :
     (by positivity))).trans_eq ?_⟩
   rw [mul_pow]
   ring
+
+/-- A constant multiple `c • a n` of a Gevrey series of order `s` is Gevrey of order `s`. -/
+theorem IsGevrey.const_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMulZeroClass 𝕜 E]
+    [IsBoundedSMul 𝕜 E] (c : 𝕜) (ha : IsGevrey s a) : IsGevrey s (fun n ↦ c • a n) := by
+  obtain ⟨C, A, ha⟩ := ha
+  exact ⟨‖c‖ * C, A, fun n ↦ (norm_smul_le c (a n)).trans
+    ((mul_le_mul_of_nonneg_left (ha n) (norm_nonneg c)).trans_eq (by ring))⟩
 
 /-- The termwise scalar product of a sequence of scalars that is Gevrey of order `s` and a
 sequence of vectors that is Gevrey of order `t` is Gevrey of order `s + t`. -/
