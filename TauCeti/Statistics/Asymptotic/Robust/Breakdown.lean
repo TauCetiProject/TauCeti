@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.InformationTheory.Hamming
+public import TauCeti.InformationTheory.Hamming
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 
 /-!
@@ -160,12 +160,8 @@ theorem breakdownPoint_eq_one_div (i : Fin n)
     rintro _ ⟨y, hy, rfl⟩
     exact congrArg T (hammingDist_lt_one.1 (lt_of_le_of_lt hy hm))
   · rintro _ ⟨t, rfl⟩
-    refine Set.mem_image_of_mem T ?_
-    rw [Set.mem_ofPred_eq, hammingDist]
-    refine (card_le_card fun j hj ↦ ?_).trans (card_singleton i).le
-    rw [mem_singleton]
-    by_contra hji
-    exact (mem_filter.1 hj).2 (Function.update_of_ne hji t x)
+    exact Set.mem_image_of_mem T (by
+      simpa only [Set.mem_ofPred_eq, hammingDist_comm] using hammingDist_update_le_one x i t)
 
 /-- A nonzero multiple of the sum of the observations, with values in a nontrivial normed space,
 has breakdown point `1 / n` at every sample (for `n = 0` both sides are `⊤`). -/
@@ -222,10 +218,12 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
     obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset (Fin (2 * m + 1))))
       (n := m + 1) (by rw [card_univ, Fintype.card_fin]; omega)
     have hmem : s.piecewise (fun _ ↦ R + 1) x ∈ {y | hammingDist y x ≤ m + 1} := by
-      rw [Set.mem_ofPred_eq, hammingDist]
-      refine (card_le_card fun i hi ↦ ?_).trans hs.le
-      by_contra his
-      exact (mem_filter.1 hi).2 (piecewise_eq_of_notMem _ _ _ his)
+      have hdist := hammingDist_le_card_sub_card_of_restrict_eq (s := sᶜ)
+        (x := s.piecewise (fun _ ↦ R + 1) x) (y := x) (by
+          funext i
+          exact piecewise_eq_of_notMem _ _ _ (mem_compl.1 i.property))
+      rw [card_compl, Fintype.card_fin, hs] at hdist
+      exact hdist.trans (by omega)
     have hlt := (sampleQuantile_half_le_iff _ R).1 (hR (Set.mem_image_of_mem _ hmem))
     rw [Fintype.card_fin] at hlt
     have hcompl : #{i | s.piecewise (fun _ ↦ R + 1) x i ≤ R} ≤ #sᶜ := card_le_card fun i hi ↦ by
