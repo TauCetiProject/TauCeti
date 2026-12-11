@@ -224,23 +224,33 @@ private def cechWitnessedFreeMap {φ : D' ⥤ D} {p : E ⟶ Y} {p' : E' ⟶ Y'}
   Functor.whiskerRight (cechWitnessedMap w m) AddCommGrpCat.free ≫
     (Functor.associator φ (Witnessed.functor (cechRelation p) m) AddCommGrpCat.free).hom
 
+private lemma reindex_comp_cechWitnessedFreeMap {φ : D' ⥤ D} {p : E ⟶ Y} {p' : E' ⟶ Y'}
+    {u : Y' ⟶ φ ⋙ Y} {v : E' ⟶ φ ⋙ E} (w : p' ≫ u = v ≫ φ.whiskerLeft p)
+    {m n : ℕ} (g : Fin m → Fin n) :
+    Functor.whiskerRight (Witnessed.reindex (cechRelation p') g) AddCommGrpCat.free ≫
+        cechWitnessedFreeMap w m =
+      cechWitnessedFreeMap w n ≫
+        ((Functor.whiskeringLeft D' D AddCommGrpCat.{w}).obj φ).map
+          (Functor.whiskerRight (Witnessed.reindex (cechRelation p) g) AddCommGrpCat.free) :=
+  whiskerRight_free_comm <|
+    NatTrans.ext (funext fun B ↦ ConcreteCategory.hom_ext _ _ fun t ↦
+      Subtype.ext (Prod.ext
+        (Subtype.ext (by
+          simp only [NatTrans.comp_app, Functor.whiskerLeft_app, ConcreteCategory.comp_apply]
+          rw [cechWitnessedMap_app_fst_val, Witnessed.reindex_app_fst, Witnessed.reindex_app_fst,
+            cechWitnessedMap_app_fst_val]))
+        (funext fun i ↦ by
+          simp only [NatTrans.comp_app, Functor.whiskerLeft_app, ConcreteCategory.comp_apply]
+          rw [cechWitnessedMap_app_snd, Witnessed.reindex_app_snd, Witnessed.reindex_app_snd,
+            cechWitnessedMap_app_snd])))
+
 private lemma boundary_comp_cechWitnessedFreeMap {φ : D' ⥤ D} {p : E ⟶ Y} {p' : E' ⟶ Y'}
     {u : Y' ⟶ φ ⋙ Y} {v : E' ⟶ φ ⋙ E} (w : p' ≫ u = v ≫ φ.whiskerLeft p) (m : ℕ) :
     Witnessed.boundary (cechRelation p') m ≫ cechWitnessedFreeMap w m =
       cechWitnessedFreeMap w (m + 1) ≫
         φ.whiskerLeft (Witnessed.boundary (cechRelation p) m) :=
   Witnessed.boundary_comp_of_reindex ((Functor.whiskeringLeft D' D AddCommGrpCat.{w}).obj φ)
-    (cechWitnessedFreeMap w) (fun g ↦ whiskerRight_free_comm <|
-      NatTrans.ext (funext fun B ↦ ConcreteCategory.hom_ext _ _ fun t ↦
-        Subtype.ext (Prod.ext
-          (Subtype.ext (by
-            simp only [NatTrans.comp_app, Functor.whiskerLeft_app, ConcreteCategory.comp_apply]
-            rw [cechWitnessedMap_app_fst_val, Witnessed.reindex_app_fst, Witnessed.reindex_app_fst,
-              cechWitnessedMap_app_fst_val]))
-          (funext fun i ↦ by
-            simp only [NatTrans.comp_app, Functor.whiskerLeft_app, ConcreteCategory.comp_apply]
-            rw [cechWitnessedMap_app_snd, Witnessed.reindex_app_snd, Witnessed.reindex_app_snd,
-              cechWitnessedMap_app_snd])))) m
+    (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) m
 
 end CechPower
 
@@ -429,22 +439,6 @@ private lemma bijectiveUpTo_extComparison_of_iso {φ : C' ⥤ C} {β : φ ⋙ F 
       BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β b n) r :=
   bijectiveUpTo_extComparison_congr h (isExtEquivFor_of_isIso e.hom) (isExtEquivFor_of_isIso e'.hom)
 
-/-- Induced map on cokernels of the witnessed boundary maps from `p' ≫ u = v ≫ φ.whiskerLeft p`. -/
-private noncomputable def cechWitnessedCokerMap {φ : C' ⥤ C} {E Y : C ⥤ Type w}
-    {E' Y' : C' ⥤ Type w} {p : E ⟶ Y} {p' : E' ⟶ Y'} {u : Y' ⟶ φ ⋙ Y} {v : E' ⟶ φ ⋙ E}
-    (w : p' ≫ u = v ≫ φ.whiskerLeft p) (m : ℕ) :
-    cokernel (Witnessed.boundary (cechRelation p') m) ⟶
-      φ ⋙ cokernel (Witnessed.boundary (cechRelation p) m) :=
-  cokernel.desc _
-    (cechWitnessedFreeMap w m ≫
-      φ.whiskerLeft (cokernel.π (Witnessed.boundary (cechRelation p) m))) <| by
-    rw [← Category.assoc, boundary_comp_cechWitnessedFreeMap w m, Category.assoc,
-      ← Functor.whiskerLeft_comp, cokernel.condition]
-    have hzero : φ.whiskerLeft (0 : Witnessed.functor (cechRelation p) (m + 1) ⋙
-        AddCommGrpCat.free ⟶ cokernel (Witnessed.boundary (cechRelation p) m)) = 0 :=
-      ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).map_zero _ _
-    rw [hzero, comp_zero]
-
 /-- Morphism between the witnessed short exact sequences induced by
 `p' ≫ u = v ≫ φ.whiskerLeft p`. -/
 private noncomputable def cechWitnessedShortComplexHom {φ : C' ⥤ C} {E Y : C ⥤ Type w}
@@ -457,17 +451,21 @@ private noncomputable def cechWitnessedShortComplexHom {φ : C' ⥤ C} {E Y : C 
         (cokernel.π (Witnessed.boundary (cechRelation p) m))
         (Witnessed.boundaryFromCoker_comp_cokernel_π (cechRelation p) m)).map
           ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) :=
-  ShortComplex.homMk (cechWitnessedCokerMap w (m + 1)) (cechWitnessedFreeMap w m)
-    (cechWitnessedCokerMap w m)
+  ShortComplex.homMk
+    (Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+      (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) (m + 1))
+    (cechWitnessedFreeMap w m)
+    (Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+      (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) m)
     ((cancel_epi (cokernel.π (Witnessed.boundary (cechRelation p') (m + 1)))).mp <| by
-      simp only [cechWitnessedCokerMap, cokernel.π_desc_assoc,
+      simp only [Witnessed.cokernel_π_cokernelMap_assoc,
         Witnessed.cokernel_π_boundaryFromCoker_assoc, ShortComplex.map_f,
         Functor.whiskeringLeft_obj_map]
-      rw [Category.assoc, ← Functor.whiskerLeft_comp, Witnessed.cokernel_π_boundaryFromCoker,
+      rw [← Functor.whiskerLeft_comp, Witnessed.cokernel_π_boundaryFromCoker,
         boundary_comp_cechWitnessedFreeMap])
-    (by simp [cechWitnessedCokerMap])
+    (by simp [Witnessed.cokernel_π_cokernelMap])
 
-/-- Induction step on `k` for `cechWitnessedCokerMap` in degrees `m + 2`. -/
+/-- Induction step on `k` for `Witnessed.cokernelMap` in degrees `m + 2`. -/
 private lemma bijectiveUpTo_cechWitnessedCokerMap {φ : C' ⥤ C} (β : φ ⋙ F ⟶ F')
     {E Y : C ⥤ Type w} {E' Y' : C' ⥤ Type w}
     {p : E ⟶ Y} {p' : E' ⟶ Y'} {u : Y' ⟶ φ ⋙ Y} {v : E' ⟶ φ ⋙ E}
@@ -476,7 +474,9 @@ private lemma bijectiveUpTo_cechWitnessedCokerMap {φ : C' ⥤ C} (β : φ ⋙ F
       (Functor.whiskerRight (cechPowerMap w m) AddCommGrpCat.free ≫
         (Functor.associator φ (cechPower p m) AddCommGrpCat.free).hom) n) k)
     (m : ℕ) :
-    BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β (cechWitnessedCokerMap w (m + 2)) n) k := by
+    BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β
+      (Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+        (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) (m + 2)) n) k := by
   induction k generalizing m with
   | zero => exact bijectiveUpTo_zero _
   | succ k ih =>
@@ -523,7 +523,9 @@ theorem bijectiveUpTo_extComparison_of_cech {φ : C' ⥤ C} (β : φ ⋙ F ⟶ F
       (whiskerRight_free_comm (by ext B x; rfl))).mp
         (forall_bijective_iff_forall_bijectiveUpTo.mp hv.bijective r)
   have hqCoker1 : BijectiveUpTo
-      (fun n ↦ extComparison.{t, t'} φ β (cechWitnessedCokerMap w 1) n) r :=
+      (fun n ↦ extComparison.{t, t'} φ β
+        (Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+          (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) 1) n) r :=
     extComparison_bijectiveUpTo_of_shortExact β
       (Witnessed.shortExact_boundaryFromCoker (R := R) 1)
       (Witnessed.shortExact_boundaryFromCoker (R := R') 1)
@@ -539,7 +541,10 @@ theorem bijectiveUpTo_extComparison_of_cech {φ : C' ⥤ C} (β : φ ⋙ F ⟶ F
         Functor.isoWhiskerRight (Witnessed.functorZeroIso R) AddCommGrpCat.free)
       (asIso (Witnessed.boundaryFromCoker R' 0) ≪≫
         Functor.isoWhiskerRight (Witnessed.functorZeroIso R') AddCommGrpCat.free) ?_).mpr hqCoker1
-    have hcomm : cechWitnessedCokerMap w 1 ≫ φ.whiskerLeft (Witnessed.boundaryFromCoker R 0) =
+    have hcomm :
+        Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+            (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) 1 ≫
+          φ.whiskerLeft (Witnessed.boundaryFromCoker R 0) =
         Witnessed.boundaryFromCoker R' 0 ≫ cechWitnessedFreeMap w 0 :=
       (cechWitnessedShortComplexHom w 0).comm₁₂
     simp only [Iso.trans_hom, asIso_hom, Functor.isoWhiskerRight_hom, Category.assoc,
@@ -763,15 +768,6 @@ private lemma isPullback_cechPowerMap_sigmaFib {φ : C' ⥤ C}
     · exact Subtype.ext (funext fun i ↦ Sigma.ext rfl (heq_of_eq (hw₂ i)))
     · exact hw₁ 0
 
-/-- An epimorphism of `Type`-valued functors induces an `Ext` equivalence on its range inclusion. -/
-private lemma isExtEquivFor_range_of_epi {D : Type*} [Category* D]
-    [HasExt.{t} (D ⥤ AddCommGrpCat.{w})] {G : D ⥤ AddCommGrpCat.{w}}
-    {A B : D ⥤ Type w} (p : A ⟶ B) [Epi p] :
-    IsExtEquivFor.{t} G (Functor.whiskerRight (Subfunctor.range p).ι AddCommGrpCat.free) := by
-  have : IsIso (Subfunctor.range p).ι :=
-    (Subfunctor.eq_top_iff_isIso _).mp (Subfunctor.range_eq_top p)
-  exact isExtEquivFor_of_isIso _
-
 /-- **Fibre criterion for bijective `Ext` comparisons.** Let `u : Y' ⟶ φ ⋙ Y` and `t : E ⟶ Y`,
 and let `v : E' ⟶ φ ⋙ E` with `p' : E' ⟶ Y'` be the pull-back of `u` along `t`. If for every
 point `x : E.obj A` the comparison is bijective along the second projection of the fibre product
@@ -827,7 +823,8 @@ theorem isExtComparisonBijective_of_fibres
           ((evaluation C' (Type (max u v w))).obj B))
       exact ConcreteCategory.congr_hom hcomm z
     exact bijectiveUpTo_extComparison_of_cech β hsq
-      (isExtEquivFor_range_of_epi q) (isExtEquivFor_range_of_epi q')
+      ((isCoverFor_iff q).mp (isCoverFor_of_epi (F := F) q))
+      ((isCoverFor_iff q').mp (isCoverFor_of_epi (F := F') q'))
       (isExtComparisonBijective_sigmaFunctor β R fib
         (fun x ↦ pullback.snd v (φ.whiskerLeft (pointMap x.snd))) fun x ↦ hfib x.fst x.snd)
       fun m ↦ ih (cechPowerProj q m 0 ≫ q) (isPullback_cechPowerMap_sigmaFib v m hsq)
