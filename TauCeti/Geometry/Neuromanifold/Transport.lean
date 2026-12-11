@@ -11,9 +11,11 @@ public import TauCeti.Geometry.Neuromanifold.Basic
 # Changing the inputs and outputs of a realization map
 
 Postcomposing the outputs of a model, or precomposing its inputs, sends its neuromanifold
-onto the corresponding image of realized functions. An injective output map preserves and
-reflects parameter equivalence, as does a surjective input map. In these cases the realization
-fibres over corresponding functions are equal, without identifying or changing parameters.
+onto the corresponding image of realized functions. Every change of outputs or inputs preserves
+parameter equivalence, and each realization fibre lies in the fibre over the corresponding
+transported function. An injective output map also reflects parameter equivalence, as does a
+surjective input map. In these cases the realization fibres over corresponding functions are
+equal, without identifying or changing parameters.
 
 These statements concern equality at every input. In particular, restriction to a set of
 sampled inputs need not reflect parameter equivalence. No nonemptiness assumptions are needed
@@ -44,6 +46,34 @@ theorem realizedFunctions_precomp (f : W → X → Y) (a : X' → X) :
     realizedFunctions (fun w => f w ∘ a) = (fun g => g ∘ a) '' realizedFunctions f := by
   simpa only [realizedFunctions_def] using
     realizedFunctions_eq_image_range (E := fun g => g ∘ a) (c := f) fun _ => rfl
+
+/-- Every change of outputs preserves parameter equivalence: parameters realizing the same
+function still do after postcomposition. -/
+theorem parameterSetoid_le_postcomp (f : W → X → Y) (h : Y → Z) :
+    parameterSetoid f ≤ parameterSetoid (fun w => h ∘ f w) := fun _ _ hwv => by
+  simp only [parameterSetoid_iff] at hwv ⊢
+  rw [hwv]
+
+/-- Every change of inputs preserves parameter equivalence: parameters realizing the same
+function still do after precomposition. -/
+theorem parameterSetoid_le_precomp (f : W → X → Y) (a : X' → X) :
+    parameterSetoid f ≤ parameterSetoid (fun w => f w ∘ a) := fun _ _ hwv => by
+  simp only [parameterSetoid_iff] at hwv ⊢
+  rw [hwv]
+
+/-- Every realization fibre lies in the fibre of the postcomposed model over the postcomposed
+function. -/
+theorem fiber_subset_fiber_postcomp (f : W → X → Y) (h : Y → Z) (g : X → Y) :
+    fiber f g ⊆ fiber (fun w => h ∘ f w) (h ∘ g) := fun _ hw => by
+  simp only [mem_fiber] at hw ⊢
+  rw [hw]
+
+/-- Every realization fibre lies in the fibre of the precomposed model over the precomposed
+function. -/
+theorem fiber_subset_fiber_precomp (f : W → X → Y) (a : X' → X) (g : X → Y) :
+    fiber f g ⊆ fiber (fun w => f w ∘ a) (g ∘ a) := fun _ hw => by
+  simp only [mem_fiber] at hw ⊢
+  rw [hw]
 
 /-- An injective change of outputs preserves and reflects parameter equivalence. -/
 @[simp] theorem parameterSetoid_postcomp (f : W → X → Y) {h : Y → Z}
