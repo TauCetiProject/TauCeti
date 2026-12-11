@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.Algebra.Polynomial.Roots
+public import TauCeti.Algebra.Polynomial.CompNegX
+public import TauCeti.Basic.Sign.Basic
 
 /-!
 # Sign variations of `f(x)` and `f(-x)`
@@ -25,38 +27,17 @@ applied to `f(x)` and `f(-x)` meets this bound when `f` has `deg f` roots counte
 multiplicity, so for such `f` the sign variations count the positive roots exactly
 (`Polynomial.signVariations_eq_countP_pos_of_card_roots_eq_natDegree`).
 
-On the way we record the coefficients of `f(-x)` (`Polynomial.coeff_comp_neg_X`) and that
-erasing the leading term commutes with `x ↦ -x` (`Polynomial.eraseLead_comp_neg_X`).
-
 ## References
 
 * M. Mignotte, *Mathematics for Computer Algebra*, Springer, 1992, Chapter 5, §4,
   pp. 198–199, and Proposition 5.7.
+* Prior formalization: B. J. Braams, [lean-POLY](https://github.com/bjbraams/lean-POLY),
+  commit `41d413c`, `POLY/RealRoots/Descartes.lean` (the reflection bound and its equality case).
 -/
 
 public section
 
 namespace Polynomial
-
-section Ring
-
-variable {R : Type*} [Ring R]
-
-/-- The coefficients of `p(-X)` are those of `p` with alternating signs. -/
-@[simp]
-theorem coeff_comp_neg_X (p : R[X]) (n : ℕ) :
-    (p.comp (-X)).coeff n = (-1) ^ n * p.coeff n := by
-  have hX : (-X : R[X]) = C (-1) * X := by simp
-  rw [hX, comp_C_mul_X_coeff, ((Commute.neg_one_left _).pow_left n).eq]
-
-/-- Erasing the leading term commutes with the substitution `X ↦ -X`. -/
-@[simp]
-theorem eraseLead_comp_neg_X (p : R[X]) : (p.comp (-X)).eraseLead = p.eraseLead.comp (-X) := by
-  ext n
-  simp only [eraseLead_coeff, coeff_comp_neg_X, natDegree_comp_neg_X]
-  split_ifs <;> simp
-
-end Ring
 
 section OrderedRing
 
@@ -67,20 +48,14 @@ variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 private lemma ite_add_ite_le_sub {a b : R} (ha : a ≠ 0) (hb : b ≠ 0) {m n : ℕ} (hmn : m < n) :
     ((if SignType.sign a = -SignType.sign b then 1 else 0) +
       if SignType.sign ((-1) ^ n * a) = -SignType.sign ((-1) ^ m * b) then 1 else 0) ≤ n - m := by
-  -- Multiplying by `(-1) ^ k` keeps the sign for even `k` and flips it for odd `k`.
-  have key (k : ℕ) (c : R) :
-      SignType.sign ((-1) ^ k * c) = if Even k then SignType.sign c else -SignType.sign c := by
-    rcases k.even_or_odd with hk | hk
-    · simp [hk.neg_one_pow, hk]
-    · simp [hk.neg_one_pow, Left.sign_neg, Nat.not_even_iff_odd.mpr hk]
-  rw [key, key]
+  rw [sign_neg_one_pow_mul, sign_neg_one_pow_mul]
   have ha' : SignType.sign a ≠ 0 := sign_ne_zero.mpr ha
   have hb' : SignType.sign b ≠ 0 := sign_ne_zero.mpr hb
   generalize SignType.sign a = s at ha'
   generalize SignType.sign b = t at hb'
-  by_cases hn : Even n <;> by_cases hm : Even m <;>
-    simp only [hn, hm, ↓reduceIte] <;>
-    rw [Nat.even_iff] at hn hm <;>
+  rcases n.even_or_odd with hn | hn <;> rcases m.even_or_odd with hm | hm <;>
+    simp only [hn.neg_one_pow, hm.neg_one_pow, one_mul, neg_one_mul] <;>
+    simp only [Nat.even_iff, Nat.odd_iff] at hn hm <;>
     cases s <;> cases t <;> simp_all <;> omega
 
 /-- **Reflection bound** for sign variations: `Var(f(x)) + Var(f(-x)) + ord₀ f ≤ deg f`, where the
@@ -128,26 +103,18 @@ theorem signVariations_eq_countP_pos_of_card_roots_eq_natDegree {f : R[X]}
     (h : f.roots.card = f.natDegree) : f.signVariations = f.roots.countP (0 < ·) := by
   classical
   -- Split the roots into positive, negative and zero ones.
-  have hsplit : ∀ s : Multiset R,
-      s.card = s.countP (0 < ·) + s.countP (· < 0) + s.count 0 := by
-    intro s
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      rcases lt_trichotomy a 0 with ha | rfl | ha
-      · simp [ha, ha.not_gt, ha.ne', ih]
-        omega
-      · simp [ih]
-        omega
-      · simp [ha, ha.not_gt, ha.ne, ih]
-        omega
+  have hsplit :
+      f.roots.card = f.roots.countP (0 < ·) + f.roots.countP (· < 0) + f.roots.count 0 := by
+    rw [Multiset.card_eq_countP_add_countP (0 < ·), add_assoc,
+      Multiset.countP_eq_countP_filter_add _ (fun x ↦ ¬0 < x) (· < 0), Multiset.countP_filter,
+      Multiset.countP_filter, Multiset.count_eq_card_filter_eq, ← Multiset.countP_eq_card_filter]
+    congr 2 <;> exact Multiset.countP_congr rfl fun x _ ↦ by grind
   have hneg : f.roots.countP (· < 0) ≤ (f.comp (-X)).signVariations := by
     refine le_of_eq_of_le ?_ (roots_countP_pos_le_signVariations _)
     rw [roots_comp_neg_X, Multiset.countP_map]
     simp [Multiset.countP_eq_card_filter]
   have hzero : f.roots.count 0 = f.natTrailingDegree := by
     rw [count_roots, rootMultiplicity_eq_natTrailingDegree']
-  have := hsplit f.roots
   have := roots_countP_pos_le_signVariations f
   have := signVariations_add_signVariations_comp_neg_X_add_natTrailingDegree_le f
   omega
