@@ -18,11 +18,10 @@ evaluating `T* → k` at `x`; if `v` lies over `y`, the `f x` are tangent vector
 A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` for which there exist
 `T` of dimension `d`, `v` over `y` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective,
 `u (f x) = c (f (A x))` and `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
-covariant functors `CommAlgCat k ⥤ Type v`, the convention of the consumers in
-`TauCeti.CategoryTheory.Abelian.FunctorCohomology`; the tangent vectors and the scaling map of
-the affine line work over any commutative ring `k`, while its tangent polynomial needs a field.
-Those consumers use the determinant identity in the linear setting: when `P (1) ≠ 0`, it gives
-the Jacobian ratio `det N = P (t) / P (1)` of `LinearMap.det_eq_eval_div_eval_one`.
+covariant functors `CommAlgCat k ⥤ Type v`; the tangent vectors and the scaling map of the affine
+line work over any commutative ring `k`, while its tangent polynomial needs a field. With `c`
+linear and `P (1) ≠ 0`, `LinearMap.det_eq_eval_div_eval_one` turns a tangent polynomial into the
+Jacobian ratio `det N = P (t) / P (1)`.
 
 ## Main definitions and results
 
