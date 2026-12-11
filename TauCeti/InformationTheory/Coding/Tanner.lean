@@ -60,12 +60,15 @@ def tannerCode [Semiring F] (R : V × P → U × P) (C₀ : LinearCode F P) : Li
 
 /-- A word lies in the Tanner code exactly when its restriction to the ports of every left vertex
 and of every right vertex lies in the inner code. -/
+@[simp]
 theorem mem_tannerCode [Semiring F] {R : V × P → U × P} {C₀ : LinearCode F P}
     {x : U × P → F} :
     x ∈ tannerCode R C₀ ↔
       (∀ u : U, (fun i : P ↦ x (u, i)) ∈ C₀) ∧ ∀ v : V, (fun j : P ↦ x (R (v, j))) ∈ C₀ := by
-  simp only [tannerCode, Submodule.mem_inf, Submodule.mem_iInf, Submodule.mem_comap]
-  rfl
+  -- `funLeft` reads a word along a port map
+  have hfl (f : P → U × P) : LinearMap.funLeft F F f x = fun i ↦ x (f i) :=
+    funext fun _ ↦ by rw [LinearMap.funLeft_apply]
+  simp only [tannerCode, Submodule.mem_inf, Submodule.mem_iInf, Submodule.mem_comap, hfl]
 
 /-- The Tanner code with the whole space as inner code is the whole space. -/
 @[simp]
@@ -81,17 +84,24 @@ theorem tannerCode_bot [Semiring F] (R : V × P → U × P) :
   refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ funext fun e ↦ ?_
   exact congrFun ((Submodule.mem_bot F).mp ((mem_tannerCode.mp hx).1 e.1)) e.2
 
-/-- The Tanner code is the kernel of the map sending a word to the classes, modulo `C₀`, of its
+/-- The check map of the Tanner code: a word goes to the classes, modulo `C₀`, of its
 restrictions to the ports of all left and right vertices. -/
+private def tannerCheckMap [Ring F] (R : V × P → U × P) (C₀ : LinearCode F P) :
+    (U × P → F) →ₗ[F] U ⊕ V → (P → F) ⧸ C₀ :=
+  LinearMap.pi (Sum.elim
+    (fun u : U ↦ C₀.mkQ ∘ₗ LinearMap.funLeft F F fun i : P ↦ (u, i))
+    (fun v : V ↦ C₀.mkQ ∘ₗ LinearMap.funLeft F F fun j : P ↦ R (v, j)))
+
+/-- The Tanner code is the kernel of its check map. -/
 private theorem tannerCode_eq_ker [Ring F] (R : V × P → U × P) (C₀ : LinearCode F P) :
-    tannerCode R C₀ = LinearMap.ker (LinearMap.pi (Sum.elim
-      (fun u : U ↦ C₀.mkQ ∘ₗ LinearMap.funLeft F F fun i : P ↦ (u, i))
-      (fun v : V ↦ C₀.mkQ ∘ₗ LinearMap.funLeft F F fun j : P ↦ R (v, j)))) := by
+    tannerCode R C₀ = LinearMap.ker (tannerCheckMap R C₀) := by
   ext x
+  -- `funLeft` reads a word along a port map
+  have hfl (f : P → U × P) : LinearMap.funLeft F F f x = fun i ↦ x (f i) :=
+    funext fun _ ↦ by rw [LinearMap.funLeft_apply]
   rw [mem_tannerCode, LinearMap.mem_ker, funext_iff, Sum.forall]
-  simp only [LinearMap.pi_apply, Sum.elim_inl, Sum.elim_inr, LinearMap.coe_comp,
-    Function.comp_apply, Submodule.mkQ_apply, Pi.zero_apply, Submodule.Quotient.mk_eq_zero]
-  rfl
+  simp only [tannerCheckMap, LinearMap.pi_apply, Sum.elim_inl, Sum.elim_inr, LinearMap.coe_comp,
+    Function.comp_apply, Submodule.mkQ_apply, Pi.zero_apply, Submodule.Quotient.mk_eq_zero, hfl]
 
 variable [Fintype U] [Fintype P]
 
@@ -120,9 +130,7 @@ theorem two_mul_finrank_mul_card_le [DivisionRing F] (R : V × P → U × P)
     have h := C₀.finrank_quotient_add_finrank
     rw [Module.finrank_fintype_fun_eq_card] at h
     omega
-  set Φ := LinearMap.pi (Sum.elim
-      (fun u : U ↦ C₀.mkQ ∘ₗ LinearMap.funLeft F F fun i : P ↦ (u, i))
-      (fun v : V ↦ C₀.mkQ ∘ₗ LinearMap.funLeft F F fun j : P ↦ R (v, j)))
+  set Φ := tannerCheckMap R C₀
   have hrn := LinearMap.finrank_range_add_finrank_ker Φ
   have hrange : finrank F (LinearMap.range Φ) ≤
       (Fintype.card U + Fintype.card V) * (Fintype.card P - finrank F C₀) := by
