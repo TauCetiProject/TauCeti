@@ -20,11 +20,13 @@ presentation retains the full strict 2-category, including its specified 2-cells
 
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
   Structures **34** (2026), article 26; Definitions 2.1 and 3.1.
+* T. M. Fiore, S. Paoli, and D. A. Pronk, *Model structures on the category of small double
+  categories*, Algebraic & Geometric Topology **8** (2008), 1855–1959; Proposition 2.5.
 -/
 
 public section
 
-universe w v u w' v' u'
+universe s w v u h w' v' u'
 
 namespace TauCeti.StrictDoubleCategory.GlobularDouble
 
@@ -149,3 +151,31 @@ theorem globularDoubleFunctor_inclusion_naturality (F : StrictPseudofunctor B C)
     rfl
 
 end CategoryTheory.StrictPseudofunctor
+
+namespace TauCeti.StrictDoubleCategory
+
+open CategoryTheory DoubleCategoryStruct
+open scoped Bicategory
+
+variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
+  (D : StrictDoubleCategory.{s} O H V)
+
+/-- Evaluating the horizontal bicategory after `ofGlobularDouble` recovers
+`GlobularDouble.evaluation` on `D.HorizontalBicategory`. -/
+@[simp]
+theorem ofGlobularDouble_mapHorizontalBicategory :
+    D.ofGlobularDouble.mapHorizontalBicategory =
+      GlobularDouble.evaluation D.HorizontalBicategory := by
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b p q α
+    rcases p with ⟨p⟩
+    rcases q with ⟨q⟩
+    apply heq_of_eq
+    apply HorizontalGlobular.hom_ext
+    rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂_cell, ofGlobularDouble_map,
+      GlobularDouble.evaluation_map₂]
+    exact eq_of_heq (Cell.cast_heq _ _ _ _ _)
+
+end TauCeti.StrictDoubleCategory

@@ -51,7 +51,8 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
 * `image_riemannianExp_ball` and `image_riemannianExp_closedBall`: geodesic balls are metric
   balls, with `image_riemannianExp_ball_eq_ball` and
   `image_riemannianExp_closedBall_eq_closedBall` for ordinary metrics, and
-  `mem_image_riemannianExp_ball` for a single point at distance less than the radius.
+  `mem_image_riemannianExp_ball_of_edist_lt` and `mem_image_riemannianExp_ball` for a single point
+  at distance less than the radius.
 * `isCompact_closedEBall` and `isCompact_closedBall`: a closed metric ball whose tangent ball
   lies in a normal domain is compact, without any completeness assumption.
 * `contMDiffOn_toReal_edist_sq` and `contMDiffOn_dist_sq`: the squared distance from the centre is
@@ -399,6 +400,14 @@ theorem image_riemannianExp_ball (h : IsNormalDomain I M p U)
       exact (mem_closedEBall').2 hqs'
     exact image_mono (Metric.closedBall_subset_ball hsr) hqclosed
 
+/-- A point at extended distance less than `r` lies in the exponential image of the open
+tangent ball of radius `r` when that ball is contained in a normal domain. -/
+theorem mem_image_riemannianExp_ball_of_edist_lt (h : IsNormalDomain I M p U)
+    (hU : Metric.ball 0 r ⊆ U) (hq : edist p q < ENNReal.ofReal r) :
+    q ∈ riemannianExp I M p '' Metric.ball 0 r := by
+  rw [h.image_riemannianExp_ball hU]
+  exact mem_eball'.2 hq
+
 /-- On an open extended-metric normal ball, the real-valued distance from the centre is the norm of
 the Riemannian logarithm. -/
 theorem toReal_edist_eq_norm_riemannianLog_of_mem_eball (h : IsNormalDomain I M p U)
@@ -498,8 +507,9 @@ less than `r` from `p` is the exponential of a tangent vector of norm less than 
 theorem IsNormalDomain.mem_image_riemannianExp_ball (h : IsNormalDomain I M p U)
     (hU : Metric.ball 0 r ⊆ U) (hq : dist p q < r) :
     q ∈ riemannianExp I M p '' Metric.ball 0 r := by
-  rw [h.image_riemannianExp_ball_eq_ball hU, Metric.mem_ball, dist_comm]
-  exact hq
+  apply h.mem_image_riemannianExp_ball_of_edist_lt hU
+  rw [edist_dist]
+  exact (ENNReal.ofReal_lt_ofReal_iff (dist_nonneg.trans_lt hq)).2 hq
 
 /-- If a closed tangent ball lies in a normal domain, its exponential image is the closed
 metric ball of the same radius about the base point. -/

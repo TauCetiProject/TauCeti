@@ -68,7 +68,7 @@ theorem exists_orbitCount_sumCongr_mul_add [Finite β] [Finite γ] (M : PerfectM
         rintro rfl
         exact hb (M.apply_eq_of_apply_eq (by rw [hx, hX.apply_apply]))
       exact reconnect_val_of_val_eq hx (by simpa using hxb) (by simpa using hxXb)
-        (by simpa using fun h ↦ hxXb (by rw [← h, hX.apply_apply]))
+        (by simpa using hX.apply_ne_of_ne_apply hxXb)
         (by simpa using fun h ↦ hxb (X.injective h))
     have hlt : #{b | M'.val (.inl b) ≠ .inl (X b)} < k := by
       rw [← hk]
