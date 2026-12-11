@@ -27,6 +27,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom`: pullback by right translation by a point, as a
   monoid homomorphism from the convolution group of points to algebra endomorphisms.
+* `TauCeti.HopfAlgebra.comul_rightTranslationAlgHom`: right translations commute with left
+  translations, `Δ ∘ ρ_g = (id ⊗ ρ_g) ∘ Δ`.
 * `TauCeti.HopfAlgebra.rightTranslationAlgAut`: right translation as a monoid homomorphism
   into the group of algebra automorphisms.
 * `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
@@ -129,6 +131,25 @@ theorem rightTranslationAlgHom_apply (g : WithConv (H →ₐ[k] k)) (x : H) :
       TensorProduct.rid k H
         (TensorProduct.map LinearMap.id g.ofConv.toLinearMap (Coalgebra.comul x)) :=
   rightTranslationFun_apply g x
+
+/-- Right translation by a point contracts the comultiplication against the point:
+`ρ_g x = ∑ x₍₁₎ g(x₍₂₎)`. -/
+theorem rightTranslationAlgHom_apply_eq_tensorComponent (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgHom g x =
+      LinearMap.tensorComponent g.ofConv.toLinearMap (Coalgebra.comul (R := k) x) := by
+  rw [rightTranslationAlgHom_apply, LinearMap.tensorComponent_def, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.lTensor_def]
+
+/-- **Right translations commute with left translations**: `Δ ∘ ρ_g = (id ⊗ ρ_g) ∘ Δ`. -/
+theorem comul_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) (x : H) :
+    Coalgebra.comul (R := k) (rightTranslationAlgHom g x) =
+      (rightTranslationAlgHom g).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) := by
+  have hρ : (rightTranslationAlgHom g).toLinearMap =
+      LinearMap.tensorComponent g.ofConv.toLinearMap ∘ₗ Coalgebra.comul :=
+    LinearMap.ext (rightTranslationAlgHom_apply_eq_tensorComponent g)
+  rw [rightTranslationAlgHom_apply_eq_tensorComponent, hρ, LinearMap.lTensor_comp,
+    LinearMap.comp_apply, ← LinearMap.tensorComponent_assoc_symm, Coalgebra.coassoc_symm_apply,
+    LinearMap.tensorComponent_rTensor]
 
 /-- Composing a point with right translation is convolution by the translating point. -/
 @[simp]

@@ -47,6 +47,9 @@ polynomial ring, scaled by `r`, the Taylor exponential is the Taylor shift `p �
   `taylorExp D a`.
 * `Derivation.taylorExp_apply_eq_locallyNilpotentExp`: the Taylor exponential is the exponential
   `Module.End.locallyNilpotentExp` of the underlying linear endomorphism.
+* `Derivation.toLinearMap_taylorExp`: the same identity between linear maps.
+* `Derivation.taylorExp_congr`: the Taylor exponential does not depend on the proof of local
+  nilpotence.
 * `Derivation.taylorExp_apply_of_apply_eq_zero`: the Taylor exponential fixes the elements killed
   by the derivation.
 * `Derivation.taylorExp_apply_mem`: the Taylor exponential preserves every ideal mapped into
@@ -200,6 +203,27 @@ theorem taylorExp_apply_eq_locallyNilpotentExp (a : A) :
   rw [taylorExp_apply_eq_sum D hD hn, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := n)
     (by rwa [_root_.pow_apply_eq_iterate, coeFn_coe])]
   simp only [_root_.pow_apply_eq_iterate, coeFn_coe]
+
+omit [Algebra ℚ A] in
+/-- The linear map underlying a locally nilpotent derivation is locally nilpotent: its powers are
+the iterates of the derivation. -/
+theorem exists_pow_toLinearMap_apply_eq_zero (hD : ∀ a, ∃ n, D^[n] a = 0) (a : A) :
+    ∃ n, (D.toLinearMap ^ n) a = 0 :=
+  (hD a).imp fun _ hn ↦ by rwa [_root_.pow_apply_eq_iterate, coeFn_coe]
+
+/-- The linear map underlying the Taylor exponential of a locally nilpotent derivation is the
+exponential of the underlying linear endomorphism. -/
+theorem toLinearMap_taylorExp :
+    (taylorExp D hD).toLinearMap =
+      Module.End.locallyNilpotentExp D.toLinearMap (D.exists_pow_toLinearMap_apply_eq_zero hD) :=
+  LinearMap.ext fun a ↦ D.taylorExp_apply_eq_locallyNilpotentExp hD a
+
+/-- The Taylor exponential depends only on the derivation, not on the proof of its local
+nilpotence. -/
+theorem taylorExp_congr {D' : Derivation R A A} (hD' : ∀ a, ∃ n, D'^[n] a = 0) (h : D = D') :
+    taylorExp D hD = taylorExp D' hD' := by
+  subst h
+  rfl
 
 /-- **Constants of the derivation are fixed by its Taylor exponential**: if `D` kills `a`, then
 the Taylor exponential of `D` fixes `a`. -/
