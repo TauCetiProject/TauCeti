@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
+public import Mathlib.MeasureTheory.Group.Integral
+public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.LocallyFinite.Basic
+
+/-!
+# Automorphic convolution kernels
+
+For a discrete subgroup `Γ` of a locally compact group `G`, the kernel of right convolution
+by a continuous compactly supported function `f` is the sum of `f (x⁻¹ * γ * y)` over `γ ∈ Γ`.
+It is a continuous function on the square of the left orbit quotient `Γ ∖ G`. Local finiteness
+holds jointly in the two variables, even when the quotient has infinite volume.
+
+The kernel integral against a continuous function on the quotient unfolds to the right
+convolution integral on the group, using the quotient measure normalized by a fundamental
+domain. Inversion of the summation index gives the adjoint kernel.
+
+## References
+
+* J. Arthur, *An Introduction to the Trace Formula*, §4, equation (4.1).
+-/
+
+public noncomputable section
+
+open Function MeasureTheory MulAction Set Topology
+open scoped ComplexConjugate
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] (Γ : Subgroup G)
+
+section Algebra
+
+variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E]
+
+/-- The automorphic kernel on `(Γ ∖ G) × (Γ ∖ G)`, obtained by summing the two-sided translates
+of `f` over `Γ`. -/
+def automorphicKernel (f : G → E) :
+    orbitRel.Quotient Γ G → orbitRel.Quotient Γ G → E :=
+  Quotient.lift (fun x ↦ automorphize (fun z ↦ f (x⁻¹ * z))) (by
+    rintro _ x ⟨δ, rfl⟩
+    funext q
+    induction q using Quotient.inductionOn with
+    | _ y =>
+      simp only [automorphize_mk, Subgroup.smul_def, smul_eq_mul, mul_inv_rev]
+      simpa [mul_assoc] using (Equiv.mulLeft δ⁻¹).tsum_eq (fun γ : Γ ↦ f (x⁻¹ * (γ * y))))
+
+/-- Evaluation of the quotient kernel on representatives. -/
+@[simp]
+theorem automorphicKernel_mk (f : G → E) (x y : G) :
+    Γ.automorphicKernel f ⟦x⟧ ⟦y⟧ = ∑' γ : Γ, f (x⁻¹ * γ * y) := by
+  simp [automorphicKernel, automorphize_mk, Subgroup.smul_def, mul_assoc]
+
+end Algebra
+
+/-- Conjugation and inversion of the test function interchange the two kernel variables. -/
+theorem automorphicKernel_conj_inv (f : G → ℂ) (x y : orbitRel.Quotient Γ G) :
+    Γ.automorphicKernel (fun g ↦ conj (f g⁻¹)) x y = conj (Γ.automorphicKernel f y x) := by
+  induction x using Quotient.inductionOn with | _ x
+  induction y using Quotient.inductionOn with | _ y
+  simp only [automorphicKernel_mk, mul_inv_rev, inv_inv, Complex.conj_tsum]
+  simpa [mul_assoc] using (Equiv.inv Γ).tsum_eq (fun γ : Γ ↦ conj (f (y⁻¹ * γ * x)))
+
+section Topology
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [DiscreteTopology Γ]
+
+/-- In a neighborhood of any pair of representatives, only finitely many subgroup elements
+contribute to the kernel of a compactly supported function. -/
+theorem locallyFinite_support_automorphicKernel {E : Type*} [Zero E] {f : G → E}
+    (hf : HasCompactSupport f) :
+    LocallyFinite fun γ : Γ ↦ support (fun p : G × G ↦ f (p.1⁻¹ * γ * p.2)) := by
+  have : CompactSpace (tsupport f) := isCompact_iff_compactSpace.mp hf
+  -- Write γ = x * k * y⁻¹. Projection forgets the compact support coordinate k.
+  let t (p : (G × G) × tsupport f) := p.1.1 * (p.2 : G) * p.1.2⁻¹
+  have ht : Continuous t :=
+    (continuous_fst.fst.mul (continuous_subtypeVal.comp continuous_snd)).mul continuous_fst.snd.inv
+  have hloc := Γ.locallyFinite_singleton.preimage_continuous ht
+  have hproj := hloc.image_of_isClosedMap isClosedMap_fst_of_compactSpace
+    (fun _ ↦ isProperMap_fst_of_compactSpace.isCompact_preimage isCompact_singleton)
+  refine hproj.subset fun γ p hp ↦ ?_
+  exact ⟨(p, ⟨_, subset_tsupport f hp⟩), by simp [t, mul_assoc], rfl⟩
+
+/-- The automorphic kernel of a compactly supported continuous function is jointly continuous
+on the two quotient variables. -/
+theorem continuous_automorphicKernel {E : Type*} [TopologicalSpace E] [AddCommMonoid E]
+    [ContinuousAdd E] {f : G → E} (hf : Continuous f) (hc : HasCompactSupport f) :
+    Continuous (Function.uncurry (Γ.automorphicKernel f)) := by
+  have hq := isOpenQuotientMap_quotientMk (Γ := Γ) (T := G)
+  apply (hq.prodMap hq).isQuotientMap.continuous_iff.mpr
+  have hloc := Γ.locallyFinite_support_automorphicKernel hc
+  have heq (p : G × G) : Γ.automorphicKernel f ⟦p.1⟧ ⟦p.2⟧ =
+      ∑ᶠ γ : Γ, f (p.1⁻¹ * γ * p.2) :=
+    (Γ.automorphicKernel_mk f _ _).trans (tsum_eq_finsum (hloc.point_finite p))
+  exact (continuous_finsum (fun γ : Γ ↦ hf.comp
+    ((continuous_fst.inv.mul_const (γ : G)).mul continuous_snd)) hloc).congr fun p ↦ (heq p).symm
+
+end Topology
+
+section Integral
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G] [OpensMeasurableSpace G]
+  [MeasurableMul G] [DiscreteTopology Γ] [Countable Γ]
+  {μ : Measure G} [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+  [HasFundamentalDomain Γ G μ] (ν : Measure (orbitRel.Quotient Γ G))
+  [QuotientMeasureEqMeasurePreimage μ ν]
+
+/-- Right convolution by a compactly supported continuous test function is integration against
+the automorphic kernel on the left quotient with its fundamental-domain measure. -/
+theorem integral_mul_eq_integral_automorphicKernel {f : G → ℂ} (hf : Continuous f)
+    (hc : HasCompactSupport f) {u : orbitRel.Quotient Γ G → ℂ} (hu : Continuous u) (x : G) :
+    (∫ g, f g * u ⟦x * g⟧ ∂μ) = ∫ y, Γ.automorphicKernel f ⟦x⟧ y * u y ∂ν := by
+  let F (y : G) := f (x⁻¹ * y) * u ⟦y⟧
+  have hF : Integrable F μ :=
+    ((hf.comp (continuous_const_mul x⁻¹)).mul (hu.comp continuous_quot_mk))
+      |>.integrable_of_hasCompactSupport (hc.comp_homeomorph (Homeomorph.mulLeft x⁻¹)).mul_right
+  have hmeas : Measurable fun q ↦ Γ.automorphicKernel f ⟦x⟧ q * u q := by
+    apply measurable_from_quotient.mpr
+    have hrow : Continuous fun y : G ↦ Γ.automorphicKernel f ⟦x⟧ ⟦y⟧ :=
+      (Γ.continuous_automorphicKernel hf hc).comp
+        ((continuous_const (y := (⟦x⟧ : orbitRel.Quotient Γ G))).prodMk continuous_quotient_mk')
+    exact (hrow.mul (hu.comp continuous_quotient_mk')).measurable
+  obtain ⟨D, hD⟩ := HasFundamentalDomain.ExistsIsFundamentalDomain (G := Γ) (ν := μ)
+  calc
+    _ = ∫ y, F y ∂μ := by simpa [F] using integral_mul_left_eq_self (μ := μ) F x
+    _ = ∫ y in D, ∑' γ : Γ, F (γ • y) ∂μ := hD.integral_eq_setIntegral_tsum hF
+    _ = _ := by
+      rw [hD.projection_respects_measure (μ := ν),
+        integral_map measurable_quotient_mk''.aemeasurable
+          (hD.projection_respects_measure (μ := ν) ▸ hmeas.aestronglyMeasurable)]
+      apply setIntegral_congr_fun₀ hD.nullMeasurableSet
+      intro y _
+      simp only [automorphicKernel_mk, F, orbitRel.Quotient.quotient_smul_eq, tsum_mul_right]
+      simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc]
+
+end Integral
+
+end Subgroup

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
+public import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
@@ -41,6 +42,20 @@ variable {G : Type*} [Group G] [TopologicalSpace G] (Γ : Subgroup G) [DiscreteT
 /-- The trace `Γ ∩ N` of a discrete subgroup on a subgroup `N` is discrete in `N`. -/
 instance discreteTopology_subgroupOf (N : Subgroup G) : DiscreteTopology (Γ.subgroupOf N) :=
   .preimage_of_continuous_injective (Γ : Set G) continuous_subtypeVal Subtype.val_injective
+
+/-- The points of a discrete subgroup form a locally finite family in the ambient group. -/
+theorem locallyFinite_singleton [IsTopologicalGroup G] :
+    LocallyFinite fun γ : Γ ↦ ({(γ : G)} : Set G) := by
+  have hd : IsDiscrete (Γ : Set G) := isDiscrete_iff_discreteTopology.mpr inferInstance
+  obtain ⟨U, hU, -, hsep⟩ := hd.exists_nhds_eq_one_of_image_mulRight_inter_nonempty
+  intro x
+  have hx : (fun y ↦ x⁻¹ * y) ⁻¹' U ∈ 𝓝 x :=
+    (continuous_const_mul x⁻¹).continuousAt.preimage_mem_nhds (by simpa using hU)
+  refine ⟨_, hx, Set.Subsingleton.finite ?_⟩
+  rintro a ⟨_, rfl, ha⟩ b ⟨_, rfl, hb⟩
+  apply Subtype.ext
+  exact inv_mul_eq_one.mp (hsep _ (Γ.mul_mem (Γ.inv_mem a.property) b.property)
+    ⟨x⁻¹ * b, ⟨x⁻¹ * a, ha, by simp [mul_assoc]⟩, hb⟩)
 
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
 theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
