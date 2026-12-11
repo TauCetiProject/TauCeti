@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import Mathlib.CategoryTheory.InducedCategory
 public import Mathlib.CategoryTheory.IsoCat
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Basic
 
 /-!
 # Pseudo double categories from proarrow equipments
@@ -61,7 +62,7 @@ universe w₁ w₂ v₁ v₂ u₁ u₂
 
 namespace TauCeti
 
-open CategoryTheory Bicategory PseudoDoubleCategoryStruct
+open CategoryTheory _root_.CategoryTheory.Bicategory PseudoDoubleCategoryStruct
 
 /-- Object wrapper for the pseudo double category induced by a pseudofunctor `F : K ⥤ᵖ M`. -/
 @[ext]
@@ -292,6 +293,20 @@ theorem isFibered_srcTgt_of_isLeftAdjoint
 instance isFibered_srcTgt [F.IsProarrowEquipment] :
     (PseudoDoubleCategory.srcTgt (ProarrowDouble F)).IsFibered :=
   isFibered_srcTgt_of_isLeftAdjoint F fun _ => inferInstance
+
+/-- If every `1`-morphism in the image of `F` has a right adjoint in `M`, then `ProarrowDouble F`
+is an equipment. -/
+theorem isEquipment_of_isLeftAdjoint
+    (h : ∀ {a b : K} (f : a ⟶ b), Bicategory.IsLeftAdjoint (F.map f)) :
+    IsEquipment (ProarrowDouble F) :=
+  (isEquipment_iff_isFibered_srcTgt (ProarrowDouble F)).mpr
+    (ProarrowDouble.isFibered_srcTgt_of_isLeftAdjoint F h)
+
+/-- When `F` is a proarrow equipment out of a strict bicategory, `ProarrowDouble F` is an
+equipment. -/
+instance instIsEquipment [F.IsProarrowEquipment] :
+    IsEquipment (ProarrowDouble F) :=
+  isEquipment_of_isLeftAdjoint F fun _ => inferInstance
 
 /-- The cocartesian extension lift in `LooseArrow (ProarrowDouble F)` of `m` along `(f, g)`
 associated to a right adjoint `r_f` of `F.map f.hom`. -/

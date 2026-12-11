@@ -1215,6 +1215,63 @@ theorem triangle_assoc_comp_right {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular.comp_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def] using h
 
+/-- Tight composition with the inverse left unitor is injective. -/
+theorem vcomp_leftUnitorInv_eq_iff {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α β : Cell (looseId a ⊙ m) n f g) :
+    vcomp (leftUnitorInv m) α (Category.id_comp f) (Category.id_comp g) =
+        vcomp (leftUnitorInv m) β (Category.id_comp f) (Category.id_comp g) ↔
+      α = β := by
+  exact ⟨IsIsoCell.vcomp_cancel_left (leftUnitorInv m) _ _,
+    congrArg (vcomp (leftUnitorInv m) · (Category.id_comp f) (Category.id_comp g))⟩
+
+/-- Coherence for two inverse left unitors and the inverse associator. -/
+theorem leftUnitorInv_vcomp_hcomp_leftUnitorInv_vcomp_associatorInv
+    {a b : D} (m : Loose a b) :
+    vcomp
+        (vcomp (leftUnitorInv m) (hcomp (cellId (looseId a)) (leftUnitorInv m))
+          (Category.id_comp _) (Category.id_comp _))
+        (associatorInv (looseId a) (looseId a) m)
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (leftUnitorInv m) (hcomp (leftUnitorInv (looseId a)) (cellId m))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [← unitCell_id a, ← leftUnitorInv_naturality, globular_vcomp_vcomp,
+    leftUnitorInv_vcomp_associatorInv]
+
+/-- Coherence for the associator and two left unitors on the loose identity. -/
+theorem associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor (b : D) :
+    vcomp (associator (looseId b) (looseId b) (looseId b))
+        (vcomp (hcomp (cellId (looseId b)) (leftUnitor (looseId b))) (leftUnitor (looseId b))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (hcomp (leftUnitor (looseId b)) (cellId (looseId b))) (leftUnitor (looseId b))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [← unitCell_id b, leftUnitor_naturality, ← globular_vcomp_vcomp,
+    associator_vcomp_leftUnitor, unitCell_id]
+
+/-- Whiskering the inverse left unitor cancels the associator and left unitor. -/
+theorem leftUnitorInv_whiskerRight_vcomp_associator_vcomp_whiskerLeft_leftUnitor
+    {b c : D} (m : Loose b c) :
+    vcomp
+        (vcomp (hcomp (leftUnitorInv (looseId b)) (cellId m))
+          (associator (looseId b) (looseId b) m) (Category.id_comp _) (Category.id_comp _))
+        (hcomp (cellId (looseId b)) (leftUnitor m)) (Category.id_comp _) (Category.id_comp _) =
+      cellId (looseId b ⊙ m) := by
+  rw [leftUnitorInv_looseId_eq_rightUnitorInv_looseId, globular_vcomp_vcomp, triangle,
+    ← hcomp_vcomp_cellId, rightUnitorInv_vcomp, hcomp_cellId]
+
+/-- The associator followed by a left-whiskered right unitor is the right unitor. -/
+theorem associator_vcomp_whiskerLeft_rightUnitor {a b c : D}
+    (m : Loose a b) (n : Loose b c) :
+    vcomp (associator m n (looseId c)) (hcomp (cellId m) (rightUnitor n))
+        (Category.id_comp _) (Category.id_comp _) =
+      rightUnitor (m ⊙ n) := by
+  apply IsIsoCell.vcomp_cancel_left (rightUnitorInv (m ⊙ n))
+    (Category.id_comp _) (Category.id_comp _)
+  rw [← globular_vcomp_vcomp, rightUnitorInv_vcomp_associator,
+    ← interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp (𝟙 b))
+      (hh := Category.id_comp (𝟙 c)), id_vcomp, rightUnitorInv_vcomp,
+    hcomp_cellId, rightUnitorInv_vcomp]
+
 end PseudoDoubleCategory
 
 end Lawful

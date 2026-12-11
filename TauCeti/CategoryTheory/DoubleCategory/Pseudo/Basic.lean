@@ -857,6 +857,32 @@ theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
   subst hm hn
   simp [eqToHom_refl]
 
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Right whiskering by an identity cell preserves tight composition. -/
+theorem hcomp_vcomp_cellId {a₁ a₂ a₃ b c : D}
+    {m₁ : Loose a₁ b} {m₂ : Loose a₂ b} {m₃ : Loose a₃ b} {q : Loose b c}
+    {f₁ : a₁ ⟶ a₂} {f₂ : a₂ ⟶ a₃} {f₃ : a₁ ⟶ a₃} (hf : f₁ ≫ f₂ = f₃)
+    (α : Cell m₁ m₂ f₁ (𝟙 b)) (β : Cell m₂ m₃ f₂ (𝟙 b)) :
+    hcomp (vcomp α β hf (Category.id_comp (𝟙 b))) (cellId q) =
+      vcomp (hcomp α (cellId q)) (hcomp β (cellId q)) hf (Category.id_comp (𝟙 c)) := by
+  have hi := PseudoDoubleCategory.interchange α β (cellId q) (cellId q)
+    hf (Category.id_comp (𝟙 b)) (Category.id_comp (𝟙 c))
+  rw [PseudoDoubleCategory.vcomp_id] at hi
+  exact hi
+
+/-- Factor loose composition with a tight composite on the right using interchange. -/
+theorem hcomp_vcomp_right {a b c a' b' d' c' : D}
+    {m : Loose a b} {n : Loose a' b'} {m' : Loose b c} {n₁' : Loose b' d'} {n' : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h₁ : c ⟶ d'} {h₂ : d' ⟶ c'} {h₃ : c ⟶ c'}
+    (α : Cell m n f g) (β₁ : Cell m' n₁' g h₁) (β₂ : Cell n₁' n' (𝟙 b') h₂) (hh : h₁ ≫ h₂ = h₃) :
+    hcomp α (vcomp β₁ β₂ (Category.comp_id g) hh) =
+      vcomp (hcomp α β₁) (hcomp (cellId n) β₂) (Category.comp_id f) hh := by
+  have hi := PseudoDoubleCategory.interchange α (cellId n) β₁ β₂
+    (Category.comp_id f) (Category.comp_id g) hh
+  rw [PseudoDoubleCategory.vcomp_id] at hi
+  exact hi
+
 end PseudoDoubleCategory
 
 end TauCeti

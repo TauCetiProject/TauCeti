@@ -758,8 +758,8 @@ theorem unitBoundaryCellEquiv_comp₂ {C D : TightBicat ProfDbl.{u}} {F G H : C 
   erw [Profunctor.framedHComp_app_app_ι, NatTrans.comp_app_app_apply,
     Profunctor.whiskerLeft₂IdIso_inv_app_app_apply, Profunctor.leftUnitor_hom_app_app_ι,
     NatTrans.comp_app, unitBoundaryCellEquiv_apply_app, unitBoundaryCellEquiv_apply_app]
-  dsimp [Profunctor.id]
-  rfl
+  -- The identity profunctor acts by postcomposition on the represented hom.
+  erw [Profunctor.id_map_app, TypeCat.ofHom_apply]
 
 open scoped Bicategory in
 @[simp]
@@ -800,7 +800,7 @@ def tightBicatToCat : StrictPseudofunctor (TightBicat ProfDbl.{u}) Cat.{u, u} :=
       map₂_id := fun F => by
         apply Cat.Hom₂.ext
         rw [TightBicat.id₂_def, unitBoundaryCellEquiv_unitCell]
-        rfl
+        exact (Cat.Hom.toNatTrans_id _).symm
       map₂_comp := fun α β => by
         apply Cat.Hom₂.ext
         exact unitBoundaryCellEquiv_comp₂ α β
@@ -843,6 +843,8 @@ private theorem tightBicatOfCat_map₂_whiskerLeft {C D E : Cat.{u, u}} (F : C �
     Profunctor.framedVComp_app_app_apply, cast_eq, unitCell_eq,
     Functor.profunctorUnitMap_app_app_apply, unitBoundaryCellEquiv_symm_apply_app_app_apply,
     Cat.whiskerLeft_app]
+  -- `tightMapCat` inserts only the TightBicat and induced-category hom constructors.
+  -- Their projections on the functor and natural transformation components are definitional.
   rfl
 
 open scoped Bicategory in
@@ -858,6 +860,8 @@ private theorem tightBicatOfCat_map₂_whiskerRight {C D E : Cat.{u, u}} {F G : 
     Profunctor.framedVComp_app_app_apply, cast_eq, unitCell_eq,
     Functor.profunctorUnitMap_app_app_apply, unitBoundaryCellEquiv_symm_apply_app_app_apply,
     Cat.whiskerRight_app]
+  -- `tightMapCat` inserts only the TightBicat and induced-category hom constructors.
+  -- Project their functor and natural transformation components before comparing composition.
   simp only [Functor.map_comp]
   rfl
 
@@ -876,12 +880,12 @@ def tightBicatOfCat : StrictPseudofunctor Cat.{u, u} (TightBicat ProfDbl.{u}) :=
       map₂_id := fun F => by
         apply (unitBoundaryCellEquiv _ _).injective
         erw [Equiv.apply_symm_apply, TightBicat.id₂_def, unitBoundaryCellEquiv_unitCell]
-        rfl
+        exact Cat.Hom.toNatTrans_id _
       map₂_comp := fun η θ => by
         apply (unitBoundaryCellEquiv _ _).injective
         erw [Equiv.apply_symm_apply, unitBoundaryCellEquiv_comp₂, Equiv.apply_symm_apply,
           Equiv.apply_symm_apply]
-        rfl
+        exact Cat.Hom.toNatTrans_comp _ _
       map₂_whisker_left := fun {C _ E} F {_ _} η => by
         apply (conj_eqToHom_iff_heq'
           (C := (TightBicat.mk (ofCat C) ⟶ TightBicat.mk (ofCat E))) _ _ _ _).2
