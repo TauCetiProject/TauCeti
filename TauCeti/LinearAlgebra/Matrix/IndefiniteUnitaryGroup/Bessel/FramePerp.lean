@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The orthogonal complement of two Bessel frames
@@ -76,13 +77,6 @@ theorem besselFramePairGram_def {K : Type*} [NonAssocSemiring K] [Neg K] [Star K
     (N : K) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
     besselFramePairGram N γ =
       (besselFramePairMatrix γ)ᴴ * splitGram ϱ (middleGram N) * besselFramePairMatrix γ := (rfl)
-
-private theorem splitGram_middleGram_mulVec_apply_middle {K : Type*}
-    [NonAssocSemiring K] [Neg K] [Fintype κ] (N : K) (y : BesselIndex ϱ κ → K) (j : κ ⊕ Unit) :
-    (splitGram ϱ (middleGram N) *ᵥ y) (.inr (.inl j)) =
-      Sum.elim (fun i ↦ y (.inr (.inl (.inl i)))) (fun _ ↦ -N * y (BesselIndex.z ϱ κ)) j := by
-  rcases j with i | ⟨⟩ <;>
-    simp [mulVec, dotProduct, Fintype.sum_sum_type, BesselIndex.z, Matrix.one_apply]
 
 section CommRing
 
@@ -167,14 +161,15 @@ def besselFramePerpToMiddle (N : K) (γ : Matrix (BesselIndex ϱ κ) (BesselInde
 
 /-- For a translate preserving the split form, the joint Gram determinant is nonzero if and
 only if the frame discriminant is nonzero. -/
-theorem besselFramePairGram_det_ne_zero_iff {N : K} (hN : star N = N)
+theorem det_besselFramePairGram_ne_zero_iff {N : K} (hN : star N = N)
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) :
     (besselFramePairGram N γ).det ≠ 0 ↔ besselFrameDiscriminant N γ ≠ 0 := by
   simp only [det_besselFramePairGram hN hγ, ne_eq, neg_one_pow_mul_eq_zero_iff]
 
-/-- Orthogonality to the first frame means the split-form image vanishes on the frame indices. -/
-private theorem splitGram_mulVec_apply_besselFrame_eq_zero {N : K}
+/-- The split-form image of a vector in the common orthogonal complement vanishes on every
+standard frame index, including `z`. -/
+theorem splitGram_mulVec_apply_besselFrame_eq_zero {N : K}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} {y : BesselIndex ϱ κ → K}
     (hy : y ∈ besselFramePerp N γ) (j : Fin (ϱ + 1)) :
     (splitGram ϱ (middleGram N) *ᵥ y) (besselFrame j) = 0 := by
@@ -191,28 +186,27 @@ theorem besselFramePerp_apply_eStar_eq_zero {N : K}
   simpa only [besselFrame_castSucc, splitGram_mulVec_apply_inl] using
     splitGram_mulVec_apply_besselFrame_eq_zero hy i.castSucc
 
-/-- Vectors orthogonal to both frames pair to zero with the frame vector `z`. -/
-theorem besselFramePerp_mul_apply_z_eq_zero {N : K}
-    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} {y : BesselIndex ϱ κ → K}
-    (hy : y ∈ besselFramePerp N γ) : (-N) * y (BesselIndex.z ϱ κ) = 0 := by
-  simpa only [besselFrame_last, BesselIndex.z, splitGram_middleGram_mulVec_apply_middle,
-    Sum.elim_inr] using splitGram_mulVec_apply_besselFrame_eq_zero hy (Fin.last ϱ)
-
 /-- On the common orthogonal complement, the split form is the standard dot product of the
 positive middle coordinates, with conjugation in the first variable. -/
 theorem star_dotProduct_splitGram_mulVec_of_besselFramePerp {N : K}
     {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (x y : besselFramePerp N γ) :
     star x.val ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ y.val =
       star (besselFramePerpToMiddle N γ x) ⬝ᵥ besselFramePerpToMiddle N γ y := by
-  have hx (i : Fin ϱ) := besselFramePerp_apply_eStar_eq_zero x.property i
-  have hy (i : Fin ϱ) := besselFramePerp_apply_eStar_eq_zero y.property i
-  have hz := besselFramePerp_mul_apply_z_eq_zero y.property
-  -- The two outer pairings vanish by `hx` and `hy`; in the middle block `hz` kills the `z` term.
-  simp only [dotProduct, Fintype.sum_sum_type, Pi.star_apply,
-    splitGram_mulVec_apply_inl, splitGram_mulVec_apply_eStar,
-    splitGram_middleGram_mulVec_apply_middle, Sum.elim_inl, Sum.elim_inr, hx, hy, hz,
-    star_zero, zero_mul, mul_zero, Finset.sum_const_zero, zero_add, add_zero,
-    besselFramePerpToMiddle_apply]
+  let J := splitGram ϱ (middleGram (κ := κ) N)
+  let D : Matrix (BesselIndex ϱ κ) Bool K := of fun i b ↦ Bool.rec (x.val i) (y.val i) b
+  have hD : (J * D).submatrix besselFrame id = 0 := by
+    ext j b
+    simp only [submatrix_apply, id_eq, ← col_apply (J * D), col_mul_eq_mulVec_col]
+    cases b
+    · simpa only [J, D, col_apply', of_apply, Matrix.zero_apply] using
+        splitGram_mulVec_apply_besselFrame_eq_zero x.property j
+    · simpa only [J, D, col_apply', of_apply, Matrix.zero_apply] using
+        splitGram_mulVec_apply_besselFrame_eq_zero y.property j
+  -- The off-diagonal entry pairs the first column with the second.
+  have h := congr_fun₂ (conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal D hD) false true
+  rw [conjTranspose_mul_mul_apply, Matrix.mul_apply] at h
+  simpa only [D, col_apply', of_apply, submatrix_apply, id_eq, conjTranspose_apply,
+    dotProduct, Pi.star_apply, besselFramePerpToMiddle_apply] using h
 
 end CommRing
 
@@ -289,11 +283,11 @@ theorem finrank_besselFramePerp_add_one {N : K}
   have hrank := A.mulVecLin.finrank_range_add_finrank_ker
   rw [LinearMap.range_eq_top.mpr hsurj, finrank_top] at hrank
   dsimp only [A, C] at hrank
-  rw [← besselFramePerp_eq_ker] at hrank
+  have hker := congrArg (fun S : Submodule K (BesselIndex ϱ κ → K) ↦ finrank K S)
+    (besselFramePerp_eq_ker N γ)
+  rw [← hker] at hrank
   simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_sum, Fintype.card_fin,
     Fintype.card_unit] at hrank
-  change (ϱ + 1 + (ϱ + 1)) + finrank K (besselFramePerp N γ) =
-    ϱ + (Fintype.card κ + 1 + ϱ) at hrank
   omega
 
 /-- The middle-coordinate image of the common orthogonal complement has codimension one
