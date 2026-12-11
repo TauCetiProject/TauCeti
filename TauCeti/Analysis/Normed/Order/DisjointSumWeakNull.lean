@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Dual
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Topology.Instances.Real.ClusterPt
+import TauCeti.Topology.Instances.Real.NotTendstoZero
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Linarith
@@ -115,5 +116,19 @@ theorem tendsto_dual_apply_of_disjoint_sum_bound [NormedSpace ℝ E] {β : ℝ} 
     (tendsto_pow_atTop_atTop_of_one_lt ((one_lt_div (by linarith)).2 hb2)).atTop_mul_const hε
   obtain ⟨k, hk⟩ := (htend.eventually_gt_atTop (‖Ψ‖ * C)).exists
   linarith [hbound k]
+
+/-- A norm-bounded disjoint sequence converges to zero in the weak topology under the
+two-term estimate with constant strictly below two. -/
+theorem tendsto_toWeakSpace_zero_of_disjoint_sum_bound [NormedSpace ℝ E] {β : ℝ} (hβ : β < 2)
+    (h : ∀ x y : E, |x| ⊓ |y| = 0 → ‖x + y‖ ≤ β * max ‖x‖ ‖y‖)
+    (u : ℕ → E) (hC : Bornology.IsBounded (Set.range u))
+    (hdis : Pairwise (fun i j ↦ |u i| ⊓ |u j| = 0)) :
+    Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 0) := by
+  obtain ⟨C, hbound⟩ := isBounded_iff_forall_norm_le.1 hC
+  have hweak : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E 0)) :=
+    tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun φ => by
+      simpa only [map_zero] using
+        tendsto_dual_apply_of_disjoint_sum_bound hβ h u (fun n => hbound _ ⟨n, rfl⟩) hdis φ
+  simpa only [map_zero] using hweak
 
 end TauCeti

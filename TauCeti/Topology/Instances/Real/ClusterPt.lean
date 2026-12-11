@@ -7,10 +7,6 @@ module
 
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
-import Mathlib.Analysis.Normed.Group.Real
-import Mathlib.Tactic.Push
-import Mathlib.Topology.Sequences
 
 /-!
 # Cluster points of real sequences with vanishing increments
@@ -27,8 +23,6 @@ so their cluster set is the full interval between their lower and upper limits.
 
 ## Main results
 
-* `TauCeti.exists_strictMono_le_or_le_neg_of_not_tendsto_zero`: a real sequence failing to
-  tend to zero has a subsequence bounded away from zero on one side.
 
 * `TauCeti.mapClusterPt_atTop_of_frequently_le_of_frequently_ge`: a real sequence with vanishing
   increments that is frequently at most `c` and frequently at least `c` clusters at `c`.
@@ -96,24 +90,3 @@ theorem mapClusterPt_atTop_iff_of_tendsto_sub {u : ℕ → ℝ}
   · exact hcoe.2 (hhi ▸ MapClusterPt.limsup)
 
 end TauCeti
-
-/-- A real sequence that fails to tend to zero has a subsequence bounded away from zero
-on one side. -/
-theorem TauCeti.exists_strictMono_le_or_le_neg_of_not_tendsto_zero {a : ℕ → ℝ}
-    (h : ¬Tendsto a atTop (𝓝 0)) :
-    ∃ ε > 0, ∃ σ : ℕ → ℕ, StrictMono σ ∧
-      ((∀ k, ε ≤ a (σ k)) ∨ (∀ k, a (σ k) ≤ -ε)) := by
-  rw [Metric.tendsto_atTop] at h
-  push Not at h
-  obtain ⟨ε, hε, hfreq⟩ := h
-  have hfr : ∃ᶠ n in atTop, ε ≤ a n ∨ a n ≤ -ε := by
-    rw [frequently_atTop]
-    intro N
-    obtain ⟨n, hn, hdist⟩ := hfreq N
-    rw [Real.dist_eq, sub_zero] at hdist
-    exact ⟨n, hn, (le_abs'.1 hdist).symm⟩
-  rcases frequently_or_distrib.1 hfr with h | h
-  · obtain ⟨σ, hσ, hσ'⟩ := extraction_of_frequently_atTop h
-    exact ⟨ε, hε, σ, hσ, Or.inl hσ'⟩
-  · obtain ⟨σ, hσ, hσ'⟩ := extraction_of_frequently_atTop h
-    exact ⟨ε, hε, σ, hσ, Or.inr hσ'⟩
