@@ -11,6 +11,9 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+-- `TauCeti.MeasureTheory.Integral.Average.Oscillation` supplies
+-- `TauCeti.setLAverage_enorm_sub_const_eq_top` for `TauCeti.bmoSeminormLp_add_const`.
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Mean oscillation of order `p`
@@ -36,7 +39,8 @@ bounds the average of `‖f - f_B‖ ^ p` over every cube `B` by a multiple of `
 `0 < p` (`TauCeti.setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le`).
 
 Like the BMO seminorm, `‖f‖_{BMO^p}` depends only on the a.e. class of `f`, vanishes on constants
-and is homogeneous (for `0 < p`), is invariant under translation for a right-invariant measure, and
+and is homogeneous (for `0 < p`), is unchanged by adding a constant to an a.e. strongly
+measurable `f` (for `1 ≤ p`), is invariant under translation for a right-invariant measure, and
 is invariant under dilation for an additive Haar measure on a finite-dimensional real normed
 space. A set that agrees a.e. with a ball, such as a half-open cube of `ℝⁿ`, satisfies the same
 oscillation bound.
@@ -185,6 +189,41 @@ theorem bmoSeminormLp_neg : bmoSeminormLp (-f) p μ = bmoSeminormLp f p μ := by
         ⨍⁻ y in ball c r, ‖f y - ⨍ z in ball c r, f z ∂μ‖ₑ ^ p ∂μ := by
     have havg : ⨍ z in ball c r, (-f) z ∂μ = -⨍ z in ball c r, f z ∂μ := integral_neg f
     simp_rw [havg, Pi.neg_apply, neg_sub_neg, eNorm_sub_rev]
+  simp only [bmoSeminormLp_def, hball]
+
+/-- For `1 ≤ p`, the `BMO^p` seminorm of an a.e. strongly measurable function with values in a
+Banach space is unchanged by adding a constant. The bound `1 ≤ p` makes a ball on which `f` is not
+integrable contribute `⊤` both before and after the shift; for `p < 1` the `p`-th moments can stay
+finite there, and the shift may change them. -/
+@[simp]
+theorem bmoSeminormLp_add_const [CompleteSpace F] (hp : 1 ≤ p) (hf : AEStronglyMeasurable f μ)
+    (b : F) : bmoSeminormLp (fun y => f y + b) p μ = bmoSeminormLp f p μ := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  -- On a ball of finite measure where `g` is not integrable, the `p`-th order oscillation of `g`
+  -- about any constant is infinite, by Jensen's inequality and the case `p = 1`.
+  have htop {g : X → F} {s : Set X} (hg : AEStronglyMeasurable g (μ.restrict s)) (hs : μ s ≠ ∞)
+      (hgs : ¬IntegrableOn g s μ) (v : F) : ⨍⁻ y in s, ‖g y - v‖ₑ ^ p ∂μ = ∞ := by
+    have h := rpow_laverage_le_laverage_rpow (μ := μ.restrict s)
+      (u := fun y => ‖g y - v‖ₑ) hp
+    rwa [setLAverage_enorm_sub_const_eq_top hg hs hgs, ENNReal.top_rpow_of_pos hp0,
+      top_le_iff] at h
+  have hball (c : X) (r : ℝ) :
+      ⨍⁻ y in ball c r, ‖f y + b - ⨍ z in ball c r, (f z + b) ∂μ‖ₑ ^ p ∂μ =
+        ⨍⁻ y in ball c r, ‖f y - ⨍ z in ball c r, f z ∂μ‖ₑ ^ p ∂μ := by
+    rcases eq_or_ne (μ (ball c r)) 0 with h0 | h0
+    · simp [Measure.restrict_eq_zero.2 h0]
+    rcases eq_or_ne (μ (ball c r)) ∞ with hinf | hinf
+    · simp [setLAverage_eq, hinf]
+    have : IsFiniteMeasure (μ.restrict (ball c r)) := isFiniteMeasure_restrict.2 hinf
+    by_cases hfs : IntegrableOn f (ball c r) μ
+    · have havg : ⨍ z in ball c r, (f z + b) ∂μ = ⨍ z in ball c r, f z ∂μ + b := by
+        have h := average_add hfs (integrable_const b)
+        simp only [Pi.add_apply] at h
+        rw [h, setAverage_const h0 hinf]
+      simp_rw [havg, add_sub_add_right_eq_sub]
+    · rw [htop hf.restrict hinf hfs, htop (g := fun y => f y + b)
+        (hf.add aestronglyMeasurable_const).restrict hinf
+        (fun h => hfs (integrable_add_const_iff.1 h))]
   simp only [bmoSeminormLp_def, hball]
 
 /-- **The `BMO^p` seminorm increases with the order.** For `0 < q ≤ p`,
