@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
 import Mathlib.LinearAlgebra.Basis.Submodule
+import TauCeti.LinearAlgebra.Basis.Pi
+import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 
 /-!
 # The twisted lattice of an integral lattice
@@ -34,12 +36,6 @@ namespace TauCeti
 variable {C V S : Type*} [Fintype C] [AddCommMonoid V] [Module ℂ V]
   [NormedAddCommGroup S] [InnerProductSpace ℂ S]
 
-/-- The rational pairing of two rational vectors, computed over `ℂ`. -/
-theorem star_ratCast_dotProduct_mulVec (G : Matrix C C ℚ) (v w : C → ℚ) :
-    star (fun i ↦ (v i : ℂ)) ⬝ᵥ (G.map (algebraMap ℚ ℂ) *ᵥ fun i ↦ (w i : ℂ)) =
-      ((v ⬝ᵥ (G *ᵥ w) : ℚ) : ℂ) := by
-  simp [dotProduct, mulVec]
-
 /-- If `G` is integral on `L`, it pairs the `ι.conj.integers`-span of `L` with its `𝒪_ι`-span
 into `𝒪_ι`. -/
 theorem dotProduct_mulVec_mem_integers (G : Matrix C C ℚ) (L : Submodule ℤ (C → ℚ))
@@ -58,16 +54,14 @@ theorem dotProduct_mulVec_mem_integers (G : Matrix C C ℚ) (L : Submodule ℤ (
     | zero => simp
     | add _ _ _ _ h₁ h₂ => rw [mulVec_add, dotProduct_add]; exact add_mem h₁ h₂
     | smul a w _ h =>
-      change star _ ⬝ᵥ (_ *ᵥ ((a : ℂ) • w)) ∈ _
-      rw [mulVec_smul, dotProduct_smul, smul_eq_mul]
+      rw [Subring.smul_def, mulVec_smul, dotProduct_smul, smul_eq_mul]
       exact mul_mem a.property h
   induction hx using Submodule.span_induction with
   | mem u hu => obtain ⟨v, hv, rfl⟩ := hu; exact hgen v hv
   | zero => simp
   | add _ _ _ _ h₁ h₂ => rw [star_add, add_dotProduct]; exact add_mem h₁ h₂
   | smul a u _ h =>
-    change star ((a : ℂ) • u) ⬝ᵥ _ ∈ _
-    rw [star_smul, smul_dotProduct, smul_eq_mul]
+    rw [Subring.smul_def, star_smul, smul_dotProduct, smul_eq_mul]
     exact mul_mem (PrimePadicIso.mem_integers_conj.mp a.property) h
 
 namespace TwistedLattice
@@ -111,21 +105,25 @@ variable (lift : V →ₗ[ℂ] S) (coord : S →ₗ[ℂ] (C → ℂ)) (G : Matri
 /-- The coordinates of the twisted lattice of `L` are the given ones. -/
 @[simp] theorem ofLattice_coord : (ofLattice lift coord G hpos hinner L hL).coord = coord := (rfl)
 
+/-- A point is integral at `ι` exactly when its coordinates lie in the `𝒪_ι`-span of `L`. -/
+@[simp] theorem mem_integral_ofLattice_iff (t : Unit) (ι : PrimePadicIso)
+    (ht : (ofLattice lift coord G hpos hinner L hL).allowed t ι.primeIndex) {s : S} :
+    s ∈ (ofLattice lift coord G hpos hinner L hL).integral t ι ht ↔
+      coord s ∈ span ι.integers ((fun v i ↦ (v i : ℂ)) '' (L : Set (C → ℚ))) := Iff.rfl
+
 /-- A vector is integral at `ι` exactly when its coordinates lie in the `𝒪_ι`-span of `L`. -/
 theorem mem_integralVectors_ofLattice_iff (ι : PrimePadicIso) {x : V} :
     x ∈ (ofLattice lift coord G hpos hinner L hL).integralVectors ι ↔
       coord (lift x) ∈ span ι.integers ((fun v i ↦ (v i : ℂ)) '' (L : Set (C → ℚ))) := by
-  rw [mem_integralVectors_iff]
-  exact ⟨fun h ↦ h () trivial, fun h _ _ ↦ h⟩
+  simp
 
 /-- Expanding a rational vector in the basis `b` commutes with the passage to `ℂ`. -/
 private theorem sum_ratCast_mul_repr [DecidableEq C] {κ : Type*} (b : Module.Basis κ ℚ (C → ℚ))
     (v : C → ℚ) (k : κ) :
     ∑ i, (v i : ℂ) * (b.repr (Pi.single i 1) k : ℂ) = (b.repr v k : ℂ) := by
-  conv_rhs => rw [← LinearMap.sum_single_apply (v := v)]
-  have hs (i : C) : Pi.single i (v i) = v i • (Pi.single i 1 : C → ℚ) := by
-    rw [← Pi.single_smul, smul_eq_mul, mul_one]
-  simp [hs, map_sum, Finsupp.finsetSum_apply]
+  rw [← b.sum_mul_repr_single v k]
+  push_cast
+  rfl
 
 /-- The `k`th coordinate in the basis `b`, extended linearly to `ℂ^C`, is integral at `ι` on
 the `𝒪_ι`-span of the `ℤ`-span of `b`. -/
@@ -143,8 +141,8 @@ private theorem sum_mul_repr_mem_integers [DecidableEq C] {κ : Type*} (b : Modu
   | add _ _ _ _ h₁ h₂ =>
     simpa only [Pi.add_apply, add_mul, Finset.sum_add_distrib] using add_mem h₁ h₂
   | smul a w _ h =>
-    change ∑ i, ((a : ℂ) • w) i * _ ∈ _
-    simpa only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum] using mul_mem a.property h
+    simpa only [Subring.smul_def, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum] using
+      mul_mem a.property h
 
 /-- If `L` is the `ℤ`-span of a basis of `ℚ^C`, a vector with rational coordinates is integral at
 every pair exactly when its coordinates lie in `L`. -/

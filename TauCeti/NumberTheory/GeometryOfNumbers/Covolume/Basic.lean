@@ -117,6 +117,12 @@ theorem map_conjTranspose_mul_mul_map (Y : Matrix m n ℚ) :
   ext i j
   simp [conjTranspose_apply]
 
+/-- The rational pairing of two rational vectors, computed over `ℂ`. -/
+theorem star_ratCast_dotProduct_mulVec (v w : m → ℚ) :
+    star (fun i ↦ (v i : ℂ)) ⬝ᵥ (G.map (algebraMap ℚ ℂ) *ᵥ fun i ↦ (w i : ℂ)) =
+      ((v ⬝ᵥ (G *ᵥ w) : ℚ) : ℂ) := by
+  simp [dotProduct, mulVec]
+
 /-- Rational columns have covolume at most `c` exactly when their rational Gram determinant has
 absolute value at most `exp c`: field automorphisms of `ℂ` fix rational numbers. -/
 theorem covolumeLE_map_algebraMap_iff (Y : Matrix m n ℚ) :

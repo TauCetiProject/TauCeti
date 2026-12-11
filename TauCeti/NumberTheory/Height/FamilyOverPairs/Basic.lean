@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.NumberTheory.Padics.WithVal
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Cardinality
@@ -240,14 +241,11 @@ theorem den_eq_one_of_forall_ratCast_mem_integers {q : ℚ}
   obtain ⟨p, hp, hpq⟩ := Nat.exists_prime_and_dvd hq
   have := Fact.mk hp
   obtain ⟨ι, rfl⟩ := exists_prime_eq p
-  have h1 := (ratCast_mem_integers_iff ι q).mp (h ι)
-  have hnum : padicNorm ι.prime q.num = 1 := (padicNorm.int_eq_one_iff _).mpr fun hd ↦
-    Nat.not_coprime_of_dvd_of_dvd hp.one_lt (Int.natCast_dvd.mp hd) hpq q.reduced
-  have hden : padicNorm ι.prime q.den < 1 := (padicNorm.nat_lt_one_iff _).mpr hpq
-  have hpos : 0 < padicNorm ι.prime q.den :=
-    (padicNorm.nonneg _).lt_of_ne (padicNorm.ne_zero (by exact_mod_cast q.den_nz)).symm
-  rw [← q.num_div_den, padicNorm.div, hnum, div_le_one₀ hpos] at h1
-  exact h1.not_gt hden
+  have h1 := h ι
+  rw [mem_integers, map_ratCast, ← map_ratCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
+    PadicAlgCl.norm_extends, Padic.norm_rat_le_one_iff_padicValuation_le_one,
+    Rat.padicValuation_le_one_iff] at h1
+  exact h1 hpq
 
 /-- The image of a real power `N ^ e`, with `e ∈ ℚ` and `N` prime to `ℓ`, has norm `1` in
 `PadicAlgCl ℓ`: its `e.den`-th power is `N ^ e.num`. -/
