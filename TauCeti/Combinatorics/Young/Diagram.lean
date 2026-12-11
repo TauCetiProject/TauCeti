@@ -324,6 +324,11 @@ theorem le_of_forall_rowLen_le {μ ν : YoungDiagram} (h : ∀ i, ν.rowLen i �
 theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν.rowLen i ≤ μ.rowLen i :=
   ⟨fun h => rowLen_le_of_le h, le_of_forall_rowLen_le⟩
 
+/-- The number of skew cells of `μ / ν` is the difference of the sizes of the two diagrams. -/
+theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
+    (μ.cells \ ν.cells).card = μ.card - ν.card :=
+  Finset.card_sdiff_of_subset (cells_subset_iff.mpr h)
+
 /-- A column of a sub-diagram is no longer than the corresponding column. -/
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
