@@ -45,6 +45,8 @@ strict midpoint convexity of the log partition function.
   `TauCeti.mem_interior_convexHull_support_of_isMaxOn_logLikelihood`: the two directions.
 * `MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub`: the coercivity
   estimate for the shifted partition function.
+* `TauCeti.exists_ne_zero_ae_inner_le_of_notMem_interior_convexHull_support`: a point outside
+  the interior of the convex hull of the support is separated from `ν` almost everywhere.
 * `TauCeti.integral_exponentialFamilyMeasure_eq_of_isMaxOn`: the likelihood equation at an
   interior maximizer.
 * `TauCeti.isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq`: an interior parameter
@@ -184,6 +186,19 @@ theorem exists_isMaxOn_logLikelihood_of_mem_interior_convexHull_support
   rw [e1, e2, ENNReal.ofReal_le_ofReal_iff (exp_pos _).le, exp_le_exp] at hle
   exact neg_le_neg_iff.1 hle
 
+omit [OpensMeasurableSpace E] in
+/-- A point `t` outside the interior of the convex hull of the support of a nonzero measure `ν` is
+separated from `ν` by a nonzero direction `u`: `⟪u, x⟫ ≤ ⟪u, t⟫` for `ν`-almost every `x`. -/
+theorem exists_ne_zero_ae_inner_le_of_notMem_interior_convexHull_support (hne : ν ≠ 0)
+    (ht : t ∉ interior (convexHull ℝ ν.support)) :
+    ∃ u : E, u ≠ 0 ∧ ∀ᵐ x ∂ν, ⟪u, x⟫ ≤ ⟪u, t⟫ := by
+  obtain ⟨u, hu0, hu⟩ := (convex_convexHull ℝ _).exists_ne_zero_forall_closure_inner_sub_nonpos
+    ((Measure.nonempty_support hne).mono (subset_convexHull ℝ _)) ht
+  refine ⟨u, hu0, ?_⟩
+  filter_upwards [Measure.support_mem_ae (μ := ν)] with x hx
+  have := hu x (subset_closure (subset_convexHull ℝ _ hx))
+  rwa [inner_sub_left, sub_nonpos, real_inner_comm u x, real_inner_comm u t] at this
+
 /-- **No maximum off the interior.** In a nonzero minimal family, if the log likelihood
 `ζ ↦ ⟪ζ, t⟫ - logPartition ν id ζ` attains its maximum on the natural parameter space `N`, then
 `t` lies in the interior of the convex hull of the support of `ν`. -/
@@ -193,27 +208,20 @@ theorem mem_interior_convexHull_support_of_isMaxOn_logLikelihood (hne : ν ≠ 0
     t ∈ interior (convexHull ℝ ν.support) := by
   have : NeZero ν := ⟨hne⟩
   by_contra ht
-  obtain ⟨u, hu0, hu⟩ := (convex_convexHull ℝ _).exists_ne_zero_forall_closure_inner_sub_nonpos
-    ((Measure.nonempty_support hne).mono (subset_convexHull ℝ _)) ht
-  have hle : ∀ᵐ x ∂ν, ⟪u, x⟫ ≤ ⟪u, t⟫ := by
-    filter_upwards [Measure.support_mem_ae (μ := ν)] with x hx
-    have := hu x (subset_closure (subset_convexHull ℝ _ hx))
-    rwa [inner_sub_left, sub_nonpos, real_inner_comm u x, real_inner_comm u t] at this
+  obtain ⟨u, hu0, hle⟩ := exists_ne_zero_ae_inner_le_of_notMem_interior_convexHull_support hne ht
   have hpos : ν {x | ⟪u, x⟫ < ⟪u, t⟫} ≠ 0 := fun h0 ↦
     isMinimalExponentialFamily_iff.1 hminimal u hu0 ⟪u, t⟫ (by
       filter_upwards [hle, measure_eq_zero_iff_ae_notMem.1 h0] with x h1 h2
       exact le_antisymm h1 (not_lt.1 h2))
-  have hgi : Integrable (fun x ↦ exp ⟪η + u, id x⟫) ν := by
-    simpa only [one_smul] using mem_naturalParameterSpace.1
-      (add_smul_mem_naturalParameterSpace aemeasurable_id hle hη zero_le_one)
+  have hgi : Integrable (fun x ↦ exp ⟪η + u, id x⟫) ν :=
+    mem_naturalParameterSpace.1 (add_mem_naturalParameterSpace aemeasurable_id hle hη)
   rw [mem_naturalParameterSpace] at hη
   -- the weight at `η + u` is at most `exp ⟪u, t⟫` times the weight at `η`, strictly on a
   -- set of positive measure
   have hg (x : E) : exp ⟪η + u, id x⟫ = exp ⟪u, x⟫ * exp ⟪η, id x⟫ := by
     rw [inner_add_left, exp_add, mul_comm, id_eq]
-  have hgle : ∀ᵐ x ∂ν, exp ⟪η + u, id x⟫ ≤ exp ⟪u, t⟫ * exp ⟪η, id x⟫ := by
-    filter_upwards [hle] with x hx
-    rw [hg]; gcongr
+  have hgle : ∀ᵐ x ∂ν, exp ⟪η + u, id x⟫ ≤ exp ⟪u, t⟫ * exp ⟪η, id x⟫ :=
+    ae_exp_inner_add_le hle η
   have hlt : ∫ x, exp ⟪η + u, id x⟫ ∂ν < ∫ x, exp ⟪u, t⟫ * exp ⟪η, id x⟫ ∂ν := by
     rw [← sub_pos, ← integral_sub (hη.const_mul _) hgi]
     refine (integral_pos_iff_support_of_nonneg_ae (by

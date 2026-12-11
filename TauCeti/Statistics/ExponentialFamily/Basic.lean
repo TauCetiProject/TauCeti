@@ -31,8 +31,8 @@ Cauchy–Schwarz inequality. For a real statistic, integrals under the law are r
 divided by the moment-generating function, and off the interior of the natural parameter space the
 family vanishes at parameters arbitrarily close by. Changing the natural parameter is an
 exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`). If
-`⟪u, T x⟫ ≤ c` almost everywhere, moving a natural parameter forward by `t • u` keeps it natural
-and raises the log partition function by at most `t * c` (`TauCeti.logPartition_add_smul_le`).
+`⟪v, T x⟫ ≤ c` almost everywhere, moving a natural parameter by `v` keeps it natural and raises the
+log partition function by at most `c` (`TauCeti.logPartition_add_le`).
 
 ## References
 
@@ -343,35 +343,42 @@ end Map
 
 section Direction
 
-variable [MeasurableSpace E] [OpensMeasurableSpace E] {u : E} {c t : ℝ}
+variable {v : E} {c : ℝ}
 
-/-- If `⟪u, T x⟫ ≤ c` for `ν`-almost every `x`, then moving a natural parameter forward along `u`
-keeps it in the natural parameter space. -/
-theorem add_smul_mem_naturalParameterSpace (hT : AEMeasurable T ν)
-    (hu : ∀ᵐ x ∂ν, ⟪u, T x⟫ ≤ c) (hη : η ∈ naturalParameterSpace ν T) (ht : 0 ≤ t) :
-    η + t • u ∈ naturalParameterSpace ν T := by
+/-- If `⟪v, T x⟫ ≤ c` for `ν`-almost every `x`, then `ν`-almost everywhere the exponential weight
+at `η + v` is at most `exp c` times the weight at `η`. -/
+theorem ae_exp_inner_add_le (hv : ∀ᵐ x ∂ν, ⟪v, T x⟫ ≤ c) (η : E) :
+    ∀ᵐ x ∂ν, exp ⟪η + v, T x⟫ ≤ exp c * exp ⟪η, T x⟫ := by
+  filter_upwards [hv] with x hx
+  rw [inner_add_left, ← exp_add]
+  exact exp_le_exp.2 (by linarith)
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- If `⟪v, T x⟫ ≤ c` for `ν`-almost every `x`, then moving a natural parameter by `v` keeps it in
+the natural parameter space. -/
+theorem add_mem_naturalParameterSpace (hT : AEMeasurable T ν)
+    (hv : ∀ᵐ x ∂ν, ⟪v, T x⟫ ≤ c) (hη : η ∈ naturalParameterSpace ν T) :
+    η + v ∈ naturalParameterSpace ν T := by
   rw [mem_naturalParameterSpace] at hη ⊢
-  refine (hη.const_mul (exp (t * c))).mono'
+  refine (hη.const_mul (exp c)).mono'
     (continuous_exp.comp_aestronglyMeasurable
-      ((by fun_prop : Continuous fun y : E ↦ ⟪η + t • u, y⟫).measurable.comp_aemeasurable
+      ((by fun_prop : Continuous fun y : E ↦ ⟪η + v, y⟫).measurable.comp_aemeasurable
         hT).aestronglyMeasurable) ?_
-  filter_upwards [hu] with x hx
-  rw [norm_of_nonneg (exp_pos _).le, inner_add_left, real_inner_smul_left, ← exp_add]
-  exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_left hx ht])
+  filter_upwards [ae_exp_inner_add_le hv η] with x hx
+  rwa [norm_of_nonneg (exp_pos _).le]
 
-/-- If `⟪u, T x⟫ ≤ c` for `ν`-almost every `x`, then moving a natural parameter forward by `t • u`
-raises the log partition function by at most `t * c`. -/
-theorem logPartition_add_smul_le [NeZero ν] (hT : AEMeasurable T ν)
-    (hu : ∀ᵐ x ∂ν, ⟪u, T x⟫ ≤ c) (hη : η ∈ naturalParameterSpace ν T) (ht : 0 ≤ t) :
-    logPartition ν T (η + t • u) ≤ logPartition ν T η + t * c := by
-  have h := add_smul_mem_naturalParameterSpace hT hu hη ht
+/-- If `⟪v, T x⟫ ≤ c` for `ν`-almost every `x`, then moving a natural parameter by `v` raises the
+log partition function by at most `c`. -/
+theorem logPartition_add_le [NeZero ν] (hT : AEMeasurable T ν)
+    (hv : ∀ᵐ x ∂ν, ⟪v, T x⟫ ≤ c) (hη : η ∈ naturalParameterSpace ν T) :
+    logPartition ν T (η + v) ≤ logPartition ν T η + c := by
+  have h := add_mem_naturalParameterSpace hT hv hη
   rw [mem_naturalParameterSpace] at hη h
-  rw [logPartition_def, logPartition_def, ← log_exp (t * c),
-    ← log_mul (integral_exp_pos hη).ne' (exp_pos _).ne', ← integral_mul_const]
-  refine log_le_log (integral_exp_pos h) (integral_mono_ae h (hη.mul_const _) ?_)
-  filter_upwards [hu] with x hx
-  rw [inner_add_left, real_inner_smul_left, ← exp_add]
-  exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_left hx ht])
+  rw [logPartition_def, logPartition_def, ← log_exp c, add_comm (log _) (log (exp c)),
+    ← log_mul (exp_pos _).ne' (integral_exp_pos hη).ne', ← integral_const_mul]
+  refine log_le_log (integral_exp_pos h) (integral_mono_ae h (hη.const_mul _) ?_)
+  exact ae_exp_inner_add_le hv η
 
 end Direction
 

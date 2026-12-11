@@ -40,17 +40,23 @@ This file decides when the conjugate measure can be normalized.
 
 ## Main definitions
 
-* `TauCeti.conjugatePriorMeasure ν n₀ x₀`: the unnormalized conjugate measure.
+* `TauCeti.conjugateDensity ν n₀ x₀`: the density `exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))` on `Θ`, `0` off it.
+* `TauCeti.conjugatePriorMeasure ν n₀ x₀`: the unnormalized conjugate measure, `volume` with
+  density `conjugateDensity ν n₀ x₀`.
 
 ## Main results
 
 * `TauCeti.conjugatePriorMeasure_eq_zero_iff`: the conjugate measure vanishes exactly when the
   natural parameter space has empty interior.
+* `TauCeti.exists_conjugateDensity_le_exp_neg_mul_norm`: for `n₀ > 0` and `x₀ ∈ 𝒳`, the conjugate
+  density is at most `C exp (-n₀ ρ ‖θ‖)` for some `ρ > 0`.
 * `TauCeti.isFiniteMeasure_conjugatePriorMeasure`: finiteness for `n₀ > 0` and `x₀ ∈ 𝒳`.
-* `TauCeti.conjugatePriorMeasure_univ_eq_top`: infinite mass for `n₀ > 0` and `x₀ ∉ 𝒳`.
-* `TauCeti.conjugatePriorMeasure_lt_top_iff`: for `n₀ > 0`, the conjugate measure is finite if and
-  only if `x₀ ∈ 𝒳`.
-* `TauCeti.pos_of_conjugatePriorMeasure_lt_top`: when `Θ = E`, finiteness forces `n₀ > 0`.
+* `TauCeti.conjugatePriorMeasure_univ_eq_top`: infinite mass for `n₀ > 0`, `ν ≠ 0`, `Θ` with
+  nonempty interior and `x₀ ∉ 𝒳`.
+* `TauCeti.conjugatePriorMeasure_lt_top_iff`: for `n₀ > 0`, `ν ≠ 0` and `Θ` with nonempty
+  interior, the conjugate measure is finite if and only if `x₀ ∈ 𝒳`.
+* `TauCeti.pos_of_conjugatePriorMeasure_lt_top`: when `Θ = E` and `E` is nontrivial, finiteness
+  forces `n₀ > 0`.
 
 ## References
 
@@ -70,28 +76,43 @@ open scoped ENNReal RealInnerProductSpace
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasureSpace E]
-  {ν : Measure E} {n₀ : ℝ} {x₀ : E}
+  {ν : Measure E} {n₀ : ℝ} {x₀ θ : E}
+
+/-- **The conjugate density** with hyperparameters `n₀` and `x₀` of the natural exponential family
+with base measure `ν` and statistic `id`: `exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))` on the natural parameter
+space and `0` off it, where `M` is the log partition function. -/
+def conjugateDensity (ν : Measure E) (n₀ : ℝ) (x₀ : E) : E → ℝ≥0∞ :=
+  (naturalParameterSpace ν id).indicator fun θ ↦
+    ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))
+
+theorem conjugateDensity_def (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
+    conjugateDensity ν n₀ x₀ = (naturalParameterSpace ν id).indicator fun θ ↦
+      ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) :=
+  (rfl)
+
+theorem conjugateDensity_of_mem (hθ : θ ∈ naturalParameterSpace ν id) :
+    conjugateDensity ν n₀ x₀ θ = ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) :=
+  indicator_of_mem hθ _
+
+theorem conjugateDensity_of_notMem (hθ : θ ∉ naturalParameterSpace ν id) :
+    conjugateDensity ν n₀ x₀ θ = 0 :=
+  indicator_of_notMem hθ _
 
 /-- **The conjugate measure** with hyperparameters `n₀` and `x₀` of the natural exponential family
 with base measure `ν` and statistic `id`: the reference measure `volume` with density
 `exp (n₀ ⟪x₀, θ⟫ - n₀ M(θ))` on the natural parameter space and `0` off it, where `M` is the log
 partition function. -/
 def conjugatePriorMeasure (ν : Measure E) (n₀ : ℝ) (x₀ : E) : Measure E :=
-  volume.withDensity ((naturalParameterSpace ν id).indicator fun θ ↦
-    ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)))
+  volume.withDensity (conjugateDensity ν n₀ x₀)
 
 theorem conjugatePriorMeasure_def (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
-    conjugatePriorMeasure ν n₀ x₀ =
-      volume.withDensity ((naturalParameterSpace ν id).indicator fun θ ↦
-        ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))) :=
+    conjugatePriorMeasure ν n₀ x₀ = volume.withDensity (conjugateDensity ν n₀ x₀) :=
   (rfl)
 
 /-- The conjugate mass of a measurable set is the integral of the conjugate density over it. -/
 theorem conjugatePriorMeasure_apply (ν : Measure E) (n₀ : ℝ) (x₀ : E) {s : Set E}
     (hs : MeasurableSet s) :
-    conjugatePriorMeasure ν n₀ x₀ s =
-      ∫⁻ θ in s, (naturalParameterSpace ν id).indicator (fun θ ↦
-        ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))) θ := by
+    conjugatePriorMeasure ν n₀ x₀ s = ∫⁻ θ in s, conjugateDensity ν n₀ x₀ θ := by
   rw [conjugatePriorMeasure_def, withDensity_apply _ hs]
 
 /-- Off the interior of the convex hull of the support, some nonzero direction `u` keeps natural
@@ -100,25 +121,45 @@ private theorem exists_ne_zero_conjugateDensity_le_add_smul [FiniteDimensional �
     [OpensMeasurableSpace E] (hν : ν ≠ 0) (hn₀ : 0 < n₀)
     (hx₀ : x₀ ∉ interior (convexHull ℝ ν.support)) :
     ∃ u : E, u ≠ 0 ∧ ∀ θ ∈ naturalParameterSpace ν id, ∀ t : ℝ, 0 ≤ t →
-      (naturalParameterSpace ν id).indicator (fun θ ↦
-        ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))) θ ≤
-      (naturalParameterSpace ν id).indicator (fun θ ↦
-        ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))) (θ + t • u) := by
+      conjugateDensity ν n₀ x₀ θ ≤ conjugateDensity ν n₀ x₀ (θ + t • u) := by
   have : NeZero ν := ⟨hν⟩
-  -- a direction `u` with `⟪u, x⟫ ≤ ⟪u, x₀⟫` on the support
-  obtain ⟨u, hu0, hu⟩ := (convex_convexHull ℝ _).exists_ne_zero_forall_closure_inner_sub_nonpos
-    ((Measure.nonempty_support hν).mono (subset_convexHull ℝ _)) hx₀
-  have hle : ∀ᵐ x ∂ν, ⟪u, id x⟫ ≤ ⟪u, x₀⟫ := by
-    filter_upwards [Measure.support_mem_ae (μ := ν)] with x hx
-    have := hu x (subset_closure (subset_convexHull ℝ _ hx))
-    rwa [inner_sub_left, sub_nonpos, real_inner_comm u x, real_inner_comm u x₀] at this
+  obtain ⟨u, hu0, hle⟩ := exists_ne_zero_ae_inner_le_of_notMem_interior_convexHull_support hν hx₀
   refine ⟨u, hu0, fun θ hθ t ht ↦ ?_⟩
-  have hM := logPartition_add_smul_le aemeasurable_id hle hθ ht
-  rw [indicator_of_mem hθ, indicator_of_mem (add_smul_mem_naturalParameterSpace
-    aemeasurable_id hle hθ ht)]
+  have hv : ∀ᵐ x ∂ν, ⟪t • u, id x⟫ ≤ t * ⟪u, x₀⟫ := by
+    filter_upwards [hle] with x hx
+    rw [real_inner_smul_left]
+    exact mul_le_mul_of_nonneg_left hx ht
+  have hM := logPartition_add_le aemeasurable_id hv hθ
+  rw [conjugateDensity_of_mem hθ,
+    conjugateDensity_of_mem (add_mem_naturalParameterSpace aemeasurable_id hv hθ)]
   refine ENNReal.ofReal_le_ofReal (exp_le_exp.2 ?_)
   rw [inner_add_right, real_inner_smul_right, real_inner_comm u x₀]
   nlinarith [mul_le_mul_of_nonneg_left hM hn₀.le]
+
+/-- **The domination bound.** For `n₀ > 0` and `x₀` in the interior of the convex hull of the
+support of `ν`, the conjugate density is at most `C exp (-n₀ ρ ‖θ‖)` for some `ρ > 0`. -/
+theorem exists_conjugateDensity_le_exp_neg_mul_norm [FiniteDimensional ℝ E]
+    [OpensMeasurableSpace E] (hn₀ : 0 < n₀) (hx₀ : x₀ ∈ interior (convexHull ℝ ν.support)) :
+    ∃ C ρ : ℝ, 0 < ρ ∧
+      ∀ θ, conjugateDensity ν n₀ x₀ θ ≤ ENNReal.ofReal (C * exp (-(n₀ * ρ * ‖θ‖))) := by
+  have : NeZero ν := ⟨fun h0 ↦ by simp [h0] at hx₀⟩
+  obtain ⟨ρ, hρ, m, hm, hcoer⟩ := ν.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub hx₀
+  have hm1 : min m 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
+  set m' := (min m 1).toReal
+  have hm' : 0 < m' := ENNReal.toReal_pos (lt_min hm one_pos).ne' hm1
+  refine ⟨exp (-n₀ * log m'), ρ, hρ, fun θ ↦ ?_⟩
+  by_cases hθ : θ ∈ naturalParameterSpace ν id
+  · rw [conjugateDensity_of_mem hθ, ← exp_add]
+    refine ENNReal.ofReal_le_ofReal (exp_le_exp.2 ?_)
+    have h1 := (mul_le_mul_left (min_le_left m 1) _).trans (hcoer θ)
+    rw [lintegral_exp_inner_sub_eq hθ, ← ENNReal.ofReal_toReal hm1,
+      ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+      ENNReal.ofReal_le_ofReal_iff (exp_pos _).le] at h1
+    have h2 := log_le_log (by positivity) h1
+    rw [log_mul hm'.ne' (exp_pos _).ne', log_exp, log_exp, real_inner_comm] at h2
+    nlinarith [mul_le_mul_of_nonneg_left h2 hn₀.le]
+  · rw [conjugateDensity_of_notMem hθ]
+    exact zero_le
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
@@ -127,11 +168,10 @@ positive integral. -/
 private theorem setLIntegral_ball_conjugateDensity_pos (ν : Measure E) (n₀ : ℝ) (x₀ : E)
     {θ₁ : E} {r : ℝ} (hr : 0 < r)
     (hB : Metric.ball θ₁ r ⊆ interior (naturalParameterSpace ν id)) :
-    0 < ∫⁻ θ in Metric.ball θ₁ r, (naturalParameterSpace ν id).indicator (fun θ ↦
-      ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))) θ := by
+    0 < ∫⁻ θ in Metric.ball θ₁ r, conjugateDensity ν n₀ x₀ θ := by
   set g : E → ℝ≥0∞ := fun θ ↦ ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))
-  rw [setLIntegral_congr_fun measurableSet_ball
-    fun θ hθ ↦ indicator_of_mem (interior_subset (hB hθ)) g]
+  rw [setLIntegral_congr_fun (g := g) measurableSet_ball
+    fun θ hθ ↦ conjugateDensity_of_mem (interior_subset (hB hθ))]
   have hM : ContinuousOn (logPartition ν id) (interior (naturalParameterSpace ν id)) :=
     analyticOnNhd_logPartition.continuousOn
   have hg : ContinuousOn g (interior (naturalParameterSpace ν id)) :=
@@ -158,39 +198,20 @@ theorem conjugatePriorMeasure_eq_zero_iff :
         ((convex_naturalParameterSpace ν id).addHaar_frontier volume)
     rw [conjugatePriorMeasure_def, ← withDensity_zero (μ := volume)]
     refine withDensity_congr_ae ((measure_eq_zero_iff_ae_notMem.1 hnull).mono fun θ hθ ↦ ?_)
-    rw [indicator_of_notMem hθ, Pi.zero_apply]
+    rw [conjugateDensity_of_notMem hθ, Pi.zero_apply]
 
 /-- The conjugate measure is nonzero when the natural parameter space has nonempty interior. -/
 theorem conjugatePriorMeasure_ne_zero (hΘ : (interior (naturalParameterSpace ν id)).Nonempty) :
     conjugatePriorMeasure ν n₀ x₀ ≠ 0 :=
   fun h0 ↦ hΘ.ne_empty (conjugatePriorMeasure_eq_zero_iff.1 h0)
 
-/-- **Properness of the conjugate prior.** For `n₀ > 0` and `x₀` in the interior of the convex hull
-of the support of `ν`, the conjugate measure is finite. -/
+/-- **Finiteness of the conjugate measure.** For `n₀ > 0` and `x₀` in the interior of the convex
+hull of the support of `ν`, the conjugate measure is finite. It is also nonzero, so normalizable,
+when the natural parameter space has nonempty interior (`conjugatePriorMeasure_ne_zero`). -/
 theorem isFiniteMeasure_conjugatePriorMeasure (hn₀ : 0 < n₀)
     (hx₀ : x₀ ∈ interior (convexHull ℝ ν.support)) :
     IsFiniteMeasure (conjugatePriorMeasure ν n₀ x₀) := by
-  have : NeZero ν := ⟨fun h0 ↦ by simp [h0] at hx₀⟩
-  obtain ⟨ρ, hρ, m, hm, hcoer⟩ := ν.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub hx₀
-  have hm1 : min m 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-  set m' := (min m 1).toReal
-  have hm' : 0 < m' := ENNReal.toReal_pos (lt_min hm one_pos).ne' hm1
-  -- the density is dominated by a multiple of `exp (-(n₀ ρ) ‖θ‖)`
-  have hbound (θ : E) : (naturalParameterSpace ν id).indicator (fun θ ↦
-      ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))) θ ≤
-        ENNReal.ofReal (exp (-n₀ * log m') * exp (-(n₀ * ρ * ‖θ‖))) := by
-    by_cases hθ : θ ∈ naturalParameterSpace ν id
-    · rw [indicator_of_mem hθ, ← exp_add]
-      refine ENNReal.ofReal_le_ofReal (exp_le_exp.2 ?_)
-      have h1 := (mul_le_mul_left (min_le_left m 1) _).trans (hcoer θ)
-      rw [lintegral_exp_inner_sub_eq hθ, ← ENNReal.ofReal_toReal hm1,
-        ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-        ENNReal.ofReal_le_ofReal_iff (exp_pos _).le] at h1
-      have h2 := log_le_log (by positivity) h1
-      rw [log_mul hm'.ne' (exp_pos _).ne', log_exp, log_exp, real_inner_comm] at h2
-      nlinarith [mul_le_mul_of_nonneg_left h2 hn₀.le]
-    · rw [indicator_of_notMem hθ]
-      exact zero_le
+  obtain ⟨C, ρ, hρ, hbound⟩ := exists_conjugateDensity_le_exp_neg_mul_norm hn₀ hx₀
   refine ⟨?_⟩
   rw [conjugatePriorMeasure_apply ν n₀ x₀ MeasurableSet.univ, Measure.restrict_univ]
   exact (lintegral_mono hbound).trans_lt
@@ -203,8 +224,7 @@ theorem conjugatePriorMeasure_univ_eq_top (hν : ν ≠ 0)
     (hΘ : (interior (naturalParameterSpace ν id)).Nonempty) (hn₀ : 0 < n₀)
     (hx₀ : x₀ ∉ interior (convexHull ℝ ν.support)) :
     conjugatePriorMeasure ν n₀ x₀ univ = ∞ := by
-  set F := (naturalParameterSpace ν id).indicator fun θ ↦
-    ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ))
+  set F := conjugateDensity ν n₀ x₀
   obtain ⟨u, hu0, hmono⟩ := exists_ne_zero_conjugateDensity_le_add_smul hν hn₀ hx₀
   -- translates of a ball in the interior by multiples of `v`, a multiple of `u` of length `2 r`
   obtain ⟨θ₁, hθ₁⟩ := hΘ
@@ -263,7 +283,7 @@ theorem pos_of_conjugatePriorMeasure_lt_top [Nontrivial E]
   set g : E → ℝ := fun θ ↦ n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ
   set F : E → ℝ≥0∞ := fun θ ↦ ENNReal.ofReal (exp (g θ))
   have hF : conjugatePriorMeasure ν n₀ x₀ = volume.withDensity F := by
-    rw [conjugatePriorMeasure_def, hΘ, indicator_univ]
+    rw [conjugatePriorMeasure_def, conjugateDensity_def, hΘ, indicator_univ]
   have hM : Continuous (logPartition ν id) := by
     rw [← continuousOn_univ, ← interior_univ, ← hΘ]
     exact analyticOnNhd_logPartition.continuousOn
