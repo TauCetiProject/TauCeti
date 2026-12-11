@@ -50,13 +50,9 @@ instance isPerfect_Co2 : Group.IsPerfect Co2 := by
 namespace Co2
 
 /-- The generator `a`, of order `23`, generates the model as a normal subgroup. -/
-theorem normalClosure_a_eq_top : Subgroup.normalClosure {(⟨a, a_mem⟩ : Co2)} = ⊤ := by
-  -- Write `a` as `a * 1`: the exponents `23` and `1` of the two factors are coprime.
-  simpa only [mul_one] using
-    Subgroup.normalClosure_singleton_mul_eq_top_of_coprime (u := 1) (n := 1)
-      (Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem Co2_def)
-      (orderOf_dvd_iff_pow_eq_one.mp (by simp [Subgroup.orderOf_mk, orderOf_a]))
-      (one_pow 1) (Nat.coprime_one_right 23)
+theorem normalClosure_a_eq_top : Subgroup.normalClosure {(⟨a, a_mem⟩ : Co2)} = ⊤ :=
+  Subgroup.normalClosure_eq_top_of_closure_insert_eq_top (a := ⟨b, b_mem⟩) <|
+    Set.pair_comm _ _ ▸ Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem Co2_def
 
 end Co2
 
