@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Harder–Narasimhan filtrations and slicings
@@ -37,15 +38,23 @@ semistable objects of phase `φ`.
   object with no factors, and the filtration of a nonzero object of `P φ` with one factor.
 * `TauCeti.HNFiltration.snoc`: the extension of a filtration of `E` by one more step `E → E'`
   whose factor has a phase smaller than every phase of the filtration.
+* `TauCeti.HNFiltration.mapPhase`: a filtration with its phases moved along a map that is strictly
+  increasing on them, as a filtration for a family that contains each factor at its new phase.
+* `TauCeti.HNFiltration.ι`: the map `Eᵢ → E` from a step of a filtration to the filtered object.
 * `TauCeti.Slicing C`: slicings of `C`.
 
 ## Main results
 
 * `TauCeti.HNFiltration.exists_n_eq_zero_iff`: an object has a Harder–Narasimhan filtration with
   no factors exactly when it is zero.
+* `TauCeti.HNFiltration.comp_ι_injective`: postcomposition with `Eᵢ → E` is injective on maps
+  from an object with no nonzero map to `Aⱼ⟦-1⟧` for any factor `Aⱼ` with `i ≤ j`.
 * `TauCeti.Slicing.ext`: a slicing is determined by its slices.
 * `TauCeti.Slicing.shift_int_iff`: `P (φ + n) (X⟦n⟧) ↔ P φ X` for every integer `n`, and its
   form `TauCeti.Slicing.shift_P` as an equality of properties of objects.
+* `TauCeti.Slicing.isZero_of_forall_P_isZero`: if the slices contain only zero objects, every
+  object is zero; so the family of zero objects is a slicing only of a category whose objects are
+  all zero.
 
 ## References
 
@@ -168,6 +177,12 @@ lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) [NeZero F.n] :
 lemma n_pos (F : HNFiltration P E) (hE : ¬ IsZero E) : 0 < F.n :=
   Nat.pos_of_ne_zero fun h ↦ hE (F.isZero_of_n_eq_zero h)
 
+/-- An object with a Harder–Narasimhan filtration for a family `P` whose members contain only zero
+objects is zero. -/
+lemma isZero_of_forall_isZero (F : HNFiltration P E) (h : ∀ φ X, P φ X → IsZero X) : IsZero E :=
+  F.isZero_of_n_eq_zero <| Nat.eq_zero_of_not_pos fun hn ↦
+    F.not_isZero_factor ⟨0, hn⟩ (h _ _ (F.mem_factor _))
+
 /-- Every phase of a Harder–Narasimhan filtration is at most the first phase `φ₀`. -/
 lemma phase_le_phase_zero (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
     F.phase j ≤ F.phase 0 :=
@@ -184,6 +199,50 @@ with `Eₙ` indexed as the step after the last factor index `⊤`. -/
 @[simps!]
 def isoSuccTop (F : HNFiltration P E) [NeZero F.n] : F.obj (⊤ : Fin F.n).succ ≅ E :=
   eqToIso (congrArg F.obj (by rw [Fin.succ_top, Fin.top_eq_last])) ≪≫ F.isoTop
+
+section ι
+
+variable (F : HNFiltration P E)
+
+/-- The map `Eᵢ → E` from the step `Eᵢ` of a Harder–Narasimhan filtration to the filtered object:
+the composite of the maps `Eᵢ → Eᵢ₊₁ → ⋯ → Eₙ` and of the isomorphism `Eₙ ≅ E`. -/
+@[no_expose]
+def ι (i : Fin (F.n + 1)) : F.obj i ⟶ E :=
+  Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i
+
+/-- `Eᵢ → E` is defined by descending induction from `Eₙ ≅ E`, through the maps `Eᵢ → Eᵢ₊₁`. -/
+lemma ι_def (i : Fin (F.n + 1)) :
+    F.ι i =
+      Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i :=
+  (rfl)
+
+/-- The map from the last step `Eₙ` to `E` is the isomorphism `Eₙ ≅ E`. -/
+@[simp]
+lemma ι_last : F.ι (Fin.last F.n) = F.isoTop.hom := by
+  rw [ι_def, Fin.reverseInduction_last]
+
+/-- The map `Eᵢ → E` is `Eᵢ → Eᵢ₊₁` followed by `Eᵢ₊₁ → E`. -/
+@[reassoc (attr := simp)]
+lemma mor_ι (i : Fin F.n) : F.mor i ≫ F.ι i.succ = F.ι i.castSucc := by
+  rw [ι_def, ι_def, Fin.reverseInduction_castSucc]
+
+/-- Postcomposition with the map `Eᵢ → E` from a step of a Harder–Narasimhan filtration is
+injective on maps from an object `W` with no nonzero map to `Aⱼ⟦-1⟧` for any factor `Aⱼ` with
+`i ≤ j`. -/
+theorem comp_ι_injective (i : Fin (F.n + 1)) {W : C}
+    (hW : ∀ j : Fin F.n, i ≤ j.castSucc → ∀ f : W ⟶ (F.factor j)⟦(-1 : ℤ)⟧, f = 0) :
+    Function.Injective fun f : W ⟶ F.obj i ↦ f ≫ F.ι i := by
+  induction i using Fin.reverseInduction with
+  | last =>
+    intro f₁ f₂ h
+    simpa using h
+  | cast i ih =>
+    have h₁ := ih fun j hj ↦ hW j (Fin.castSucc_le_succ i |>.trans hj)
+    obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+    have h₂ := Triangle.comp_mor₁_injective _ hT (by simpa using hW i le_rfl)
+    simpa [Function.comp_def] using h₁.comp h₂
+
+end ι
 
 -- Only `n` is generated: the rewrite rules for the other fields (`shift_obj`, `shift_factor`,
 -- `shift_mor`, `shift_isoTop`, `shift_phase_eq_add`) are stated at the indices of the shifted
@@ -358,6 +417,89 @@ lemma snoc_mor_castSucc (i : Fin F.n) :
 
 end snoc
 
+section mapPhase
+
+variable {Q : ℝ → ObjectProperty C} (F : HNFiltration P E) (f : ℝ → ℝ)
+  (hf : StrictMonoOn f (Set.range F.phase)) (hQ : ∀ i, Q (f (F.phase i)) (F.factor i))
+
+-- The body is not exposed, so the rewrite rules are written by hand rather than by `@[simps]`;
+-- those for the fields other than `n` (`mapPhase_obj`, `mapPhase_factor`, `mapPhase_mor`,
+-- `mapPhase_isoTop`, `mapPhase_phase`) are stated at the indices of the mapped filtration
+/-- A Harder–Narasimhan filtration of `E` for `P` with its phases moved along a map `f` that is
+strictly increasing on them, as a filtration for `Q` when `Q (f φᵢ)` contains the factor `Aᵢ`
+for every `i`: the steps, the maps and the factors are unchanged, and the phases are `f φᵢ`. -/
+@[no_expose]
+def mapPhase : HNFiltration Q E where
+  __ := F
+  phase i := f (F.phase i)
+  phase_strictAnti _ _ hij := hf ⟨_, rfl⟩ ⟨_, rfl⟩ (F.phase_strictAnti hij)
+  mem_factor := hQ
+
+/-- Moving the phases of a filtration keeps its number of factors. -/
+@[simp]
+lemma mapPhase_n : (F.mapPhase f hf hQ).n = F.n :=
+  (rfl)
+
+/-- The steps of `F.mapPhase f hf hQ` at its own indices: the step at
+`j : Fin ((F.mapPhase f hf hQ).n + 1)` is `Eⱼ`, with `j` carried to `Fin (F.n + 1)` along
+`HNFiltration.mapPhase_n`. -/
+@[simp]
+lemma mapPhase_obj (j : Fin ((F.mapPhase f hf hQ).n + 1)) :
+    (F.mapPhase f hf hQ).obj j = F.obj (j.cast (congrArg (· + 1) (F.mapPhase_n f hf hQ))) :=
+  (rfl)
+
+/-- The factors of `F.mapPhase f hf hQ` at its own indices: the factor at
+`j : Fin (F.mapPhase f hf hQ).n` is `Aⱼ`, with `j` carried to `Fin F.n` along
+`HNFiltration.mapPhase_n`. -/
+@[simp]
+lemma mapPhase_factor (j : Fin (F.mapPhase f hf hQ).n) :
+    (F.mapPhase f hf hQ).factor j = F.factor (j.cast (F.mapPhase_n f hf hQ)) :=
+  (rfl)
+
+/-- The maps of `F.mapPhase f hf hQ` at its own indices: the map at
+`j : Fin (F.mapPhase f hf hQ).n` is `Eⱼ → Eⱼ₊₁`, with `j` carried to `Fin F.n` along
+`HNFiltration.mapPhase_n` and its source and target identified by `HNFiltration.mapPhase_obj`. -/
+@[simp]
+lemma mapPhase_mor (j : Fin (F.mapPhase f hf hQ).n) :
+    (F.mapPhase f hf hQ).mor j = eqToHom (X := (F.mapPhase f hf hQ).obj j.castSucc) (by simp) ≫
+      F.mor (j.cast (F.mapPhase_n f hf hQ)) ≫
+        eqToHom (Y := (F.mapPhase f hf hQ).obj j.succ) (by simp) :=
+  -- both `eqToHom`s are identities and `(F.mapPhase f hf hQ).mor j` is the map of `F`, by
+  -- definition of `mapPhase`
+  (Category.comp_id _).symm.trans (Category.id_comp _).symm
+
+/-- The isomorphism `Eₙ ≅ E` of `F.mapPhase f hf hQ` is that of `F`, with the top step of
+`F.mapPhase f hf hQ` identified by `HNFiltration.mapPhase_obj`. -/
+@[simp]
+lemma mapPhase_isoTop : (F.mapPhase f hf hQ).isoTop = eqToIso (by simp) ≪≫ F.isoTop :=
+  -- the `eqToIso` is the identity and `(F.mapPhase f hf hQ).isoTop` is `F.isoTop`, by definition
+  -- of `mapPhase`
+  Iso.ext (Category.id_comp _).symm
+
+/-- The phases of `F.mapPhase f hf hQ` at its own indices: the phase at
+`j : Fin (F.mapPhase f hf hQ).n` is `f φⱼ`, with `j` carried to `Fin F.n` along
+`HNFiltration.mapPhase_n`. -/
+@[simp]
+lemma mapPhase_phase (j : Fin (F.mapPhase f hf hQ).n) :
+    (F.mapPhase f hf hQ).phase j = f (F.phase (j.cast (F.mapPhase_n f hf hQ))) :=
+  (rfl)
+
+/-- The map `Eⱼ → E` of `F.mapPhase f hf hQ` at its own indices is that of `F`, with its source
+identified by `HNFiltration.mapPhase_obj`. -/
+@[simp]
+lemma mapPhase_ι (j : Fin ((F.mapPhase f hf hQ).n + 1)) :
+    (F.mapPhase f hf hQ).ι j =
+      eqToHom (by simp) ≫ F.ι (j.cast (congrArg (· + 1) (F.mapPhase_n f hf hQ))) :=
+  -- the `eqToHom` is the identity, and `mapPhase` keeps `obj`, `mor` and `isoTop`, by definition
+  (Category.id_comp _).symm
+
+/-- A filtration with its phases moved has a factor whenever the original filtration has a
+factor. -/
+instance [NeZero F.n] : NeZero (F.mapPhase f hf hQ).n :=
+  ⟨by simpa using NeZero.ne F.n⟩
+
+end mapPhase
+
 end HNFiltration
 
 variable (C) in
@@ -416,6 +558,11 @@ lemma shift_P (φ : ℝ) (n : ℤ) : (s.P φ).shift n = s.P (φ - n) := by
 @[simp]
 lemma shift_int_iff (φ : ℝ) (n : ℤ) (X : C) : s.P (φ + n) (X⟦n⟧) ↔ s.P φ X := by
   rw [← (s.P (φ + n)).prop_shift_iff, shift_P, add_sub_cancel_right]
+
+/-- **The family of zero objects is a slicing only of a category whose objects are all zero.** If
+every slice of `s` contains only zero objects, every object of `C` is zero. -/
+theorem isZero_of_forall_P_isZero (h : ∀ φ X, s.P φ X → IsZero X) (E : C) : IsZero E :=
+  (s.nonempty_hnFiltration E).elim fun F ↦ F.isZero_of_forall_isZero h
 
 end Slicing
 

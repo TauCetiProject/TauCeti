@@ -31,6 +31,9 @@ smallest phase `φ` with a nonzero map from `E` to an object of `P φ`. They are
 
 * `TauCeti.Slicing.phiPlus_eq_phase`, `TauCeti.Slicing.phiMinus_eq_phase`: the extreme phases
   can be read off any filtration with at least one factor.
+* `TauCeti.Slicing.isLeast_phase_obj_succ`, `TauCeti.Slicing.phiMinus_obj_succ`: the phase `φᵢ`
+  of a filtration is `φ⁻(Eᵢ₊₁)`, the smallest phase of an object of a slice with a nonzero map from
+  the step `Eᵢ₊₁`.
 * `TauCeti.Slicing.isGreatest_phiPlus`, `TauCeti.Slicing.isLeast_phiMinus`: for nonzero `E`,
   `φ⁺(E)` is the largest phase of an object of a slice with a nonzero map to `E`, and `φ⁻(E)` the
   smallest phase of an object of a slice with a nonzero map from `E`.
@@ -76,15 +79,23 @@ theorem isGreatest_phase_zero (F : HNFiltration s.P E) [NeZero F.n] :
   obtain ⟨f, hf⟩ := s.exists_hom_from_factor_zero_ne_zero F
   exact ⟨_, f, F.mem_factor _, hf⟩
 
+/-- The phase `φᵢ` of a Harder–Narasimhan filtration for the slices of `s` is the smallest phase
+`φ` such that the step `Eᵢ₊₁` maps nonzero to an object of `P φ`. -/
+theorem isLeast_phase_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) :
+    IsLeast {φ | ∃ (B : C) (f : F.obj i.succ ⟶ B), s.P φ B ∧ f ≠ 0} (F.phase i) := by
+  refine ⟨?_, fun φ ⟨B, f, hB, hf⟩ ↦ not_lt.1 fun h ↦ hf (s.leftOrthogonal_obj_of_lt_phase F i.succ
+    (fun j hj ↦ h.trans_le (F.phase_strictAnti.antitone (Fin.castSucc_lt_succ_iff.1 hj))) f hB)⟩
+  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+  exact ⟨_, g, F.mem_factor i, s.mor₂_ne_zero_of_distTriang F i hT⟩
+
 /-- The last phase `φₙ₋₁`, at the index `⊤`, of a Harder–Narasimhan filtration of `E` for the
 slices of `s` with a factor is the smallest phase `φ` such that `E` maps nonzero to an object of
 `P φ`. -/
 theorem isLeast_phase_last (F : HNFiltration s.P E) [NeZero F.n] :
     IsLeast {φ | ∃ (B : C) (f : E ⟶ B), s.P φ B ∧ f ≠ 0} (F.phase ⊤) := by
-  refine ⟨?_, fun φ ⟨B, f, hB, hf⟩ ↦ not_lt.1 fun h ↦
-    hf (s.leftOrthogonal_of_lt_phase F (fun j ↦ h.trans_le (F.phase_last_le_phase j)) f hB)⟩
-  obtain ⟨f, hf⟩ := s.exists_hom_to_factor_last_ne_zero F
-  exact ⟨_, f, F.mem_factor _, hf⟩
+  obtain ⟨⟨B, f, hB, hf⟩, h⟩ := s.isLeast_phase_obj_succ F ⊤
+  exact ⟨⟨B, F.isoSuccTop.inv ≫ f, hB, by simpa using hf⟩, fun φ ⟨B', g, hB', hg⟩ ↦
+    h ⟨B', F.isoSuccTop.hom ≫ g, hB', by simpa using hg⟩⟩
 
 /-- The supremum `φ⁺(E)` of the phases `φ` such that an object of `P φ` maps nonzero to `E`.
 When `E` is nonzero it is the largest such phase
@@ -132,13 +143,36 @@ lemma phiPlus_zero : s.phiPlus (0 : C) = 0 :=
 lemma phiMinus_zero : s.phiMinus (0 : C) = 0 :=
   s.phiMinus_eq_zero_of_isZero (isZero_zero C)
 
+/-- Isomorphic objects have the same `φ⁺`. -/
+theorem phiPlus_congr {E E' : C} (e : E ≅ E') : s.phiPlus E = s.phiPlus E' := by
+  rw [phiPlus_def, phiPlus_def]
+  congr 1
+  ext φ
+  simp only [Set.mem_ofPred_eq]
+  exact ⟨fun ⟨A, f, hA, hf⟩ ↦ ⟨A, f ≫ e.hom, hA, by simpa using hf⟩,
+    fun ⟨A, f, hA, hf⟩ ↦ ⟨A, f ≫ e.inv, hA, by simpa using hf⟩⟩
+
+/-- Isomorphic objects have the same `φ⁻`. -/
+theorem phiMinus_congr {E E' : C} (e : E ≅ E') : s.phiMinus E = s.phiMinus E' := by
+  rw [phiMinus_def, phiMinus_def]
+  congr 1
+  ext φ
+  simp only [Set.mem_ofPred_eq]
+  exact ⟨fun ⟨B, f, hB, hf⟩ ↦ ⟨B, e.inv ≫ f, hB, by simpa using hf⟩,
+    fun ⟨B, f, hB, hf⟩ ↦ ⟨B, e.hom ≫ f, hB, by simpa using hf⟩⟩
+
 /-- `φ⁺(E)` is the first phase of any Harder–Narasimhan filtration of `E` with a factor. -/
 theorem phiPlus_eq_phase (F : HNFiltration s.P E) [NeZero F.n] : s.phiPlus E = F.phase 0 :=
   s.phiPlus_def.trans (s.isGreatest_phase_zero F).csSup_eq
 
+/-- The phase `φᵢ` of a Harder–Narasimhan filtration for the slices of `s` is `φ⁻(Eᵢ₊₁)`. -/
+theorem phiMinus_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) :
+    s.phiMinus (F.obj i.succ) = F.phase i :=
+  s.phiMinus_def.trans (s.isLeast_phase_obj_succ F i).csInf_eq
+
 /-- `φ⁻(E)` is the last phase of any Harder–Narasimhan filtration of `E` with a factor. -/
 theorem phiMinus_eq_phase (F : HNFiltration s.P E) [NeZero F.n] : s.phiMinus E = F.phase ⊤ :=
-  s.phiMinus_def.trans (s.isLeast_phase_last F).csInf_eq
+  (s.phiMinus_congr F.isoSuccTop).symm.trans (s.phiMinus_obj_succ F ⊤)
 
 /-- For nonzero `E`, `φ⁺(E)` is the largest phase `φ` such that an object of `P φ` maps nonzero
 to `E`. -/
@@ -157,24 +191,6 @@ theorem isLeast_phiMinus (hE : ¬ IsZero E) :
   have := NeZero.of_pos (F.n_pos hE)
   rw [s.phiMinus_eq_phase F]
   exact s.isLeast_phase_last F
-
-/-- Isomorphic objects have the same `φ⁺`. -/
-theorem phiPlus_congr {E E' : C} (e : E ≅ E') : s.phiPlus E = s.phiPlus E' := by
-  rw [phiPlus_def, phiPlus_def]
-  congr 1
-  ext φ
-  simp only [Set.mem_ofPred_eq]
-  exact ⟨fun ⟨A, f, hA, hf⟩ ↦ ⟨A, f ≫ e.hom, hA, by simpa using hf⟩,
-    fun ⟨A, f, hA, hf⟩ ↦ ⟨A, f ≫ e.inv, hA, by simpa using hf⟩⟩
-
-/-- Isomorphic objects have the same `φ⁻`. -/
-theorem phiMinus_congr {E E' : C} (e : E ≅ E') : s.phiMinus E = s.phiMinus E' := by
-  rw [phiMinus_def, phiMinus_def]
-  congr 1
-  ext φ
-  simp only [Set.mem_ofPred_eq]
-  exact ⟨fun ⟨B, f, hB, hf⟩ ↦ ⟨B, e.inv ≫ f, hB, by simpa using hf⟩,
-    fun ⟨B, f, hB, hf⟩ ↦ ⟨B, e.hom ≫ f, hB, by simpa using hf⟩⟩
 
 /-- Every phase of a Harder–Narasimhan filtration of `E` lies between `φ⁻(E)` and `φ⁺(E)`. -/
 theorem phase_mem_Icc (F : HNFiltration s.P E) (j : Fin F.n) :
