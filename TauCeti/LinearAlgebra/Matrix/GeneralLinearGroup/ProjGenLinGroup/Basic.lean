@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+
+/-!
+# Classes of matrices in `PGL(n, R)`
+
+Two invertible matrices have the same class in `PGL(n, R)` exactly when they differ by a scalar
+unit, `Matrix.ProjGenLinGroup.mk_eq_mk_iff`. This file records two consequences phrased with
+scalar multiples of matrices rather than products with scalar matrices.
+
+## Main statements
+
+* `Matrix.ProjGenLinGroup.exists_mul_eq_smul_mul_of_commute`: matrices whose classes in `PGL`
+  commute, commute up to a scalar.
+* `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: an invertible matrix that is a scalar
+  multiple of another has the same class.
+-/
+
+public section
+
+open Matrix
+
+open scoped MatrixGroups
+
+namespace Matrix.ProjGenLinGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Two invertible matrices whose classes in `PGL(n, R)` commute, commute up to a scalar. -/
+theorem exists_mul_eq_smul_mul_of_commute {R : Type*} [CommRing R] {X Y : GL n R}
+    (h : Commute (mk X) (mk Y)) :
+    ∃ c : R, (X : Matrix n n R) * Y = c • ((Y : Matrix n n R) * X) := by
+  obtain ⟨u, hu⟩ := mk_eq_mk_iff.1
+    (by rw [map_mul, map_mul]; exact h.eq.symm : mk (Y * X) = mk (X * Y))
+  refine ⟨(u : R), ?_⟩
+  rw [← Units.val_mul, ← hu]
+  simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
+
+/-- An invertible matrix that is a scalar multiple of another has the same class in
+`PGL(n, R)`. -/
+theorem mk_eq_mk_of_val_eq_smul {R : Type*} [CommRing R] {X Y : GL n R} {c : R}
+    (h : (X : Matrix n n R) = c • (Y : Matrix n n R)) : mk X = mk Y := by
+  -- Over the empty index type `GL n R` is trivial; otherwise `c` is a unit, since
+  -- `det X = c ^ card n * det Y` is one.
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact congrArg mk (Subsingleton.elim X Y)
+  have hc : IsUnit c := by
+    have hdet : IsUnit (c ^ Fintype.card n * (Y : Matrix n n R).det) := by
+      rw [← Matrix.det_smul, ← h]; exact X.isUnit.map Matrix.detMonoidHom
+    exact (isUnit_pow_iff Fintype.card_ne_zero).1 (isUnit_of_mul_isUnit_left hdet)
+  refine mk_eq_mk_iff.2 ⟨hc.unit⁻¹, Units.ext ?_⟩
+  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h]
+  simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul]
+
+end Matrix.ProjGenLinGroup

@@ -56,6 +56,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.fderiv_apply_one_add_I_smul_fderiv_apply_I`: in one variable,
   `∂ₛ g + i ∂ₜ g = 2 \bar∂g`, and `TauCeti.I_smul_fderiv_apply_one_sub_fderiv_apply_I`:
   `i ∂ₛ g - ∂ₜ g = 2 i \bar∂g`.
+* `TauCeti.conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq`:
+  `u_s + i u_t = a` says that `\bar∂u = a / 2`.
 * `TauCeti.norm_wirtingerDeriv_apply_le`, `TauCeti.norm_conjWirtingerDeriv_apply_le`: both
   Wirtinger derivatives are bounded by the real derivative, `‖∂g(x) v‖ ≤ ‖Dg(x)‖ ‖v‖`.
 * `TauCeti.coe_wirtingerDeriv_eq_complexLinearPart`,
@@ -229,6 +231,15 @@ theorem fderiv_apply_one_add_I_smul_fderiv_apply_I (u : ℂ → W) (z : ℂ) :
   rw [conjWirtingerDeriv_apply, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul, smul_eq_mul,
     mul_one]
 
+/-- The equation `u_s + i u_t = a` says that the conjugate Wirtinger derivative of `u` is
+`a / 2`. -/
+theorem conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq {u : ℂ → W} {z : ℂ}
+    {a : W}
+    (h : fderiv ℝ u z 1 + I • fderiv ℝ u z I = a) :
+    conjWirtingerDeriv u z 1 = (2 : ℂ)⁻¹ • a := by
+  rw [← h, fderiv_apply_one_add_I_smul_fderiv_apply_I, smul_smul, inv_mul_cancel₀ two_ne_zero,
+    one_smul]
+
 /-- In one variable `i ∂ₛ g - ∂ₜ g = 2 i \bar∂g`, the integrand of the rectangle form of the
 Cauchy–Green formula. This holds for the totalized derivative, with no differentiability
 assumption. -/
@@ -396,11 +407,23 @@ theorem _root_.ContDiff.continuous_conjWirtingerDeriv_apply {g : V → W} (hg : 
   continuous_iff_continuousAt.2 fun x ↦
     (hg.contDiffAt.conjWirtingerDeriv_apply (m := 0) (by simp) v).continuousAt
 
+/-- The conjugate Wirtinger derivative of a `C¹` map is continuous. -/
+theorem _root_.ContDiff.continuous_conjWirtingerDeriv {g : V → W} (hg : ContDiff ℝ 1 g) :
+    Continuous (conjWirtingerDeriv g) := by
+  rw [funext (conjWirtingerDeriv_eq_complexAntilinearPart g)]
+  exact ContinuousLinearMap.continuous_complexAntilinearPart.comp (hg.continuous_fderiv one_ne_zero)
+
 /-- The Wirtinger derivative of a `C¹` map, evaluated on a fixed vector, is continuous. -/
 theorem _root_.ContDiff.continuous_wirtingerDeriv_apply {g : V → W} (hg : ContDiff ℝ 1 g)
     (v : V) : Continuous fun z ↦ wirtingerDeriv g z v :=
   continuous_iff_continuousAt.2 fun x ↦
     (hg.contDiffAt.wirtingerDeriv_apply (m := 0) (by simp) v).continuousAt
+
+/-- The Wirtinger derivative of a `C¹` map is continuous. -/
+theorem _root_.ContDiff.continuous_wirtingerDeriv {g : V → W} (hg : ContDiff ℝ 1 g) :
+    Continuous (wirtingerDeriv g) := by
+  rw [funext (wirtingerDeriv_eq_complexLinearPart g)]
+  exact ContinuousLinearMap.continuous_complexLinearPart.comp (hg.continuous_fderiv one_ne_zero)
 
 /-- The conjugate Wirtinger derivative vanishes off the topological support. -/
 theorem conjWirtingerDeriv_of_notMem_tsupport {g : V → W} {x : V} (hx : x ∉ tsupport g) :

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 

@@ -21,7 +21,12 @@ Independently of this normalization, `isUnit_det_oddGluedGram` proves that the b
 is unimodular over any commutative ring for arbitrary `N`.
 
 The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.gradedGram_eq_submatrix_splitGram` to
-express the original form in the split index layout.
+express the original form in the split index layout, and
+`reindex_fromBlocks_oddGluedIndexEquiv` writes the extension of a matrix on `X ⊕ Unit` by the
+identity on the string in the same layout, the first step towards its matrix in the odd glued
+basis. It follows `New.Grading.inclXFin_mem_stdLevel` in
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean`, as adapted in TauCetiProject/TauCeti#48928 by
+sqrt-of-2.
 The calculation follows `New.gradedLatticeBasis`, `New.Seesaw.gluedGram`,
 `New.Seesaw.gram_gradedLatticeBasis_eq_gluedGram`, `New.Seesaw.gluedGram_mul_eq_one`,
 and `New.Seesaw.isUnimodular_gradedLatticeBasis_gram` in
@@ -121,6 +126,29 @@ theorem reindex_gradedGram_oddGlued [Zero R] [One R] [Neg R] [DecidableEq X]
     (try fin_cases i) <;> (try fin_cases j) <;>
     simp [gradedSplitEquiv_inr, Matrix.one_apply, Fin.ext_iff] <;>
     split_ifs <;> simp [Matrix.one_apply, Fin.ext_iff] <;> lia
+
+/-- Reindexed into the odd gluing layout, the extension of `H` by the identity on the string
+is the identity on the two outer `Fin r` string blocks. On the middle block `X ⊕ Fin 2` it is
+`H`, with the last definite vector moved to slot `1`, and slot `0` (the middle string vector)
+is a unit coordinate vector. -/
+theorem reindex_fromBlocks_oddGluedIndexEquiv [Zero R] [One R] (r : ℕ)
+    (H : Matrix (X ⊕ Unit) (X ⊕ Unit) R) :
+    reindex (oddGluedIndexEquiv X r) (oddGluedIndexEquiv X r) (fromBlocks H 0 0 1) =
+      fromBlocks (1 : Matrix (Fin r) (Fin r) R) 0 0
+        (fromBlocks (fromBlocks (of fun i j : X ↦ H (.inl i) (.inl j))
+          (of fun i (j : Fin 2) ↦ if j = 0 then 0 else H (.inl i) (.inr ()))
+          (of fun (i : Fin 2) j ↦ if i = 0 then 0 else H (.inr ()) (.inl j))
+          !![1, 0; 0, H (.inr ()) (.inr ())]) 0 0 (1 : Matrix (Fin r) (Fin r) R)) := by
+  ext (a | (x | i) | b) (c | (y | j) | d) <;>
+    (try fin_cases i) <;> (try fin_cases j) <;>
+    simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, reindex_apply, submatrix_apply,
+      oddGluedIndexEquiv_symm_inl, oddGluedIndexEquiv_symm_inr_inl_inl,
+      oddGluedIndexEquiv_symm_inr_inl_inr_zero, oddGluedIndexEquiv_symm_inr_inl_inr_one,
+      oddGluedIndexEquiv_symm_inr_inr, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+      fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.one_apply, of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.ext_iff, ite_true]
+  -- The remaining goals compare positions on the string, which `omega` decides.
+  all_goals split_ifs <;> first | rfl | omega
 
 section
 variable [MonoidWithZero R] [StarMul R] [DecidableEq X]

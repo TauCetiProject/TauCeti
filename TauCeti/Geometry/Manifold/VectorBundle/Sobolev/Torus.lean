@@ -34,19 +34,28 @@ reading one-forms as sections of a trivial bundle (`TauCeti.torusOneFormSobolevE
 the identification of `T_x^*C ⊗ F` with the model fibre `ℂ →L[ℝ] F`, which is a smooth bundle
 isomorphism on `ℂ ⧸ Λ` (`AddSubgroup.contMDiffAt_oneForm_quotient_iff`), and pulling these
 sections back along `f` (`TauCeti.SobolevSection.compLocalDiffeomorphL`); so it is injective
-(`TauCeti.torusOneFormCompL_injective`).
+(`TauCeti.torusOneFormCompL_injective`), precompositions compose
+(`TauCeti.torusOneFormCompL_comp_torusOneFormCompL`), and precomposition with the identity is the
+identity (`TauCeti.torusOneFormCompL_eq_id`).
 
 **`(0,1)`-forms.** The complex structures of both tori are multiplication by `i` at every point, so
 precomposition commutes with the `(0,1)`-projections
 (`TauCeti.torusOneFormCompL_zeroOnePartSobolevL`) and restricts to the Sobolev `(0,1)`-forms
 (`TauCeti.torusZeroOneCompL`), where it is complex linear
-(`TauCeti.torusZeroOneCompL_almostComplexStructure`).
+(`TauCeti.torusZeroOneCompL_almostComplexStructure`). The composition and identity laws restrict
+to `(0,1)`-forms (`TauCeti.torusZeroOneCompL_comp_torusZeroOneCompL`,
+`TauCeti.torusZeroOneCompL_eq_id`), and precomposing with `f` and then with a right inverse of `f`
+is the identity (`TauCeti.torusZeroOneCompL_comp_torusZeroOneCompL_eq_id`). So for a
+diffeomorphism `f` it is an isomorphism (`TauCeti.torusZeroOneCompEquiv`) with inverse the
+precomposition with `f⁻¹`.
 
 ## Main definitions
 
 * `TauCeti.torusOneFormSobolevEquiv`: Sobolev one-forms as Sobolev sections of a trivial bundle.
 * `TauCeti.torusOneFormCompL`: precomposition of Sobolev one-forms with `f`.
 * `TauCeti.torusZeroOneCompL`: its restriction to Sobolev `(0,1)`-forms.
+* `TauCeti.torusZeroOneCompEquiv`: for a diffeomorphism `f`, the precomposition of `(0,1)`-forms
+  as an isomorphism.
 
 ## Main results
 
@@ -55,6 +64,10 @@ precomposition commutes with the `(0,1)`-projections
   injective.
 * `TauCeti.torusZeroOneCompL_almostComplexStructure`: precomposition of `(0,1)`-forms is complex
   linear.
+* `TauCeti.torusOneFormCompL_comp_torusOneFormCompL`, `TauCeti.torusOneFormCompL_eq_id`:
+  precompositions of one-forms compose, and precomposition with the identity is the identity.
+* `TauCeti.torusZeroOneCompL_comp_torusZeroOneCompL`, `TauCeti.torusZeroOneCompL_eq_id`: the same
+  for `(0,1)`-forms.
 -/
 
 public section
@@ -216,6 +229,35 @@ theorem torusOneFormCompL_injective : Function.Injective (torusOneFormCompL A A'
     (SobolevSection.compLocalDiffeomorphL_injective.comp
       (torusOneFormSobolevEquiv A p k).injective)
 
+variable {Λ'' : AddSubgroup ℂ} [DiscreteTopology Λ'']
+  {A'' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ'') F (Trivial (ℂ ⧸ Λ'') F)}
+
+/-- **Precompositions of one-forms compose**: precomposing with `f` and then with `g` is
+precomposing with `h`, for `h = f ∘ g`. -/
+theorem torusOneFormCompL_comp_torusOneFormCompL {g : ℂ ⧸ Λ'' → ℂ ⧸ Λ'}
+    (hg : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g) (hgs : Function.Surjective g)
+    {h : ℂ ⧸ Λ'' → ℂ ⧸ Λ} (hh : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ h)
+    (hhs : Function.Surjective h) (hfg : ∀ x, f (g x) = h x) :
+    (torusOneFormCompL A' A'' p k g hg hgs).comp (torusOneFormCompL A A' p k f hf hfs) =
+      torusOneFormCompL A A'' p k h hh hhs := by
+  obtain rfl : f ∘ g = h := funext hfg
+  ext1 w
+  apply (torusOneFormSobolevEquiv A'' p k).injective
+  rw [ContinuousLinearMap.comp_apply, torusOneFormSobolevEquiv_torusOneFormCompL,
+    torusOneFormSobolevEquiv_torusOneFormCompL, torusOneFormSobolevEquiv_torusOneFormCompL,
+    ← ContinuousLinearMap.comp_apply, SobolevSection.compLocalDiffeomorphL_comp]
+
+/-- **Precomposition of one-forms with a map fixing every point is the identity.** -/
+theorem torusOneFormCompL_eq_id {g : ℂ ⧸ Λ → ℂ ⧸ Λ} (hg : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g)
+    (hgs : Function.Surjective g) (hg_id : ∀ x, g x = x) :
+    torusOneFormCompL A A p k g hg hgs = ContinuousLinearMap.id ℝ _ := by
+  obtain rfl : g = id := funext hg_id
+  ext1 w
+  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
+    SobolevSection.exists_ae_eq_coord w
+  exact SobolevSection.eq_of_ae_eq_coord (hθ.torusOneFormCompL (A' := A) (hf := hg) (hfs := hgs))
+    hθ
+
 /-! ### Precomposing `(0,1)`-forms with a local diffeomorphism -/
 
 /-- The `(0,1)`-projection of a one-form represented by `θ` is represented by the complex
@@ -293,6 +335,71 @@ theorem torusZeroOneCompL_almostComplexStructure (w : zeroOneSobolevSections A v
   rw [coe_torusZeroOneCompL]
   exact SobolevSection.eq_of_ae_eq_coord h₁ h₂
 
+/-- **Precompositions of `(0,1)`-forms compose**: precomposing with `f` and then with `g` is
+precomposing with `h`, for `h = f ∘ g`. -/
+theorem torusZeroOneCompL_comp_torusZeroOneCompL {g : ℂ ⧸ Λ'' → ℂ ⧸ Λ'}
+    (hg : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g) (hgs : Function.Surjective g)
+    {h : ℂ ⧸ Λ'' → ℂ ⧸ Λ} (hh : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ h)
+    (hhs : Function.Surjective h) (hfg : ∀ x, f (g x) = h x) :
+    (torusZeroOneCompL A' A'' p k g hg hgs).comp (torusZeroOneCompL A A' p k f hf hfs) =
+      torusZeroOneCompL A A'' p k h hh hhs := by
+  ext1 w
+  refine Subtype.ext ?_
+  rw [ContinuousLinearMap.comp_apply, coe_torusZeroOneCompL, coe_torusZeroOneCompL,
+    coe_torusZeroOneCompL, ← ContinuousLinearMap.comp_apply,
+    torusOneFormCompL_comp_torusOneFormCompL hg hgs hh hhs hfg]
+
+/-- **Precomposition of `(0,1)`-forms with a map fixing every point is the identity.** -/
+theorem torusZeroOneCompL_eq_id {g : ℂ ⧸ Λ → ℂ ⧸ Λ} (hg : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g)
+    (hgs : Function.Surjective g) (hg_id : ∀ x, g x = x) :
+    torusZeroOneCompL A A p k g hg hgs = ContinuousLinearMap.id ℝ _ := by
+  ext1 w
+  refine Subtype.ext ?_
+  rw [coe_torusZeroOneCompL, torusOneFormCompL_eq_id hg hgs hg_id, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.id_apply]
+
+/-- **Precomposing `(0,1)`-forms with `f` and then with a right inverse `g` of `f` is the
+identity.** -/
+theorem torusZeroOneCompL_comp_torusZeroOneCompL_eq_id {g : ℂ ⧸ Λ → ℂ ⧸ Λ'}
+    (hg : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g) (hgs : Function.Surjective g)
+    (hfg : ∀ x, f (g x) = x) :
+    (torusZeroOneCompL A' A p k g hg hgs).comp (torusZeroOneCompL A A' p k f hf hfs) =
+      ContinuousLinearMap.id ℝ _ := by
+  rw [torusZeroOneCompL_comp_torusZeroOneCompL hg hgs (Diffeomorph.refl _ _ _).isLocalDiffeomorph
+      (Diffeomorph.refl _ _ _).surjective hfg,
+    torusZeroOneCompL_eq_id (g := Diffeomorph.refl _ _ _) _ _ fun _ ↦ by simp]
+
 end Comp
+
+/-! ### Precomposing `(0,1)`-forms with a diffeomorphism -/
+
+section Diffeomorph
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F))
+  (A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ') F (Trivial (ℂ ⧸ Λ') F)) (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
+
+/-- **Precomposition of Sobolev `(0,1)`-forms with a diffeomorphism of tori** as an isomorphism
+`W^{k,p}(ℂ ⧸ Λ, Λ^{0,1} ⊗ F) ≃ W^{k,p}(ℂ ⧸ Λ', Λ^{0,1} ⊗ F)`, `θ ↦ (x ↦ θ (f x))`
+(`TauCeti.torusZeroOneCompL`), with inverse the precomposition with `f⁻¹`. -/
+def torusZeroOneCompEquiv (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ)) :
+    zeroOneSobolevSections A volume p k ≃L[ℝ] zeroOneSobolevSections A' volume p k :=
+  .ofContinuousLinearMap (torusZeroOneCompL A A' p k f f.isLocalDiffeomorph f.surjective)
+    (torusZeroOneCompL A' A p k f.symm f.symm.isLocalDiffeomorph f.symm.surjective)
+    (torusZeroOneCompL_comp_torusZeroOneCompL_eq_id _ _ f.symm_apply_apply)
+    (torusZeroOneCompL_comp_torusZeroOneCompL_eq_id _ _ f.apply_symm_apply)
+
+@[simp]
+theorem coe_torusZeroOneCompEquiv (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ)) :
+    ⇑(torusZeroOneCompEquiv A A' p k f) =
+      torusZeroOneCompL A A' p k f f.isLocalDiffeomorph f.surjective :=
+  ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _
+
+@[simp]
+theorem torusZeroOneCompEquiv_symm (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ)) :
+    (torusZeroOneCompEquiv A A' p k f).symm = torusZeroOneCompEquiv A' A p k f.symm :=
+  ContinuousLinearEquiv.symm_ofContinuousLinearMap _ _ _ _
+
+end Diffeomorph
 
 end TauCeti

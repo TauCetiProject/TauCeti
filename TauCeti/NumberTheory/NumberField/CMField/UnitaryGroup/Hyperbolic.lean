@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InvSqrtTwo
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
 public import Mathlib.Algebra.Lie.Classical
 
 /-!
@@ -73,12 +74,12 @@ private theorem conjTranspose_hyperbolicFrameInfMat :
 
 private theorem hyperbolicFrameInfMat_mul_conjTranspose :
     hyperbolicFrameInfMat (E := E) p * (hyperbolicFrameInfMat (E := E) p)ᴴ = 1 := by
-  let _ : Invertible (2 : InfiniteAdeleRing E) :=
-    ⟨star (invSqrtTwo E) * invSqrtTwo E,
-      by rw [star_invSqrtTwo, mul_comm, two_mul_invSqrtTwo_mul_self],
-      by rw [star_invSqrtTwo, two_mul_invSqrtTwo_mul_self]⟩
+  -- `star r * r` is the inverse of two, so this is `pd_inv`.
+  have h : star (invSqrtTwo E) * invSqrtTwo E = ⅟(2 : InfiniteAdeleRing E) := by
+    rw [star_invSqrtTwo]
+    exact (invOf_eq_right_inv (two_mul_invSqrtTwo_mul_self E)).symm
   rw [conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat, Matrix.smul_mul,
-    Matrix.mul_smul, smul_smul, ← Matrix.mul_smul, mul_comm (invSqrtTwo E)]
+    Matrix.mul_smul, smul_smul, ← Matrix.mul_smul, mul_comm (invSqrtTwo E), h]
   exact pd_inv p (InfiniteAdeleRing E)
 
 /-- The archimedean frame `(1/√2) (1 −1; 1 1)` of the hyperbolic space, with inverse

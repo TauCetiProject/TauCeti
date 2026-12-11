@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -14,7 +15,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
-# Smooth truncation cutoffs on the pair of pants
+# Smooth truncation and neck cutoffs on the pair of pants
 
 The energy identity on the pair of pants `S = ℂ ∖ {0, 1}`, for both symplectic vector space
 targets (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity`) and manifold targets
@@ -44,11 +45,18 @@ monotone convergence for almost-everywhere nonnegative functions `e` such that e
 product `truncationCutoff (n + c) * e` is integrable
 (`TauCeti.Floer.tendsto_ofReal_integral_truncationCutoff_mul`).
 
+Pre-gluing at an end `q` cuts covector fields along a neck `[a, b]` of that end with the cutoff
+`ψ((±s_q - a) / (b - a))` (`TauCeti.Floer.gluingCutoff`). Away from the center of the end it is
+smooth, has derivative zero off the image of the neck under the positive end chart, and is a
+function of `s` alone in that chart; the two pieces `f η` and `(1 - f) η` of a field `η` supported
+in a set avoiding the center are supported beyond the height `a` and up to the height `b`.
+
 ## Main definitions
 
 * `TauCeti.Floer.truncationCutoffFactor`: the single-end factor used in plumbing and truncation.
 * `TauCeti.Floer.truncationCutoff`: the smooth cutoff `χ_T` truncating the pair of pants at height
   `T` on each end.
+* `TauCeti.Floer.gluingCutoff`: the cutoff of one end rising on a neck `[a, b]`.
 
 ## Main results
 
@@ -77,6 +85,12 @@ product `truncationCutoff (n + c) * e` is integrable
   `TauCeti.Floer.norm_integral_truncationCutoff_mul_le`,
   `TauCeti.Floer.tendsto_ofReal_integral_truncationCutoff_mul`: dominated convergence, `L¹` bound,
   and monotone convergence for integrals weighted by `χ_T`.
+* `TauCeti.Floer.contDiffAt_gluingCutoff`,
+  `TauCeti.Floer.fderiv_gluingCutoff_eq_zero_of_notMem_image`,
+  `TauCeti.Floer.gluingCutoff_comp_positiveEndChart`,
+  `TauCeti.Floer.tsupport_gluingCutoff_smul_subset`,
+  `TauCeti.Floer.tsupport_one_sub_gluingCutoff_smul_subset`: regularity, derivative, end-chart
+  reading and support of the pieces for the cutoff along a neck.
 -/
 
 public section
@@ -439,5 +453,115 @@ theorem tendsto_ofReal_integral_truncationCutoff_mul {e : ℝ × ℝ → ℝ} (c
     have h := (ENNReal.continuous_ofReal.tendsto _).comp
       (((tendsto_truncationCutoff hz).comp hT).mul_const (e z))
     rwa [one_mul] at h
+
+/-! ### The cutoff along a neck of one end -/
+
+/-- The cutoff `ψ((±s - a) / (b - a))` of the end `q` along the neck `[a, b]`, for the smooth
+transition function `ψ` and the signed longitudinal coordinate `±s` of the end: it is `0` where
+`±s ≤ a` and `1` where `±s ≥ b`. -/
+noncomputable def gluingCutoff (q : Puncture) (a b : ℝ) (z : ℝ × ℝ) : ℝ :=
+  smoothTransition (((positiveEndCoord q z).1 - a) / (b - a))
+
+theorem gluingCutoff_apply (q : Puncture) (a b : ℝ) (z : ℝ × ℝ) :
+    gluingCutoff q a b z = smoothTransition (((positiveEndCoord q z).1 - a) / (b - a)) := (rfl)
+
+/-- Away from the center of the end, the derivative of the cutoff is that of the smooth transition
+function times the derivative of `±s / (b - a)`. -/
+theorem hasFDerivAt_gluingCutoff (q : Puncture) (a b : ℝ) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
+    HasFDerivAt (gluingCutoff q a b)
+      (deriv smoothTransition (((positiveEndCoord q z).1 - a) / (b - a)) •
+        (b - a)⁻¹ • fderiv ℝ (fun w ↦ (positiveEndCoord q w).1) z) z := by
+  have hs : HasFDerivAt (fun w ↦ (positiveEndCoord q w).1)
+      (fderiv ℝ (fun w ↦ (positiveEndCoord q w).1) z) z :=
+    ((contDiffAt_fst_positiveEndCoord q hz (n := 1)).differentiableAt one_ne_zero).hasFDerivAt
+  convert ((hs.sub_const a).mul_const (b - a)⁻¹).smoothTransition using 1
+  · funext y
+    simp only [gluingCutoff, div_eq_mul_inv]
+  · simp only [div_eq_mul_inv]
+
+/-- The cutoff is smooth away from the center of the end. -/
+theorem contDiffAt_gluingCutoff (q : Puncture) (a b : ℝ) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) {n : ℕ∞} :
+    ContDiffAt ℝ n (gluingCutoff q a b) z :=
+  smoothTransition.contDiff.contDiffAt.comp z
+    (((contDiffAt_fst_positiveEndCoord q hz).sub contDiffAt_const).div_const _)
+
+/-- The cutoff is smooth on every set avoiding the center of the end. -/
+theorem contDiffOn_gluingCutoff (q : Puncture) (a b : ℝ) {S : Set (ℝ × ℝ)}
+    (hS : ∀ z ∈ S, Complex.equivRealProdCLM.symm z ≠ q.endCenter) {n : ℕ∞} :
+    ContDiffOn ℝ n (gluingCutoff q a b) S := fun z hz ↦
+  (contDiffAt_gluingCutoff q a b (hS z hz)).contDiffWithinAt
+
+theorem gluingCutoff_mem_Icc (q : Puncture) (a b : ℝ) (z : ℝ × ℝ) :
+    gluingCutoff q a b z ∈ Icc 0 1 :=
+  ⟨smoothTransition.nonneg _, smoothTransition.le_one _⟩
+
+theorem gluingCutoff_eq_zero {q : Puncture} {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
+    (h : (positiveEndCoord q z).1 ≤ a) : gluingCutoff q a b z = 0 :=
+  smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+
+theorem gluingCutoff_eq_one {q : Puncture} {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
+    (h : b ≤ (positiveEndCoord q z).1) : gluingCutoff q a b z = 1 :=
+  smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
+
+/-- Off the neck `a < ±s < b` of the end `q`, away from its center, the cutoff has derivative
+zero. -/
+theorem fderiv_gluingCutoff_eq_zero {q : Puncture} {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : (positiveEndCoord q z).1 ∉ Ioo a b) : fderiv ℝ (gluingCutoff q a b) z = 0 := by
+  rw [(hasFDerivAt_gluingCutoff q a b hz).fderiv]
+  rw [mem_Ioo, not_and_or, not_lt, not_lt] at h
+  rcases h with h | h
+  · rw [smoothTransition.deriv_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
+  · rw [smoothTransition.deriv_of_one_le
+      ((one_le_div (sub_pos.2 hab)).2 (sub_le_sub_right h a)), zero_smul]
+
+/-- Off the image of the neck `[a, b] × [0, 1)` under the positive end chart of `q`, away from the
+center of the end, the cutoff has derivative zero. -/
+theorem fderiv_gluingCutoff_eq_zero_of_notMem_image {q : Puncture} {a b : ℝ} (hab : a < b)
+    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (hz' : z ∉ positiveEndChart q '' (Icc a b ×ˢ Ico 0 1)) :
+    fderiv ℝ (gluingCutoff q a b) z = 0 :=
+  fderiv_gluingCutoff_eq_zero hab hz fun h ↦ hz'
+    ⟨endBandCoord q z, ⟨by rw [endBandCoord_apply]; exact ⟨h.1.le, h.2.le⟩,
+      (endBandCoord_mem q z).2⟩, positiveEndChart_endBandCoord q hz⟩
+
+/-- The cutoff read in the positive end chart of `q` is a function of `s` alone. -/
+theorem gluingCutoff_comp_positiveEndChart (q : Puncture) (a b : ℝ) :
+    gluingCutoff q a b ∘ positiveEndChart q =
+      fun ζ ↦ smoothTransition ((ζ.1 - a) / (b - a)) := by
+  funext ζ
+  simp [gluingCutoff, fst_positiveEndCoord_positiveEndChart]
+
+/-- The piece `f η` of a field `η` supported in a set `S` avoiding the center of the end `q`, cut
+by the cutoff `f`, is supported in `S` beyond the height `a` of the end. -/
+theorem tsupport_gluingCutoff_smul_subset {M : Type*} [Zero M] [SMulWithZero ℝ M] {q : Puncture}
+    {a b : ℝ} (hab : a < b) {S : Set (ℝ × ℝ)}
+    (hS : ∀ z ∈ S, Complex.equivRealProdCLM.symm z ≠ q.endCenter) {η : ℝ × ℝ → M}
+    (hηS : tsupport η ⊆ S) :
+    tsupport (fun z ↦ gluingCutoff q a b z • η z) ⊆ {z | z ∈ S ∧ a ≤ (positiveEndCoord q z).1} := by
+  intro z hz
+  have hzS := hηS (tsupport_smul_subset_right _ _ hz)
+  refine ⟨hzS, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
+  filter_upwards [(contDiffAt_fst_positiveEndCoord q (hS z hzS) (n := 0)).continuousAt.eventually
+    (Iio_mem_nhds h)] with y hy
+  simp [gluingCutoff_eq_zero hab (le_of_lt hy)]
+
+/-- The piece `(1 - f) η` of a field `η` supported in a set `S` avoiding the center of the end `q`,
+cut by the cutoff `f`, is supported in `S` up to the height `b` of the end. -/
+theorem tsupport_one_sub_gluingCutoff_smul_subset {M : Type*} [Zero M] [SMulWithZero ℝ M]
+    {q : Puncture} {a b : ℝ} (hab : a < b) {S : Set (ℝ × ℝ)}
+    (hS : ∀ z ∈ S, Complex.equivRealProdCLM.symm z ≠ q.endCenter) {η : ℝ × ℝ → M}
+    (hηS : tsupport η ⊆ S) :
+    tsupport (fun z ↦ (1 - gluingCutoff q a b z) • η z) ⊆
+      {z | z ∈ S ∧ (positiveEndCoord q z).1 ≤ b} := by
+  intro z hz
+  have hzS := hηS (tsupport_smul_subset_right _ _ hz)
+  refine ⟨hzS, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
+  filter_upwards [(contDiffAt_fst_positiveEndCoord q (hS z hzS) (n := 0)).continuousAt.eventually
+    (Ioi_mem_nhds h)] with y hy
+  simp [gluingCutoff_eq_one hab (le_of_lt hy)]
 
 end TauCeti.Floer

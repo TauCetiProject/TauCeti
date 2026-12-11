@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import TauCeti.Algebra.Lie.Unitary.Form
 public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The lower Lie part for `U(ε)`
@@ -36,7 +40,8 @@ diagonal contribute to the derivative of that coefficient.
   `X ↦ N - J Nᴴ J`, where `J = TauCeti.Fock.signMatrix ε` and `N` is
   `lowerMask ε' o X` plus `c` times the diagonal of `X`; its values lie in the unitary
   Lie algebra `Matrix.unitaryLieAlgebraOf J`
-  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`).
+  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`), and it does not change
+  `lowerMask ε' o X` (`TauCeti.DiscreteSeries.lowerMask_lowerLiePart`).
 * `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`: local
   inverse-function-theorem factorization `y = E (L (ψ y)) * b` near `1`
   adapted to `TauCeti.blockTriangularGroup ℂ o` and `TauCeti.Fock.blockDiagonalSubalgebra ε`.
@@ -45,6 +50,11 @@ diagonal contribute to the derivative of that coefficient.
   unipotent matrix whose entries are polynomial in `s`.
 * `TauCeti.DiscreteSeries.principalMinorProd_one_add_lowerMask_mul`: for `w` `K`-dominant, the
   lower unipotent factor `1 + lowerMask ε' o Z` does not change the product of minors `m_w`.
+* `TauCeti.DiscreteSeries.IsCircleFactorization`,
+  `TauCeti.DiscreteSeries.eventually_exists_isCircleFactorization`: local circle factorizations
+  `diag (s ^ o) * x = A s * (diag (s ^ o) * b)` near `1` for `ε'`-block-diagonal matrices and
+  `K`-dominant weights `w`, with `A` mapping the closed unit disc into any prescribed neighbourhood
+  of `1`.
 
 ## Provenance
 
@@ -55,9 +65,12 @@ Anthropic, PBC), with one formulation change: the source's Lie algebra
 `New.unitaryLie (signMatrix ε)` is the landed
 `Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)`, whose membership is stated as
 `Xᴴ * J = -(J * X)`. The statements on `1 + lowerMask ε' o Z` are adapted from
-`New.diagonal_mul_one_add_lowerMask`, `New.isBorelMatrix_one_add_lowerMask` and a step of
+`New.diagonal_mul_one_add_lowerMask`, `New.isBorelMatrix_one_add_lowerMask`, and a step of
 `New.eventually_exists_isCircleFactorization` in the same file; the source states the rotation
-for `s` in the unit circle, here it holds for every nonzero `s`.
+for `s` in the unit circle, here it holds for every nonzero `s`. The structure
+`IsCircleFactorization` and theorem `eventually_exists_isCircleFactorization` are adapted from
+`New.IsCircleFactorization` and `New.eventually_exists_isCircleFactorization` in
+`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of the same repository.
 -/
 
 public section
@@ -102,6 +115,28 @@ theorem lowerLiePart_apply (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ) (Z :
           * TauCeti.Fock.signMatrix ε := by
   simp [lowerLiePart, starL'_apply, Matrix.star_eq_conjTranspose]
 
+/-- The diagonal entries of `X - lowerLiePart ε ε' o 2⁻¹ X` are the real parts of those of `X`;
+`ε'` does not enter, since `lowerMask ε' o` vanishes on the diagonal. -/
+theorem sub_lowerLiePart_apply_self (ε ε' : n → ℤˣ) (o : n → ℤ) (X : Matrix n n ℂ) (i : n) :
+    (X - lowerLiePart ε ε' o 2⁻¹ X) i i = (X i i).re := by
+  have h_sign : ((ε i : ℤ) : ℂ) * ((ε i : ℤ) : ℂ) = 1 := TauCeti.Fock.sign_mul_sign i
+  simp [lowerLiePart_apply, TauCeti.Fock.signMatrix_eq_diagonal,
+    mul_right_comm _ _ ((ε i : ℤ) : ℂ), h_sign, Complex.re_eq_add_conj]
+  ring
+
+/-- `lowerLiePart ε ε' o c` does not change the part of a matrix strictly below the diagonal for
+`o` inside the blocks of `ε'`. -/
+theorem lowerMask_lowerLiePart (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ) (Z : Matrix n n ℂ) :
+    lowerMask ε' o (lowerLiePart ε ε' o c Z) = lowerMask ε' o Z := by
+  ext i j
+  by_cases h : o j < o i ∧ ε' i = ε' j
+  · -- The entry `(j, i)` of `lowerMask ε' o Z + c • entryMask Eq Z`, which enters the entry
+    -- `(i, j)` of `J Nᴴ J`, vanishes.
+    have h_ne : i ≠ j := fun h_eq ↦ h.1.ne (by rw [h_eq])
+    simp [lowerLiePart_apply, h, h.1.not_gt, h_ne, h_ne.symm, TauCeti.Fock.signMatrix_eq_diagonal,
+      mul_diagonal, diagonal_mul]
+  · simp [h]
+
 /-- The values of `lowerLiePart` lie in the unitary Lie algebra of `U(diag ε)`. -/
 theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
     (Z : Matrix n n ℂ) :
@@ -134,8 +169,7 @@ private theorem mem_blockTriangularGroup_of_mul_eq (ε : n → ℤˣ) (o : n →
   obtain ⟨u, hu⟩ := hunit_mul.1
   obtain ⟨b, hb⟩ := hunit_mul.2
   have hu_inv : (↑u⁻¹ : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε :=
-    TauCeti.Fock.mem_blockDiagonalSubalgebra.2
-      (TauCeti.Fock.mem_blockDiagonalSubalgebra.1 (hu.symm ▸ hLx_mem)).units_inv_left
+    by simpa only [Matrix.coe_units_inv] using Matrix.nonsing_inv_mem (hu.symm ▸ hLx_mem)
   have hb_mem : (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε := by
     have hbeq : (b : Matrix n n ℂ) = (↑u⁻¹ : Matrix n n ℂ) * y := by
       rw [← hmul, ← hu, ← hb, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
@@ -237,5 +271,94 @@ theorem principalMinorProd_one_add_lowerMask_mul {ε' : n → ℤˣ} {o : n → 
   rw [h_w.principalMinorProd_mul_left, h_o'.principalMinorProd_eq_diagChar ho' (by simp),
     Matrix.diagChar_def]
   simp
+
+/-! ### Local circle factorizations -/
+
+/-- A **circle factorization** of a matrix `x` for signs `ε'`, order `o`, and weight `w`: an entire
+matrix curve `A : ℂ → Matrix n n ℂ` with `A 0 = 1` and an `ε'`-block-diagonal `o`-triangular unit
+`b` such that `x.principalMinorProd w = Matrix.diagChar w b` and
+`diag (s ^ o) * x = A s * (diag (s ^ o) * b)` for every `s : Circle`. -/
+structure IsCircleFactorization (ε' : n → ℤˣ) (o : n → ℤ) (w : n → ℤ) (x : Matrix n n ℂ)
+    (A : ℂ → Matrix n n ℂ) (b : GL n ℂ) : Prop where
+  mem_blockDiagonalSubalgebra : (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε'
+  mem_blockTriangularGroup : b ∈ TauCeti.blockTriangularGroup ℂ o
+  analyticAt : ∀ (i j : n) (s : ℂ), AnalyticAt ℂ (fun z ↦ A z i j) s
+  apply_zero : A 0 = 1
+  principalMinorProd_eq : x.principalMinorProd w = Matrix.diagChar w (b : Matrix n n ℂ)
+  diagonal_mul_eq : ∀ s : Circle,
+    Matrix.diagonal (fun i : n ↦ (s : ℂ) ^ o i) * x =
+      A s * (Matrix.diagonal (fun i : n ↦ (s : ℂ) ^ o i) * (b : Matrix n n ℂ))
+
+/-- Every `ε'`-block-diagonal matrix `x` near `1` admits a lower-unipotent times block-triangular
+factorization `x = (1 + lowerMask ε' o Z) * b` with `Z` in any neighbourhood of `0`. -/
+private theorem eventually_exists_lowerMask_mul_blockTriangularGroup (ε' : n → ℤˣ) (o : n → ℤ)
+    {P : Set (Matrix n n ℂ)} (hP : P ∈ 𝓝 0) :
+    ∀ᶠ x : Matrix n n ℂ in 𝓝 1, x ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' →
+      ∃ Z ∈ P, ∃ b : GL n ℂ,
+        b ∈ TauCeti.blockTriangularGroup ℂ o ∧
+        (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
+        x = (1 + lowerMask ε' o Z) * (b : Matrix n n ℂ) := by
+  open scoped Matrix.Norms.L2Operator in
+  let L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := (lowerMask ε' o).restrictScalars ℝ
+  have hL_mem (Z : Matrix n n ℂ) :
+      1 + L Z ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
+    refine add_mem (one_mem _) ?_
+    rw [TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+    intro i j hij
+    simp [L, hij]
+  have hL_lower (Z : Matrix n n ℂ) : lowerMask ε' o (L Z) = lowerMask ε' o Z := by
+    ext i j
+    by_cases h : o j < o i ∧ ε' i = ε' j <;> simp [L, h]
+  open scoped Matrix.Norms.L2Operator in
+  obtain ⟨ψ, ⟨hψ, hψ_one⟩, hchart⟩ :=
+    exists_eventually_eq_mul_blockTriangularGroup ε' o L (E := fun Z ↦ 1 + Z)
+      (.const_add 1 (hasStrictFDerivAt_id 0)) (add_zero 1) hL_mem hL_lower
+  have hZ : ∀ᶠ x in 𝓝 (1 : Matrix n n ℂ), ψ x ∈ P := hψ.continuousAt (hψ_one ▸ hP)
+  filter_upwards [hchart, hZ] with x hx hZx hx_mem
+  obtain ⟨b, -, hb_tri, -, hb_mem, hx_eq⟩ := hx hx_mem
+  exact ⟨ψ x, hZx, b, hb_tri, hb_mem, hx_eq⟩
+
+/-- **Existence of local circle factorizations.** For an injective order `o`, a `K`-dominant weight
+`w` for `ε'` and `o`, and a neighbourhood `P` of `1`, every `ε'`-block-diagonal matrix `x` near `1`
+admits a circle factorization `(A, b)` whose curve `A` maps the closed unit disc into `P`. -/
+theorem eventually_exists_isCircleFactorization {ε' : n → ℤˣ} {o : n → ℤ} {w : n → ℤ}
+    (ho : Function.Injective o) (hw : TauCeti.IsKDominant ε' o w)
+    {P : Set (Matrix n n ℂ)} (hP : P ∈ 𝓝 1) :
+    ∀ᶠ x : Matrix n n ℂ in 𝓝 1, x ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' →
+      ∃ (A : ℂ → Matrix n n ℂ) (b : GL n ℂ),
+        IsCircleFactorization ε' o w x A b ∧ ∀ s ∈ Metric.closedBall (0 : ℂ) 1, A s ∈ P := by
+  let A (Z : Matrix n n ℂ) (s : ℂ) : Matrix n n ℂ :=
+    1 + Matrix.of fun i j ↦ s ^ (o i - o j).toNat * lowerMask ε' o Z i j
+  have hA_zero (s : ℂ) : A 0 s = 1 := by
+    ext i j
+    simp [A]
+  have hA_cont : Continuous (Function.uncurry A) := by
+    refine continuous_const.add (continuous_matrix fun i j ↦ ?_)
+    have hmask : Continuous fun p : Matrix n n ℂ × ℂ ↦ lowerMask ε' o p.1 i j := by
+      simp only [lowerMask_apply]
+      split_ifs
+      · exact (continuous_apply_apply i j).comp continuous_fst
+      · exact continuous_const
+    exact (continuous_snd.pow _).mul hmask
+  have hnear : ∀ᶠ Z in 𝓝 (0 : Matrix n n ℂ), ∀ s ∈ Metric.closedBall (0 : ℂ) 1, A Z s ∈ P :=
+    (isCompact_closedBall (0 : ℂ) 1).eventually_forall_of_forall_eventually fun s _ ↦
+      hA_cont.continuousAt (x := ((0 : Matrix n n ℂ), s)) (by simpa [hA_zero] using hP)
+  filter_upwards [eventually_exists_lowerMask_mul_blockTriangularGroup ε' o hnear] with x hx hx_mem
+  obtain ⟨Z, hZ_near, b, hb_tri, hb_mem, hx_eq⟩ := hx hx_mem
+  refine ⟨A Z, b, ⟨hb_mem, hb_tri, ?_, ?_, ?_, ?_⟩, hZ_near⟩
+  · intro i j s
+    simp only [A, Matrix.add_apply, Matrix.of_apply]
+    exact analyticAt_const.add ((analyticAt_id.pow _).mul analyticAt_const)
+  · ext i j
+    simp only [A, Matrix.add_apply, Matrix.of_apply, lowerMask_apply]
+    split_ifs with h
+    · rw [zero_pow (by omega), zero_mul, add_zero]
+    · rw [mul_zero, add_zero]
+  · rw [hx_eq, principalMinorProd_one_add_lowerMask_mul hw,
+      (TauCeti.mem_blockTriangularGroup_iff.1 hb_tri).principalMinorProd_eq_diagChar ho
+        (TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) hb_tri ho)]
+  · intro s
+    rw [hx_eq, ← Matrix.mul_assoc, diagonal_mul_one_add_lowerMask ε' o (Circle.coe_ne_zero s),
+      Matrix.mul_assoc]
 
 end TauCeti.DiscreteSeries

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.TreeWalk.Leading
-public import TauCeti.Data.Nat.Factorial.Basic
+public import TauCeti.Data.Nat.Factorial.NatCast
 public import TauCeti.Probability.RandomMatrix.MomentBounds
 
 /-!
@@ -93,12 +93,6 @@ theorem norm_inv_mul_sum_integral_prod_wignerMatrix_leading_sub_le {m n : ℕ} (
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
   have hdesc_le : (n.descFactorial (m + 1) : ℝ) ≤ (n : ℝ) ^ (m + 1) := by
     exact_mod_cast Nat.descFactorial_le_pow n (m + 1)
-  have hpow_sub : (n : ℝ) ^ (m + 1) - n.descFactorial (m + 1) ≤
-      ((m + 1).choose 2 : ℝ) * (n : ℝ) ^ m := by
-    have hcast : (n : ℝ) ^ (m + 1) ≤
-        (n.descFactorial (m + 1) : ℝ) + ((m + 1).choose 2 : ℝ) * (n : ℝ) ^ m := by
-      exact_mod_cast Nat.pow_succ_le_descFactorial_succ_add n m
-    linarith
   have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   have hexpr : (n : ℂ)⁻¹ * (∑ w : Fin (2 * m) → Fin n with
         (∀ t, ∃ r ≠ t, s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t))) ∧
@@ -117,7 +111,8 @@ theorem norm_inv_mul_sum_integral_prod_wignerMatrix_leading_sub_le {m n : ℕ} (
       ≤ s ^ m * catalan m * (((m + 1).choose 2 : ℝ) * (n : ℝ) ^ m) / ((n : ℝ) ^ m * n) := by
         rw [pow_succ (n : ℝ) m]
         exact div_le_div_of_nonneg_right
-          (mul_le_mul_of_nonneg_left hpow_sub (by positivity)) (by positivity)
+          (mul_le_mul_of_nonneg_left (Nat.cast_pow_succ_sub_descFactorial_succ_le n m)
+            (by positivity)) (by positivity)
     _ = s ^ m * catalan m * (m + 1).choose 2 / n := by
         have hnm : (n : ℝ) ^ m ≠ 0 := (pow_pos hn_pos m).ne'
         field_simp [hnm, hn_pos.ne']

@@ -40,6 +40,8 @@ make completeness available without choosing a global flow or assuming finite di
   integral curves through every point.
 * `TauCeti.flowOf_flowOf_neg`: for a complete field the time-`(-t)` map of the maximal flow inverts
   the time-`t` map, so (`TauCeti.flowOf_surjective`) the time-`t` map is surjective.
+* `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
+  their return times.
 * `TauCeti.isCompleteVectorField_of_exists_isMIntegralCurveOn`: the uniform-time completeness
   criterion.
 * `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported fields are
@@ -179,6 +181,16 @@ theorem flowOf_surjective {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
     (hcomplete : IsCompleteVectorField v) (t : ℝ) : Function.Surjective (flowOf v t) :=
   fun x ↦ ⟨flowOf v (-t) x, flowOf_flowOf_neg hv hcomplete t x⟩
+
+/-- For a complete `C¹` vector field, a point and every point of its trajectory return to
+themselves at the same times. -/
+theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hcomplete : IsCompleteVectorField v) {t : ℝ} (r : ℝ) {y : M} :
+    flowOf v t (flowOf v r y) = flowOf v r y ↔ flowOf v t y = y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (flowOf_flowOf_of_flowOf_eq hv (hcomplete.mem_flowDomain t y) h).2⟩
+  have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
+  rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
 
 variable [CompleteSpace E]
 

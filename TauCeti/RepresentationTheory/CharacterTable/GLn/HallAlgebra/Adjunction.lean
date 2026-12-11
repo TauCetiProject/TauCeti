@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
 # The adjoint of the induction product, and cuspidal elements
@@ -144,13 +145,6 @@ omit [Fintype k] [DecidableEq k] in
 private local instance finite_units_end [Finite k] {V : Type*} [AddCommGroup V] [Module k V]
     [Module.Finite k V] : Finite (Module.End k V)ˣ :=
   have : Finite (Module.End k V) := Module.finite_of_finite k
-  inferInstance
-
-omit [Fintype k] [DecidableEq k] in
-/-- A finite-dimensional space over a finite field has finitely many subspaces. -/
-private local instance finite_submodule [Finite k] {V : Type*} [AddCommGroup V] [Module k V]
-    [Module.Finite k V] : Finite (Submodule k V) :=
-  have : Finite V := Module.finite_of_finite k
   inferInstance
 
 /-! ### Inner products as means over automorphisms -/
@@ -599,6 +593,21 @@ theorem mulAdjointDerivation_apply {c : HallAlgebra k} {d : ℕ}
     mulAdjointDerivation hc hd F = mulAdjoint d c F := by
   rw [mulAdjointDerivation]
   simp only [Derivation.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- If `c` has cuspidal rank-`d` part (`d ≠ 0`) and `mulAdjoint d c` annihilates every factor in a
+multiset `s`, then it annihilates their Hall-algebra product. -/
+theorem mulAdjoint_multiset_prod_eq_zero {ι : Type*} {d : ℕ} {c : HallAlgebra k}
+    (hc : (rankPart d c).IsCuspidal) (hd : d ≠ 0)
+    {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint d c (g i) = 0) :
+    mulAdjoint d c (s.map g).prod = 0 := by
+  let D := mulAdjointDerivation hc hd
+  rw [← mulAdjointDerivation_apply hc hd]
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, D.leibniz,
+      ih fun i hi ↦ hg i (Multiset.mem_cons_of_mem hi), smul_zero, zero_add,
+      mulAdjointDerivation_apply, hg a (Multiset.mem_cons_self a s), smul_zero]
 
 /-- If every factor `f i` (`i ∈ s`) is cuspidal, supported in rank `d i`, and satisfies
 `∂_{d i, f i} B = 0`, then right multiplication by `B` scales the rank-`r` inner product with

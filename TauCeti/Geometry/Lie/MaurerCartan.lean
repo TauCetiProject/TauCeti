@@ -86,14 +86,33 @@ def leftMaurerCartanForm : SmoothForm I G E 1 :=
     (ContinuousAlternatingMap.ofSubsingleton ℝ (GroupLieAlgebra I G) E 0
       (ContinuousLinearMap.id ℝ E))
 
+variable (I G) in
+/-- The left Maurer–Cartan form is the smooth left-invariant extension of the identity of the Lie
+algebra. -/
+theorem leftMaurerCartanForm_def :
+    leftMaurerCartanForm I G =
+      leftInvariantSmoothForm I G E 1
+        (ContinuousAlternatingMap.ofSubsingleton ℝ (GroupLieAlgebra I G) E 0
+          (ContinuousLinearMap.id ℝ E)) :=
+  (rfl)
+
+omit [IsManifold I 1 G] [LieGroup I ∞ G] in
+variable (I G) in
+/-- The identity of the Lie algebra, read as the one-form generating the left Maurer–Cartan form,
+returns its argument. The Lie algebra is the model space `E` by definition, but the identity of `E`
+is not syntactically a map out of `GroupLieAlgebra I G`, so `ofSubsingleton_apply_apply` does not
+apply. -/
+theorem ofSubsingleton_id_apply (m : Fin 1 → GroupLieAlgebra I G) :
+    ContinuousAlternatingMap.ofSubsingleton ℝ (GroupLieAlgebra I G) E 0
+      (ContinuousLinearMap.id ℝ E) m = m 0 :=
+  rfl
+
 /-- The left Maurer–Cartan form translates a tangent vector at `g` back to the identity by the
 differential of `x ↦ g⁻¹ * x`. -/
 theorem leftMaurerCartanForm_apply (g : G) (v : TangentSpace I g) :
     (leftMaurerCartanForm I G).val g ![v] = mfderiv I I (g⁻¹ * ·) g v := by
-  rw [leftMaurerCartanForm, leftInvariantSmoothForm_val, leftInvariantForm_apply]
-  -- The Lie algebra is the model space `E` by definition, so the identity of `E` applied to the
-  -- translated vector is that vector; `ofSubsingleton_apply_apply` does not fire syntactically.
-  rfl
+  rw [leftMaurerCartanForm_def, leftInvariantSmoothForm_val, leftInvariantForm_apply]
+  exact ofSubsingleton_id_apply I G _
 
 /-- Evaluated on a vector field `V`, the left Maurer–Cartan form is the function
 `TauCeti.leftMaurerCartanEval V`. -/

@@ -95,6 +95,9 @@ so the group has two elements.
 * `TauCeti.Toric.coe_ker_facetTorusHom`: the kernel of `π` is the image of the kernel of `β_ℝ`.
 * `TauCeti.Toric.isConnected_ker_facetTorusHom`,
   `TauCeti.Toric.IsDelzant.isConnected_ker_facetTorusHom`: the kernel of `π` is connected.
+* `TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton`: when the relations between
+  the real normals are the multiples of a single `W`, as for a simplex, the kernel of `π` is the
+  weighted circle `{(W j • φ)_j}`.
 * `TauCeti.Toric.surjective_facetTorusHom`, `TauCeti.Toric.IsDelzant.surjective_facetTorusHom`:
   `π` is surjective.
 * `TauCeti.Toric.exists_facetTorusHom_eq`: every element of `V / p i(N)` is the image under `π`
@@ -234,6 +237,28 @@ theorem isConnected_ker_facetTorusHom
   rw [coe_ker_facetTorusHom hu]
   exact ((Submodule.convex _).isConnected ⟨0, Submodule.zero_mem _⟩).image _
     (continuous_pi fun j ↦ (AddCircle.continuous_mk' p).comp (continuous_apply j)).continuousOn
+
+/-- **The kernel torus of a simplex is the weighted circle.** If the normals generate the lattice
+and the relations between the real normals are the multiples of `W`, an angle `θ ∈ (ℝ / pℤ)^ι`
+lies in the kernel of `facetTorusHom` exactly when `θ = (W j • φ)_j` for some `φ ∈ ℝ / pℤ`. -/
+theorem mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton {W : ι → ℕ}
+    (hW : LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
+      ℝ ∙ fun j ↦ (W j : ℝ))
+    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) {θ : ι → AddCircle p} :
+    θ ∈ (facetTorusHom i u p).ker ↔ ∃ φ : AddCircle p, θ = fun j ↦ W j • φ := by
+  have hcoe (s : ℝ) : (fun j ↦ ((s • fun j ↦ (W j : ℝ)) j : AddCircle p)) =
+      fun j ↦ W j • (s : AddCircle p) := by
+    funext j
+    rw [Pi.smul_apply, smul_eq_mul, mul_comm, ← nsmul_eq_mul, AddCircle.coe_nsmul]
+  rw [← SetLike.mem_coe, coe_ker_facetTorusHom hu, hW]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
+    exact ⟨s, hcoe s⟩
+  · rintro ⟨φ, rfl⟩
+    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective φ
+    exact ⟨s • fun j ↦ (W j : ℝ), Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
+      hcoe s⟩
 
 /-- If the normals span `V` over `ℝ`, every element of `V / p i(N)` is the class
 `facetTorusHom [θ]` of some real angles `θ`. -/

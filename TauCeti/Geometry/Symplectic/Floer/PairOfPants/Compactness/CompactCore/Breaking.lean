@@ -173,10 +173,11 @@ theorem
   refine ⟨δ, hδ, fun T₀ D δs δt u J R E₀ hcore hs ht hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The perturbed data as one-forms on `ℂ`, equal to `H_q(t) dt` beyond the height `2`; beyond
   -- `max T₀ 2` the structures are `J'_q`.
-  choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
-  exact h1 (T₀ := max T₀ 2) (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
-    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hR hu
-    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
+  obtain ⟨K, hK1, hKI, hKH⟩ :=
+    exists_forall_eq_pairOfPantsPerturbation_add (le_max_right T₀ 2) hcore hs ht
+  exact h1 (T₀ := max T₀ 2) hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs'))
+    hR hu (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
 
 /-- **The translated ends of pairs of pants with core perturbations converge to a Floer cylinder
 between two orbits.** Under the hypotheses of
@@ -257,9 +258,10 @@ theorem
   refine ⟨δ, hδ, fun T₀ D δs δt u J R E₀ hcore hs ht hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The perturbed data as one-forms on `ℂ`, equal to `H_q(t) dt` beyond the height `2`; beyond
   -- `max T₀ 2` the structures are `J'_q`.
-  choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
-  exact h1 (T₀ := max T₀ 2) (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
-    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hR hu
-    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
+  obtain ⟨K, hK1, hKI, hKH⟩ :=
+    exists_forall_eq_pairOfPantsPerturbation_add (le_max_right T₀ 2) hcore hs ht
+  exact h1 (T₀ := max T₀ 2) hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs'))
+    hR hu (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

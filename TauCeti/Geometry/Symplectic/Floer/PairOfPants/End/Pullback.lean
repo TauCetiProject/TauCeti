@@ -175,10 +175,6 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff {q : Punct
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u
           (positiveEndChart q ζ)).toLinearMap := by
   have hφ := isComplexLinearMap_fderiv_positiveEndChart q ζ
-  -- The derivative of the end chart is onto, since its determinant is positive.
-  have hsurj : Surjective (fderiv ℝ (positiveEndChart q) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) :=
-    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2
-      (isUnit_iff_ne_zero.2 (det_fderiv_positiveEndChart_pos q ζ).ne'))).2
   -- The perturbed derivative of `u ∘ φ'_q` is that of `u` composed with the derivative of `φ'_q`.
   rw [perturbedMFDeriv_comp_positiveEndChart_eq hKH hH hζ,
     ω.perturbedMFDeriv_perturbationPullback
@@ -186,7 +182,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff {q : Punct
       (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ 1 _)
       (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ Complex.I _),
     ContinuousLinearMap.toLinearMap_comp]
-  exact isComplexLinearMap_comp_iff_of_surjective hφ hsurj
+  exact isComplexLinearMap_comp_iff_of_surjective hφ (surjective_fderiv_positiveEndChart q ζ)
 
 /-- **The ends of a Floer pair of pants solve the Floer equation of a half-cylinder.** Let `K` be
 equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` solve the

@@ -17,7 +17,8 @@ by that predicate.
 Filtering a multiset is additive, so it distributes over a finite sum of multisets. Mathlib
 records the binary case as `Multiset.filter_add`; this file records the finite-sum case, used to
 recover the part of a concatenated unordered tuple lying in a given set from the parts of its
-summands.
+summands. Conversely, a multiset is the sum of its parts cut out by a family of predicates of
+which each element satisfies exactly one (`Multiset.sum_filter_eq_self`).
 
 It also counts the factors of a product of `if p x then a else 1` over a multiset: the product is
 `a` raised to the number of elements satisfying `p`. More generally, a product over the elements
@@ -63,6 +64,20 @@ theorem sum_filter_count_eq_countP [DecidableEq α] (s : Multiset α) :
 theorem filter_sum (s : Finset ι) (f : ι → Multiset α) :
     filter p (∑ i ∈ s, f i) = ∑ i ∈ s, filter p (f i) :=
   map_sum (⟨⟨filter p, filter_zero p⟩, filter_add p⟩ : Multiset α →+ Multiset α) f s
+
+/-- If every element of `s` satisfies `P i` for exactly one `i ∈ S`, then `s` is the sum of its
+parts `s.filter (P i)` over `i ∈ S`. -/
+theorem sum_filter_eq_self {s : Multiset α} {S : Finset ι} {P : ι → α → Prop}
+    [∀ i, DecidablePred (P i)] (h : ∀ x ∈ s, ∃! i, i ∈ S ∧ P i x) :
+    ∑ i ∈ S, s.filter (P i) = s := by
+  classical
+  ext x
+  simp_rw [count_sum', count_filter]
+  by_cases hx : x ∈ s
+  · obtain ⟨i, ⟨hi, hix⟩, hu⟩ := h x hx
+    rw [Finset.sum_eq_single i (fun j hj hji ↦ ite_eq_right fun hjx ↦ hji (hu j ⟨hj, hjx⟩))
+      (fun hi' ↦ (hi' hi).elim), ite_eq_left hix]
+  · simp [count_eq_zero.2 hx]
 
 /-- The product of `if p x then a else 1` over a multiset is `a` raised to the number of its
 elements satisfying `p`, counted with multiplicity. -/

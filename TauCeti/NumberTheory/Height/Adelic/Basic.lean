@@ -7,8 +7,10 @@ module
 
 public import TauCeti.NumberTheory.Height.Arakelov.Absolute
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.Analysis.Matrix.Ultra.Mul
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
@@ -49,6 +51,11 @@ finite one. This is the height `H_A` of Roy and Thunder's absolute Siegel lemma.
   invariant under scaling by `L^×`. At all but finitely many finite places both `A` and its left
   inverse are integral, so the local factor of `x ≠ 0` is `1`; the product formula of `L` then
   removes the scalar.
+* `Matrix.adelicHeight_reindex`: relabelling the rows and columns of `A` and the coordinates of `x`
+  does not change the adelic height.
+* `Matrix.adelicHeight_smul_one_of_unique`, `Matrix.GeneralLinearGroup.adelicHeight_of_unique`: in
+  one variable the adelic height of every nonzero vector is `|det A|_𝔸`, the idele norm of
+  `det A` raised to the power `1 / [K : ℚ]`, whatever the extension `L`.
 
 ## References
 
@@ -253,7 +260,92 @@ theorem adelicHeight_smul_of_mul_eq_one [DecidableEq ι] {A : Matrix ι' ι (Ade
   rw [Finset.prod_mul_distrib, finprod_mul_distrib ha_supp hfin_supp, mul_mul_mul_comm,
     GlobalNumberFields.prod_rpow_mul_finprod_rpow_eq_one ha, one_mul]
 
+/-- **Reindexing.** Relabelling the rows and the columns of `A`, together with the coordinates of
+the vector, does not change the adelic height. -/
+theorem adelicHeight_reindex {κ κ' : Type*} [Fintype κ] [Fintype κ'] (e' : ι' ≃ κ') (e : ι ≃ κ)
+    (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : κ → L) :
+    adelicHeight (reindex e' e A) x = adelicHeight A (x ∘ e) := by
+  simp only [adelicHeight_def, reindex_apply, submatrix_apply, Function.comp_apply]
+  congr 1
+  · refine Finset.prod_congr rfl fun w _ ↦ ?_
+    rw [← e'.sum_comp]
+    simp only [Equiv.symm_apply_apply]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← e.sum_comp]
+    simp only [Equiv.symm_apply_apply]
+  · refine finprod_congr fun v ↦ ?_
+    rw [← e'.iSup_comp]
+    simp only [Equiv.symm_apply_apply]
+    congr 2
+    ext i
+    rw [← e.sum_comp]
+    simp only [Equiv.symm_apply_apply]
+
+/-! ### One variable -/
+
+/-- **One variable.** For an idele `a` of `K` and a one-element index type `σ`, the adelic height
+over `L` of every nonzero vector for the scalar matrix `a` is `|a|_𝔸`, the idele norm of `a` raised
+to the power `1 / [K : ℚ]`. In particular it depends neither on the vector nor on `L`. -/
+theorem adelicHeight_smul_one_of_unique {σ : Type*} [Unique σ] [DecidableEq σ]
+    (a : IdeleGroup (𝓞 K) K) {y : σ → L} (hy : y ≠ 0) :
+    adelicHeight ((a : AdeleRing (𝓞 K) K) • (1 : Matrix σ σ (AdeleRing (𝓞 K) K))) y =
+      (GlobalNumberFields.ideleNorm a : ℝ) ^ ((finrank ℚ K : ℝ)⁻¹) := by
+  -- The height of a nonzero vector does not depend on it, so take the vector `1`.
+  have hy0 : y default ≠ 0 := fun h ↦ hy (funext fun i ↦ by rw [Unique.eq_default i, h]; rfl)
+  have hy1 : y = y default • (1 : σ → L) := funext fun i ↦ by simp [Unique.eq_default i]
+  have hCA : ((↑a⁻¹ : AdeleRing (𝓞 K) K) • (1 : Matrix σ σ (AdeleRing (𝓞 K) K))) *
+      ((a : AdeleRing (𝓞 K) K) • 1) = 1 := by
+    rw [smul_mul_smul_comm, Units.inv_mul, one_mul, one_smul]
+  have ha : ((a : AdeleRing (𝓞 K) K) • (1 : Matrix σ σ (AdeleRing (𝓞 K) K))) default default =
+      a := by simp
+  -- Both sides are `[L : ℚ]`-th roots of the idele norm of the image `x` of `a` in the ideles
+  -- of `L`.
+  set x := GlobalNumberFields.ideleExtension K L a
+  have hD : (finrank ℚ L : ℝ) = finrank ℚ K * finrank K L := by
+    exact_mod_cast (finrank_mul_finrank ℚ K L).symm
+  have hN : (GlobalNumberFields.ideleNorm a : ℝ) ^ ((finrank ℚ K : ℝ)⁻¹) =
+      (GlobalNumberFields.ideleNorm x : ℝ) ^ ((finrank ℚ L : ℝ)⁻¹) := by
+    rw [GlobalNumberFields.ideleNorm_ideleExtension, Units.val_pow_eq_pow_val, NNReal.coe_pow,
+      ← Real.rpow_natCast, ← Real.rpow_mul (NNReal.coe_nonneg _), hD]
+    congr 1
+    field_simp [(finrank_pos (R := K) (M := L)).ne']
+  rw [hy1, adelicHeight_smul_of_mul_eq_one hCA _ hy0, adelicHeight_def, hN,
+    GlobalNumberFields.coe_ideleNorm]
+  simp only [Fintype.sum_unique, ha, Pi.one_apply, map_one, mul_one, ciSup_unique,
+    InfinitePlace.completionNormalizedAbsValue_apply, InfinitePlace.coe_ideleInfiniteCoord,
+    HeightOneSpectrum.coe_ideleFiniteCoord, GlobalNumberFields.coe_ideleExtension, x]
+  -- Distribute the root over the product, with finitely many factors at the finite places.
+  have hs : Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 L) ↦
+      ‖(adeleExtension (𝓞 K) K (𝓞 L) L a).2 v‖ := by
+    simpa only [HeightOneSpectrum.coe_ideleFiniteCoord, GlobalNumberFields.coe_ideleExtension, x]
+      using GlobalNumberFields.hasFiniteMulSupport_norm_ideleFiniteCoord x
+  rw [Real.mul_rpow (by positivity) (finprod_nonneg fun _ ↦ norm_nonneg _),
+    ← Real.finsetProd_rpow _ _ fun _ _ ↦ by positivity,
+    Real.finprod_rpow hs fun _ ↦ norm_nonneg _]
+  simp only [one_div]
+  congr 1
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_natCast,
+    ← Real.rpow_mul (norm_nonneg _)]
+  congr 1
+  field_simp
+  norm_num
+
 namespace GeneralLinearGroup
+
+/-- **One variable.** For `A ∈ GL_1(𝔸_K)` (indexed by any one-element type), the adelic height
+over `L` of every nonzero vector is `|det A|_𝔸`, the idele norm of `det A` raised to the power
+`1 / [K : ℚ]`. -/
+theorem adelicHeight_of_unique {σ : Type*} [Unique σ] [DecidableEq σ]
+    (A : GL σ (AdeleRing (𝓞 K) K)) {y : σ → L} (hy : y ≠ 0) :
+    adelicHeight (A : Matrix σ σ (AdeleRing (𝓞 K) K)) y =
+      (GlobalNumberFields.ideleNorm (det A) : ℝ) ^ ((finrank ℚ K : ℝ)⁻¹) := by
+  have hA : (A : Matrix σ σ (AdeleRing (𝓞 K) K)) =
+      ((det A : (AdeleRing (𝓞 K) K)ˣ) : AdeleRing (𝓞 K) K) • 1 := by
+    ext i j
+    simp [Subsingleton.elim i default, Subsingleton.elim j default, Matrix.det_unique]
+  rw [hA, adelicHeight_smul_one_of_unique _ hy]
 
 /-- **Scaling.** For `A ∈ GL_n(𝔸_K)` the adelic height is invariant under multiplication of the
 vector by a nonzero scalar. -/

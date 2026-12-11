@@ -33,7 +33,8 @@ exactly when its blocks are. So is the `1 × 1` criterion: such a matrix over a 
 star-ordered ring without zero divisors is positive definite exactly when its single entry is
 positive. So is the positive definiteness of `1 + A Aᴴ` over a star-ordered ring with a proper
 star, such as `ℝ`, and the positive definiteness of a two-block diagonal matrix
-`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite. On at most two
+`fromBlocks A 0 0 D` exactly when both diagonal blocks are positive definite, and, over a field,
+the Schur complement criterion for positive definiteness of `fromBlocks A B Bᴴ D`. On at most two
 indices over a linearly ordered ring with trivial star, a symmetric matrix is positive definite if
 its diagonal entries and order-two principal minors are positive.
 
@@ -52,6 +53,10 @@ its diagonal entries and order-two principal minors are positive.
   definite simultaneously.
 * `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`: a block diagonal matrix is positive definite
   exactly when both diagonal blocks are.
+* `Matrix.posDef_fromBlocks₂₂_iff`: over a field, a block matrix whose lower diagonal block is
+  positive definite is positive definite exactly when its Schur complement is.
+* `Matrix.posDef_submatrix_equiv`: reindexing along an equivalence preserves positive
+  definiteness.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `Matrix.PosDef.one_of_star_mul_self_pos` and
@@ -73,6 +78,8 @@ its diagonal entries and order-two principal minors are positive.
   with `Tr M = Tr M⁻¹` are equal.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_eq_zero_iff`: for positive definite `S`, the
   congruence `M S Mᴴ` vanishes exactly when `M` does.
+* `Matrix.PosDef.dotProduct_mulVec_eq_zero_iff`: the quadratic form of a positive definite matrix
+  vanishes only at `0`.
 * `Matrix.PosDef.inv_add_conjTranspose_mul_inv_mul`: for positive definite `P` and positive
   semidefinite `R`, the information matrix `P⁻¹ + Cᴴ R⁻¹ C` is positive definite.
 * `Matrix.PosSemidef.mul_mul_transpose_same`: over a ring with trivial star, a congruence
@@ -141,6 +148,26 @@ theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [Pa
     exact add_pos_of_nonneg_of_pos (by simp [hl]) (hD'.2 hr)
   · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
       ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
+
+/-- Over a field, a Hermitian block matrix `fromBlocks A B Bᴴ D` with `D` positive definite is
+positive definite exactly when the Schur complement `A - B * D⁻¹ * Bᴴ` is. This is the positive
+definite counterpart of `Matrix.PosDef.fromBlocks₂₂`. -/
+theorem posDef_fromBlocks₂₂_iff {m n 𝕜 : Type*} [Finite m] [Fintype n] [DecidableEq n]
+    [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜] [StarOrderedRing 𝕜] [IsProperStar 𝕜]
+    (A : Matrix m m 𝕜) (B : Matrix m n 𝕜) {D : Matrix n n 𝕜} (hD : D.PosDef) [Invertible D] :
+    (fromBlocks A B Bᴴ D).PosDef ↔ (A - B * D⁻¹ * Bᴴ).PosDef := by
+  classical
+  have := Fintype.ofFinite m
+  -- Over a field, positive definite means positive semidefinite with nonzero determinant.
+  simp only [posDef_iff_posSemidef_and_mulVec_injective, mulVec_injective_iff_isUnit,
+    isUnit_iff_isUnit_det, PosDef.fromBlocks₂₂ _ _ hD, det_fromBlocks₂₂, invOf_eq_nonsing_inv,
+    IsUnit.mul_iff, isUnit_det_of_invertible, true_and]
+
+/-- Reindexing a matrix along an equivalence does not change positive definiteness. -/
+@[simp]
+theorem posDef_submatrix_equiv {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    {M : Matrix n n R} (e : m ≃ n) : (M.submatrix e e).PosDef ↔ M.PosDef :=
+  ⟨fun h ↦ by simpa using h.submatrix e.symm.injective, fun h ↦ h.submatrix e.injective⟩
 
 end Matrix
 
@@ -551,6 +578,13 @@ theorem mul_mul_conjTranspose_same_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef
   have hrow : (Mᴴ)ᵀ i = star (M i) := by ext; simp
   rw [hrow] at hdiag
   simp [hdiag] at hpos
+
+/-- The quadratic form `star w ⬝ᵥ S *ᵥ w` of a positive definite matrix `S` vanishes only at
+`w = 0`. -/
+theorem dotProduct_mulVec_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef) {w : n → R} :
+    star w ⬝ᵥ S *ᵥ w = 0 ↔ w = 0 := by
+  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ by simp [h]⟩
+  exact (hS.dotProduct_mulVec_pos hw).ne' h
 
 end MulMulConjTranspose
 

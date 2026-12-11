@@ -15,6 +15,7 @@ import TauCeti.Topology.Algebra.Module.Baire
 -- Proof-only: convexity of projections of moment images, to planes and to the duals of tori.
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RankTwo
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Projected coadjoint orbits and the convex hull of a projected Weyl orbit
@@ -186,9 +187,7 @@ private theorem convex_range_domRestrict_coadjointRepresentation_of_orbitMap [Co
       Convex ℝ (range fun x ↦ ((coadjointRepresentation ℝ I G).orbitMap ν x).domRestrict s)) :
     Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
-  have h := h ‹_› ‹_›
+  have h := h ‹_› inferInstance
   rw [← QuotientGroup.mk_surjective.range_comp] at h
   simpa only [comp_def, Representation.orbitMap_mk] using h
 

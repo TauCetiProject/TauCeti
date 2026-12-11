@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.RingTheory.Patching.Data
+public import TauCeti.RingTheory.Patching.Ideals
 
 import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.Module.Projective.Complement
@@ -15,6 +16,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 
 /-!
 # Finite projective patching data over an exact square
@@ -36,6 +38,11 @@ sections `M` is finitely presented and both comparison maps are bijective
 surjectivity hypothesis has to be verified separately for each kind of square: by density for
 glueing squares of complete Tate rings, and by the Beauville–Laszlo argument for completions.
 
+Finally, if the corner spectra cover all maximal ideals of the base
+(`TauCeti.ExactSquare.CoversMaximal`), the sections are projective (Kedlaya–Liu, Lemma 1.3.9(b)).
+This descends idempotence of Fitting ideals through the exact square, without requiring flatness
+of either corner map.
+
 The proof presents `M` by a finite free module `F`: a morphism `Can F ⟶ D` with surjective
 components exists by Lemma 1.3.8. Its kernel is again a finite projective patching datum, because
 both components split, so the hypothesis applies to it. This makes the sequence of sections
@@ -56,6 +63,10 @@ pieces.
   sections of a finite projective datum are finitely presented, under `UniversalPatching`.
 * `TauCeti.ExactSquare.bijective_compareLeft`, `TauCeti.ExactSquare.bijective_compareRight`: both
   comparison maps of a finite projective datum are bijective, under `UniversalPatching`.
+* `TauCeti.ExactSquare.projective_of_baseChange`: projectivity of a finitely presented module
+  is detected by its two scalar extensions under maximal-ideal covering.
+* `TauCeti.ExactSquare.projective_sections`: the sections are projective under
+  `UniversalPatching` and maximal-ideal covering.
 
 ## References
 
@@ -70,6 +81,24 @@ universe u
 open TensorProduct
 
 namespace TauCeti
+
+/-- Projectivity of a finitely presented module is detected by its two scalar extensions over
+an exact square whose corner spectra cover all maximal ideals of the base. -/
+theorem ExactSquare.projective_of_baseChange
+    {R R₁ R₂ L : Type*} [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing L]
+    [Algebra R R₁] [Algebra R R₂] [Algebra R₁ L] [Algebra R₂ L]
+    [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L] (h : ExactSquare R R₁ R₂ L)
+    (hcover : ExactSquare.CoversMaximal R R₁ R₂)
+    (M : Type*) [AddCommGroup M] [Module R M] [Module.FinitePresentation R M]
+    [Module.Projective R₁ (R₁ ⊗[R] M)] [Module.Projective R₂ (R₂ ⊗[R] M)] :
+    Module.Projective R M := by
+  apply projective_iff_forall_isIdempotentElem_fittingIdeal.mpr
+  intro k
+  apply h.isIdempotentElem_ideal_of_map hcover _ (fittingIdeal_fg k)
+  · rw [← fittingIdeal_baseChange]
+    exact projective_iff_forall_isIdempotentElem_fittingIdeal.mp inferInstance k
+  · rw [← fittingIdeal_baseChange]
+    exact projective_iff_forall_isIdempotentElem_fittingIdeal.mp inferInstance k
 
 variable {R R₁ R₂ L : Type u} [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing L]
   [Algebra R R₁] [Algebra R R₂] [Algebra R₁ L] [Algebra R₂ L]
@@ -441,6 +470,21 @@ theorem bijective_compareRight (hs : UniversalPatching R R₁ R₂ L) :
     (exact_right_kerHom φ hφ₁ hφ₂) (h.surjective_compareRight hK)
     (h.bijective_compareRight_can _ (h.injective_patchingDiagonal _))
     (LinearMap.baseChange_surjective R₂ hsec) hφ₂
+
+/-- **Kedlaya–Liu, Lemma 1.3.9(b)**: under universal comparison surjectivity and maximal-ideal
+covering, the sections of a finite projective patching datum are projective over the base. -/
+theorem projective_sections (hs : UniversalPatching R R₁ R₂ L)
+    (hcover : CoversMaximal R R₁ R₂)
+    (D : PatchingData R R₁ R₂ L)
+    [Module.Finite R₁ D.left] [Module.Projective R₁ D.left]
+    [Module.Finite R₂ D.right] [Module.Projective R₂ D.right] :
+    Module.Projective R D.sections := by
+  have := h.finitePresentation_sections (D := D) hs
+  have := Module.Projective.of_equiv
+    (LinearEquiv.ofBijective D.compareLeft (h.bijective_compareLeft hs)).symm
+  have := Module.Projective.of_equiv
+    (LinearEquiv.ofBijective D.compareRight (h.bijective_compareRight hs)).symm
+  exact h.projective_of_baseChange hcover D.sections
 
 end ExactSquare
 

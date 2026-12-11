@@ -49,8 +49,9 @@ fields on a product manifold.
   the derivative of a continuous linear map applied to a vector-valued function of one factor.
 * `TauCeti.mvfderiv_comp_fst_mul_comp_snd_apply`: the product rule for a function of the first
   factor times a function of the second factor.
-* `TauCeti.mvfderiv_comp_snd_apply_eq_smul_deriv`: for a scalar second factor, the same in terms of
-  the one-variable derivative `deriv`.
+* `TauCeti.mvfderiv_comp_fst_apply_eq_smul_deriv` and
+  `TauCeti.mvfderiv_comp_snd_apply_eq_smul_deriv`: for a scalar first, respectively second, factor,
+  the derivative of a function of that factor in terms of the one-variable derivative `deriv`.
 * `TauCeti.mvfderiv_curry_left`, `TauCeti.mvfderiv_curry_right`: the derivative of a slice with
   fixed second, respectively first, coordinate.
 * `TauCeti.mvfderiv_diag_eq_add`: the derivative of `x ↦ S(x, x)` is the sum of the two
@@ -91,6 +92,9 @@ fields on a product manifold.
 * `MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply`: the differential of a family
   inverse at each parameter to another undoes the differential of that family, keeping the
   parameter direction.
+* `MDifferentiableAt.mfderiv_snd_sub_fst_eq_mfderiv_of_mem_graph`: a curve on the graphs of a
+  family of maps through the identity has velocity whose components differ by the infinitesimal
+  motion of the family.
 
 * `MDifferentiableAt.mfderiv_fst_apply` and `MDifferentiableAt.mfderiv_snd_apply`: the
   differential of a coordinate of a map into a product.
@@ -327,6 +331,15 @@ theorem mvfderiv_comp_fst_mul_comp_snd_apply {g : M → 𝕜} {h : N → 𝕜} {
     mvfderiv_comp_fst_apply, mvfderiv_comp_snd_apply, Function.comp_apply] at hv
   -- The product `(g ∘ Prod.fst) * (h ∘ Prod.snd)` is the function `(x, y) ↦ g x * h y`.
   exact hv.trans (by ring)
+
+/-- The derivative of a vector-valued function of a scalar first factor, read on a product: the
+scalar component `v.1` of a tangent vector is sent to `v.1 • g'(p.1)`. -/
+theorem mvfderiv_comp_fst_apply_eq_smul_deriv (g : 𝕜 → F) (p : 𝕜 × M)
+    (v : TangentSpace (𝓘(𝕜).prod I) p) :
+    mvfderiv (𝓘(𝕜).prod I) (g ∘ Prod.fst) p v = v.1 • deriv g p.1 := by
+  rw [mvfderiv_comp_fst_apply, mvfderiv_eq_fderiv]
+  -- `NormedSpace.fromTangentSpace` is the identity of `𝕜`.
+  exact fderiv_eq_smul_deriv (f := g) (x := p.1) (v.1 : 𝕜)
 
 /-- The derivative of a vector-valued function of a scalar second factor, read on a product: the
 scalar component `v.2` of a tangent vector is sent to `v.2 • g'(p.2)`. -/
@@ -716,6 +729,37 @@ theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ ψ : M
   rw [show Function.uncurry ψ ∘ (fun p : M × M' ↦ (p.1, φ p.1 p.2)) = Prod.snd from
     funext fun p ↦ hψφ p.1 p.2] at hc
   exact congrArg (· (μ, v)) (hc.mfderiv.symm.trans (hasMFDerivAt_snd _).mfderiv)
+
+/-- A curve `G x = (a_x, k_x a_x)` on the graphs of a family of maps `k_x` with `k_{x₀} = id`,
+differentiable at `x₀`, has velocity at `x₀` whose two components differ by the infinitesimal
+motion `dk(ξ) a_{x₀}` of the family: `w₂ - w₁ = d(x ↦ k_x a_{x₀})(ξ)` for `w = dG(ξ)`. -/
+theorem MDifferentiableAt.mfderiv_snd_sub_fst_eq_mfderiv_of_mem_graph {G : M → M' × M'}
+    (hG : MDifferentiableAt I (I'.prod I') G x) {a : M'} (ha : (G x).1 = a) {k : M → M' → M'}
+    (hk : MDifferentiableAt (I.prod I') I' (Function.uncurry k) (x, a)) (hk₀ : ∀ y, k x y = y)
+    (hGk : ∀ x', (G x').2 = k x' (G x').1) {ξ : TangentSpace I x}
+    {w : TangentSpace (I'.prod I') (G x)} (hw : mfderiv I (I'.prod I') G x ξ = w) :
+    w.2 - w.1 = mfderiv I I' (fun x' ↦ k x' a) x ξ := by
+  subst ha hw
+  set D := mfderiv I (I'.prod I') G x
+  have hD : HasMFDerivAt I (I'.prod I') G x D := hG.hasMFDerivAt
+  -- The second component of `G` is `uncurry k ∘ F`, for `F x = (x, a_x)`.
+  have hF := (hasMFDerivAt_id x).prodMk ((hasMFDerivAt_fst (G x)).comp x hD)
+  have hKF := hk.hasMFDerivAt.comp x hF
+  have hsnd := (hasMFDerivAt_snd (G x)).comp x hD
+  have hfun : Prod.snd ∘ G = Function.uncurry k ∘ fun x' ↦ (id x', (Prod.fst ∘ G) x') :=
+    funext hGk
+  rw [hfun] at hsnd
+  have h := DFunLike.congr_fun (hsnd.mfderiv.symm.trans hKF.mfderiv) ξ
+  -- Split the derivative of `uncurry k` at `(x₀, a_{x₀})` into its two partial derivatives; the
+  -- second is the identity, since `k_{x₀} = id`.
+  have hsplit : mfderiv (I.prod I') I' (Function.uncurry k) (x, (G x).1)
+      ((ξ, (D ξ).1) : E × E') =
+      mfderiv I I' (fun z ↦ k z (G x).1) x ξ + mfderiv I' I' (fun y ↦ k x y) (G x).1 (D ξ).1 :=
+    mfderiv_prod_eq_add_apply hk
+  have hpart : mfderiv I' I' (fun y ↦ k x y) (G x).1 (D ξ).1 = (D ξ).1 := by
+    rw [show (fun y ↦ k x y) = id from funext hk₀, mfderiv_id]
+    rfl
+  exact sub_eq_of_eq_add (h.trans (hsplit.trans (congrArg (_ + ·) hpart)))
 
 end Curry
 

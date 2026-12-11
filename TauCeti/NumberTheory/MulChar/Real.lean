@@ -28,7 +28,8 @@ finite: for a complex Dirichlet character `χ`, `MulChar.isQuadratic_iff_forall_
 ## Main results
 
 * `MulChar.norm_apply_unit`: the values at units of a character on a monoid with finitely many
-  units, with values in a normed field, have norm one.
+  units, with values in a normed commutative ring with multiplicative norm (such as a normed
+  field), have norm one.
 * `MulChar.isQuadratic_iff_forall_conj_eq`: a character with finitely many units in its domain
   is quadratic iff it is fixed by complex conjugation.
 * `MulChar.isQuadratic_iff_forall_im_eq_zero`: the same with the imaginary parts of its values.
@@ -43,9 +44,10 @@ namespace MulChar
 variable {R : Type*} [CommMonoid R] [Finite Rˣ]
 
 /-- The value of a multiplicative character at a unit of a monoid with finitely many units, with
-values in a normed field, has norm one. -/
+values in a normed commutative ring with multiplicative norm and `‖1‖ = 1`, has norm one. -/
 @[simp]
-theorem norm_apply_unit {F : Type*} [NormedField F] (χ : MulChar R F) (u : Rˣ) : ‖χ u‖ = 1 := by
+theorem norm_apply_unit {F : Type*} [NormedCommRing F] [NormMulClass F] [NormOneClass F]
+    (χ : MulChar R F) (u : Rˣ) : ‖χ u‖ = 1 := by
   rw [← coe_toUnitHom]
   exact (Units.coeHom F).isOfFinOrder (χ.toUnitHom.isOfFinOrder (isOfFinOrder_of_finite u))
     |>.norm_eq_one

@@ -102,8 +102,8 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
     rw [← hI, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
   have hmem {C : CommAlgCat.{u} R} (ψ : B ⟶ C) :
       (⨆ i, U i).sieveOfSection (F.map φ.op.op x) ψ.op ↔
-        ∃ i, F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) := by
-    rw [Subfunctor.mem_sieveOfSection_iff, Subfunctor.iSup_obj, Set.mem_iUnion]
+        ∃ i, F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) :=
+    Subfunctor.mem_sieveOfSection_iSup_iff _ _
   have hloc {C : CommAlgCat.{u} R} (ψ : B ⟶ C) (J : Ideal A) :
       Ideal.map (φ ≫ ψ).hom J = Ideal.map ψ.hom (Ideal.map φ.hom J) := by
     rw [CommAlgCat.hom_comp, ← Ideal.map_mapₐ]

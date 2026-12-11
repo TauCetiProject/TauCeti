@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.MeasureTheory.Function.EssSup.Basic

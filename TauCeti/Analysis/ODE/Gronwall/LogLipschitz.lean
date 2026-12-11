@@ -9,10 +9,14 @@ public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.UniformSpace.Dini
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 
@@ -62,7 +66,10 @@ The same comparison gives Osgood's lemma for an integral inequality: a continuou
 `D t ≤ ∫ s in a..t, C ℓ(D s)`, where `ℓ(r) = r (1 + log⁺ r⁻¹)` agrees with `r (1 - log r)` on
 `[0, 1]`, vanishes (`TauCeti.eqOn_zero_of_le_integral_mul_one_add_posLog_inv`). It applies to
 quantities that are not distances of two integral curves, such as the distance of two flows
-averaged against a density.
+averaged against a density. Its form for a sequence, `D (n + 1) t ≤ ∫ s in a..t, C ℓ(D n s)` with
+`D n` nonincreasing in `n` and uniformly Lipschitz, gives `D n → 0` uniformly
+(`TauCeti.tendstoUniformlyOn_zero_of_le_integral_mul_one_add_posLog_inv`): this is the
+convergence of Picard iterations for equations with a log-Lipschitz nonlinearity.
 
 ## The argument
 
@@ -384,5 +391,63 @@ theorem eqOn_zero_of_le_integral_mul_one_add_posLog_inv {D : ℝ → ℝ} {a b :
   simp only [NNReal.coe_zero, add_zero, dist_self, F, intervalIntegral.integral_same, Real.dist_eq,
     sub_zero, zero_rpow (exp_pos _).ne', mul_zero] at h
   exact le_antisymm ((hle t ht).trans ((le_abs_self _).trans h)) (hD₀ t ht)
+
+/-- **Osgood's lemma for a decreasing sequence.** Let `D n` be nonnegative on `[a, b]`, Lipschitz
+there with a common constant, and nonincreasing in `n`, and let each term be controlled by the
+previous one: `D (n + 1) t ≤ ∫ s in a..t, C ℓ(D n s)` for every `t ∈ [a, b]`, with
+`ℓ(r) = r (1 + log⁺ r⁻¹)`. Then `D n → 0` uniformly on `[a, b]`.
+
+The limit `L = ⨅ n, D n` is Lipschitz and satisfies `L t ≤ ∫ s in a..t, C ℓ(L s)` by dominated
+convergence, so it vanishes by `TauCeti.eqOn_zero_of_le_integral_mul_one_add_posLog_inv`, and the
+convergence is uniform by Dini's theorem. This is the convergence argument for Picard iterations
+of an equation with a log-Lipschitz nonlinearity, where `D n t` is the supremum over `m, m' ≥ n`
+of the distance between the `m`-th and `m'`-th iterates at time `t`. -/
+theorem tendstoUniformlyOn_zero_of_le_integral_mul_one_add_posLog_inv {D : ℕ → ℝ → ℝ}
+    {a b : ℝ} {C K : ℝ≥0} (hD : ∀ n, LipschitzOnWith K (D n) (Icc a b))
+    (hD₀ : ∀ n, ∀ t ∈ Icc a b, 0 ≤ D n t) (hanti : ∀ t ∈ Icc a b, Antitone (D · t))
+    (hle : ∀ n, ∀ t ∈ Icc a b,
+      D (n + 1) t ≤ ∫ s in a..t, C * (D n s * (1 + log⁺ (D n s)⁻¹))) :
+    TendstoUniformlyOn D 0 atTop (Icc a b) := by
+  set ℓ : ℝ → ℝ := fun r ↦ r * (1 + log⁺ r⁻¹)
+  -- The pointwise limit `L` of the decreasing sequence.
+  set L : ℝ → ℝ := fun t ↦ ⨅ n, D n t
+  have hL (t : ℝ) (ht : t ∈ Icc a b) : Tendsto (D · t) atTop (𝓝 (L t)) :=
+    tendsto_atTop_ciInf (hanti t ht) ⟨0, forall_mem_range.2 fun n ↦ hD₀ n t ht⟩
+  have hL₀ (t : ℝ) (ht : t ∈ Icc a b) : 0 ≤ L t :=
+    ge_of_tendsto' (hL t ht) fun n ↦ hD₀ n t ht
+  -- `L` is Lipschitz as a limit of uniformly Lipschitz functions.
+  have hLc : ContinuousOn L (Icc a b) := by
+    refine (LipschitzOnWith.of_dist_le_mul fun t ht s hs ↦ ?_ : LipschitzOnWith K L _).continuousOn
+    exact le_of_tendsto' ((hL t ht).dist (hL s hs)) fun n ↦ (hD n).dist_le_mul t ht s hs
+  -- `L` satisfies the integral inequality, by dominated convergence.
+  have hLle (t : ℝ) (ht : t ∈ Icc a b) : L t ≤ ∫ s in a..t, C * ℓ (L s) := by
+    have hsub : uIoc a t ⊆ Icc a b := by
+      rw [uIoc_of_le ht.1]
+      exact Ioc_subset_Icc_self.trans (Icc_subset_Icc_right ht.2)
+    have hℓc (n : ℕ) : ContinuousOn (fun s ↦ C * ℓ (D n s)) (Icc a b) :=
+      continuousOn_const.mul (continuousOn_mul_one_add_posLog_inv.comp (hD n).continuousOn
+        fun s hs ↦ hD₀ n s hs)
+    have hlim := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+      (μ := MeasureTheory.volume) (a := a) (b := t) (f := fun s ↦ C * ℓ (L s))
+      (F := fun n s ↦ C * ℓ (D n s)) (fun s ↦ C * ℓ (D 0 s))
+      (.of_forall fun n ↦ ((hℓc n).mono hsub).aestronglyMeasurable measurableSet_uIoc)
+      (.of_forall fun n ↦ .of_forall fun s hs ↦ by
+        have hs' := hsub hs
+        rw [Real.norm_of_nonneg (mul_nonneg C.coe_nonneg
+          (mul_one_add_posLog_inv_nonneg (hD₀ n s hs')))]
+        exact mul_le_mul_of_nonneg_left (monotoneOn_mul_one_add_posLog_inv (hD₀ n s hs')
+          (hD₀ 0 s hs') (hanti s hs' (Nat.zero_le n))) C.coe_nonneg)
+      (((hℓc 0).mono (Icc_subset_Icc_right ht.2)).intervalIntegrable_of_Icc ht.1)
+      (.of_forall fun s hs ↦ by
+        have hs' := hsub hs
+        exact ((continuousOn_mul_one_add_posLog_inv.continuousWithinAt (hL₀ s hs')).tendsto.comp
+          (tendsto_nhdsWithin_iff.2 ⟨hL s hs', .of_forall fun n ↦ hD₀ n s hs'⟩)).const_mul _)
+    refine ge_of_tendsto hlim (.of_forall fun n ↦ ?_)
+    exact (ciInf_le ⟨0, forall_mem_range.2 fun m ↦ hD₀ m t ht⟩ (n + 1)).trans (hle n t ht)
+  -- Osgood's lemma gives `L = 0`, and Dini's theorem makes the convergence uniform.
+  have hL0 := eqOn_zero_of_le_integral_mul_one_add_posLog_inv hLc hL₀ hLle
+  refine Antitone.tendstoUniformlyOn_of_forall_tendsto isCompact_Icc
+    (fun n ↦ (hD n).continuousOn) hanti continuousOn_const fun t ht ↦ ?_
+  simpa [hL0 ht] using hL t ht
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -51,6 +52,8 @@ a combination of the gradients of the equations.
   `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
 * `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
   `L` with `P F = 0`, of complementary sizes, then every `u` with `P u = 0` is `F (L u)`.
+* `Matrix.exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks`: `F` has a left inverse if
+  a Gram matrix of `(F | p)` with an added block has a unit determinant.
 * `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
 -/
@@ -154,6 +157,24 @@ theorem eq_mulVec_mulVec_of_mulVec_eq_zero {A ν β α : Type*} [Ring A] [IsStab
   calc u
     _ = ((B - F * L * B) * P + F * L) *ᵥ u := by rw [h', one_mulVec]
     _ = F *ᵥ (L *ᵥ u) := by simp [add_mulVec, ← mulVec_mulVec, hu]
+
+/-- **A left inverse of a frame from a Gram determinant with an added block.** If the matrix
+`R (F | p) + (0 b; 0 d)`, which changes only the columns of `p`, has a unit determinant, then `F`
+has a left inverse. In particular this holds for the Gram matrix `(F | p)ᴴ J (F | p)` with `d`
+added on the diagonal of the block of `p`. -/
+theorem exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks {A ν α ρ : Type*} [CommRing A]
+    [Fintype ν] [Fintype α] [DecidableEq α] [Fintype ρ] [DecidableEq ρ] {F : Matrix ν α A}
+    {p : Matrix ν ρ A} {R : Matrix (α ⊕ ρ) ν A} {b : Matrix α ρ A} {d : Matrix ρ ρ A}
+    (h : IsUnit (det (R * fromCols F p + fromBlocks 0 b 0 d))) :
+    ∃ L : Matrix α ν A, L * F = 1 := by
+  set N := R * fromCols F p + fromBlocks 0 b 0 d
+  -- the columns `α` of `N` are `R F`, so the block `α × α` of `N⁻¹ N = 1` is `N⁻¹_{α, ·} R F`
+  have hN : N.submatrix id Sum.inl = R * F := by
+    ext i j
+    rcases i with i | i <;> simp [N, Matrix.mul_apply]
+  refine ⟨N⁻¹.submatrix Sum.inl id * R, ?_⟩
+  rw [Matrix.mul_assoc, ← hN, ← submatrix_mul _ _ _ _ _ Function.bijective_id, nonsing_inv_mul N h,
+    submatrix_one _ Sum.inl_injective]
 
 section Field
 

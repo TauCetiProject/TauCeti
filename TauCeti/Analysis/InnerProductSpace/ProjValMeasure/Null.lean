@@ -42,6 +42,12 @@ namespace ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+/-- The complement projection of a measurable PVM-null set is the identity. -/
+theorem proj_compl_eq_id_of_proj_eq_zero (P : ProjValMeasure X H)
+    {B : Set X} (hB : MeasurableSet B) (hzero : P.proj B hB = 0) :
+    P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H := by
+  rw [P.proj_compl B hB, hzero, sub_zero]
+
 /-- The filter of sets conull for every diagonal measure of the PVM. -/
 noncomputable def ae (P : ProjValMeasure X H) : Filter X :=
   ⨆ ξ : H, MeasureTheory.ae (P.diag ξ)
@@ -115,6 +121,17 @@ theorem proj_apply_eq_self_iff (P : ProjValMeasure X H) {B : Set X} (hB : Measur
     (ξ : H) : P.proj B hB ξ = ξ ↔ P.diag ξ Bᶜ = 0 := by
   rw [P.diag_apply_eq_zero_iff hB.compl, P.proj_compl, sub_apply, ContinuousLinearMap.id_apply,
     sub_eq_zero, eq_comm]
+
+/-- If the spectral projection of a measurable set `B` is nonzero, then `B` is charged by the
+diagonal measure of a vector carried by `B`. -/
+theorem exists_diag_compl_eq_zero_and_ne_zero (P : ProjValMeasure X H) {B : Set X}
+    (hB : MeasurableSet B) (h : P.proj B hB ≠ 0) :
+    ∃ ξ : H, P.diag ξ Bᶜ = 0 ∧ P.diag ξ B ≠ 0 := by
+  obtain ⟨η, hη⟩ : ∃ η : H, P.diag η B ≠ 0 := by
+    simpa using (P.proj_eq_zero_iff_forall_diag_apply_eq_zero B hB).not.1 h
+  refine ⟨P.proj B hB η, ?_, ?_⟩
+  · rw [diag_proj, Measure.restrict_apply' hB, Set.compl_inter_self, measure_empty]
+  · rwa [diag_proj, Measure.restrict_apply' hB, Set.inter_self]
 
 /-- If the diagonal measures of `ξ` and `η` are mutually singular, then `ξ` is orthogonal to
 `P(B) η` for every measurable `B`. -/

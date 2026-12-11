@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
 /-!
 # Complex manifolds are analytic
@@ -44,6 +45,8 @@ manifold consequences of that fact, for a model without boundary.
   real-analytic maximal atlas.
 * `MDifferentiableOn.contMDiffOn`, `MDifferentiable.contMDiff`: a holomorphic map between complex
   manifolds is `C^n` for every `n`.
+* `MDifferentiable.contMDiff_real`: it is also `C^n` for every `n` as a map between the underlying
+  real manifolds.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
   `TauCeti.contMDiffAt_iff_eventually_mdifferentiableAt`: the corresponding characterizations of
   holomorphy.
@@ -200,5 +203,19 @@ theorem contMDiffAt_iff_eventually_mdifferentiableAt (hn : n ≠ 0) :
       |>.contMDiffAt (ht.mem_nhds hxt)
 
 end Maps
+
+section RealMaps
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E']
+  {N : Type*} [TopologicalSpace N] [ChartedSpace E N] [IsManifold 𝓘(ℂ, E) 1 N]
+  {N' : Type*} [TopologicalSpace N'] [ChartedSpace E' N'] [IsManifold 𝓘(ℂ, E') 1 N'] {f : N → N'}
+
+/-- A holomorphic map between complex manifolds modelled on `𝓘(ℂ, E)` and `𝓘(ℂ, E')` is `C^n`, for
+every `n`, as a map between the underlying real manifolds modelled on `𝓘(ℝ, E)` and `𝓘(ℝ, E')`. -/
+theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') n f := by
+  simpa only [modelWithCornersSelf_restrictScalars] using (hf.contMDiff (n := n)).restrictScalars ℝ
+
+end RealMaps
 
 end TauCeti
