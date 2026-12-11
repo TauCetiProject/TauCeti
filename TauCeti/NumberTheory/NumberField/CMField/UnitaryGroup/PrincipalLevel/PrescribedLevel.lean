@@ -21,9 +21,8 @@ of finite places, and `B` a finite set of finite places meeting `{w, w.conjPlace
 `principalUnitaryLevel E ι (span {𝔑})` lies in `H`. Hence `u ∈ H` whenever `(uᵀ)⁻¹` lies in the
 similitude level `similitudePrincipalLevel E ι (span {𝔑})`.
 
-The modulus `M` of the auxiliary subgroup, the principal unitary level of modulus `M` inside `H`,
-is taken in `ℕ`, so that complex conjugation fixes it and congruence modulo `M` at `w` implies
-congruence modulo `M` at `w.conjPlace`.
+The modulus `M` of the principal unitary level inside `H` is taken in `ℕ`, so that complex
+conjugation fixes it, and congruence modulo `M` at `w` gives it at `w.conjPlace`.
 
 ## Main results
 
@@ -86,10 +85,8 @@ theorem exists_principalUnitaryLevel_le {H : Subgroup (finiteAdelicUnitaryGroup 
     intValuation_conjPlace_natCast, or_self] at h ⊢
   exact (hy_val w hw).trans h
 
-/-- **Principal levels with prescribed prime divisors inside an open subgroup.** If `H ≤ G_f` is
-open and contains `K₀ ∩ supportedOn Sᶜ`, and the finite set `B` meets `{w, w.conjPlace}` for every
-`w ∈ S`, then some multiple `𝔑` of `N₀`, lying in exactly the primes that contain `N₀` or belong
-to `B`, has `u ∈ H` whenever `(uᵀ)⁻¹ ∈ similitudePrincipalLevel E ι (Ideal.span {𝔑})`. -/
+/-- The form of `exists_principalUnitaryLevel_le` with the conclusion that `u ∈ H` whenever
+`(uᵀ)⁻¹ ∈ similitudePrincipalLevel E ι (Ideal.span {𝔑})`. -/
 theorem exists_prescribed_modulus_for_inverseTranspose
     {H : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hH : IsOpen (H : Set (finiteAdelicUnitaryGroup E ι)))
@@ -102,8 +99,6 @@ theorem exists_prescribed_modulus_for_inverseTranspose
         GeneralLinearGroup.inverseTranspose (u : GL ι 𝔸ᶠ[E]) ∈
           similitudePrincipalLevel E ι (Ideal.span {𝔑}) → u ∈ H := by
   obtain ⟨𝔑, h𝔑, hmem, hle⟩ := exists_principalUnitaryLevel_le hH hS hB N₀
-  exact ⟨𝔑, h𝔑, hmem, fun u hu ↦ hle
-    (inverseTranspose_mem_principalLevel_iff_mem_principalUnitaryLevel.mp
-      (mem_similitudePrincipalLevel_iff.mp hu).2)⟩
+  exact ⟨𝔑, h𝔑, hmem, fun u hu ↦ hle (by simpa using (mem_similitudePrincipalLevel_iff.mp hu).2)⟩
 
 end TauCeti

@@ -17,6 +17,9 @@ belongs to the principal congruence level. In particular, a vector fixed by that
 spherical at any conjugate pair of finite places away from the level ideal. An element of the
 principal level of `N` that is `1` at a finite set `Q` of places lies in the principal level of
 `N * ∏_{w ∈ Q} w` (`principalUnitaryLevel_inf_supportedOn_compl_le`).
+Cutting `g ∈ principalUnitaryLevel E ι I` along the conjugation-stable set `B ∪ conjPlace ⁻¹' B`
+lands in `principalUnitaryLevel E ι J` whenever `I ≤ 𝔭_w ^ k` follows from `J ≤ 𝔭_w ^ k` or
+`J ≤ 𝔭_{conj w} ^ k` for `w ∈ B`.
 
 The supported-subgroup inclusion is the principal-congruence step of
 `New.Data.IsMarked.maxCompactAt_le_levelX` in
@@ -78,8 +81,7 @@ theorem cut_mem_principalUnitaryLevel {B : Set (HeightOneSpectrum (𝓞 E))} {I 
       {w : HeightOneSpectrum (𝓞 E)} {k : ℕ} (hk : 0 < k) (hIk : I ≤ w.asIdeal ^ k) (i j : ι) :
       Valued.v ((proj E ι w g' : Matrix ι ι (w.adicCompletion E)) i j -
         (1 : Matrix ι ι (w.adicCompletion E)) i j) ≤ WithZero.exp (-(k : ℤ)) :=
-    (mem_principalUnitaryLevel_iff_forall_valued_le.mp hg').2 w k hk
-      hIk i j
+    (mem_principalUnitaryLevel_iff_forall_valued_le.mp hg').2 w k hk hIk i j
   refine mem_principalUnitaryLevel_iff_forall_valued_le.mpr
     ⟨cut_mem_integralAdelicUnitaryGroup _
       (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι _ hg), fun w k hk hle i j ↦ ?_⟩
@@ -96,12 +98,12 @@ theorem cut_mem_principalUnitaryLevel {B : Set (HeightOneSpectrum (𝓞 E))} {I 
           (1 : Matrix ι ι _) i j) =
         Valued.v ((proj E ι w' g⁻¹ : Matrix ι ι (w'.adicCompletion E)) j i -
           (1 : Matrix ι ι _) j i) := by
-      have h1 := congr_fun₂ (Matrix.map_one (adicCompletionCongr w' w'.conjPlace
-        (complexConj E).toRingEquiv (valuation_conjPlace w')) (map_zero _) (map_one _)) j i
-      rw [proj_conjPlace_apply, ← transpose_one, transpose_apply, ← h1,
-        map_apply, ← map_sub, valued_adicCompletionCongr, ← map_inv]
+      rw [proj_conjPlace_apply, map_inv, ← valued_adicCompletionCongr
+        (σ := (complexConj E).toRingEquiv) (valuation_conjPlace w'),
+        map_sub (adicCompletionCongr _ _ _ _)]
+      congr 2
+      simp [Matrix.one_apply, apply_ite, @eq_comm _ j i]
     exact hconj.trans_le (hloc (inv_mem hg) hk (hIJ w' hw k hk (.inr hle)) j i)
-  · simp only [proj_cut_of_notMem _ g hw, Units.val_one, sub_self,
-      map_zero, zero_le]
+  · simp only [proj_cut_of_notMem _ g hw, Units.val_one, sub_self, map_zero, zero_le]
 
 end TauCeti.finiteAdelicUnitaryGroup

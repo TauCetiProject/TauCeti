@@ -57,8 +57,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
   the trace of `K(𝔑)` on `GU`.
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
-* `TauCeti.inverseTranspose_mem_principalLevel_iff_mem_principalUnitaryLevel`: for `u ∈ G_f`,
-  `(uᵀ)⁻¹` lies in `principalLevel E n 𝔑` iff `u` lies in the unitary principal level.
+* `TauCeti.coe_mem_principalLevel_iff_mem_principalUnitaryLevel`: `u ∈ G_f` lies in
+  `principalLevel E n 𝔑` iff it lies in the unitary principal level.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
 * `TauCeti.smul_star_mul_self_inv_eq`: if `c·g*g = ε·1`, then `c⁻¹·(g⁻¹)*g⁻¹ = ε⁻¹·1`.
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
@@ -290,13 +290,13 @@ theorem principalUnitaryLevel_eq_subgroupOf (𝔑 : Ideal (𝓞 E)) :
     similitudePrincipalLevel, Subgroup.mem_inf, principalLevel_eq_map_ker,
     and_iff_right (finiteAdelicUnitaryGroup_le_unitarySimilitudes g.property)]
 
-/-- The inverse transpose `(uᵀ)⁻¹` of `u ∈ G_f` lies in the principal level `principalLevel E n I`
-of `GL_n(𝔸_f)` if and only if `u` lies in `principalUnitaryLevel E n I`. -/
-theorem inverseTranspose_mem_principalLevel_iff_mem_principalUnitaryLevel {I : Ideal (𝓞 E)}
+/-- An element `u ∈ G_f` lies in the principal level `principalLevel E n I` of `GL_n(𝔸_f)` if and
+only if it lies in `principalUnitaryLevel E n I`. -/
+@[simp]
+theorem coe_mem_principalLevel_iff_mem_principalUnitaryLevel {I : Ideal (𝓞 E)}
     {u : finiteAdelicUnitaryGroup E n} :
-    GeneralLinearGroup.inverseTranspose (u : GL n 𝔸ᶠ[E]) ∈ principalLevel E n I ↔
-      u ∈ principalUnitaryLevel E n I := by
-  rw [inverseTranspose_mem_principalLevel_iff, principalUnitaryLevel_eq_subgroupOf,
+    (u : GL n 𝔸ᶠ[E]) ∈ principalLevel E n I ↔ u ∈ principalUnitaryLevel E n I := by
+  rw [principalUnitaryLevel_eq_subgroupOf,
     Subgroup.mem_subgroupOf, mem_similitudePrincipalLevel_iff,
     and_iff_right (finiteAdelicUnitaryGroup_le_unitarySimilitudes u.property)]
 

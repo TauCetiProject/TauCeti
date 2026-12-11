@@ -124,14 +124,18 @@ theorem valuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : E) :
     w.conjPlace.valuation E (complexConj E x) = w.valuation E x :=
   RingEquiv.valuation_equivOfRingEquiv _ w x
 
-/-- Complex conjugation preserves the integer valuation of a natural number:
-`v_{conj w}(M) = v_w(M)` for `M : ℕ`. -/
+/-- Conjugation carries integer valuations to the conjugate place: `v_{conj w}(conj x) = v_w(x)`. -/
+@[simp]
+theorem intValuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : 𝓞 E) :
+    w.conjPlace.intValuation (ringOfIntegersComplexConj E x) = w.intValuation x := by
+  simpa only [← coe_ringOfIntegersComplexConj, valuation_of_algebraMap] using
+    valuation_conjPlace w (x : E)
+
+/-- Conjugation preserves integer valuations of natural numbers: `v_{conj w}(M) = v_w(M)`. -/
 @[simp]
 theorem intValuation_conjPlace_natCast (w : HeightOneSpectrum (𝓞 E)) (M : ℕ) :
     w.conjPlace.intValuation (M : 𝓞 E) = w.intValuation (M : 𝓞 E) := by
-  have h := valuation_conjPlace w (M : E)
-  rwa [map_natCast, ← map_natCast (algebraMap (𝓞 E) E), valuation_of_algebraMap,
-    valuation_of_algebraMap] at h
+  simpa using intValuation_conjPlace w (M : 𝓞 E)
 
 /-- **The conjugate place is characterised by its valuation**: `w'` is the conjugate of `w`
 exactly when `|conj x|_{w'} = |x|_w` for all `x ∈ E`. -/
