@@ -218,7 +218,10 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
   · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
 
 /-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
-otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. -/
+otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. Adapted,
+with the sign hypotheses dropped, from `tendsto_zero_of_antitone_of_not_summable` in B. Braams,
+`lean-NASC`, `NASC/Optimization/FirstOrderAndNewton.lean`, <https://github.com/bjbraams/lean-NASC>.
+-/
 theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone b)
     (hab : Summable fun n ↦ a n * b n) (ha : ¬ Summable a) : Tendsto b atTop (𝓝 0) := by
   by_contra h

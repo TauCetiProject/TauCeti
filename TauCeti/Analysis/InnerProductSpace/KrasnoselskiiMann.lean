@@ -66,8 +66,8 @@ theorem LipschitzOnWith.apply_eq_self_of_tendsto_toWeakSpace {T : E → E} {D : 
   have hsq (n : ℕ) :
       ‖T (u n) - u n + d‖ ^ 2 + 2 * RCLike.re ⟪u n - z, T (u n) - u n + d⟫_𝕜 ≤ 0 := by
     have hle : ‖(u n - z) + (T (u n) - u n + d)‖ ≤ ‖u n - z‖ := by
-      have h := hT.dist_le_mul (u n) (hu n) z hz
-      rwa [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm,
+      have h := hT.norm_sub_le (hu n) hz
+      rwa [NNReal.coe_one, one_mul,
         show T (u n) - T z = (u n - z) + (T (u n) - u n + d) by simp only [d]; abel] at h
     nlinarith [norm_add_sq (𝕜 := 𝕜) (u n - z) (T (u n) - u n + d), norm_nonneg (u n - z),
       norm_nonneg ((u n - z) + (T (u n) - u n + d))]
@@ -121,8 +121,8 @@ private theorem norm_kmStep_residual_le {T : E → E} {D : Set E} (hDc : Convex 
   set y := x + t • (T x - x)
   have hy : y ∈ D := hDc.add_smul_sub_mem hx (hTD hx) ht
   have hTy : ‖T y - T x‖ ≤ t * ‖T x - x‖ := by
-    have h := hT.dist_le_mul y hy x hx
-    rwa [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm,
+    have h := hT.norm_sub_le hy hx
+    rwa [NNReal.coe_one, one_mul,
       show y - x = t • (T x - x) by simp only [y]; abel, norm_smul, Real.norm_of_nonneg ht.1] at h
   calc ‖T y - y‖ = ‖(T y - T x) + (1 - t) • (T x - x)‖ := by congr 1; simp only [y]; module
     _ ≤ t * ‖T x - x‖ + (1 - t) * ‖T x - x‖ := by
@@ -145,8 +145,8 @@ private theorem krasnoselskiiMann_fejer_residual {D : Set E} (hDc : Convex ℝ D
   -- The squared distance to a fixed point drops by `θ n * (1 - θ n) * ‖T (x n) - x n‖ ^ 2`.
   have hstep {y : E} (hy : y ∈ D) (hTy : T y = y) (n : ℕ) :
       ‖x (n + 1) - y‖ ^ 2 ≤ ‖x n - y‖ ^ 2 - θ n * (1 - θ n) * ‖T (x n) - x n‖ ^ 2 := by
-    have h := hT.dist_le_mul (x n) (hmem n) y hy
-    rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, hTy] at h
+    have h := hT.norm_sub_le (hmem n) hy
+    rw [NNReal.coe_one, one_mul, hTy] at h
     rw [hx n]
     exact norm_kmStep_sub_sq_le h (hθ n).1
   have hw (n : ℕ) : 0 ≤ θ n * (1 - θ n) := mul_nonneg (hθ n).1 (sub_nonneg.mpr (hθ n).2)
