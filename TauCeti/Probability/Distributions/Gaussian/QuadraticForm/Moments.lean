@@ -13,7 +13,7 @@ import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Mean and variance of Gaussian quadratic forms

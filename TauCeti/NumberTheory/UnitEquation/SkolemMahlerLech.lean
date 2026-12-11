@@ -104,8 +104,6 @@ end TauCeti
 
 namespace LinearRecurrence
 
-open Polynomial
-
 /-- **Simple Skolem–Mahler–Lech.** A nonzero solution of a nondegenerate linear recurrence
 over a characteristic-zero field has finitely many zeros if the characteristic polynomial
 is separable. -/
@@ -116,28 +114,17 @@ theorem IsNondegenerate.finite_setOf_eq_zero {K : Type*} [Field K] [CharZero K]
   classical
   let L := AlgebraicClosure K
   let f := algebraMap K L
-  let E' := E.map f
-  have hc : E'.charPoly = E.charPoly.map f := E.charPoly_map f
-  have hnodup := nodup_roots (hc ▸ hsep.map (f := f))
-  obtain ⟨a, -, heq⟩ := E'.exists_eq_sum_mul_pow (IsAlgClosed.splits _) hnodup (hu.map f)
-  let s := E'.charPoly.roots.toFinset
-  have hr (i : s) : (i : L) ∈ E.charPoly.rootSet L := by
-    rw [rootSet_def, aroots_def, ← hc]
-    exact Finset.mem_coe.mpr i.property
-  let w (i : s) : Lˣ := Units.mk0 i (hnd.root_ne_zero (hr i))
+  obtain ⟨a, w, hval, hsum⟩ := hu.exists_eq_sum_mul_zpow (L := L) (IsAlgClosed.splits _) hsep
+    hnd.coeff_zero_ne_zero
+  let s := E.charPoly.rootSet L
   have hw (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ w i ^ n := by
     intro i j hij
     by_contra hne
-    apply (isNondegenerate_iff_pow E).mp hnd |>.2 (hr i) (hr j) (Subtype.val_injective.ne hne) n hn
-    simpa only [Units.val_pow_eq_pow_val, w, Units.val_mk0] using
+    apply (isNondegenerate_iff_pow E).mp hnd |>.2 i.property j.property
+      (Subtype.val_injective.ne hne) n hn
+    simpa only [Units.val_pow_eq_pow_val, hval] using
       congrArg (fun x : Lˣ ↦ (x : L)) hij
-  have hsum (n : ℕ) : f (u n) = ∑ i : s, a i * (w i : L) ^ (n : ℤ) := by
-    calc
-      _ = ∑ θ ∈ s, a θ * θ ^ n := heq n
-      _ = _ := by
-        rw [← Finset.sum_coe_sort s]
-        simp only [w, Units.val_mk0, zpow_natCast]
-  have ha : (fun i : s ↦ a i) ≠ 0 := by
+  have ha : a ≠ 0 := by
     intro h
     have hzero (i : s) : a i = 0 := congrFun h i
     refine hu0 (funext fun n ↦ f.injective ?_)

@@ -7,11 +7,13 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
+public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.Conductor
 import TauCeti.NumberTheory.ModularForms.Newforms.Old.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 
 /-!
 # Galois conjugates of newforms
@@ -39,6 +41,11 @@ Finally `g` is a good eigenvector of `S_k(N, χ_h)` with the eigenvalues of `h`,
 and every coefficient of `h`, at the primes dividing the level included, is the conjugate of that
 of `f`.
 
+Galois conjugation commutes with primitive twisting: if `g` is the conjugate of `f`, the
+primitive twist of `g` by `σ ∘ ψ` is the conjugate of the primitive twist of `f` by `ψ`. Both are
+newforms with the same nebentypus, read at a common level, and the same eigenvalues at the good
+primes, so they are equal by the uniqueness of primitive twists.
+
 Forgetting the nebentypus, every automorphism of ℂ thus carries the positive-index Fourier
 coefficients of a newform to those of a newform of the same level and weight; this weaker form is
 also proved directly through the oldspace. For embeddings of its coefficient field into ℂ,
@@ -50,6 +57,8 @@ also proved directly through the oldspace. For embeddings of its coefficient fie
   newform of the same level with nebentypus `σ ∘ χ`.
 * `HeckeRing.GL2.Newform.exists_newform_qExpansion_coeff_eq_map`: the positive-index
   coefficients of a newform, conjugated, are those of a newform of the same level and weight.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist_ringHomComp`: Galois conjugation
+  commutes with primitive twisting.
 
 ## Provenance
 
@@ -167,5 +176,45 @@ theorem exists_χ_eq_and_qExpansion_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ
   have hG₁ : (qExpansion 1 G).coeff 1 = 1 := by simp [hG]
   rw [hG₁, one_smul] at hGh
   exact ⟨h, hhχ, by rw [← hGh, hG]⟩
+
+/-- **Galois conjugation commutes with primitive twisting.** Let `σ` be an automorphism of `ℂ`
+and `g` a newform whose coefficients are the conjugates by `σ` of those of `f`. Then the
+coefficients of the primitive twist of `g` by `σ ∘ ψ` are the conjugates by `σ` of those of the
+primitive twist of `f` by `ψ`. -/
+theorem qExpansion_coeff_primitiveTwist_ringHomComp {M : ℕ} [NeZero M] {R : ℕ} [NeZero R]
+    (f : Newform N k) (ψ : DirichletCharacter ℂ M) (σ : ℂ ≃+* ℂ) (g : Newform R k)
+    (hg : ∀ n : ℕ+,
+      (qExpansion 1 g.toCuspForm).coeff n = σ ((qExpansion 1 f.toCuspForm).coeff n))
+    (n : ℕ) :
+    (qExpansion 1 (g.primitiveTwist (ψ.ringHomComp σ)).toCuspForm).coeff n =
+      σ ((qExpansion 1 (f.primitiveTwist ψ).toCuspForm).coeff n) := by
+  obtain ⟨G, hGχ, hG⟩ := (f.primitiveTwist ψ).exists_χ_eq_and_qExpansion_eq_map σ
+  obtain ⟨F, hFχ, hF⟩ := f.exists_χ_eq_and_qExpansion_eq_map σ
+  -- compare at the level `L = P R N M`, with `P` the level of the primitive twist of `f`
+  set P := f.primitiveTwistLevel ψ
+  have hPL : P ∣ P * R * N * M := Dvd.intro (R * N * M) (by ring)
+  have hRL : R ∣ P * R * N * M := Dvd.intro (P * N * M) (by ring)
+  have hNL : N ∣ P * R * N * M := Dvd.intro (P * R * M) (by ring)
+  have hML : M ∣ P * R * N * M := Dvd.intro_left _ rfl
+  -- the nebentypus of `g` is that of `F = f^σ`, namely `σ ∘ χ_f`
+  have hgF : g.χ.comp (ZMod.unitsMap hRL) = F.χ.comp (ZMod.unitsMap hNL) :=
+    χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq g F hRL hNL (S := ∅) fun n _ _ ↦ by
+      rw [hg n, hF, PowerSeries.coeff_map, RingEquiv.coe_toRingHom]
+  have hχ : G.χ.comp (ZMod.unitsMap hPL) = g.χ.comp (ZMod.unitsMap hRL) *
+      ((ψ.ringHomComp σ).toUnitHom.comp (ZMod.unitsMap hML)) ^ 2 := by
+    rw [hGχ, MonoidHom.comp_assoc, primitiveTwist_χ_comp_unitsMap f ψ hPL hNL hML, hgF, hFχ]
+    ext u
+    simp
+  have hprime (p : ℕ) (hp : p.Prime) (hpL : p.Coprime (P * R * N * M)) :
+      (qExpansion 1 G.toCuspForm).coeff p =
+        ψ.ringHomComp σ p * (qExpansion 1 g.toCuspForm).coeff p := by
+    rw [hG, PowerSeries.coeff_map, qExpansion_coeff_primitiveTwist f ψ hp
+      (hpL.coprime_dvd_right hNL) (hpL.coprime_dvd_right hML)]
+    have := hg ⟨p, hp.pos⟩
+    simp only [PNat.mk_coe] at this
+    simp [this]
+  obtain ⟨-, hcoe⟩ := g.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist
+    (ψ.ringHomComp σ) G hPL hRL hML hχ (S := ∅) fun p hp hpL _ ↦ hprime p hp hpL
+  rw [← hcoe, hG, PowerSeries.coeff_map, RingEquiv.coe_toRingHom]
 
 end HeckeRing.GL2.Newform

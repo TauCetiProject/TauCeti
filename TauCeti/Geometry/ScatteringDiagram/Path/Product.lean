@@ -338,6 +338,17 @@ theorem segmentPathProduct_reverse
     crossingEventProduct_reverse ν label hcomm hν,
     sub_sub_cancel, List.prod_inv_reverse]
 
+/-- If every crossing is at `t`, segment transport is the event product at `t`.
+This includes segments with no crossings. -/
+theorem segmentPathProduct_eq_crossingEventProduct_of_forall_eq (e : x ⟶ y)
+    (t : ℝ) (ht : ∀ i s, (i, s) ∈ crossings x y → s = t) :
+    segmentPathProduct ν label hcomm e = crossingEventProduct ν label hcomm e t := by
+  simpa only [List.reverse_singleton, List.map_singleton, List.prod_singleton] using
+    segmentPathProduct_eq_prod_of_crossingTimes ν label hcomm e [t] (by simp)
+      (fun s hs => by
+        obtain ⟨i, hi⟩ := (mem_orderedCrossingTimes e s).mp hs
+        exact List.mem_singleton.mpr (ht i s hi))
+
 section Germ
 
 omit [Finite ι] in
@@ -454,16 +465,12 @@ theorem segmentPathProduct_eq_germCrossingProduct {p v : V} (hp : p ∉ singular
     (hdir : y.val - x.val = a • v)
     (hcross : ∀ i s, (i, s) ∈ crossings x y ↔ p ∈ W i ∧ s = t) :
     segmentPathProduct ν label hcomm e = germCrossingProduct ν label hcomm p v hp := by
-  classical
-  have hprod := segmentPathProduct_eq_prod_of_crossingTimes ν label hcomm e [t] (by simp)
-    (fun s hs => by
-      obtain ⟨i, hi⟩ := (mem_orderedCrossingTimes e s).mp hs
-      exact List.mem_singleton.mpr ((hcross i s).mp hi).2)
-  simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton] at hprod
+  rw [segmentPathProduct_eq_crossingEventProduct_of_forall_eq ν label hcomm e t
+    (fun i s hs => ((hcross i s).mp hs).2)]
   have hevent := crossingEventProduct_eq_germCrossingProduct_of_crossings ν label hcomm hp e
     (fun i => by simpa only [and_true] using hcross i t)
   rw [hdir, germCrossingProduct_smul_direction ν label hcomm hp ha] at hevent
-  exact hprod.trans hevent
+  exact hevent
 
 /-- In a fixed transverse direction, sufficiently short segments centered at a regular
 point realize the same product of the incident labels. -/
