@@ -247,13 +247,6 @@ theorem add_apply (l₁ l₂ : DominantWeight n) (i : Fin n) :
 theorem nsmul_apply (k : ℕ) (l : DominantWeight n) (i : Fin n) :
     (k • l).val i = k • l.val i := (rfl)
 @[simp] theorem dual_zero : (0 : DominantWeight n).dual = 0 := by ext i; simp
-
-/-- Contragredient duality reverses and negates `TauCeti.DominantWeight.rhoShift` up to `n - 1`. -/
-theorem rhoShift_dual_apply (l : DominantWeight n) (i : Fin n) :
-    l.dual.rhoShift i = -(l.rhoShift i.rev + ((n : ℤ) - 1)) := by
-  simp only [rhoShift_apply, dual_apply, Fin.val_rev]
-  have hi : (i : ℕ) < n := i.isLt
-  omega
 @[simp] theorem dual_add (l₁ l₂ : DominantWeight n) : (l₁ + l₂).dual = l₁.dual + l₂.dual := by
   ext i; simp [neg_add_rev, add_comm]
 
