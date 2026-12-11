@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Analysis.Normed.Module.Dual.Separable
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests

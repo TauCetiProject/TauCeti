@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 
 /-!

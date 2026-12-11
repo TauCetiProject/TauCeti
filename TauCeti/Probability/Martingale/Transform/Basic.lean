@@ -9,7 +9,6 @@ public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # Martingale transforms with operator-valued coefficients
@@ -29,7 +28,8 @@ everywhere strongly measurable process only on a null set.
 
 The transform is linear in the process and local: it commutes with indicators of sets. Starting
 earlier while the process is constant, or continuing after it has become constant, leaves it
-unchanged, so a finite window of differences determines a single terminal value.
+unchanged. For fixed coefficients, the starting value and the differences in the finite window
+determine the terminal transform, which is invariant under zero padding.
 
 The main result is the adjoint pairing (`TauCeti.integral_martingaleTransform_adjoint_pairing`).
 Let `f` be a martingale with values in a Banach space `E` and `g` a martingale with values in the
@@ -54,7 +54,9 @@ differences are orthogonal to such fields.
 * `TauCeti.stronglyMeasurable_martingaleTransform`, `TauCeti.memLp_martingaleTransform`:
   measurability at time `n` and membership in `Lᵖ`.
 * `TauCeti.martingaleTransform_ae_eq`: coefficients with almost everywhere equal orbits give
-  almost everywhere equal transforms.
+  almost everywhere equal transforms of an almost everywhere strongly measurable process.
+* `TauCeti.martingaleTransform_congr_ae`: almost everywhere equal process levels give almost
+  everywhere equal transforms.
 * `TauCeti.martingaleTransform_eq_of_constant_before`,
   `TauCeti.martingaleTransform_eq_of_constant_after`: padding by zero differences does not change
   the transform; `TauCeti.martingaleTransform_ae_eq_of_constant_before` and
@@ -77,11 +79,12 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
-  [NormedAddCommGroup E] [NormedAddCommGroup Y]
 
 section Field
 
-variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 Y]
+variable {𝕜 : Type*} [NormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y} {a b n : ℤ} {f g : ℤ → Ω → E}
 
 variable (z v a) in
@@ -168,7 +171,7 @@ private theorem clm_apply_sub_eq_zero_of_constant {ω : Ω} {c d : ℤ} {x : E}
     (hf : ∀ j ∈ Icc c d, f j ω = x) {j : ℤ} (hj : j ∈ Ioc c d) :
     v j ω (f j ω - f (j - 1) ω) = 0 := by
   obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
-  rw [hf j (mem_Icc.2 ⟨h₁.le, h₂⟩), hf (j - 1) (mem_Icc.2 ⟨by omega, by omega⟩), sub_self,
+  rw [hf j (mem_Icc.2 ⟨h₁.le, h₂⟩), hf (j - 1) (sub_one_mem_Icc_of_mem_Ioc hj), sub_self,
     map_zero]
 
 /-- **Padding before the start.** If the process is constant on the times from `b` to `a`, the
@@ -221,17 +224,33 @@ theorem stronglyMeasurable_martingaleTransform {ℱ : Filtration ℤ m}
     (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hv : ∀ j ∈ Ioc a n, ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ v j ω x) :
     StronglyMeasurable[ℱ n] (martingaleTransform z v a f n) := by
+  rw [funext (martingaleTransform_apply z v a f n)]
   refine (((hf a (left_mem_Icc.2 han)).clm_apply_of_forall hz).mono (ℱ.mono han)).add
     (Finset.stronglyMeasurable_fun_sum _ fun j hj ↦ ?_)
   obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
-  exact ((hf j (mem_Icc.2 ⟨h₁.le, h₂⟩)).sub ((hf (j - 1) (mem_Icc.2 ⟨by omega, by omega⟩)).mono
-    (ℱ.mono (by omega)))).clm_apply_of_forall (hv j hj) |>.mono (ℱ.mono h₂)
+  exact ((hf j (mem_Icc.2 ⟨h₁.le, h₂⟩)).sub ((hf (j - 1) (sub_one_mem_Icc_of_mem_Ioc hj)).mono
+    (ℱ.mono (Order.sub_one_wcovBy j).le))).clm_apply_of_forall (hv j hj) |>.mono (ℱ.mono h₂)
+
+/-- **Changing the process on null sets.** Almost everywhere equal process levels at the start
+and throughout the active window give almost everywhere equal transforms with fixed coefficients.
+No measurability assumptions are needed. -/
+theorem martingaleTransform_congr_ae (hfa : f a =ᵐ[μ] g a)
+    (hf : ∀ j ∈ Ioc a n, f j =ᵐ[μ] g j) :
+    martingaleTransform z v a f n =ᵐ[μ] martingaleTransform z v a g n := by
+  have hf' := forall_mem_Ioc_sub_one (P := fun j ↦ f j =ᵐ[μ] g j) hfa hf
+  filter_upwards [hfa, (Filter.eventually_all_finset _).2 hf,
+    (Filter.eventually_all_finset _).2 hf'] with ω h₀ h₁ h₂
+  simp only [martingaleTransform_apply, h₀]
+  congr 1
+  exact sum_congr rfl fun j hj ↦ by rw [h₁ j hj, h₂ j hj]
 
 end Field
 
-section NontriviallyNormedField
+section NormedField
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 Y]
+variable {𝕜 : Type*} [NormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {z z' : Ω → E →L[𝕜] Y} {v v' : ℤ → Ω → E →L[𝕜] Y} {a n : ℤ}
   {f : ℤ → Ω → E}
 
@@ -243,7 +262,8 @@ theorem memLp_martingaleTransform {p : ℝ≥0∞} (hfa : MemLp (f a) p μ)
     (hv : ∀ j ∈ Ioc a n, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ)
     (hvC : ∀ j ∈ Ioc a n, ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖) :
     MemLp (martingaleTransform z v a f n) p μ := by
-  have hf' := Int.forall_mem_Ioc_sub_one (P := fun j ↦ MemLp (f j) p μ) hfa hf
+  rw [funext (martingaleTransform_apply z v a f n)]
+  have hf' := forall_mem_Ioc_sub_one (P := fun j ↦ MemLp (f j) p μ) hfa hf
   obtain ⟨C, hC⟩ := hzC
   refine (hfa.clm_apply_of_forall hz hC).add (memLp_finsetSum _ fun j hj ↦ ?_)
   obtain ⟨Cj, hCj⟩ := hvC j hj
@@ -258,7 +278,7 @@ theorem martingaleTransform_ae_eq (hfa : AEStronglyMeasurable (f a) μ)
     (hz : ∀ x, (fun ω ↦ z ω x) =ᵐ[μ] fun ω ↦ z' ω x)
     (hv : ∀ j ∈ Ioc a n, ∀ x, (fun ω ↦ v j ω x) =ᵐ[μ] fun ω ↦ v' j ω x) :
     martingaleTransform z v a f n =ᵐ[μ] martingaleTransform z' v' a f n := by
-  have hf' := Int.forall_mem_Ioc_sub_one (P := fun j ↦ AEStronglyMeasurable (f j) μ) hfa hf
+  have hf' := forall_mem_Ioc_sub_one (P := fun j ↦ AEStronglyMeasurable (f j) μ) hfa hf
   have hsum : ∀ᵐ ω ∂μ, ∀ j ∈ Ioc a n,
       v j ω (f j ω - f (j - 1) ω) = v' j ω (f j ω - f (j - 1) ω) :=
     (Filter.eventually_all_finset _).2 fun j hj ↦
@@ -266,13 +286,14 @@ theorem martingaleTransform_ae_eq (hfa : AEStronglyMeasurable (f a) μ)
   filter_upwards [hfa.clm_apply_ae_eq_of_forall hz, hsum] with ω h₀ h₁
   simp only [martingaleTransform_apply, h₀, sum_congr rfl h₁]
 
-end NontriviallyNormedField
+end NormedField
 
 section Pairing
 
 /-! ### The adjoint pairing -/
 
-variable [NormedSpace ℝ E] [NormedSpace ℝ Y] {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+  {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
   {a b : ℤ} {f : ℤ → Ω → E} [CompleteSpace E] {ℱ : Filtration ℤ m} {g : ℤ → Ω → StrongDual ℝ Y}
   {p q : ℝ≥0∞} [p.HolderConjugate q]
 
@@ -329,19 +350,18 @@ private theorem integral_apply_clm_apply_sub_left (hf : MartingaleOnCover f ℱ 
 `∫ ⟪g j - g (j - 1), w (f b)⟫ = ∫ ⟪g j - g (j - 1), w (f j - f (j - 1))⟫`. -/
 private theorem integral_apply_clm_apply_sub_right (hf : MartingaleOnCover f ℱ μ)
     (hg : MartingaleOnCover g ℱ μ) {j : ℤ} (hjb : j ≤ b) {w : Ω → E →L[ℝ] Y}
-    (hw : ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ w ω x) {C : ℝ}
-    (hwC : ∀ x, ∀ᵐ ω ∂μ, ‖w ω x‖ ≤ C * ‖x‖) (hdg : MemLp (g j - g (j - 1)) q μ)
+    (hw : ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ w ω x)
+    (hwL : ∀ {u : Ω → E}, MemLp u p μ → MemLp (fun ω ↦ w ω (u ω)) p μ)
+    (hdg : MemLp (g j - g (j - 1)) q μ)
     (hfj : MemLp (f j) p μ) (hfj' : MemLp (f (j - 1)) p μ)
     (i₁ : Integrable (fun ω ↦ (g j ω - g (j - 1) ω) (w ω (f b ω))) μ) :
     ∫ ω, (g j ω - g (j - 1) ω) (w ω (f b ω)) ∂μ =
       ∫ ω, (g j ω - g (j - 1) ω) (w ω (f j ω - f (j - 1) ω)) ∂μ := by
   have hj : j - 1 ≤ j := by omega
-  have hwμ : ∀ x, AEStronglyMeasurable (fun ω ↦ w ω x) μ :=
-    fun x ↦ ((hw x).mono (ℱ.le _)).aestronglyMeasurable
   have i₂ : Integrable (fun ω ↦ (g j ω - g (j - 1) ω) (w ω (f j ω))) μ :=
-    hdg.integrable_apply (hfj.clm_apply_of_forall hwμ hwC)
+    hdg.integrable_apply (hwL hfj)
   have i₃ : Integrable (fun ω ↦ (g j ω - g (j - 1) ω) (w ω (f (j - 1) ω))) μ :=
-    hdg.integrable_apply (hfj'.clm_apply_of_forall hwμ hwC)
+    hdg.integrable_apply (hwL hfj')
   have hdgm : StronglyMeasurable[ℱ j] fun ω ↦ g j ω - g (j - 1) ω :=
     (hg.stronglyAdapted j).sub ((hg.stronglyAdapted _).mono (ℱ.mono hj))
   -- Condition `f b` onto time `j`; the term with `f (j - 1)` vanishes since `w` is predictable.
@@ -379,9 +399,6 @@ theorem integral_martingaleTransform_adjoint_pairing (hf : MartingaleOnCover f �
         (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a g b ω (f b ω) ∂μ := by
   have hbI : b ∈ Icc a b := right_mem_Icc.2 hab
   have hI {j} (hj : j ∈ Ioc a b) : j ∈ Icc a b := Ioc_subset_Icc_self hj
-  have hI' {j} (hj : j ∈ Ioc a b) : j - 1 ∈ Icc a b := by
-    obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
-    exact mem_Icc.2 ⟨by omega, by omega⟩
   obtain ⟨C, hC⟩ := hzC
   have hzμ : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ :=
     fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable
@@ -389,9 +406,9 @@ theorem integral_martingaleTransform_adjoint_pairing (hf : MartingaleOnCover f �
     fun j hj _ hu ↦ hu.clm_apply_of_forall
       (fun x ↦ ((hv j hj x).mono (ℱ.le _)).aestronglyMeasurable) (hvC j hj).choose_spec
   have hdf : ∀ j ∈ Ioc a b, MemLp (f j - f (j - 1)) p μ :=
-    fun j hj ↦ (hfL j (hI hj)).sub (hfL _ (hI' hj))
+    fun j hj ↦ (hfL j (hI hj)).sub (hfL _ (sub_one_mem_Icc_of_mem_Ioc hj))
   have hdg : ∀ j ∈ Ioc a b, MemLp (g j - g (j - 1)) q μ :=
-    fun j hj ↦ (hgL j (hI hj)).sub (hgL _ (hI' hj))
+    fun j hj ↦ (hgL j (hI hj)).sub (hgL _ (sub_one_mem_Icc_of_mem_Ioc hj))
   have i₁ : Integrable (fun ω ↦ g b ω (z ω (f a ω))) μ :=
     (hgL b hbI).integrable_apply ((hfL a (left_mem_Icc.2 hab)).clm_apply_of_forall hzμ hC)
   have i₂ : ∀ j ∈ Ioc a b, Integrable (fun ω ↦ g b ω (v j ω (f j ω - f (j - 1) ω))) μ :=
@@ -409,9 +426,9 @@ theorem integral_martingaleTransform_adjoint_pairing (hf : MartingaleOnCover f �
   congr 1
   exact sum_congr rfl fun j hj ↦
     (integral_apply_clm_apply_sub_left hf hg (mem_Ioc.1 hj).2 (hv j hj) (hvL j hj (hdf j hj))
-      (hgL j (hI hj)) (hgL _ (hI' hj)) (i₂ j hj)).trans
-    (integral_apply_clm_apply_sub_right hf hg (mem_Ioc.1 hj).2 (hv j hj) (hvC j hj).choose_spec
-      (hdg j hj) (hfL j (hI hj)) (hfL _ (hI' hj)) (i₄ j hj)).symm
+      (hgL j (hI hj)) (hgL _ (sub_one_mem_Icc_of_mem_Ioc hj)) (i₂ j hj)).trans
+    (integral_apply_clm_apply_sub_right hf hg (mem_Ioc.1 hj).2 (hv j hj) (hvL j hj)
+      (hdg j hj) (hfL j (hI hj)) (hfL _ (sub_one_mem_Icc_of_mem_Ioc hj)) (i₄ j hj)).symm
 
 /-- **The adjoint pairing from the terminal values.** For a σ-finite starting level `a ≤ b`, the
 adjoint pairing (`TauCeti.integral_martingaleTransform_adjoint_pairing`) only needs

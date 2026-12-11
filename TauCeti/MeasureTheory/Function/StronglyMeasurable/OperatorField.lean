@@ -242,6 +242,8 @@ theorem exists_measurable_norm_apply_le_mul {A : S → E →L[𝕜] F}
       isClosed_le (by fun_prop) (by fun_prop)
     exact closure_minimal (fun d hd ↦ Nat.find_spec (hex s) d hd) hcl (hTD hy)
 
+end Bound
+
 /-- **Orbitwise bounds along a measurable vector.** If every orbit of an operator field obeys
 `‖A s x‖ ≤ c s * ‖x‖` almost everywhere, with an exceptional null set that may depend on `x`,
 then `‖A s (u s)‖ ≤ c s * ‖u s‖` almost everywhere for every almost everywhere strongly measurable
@@ -270,7 +272,5 @@ theorem AEStronglyMeasurable.clm_apply_ae_eq_of_forall {G : Type*} [NormedAddCom
     simp [hs]
   filter_upwards [h] with s hs
   simpa [sub_eq_zero] using hs
-
-end Bound
 
 end MeasureTheory

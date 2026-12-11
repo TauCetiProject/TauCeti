@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
-import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 
@@ -134,7 +133,7 @@ theorem AEEqFun.exists_linearMap_eLpNorm_le (𝕜 : Type*) {Y : Type*} [RCLike �
 
 section Orbitwise
 
-variable {S 𝕜 E F : Type*} [MeasurableSpace S] {μ : Measure S} [NontriviallyNormedField 𝕜]
+variable {S 𝕜 E F : Type*} [MeasurableSpace S] {μ : Measure S} [NormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- An operator field whose orbits `s ↦ A s x` are almost everywhere strongly measurable and
