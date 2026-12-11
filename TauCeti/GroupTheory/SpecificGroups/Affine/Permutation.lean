@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -21,6 +22,8 @@ affine subgroup is trivial.
 
 These facts identify permutation conjugacy with affine conjugacy for surjections onto the
 affine group, and ensure uniqueness of lifts of connected covers with affine monodromy.
+Conjugation on surjections is free by `MonoidHom.conj_eq_self_iff_of_surjective`
+applied to `center_eq_bot`.
 
 ## References
 
@@ -82,22 +85,6 @@ theorem center_eq_bot : Subgroup.center (AffineGroup F) = ⊥ := by
   rw [centralizer_range_toPermHom_eq_bot, Subgroup.mem_bot] at hmem
   apply MulAction.toPerm_injective (β := F)
   simpa only [ρ, ← MulAction.toPermHom_apply, map_one] using hmem
-
-/-- Conjugation by an affine element fixes a surjection only for the identity element.
-Thus conjugation on surjections onto the affine group is free. -/
-theorem conj_eq_self_iff_of_surjective {Γ : Type*} [Group Γ]
-    (a : AffineGroup F) (φ : Γ →* AffineGroup F) (hφ : Function.Surjective φ) :
-    (∀ γ, a * φ γ * a⁻¹ = φ γ) ↔ a = 1 := by
-  constructor
-  · intro h
-    have ha : a ∈ Subgroup.center (AffineGroup F) := by
-      rw [Subgroup.mem_center_iff]
-      intro g
-      obtain ⟨γ, rfl⟩ := hφ g
-      exact (mul_inv_eq_iff_eq_mul.mp (h γ)).symm
-    simpa only [center_eq_bot, Subgroup.mem_bot] using ha
-  · rintro rfl
-    simp
 
 end NoZeroDivisors
 
