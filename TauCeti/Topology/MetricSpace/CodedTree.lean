@@ -33,6 +33,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree g`: the tree `T_g` coded by `g`, the separation quotient of `CodingPseudo g`.
 * `TauCeti.CodedTree.proj g`, `TauCeti.CodedTree.root g`, `TauCeti.CodedTree.mass g`: the
   projection `p_g`, the root `p_g(0)` and the mass measure, a probability measure.
+* `TauCeti.CodedTree.lift g f hf`: the descent to `T_g` of a function `f` on `I` with `f s = f t`
+  whenever `d_g(s, t) = 0`; `lift_proj` computes it on `p_g` and `lift_unique` makes it unique.
 
 ## Main statements
 
@@ -213,6 +215,27 @@ theorem dist_proj (g : C(I, ℝ)) (s t : I) : dist (proj g s) (proj g t) = codin
 /-- Every point of `T_g` is the image of a point of `[0, 1]`. -/
 theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
   SeparationQuotient.surjective_mk.comp (CodingPseudo.equiv g).surjective
+
+/-- The descent of a function `f` on `[0, 1]` to `T_g`, when `f s = f t` whenever
+`d_g(s, t) = 0`. -/
+def lift (g : C(I, ℝ)) {α : Type*} (f : I → α) (hf : ∀ s t, codingDist g s t = 0 → f s = f t) :
+    CodedTree g → α :=
+  SeparationQuotient.lift (fun x ↦ f ((CodingPseudo.equiv g).symm x)) fun _ _ hxy ↦
+    hf _ _ (Metric.inseparable_iff.1 hxy)
+
+/-- The descent of `f` to `T_g` takes the value `f s` at `p_g(s)`. -/
+@[simp]
+theorem lift_proj (g : C(I, ℝ)) {α : Type*} (f : I → α)
+    (hf : ∀ s t, codingDist g s t = 0 → f s = f t) (s : I) : lift g f hf (proj g s) = f s :=
+  SeparationQuotient.lift_mk _ _
+
+/-- The descent of `f` to `T_g` is the only map `F` with `F (p_g s) = f s` for all `s`. -/
+theorem lift_unique (g : C(I, ℝ)) {α : Type*} (f : I → α)
+    (hf : ∀ s t, codingDist g s t = 0 → f s = f t)
+    {F : CodedTree g → α} (hF : ∀ s, F (proj g s) = f s) : F = lift g f hf :=
+  funext fun x ↦ by
+    obtain ⟨s, rfl⟩ := surjective_proj g x
+    rw [hF, lift_proj]
 
 /-- The projection `p_g` is continuous for the usual topology of `[0, 1]`: by uniform continuity
 of `g`, `d_g(s, t)` is small when `s` and `t` are close. -/
