@@ -190,11 +190,8 @@ theorem exists_forall_submodule_le_range_of_normalizationClass_eq
   have hon (z : C i₀) :
       (homeomorphProjectivization (n + 1) (u ⟨i₀, z⟩)).submodule ≤ LinearMap.range A := by
     obtain ⟨x, rfl⟩ := (e i₀).surjective z
-    rw [Diffeomorph.coe_toEquiv, hline]
-    generalize OnePoint.equivProjectivization ℂ x = y
-    induction y using Projectivization.ind with | h w hw =>
-    rw [map_mk, submodule_mk, Submodule.span_singleton_le_iff_mem]
-    exact LinearMap.mem_range_self A w
+    rw [Diffeomorph.coe_toEquiv, hline, submodule_map]
+    exact LinearMap.map_le_range
   refine ⟨i₀, A, hA, hline, fun ⟨i, z⟩ ↦ ?_⟩
   by_cases hi : i = i₀
   · subst hi
@@ -245,6 +242,7 @@ noncomputable def markedLinePlane (x : markedLineSpace ℂ (n + 1)) :
     (finiteFullRankFrame.ofInjective _ ((mem_markedLineSpace_iff x.val).1 x.property))
 
 /-- The plane of a three-pointed line `[A]` is the range of `A`. -/
+@[simp]
 theorem coe_markedLinePlane (x : markedLineSpace ℂ (n + 1)) :
     (markedLinePlane x : Submodule ℂ (Fin (n + 2) → ℂ)) =
       LinearMap.range (markedLineCoords ℂ (n + 1) x.val.rep) := by
@@ -274,20 +272,26 @@ theorem homeomorphProjectivization_comp_markedLinePoint_snd (x : markedLineSpace
   ext i : 1
   fin_cases i <;> simp [markedLinePoint]
 
-/-- The marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹` are pairwise distinct. -/
-private theorem injective_markedPoints :
-    Injective ![Projectivization.mk ℂ (Pi.single 1 1 : Fin 2 → ℂ) (by simp),
-      Projectivization.mk ℂ (1 : Fin 2 → ℂ) one_ne_zero,
-      Projectivization.mk ℂ (Pi.single 0 1 : Fin 2 → ℂ) (by simp)] := by
-  -- Two of them are proportional only if their coordinates are, which they are not.
-  intro l l' h
-  fin_cases l <;> fin_cases l' <;>
-    first
-    | rfl
-    | (obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff' _ _ _ _ _).1 h
-       have h₀ := congrFun ha 0
-       have h₁ := congrFun ha 1
-       simp_all)
+/-- The first point of a three-pointed line is its evaluation at `[0 : 1]`. -/
+@[simp]
+theorem homeomorphProjectivization_markedLinePoint_snd_zero (x : markedLineSpace ℂ (n + 1)) :
+    homeomorphProjectivization (n + 1) ((markedLinePoint x).2 0) =
+      (markedLineEval ℂ (n + 1) x).1 := by
+  simp [markedLinePoint]
+
+/-- The second point of a three-pointed line is its evaluation at `[1 : 1]`. -/
+@[simp]
+theorem homeomorphProjectivization_markedLinePoint_snd_one (x : markedLineSpace ℂ (n + 1)) :
+    homeomorphProjectivization (n + 1) ((markedLinePoint x).2 1) =
+      (markedLineEval ℂ (n + 1) x).2.1 := by
+  simp [markedLinePoint]
+
+/-- The third point of a three-pointed line is its evaluation at `[1 : 0]`. -/
+@[simp]
+theorem homeomorphProjectivization_markedLinePoint_snd_two (x : markedLineSpace ℂ (n + 1)) :
+    homeomorphProjectivization (n + 1) ((markedLinePoint x).2 2) =
+      (markedLineEval ℂ (n + 1) x).2.2 := by
+  simp [markedLinePoint]
 
 /-- On a three-pointed line `[v]` with homogeneous coordinates `A`, the three points of
 `TauCeti.ComplexProjectiveSpace.markedLinePoint` are the images of `[0 : 1]`, `[1 : 1]` and
@@ -359,24 +363,21 @@ theorem markedLinePoint_mem (x : markedLineSpace ℂ (n + 1)) :
   intro l
   have h := congrFun (homeomorphProjectivization_comp_markedLinePoint_snd_mk hv hx) l
   simp only [comp_apply] at h
-  rw [h, markedLinePoint_fst, coe_markedLinePlane_mk hv hx]
-  generalize (![_, _, _] : Fin 3 → ℙ ℂ (Fin 2 → ℂ)) l = t
-  induction t using Projectivization.ind with | h w hw =>
-  rw [map_mk, submodule_mk, Submodule.span_singleton_le_iff_mem]
-  exact LinearMap.mem_range_self _ w
+  rw [h, markedLinePoint_fst, coe_markedLinePlane_mk hv hx, submodule_map]
+  exact LinearMap.map_le_range
 
 /-- **A three-pointed line is determined by its point in the incidence correspondence**, indeed
 by its three marked points (`TauCeti.injOn_markedLineEval`). -/
 theorem markedLinePoint_injective : Injective (markedLinePoint (n := n)) := by
   intro x y h
-  have h' := congrArg (homeomorphProjectivization (n + 1) ∘ ·) (congrArg Prod.snd h)
-  simp only [homeomorphProjectivization_comp_markedLinePoint_snd] at h'
   refine Subtype.ext (injOn_markedLineEval x.property y.property ?_)
-  have h₀ := congrFun h' 0
-  have h₁ := congrFun h' 1
-  have h₂ := congrFun h' 2
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons] at h₀ h₁ h₂
+  have h' (i : Fin 3) := congrArg (fun y ↦ homeomorphProjectivization (n + 1) (y.2 i)) h
+  have h₀ := h' 0
+  have h₁ := h' 1
+  have h₂ := h' 2
+  simp only [homeomorphProjectivization_markedLinePoint_snd_zero,
+    homeomorphProjectivization_markedLinePoint_snd_one,
+    homeomorphProjectivization_markedLinePoint_snd_two] at h₀ h₁ h₂
   exact Prod.ext h₀ (Prod.ext h₁ h₂)
 
 /-- **The three-pointed lines are the points with three distinct points.** The image of the space
@@ -455,16 +456,6 @@ theorem pointedLineIncidence_inter_eq_image {φ : Module.Dual ℂ (Fin (n + 2) �
         homeomorphProjectivization (n + 1) (y.2 2) = q} =
       markedLinePoint '' {x | markedLineEval ℂ (n + 1) x ∈
         ((LinearMap.ker φ).projectivization : Set _) ×ˢ {p} ×ˢ {q}} := by
-  -- The three points of a three-pointed line are its evaluation at the marked points.
-  have hc (x : markedLineSpace ℂ (n + 1)) :
-      homeomorphProjectivization (n + 1) ((markedLinePoint x).2 0) =
-          (markedLineEval ℂ (n + 1) x).1 ∧
-        homeomorphProjectivization (n + 1) ((markedLinePoint x).2 1) =
-          (markedLineEval ℂ (n + 1) x).2.1 ∧
-        homeomorphProjectivization (n + 1) ((markedLinePoint x).2 2) =
-          (markedLineEval ℂ (n + 1) x).2.2 := by
-    have h := homeomorphProjectivization_comp_markedLinePoint_snd x
-    exact ⟨congrFun h 0, congrFun h 1, congrFun h 2⟩
   ext y
   refine ⟨fun ⟨hy, h₀, h₁, h₂⟩ ↦ ?_, ?_⟩
   · -- The three points are pairwise distinct, so `y` comes from a three-pointed line.
@@ -474,16 +465,15 @@ theorem pointedLineIncidence_inter_eq_image {φ : Module.Dual ℂ (Fin (n + 2) �
     obtain ⟨x, rfl⟩ : y ∈ range markedLinePoint := by
       rw [range_markedLinePoint]
       exact ⟨hy, hinj⟩
-    obtain ⟨hc₀, hc₁, hc₂⟩ := hc x
-    refine ⟨x, ?_, rfl⟩
-    rw [mem_ofPred_eq, Set.mem_prod, Set.mem_prod, mem_singleton_iff, mem_singleton_iff, ← hc₀,
-      ← hc₁, ← hc₂]
-    exact ⟨h₀, h₁, h₂⟩
-  · rintro ⟨x, hx, rfl⟩
-    obtain ⟨hc₀, hc₁, hc₂⟩ := hc x
-    rw [mem_ofPred_eq, Set.mem_prod, Set.mem_prod, mem_singleton_iff, mem_singleton_iff, ← hc₀,
-      ← hc₁, ← hc₂] at hx
-    exact ⟨markedLinePoint_mem x, hx⟩
+    simp only [homeomorphProjectivization_markedLinePoint_snd_zero,
+      homeomorphProjectivization_markedLinePoint_snd_one,
+      homeomorphProjectivization_markedLinePoint_snd_two] at h₀ h₁ h₂
+    exact ⟨x, ⟨h₀, h₁, h₂⟩, rfl⟩
+  · rintro ⟨x, ⟨h₀, h₁, h₂⟩, rfl⟩
+    simp only [mem_ofPred_eq, homeomorphProjectivization_markedLinePoint_snd_zero,
+      homeomorphProjectivization_markedLinePoint_snd_one,
+      homeomorphProjectivization_markedLinePoint_snd_two]
+    exact ⟨markedLinePoint_mem x, h₀, h₁, h₂⟩
 
 /-- **The evaluation of the incidence correspondence meets `H × {p} × {q}` in one point.** Let
 `H = ℙ(ker φ)` be a hyperplane and `p ≠ q` two points off `H`. Exactly one point of the compact

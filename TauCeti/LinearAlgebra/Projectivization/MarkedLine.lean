@@ -123,6 +123,8 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   marked points differ by a nonzero scalar.
 * `TauCeti.exists_injective_map_eq_of_submodule_le_sup`: three distinct collinear points are the
   marked points of a marked line.
+* `TauCeti.injective_markedPoints`: the marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹`
+  are pairwise distinct.
 
 ## References
 
@@ -521,6 +523,20 @@ theorem exists_injective_map_eq_of_submodule_le_sup {p₀ p₁ p₂ : ℙ K V} (
   · rw [Fintype.range_linearCombination, Matrix.range_cons_cons_empty, span_insert,
       span_singleton_smul_eq (IsUnit.mk0 _ hb), span_singleton_smul_eq (IsUnit.mk0 _ ha),
       submodule_eq, submodule_eq, sup_comm]
+
+/-- The marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹` are pairwise distinct. -/
+theorem injective_markedPoints :
+    Injective ![mk K (Pi.single 1 1 : Fin 2 → K) (by simp), mk K (1 : Fin 2 → K) one_ne_zero,
+      mk K (Pi.single 0 1 : Fin 2 → K) (by simp)] := by
+  -- Two of them are proportional only if their coordinates are, which they are not.
+  intro l l' h
+  fin_cases l <;> fin_cases l' <;>
+    first
+    | rfl
+    | (obtain ⟨a, ha⟩ := (mk_eq_mk_iff' _ _ _ _ _).1 h
+       have h₀ := congrFun ha 0
+       have h₁ := congrFun ha 1
+       simp_all)
 
 /-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
 
