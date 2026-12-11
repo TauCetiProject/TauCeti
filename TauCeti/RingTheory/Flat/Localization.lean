@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.RingTheory.Localization.Ideal
 
 /-!
 # Flatness of the local homomorphism at a pair of primes
@@ -22,17 +21,12 @@ When `S` is flat over `R`, the local homomorphism `R_p → S_q` is moreover fait
 extending an ideal of `R` to `S_q` and contracting it back to `R` gives the same ideal as doing so
 through `R_p`.
 
-If `I` is an ideal of `R` that is flat as an `R`-module and `S` is a localization of `R`, then the
-extended ideal `I S` is flat as an `S`-module: the map `I → I S` is a localization of modules.
-
 ## Main results
 
 * `Localization.flat_localRingHom_iff`: the local homomorphism `R_p → S_q` is flat iff `S_q` is
   flat over `R`.
 * `Ideal.comap_map_localization_atPrime_of_flat`: for `S` flat over `R`, an ideal `I` of `R` and a
   prime `q` of `S` over `p`, an element of `R` lies in `I S_q` iff it lies in `I R_p`.
-* `Ideal.flat_map_algebraMap_of_isLocalization`: the extension of a flat ideal to a localization
-  is flat.
 -/
 
 public section
@@ -54,16 +48,6 @@ theorem flat_localRingHom_iff (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime
 end Localization
 
 namespace Ideal
-
-/-- The extension `I S` of a flat ideal `I` of `R` to a localization `S` of `R` is flat over
-`S`. -/
-theorem flat_map_algebraMap_of_isLocalization {R : Type*} [CommSemiring R] (M : Submonoid R)
-    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization M S] (I : Ideal R)
-    [Module.Flat R I] : Module.Flat S (I.map (algebraMap R S)) :=
-  -- The map from `I` to its localization is a localization of modules, and the localization of
-  -- `I` is `I S` as an ideal.
-  have := Module.Flat.of_isLocalizedModule S M (I.toLocalized' S M (Algebra.linearMap R S))
-  Module.Flat.of_linearEquiv (LinearEquiv.ofEq _ _ (Ideal.localized'_eq_map S M I).symm)
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 

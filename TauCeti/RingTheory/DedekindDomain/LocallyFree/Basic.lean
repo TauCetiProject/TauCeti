@@ -65,8 +65,6 @@ local freeness does not imply freeness.
   rank one is the existence of a normal basis of every completion.
 * `TauCeti.LocallyFree.isLocallyFreeOfRank_one_of_ne_bot`: a nonzero ideal of `A` is locally
   free of rank one over `A`.
-* `TauCeti.LocallyFree.not_free_of_not_isPrincipal`: a nonprincipal ideal is not free, so local
-  freeness does not imply freeness.
 
 ## References
 
@@ -293,16 +291,6 @@ theorem isLocallyFreeOfRank_one_of_ne_bot {I : Ideal A} (hI : I ≠ ⊥) :
         (LinearEquiv.toSpanNonzeroSingleton _ _ x hx0).symm.trans <|
           (AlgebraTensorModule.rid A _ _).symm.trans
             ((LinearEquiv.funUnique (Fin 1) A A).symm.baseChange A _ _ _)⟩
-
-omit [IsDedekindDomain A] in
-/-- **Local freeness does not imply freeness.** A nonprincipal ideal `I` of `A` is not a free
-`A`-module. Over a Dedekind domain it is still locally free of rank one, by
-`isLocallyFreeOfRank_one_of_ne_bot`. -/
-theorem not_free_of_not_isPrincipal [Nontrivial A] {I : Ideal A} (hI : ¬I.IsPrincipal) :
-    ¬Module.Free A I :=
-  -- A free ideal has rank at most one, hence is principal.
-  fun _ ↦ hI <|
-    (Submodule.rank_le_one_iff_isPrincipal I).mp ((Submodule.rank_le I).trans_eq (rank_self A))
 
 end Ideal
 
