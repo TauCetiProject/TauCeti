@@ -93,8 +93,7 @@ theorem IsGeodesicSegment.concaveOn_dist_sq_sub (hγ : IsGeodesicSegment γ x y)
   refine convexOn_of_midpoint (convex_Icc 0 1)
     ((hcont.pow 2).sub (by fun_prop)).neg.upperSemicontinuousOn
     fun s hs t ht => ?_
-  have hm : midpoint ℝ s t = (s + t) / 2 := by
-    rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv, ← div_eq_inv_mul]
+  have hm := midpoint_eq_add_div_two s t
   -- `γ` at the parameter midpoint is a midpoint of `γ s` and `γ t`.
   have hcn := IsCBBZeroSpace.le_dist_sq_of_dist_eq_half
     (hγ.dist_apply_apply_midpoint hs ht) (hγ.dist_apply_midpoint_apply hs ht) z
