@@ -101,7 +101,7 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   `pow_injOn_Iio_orderOf`.
 * `TauCeti.zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf`, and its additive counterpart: integer
   powers whose exponents differ by less than `orderOf x` agree only when the exponents do.
-* `TauCeti.injective_zpow_sub_two_mul`: the powers `x^(d-2j)` for `0 ≤ j ≤ d` are distinct
+* `TauCeti.zpow_sub_two_mul_injective`: the powers `x^(d-2j)` for `0 ≤ j ≤ d` are distinct
   if `x²` has infinite order or order greater than `d`.
 * `TauCeti.mul_pow_eq_of_sq_eq_one`: in a commutative monoid, exponents of elements squaring to
   `1` only matter modulo `2`.
@@ -450,7 +450,7 @@ theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
 
 /-- The powers with exponents `d - 2j`, for `0 ≤ j ≤ d`, are distinct if the square of
 the group element has infinite order or order greater than `d`. -/
-theorem injective_zpow_sub_two_mul {G : Type*} [Group G] (d : ℕ) (x : G)
+theorem zpow_sub_two_mul_injective {G : Type*} [Group G] (d : ℕ) (x : G)
     (hx : orderOf (x ^ 2) = 0 ∨ d < orderOf (x ^ 2)) :
     Function.Injective (fun j : Fin (d + 1) ↦ x ^ ((d : ℤ) - 2 * (j : ℕ))) := by
   intro i j hij

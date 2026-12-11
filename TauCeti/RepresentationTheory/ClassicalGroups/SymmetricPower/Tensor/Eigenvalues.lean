@@ -83,7 +83,7 @@ private theorem tensor_rows_ne {d : ℕ} (x y : Kˣ)
 /-- The tensor eigenvalues are pairwise distinct when the symmetric-power slot has
 square of infinite order or order greater than `d`, and the rank-two slot avoids
 the signed powers of bounded exponent. -/
-theorem injective_tensorSymPowerEigenvalues (d : ℕ) (x y : Kˣ)
+theorem tensorSymPowerEigenvalues_injective (d : ℕ) (x y : Kˣ)
     (hx : orderOf (x ^ 2) = 0 ∨ d < orderOf (x ^ 2))
     (hy : ∀ a : ℤ, -(d : ℤ) ≤ a → a ≤ d → y ≠ x ^ a ∧ y ≠ -(x ^ a)) :
     Function.Injective (tensorSymPowerEigenvalues d x y) := by
@@ -91,18 +91,18 @@ theorem injective_tensorSymPowerEigenvalues (d : ℕ) (x y : Kˣ)
   fin_cases i <;> fin_cases i'
   · have he : x ^ ((d : ℤ) - 2 * (j : ℕ)) = x ^ ((d : ℤ) - 2 * (j' : ℕ)) := by
       simpa [tensorSymPowerEigenvalues] using h
-    exact Prod.ext rfl (injective_zpow_sub_two_mul d x hx he)
+    exact Prod.ext rfl (zpow_sub_two_mul_injective d x hx he)
   · exact (tensor_rows_ne x y hy j j' (by simpa using h)).elim
   · exact (tensor_rows_ne x y hy j' j (by simpa using h.symm)).elim
   · have he : x ^ ((d : ℤ) - 2 * (j : ℕ)) = x ^ ((d : ℤ) - 2 * (j' : ℕ)) := by
       simpa [tensorSymPowerEigenvalues] using h
-    exact Prod.ext rfl (injective_zpow_sub_two_mul d x hx he)
+    exact Prod.ext rfl (zpow_sub_two_mul_injective d x hx he)
 
 /-- In two finite subfields of a common field, of sizes greater than `4d + 3` and `2d + 1`
 respectively, there are diagonal parameters whose tensor with the `d`-th binary symmetric power has
 `2(d + 1)` distinct eigenvalues. The symmetric-power parameter is chosen in `F₂`,
 and the rank-two parameter in `F₁`. -/
-theorem exists_injective_tensorSymPowerEigenvalues (d : ℕ)
+theorem exists_tensorSymPowerEigenvalues_injective (d : ℕ)
     {F₁ F₂ : Type*} [Field F₁] [Fintype F₁] [Field F₂] [Fintype F₂]
     (f₁ : F₁ →+* K) (f₂ : F₂ →+* K)
     (h₁ : 4 * d + 3 < Fintype.card F₁) (h₂ : 2 * d + 1 < Fintype.card F₂) :
@@ -119,7 +119,7 @@ theorem exists_injective_tensorSymPowerEigenvalues (d : ℕ)
     have hgcd : Nat.gcd (Fintype.card F₂ - 1) 2 ≤ 2 := Nat.gcd_le_right _ (by decide)
     have hmul := Nat.div_mul_cancel (Nat.gcd_dvd_left (Fintype.card F₂ - 1) 2)
     interval_cases _h : Nat.gcd (Fintype.card F₂ - 1) 2 <;> omega
-  exact ⟨x, y, injective_tensorSymPowerEigenvalues d _ _ (Or.inr hsquare) hy⟩
+  exact ⟨x, y, tensorSymPowerEigenvalues_injective d _ _ (Or.inr hsquare) hy⟩
 
 section Operators
 
@@ -183,7 +183,7 @@ theorem exists_separable_charpoly_tensor_symPower_diagGL (d : ℕ)
         ![Units.map f₁.toMonoidHom y, (Units.map f₁.toMonoidHom y)⁻¹]))
         (symPowerRep k 2 d (diagGL
           ![Units.map f₂.toMonoidHom x, (Units.map f₂.toMonoidHom x)⁻¹]))).charpoly.Separable := by
-  obtain ⟨x, y, hxy⟩ := exists_injective_tensorSymPowerEigenvalues d f₁ f₂ h₁ h₂
+  obtain ⟨x, y, hxy⟩ := exists_tensorSymPowerEigenvalues_injective d f₁ f₂ h₁ h₂
   exact ⟨x, y, (separable_charpoly_tensor_symPower_diagGL_iff d _ _).mpr hxy⟩
 
 end Operators
