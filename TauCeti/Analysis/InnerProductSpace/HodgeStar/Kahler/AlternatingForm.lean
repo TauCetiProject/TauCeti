@@ -50,9 +50,10 @@ The operators are defined by conjugating the operators on exterior powers
 (`TauCeti.AlmostComplexStructure.lefschetz`, `TauCeti.AlmostComplexStructure.dualLefschetz`,
 `TauCeti.AlmostComplexStructure.lefschetzPow`) with `TauCeti.alternatingFormEquiv`, through
 `LinearEquiv.arrowCongr`. The formulas `L α = α ∧ ω` and `Lʲ α = α ∧ ωʲ` then follow from
-`TauCeti.alternatingFormEquiv_wedge` and the centrality of `ω` in the exterior algebra
-(`TauCeti.AlmostComplexStructure.commute_kahlerForm`); the wedge with `ω` on the right lands in
-degree `k + 2` without a reindexing of the arguments.
+`TauCeti.alternatingFormEquiv_wedge` and the expressions of `L` and `Lʲ` on `⋀ V` as wedges with
+`ω` and `ωʲ` on the right (`TauCeti.AlmostComplexStructure.lefschetz_eq_wedge`,
+`TauCeti.AlmostComplexStructure.lefschetzPow_eq_wedge`), which hold because `ω` is central; the
+wedge with `ω` on the right lands in degree `k + 2` without a reindexing of the arguments.
 
 ## References
 
@@ -97,12 +98,6 @@ private theorem coe_formLefschetz (k : ℕ) :
       alternatingFormEquiv V (k + 2) ∘ J.lefschetz k ∘ (alternatingFormEquiv V k).symm :=
   funext fun _ ↦ LinearEquiv.arrowCongr_apply _ _ _ _
 
-/-- The Lefschetz operator of `⋀ V` is exterior multiplication by `ω` on the right,
-`L x = x ∧ ω`. -/
-private theorem lefschetz_eq_wedge (k : ℕ) (x : ⋀[ℝ]^k V) :
-    J.lefschetz k x = exteriorPower.wedge ℝ V k 2 x J.kahlerForm :=
-  Subtype.ext ((J.coe_lefschetz_apply k x).trans (J.commute_kahlerForm x).eq)
-
 /-- **The Lefschetz operator is the wedge with the Kähler form**: `L α = α ∧ ω`, where
 `ω(u, w) = ⟪J u, w⟫` for orthogonal `J`. -/
 theorem formLefschetz_apply (k : ℕ) (α : V [⋀^Fin k]→L[ℝ] ℝ) :
@@ -132,12 +127,6 @@ private theorem coe_formLefschetzPow (j k : ℕ) :
       alternatingFormEquiv V (k + 2 * j) ∘ J.lefschetzPow j k ∘ (alternatingFormEquiv V k).symm :=
   funext fun _ ↦ LinearEquiv.arrowCongr_apply _ _ _ _
 
-/-- The `j`-th power `ωʲ` of the Kähler two-vector, as an element of `⋀²ʲ V`. -/
-private def kahlerFormPow (j : ℕ) : ⋀[ℝ]^(2 * j) V :=
-  ⟨(J.kahlerForm : ExteriorAlgebra ℝ V) ^ j, by
-    have h := SetLike.pow_mem_graded j J.kahlerForm.property
-    rwa [smul_eq_mul, mul_comm] at h⟩
-
 /-- The form of `ωʲ ∈ ⋀²ʲ V` is the wedge power `ωʲ` of the Kähler form. -/
 private theorem alternatingFormEquiv_kahlerFormPow (j : ℕ) :
     alternatingFormEquiv V (2 * j) (J.kahlerFormPow j) =
@@ -146,13 +135,13 @@ private theorem alternatingFormEquiv_kahlerFormPow (j : ℕ) :
   | zero =>
     ext v
     -- `ω⁰ = 1` is the empty wedge, whose Gram determinant with itself is `1`.
-    have h : J.kahlerFormPow 0 = ιMulti ℝ (2 * 0) v := Subtype.ext (by simp [kahlerFormPow])
+    have h : J.kahlerFormPow 0 = ιMulti ℝ (2 * 0) v := Subtype.ext (by simp)
     rw [alternatingFormEquiv_apply, h, inner_ιMulti_ιMulti]
     simp
   | succ j ih =>
     have h : J.kahlerFormPow (j + 1) =
         exteriorPower.wedge ℝ V (2 * j) 2 (J.kahlerFormPow j) J.kahlerForm :=
-      Subtype.ext (pow_succ _ _)
+      Subtype.ext (by rw [coe_kahlerFormPow, coe_wedge, coe_kahlerFormPow, pow_succ])
     rw [h]
     refine (alternatingFormEquiv_wedge (J.kahlerFormPow j) J.kahlerForm).trans ?_
     rw [ih, ContinuousAlternatingMap.wedgePow_succ, ContinuousAlternatingMap.wedge_def]
@@ -163,10 +152,23 @@ theorem formLefschetzPow_apply (j k : ℕ) (α : V [⋀^Fin k]→L[ℝ] ℝ) :
     J.formLefschetzPow j k α =
       α.wedge ((alternatingFormEquiv V 2 J.kahlerForm).wedgePow j) := by
   obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
-  have h : J.lefschetzPow j k x = exteriorPower.wedge ℝ V k (2 * j) x (J.kahlerFormPow j) :=
-    Subtype.ext ((J.coe_lefschetzPow_apply j k x).trans ((J.commute_kahlerForm x).pow_left j).eq)
-  rw [formLefschetzPow_alternatingFormEquiv, h, alternatingFormEquiv_wedge,
+  rw [formLefschetzPow_alternatingFormEquiv, lefschetzPow_eq_wedge, alternatingFormEquiv_wedge,
     alternatingFormEquiv_kahlerFormPow]
+
+/-- `L⁰` is the identity on forms. -/
+theorem formLefschetzPow_zero_apply (k : ℕ) (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    J.formLefschetzPow 0 k α = α := by
+  obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
+  rw [formLefschetzPow_alternatingFormEquiv]
+  exact congrArg (alternatingFormEquiv V k) (Subtype.ext (J.coe_lefschetzPow_zero_apply k x))
+
+/-- `L^(j+1) = L ∘ Lʲ` on forms. -/
+theorem formLefschetzPow_succ_apply (j k : ℕ) (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    J.formLefschetzPow (j + 1) k α = J.formLefschetz (k + 2 * j) (J.formLefschetzPow j k α) := by
+  obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective α
+  rw [formLefschetzPow_alternatingFormEquiv, formLefschetzPow_alternatingFormEquiv,
+    formLefschetz_alternatingFormEquiv]
+  exact congrArg (alternatingFormEquiv V _) (Subtype.ext (J.coe_lefschetzPow_succ_apply j k x))
 
 /-! ### The dual Lefschetz operator -/
 
@@ -329,6 +331,16 @@ theorem mem_formLefschetzSummand_add_iff {i j : ℕ} {α : V [⋀^Fin (j + 2 * i
     obtain ⟨p, rfl⟩ := (alternatingFormEquiv V j).surjective q
     exact ⟨p, by simpa using hq,
       (alternatingFormEquiv V (j + 2 * i)).injective (by simpa using hqx)⟩
+
+/-- `Lⁱ` maps a primitive `j`-form into the Lefschetz summand `Lⁱ Pʲ` of the `(j + 2i)`-forms. -/
+theorem formLefschetzPow_mem_formLefschetzSummand {i j : ℕ} {p : V [⋀^Fin j]→L[ℝ] ℝ}
+    (hp : p ∈ J.formPrimitive j) :
+    J.formLefschetzPow i j p ∈ J.formLefschetzSummand (j + 2 * i) i :=
+  mem_formLefschetzSummand_add_iff.mpr ⟨p, hp, rfl⟩
+
+/-- The summand `Lⁱ Pᵏ⁻²ⁱ` of the `k`-forms is zero when `2i > k`. -/
+theorem formLefschetzSummand_eq_bot {k i : ℕ} (h : k < 2 * i) : J.formLefschetzSummand k i = ⊥ := by
+  simp [formLefschetzSummand, lefschetzSummand_eq_bot h]
 
 /-- The summand `L⁰ Pᵏ` is the space of primitive `k`-forms. -/
 @[simp]
