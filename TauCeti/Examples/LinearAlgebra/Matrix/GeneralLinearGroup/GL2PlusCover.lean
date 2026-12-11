@@ -39,10 +39,7 @@ theorem not_isPhaseLift_one_translate_one :
 /-- The matrix of `ofComplex (-1)` is `-1`. -/
 theorem proj_ofComplex_neg_one : (GL2PlusCover.ofComplex (-1)).proj = -1 := by
   refine Subtype.ext (Units.ext ?_)
-  rw [Matrix.GLPos.coe_neg_GL, Units.val_neg, GL2PlusCover.ofComplex_proj,
-    Matrix.GLPos.coe_ofComplexUnits, Units.val_mk0, show -(π : ℂ) * -1 * I = π * I by ring,
-    exp_pi_mul_I, map_neg, map_one]
-  simp
+  simp [Matrix.GLPos.coe_neg_GL, Matrix.GLPos.coe_ofComplexUnits]
 
 /-- The phase map of `ofComplex (-1)` is `φ ↦ φ + 1`. -/
 theorem phaseMap_ofComplex_neg_one :

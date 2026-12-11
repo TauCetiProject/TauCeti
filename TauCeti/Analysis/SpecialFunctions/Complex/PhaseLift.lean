@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.RingTheory.Complex
 import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Dynamics.Circle.RotationNumber.Displacement
 
 /-!
 # Phase lifts of real-linear maps of the plane
@@ -34,8 +35,6 @@ integers. Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ
 * `TauCeti.IsPhaseLift L f`: `f` is a phase lift of `L`.
 * `TauCeti.beltramiLift μ`: the phase lift of `z ↦ z + μ conj z` (`wirtingerPartsCLM 1 μ`), for
   `‖μ‖ < 1`.
-* `TauCeti.complexCoeff L`, `TauCeti.beltramiCoeff L hL`: the coefficients `a` and `b / a` of
-  `L z = a z + b conj z`.
 
 ## Main statements
 
@@ -51,7 +50,9 @@ integers. Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ
   `φ ↦ φ - Re λ`.
 * `TauCeti.isPhaseLift_beltramiLift`: for `‖μ‖ < 1`, the map `z ↦ z + μ conj z` has the phase lift
   `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π`.
-* `TauCeti.exists_isPhaseLift`: every real-linear map of positive determinant has a phase lift.
+* `TauCeti.exists_isPhaseLift`: every real-linear map of positive determinant has a phase lift,
+  through its coefficients `a` and `μ = b / a` (`LinearMap.complexCoeff`,
+  `LinearMap.beltramiCoeff`).
 
 ## References
 
@@ -76,30 +77,6 @@ structure IsPhaseLift (L : ℂ →ₗ[ℝ] ℂ) (f : CircleDeg1Lift) : Prop wher
   exists_pos_mul_exp (φ : ℝ) :
     ∃ m : ℝ, 0 < m ∧ L (exp (↑(π * φ) * I)) = m * exp (↑(π * f φ) * I)
 
-/-- A nonzero complex number is a positive real multiple of `exp (iπφ)` for some phase `φ`. -/
-private theorem exists_pos_mul_exp_eq {z : ℂ} (hz : z ≠ 0) :
-    ∃ r : ℝ, 0 < r ∧ ∃ φ : ℝ, (r : ℂ) * exp (↑(π * φ) * I) = z :=
-  ⟨‖z‖, norm_pos_iff.2 hz, arg z / π, by
-    rw [mul_div_cancel₀ _ pi_ne_zero, norm_mul_exp_arg_mul_I]⟩
-
-/-- Positive real multiples of `exp (iπa)` and `exp (iπb)` agree only if `a` and `b` differ by an
-even integer. -/
-private theorem exists_int_eq_add_of_ofReal_mul_exp_eq {m m' a b : ℝ} (hm : 0 < m) (hm' : 0 < m')
-    (h : (m : ℂ) * exp (↑(π * a) * I) = m' * exp (↑(π * b) * I)) :
-    ∃ n : ℤ, a = b + 2 * n := by
-  have hmm : m = m' := by
-    have hnorm := congrArg norm h
-    rwa [norm_mul, norm_mul, norm_exp_ofReal_mul_I, norm_exp_ofReal_mul_I, norm_real, norm_real,
-      Real.norm_of_nonneg hm.le, Real.norm_of_nonneg hm'.le, mul_one, mul_one] at hnorm
-  subst hmm
-  obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.1 (mul_left_cancel₀ (ofReal_ne_zero.2 hm.ne') h)
-  have hab : ((π * a : ℝ) : ℂ) = ((π * (b + 2 * n) : ℝ) : ℂ) := by
-    apply mul_right_cancel₀ I_ne_zero
-    rw [hn]
-    push_cast
-    ring
-  exact ⟨n, mul_left_cancel₀ pi_ne_zero (ofReal_injective hab)⟩
-
 namespace IsPhaseLift
 
 variable {L M : ℂ →ₗ[ℝ] ℂ} {f g : CircleDeg1Lift}
@@ -121,9 +98,11 @@ theorem surjective (h : IsPhaseLift L f) : Function.Surjective f := by
     exact Complex.exp_ne_zero (↑(π * ψ) * I) (by simpa using hz.symm)
   obtain ⟨r, hr, φ, rfl⟩ := exists_pos_mul_exp_eq hz0
   obtain ⟨m, hm, hLφ⟩ := h.exists_pos_mul_exp φ
-  rw [← real_smul, map_smul, hLφ, real_smul, ← mul_assoc, ← ofReal_mul,
-    ← one_mul (exp (↑(π * ψ) * I)), ← ofReal_one] at hz
-  obtain ⟨n, hn⟩ := exists_int_eq_add_of_ofReal_mul_exp_eq (mul_pos hr hm) one_pos hz
+  have hrL : L (↑r * exp (↑(π * φ) * I)) = ↑r * L (exp (↑(π * φ) * I)) := by
+    simpa using L.map_smul r (exp (↑(π * φ) * I))
+  obtain ⟨n, hn⟩ := exists_int_eq_add_of_ofReal_mul_exp_eq (a := f φ) (b := ψ)
+    (mul_pos hr hm) one_pos
+    (by rw [ofReal_mul, ofReal_one]; linear_combination hz - hrL - (r : ℂ) * hLφ)
   refine ⟨φ - ((2 * n : ℤ) : ℝ), ?_⟩
   rw [f.map_sub_int, hn]
   push_cast
@@ -175,11 +154,6 @@ theorem isPhaseLift_one : IsPhaseLift 1 1 where
   strictMono := strictMono_id
   exists_pos_mul_exp φ := ⟨1, one_pos, by simp⟩
 
-/-- The translation of phases by `x` is strictly increasing. -/
-private theorem strictMono_translate (x : ℝ) :
-    StrictMono (CircleDeg1Lift.translate (Multiplicative.ofAdd x) : CircleDeg1Lift) :=
-  fun a b hab ↦ by simpa using hab
-
 /-- The phase lifts of the identity are the translations by even integers. -/
 theorem isPhaseLift_one_iff {f : CircleDeg1Lift} :
     IsPhaseLift 1 f ↔
@@ -189,8 +163,7 @@ theorem isPhaseLift_one_iff {f : CircleDeg1Lift} :
     -- At each phase, `f φ - φ` is an even integer.
     have hint (φ : ℝ) : (f φ - φ) / 2 ∈ Set.range ((↑) : ℤ → ℝ) := by
       obtain ⟨m, hm, hφ⟩ := h.exists_pos_mul_exp φ
-      rw [one_apply_eq_self, ← one_mul (exp (↑(π * φ) * I)), ← ofReal_one] at hφ
-      obtain ⟨n, hn⟩ := exists_int_eq_add_of_ofReal_mul_exp_eq one_pos hm hφ
+      obtain ⟨n, hn⟩ := exists_int_eq_add_of_ofReal_mul_exp_eq one_pos hm (by simpa using hφ)
       exact ⟨-n, by push_cast; linarith⟩
     -- A continuous function with values in the discrete set `ℤ` is constant.
     have hconst (φ : ℝ) : (f φ - φ) / 2 = (f 0 - 0) / 2 :=
@@ -205,7 +178,7 @@ theorem isPhaseLift_one_iff {f : CircleDeg1Lift} :
     simp only [CircleDeg1Lift.translate_apply]
     linarith
   · rintro ⟨n, rfl⟩
-    refine ⟨strictMono_translate _, fun φ ↦ ⟨1, one_pos, ?_⟩⟩
+    refine ⟨CircleDeg1Lift.strictMono_translate _, fun φ ↦ ⟨1, one_pos, ?_⟩⟩
     rw [CircleDeg1Lift.translate_apply, one_apply_eq_self, ofReal_one, one_mul,
       exp_eq_exp_iff_exists_int]
     exact ⟨-n, by push_cast; ring⟩
@@ -214,7 +187,7 @@ theorem isPhaseLift_one_iff {f : CircleDeg1Lift} :
 theorem isPhaseLift_lmul_exp (l : ℂ) :
     IsPhaseLift (Algebra.lmul ℝ ℂ (exp (-(π : ℂ) * l * I)))
       (CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re))) where
-  strictMono := strictMono_translate _
+  strictMono := CircleDeg1Lift.strictMono_translate _
   exists_pos_mul_exp φ := by
     refine ⟨Real.exp (π * l.im), Real.exp_pos _, ?_⟩
     rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', CircleDeg1Lift.translate_apply, ofReal_exp,
@@ -227,23 +200,13 @@ theorem isPhaseLift_lmul_exp (l : ℂ) :
 
 /-! ### Existence of phase lifts -/
 
-/-- For `‖c‖ < 1`, the point `c exp (ix)` lies in the open unit disc. -/
-private theorem norm_mul_exp_lt_one {c : ℂ} (hc : ‖c‖ < 1) (x : ℝ) : ‖c * exp (↑x * I)‖ < 1 := by
-  rw [norm_mul, norm_exp_ofReal_mul_I, mul_one]
-  exact hc
-
-/-- For `‖c‖ < 1`, the point `1 + c exp (ix)` lies in the slit plane. -/
-private theorem one_add_mul_exp_mem_slitPlane {c : ℂ} (hc : ‖c‖ < 1) (x : ℝ) :
-    1 + c * exp (↑x * I) ∈ slitPlane :=
-  mem_slitPlane_of_norm_lt_one (norm_mul_exp_lt_one hc x)
-
 /-- For `‖c‖ < 1`, the phase `φ + arg (1 + c exp (-2πiφ)) / π` of `exp (iπφ) + c exp (-iπφ)` is
 strictly increasing in `φ`. -/
 private theorem strictMono_add_arg_div_pi {c : ℂ} (hc : ‖c‖ < 1) :
     StrictMono fun φ : ℝ ↦ φ + arg (1 + c * exp (↑(-(2 * π * φ)) * I)) / π := by
   refine strictMono_of_deriv_pos fun φ ↦ ?_
   set u := c * exp (↑(-(2 * π * φ)) * I) with hu
-  have hw : 1 + u ∈ slitPlane := one_add_mul_exp_mem_slitPlane hc _
+  have hw : 1 + u ∈ slitPlane := one_add_mul_exp_ofReal_mul_I_mem_slitPlane hc _
   have hu' : HasDerivAt (fun φ : ℝ ↦ 1 + c * exp (↑(-(2 * π * φ)) * I))
       (u * (↑(-(2 * π)) * I)) φ := by
     have h := (((((hasDerivAt_id φ).const_mul (-(2 * π))).ofReal_comp.mul_const I).cexp).const_mul
@@ -258,7 +221,7 @@ private theorem strictMono_add_arg_div_pi {c : ℂ} (hc : ‖c‖ < 1) :
   have hu2 : normSq u < 1 := by
     have hu1 : ‖u‖ < 1 := by
       rw [hu]
-      exact norm_mul_exp_lt_one hc _
+      exact (norm_mul_exp_ofReal_mul_I c _).trans_lt hc
     rw [normSq_eq_norm_sq]
     nlinarith [norm_nonneg u]
   have key : 1 + imMulCLM (1 + u)⁻¹ (u * (↑(-(2 * π)) * I)) / π =
@@ -273,18 +236,6 @@ private theorem strictMono_add_arg_div_pi {c : ℂ} (hc : ‖c‖ < 1) :
     ring
   rw [key]
   exact div_pos (by linarith) hD
-
-/-- `z ↦ z + μ conj z` has positive determinant `1 - |μ|²` for `‖μ‖ < 1`. -/
-theorem det_wirtingerPartsCLM_one_pos (μ : Metric.ball (0 : ℂ) 1) :
-    0 < (wirtingerPartsCLM 1 (μ : ℂ) : ℂ →ₗ[ℝ] ℂ).det := by
-  rw [det_wirtingerPartsCLM, norm_one, one_pow, sub_pos]
-  exact pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 μ.property) two_ne_zero
-
-/-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
-theorem det_lmul_mul_wirtingerPartsCLM_one_pos {a : ℂ} (ha : a ≠ 0) (μ : Metric.ball (0 : ℂ) 1) :
-    0 < (Algebra.lmul ℝ ℂ a * wirtingerPartsCLM 1 (μ : ℂ)).det := by
-  rw [map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos μ)
 
 /-- The phase lift `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π` of `z ↦ z + μ conj z`, for `‖μ‖ < 1`. -/
 def beltramiLift (μ : Metric.ball (0 : ℂ) 1) : CircleDeg1Lift where
@@ -304,12 +255,8 @@ theorem beltramiLift_def (μ : Metric.ball (0 : ℂ) 1) (φ : ℝ) :
 theorem continuous_beltramiLift_apply :
     Continuous fun q : Metric.ball (0 : ℂ) 1 × ℝ ↦ beltramiLift q.1 q.2 := by
   simp_rw [beltramiLift_def]
-  refine continuous_snd.add (Continuous.div_const ?_ _)
-  -- `ContinuousAt.comp` composes `arg` with `q ↦ 1 + μ exp (-2πiφ)` up to beta reduction.
-  exact continuous_iff_continuousAt.2 fun q ↦ ContinuousAt.comp (g := arg)
-    (f := fun q : Metric.ball (0 : ℂ) 1 × ℝ ↦ 1 + (q.1 : ℂ) * exp (↑(-(2 * π * q.2)) * I))
-    (continuousAt_arg (one_add_mul_exp_mem_slitPlane (mem_ball_zero_iff.1 q.1.property) _))
-    (by fun_prop : Continuous _).continuousAt
+  exact continuous_snd.add (Continuous.div_const (continuousOn_arg.comp_continuous (by fun_prop)
+    fun q ↦ one_add_mul_exp_ofReal_mul_I_mem_slitPlane (mem_ball_zero_iff.1 q.1.property) _) _)
 
 /-- `beltramiLift μ` is a phase lift of `z ↦ z + μ conj z`. -/
 theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
@@ -317,8 +264,8 @@ theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
   strictMono := strictMono_add_arg_div_pi (mem_ball_zero_iff.1 μ.property)
   exists_pos_mul_exp φ := by
     set w := 1 + (μ : ℂ) * exp (↑(-(2 * π * φ)) * I) with hw
-    have hw0 : w ≠ 0 :=
-      slitPlane_ne_zero (one_add_mul_exp_mem_slitPlane (mem_ball_zero_iff.1 μ.property) _)
+    have hw0 : w ≠ 0 := slitPlane_ne_zero
+      (one_add_mul_exp_ofReal_mul_I_mem_slitPlane (mem_ball_zero_iff.1 μ.property) _)
     refine ⟨‖w‖, norm_pos_iff.2 hw0, ?_⟩
     -- The map sends `exp (iπφ)` to `w exp (iπφ)`, and `w` is `‖w‖ exp (i arg w)`.
     have hconj : conj (exp (↑(π * φ) * I)) =
@@ -339,81 +286,6 @@ theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
           ring
       _ = ↑‖w‖ * (exp (↑(π * φ) * I) * exp (↑(arg w) * I)) := by ring
 
-/-- The coefficient `a` of `L z = a z + b conj z`: the complex-linear part of `L`. -/
-def complexCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
-  (L 1 - I * L I) / 2
-
-theorem complexCoeff_def (L : ℂ →ₗ[ℝ] ℂ) : complexCoeff L = (L 1 - I * L I) / 2 :=
-  (rfl)
-
-/-- Every real-linear map of the plane is `z ↦ a z + b conj z`, with `a = complexCoeff L` and
-`b = (L 1 + I L I) / 2`. -/
-theorem eq_wirtingerPartsCLM (L : ℂ →ₗ[ℝ] ℂ) :
-    L = wirtingerPartsCLM (complexCoeff L) ((L 1 + I * L I) / 2) := by
-  obtain ⟨a, b, h⟩ := exists_eq_wirtingerPartsCLM (LinearMap.toContinuousLinearMap L)
-  rw [← LinearMap.coe_toContinuousLinearMap L, h, complexCoeff_def]
-  congr 2
-  · simp
-    linear_combination ((a - b) / 2) * I_sq
-  · simp
-    linear_combination (-(a - b) / 2) * I_sq
-
-/-- If `L z = a z + b conj z` has positive determinant, then `|b| < |a|`: the determinant is
-`|a|² - |b|²`. -/
-theorem normSq_lt_normSq_complexCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
-    normSq ((L 1 + I * L I) / 2) < normSq (complexCoeff L) := by
-  rw [eq_wirtingerPartsCLM L, det_wirtingerPartsCLM] at hL
-  rw [normSq_eq_norm_sq, normSq_eq_norm_sq]
-  linarith
-
-theorem complexCoeff_ne_zero {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) : complexCoeff L ≠ 0 := by
-  intro h
-  have h' := normSq_lt_normSq_complexCoeff hL
-  rw [h, map_zero] at h'
-  exact (normSq_nonneg _).not_gt h'
-
-/-- The Beltrami coefficient `b / a` of a map `L z = a z + b conj z` of positive determinant; it
-has norm less than one. -/
-def beltramiCoeff (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) : Metric.ball (0 : ℂ) 1 :=
-  ⟨(L 1 + I * L I) / 2 / complexCoeff L, by
-    rw [mem_ball_zero_iff, norm_div, div_lt_one (norm_pos_iff.2 (complexCoeff_ne_zero hL)),
-      ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), ← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
-    exact normSq_lt_normSq_complexCoeff hL⟩
-
-theorem beltramiCoeff_def (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) :
-    (beltramiCoeff L hL : ℂ) = (L 1 + I * L I) / 2 / complexCoeff L :=
-  (rfl)
-
-/-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
-followed by multiplication by its complex coefficient. -/
-theorem lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
-    Algebra.lmul ℝ ℂ (complexCoeff L) * wirtingerPartsCLM 1 (beltramiCoeff L hL : ℂ) = L := by
-  refine LinearMap.ext fun z ↦ ?_
-  conv_rhs => rw [eq_wirtingerPartsCLM L]
-  have ha := complexCoeff_ne_zero hL
-  simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
-    Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', beltramiCoeff_def, smul_eq_mul]
-  field_simp
-
-/-- If `L` is `z ↦ a (z + μ conj z)`, then `a` and `μ` are its coefficients. -/
-theorem complexCoeff_eq_and_beltramiCoeff_eq {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) {a μ : ℂ}
-    (h : L = Algebra.lmul ℝ ℂ a * wirtingerPartsCLM 1 μ) :
-    complexCoeff L = a ∧ (beltramiCoeff L hL : ℂ) = μ := by
-  have h1 : L 1 = a * (1 + μ) := by simp [h]
-  have hI : L I = a * (I - μ * I) := by
-    rw [h, mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, conj_I,
-      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', smul_eq_mul, smul_eq_mul]
-    ring
-  have ha : complexCoeff L = a := by
-    rw [complexCoeff_def, h1, hI]
-    linear_combination (-(a * (1 - μ)) / 2) * I_sq
-  refine ⟨ha, ?_⟩
-  have ha0 : a ≠ 0 := by
-    rw [← ha]
-    exact complexCoeff_ne_zero hL
-  rw [beltramiCoeff_def, ha, h1, hI, div_eq_iff ha0]
-  linear_combination (a * (1 - μ) / 2) * I_sq
-
 /-- Every nonzero complex number is `exp (-iπλ)` for some `λ ∈ ℂ`. -/
 theorem exists_exp_neg_pi_mul_mul_I_eq {a : ℂ} (ha : a ≠ 0) :
     ∃ l : ℂ, exp (-(π : ℂ) * l * I) = a := by
@@ -427,9 +299,9 @@ theorem exists_exp_neg_pi_mul_mul_I_eq {a : ℂ} (ha : a ≠ 0) :
 /-- **Phase lifts exist.** Every real-linear map of `ℂ` of positive determinant has a phase lift. -/
 theorem exists_isPhaseLift {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
     ∃ f : CircleDeg1Lift, IsPhaseLift L f := by
-  obtain ⟨l, hl⟩ := exists_exp_neg_pi_mul_mul_I_eq (complexCoeff_ne_zero hL)
-  have h := (isPhaseLift_lmul_exp l).mul (isPhaseLift_beltramiLift (beltramiCoeff L hL))
-  rw [hl, lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL] at h
+  obtain ⟨l, hl⟩ := exists_exp_neg_pi_mul_mul_I_eq (L.complexCoeff_ne_zero hL)
+  have h := (isPhaseLift_lmul_exp l).mul (isPhaseLift_beltramiLift (L.beltramiCoeff hL))
+  rw [hl, L.lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL] at h
   exact ⟨_, h⟩
 
 end TauCeti
