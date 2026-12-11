@@ -86,7 +86,7 @@ def IntertwiningMap.restrictScalars (f : V₁ →ₗ[k] V₂)
 
 /-- The bundled scalar-restricted intertwining map applies as the original linear map. -/
 @[simp]
-theorem IntertwiningMap.restrictScalars_apply (f : V₁ →ₗ[k] V₂)
+theorem IntertwiningMap.restrictScalars_apply_coe (f : V₁ →ₗ[k] V₂)
     (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) (v : V₁) :
     IntertwiningMap.restrictScalars (S := S) f hf v = f v := by
   simp [IntertwiningMap.restrictScalars, LinearMap.restrictScalars_apply]
@@ -97,7 +97,7 @@ theorem IntertwiningMap.restrictScalars_toLinearMap (f : V₁ →ₗ[k] V₂)
     (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
     (IntertwiningMap.restrictScalars (S := S) f hf).toLinearMap = f.restrictScalars S :=
   LinearMap.ext fun v => by
-    simp [IntertwiningMap.toLinearMap_apply, IntertwiningMap.restrictScalars_apply,
+    simp [IntertwiningMap.toLinearMap_apply, IntertwiningMap.restrictScalars_apply_coe,
       LinearMap.restrictScalars_apply]
 
 end IntertwiningRestrictScalars
