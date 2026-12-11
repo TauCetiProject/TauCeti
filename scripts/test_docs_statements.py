@@ -235,6 +235,12 @@ class StatementTextTests(unittest.TestCase):
         self.assertNotEqual(statements._layout("c = ' '"), statements._layout("c = '\t'"))
         self.assertEqual(statements._layout("f'  x' =\n '\\u{a0}'"), "f' x' = '\\u{a0}'")
         self.assertNotEqual(statements._layout("a\u00a0b"), statements._layout("a b"))
+        # a prime ending a name, `!` or `?` included, opens no character literal
+        for name in ["f'", "f!'", "f?'"]:
+            spaced = name + """ '"' "a  b" = True"""
+            self.assertNotEqual(statements._layout(spaced), statements._layout(spaced.replace("a  b", "a b")))
+        # only ASCII whitespace is layout at either end too
+        self.assertNotEqual(statements._layout("\u00a0x"), statements._layout("x"))
         self.assertEqual(statements._layout("«a  b»  =\n «c»"), "«a  b» = «c»")
 
 
@@ -313,6 +319,28 @@ class ExportTests(unittest.TestCase):
         gamma = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Sub.gamma"]
         self.assertEqual(gamma["type"], plain)
         self.assertEqual([a["binder"] for a in gamma["args"]], [binder])
+
+    def test_literal_contents_are_compared_with_the_page(self):
+        def collect(database_type, page_type):
+            doc, db = self.ws.docs()
+            _sql(db, "UPDATE name_info SET type = ? WHERE name = 'Demo.Sub.gamma'", T(database_type))
+            page = doc / "Demo" / "Sub" / "B.html"
+            text = page.read_text()
+            start = text.index('<div class="decl_type">', text.index('id="Demo.Sub.gamma"'))
+            end = text.index("</div>", start)
+            page.write_text(text[:start] + '<div class="decl_type">' + html.escape(page_type, quote=False)
+                            + text[end:])
+            return statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)
+        cases = ["'\u00a0' = '\u00a0'", """f!' '"' "a  b" = True""", """f?' '"' "a  b" = True"""]
+        for database_type in cases:
+            with self.subTest(database_type=database_type):
+                gamma = collect(database_type, database_type)["declarations"]["Demo.Sub.gamma"]
+                self.assertEqual(gamma["type"], database_type)
+        for database_type, page_type in [(cases[0], "' ' = '\u00a0'"),
+                                          *((c, c.replace("a  b", "a b")) for c in cases[1:])]:
+            with self.subTest(database_type=database_type, page_type=page_type):
+                with self.assertRaisesRegex(facts.FactsError, "type of Demo.Sub.gamma differs"):
+                    collect(database_type, page_type)
 
     def test_database_disagreeing_with_the_page_is_refused(self):
         cases = [

@@ -39,11 +39,11 @@ STATEMENTS_NAME = "statements.json.gz"
 _LINE_BREAK = re.compile(
     r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
     re.S)
-# A character literal (a prime after a name opens none), a string literal or an escaped
-# identifier: a space inside any of them is content. Layout is ASCII whitespace only, so a
-# no-break space is content wherever it stands.
+# A character literal (a prime after a name, which may end in `!` or `?`, opens none), a string
+# literal or an escaped identifier: a space inside any of them is content. Layout is ASCII
+# whitespace only, so a no-break space is content wherever it stands.
 _LITERAL_OR_SPACE = re.compile(
-    r"""((?<![\w'])'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'|"(?:\\.|[^"\\])*"|«[^»]*»)|[ \t\r\n]+""",
+    r"""((?<![\w'!?])'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'|"(?:\\.|[^"\\])*"|«[^»]*»)|[ \t\r\n]+""",
     re.S)
 _TAG = re.compile(r"<[^>]*>")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
@@ -192,7 +192,7 @@ def _db_signatures(db_path, wanted):
 def _layout(text: str) -> str:
     """`text` with each whitespace run outside a literal or `«…»` as one space, so that two texts
     agree exactly when they differ in layout alone: no token is joined to its neighbour."""
-    return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or " ", text).strip()
+    return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or " ", text).strip(" ")
 
 
 def _shown(fragment: str) -> str:
