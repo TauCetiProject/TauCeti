@@ -106,19 +106,25 @@ theorem restrict_pi_poissonMeasure_mul_weights (r : ℝ≥0) (p : StdSimplex ℝ
   · rw [Set.singleton_inter_of_notMem (s := {l : ι → ℕ | ∑ i, l i = n}) hk]
     simp [hk]
 
+/-- If the Poisson total `n` has nonzero mass, then the restriction of the Poisson product to
+the total `n`, divided by that mass, is the multinomial law of `n` trials. -/
+private theorem inv_smul_restrict_pi_poissonMeasure_mul_weights {r : ℝ≥0} (p : StdSimplex ℝ≥0 ι)
+    (n : ℕ) (hn : poissonMeasure r {n} ≠ 0) :
+    (poissonMeasure r {n})⁻¹ •
+        (Measure.pi (fun i => poissonMeasure (r * p.weights i))).restrict {k | ∑ i, k i = n} =
+      multinomialMeasure n p := by
+  rw [restrict_pi_poissonMeasure_mul_weights, smul_smul,
+    ENNReal.inv_mul_cancel hn (measure_ne_top _ _), one_smul]
+
 /-- If the Poisson law of rate `r` gives the total `n` a nonzero mass, then the multinomial law of
 `n` trials is at most the product of the Poisson laws of rates `r * pᵢ`, scaled by the inverse
 of that mass. -/
-theorem multinomialMeasure_le_smul_pi_poissonMeasure {r : ℝ≥0} (p : StdSimplex ℝ≥0 ι) (n : ℕ)
-    (hn : poissonMeasure r {n} ≠ 0) :
+theorem _root_.Convexity.StdSimplex.multinomialMeasure_le_smul_pi_poissonMeasure {r : ℝ≥0}
+    (p : StdSimplex ℝ≥0 ι) (n : ℕ) (hn : poissonMeasure r {n} ≠ 0) :
     multinomialMeasure n p ≤
       (poissonMeasure r {n})⁻¹ • Measure.pi (fun i => poissonMeasure (r * p.weights i)) := by
-  calc multinomialMeasure n p
-      = (poissonMeasure r {n})⁻¹ • (poissonMeasure r {n} • multinomialMeasure n p) := by
-        rw [smul_smul, ENNReal.inv_mul_cancel hn (measure_ne_top _ _), one_smul]
-    _ ≤ _ := by
-        rw [← restrict_pi_poissonMeasure_mul_weights]
-        exact smul_le_smul_left _ Measure.restrict_le_self
+  rw [← inv_smul_restrict_pi_poissonMeasure_mul_weights p n hn]
+  exact smul_le_smul_left _ Measure.restrict_le_self
 
 /-- Conditioning independent Poisson counts of rates `r * pᵢ` on a total with nonzero
 probability gives the multinomial law. At rate zero, this includes conditioning on total zero. -/
@@ -131,9 +137,7 @@ theorem cond_pi_poissonMeasure_mul_weights {r : ℝ≥0} (p : StdSimplex ℝ≥0
       {k | ∑ i, k i = n} = poissonMeasure r {n} := by
     simpa using congrArg (fun μ : Measure (ι → ℕ) => μ Set.univ)
       (restrict_pi_poissonMeasure_mul_weights r p n)
-  rw [ProbabilityTheory.cond, hmass,
-    restrict_pi_poissonMeasure_mul_weights, smul_smul,
-    ENNReal.inv_mul_cancel hn (measure_ne_top _ _), one_smul]
+  rw [ProbabilityTheory.cond, hmass, inv_smul_restrict_pi_poissonMeasure_mul_weights p n hn]
 
 /-- Every total has positive probability at a positive Poisson rate, so conditioning gives
 the multinomial law for every natural total. Zero-weight categories remain zero almost surely. -/

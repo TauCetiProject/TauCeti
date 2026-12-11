@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.UniformOn
-public import TauCeti.Geometry.Convex.ConvexSpace.NNReal
 public import TauCeti.Probability.Distributions.Categorical.Basic
 
 /-!

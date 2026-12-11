@@ -50,13 +50,6 @@ theorem coe_weights_toNNReal (p : StdSimplex ℝ X) (i : X) :
     (p.toNNReal.weights i : ℝ) = p.weights i := by
   simp [toNNReal, Real.toNNReal_of_nonneg (p.weights_nonneg _)]
 
-/-- The barycenter of the standard simplex, with weights in `ℝ≥0`, has every weight equal to
-`(card X)⁻¹`. -/
-@[simp]
-theorem weights_toNNReal_barycenter [Fintype X] [Nonempty X] (i : X) :
-    (barycenter : StdSimplex ℝ X).toNNReal.weights i = (Fintype.card X : ℝ≥0)⁻¹ :=
-  NNReal.coe_injective <| by simp [weights_barycenter_apply]
-
 /-- The weights of a point of a standard simplex over `ℝ≥0`, cast to `ℝ`, sum to `1`. -/
 theorem sum_coe_weights [Fintype X] (p : StdSimplex ℝ≥0 X) : ∑ i, (p.weights i : ℝ) = 1 := by
   exact_mod_cast p.total_of_fintype
@@ -97,3 +90,16 @@ theorem continuous_weights_apply_nnreal (i : ι) :
   (continuous_apply i).comp isClosedEmbedding_toFun_comp_weights_nnreal.continuous
 
 end Convexity.StdSimplex
+
+namespace TauCeti
+
+open Convexity
+
+/-- The barycenter of the standard simplex, with weights in `ℝ≥0`, has every weight equal to
+`(card X)⁻¹`. -/
+@[simp]
+theorem weights_toNNReal_barycenter {X : Type*} [Fintype X] [Nonempty X] (i : X) :
+    (StdSimplex.barycenter : StdSimplex ℝ X).toNNReal.weights i = (Fintype.card X : ℝ≥0)⁻¹ :=
+  NNReal.coe_injective <| by simp [StdSimplex.weights_barycenter_apply]
+
+end TauCeti
