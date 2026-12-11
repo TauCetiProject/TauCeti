@@ -11,10 +11,12 @@ public import TauCeti.Probability.LargeDeviations.LegendreRate
 # Chernoff's bound for sample means
 
 For a probability law `ν` on the real line, let `M_n` be the mean of `n + 1` independent
-observations. The exponential Markov inequality `MeasureTheory.Measure.sampleMeanLaw_Ici_mul_le`
-gives Chernoff's bound at a fixed slope,
-`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le_of_logMGF_le`: for `t ≥ 0` with
-`ν.logMGF t ≤ r`, `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. Optimizing over `t`, with Jensen's
+observations. The exponential Markov inequality
+`MeasureTheory.Measure.sampleMeanLaw_mul_le_of_forall_mul_le` gives Chernoff's bound at a fixed
+slope, `MeasureTheory.Measure.log_sampleMeanLaw_le_of_logMGF_le`: if `ν.logMGF t ≤ r` and every
+point `y` of a set `s` has `t x ≤ t y`, then `log P(M_n ∈ s) ≤ (n + 1) (r - t x)`. For `t ≥ 0`
+and `s = [x, ∞)` this is `MeasureTheory.Measure.log_sampleMeanLaw_Ici_le_of_logMGF_le`; for
+`t ≤ 0` it bounds the lower tail `(-∞, x]` in the same way. Optimizing over `t`, with Jensen's
 inequality for negative slopes, gives Chernoff's bound
 `MeasureTheory.Measure.log_sampleMeanLaw_Ici_le`: for an integrable `ν`, `x` above the mean and
 every `n`, `(n+1)⁻¹ log P(M_n ≥ x) ≤ -legendreRate (logMGF ν) x`.
@@ -34,23 +36,24 @@ open scoped ENNReal RealInnerProductSpace
 
 namespace MeasureTheory.Measure
 
-/-- **The exponential Markov inequality for real sample means.** For `t ≥ 0`, the probability
-that the mean of `n + 1` observations from `ν` is at least `x`, times `exp (t (n + 1) x)`, is at
-most the `(n + 1)`-st power of the exponential moment `∫ exp (t y) dν(y)`. -/
-theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t : ℝ} (ht : 0 ≤ t)
-    (x : ℝ) (n : ℕ) :
-    ν.sampleMeanLaw n (Ici x) * ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x))) ≤
+/-- **The exponential Markov inequality for real sample means.** If every point `y` of `s`
+satisfies `t x ≤ t y`, for a slope `t` of either sign, the probability that the mean of `n + 1`
+observations from `ν` lies in `s`, times `exp (t (n + 1) x)`, is at most the `(n + 1)`-st power
+of the exponential moment `∫ exp (t y) dν(y)`. The set `s` need not be measurable. -/
+theorem sampleMeanLaw_mul_le_of_forall_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    {t x : ℝ} {s : Set ℝ} (hs : ∀ y ∈ s, t * x ≤ t * y) (n : ℕ) :
+    ν.sampleMeanLaw n s * ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x))) ≤
       (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) := by
   set ε := ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x)))
   have hn : (0 : ℝ) ≤ (n + 1 : ℕ) := by positivity
-  have hsub : Ici x ⊆ {y : ℝ | ε ≤
+  have hsub : s ⊆ {y : ℝ | ε ≤
       ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫)} := by
     intro y hy
     apply ENNReal.ofReal_le_ofReal
     apply Real.exp_le_exp.2
     rw [real_inner_smul_left, RCLike.inner_apply, conj_trivial]
-    nlinarith [mul_le_mul_of_nonneg_left hy (mul_nonneg hn ht)]
-  calc ν.sampleMeanLaw n (Ici x) * ε
+    nlinarith [mul_le_mul_of_nonneg_left (hs y hy) hn]
+  calc ν.sampleMeanLaw n s * ε
       ≤ ε * ν.sampleMeanLaw n {y | ε ≤
           ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫)} := by
         rw [mul_comm]
@@ -61,19 +64,30 @@ theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t
         rw [lintegral_exp_inner_sampleMeanLaw_smul]
         simp_rw [← real_inner_comm t, RCLike.inner_apply, conj_trivial]
 
-/-- **Chernoff's bound at a fixed slope.** If `t ≥ 0` and `ν.logMGF t ≤ r`, then the mean `M_n`
-of `n + 1` independent observations from `ν` satisfies `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. -/
-theorem log_sampleMeanLaw_Ici_le_of_logMGF_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    {t r : ℝ} (ht : 0 ≤ t) (hr : ν.logMGF t ≤ r) (x : ℝ) (n : ℕ) :
-    ENNReal.log (ν.sampleMeanLaw n (Ici x)) ≤ ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) := by
+/-- **The exponential Markov inequality for upper tails of real sample means.** For `t ≥ 0`, the
+probability that the mean of `n + 1` observations from `ν` is at least `x`, times
+`exp (t (n + 1) x)`, is at most the `(n + 1)`-st power of the exponential moment
+`∫ exp (t y) dν(y)`. -/
+theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t : ℝ} (ht : 0 ≤ t)
+    (x : ℝ) (n : ℕ) :
+    ν.sampleMeanLaw n (Ici x) * ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x))) ≤
+      (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) :=
+  sampleMeanLaw_mul_le_of_forall_mul_le ν (fun _ hy ↦ mul_le_mul_of_nonneg_left hy ht) n
+
+/-- **Chernoff's bound at a fixed slope.** If every point `y` of `s` satisfies `t x ≤ t y`, for a
+slope `t` of either sign, and `ν.logMGF t ≤ r`, then the mean `M_n` of `n + 1` independent
+observations from `ν` satisfies `log P(M_n ∈ s) ≤ (n + 1) (r - t x)`. -/
+theorem log_sampleMeanLaw_le_of_logMGF_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    {t r x : ℝ} (hr : ν.logMGF t ≤ r) {s : Set ℝ} (hs : ∀ y ∈ s, t * x ≤ t * y) (n : ℕ) :
+    ENNReal.log (ν.sampleMeanLaw n s) ≤ ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) := by
   have hM : ∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν ≤ ENNReal.ofReal (Real.exp r) := by
     simpa [RCLike.inner_apply, mul_comm] using (logMGF_le_coe_iff t r).1 hr
-  -- The exponential Markov inequality: `P(M_n ≥ x) ≤ exp ((n + 1) r - t (n + 1) x)`.
-  have hP : ν.sampleMeanLaw n (Ici x) ≤
+  -- The exponential Markov inequality: `P(M_n ∈ s) ≤ exp ((n + 1) r - t (n + 1) x)`.
+  have hP : ν.sampleMeanLaw n s ≤
       ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r - t * (((n + 1 : ℕ) : ℝ) * x))) := by
     rw [Real.exp_sub, ENNReal.ofReal_div_of_pos (Real.exp_pos _),
       ENNReal.le_div_iff_mul_le (by simp [Real.exp_pos]) (by simp)]
-    refine (sampleMeanLaw_Ici_mul_le ν ht x n).trans ?_
+    refine (sampleMeanLaw_mul_le_of_forall_mul_le ν hs n).trans ?_
     calc (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1)
         ≤ ENNReal.ofReal (Real.exp r) ^ (n + 1) := by gcongr
       _ = ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r)) := by
@@ -82,6 +96,14 @@ theorem log_sampleMeanLaw_Ici_le_of_logMGF_le (ν : Measure ℝ) [IsProbabilityM
   rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
   congr 1
   ring
+
+/-- **Chernoff's bound for upper tails at a fixed slope.** If `t ≥ 0` and `ν.logMGF t ≤ r`, then
+the mean `M_n` of `n + 1` independent observations from `ν` satisfies
+`log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. -/
+theorem log_sampleMeanLaw_Ici_le_of_logMGF_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    {t r : ℝ} (ht : 0 ≤ t) (hr : ν.logMGF t ≤ r) (x : ℝ) (n : ℕ) :
+    ENNReal.log (ν.sampleMeanLaw n (Ici x)) ≤ ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) :=
+  log_sampleMeanLaw_le_of_logMGF_le ν hr (fun _ hy ↦ mul_le_mul_of_nonneg_left hy ht) n
 
 /-- **Chernoff's bound.** For an integrable probability law `ν` on `ℝ` and `x` at least its mean,
 the mean `M_n` of `n + 1` independent observations satisfies
