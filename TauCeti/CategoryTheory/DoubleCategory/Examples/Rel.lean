@@ -14,6 +14,7 @@ public import Mathlib.Logic.Relation
 public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Substitution
 
 /-!
 # The pseudo double category of types, functions, and relations
@@ -37,7 +38,9 @@ Main constructions and results:
 * Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
   their equipment formulas (`graphRel_looseComp_looseComp_converseGraphRel`,
   `converseGraphRel_looseComp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
-  `extendRelEquiv`), and the adjunction `extendRelFunctor f g ⊣ restrictRelFunctor f g`.
+  `extendRelEquiv`), the adjunction `extendRelFunctor f g ⊣ restrictRelFunctor f g`, and
+  agreement with the general equipment functors (`restrictFunctor_eq_restrictRelFunctor`,
+  `extendFunctor_eq_extendRelFunctor`).
 * Characterization of cells between unit or graph relations (`nonempty_cell_looseId_iff`,
   `nonempty_globular_graphRel_iff`) and transposition of cells by `Function.swap`
   (`swapCellEquiv`).
@@ -700,6 +703,51 @@ def extendRelAdjunction {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
           naturality := fun _ _ _ => Subsingleton.elim _ _ }
       left_triangle := Subsingleton.elim _ _
       right_triangle := Subsingleton.elim _ _ }
+
+/-- In `RelDbl.{u}`, the chosen companion loose arrow of a function is its graph relation. -/
+@[simp]
+theorem companionChoose_loose {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+    (Companion.choose f).loose = graphRel f := by
+  let iso := Companion.uniqueUpToIso (Companion.choose f) (graphRelCompanion f)
+  ext x y
+  exact ⟨fun h => cell_apply iso.hom h, fun h => cell_apply iso.inv h⟩
+
+/-- In `RelDbl.{u}`, the chosen conjoint loose arrow of a function is its converse graph
+relation. -/
+@[simp]
+theorem conjointChoose_loose {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+    (Conjoint.choose f).loose = converseGraphRel f := by
+  let iso := Conjoint.uniqueUpToIso (Conjoint.choose f) (converseGraphRelConjoint f)
+  ext y x
+  exact ⟨fun h => cell_apply iso.hom h, fun h => cell_apply iso.inv h⟩
+
+/-- In `RelDbl.{u}`, general equipment restriction reduces to `Function.bicompl`. -/
+@[simp]
+theorem restrict_eq_bicompl {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (S : LooseHom Z W) (g : Y ⟶ W) :
+    IsEquipment.restrict f S g = Function.bicompl S f g := by
+  dsimp only [IsEquipment.restrict]
+  rw [companionChoose_loose, conjointChoose_loose, graphRel_looseComp_looseComp_converseGraphRel]
+
+/-- In `RelDbl.{u}`, general equipment extension reduces to `Relation.Map`. -/
+@[simp]
+theorem extend_eq_map {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : LooseHom X Y) (g : Y ⟶ W) :
+    IsEquipment.extend f R g = Relation.Map R f g := by
+  dsimp only [IsEquipment.extend]
+  rw [conjointChoose_loose, companionChoose_loose, converseGraphRel_looseComp_looseComp_graphRel]
+
+/-- The general equipment restriction functor on `RelDbl.{u}` equals `restrictRelFunctor` on the
+nose. -/
+theorem restrictFunctor_eq_restrictRelFunctor {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
+    IsEquipment.restrictFunctor f g = restrictRelFunctor f g := by
+  refine CategoryTheory.Functor.ext (fun S => restrict_eq_bicompl f S g) (fun {S₁ S₂} α => ?_)
+  exact IsFlat.subsingleton_cell.elim _ _
+
+/-- The general equipment extension functor on `RelDbl.{u}` equals `extendRelFunctor` on the
+nose. -/
+theorem extendFunctor_eq_extendRelFunctor {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
+    IsEquipment.extendFunctor f g = extendRelFunctor f g := by
+  refine CategoryTheory.Functor.ext (fun R => extend_eq_map f R g) (fun {R₁ R₂} α => ?_)
+  exact IsFlat.subsingleton_cell.elim _ _
 
 /-! ### Tight 2-cells and duality -/
 
