@@ -38,12 +38,20 @@ def Consistent (Ax Γ : Set (Formula α)) : Prop :=
 def IsMaxConsistent (Ax Γ : Set (Formula α)) : Prop :=
   Consistent Ax Γ ∧ ∀ φ, φ ∈ Γ ∨ φ.neg ∈ Γ
 
-variable {Ax Γ : Set (Formula α)} {φ ψ : Formula α}
+variable {Ax Ax' Γ Δ : Set (Formula α)} {φ ψ : Formula α}
 
 theorem consistent_iff : Consistent Ax Γ ↔ ¬ Derives Ax Γ bot := (Iff.rfl)
 
 theorem isMaxConsistent_iff :
     IsMaxConsistent Ax Γ ↔ Consistent Ax Γ ∧ ∀ φ, φ ∈ Γ ∨ φ.neg ∈ Γ := (Iff.rfl)
+
+/-- Consistency persists under removal of hypotheses. -/
+theorem Consistent.anti (hΔ : Consistent Ax Δ) (h : Γ ⊆ Δ) : Consistent Ax Γ :=
+  fun hd => hΔ (hd.mono h)
+
+/-- Consistency persists under removal of extra axioms. -/
+theorem Consistent.anti_axioms (hΓ : Consistent Ax' Γ) (h : Ax ⊆ Ax') : Consistent Ax Γ :=
+  fun hd => hΓ (hd.mono_axioms h)
 
 /-- A consistent set omits falsity. -/
 theorem Consistent.bot_notMem (hΓ : Consistent Ax Γ) : bot ∉ Γ :=
@@ -72,7 +80,7 @@ theorem exists_isMaxConsistent_of_consistent (hΓ : Consistent Ax Γ) :
     ∃ Δ, Γ ⊆ Δ ∧ IsMaxConsistent Ax Δ := by
   have hfin : Order.IsOfFiniteCharacter {Δ | Consistent Ax Δ} := by
     intro Δ
-    refine ⟨fun h _ hsub _ hd => h (hd.mono hsub), ?_⟩
+    refine ⟨fun h _ hsub _ => Consistent.anti h hsub, ?_⟩
     intro h hd
     obtain ⟨l, hl, hp⟩ := derives_iff.mp hd
     exact h _ (fun {ψ} => hl ψ) l.finite_toSet (derives_iff.mpr ⟨l, fun _ hψ => hψ, hp⟩)
@@ -84,11 +92,18 @@ theorem exists_isMaxConsistent_of_consistent (hΓ : Consistent Ax Γ) :
 
 namespace IsMaxConsistent
 
+/-- A maximal consistent set is consistent. -/
+theorem consistent (hΓ : IsMaxConsistent Ax Γ) : Consistent Ax Γ := hΓ.1
+
+/-- A maximal consistent set contains each formula or its negation. -/
+theorem mem_or_neg_mem (hΓ : IsMaxConsistent Ax Γ) (φ : Formula α) :
+    φ ∈ Γ ∨ φ.neg ∈ Γ := hΓ.2 φ
+
 /-- A maximal consistent set contains all and only its derivable formulas. -/
 theorem derives_iff (hΓ : IsMaxConsistent Ax Γ) : Derives Ax Γ φ ↔ φ ∈ Γ := by
-  refine ⟨fun h => (hΓ.2 φ).resolve_right fun hn => ?_, Derives.of_mem⟩
+  refine ⟨fun h => (hΓ.mem_or_neg_mem φ).resolve_right fun hn => ?_, Derives.of_mem⟩
   rw [neg_def] at hn
-  exact hΓ.1 ((Derives.of_mem hn).mp h)
+  exact hΓ.consistent ((Derives.of_mem hn).mp h)
 
 /-- Membership of an implication is material implication on membership. -/
 theorem imp_mem_iff (hΓ : IsMaxConsistent Ax Γ) :
@@ -98,14 +113,14 @@ theorem imp_mem_iff (hΓ : IsMaxConsistent Ax Γ) :
   · exact fun h hφ => hΓ.derives_iff.mp ((Derives.of_mem h).mp (.of_mem hφ))
   · intro h
     apply hΓ.derives_iff.mp
-    rcases hΓ.2 φ with hφ | hn
+    rcases hΓ.mem_or_neg_mem φ with hφ | hn
     · exact derives_insert_iff.mp (.of_mem (Set.mem_insert_of_mem _ (h hφ)))
     · have ht : IsTautology (imp φ.neg (imp φ ψ)) := by simp [isTautology_iff]; tauto
       exact (Proves.taut ht).derives.mp (.of_mem hn)
 
 /-- A maximal consistent set contains a negation exactly when it omits the formula. -/
 theorem neg_mem_iff (hΓ : IsMaxConsistent Ax Γ) : φ.neg ∈ Γ ↔ φ ∉ Γ := by
-  simp only [neg_def, hΓ.imp_mem_iff, hΓ.1.bot_notMem, or_false]
+  simp only [neg_def, hΓ.imp_mem_iff, hΓ.consistent.bot_notMem, or_false]
 
 end IsMaxConsistent
 
