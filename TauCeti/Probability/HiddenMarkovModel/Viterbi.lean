@@ -90,13 +90,6 @@ theorem viterbi_congr {z : ℕ → Y} {n : ℕ} (h : ∀ t ≤ n, y t = z t) (s 
   | succ n ih =>
     simp only [viterbi_succ, ih (fun t ht ↦ h t (ht.trans (Nat.le_succ n))), h (n + 1) le_rfl]
 
-/-- At fixed horizon and terminal state the score is measurable in the observations. -/
-@[fun_prop] theorem measurable_viterbi [Countable S] (n : ℕ) (s : S) :
-    Measurable fun z : ℕ → Y ↦ M.viterbi z n s := by
-  induction n generalizing s with
-  | zero => simp only [viterbi_zero]; fun_prop
-  | succ n ih => simp only [viterbi_succ]; fun_prop
-
 /-- A terminal supremum is bounded by the sum of all the terminal path weights. -/
 theorem viterbi_le_forward (n : ℕ) (s : S) : M.viterbi y n s ≤ M.forward y n s := by
   induction n generalizing s with
@@ -106,6 +99,28 @@ theorem viterbi_le_forward (n : ℕ) (s : S) : M.viterbi y n s ≤ M.forward y n
     gcongr
     exact iSup_le fun r ↦ (mul_le_mul_left (ih r) _).trans 
       (le_tsum (fun a ↦ M.forward y n a * M.trans a s) r)
+
+/-- At fixed horizon and terminal state the score is measurable in the observations. The
+supremum in the recursion can be restricted to the countably many reachable predecessors. -/
+@[fun_prop] theorem measurable_viterbi (n : ℕ) (s : S) :
+    Measurable fun z : ℕ → Y ↦ M.viterbi z n s := by
+  induction n generalizing s with
+  | zero => simp only [viterbi_zero]; fun_prop
+  | succ n ih =>
+    have : Countable (M.reachableStates n) := (M.countable_reachableStates n).to_subtype
+    have hsup (z : ℕ → Y) : (⨆ r, M.viterbi z n r * M.trans r s) =
+        ⨆ r : M.reachableStates n, M.viterbi z n r * M.trans r s := by
+      apply le_antisymm
+      · refine iSup_le fun r ↦ ?_
+        by_cases hr : r ∈ M.reachableStates n
+        · exact le_iSup (fun u : M.reachableStates n ↦ M.viterbi z n u * M.trans u s) ⟨r, hr⟩
+        · have hv : M.viterbi z n r = 0 := nonpos_iff_eq_zero.mp
+            ((M.viterbi_le_forward z n r).trans_eq
+              (M.forward_eq_zero_of_notMem_reachableStates z hr))
+          simp [hv]
+      · exact iSup_le fun r ↦ le_iSup (fun u ↦ M.viterbi z n u * M.trans u s) r.val
+    simp only [viterbi_succ, hsup]
+    exact (Measurable.iSup fun r : M.reachableStates n ↦ (ih r).mul_const _).mul (by fun_prop)
 
 /-- With at most one nonzero terminal path weight, summation agrees with the supremum. -/
 theorem viterbi_eq_forward_of_subsingleton (n : ℕ) (s : S)
@@ -252,7 +267,7 @@ theorem viterbiLog_congr {z : ℕ → Y} {n : ℕ} (h : ∀ t ≤ n, y t = z t) 
   rw [viterbiLog_eq_log_viterbi, viterbiLog_eq_log_viterbi, M.viterbi_congr y h s]
 
 /-- The log score at a fixed time and state is measurable in the observation sequence. -/
-@[fun_prop] theorem measurable_viterbiLog [Countable S] (n : ℕ) (s : S) :
+@[fun_prop] theorem measurable_viterbiLog (n : ℕ) (s : S) :
     Measurable fun z : ℕ → Y ↦ M.viterbiLog z n s := by
   simp only [viterbiLog_eq_log_viterbi]
   exact ENNReal.measurable_log.comp (M.measurable_viterbi n s)
