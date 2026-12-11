@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Diagonal
 public import TauCeti.GroupTheory.Perm.Coxeter
 
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+
 /-!
 # The monomial subgroup of the Steinberg group modulo its diagonal subgroup
 
@@ -465,8 +467,8 @@ noncomputable def monomialSubgroupQuotientMulEquivPerm :
 theorem monomialSubgroupQuotientMulEquivPerm_mk (g : monomialSubgroup ι R) :
     monomialSubgroupQuotientMulEquivPerm ι R g = monomialSubgroupPerm ι R g := by
   rw [monomialSubgroupQuotientMulEquivPerm, MulEquiv.trans_apply,
-    QuotientGroup.quotientMulEquivOfEq_mk, QuotientGroup.quotientKerEquivOfSurjective,
-    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
+    QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
 
 /-- The inverse of the isomorphism `W_ι(R) / H_ι(R) ≃ Equiv.Perm ι` sends the transposition of `i`
 and `j` to the class of the Weyl element `w_{ij}(1)`. -/

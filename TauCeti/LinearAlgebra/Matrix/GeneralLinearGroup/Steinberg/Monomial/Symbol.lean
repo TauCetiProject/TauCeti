@@ -372,6 +372,11 @@ theorem symbol_neg_one_neg_one (hn : 3 ≤ n) {i j : Fin n} (hij : i ≠ j) :
   rw [← commutatorElement_h_h_eq_symbol hn hki.symm hij hkj,
     commutatorElement_h_neg_one_h_neg_one hki.symm hij hkj]
 
+/-- `{-1, -1}_n` squares to `1` when the units of `R` commute, by multiplicativity of the symbol
+in its first argument. -/
+theorem symbol_neg_one_neg_one_sq (hn : 3 ≤ n) : symbol (R := R) hn (-1) (-1) ^ 2 = 1 := by
+  rw [sq, ← symbol_mul_left, neg_one_mul, neg_neg, symbol_one_left]
+
 end Symbol
 
 /-- **The Steinberg relation for the finite-rank symbol** (Milnor, Lemma 9.8): over a commutative

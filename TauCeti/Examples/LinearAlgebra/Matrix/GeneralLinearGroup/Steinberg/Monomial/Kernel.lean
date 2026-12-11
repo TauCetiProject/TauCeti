@@ -41,8 +41,7 @@ example (hn : 3 ≤ n) :
 /-- **`C_n(ℤ)` has at most two elements**, since `{-1, -1}_n` squares to `1`. -/
 example (hn : 3 ≤ n) : Nat.card (monomialKernel (Fin n) ℤ) ≤ 2 := by
   rw [monomialKernel_int_eq_zpowers hn, Nat.card_zpowers]
-  refine orderOf_le_of_pow_eq_one two_pos ?_
-  rw [sq, ← symbol_mul_left, neg_one_mul, neg_neg, symbol_one_left]
+  exact orderOf_le_of_pow_eq_one two_pos (symbol_neg_one_neg_one_sq hn)
 
 /-- Over `ℤ` the monomial kernel `C_3(ℤ)` has at most the two elements `1` and `w_{12}(1)⁴`. -/
 example : (monomialKernel (Fin 3) ℤ : Set (IndexedSteinbergGroup (Fin 3) ℤ)) ⊆
@@ -50,9 +49,7 @@ example : (monomialKernel (Fin 3) ℤ : Set (IndexedSteinbergGroup (Fin 3) ℤ))
   intro g hg
   rw [SetLike.mem_coe, monomialKernel_int_eq_zpowers le_rfl, Subgroup.mem_zpowers_iff] at hg
   obtain ⟨k, rfl⟩ := hg
-  have hsq : symbol (R := ℤ) (le_refl 3) (-1) (-1) ^ 2 = 1 := by
-    rw [sq, ← symbol_mul_left, neg_one_mul, neg_neg, symbol_one_left]
-  rw [← symbol_neg_one_neg_one le_rfl, zpow_eq_zpow_emod' k hsq]
+  rw [← symbol_neg_one_neg_one le_rfl, zpow_eq_zpow_emod' k (symbol_neg_one_neg_one_sq le_rfl)]
   rcases Int.emod_two_eq_zero_or_one k with h | h <;> simp [h]
 
 end Int
