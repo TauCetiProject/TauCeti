@@ -46,6 +46,8 @@ right of `i` — exactly once.
 * `TauCeti.ModularGroup.exists_smul_mem_fd_left`: every orbit meets that part of `𝒟`.
 * `ModularGroup.im_smul_eq_or_le_inv`: the imaginary part of an `SL(2, ℤ)`-translate of `z` is
   either `Im z` or at most `(Im z)⁻¹`.
+* `ModularGroup.im_smul_I`: the imaginary part of the translate of `i` by `(a, b; c, d)` is
+  `1 / (c ^ 2 + d ^ 2)`.
 * `TauCeti.ModularGroup.im_smul_vadd_I_le_one`: every `PSL(2, ℤ)`-translate of a point `x + i`
   has height at most `1`.
 
@@ -294,6 +296,22 @@ theorem im_smul_eq_or_le_inv (g : SL(2, ℤ)) (z : ℍ) :
       simpa using z.c_mul_im_sq_le_normSq_denom g
     rw [div_le_iff₀ hden, inv_mul_eq_div, le_div_iff₀ hz]
     nlinarith
+
+/-- The squared norm of the automorphy factor `c i + d` of `g = (a, b; c, d)` in `SL(2, ℤ)` at `i`
+is `c ^ 2 + d ^ 2`. -/
+theorem normSq_denom_I (g : SL(2, ℤ)) :
+    Complex.normSq (denom g UpperHalfPlane.I) = ((g 1 0 ^ 2 + g 1 1 ^ 2 : ℤ) : ℝ) := by
+  rw [denom_apply, UpperHalfPlane.coe_I, Complex.normSq_apply]
+  simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
+    Complex.I_im, Complex.intCast_re, Complex.intCast_im]
+  push_cast
+  ring
+
+/-- The imaginary part of the translate of `i` by `g = (a, b; c, d)` in `SL(2, ℤ)` is
+`1 / (c ^ 2 + d ^ 2)`. -/
+theorem im_smul_I (g : SL(2, ℤ)) :
+    (g • UpperHalfPlane.I).im = 1 / ((g 1 0 ^ 2 + g 1 1 ^ 2 : ℤ) : ℝ) := by
+  rw [im_smul_eq_div_normSq, normSq_denom_I, UpperHalfPlane.I_im]
 
 end ModularGroup
 

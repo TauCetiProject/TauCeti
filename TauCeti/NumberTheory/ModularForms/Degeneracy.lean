@@ -477,6 +477,12 @@ lemma levelRaise_one_apply [𝒢'.HasDetOne] (h : 𝒢' ≤ ConjAct.toConjAct (s
     (f : CuspForm 𝒢 k) (τ : ℍ) : levelRaise 1 h f τ = f τ := by
   simp
 
+/-- `V₁ f` has the `q`-expansion of `f`, the two being the same function. -/
+lemma _root_.CuspForm.qExpansion_levelRaise_one [𝒢'.HasDetOne]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • 𝒢) (f : CuspForm 𝒢 k) :
+    qExpansion 1 (levelRaise 1 h f) = qExpansion 1 f :=
+  congrArg (qExpansion 1) (funext (levelRaise_one_apply h f))
+
 /-- **`V₁` is the restriction map, as forms.** The pointwise statement of
 `TauCeti.CuspForm.levelRaise_one_apply`, packaged as an equality of cusp forms: at `d = 1` the
 level-raising operator *is* `restrict`. This is what lets a statement about `V_d` be specialised to
