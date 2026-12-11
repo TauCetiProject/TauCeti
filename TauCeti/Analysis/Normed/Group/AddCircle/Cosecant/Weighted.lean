@@ -46,13 +46,11 @@ private theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset 
     have hkj' := hsep k hk j hj hjk.symm
     rw [abs_sub_comm] at hkj'
     exact Ioc_disjoint_Ioc_of_add_le_abs_sub (r := r j / 2) (s := r k / 2) (by linarith)
-  have hdom : Icc a b ⊆ Ioo 0 π := fun t ht ↦ ⟨ha.trans_le ht.1, ht.2.trans_lt hb⟩
-  have hconv := convexOn_inv_sin_sq_Ioo.subset hdom (convex_Icc a b)
+  have hconv := convexOn_inv_sin_sq_Ioo.subset (Icc_subset_Ioo ha hb) (convex_Icc a b)
   have hint : IntegrableOn f (Ioc a b) := hconv.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  have hcover : (⋃ j ∈ s, Ioc (l j) (u j)) ⊆ Ioc a b := by
-    intro t ht
-    obtain ⟨j, hj, hjt⟩ := Set.mem_iUnion₂.mp ht
-    exact ⟨(hends j hj).1.trans_lt hjt.1, hjt.2.trans (hends j hj).2⟩
+  have hsubIoc (j) (hj : j ∈ s) : Ioc (l j) (u j) ⊆ Ioc a b :=
+    Ioc_subset_Ioc (hends j hj).1 (hends j hj).2
+  have hcover : (⋃ j ∈ s, Ioc (l j) (u j)) ⊆ Ioc a b := iUnion₂_subset hsubIoc
   rw [integral_of_le hab]
   calc
     _ ≤ ∑ j ∈ s, ∫ t in Ioc (l j) (u j), f t := by
@@ -67,7 +65,7 @@ private theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset 
         exact mul_nonpos_of_nonpos_of_nonneg (hw ▸ sub_nonpos.mpr hlu) (by positivity)
     _ = ∫ t in ⋃ j ∈ s, Ioc (l j) (u j), f t :=
       (integral_biUnion_finset s (fun _ _ ↦ measurableSet_Ioc) hdisj fun j hj ↦
-        hint.mono_set (fun _ ht ↦ hcover (Set.mem_iUnion₂.mpr ⟨j, hj, ht⟩))).symm
+        hint.mono_set (hsubIoc j hj)).symm
     _ ≤ _ := setIntegral_mono_set hint (.of_forall fun t ↦ inv_nonneg.mpr (sq_nonneg (sin t)))
       (.of_forall fun _ hx ↦ hcover hx)
 
@@ -102,8 +100,9 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
     have hcomp : ((y j - y k : ℝ) : UnitAddCircle) = ((x j - x k : ℝ) : UnitAddCircle) := by
       simp only [AddCircle.coe_sub, hy, sub_sub_sub_cancel_right]
     have hdist : ‖((x j - x k : ℝ) : UnitAddCircle)‖ ≤ |y j - y k| := by
-      rw [← hcomp, UnitAddCircle.norm_eq]
-      simpa only [Int.cast_zero, sub_zero] using round_le (y j - y k) 0
+      rw [← hcomp, ← Real.norm_eq_abs]
+      -- The unit circle is the normed quotient of ℝ by the integer multiples of 1.
+      exact QuotientAddGroup.norm_mk_le_norm (S := AddSubgroup.zmultiples (1 : ℝ))
     simpa only [← mul_sub, abs_mul, abs_of_pos pi_pos] using mul_le_mul_of_nonneg_left
       ((hsep j (Finset.mem_of_mem_erase hj) k (Finset.mem_of_mem_erase hk) hne).trans hdist)
       pi_pos.le
@@ -141,10 +140,10 @@ theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
   have hcut : (∫ t in a..π - a, (sin t ^ 2)⁻¹) ≤ 4 / (π * δ i) := by
     have hsub : uIcc a (π - a) ⊆ Ioo 0 π := by
       rw [uIcc_of_le hab]
-      exact fun _ h ↦ ⟨ha.trans_le h.1, h.2.trans_lt (sub_lt_self π ha)⟩
+      exact Icc_subset_Ioo ha (sub_lt_self π ha)
     rw [integral_inv_sin_sq (fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne')]
     have hreflect : cot (π - a) = -cot a := by
-      simp only [← tan_inv_eq_cot, tan_periodic.sub_eq', tan_neg, inv_neg]
+      simp only [← tan_inv_eq_cot, tan_pi_sub, inv_neg]
     rw [hreflect, sub_neg_eq_add]
     have hcot : cot a ≤ a⁻¹ := by
       simpa only [tan_inv_eq_cot] using inv_anti₀ ha (le_tan ha.le haπ)
