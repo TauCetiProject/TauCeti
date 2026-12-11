@@ -37,14 +37,15 @@ weights are uniform.
 * `TauCeti.attentionScores`: the scores `S_ij = Q_i ⬝ᵥ K_j / √(card d)`.
 * `TauCeti.attentionProbs`: the weights `P_i· = softmax (S_i·)`.
 * `TauCeti.attention`: scaled dot-product attention, row `i` being `Σ_j P_ij V_j`.
-* `TauCeti.attentionDeriv`: its derivative in the direction `(dQ, dK, dV)`.
+* `TauCeti.attentionDeriv`: its derivative in the direction `(dQ, dK, dV)`, bundled as a
+  continuous linear map in `TauCeti.attentionDerivCLM`.
 * `TauCeti.attentionBackScores`, `TauCeti.attentionBackQ`, `TauCeti.attentionBackK`,
   `TauCeti.attentionBackV`: the backward maps.
 
 ## Main results
 
-* `TauCeti.differentiable_attention`, `TauCeti.fderiv_attention_apply`: attention is
-  differentiable in `(Q, K, V)`, with derivative `TauCeti.attentionDeriv`.
+* `TauCeti.hasFDerivAt_attention`: attention has derivative `TauCeti.attentionDerivCLM` at every
+  `(Q, K, V)`; `TauCeti.differentiable_attention` and `TauCeti.fderiv_attention_apply` follow.
 * `TauCeti.sum_attentionDeriv_dotProduct`: the backward maps are the transpose of the derivative.
 
 ## References
@@ -259,28 +260,56 @@ private theorem hasFDerivAt_attention_row (Q : n → d → ℝ) (K : m → d →
     ContinuousLinearMap.coe_pi', ContinuousLinearMap.coe_snd', softmaxJacobian_mulVec, hSL,
     Finset.sum_add_distrib, attentionDeriv_def, ← attentionProbs_def, dotProduct]
 
+/-- The derivative of attention at `(Q, K, V)`, bundled as a continuous linear map of the
+direction `(dQ, dK, dV)`: its value is `attentionDeriv Q K V dQ dK dV`. -/
+def attentionDerivCLM (Q : n → d → ℝ) (K : m → d → ℝ) (V : m → e → ℝ) :
+    (n → d → ℝ) × (m → d → ℝ) × (m → e → ℝ) →L[ℝ] n → e → ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun dx ↦ attentionDeriv Q K V dx.1 dx.2.1 dx.2.2
+      map_add' := fun dx dy ↦ funext fun i ↦ by
+        obtain ⟨L, -, hL⟩ := hasFDerivAt_attention_row Q K V i
+        simpa only [hL, Pi.add_apply] using map_add L dx dy
+      map_smul' := fun c dx ↦ funext fun i ↦ by
+        obtain ⟨L, -, hL⟩ := hasFDerivAt_attention_row Q K V i
+        simpa only [hL, RingHom.id_apply, Pi.smul_apply] using map_smul L c dx }
+
+/-- The bundled derivative of attention applied to `(dQ, dK, dV)` is
+`attentionDeriv Q K V dQ dK dV`. -/
+@[simp]
+theorem attentionDerivCLM_apply (Q : n → d → ℝ) (K : m → d → ℝ) (V : m → e → ℝ)
+    (dQ : n → d → ℝ) (dK : m → d → ℝ) (dV : m → e → ℝ) :
+    attentionDerivCLM Q K V (dQ, dK, dV) = attentionDeriv Q K V dQ dK dV := by
+  rw [attentionDerivCLM.eq_def]
+  rfl
+
+/-- **The derivative of attention.** At `(Q, K, V)`, the map `(Q, K, V) ↦ attention Q K V` has
+derivative `attentionDerivCLM Q K V`, which sends the direction `(dQ, dK, dV)` to
+`attentionDeriv Q K V dQ dK dV`, that is `P dV + (P ⊙ (dS - rowsum (P ⊙ dS) 1ᵀ)) V` with
+`dS = dQ Kᵀ / √d + Q dKᵀ / √d`. -/
+theorem hasFDerivAt_attention (Q : n → d → ℝ) (K : m → d → ℝ) (V : m → e → ℝ) :
+    HasFDerivAt (fun x : (n → d → ℝ) × (m → d → ℝ) × (m → e → ℝ) ↦ attention x.1 x.2.1 x.2.2)
+      (attentionDerivCLM Q K V) (Q, K, V) := by
+  cases nonempty_fintype n
+  cases nonempty_fintype e
+  refine hasFDerivAt_pi'.2 fun i ↦ ?_
+  obtain ⟨L, hL, hLe⟩ := hasFDerivAt_attention_row Q K V i
+  refine hL.congr_fderiv (ContinuousLinearMap.ext fun dx ↦ ?_)
+  rw [hLe]
+  rfl
+
 /-- Scaled dot-product attention is differentiable in the queries, keys and values. -/
 theorem differentiable_attention :
     Differentiable ℝ (fun x : (n → d → ℝ) × (m → d → ℝ) × (m → e → ℝ) ↦
-      attention x.1 x.2.1 x.2.2) := fun x ↦ by
-  cases nonempty_fintype n
-  cases nonempty_fintype e
-  exact differentiableAt_pi.2 fun i ↦
-    (hasFDerivAt_attention_row x.1 x.2.1 x.2.2 i).choose_spec.1.differentiableAt
+      attention x.1 x.2.1 x.2.2) := fun x ↦
+  (hasFDerivAt_attention x.1 x.2.1 x.2.2).differentiableAt
 
-/-- **The derivative of attention.** The derivative of `(Q, K, V) ↦ attention Q K V` in the
-direction `(dQ, dK, dV)` is `attentionDeriv Q K V dQ dK dV`, that is
-`P dV + (P ⊙ (dS - rowsum (P ⊙ dS) 1ᵀ)) V` with `dS = dQ Kᵀ / √d + Q dKᵀ / √d`. -/
+/-- The derivative of `(Q, K, V) ↦ attention Q K V` in the direction `(dQ, dK, dV)` is
+`attentionDeriv Q K V dQ dK dV`. -/
 theorem fderiv_attention_apply (Q : n → d → ℝ) (K : m → d → ℝ) (V : m → e → ℝ)
     (dQ : n → d → ℝ) (dK : m → d → ℝ) (dV : m → e → ℝ) :
     fderiv ℝ (fun x : (n → d → ℝ) × (m → d → ℝ) × (m → e → ℝ) ↦ attention x.1 x.2.1 x.2.2)
       (Q, K, V) (dQ, dK, dV) = attentionDeriv Q K V dQ dK dV := by
-  cases nonempty_fintype n
-  cases nonempty_fintype e
-  funext i
-  rw [fderiv_pi fun i ↦ (hasFDerivAt_attention_row Q K V i).choose_spec.1.differentiableAt,
-    ContinuousLinearMap.pi_apply, (hasFDerivAt_attention_row Q K V i).choose_spec.1.fderiv,
-    (hasFDerivAt_attention_row Q K V i).choose_spec.2]
+  rw [(hasFDerivAt_attention Q K V).fderiv, attentionDerivCLM_apply]
 
 end Deriv
 
@@ -323,7 +352,8 @@ theorem sum_attentionDeriv_dotProduct (Q : n → d → ℝ) (K : m → d → ℝ
   simp only [hrow, Finset.sum_add_distrib]
   simp only [attentionBackQ_def, attentionBackK_def, attentionBackV_def, dotProduct_smul,
     dotProduct_sum, smul_eq_mul, Finset.mul_sum]
-  rw [Finset.sum_comm (γ := m) (α := n) (β := ℝ), Finset.sum_comm (γ := m) (α := n) (β := ℝ)]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset m)) (t := (Finset.univ : Finset n)),
+    Finset.sum_comm (s := (Finset.univ : Finset m)) (t := (Finset.univ : Finset n))]
   simp only [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [attentionScores_apply, dotProduct_comm (dK j) (Q i), dotProduct_comm (dV j) (dO i)]
