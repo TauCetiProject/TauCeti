@@ -21,7 +21,8 @@ particular, if `p` and `q` also agree at an index where `p` has a left-regular c
 Over a ring, division by a monic `Φ` of degree `k` sends polynomials of degree less than `k + N`
 to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ` modulo an element
 `t` has remainder divisible by `t`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
-has degree at most its degree.
+has degree at most its degree. The quotient of `p` by `X - a` has the coefficients
+`∑ₖ aᵏ p_{n + k + 1}` of synthetic division.
 
 Over a ring, the remainder of `p` modulo `X ^ n` is its truncation below degree `n`: it keeps the
 coefficients of `p` in degrees `< n` and has no others. Over a commutative ring this reads the
@@ -36,6 +37,8 @@ representative, in degrees `< n`.
   invertible leading coefficient, `q.natDegree ≤ p.natDegree`, and agreeing with `p` at a
   left-regular coefficient equals `p`.
 * `Polynomial.degree_divByMonic_lt_of_degree_lt`: if `deg q < deg Φ + N` then `deg (q /ₘ Φ) < N`.
+* `Polynomial.coeff_divByMonic_X_sub_C_eq_sum_range`: synthetic division by `X - a`, the
+  coefficients of the quotient as sums over `k < deg p`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
   remainder of `q` modulo `Φ`.
 * `Polynomial.Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul`: if a monic `f` satisfies `f ≡ Φ a`
@@ -129,6 +132,21 @@ theorem coeff_modByMonic_X_pow_of_le (p : R[X]) {n k : ℕ} (hk : n ≤ k) :
   refine coeff_eq_zero_of_degree_lt ((degree_modByMonic_lt p (monic_X_pow n)).trans_le ?_)
   rw [degree_X_pow]
   exact_mod_cast hk
+
+/-- **Synthetic division by `X - a`.** The coefficient of `Xⁿ` in the quotient of `p` by `X - a`
+is `∑ₖ aᵏ p_{n + k + 1}`, the sum over `k < deg p`. This is `Polynomial.coeff_divByMonic_X_sub_C`
+with the summation index shifted to start at `0` and a range of summation that does not depend
+on `n`. -/
+theorem coeff_divByMonic_X_sub_C_eq_sum_range (p : R[X]) (a : R) (n : ℕ) :
+    (p /ₘ (X - C a)).coeff n = ∑ k ∈ Finset.range p.natDegree, a ^ k * p.coeff (n + k + 1) := by
+  rw [coeff_divByMonic_X_sub_C, ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range,
+    Nat.add_sub_add_right]
+  -- The terms with `n + k + 1 > deg p` vanish.
+  refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans
+    (Finset.sum_subset (Finset.range_subset_range.2 (Nat.sub_le _ _)) fun k _ hk ↦ ?_)
+  · rw [Nat.add_sub_cancel_left, add_right_comm]
+  · rw [Finset.mem_range, not_lt] at hk
+    rw [coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
 
 end Ring
 

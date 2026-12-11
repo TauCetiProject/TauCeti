@@ -8,9 +8,12 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.Algebra.Polynomial.Div
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -41,6 +44,13 @@ The last statement is what makes the sums of an additive character over the trac
 for `g` running through the monic polynomials of a fixed large degree, vanish when the degree of
 `f` is prime to the characteristic: changing one coefficient of `g` translates the trace.
 
+Over a field `K`, the traces on `K[X]/(f)`, for any `f`, are also read off the remainder of `f' g`
+modulo `f`: the coefficient of `Xⁱ` in that remainder is `∑ₐ f_{i + a + 1} Tr(g Xᵃ)`, the sum over
+`a < deg f`, and `lc(f) Tr(g)` is its coefficient of `X ^ (deg f - 1)`. In the language of Laurent
+series, `Tr(g Xᵃ)` is the coefficient of `X⁻ᵃ⁻¹` in `f' g / f`. These identities are proved in an
+algebraic closure, from the partial fractions of `f' g / f`. They relate Hermite's matrix of the
+traces `Tr(g Xʲ⁺ᵏ)` to the Bézout matrix of `f` and `f' g % f`.
+
 ## Main results
 
 * `AdjoinRoot.trace_mk_eq_trace_aeval_companion` computes the trace using the companion matrix.
@@ -55,11 +65,17 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 * `AdjoinRoot.trace_mk_X_sub_C`: `Tr_{X - c}(f) = f(c)`.
 * `AdjoinRoot.trace_root_pow_sub_trace_root_pow`, `AdjoinRoot.trace_mk_sub_trace_mk`: the change
   of the traces under a change of the coefficient of `X ^ (e - r)`.
+* `AdjoinRoot.coeff_derivative_mul_mod_eq_sum_trace`: over a field, the coefficients of
+  `f' g % f` are `∑ₐ f_{i + a + 1} Tr(g Xᵃ)`.
+* `AdjoinRoot.leadingCoeff_mul_trace_mk_eq_coeff_derivative_mul_mod`: over a field,
+  `lc(f) Tr(g)` is the coefficient of `X ^ (deg f - 1)` in `f' g % f`.
 
 ## References
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford (1995), Ch. I,
   §2 (Newton's identities).
+* S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed., Springer
+  (2006), Proposition 4.55 (p. 129).
 -/
 
 public section
@@ -258,5 +274,57 @@ theorem trace_mk_sub_trace_mk {g g' : R[X]} (hg : g.Monic) (hg' : g'.Monic)
     rcases Nat.eq_zero_or_pos i with rfl | hi0
     · simp
     · rw [hcoeff i hi0 hi, sub_self, mul_zero, mul_zero]
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- **The remainder of `f' g` modulo `f` and the traces of `g Xᵃ`.** Over a field `K`, the
+coefficient of `Xⁱ` in the remainder of `f' g` modulo `f` is `∑ₐ f_{i + a + 1} Tr(g Xᵃ)`, the sum
+over `a < deg f`, with `Tr` the trace of `K[X]/(f)` over `K`. For `i < deg f` the coefficients
+`f_{i + a + 1}` form row `i` of the Hankel matrix `(f_{i + a + 1})_{i, a < deg f}` of the Horner
+polynomials of `f`. Equivalently, `Tr(g Xᵃ)` is the coefficient of `X⁻ᵃ⁻¹` in the expansion of
+`f' g / f` at infinity (Basu–Pollack–Roy, Proposition 4.55, p. 129). -/
+theorem coeff_derivative_mul_mod_eq_sum_trace (f g : K[X]) (i : ℕ) :
+    (derivative f * g % f).coeff i = ∑ a ∈ range f.natDegree,
+      f.coeff (i + a + 1) * Algebra.trace K (AdjoinRoot f) (mk f (g * X ^ a)) := by
+  -- In an algebraic closure `L`, the remainder is `∑ g(α) · f / (X - α)` over the roots `α`, the
+  -- traces are power sums over the same roots, and `f / (X - α)` has the coefficients
+  -- `∑ₐ αᵃ f_{i + a + 1}`.
+  let L := AlgebraicClosure K
+  have hs : (f.map (algebraMap K L)).Splits := IsAlgClosed.splits _
+  apply (algebraMap K L).injective
+  rw [← coeff_map, map_mod, Polynomial.map_mul, ← derivative_map,
+    hs.derivative_mul_mod_eq_sum_roots, map_sum]
+  simp_rw [(algebraMap K L).map_mul, algebraMap_trace_mk_eq_sum_aroots_of_splits hs, aroots_def,
+    ← Multiset.sum_map_mul_left]
+  rw [← Multiset.sum_map_sum, ← lcoeff_apply, map_multiset_sum, Multiset.map_map]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun α _ ↦ ?_)
+  simp only [Function.comp_apply, lcoeff_apply, coeff_C_mul, coeff_divByMonic_X_sub_C_eq_sum_range,
+    natDegree_map, mul_sum, map_mul, map_pow, aeval_X, eval_map_algebraMap, coeff_map]
+  exact sum_congr rfl fun a _ ↦ by ring
+
+/-- **The trace on `K[X]/(f)` as a residue at infinity.** Over a field `K`, `lc(f) Tr(g)` is the
+coefficient of `X ^ (deg f - 1)` in the remainder of `f' g` modulo `f`; that is, `Tr(g)` is the
+coefficient of `X⁻¹` in the expansion of `f' g / f` at infinity. This holds for every `f`: for a
+constant `f` both sides vanish. -/
+theorem leadingCoeff_mul_trace_mk_eq_coeff_derivative_mul_mod (f g : K[X]) :
+    f.leadingCoeff * Algebra.trace K (AdjoinRoot f) (mk f g) =
+      (derivative f * g % f).coeff (f.natDegree - 1) := by
+  rcases Nat.eq_zero_or_pos f.natDegree with hn | hn
+  · -- `f` is a constant `c`: `f' = 0`, and `f` has no roots, so the trace vanishes.
+    obtain ⟨c, rfl⟩ := natDegree_eq_zero.1 hn
+    have h : Algebra.trace K (AdjoinRoot (C c)) (mk (C c) g) = 0 := by
+      apply (algebraMap K (AlgebraicClosure K)).injective
+      rw [algebraMap_trace_mk_eq_sum_aroots_of_splits (IsAlgClosed.splits _), aroots_C]
+      simp
+    simp [h]
+  rw [coeff_derivative_mul_mod_eq_sum_trace, sum_eq_single 0]
+  · rw [add_zero, Nat.sub_add_cancel hn, pow_zero, mul_one, coeff_natDegree]
+  · intro a _ ha
+    rw [coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]
+  · simp [hn.ne']
+
+end Field
 
 end AdjoinRoot
