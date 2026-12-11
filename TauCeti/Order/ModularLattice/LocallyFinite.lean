@@ -23,7 +23,7 @@ results such as Rota's sign theorem for the Möbius function apply under either 
 
 * `IsWeakUpperModularLattice.isUpperModularLattice`: a locally finite weakly upper modular lattice
   is upper modular.
-* `isUpperModularLattice_iff_isWeakUpperModularLattice`: for locally finite lattices the two
+* `TauCeti.isUpperModularLattice_iff_isWeakUpperModularLattice`: for locally finite lattices the two
   notions agree.
 
 ## Implementation notes
@@ -73,8 +73,12 @@ theorem IsWeakUpperModularLattice.isUpperModularLattice [IsWeakUpperModularLatti
       (hcb'.symm ▸ hc) (by rw [hcb'])
     rwa [sup_assoc, sup_eq_right.2 hcb] at this
 
+namespace TauCeti
+
 /-- In a locally finite lattice, upper semimodularity (`a ⊓ b ⋖ a` implies `b ⋖ a ⊔ b`) is
 equivalent to Stanley's semimodularity (`a ⊓ b ⋖ a` and `a ⊓ b ⋖ b` imply `a ⋖ a ⊔ b`). -/
 theorem isUpperModularLattice_iff_isWeakUpperModularLattice :
     IsUpperModularLattice α ↔ IsWeakUpperModularLattice α :=
   ⟨fun _ => inferInstance, fun _ => IsWeakUpperModularLattice.isUpperModularLattice⟩
+
+end TauCeti

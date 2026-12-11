@@ -20,7 +20,7 @@ over the coatoms `t` of `[s, u]` with `a ≰ t`. When the lattice is moreover gr
 each such coatom is one less than that of `u`, so the recurrence preserves the sign
 `(-1) ^ (ρ(t) - ρ(s))`: this is Rota's sign theorem, `(-1) ^ (ρ(t) - ρ(s)) μ(s, t) ≥ 0`. Modular
 lattices, such as lattices of submodules, are upper semimodular. By
-`isUpperModularLattice_iff_isWeakUpperModularLattice`, a locally finite lattice is upper
+`TauCeti.isUpperModularLattice_iff_isWeakUpperModularLattice`, a locally finite lattice is upper
 semimodular exactly when it is semimodular in Stanley's sense.
 
 ## Main results
