@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import TauCeti.Topology.MetricSpace.IsometricSMul
@@ -48,6 +48,32 @@ public section
 open Matrix
 open scoped InnerProductSpace Matrix.UnitaryGroup
 
+section Euclidean
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Orthogonality for the standard quadratic form is Euclidean orthogonality. -/
+theorem EuclideanSpace.isOrtho_toQuadraticForm'_one_iff (x y : EuclideanSpace ℝ ι) :
+    (toQuadraticForm' (1 : Matrix ι ι ℝ)).IsOrtho x.ofLp y.ofLp ↔ ⟪x, y⟫_ℝ = 0 := by
+  rw [← QuadraticMap.isOrtho_polarBilin, QuadraticMap.polarBilin_apply_apply,
+    TauCeti.polar_toQuadraticForm'_one, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
+    dotProduct_comm]
+  simp
+
+/-- The standard special orthogonal comparison acts on Euclidean coordinates as the original
+automorphism. -/
+theorem TauCeti.standardSpecialOrthogonalGroupEquiv_smul
+    (e : TauCeti.QuadraticMap.specialOrthogonalGroup (toQuadraticForm' (1 : Matrix ι ι ℝ)))
+    (x : EuclideanSpace ℝ ι) :
+    TauCeti.standardSpecialOrthogonalGroupEquiv
+      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e • x =
+        WithLp.toLp 2 ((e : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)) x.ofLp) := by
+  rw [Submonoid.smul_def, Matrix.smul_eq_toEuclideanLin, Matrix.toLpLin_apply,
+    TauCeti.coe_standardSpecialOrthogonalGroupEquiv_apply, LinearMap.toMatrix'_mulVec]
+  rfl
+
+end Euclidean
+
 namespace Matrix.SpecialOrthogonalGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -58,10 +84,7 @@ theorem exists_smul_eq (hn : 2 ≤ Fintype.card ι) {η ξ : EuclideanSpace ℝ 
     ∃ g : specialOrthogonalGroup ι ℝ, g • η = ξ := by
   obtain ⟨A, hA, hAx⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq hn
     (x := η.ofLp) (y := ξ.ofLp)
-    (by
-      have hsq := congrArg (fun r : ℝ ↦ r ^ 2) h
-      rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq] at hsq
-      simpa only [dotProduct, pow_two] using hsq)
+    (by rw [EuclideanSpace.dotProduct_ofLp_self, EuclideanSpace.dotProduct_ofLp_self, h])
   refine ⟨⟨A, hA⟩, WithLp.ofLp_injective 2 ?_⟩
   rw [WithLp.ofLp_smul, Submonoid.smul_def, Matrix.smul_eq_mulVec]
   exact hAx
@@ -74,7 +97,7 @@ theorem isPretransitive_sphere (hn : 2 ≤ Fintype.card ι) :
     obtain ⟨g, hg⟩ := exists_smul_eq hn (η := x) (ξ := y)
       (by rw [norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y])
     refine ⟨g, Subtype.ext ?_⟩
-    rw [SpecialUnitaryGroup.coe_smul_unitSphere]
+    rw [coe_specialUnitaryGroup_smul_unitSphere_eq_smul]
     exact hg
 
 /-- For `n ≥ 3`, the stabilizer of `η` carries a vector `p` to every vector `q` of the same norm
@@ -85,44 +108,30 @@ theorem exists_mem_stabilizer_smul_eq (hn : 3 ≤ Fintype.card ι) (η : Euclide
   by_cases hpq : p = q
   · exact ⟨1, Subgroup.one_mem _, by rw [hpq, one_smul]⟩
   let E := EuclideanSpace ℝ ι
-  -- a nonzero vector `z` orthogonal to `η` and `q`
-  let K := Submodule.span ℝ ({η, q} : Set E)
-  have hK : Module.finrank ℝ K ≤ 2 :=
-    (finrank_span_le_card _).trans (by simpa using Finset.card_le_two (a := η) (b := q))
-  have hdim := K.finrank_add_finrank_orthogonal
-  have hpos : 0 < Module.finrank ℝ ↥Kᗮ := by
-    rw [finrank_euclideanSpace] at hdim
-    omega
-  have : Nontrivial ↥Kᗮ := Module.finrank_pos_iff.mp hpos
-  obtain ⟨z, hz⟩ := exists_ne (0 : Kᗮ)
-  have hz₀ : (z : E) ≠ 0 := by exact_mod_cast hz
-  have hzη : ⟪(z : E), η⟫_ℝ = 0 :=
-    Submodule.inner_left_of_mem_orthogonal (Submodule.subset_span (by simp)) z.property
-  have hzq : ⟪(z : E), q⟫_ℝ = 0 :=
-    Submodule.inner_left_of_mem_orthogonal (Submodule.subset_span (by simp)) z.property
+  obtain ⟨z, hz₀, hzη, hzq⟩ := TauCeti.exists_ne_zero_inner_eq_zero
+    (by rwa [finrank_euclideanSpace]) η q
   have hdη : ⟪p - q, η⟫_ℝ = 0 := by rw [real_inner_comm, inner_sub_right, hinner, sub_self]
   -- the product of the reflections in `z` and in `p - q`
   let Q := toQuadraticForm' (1 : Matrix ι ι ℝ)
   have hQnorm (x : E) : Q x.ofLp = ‖x‖ ^ 2 := by
-    rw [TauCeti.toQuadraticForm'_one_apply, EuclideanSpace.real_norm_sq_eq]
-    simp only [dotProduct, pow_two]
-  have hzQ : Q z.val.ofLp ≠ 0 := by
+    rw [TauCeti.toQuadraticForm'_one_apply, EuclideanSpace.dotProduct_ofLp_self]
+  have hzQ : Q z.ofLp ≠ 0 := by
     rw [hQnorm]
     exact pow_ne_zero _ (norm_ne_zero_iff.mpr hz₀)
   have hdQ : Q (p.ofLp - q.ofLp) ≠ 0 := by
     rw [← WithLp.ofLp_sub, hQnorm]
     exact pow_ne_zero _ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hpq))
-  let : Invertible (Q z.val.ofLp) := (isUnit_iff_ne_zero.mpr hzQ).invertible
+  let : Invertible (Q z.ofLp) := (isUnit_iff_ne_zero.mpr hzQ).invertible
   let : Invertible (Q (p.ofLp - q.ofLp)) := (isUnit_iff_ne_zero.mpr hdQ).invertible
-  let e := QuadraticMap.reflectionPairSpecialOrthogonal Q z.val.ofLp (p.ofLp - q.ofLp)
+  let e := QuadraticMap.reflectionPairSpecialOrthogonal Q z.ofLp (p.ofLp - q.ofLp)
   have hQ : Q p.ofLp = Q q.ofLp := by
     rw [hQnorm, hQnorm, hnorm]
   have hdη' : Q.IsOrtho (p.ofLp - q.ofLp) η.ofLp :=
     (EuclideanSpace.isOrtho_toQuadraticForm'_one_iff (p - q) η).mpr hdη
   refine ⟨TauCeti.standardSpecialOrthogonalGroupEquiv
       ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e,
-    MulAction.mem_stabilizer_iff.mpr (TauCeti.standardSpecialOrthogonalGroupEquiv_smul e ?_),
-    TauCeti.standardSpecialOrthogonalGroupEquiv_smul e ?_⟩
+    MulAction.mem_stabilizer_iff.mpr ?_, ?_⟩ <;>
+    rw [TauCeti.standardSpecialOrthogonalGroupEquiv_smul]
   · rw [QuadraticMap.reflectionPairSpecialOrthogonal_apply,
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _ hdη',
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _

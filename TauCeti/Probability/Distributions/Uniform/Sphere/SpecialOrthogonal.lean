@@ -36,6 +36,7 @@ point `x` with a unit vector `η` has the density `c_n (1 - t²)^{(n-3)/2}` on `
   Haar probability measure of `SO(n)` under `g ↦ g η` is the uniform law.
 * `TauCeti.Probability.eq_measure_univ_smul_uniformSphereMeasure_of_specialOrthogonalGroup`: for
   `n ≥ 2`, every s-finite `SO(n)`-invariant measure on the sphere is a multiple of the uniform law.
+* `TauCeti.Probability.polarConstant_pos`: `c_n > 0` for `n ≥ 2`.
 * `TauCeti.Probability.integral_inner_uniformSphereMeasure`: the polar-angle density,
   `∫ f(⟪η, x⟫) dσ(x) = c_n ∫_{-1}^{1} f(t) (1 - t²)^{(n-3)/2} dt`.
 
@@ -46,7 +47,8 @@ point `x` with a unit vector `η` has the density `c_n (1 - t²)^{(n-3)/2}` on `
 * A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, (9.1.3), p. 323.
 
 The polar-angle density is adapted from lean-SFVK (https://github.com/bjbraams/lean-SFVK),
-`SFVK/Spheres/SphereMeasure.lean`.
+`SFVK/Spheres/SphereMeasure.lean`; `polarConstant` and `polarConstant_three` are adapted from
+`SFVK/Spheres/Basic/Sphere.lean` of lean-SFVK.
 -/
 
 public section
@@ -73,7 +75,7 @@ instance smulInvariantMeasure_specialOrthogonalGroup_uniformSphereMeasure :
         Subtype.map e fun x hx ↦ by simpa using hx := by
       funext x
       apply Subtype.ext
-      rw [SpecialUnitaryGroup.coe_smul_unitSphere]
+      rw [coe_specialUnitaryGroup_smul_unitSphere_eq_smul]
       exact SpecialUnitaryGroup.smul_eq_toLinearIsometryEquiv g x
     rw [hg, ← Measure.map_apply (e.continuous.measurable.subtype_map _) hs,
       e.map_uniformSphereMeasure]
@@ -135,22 +137,30 @@ theorem polarConstant_eq_inv_beta (n : ℕ) :
   congr 2
   ring
 
+/-- `c_n` is positive for `n ≥ 2`. -/
+theorem polarConstant_pos {n : ℕ} (hn : 2 ≤ n) : 0 < polarConstant n := by
+  have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  rw [polarConstant_eq_inv_beta]
+  exact inv_pos.mpr (ProbabilityTheory.beta_pos one_half_pos (by linarith))
+
 /-- `c_2 = 1/π`: the inner product with a fixed unit vector of a uniform point of the circle has
 the arcsine density `1 / (π √(1 - t²))`. -/
 @[simp]
 theorem polarConstant_two : polarConstant 2 = π⁻¹ := by
-  rw [polarConstant_def, show ((2 : ℕ) : ℝ) / 2 = 1 by norm_num,
-    show ((2 : ℕ) : ℝ) - 1 = 1 by norm_num, Real.Gamma_one, Real.Gamma_one_half_eq,
-    ← sq, Real.sq_sqrt Real.pi_pos.le, one_div]
+  rw [polarConstant_def]
+  push_cast
+  norm_num [Real.Gamma_one_half_eq, ← sq, Real.pi_pos.le]
 
 /-- `c_3 = 1/2`: by Archimedes, the inner product with a fixed unit vector of a uniform point of
 `S²` is uniform on `(-1, 1)`. -/
 @[simp]
 theorem polarConstant_three : polarConstant 3 = 2⁻¹ := by
   have : √π ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
-  rw [polarConstant_def, show ((3 : ℕ) : ℝ) / 2 = 1 / 2 + 1 by norm_num,
-    Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq,
-    show ((3 : ℕ) : ℝ) - 1 = 2 by norm_num, show (2 : ℝ) / 2 = 1 by norm_num, Real.Gamma_one]
+  have h : (3 : ℝ) / 2 = 1 / 2 + 1 := by norm_num
+  rw [polarConstant_def]
+  push_cast
+  rw [h, Real.Gamma_add_one (by norm_num)]
+  norm_num [Real.Gamma_one_half_eq]
   field_simp
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -188,11 +198,8 @@ theorem integral_inner_uniformSphereMeasure (hn : 2 ≤ Module.finrank ℝ E) {�
   have hfinite : ∀ᵐ t ∂(volume : Measure ℝ), d t < ⊤ :=
     Filter.Eventually.of_forall fun t ↦ by by_cases ht : t ∈ Ioo (-1 : ℝ) 1 <;> simp [d, ht]
   have hβ : 0 < ProbabilityTheory.beta (1 / 2) a := by
-    have : 0 < a := by
-      have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-      linarith
-    unfold ProbabilityTheory.beta
-    positivity
+    have := polarConstant_pos hn
+    rwa [polarConstant_eq_inv_beta, inv_pos] at this
   calc
     _ = ∫ t, f t ∂volume.withDensity d := by
       rw [← hmap]

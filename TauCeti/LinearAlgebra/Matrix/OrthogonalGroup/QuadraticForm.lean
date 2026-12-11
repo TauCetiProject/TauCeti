@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Quadratic and matrix orthogonal groups
@@ -172,35 +171,6 @@ theorem standardSpecialOrthogonalGroupEquiv_symm_apply (h2 : IsSMulRegular R (2 
     (A : Matrix.specialOrthogonalGroup n R) (x : n → R) :
     ((standardSpecialOrthogonalGroupEquiv h2).symm A : (n → R) ≃ₗ[R] (n → R)) x =
       (A : Matrix n n R) *ᵥ x := (rfl)
-
-section Euclidean
-
-open scoped InnerProductSpace Matrix.UnitaryGroup
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- Orthogonality for the standard quadratic form is Euclidean orthogonality. -/
-theorem _root_.EuclideanSpace.isOrtho_toQuadraticForm'_one_iff (x y : EuclideanSpace ℝ ι) :
-    (toQuadraticForm' (1 : Matrix ι ι ℝ)).IsOrtho x.ofLp y.ofLp ↔ ⟪x, y⟫_ℝ = 0 := by
-  rw [← QuadraticMap.isOrtho_polarBilin, QuadraticMap.polarBilin_apply_apply,
-    TauCeti.polar_toQuadraticForm'_one, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-    dotProduct_comm]
-  simp
-
-/-- The standard special orthogonal comparison acts on Euclidean coordinates as the original
-automorphism. -/
-theorem standardSpecialOrthogonalGroupEquiv_smul
-    (e : TauCeti.QuadraticMap.specialOrthogonalGroup (toQuadraticForm' (1 : Matrix ι ι ℝ)))
-    {x y : EuclideanSpace ℝ ι} (h : (e : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)) x.ofLp = y.ofLp) :
-    TauCeti.standardSpecialOrthogonalGroupEquiv
-      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e • x = y := by
-  apply WithLp.ofLp_injective 2
-  rw [Submonoid.smul_def, Matrix.smul_eq_toEuclideanLin, Matrix.toLpLin_apply,
-    WithLp.ofLp_toLp]
-  rw [TauCeti.coe_standardSpecialOrthogonalGroupEquiv_apply, LinearMap.toMatrix'_mulVec]
-  exact h
-
-end Euclidean
 
 section Isometry
 

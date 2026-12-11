@@ -811,7 +811,7 @@ theorem coe_specialUnitaryGroup_smul_unitSphere (A : specialUnitaryGroup ι 𝕜
   UnitaryGroup.coe_smul_unitSphere (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A) x
 
 /-- Coercing the special unitary action on the unit sphere gives its action on Euclidean space. -/
-theorem SpecialUnitaryGroup.coe_smul_unitSphere (g : specialUnitaryGroup ι 𝕜)
+theorem coe_specialUnitaryGroup_smul_unitSphere_eq_smul (g : specialUnitaryGroup ι 𝕜)
     (x : Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1) :
     ((g • x : Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1) : EuclideanSpace 𝕜 ι) =
       g • (x : EuclideanSpace 𝕜 ι) := by
