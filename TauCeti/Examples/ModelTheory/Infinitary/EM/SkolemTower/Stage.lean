@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.Infinitary.EM.SkolemStage
+public import TauCeti.ModelTheory.Infinitary.EM.SkolemTower.Stage
 public import TauCeti.ModelTheory.Order
 
 /-!
@@ -32,26 +32,30 @@ abbrev leastFormula : Language.order.BoundedFormulaω Empty 1 :=
 abbrev leastStage : SkolemStage.{0, 0} :=
   ⟨Language.order, {⟨1, leastFormula⟩}⟩
 
--- Stage zero is exactly the supplied set: it does not contain the negation of its member.
+-- Stage zero is exactly the supplied set: it does not contain the negation of its member. The
+-- simp lemma `tower_zero` cannot rewrite the goal, because the type of the formulas depends on the
+-- stage, so the goal is restated by the definitional equality of stage zero.
 example : (⟨1, leastFormula.not⟩ : Σ n, Language.order.BoundedFormulaω Empty n) ∉
-    (skolemStage leastStage 0).formulas := by
+    (leastStage.tower 0).formulas := by
   change _ ∉ ({⟨1, leastFormula⟩} : Set (Σ n, Language.order.BoundedFormulaω Empty n))
   simp [BoundedFormulaInf.not]
 
--- Stage one contains the negation of the image of the least-element formula.
-example : (⟨1, ((skolemStage leastStage 0).toSucc.onBoundedFormulaInf leastFormula).not⟩ :
-      Σ n, (skolemStage leastStage 1).language.BoundedFormulaω Empty n) ∈
-    (skolemStage leastStage 1).formulas :=
+-- Stage one contains the negation of the image of the least-element formula. Stage zero is
+-- `leastStage` by definition, so its formulas are the singleton `{⟨1, leastFormula⟩}`.
+example : (⟨1, ((leastStage.tower 0).toSucc.onBoundedFormulaInf leastFormula).not⟩ :
+      Σ n, (leastStage.tower 1).language.BoundedFormulaω Empty n) ∈
+    (leastStage.tower 1).formulas :=
   (negationClosed_skolemSuccFragment _).not_mem
-    (onBoundedFormulaInf_mem_skolemStage_succ leastStage (k := 0) rfl)
+    (SkolemStage.onBoundedFormulaInf_mem_succ_formulas (s := leastStage.tower 0)
+      (Set.mem_singleton _))
 
 -- Every stage has countably many function symbols and formulas.
-example (k : ℕ) : Countable (Σ n, (skolemStage leastStage k).language.Functions n) ∧
-    (skolemStage leastStage k).formulas.Countable :=
-  countable_skolemStage leastStage (Set.countable_singleton _) k
+example (k : ℕ) : Countable (Σ n, (leastStage.tower k).language.Functions n) ∧
+    (leastStage.tower k).formulas.Countable :=
+  leastStage.countable_functions_and_formulas_tower (Set.countable_singleton _) k
 
 -- Every stage has countably many relation symbols.
-example (k : ℕ) : Countable (Σ n, (skolemStage leastStage k).language.Relations n) :=
-  countable_relations_skolemStage leastStage k
+example (k : ℕ) : Countable (Σ n, (leastStage.tower k).language.Relations n) :=
+  leastStage.countable_relations_tower k
 
 end TauCeti.Examples.SkolemStage
