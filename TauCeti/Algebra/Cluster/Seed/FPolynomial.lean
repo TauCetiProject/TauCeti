@@ -14,6 +14,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.Matrix.PosPart
 
 /-!
 # Integral F-polynomials and g-vector factorization

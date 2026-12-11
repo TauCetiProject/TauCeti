@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Grading
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Principal
 
+import TauCeti.LinearAlgebra.Matrix.PosPart
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -165,18 +166,6 @@ theorem gMatrix_col_append_singleton_self (w : List K) (k : K) :
     simp only [Function.comp_apply, a, cMatrix_apply]
   rw [B.principalDegree_apply_equivFunOnFinite_symm w a, Matrix.fromCols_mulVec, hs, hf,
     Matrix.neg_mulVec, ← sub_eq_add_neg]
-
-/-- Entrywise, the positive part of column `k` of the identity matrix is the standard basis
-vector `e_k`. -/
-theorem _root_.Matrix.posPart_one_apply {n α : Type*} [DecidableEq n] [Ring α] [LinearOrder α]
-    [IsOrderedRing α] (i k : n) : ((1 : Matrix n n α) i k)⁺ = (Pi.single k 1 : n → α) i := by
-  rw [posPart_eq_self.mpr (by rw [Matrix.one_apply]; split_ifs <;> simp), Matrix.one_apply,
-    Pi.single_apply]
-
-/-- The negative part of every entry of the identity matrix is zero. -/
-theorem _root_.Matrix.negPart_one_apply {n α : Type*} [DecidableEq n] [Ring α] [LinearOrder α]
-    [IsOrderedRing α] (i k : n) : ((1 : Matrix n n α) i k)⁻ = 0 :=
-  negPart_eq_zero.mpr (by rw [Matrix.one_apply]; split_ifs <;> simp)
 
 /-- The first mutation in direction `k` gives the g-vector `[-b_{•k}]_+ - e_k`. -/
 theorem gMatrix_col_singleton_self (k : K) :
