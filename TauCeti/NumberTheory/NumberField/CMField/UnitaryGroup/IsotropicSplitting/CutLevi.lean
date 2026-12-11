@@ -127,19 +127,13 @@ theorem exists_forall_apply_cut_rationalEmbedding_levi_mul_eq
     ∃ t : GL Unit E, ∀ (S : Set (HeightOneSpectrum (𝓞 E))) (hS : conjPlace ⁻¹' S = S) g,
       f (adelicUnitaryGroup.cut E s S hS (V.rationalEmbedding (D.levi (t, γ))) * g) = f g := by
   obtain ⟨t, ht⟩ := D.exists_forall_cut_rationalEmbedding_levi_mem_closure hj γ
-  -- Left translation by `x` is the action of `DomMulAct.mk x` on `f` by precomposition. As `mk`
-  -- reverses products, `x ↦ op (mk x)` is a homomorphism to `(DomMulAct G(V))ᵐᵒᵖ`.
-  let opMk : adelicUnitaryGroup E s →* (DomMulAct (adelicUnitaryGroup E s))ᵐᵒᵖ :=
-    (MulEquiv.opOp (adelicUnitaryGroup E s)).toMonoidHom
-  -- The elements of `G(V)` by which left translation fixes `f`: the preimage of the stabilizer of
-  -- `f` in `DomMulAct G(V)`.
+  -- The elements of `G(V)` by which left translation fixes `f`.
   let fix : Subgroup (adelicUnitaryGroup E s) :=
-    (MulAction.stabilizer (DomMulAct (adelicUnitaryGroup E s)) f).op.comap opMk
-  have mem_fix {x : adelicUnitaryGroup E s} : x ∈ fix ↔ ∀ g, f (x * g) = f g := by
-    rw [Subgroup.mem_comap, Subgroup.mem_op, MulAction.mem_stabilizer_iff, funext_iff]
-    simp only [DomMulAct.smul_apply, smul_eq_mul]
-    -- `mk.symm (unop (opMk x))` is `x` by definition.
-    exact Iff.rfl
+    { carrier := {x | ∀ g, f (x * g) = f g}
+      one_mem' := fun g ↦ by rw [one_mul]
+      mul_mem' := fun {a b} ha hb g ↦ by rw [mul_assoc, ha, hb]
+      inv_mem' := fun {a} ha g ↦ by rw [← ha (a⁻¹ * g), mul_inv_cancel_left] }
+  have mem_fix {x : adelicUnitaryGroup E s} : x ∈ fix ↔ ∀ g, f (x * g) = f g := Iff.rfl
   -- The finite adelic unipotent elements of `D` and `D.swap` lie in `fix`, hence so does the
   -- subgroup they generate.
   refine ⟨t, fun S hS ↦ mem_fix.1 ((Subgroup.closure_le fix).2 ?_ (ht S hS))⟩
