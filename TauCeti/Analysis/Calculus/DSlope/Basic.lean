@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Calculus.Deriv.Mul
 
@@ -19,6 +20,7 @@ congruence, and coordinate factorization also use the derivative at the base poi
 
 * `TauCeti.sub_inv_smul_eq_dslope_add_sub_inv_smul`: off the base point `a`, the Cauchy kernel
   `(b - a)⁻¹ • f b` is `dslope f a b` plus the polar part `(b - a)⁻¹ • f a`.
+* `Function.Odd.even_dslope_zero`: the divided difference at `0` of an odd function is even.
 * `TauCeti.dslope_comm`: `dslope` is symmetric in its two point arguments.
 * `TauCeti.norm_dslope_eq_one_of_norm_sub_map_eq`: a map that moves two points exactly as far
   apart as they already are has unimodular difference quotient between them. This is the
@@ -228,3 +230,15 @@ theorem eventuallyEq_dslope_update_of_factorization {𝕜 ι F : Type*}
     exact smul_right_injective _ (sub_ne_zero.mpr hzi) hmul
 
 end TauCeti
+
+/-- The divided difference at `0` of an odd function is even. -/
+theorem Function.Odd.even_dslope_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E}
+    (hf : Function.Odd f) : Function.Even (dslope f 0) := by
+  intro t
+  by_cases ht : t = 0
+  · simp [ht]
+  have : HasUniqueDiv E := .of_isTorsionFree 𝕜 E
+  rw [dslope_of_ne _ (neg_ne_zero.2 ht), dslope_of_ne _ ht, slope_def_module,
+    slope_def_module, hf.map_zero, hf t]
+  simp

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -79,13 +80,11 @@ private noncomputable def regularPart (τ t : ℂ) : ℂ := ∑' n : ℤ, regula
 /-- The strip `|Im t| < ¾ Im τ`. -/
 private def centralStrip (τ : ℂ) : Set ℂ := {t | |t.im| < 3 / 4 * τ.im}
 
+private theorem mem_centralStrip {τ t : ℂ} :
+    t ∈ centralStrip τ ↔ |t.im| < 3 / 4 * τ.im := Iff.rfl
+
 private theorem isOpen_centralStrip (τ : ℂ) : IsOpen (centralStrip τ) :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
-
-private theorem sinh_abs_im_le_norm_sin (w : ℂ) : Real.sinh |w.im| ≤ ‖sin w‖ := by
-  have h := abs_sinh_im_le_norm_cos (π / 2 - w)
-  rw [cos_pi_div_two_sub] at h
-  simpa [Real.abs_sinh] using h
 
 private theorem sinh_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < Real.sinh (π * τ.im / 4) :=
   Real.sinh_pos_iff.2 (by positivity)
@@ -103,7 +102,8 @@ private theorem sinh_le_norm_sin {τ t : ℂ} (ht : |t.im| ≤ 3 / 4 * τ.im) {n
     have := mul_le_mul_of_nonneg_left (show τ.im / 4 ≤ |t.im + n * τ.im| by linarith)
       Real.pi_pos.le
     linarith
-  exact (Real.sinh_le_sinh.2 hmin).trans (sinh_abs_im_le_norm_sin _)
+  exact (Real.sinh_le_sinh.2 hmin).trans
+    (by simpa only [Real.abs_sinh] using abs_sinh_im_le_norm_sin _)
 
 /-- A summable majorant of the regular terms on the closed strip `|Im t| ≤ ¾ Im τ`. -/
 private noncomputable def majorant (τ : ℂ) (n : ℤ) : ℝ :=
@@ -141,7 +141,7 @@ private theorem differentiableOn_regularPart {τ : ℂ} (hτ : 0 < τ.im) :
     DifferentiableOn ℂ (regularPart τ) (centralStrip τ) := by
   refine differentiableOn_tsum_of_summable_norm (F := regularTerm τ) (summable_majorant hτ)
     (fun n ↦ ?_) (isOpen_centralStrip τ) (fun n t ht ↦ norm_regularTerm_le hτ (le_of_lt ht) n)
-  change DifferentiableOn ℂ (fun t ↦ if n = 0 then 0 else term τ n t) (centralStrip τ)
+  unfold regularTerm
   by_cases hn : n = 0
   · simpa only [hn, ite_true] using differentiableOn_const (0 : ℂ)
   · simp only [hn, ite_false, term, jacobiTheta₂_term]
@@ -154,7 +154,7 @@ private theorem exists_central_translate {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) 
   have h := abs_sub_round (t.im / τ.im)
   have he : (t - (round (t.im / τ.im) : ℂ) * τ).im =
       τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
-    simp
+    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero]
     field_simp
   rw [he, abs_mul, abs_of_pos hτ]
   nlinarith
@@ -266,30 +266,30 @@ private theorem thetaNumerator_add_lattice (τ : ℂ) (m j : ℤ) (t : ℂ) :
     jacobiThetaFour_add_lattice, multiplier_eq]
   ring
 
+private theorem mul_sign_sq_mul_multiplier_inv (τ : ℂ) (m j : ℤ) (t x : ℂ) :
+    x * (((-1 : ℂ) ^ m) ^ 2 * (multiplier τ j t * (multiplier τ j t)⁻¹)) = x := by
+  rw [sign_sq, mul_inv_cancel₀ (multiplier_ne_zero τ j t), one_mul, mul_one]
+
 private theorem quotient_add_lattice (τ : ℂ) (m j : ℤ) (t : ℂ) :
     quotient τ (t + (m + j * τ)) = (-1 : ℂ) ^ m * multiplier τ j t * quotient τ t := by
   rw [quotient, thetaNumerator_add_lattice, thetaDenominator_add_lattice, quotient,
     zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0)]
   simp only [div_eq_mul_inv, mul_inv_rev, sign_inv]
-  have hm₁ := mul_inv_cancel₀ (multiplier_ne_zero τ j t)
-  have hm₂ := sign_sq j
   calc
     _ = ((-1 : ℂ) ^ m * multiplier τ j t *
           (thetaNumerator τ t * (thetaDenominator τ t)⁻¹)) *
         (((-1 : ℂ) ^ j) ^ 2 * (multiplier τ j t * (multiplier τ j t)⁻¹)) := by ring
-    _ = _ := by rw [hm₁, hm₂, mul_one, mul_one]
+    _ = _ := mul_sign_sq_mul_multiplier_inv τ j j t _
 
 private theorem comparison_add_lattice (τ : ℂ) (m j : ℤ) (t : ℂ) :
     comparison τ (t + (m + j * τ)) = (-1 : ℂ) ^ j * comparison τ t := by
   rw [comparison, series_add_lattice, quotient_add_lattice, ← mul_sub,
     thetaDenominator_add_lattice, comparison, zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0)]
   simp only [div_eq_mul_inv, mul_inv_rev, sign_inv]
-  have hm₁ := mul_inv_cancel₀ (multiplier_ne_zero τ j t)
-  have hm₂ := sign_sq m
   calc
     _ = ((-1 : ℂ) ^ j * ((series τ t - quotient τ t) * (thetaDenominator τ t)⁻¹)) *
         (((-1 : ℂ) ^ m) ^ 2 * (multiplier τ j t * (multiplier τ j t)⁻¹)) := by ring
-    _ = _ := by rw [hm₁, hm₂, mul_one, mul_one]
+    _ = _ := mul_sign_sq_mul_multiplier_inv τ m j t _
 
 private theorem analyticAt_thetaDenominator {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
     AnalyticAt ℂ (thetaDenominator τ) t :=
@@ -321,7 +321,8 @@ private theorem analyticAt_series {τ t : ℂ} (hτ : 0 < τ.im)
   obtain ⟨j, hj⟩ := exists_central_translate hτ t
   let v (s : ℂ) := s - j * τ
   have hv : v t ∈ centralStrip τ := by
-    change |(t - j * τ).im| < 3 / 4 * τ.im
+    rw [mem_centralStrip]
+    dsimp only [v]
     linarith
   have hθ : thetaDenominator τ (v t) ≠ 0 := by
     intro hz
@@ -350,20 +351,6 @@ private theorem analyticAt_comparison {τ t : ℂ} (hτ : 0 < τ.im)
   ((analyticAt_series hτ ht).sub
     ((analyticAt_thetaNumerator hτ t).div (analyticAt_thetaDenominator hτ t) ht)).div
       (analyticAt_thetaDenominator hτ t) ht
-
-private theorem eq_mul_dslope_zero {f : ℂ → ℂ} (hf : f 0 = 0) (t : ℂ) :
-    f t = t * dslope f 0 t := by
-  simpa only [sub_zero, hf, smul_eq_mul] using (sub_smul_dslope f 0 t).symm
-
-private theorem even_dslope_zero {f : ℂ → ℂ} (hf : Function.Odd f) :
-    Function.Even (dslope f 0) := by
-  intro t
-  by_cases ht : t = 0
-  · simp [ht]
-  have h0 : f 0 = 0 := CharZero.eq_neg_self_iff.1 (by simpa only [neg_zero] using hf 0)
-  rw [dslope_of_ne _ (neg_ne_zero.2 ht), dslope_of_ne _ ht, slope_def_field, slope_def_field,
-    h0, hf t]
-  simp
 
 /-- The slope of `sin(π·)` at `0`. -/
 private noncomputable def sineSlope : ℂ → ℂ := dslope (fun t ↦ sin (π * t)) 0
@@ -403,29 +390,38 @@ private theorem thetaNumerator_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
   simpa [thetaNumerator] using mul_ne_zero (mul_ne_zero (jacobiThetaTwo_zero_ne_zero hτ)
     (jacobiThetaThree_zero_ne_zero hτ)) (jacobiThetaFour_zero_ne_zero hτ)
 
+private theorem analyticAt_thetaSlope {τ : ℂ} (hτ : 0 < τ.im) :
+    AnalyticAt ℂ (thetaSlope τ) 0 := (analyticAt_thetaDenominator hτ 0).dslope 0
+
+private theorem thetaSlope_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
+    thetaSlope τ 0 ≠ 0 :=
+  thetaSlope_zero hτ ▸ mul_ne_zero pi_ne_zero (thetaNumerator_zero_ne_zero hτ)
+
 private theorem slopeDiff_zero {τ : ℂ} (hτ : 0 < τ.im) : slopeDiff τ 0 = 0 := by
   simp [slopeDiff, sineSlope_zero, thetaSlope_zero hτ, mul_comm]
 
 private theorem even_slopeDiff (τ : ℂ) : Function.Even (slopeDiff τ) := by
-  have hA : Function.Even sineSlope := even_dslope_zero fun t ↦ by simp only [mul_neg, sin_neg]
+  have hA : Function.Even sineSlope :=
+    Function.Odd.even_dslope_zero fun t ↦ by simp only [mul_neg, sin_neg]
   have hB : Function.Even (thetaSlope τ) :=
-    even_dslope_zero fun t ↦ by simp only [thetaDenominator, mul_neg, jacobiThetaOne_neg]
+    Function.Odd.even_dslope_zero fun t ↦ by
+      simp only [thetaDenominator, mul_neg, jacobiThetaOne_neg]
   intro t
   simp only [slopeDiff, hA t, hB t, thetaNumerator, mul_neg, jacobiThetaThree_neg,
     jacobiThetaFour_neg]
 
 private theorem zero_mem_centralStrip {τ : ℂ} (hτ : 0 < τ.im) : (0 : ℂ) ∈ centralStrip τ := by
-  change |(0 : ℂ).im| < 3 / 4 * τ.im
+  rw [mem_centralStrip]
   simp [hτ]
 
 private theorem analyticAt_germ {τ : ℂ} (hτ : 0 < τ.im) : AnalyticAt ℂ (germ τ) 0 := by
-  have hb : AnalyticAt ℂ (thetaSlope τ) 0 := (analyticAt_thetaDenominator hτ 0).dslope 0
+  have hb := analyticAt_thetaSlope hτ
   have hF : AnalyticAt ℂ (slopeDiff τ) 0 :=
     hb.sub ((analyticAt_thetaNumerator hτ 0).mul analyticAt_sineSlope)
   refine ((hF.dslope 0).div (analyticAt_sineSlope.mul hb) ?_).add
     (analyticAt_regularPart hτ (zero_mem_centralStrip hτ))
-  rw [Pi.mul_apply, sineSlope_zero, thetaSlope_zero hτ]
-  exact mul_ne_zero pi_ne_zero (mul_ne_zero pi_ne_zero (thetaNumerator_zero_ne_zero hτ))
+  rw [Pi.mul_apply, sineSlope_zero]
+  exact mul_ne_zero pi_ne_zero (thetaSlope_zero_ne_zero hτ)
 
 private theorem germ_zero (τ : ℂ) : germ τ 0 = 0 := by
   simp [germ, dslope_same, (even_slopeDiff τ).deriv_zero, regularPart_zero]
@@ -433,10 +429,9 @@ private theorem germ_zero (τ : ℂ) : germ τ 0 = 0 := by
 private theorem exists_analyticAt_comparison_germ {τ : ℂ} (hτ : 0 < τ.im) :
     ∃ G : ℂ → ℂ, AnalyticAt ℂ G 0 ∧ comparison τ =ᶠ[𝓝[≠] 0] G := by
   have ha : AnalyticAt ℂ sineSlope 0 := analyticAt_sineSlope
-  have hb : AnalyticAt ℂ (thetaSlope τ) 0 := (analyticAt_thetaDenominator hτ 0).dslope 0
+  have hb := analyticAt_thetaSlope hτ
   have ha_ne : sineSlope 0 ≠ 0 := sineSlope_zero ▸ pi_ne_zero
-  have hb_ne : thetaSlope τ 0 ≠ 0 :=
-    thetaSlope_zero hτ ▸ mul_ne_zero pi_ne_zero (thetaNumerator_zero_ne_zero hτ)
+  have hb_ne := thetaSlope_zero_ne_zero hτ
   refine ⟨fun t ↦ dslope (germ τ) 0 t / thetaSlope τ t, ((analyticAt_germ hτ).dslope 0).div hb
     hb_ne, ?_⟩
   filter_upwards [nhdsWithin_le_nhds ((isOpen_centralStrip τ).mem_nhds (zero_mem_centralStrip hτ)),
@@ -444,13 +439,17 @@ private theorem exists_analyticAt_comparison_germ {τ : ℂ} (hτ : 0 < τ.im) :
     nhdsWithin_le_nhds (hb.continuousAt.eventually_ne hb_ne), self_mem_nhdsWithin]
     with t ht hat hbt (ht₀ : t ≠ 0)
   have hseries := (hasSum_term_of_strip hτ (t := t) (le_of_lt ht)).tsum_eq
-  have ha_t : sin (π * t) = t * sineSlope t :=
-    eq_mul_dslope_zero (f := fun t ↦ sin (π * t)) (by simp) t
-  have hb_t : thetaDenominator τ t = t * thetaSlope τ t :=
-    eq_mul_dslope_zero (f := thetaDenominator τ) (by simp [thetaDenominator, jacobiThetaOne_zero]) t
-  have hF_t : slopeDiff τ t = t * dslope (slopeDiff τ) 0 t :=
-    eq_mul_dslope_zero (slopeDiff_zero hτ) t
-  have hR_t := eq_mul_dslope_zero (germ_zero τ) t
+  have ha_t : sin (π * t) = t * sineSlope t := by
+    simpa only [sub_zero, smul_eq_mul, sineSlope] using
+      (sub_smul_dslope_of_zero (a := 0) (f := fun t ↦ sin (π * t)) (by simp) t).symm
+  have hb_t : thetaDenominator τ t = t * thetaSlope τ t := by
+    simpa only [sub_zero, smul_eq_mul, thetaSlope] using
+      (sub_smul_dslope_of_zero (a := 0) (f := thetaDenominator τ)
+        (by simp [thetaDenominator, jacobiThetaOne_zero]) t).symm
+  have hF_t : slopeDiff τ t = t * dslope (slopeDiff τ) 0 t := by
+    simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero (slopeDiff_zero hτ) t).symm
+  have hR_t : germ τ t = t * dslope (germ τ) 0 t := by
+    simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero (germ_zero τ) t).symm
   rw [comparison, quotient, series, hseries, ha_t, hb_t]
   have hsub : 1 / (t * sineSlope t) - thetaNumerator τ t / (t * thetaSlope τ t) =
       dslope (slopeDiff τ) 0 t / (sineSlope t * thetaSlope τ t) := by
@@ -460,7 +459,7 @@ private theorem exists_analyticAt_comparison_germ {τ : ℂ} (hτ : 0 < τ.im) :
   rw [show 1 / (t * sineSlope t) + regularPart τ t - thetaNumerator τ t / (t * thetaSlope τ t) =
     (1 / (t * sineSlope t) - thetaNumerator τ t / (t * thetaSlope τ t)) + regularPart τ t by ring,
     hsub]
-  change germ τ t / (t * thetaSlope τ t) = _
+  rw [← germ]
   rw [hR_t, mul_div_mul_left _ _ ht₀]
 
 private theorem meromorphicAt_and_order_comparison {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
@@ -478,7 +477,7 @@ private theorem meromorphicAt_and_order_comparison {τ : ℂ} (hτ : 0 < τ.im) 
       analyticAt_const.mul (hG.comp_of_eq hsub (sub_self t))
     have he : comparison τ =ᶠ[𝓝[≠] t] fun u ↦ (-1 : ℂ) ^ j * G (u - t) := by
       filter_upwards [hcomp.comp_tendsto hlimit] with u hu
-      change comparison τ (u - t) = G (u - t) at hu
+      simp only [Function.comp_apply] at hu
       simpa only [← hT, sub_add_cancel, hu] using comparison_add_lattice τ m j (u - t)
     exact ⟨hg.meromorphicAt.congr he.symm, by
       rw [meromorphicOrderAt_congr he]
