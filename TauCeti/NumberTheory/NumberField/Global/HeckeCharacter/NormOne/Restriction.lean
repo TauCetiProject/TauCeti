@@ -80,7 +80,7 @@ noncomputable def kerNormOneRestriction (χ : HeckeCharacter E) :
       continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal }
 
 /-- Evaluation of the kernel restriction is the Hecke character on the idele class. -/
-@[simp] theorem coe_kerNormOneRestriction_apply (χ : HeckeCharacter E)
+theorem coe_kerNormOneRestriction_apply (χ : HeckeCharacter E)
     (x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap K E))) :
     (χ.kerNormOneRestriction x : ℂ) = χ (x.val : IdeleClassGroup (𝓞 E) E) := (rfl)
 
