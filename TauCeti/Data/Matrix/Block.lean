@@ -28,6 +28,8 @@ and hence the addition of algebraic `K₀`, are formed. The direct sum of two ma
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
 representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
 two `2 × 2` block matrices is the `2 × 2` block matrix of the direct sums of their blocks.
+Indexing the rows and columns by `Fin (m + n)` through `finSumFinEquiv`, relabelling both by the
+block exchange `finAddFlip` moves each block of `(A B; C D)` to the opposite corner.
 
 Idempotent matrices `e` and `f`, possibly of different sizes, are Murray–von Neumann equivalent when
 `e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b`, the
@@ -99,6 +101,8 @@ them.
   block-diagonal matrix is blockwise congruence.
 * `Matrix.reindex_sumSumSumComm_fromBlocks`: a regrouped direct sum of block matrices is the block
   matrix of the direct sums of their blocks.
+* `Matrix.reindex_fromBlocks_submatrix_finAddFlip_finAddFlip`: relabelling the rows and columns
+  of `(A B; C D)`, indexed by `Fin (m + n)`, by the block exchange `finAddFlip` gives `(D C; B A)`.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
 * `Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`, `Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`
@@ -793,5 +797,21 @@ public theorem fromBlocks_eq_mul_mul_transpose [CommRing R] (A : Matrix m m R)
     ← fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL]
 
 end SchurFactorization
+
+end Matrix
+
+namespace Matrix
+
+/-- **The block exchange moves each block to the opposite corner.** Relabelling the rows and the
+columns of `(A B; C D)`, indexed by `Fin (m + n)` and `Fin (p + q)`, by the block exchanges gives
+`(D C; B A)`, with no transpose of the blocks. This is the `Fin (m + n)` form of Mathlib's
+`Matrix.fromBlocks_submatrix_sum_swap_sum_swap`. -/
+public theorem reindex_fromBlocks_submatrix_finAddFlip_finAddFlip {R : Type*} {m n p q : ℕ}
+    (A : Matrix (Fin m) (Fin p) R) (B : Matrix (Fin m) (Fin q) R) (C : Matrix (Fin n) (Fin p) R)
+    (D : Matrix (Fin n) (Fin q) R) :
+    (reindex finSumFinEquiv finSumFinEquiv (fromBlocks A B C D)).submatrix finAddFlip finAddFlip =
+      reindex finSumFinEquiv finSumFinEquiv (fromBlocks D C B A) := by
+  ext i j
+  induction i using Fin.addCases <;> induction j using Fin.addCases <;> simp
 
 end Matrix

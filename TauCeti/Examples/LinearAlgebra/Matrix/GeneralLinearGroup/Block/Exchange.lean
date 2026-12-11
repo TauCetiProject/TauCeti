@@ -55,7 +55,7 @@ example : (fun i : Fin 4 ↦ (Fin.revPerm : Perm (Fin (2 + 2))) i) = ![3, 2, 1, 
 
 /-- For `n = 2`, the block exchange has length `4`. -/
 example : (permCoxeterSystem (2 + 2)).length (finAddFlip : Perm (Fin (2 + 2))) = 4 := by
-  simpa [finCongr_refl] using permCoxeterSystem_length_finAddFlip (k := 2) (l := 2)
+  simpa [finCongr_refl] using permCoxeterSystem_length_finAddFlip_trans_finCongr (k := 2) (l := 2)
 
 /-- For `n = 2`, the full reversal has length `6`. -/
 example : (permCoxeterSystem (2 + 2)).length (Fin.revPerm : Perm (Fin (2 + 2))) = 6 := by

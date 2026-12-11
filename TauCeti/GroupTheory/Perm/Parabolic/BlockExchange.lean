@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Parabolic
+import TauCeti.Data.Fin.Rev
 import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.GroupTheory.Perm.LongestElement
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -30,14 +31,20 @@ most `k * l` inversions, and the block exchange is the only shuffle with `k * l`
 
 For two blocks of the same size `n`, as for the Siegel parabolic of `GL_(2n)` with Levi
 `GL_n × GL_n`, the block exchange is `finAddFlip` itself. It is then an involution
-(`finAddFlip_inv`), so it is also a minimal representative of its right coset
+(`TauCeti.finAddFlip_inv`), so it is also a minimal representative of its right coset
 `W_P * finAddFlip`: it is the longest element of the minimal double coset representatives `ᴾW^P`,
 and the products of the two longest elements in either order agree with it.
 
 ## Main results
 
-* `TauCeti.isMinimalCosetRep_blockParabolicSet_finAddFlip`: the block exchange is a shuffle.
-* `TauCeti.permCoxeterSystem_length_finAddFlip`: its length is `k * l`.
+* `TauCeti.isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr`: the block exchange is
+  a shuffle.
+* `TauCeti.permCoxeterSystem_length_finAddFlip_trans_finCongr`: its length is `k * l`.
+* `TauCeti.finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet` and
+  `TauCeti.permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm`: reversing each block is
+  the longest element `w₀,P` of `S_k × S_l`.
+* `TauCeti.permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm`:
+  `ℓ w₀ = k * l + ℓ w₀,P`.
 * `TauCeti.permCoxeterSystem_length_le_of_isMinimalCosetRep_blockParabolicSet`: every shuffle has
   length at most `k * l`.
 * `TauCeti.permCoxeterSystem_length_eq_mul_iff_of_isMinimalCosetRep_blockParabolicSet`: a shuffle
@@ -66,7 +73,7 @@ variable {k l : ℕ}
 
 /-- The block exchange of `Fin (k + l)` is a `(k, l)`-shuffle: it is increasing on the first `k`
 letters and on the last `l` letters. -/
-theorem isMinimalCosetRep_blockParabolicSet_finAddFlip :
+theorem isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr :
     (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l)
       (finAddFlip.trans (finCongr (add_comm l k))) := by
   rw [isMinimalCosetRep_blockParabolicSet_iff]
@@ -77,7 +84,7 @@ theorem isMinimalCosetRep_blockParabolicSet_finAddFlip :
 
 /-- The block exchange of `Fin (k + l)` has length `k * l`: it inverts every pair of a letter of
 the first block and a letter of the second. -/
-theorem permCoxeterSystem_length_finAddFlip :
+theorem permCoxeterSystem_length_finAddFlip_trans_finCongr :
     (permCoxeterSystem (k + l)).length (finAddFlip.trans (finCongr (add_comm l k))) = k * l := by
   rw [permCoxeterSystem_length_eq_card_inversion, card_inversion_finAddFlip_trans_finCongr]
 
@@ -89,14 +96,18 @@ theorem revPerm_mul_finSumPerm_revPerm_revPerm :
   ext x
   induction x using Fin.addCases <;> simp [Fin.val_rev] <;> omega
 
-/-- Reversing each block is an element of maximal length of `S_k × S_l`. -/
-private theorem finSumPerm_revPerm_revPerm_mem_parabolic :
+/-- Reversing each block, `w₀,P = finSumPerm Fin.revPerm Fin.revPerm`, lies in the parabolic
+subgroup `S_k × S_l` of `S_(k+l)`. -/
+theorem finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet :
     finSumPerm Fin.revPerm Fin.revPerm ∈
       (permCoxeterSystem (k + l)).parabolic (blockParabolicSet k l) := by
   rw [permCoxeterSystem_parabolic_blockParabolicSet]
   exact ⟨(Fin.revPerm, Fin.revPerm), finSumPermHom_apply _⟩
 
-private theorem length_le_length_finSumPerm_revPerm_revPerm {v : Perm (Fin (k + l))}
+/-- **Reversing each block is the longest element of `S_k × S_l`.** Every element of the parabolic
+subgroup `S_k × S_l` of `S_(k+l)` has length at most that of
+`finSumPerm Fin.revPerm Fin.revPerm`. -/
+theorem permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm {v : Perm (Fin (k + l))}
     (hv : v ∈ (permCoxeterSystem (k + l)).parabolic (blockParabolicSet k l)) :
     (permCoxeterSystem (k + l)).length v ≤
       (permCoxeterSystem (k + l)).length (finSumPerm Fin.revPerm Fin.revPerm) := by
@@ -107,14 +118,16 @@ private theorem length_le_length_finSumPerm_revPerm_revPerm {v : Perm (Fin (k + 
   exact add_le_add ((isLongest_permCoxeterSystem_revPerm k).length_le σ)
     ((isLongest_permCoxeterSystem_revPerm l).length_le τ)
 
-/-- The length of the longest element of `S_(k+l)` is `k * l` more than that of `S_k × S_l`. -/
-private theorem length_revPerm_eq :
+/-- The length of the longest element of `S_(k+l)` is `k * l` more than that of the longest
+element `finSumPerm Fin.revPerm Fin.revPerm` of `S_k × S_l`. -/
+theorem permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm :
     (permCoxeterSystem (k + l)).length Fin.revPerm =
       k * l + (permCoxeterSystem (k + l)).length (finSumPerm Fin.revPerm Fin.revPerm) := by
-  rw [← permCoxeterSystem_length_finAddFlip,
+  rw [← permCoxeterSystem_length_finAddFlip_trans_finCongr,
     ((isLongest_permCoxeterSystem_revPerm (k + l)).length_add_length_eq_iff_of_isMinimalCosetRep
-      finSumPerm_revPerm_revPerm_mem_parabolic (fun _ ↦ length_le_length_finSumPerm_revPerm_revPerm)
-      isMinimalCosetRep_blockParabolicSet_finAddFlip).mpr
+      finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet
+      (fun _ ↦ permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm)
+      isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr).mpr
       revPerm_mul_finSumPerm_revPerm_revPerm.symm]
 
 /-- **Shuffles have length at most `k * l`.** A minimal coset representative of `S_k × S_l` in
@@ -124,8 +137,9 @@ theorem permCoxeterSystem_length_le_of_isMinimalCosetRep_blockParabolicSet
     (hd : (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) d) :
     (permCoxeterSystem (k + l)).length d ≤ k * l := by
   have h := (isLongest_permCoxeterSystem_revPerm (k + l)).length_add_length_le_of_isMinimalCosetRep
-    finSumPerm_revPerm_revPerm_mem_parabolic hd
-  have h' := length_revPerm_eq (k := k) (l := l)
+    finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet hd
+  have h' :=
+    permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm (k := k) (l := l)
   omega
 
 /-- **The block exchange is the unique longest shuffle.** A minimal coset representative of
@@ -137,8 +151,9 @@ theorem permCoxeterSystem_length_eq_mul_iff_of_isMinimalCosetRep_blockParabolicS
       d = finAddFlip.trans (finCongr (add_comm l k)) := by
   rw [← revPerm_mul_finSumPerm_revPerm_revPerm,
     ← (isLongest_permCoxeterSystem_revPerm (k + l)).length_add_length_eq_iff_of_isMinimalCosetRep
-      finSumPerm_revPerm_revPerm_mem_parabolic
-      (fun _ ↦ length_le_length_finSumPerm_revPerm_revPerm) hd, length_revPerm_eq]
+      finSumPerm_revPerm_revPerm_mem_parabolic_blockParabolicSet
+      (fun _ ↦ permCoxeterSystem_length_le_length_finSumPerm_revPerm_revPerm) hd,
+    permCoxeterSystem_length_revPerm_eq_mul_add_length_finSumPerm_revPerm_revPerm]
   omega
 
 /-! ### Two blocks of the same size -/
@@ -157,14 +172,16 @@ theorem isMinimalCosetRep_blockParabolicSet_finAddFlip_inv :
     (permCoxeterSystem (n + n)).IsMinimalCosetRep (blockParabolicSet n n)
       (finAddFlip : Perm (Fin (n + n)))⁻¹ := by
   rw [finAddFlip_inv, ← finAddFlip_trans_finCongr_self]
-  exact isMinimalCosetRep_blockParabolicSet_finAddFlip
+  exact isMinimalCosetRep_blockParabolicSet_finAddFlip_trans_finCongr
 
 /-- **The Siegel block exchange is `w₀,P * w₀`.** For two blocks of the same size, reversing
 `Fin (n + n)` and then reversing each block is `finAddFlip`. -/
 theorem finSumPerm_revPerm_revPerm_mul_revPerm :
     finSumPerm Fin.revPerm Fin.revPerm * Fin.revPerm = (finAddFlip : Perm (Fin (n + n))) := by
-  rw [← inv_inj, mul_inv_rev, finSumPerm_inv, finAddFlip_inv]
-  simp only [Perm.inv_def, Fin.revPerm_symm]
-  rw [revPerm_mul_finSumPerm_revPerm_revPerm, finAddFlip_trans_finCongr_self]
+  ext x
+  induction x using Fin.addCases <;>
+    simp only [Perm.mul_apply, Fin.revPerm_apply, Fin.rev_castAdd_eq_cast_natAdd,
+      Fin.rev_natAdd_eq_cast_castAdd, Fin.cast_eq_self, finSumPerm_apply_castAdd,
+      finSumPerm_apply_natAdd, Fin.rev_rev, finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
 
 end TauCeti
