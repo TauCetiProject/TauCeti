@@ -1227,6 +1227,12 @@ theorem exists_comap_eq_iff {Q : Finpartition s} :
       (⊥ : Finpartition (s.image f)).comap f ≤ Q :=
   ⟨fun ⟨_, hP⟩ => hP ▸ comap_mono bot_le, fun h => ⟨_, comap_pushforward h⟩⟩
 
+/-- Pulling back along a map `f` that is injective on `s` is a bijection from the finite
+partitions of `f '' s` onto those of `s`. -/
+theorem comap_bijective_of_injOn (hf : Set.InjOn f s) :
+    Function.Bijective (comap f : Finpartition (s.image f) → Finpartition s) :=
+  ⟨comap_injective, fun _ => exists_comap_eq_iff.2 ((comap_bot_of_injOn hf).trans_le bot_le)⟩
+
 end Comap
 
 end Finpartition

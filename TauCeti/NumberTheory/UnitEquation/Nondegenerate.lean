@@ -169,6 +169,16 @@ theorem _root_.TauCeti.isNondegenerateSolution_of_subsingleton [Semiring R] [Non
   · rw [huniv I hI, sum_singleton, h]
     exact one_ne_zero
 
+/-- Over a Dedekind-finite semiring, a linear unit equation with at most one unknown has at most
+one nondegenerate solution. -/
+theorem eq_of_subsingleton [Semiring R] [IsDedekindFiniteMonoid R] [Subsingleton ι]
+    {α x y : ι → R} (hx : IsNondegenerateSolution α x) (hy : IsNondegenerateSolution α y) :
+    x = y := by
+  funext i
+  have hsum (z : ι → R) (hz : IsNondegenerateSolution α z) : α i * z i = 1 :=
+    Fintype.eq_of_subsingleton_of_sum_eq hz.sum_eq_one i (mem_univ i)
+  exact left_inv_eq_right_inv (mul_eq_one_symm (hsum x hx)) (hsum y hy)
+
 end IsNondegenerateSolution
 
 section Semiring
