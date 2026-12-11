@@ -137,17 +137,11 @@ theorem Gamma_add_one_div_Gamma_half_add_one {q : ℝ} (hq : Gamma (q / 2 + 1) �
     show 2 * ((q + 1) / 2) = q + 1 by ring,
     show 1 - (q + 1) = -q by ring] at hd
   have hs : √π ≠ 0 := (sqrt_pos.2 pi_pos).ne'
-  have hp : (2 : ℝ) ^ (-q) * 2 ^ q = 1 := by
-    rw [← rpow_add two_pos]
-    simp
+  have h2 : (2 : ℝ) ^ q ≠ 0 := (rpow_pos_of_pos two_pos _).ne'
   apply (div_eq_div_iff hq hs).2
-  calc
-    Gamma (q + 1) * √π =
-        (Gamma (q + 1) * 2 ^ (-q) * √π) * 2 ^ q := by
-      calc
-        _ = (Gamma (q + 1) * √π) * (2 ^ (-q) * 2 ^ q) := by rw [hp, mul_one]
-        _ = _ := by ring
-    _ = (Gamma ((q + 1) / 2) * Gamma (q / 2 + 1)) * 2 ^ q := by rw [hd]
-    _ = 2 ^ q * Gamma ((q + 1) / 2) * Gamma (q / 2 + 1) := by ring
+  rw [rpow_neg (by positivity : (0 : ℝ) ≤ 2)] at hd
+  field_simp [h2] at hd
+  rw [show (q + 2) / 2 = q / 2 + 1 by ring] at hd
+  linear_combination -hd
 
 end Real
