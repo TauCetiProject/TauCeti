@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.LiftCharacters
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ResidueCharacter
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
@@ -29,9 +30,8 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
   `-w₀` with trivial tame part, and of weight `0` with tame part `ω`, with their specifications
   `hasWeightTamePart_chiZero`, `hasWeightTamePart_chiM`, `chiZero_apply_eq_one` and
   `chiM_apply_eq_one`.
-* `AdmissibleData.liftWeight` (`κ_j`) and `AdmissibleData.liftCharZero`
-  (`μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`): the weight and the character of lift `j` at the trivial twist, with
-  `hasWeightTamePart_liftCharZero` (weight `-κ_j`, tame part `ω ^ j`).
+* `AdmissibleData.liftWeight`: the weight `κ_j` of lift `j`; by
+  `hasWeightTamePart_untwistedLiftCharacter`, it is minus the weight of `μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`.
 
 ## Main results
 
@@ -249,7 +249,7 @@ local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
   (GlobalNumberFields.ideleNormMap (maximalRealSubfield E) E))
 
 /-- `κ_j`: the weight of lift `j` at a label, the initial weight plus `j` gaps
-`Δ = 2 (3 ^ e') ^ 8`, so `κ_j = κ + (2j + 1) Δ / 2`. -/
+`Δ = 2 (3 ^ e') ^ 8`, so `κ_j = κ + (2j + 1) Δ / 2` with `κ` the cutoff weight. -/
 def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
   D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8
 
@@ -260,38 +260,23 @@ theorem liftWeight_def (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
 /-- `κ_j ≤ 2b` for `j ≤ 2m`. -/
 theorem liftWeight_le_two_mul_b {j : ℕ} (hj : j ≤ 2 * 2 ^ D.e) (v : (ZMod (P.q₁ s))ˣ) :
     D.liftWeight j v ≤ 2 * D.b := by
-  have hx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hx₁ := D.x_le_x₁_and_x₁_le_b.1
   have h := D.shiftedWeight_le_two_mul (i := 2 * j)
     (dvd_and_cutoffWeight_mem_Icc (v ∈ D.bPlaces) hx₁ D.order_mul_dvd_b).2.2 (by omega)
   linarith [D.liftWeight_def j v, D.initialLiftWeight_def v]
 
-/-- `μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`, the character of lift `j` at the trivial twist, for `υ` the
-restriction `υ₁` of a splitting character and `Δ = 2 (3 ^ e') ^ 8`. This is the shape of
-`TauCeti.ThetaLift.untwistedLiftCharacter`, which takes `χ_M` as a `NormOneTameCharacter` on
-`normOneIdeles`; here `χ₀` and `χ_M` live on the kernel of the norm, which equals `normOneIdeles`
-only propositionally (`mem_normOneIdeles_iff`). -/
-def liftCharZero (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
-  D.chiZero * (υ ^ (-((2 * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)) * D.chiM) ^ j
-
-/-- `μ_j⁰` is trivial at a principal point where `υ` is trivial. -/
-theorem liftCharZero_apply_of_mem_principalSubgroup {υ : U →ₜ* Circle} (j : ℕ) {y : U}
-    (hy : y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hυ : υ y = 1) :
-    D.liftCharZero υ j y = 1 := by
-  simp [liftCharZero, ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.zpow_apply,
-    D.chiZero_apply_eq_one hy, D.chiM_apply_eq_one hy, hυ]
-
-/-- If `υ` has weight one and trivial tame part, then `μ_j⁰` has weight `-κ_j` and tame part
-`ω ^ j`. -/
-theorem hasWeightTamePart_liftCharZero {υ : U →ₜ* Circle}
+/-- If `υ` has weight one and trivial tame part, then the untwisted lift character
+`μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`, with `Δ = 2 (3 ^ e') ^ 8`, has weight `-κ_j` and tame part `ω ^ j`. -/
+theorem hasWeightTamePart_untwistedLiftCharacter {υ : U →ₜ* Circle}
     (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (j : ℕ) :
     (P.hostCMType s).HasWeightTamePart
       (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
-      (D.liftCharZero υ j) := by
-  rw [liftCharZero]
+      (ThetaLift.untwistedLiftCharacter (((3 : ℕ) ^ D.e') ^ 8) j D.chiZero υ D.chiM) := by
   convert D.hasWeightTamePart_chiZero.mul
-    (((hυ.zpow (-((2 * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))).mul D.hasWeightTamePart_chiM).pow j) using 1
+    (((hυ.zpow (-(2 * (((3 : ℕ) ^ D.e') ^ 8 : ℕ)))).mul D.hasWeightTamePart_chiM).pow j) using 1
   · funext w; simp [liftWeight_def]; ring
   · funext w; simp
+  · ext x; simp [ContinuousMonoidHom.pow_apply, ContinuousMonoidHom.zpow_apply]
 
 end TauCeti.OneSidedBound.AdmissibleData

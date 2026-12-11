@@ -91,6 +91,16 @@ theorem HasWeightTamePart.apply {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePar
       ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) :=
   h x hx
 
+/-- At a norm-one idele with trivial finite part, a character of weight `e` is the weight
+character of `e`. -/
+theorem HasWeightTamePart.apply_of_toFiniteIdele_eq_one {χ : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    χ x = Φ.normOneWeightCharacter e x := by
+  have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
+    hx ▸ (integralUnits (𝓞 E) E).one_mem
+  rw [h x hx']
+  simp [show (⟨_, hx'⟩ : integralUnits (𝓞 E) E) = 1 from Subtype.ext hx]
+
 /-- The trivial character has weight `0` and trivial tame part. -/
 theorem hasWeightTamePart_one : Φ.HasWeightTamePart (Q := Q) 0 1 1 := by
   intro x hx

@@ -92,12 +92,8 @@ theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q 
 /-- On ideles with trivial finite part, only the weight contributes to the character. -/
 theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
-    p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
-  have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
-    hx ▸ (integralUnits (𝓞 E) E).one_mem
-  have hone : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx'⟩ : integralUnits (𝓞 E) E) = 1 :=
-    Subtype.ext hx
-  exact p.character_apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ by simp [hone]
+    p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x :=
+  p.exists_residueCharacter.choose_spec.apply_of_toFiniteIdele_eq_one x hx
 
 /-- A signed weight is the weight of the pair exactly when its weight character agrees with the
 pair's character on norm-one ideles with trivial finite part. -/
@@ -118,11 +114,7 @@ theorem negWeight_eq_of_hasWeightTamePart (p : CriticalPair Φ Q t B) {c : Infin
     {Q' : Finset (HeightOneSpectrum (𝓞 E))}
     {ψ : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     (h : Φ.HasWeightTamePart (fun w ↦ -(c w : ℤ)) ψ p.character) : p.negWeight = c := by
-  have hw := (p.weight_eq_iff (fun w ↦ -(c w : ℤ))).2 fun x hx ↦ by
-    have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
-      hx ▸ (integralUnits (𝓞 E) E).one_mem
-    rw [h.apply x hx']
-    simp [show (⟨_, hx'⟩ : integralUnits (𝓞 E) E) = 1 from Subtype.ext hx]
+  have hw := (p.weight_eq_iff _).2 fun x hx ↦ h.apply_of_toFiniteIdele_eq_one x hx
   funext w
   exact_mod_cast neg_injective (congrFun hw w)
 
