@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Ramp
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Doubling
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -77,26 +78,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F]
 
-/-- If `B(x₀, R) ⊆ B(c, ρ)` with `ρ ≤ 8 R`, the averages of `b` over the two balls differ by at
-most `8ⁿ η_b(8 R)`. -/
-private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_subset {b : E → F}
-    (hb : AEStronglyMeasurable b μ) {c x₀ : E} {ρ R : ℝ} (hR : 0 < R)
-    (hsub : ball x₀ R ⊆ ball c ρ) (hρ : ρ ≤ 8 * R) :
-    ‖(⨍ y in ball c ρ, b y ∂μ) - ⨍ y in ball x₀ R, b y ∂μ‖ₑ ≤
-      8 ^ Module.finrank ℝ E * vmoModulus b μ (8 * R) := by
-  rw [eNorm_sub_rev]
-  refine (enorm_setAverage_sub_le_of_subset hsub (measure_ball_pos μ x₀ hR).ne'
-    measure_ball_lt_top.ne hb.restrict _).trans ?_
-  have hmeas : μ (ball c ρ) ≤ 8 ^ Module.finrank ℝ E * μ (ball x₀ R) := by
-    calc μ (ball c ρ) ≤ μ (ball x₀ (8 * R)) := by
-          rw [μ.addHaar_ball_center c, μ.addHaar_ball_center x₀]
-          exact measure_mono (ball_subset_ball hρ)
-      _ = 8 ^ Module.finrank ℝ E * μ (ball x₀ R) := by
-          rw [μ.addHaar_ball_mul_of_pos x₀ (by norm_num : (0 : ℝ) < 8),
-            μ.addHaar_ball_center x₀, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
-  exact mul_le_mul' (ENNReal.div_le_of_le_mul hmeas)
-    (setLAverage_enorm_sub_setAverage_le_vmoModulus b μ c hρ)
-
 /-- **Averages over a small ball and a large ball.** If `0 < s ≤ R` and `dist c x₀ < 2 R`, the
 averages of `b` over `B(c, s)` and over `B(x₀, R)` differ by at most a multiple of
 `log (R / s) η_b(8 R)`; multiplied by `s`, this is at most `5 · 8ⁿ R η_b(8 R)`. -/
@@ -121,8 +102,13 @@ private theorem ofReal_mul_enorm_setAverage_ball_sub_le {b : E → F}
     push_cast
     gcongr
     exact monotone_vmoModulus b μ hρ8
-  have hbig := enorm_setAverage_ball_sub_setAverage_ball_le_of_subset hb (hs.trans_le hsR)
-    (ball_subset_ball' (by rw [dist_comm]; linarith)) hρ8 (c := c) (x₀ := x₀)
+  have hbig : ‖(⨍ y in ball c (2 ^ (j + 1) * s), b y ∂μ) - ⨍ y in ball x₀ R, b y ∂μ‖ₑ ≤
+      8 ^ n * η := by
+    refine (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset hb (hs.trans_le hsR)
+      (ball_subset_ball' (by rw [dist_comm]; linarith)) hρ8).trans ?_
+    rw [ENNReal.ofReal_ofNat]
+    gcongr
+    exact monotone_vmoModulus b μ hρ8
   -- The factor `s` absorbs the number `j + 1 ≤ 2ʲ ≤ 4 R / s` of doublings.
   have hs' : ENNReal.ofReal s * (j + 1) ≤ 4 * ENNReal.ofReal R := by
     have h1 : ((j + 1 : ℕ) : ℝ) ≤ 2 ^ j := by exact_mod_cast Nat.lt_two_pow_self

@@ -20,9 +20,14 @@ the measure, with
 
 `η_f(k r) ≤ C η_f(r)`
 
-for every `f` and every `r` (`TauCeti.exists_vmoModulus_mul_le_mul`). Hence estimates stated
+for every almost everywhere strongly measurable `f` and every `r`
+(`TauCeti.exists_vmoModulus_mul_le_mul`). Hence estimates stated
 through the modulus at a fixed multiple of the radius, such as the small-radius commutator
 estimate, can be stated through `η_f(r)` itself.
+
+The basic comparison is `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of_subset`: if
+`B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`, the averages of `f` over the two balls differ by at most
+`kⁿ η_f(ρ)`, in dimension `n`.
 
 The proof covers a ball `B(c, 2 ρ)` by a bounded number of balls `B(cᵢ, ρ)` with centres in
 the closed ball of radius `2 ρ` about `c`: the number is that of a cover of the closed ball of
@@ -52,14 +57,26 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F] {f : E → F}
 
-/-- A ball has `2ⁿ` times the measure of any ball of half its radius. -/
-private theorem measure_ball_eq_two_pow_mul (y m : E) (r : ℝ) :
-    μ (ball y r) = 2 ^ finrank ℝ E * μ (ball m (r / 2)) := by
-  calc μ (ball y r) = μ (ball y (2 * (r / 2))) := by rw [mul_div_cancel₀ r two_ne_zero]
-    _ = ENNReal.ofReal (2 ^ finrank ℝ E) * μ (ball 0 (r / 2)) :=
-        μ.addHaar_ball_mul_of_pos y two_pos _
-    _ = 2 ^ finrank ℝ E * μ (ball m (r / 2)) := by
-        rw [μ.addHaar_ball_center m, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+/-- **Averages over nested balls of comparable radii.** If `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
+the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`. -/
+theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_subset (hf : AEStronglyMeasurable f μ)
+    {c x : E} {ρ R k : ℝ} (hR : 0 < R) (hsub : ball x R ⊆ ball c ρ) (hρ : ρ ≤ k * R) :
+    ‖(⨍ y in ball c ρ, f y ∂μ) - ⨍ y in ball x R, f y ∂μ‖ₑ ≤
+      ENNReal.ofReal k ^ finrank ℝ E * vmoModulus f μ ρ := by
+  have hk : 0 < k := by
+    have := pos_of_mem_ball (hsub (mem_ball_self hR))
+    nlinarith
+  rw [eNorm_sub_rev]
+  refine (enorm_setAverage_sub_le_of_subset hsub (measure_ball_pos μ x hR).ne'
+    measure_ball_lt_top.ne hf.restrict _).trans ?_
+  have hmeas : μ (ball c ρ) ≤ ENNReal.ofReal k ^ finrank ℝ E * μ (ball x R) := by
+    calc μ (ball c ρ) ≤ μ (ball x (k * R)) := by
+          rw [μ.addHaar_ball_center c, μ.addHaar_ball_center x]
+          exact measure_mono (ball_subset_ball hρ)
+      _ = ENNReal.ofReal k ^ finrank ℝ E * μ (ball x R) := by
+          rw [μ.addHaar_ball_mul_of_pos x hk, ← μ.addHaar_ball_center x, ENNReal.ofReal_pow hk.le]
+  exact mul_le_mul' (ENNReal.div_le_of_le_mul hmeas)
+    (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c le_rfl)
 
 /-- The averages of `f` over two balls of radius `r` whose centres are at distance at most `r`
 differ by at most `2 · 2ⁿ η_f(r)`: both lie within `2ⁿ η_f(r)` of the average over the ball of
@@ -69,21 +86,14 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le
     ‖(⨍ x in ball y r, f x ∂μ) - ⨍ x in ball z r, f x ∂μ‖ₑ ≤
       2 * 2 ^ finrank ℝ E * vmoModulus f μ r := by
   set m := midpoint ℝ y z
-  have hm0 : μ (ball m (r / 2)) ≠ 0 := (measure_ball_pos μ m (half_pos hr)).ne'
-  have hmtop : μ (ball m (r / 2)) ≠ ∞ := measure_ball_lt_top.ne
   -- The average over the ball of radius `r / 2` about `m` is within `2ⁿ η_f(r)` of the average
   -- over each ball of radius `r` about a point within `r / 2` of `m`.
   have hside (w : E) (hw : dist m w ≤ r / 2) :
-      ‖(⨍ x in ball m (r / 2), f x ∂μ) - ⨍ x in ball w r, f x ∂μ‖ₑ ≤
-        2 ^ finrank ℝ E * vmoModulus f μ r := by
-    have hsub : ball m (r / 2) ⊆ ball w r := fun p hp => by
-      rw [mem_ball] at hp ⊢
-      linarith [dist_triangle p m w]
-    refine (enorm_setAverage_sub_le_of_subset hsub hm0 measure_ball_lt_top.ne hf.restrict
-      _).trans ?_
-    rw [measure_ball_eq_two_pow_mul w m r, ENNReal.mul_div_cancel_right hm0 hmtop]
-    gcongr
-    exact setLAverage_enorm_sub_setAverage_le_vmoModulus f μ w le_rfl
+      ‖(⨍ x in ball w r, f x ∂μ) - ⨍ x in ball m (r / 2), f x ∂μ‖ₑ ≤
+        2 ^ finrank ℝ E * vmoModulus f μ r :=
+    (enorm_setAverage_ball_sub_setAverage_ball_le_of_subset hf (half_pos hr)
+      (ball_subset_ball' (by linarith)) (by linarith : r ≤ 2 * (r / 2))).trans_eq
+      (by rw [ENNReal.ofReal_ofNat])
   have hmy : dist m y ≤ r / 2 := by
     rw [dist_midpoint_left, Real.norm_two]
     linarith
@@ -95,7 +105,7 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le
           ‖(⨍ x in ball m (r / 2), f x ∂μ) - ⨍ x in ball z r, f x ∂μ‖ₑ :=
         eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _
     _ ≤ 2 ^ finrank ℝ E * vmoModulus f μ r + 2 ^ finrank ℝ E * vmoModulus f μ r := by
-        rw [eNorm_sub_rev]
+        rw [eNorm_sub_rev (⨍ x in ball m (r / 2), f x ∂μ)]
         exact add_le_add (hside y hmy) (hside z hmz)
     _ = 2 * 2 ^ finrank ℝ E * vmoModulus f μ r := by ring
 
@@ -128,17 +138,16 @@ private theorem ball_two_mul_subset_iUnion_ball {t : Finset E}
     (hcover : closedBall (0 : E) 2 ⊆ ⋃ s ∈ t, ball s 1) (c : E) {ρ : ℝ} (hρ : 0 < ρ) :
     ball c (2 * ρ) ⊆ ⋃ s ∈ t, ball (c + ρ • s) ρ := fun p hp => by
   have hq : ρ⁻¹ • (p - c) ∈ closedBall (0 : E) 2 := by
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hρ,
-      ← dist_eq_norm, inv_mul_le_iff₀ hρ]
-    linarith [mem_ball.1 hp]
+    have hpc : ‖p - c‖ < 2 * ρ := by simpa [dist_eq_norm] using hp
+    simp [norm_smul, abs_of_pos hρ, inv_mul_le_iff₀ hρ]
+    linarith
   obtain ⟨s, hs, hqs⟩ := mem_iUnion₂.1 (hcover hq)
   refine mem_iUnion₂.2 ⟨s, hs, ?_⟩
   rw [mem_ball, dist_eq_norm] at hqs ⊢
   have : p - (c + ρ • s) = ρ • (ρ⁻¹ • (p - c) - s) := by
     rw [smul_sub, smul_inv_smul₀ hρ.ne']
     abel
-  rw [this, norm_smul, Real.norm_eq_abs, abs_of_pos hρ]
-  exact mul_lt_of_lt_one_right hρ hqs
+  simpa [this, norm_smul, abs_of_pos hρ] using mul_lt_of_lt_one_right hρ hqs
 
 /-- On a ball of radius `ρ` whose centre is within `2 ρ` of `c`, the mean distance of `f` from its
 average over `B(c, ρ)` is at most `(1 + 4 · 2ⁿ) η_f(ρ)`. -/
@@ -190,15 +199,14 @@ private theorem setLAverage_enorm_sub_setAverage_ball_two_mul_le (hf : AEStrongl
     _ ≤ 2 * ∑ _s ∈ t, μ B * (K * vmoModulus f μ ρ) := by
         gcongr with s hs
         refine (setLIntegral_enorm_sub_setAverage_ball_le hf hρ ?_).trans (by gcongr)
-        rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos hρ,
-          mul_comm]
-        exact mul_le_mul_of_nonneg_right (ht s hs) hρ.le
+        simp [dist_eq_norm, norm_smul, abs_of_pos hρ]
+        nlinarith [ht s hs]
     _ = 2 * t.card * K * vmoModulus f μ ρ * μ B := by
         rw [Finset.sum_const, nsmul_eq_mul]
         ring
 
 /-- **The VMO modulus at twice the radius.** There is a constant `C` with `η_f(2 r) ≤ C η_f(r)`
-for every `f` and every `r`. -/
+for every almost everywhere strongly measurable `f` and every `r`. -/
 private theorem exists_vmoModulus_two_mul_le_mul :
     ∃ C : ℝ≥0, ∀ f : E → F, AEStronglyMeasurable f μ → ∀ r : ℝ,
       vmoModulus f μ (2 * r) ≤ C * vmoModulus f μ r := by
