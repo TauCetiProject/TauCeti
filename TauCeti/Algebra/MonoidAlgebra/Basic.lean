@@ -650,11 +650,11 @@ homomorphism: it sends `r • p` to `ψ r • mapRingHom M ψ p`. -/
 @[to_additive (dont_translate := R S) _root_.AddMonoidAlgebra.mapRingHom_smul
 /-- The coefficient map of an additive monoid algebra is semilinear along the coefficient ring
 homomorphism: it sends `r • p` to `ψ r • mapRingHom M ψ p`. -/]
-theorem mapRingHom_smul {R S M : Type*} [CommSemiring R] [CommSemiring S] [Monoid M]
+theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
     (ψ : R →+* S) (r : R) (p : MonoidAlgebra R M) :
     mapRingHom M ψ (r • p) = ψ r • mapRingHom M ψ p := by
-  rw [Algebra.smul_def, Algebra.smul_def, map_mul, ← RingHom.comp_apply (mapRingHom M ψ),
-    mapRingHom_comp_algebraMap, RingHom.comp_apply]
+  ext m
+  simp [coeff_mapRingHom]
 
 end MonoidAlgebra
 

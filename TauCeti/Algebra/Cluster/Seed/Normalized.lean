@@ -99,8 +99,8 @@ omit [Fintype K] in
 state is the normalized binomial state of the mutated matrix, with the coefficients reached from
 the initial coefficients along the principal extension of the matrix. -/
 theorem IsMutationWord.state_eq_ofNormalizedBinomials_principal {I : Type*} [Fintype I]
-    [DecidableEq I] {row : K ↪ I} [Semiring F] [Algebra R F]
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) row 1 F} {B : ExchangeMatrix row}
+    [DecidableEq I] {row : K ↪ I} {u : Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) row u F} {B : ExchangeMatrix row}
     {y : K → P} {w : List K} (h : s.IsMutationWord w t)
     (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
     t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
@@ -109,8 +109,8 @@ theorem IsMutationWord.state_eq_ofNormalizedBinomials_principal {I : Type*} [Fin
 
 /-- Along a mutation word from a normalized binomial seed, the exchange data evolve by matrix
 mutation and Y-seed word mutation. -/
-theorem IsMutationWord.state_eq_ofNormalizedBinomials [Semiring F] [Algebra R F]
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 F}
+theorem IsMutationWord.state_eq_ofNormalizedBinomials {u : Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) u F}
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P} {w : List K}
     (h : s.IsMutationWord w t) (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
     t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
@@ -122,8 +122,8 @@ omit [Fintype K] in
 images `f ∘ y` under a coefficient-semifield homomorphism, the reached coefficients are the
 images of the coefficients reached from `y`. -/
 theorem IsMutationWord.state_eq_ofNormalizedBinomials_map {Q I : Type*} [CoefficientSemifield Q]
-    [Fintype I] [DecidableEq I] {row : K ↪ I} {ψ : Q →* Rˣ} [Semiring F] [Algebra R F]
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield ψ) row 1 F} {B : ExchangeMatrix row}
+    [Fintype I] [DecidableEq I] {row : K ↪ I} {u : Rˣ} {ψ : Q →* Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield ψ) row u F} {B : ExchangeMatrix row}
     {y : K → P} (f : CoefficientSemifieldHom P Q) {w : List K} (h : s.IsMutationWord w t)
     (hs : s.state = ExchangeData.ofNormalizedBinomials B (f ∘ y)) :
     t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)

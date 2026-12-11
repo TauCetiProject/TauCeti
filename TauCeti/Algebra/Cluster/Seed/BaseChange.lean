@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 /-!
 # Base change of cluster algebras
 
-Maps out of a base-changed cluster algebra are determined by the images of its generators.
+Maps out of a base-changed cluster algebra are determined by the images of its generators, and
+a base-changed algebra map into another cluster algebra is surjective once pure tensors hit the
+generators along matching mutation words.
 -/
 
 public section
@@ -51,5 +53,31 @@ theorem clusterAlgebra_baseChange_ext (s : Seed c row u B)
     exact hm t ht k
   · exact hf j
   · exact hi j hj
+
+/-- A `C`-algebra homomorphism out of a base-changed cluster algebra `C ⊗[R] s.clusterAlgebra S`
+into `t.clusterAlgebra S` is surjective once every mutation word from `t` exists from `s` and the
+images of pure tensors `1 ⊗ₜ x` hit all coordinates along matching words and selected frozen
+inverses. -/
+theorem clusterAlgebra_baseChange_surjective_of_words
+    {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' C} {u' : Cˣ}
+    (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
+    (f : C ⊗[R] s.clusterAlgebra S →ₐ[C] t.clusterAlgebra S)
+    (hword : ∀ {w : List K} {t' : Seed c' row u' D}, t.IsMutationWord w t' →
+      ∃ s', s.IsMutationWord w s')
+    (hcoord : ∀ {w : List K} {s' : Seed c row u B} {t' : Seed c' row u' D}
+      (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (i : I),
+      (f (1 ⊗ₜ ⟨(s'.chart.monomial (Finsupp.single i 1) : B),
+        coordinate_mem_clusterAlgebra hw_s.reachable S i⟩) : D) =
+        (t'.chart.monomial (Finsupp.single i 1) : D))
+    (hinv : ∀ j (hj : j ∈ S),
+      (f (1 ⊗ₜ ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩) : D) =
+        (((t.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D)) :
+    Function.Surjective f := by
+  refine t.clusterAlgebra_algHom_surjective_of_generators S f (fun t' ht' k ↦ ?_)
+    (fun j ↦ ⟨1 ⊗ₜ _, Subtype.ext (hcoord (.nil s) (.nil t) j.val)⟩)
+    (fun j hj ↦ ⟨1 ⊗ₜ _, Subtype.ext (hinv j hj)⟩)
+  obtain ⟨w, hw_t⟩ := reachable_iff_exists_isMutationWord.mp ht'
+  obtain ⟨s', hw_s⟩ := hword hw_t
+  exact ⟨1 ⊗ₜ _, Subtype.ext (hcoord hw_s hw_t (row k))⟩
 
 end TauCeti.Seed

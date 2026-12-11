@@ -20,6 +20,7 @@ must be inverted. The representative of a one-step replacement is the exchange s
 At parameter one, `laurentChartExpansion` takes values in the ordinary Laurent ring.
 A Laurent polynomial evaluates into the chart exactly when every supported monomial has
 nonnegative exponents outside the mutable variables and the selected frozen variables.
+`specializeChart` transports elements of a chart algebra along a coefficient ring homomorphism.
 -/
 
 public section
@@ -254,5 +255,72 @@ theorem laurentChartExpansion_exchangeElement (k : K) :
   (s.laurentChartExpansion_eq_iff S).2 (s.exchangeElement_eq_laurentChart k).symm
 
 end Classical
+
+section SpecializeChart
+
+open LaurentRing
+
+variable {𝕂' R' D : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+  {c' : CoefficientSystem 𝕂' R'}
+
+/-- Specialize elements of `s.chartAlgebra S` along a coefficient ring homomorphism `ψ : R →+* R'`
+by expanding in the initial Laurent chart of `s`, mapping coefficients along `ψ`, and evaluating in
+the initial Laurent chart of `t`. -/
+noncomputable def specializeChart (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (S : Set {i : I // i ∉ Set.range row}) : s.chartAlgebra S →+* D :=
+  (t.laurentChart.toRingHom.comp (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ)).comp
+    (s.laurentChartExpansion S).toRingHom
+
+/-- Unfolding `specializeChart`. -/
+theorem specializeChart_apply (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (S : Set {i : I // i ∉ Set.range row}) (x : s.chartAlgebra S) :
+    specializeChart ψ s t S x =
+      t.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ (s.laurentChartExpansion S x)) :=
+  (rfl)
+
+/-- `specializeChart` acts on ground scalars via `ψ`. -/
+@[simp]
+theorem specializeChart_algebraMap (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (S : Set {i : I // i ∉ Set.range row}) (r : R) :
+    specializeChart ψ s t S (algebraMap R (s.chartAlgebra S) r) = algebraMap R' D (ψ r) := by
+  rw [specializeChart_apply, AlgHom.commutes, laurentChart_mapRingHom_algebraMap]
+
+/-- `specializeChart` sends an initial coordinate of `s` to the corresponding initial coordinate
+of `t`. -/
+theorem specializeChart_coordinate (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (S : Set {i : I // i ∉ Set.range row}) (i : I) :
+    specializeChart ψ s t S
+        ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_chartAlgebra S i⟩ =
+      (t.chart.monomial (Finsupp.single i 1) : D) := by
+  rw [specializeChart_apply, laurentChartExpansion_coordinate, mapRingHom_X, laurentChart_X]
+
+/-- `specializeChart` sends an admitted inverse initial coordinate of `s` to the inverse of the
+corresponding initial coordinate of `t`. -/
+theorem specializeChart_inv_coordinate (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (S : Set {i : I // i ∉ Set.range row}) (i : I)
+    (hi : (↑((s.chart.monomial (Finsupp.single i 1))⁻¹) : B) ∈ s.chartAlgebra S) :
+    specializeChart ψ s t S ⟨_, hi⟩ =
+      (((t.chart.monomial (Finsupp.single i 1))⁻¹ : Dˣ) : D) := by
+  rw [specializeChart_apply, laurentChartExpansion_inv_coordinate, mapRingHom_val_inv_unitX,
+    laurentChart_inv_unitX]
+
+/-- `specializeChart` maps `s.chartAlgebra S` into `t.chartAlgebra S`. -/
+theorem specializeChart_mem_chartAlgebra (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
+    (S : Set {i : I // i ∉ Set.range row}) (x : s.chartAlgebra S) :
+    specializeChart ψ s t S x ∈ t.chartAlgebra S := by
+  rw [specializeChart_apply, t.laurentChart_mem_chartAlgebra_iff S]
+  exact mapRingHom_mem_partiallyLaurent ψ (s.laurentChartExpansion_mem_partiallyLaurent S x)
+
+/-- Expanding the image under `specializeChart` in the chart of `t` commutes with applying
+`AddMonoidAlgebra.mapRingHom ψ`. -/
+@[simp]
+theorem laurentChartExpansion_specializeChart (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row}) (x : s.chartAlgebra S) :
+    t.laurentChartExpansion S
+        ⟨specializeChart ψ s t S x, specializeChart_mem_chartAlgebra ψ s t S x⟩ =
+      AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ (s.laurentChartExpansion S x) :=
+  (t.laurentChartExpansion_eq_iff S).2 rfl
+
+end SpecializeChart
 
 end TauCeti.Seed

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
-public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 
 import Mathlib.Data.Rat.Cast.CharZero

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.SemifieldLaurent.Basic
-public import TauCeti.Algebra.Cluster.CoefficientSemifield.Tropical
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Semifield
 
 /-!
 # Rank-one examples of normalized Laurent mutation and admissibility
@@ -60,14 +59,12 @@ example :
     let y : Unit → Trop Unit := fun _ ↦ Trop.generator ()
     let d := ExchangeData.ofNormalizedBinomials B y
     let s : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl Unit) 1
-        (FractionRing (LaurentRing ℚ Unit)) :=
-      Seed.ofLaurentChart d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
-        (Algebra.algHom ℚ (LaurentRing ℚ Unit) (FractionRing (LaurentRing ℚ Unit)))
-        (IsFractionRing.injective _ _)
+        (TotalQuotient (LaurentRing ℚ Unit)) :=
+      Seed.ofTotalQuotient d (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)
     ¬ s.Admissible := by
   intro B φ y d s hadm
   rw [admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomials s
-    (Seed.ofLaurentChart_state _ _ _ _)] at hadm
+    (Seed.ofTotalQuotient_state _ _)] at hadm
   have hu := hadm () (fun _ ↦ rfl)
   have hφy : (φ (y ()) : ℚ) = -1 := by
     simp [φ, y, Trop.eval_generator]
