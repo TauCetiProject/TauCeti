@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import TauCeti.Probability.Moments.Mixture
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Absolute moments, means and covariances of compound Poisson laws

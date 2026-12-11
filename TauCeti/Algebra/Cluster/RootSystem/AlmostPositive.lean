@@ -61,6 +61,22 @@ def almostPosNegativeSimple (i : b.support) : b.almostPosRoots :=
 theorem coe_almostPosNegativeSimple (i : b.support) :
     (b.almostPosNegativeSimple i : ι) = P.reflectionPerm i i := (rfl)
 
+/-- Distinct simple roots give distinct negative simple roots. -/
+lemma almostPosNegativeSimple_injective :
+    Function.Injective b.almostPosNegativeSimple := by
+  intro i j h
+  apply Subtype.ext; apply P.root.injective; apply neg_inj.mp
+  have h1 := congrArg (fun r : b.almostPosRoots ↦ P.root (r : ι)) h
+  simpa only [b.coe_almostPosNegativeSimple, P.root_reflectionPerm, P.reflection_apply_self]
+    using h1
+
+/-- A negative simple root is not positive. -/
+lemma not_isPos_almostPosNegativeSimple (i : b.support) :
+    ¬ b.IsPos (b.almostPosNegativeSimple i : ι) := by
+  rw [coe_almostPosNegativeSimple]
+  intro hneg
+  exact (Base.IsPos.neg_iff_not (b := b) (i : ι)).mp hneg (b.isPos_of_mem_support i.property)
+
 /-- The simple-root coefficient columns of the almost-positive roots, written as an image so
 `Equiv.Set.image` can be used directly on the carrier. -/
 abbrev almostPosCoefficients : Set (b.support → ℤ) := b.rootCoefficients '' b.almostPosRoots
