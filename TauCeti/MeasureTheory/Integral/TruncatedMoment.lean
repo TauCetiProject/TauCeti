@@ -83,8 +83,8 @@ theorem Integrable.tendsto_integral_max_abs_sub {α : Type*} [MeasurableSpace α
     (.of_forall fun _ ↦ le_max_right _ _)
     ((hg.abs.aestronglyMeasurable.sub aestronglyMeasurable_const).sup aestronglyMeasurable_const)]
   refine congrArg ENNReal.toReal (lintegral_congr fun x ↦ ?_)
-  rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le, ENNReal.ofReal_sub _ hK]
-  rfl
+  rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le, ENNReal.ofReal_sub _ hK,
+    ENNReal.ofNNReal_toNNReal]
 
 /-- **Integral over a set, bounded by the excess over a level.** If `φ` carries a finite measure
 `P` to `ν` and `g` is `ν`-integrable, then the integral of `|g ∘ φ|` over a set `B` is at most
