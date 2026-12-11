@@ -22,11 +22,11 @@ namespace TauCeti
 
 variable {R C : Type*} [CommRing R] [Category C] [Preadditive C] [Linear R C]
 
-/-- Scalars distribute over sums of scalars in the centre. -/
+/-- For a fixed element of the centre, the scalar action is additive in the scalar. -/
 example (a b : R) (x : CatCenter C) : (a + b) • x = a • x + b • x :=
   add_smul a b x
 
-/-- Rewriting with Mathlib's module lemmas works in the centre. -/
+/-- Scalar multiplication distributes over addition in the centre. -/
 example (a : R) (x y : CatCenter C) : a • (x + y) = a • x + a • y := by
   rw [smul_add]
 
