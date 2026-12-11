@@ -203,13 +203,12 @@ theorem pullbackEnd_transOpenPartialHomeomorph {G : Type*} [NormedAddCommGroup G
     [NormedSpace 𝕜 G] (T : G ≃L[𝕜] E) (J : F → F →L[𝕜] F) (p : G) :
     (T.toHomeomorph.transOpenPartialHomeomorph e).pullbackEnd J p =
       (T.symm : E →L[𝕜] G).comp ((e.pullbackEnd J (T p)).comp (T : G →L[𝕜] E)) := by
-  -- The inverse of the homeomorphism underlying `T` is `T.symm` as a function.
-  have hTs : (⇑T.toHomeomorph.symm : E → G) = ⇑T.symm := rfl
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp only [pullbackEnd_apply, ContinuousLinearMap.comp_apply,
     Homeomorph.transOpenPartialHomeomorph_apply, Homeomorph.transOpenPartialHomeomorph_symm_apply,
-    ContinuousLinearEquiv.coe_toHomeomorph, hTs, Function.comp_apply]
-  rw [T.symm.comp_fderiv, T.comp_right_fderiv]
-  rfl
+    ContinuousLinearEquiv.coe_toHomeomorph, ContinuousLinearEquiv.coe_symm_toHomeomorph,
+    Function.comp_apply]
+  rw [T.symm.comp_fderiv, T.comp_right_fderiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe]
 
 end OpenPartialHomeomorph

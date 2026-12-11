@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.SmallHamiltonian
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
+import TauCeti.Geometry.Symplectic.StandardL2
 
 /-!
 # Floer strips of a small Hamiltonian on the zero section are gradient lines
@@ -81,50 +82,22 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 private noncomputable abbrev toL2 : (V × V) ≃L[ℝ] WithLp 2 (V × V) :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ V V).symm
 
-/-- The standard symplectic form, on the Euclidean product. -/
-private noncomputable def ωL2 : SymplecticForm (WithLp 2 (V × V)) :=
-  stdSymplecticForm.transport (toL2 (V := V)).toLinearEquiv
-
-/-- The standard complex structure, on the Euclidean product. -/
-private noncomputable def JL2 : AlmostComplexStructure (WithLp 2 (V × V)) :=
-  (AlmostComplexStructure.product V).transport (toL2 (V := V)).toLinearEquiv
-
-/-- The zero section of the Euclidean product. -/
-private noncomputable def zeroSectionL2 : Submodule ℝ (WithLp 2 (V × V)) :=
-  LinearMap.ker (WithLp.sndₗ 2 ℝ V V)
-
-omit [FiniteDimensional ℝ V] in
-private theorem mem_zeroSectionL2 {x : WithLp 2 (V × V)} : x ∈ zeroSectionL2 ↔ x.snd = 0 :=
-  LinearMap.mem_ker
-
-omit [FiniteDimensional ℝ V] in
-/-- `ω₀(·, J ·)` is the inner product of the Euclidean product. -/
-private theorem ωL2_apply_JL2 (v w : WithLp 2 (V × V)) : ωL2 v (JL2 w) = ⟪v, w⟫ := by
-  simp [ωL2, JL2, WithLp.prod_inner_apply]
-
-omit [FiniteDimensional ℝ V] in
-/-- The zero section is isotropic. -/
-private theorem isIsotropic_zeroSectionL2 : ωL2.IsIsotropic (zeroSectionL2 (V := V)) :=
-  isIsotropic_iff.2 fun x hx y hy ↦ by
-    rw [mem_zeroSectionL2] at hx hy
-    simp [ωL2, hx, hy]
-
 omit [FiniteDimensional ℝ V] in
 private theorem isSymplectomorphism_toL2 :
-    IsSymplectomorphism stdSymplecticForm ωL2 (toL2 (V := V)).toLinearEquiv :=
+    IsSymplectomorphism stdSymplecticForm stdSymplecticFormL2 (toL2 (V := V)).toLinearEquiv :=
   isSymplectomorphism_iff_transport_eq.mpr rfl
 
 /-- The Hamiltonian vector field of a Hamiltonian on `V × V`, transported to the Euclidean
 product. -/
 private theorem hamiltonianVectorField_ωL2 (K : V × V → ℝ) (x : V × V) :
-    ωL2.hamiltonianVectorField (fun y ↦ K (WithLp.ofLp y)) (WithLp.toLp 2 x) =
+    stdSymplecticFormL2.hamiltonianVectorField (fun y ↦ K (WithLp.ofLp y)) (WithLp.toLp 2 x) =
       WithLp.toLp 2 (stdSymplecticForm.hamiltonianVectorField K x) := by
   simpa [Function.comp_def] using (isSymplectomorphism_toL2.map_hamiltonianVectorField K x).symm
 
 /-- The Hamiltonian vector field of `H(q, p) = h(q)` on the Euclidean product is
 `(0, -∇h(q))`. -/
 private theorem hamiltonianVectorField_ωL2_fst (h : V → ℝ) :
-    ωL2.hamiltonianVectorField (fun y : WithLp 2 (V × V) ↦ h y.fst) =
+    stdSymplecticFormL2.hamiltonianVectorField (fun y : WithLp 2 (V × V) ↦ h y.fst) =
       fun y ↦ WithLp.toLp 2 (0, -∇ h y.fst) := by
   funext y
   rw [← WithLp.toLp_ofLp (p := 2) y]
@@ -135,12 +108,14 @@ private theorem hamiltonianVectorField_ωL2_fst (h : V → ℝ) :
 Euclidean product. -/
 private theorem isComplexLinearMap_perturbedFDeriv_ωL2_iff (Ks Kt : ℝ × ℝ → V × V → ℝ)
     (u : ℝ × ℝ → V × V) (z : ℝ × ℝ) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) JL2
-        (ωL2.perturbedFDeriv (fun w y ↦ Ks w (WithLp.ofLp y)) (fun w y ↦ Kt w (WithLp.ofLp y))
-          (fun w ↦ WithLp.toLp 2 (u w)) z : ℝ × ℝ →ₗ[ℝ] WithLp 2 (V × V)) ↔
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.productL2 V)
+        (stdSymplecticFormL2.perturbedFDeriv (fun w y ↦ Ks w (WithLp.ofLp y))
+          (fun w y ↦ Kt w (WithLp.ofLp y)) (fun w ↦ WithLp.toLp 2 (u w)) z :
+            ℝ × ℝ →ₗ[ℝ] WithLp 2 (V × V)) ↔
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product V)
         (stdSymplecticForm.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V × V) :=
-  -- `K ∘ toL2.symm` is `K ∘ WithLp.ofLp` and `JL2` is the transported structure, by definition.
+  -- `K ∘ toL2.symm` is `K ∘ WithLp.ofLp` and `productL2` is the transported structure, by
+  -- definition.
   isSymplectomorphism_toL2.isComplexLinearMap_perturbedFDeriv_comp_iff _ Ks Kt u z
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
@@ -151,9 +126,10 @@ private theorem toLp_zero_neg (x : V) : WithLp.toLp 2 ((0 : V), -x) = -WithLp.to
 Euclidean product: `dX_H(y) v = (0, -d∇h(q) v_q)` and `d²X_H(y) v w = (0, -d²∇h(q) v_q w_q)`. -/
 private theorem fderiv_hamiltonianVectorField_ωL2_fst_apply {h : V → ℝ} (hh : ContDiff ℝ 3 h)
     (y v w : WithLp 2 (V × V)) :
-    fderiv ℝ (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) y v =
+    fderiv ℝ (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) y v =
         WithLp.toLp 2 (0, -fderiv ℝ (∇ h) y.fst v.fst) ∧
-      fderiv ℝ (fderiv ℝ (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) y v w =
+      fderiv ℝ (fderiv ℝ
+          (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) y v w =
         WithLp.toLp 2 (0, -fderiv ℝ (fderiv ℝ (∇ h)) y.fst v.fst w.fst) := by
   have hg : ContDiff ℝ 2 (∇ h) := hh.gradient_right (by norm_num)
   -- Shortcut instances: the norm on bilinear maps of `WithLp 2 (V × V)` is not found otherwise.
@@ -164,7 +140,7 @@ private theorem fderiv_hamiltonianVectorField_ωL2_fst_apply {h : V → ℝ} (hh
   set ι : V →L[ℝ] WithLp 2 (V × V) :=
     (toL2 (V := V) : (V × V) →L[ℝ] WithLp 2 (V × V)).comp
       ((ContinuousLinearMap.inr ℝ V V).comp (-ContinuousLinearMap.id ℝ V))
-  have hX : ωL2.hamiltonianVectorField (fun y : WithLp 2 (V × V) ↦ h y.fst) =
+  have hX : stdSymplecticFormL2.hamiltonianVectorField (fun y : WithLp 2 (V × V) ↦ h y.fst) =
       fun y ↦ ι (∇ h (π' y)) := by
     rw [hamiltonianVectorField_ωL2_fst]
     funext y
@@ -192,7 +168,7 @@ private theorem fderiv_hamiltonianVectorField_ωL2_fst_apply {h : V → ℝ} (hh
 product is bounded by that of `∇h`. -/
 private theorem norm_fderiv_hamiltonianVectorField_ωL2_fst_le {h : V → ℝ} (hh : ContDiff ℝ 3 h)
     (y : WithLp 2 (V × V)) :
-    ‖fderiv ℝ (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) y‖ ≤
+    ‖fderiv ℝ (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) y‖ ≤
       ‖fderiv ℝ (∇ h) y.fst‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
     rw [(fderiv_hamiltonianVectorField_ωL2_fst_apply hh y v v).1, WithLp.norm_toLp_snd, norm_neg]
@@ -203,7 +179,8 @@ private theorem norm_fderiv_hamiltonianVectorField_ωL2_fst_le {h : V → ℝ} (
 product is bounded by that of `∇h`. -/
 private theorem norm_fderiv_fderiv_hamiltonianVectorField_ωL2_fst_apply_le {h : V → ℝ}
     (hh : ContDiff ℝ 3 h) (y v w : WithLp 2 (V × V)) :
-    ‖fderiv ℝ (fderiv ℝ (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) y v w‖ ≤
+    ‖fderiv ℝ (fderiv ℝ
+        (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) y v w‖ ≤
       ‖fderiv ℝ (fderiv ℝ (∇ h)) y.fst‖ * ‖v‖ * ‖w‖ := by
   rw [(fderiv_hamiltonianVectorField_ωL2_fst_apply hh y v w).2, WithLp.norm_toLp_snd, norm_neg]
   calc ‖fderiv ℝ (fderiv ℝ (∇ h)) y.fst v.fst w.fst‖
@@ -236,35 +213,38 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
   have hH : ContDiff ℝ 3 (fun y : WithLp 2 (V × V) ↦ h y.fst) :=
     hh.comp (WithLp.fstL 2 ℝ V V).contDiff
   have hu' : ContDiff ℝ 3 (fun w ↦ WithLp.toLp 2 (u w)) := WithLp.contDiff_toLp.comp hu
-  have hHL : ∀ x ∈ zeroSectionL2, ∇ (fun y : WithLp 2 (V × V) ↦ h y.fst) x ∈ zeroSectionL2 :=
+  have hHL : ∀ x ∈ zeroSectionL2 V, ∇ (fun y : WithLp 2 (V × V) ↦ h y.fst) x ∈ zeroSectionL2 V :=
     fun x _ ↦ by simp [mem_zeroSectionL2, gradient_comp_fst]
   have ha' : ∀ x,
-      ‖fderiv ℝ (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) x‖ ≤ a :=
+      ‖fderiv ℝ (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)
+        x‖ ≤ a :=
     fun x ↦ (norm_fderiv_hamiltonianVectorField_ωL2_fst_le hh x).trans (ha _)
   -- Shortcut instances: the norm on bilinear maps of `WithLp 2 (V × V)` is not found otherwise.
   let : NormedAddCommGroup (WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)) := inferInstance
   let : NormedSpace ℝ (WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)) := inferInstance
   have hc0 : 0 ≤ c := (ContinuousLinearMap.opNorm_nonneg _).trans (hc 0)
   have hc' : ∀ x, ‖fderiv ℝ (fderiv ℝ
-      (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) x‖ ≤ c :=
+      (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) x‖ ≤ c :=
     fun x ↦ ContinuousLinearMap.opNorm_le_bound _ hc0 fun v ↦
       ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦
         (norm_fderiv_fderiv_hamiltonianVectorField_ωL2_fst_apply_le hh x v w).trans
           (by gcongr; exact hc _)
   have hfl' : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) JL2
-        (ωL2.perturbedFDeriv (fun _ _ ↦ 0) (fun _ y ↦ h y.fst) (fun w ↦ WithLp.toLp 2 (u w)) z :
-          ℝ × ℝ →ₗ[ℝ] WithLp 2 (V × V)) :=
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.productL2 V)
+        (stdSymplecticFormL2.perturbedFDeriv (fun _ _ ↦ 0) (fun _ y ↦ h y.fst)
+          (fun w ↦ WithLp.toLp 2 (u w)) z : ℝ × ℝ →ₗ[ℝ] WithLp 2 (V × V)) :=
     fun z hz ↦ (isComplexLinearMap_perturbedFDeriv_ωL2_iff (fun _ _ ↦ 0) (fun _ y ↦ h y.1) u
       z).mpr (hfl z hz)
-  have hb0 : ∀ s, WithLp.toLp 2 (u (s, 0)) ∈ zeroSectionL2 := fun s ↦ by
+  have hb0 : ∀ s, WithLp.toLp 2 (u (s, 0)) ∈ zeroSectionL2 V := fun s ↦ by
     simpa [mem_zeroSectionL2] using hu0 s
-  have hb1 : ∀ s, WithLp.toLp 2 (u (s, 1)) ∈ zeroSectionL2 := fun s ↦ by
+  have hb1 : ∀ s, WithLp.toLp 2 (u (s, 1)) ∈ zeroSectionL2 V := fun s ↦ by
     simpa [mem_zeroSectionL2] using hu1 s
-  refine ⟨eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic ωL2_apply_JL2
-    isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0 hb1 hfl' hM, fun s ↦ ?_⟩
+  refine ⟨eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
+    stdSymplecticFormL2_apply_productL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0
+    hb1 hfl' hM, fun s ↦ ?_⟩
   have hd := hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
-    ωL2_apply_JL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0 hb1 hfl' hM s
+    stdSymplecticFormL2_apply_productL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0
+    hb1 hfl' hM s
   rwa [gradient_comp_fst] at hd
 
 /-- **Small Floer strips on the zero section are time-independent.** Let `h : V → ℝ` be `C³`

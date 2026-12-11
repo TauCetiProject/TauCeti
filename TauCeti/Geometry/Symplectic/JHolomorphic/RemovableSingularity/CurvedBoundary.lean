@@ -11,12 +11,9 @@ import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Calculus.TangentCone.Basic
-import TauCeti.Analysis.Complex.EvenReflection
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
-import TauCeti.Geometry.Symplectic.StandardCompatible
-import TauCeti.Geometry.Symplectic.SymplecticTransport
-import TauCeti.Geometry.Symplectic.Transport
+import TauCeti.Geometry.Symplectic.StandardL2
 
 /-!
 # Removal of a boundary puncture at a curved totally real boundary, in one chart
@@ -51,14 +48,16 @@ section `{y = 0}` and in which the pulled-back structure `J'` is the standard st
 `OpenPartialHomeomorph.pullbackEnd_of_coe_eq_adaptedNormalExtension`). The standard symplectic
 form `ω₀` vanishes on the zero section and `ω₀(·, J₀ ·)` is the inner product, so `ω₀` tames
 `J'` with constant `1 / 2` on a closed ball `K` about `(x₁, 0)` on which `J'` stays within `1 / 2`
-of `J₀`. The neighbourhood `N` is the part of the chart's target that the chart sends into `K`.
+of `J₀` (`TauCeti.SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply`).
+The neighbourhood `N` is the part of the chart's target that the chart sends into `K`.
 In the chart `u` becomes a finite-energy solution for `J'` with boundary on the zero section and
 image in `K`, so the flat theorem applies, and the filling is carried back by the chart. The
 chart costs one derivative: it is `C^(ℓ+1)` and `J'` is `C^ℓ`.
 
 That the punctured half-disc maps into `N`, or that `u` converges at the puncture, is a hypothesis
-here. For a compact totally real `L` the energy of a finite-energy solution decays at the puncture
-like a power of the radius
+here. For a compact `C³` embedded submanifold of a finite-dimensional inner product space,
+totally real for `J` and orthogonal to its `J`-image, the energy of a finite-energy solution
+decays at the puncture like a power of the radius
 (`TauCeti.exists_forall_integral_norm_fderivWithin_one_sq_inter_ball_le_rpow`), which is the input
 for showing that the half-circles about the puncture shrink to a point.
 
@@ -109,15 +108,30 @@ private theorem exists_flatChart (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁
     exists_adaptedChart_of_isInducing hU hΩ hx₁ le_add_self hγ' hJ hγΩ (hsq _ (hγΩ hx₁)) hinj
       htr hind
   set T := WithLp.prodContinuousLinearEquiv 2 ℝ V V
-  refine ⟨T.toHomeomorph.transOpenPartialHomeomorph e, hx₁e, ?_, hetgt,
-    hecd.comp T.contDiff.contDiffOn fun _ hp ↦ hp, T.symm.contDiff.comp_contDiffOn hescd,
-    fun p hp ↦ heimg.apply_mem_iff hp, fun p hp hp0 a ↦ ?_⟩
-  · change e (x₁, 0) = γ x₁
-    rw [hecoe, adaptedNormalExtension_zero]
+  set e' := T.toHomeomorph.transOpenPartialHomeomorph e
+  have he' : ⇑e' = ⇑e ∘ ⇑T := by
+    rw [Homeomorph.transOpenPartialHomeomorph_apply, ContinuousLinearEquiv.coe_toHomeomorph]
+  have hes' : ⇑e'.symm = ⇑T.symm ∘ ⇑e.symm := by
+    rw [Homeomorph.transOpenPartialHomeomorph_symm_apply,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph]
+  have hsrc : e'.source = T ⁻¹' e.source := by
+    rw [Homeomorph.transOpenPartialHomeomorph_source, ContinuousLinearEquiv.coe_toHomeomorph]
+  have htgt : e'.target = e.target := Homeomorph.transOpenPartialHomeomorph_target _ _
+  have hTsnd (p : WithLp 2 (V × V)) : (T p).2 = p.snd := by
+    rw [WithLp.prodContinuousLinearEquiv_apply, WithLp.ofLp_snd]
+  have hx₁e' : WithLp.toLp 2 (x₁, 0) ∈ e'.source := by
+    rwa [hsrc, mem_preimage, WithLp.prodContinuousLinearEquiv_apply, WithLp.ofLp_toLp]
+  refine ⟨e', hx₁e', ?_, htgt ▸ hetgt, he' ▸ hsrc ▸ hecd.comp T.contDiff.contDiffOn
+    (mapsTo_preimage _ _), hes' ▸ htgt ▸ T.symm.contDiff.comp_contDiffOn hescd,
+    fun p hp ↦ ?_, fun p hp hp0 a ↦ ?_⟩
+  · rw [he', Function.comp_apply, WithLp.prodContinuousLinearEquiv_apply, WithLp.ofLp_toLp, hecoe,
+      adaptedNormalExtension_zero]
+  · rw [hsrc, mem_preimage] at hp
+    rw [he', Function.comp_apply, heimg.apply_mem_iff hp, mem_ofPred_eq, hTsnd]
   · -- At a point `(x, 0)` of the zero section the pulled-back structure is standard.
-    have hp' : T p ∈ e.source := hp
+    have hp' : T p ∈ e.source := by rwa [hsrc, mem_preimage] at hp
     have hxU : (T p).1 ∈ U := (hesrc hp').1
-    have hTp : T p = ((T p).1, 0) := Prod.ext rfl hp0
+    have hTp : T p = ((T p).1, 0) := Prod.ext rfl ((hTsnd p).trans hp0)
     have hγt : γ (T p).1 ∈ e.target := by
       rw [← adaptedNormalExtension_zero γ J, ← hecoe, ← hTp]
       exact e.map_source hp'
@@ -127,69 +141,6 @@ private theorem exists_flatChart (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁
       ((hescd.differentiableOn (by simp)).differentiableAt (e.open_target.mem_nhds hγt))
     rw [OpenPartialHomeomorph.pullbackEnd_transOpenPartialHomeomorph, hTp, hstd]
     simp [T]
-
-/-- **Taming near a point where the structure is standard.** If the inner product of `E` is the
-metric `ω(·, J₀ ·)` and a field `J'`, continuous at `p₁`, equals `J₀` there, then `ω` tames `J'`
-with constant `1 / 2` on a closed ball about `p₁` inside any given neighbourhood of `p₁`. -/
-private theorem exists_pos_closedBall_subset_forall_tame {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {ω : SymplecticForm E} {J₀ : AlmostComplexStructure E}
-    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {J' : E → E →L[ℝ] E} {p₁ : E} {S : Set E} (hS : S ∈ 𝓝 p₁)
-    (hJ' : ContinuousAt J' p₁) (hJ'₁ : ∀ v, J' p₁ v = J₀ v) :
-    ∃ r > 0, closedBall p₁ r ⊆ S ∧ ∀ p ∈ closedBall p₁ r, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤ ω v (J' p v) := by
-  obtain ⟨ε, hε, hεS⟩ :=
-    Metric.mem_nhds_iff.1 (inter_mem hS (Metric.tendsto_nhds.1 hJ' (1 / 2) (by norm_num)))
-  have hball : closedBall p₁ (ε / 2) ⊆ ball p₁ ε := closedBall_subset_ball (half_lt_self hε)
-  refine ⟨ε / 2, half_pos hε, fun p hp ↦ (hεS (hball hp)).1, fun p hp v ↦ ?_⟩
-  have hd : ‖J' p - J' p₁‖ < 1 / 2 := by simpa [dist_eq_norm] using (hεS (hball hp)).2
-  -- `ω(v, J' p v) = ‖v‖² + ω(v, (J' p - J' p₁) v)`, and the error is at most `‖v‖² / 2`.
-  have hsplit : ω v (J' p v) = ‖v‖ ^ 2 + ω v ((J' p - J' p₁) v) := by
-    rw [sub_apply, hJ'₁, ← real_inner_self_eq_norm_sq, ← hg]
-    simp [map_sub]
-  have hb : |ω v ((J' p - J' p₁) v)| ≤ ‖v‖ * (1 / 2 * ‖v‖) :=
-    (SymplecticForm.abs_apply_le_norm_mul_norm hg _ _).trans
-      (mul_le_mul_of_nonneg_left ((ContinuousLinearMap.le_opNorm _ _).trans
-        (mul_le_mul_of_nonneg_right hd.le (norm_nonneg _))) (norm_nonneg _))
-  rw [hsplit]
-  nlinarith [neg_abs_le (ω v ((J' p - J' p₁) v))]
-
-/-- **Comparing energies.** If the derivatives of `f` along `∂ₛ` are bounded by `C` times those
-of `g` on a punctured half-disc, and `f` is `C¹` there, then finite energy of `g` gives finite
-energy of `f`. -/
-private theorem integrableOn_norm_fderivWithin_sq_of_norm_le {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {f : ℂ → X} {g : ℂ → Y} {x₀ : ℂ}
-    {R C : ℝ} (hf : ContDiffOn ℝ 1 f ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
-    (hfg : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
-      ‖fderivWithin ℝ f {z | 0 ≤ z.im} z 1‖ ≤ C * ‖fderivWithin ℝ g {z | 0 ≤ z.im} z 1‖)
-    (hg : IntegrableOn (fun z ↦ ‖fderivWithin ℝ g {z | 0 ≤ z.im} z 1‖ ^ 2)
-      ({z | 0 ≤ z.im} ∩ ball x₀ R)) :
-    IntegrableOn (fun z ↦ ‖fderivWithin ℝ f {z | 0 ≤ z.im} z 1‖ ^ 2)
-      ({z | 0 ≤ z.im} ∩ ball x₀ R) := by
-  set H : Set ℂ := {z | 0 ≤ z.im}
-  have hSo : IsOpen (ball x₀ R \ {x₀}) := isOpen_ball.sdiff isClosed_singleton
-  have hSm : MeasurableSet (H ∩ (ball x₀ R \ {x₀})) :=
-    (isClosed_le continuous_const continuous_im).measurableSet.inter
-      (measurableSet_ball.diff (measurableSet_singleton _))
-  -- The puncture is a null set.
-  have hnull : volume.restrict (H ∩ (ball x₀ R \ {x₀})) = volume.restrict (H ∩ ball x₀ R) := by
-    refine Measure.restrict_congr_set ?_
-    rw [← inter_sdiff_assoc]
-    exact sdiff_null_ae_eq_self (measure_singleton x₀)
-  rw [IntegrableOn, ← hnull] at hg ⊢
-  refine (hg.const_mul (C ^ 2)).mono'
-    ((((continuousOn_fderivWithin_setOfPred_le_im_inter hSo hf le_rfl).clm_apply
-      continuousOn_const).norm.pow 2).aestronglyMeasurable hSm)
-    ((ae_restrict_mem hSm).mono fun z hz ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), ← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (hfg z hz) 2
-
-omit [FiniteDimensional ℝ V] [CompleteSpace W] in
-/-- On the Euclidean product `WithLp 2 (V × V)`, the standard symplectic form paired with the
-standard structure `(x, y) ↦ (-y, x)` is the inner product. -/
-private theorem stdL2_apply_stdL2 (a b : WithLp 2 (V × V)) :
-    stdSymplecticForm.transport (WithLp.linearEquiv 2 ℝ (V × V)).symm a
-      ((AlmostComplexStructure.product V).transport (WithLp.linearEquiv 2 ℝ (V × V)).symm b) =
-      ⟪a, b⟫ := by
-  simp [WithLp.prod_inner_apply]
 
 omit [FiniteDimensional ℝ V] [CompleteSpace W] in
 /-- The standard structure `(x, y) ↦ (-y, x)` of `WithLp 2 (V × V)` sends the zero section into
@@ -204,13 +155,13 @@ omit [FiniteDimensional ℝ V] [CompleteSpace W] in
 complement of the zero section into the zero section. -/
 private theorem inner_apply_eq_zero_of_mem_orthogonal
     {A : WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)} (hA : ∀ a, A a = WithLp.toLp 2 (-a.snd, a.fst))
-    {a b : WithLp 2 (V × V)} (ha : a ∈ (LinearMap.ker (WithLp.sndₗ 2 ℝ V V))ᗮ)
-    (hb : b ∈ (LinearMap.ker (WithLp.sndₗ 2 ℝ V V))ᗮ) : ⟪a, A b⟫ = 0 := by
+    {a b : WithLp 2 (V × V)} (ha : a ∈ (zeroSectionL2 V)ᗮ)
+    (hb : b ∈ (zeroSectionL2 V)ᗮ) : ⟪a, A b⟫ = 0 := by
   -- A vector orthogonal to the zero section has no component along it.
-  have hfst (c : WithLp 2 (V × V)) (hc : c ∈ (LinearMap.ker (WithLp.sndₗ 2 ℝ V V))ᗮ) :
+  have hfst (c : WithLp 2 (V × V)) (hc : c ∈ (zeroSectionL2 V)ᗮ) :
       c.fst = 0 := by
     simpa [WithLp.prod_inner_apply] using Submodule.inner_right_of_mem_orthogonal
-      (u := WithLp.toLp 2 (c.fst, 0)) (by simp) hc
+      (u := WithLp.toLp 2 (c.fst, 0)) (by simp [mem_zeroSectionL2]) hc
   simp [hA, WithLp.prod_inner_apply, hfst a ha, hfst b hb]
 
 omit [FiniteDimensional ℝ V] [CompleteSpace W] in
@@ -280,7 +231,7 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
     (hstd : ∀ p ∈ e.source, p.snd = 0 → ∀ a, e.pullbackEnd J p a = WithLp.toLp 2 (-a.snd, a.fst))
     (hK : IsCompact K) (hKs : K ⊆ e.source)
     (htame : ∀ p ∈ K, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤
-      stdSymplecticForm.transport (WithLp.linearEquiv 2 ℝ (V × V)).symm v (e.pullbackEnd J p v))
+      stdSymplecticFormL2 v (e.pullbackEnd J p v))
     (hC : ∀ y ∈ e '' K, ‖fderiv ℝ e.symm y‖ ≤ C)
     {u : ℂ → W} {x₀ : ℂ} {R : ℝ} (hR : 0 < R) (hx₀ : x₀.im = 0)
     (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
@@ -298,14 +249,12 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
             (fderivWithin ℝ (Function.update u x₀ q) {z | 0 ≤ z.im} z 1) := by
   set H : Set ℂ := {z | 0 ≤ z.im}
   set S := H ∩ (ball x₀ R \ {x₀})
-  set L₀ : Submodule ℝ (WithLp 2 (V × V)) := LinearMap.ker (WithLp.sndₗ 2 ℝ V V)
   set v : ℂ → WithLp 2 (V × V) := fun z ↦ e.symm (u z)
   have hdiff (p : WithLp 2 (V × V)) (hp : p ∈ e.source) :=
     e.differentiableAt_and_differentiableAt_symm_of_contDiffOn hecd hescd (by simp) hp
   have hSo : IsOpen (ball x₀ R \ {x₀}) := isOpen_ball.sdiff isClosed_singleton
   have hvs (z : ℂ) (hz : z ∈ S) : v z ∈ e.source := e.map_target (huK hz).1
   have heq (z : ℂ) (hz : z ∈ S) : e (v z) = u z := e.right_inv (huK hz).1
-  have hL₀ (p : WithLp 2 (V × V)) : p ∈ L₀ ↔ p.snd = 0 := by simp [L₀]
   have h3 : (3 : WithTop ℕ∞) ≤ ℓ + 1 :=
     calc (3 : WithTop ℕ∞) = 2 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr; exact WithTop.coe_le_coe.2 hℓ
@@ -328,22 +277,22 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
     exact ((fderiv ℝ e.symm (u z)).le_opNorm _).trans (mul_le_mul_of_nonneg_right
       (hC _ ⟨v z, (huK hz).2, heq z hz⟩) (norm_nonneg _))
   obtain ⟨q, hq, hlim, hmaps, hcd, hCR'⟩ :=
-    SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy (L := L₀) hℓ
-      stdL2_apply_stdL2 (by norm_num : (0 : ℝ) < 1 / 2) hR e.open_source
+    SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy (L := zeroSectionL2 V) hℓ
+      stdSymplecticFormL2_apply_productL2 (by norm_num : (0 : ℝ) < 1 / 2) hR e.open_source
       (e.contDiffOn_pullbackEnd hecd hescd hJ le_rfl) hK hKs
       (fun p hp ↦ e.pullbackEnd_apply_pullbackEnd_apply (hKs hp) (hdiff p (hKs hp)).1
         (hdiff p (hKs hp)).2 (hsq _ (e.map_source (hKs hp))))
-      (fun p ⟨hp0, hp⟩ a ha b hb ↦ inner_apply_eq_zero_of_snd_eq_zero (hstd p hp ((hL₀ p).1 hp0))
-        ((hL₀ a).1 ha) ((hL₀ b).1 hb))
+      (fun p ⟨hp0, hp⟩ a ha b hb ↦ inner_apply_eq_zero_of_snd_eq_zero
+        (hstd p hp (mem_zeroSectionL2.1 hp0)) (mem_zeroSectionL2.1 ha) (mem_zeroSectionL2.1 hb))
       (fun p ⟨hp0, hp⟩ a ha b hb ↦
-        inner_apply_eq_zero_of_mem_orthogonal (hstd p hp ((hL₀ p).1 hp0)) ha hb)
-      (fun a ha b hb ↦ by simp [(hL₀ a).1 ha, (hL₀ b).1 hb]) hx₀
-      hv hCRv (fun z hz him ↦ (hL₀ _).2 ((hflat _ (hvs z ⟨him.ge, hz⟩)).1
+        inner_apply_eq_zero_of_mem_orthogonal (hstd p hp (mem_zeroSectionL2.1 hp0)) ha hb)
+      (SymplecticForm.isIsotropic_iff.1 isIsotropic_zeroSectionL2) hx₀
+      hv hCRv (fun z hz him ↦ mem_zeroSectionL2.2 ((hflat _ (hvs z ⟨him.ge, hz⟩)).1
         ((heq z ⟨him.ge, hz⟩).symm ▸ huL z hz him)))
       (fun z hz ↦ (huK hz).2) (fun z hz ↦ htame _ (huK hz).2)
       (integrableOn_norm_fderivWithin_sq_of_norm_le (hv.of_le (by norm_num)) hbound henergy)
   exact exists_contDiffOn_update_inter_of_symm_comp hℓ hecd hescd hflat hR (fun z hz ↦ (huK hz).1)
-    (hKs hq.1) ((hL₀ q).1 hq.2) hlim (fun z hz ↦ hKs (hmaps hz)) hcd hCR'
+    (hKs hq.1) (mem_zeroSectionL2.1 hq.2) hlim (fun z hz ↦ hKs (hmaps hz)) hcd hCR'
 
 /-- **Removal of a finite-energy boundary puncture at a curved totally real boundary.** Let `γ`
 be a `C^(ℓ+2)` map from an open subset `U` of a finite-dimensional real inner product space into a
@@ -382,9 +331,13 @@ theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy (
   set p₁ : WithLp 2 (V × V) := WithLp.toLp 2 (x₁, 0)
   have hJt : ContDiffOn ℝ ℓ J e.target := (hJ.of_le le_self_add).mono hetgt
   -- A closed ball `K` about `(x₁, 0)` on which the standard form tames the pulled-back structure.
-  obtain ⟨r, hr, hrs, htame⟩ := exists_pos_closedBall_subset_forall_tame stdL2_apply_stdL2
-    (e.open_source.mem_nhds hx₁e) ((e.contDiffOn_pullbackEnd hecd hescd hJt le_rfl).continuousOn
-      |>.continuousAt (e.open_source.mem_nhds hx₁e)) fun a ↦ by rw [hstd p₁ hx₁e rfl]; simp
+  obtain ⟨r, hr, hrs, htame⟩ :=
+    SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply
+      stdSymplecticFormL2_apply_productL2 (e.open_source.mem_nhds hx₁e)
+      ((e.contDiffOn_pullbackEnd hecd hescd hJt le_rfl).continuousOn.continuousAt
+        (e.open_source.mem_nhds hx₁e)) fun a ↦ by
+      rw [hstd p₁ hx₁e rfl]
+      simp [AlmostComplexStructure.productL2]
   have hK : IsCompact (closedBall p₁ r) := isCompact_closedBall p₁ r
   obtain ⟨C, hC⟩ :=
     (hK.image_of_continuousOn (e.continuousOn.mono hrs)).exists_bound_of_continuousOn
