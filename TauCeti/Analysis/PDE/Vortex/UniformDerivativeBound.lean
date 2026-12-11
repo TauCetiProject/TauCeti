@@ -765,6 +765,12 @@ keeps its factor `w - a`, and the factor of a farther point is divided by its va
 private def factorScale (z₀ : ℂ) (R : ℝ) (a : ℂ) : ℂ :=
   if ‖z₀ - a‖ < R then 1 else (z₀ - a)⁻¹
 
+/-- On the closed disc of radius `r` about `z₀`, the distance `‖w - a‖` to any point `a` differs
+from `‖z₀ - a‖` by at most `r`. -/
+private theorem abs_norm_sub_sub_norm_sub_le {z₀ w : ℂ} {r : ℝ} (hw : w ∈ closedBall z₀ r)
+    (a : ℂ) : |‖w - a‖ - ‖z₀ - a‖| ≤ r := by
+  simpa only [dist_eq_norm] using (abs_dist_sub_le w z₀ a).trans (mem_closedBall.1 hw)
+
 /-- If no point of `D` lies in the annulus `R ≤ |z₀ - a| < 4 R`, `R ≥ 1`, the rescaled linear
 factors `factorScale z₀ R a * (w - a)` of the points of `D` have scales of norm at most one and are
 at most `4 R` on the closed disc of radius `3 R` about `z₀`. -/
@@ -772,10 +778,7 @@ private theorem norm_factorScale_le {D : Multiset ℂ} {z₀ : ℂ} {R : ℝ} (h
     (hann : ∀ a ∈ D, ¬(R ≤ ‖z₀ - a‖ ∧ ‖z₀ - a‖ < 4 * R)) {a : ℂ} (ha : a ∈ D) {w : ℂ}
     (hw : w ∈ closedBall z₀ (3 * R)) :
     ‖factorScale z₀ R a‖ ≤ 1 ∧ ‖factorScale z₀ R a * (w - a)‖ ≤ 4 * R := by
-  have hdist : ‖w - a‖ ≤ 3 * R + ‖z₀ - a‖ := by
-    have := norm_sub_le_norm_sub_add_norm_sub w z₀ a
-    rw [← dist_eq_norm w z₀] at this
-    linarith [mem_closedBall.1 hw]
+  have hdist := (abs_le.1 (abs_norm_sub_sub_norm_sub_le hw a)).2
   unfold factorScale
   split_ifs with h
   · rw [norm_one, one_mul]
@@ -798,11 +801,7 @@ private theorem abs_log_norm_prod_inv_mul_sub_le {F : Multiset ℂ} {z₀ w : �
       Multiset.card F * Real.log 4 := by
   have hdist (a : ℂ) (ha : a ∈ F) :
       0 < ‖z₀ - a‖ ∧ ‖z₀ - a‖ ≤ 4 * ‖w - a‖ ∧ ‖w - a‖ ≤ 4 * ‖z₀ - a‖ := by
-    have h1 := norm_sub_le_norm_sub_add_norm_sub z₀ w a
-    have h2 := norm_sub_le_norm_sub_add_norm_sub w z₀ a
-    rw [← dist_eq_norm z₀ w, dist_comm] at h1
-    rw [← dist_eq_norm w z₀] at h2
-    have := mem_closedBall.1 hw
+    have := abs_le.1 (abs_norm_sub_sub_norm_sub_le hw a)
     have := hF a ha
     exact ⟨by linarith, by linarith, by linarith⟩
   have hup : ‖(F.map fun a ↦ (z₀ - a)⁻¹ * (w - a)).prod‖ ≤ 4 ^ Multiset.card F :=
@@ -904,11 +903,13 @@ private theorem laplacian_add_log_norm_eq {u : ℂ → ℝ} {f p : ℂ → ℂ} 
     (hκ : κ ≠ 0) (hf : ∀ w, f w = κ * p w) (w : ℂ) :
     Δ (fun w ↦ u w + Real.log ‖κ‖) w =
       (Real.exp (2 * (u w + Real.log ‖κ‖)) * ‖p w‖ ^ 2 - 1) / 8 := by
-  rw [← Pi.add_def u fun _ ↦ Real.log ‖κ‖,
-    (hu.contDiffAt.of_le (by simp)).laplacian_add contDiffAt_const, laplacian_const,
-    Pi.zero_apply, add_zero, hΔ, hf w, norm_mul, mul_add, Real.exp_add,
-    show Real.exp (2 * Real.log ‖κ‖) = ‖κ‖ ^ 2 by
-      rw [two_mul, Real.exp_add, Real.exp_log (norm_pos_iff.2 hκ), sq]]
+  have hΔc : Δ (fun w ↦ u w + Real.log ‖κ‖) w = Δ u w := by
+    rw [← Pi.add_def u fun _ ↦ Real.log ‖κ‖,
+      (hu.contDiffAt.of_le (by simp)).laplacian_add contDiffAt_const, laplacian_const]
+    simp
+  have hexp : Real.exp (2 * Real.log ‖κ‖) = ‖κ‖ ^ 2 := by
+    rw [two_mul, Real.exp_add, Real.exp_log (norm_pos_iff.2 hκ), sq]
+  simp only [hΔc, hΔ, hf, norm_mul, mul_add, Real.exp_add, hexp]
   ring
 
 /-- **The derivatives of `exp V`.** If `|V (w)| ≤ ε` and the derivatives of order at most `n` of
@@ -921,7 +922,7 @@ private theorem norm_iteratedFDeriv_exp_le {V : ℂ → ℝ} {w : ℂ} {n : ℕ}
   -- `exp V = exp (2 U)` for `U = V / 2`.
   have hhalf : (fun y ↦ Real.exp (2 * ((2 : ℝ)⁻¹ • V) y)) = fun y ↦ Real.exp (V y) := by
     funext y
-    rw [Pi.smul_apply, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ two_ne_zero, one_mul]
+    simp
   have hV2 : ContDiffAt ℝ n ((2 : ℝ)⁻¹ • V) w := contDiffAt_const.smul hV
   rw [← hhalf]
   refine norm_iteratedFDeriv_exp_two_mul_le hV2 ?_ fun k hk ↦ ?_
@@ -946,8 +947,8 @@ private theorem norm_iteratedFDeriv_exp_mul_eq {u : ℂ → ℝ} {f p : ℂ → 
     push_cast
     field_simp
   rw [hsec, iteratedFDeriv_const_smul_apply' (f := fun w ↦ Real.exp (u w + Real.log ‖κ‖) • p w)
-      (((Real.contDiff_exp.comp (hu.add contDiff_const)).smul hp).contDiffAt.of_le (by simp)),
-    norm_smul, norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.2 hκ), one_mul]
+      (((Real.contDiff_exp.comp (hu.add contDiff_const)).smul hp).contDiffAt.of_le (by simp))]
+  simp [norm_smul, hκ]
 
 /-- **The local estimate for the section.** For a degree `m`, an order `n` and a radius `R ≥ 1`
 there is a constant `B ≥ 0` with the following property. Let `u` solve the regularized scalar
