@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
+import TauCeti.Probability.Distributions.Gaussian.Support
 
 /-!
 # Mean-square stability of the stochastic θ-method
@@ -125,6 +126,21 @@ theorem thetaAmplification_lt_one_cases (r σ : ℝ) {h : ℝ} (hh : 0 < h) :
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 
+/-- The grid points are ordered: `n h ≤ (n + 1) h`. -/
+private theorem natCast_mul_le_succ_mul (n : ℕ) (h : ℝ≥0) :
+    (n : ℝ≥0) * h ≤ ((n + 1 : ℕ) : ℝ≥0) * h := by
+  gcongr
+  simp
+
+/-- If `1 - θ r h ≠ 0`, the θ-recursion solved for `u_{n+1}`. -/
+private theorem theta_succ_eq {B : ℝ≥0 → Ω → ℝ} {h : ℝ≥0} {r σ θ : ℝ}
+    (hden : 1 - θ * r * h ≠ 0) {U : ℕ → Ω → ℝ}
+    (hstep : ∀ n ω, (1 - θ * r * h) * U (n + 1) ω =
+      (1 + (1 - θ) * r * h + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω)) * U n ω) (n : ℕ)
+    (ω : Ω) : U (n + 1) ω = (1 - θ * r * h)⁻¹ *
+      ((1 + (1 - θ) * r * h + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω)) * U n ω) :=
+  (eq_inv_mul_iff_mul_eq₀ hden).mpr (hstep n ω)
+
 /-- One step of the θ-recursion in mean square: if `V` is known at time `n h`, then
 `E[((a + σ ΔB_n) V)²] = (a² + σ² h) E[V²]`. -/
 private theorem integral_sq_theta_step {F : Filtration ℝ≥0 mΩ} {P : Measure Ω}
@@ -132,7 +148,7 @@ private theorem integral_sq_theta_step {F : Filtration ℝ≥0 mΩ} {P : Measure
     {V : Ω → ℝ} (hV : Measurable[F (n * h)] V) :
     ∫ ω, ((a + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω)) * V ω) ^ 2 ∂P =
       (a ^ 2 + σ ^ 2 * h) * ∫ ω, V ω ^ 2 ∂P := by
-  have hst : (n : ℝ≥0) * h ≤ ((n + 1 : ℕ) : ℝ≥0) * h := by gcongr; simp
+  have hst := natCast_mul_le_succ_mul n h
   have hΔ : (((n + 1 : ℕ) * h : ℝ≥0) : ℝ) - ((n * h : ℝ≥0) : ℝ) = h := by push_cast; ring
   simp_rw [mul_comm _ (V _)]
   rw [hB.integral_sq_mul_add_mul_sub hst hV.stronglyMeasurable, hΔ, mul_comm]
@@ -151,22 +167,30 @@ private theorem theta_ae_eq_zero_of_den_eq_zero {F : Filtration ℝ≥0 mΩ} {P 
     have hrh : r * (h : ℝ) = 0 := by linear_combination ha - hd
     rw [mul_assoc, hrh, mul_zero, sub_zero] at hd
     exact one_ne_zero hd
-  have hst : (n : ℝ≥0) * h ≤ ((n + 1 : ℕ) : ℝ≥0) * h := by gcongr; simp
+  -- The multiplier `a + σ ΔB_n` is Gaussian with mean `a ≠ 0`, hence almost surely nonzero.
   have hlaw := gaussianReal_const_add
-    (gaussianReal_const_mul (hB.hasLaw_sub_of_le hst) σ) a
-  have hgauss : ∀ᵐ y ∂gaussianReal (σ * 0 + a) (.mk (σ ^ 2) (sq_nonneg _) *
-      (((n + 1 : ℕ) : ℝ≥0) * h - n * h)), y ≠ 0 := by
-    by_cases hv : NNReal.mk (σ ^ 2) (sq_nonneg _) * (((n + 1 : ℕ) : ℝ≥0) * h - n * h) = 0
-    · rw [hv, gaussianReal_zero_var]
-      exact (ae_dirac_iff (measurableSet_singleton 0).compl).mpr (by simpa using ha)
-    · exact (gaussianReal_absolutelyContinuous _ hv).ae_le (ae_iff.mpr (by simp))
+    (gaussianReal_const_mul (hB.hasLaw_sub_of_le (natCast_mul_le_succ_mul n h)) σ) a
   have hnull : ∀ᵐ ω ∂P, a + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω) ≠ 0 := by
-    rw [← hlaw.map_eq] at hgauss
-    exact (ae_map_iff hlaw.aemeasurable (measurableSet_singleton 0).compl).mp hgauss
+    refine (ae_map_iff hlaw.aemeasurable (measurableSet_singleton 0).compl).mp ?_
+    rw [hlaw.map_eq]
+    exact Probability.ae_gaussianReal_ne (by simpa using ha.symm) _
   filter_upwards [hnull] with ω hω
   have h0 := hstep n ω
   rw [hd, zero_mul] at h0
   exact (mul_eq_zero.mp h0.symm).resolve_left hω
+
+/-- If `1 - θ r h = 0`, the θ-recursion forces the initial value `x` to be `0`. -/
+private theorem theta_init_eq_zero_of_den_eq_zero {F : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsFilteredPreBrownianReal F B P)
+    {h : ℝ≥0} {r σ θ x : ℝ} (hd : 1 - θ * r * h = 0) {U : ℕ → Ω → ℝ}
+    (hinit : ∀ ω, U 0 ω = x)
+    (hstep : ∀ n ω, (1 - θ * r * h) * U (n + 1) ω =
+      (1 + (1 - θ) * r * h + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω)) * U n ω) :
+    x = 0 := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨ω, hω⟩ := (theta_ae_eq_zero_of_den_eq_zero hB hd hstep 0).exists
+  rw [← hinit ω]
+  exact hω
 
 /-- If `1 - θ r h ≠ 0`, every iterate `u_n` of the θ-method is known at time `n h`. -/
 private theorem measurable_theta {F : Filtration ℝ≥0 mΩ} {P : Measure Ω}
@@ -180,11 +204,8 @@ private theorem measurable_theta {F : Filtration ℝ≥0 mΩ} {P : Measure Ω}
     rw [funext hinit]
     exact measurable_const
   | succ n ih =>
-    have hst : (n : ℝ≥0) * h ≤ ((n + 1 : ℕ) : ℝ≥0) * h := by gcongr; simp
-    have hU : U (n + 1) = fun ω => (1 - θ * r * h)⁻¹ *
-        ((1 + (1 - θ) * r * h + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω)) * U n ω) :=
-      funext fun ω => (eq_inv_mul_iff_mul_eq₀ hden).mpr (hstep n ω)
-    rw [hU]
+    have hst := natCast_mul_le_succ_mul n h
+    rw [funext (theta_succ_eq hden hstep n)]
     exact ((((hB.adapted _).sub ((hB.adapted _).mono (F.mono hst) le_rfl)).const_mul σ
       |>.const_add _).mul (ih.mono (F.mono hst) le_rfl)).const_mul _
 
@@ -201,10 +222,7 @@ theorem integral_sq_theta_eq (F : Filtration ℝ≥0 mΩ) (P : Measure Ω)
     ∫ ω, U n ω ^ 2 ∂P = thetaAmplification r σ θ h ^ n * x ^ 2 := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   by_cases hd : 1 - θ * r * h = 0
-  · have hx : x = 0 := by
-      obtain ⟨ω, hω⟩ := (theta_ae_eq_zero_of_den_eq_zero hB hd hstep 0).exists
-      rw [← hinit ω]
-      exact hω
+  · have hx : x = 0 := theta_init_eq_zero_of_den_eq_zero hB hd hinit hstep
     have hz : (fun ω => U n ω ^ 2) =ᵐ[P] fun _ => 0 :=
       (theta_ae_eq_zero_of_den_eq_zero hB hd hstep n).mono fun ω hω => by
         simp [show U n ω = 0 from hω]
@@ -213,10 +231,7 @@ theorem integral_sq_theta_eq (F : Filtration ℝ≥0 mΩ) (P : Measure Ω)
   induction n with
   | zero => simp [hinit]
   | succ n ih =>
-    have hU (ω : Ω) : U (n + 1) ω = (1 - θ * r * h)⁻¹ *
-        ((1 + (1 - θ) * r * h + σ * (B ((n + 1 : ℕ) * h) ω - B (n * h) ω)) * U n ω) :=
-      (eq_inv_mul_iff_mul_eq₀ hd).mpr (hstep n ω)
-    simp_rw [hU, mul_pow (1 - θ * r * h)⁻¹, integral_const_mul]
+    simp_rw [theta_succ_eq hd hstep, mul_pow (1 - θ * r * h)⁻¹, integral_const_mul]
     rw [integral_sq_theta_step hB h _ σ n (measurable_theta hB hd hinit hstep n), ih,
       thetaAmplification_def, div_eq_inv_mul, ← inv_pow, pow_succ]
     ring
@@ -233,10 +248,8 @@ theorem theta_meanSquare_stability (F : Filtration ℝ≥0 mΩ) (P : Measure Ω)
     Tendsto (fun n => ∫ ω, U n ω ^ 2 ∂P) atTop (𝓝 0) ↔
       r + σ ^ 2 / 2 + (1 - 2 * θ) * r ^ 2 * h / 2 < 0 := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hden : 1 - θ * r * h ≠ 0 := by
-    intro hd
-    obtain ⟨ω, hω⟩ := (theta_ae_eq_zero_of_den_eq_zero hB hd hstep 0).exists
-    exact hx (by rw [← hinit ω]; exact hω)
+  have hden : 1 - θ * r * h ≠ 0 := fun hd ↦
+    hx (theta_init_eq_zero_of_den_eq_zero hB hd hinit hstep)
   simp_rw [integral_sq_theta_eq F P B hB h r σ θ x U hinit hstep]
   rw [← thetaAmplification_lt_one_iff (NNReal.coe_pos.mpr hh) hden]
   have hR := thetaAmplification_nonneg r σ θ h.coe_nonneg
