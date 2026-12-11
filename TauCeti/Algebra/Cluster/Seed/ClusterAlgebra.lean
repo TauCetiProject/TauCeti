@@ -906,12 +906,16 @@ theorem clusterMonomials_reindex (s : Seed c row u B)
     obtain ⟨a, rfl⟩ := (Finsupp.domLCongr (R := ℤ) eI).surjective a'
     refine ⟨t, (reachable_reindex_iff eI eK hr).mp ht', a, fun k ↦ ?_,
       (domLCongr_mem_chartExponents_iff eI eK hr S').mp hfrozen', ?_⟩
-    · simpa [← hr] using hmut' (eK k)
+    · have h := hmut' (eK k)
+      rwa [← hr, Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+        Equiv.symm_apply_apply] at h
     · simp only [reindex_monomial, ← Finsupp.domLCongr_symm, LinearEquiv.symm_apply_apply]
   · rintro ⟨t, ht, a, hmut, hfrozen, rfl⟩
     refine ⟨reindex eI eK hr t, ht.reindex eI eK hr, Finsupp.domLCongr (R := ℤ) eI a,
       fun k' ↦ ?_, (domLCongr_mem_chartExponents_iff eI eK hr S').mpr hfrozen, ?_⟩
-    · simpa [symm_apply_row eI eK hr] using hmut (eK.symm k')
+    · rw [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+        symm_apply_row eI eK hr]
+      exact hmut (eK.symm k')
     · simp only [reindex_monomial, ← Finsupp.domLCongr_symm, LinearEquiv.symm_apply_apply]
 
 /-- Simultaneous relabelling preserves the cluster monomials when the frozen inverse set is
