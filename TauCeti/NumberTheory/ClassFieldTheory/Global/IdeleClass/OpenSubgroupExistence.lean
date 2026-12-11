@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
-import Mathlib.Algebra.Category.Grp.Injective
+import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
 # Characters of exponent `p` prescribed on an open subgroup of the finite ideles
@@ -17,8 +17,8 @@ from the finite ideles `𝔸_{K,f}^×` to `A` with open kernel and `pψ = 0`. Th
 (`TauCeti.ClassFieldTheory.exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker`) needs `ψ` to be
 trivial on `K^×`. Here `ψ` is only assumed trivial on the principal ideles inside an open subgroup
 `U`, and the conclusion is a Galois character that agrees with `ψ` on `U`, still killed by `p`.
-For this, `U` must contain the `p`-th powers of `U^T`, the finite ideles that are units outside a
-set `T` of places with `K^× · U^T = 𝔸_{K,f}^×`. Such `T` exist by
+Here `U` is assumed to contain the `p`-th powers of `U^T`, the finite ideles that are units
+outside a set `T` of places with `K^× · U^T = 𝔸_{K,f}^×`. Such `T` exist by
 `IsDedekindDomain.FiniteAdeleRing.exists_finite_sIntegralUnits_sup_range_unitEmbedding_eq_top`.
 
 ## Main results
@@ -28,9 +28,10 @@ set `T` of places with `K^× · U^T = 𝔸_{K,f}^×`. Such `T` exist by
   `μ (Art_K a) = ψ a` for every `a ∈ U`.
 
 The proof extends `ψ|_U` to a homomorphism `θ` on `𝔸_{K,f}^×` trivial on `K^×`, by injectivity
-of divisible groups (`Module.Baer.of_divisible`). Its kernel contains `ker ψ ∩ U`, so it is open,
-and `pθ` vanishes on `K^×` and on `U^T`, hence everywhere. The existence theorem is applied to `θ`
-with values in the `p`-torsion of `A`, which gives `pμ = 0` without surjectivity of `Art_K`.
+of divisible groups (`AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy`). Its kernel
+contains `ker ψ ∩ U`, so it is open, and `pθ` vanishes on `K^×` and on `U^T`, hence everywhere.
+The existence theorem is applied to `θ` with values in the `p`-torsion of `A`, which gives
+`pμ = 0` without surjectivity of `Art_K`.
 
 ## Provenance
 
@@ -61,28 +62,17 @@ private theorem exists_eqOn_of_unitEmbedding_eq_one
     ∃ θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* Multiplicative A,
       (∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) ∧ ∀ a ∈ U, θ a = ψ a := by
   set R := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range
-  -- `ψ|_U` factors through the image `f.range` of `U` in `𝔸_{K,f}^× / K^×` ...
-  let f : U →* (FiniteAdeleRing (𝓞 K) K)ˣ ⧸ R := (QuotientGroup.mk' R).comp U.subtype
-  have hf : f.rangeRestrict.ker ≤ (ψ.comp U.subtype).ker := by
-    rintro ⟨a, ha⟩ hk
-    rw [MonoidHom.ker_rangeRestrict, MonoidHom.mem_ker] at hk
-    obtain ⟨x, rfl⟩ := (QuotientGroup.eq_one_iff a).mp hk
-    exact hψ x ha
-  let g := f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective ⟨_, hf⟩
-  -- ... and extends from `f.range` to the quotient, as `A` is injective.
-  obtain ⟨e, he⟩ := (Module.Baer.of_divisible A).extension_property_addMonoidHom
-    (M := Additive f.range) (N := Additive ((FiniteAdeleRing (𝓞 K) K)ˣ ⧸ R))
-    (MonoidHom.toAdditive f.range.subtype) (fun _ _ h ↦
-      Additive.toMul.injective (Subtype.val_injective (Additive.ofMul.injective h)))
-    (MonoidHom.toAdditiveLeft g)
+  -- `ψ|_U` kills the kernel of `U → 𝔸_{K,f}^× / K^×`, so it extends to the quotient.
+  obtain ⟨e, he⟩ := (AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy
+    (H := Additive U) (G := Additive ((FiniteAdeleRing (𝓞 K) K)ˣ ⧸ R))
+    ((QuotientGroup.mk' R).comp U.subtype).toAdditive
+    (MonoidHom.toAdditiveLeft (ψ.comp U.subtype))).2 fun ⟨a, ha⟩ hk ↦ by
+      obtain ⟨x, rfl⟩ := (QuotientGroup.eq_one_iff a).mp hk
+      exact hψ x ha
   refine ⟨(AddMonoidHom.toMultiplicativeRight e).comp (QuotientGroup.mk' R), fun x ↦ ?_,
-    fun a ha ↦ ?_⟩
-  · rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-      (QuotientGroup.eq_one_iff _).mpr (MonoidHom.mem_range.mpr ⟨x, rfl⟩), map_one]
-  · have h := DFunLike.congr_fun he (Additive.ofMul (f.rangeRestrict ⟨a, ha⟩))
-    exact (congrArg Multiplicative.ofAdd h).trans
-      (f.rangeRestrict.liftOfRightInverse_comp_apply _
-        (Function.rightInverse_surjInv f.rangeRestrict_surjective) ⟨_, hf⟩ ⟨a, ha⟩)
+    fun a ha ↦ congrArg Multiplicative.ofAdd (DFunLike.congr_fun he (Additive.ofMul ⟨a, ha⟩))⟩
+  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    (QuotientGroup.eq_one_iff _).mpr (MonoidHom.mem_range.mpr ⟨x, rfl⟩), map_one]
 
 /-- **Existence relative to an open subgroup.** Let `ψ` be a homomorphism from the finite ideles
 of a number field `K` to a divisible abelian group `A`, with open kernel and killed by `p`. Let
