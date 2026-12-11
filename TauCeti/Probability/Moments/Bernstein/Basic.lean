@@ -41,6 +41,9 @@ for large `ε` it decays exponentially at rate `3 / (2 b)`.
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_sub_sum_integral_ge_le_of_nonneg_of_le`:
   the two-sided bound about the mean for variables in `[0, b]`, using
   `v ≤ b * ∑ᵢ E Xᵢ`.
+* `TauCeti.two_mul_mul_add_div_three_le_sq_sqrt_add`, `TauCeti.exp_neg_sq_div_le_exp_neg`:
+  inverting Bernstein's bound, the threshold `t = √(2 v ℓ) + 2 b ℓ / 3` has exponent
+  `t ^ 2 / (2 * (v + b * t / 3))` at least `ℓ`, so the bound at `t` is at most `exp (-ℓ)`.
 
 ## References
 
@@ -266,3 +269,28 @@ theorem measureReal_abs_sum_sub_sum_integral_ge_le_of_nonneg_of_le {ι : Type*} 
       exact measureReal_le_one.trans one_le_two
 
 end ProbabilityTheory.iIndepFun
+
+/-- **Inverting Bernstein's bound.** For `0 ≤ b` and `0 ≤ ℓ`, the threshold
+`t = √(2 v ℓ) + 2 b ℓ / 3` satisfies `2 ℓ (v + b t / 3) ≤ t ^ 2`; so when `v + b t / 3 > 0`, the
+exponent `t ^ 2 / (2 * (v + b * t / 3))` of Bernstein's inequality at `t` is at least `ℓ`. -/
+theorem TauCeti.two_mul_mul_add_div_three_le_sq_sqrt_add {v b ℓ : ℝ} (hb : 0 ≤ b) (hℓ : 0 ≤ ℓ) :
+    2 * ℓ * (v + b * (√(2 * v * ℓ) + 2 * b * ℓ / 3) / 3) ≤ (√(2 * v * ℓ) + 2 * b * ℓ / 3) ^ 2 := by
+  have hs : 2 * v * ℓ ≤ √(2 * v * ℓ) ^ 2 := by
+    rcases le_total 0 (2 * v * ℓ) with h | h
+    · rw [sq_sqrt h]
+    · rw [sqrt_eq_zero'.2 h]
+      simpa using h
+  nlinarith [mul_nonneg (mul_nonneg (sqrt_nonneg (2 * v * ℓ)) hb) hℓ]
+
+/-- **Inverting Bernstein's bound, exponential form.** For `0 ≤ v' ≤ v`, `0 < b` and `0 ≤ ℓ`, the
+Bernstein bound with variance `v'` at the threshold `t = √(2 v ℓ) + 2 b ℓ / 3` is at most
+`exp (-ℓ)`: `exp (-t ^ 2 / (2 * (v' + b * t / 3))) ≤ exp (-ℓ)`. -/
+theorem TauCeti.exp_neg_sq_div_le_exp_neg {v v' b ℓ : ℝ} (hv' : 0 ≤ v') (hv : v' ≤ v) (hb : 0 < b)
+    (hℓ : 0 ≤ ℓ) :
+    exp (-(√(2 * v * ℓ) + 2 * b * ℓ / 3) ^ 2 /
+        (2 * (v' + b * (√(2 * v * ℓ) + 2 * b * ℓ / 3) / 3))) ≤ exp (-ℓ) := by
+  rcases hℓ.eq_or_lt with rfl | hℓ
+  · simp
+  have h := TauCeti.two_mul_mul_add_div_three_le_sq_sqrt_add (v := v) hb.le hℓ.le
+  rw [exp_le_exp, neg_div, neg_le_neg_iff, le_div_iff₀ (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_left hv hℓ.le]
