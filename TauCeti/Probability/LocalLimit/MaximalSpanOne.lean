@@ -39,6 +39,8 @@ have a support generating `ℤ`. What does characterize it is the group generate
   span one is not a point mass; `MeasureTheory.Measure.not_hasMaximalSpanOne_dirac`.
 * `MeasureTheory.Measure.HasMaximalSpanOne.variance_pos`: an integer random variable whose law
   has maximal span one and which has a finite second moment has positive variance.
+* `MeasureTheory.Measure.HasMaximalSpanOne.aemeasurable_of_map`: an integer random variable whose
+  law has maximal span one is almost everywhere measurable.
 * `Measure.hasMaximalSpanOne_of_measure_singleton_ne_zero_of_measure_singleton_add_one_ne_zero`:
   a measure with atoms at two consecutive integers has maximal span one;
   `MeasureTheory.Measure.hasMaximalSpanOne_bernoulliMeasure_iff`: the Bernoulli law
@@ -187,6 +189,23 @@ theorem hasMaximalSpanOne_bernoulliMeasure_iff {x y : ℤ} {p : I} :
         (k := x) hx
         (by rwa [show x + 1 = y by push_cast at h; omega])
 
+/-- An integer random variable `X` is almost everywhere measurable if the image of its law under
+some map `g` has maximal span one: otherwise its law would be zero or a point mass. -/
+theorem HasMaximalSpanOne.aemeasurable_of_map_map {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℤ} {g : ℤ → ℤ} (hX : ((P.map X).map g).HasMaximalSpanOne) :
+    AEMeasurable X P := by
+  by_contra hXm
+  have hP : P ≠ 0 := by
+    rintro rfl
+    exact hX.ne_zero (by simp)
+  rw [map_of_not_aemeasurable_of_ne_zero hXm hP, map_dirac' (measurable_of_countable g)] at hX
+  exact not_hasMaximalSpanOne_dirac _ hX
+
+/-- An integer random variable whose law has maximal span one is almost everywhere measurable. -/
+theorem HasMaximalSpanOne.aemeasurable_of_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpanOne) : AEMeasurable X P :=
+  aemeasurable_of_map_map (g := id) (by rwa [map_id])
+
 /-- An integer random variable whose law has maximal span one and which has a finite second
 moment has positive variance: otherwise it would be almost surely constant, and its law a point
 mass. -/
@@ -197,12 +216,7 @@ theorem HasMaximalSpanOne.variance_pos {Ω : Type*} [MeasurableSpace Ω] {P : Me
   refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
   have hnull := ae_iff.1 (ae_eq_integral_of_variance_eq_zero hX h0)
   set m := P[fun ω ↦ (X ω : ℝ)]
-  have hXm : AEMeasurable X P := by
-    by_contra hXnm
-    have hP : P ≠ 0 := by
-      rintro rfl
-      exact hspan.ne_zero (by simp)
-    exact not_hasMaximalSpanOne_dirac _ (map_of_not_aemeasurable_of_ne_zero hXnm hP ▸ hspan)
+  have hXm := hspan.aemeasurable_of_map
   obtain ⟨k, hk, -⟩ := hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero.1 hspan 0 2 le_rfl
   rw [map_apply_of_aemeasurable hXm (measurableSet_singleton k)] at hk
   have hkm : (k : ℝ) = m := by

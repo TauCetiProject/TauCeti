@@ -88,6 +88,7 @@ theorem HasMaximalSpan.ne_zero (hμ : μ.HasMaximalSpan c d) : μ ≠ 0 := by
   exact hμ.measure_setOfPred_not_dvd_sub_ne_zero 0 (d + 1) d.lt_succ_self (by simp)
 
 /-- Maximal span `1` is maximal span one, whatever the offset `c`. -/
+@[simp]
 theorem hasMaximalSpan_one_iff : μ.HasMaximalSpan c 1 ↔ μ.HasMaximalSpanOne := by
   refine ⟨fun hμ ↦ hasMaximalSpanOne_iff.2 fun b h hh ↦
     hμ.measure_setOfPred_not_dvd_sub_ne_zero b h (by omega), fun hμ ↦ ⟨one_pos, by simp,
@@ -175,7 +176,7 @@ theorem hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_
 theorem not_hasMaximalSpan_dirac (b c : ℤ) (d : ℕ) : ¬ (dirac b).HasMaximalSpan c d := fun hμ ↦
   hμ.measure_setOfPred_not_dvd_sub_ne_zero b (d + 1) d.lt_succ_self (by simp)
 
-/-- If a coset `c + dℤ` carries `μ`, then `μ`-almost every `k` is `c + d ((k - c) / d)`. -/
+/-- If a coset `c + hℤ` carries `μ`, then `μ`-almost every `k` is `c + h ((k - c) / h)`. -/
 theorem ae_eq_add_mul_sub_ediv_of_measure_setOfPred_not_dvd_sub_eq_zero {h : ℤ}
     (hc : μ {k : ℤ | ¬ h ∣ k - c} = 0) : ∀ᵐ k ∂μ, k = c + h * ((k - c) / h) := by
   filter_upwards [ae_iff.2 hc] with k hk
@@ -199,16 +200,11 @@ theorem HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv (hμ : μ.HasMaximalSpan c
   rw [hm, Int.mul_ediv_cancel_left _ (by exact_mod_cast hd.ne')] at hi
   exact hk ⟨i, by push_cast; linear_combination hm + (d : ℤ) * hi⟩
 
-/-- An integer random variable `X` whose law has a maximal span is almost everywhere measurable:
-otherwise its law would be zero or a point mass. -/
+/-- An integer random variable `X` whose law has a maximal span is almost everywhere measurable,
+since the image of its law under `k ↦ (k - c) / d` has maximal span one. -/
 theorem HasMaximalSpan.aemeasurable_of_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpan c d) : AEMeasurable X P := by
-  by_contra hXm
-  have hP : P ≠ 0 := by
-    rintro rfl
-    exact hX.ne_zero (by simp)
-  rw [map_of_not_aemeasurable_of_ne_zero hXm hP] at hX
-  exact not_hasMaximalSpan_dirac _ c d hX
+    {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpan c d) : AEMeasurable X P :=
+  HasMaximalSpanOne.aemeasurable_of_map_map hX.hasMaximalSpanOne_map_sub_ediv
 
 /-- If the law of an integer random variable `X` has maximal span `d` on `c + dℤ`, then
 `X = c + d ((X - c) / d)` almost surely. -/
