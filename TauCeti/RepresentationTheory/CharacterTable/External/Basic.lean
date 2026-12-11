@@ -60,6 +60,8 @@ external tensor product.
 * `TauCeti.inv_natCard_mul_sum_mul_apply_mem_virtualCharacters`: pairing a virtual character of
   `G × H` in the first variable with an irreducible character of `G` leaves a virtual character
   of `H`.
+* `FDRep.exists_character_eq_inv_natCard_mul_sum_mul_apply`: pairing a character of `G × H` in
+  the first variable with an irreducible character of `G` leaves a character of `H`.
 
 ## References
 
@@ -381,17 +383,31 @@ section PartialPairing
 variable {k G H : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Group H] [Fintype G]
   [Finite H]
 
+open scoped Classical in
+/-- Pairing an irreducible character `χ × μ` of `G × H` in the first variable with an irreducible
+character `β` of `G` gives `μ` when `χ = β` and `0` otherwise. -/
+private theorem inv_natCard_mul_sum_mul_irreducibleCharacter_apply
+    (i : Fin (Nat.card (ConjClasses G))) (p : Fin (Nat.card (ConjClasses (G × H)))) :
+    (fun h => (Nat.card G : k)⁻¹ * ∑ g, irreducibleCharacter k i g *
+        irreducibleCharacter k p (g⁻¹, h)) =
+      if irreducibleCharacter k i = irreducibleCharacter k (irreducibleIndexProdEquiv k G H p).1
+      then irreducibleCharacter k (irreducibleIndexProdEquiv k G H p).2 else 0 := by
+  funext h
+  have hsum := sum_mul_inv_of_mem_irreducibleCharacters (irreducibleCharacter_mem k i)
+    (irreducibleCharacter_mem k (irreducibleIndexProdEquiv k G H p).1)
+  simp only [irreducibleCharacter_prod_apply] at hsum ⊢
+  rw [Finset.sum_congr rfl fun g _ => (mul_assoc _ _ _).symm, ← Finset.sum_mul, hsum]
+  split_ifs <;> simp
+
 /-- **Pairing in the first variable preserves virtual characters.** For a virtual character `Φ` of
 `G × H` and an irreducible character `β` of `G`, the function
 `h ↦ |G|⁻¹ ∑ g, β g Φ (g⁻¹, h)`, the character pairing of `β` with `Φ (·, h)`, is a virtual
-character of `H`. When `Φ` is a character, it is the character of the `β`-multiplicity space of
-`Φ` as a representation of `H`. -/
+character of `H`. For a genuine character `Φ` it is a genuine character, by
+`FDRep.exists_character_eq_inv_natCard_mul_sum_mul_apply`. -/
 theorem inv_natCard_mul_sum_mul_apply_mem_virtualCharacters {Φ : G × H → k}
     (hΦ : Φ ∈ virtualCharacters k (G × H)) {β : G → k} (hβ : β ∈ irreducibleCharacters k G) :
     (fun h => (Nat.card G : k)⁻¹ * ∑ g, β g * Φ (g⁻¹, h)) ∈ virtualCharacters k H := by
   classical
-  have hG : (Nat.card G : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  let _ : Invertible (Nat.card G : k) := invertibleOfNonzero hG
   let _ : Invertible (Nat.card H : k) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   let _ : Invertible (Nat.card (G × H) : k) :=
     invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
@@ -408,19 +424,44 @@ theorem inv_natCard_mul_sum_mul_apply_mem_virtualCharacters {Φ : G × H → k}
   obtain ⟨p, rfl⟩ := exists_irreducibleCharacter_eq k hΨ
   obtain ⟨i, rfl⟩ := exists_irreducibleCharacter_eq k hβ
   -- On the product character `χ × μ`, the pairing is `μ` when `χ = β` and `0` otherwise.
-  set q := irreducibleIndexProdEquiv k G H p
-  have hL : L (irreducibleCharacter k p) = if irreducibleCharacter k i = irreducibleCharacter k q.1
-      then irreducibleCharacter k q.2 else 0 := by
-    funext h
-    have hsum := sum_mul_inv_of_mem_irreducibleCharacters (irreducibleCharacter_mem k i)
-      (irreducibleCharacter_mem k q.1)
-    simp only [L, AddMonoidHom.coe_mk, ZeroHom.coe_mk, irreducibleCharacter_prod_apply, q] at hsum ⊢
-    rw [Finset.sum_congr rfl fun g _ => (mul_assoc _ _ _).symm, ← Finset.sum_mul, hsum]
-    split_ifs <;> simp
-  rw [SetLike.mem_coe, AddSubgroup.mem_comap, hL]
+  rw [SetLike.mem_coe, AddSubgroup.mem_comap]
+  simp only [L, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+  rw [inv_natCard_mul_sum_mul_irreducibleCharacter_apply i p]
   split_ifs
-  · exact irreducibleCharacter_mem_virtualCharacters q.2
+  · exact irreducibleCharacter_mem_virtualCharacters _
   · exact zero_mem _
+
+/-- **Pairing in the first variable preserves characters.** For a representation `V` of `G × H`
+and an irreducible character `β` of `G`, the function `h ↦ |G|⁻¹ ∑ g, β g χ_V (g⁻¹, h)` is the
+character of a representation of `H` (mathematically, of the multiplicity space of `β` in `V`). -/
+theorem _root_.FDRep.exists_character_eq_inv_natCard_mul_sum_mul_apply (V : FDRep k (G × H))
+    {β : G → k} (hβ : β ∈ irreducibleCharacters k G) :
+    ∃ W : FDRep k H,
+      W.character = fun h => (Nat.card G : k)⁻¹ * ∑ g, β g * V.character (g⁻¹, h) := by
+  classical
+  let _ : Invertible (Nat.card (G × H) : k) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  obtain ⟨i, rfl⟩ := exists_irreducibleCharacter_eq k hβ
+  -- Expand `χ_V` over the irreducible characters `χ × μ` of `G × H`, with natural coefficients;
+  -- pairing with `β` keeps the terms with `χ = β`, each contributing its multiplicity times `μ`.
+  set q := irreducibleIndexProdEquiv k G H
+  let n p := Module.finrank k
+    (Representation.IntertwiningMap V.ρ (irreducibleRepresentation k p))
+  obtain ⟨W, hW⟩ := FDRep.exists_character_eq_sum_nsmul
+    {p | irreducibleCharacter k i = irreducibleCharacter k (q p).1}
+    (fun p => FDRep.of (irreducibleRepresentation k (q p).2)) n
+  refine ⟨W, hW.trans (funext fun h => ?_)⟩
+  rw [character_eq_sum_nsmul_irreducibleCharacter V, Finset.sum_filter]
+  simp only [Finset.sum_apply, Pi.smul_apply]
+  simp only [nsmul_eq_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  have hp := congrFun (inv_natCard_mul_sum_mul_irreducibleCharacter_apply (k := k) i p) h
+  have hg (g : G) : (Nat.card G : k)⁻¹ * (irreducibleCharacter k i g *
+      ((n p : k) * irreducibleCharacter k p (g⁻¹, h))) = (n p : k) * ((Nat.card G : k)⁻¹ *
+      (irreducibleCharacter k i g * irreducibleCharacter k p (g⁻¹, h))) := by ring
+  rw [Finset.sum_congr rfl fun g _ => hg g, ← Finset.mul_sum, ← Finset.mul_sum, hp]
+  split_ifs <;> simp [q, character_irreducibleRepresentation]
 
 end PartialPairing
 
