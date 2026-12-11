@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.RealAddValuation
+public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 
 /-!
 # The `p`-adic norm of a finite extension of `ℚ_[p]`
@@ -43,7 +44,11 @@ always local; they are meant to be used as `letI := padicNormedField K p`.
 ## Main results
 
 * `TauCeti.padicNormedField_norm_le_norm_iff`: the norm induces the order of the valuation.
+* `TauCeti.mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one`:
+  the principal units are the units whose distance from one is strictly less than one.
 * `TauCeti.padicNormedField_norm_algebraMap`: the norm extends the norm of `ℚ_[p]`.
+* `TauCeti.norm_eq_algebraicExtensionNormedField_norm_padic`: a caller's norm on an algebraic
+  normed extension of `ℚ_[p]` coincides with the spectral norm.
 * `TauCeti.padicNormedField_norm_eq_rpow`: `‖x‖ = p ^ (-v_K(x) / e)` for `x ≠ 0`.
 * `TauCeti.padicNormedField_norm_le_rpow_iff`, `TauCeti.padicNormedField_norm_lt_rpow_iff`:
   `‖x‖ ≤ p ^ (-r / e) ↔ r ≤ v_K(x)`, and the strict form.
@@ -60,6 +65,23 @@ noncomputable section
 open ValuativeRel
 
 namespace TauCeti
+
+section CallerNorm
+
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
+  [Algebra.IsAlgebraic ℚ_[p] K]
+
+/-- The norm on an algebraic normed extension of `ℚ_[p]` is the spectral norm for the
+normalized absolute value on `ℚ_[p]`. -/
+theorem norm_eq_algebraicExtensionNormedField_norm_padic (x : K) :
+    ‖x‖ = @norm K (algebraicExtensionNormedField ℚ_[p] K).toNorm x := by
+  refine algebraicExtensionNormedField_norm_unique ℚ_[p]
+    (f := NormedField.toAbsoluteValue K) (fun a ↦ ?_) x
+  rw [NormedField.toAbsoluteValue_apply, norm_algebraMap', ← coe_nnNorm,
+    ← Padic.normalizedAbsoluteValue_eq_nnnorm p a]
+  norm_cast
+
+end CallerNorm
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
@@ -86,6 +108,18 @@ theorem padicNormedField_norm_le_norm_iff (x y : K) :
     ‖x‖ ≤ ‖y‖ ↔ valuation K x ≤ valuation K y := by
   rw [padicNormedField_norm_def, padicNormedField_norm_def,
     ← vle_iff_algebraicExtensionNormedField_norm_le ℚ_[p] x y, (valuation K).vle_iff_le]
+
+variable {K} in
+/-- A unit belongs to the principal unit group exactly when its distance from one in the
+spectral norm is strictly less than one. -/
+theorem mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one (u : Kˣ) :
+    letI := padicNormedField K p
+    u ∈ unitFiltration K 1 ↔ ‖(u : K) - 1‖ < 1 := by
+  let _ := padicNormedField K p
+  rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
+    ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one,
+    ← map_one (valuation K), ← norm_one (α := K), lt_iff_not_ge, lt_iff_not_ge,
+    padicNormedField_norm_le_norm_iff p]
 
 variable {K} in
 /-- The `p`-adic norm of a finite extension `K` of `ℚ_[p]` extends the norm of `ℚ_[p]`. -/

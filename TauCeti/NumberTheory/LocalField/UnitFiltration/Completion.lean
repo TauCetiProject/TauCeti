@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.ProP
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Commutative
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
@@ -20,7 +18,10 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 The quotient of the integral units by the principal units has order prime to the residue
 characteristic. The inclusion of the principal units therefore induces an isomorphism onto the
-maximal pro-`p` quotient of the integral units.
+maximal pro-`p` quotient of the integral units by
+`IsProPSylow.continuousMulEquivMaximalProPQuotient`. Its inverse sends a quotient class to the
+principal component of a representative under the Teichmüller splitting
+`unitFiltrationZeroEquivProd`.
 -/
 
 public section
@@ -33,7 +34,8 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [CharP 𝓀[K] p]
 
 /-- The first unit filtration step, included in the group of integral units, is a Sylow pro-`p`
-subgroup. Its quotient is the multiplicative group of the residue field. -/
+subgroup. The quotient of the integral units by the principal units is identified with the
+residue-field units by `unitFiltrationGradedZeroEquivResidueFieldUnits`. -/
 theorem isProPSylow_unitFiltration_one :
     IsProPSylow p ((unitFiltration K 1).subgroupOf (unitFiltration K 0)) := by
   let P := (unitFiltration K 1).subgroupOf (unitFiltration K 0)
@@ -42,28 +44,10 @@ theorem isProPSylow_unitFiltration_one :
       (isProP_unitFiltration_succ p 0)
   have hPo : IsOpen (P : Set (unitFiltration K 0)) :=
     (isOpen_unitFiltration 1).preimage continuous_subtypeVal
-  have : DiscreteTopology (unitFiltration K 0 ⧸ P) := QuotientGroup.discreteTopology hPo
-  have hp := CharP.char_is_prime 𝓀[K] p
-  have : Fact p.Prime := ⟨hp⟩
-  have hcard : (Nat.card (unitFiltration K 0 ⧸ P)).Coprime p := by
-    rw [← Subgroup.index, ← Subgroup.relIndex, relIndex_unitFiltration_one_zero,
-      Nat.coprime_comm, hp.coprime_iff_not_dvd]
-    let _ := Fintype.ofFinite 𝓀[K]
-    obtain ⟨d, -, hq⟩ := FiniteField.card 𝓀[K] p
-    have hdiv : p ∣ p ^ (d : ℕ) := dvd_pow_self p (Nat.ne_of_gt d.pos)
-    rw [Nat.card_eq_fintype_card, hq]
-    intro h
-    have hdiff := Nat.dvd_sub hdiv h
-    have hpos : 0 < p ^ (d : ℕ) := pow_pos hp.pos _
-    have hone : p ^ (d : ℕ) - (p ^ (d : ℕ) - 1) = 1 := by omega
-    rw [hone] at hdiff
-    exact hp.not_dvd_one hdiff
-  refine isProPSylow_of_maximal hP fun Q hQ _ u hu ↦ ?_
-  let f := (QuotientGroup.mk' P).comp Q.subtype
-  have hf : Continuous f := QuotientGroup.continuous_mk.comp continuous_subtypeVal
-  have hker := hQ.ker_eq_top_of_coprime_card hf hcard
-  have hmem : (⟨u, hu⟩ : Q) ∈ f.ker := hker.symm ▸ Subgroup.mem_top _
-  exact (QuotientGroup.eq_one_iff u).mp (MonoidHom.mem_ker.mp hmem)
+  refine isProPSylow_of_not_dvd_index (P.isClosed_of_isOpen hPo) hP ?_
+  rw [← Subgroup.relIndex, relIndex_unitFiltration_one_zero, ← ringChar.eq 𝓀[K] p,
+    ← IsLocalRing.isUnit_natCast_iff_not_dvd (R := 𝒪[K])]
+  simpa only [pow_one] using isUnit_natCast_natCard_pow_sub_one K one_ne_zero
 
 /-- The principal units identify with the maximal pro-`p` quotient of the integral units by
 the inclusion followed by the quotient map. -/
@@ -82,15 +66,20 @@ theorem principalUnitsEquivMaximalProPQuotient_apply (u : unitFiltration K 1) :
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[K] p⟩
   rw [principalUnitsEquivMaximalProPQuotient, ContinuousMulEquiv.trans_apply,
     IsProPSylow.continuousMulEquivMaximalProPQuotient_apply]
-  rfl
+  apply congrArg (maximalProPQuotient.mk p (unitFiltration K 0))
+  apply Subtype.ext
+  rw [Subgroup.subgroupOfContinuousMulEquivOfLe_symm_apply, Subgroup.coe_inclusion]
 
 /-- The comparison inverse sends the class of an integral unit to its principal component in
 the Teichmüller decomposition. -/
+@[simp]
 theorem principalUnitsEquivMaximalProPQuotient_symm_mk (u : unitFiltration K 0) :
-    (principalUnitsEquivMaximalProPQuotient K p).symm
-      (maximalProPQuotient.mk p (unitFiltration K 0) u) = (unitFiltrationZeroEquivProd K u).2 := by
+    (principalUnitsEquivMaximalProPQuotient K p).symm (QuotientGroup.mk u) =
+      (unitFiltrationZeroEquivProd K u).2 := by
   let e := principalUnitsEquivMaximalProPQuotient K p
-  let f := (MonoidHom.snd _ _).comp (unitFiltrationZeroEquivProd K).toMonoidHom
+  let f := (MonoidHom.snd _ _).comp (MonoidHom.ofClass (unitFiltrationZeroEquivProd K))
+  have hf_apply (x : unitFiltration K 0) : f x = (unitFiltrationZeroEquivProd K x).2 := by
+    simp only [f, MonoidHom.comp_apply, MonoidHom.coe_snd, MonoidHom.coe_ofClass]
   have hf : Continuous f := continuous_snd.comp (unitFiltrationZeroEquivProd K).continuous
   let g := maximalProPQuotient.lift (isProP_unitFiltration_succ p 0) f hf
   have hg_mk (x : unitFiltration K 0) : g (maximalProPQuotient.mk p (unitFiltration K 0) x) =
@@ -98,14 +87,18 @@ theorem principalUnitsEquivMaximalProPQuotient_symm_mk (u : unitFiltration K 0) 
   have hg (x : maximalProPQuotient p (unitFiltration K 0)) : e.symm x = g x := by
     obtain ⟨v, rfl⟩ := e.surjective x
     rw [ContinuousMulEquiv.symm_apply_apply, principalUnitsEquivMaximalProPQuotient_apply,
-      hg_mk]
-    have hv : (unitFiltrationZeroEquivProd K).symm (1, v) =
-        Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1)) v := by
-      apply Subtype.ext
-      simp
-    rw [← hv]
-    simp [f]
-  rw [hg, hg_mk]
-  rfl
+      hg_mk, hf_apply, unitFiltrationZeroEquivProd_apply_inclusion]
+  rw [← maximalProPQuotient.mk_apply p (unitFiltration K 0) u, hg, hg_mk, hf_apply]
+
+/-- An integral unit and its principal component have the same class in the maximal pro-`p`
+quotient. -/
+@[simp]
+theorem maximalProPQuotient_mk_unitFiltrationZeroEquivProd_snd (u : unitFiltration K 0) :
+    (QuotientGroup.mk (Subgroup.inclusion (unitFiltration_antitone (Nat.zero_le 1))
+      (unitFiltrationZeroEquivProd K u).2) : maximalProPQuotient p (unitFiltration K 0)) =
+      QuotientGroup.mk u := by
+  simpa only [principalUnitsEquivMaximalProPQuotient_symm_mk,
+    principalUnitsEquivMaximalProPQuotient_apply, maximalProPQuotient.mk_apply] using
+    (principalUnitsEquivMaximalProPQuotient K p).apply_symm_apply (QuotientGroup.mk u)
 
 end TauCeti
