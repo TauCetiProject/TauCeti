@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 import Mathlib.Algebra.Algebra.Operations
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -222,13 +223,6 @@ theorem homogeneousCoproduct_apply (a b : ℕ) (z : Γₙ (a + b)) :
   simp only [homogeneousCoproduct, LinearMap.comp_apply, Submodule.subtype_apply,
     AlgHom.toLinearMap_apply]
 
-private theorem sum_antidiagonal_eq_of_fst_ne {A : Type*} [AddCommMonoid A]
-    {d : ℕ} {p : ℕ × ℕ} {f : ℕ × ℕ → A} (hp : p ∈ antidiagonal d)
-    (h : ∀ q ∈ antidiagonal d, q.1 ≠ p.1 → f q = 0) :
-    ∑ q ∈ antidiagonal d, f q = f p := by
-  refine Finset.sum_eq_single_of_mem p hp fun q hq hne ↦ h q hq ?_
-  exact fun he ↦ hne ((HasAntidiagonal.antidiagonal_congr hq hp).mpr he)
-
 open TauCeti in
 /-- Splitting a single divided power into degrees `a,b` gives the corresponding pure tensor. -/
 @[simp]
@@ -351,20 +345,6 @@ private theorem coeff_exp_eq_subtype_baseChange_gamma (n : ℕ) (x : S ⊗[R] M)
     ← LinearMap.baseChange_comp, homogeneousProj_comp_subtype, LinearMap.baseChange_id,
     LinearMap.id_apply]
 
-private theorem map_includeLeft_mul_map_includeRight (x y : S ⊗[R] Γ) :
-    Algebra.TensorProduct.map (.id S S) (includeLeft : Γ →ₐ[R] Γ ⊗[R] Γ) x *
-        Algebra.TensorProduct.map (.id S S) (includeRight : Γ →ₐ[R] Γ ⊗[R] Γ) y =
-      (distribBaseChange R S Γ Γ).symm (x ⊗ₜ[S] y) := by
-  rw [← TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_comp_includeLeft,
-    ← TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_comp_includeRight,
-    AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← map_mul]
-  simp only [Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-  rw [← AlgEquiv.coe_toLinearEquiv
-    (TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv R S Γ Γ).symm,
-    AlgEquiv.toLinearEquiv_symm,
-    TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv]
-
 /-- On the universal divided-power law over any scalar extension, the homogeneous coproduct
 is the tensor of the two laws of the indicated degrees. -/
 theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
@@ -373,7 +353,8 @@ theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
         ((gamma R M a).toFun S x ⊗ₜ[S] (gamma R M b).toFun S x) := by
   have h := congrArg (coeff (a + b)) (map_coproduct_exp R M x)
   simp only [coeff_mul, coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    map_includeLeft_mul_map_includeRight, coeff_exp_eq_subtype_baseChange_gamma] at h
+    Algebra.TensorProduct.map_includeLeft_mul_map_includeRight,
+    coeff_exp_eq_subtype_baseChange_gamma] at h
   rw [AlgHom.coe_tensorProduct_map_id] at h
   simp only [homogeneousCoproduct, LinearMap.baseChange_comp, LinearMap.comp_apply]
   rw [h, map_sum]
