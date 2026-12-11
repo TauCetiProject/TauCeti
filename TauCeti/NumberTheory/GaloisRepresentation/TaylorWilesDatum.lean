@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 
 /-!
@@ -79,6 +80,51 @@ single lift is not proved here.
 public section
 
 open IsDedekindDomain Matrix NumberField Polynomial
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R] {I : Ideal R} {m : ℕ}
+
+/-- An ideal `I` whose quotient has `≡ 1 (mod m)` elements contains no natural number `n ∣ m`,
+unless it is the whole ring: the additive order of `1` in `R ⧸ I` divides `n` and the cardinality
+of `R ⧸ I`, which is `≡ 1` modulo it. -/
+theorem eq_top_of_natCast_mem_of_natCard_modEq {n : ℕ} (hn : (n : R) ∈ I) (hnm : n ∣ m)
+    (h : Nat.card (R ⧸ I) ≡ 1 [MOD m]) : I = ⊤ := by
+  have hd : addOrderOf (1 : R ⧸ I) ∣ n :=
+    addOrderOf_dvd_of_nsmul_eq_zero <| by
+      rw [nsmul_one, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+      exact hn
+  have h1 : addOrderOf (1 : R ⧸ I) ∣ 1 :=
+    Nat.modEq_zero_iff_dvd.1 <| (h.of_dvd (hd.trans hnm)).symm.trans
+      (Nat.modEq_zero_iff_dvd.2 (addOrderOf_dvd_natCard _))
+  have h0 : (1 : R ⧸ I) = 0 := AddMonoid.addOrderOf_eq_one_iff.1 (Nat.dvd_one.1 h1)
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem] at h0
+  exact (Ideal.eq_top_iff_one _).2 h0
+
+/-- If the quotient `R ⧸ I` has `≡ 1 (mod m)` elements, then `m` divides its cardinality minus
+one. -/
+theorem dvd_natCard_sub_one_of_natCard_modEq (h : Nat.card (R ⧸ I) ≡ 1 [MOD m]) :
+    m ∣ Nat.card (R ⧸ I) - 1 := by
+  rcases Nat.eq_zero_or_pos (Nat.card (R ⧸ I)) with h0 | h0
+  · simp [h0]
+  · exact (Nat.modEq_iff_dvd' h0).1 h.symm
+
+/-- If the quotient `R ⧸ I` by a prime ideal has `≡ 1 (mod m)` elements, then `m` divides the order
+of its unit group. -/
+theorem dvd_natCard_units_of_natCard_modEq [I.IsPrime] (h : Nat.card (R ⧸ I) ≡ 1 [MOD m]) :
+    m ∣ Nat.card (R ⧸ I)ˣ := by
+  rcases Nat.eq_zero_or_pos (Nat.card (R ⧸ I)) with h0 | h0
+  · -- An infinite quotient forces `m = 1`.
+    rw [h0] at h
+    rw [Nat.dvd_one.1 (Nat.modEq_zero_iff_dvd.1 h.symm)]
+    exact one_dvd _
+  · -- A finite quotient is a field, with `card - 1` units.
+    have : Finite (R ⧸ I) := Nat.finite_of_card_ne_zero h0.ne'
+    let _ : Field (R ⧸ I) := (Finite.isField_of_domain _).toField
+    rw [Nat.card_units]
+    exact dvd_natCard_sub_one_of_natCard_modEq h
+
+end Ideal
 
 namespace TauCeti.GaloisRep
 
@@ -205,27 +251,14 @@ theorem disjoint_places : Disjoint (D.places : Set (HeightOneSpectrum (𝓞 F)))
 /-! ### The congruence condition -/
 
 /-- At a positive level, a Taylor–Wiles place does not lie above `p`. -/
-theorem natCast_notMem (hN : N ≠ 0) (hv : v ∈ D.places) : (p : 𝓞 F) ∉ v.asIdeal := by
-  intro hp
-  -- The order `d` of `1` in the residue ring divides both `p` and `Nv ≡ 1 (mod p)`, so `d = 1`.
-  have hd : addOrderOf (1 : 𝓞 F ⧸ v.asIdeal) ∣ p :=
-    addOrderOf_dvd_of_nsmul_eq_zero <| by
-      rw [nsmul_one, ← map_natCast (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem]
-      exact hp
-  have h1 : addOrderOf (1 : 𝓞 F ⧸ v.asIdeal) ∣ 1 :=
-    (Nat.modEq_zero_iff_dvd.1 <| ((D.natCard_modEq hv).of_dvd
-      (hd.trans (dvd_pow_self p hN))).symm.trans
-        (Nat.modEq_zero_iff_dvd.2 (addOrderOf_dvd_natCard _)))
-  have h0 : (1 : 𝓞 F ⧸ v.asIdeal) = 0 := AddMonoid.addOrderOf_eq_one_iff.1 (Nat.dvd_one.1 h1)
-  rw [← map_one (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem] at h0
-  exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 h0)
+theorem natCast_notMem (hN : N ≠ 0) (hv : v ∈ D.places) : (p : 𝓞 F) ∉ v.asIdeal := fun hp ↦
+  v.isPrime.ne_top <|
+    Ideal.eq_top_of_natCast_mem_of_natCard_modEq hp (dvd_pow_self p hN) (D.natCard_modEq hv)
 
 /-- `p ^ N` divides `Nv - 1` at a Taylor–Wiles place `v` of level `N`. -/
 theorem pow_dvd_natCard_sub_one (hv : v ∈ D.places) :
-    p ^ N ∣ Nat.card (𝓞 F ⧸ v.asIdeal) - 1 := by
-  rcases Nat.eq_zero_or_pos (Nat.card (𝓞 F ⧸ v.asIdeal)) with h | h
-  · simp [h]
-  · exact (Nat.modEq_iff_dvd' h).1 (D.natCard_modEq hv).symm
+    p ^ N ∣ Nat.card (𝓞 F ⧸ v.asIdeal) - 1 :=
+  Ideal.dvd_natCard_sub_one_of_natCard_modEq (D.natCard_modEq hv)
 
 /-- The norm of a Taylor–Wiles place of level `N` is `≡ 1 (mod p ^ N)`. -/
 theorem absNorm_modEq [NumberField F] (hv : v ∈ D.places) :
@@ -235,19 +268,9 @@ theorem absNorm_modEq [NumberField F] (hv : v ∈ D.places) :
 
 /-- `p ^ N` divides the order of the unit group `k(v)ˣ` of the residue ring at a Taylor–Wiles
 place `v` of level `N`. -/
-theorem pow_dvd_natCard_units (hv : v ∈ D.places) : p ^ N ∣ Nat.card (𝓞 F ⧸ v.asIdeal)ˣ := by
-  rcases Nat.eq_zero_or_pos (Nat.card (𝓞 F ⧸ v.asIdeal)) with h | h
-  · -- An infinite residue ring forces `p ^ N = 1`.
-    have h1 := D.natCard_modEq hv
-    rw [h] at h1
-    rw [Nat.dvd_one.1 (Nat.modEq_zero_iff_dvd.1 h1.symm)]
-    exact one_dvd _
-  · -- A finite residue ring is a field, with `Nv - 1` units.
-    have := v.isPrime
-    have : Finite (𝓞 F ⧸ v.asIdeal) := Nat.finite_of_card_ne_zero h.ne'
-    let _ : Field (𝓞 F ⧸ v.asIdeal) := (Finite.isField_of_domain _).toField
-    rw [Nat.card_units]
-    exact D.pow_dvd_natCard_sub_one hv
+theorem pow_dvd_natCard_units (hv : v ∈ D.places) : p ^ N ∣ Nat.card (𝓞 F ⧸ v.asIdeal)ˣ :=
+  have := v.isPrime
+  Ideal.dvd_natCard_units_of_natCard_modEq (D.natCard_modEq hv)
 
 /-! ### The Frobenius eigenvalues -/
 
@@ -262,19 +285,14 @@ theorem charpoly_apply (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
       (X - C (D.eigenvalue v)) *
         (X - C ((ρbar σ : Matrix (Fin 2) (Fin 2) k).trace - D.eigenvalue v)) := by
   obtain ⟨β, -, h⟩ := D.exists_charpoly_apply_eq hv hσ
-  have htr : (ρbar σ : Matrix (Fin 2) (Fin 2) k).trace = D.eigenvalue v + β := by
-    rw [trace_eq_neg_charpoly_nextCoeff, h, (monic_X_sub_C _).nextCoeff_mul (monic_X_sub_C _),
-      nextCoeff_X_sub_C, nextCoeff_X_sub_C]
-    ring
-  rw [h, htr, add_sub_cancel_left]
+  rw [h, trace_eq_add_of_charpoly_eq_fin_two h, add_sub_cancel_left]
 
 /-- At an arithmetic Frobenius `σ` at a prime above a Taylor–Wiles place `v`, the two eigenvalues
 `α_v` and `tr (ρbar σ) - α_v` of `ρbar σ` are distinct. -/
 theorem trace_apply_sub_eigenvalue_ne (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k).trace - D.eigenvalue v ≠ D.eigenvalue v := by
   obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
-  rw [charpoly_apply hv hσ] at h
-  rwa [C_injective (sub_right_injective (mul_left_cancel₀ (X_sub_C_ne_zero _) h))]
+  rwa [trace_eq_add_of_charpoly_eq_fin_two h, add_sub_cancel_left]
 
 /-- The selected eigenvalue at a Taylor–Wiles place `v` is a root of the characteristic polynomial
 of `ρbar σ` for every arithmetic Frobenius `σ` at a prime above `v`. -/
@@ -286,22 +304,16 @@ theorem isRoot_charpoly_apply_eigenvalue (hv : v ∈ D.places) (hσ : σ ∈ fro
 /-- The characteristic polynomial of `ρbar σ` is separable for every arithmetic Frobenius `σ` at a
 prime above a Taylor–Wiles place. -/
 theorem separable_charpoly_apply (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
-    (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly.Separable := by
-  rw [charpoly_apply hv hσ]
-  exact separable_X_sub_C.mul separable_X_sub_C <| isCoprime_X_sub_C_of_isUnit_sub <|
-    (sub_ne_zero.2 (trace_apply_sub_eigenvalue_ne hv hσ).symm).isUnit
+    (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly.Separable :=
+  let ⟨_, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
+  separable_charpoly_of_charpoly_eq_fin_two h hβ
 
 /-- The image of an arithmetic Frobenius at a prime above a Taylor–Wiles place is not a scalar
 matrix. -/
 theorem apply_ne_scalar (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) (c : k) :
-    (ρbar σ : Matrix (Fin 2) (Fin 2) k) ≠ scalar (Fin 2) c := by
-  intro h
-  have hroot := isRoot_charpoly_apply_eigenvalue hv hσ
-  have hne := trace_apply_sub_eigenvalue_ne hv hσ
-  rw [h] at hroot hne
-  have hα : D.eigenvalue v = c := by
-    simpa [scalar_apply, charpoly_diagonal, sub_eq_zero] using hroot
-  exact hne (by simp [hα, scalar_apply, trace_diagonal, two_mul])
+    (ρbar σ : Matrix (Fin 2) (Fin 2) k) ≠ scalar (Fin 2) c :=
+  let ⟨_, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
+  ne_scalar_of_charpoly_eq_fin_two h hβ c
 
 /-- The selected eigenvalue at a Taylor–Wiles place `v` is nonzero, given an arithmetic Frobenius
 at a prime above `v`. Over a number field there is one: see `eigenvalue_ne_zero`. -/
@@ -351,12 +363,7 @@ def map (D : TaylorWilesDatum ρbar S p N) {K : Type*} [Field K] (f : k →+* K)
   exists_charpoly_apply_eq {_ σ} hv hσ := by
     obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
     refine ⟨f β, fun e ↦ hβ (f.injective e), ?_⟩
-    have hmap : ((GeneralLinearGroup.map f) (ρbar σ) : Matrix (Fin 2) (Fin 2) K) =
-        (ρbar σ : Matrix (Fin 2) (Fin 2) k).map f := by
-      ext i j
-      exact GeneralLinearGroup.map_apply f i j (ρbar σ)
-    rw [MonoidHom.comp_apply, hmap, charpoly_map, h]
-    simp
+    simp [charpoly_map, h]
 
 @[simp]
 theorem places_map {K : Type*} [Field K] (f : k →+* K) : (D.map f).places = D.places :=
