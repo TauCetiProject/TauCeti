@@ -119,17 +119,27 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
+/-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
+`C^k`, continuous metrics included, gives a function continuous at that point. -/
+protected theorem continuousAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Y Z : Π x : M, TangentSpace I x} {x : M}
+    (hY : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x)) x)
+    (hZ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) x) :
+    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x := by
+  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp <|
+    ContinuousAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      g.contMDiff.continuous.continuousAt hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
+    continuous_snd.continuousAt.comp h
+
 /-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
 continuous metrics included, gives a continuous function. -/
 protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     {Y Z : Π x : M, TangentSpace I x}
     (hY : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x))
     (hZ : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) :
-    Continuous fun x ↦ g x (Y x) (Z x) := by
-  have h := (Trivial.homeomorphProd M ℝ).continuous.comp <|
-    Continuous.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
-      g.contMDiff.continuous hY hZ
-  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using continuous_snd.comp h
+    Continuous fun x ↦ g x (Y x) (Z x) :=
+  continuous_iff_continuousAt.mpr fun _ ↦ g.continuousAt_apply hY.continuousAt hZ.continuousAt
 
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)

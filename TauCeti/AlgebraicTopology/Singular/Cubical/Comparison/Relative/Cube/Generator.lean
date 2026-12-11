@@ -189,11 +189,6 @@ private lemma fullBoundary_i (n : ℕ) :
       (cubeBoundaryCycle k (n + 1)) = fullBoundary k n :=
   iCycles_cubeBoundaryCycle k (n + 1)
 
-private lemma fullBoundary_cycle (n : ℕ) :
-    NormalizedCubicalChain.boundary (B (n + 2)) k n (fullBoundary k n) = 0 := by
-  rw [fullBoundary]
-  exact TopPair.boundary_cubicalBoundaryChainOfCube k _ _
-
 private lemma cover_sum (n : ℕ) :
     NormalizedCubicalChain.map k (ContinuousMap.subtypeVal (U (n + 1))) (n + 1) (uNorm k n) +
       NormalizedCubicalChain.map k (ContinuousMap.subtypeVal (V (n + 1))) (n + 1) (vNorm k n) =

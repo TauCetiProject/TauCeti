@@ -21,7 +21,7 @@ ideal `𝔪` that closure is an ideal squeezed between `𝔪` and the unit ideal
 ideals; for instance in a normed ring with summable geometric series, such as a Banach algebra.
 
 Openness of the unit group is the only topological input, and it stays a hypothesis so that any
-route to it can consume this lemma. `TauCeti.RingTheory.Huber.UnitGroup` supplies one for complete
+route to it can consume this lemma. `TauCeti.RingTheory.Huber.UnitGroup` supplies one for henselian
 Huber rings and reads Wedhorn's Proposition 7.51 off it, but nothing here mentions completeness, a
 nonarchimedean topology, or commutativity, and closedness of maximal ideals needs only a topological
 semiring: `Ideal A` is the lattice of left ideals of a semiring `A`, and a proper left ideal already

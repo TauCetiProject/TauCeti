@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.ODE.BoundaryValue.Sobolev
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
+import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 
 /-!

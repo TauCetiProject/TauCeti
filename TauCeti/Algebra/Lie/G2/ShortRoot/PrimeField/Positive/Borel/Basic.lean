@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.Positive.CarrierOvergr
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.Solvable.BaseChange
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.UpperTriangular
 
 /-!
@@ -186,15 +187,9 @@ theorem isBorelOverAlgClosed_generatedPositiveDefiningIdeal :
   refine (HopfIdeal.isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance,
     isBorelCandidate_generatedPositiveDefiningIdeal k,
     fun J hJ hle ↦ ?_⟩
-  -- `k` is infinite, so it has an element `λ ∉ {0, 1, -1}`, and then `λ³ - λ` is nonzero.
-  classical
-  obtain ⟨l, hl⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset k)
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
-  have hl3 : l ^ 3 - l ≠ 0 := by
-    rw [show l ^ 3 - l = l * (l - 1) * (l + 1) by ring]
-    exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
-      (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
-  exact generatedPositiveDefiningIdeal_le_of_upperTriangular_le k (Ne.isUnit hl3) J
+  -- `k` is infinite, so it has an element `λ` with `λ³ - λ` a unit.
+  obtain ⟨l, hl⟩ := exists_isUnit_pow_three_sub_self k
+  exact generatedPositiveDefiningIdeal_le_of_upperTriangular_le k hl J
     (upperTriangular_le_comapOfSurjective_of_isBorelCandidate_of_le k J hJ hle)
 
 end AlgebraicallyClosed

@@ -903,6 +903,20 @@ theorem isPullback_baseChangeProjection :
 
 end BaseChange
 
+/-- A morphism of affine spectra induces the projective-line base-change square for its
+associated algebra structure. -/
+theorem isPullback_baseChangeProjection_of_spec {S : Type u} [CommRing S]
+    (φ : Spec (.of S) ⟶ Spec (.of R)) :
+    IsPullback (projectiveLine S ↘ Spec (.of S))
+      (@baseChangeProjection R _ S _ (Spec.preimage φ).hom.toAlgebra)
+      φ (projectiveLine R ↘ Spec (.of R)) := by
+  let : Algebra R S := (Spec.preimage φ).hom.toAlgebra
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap R S)) = φ := Spec.map_preimage φ
+  have h : IsPullback (projectiveLine S ↘ Spec (.of S)) (baseChangeProjection R S)
+      φ (projectiveLine R ↘ Spec (.of R)) :=
+    hφ ▸ (isPullback_baseChangeProjection R S).flip
+  exact h
+
 /-! ### The function field -/
 
 variable [IsDomain R]

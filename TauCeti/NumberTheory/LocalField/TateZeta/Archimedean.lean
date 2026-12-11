@@ -167,9 +167,8 @@ theorem differentiableOn_localZetaIntegral_real {χ : ℝˣ →ₜ* ℂˣ} {r : 
     DifferentiableOn ℂ (localZetaIntegral realUnitsMultHaar (fun x ↦ |x|) χ f)
       {s | 0 < s.re + r} :=
   (differentiableOn_localZetaIntegral_of_integrable realUnitsMultHaar _ χ
-    (fun x ↦ abs_pos.2 x.ne_zero) (continuous_abs.comp Units.continuous_val).measurable
-    ((f.continuous.comp Units.continuous_val).mul
-      (Units.continuous_val.comp χ.continuous)).aestronglyMeasurable (α := -r)
+    (fun x ↦ abs_pos.2 x.ne_zero) (continuous_abs.comp Units.continuous_val).measurable.aemeasurable
+    (α := -r)
     fun σ hσ ↦ (integrable_realUnitsMultHaar_iff.2
       (integrable_realMultHaar_norm_mul_rpow f (σ := σ + r) (by linarith))).congr
       (ae_of_all _ fun x ↦ (norm_mul_mul_rpow_real f hχ σ x).symm)).mono
@@ -301,9 +300,9 @@ theorem differentiableOn_localZetaIntegral_complex {χ : ℂˣ →ₜ* ℂˣ} {r
     DifferentiableOn ℂ (localZetaIntegral complexUnitsMultHaar (fun z ↦ normSq z) χ f)
       {s | 0 < s.re + r} :=
   (differentiableOn_localZetaIntegral_of_integrable complexUnitsMultHaar _ χ
-    (fun z ↦ normSq_pos.2 z.ne_zero) (continuous_normSq.comp Units.continuous_val).measurable
-    ((f.continuous.comp Units.continuous_val).mul
-      (Units.continuous_val.comp χ.continuous)).aestronglyMeasurable (α := -r)
+    (fun z ↦ normSq_pos.2 z.ne_zero)
+    (continuous_normSq.comp Units.continuous_val).measurable.aemeasurable
+    (α := -r)
     fun σ hσ ↦ (integrable_complexUnitsMultHaar_iff.2
       (integrable_complexMultHaar_norm_mul_rpow f (σ := σ + r) (by linarith))).congr
       (ae_of_all _ fun z ↦ (norm_mul_mul_rpow_complex f hχ σ z).symm)).mono
