@@ -39,7 +39,8 @@ on their degrees at the addresses of length less than `h`.
 * `TauCeti.LocallyFiniteTree.truncate_eq_truncate_iff`: two trees have the same truncation at
   height `h` exactly when they have the same degrees at the addresses of length less than `h`;
   so trees with the same truncations at every height are equal
-  (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`).
+  (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`), and
+  `TauCeti.LocallyFiniteTree.truncate_eq_iff` describes the trees with a given truncation.
 * `TauCeti.LocallyFiniteTree.truncate_toLocallyFinite`: truncating a finite plane tree at a
   height at least its own gives it back.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff`: `toPlaneTree?` inverts
@@ -162,7 +163,7 @@ def truncate : ℕ → LocallyFiniteTree → PlaneTree Unit
 
 /-- The truncation at height `h + 1` is the root with the truncations at height `h` of the
 subtrees of its children. -/
-@[simp] theorem truncate_succ (h : ℕ) (T : LocallyFiniteTree) :
+theorem truncate_succ (h : ℕ) (T : LocallyFiniteTree) :
     T.truncate (h + 1) =
       .node () (List.ofFn fun j : Fin T.rootDegree ↦ (T.child ((j : ℕ) + 1)).truncate h) := by
   rw [truncate]
@@ -175,8 +176,8 @@ and no children elsewhere. -/
   | zero => rcases u with _ | ⟨_ | j, v⟩ <;> simp [PlaneTree.leaf_def]
   | succ h ih =>
     rcases u with _ | ⟨_ | j, v⟩
-    · simp [rootDegree_eq]
-    · simp [val_eq_zero_of_not_isVertex (u := 0 :: v) (by simp)]
+    · simp [truncate_succ, rootDegree_eq]
+    · simp [truncate_succ, val_eq_zero_of_not_isVertex (u := 0 :: v) (by simp)]
     · rw [truncate_succ, PlaneTree.degreeAt_node_succ_cons, List.getElem?_ofFn]
       by_cases hj : j < T.rootDegree
       · simp [hj, ih]
@@ -215,11 +216,12 @@ theorem generationSize_truncate (h : ℕ) (T : LocallyFiniteTree) (n : ℕ) :
   · congr 1
     ext u
     simp only [Set.mem_ofPred_eq]
-    constructor
-    · exact fun hu ↦ ⟨hu.1.1, hu.2⟩
-    · exact fun hu ↦ ⟨⟨hu.1, hu.2 ▸ hn⟩, hu.2⟩
-  · convert Set.ncard_empty (List ℕ) using 2
-    exact Set.eq_empty_of_forall_notMem fun u ⟨⟨_, hle⟩, hlen⟩ ↦ hn (hlen ▸ hle)
+    grind
+  · rw [← Set.ncard_empty (List ℕ)]
+    congr 1
+    ext u
+    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+    grind
 
 /-- Two trees have the same truncation at height `h` exactly when they have the same degrees at
 the addresses of length less than `h`. -/
@@ -257,6 +259,17 @@ theorem truncate_toLocallyFinite {t : PlaneTree Unit} {h : ℕ} (ht : t.height �
   · rfl
   · exact (PlaneTree.degreeAt_eq_zero_of_height_le_length (by omega)).symm
 
+/-- A tree has truncation `t` at height `h` exactly when `t` has height at most `h` and the degrees
+of `T` and `t` agree at the addresses of length less than `h`. -/
+theorem truncate_eq_iff {h : ℕ} {T : LocallyFiniteTree} {t : PlaneTree Unit} :
+    T.truncate h = t ↔ t.height ≤ h ∧ ∀ u : List ℕ, u.length < h → T.val u = t.degreeAt u := by
+  constructor
+  · rintro rfl
+    exact ⟨height_truncate_le h T, fun u hu ↦ by simp [hu]⟩
+  · rintro ⟨ht, hu⟩
+    rw [← truncate_toLocallyFinite ht, truncate_eq_truncate_iff]
+    simpa using hu
+
 /-- If generation `n` of `T` is empty, the truncation at height `n` is `T` itself, as a finite
 plane tree. -/
 theorem toLocallyFinite_truncate_of_generationSize_eq_zero {T : LocallyFiniteTree} {n : ℕ}
@@ -284,38 +297,28 @@ namespace LocallyFiniteTree
 
 /-! ### The partial inverse of `toLocallyFinite` -/
 
-open Classical in
-/-- The finite plane tree of a locally finite tree, when the tree is finite: its truncation at
-the first height whose generation is empty. It is `none` for an infinite tree. -/
-noncomputable def toPlaneTree? (T : LocallyFiniteTree) : Option (PlaneTree Unit) :=
-  if h : ∃ n, T.generationSize n = 0 then some (T.truncate (Nat.find h)) else none
+/-- The finite plane tree of a locally finite tree, when the tree is finite, and `none` for an
+infinite tree: the partial inverse `Function.partialInv` of the injective map
+`PlaneTree.toLocallyFinite`. -/
+noncomputable def toPlaneTree? : LocallyFiniteTree → Option (PlaneTree Unit) :=
+  Function.partialInv PlaneTree.toLocallyFinite
 
 /-- `toPlaneTree?` inverts `toLocallyFinite`: it returns `t` exactly on `t.toLocallyFinite`. -/
 theorem toPlaneTree?_eq_some_iff {T : LocallyFiniteTree} {t : PlaneTree Unit} :
-    T.toPlaneTree? = some t ↔ t.toLocallyFinite = T := by
-  rw [toPlaneTree?]
-  split_ifs with h
-  · have hT := toLocallyFinite_truncate_of_generationSize_eq_zero (Nat.find_spec h)
-    rw [Option.some.injEq]
-    constructor
-    · rintro rfl
-      exact hT
-    · intro ht
-      rw [← PlaneTree.toLocallyFinite_inj, hT, ht]
-  · refine iff_of_false (by simp) fun ht ↦ h ?_
-    exact isFinite_iff_exists_generationSize_eq_zero.1 (ht ▸ t.isFinite_toLocallyFinite)
+    T.toPlaneTree? = some t ↔ t.toLocallyFinite = T :=
+  PlaneTree.toLocallyFinite_injective.isPartialInv t T
 
 /-- `toPlaneTree?` is `none` exactly on the infinite trees. -/
 theorem toPlaneTree?_eq_none_iff {T : LocallyFiniteTree} :
     T.toPlaneTree? = none ↔ ¬T.IsFinite := by
-  rw [Option.eq_none_iff_forall_ne_some, ← Set.mem_ofPred_eq (p := LocallyFiniteTree.IsFinite),
-    ← PlaneTree.range_toLocallyFinite]
-  simp [toPlaneTree?_eq_some_iff]
+  rw [← not_iff_not, ← ne_eq, Option.ne_none_iff_exists', not_not]
+  simp only [toPlaneTree?_eq_some_iff]
+  rw [← Set.mem_range, PlaneTree.range_toLocallyFinite, Set.mem_ofPred_eq]
 
 /-- Recovering a finite plane tree from the locally finite tree it defines. -/
 @[simp] theorem toPlaneTree?_toLocallyFinite (t : PlaneTree Unit) :
     t.toLocallyFinite.toPlaneTree? = some t :=
-  toPlaneTree?_eq_some_iff.2 rfl
+  Function.partialInv_left PlaneTree.toLocallyFinite_injective t
 
 end LocallyFiniteTree
 
