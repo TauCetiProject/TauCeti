@@ -21,7 +21,7 @@ likewise for `M`, for `a ≠ a'` and `b ≠ b'` respectively. Then the centred m
 `  = ∑ e : α ≃ β, ∏ a, E[(L a - E L a) conj (M (e a) - E M (e a))]`.
 
 In particular it vanishes unless `α` and `β` have the same cardinality. This is the complex
-Wick formula of Anderson, Guionnet and Zeitouni for circular complex Gaussian vectors, such as
+Wick/Isserlis formula for circular complex Gaussian vectors (see Reed, 1962), such as
 the entries of a matrix from the complex Ginibre ensemble. It follows from the
 real-linear Wick formula over the positions `α ⊕ β`: the pairings inside `α` or inside `β`
 carry a vanishing pseudo-covariance, so only the matchings given by bijections `α ≃ β`
@@ -39,9 +39,11 @@ contribute.
 ## References
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, Cambridge
-  University Press, 2010, §2.5 and Lemma 2.4.5.
+  University Press, 2010, §2.4, Lemma 2.4.5 (Gaussian integration by parts).
 * L. Isserlis, *On a formula for the product-moment coefficient of any order of a normal
   frequency distribution in any number of variables*, Biometrika 12 (1918), 134–139.
+* I. S. Reed, *On a moment theorem for complex Gaussian processes*,
+  IRE Transactions on Information Theory 8 (1962), 194–195, doi:10.1109/TIT.1962.1057719.
 -/
 
 public section

@@ -22,6 +22,8 @@ complex Gaussian vectors.
 ## Main definitions
 
 * `TauCeti.PerfectMatching.ofEquiv e`: the perfect matching of `α ⊕ β` given by `e : α ≃ β`.
+* `TauCeti.PerfectMatching.toEquiv`: the bijection read off a matching with no arc inside
+  either summand.
 
 ## Main results
 
@@ -66,26 +68,50 @@ theorem ofEquiv_injective : Function.Injective (ofEquiv : α ≃ β → PerfectM
 theorem ofEquiv_inj {e e' : α ≃ β} : ofEquiv e = ofEquiv e' ↔ e = e' :=
   ofEquiv_injective.eq_iff
 
+/-- The bijection read off a perfect matching with no arc inside either summand, sending
+`a : α` to its partner in `β`. -/
+def toEquiv (D : PerfectMatching (α ⊕ β))
+    (hα : ∀ a, (D.val (.inl a)).isRight) (hβ : ∀ b, (D.val (.inr b)).isLeft) : α ≃ β where
+  toFun a := (D.val (.inl a)).getRight (hα a)
+  invFun b := (D.val (.inr b)).getLeft (hβ b)
+  left_inv a := by simp only [Sum.inr_getRight, D.apply_apply, Sum.getLeft_inl]
+  right_inv b := by simp only [Sum.inl_getLeft, D.apply_apply, Sum.getRight_inr]
+
+/-- The bijection read off `D` sends `a` to its partner in the right summand. -/
+@[simp]
+theorem toEquiv_apply (D : PerfectMatching (α ⊕ β))
+    (hα : ∀ a, (D.val (.inl a)).isRight) (hβ : ∀ b, (D.val (.inr b)).isLeft) (a : α) :
+    D.toEquiv hα hβ a = (D.val (.inl a)).getRight (hα a) := (rfl)
+
+/-- The inverse bijection read off `D` sends `b` to its partner in the left summand. -/
+@[simp]
+theorem toEquiv_symm_apply (D : PerfectMatching (α ⊕ β))
+    (hα : ∀ a, (D.val (.inl a)).isRight) (hβ : ∀ b, (D.val (.inr b)).isLeft) (b : β) :
+    (D.toEquiv hα hβ).symm b = (D.val (.inr b)).getLeft (hβ b) := (rfl)
+
+/-- Reconstructing the matching from its bijection gives the original matching. -/
+@[simp]
+theorem ofEquiv_toEquiv (D : PerfectMatching (α ⊕ β))
+    (hα : ∀ a, (D.val (.inl a)).isRight) (hβ : ∀ b, (D.val (.inr b)).isLeft) :
+    ofEquiv (D.toEquiv hα hβ) = D := by
+  refine Subtype.ext <| Equiv.ext fun x ↦ ?_
+  cases x with
+  | inl a => rw [ofEquiv_apply_inl, toEquiv_apply, Sum.inr_getRight]
+  | inr b => rw [ofEquiv_apply_inr, toEquiv_symm_apply, Sum.inl_getLeft]
+
+/-- Reading off the bijection from its matching gives the original bijection. -/
+@[simp]
+theorem toEquiv_ofEquiv (e : α ≃ β) :
+    (ofEquiv e).toEquiv (fun a ↦ by simp) (fun b ↦ by simp) = e :=
+  ofEquiv_injective (ofEquiv_toEquiv _ _ _)
+
 /-- A perfect matching of `α ⊕ β` is given by a bijection `α ≃ β` exactly when it has no arc
 inside `α` and none inside `β`. -/
 theorem exists_eq_ofEquiv_iff (D : PerfectMatching (α ⊕ β)) :
     (∃ e, D = ofEquiv e) ↔ (∀ a, (D.val (.inl a)).isRight) ∧ ∀ b, (D.val (.inr b)).isLeft := by
-  refine ⟨?_, fun ⟨hα, hβ⟩ ↦ ?_⟩
-  · rintro ⟨e, rfl⟩
-    exact ⟨fun a ↦ by simp, fun b ↦ by simp⟩
-  have hl (a : α) : D.val (.inr ((D.val (.inl a)).getRight (hα a))) = .inl a := by
-    rw [Sum.inr_getRight, D.apply_apply]
-  have hr (b : β) : D.val (.inl ((D.val (.inr b)).getLeft (hβ b))) = .inr b := by
-    rw [Sum.inl_getLeft, D.apply_apply]
-  let e : α ≃ β :=
-    { toFun a := (D.val (.inl a)).getRight (hα a)
-      invFun b := (D.val (.inr b)).getLeft (hβ b)
-      left_inv a := by simp only [hl, Sum.getLeft_inl]
-      right_inv b := by simp only [hr, Sum.getRight_inr] }
-  refine ⟨e, Subtype.ext <| Equiv.ext fun x ↦ ?_⟩
-  cases x with
-  | inl a => exact (ofEquiv_apply_inl e a).symm ▸ (Sum.inr_getRight _ (hα a)).symm
-  | inr b => exact (ofEquiv_apply_inr e b).symm ▸ (Sum.inl_getLeft _ (hβ b)).symm
+  refine ⟨?_, fun ⟨hα, hβ⟩ ↦ ⟨D.toEquiv hα hβ, (ofEquiv_toEquiv D hα hβ).symm⟩⟩
+  rintro ⟨e, rfl⟩
+  exact ⟨fun a ↦ by simp, fun b ↦ by simp⟩
 
 variable [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
 

@@ -278,37 +278,31 @@ theorem isLeft_val_inr {j : Fin k} (hj : D.IsThrough (Sum.inr j)) : (D.val (Sum.
 
 /-- The permutation read off a Brauer diagram all of whose arcs go through: it sends the
 bottom point `i` to the top point matched with it. -/
-noncomputable def throughPerm (D : BrauerDiagram k) (hD : ∀ x, D.IsThrough x) :
+def throughPerm (D : BrauerDiagram k) (hD : ∀ x, D.IsThrough x) :
     Equiv.Perm (Fin k) :=
-  (PerfectMatching.exists_eq_ofEquiv_iff D).mpr
-    ⟨fun i => isRight_val_inl (hD (.inl i)), fun j => isLeft_val_inr (hD (.inr j))⟩ |>.choose
+  D.toEquiv (fun i => isRight_val_inl (hD (.inl i))) (fun j => isLeft_val_inr (hD (.inr j)))
 
 /-- The diagram of the permutation read off a through diagram is the diagram itself. -/
 @[simp]
 theorem permToBrauer_throughPerm (hD : ∀ x, D.IsThrough x) :
     permToBrauer (throughPerm D hD) = D :=
-  ((PerfectMatching.exists_eq_ofEquiv_iff D).mpr
-    ⟨fun i => isRight_val_inl (hD (.inl i)),
-      fun j => isLeft_val_inr (hD (.inr j))⟩).choose_spec.symm
+  PerfectMatching.ofEquiv_toEquiv D _ _
 
 @[simp]
 theorem throughPerm_apply (hD : ∀ x, D.IsThrough x) (i : Fin k) :
-    throughPerm D hD i = (D.val (Sum.inl i)).getRight (isRight_val_inl (hD (Sum.inl i))) := by
-  symm
-  apply (Sum.getRight_eq_iff _).mpr
-  exact (congrArg (fun D : BrauerDiagram k => D.val (.inl i))
-    (permToBrauer_throughPerm hD)).symm.trans (permToBrauer_val_inl _ _)
+    throughPerm D hD i = (D.val (Sum.inl i)).getRight (isRight_val_inl (hD (Sum.inl i))) :=
+  PerfectMatching.toEquiv_apply D _ _ i
 
 /-- The permutation read off the diagram of `σ` is `σ`. -/
 @[simp]
 theorem throughPerm_permToBrauer (σ : Equiv.Perm (Fin k)) :
     throughPerm (permToBrauer σ) (isThrough_permToBrauer σ) = σ :=
-  PerfectMatching.ofEquiv_injective (permToBrauer_throughPerm (isThrough_permToBrauer σ))
+  PerfectMatching.toEquiv_ofEquiv σ
 
 end BrauerDiagram
 
 /-- **Permutations are exactly the Brauer diagrams with no horizontal arc.** -/
-noncomputable def permToBrauerEquiv (k : ℕ) :
+def permToBrauerEquiv (k : ℕ) :
     Equiv.Perm (Fin k) ≃ {D : BrauerDiagram k // ∀ x, D.IsThrough x} where
   toFun σ := ⟨permToBrauer σ, BrauerDiagram.isThrough_permToBrauer σ⟩
   invFun D := BrauerDiagram.throughPerm D.val D.property
