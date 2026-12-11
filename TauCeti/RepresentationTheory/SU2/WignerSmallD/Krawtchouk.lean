@@ -214,8 +214,8 @@ private theorem wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le {d i k : ℕ} (hki 
         show 2 * (t + a + (t + n + b)) - (t + a + n) - (t + a) = 2 * t + n + 2 * b by omega, hu,
         neg_pow (c ^ 2 / s ^ 2), div_pow, ← pow_mul, ← pow_mul, pow_add (-1 : ℝ) t a]
       field_simp
-      ring_nf
-      simp
+      rw [← pow_mul (-1 : ℝ), pow_mul' (-1 : ℝ), neg_one_sq, one_pow]
+      ring
     · rw [Nat.choose_eq_zero_of_lt (n := e) (by omega)]
       simp
   · rw [Nat.choose_eq_zero_of_lt (n := k) (by omega)]
@@ -244,8 +244,8 @@ theorem wignerSmallD_mul_cos_pow_eq_krawtchouk (d i k : ℕ) {β : ℝ}
   rw [wignerSmallD_swap, mul_assoc, wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le hik hk hs,
     krawtchouk_comm d i, show 2 * d - k - i = 2 * d - i - k by omega, add_comm k i,
     mul_comm (d.choose k : ℝ), pow_add]
-  ring_nf
-  simp
+  have hsign : (-1 : ℝ) ^ i * (-1) ^ i = 1 := by rw [← mul_pow]; simp
+  grind only
 
 /-- **Matrix elements as Krawtchouk polynomials of the column index.** For `0 < β < π` and
 `i, k ≤ d`, with `s = sin(β/2)`, `c = cos(β/2)`:
@@ -300,8 +300,9 @@ private theorem krawtchouk_weight_mul_eq_wignerSmallD_mul (N s q x : ℕ)
   have hCq : √(N.choose q : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hq))
   rw [pow_add (-1 : ℝ) s q]
   field_simp
-  ring_nf
-  simp
+  rw [← pow_mul (-1 : ℝ), pow_mul' (-1 : ℝ), neg_one_sq, one_pow,
+    ← pow_mul (-1 : ℝ), pow_mul' (-1 : ℝ), neg_one_sq, one_pow]
+  ring
 
 /-- **Krawtchouk orthogonality, from unitarity.** For `0 < p < 1` and `s, q ≤ N`,
 `Σ_x C(N, x) p^x (1 - p)^{N-x} K_s(x) K_q(x) = δ_{sq} ((1 - p)/p)^s / C(N, s)`: the columns of the
