@@ -125,8 +125,8 @@ theorem elementaryTwoQuotientMk_eq_mkQ (g : G) :
 /-- The class of `g` in `G/G²` is the image of `Additive.ofMul g` under Mathlib's quotient map
 `ModN.mkQ 2`. -/
 theorem elementaryTwoQuotientMk_eq_modNMkQ (g : G) :
-    elementaryTwoQuotientMk g = ModN.mkQ 2 (Additive.ofMul g) :=
-  (rfl)
+    elementaryTwoQuotientMk g = ModN.mkQ 2 (Additive.ofMul g) := by
+  rw [elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- An element of `Additive G` lies in the doubling submodule `range (lsmul ℤ _ 2)` iff its
 multiplicative form is a square. This is the shared core relating the `ModN`/`lsmul` model of the
