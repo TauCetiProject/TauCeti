@@ -125,47 +125,19 @@ theorem exists_contDiff_symplectic_path (Q : V →L[ℝ] V) (hQ : ∀ u v, ω (Q
   · ext v
     simp [hL, Real.smoothTransition.one_of_one_le hs, hone]
 
-/-- The invertible linear maps preserving `ω`, as a subgroup of the units of `V →L[ℝ] V`. -/
-private def symplecticUnits : Subgroup (V →L[ℝ] V)ˣ where
-  carrier := {A | ∀ u v, ω ((A : V →L[ℝ] V) u) ((A : V →L[ℝ] V) v) = ω u v}
-  mul_mem' {A B} hA hB u v := by
-    simp only [Set.mem_ofPred_eq, Units.val_mul, mul_apply_eq_comp] at hA hB ⊢
-    rw [hA, hB]
-  one_mem' u v := by simp
-  inv_mem' {A} hA u v := by
-    have h := hA ((↑A⁻¹ : V →L[ℝ] V) u) ((↑A⁻¹ : V →L[ℝ] V) v)
-    simp only [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self] at h
-    exact h.symm
-
-/-- A continuous linear map preserving `ω` is invertible. -/
-private theorem isInvertible_of_forall_apply_apply {A : V →L[ℝ] V}
-    (hA : ∀ u v, ω (A u) (A v) = ω u v) : A.IsInvertible :=
-  ⟨(LinearEquiv.ofInjectiveEndo (A : V →ₗ[ℝ] V)
-    ((TauCeti.BilinForm.isIsometry_iff.2 hA).injective ω.nondegenerate.1)).toContinuousLinearEquiv,
-    by ext; simp [LinearEquiv.coe_ofInjectiveEndo]⟩
-
-/-- A continuous linear map preserving `ω` is a unit of `V →L[ℝ] V`. -/
-private theorem isUnit_of_forall_apply_apply {A : V →L[ℝ] V}
-    (hA : ∀ u v, ω (A u) (A v) = ω u v) : IsUnit A := by
-  obtain ⟨e, he⟩ := ω.isInvertible_of_forall_apply_apply hA
-  refine ⟨⟨A, e.symm, ?_, ?_⟩, rfl⟩ <;> ext v <;> simp [← he]
-
 omit [FiniteDimensional ℝ V] in
-/-- The rescaled sawtooth `(P⁻¹)^⌊t⌋ ∘ g(3 fract(t) - 1)` is, on `[m - 1/3, m + 1)`, the map
-`(P⁻¹)^m ∘ g(3 (t - m) - 1)`, when `g` is `1` on `(-∞, 0]` and `P⁻¹` on `[1, ∞)`. -/
-private theorem zpow_floor_comp_eq {Qu : (V →L[ℝ] V)ˣ} {g : ℝ → V →L[ℝ] V}
-    (hg₀ : ∀ s ≤ 0, g s = 1) (hg₁ : ∀ s, 1 ≤ s → g s = Qu) {m : ℤ} {t : ℝ}
+/-- The rescaled sawtooth `ρ (a ^ ⌊t⌋) ∘ g(3 fract(t) - 1)` is, on `[m - 1/3, m + 1)`, the map
+`ρ (a ^ m) ∘ g(3 (t - m) - 1)`, when `g` is `1` on `(-∞, 0]` and `ρ a` on `[1, ∞)`. -/
+private theorem zpow_floor_comp_eq {G : Type*} [Group G] (ρ : G →* V →L[ℝ] V) {a : G}
+    {g : ℝ → V →L[ℝ] V} (hg₀ : ∀ s ≤ 0, g s = 1) (hg₁ : ∀ s, 1 ≤ s → g s = ρ a) {m : ℤ} {t : ℝ}
     (ht₀ : (m : ℝ) - 1 / 3 ≤ t) (ht₁ : t < m + 1) :
-    ((Qu ^ ⌊t⌋ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∘L g (3 * Int.fract t - 1) =
-      ((Qu ^ m : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∘L g (3 * (t - m) - 1) := by
+    ρ (a ^ ⌊t⌋) ∘L g (3 * Int.fract t - 1) = ρ (a ^ m) ∘L g (3 * (t - m) - 1) := by
   rcases le_or_gt (m : ℝ) t with hmt | hmt
-  · have hfl : ⌊t⌋ = m := Int.floor_eq_iff.2 ⟨hmt, ht₁⟩
-    rw [Int.fract, hfl]
-  · -- Just below `m`, both sides are `(P⁻¹)^m`.
+  · rw [← Int.self_sub_floor, Int.floor_eq_iff.2 ⟨hmt, ht₁⟩]
+  · -- Just below `m`, both sides are `ρ (a ^ m)`.
     have hfl : ⌊t⌋ = m - 1 := Int.floor_eq_iff.2 ⟨by push_cast; linarith, by push_cast; linarith⟩
-    rw [Int.fract, hfl, hg₁ _ (by push_cast; linarith), hg₀ _ (by linarith),
-      ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def, mul_one, ← Units.val_mul,
-      _root_.zpow_sub_one, inv_mul_cancel_right]
+    rw [← Int.self_sub_floor, hfl, hg₁ _ (by push_cast; linarith), hg₀ _ (by linarith)]
+    simp [← ContinuousLinearMap.mul_def, ← map_mul, _root_.zpow_sub_one]
 
 /-- **Smooth symplectic frames periodic up to a linear symplectic map.** Let `(V, ω)` be a
 finite-dimensional symplectic vector space, `F` a finite-dimensional complex inner product space
@@ -178,33 +150,46 @@ theorem exists_contDiff_frame_comp_add_one {F : Type*} [NormedAddCommGroup F]
     ∃ Ψ : ℝ → F →L[ℝ] V, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) Ψ ∧ (∀ t, (Ψ t).IsInvertible) ∧
       (∀ t v w, ω (Ψ t v) (Ψ t w) = (inner ℂ v w).im) ∧ ∀ t, P ∘L Ψ (t + 1) = Ψ t := by
   obtain ⟨e, he⟩ := exists_isSymplectomorphism (imInnerSymplecticForm F) ω hF
-  obtain ⟨Pu, rfl⟩ := ω.isUnit_of_forall_apply_apply hP
-  have hPu : Pu⁻¹ ∈ ω.symplecticUnits := ω.symplecticUnits.inv_mem hP
+  -- `P` in the isometry group of `ω`, which acts by continuous linear maps preserving `ω`.
+  let b : ω.toBilinForm.isometryGroup :=
+    (TauCeti.BilinForm.isIsometry_iff.2 hP).toIsometryGroup ω.nondegenerate.1
+  let ρ : ω.toBilinForm.isometryGroup →* V →L[ℝ] V :=
+    { toFun c := ((c : V ≃ₗ[ℝ] V).toContinuousLinearEquiv : V →L[ℝ] V)
+      map_one' := rfl
+      map_mul' _ _ := rfl }
+  have hρa (c : ω.toBilinForm.isometryGroup) (v : V) : ρ c v = (c : V ≃ₗ[ℝ] V) v := rfl
+  have hρ (c : ω.toBilinForm.isometryGroup) (u v : V) : ω (ρ c u) (ρ c v) = ω u v :=
+    LinearMap.mem_isometryGroup_iff.1 c.property u v
+  have hP' : P = ρ b := by ext v; simp [hρa, b]
   -- A smooth path `g` from the identity to `P⁻¹`.
-  obtain ⟨g, hg, hgω, hg₀, hg₁⟩ := ω.exists_contDiff_symplectic_path (↑Pu⁻¹ : V →L[ℝ] V) hPu
+  obtain ⟨g, hg, hgω, hg₀, hg₁⟩ := ω.exists_contDiff_symplectic_path (ρ b⁻¹) (hρ b⁻¹)
   let Ψ₀ : F ≃L[ℝ] V := e.toContinuousLinearEquiv
-  refine ⟨fun t ↦ ((Pu⁻¹ ^ ⌊t⌋ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∘L g (3 * Int.fract t - 1) ∘L
-    (Ψ₀ : F →L[ℝ] V), ?_, fun t ↦ ?_, fun t v w ↦ ?_, fun t ↦ ?_⟩
+  refine ⟨fun t ↦ ρ (b⁻¹ ^ ⌊t⌋) ∘L g (3 * Int.fract t - 1) ∘L (Ψ₀ : F →L[ℝ] V), ?_,
+    fun t ↦ ?_, fun t v w ↦ ?_, fun t ↦ ?_⟩
   · -- Near `t`, the frame is `(P⁻¹)^m ∘ g(3 (s - m) - 1) ∘ Ψ₀` with `m = ⌊t⌋`.
     simp_rw [← ContinuousLinearMap.comp_assoc]
     refine ContDiff.clm_comp (contDiff_iff_contDiffAt.2 fun t ↦ ?_) contDiff_const
-    have hev : (fun s ↦ ((Pu⁻¹ ^ ⌊t⌋ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∘L
-          g (3 * (s - ⌊t⌋) - 1)) =ᶠ[nhds t]
-        fun s ↦ ((Pu⁻¹ ^ ⌊s⌋ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) ∘L g (3 * Int.fract s - 1) := by
+    have hev : (fun s ↦ ρ (b⁻¹ ^ ⌊t⌋) ∘L g (3 * (s - ⌊t⌋) - 1)) =ᶠ[nhds t]
+        fun s ↦ ρ (b⁻¹ ^ ⌊s⌋) ∘L g (3 * Int.fract s - 1) := by
       filter_upwards [Ioo_mem_nhds (by linarith [Int.floor_le t] : (⌊t⌋ : ℝ) - 1 / 3 < t)
         (Int.lt_floor_add_one t)] with s hs
-      exact (zpow_floor_comp_eq hg₀ hg₁ hs.1.le hs.2).symm
+      exact (zpow_floor_comp_eq ρ hg₀ hg₁ hs.1.le hs.2).symm
     exact ((contDiff_const.clm_comp (hg.comp (by fun_prop))).contDiffAt).congr_of_eventuallyEq
       hev.symm
-  · -- A composite of maps preserving `ω` and a linear symplectomorphism.
-    exact (ω.isInvertible_of_forall_apply_apply (ω.symplecticUnits.zpow_mem hPu ⌊t⌋)).comp
-      ((ω.isInvertible_of_forall_apply_apply (hgω _)).comp
-        ContinuousLinearMap.isInvertible_equiv)
-  · exact ((ω.symplecticUnits.zpow_mem hPu ⌊t⌋ _ _).trans (hgω _ _ _)).trans
+  · -- A composite of maps in the isometry group of `ω` and a linear symplectomorphism.
+    have hρi (c : ω.toBilinForm.isometryGroup) : (ρ c).IsInvertible := ⟨_, rfl⟩
+    have hgρ (s : ℝ) : ∃ c, ρ c = g s :=
+      ⟨(TauCeti.BilinForm.isIsometry_iff.2 (hgω s)).toIsometryGroup ω.nondegenerate.1, by
+        ext v; simp [hρa]⟩
+    obtain ⟨c, hc⟩ := hgρ (3 * Int.fract t - 1)
+    dsimp only
+    rw [← hc]
+    exact (hρi _).comp ((hρi c).comp ContinuousLinearMap.isInvertible_equiv)
+  · exact ((hρ _ _ _).trans (hgω _ _ _)).trans
       ((he.apply v w).trans (imInnerSymplecticForm_apply v w))
-  · dsimp only
-    rw [Int.floor_add_one, Int.fract_add_one, add_comm, _root_.zpow_one_add,
-      ← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.mul_def, ← Units.val_mul,
-      mul_inv_cancel_left]
+  · have h : b * b⁻¹ ^ (⌊t⌋ + 1) = b⁻¹ ^ ⌊t⌋ := by group
+    dsimp only
+    rw [Int.floor_add_one, Int.fract_add_one, hP', ← ContinuousLinearMap.comp_assoc,
+      ← ContinuousLinearMap.mul_def, ← map_mul, h]
 
 end TauCeti.SymplecticForm
