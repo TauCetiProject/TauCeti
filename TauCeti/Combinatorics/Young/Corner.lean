@@ -161,6 +161,16 @@ theorem notMem_erase : c ∉ erase μ c := fun hc => (mem_erase.mp hc).2 le_rfl
 theorem erase_le (μ : YoungDiagram) (c : ℕ × ℕ) : erase μ c ≤ μ :=
   Finset.filter_subset _ _
 
+/-- Erasing a cell outside a smaller diagram `ν ≤ μ` keeps `ν` inside: a cell of `ν` weakly after
+`c` would put `c` in the lower set `ν`. -/
+theorem le_erase_of_notMem {ν : YoungDiagram} (hνμ : ν ≤ μ) (hc : c ∉ ν) : ν ≤ erase μ c :=
+  fun _ hd => mem_erase.mpr ⟨hνμ hd, fun hcd => hc (ν.isLowerSet hcd hd)⟩
+
+/-- A skew cell of `(μ - c) / ν` is a skew cell of `μ / ν`. -/
+theorem mem_sdiff_of_mem_erase_sdiff {ν : YoungDiagram} (hd : d ∈ (erase μ c).cells \ ν.cells) :
+    d ∈ μ.cells \ ν.cells :=
+  Finset.mem_sdiff.mpr ⟨mem_of_mem_erase (Finset.mem_sdiff.mp hd).1, (Finset.mem_sdiff.mp hd).2⟩
+
 @[simp]
 theorem erase_eq_self_of_notMem (h : c ∉ μ) : erase μ c = μ := by
   ext d
@@ -204,6 +214,21 @@ theorem card_erase_eq {n : ℕ} (h : IsCorner μ c) (hμ : μ.card = n + 1) :
 
 theorem card_pos (h : IsCorner μ c) : 0 < μ.card :=
   Finset.card_pos.mpr ⟨c, h.mem⟩
+
+/-- A skew cell of `μ / ν` other than the corner `c` is a skew cell of `(μ - c) / ν`. -/
+theorem mem_erase_sdiff (h : IsCorner μ c) {ν : YoungDiagram} (hd : d ∈ μ.cells \ ν.cells)
+    (hdc : d ≠ c) : d ∈ (erase μ c).cells \ ν.cells :=
+  Finset.mem_sdiff.mpr ⟨h.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp hd).1, hdc⟩,
+    (Finset.mem_sdiff.mp hd).2⟩
+
+/-- Erasing a corner `c` of `μ` with `ν ≤ μ - c` removes one skew cell of `μ / ν`. -/
+theorem card_sub_card_eq_card_erase_sub_card_add_one (h : IsCorner μ c) {ν : YoungDiagram}
+    (hle : ν ≤ erase μ c) :
+    μ.card - ν.card = (erase μ c).card - ν.card + 1 := by
+  have := h.card_erase
+  have : ν.card ≤ (erase μ c).card :=
+    Finset.card_le_card (_root_.YoungDiagram.cells_subset_iff.mpr hle)
+  omega
 
 /-! ### Rows and columns after erasure -/
 
@@ -293,8 +318,7 @@ a corner: the one cell of `μ` it misses. -/
 theorem exists_isCorner_erase_eq_of_le {ν : YoungDiagram} (hνμ : ν ≤ μ)
     (hcard : ν.card + 1 = μ.card) : ∃ c, IsCorner μ c ∧ erase μ c = ν := by
   obtain ⟨c, hc⟩ : ∃ c, μ.cells \ ν.cells = {c} := by
-    rw [← Finset.card_eq_one, Finset.card_sdiff_of_subset (cells_subset_iff.mpr hνμ),
-      ← YoungDiagram.card, ← YoungDiagram.card]
+    rw [← Finset.card_eq_one, card_cells_sdiff hνμ]
     omega
   have hcμ : c ∈ μ := (Finset.mem_sdiff.mp (hc ▸ Finset.mem_singleton_self c)).1
   have hcν : c ∉ ν := (Finset.mem_sdiff.mp (hc ▸ Finset.mem_singleton_self c)).2
