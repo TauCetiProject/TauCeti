@@ -38,6 +38,8 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   `Module.finrank K` of the localization of `A` at `P`.
 * `MvPolynomial.pointMultiplicity_eq_zero_of_notMem`: the multiplicity of a point outside
   `zeroLocus K I` is `0`.
+* `MvPolynomial.pointMultiplicity_bot`: with at least one variable, every point of the zero
+  ideal has multiplicity `0`, because its local ring is infinite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff_mem_and_finite`: the multiplicity of `a` is positive
   exactly when `a ∈ zeroLocus K I` and the quotient defining it is finite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff`: when `A` is finite-dimensional, the multiplicity of

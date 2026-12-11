@@ -236,7 +236,7 @@ private theorem equivalent_traceFormOf_span_X_sq_mul_X_sub_one :
 
 /-- The real trace form of `1` in the cubic quotient has two positive squares and no negative
 squares. The Gram matrix reduces to the diagonal with entries `2, 1, 0`. -/
-theorem type_traceFormOf_span_X_sq_mul_X_sub_one :
+theorem sigPos_sigNeg_traceFormOf_span_X_sq_mul_X_sub_one :
     sigPos ((Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)}).traceFormOf
       1).toQuadraticMap = 2 ∧
     sigNeg ((Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)}).traceFormOf
@@ -260,7 +260,7 @@ theorem signature_traceFormOf_span_X_sq_mul_X_sub_one :
         1).toQuadraticMap : ℤ) -
       sigNeg ((Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)}).traceFormOf
         1).toQuadraticMap = 2 := by
-  obtain ⟨hpos, hneg⟩ := type_traceFormOf_span_X_sq_mul_X_sub_one
+  obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_traceFormOf_span_X_sq_mul_X_sub_one
   rw [hpos, hneg]
   rfl
 
