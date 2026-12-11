@@ -132,7 +132,7 @@ theorem val_eq_of_iso_obj (F : HNFiltration s.P X) (G : HNFiltration s.P Y) {i :
   induction i using Fin.induction generalizing j with
   | zero =>
     obtain rfl | ⟨j, rfl⟩ := Fin.eq_zero_or_eq_succ j
-    · rfl
+    · simp
     · exact absurd (F.isZero_obj_zero.of_iso e.symm) (s.not_isZero_obj_succ G j)
   | succ i ih =>
     obtain rfl | ⟨j, rfl⟩ := Fin.eq_zero_or_eq_succ j
