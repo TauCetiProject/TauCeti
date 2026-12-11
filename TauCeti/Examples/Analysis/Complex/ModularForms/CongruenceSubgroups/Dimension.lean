@@ -88,9 +88,10 @@ theorem genus_compactifiedQuotient_Gamma0_twentyTwo :
   have h2 : Fintype.card {x : ZMod 22 // x ^ 2 + 1 = 0} = 0 := by decide
   have h3 : Fintype.card {x : ZMod 22 // x ^ 2 - x + 1 = 0} = 0 := by decide
   have hc : ∑ g ∈ Nat.divisors 22, Nat.totient (Nat.gcd g (22 / g)) = 4 := by decide
+  have h22 : (22 : ℕ) = 2 * 11 := by norm_num
   have hd : (Gamma0 22).index = 36 := by
-    rw [show (22 : ℕ) = 2 * 11 from rfl, Gamma0_index_mul_of_coprime (by decide),
-      Gamma0_prime_index 2 Nat.prime_two, Gamma0_prime_index 11 (by decide)]
+    rw [h22, Gamma0_index_mul_of_coprime (by decide), Gamma0_prime_index 2 Nat.prime_two,
+      Gamma0_prime_index 11 (by decide)]
   have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add 22
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, h2, h3, hc, hd] at h
   omega
