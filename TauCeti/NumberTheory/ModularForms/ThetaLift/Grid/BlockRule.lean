@@ -15,18 +15,20 @@ Each step of a grid inserts one centre of `thetaGridCenterSystem k κ g m t enla
 doubled parameters of the nodes are the parameters `λ_B` with the grid signature
 (`TauCeti.ThetaLift.isParam_gridSign_gridParam`). So the parameters at the two ends of a step
 satisfy the block rule `TauCeti.DiscreteSeries.IsBlockRule` for every gap `gap ≤ 2 g`, the gap
-of every node (`TauCeti.ThetaLift.hasGap_gridSign_gridParam`):
+of every node (`TauCeti.ThetaLift.hasGap_gridSign_gridParam`). Throughout, `t` and `k - 1 + m`
+are odd, `t < 2 g`, `0 < k` and `k ≤ k / 2 + κ + 2 g`:
 
-* the step `(i, j) → (i, j + 1)` with offset `o`, for `o = 0` or `i = 0`, inserts the down centre
-  `-κ_{o+j+1}`, and `g(i, j)`, `g(i, j + 1)` satisfy it for the weights `⌊N/2⌋ - κ_{o+j+1}`
+* the step `(i, j) → (i, j + 1)` with offset `o`, for `i ≤ m`, `o + j < m` and `o = 0` or
+  `i = 0`, inserts the down centre `-κ_{o+j+1}`, and `g(i, j)`, `g(i, j + 1)` satisfy it for
+  the weights `⌊N/2⌋ - κ_{o+j+1}`
   (`TauCeti.ThetaLift.isBlockRule_gridParam_succ_right`);
-* the step `(i, j) → (i + 1, j)` with offset `0` inserts the up centre `κ_{i+1}`, and `-g(i, j)`,
-  `-g(i + 1, j)` satisfy it for the weights `⌈N/2⌉ - κ_{i+1}`
+* the step `(i, j) → (i + 1, j)` with offset `0`, for `i < m` and `j ≤ m`, inserts the up centre
+  `κ_{i+1}`, and `-g(i, j)`, `-g(i + 1, j)` satisfy it for the weights `⌈N/2⌉ - κ_{i+1}`
   (`TauCeti.ThetaLift.isBlockRule_neg_gridParam_succ_left`).
 
-Here `N` is the rank of each node and `κ_a = κ + (2 a + 1) g`. For `enlarged = true` the ranks
-are even, so the weights agree with `⌈N/2⌉ - κ_{o+j+1}`, resp. `⌊N/2⌋ - κ_{i+1}`, and these are
-the correspondences of the enlarged grid.
+Here `N` is the rank of each node and `κ_a = κ + (2 a + 1) g`. For `enlarged = true`, under
+these oddness assumptions, the ranks are even, so the weights agree with `⌈N/2⌉ - κ_{o+j+1}`,
+resp. `⌊N/2⌋ - κ_{i+1}`, and these are the correspondences of the enlarged grid.
 
 ## Main results
 
@@ -53,9 +55,10 @@ namespace TauCeti.ThetaLift
 variable {enlarged : Bool} {k κ g m t o i j gap : ℕ}
 
 /-- **The block rule along a step `(i, j) → (i, j + 1)`.** For odd `t` and `k - 1 + m`,
-`o + j < m`, and `o = 0` or `i = 0`, the doubled parameters of the nodes `(i, j)` and `(i, j + 1)`
-with offset `o` satisfy the block rule with the grid signatures, every gap `gap ≤ 2 g`, and the
-weights `⌊N/2⌋ - κ_{o+j+1}` of the two nodes. -/
+`t < 2 g`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `i ≤ m`, `o + j < m`, and `o = 0` or `i = 0`, the
+doubled parameters of the nodes `(i, j)` and `(i, j + 1)` with offset `o` satisfy the block rule
+with the grid signatures, every gap `gap ≤ 2 g`, and the weights `⌊N/2⌋ - κ_{o+j+1}` of the two
+nodes. -/
 theorem isBlockRule_gridParam_succ_right (ht : Odd t) (htg : t < 2 * g)
     (hk : k ≤ k / 2 + κ + 2 * g) (hk₀ : 0 < k) (hr : Odd (k - 1 + m)) (hi : i ≤ m)
     (hj : o + j < m) (hoi : o = 0 ∨ i = 0) (hgap : gap ≤ 2 * g) :
@@ -75,13 +78,13 @@ theorem isBlockRule_gridParam_succ_right (ht : Odd t) (htg : t < 2 * g)
   rw [thetaGridCenterSystem_center_inr] at h
   -- the gap comes from that of each node, which is larger than the separation
   exact { h with toIsValidParams :=
-    ⟨(hasGap_gridSign_gridParam ht htg hk hk₀ hr hi hj.le hoi).mono hgap,
-      (hasGap_gridSign_gridParam (j := j + 1) ht htg hk hk₀ hr hi hj hoi).mono hgap⟩ }
+    ⟨(hl.hasGap_thetaGridCenterSystem ht htg hr hk).mono hgap,
+      (hl'.hasGap_thetaGridCenterSystem ht htg hr hk).mono hgap⟩ }
 
-/-- **The block rule along a step `(i, j) → (i + 1, j)`.** For odd `t` and `k - 1 + m`, `i < m`
-and `j ≤ m`, the negated doubled parameters of the nodes `(i, j)` and `(i + 1, j)` with offset `0`
-satisfy the block rule with the grid signatures, every gap `gap ≤ 2 g`, and the weights
-`⌈N/2⌉ - κ_{i+1}` of the two nodes. -/
+/-- **The block rule along a step `(i, j) → (i + 1, j)`.** For odd `t` and `k - 1 + m`,
+`t < 2 g`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `i < m` and `j ≤ m`, the negated doubled parameters
+of the nodes `(i, j)` and `(i + 1, j)` with offset `0` satisfy the block rule with the grid
+signatures, every gap `gap ≤ 2 g`, and the weights `⌈N/2⌉ - κ_{i+1}` of the two nodes. -/
 theorem isBlockRule_neg_gridParam_succ_left (ht : Odd t) (htg : t < 2 * g)
     (hk : k ≤ k / 2 + κ + 2 * g) (hk₀ : 0 < k) (hr : Odd (k - 1 + m)) (hi : i < m)
     (hj : j ≤ m) (hgap : gap ≤ 2 * g) :
@@ -101,9 +104,7 @@ theorem isBlockRule_neg_gridParam_succ_left (ht : Odd t) (htg : t < 2 * g)
   rw [thetaGridCenterSystem_center_inl] at h
   -- the gap comes from that of each node, which is larger than the separation
   exact { h with toIsValidParams :=
-    ⟨(hasGap_gridSign_gridParam (o := 0) ht htg hk hk₀ hr hi.le (by omega) (.inl rfl)).neg.mono
-        hgap,
-      (hasGap_gridSign_gridParam (o := 0) ht htg hk hk₀ hr hi (by omega) (.inl rfl)).neg.mono
-        hgap⟩ }
+    ⟨(hl.hasGap_thetaGridCenterSystem ht htg hr hk).neg.mono hgap,
+      (hl'.hasGap_thetaGridCenterSystem ht htg hr hk).neg.mono hgap⟩ }
 
 end TauCeti.ThetaLift
