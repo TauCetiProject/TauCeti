@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Meromorphic.RegularSingular.Constant.Category
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
@@ -31,8 +32,8 @@ bases (their compatibility with the Frobenius is checked on system matrices, thr
 `CategoryTheory.Monoidal.InducingFunctorData`, from which `CategoryTheory.Monoidal.induced` builds
 the monoidal category, and the symmetry is obtained from the factor swap by
 `CategoryTheory.BraidedCategory.ofFaithful`. The resulting unit, associator, unitors and braiding
-are the permutation isomorphisms of `TauCeti.ConstantDifferenceSystem.ofPermIso`
-(`TauCeti.ConstantDifferenceSystem.associator_eq_ofPermIso`,
+are the reindexing isomorphisms of `TauCeti.ConstantDifferenceSystem.reindexIso`
+(`TauCeti.ConstantDifferenceSystem.associator_eq_reindexIso`,
 `TauCeti.ConstantDifferenceSystem.braiding_eq_swapIso`, and their `_hom_val` forms).
 
 ## Main declarations
@@ -136,11 +137,11 @@ instance (q : ℂˣ) : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
   whiskerRight f Y := kroneckerHom f (𝟙 Y)
   tensorHom f g := kroneckerHom f g
   tensorUnit := ⟨1, 1⟩
-  associator A B C := ofPermIso (finCongr (Nat.mul_assoc A.size B.size C.size))
+  associator A B C := reindexIso (finCongr (Nat.mul_assoc A.size B.size C.size))
     (reindex_finProdFinEquiv_kronecker_assoc A.matrix.val B.matrix.val C.matrix.val)
-  leftUnitor A := ofPermIso (finCongr (Nat.one_mul A.size))
+  leftUnitor A := reindexIso (finCongr (Nat.one_mul A.size))
     (reindex_finProdFinEquiv_one_kronecker A.matrix.val).symm
-  rightUnitor A := ofPermIso (finCongr (Nat.mul_one A.size))
+  rightUnitor A := reindexIso (finCongr (Nat.mul_one A.size))
     (reindex_finProdFinEquiv_kronecker_one A.matrix.val).symm
 
 /-- The tensor product is the Kronecker product system. -/
@@ -324,22 +325,6 @@ private theorem stdBasis_systemMatrix (q : ℂˣ) (X : ConstantDifferenceSystem 
     (Pi.basisFun (meromorphicGerms ℂ 0) _) = _
   exact MatrixDifferenceSystem.systemMatrix_toFrobeniusModule _
 
-/-- The matrix of the linear equivalence `b.equiv c e` in the bases `b` and `c` is the permutation
-matrix of `e`. -/
-private theorem toMatrix_basis_equiv {ι κ M N : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
-    [AddCommGroup M] [Module (meromorphicGerms ℂ 0) M] [AddCommGroup N]
-    [Module (meromorphicGerms ℂ 0) N] (b : Basis ι (meromorphicGerms ℂ 0) M)
-    (c : Basis κ (meromorphicGerms ℂ 0) N) (e : ι ≃ κ) :
-    LinearMap.toMatrix b c (b.equiv c e).toLinearMap = e.symm.toPEquiv.toMatrix := by
-  classical
-  ext i j
-  simp only [LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
-    Basis.repr_self, Finsupp.single_apply, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
-    Option.mem_def, Option.some.injEq, Equiv.symm_apply_eq]
-  by_cases h : e j = i
-  · simp only [h]
-  · simp only [h, Ne.symm h]
-
 /-- The system matrix of the tensor unit in its basis `1` is the realized system matrix of the
 unit `⟨1, 1⟩`, namely the identity. -/
 private theorem systemMatrix_unitBasis (q : ℂˣ) :
@@ -355,10 +340,11 @@ private def tensorUnitIso (q : ℂˣ) :
       finOneEquiv.symm).toModuleIso
     ((map_comp_linearization_hom_iff_toMatrix (unitBasis q)
       (stdBasis q (𝟙_ (ConstantDifferenceSystem q))) _).mpr (by
-        rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, toMatrix_basis_equiv,
-          PEquiv.map_toMatrix, systemMatrix_unitBasis, stdBasis_systemMatrix,
-          MatrixDifferenceSystem.ofConstant_matrix, tensorUnit_matrix, map_one, Units.val_one,
-          Units.val_one, Matrix.mul_one, Matrix.one_mul])))
+        rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+          LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix, PEquiv.map_toMatrix,
+          systemMatrix_unitBasis, stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix,
+          tensorUnit_matrix, map_one, Units.val_one, Units.val_one, Matrix.mul_one,
+          Matrix.one_mul])))
 
 /-- In the tensor product of the standard bases, the system matrix of a tensor product of
 realized constant systems is the Kronecker product of the realized system matrices. -/
@@ -393,10 +379,11 @@ private def tensorObjIso (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
   ObjectProperty.isoMk _ (FrobeniusModuleCat.isoMk
     ((tensorBasis A B).equiv (stdBasis q (A ⊗ B)) (tensorProdEquiv A B)).toModuleIso
     ((map_comp_linearization_hom_iff_toMatrix (tensorBasis A B) (stdBasis q (A ⊗ B)) _).mpr (by
-      rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, toMatrix_basis_equiv,
-        PEquiv.map_toMatrix, systemMatrix_tensorBasis, stdBasis_systemMatrix_tensorObj,
-        PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, Matrix.submatrix_submatrix,
-        Equiv.symm_symm, Function.comp_id, Equiv.symm_comp_self])))
+      rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+        LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix, PEquiv.map_toMatrix,
+        systemMatrix_tensorBasis, stdBasis_systemMatrix_tensorObj, PEquiv.toMatrix_toPEquiv_mul,
+        PEquiv.mul_toMatrix_toPEquiv, Matrix.submatrix_submatrix, Equiv.symm_symm,
+        Function.comp_id, Equiv.symm_comp_self])))
 
 private theorem tensorObjIso_hom_apply (q : ℂˣ) (A B : ConstantDifferenceSystem q)
     (m : ((toRegularSingular q).obj A ⊗ (toRegularSingular q).obj B).obj.carrier) :
@@ -429,37 +416,25 @@ private theorem tensorObjIso_hom_tmul_apply (q : ℂˣ) (A B : ConstantDifferenc
       (tensorObjIso q A B).hom.hom.hom.f.hom (tmulC v w)
     res (tensorProdEquiv A B (i, j)) = v' i * w' j := by
   intro v' w' res
-  let bA := stdBasis q A
-  let bB := stdBasis q B
-  let bAB := stdBasis q (A ⊗ B)
-  let vF : Fin A.size → meromorphicGerms ℂ 0 := v
-  let wF : Fin B.size → meromorphicGerms ℂ 0 := w
-  have hv : v' = ∑ a, v' a • bA a := (bA.sum_equivFun vF).symm
-  have hw : w' = ∑ b, w' b • bB b := (bB.sum_equivFun wF).symm
-  have hE : ∀ a b, ((bA.tensorProduct bB).equiv bAB (tensorProdEquiv A B))
-      (bA a ⊗ₜ[meromorphicGerms ℂ 0] bB b) = bAB (tensorProdEquiv A B (a, b)) :=
-    fun a b ↦ by rw [← Basis.tensorProduct_apply]; exact Basis.equiv_apply _ _ _ _
-  have he : ∀ z, res z = ((tensorBasis A B).equiv bAB (tensorProdEquiv A B)) (tmulC v w) z :=
-    fun z ↦ congrFun (tensorObjIso_hom_apply q A B (tmulC v w)) z
-  rw [he]
-  -- `tensorBasis A B` is `bA.tensorProduct bB`, `tmulC v w` is `v' ⊗ₜ w'`, and realized vectors
-  -- are functions `Fin _ → ℂ({z})`.
-  change ((bA.tensorProduct bB).equiv bAB (tensorProdEquiv A B)) (v' ⊗ₜ w')
-    (tensorProdEquiv A B (i, j)) = v' i * w' j
-  conv_lhs => rw [hv, hw, TensorProduct.sum_tmul]
-  simp only [TensorProduct.tmul_sum, map_sum, TensorProduct.smul_tmul, TensorProduct.tmul_smul,
-    smul_smul, map_smul, hE]
-  -- `bAB` is the standard basis `Pi.basisFun` of `Fin (A ⊗ B).size → ℂ({z})`.
-  change (∑ x, ∑ x_1, (w' x_1 * v' x) •
-      Pi.basisFun (meromorphicGerms ℂ 0) (Fin (A ⊗ B).size) (tensorProdEquiv A B (x, x_1)))
-      (tensorProdEquiv A B (i, j)) = v' i * w' j
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.basisFun_apply, Pi.single_apply,
-    Equiv.apply_eq_iff_eq, Prod.mk.injEq]
-  rw [Finset.sum_eq_single i (fun a _ ha ↦ Finset.sum_eq_zero fun b _ ↦ by simp [ha.symm])
-      (fun h ↦ absurd (Finset.mem_univ i) h),
-    Finset.sum_eq_single j (fun b _ hb ↦ by simp [hb.symm])
-      (fun h ↦ absurd (Finset.mem_univ j) h)]
-  simp [mul_comm]
+  let e := (tensorBasis A B).equiv (stdBasis q (A ⊗ B)) (tensorProdEquiv A B)
+  -- The coordinate of `e x` at `tensorProdEquiv A B (i, j)` is the coordinate of `x` at `(i, j)`:
+  -- both sides are linear in `x` and agree on the basis `tensorBasis A B`.
+  have key : Finsupp.lapply (tensorProdEquiv A B (i, j)) ∘ₗ
+      (stdBasis q (A ⊗ B)).repr.toLinearMap ∘ₗ e.toLinearMap =
+        Finsupp.lapply (i, j) ∘ₗ (tensorBasis A B).repr.toLinearMap :=
+    (tensorBasis A B).ext fun k ↦ by simp [e, Finsupp.single_apply]
+  have hres : res = e (tmulC v w) := tensorObjIso_hom_apply q A B (tmulC v w)
+  -- `stdBasis` is `Pi.basisFun`, whose coordinates are the entries of a realized vector, and
+  -- `tensorBasis A B` is the tensor product of the standard bases.
+  calc res (tensorProdEquiv A B (i, j))
+      = (stdBasis q (A ⊗ B)).repr (e (tmulC v w)) (tensorProdEquiv A B (i, j)) := by
+        rw [hres]; exact (Pi.basisFun_repr ..).symm
+    _ = (tensorBasis A B).repr (tmulC v w) (i, j) := LinearMap.congr_fun key _
+    _ = (stdBasis q B).repr w j • (stdBasis q A).repr v i :=
+        Basis.tensorProduct_repr_tmul_apply _ _ _ _ _ _
+    _ = v' i * w' j := by
+        rw [smul_eq_mul, mul_comm]
+        exact congrArg₂ (· * ·) (Pi.basisFun_repr ..) (Pi.basisFun_repr ..)
 
 private theorem tensorObjIso_hom_tmul_basis (q : ℂˣ) (A B : ConstantDifferenceSystem q)
     (a : Fin A.size) (b : Fin B.size) :
@@ -467,20 +442,20 @@ private theorem tensorObjIso_hom_tmul_basis (q : ℂˣ) (A B : ConstantDifferenc
       stdBasis q (A ⊗ B) (tensorProdEquiv A B (a, b)) := by
   rw [← tensorBasis_apply A B a b, tensorObjIso_hom_apply, Basis.equiv_apply]
 
-private theorem ofPermIso_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
+private theorem reindexIso_hom_basis (q : ℂˣ) {A B : ConstantDifferenceSystem q}
     (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e)
     (a : Fin A.size) :
-    ((toRegularSingular q).map (ofPermIso e h).hom).hom.hom.f.hom (stdBasis q A a) =
+    ((toRegularSingular q).map (reindexIso e h).hom).hom.hom.f.hom (stdBasis q A a) =
       stdBasis q B (e a) := by
   funext j
   let j' : Fin B.size := j
   -- `stdBasis` is `Pi.basisFun` and `j` is an index of `Fin B.size`.
-  change ((toRegularSingular q).map (ofPermIso e h).hom).hom.hom.f.hom
+  change ((toRegularSingular q).map (reindexIso e h).hom).hom.hom.f.hom
       (Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size) a) j' =
     Pi.basisFun (meromorphicGerms ℂ 0) (Fin B.size) (e a) j'
-  rw [toRegularSingular_map_apply (ofPermIso e h).hom
+  rw [toRegularSingular_map_apply (reindexIso e h).hom
     (Pi.basisFun (meromorphicGerms ℂ 0) (Fin A.size) a) j']
-  simp only [ofPermIso_hom_val, matrixOfLaurentCoeffs_single, zpow_zero, one_smul,
+  simp only [reindexIso_hom_val, matrixOfLaurentCoeffs_single, zpow_zero, one_smul,
     Pi.basisFun_apply, Matrix.mulVec_single, Pi.single_apply]
   split_ifs with hja <;> simp [hja, PEquiv.toMatrix_apply, Equiv.symm_apply_eq]
 
@@ -547,7 +522,7 @@ private theorem associator_hom_basis (q : ℂˣ) (A B C : ConstantDifferenceSyst
     ((toRegularSingular q).map (α_ A B C).hom).hom.hom.f.hom
         (stdBasis q ((A ⊗ B) ⊗ C) (tensorProdEquiv (A ⊗ B) C (tensorProdEquiv A B (a, b), c))) =
       stdBasis q (A ⊗ (B ⊗ C)) (tensorProdEquiv A (B ⊗ C) (a, tensorProdEquiv B C (b, c))) :=
-  (ofPermIso_hom_basis q (A := (A ⊗ B) ⊗ C) (B := A ⊗ (B ⊗ C)) (assocEquiv A B C)
+  (reindexIso_hom_basis q (A := (A ⊗ B) ⊗ C) (B := A ⊗ (B ⊗ C)) (assocEquiv A B C)
     (reindex_finProdFinEquiv_kronecker_assoc A.matrix.val B.matrix.val C.matrix.val)
     (tensorProdEquiv (A ⊗ B) C (tensorProdEquiv A B (a, b), c))).trans
     (congrArg (stdBasis q (A ⊗ (B ⊗ C))) (TauCeti.finProdFinEquiv_assoc A.size B.size C.size a b c))
@@ -557,7 +532,7 @@ private theorem leftUnitor_hom_basis (q : ℂˣ) (A : ConstantDifferenceSystem q
         (stdBasis q (𝟙_ (ConstantDifferenceSystem q) ⊗ A)
           (tensorProdEquiv (𝟙_ (ConstantDifferenceSystem q)) A (0, a))) =
       stdBasis q A a :=
-  (ofPermIso_hom_basis q (A := 𝟙_ (ConstantDifferenceSystem q) ⊗ A) (B := A) (leftUnitEquiv A)
+  (reindexIso_hom_basis q (A := 𝟙_ (ConstantDifferenceSystem q) ⊗ A) (B := A) (leftUnitEquiv A)
     (reindex_finProdFinEquiv_one_kronecker A.matrix.val).symm
     (tensorProdEquiv (𝟙_ (ConstantDifferenceSystem q)) A (0, a))).trans
     (congrArg (stdBasis q A) (TauCeti.finProdFinEquiv_zero_left A.size a))
@@ -567,7 +542,7 @@ private theorem rightUnitor_hom_basis (q : ℂˣ) (A : ConstantDifferenceSystem 
         (stdBasis q (A ⊗ 𝟙_ (ConstantDifferenceSystem q))
           (tensorProdEquiv A (𝟙_ (ConstantDifferenceSystem q)) (a, 0))) =
       stdBasis q A a :=
-  (ofPermIso_hom_basis q (A := A ⊗ 𝟙_ (ConstantDifferenceSystem q)) (B := A) (rightUnitEquiv A)
+  (reindexIso_hom_basis q (A := A ⊗ 𝟙_ (ConstantDifferenceSystem q)) (B := A) (rightUnitEquiv A)
     (reindex_finProdFinEquiv_kronecker_one A.matrix.val).symm
     (tensorProdEquiv A (𝟙_ (ConstantDifferenceSystem q)) (a, 0))).trans
     (congrArg (stdBasis q A) (TauCeti.finProdFinEquiv_zero_right A.size a))
@@ -698,36 +673,36 @@ instance (q : ℂˣ) : MonoidalCategory (ConstantDifferenceSystem q) :=
 instance (q : ℂˣ) : (toRegularSingular q).Monoidal :=
   Monoidal.fromInducedMonoidal (toRegularSingular q) (inducingFunctorData q)
 
-/-- The associator is the degree-`0` permutation isomorphism along `Nat.mul_assoc`. -/
-theorem associator_eq_ofPermIso {q : ℂˣ} (A B C : ConstantDifferenceSystem q) :
-    α_ A B C = ofPermIso (finCongr (Nat.mul_assoc A.size B.size C.size))
+/-- The associator is the degree-`0` reindexing isomorphism along `Nat.mul_assoc`. -/
+theorem associator_eq_reindexIso {q : ℂˣ} (A B C : ConstantDifferenceSystem q) :
+    α_ A B C = reindexIso (finCongr (Nat.mul_assoc A.size B.size C.size))
       (reindex_finProdFinEquiv_kronecker_assoc A.matrix.val B.matrix.val C.matrix.val) := (rfl)
 
 /-- The associator is concentrated in degree `0`, with a permutation matrix as coefficient. -/
 @[simp] theorem associator_hom_val {q : ℂˣ} (A B C : ConstantDifferenceSystem q) :
     (α_ A B C).hom.val =
       Finsupp.single 0 (finCongr (Nat.mul_assoc A.size B.size C.size)).symm.toPEquiv.toMatrix :=
-  ofPermIso_hom_val _ _
+  reindexIso_hom_val _ _
 
-/-- The left unitor is the degree-`0` permutation isomorphism along `Nat.one_mul`. -/
-theorem leftUnitor_eq_ofPermIso {q : ℂˣ} (A : ConstantDifferenceSystem q) :
-    λ_ A = ofPermIso (finCongr (Nat.one_mul A.size))
+/-- The left unitor is the degree-`0` reindexing isomorphism along `Nat.one_mul`. -/
+theorem leftUnitor_eq_reindexIso {q : ℂˣ} (A : ConstantDifferenceSystem q) :
+    λ_ A = reindexIso (finCongr (Nat.one_mul A.size))
       (reindex_finProdFinEquiv_one_kronecker A.matrix.val).symm := (rfl)
 
 /-- The left unitor is concentrated in degree `0`, with a permutation matrix as coefficient. -/
 @[simp] theorem leftUnitor_hom_val {q : ℂˣ} (A : ConstantDifferenceSystem q) :
     (λ_ A).hom.val = Finsupp.single 0 (finCongr (Nat.one_mul A.size)).symm.toPEquiv.toMatrix :=
-  ofPermIso_hom_val _ _
+  reindexIso_hom_val _ _
 
-/-- The right unitor is the degree-`0` permutation isomorphism along `Nat.mul_one`. -/
-theorem rightUnitor_eq_ofPermIso {q : ℂˣ} (A : ConstantDifferenceSystem q) :
-    ρ_ A = ofPermIso (finCongr (Nat.mul_one A.size))
+/-- The right unitor is the degree-`0` reindexing isomorphism along `Nat.mul_one`. -/
+theorem rightUnitor_eq_reindexIso {q : ℂˣ} (A : ConstantDifferenceSystem q) :
+    ρ_ A = reindexIso (finCongr (Nat.mul_one A.size))
       (reindex_finProdFinEquiv_kronecker_one A.matrix.val).symm := (rfl)
 
 /-- The right unitor is concentrated in degree `0`, with a permutation matrix as coefficient. -/
 @[simp] theorem rightUnitor_hom_val {q : ℂˣ} (A : ConstantDifferenceSystem q) :
     (ρ_ A).hom.val = Finsupp.single 0 (finCongr (Nat.mul_one A.size)).symm.toPEquiv.toMatrix :=
-  ofPermIso_hom_val _ _
+  reindexIso_hom_val _ _
 
 /-- The tensorator of `toRegularSingular q` is the product-basis comparison `tensorObjIso`. -/
 private theorem μ_toRegularSingular (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
@@ -757,9 +732,9 @@ private def swapProdEquiv (A B : ConstantDifferenceSystem q) :
     Fin (A ⊗ B).size ≃ Fin (B ⊗ A).size :=
   finMulCommEquiv
 
-/-- Permutation isomorphism swapping factors in a Kronecker tensor product. -/
+/-- Reindexing isomorphism swapping factors in a Kronecker tensor product. -/
 def swapIso (q : ℂˣ) (A B : ConstantDifferenceSystem q) : A ⊗ B ≅ B ⊗ A :=
-  ofPermIso (swapProdEquiv A B)
+  reindexIso (swapProdEquiv A B)
     (reindex_finProdFinEquiv_kronecker_comm A.matrix.val B.matrix.val).symm
 
 /-- The factor swap is concentrated in degree `0`, with coefficient the permutation matrix of
@@ -767,7 +742,7 @@ def swapIso (q : ℂˣ) (A B : ConstantDifferenceSystem q) : A ⊗ B ≅ B ⊗ A
 @[simp] theorem swapIso_hom_val (q : ℂˣ) (A B : ConstantDifferenceSystem q) :
     (swapIso q A B).hom.val = Finsupp.single 0
       (finMulCommEquiv : Fin (A.size * B.size) ≃ Fin (B.size * A.size)).symm.toPEquiv.toMatrix :=
-  ofPermIso_hom_val _ _
+  reindexIso_hom_val _ _
 
 /-- Realization carries the Kronecker factor swap `swapIso q A B` to the braiding of regular
 singular modules, through the tensor comparison maps of `toRegularSingular q`. -/
@@ -798,7 +773,7 @@ theorem braiding_toRegularSingular_compat (q : ℂˣ) (A B : ConstantDifferenceS
     rw [hB, braiding_tmulC]
     exact tensorObjIso_hom_tmul_basis q B A b a
   rw [hL, hR]
-  exact (ofPermIso_hom_basis q _ _ _).trans
+  exact (reindexIso_hom_basis q _ _ _).trans
     (congrArg (stdBasis q (B ⊗ A)) (finMulCommEquiv_finProdFinEquiv a b))
 
 instance (q : ℂˣ) : BraidedCategory (ConstantDifferenceSystem q) :=

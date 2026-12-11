@@ -18,7 +18,7 @@ the integer powers at which this can occur to a finite set. This bounds the degr
 horizontal maps between constant difference systems. Over a normed field, if every eigenvalue
 of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then no positive power of `q` is resonant for `C`:
 the operators `X ↦ q ^ m • (X * C) - C * X` with `m > 0` are bijective
-(`Matrix.bijective_constReduction_of_spectrum_norm_mem_Ioc`).
+(`Matrix.bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc`).
 
 ## References
 
@@ -84,9 +84,9 @@ namespace Matrix
 
 variable {K ι : Type*} [NormedField K] [IsAlgClosed K] [Fintype ι] [DecidableEq ι]
 
-/-- If every eigenvalue of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then the constant-reduction
-operator `X ↦ q ^ m • (X * C) - C * X` is bijective for every `m > 0`. -/
-theorem bijective_constReduction_of_spectrum_norm_mem_Ioc {q : Kˣ} {C : Matrix ι ι K}
+/-- If every eigenvalue of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then the operator
+`X ↦ q ^ m • (X * C) - C * X` is bijective for every `m > 0`. -/
+theorem bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc {q : Kˣ} {C : Matrix ι ι K}
     (hC : ∀ a ∈ spectrum K C, ‖a‖ ∈ Set.Ioc ‖(q : K)‖ 1)
     {m : ℕ} (hm : 0 < m) :
     Function.Bijective (fun X : Matrix ι ι K ↦ (q : K) ^ m • (X * C) - C * X) := by

@@ -171,7 +171,7 @@ def ofConstantHom {A B : ConstantDifferenceSystem q}
 
 /-- An equivalence of index sets reindexing `A` into `B` induces a degree-`0` isomorphism `A ≅ B`
 whose coefficient is the permutation matrix `e.symm.toPEquiv.toMatrix`. -/
-def ofPermIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
+def reindexIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
     (h : B.matrix.val = A.matrix.val.reindex e e) : A ≅ B where
   hom := ofConstantHom e.symm.toPEquiv.toMatrix (by
     rw [h, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, reindex_apply,
@@ -192,17 +192,17 @@ def ofPermIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
     rw [← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans, Equiv.symm_trans_self,
       Equiv.toPEquiv_refl, PEquiv.toMatrix_refl]
 
-/-- The underlying Laurent family of `(ofPermIso e h).hom` is concentrated in degree `0` with
+/-- The underlying Laurent family of `(reindexIso e h).hom` is concentrated in degree `0` with
 coefficient the permutation matrix `e.symm.toPEquiv.toMatrix`. -/
-@[simp] theorem ofPermIso_hom_val {A B : ConstantDifferenceSystem q}
+@[simp] theorem reindexIso_hom_val {A B : ConstantDifferenceSystem q}
     (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e) :
-    (ofPermIso e h).hom.val = Finsupp.single 0 e.symm.toPEquiv.toMatrix := (rfl)
+    (reindexIso e h).hom.val = Finsupp.single 0 e.symm.toPEquiv.toMatrix := (rfl)
 
-/-- The underlying Laurent family of `(ofPermIso e h).inv` is concentrated in degree `0` with
+/-- The underlying Laurent family of `(reindexIso e h).inv` is concentrated in degree `0` with
 coefficient the inverse permutation matrix `e.toPEquiv.toMatrix`. -/
-@[simp] theorem ofPermIso_inv_val {A B : ConstantDifferenceSystem q}
+@[simp] theorem reindexIso_inv_val {A B : ConstantDifferenceSystem q}
     (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e) :
-    (ofPermIso e h).inv.val = Finsupp.single 0 e.toPEquiv.toMatrix := (rfl)
+    (reindexIso e h).inv.val = Finsupp.single 0 e.toPEquiv.toMatrix := (rfl)
 
 end Category
 

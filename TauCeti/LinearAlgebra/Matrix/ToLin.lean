@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
+-- `PEquiv.toMatrix` occurs in `LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix`.
+public import Mathlib.Data.Matrix.PEquiv
 
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -75,6 +77,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
+* `LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix`: the matrix of the linear equivalence
+  `b.equiv c e` matching two bases along `e` is the permutation matrix of `e`.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -442,6 +446,22 @@ theorem isUnit_det_toMatrix_iff_bijective {R V M ι : Type*} [CommRing R] [AddCo
     (v : Module.Basis ι R V) (b : Module.Basis ι R M) (φ : V →ₗ[R] M) :
     IsUnit (toMatrix v b φ).det ↔ Function.Bijective φ := by
   rw [← Matrix.isUnit_iff_isUnit_det, isUnit_toMatrix_iff_bijective]
+
+/-- The matrix of the linear equivalence `b.equiv c e`, which matches the bases `b` and `c` along
+`e`, is the permutation matrix of `e`. Mathlib's `LinearMap.toMatrix_basis_equiv` is the case
+`e = Equiv.refl _`. -/
+theorem toMatrix_basis_equiv_eq_toPEquiv_toMatrix {R M N ι κ : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι]
+    [Finite κ] (b : Module.Basis ι R M) (c : Module.Basis κ R N) (e : ι ≃ κ) :
+    LinearMap.toMatrix b c (b.equiv c e).toLinearMap = e.symm.toPEquiv.toMatrix := by
+  classical
+  ext i j
+  simp only [LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply,
+    Module.Basis.repr_self, Finsupp.single_apply, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
+    Option.mem_def, Option.some.injEq, Equiv.symm_apply_eq]
+  by_cases h : e j = i
+  · simp only [h]
+  · simp only [h, Ne.symm h]
 
 end LinearMap
 

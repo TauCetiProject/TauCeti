@@ -262,7 +262,7 @@ theorem exists_gauge_const_of_norm_lt_one
     refine hroots a ((Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mpr ?_)
     exact Matrix.mem_spectrum_iff_isRoot_charpoly.mp ha
   obtain ⟨H, -, hH⟩ := exists_holomorphic_gauge_of_nonresonant B q hq
-    (fun _ hm ↦ bijective_constReduction_of_spectrum_norm_mem_Ioc hspec hm)
+    (fun _ hm ↦ bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc hspec hm)
   have hH_K : map (meromorphicGerms.rescale q).toRingEquiv.toRingHom
         (map (toMeromorphicGerms (0 : ℂ)) H) *
       map (algebraMap ℂ (meromorphicGerms ℂ 0)) C =
@@ -375,10 +375,8 @@ theorem isRegularSingular_iff_exists_iso_ofConstant {q : ℂˣ} (hq : ‖(q : �
     M.IsRegularSingular ↔
       ∃ (n : ℕ) (C : GL (Fin n) ℂ),
         Nonempty (M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :=
-  (isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc hq M).trans
-    ⟨fun ⟨n, C, _, h⟩ ↦ ⟨n, C, h⟩, fun ⟨_, _, ⟨e⟩⟩ ↦
-      (isRegularSingular_iff_exists_iso_ofConstant_norm_mem_Ioc hq M).mp
-        (isRegularSingular_of_iso_ofConstant e)⟩
+  ⟨fun h ↦ let ⟨n, C, _, e⟩ := exists_iso_ofConstant_of_isRegularSingular hq h; ⟨n, C, e⟩,
+    fun ⟨_, _, ⟨e⟩⟩ ↦ isRegularSingular_of_iso_ofConstant e⟩
 
 end FrobeniusModuleCat
 
