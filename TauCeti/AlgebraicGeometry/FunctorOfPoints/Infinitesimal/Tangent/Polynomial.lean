@@ -20,10 +20,10 @@ A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` for wh
 `T` of dimension `d`, `v` over `y` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective,
 `u (f x) = c (f (A x))` and `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
 covariant functors `CommAlgCat k ⥤ Type v`; the tangent vectors and the scaling map of the affine
-line work over any commutative ring `k`, while its tangent polynomial needs a field. In the linear
-case the identity computes a Jacobian ratio: if `c : T →ₗ[k] V` is injective with
-`finrank k T = finrank k V`, `P (1) ≠ 0` and `N : End V` satisfies
-`N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)`
+line work over any commutative ring `k`, while `IsTangentPoly` and the affine-line theorem are
+stated over a field. In the linear case the identity computes a Jacobian ratio: if
+`c : T →ₗ[k] V` is injective with `finrank k T = finrank k V`, `P (1) ≠ 0` and `N : End V`
+satisfies `N ∘ (c A - c) = t • c A - c`, then `det N = P (t) / P (1)`
 (`LinearMap.det_eq_eval_div_eval_one`).
 
 ## Main definitions and results
@@ -87,10 +87,9 @@ theorem isTangentPoly_C_mul_projectiveCharpolyRev {T : Type u} [AddCommGroup T] 
     (A : Module.End k T) (hd : finrank k T = d) (hv : W.map (sqZeroExtFst _ _) v = y)
     (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
     (hu : ∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x))) (a : k) :
-    IsTangentPoly d c u y (C a * A.projectiveCharpolyRev) := by
-  refine isTangentPoly_iff.2
-    ⟨T, inferInstance, inferInstance, inferInstance, v, A, hd, hv, hc, hu, fun t ↦ ?_⟩
-  simp [LinearMap.eval_projectiveCharpolyRev, LinearMap.projectiveDet_eq_det]
+    IsTangentPoly d c u y (C a * A.projectiveCharpolyRev) :=
+  ⟨T, _, _, ‹_›, v, A, hd, hv, hc, hu, fun t ↦ by
+    simp [LinearMap.eval_projectiveCharpolyRev, LinearMap.projectiveDet_eq_det]⟩
 
 /-- **A tangent polynomial on the affine line**: for `c = id` and `u = l •` on `A ↦ A`, at the
 point `0`, `C a * (1 - C l * X)` is a tangent polynomial of rank `1`. -/
@@ -99,11 +98,11 @@ theorem isTangentPoly_forgetSMul (l a : k) :
   -- the witnesses are `T = k`, `v = (0, id) ∈ k ⊕ k*` and `A = l • id`
   let v : TrivSqZeroExt k (Dual k k) := TrivSqZeroExt.inr LinearMap.id
   have hf (x : k) : (forget _).tangentFamily v x = (TrivSqZeroExt.inr x : TrivSqZeroExt k k) := by
-    ext <;> simp [Functor.tangentFamily_def, sqZeroExtMap, v]
+    rw [Functor.tangentFamily_def]; exact TrivSqZeroExt.map_inr _ _
   have h := isTangentPoly_C_mul_projectiveCharpolyRev (c := 𝟙 _) (u := forgetSMul l)
     (y := (0 : k)) v (l • LinearMap.id) (finrank_self k) (by simp [sqZeroExtFst, v])
-    (fun x y h ↦ by simpa [hf] using congrArg TrivSqZeroExt.snd h)
-    (fun x ↦ by simp [hf, mul_smul]) a
+    (fun x y h ↦ TrivSqZeroExt.inr_injective <| by rwa [comp_apply, comp_apply, hf, hf] at h)
+    (fun x ↦ by rw [hf, hf, forgetSMul_app]; exact ((TrivSqZeroExt.inrHom k k).map_smul l x).symm) a
   rwa [LinearMap.projectiveCharpolyRev_eq_reverse_charpoly, LinearMap.reverse_charpoly_smul_id,
     finrank_self, pow_one] at h
 
@@ -113,8 +112,7 @@ theorem IsTangentPoly.exists_eq_C_mul_charpolyRev [Infinite k] {P : k[X]}
     (hP : IsTangentPoly d c u y P) :
     ∃ M : Matrix (Fin d) (Fin d) k, P = C (P.eval 0) * M.charpolyRev := by
   obtain ⟨T, _, _, _, -, A, hd, -, -, -, hA⟩ := isTangentPoly_iff.1 hP
-  refine ⟨LinearMap.toMatrix (finBasisOfFinrankEq k T hd) (finBasisOfFinrankEq k T hd) A, ?_⟩
-  rw [← LinearMap.projectiveCharpolyRev_eq_charpolyRev]
-  exact eq_C_eval_zero_mul_projectiveCharpolyRev hA
+  exact ⟨_, (eq_C_eval_zero_mul_projectiveCharpolyRev hA).trans <| congrArg (C _ * ·) <|
+    LinearMap.projectiveCharpolyRev_eq_charpolyRev (finBasisOfFinrankEq k T hd) A⟩
 
 end TauCeti.FunctorOfPoints

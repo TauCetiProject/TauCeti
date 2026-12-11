@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
 For a functor `W` on commutative `k`-algebras, a `k`-module `T` and a point
 `v ∈ W(k ⊕ T*)` of the trivial square-zero extension by the dual of `T`, evaluation `T* → k` at
 `x ∈ T` gives a point `W.tangentFamily v x ∈ W(k[ε])`. All of them lie over the image of `v` in
-`W(k)` (`tangentFamily_fst`).
+`W(k)` (`tangentFamily_fst`); the one at `x = 0` comes from that image (`tangentFamily_zero`).
 
 ## Attribution
 
@@ -40,18 +40,24 @@ noncomputable def tangentFamily (W : CommAlgCat.{u} k ⥤ Type v) {T : Type u}
     W.obj (sqZeroExt (.of k k) k) :=
   W.map (sqZeroExtMap (Dual.eval k T x)) v
 
+variable {T : Type u} [AddCommGroup T] [Module k T] (v : W.obj (sqZeroExt (.of k k) (Dual k T)))
+
 /-- The tangent vector `f x` is the image of `v` along `k ⊕ T* → k[ε]`, evaluation at `x`. -/
-theorem tangentFamily_def {T : Type u} [AddCommGroup T] [Module k T]
-    (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
+theorem tangentFamily_def (x : T) :
     W.tangentFamily v x = W.map (sqZeroExtMap (Dual.eval k T x)) v :=
   -- the definition of `tangentFamily`
   (rfl)
 
 /-- The tangent vectors `f x` of a point `v` lie over the image of `v` in `W(k)`. -/
 @[simp]
-theorem tangentFamily_fst {T : Type u} [AddCommGroup T] [Module k T]
-    (v : W.obj (sqZeroExt (.of k k) (Dual k T))) (x : T) :
+theorem tangentFamily_fst (x : T) :
     W.map (sqZeroExtFst _ _) (W.tangentFamily v x) = W.map (sqZeroExtFst _ _) v := by
   rw [tangentFamily_def, ← ConcreteCategory.comp_apply, ← W.map_comp, sqZeroExtMap_fst]
+
+/-- The tangent vector `f 0` is the image of `v` in `W(k)`, included back into `W(k[ε])`. -/
+@[simp]
+theorem tangentFamily_zero :
+    W.tangentFamily v 0 = W.map (sqZeroExtInl _ _) (W.map (sqZeroExtFst _ _) v) := by
+  rw [tangentFamily_def, map_zero, sqZeroExtMap_zero, W.map_comp, ConcreteCategory.comp_apply]
 
 end CategoryTheory.Functor
