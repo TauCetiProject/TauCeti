@@ -284,11 +284,15 @@ theorem orthogonal_range_mvfderiv_eq_normalSubspace (f : M → V) (x : M) :
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
     refine ⟨?_, ?_⟩
     · rintro ⟨v, rfl⟩
-      exact ⟨tangentSpaceCastModel I x v,
-        by rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]; rfl⟩
+      -- `tangentSpaceCastModel` is the identity of the model space, so `rfl` closes the goal
+      exact ⟨tangentSpaceCastModel I x v, by
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+        rfl⟩
     · rintro ⟨v, rfl⟩
-      exact ⟨(tangentSpaceCastModel I x).symm v,
-        by rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]; rfl⟩
+      -- likewise for the inverse of `tangentSpaceCastModel`
+      exact ⟨(tangentSpaceCastModel I x).symm v, by
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+        rfl⟩
   rw [normalSubspace, hr]
 
 /-- The normal vectors along `f : M → V` of length less than `ε`, as a subset of `M × V`. -/
