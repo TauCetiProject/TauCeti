@@ -349,6 +349,21 @@ theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
     paleyWalshProcess r x v j ω =
       x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω := (rfl)
 
+/-- The zero-start path with scalar-multiplied amplitudes is the sum of its original
+increments with those scalar coefficients. -/
+theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
+    [DistribSMul 𝕂 F] (r : ℕ → Ω → Bool) (v : (k : ℕ) → (Fin k → Bool) → F)
+    (c : ℕ → 𝕂) (n : ℕ) :
+    paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n =
+      ∑ i : Fin n, c i • paleyWalshIncrement r v i := by
+  ext ω
+  simp only [paleyWalshProcess_apply, zero_add, Int.toNat_natCast, Finset.sum_apply,
+    Pi.smul_apply, paleyWalshIncrement_apply]
+  rw [← Fin.sum_univ_eq_sum_range]
+  apply Finset.sum_congr rfl
+  intro i _
+  split <;> simp
+
 /-- At nonpositive times the Paley–Walsh process is its initial value. -/
 @[simp]
 theorem paleyWalshProcess_of_nonpos {E : Type*} [AddCommMonoid E] [Neg E]
