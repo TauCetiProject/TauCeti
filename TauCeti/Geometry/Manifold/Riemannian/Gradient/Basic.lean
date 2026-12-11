@@ -215,6 +215,11 @@ theorem mgradient_const (c : ℝ) : mgradient I (fun _ : M ↦ c) = 0 := by
   funext x
   simp only [mgradient, mvfderiv_const, LinearIsometryEquiv.map_zero, Pi.zero_apply]
 
+/-- Functions equal near a point have the same gradient there. -/
+theorem _root_.Filter.EventuallyEq.mgradient_eq {g : M → ℝ} (h : f =ᶠ[𝓝 x] g) :
+    mgradient I f x = mgradient I g x := by
+  rw [mgradient_def, h.mvfderiv_eq, ← mgradient_def]
+
 /-- Adding a constant does not change the gradient, without a differentiability assumption. -/
 @[simp]
 theorem mgradient_add_const (f : M → ℝ) (a : ℝ) :
