@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Rectangle
 public import TauCeti.Geometry.Manifold.SymmetricPower.Fiber
-import TauCeti.Analysis.Complex.RiemannSurface.Branch.TotallyRamified
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.Maps.Proper.Frontier
 import TauCeti.Topology.Sym.Metric
@@ -32,22 +30,24 @@ lines of the strip and the corners to its ends
 (`TauCeti.RiemannSurface.FiniteHolomorphicMap.degree_eq_of_preimage_eq_singleton_of_isProperMap`):
 the fibre over `u b` is `{b}`, and near `b` the nearby fibres consist of two unramified points. The
 unordered fibre `z ↦ u⁻¹(z)` is then a holomorphic map from the strip to `Sym² ℂ`
-(`TauCeti.RiemannSurface.FiniteHolomorphicMap.fiberSym`).
+(`TauCeti.exists_contMDiffOn_sym_mem_iff`, built on
+`TauCeti.RiemannSurface.FiniteHolomorphicMap.fiberSym`).
 
 ## Main results
 
 * `TauCeti.exists_contMDiffOn_sym_two_of_isJordanCurve_frontier`: there is a holomorphic map `v`
   from the strip `0 < Im z < 1` to `Sym² ℂ`, with its elementary-symmetric complex structure, whose
   points lie in `Ω`, such that every point of `Ω` lies in `v z` for exactly one `z`, the points of
-  `v z` leave every compact subset of `Ω` as `z` leaves every compact subset of the strip, `v z`
-  tends to `{x₁, x₂}` as `Re z → -∞` and to `{y₁, y₂}` as `Re z → ∞`, and `v` meets the diagonal of
-  `Sym² ℂ` exactly once, at a double point `{b, b}`.
+  `Ω` lying in `v z` for `z` in a compact subset of the strip form a compact subset of `Ω` (so as
+  `w` approaches the frontier of `Ω`, the `z` with `w ∈ v z` leaves every compact subset of the
+  strip), `v z` tends to `{x₁, x₂}` as `Re z → -∞` and to `{y₁, y₂}` as `Re z → ∞`, and `v` meets
+  the diagonal of `Sym² ℂ` exactly once, at a double point `{b, b}`.
 
 The proof that `v` converges at the ends counts the points of `v z` near each corner with a
 continuous function equal to `1` near `x₁` and to `0` near `x₂`. For `Re z` very negative both
 points of `v z` lie near `{x₁, x₂}`, and this count is a continuous function of `z` with values in
 `{0, 1, 2}`, hence constant; points of `Ω` close to `x₁` and close to `x₂` show that the constant is
-`1`.
+`1` (`TauCeti.exists_mem_ball_eq_pair`).
 
 Which two sides of the rectangle carry the two boundary lines of the strip, the continuous
 extension of `v` to the closed strip with boundary on the tori `T_α` and `T_β`, and the
@@ -65,74 +65,13 @@ uniqueness of `v` up to translation are not addressed here.
 
 public noncomputable section
 
-open Complex Filter Function Metric Set Topology TopologicalSpace
+open Complex Filter Function Metric Set Topology
 
 open scoped Manifold ContDiff ComplexConjugate
 
 namespace TauCeti
 
 /-! ### The unordered fibres near an end of the strip -/
-
-/-- **Counting the points of an unordered pair near two centres.** Let `v` be a continuous family
-of unordered pairs over a preconnected set `D`, all of whose points lie within `r` of `p₁` or of
-`p₂`, where `2 r < dist p₁ p₂`. If some `v z₁` has a point within `r` of `p₁` and some `v z₂` has
-a point within `r` of `p₂`, then every `v z` has one point within `r` of each centre. -/
-private theorem exists_mem_ball_eq_pair {β α : Type*} [TopologicalSpace β] [PseudoMetricSpace α]
-    {D : Set β} (hD : IsPreconnected D) {v : β → Sym α 2} (hv : ContinuousOn v D) {p₁ p₂ : α}
-    {r : ℝ} (h2 : 2 * r < dist p₁ p₂)
-    (hvD : ∀ z ∈ D, ∀ w ∈ v z, w ∈ ball p₁ r ∪ ball p₂ r) {z₁ z₂ : β} (hz₁ : z₁ ∈ D)
-    (hz₂ : z₂ ∈ D) {w₁ w₂ : α} (hw₁ : w₁ ∈ v z₁) (hw₁r : w₁ ∈ ball p₁ r) (hw₂ : w₂ ∈ v z₂)
-    (hw₂r : w₂ ∈ ball p₂ r) :
-    ∀ z ∈ D, ∃ a ∈ ball p₁ r, ∃ b ∈ ball p₂ r, (v z : Multiset α) = {a, b} := by
-  -- a continuous function equal to `1` near `p₁` and to `0` near `p₂` counts the points near `p₁`
-  obtain ⟨g, hg₂, hg₁, hg01⟩ := exists_continuous_zero_one_of_isClosed
-    (isClosed_closedBall (x := p₂) (ε := r)) (isClosed_closedBall (x := p₁) (ε := r))
-    (closedBall_disjoint_closedBall (by rw [dist_comm]; linarith))
-  replace hg₁ (w : α) (hw : w ∈ ball p₁ r) : g w = 1 := hg₁ (ball_subset_closedBall hw)
-  replace hg₂ (w : α) (hw : w ∈ ball p₂ r) : g w = 0 := hg₂ (ball_subset_closedBall hw)
-  have hgB (w : α) (hw : w ∈ ball p₁ r ∪ ball p₂ r) : g w = 0 ∨ g w = 1 :=
-    hw.elim (fun hw => .inr (hg₁ w hw)) fun hw => .inl (hg₂ w hw)
-  have hpair (z : β) : ∃ a b : α, (v z : Multiset α) = {a, b} :=
-    Multiset.card_eq_two.1 (v z).property
-  have hmem (z : β) {a b : α} (hab : (v z : Multiset α) = {a, b}) : a ∈ v z ∧ b ∈ v z := by
-    simp [← Sym.mem_coe, hab]
-  set h : β → ℝ := fun z => ((v z : Multiset α).map g).sum
-  have hh (z : β) {a b : α} (hab : (v z : Multiset α) = {a, b}) : h z = g a + g b := by
-    simp [h, hab]
-  -- the count is constant on `D`, with values in `{0, 1, 2}`
-  have hmaps : MapsTo h D {0, 1, 2} := fun z hz => by
-    obtain ⟨a, b, hab⟩ := hpair z
-    rw [hh z hab]
-    rcases hgB a (hvD z hz a (hmem z hab).1) with ha | ha <;>
-      rcases hgB b (hvD z hz b (hmem z hab).2) with hb | hb <;> norm_num [ha, hb]
-  have hconst {z z' : β} (hz : z ∈ D) (hz' : z' ∈ D) : h z = h z' :=
-    hD.constant_of_mapsTo (toFinite _).isDiscrete
-      ((Sym.continuous_sum_map g.continuous).comp_continuousOn hv) hmaps hz hz'
-  -- `w₁` makes it at least `1`, and `w₂` at most `1`
-  have hbound (z : β) (w : α) (hw : w ∈ v z) : g w ≤ h z ∧ h z ≤ g w + 1 := by
-    obtain ⟨a, b, hab⟩ := hpair z
-    rw [← Sym.mem_coe, hab] at hw
-    rw [hh z hab]
-    have hga := hg01 a
-    have hgb := hg01 b
-    simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hw
-    rcases hw with rfl | rfl <;> constructor <;> linarith [hga.1, hga.2, hgb.1, hgb.2]
-  intro z hz
-  have h₁ := hg₁ w₁ hw₁r ▸ (hbound z₁ w₁ hw₁).1
-  have h₂ := hg₂ w₂ hw₂r ▸ (hbound z₂ w₂ hw₂).2
-  obtain ⟨a, b, hab⟩ := hpair z
-  have hsum : g a + g b = 1 := by
-    rw [← hh z hab, hconst hz hz₁]
-    linarith [hconst hz₁ hz₂]
-  have ha := hvD z hz a (hmem z hab).1
-  have hb := hvD z hz b (hmem z hab).2
-  have hne₁ (c : α) (hc : c ∈ ball p₁ r ∪ ball p₂ r) (hgc : g c = 0) : c ∈ ball p₂ r :=
-    hc.resolve_left fun hc₁ => by simp [hg₁ c hc₁] at hgc
-  have hne₂ (c : α) (hc : c ∈ ball p₁ r ∪ ball p₂ r) (hgc : g c = 1) : c ∈ ball p₁ r :=
-    hc.resolve_right fun hc₂ => by simp [hg₂ c hc₂] at hgc
-  rcases hgB a ha with hga | hga
-  · exact ⟨b, hne₂ b hb (by linarith), a, hne₁ a ha hga, by rw [hab, Multiset.pair_comm]⟩
-  · exact ⟨a, hne₂ a ha hga, b, hne₁ b hb (by linarith), hab⟩
 
 /-- Let `u` be continuous on the closure of a bounded set `Ω` away from four points, with
 `Re u → ∞` at `q₁` and `q₂`. Then the points of `Ω` at which `Re u` is very negative lie within
@@ -173,9 +112,9 @@ private theorem exists_forall_re_lt_mem_union_ball {Ω : Set ℂ} (hΩb : Bornol
 
 /-- Along the end `Re z → -∞` of the strip, the unordered fibres `v z = u⁻¹(z)` of a map `u` from
 a bounded domain `Ω` to the strip tend to the corners `p₁` and `p₂` at which `Re u → -∞`. -/
-private theorem tendsto_comap_re_atBot_of_mem_iff {Ω : Set ℂ} (hΩo : IsOpen Ω)
-    (hΩb : Bornology.IsBounded Ω) {p₁ q₁ p₂ q₂ : ℂ} (hp₁ : p₁ ∈ frontier Ω) (hp₂ : p₂ ∈ frontier Ω)
-    (hq₁ : q₁ ∈ frontier Ω) (hq₂ : q₂ ∈ frontier Ω) (hp : p₁ ≠ p₂) {u : ℂ → ℂ}
+private theorem tendsto_comap_re_atBot_of_mem_iff {Ω : Set ℂ} (hΩb : Bornology.IsBounded Ω)
+    {p₁ q₁ p₂ q₂ : ℂ} (hp₁ : p₁ ∈ closure Ω) (hp₂ : p₂ ∈ closure Ω)
+    (hΩC : Disjoint Ω {p₁, q₁, p₂, q₂}) (hp : p₁ ≠ p₂) {u : ℂ → ℂ}
     (hu : ContinuousOn u (closure Ω \ {p₁, q₁, p₂, q₂})) (hΩS : MapsTo u Ω {z | z.im ∈ Ioo 0 1})
     (hup₁ : Tendsto u (𝓝[closure Ω \ {p₁, q₁, p₂, q₂}] p₁) (comap re atBot))
     (hup₂ : Tendsto u (𝓝[closure Ω \ {p₁, q₁, p₂, q₂}] p₂) (comap re atBot))
@@ -186,11 +125,7 @@ private theorem tendsto_comap_re_atBot_of_mem_iff {Ω : Set ℂ} (hΩo : IsOpen 
     Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Ioo 0 1}) (𝓝 (p₁ ::ₛ p₂ ::ₛ .nil)) := by
   set C : Set ℂ := {p₁, q₁, p₂, q₂}
   set S : Set ℂ := {z | z.im ∈ Ioo 0 1}
-  have hΩC : Ω ⊆ closure Ω \ C := fun w hw => ⟨subset_closure hw, fun hwC => by
-    have hfr : w ∈ frontier Ω := by
-      simp only [C, mem_insert_iff, mem_singleton_iff] at hwC
-      rcases hwC with rfl | rfl | rfl | rfl <;> assumption
-    exact notMem_empty w (hΩo.inter_frontier_eq.subset ⟨hw, hfr⟩)⟩
+  replace hΩC : Ω ⊆ closure Ω \ C := fun w hw => ⟨subset_closure hw, hΩC.notMem_of_mem_left hw⟩
   rw [Sym.tendsto_nhds_iff_rel_dist_lt]
   intro ε hε
   set r := min ε (dist p₁ p₂ / 3)
@@ -203,10 +138,10 @@ private theorem tendsto_comap_re_atBot_of_mem_iff {Ω : Set ℂ} (hΩo : IsOpen 
     obtain ⟨hwΩ, rfl⟩ := (hvu z (hDS hz) w).1 hw
     exact hfar w hwΩ hz.2
   -- and there are points of `Ω` near `p₁` and near `p₂` over `D`
-  have hnear (p : ℂ) (hpΩ : p ∈ frontier Ω)
+  have hnear (p : ℂ) (hpΩ : p ∈ closure Ω)
       (hup : Tendsto u (𝓝[closure Ω \ C] p) (comap re atBot)) :
       ∃ w ∈ ball p r, w ∈ v (u w) ∧ u w ∈ D := by
-    have : (𝓝[Ω] p).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (frontier_subset_closure hpΩ)
+    have : (𝓝[Ω] p).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hpΩ
     obtain ⟨w, ⟨hwΩ, hwr⟩, hwR⟩ := (Eventually.and (Eventually.and self_mem_nhdsWithin
       (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds p hr)))
       ((hup.mono_left (nhdsWithin_mono p hΩC)) (preimage_mem_comap (Iio_mem_atBot R)))).exists
@@ -229,9 +164,9 @@ private theorem tendsto_comap_re_atBot_of_mem_iff {Ω : Set ℂ} (hΩo : IsOpen 
 
 /-- The end `Re z → ∞` of the strip, from the end `Re z → -∞` by the reflection `z ↦ -conj z`,
 which preserves the strip and exchanges its ends. -/
-private theorem tendsto_comap_re_atTop_of_mem_iff {Ω : Set ℂ} (hΩo : IsOpen Ω)
-    (hΩb : Bornology.IsBounded Ω) {p₁ q₁ p₂ q₂ : ℂ} (hp₁ : p₁ ∈ frontier Ω) (hp₂ : p₂ ∈ frontier Ω)
-    (hq₁ : q₁ ∈ frontier Ω) (hq₂ : q₂ ∈ frontier Ω) (hq : q₁ ≠ q₂) {u : ℂ → ℂ}
+private theorem tendsto_comap_re_atTop_of_mem_iff {Ω : Set ℂ} (hΩb : Bornology.IsBounded Ω)
+    {p₁ q₁ p₂ q₂ : ℂ} (hq₁ : q₁ ∈ closure Ω) (hq₂ : q₂ ∈ closure Ω)
+    (hΩC : Disjoint Ω {p₁, q₁, p₂, q₂}) (hq : q₁ ≠ q₂) {u : ℂ → ℂ}
     (hu : ContinuousOn u (closure Ω \ {p₁, q₁, p₂, q₂})) (hΩS : MapsTo u Ω {z | z.im ∈ Ioo 0 1})
     (hup₁ : Tendsto u (𝓝[closure Ω \ {p₁, q₁, p₂, q₂}] p₁) (comap re atBot))
     (hup₂ : Tendsto u (𝓝[closure Ω \ {p₁, q₁, p₂, q₂}] p₂) (comap re atBot))
@@ -260,114 +195,12 @@ private theorem tendsto_comap_re_atTop_of_mem_iff {Ω : Set ℂ} (hΩo : IsOpen 
     constructor <;> rintro ⟨hw, h⟩ <;> refine ⟨hw, ?_⟩
     · rw [h, hσσ]
     · rw [← h, hσσ]
-  have hend := tendsto_comap_re_atBot_of_mem_iff hΩo hΩb hq₁ hq₂ hp₁ hp₂ hq
+  have hend := tendsto_comap_re_atBot_of_mem_iff hΩb hq₁ hq₂ (hC ▸ hΩC) hq
     (hC ▸ hσc.comp_continuousOn hu) (hσS.comp hΩS) (hσu tendsto_neg_atTop_atBot huq₁)
     (hσu tendsto_neg_atTop_atBot huq₂) (hσu tendsto_neg_atBot_atTop hup₁)
     (hσu tendsto_neg_atBot_atTop hup₂) (hv.comp hσc.continuousOn hσS) hvu'
   simpa [Function.comp_def, hσσ] using
     hend.comp ((hσ _ _ tendsto_neg_atTop_atBot).inf (tendsto_principal_principal.2 hσS))
-
-/-! ### The unordered fibres as a holomorphic map -/
-
-/-- A holomorphic map `u` from an open set `Ω` of `ℂ` to a connected open set `S`, proper as a
-map from `Ω` to `S`, whose fibre over `u b` is `{b}` and whose other fibres have `n > 0` points,
-is a finite holomorphic map of degree `n`. -/
-private theorem exists_finiteHolomorphicMap_degree_eq {Ω S : Set ℂ} (hΩo : IsOpen Ω)
-    (hSo : IsOpen S) (hSc : IsConnected S) {u : ℂ → ℂ} (hud : DifferentiableOn ℂ u Ω)
-    (huΩ : MapsTo u Ω S) (hp : IsProperMap (huΩ.restrict u Ω S)) {b : ℂ} (hb : b ∈ Ω)
-    (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn : 0 < n)
-    (hn₂ : ∀ z ∈ S, z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n) :
-    ∃ f : RiemannSurface.FiniteHolomorphicMap (⟨Ω, hΩo⟩ : Opens ℂ) (⟨S, hSo⟩ : Opens ℂ),
-      ⇑f = huΩ.restrict u Ω S ∧ RiemannSurface.degree f = n := by
-  let Ω' : Opens ℂ := ⟨Ω, hΩo⟩
-  let S' : Opens ℂ := ⟨S, hSo⟩
-  have : ConnectedSpace S' := isConnected_iff_connectedSpace.1 hSc
-  -- a second point of `S`, so that `S` has no isolated points
-  obtain ⟨z₀, hz₀⟩ := hSc.nonempty
-  obtain ⟨ε, hε, hεS⟩ := Metric.isOpen_iff.1 hSo z₀ hz₀
-  have hz₁ : z₀ + ε / 2 ∈ S := hεS (by simp [abs_of_pos hε, hε])
-  have : Nontrivial S' := ⟨⟨_, hz₀⟩, ⟨_, hz₁⟩, fun h => by simp_all [hε.ne']⟩
-  let f₀ : Ω' → S' := huΩ.restrict u Ω S
-  have hfib (y : S') : ((↑) : Ω' → ℂ) '' (f₀ ⁻¹' {y}) = Ω ∩ u ⁻¹' {(y : ℂ)} := by
-    ext w
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨x.property, congrArg Subtype.val hx⟩
-    · rintro ⟨hw, hwy⟩
-      exact ⟨⟨w, hw⟩, Subtype.ext hwy, rfl⟩
-  have hncard (y : S') : (f₀ ⁻¹' {y}).ncard = (Ω ∩ u ⁻¹' {(y : ℂ)}).ncard := by
-    rw [← hfib, ncard_image_of_injective _ Subtype.val_injective]
-  have hncard' (y : S') : (f₀ ⁻¹' {y}).ncard = if (y : ℂ) = u b then 1 else n := by
-    split_ifs with hy
-    · rw [hncard, hy, hb₁, ncard_singleton]
-    · exact (hncard y).trans (hn₂ y y.property hy)
-  -- a fibre other than that over `u b` is nonempty, so `u` is not constant
-  obtain ⟨y, hy⟩ := exists_ne (⟨u b, huΩ hb⟩ : S')
-  have hyb : (y : ℂ) ≠ u b := fun h => hy (Subtype.ext h)
-  obtain ⟨w, hw, hwy⟩ := nonempty_of_ncard_ne_zero ((hn₂ y y.property hyb).trans_ne hn.ne')
-  let f : RiemannSurface.FiniteHolomorphicMap Ω' S' :=
-    { toFun := f₀
-      holomorphic := fun x => by
-        rw [← Manifold.mdifferentiableAt_subtype_val_comp_iff,
-          show ((↑) : S' → ℂ) ∘ f₀ = u ∘ ((↑) : Ω' → ℂ) from rfl,
-          Manifold.mdifferentiableAt_comp_subtype_val_iff, mdifferentiableAt_iff_differentiableAt]
-        exact hud.differentiableAt (hΩo.mem_nhds x.property)
-      nonconstant := ⟨⟨b, hb⟩, ⟨w, hw⟩, fun h => hyb ((mem_singleton_iff.1 hwy).symm.trans
-        (congrArg Subtype.val h).symm)⟩
-      finite_fiber := fun y => finite_of_ncard_pos (by rw [hncard' y]; split_ifs <;> omega) }
-  refine ⟨f, rfl, f.degree_eq_of_preimage_eq_singleton_of_isProperMap hp (b := ⟨b, hb⟩) ?_
-    (eventually_nhdsWithin_of_forall fun y hy => ?_)⟩
-  · refine Subtype.val_injective.image_injective ?_
-    rw [image_singleton]
-    exact (hfib _).trans hb₁
-  · rw [hncard' y]
-    split_ifs with h
-    · exact absurd (Subtype.ext h) hy
-    · rfl
-
-/-- **The unordered fibres as a holomorphic map to the symmetric power.** Under the hypotheses of
-`exists_finiteHolomorphicMap_degree_eq`, there is a map `v` from `ℂ` to `Sym ℂ n`, holomorphic on
-`S`, such that for `z ∈ S` the points of `v z` are those of `Ω ∩ u⁻¹(z)`. -/
-private theorem exists_contMDiffOn_sym_mem_iff {Ω S : Set ℂ} (hΩo : IsOpen Ω)
-    (hSo : IsOpen S) (hSc : IsConnected S) {u : ℂ → ℂ} (hud : DifferentiableOn ℂ u Ω)
-    (huΩ : MapsTo u Ω S) (hp : IsProperMap (huΩ.restrict u Ω S)) {b : ℂ} (hb : b ∈ Ω)
-    (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn : 0 < n)
-    (hn₂ : ∀ z ∈ S, z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n) :
-    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
-    ∃ v : ℂ → Sym ℂ n, ContMDiffOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω v S ∧
-      ∀ z ∈ S, ∀ w, w ∈ v z ↔ w ∈ Ω ∧ u w = z := by
-  classical
-  let S' : Opens ℂ := ⟨S, hSo⟩
-  have : ConnectedSpace S' := isConnected_iff_connectedSpace.1 hSc
-  obtain ⟨f, hf, hdeg⟩ :=
-    exists_finiteHolomorphicMap_degree_eq hΩo hSo hSc hud huΩ hp hb hb₁ hn hn₂
-  rw [← hf] at hp
-  -- the unordered fibres of `f`, as unordered `n`-tuples
-  let G : S' → Sym ℂ n := fun y => Sym.cast hdeg (f.fiberSym hp (↑) y)
-  have hGmem (y : S') (w : ℂ) : w ∈ G y ↔ w ∈ Ω ∧ u w = y := by
-    simp only [G, Sym.mem_cast, RiemannSurface.FiniteHolomorphicMap.mem_fiberSym, hf]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨x.property, congrArg Subtype.val hx⟩
-    · rintro ⟨hw, hwy⟩
-      exact ⟨⟨w, hw⟩, Subtype.ext hwy, rfl⟩
-  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
-  have hG : ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω G := by
-    -- transport the smoothness of `fiberSym` along the identification `degree f = n`
-    have hcast : ∀ {m : ℕ} (h : m = n) {F : S' → Sym ℂ m},
-        (letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m);
-          ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) ω F) →
-        ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω (Sym.cast h ∘ F) := by
-      rintro m rfl F hF
-      simpa [Sym.cast_rfl, Function.comp_def] using hF
-    exact hcast hdeg (f.contMDiff_fiberSym hp (contMDiff_subtypeVal.mdifferentiable one_ne_zero))
-  -- extended arbitrarily off `S`
-  let v : ℂ → Sym ℂ n := fun z => if hz : z ∈ S then G ⟨z, hz⟩ else Sym.replicate n 0
-  have hvG (y : S') : v y = G y := by simp [v]
-  refine ⟨v, fun z hz => ?_, fun z hz w => by rw [hvG ⟨z, hz⟩, hGmem]⟩
-  refine (contMDiffAt_subtype_iff (U := S') (x := ⟨z, hz⟩)).1 ?_ |>.contMDiffWithinAt
-  rw [show (fun y : S' => v y) = G from funext hvG]
-  exact hG _
 
 /-! ### The holomorphic disc of a rectangle -/
 
@@ -410,8 +243,9 @@ complex structure, such that
 
 * the points of every `v z` lie in `Ω`, and every point of `Ω` lies in `v z` for exactly one `z`:
   the domain of `v` is `Ω`, with multiplicity one;
-* the points of `v z` lying in a compact subset of `Ω` come from a compact subset of the strip, so
-  they approach the frontier of `Ω` as `z` approaches the boundary of the strip;
+* the points of `Ω` lying in `v z` for `z` in a compact subset of the strip form a compact subset
+  of `Ω`, so as `w` approaches the frontier of `Ω`, the `z` with `w ∈ v z` leaves every compact
+  subset of the strip;
 * `v z` tends to `{x₁, x₂}` as `Re z → -∞` and to `{y₁, y₂}` as `Re z → ∞`;
 * `v` meets the diagonal of `Sym² ℂ` at exactly one point of the strip, where its value is a
   double point `{b, b}` of `Ω`.
@@ -444,7 +278,11 @@ theorem exists_contMDiffOn_sym_two_of_isJordanCurve_frontier {Ω : Set ℂ} (hΩ
   -- one fibre is a single point, and the others are pairs
   have hcard₁ : Ω ∩ u ⁻¹' {u b} = {b} := by
     obtain ⟨a, ha⟩ := ncard_eq_one.1 ((hcard (u b) (huΩ hb)).trans (by simp))
-    rw [ha, (ha ▸ (⟨hb, rfl⟩ : b ∈ Ω ∩ u ⁻¹' {u b}) : b ∈ ({a} : Set ℂ))]
+    -- `b` lies in the fibre over `u b`, which is `{a}`
+    have hab : b = a := by
+      have h : b ∈ Ω ∩ u ⁻¹' {u b} := ⟨hb, rfl⟩
+      rwa [ha, mem_singleton_iff] at h
+    rw [ha, hab]
   have hcard₂ (z : ℂ) (hz : z ∈ S) (hzb : z ≠ u b) : (Ω ∩ u ⁻¹' {z}).ncard = 2 :=
     (hcard z hz).trans (by simp [hzb])
   obtain ⟨v, hvc, hvu⟩ := exists_contMDiffOn_sym_mem_iff hΩo (isOpen_Ioo.preimage continuous_im)
@@ -457,11 +295,11 @@ theorem exists_contMDiffOn_sym_two_of_isJordanCurve_frontier {Ω : Set ℂ} (hΩ
   refine ⟨v, hvc, fun z hz w hw => ((hvu z hz w).1 hw).1,
     fun w hw => ⟨u w, ⟨huΩ hw, (hvu _ (huΩ hw) w).2 ⟨hw, rfl⟩⟩,
       fun z ⟨hz, hwz⟩ => ((hvu z hz w).1 hwz).2.symm⟩, fun K hKS hK => ?_,
-    tendsto_comap_re_atBot_of_mem_iff hΩo hΩb hx₁ hx₂ hy₁.1 hy₂.1 hx₁₂ huc huΩ hx₁u hx₂u hy₁u
-      hy₂u hvc.continuousOn hvu,
-    tendsto_comap_re_atTop_of_mem_iff hΩo hΩb hx₁ hx₂ hy₁.1 hy₂.1
-      (fun h => hsep (h ▸ mem_connectedComponentIn hy₁)) huc huΩ hx₁u hx₂u hy₁u hy₂u
-      hvc.continuousOn hvu,
+    tendsto_comap_re_atBot_of_mem_iff hΩb (frontier_subset_closure hx₁)
+      (frontier_subset_closure hx₂) hΩC hx₁₂ huc huΩ hx₁u hx₂u hy₁u hy₂u hvc.continuousOn hvu,
+    tendsto_comap_re_atTop_of_mem_iff hΩb (frontier_subset_closure hy₁.1)
+      (frontier_subset_closure hy₂.1) hΩC (fun h => hsep (h ▸ mem_connectedComponentIn hy₁)) huc
+      huΩ hx₁u hx₂u hy₁u hy₂u hvc.continuousOn hvu,
     u b, huΩ hb, b, hb, ?_, fun z hz hzb => ?_⟩
   · -- the points over a compact subset of the strip
     have : {w | w ∈ Ω ∧ ∃ z ∈ K, w ∈ v z} = Ω ∩ u ⁻¹' K := Set.ext fun w =>

@@ -41,10 +41,8 @@ If every fibre over a punctured neighbourhood of `f b` has `n` points, the degre
 theorem degree_eq_of_preimage_eq_singleton_of_isProperMap (f : FiniteHolomorphicMap X Y)
     (hp : IsProperMap f) {b : X} (hb : f ⁻¹' {f b} = {b}) {n : ℕ} [(𝓝[≠] (f b)).NeBot]
     (hn : ∀ᶠ y in 𝓝[≠] (f b), (f ⁻¹' {y}).ncard = n) : degree f = n := by
-  have hdeg (y : Y) : fiberMultiplicitySum f y = degree f :=
-    fiberMultiplicitySum_eq_degree_of_isProperMap f.holomorphic hp f.not_eventuallyConst y
-  have hmb : degree f = localMultiplicity f b := by
-    rw [← hdeg (f b), fiberMultiplicitySum_def, hb, finsum_mem_singleton]
+  have hmb : degree f = localMultiplicity f b :=
+    degree_eq_localMultiplicity_of_preimage_eq_singleton_of_isProperMap f hp hb
   -- near `b`, every point other than `b` is unramified
   have hW : {x | x ≠ b → localMultiplicity f x = 1} ∈ 𝓝 b :=
     eventually_nhdsWithin_iff.1 (eventually_localMultiplicity_eq_one
@@ -61,8 +59,11 @@ theorem degree_eq_of_preimage_eq_singleton_of_isProperMap (f : FiniteHolomorphic
     exact hUW hx.2 fun hxb => hyb (hxb ▸ hx.1).symm
   rw [finsum_mem_eq_finite_toFinset_sum _ hfinU, Finset.sum_congr rfl hone, Finset.sum_const,
     smul_eq_mul, mul_one, ← ncard_eq_toFinset_card _ hfinU] at hsumU
-  refine le_antisymm (hmb ▸ hsumU ▸ hyn ▸ ncard_le_ncard inter_subset_left hfin) ?_
-  rw [← hyn, ← hdeg y, fiberMultiplicitySum_eq_sum hfin, ncard_eq_toFinset_card _ hfin]
+  refine le_antisymm ?_ ?_
+  · rw [hmb, ← hsumU, ← hyn]
+    exact ncard_le_ncard inter_subset_left hfin
+  rw [← hyn, ← fiberMultiplicitySum_eq_degree_of_isProperMap f.holomorphic hp
+    f.not_eventuallyConst y, fiberMultiplicitySum_eq_sum hfin, ncard_eq_toFinset_card _ hfin]
   simpa using Finset.card_nsmul_le_sum hfin.toFinset (localMultiplicity f) 1
     fun x _ => localMultiplicity_pos f x
 

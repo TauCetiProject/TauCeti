@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Data.Set.Restrict
 
 /-!
 # Compact preimages under maps continuous up to the frontier
@@ -79,16 +80,7 @@ theorem isProperMap_restrict_of_mapsTo_frontier [T2Space Y] {Ω C : Set X} {S : 
   have hΩ : Ω ⊆ closure Ω \ C := fun w hw => ⟨subset_closure hw, hΩC.notMem_of_mem_left hw⟩
   refine isProperMap_iff_isCompact_preimage.2 ⟨(hu.mono hΩ).mapsToRestrict hΩS, fun K hK => ?_⟩
   rw [Subtype.isCompact_iff]
-  have himg : ((↑) : Ω → X) '' (hΩS.restrict u Ω S ⁻¹' K) = Ω ∩ u ⁻¹' ((↑) '' K) := by
-    ext w
-    constructor
-    · rintro ⟨w, hwK, rfl⟩
-      exact ⟨w.property, _, hwK, rfl⟩
-    · rintro ⟨hw, k, hk, hkw⟩
-      refine ⟨⟨w, hw⟩, ?_, rfl⟩
-      have hwk : hΩS.restrict u Ω S ⟨w, hw⟩ = k := Subtype.ext hkw.symm
-      rwa [mem_preimage, hwk]
-  rw [himg]
+  rw [hΩS.image_val_preimage_restrict]
   exact isCompact_inter_preimage_of_mapsTo_frontier hΩo hΩc hΩC hu hfr hC
     (hK.image continuous_subtypeVal) (image_subset_iff.2 fun k _ => k.property)
 
