@@ -38,6 +38,8 @@ all of which a construction transporting a group of matrices along a change of s
   of a ring hom.
 * `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
+* `Matrix.GeneralLinearGroup.coe_inv_mul_eq_map`: if `A` maps to `X` and `A * A'` to `Y`, then
+  `A'` maps to `X⁻¹ * Y`.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
@@ -68,6 +70,13 @@ all of which a construction transporting a group of matrices along a change of s
 public section
 
 namespace Matrix.GeneralLinearGroup
+
+/-- If `A` maps to `X` and `A * A'` maps to `Y` under `f`, then `A'` maps to `X⁻¹ * Y`. -/
+theorem coe_inv_mul_eq_map {n : Type*} [DecidableEq n] [Fintype n] {R S : Type*} [Semiring R]
+    [Semiring S] (f : R →+* S) {X Y : GL n S} {A A' : Matrix n n R}
+    (hX : A.map f = X) (hY : (A * A').map f = Y) :
+    ((X⁻¹ * Y : GL n S) : Matrix n n S) = A'.map f := by
+  rw [Units.val_mul, ← hY, Matrix.map_mul, hX, Units.inv_mul_cancel_left]
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 

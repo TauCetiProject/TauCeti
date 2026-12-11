@@ -64,7 +64,11 @@ over a local field.
 The classification of the cosets by the kernel of the reduction is adapted from grh-lean
 (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC),
 `Lib/Weil/Unramified/HeckeGL.lean`, declarations `New.residueKer`,
-`New.mul_inv_mem_localIntGL_iff` and `New.finrank_residueKer`.
+`New.mul_inv_mem_localIntGL_iff` and `New.finrank_residueKer`. The column-divisibility criterion
+`Matrix.forall_dvd_apply_iff_forall_mem_residueKer_transpose` and the echelon-row count
+`Matrix.card_echelonRows_mem_residueKer_transpose` are adapted from the same repository,
+`Lib/LocalGL/Iwahori/HeckeDegrees.lean`, declarations `New.mem_partialCosets_iff_residueKer` and
+`New.card_echelonRows_mem_residueKer`.
 -/
 
 public section

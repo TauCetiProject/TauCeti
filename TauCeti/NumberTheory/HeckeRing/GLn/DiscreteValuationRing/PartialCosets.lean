@@ -33,10 +33,15 @@ equivalently whose inverse `g⁻¹` has integral entries in its first `m` column
   `HeckeRing.GLn.partialMinusculeCosets_zero_right`,
   `HeckeRing.GLn.partialMinusculeCosets_eq_empty_of_le`: boundary cases `m = 0`, `j = 0`, and
   `0 < n ≤ m` with `0 < j`.
-* `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_right`: right `GL_n(R)`-invariance.
+* `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_right`,
+  `HeckeRing.GLn.indicator_partialMinusculeCosets_mul`: right `GL_n(R)`-invariance.
 * `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_left`: left invariance under the two-block
   parahoric subgroup `TauCeti.parahoricSubgroup (fun i ↦ OrderDual.toDual (if (i : ℕ) < m then 0
   else 1 : ℕ)) 𝔪`.
+* `HeckeRing.GLn.mem_partialMinusculeCosets_iff_exists`,
+  `HeckeRing.GLn.mem_partialMinusculeCosets_iff_of_map_eq`: for `j ≤ n`, membership through an
+  integral representative `A` of `g` and the integral `B` with `A * B = ϖ • 1`, which represents
+  `π g⁻¹`: the first `m` columns of `B` are divisible by `ϖ`.
 
 ## References
 
@@ -105,6 +110,15 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
           ⟨U⁻¹.val i k, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩ (hxcols k c hc)⟩
   exact ⟨fun h ↦ by simpa using hstep (g * l) l⁻¹ (inv_mem hl) h, hstep g l hl⟩
 
+/-- The indicator of `partialMinusculeCosets R π n m j` is right `GL_n(R)`-invariant. -/
+theorem indicator_partialMinusculeCosets_mul {R : Type*} [CommRing R] {K : Type*} [Field K]
+    [Algebra R K] {π : Kˣ} {n m j : ℕ} {S : Type*} [Zero S] [One S] (g : GL (Fin n) K)
+    {l : GL (Fin n) K} (hl : l ∈ integralGL R K (Fin n)) :
+    (partialMinusculeCosets R π n m j).indicator (1 : GL (Fin n) K → S) (g * l) =
+      (partialMinusculeCosets R π n m j).indicator 1 g := by
+  classical
+  simp only [Set.indicator_apply, mul_mem_partialMinusculeCosets_iff_right hl, Pi.one_apply]
+
 section DiscreteValuationRing
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -166,6 +180,56 @@ theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : al
   exact ⟨fun h ↦ by
     have h' := hstep (GeneralLinearGroup.map (algebraMap R K) k * g) k⁻¹ (inv_mem hk) h
     rwa [map_inv, inv_mul_cancel_left] at h', hstep g k hk⟩
+
+/-- **Partial minuscule cosets through integral representatives.** For `j ≤ n`, `g` lies in
+`partialMinusculeCosets R π n m j` exactly when it has an integral representative `A` and an
+integral `B` with `A * B = ϖ • 1`, `det A` associated to `ϖ ^ j`, and the first `m` columns of `B`
+divisible by `ϖ`: then `B` represents `π g⁻¹`. -/
+theorem mem_partialMinusculeCosets_iff_exists (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (hj : j ≤ n) {g : GL (Fin n) K} :
+    g ∈ partialMinusculeCosets R π n m j ↔ ∃ A B : Matrix (Fin n) (Fin n) R,
+      A.map (algebraMap R K) = g ∧ A * B = ϖ • 1 ∧ Associated A.det (ϖ ^ j) ∧
+        ∀ b : Fin n, (b : ℕ) < m → ∀ a, ϖ ∣ B a b := by
+  have hinj :=
+    TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ (hπ ▸ π.ne_zero)
+  rw [mem_partialMinusculeCosets, mem_doubleCoset_minusculeDiag_iff hϖ hπ hj]
+  -- for a representative `A` of `g` with `A * B = ϖ • 1`, the image of `B` is `π g⁻¹`
+  have hB {A B : Matrix (Fin n) (Fin n) R} (hA : A.map (algebraMap R K) = g) (h : A * B = ϖ • 1)
+      (a b : Fin n) :
+      algebraMap R K (B a b) = π * ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b := by
+    have hgB : (g : Matrix (Fin n) (Fin n) K) * B.map (algebraMap R K) = (π : K) • 1 := by
+      rw [← hA, ← Matrix.map_mul, h]
+      ext a b
+      by_cases hab : a = b <;> simp [hab, hπ]
+    rw [← Matrix.map_apply (f := algebraMap R K), ← Units.inv_mul_cancel_left g (B.map _), hgB]
+    simp
+  constructor
+  · rintro ⟨⟨A, B, hA, h, hdet⟩, hinv⟩
+    refine ⟨A, B, hA, h, hdet, fun b hb a ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hinv a b hb
+    exact ⟨c, hinj (by rw [hB hA h, ← hc, map_mul, hπ])⟩
+  · rintro ⟨A, B, hA, h, hdet, hdvd⟩
+    refine ⟨⟨A, B, hA, h, hdet⟩, fun a b hb ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hdvd b hb a
+    refine ⟨c, mul_left_cancel₀ π.ne_zero ?_⟩
+    rw [← hB hA h, hc, map_mul, hπ]
+
+/-- Membership in `partialMinusculeCosets R π n m j`, for `j ≤ n`, read off from any integral
+representative `A` of `g` and the integral `B` with `A * B = ϖ • 1`. -/
+theorem mem_partialMinusculeCosets_iff_of_map_eq (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (hj : j ≤ n) {g : GL (Fin n) K} {A B : Matrix (Fin n) (Fin n) R}
+    (hA : A.map (algebraMap R K) = g) (h : A * B = ϖ • 1) :
+    g ∈ partialMinusculeCosets R π n m j ↔
+      Associated A.det (ϖ ^ j) ∧ ∀ b : Fin n, (b : ℕ) < m → ∀ a, ϖ ∣ B a b := by
+  have hinj :=
+    TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ (hπ ▸ π.ne_zero)
+  rw [mem_partialMinusculeCosets_iff_exists hϖ hπ hj]
+  refine ⟨fun ⟨A', B', hA', h', hdet, hB⟩ ↦ ?_, fun ⟨hdet, hB⟩ ↦ ⟨A, B, hA, h, hdet, hB⟩⟩
+  obtain rfl : A = A' := Matrix.map_injective hinj (hA.trans hA'.symm)
+  -- `g B = g B'` over `K`, and `g` is invertible
+  obtain rfl : B = B' := Matrix.map_injective hinj <| (Units.mul_right_inj g).mp <| by
+    rw [← hA, ← Matrix.map_mul, ← Matrix.map_mul, h, h']
+  exact ⟨hdet, hB⟩
 
 end DiscreteValuationRing
 
