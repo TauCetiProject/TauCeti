@@ -316,8 +316,9 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
     simp only [colRange, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last]
     omega
   have hBdet : B.det = A.det := by
-    simpa [B, A, colRange, one_smul] using
-      (Matrix.det_add_smul_col_finset A colRange (Fin.last (2 * n + 1)) 1 hlast)
+    rw [← det_transpose B, ← det_transpose A]
+    exact det_eq_of_forall_row_eq_smul_add_const (fun j => if j ∈ colRange then 1 else 0)
+      (Fin.last _) (by simp [hlast]) (by intro i j; simp [B, colRange]; split_ifs <;> ring)
   let e : Fin (∑ _ : Fin (n + 1), (2 : ℕ)) ≃ Fin (2 * n + 2) := finCongr (by simp; omega)
   let σ : Equiv.Perm (Fin (2 * n + 2)) := (confluentColEquiv n).trans e
   let w : Fin (2 * n + 2) → ℝ := fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1

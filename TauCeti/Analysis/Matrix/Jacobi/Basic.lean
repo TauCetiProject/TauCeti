@@ -36,7 +36,7 @@ there.
 ## Main definitions
 
 * `TauCeti.symmJacobi`: the symmetric tridiagonal matrix with diagonal `a` and subdiagonal `b`.
-* `TauCeti.krylovMatrix`: the `(n + 1) × (n + 1)` matrix with columns `(J ^ m) · 0`.
+* `TauCeti.jacobiKrylovMatrix`: the `(n + 1) × (n + 1)` matrix with columns `(J ^ m) · 0`.
 * `TauCeti.jacobiEigenvalues`: the decreasingly ordered eigenvalues of a real Jacobi matrix,
   indexed directly by `Fin (n + 1)`.
 * `TauCeti.jacobiSpectralWeight`: the canonical spectral weights of a real Jacobi matrix.
@@ -45,7 +45,10 @@ there.
 
 * `TauCeti.trace_symmJacobi_sq`:
   `((symmJacobi a b) ^ 2).trace = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`.
-* `TauCeti.det_krylovMatrix`: the Krylov matrix is upper triangular with determinant
+* `TauCeti.symmJacobi_apply`, `TauCeti.jacobiEigenvalues_apply`,
+  `TauCeti.charpoly_symmJacobi`, and `TauCeti.exists_mulVec_eq_smul_jacobiEigenvalues`:
+  entrywise and spectral descriptions of the Jacobi matrix.
+* `TauCeti.det_jacobiKrylovMatrix`: the Krylov matrix is upper triangular with determinant
   `∏ j : Fin n, b j ^ (n - j.val)`.
 * `TauCeti.strictAnti_jacobiEigenvalues`: a real Jacobi matrix with nonzero subdiagonal entries
   has strictly decreasing eigenvalues.
@@ -92,6 +95,16 @@ def symmJacobi (a : Fin (n + 1) → R) (b : Fin n → R) :
     else if h : j.val = i.val + 1 then b ⟨i.val, by omega⟩
     else if h' : i.val = j.val + 1 then b ⟨j.val, by omega⟩
     else 0
+
+/-- The entries of the symmetric Jacobi matrix. -/
+theorem symmJacobi_apply (a : Fin (n + 1) → R) (b : Fin n → R)
+    (i j : Fin (n + 1)) :
+    symmJacobi a b i j =
+      if i = j then a i
+      else if h : i.val + 1 = j.val then b ⟨i.val, by omega⟩
+      else if h : j.val + 1 = i.val then b ⟨j.val, by omega⟩
+      else 0 := by
+  simp only [symmJacobi, Matrix.of_apply, eq_comm]
 
 /-- The finite symmetric construction is a specialization of the sequence-indexed Jacobi matrix. -/
 theorem symmJacobi_eq_jacobiMatrix {S : Type*} [CommRing S] (a b : ℕ → S) :
@@ -322,27 +335,27 @@ theorem symmJacobi_pow_apply_zero_self [CommSemiring R] (a : Fin (n + 1) → R) 
       · intro h; exact absurd (Finset.mem_univ _) h
 
 /-- The Krylov matrix of `symmJacobi a b` with entry `(i, m)` equal to `(J ^ m) i 0`. -/
-def krylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
+def jacobiKrylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
   Matrix.of fun i m => (symmJacobi a b ^ m.val) i 0
 
-/-- The `(i, m)` entry of `krylovMatrix a b` is `(symmJacobi a b ^ m.val) i 0`. -/
+/-- The `(i, m)` entry of `jacobiKrylovMatrix a b` is `(symmJacobi a b ^ m.val) i 0`. -/
 @[simp]
-theorem krylovMatrix_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
+theorem jacobiKrylovMatrix_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
     (i m : Fin (n + 1)) :
-    krylovMatrix a b i m = (symmJacobi a b ^ m.val) i 0 := by
-  simp [krylovMatrix]
+    jacobiKrylovMatrix a b i m = (symmJacobi a b ^ m.val) i 0 := by
+  simp [jacobiKrylovMatrix]
 
 /-- The Krylov matrix is upper triangular. -/
-theorem isUpperTriangular_krylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    (krylovMatrix a b).IsUpperTriangular := fun _ _ h =>
+theorem isUpperTriangular_jacobiKrylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
+    (jacobiKrylovMatrix a b).IsUpperTriangular := fun _ _ h =>
   symmJacobi_pow_apply_zero_of_lt a b _ h
 
 /-- The determinant of the Krylov matrix is `∏ j : Fin n, b j ^ (n - j.val)`. -/
-theorem det_krylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    (krylovMatrix a b).det = ∏ j : Fin n, b j ^ (n - j.val) := by
-  rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_krylovMatrix a b)]
-  simp only [krylovMatrix, of_apply, symmJacobi_pow_apply_zero_self]
+theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
+    (jacobiKrylovMatrix a b).det = ∏ j : Fin n, b j ^ (n - j.val) := by
+  rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_jacobiKrylovMatrix a b)]
+  simp only [jacobiKrylovMatrix, of_apply, symmJacobi_pow_apply_zero_self]
   calc
     ∏ i : Fin (n + 1), ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < i.val), b j
         = ∏ i : Fin (n + 1), ∏ j : Fin n, if j.val < i.val then b j else 1 := by
@@ -404,10 +417,36 @@ theorem apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul {K : Type*} [Field K]
     v 0 ≠ 0 :=
   fun h0 => hne (eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb hv h0)
 
+private theorem smul_apply_zero_eq_of_mulVec_symmJacobi_eq_smul {K : Type*} [Field K]
+    {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
+    {u v : Fin (n + 1) → K} (hu : symmJacobi a b *ᵥ u = μ • u)
+    (hv : symmJacobi a b *ᵥ v = μ • v) : v 0 • u = u 0 • v := by
+  have hcomb : symmJacobi a b *ᵥ (v 0 • u - u 0 • v) =
+      μ • (v 0 • u - u 0 • v) := by
+    rw [mulVec_sub, mulVec_smul, mulVec_smul, hu, hv, smul_sub, smul_comm (v 0),
+      smul_comm (u 0)]
+  exact sub_eq_zero.mp
+    (eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb hcomb (by simp [mul_comm]))
+
 /-- The decreasingly ordered eigenvalues of `symmJacobi a b`, indexed directly by `Fin (n + 1)`.
 -/
 def jacobiEigenvalues (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) : Fin (n + 1) → ℝ :=
   fun k => (isHermitian_symmJacobi a b).eigenvalues₀ (k.cast (Fintype.card_fin (n + 1)).symm)
+
+/-- The Jacobi eigenvalues are the ordered Hermitian eigenvalues reindexed by `Fin (n + 1)`. -/
+theorem jacobiEigenvalues_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin (n + 1)) :
+    jacobiEigenvalues a b k =
+      (isHermitian_symmJacobi a b).eigenvalues₀ (k.cast (Fintype.card_fin (n + 1)).symm) := by
+  simp only [jacobiEigenvalues]
+
+/-- The characteristic polynomial factors over the ordered Jacobi eigenvalues. -/
+theorem charpoly_symmJacobi (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
+    (symmJacobi a b).charpoly =
+      ∏ k, (Polynomial.X - Polynomial.C (jacobiEigenvalues a b k)) := by
+  rw [(isHermitian_symmJacobi a b).charpoly_eq_prod_eigenvalues₀]
+  simpa only [jacobiEigenvalues, finCongr_apply, RCLike.ofReal_real_eq_id, id_eq] using
+    ((finCongr (Fintype.card_fin (n + 1)).symm).prod_comp
+      (fun k => Polynomial.X - Polynomial.C ((isHermitian_symmJacobi a b).eigenvalues₀ k))).symm
 
 /-- The ordered eigenvalues of `symmJacobi a b` are antitone. -/
 theorem antitone_jacobiEigenvalues (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
@@ -431,19 +470,44 @@ theorem measurable_jacobiEigenvalues :
 /-- The orthonormal basis of eigenvectors of `symmJacobi a b` aligned with `jacobiEigenvalues`. -/
 private def jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     OrthonormalBasis (Fin (n + 1)) ℝ (EuclideanSpace ℝ (Fin (n + 1))) :=
-  ((isSymmetric_toEuclideanLin_iff.mpr (isHermitian_symmJacobi a b)).eigenvectorBasis
-    finrank_euclideanSpace).reindex (finCongr (Fintype.card_fin (n + 1)))
+  ((isHermitian_symmJacobi a b).eigenvectorBasis.reindex
+    (Fintype.equivOfCardEq (Fintype.card_fin _)).symm).reindex
+      (finCongr (Fintype.card_fin (n + 1)))
 
 private theorem mulVec_jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     symmJacobi a b *ᵥ ⇑(jacobiEigenvectorBasis a b k) =
       jacobiEigenvalues a b k • ⇑(jacobiEigenvectorBasis a b k) := by
-  have h := (isSymmetric_toEuclideanLin_iff.mpr
-    (isHermitian_symmJacobi a b)).apply_eigenvectorBasis finrank_euclideanSpace
+  have h := (isHermitian_symmJacobi a b).mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul
       (k.cast (Fintype.card_fin (n + 1)).symm)
   simpa only [jacobiEigenvectorBasis, OrthonormalBasis.reindex_apply, finCongr_symm,
-    finCongr_apply, jacobiEigenvalues, Matrix.IsHermitian.eigenvalues₀, Matrix.toLpLin_apply,
-    RCLike.ofReal_real_eq_id, id_eq, WithLp.ofLp_smul] using congrArg WithLp.ofLp h
+    finCongr_apply, jacobiEigenvalues, RCLike.ofReal_real_eq_id, id_eq] using h
+
+private theorem mulVec_pow_jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+    (k : Fin (n + 1)) (r : ℕ) :
+    (symmJacobi a b ^ r) *ᵥ ⇑(jacobiEigenvectorBasis a b k) =
+      jacobiEigenvalues a b k ^ r • ⇑(jacobiEigenvectorBasis a b k) := by
+  have heig : (symmJacobi a b).toEuclideanLin (jacobiEigenvectorBasis a b k) =
+      jacobiEigenvalues a b k • jacobiEigenvectorBasis a b k := by
+    apply PiLp.ext
+    intro i
+    simpa only [Matrix.toLpLin_apply, WithLp.ofLp_smul] using
+      congrFun (mulVec_jacobiEigenvectorBasis a b k) i
+  have hv : Module.End.HasEigenvector (symmJacobi a b).toEuclideanLin
+      (jacobiEigenvalues a b k) (jacobiEigenvectorBasis a b k) :=
+    Module.End.hasEigenvector_iff.mpr
+      ⟨Module.End.mem_eigenspace_iff.mpr heig, (jacobiEigenvectorBasis a b).orthonormal.ne_zero k⟩
+  have hp := hv.pow_apply r
+  rw [← Matrix.toLpLin_pow] at hp
+  simpa only [Matrix.toLpLin_apply, WithLp.ofLp_smul] using congrArg WithLp.ofLp hp
+
+/-- Each ordered Jacobi eigenvalue has a unit eigenvector. -/
+theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)
+    (b : Fin n → ℝ) (k : Fin (n + 1)) :
+    ∃ v : EuclideanSpace ℝ (Fin (n + 1)), ‖v‖ = 1 ∧
+      symmJacobi a b *ᵥ ⇑v = jacobiEigenvalues a b k • ⇑v :=
+  ⟨jacobiEigenvectorBasis a b k, (jacobiEigenvectorBasis a b).orthonormal.1 k,
+    mulVec_jacobiEigenvectorBasis a b k⟩
 
 /-- A real Jacobi matrix with nonzero subdiagonal entries has strictly decreasing eigenvalues. -/
 theorem strictAnti_jacobiEigenvalues {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ k, b k ≠ 0) :
@@ -456,16 +520,10 @@ theorem strictAnti_jacobiEigenvalues {a : Fin (n + 1) → ℝ} {b : Fin n → �
     mulVec_jacobiEigenvectorBasis a b i
   have hvj : symmJacobi a b *ᵥ ⇑vj = jacobiEigenvalues a b i • ⇑vj := by
     rw [hij]; exact mulVec_jacobiEigenvectorBasis a b j
-  have hcomb : symmJacobi a b *ᵥ (vj 0 • ⇑vi - vi 0 • ⇑vj) =
-      jacobiEigenvalues a b i • (vj 0 • ⇑vi - vi 0 • ⇑vj) := by
-    rw [mulVec_sub, mulVec_smul, mulVec_smul, hvi, hvj, smul_sub, smul_comm (vj 0),
-      smul_comm (vi 0)]
-  have hlin : vj 0 • ⇑vi - vi 0 • ⇑vj = 0 :=
-    eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb hcomb (by simp [mul_comm])
+  have hlin := smul_apply_zero_eq_of_mulVec_symmJacobi_eq_smul hb hvi hvj
   have hlinE : vj 0 • vi = vi 0 • vj := by
     ext r
     have hr := congrFun hlin r
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_eq_zero] at hr
     simpa [PiLp.smul_apply, smul_eq_mul] using hr
   have hortho : ⟪vi, vj⟫ = 0 := (jacobiEigenvectorBasis a b).orthonormal.2 hne
   have hnorm : ⟪vi, vi⟫ = 1 := by
@@ -557,13 +615,8 @@ private theorem aeval_symmJacobi_zero_zero (a : Fin (n + 1) → ℝ) (b : Fin n 
     let v := jacobiEigenvectorBasis a b
     let e0 : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single 0 1
     have hv_pow : ∀ k, (symmJacobi a b ^ r) *ᵥ ⇑(v k) =
-        jacobiEigenvalues a b k ^ r • ⇑(v k) := by
-      intro k
-      induction r with
-      | zero => simp
-      | succ m ihm =>
-          rw [pow_succ', ← mulVec_mulVec, ihm, mulVec_smul, mulVec_jacobiEigenvectorBasis,
-            smul_smul, ← pow_succ]
+        jacobiEigenvalues a b k ^ r • ⇑(v k) :=
+      fun k => mulVec_pow_jacobiEigenvectorBasis a b k r
     have he0 : e0 = ∑ k, (v k 0) • v k := by
       conv_lhs => rw [← v.sum_repr' e0]
       refine Finset.sum_congr rfl fun k _ => ?_
@@ -652,15 +705,10 @@ theorem jacobiSpectralWeight_eq_sq_eigenvector {a : Fin (n + 1) → ℝ} {b : Fi
   have hu_norm : ‖u‖ = 1 := (jacobiEigenvectorBasis a b).orthonormal.1 k
   have hu : symmJacobi a b *ᵥ ⇑u = jacobiEigenvalues a b k • ⇑u :=
     mulVec_jacobiEigenvectorBasis a b k
-  have hcomb : symmJacobi a b *ᵥ (v 0 • ⇑u - u 0 • ⇑v) =
-      jacobiEigenvalues a b k • (v 0 • ⇑u - u 0 • ⇑v) := by
-    rw [mulVec_sub, mulVec_smul, mulVec_smul, hu, hv_eig, smul_sub, smul_comm (v 0),
-      smul_comm (u 0)]
-  have hlin := eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero hb hcomb (by simp [mul_comm])
+  have hlin := smul_apply_zero_eq_of_mulVec_symmJacobi_eq_smul hb hu hv_eig
   have hE : v 0 • u = u 0 • v := by
     ext r
     have hr := congrFun hlin r
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_eq_zero] at hr
     simpa [PiLp.smul_apply, smul_eq_mul] using hr
   have hnorm := congrArg (fun x => ‖x‖ ^ 2) hE
   simp only [norm_smul, Real.norm_eq_abs, sq_abs, hv_norm, hu_norm, mul_one] at hnorm
@@ -760,7 +808,7 @@ theorem continuousOn_jacobiSpectralWeight :
 /-! ### The Dumitriu–Edelman Vandermonde–weight identity -/
 
 private theorem eigenvectorMatrix_transpose_mul_krylov (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
-    (Matrix.of fun i k => jacobiEigenvectorBasis a b k i)ᵀ * krylovMatrix a b =
+    (Matrix.of fun i k => jacobiEigenvectorBasis a b k i)ᵀ * jacobiKrylovMatrix a b =
       Matrix.diagonal (fun k => jacobiEigenvectorBasis a b k 0) *
         Matrix.vandermonde (jacobiEigenvalues a b) := by
   let lam := jacobiEigenvalues a b
@@ -769,30 +817,19 @@ private theorem eigenvectorMatrix_transpose_mul_krylov (a : Fin (n + 1) → ℝ)
   rw [Matrix.mul_apply, Matrix.diagonal_mul, Matrix.vandermonde_apply]
   have hJm : ∀ r : ℕ, ∑ i, v k i * (symmJacobi a b ^ r) i 0 = lam k ^ r * v k 0 := by
     intro r
-    induction r with
-    | zero => simp [Matrix.one_apply]
-    | succ r ihr =>
-        rw [pow_succ']
-        simp_rw [Matrix.mul_apply, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        have hstep : ∀ j, ∑ i, v k i * (symmJacobi a b i j * (symmJacobi a b ^ r) j 0) =
-            lam k * (v k j * (symmJacobi a b ^ r) j 0) := by
-          intro j
-          have heig := congrFun (mulVec_jacobiEigenvectorBasis a b k) j
-          simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at heig
-          calc ∑ i, v k i * (symmJacobi a b i j * (symmJacobi a b ^ r) j 0)
-              = (∑ i, symmJacobi a b j i * v k i) * (symmJacobi a b ^ r) j 0 := by
-                rw [Finset.sum_mul]
-                refine Finset.sum_congr rfl fun i _ => ?_
-                have hsym : symmJacobi a b i j = symmJacobi a b j i := by
-                  simpa [transpose_apply] using
-                    congrFun (congrFun (symmJacobi_transpose a b) j) i
-                rw [hsym]
-                ring
-            _ = lam k * (v k j * (symmJacobi a b ^ r) j 0) := by rw [heig]; ring
-        simp_rw [hstep, ← Finset.mul_sum, ihr, pow_succ']
-        ring
-  simpa [krylovMatrix, mul_comm] using hJm m.val
+    have hp := congrFun (mulVec_pow_jacobiEigenvectorBasis a b k r) 0
+    simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hp
+    calc
+      ∑ i, v k i * (symmJacobi a b ^ r) i 0 =
+          ∑ i, (symmJacobi a b ^ r) 0 i * v k i := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        have hsym : (symmJacobi a b ^ r) i 0 = (symmJacobi a b ^ r) 0 i := by
+          have htrans : (symmJacobi a b ^ r)ᵀ = symmJacobi a b ^ r := by
+            rw [transpose_pow, symmJacobi_transpose]
+          simpa only [transpose_apply] using congrFun (congrFun htrans 0) i
+        rw [hsym, mul_comm]
+      _ = lam k ^ r * v k 0 := hp
+  simpa [jacobiKrylovMatrix, mul_comm] using hJm m.val
 
 /-- **Vandermonde–weight identity**: for a Jacobi matrix with strictly positive subdiagonal
 entries, `∏ j, b j ^ (n - j)` equals the product of the square roots of its spectral weights
@@ -818,11 +855,11 @@ theorem prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde {a : Fin (n +
         _ = (Uᵀ * U).det := (Matrix.det_mul _ _).symm
         _ = 1 := by rw [hUTU, Matrix.det_one]
     exact (sq_eq_sq₀ (abs_nonneg _) zero_le_one).mp (by rw [sq_abs, hsq, one_pow])
-  have hdet : |(Uᵀ * krylovMatrix a b).det| =
+  have hdet : |(Uᵀ * jacobiKrylovMatrix a b).det| =
       |(Matrix.diagonal (fun k => v k 0) * Matrix.vandermonde (jacobiEigenvalues a b)).det| :=
     congrArg (fun M : Matrix _ _ ℝ => |M.det|) (eigenvectorMatrix_transpose_mul_krylov a b)
   simp only [Matrix.det_mul, abs_mul, hdetU, one_mul, Matrix.det_diagonal,
-    Matrix.det_vandermonde, det_krylovMatrix] at hdet
+    Matrix.det_vandermonde, det_jacobiKrylovMatrix] at hdet
   rw [abs_of_pos (Finset.prod_pos fun j _ => pow_pos (hb j) _)] at hdet
   rw [hdet]
   congr 1

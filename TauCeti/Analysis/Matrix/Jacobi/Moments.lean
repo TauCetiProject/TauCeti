@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Jacobi.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Density
 public import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
+public import TauCeti.Data.Fin.Interleave
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
@@ -58,31 +59,6 @@ namespace TauCeti
 
 /-! ### Coordinate equivalences and domains -/
 
-/-- Interleaving equivalence `Fin (n + 1) ⊕ Fin n ≃ Fin (2 * n + 1)`, placing diagonal index `k`
-at `2 * k` and subdiagonal index `k` at `2 * k + 1`. -/
-private def interleaveIndexEquiv (n : ℕ) : Fin (n + 1) ⊕ Fin n ≃ Fin (2 * n + 1) where
-  toFun
-    | .inl k => ⟨2 * k.val, by omega⟩
-    | .inr k => ⟨2 * k.val + 1, by omega⟩
-  invFun r :=
-    if h : r.val % 2 = 0 then .inl ⟨r.val / 2, by omega⟩ else .inr ⟨r.val / 2, by omega⟩
-  left_inv x := by
-    cases x with
-    | inl k => simp
-    | inr k =>
-        have h : (2 * k.val + 1) % 2 ≠ 0 := by omega
-        dsimp only
-        rw [dite_eq_right h]
-        congr 1; ext; dsimp only; omega
-  right_inv r := by
-    by_cases h : r.val % 2 = 0
-    · dsimp only
-      rw [dite_eq_left h]
-      ext; simp; omega
-    · dsimp only
-      rw [dite_eq_right h]
-      ext; simp; omega
-
 /-- Index equivalence `Fin (n + 1) ⊕ {i // i ≠ Fin.last n} ≃ Fin (2 * n + 1)`, placing
 eigenvalue indices at `0, …, n` and spectral chart weight indices at `n + 1, …, 2 * n`. -/
 private def spectralIndexEquiv (n : ℕ) :
@@ -119,7 +95,8 @@ private def spectralIndexEquiv (n : ℕ) :
 def jacobiCoordEquiv (n : ℕ) :
     (Fin (n + 1) → ℝ) × (Fin n → ℝ) ≃ᵐ (Fin (2 * n + 1) → ℝ) :=
   (MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin (n + 1) ⊕ Fin n => ℝ)).symm.trans
-    (MeasurableEquiv.piCongrLeft (fun _ : Fin (2 * n + 1) => ℝ) (interleaveIndexEquiv n))
+    (MeasurableEquiv.piCongrLeft (fun _ : Fin (2 * n + 1) => ℝ)
+      (finSuccSumFinInterleaveEquiv n))
 
 /-- Volume-preserving measurable equivalence concatenating `(lam, q')` into
 `Fin (2 * n + 1) → ℝ`. -/
@@ -134,20 +111,24 @@ def spectralCoordEquiv (n : ℕ) :
 theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val, by omega⟩ = a k := by
-  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
-  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (interleaveIndexEquiv n))
+  have hindex : finSuccSumFinInterleaveEquiv n (.inl k) = ⟨2 * k.val, by omega⟩ :=
+    Fin.ext (val_finSuccSumFinInterleaveEquiv_inl k)
+  rw [← hindex]
+  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (finSuccSumFinInterleaveEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (a, b))
-    (interleaveIndexEquiv n (.inl k)) = a k
+    (finSuccSumFinInterleaveEquiv n (.inl k)) = a k
   simp [MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi]
 
 /-- Odd coordinates of `jacobiCoordEquiv n (a, b)` recover the subdiagonal entries `b`. -/
 @[simp]
 theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin n) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val + 1, by omega⟩ = b k := by
-  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
-  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (interleaveIndexEquiv n))
+  have hindex : finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
+    Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
+  rw [← hindex]
+  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (finSuccSumFinInterleaveEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (a, b))
-    (interleaveIndexEquiv n (.inr k)) = b k
+    (finSuccSumFinInterleaveEquiv n (.inr k)) = b k
   simp [MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi]
 
 /-- The diagonal component of `(jacobiCoordEquiv n).symm x` reads the even entries of `x`. -/
@@ -221,7 +202,7 @@ theorem measurePreserving_jacobiCoordEquiv (n : ℕ) :
     MeasurePreserving (jacobiCoordEquiv n) (volume.prod volume) volume := by
   have h1 := volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin (n + 1) ⊕ Fin n => ℝ)
   have h2 := measurePreserving_piCongrLeft (fun _ : Fin (2 * n + 1) => (volume : Measure ℝ))
-    (interleaveIndexEquiv n)
+    (finSuccSumFinInterleaveEquiv n)
   exact h2.comp h1
 
 /-- `spectralCoordEquiv` preserves Lebesgue measure. -/
@@ -369,37 +350,6 @@ theorem spectralMomentMap_jacobiSpectralChart {n : ℕ} {p : (Fin (n + 1) → �
 
 /-! ### Triangular structure and Jacobian of the Jacobi moment map -/
 
-/-- Entry formula for `symmJacobi a b i r` via the public entry lemmas. -/
-private theorem symmJacobi_apply_eq {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
-    (i r : Fin (n + 1)) :
-    symmJacobi a b i r =
-      if i = r then a i
-      else if h : i.val + 1 = r.val then b ⟨i.val, by omega⟩
-      else if h : r.val + 1 = i.val then b ⟨r.val, by omega⟩
-      else 0 := by
-  by_cases h0 : i = r
-  · subst h0; rw [ite_eq_left rfl, symmJacobi_apply_self]
-  · rw [ite_eq_right h0]
-    by_cases h1 : i.val + 1 = r.val
-    · rw [dite_eq_left h1]
-      let k : Fin n := ⟨i.val, by omega⟩
-      have hi : i = k.castSucc := Fin.ext rfl
-      have hr : r = k.succ := Fin.ext (by simp [k, h1])
-      have hentry := congrArg₂ (fun i r => symmJacobi a b i r) hi hr
-      rw [hentry, symmJacobi_apply_castSucc_succ]
-    · rw [dite_eq_right h1]
-      by_cases h2 : r.val + 1 = i.val
-      · rw [dite_eq_left h2]
-        let k : Fin n := ⟨r.val, by omega⟩
-        have hr : r = k.castSucc := Fin.ext rfl
-        have hi : i = k.succ := Fin.ext (by simp [k, h2])
-        have hentry := congrArg₂ (fun i r => symmJacobi a b i r) hi hr
-        rw [hentry, symmJacobi_apply_succ_castSucc]
-      · rw [dite_eq_right h2]
-        rcases lt_or_gt_of_ne (Fin.val_ne_of_ne h0) with hlt | hgt
-        · exact symmJacobi_apply_of_add_one_lt_right a b (by omega)
-        · exact symmJacobi_apply_of_add_one_lt_left a b (by omega)
-
 /-- Entrywise expansion of `(J ^ (m + 1)) i 0` using the tridiagonal structure of `J`. -/
 private theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (m : ℕ) (i : Fin (n + 1)) :
@@ -420,7 +370,7 @@ private theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → �
           b ⟨i.val - 1, by omega⟩ *
             (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0 else 0) := by
     intro r
-    rw [symmJacobi_apply_eq]
+    rw [symmJacobi_apply]
     split_ifs <;>
       simp only [Fin.ext_iff] at * <;>
       first
@@ -496,6 +446,34 @@ private theorem symmJacobi_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ
         · rw [dite_eq_right h, dite_eq_right h]
       rw [h1, h2, h3]
 
+private theorem symmJacobi_pow_step_down_eq {n : ℕ}
+    {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
+    (k m : ℕ) (i : Fin (n + 1)) (hik : i.val ≤ k) (hm : m + i.val ≤ 2 * k + 1)
+    (ha : ∀ j : Fin (n + 1), 2 * j.val < m + (i.val - 1) → a j = a' j)
+    (hb : ∀ j : Fin n, j.val < k → b j = b' j) :
+    (if h : 0 < i.val then
+      b' ⟨i.val - 1, by omega⟩ * (symmJacobi a' b' ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) =
+    (if h : 0 < i.val then
+      b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
+  by_cases h : 0 < i.val
+  · rw [dite_eq_left h, dite_eq_left h,
+      (hb ⟨i.val - 1, by omega⟩ (by change i.val - 1 < k; omega)).symm,
+      (symmJacobi_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
+        (fun j hj => ha j (by simpa using hj))
+        (fun j hj => hb j (by dsimp only at hj; omega))).symm]
+  · rw [dite_eq_right h, dite_eq_right h]
+
+private theorem prod_jacobi_subdiagonal_split {n : ℕ} (b : Fin n → ℝ)
+    (i k : ℕ) (hin : i < n) (hik : i < k) :
+    ∏ j ∈ Finset.univ.filter (fun j : Fin n => i ≤ j.val ∧ j.val < k), b j =
+      b ⟨i, hin⟩ * ∏ j ∈ Finset.univ.filter (fun j : Fin n => i + 1 ≤ j.val ∧ j.val < k),
+        b j := by
+  rw [← Finset.prod_insert (a := (⟨i, hin⟩ : Fin n)) (by simp)]
+  refine Finset.prod_congr ?_ fun _ _ => rfl
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+  omega
+
 /-- Leading linear dependence of `(J ^ m) i 0` on `a k` when `m + i = 2 * k + 1` and `i ≤ k`. -/
 private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
     (k : Fin (n + 1)) (m : ℕ) (i : Fin (n + 1))
@@ -513,20 +491,8 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
       have hprev : (symmJacobi a' b' ^ m) i 0 = (symmJacobi a b ^ m) i 0 :=
         (symmJacobi_pow_eq_of_eq_lt m i
           (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))).symm
-      have hdn : (if h : 0 < i.val then
-          b' ⟨i.val - 1, by omega⟩ * (symmJacobi a' b' ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) =
-          (if h : 0 < i.val then
-          b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
-        by_cases h : 0 < i.val
-        · rw [dite_eq_left h, dite_eq_left h,
-            (hb ⟨i.val - 1, by omega⟩ (by
-              -- The index constructor hides the value needed by this cutoff.
-              change i.val - 1 < _
-              omega)).symm,
-            (symmJacobi_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
-              (fun j hj => ha j (by dsimp only at hj; omega))
-              (fun j hj => hb j (by dsimp only at hj; omega))).symm]
-        · rw [dite_eq_right h, dite_eq_right h]
+      have hdn := symmJacobi_pow_step_down_eq k.val m i hik (by omega)
+        (fun j hj => ha j (by omega)) hb
       by_cases heq : i.val = k.val
       · have hik_eq : i = k := Fin.ext heq
         subst hik_eq
@@ -553,15 +519,7 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
         have hai : a' i = a i := (ha i hilt).symm
         have hbi : b' ⟨i.val, hin⟩ = b ⟨i.val, hin⟩ := (hb ⟨i.val, hin⟩ hilt).symm
         have hih := ih ⟨i.val + 1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hsplit : ∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < k.val),
-            b j = b ⟨i.val, hin⟩ *
-              ∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val + 1 ≤ j.val ∧ j.val < k.val),
-                b j := by
-          rw [← Finset.prod_insert (a := (⟨i.val, hin⟩ : Fin n)) (by simp)]
-          refine Finset.prod_congr ?_ fun _ _ => rfl
-          ext j
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-          omega
+        have hsplit := prod_jacobi_subdiagonal_split b i.val k.val hin hilt
         rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hbi, hdn, hsplit]
         calc _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
               (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
@@ -586,20 +544,8 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
       have hprev : (symmJacobi a' b' ^ m) i 0 = (symmJacobi a b ^ m) i 0 :=
         (symmJacobi_pow_eq_of_eq_lt m i
           (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))).symm
-      have hdn : (if h : 0 < i.val then
-          b' ⟨i.val - 1, by omega⟩ * (symmJacobi a' b' ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) =
-          (if h : 0 < i.val then
-          b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
-        by_cases h : 0 < i.val
-        · rw [dite_eq_left h, dite_eq_left h,
-            (hb ⟨i.val - 1, by omega⟩ (by
-              -- The index constructor hides the value needed by this cutoff.
-              change i.val - 1 < _
-              omega)).symm,
-            (symmJacobi_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
-              (fun j hj => ha j (by dsimp only at hj; omega))
-              (fun j hj => hb j (by dsimp only at hj; omega))).symm]
-        · rw [dite_eq_right h, dite_eq_right h]
+      have hdn := symmJacobi_pow_step_down_eq k.val m i hik (by omega)
+        (fun j hj => ha j (by omega)) hb
       by_cases heq : i.val = k.val
       · have hmk : m = k.val + 1 := by omega
         subst hmk
@@ -630,15 +576,7 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
       · have hilt : i.val < k.val := by omega
         have hbi : b' ⟨i.val, hin⟩ = b ⟨i.val, hin⟩ := (hb ⟨i.val, hin⟩ hilt).symm
         have hih := ih ⟨i.val + 1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hsplit : ∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < k.val),
-            b j = b ⟨i.val, hin⟩ *
-              ∏ j ∈ Finset.univ.filter (fun j : Fin n => i.val + 1 ≤ j.val ∧ j.val < k.val),
-                b j := by
-          rw [← Finset.prod_insert (a := (⟨i.val, hin⟩ : Fin n)) (by simp)]
-          refine Finset.prod_congr ?_ fun _ _ => rfl
-          ext j
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-          omega
+        have hsplit := prod_jacobi_subdiagonal_split b i.val k.val hin hilt
         rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hbi, hdn, hsplit]
         calc _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
               (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
@@ -733,7 +671,7 @@ private theorem differentiable_symmJacobi_pow_entry (n : ℕ) (m : ℕ) (i j : F
       refine Differentiable.fun_sum fun r _ => ?_
       have hJ : Differentiable ℝ fun x : Fin (2 * n + 1) → ℝ =>
           symmJacobi ((jacobiCoordEquiv n).symm x).1 ((jacobiCoordEquiv n).symm x).2 i r := by
-        simp_rw [symmJacobi_apply_eq]
+        simp_rw [symmJacobi_apply]
         split_ifs
         · simpa using differentiable_apply (⟨2 * i.val, by omega⟩ : Fin (2 * n + 1))
         · simpa using differentiable_apply (⟨2 * i.val + 1, by omega⟩ : Fin (2 * n + 1))
@@ -875,8 +813,14 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
     simp only [x, jacobiCoordEquiv_apply_odd]
     ring
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix', Matrix.det_of_isLowerTriangular M hlt]
-  rw [← (interleaveIndexEquiv n).prod_comp (fun r => M r r), Fintype.prod_sum_type]
-  simp only [interleaveIndexEquiv, Equiv.coe_fn_mk, hdiag_even, hdiag_odd]
+  rw [← (finSuccSumFinInterleaveEquiv n).prod_comp (fun r => M r r), Fintype.prod_sum_type]
+  have heven (k : Fin (n + 1)) :
+      finSuccSumFinInterleaveEquiv n (.inl k) = ⟨2 * k.val, by omega⟩ :=
+    Fin.ext (val_finSuccSumFinInterleaveEquiv_inl k)
+  have hodd (k : Fin n) :
+      finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
+    Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
+  simp only [heven, hodd, hdiag_even, hdiag_odd]
   exact prod_jacobi_diagonal n b
 
 /-! ### Bijectivity of the spectral chart and injectivity of the spectral moment map -/
