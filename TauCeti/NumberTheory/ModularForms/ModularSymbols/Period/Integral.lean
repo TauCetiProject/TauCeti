@@ -86,7 +86,8 @@ binary form with conjugated coefficients. Only the statements through `TauCeti.b
 * `TauCeti.ModularSymbols.periodIntegrand_slash_ratJ`,
   `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash_ratJ`: the integrand and the periods
   of the conjugate form `τ ↦ conj (f (-conj τ))`, the slash by the rational reflection
-  `J = diag(-1, 1)`, against a binary form `P` with coefficients in any `ℂ`-algebra,
+  `J = diag(-1, 1)`, against a binary form `P` with coefficients in any commutative semiring `S`
+  with `[Algebra S ℂ]`,
   `∫_a^b conj (f (-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) (conj P)(-z, 1) dz)`, where
   `conj P` has the conjugate coefficients;
   `TauCeti.ModularSymbols.periodIntegrand_slash_ratJ_of_real`,
@@ -530,7 +531,7 @@ theorem periodIntegrand_slash_ratJ {S : Type*} [CommSemiring S] [Algebra S ℂ] 
   fin_cases i <;> simp [coe_J_smul, mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- **The periods of the conjugate form.** For cusps `a`, `b` and a binary form `P` with
-coefficients in any `ℂ`-algebra,
+coefficients in any commutative semiring `S` with `[Algebra S ℂ]`,
 `∫_a^b conj (f (-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) (conj P)(-z, 1) dz)` in every
 weight, where `conj P` is `P` with its coefficients mapped into `ℂ` and conjugated, and `J` acts on
 the cusps by `x ↦ -x` (`TauCeti.UpperHalfPlane.ratJ_smul_coe`). The conjugate form is
