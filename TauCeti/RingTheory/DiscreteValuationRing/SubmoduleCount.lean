@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Submodule.Prod.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.CardQuot
 
 /-!
 # Submodules of given colength in a free module over a discrete valuation ring
@@ -44,6 +44,8 @@ of submodules of index `q ^ e` in `O^j`, this gives
   `TauCeti.IsDiscreteValuationRing.card_submodule_length_quotient_eq_gaussianBinomial`: the
   number of submodules of index `q ^ e`, equivalently of colength `e`, of a free module of
   rank `j + 1` is `[e + j, j]_q`.
+* `TauCeti.IsDiscreteValuationRing.finite_submodule_length_quotient_eq`: a finite free module has
+  finitely many submodules of each colength.
 * `TauCeti.IsDiscreteValuationRing.card_submodule_length_quotient_le_pow`,
   `TauCeti.IsDiscreteValuationRing.card_submodule_length_quotient_le_succ_pow_mul_pow`: the bounds
   `q ^ (e (j + 1))` and `(e + 1) ^ j q ^ (e j)`.
@@ -245,8 +247,15 @@ theorem card_submodule_length_quotient_eq_gaussianBinomial (hM : finrank O M = j
     Nat.card {L : Submodule O M // Module.length O (M ⧸ L) = e} =
       gaussianBinomial (Nat.card (ResidueField O)) (e + j) j := by
   rw [← card_submodule_cardQuot_eq_gaussianBinomial hM e]
-  exact Nat.card_congr <| Equiv.subtypeEquivRight fun L ↦ by
-    rw [TauCeti.length_eq_iff_natCard_eq_pow, cardQuot_apply]
+  exact Nat.card_congr <| Equiv.subtypeEquivRight fun _ ↦ length_quotient_eq_iff_cardQuot_eq_pow e
+
+/-- A finite free module over a discrete valuation ring with finite residue field has finitely
+many submodules of each colength `e`. -/
+theorem finite_submodule_length_quotient_eq [Module.Finite O M] (e : ℕ) :
+    Finite {L : Submodule O M // Module.length O (M ⧸ L) = e} := by
+  have := finite_submodule_pi_cardQuot_eq O (finrank O M) e
+  exact Finite.of_equiv _ <| (subtypeCardQuotEquiv (Module.finBasis O M).equivFun _).symm.trans <|
+    Equiv.subtypeEquivRight fun _ ↦ (length_quotient_eq_iff_cardQuot_eq_pow e).symm
 
 /-- The number of submodules of colength `e` of a free module of rank `j + 1` over a discrete
 valuation ring with residue field of `q` elements is at most `q ^ (e (j + 1))`. -/
