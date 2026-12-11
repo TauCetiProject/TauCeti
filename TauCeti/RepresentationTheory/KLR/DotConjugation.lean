@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.NilHecke.DotConjugation
@@ -38,7 +39,7 @@ noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
-open Polynomial
+open Polynomial BraidGroup
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
@@ -123,8 +124,9 @@ theorem reflection_mul_y_swap {r : Fin (n - 1)} {i : Fin n → I}
 /-- An equal-colour crossing followed by the reflection changes sign. -/
 @[simp]
 theorem psi_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
-    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    (h : i (strand r) = i (strandSucc r)) :
     psi (P := P) r * reflection r i = -(psi r * e i) := by
+  simp only [← mk_eq_strand r (by omega), ← mk_eq_strandSucc r (by omega)] at h
   rw [reflection_def]
   simp only [mul_add, mul_sub, add_mul, sub_mul, mul_one, ← mul_assoc]
   rw [psi_mul_y_mul_psi_mul_e_of_eq r h, psi_mul_y_succ_mul_psi_mul_e_of_eq r h]
@@ -132,9 +134,10 @@ theorem psi_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
 
 /-- On equal colours the crossing times the dot difference is the identity plus reflection. -/
 theorem psi_mul_y_sub_mul_e {r : Fin (n - 1)} {i : Fin n → I}
-    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
-    psi (P := P) r * (y ⟨r + 1, by omega⟩ - y ⟨r, by omega⟩) * e i =
+    (h : i (strand r) = i (strandSucc r)) :
+    psi (P := P) r * (y (strandSucc r) - y (strand r)) * e i =
       e i + reflection r i := by
+  simp only [← mk_eq_strand r (by omega), ← mk_eq_strandSucc r (by omega)] at h ⊢
   have h₁ := psi_mul_y (P := P) r i
   have h₂ := y_mul_psi (P := P) r i
   simp only [h, ↓reduceIte, add_mul, one_mul] at h₁ h₂
