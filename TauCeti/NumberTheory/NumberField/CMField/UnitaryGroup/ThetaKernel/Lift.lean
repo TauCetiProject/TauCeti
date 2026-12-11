@@ -34,6 +34,11 @@ the two integrations in `∫ y' · L_φ y`.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.ThetaKernel.lift_add`,
+  `TauCeti.FramedHermitianSpace.ThetaKernel.lift_smul`,
+  `TauCeti.FramedHermitianSpace.ThetaKernel.lift_add_datum`,
+  `TauCeti.FramedHermitianSpace.ThetaKernel.lift_smul_datum`: the lift is linear in the function
+  and in the datum, additivity holding for integrable integrands.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.integrable_theta_omega_mul`: for `y` of rapid decay,
   the integrand of the lift is integrable.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_lift`: the values of the
@@ -124,6 +129,37 @@ theorem lift_def (φ : X) (y : adelicUnitaryGroup E s → ℂ) (h : adelicUnitar
     Θ.lift ν φ y h = ∫ g, Θ.θ (Θ.ω (g, h) φ) * y g ∂ν :=
   (rfl)
 
+/-- The lift of the zero function is zero. -/
+@[simp]
+theorem lift_zero (φ : X) (h : adelicUnitaryGroup E t) : Θ.lift ν φ 0 h = 0 := by
+  simp [lift_def]
+
+/-- The lift is homogeneous in the function. -/
+theorem lift_smul (φ : X) (c : ℂ) (y : adelicUnitaryGroup E s → ℂ) (h : adelicUnitaryGroup E t) :
+    Θ.lift ν φ (c • y) h = c * Θ.lift ν φ y h := by
+  simp only [lift_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
+/-- The lift is additive in the function, for integrable integrands. -/
+theorem lift_add (φ : X) {y y' : adelicUnitaryGroup E s → ℂ} {h : adelicUnitaryGroup E t}
+    (hy : Integrable (fun g ↦ Θ.θ (Θ.ω (g, h) φ) * y g) ν)
+    (hy' : Integrable (fun g ↦ Θ.θ (Θ.ω (g, h) φ) * y' g) ν) :
+    Θ.lift ν φ (y + y') h = Θ.lift ν φ y h + Θ.lift ν φ y' h := by
+  simp only [lift_def, Pi.add_apply, mul_add]
+  exact integral_add hy hy'
+
+/-- The lift is homogeneous in the datum. -/
+theorem lift_smul_datum (c : ℂ) (φ : X) (y : adelicUnitaryGroup E s → ℂ)
+    (h : adelicUnitaryGroup E t) : Θ.lift ν (c • φ) y h = c * Θ.lift ν φ y h := by
+  simp only [lift_def, map_smul, smul_eq_mul, mul_assoc, integral_const_mul]
+
+/-- The lift is additive in the datum, for integrable integrands. -/
+theorem lift_add_datum {φ φ' : X} {y : adelicUnitaryGroup E s → ℂ} {h : adelicUnitaryGroup E t}
+    (hφ : Integrable (fun g ↦ Θ.θ (Θ.ω (g, h) φ) * y g) ν)
+    (hφ' : Integrable (fun g ↦ Θ.θ (Θ.ω (g, h) φ') * y g) ν) :
+    Θ.lift ν (φ + φ') y h = Θ.lift ν φ y h + Θ.lift ν φ' y h := by
+  simp only [lift_def, map_add, add_mul]
+  exact integral_add hφ hφ'
+
 /-- Right translation of the argument of the lift by `k` is the lift with datum `ω (1, k) φ`. -/
 theorem lift_mul_right (φ : X) (y : adelicUnitaryGroup E s → ℂ) (h k : adelicUnitaryGroup E t) :
     Θ.lift ν φ y (h * k) = Θ.lift ν (Θ.ω (1, k) φ) y h := by
@@ -170,13 +206,9 @@ theorem exists_continuousLinearMap_lift (hy : S.HasRapidDecay y)
   obtain ⟨C, -, A, hC⟩ := Θ.exists_norm_lift_le ν hy
   let L (h : adelicUnitaryGroup E t) : X →ₗ[ℂ] ℂ :=
     { toFun φ := Θ.lift ν φ y h
-      map_add' φ φ' := by
-        simp only [lift_def, map_add, add_mul]
-        exact integral_add (Θ.integrable_theta_omega_mul ν hy hym φ h)
-          (Θ.integrable_theta_omega_mul ν hy hym φ' h)
-      map_smul' c φ := by
-        simp only [lift_def, map_smul, smul_eq_mul, mul_assoc, integral_const_mul,
-          RingHom.id_apply] }
+      map_add' φ φ' := Θ.lift_add_datum ν (Θ.integrable_theta_omega_mul ν hy hym φ h)
+        (Θ.integrable_theta_omega_mul ν hy hym φ' h)
+      map_smul' c φ := Θ.lift_smul_datum ν c φ y h }
   refine ⟨fun h ↦ (L h).mkContinuous (C * T.height h ^ A) fun φ ↦ ?_, fun φ h ↦ ?_⟩
   · exact (hC φ h).trans_eq (by ring)
   · rw [LinearMap.mkContinuous_apply]
