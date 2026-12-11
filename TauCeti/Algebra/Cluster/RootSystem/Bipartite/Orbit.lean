@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Walk
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import Mathlib.Algebra.Pointwise.Stabilizer
 import TauCeti.Algebra.Group.Basic
+import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.LongestElement
 
@@ -73,6 +74,21 @@ theorem bipartiteAlmostPosReflection_involutive
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) :
     (b.bipartiteAlmostPosReflection c x).symm = b.bipartiteAlmostPosReflection c x :=
   b.almostPosRootReflection_symm _ _
+
+/-- A function invariant under both bipartite reflections `τ_true` and `τ_false` is invariant
+under every element of the subgroup `⟨τ_true, τ_false⟩` they generate. -/
+theorem apply_eq_of_mem_closure_bipartiteAlmostPosReflection {α : Type*} {β : Sort*}
+    [MulAction (Equiv.Perm b.almostPosRoots) α]
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {f : α → β}
+    (hf : ∀ x a, f (b.bipartiteAlmostPosReflection c x • a) = f a)
+    {g : Equiv.Perm b.almostPosRoots}
+    (hg : g ∈ Subgroup.closure
+      ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
+        Set (Equiv.Perm b.almostPosRoots)))
+    (a : α) : f (g • a) = f a := by
+  refine TauCeti.apply_eq_of_mem_closure (fun t ht a ↦ ?_) hg a
+  rcases ht with rfl | rfl
+  exacts [hf true a, hf false a]
 
 @[simp] lemma bipartiteAlmostPosReflection_almostPosNegativeSimple_of_eq
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {x : Bool} {i : b.support} (hi : c i = x) :
@@ -258,6 +274,22 @@ lemma almostPosChain_recolorOfEquiv_boolNot (b : P.Base)
       almostPosChain b c i m := by
   have hc : ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) i = !(c i) := rfl
   rw [almostPosChain, almostPosChain, hc, almostPosWalk_recolorOfEquiv_boolNot, Bool.not_not]
+
+/-- Inverting a nonempty alternating walk that starts in the colour of `j` sends `-α_i` into the
+alternating chain of `-α_i`: to its `m`-th term when the last step of the walk has the colour of
+`i`, and to its `(m - 1)`-th term otherwise. -/
+lemma almostPosWalk_inv_almostPosNegativeSimple (b : P.Base)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support) {m : ℕ} (hm1 : 1 ≤ m) :
+    (almostPosWalk b c (c j) m)⁻¹ (b.almostPosNegativeSimple i) =
+      almostPosChain b c i (if c i = altBool (c j) (m - 1) then m else m - 1) := by
+  rw [almostPosWalk_inv_eq_rev]
+  by_cases hci : c i = altBool (c j) (m - 1)
+  · rw [ite_eq_left hci, ← hci, almostPosChain_def]
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm1
+    rw [Nat.add_sub_cancel] at hci ⊢
+    rw [ite_eq_right hci, almostPosWalk_succ_left, Equiv.Perm.mul_apply,
+      b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne c hci,
+      ← Bool.eq_not_of_ne hci, almostPosChain_def]
 
 end AlmostPosWalk
 
