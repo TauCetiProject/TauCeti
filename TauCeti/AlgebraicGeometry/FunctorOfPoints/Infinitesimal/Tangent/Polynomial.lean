@@ -33,7 +33,7 @@ case the identity computes a Jacobian ratio: if `c : T →ₗ[k] V` is injective
   a tangent polynomial of rank `d` of `(c, u)` at `y`.
 * `TauCeti.FunctorOfPoints.isTangentPoly_C_mul_projectiveCharpolyRev`: tangent data `(T, v, A)`
   make `C a * det (1 - X A)` a tangent polynomial, for every `a ∈ k`.
-* `TauCeti.FunctorOfPoints.forgetSMul`, `TauCeti.FunctorOfPoints.isTangentPoly_forget_smul`:
+* `TauCeti.FunctorOfPoints.forgetSMul`, `TauCeti.FunctorOfPoints.isTangentPoly_forgetSMul`:
   on the affine line `A ↦ A`, the maps `c = id` and `u = λ •` have the tangent polynomial
   `C a * (1 - C λ * X)` of rank `1` at `0`.
 * `TauCeti.FunctorOfPoints.IsTangentPoly.exists_eq_C_mul_charpolyRev`: over an infinite field,
@@ -138,7 +138,7 @@ theorem isTangentPoly_C_mul_projectiveCharpolyRev {T : Type u} [AddCommGroup T] 
 /-- **A tangent polynomial on the affine line**: for `c = id` and `u = l •` on `A ↦ A`, at the
 point `0`, `C a * (1 - C l * X)` is a tangent polynomial of rank `1`, with `T = k`, `v = (0, id)`
 and `A = l • 1`. -/
-theorem isTangentPoly_forget_smul (l a : k) :
+theorem isTangentPoly_forgetSMul (l a : k) :
     IsTangentPoly 1 (𝟙 _) (forgetSMul l) (0 : k) (C a * (1 - C l * X)) := by
   refine isTangentPoly_iff.2 ⟨k, inferInstance, inferInstance, inferInstance,
     (TrivSqZeroExt.inr (LinearMap.id : Dual k k) : TrivSqZeroExt k (Dual k k)), l • 1,
