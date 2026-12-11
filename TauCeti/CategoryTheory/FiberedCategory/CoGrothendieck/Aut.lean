@@ -40,13 +40,11 @@ the automorphisms of the line bundle.
 
 ## Main declarations
 
-* `CategoryTheory.Pseudofunctor.CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`: a morphism of
-  `∫ᶜ F` with invertible base and fibre components is invertible; conversely the fibre component
-  of an isomorphism is an isomorphism.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ι_map_comp_eq_comp_ι_map`: a morphism of `∫ᶜ F`
   intertwines two fibre morphisms when its fibre component does.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.autMk`: the automorphism of `(S, x)` given by an
-  automorphism `g` of `S` and an isomorphism `x ≅ g^* x`.
+  automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `exists_eq_autMk` every automorphism
+  of `(S, x)` has this form.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ker_mapAut_forget`: the kernel of
   `Aut (S, x) → Aut S` is the image of `Aut x`, and `mapAut_ι_injective` says `Aut x` embeds.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.mem_range_mapAut_forget_iff`: the image of
@@ -74,25 +72,6 @@ open Opposite Bicategory CategoryTheory.Functor
 
 variable {𝒮 : Type u₁} [Category.{v₁} 𝒮] {F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.{v₂, u₂}}
 
-/-- The fibre component of an isomorphism of `∫ᶜ F` is an isomorphism. -/
-instance isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso φ] : IsIso φ.fiber :=
-  have : IsStronglyCartesian (forget F) φ.base φ :=
-    IsStronglyCartesian.of_isIso (forget F) ((forget F).map φ) φ
-  isIso_fiber_of_isStronglyCartesian φ
-
-/-- A morphism of `∫ᶜ F` whose base and fibre components are isomorphisms is an isomorphism. -/
-lemma isIso_of_isIso_base_of_isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso φ.base]
-    [IsIso φ.fiber] : IsIso φ :=
-  have := isStronglyCartesian_of_isIso_fiber φ
-  IsStronglyCartesian.isIso_of_base_isIso (forget F) φ.base φ
-
-/-- The fibre inclusion `ι F S` is faithful: its fibre component is the morphism itself followed by
-an isomorphism. -/
-instance faithful_ι (S : 𝒮) : (ι F S).Faithful :=
-  -- `ι F S` is `Fiber.inducedFunctor (comp_const F S) ⋙ fiberInclusion` by definition
-  -- (Mathlib's `Fiber.inducedFunctor_comp`).
-  inferInstanceAs (Fiber.inducedFunctor (comp_const F S) ⋙ Fiber.fiberInclusion).Faithful
-
 /-- A morphism `φ : a ⟶ b` of `∫ᶜ F` intertwines `ι h` and `ι h'`, for endomorphisms `h` of the
 fibre of `a` and `h'` of the fibre of `b`, as soon as the fibre component of `φ` intertwines `h`
 and `φ.base^* h'`. -/
@@ -102,6 +81,9 @@ lemma ι_map_comp_eq_comp_ι_map {a b : ∫ᶜ F} (φ : a ⟶ b) {h : a.fiber �
     (ι F a.base).map h ≫ φ = φ ≫ (ι F b.base).map h' := by
   ext
   · exact (Category.id_comp _).trans (Category.comp_id _).symm
+  -- `erw` is needed here and below: the composites in the goal use the composition of
+  -- `CoGrothendieck.category`, while Mathlib's `categoryStruct_comp_fiber` is stated for
+  -- `CoGrothendieck.categoryStruct`, and `rw` and `simp` do not see through this instance.
   · erw [categoryStruct_comp_fiber, categoryStruct_comp_fiber]
     -- Unfold the components of `ι`: `((ι F S).map g).base` is `𝟙 S` and `((ι F S).map g).fiber`
     -- is `g` followed by the inverse of the unit comparison of `F`.
@@ -117,11 +99,13 @@ lemma ι_map_comp_eq_comp_ι_map {a b : ∫ᶜ F} (φ : a ⟶ b) {h : a.fiber �
     -- unit comparisons cancelling each other and transports along equalities of 1-morphisms.
     have n := (F.mapId ⟨op a.base⟩).inv.toNatTrans.naturality φ.fiber
     simp only [Category.assoc, ← reassoc_of% n, Cat.Hom.inv_hom_id_toNatTrans_app_assoc]
+    -- The functor applied to `φ.fiber` is the identity functor only up to unfolding `Cat.Hom.id`.
     erw [Functor.id_map, reassoc_of% w]
     simp only [Functor.map_comp, Category.assoc]
     simp only [← Functor.map_comp_assoc _ ((F.mapId ⟨op b.base⟩).inv.toNatTrans.app b.fiber),
       Cat.Hom.inv_hom_id_toNatTrans_app, Functor.map_id, Category.id_comp, eqToIso.inv,
       PrelaxFunctor.map₂_eqToHom, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app]
+    -- The two transports are between objects that agree only up to unfolding `Cat.Hom.comp`.
     erw [eqToHom_trans]
 
 variable {S : 𝒮} {x : F.obj ⟨op S⟩}
@@ -151,9 +135,27 @@ lemma mapAut_forget_autMk (g : Aut S) (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).t
     (forget F).mapAut _ (autMk g ψ) = g :=
   Aut.ext (Iso.ext (autMk_asIso_hom_base g ψ))
 
+/-- Every automorphism `e` of `(S, x)` is `autMk g ψ` for its image `g` in `Aut S` and some
+`ψ : x ≅ f^* x`, namely its fibre component, where `f` is any description of the morphism
+underlying `g`. -/
+lemma exists_eq_autMk (e : Aut (⟨S, x⟩ : ∫ᶜ F)) {g : Aut S} (hg : (forget F).mapAut _ e = g)
+    {f : S ⟶ S} (hf : g.asIso.hom = f) :
+    ∃ ψ : x ≅ (F.map f.op.toLoc).toFunctor.obj x, e = autMk g (ψ ≪≫ eqToIso (by rw [hf])) := by
+  subst hg hf
+  -- The base of `e` is its image in `Aut S`, so its fibre component has the required type.
+  let ψ := @asIso _ _ _ _ e.asIso.hom.fiber (isIso_fiber e.asIso.hom)
+  exact ⟨ψ, (Aut.ext (Iso.ext (autMk_asIso_hom ((forget F).mapAut _ e) ψ).symm)).trans
+    (congrArg (autMk _) (by rw [eqToIso_refl]; exact (Iso.trans_refl ψ).symm))⟩
+
 /-- The fibre inclusion `Aut x → Aut (S, x)` is injective. -/
 lemma mapAut_ι_injective (x : F.obj ⟨op S⟩) : Function.Injective ((ι F S).mapAut x) :=
   fun _ _ h ↦ Aut.ext (Iso.ext ((ι F S).map_injective congr(($h).asIso.hom)))
+
+/-- An automorphism of `x` lies over the identity of `S`. -/
+@[simp]
+lemma mapAut_forget_mapAut_ι (φ : Aut x) :
+    (forget F).mapAut (⟨S, x⟩ : ∫ᶜ F) ((ι F S).mapAut x φ) = 1 :=
+  Aut.ext (Iso.ext (ι_map_base F S φ.asIso.hom))
 
 /-- **The kernel of the projection.** An automorphism of `(S, x)` lies over the identity of `S`
 exactly when it comes from an automorphism of `x`. -/
@@ -168,13 +170,15 @@ theorem ker_mapAut_forget (x : F.obj ⟨op S⟩) :
     subst hb
     refine ⟨.of (asIso f ≪≫ (Cat.Hom.toNatIso (F.mapId ⟨op S⟩)).app x), Aut.ext (Iso.ext ?_)⟩
     ext
-    · rfl
+    · exact (ι_map_base F S (asIso f ≪≫ (Cat.Hom.toNatIso (F.mapId ⟨op S⟩)).app x).hom).symm
     · simp only [op_id, Quiver.Hom.id_toLoc, Cat.Hom.id_toFunctor, mapAut_apply_asIso, mapIso_hom,
         Iso.trans_hom, Iso.app_hom, ι_map_fiber, Cat.Hom.toNatIso_hom, Category.assoc,
         Cat.Hom.hom_inv_id_toNatTrans_app, Category.comp_id]
+      -- The transport is along `(F.map (𝟙 S).op.toLoc).obj x = (F.map (𝟙 ⟨op S⟩)).obj x`, whose
+      -- sides agree only up to unfolding; `simp` cannot rewrite the ill-typed target here.
       exact (Category.comp_id f).symm.trans (congrArg (f ≫ ·) (eqToHom_refl _ rfl).symm)
   · rintro ⟨φ, rfl⟩
-    exact Aut.ext (Iso.ext (rfl : 𝟙 S = 𝟙 S))
+    exact mapAut_forget_mapAut_ι φ
 
 /-- **The image of the projection.** An automorphism `g` of `S` lifts to an automorphism of
 `(S, x)` exactly when `x ≅ g^* x`. -/
@@ -208,16 +212,10 @@ variable {x H} in
 lemma mem_autOver_iff {e : Aut (⟨S, x⟩ : ∫ᶜ F)} : e ∈ autOver x H ↔ (forget F).mapAut _ e ∈ H :=
   Iff.rfl
 
-/-- An automorphism of `x` lies over the identity of `S`. -/
-@[simp]
-lemma mapAut_forget_mapAut_ι (φ : Aut x) :
-    (forget F).mapAut (⟨S, x⟩ : ∫ᶜ F) ((ι F S).mapAut x φ) = 1 :=
-  Aut.ext (Iso.ext (rfl : 𝟙 S = 𝟙 S))
-
 /-- The automorphisms of `x`, as automorphisms of `(S, x)` over the identity of `S`. -/
 noncomputable def autOverFiber : Aut x →* autOver x H :=
   ((ι F S).mapAut x : Aut x →* Aut (⟨S, x⟩ : ∫ᶜ F)).codRestrict (autOver x H) fun φ ↦
-    (congrArg (· ∈ H) (mapAut_forget_mapAut_ι x φ)).mpr H.one_mem
+    (congrArg (· ∈ H) (mapAut_forget_mapAut_ι φ)).mpr H.one_mem
 
 variable {x H} in
 @[simp]
@@ -266,7 +264,12 @@ lemma ker_autOverProj : (autOverProj x hT).ker = (autOverFiber x T.range).range 
   · obtain ⟨φ, hφ⟩ := (ker_mapAut_forget x).le (MonoidHom.mem_ker.2 h)
     exact ⟨φ, Subtype.ext ((coe_autOverFiber φ).trans hφ)⟩
   · rintro ⟨φ, rfl⟩
-    exact (congrArg ((forget F).mapAut _) (coe_autOverFiber φ)).trans (mapAut_forget_mapAut_ι x φ)
+    exact (congrArg ((forget F).mapAut _) (coe_autOverFiber φ)).trans (mapAut_forget_mapAut_ι φ)
+
+/-- The automorphisms of `x` project to the unit. -/
+@[simp]
+lemma autOverProj_autOverFiber (φ : Aut x) : autOverProj x hT (autOverFiber x T.range φ) = 1 :=
+  MonoidHom.mem_ker.1 ((ker_autOverProj x hT).ge ⟨φ, rfl⟩)
 
 /-- **The image of the projection.** An element `p` is the projection of an automorphism of
 `(S, x)` over the image of `T` exactly when `x ≅ g^* x` for the automorphism `g = T p`, given by

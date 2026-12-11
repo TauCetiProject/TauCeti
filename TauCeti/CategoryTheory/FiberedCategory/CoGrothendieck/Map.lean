@@ -18,7 +18,10 @@ Let `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat` be a pseudofunctor and `L` a cle
 
 This file shows that this round trip is compatible with strong transformations. A morphism of
 `∫ᶜ F` is strongly cartesian iff its fibre component is an isomorphism
-(`CoGrothendieck.isStronglyCartesian_iff_isIso_fiber`). Hence, for `α : F ⟶ G`, Mathlib's
+(`CoGrothendieck.isStronglyCartesian_iff_isIso_fiber`). In particular a morphism is an isomorphism
+iff its base and fibre components are (`CoGrothendieck.isIso_fiber`,
+`CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`), and the fibre inclusion `CoGrothendieck.ι` is
+faithful (`CoGrothendieck.faithful_ι`). Hence, for `α : F ⟶ G`, Mathlib's
 functor `CoGrothendieck.map α` is a cartesian functor over `𝒮` (`CoGrothendieck.basedMap α`). On
 fibres it is `α` itself (`CoGrothendieck.toFiberCompFiberFunctorIso`), and the strong
 transformation it induces between the pseudofunctors of cleavages commutes with
@@ -105,6 +108,25 @@ isomorphism. -/
 lemma isStronglyCartesian_iff_isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) :
     IsStronglyCartesian (forget F) φ.base φ ↔ IsIso φ.fiber :=
   ⟨fun _ ↦ isIso_fiber_of_isStronglyCartesian φ, fun _ ↦ isStronglyCartesian_of_isIso_fiber φ⟩
+
+/-- The fibre component of an isomorphism of `∫ᶜ F` is an isomorphism. -/
+instance isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso φ] : IsIso φ.fiber :=
+  have : IsStronglyCartesian (forget F) φ.base φ :=
+    IsStronglyCartesian.of_isIso (forget F) ((forget F).map φ) φ
+  isIso_fiber_of_isStronglyCartesian φ
+
+/-- A morphism of `∫ᶜ F` whose base and fibre components are isomorphisms is an isomorphism. -/
+lemma isIso_of_isIso_base_of_isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso φ.base]
+    [IsIso φ.fiber] : IsIso φ :=
+  have := isStronglyCartesian_of_isIso_fiber φ
+  IsStronglyCartesian.isIso_of_base_isIso (forget F) φ.base φ
+
+/-- The fibre inclusion `ι F S` is faithful: its fibre component is the morphism itself followed by
+an isomorphism. -/
+instance faithful_ι (S : 𝒮) : (ι F S).Faithful :=
+  -- `ι F S` is `Fiber.inducedFunctor (comp_const F S) ⋙ fiberInclusion` by definition
+  -- (Mathlib's `Fiber.inducedFunctor_comp`).
+  inferInstanceAs (Fiber.inducedFunctor (comp_const F S) ⋙ Fiber.fiberInclusion).Faithful
 
 variable (F) in
 /-- `∫ᶜ F` as a category over `𝒮`. -/

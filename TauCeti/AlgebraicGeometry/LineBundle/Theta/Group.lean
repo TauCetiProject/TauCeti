@@ -35,18 +35,19 @@ under translation, which is the kernel `K(L)` of the pairing of `L` when the Pic
 is trivial (`range_thetaGroupPoint_eq_pairingKernel`), for instance over a field. The automorphisms
 of a line bundle are the global units `Γ(G, 𝒪_G)ˣ`, and when every global function on `G` comes
 from `S`, as for an abelian variety, they are central in the theta group
-(`thetaGroupScalar_mem_center`). Over a field `K` the theta group of a line bundle on a proper
-integral group scheme is therefore a central extension of `K(L)(K)` by `Kˣ`.
+(`thetaGroupScalar_mem_center`). Over a field the theta group of a line bundle on a proper
+integral group scheme is therefore a central extension of `K(L)` by `Aut L`; the identification of
+`Aut L` with the units of the field is not formalized here.
 
-The theta group of `L` over a test scheme `T` is the theta group of the base change of `L` to
-`G ×_S T` over `T`.
+This file defines the theta group on `S`-points only. Its value on a test scheme `T` would be the
+theta group of the base change of `L` to `G ×_S T` over `T`; that functor is not constructed here.
 
 ## Conventions
 
 The group law is Mumford's. A product `a * b` in `Aut (G, M)` is the composite `b ≫ a`, so
 `(x, φ) * (y, ψ) = (xy, t_y^* φ ∘ ψ)` for `φ : M ≅ t_x^* M` and `ψ : M ≅ t_y^* M`, up to the
-isomorphism `t_y^* t_x^* M ≅ t_{xy}^* M`. Some sources, among them the Tau Ceti roadmap, write
-elements as `(x, χ)` with `χ : t_x^* M ≅ M` and multiply by `(x, χ)(y, χ') = (xy, χ ∘ t_x^* χ')`.
+isomorphism `t_y^* t_x^* M ≅ t_{xy}^* M`. One can instead write elements as `(x, χ)` with
+`χ : t_x^* M ≅ M` and multiply by `(x, χ)(y, χ') = (xy, χ ∘ t_x^* χ')`.
 The map `α : (x, φ) ↦ (x, φ⁻¹)` reverses products between the two groups, so
 `α [u, v] = [α v⁻¹, α u⁻¹] = [α u, α v]⁻¹` when commutators are central, as for a line bundle on
 a commutative `G` with central scalars. Since `α` also sends the scalar `(1, c)` to `(1, c⁻¹)`,
@@ -57,6 +58,8 @@ the two inversions cancel, and both conventions give the same commutator pairing
 * `TauCeti.AlgebraicGeometry.translationAut G`: the translations of `G` by its `S`-points, as
   automorphisms of the underlying scheme.
 * `TauCeti.AlgebraicGeometry.thetaGroup M`: the theta group of `M`.
+* `TauCeti.AlgebraicGeometry.thetaGroupMk x ψ`: the element `(x, ψ)`, and
+  `exists_eq_thetaGroupMk` says every element is of this form.
 * `TauCeti.AlgebraicGeometry.thetaGroupPoint M`: the projection `(x, ψ) ↦ x`.
 * `TauCeti.AlgebraicGeometry.thetaGroupScalar M`: the inclusion `φ ↦ (1, φ)` of the automorphisms
   of `M`.
@@ -106,8 +109,7 @@ theorem translationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
     (translationAut G x).asIso.hom = (leftTranslation x).hom.left := by
   unfold translationAut
   simp only [MonoidHom.coe_comp, Function.comp_apply, Functor.mapAut_apply_asIso,
-    Functor.mapIso_hom, leftTranslationHom_apply_asIso]
-  rfl
+    Functor.mapIso_hom, leftTranslationHom_apply_asIso, Over.forget_map]
 
 /-- Distinct `S`-points translate the underlying scheme of `G` differently. -/
 theorem translationAut_injective : Function.Injective (translationAut G) :=
@@ -165,6 +167,7 @@ noncomputable def thetaGroupScalar : Aut M →* thetaGroup M :=
   CoGrothendieck.autOverFiber (F := Descent.modulesPseudofunctor) M _
 
 /-- The automorphism `(1, φ)` of `(G, M)` is the image of `φ` under the inclusion of the fibre. -/
+@[simp]
 theorem coe_thetaGroupScalar (φ : Aut M) :
     (thetaGroupScalar M φ : Aut (⟨G.left, M⟩ : ∫ᶜ Descent.modulesPseudofunctor.{u})) =
       (CoGrothendieck.ι Descent.modulesPseudofunctor G.left).mapAut M φ := by
@@ -181,6 +184,50 @@ over the unit point exactly when it is an automorphism of `M`. -/
 theorem ker_thetaGroupPoint : (thetaGroupPoint M).ker = (thetaGroupScalar M).range := by
   unfold thetaGroupPoint thetaGroupScalar
   exact CoGrothendieck.ker_autOverProj _ _
+
+/-- The automorphisms of `M` lie over the unit point. -/
+@[simp]
+theorem thetaGroupPoint_thetaGroupScalar (φ : Aut M) :
+    thetaGroupPoint M (thetaGroupScalar M φ) = 1 :=
+  MonoidHom.mem_ker.1 (ker_thetaGroupPoint.ge ⟨φ, rfl⟩)
+
+/-- The element `(x, ψ)` of the theta group of `M`, for an `S`-point `x` of `G` and an isomorphism
+`ψ : M ≅ t_x^* M`. -/
+noncomputable def thetaGroupMk (x : 𝟙_ (Over S) ⟶ G)
+    (ψ : M ≅ (Scheme.Modules.pullback (leftTranslation x).hom.left).obj M) : thetaGroup M :=
+  ⟨CoGrothendieck.autMk (translationAut G x)
+      (ψ ≪≫ eqToIso (by rw [translationAut_apply_asIso_hom]; rfl)),
+    mem_thetaGroup_iff.2 ⟨x, (translationAut_apply_asIso_hom x).symm.trans
+      (CoGrothendieck.autMk_asIso_hom_base _ _).symm⟩⟩
+
+/-- The automorphism of `(G, M)` underlying `thetaGroupMk x ψ`. -/
+theorem coe_thetaGroupMk (x : 𝟙_ (Over S) ⟶ G)
+    (ψ : M ≅ (Scheme.Modules.pullback (leftTranslation x).hom.left).obj M) :
+    (thetaGroupMk x ψ : Aut (⟨G.left, M⟩ : ∫ᶜ Descent.modulesPseudofunctor.{u})) =
+      CoGrothendieck.autMk (translationAut G x)
+        (ψ ≪≫ eqToIso (by rw [translationAut_apply_asIso_hom]; rfl)) := by
+  unfold thetaGroupMk
+  rfl
+
+/-- The point of `(x, ψ)` is `x`. -/
+@[simp]
+theorem thetaGroupPoint_thetaGroupMk (x : 𝟙_ (Over S) ⟶ G)
+    (ψ : M ≅ (Scheme.Modules.pullback (leftTranslation x).hom.left).obj M) :
+    thetaGroupPoint M (thetaGroupMk x ψ) = x :=
+  thetaGroupPoint_eq_iff.2 ((translationAut_apply_asIso_hom x).symm.trans
+    ((CoGrothendieck.autMk_asIso_hom_base _ _).symm.trans
+      congr(($(coe_thetaGroupMk x ψ)).asIso.hom.base).symm))
+
+/-- Every element of the theta group is `(x, ψ)` for its point `x` and some `ψ : M ≅ t_x^* M`. -/
+theorem exists_eq_thetaGroupMk (a : thetaGroup M) :
+    ∃ ψ : M ≅ (Scheme.Modules.pullback (leftTranslation (thetaGroupPoint M a)).hom.left).obj M,
+      a = thetaGroupMk (thetaGroupPoint M a) ψ := by
+  have ha : (Pseudofunctor.CoGrothendieck.forget _).mapAut _ a.val =
+      translationAut G (thetaGroupPoint M a) :=
+    Aut.ext (Iso.ext (by
+      rw [translationAut_apply_asIso_hom, leftTranslation_thetaGroupPoint_hom_left]; rfl))
+  obtain ⟨ψ, hψ⟩ := CoGrothendieck.exists_eq_autMk a.val ha (translationAut_apply_asIso_hom _)
+  exact ⟨ψ, Subtype.ext (hψ.trans (coe_thetaGroupMk _ ψ).symm)⟩
 
 /-- **The image of the projection.** An `S`-point `x` of `G` is the point of an element of the
 theta group of `M` exactly when `M ≅ t_x^* M`. -/
@@ -220,10 +267,9 @@ theorem thetaGroupScalar_mem_center (hG : Function.Surjective G.hom.appTop)
     thetaGroupScalar L.obj φ ∈ Subgroup.center (thetaGroup L.obj) := by
   obtain ⟨r, hr⟩ := (Scheme.Modules.existsUnique_globalSectionsSmul_eq L.obj φ.asIso.hom).exists
   obtain ⟨c, rfl⟩ := hG r
-  unfold thetaGroupScalar
-  refine CoGrothendieck.autOverFiber_mem_center (F := Descent.modulesPseudofunctor) L.obj _
-    φ fun a ha ↦ ?_
-  obtain ⟨x, hx⟩ := mem_thetaGroup_iff.1 (by unfold thetaGroup; exact ha)
+  rw [Subgroup.mem_center_iff]
+  rintro ⟨a, ha⟩
+  obtain ⟨x, hx⟩ := mem_thetaGroup_iff.1 ha
   -- A translation is a morphism over `S`, so it fixes the global functions pulled back from `S`,
   -- and pulling back multiplication by such a function along it gives multiplication by the same
   -- function.
@@ -235,8 +281,9 @@ theorem thetaGroupScalar_mem_center (hG : Function.Surjective G.hom.appTop)
           (L.obj.globalSectionsSmul (G.hom.appTop c)) := by
     rw [Scheme.Modules.pullback_map_globalSectionsSmul, hc,
       Scheme.Modules.globalSectionsSmul_naturality]
-  rw [← hr]
-  exact key _
+  refine Subtype.ext ?_
+  simp only [Subgroup.coe_mul, coe_thetaGroupScalar]
+  exact (CoGrothendieck.commute_mapAut_ι a φ (by rw [← hr]; exact key _)).eq
 
 /-- **The scalars are central over a field.** For a line bundle `L` on an integral group scheme
 `G` that is universally closed over a field `K`, for instance an abelian variety, the automorphisms
