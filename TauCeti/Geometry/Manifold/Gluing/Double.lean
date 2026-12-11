@@ -21,7 +21,11 @@ model and regularity.
 The general results on compatible gluings then apply to the double. If `X` is a `C^n` manifold,
 `TopCat.GlueData.IsCompatible.isManifold` makes the double a `C^n` manifold for the glued atlas
 `TopCat.GlueData.chartedSpace`, and `TopCat.GlueData.IsCompatible.isLocalDiffeomorph_ι` makes the
-two canonical maps from `X` into it `C^n` local diffeomorphisms. The double is Hausdorff only when
+two canonical maps from `X` into it `C^n` local diffeomorphisms. The fold map back to `X` is the
+identity on each copy, so it too is a local diffeomorphism. For `n ≠ 0`, every value of the fold
+is therefore regular.
+
+The double is Hausdorff only when
 `U` is closed (`TauCeti.t2Space_doubleGlueData_iff`), so the gluing theorem supplies manifold
 structures that need not be Hausdorff. The basic example is the plane with a doubled origin, a
 complex manifold which is not Hausdorff.
@@ -30,6 +34,8 @@ complex manifold which is not Hausdorff.
 
 * `TauCeti.isCompatible_doubleGlueData`: the double of a charted space along an open subset is a
   compatible gluing.
+* `TauCeti.isLocalDiffeomorph_doubleFold` shows that the fold from the double to `X` is a local
+  diffeomorphism.
 
 ## References
 

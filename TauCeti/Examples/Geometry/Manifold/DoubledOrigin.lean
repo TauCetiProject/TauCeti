@@ -55,7 +55,7 @@ theorem exists_diffeomorph_doubleFold_fiber_zero :
   have hf := exists_regularFiber_smoothEmbedding (by simp : (1 : ℕ∞ω) ≤ ∞) h.contMDiff
     BoundarylessManifold.isInteriorPoint (h.isRegularValue (by simp) 0)
   -- The regular-fibre model has dimension dim ℝ − dim ℝ.
-  erw [Nat.sub_self (Module.finrank ℝ ℝ)] at hf
+  rw [Nat.sub_self] at hf
   obtain ⟨a, ha, hemb, _⟩ := hf
   refine ⟨a, ha, hemb, ?_⟩
   let := a

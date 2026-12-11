@@ -13,7 +13,8 @@ public import TauCeti.Topology.Category.TopCat.GlueData
 Gluing two copies of a topological space `X` along an open subset `U` by the identity gives the
 gluing data `TauCeti.doubleGlueData X U`. Two points of the glued space coming from the charts
 are equal exactly when they are images of the same point of `X`, lying in `U` if the charts
-differ (`TauCeti.doubleGlueData_ι_eq_iff`).
+differ (`TauCeti.doubleGlueData_ι_eq_iff`). The fold map sends both images back to the original
+point of `X`.
 
 Each chart of the double is an open copy of `X`, but the double is Hausdorff only when `X` is
 Hausdorff and `U` is closed (`TauCeti.t2Space_doubleGlueData_iff`). The failure happens at the
@@ -31,6 +32,9 @@ homeomorphic to `ℂ` but not Hausdorff.
 * `TauCeti.doubleGlueData`: two copies of `X` glued along `U` by the identity.
 * `TauCeti.doubleGlueData_ι_eq_iff`, `TauCeti.mem_doubleGlueData_chartRel_iff`: the gluing
   relation.
+* `TauCeti.doubleFold` restricts to the identity on each copy of `X`.
+* `TauCeti.doubleFoldFiberEquiv` identifies the fibre over a point outside `U` with `Bool`,
+  one point from each copy.
 * `TauCeti.t2Space_doubleGlueData_iff`: the double is Hausdorff exactly when `X` is Hausdorff and
   `U` is closed.
 * `TauCeti.not_isClosed_doubleGlueData_chartRel`: a point of `closure U` outside `U` makes the
