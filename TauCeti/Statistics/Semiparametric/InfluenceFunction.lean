@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Statistics.Semiparametric.ModelPaths
+import Mathlib.Analysis.Calculus.TangentCone.Real
 
 /-!
 # Pathwise derivatives and efficient influence functions
@@ -16,9 +17,10 @@ parameter along each path as a continuous linear function of that path's score. 
 function represents that linear function by inner products on the tangent space.
 
 The efficient influence function, or canonical gradient, is the unique such representer in the
-tangent space. Projecting any influence function onto the tangent space recovers it. The
-discarded component is orthogonal to the tangent space, which gives the Pythagorean identity
-for squared norms and the Loewner lower bound on second-moment matrices.
+tangent space. It depends only on the parameter values along the paths, by
+`HasPathwiseDerivative.efficientInfluence_eq`. Projecting any influence function onto the tangent
+space recovers it. The discarded component is orthogonal to the tangent space, which gives the
+Pythagorean identity for squared norms and the Loewner lower bound on second-moment matrices.
 
 ## References
 
@@ -144,6 +146,23 @@ theorem IsInfluenceFunction.eq_efficientInfluence (hφ : IsInfluenceFunction F �
   have hj := (ClosedSubmodule.mem_toSubmodule_iff _ _).mpr (hmem j)
   simpa only [starProjection_eq_self_iff.mpr hj] using
     isInfluenceFunction_iff_starProjection.mp hφ j
+
+/-- Two pathwise derivatives of the same parameter values have the same canonical gradient. -/
+theorem HasPathwiseDerivative.efficientInfluence_eq [ContinuousSMul ℝ (EuclideanSpace ℝ κ)]
+    {value : ι → ℝ → EuclideanSpace ℝ κ}
+    {ψ₂' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ} (h₁ : HasPathwiseDerivative F value ψ')
+    (h₂ : HasPathwiseDerivative F value ψ₂') :
+    efficientInfluence F ψ' = efficientInfluence F ψ₂' := by
+  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : κ ↦ ℝ)
+  have : T2Space (EuclideanSpace ℝ κ) := e.toHomeomorph.isEmbedding.t2Space
+  have : ContinuousAdd (EuclideanSpace ℝ κ) :=
+    e.toHomeomorph.isInducing.continuousAdd e.toLinearEquiv.toAddEquiv
+  refine IsInfluenceFunction.eq_efficientInfluence ?_ (efficientInfluence_mem F ψ')
+  refine isInfluenceFunction_iff.mpr fun i j ↦ ?_
+  have hscore : ψ₂' (F.score i) = ψ' (F.score i) :=
+    (uniqueDiffWithinAt_Ici 0).eq_deriv _ (h₂.hasDerivWithinAt i) (h₁.hasDerivWithinAt i)
+  rw [hscore]
+  exact isInfluenceFunction_iff.mp (isInfluenceFunction_efficientInfluence F ψ') i j
 
 /-- The squared norm of any influence function coordinate decomposes into the squared norm
 of the canonical gradient coordinate and that of the orthogonal residual. -/
