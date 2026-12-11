@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Valuation.Pair
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # Primitive frames over a valuation pair
@@ -18,20 +22,22 @@ adeles inside the finite adeles of a Dedekind domain
 (`IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`). An `n × p` matrix `X` over
 `A` with a left inverse over `A` becomes *primitive*, the image of a matrix over `R` with a left
 inverse over `R`, after right multiplication by an element of `GL_p(A)`, and this element can be
-chosen block upper triangular for any ranking of the columns.
+chosen block upper triangular for any ranking of the columns by a preorder.
 
 ## Main results
 
-* `Subring.IsValuationPair.exists_mem_blockTriangularGroup_mul_eq_map`: for a ranking `wt` of the
-  columns, some `b ∈ GL_p(A)` block upper triangular for `wt` makes `X b` primitive.
+* `Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`: for a ranking `wt` of the columns
+  by a preorder, some `b ∈ GL_p(A)` block upper triangular for `wt` makes `X b` primitive.
 
 ## Method
 
-Triangular row reduction over the valuation pair
+Refine `wt` to a ranking `r : p → ℕ` that strictly increases along `wt`
+(`TauCeti.exists_injective_nat_lt_of_apply_lt`). Triangular row reduction over the valuation pair
 (`Subring.IsValuationPair.exists_blockTriangular_and_eq_zero_off_range`) gives `W ∈ GL_n(R)` with
 `W X = E T`, where `E` is the standard frame on the image of an embedding `p ↪ n` and `T` is
-block triangular. The left inverse of `X` makes `T` invertible, and `b = T⁻¹`, `Y = W⁻¹ E` and
-`M = Eᵀ W` work.
+block triangular for `r`. The left inverse of `X` makes `T` invertible, and `b = T⁻¹`,
+`Y = W⁻¹ E` and `M = Eᵀ W` work. Inverting needs the linear order on `ℕ`
+(`Matrix.blockTriangular_inv_of_blockTriangular`), and triangularity for `r` implies it for `wt`.
 
 ## Provenance
 
@@ -53,53 +59,61 @@ open Matrix
 namespace Subring
 
 variable {A : Type*} [CommRing A] {R : Subring A} {n p α : Type*} [Fintype n] [Fintype p]
-  [DecidableEq p] [LinearOrder α]
+  [DecidableEq p] [Preorder α]
 
 /-- **Primitive frames up to block triangular changes of basis.** Let `R ⊆ A` be a valuation pair,
-`X` an `n × p` matrix over `A` with a left inverse and `wt` a ranking of `p`. Then `X b` is
-primitive (the image of a matrix `Y` over `R` with a left inverse over `R`) for some
+`X` an `n × p` matrix over `A` with a left inverse and `wt` a ranking of `p` by a preorder. Then
+`X b` is primitive (the image of a matrix `Y` over `R` with a left inverse over `R`) for some
 `b ∈ GL_p(A)` block upper triangular for `wt`. -/
-theorem IsValuationPair.exists_mem_blockTriangularGroup_mul_eq_map (hR : R.IsValuationPair)
+theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPair)
     (wt : p → α) {X : Matrix n p A} {L : Matrix p n A} (hL : L * X = 1) :
-    ∃ b ∈ TauCeti.blockTriangularGroup A wt, ∃ (Y : Matrix n p R) (M : Matrix p n R),
+    ∃ b : GL p A, (b : Matrix p p A).BlockTriangular wt ∧ ∃ (Y : Matrix n p R) (M : Matrix p n R),
       M * Y = 1 ∧ X * (b : Matrix p p A) = Y.map Subtype.val := by
   classical
   cases subsingleton_or_nontrivial A
   · have : Subsingleton R := Subtype.val_injective.subsingleton
-    exact ⟨1, one_mem _, 0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+    exact ⟨1, blockTriangular_one, 0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
   obtain ⟨e⟩ : Nonempty (p ↪ n) := Function.Embedding.nonempty_of_card_le <| by
     simpa [hL, rank_one] using (rank_mul_le_right L X).trans (rank_le_card_height X)
-  obtain ⟨W, hT, h0⟩ := hR.exists_blockTriangular_and_eq_zero_off_range X e wt
+  obtain ⟨r, -, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt wt
+  obtain ⟨W, hT, h0⟩ := hR.exists_blockTriangular_and_eq_zero_off_range X e r
   set W' := GeneralLinearGroup.map R.subtype W
-  -- `W X = Eₚ T` with `Eₚ` the standard frame on the coordinates `e` and `T = (W X)|ₑ`.
+  -- `W X = E T` with `E` the standard frame on the coordinates `e` and `T = (W X)|ₑ`.
   set T := ((W' : Matrix n n A) * X).submatrix e id
-  set Ep : Matrix n p R := Matrix.of fun i k ↦ if i = e k then 1 else 0
-  have hY : (W' : Matrix n n A) * X = Ep.map Subtype.val * T := by
+  set E : Matrix n p R := (1 : Matrix n n R).submatrix id e
+  have hE : E.map Subtype.val = (1 : Matrix n n A).submatrix id e := by
+    rw [← submatrix_map, Matrix.map_one _ rfl rfl]
+  have hY : (W' : Matrix n n A) * X = (1 : Matrix n n A).submatrix id e * T := by
     refine Matrix.ext fun i j ↦ ?_
     by_cases hi : i ∈ Set.range e
     · obtain ⟨k, rfl⟩ := hi
-      have hk : (Ep.map Subtype.val * T) (e k) j = T k j := by
-        rw [Matrix.mul_apply, Finset.sum_eq_single k (fun l _ hl ↦ by
-          simp [Ep, e.injective.ne hl.symm]) (by simp)]
-        simp [Ep]
-      rw [hk]
-      rfl
-    · rw [h0 i hi j, Matrix.mul_apply, Finset.sum_eq_zero fun k _ ↦ ?_]
-      have hik : i ≠ e k := fun h ↦ hi ⟨k, h.symm⟩
-      simp [Ep, hik]
-  have hTL : (L * ((W'⁻¹ : GL n A) : Matrix n n A) * Ep.map Subtype.val) * T = 1 := by
-    rw [Matrix.mul_assoc, ← hY, ← Matrix.mul_assoc, Matrix.mul_assoc L, Units.inv_mul,
-      Matrix.mul_one, hL]
+      simp [T, Matrix.mul_apply, Matrix.one_apply, e.injective.eq_iff]
+    · rw [h0 i hi j, submatrix_one_mul_apply_eq_zero T hi j]
+  -- The left inverse of `X` gives a left inverse of `T`, so `T` is a unit.
+  have hTL : L * ((W'⁻¹ : GL n A) : Matrix n n A) * (1 : Matrix n n A).submatrix id e * T = 1 := by
+    simp only [Matrix.mul_assoc]
+    rw [← hY, ← Matrix.mul_assoc (W'⁻¹ : GL n A).val, Units.inv_mul, Matrix.one_mul, hL]
   let Tu : GL p A := ⟨T, _, mul_eq_one_comm.mp hTL, hTL⟩
-  refine ⟨Tu⁻¹, inv_mem (TauCeti.mem_blockTriangularGroup_iff.mpr hT),
-    ((W⁻¹ : GL n R) : Matrix n n R) * Ep, Epᵀ * (W : Matrix n n R), ?_, ?_⟩
-  · rw [Matrix.mul_assoc, ← Matrix.mul_assoc W.val, Units.mul_inv, Matrix.one_mul]
-    refine Matrix.ext fun i j ↦ ?_
-    simp [Ep, Matrix.mul_apply, Matrix.one_apply, Function.swap, e.injective.eq_iff, eq_comm]
-  · have hX : X = ((W'⁻¹ : GL n A) : Matrix n n A) * (Ep.map Subtype.val * T) := by
+  have hTu : (Tu : Matrix p p A) = T := rfl
+  -- `Tu⁻¹` is block triangular for the linear ranking `r`, hence for `wt`.
+  have hTu' : ((Tu⁻¹ : GL p A) : Matrix p p A).BlockTriangular r :=
+    TauCeti.mem_blockTriangularGroup_iff.mp <|
+      inv_mem (TauCeti.mem_blockTriangularGroup_iff.mpr hT)
+  -- The entries of `W⁻¹` over `A` are those of `W⁻¹` over `R` (`GeneralLinearGroup.map`).
+  have hW : ((W'⁻¹ : GL n A) : Matrix n n A) = ((W⁻¹ : GL n R) : Matrix n n R).map Subtype.val :=
+    rfl
+  refine ⟨Tu⁻¹, fun _ _ h ↦ hTu' (hr _ _ h), ((W⁻¹ : GL n R) : Matrix n n R) * E,
+    Eᵀ * (W : Matrix n n R), ?_, ?_⟩
+  · simp only [Matrix.mul_assoc, E, transpose_submatrix, transpose_one]
+    rw [← Matrix.mul_assoc W.val, Units.mul_inv, Matrix.one_mul]
+    exact submatrix_one_mul_submatrix_one e
+  · have hX : X = ((W'⁻¹ : GL n A) : Matrix n n A) * ((1 : Matrix n n A).submatrix id e * T) := by
       rw [← hY, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-    rw [hX, Matrix.mul_assoc, Matrix.mul_assoc]
-    rw [show T = (Tu : Matrix p p A) from rfl, Units.mul_inv, Matrix.mul_one]
-    exact (Matrix.map_mul (f := R.subtype)).symm
+    -- `Subtype.val` is the coercion of the ring homomorphism `R.subtype`.
+    have hmap : (((W⁻¹ : GL n R) : Matrix n n R) * E).map Subtype.val =
+        ((W⁻¹ : GL n R) : Matrix n n R).map Subtype.val * E.map Subtype.val :=
+      Matrix.map_mul (f := R.subtype)
+    rw [hX, hmap, hE, ← hW, ← hTu]
+    simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
 end Subring
