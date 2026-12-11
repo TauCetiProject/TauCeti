@@ -89,7 +89,12 @@ theorem exists_mul_eq_one_of_columnFourier_ne_zero [DecidableEq a]
     (h : ψ.columnFourier f x z ≠ 0) : ∃ L : Matrix a b R, L * x = 1 := by
   obtain ⟨v, hv⟩ := ψ.exists_ne_zero_of_columnFourier_ne_zero h
   obtain ⟨L, hL⟩ := hs _ hv
-  exact ⟨L.toRows₁, submatrix_mul_submatrix_eq_one Sum.inl_injective hL⟩
+  have hblock := submatrix_mul_submatrix_eq_one (e := Sum.inl) Sum.inl_injective hL
+  -- The `Sum.inl` submatrices are definitionally `toRows₁` and `toCols₁`;
+  -- express them as blocks to use the projection lemma for `fromCols`.
+  change L.toRows₁ * (fromCols x v).toCols₁ = 1 at hblock
+  rw [Matrix.toCols₁_fromCols] at hblock
+  exact ⟨L.toRows₁, hblock⟩
 
 /-- The partial Fourier transform transports a matrix covariance law through the added columns.
 The target basis change `u` acts on the Fourier rows by right multiplication; the source
