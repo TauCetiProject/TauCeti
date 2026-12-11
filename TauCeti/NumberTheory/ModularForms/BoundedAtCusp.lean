@@ -133,6 +133,7 @@ lemma IsBoundedAt.const_smul {f : ℍ → ℂ} (a : α) (hf : IsBoundedAt c f k)
 
 /-- **A function vanishes at `c` exactly when its square does**, in twice the weight: for every
 `g`, `(f * f) ∣[2 k] g = |det g| • (f ∣[k] g) ^ 2`. -/
+@[simp]
 lemma isZeroAt_mul_self_iff {f : ℍ → ℂ} : IsZeroAt c (f * f) (2 * k) ↔ IsZeroAt c f k := by
   refine forall₂_congr fun A _ ↦ ?_
   have hd : (|(A.det : ℝ)| : ℝ) ≠ 0 := abs_ne_zero.mpr A.det.ne_zero
@@ -150,6 +151,7 @@ lemma isZeroAt_mul_self_iff {f : ℍ → ℂ} : IsZeroAt c (f * f) (2 * k) ↔ I
 
 /-- **A function is bounded at `c` exactly when its square is**, in twice the weight: for every
 `g`, `(f * f) ∣[2 k] g = |det g| • (f ∣[k] g) ^ 2`. -/
+@[simp]
 lemma isBoundedAt_mul_self_iff {f : ℍ → ℂ} :
     IsBoundedAt c (f * f) (2 * k) ↔ IsBoundedAt c f k := by
   refine forall₂_congr fun A _ ↦ ?_

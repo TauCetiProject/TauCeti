@@ -110,40 +110,38 @@ theorem exists_card_stabilizer_mul_add_eq_two_mul (τ : ℍ) :
     rw [Int.subNatNat_eq_coe, nsmul_eq_mul] at h
     linear_combination h
 
-/-- **In even weight `div ψ` is even** at the orbits of `ℍ`: for `k = 2 l`, the order of `ψ` there
-is twice that of the descent `φ` of `r / f ^ l`, as the pullback of `φ` times `f ^ l` is `r` and
-that of `ψ` times `f ^ (2 l)` is `r ^ 2`. -/
-theorem even_referenceFunctionDivisor_ofQuotient (hk : Even k) (τ : ℍ) :
-    Even (hr.referenceFunctionDivisor ω hΓ hω hω₀ (ofQuotient (Quotient.mk _ τ))) := by
+/-- **In even weight `div ψ` is even**: for `k = 2 l`, `ψ` is the square of the descent `φ` of
+`r / f ^ l`, since the pullback of `φ` times `f ^ l` is `r` and that of `ψ` times `f ^ (2 l)` is
+`r ^ 2`. -/
+theorem even_referenceFunctionDivisor (hk : Even k) (x : Γ.CompactifiedQuotient) :
+    Even (hr.referenceFunctionDivisor ω hΓ hω hω₀ x) := by
   obtain ⟨l, rfl⟩ := hk
   have hl : IsAutomorphySection Γ' (2 * (l : ℤ)) (V : Set Γ.CompactifiedQuotient) r := by
     simpa [two_mul] using hr.isAutomorphySection
-  have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)))
-  rw [WeilDivisor.coeff] at hd
-  -- `(φ ∘ π) f ^ l = r` and `(ψ ∘ π) f ^ (2 l) = r ^ 2`, read as orders at `τ`
-  have h := congrArg (MeromorphicFunction.order τ)
-    (comap_ofMeromorphic_descend_mul ω hΓ hω hω₀ hr.ofCusp_mem hl hr.meromorphicAt)
-  rw [AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap, order_pullbackCoeffPow,
-    ← hd] at h
-  have h2 := congrArg (MeromorphicFunction.order τ) (hr.comap_referenceFunction_mul ω hΓ hω hω₀)
-  rw [AddValuation.map_mul, AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap,
-    ← hr.coe_referenceFunctionDivisor_apply ω hΓ hω hω₀, order_pullbackCoeffPow, ← hd, ← h] at h2
-  have : Finite (stabilizer Γ τ) := (ProperlyDiscontinuousSMul.finite_stabilizer τ).to_subtype
-  have he : 0 < Nat.card (stabilizer Γ τ) := Nat.card_pos
-  generalize MeromorphicFunction.order (ofQuotient (Quotient.mk _ τ))
-    (MeromorphicFunction.ofMeromorphic (meromorphicAt_descend_div ω hΓ hω hr.ofCusp_mem hl
-      hr.meromorphicAt)) = b at h2
+  have hφ := comap_ofMeromorphic_descend_mul ω hΓ hω hω₀ hr.ofCusp_mem hl hr.meromorphicAt
+  set φ := MeromorphicFunction.ofMeromorphic
+    (meromorphicAt_descend_div ω hΓ hω hr.ofCusp_mem hl hr.meromorphicAt)
+  have hpow : pullbackCoeffPow ω hω (l + l) = pullbackCoeffPow ω hω l ^ 2 := by
+    rw [pullbackCoeffPow_add, sq]
+  -- `(ψ ∘ π) f ^ (2 l) = r ^ 2 = (φ ^ 2 ∘ π) f ^ (2 l)`, and `f ^ (2 l) ≠ 0`
+  have h2 : compactifiedQuotientUpperHalfPlaneComap Γ (hr.referenceFunction ω hΓ hω) *
+      pullbackCoeffPow ω hω (l + l) =
+        compactifiedQuotientUpperHalfPlaneComap Γ (φ ^ 2) * pullbackCoeffPow ω hω (l + l) := by
+    rw [hr.comap_referenceFunction_mul ω hΓ hω hω₀, map_pow, hpow, ← hφ]
+    ring
+  have hψ : hr.referenceFunction ω hΓ hω = φ ^ 2 :=
+    (compactifiedQuotientUpperHalfPlaneComap Γ).toRingHom.injective
+      (mul_right_cancel₀ (pullbackCoeffPow_ne_zero ω hω hω₀ (l + l)) h2)
+  have h := hr.coe_referenceFunctionDivisor_apply ω hΓ hω hω₀ x
+  rw [hψ, AddValuation.map_pow] at h
+  generalize MeromorphicFunction.order x φ = b at h
   induction b with
   | top =>
-    rw [WithTop.mul_top (by exact_mod_cast he.ne')] at h2
-    simp only [top_add] at h2
-    norm_cast at h2
+    rw [two_nsmul, top_add] at h
+    exact absurd h WithTop.coe_ne_top
   | coe b =>
-    refine ⟨b, mul_left_cancel₀ (b := _) (Int.natCast_ne_zero.mpr he.ne') ?_⟩
-    norm_cast at h2
-    rw [nsmul_eq_mul, nsmul_eq_mul] at h2
-    push_cast at h2
-    linear_combination h2
+    rw [← WithTop.coe_nsmul, WithTop.coe_inj] at h
+    exact ⟨b, by rw [h, two_nsmul]⟩
 
 /-- **The parity at an orbit of `ℍ`**: `div ψ + D_{2 k}` has the parity of the floor correction
 `⌊k δ(x)⌋ = ⌊k (e - 1) / e⌋`. In odd weight `e` is odd, since `r ≠ 0` forces `-1 ∉ Γ'`; in even
@@ -154,7 +152,8 @@ theorem referenceFunctionDivisor_add_automorphyDivisor_ofQuotient_emod_two (τ :
       ⌊(k : ℝ) * orbifoldDefect
         (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) : Γ.CompactifiedQuotient)⌋ % 2 := by
   rcases Nat.even_or_odd k with hk | hk
-  · obtain ⟨t, ht⟩ := hr.even_referenceFunctionDivisor_ofQuotient ω hΓ hω hω₀ hk τ
+  · obtain ⟨t, ht⟩ :=
+      hr.even_referenceFunctionDivisor ω hΓ hω hω₀ hk (ofQuotient (Quotient.mk _ τ))
     obtain ⟨l, rfl⟩ := hk
     have hl : ((l + l : ℕ) : ℤ) * ω.divisor (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) =
         2 * (l * ω.divisor (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) := by
@@ -220,12 +219,13 @@ theorem referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two_of_not_is
     (hk : Odd k) {C : Γ.CuspOrbit} (hC : ¬C.IsRegular Γ') :
     (hr.referenceFunctionDivisor ω hΓ hω hω₀ (ofCusp C) +
       automorphyDivisor ω k (ofCusp C)) % 2 = 1 := by
-  obtain ⟨D, rfl, hD⟩ := Subgroup.CuspOrbit.exists_conj_eq_neg_one hC
-  obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective D.scaling
-  obtain ⟨g, hgΓ, hg⟩ := exists_mem_coe_eq_generator hΓ D
+  obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective C.cuspDatum.scaling
+  obtain ⟨g, hgΓ, hg⟩ := exists_mem_coe_eq_generator hΓ C.cuspDatum
   obtain ⟨m, hm⟩ := hr.exists_referenceFunctionDivisor_add_automorphyDivisor_ofCusp_eq ω hΓ hω
-    hω₀ D hs hg hgΓ (ρ := 1) <| by
-      rw [hD s g hs hg hgΓ, ((Int.odd_natCast k).mpr hk).neg_one_zpow, pow_one]
+    hω₀ C.cuspDatum hs hg hgΓ (ρ := 1) <| by
+      rw [Subgroup.CuspOrbit.conj_eq_neg_one_of_not_isRegular hΓ hC C.cuspOrbit_cuspDatum hs hg
+        hgΓ, ((Int.odd_natCast k).mpr hk).neg_one_zpow, pow_one]
+  rw [C.cuspOrbit_cuspDatum] at hm
   omega
 
 /-- **The parity at a cusp**, in odd weight: `div ψ + D_{2 k}` is even at the regular cusps and odd

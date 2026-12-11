@@ -144,6 +144,7 @@ variable {N} in
 /-- **Every cusp of `Γ(N)` is regular**, for the image of `Γ(N)` in `SL(2, ℝ)`. For `N ∣ 2` that
 image contains `-1`. Otherwise the trace of an element of `Γ(N)` is `2` modulo `N ^ 2`
 (`CongruenceSubgroup.sq_dvd_two_sub_trace_of_mem_Gamma`), so it is never `-2`. -/
+@[simp]
 theorem isRegular_cuspOrbit_Gamma (C : ((Gamma N).map sl2zToPSL2R).CuspOrbit) :
     C.IsRegular ((Gamma N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
   by_cases h2 : N ∣ 2

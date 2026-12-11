@@ -256,11 +256,7 @@ theorem automorphySectionsToMeromorphic_injective :
   intro F hF0
   have h := hr.comap_automorphySectionsToMeromorphic_mul ω hΓ hω hω₀ F
   rw [hF0, map_zero, zero_mul] at h
-  ext σ
-  have hσ := congrArg (fun φ : MeromorphicFunction ℍ ↦ φ σ) h
-  rw [MeromorphicFunction.coe_zero, MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
-    ((isAutomorphySection_coe F).mdifferentiableAt σ trivial).continuousAt] at hσ
-  exact (OnePoint.coe_injective hσ).symm
+  exact eq_zero_of_ofMeromorphic_eq_zero h.symm
 
 /-- **The square of a section.** For a global section `F` of weight `k` with meromorphic function
 `φ = F / r`, the meromorphic function `F ^ 2 / f ^ k` of the global section `F ^ 2` of weight
@@ -296,6 +292,16 @@ theorem referenceLift_apply {φ : MeromorphicFunction Γ.CompactifiedQuotient} {
     rw [compactifiedQuotientUpperHalfPlaneComap_apply, MeromorphicFunction.coe_finitePart h1]
   exact MeromorphicFunction.finitePart_of_eq_coe (MeromorphicFunction.mul_apply_of_eq_coe hc
     (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt hr.meromorphicAt h2))
+
+/-- **A global section is the lift of its meromorphic function** `F / r`. -/
+theorem referenceLift_automorphySectionsToMeromorphic
+    (F : automorphySections Γ' k (univ : Set Γ.CompactifiedQuotient)) :
+    hr.referenceLift (hr.automorphySectionsToMeromorphic ω hΓ hω hω₀ F) = F := by
+  funext τ
+  rw [referenceLift, hr.comap_automorphySectionsToMeromorphic_mul ω hΓ hω hω₀ F]
+  exact MeromorphicFunction.finitePart_of_eq_coe
+    (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
+      ((isAutomorphySection_coe F).mdifferentiableAt τ trivial).continuousAt)
 
 include hω₀ in
 /-- The square of `(φ ∘ π) r` is `(φ ^ 2 ψ ∘ π) f ^ k`. -/
@@ -441,27 +447,20 @@ theorem referenceLift_mul_self :
 
 include hΓ hφ in
 /-- **The transformation law of the lift**, from those of `φ ∘ π` and of `r`, at the points of a
-punctured neighbourhood where both are finite and continuous, and by continuity everywhere. -/
+punctured neighbourhood where both are finite and continuous, and by continuity everywhere
+(`UpperHalfPlane.apply_smul_of_eventually_nhdsNE`). -/
 theorem referenceLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
     hr.referenceLift φ (g • τ) =
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (k : ℤ) * hr.referenceLift φ τ := by
-  have hc := (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous
-  have := (chartAt ℂ τ).nhdsNE_neBot (mem_chart_source ℂ τ)
-  have hgc : Continuous fun σ : ℍ ↦ g • σ := continuous_const_smul g
-  have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨(hgc.tendsto τ).mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun σ hσ ↦ (MulAction.injective g).ne hσ⟩
-  refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] τ)
-    ((hc.tendsto (g • τ)).comp ((hgc.tendsto τ).mono_left nhdsWithin_le_nhds))
-    ((((mdifferentiable_denom_zpow _ _).continuous.tendsto τ).mul (hc.tendsto τ)).mono_left
-      nhdsWithin_le_nhds) ?_
+  have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) := (punctured_nhds_smul g τ).ge
+  refine apply_smul_of_eventually_nhdsNE
+    (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous ?_
   filter_upwards [(compactifiedQuotientUpperHalfPlaneComap Γ φ).eventually_ne_infty τ,
     (hr.meromorphicAt τ).eventually_contMDiffAt,
     htr.eventually (hr.meromorphicAt (g • τ)).eventually_contMDiffAt] with σ h1 h2 h3
   rw [compactifiedQuotientUpperHalfPlaneComap_apply] at h1
   have hσ := ofQuotient_quotientMk_smul hΓ.le hg σ
   have h1' : φ (ofQuotient (Quotient.mk _ (g • σ))) ≠ ∞ := by rwa [hσ]
-  simp only [Function.comp_apply]
   rw [hr.referenceLift_apply h1' h3.continuousAt, hr.referenceLift_apply h1 h2.continuousAt, hσ,
     hr.isAutomorphySection.apply_smul g hg σ]
   ring
@@ -523,6 +522,17 @@ theorem toMeromorphic_automorphySectionsEquivDivisorSections
       hr.automorphySectionsToMeromorphic ω hΓ hω hω₀ F := by
   simp only [automorphySectionsEquivDivisorSections, LinearEquiv.trans_apply,
     LinearEquiv.ofInjective_symm_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
+
+/-- The global section of weight `k` attached to a global section of `𝒪(D_k)` is the lift of its
+meromorphic function against the reference section. -/
+@[simp]
+theorem coe_automorphySectionsEquivDivisorSections_symm_apply
+    (φ : divisorSections (hr.referenceDivisor ω hΓ hω hω₀) ⊤) :
+    ((hr.automorphySectionsEquivDivisorSections ω hΓ hω hω₀).symm φ : ℍ → ℂ) =
+      hr.referenceLift (divisorSections.toMeromorphic _ φ) := by
+  obtain ⟨F, rfl⟩ := (hr.automorphySectionsEquivDivisorSections ω hΓ hω hω₀).surjective φ
+  rw [LinearEquiv.symm_apply_apply, toMeromorphic_automorphySectionsEquivDivisorSections,
+    referenceLift_automorphySectionsToMeromorphic]
 
 end Divisor
 

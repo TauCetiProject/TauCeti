@@ -550,6 +550,18 @@ private theorem hasLocalFrame_ofQuotient
       exact (ψ.automorphyFrame_mul_automorphyDescent_of_mem hΓ.ge hkr hVo hf hfd hr
         (τ := ⟨σ, hσ' hσ⟩) hσV).symm
 
+/-- A local section over a neighbourhood of the cusp orbit of `D` is holomorphic on a horodisc of
+`D` of nonnegative height. -/
+theorem exists_mdifferentiableOn_horodisc {D : Γ.CuspDatum} {V : Opens Γ.CompactifiedQuotient}
+    (hV : ofCusp D.cuspOrbit ∈ V) {G : ℍ → ℂ}
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
+    ∃ A, 0 ≤ A ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G (TauCeti.Subgroup.CuspDatum.horodisc D A) := by
+  obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
+  refine ⟨max A 0, le_max_right A 0, fun σ hσ ↦ ?_⟩
+  exact (hG.mdifferentiableAt σ (hA ((ofQuotient_mem_cuspNhd_iff D A).mpr
+    ⟨σ, TauCeti.Subgroup.CuspDatum.horodisc_antitone D (le_max_left A 0) hσ, rfl⟩)))
+      |>.mdifferentiableWithinAt
+
 /-- **The coefficient of a section at a cusp is holomorphic at the cusp.** If `G` is a local
 section over a neighbourhood `V` of the cusp orbit of `D`, its coefficient with respect to the frame
 at the cusp is analytic at `q = 0`: on a high horodisc `G` is holomorphic and it is bounded at
@@ -560,15 +572,11 @@ theorem analyticAt_automorphyDescent_zero {D : Γ.CuspDatum} {s g : SL(2, ℝ)}
     {V : Opens Γ.CompactifiedQuotient} (hV : ofCusp D.cuspOrbit ∈ V) {G : ℍ → ℂ}
     (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
     AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r G) 0 := by
-  obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
-  have hfd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G (TauCeti.Subgroup.CuspDatum.horodisc D (max A 0)) :=
-    fun σ hσ ↦ (hG.mdifferentiableAt σ (hA ((ofQuotient_mem_cuspNhd_iff D A).mpr
-      ⟨σ, TauCeti.Subgroup.CuspDatum.horodisc_antitone D (le_max_left A 0) hσ, rfl⟩)))
-        |>.mdifferentiableWithinAt
+  obtain ⟨A, hA, hfd⟩ := exists_mdifferentiableOn_horodisc hV hG
   exact (TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent hs hg hk
     (fun τ _ ↦ hG.apply_smul g hgΓ τ) hfd ((OnePoint.isBoundedAt_iff
-      (CuspDatum.mapGL_inv_smul_infty hs)).mp (hG.isBoundedAt D hV)) (le_max_right A 0)
-        hr.le).analyticAt (ball_mem_nhds 0 (Real.exp_pos _))
+      (CuspDatum.mapGL_inv_smul_infty hs)).mp (hG.isBoundedAt D hV)) hA hr.le).analyticAt
+        (ball_mem_nhds 0 (Real.exp_pos _))
 
 /-- **The coefficient of the square of a section at a cusp.** Let `F` be a local section of weight
 `k` over a neighbourhood of the cusp orbit of `D`, and let `s` and `g ∈ Γ'` lift the scaling and
@@ -582,22 +590,17 @@ theorem automorphyDescent_mul_self_eventuallyEq {D : Γ.CuspDatum} {s g : SL(2, 
     (hF : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) F) :
     TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * k) 0 (F * F) =ᶠ[𝓝 0]
       (fun q ↦ q ^ r) * TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r F ^ 2 := by
-  obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
-  have hsub (σ : ℍ) (hσ : σ ∈ TauCeti.Subgroup.CuspDatum.horodisc D (max A 0)) :
-      ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) ∈ V :=
-    hA ((ofQuotient_mem_cuspNhd_iff D A).mpr
-      ⟨σ, TauCeti.Subgroup.CuspDatum.horodisc_antitone D (le_max_left A 0) hσ, rfl⟩)
+  obtain ⟨A, hA, hfd⟩ := exists_mdifferentiableOn_horodisc hV hF
   have hFF := hF.mul_self
   have hd := TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent hs hg hk
-    (fun τ _ ↦ hF.apply_smul g hgΓ τ)
-    (fun σ hσ ↦ (hF.mdifferentiableAt σ (hsub σ hσ)).mdifferentiableWithinAt)
+    (fun τ _ ↦ hF.apply_smul g hgΓ τ) hfd
     ((OnePoint.isBoundedAt_iff (CuspDatum.mapGL_inv_smul_infty hs)).mp (hF.isBoundedAt D hV))
-    (le_max_right A 0) hr.le
+    hA hr.le
   refine ((TauCeti.Subgroup.CuspDatum.eqOn_automorphyDescent hs hg
     (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg k) (fun τ _ ↦ hFF.apply_smul g hgΓ τ)
-    (fun σ hσ ↦ (hFF.mdifferentiableAt σ (hsub σ hσ)).mdifferentiableWithinAt)
+    (hfd.mul hfd)
     ((OnePoint.isBoundedAt_iff (CuspDatum.mapGL_inv_smul_infty hs)).mp (hFF.isBoundedAt D hV))
-    (le_max_right A 0) two_pos ((continuousOn_id.pow r).mul (hd.continuousOn.pow 2))
+    hA two_pos ((continuousOn_id.pow r).mul (hd.continuousOn.pow 2))
     fun τ hτ ↦ ?_).eventuallyEq_of_mem (ball_mem_nhds 0 (Real.exp_pos _))).symm
   -- the square of the frame of weight `k` and exponent `r` is `q ^ r` times the frame of weight
   -- `2 k` and exponent `0`

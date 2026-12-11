@@ -292,6 +292,18 @@ theorem meromorphicAt_coe_automorphySections {k : ℤ}
   meromorphicAt_of_eventually_mdifferentiableAt
     (.of_forall fun σ ↦ (isAutomorphySection_coe F).mdifferentiableAt σ trivial)
 
+omit [DiscreteTopology Γ] in
+/-- A global section whose meromorphic function on `ℍ` is zero is zero. -/
+theorem eq_zero_of_ofMeromorphic_eq_zero {k : ℤ}
+    {F : automorphySections Γ' k (univ : Set Γ.CompactifiedQuotient)}
+    (h : MeromorphicFunction.ofMeromorphic (meromorphicAt_coe_automorphySections F) = 0) :
+    F = 0 := by
+  ext σ
+  have hσ := congrArg (fun φ : MeromorphicFunction ℍ ↦ φ σ) h
+  rw [MeromorphicFunction.coe_zero, MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
+    ((isAutomorphySection_coe F).mdifferentiableAt σ trivial).continuousAt] at hσ
+  exact OnePoint.coe_injective hσ
+
 include hΓ in
 /-- The descent of `F / f ^ n` is meromorphic at every point of `X(Γ)`, for a section `F` of
 weight `2 n` over an open set containing the cusps that is meromorphic on `ℍ`: a global section,
@@ -415,11 +427,7 @@ theorem automorphySectionsToMeromorphic_injective :
   intro F hF0
   have h := comap_automorphySectionsToMeromorphic_mul ω hΓ hω hω₀ F
   rw [hF0, map_zero, zero_mul] at h
-  ext σ
-  have hσ := congrArg (fun φ : MeromorphicFunction ℍ ↦ φ σ) h
-  rw [MeromorphicFunction.coe_zero, MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
-    ((isAutomorphySection_coe F).mdifferentiableAt σ trivial).continuousAt] at hσ
-  exact (OnePoint.coe_injective hσ).symm
+  exact eq_zero_of_ofMeromorphic_eq_zero h.symm
 
 section Divisor
 
@@ -549,16 +557,9 @@ theorem meromorphicLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (2 * (n : ℤ)) *
         meromorphicLift ω hω n φ τ := by
   have hgΓ : ((g : PSL(2, ℝ))) ∈ Γ := hΓ ▸ _root_.Subgroup.mem_map_of_mem _ hg
-  have hc := (mdifferentiable_meromorphicLift ω hω hω₀ hφ).continuous
-  have := (chartAt ℂ τ).nhdsNE_neBot (mem_chart_source ℂ τ)
-  have hgc : Continuous fun σ : ℍ ↦ g • σ := continuous_const_smul g
-  have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨(hgc.tendsto τ).mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun σ hσ ↦ (MulAction.injective g).ne hσ⟩
-  refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] τ)
-    ((hc.tendsto (g • τ)).comp ((hgc.tendsto τ).mono_left nhdsWithin_le_nhds))
-    ((((mdifferentiable_denom_zpow _ _).continuous.tendsto τ).mul (hc.tendsto τ)).mono_left
-      nhdsWithin_le_nhds) ?_
+  have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) := (punctured_nhds_smul g τ).ge
+  refine apply_smul_of_eventually_nhdsNE
+    (mdifferentiable_meromorphicLift ω hω hω₀ hφ).continuous ?_
   filter_upwards [(compactifiedQuotientUpperHalfPlaneComap Γ φ).eventually_ne_infty τ,
     eventually_pullbackCoeff_ne_zero_and_continuousAt ω hω hω₀ τ,
     htr.eventually (eventually_pullbackCoeff_ne_zero_and_continuousAt ω hω hω₀ (g • τ))]
@@ -566,7 +567,6 @@ theorem meromorphicLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
   rw [compactifiedQuotientUpperHalfPlaneComap_apply] at h1
   have hσ := ofQuotient_quotientMk_smul hΓ.le hg σ
   have h1' : φ (ofQuotient (Quotient.mk _ (g • σ))) ≠ ∞ := by rwa [hσ]
-  simp only [Function.comp_apply]
   rw [meromorphicLift_apply ω hω φ h1' h3.2, meromorphicLift_apply ω hω φ h1 h2.2, hσ,
     pullbackCoeff_smul ω hgΓ σ, mul_pow, zpow_mul, zpow_ofNat, zpow_natCast]
   ring

@@ -94,6 +94,19 @@ theorem toMeromorphic_cuspFormEquivDivisorSections (hk : Odd k) (f : CuspForm H 
         (modularFormEquivAutomorphySections H k (f : ModularForm H k)) :=
   CuspForm.toMeromorphic_equivDivisorSections _ _ _ f
 
+/-- The cusp form of odd weight `k` attached to a global section of `𝒪(D_k - C_reg)` is the lift
+of its meromorphic function against the reference section. -/
+@[simp]
+theorem coe_cuspFormEquivDivisorSections_symm_apply (hk : Odd k)
+    (φ : divisorSections (hr.referenceDivisor ω H.map_mk'_map_specialLinearGroupMap hω hω₀ -
+      regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))) ⊤) :
+    ⇑((hr.cuspFormEquivDivisorSections hω hω₀ hk).symm φ) =
+      hr.referenceLift (divisorSections.toMeromorphic _ φ) := by
+  obtain ⟨f, rfl⟩ := (hr.cuspFormEquivDivisorSections hω hω₀ hk).surjective φ
+  rw [LinearEquiv.symm_apply_apply, toMeromorphic_cuspFormEquivDivisorSections,
+    hr.referenceLift_automorphySectionsToMeromorphic, coe_modularFormEquivAutomorphySections]
+  rfl
+
 end CompactifiedQuotient.IsMeromorphicReference
 
 /-! ### The invariants of `X(H)` without `-1` -/
@@ -197,11 +210,6 @@ private theorem two_mul_genus_sub_two_lt_degree_sub (hH : -1 ∉ H) {n : ℕ} (h
   have hng := congrArg ((n - 2 : ℤ) * ·) hg
   nlinarith
 
-/-- The `ℤ`-quotient of a natural number by `3` is the cast of its `ℕ`-quotient: the floor
-`⌊k / 3⌋` in the dimension formulas, for `k = n`, is the `⌊n / 3⌋` of the reference divisor. -/
-private theorem natCast_div_three (n : ℕ) : (n : ℤ) / 3 = ((n / 3 : ℕ) : ℤ) := by
-  omega
-
 /-- **The dimension of the modular forms of odd weight** (Diamond–Shurman, Theorem 3.6.1). For
 `-1 ∉ H` and odd `k ≥ 3`,
 `dim M_k(H) = (k - 1) (g - 1) + ⌊k / 3⌋ ε₃ + (k / 2) c_reg + ((k - 1) / 2) c_irr` in `ℚ`, where `g`
@@ -226,7 +234,8 @@ theorem finrank_modularForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd
     exact (H.two_mul_genus_sub_two_lt_degree_sub hH (by omega) hD).trans_le
       (sub_le_self _ (Nat.cast_nonneg _))
   rw [analyticGenus_eq_genus] at hRR
-  rw [hM, natCast_div_three]
+  rw [hM]
+  rw [Int.natCast_div, Nat.cast_ofNat] at hD
   have hR := congrArg (Int.cast : ℤ → ℚ) hRR
   have hD' := congrArg (Int.cast : ℤ → ℚ) hD
   have hc' := congrArg (Nat.cast : ℕ → ℚ) hc
@@ -262,7 +271,8 @@ theorem finrank_cuspForm_map_mapGL_of_odd (hH : -1 ∉ H) {k : ℤ} (hk : Odd k)
     rw [analyticGenus_eq_genus, hsub]
     exact H.two_mul_genus_sub_two_lt_degree_sub hH (by omega) hD
   rw [analyticGenus_eq_genus, hsub] at hRR
-  rw [hS, natCast_div_three]
+  rw [hS]
+  rw [Int.natCast_div, Nat.cast_ofNat] at hD
   have hR := congrArg (Int.cast : ℤ → ℚ) hRR
   have hD' := congrArg (Int.cast : ℤ → ℚ) hD
   have hc' := congrArg (Nat.cast : ℕ → ℚ) hc
@@ -289,15 +299,16 @@ private theorem exists_degree_weight_one (hH : -1 ∉ H) :
   have hdeg := hK.degree_eq_two_mul_analyticGenus_sub_two
   rw [map_sub, map_nsmul, degree_regularCuspDivisor, nsmul_eq_mul, Nat.cast_ofNat,
     analyticGenus_eq_genus] at hdeg
-  -- Riemann–Roch with Serre duality: `K - (D - C_reg) = D`
-  have hRR := hK.finrank_divisorSheaf_sub_finrank_divisorSheaf
-    (D := D - regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))))
-  rw [show 2 • D - regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) -
-      (D - regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))) = D by
-      abel, map_sub, degree_regularCuspDivisor, analyticGenus_eq_genus] at hRR
-  have hle := finrank_divisorSheaf_le_toNat_degree_add_one
-    (D - regularCuspDivisor (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))))
-  rw [map_sub, degree_regularCuspDivisor] at hle
+  have hC := degree_regularCuspDivisor (Γ := H.map sl2zToPSL2R)
+    (Γ' := H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))
+  set Creg := regularCuspDivisor (Γ := H.map sl2zToPSL2R)
+    (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))
+  -- Riemann–Roch with Serre duality: `K - (D - C_reg) = D` for `K = 2 D - C_reg`
+  have hdual : 2 • D - Creg - (D - Creg) = D := by abel
+  have hRR := hK.finrank_divisorSheaf_sub_finrank_divisorSheaf (D := D - Creg)
+  rw [hdual, map_sub, hC, analyticGenus_eq_genus] at hRR
+  have hle := finrank_divisorSheaf_le_toNat_degree_add_one (D - Creg)
+  rw [map_sub, hC] at hle
   exact ⟨WeilDivisor.degree D, hdeg, by rw [hS, hM]; exact hRR, by rw [hS]; exact hle⟩
 
 /-- **The exceptional relation in weight one** (Diamond–Shurman, Theorem 3.6.1): for `-1 ∉ H`,
