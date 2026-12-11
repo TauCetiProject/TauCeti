@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -24,6 +26,12 @@ its directional derivatives. The proof uses Mathlib's `NormedSpace.expSeries` fo
 integrand and `hasSum_integral_of_dominated_convergence` to integrate its coefficients.
 For a complex scalar parameter and complex weight, the coefficients are the complex
 moments of the exponent divided by factorials.
+
+For an a.e. bounded statistic and an integrable weight with values in a real normed space, the
+weighted exponential integrand is integrable at every parameter
+(`TauCeti.integrable_exp_inner_smul`; for a finite measure and the weight `1`,
+`TauCeti.integrable_exp_inner`), and the integral may be differentiated under the integral sign
+(`TauCeti.hasFDerivAt_integral_exp_inner_smul`).
 
 ## References
 
@@ -227,5 +235,64 @@ theorem hasFPowerSeriesOnBall_integral_cexp_mul {α : Type*} [MeasurableSpace α
   · intro z hz
     simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add]
     exact hs z (le_of_lt (by simpa [edist_zero_right] using hz))
+
+section Bounded
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {v : X → F} {K : ℝ}
+
+/-- For an a.e. bounded statistic `T` and an integrable weight `v`, the weighted exponential
+`x ↦ e^{⟪η, T x⟫} v x` is integrable for every parameter `η`. -/
+theorem integrable_exp_inner_smul (hT : AEStronglyMeasurable T ν) (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K)
+    (hv : Integrable v ν) (η : E) : Integrable (fun x ↦ exp ⟪η, T x⟫ • v x) ν := by
+  refine (hv.norm.const_mul (exp (‖η‖ * K))).mono'
+    (hT.const_inner.aemeasurable.exp.aestronglyMeasurable.smul hv.aestronglyMeasurable) ?_
+  filter_upwards [hK] with x hx
+  rw [norm_smul, Real.norm_of_nonneg (exp_pos _).le]
+  refine mul_le_mul_of_nonneg_right (exp_le_exp.2 ?_) (norm_nonneg _)
+  exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg η))
+
+/-- For a finite measure and an a.e. bounded statistic `T`, the exponential `x ↦ e^{⟪η, T x⟫}`
+is integrable for every parameter `η`. -/
+theorem integrable_exp_inner [IsFiniteMeasure ν] (hT : AEStronglyMeasurable T ν)
+    (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K) (η : E) : Integrable (fun x ↦ exp ⟪η, T x⟫) ν := by
+  simpa using integrable_exp_inner_smul hT hK (integrable_const (1 : ℝ)) η
+
+/-- **Differentiation under the integral sign for bounded statistics.** For an a.e. bounded
+statistic `T` and an integrable weight `v` with values in a real normed space, the weighted
+exponential integral `η ↦ ∫ e^{⟪η, T x⟫} v x dν` has derivative
+`∫ e^{⟪η, T x⟫} ⟪T x, ·⟫ v x dν` at every `η`. -/
+theorem hasFDerivAt_integral_exp_inner_smul (hT : AEStronglyMeasurable T ν)
+    (hK : ∀ᵐ x ∂ν, ‖T x‖ ≤ K) (hv : Integrable v ν) (η : E) :
+    HasFDerivAt (fun ζ ↦ ∫ x, exp ⟪ζ, T x⟫ • v x ∂ν)
+      (∫ x, exp ⟪η, T x⟫ • (innerSL ℝ (T x)).smulRight (v x) ∂ν) η := by
+  have hT' : AEStronglyMeasurable (fun x ↦ (innerSL ℝ (T x)).smulRight (v x)) ν :=
+    (StrongDual.smulRightL ℝ E F).aestronglyMeasurable_comp₂
+      ((innerSL ℝ).continuous.comp_aestronglyMeasurable hT) hv.aestronglyMeasurable
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le
+    (F' := fun ζ x ↦ exp ⟪ζ, T x⟫ • (innerSL ℝ (T x)).smulRight (v x))
+    (bound := fun x ↦ exp ((‖η‖ + 1) * K) * (K * ‖v x‖)) (Metric.ball_mem_nhds η one_pos)
+    (.of_forall fun ζ ↦ (integrable_exp_inner_smul hT hK hv ζ).aestronglyMeasurable)
+    (integrable_exp_inner_smul hT hK hv η)
+    (hT.const_inner.aemeasurable.exp.aestronglyMeasurable.smul hT') ?_
+    ((hv.norm.const_mul K).const_mul _) (ae_of_all _ fun x ζ _ ↦ ?_)
+  · filter_upwards [hK] with x hx ζ hζ
+    have hζ' : ‖ζ‖ ≤ ‖η‖ + 1 := by
+      rw [Metric.mem_ball, dist_eq_norm] at hζ
+      linarith [norm_le_insert' ζ η]
+    have : 0 ≤ K := (norm_nonneg _).trans hx
+    rw [norm_smul, Real.norm_of_nonneg (exp_pos _).le, ContinuousLinearMap.norm_smulRight_apply,
+      innerSL_apply_norm]
+    refine mul_le_mul (exp_le_exp.2 ?_) (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+      (by positivity) (exp_pos _).le
+    exact (real_inner_le_norm _ _).trans (mul_le_mul hζ' hx (norm_nonneg _) (by positivity))
+  · -- `ζ ↦ ⟪ζ, T x⟫` is the continuous linear functional `⟪T x, ·⟫`.
+    have hlin : (fun ζ ↦ ⟪ζ, T x⟫) = innerSL ℝ (T x) :=
+      funext fun ζ ↦ (real_inner_comm ζ (T x)).symm
+    have h := (hlin ▸ (innerSL ℝ (T x)).hasFDerivAt (x := ζ)).exp.smul_const (v x)
+    convert h using 1
+    ext w
+    simp [smul_smul]
+
+end Bounded
 
 end TauCeti

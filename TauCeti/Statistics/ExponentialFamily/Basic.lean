@@ -23,8 +23,9 @@ reference measure forward by the statistic preserves the parameter space and the
 partition function, and gives the law of the statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
-for integrable observables the former is a zero mean. The log partition function is convex on the
-natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequality for the weights
+for integrable observables the former is a zero mean. The normalizing integral is convex on the
+natural parameter space (`TauCeti.convexOn_integral_exp_inner`), and so is the log partition
+function (`TauCeti.convexOn_logPartition`), by Hölder's inequality for the weights
 `exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
 Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
@@ -160,6 +161,19 @@ theorem convex_naturalParameterSpace (ν : Measure X) (T : X → E) :
   exact ae_of_all _ fun x ↦ by
     rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
     exact convexOn_exp.2 (mem_univ _) (mem_univ _) ha hb hab
+
+/-- The normalizing integral `η ↦ ∫ e^{⟪η, T x⟫} dν` is convex on the natural parameter space. -/
+theorem convexOn_integral_exp_inner (ν : Measure X) (T : X → E) :
+    ConvexOn ℝ (naturalParameterSpace ν T) fun η ↦ ∫ x, exp ⟪η, T x⟫ ∂ν := by
+  refine ⟨convex_naturalParameterSpace ν T, fun u hu v hv a b ha hb hab ↦ ?_⟩
+  rw [mem_naturalParameterSpace] at hu hv
+  have hi := (hu.const_mul a).add (hv.const_mul b)
+  simp only [smul_eq_mul]
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hu.const_mul a)
+    (hv.const_mul b)]
+  refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ (exp_pos _).le) hi (ae_of_all _ fun x ↦ ?_)
+  simp only [inner_add_left, real_inner_smul_left]
+  exact convexOn_exp.2 (mem_univ _) (mem_univ _) ha hb hab
 
 /-- On the natural parameter space a nonzero reference measure gives a probability law. -/
 theorem isProbabilityMeasure_exponentialFamilyMeasure [NeZero ν]
