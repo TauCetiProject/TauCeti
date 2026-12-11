@@ -16,6 +16,8 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 * The shifted positive part `t ↦ max (t - k) 0` is `1`-Lipschitz on the real line.
 * The plateau `x ↦ max (min t (ρ - dist x x₀)) 0` is a `1`-Lipschitz function with values in
   `[0, t]`, equal to `t` near `x₀` and vanishing at distance at least `ρ` from `x₀`.
+* The pointwise maximum of a nonempty finite family of Lipschitz functions has Lipschitz
+  constant at most the maximum of their constants.
 * Pointwise infima `x ↦ sInf ((F x) '' S)` of uniformly `K`-Lipschitz families bounded below at
   each point are `K`-Lipschitz.
 * A `K`-Lipschitz map with `1 ≤ K` scales the bounded-metric gauge `d / (1 + d)` by at most `K`,
@@ -135,6 +137,17 @@ theorem lipschitzWith_of_monotone_sub_mul {f : ℝ → ℝ} {a b : ℝ}
     exact key hst
   · rw [abs_of_nonneg (sub_nonneg.2 hst)]
     exact key hst
+
+/-- The pointwise maximum of a nonempty finite family of Lipschitz real-valued functions
+has Lipschitz constant bounded by the maximum of their constants. -/
+theorem lipschitzWith_finset_sup'_apply {X ι : Type*} [PseudoEMetricSpace X]
+    {K : ι → ℝ≥0} {s : Finset ι} (hs : s.Nonempty) {f : ι → X → ℝ}
+    (hf : ∀ i ∈ s, LipschitzWith (K i) (f i)) :
+    LipschitzWith (s.sup K) (fun x ↦ s.sup' hs (fun i ↦ f i x)) := by
+  simpa only [← Finset.sup'_apply] using
+    Finset.sup'_induction hs f (p := LipschitzWith (s.sup K))
+      (fun g hg h hh ↦ by simpa only [Pi.sup_def, max_self] using hg.max hh)
+      (fun i hi ↦ (hf i hi).weaken (Finset.le_sup hi))
 
 end TauCeti
 

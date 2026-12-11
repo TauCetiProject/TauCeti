@@ -193,13 +193,19 @@ theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
       IdeleGroup.ofFiniteIdele (𝓞 E) E
         (FiniteAdeleRing.unitsOfAdicCompletion E v u /
           star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
-  let a := unitsOfAdicCompletion E v u
-  have hlocal : IdeleGroup.ofAdicCompletion (𝓞 E) E v u = IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
-    apply Units.ext
-    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
-      coe_unitsOfAdicCompletion_apply]
-  rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction,
-    units_map_finiteAdeleGaloisAction_complexConj, ← map_div]
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
+    ← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj,
+    ← map_div]
+
+/-- Division by the conjugate turns conjugation of an idele into inversion:
+`conj x / conj (conj x) = (x / conj x)⁻¹`. -/
+@[simp]
+theorem _root_.NumberField.IdeleGroup.ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
+    ideleDivConj (complexConj E • x) = (ideleDivConj x)⁻¹ := by
+  have hσ : complexConj E * complexConj E = 1 := by ext; simp
+  apply Subtype.ext
+  rw [coe_ideleDivConj_apply, Subgroup.coe_inv, coe_ideleDivConj_apply, smul_smul, hσ, one_smul,
+    inv_div]
 
 /-- On a local integral unit, the quotient by conjugation is represented by an integral
 finite idele with trivial infinite component. -/
