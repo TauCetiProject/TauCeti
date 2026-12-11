@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+public import TauCeti.Algebra.Exact.Koszul
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Bijective cohomology comparisons for corepresentable functors
@@ -25,6 +27,11 @@ Because `ℤ[Y]` is projective, its positive-degree `Ext` groups vanish, so the 
 `F(A) → F'(B)` (`isExtComparisonBijective_iff_of_corepresentable`), and two comparisons into the
 same target `G` are simultaneously bijective whenever a bijection `F₁(A₁) → F₂(A₂)` intertwines
 their pointwise evaluation maps (`isExtComparisonBijective_transfer_iff`).
+
+Finally, if `ℤ[Y']` has a resolution `0 ⟶ P ⟶ P ⟶ ℤ[Y'] ⟶ 0` by maps `f`, `g` with `P` acyclic
+for `F'`, and pull-back along `f` is `γ - 1` on `Hom(P, F')`, then the comparison is bijective as
+soon as `γ` and the comparison values precomposed with `g` are Koszul-exact
+(`isExtComparisonBijective_of_shortExact_koszulExact`).
 
 ## References
 
@@ -190,5 +197,50 @@ lemma isExtComparisonBijective_transfer_iff
         (e₁.extComparisonValueHom_apply_app_of φ₁ β₁ u₁ x y).trans
           ((hcompat B y x).trans (e₂.extComparisonValueHom_apply_app_of φ₂ β₂ u₂ (γ x) y).symm)
   rw [e₁.isExtComparisonBijective_iff, e₂.isExtComparisonBijective_iff, hsec, hγ.of_comp_iff]
+
+/-- **The acyclicity criterion for comparisons to corepresentable functors.** Let `Y` be
+corepresented by `A` and `a : Y' ⟶ φ ⋙ Y`. Suppose that `ℤ[Y']` has a resolution
+`0 ⟶ P ⟶ P ⟶ ℤ[Y'] ⟶ 0` by maps `f`, `g`, that `P` has no higher cohomology with coefficients
+`F'`, and that pull-back along `f` is `γ - 1` for a self-map `γ` of `Hom(P, F')`. If the map
+`F(A) → Hom(P, F')` sending `x` to the degree-zero comparison value
+`e.extComparisonValueHom φ β a x : ℤ[Y'] ⟶ F'` precomposed with `g : P ⟶ ℤ[Y']`, and `γ`, are
+Koszul-exact, then the comparison along `ℤ[a]` is bijective in every degree. -/
+theorem isExtComparisonBijective_of_shortExact_koszulExact
+    {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    {F : C ⥤ AddCommGrpCat.{w}} {F' : C' ⥤ AddCommGrpCat.{w}} {Y : C ⥤ Type w}
+    {Y' : C' ⥤ Type w} {A : C} (e : Y.CorepresentableBy A) (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    (a : Y' ⟶ φ ⋙ Y) {P : C' ⥤ AddCommGrpCat.{w}} {f : P ⟶ P}
+    {g : P ⟶ Y' ⋙ AddCommGrpCat.free} {hfg : f ≫ g = 0}
+    (hS : (ShortComplex.mk f g hfg).ShortExact)
+    (hP : ∀ n : ℕ, Subsingleton (Ext.{t'} P F' (n + 1))) {γ : (P ⟶ F') → (P ⟶ F')}
+    (hsub : ∀ h : P ⟶ F', f ≫ h = γ h - h)
+    (hK : TauCeti.KoszulExact (fun x ↦ g ≫ e.extComparisonValueHom φ β a x) γ) :
+    IsExtComparisonBijective.{t, t'} φ β
+      (Functor.whiskerRight a AddCommGrpCat.free ≫
+        (Functor.associator φ Y AddCommGrpCat.free).hom) := by
+  have : Epi g := hS.epi_g
+  rw [e.isExtComparisonBijective_iff]
+  refine ⟨⟨fun x₁ x₂ hx ↦ hK.injective (by simp only [hx]), fun ψ ↦ ?_⟩, fun n ↦ ?_⟩
+  · -- `g ≫ ψ` is a fixed point of `γ`, hence comes from `F(A)`; then cancel the epimorphism `g`.
+    have hγ : γ (g ≫ ψ) = g ≫ ψ := by
+      rw [← sub_eq_zero, ← hsub, ← Category.assoc, hfg, Limits.zero_comp]
+    obtain ⟨x, hx⟩ := hK.mem_range_of_apply_eq hγ
+    exact ⟨x, cancel_epi g |>.1 hx⟩
+  · -- Pull-back along `g` is injective on `Extⁿ⁺¹(-, F')`, because pull-back along `f` is onto
+    -- `Extⁿ(P, F')`: in degree `0` since `f ≫ -` is `γ - 1`, and above since `P` is acyclic.
+    have := hP n
+    refine (hS.precomp_mk₀_g_injective F' fun m _ ↦ ?_).subsingleton
+    cases m with
+    | zero =>
+      intro z
+      obtain ⟨h, hh⟩ := hK.surjective_sub (Ext.addEquiv₀ z)
+      refine ⟨Ext.addEquiv₀.symm h, Ext.addEquiv₀.injective ?_⟩
+      change Ext.addEquiv₀ ((Ext.mk₀ f).comp _ (zero_add 0)) = _
+      rw [TauCeti.ext_addEquiv₀_mk₀_comp, AddEquiv.apply_symm_apply]
+      exact (hsub h).trans hh
+    | succ m =>
+      have := hP m
+      exact Function.surjective_to_subsingleton _
 
 end CategoryTheory.Functor.CorepresentableBy
