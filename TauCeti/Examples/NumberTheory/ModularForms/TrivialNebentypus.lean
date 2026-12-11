@@ -7,6 +7,7 @@ module
 
 import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
+import TauCeti.Examples.NumberTheory.ModularForms.Newforms.Nebentypus
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Dimension
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Dimension
 import TauCeti.NumberTheory.ModularForms.LevelOne.Eigenbasis
@@ -82,8 +83,7 @@ example : Module.finrank ℂ (modFormCharSpace (N := 11) 2 1) = 2 ∧
     exact Examples.Dimension.finrank_modularForm_Gamma0_eleven_two
   have hS : Module.finrank ℂ (LinearMap.range (cuspToModFormCharSpace (N := 11) 2 1)) = 1 := by
     rw [LinearMap.finrank_range_of_inj (cuspToModFormCharSpace_injective 2 1),
-      (cuspFormCharSpaceOneEquiv 11 2).finrank_eq]
-    exact Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two
+      Examples.Nebentypus.finrank_cuspFormCharSpace_one_eleven]
   have h := Submodule.finrank_add_eq_of_isCompl
     (isCompl_weightTwoEisensteinSubspace_range_cuspToModFormCharSpace (N := 11) 1)
   refine ⟨hM, hS, ?_⟩
