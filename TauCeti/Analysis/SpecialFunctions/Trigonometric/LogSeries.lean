@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Fourier.AbsSin
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.AbsSinFourier
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
+import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
@@ -28,8 +27,9 @@ Pólya–Vinogradov inequalities.
 * `Real.neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div`: for every real `x` and `n`,
   `∑_{j=1}^n cos (j x) / j > -log 2 - 2 / n` (Pomerance's Lemma 2). The constant `-log 2`
   cannot be raised: it is the value of the series at `x = π`.
-* `Real.sum_Icc_abs_sin_mul_div_lt`: for every real `x` and `n`,
-  `∑_{j=1}^n |sin (j x)| / j < (2 / π) (log n + γ + log 2 + 3 / n)` (Pomerance's Lemma 3).
+* `Real.sum_Icc_abs_sin_mul_div_lt`: for every real `x` and natural `n`,
+  `∑_{j=1}^n |sin (j x)| / j < (2 / π) (log n + γ + log 2 + 3 / n)`. This extends
+  Pomerance's Lemma 3 to `n = 0`, using `log 0 = 0` and `3 / 0 = 0`.
 * `Real.sum_abs_sub_sum_Icc_sin_mul_div_lt`: the tails
   `R_n(x) = (π - x) / 2 - ∑_{j=1}^n sin (j x) / j` of the sawtooth series at the points
   `x = 2π a / q`, `1 ≤ a < q`, have absolute values summing
@@ -49,6 +49,8 @@ truncation bound `Real.abs_sub_sum_Icc_sin_mul_div_le` against the cosecant-sum 
 ## References
 
 * C. Pomerance, *Remarks on the Pólya–Vinogradov inequality*, Integers 11A (2011), Lemmas 2–4.
+* G. Pólya and G. Szegő, *Problems and Theorems in Analysis II*, Part VI, Problems 34 and 38,
+  for the proof outline of Lemma 3.
 -/
 
 public section
@@ -155,14 +157,12 @@ theorem neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div (x : ℝ) (n : ℕ) :
     rw [div_le_iff₀ (by positivity)]
     linarith
 
-/-- **Pomerance's Lemma 3.** For every real angle `x` and every `n`, the harmonic sum of
-absolute sines up to `n` is strictly less than `(2 / π) (log n + γ + log 2 + 3 / n)`.
-For `n = 0`, the sum, `log n` and `3 / n` all vanish. -/
+/-- For every real angle `x` and natural `n`, the harmonic sum of absolute sines up to `n` is
+strictly less than `(2 / π) (log n + γ + log 2 + 3 / n)`. Pomerance's Lemma 3 covers positive
+`n`. The bound also holds at `n = 0` since the empty sum, `log 0` and `3 / 0` vanish. -/
 theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
     ∑ j ∈ Icc 1 n, |sin (j * x)| / j <
       2 / π * (log n + eulerMascheroniConstant + log 2 + 3 / n) := by
-  have hmass : HasSum (fun m : ℕ ↦ 1 / (4 * (m + 1 : ℝ) ^ 2 - 1)) (1 / 2) := by
-    simpa using hasSum_cos_two_mul_div_four_mul_sq_sub_one (0 : ℝ)
   -- Sum the cosine expansions at the angles `j * x` with weights `1 / j`.
   have hseries :
       HasSum (fun m : ℕ ↦
@@ -182,7 +182,8 @@ theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
     rw [mul_one_div]
     exact div_lt_div_of_pos_right (neg_log_two_sub_two_div_lt_sum_Icc_cos_mul_div _ _)
       (by nlinarith [sq_nonneg (m : ℝ), m.cast_nonneg (α := ℝ)])
-  have hlt := hasSum_lt (i := 0) (fun m ↦ (hterm m).le) (hterm 0) (hmass.mul_left _) hseries
+  have hlt := hasSum_lt (i := 0) (fun m ↦ (hterm m).le) (hterm 0)
+    (TauCeti.hasSum_one_div_four_mul_sq_sub_one.mul_left _) hseries
   simp_rw [div_eq_mul_inv, one_mul, sub_mul, mul_assoc, sum_sub_distrib, ← mul_sum] at hlt
   have hharmonic := TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le n
   simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] at hharmonic
