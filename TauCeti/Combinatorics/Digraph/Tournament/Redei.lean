@@ -8,13 +8,12 @@ module
 public import TauCeti.Combinatorics.Digraph.Tournament.Basic
 import TauCeti.Combinatorics.Digraph.Hamiltonian.Enumeration
 import TauCeti.Combinatorics.Digraph.Tournament.CycleSum
-import Mathlib.Data.ZMod.Basic
 
 /-!
 # Rédei's parity theorem
 
 Every finite tournament has an odd number of spanning paths, including the empty tournament.
-The nontrivial case identifies the path count modulo two with the rooted single-cycle sum of
+The nonempty case identifies the path count modulo two with the rooted single-cycle sum of
 the dominance matrix. That sum is one by the complementary principal-minor identity.
 
 ## References
@@ -34,8 +33,8 @@ theorem odd_card_isSpanningPath [Finite V] (hT : T.IsTournament) :
     Odd (Nat.card {l : List V // T.IsSpanningPath l}) := by
   classical
   let := Fintype.ofFinite V
-  cases subsingleton_or_nontrivial V with
-  | inr h =>
+  cases isEmpty_or_nonempty V with
+  | inr _ =>
     exact ZMod.natCast_eq_one_iff_odd.mp
       ((T.natCast_card_isSpanningPath_eq_sum (R := ZMod 2)).trans
         hT.sum_sum_isCycleOn_univ_prod_updateCol_eq_one)

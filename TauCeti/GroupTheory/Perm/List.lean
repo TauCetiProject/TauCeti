@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.FinRange
-public import Mathlib.GroupTheory.Perm.List
+public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 import Mathlib.Data.List.NodupEquivFin
 
 /-!
@@ -57,9 +56,10 @@ namespace List
 
 variable {α : Type*} [DecidableEq α] {r : α → α → Prop} {a : α} {l : List α}
 
-/-- In a list without repetitions, consecutive entries are related exactly when each entry
-other than the first is related to its predecessor in the associated cyclic permutation. -/
-theorem isChain_iff_forall_formPerm_inv (hl : (a :: l).Nodup) :
+/-- In a list without repetitions, consecutive entries are related exactly when the
+predecessor of each nonfirst entry in the associated cyclic permutation is related to that entry
+by `r`. -/
+theorem Nodup.isChain_iff_forall_formPerm_inv (hl : (a :: l).Nodup) :
     (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
   rw [isChain_iff_getElem]
   constructor
@@ -80,3 +80,14 @@ theorem isChain_iff_forall_formPerm_inv (hl : (a :: l).Nodup) :
       h (a :: l)[i + 1] (getElem_mem _) hne
 
 end List
+
+namespace Equiv.Perm
+
+/-- For a permutation cyclic on the whole type, forming a permutation from its cycle list
+recovers the original permutation. This also holds on a singleton, where the list is empty. -/
+theorem IsCycleOn.formPerm_toList {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α}
+    (hσ : σ.IsCycleOn _root_.Set.univ) (k : α) : (σ.toList k).formPerm = σ := by
+  rw [Perm.formPerm_toList]
+  exact Equiv.ext fun x => (hσ.2 (_root_.Set.mem_univ k) (_root_.Set.mem_univ x)).cycleOf_apply
+
+end Equiv.Perm
