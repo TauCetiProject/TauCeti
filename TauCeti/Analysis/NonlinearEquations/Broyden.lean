@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RankOneUpdate
 
 /-!
@@ -39,6 +40,7 @@ The update is defined for continuous linear maps `B : E →L[𝕜] F` from an in
 * `TauCeti.norm_broydenUpdate_sub`: `‖B₊ - B‖ = ‖y - B s‖ / ‖s‖`.
 * `TauCeti.norm_broydenUpdate_sub_le`: the least-change property, `‖B₊ - B‖ ≤ ‖X - B‖` for every
   `X` with `X s = y`.
+* `TauCeti.norm_broydenUpdate_le`: `‖B₊‖ ≤ ‖B‖ + ‖y‖ / ‖s‖`.
 * `TauCeti.isInvertible_broydenUpdate_iff`: for invertible `B` and `s ≠ 0`, the update is
   invertible if and only if `⟪s, B⁻¹ y⟫ ≠ 0`.
 * `TauCeti.broydenStep_snd_apply_sub`: the secant equation along a step of Broyden's method,
@@ -124,6 +126,41 @@ theorem norm_broydenUpdate_sub_le (B X : E →L[𝕜] F) (s : E) (y : F) (hX : X
     ‖broydenUpdate B s y - B‖ ≤ ‖X - B‖ := by
   rw [broydenUpdate_sub_self, ← hX, ← sub_apply]
   exact ContinuousLinearMap.norm_rankOneDivNormSq_map_le (X - B) s
+
+/-- Subtracting a continuous linear map `A` commutes with Broyden's update: `B₊ - A` is the update
+of `B - A` for the same step `s` and the difference `y - A s`. -/
+theorem broydenUpdate_sub (B A : E →L[𝕜] F) (s : E) (y : F) :
+    broydenUpdate B s y - A = broydenUpdate (B - A) s (y - A s) := by
+  rw [broydenUpdate_def, broydenUpdate_def, sub_apply, sub_sub_sub_cancel_right,
+    add_sub_right_comm]
+
+/-- The operator norm of Broyden's update is at most `‖B‖ + ‖y‖ / ‖s‖`: the update acts as `B` on
+the orthogonal complement of `s` and sends `s` to `y`. For `s = 0` the bound is `‖B‖ ≤ ‖B‖`. -/
+theorem norm_broydenUpdate_le (B : E →L[𝕜] F) (s : E) (y : F) :
+    ‖broydenUpdate B s y‖ ≤ ‖B‖ + ‖y‖ / ‖s‖ := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  -- With `P` the orthogonal projection onto `𝕜 ∙ s`, `P v = c s` and `B₊ v = B (v - P v) + c y`.
+  set c : 𝕜 := ((‖s‖ : 𝕜) ^ 2)⁻¹ * inner 𝕜 s v with hc_def
+  have hP : (𝕜 ∙ s).starProjection v = c • s := by
+    rw [Submodule.starProjection_singleton, div_eq_inv_mul, RCLike.ofReal_pow]
+  have hv : broydenUpdate B s y v = B (((𝕜 ∙ s)ᗮ).starProjection v) + c • y := by
+    rw [broydenUpdate_apply, ← hc_def, Submodule.starProjection_orthogonal_val, hP, map_sub,
+      map_smul, smul_sub]
+    abel
+  have hc : ‖c‖ * ‖s‖ ≤ ‖v‖ := by
+    rw [← norm_smul, ← hP]
+    exact Submodule.norm_starProjection_apply_le _ v
+  have hc' : ‖c‖ ≤ ‖v‖ / ‖s‖ := (le_div_iff₀ (norm_pos_iff.2 hs)).2 hc
+  rw [hv]
+  calc ‖B (((𝕜 ∙ s)ᗮ).starProjection v) + c • y‖ ≤ ‖B‖ * ‖v‖ + ‖v‖ / ‖s‖ * ‖y‖ := by
+        refine norm_add_le_of_le ((B.le_opNorm _).trans ?_) ?_
+        · gcongr
+          exact Submodule.norm_starProjection_apply_le _ v
+        · rw [norm_smul]
+          gcongr
+    _ = (‖B‖ + ‖y‖ / ‖s‖) * ‖v‖ := by ring
 
 /-- **Invertibility of Broyden's update.** For an invertible `B` and a nonzero step `s`, the
 update `B₊` is invertible if and only if `⟪s, B⁻¹ y⟫ ≠ 0`. -/
