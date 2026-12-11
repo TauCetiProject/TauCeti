@@ -60,7 +60,7 @@ private theorem exists_ne_zero_forall_coeff_smul_eq_zero {f : R[X]} {x : Polynom
   have hxgt : ∀ j, d < j → x.coeff j = 0 := fun j hj ↦
     Finsupp.notMem_support_iff.1 fun hj' ↦ (x.coeff.support.le_max' j hj').not_gt hj
   by_cases hall : ∀ i, f.coeff i • x = 0
-  · exact ⟨x.coeff d, hxd, fun i ↦ congr($(hall i).coeff d)⟩
+  · exact ⟨x.coeff d, hxd, fun i ↦ by simpa using congr($(hall i).coeff d)⟩
   -- `l` is the largest index with `f.coeff l • x ≠ 0`.
   set T := f.support.filter fun i ↦ f.coeff i • x ≠ 0
   have hT : ∀ i, f.coeff i • x ≠ 0 → i ∈ T := fun i hi ↦
@@ -71,13 +71,12 @@ private theorem exists_ne_zero_forall_coeff_smul_eq_zero {f : R[X]} {x : Polynom
   have hgt : ∀ i, l < i → f.coeff i • x = 0 := fun i hi ↦
     by_contra fun h ↦ (T.le_max' i (hT i h)).not_gt hi
   have hld : f.coeff l • x.coeff d = 0 := by
-    rw [← coeff_smul_add_of_forall_lt hgt hxgt, hfx]
-    rfl
+    rw [← coeff_smul_add_of_forall_lt hgt hxgt, hfx, coeff_zero, Finsupp.zero_apply]
   -- So `f.coeff l • x` is killed by `f`, and its support is that of `x` without `d`, at most.
   refine ih _ ?_ hl (by rw [smul_comm, hfx, smul_zero]) rfl
-  rw [← h]
+  rw [← h, coeff_smul]
   exact Finset.card_lt_card ((Finset.ssubset_iff_of_subset Finsupp.support_smul).2
-    ⟨d, x.coeff.support.max'_mem hs, by rw [Finsupp.mem_support_iff, not_not]; exact hld⟩)
+    ⟨d, x.coeff.support.max'_mem hs, by simp [hld]⟩)
 
 /-- **McCoy's theorem** for polynomial modules: a polynomial `f` acts injectively on
 `PolynomialModule R M` if and only if no nonzero element of `M` is killed by every coefficient

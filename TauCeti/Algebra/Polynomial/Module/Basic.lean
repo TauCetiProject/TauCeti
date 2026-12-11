@@ -10,8 +10,10 @@ public import Mathlib.Algebra.Polynomial.Module.Basic
 /-!
 # Coefficients and evaluation of polynomial modules
 
-This file records two facts on the polynomial module `PolynomialModule R M` of an `R`-module `M`.
+This file records facts on the polynomial module `PolynomialModule R M` of an `R`-module `M`.
 
+* The coefficients of `s • x` are those of `x` multiplied by `s`, for every scalar ring `S` acting
+  on `M` through `R` (`PolynomialModule.coeff_smul`).
 * The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
   kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
   `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
@@ -36,6 +38,12 @@ section Coeff
 
 variable {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- The coefficients of `s • x` are those of `x` multiplied by `s`. -/
+@[simp]
+theorem coeff_smul {S : Type*} [CommSemiring S] [Module S M] (s : S) (x : PolynomialModule R M) :
+    (s • x).coeff = s • x.coeff :=
+  rfl
+
 /-- If the coefficients of `f` above `l` kill `x` and the coefficients of `x` above `d` vanish, the
 coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`. -/
 theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d : ℕ}
@@ -47,7 +55,7 @@ theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d :
   obtain hi | rfl | hi := lt_trichotomy i l
   · rw [hx j (by lia), smul_zero]
   · exact absurd (by simp only [Prod.mk.injEq, true_and]; lia) hne
-  · exact congr($(hf i hi).coeff j)
+  · simpa using congr($(hf i hi).coeff j)
 
 end Coeff
 
