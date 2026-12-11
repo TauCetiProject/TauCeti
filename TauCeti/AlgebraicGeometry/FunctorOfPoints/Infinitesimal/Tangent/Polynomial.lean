@@ -19,8 +19,8 @@ A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` such t
 `T` of dimension `d`, `v` and an endomorphism `A` of `T` with `x ↦ c (f x)` injective and
 `u (f x) = c (f (A x))`, `P (t) = P (0) * det (1 - t A)` for all `t ∈ k`. Functors here are
 covariant functors `CommAlgCat k ⥤ Type v`, the convention of the consumers in
-`TauCeti.CategoryTheory.Abelian.FunctorCohomology`; the tangent vectors and the affine-line example
-are set up over any commutative ring `k`.
+`TauCeti.CategoryTheory.Abelian.FunctorCohomology`; the tangent vectors and the scaling map of
+the affine line work over any commutative ring `k`, while its tangent polynomial needs a field.
 
 ## Main definitions and results
 
