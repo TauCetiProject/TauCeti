@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
-public import TauCeti.GroupTheory.TitsSystem.FixedPoints
+public import TauCeti.GroupTheory.TitsSystem.FixedPoints.Basic
 
 /-!
 # Bruhat decomposition of the fixed points of a field endomorphism on a Chevalley datum
@@ -15,7 +15,7 @@ Let `D` be a Chevalley datum, `K` a field and `σ` a ring endomorphism of `K`. T
 endomorphism of `D.points K`, and its restriction `F = D.extendedElementaryMap σ` is an
 endomorphism of the extended elementary subgroup `E = D.extendedElementarySubgroup K`. This group
 carries the Tits system `D.titsSystem K`, with `B = D.borelSubgroup K` and
-`N = D.weylSubgroup K`. This file applies `TauCeti.GroupTheory.TitsSystem.FixedPoints` to it.
+`N = D.weylSubgroup K`. This file applies `TauCeti.GroupTheory.TitsSystem.FixedPoints.Basic` to it.
 
 A homomorphism of fields `K →+* L` maps `B`, `N` and every inversion subgroup `U_w` over `K` into
 the corresponding subgroup over `L`, and it maps the pinned representatives `w_α(1)` of the simple
@@ -147,7 +147,7 @@ end Cell
 
 /-- Every Weyl element has a fixed representative whose double coset for the fixed points of the
 Borel subgroup contains the fixed points of its cell. -/
-private theorem exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset
+theorem exists_mk_eq_and_bruhatCell_inter_fixedSubgroup_subset
     (w : (D.titsSystem K).WeylGroup) :
     ∃ n : (D.titsSystem K).subgroupN, QuotientGroup.mk n = w ∧
       D.extendedElementaryMap σ n = n ∧
@@ -177,7 +177,7 @@ theorem exists_mem_doubleCoset_of_extendedElementaryMap_eq
   (D.titsSystem K).exists_mem_doubleCoset_of_mem_fixedSubgroup _
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)
-    (fun w _ ↦ D.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset σ w)
+    (fun w _ ↦ D.exists_mk_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
     (mem_fixedSubgroup.mpr hg)
 
 /-- The fixed points of the extended elementary subgroup under the endomorphism induced by an
@@ -190,7 +190,7 @@ theorem fixedSubgroup_extendedElementaryMap_eq_sup :
   (D.titsSystem K).fixedSubgroup_eq_subgroupB_inf_fixedSubgroup_sup_subgroupN_inf_fixedSubgroup _
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)
-    (fun w _ ↦ D.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset σ w)
+    (fun w _ ↦ D.exists_mk_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
 
 /-- **Bruhat decomposition of the fixed points of a field endomorphism**, in the point group: a
 point `g` of the extended elementary subgroup fixed by the induced endomorphism is a product

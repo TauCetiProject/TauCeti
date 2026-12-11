@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
+public import TauCeti.GroupTheory.TitsSystem.Subgroup
 import TauCeti.GroupTheory.TitsSystem.Comap
 
 /-!
@@ -38,57 +39,25 @@ universe u
 
 variable {G : Type u} [Group G] (T : TitsSystem G) (J : Set T.simple)
 
-private theorem parabolicIntersection_eq_comap :
-    (T.subgroupB.subgroupOf (T.standardParabolic J)).subgroupOf
-        (T.subgroupN.subgroupOf (T.standardParabolic J)) =
-      T.intersection.comap ((T.standardParabolic J).subtype.subgroupComap T.subgroupN) := by
-  ext n
-  exact Iff.rfl
-
-private instance parabolicIntersectionNormal :
-    ((T.subgroupB.subgroupOf (T.standardParabolic J)).subgroupOf
-      (T.subgroupN.subgroupOf (T.standardParabolic J))).Normal := by
-  rw [parabolicIntersection_eq_comap]
-  exact Subgroup.Normal.comap inferInstance _
-
-/-- The injective map from the parabolic Weyl quotient to the ambient Weyl group. -/
-private noncomputable def parabolicWeylHom :
-    (T.subgroupN.subgroupOf (T.standardParabolic J)) ⧸
-        (T.subgroupB.subgroupOf (T.standardParabolic J)).subgroupOf
-          (T.subgroupN.subgroupOf (T.standardParabolic J)) →* T.WeylGroup :=
-  QuotientGroup.map _ _ ((T.standardParabolic J).subtype.subgroupComap T.subgroupN)
-    (T.parabolicIntersection_eq_comap J).le
-
-private theorem parabolicWeylHom_mk (n : T.subgroupN.subgroupOf (T.standardParabolic J)) :
-    T.parabolicWeylHom J (QuotientGroup.mk n) =
-      QuotientGroup.mk ((T.standardParabolic J).subtype.subgroupComap T.subgroupN n) :=
-  QuotientGroup.map_mk _ _ _ _ _
-
-private theorem parabolicWeylHom_injective : Function.Injective (T.parabolicWeylHom J) :=
-  (_root_.QuotientGroup.map_injective_iff _ _ _ _).mpr (T.parabolicIntersection_eq_comap J).ge
-
-private theorem range_parabolicWeylHom :
-    (T.parabolicWeylHom J).range = Subgroup.closure (Subtype.val '' J) := by
+private theorem range_subgroupWeylHom_standardParabolic :
+    (T.subgroupWeylHom (T.standardParabolic J)).range = Subgroup.closure (Subtype.val '' J) := by
   ext w
+  rw [T.mem_range_subgroupWeylHom_iff]
   constructor
-  · rintro ⟨q, rfl⟩
-    obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [T.parabolicWeylHom_mk]
-    exact (T.coe_mem_standardParabolic_iff J
-      ((T.standardParabolic J).subtype.subgroupComap T.subgroupN n)).mp n.val.property
+  · rintro ⟨n, hn, rfl⟩
+    exact (T.coe_mem_standardParabolic_iff J n).mp hn
   · intro hw
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
-    have hn := (T.coe_mem_standardParabolic_iff J n).mpr hw
-    exact ⟨QuotientGroup.mk ⟨⟨n, hn⟩, n.property⟩, T.parabolicWeylHom_mk J _⟩
+    exact ⟨n, (T.coe_mem_standardParabolic_iff J n).mpr hw, rfl⟩
 
 private theorem closure_parabolicSimple :
-    Subgroup.closure (T.parabolicWeylHom J ⁻¹' (Subtype.val '' J)) = ⊤ := by
-  apply Subgroup.map_injective (T.parabolicWeylHom_injective J)
+    Subgroup.closure (T.subgroupWeylHom (T.standardParabolic J) ⁻¹' (Subtype.val '' J)) = ⊤ := by
+  apply Subgroup.map_injective (T.subgroupWeylHom_injective (T.standardParabolic J))
   rw [MonoidHom.map_closure, Set.image_preimage_eq_of_subset, ← MonoidHom.range_eq_map,
-    T.range_parabolicWeylHom]
+    T.range_subgroupWeylHom_standardParabolic]
   intro s hs
-  have hmem : s ∈ (T.parabolicWeylHom J).range := by
-    rw [T.range_parabolicWeylHom]
+  have hmem : s ∈ (T.subgroupWeylHom (T.standardParabolic J)).range := by
+    rw [T.range_subgroupWeylHom_standardParabolic]
     exact Subgroup.subset_closure hs
   exact hmem
 
@@ -124,26 +93,26 @@ noncomputable def parabolicTitsSystem : TitsSystem (T.standardParabolic J) where
     exact mul_mem (mul_mem (Subgroup.subset_closure (Or.inl hb))
       (Subgroup.subset_closure (Or.inr n.property))) (Subgroup.subset_closure (Or.inl hb'))
   intersection_normal := inferInstance
-  simple := T.parabolicWeylHom J ⁻¹' (Subtype.val '' J)
+  simple := T.subgroupWeylHom (T.standardParabolic J) ⁻¹' (Subtype.val '' J)
   closure_simple := T.closure_parabolicSimple J
   exists_simpleRep_mul_self_mem s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, ?_⟩
-    have hs' : T.parabolicWeylHom J (QuotientGroup.mk r) ∈ T.simple := by
+    have hs' : T.subgroupWeylHom (T.standardParabolic J) (QuotientGroup.mk r) ∈ T.simple := by
       obtain ⟨s, _, hs⟩ := hs
       exact hs ▸ s.property
     apply (QuotientGroup.eq_one_iff (r * r)).mp
-    apply T.parabolicWeylHom_injective J
+    apply T.subgroupWeylHom_injective (T.standardParabolic J)
     simpa only [QuotientGroup.mk_mul, map_mul, map_one] using T.simple_mul_simple_self hs'
   mul_doubleCoset_subset s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, fun w ↦ ?_⟩
-    have hs' : T.parabolicWeylHom J (QuotientGroup.mk r) ∈ T.simple := by
+    have hs' : T.subgroupWeylHom (T.standardParabolic J) (QuotientGroup.mk r) ∈ T.simple := by
       obtain ⟨s, _, hs⟩ := hs
       exact hs ▸ s.property
     have hmul := T.bruhatCell_mul_subset_union_of_mem_simple hs'
       (QuotientGroup.mk ((T.standardParabolic J).subtype.subgroupComap T.subgroupN w))
-    simp only [parabolicWeylHom_mk, ← QuotientGroup.mk_mul, bruhatCell_mk,
+    simp only [subgroupWeylHom_mk, ← QuotientGroup.mk_mul, bruhatCell_mk,
       Subgroup.coe_mul] at hmul
     intro z hz
     obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_mul.mp hz
@@ -161,9 +130,9 @@ noncomputable def parabolicTitsSystem : TitsSystem (T.standardParabolic J) where
       rw [hr]
       exact Subgroup.subset_closure ⟨s₀, hs₀, rfl⟩
     let rP : T.subgroupN.subgroupOf (T.standardParabolic J) := ⟨⟨r, hrP⟩, r.property⟩
-    refine ⟨rP, T.parabolicWeylHom_injective J ?_,
+    refine ⟨rP, T.subgroupWeylHom_injective (T.standardParabolic J) ?_,
       ⟨⟨b, T.subgroupB_le_standardParabolic J b.property⟩, b.property⟩, hb⟩
-    exact (T.parabolicWeylHom_mk J rP).trans (hr.trans he)
+    exact (T.subgroupWeylHom_mk (T.standardParabolic J) rP).trans (hr.trans he)
 
 /-- The distinguished subgroup of the induced Tits system is the original `B`, read inside
 `P_J`. -/
@@ -182,8 +151,8 @@ theorem parabolicTitsSystem_subgroupN :
 simple reflections in the ambient Weyl group. -/
 noncomputable def parabolicWeylGroupMulEquiv :
     (T.parabolicTitsSystem J).WeylGroup ≃* Subgroup.closure (Subtype.val '' J) :=
-  (MonoidHom.ofInjective (T.parabolicWeylHom_injective J)).trans
-    (MulEquiv.subgroupCongr (T.range_parabolicWeylHom J))
+  (MonoidHom.ofInjective (T.subgroupWeylHom_injective (T.standardParabolic J))).trans
+    (MulEquiv.subgroupCongr (T.range_subgroupWeylHom_standardParabolic J))
 
 /-- On a normalizer representative, the Weyl-group identification is the ambient quotient
 map. The formula is independent of the representative chosen. -/
@@ -194,7 +163,7 @@ theorem coe_parabolicWeylGroupMulEquiv_mk
       QuotientGroup.mk (⟨((n : T.standardParabolic J) : G), by
         simpa only [parabolicTitsSystem_subgroupN, Subgroup.mem_subgroupOf] using n.property⟩ :
         T.subgroupN) :=
-  T.parabolicWeylHom_mk J n
+  T.subgroupWeylHom_mk (T.standardParabolic J) n
 
 /-- The simple reflections of the induced system correspond exactly to the selection `J`
 in the ambient Weyl group. -/
