@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Torsion
+public import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-public import TauCeti.RepresentationTheory.OfModule
+public import TauCeti.RepresentationTheory.OfMulAction.Coset.GroupAlgebraIdeal
 public import TauCeti.RingTheory.Idempotents.Hom
-import Mathlib.Algebra.Group.Action.Pointwise.Set.Finite
-import Mathlib.Data.Finsupp.Quotient
 import Mathlib.LinearAlgebra.Finsupp.Defs
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.Coset.Basic
@@ -32,7 +30,7 @@ The right-convolution isomorphism `Subgroup.HeckeFunctionAlgebra.toRightConvolut
 from `TauCeti.RepresentationTheory.HeckeAlgebra.Level` acts by probability convolution in
 probability coordinates. Under the representation isomorphism this action agrees with right
 multiplication by the corner element via `IsIdempotentElem.endSpanSingletonRingEquiv`
-(`Subgroup.HeckeFunctionAlgebra.cosetToGroupAlgebraIdealEquiv_toRightConvolution`).
+(`Subgroup.HeckeFunctionAlgebra.cosetToGroupAlgebraIdealEquiv_toRightConvolutionAlgEquiv_apply`).
 
 The group-algebra convention is that of I. G. Macdonald, *Symmetric Functions and Hall
 Polynomials*, second edition, Chapter VII, §1. The probability convention divides the
@@ -44,68 +42,9 @@ public section
 open scoped BigOperators
 open scoped MonoidAlgebra
 
-namespace TauCeti.FiniteHecke
-
-variable {A G : Type*} [Group G] [Fintype G]
-
-/-- Counting convolution of functions on a finite group. -/
-def countingConvolution [AddCommMonoid A] [Mul A] (f g : G → A) (x : G) : A :=
-  ∑ y : G, f (x * y⁻¹) * g y
-
-/-- The counting convolution as a sum over the argument of the right factor. -/
-theorem countingConvolution_apply [AddCommMonoid A] [Mul A] (f g : G → A) (x : G) :
-    countingConvolution f g x = ∑ y : G, f (x * y⁻¹) * g y :=
-  (rfl)
-
-/-- The counting convolution as a sum over the argument of the left factor. -/
-theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A) (x : G) :
-    countingConvolution f g x = ∑ y : G, f y * g (y⁻¹ * x) := by
-  rw [countingConvolution_apply]
-  exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft x)) _ _ fun y ↦ by
-    simp [mul_inv_rev, mul_assoc]
-
-/-- Counting convolution is associative on functions on a finite group. -/
-theorem countingConvolution_assoc [Semiring A] (f g h : G → A) :
-    countingConvolution (countingConvolution f g) h =
-      countingConvolution f (countingConvolution g h) := by
-  let e : A[G] ≃ₗ[A] (G → A) := (MonoidAlgebra.coeffLinearEquiv A (M := G)).trans
-    (Finsupp.linearEquivFunOnFinite A A G)
-  have hmul (a b : A[G]) : countingConvolution (e a) (e b) = e (a * b) :=
-    funext fun x ↦ (countingConvolution_apply_left _ _ x).trans
-      (MonoidAlgebra.coeff_mul_eq_sum a b x).symm
-  obtain ⟨a, rfl⟩ := e.surjective f
-  obtain ⟨b, rfl⟩ := e.surjective g
-  obtain ⟨c, rfl⟩ := e.surjective h
-  simp only [hmul, mul_assoc]
-
-/-- Convolution with respect to the uniform probability normalization on the group. -/
-def probabilityConvolution [DivisionSemiring A] (f g : G → A) : G → A :=
-  (Fintype.card G : A)⁻¹ • countingConvolution f g
-
-/-- The probability convolution divides the counting sum by the group order. -/
-theorem probabilityConvolution_apply [DivisionSemiring A] (f g : G → A) (x : G) :
-    probabilityConvolution f g x = (Fintype.card G : A)⁻¹ * countingConvolution f g x :=
-  (rfl)
-
-/-- Probability convolution is associative on functions on a finite group. -/
-theorem probabilityConvolution_assoc [Semifield A] (f g h : G → A) :
-    probabilityConvolution (probabilityConvolution f g) h =
-      probabilityConvolution f (probabilityConvolution g h) := by
-  let c : A := (Fintype.card G : A)⁻¹
-  have hleft (u v : G → A) : countingConvolution (c • u) v = c • countingConvolution u v := by
-    funext x
-    simp only [countingConvolution_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
-  have hright (u v : G → A) : countingConvolution u (c • v) = c • countingConvolution u v := by
-    funext x
-    simp only [countingConvolution_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm]
-  unfold probabilityConvolution
-  rw [hleft, hright, countingConvolution_assoc]
-
-end TauCeti.FiniteHecke
+open TauCeti
 
 namespace Subgroup
-
-open TauCeti.FiniteHecke
 
 variable {A G : Type*} [Group G] {K : Subgroup G} [Fintype G]
 
@@ -128,28 +67,35 @@ theorem countingConvolution_apply_eq_natCast_mul_heckeConv [CommSemiring A] (K :
   simp only [groupEquivQuotientProdSubgroup_symm_apply, hterm, Finset.sum_const,
     Finset.card_univ, ← Nat.card_eq_fintype_card, Finset.smul_sum]
 
+/-- On Hecke functions, counting convolution is the Hecke product scaled by the subgroup
+order. -/
+theorem IsHeckeFunction.countingConvolution_eq_natCast_smul_heckeConv [CommSemiring A]
+    {f g : G → A} (hf : K.IsHeckeFunction f) (hg : K.IsHeckeFunction g) :
+    countingConvolution f g = (Nat.card K : A) • K.heckeConv f g :=
+  funext (K.countingConvolution_apply_eq_natCast_mul_heckeConv
+    (fun _ _ h ↦ hf.mul_right _ h) (fun _ _ h ↦ hg.mul_left _ h))
+
 /-- Counting convolution preserves bi-invariance, even if the subgroup order vanishes
 in the coefficient semiring. -/
 theorem IsHeckeFunction.countingConvolution [CommSemiring A] {f g : G → A}
     (hf : K.IsHeckeFunction f) (hg : K.IsHeckeFunction g) :
     K.IsHeckeFunction (countingConvolution f g) := by
-  have hconv : TauCeti.FiniteHecke.countingConvolution f g = (Nat.card K : A) • K.heckeConv f g :=
-    funext (K.countingConvolution_apply_eq_natCast_mul_heckeConv
-      (fun _ _ h ↦ hf.mul_right _ h) (fun _ _ h ↦ hg.mul_left _ h))
-  rw [hconv]
+  rw [hf.countingConvolution_eq_natCast_smul_heckeConv hg]
   exact (hf.heckeConv hg).smul _
 
 /-- Probability convolution preserves bi-invariance. -/
 theorem IsHeckeFunction.probabilityConvolution [Semifield A] {f g : G → A}
     (hf : K.IsHeckeFunction f) (hg : K.IsHeckeFunction g) :
     K.IsHeckeFunction (probabilityConvolution f g) := by
+  have hconv : TauCeti.probabilityConvolution f g =
+      (Fintype.card G : A)⁻¹ • TauCeti.countingConvolution f g :=
+    funext (probabilityConvolution_apply f g)
+  rw [hconv]
   exact (hf.countingConvolution hg).smul _
 
 end Subgroup
 
 namespace Subgroup.HeckeFunctionAlgebra
-
-open TauCeti.FiniteHecke
 
 variable {A G : Type*} [Group G] {K : Subgroup G} [Fintype G] [Semifield A]
 
@@ -182,10 +128,13 @@ theorem isHeckeFunction_probabilityFunction (f : K.HeckeFunctionAlgebra A) :
     K.IsHeckeFunction f.probabilityFunction :=
   f.isHeckeFunction.smul _
 
+private theorem natCast_card_ne_zero_of_fintypeCard_ne_zero (hG : (Fintype.card G : A) ≠ 0) :
+    (Nat.card K : A) ≠ 0 :=
+  K.natCast_card_ne_zero_of_natCast_card_ne_zero (by simpa only [Nat.card_eq_fintype_card] using hG)
+
 private theorem probabilityScale_ne_zero (hG : (Fintype.card G : A) ≠ 0) :
     (Fintype.card G : A) / (Nat.card K : A) ≠ 0 :=
-  div_ne_zero hG (K.natCast_card_ne_zero_of_natCast_card_ne_zero
-    (by simpa only [Nat.card_eq_fintype_card] using hG))
+  div_ne_zero hG (natCast_card_ne_zero_of_fintypeCard_ne_zero (K := K) hG)
 
 /-- The probability coordinates recover all bi-invariant functions when the group order is
 nonzero. -/
@@ -226,16 +175,14 @@ theorem probabilityFunction_mul (f g : K.HeckeFunctionAlgebra A) :
   have hf := f.isHeckeFunction_probabilityFunction
   have hg := g.isHeckeFunction_probabilityFunction
   funext x
-  rw [probabilityConvolution_apply, K.countingConvolution_apply_eq_natCast_mul_heckeConv
-      (fun _ _ h ↦ hf.mul_right _ h) (fun _ _ h ↦ hg.mul_left _ h),
+  rw [probabilityConvolution_apply, hf.countingConvolution_eq_natCast_smul_heckeConv hg,
     probabilityFunction_apply, coe_mul]
   let c : A := (Fintype.card G : A) / (Nat.card K : A)
   have hc : (Fintype.card G : A)⁻¹ * (Nat.card K : A) * c * c = c := by
     dsimp [c]
     by_cases hG : (Fintype.card G : A) = 0
     · simp [hG]
-    have hK := K.natCast_card_ne_zero_of_natCast_card_ne_zero
-      (by simpa only [Nat.card_eq_fintype_card] using hG)
+    have hK := natCast_card_ne_zero_of_fintypeCard_ne_zero (K := K) hG
     field_simp
   rw [probabilityFunction, probabilityFunction,
     Subgroup.heckeConv_smul_left K f.isHeckeFunction.finite_support,
@@ -262,8 +209,6 @@ theorem probabilityConvolution_probabilityFunction_one_right
   rw [← probabilityFunction_mul, mul_one]
 
 end Subgroup.HeckeFunctionAlgebra
-
-open TauCeti
 
 /-- The subgroup-average corner in the group algebra consists of elements with bi-invariant
 coefficients, provided the subgroup order is nonzero. -/
@@ -294,84 +239,12 @@ theorem TauCeti.mem_corner_groupAlgebraSubgroupAverage_iff {A G : Type*} [Field 
       ext x
       simp [ha.mul_left x (K.inv_mem k.property)]
     constructor
-    · have hcard : (Fintype.card K : A) ≠ 0 := by
-        simpa only [Nat.card_eq_fintype_card] using hK
-      simp [groupAlgebraSubgroupAverage_def, subgroupCharSum_def, Finset.sum_mul,
-        hleft, ← Nat.cast_smul_eq_nsmul A, smul_smul, Nat.card_eq_fintype_card, hcard]
+    · exact groupAlgebraSubgroupAverage_mul_of_forall_single_mul hK hleft
     · exact (mem_span_singleton_iff_mul_eq_self
         (isIdempotentElem_groupAlgebraSubgroupAverage A K)).mp
         ((mem_span_groupAlgebraSubgroupAverage_iff hK).mpr fun x _ hk ↦ ha.mul_right x hk)
 
-namespace Subgroup
-
-variable {A G : Type*} [Field A] [Group G] {K : Subgroup G} [Fintype K]
-
-variable (K) in
-/-- The coset permutation representation is the left ideal generated by the subgroup
-average. The coefficient at `xK` becomes the coefficient at every `x` in that coset.
-Together with `TauCeti.indTrivialEquiv` this realizes the induced trivial
-representation as the left ideal. -/
-noncomputable def cosetToGroupAlgebraIdealEquiv (hK : (Nat.card K : A) ≠ 0) :
-    (Representation.ofMulAction A G (G ⧸ K)).Equiv
-      (Representation.ofModule' (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) := by
-  let I : Ideal A[G] := Ideal.span {groupAlgebraSubgroupAverage A K}
-  have hfinite (x : G) : {y | QuotientGroup.leftRel K y x}.Finite := by
-    have hclass : {y | QuotientGroup.leftRel K y x} = {y : G | (y : G ⧸ K) = (x : G ⧸ K)} :=
-      Set.ext fun _ ↦ by simp [QuotientGroup.eq, QuotientGroup.leftRel_apply]
-    rw [hclass, QuotientGroup.eq_class_eq_leftCoset]
-    exact (Set.toFinite (K : Set G)).smul_set
-  have hmem (a : A[G]) :
-      a ∈ I ↔ ∀ x y, QuotientGroup.leftRel K x y → a.coeff x = a.coeff y := by
-    rw [mem_span_groupAlgebraSubgroupAverage_iff hK]
-    constructor
-    · intro h x y hxy
-      simpa using (h x (x⁻¹ * y) (QuotientGroup.leftRel_apply.mp hxy)).symm
-    · intro h x k hk
-      have hcoset : QuotientGroup.leftRel K x (x * k) := by
-        simpa [QuotientGroup.leftRel_apply] using hk
-      exact (h x (x * k) hcoset).symm
-  let equiv : A[G ⧸ K] ≃ I :=
-    MonoidAlgebra.coeffEquiv.trans <| (Setoid.liftFinsuppEquiv (QuotientGroup.leftRel K)
-      hfinite).symm.trans <| (MonoidAlgebra.coeffEquiv.subtypeEquiv hmem).symm
-  have hto (v : A[G ⧸ K]) (x : G) : (equiv v : A[G]).coeff x = v.coeff (x : G ⧸ K) :=
-    Setoid.liftFinsuppEquiv_symm_apply hfinite v.coeff x
-  refine Representation.Equiv.mk
-    { equiv with
-      map_add' := fun v w ↦ Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ by
-        simp [hto, MonoidAlgebra.coeff_add]
-      map_smul' := fun c v ↦ Subtype.ext <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ by
-        simp [hto] } ?_
-  intro g
-  apply LinearMap.ext
-  intro v
-  -- Apply the linear maps and reduce the forward linear equivalence to its coefficient lift.
-  change equiv (Representation.ofMulAction A G (G ⧸ K) g v) =
-    Representation.ofModule' I g (equiv v)
-  refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun (x : G) ↦ ?_)
-  simp only [hto, TauCeti.Representation.ofModule'_apply, Representation.coeff_ofMulAction,
-    Submodule.coe_smul, smul_eq_mul, MonoidAlgebra.coeff_single_mul_apply, one_mul,
-    MulAction.Quotient.smul_coe]
-
-/-- In the left ideal the coefficient at `x` is the input's coefficient at `xK`. -/
-@[simp] theorem cosetToGroupAlgebraIdealEquiv_coeff
-    (hK : (Nat.card K : A) ≠ 0) (v : A[G ⧸ K]) (x : G) :
-    (K.cosetToGroupAlgebraIdealEquiv hK v : A[G]).coeff x = v.coeff (x : G ⧸ K) :=
-  -- The forward map is the quotient coefficient lift supplied to `Representation.Equiv.mk`.
-  (rfl)
-
-/-- Reading coefficients of a left-ideal element gives its value on each left coset. -/
-@[simp] theorem cosetToGroupAlgebraIdealEquiv_symm_coeff_mk
-    (hK : (Nat.card K : A) ≠ 0)
-    (v : (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) (x : G) :
-    ((K.cosetToGroupAlgebraIdealEquiv hK).symm v).coeff (x : G ⧸ K) = (v : A[G]).coeff x := by
-  obtain ⟨w, rfl⟩ := EquivLike.surjective (K.cosetToGroupAlgebraIdealEquiv hK) v
-  rw [Representation.Equiv.symm_apply_apply, cosetToGroupAlgebraIdealEquiv_coeff]
-
-end Subgroup
-
 namespace Subgroup.HeckeFunctionAlgebra
-
-open TauCeti.FiniteHecke
 
 variable {A G : Type*} [Field A] [Group G] {K : Subgroup G} [Fintype K]
 
@@ -379,7 +252,9 @@ section Finite
 
 variable [Finite G]
 
-/-- Coefficients in the corner are coset-sum coordinates divided by the subgroup order. -/
+/-- When the subgroup order is nonzero in `A`, the Hecke function algebra is
+`A`-algebra isomorphic to the subgroup-average corner `e_K A[G] e_K`.
+A Hecke function `f` maps to the corner element with coefficients `|K|⁻¹ f x`. -/
 noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
     K.HeckeFunctionAlgebra A ≃ₐ[A] (isIdempotentElem_groupAlgebraSubgroupAverage A K).Corner := by
   classical
@@ -421,9 +296,8 @@ noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
   rw [IsIdempotentElem.Corner.val_mul, hto, MonoidAlgebra.coeff_mul_eq_sum]
   simp_rw [hto, mul_mul_mul_comm d⁻¹ _ d⁻¹]
   rw [← Finset.mul_sum, ← countingConvolution_apply_left,
-    K.countingConvolution_apply_eq_natCast_mul_heckeConv
-      (fun _ _ h ↦ f.isHeckeFunction.mul_right _ h) (fun _ _ h ↦ g.isHeckeFunction.mul_left _ h),
-    coe_mul]
+    f.isHeckeFunction.countingConvolution_eq_natCast_smul_heckeConv g.isHeckeFunction,
+    Pi.smul_apply, smul_eq_mul, coe_mul]
   rw [mul_assoc, inv_mul_cancel_left₀ hK]
 
 /-- The coefficient in the corner is the value of the Hecke function divided by the
@@ -475,26 +349,25 @@ end Subgroup.HeckeFunctionAlgebra
 
 namespace Subgroup.HeckeFunctionAlgebra
 
-open TauCeti.FiniteHecke
-
 variable {G : Type*} [Group G] {K : Subgroup G}
 
-/-- In probability coordinates the same operator is the probability convolution of the
-lifted input with the lifted Hecke function. -/
-theorem toRightConvolutionAlgEquiv_apply_probability {k : Type*} [Field k] [Fintype G]
+private theorem coeff_mk_mul_of_mem {k : Type*} [Semiring k] (v : k[G ⧸ K]) (y g : G) (hg : g ∈ K) :
+    v.coeff ((y * g : G) : G ⧸ K) = v.coeff (y : G ⧸ K) :=
+  congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg)
+
+/-- When the group order is nonzero in `k`, the operator `toRightConvolutionAlgEquiv f`
+acts by probability convolution of the coset-constant lift of the input with
+`f.probabilityFunction`. -/
+theorem toRightConvolutionAlgEquiv_apply_eq_probabilityConvolution {k : Type*} [Field k] [Fintype G]
     (hG : (Fintype.card G : k) ≠ 0) (f : K.HeckeFunctionAlgebra k) (v : k[G ⧸ K]) (x : G) :
     ((toRightConvolutionAlgEquiv f).unop v).coeff (x : G ⧸ K) =
       probabilityConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.probabilityFunction x := by
-  let φ : G → k := fun y : G ↦ v.coeff (y : G ⧸ K)
-  have hφ (y k : G) (hk : k ∈ K) : φ (y * k) = φ y := by
-    exact congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hk)
   have hf := f.isHeckeFunction_probabilityFunction
-  have hK := K.natCast_card_ne_zero_of_natCast_card_ne_zero
-    (by simpa only [Nat.card_eq_fintype_card] using hG)
+  have hK := natCast_card_ne_zero_of_fintypeCard_ne_zero (K := K) hG
   rw [toRightConvolutionAlgEquiv_apply, probabilityConvolution_apply,
-    K.countingConvolution_apply_eq_natCast_mul_heckeConv hφ (fun _ _ h ↦ hf.mul_left _ h),
-    probabilityFunction,
-    Subgroup.heckeConv_smul_right K (Set.toFinite _)]
+    K.countingConvolution_apply_eq_natCast_mul_heckeConv (coeff_mk_mul_of_mem v)
+      (fun _ _ h ↦ hf.mul_left _ h),
+    probabilityFunction, Subgroup.heckeConv_smul_right K (Set.toFinite _)]
   simp only [Pi.smul_apply, smul_eq_mul, ← mul_assoc]
   have hscale : (Fintype.card G : k)⁻¹ * Nat.card K *
       ((Fintype.card G : k) / Nat.card K) = 1 := by
@@ -503,22 +376,20 @@ theorem toRightConvolutionAlgEquiv_apply_probability {k : Type*} [Field k] [Fint
 
 /-- The two realizations agree under the equivariant identification of the permutation
 representation with the left ideal generated by the subgroup average. -/
-theorem cosetToGroupAlgebraIdealEquiv_toRightConvolution {k : Type*} [Field k] [Finite G]
-    [Fintype K] (hK : (Nat.card K : k) ≠ 0) (f : K.HeckeFunctionAlgebra k)
+theorem cosetToGroupAlgebraIdealEquiv_toRightConvolutionAlgEquiv_apply {k : Type*} [Field k]
+    [Finite G] [Fintype K] (hK : (Nat.card K : k) ≠ 0) (f : K.HeckeFunctionAlgebra k)
     (v : k[G ⧸ K]) :
     K.cosetToGroupAlgebraIdealEquiv hK ((toRightConvolutionAlgEquiv f).unop v) =
       ((isIdempotentElem_groupAlgebraSubgroupAverage k K).endSpanSingletonRingEquiv.symm
         (toGroupAlgebraCornerAlgEquiv hK f)).unop (K.cosetToGroupAlgebraIdealEquiv hK v) := by
   let : Fintype G := Fintype.ofFinite G
   let φ : G → k := fun y : G ↦ v.coeff (y : G ⧸ K)
-  have hφ (y k : G) (hk : k ∈ K) : φ (y * k) = φ y :=
-    congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hk)
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_)
   rw [K.cosetToGroupAlgebraIdealEquiv_coeff, toRightConvolutionAlgEquiv_apply,
     IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply, MonoidAlgebra.coeff_mul_eq_sum]
   calc
     K.heckeConv φ f x = (Nat.card K : k)⁻¹ * countingConvolution φ f x := by
-      rw [K.countingConvolution_apply_eq_natCast_mul_heckeConv hφ
+      rw [K.countingConvolution_apply_eq_natCast_mul_heckeConv (coeff_mk_mul_of_mem v)
         (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h)]
       exact (inv_mul_cancel_left₀ hK _).symm
     _ = _ := by
