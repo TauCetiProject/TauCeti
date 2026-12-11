@@ -69,6 +69,9 @@ this is how the running maximum of an exponential martingale is shown to be inte
   `E[sup_{t ≤ T} √f_t]`, for nonnegative and general real submartingales.
 * `MeasureTheory.Martingale.submartingale_norm`: the norm of a Banach-valued martingale is a
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
+* `MeasureTheory.Submartingale.tsum_setLIntegral_ofReal_le`: the submartingale inequality for
+  positive parts summed over countably many disjoint events, each known at its own time before
+  `n`; the finite and norm forms below are derived from it.
 * `MeasureTheory.Submartingale.sum_setIntegral_le_integral`,
   `MeasureTheory.Submartingale.mul_measure_exists_le_le_le`: the submartingale inequality summed
   over disjoint adapted events and the weak maximal inequality for a submartingale indexed by `ℕ`
@@ -459,6 +462,21 @@ section FirstCrossing
 
 variable {Ω β : Type*} {mΩ : MeasurableSpace Ω}
 
+/-- **Submartingale inequality on countably many disjoint adapted events**, for positive parts:
+if the events `C k` are pairwise disjoint and each `C k` is known at a time `τ k ≤ n`, then
+`∑ₖ E[(f_{τ k})⁺ 1_{C k}] ≤ E[f_n⁺]`. The measure need not be finite. -/
+theorem Submartingale.tsum_setLIntegral_ofReal_le {ι κ : Type*} [Preorder ι] [Countable κ]
+    {μ : Measure Ω} {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {f : ι → Ω → ℝ}
+    (hf : Submartingale f ℱ μ) {n : ι} (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
+    (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k)) (hdisj : Pairwise (Function.onFun Disjoint C)) :
+    ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (f (τ k) ω) ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ :=
+  calc ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (f (τ k) ω) ∂μ
+      ≤ ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (f n ω) ∂μ :=
+        tsum_le_tsum fun k ↦ hf.setLIntegral_ofReal_le (hτ k) (hC k)
+    _ = ∫⁻ ω in ⋃ k, C k, ENNReal.ofReal (f n ω) ∂μ :=
+        (lintegral_iUnion (fun k ↦ ℱ.le _ _ (hC k)) hdisj _).symm
+    _ ≤ ∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ := setLIntegral_le_lintegral _ _
+
 /-- **Submartingale inequality on disjoint adapted events** for a submartingale indexed by `ℕ`: if
 `C_j` is `ℱ j`-measurable for each `j`, the `C_j` are pairwise disjoint and `f_n ≥ 0` almost
 everywhere, then `∑_{j ≤ n} E[f_j 1_{C_j}] ≤ E[f_n]`. The first-crossing events
@@ -468,14 +486,25 @@ theorem Submartingale.sum_setIntegral_le_integral {μ : Measure Ω} {ℱ : Filtr
     (hnonneg : 0 ≤ᵐ[μ] f n) {C : ℕ → Set Ω} (hC : ∀ j, MeasurableSet[ℱ j] (C j))
     (hdisj : Pairwise (Function.onFun Disjoint C)) :
     ∑ j ∈ Finset.range (n + 1), ∫ ω in C j, f j ω ∂μ ≤ ∫ ω, f n ω ∂μ := by
+  -- Bound each set integral by that of the positive part, and apply the countable bound to the
+  -- events indexed by `range (n + 1)`.
+  have hfin (j : ℕ) : ∫⁻ ω in C j, ENNReal.ofReal (f j ω) ∂μ ≠ ∞ :=
+    (hf.integrable j).integrableOn.lintegral_lt_top.ne
   calc ∑ j ∈ Finset.range (n + 1), ∫ ω in C j, f j ω ∂μ
-      ≤ ∑ j ∈ Finset.range (n + 1), ∫ ω in C j, f n ω ∂μ :=
-        Finset.sum_le_sum fun j hj ↦
-          hf.setIntegral_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) (hC j)
-    _ = ∫ ω in ⋃ j ∈ Finset.range (n + 1), C j, f n ω ∂μ :=
-        (integral_biUnion_finset _ (fun j _ ↦ ℱ.le j _ (hC j))
-          (fun _ _ _ _ hij ↦ hdisj hij) fun _ _ ↦ (hf.integrable n).integrableOn).symm
-    _ ≤ ∫ ω, f n ω ∂μ := setIntegral_le_integral (hf.integrable n) hnonneg
+      ≤ ∑ j ∈ Finset.range (n + 1), (∫⁻ ω in C j, ENNReal.ofReal (f j ω) ∂μ).toReal :=
+        Finset.sum_le_sum fun j _ ↦ by
+          rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part (hf.integrable j).integrableOn]
+          exact sub_le_self _ ENNReal.toReal_nonneg
+    _ = (∑' j : Finset.range (n + 1), ∫⁻ ω in C j, ENNReal.ofReal (f j ω) ∂μ).toReal := by
+        rw [Finset.tsum_subtype (Finset.range (n + 1))
+          fun j ↦ ∫⁻ ω in C j, ENNReal.ofReal (f j ω) ∂μ, ENNReal.toReal_sum fun j _ ↦ hfin j]
+    _ ≤ (∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ).toReal :=
+        ENNReal.toReal_mono (hf.integrable n).lintegral_lt_top.ne <|
+          hf.tsum_setLIntegral_ofReal_le (C := fun j : Finset.range (n + 1) ↦ C j) (fun j ↦ j.val)
+            (fun j ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) (fun j ↦ hC j)
+            fun i j hij ↦ hdisj (Subtype.coe_injective.ne hij)
+    _ = ∫ ω, f n ω ∂μ :=
+        (integral_eq_lintegral_of_nonneg_ae hnonneg (hf.integrable n).aestronglyMeasurable).symm
 
 /-- **Doob's weak maximal inequality for a submartingale indexed by `ℕ`** on a filtration with
 σ-finite levels: if `f_n ≥ 0` almost everywhere, then `ε μ(∃ j ≤ n, ε ≤ f_j) ≤ E[f_n]`. The
@@ -564,14 +593,7 @@ theorem tsum_setLIntegral_eNorm_le {κ : Type*} [Preorder ι] [Countable κ]
     {n : ι} (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
     (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k)) (hdisj : Pairwise (Function.onFun Disjoint C)) :
     ∑' k, ∫⁻ ω in C k, ‖M (τ k) ω‖ₑ ∂μ ≤ ∫⁻ ω, ‖M n ω‖ₑ ∂μ := by
-  calc ∑' k, ∫⁻ ω in C k, ‖M (τ k) ω‖ₑ ∂μ ≤ ∑' k, ∫⁻ ω in C k, ‖M n ω‖ₑ ∂μ := by
-        refine tsum_le_tsum fun k ↦ ?_
-        rw [← ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable _).integrableOn,
-          ← ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable _).integrableOn]
-        exact ENNReal.ofReal_le_ofReal (hM.submartingale_norm.setIntegral_le (hτ k) (hC k))
-    _ = ∫⁻ ω in ⋃ k, C k, ‖M n ω‖ₑ ∂μ :=
-        (lintegral_iUnion (fun k ↦ ℱ.le _ _ (hC k)) hdisj _).symm
-    _ ≤ ∫⁻ ω, ‖M n ω‖ₑ ∂μ := setLIntegral_le_lintegral _ _
+  simpa only [ofReal_norm] using hM.submartingale_norm.tsum_setLIntegral_ofReal_le τ hτ hC hdisj
 
 /-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℤ`** on a filtration
 with σ-finite levels, over the whole past: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need
@@ -593,12 +615,8 @@ theorem mul_measure_exists_le_norm_le_le_int {ℱ : Filtration ℤ mΩ} [SigmaFi
       n - N + k by push_cast [Nat.cast_sub hN]; ring]⟩
   rw [hU, hmono.measure_iUnion, ENNReal.mul_iSup]
   refine iSup_le fun N ↦ ?_
-  let 𝒢 : Filtration ℕ mΩ :=
-    ⟨fun k ↦ ℱ (n - N + k), fun i j hij ↦ ℱ.mono (by omega), fun k ↦ ℱ.le _⟩
-  have : SigmaFiniteFiltration μ 𝒢 := ⟨fun k ↦ inferInstanceAs (SigmaFinite (μ.trim (ℱ.le _)))⟩
-  have hM' : Martingale (fun k : ℕ ↦ M (n - N + k)) 𝒢 μ :=
-    ⟨fun k ↦ hM.stronglyAdapted _, fun i j hij ↦ hM.condExp_ae_eq (by omega)⟩
-  simpa using hM'.mul_measure_exists_le_norm_le_le ε N
+  have hτ : Monotone fun k : ℕ ↦ n - N + (k : ℤ) := fun i j hij ↦ by simp only; omega
+  simpa using (hM.comp hτ).mul_measure_exists_le_norm_le_le ε N
 
 /-- **Doob's weak maximal inequality for the running maximum** of the norm of a martingale indexed
 by `ℤ`, on a filtration with σ-finite levels: `ε μ(ε ≤ sup_{j ≤ n} ‖M_j‖) ≤ E[‖M_n‖]`. The supremum

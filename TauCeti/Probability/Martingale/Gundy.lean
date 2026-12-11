@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
@@ -186,14 +187,15 @@ private theorem goodMain_spec (n : ℕ) (ω : Ω) :
     by_cases hcross : (a : ℝ) ≤ ‖f (n + 1) ω‖
     · -- The height is crossed at `n + 1`: the good part keeps the value at time `n`.
       have hJ : crossingJump f a n ω = f (n + 1) ω - f n ω :=
-        Set.indicator_of_mem
+        Set.indicator_of_mem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (n + 1))
           (mem_firstCrossingSet.2 ⟨hcross, fun i hi ↦ hlt i (Nat.lt_succ_iff.1 hi)⟩)
           (f (n + 1) - f n)
       rw [hJ, sub_sub_cancel]
       exact ⟨⟨(hlt n le_rfl).le.trans hcross, (hlt n le_rfl).le⟩, fun _ ↦
         ⟨rfl, fun h ↦ absurd (h (n + 1) le_rfl) (not_lt.2 hcross)⟩⟩
     · have hJ : crossingJump f a n ω = 0 :=
-        Set.indicator_of_notMem (fun h ↦ hcross (mem_firstCrossingSet.1 h).1)
+        Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (n + 1))
+          (fun h ↦ hcross (mem_firstCrossingSet.1 h).1)
           (f (n + 1) - f n)
       rw [hJ, sub_zero]
       exact ⟨⟨le_rfl, (not_le.1 hcross).le⟩, fun _ ↦ ⟨rfl, fun _ ↦ rfl⟩⟩
@@ -290,16 +292,13 @@ private theorem integrable_crossingJump (hf : Martingale f ℱ μ) (k : ℕ) :
   ((hf.integrable _).sub (hf.integrable _)).indicator
     (ℱ.le (k + 1) _ (hf.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet a (k + 1)))
 
-private theorem condExp_jumpStep (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] (k : ℕ) :
+private theorem condExp_jumpStep (hf : Martingale f ℱ μ) (k : ℕ) :
     μ[jumpStep μ ℱ f a k | ℱ k] =ᵐ[μ] 0 := by
   have hJ := integrable_crossingJump (a := a) hf k
-  have h : μ[crossingJump f a k - μ[crossingJump f a k | ℱ k] | ℱ k] =ᵐ[μ] 0 := by
-    refine (condExp_sub hJ integrable_condExp _).trans ?_
-    rw [condExp_of_stronglyMeasurable (ℱ.le k) stronglyMeasurable_condExp integrable_condExp]
-    simp
   filter_upwards [condExp_indicator
     (hJ.sub (integrable_condExp (m := ℱ k) (f := crossingJump f a k)))
-    (measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted k), h] with ω h₁ h₂
+    (measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted k),
+    TauCeti.MeasureTheory.condExp_sub_condExp (μ := μ) (ℱ k) (crossingJump f a k)] with ω h₁ h₂
   simp [jumpStep, h₁, h₂]
 
 omit [CompleteSpace E] in

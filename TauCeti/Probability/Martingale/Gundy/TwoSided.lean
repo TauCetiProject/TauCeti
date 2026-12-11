@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.RunningMax
+import Mathlib.Algebra.Order.Disjointed
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Process.Adapted
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The Gundy decomposition of a martingale indexed by `ℤ`
@@ -102,11 +106,9 @@ variable (μ ℱ f a)
 /-- The backward limit of `f`, where it exists. -/
 private def backLim (ω : Ω) : E := limUnder atBot fun n ↦ f n ω
 
-/-- The event that `‖f‖` reaches the height `a` for the first time at time `k`. -/
-private def crossSet (k : ℤ) : Set Ω := {ω | (a : ℝ) ≤ ‖f k ω‖ ∧ ∀ j < k, ‖f j ω‖ < a}
-
 /-- The jump of `f` from time `k` to `k + 1` when `k + 1` is the first crossing time. -/
-private def crossingJump (k : ℤ) : Ω → E := (crossSet f a (k + 1)).indicator (f (k + 1) - f k)
+private def crossingJump (k : ℤ) : Ω → E :=
+  (firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (k + 1)).indicator (f (k + 1) - f k)
 
 end Defs
 
@@ -124,30 +126,10 @@ private theorem stronglyMeasurable_backLim [CompleteSpace E] (hf : StronglyAdapt
   exact @StronglyMeasurable.limUnder ℤ Ω E (ℱ n) _ _ atBot _ _ _ _
     fun k ↦ (hf (min k n)).mono (ℱ.mono (min_le_right k n))
 
-private theorem measurableSet_crossSet (hf : StronglyAdapted ℱ f) (k : ℤ) :
-    MeasurableSet[ℱ k] (crossSet f a k) := by
-  have h : crossSet f a k =
-      {ω | (a : ℝ) ≤ ‖f k ω‖} ∩ ⋂ j, ⋂ (_ : j < k), {ω | ‖f j ω‖ < a} := by
-    ext ω
-    simp [crossSet]
-  rw [h]
-  exact (measurableSet_le measurable_const (hf k).norm.measurable).inter
-    (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun hj ↦
-      measurableSet_lt ((hf j).mono (ℱ.mono hj.le)).norm.measurable measurable_const)
-
-private theorem disjoint_crossSet {k l : ℤ} (hkl : k ≠ l) :
-    Disjoint (crossSet f a k) (crossSet f a l) := by
-  wlog h : k < l generalizing k l
-  · exact (this hkl.symm (lt_of_le_of_ne (not_lt.1 h) hkl.symm)).symm
-  exact Set.disjoint_left.2 fun ω hk hl ↦ (not_lt.2 hk.1) (hl.2 k h)
-
 private theorem stronglyMeasurable_crossingJump (hf : StronglyAdapted ℱ f) (k : ℤ) :
     StronglyMeasurable[ℱ (k + 1)] (crossingJump f a k) :=
   ((hf (k + 1)).sub ((hf k).mono (ℱ.mono (by omega)))).indicator
-    (measurableSet_crossSet hf (k + 1))
-
-private theorem crossingJump_eq_zero (h : ω ∉ crossSet f a (k + 1)) : crossingJump f a k ω = 0 :=
-  Set.indicator_of_notMem h _
+    (hf.norm.adapted.measurableSet_firstCrossingSet a (k + 1))
 
 variable [NormedSpace ℝ E]
 
@@ -241,7 +223,7 @@ variable [CompleteSpace E]
 private theorem integrable_crossingJump (hf : Martingale f ℱ μ) (k : ℤ) :
     Integrable (crossingJump f a k) μ :=
   ((hf.integrable _).sub (hf.integrable _)).indicator
-    (ℱ.le _ _ (measurableSet_crossSet hf.stronglyAdapted (k + 1)))
+    (ℱ.le _ _ (hf.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet a (k + 1)))
 
 private theorem measurableSet_runSet (hf : StronglyAdapted ℱ f) (k : ℤ) :
     MeasurableSet[ℱ k] (runSet μ ℱ f a k) := by
@@ -289,17 +271,10 @@ private theorem summable_indicator_crossingJump (n : ℤ) (ω : Ω) :
     Summable fun i : ℕ ↦
       (runSet μ ℱ f a (n - 1 - i)).indicator (crossingJump f a (n - 1 - i)) ω := by
   -- At most one crossing event contains `ω`.
-  by_cases h : ∃ i : ℕ, ω ∈ crossSet f a (n - i)
-  · obtain ⟨i, hi⟩ := h
-    refine summable_of_ne_finset_zero (s := {i}) fun j hj ↦ ?_
-    rw [Set.indicator_apply_eq_zero]
-    refine fun _ ↦ crossingJump_eq_zero fun hc ↦ ?_
-    rw [Finset.mem_singleton] at hj
-    exact Set.disjoint_left.1 (disjoint_crossSet (by omega)) hc hi
-  · push Not at h
-    refine summable_of_ne_finset_zero (s := ∅) fun j _ ↦ ?_
-    rw [Set.indicator_apply_eq_zero]
-    exact fun _ ↦ crossingJump_eq_zero (by rw [show n - 1 - (j : ℤ) + 1 = n - j by ring]; exact h j)
+  simp only [crossingJump, Set.indicator_indicator]
+  refine (Pairwise.hasSum_indicator_apply (fun i j hij ↦ ?_) _ ω).summable
+  exact ((pairwise_disjoint_firstCrossingSet _ _ (show n - 1 - (i : ℤ) + 1 ≠ n - 1 - j + 1 by
+    omega)).mono Set.inter_subset_right Set.inter_subset_right)
 
 /-- Before `σ ∧ n` the compensators sum to at most `a`. -/
 private theorem tsum_eNorm_indicator_condExp_le (n : ℤ) (ω : Ω) :
@@ -413,7 +388,8 @@ private theorem jumpSum_eq (hω : ω ∈ runSet μ ℱ f a (n - 1)) :
   · simp [Set.indicator_of_mem hω]
   -- Before time `n` the height is not crossed.
   rw [Set.indicator_apply_eq_zero]
-  exact fun _ ↦ crossingJump_eq_zero fun hc ↦ not_le.2 (hω.2.1 _ (by omega)) hc.1
+  exact fun _ ↦ Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
+    (fun hc ↦ not_le.2 (hω.2.1 _ (by omega)) (mem_firstCrossingSet.1 hc).1) _
 
 omit [NormedSpace ℝ E] in
 /-- Removing the crossing jump at `k + 1` from `f (k + 1)` leaves a vector of norm below `a` and at
@@ -422,10 +398,13 @@ private theorem norm_sub_crossingJump_le (hlt : ∀ j ≤ k, ‖f j ω‖ < a) :
     ‖f (k + 1) ω - crossingJump f a k ω‖ ≤ ‖f (k + 1) ω‖ ∧
       ‖f (k + 1) ω - crossingJump f a k ω‖ < a := by
   by_cases hc : (a : ℝ) ≤ ‖f (k + 1) ω‖
-  · have hmem : ω ∈ crossSet f a (k + 1) := ⟨hc, fun j hj ↦ hlt j (by omega)⟩
+  · have hmem : ω ∈ firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (k + 1) :=
+      mem_firstCrossingSet.2 ⟨hc, fun j hj ↦ hlt j (by omega)⟩
     rw [crossingJump, Set.indicator_of_mem hmem, Pi.sub_apply, sub_sub_cancel]
     exact ⟨(hlt k le_rfl).le.trans hc, hlt k le_rfl⟩
-  · rw [crossingJump_eq_zero fun h ↦ hc h.1, sub_zero]
+  · rw [show crossingJump f a k ω = 0 from
+      Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
+        (fun h ↦ hc (mem_firstCrossingSet.1 h).1) _, sub_zero]
     exact ⟨le_rfl, not_le.1 hc⟩
 
 private theorem norm_goodMain_le (hω : ω ∈ runSet μ ℱ f a (n - 1)) :
@@ -442,23 +421,6 @@ private theorem goodMain_eq_of_notMem (hω : ω ∈ runStarted μ ℱ f a) {j : 
   | succ n hjn ih =>
     rw [goodMain_succ hω, Set.indicator_of_notMem fun h ↦ hj (runSet_anti hjn h), add_zero, ih]
 
-/-- Along a path on which the run has started, `σ ∧ n` is either `n` or a time `j < n` with
-`ω ∈ runSet (j - 1) \ runSet j`. -/
-private theorem mem_runSet_or_exists (hω : ω ∈ runStarted μ ℱ f a) (n : ℤ) :
-    ω ∈ runSet μ ℱ f a (n - 1) ∨
-      ∃ j < n, ω ∈ runSet μ ℱ f a (j - 1) ∧ ω ∉ runSet μ ℱ f a j := by
-  obtain ⟨k₀, hk₀⟩ := Set.mem_iUnion.1 hω
-  rcases le_total n (k₀ + 1) with hn | hn
-  · exact Or.inl (runSet_anti (by omega) hk₀)
-  induction n, hn using Int.leInduction with
-  | base => exact Or.inl (by simpa using hk₀)
-  | succ n _ ih =>
-    by_cases hn' : ω ∈ runSet μ ℱ f a n
-    · exact Or.inl (by simpa using hn')
-    · rcases ih with h | ⟨j, hj, h⟩
-      · exact Or.inr ⟨n, by omega, h, hn'⟩
-      · exact Or.inr ⟨j, by omega, h⟩
-
 end Pointwise
 
 section Defs
@@ -466,46 +428,53 @@ section Defs
 variable (μ ℱ f a)
 
 /-- The event `{σ ∧ n = n - i}`: for `i = 0` the event `{n ≤ σ}`, and for `i > 0` the event
-`{σ = n - i}`. -/
-private def stopSet (n : ℤ) (i : ℕ) : Set Ω :=
-  if i = 0 then runSet μ ℱ f a (n - 1) else runSet μ ℱ f a (n - i - 1) \ runSet μ ℱ f a (n - i)
+`{σ = n - i}`. It is the disjointification of the run sets counted backwards from `n - 1`. -/
+private def stopSet (n : ℤ) : ℕ → Set Ω := disjointed fun i : ℕ ↦ runSet μ ℱ f a (n - 1 - i)
 
 end Defs
 
-private theorem measurableSet_stopSet (hf : StronglyAdapted ℱ f) (n : ℤ) (i : ℕ) :
-    MeasurableSet[ℱ (n - i)] (stopSet μ ℱ f a n i) := by
-  unfold stopSet
-  split_ifs with hi
-  · exact ℱ.mono (by omega) _ (measurableSet_runSet hf _)
-  · exact (ℱ.mono (by omega) _ (measurableSet_runSet hf _)).diff (measurableSet_runSet hf _)
+omit [CompleteSpace E] in
+private theorem monotone_runSet_sub (n : ℤ) :
+    Monotone fun i : ℕ ↦ runSet μ ℱ f a (n - 1 - i) := fun _ _ hij ↦ runSet_anti (by omega)
 
 omit [CompleteSpace E] in
-private theorem pairwise_disjoint_stopSet (n : ℤ) :
-    Pairwise (Function.onFun Disjoint (stopSet μ ℱ f a n)) := by
-  refine (pairwise_disjoint_on _).2 fun i l hil ↦ Set.disjoint_left.2 fun ω hi hl ↦ ?_
-  have hi' : ω ∈ runSet μ ℱ f a (n - i - 1) := by
-    unfold stopSet at hi
-    split_ifs at hi with h0
-    · simpa [h0] using hi
-    · exact ((Set.mem_sdiff ω).1 hi).1
-  have hl' : ω ∉ runSet μ ℱ f a (n - l) := by
-    unfold stopSet at hl
-    rw [ite_eq_right (by omega)] at hl
-    exact ((Set.mem_sdiff ω).1 hl).2
-  exact hl' (runSet_anti (by omega) hi')
+private theorem stopSet_add_one (n : ℤ) (i : ℕ) :
+    stopSet μ ℱ f a n (i + 1) =
+      runSet μ ℱ f a (n - (i + 1 : ℕ) - 1) \ runSet μ ℱ f a (n - (i + 1 : ℕ)) := by
+  rw [stopSet,
+    Monotone.disjointed_add_one (monotone_runSet_sub (μ := μ) (ℱ := ℱ) (f := f) (a := a) n)]
+  congr 2 <;> push_cast <;> ring
+
+private theorem measurableSet_stopSet (hf : StronglyAdapted ℱ f) (n : ℤ) (i : ℕ) :
+    MeasurableSet[ℱ (n - i)] (stopSet μ ℱ f a n i) := by
+  cases i with
+  | zero =>
+    rw [stopSet, disjointed_zero]
+    refine ℱ.mono ?_ _ (measurableSet_runSet hf _)
+    omega
+  | succ i =>
+    rw [stopSet_add_one]
+    exact (ℱ.mono (by omega) _ (measurableSet_runSet hf _)).diff (measurableSet_runSet hf _)
 
 omit [CompleteSpace E] in
 private theorem exists_mem_stopSet (hω : ω ∈ runStarted μ ℱ f a) (n : ℤ) :
     ∃ i : ℕ, ω ∈ stopSet μ ℱ f a n i ∧ ‖goodMain μ ℱ f a n ω‖ ≤ ‖f (n - i) ω‖ ∧
       ‖goodMain μ ℱ f a n ω‖ < a := by
-  rcases mem_runSet_or_exists hω n with h | ⟨j, hj, hj₁, hj₂⟩
-  · exact ⟨0, by simpa [stopSet] using h, by simpa using norm_goodMain_le h⟩
-  · have hj' : ((n - j).toNat : ℤ) = n - j := Int.toNat_of_nonneg (by omega)
-    refine ⟨(n - j).toNat, ?_, ?_⟩
-    · rw [stopSet, ite_eq_right (by omega), hj', sub_sub_cancel]
-      exact (Set.mem_sdiff ω).2 ⟨by simpa using hj₁, hj₂⟩
-    · rw [hj', sub_sub_cancel, goodMain_eq_of_notMem hω hj₂ hj.le]
-      exact norm_goodMain_le hj₁
+  -- The run sets counted backwards from `n - 1` cover the event that the run has started.
+  obtain ⟨k₀, hk₀⟩ := Set.mem_iUnion.1 hω
+  have hcov : ω ∈ ⋃ i : ℕ, runSet μ ℱ f a (n - 1 - i) :=
+    Set.mem_iUnion.2 ⟨(n - 1 - k₀).toNat, runSet_anti (by omega) hk₀⟩
+  rw [← iUnion_disjointed] at hcov
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hcov
+  refine ⟨i, hi, ?_⟩
+  cases i with
+  | zero =>
+    rw [disjointed_zero] at hi
+    simpa using norm_goodMain_le (by simpa using hi)
+  | succ i =>
+    rw [← stopSet, stopSet_add_one] at hi
+    rw [goodMain_eq_of_notMem hω hi.2 (by omega)]
+    exact norm_goodMain_le hi.1
 
 omit [CompleteSpace E] in
 /-- Where `‖f_{-∞}‖ ≥ a`, the bad part is `f` and the other parts vanish. -/
@@ -552,8 +521,8 @@ private theorem stronglyMeasurable_badPart (hf : StronglyAdapted ℱ f) (n : ℤ
   have hD : MeasurableSet[ℱ n] {x | (a : ℝ) ≤ ‖backLim f x‖} :=
     measurableSet_le measurable_const (stronglyMeasurable_backLim hf n).norm.measurable
   have hstep (k : ℤ) : StronglyMeasurable[ℱ (k + 1)] (badStep μ ℱ f a k) :=
-    ((hf (k + 1)).sub ((hf k).mono (ℱ.mono (by omega)))).indicator
-      (ℱ.mono (by omega) _ ((measurableSet_runStarted hf k).diff (measurableSet_runSet hf k)))
+    StronglyAdapted.stronglyMeasurable_indicator_sub hf (by omega)
+      ((measurableSet_runStarted hf k).diff (measurableSet_runSet hf k))
   -- The measurable space is the level `ℱ n`, not the ambient instance, so it is passed explicitly.
   exact ((hf n).indicator hD).add (@StronglyMeasurable.tsum Ω E ℕ (ℱ n) _ _ _ _ _ _ _ _ _
     fun i ↦ (hstep (n - 1 - i)).mono (ℱ.mono (by omega)))
@@ -577,9 +546,10 @@ variable [SigmaFiniteFiltration μ ℱ]
 /-- The crossing jumps before time `n` have total `L¹` norm at most `2‖fₙ‖₁`. -/
 private theorem tsum_lintegral_crossingJump_le (hf : Martingale f ℱ μ) (n : ℤ) :
     ∑' i : ℕ, ∫⁻ ω, ‖crossingJump f a (n - 1 - i) ω‖ₑ ∂μ ≤ 2 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ := by
-  have hC (k : ℤ) := measurableSet_crossSet (a := a) hf.stronglyAdapted k
+  have hC (k : ℤ) := hf.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet a k
   calc ∑' i : ℕ, ∫⁻ ω, ‖crossingJump f a (n - 1 - i) ω‖ₑ ∂μ
-      ≤ ∑' i : ℕ, 2 * ∫⁻ ω in crossSet f a (n - i), ‖f (n - i) ω‖ₑ ∂μ := by
+      ≤ ∑' i : ℕ,
+          2 * ∫⁻ ω in firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (n - i), ‖f (n - i) ω‖ₑ ∂μ := by
         refine tsum_le_tsum fun i ↦ ?_
         have hk : n - 1 - (i : ℤ) + 1 = n - i := by ring
         simp_rw [crossingJump, hk, eNorm_indicator_eq_indicator_eNorm]
@@ -587,17 +557,18 @@ private theorem tsum_lintegral_crossingJump_le (hf : Martingale f ℱ μ) (n : �
         refine setLIntegral_mono' (ℱ.le _ _ (hC _)) fun ω hω ↦ ?_
         -- On the crossing event the previous value has norm below `a ≤ ‖f (n - i)‖`.
         have hle : ‖f (n - 1 - i) ω‖ₑ ≤ ‖f (n - i) ω‖ₑ := by
-          rw [← ofReal_norm, ← ofReal_norm]
+          rw [← ofReal_norm, ← ofReal_norm, mem_firstCrossingSet] at *
           exact ENNReal.ofReal_le_ofReal ((hω.2 _ (by omega)).le.trans hω.1)
         calc ‖(f (n - i) - f (n - 1 - i)) ω‖ₑ ≤ ‖f (n - i) ω‖ₑ + ‖f (n - 1 - i) ω‖ₑ :=
               eNorm_sub_le
           _ ≤ 2 * ‖f (n - i) ω‖ₑ := by rw [two_mul]; gcongr
-    _ = 2 * ∑' i : ℕ, ∫⁻ ω in crossSet f a (n - i), ‖f (n - i) ω‖ₑ ∂μ := ENNReal.tsum_mul_left
+    _ = 2 * ∑' i : ℕ, ∫⁻ ω in firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (n - i), ‖f (n - i) ω‖ₑ ∂μ :=
+        ENNReal.tsum_mul_left
     _ ≤ 2 * ∫⁻ ω, ‖f n ω‖ₑ ∂μ := by
         gcongr
         exact hf.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega)
           (fun i ↦ hC _) fun i j hij ↦
-            disjoint_crossSet (f := f) (a := a) (show n - (i : ℤ) ≠ n - j by omega)
+            pairwise_disjoint_firstCrossingSet _ _ (show n - (i : ℤ) ≠ n - j by omega)
 
 /-- Markov's inequality for the compensator rests on `‖Aₙ‖₁ ≤ 2‖fₙ‖₁`. -/
 private theorem lintegral_compensator_le (hf : Martingale f ℱ μ) (n : ℤ) :
@@ -684,7 +655,7 @@ private theorem lintegral_tsum_stopSet_le (hf : Martingale f ℱ μ) (n : ℤ) :
     (ℱ.le _ _ (hS i))]
   simp_rw [lintegral_indicator (ℱ.le _ _ (hS _))]
   exact hf.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega) hS
-    (pairwise_disjoint_stopSet n)
+    (disjoint_disjointed _)
 
 private theorem integrable_badPart (hf : Martingale f ℱ μ) {u : Ω → E}
     (hu : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (u ω))) (n : ℤ) :
@@ -727,16 +698,14 @@ private theorem condExp_indicator_sub_self (hf : Martingale f ℱ μ) {s : Set �
     (hs : MeasurableSet[ℱ n] s) : μ[s.indicator (f (n + 1) - f n) | ℱ n] =ᵐ[μ] 0 :=
   (hf.condExp_indicator_sub (by omega) hs n).trans (.of_eq (by simp))
 
+omit [SigmaFiniteFiltration μ ℱ] in
 /-- A compensated crossing jump restricted to a predictable event has zero conditional
 expectation. -/
 private theorem condExp_indicator_crossingJump (hf : Martingale f ℱ μ) {s : Set Ω}
     (hs : MeasurableSet[ℱ n] s) :
     μ[s.indicator (crossingJump f a n - μ[crossingJump f a n | ℱ n]) | ℱ n] =ᵐ[μ] 0 := by
   have hJ := integrable_crossingJump (a := a) hf n
-  have h : μ[crossingJump f a n - μ[crossingJump f a n | ℱ n] | ℱ n] =ᵐ[μ] 0 := by
-    refine (condExp_sub hJ integrable_condExp _).trans ?_
-    rw [condExp_of_stronglyMeasurable (ℱ.le n) stronglyMeasurable_condExp integrable_condExp]
-    simp
+  have h := TauCeti.MeasureTheory.condExp_sub_condExp (μ := μ) (ℱ n) (crossingJump f a n)
   filter_upwards [condExp_indicator (hJ.sub (integrable_condExp (m := ℱ n)
     (f := crossingJump f a n))) hs, h] with ω h₁ h₂
   simp [h₁, h₂]
@@ -955,7 +924,8 @@ private theorem ae_tendsto_parts (hf : Martingale f ℱ μ) {u : Ω → E}
         have hrun := runSet_anti (by omega : n - 1 ≤ k₀) hk₀
         refine ⟨badPart_eq_zero hrun, ?_⟩
         rw [jumpSum_eq hrun]
-        exact crossingJump_eq_zero fun hc ↦ not_le.2 (hk₀.2.1 _ (by omega)) hc.1
+        exact Set.indicator_of_notMem (s := firstCrossingSet (fun j ω ↦ ‖f j ω‖) a _)
+          (fun hc ↦ not_le.2 (hk₀.2.1 _ (by omega)) (mem_firstCrossingSet.1 hc).1) _
     have hfin : compensator μ ℱ f a (k₀ + 1) ω ≠ ∞ := (hk₀.2.2.trans ENNReal.coe_lt_top).ne
     have hV : Tendsto (fun n ↦ compSum μ ℱ f a n ω) atBot (𝓝 0) := by
       have hc := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
