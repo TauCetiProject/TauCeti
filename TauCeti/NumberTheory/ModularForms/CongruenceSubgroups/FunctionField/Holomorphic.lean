@@ -47,8 +47,9 @@ construction of Galois conjugates of modular forms that controls their poles on 
   `TauCeti.forall_ne_infty_modularFunctionCoeffAction_iff`: the automorphisms of `ℂ`, acting
   through the Fourier coefficients, preserve `𝒪(Y(N))`.
 * `TauCeti.IsWeakForm.meromorphicFunction` and `TauCeti.isWeakForm_finitePart_ofQuotient_mk`:
-  weight-zero weak forms on `Γ(N)` are the pullbacks of the functions on `X(N)` without poles on
-  `Y(N)`.
+  a weight-zero weak form on a finite-index subgroup `H` is a meromorphic function on `X_H`
+  without poles on the image of `ℍ`, and on `Γ(N)` every function on `X(N)` without poles on
+  `Y(N)` arises in this way.
 
 ## References
 
@@ -185,29 +186,30 @@ theorem modularFunctionCoeffAction_mem_holomorphicSubalgebra_iff (σ : ℂ ≃+*
 
 /-! ### Weight-zero weak forms -/
 
-/-- A weight-zero weak form on `Γ(N)` as a meromorphic function on `X(N)`. It has no pole on
-`Y(N)` (`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`). -/
-def IsWeakForm.meromorphicFunction {F : ℍ → ℂ} (hF : IsWeakForm (Gamma N) 0 F) :
-    MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfGammaInvariant F hF.mdifferentiable
+/-- A weight-zero weak form on a finite-index subgroup `H` of `SL(2, ℤ)` as a meromorphic function
+on the compactified modular curve `X_H`. It has no pole on the image of `ℍ`
+(`TauCeti.IsWeakForm.meromorphicFunction_ofQuotient_mk`). -/
+def IsWeakForm.meromorphicFunction {H : Subgroup SL(2, ℤ)} [H.FiniteIndex] {F : ℍ → ℂ}
+    (hF : IsWeakForm H 0 F) : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient :=
+  meromorphicFunctionOfInvariant H F hF.mdifferentiable
     (fun γ hγ τ ↦ by rw [← congrFun (ModularForm.SL_slash_zero F γ) τ, hF.slash_eq γ hγ])
     (fun γ ↦ by
       obtain ⟨c, hc⟩ := hF.exists_isBigO_exp γ
       exact ⟨c, by rwa [ModularForm.SL_slash_zero] at hc⟩)
 
-/-- The meromorphic function on `X(N)` of a weight-zero weak form `F` takes the value `F τ` at
+/-- The meromorphic function on `X_H` of a weight-zero weak form `F` takes the value `F τ` at
 the orbit of `τ`. -/
 @[simp]
-theorem IsWeakForm.meromorphicFunction_ofQuotient_mk {F : ℍ → ℂ}
-    (hF : IsWeakForm (Gamma N) 0 F) (τ : ℍ) :
+theorem IsWeakForm.meromorphicFunction_ofQuotient_mk {H : Subgroup SL(2, ℤ)} [H.FiniteIndex]
+    {F : ℍ → ℂ} (hF : IsWeakForm H 0 F) (τ : ℍ) :
     hF.meromorphicFunction (ofQuotient (Quotient.mk _ τ)) = F τ :=
-  meromorphicFunctionOfGammaInvariant_ofQuotient_mk _ _ _ τ
+  meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
-/-- The finite part of the meromorphic function on `X(N)` of a weight-zero weak form `F` at the
+/-- The finite part of the meromorphic function on `X_H` of a weight-zero weak form `F` at the
 orbit of `τ` is `F τ`. -/
 @[simp]
-theorem IsWeakForm.finitePart_meromorphicFunction_ofQuotient_mk {F : ℍ → ℂ}
-    (hF : IsWeakForm (Gamma N) 0 F) (τ : ℍ) :
+theorem IsWeakForm.finitePart_meromorphicFunction_ofQuotient_mk {H : Subgroup SL(2, ℤ)}
+    [H.FiniteIndex] {F : ℍ → ℂ} (hF : IsWeakForm H 0 F) (τ : ℍ) :
     hF.meromorphicFunction.finitePart (ofQuotient (Quotient.mk _ τ)) = F τ :=
   finitePart_of_eq_coe (hF.meromorphicFunction_ofQuotient_mk τ)
 

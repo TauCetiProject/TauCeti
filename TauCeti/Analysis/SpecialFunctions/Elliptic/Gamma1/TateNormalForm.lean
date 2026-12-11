@@ -52,11 +52,15 @@ complex points of the scheme `Y₁(N)` is in
 
 ## Main results
 
+* `PeriodPair.eval_Ψ₃_weierstrassCurve`: the `3`-division polynomial of the curve of a lattice is
+  `3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`.
 * `PeriodPair.tateNormalFormCoeffs_mk_weierstrassPoint`: the Tate normal form coefficients of the
   curve of a lattice with the point of `w`, in terms of `℘(w)`, `℘'(w)`, `g₂` and `Ψ₃(℘(w))`.
 * `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve`: the same formula for
   `(E_z, 1 / N)`.
 * `UpperHalfPlane.derivWeierstrassP_periodPair_one_div_ne_zero`: for `N ≥ 3`, `℘'(1 / N) ≠ 0`.
+* `UpperHalfPlane.tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three`: for `N < 3` the
+  coefficients vanish.
 * `UpperHalfPlane.mdifferentiable_fst_tateNormalFormCoeffs_pointedWeierstrassCurve`,
   `UpperHalfPlane.mdifferentiable_snd_tateNormalFormCoeffs_pointedWeierstrassCurve`: the
   coefficients are holomorphic on `ℍ`.
@@ -79,6 +83,14 @@ open Complex UpperHalfPlane CongruenceSubgroup TauCeti ModularForm PeriodPair
 open scoped MatrixGroups Manifold
 
 namespace PeriodPair
+
+/-- The `3`-division polynomial of the curve `Y² = X³ - (g₂ / 4) X - g₃ / 4` of a lattice is
+`3 X⁴ - (3 / 2) g₂ X² - 3 g₃ X - g₂² / 16`. -/
+theorem eval_Ψ₃_weierstrassCurve (L : PeriodPair) (x : ℂ) :
+    L.weierstrassCurve.Ψ₃.eval x =
+      3 * x ^ 4 - 3 / 2 * L.g₂ * x ^ 2 - 3 * L.g₃ * x - L.g₂ ^ 2 / 16 := by
+  simp [WeierstrassCurve.eval_Ψ₃]
+  ring
 
 /-- **The Tate normal form coefficients of a uniformized pointed curve.** For a lattice `Λ` and
 `w ∈ ℂ`, with `x = ℘(w)`, `y = ℘'(w)` and `Q = Ψ₃(x)` the value of the `3`-division polynomial of
@@ -122,7 +134,7 @@ theorem tateNormalFormCoeffs_pointedWeierstrassCurve (z : ℍ) :
   rw [pointedWeierstrassCurve_def, tateNormalFormCoeffs_mk_weierstrassPoint]
 
 /-- For `N < 3` the point `1 / N` is a half-period of `ℤ z + ℤ`, and the coefficients vanish. -/
-private theorem tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three (hN : N < 3) (z : ℍ) :
+theorem tateNormalFormCoeffs_pointedWeierstrassCurve_of_lt_three (hN : N < 3) (z : ℍ) :
     (z.pointedWeierstrassCurve N).tateNormalFormCoeffs = (0, 0) := by
   have h : ℘'[z.periodPair] (1 / N) = 0 := by
     have h₁ : (1 : ℂ) ∈ z.periodPair.lattice := by simpa using z.periodPair.ω₂_mem_lattice
@@ -152,12 +164,7 @@ private theorem mdifferentiable_eval_Ψ₃_weierstrassP_one_div :
   have hx := mdifferentiable_weierstrassP_periodPair_one_div (N := N)
   have hg₂ := mdifferentiable_g₂_periodPair
   have hg₃ := mdifferentiable_g₃_periodPair
-  have h (z : ℍ) : z.periodPair.weierstrassCurve.Ψ₃.eval (℘[z.periodPair] (1 / N)) =
-      3 * ℘[z.periodPair] (1 / N) ^ 4 - 3 / 2 * z.periodPair.g₂ * ℘[z.periodPair] (1 / N) ^ 2 -
-        3 * z.periodPair.g₃ * ℘[z.periodPair] (1 / N) - z.periodPair.g₂ ^ 2 / 16 := by
-    simp [WeierstrassCurve.eval_Ψ₃]
-    ring
-  rw [funext h]
+  simp only [eval_Ψ₃_weierstrassCurve]
   exact (((mdifferentiable_const.mul (hx.pow 4)).sub
     ((mdifferentiable_const.mul hg₂).mul (hx.pow 2))).sub
       ((mdifferentiable_const.mul hg₃).mul hx)).sub

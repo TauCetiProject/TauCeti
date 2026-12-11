@@ -30,10 +30,12 @@ its Laurent expansion at every cusp has finite principal part.
 
 Weak forms are stable under restriction to a subgroup, sums, scalar multiples, products (adding
 the weights) and powers, and slashing by `g ∈ SL₂(ℤ)` takes a weak form on `Γ` to one on
-`g⁻¹ Γ g`. For finite-index `Γ` the modular forms are exactly the weak forms bounded at every cusp
-(`TauCeti.exists_modularForm_coe_eq_iff`). The inverse `Δ⁻¹` of the discriminant is a weak form of
-weight `-12` on `SL₂(ℤ)` that is unbounded at `i∞`, hence not a modular form. In odd weight a weak
-form on a subgroup containing `-1` vanishes.
+`g⁻¹ Γ g`. On a finite-index `Γ`, the inverse of a weak form without zeros on `ℍ` is a weak form of
+the opposite weight, since its cusp germs are meromorphic, so weak forms are also stable under
+quotients by weak forms without zeros on `ℍ`. For finite-index `Γ` the modular forms are exactly
+the weak forms bounded at every cusp (`TauCeti.exists_modularForm_coe_eq_iff`). The inverse `Δ⁻¹`
+of the discriminant is a weak form of weight `-12` on `SL₂(ℤ)` that is unbounded at `i∞`, hence not
+a modular form. In odd weight a weak form on a subgroup containing `-1` vanishes.
 
 Conversely, the poles of a weak form at the cusps can be cleared with a power of `Δ`: on a
 finite-index `Γ`, `f` is a weak form of weight `k` exactly when `f Δᵐ` is a modular form of weight
@@ -56,6 +58,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
   `TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction`: weak forms are the holomorphic invariant
   functions with meromorphic cusp germs.
+* `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`: inverses of and quotients by weak forms
+  without zeros on `ℍ`.
 * `TauCeti.IsWeakForm.eq_zero_of_neg_one_mem`: in odd weight, a weak form on a subgroup containing
   `-1` vanishes.
 * `TauCeti.isWeakForm_inv_discriminant`, `TauCeti.not_exists_modularForm_coe_eq_inv_discriminant`:
@@ -273,6 +277,33 @@ theorem isWeakForm_iff_meromorphicAt_cuspFunction [Γ.FiniteIndex] :
   obtain ⟨h, hh, hper, hm⟩ := hmero g
   exact UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction (by exact_mod_cast hh)
     hper hm
+
+/-! ### Inverses and quotients -/
+
+namespace IsWeakForm
+
+/-- On a finite-index subgroup, the inverse of a weak form without zeros on `ℍ` is a weak form of
+the opposite weight: its cusp germs are the inverses of the meromorphic cusp germs of `f`. -/
+theorem inv [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (hf₀ : ∀ τ, f τ ≠ 0) :
+    IsWeakForm Γ (-k) f⁻¹ := by
+  have hslash (g : SL(2, ℤ)) : f⁻¹ ∣[-k] g = (f ∣[k] g)⁻¹ := by
+    ext τ
+    simp [SL_slash_apply, zpow_neg, mul_comm]
+  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr ⟨hf.mdifferentiable.inv hf₀,
+    fun γ hγ ↦ by rw [hslash, hf.slash_eq γ hγ], fun g ↦
+      ⟨Γ.strictLevel, Γ.strictLevel_pos, ?_, ?_⟩⟩
+  · rw [hslash]
+    exact (periodic_slash_comp_ofComplex hf.slash_eq g).comp (·⁻¹)
+  · rw [hslash]
+    exact UpperHalfPlane.meromorphicAt_cuspFunction_inv (hf.meromorphicAt_cuspFunction_slash g)
+
+/-- On a finite-index subgroup, the quotient of a weak form by a weak form without zeros on `ℍ` is
+a weak form, of the difference of the weights. -/
+theorem div [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (hf' : IsWeakForm Γ l f')
+    (hf'₀ : ∀ τ, f' τ ≠ 0) : IsWeakForm Γ (k - l) (f / f') := by
+  simpa only [sub_eq_add_neg, div_eq_mul_inv] using hf.mul (hf'.inv hf'₀)
+
+end IsWeakForm
 
 /-! ### Odd weight -/
 
