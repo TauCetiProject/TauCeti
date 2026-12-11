@@ -16,9 +16,10 @@ import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Primes
   Satake parameters are `{1, 0}`, with product `0`, and the Euler factor at `p` is the linear
   `1 - x`. No pair with product `p` is the pair of Satake parameters: inserting `p` for the
   determinant would make the factor quadratic.
-* A newform of level `11` and weight `2` with trivial character, such as `η(z)² η(11z)²`, has
-  `a₁₁ = 1` (`TauCeti.Examples.FrickeSign.qExpansion_coeff_eleven_eq_one_of_χ_eq_one`), so its
-  Satake parameters at `11` are `{1, 0}`. As `χ(11) = 0`, `a₁₂₁ = a₁₁² - χ(11) · 11 = 1`
+* `η(z)² η(11z)²` is a newform of level `11` and weight `2` with trivial character
+  (`TauCeti.Examples.FrickeSign.exists_newform_toCuspForm_eq_etaEleven`), and it has `a₁₁ = 1`
+  (`TauCeti.Examples.FrickeSign.qExpansion_coeff_eleven_eq_one_of_χ_eq_one`), so its Satake
+  parameters at `11` are `{1, 0}`. As `χ(11) = 0`, `a₁₂₁ = a₁₁² - χ(11) · 11 = 1`
   (`HeckeRing.GL2.Newform.qExpansion_coeff_prime_sq`); inserting the nonzero value `1` for `χ(11)`
   would give `1 - 11` instead.
 -/
@@ -51,25 +52,28 @@ theorem satakeParameters_eq_one_zero_of_qExpansion_coeff_eq_one {N : ℕ} [NeZer
     rw [h0, zero_mul, hαβ] at h₂
     exact hp (by exact_mod_cast h₂)
 
-/-- A newform of level `11` and weight `2` with trivial character, such as `η(z)² η(11z)²`, has
-`a₁₁ = 1`: at `11` its Satake parameters are `{1, 0}` and its Euler factor is `1 - x`, and no pair
-with product `11` is the pair of Satake parameters. -/
-example (g : Newform 11 2) (hχ : g.χ = 1) :
+/-- `η(z)² η(11z)²` is a newform of level `11` and weight `2` with `a₁₁ = 1`: at `11` its Satake
+parameters are `{1, 0}` and its Euler factor is `1 - x`, and no pair with product `11` is the pair
+of Satake parameters. -/
+example : ∃ g : Newform 11 2, g.toCuspForm = FrickeSign.etaEleven ∧
     g.satakeParameters 11 = {1, 0} ∧
       (∀ x : ℂ, ((g.satakeParameters 11).map fun α ↦ 1 - α * x).prod = 1 - x) ∧
-      ∀ α β : ℂ, α * β = 11 → g.satakeParameters 11 ≠ {α, β} :=
-  satakeParameters_eq_one_zero_of_qExpansion_coeff_eq_one g (by norm_num)
-    (FrickeSign.qExpansion_coeff_eleven_eq_one_of_χ_eq_one g hχ)
+      ∀ α β : ℂ, α * β = 11 → g.satakeParameters 11 ≠ {α, β} := by
+  obtain ⟨g, hχ, hg⟩ := FrickeSign.exists_newform_toCuspForm_eq_etaEleven
+  exact ⟨g, hg, satakeParameters_eq_one_zero_of_qExpansion_coeff_eq_one g (by norm_num)
+    (FrickeSign.qExpansion_coeff_eleven_eq_one_of_χ_eq_one g hχ)⟩
 
-/-- For such a newform `χ(11) = 0` and `a₁₁ = 1`, so `a₁₂₁ = a₁₁² - χ(11) · 11 = 1`. The nonzero
-value `1` for `χ(11)` would give `1 - 11` instead. -/
-example (g : Newform 11 2) (hχ : g.χ = 1) :
-    g.dirichletLift (11 : ℕ) = 0 ∧ (qExpansion 1 g.toCuspForm).coeff 121 = 1 ∧
-      (qExpansion 1 g.toCuspForm).coeff 121 ≠ 1 - 11 := by
-  have h0 := g.dirichletLift_apply_eq_zero 11 (by norm_num)
+/-- `η(z)² η(11z)²` has `a₁₁ = 1` and `a₁₂₁ = 1`: for its newform `χ(11) = 0`, so
+`a₁₂₁ = a₁₁² - χ(11) · 11 = 1`. The nonzero value `1` for `χ(11)` would give `1 - 11` instead. -/
+example : (qExpansion 1 FrickeSign.etaEleven).coeff 11 = 1 ∧
+    (qExpansion 1 FrickeSign.etaEleven).coeff 121 = 1 ∧
+      (qExpansion 1 FrickeSign.etaEleven).coeff 121 ≠ 1 - 11 := by
+  obtain ⟨g, hχ, hg⟩ := FrickeSign.exists_newform_toCuspForm_eq_etaEleven
+  have h11 := FrickeSign.qExpansion_coeff_eleven_eq_one_of_χ_eq_one g hχ
   have h := g.qExpansion_coeff_prime_sq Nat.prime_eleven
-  rw [FrickeSign.qExpansion_coeff_eleven_eq_one_of_χ_eq_one g hχ, h0] at h
+  rw [h11, g.dirichletLift_apply_eq_zero 11 (by norm_num)] at h
   norm_num at h
-  exact ⟨h0, h, by rw [h]; norm_num⟩
+  rw [← hg]
+  exact ⟨h11, h, by rw [h]; norm_num⟩
 
 end TauCeti.Examples.SatakeParameters
