@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
-public import TauCeti.CategoryTheory.Abelian.Projective.FinitisticDimension
+public import TauCeti.CategoryTheory.Abelian.FinitisticDimension
 
 import Mathlib.RingTheory.HopkinsLevitzki
 
