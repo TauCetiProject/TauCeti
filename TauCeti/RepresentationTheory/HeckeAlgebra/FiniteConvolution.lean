@@ -38,16 +38,24 @@ theorem countingConvolution_apply_eq_natCast_card_mul_heckeConv [CommSemiring A]
     (hg : ∀ x : G, ∀ k ∈ K, g (k * x) = g x) (x : G) :
     countingConvolution f g x = (Nat.card K : A) * K.heckeConv f g x := by
   classical
-  let : Fintype K := Fintype.ofFinite K
+  let : Fintype (G ⧸ (⊥ : Subgroup G)) := Fintype.ofFinite _
   let : Fintype (G ⧸ K) := Fintype.ofFinite (G ⧸ K)
-  have hterm (q : G ⧸ K) (k : K) :
-      f (q.out * k) * g ((q.out * k)⁻¹ * x) = f q.out * g (q.out⁻¹ * x) := by
-    rw [hf _ _ k.property, mul_inv_rev, mul_assoc, hg _ _ (K.inv_mem k.property)]
+  let F (q : G ⧸ K) := f q.out * g (q.out⁻¹ * x)
+  have hterm (y z : G) (hyz : (y : G ⧸ K) = (z : G ⧸ K)) :
+      f y * g (y⁻¹ * x) = f z * g (z⁻¹ * x) := by
+    have hk : z⁻¹ * y ∈ K := QuotientGroup.eq.mp hyz.symm
+    calc
+      _ = f (z * (z⁻¹ * y)) * g ((z * (z⁻¹ * y))⁻¹ * x) := by simp
+      _ = _ := by rw [hf _ _ hk, mul_inv_rev, mul_assoc, hg _ _ (K.inv_mem hk)]
   rw [countingConvolution_apply_left, ← smul_eq_mul, Nat.cast_smul_eq_nsmul,
-    heckeConv_def, finsum_eq_sum_of_fintype,
-    ← (Subgroup.groupEquivQuotientProdSubgroup (s := K)).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [groupEquivQuotientProdSubgroup_symm_apply, hterm, Finset.sum_const,
-    Finset.card_univ, ← Nat.card_eq_fintype_card, Finset.smul_sum]
+    heckeConv_def, finsum_eq_sum_of_fintype, ← relIndex_bot_left,
+    ← sum_comp_quotientMapOfLE (bot_le : (⊥ : Subgroup G) ≤ K) F]
+  symm
+  refine Fintype.sum_equiv (QuotientGroup.quotientBot (G := G)).toEquiv _ _ fun q ↦ ?_
+  induction q using QuotientGroup.induction_on with
+  | H y =>
+    rw [quotientMapOfLE_apply_mk]
+    exact hterm _ _ (QuotientGroup.out_eq' (y : G ⧸ K))
 
 /-- On Hecke functions, counting convolution is the Hecke product scaled by the subgroup
 order. -/
@@ -114,6 +122,37 @@ theorem isHeckeFunction_toNormalizedFunction (f : K.HeckeFunctionAlgebra A) :
   rw [toNormalizedFunction_eq_card_div_smul]
   exact f.isHeckeFunction.smul _
 
+/-- Recover coset-sum coordinates from a normalized bi-invariant function by scaling
+by `|K| / |G|`. The inverse laws require the group order to be nonzero in `A`. -/
+noncomputable def ofNormalizedFunction {f : G → A} (hf : K.IsHeckeFunction f) :
+    K.HeckeFunctionAlgebra A :=
+  ⟨((Nat.card K : A) / (Fintype.card G : A)) • f, hf.smul _⟩
+
+/-- In coset-sum coordinates each normalized value is scaled by `|K| / |G|`. -/
+@[simp] theorem ofNormalizedFunction_apply {f : G → A} (hf : K.IsHeckeFunction f) (x : G) :
+    ofNormalizedFunction hf x = ((Nat.card K : A) / (Fintype.card G : A)) * f x :=
+  (rfl)
+
+/-- Converting normalized coordinates back and forth recovers the original function
+when the group order is nonzero. -/
+@[simp] theorem toNormalizedFunction_ofNormalizedFunction (hG : (Fintype.card G : A) ≠ 0)
+    {f : G → A} (hf : K.IsHeckeFunction f) :
+    (ofNormalizedFunction hf).toNormalizedFunction = f := by
+  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
+  funext x
+  rw [toNormalizedFunction_apply, ofNormalizedFunction_apply, ← mul_assoc, div_mul_div_cancel₀ hK,
+    div_self hG, one_mul]
+
+/-- Converting coset-sum coordinates back and forth recovers the original Hecke function
+when the group order is nonzero. -/
+@[simp] theorem ofNormalizedFunction_toNormalizedFunction (hG : (Fintype.card G : A) ≠ 0)
+    (f : K.HeckeFunctionAlgebra A) :
+    ofNormalizedFunction f.isHeckeFunction_toNormalizedFunction = f := by
+  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
+  ext x
+  rw [ofNormalizedFunction_apply, toNormalizedFunction_apply, ← mul_assoc, div_mul_div_cancel₀ hG,
+    div_self hK, one_mul]
+
 /-- The normalized coordinates recover all bi-invariant functions when the group order is
 nonzero. -/
 theorem range_toNormalizedFunction (hG : (Fintype.card G : A) ≠ 0) :
@@ -124,22 +163,18 @@ theorem range_toNormalizedFunction (hG : (Fintype.card G : A) ≠ 0) :
   · rintro ⟨g, rfl⟩
     exact g.isHeckeFunction_toNormalizedFunction
   · intro hf
-    let c : A := (Fintype.card G : A) / (Nat.card K : A)
-    refine ⟨⟨c⁻¹ • f, hf.smul c⁻¹⟩, ?_⟩
-    have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-    funext x
-    rw [toNormalizedFunction_apply, coe_mk, Pi.smul_apply, smul_eq_mul,
-      mul_inv_cancel_left₀ (div_ne_zero hG hK)]
+    exact ⟨ofNormalizedFunction hf, toNormalizedFunction_ofNormalizedFunction hG hf⟩
 
 /-- The normalized coordinates distinguish Hecke algebra elements whenever the group order
 is nonzero. -/
 theorem toNormalizedFunction_injective (hG : (Fintype.card G : A) ≠ 0) :
     Function.Injective (toNormalizedFunction : K.HeckeFunctionAlgebra A → G → A) := by
   intro f g h
-  ext x
-  have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-  exact mul_left_cancel₀ (div_ne_zero hG hK) <| by
-    simpa only [toNormalizedFunction_apply] using congrFun h x
+  have hl : Function.LeftInverse
+      (fun p : {p : G → A // K.IsHeckeFunction p} ↦ ofNormalizedFunction p.property)
+      (fun p : K.HeckeFunctionAlgebra A ↦ ⟨p.toNormalizedFunction,
+        p.isHeckeFunction_toNormalizedFunction⟩) := ofNormalizedFunction_toNormalizedFunction hG
+  exact hl.injective (Subtype.ext h)
 
 /-- The Hecke algebra unit maps to the subgroup indicator scaled by `|G| / |K|`. -/
 @[simp] theorem toNormalizedFunction_one :
@@ -149,7 +184,7 @@ theorem toNormalizedFunction_injective (hG : (Fintype.card G : A) ≠ 0) :
 
 /-- Scaling by `|G| / |K|` carries the Hecke algebra product to normalized convolution.
 When the group order vanishes in the coefficient semifield, both sides are zero. -/
-theorem toNormalizedFunction_mul (f g : K.HeckeFunctionAlgebra A) :
+@[simp] theorem toNormalizedFunction_mul (f g : K.HeckeFunctionAlgebra A) :
     (f * g).toNormalizedFunction =
       normalizedConvolution f.toNormalizedFunction g.toNormalizedFunction := by
   simp only [toNormalizedFunction_eq_card_div_smul,

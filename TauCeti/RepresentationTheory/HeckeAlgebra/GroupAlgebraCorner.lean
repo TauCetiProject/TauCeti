@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FiniteConvolution
-public import TauCeti.RingTheory.Idempotents.Hom
+public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
 /-!
 # The finite Hecke function algebra as a group-algebra corner
@@ -15,8 +16,7 @@ public import TauCeti.RingTheory.Idempotents.Hom
 When the subgroup order is nonzero in the coefficient field, the Hecke function algebra
 is isomorphic to the subgroup-average corner, with coefficients given by the Hecke
 function divided by the subgroup order. If the group order is nonzero, this is also
-the normalized function divided by the group order. Right multiplication
-by the corner element on the subgroup-average left ideal then gives normalized convolution.
+the normalized function divided by the group order.
 
 The group-algebra convention is that of I. G. Macdonald, *Symmetric Functions and Hall
 Polynomials*, second edition, Chapter VII, §1.
@@ -63,7 +63,17 @@ theorem TauCeti.mem_corner_groupAlgebraSubgroupAverage_iff {A G : Type*} [Field 
 
 namespace Subgroup.HeckeFunctionAlgebra
 
-variable {A G : Type*} [Field A] [Group G] {K : Subgroup G} [Fintype K]
+variable {A G : Type*} [Field A] [Group G] {K : Subgroup G}
+
+private theorem coeff_mul_eq_inv_card_mul_countingConvolution [Fintype G]
+    (a : A[G]) {b : A[G]} (f : K.HeckeFunctionAlgebra A)
+    (hb : (b.coeff : G → A) = (Nat.card K : A)⁻¹ • ⇑f) (x : G) :
+    (a * b).coeff x =
+      (Nat.card K : A)⁻¹ * countingConvolution a.coeff f x := by
+  rw [MonoidAlgebra.coeff_mul_eq_countingConvolution, hb,
+    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
+
+variable [Fintype K]
 
 section Finite
 
@@ -116,9 +126,9 @@ noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
   intro f g
   let : Fintype G := Fintype.ofFinite G
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_)
-  rw [IsIdempotentElem.Corner.val_mul, hto, MonoidAlgebra.coeff_mul_eq_countingConvolution,
-    cornerOfHeckeFunction_coeff, cornerOfHeckeFunction_coeff, countingConvolution_smul_left,
-    countingConvolution_smul_right,
+  rw [IsIdempotentElem.Corner.val_mul, hto,
+    coeff_mul_eq_inv_card_mul_countingConvolution _ g (cornerOfHeckeFunction_coeff hK g),
+    cornerOfHeckeFunction_coeff, countingConvolution_smul_left,
     f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction]
   simp only [Pi.smul_apply, smul_eq_mul, coe_mul]
   field_simp [d]
@@ -143,6 +153,15 @@ end Finite
 
 variable [Fintype G]
 
+/-- The coefficient of right multiplication by a Hecke corner element is counting
+convolution scaled by the inverse of the subgroup order. -/
+theorem coeff_mul_toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0)
+    (a : A[G]) (f : K.HeckeFunctionAlgebra A) (x : G) :
+    (a * (toGroupAlgebraCornerAlgEquiv hK f).val).coeff x =
+      (Nat.card K : A)⁻¹ * countingConvolution a.coeff f x := by
+  exact coeff_mul_eq_inv_card_mul_countingConvolution a f
+    (funext (coeff_toGroupAlgebraCornerAlgEquiv hK f)) x
+
 /-- When the group order is nonzero in the coefficient field, the corner coefficient
 is the normalized function value divided by the group order. -/
 theorem coeff_toGroupAlgebraCornerAlgEquiv_eq_inv_card_mul_toNormalizedFunction
@@ -153,23 +172,5 @@ theorem coeff_toGroupAlgebraCornerAlgEquiv_eq_inv_card_mul_toNormalizedFunction
       (Fintype.card G : A)⁻¹ * f.toNormalizedFunction x := by
   simp only [coeff_toGroupAlgebraCornerAlgEquiv, toNormalizedFunction_apply, div_eq_mul_inv,
     mul_assoc, inv_mul_cancel_left₀ hG]
-
-/-- When the group order is nonzero in the coefficient field, right multiplication
-by the corner element is normalized convolution of the input ideal element's coefficients
-with the normalized Hecke function. -/
-theorem coeff_endSpanSingletonRingEquiv_symm_eq_normalizedConvolution
-    (hG : (Fintype.card G : A) ≠ 0)
-    (f : K.HeckeFunctionAlgebra A)
-    (v : (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) (x : G) :
-    (((isIdempotentElem_groupAlgebraSubgroupAverage A K).endSpanSingletonRingEquiv.symm
-        (toGroupAlgebraCornerAlgEquiv
-          (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f)).unop v :
-          A[G]).coeff x =
-      normalizedConvolution (v : A[G]).coeff f.toNormalizedFunction x := by
-  rw [IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
-    MonoidAlgebra.coeff_mul_eq_countingConvolution,
-    normalizedConvolution_eq_inv_card_smul_countingConvolution, ← countingConvolution_smul_right]
-  exact congrArg (fun g ↦ countingConvolution (v : A[G]).coeff g x) <|
-    funext fun y ↦ coeff_toGroupAlgebraCornerAlgEquiv_eq_inv_card_mul_toNormalizedFunction hG f y
 
 end Subgroup.HeckeFunctionAlgebra

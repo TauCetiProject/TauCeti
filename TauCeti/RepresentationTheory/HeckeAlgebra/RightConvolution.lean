@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GroupAlgebraCorner
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.GroupAlgebraIdeal
+public import TauCeti.RingTheory.Idempotents.Hom
 
 /-!
 # Right convolution on the finite coset permutation representation
@@ -26,6 +27,15 @@ open TauCeti
 namespace Subgroup.HeckeFunctionAlgebra
 
 variable {G : Type*} [Group G] {K : Subgroup G}
+
+private theorem normalizedConvolution_toNormalizedFunction_apply {k : Type*} [Semifield k]
+    [Fintype G] (hG : (Fintype.card G : k) ≠ 0) (v : G → k) (f : K.HeckeFunctionAlgebra k)
+    (x : G) :
+    normalizedConvolution v f.toNormalizedFunction x =
+      (Nat.card K : k)⁻¹ * countingConvolution v f x := by
+  rw [normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
+    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul, div_eq_mul_inv,
+    mul_assoc (Fintype.card G : k), inv_mul_cancel_left₀ hG]
 
 private theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution {k : Type*} [Field k]
     [Fintype G] (hK : (Nat.card K : k) ≠ 0) (f : K.HeckeFunctionAlgebra k)
@@ -47,9 +57,22 @@ theorem coeff_unop_toRightConvolutionAlgEquiv_apply_eq_normalizedConvolution {k 
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
   rw [coeff_unop_toRightConvolutionAlgEquiv_apply,
     heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
-    normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
-    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
-  field_simp
+    normalizedConvolution_toNormalizedFunction_apply hG]
+
+/-- When the group order is nonzero in the coefficient field, right multiplication
+by the corner element is normalized convolution of the input ideal element's coefficients
+with the normalized Hecke function. -/
+theorem coeff_endSpanSingletonRingEquiv_symm_eq_normalizedConvolution {A : Type*} [Field A]
+    [Fintype G] [Fintype K] (hG : (Fintype.card G : A) ≠ 0)
+    (f : K.HeckeFunctionAlgebra A)
+    (v : (Ideal.span {groupAlgebraSubgroupAverage A K} : Ideal A[G])) (x : G) :
+    (((isIdempotentElem_groupAlgebraSubgroupAverage A K).endSpanSingletonRingEquiv.symm
+        (toGroupAlgebraCornerAlgEquiv
+          (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f)).unop v :
+          A[G]).coeff x =
+      normalizedConvolution (v : A[G]).coeff f.toNormalizedFunction x := by
+  rw [IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
+    coeff_mul_toGroupAlgebraCornerAlgEquiv, normalizedConvolution_toNormalizedFunction_apply hG]
 
 /-- When the subgroup order is nonzero in the coefficient field, the coset-constant
 coefficient lift intertwines right convolution with right multiplication by the corner
@@ -65,12 +88,9 @@ theorem cosetToGroupAlgebraIdealEquiv_toRightConvolutionAlgEquiv_apply {k : Type
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_)
   rw [K.coeff_cosetToGroupAlgebraIdealEquiv, coeff_unop_toRightConvolutionAlgEquiv_apply,
     IsIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply,
-    MonoidAlgebra.coeff_mul_eq_countingConvolution]
+    coeff_mul_toGroupAlgebraCornerAlgEquiv]
   have hv : (K.cosetToGroupAlgebraIdealEquiv hK v : k[G]).coeff = φ :=
     funext (K.coeff_cosetToGroupAlgebraIdealEquiv hK v)
-  have hf : (toGroupAlgebraCornerAlgEquiv hK f).val.coeff = (Nat.card K : k)⁻¹ • ⇑f :=
-    funext (coeff_toGroupAlgebraCornerAlgEquiv hK f)
-  rw [heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK, hv, hf,
-    countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
+  rw [heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK, hv]
 
 end Subgroup.HeckeFunctionAlgebra

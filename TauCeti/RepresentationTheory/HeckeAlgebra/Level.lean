@@ -292,6 +292,15 @@ theorem coeff_unop_toRightConvolutionAlgEquiv_apply (f : K.HeckeFunctionAlgebra 
     conv_lhs => rw [← QuotientGroup.out_eq' q, toLevelAlgEquiv_apply_mk]
   simp [toRightConvolutionAlgEquiv, toEnd_apply, heckeConv_def, hkernel, mul_comm]
 
+open PermutationHecke in
+/-- On the coset basis vector `c • yK`, right convolution by `f` has coefficient
+`c * f (y⁻¹ * x)` at `xK`. -/
+@[simp] theorem coeff_unop_toRightConvolutionAlgEquiv_apply_single
+    (f : K.HeckeFunctionAlgebra A) (y x : G) (c : A) :
+    ((toRightConvolutionAlgEquiv f).unop (MonoidAlgebra.single (y : G ⧸ K) c)).coeff
+        (x : G ⧸ K) = c * f (y⁻¹ * x) := by
+  simp [toRightConvolutionAlgEquiv]
+
 /-- Recover a Hecke function from its operator applied to the identity coset. -/
 @[simp] theorem toRightConvolutionAlgEquiv_symm_apply
     (T : ((Representation.ofMulAction A G (G ⧸ K)).IntertwiningMap
