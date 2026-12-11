@@ -205,6 +205,12 @@ noncomputable def toCovectorChain (k : P.characteristicVectors) :
     PlumbingChain V →ₗ[PlumbingCoefficient] P.CovectorChain :=
   Finsupp.lmapDomain PlumbingCoefficient PlumbingCoefficient (P.toCovectorCube k)
 
+/-- The comparison map is the relabelling of the cubes `(x, E) ↦ [k + 2 A x, E]`. -/
+theorem toCovectorChain_def (k : P.characteristicVectors) :
+    P.toCovectorChain k =
+      Finsupp.lmapDomain PlumbingCoefficient PlumbingCoefficient (P.toCovectorCube k) :=
+  (rfl)
+
 /-- The comparison map on a single cube. -/
 @[simp]
 theorem toCovectorChain_single (k : P.characteristicVectors) (C : PlumbingCube V)
