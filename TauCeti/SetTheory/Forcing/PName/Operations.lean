@@ -75,6 +75,17 @@ namespace TauCeti.Forcing.PName
 
 variable {P : Type u} {ρ σ τ : PName.{u, w} P} {G : Set P} {z : PSet.{w}}
 
+/-- A property holds of the condition and the child at some index of `mk ι c p` exactly when it
+holds of `p k` and `c k` for some `k : ι`. This is the constructor computation of `index_mk`,
+`child_mk` and `cond_mk` under the existential: since `(mk ι c p).Index` is `ι` only by
+definition, the binder cannot be rewritten by `index_mk`, and the statement holds by `Iff.rfl`,
+as `isChild_mk_iff` does. -/
+private theorem exists_index_mk_iff {ι : Type w} {c : ι → PName.{u, w} P} {p : ι → P}
+    {Q : P → PName.{u, w} P → Prop} :
+    (∃ k : (mk ι c p).Index, Q ((mk ι c p).cond k) ((mk ι c p).child k)) ↔
+      ∃ k : ι, Q (p k) (c k) :=
+  Iff.rfl
+
 /-! ### The empty name -/
 
 /-- The empty name, with no children. Its valuation at every set of conditions is extensionally
@@ -134,8 +145,8 @@ holds of `⊤` and `σ`, or of the condition and the child at some index of `τ`
 private theorem exists_index_insert_iff {Q : P → PName.{u, w} P → Prop} :
     (∃ k, Q ((insert σ τ).cond k) ((insert σ τ).child k)) ↔
       Q ⊤ σ ∨ ∃ i, Q (τ.cond i) (τ.child i) := by
-  rw [insert_def]
-  exact Option.exists
+  rw [insert_def, exists_index_mk_iff]
+  simp only [Option.exists, Option.elim_none, Option.elim_some]
 
 /-- The children of `insert σ τ`, together with their conditions, are `σ` under the condition `⊤`
 and the children of `τ` under their conditions in `τ`. -/
@@ -219,7 +230,7 @@ when it holds of a common strengthening `r` of `τ.cond i` and `(τ.child i).con
 private theorem exists_index_sUnion_iff {Q : P → PName.{u, w} P → Prop} :
     (∃ k, Q (τ.sUnion.cond k) (τ.sUnion.child k)) ↔
       ∃ i j r, r ≤ τ.cond i ∧ r ≤ (τ.child i).cond j ∧ Q r ((τ.child i).child j) := by
-  rw [sUnion_def]
+  rw [sUnion_def, exists_index_mk_iff]
   refine Sigma.exists.trans <| exists_congr fun i ↦ Sigma.exists.trans <| exists_congr fun j ↦ ?_
   refine ((equivShrink _).symm.exists_congr_right
     (q := fun r : {r : P // r ≤ τ.cond i ∧ r ≤ (τ.child i).cond j} ↦
