@@ -46,9 +46,9 @@ the other cells have coefficient `0`
 (`TauCeti.OrderedSimplicialChain.exists_le_eq_of_mem_support_subdivision`).
 
 **Iterated subdivisions.** The same holds for the iterated subdivision `Sd^r` of the ordered tower
-`sd^r K`, with the canonical homeomorphism `b_r : |sd^r K| ≃ₜ |K|`, and here the cells occurring
-can be named: they are the `n`-cells `d` of `sd^r K` which `b_r` maps into the closed simplex of
-`c`. Each such cell has coefficient the sign of the determinant `det H_d` of the barycentric
+`sd^r K`, with the canonical homeomorphism `b_r : |sd^r K| ≃ₜ |K|`, and here the cells which may
+occur can be named: they are the `n`-cells `d` of `sd^r K` which `b_r` maps into the closed simplex
+of `c`. Each such cell has coefficient the sign of the determinant `det H_d` of the barycentric
 coordinates, with respect to `c₀, …, cₙ`, of the images of its vertices under `b_r`
 (`TauCeti.OrderedSimplicialChain.iteratedSubdivision_single_apply_eq_sign_det`), and `det H_d ≠ 0`
 (`AbstractSimplicialComplex.`
@@ -89,8 +89,8 @@ the sign of the determinant of the affine map from the closed simplex of `d` ont
 * `AbstractSimplicialComplex.`
   `det_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_ne_zero`: these determinants do
   not vanish.
-* `TauCeti.OrderedSimplicialChain.mem_support_iteratedSubdivision_single_iff`: the cells occurring
-  in `Sd^r c` are those which `b_r` maps into `c`.
+* `TauCeti.OrderedSimplicialChain.mem_support_iteratedSubdivision_single_iff`: over a nontrivial
+  ring, the cells occurring in `Sd^r c` are those which `b_r` maps into `c`.
 * `TauCeti.OrderedSimplicialChain.iteratedSubdivision_single_eq_sum`: `Sd^r c` as an explicit sum.
 
 ## References
@@ -269,6 +269,26 @@ private theorem strictMono_subdivisionFace {n : ℕ}
   · exact absurd (le_of_subdivisionFace_subset K h) hlt.not_ge
 
 omit [LinearOrder α] in
+/-- The largest vertex of an `n`-cell `d` of the barycentric subdivision is a face with at least
+`n + 1` vertices, as the top of a chain of `n + 1` faces. -/
+private theorem add_one_le_card_subdivisionFace_last {n : ℕ}
+    (d : RealizationCell (orderedBarycentricSubdivision K) n) :
+    n + 1 ≤ (subdivisionFace K (d.vertexEmbedding (Fin.last n))).card := by
+  simpa using add_one_le_card_of_strictMono (strictMono_subdivisionFace d) (Fin.last n)
+
+omit [LinearOrder α] in
+/-- The barycenter of a face vanishes off the face. -/
+private theorem faceBarycenter_eq_zero_of_notMem (σ : TauCeti.SetLike.Face K) {v : α}
+    (hv : v ∉ σ.val) : faceBarycenter K σ v = 0 := by
+  simp [hv]
+
+omit [LinearOrder α] in
+/-- The barycenter of a face is positive on the face. -/
+private theorem faceBarycenter_pos_of_mem (σ : TauCeti.SetLike.Face K) {v : α} (hv : v ∈ σ.val) :
+    0 < faceBarycenter K σ v := by
+  simp [hv, σ.val.card_pos.mpr ⟨v, hv⟩]
+
+omit [LinearOrder α] in
 /-- If all the vertices of a cell `d` of the barycentric subdivision are faces of the `n`-cell
 `c`, then its largest vertex is `c`, as the top of a chain of `n + 1` faces of `c`. -/
 private theorem subdivisionFace_last_eq {n : ℕ} (c : RealizationCell K n)
@@ -277,10 +297,8 @@ private theorem subdivisionFace_last_eq {n : ℕ} (c : RealizationCell K n)
     (⟨subdivisionFace K (d.vertexEmbedding (Fin.last n)), subdivisionFace_mem K _⟩ :
       TauCeti.SetLike.Face K) = c.val := by
   refine Subtype.ext (Finset.eq_of_subset_of_card_le (hd _) ?_)
-  have := add_one_le_card_of_strictMono (strictMono_subdivisionFace d) (Fin.last n)
-  rw [Fin.val_last] at this
   rw [c.property]
-  exact this
+  exact add_one_le_card_subdivisionFace_last d
 
 /-- The coordinates of the barycenters of the faces standing for the vertices of a cell `d` of
 the barycentric subdivision are those of the images of these vertices under the canonical
@@ -310,8 +328,8 @@ theorem subdivision_subdivisionBarycenter_single_apply_eq_sign_det {n : ℕ}
         (vertex (orderedBarycentricSubdivision K) (d.vertexEmbedding i)) : α →₀ ℝ)
           (c.vertexEmbedding j)).det : R) := by
   rw [subdivision_single_apply_eq_sign_det (fun σ v ↦ faceBarycenter K σ v)
-    (subdivisionBarycenter_injective K) (fun σ v hv ↦ by simp [hv])
-    (fun σ v hv ↦ by simp [hv, σ.val.card_pos.mpr ⟨v, hv⟩]) c d (strictMono_subdivisionFace d)
+    (subdivisionBarycenter_injective K) (fun σ _ ↦ faceBarycenter_eq_zero_of_notMem σ)
+    (fun σ _ ↦ faceBarycenter_pos_of_mem σ) c d (strictMono_subdivisionFace d)
     (fun i ↦ subdivisionFace_injective K (subdivisionFace_subdivisionBarycenter K _))
     (subdivisionFace_last_eq c d hd)]
   exact congrArg (fun M ↦ (SignType.sign M.det : R)) (of_faceBarycenter_eq c.vertexEmbedding d)
@@ -326,8 +344,9 @@ private theorem det_orderedBarycentricSubdivisionRealizationHomeomorph_ne_zero {
       (vertex (orderedBarycentricSubdivision K) (d.vertexEmbedding i)) : α →₀ ℝ)
         (c.vertexEmbedding j)).det ≠ 0 := by
   rw [← of_faceBarycenter_eq c.vertexEmbedding d]
-  exact det_ne_zero_of_strictMono (fun σ v ↦ faceBarycenter K σ v) (fun σ v hv ↦ by simp [hv])
-    (fun σ v hv ↦ by simp [hv, σ.val.card_pos.mpr ⟨v, hv⟩]) c (strictMono_subdivisionFace d)
+  exact det_ne_zero_of_strictMono (fun σ v ↦ faceBarycenter K σ v)
+    (fun σ _ ↦ faceBarycenter_eq_zero_of_notMem σ) (fun σ _ ↦ faceBarycenter_pos_of_mem σ) c
+    (strictMono_subdivisionFace d)
     (subdivisionFace_last_eq c d hd)
 
 /-- A linear combination of vectors indexed by the vertices of `L`, with weights supported on the
@@ -469,10 +488,7 @@ private theorem exists_cell_of_forall_support_subset_succ (r : ℕ) {n : ℕ}
     ((card_le_card_biUnion_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph K r
       (subdivisionFace_mem L _)).trans
         ((Finset.card_le_card (Finset.biUnion_subset.2 hB)).trans c.property.le))
-    (by
-      have h := add_one_le_card_of_strictMono hτ (Fin.last n)
-      rw [Fin.val_last] at h
-      exact h)
+    (add_one_le_card_subdivisionFace_last d)
   exact ⟨⟨⟨s, subdivisionFace_mem L _⟩, hcard⟩,
     fun i ↦ hB _ (RealizationCell.vertexEmbedding_mem _ i),
     fun i ↦ SetLike.face_le_iff.mp (hτ.monotone (Fin.le_last i)),
