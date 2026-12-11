@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
+public import TauCeti.Probability.Martingale.PaleyWalsh
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 
 /-!
@@ -49,6 +50,9 @@ martingales to finite binary models.
   is the zero extension of the averages of the last generation over the prefix cells.
 * `TauCeti.BinaryModel.congr`: a binary model may be replaced by almost everywhere equal
   generations.
+* `TauCeti.BinaryModel.exists_ae_eq_setAverage_uniformOn`: on a probability space, the generations
+  of a binary model are averages, over the sign vectors with a prescribed beginning, of one function
+  of the first `N` bits, which are uniformly distributed.
 * `TauCeti.setIntegral_inter_prefix_eq_sum`: the integral over a prefix cell is the sum of the
   integrals over the longer prefix cells extending it.
 * `TauCeti.binaryModel_setAverage`: the averages of a function integrable on `s` over the prefix
@@ -154,6 +158,37 @@ theorem BinaryModel.exists_bit_ae_eq_indicator_setAverage {s : Set Ω} {N : ℕ}
   by_cases hωs : ω ∈ s
   · rw [indicator_of_mem hωs, indicator_of_mem hωs, hval_eq]
   · rw [indicator_of_notMem hωs, indicator_of_notMem hωs]
+
+/-- **A binary model on a probability space is a function of its bits.** For a binary model `f` of
+length `N` on the whole of a probability space, there are measurable bits whose atoms of length `N`
+have mass `2⁻¹ ^ N`, and a function `Φ` of the sign vectors of length `N`, such that each
+generation `f j`, `j ≤ N`, is almost everywhere the average of `Φ`, for the uniform distribution,
+over the sign vectors beginning with the first `j` bits of the point. -/
+theorem BinaryModel.exists_ae_eq_setAverage_uniformOn [IsProbabilityMeasure μ] {N : ℕ}
+    {f : ℕ → Ω → E} (hf : BinaryModel μ univ N f) :
+    ∃ bit : ℕ → Ω → Bool, (∀ i, Measurable (bit i)) ∧
+      (∀ e : Fin N → Bool, μ (bitPrefix bit N ⁻¹' {e}) = 2⁻¹ ^ N) ∧
+      ∃ Φ : (Fin N → Bool) → E, ∀ j ≤ N, f j =ᵐ[μ] fun ω ↦
+        ⨍ e in {e : Fin N → Bool | ∀ t : Fin N, (t : ℕ) < j → e t = bit t ω}, Φ e
+          ∂ProbabilityTheory.uniformOn univ := by
+  obtain ⟨bit, hbit, hmass, havg⟩ := hf.exists_bit_ae_eq_indicator_setAverage
+  simp only [univ_inter, measure_univ, indicator_univ] at hmass havg
+  -- The cells of the binary model are the atoms of the prefixes of its bits.
+  have hcell (j : ℕ) (ω : Ω) :
+      {x | ∀ t : Fin j, bit t x = bit t ω} = bitPrefix bit j ⁻¹' {bitPrefix bit j ω} := by
+    rw [bitPrefix_preimage_singleton]
+    simp only [bitPrefix_apply]
+  have hmassN (e : Fin N → Bool) : μ (bitPrefix bit N ⁻¹' {e}) = 2⁻¹ ^ N := by
+    rw [bitPrefix_preimage_singleton, hmass N le_rfl e, one_div, ENNReal.inv_pow]
+  -- The last generation is the function `Φ` of the first `N` bits; average it over the cells.
+  set Φ : (Fin N → Bool) → E := fun e ↦ ⨍ x in bitPrefix bit N ⁻¹' {e}, f N x ∂μ
+  have hfN : f N =ᵐ[μ] fun ω ↦ Φ (bitPrefix bit N ω) := by
+    filter_upwards [havg N le_rfl] with ω hω
+    rw [hω, hcell]
+  refine ⟨bit, hbit, hmassN, Φ, fun j hj ↦ ?_⟩
+  filter_upwards [havg j hj] with ω hω
+  rw [hω, hcell, average_congr (ae_restrict_of_ae hfN),
+    setAverage_comp_bitPrefix hbit hmassN hj Φ ω]
 
 /-- **Integrals over a prefix cell split along its extensions.** For measurable bits, a function
 integrable on a measurable set `s`, and `j ≤ N`, the integral over the prefix cell in `s` of a word

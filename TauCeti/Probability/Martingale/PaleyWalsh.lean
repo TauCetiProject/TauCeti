@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.UniformOn
@@ -41,7 +42,11 @@ Conversely every such process is a martingale for the binary filtration.
 ## Main results
 
 * `TauCeti.map_bitPrefix_eq_uniformOn`: the first `n` independent fair bits are uniformly
-  distributed on the sign cube `Fin n → Bool`.
+  distributed on the sign cube `Fin n → Bool`. More generally, so are the first `n` bits whenever
+  each of their atoms has mass `2⁻¹ ^ n` (`TauCeti.map_bitPrefix_eq_uniformOn_of_measure`), and
+  then the `Lᵖ` seminorms of functions of these bits, and their averages over the atoms of shorter
+  prefixes, are computed on the sign cube (`TauCeti.eLpNorm_comp_bitPrefix`,
+  `TauCeti.setAverage_comp_bitPrefix`).
 * `TauCeti.condExp_comap_bitPrefix_ae_eq`: conditioning on the first `n` bits averages over the
   atoms they determine.
 * `TauCeti.isPaleyWalshFiltration_binaryFiltration`: the binary filtration of independent fair
@@ -67,6 +72,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -130,6 +136,60 @@ theorem setIntegral_bitPrefix_preimage_singleton_eq_add (hr : ∀ i, Measurable 
   exact setIntegral_union (disjoint_bitPrefix_preimage_snoc r n e)
     (measurable_bitPrefix hr _ (measurableSet_singleton _)) hg.integrableOn hg.integrableOn
 
+/-- The atom of the first `n` bits with prefix `e` is the set where `r i = e i` for every
+`i < n`. -/
+theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
+    bitPrefix r n ⁻¹' {e} = {ω | ∀ i : Fin n, r i ω = e i} := by
+  ext ω
+  simp [funext_iff]
+
+/-! ### Prefixes with uniform atoms -/
+
+/-- **Uniformly distributed prefixes.** If each atom of the first `n` measurable bits has mass
+`2⁻¹ ^ n`, then the first `n` bits are uniformly distributed on the sign cube. -/
+theorem map_bitPrefix_eq_uniformOn_of_measure (hr : ∀ i, Measurable (r i)) {n : ℕ}
+    (hmass : ∀ e : Fin n → Bool, μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n) :
+    μ.map (bitPrefix r n) = uniformOn Set.univ := by
+  refine Measure.ext_of_singleton fun e ↦ ?_
+  rw [Measure.map_apply (measurable_bitPrefix hr n) (measurableSet_singleton e), hmass,
+    uniformOn_univ]
+  simp [ENNReal.inv_pow]
+
+/-- **Seminorms of functions of a prefix.** If each atom of the first `n` measurable bits has mass
+`2⁻¹ ^ n`, then the `Lᵖ` seminorm of a function `Ψ` of the first `n` bits is that of `Ψ` on the
+sign cube with the uniform distribution. In particular it is the same for all such bits, on any
+space. -/
+theorem eLpNorm_comp_bitPrefix {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (hr : ∀ i, Measurable (r i)) {n : ℕ}
+    (hmass : ∀ e : Fin n → Bool, μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n)
+    (Ψ : (Fin n → Bool) → ε) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ Ψ (bitPrefix r n ω)) p μ = eLpNorm Ψ p (uniformOn Set.univ) := by
+  rw [← map_bitPrefix_eq_uniformOn_of_measure hr hmass,
+    eLpNorm_map_measure .of_discrete (measurable_bitPrefix hr n).aemeasurable, Function.comp_def]
+
+/-- **Averages of functions of a prefix.** If each atom of the first `n` measurable bits has mass
+`2⁻¹ ^ n`, then for `j ≤ n` the average of a function `Φ` of the first `n` bits over the atom of
+the first `j` bits containing `ω` is the average of `Φ` over the sign vectors of length `n`
+beginning with the first `j` bits of `ω`, for the uniform distribution. In particular it is the
+same for all such bits, on any space. -/
+theorem setAverage_comp_bitPrefix (hr : ∀ i, Measurable (r i)) {n : ℕ}
+    (hmass : ∀ e : Fin n → Bool, μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n) {j : ℕ} (hj : j ≤ n)
+    (Φ : (Fin n → Bool) → E) (ω : Ω) :
+    ⨍ x in bitPrefix r j ⁻¹' {bitPrefix r j ω}, Φ (bitPrefix r n x) ∂μ =
+      ⨍ e in {e : Fin n → Bool | ∀ i : Fin n, (i : ℕ) < j → e i = r i ω}, Φ e
+        ∂uniformOn Set.univ := by
+  -- The atom of the first `j` bits is the preimage of the sign vectors with that beginning.
+  have hset : bitPrefix r j ⁻¹' {bitPrefix r j ω} = bitPrefix r n ⁻¹'
+      {e : Fin n → Bool | ∀ i : Fin n, (i : ℕ) < j → e i = r i ω} := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, bitPrefix_apply,
+      Set.mem_ofPred_eq]
+    exact ⟨fun h i hi ↦ h ⟨i, hi⟩, fun h i ↦ h ⟨i, i.isLt.trans_le hj⟩ i.isLt⟩
+  have hX := measurable_bitPrefix hr n
+  rw [hset, ← map_bitPrefix_eq_uniformOn_of_measure hr hmass, setAverage_eq, setAverage_eq,
+    map_measureReal_apply hX .of_discrete,
+    setIntegral_map .of_discrete .of_discrete hX.aemeasurable]
+
 end BitPrefix
 
 section FairBits
@@ -149,11 +209,8 @@ theorem measure_bitPrefix_preimage_singleton (hind : iIndepFun r μ)
 /-- The first `n` independent fair bits are uniformly distributed on the sign cube. -/
 theorem map_bitPrefix_eq_uniformOn (hr : ∀ i, Measurable (r i)) (hind : iIndepFun r μ)
     (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) :
-    μ.map (bitPrefix r n) = uniformOn Set.univ := by
-  refine Measure.ext_of_singleton fun e ↦ ?_
-  rw [Measure.map_apply (measurable_bitPrefix hr n) (measurableSet_singleton e),
-    measure_bitPrefix_preimage_singleton hind hfair, uniformOn_univ]
-  simp [ENNReal.inv_pow]
+    μ.map (bitPrefix r n) = uniformOn Set.univ :=
+  map_bitPrefix_eq_uniformOn_of_measure hr (measure_bitPrefix_preimage_singleton hind hfair n)
 
 /-- Under independent fair bits, a function of the first `n` bits integrates over the atom with
 prefix `e` to `2⁻¹ ^ n` times its value at `e`. -/
