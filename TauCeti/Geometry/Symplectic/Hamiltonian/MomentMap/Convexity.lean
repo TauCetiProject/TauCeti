@@ -126,6 +126,8 @@ All declarations except `TauCeti.localCone` and its membership lemmas are in the
   preconnected manifold is convex and its fibres are connected;
   `convex_range_toContinuousLinearMap` and `isPreconnected_preimage_singleton_toContinuousLinearMap`
   are the same facts read in the continuous dual.
+* `image_preimage_of_subset_convexHull`: the moment map sends the preimage of every subset of the
+  moment polytope `conv μ(M)` onto it.
 * `convex_range_toContinuousLinearMap_of_codRestrict`,
   `isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict`: on a preconnected, not
   necessarily compact, manifold, a moment map that is proper into a convex open subset of `𝔤*` has
@@ -828,6 +830,23 @@ theorem convex_range_toContinuousLinearMap
     Convex ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
   h.contMDiff_toContinuousLinearMap.continuous.isProperMap
     |>.convex_range_of_isConvexChart (h.exists_isConvexChart hσ hG)
+
+/-- **Torus moment maps are onto subsets of the moment polytope.** Let a compact commutative Lie
+group `G` act smoothly on a compact preconnected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`. Then `μ`, read in the continuous dual `𝔤*`, maps the preimage
+of every subset `F` of the moment polytope `conv μ(M)` onto `F`, since the image of `μ` is convex
+and so is all of `conv μ(M)`. -/
+theorem image_preimage_of_subset_convexHull
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) {F : Set (StrongDual ℝ E)}
+    (hF : F ⊆
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) :
+    (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ''
+        ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' F) = F :=
+  image_preimage_eq_of_subset <|
+    hF.trans (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq.subset
 
 /-- **Convexity of torus moment maps.** Let a compact commutative Lie group `G` act smoothly on a
 compact preconnected symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment
