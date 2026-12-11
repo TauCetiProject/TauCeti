@@ -7,20 +7,22 @@ module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh
 public import TauCeti.Probability.Process.BlockAverage.Dyadic
-import Mathlib.Data.List.OfFn
-import Mathlib.Data.Nat.Digits.Defs
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 
 /-!
 # Binary martingales from separated convex hulls
 
 Successively bisect a block of `2 ^ N` vectors and average the vectors in each block.
-The resulting binary martingale stays in the convex hull of the vectors. If the initial
-and tail convex hulls of the sequence have separation `δ`, each of the first `N` jumps
-has norm at least `δ / 2`, at every point of the probability space.
+Each explicit block average lies in the convex hull of its block. If the initial and
+remaining finite convex hulls have separation `δ`, the resulting process has jump norm
+at least `δ / 2` for each of its first `N` jumps, on every path.
 
-`exists_martingale_norm_le_and_jump_ge_of_separated_hulls` constructs these witnesses at
-every finite depth on any space carrying independent fair bits. Such bounded martingales
-with uniformly large jumps are the geometric obstruction used in reflexivity arguments.
+`exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls` supplies the initial
+value and coefficients with pathwise bounds, without measure assumptions.
+`exists_martingale_norm_le_and_le_norm_sub_of_separated_hulls` supplies a martingale with
+norm bound `C` at times `0` through `N` and those jump bounds on independent fair bits.
+Such bounded martingales with uniformly large jumps are the geometric obstruction used in
+reflexivity arguments.
 The construction uses real convex combinations, also for complex Banach spaces regarded
 as real spaces.
 
@@ -40,30 +42,24 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Uniform separation of initial and tail convex hulls separates the two child means. -/
-theorem le_norm_dyadicBlockMean_sub {x : ℕ → E} {δ : ℝ}
-    (hsep : ∀ k, ∀ u ∈ convexHull ℝ (x '' Iic k),
-      ∀ v ∈ convexHull ℝ (x '' Ioi k), δ ≤ ‖u - v‖) (n k : ℕ) :
-    δ ≤ ‖dyadicBlockMean x n (2 * k) - dyadicBlockMean x n (2 * k + 1)‖ := by
-  let c := (2 * k + 1) * 2 ^ n
-  have hc : 0 < c := by dsimp [c]; positivity
-  refine hsep (c - 1) _ (convexHull_mono (image_mono ?_)
-    (dyadicBlockMean_mem_convexHull x n (2 * k))) _
-    (convexHull_mono (image_mono ?_) (dyadicBlockMean_mem_convexHull x n (2 * k + 1)))
-  · intro i hi
-    simp only [mem_Ico, mem_Iic] at hi ⊢
-    omega
-  · intro i hi
-    simp only [mem_Ico, mem_Ioi] at hi ⊢
-    omega
+private local instance blockMeanNNRatModule : Module ℚ≥0 E :=
+  Module.compHom E (algebraMap ℚ≥0 ℝ)
 
 private def blockAddress {n : ℕ} (e : Fin n → Bool) : ℕ :=
-  Nat.ofDigits 2 (List.ofFn fun i => (e i).toNat).reverse
+  (BitVec.ofBoolListLE (List.ofFn e).reverse).toNat
 
 private theorem blockAddress_snoc {n : ℕ} (e : Fin n → Bool) (b : Bool) :
     blockAddress (Fin.snoc e b) = 2 * blockAddress e + b.toNat := by
-  rw [blockAddress, List.ofFn_succ']
-  simp [blockAddress, Nat.ofDigits, add_comm]
+  have h : (List.ofFn (Fin.snoc e b)).reverse = b :: (List.ofFn e).reverse := by
+    rw [List.ofFn_succ']
+    simp only [Fin.snoc_castSucc, Fin.snoc_last, List.concat_eq_append, List.reverse_concat]
+  -- Rewrite the list before decoding: the intermediate bit vector has a dependent width.
+  exact (congrArg (fun l : List Bool => (BitVec.ofBoolListLE l).toNat) h).trans
+    (by simpa only [blockAddress, BitVec.ofBoolListLE, BitVec.toNat_concat] using
+      congrArg (fun j => j + b.toNat) (Nat.mul_comm (blockAddress e) 2))
+
+private theorem blockAddress_lt {n : ℕ} (e : Fin n → Bool) : blockAddress e < 2 ^ n := by
+  simpa [blockAddress] using (BitVec.ofBoolListLE (List.ofFn e).reverse).isLt
 
 private def blockAmplitude (x : ℕ → E) (N n : ℕ) (e : Fin n → Bool) : E :=
   if n < N then (2 : ℝ)⁻¹ •
@@ -75,43 +71,98 @@ private theorem blockProcess_eq {Ω : Type*} (r : ℕ → Ω → Bool) (x : ℕ 
     paleyWalshProcess r (dyadicBlockMean x N 0) (blockAmplitude x N) n ω =
       dyadicBlockMean x (N - n) (blockAddress (bitPrefix r n ω)) := by
   induction n with
-  | zero => simp [blockAddress]
+  | zero =>
+    have h : blockAddress (bitPrefix r 0 ω) = 0 :=
+      congrArg (fun l : List Bool => (BitVec.ofBoolListLE l.reverse).toNat) List.ofFn_zero
+    simpa using congrArg (dyadicBlockMean x N) h.symm
   | succ n ih =>
     have hn' : n < N := by omega
     have hN : N - n = N - (n + 1) + 1 := by omega
-    rw [show (↑(n + 1) : ℤ) = (n : ℤ) + 1 by omega,
-      paleyWalshProcess_natCast_add_one, ih (by omega), hN, dyadicBlockMean_succ,
+    rw [Nat.cast_succ,
+      paleyWalshProcess_natCast_add_one, ih (by omega), hN, dyadicBlockMean_succ ℝ,
       bitPrefix_succ, blockAddress_snoc]
     simp only [blockAmplitude, hn', ↓reduceIte]
     cases r n ω <;> simp only [Bool.false_eq_true, ↓reduceIte,
-      Bool.toNat_false, Bool.toNat_true, add_zero, midpoint_eq_smul_add, invOf_eq_inv]
-    <;> module
+      Bool.toNat_false, Bool.toNat_true, add_zero]
+    · rw [← smul_neg, neg_sub, ← invOf_eq_inv, ← left_sub_midpoint (R := ℝ), add_sub_cancel]
+    · rw [← invOf_eq_inv, ← right_sub_midpoint (R := ℝ), add_sub_cancel]
 
-/-- A sequence in the ball of radius `C` with initial/tail hull separation `δ` gives, at
-every depth `N`, a binary martingale bounded by `C` whose first `N` jumps all have norm
-at least `δ / 2`. The bounds hold everywhere, and the same separation works at every depth. -/
-theorem exists_martingale_norm_le_and_jump_ge_of_separated_hulls
+private theorem blockEnd_le (N n k : ℕ) (hn : n ≤ N) (hk : k < 2 ^ n) :
+    (k + 1) * 2 ^ (N - n) ≤ 2 ^ N := by
+  calc
+    (k + 1) * 2 ^ (N - n) ≤ 2 ^ n * 2 ^ (N - n) :=
+      Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hk)
+    _ = 2 ^ N := by rw [← pow_add, Nat.add_sub_of_le hn]
+
+/-- Finite block averages give an initial value and Walsh coefficients with pointwise norm
+bound `C` at times `0` through `N` and jump norm at least `δ / 2` for the first `N` jumps.
+The coefficients vanish from `N` onward. No measure or independence is needed for these
+pathwise bounds; in particular, the bits can be the coordinates of `Fin N → Bool`, extended
+arbitrarily after time `N`. Only the first `2 ^ N` vectors are constrained. -/
+theorem exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls
+    {Ω : Type*} {x : ℕ → E} {C δ : ℝ} (N : ℕ)
+    (hx : ∀ i < 2 ^ N, ‖x i‖ ≤ C)
+    (hsep : ∀ k, k + 1 < 2 ^ N → ∀ u ∈ convexHull ℝ (x '' Iic k),
+      ∀ v ∈ convexHull ℝ (x '' Ioo k (2 ^ N)), δ ≤ ‖u - v‖) :
+    ∃ (a : E) (v : (n : ℕ) → (Fin n → Bool) → E), (∀ n, N ≤ n → v n = 0) ∧
+      ∀ r : ℕ → Ω → Bool,
+        (∀ n ≤ N, ∀ ω, ‖paleyWalshProcess r a v n ω‖ ≤ C) ∧
+        (∀ n < N, ∀ ω, δ / 2 ≤
+          ‖paleyWalshProcess r a v (n + 1) ω - paleyWalshProcess r a v n ω‖) := by
+  refine ⟨dyadicBlockMean x N 0, blockAmplitude x N, ?_, fun r => ⟨?_, ?_⟩⟩
+  · intro n hn
+    funext e
+    simp [blockAmplitude, not_lt.mpr hn]
+  · intro n hn ω
+    rw [blockProcess_eq r x N n hn ω]
+    exact norm_dyadicBlockMean_le _ _ fun i hi =>
+      hx i (hi.2.trans_le (blockEnd_le N n _ hn (blockAddress_lt _)))
+  · intro n hn ω
+    let k := blockAddress (bitPrefix r n ω)
+    let m := N - (n + 1)
+    have hend : (2 * k + 2) * 2 ^ m ≤ 2 ^ N := by
+      apply blockEnd_le N (n + 1) (2 * k + 1) (by omega)
+      have := blockAddress_lt (bitPrefix r n ω)
+      dsimp [k]
+      rw [pow_succ]
+      omega
+    have h := le_norm_dyadicBlockMean_sub (x := x) (δ := δ) m k (fun u hu v hv => by
+      apply hsep ((2 * k + 1) * 2 ^ m - 1) ?_ u hu v
+        (convexHull_mono (image_mono (Ioo_subset_Ioo_right hend)) hv)
+      have : 0 < 2 ^ m := by positivity
+      have hsplit : (2 * k + 2) * 2 ^ m = (2 * k + 1) * 2 ^ m + 2 ^ m := by ring
+      have hc : 0 < (2 * k + 1) * 2 ^ m := by positivity
+      omega)
+    have hN : N - n = m + 1 := by dsimp [m]; omega
+    rw [← Nat.cast_succ, blockProcess_eq r x N (n + 1) (by omega) ω,
+      blockProcess_eq r x N n (by omega) ω, hN, dyadicBlockMean_succ ℝ,
+      bitPrefix_succ, blockAddress_snoc, ← dist_eq_norm]
+    -- Align the locally abbreviated depths in the two means so the midpoint lemmas match.
+    change δ / 2 ≤ dist (dyadicBlockMean x m (2 * k + (r n ω).toNat))
+      (midpoint ℝ (dyadicBlockMean x m (2 * k)) (dyadicBlockMean x m (2 * k + 1)))
+    cases r n ω
+    · simp only [Bool.toNat_false, add_zero]
+      rw [dist_left_midpoint, Real.norm_ofNat, dist_eq_norm]
+      linarith
+    · simp only [Bool.toNat_true]
+      rw [dist_right_midpoint, Real.norm_ofNat, dist_eq_norm]
+      linarith
+
+/-- A sequence bounded by `C` on its first `2 ^ N` vectors with separated initial and
+remaining finite hulls gives a binary martingale. Its norm is at most `C` at times `0`
+through `N`, and each of its first `N` jumps has norm at least `δ / 2`, everywhere. -/
+theorem exists_martingale_norm_le_and_le_norm_sub_of_separated_hulls
     {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {r : ℕ → Ω → Bool}
     [CompleteSpace E] (hr : ∀ i, Measurable (r i)) (hind : iIndepFun r μ)
-    (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) {x : ℕ → E} {C δ : ℝ}
-    (hx : ∀ i, ‖x i‖ ≤ C)
-    (hsep : ∀ k, ∀ u ∈ convexHull ℝ (x '' Iic k),
-      ∀ v ∈ convexHull ℝ (x '' Ioi k), δ ≤ ‖u - v‖) (N : ℕ) :
+    (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) {x : ℕ → E} {C δ : ℝ} (N : ℕ)
+    (hx : ∀ i < 2 ^ N, ‖x i‖ ≤ C)
+    (hsep : ∀ k, k + 1 < 2 ^ N → ∀ u ∈ convexHull ℝ (x '' Iic k),
+      ∀ v ∈ convexHull ℝ (x '' Ioo k (2 ^ N)), δ ≤ ‖u - v‖) :
     ∃ f : ℤ → Ω → E, Martingale f (binaryFiltration hr) μ ∧
       (∀ n ≤ N, ∀ ω, ‖f n ω‖ ≤ C) ∧
       (∀ n < N, ∀ ω, δ / 2 ≤ ‖f (n + 1) ω - f n ω‖) := by
-  refine ⟨paleyWalshProcess r (dyadicBlockMean x N 0) (blockAmplitude x N),
-    martingale_paleyWalshProcess hr hind hfair _ _, ?_, ?_⟩
-  · intro n hn ω
-    rw [blockProcess_eq r x N n hn ω]
-    exact norm_dyadicBlockMean_le hx _ _
-  · intro n hn ω
-    rw [paleyWalshProcess_natCast_add_one, add_sub_cancel_left]
-    simp only [blockAmplitude, hn, ↓reduceIte]
-    have h := le_norm_dyadicBlockMean_sub hsep (N - (n + 1))
-      (blockAddress (bitPrefix r n ω))
-    cases r n ω <;> simp only [Bool.false_eq_true, ↓reduceIte, norm_neg,
-      norm_smul, norm_inv, Real.norm_ofNat]
-      <;> rw [norm_sub_rev] <;> linarith
+  obtain ⟨a, v, _, h⟩ :=
+    exists_paleyWalshProcess_norm_le_and_le_norm_sub_of_separated_hulls N hx hsep
+  exact ⟨paleyWalshProcess r a v, martingale_paleyWalshProcess hr hind hfair a v, h r⟩
 
 end TauCeti
