@@ -41,9 +41,14 @@ gamma integral is positive, and it is real-analytic in `x`.
 * `TauCeti.complexUnitsGammaIntegral_eq_prod`:
   `complexUnitsGammaIntegral m x = ∏_τ 2π · Γ(m_τ + x)`.
 * `TauCeti.complexUnitsGammaIntegral_pos`, `TauCeti.integrable_complexUnitsGammaWeight_mul_rpow`,
-  `TauCeti.analyticOnNhd_complexUnitsGammaIntegral`: when `0 < m_τ + x` for every `τ`, the gamma
-  integral is positive, its integrand is integrable, and it is real-analytic in `x`; the `_of_le`
-  forms state this for `x > -k` with `k ≤ m_τ` for every `τ`.
+  `TauCeti.analyticOnNhd_complexUnitsGammaIntegral` and
+  `TauCeti.analyticOnNhd_ofReal_complexUnitsGammaIntegral`: when `0 < m_τ + x` for every `τ`, the
+  gamma integral is positive, its integrand is integrable, and it is real-analytic in `x`, as a
+  real-valued and as a complex-valued function.
+* `TauCeti.complexUnitsGammaIntegral_pos_of_le`,
+  `TauCeti.integrable_complexUnitsGammaWeight_mul_rpow_of_le` and
+  `TauCeti.analyticOnNhd_ofReal_complexUnitsGammaIntegral_of_le`: the same for `x > -k`, where
+  `k ≤ m_τ` for every `τ`; the analyticity statement is the complex-valued one.
 
 ## Provenance
 
@@ -81,6 +86,15 @@ noncomputable def complexUnitsGammaIntegral (m : Φ → ℕ) (x : ℝ) : ℝ :=
   ∫ a, complexUnitsGammaWeight m a * (∏ τ, ‖(a τ : ℂ)‖ ^ 2) ^ x
     ∂Measure.pi fun _ : Φ ↦ complexUnitsMultHaar
 
+theorem complexUnitsGammaWeight_def (m : Φ → ℕ) (a : Φ → ℂˣ) :
+    complexUnitsGammaWeight m a = rexp (-∑ τ, ‖(a τ : ℂ)‖ ^ 2) * ∏ τ, (‖(a τ : ℂ)‖ ^ 2) ^ m τ :=
+  (rfl)
+
+theorem complexUnitsGammaIntegral_def (m : Φ → ℕ) (x : ℝ) :
+    complexUnitsGammaIntegral m x = ∫ a, complexUnitsGammaWeight m a *
+      (∏ τ, ‖(a τ : ℂ)‖ ^ 2) ^ x ∂Measure.pi fun _ : Φ ↦ complexUnitsMultHaar :=
+  (rfl)
+
 /-- **The Gamma integral on `ℂˣ`.** For `0 < c`, `∫ exp (-|z|²) (|z|²) ^ c d×z = 2π · Γ(c)` for
 the Haar measure `2 dx dy / (x² + y²)`. -/
 theorem integral_exp_neg_sq_mul_rpow_complexUnitsMultHaar {c : ℝ} (hc : 0 < c) :
@@ -104,7 +118,7 @@ theorem complexUnitsGammaWeight_mul_rpow_eq_prod (m : Φ → ℕ) (x : ℝ) (a :
     complexUnitsGammaWeight m a * (∏ τ, ‖(a τ : ℂ)‖ ^ 2) ^ x =
       ∏ τ, rexp (-‖(a τ : ℂ)‖ ^ 2) * (‖(a τ : ℂ)‖ ^ 2) ^ ((m τ : ℝ) + x) := by
   have h_sq (τ : Φ) : 0 < ‖(a τ : ℂ)‖ ^ 2 := pow_pos (norm_pos_iff.2 (a τ).ne_zero) 2
-  rw [complexUnitsGammaWeight, ← Real.finsetProd_rpow _ _ fun τ _ ↦ (h_sq τ).le,
+  rw [complexUnitsGammaWeight_def, ← Real.finsetProd_rpow _ _ fun τ _ ↦ (h_sq τ).le,
     ← Finset.sum_neg_distrib, exp_sum, mul_assoc, ← Finset.prod_mul_distrib,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
@@ -116,7 +130,7 @@ variable {m : Φ → ℕ}
 `complexUnitsGammaIntegral m x = ∏_τ 2π · Γ(m_τ + x)`. -/
 theorem complexUnitsGammaIntegral_eq_prod {x : ℝ} (hx : ∀ τ, 0 < (m τ : ℝ) + x) :
     complexUnitsGammaIntegral m x = ∏ τ, 2 * π * Gamma ((m τ : ℝ) + x) := by
-  simp_rw [complexUnitsGammaIntegral, complexUnitsGammaWeight_mul_rpow_eq_prod]
+  simp_rw [complexUnitsGammaIntegral_def, complexUnitsGammaWeight_mul_rpow_eq_prod]
   rw [integral_fintype_prod_eq_prod (fun τ (z : ℂˣ) ↦
     rexp (-‖(z : ℂ)‖ ^ 2) * (‖(z : ℂ)‖ ^ 2) ^ ((m τ : ℝ) + x))]
   exact Finset.prod_congr rfl fun τ _ ↦ integral_exp_neg_sq_mul_rpow_complexUnitsMultHaar (hx τ)
@@ -139,16 +153,6 @@ theorem integrable_complexUnitsGammaWeight_mul_rpow {x : ℝ} (hx : ∀ τ, 0 < 
       (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) :=
   Integrable.of_integral_ne_zero (complexUnitsGammaIntegral_pos hx).ne'
 
-/-- `Γ` is real-analytic at every positive real. -/
-private theorem analyticAt_Gamma_of_pos {s : ℝ} (hs : 0 < s) : AnalyticAt ℝ Gamma s := by
-  have hC : AnalyticAt ℂ Complex.Gamma (s : ℂ) := Complex.analyticAt_Gamma fun n h ↦ by
-    have := congrArg Complex.re h
-    simp only [Complex.ofReal_re, Complex.neg_re, Complex.natCast_re] at this
-    linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-  have h : AnalyticAt ℝ (fun t : ℝ ↦ (Complex.Gamma t).re) s :=
-    (Complex.reCLM.analyticAt _).comp (hC.restrictScalars.comp (Complex.ofRealCLM.analyticAt s))
-  exact h.congr (Filter.Eventually.of_forall fun t ↦ by simp [Complex.Gamma_ofReal])
-
 /-- The gamma integral is real-analytic on the open half-line of the `x` with `0 < m_τ + x` for
 every `τ`. -/
 theorem analyticOnNhd_complexUnitsGammaIntegral :
@@ -165,7 +169,8 @@ theorem analyticOnNhd_complexUnitsGammaIntegral :
     Filter.eventually_of_mem (h_open.mem_nhds hx) fun y hy ↦ complexUnitsGammaIntegral_eq_prod hy
   refine AnalyticAt.congr ?_ h_eq.symm
   exact Finset.analyticAt_fun_prod _ fun τ _ ↦ analyticAt_const.mul <|
-    (analyticAt_Gamma_of_pos (hx τ)).comp (analyticAt_const.add analyticAt_id)
+    (Real.analyticAt_Gamma fun n h ↦ by
+      linarith [hx τ, (n.cast_nonneg : (0 : ℝ) ≤ n)]).comp (analyticAt_const.add analyticAt_id)
 
 /-- The gamma integral, as a complex-valued function, is real-analytic on the open half-line of
 the `x` with `0 < m_τ + x` for every `τ`. -/
