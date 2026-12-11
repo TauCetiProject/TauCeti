@@ -34,6 +34,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.mem_degreeLT_natDegree_iff`: membership in `R[X]_(g.natDegree)` is `degree < degree`.
 * `Polynomial.mem_degreeLT_succ_iff_natDegree_le`: membership in `R[X]_(n + 1)` is
   `natDegree ≤ n`.
+* `Polynomial.mem_degreeLT_iff_natDegree_lt`: membership in `R[X]_n` for positive `n` is
+  `natDegree < n`.
 * `Polynomial.modByMonic_mem_degreeLT`, `Polynomial.divByMonic_mem_degreeLT`: where `%ₘ` and `/ₘ`
   land.
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
@@ -103,6 +105,13 @@ theorem mem_degreeLT_natDegree_iff (hg : g ≠ 0) :
 theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
+
+/-- For a positive cutoff, membership in `degreeLT` is equivalent to a strict
+bound on the natural degree. -/
+theorem mem_degreeLT_iff_natDegree_lt {n : ℕ} {p : R[X]} (hn : n ≠ 0) :
+    p ∈ degreeLT R n ↔ p.natDegree < n := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact mem_degreeLT_succ_iff_natDegree_le.trans Nat.lt_succ_iff.symm
 
 /-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
 on the powers `X ^ i` with `i < n`. -/
