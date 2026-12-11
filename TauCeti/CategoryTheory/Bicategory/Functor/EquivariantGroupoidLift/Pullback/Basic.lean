@@ -8,8 +8,6 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-
 /-!
 # Pulling back equivariant groupoid lifts along functors
 
@@ -95,20 +93,6 @@ lemma pullback_comparison (l : Λ) :
     (L.pullback ψ).comparison l =
       (Pseudofunctor.restrictFiberPullback L.joint ψ l).vcomp (L.comparison (ψ.obj l)) :=
   rfl
-
-/-- The forward naturality 2-morphism of `(L.pullback ψ).comparison l` expands via
-`Pseudofunctor.restrictFiberPullback_vcomp_naturality_hom`. -/
-lemma pullback_comparison_naturality_hom (l : Λ)
-    {a b : LocallyDiscrete (SingleObj H)} (f : a ⟶ b) :
-    (((L.pullback ψ).comparison l).naturality f).hom =
-      (α_ _ (𝟙 (L.joint.obj ⟨(ψ.obj l, b.as)⟩)) ((L.comparison (ψ.obj l)).app b)).inv ≫
-        (ρ_ _ ≪≫ eqToIso (Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l f) ≪≫
-          (λ_ _).symm).hom ▷ (L.comparison (ψ.obj l)).app b ≫
-        (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) _ ((L.comparison (ψ.obj l)).app b)).hom ≫
-        𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩) ◁ ((L.comparison (ψ.obj l)).naturality f).hom ≫
-        (α_ (𝟙 (L.joint.obj ⟨(ψ.obj l, a.as)⟩)) ((L.comparison (ψ.obj l)).app a)
-          ((actions (ψ.obj l)).map f)).inv :=
-  Pseudofunctor.restrictFiberPullback_vcomp_naturality_hom L.joint ψ l (L.comparison (ψ.obj l)) f
 
 /-- The fiber equivalences of the pullback along `ψ` are those of `L` at the image of `ψ`. -/
 @[simp]
@@ -208,10 +192,11 @@ lemma pullback_comparisonNaturality_hom_app (l : Λ) (a : SingleObj.star H ⟶ S
   refine (Pseudofunctor.StrongTrans.comp_naturality_hom_app
     (Pseudofunctor.restrictFiberPullback L.joint ψ l) (L.comparison (ψ.obj l)) a.toLoc Y).trans ?_
   rw [Pseudofunctor.restrictFiberPullback_naturality]
+  have h := Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc
   exact congrArg₂ (· ≫ ·)
     (congrArg ((L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
-      (Cat.rightUnitor_trans_leftUnitor_symm_eqToIso_hom_app
-        (Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc) Y))
+      ((Cat.rightUnitor_trans_leftUnitor_symm_hom_app (eqToIso h) Y).trans
+        (Cat.eqToHom_app _ _ h Y)))
     (L.comparisonNaturality_hom_app (ψ.obj l) a Y).symm
 
 /-- The inverses of the naturality isomorphisms of the fiber comparisons of the pullback along
@@ -227,11 +212,12 @@ lemma pullback_comparisonNaturality_inv_app (l : Λ) (a : SingleObj.star H ⟶ S
   refine (Pseudofunctor.StrongTrans.comp_naturality_inv_app
     (Pseudofunctor.restrictFiberPullback L.joint ψ l) (L.comparison (ψ.obj l)) a.toLoc Y).trans ?_
   rw [Pseudofunctor.restrictFiberPullback_naturality]
+  have h := Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc
   exact congrArg₂ (· ≫ ·)
     (L.comparisonNaturality_inv_app (ψ.obj l) a Y).symm
     (congrArg ((L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
-      (Cat.rightUnitor_trans_leftUnitor_symm_eqToIso_inv_app
-        (Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc) Y))
+      ((Cat.rightUnitor_trans_leftUnitor_symm_inv_app (eqToIso h) Y).trans
+        (Cat.eqToHom_app _ _ h.symm Y)))
 
 /-- The commuting isomorphisms of the joint functors of the pullback along `ψ` are those of `L`
 along the image of `ψ`, after identifying `ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/

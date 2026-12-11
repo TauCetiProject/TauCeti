@@ -7,11 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
-import TauCeti.CategoryTheory.Bicategory.Adjunction.LocallyDiscrete
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Equivariant groupoid lifts of categorical group actions
@@ -226,7 +227,8 @@ abbrev jointAct (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H) :
 /-- The equivalence `e_p : F (p, ⋆) ≌ C p` given by the fiber comparison at `p`. -/
 -- The body is exposed so that `(L.fiberEquivalence p).functor` is definitionally the fiber
 -- comparison component and pullbacks share the same fiber equivalences by `rfl`.
-@[expose] noncomputable def fiberEquivalence (p : Γ) : L.jointFiber p ≌ fiber actions p :=
+@[expose] noncomputable def fiberEquivalence (p : Γ) :
+    CategoryTheory.Equivalence (L.jointFiber p) (fiber actions p) :=
   letI := L.isEquivalence_comparison p
   ((L.comparison p).app ⟨SingleObj.star H⟩).toFunctor.asEquivalence
 
@@ -942,7 +944,7 @@ at `g ≫ h` is the inverse of `transportComp`, so that `E_(g ≫ h) ≅ E_g ⋙
 @[expose] noncomputable def transportPseudofunctor : LocallyDiscrete Γ ⥤ᵖ Cat.{v, w} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun p ↦ fiber actions p) L.transport L.transportId
     (fun g h gh hgh ↦ (L.transportComp g h gh hgh).symm)
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' X ↦ by
+    (fun f g h fg gh fgh hfg hgh hfgh X ↦ by
       -- Proved against the stated goal rather than as a bare term of type `... .inv ...`, so
       -- that the proof has the type of the constructor's hypothesis on the nose. Unification
       -- compares proof arguments by proof irrelevance without assigning metavariables, so this
@@ -950,12 +952,10 @@ at `g ≫ h` is the inverse of `transportComp`, so that `E_(g ≫ h) ≅ E_g ⋙
       simp only [Iso.symm_hom]
       exact LocallyDiscrete.inv_associativity_of_hom_associativity
         (fun g h gh hgh ↦ L.transportComp g h gh hgh)
-        (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
-          L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
-        f g h fg gh fgh hfg hgh hfgh hfgh' X)
-    (fun g _ X ↦ by
+        L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
+    (fun g X ↦ by
       rw [Iso.symm_hom, ← L.transportComp_left_unitality g X, Iso.inv_hom_id_app])
-    (fun g _ X ↦ by
+    (fun g X ↦ by
       rw [Iso.symm_hom, ← L.transportComp_right_unitality g X, Iso.inv_hom_id_app])
 
 @[simp]
@@ -994,42 +994,28 @@ lemma transportPseudofunctor_mapComp_inv_toNatTrans_app {b₀ b₁ b₂ : Locall
       (L.transportComp g.as h.as (g.as ≫ h.as) rfl).hom.app X :=
   LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app ..
 
+/-- At any factorization `g ≫ h = gh`, the flexible comparison is the inverse of the
+composition isomorphism of transport. -/
+lemma transportPseudofunctor_mapComp' {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
+    (hgh : g ≫ h = gh) :
+    L.transportPseudofunctor.mapComp' g.toLoc h.toLoc gh.toLoc (Discrete.ext hgh) =
+      Cat.Hom.isoMk (L.transportComp g h gh hgh).symm :=
+  L.transportPseudofunctor.mapComp'_eq_of_mapComp g.toLoc h.toLoc
+    (fun k hk ↦ Cat.Hom.isoMk (L.transportComp g h k.as (congrArg Discrete.as hk)).symm)
+    (by
+      ext X
+      exact L.transportPseudofunctor_mapComp_hom_toNatTrans_app g.toLoc h.toLoc X)
+    gh.toLoc (Discrete.ext hgh)
+
 /-- For an isomorphism `g : p ≅ q` of `Γ`, the transport functor `E_g` is an equivalence
 `C p ≌ C q` with inverse `E_(g⁻¹)`; its unit and counit are built from `transportId` and
 `transportComp`, and its triangle identity is inherited from
 `(L.transportPseudofunctor.mapEquivalence g.toLocEquivalence).toEquivalence`. -/
--- Exposed so that `functor`, `inverse`, `unitIso`, and `counitIso` reduce to the stated formulas
--- without `eqToIso` casts, as needed for the `@[simp]` component lemmas below (matching
--- `equivariantTransportEquivalence`).
+-- The unit and counit formulas require the two functors to reduce to the specified
+-- transports in their types, so that the components can be stated without casts.
 @[expose] noncomputable def transportEquivalence {p q : Γ} (g : p ≅ q) :
-    CategoryTheory.Equivalence (fiber actions p) (fiber actions q) where
-  functor := L.transport g.hom
-  inverse := L.transport g.inv
-  unitIso := (L.transportId p).symm ≪≫ (L.transportComp g.hom g.inv (𝟙 p)).symm
-  counitIso := L.transportComp g.inv g.hom (𝟙 q) ≪≫ L.transportId q
-  functor_unitIso_comp X := by
-    have hcomp {a b : Γ} (u : a ⟶ b) (v : b ⟶ a) (huv : u ≫ v = 𝟙 a) :
-        L.transportPseudofunctor.mapComp' u.toLoc v.toLoc (𝟙 (⟨a⟩ : LocallyDiscrete Γ))
-            (Discrete.ext huv) =
-          Cat.Hom.isoMk (L.transportComp u v (𝟙 a) huv).symm :=
-      L.transportPseudofunctor.mapComp'_eq_of_mapComp
-        (fun f h fh hfh ↦ Cat.Hom.isoMk (L.transportComp f h fh hfh).symm)
-        (fun f h ↦ by
-          ext Y
-          exact L.transportPseudofunctor_mapComp_hom_toNatTrans_app f.toLoc h.toLoc Y)
-        u v (𝟙 a) huv
-    have htri :=
-      (L.transportPseudofunctor.mapEquivalence
-        g.toLocEquivalence).toEquivalence.functor_unitIso_comp X
-    dsimp only [Bicategory.Equivalence.toEquivalence] at htri
-    simp only [Pseudofunctor.mapEquivalence_toLocEquivalence_unit,
-      Pseudofunctor.mapEquivalence_toLocEquivalence_counit,
-      hcomp g.hom g.inv g.hom_inv_id, hcomp g.inv g.hom g.inv_hom_id] at htri
-    dsimp only [Pseudofunctor.mapEquivalence, Iso.toLocEquivalence, Cat.Hom.toNatIso] at htri
-    -- The `map`, `mapId`, `Iso.symm`, and `Cat.Hom.isoMk` projections match the stated
-    -- `transport`, `transportId`, and `transportComp` components definitionally.
-    simp only [Iso.trans_hom, Cat.Hom₂.comp_app] at htri
-    exact htri
+    CategoryTheory.Equivalence (fiber actions p) (fiber actions q) :=
+  (L.transportPseudofunctor.mapEquivalence g.toLocEquivalence).toEquivalence
 
 @[simp]
 lemma transportEquivalence_functor {p q : Γ} (g : p ≅ q) :
@@ -1043,36 +1029,50 @@ lemma transportEquivalence_inverse {p q : Γ} (g : p ≅ q) :
 
 lemma transportEquivalence_unitIso {p q : Γ} (g : p ≅ q) :
     (L.transportEquivalence g).unitIso =
-      (L.transportId p).symm ≪≫ (L.transportComp g.hom g.inv (𝟙 p)).symm :=
+      (L.transportId p).symm ≪≫ (L.transportComp g.hom g.inv (𝟙 p)).symm := by
+  unfold transportEquivalence
+  rw [Bicategory.Equivalence.toEquivalence_unitIso,
+    Pseudofunctor.mapEquivalence_toLocEquivalence_unit,
+    L.transportPseudofunctor_mapComp' g.hom g.inv (𝟙 p) g.hom_inv_id]
+  -- The comparison at an identity is `transportId` by construction.
   rfl
 
 lemma transportEquivalence_counitIso {p q : Γ} (g : p ≅ q) :
     (L.transportEquivalence g).counitIso =
-      L.transportComp g.inv g.hom (𝟙 q) ≪≫ L.transportId q :=
+      L.transportComp g.inv g.hom (𝟙 q) ≪≫ L.transportId q := by
+  unfold transportEquivalence
+  rw [Bicategory.Equivalence.toEquivalence_counitIso,
+    Pseudofunctor.mapEquivalence_toLocEquivalence_counit,
+    L.transportPseudofunctor_mapComp' g.inv g.hom (𝟙 q) g.inv_hom_id]
+  -- The comparison at an identity is `transportId` by construction.
   rfl
 
 @[simp]
 lemma transportEquivalence_unitIso_hom_app {p q : Γ} (g : p ≅ q) (X : fiber actions p) :
     (L.transportEquivalence g).unitIso.hom.app X =
-      (L.transportId p).inv.app X ≫ (L.transportComp g.hom g.inv (𝟙 p)).inv.app X :=
+      (L.transportId p).inv.app X ≫ (L.transportComp g.hom g.inv (𝟙 p)).inv.app X := by
+  rw [transportEquivalence_unitIso]
   rfl
 
 @[simp]
 lemma transportEquivalence_unitIso_inv_app {p q : Γ} (g : p ≅ q) (X : fiber actions p) :
     (L.transportEquivalence g).unitIso.inv.app X =
-      (L.transportComp g.hom g.inv (𝟙 p)).hom.app X ≫ (L.transportId p).hom.app X :=
+      (L.transportComp g.hom g.inv (𝟙 p)).hom.app X ≫ (L.transportId p).hom.app X := by
+  rw [transportEquivalence_unitIso]
   rfl
 
 @[simp]
 lemma transportEquivalence_counitIso_hom_app {p q : Γ} (g : p ≅ q) (X : fiber actions q) :
     (L.transportEquivalence g).counitIso.hom.app X =
-      (L.transportComp g.inv g.hom (𝟙 q)).hom.app X ≫ (L.transportId q).hom.app X :=
+      (L.transportComp g.inv g.hom (𝟙 q)).hom.app X ≫ (L.transportId q).hom.app X := by
+  rw [transportEquivalence_counitIso]
   rfl
 
 @[simp]
 lemma transportEquivalence_counitIso_inv_app {p q : Γ} (g : p ≅ q) (X : fiber actions q) :
     (L.transportEquivalence g).counitIso.inv.app X =
-      (L.transportId q).inv.app X ≫ (L.transportComp g.inv g.hom (𝟙 q)).inv.app X :=
+      (L.transportId q).inv.app X ≫ (L.transportComp g.inv g.hom (𝟙 q)).inv.app X := by
+  rw [transportEquivalence_counitIso]
   rfl
 
 /-- The transport functor along an isomorphism of `Γ` is an equivalence. In particular, when

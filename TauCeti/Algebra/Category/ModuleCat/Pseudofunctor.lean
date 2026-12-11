@@ -395,10 +395,10 @@ from the base change along `fgh` to the base change along `h` of the base change
 base change along `f` agree. -/
 lemma moduleCatBaseChangeComp_associativity {U : CommAlgCat.{u} k} (f : R ⟶ S) (g : S ⟶ T)
     (h : T ⟶ U) (fg : R ⟶ T) (gh : S ⟶ U) (fgh : R ⟶ U) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (N : ModuleCat.{u} (R ⊗[k] Λ)) :
+    (hfgh : fg ≫ h = fgh) (N : ModuleCat.{u} (R ⊗[k] Λ)) :
     (moduleCatBaseChangeComp Λ fg h fgh hfgh).hom.app N ≫
         (moduleCatBaseChange Λ h).map ((moduleCatBaseChangeComp Λ f g fg hfg).hom.app N) =
-      (moduleCatBaseChangeComp Λ f gh fgh hfgh').hom.app N ≫
+      (moduleCatBaseChangeComp Λ f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app N ≫
         (moduleCatBaseChangeComp Λ g h gh hgh).hom.app ((moduleCatBaseChange Λ f).obj N) :=
   -- Both sides send `1 ⊗ n` to `1 ⊗ (1 ⊗ (1 ⊗ n))`. `simp` would first rewrite the objects
   -- `(F ⋙ G).obj N` in the types of the linear maps to `G.obj (F.obj N)`, after which the
@@ -412,9 +412,9 @@ lemma moduleCatBaseChangeComp_associativity {U : CommAlgCat.{u} k} (f : R ⟶ S)
 /-- The left unit law of the comparisons: the composition comparison for `𝟙 R ≫ f = f`,
 followed by the base change along `f` of the unit comparison for `R`, is the identity of
 `S ⊗[R] N`. -/
-lemma moduleCatBaseChangeComp_left_unitality (f : R ⟶ S) (hf : 𝟙 R ≫ f = f)
+lemma moduleCatBaseChangeComp_left_unitality (f : R ⟶ S)
     (N : ModuleCat.{u} (R ⊗[k] Λ)) :
-    (moduleCatBaseChangeComp Λ (𝟙 R) f f hf).hom.app N ≫
+    (moduleCatBaseChangeComp Λ (𝟙 R) f f (Category.id_comp f)).hom.app N ≫
       (moduleCatBaseChange Λ f).map ((moduleCatBaseChangeId Λ R).hom.app N) = 𝟙 _ :=
   -- Both sides send `1 ⊗ n` to `1 ⊗ (1 • n)`; as in `moduleCatBaseChangeComp_associativity`,
   -- the composite is evaluated by `rw`.
@@ -425,9 +425,9 @@ lemma moduleCatBaseChangeComp_left_unitality (f : R ⟶ S) (hf : 𝟙 R ≫ f = 
 
 /-- The right unit law of the comparisons: the composition comparison for `f ≫ 𝟙 S = f`,
 followed by the unit comparison for `S` at `S ⊗[R] N`, is the identity of `S ⊗[R] N`. -/
-lemma moduleCatBaseChangeComp_right_unitality (f : R ⟶ S) (hf : f ≫ 𝟙 S = f)
+lemma moduleCatBaseChangeComp_right_unitality (f : R ⟶ S)
     (N : ModuleCat.{u} (R ⊗[k] Λ)) :
-    (moduleCatBaseChangeComp Λ f (𝟙 S) f hf).hom.app N ≫
+    (moduleCatBaseChangeComp Λ f (𝟙 S) f (Category.comp_id f)).hom.app N ≫
       (moduleCatBaseChangeId Λ S).hom.app ((moduleCatBaseChange Λ f).obj N) = 𝟙 _ :=
   -- Both sides send `1 ⊗ n` to `1 • (1 ⊗ n)`; as in `moduleCatBaseChangeComp_associativity`,
   -- the composite is evaluated by `rw`.

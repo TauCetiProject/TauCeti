@@ -21,21 +21,6 @@ inclusions, or transport equivalences along parameter isomorphisms.
 
 public section
 
-namespace Quiver.Hom
-
-open CategoryTheory CategoryTheory.Bicategory
-
-/-- An isomorphism becomes a left adjoint in the locally discrete bicategory. -/
-instance isLeftAdjoint_toLoc {C : Type*} [Category C] {a b : C} (f : a ⟶ b) [IsIso f] :
-    IsLeftAdjoint f.toLoc :=
-  IsLeftAdjoint.mk (g := (inv f).toLoc)
-    { unit := eqToHom (Discrete.ext (IsIso.hom_inv_id f).symm)
-      counit := eqToHom (Discrete.ext (IsIso.inv_hom_id f))
-      left_triangle := Subsingleton.elim _ _
-      right_triangle := Subsingleton.elim _ _ }
-
-end Quiver.Hom
-
 namespace CategoryTheory.Iso
 
 open CategoryTheory.Bicategory
@@ -56,6 +41,17 @@ def toLocEquivalence {C : Type*} [Category* C] {a b : C} (g : a ≅ b) :
 
 end CategoryTheory.Iso
 
+namespace Quiver.Hom
+
+open CategoryTheory CategoryTheory.Bicategory
+
+/-- An isomorphism becomes a left adjoint in the locally discrete bicategory. -/
+instance isLeftAdjoint_toLoc {C : Type*} [Category C] {a b : C} (f : a ⟶ b) [IsIso f] :
+    IsLeftAdjoint f.toLoc :=
+  IsLeftAdjoint.mk (asIso f).toLocEquivalence.adj
+
+end Quiver.Hom
+
 namespace CategoryTheory.Pseudofunctor
 
 open Bicategory
@@ -66,7 +62,7 @@ lemma mapEquivalence_toLocEquivalence_unit {Γ : Type*} [Category* Γ] {B : Type
     (F : LocallyDiscrete Γ ⥤ᵖ B) {p q : Γ} (g : p ≅ q) :
     (F.mapEquivalence g.toLocEquivalence).unit =
       (F.mapId ⟨p⟩).symm ≪≫
-        F.mapComp' g.hom.toLoc g.inv.toLoc (𝟙 (⟨p⟩ : LocallyDiscrete Γ))
+        F.mapComp' g.hom.toLoc g.inv.toLoc (𝟙 p).toLoc
           (Discrete.ext g.hom_inv_id) :=
   rfl
 
@@ -75,7 +71,7 @@ lemma mapEquivalence_toLocEquivalence_unit {Γ : Type*} [Category* Γ] {B : Type
 lemma mapEquivalence_toLocEquivalence_counit {Γ : Type*} [Category* Γ] {B : Type*} [Bicategory B]
     (F : LocallyDiscrete Γ ⥤ᵖ B) {p q : Γ} (g : p ≅ q) :
     (F.mapEquivalence g.toLocEquivalence).counit =
-      (F.mapComp' g.inv.toLoc g.hom.toLoc (𝟙 (⟨q⟩ : LocallyDiscrete Γ))
+      (F.mapComp' g.inv.toLoc g.hom.toLoc (𝟙 q).toLoc
         (Discrete.ext g.inv_hom_id)).symm ≪≫ F.mapId ⟨q⟩ := by
   ext
   -- Both sides are `(F.mapComp g.inv.toLoc g.hom.toLoc).inv ≫ F.map₂ (eqToHom _) ≫ (F.mapId _).hom`

@@ -344,17 +344,12 @@ components the unitors. -/
     Bicategory.Equivalence (precomp B (f ⋙ g).toPseudofunctor)
       ((precomp B g.toPseudofunctor).comp (precomp B f.toPseudofunctor)) :=
   Equivalence.mkOfAdjointifyCounit (f := precompCompHom B f g) (g := precompCompInv B f g)
-    (StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) =>
-      StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) =>
-        (λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩))).symm)
-      (fun φ => rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv _))
-      (fun η => by
+    (StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) ↦ (pullbackCompEquiv f g F).unit)
+      (fun η ↦ by
         ext x
         exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor_inv (η.app _)))
-    (StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) =>
-      StrongTrans.isoMk (fun (x : LocallyDiscrete Γ) => λ_ (𝟙 (F.obj ⟨g.obj (f.obj x.as)⟩)))
-      (fun φ => rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _))
-      (fun η => by
+    (StrongTrans.isoMk (fun (F : LocallyDiscrete Λ' ⥤ᵖ B) ↦ (pullbackCompEquiv f g F).counit)
+      (fun η ↦ by
         ext x
         exact rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor (η.app _)))
 
