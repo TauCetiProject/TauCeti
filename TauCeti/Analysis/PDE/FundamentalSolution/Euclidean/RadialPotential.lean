@@ -44,6 +44,8 @@ identity holds also when neither integrand is integrable: then both sides are `0
 * `TauCeti.integrable_newtonianKernel_sub_mul_radial`: for `x ≠ 0` the potential integrand is
   integrable when the truncated integrand is integrable.
 * `TauCeti.integral_newtonianKernel_mul_radial`: Newton's theorem for radial densities.
+* `TauCeti.integral_newtonianKernel_mul_radial_of_integrable`: the same identity when the
+  truncated integrand is integrable.
 
 ## References
 
@@ -146,6 +148,39 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
     exact (integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x (fun t ↦ |g t|)
       r.property.le).symm
 
+/-- At `x = 0` the two integrands of Newton's theorem for radial densities agree. -/
+private theorem integral_newtonianKernel_mul_radial_zero (g : ℝ → ℝ) :
+    ∫ y, newtonianKernel n (0 - y) * g ‖y‖ =
+      ∫ y : EuclideanSpace ℝ (Fin n),
+        ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
+          max ‖(0 : EuclideanSpace ℝ (Fin n))‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
+  congr 1 with y
+  rw [zero_sub, newtonianKernel_def, norm_neg, norm_zero, max_eq_right (norm_nonneg y)]
+
+/-- **Newton's theorem for radial densities, weighted form.** For `n ≥ 3`, if the truncated
+integrand `y ↦ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g ‖y‖` is integrable, then the Newtonian
+potential of the radial density `g ‖y‖` at `x` is its integral. The hypothesis holds for some
+densities `g ‖y‖` that are not integrable, for example `g r = r⁻³` for `r > 1` and `0` elsewhere in
+dimension `3`. At `x = 0` it is the absolute convergence of the potential. -/
+theorem integral_newtonianKernel_mul_radial_of_integrable (hn : 3 ≤ n) {g : ℝ → ℝ}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hH : Integrable fun y : EuclideanSpace ℝ (Fin n) ↦
+      ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
+        max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖) :
+    ∫ y, newtonianKernel n (x - y) * g ‖y‖ =
+      ∫ y : EuclideanSpace ℝ (Fin n),
+        ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
+          max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact integral_newtonianKernel_mul_radial_zero g
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have hK := integrable_newtonianKernel_sub_mul_radial hn hx hH
+  rw [integral_eq_integral_Ioi_integral_toSphere _ hK,
+    integral_eq_integral_Ioi_integral_toSphere _ hH]
+  exact setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
+    simp only [integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x g (mem_Ioi.1 hr).le]
+
 /-- **Newton's theorem for radial densities.** For `n ≥ 3` and `y ↦ g ‖y‖` integrable, the
 Newtonian potential of the radial density `g ‖y‖` at `x` is the integral of the truncated kernel
 `(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)` against it. The mass inside the sphere through `x` acts
@@ -163,15 +198,8 @@ theorem integral_newtonianKernel_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
         ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
           max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
   rcases eq_or_ne x 0 with rfl | hx
-  · congr 1 with y
-    rw [zero_sub, newtonianKernel_def, norm_neg, norm_zero, max_eq_right (norm_nonneg y)]
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hH := integrable_max_rpow_mul_radial hn hg hx
-  have hK := integrable_newtonianKernel_sub_mul_radial hn hx hH
-  rw [integral_eq_integral_Ioi_integral_toSphere _ hK,
-    integral_eq_integral_Ioi_integral_toSphere _ hH]
-  exact setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
-    simp only [integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x g (mem_Ioi.1 hr).le]
+  · exact integral_newtonianKernel_mul_radial_zero g
+  exact integral_newtonianKernel_mul_radial_of_integrable hn
+    (integrable_max_rpow_mul_radial hn hg hx)
 
 end TauCeti
