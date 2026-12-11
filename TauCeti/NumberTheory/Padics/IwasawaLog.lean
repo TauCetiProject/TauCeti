@@ -14,6 +14,7 @@ import TauCeti.Algebra.GroupWithZero.MapMul
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.FermatLittle
 
@@ -303,10 +304,8 @@ theorem map_of_continuous [CharZero K] [CompleteSpace K] {E F : Type*} [NormedFi
   obtain ⟨N, hN, m, hu⟩ := hasIwasawaDecomposition_iff.mp hK x hx
   let u := x ^ N * (p : K) ^ (-m)
   have hu' : ‖f u - 1‖ < 1 := by
-    have hlim : Tendsto (fun n : ℕ ↦ f ((u - 1) ^ n)) atTop (𝓝 (f 0)) :=
-      (hf.tendsto 0).comp (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hu)
-    apply tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.mp
-    simpa only [_root_.map_pow, map_sub, _root_.map_one, _root_.map_zero] using hlim
+    simpa only [map_sub, _root_.map_one] using
+      norm_map_lt_one_of_continuousAt_zero (fun y _ _ ↦ norm_pow y _) hf.continuousAt hu
   have hfu : f u = f x ^ N * (p : E) ^ (-m) := by
     simp only [u, _root_.map_mul, _root_.map_pow, map_zpow₀, map_natCast]
   have : CharZero E := charZero_of_injective_ringHom (RingHom.injective (f : K →+* E))

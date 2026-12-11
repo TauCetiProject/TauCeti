@@ -135,7 +135,7 @@ theorem finiteExtensionIwasawaLog_unitFiltration_injective {i : ℕ}
     Function.Injective
       (fun u : unitFiltration K i ↦ finiteExtensionIwasawaLog K p ((u : Kˣ) : K)) := by
   intro u v huv
-  have hi₀ : 1 ≤ i := Nat.pos_of_ne_zero fun hi₀ ↦ by simp [hi₀] at hi
+  have hi₀ := one_le_of_absoluteRamificationIndex_lt_sub_one_mul hi
   apply log_unitFiltration_injective hi
   exact (finiteExtensionIwasawaLog_eq_log p (unitFiltration_antitone hi₀ u.property)).symm.trans
     (huv.trans (finiteExtensionIwasawaLog_eq_log p (unitFiltration_antitone hi₀ v.property)))
@@ -150,7 +150,7 @@ theorem finiteExtensionIwasawaLog_eq_zero_iff {u : Kˣ} (hu : u ∈ unitFiltrati
   refine ⟨fun hz ↦ ?_, fun hfin ↦ ?_⟩
   · let i := absoluteRamificationIndex K p + 1
     have hi : absoluteRamificationIndex K p < (p - 1) * i :=
-      absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
+      absoluteRamificationIndex_lt_sub_one_mul_succ K p
     let n := (unitFiltration K i).relIndex (unitFiltration K 0)
     have hn : n ≠ 0 := Subgroup.relIndex_ne_zero
     have hu' : u ^ n ∈ unitFiltration K i := Subgroup.pow_relIndex_mem _ hu
@@ -171,7 +171,7 @@ theorem range_finiteExtensionIwasawaLog_unitFiltration {i : ℕ}
     (hi : absoluteRamificationIndex K p < (p - 1) * i) :
     Set.range (fun u : unitFiltration K i ↦ finiteExtensionIwasawaLog K p ((u : Kˣ) : K)) =
       Subtype.val '' ((𝓂[K] ^ i : Ideal 𝒪[K]) : Set 𝒪[K]) := by
-  have hi₀ : 1 ≤ i := Nat.pos_of_ne_zero fun hi₀ ↦ by simp [hi₀] at hi
+  have hi₀ := one_le_of_absoluteRamificationIndex_lt_sub_one_mul hi
   let e := deepUnitExpLogEquiv K hi
   let coeIdeal : (𝓂[K] ^ i : Ideal 𝒪[K]) → K := fun x ↦ ((x : 𝒪[K]) : K)
   calc

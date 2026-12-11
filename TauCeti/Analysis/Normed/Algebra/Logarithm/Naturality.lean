@@ -63,9 +63,7 @@ theorem map_logSeries_apply {F : Type*} [FunLike F A B] [RingHomClass F A B]
       simp only [List.map_ofFn]
 
 /-- A continuous ring homomorphism into a Hausdorff topological ring commutes with the logarithm
-wherever the source series is summable. This extracts the series transport argument from
-`map_log_of_mem_ball`, assuming summability directly over any characteristic-zero coefficient
-field. -/
+wherever the source logarithm series over a characteristic-zero coefficient field is summable. -/
 theorem map_log_of_summable [T2Space B] {F : Type*} [FunLike F A B] [RingHomClass F A B]
     (f : F) (hf : Continuous f) {x : A}
     (hx : Summable fun n : ℕ ↦ ((-1 : 𝕂) ^ (n + 1) / n) • (x - 1) ^ n) :
