@@ -33,6 +33,7 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 
 * `TauCeti.submatrix_one_mem_unimodularFrames`: the standard frame of an injective `f : k → n`
   is a frame.
+* `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
@@ -110,6 +111,14 @@ theorem of_vecCons_mem_unimodularFrames_iff {p : ℕ} {A : Matrix n (Fin p) R} {
   · simpa [Matrix.mul_apply, vecMul, dotProduct, Matrix.one_apply, eq_comm (a := (0 : Fin _))] using
       congrFun₂ hC 0 c.succ
   · simpa [Matrix.mul_apply, dotProduct] using congrFun₂ hC 0 0
+
+/-- Frames are stable under right multiplication by the general linear group of the columns. -/
+theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
+    (hA : A ∈ unimodularFrames R n k) (u : GL k R) :
+    A * (u : Matrix k k R) ∈ unimodularFrames R n k := by
+  obtain ⟨B, hB⟩ := mem_unimodularFrames_iff.mp hA
+  exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
+    simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
 
 variable [DecidableEq n]
 

@@ -46,6 +46,13 @@ essentially bounded on `D` for a measure that charges every nonempty open set
 (`TauCeti.not_memLp_top_of_tendsto_norm_nhdsWithin_atTop`). In particular, a function whose norm
 tends to `+∞` at a non-isolated point is not essentially bounded on any neighbourhood of it
 (`TauCeti.not_memLp_top_of_tendsto_norm_nhdsNE_atTop`).
+
+Finally, if eventually along `l` the `Lᵖ` seminorms of `f i` are at most `C g i` for every
+`1 ≤ p ≤ ∞`, with one constant `C` and `g i ≥ 0`, then eventually every `f i` lies in each such
+`Lᵖ`, with real `Lᵖ` norm at most `C' g i` for a constant `C'`
+(`TauCeti.exists_eventually_memLp_and_toReal_eLpNorm_le`). This is how an error estimate in
+`Lᵖ` that decays along a parameter, such as the pre-gluing error of Floer cylinders, is put in the
+form that a Newton iteration in a Sobolev space consumes.
 -/
 
 public section
@@ -214,5 +221,18 @@ theorem not_memLp_top_of_tendsto_norm_nhdsNE_atTop {X E : Type*} [TopologicalSpa
     (isOpen_interior.sdiff isClosed_singleton)
     (mem_closure_iff_nhdsWithin_neBot.2 (hD ▸ inferInstance)) (hD ▸ hf) ?_
   exact h.mono_measure (Measure.restrict_mono (Set.sdiff_subset.trans interior_subset) le_rfl)
+
+/-- If, eventually along `l`, the `Lᵖ` seminorms of `f i` are at most `C g i` for every
+`1 ≤ p ≤ ∞`, with the same constant `C` and with `g i ≥ 0`, then eventually every `f i` lies in
+each such `Lᵖ`, with real `Lᵖ` norm at most `C' g i` for some constant `C'`. -/
+theorem exists_eventually_memLp_and_toReal_eLpNorm_le {g : ι → ℝ} {C : ℝ}
+    (hf : ∀ᶠ i in l, ∀ p : ℝ≥0∞, 1 ≤ p → eLpNorm (f i) p μ ≤ ENNReal.ofReal (C * g i))
+    (hg : ∀ᶠ i in l, 0 ≤ g i) :
+    ∃ C', ∀ᶠ i in l, ∀ p : ℝ≥0∞, 1 ≤ p →
+      MemLp (f i) p μ ∧ (eLpNorm (f i) p μ).toReal ≤ C' * g i := by
+  refine ⟨max C 0, (hf.and hg).mono fun i ⟨hi, hgi⟩ p hp ↦ ?_⟩
+  have hle := (hi p hp).trans
+    (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left C 0) hgi))
+  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end TauCeti

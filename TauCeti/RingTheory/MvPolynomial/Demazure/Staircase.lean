@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.GroupTheory.Perm.LongestElement
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The staircase normalization of the longest divided difference
@@ -37,6 +38,27 @@ noncomputable section
 namespace TauCeti
 
 open MvPolynomial BraidGroup
+
+/-- The sum of the staircase exponents is the sum of the first `n` natural numbers. -/
+theorem sum_staircase {n : ℕ} :
+    ∑ i : Fin n, (n - (i.val + 1)) = ∑ i ∈ Finset.range n, i := by
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ n - (i + 1)) n, ← Finset.sum_range_reflect]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Finset.mem_range] at hi
+  omega
+
+/-- The descending staircase monomial has degree `choose n 2` times the common weight
+of its variables. -/
+theorem isWeightedHomogeneous_staircase (R : Type*) [CommSemiring R] {M : Type*}
+    [AddCommMonoid M] (c : M) (n : ℕ) :
+    (∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1))).IsWeightedHomogeneous
+      (fun _ ↦ c) (n.choose 2 • c) := by
+  have h := IsWeightedHomogeneous.prod Finset.univ
+    (fun i : Fin n ↦ (X i : MvPolynomial (Fin n) R) ^ (n - (i.val + 1)))
+    (fun i ↦ (n - (i.val + 1)) • c)
+    (fun i _ ↦ (isWeightedHomogeneous_X R (fun _ ↦ c) i).pow _)
+  simpa only [Finset.sum_nsmul_assoc, sum_staircase,
+    Finset.sum_range_id, ← Nat.choose_two_right] using h
 
 private def staircaseExponent (n : ℕ) : Fin n →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun i ↦ n - (i.val + 1)

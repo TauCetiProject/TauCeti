@@ -29,6 +29,10 @@ algebraic dictionary between affine-scheme points and algebra homomorphisms. Mor
 over the base act on points by composition; the chart injectivity and range criteria
 follow from those for this general action.
 
+The points are also the morphisms from `Spec R` to `X` in the category of schemes over `Spec k`
+(`TauCeti.SchemePointTopology.overHomEquiv`); under this identification both actions on points,
+of a morphism over the base and of a homomorphism of coefficient algebras, are compositions.
+
 ## References
 
 * B. Conrad, *Weil and Grothendieck approaches to adelic points*, Prop. 3.1 and its proof,
@@ -152,6 +156,48 @@ theorem mapAlgHom_mapAlgHom {R'' : Type u} [CommRing R''] [Algebra k R''] (ψ : 
       AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom])
 
 end MapAlgHom
+
+section OverHom
+
+variable (R) in
+/-- The `R`-points of a scheme `X` over `Spec k` are the morphisms from `Spec R` to `X` in the
+category of schemes over `Spec k`. -/
+noncomputable def overHomEquiv (X : Over (Spec (.of k))) :
+    (Over.mk (Spec.algebraMap k R) ⟶ X) ≃ Points (R := R) X.hom where
+  toFun g := ⟨g.left, Over.w g⟩
+  invFun x := Over.homMk x.val x.property
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The underlying morphism of the point of a morphism from `Spec R` over `Spec k`. -/
+@[simp]
+theorem overHomEquiv_apply_val {X : Over (Spec (.of k))} (g : Over.mk (Spec.algebraMap k R) ⟶ X) :
+    (overHomEquiv R X g).val = g.left :=
+  (rfl)
+
+/-- The underlying morphism of the morphism over `Spec k` of a point. -/
+@[simp]
+theorem overHomEquiv_symm_apply_left {X : Over (Spec (.of k))} (x : Points (R := R) X.hom) :
+    ((overHomEquiv R X).symm x).left = x.val :=
+  (rfl)
+
+/-- The action of a morphism over `Spec k` on points is composition with it. -/
+theorem overHomEquiv_comp {X Y : Over (Spec (.of k))} (g : Over.mk (Spec.algebraMap k R) ⟶ X)
+    (h : X ⟶ Y) : overHomEquiv R Y (g ≫ h) = map h.left (Over.w h) (overHomEquiv R X g) :=
+  Subtype.ext (by rw [map_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left])
+
+variable {R' : Type u} [CommRing R'] [Algebra k R']
+
+/-- The change of coefficient algebra on points is composition with the morphism of spectra
+`TauCeti.AlgebraicGeometry.specOverMap ψ`. -/
+theorem overHomEquiv_specOverMap_comp {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (g : Over.mk (Spec.algebraMap k R) ⟶ X) :
+    overHomEquiv R' X (AlgebraicGeometry.specOverMap ψ ≫ g) = mapAlgHom ψ (overHomEquiv R X g) :=
+  Subtype.ext (by
+    rw [mapAlgHom_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left,
+      AlgebraicGeometry.specOverMap_left])
+
+end OverHom
 
 /-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
 image under `algebraMap`. -/

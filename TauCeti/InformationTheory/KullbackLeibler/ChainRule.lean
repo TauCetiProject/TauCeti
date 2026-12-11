@@ -54,6 +54,9 @@ hypothesis on the measurable spaces.
   `klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ`.
 * `TauCeti.klDiv_compProd_eq_klDiv_iff`: when `klDiv μ ν` is finite, the chain rule loses nothing
   exactly when `κ a = η a` for `μ`-almost every `a`.
+* `TauCeti.klDiv_comp_le_lintegral`: the relative entropy of a mixture `κ ∘ₘ μ` against a fixed
+  finite measure is at most the average of the relative entropies of its components, by data
+  processing along the second projection.
 * `TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel` and `TauCeti.klDiv_eq_klDiv_fst_iff`: the
   same two statements for finite measures on `α × Ω`, through their conditional kernels.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
@@ -162,6 +165,15 @@ theorem klDiv_compProd_eq_klDiv_iff [IsFiniteMeasure μ] [IsFiniteMeasure ν] [I
   nth_rw 2 [← add_zero (klDiv μ ν)]
   rw [ENNReal.add_right_inj h, lintegral_eq_zero_iff (Kernel.measurable_klDiv κ η)]
   simp only [Filter.EventuallyEq, Pi.zero_apply, klDiv_eq_zero_iff]
+
+/-- **Convexity of relative entropy along a mixture.** The relative entropy of the mixture
+`κ ∘ₘ μ` against a fixed finite measure `ν` is at most the average of the relative entropies of
+its components `κ a`. -/
+theorem klDiv_comp_le_lintegral [IsProbabilityMeasure μ] [IsFiniteKernel κ] (ν : Measure β)
+    [IsFiniteMeasure ν] : klDiv (κ ∘ₘ μ) ν ≤ ∫⁻ a, klDiv (κ a) ν ∂μ := by
+  have hν : (μ ⊗ₘ Kernel.const α ν).snd = ν := by simp
+  have h := klDiv_map_le (μ ⊗ₘ κ) (μ ⊗ₘ Kernel.const α ν) measurable_snd
+  rwa [← Measure.snd, ← Measure.snd, hν, Measure.snd_compProd, klDiv_compProd_right] at h
 
 end CompProd
 
