@@ -44,6 +44,8 @@ the defining predicates.
 * `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
   infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
   fibers `a ∈ F`.
+* `IsUnit.hasSum_mul_right_iff`: multiplying the terms and the sum on the right by a unit
+  preserves and reflects convergence for any summation filter.
 * `Inseparable.hasProd_iff`, `Inseparable.hasSum_iff`: inseparable points are equivalent as limits
   of an infinite product (sum).
 * `HasProd.tendsto_finprod_mem`, `HasSum.tendsto_finsum_mem`: the finite products (sums) over a
@@ -216,6 +218,18 @@ theorem tprod_mulIndicator_apply_mem {ι α β : Type*} [CommMonoid α] [Topolog
     exact Or.inl (by simp only [h1, tprod_one])
 
 end Pairwise
+
+/-- Right multiplication by a unit preserves and reflects sums. Only multiplication by fixed
+elements on the right needs to be continuous, with no continuity assumption on addition. -/
+theorem IsUnit.hasSum_mul_right_iff {ι R : Type*} [Semiring R] [TopologicalSpace R]
+    [ContinuousConstSMul Rᵐᵒᵖ R] {L : SummationFilter ι} {f : ι → R} {a c : R} (hc : IsUnit c) :
+    HasSum (fun i ↦ f i * c) (a * c) L ↔ HasSum f a L := by
+  obtain ⟨u, rfl⟩ := hc
+  have hinv : LeftInverse (fun x ↦ x * (↑u⁻¹ : R)) (AddMonoidHom.mulRight (u : R)) :=
+    fun x ↦ u.mul_inv_cancel_right x
+  have he := hinv.isEmbedding (continuous_const_smul (MulOpposite.op (↑u⁻¹ : R)))
+    (continuous_const_smul (MulOpposite.op (u : R)))
+  exact he.isInducing.hasSum_iff f a
 
 /-- Inseparable points have the same neighbourhoods, so a family has `L`-product `a` if and only if
 it has `L`-product `b` whenever `a` and `b` are inseparable. -/
