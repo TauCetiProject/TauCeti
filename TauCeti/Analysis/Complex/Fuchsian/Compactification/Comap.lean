@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Conj
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Holomorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Covolume
 
 /-!
@@ -41,7 +42,9 @@ field of `X(N)` by fractional linear maps, which fixes the functions pulled back
   constant.
 * `Subgroup.compactifiedQuotientUpperHalfPlaneComap` restricts a meromorphic function to the
   upper half-plane. `Subgroup.compactifiedQuotientUpperHalfPlaneComap_apply` gives its value at
-  a point by evaluation at the corresponding orbit.
+  a point by evaluation at the corresponding orbit, and
+  `Subgroup.order_compactifiedQuotientUpperHalfPlaneComap` its order at `τ`: the order at the orbit
+  times the order of the stabilizer of `τ`.
 * `Subgroup.compactifiedQuotientComap`: the pullback of meromorphic functions, as a homomorphism of
   `ℂ`-algebras.
 * `Subgroup.compactifiedQuotientComap_injective`: the pullback is a field embedding.
@@ -115,6 +118,25 @@ theorem compactifiedQuotientUpperHalfPlaneComap_apply (Γ : Subgroup PSL(2, ℝ)
     (F : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
     compactifiedQuotientUpperHalfPlaneComap Γ F τ = F (ofQuotient (Quotient.mk _ τ)) :=
   MeromorphicFunction.comap_apply ..
+
+open CompactifiedQuotient in
+/-- The finite part of the pullback is the finite part of `F` at the compactified image. -/
+@[simp]
+theorem finitePart_compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ))
+    [DiscreteTopology Γ] (F : MeromorphicFunction Γ.CompactifiedQuotient) :
+    (compactifiedQuotientUpperHalfPlaneComap Γ F).finitePart =
+      F.finitePart ∘ ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ) := by
+  rw [compactifiedQuotientUpperHalfPlaneComap, MeromorphicFunction.finitePart_comap]
+
+open CompactifiedQuotient in
+/-- **The order of the pullback.** At `τ`, the order of the pullback of `F` is the order of `F` at
+the orbit of `τ` times the order of the stabilizer of `τ`. -/
+theorem order_compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ))
+    [DiscreteTopology Γ] (F : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
+    MeromorphicFunction.order τ (compactifiedQuotientUpperHalfPlaneComap Γ F) =
+      Nat.card (stabilizer Γ τ) * MeromorphicFunction.order (ofQuotient (Quotient.mk _ τ)) F := by
+  rw [MeromorphicFunction.order_apply, MeromorphicFunction.order_apply,
+    finitePart_compactifiedQuotientUpperHalfPlaneComap, meromorphicOrderAt_comp_ofQuotient_mk]
 
 /-- **Meromorphic functions are determined on the coarse quotient.** Two meromorphic functions on
 the compactified quotient that agree at the orbit of every point of the upper half-plane are equal,

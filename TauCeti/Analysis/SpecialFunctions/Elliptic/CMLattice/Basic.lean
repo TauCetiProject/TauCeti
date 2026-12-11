@@ -314,6 +314,23 @@ theorem one_sub_eq_cmOmega_or_eq_conj {b : ℂ}
   · exact .inr (by linear_combination -h)
   · exact .inl (by linear_combination -h)
 
+/-- A ring endomorphism of `ℂ` maps `ω` and `conj(ω)`, the roots of `X² - X + (d + 1) / 4`, to
+`ω` or `conj(ω)`. -/
+theorem map_eq_cmOmega_or_eq_conj (σ : ℂ →+* ℂ) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    σ b = cmOmega d ∨ σ b = (starRingEnd ℂ) (cmOmega d) := by
+  have h₁ := cmOmega_add_conj (d := d)
+  have h₂ := cmOmega_mul_conj (d := d)
+  have hb' : (b - cmOmega d) * (b - (starRingEnd ℂ) (cmOmega d)) = 0 := by
+    rcases hb with rfl | rfl <;> ring
+  have hq := congrArg σ (show b ^ 2 - b + ((d : ℂ) + 1) / 4 = 0 by
+    linear_combination hb' + b * h₁ - h₂)
+  simp only [map_add, map_sub, map_pow, map_div₀, map_natCast, map_one, map_ofNat,
+    map_zero] at hq
+  rcases mul_eq_zero.1 (show (σ b - cmOmega d) * (σ b - (starRingEnd ℂ) (cmOmega d)) = 0 by
+    linear_combination hq - σ b * h₁ + h₂) with h | h
+  exacts [.inl (sub_eq_zero.1 h), .inr (sub_eq_zero.1 h)]
+
 /-- If `ω conj(ω) = (d + 1) / 4` is even, it kills every half-period of a lattice. -/
 private theorem cmOmega_mul_conj_mul_mem_of_even {n : ℕ}
     (hn : (n : ℂ) = cmOmega d * (starRingEnd ℂ) (cmOmega d)) (he : Even n) {z : ℂ}

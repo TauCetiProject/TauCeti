@@ -6,8 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
-import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
-import TauCeti.Analysis.InnerProductSpace.Positive.Trace
+import TauCeti.Analysis.InnerProductSpace.Trace.Positive
 
 /-!
 # Scalar bounds from nonnegative Ricci curvature
@@ -49,17 +48,12 @@ theorem ricci_bounds_of_ricci_nonneg
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   let cov := CovariantDerivative.leviCivitaConnection I M
   let B : LinearMap.BilinForm ℝ (TangentSpace I x) := cov.ricciTensor x
-  let A := TauCeti.bilinFormToEnd B
-  have hA (v : TangentSpace I x) : 0 ≤ RCLike.re (Inner.inner ℝ v (A v)) := by
-    simpa only [A, B.inner_bilinFormToEnd_right, RCLike.re_to_real] using hnonneg v
-  have htr : LinearMap.trace ℝ (TangentSpace I x) A = g.scalarCurvature x := by
+  have htr : LinearMap.BilinMap.metricTrace B = g.scalarCurvature x := by
     rw [g.scalarCurvature_def, CovariantDerivative.scalarCurvature_apply]
-    exact B.trace_bilinFormToEnd
   refine ⟨?_, fun v ↦ ?_⟩
-  · simpa only [RCLike.re_to_real, htr] using A.re_trace_nonneg_of_re_inner_nonneg hA
-  · rw [← g.norm_sq x v]
-    have h := A.re_inner_le_re_trace_mul_norm_sq hA v
-    rw [RCLike.re_to_real, RCLike.re_to_real, htr] at h
-    simpa only [A, B.inner_bilinFormToEnd_right] using h
+  · rw [← htr]
+    exact LinearMap.BilinMap.metricTrace_nonneg hnonneg
+  · rw [← g.norm_sq x v, ← htr]
+    exact LinearMap.BilinMap.apply_self_le_metricTrace_mul_norm_sq hnonneg v
 
 end Bundle.ContMDiffRiemannianMetric
