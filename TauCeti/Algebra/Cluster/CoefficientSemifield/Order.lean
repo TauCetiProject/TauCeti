@@ -71,6 +71,21 @@ theorem tropicalEvaluation_X (f i : K) :
     tropicalEvaluation f (X i) = trop (↑(Finsupp.single i (1 : ℤ) f)) := by
   simp [tropicalEvaluation]
 
+/-- Integer powers of a subtraction-free unit multiply its finite tropical order by
+the exponent. -/
+theorem untrop_tropicalEvaluation_zpow {f : K} (x : Qsf K) {a : ℤ}
+    (hx : tropicalEvaluation f (x : QsfZero K) = trop (a : WithTop ℤ)) (e : ℤ) :
+    untrop (tropicalEvaluation f ((x ^ e : Qsf K) : QsfZero K)) =
+      ((e * a : ℤ) : WithTop ℤ) := by
+  let y (i : K) := trop (Finsupp.single i (1 : ℤ) f)
+  have he (z : Qsf K) : tropicalEvaluation f (z : QsfZero K) =
+      trop (↑(untrop (Qsf.eval y z)) : WithTop ℤ) := by
+    simp only [tropicalEvaluation, RingHom.comp_apply, ← Qsf.coe_eval_apply]
+    exact withZeroEquiv_coe _
+  rw [he] at hx
+  have ha := WithTop.coe_inj.mp (trop_injective hx)
+  rw [he, untrop_trop, map_zpow, untrop_zpow, ha, Int.zsmul_eq_mul]
+
 private theorem tropicalEvaluation_comp_algebraMap (f : K) :
     (tropicalEvaluation f).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =
       MvPolynomial.eval₂Hom (Nat.castRingHom _) (fun i ↦ trop (↑(Finsupp.single i (1 : ℤ) f))) := by
