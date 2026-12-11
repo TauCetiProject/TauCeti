@@ -15,9 +15,9 @@ When a commutative ring `C` carries a `ℤ[P]`-algebra structure extending a rea
 `ℤ[P]` cluster algebra into the cluster algebra of an admissible generating realized seed `sC`
 extends to a `C`-algebra homomorphism `Seed.baseChangeClusterAlgebraOfRealization` from
 `C ⊗[ℤ[P]] sP.clusterAlgebra S` to `sC.clusterAlgebra S`. It sends `1 ⊗ x_{j;t}` to the
-corresponding coordinate of `sC`, is surjective when `sP` is generating, intertwines the cluster
-Laurent expansions, and is compatible with factoring a realization through a coefficient-semifield
-homomorphism. Injectivity is not asserted.
+corresponding coordinate of `sC`, is surjective when `sP` is generating, intertwines the Laurent
+expansions `Seed.laurentChartExpansion` of the two initial charts, and is compatible with
+factoring a realization through a coefficient-semifield homomorphism. Injectivity is not asserted.
 
 ## References
 
@@ -149,30 +149,22 @@ theorem baseChangeClusterAlgebraOfRealization_surjective
   let hleP := (sP.clusterAlgebra_le_chartAlgebra_of_commRing S).trans
     (sP.chartAlgebra_mono S.subset_univ)
   let bc := baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC S hleP
-  let T : Subalgebra C E := bc.range.map (sC.clusterAlgebra S).val
-  have hle : sC.clusterAlgebra S ≤ T := by
-    rw [sC.clusterAlgebra_le_iff S T]
-    refine ⟨fun tC htC k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · obtain ⟨w, hwC⟩ := reachable_iff_exists_isMutationWord.mp htC
-      let htot := isTotal_isGenerating_ofCoefficientSemifield (P := P) (row := row) (F := F)
-      have hwP := htot.isMutationWord_mutationWord ⟨sP, hsP⟩ w
-      exact ⟨bc (1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩), ⟨_, rfl⟩,
-        val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
-          haC hstateC S hleP hwP hwC (row k)⟩
-    · exact ⟨bc (1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra (.refl sP) S j.val⟩), ⟨_, rfl⟩,
-        val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
-          haC hstateC S hleP (.nil sP) (.nil sC) j.val⟩
-    · have hinv : ((bc (1 ⊗ₜ ⟨_, sP.inv_frozen_mem_clusterAlgebra S hj⟩) :
-          sC.clusterAlgebra S) : E) =
-          (((sC.chart.monomial (Finsupp.single j.val 1))⁻¹ : Eˣ) : E) := by
-        rw [baseChangeClusterAlgebraOfRealization_tmul, one_smul,
-          val_clusterAlgebraHomOfRealization, clusterLaurentExpansion_inv_frozen sP S hleP hj,
-          AddMonoidAlgebra.mapRingHom_single, map_one, laurentChart_single, one_smul,
-          ← sC.chart.monomial_inv sC.isAlt]
-      exact ⟨bc (1 ⊗ₜ ⟨_, sP.inv_frozen_mem_clusterAlgebra S hj⟩), ⟨_, rfl⟩, hinv⟩
-  intro y
-  obtain ⟨z, ⟨a, rfl⟩, hz⟩ := hle y.property
-  exact ⟨a, Subtype.ext hz⟩
+  refine sC.clusterAlgebra_algHom_surjective_of_generators S bc (fun tC htC k ↦ ?_) (fun j ↦ ?_)
+    (fun j hj ↦ ⟨1 ⊗ₜ ⟨_, sP.inv_frozen_mem_clusterAlgebra S hj⟩, Subtype.ext ?_⟩)
+  · obtain ⟨w, hwC⟩ := reachable_iff_exists_isMutationWord.mp htC
+    let htot := isTotal_isGenerating_ofCoefficientSemifield (P := P) (row := row) (F := F)
+    have hwP := htot.isMutationWord_mutationWord ⟨sP, hsP⟩ w
+    exact ⟨1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra hwP.reachable S (row k)⟩, Subtype.ext
+      (val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
+        haC hstateC S hleP hwP hwC (row k))⟩
+  · exact ⟨1 ⊗ₜ ⟨_, coordinate_mem_clusterAlgebra (.refl sP) S j.val⟩, Subtype.ext
+      (val_baseChangeClusterAlgebraOfRealization_one_tmul_coordinate φ hφ sP sC hstateP hsC
+        haC hstateC S hleP (.nil sP) (.nil sC) j.val)⟩
+  · rw [baseChangeClusterAlgebraOfRealization_tmul, one_smul,
+      val_clusterAlgebraHomOfRealization, Subalgebra.inclusion_mk,
+      laurentChartExpansion_inv_coordinate, LaurentRing.val_inv_unitX,
+      AddMonoidAlgebra.mapRingHom_single, map_one, laurentChart_single, one_smul,
+      Finsupp.single_neg, ← sC.chart.monomial_inv sC.isAlt]
 
 end BaseChangeSurjective
 
@@ -186,9 +178,9 @@ variable {P I K F C E : Type*} [CoefficientSemifield P]
   [CommRing C] [Algebra (MonoidAlgebra ℤ P) C] [CommRing E] [Algebra C E] (φ : P →* Cˣ)
   (hφ : ∀ p, algebraMap (MonoidAlgebra ℤ P) C (MonoidAlgebra.of ℤ P p) = (φ p : C))
 
-/-- `baseChangeClusterAlgebraOfRealization` intertwines `clusterLaurentExpansion` with
+/-- `baseChangeClusterAlgebraOfRealization` intertwines `laurentChartExpansion` with
 `C`-linear extension of `AddMonoidAlgebra.mapRingHom`. -/
-theorem clusterLaurentExpansion_baseChangeClusterAlgebraOfRealization_tmul
+theorem laurentChartExpansion_inclusion_baseChangeClusterAlgebraOfRealization_tmul
     {B : ExchangeMatrix row} {y : K → P}
     (sP : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits)
       row 1 F)
@@ -200,14 +192,14 @@ theorem clusterLaurentExpansion_baseChangeClusterAlgebraOfRealization_tmul
     (hleP : sP.clusterAlgebra S ≤ sP.chartAlgebra Set.univ)
     (hleC : sC.clusterAlgebra S ≤ sC.chartAlgebra Set.univ)
     (c : C) (x : sP.clusterAlgebra S) :
-    sC.clusterLaurentExpansion S hleC
+    sC.laurentChartExpansion Set.univ (Subalgebra.inclusion hleC
         (baseChangeClusterAlgebraOfRealization φ hφ sP sC hstateP hsC haC hstateC S hleP
-          (c ⊗ₜ[MonoidAlgebra ℤ P] x)) =
+          (c ⊗ₜ[MonoidAlgebra ℤ P] x))) =
       c • AddMonoidAlgebra.mapRingHom (I →₀ ℤ)
         (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
-        (sP.clusterLaurentExpansion S hleP x) := by
-  rw [baseChangeClusterAlgebraOfRealization_tmul, map_smul,
-    clusterLaurentExpansion_clusterAlgebraHomOfRealization]
+        (sP.laurentChartExpansion Set.univ (Subalgebra.inclusion hleP x)) := by
+  rw [baseChangeClusterAlgebraOfRealization_tmul, map_smul, map_smul,
+    laurentChartExpansion_inclusion_clusterAlgebraHomOfRealization]
 
 end BaseChangeCont
 

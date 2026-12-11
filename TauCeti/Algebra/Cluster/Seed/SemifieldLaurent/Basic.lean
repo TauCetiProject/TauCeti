@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Classical
-public import TauCeti.Algebra.Cluster.Seed.ClusterLaurentExpansion
+public import TauCeti.Algebra.Cluster.Seed.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Separation
 
 /-!
@@ -19,9 +19,9 @@ normalized Laurent polynomial `ExchangeMatrix.normalizedLaurent B y w j` over `�
 specializes the principal coefficient variables of `B.principalLaurent w j` to `y` and divides by
 the realized F-polynomial value `Qsf.eval y (B.principalFPolynomial w j)`, evaluates in the
 initial chart to the coordinate reached along `w`
-(`Seed.IsMutationWord.laurentChart_normalizedLaurent`), and it is therefore the cluster Laurent
-expansion of that coordinate
-(`Seed.IsMutationWord.clusterLaurentExpansion_coordinate_eq_normalizedLaurent`). In
+(`Seed.IsMutationWord.laurentChart_normalizedLaurent`), and it is therefore the Laurent
+expansion `Seed.laurentChartExpansion` of that coordinate in the initial chart
+(`Seed.IsMutationWord.laurentChartExpansion_coordinate_eq_normalizedLaurent`). In
 `LaurentRing ℤ[P] K` these representatives satisfy the normalized binomial exchange relation
 along every mutation word (`ExchangeMatrix.normalizedLaurent_append_singleton_mul`).
 
@@ -71,21 +71,20 @@ theorem IsMutationWord.laurentChart_normalizedLaurent
     mul_assoc, hinv, mul_one]
 
 /-- In the initial chart of a generating normalized binomial seed over `ℤ[P]` without frozen
-variables, the cluster Laurent expansion of a reached coordinate is `B.normalizedLaurent y w j`.
-The chart containment is supplied by `clusterAlgebra_le_chartAlgebra_of_commRing`. -/
-theorem IsMutationWord.clusterLaurentExpansion_coordinate_eq_normalizedLaurent
+variables, the Laurent expansion of a reached coordinate is `B.normalizedLaurent y w j`.
+The coordinate lies in the initial chart by `clusterAlgebra_le_chartAlgebra_of_commRing`. -/
+theorem IsMutationWord.laurentChartExpansion_coordinate_eq_normalizedLaurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
     {w : List K} (hs : s.IsGenerating) (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
     (h : s.IsMutationWord w t) (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)})
     (j : K) :
-    s.clusterLaurentExpansion S
-        ((s.clusterAlgebra_le_chartAlgebra_of_commRing S).trans (s.chartAlgebra_mono S.subset_univ))
-        ⟨_, coordinate_mem_clusterAlgebra h.reachable S j⟩ =
+    s.laurentChartExpansion S
+        ⟨_, s.clusterAlgebra_le_chartAlgebra_of_commRing S
+          (coordinate_mem_clusterAlgebra h.reachable S j)⟩ =
       B.normalizedLaurent y w j :=
-  s.clusterLaurentExpansion_eq_of_laurentChart_eq S _
-    (h.laurentChart_normalizedLaurent hs hstate j)
+  (s.laurentChartExpansion_eq_iff S).2 (h.laurentChart_normalizedLaurent hs hstate j)
 
 end CoefficientSemifieldLaurent
 

@@ -340,64 +340,6 @@ theorem inv_frozen_mem_clusterAlgebra (s : Seed c row u B)
     (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ s.clusterAlgebra S :=
   ((s.clusterAlgebra_le_iff S _).mp le_rfl).2.2 j hj
 
-/-- Generator induction inside the cluster algebra: a subsemiring of `s.clusterAlgebra S`
-containing the scalars, the reachable mutable coordinates, the frozen coordinates, and the
-selected frozen inverses is everything. -/
-theorem mem_of_clusterAlgebra_generators (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (T : Subsemiring (s.clusterAlgebra S))
-    (halg : ∀ r : R, algebraMap R (s.clusterAlgebra S) r ∈ T)
-    (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
-      ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ ∈ T)
-    (hfr : ∀ j : {i : I // i ∉ Set.range row},
-      ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ ∈ T)
-    (hinv : ∀ j (hj : j ∈ S), ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ ∈ T)
-    (x : s.clusterAlgebra S) : x ∈ T := by
-  let T' : Subalgebra R (s.clusterAlgebra S) := { T with algebraMap_mem' := halg }
-  have hle : s.clusterAlgebra S ≤ T'.map (s.clusterAlgebra S).val :=
-    (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ⟨_, hvar t ht k, rfl⟩,
-      fun j ↦ ⟨_, hfr j, rfl⟩, fun j hj ↦ ⟨_, hinv j hj, rfl⟩⟩
-  obtain ⟨y, hy, hyx⟩ := hle x.property
-  rwa [← Subtype.ext hyx]
-
-/-- A ring homomorphism out of `s.clusterAlgebra S` takes values in a subsemiring once its
-values on the scalars, reachable mutable coordinates, frozen coordinates, and selected frozen
-inverses do. -/
-theorem ringHom_mem_subsemiring_of_generators {A : Type*} [Semiring A] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (T : Subsemiring A) (f : s.clusterAlgebra S →+* A)
-    (halg : ∀ r : R, f (algebraMap R _ r) ∈ T)
-    (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
-      f ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ ∈ T)
-    (hfr : ∀ j : {i : I // i ∉ Set.range row},
-      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ ∈ T)
-    (hinv : ∀ j (hj : j ∈ S), f ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ ∈ T)
-    (x : s.clusterAlgebra S) : f x ∈ T :=
-  s.mem_of_clusterAlgebra_generators S (T.comap f) halg hvar hfr hinv x
-
-/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once they agree on the scalars,
-the reachable mutable coordinates, and the frozen coordinates; the selected frozen inverses
-follow. -/
-theorem eq_of_clusterAlgebra_generators {A : Type*} [Semiring A] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {f g : s.clusterAlgebra S →+* A}
-    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
-    (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
-      f ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ =
-        g ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩)
-    (hfr : ∀ j : {i : I // i ∉ Set.range row},
-      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
-        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
-    f = g := by
-  refine RingHom.ext fun x ↦ s.mem_of_clusterAlgebra_generators S (RingHom.eqLocusS f g) halg
-    hvar hfr (fun j hj ↦ ?_) x
-  -- The inverse `v` of the frozen coordinate `u` is determined by the value on `u`.
-  let u : s.clusterAlgebra S := ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩
-  let v : s.clusterAlgebra S := ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩
-  have huv : u * v = 1 := Subtype.ext (Units.mul_inv _)
-  have hvu : v * u = 1 := Subtype.ext (Units.inv_mul _)
-  calc
-    f v = (g v * g u) * f v := by rw [← map_mul, hvu, map_one, one_mul]
-    _ = g v * (f u * f v) := by rw [← hfr j, mul_assoc]
-    _ = g v := by rw [← map_mul, huv, map_one, mul_one]
-
 /-- Indices for the reachable mutable coordinates, frozen coordinates and selected frozen
 inverses generating a cluster algebra. -/
 inductive ClusterGenIndex (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
@@ -522,6 +464,31 @@ theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] 
     Function.Surjective f := fun x ↦
   s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _) f.range.toSubsemiring
     (fun r ↦ f.range.algebraMap_mem r) hm hf hi x
+
+/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once they agree on the scalars,
+the reachable mutable coordinates, and the frozen coordinates; the selected frozen inverses
+follow. -/
+theorem eq_of_clusterAlgebra_generators {A : Type*} [Semiring A] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {f g : s.clusterAlgebra S →+* A}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
+      f ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ =
+        g ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩)
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
+    f = g := by
+  refine RingHom.ext fun x ↦ s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _)
+    (RingHom.eqLocusS f g) halg hvar hfr (fun j hj ↦ ?_) x
+  -- The inverse `v` of the frozen coordinate `u` is determined by the value on `u`.
+  let u : s.clusterAlgebra S := ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩
+  let v : s.clusterAlgebra S := ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩
+  have huv : u * v = 1 := Subtype.ext (Units.mul_inv _)
+  have hvu : v * u = 1 := Subtype.ext (Units.inv_mul _)
+  calc
+    f v = (g v * g u) * f v := by rw [← map_mul, hvu, map_one, one_mul]
+    _ = g v * (f u * f v) := by rw [← hfr j, mul_assoc]
+    _ = g v := by rw [← map_mul, huv, map_one, mul_one]
 
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)

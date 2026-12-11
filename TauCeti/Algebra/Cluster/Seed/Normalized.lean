@@ -94,6 +94,19 @@ section NormalizedBinomial
 variable {P R K F : Type*} [CoefficientSemifield P] [CommSemiring R] [Fintype K] [DecidableEq K]
   {φ : P →* Rˣ}
 
+omit [Fintype K] in
+/-- Along a mutation word from a normalized binomial seed with arbitrary frozen rows, the reached
+state is the normalized binomial state of the mutated matrix, with the coefficients reached from
+the initial coefficients along the principal extension of the matrix. -/
+theorem IsMutationWord.state_eq_ofNormalizedBinomials_principal {I : Type*} [Fintype I]
+    [DecidableEq I] {row : K ↪ I} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) row 1 F} {B : ExchangeMatrix row}
+    {y : K → P} {w : List K} (h : s.IsMutationWord w t)
+    (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
+    t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
+      ((YSeed.mk y B.principal).mutationWord w).coefficient := by
+  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials]
+
 /-- Along a mutation word from a normalized binomial seed, the exchange data evolve by matrix
 mutation and Y-seed word mutation. -/
 theorem IsMutationWord.state_eq_ofNormalizedBinomials [Semiring F] [Algebra R F]
@@ -102,7 +115,7 @@ theorem IsMutationWord.state_eq_ofNormalizedBinomials [Semiring F] [Algebra R F]
     (h : s.IsMutationWord w t) (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
     t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
       ((YSeed.mk y B).mutationWord w).coefficient := by
-  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials, B.principal_eq_self]
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, B.principal_eq_self]
 
 omit [Fintype K] in
 /-- Along a mutation word from a normalized binomial seed whose initial coefficients are the
@@ -117,8 +130,7 @@ theorem IsMutationWord.state_eq_ofNormalizedBinomials_map {Q I : Type*} [Coeffic
       (f ∘ ((YSeed.mk y B.principal).mutationWord w).coefficient) := by
   have hmap : (YSeed.mk y B.principal).map f = YSeed.mk (f ∘ y) B.principal :=
     YSeed.ext (funext fun a ↦ YSeed.map_coefficient _ f a) (YSeed.map_exchangeMatrix _ f)
-  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials, ← hmap,
-    YSeed.coefficient_mutationWord_map]
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, ← hmap, YSeed.coefficient_mutationWord_map]
 
 variable [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F]
 
