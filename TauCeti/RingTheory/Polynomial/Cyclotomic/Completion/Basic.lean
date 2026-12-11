@@ -495,6 +495,12 @@ example : PolyFamilyLimit.proj
   rw [PolyFamilyLimit.proj_fromPoly, ← map_one (AdjoinRoot.mk _)]
   exact AdjoinRoot.mk_eq_mk.mpr dvd_rfl
 
+/-- The universal value of `q` at an order `n` is the universal root of `Φ_n`. -/
+example (S : Set ℕ) (n : S) :
+    CycloCompletion.universalValues ℤ (Set.Subset.refl S) (CycloCompletion.fromPoly ℤ S X) n =
+      AdjoinRoot.root (cyclotomic (n : ℕ) ℤ) := by
+  rw [CycloCompletion.universalValues_apply, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_X]
+
 /-- A positive-order system over a nonzero ring has no nonzero constant in the kernel of the
 polynomial map. -/
 example (a : ℤ) (ha : a ≠ 0) : CycloCompletion.fromPoly ℤ {1} (C a) ≠ 0 := by
