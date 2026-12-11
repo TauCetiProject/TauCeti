@@ -37,8 +37,9 @@ truncated energy `E_M`; since the energy `E_V` is the supremum of the `E_M`, eve
 a large `D`; the confinement-moment sublevel sets are weakly compact, so these laws are
 exponentially tight. A finite cover of the compact part of a closed set combines the two estimates
 into the closed-set upper bound `limsup N⁻² log ∫_{L_N ∈ F} weight ≤ -(β / 2) inf_F E_V`, and the
-whole space gives the free-energy bound `limsup N⁻² log Z_N ≤ -(β / 2) inf E_V`. The matching
-lower bounds, which need explicit configurations close to a given measure, are not proved here.
+whole space gives the free-energy bound `limsup N⁻² log Z_N ≤ -(β / 2) inf E_V`. The local lower
+bound at measures with a bounded density is in
+`TauCeti.Probability.Distributions.BetaGas.LargeDeviation.LowerBound`.
 
 Throughout, `N = n + 1` particles are indexed by `n : ℕ`, the inverse speed is `(n + 1)⁻²`, and
 `exp (-(β / 2) V)` is integrable and `V` is lower semicontinuous. The local bounds also take the
