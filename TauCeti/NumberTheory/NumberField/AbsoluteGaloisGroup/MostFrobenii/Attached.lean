@@ -143,7 +143,8 @@ theorem of_eventually_charpoly_eq (hs : ρ.toRepresentation.IsSemisimpleRepresen
   isSemisimple := hs
   isOpenMap := hj
   eventually_coeff_mem _ hU :=
-    h.mono fun y hy x hx i ↦ by simpa [hy x hx] using mem_of_mem_nhds hU
+    h.mono fun y hy x hx i ↦ by
+      simpa only [hy x hx, sub_self, Polynomial.coeff_zero] using mem_of_mem_nhds hU
 
 end IsAttached
 
@@ -170,8 +171,8 @@ variable [IsTopologicalRing K] [IsModuleTopology K M] [IsModuleTopology K N]
 
 /-- If `ρ`, read through `j`, is attached to `P`, then for every `x : H` and every `i`, the `i`-th
 coefficient of `P w` tends to the `i`-th coefficient of `det (X - ρ x)` along most Frobenii at
-`j x`. This is `TauCeti.ContinuousRep.tendsto_charpoly_coeff_mostFrobeniiAt` for an attached
-representation. -/
+`j x`, for `K` a topological ring and `M` with the module topology. This is
+`TauCeti.ContinuousRep.tendsto_charpoly_coeff_mostFrobeniiAt` for an attached representation. -/
 theorem tendsto_charpoly_coeff (h : ρ.IsAttached P j) (x : H) (i : ℕ) :
     Tendsto (fun y : FrobeniusDatum F ↦ (P y.place).coeff i) (mostFrobeniiAt F (j x))
       (𝓝 ((ρ x).charpoly.coeff i)) :=
