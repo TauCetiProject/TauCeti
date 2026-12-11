@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Topology.Sheaves.Functors
-public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
+public import TauCeti.Geometry.RingedSpace.Modules
 
 /-!
 # Sheaves of modules and coherent modules on a formal scheme
@@ -141,7 +141,7 @@ map. -/
 @[simp]
 theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X) :
     TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x :=
-  LocallyRingedSpace.Hom.ringStalkMap_eq_stalkMap f.hom (toRingCatSheafHom f) rfl x
+  RingedSpace.ringStalkMap_eq_stalkMap f.hom.toShHom (toRingCatSheafHom f) rfl x
 
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is
 Mathlib's instance for pushforwards along a morphism `S ⟶ F.op ⋙ R` of presheaves of rings, which

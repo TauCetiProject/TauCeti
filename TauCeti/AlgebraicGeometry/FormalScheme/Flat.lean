@@ -117,6 +117,7 @@ theorem flat_ofScheme_map_iff {S T : Scheme.{u}} (f : S ⟶ T) :
     Flat (ofScheme.map f) ↔ AlgebraicGeometry.Flat f := by
   rw [flat_iff, AlgebraicGeometry.Flat.iff_flat_stalkMap]
   rw [← forgetToLocallyRingedSpace_map, forgetToLocallyRingedSpace_map_ofScheme_map]
+  unfold Scheme.Hom.stalkMap
   rfl
 
 instance {S T : Scheme.{u}} (f : S ⟶ T) [AlgebraicGeometry.Flat f] : Flat (ofScheme.map f) :=
