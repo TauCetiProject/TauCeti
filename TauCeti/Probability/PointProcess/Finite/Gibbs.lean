@@ -78,15 +78,17 @@ def IsNonDegenerate (H : Finset S → WithTop ℝ) : Prop := H ∅ ≠ ⊤
 theorem isNonDegenerate_iff {H : Finset S → WithTop ℝ} : IsNonDegenerate H ↔ H ∅ ≠ ⊤ :=
   Iff.rfl
 
+open Classical in
 /-- An energy is hereditary when removing a point from a configuration of finite energy leaves a
 configuration of finite energy. -/
-def IsHereditaryEnergy [DecidableEq S] (H : Finset S → WithTop ℝ) : Prop :=
+def IsHereditaryEnergy (H : Finset S → WithTop ℝ) : Prop :=
   ∀ x ξ, H x ≠ ⊤ → H (x.erase ξ) ≠ ⊤
 
 /-- Heredity, unfolded. -/
 theorem isHereditaryEnergy_iff [DecidableEq S] {H : Finset S → WithTop ℝ} :
-    IsHereditaryEnergy H ↔ ∀ x ξ, H x ≠ ⊤ → H (x.erase ξ) ≠ ⊤ :=
-  Iff.rfl
+    IsHereditaryEnergy H ↔ ∀ x ξ, H x ≠ ⊤ → H (x.erase ξ) ≠ ⊤ := by
+  unfold IsHereditaryEnergy
+  congr!
 
 /-- An energy is stable when `H x ≥ A n(x)` for a constant `A` and every configuration `x`. -/
 def IsStableEnergy (H : Finset S → WithTop ℝ) : Prop :=
@@ -143,9 +145,35 @@ theorem gibbsWeight_of_eq_top {β : ℝ} {H : Finset S → WithTop ℝ} {x : Fin
   simp [gibbsWeight_def, h, hβ]
 
 omit [MeasurableSpace S] in
+/-- A configuration of finite energy has positive Boltzmann weight. -/
+theorem gibbsWeight_pos_of_ne_top {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S}
+    (h : H x ≠ ⊤) : 0 < gibbsWeight β H x := by
+  rw [gibbsWeight_of_ne_top h, Real.toNNReal_pos]
+  exact Real.exp_pos _
+
+omit [MeasurableSpace S] in
+/-- The Boltzmann weight vanishes exactly at infinite energy and nonzero inverse temperature. -/
+@[simp]
+theorem gibbsWeight_eq_zero_iff {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S} :
+    gibbsWeight β H x = 0 ↔ H x = ⊤ ∧ β ≠ 0 := by
+  by_cases h : H x = ⊤
+  · by_cases hβ : β = 0 <;> simp [gibbsWeight_def, h, hβ]
+  · simp [h, (gibbsWeight_pos_of_ne_top (β := β) h).ne']
+
+omit [MeasurableSpace S] in
+/-- For a hereditary energy, removing a point preserves nonzero Boltzmann weight. -/
+theorem IsHereditaryEnergy.gibbsWeight_ne_zero_erase [DecidableEq S]
+    {H : Finset S → WithTop ℝ} (hH : IsHereditaryEnergy H) {β : ℝ} {x : Finset S}
+    (hx : gibbsWeight β H x ≠ 0) (ξ : S) : gibbsWeight β H (x.erase ξ) ≠ 0 := by
+  intro hzero
+  obtain ⟨herase, hβ⟩ := gibbsWeight_eq_zero_iff.mp hzero
+  have hfinite : H x ≠ ⊤ := fun htop ↦ hx (gibbsWeight_of_eq_top htop hβ)
+  exact isHereditaryEnergy_iff.mp hH x ξ hfinite herase
+
+omit [MeasurableSpace S] in
 /-- The weight of a finite energy value `a` is `e^{-β a}`. -/
 @[simp]
-theorem gibbsWeight_coe {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S} {a : ℝ}
+theorem gibbsWeight_of_eq_coe {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S} {a : ℝ}
     (h : H x = a) : gibbsWeight β H x = Real.toNNReal (Real.exp (-β * a)) := by
   rw [gibbsWeight_of_ne_top (h ▸ WithTop.coe_ne_top)]
   simp [h]
@@ -202,7 +230,7 @@ theorem ofReal_exp_le_partitionFunction (μ : Measure S) {Λ : Set S} (hΛ : μ 
   refine le_trans (le_of_eq ?_) (apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw μ Λ _)
   lift μ Λ to ℝ≥0 using hΛ with r
   obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.1 hnd
-  rw [Finset.card_empty, pow_zero, one_mul, gibbsWeight_coe ha.symm, ENNReal.expNeg_coe, ← ha,
+  rw [Finset.card_empty, pow_zero, one_mul, gibbsWeight_of_eq_coe ha.symm, ENNReal.expNeg_coe, ← ha,
     WithTop.untopD_coe, ENNReal.coe_toReal]
   -- `ENNReal.ofReal y` is by definition the coercion of `Real.toNNReal y`
   exact (by rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]; ring_nf :
@@ -246,6 +274,16 @@ theorem partitionFunction_pos_lt_top [MeasurableEq S] (μ : Measure S) {Λ : Set
   have hup := partitionFunction_le μ (Λ := Λ) hA z hβ
   exact ⟨hlo, hup, lt_of_lt_of_le (ENNReal.ofReal_pos.2 (Real.exp_pos _)) hlo,
     lt_of_le_of_lt hup ENNReal.ofReal_lt_top⟩
+
+/-- A non-degenerate stable energy has a positive, finite partition function on an atomless
+window of finite mass at nonnegative inverse temperature. -/
+theorem IsStableEnergy.partitionFunction_pos_lt_top [MeasurableEq S]
+    {H : Finset S → WithTop ℝ} (hst : IsStableEnergy H) (μ : Measure S) {Λ : Set S}
+    [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞) (hnd : IsNonDegenerate H)
+    (z : ℝ≥0) {β : ℝ} (hβ : 0 ≤ β) :
+    0 < partitionFunction μ Λ z β H ∧ partitionFunction μ Λ z β H < ∞ := by
+  obtain ⟨A, hA⟩ := isStableEnergy_iff.mp hst
+  exact (TauCeti.Probability.partitionFunction_pos_lt_top μ hΛ hnd hA z hβ).2.2
 
 /-- At `β = 0` the partition function is `e^{(z - 1) μ(Λ)}`, for every energy, on a window of
 finite mass on which `μ` has no atoms. -/
