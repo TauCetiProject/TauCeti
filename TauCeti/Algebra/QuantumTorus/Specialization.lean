@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.QuantumTorus.Basic
+public import TauCeti.Algebra.QuantumTorus.Map
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 
@@ -38,41 +38,26 @@ namespace TauCeti.QuantumTorus
 variable {R L : Type*} [CommSemiring R] [AddCommGroup L]
   (Λ : LinearMap.BilinForm ℤ L)
 
-section
-
-/-- The scalar action on the ordinary group algebra through evaluation at one. -/
-noncomputable local instance specializeOneAlgebra :
-    Algebra R[T;T⁻¹] (AddMonoidAlgebra R L) :=
-  ((algebraMap R (AddMonoidAlgebra R L)).comp (laurentEval (1 : Rˣ)).toRingHom).toAlgebra
-
-private theorem algebraMap_specializeOneAlgebra (r : R[T;T⁻¹]) :
-    algebraMap R[T;T⁻¹] (AddMonoidAlgebra R L) r =
-      algebraMap R (AddMonoidAlgebra R L) (laurentEval (1 : Rˣ) r) := rfl
-
 /-- Evaluate the Laurent parameter of a based quantum torus at one, preserving the exponent
-of each normalized monomial. -/
+of each normalized monomial: the coefficient map `mapRingHom` along evaluation at one, followed
+by the untwisting `untwistedEquiv` of the resulting untwisted torus. -/
 noncomputable def specializeOne :
     QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ →+* AddMonoidAlgebra R L :=
-  (lift (genericUnit R) Λ (fun a ↦ AddMonoidAlgebra.single a 1)
-    (by rw [AddMonoidAlgebra.one_def]) (fun a b ↦ by
-      rw [AddMonoidAlgebra.single_mul_single, one_mul, Algebra.smul_def,
-        algebraMap_specializeOneAlgebra]
-      simp [genericUnit_zpow_val])).toRingHom
+  (untwistedEquiv (1 : Rˣ) Λ fun _ _ ↦ one_zpow _).toRingHom.comp
+    (mapRingHom Λ (laurentEval (1 : Rˣ)).toRingHom (by simp [genericUnit_val]))
 
 /-- Normalized monomials become the corresponding ordinary group-algebra monomials. -/
 @[simp]
 theorem specializeOne_monomial (a : L) :
     specializeOne Λ (monomial (genericUnit R) Λ a) = AddMonoidAlgebra.single a (1 : R) := by
-  simp [specializeOne]
+  simp [specializeOne, untwistedEquiv_monomial]
 
 /-- Specialization of a scalar is Laurent evaluation at one, embedded in the group algebra. -/
 @[simp]
 theorem specializeOne_algebraMap (r : R[T;T⁻¹]) :
     specializeOne Λ (algebraMap R[T;T⁻¹] (QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) r) =
       algebraMap R (AddMonoidAlgebra R L) (laurentEval (1 : Rˣ) r) := by
-  simp [specializeOne, algebraMap_specializeOneAlgebra]
-
-end
+  simp [specializeOne]
 
 /-- Specialization is semilinear over evaluation of the Laurent parameter at one. -/
 theorem specializeOne_smul (r : R[T;T⁻¹])
@@ -80,37 +65,18 @@ theorem specializeOne_smul (r : R[T;T⁻¹])
     specializeOne Λ (r • f) = laurentEval (1 : Rˣ) r • specializeOne Λ f := by
   rw [Algebra.smul_def, map_mul, specializeOne_algebraMap, Algebra.smul_def]
 
-private theorem coeff_specializeOne_eq_mapRange
-    (f : QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) :
-    (specializeOne Λ f).coeff =
-      ((basis (genericUnit R) Λ).repr f).mapRange (laurentEval (1 : Rˣ)) (map_zero _) := by
-  obtain ⟨g, rfl⟩ := (basis (genericUnit R) Λ).repr.symm.surjective f
-  simp only [LinearEquiv.apply_symm_apply]
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ hg hh =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, hg, hh]
-    ext a
-    simp
-  | single a r => simp [specializeOne_smul, AddMonoidAlgebra.smul_single]
-
 /-- Each scalar coefficient is evaluated at one. -/
 @[simp]
 theorem coeff_specializeOne (f : QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) (a : L) :
     (specializeOne Λ f).coeff a =
       laurentEval (1 : Rˣ) ((basis (genericUnit R) Λ).repr f a) := by
-  rw [coeff_specializeOne_eq_mapRange, Finsupp.mapRange_apply]
+  simp [specializeOne, coeff_untwistedEquiv]
 
 /-- Every ordinary group-algebra element lifts to the based quantum torus. -/
 theorem specializeOne_surjective :
-    Function.Surjective (specializeOne (R := R) Λ) := by
-  intro f
-  refine ⟨(basis (genericUnit R) Λ).repr.symm
-    (f.coeff.mapRange (algebraMap R R[T;T⁻¹]) (map_zero _)), ?_⟩
-  apply AddMonoidAlgebra.ext
-  rw [coeff_specializeOne_eq_mapRange]
-  ext a
-  simp
+    Function.Surjective (specializeOne (R := R) Λ) :=
+  (untwistedEquiv (1 : Rˣ) Λ fun _ _ ↦ one_zpow _).surjective.comp <|
+    mapRingHom_surjective Λ _ fun r ↦ ⟨algebraMap R R[T;T⁻¹] r, (laurentEval (1 : Rˣ)).commutes r⟩
 
 /-- The kernel of specialization is the extension of the parameter ideal `(v - 1)`. -/
 theorem ker_specializeOne {R : Type*} [CommRing R] :
@@ -138,28 +104,21 @@ local notation "π" => Finsupp.lcomapDomain (R := ℤ) Sum.inl Sum.inl_injective
 onto its original exponents. -/
 noncomputable def specializeFrozen (h : Λ' = Λ.comp π π) :
     QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' →ₐ[R] QuantumTorus R (I →₀ ℤ) u Λ :=
-  lift u Λ' (fun a ↦ monomial u Λ (π a)) (by simp) fun a b ↦ by
-    rw [monomial_mul_monomial, h, LinearMap.BilinForm.comp_apply, map_add]
+  mapLattice u (LinearMap.toAddMonoidHom π) fun a b ↦ by
+    rw [h, LinearMap.BilinForm.comp_apply, LinearMap.toAddMonoidHom_coe]
 
 /-- Frozen specialization discards the added exponents of a normalized monomial. -/
 @[simp]
 theorem specializeFrozen_monomial (h : Λ' = Λ.comp π π) (a : I ⊕ J →₀ ℤ) :
     specializeFrozen (u := u) h (monomial u Λ' a) = monomial u Λ (π a) := by
-  simp only [specializeFrozen, lift_monomial]
+  rw [specializeFrozen, mapLattice_monomial, LinearMap.toAddMonoidHom_coe]
 
 /-- Every element of the original torus lifts by assigning zero to the added exponents. -/
 theorem specializeFrozen_surjective (h : Λ' = Λ.comp π π) :
     Function.Surjective (specializeFrozen (u := u) h) := by
-  let e : I ↪ I ⊕ J := Function.Embedding.inl
-  have hπ (a : I →₀ ℤ) : π (a.embDomain e) = a := Finsupp.comapDomain_embDomain e a
-  let liftBack : QuantumTorus R (I →₀ ℤ) u Λ →ₐ[R] QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' :=
-    lift u Λ (fun a ↦ monomial u Λ' (a.embDomain e)) (by simp) fun a b ↦ by
-      rw [monomial_mul_monomial, h, LinearMap.BilinForm.comp_apply, hπ, hπ, Finsupp.embDomain_add]
-  have hcomp : (specializeFrozen h).comp liftBack = AlgHom.id R _ := by
-    apply algHom_ext
-    intro a
-    simp [liftBack, hπ]
-  exact Function.RightInverse.surjective fun p ↦ DFunLike.congr_fun hcomp p
+  rw [specializeFrozen]
+  exact mapLattice_surjective u _ fun a ↦
+    ⟨a.embDomain Function.Embedding.inl, Finsupp.comapDomain_embDomain _ a⟩
 
 end Frozen
 
