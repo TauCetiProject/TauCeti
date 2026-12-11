@@ -436,28 +436,41 @@ module. When `𝒜` is a decomposition of `A`, it is the split exact structure, 
     isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
       gradedFiniteProjectiveModules_gradedAbelian_shift
 
+/-- The shift of a full-subcategory graded exact structure induced from the graded abelian exact
+structure of the grading shift agrees with the ambient grading shift after applying the
+full-subcategory inclusion. This is the shared construction behind the three
+`ExactStructureShiftFunctorCompιIso` definitions below. -/
+private noncomputable def fullSubcategoryShiftFunctorCompιIsoAux
+    (P : ObjectProperty (GradedModuleCat.{uA} 𝒜)) [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
+    [P.IsClosedUnderBinaryProducts]
+    (hext : (GradedExactStructure.abelian _
+      (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
+    (hshift : P.inverseImage
+      (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor = P) :
+    ((GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).fullSubcategory P hext
+        hshift).shift.functor ⋙ P.ι ≅
+      P.ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
+  rw [GradedExactStructure.fullSubcategory_shift]
+  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso P hshift
+  rw [GradedExactStructure.abelian_shift] at e
+  exact e
+
 /-- The shift on finite graded modules agrees with the ambient grading shift after applying the
 full-subcategory inclusion. -/
 noncomputable def gradedFiniteModulesExactStructureShiftFunctorCompιIso :
     (gradedFiniteModulesExactStructure 𝒜).shift.functor ⋙ (gradedFiniteModules 𝒜).ι ≅
-      (gradedFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
-  rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_shift]
-  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso
-    (gradedFiniteModules 𝒜) gradedFiniteModules_gradedAbelian_shift
-  rw [GradedExactStructure.abelian_shift] at e
-  exact e
+      (gradedFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor :=
+  fullSubcategoryShiftFunctorCompιIsoAux (gradedFiniteModules 𝒜) _
+    gradedFiniteModules_gradedAbelian_shift
 
 /-- The shift on finite graded projective modules agrees with the ambient grading shift after
 applying the full-subcategory inclusion. -/
 noncomputable def gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso :
     (gradedFiniteProjectiveModulesExactStructure 𝒜).shift.functor ⋙
         (gradedFiniteProjectiveModules 𝒜).ι ≅
-      (gradedFiniteProjectiveModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
-  rw [gradedFiniteProjectiveModulesExactStructure, GradedExactStructure.fullSubcategory_shift]
-  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso
-    (gradedFiniteProjectiveModules 𝒜) gradedFiniteProjectiveModules_gradedAbelian_shift
-  rw [GradedExactStructure.abelian_shift] at e
-  exact e
+      (gradedFiniteProjectiveModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor :=
+  fullSubcategoryShiftFunctorCompιIsoAux (gradedFiniteProjectiveModules 𝒜) _
+    gradedFiniteProjectiveModules_gradedAbelian_shift
 
 /-- The conflations of finite graded modules are the short exact sequences of graded modules
 whose three terms are finitely generated. -/
@@ -839,12 +852,9 @@ theorem gradedBaseFiniteModulesExactStructure_def :
 after applying the full-subcategory inclusion. -/
 noncomputable def gradedBaseFiniteModulesExactStructureShiftFunctorCompιIso :
     (gradedBaseFiniteModulesExactStructure 𝒜).shift.functor ⋙ (gradedBaseFiniteModules 𝒜).ι ≅
-      (gradedBaseFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
-  rw [gradedBaseFiniteModulesExactStructure_def, GradedExactStructure.fullSubcategory_shift]
-  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso
-    (gradedBaseFiniteModules 𝒜) gradedBaseFiniteModules_gradedAbelian_shift
-  rw [GradedExactStructure.abelian_shift] at e
-  exact e
+      (gradedBaseFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor :=
+  fullSubcategoryShiftFunctorCompιIsoAux (gradedBaseFiniteModules 𝒜) _
+    gradedBaseFiniteModules_gradedAbelian_shift
 
 /-- The conflations of graded modules finite over the base ring are the short exact sequences of
 graded modules whose three terms are finite over the base ring. -/
