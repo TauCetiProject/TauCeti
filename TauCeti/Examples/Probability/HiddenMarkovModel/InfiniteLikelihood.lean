@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.HiddenMarkovModel.Forward
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Probability.ProbabilityMassFunction.Monad
+public import Mathlib.Probability.ProbabilityMassFunction.Monad
 
 /-!
 # A countable hidden Markov model with infinite likelihood
@@ -18,6 +18,10 @@ interval from zero to the reciprocal of `2 ^ (s + 1) - 1`, with Lebesgue measure
 as common reference. At zero each weighted density equals `1 - 2⁻¹ ^ (s + 1)`, so their sum
 is infinite. At a positive observation only finitely many of the intervals contribute.
 The exceptional singleton has reference measure zero.
+
+For a transition that redraws the geometric state at every time, the observation pair
+`(0, 1/2)` gives normalized forward weights zero from the geometric initial law and a point mass
+from the point initial law. This realizes the infinite-likelihood check for filter forgetting.
 -/
 
 public section
@@ -173,5 +177,88 @@ theorem measure_likelihood_eq_top : model.ref {v : ℝ | model.likelihood (fun _
   simp only [likelihood_eq_top_iff]
   simp only [model, Set.ofPred_eq_eq_singleton]
   exact measure_singleton _
+
+/-- A model whose hidden state is redrawn from the same geometric law after each observation. -/
+noncomputable def resetModel (π : PMF ℕ) : HMM ℕ ℝ :=
+  { model with init := π, trans := fun _ ↦ model.init }
+
+private theorem height_zero : height 0 = 1 := by
+  apply NNReal.eq
+  norm_num [height, NNReal.coe_sub]
+
+private theorem emission_half_zero : emission 0 (1 / 2) = 1 := by
+  norm_num [emission, height_zero]
+
+private theorem emission_half_succ (s : ℕ) : emission (s + 1) (1 / 2) = 0 := by
+  have h : (3 : ℝ≥0) ≤ height (s + 1) := calc
+    (3 : ℝ≥0) = height 1 := by apply NNReal.eq; norm_num [height, NNReal.coe_sub]
+    _ ≤ _ := tsub_le_tsub_right (pow_le_pow_right₀ (by norm_num) (by omega)) _
+  have h' : (3 : ℝ) ≤ height (s + 1) := by exact_mod_cast h
+  have hpos : (0 : ℝ) < height (s + 1) := by linarith
+  have hlt : (height (s + 1) : ℝ)⁻¹ < 1 / 2 := by
+    rw [← one_div, div_lt_div_iff₀ hpos (by norm_num)]
+    linarith
+  have hout : (1 / 2 : ℝ) ∉ Icc 0 (height (s + 1) : ℝ)⁻¹ := fun h ↦ (not_le.mpr hlt) h.2
+  exact Set.indicator_of_notMem hout _
+
+private theorem reset_forward_one (π : PMF ℕ) (y : ℕ → ℝ) (s : ℕ) :
+    (resetModel π).forward y 1 s =
+      (resetModel π).likelihood y 0 * prior s * emission s (y 1) := by
+  simp only [HMM.forward_succ, resetModel, model, HMM.likelihood_def, ENNReal.tsum_mul_right]
+
+/-- In the infinite-likelihood example, perfect transition mixing does not erase the difference
+between a geometric prior and a point prior at an exceptional observation. After observing
+`(0, 1/2)`, the normalized forward weights are respectively zero and the point mass at zero. -/
+theorem reset_normalized_forward (y : ℕ → ℝ) (h₀ : y 0 = 0) (h₁ : y 1 = 1 / 2) :
+    let M := resetModel model.init
+    let M' := resetModel (PMF.pure 0)
+    M.likelihood y 0 = ∞ ∧ M'.likelihood y 0 = 1 ∧
+      (∀ s, M.forward y 1 s / M.likelihood y 1 = 0) ∧
+      (∀ s, M'.forward y 1 s / M'.likelihood y 1 = PMF.pure 0 s) := by
+  intro M M'
+  have hinf : M.likelihood y 0 = ∞ := by
+    simpa only [M, resetModel, HMM.likelihood_def, HMM.forward_zero] using
+      (likelihood_eq_top_iff y).2 h₀
+  have hone : M'.likelihood y 0 = 1 := by
+    simp [M', resetModel, HMM.likelihood_def, HMM.forward_zero, model, h₀, emission_zero,
+      PMF.pure_apply, height_zero]
+  have hg : M.forward y 1 0 = ∞ := by
+    rw [reset_forward_one, hinf, h₁, emission_half_zero, prior_apply]
+    simp
+  have hg' : M.likelihood y 1 = ∞ :=
+    top_unique (hg ▸ M.forward_le_likelihood y 1 0)
+  have hp : M'.forward y 1 0 = 2⁻¹ := by
+    rw [reset_forward_one, hone, h₁, emission_half_zero, prior_apply]
+    simp
+  have hz (s : ℕ) : M'.forward y 1 (s + 1) = 0 := by
+    rw [reset_forward_one, h₁, emission_half_succ]
+    simp
+  have hp' : M'.likelihood y 1 = 2⁻¹ := by
+    rw [HMM.likelihood_def, tsum_eq_single 0 (fun s hs ↦ ?_), hp]
+    cases s with
+    | zero => exact (hs rfl).elim
+    | succ k => exact hz k
+  refine ⟨hinf, hone, fun s ↦ by simp [hg'], ?_⟩
+  intro s
+  cases s with
+  | zero => rw [hp, hp', ENNReal.div_self (by norm_num) (by finiteness)]; simp
+  | succ s => rw [hz]; simp [PMF.pure_apply]
+
+/-- The two normalized forward vectors are at ℓ¹ distance one, despite identical transition
+rows. Thus the unit-mixing forgetting estimate needs its finite initial likelihood hypothesis. -/
+theorem reset_normalized_forward_distance (y : ℕ → ℝ) (h₀ : y 0 = 0) (h₁ : y 1 = 1 / 2) :
+    let M := resetModel model.init
+    let M' := resetModel (PMF.pure 0)
+    ∑' s, |(M.forward y 1 s / M.likelihood y 1).toReal -
+        (M'.forward y 1 s / M'.likelihood y 1).toReal| = 1 := by
+  intro M M'
+  obtain ⟨_, _, h, h'⟩ := reset_normalized_forward y h₀ h₁
+  calc
+    _ = ∑' s : ℕ, ((PMF.pure 0 : PMF ℕ) s).toReal := tsum_congr fun s ↦ by
+      rw [h, h']
+      simp
+    _ = 1 := by
+      rw [tsum_eq_single 0 (fun s hs ↦ by simp [PMF.pure_apply, hs])]
+      simp
 
 end TauCeti.Examples.HMMInfiniteLikelihood
