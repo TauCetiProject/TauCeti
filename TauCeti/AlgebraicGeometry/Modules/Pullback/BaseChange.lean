@@ -521,9 +521,7 @@ private lemma isBaseChange_pullbackSectionsBaseLinear_of_cover [Module.Flat R S]
   have : ∀ p, IsScalarTower R Γ(X, W' p) Γ(M, W' p) := fun _ ↦ .of_algebraMap_smul fun _ _ ↦ rfl
   have : ∀ p, IsScalarTower S Γ(Y, g ⁻¹ᵁ W' p) Γ(N, g ⁻¹ᵁ W' p) :=
     fun _ ↦ .of_algebraMap_smul fun _ _ ↦ rfl
-  -- Sections over `U` are the kernel of the differences of restrictions to the `W' p`, before
-  -- and after base change. The comparison is a base change on the cover, and injective after
-  -- base change on the `W' p`.
+  -- Compare the two kernels of the differences of restrictions to the `W' p`.
   refine IsBaseChange.of_left_exact_of_injective S
     (h₃ := LinearMap.pi fun p ↦ g.pullbackSectionsBaseLinear M (W' p) H.toCommSq ∘ₗ
       LinearMap.proj p)
@@ -539,10 +537,7 @@ private lemma isBaseChange_pullbackSectionsBaseLinear_of_cover [Module.Flat R S]
     (exact_sectionsRestrictPiBaseLinear S N _ _ a b _ _ _ hUV' hab')
     (sectionsRestrictPiBaseLinear_injective S N _ _ hUV')
   · ext x i
-    simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.coe_proj, Function.eval,
-      LinearMap.restrictScalars_apply, sectionsRestrictPiBaseLinear_apply,
-      pullbackSectionsBaseLinear_apply]
-    exact (g.pullbackSections_restrict M U (homOfLE (hVU i)) x).symm
+    simpa using (g.pullbackSections_restrict M U (homOfLE (hVU i)) x).symm
   · ext x p
     simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.coe_proj, Function.eval,
       LinearMap.restrictScalars_apply, sectionsDiffPiBaseLinear_apply,

@@ -111,7 +111,8 @@ private theorem bijective_pushforwardBaseChange_app_app_aux (H : IsPullback g' f
         hW hW' h le_rfl (f.isCompact_preimage hW.isCompact)
         (f.isQuasiSeparated_preimage hW.isQuasiSeparated) hUY
   -- The base change map on sections over `W'` is linear over `Γ(S', W')` and compatible with
-  -- the two pullbacks of sections.
+  -- the two pullbacks of sections. Pushforward sections over `W'` are definitionally sections
+  -- over `f' ⁻¹ᵁ W'`, so we write the codomain of `φ` in this form to match `hβ`.
   let φ : Γ((pullback g).obj N, W') →ₗ[Γ(S', W')]
       Γ((pullback g').obj M, f' ⁻¹ᵁ W') :=
     ((pushforwardBaseChange H.toCommSq).app M).appₗ W'
