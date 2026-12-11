@@ -91,12 +91,6 @@ theorem matrixMutationWord_initialMatrix_cyclicWord (n : ℕ) :
     rw [cyclicWord_succ, matrixMutationWord_append, ih, exchangeMatrix_succ]
     simp
 
-/-- Mutating `initialExchangeMatrix` along `cyclicWord n` has underlying matrix
-`exchangeMatrix n`. -/
-theorem initialExchangeMatrix_mutationWord_cyclicWord_matrix (n : ℕ) :
-    (initialExchangeMatrix.mutationWord (cyclicWord n)).matrix = exchangeMatrix n := by
-  simp
-
 /-! ### Subtraction-free Somos–4 coordinates in `Qsf (Fin 4)` -/
 
 private def emptyFrozenExchangeMatrix :
@@ -154,7 +148,8 @@ theorem qsfCoord_succ_self (n : ℕ) :
     YSeed.pointMutationWordEquiv_nil, Equiv.refl_apply, YSeed.pointMutation_self,
     YSeed.pointExchange_def, ← YSeed.mutationWord_eq_foldl,
     YSeed.mutationWord_exchangeMatrix, initialYSeed_exchangeMatrix,
-    initialExchangeMatrix_mutationWord_cyclicWord_matrix, MonoidHom.one_apply, one_mul, div_one,
+    ExchangeMatrix.mutationWord_matrix, initialExchangeMatrix_matrix,
+    matrixMutationWord_initialMatrix_cyclicWord, MonoidHom.one_apply, one_mul, div_one,
     ← qsfCoord_eq_pointMutationWordEquiv]
   simp_rw [posPart_def, ← Int.ofNat_toNat, zpow_natCast]
   rw [prod_pow_toNat_exchangeMatrix, prod_pow_toNat_neg_exchangeMatrix]
@@ -271,7 +266,7 @@ theorem seedCoordinate_succ_of_ne (n : ℕ) {i : Fin 4} (hi : i ≠ (n : Fin 4))
     seedCoordinate_eq_toFractionRing]
 
 /-- The `n`-th exchange relation of the geometric seed is the Somos–4 relation. -/
-theorem seed_exchange_relation (n : ℕ) :
+theorem seedCoordinate_succ_mul (n : ℕ) :
     seedCoordinate (n + 1) n * seedCoordinate n n =
       seedCoordinate n ((n : Fin 4) + 1) * seedCoordinate n ((n : Fin 4) + 3) +
         seedCoordinate n ((n : Fin 4) + 2) ^ 2 := by
