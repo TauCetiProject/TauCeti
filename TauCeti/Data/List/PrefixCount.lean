@@ -20,8 +20,8 @@ Let `α` be a finite alphabet with `D` letters. A word `u` is a prefix of at mos
 
 ## Main statements
 
-* `List.exists_length_eq_forall_not_prefix`: if `∑ u ∈ S, D ^ (m - u.length) < D ^ m`, then
-  some word of length `m` has no prefix in `S`.
+* `List.exists_length_eq_forall_not_prefix_of_sum_lt_card_pow`: if
+  `∑ u ∈ S, D ^ (m - u.length) < D ^ m`, then some word of length `m` has no prefix in `S`.
 -/
 
 public section
@@ -32,7 +32,7 @@ variable {α : Type*} [Fintype α]
 
 /-- Let `D` be the number of letters of `α`. If a finite set `S` of words satisfies
 `∑ u ∈ S, D ^ (m - u.length) < D ^ m`, then some word of length `m` has no prefix in `S`. -/
-theorem exists_length_eq_forall_not_prefix {S : Finset (List α)} {m : ℕ}
+theorem exists_length_eq_forall_not_prefix_of_sum_lt_card_pow {S : Finset (List α)} {m : ℕ}
     (h : ∑ u ∈ S, Fintype.card α ^ (m - u.length) < Fintype.card α ^ m) :
     ∃ w : List α, w.length = m ∧ ∀ u ∈ S, ¬u <+: w := by
   classical

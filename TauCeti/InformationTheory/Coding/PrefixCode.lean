@@ -34,6 +34,8 @@ type with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths of a prefix code.
 ## Main statements
 
 * `TauCeti.isPrefixCode_iff`: `c` is a prefix code exactly when `c i <+: c j` implies `i = j`.
+* `TauCeti.IsPrefixCode.comp`: a prefix code composed with an injective map of indices is a
+  prefix code.
 * `TauCeti.exists_length_eq_forall_not_prefix_of_sum_lt_one`: if a finite set of words has Kraft
   sum less than `1`, then for each `m` some word of length `m` has no prefix in the set.
 * `TauCeti.exists_isPrefixCode_length_eq`: the converse of Kraft's inequality.
@@ -84,6 +86,15 @@ theorem IsPrefixCode.isPrefixFree {c : ι → List α} (hc : IsPrefixCode c) :
     IsPrefixFree (Set.range c) :=
   (isPrefixCode_def.1 hc).2
 
+/-- A family of words on an index type with at most one element is a prefix code. -/
+theorem isPrefixCode_of_subsingleton [Subsingleton ι] (c : ι → List α) : IsPrefixCode c :=
+  isPrefixCode_iff.2 fun _ _ _ ↦ Subsingleton.elim _ _
+
+/-- The restriction of a prefix code along an injective map of indices is a prefix code. -/
+theorem IsPrefixCode.comp {κ : Type*} {c : ι → List α} (hc : IsPrefixCode c) {f : κ → ι}
+    (hf : Function.Injective f) : IsPrefixCode (c ∘ f) :=
+  isPrefixCode_iff.2 fun _ _ hij ↦ hf (isPrefixCode_iff.1 hc _ _ hij)
+
 variable [Fintype α] [Nonempty α]
 
 /-- Let `D` be the number of letters of `α`. If a finite set `S` of words satisfies
@@ -109,7 +120,8 @@ theorem exists_length_eq_forall_not_prefix_of_sum_lt_one {S : Finset (List α)}
       (Fintype.card α ^ m : ℕ) := by
     rw [key, Nat.cast_pow]
     exact mul_lt_of_lt_one_right (by positivity) hfilter
-  obtain ⟨w, hw, hwS⟩ := List.exists_length_eq_forall_not_prefix (by exact_mod_cast hlt)
+  obtain ⟨w, hw, hwS⟩ :=
+    List.exists_length_eq_forall_not_prefix_of_sum_lt_card_pow (by exact_mod_cast hlt)
   exact ⟨w, hw, fun u hu hpre ↦ hwS u (mem_filter.2 ⟨hu, hpre.length_le.trans_eq hw⟩) hpre⟩
 
 /-- Lengths on a finite set `s` of indices with Kraft sum at most `1` are the lengths of words
