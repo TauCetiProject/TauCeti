@@ -111,9 +111,7 @@ private theorem abs_cavityTanh_sub_le (hβ : 0 ≤ β) (h : ℝ) (x : Fin N → 
       norm_num
     · norm_num
   simp only [cavityTanh]
-  rw [← Real.dist_eq]
-  refine (lipschitzWith_tanh.dist_le_mul _ _).trans ?_
-  rw [NNReal.coe_one, one_mul, Real.dist_eq]
+  refine (abs_tanh_sub_tanh_le _ _).trans ?_
   rw [show β * ((∑ k ∈ univ.erase j, spin x k) / N) + h -
       (β * ((∑ k ∈ univ.erase j, spin (bitFlip i x) k) / N) + h) =
       β / N * (∑ k ∈ univ.erase j, spin x k - ∑ k ∈ univ.erase j, spin (bitFlip i x) k) by ring,
@@ -148,9 +146,8 @@ private theorem abs_steinMean_sub_le_div (hN : 0 < N) (hβ : 0 ≤ β) (h : ℝ)
     |steinMean β h x - (magnetization x - tanh (β * magnetization x + h))| ≤ β / N := by
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
   have hk (k : Fin N) : |tanh (β * magnetization x + h) - cavityTanh β h x k| ≤ β / N := by
-    rw [cavityTanh, sum_erase_eq_sub (mem_univ k), ← Real.dist_eq]
-    refine (lipschitzWith_tanh.dist_le_mul _ _).trans ?_
-    rw [NNReal.coe_one, one_mul, Real.dist_eq]
+    rw [cavityTanh, sum_erase_eq_sub (mem_univ k)]
+    refine (abs_tanh_sub_tanh_le _ _).trans ?_
     rw [magnetization_def, show β * ((∑ j, spin x j) / N) + h -
         (β * ((∑ j, spin x j - spin x k) / N) + h) = β / N * spin x k by ring, abs_mul, abs_spin,
       mul_one, abs_of_nonneg (by positivity)]

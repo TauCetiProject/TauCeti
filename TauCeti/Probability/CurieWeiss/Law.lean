@@ -402,6 +402,16 @@ theorem integral_magnetization_curieWeiss_zero (N : ℕ) (β : ℝ) :
 
 /-! ### The heat-bath formula -/
 
+/-- Setting the spin at a site `i` to `+1` instead of `-1` adds `2 (β m'ᵢ + h)` to `-energy`,
+where `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`. -/
+theorem neg_energy_update_false_eq (β h : ℝ) (x : Fin N → Bool) (i : Fin N) :
+    -energy N β h (Function.update x i false) =
+      -energy N β h (Function.update x i true) +
+        2 * (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h) := by
+  rw [energy_apply, energy_apply, sum_spin_update, sum_spin_update, spin_of_false rfl,
+    spin_of_true rfl]
+  ring
+
 /-- **The heat-bath formula**: conditionally on the spins off a site `i` agreeing with those of
 `x`, the spin at `i` is `+1` with probability `(1 + tanh (β m'ᵢ + h)) / 2`, where
 `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`. The diagonal term `σᵢ² = 1` of the energy does not depend on
@@ -410,10 +420,7 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
     ((curieWeiss N β h)[|({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}]).real {y | spin y i = 1} =
       (1 + tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) / 2 := by
   set μ := curieWeiss N β h
-  set a := ∑ j ∈ univ.erase i, spin x j with ha
-  have hN : (N : ℝ) ≠ 0 := by
-    have : 0 < N := Fin.pos i
-    positivity
+  set u := β * ((∑ j ∈ univ.erase i, spin x j) / N) + h with hu
   have hne : Function.update x i false ≠ Function.update x i true := fun h ↦ by
     simpa using congr_fun h i
   have hinter : (({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}) ∩ {y | spin y i = 1} =
@@ -431,28 +438,12 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
   have hpair : μ.real {Function.update x i false, Function.update x i true} =
       μ.real {Function.update x i false} + μ.real {Function.update x i true} := by
     rw [Set.insert_eq, measureReal_union (by simpa using hne) (measurableSet_singleton _)]
-  -- the two weights are `A e^t` and `A e^{-t}` with `t = β a / N + h`
-  set t := β * (a / N) + h
-  set A := exp (β / (2 * N) * (1 + a ^ 2) + h * a)
-  have hplus : exp (-energy N β h (Function.update x i false)) = A * exp t := by
-    rw [energy_apply, sum_spin_update, spin_of_false rfl, ← ha, ← exp_add]
-    congr 1
-    simp only [t]
-    field_simp
-    ring
-  have hminus : exp (-energy N β h (Function.update x i true)) = A * exp (-t) := by
-    rw [energy_apply, sum_spin_update, spin_of_true rfl, ← ha, ← exp_add]
-    congr 1
-    simp only [t]
-    field_simp
-    ring
   rw [measureReal_def, cond_apply (by measurability), ENNReal.toReal_mul, ENNReal.toReal_inv,
     ← measureReal_def, ← measureReal_def, hinter, Set.pi_compl_singleton_eq_range_update,
-    Bool.range_eq, hpair, curieWeiss_real_singleton, curieWeiss_real_singleton, hplus, hminus,
-    tanh_eq]
-  have hZ := (partitionFunction_pos N β h).ne'
-  have hA : A ≠ 0 := (exp_pos _).ne'
-  have hs : exp t + exp (-t) ≠ 0 := (add_pos (exp_pos t) (exp_pos (-t))).ne'
+    Bool.range_eq, hpair, curieWeiss_real_singleton, curieWeiss_real_singleton,
+    neg_energy_update_false_eq, ← hu, tanh_eq, exp_add (-energy N β h _) (2 * u), two_mul,
+    exp_add u u, Real.exp_neg u]
+  have hZ := partitionFunction_pos N β h
   field_simp
   ring
 
@@ -466,14 +457,8 @@ theorem curieWeiss_real_update_false_mul_one_sub_tanh (β h : ℝ) (x : Fin N �
       (curieWeiss N β h).real {Function.update x i true} *
         (1 + tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) := by
   set u := β * ((∑ j ∈ univ.erase i, spin x j) / N) + h with hu
-  -- setting the spin at `i` to `+1` instead of `-1` adds `2 u` to `-energy`
-  have henergy : -energy N β h (Function.update x i false) =
-      -energy N β h (Function.update x i true) + 2 * u := by
-    rw [energy_apply, energy_apply, sum_spin_update, sum_spin_update, spin_of_false rfl,
-      spin_of_true rfl, hu]
-    ring
-  rw [curieWeiss_real_singleton, curieWeiss_real_singleton, henergy, tanh_eq,
-    exp_add (-energy N β h _) (2 * u), two_mul, exp_add u u, Real.exp_neg u]
+  rw [curieWeiss_real_singleton, curieWeiss_real_singleton, neg_energy_update_false_eq, ← hu,
+    tanh_eq, exp_add (-energy N β h _) (2 * u), two_mul, exp_add u u, Real.exp_neg u]
   have hZ := partitionFunction_pos N β h
   field_simp
   ring

@@ -44,7 +44,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
-* `Real.lipschitzWith_tanh`: `Real.tanh` is `1`-Lipschitz, because that derivative is at most `1`.
+* `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
+  because that derivative is at most `1`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
@@ -213,6 +214,10 @@ theorem lipschitzWith_tanh : LipschitzWith 1 tanh := by
   rw [← NNReal.coe_le_coe, coe_nnNorm, deriv_tanh, Real.norm_eq_abs, NNReal.coe_one,
     abs_of_pos (by positivity)]
   exact div_le_one_of_le₀ (one_le_pow₀ (one_le_cosh x)) (by positivity)
+
+/-- The hyperbolic tangent is `1`-Lipschitz, in the form `|tanh a - tanh b| ≤ |a - b|`. -/
+theorem abs_tanh_sub_tanh_le (a b : ℝ) : |tanh a - tanh b| ≤ |a - b| := by
+  simpa [Real.dist_eq] using lipschitzWith_tanh.dist_le_mul a b
 
 /-- The derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`, so `(cosh x)⁻¹` solves
 `v' = -tanh(x) v`. -/
