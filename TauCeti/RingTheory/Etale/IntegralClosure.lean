@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.Etale.Idempotent
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Smooth.IntegralClosure
 import TauCeti.RingTheory.Unramified.Field
@@ -114,8 +115,7 @@ theorem etale_integralClosure_of_surjective (χ : K ⊗[R] S →ₐ[K] L)
   obtain ⟨e₀, he₀, hker⟩ := IsSemisimpleRing.ideal_eq_span_idempotent (RingHom.ker χ)
   -- The idempotent `1 - e₀`, being integral over `R`, comes from an idempotent `e` of `S`.
   have heint : IsIntegral R (1 - e₀) :=
-    ⟨X ^ 2 - X, monic_X_pow_sub (degree_X_le.trans_lt (by norm_num)),
-      by simp [pow_two, he₀.one_sub.eq]⟩
+    TauCeti.isIntegral_of_pow_eq_self (n := 2) (by norm_num) (by rw [sq, he₀.one_sub.eq])
   obtain ⟨e, he⟩ := heint.exists_includeRight_eq
   have he' : IsIdempotentElem e :=
     isIdempotentElem_iff.mpr <| hinj <| by rw [map_mul, he, he₀.one_sub.eq]
