@@ -45,7 +45,7 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   `A`.
   This is the count of points with multiplicity (Sturmfels, Proposition 2.1, p. 13), and the
   degree comparison in Cox's proof of Stickelberger's formula.
-* `MvPolynomial.isRadical_iff_forall_pointMultiplicity_eq_one`: under the same hypotheses, `I` is
+* `Ideal.isRadical_iff_forall_pointMultiplicity_eq_one`: under the same hypotheses, `I` is
   radical exactly when every point of `I` has multiplicity `1`.
 -/
 
@@ -161,6 +161,14 @@ theorem finsum_mem_pointMultiplicity_eq_finrank [IsAlgClosed K] (I : Ideal (MvPo
   exact (finsum_mem_eq_of_bijOn f (bijOn_zeroLocus_of_comap_eq_vanishingIdeal hfP)
     fun P _ ↦ (pointMultiplicity_eq_finrank_localization P.asIdeal (hfP P)).symm).symm
 
+end MvPolynomial
+
+namespace Ideal
+
+open MvPolynomial
+
+variable {σ K : Type*} [Field K]
+
 /-- Over an algebraically closed field `K`, when `MvPolynomial σ K ⧸ I` is finite-dimensional, `I`
 is radical exactly when every point of `I` has multiplicity `1`. Both say that the points of `I`
 are as many as the dimension of the quotient: the multiplicities are positive at the points and add
@@ -176,4 +184,4 @@ theorem isRadical_iff_forall_pointMultiplicity_eq_one [IsAlgClosed K]
       pointMultiplicity_pos_iff.2 ((Set.Finite.mem_toFinset hfin).1 ha)]
   simp only [Set.Finite.mem_toFinset, eq_comm]
 
-end MvPolynomial
+end Ideal

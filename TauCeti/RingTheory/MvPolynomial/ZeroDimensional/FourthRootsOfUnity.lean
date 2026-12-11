@@ -14,10 +14,12 @@ public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.Data.Finsupp.MonomialOrder.DegRevLex
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Basic
 import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
+import TauCeti.RingTheory.PowerBasis
 
 /-!
 # The zero-dimensional ideal `(x² − y, y² − 1)`
@@ -76,9 +78,11 @@ namespace TauCeti
 open MvPolynomial
 open scoped _root_.MonomialOrder
 
-variable {k : Type*} [Field k]
+variable {k : Type*}
 
 section Quotient
+
+variable [CommRing k]
 
 /-- Evaluation at `(T, T²)` in `k[T] ⧸ (T⁴ − 1)` kills `x² − y` and `y² − 1`. -/
 private theorem span_le_ker_aeval_root :
@@ -101,9 +105,9 @@ private theorem mk_X_one_eq_mk_X_zero_sq :
 private theorem mk_X_zero_pow_four :
     Ideal.Quotient.mk (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))
       (X 0) ^ 4 = 1 := by
-  rw [← map_pow, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq,
-    show (X 0 ^ 4 - 1 : MvPolynomial (Fin 2) k) =
-      (X 0 ^ 2 + X 1) * (X 0 ^ 2 - X 1) + (X 1 ^ 2 - 1) by ring]
+  have hfactor : (X 0 ^ 4 - 1 : MvPolynomial (Fin 2) k) =
+      (X 0 ^ 2 + X 1) * (X 0 ^ 2 - X 1) + (X 1 ^ 2 - 1) := by ring
+  rw [← map_pow, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq, hfactor]
   exact add_mem (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
     (Ideal.subset_span (by simp))
 
@@ -158,16 +162,20 @@ theorem quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot_symm_root :
 private theorem monic_X_pow_four_sub_one : (Polynomial.X ^ 4 - 1 : Polynomial k).Monic :=
   Polynomial.monic_X_pow_sub_one four_ne_zero
 
-private theorem natDegree_X_pow_four_sub_one :
-    (Polynomial.X ^ 4 - 1 : Polynomial k).natDegree = 4 := by
-  simpa using Polynomial.natDegree_X_pow_sub_C (n := 4) (a := (1 : k))
-
-/-- The quotient `k[x, y] ⧸ (x² − y, y² − 1)` is finite-dimensional. -/
+/-- The quotient `k[x, y] ⧸ (x² − y, y² − 1)` is finite as a module over `k`. -/
 instance moduleFinite_quotient_span_X_sq_sub_X_X_sq_sub_one :
     Module.Finite k (MvPolynomial (Fin 2) k ⧸
       (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))) :=
   have := monic_X_pow_four_sub_one (k := k).finite_adjoinRoot
   .equiv quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot.symm.toLinearEquiv
+
+end Quotient
+
+variable [Field k]
+
+private theorem natDegree_X_pow_four_sub_one :
+    (Polynomial.X ^ 4 - 1 : Polynomial k).natDegree = 4 := by
+  simpa using Polynomial.natDegree_X_pow_sub_C (n := 4) (a := (1 : k))
 
 /-- The quotient `k[x, y] ⧸ (x² − y, y² − 1)` has dimension `4`. -/
 theorem finrank_quotient_span_X_sq_sub_X_X_sq_sub_one :
@@ -176,8 +184,6 @@ theorem finrank_quotient_span_X_sq_sub_X_X_sq_sub_one :
   rw [quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot.toLinearEquiv.finrank_eq,
     (AdjoinRoot.powerBasis' monic_X_pow_four_sub_one).finrank, AdjoinRoot.powerBasis'_dim,
     natDegree_X_pow_four_sub_one]
-
-end Quotient
 
 section Polynomials
 
@@ -208,9 +214,10 @@ theorem minpoly_mk_X_one_span_X_sq_sub_X_X_sq_sub_one :
   have hle := Polynomial.natDegree_le_of_dvd hdvd
     (hq.comp (Polynomial.monic_X_pow 2) (by simp)).ne_zero
   rw [Polynomial.natDegree_comp, Polynomial.natDegree_X_pow, natDegree_X_pow_four_sub_one] at hle
+  have hdegree : (Polynomial.X ^ 2 - 1 : Polynomial k).natDegree = 2 :=
+    Polynomial.natDegree_X_pow_sub_C (n := 2) (a := (1 : k))
   rw [Polynomial.degree_eq_natDegree hmonic.ne_zero, Polynomial.degree_eq_natDegree hq.ne_zero,
-    show (Polynomial.X ^ 2 - 1 : Polynomial k).natDegree = 2 from
-      Polynomial.natDegree_X_pow_sub_C (n := 2) (a := (1 : k))]
+    hdegree]
   exact_mod_cast (by omega : 2 ≤ q.natDegree)
 
 /-- The basis `1, x, x², x³` of `k[x, y] ⧸ (x² − y, y² − 1)`, that is `1, x, y, xy`. -/
@@ -248,12 +255,11 @@ theorem charpoly_lmul_mk_X_zero_span_X_sq_sub_X_X_sq_sub_one :
     (Algebra.lmul k (MvPolynomial (Fin 2) k ⧸
       (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
         (Ideal.Quotient.mk _ (X 0))).charpoly = Polynomial.X ^ 4 - 1 := by
-  have h := toMatrix_lmul_pow (k := k) 1
-  rw [Fin.val_one, pow_one] at h
-  rw [← LinearMap.charpoly_toMatrix _ basisPow, h, Matrix.charpoly, Matrix.det_succ_row_zero]
-  simp [Fin.sum_univ_succ, Matrix.det_fin_three, Matrix.charmatrix_apply, Matrix.submatrix,
-    Fin.succAbove]
-  ring
+  have h := ((AdjoinRoot.powerBasis' monic_X_pow_four_sub_one).map
+    (quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot (k := k)).symm).charpoly_lmul_gen
+  simpa only [PowerBasis.map_gen, AdjoinRoot.powerBasis'_gen,
+    quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot_symm_root,
+    minpoly_mk_X_zero_span_X_sq_sub_X_X_sq_sub_one] using h
 
 /-- The characteristic polynomial of multiplication by the class of `y` on
 `k[x, y] ⧸ (x² − y, y² − 1)` is `(T² − 1)² = (T − 1)²(T + 1)²`. -/
@@ -262,7 +268,8 @@ theorem charpoly_lmul_mk_X_one_span_X_sq_sub_X_X_sq_sub_one :
       (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
         (Ideal.Quotient.mk _ (X 1))).charpoly = (Polynomial.X ^ 2 - 1) ^ 2 := by
   have h := toMatrix_lmul_pow (k := k) 2
-  rw [show ((2 : Fin 4) : ℕ) = 2 from rfl] at h
+  have htwo : ((2 : Fin 4) : ℕ) = 2 := rfl
+  rw [htwo] at h
   rw [mk_X_one_eq_mk_X_zero_sq, ← LinearMap.charpoly_toMatrix _ basisPow, h, Matrix.charpoly,
     Matrix.det_succ_row_zero]
   simp [Fin.sum_univ_succ, Matrix.det_fin_three, Matrix.charmatrix_apply, Matrix.submatrix,
@@ -276,9 +283,13 @@ theorem isRadical_span_X_sq_sub_X_X_sq_sub_one_iff :
     (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)).IsRadical ↔
       (2 : k) ≠ 0 := by
   have e := quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot (k := k)
-  rw [Ideal.isRadical_iff_quotient_reduced,
-    show IsReduced _ ↔ IsReduced _ from ⟨fun _ ↦ isReduced_of_injective e.symm e.symm.injective,
-      fun _ ↦ isReduced_of_injective e e.injective⟩,
+  have hreduced :
+      IsReduced (MvPolynomial (Fin 2) k ⧸
+        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))) ↔
+      IsReduced (AdjoinRoot (Polynomial.X ^ 4 - 1 : Polynomial k)) :=
+    ⟨fun _ ↦ isReduced_of_injective e.symm e.symm.injective,
+      fun _ ↦ isReduced_of_injective e e.injective⟩
+  rw [Ideal.isRadical_iff_quotient_reduced, hreduced,
     AdjoinRoot.isReduced_iff_isRadical,
     isRadical_iff_squarefree_of_ne_zero monic_X_pow_four_sub_one.ne_zero]
   refine ⟨fun h h2 ↦ ?_, fun h2 ↦ (Polynomial.X_pow_sub_one_separable_iff.2 ?_).squarefree⟩
@@ -290,7 +301,8 @@ theorem isRadical_span_X_sq_sub_X_X_sq_sub_one_iff :
         linear_combination (2 * Polynomial.X ^ 3 - 3 * Polynomial.X ^ 2 + 2 * Polynomial.X - 1) *
           h2'⟩
     exact Polynomial.not_isUnit_X_sub_C 1 (h _ hdvd)
-  · rw [show ((4 : ℕ) : k) = 2 * 2 by norm_num]
+  · have hfour : ((4 : ℕ) : k) = 2 * 2 := by norm_num
+    rw [hfour]
     exact mul_ne_zero h2 h2
 
 end Polynomials
@@ -317,9 +329,9 @@ theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex [Algebra k ℂ] :
       ext i
       fin_cases i <;> rfl
     have hne : (1 : ℂ) ≠ -1 := by norm_num
-    rcases mul_self_eq_one_iff.1 (show a 1 * a 1 = 1 by rw [← sq, h1]) with h1 | h1 <;>
+    rcases sq_eq_one_iff.1 h1 with h1 | h1 <;>
       rw [h1] at h0
-    · rcases mul_self_eq_one_iff.1 (show a 0 * a 0 = 1 by rw [← sq, h0]) with h0 | h0 <;>
+    · rcases sq_eq_one_iff.1 h0 with h0 | h0 <;>
         (rw [ha, h0, h1]; simp [hne])
     · rcases sq_eq_sq_iff_eq_or_eq_neg.1 (h0.trans Complex.I_sq.symm) with h0 | h0 <;>
         (rw [ha, h0, h1]; simp)
@@ -340,7 +352,7 @@ theorem pointMultiplicity_span_X_sq_sub_X_X_sq_sub_one_eq_one {K : Type*} [Field
     (ha : a ∈ zeroLocus K
       (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) K))) :
     pointMultiplicity (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1}) a = 1 :=
-  (isRadical_iff_forall_pointMultiplicity_eq_one _).1
+  (Ideal.isRadical_iff_forall_pointMultiplicity_eq_one _).1
     (isRadical_span_X_sq_sub_X_X_sq_sub_one_iff.2 h2) a ha
 
 /-- Over an algebraically closed field `K`, the eigenvalues of multiplication by the class of `xy`
@@ -387,16 +399,6 @@ private theorem X_zero_sq_sub_X_one_ne_zero :
 private theorem X_one_sq_sub_one_ne_zero : (X 1 ^ 2 - 1 : MvPolynomial (Fin 2) k) ≠ 0 := fun h ↦ by
   simpa using congrArg (eval ![0, 0]) h
 
-/-- An exponent of two variables whose entries are at most `1` is one of `1, y, x, xy`. -/
-private theorem mem_of_lt_two {c : Fin 2 →₀ ℕ} (h0 : c 0 < 2) (h1 : c 1 < 2) :
-    c ∈ ({0, Finsupp.single 1 1, Finsupp.single 0 1, Finsupp.single 0 1 + Finsupp.single 1 1} :
-      Set (Fin 2 →₀ ℕ)) := by
-  have hc : c = Finsupp.single 0 (c 0) + Finsupp.single 1 (c 1) := by
-    ext i
-    fin_cases i <;> simp
-  rw [hc]
-  interval_cases c 0 <;> interval_cases c 1 <;> simp
-
 /-- For a monomial order with `y < x²`, the standard monomials of `(x² − y, y² − 1)` are
 `1, y, x, xy`. -/
 theorem standardMonomials_span_X_sq_sub_X_X_sq_sub_one
@@ -414,7 +416,7 @@ theorem standardMonomials_span_X_sq_sub_X_X_sq_sub_one
       have h1 := hc _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) X_one_sq_sub_one_ne_zero
       rw [degree_X_zero_sq_sub_X_one hm, Finsupp.single_le_iff, not_le] at h0
       rw [degree_X_one_sq_sub_one, Finsupp.single_le_iff, not_le] at h1
-      exact mem_of_lt_two h0 h1
+      exact Finsupp.mem_zero_single_single_add_single_of_fin_two_lt_two h0 h1
   -- There are as many standard monomials as the dimension of the quotient, `4`.
   have hcard : Nat.card (m.standardMonomials I) = 4 := by
     rw [← finrank_quotient_span_X_sq_sub_X_X_sq_sub_one (k := k)]
@@ -443,7 +445,7 @@ theorem isGroebnerBasis_span_X_sq_sub_X_X_sq_sub_one
   rw [standardMonomials_span_X_sq_sub_X_X_sq_sub_one hm] at hstd
   by_cases h0 : m.degree p 0 < 2
   · by_cases h1 : m.degree p 1 < 2
-    · exact absurd (mem_of_lt_two h0 h1) hstd
+    · exact absurd (Finsupp.mem_zero_single_single_add_single_of_fin_two_lt_two h0 h1) hstd
     · exact ⟨X 1 ^ 2 - 1, by simp, X_one_sq_sub_one_ne_zero, by
         rw [degree_X_one_sq_sub_one, Finsupp.single_le_iff]
         omega⟩
