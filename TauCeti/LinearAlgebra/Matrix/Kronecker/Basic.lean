@@ -50,6 +50,16 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- The operator `1 ⊗ P` acts on the second coordinate of each product index separately. -/
+theorem one_kronecker_mulVec_apply {R α ι : Type*} [Semiring R]
+    [Fintype α] [DecidableEq α] [Fintype ι] (P : Matrix ι ι R)
+    (f : α × ι → R) (x : α × ι) :
+    ((1 : Matrix α α R) ⊗ₖ P *ᵥ f) x =
+      (P *ᵥ fun v => f (x.1, v)) x.2 := by
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single x.1 (fun S _ hS => by simp [one_apply_ne' hS]) (by simp)]
+  simp
+
 /-- Left distributivity of `⊗ₖₜ[R]` over `+` when the two factors have different entry types.
 Mathlib's `Matrix.add_kroneckerTMul` asks for both factors to have the same entry type. -/
 theorem add_kroneckerTMul' {R α β l m n p : Type*} [CommSemiring R] [AddCommMonoid α]

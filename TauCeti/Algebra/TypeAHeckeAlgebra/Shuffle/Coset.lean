@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Induced
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Matrix
 public import TauCeti.GroupTheory.Perm.Parabolic
 import Mathlib.LinearAlgebra.Pi
 import Mathlib.RingTheory.Nilpotent.Basic
@@ -488,8 +489,7 @@ variable (k) in
 noncomputable def shuffleCosetBasis {ι : Type*}
     (ρ : TypeAHeckeAlgebra R q l →ₐ[R] Module.End R U) (b : Module.Basis ι R U) :
     Module.Basis (ShuffleMask k l × ι) R (ShuffleMask k l → U) :=
-  ((Pi.basis fun _ : ShuffleMask k l ↦ b).reindex
-    (Equiv.sigmaEquivProd (ShuffleMask k l) ι)).map (shuffleCosetEquiv k ρ)
+  (shuffleBasis k l b).map (shuffleCosetEquiv k ρ)
 
 /-- At `(S, i)`, `TauCeti.TypeAHeckeAlgebra.shuffleCosetBasis` is
 `T_(S.toPerm) • Pi.single initial (b i)`. -/

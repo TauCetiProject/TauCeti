@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Basic
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Tactic.LinearCombination
@@ -131,10 +131,6 @@ theorem shuffleMatrix_apply (s : R) (G : Fin (l - 1) → Matrix ι ι R) (i : Fi
       else 0 :=
   (rfl)
 
-private theorem swap_eq_iff {a b : Fin (k + l)} {S S' : ShuffleMask k l} :
-    S' = S.swap a b ↔ S = S'.swap a b := by
-  constructor <;> rintro rfl <;> simp [ShuffleMask.swap_swap]
-
 /-- Symmetric rest matrices give symmetric shuffle matrices. -/
 theorem transpose_shuffleMatrix (s : R) {G : Fin (l - 1) → Matrix ι ι R}
     (hG : ∀ j, (G j)ᵀ = G j) (i : Fin (k + l - 1)) :
@@ -163,7 +159,7 @@ theorem transpose_shuffleMatrix (s : R) {G : Fin (l - 1) → Matrix ι ι R}
     · simp [ha, hb, ShuffleMask.mem_swap, ShuffleMask.swap_swap, eq_comm (a := u)]
     · exact absurd (ShuffleMask.swap_eq_self (by simp [ha, hb])) hne
   · have hw' : S ≠ S'.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
-      fun h => hw (swap_eq_iff.mpr h)
+      fun h => hw ((Function.Involutive.eq_iff (ShuffleMask.swap_swap _ _)).mpr h).symm
     simp [hS, Ne.symm hS, hw, hw']
 
 variable [Fintype ι]
@@ -188,16 +184,6 @@ theorem shuffleMatrix_mulVec_apply (s : R) (G : Fin (l - 1) → Matrix ι ι R)
   simp only [mulVec, dotProduct, shuffleMatrix_apply]
   split_ifs <;>
     simp [ite_mul, sub_mul, neg_mul, Finset.sum_sub_distrib, Fintype.sum_prod_type]
-
-omit [DecidableEq ι] in
-/-- The operator `1 ⊗ P` acts on the rest coordinates of each mask separately. -/
-theorem one_kronecker_mulVec_apply (P : Matrix ι ι R)
-    (f : ShuffleMask k l × ι → R) (x : ShuffleMask k l × ι) :
-    ((1 : Matrix (ShuffleMask k l) (ShuffleMask k l) R) ⊗ₖ P *ᵥ f) x =
-      (P *ᵥ fun v => f (x.1, v)) x.2 := by
-  simp only [mulVec, dotProduct, Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single x.1 (fun S _ hS => by simp [one_apply_ne' hS]) (by simp)]
-  simp
 
 /-- An operator on the rest coordinates that commutes with every rest generator commutes, after
 extension by the identity on masks, with every shuffle generator. -/

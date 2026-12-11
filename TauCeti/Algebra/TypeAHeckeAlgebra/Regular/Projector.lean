@@ -241,8 +241,22 @@ theorem transpose_regularPathProjector (Q : ℝ)
   exact (List.reverse_perm _).symm.prod_eq'
     (List.pairwise_map.mpr (List.pairwise_of_forall (commute_regularPathFactor Q t))) |>.symm
 
-private noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
+/-- The positive square root of a positive real number, as a unit. -/
+noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
   Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
+
+/-- The value of the positive square-root unit. -/
+@[simp]
+theorem val_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) = Real.sqrt Q := by
+  simp [sqrtUnit]
+
+/-- The square-root unit is positive. -/
+theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) :=
+  Real.sqrt_pos.mpr hQ
+
+/-- Squaring the square-root unit recovers the positive parameter. -/
+theorem sqrtUnit_sq {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
+  Real.sq_sqrt hQ.le
 
 private theorem regularPathProjector_sqrt {Q : ℝ} (hQ : 0 < Q)
     (t : Path (n + 1)) :

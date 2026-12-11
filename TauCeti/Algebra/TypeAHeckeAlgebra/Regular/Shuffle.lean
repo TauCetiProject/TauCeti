@@ -32,7 +32,9 @@ coordinates are a column of the continuous regular Young projection.
 
 Hence `z_Λ(Q) B_ν(Q)` is a continuous family of orthogonal projections on one fixed
 finite-dimensional Euclidean space, and its rank is the same for all `Q > 0`
-(`TauCeti.TypeAHeckeAlgebra.rank_regularShuffleYoungProjector_mul_regularShuffleRestProjector`).
+(the theorem
+`rank_regularShuffleYoungProjector_mul_regularShuffleRestProjector_eq_of_pos`
+below).
 Since the range of `right(e_t)` is a single copy of the Specht module `S^ν`, this rank measures
 the `S^Λ`-isotypic part of `Sh_k(S^ν)`, and its constancy is what transports the parabolic
 induction rule from the symmetric group at `Q = 1` to every positive parameter. Neither that
@@ -101,23 +103,29 @@ theorem regularShuffleRep_apply (q : ℝˣ) (x : TypeAHeckeAlgebra ℝ q (k + l)
           (Pi.single b.1 (Tw q (permCoxeterSystem l) b.2)) a.1) a.2 := by
   simp [regularShuffleRep, LinearMap.toMatrixAlgEquiv_apply]
 
-/-- At a positive parameter `q`, the generator `g_i = q T_i` acts on the regular shuffle carrier
-by the explicit matrix at `Q = q ^ 2`. -/
-theorem regularShuffleRep_T {q : ℝˣ} (hq : 0 < (q : ℝ)) (i : Fin (k + l - 1)) :
-    regularShuffleRep k l q (T q i) = (q : ℝ)⁻¹ • regularShuffleMatrix k l ((q : ℝ) ^ 2) i := by
+/-- At any unit parameter, the shuffle generators act by the explicit shuffle matrices. -/
+theorem regularShuffleRep_T_eq_shuffleMatrix (q : ℝˣ) (i : Fin (k + l - 1)) :
+    regularShuffleRep k l q (T q i) = (q : ℝ)⁻¹ •
+      shuffleMatrix k (q : ℝ) ((permCoxeterSystem l).heckeLeftMatrix (q : ℝ)) i := by
   classical
   have h := shuffleMatrix_eq_toMatrix (k := k) (Algebra.lmul ℝ (TypeAHeckeAlgebra ℝ q l))
     (basisTw q (permCoxeterSystem l)) (G := (permCoxeterSystem l).heckeLeftMatrix (q : ℝ))
     (fun j => by
       rw [CoxeterSystem.heckeLeftMatrix_eq_leftMulMatrix, Algebra.leftMulMatrix_apply,
         map_smul]) i
-  rw [regularShuffleMatrix_def, Real.sqrt_sq hq.le, h, map_smul, smul_smul,
-    inv_mul_cancel₀ hq.ne', one_smul]
+  rw [h, map_smul, smul_smul, inv_mul_cancel₀ (Units.ne_zero q), one_smul]
   ext a b
   simp [regularShuffleRep, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
 
-/-- At a positive parameter the regular shuffle action intertwines reversal with transposition. -/
-theorem regularShuffleRep_reverse {q : ℝˣ} (hq : 0 < (q : ℝ))
+/-- At a positive parameter `q`, the generator `g_i = q T_i` acts on the regular shuffle carrier
+by the explicit matrix at `Q = q ^ 2`. -/
+theorem regularShuffleRep_T {q : ℝˣ} (hq : 0 < (q : ℝ)) (i : Fin (k + l - 1)) :
+    regularShuffleRep k l q (T q i) = (q : ℝ)⁻¹ • regularShuffleMatrix k l ((q : ℝ) ^ 2) i := by
+  simpa only [regularShuffleMatrix_def, Real.sqrt_sq hq.le] using
+    regularShuffleRep_T_eq_shuffleMatrix q i
+
+/-- At any unit parameter the regular shuffle action intertwines reversal with transposition. -/
+theorem regularShuffleRep_reverse {q : ℝˣ}
     (x : TypeAHeckeAlgebra ℝ q (k + l)) :
     regularShuffleRep k l q (reverse q x) = (regularShuffleRep k l q x)ᵀ := by
   have hx : x ∈ Algebra.adjoin ℝ (Set.range (T (n := k + l) q)) := by
@@ -126,7 +134,8 @@ theorem regularShuffleRep_reverse {q : ℝˣ} (hq : 0 < (q : ℝ))
   induction hx using Algebra.adjoin_induction with
   | mem x hx =>
     obtain ⟨i, rfl⟩ := hx
-    rw [reverse_T, regularShuffleRep_T hq, transpose_smul, transpose_regularShuffleMatrix]
+    rw [reverse_T, regularShuffleRep_T_eq_shuffleMatrix, transpose_smul,
+      transpose_shuffleMatrix _ (fun j => (permCoxeterSystem l).transpose_heckeLeftMatrix _ j)]
   | algebraMap r =>
     rw [reverse_algebraMap, AlgHom.commutes, Matrix.algebraMap_eq_diagonal,
       Matrix.diagonal_transpose]
@@ -161,7 +170,10 @@ theorem continuousOn_regularShuffleRestProjector
     (t : Σ ν : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition ν)) :
     ContinuousOn (fun Q : ℝ => regularShuffleRestProjector k Q t) (Set.Ioi 0) := by
   refine continuousOn_pi.mpr fun a => continuousOn_pi.mpr fun b => ?_
-  simp only [regularShuffleRestProjector_def]
+  -- Expose the Kronecker entry explicitly: simp unfolds it before kronecker_apply can fire.
+  change ContinuousOn (fun Q : ℝ =>
+    (1 : Matrix (ShuffleMask k (n + 1)) (ShuffleMask k (n + 1)) ℝ) a.1 b.1 *
+      regularRightPathProjector Q t a.2 b.2) (Set.Ioi 0)
   exact continuousOn_const.mul
     (continuousOn_pi.mp (continuousOn_pi.mp (continuousOn_regularRightPathProjector t) a.2) b.2)
 
@@ -170,10 +182,8 @@ theorem continuousOn_regularShuffleRestProjector
 theorem transpose_regularShuffleRestProjector (Q : ℝ)
     (t : Σ ν : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition ν)) :
     (regularShuffleRestProjector k Q t)ᵀ = regularShuffleRestProjector k Q t := by
-  ext a b
-  rw [transpose_apply, regularShuffleRestProjector_def, kronecker_apply, kronecker_apply,
-    ← transpose_regularRightPathProjector Q t, transpose_apply, transpose_regularRightPathProjector,
-    ← transpose_apply (1 : Matrix _ _ ℝ), transpose_one]
+  simp only [regularShuffleRestProjector_def, ← kroneckerMap_transpose,
+    transpose_one, transpose_regularRightPathProjector]
 
 /-- The projections `B_ν` attached to different paths are orthogonal idempotents. -/
 @[simp]
@@ -241,9 +251,9 @@ noncomputable def regularShuffleYoungProjector (k : ℕ) (Q : ℝ) (Λ : (k + (n
     Matrix (ShuffleMask k (n + 1) × Equiv.Perm (Fin (n + 1)))
       (ShuffleMask k (n + 1) × Equiv.Perm (Fin (n + 1))) ℝ :=
   if hQ : 0 < Q then
-    regularShuffleRep k (n + 1) (Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne')
+    regularShuffleRep k (n + 1) (sqrtUnit hQ)
       (seminormalCentralIdempotent (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos
-        (sq_pos_of_pos (Real.sqrt_pos.mpr hQ)) hd) Λ)
+        (sq_pos_of_pos (sqrtUnit_pos hQ)) hd) Λ)
   else 0
 
 /-- At `Q = q ^ 2` with `q > 0`, the central Young projection is the image of the central shape
@@ -262,7 +272,7 @@ theorem regularShuffleYoungProjector_sq {q : ℝˣ} (hq : 0 < (q : ℝ))
           regularShuffleRep k (n + 1) q₂ (seminormalCentralIdempotent h₂ Λ) := by
     rintro _ _ rfl _ _
     rfl
-  exact key _ _ (Units.ext (Real.sqrt_sq hq.le)) _ _
+  exact key _ _ (Units.ext (by simpa only [val_sqrtUnit] using Real.sqrt_sq hq.le)) _ _
 
 /-- The central Young projection vanishes off the positive half-line. -/
 theorem regularShuffleYoungProjector_of_nonpos {Q : ℝ} (hQ : Q ≤ 0)
@@ -270,15 +280,13 @@ theorem regularShuffleYoungProjector_of_nonpos {Q : ℝ} (hQ : Q ≤ 0)
     regularShuffleYoungProjector k Q Λ = 0 := by
   simp [regularShuffleYoungProjector, hQ.not_gt]
 
-private theorem exists_sq_eq {Q : ℝ} (hQ : 0 < Q) : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
-  ⟨Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne', Real.sqrt_pos.mpr hQ, Real.sq_sqrt hQ.le⟩
-
 /-- Central Young projections of different shapes are orthogonal idempotents. -/
 @[simp]
 theorem regularShuffleYoungProjector_mul {Q : ℝ} (hQ : 0 < Q) (Λ Λ' : (k + (n + 1)).Partition) :
     regularShuffleYoungProjector k Q Λ * regularShuffleYoungProjector k Q Λ' =
       if Λ = Λ' then regularShuffleYoungProjector k Q Λ else 0 := by
-  obtain ⟨q, hq, rfl⟩ := exists_sq_eq hQ
+  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+    ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
   simp only [regularShuffleYoungProjector_sq hq, ← map_mul, seminormalCentralIdempotent_mul]
   split_ifs <;> simp
 
@@ -293,7 +301,8 @@ theorem isIdempotentElem_regularShuffleYoungProjector {Q : ℝ} (hQ : 0 < Q)
 @[simp]
 theorem sum_regularShuffleYoungProjector {Q : ℝ} (hQ : 0 < Q) :
     ∑ Λ : (k + (n + 1)).Partition, regularShuffleYoungProjector k Q Λ = 1 := by
-  obtain ⟨q, hq, rfl⟩ := exists_sq_eq hQ
+  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+    ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
   simp only [regularShuffleYoungProjector_sq hq, ← map_sum, sum_seminormalCentralIdempotent,
     map_one]
 
@@ -303,8 +312,9 @@ theorem transpose_regularShuffleYoungProjector (Q : ℝ) (Λ : (k + (n + 1)).Par
     (regularShuffleYoungProjector k Q Λ)ᵀ = regularShuffleYoungProjector k Q Λ := by
   rcases le_or_gt Q 0 with hQ | hQ
   · rw [regularShuffleYoungProjector_of_nonpos hQ, transpose_zero]
-  obtain ⟨q, hq, rfl⟩ := exists_sq_eq hQ
-  rw [regularShuffleYoungProjector_sq hq, ← regularShuffleRep_reverse hq,
+  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+    ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
+  rw [regularShuffleYoungProjector_sq hq, ← regularShuffleRep_reverse,
     reverse_seminormalCentralIdempotent]
 
 /-- At a positive parameter, a central Young projection commutes with the whole regular shuffle
@@ -323,7 +333,8 @@ generator. -/
 theorem commute_regularShuffleYoungProjector_regularShuffleMatrix {Q : ℝ} (hQ : 0 < Q)
     (Λ : (k + (n + 1)).Partition) (i : Fin (k + (n + 1) - 1)) :
     Commute (regularShuffleYoungProjector k Q Λ) (regularShuffleMatrix k (n + 1) Q i) := by
-  obtain ⟨q, hq, rfl⟩ := exists_sq_eq hQ
+  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+    ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
   have h := (commute_regularShuffleYoungProjector_regularShuffleRep hq Λ (T q i)).smul_right
     (q : ℝ)
   rwa [regularShuffleRep_T hq, smul_smul, mul_inv_cancel₀ hq.ne', one_smul] at h
@@ -336,7 +347,8 @@ theorem commute_regularShuffleYoungProjector_regularShuffleRestProjector (Q : �
   rcases le_or_gt Q 0 with hQ | hQ
   · rw [regularShuffleYoungProjector_of_nonpos hQ]
     exact Commute.zero_left _
-  obtain ⟨q, hq, rfl⟩ := exists_sq_eq hQ
+  obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+    ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
   rw [regularShuffleYoungProjector_sq hq]
   exact (commute_regularShuffleRestProjector_regularShuffleRep hq t _).symm
 
@@ -375,7 +387,8 @@ theorem continuousOn_regularShuffleYoungProjector (Λ : (k + (n + 1)).Partition)
         (continuousOn_list_prod _ fun i _ =>
           hinv.smul (continuous_regularShuffleMatrix k (n + 1) i).continuousOn)
   · intro Q hQ
-    obtain ⟨q, hq, rfl⟩ := exists_sq_eq hQ
+    obtain ⟨q, hq, rfl⟩ : ∃ q : ℝˣ, 0 < (q : ℝ) ∧ (q : ℝ) ^ 2 = Q :=
+      ⟨sqrtUnit hQ, sqrtUnit_pos hQ, sqrtUnit_sq hQ⟩
     simp only [regularShuffleYoungProjector_sq hq]
     conv_lhs => rw [← (basisTw q (permCoxeterSystem (k + (n + 1)))).sum_repr
       (seminormalCentralIdempotent _ Λ)]
@@ -420,7 +433,7 @@ theorem continuousOn_regularShuffleYoungProjector_mul_regularShuffleRestProjecto
 /-- **Rank constancy.** The rank of the continuous orthogonal projection `z_Λ(Q) B_ν(Q)` on the
 regular shuffle carrier does not depend on the positive parameter `Q`; in particular it equals
 its value at `Q = 1`. -/
-theorem rank_regularShuffleYoungProjector_mul_regularShuffleRestProjector {Q Q' : ℝ}
+theorem rank_regularShuffleYoungProjector_mul_regularShuffleRestProjector_eq_of_pos {Q Q' : ℝ}
     (hQ : 0 < Q) (hQ' : 0 < Q') (Λ : (k + (n + 1)).Partition)
     (t : Σ ν : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition ν)) :
     (regularShuffleYoungProjector k Q Λ * regularShuffleRestProjector k Q t).rank =
