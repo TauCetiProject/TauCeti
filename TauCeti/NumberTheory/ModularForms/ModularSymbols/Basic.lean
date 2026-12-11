@@ -59,6 +59,11 @@ representatives and `bᵢ` over a spanning family of the binary forms, span `�
   spanned by the unimodular symbols `[g∞] - [g0]`, `g ∈ SL(2, ℤ)`.
 * `TauCeti.ModularSymbols.symbol_mapGL_smul`: the relation `{γα, γβ} ⊗ P = {α, β} ⊗ (P ∣ γ)` for
   `γ ∈ Γ`.
+* `TauCeti.ModularSymbols.mk_degreeZeroRep_tmul` and
+  `TauCeti.ModularSymbols.mk_sub_degreeZeroRep_tmul`: for `γ ∈ Γ` the class of `γ D ⊗ P` is that
+  of `D ⊗ (P ∣ γ)`, and the class of `(D - γ D) ⊗ P` is that of `D ⊗ (P - P ∣ γ)`.
+* `TauCeti.ModularSymbols.mk_sub_degreeZeroRep_tmul_eq_zero`: in weight `0`, where integral
+  matrices act trivially on the coefficients, the class of `(D - γ D) ⊗ P` is zero for `γ ∈ Γ`.
 * `TauCeti.ModularSymbols.hom_ext_unimodular`: a linear map out of `Div⁰(ℙ¹(ℚ)) ⊗ Sym^w(R²)`
   is determined by its values on the unimodular symbols `([g∞] - [g0]) ⊗ P`.
 * `TauCeti.ModularSymbols.span_symbol_eq_top`: the symbols `{α, β} ⊗ P` span the module.
@@ -412,14 +417,32 @@ theorem symbol_mapGL_smul {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (α β : OnePoint 
     binaryFormSLRep_binaryFormRep]
   rw [degreeZeroRep_apply, degreeZeroGLRep_divisor]
 
+variable {Γ} in
 /-- A translate `hD ⊗ P`, for `h ∈ Γ`, is the translate `D ⊗ (P ∣ h)` in `𝕄_w(Γ; R)`. -/
-private theorem mk_degreeZeroRep_tmul {h : SL(2, ℤ)} (hh : h ∈ Γ) (D : degreeZero R)
+theorem mk_degreeZeroRep_tmul {h : SL(2, ℤ)} (hh : h ∈ Γ) (D : degreeZero R)
     (P : homogeneousSubmodule (Fin 2) R w) :
     Coinvariants.mk ((symbolRep R w).comp Γ.subtype) (degreeZeroRep R h D ⊗ₜ P) =
       Coinvariants.mk _ (D ⊗ₜ binaryFormRep R w (op (h : Matrix (Fin 2) (Fin 2) ℤ)) P) := by
   rw [← Coinvariants.mk_self_apply _ (⟨h, hh⟩ : Γ) (D ⊗ₜ _)]
   simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype, symbolRep_tmul,
     binaryFormSLRep_binaryFormRep]
+
+variable {Γ} in
+/-- For `γ ∈ Γ`, the class of `(D - γ D) ⊗ P` in `𝕄_w(Γ; R)` is that of `D ⊗ (P - P ∣ γ)`. -/
+theorem mk_sub_degreeZeroRep_tmul {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (D : degreeZero R)
+    (P : homogeneousSubmodule (Fin 2) R w) :
+    Coinvariants.mk ((symbolRep R w).comp Γ.subtype) ((D - degreeZeroRep R γ D) ⊗ₜ P) =
+      Coinvariants.mk _ (D ⊗ₜ (P - binaryFormRep R w (op (γ : Matrix (Fin 2) (Fin 2) ℤ)) P)) := by
+  rw [sub_tmul, tmul_sub, map_sub, map_sub, mk_degreeZeroRep_tmul hγ]
+
+variable {Γ} in
+/-- In weight `0` the class of `(D - γ D) ⊗ P` in `𝕄₀(Γ; R)` is zero for `γ ∈ Γ`: integral
+matrices act trivially on the binary forms of degree `0` (`TauCeti.binaryFormRep_zero`). -/
+theorem mk_sub_degreeZeroRep_tmul_eq_zero {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (D : degreeZero R)
+    (P : homogeneousSubmodule (Fin 2) R 0) :
+    Coinvariants.mk ((symbolRep R 0).comp Γ.subtype) ((D - degreeZeroRep R γ D) ⊗ₜ P) = 0 := by
+  rw [mk_sub_degreeZeroRep_tmul hγ, binaryFormRep_zero, one_apply_eq_self, sub_self, tmul_zero,
+    map_zero]
 
 /-- The classes of the translates `g([∞] - [0]) ⊗ P` span `𝕄_w(Γ; R)`. -/
 theorem span_mk_degreeZeroRep_tmul_eq_top :
@@ -473,7 +496,7 @@ instance instModuleFinite [Γ.FiniteIndex] : Module.Finite R (ModularSymbols R �
     exact h.property
   dsimp only
   rw [← mul_inv_cancel_right g (QuotientGroup.mk g⁻¹ : SL(2, ℤ) ⧸ Γ).out, map_mul,
-    mul_apply_eq_comp, mk_degreeZeroRep_tmul Γ hgr]
+    mul_apply_eq_comp, mk_degreeZeroRep_tmul hgr]
   -- The remaining class is linear in the binary form, which lies in the span of the `bᵢ`.
   let ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] ModularSymbols R Γ w :=
     Coinvariants.mk _ ∘ₗ TensorProduct.mk R _ _
