@@ -57,6 +57,7 @@ a right inverse, is unique on either side, and is an involution, `i(i(X)) = X`.
   `FormalGroup.eq_subst_addInvX_iff_subst_right_eq_zero`: inverse uniqueness
   for multivariate points with nilpotent constant coefficients.
 * `FormalGroup.map_addInvX`: the formal inverse commutes with base change.
+* `FormalGroup.val_add_𝔾ₐ`: adding points of `𝔾ₐ` adds their series.
 * `FormalGroup.addInvX_𝔾ₐ`, `FormalGroup.addInvX_𝔾ₘ`: the inverses `-X` of the additive and
   `-X / (1 + X)` of the multiplicative formal group law.
 
@@ -322,6 +323,14 @@ theorem map_addInvX (φ : R →+* S) : PowerSeries.map φ F.addInvX = (F.map φ)
   · -- `PowerSeries.map` is by definition `MvPowerSeries.map` in the unique variable
     rfl
   · exact (PowerSeries.map_X φ).symm
+
+/-- Adding points of the additive formal group law `𝔾ₐ` adds their series. -/
+theorem val_add_𝔾ₐ (x y : (𝔾ₐ (R := R)).Point σ) : (x + y).val = x.val + y.val := by
+  have hxy : MvPowerSeries.HasSubst ![x.val, y.val] :=
+    MvPowerSeries.hasSubst_of_constantCoeff_nilpotent <| Fin.forall_fin_two.mpr ⟨x.prop, y.prop⟩
+  rw [add_apply, 𝔾ₐ_toPowerSeries, MvPowerSeries.subst_add hxy, MvPowerSeries.subst_X hxy,
+    MvPowerSeries.subst_X hxy]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- The formal inverse of the additive formal group law `X + Y` is `-X`. -/
 @[simp]

@@ -900,13 +900,7 @@ theorem toPowerSeries_frobeniusCurve_𝔾ₐ (n : ℕ) (hn : n ≠ 0) (γ : (�
     induction s using Finset.induction_on with
     | empty => simp [zero_apply]
     | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, 𝔾ₐ_toPowerSeries]
-      have hxy : HasSubst ![(Curve.coordPointHom (𝔾ₐ (R := R)) a γ).val,
-          (∑ i ∈ s, Curve.coordPointHom (𝔾ₐ (R := R)) i γ).val] :=
-        hasSubst_of_constantCoeff_nilpotent <| Fin.forall_fin_two.mpr
-          ⟨(Curve.coordPointHom (𝔾ₐ (R := R)) a γ).prop,
-            (∑ i ∈ s, Curve.coordPointHom (𝔾ₐ (R := R)) i γ).prop⟩
-      rw [subst_add hxy, subst_X hxy, subst_X hxy]
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, val_add_𝔾ₐ]
       simp [ih]
   have hsub : Curve.symmSum (𝔾ₐ (R := R)) (Fin n) γ =
       ⟨∑ i : Fin n, γ.toPowerSeries.toMvPowerSeries i,
