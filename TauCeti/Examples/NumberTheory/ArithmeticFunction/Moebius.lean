@@ -13,10 +13,10 @@ import TauCeti.NumberTheory.ArithmeticFunction.Misc
 /-!
 # Checks for the Dirichlet inverse of the divisor count
 
-The newform dimension formula of ModularForms §10C weights the dimensions at the levels `M ∣ N`
-by `β (N / M)`, where `β = μ * μ` is the Dirichlet inverse of the divisor count `σ₀`
-(`ArithmeticFunction.moebius_mul_moebius_mul_coe_sigma_zero`). At a prime power it takes the
-values `β(1) = 1`, `β(p) = -2`, `β(p ^ 2) = 1` and `β(p ^ r) = 0` for `r ≥ 3`
+The dimension formula for newforms of level `N` weights the dimensions of the spaces of cusp
+forms at the levels `M ∣ N` by `β (N / M)`, where `β = μ * μ` is the Dirichlet inverse of the
+divisor count `σ₀` (`ArithmeticFunction.moebius_mul_moebius_mul_coe_sigma_zero`). At a prime
+power it takes the values `β(1) = 1`, `β(p) = -2`, `β(p ^ 2) = 1` and `β(p ^ r) = 0` for `r ≥ 3`
 (`ArithmeticFunction.moebius_mul_moebius_apply_prime_pow`), while `σ₀(p ^ j) = j + 1`.
 
 The convolution `(β * σ₀)(p ^ k)` is the sum of the terms `β(p ^ i) σ₀(p ^ (k - i))` for `i ≤ k`

@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.AutomorphyDivisor
-import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
+import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
 /-!
 # Checks for the even-weight automorphy divisor at level one
@@ -30,9 +29,10 @@ one cusp. The weight-`k` divisor of the automorphy sheaf of `SL(2, ℤ)` therefo
   scalar `(-1) ^ 3 = -1`, so every section vanishes.
 * `finrank_automorphySections_four`: in weight `4`, where `-I` acts by `+1`, the degree is
   `-4 + 1 + 1 + 2 = 0` and Riemann–Roch on the genus-`0` curve gives a line of forms.
-* `span_singleton_E₄_eq_top`: Mathlib's modular forms of weight `4` and level one, also a line
-  (`ModularForm.levelOne_weight_four_rank_one`), are spanned by the Eisenstein series `E₄`.
-  Identifying them with the sections above is not shown here.
+* Mathlib's modular forms of weight `4` and level one, also a line
+  (`ModularForm.levelOne_weight_four_rank_one`), are spanned by the Eisenstein series `E₄`
+  (`ModularForm.span_singleton_E₄_eq_top`). Identifying them with the sections above is not
+  shown here.
 
 ## References
 
@@ -164,11 +164,8 @@ theorem finrank_automorphySections_four :
     (automorphySectionsEquivDivisorSections ω map_mk'_map_top hω hω₀ (n := 2)) |>.trans ?_
   omega
 
-/-- **`E₄` spans the modular forms of weight `4` and level one**: they form a line
-(`ModularForm.levelOne_weight_four_rank_one`), and `E₄` is not zero. -/
-theorem span_singleton_E₄_eq_top : ℂ ∙ ModularForm.E₄ = ⊤ :=
-  (Submodule.span_singleton_eq_top_iff _ _).2 <|
-    (finrank_eq_one_iff_of_ne_zero' _ (EisensteinSeries.E_ne_zero _ ⟨2, rfl⟩)).1
-      (Module.rank_eq_one_iff_finrank_eq_one.1 ModularForm.levelOne_weight_four_rank_one)
+-- In weight `4`, Mathlib's modular forms of level one are the line spanned by `E₄`.
+example : ℂ ∙ ModularForm.E₄ = ⊤ :=
+  ModularForm.span_singleton_E₄_eq_top
 
 end TauCeti.Examples.AutomorphyDivisor
