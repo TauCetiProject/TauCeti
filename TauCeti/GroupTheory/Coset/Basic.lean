@@ -34,6 +34,9 @@ element `p m * q.out⁻¹` (`MonoidHom.quotientRangeProdEquiv_apply`, and
 
 The additive versions are generated for `AddSubgroup.addGroupEquivQuotientProdAddSubgroup`.
 
+`Subgroup.finite_leftRel` shows that every left-coset equivalence class of a finite subgroup is
+finite.
+
 The file also records how the chosen representatives behave along a tower of subgroups, along an
 isomorphism of groups, and under translation:
 
@@ -137,6 +140,14 @@ theorem mul_mk_eq_mk_out_mul {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (
 end QuotientGroup
 
 namespace Subgroup
+
+/-- Every left-coset equivalence class of a finite subgroup is finite. -/
+theorem finite_leftRel {G : Type*} [Group G] (K : Subgroup G) [Finite K] (x : G) :
+    {y | QuotientGroup.leftRel K y x}.Finite := by
+  let : Finite K.op := Finite.of_equiv K K.equivOp
+  -- The left-coset relation is the orbit relation for right multiplication by `K`.
+  change (MulAction.orbit K.op x).Finite
+  exact Finite.finite_mulAction_orbit x
 
 /-- An equivalence obtained by casting the identity of a subtype along an equality of subtypes of
 the same type does not move underlying elements. -/

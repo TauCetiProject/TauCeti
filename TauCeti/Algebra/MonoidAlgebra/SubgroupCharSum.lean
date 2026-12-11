@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.Algebra.Group.Action.Pointwise.Set.Finite
 import Mathlib.Data.Finsupp.Quotient
-import Mathlib.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Character sums over a subgroup
@@ -359,12 +358,6 @@ open TauCeti
 
 variable {A G : Type*} [Field A] [Group G] {K : Subgroup G}
 
-private theorem finite_leftRel [Finite K] (x : G) : {y | QuotientGroup.leftRel K y x}.Finite := by
-  have hclass : {y | QuotientGroup.leftRel K y x} = {y : G | (y : G ⧸ K) = (x : G ⧸ K)} :=
-    Set.ext fun _ ↦ by simp [QuotientGroup.eq, QuotientGroup.leftRel_apply]
-  rw [hclass, QuotientGroup.eq_class_eq_leftCoset]
-  exact (Set.toFinite (K : Set G)).smul_set
-
 variable [Fintype K]
 
 private noncomputable def cosetCoeffLiftEquiv (hK : (Nat.card K : A) ≠ 0) :
@@ -381,7 +374,7 @@ private noncomputable def cosetCoeffLiftEquiv (hK : (Nat.card K : A) ≠ 0) :
     · intro h x k hk
       exact (h x (x * k) (by simpa using hk)).symm
   exact MonoidAlgebra.coeffEquiv.trans <|
-    (Setoid.liftFinsuppEquiv (QuotientGroup.leftRel K) finite_leftRel).symm.trans <|
+    (Setoid.liftFinsuppEquiv (QuotientGroup.leftRel K) K.finite_leftRel).symm.trans <|
       (MonoidAlgebra.coeffEquiv.subtypeEquiv hmem).symm
 
 private theorem coeff_cosetCoeffLiftEquiv (hK : (Nat.card K : A) ≠ 0)
@@ -390,7 +383,7 @@ private theorem coeff_cosetCoeffLiftEquiv (hK : (Nat.card K : A) ≠ 0)
   simp only [cosetCoeffLiftEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_symm,
     Equiv.subtypeEquiv_apply, Subtype.coe_mk, MonoidAlgebra.coeffEquiv_symm_apply,
     MonoidAlgebra.coeff_ofCoeff, MonoidAlgebra.coeffEquiv_apply]
-  exact Setoid.liftFinsuppEquiv_symm_apply (finite_leftRel (K := K)) v.coeff x
+  exact Setoid.liftFinsuppEquiv_symm_apply K.finite_leftRel v.coeff x
 
 variable (K) in
 /-- When the subgroup order is nonzero, lifting the coefficient at each left coset to
