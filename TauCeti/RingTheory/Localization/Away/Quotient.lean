@@ -67,12 +67,14 @@ instance IsLocalization.Away.quotient {R S : Type*} [CommRing R] [CommRing S] [A
 namespace TauCeti
 
 /-- Let `φ : R →+* R'` and `π : R' →+* Q` be ring homomorphisms such that `π ∘ φ` is surjective
-with kernel contained in the radical of `(f)`. Then every prime ideal of `R` is the contraction of
-a prime ideal of `R'` or of a localization `R₂` of `R` away from `f`: the maps `Spec R' → Spec R`
-and `Spec R_f → Spec R` are jointly surjective (Stacks, Lemma 15.92.3). A prime containing `f`
-contains `ker (π ∘ φ)` and lifts through `Q` to `R'`; a prime avoiding `f` lifts to `R₂`. -/
+with kernel contained in the radical of `(f)`. Then each prime `p` of `R` is the contraction of
+a prime ideal of `R'` or of a localization `R₂` of `R` away from `f`. If `f ∈ p`, then `p` contains
+`ker (π ∘ φ)` and lifts through `Q` to `R'`. Otherwise, `p` lifts to `R₂`.
+
+For commutative rings, this gives the joint surjectivity of `Spec R' → Spec R` and
+`Spec R_f → Spec R` in the setting of Stacks, Lemma 15.92.3. -/
 theorem exists_isPrime_comap_eq_of_surjective_comp {R R' Q R₂ : Type*} [CommRing R]
-    [CommSemiring R'] [CommSemiring Q] [CommSemiring R₂] [Algebra R R₂]
+    [Semiring R'] [Semiring Q] [CommSemiring R₂] [Algebra R R₂]
     {φ : R →+* R'} {π : R' →+* Q} (f : R) [IsLocalization.Away f R₂]
     (hsurj : Function.Surjective (π.comp φ))
     (hker : RingHom.ker (π.comp φ) ≤ (Ideal.span {f}).radical)

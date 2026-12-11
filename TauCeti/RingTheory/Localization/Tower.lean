@@ -100,7 +100,7 @@ theorem iff_of_isLocalization_algebraMapSubmonoid (M : Submonoid A)
       refine ⟨k * m, M.mul_mem hk m.property, k * a, ?_⟩
       simpa [map_mul, mul_assoc, mul_left_comm, mul_comm] using hbm
     · have h' : algebraMap A S x = algebraMap A S y := by
-        rw [IsScalarTower.algebraMap_apply A B S, IsScalarTower.algebraMap_apply A B S, h]
+        simpa only [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap B S) h
       obtain ⟨m, hm⟩ := exists_of_eq (M := M) h'
       exact ⟨m, m.property, hm⟩
   · rintro ⟨hsurj, heq⟩
@@ -112,18 +112,13 @@ theorem iff_of_isLocalization_algebraMapSubmonoid (M : Submonoid A)
           obtain ⟨⟨b, _, m, hm, rfl⟩, hs⟩ := surj (Algebra.algebraMapSubmonoid B M) s
           obtain ⟨k, hk, a, ha⟩ := hsurj b
           refine ⟨⟨a, k * m, M.mul_mem hk hm⟩, ?_⟩
-          calc
-            s * algebraMap A S (k * m)
-                = s * algebraMap B S (algebraMap A B m) * algebraMap B S (algebraMap A B k) := by
-                  rw [map_mul, IsScalarTower.algebraMap_apply A B S,
-                    IsScalarTower.algebraMap_apply A B S, mul_comm (algebraMap B S _), mul_assoc]
-            _ = algebraMap B S b * algebraMap B S (algebraMap A B k) := by rw [hs]
-            _ = algebraMap B S (algebraMap A B k * b) := by rw [← map_mul, mul_comm]
-            _ = algebraMap A S a := by rw [ha, ← IsScalarTower.algebraMap_apply]
+          have ha' := congrArg (algebraMap B S) ha
+          simp only [map_mul, ← IsScalarTower.algebraMap_apply] at hs ha' ⊢
+          rw [mul_left_comm, hs, ha']
         exists_of_eq {x y} h := by
-          rw [IsScalarTower.algebraMap_apply A B S, IsScalarTower.algebraMap_apply A B S] at h
+          simp only [IsScalarTower.algebraMap_apply A B S] at h
           obtain ⟨⟨_, m, hm, rfl⟩, hxy⟩ := exists_of_eq (M := Algebra.algebraMapSubmonoid B M) h
-          rw [← map_mul, ← map_mul] at hxy
+          simp only [← map_mul] at hxy
           obtain ⟨k, hk, hkxy⟩ := heq (m * x) (m * y) hxy
           exact ⟨⟨k * m, M.mul_mem hk hm⟩, by simpa [mul_assoc] using hkxy⟩ }
 

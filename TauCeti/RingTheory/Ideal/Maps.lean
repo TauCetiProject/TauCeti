@@ -69,9 +69,10 @@ if and only if `f x = f y`. Unlike `RingHom.sub_mem_ker_iff`, the target `S` nee
 semiring. -/
 theorem RingHom.sub_mem_ker_iff_eq {R S F : Type*} [Ring R] [Semiring S]
     [FunLike F R S] [RingHomClass F R S] (f : F) {x y : R} :
-    x - y ∈ RingHom.ker f ↔ f x = f y :=
-  ⟨fun h ↦ by rw [← sub_add_cancel x y, map_add, RingHom.mem_ker.mp h, zero_add],
-   fun h ↦ by rw [RingHom.mem_ker, sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]⟩
+    x - y ∈ RingHom.ker f ↔ f x = f y := by
+  -- Addition by `f y` is cancellable even when addition in `S` need not be.
+  rw [RingHom.mem_ker, ← ((AddGroup.isAddUnit y).map f).add_left_inj]
+  simp only [← map_add, sub_add_cancel, zero_add]
 
 namespace Ideal
 

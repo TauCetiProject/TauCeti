@@ -339,10 +339,12 @@ theorem glueingPair_iff_exactSquare [IsLocalization.Away f R₂]
         (injective_algebraMap_prod_iff_injOn_torsion' R' R₂).mp h.injective,
         surjOn_torsion'_of_exact h.exact⟩ }⟩
 
-omit [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
+end ExactSquare
+
 /-- Every prime ideal of `R` is the contraction of a prime ideal of `R'` or of `R_f` for a glueing
 pair `(R → R', f)` (Stacks, Lemma 15.92.3). -/
-theorem GlueingPair.exists_isPrime_comap_eq (h : GlueingPair R' f) [IsLocalization.Away f R₂]
+theorem GlueingPair.exists_isPrime_comap_eq {R₂ : Type*} [CommSemiring R₂] [Algebra R R']
+    [Algebra R R₂] {f : R} (h : GlueingPair R' f) [IsLocalization.Away f R₂]
     (p : Ideal R) [p.IsPrime] :
     (∃ P : Ideal R', P.IsPrime ∧ P.comap (algebraMap R R') = p) ∨
       ∃ P : Ideal R₂, P.IsPrime ∧ P.comap (algebraMap R R₂) = p := by
@@ -354,7 +356,5 @@ theorem GlueingPair.exists_isPrime_comap_eq (h : GlueingPair R' f) [IsLocalizati
   refine exists_isPrime_comap_eq_of_surjective_comp f hsurj ?_ p
   rw [← RingHom.comap_ker, Ideal.mk_ker]
   simpa [Ideal.map_span] using (h.quotient_injective 1).le.trans Ideal.le_radical
-
-end ExactSquare
 
 end TauCeti
