@@ -18,11 +18,12 @@ Let `p, h ∈ ℝ[X]`. The trace form of `A = ℝ[X] ⧸ (p)` twisted by `h` is 
 `(α, β) ↦ Tr_{A/ℝ} (α h β)`, whose quadratic form is `α ↦ Tr_{A/ℝ} (α² h)`. For `p ≠ 0` of
 degree `n`, its Gram matrix in the basis `1, x, …, x^(n-1)` is Hermite's matrix
 `(Tr_{A/ℝ} (x^(i+j) h))_(i, j)`. Its signature is the Tarski query `Polynomial.tarskiQuery p h`:
-the number of distinct real roots of `p` at which `h` is positive minus the number at which `h` is
-negative (`AdjoinRoot.sigPos_sub_sigNeg_traceForm_compl₂_lmul_mk`). Repeated roots are counted
-once and non-real roots not at all. For `h = 1` this is Sylvester's theorem: the signature of the
-trace form of `ℝ[X] ⧸ (p)` is the number of distinct real roots of `p`
-(`AdjoinRoot.sigPos_sub_sigNeg_traceForm`).
+for `p ≠ 0`, this is the number of distinct real roots of `p` at which `h` is positive minus
+the number at which `h` is negative
+(`Polynomial.sigPos_sub_sigNeg_traceForm_adjoinRoot_compl₂_lmul_mk`). Repeated roots are counted
+once and non-real roots not at all. For `p ≠ 0` and `h = 1` this is Sylvester's theorem: the
+signature of the trace form of `ℝ[X] ⧸ (p)` is the number of distinct real roots of `p`
+(`Polynomial.sigPos_sub_sigNeg_traceForm_adjoinRoot`).
 
 The trace form of `h` is thus a second way, besides Sturm sequences, to compute the Tarski query
 `Polynomial.tarskiQuery p h`. The Sturm–Tarski theorem
@@ -34,7 +35,8 @@ a twisted trace form of a finite-dimensional real algebra,
 `TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`, since the `ℝ`-algebra maps `ℝ[X] ⧸ (p) → ℝ`
 are the evaluations at the real roots of `p`. For `p = 0` the algebra `ℝ[X]` is
 infinite-dimensional, both indices of inertia are `0` by Mathlib's convention, and so is the
-Tarski query.
+Tarski query, because Mathlib defines `0.roots` to be empty; this does not count the zeros of
+the zero polynomial.
 
 ## References
 
@@ -49,27 +51,16 @@ public section
 
 open Polynomial Module QuadraticMap
 
-namespace AdjoinRoot
+namespace Polynomial
 
-/-- For `p ≠ 0`, the `ℝ`-algebra maps `AdjoinRoot p → ℝ` at which the class of `h` satisfies `P`
-are counted by the distinct real roots of `p` at which `h` satisfies `P`. -/
-private theorem natCard_algHom_eq_card_filter {p : ℝ[X]} (hp : p ≠ 0) (h : ℝ[X]) (P : ℝ → Prop)
-    [DecidablePred P] :
-    Nat.card {φ : AdjoinRoot p →ₐ[ℝ] ℝ // P (φ (mk p h))} =
-      (p.roots.toFinset.filter fun r ↦ P (h.eval r)).card := by
-  rw [← Nat.card_eq_finsetCard]
-  refine Nat.card_congr <| ((algHomEquiv ℝ p).subtypeEquiv
-      (q := fun x ↦ P (h.eval x.val)) fun φ ↦ ?_).trans <|
-    (Equiv.subtypeSubtypeEquivSubtypeInter (fun x : ℝ ↦ aeval x p = 0)
-      fun x ↦ P (h.eval x)).trans <| Equiv.subtypeEquivRight fun x ↦ ?_
-  · rw [algHom_mk, coe_algHomEquiv_apply, coe_aeval_eq_eval]
-  · simp [mem_roots hp]
+open AdjoinRoot
 
 /-- **The signature of the trace form of `h` on `ℝ[X] ⧸ (p)`** is the Tarski query of `h` at the
-roots of `p`: the number of distinct real roots of `p` at which `h` is positive minus the number
-at which `h` is negative. Repeated roots are counted once and non-real roots not at all. For
-`p = 0` both sides are `0`. -/
-theorem sigPos_sub_sigNeg_traceForm_compl₂_lmul_mk (p h : ℝ[X]) :
+roots of `p`. For `p ≠ 0`, this is the number of distinct real roots of `p` at which `h` is
+positive minus the number at which `h` is negative. Repeated roots are counted once and non-real
+roots not at all. For `p = 0` both sides are `0` because Mathlib defines `0.roots` to be empty;
+they do not count the zeros of the zero polynomial. -/
+theorem sigPos_sub_sigNeg_traceForm_adjoinRoot_compl₂_lmul_mk (p h : ℝ[X]) :
     (sigPos (LinearMap.BilinMap.toQuadraticMap ((Algebra.traceForm ℝ (AdjoinRoot p)).compl₂
         (Algebra.lmul ℝ (AdjoinRoot p) (mk p h)))) : ℤ) -
         sigNeg (LinearMap.BilinMap.toQuadraticMap ((Algebra.traceForm ℝ (AdjoinRoot p)).compl₂
@@ -86,13 +77,14 @@ theorem sigPos_sub_sigNeg_traceForm_compl₂_lmul_mk (p h : ℝ[X]) :
   rw [TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul, tarskiQuery_eq_card_sub_card,
     natCard_algHom_eq_card_filter hp h (0 < ·), natCard_algHom_eq_card_filter hp h (· < 0)]
 
-/-- **Sylvester's theorem.** The signature of the trace form of `ℝ[X] ⧸ (p)` is the number of
-distinct real roots of `p`. For `p = 0` both sides are `0`. -/
-theorem sigPos_sub_sigNeg_traceForm (p : ℝ[X]) :
+/-- **Sylvester's theorem.** For `p ≠ 0`, the signature of the trace form of `ℝ[X] ⧸ (p)` is the
+number of distinct real roots of `p`. The formal identity also holds for `p = 0`: both sides are `0`
+because Mathlib defines `0.roots` to be empty, rather than counting its zeros. -/
+theorem sigPos_sub_sigNeg_traceForm_adjoinRoot (p : ℝ[X]) :
     (sigPos (LinearMap.BilinMap.toQuadraticMap (Algebra.traceForm ℝ (AdjoinRoot p))) : ℤ) -
         sigNeg (LinearMap.BilinMap.toQuadraticMap (Algebra.traceForm ℝ (AdjoinRoot p))) =
       p.roots.toFinset.card := by
-  have := sigPos_sub_sigNeg_traceForm_compl₂_lmul_mk p 1
-  rwa [map_one, map_one, Module.End.one_eq_id, LinearMap.compl₂_id, tarskiQuery_one_right] at this
+  simpa only [map_one, Module.End.one_eq_id, LinearMap.compl₂_id, tarskiQuery_one_right] using
+    sigPos_sub_sigNeg_traceForm_adjoinRoot_compl₂_lmul_mk p 1
 
-end AdjoinRoot
+end Polynomial

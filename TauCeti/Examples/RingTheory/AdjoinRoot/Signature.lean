@@ -15,7 +15,7 @@ The polynomial `p = x² (x − 1)` has the distinct real roots `0` and `1`, the 
 double. The real points of the ideal `(p)` are counted twice over, and both counts give `2`:
 
 * by the signature of the trace form of `ℝ[x] ⧸ (p)`
-  (`AdjoinRoot.sigPos_sub_sigNeg_traceForm`), which counts each real root once, although
+  (`Polynomial.sigPos_sub_sigNeg_traceForm_adjoinRoot`), which counts each real root once, although
   `ℝ[x] ⧸ (p)` has dimension `3`;
 * by the drop in sign variations from `-∞` to `+∞` of the Sturm sequence of `p` and `p'`
   (`TauCeti.Sturm.card_roots_toFinset_univ`).
@@ -33,14 +33,14 @@ open Polynomial QuadraticMap
 namespace TauCeti.Examples.AdjoinRootSignature
 
 /-- The distinct roots of `x² (x − 1)` are `0` and `1`. -/
-theorem roots_toFinset_X_sq_mul_X_sub_one :
+private theorem roots_toFinset_X_sq_mul_X_sub_one :
     (X ^ 2 * (X - C 1) : ℝ[X]).roots.toFinset = {0, 1} := by
   classical
   have h : (X ^ 2 * (X - C 1) : ℝ[X]) ≠ 0 :=
     mul_ne_zero (pow_ne_zero _ X_ne_zero) (X_sub_C_ne_zero 1)
-  rw [roots_mul h, roots_X_pow, roots_X_sub_C]
   ext r
-  simp
+  simp only [Multiset.mem_toFinset, Polynomial.mem_roots h]
+  simp [Polynomial.IsRoot.def, sub_eq_zero]
 
 /-- The trace form of `ℝ[x] ⧸ (x² (x − 1))` has signature `2`, the number of distinct real roots
 of `x² (x − 1)`. -/
@@ -49,7 +49,7 @@ theorem sigPos_sub_sigNeg_traceForm_X_sq_mul_X_sub_one :
         (Algebra.traceForm ℝ (AdjoinRoot (X ^ 2 * (X - C 1) : ℝ[X])))) : ℤ) -
         sigNeg (LinearMap.BilinMap.toQuadraticMap
           (Algebra.traceForm ℝ (AdjoinRoot (X ^ 2 * (X - C 1) : ℝ[X])))) = 2 := by
-  rw [AdjoinRoot.sigPos_sub_sigNeg_traceForm, roots_toFinset_X_sq_mul_X_sub_one]
+  rw [Polynomial.sigPos_sub_sigNeg_traceForm_adjoinRoot, roots_toFinset_X_sq_mul_X_sub_one]
   simp
 
 /-- The Sturm sequence of `x² (x − 1)` and its derivative loses `2` sign variations from `-∞` to

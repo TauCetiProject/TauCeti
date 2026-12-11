@@ -132,7 +132,10 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   into any map of residue rings that keeps the classes of polynomials, such as the reduction
   `Ideal.Quotient.factor`.
 
-Stated over arbitrary commutative rings.
+The filtered count `AdjoinRoot.natCard_algHom_eq_card_filter` identifies algebra maps satisfying
+a predicate on a polynomial class with the corresponding distinct-root count, over integral domains.
+
+Otherwise stated over arbitrary commutative rings.
 The exception is `Irreducible.orderOf_eq_orderOf_root`, which is stated over a field.
 
 ## Provenance
@@ -290,6 +293,22 @@ theorem algHomEquiv_symm_apply_mk {f : R[X]} (x : {x : S // aeval x f = 0}) (q :
   rw [algHom_mk, algHomEquiv_symm_apply_root]
 
 end AlgHomEquiv
+
+/-- For `p ≠ 0`, the `R`-algebra maps `AdjoinRoot p → R` at which the class of `h` satisfies `P`
+are counted by the distinct roots of `p` at which `h` satisfies `P`. -/
+theorem natCard_algHom_eq_card_filter [IsDomain R] [DecidableEq R] {p : R[X]}
+    (hp : p ≠ 0) (h : R[X]) (P : R → Prop)
+    [DecidablePred P] :
+    Nat.card {φ : AdjoinRoot p →ₐ[R] R // P (φ (mk p h))} =
+      (p.roots.toFinset.filter fun r ↦ P (h.eval r)).card := by
+  rw [← Nat.card_eq_finsetCard]
+  refine Nat.card_congr <| ((algHomEquiv R p).subtypeEquiv
+      (q := fun x ↦ P (h.eval x.val)) fun φ ↦ ?_).trans <|
+    (Equiv.subtypeSubtypeEquivSubtypeInter (fun x : R ↦ aeval x p = 0)
+      fun x ↦ P (h.eval x)).trans <| Equiv.subtypeEquivRight fun x ↦ ?_
+  · change P (φ (mk p h)) ↔ P (h.eval (φ (root p)))
+    simp [algHom_mk]
+  · simp [mem_roots hp]
 
 /-- A Bézout relation `a * f + w * v = 1` makes `mk f w` and `mk f v` inverses in
 `AdjoinRoot f`. -/
