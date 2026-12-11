@@ -223,9 +223,8 @@ public theorem normalizedFrickeOperator_level_one {k : ℤ}
     (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
     normalizedFrickeOperator (N := 1) k f = f := by
   apply DFunLike.coe_injective
-  rw [coe_normalizedFrickeOperator, atkinLehnerNormalizer_one, one_smul, frickeGL_one,
-    SlashInvariantFormClass.slash_action_eq _ _ (Subgroup.mem_map_of_mem _ ((Gamma1_mem 1 _).mpr
-      ⟨Subsingleton.elim _ _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩))]
+  rw [coe_normalizedFrickeOperator, atkinLehnerNormalizer_one, one_smul,
+    SlashInvariantFormClass.slash_action_eq _ _ frickeGL_one_mem]
 
 /-- **At level one `𝒲₁` is the identity** on cusp forms, as on modular forms
 (`normalizedFrickeOperator_level_one`). -/
@@ -234,9 +233,8 @@ public theorem normalizedFrickeOperatorCusp_level_one {k : ℤ}
     (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) :
     normalizedFrickeOperatorCusp (N := 1) k f = f := by
   apply DFunLike.coe_injective
-  rw [coe_normalizedFrickeOperatorCusp, atkinLehnerNormalizer_one, one_smul, frickeGL_one,
-    SlashInvariantFormClass.slash_action_eq _ _ (Subgroup.mem_map_of_mem _ ((Gamma1_mem 1 _).mpr
-      ⟨Subsingleton.elim _ _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩))]
+  rw [coe_normalizedFrickeOperatorCusp, atkinLehnerNormalizer_one, one_smul,
+    SlashInvariantFormClass.slash_action_eq _ _ frickeGL_one_mem]
 
 /-! ### The bundled automorphism -/
 
