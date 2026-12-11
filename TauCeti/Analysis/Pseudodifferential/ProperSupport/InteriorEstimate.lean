@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Zygmund.Basic
-public import TauCeti.Analysis.Pseudodifferential.BesovSpace
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegularity
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
