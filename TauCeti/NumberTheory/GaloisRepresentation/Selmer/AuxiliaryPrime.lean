@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.FromU1
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.TameInertia
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
 /-!
 # Auxiliary sets and auxiliary prime data
 
 Let `E` be a CM field, `G_E = Gal(E^alg/E)`, and write `conj v` for the conjugate of a finite place
-`v` of `E`. The Selmer bounds for anticyclotomic twists control Selmer groups by allowing
-ramification at auxiliary primes of prime norm, each carrying an anticyclotomic character that is
-ramified only at it and its conjugate. This file defines the two notions of this bookkeeping.
+`v` of `E`. Selmer groups of anticyclotomic twists can be bounded by allowing ramification at
+auxiliary primes of prime norm, each carrying an anticyclotomic character that is ramified only at
+it and its conjugate. This file defines the two notions of this bookkeeping.
 
 * An *auxiliary set* for a set `S` of finite places is a finite set `I` of places of prime norm
   with `v ∉ S`, `conj v ∉ S` and `conj v ∉ I` for `v ∈ I`
@@ -27,9 +28,9 @@ ramified only at it and its conjugate. This file defines the two notions of this
 
 A place of `E^alg` above `P` is a maximal ideal `Q` of the integral closure of `𝓞 E` in `E^alg`
 lying over `P`; its Frobenius elements and inertia group are
-`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and `TauCeti.GaloisRep.inertiaGroup`. Tame
-generators are `TauCeti.GaloisRep.IsTameGeneratorAt`
-(`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/TameInertia.lean`).
+`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and `TauCeti.GaloisRep.inertiaGroup`. A tame
+generator at `Q` is `ValuationSubring.IsTameGeneratorAt` at the valuation subring
+`Q.valuationSubringAtPrime (AlgebraicClosure E)` above `P`.
 
 ## Main definitions
 
@@ -47,20 +48,20 @@ generators are `TauCeti.GaloisRep.IsTameGeneratorAt`
   its conjugate.
 * `TauCeti.GaloisRep.IsAuxPrimeData.anti`: auxiliary prime data relative to `T` are auxiliary prime
   data relative to every subset of `T`.
+* `TauCeti.GaloisRep.IsAuxPrimeData.mem_inertiaGroup`: the tame generator lies in the inertia
+  group at `Q`.
 
 ## Implementation notes
 
-The roadmap takes for `γ` *the* tame generator chosen at `Q`; here `γ` is any element with
-`TauCeti.GaloisRep.IsTameGeneratorAt P Q γ`, so the definitions do not depend on a choice.
+`γ` is any tame generator at `Q`, not a chosen one, so the definitions do not depend on a choice.
+That `Q` is maximal is an instance argument, as `Q.valuationSubringAtPrime` needs `Q` prime.
 
 The character takes values in `Multiplicative (ZMod q)`, the commutative monoid in which
-`TauCeti.GaloisRep.IsFromU1` is stated, and is written `χ` (the roadmap writes `λ`, keeping `χ` for
-the cyclotomic character); `χ(γ) = 1 ∈ ℤ/q` reads `χ γ = Multiplicative.ofAdd 1`.
+`TauCeti.GaloisRep.IsFromU1` is stated; `χ(γ) = 1 ∈ ℤ/q` reads `χ γ = Multiplicative.ofAdd 1`.
 
-If `conj P ∈ T`, a character that comes from `U(1)` for `T` and `{P}` is unramified at `P`
-(IdelicReciprocityCountsAndCyclotomicClassGroups §7.4 (c)), so `χ(γ) = 0` and auxiliary prime data
-exist only for `q = 1`. The roadmap uses them relative to sets `T ⊆ S ∪ {w ∣ ℓ}` with
-`P, conj P ∉ S`.
+If `conj P ∈ T`, a character that comes from `U(1)` for `T` and `{P}` is unramified at `P`, so
+`χ(γ) = 0` and auxiliary prime data exist only for `q = 1`. They are meant for sets `T` with
+`P, conj P ∉ T`.
 
 ## Provenance
 
@@ -70,7 +71,7 @@ The notions follow `New.IsAuxiliary`, `New.Selmer.AuxPrimeData` and `New.IsAuxPr
 Copyright 2026 Anthropic, PBC). **Adapted, not copied**: places of `E^alg` are maximal ideals of
 the integral closure of `𝓞 E`, the Frobenius condition is Tau Ceti's
 `IsArithFrobAtIntegralPrime`, and the chosen tame generator is replaced by the predicate
-`IsTameGeneratorAt`.
+`ValuationSubring.IsTameGeneratorAt`.
 -/
 
 public section
@@ -137,6 +138,7 @@ theorem disjoint_image_conjPlace [DecidableEq (HeightOneSpectrum (𝓞 E))]
   exact h.conjPlace_notMem_self hw hv
 
 /-- The empty set is auxiliary for every `S`. -/
+@[simp]
 theorem empty (S : Finset (HeightOneSpectrum (𝓞 E))) : IsAuxiliarySet S ∅ := by
   simp [IsAuxiliarySet]
 
@@ -151,20 +153,19 @@ for `T` and `{P}`, `N P ≡ 1 (mod q)`, `Q` is a maximal ideal over `P`, `φ` is
 Frobenius element at `Q`, `γ` is a tame generator at `Q` with `χ(γ) = 1 ∈ ℤ/q`, `P ∉ T`, and
 `conj P ≠ P`. -/
 structure IsAuxPrimeData (T : Set (HeightOneSpectrum (𝓞 E))) (P : HeightOneSpectrum (𝓞 E))
-    (q : ℕ) (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)))
+    (q : ℕ) (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) [Q.IsMaximal]
     (φ γ : Field.absoluteGaloisGroup E)
     (χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)) : Prop
     extends IsFromU1 T {P} χ where
   /-- The norm of `P` is `≡ 1 (mod q)`. -/
   card_modEq : Nat.card (𝓞 E ⧸ P.asIdeal) ≡ 1 [MOD q]
-  /-- `Q` is a maximal ideal. -/
-  isMaximal : Q.IsMaximal
   /-- `Q` lies over `P`. -/
   liesOver : Q.LiesOver P.asIdeal
   /-- `φ` is an arithmetic Frobenius element at `Q`. -/
   isArithFrob : IsArithFrobAtIntegralPrime φ Q
   /-- `γ` is a tame generator at `Q`. -/
-  isTameGenerator : IsTameGeneratorAt P Q γ
+  isTameGenerator :
+    (Q.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt P γ
   /-- `χ(γ) = 1 ∈ ℤ/q`. -/
   apply_tameGenerator : χ γ = Multiplicative.ofAdd 1
   /-- `P ∉ T`. -/
@@ -175,7 +176,8 @@ structure IsAuxPrimeData (T : Set (HeightOneSpectrum (𝓞 E))) (P : HeightOneSp
 namespace IsAuxPrimeData
 
 variable {T T' : Set (HeightOneSpectrum (𝓞 E))} {P : HeightOneSpectrum (𝓞 E)} {q : ℕ}
-  {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} {φ γ : Field.absoluteGaloisGroup E}
+  {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsMaximal]
+  {φ γ : Field.absoluteGaloisGroup E}
   {χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)}
 
 /-- Auxiliary prime data relative to `T` are auxiliary prime data relative to every `T' ⊆ T`. -/
@@ -183,7 +185,6 @@ theorem anti (h : IsAuxPrimeData T P q Q φ γ χ) (hT : T' ⊆ T) :
     IsAuxPrimeData T' P q Q φ γ χ where
   toIsFromU1 := h.toIsFromU1.anti_left hT
   card_modEq := h.card_modEq
-  isMaximal := h.isMaximal
   liesOver := h.liesOver
   isArithFrob := h.isArithFrob
   isTameGenerator := h.isTameGenerator
@@ -193,7 +194,7 @@ theorem anti (h : IsAuxPrimeData T P q Q φ γ χ) (hT : T' ⊆ T) :
 
 /-- The tame generator of auxiliary prime data lies in the inertia group at `Q`. -/
 theorem mem_inertiaGroup (h : IsAuxPrimeData T P q Q φ γ χ) : γ ∈ inertiaGroup E Q :=
-  h.isTameGenerator.mem_inertiaGroup
+  (inertiaGroup_eq_map_inertiaSubgroup Q).symm ▸ h.isTameGenerator.mem_inertia
 
 end IsAuxPrimeData
 
