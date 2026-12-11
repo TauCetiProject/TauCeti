@@ -62,6 +62,29 @@ theorem aeval_eq_of_toFractionRing_eq (φ : QsfZero K →+* R)
       rw [hclear, heval_apply]
     _ = φ a * φ (algebraMap (MvPolynomial K ℕ) _ den) := by rw [← map_mul, hfrac]
 
+/-- A ring homomorphism out of the integral Laurent ring that agrees with a specialization `φ`
+on the variables sends every integral Laurent representative to the specialized value. -/
+theorem apply_eq_of_toFractionRing_eq (g : LaurentRing ℤ K →+* R) (φ : QsfZero K →+* R)
+    (hg : ∀ i, g (LaurentRing.X i) = φ (X i)) {p : LaurentRing ℤ K} {a : QsfZero K}
+    (h : LaurentRing.toPolynomialFractionRing p = toFractionRing K a) :
+    g p = φ a := by
+  have hcomp : g.toIntAlgHom = LaurentRing.aeval fun i ↦ Units.map φ (Qsf.X i) :=
+    LaurentRing.algHom_ext fun i ↦ (hg i).trans (by simp [Qsf.val_X])
+  exact (DFunLike.congr_fun hcomp p).trans (aeval_eq_of_toFractionRing_eq φ h)
+
+/-- A ring homomorphism out of the integral polynomial ring that agrees with a specialization `φ`
+on the variables sends every integral polynomial representative to the specialized value. -/
+theorem apply_eq_of_toFractionRing_toLaurent_eq (f : MvPolynomial K ℤ →+* R)
+    (φ : QsfZero K →+* R) (hf : ∀ i, f (MvPolynomial.X i) = φ (X i)) {q : MvPolynomial K ℤ}
+    {a : QsfZero K}
+    (h : LaurentRing.toPolynomialFractionRing (MvPolynomial.toLaurent q) = toFractionRing K a) :
+    f q = φ a := by
+  have hcomp : f = (LaurentRing.aeval fun i ↦ Units.map φ (Qsf.X i)).toRingHom.comp
+      MvPolynomial.toLaurent.toRingHom :=
+    MvPolynomial.ringHom_ext (fun n ↦ by simp) fun i ↦ by simpa [Qsf.val_X] using hf i
+  rw [hcomp]
+  exact aeval_eq_of_toFractionRing_eq φ h
+
 /-- An integral Laurent polynomial agreeing with a subtraction-free rational function in the
 polynomial fraction field also agrees with its image in the Laurent fraction field. -/
 theorem algebraMap_eq_toLaurentFractionRing_of_toPolynomialFractionRing_eq

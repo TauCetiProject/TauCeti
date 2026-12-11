@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Matrix
+public import TauCeti.RepresentationTheory.Quiver.Kronecker.CartanMap
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.EulerForm
 public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Simple.ExtEuler
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
@@ -46,6 +46,8 @@ calculation obtained from the length-one projective resolutions of the two verte
 * `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_src` and
   `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_tgt`: the Cartan map sends `[P₁]` to
   `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
+* `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src_A2`: the inverse of the
+  Cartan equivalence sends `[S₁]` to `[P₁] - [P₂]`.
 * `TauCeti.Quiver.Kronecker.submatrix_toMatrix_eulerForm_eq_eulerMatrixA2`: the quiver Euler
   matrix is
   `[1, -1; 0, 1]`.
@@ -136,6 +138,17 @@ theorem cartanMap_vertexProjective_tgt (k : Type v) [Field k] :
       ExactK0.of (vertexSimpleModuleFG k (Kronecker A) tgt) := by
   rw [PathAlgebra.cartanMap_vertexProjective]
   simp
+
+/-- **The inverse of the Cartan equivalence of `1 ⟶ 2` sends `[S₁]` to `[P₁] - [P₂]`**, matching
+the finite projective resolution `0 ⟶ P₂ ⟶ P₁ ⟶ S₁ ⟶ 0`. -/
+theorem cartanEquiv_symm_vertexSimpleModuleFG_src_A2 (k : Type v) [Field k] :
+    (cartanEquiv (pathAlgebra k (Kronecker A))
+        (PathAlgebra.finiteModules_le_admitsFiniteResolution k (Kronecker A))).symm
+        (ExactK0.of.{v} (vertexSimpleModuleFG k (Kronecker A) src)) =
+      ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) src) -
+        ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) tgt) := by
+  rw [cartanEquiv_symm_vertexSimpleModuleFG_src (A := A) k, Nat.card_unique, Nat.cast_one,
+    one_smul]
 
 /-- The Ringel Euler matrix `[1, -1; 0, 1]` of the quiver `1 ⟶ 2`, with vertices ordered source
 first. -/
