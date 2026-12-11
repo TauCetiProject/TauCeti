@@ -33,11 +33,6 @@ open scoped InnerProductSpace
 
 namespace TauCeti.SecondMoment
 
-private theorem one_le_of_card_le_pow_eleven {F : Type*} [Nonempty F] [Fintype F] {b : ℝ}
-    (h : (Fintype.card F : ℝ) ≤ b ^ 11) : 1 ≤ b := by
-  have hq : (1 : ℝ) ≤ Fintype.card F := by exact_mod_cast Fintype.card_pos
-  exact (Odd.pow_le_pow (by decide : Odd 11)).mp (by simpa only [one_pow] using hq.trans h)
-
 /-- The elements where the leading principal minor of order `l` vanishes carry at most
 `3 / b^10` of the total mass. This assumes a field size between `b^10` and `b^11`, the rank
 budget `hr`, and a nonnegative weight `Θ` of positive type (witnessed by `hu`). For every
@@ -60,7 +55,9 @@ theorem sum_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] [Fintyp
         (Fin.castLE hl) (Fin.castLE hl)).det = 0, Θ s ≤ (3 / b ^ 10) * ∑ s, Θ s := by
   classical
   have hm : 0 ≤ ∑ s, Θ s := sum_nonneg fun s _ ↦ hΘ s
-  have hb : 1 ≤ b := one_le_of_card_le_pow_eleven hq₂
+  have hb : 1 ≤ b := by
+    have hq : (1 : ℝ) ≤ Fintype.card F := by exact_mod_cast Fintype.card_pos
+    exact (Odd.pow_le_pow (by decide : Odd 11)).mp (by simpa only [one_pow] using hq.trans hq₂)
   have hbpos : 0 < b := zero_lt_one.trans_le hb
   have h := PositiveType.card_mul_sum_det_submatrix_eq_zero_le π A B
     ⟨Fin.castLE hl, Fin.castLE_injective hl⟩ hΘ hu (div_nonneg hm (by positivity)) hcol hrow
@@ -107,12 +104,13 @@ theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] 
   let Z (s : G) := Bᵀ * (π s : Matrix ι ι F) * A
   let bad (l : Fin n) := univ.filter fun s : G ↦
     ((Z s).submatrix (Fin.castLE l.isLt.le) (Fin.castLE l.isLt.le)).det = 0
-  have hbpos : 0 < b := zero_lt_one.trans_le (one_le_of_card_le_pow_eleven hq₂)
   have hcoeff : (n : ℝ) * (3 / b ^ 10) ≤ 1 / b ^ 4 := by
     calc
       _ = (3 * (n : ℝ)) / b ^ 10 := by ring
-      _ ≤ b ^ 6 / b ^ 10 := div_le_div_of_nonneg_right hn (pow_nonneg hbpos.le _)
-      _ = _ := by field_simp
+      _ ≤ b ^ 6 / b ^ 10 := div_le_div_of_nonneg_right hn (by positivity)
+      _ = _ := by
+        simpa [div_eq_mul_inv, inv_pow, mul_comm] using
+          (inv_pow_sub_of_lt b (by decide : 6 < 10)).symm
   simpa only [bad, Z, Finset.mem_filter, Finset.mem_univ, true_and] using (calc
     ∑ s ∈ univ.filter (fun s : G ↦ ∃ l : Fin n, s ∈ bad l), Θ s
         ≤ ∑ l : Fin n, ∑ s ∈ bad l, Θ s := by
