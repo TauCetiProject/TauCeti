@@ -27,9 +27,10 @@ Let `Z : CommRingCat ⥤ Type*` be a functor on commutative rings with a map
   `a` to `z`, read in `Z(K)` through the inclusion `O ⊆ K`.
 
 The conditions are modelled on the functor of points of a scheme proper over `Spec D`, whose
-separatedness gives the closed diagonal, and whose universal point is the point with values in
+separatedness gives the closed diagonal; as universal point one can take the point with values in
 the product of the rings of a finite affine open cover, the valuative criterion of properness
-supplying the factorisation through `O`. No finiteness condition is imposed.
+supplying the factorisation through `O`. That example is not proved here. No finiteness condition
+is imposed.
 
 ## Main results
 
@@ -47,6 +48,8 @@ supplying the factorisation through `O`. No finiteness condition is imposed.
   `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (declaration `New.Variety.IsProperOver`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. The definition follows the description of this
   declaration.
+* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition, statements
+  and proofs of this file are taken from its `Proper.lean`.
 -/
 
 public section

@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Ideal.Maps
 
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Functors with a closed diagonal
@@ -42,6 +41,8 @@ closed subscheme where the two points agree, the preimage of the diagonal.
   `src/Lib/General/Geometry/EtaleCharts.lean` (declaration `New.Variety.IsSeparatedFunctor`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. The definition follows the description of this
   declaration and is stated for an arbitrary category with a ring-valued functor.
+* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition, statements
+  and proofs of this file are taken from the separated-functor part of its `OpenSubfunctor.lean`.
 -/
 
 public section
