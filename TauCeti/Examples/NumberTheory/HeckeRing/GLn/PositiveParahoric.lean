@@ -52,6 +52,6 @@ example (hϖ : algebraMap ℤ_[p] ℚ_[p] p = ϖ) :
     (IsFractionRing.injective ℤ_[p] ℚ_[p]) hϖ]
   refine positiveParahoricHeckeElem_congr ℤ ϖ _ _ ?_
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 end TauCeti.Examples.PositiveParahoricHecke

@@ -159,18 +159,13 @@ theorem blockTriangularGroup_le_blockCongruenceSubgroup :
 
 /-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
 finite: it contains the kernel of reduction modulo `K ⊓ J`. -/
-theorem finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
+instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
     (blockCongruenceSubgroup lev J K).FiniteIndex := by
   refine Subgroup.finiteIndex_of_le (H := (GeneralLinearGroup.map (n := m)
     (Ideal.Quotient.mk (K ⊓ J))).ker) fun g hg ↦ ?_
   have hgij (i j : m) : (g : Matrix m m R) i j - (1 : Matrix m m R) i j ∈ K ⊓ J := by
-    have h : ((GeneralLinearGroup.map (Ideal.Quotient.mk (K ⊓ J)) g : GL m (R ⧸ K ⊓ J)) :
-        Matrix m m (R ⧸ K ⊓ J)) i j = (1 : Matrix m m (R ⧸ K ⊓ J)) i j := by
-      rw [MonoidHom.mem_ker.mp hg, Units.val_one]
-    rw [GeneralLinearGroup.val_map_apply, Matrix.map_apply,
-      ← Matrix.map_one (Ideal.Quotient.mk (K ⊓ J)) (map_zero _) (map_one _), Matrix.map_apply,
-      Ideal.Quotient.eq] at h
-    exact h
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
+    simpa [Matrix.one_apply, apply_ite] using congr($(MonoidHom.mem_ker.mp hg) i j)
   rw [mem_blockCongruenceSubgroup_iff]
   refine ⟨fun i j h ↦ ?_, fun i j _ ↦ (hgij i j).2⟩
   simpa [Matrix.one_apply_ne (ne_of_apply_ne lev h.ne')] using hgij i j
