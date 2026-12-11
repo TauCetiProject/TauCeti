@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Complex.Angle
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Normalize
@@ -77,6 +78,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `z` is `r exp (iπφ)` with `r > 0`, and `φ` is unique modulo `2`.
 * `Complex.norm_mul_exp_ofReal_mul_I`, `Complex.one_add_mul_exp_ofReal_mul_I_mem_slitPlane`:
   `‖c exp (ix)‖ = ‖c‖`, so `1 + c exp (ix) ∈ slitPlane` for `‖c‖ < 1`.
+* `Complex.exists_exp_neg_pi_mul_mul_I_eq`: every nonzero complex number is `exp (-iπλ)`.
 * `Complex.conj_div_eq_exp_of_eq_norm_mul_exp`: `conj w / w = exp (-2 i θ)` for
   `w = ‖w‖ · exp (i θ) ≠ 0`.
 * `Complex.div_conj_eq_exp_two_mul_arg_mul_I`: `z / conj z = exp (2 i arg z)` for `z ≠ 0`.
@@ -143,6 +145,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.imMulCLM`, `Complex.hasFDerivAt_arg`, `Complex.fderiv_arg`,
   `Complex.iteratedFDeriv_one_arg`: the real derivative of the argument at `z ∈ slitPlane` is the
   form `v ↦ Im (v / z)`.
+* `Complex.strictMono_add_arg_div_pi`: for `‖c‖ < 1`, `φ ↦ φ + arg (1 + c exp (-2πiφ)) / π` is
+  strictly increasing.
 * `ContDiff.contDiffAt_comp_arg`: a smooth `2π`-periodic function of the argument is smooth away
   from the origin.
 * `TauCeti.image_polar_rectangle_eq_slitPlane_inter`,
@@ -372,6 +376,17 @@ theorem norm_mul_exp_ofReal_mul_I (c : ℂ) (x : ℝ) : ‖c * exp (↑x * I)‖
 theorem one_add_mul_exp_ofReal_mul_I_mem_slitPlane {c : ℂ} (hc : ‖c‖ < 1) (x : ℝ) :
     1 + c * exp (↑x * I) ∈ slitPlane :=
   mem_slitPlane_of_norm_lt_one ((norm_mul_exp_ofReal_mul_I c x).trans_lt hc)
+
+/-- Every nonzero complex number is `exp (-iπλ)` for some `λ ∈ ℂ`. -/
+theorem exists_exp_neg_pi_mul_mul_I_eq {a : ℂ} (ha : a ≠ 0) :
+    ∃ l : ℂ, exp (-(π : ℂ) * l * I) = a := by
+  obtain ⟨w, rfl⟩ : a ∈ Set.range exp := by
+    rw [range_exp]
+    exact Set.mem_compl_singleton_iff.2 ha
+  refine ⟨I * w / π, congrArg exp ?_⟩
+  field_simp
+  rw [I_sq]
+  ring
 
 open ComplexConjugate in
 /-- **The phase of `conj w / w`.** If `w = ‖w‖ · exp (i θ)` is nonzero, then
@@ -895,6 +910,43 @@ theorem iteratedFDeriv_one_arg {z : ℂ} (hz : z ∈ slitPlane) :
     iteratedFDeriv ℝ 1 arg z = (continuousMultilinearCurryFin1 ℝ ℂ ℝ).symm (imMulCLM z⁻¹) := by
   ext m
   simp [fderiv_arg hz]
+
+/-- For `‖c‖ < 1`, the phase `φ + arg (1 + c exp (-2πiφ)) / π` of `exp (iπφ) + c exp (-iπφ)` is
+strictly increasing in `φ`. -/
+theorem strictMono_add_arg_div_pi {c : ℂ} (hc : ‖c‖ < 1) :
+    StrictMono fun φ : ℝ ↦ φ + arg (1 + c * exp (↑(-(2 * π * φ)) * I)) / π := by
+  refine strictMono_of_deriv_pos fun φ ↦ ?_
+  set u := c * exp (↑(-(2 * π * φ)) * I) with hu
+  have hw : 1 + u ∈ slitPlane := one_add_mul_exp_ofReal_mul_I_mem_slitPlane hc _
+  have hu' : HasDerivAt (fun φ : ℝ ↦ 1 + c * exp (↑(-(2 * π * φ)) * I))
+      (u * (↑(-(2 * π)) * I)) φ := by
+    have h := (((((hasDerivAt_id φ).const_mul (-(2 * π))).ofReal_comp.mul_const I).cexp).const_mul
+      c).const_add 1
+    simpa [hu, mul_assoc] using h
+  have hF : HasDerivAt (fun φ : ℝ ↦ φ + arg (1 + c * exp (↑(-(2 * π * φ)) * I)) / π)
+      (1 + imMulCLM (1 + u)⁻¹ (u * (↑(-(2 * π)) * I)) / π) φ :=
+    (hasDerivAt_id' φ).add (((hasFDerivAt_arg hw).comp_hasDerivAt φ hu').div_const π)
+  rw [hF.deriv]
+  -- The derivative is `(1 - |u|²) / |1 + u|²`.
+  have hD : 0 < normSq (1 + u) := normSq_pos.2 (slitPlane_ne_zero hw)
+  have hu2 : normSq u < 1 := by
+    have hu1 : ‖u‖ < 1 := by
+      rw [hu]
+      exact (norm_mul_exp_ofReal_mul_I c _).trans_lt hc
+    rw [normSq_eq_norm_sq]
+    nlinarith [norm_nonneg u]
+  have key : 1 + imMulCLM (1 + u)⁻¹ (u * (↑(-(2 * π)) * I)) / π =
+      (1 - normSq u) / normSq (1 + u) := by
+    clear_value u
+    obtain ⟨x, y⟩ := u
+    rw [imMulCLM_apply, inv_def]
+    simp only [normSq_apply, mul_im, mul_re, ofReal_re, ofReal_im, I_re, I_im, conj_re, conj_im,
+      add_re, add_im, one_re, one_im, zero_add] at hD ⊢
+    have hD' : (1 + x) ^ 2 + y ^ 2 ≠ 0 := by rw [sq, sq]; exact hD.ne'
+    field_simp
+    ring
+  rw [key]
+  exact div_pos (by linarith) hD
 
 end Complex
 

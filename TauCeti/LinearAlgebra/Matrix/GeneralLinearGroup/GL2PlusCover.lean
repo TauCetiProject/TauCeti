@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.PhaseLift
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.RingTheory.Complex
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # The universal cover of `GL⁺(2, ℝ)` as a group of pairs
