@@ -23,7 +23,10 @@ over `A` because the values there are real. It is `doubleAlongMap σ` composed w
 identification of the double of the trivial line core with the trivial line core
 (`doubleAlongTrivialIso`), so it is continuous by construction. Its zeros are the points of the
 double over the zeros of `σ` (`doubleAlongSection_eq_zero_iff`); in particular it has finitely many
-zeros when `σ` has (`finite_setOf_doubleAlongSection_eq_zero`).
+zeros when `σ` has (`finite_setOf_doubleAlongSection_eq_zero`). Read in a chart of the doubled
+core, it is `σ` read in the chart of `C` at the folded index on the first sheet, and the conjugate
+of that reading on the second sheet (`coordChange_doubleAlongSection_inl`,
+`coordChange_doubleAlongSection_inr`).
 
 The sum of the local indices of the zeros of a doubled section computes the first Chern class of
 the doubled bundle, hence the Maslov index of a bundle pair over a Riemann surface with boundary.
@@ -70,6 +73,31 @@ def doubleAlongSection : trivial ℂ (DoubleAlong A) 1 ⟶ C.doubleAlong hC :=
     fiberMap_doubleAlongMap_inr]
   -- The identification of the trivial double is the identity of `Fin 1 → ℂ`.
   exact (star (toConv (σ.fiberMap x))).ofConv.comp_id
+
+/-- Read in the chart of the doubled core at `j`, the doubled section on the first sheet is `σ` read
+in the chart of `C` at the folded index. -/
+theorem coordChange_doubleAlongSection_inl (j : DoubleAlong A) (x : X) (v : Fin 1 → ℂ) :
+    (C.doubleAlong hC).core.coordChange (DoubleAlong.inl A x) j (DoubleAlong.inl A x)
+        ((doubleAlongSection hC σ hσ).fiberMap (DoubleAlong.inl A x) v) =
+      C.core.coordChange x (DoubleAlong.fold A j) x (σ.fiberMap x v) := by
+  rw [coordChange_doubleAlong, doubleAlongCoordChange_inl, fiberMap_doubleAlongSection_inl,
+    DoubleAlong.fold_inl]
+  -- The fibres of the double are `Fin C.rank → ℂ` (`rank_doubleAlong`).
+  rfl
+
+/-- Read in the chart of the doubled core at `j`, the doubled section on the second sheet is the
+conjugate of `σ` read in the chart of `C` at the folded index. -/
+theorem coordChange_doubleAlongSection_inr (j : DoubleAlong A) {x : X}
+    (hx : x ∈ C.core.baseSet (DoubleAlong.fold A j)) (v : Fin 1 → ℂ) :
+    (C.doubleAlong hC).core.coordChange (DoubleAlong.inr A x) j (DoubleAlong.inr A x)
+        ((doubleAlongSection hC σ hσ).fiberMap (DoubleAlong.inr A x) v) =
+      star (C.core.coordChange x (DoubleAlong.fold A j) x (σ.fiberMap x (star v))) := by
+  rw [coordChange_doubleAlong, doubleAlongCoordChange_inr hC
+    (by rw [DoubleAlong.fold_inr]; exact C.mem_baseSet_self x) hx, fiberMap_doubleAlongSection_inr,
+    DoubleAlong.fold_inr]
+  -- Both intrinsic stars conjugate before and after applying the operator.
+  change star (C.core.coordChange x _ x (star (star (σ.fiberMap x (star v))))) = _
+  rw [star_star]
 
 /-- The doubled section vanishes exactly over the zeros of `σ`. -/
 theorem doubleAlongSection_eq_zero_iff (y : DoubleAlong A) :
