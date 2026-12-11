@@ -81,10 +81,9 @@ invariance of the logarithmic derivative, the points of `cayleyChartSource A` ex
 translated chart are a polynomial zero set within that source, and right invariance is deduced
 from invariance under inversion.
 
-The Jacobian lemma `ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity` adapts
-`New.differentiableAt_cayleyChartInv_mul` and the Jacobian part of `New.cayleyChart_jacobian` (same
-file, at `72fead1`), stated there for maps rotated by a scalar; `lintegral_cayleyMeasure` extends
-`New.lintegral_eq_cayleyChart` to all `F`.
+The Jacobian lemma adapts `New.differentiableAt_cayleyChartInv_mul` and part of
+`New.cayleyChart_jacobian` (same file, at `72fead1`), stated there for maps rotated by a scalar;
+`lintegral_cayleyMeasure` extends `New.lintegral_eq_cayleyChart` to all `F`.
 
 ## References
 
@@ -119,8 +118,7 @@ theorem measurable_cayleyChartUnitary [MeasurableSpace (unitaryGroupOf A)]
   exact (continuousOn_cayleyChartUnitary hA).measurable_piecewise continuousOn_const
     isOpen_cayleyChartSource.measurableSet
 
-/-- The Cayley chart on its source is a measurable embedding into the unitary group, since it is a
-homeomorphism onto an open set (`Matrix.unitaryGroupOf.cayleyChartHomeomorph`). -/
+/-- The Cayley chart on its source is a measurable embedding into the unitary group. -/
 theorem measurableEmbedding_cayleyChartUnitary [MeasurableSpace (unitaryGroupOf A)]
     [BorelSpace (unitaryGroupOf A)] (hA : A.IsHermitian) (hA' : IsUnit A) :
     MeasurableEmbedding fun S : cayleyChartSource A ↦ cayleyChartUnitary A S := by
@@ -185,10 +183,9 @@ theorem cayleyDensity_neg (hA : A.IsHermitian) (S : skewAdjoint.submodule ℝ (M
     normSq_conj]
 
 open scoped Matrix.Norms.Frobenius in
-/-- **The Jacobian in rotated chart coordinates.** Let `A` be an invertible Hermitian matrix, `Φ`
-a map from the skew-Hermitian matrices to `U(A)` with derivative `dΦ` at `S` for the Frobenius
-norm, `a ∈ U(A)` with `1 + a Φ(S)` invertible, `Ψ(q) = φ⁻¹(a Φ(q))` and `L : v ↦ Φ(S)ᴴ A dΦ(v)`
-the logarithmic derivative. Then `|det L| = |det dΨ_S| · |det (1 - A⁻¹ Ψ(S) / 2)|^(-2 n)`. -/
+/-- **The Jacobian in rotated chart coordinates.** For `Φ` with derivative `dΦ` at `S` (Frobenius
+norm), `a ∈ U(A)` with `1 + a Φ(S)` invertible, `Ψ(q) = φ⁻¹(a Φ(q))` and `L : v ↦ Φ(S)ᴴ A dΦ(v)`,
+`|det L| = |det dΨ_S| · |det (1 - A⁻¹ Ψ(S) / 2)|^(-2 n)`. -/
 theorem ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity (hA : A.IsHermitian)
     (hA' : IsUnit A) {Φ : skewAdjoint.submodule ℝ (Matrix n n ℂ) → unitaryGroupOf A}
     {dΦ : skewAdjoint.submodule ℝ (Matrix n n ℂ) →L[ℝ] Matrix n n ℂ}
@@ -329,6 +326,7 @@ private theorem ofReal_abs_det_mul_cayleyDensity {S} (hS : S ∈ transitionSourc
     ← det_codRestrict_mulLeft_comp_fderiv_cayleyChart hA hA' (mem_cayleyChartSource.1 hS.1)]
   exact Eq.symm (ofReal_abs_det_eq_abs_det_fderiv_mul_cayleyDensity hA hA'
     (hasFDerivAt_cayleyChartUnitary hA hS.1) a (isUnit_one_add_mul_cayleyChartUnitary hA a hS)
+    -- `rfl`: the mixed Frobenius and default matrix instances block the maps' `_apply` lemmas.
     fun v ↦ by rw [coe_cayleyChartUnitary hA hS.1]; rfl)
 
 end Transition
@@ -374,8 +372,7 @@ theorem lintegral_cayleyMeasure (hA : A.IsHermitian) (F : unitaryGroupOf A → �
       measurable_subtypeVal, hν]
   calc ∫⁻ g, F g ∂cayleyMeasure A μ
       = ∫⁻ S : cayleyChartSource A, F (cayleyChartUnitary A S) ∂ν.comap Subtype.val := by
-        rw [hc]
-        exact (measurableEmbedding_cayleyChartUnitary hA hA').lintegral_map F
+        rw [hc]; exact (measurableEmbedding_cayleyChartUnitary hA hA').lintegral_map F
     _ = ∫⁻ S, F (cayleyChartUnitary A S) ∂ν := by
         conv_rhs => rw [← hν]
         exact ((MeasurableEmbedding.subtypeVal hs).lintegral_map

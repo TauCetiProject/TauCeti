@@ -44,8 +44,7 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- For every complex matrix `x`, the matrix `1 + e^{it} x` is invertible for almost every real
-`t`. -/
+/-- For every complex matrix `x`, `1 + e^{it} x` is invertible for almost every real `t`. -/
 theorem ae_isUnit_one_add_circleMap_smul (x : Matrix n n ℂ) :
     ∀ᵐ t : ℝ, IsUnit (1 + circleMap 0 1 t • x) := by
   filter_upwards [((finite_setOf_not_isUnit_one_add_smul (RingHom.id ℂ) x).countable
@@ -70,10 +69,9 @@ variable {A : Matrix n n ℂ} [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (
   (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) [μ.IsAddHaarMeasure]
 
 open scoped Matrix.Norms.Frobenius in
-/-- **Change of variables along a parametrised piece of `U(A)`.** Let `Φ` be a map from the
-skew-Hermitian matrices to `U(A)`, injective on a measurable set `P`, with derivative `dΦ p` at each
-`p ∈ P` for the Frobenius norm, and `L p : v ↦ Φ(p)ᴴ A dΦ_p(v)` its logarithmic derivative. Then
-`∫_P |det L p| f(Φ p) dμ ≤ ∫ f dμ^c` for every `f ≥ 0`, measurable or not. -/
+/-- **Change of variables along a parametrised piece of `U(A)`.** If `Φ` is injective on a
+measurable `P` with derivative `dΦ p` at `p ∈ P` (Frobenius norm) and `L p : v ↦ Φ(p)ᴴ A dΦ_p(v)`,
+then `∫_P |det L p| f(Φ p) dμ ≤ ∫ f dμ^c` for every `f ≥ 0`, measurable or not. -/
 theorem lintegral_abs_det_mul_le_lintegral_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A)
     {P : Set (skewAdjoint.submodule ℝ (Matrix n n ℂ))} (hP : MeasurableSet P)
     {Φ : skewAdjoint.submodule ℝ (Matrix n n ℂ) → unitaryGroupOf A} (hinj : P.InjOn Φ)
@@ -89,16 +87,12 @@ theorem lintegral_abs_det_mul_le_lintegral_cayleyMeasure (hA : A.IsHermitian) (h
       ∫⁻ g, f g ∂cayleyMeasure A μ := by
   -- Rotate by a generic scalar `c = e^{it}` so that `1 + c Φ(p)` is invertible for a.e. `p ∈ P`.
   have := Matrix.borelSpace_skewAdjoint_frobenius (n := n)
-  have hcont : ContinuousOn (fun q ↦ ((Φ q : GL n ℂ) : Matrix n n ℂ)) P :=
-    fun p hp ↦ (hd p hp).continuousAt.continuousWithinAt
   obtain ⟨t, ht⟩ := (ae_ae_isUnit_one_add_circleMap_smul (ν := μ.restrict P)
-    (hcont.aemeasurable hP)).exists
-  have hz : circleMap 0 1 t ∈ unitary ℂ := by
-    simp [Unitary.mem_iff_star_mul_self, Complex.conj_mul', norm_circleMap_zero]
-  set c : unitaryGroupOf A := scalarHom A ⟨_, hz⟩
+    (ContinuousOn.aemeasurable (fun p hp ↦ (hd p hp).continuousAt.continuousWithinAt) hP)).exists
+  set c : unitaryGroupOf A := scalarHom A ⟨circleMap 0 1 t, by
+    simp [Unitary.mem_iff_star_mul_self, Complex.conj_mul', norm_circleMap_zero]⟩
   have hc (q) : (((c * Φ q : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ) =
-      circleMap 0 1 t • ((Φ q : GL n ℂ) : Matrix n n ℂ) := by
-    simp [c, smul_eq_diagonal_mul]
+      circleMap 0 1 t • ((Φ q : GL n ℂ) : Matrix n n ℂ) := by simp [c, smul_eq_diagonal_mul]
   obtain ⟨O, hOae, hOm, hO⟩ : ∃ O ∈ ae (μ.restrict P), MeasurableSet O ∧ ∀ p ∈ O,
       p ∈ P ∧ IsUnit (1 + (((c * Φ p : unitaryGroupOf A) : GL n ℂ) : Matrix n n ℂ)) :=
     ((ae_restrict_mem hP).and (ht.mono fun p hp ↦ by rwa [hc])).exists_measurable_mem

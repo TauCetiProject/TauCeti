@@ -640,6 +640,14 @@ theorem coe_cayleyChartHomeomorph_apply (hA : A.IsHermitian) (hA' : IsUnit A)
     (S : cayleyChartSource A) : (cayleyChartHomeomorph hA hA' S).val = cayleyChartUnitary A S :=
   (cayleyChartUnitary_eq_cayleyChartEquiv hA hA' S.property).symm
 
+/-- The inverse of the Cayley chart homeomorphism is the inverse chart. -/
+@[simp]
+theorem coe_cayleyChartHomeomorph_symm_apply (hA : A.IsHermitian) (hA' : IsUnit A)
+    (g : {g : unitaryGroupOf A // IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ))}) :
+    ((cayleyChartHomeomorph hA hA').symm g).val =
+      cayleyChartInv A ((g.val : GL n ℂ) : Matrix n n ℂ) :=
+  (cayleyChartInv_eq_cayleyChartEquiv_symm hA hA' g.val g.property).symm
+
 /-- The Cayley chart with values in the unitary group is an open map on the source of the chart:
 on the open set of the `g` with `1 + g` invertible, the image of an open `V` is the preimage of `V`
 under the inverse chart. -/
