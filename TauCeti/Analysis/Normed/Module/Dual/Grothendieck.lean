@@ -144,7 +144,8 @@ theorem IsGrothendieck.of_isOpenMap {𝕂 X Y : Type*}
     IsGrothendieck 𝕂 Y :=
   hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenMap hT)
 
-/-- The Grothendieck property passes to surjective bounded linear images between Banach spaces. -/
+/-- Over `ℝ` or `ℂ`, the Grothendieck property passes to surjective bounded linear images
+between Banach spaces. -/
 theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*}
     [NontriviallyNormedField 𝕂] [IsRCLikeNormedField 𝕂]
     [SeminormedAddCommGroup X] [NormedSpace 𝕂 X] [CompleteSpace X]
