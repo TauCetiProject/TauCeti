@@ -52,8 +52,6 @@ dim S_k(N, 1)ⁿᵉʷ  = ∑_{M ∣ N} (μ * μ)(N / M) · dim S_k(Γ₀(M)).
   dimension formula for `S_k(N, χ)ⁿᵉʷ`.
 * `TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors`: the
   Möbius-inverted dimension formula for the trivial-nebentypus (`Γ₀(N)`) newspace.
-* `ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime`: the coefficient `(μ * μ)(pq) = 4`
-  of these formulas, for distinct primes `p` and `q`.
 * `TauCeti.newDimension`: the dimension `g⁺(N)` of the weight-two trivial-nebentypus newspace,
   and `TauCeti.newDimension_eq_zero_of_index_lt_six`: it vanishes when `[SL(2, ℤ) : Γ₀(N)] < 6`,
   that is at the levels `1`, `2` and `3`.
@@ -71,17 +69,6 @@ public section
 open Finset Matrix.SpecialLinearGroup UpperHalfPlane CongruenceSubgroup ArithmeticFunction
 
 open scoped MatrixGroups Moebius
-
-/-! ### The coefficient `(μ * μ)(pq)` -/
-
-/-- At a product `p * q` of distinct primes, `(μ * μ) (p * q) = 4`: `μ * μ` is multiplicative and
-takes the value `-2` at primes (`ArithmeticFunction.moebius_mul_moebius_apply_prime`). -/
-theorem ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime {p q : ℕ} (hp : p.Prime)
-    (hq : q.Prime) (hpq : p ≠ q) : (μ * μ) (p * q) = 4 := by
-  rw [(isMultiplicative_moebius.mul isMultiplicative_moebius).map_mul_of_coprime
-    ((Nat.coprime_primes hp hq).2 hpq), moebius_mul_moebius_apply_prime hp,
-    moebius_mul_moebius_apply_prime hq]
-  norm_num
 
 namespace TauCeti
 
