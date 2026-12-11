@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Set.Image
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 
@@ -51,12 +52,6 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
-/-- The set `B ∪ conjPlace ⁻¹' B` of finite places is stable under `conjPlace`. -/
-theorem preimage_conjPlace_union_preimage (B : Set (HeightOneSpectrum (𝓞 E))) :
-    conjPlace ⁻¹' (B ∪ conjPlace ⁻¹' B) = B ∪ conjPlace ⁻¹' B := by
-  ext v
-  simp only [Set.mem_preimage, Set.mem_union, conjPlace_conjPlace, or_comm]
-
 /-- If the inverse transpose `(uᵀ)⁻¹` of `u ∈ G_f` lies in `similitudePrincipalLevel E ι I`, then
 `u` lies in `principalUnitaryLevel E ι I`. -/
 theorem mem_principalUnitaryLevel_of_inverseTranspose_mem {I : Ideal (𝓞 E)}
@@ -74,8 +69,9 @@ theorem mem_principalUnitaryLevel_of_inverseTranspose_mem {I : Ideal (𝓞 E)}
 theorem cut_mem_principalUnitaryLevel_natCast {B : Set (HeightOneSpectrum (𝓞 E))} {M : ℕ}
     {y : 𝓞 E} (hy : ∀ w ∈ B, w.intValuation y ≤ w.intValuation (M : 𝓞 E))
     {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ principalUnitaryLevel E ι (Ideal.span {y})) :
-    finiteAdelicUnitaryGroup.cut E ι (B ∪ conjPlace ⁻¹' B) (preimage_conjPlace_union_preimage B)
-      g ∈ principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)}) := by
+    finiteAdelicUnitaryGroup.cut E ι (B ∪ conjPlace ⁻¹' B)
+      (Function.Involutive.preimage_union_preimage conjPlace_conjPlace B) g ∈
+        principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)}) := by
   -- The congruence of `g` (or `g⁻¹`) modulo `𝔭_w ^ k` at `w ∈ B` whenever `M ∈ 𝔭_w ^ k`.
   have hloc {g' : finiteAdelicUnitaryGroup E ι} (hg' : g' ∈ principalUnitaryLevel E ι
       (Ideal.span {y})) {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ B) {k : ℕ} (hk : 0 < k)
@@ -138,7 +134,8 @@ theorem exists_mem_of_inverseTranspose_mem_similitudePrincipalLevel
     principalUnitaryLevel_mono E ι
       (Ideal.span_singleton_le_span_singleton.mpr (dvd_mul_left y N₀))
       (mem_principalUnitaryLevel_of_inverseTranspose_mem hu)
-  have hA := preimage_conjPlace_union_preimage (B : Set (HeightOneSpectrum (𝓞 E)))
+  have hA := Function.Involutive.preimage_union_preimage conjPlace_conjPlace
+    (B : Set (HeightOneSpectrum (𝓞 E)))
   have hcut_compl : finiteAdelicUnitaryGroup.cut E ι ((B : Set _) ∪ conjPlace ⁻¹' B)ᶜ
       (by rw [Set.preimage_compl, hA]) u ∈ H :=
     hS ⟨finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup _
