@@ -83,7 +83,7 @@ not a domain. -/
 example : (∀ c, Nontrivial (CycloCompletion ℤ (cycloComaximalClass ℤ {1, 6} c))) ∧
     ¬IsDomain (CycloCompletion ℤ {1, 6}) := by
   refine ⟨fun c ↦ c.inductionOn fun ⟨n, hn⟩ ↦ nontrivial_of_pos (mem_cycloComaximalClass_mk hn) ?_,
-    not_isDomain_of_comaximal (isCoprime_cyclotomic_of_mem_cycloComaximalClass ℤ {1, 6})
+    not_isDomain_of_comaximal (pairwise_isCoprime_cyclotomic_cycloComaximalClass ℤ {1, 6})
       cycloComaximalClass_subset (subset_iUnion_cycloComaximalClass ℤ {1, 6}) mk_one_ne_mk_six
       (mem_cycloComaximalClass_mk _) one_pos (mem_cycloComaximalClass_mk _) (by norm_num)⟩
   rcases hn with rfl | rfl <;> norm_num

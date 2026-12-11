@@ -37,7 +37,7 @@ are not coprime, while `{1}` and `{6}` are the two classes of `{1, 6}`.
 
 ## Main results
 
-* `TauCeti.isCoprime_cyclotomic_of_mem_cycloComaximalClass`: orders in different classes have
+* `TauCeti.pairwise_isCoprime_cyclotomic_cycloComaximalClass`: orders in different classes have
   coprime cyclotomic polynomials.
 * `TauCeti.cycloComaximalClass_eq_singleton_iff`, `TauCeti.cycloComaximalClass_eq_singleton_zero`:
   an order is alone in its class exactly when its cyclotomic polynomial is coprime to those of the
@@ -103,7 +103,7 @@ theorem subset_iUnion_cycloComaximalClass : S ⊆ ⋃ c, cycloComaximalClass R S
 
 variable (R S) in
 /-- Orders in different comaximal classes have coprime cyclotomic polynomials. -/
-theorem isCoprime_cyclotomic_of_mem_cycloComaximalClass :
+theorem pairwise_isCoprime_cyclotomic_cycloComaximalClass :
     ∀ c c', c ≠ c' → ∀ m ∈ cycloComaximalClass R S c, ∀ n ∈ cycloComaximalClass R S c',
       IsCoprime (cyclotomic m R) (cyclotomic n R) := by
   rintro _ _ h m ⟨hm, rfl⟩ n ⟨hn, rfl⟩
@@ -121,19 +121,15 @@ theorem cycloComaximalClass_eq_singleton_iff {c : Quotient (cycloComaximalSetoid
     ⟨mem_cycloComaximalClass_mk hnS, fun m ⟨hm, hmn⟩ ↦ ?_⟩⟩
   · by_contra hc
     exact hmn (h.subset ⟨hm, Quotient.sound (cycloComaximalSetoid_apply.2 (.rel _ _ hc))⟩)
-  -- Each step of a chain joins two orders that are both `n` or both different from `n`.
-  have key (a b : S) (hab : Relation.EqvGen
-      (fun m n : S ↦ ¬IsCoprime (cyclotomic (m : ℕ) R) (cyclotomic (n : ℕ) R)) a b) :
-      (a : ℕ) = n ↔ (b : ℕ) = n := by
-    induction hab with
-    | rel a b hab =>
-      refine ⟨fun ha ↦ ?_, fun hb ↦ ?_⟩ <;> by_contra hne
-      · exact hab (ha ▸ (h b b.prop hne).symm)
-      · exact hab (hb ▸ h a a.prop hne)
-    | refl => exact Iff.rfl
-    | symm _ _ _ ih => exact ih.symm
-    | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-  exact (key _ _ (cycloComaximalSetoid_apply.1 (Quotient.exact hmn))).2 rfl
+  -- Being `n` is an equivalence relation, and each step of a chain joins two orders that are both
+  -- `n` or both different from `n`.
+  have hr : Equivalence fun a b : S ↦ ((a : ℕ) = n ↔ (b : ℕ) = n) :=
+    ⟨fun _ ↦ Iff.rfl, Iff.symm, Iff.trans⟩
+  refine (hr.eqvGen_iff.1 (Relation.EqvGen.mono (fun a b hab ↦ ?_) _ _
+    (cycloComaximalSetoid_apply.1 (Quotient.exact hmn)))).2 rfl
+  refine ⟨fun ha ↦ ?_, fun hb ↦ ?_⟩ <;> by_contra hne
+  · exact hab (ha ▸ (h b b.prop hne).symm)
+  · exact hab (hb ▸ h a a.prop hne)
 
 /-- The order `0` is alone in its comaximal class, as `Φ_0 = 1` is coprime to every polynomial. -/
 theorem cycloComaximalClass_eq_singleton_zero {c : Quotient (cycloComaximalSetoid R S)}
@@ -149,7 +145,7 @@ variable (R S) in
 comaximal component relation, by the order restrictions, as topological `R`-algebras. -/
 noncomputable def comaximalComponentEquiv :
     CycloCompletion R S ≃A[R] ∀ c, CycloCompletion R (cycloComaximalClass R S c) :=
-  comaximalEquiv (isCoprime_cyclotomic_of_mem_cycloComaximalClass R S) cycloComaximalClass_subset
+  comaximalEquiv (pairwise_isCoprime_cyclotomic_cycloComaximalClass R S) cycloComaximalClass_subset
     (subset_iUnion_cycloComaximalClass R S)
 
 /-- The components of the comaximal component decomposition are the order restrictions. -/
