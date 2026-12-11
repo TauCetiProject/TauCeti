@@ -25,6 +25,9 @@ For an ideal `I`, the class `[x]` lies in `I (M ⧸ p)` exactly when `x ∈ p + 
 For an `R ⧸ K`-module, membership in the image ideal times the module can be checked over `R`
 (`Submodule.mem_map_quotient_mk_smul_top_iff`). In `M ⧸ K • M`, this also gives a criterion on
 representatives when `K ≤ J` (`Submodule.Quotient.mk_mem_map_quotient_mk_smul_top_iff`).
+
+For two-sided ideals `I ≤ J`, the reduction `M ⧸ I M → M ⧸ J M` is semilinear over the reduction
+`R ⧸ I → R ⧸ J` (`Submodule.factor_smul`).
 -/
 
 public section
@@ -65,5 +68,17 @@ theorem Quotient.mk_mem_map_quotient_mk_smul_top_iff {S P : Type*} [CommRing S] 
       x ∈ J • (⊤ : Submodule S P) := by
   rw [mem_map_quotient_mk_smul_top_iff, Quotient.mk_mem_smul_top_iff,
     sup_eq_right.mpr (smul_mono_left h)]
+
+/-- For two-sided ideals `I ≤ J`, the reduction `M ⧸ I M → M ⧸ J M` is semilinear over the
+reduction `R ⧸ I → R ⧸ J`: it sends `c • x` to the reduction of `c` times that of `x`. -/
+theorem factor_smul {I J : Ideal R} [I.IsTwoSided] [J.IsTwoSided] (h : I ≤ J) (c : R ⧸ I)
+    (x : M ⧸ (I • ⊤ : Submodule R M)) :
+    factor (smul_mono_left h) (c • x) =
+      Ideal.Quotient.factor h c • factor (smul_mono_left h) x := by
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
+  induction x using Quotient.induction_on with
+  | H m =>
+    rw [Module.Quotient.mk_smul_mk, Ideal.Quotient.factor_mk, ← mkQ_apply, ← mkQ_apply, factor_mk,
+      factor_mk, mkQ_apply, mkQ_apply, Module.Quotient.mk_smul_mk]
 
 end Submodule
