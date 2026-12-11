@@ -21,17 +21,17 @@ import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrredu
 
 For branching from `GL_{N+1}` to `GL_N × GL_1`, an equivariant matrix
 `T : Matrix (BoundedSSYT N μ₀) (BoundedSSYT (N + 1) ν) ℂ` intertwining `schurMatrix ν (blockSucc u)`
-with `(det u)^d • schurMatrix μ₀ u` on `U(N)` has a Gram-adjoint `C` satisfying
+with `(det u)^d • schurMatrix μ₀ u` on `U(N)` has a bilinear Gram-adjoint `C` satisfying
 `G_ν * C = Tᵀ * G_{μ₀}` and `T * C = m • 1` (by Schur's lemma). When `T` is real (`Tᴴ = Tᵀ`),
-Cauchy–Schwarz for the positive definite Gram form bounds the operator norm squared of `T` by
-`‖C *ᵥ v‖²_G` for any unit vector `v`. Applied to an integral matrix `B` whose action on the
-highest-weight covector gives `c • branchVector ℂ hγ hκ`, norm submultiplicativity for the
-multiplication matrix yields `‖B *ᵥ ξ‖²_G ≤ c² · ‖ξ‖²_G`.
+`C` is also the Hermitian Gram-adjoint, and Cauchy–Schwarz for the positive definite Gram form
+bounds the operator norm squared of `T` by `‖C *ᵥ v‖²_G` for any unit vector `v`. Applied to an
+integral matrix `B` whose action on the highest-weight covector gives `c • branchVector ℂ hγ hκ`,
+norm submultiplicativity for the multiplication matrix yields `‖B *ᵥ ξ‖²_G ≤ c² · ‖ξ‖²_G`.
 
 ## Main results
 
 * `TauCeti.DualWeylModule.exists_gramMatrix_mul_eq_transpose_mul_and_mul_eq_smul_one`: existence of
-  the Gram-adjoint `C` and scalar `m` with `G_ν * C = Tᵀ * G_{μ₀}` and `T * C = m • 1`.
+  the bilinear Gram-adjoint `C` and scalar `m` with `G_ν * C = Tᵀ * G_{μ₀}` and `T * C = m • 1`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_eq_mul_of_adjoint_mul_eq_smul`: scaling
   of the Gram form under the Gram-adjoint `C`.
 * `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_of_adjoint_mul_eq_smul`:
@@ -66,7 +66,7 @@ namespace TauCeti.DualWeylModule
 
 variable {N n : ℕ}
 
-/-- **Gram-adjoint and Schur scalar for a `U(N)`-equivariant branching matrix.** If
+/-- **Bilinear Gram-adjoint and Schur scalar for a `U(N)`-equivariant branching matrix.** If
 `T : Matrix (BoundedSSYT N μ₀) (BoundedSSYT (N + 1) ν) ℂ` satisfies
 `T * schurMatrix ν (blockSucc u) = (det u)^d • (schurMatrix μ₀ u * T)` for all `u ∈ U(N)`, then
 there exist `C` and `m : ℂ` with `G_ν * C = Tᵀ * G_{μ₀}` and `T * C = m • 1`. -/
