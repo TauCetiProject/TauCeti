@@ -80,7 +80,7 @@ namespace TauCeti.WeightedGraph
 
 variable {V : Type*} [Fintype V]
 
-/-! ### Volume, cut weight and normalized cut -/
+/-! ### Cut weight and normalized cut -/
 
 variable [DecidableEq V]
 
