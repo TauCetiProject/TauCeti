@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 
 /-!
 # The product Haar measure on the adelic unitary group
@@ -16,9 +15,9 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 For a measure `ν` on `G_∞(s)`, `TauCeti.adelicUnitaryGroup.prodHaar E s ν` is the measure
 `ν × vol` on `G(s) = G_∞(s) × G_f`, where `vol` is the Haar measure of `G_f` with `vol(K₀) = 1`.
 It is a Haar measure when `ν` is one, and its integrals are integrals over `G_∞(s) × G_f`.
-For the signs `(1, …, 1)` the group `G` is locally compact, as `G_∞` is compact, and for a finite
-`ν` the integral over `G_∞ × u K` of a continuous `F` is `[K₀ : K]⁻¹ f(u)` when the level `K`
-fixes `f g = ∫_{G_∞} F (z, g) dν(z)` (`TauCeti.adelicUnitaryGroup.integral_prodHaar_indicator`).
+When `G_∞(s)` is compact and `ν` is finite, the integral over `G_∞ × u K` of a continuous `F` is
+`[K₀ : K]⁻¹ f(u)` when the level `K` fixes `f g = ∫_{G_∞} F (z, g) dν(z)`
+(`TauCeti.adelicUnitaryGroup.integral_prodHaar_indicator`).
 
 ## Attribution
 
@@ -49,6 +48,10 @@ def prodHaar (s : ι → ℤˣ) (ν : Measure (infiniteAdelicUnitaryGroup E s)) 
 
 variable {s : ι → ℤˣ} (ν : Measure (infiniteAdelicUnitaryGroup E s))
 
+theorem prodHaar_def :
+    prodHaar E s ν = (ν.prod (finiteAdelicUnitaryGroup.haar E ι)).map (prodEquiv E s).symm :=
+  (rfl)
+
 /-- For a Haar measure `ν` on `G_∞(s)`, the measure `ν × vol` is a Haar measure on `G(s)`. -/
 instance [ν.IsHaarMeasure] : (prodHaar E s ν).IsHaarMeasure :=
   have := Measure.prod.instIsHaarMeasure ν (finiteAdelicUnitaryGroup.haar E ι)
@@ -69,54 +72,60 @@ theorem integrable_prodHaar_iff {W : Type*} [NormedAddCommGroup W]
       Integrable (F ∘ (prodEquiv E s).symm) (ν.prod (finiteAdelicUnitaryGroup.haar E ι)) :=
   integrable_map_equiv (prodEquiv E s).symm.toHomeomorph.toMeasurableEquiv F
 
-/-- `G = G_∞ × G_f` is locally compact for the signs `(1, …, 1)`, as `G_∞` is compact. -/
-instance : LocallyCompactSpace (adelicUnitaryGroup E (1 : ι → ℤˣ)) :=
-  (prodEquiv E 1).toHomeomorph.locallyCompactSpace_iff.2 inferInstance
+/-- Pushing `ν × vol` forward along `prodEquiv` gives back the product measure. -/
+theorem map_prodEquiv_prodHaar :
+    (prodHaar E s ν).map (prodEquiv E s) = ν.prod (finiteAdelicUnitaryGroup.haar E ι) := by
+  rw [prodHaar_def, Measure.map_map (g := ⇑(prodEquiv E s)) (f := ⇑(prodEquiv E s).symm)
+    (map_continuous (prodEquiv E s)).measurable (map_continuous (prodEquiv E s).symm).measurable]
+  simp only [ContinuousMulEquiv.self_comp_symm, Measure.map_id]
 
-variable {W : Type*} [NormedAddCommGroup W]
+variable {W : Type*} [NormedAddCommGroup W] [CompactSpace (infiniteAdelicUnitaryGroup E s)]
 
 /-- **The restriction to `G_∞ × u K` is integrable.** For `F` continuous on `G`, a finite
 measure `ν` on `G_∞` and a level `K`, the restriction of `F` to the `g` with `g_f ∈ u K` is
 integrable for `ν × vol`. -/
 theorem integrable_prodHaar_indicator
-    (ν : Measure (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))) [IsFiniteMeasure ν]
-    {F : adelicUnitaryGroup E (1 : ι → ℤˣ) → W} (hF : Continuous F)
+    [IsFiniteMeasure ν] {F : adelicUnitaryGroup E s → W} (hF : Continuous F)
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (hK : IsUnitaryLevel K)
     (u : finiteAdelicUnitaryGroup E ι) :
-    Integrable ({x | u⁻¹ * finitePart E 1 x ∈ K}.indicator F) (prodHaar E 1 ν) := by
+    Integrable ({x | u⁻¹ * finitePart E s x ∈ K}.indicator F) (prodHaar E s ν) := by
   classical
   set T : Set (finiteAdelicUnitaryGroup E ι) := (u⁻¹ * ·) ⁻¹' K
   have hT : IsCompact T := (Homeomorph.mulLeft u⁻¹).isCompact_preimage.2 hK.isCompact
-  have hC : IsCompact (Prod.snd ⁻¹' T : Set (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ) ×
+  have hC : IsCompact (Prod.snd ⁻¹' T : Set (infiniteAdelicUnitaryGroup E s ×
       finiteAdelicUnitaryGroup E ι)) := by
     simpa only [Set.univ_prod] using isCompact_univ.prod hT
-  have h_eq : {x | u⁻¹ * finitePart E 1 x ∈ K}.indicator F ∘ (prodEquiv E 1).symm =
-      (Prod.snd ⁻¹' T).indicator (F ∘ (prodEquiv E 1).symm) := by
+  have h_eq : {x | u⁻¹ * finitePart E s x ∈ K}.indicator F ∘ (prodEquiv E s).symm =
+      (Prod.snd ⁻¹' T).indicator (F ∘ (prodEquiv E s).symm) := by
     ext p
     simp only [Function.comp_apply, Set.indicator_apply, Set.mem_ofPred_eq,
       finitePart_prodEquiv_symm, Set.mem_preimage, SetLike.mem_coe, T]
   rw [integrable_prodHaar_iff, h_eq]
-  exact ((hF.comp (prodEquiv E 1).symm.continuous).continuousOn.integrableOn_compact
+  exact ((hF.comp (prodEquiv E s).symm.continuous).continuousOn.integrableOn_compact
     hC).integrable_indicator hC.measurableSet
 
 /-- **The integral over `G_∞ × u K`.** Let `F` be continuous on `G`, `ν` a finite measure on
 `G_∞`, `f g = ∫_{G_∞} F (z, g) dν(z)`, and let the level `K` fix `f` under right translation.
 Then the integral of the restriction of `F` to the `g` with `g_f ∈ u K` is `[K₀ : K]⁻¹ f(u)`. -/
-theorem integral_prodHaar_indicator [NormedSpace ℝ W] [CompleteSpace W]
-    (ν : Measure (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))) [IsFiniteMeasure ν]
-    {F : adelicUnitaryGroup E (1 : ι → ℤˣ) → W} (hF : Continuous F)
+theorem integral_prodHaar_indicator [NormedSpace ℝ W]
+    [IsFiniteMeasure ν] {F : adelicUnitaryGroup E s → W} (hF : Continuous F)
     {f : finiteAdelicUnitaryGroup E ι → W}
-    (hf : ∀ g, ∫ z, F ((prodEquiv E 1).symm (z, g)) ∂ν = f g)
+    (hf : ∀ g, ∫ z, F ((prodEquiv E s).symm (z, g)) ∂ν = f g)
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (hK : IsUnitaryLevel K)
     (hfK : K ≤ rightTranslationStabilizer f) (u : finiteAdelicUnitaryGroup E ι) :
-    ∫ g, {x | u⁻¹ * finitePart E 1 x ∈ K}.indicator F g ∂prodHaar E 1 ν =
+    ∫ g, {x | u⁻¹ * finitePart E s x ∈ K}.indicator F g ∂prodHaar E s ν =
       (K.relIndex (integralAdelicUnitaryGroup E ι) : ℝ)⁻¹ • f u := by
   classical
-  set Φ := {x | u⁻¹ * finitePart E 1 x ∈ K}.indicator F
+  by_cases hW : CompleteSpace W
+  swap
+  · -- Bochner integrals into an incomplete space vanish, and then so does `f`.
+    simp only [integral_of_not_completeSpace hW] at hf ⊢
+    rw [← hf u, smul_zero]
+  set Φ := {x | u⁻¹ * finitePart E s x ∈ K}.indicator F
   have h_int := (integrable_prodHaar_iff ν).1 (integrable_prodHaar_indicator ν hF hK u)
   -- On `G_∞ × u K` the average of `F` is `f u`, as `K` fixes `f`.
   have h_slice (m : finiteAdelicUnitaryGroup E ι) :
-      ∫ z, Φ ((prodEquiv E 1).symm (z, u * m)) ∂ν =
+      ∫ z, Φ ((prodEquiv E s).symm (z, u * m)) ∂ν =
         (K : Set (finiteAdelicUnitaryGroup E ι)).indicator (fun _ ↦ f u) m := by
     by_cases hm : m ∈ K
     · simp only [Φ, Set.indicator_apply, Set.mem_ofPred_eq, finitePart_prodEquiv_symm,
@@ -124,8 +133,8 @@ theorem integral_prodHaar_indicator [NormedSpace ℝ W] [CompleteSpace W]
         mem_rightTranslationStabilizer.1 (hfK hm) u]
     · simp only [Φ, Set.indicator_apply, Set.mem_ofPred_eq, finitePart_prodEquiv_symm,
         inv_mul_cancel_left, SetLike.mem_coe, hm, ite_false, integral_zero]
-  rw [integral_prodHaar, integral_prod_symm (fun p ↦ Φ ((prodEquiv E 1).symm p)) h_int,
-    ← integral_mul_left_eq_self (fun k ↦ ∫ z, Φ ((prodEquiv E 1).symm (z, k)) ∂ν) u]
+  rw [integral_prodHaar, integral_prod_symm (fun p ↦ Φ ((prodEquiv E s).symm p)) h_int,
+    ← integral_mul_left_eq_self (fun k ↦ ∫ z, Φ ((prodEquiv E s).symm (z, k)) ∂ν) u]
   simp only [h_slice]
   rw [integral_indicator_const _ hK.isOpen.measurableSet, hK.haar_real_eq_inv_relIndex]
 
