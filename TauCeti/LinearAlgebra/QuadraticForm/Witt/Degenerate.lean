@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Decomposition
+public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
 # Witt decomposition for degenerate forms
@@ -15,8 +17,12 @@ A possibly degenerate quadratic form splits as the zero form on its radical and 
 This identifies the part discarded on passing to the regular quotient, before applying the usual
 Witt decomposition to the nondegenerate summand.
 
-The construction uses the standard complement argument for finite-dimensional vector spaces; see
-Lam, *Introduction to Quadratic Forms over Fields*, Chapter I, §4.
+Over any field, the zero summand, the number of hyperbolic planes, and the isometry class of
+the anisotropic summand classify the form. This is Elman, Karpenko and Merkurjev,
+*The Algebraic and Geometric Theory of Quadratic Forms*, Chapter II, Theorem 8.5.
+
+For invertible two, the complement argument follows Lam,
+*Introduction to Quadratic Forms over Fields*, Chapter I, §4.
 
 All three summands of a decomposition `Q ≅ 0 ⊥ m ℍ ⊥ A` are determined by `Q`: the zero summand
 lives on a copy of the radical
@@ -26,6 +32,9 @@ are the Witt index and the anisotropic part of the class of the regular part
 
 ## Main results
 
+* `QuadraticForm.exists_equivalent_zero_prod_pi_binaryQuadraticForm_zero_prod` and
+  `TauCeti.equivalent_zero_prod_pi_binaryQuadraticForm_zero_prod_iff`: existence and uniqueness
+  of the decomposition in every characteristic.
 * `QuadraticForm.exists_equivalent_zero_radical_wittDecomposition`: **Witt decomposition** of a
   possibly degenerate form, `Q ≅ 0 ⊥ m ℍ ⊥ A` with the zero form on the radical.
 * `TauCeti.wittIndex_formClass_lift_radical_eq`,
@@ -114,5 +123,60 @@ theorem anisotropicPart_formClass_lift_radical_eq {Q : QuadraticForm K V}
     (formClass_lift_radical_eq_nsmul_hyperbolicClass_add hA h)
 
 end Uniqueness
+
+end TauCeti
+
+open QuadraticMap TauCeti
+
+namespace QuadraticForm
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- **Witt decomposition** in every characteristic. The zero summand is carried by the
+quadratic radical and the anisotropic summand is the restriction to an ambient subspace. -/
+theorem exists_equivalent_zero_prod_pi_binaryQuadraticForm_zero_prod [FiniteDimensional K V]
+    (Q : QuadraticForm K V) :
+    ∃ (m : ℕ) (W : Submodule K V), (Q.restrict W).Anisotropic ∧
+      Q.Equivalent ((0 : QuadraticForm K Q.radical).prod
+        ((QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm K 0 0).prod (Q.restrict W))) := by
+  obtain ⟨C, hC⟩ := Q.radical.exists_isCompl
+  have hreg : (Q.restrict C).radical = ⊥ := by
+    rw [← (IsometryEquiv.restrictComplementLiftRadical Q C hC).symm.map_radical,
+      Q.radical_lift_radical, Submodule.map_bot]
+  obtain ⟨m, W, hW, hdec⟩ :=
+    exists_equivalent_pi_binaryQuadraticForm_zero_prod (Q.restrict C) hreg
+  have hmap := (Q.subtypeIsometry C).equivalent_restrict_map C.injective_subtype W
+  refine ⟨m, W.map C.subtype, hmap.anisotropic_iff.mp hW, ?_⟩
+  exact Equivalent.trans ⟨(IsometryEquiv.restrictProdRadicalOfIsCompl Q C hC).symm⟩
+    (Equivalent.trans ⟨IsometryEquiv.prodComm _ _⟩
+      ((Equivalent.refl _).prod (hdec.trans ((Equivalent.refl _).prod hmap))))
+
+end QuadraticForm
+
+namespace TauCeti
+
+variable {K : Type*} [Field K]
+  {T U V W : Type*} [AddCommGroup T] [Module K T] [AddCommGroup U] [Module K U]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+/-- **Uniqueness of Witt decomposition** for possibly singular forms. The space of the zero
+summand, the Witt index and the anisotropic form together classify the orthogonal sum. -/
+theorem equivalent_zero_prod_pi_binaryQuadraticForm_zero_prod_iff
+    {A : QuadraticForm K V} {B : QuadraticForm K W} (hA : A.Anisotropic) (hB : B.Anisotropic)
+    {m n : ℕ} :
+    ((0 : QuadraticForm K T).prod
+      ((QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm K 0 0).prod A)).Equivalent
+      ((0 : QuadraticForm K U).prod
+        ((QuadraticMap.pi fun _ : Fin n ↦ binaryQuadraticForm K 0 0).prod B)) ↔
+      Nonempty (T ≃ₗ[K] U) ∧ m = n ∧ A.Equivalent B := by
+  rw [equivalent_zero_prod_iff
+    (by simp [radical_prod_of_nondegenerate_polarBilin _
+      nondegenerate_polarBilin_pi_binaryQuadraticForm_zero, hA.radical_eq_bot])
+    (by simp [radical_prod_of_nondegenerate_polarBilin _
+      nondegenerate_polarBilin_pi_binaryQuadraticForm_zero, hB.radical_eq_bot])]
+  apply and_congr_right'
+  refine ⟨eq_and_equivalent_of_equivalent_pi_binaryQuadraticForm_zero_prod hA hB, ?_⟩
+  rintro ⟨rfl, h⟩
+  exact (Equivalent.refl _).prod h
 
 end TauCeti

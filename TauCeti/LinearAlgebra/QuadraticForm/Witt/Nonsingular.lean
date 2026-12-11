@@ -196,13 +196,10 @@ theorem exists_equivalent_binaryQuadraticForm_zero_prod (Q : QuadraticForm K V)
   obtain ⟨e, f, -, he, hf, hef⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
   obtain ⟨σ⟩ := equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal he hf hef
   refine ⟨_, ?_, ⟨σ⟩⟩
-  have hprod := radical_prod_radical_le_radical_prod (TauCeti.binaryQuadraticForm K 0 0)
-    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {e, f})))
-  rw [← σ.map_radical, hQ, Submodule.map_bot] at hprod
-  refine eq_bot_iff.mpr fun v hv ↦ ?_
-  have h0 := hprod (x := (0, v)) (Submodule.mem_prod.mpr ⟨Submodule.zero_mem _, hv⟩)
-  rw [Submodule.mem_bot, Prod.mk_eq_zero] at h0
-  exact (Submodule.mem_bot K).mpr h0.2
+  have hrad := σ.map_radical
+  rw [hQ, Submodule.map_bot, radical_prod_of_nondegenerate_polarBilin _
+    TauCeti.nondegenerate_polarBilin_binaryQuadraticForm_zero] at hrad
+  simpa [Submodule.prod_eq_bot_iff] using hrad.symm
 
 end QuadraticForm
 
@@ -337,8 +334,7 @@ theorem exists_equivalent_pi_binaryQuadraticForm_zero_prod [FiniteDimensional K 
     omega
   obtain ⟨m, W', hW', hQW'⟩ := ih _ hlt (Q.restrict W) hW rfl
   have hmap : ((Q.restrict W).restrict W').Equivalent (Q.restrict (W'.map W.subtype)) :=
-    (⟨W.subtype, fun _ ↦ rfl⟩ : (Q.restrict W) →qᵢ Q).equivalent_restrict_map
-      W.injective_subtype W'
+    (Q.subtypeIsometry W).equivalent_restrict_map W.injective_subtype W'
   exact ⟨m + 1, W'.map W.subtype, hmap.anisotropic_iff.mp hW', hQW.trans
     (((QuadraticMap.Equivalent.refl _).prod
       (hQW'.trans ((QuadraticMap.Equivalent.refl _).prod hmap))).trans

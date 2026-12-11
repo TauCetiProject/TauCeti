@@ -552,7 +552,7 @@ private theorem nonempty_of_le : ∀ (ℓ : ℕ) {V : Type v} [AddCommGroup V] [
       simp [hx', hy']
     have hxy' : associated Q x ((2 : K) • y) = 1 := by
       rw [map_smul, smul_eq_mul, two_mul, ← two_nsmul, ← polar_eq_two_nsmul_associated, hxy]
-    refine ⟨cons (D.map ⟨U.subtype, fun _ ↦ rfl⟩) (y := (2 : K) • y) hx
+    refine ⟨cons (D.map (Q.subtypeIsometry U)) (y := (2 : K) • y) hx
       (by rw [QuadraticMap.map_smul, hy, smul_zero]) hxy' ?_⟩
     rintro _ ((⟨i, rfl⟩ | ⟨i, rfl⟩) | rfl) <;> exact hUxy _
 
@@ -620,7 +620,7 @@ theorem formClass_restrict_middleSpace :
   congr 1
   rw [formClass_eq_iff]
   -- The orthogonal complement of `w` inside `V_ℓ`, viewed in `V`, is the Bessel space.
-  let ι : Q.restrict D.middleSpace →qᵢ Q := ⟨D.middleSpace.subtype, fun _ ↦ rfl⟩
+  let ι := Q.subtypeIsometry D.middleSpace
   -- As above, `LinearEquiv.ofEq` is the identity on underlying vectors.
   refine (ι.equivalent_restrict_map Subtype.val_injective _).trans
     ⟨{ toLinearEquiv := LinearEquiv.ofEq _ _ ?_, map_app' := fun _ ↦ rfl }⟩
