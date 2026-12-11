@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # The connection formula between `𝐌` and Tricomi's `U`
@@ -19,8 +20,9 @@ Tricomi's function `U`, this file proves the connection formula DLMF 13.2.41,
 
 `𝐌(a, b, z) = e^{∓πia} U(a, b, z) / Γ(b - a) + e^{±πi(b-a)} e^z U(b - a, b, e^{±πi} z) / Γ(a)`,
 
-which writes the solution `𝐌` recessive at `0` through the two solutions recessive at `∞` in
-the half-planes `Re z > 0` and `Re z < 0`. Here `U(b - a, b, e^{±πi} z)` is the value
+which writes the regularized solution `𝐌`, holomorphic at `0`, through the two solutions
+recessive at `∞` in the half-planes `Re z > 0` and `Re z < 0`. Here
+`U(b - a, b, e^{±πi} z)` is the value
 `Complex.kummerULog (b - a) b (log z ± πi)` of Tricomi's function on the logarithmic plane, so
 both signs hold for all complex `a`, `b` and every `z ≠ 0`, with Mathlib's convention
 `1 / Γ(-n) = 0`. In the logarithmic coordinate `z = e^w` both sides are entire in `w`, and the
@@ -67,28 +69,6 @@ open scoped Real
 
 namespace Complex
 
-/-- The trigonometric identity behind the coefficient of `𝐌` in DLMF 13.2.41: for `ε = ±1`,
-`e^{-επia} sin(π(b - a)) + e^{επi(b-a)} sin(πa) = sin(πb)`. -/
-private theorem exp_mul_sin_add_exp_mul_sin (a b : ℂ) (s : ℤˣ) :
-    exp (-((s : ℂ) * a * π * I)) * sin (π * (b - a)) +
-      exp ((s : ℂ) * (b - a) * π * I) * sin (π * a) = sin (π * b) := by
-  have hsin (x : ℂ) : sin (π * x) = (exp (-(x * π * I)) - exp (x * π * I)) * I / 2 := by
-    rw [sin]
-    ring_nf
-  have hba : exp ((b - a) * π * I) = exp (b * π * I) / exp (a * π * I) := by
-    rw [← exp_sub]
-    ring_nf
-  have hab : exp (-((b - a) * π * I)) = exp (a * π * I) / exp (b * π * I) := by
-    rw [← exp_sub]
-    ring_nf
-  have := exp_ne_zero (a * π * I)
-  rw [hsin, hsin, hsin, hab, hba]
-  rcases Int.units_eq_one_or s with h | h <;>
-    simp only [h, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul,
-      neg_neg, neg_mul, exp_neg, hba] <;>
-    field_simp <;>
-    ring
-
 /-- The bracket form of DLMF 13.2.41 with the sign `ε = ±1`, valid for every `b`:
 `sin(πb) 𝐌(a, b, e^w) = π (e^{-επia} F(a, b, w) / Γ(b - a) +
 e^{επi(b-a)} e^{e^w} F(b - a, b, w + επi) / Γ(a))`. -/
@@ -104,22 +84,26 @@ private theorem sin_mul_regularizedHGFun_exp_eq_kummerUBracket (a b w : ℂ) (s 
   have hexp : exp (w + ε * π * I) = -exp w := by rw [exp_add, hε, mul_neg_one]
   have h₁ := regularizedHGFun_singleton_eq_exp_mul a b (exp w)
   have h₂ := regularizedHGFun_singleton_eq_exp_mul (a - b + 1) (2 - b) (exp w)
-  rw [show 2 - b - (a - b + 1) = 1 - a by ring] at h₂
+  have htrans : 2 - b - (a - b + 1) = 1 - a := by ring
+  rw [htrans] at h₂
   -- the reflection formula for `1 / Γ` and the phases
   have : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have hr₁ : π * ((Gamma (b - a))⁻¹ * (Gamma (a - b + 1))⁻¹) = sin (π * (b - a)) := by
-    rw [show a - b + 1 = 1 - (b - a) by ring, inv_Gamma_mul_inv_Gamma_one_sub]
+    have hreflect : a - b + 1 = 1 - (b - a) := by ring
+    rw [hreflect, inv_Gamma_mul_inv_Gamma_one_sub]
     field_simp
   have hr₂ : π * ((Gamma a)⁻¹ * (Gamma (1 - a))⁻¹) = sin (π * a) := by
     rw [inv_Gamma_mul_inv_Gamma_one_sub]
     field_simp
   have hp : exp (-(ε * a * π * I)) + exp (ε * (b - a) * π * I) *
       exp ((1 - b) * (ε * π * I)) = 0 := by
-    rw [← exp_add, show ε * (b - a) * π * I + (1 - b) * (ε * π * I) =
-      -(ε * a * π * I) + ε * π * I by ring, exp_add, hε]
+    have hphase : ε * (b - a) * π * I + (1 - b) * (ε * π * I) =
+        -(ε * a * π * I) + ε * π * I := by ring
+    rw [← exp_add, hphase, exp_add, hε]
     ring
   have ht := exp_mul_sin_add_exp_mul_sin a b s
-  rw [kummerUBracket_def, kummerUBracket_def, hexp, show b - a - b + 1 = 1 - a by ring,
+  have hshift : b - a - b + 1 = 1 - a := by ring
+  rw [kummerUBracket_def, kummerUBracket_def, hexp, hshift,
     mul_add (1 - b), exp_add]
   set α := exp (-(ε * a * π * I))
   set β := exp (ε * (b - a) * π * I)
