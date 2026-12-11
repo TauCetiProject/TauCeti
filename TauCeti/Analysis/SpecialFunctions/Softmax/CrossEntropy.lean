@@ -31,12 +31,13 @@ cross-entropy has gradient `(∑ j, y j) • softmax z - y`, and it is convex wh
 `∑ j, y j ≥ 0`. The sign condition is sharp: with at least two classes and `∑ j, y j < 0` the
 cross-entropy is not convex.
 
-A convex differentiable function is minimized exactly where its gradient vanishes, so when
-`∑ j, y j ≥ 0` the minimizers of the cross-entropy are the scores `z` with
-`(∑ j, y j) • softmax z = y`; for a probability vector `y` these are the scores with
-`softmax z = y`. Every coordinate of a softmax is positive, so when `∑ j, y j > 0` a minimizer
-exists exactly when every `y i` is positive, and then `fun i ↦ log (y i)` is one. In particular
-the cross-entropy against a one-hot label on at least two classes has no minimizer.
+A convex function differentiable on the whole space has its unconstrained minimizers exactly
+where its gradient vanishes, so when `∑ j, y j ≥ 0` the minimizers of the cross-entropy over all
+scores are the scores `z` with `(∑ j, y j) • softmax z = y`; for a probability vector `y` these
+are the scores with `softmax z = y`. Every coordinate of a softmax is positive, so when
+`∑ j, y j > 0` a minimizer exists exactly when every `y i` is positive, and then
+`fun i ↦ log (y i)` is one. In particular the cross-entropy against a one-hot label on at least
+two classes has no minimizer.
 
 ## Main definitions
 
@@ -216,8 +217,8 @@ theorem isMinOn_crossEntropy_iff {y : ι → ℝ} (hy : ∑ j, y j = 1) (z : ι 
   rw [isMinOn_crossEntropy_iff_smul_softmax_eq (zero_le_one.trans hy.ge), hy, one_smul]
 
 /-- **Existence of a minimizer.** If the label has positive total mass, the cross-entropy
-`crossEntropy y` has a minimizer exactly when every coordinate of `y` is positive; a minimizer is
-then `fun i ↦ log (y i)`. In particular, for a probability vector `y` with some `y i = 0` the
+`crossEntropy y` has a global minimizer on the whole score space exactly when every coordinate of
+`y` is positive. In particular, for a probability vector `y` with some `y i = 0` the
 cross-entropy has no minimizer. -/
 theorem exists_isMinOn_crossEntropy_iff {y : ι → ℝ} (hy : 0 < ∑ j, y j) :
     (∃ z, IsMinOn (crossEntropy y) Set.univ z) ↔ ∀ i, 0 < y i := by
