@@ -510,21 +510,6 @@ theorem coe_harmonicProjectionTop_eq_smul
       (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
   rw [hc, ← h, mul_div_cancel_right₀ _ (integralTopForm_riemannianVolumeForm_pos o).ne']
 
-/-- **A top form on a closed connected manifold is exact exactly when its integral vanishes.**
-So integration identifies the top de Rham cohomology of a compact connected oriented manifold
-without boundary with `ℝ`; the Riemannian metric only serves to produce harmonic
-representatives. -/
-theorem mem_exactForms_iff_integralTopForm_eq_zero
-    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
-    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
-    φ ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) ↔ integralTopForm o φ.val = 0 := by
-  rw [← harmonicProjectionTop_eq_zero_iff o rfl]
-  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (SmoothBundleForm.ext ?_)⟩
-  · rw [← integralTopForm_harmonicProjectionTop, h]
-    exact integralTopForm_zero o
-  · rw [coe_harmonicProjectionTop_eq_smul, h, zero_div, zero_smul]
-    exact fun _ _ ↦ rfl
-
 end Connected
 
 end TauCeti
