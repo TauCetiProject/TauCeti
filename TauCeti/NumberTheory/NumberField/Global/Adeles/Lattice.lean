@@ -457,11 +457,8 @@ theorem genIndex_det_eq_relIndex {u : GL n 𝔸ᶠ[E]}
   rw [one_mul] at ha_span
   -- `u` differs from `a` by an element `k` of `GL_n(Ô)`, whose determinant has index `1`.
   obtain ⟨k, rfl⟩ := exists_eq_mul_map_of_span_col_eq ha_span
-  rw [map_mul, Units.val_mul, map_mul, ha_index, Units.val_one]
-  have hk : genIndex E (det (map (integralAdeles (𝓞 E) E).val.toRingHom k) : 𝔸ᶠ[E]) = 1 := by
-    rw [val_det_apply]
-    exact genIndex_det_map_eq_one (k.mul_inv)
-  rw [hk, mul_one]
+  rw [map_mul, Units.val_mul, map_mul, ha_index, Units.val_one, val_det_apply,
+    genIndex_det_map_val_eq_one, mul_one]
 
 end InvertibleMatrices
 

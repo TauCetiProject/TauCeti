@@ -184,7 +184,7 @@ theorem coe_integralAdeles :
 
 /-- An idempotent finite adele is integral: each of its components is `0` or `1`. -/
 theorem mem_integralAdeles_of_isIdempotentElem {e : FiniteAdeleRing R K}
-    (he : IsIdempotentElem e) : e ∈ integralAdeles R K := fun v ↦ by
+    (he : IsIdempotentElem e) : e ∈ integralAdeles R K := mem_integralAdeles.2 fun v ↦ by
   have hv : IsIdempotentElem (e v) := by rw [IsIdempotentElem, ← mul_apply, he.eq]
   rcases IsIdempotentElem.iff_eq_zero_or_one.1 hv with h | h <;> rw [h]
   exacts [zero_mem _, one_mem _]
