@@ -55,18 +55,19 @@ example : (uniformOn ({0, 2, 3} : Set ℤ)).HasMaximalSpan 0 1 :=
 /-- The law of the first time at which the simple random walk reaches `1` has maximal span `2`
 on `1 + 2ℤ`. -/
 example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
-    (h : IsSimpleRandomWalk P ξ) (hξ : ∀ i, Measurable (ξ i)) :
+    (h : IsSimpleRandomWalk P ξ) :
     (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)).HasMaximalSpan
       1 2 := by
-  have hτ : Measurable fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ) :=
-    (Measurable.of_discrete (f := fun x : WithTop ℕ ↦ ((x.untopD 0 : ℕ) : ℤ))).comp
-      (measurable_hittingAfter_of_isClosed (X := partialSum ξ)
-        (fun t ↦ measurable_partialSum fun i _ ↦ hξ i) (fun _ ↦ continuous_of_discreteTopology)
-        isClosed_singleton 0)
+  have hτ : AEMeasurable (fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) P :=
+    (Measurable.of_discrete (f := fun x : WithTop ℕ ↦ ((x.untopD 0 : ℕ) : ℤ))).comp_aemeasurable
+      (aemeasurable_hittingAfter_of_isClosed (X := partialSum ξ)
+        (fun t ↦ aestronglyMeasurable_partialSum fun i _ ↦
+          (h.hasLaw i).aemeasurable.aestronglyMeasurable)
+        (ae_of_all _ fun _ ↦ continuous_of_discreteTopology) isClosed_singleton 0)
   have hpt (k : ℕ) (hk : k ≠ 0) :
       (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) {(k : ℤ)} =
         P {ω | hittingAfter (partialSum ξ) {1} 0 ω = k} := by
-    rw [Measure.map_apply hτ (measurableSet_singleton _)]
+    rw [Measure.map_apply_of_aemeasurable hτ (measurableSet_singleton _)]
     congr 1
     ext ω
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]
@@ -77,7 +78,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
       simp
   refine hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero (k := 1)
     two_pos ?_ ?_ ?_
-  · rw [Measure.map_apply hτ MeasurableSet.of_discrete]
+  · rw [Measure.map_apply_of_aemeasurable hτ MeasurableSet.of_discrete]
     refine measure_mono_null (t := {ω | hittingAfter (partialSum ξ) {1} 0 ω = ⊤} ∪
       ⋃ n : ℕ, ⋃ (_ : Even n), {ω | hittingAfter (partialSum ξ) {1} 0 ω = n}) ?_
       (measure_union_null ?_ (measure_iUnion_null fun n ↦ measure_iUnion_null fun hn ↦
