@@ -28,8 +28,9 @@ itself locally `Lᵖ` on `Ω`.
 The definition applies to actual functions without quotienting by almost-everywhere equality and
 imposes no global integrability condition on `Ω`. Completeness of `F` is not a typeclass argument
 on `MemW1pLoc`; it is carried by `HasWeakFDerivOn` and recovered by
-`TauCeti.MemW1pLoc.completeSpace`. Comparison with `TauCeti.W1p` and with the planar order-one class
-`TauCeti.MemWkpLoc p Ω 1` lives in `TauCeti.Analysis.Sobolev.Local.W1p`, and counterexamples and
+`TauCeti.MemW1pLoc.completeSpace`. Comparison with `TauCeti.W1p` lives in
+`TauCeti.Analysis.Sobolev.Local.W1p`, and the identification with the order-one class
+`TauCeti.MemWkpLoc p Ω 1` is in `TauCeti.Analysis.Sobolev.Local.Iterated`. Counterexamples and
 sharpness checks live in `TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples`.
 
 ## Main results
@@ -422,10 +423,8 @@ theorem _root_.Module.Basis.memW1pLoc_iff_apply {E F ι : Type*} [NormedAddCommG
       · exact (hu' i₀).locallyIntegrableOn
     let coordCLM : ι → E →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
     let Du : E → E →L[ℝ] F := fun x => ∑ i, (coordCLM i).smulRight (u' i x)
-    have hDu_apply : ∀ i x, Du x (b i) = u' i x := fun i x => by
-      simp [Du, coordCLM, b.coord_apply, b.repr_self, Finsupp.single_apply]
     have hDu : HasWeakFDerivOn μ Ω u Du :=
-      b.hasWeakFDerivOn_of_forall huLoc fun i => by simpa only [hDu_apply] using hu' i
+      b.hasWeakFDerivOn_sum_smulRight huLoc hu'
     have hDuLp : MemLpLoc p Ω Du μ :=
       MemLpLoc.sum Finset.univ fun i _ =>
         (hu'Lp i).clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F (coordCLM i))

@@ -293,6 +293,12 @@ theorem piCore_singleton_eq_iInf_sylow (p : ℕ) [Fact p.Prime] :
   exact le_piCore ((isPiGroup_singleton_iff hp).mpr
     ((Classical.arbitrary (Sylow p G)).isPGroup.to_le (iInf_le _ _)))
 
+/-- A normal Sylow p-subgroup is the p-core. -/
+theorem _root_.Sylow.piCore_eq_of_normal {p : ℕ} [Fact p.Prime] (P : Sylow p G)
+    [P.Normal] : piCore {p} G = (P : Subgroup G) :=
+  le_antisymm (((isPiGroup_singleton_iff Fact.out).mp (isPiGroup_piCore _ G)).le_sylow_of_normal P)
+    (le_piCore ((isPiGroup_singleton_iff Fact.out).mpr P.isPGroup))
+
 end Finite
 
 end TauCeti

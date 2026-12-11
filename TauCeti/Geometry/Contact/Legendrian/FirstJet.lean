@@ -938,10 +938,10 @@ theorem exists_partialDiffeomorph_map_mfderiv_cartanDistribution_eq [T2Space M]
     rw [hζ]
     exact ((hc q).map hι).2.2.choose
   rw [← hζ]
-  exact ζ.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hC.isContMDiffDistribution
+  exact (ζ.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hC.isContMDiffDistribution
     hD.isContMDiffDistribution (fun q ↦ hC.bijective_distributionLeviForm _) ι.contMDiff
     ι.isEmbedding.isInducing (A := A) (by rw [hζ]; exact hAs) (fun q ↦ ((hc q).map hι).2.1)
     (by rw [hζ]; exact fun q ↦ ((hc q).map hι).1)
-    hAξ (fun q ↦ hAL q _ (congrFun hζ q).symm (hAξ q))
+    hAξ (fun q ↦ hAL q _ (congrFun hζ q).symm (hAξ q))).imp fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
 
 end TauCeti.SmoothEmbedding

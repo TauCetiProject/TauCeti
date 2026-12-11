@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Conformal
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -228,6 +229,14 @@ theorem ContinuousLinearMap.continuous_normDet_adjoint [CompleteSpace U] :
 
 namespace ContinuousLinearMap
 
+/-- An invertible linear map between real inner product spaces has positive norm determinant. -/
+theorem IsInvertible.normDet_pos {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {A : E →L[ℝ] F} (hA : A.IsInvertible) :
+    0 < A.toLinearMap.normDet := by
+  have hne := (A.toLinearMap.normDet_ne_zero_tfae.out 5 1).mp hA.injective
+  exact lt_of_le_of_ne A.toLinearMap.normDet_nonneg hne.symm
+
 /-- The Jacobian of the adjoint of a continuous linear map into a finite-dimensional inner product
 space is positive exactly when the map is surjective. The domain need only be complete, not
 finite-dimensional. -/
@@ -391,6 +400,24 @@ theorem LinearMap.normDet_le_prod_norm {ι : Type*} [Fintype ι] (A : E →ₗ[�
     rw [hgram, ← Finset.prod_pow]
     exact Matrix.re_det_gram_le_prod_norm_sq (𝕜 := 𝕜) (fun i ↦ A (b i))
   exact (sq_le_sq₀ A.normDet_nonneg (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)).mp hsq
+
+/-- The norm determinant is bounded by the norm in one norm-one direction times the
+uniform bound on norm-one directions raised to the number of remaining dimensions. -/
+theorem LinearMap.normDet_le_norm_apply_mul_of_norm_eq_one (A : E →ₗ[𝕜] F)
+    {n : ℕ} (hdim : Module.finrank 𝕜 E = n + 1) {v : E} (hv : ‖v‖ = 1) {B : ℝ}
+    (hB : ∀ w : E, ‖w‖ = 1 → ‖A w‖ ≤ B) :
+    A.normDet ≤ ‖A v‖ * B ^ n := by
+  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_zero_eq hdim hv
+  calc
+    A.normDet ≤ ∏ j : Fin (n + 1), ‖A (b j)‖ := A.normDet_le_prod_norm b
+    _ ≤ ‖A v‖ * B ^ n := by
+      rw [Fin.prod_univ_succ, hb]
+      apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+      calc
+        (∏ j : Fin n, ‖A (b j.succ)‖) ≤ ∏ _j : Fin n, B :=
+          Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦
+            hB (b j.succ) (b.orthonormal.norm_eq_one j.succ)
+        _ = B ^ n := by simp
 
 /-- **Hadamard's inequality for `normDet`**: `A.normDet ≤ ‖A‖ ^ Module.finrank 𝕜 E`. The codomain
 `F` need not be finite-dimensional. -/

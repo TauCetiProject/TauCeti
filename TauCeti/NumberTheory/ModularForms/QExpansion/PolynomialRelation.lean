@@ -70,8 +70,8 @@ theorem aevalAeval_laurentQExpansion_eq_zero_of_forall {h : ℝ} {f g : ℍ → 
     let ev := (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ).comp (cuspMeromorphicSubalgebra h).val
     -- This is evaluation at τ after forgetting the subalgebra membership proof.
     change ev (aevalAeval a b P) = 0
-    exact (Polynomial.map_aevalAeval ev a b P).trans (he τ)
-  exact (Polynomial.map_aevalAeval (laurentQExpansionAlgHom h) a b P).symm.trans
+    exact (Polynomial.aevalAeval_algHom_apply ev a b P).symm.trans (he τ)
+  exact (Polynomial.aevalAeval_algHom_apply (laurentQExpansionAlgHom h) a b P).trans
     (by rw [hab, map_zero])
 
 end TauCeti.UpperHalfPlane

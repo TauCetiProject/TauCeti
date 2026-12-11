@@ -104,7 +104,7 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
         rw [← lp.eLpNorm_count]
         exact congrArg (eLpNorm · r Measure.count) (funext (hFf ξ))
     _ ≤ eLpNorm (fun i ↦ eLpNorm (fun ξ ↦ 𝓕 (fun x ↦ f x i) ξ) q volume) r Measure.count :=
-        eLpNorm_eLpNorm_swap_le hF hrq hq
+        eLpNorm_eLpNorm_swap_le hF hrq
     _ ≤ eLpNorm (fun i ↦ (A : ℝ≥0∞) * eLpNorm (fun x ↦ f x i) p volume) r Measure.count :=
         eLpNorm_mono_eNorm .of_discrete fun i ↦ by
           simpa only [eNorm_eq_self] using h.eLpNorm_fourier_le (hfi i) (hfpi i)
@@ -112,7 +112,7 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
         eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
     _ ≤ A * eLpNorm (fun x ↦ eLpNorm (fun i ↦ f x i) r Measure.count) p volume := by
         gcongr
-        exact eLpNorm_eLpNorm_swap_le hG hpr hr
+        exact eLpNorm_eLpNorm_swap_le hG hpr
     _ = A * eLpNorm f p volume := by
         rw [← eLpNorm_eNorm f hfp.aestronglyMeasurable]
         congr 2

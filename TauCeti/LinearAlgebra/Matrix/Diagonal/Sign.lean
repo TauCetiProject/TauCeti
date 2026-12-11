@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Signature bounds and reindexing for diagonal sign matrices
@@ -19,6 +21,7 @@ least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal f
 
 ## Main results
 
+* `TauCeti.diagonal_intCast_units_mem_unitary`: over a star ring, `diag(s)` is unitary.
 * `TauCeti.rank_le_card_preimage_of_isotropic`: over a star-ordered field, the rank of a matrix
   isotropic for `diag(s)` is at most `Fintype.card (s ⁻¹' {ε})` for either sign `ε : ℤˣ`.
 * `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic`: a left-invertible `n × p` isotropic
@@ -26,6 +29,9 @@ least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal f
 * `TauCeti.exists_equiv_comp_eq_sumElim_one_neg_one`: if each sign occurs at least
   `Fintype.card p` times in `s : n → ℤˣ`, then `n` reindexes along `(p ⊕ p) ⊕ Fin m ≃ n` so that
   `s ∘ e` is `1` on the first copy of `p`, `-1` on the second copy, and some `s₀` on `Fin m`.
+* `TauCeti.two_smul_conjTranspose_submatrix_mul_submatrix_eq`: over any ring with a star, restrict
+  the rows of `A` and `B` to the coordinates of sign `c`; twice the product `A_cᴴ B_c` of the
+  restrictions is `Aᴴ B + c Aᴴ diag(s) B`.
 * `TauCeti.exists_submatrix_diagonal_eq_fromBlocks`: under the same multiplicity bound over any
   ring `R`, `diag(s)` reindexes to `fromBlocks (fromBlocks 1 0 0 (-1)) 0 0 (diagonal s₀)`.
 
@@ -43,6 +49,15 @@ noncomputable section
 open Matrix Fintype
 
 namespace TauCeti
+
+/-- Over a star ring `R`, the diagonal matrix `diag(s)` of a sign vector `s : n → ℤˣ`
+is unitary: each entry is `±1`, its own star and inverse. -/
+theorem diagonal_intCast_units_mem_unitary {R : Type*} [Ring R] [StarRing R] {n : Type*}
+    [Fintype n] [DecidableEq n] (s : n → ℤˣ) :
+    diagonal (fun i ↦ ((s i : ℤ) : R)) ∈ unitary (Matrix n n R) := by
+  rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
+  intro i
+  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h, Unitary.mem_iff]
 
 open scoped Classical in
 /-- Over a star-ordered field `𝕜`, if a matrix `X` is isotropic for the diagonal sign matrix
@@ -125,5 +140,24 @@ theorem exists_submatrix_diagonal_eq_fromBlocks {R : Type*} [Ring R] {n p : Type
     have hx := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R)) (congrFun hs x)
     rcases x with (i | i) | i <;> simpa using hx
   · simp [hxy, e.injective.eq_iff]
+
+
+/-- For a sign vector `s`, restrict the rows of `A` and `B` to the coordinates of sign `c`. Twice
+the product `A_cᴴ B_c` of the restrictions is `Aᴴ B + c Aᴴ diag(s) B`. -/
+theorem two_smul_conjTranspose_submatrix_mul_submatrix_eq {R : Type*} [Ring R] [Star R]
+    {n p q : Type*} [Fintype n] [DecidableEq n] (s : n → ℤˣ) (c : ℤˣ) (A : Matrix n p R)
+    (B : Matrix n q R) :
+    (2 : R) • ((A.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
+        B.submatrix (Subtype.val : {i // s i = c} → n) id) =
+      Aᴴ * B + ((c : ℤ) : R) • (Aᴴ * diagonal (fun i ↦ ((s i : ℤ) : R)) * B) := by
+  ext a b
+  rw [Matrix.smul_apply, Matrix.add_apply, Matrix.smul_apply, conjTranspose_mul_diagonal_mul_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, submatrix_apply, id, smul_eq_mul,
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+  rw [← Finset.sum_subtype (Finset.univ.filter (s · = c)) (by simp)
+    fun i ↦ 2 * (star (A i a) * B i b), Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases Int.units_eq_one_or c with rfl | rfl <;>
+    rcases Int.units_eq_one_or (s i) with hi | hi <;> simp [hi, two_mul]
 
 end TauCeti

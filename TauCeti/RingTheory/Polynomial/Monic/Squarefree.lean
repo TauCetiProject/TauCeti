@@ -14,7 +14,10 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Algebra.Squarefree
 
 /-!
@@ -63,6 +66,22 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
 * `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
   squarefree polynomials of degree `n`, monic or not.
+* `Polynomial.taylor_mem_monicSquarefreePolysOfDegree_iff`: over a commutative ring, translating
+  the variable preserves and reflects being monic squarefree of degree `n`.
+* `Polynomial.ncard_monicSquarefree_eval_ne_zero_eq`: over a field, the number of monic
+  squarefree polynomials of degree `m` not vanishing at `r` does not depend on `r`.
+* `Polynomial.ncard_monicSquarefree_eval_zero_ne_zero_add`: over a finite field, the numbers
+  `s'_n` of monic squarefree polynomials of degree `n` with nonzero constant term satisfy
+  `s'_(m+1) + s'_m = s_(m+1)`.
+* `Polynomial.natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero`: over a finite
+  field, the number `s'_(m+1)` of monic squarefree polynomials of degree `m + 1` not divisible by
+  `X` satisfies `(q + 1) s'_(m+1) = (q - 1) (q ^ (m + 1) - (-1) ^ (m + 1))`.
+* `Polynomial.injOn_X_sub_C_sq_mul`: over a field, `(X - r) ^ 2 g` with `g` squarefree and
+  `g(r) ≠ 0` determines `r` and `g`.
+* `Polynomial.ncard_X_sub_C_sq_mul_monicSquarefree`: over a finite field there are `q s'_m`
+  polynomials `(X - r) ^ 2 g` with `g` monic squarefree of degree `m` and `g(r) ≠ 0`.
+* `Polynomial.ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree`: the same count, stated for the
+  monic polynomials of degree `m + 2` of this form.
 -/
 
 public section
@@ -104,6 +123,19 @@ theorem monicSquarefreePolysOfDegree_zero : monicSquarefreePolysOfDegree R 0 = {
   exact ⟨monic_one, squarefree_one, natDegree_one⟩
 
 end CommSemiring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Translating the variable by `r` preserves monic squarefree polynomials of degree `n`. -/
+theorem taylor_mem_monicSquarefreePolysOfDegree_iff {n : ℕ} {r : R} {g : R[X]} :
+    taylor r g ∈ monicSquarefreePolysOfDegree R n ↔ g ∈ monicSquarefreePolysOfDegree R n := by
+  rw [mem_monicSquarefreePolysOfDegree_iff, mem_monicSquarefreePolysOfDegree_iff, Monic,
+    Monic, leadingCoeff_taylor, natDegree_taylor,
+    ← coe_taylorEquiv, AlgEquiv.toLinearMap_apply, TauCeti.squarefree_map_iff]
+
+end CommRing
 
 section Domain
 
@@ -326,6 +358,163 @@ theorem ncard_setOf_squarefree_natDegree_eq (n : ℕ) :
       (Nat.card K - 1) * (monicSquarefreePolysOfDegree K n).ncard := by
   rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_prod]
   exact Nat.card_congr (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n))
+
+/-! ### Squarefree polynomials prime to a linear factor -/
+
+omit [Finite K] in
+/-- Translating by `r` matches the monic squarefree polynomials of degree `m` not vanishing at
+`r` with those not vanishing at `0`, so their number does not depend on `r`. -/
+theorem ncard_monicSquarefree_eval_ne_zero_eq (r : K) (m : ℕ) :
+    {g ∈ monicSquarefreePolysOfDegree K m | g.eval r ≠ 0}.ncard =
+      {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard := by
+  rw [← Set.ncard_image_of_injective _ (taylor_injective r)]
+  congr 1
+  ext h
+  simp only [Set.mem_image, Set.mem_sep_iff]
+  constructor
+  · rintro ⟨g, ⟨hg, hr⟩, rfl⟩
+    exact ⟨taylor_mem_monicSquarefreePolysOfDegree_iff.mpr hg, by rwa [taylor_eval, zero_add]⟩
+  · rintro ⟨hh, h0⟩
+    refine ⟨taylor (-r) h, ⟨taylor_mem_monicSquarefreePolysOfDegree_iff.mpr hh,
+      by rwa [taylor_eval, add_neg_cancel]⟩, ?_⟩
+    rw [taylor_taylor, add_neg_cancel, taylor_zero]
+
+/-- Over a finite field, the monic squarefree polynomials of degree `m + 1` vanishing at `0` are
+the products `X h` with `h` monic squarefree of degree `m` and `h(0) ≠ 0`. Writing `s_n` for the
+number of monic squarefree polynomials of degree `n` and `s'_n` for those with nonzero constant
+term, this gives `s'_(m+1) + s'_m = s_(m+1)`. -/
+theorem ncard_monicSquarefree_eval_zero_ne_zero_add (m : ℕ) :
+    {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 ≠ 0}.ncard +
+      {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard =
+      (monicSquarefreePolysOfDegree K (m + 1)).ncard := by
+  set A := {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 ≠ 0}
+  set B := {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 = 0}
+  have hB : B = (X * ·) '' {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0} := by
+    ext g
+    simp only [B, Set.mem_image, mem_monicSquarefreePolysOfDegree_iff]
+    constructor
+    · rintro ⟨⟨hm, hs, hd⟩, h0⟩
+      obtain ⟨h, rfl⟩ := (X_dvd_iff (f := g)).mpr (by rwa [coeff_zero_eq_eval_zero])
+      have hh : h.Monic := monic_X.of_mul_monic_left hm
+      refine ⟨h, ⟨⟨hh, hs.of_mul_right, ?_⟩, fun h0 ↦ not_isUnit_X (hs X ?_)⟩, rfl⟩
+      · rw [monic_X.natDegree_mul hh, natDegree_X] at hd
+        omega
+      · exact mul_dvd_mul_left X (X_dvd_iff.mpr (by rwa [coeff_zero_eq_eval_zero]))
+    · rintro ⟨h, ⟨⟨hm, hs, hd⟩, h0⟩, rfl⟩
+      refine ⟨⟨monic_X.mul hm, squarefree_mul_iff.mpr ⟨?_, irreducible_X.squarefree, hs⟩,
+        by rw [monic_X.natDegree_mul hm, natDegree_X, hd, add_comm]⟩, by simp⟩
+      exact (irreducible_X.isRelPrime_iff_not_dvd).mpr
+        (by rwa [X_dvd_iff, coeff_zero_eq_eval_zero])
+  have hunion : monicSquarefreePolysOfDegree K (m + 1) = A ∪ B := by
+    ext g
+    simp only [A, B, Set.mem_union, Set.mem_sep_iff]
+    tauto
+  have hfin := finite_monicSquarefreePolysOfDegree K (m + 1)
+  rw [hunion, Set.ncard_union_eq
+    (Set.disjoint_left.mpr fun g (hA : g ∈ A) (hB : g ∈ B) ↦ hA.2 hB.2)
+    (hfin.subset (Set.sep_subset _ _)) (hfin.subset (Set.sep_subset _ _)), hB,
+    Set.ncard_image_of_injective _ (mul_right_injective₀ X_ne_zero)]
+
+/-- **Monic squarefree polynomials not divisible by `X`.** Over a finite field with `q` elements,
+the number `s'_(m+1)` of monic squarefree polynomials of degree `m + 1` with nonzero constant term
+satisfies `(q + 1) s'_(m+1) = (q - 1) (q ^ (m + 1) - (-1) ^ (m + 1))`. In degree `0` there is the
+single polynomial `1`. -/
+theorem natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero (m : ℕ) :
+    ((Nat.card K : ℤ) + 1) * {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 ≠ 0}.ncard =
+      ((Nat.card K : ℤ) - 1) * ((Nat.card K : ℤ) ^ (m + 1) - (-1) ^ (m + 1)) := by
+  have hq1 : 1 ≤ Nat.card K := Nat.card_pos
+  induction m with
+  | zero =>
+    have h0 : {g ∈ monicSquarefreePolysOfDegree K 0 | g.eval 0 ≠ 0} = {1} := by
+      ext g
+      simp only [mem_monicSquarefreePolysOfDegree_iff, Set.mem_singleton_iff]
+      constructor
+      · rintro ⟨⟨hm, -, hd⟩, -⟩
+        exact eq_one_of_monic_natDegree_zero hm hd
+      · rintro rfl
+        exact ⟨⟨monic_one, squarefree_one, natDegree_one⟩, by simp⟩
+    have h := ncard_monicSquarefree_eval_zero_ne_zero_add K 0
+    rw [h0, Set.ncard_singleton, ncard_monicSquarefreePolysOfDegree_one] at h
+    generalize {g ∈ monicSquarefreePolysOfDegree K (0 + 1) | g.eval 0 ≠ 0}.ncard = N at h ⊢
+    have h' : (N : ℤ) + 1 = Nat.card K := by exact_mod_cast h
+    linear_combination ((Nat.card K : ℤ) + 1) * h'
+  | succ m ih =>
+    have h := ncard_monicSquarefree_eval_zero_ne_zero_add K (m + 1)
+    rw [ncard_monicSquarefreePolysOfDegree K (by omega), show m + 1 + 1 - 1 = m + 1 by omega] at h
+    have hle : Nat.card K ^ (m + 1) ≤ Nat.card K ^ (m + 1 + 1) :=
+      Nat.pow_le_pow_right hq1 (by omega)
+    generalize {g ∈ monicSquarefreePolysOfDegree K (m + 1 + 1) | g.eval 0 ≠ 0}.ncard = N at h ⊢
+    generalize {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 ≠ 0}.ncard = N' at h ih
+    have h' : (N : ℤ) + N' = (Nat.card K : ℤ) ^ (m + 1 + 1) - (Nat.card K : ℤ) ^ (m + 1) := by
+      rw [← Nat.cast_pow, ← Nat.cast_pow, ← Nat.cast_sub hle]
+      exact_mod_cast h
+    linear_combination ((Nat.card K : ℤ) + 1) * h' - ih
+
+omit [Finite K] in
+variable {K} in
+/-- A polynomial `(X - r) ^ 2 g` with `g` squarefree and `g(r) ≠ 0` determines `r` and `g`. -/
+theorem injOn_X_sub_C_sq_mul :
+    Set.InjOn (fun x : K × K[X] ↦ (X - C x.1) ^ 2 * x.2)
+      {x | Squarefree x.2 ∧ x.2.eval x.1 ≠ 0} := by
+  rintro ⟨r, g⟩ ⟨-, hgr⟩ ⟨s, h⟩ ⟨hs, -⟩ hrs
+  simp only at hrs hgr hs
+  obtain rfl : r = s := by
+    by_contra hne
+    -- `(X - r) ^ 2` is coprime to `(X - s) ^ 2`, so it divides the squarefree `h`.
+    have hcop : IsCoprime ((X - C r) ^ 2) ((X - C s) ^ 2) :=
+      (isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hne).isUnit).pow
+    have hdvd : (X - C r) ^ 2 ∣ h := hcop.dvd_of_dvd_mul_left ⟨g, hrs.symm⟩
+    exact not_isUnit_X_sub_C r (hs _ (by rwa [← sq]))
+  exact Prod.ext rfl (mul_left_cancel₀ (pow_ne_zero 2 (X_sub_C_ne_zero r)) hrs)
+
+/-- **Polynomials with a single double root.** Over a finite field with `q` elements there are
+`q s'_m` polynomials `(X - r) ^ 2 g` with `g` monic squarefree of degree `m` and `g(r) ≠ 0`, where
+`s'_m` counts the monic squarefree polynomials of degree `m` with nonzero constant term. These are
+the monic polynomials of degree `m + 2` with exactly one repeated root, a rational double root. -/
+theorem ncard_X_sub_C_sq_mul_monicSquarefree (m : ℕ) :
+    {F : K[X] | ∃ (r : K) (g : K[X]), g ∈ monicSquarefreePolysOfDegree K m ∧ g.eval r ≠ 0 ∧
+        F = (X - C r) ^ 2 * g}.ncard =
+      Nat.card K * {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard := by
+  have := Fintype.ofFinite K
+  set T := {x : K × K[X] | x.2 ∈ monicSquarefreePolysOfDegree K m ∧ x.2.eval x.1 ≠ 0}
+  have himage : {F : K[X] | ∃ (r : K) (g : K[X]), g ∈ monicSquarefreePolysOfDegree K m ∧
+      g.eval r ≠ 0 ∧ F = (X - C r) ^ 2 * g} = (fun x : K × K[X] ↦ (X - C x.1) ^ 2 * x.2) '' T := by
+    ext F
+    simp only [T, Set.mem_image, Set.mem_ofPred_eq, Prod.exists]
+    exact ⟨fun ⟨r, g, hg, hr, hF⟩ ↦ ⟨r, g, ⟨hg, hr⟩, hF.symm⟩,
+      fun ⟨r, g, ⟨hg, hr⟩, hF⟩ ↦ ⟨r, g, hg, hr, hF.symm⟩⟩
+  have hinj : Set.InjOn (fun x : K × K[X] ↦ (X - C x.1) ^ 2 * x.2) T :=
+    injOn_X_sub_C_sq_mul.mono fun x hx ↦
+      (⟨hx.1.2.1, hx.2⟩ : Squarefree x.2 ∧ x.2.eval x.1 ≠ 0)
+  -- Sort the pairs `(r, g)` by `r`; each fibre has `s'_m` elements, by translation.
+  set A : K → Set K[X] := fun r ↦ {g ∈ monicSquarefreePolysOfDegree K m | g.eval r ≠ 0}
+  have hA (r : K) : Finite (A r) :=
+    ((finite_monicSquarefreePolysOfDegree K m).subset (Set.sep_subset _ _)).to_subtype
+  have hT : Nat.card T = Nat.card (Σ r, A r) :=
+    Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun r g ↦ g ∈ A r)
+  rw [himage, hinj.ncard_image, ← Nat.card_coe_set_eq, hT, Nat.card_sigma]
+  simp_rw [A, Nat.card_coe_set_eq, ncard_monicSquarefree_eval_ne_zero_eq]
+  rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
+
+/-- **Monic polynomials with a single double root.** Over a finite field with `q` elements there
+are `q s'_m` monic polynomials of degree `m + 2` of the form `(X - r) ^ 2 g` with `g` monic
+squarefree and `g(r) ≠ 0`, where `s'_m` counts the monic squarefree polynomials of degree `m` with
+nonzero constant term. -/
+theorem ncard_monic_natDegree_eq_X_sub_C_sq_mul_squarefree (m : ℕ) :
+    {F : K[X] | F.Monic ∧ F.natDegree = m + 2 ∧ ∃ (r : K) (g : K[X]),
+        g.Monic ∧ Squarefree g ∧ g.eval r ≠ 0 ∧ F = (X - C r) ^ 2 * g}.ncard =
+      Nat.card K * {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard := by
+  rw [← ncard_X_sub_C_sq_mul_monicSquarefree]
+  congr 1
+  ext F
+  simp only [Set.mem_ofPred_eq, mem_monicSquarefreePolysOfDegree_iff]
+  constructor
+  · rintro ⟨-, hd, r, g, hg, hs, hr, rfl⟩
+    rw [hg.natDegree_X_sub_C_pow_mul] at hd
+    exact ⟨r, g, ⟨hg, hs, by omega⟩, hr, rfl⟩
+  · rintro ⟨r, g, ⟨hg, hs, hd⟩, hr, rfl⟩
+    exact ⟨((monic_X_sub_C r).pow 2).mul hg, by rw [hg.natDegree_X_sub_C_pow_mul, hd],
+      r, g, hg, hs, hr, rfl⟩
 
 end FiniteField
 

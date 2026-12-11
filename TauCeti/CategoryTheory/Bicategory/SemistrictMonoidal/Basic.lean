@@ -21,9 +21,10 @@ the tensorator
 `(s ⊠ g) ≫ (f ⊠ t') ≅ (f ⊠ s') ≫ (t ⊠ g)`,
 
 which is natural, compatible with composition in each variable and with tensoring by objects.
-The composition normal forms `tensorator_hom_comp_left_heq` and
-`tensorator_hom_comp_right_heq` omit the outer equality transports and retain the associator
-between elementary crossings. These forms can be whiskered into longer tensor comparisons.
+The composition normal forms `tensorator_hom_comp_left_heq`, `tensorator_hom_comp_right_heq`,
+`tensorator_inv_comp_left_heq` and `tensorator_inv_comp_right_heq` omit the outer equality
+transports and retain the associator between elementary crossings. These forms can be whiskered
+into longer tensor comparisons.
 Semistrictness does not make the tensorator an identity: for a one-object Gray monoid it is a
 braiding.
 
@@ -332,6 +333,42 @@ theorem tensorator_hom_comp_right_heq {u' : B} (f : s ⟶ t)
     Strict.associator_eqToIso (tensorRightMap f s')
       (tensorLeftMap t g₁) (tensorLeftMap t g₂)]
   simp only [eqToIso.hom, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
+  simp only [← Category.assoc, comp_eqToHom_heq_iff]
+  rfl
+
+/-- The inverse tensorator of a composite in its first variable, up to boundary transports.
+The middle inverse associator connects the two inverse crossings. -/
+theorem tensorator_inv_comp_left_heq {u : B} (f₁ : s ⟶ t) (f₂ : t ⟶ u)
+    (g : s' ⟶ t') :
+    (tensorator (f₁ ≫ f₂) g).inv ≍
+      tensorRightMap f₁ s' ◁ (tensorator f₂ g).inv ≫
+        (α_ (tensorRightMap f₁ s') (tensorLeftMap t g) (tensorRightMap f₂ t')).inv ≫
+          (tensorator f₁ g).inv ▷ tensorRightMap f₂ t' := by
+  rw [tensorator_inv_comp_left]
+  rw [Strict.associator_eqToIso (tensorRightMap f₁ s')
+      (tensorRightMap f₂ s') (tensorLeftMap u g),
+    Strict.associator_eqToIso (tensorLeftMap s g)
+      (tensorRightMap f₁ t') (tensorRightMap f₂ t')]
+  simp only [eqToIso.hom, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
+  simp only [← Category.assoc, comp_eqToHom_heq_iff]
+  rfl
+
+/-- The inverse tensorator of a composite in its second variable, up to boundary transports.
+The middle associator remains explicit between the two inverse crossings. -/
+theorem tensorator_inv_comp_right_heq {u' : B} (f : s ⟶ t)
+    (g₁ : s' ⟶ t') (g₂ : t' ⟶ u') :
+    (tensorator f (g₁ ≫ g₂)).inv ≍
+      (tensorator f g₁).inv ▷ tensorLeftMap t g₂ ≫
+        (α_ (tensorLeftMap s g₁) (tensorRightMap f t') (tensorLeftMap t g₂)).hom ≫
+          tensorLeftMap s g₁ ◁ (tensorator f g₂).inv := by
+  rw [tensorator_inv_comp_right]
+  rw [Strict.associator_eqToIso (tensorRightMap f s')
+      (tensorLeftMap t g₁) (tensorLeftMap t g₂),
+    Strict.associator_eqToIso (tensorLeftMap s g₁)
+      (tensorLeftMap s g₂) (tensorRightMap f u')]
+  simp only [eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
   simp only [← Category.assoc, comp_eqToHom_heq_iff]
   rfl

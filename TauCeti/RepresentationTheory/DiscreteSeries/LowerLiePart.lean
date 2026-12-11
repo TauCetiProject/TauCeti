@@ -12,6 +12,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 
 /-!
 # The lower Lie part for `U(ε)`
@@ -36,7 +37,8 @@ diagonal contribute to the derivative of that coefficient.
   `X ↦ N - J Nᴴ J`, where `J = TauCeti.Fock.signMatrix ε` and `N` is
   `lowerMask ε' o X` plus `c` times the diagonal of `X`; its values lie in the unitary
   Lie algebra `Matrix.unitaryLieAlgebraOf J`
-  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`).
+  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`), and it does not change
+  `lowerMask ε' o X` (`TauCeti.DiscreteSeries.lowerMask_lowerLiePart`).
 * `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`: local
   inverse-function-theorem factorization `y = E (L (ψ y)) * b` near `1`
   adapted to `TauCeti.blockTriangularGroup ℂ o` and `TauCeti.Fock.blockDiagonalSubalgebra ε`.
@@ -102,6 +104,28 @@ theorem lowerLiePart_apply (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ) (Z :
           * TauCeti.Fock.signMatrix ε := by
   simp [lowerLiePart, starL'_apply, Matrix.star_eq_conjTranspose]
 
+/-- The diagonal entries of `X - lowerLiePart ε ε' o 2⁻¹ X` are the real parts of those of `X`;
+`ε'` does not enter, since `lowerMask ε' o` vanishes on the diagonal. -/
+theorem sub_lowerLiePart_apply_self (ε ε' : n → ℤˣ) (o : n → ℤ) (X : Matrix n n ℂ) (i : n) :
+    (X - lowerLiePart ε ε' o 2⁻¹ X) i i = (X i i).re := by
+  have h_sign : ((ε i : ℤ) : ℂ) * ((ε i : ℤ) : ℂ) = 1 := TauCeti.Fock.sign_mul_sign i
+  simp [lowerLiePart_apply, TauCeti.Fock.signMatrix_eq_diagonal,
+    mul_right_comm _ _ ((ε i : ℤ) : ℂ), h_sign, Complex.re_eq_add_conj]
+  ring
+
+/-- `lowerLiePart ε ε' o c` does not change the part of a matrix strictly below the diagonal for
+`o` inside the blocks of `ε'`. -/
+theorem lowerMask_lowerLiePart (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ) (Z : Matrix n n ℂ) :
+    lowerMask ε' o (lowerLiePart ε ε' o c Z) = lowerMask ε' o Z := by
+  ext i j
+  by_cases h : o j < o i ∧ ε' i = ε' j
+  · -- The entry `(j, i)` of `lowerMask ε' o Z + c • entryMask Eq Z`, which enters the entry
+    -- `(i, j)` of `J Nᴴ J`, vanishes.
+    have h_ne : i ≠ j := fun h_eq ↦ h.1.ne (by rw [h_eq])
+    simp [lowerLiePart_apply, h, h.1.not_gt, h_ne, h_ne.symm, TauCeti.Fock.signMatrix_eq_diagonal,
+      mul_diagonal, diagonal_mul]
+  · simp [h]
+
 /-- The values of `lowerLiePart` lie in the unitary Lie algebra of `U(diag ε)`. -/
 theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
     (Z : Matrix n n ℂ) :
@@ -134,8 +158,7 @@ private theorem mem_blockTriangularGroup_of_mul_eq (ε : n → ℤˣ) (o : n →
   obtain ⟨u, hu⟩ := hunit_mul.1
   obtain ⟨b, hb⟩ := hunit_mul.2
   have hu_inv : (↑u⁻¹ : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε :=
-    TauCeti.Fock.mem_blockDiagonalSubalgebra.2
-      (TauCeti.Fock.mem_blockDiagonalSubalgebra.1 (hu.symm ▸ hLx_mem)).units_inv_left
+    by simpa only [Matrix.coe_units_inv] using Matrix.nonsing_inv_mem (hu.symm ▸ hLx_mem)
   have hb_mem : (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε := by
     have hbeq : (b : Matrix n n ℂ) = (↑u⁻¹ : Matrix n n ℂ) * y := by
       rw [← hmul, ← hu, ← hb, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
