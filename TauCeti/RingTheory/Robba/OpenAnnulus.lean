@@ -481,7 +481,7 @@ private theorem mem_range_restrictFamily_iff_coeff
     have ha : a ∈ annularCoeff R r := by
       refine mem_annularCoeff.mpr fun ρ hρ hrρ hρ₁ ↦ ?_
       let w : AnnulusWindow r := NonemptyInterval.pure ⟨ρ, max_lt hrρ hρ, hρ₁⟩
-      change LaurentConvergesAt ρ (g w₀ : ℤ → R)
+      dsimp only [a]
       rw [hg w₀ w]
       exact (mem_closedAnnulusCoeff.mp (g w).coeff_mem).1
     refine ⟨ofCoeffs a ha, funext fun w ↦ ClosedAnnulusRing.ext fun n ↦ ?_⟩
@@ -547,13 +547,6 @@ theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
     ClosedAnnulusRing.coe_ofLaurentPolynomial] using
     congrArg (fun f : ClosedAnnulusRing R w.fst w.snd ↦ (f : ℤ → R)) h
 
-/-- Laurent polynomials have dense image in the compact-window topology. -/
-theorem denseRange_ofLaurentPolynomial :
-    DenseRange (ofLaurentPolynomial (R := R) (r := r)) :=
-  dense_finite_support.mono fun f hf ↦
-    ⟨AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite _ hf), ext fun n ↦ by
-      rw [coe_ofLaurentPolynomial, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]⟩
-
 /-- The compact restriction of a Laurent polynomial is its closed-annulus inclusion. -/
 @[simp]
 theorem restrictToClosedAnnulus_ofLaurentPolynomial {α β : ℝ} [Fact (0 < α)] [Fact (0 < β)]
@@ -562,6 +555,31 @@ theorem restrictToClosedAnnulus_ofLaurentPolynomial {α β : ℝ} [Fact (0 < α)
       ClosedAnnulusRing.ofLaurentPolynomial p := by
   ext n
   simp
+
+/-- The inclusion of Laurent polynomials into the open annulus is injective. -/
+theorem ofLaurentPolynomial_injective :
+    Function.Injective (ofLaurentPolynomial (R := R) (r := r)) := by
+  intro p q hpq
+  obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
+  apply ClosedAnnulusRing.ofLaurentPolynomial_injective (r := w.fst) (s := w.snd)
+  simpa only [restrictToClosedAnnulus_ofLaurentPolynomial] using
+    congrArg (restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2) hpq
+
+/-- An open-annulus series comes from a Laurent polynomial exactly when its support is finite. -/
+theorem mem_range_ofLaurentPolynomial_iff {f : OpenAnnulusRing R r} :
+    f ∈ (ofLaurentPolynomial (R := R) (r := r)).range ↔
+      (Function.support (f : ℤ → R)).Finite := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
+  rw [← coe_restrictToClosedAnnulus w.inner_lt w.fst_le_snd w.snd.property.2 f,
+    ← ClosedAnnulusRing.mem_range_ofLaurentPolynomial_iff]
+  simp only [AlgHom.mem_range,
+    ← restrictToClosedAnnulus_ofLaurentPolynomial w.inner_lt w.fst_le_snd w.snd.property.2,
+    (restrictToClosedAnnulus_injective (R := R) w.inner_lt w.fst_le_snd w.snd.property.2).eq_iff]
+
+/-- Laurent polynomials have dense image in the compact-window topology. -/
+theorem denseRange_ofLaurentPolynomial :
+    DenseRange (ofLaurentPolynomial (R := R) (r := r)) :=
+  dense_finite_support.mono fun f hf ↦ (mem_range_ofLaurentPolynomial_iff (f := f)).2 hf
 
 /-- Open-chart restriction commutes with the Laurent-polynomial inclusion. -/
 @[simp]
