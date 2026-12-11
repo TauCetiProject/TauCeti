@@ -48,6 +48,9 @@ bound for the cost of every feasible assignment of excess `b`.
   every feasible assignment of excess `b`.
 * `TauCeti.isMinCost_of_flowCost_le_dualValue`: a feasible assignment whose cost is at most some
   dual value has minimum cost.
+* `TauCeti.flowCost_eq_dualValue_excessAt`: complementary slackness, an assignment at its lower
+  bound where the reduced cost is positive and at its upper bound where it is negative costs the
+  dual value for its own excess.
 
 ## References
 
@@ -275,6 +278,22 @@ theorem dualValue_le_flowCost (f : ExcessFlow lo hi b) (p : V → K) :
   rcases le_total 0 (reweight c p e) with hr | hr
   · exact (min_le_left _ _).trans (mul_le_mul_of_nonneg_left (f.mem_Icc.1 x y e) hr)
   · exact (min_le_right _ _).trans (mul_le_mul_of_nonpos_left (f.mem_Icc.2 x y e) hr)
+
+/-- **Complementary slackness.** For bounds `lo ≤ hi`, if an assignment `f` sits at its lower
+bound on every arrow of positive reduced cost and at its upper bound on every arrow of negative
+reduced cost for `p`, then its cost is the dual value of `p` for its own excess. -/
+theorem flowCost_eq_dualValue_excessAt (hlohi : lo ≤ hi) {f : Assignment Q K} {p : V → K}
+    (hlo : ∀ ⦃x y : V⦄ (e : Q x y), 0 < reweight c p e → f e = lo e)
+    (hhi : ∀ ⦃x y : V⦄ (e : Q x y), reweight c p e < 0 → f e = hi e) :
+    flowCost c f = dualValue lo hi c (excessAt f) p := by
+  rw [flowCost_eq_sum_add_flowCost_reweight c f p, dualValue_def, flowCost_def]
+  congr 1
+  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ sum_congr rfl fun e _ ↦ ?_
+  have hle : lo e ≤ hi e := hlohi x y e
+  rcases lt_trichotomy (reweight c p e) 0 with h | h | h
+  · rw [hhi e h, min_eq_right (mul_le_mul_of_nonpos_left hle h.le)]
+  · rw [h, zero_mul, zero_mul, zero_mul, min_self]
+  · rw [hlo e h, min_eq_left (mul_le_mul_of_nonneg_left hle h.le)]
 
 /-- A feasible assignment whose cost is at most some dual value has minimum cost. -/
 theorem isMinCost_of_flowCost_le_dualValue {f : ExcessFlow lo hi b} {p : V → K}

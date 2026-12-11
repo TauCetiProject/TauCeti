@@ -24,10 +24,12 @@ for the weights of walks.
 
 Summing the defining inequalities along a walk gives weak duality: a potential rises from `s` to
 `t` by at most the weight of any walk from `s` to `t`. In particular a weight with a potential has
-no closed walk of negative weight. Conversely, on finitely many arrows a conservative weight has a
-potential: the least weight of a path ending at `v`, over all starting vertices, is one. For
-weights in a linearly ordered commutative group strong duality holds as well: the largest rise of
-a potential from `s` to `t` is the weight of a shortest walk from `s` to `t`.
+no closed walk of negative weight; and if the weights cancel on the right, a potential that rises
+from `s` to `t` by exactly the weight of a walk rises by exactly the weight of each of its arrows.
+Conversely, on finitely many arrows a conservative weight has a potential: the least weight of a
+path ending at `v`, over all starting vertices, is one. For weights in a linearly ordered
+commutative group strong duality holds as well: the largest rise of a potential from `s` to `t` is
+the weight of a shortest walk from `s` to `t`.
 
 Reweighting by a function `y : V → R` replaces the weight of an arrow `e` from `u` to `v` by
 `w e + y u - y v`. This changes the weight of every walk from `s` to `t` by the same amount
@@ -49,6 +51,8 @@ shortest walks with nonnegative weights.
 * `TauCeti.isGreatest_isPotential_sub`: for a conservative weight in a linearly ordered
   commutative group on finitely many arrows, the weight of a shortest walk from `s` to `t` is the
   greatest rise `y t - y s` of a potential.
+* `TauCeti.IsPotential.eq_add_of_mem_arrows`: for right-cancellative weights, a potential that
+  rises by exactly the weight of a walk rises by exactly the weight of each of its arrows.
 * `TauCeti.walkWeight_reweight`, `TauCeti.isShortest_reweight_iff` and
   `TauCeti.isPotential_iff_forall_reweight_nonneg`: reweighting changes walk weights by the
   difference of the values at the ends, keeps the shortest walks, and gives nonnegative weights
@@ -90,6 +94,25 @@ theorem IsPotential.le_add_walkWeight [Preorder R] [AddRightMono R] (hy : IsPote
   | cons p e ih =>
     rw [walkWeight_cons, ← add_assoc]
     exact (hy e).trans (add_le_add_left ih _)
+
+/-- If a potential rises from `s` to `t` by exactly the weight of a walk `p`, then it rises by
+exactly the weight of each arrow of `p`: the potential inequality is an equality along `p`. -/
+theorem IsPotential.eq_add_of_mem_arrows [PartialOrder R] [AddRightMono R] [AddRightReflectLE R]
+    (hy : IsPotential w y) {s t : V} {p : ArrowWalk Q s t} (hp : y t = y s + walkWeight w p) :
+    ∀ a ∈ p.arrows, y a.2.1 = y a.1 + w a.2.2 := by
+  induction p with
+  | nil => simp
+  | @cons u t q e ih =>
+    rw [walkWeight_cons, ← add_assoc] at hp
+    -- Both potential inequalities along the last arrow and along `q` must be equalities.
+    have hq : y u = y s + walkWeight w q := le_antisymm (hy.le_add_walkWeight q)
+      (le_of_add_le_add_right (hp.symm.le.trans (hy e)))
+    have he : y t = y u + w e := le_antisymm (hy e) (by rw [hq, ← hp])
+    intro a ha
+    rw [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at ha
+    rcases ha with ha | rfl
+    · exact ih hq a ha
+    · exact he
 
 /-- A weight with a potential is conservative: every closed walk has nonnegative weight. -/
 theorem IsPotential.isConservative [Preorder R] [AddRightMono R] [AddLeftReflectLE R]
