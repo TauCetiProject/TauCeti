@@ -106,19 +106,12 @@ end Wedge
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- Contraction by `⟪u, ·⟫`, real-bilinear in `u` and the exterior vector. -/
-private def koszulDifferentialInnerₗ (n : ℕ) :
-    V →ₗ[ℝ] ⋀[ℝ]^(n + 1) V →ₗ[ℝ] ⋀[ℝ]^n V where
-  toFun u := koszulDifferential (innerₗ V u) n
-  map_add' u w := LinearMap.ext fun x ↦ Subtype.ext <| by simp
-  map_smul' c u := LinearMap.ext fun x ↦ Subtype.ext <| by simp
-
 /-- Contraction by the complex-bilinear extension of the inner product: `c ⊗ u` acts as `c`
 times the complexification of the contraction by `⟪u, ·⟫`. -/
 private def complexKoszulDifferential (n : ℕ) :
     ℂ ⊗[ℝ] V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^n V :=
   TensorProduct.AlgebraTensorModule.lift <| LinearMap.toSpanSingleton ℂ _ <|
-    LinearMap.baseChangeHom ℝ ℂ _ _ ∘ₗ koszulDifferentialInnerₗ n
+    LinearMap.baseChangeHom ℝ ℂ _ _ ∘ₗ koszulDifferentialₗ ℝ V n ∘ₗ innerₗ V
 
 /-- **Contraction by a complex vector** `i_θ`, from `ℂ ⊗[ℝ] ⋀ⁿ⁺¹ V` to `ℂ ⊗[ℝ] ⋀ⁿ V`,
 conjugate-linear in `θ ∈ ℂ ⊗[ℝ] V`: on `θ = c ⊗ u` it is `conj c` times the complexification
@@ -135,7 +128,7 @@ def complexContraction (n : ℕ) :
 theorem complexContraction_tmul (n : ℕ) (c : ℂ) (u : V) :
     complexContraction n (c ⊗ₜ u) =
       starRingEnd ℂ c • (koszulDifferential (innerₗ V u) n).baseChange ℂ := by
-  simp [complexContraction, complexKoszulDifferential, tmulConj_tmul, koszulDifferentialInnerₗ]
+  simp [complexContraction, complexKoszulDifferential, tmulConj_tmul]
 
 /-- **Contraction is adjoint to wedge** for the Hermitian Gram metrics:
 `h (θ ∧ x, y) = h (x, i_θ y)` for `x ∈ ℂ ⊗[ℝ] ⋀ⁿ V` and `y ∈ ℂ ⊗[ℝ] ⋀ⁿ⁺¹ V`. -/
@@ -169,24 +162,24 @@ theorem complexWedgeLeft_comp_complexContraction_add (n : ℕ) (θ η : ℂ ⊗[
       LinearMap.BilinForm.sesqComplexification (innerₗ V) η θ • LinearMap.id := by
   induction θ using TensorProduct.inductionOn with
   | add θ θ' h h' =>
-    rw [map_add, map_add, LinearMap.add_comp, LinearMap.comp_add, map_add, add_smul, ← h, ← h']
+    simp only [map_add, LinearMap.add_comp, LinearMap.comp_add, add_smul, ← h, ← h']
     abel
   | tmul c u =>
     induction η using TensorProduct.inductionOn with
     | add η η' h h' =>
-      rw [map_add, map_add, LinearMap.comp_add, LinearMap.add_comp, map_add, LinearMap.add_apply,
-        add_smul, ← h, ← h']
+      simp only [map_add, LinearMap.add_comp, LinearMap.comp_add, LinearMap.add_apply, add_smul,
+        ← h, ← h']
       abel
     | tmul d w =>
       -- the complexification of the real identity `ε_u ι_w + ι_w ε_u = ⟪w, u⟫`
       have key := congrArg (LinearMap.baseChange ℂ)
         (wedgeLeft_comp_koszulDifferential_add (innerₗ V w) u n)
-      rw [LinearMap.baseChange_add, LinearMap.baseChange_comp, LinearMap.baseChange_comp,
-        LinearMap.baseChange_smul, LinearMap.baseChange_id] at key
-      rw [complexWedgeLeft_tmul, complexWedgeLeft_tmul, complexContraction_tmul,
-        complexContraction_tmul, LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.smul_comp,
-        LinearMap.comp_smul, smul_comm c, ← smul_add, ← smul_add, key,
-        LinearMap.BilinForm.sesqComplexification_tmul_tmul, innerₗ_apply_apply]
+      simp only [LinearMap.baseChange_add, LinearMap.baseChange_comp, LinearMap.baseChange_smul,
+        LinearMap.baseChange_id, innerₗ_apply_apply] at key
+      simp only [complexWedgeLeft_tmul, complexContraction_tmul, LinearMap.smul_comp,
+        LinearMap.comp_smul, LinearMap.BilinForm.sesqComplexification_tmul_tmul,
+        innerₗ_apply_apply, smul_smul]
+      rw [mul_comm c, ← smul_add, key]
       module
 
 /-- In degree `0`, contracting after wedging is multiplication by the Gram product:
@@ -195,16 +188,17 @@ theorem complexContraction_comp_complexWedgeLeft_zero (θ η : ℂ ⊗[ℝ] V) :
     complexContraction 0 η ∘ₗ complexWedgeLeft 0 θ =
       LinearMap.BilinForm.sesqComplexification (innerₗ V) η θ • LinearMap.id := by
   induction θ using TensorProduct.inductionOn with
-  | add θ θ' h h' => rw [map_add, LinearMap.comp_add, map_add, add_smul, h, h']
+  | add θ θ' h h' => simp only [map_add, LinearMap.comp_add, add_smul, h, h']
   | tmul c u =>
     induction η using TensorProduct.inductionOn with
     | add η η' h h' =>
-      rw [map_add, LinearMap.add_comp, map_add, LinearMap.add_apply, add_smul, h, h']
+      simp only [map_add, LinearMap.add_comp, LinearMap.add_apply, add_smul, h, h']
     | tmul d w =>
       have key := congrArg (LinearMap.baseChange ℂ)
         (koszulDifferential_comp_wedgeLeft_zero (innerₗ V w) u)
-      rw [LinearMap.baseChange_comp, LinearMap.baseChange_smul, LinearMap.baseChange_id] at key
-      rw [complexWedgeLeft_tmul, complexContraction_tmul, LinearMap.smul_comp,
+      simp only [LinearMap.baseChange_comp, LinearMap.baseChange_smul, LinearMap.baseChange_id,
+        innerₗ_apply_apply] at key
+      simp only [complexWedgeLeft_tmul, complexContraction_tmul, LinearMap.smul_comp,
         LinearMap.comp_smul, key, LinearMap.BilinForm.sesqComplexification_tmul_tmul,
         innerₗ_apply_apply]
       module
