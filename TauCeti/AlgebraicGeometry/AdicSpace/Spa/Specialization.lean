@@ -306,14 +306,15 @@ theorem specialization_injective_of_forall_mem_or_inv_mem {Kplus : Subring K}
   intro x y hxy
   let V := ValuationSubring.ofSubring Kplus hK
   have hle (z : spa Kplus) : V ≤ (z : Spv K).valuation.valuationSubring := fun _ ht ↦
-    valuation_le_one_of_mem_spa z.property ht
+    valuation_le_one_of_mem_spa z.property ((ValuationSubring.mem_ofSubring _ _ _).mp ht)
   -- the centre on `V` of the valuation ring of `z` is `sp(z)`
   have hc (z : spa Kplus) (t : V) :
       t ∈ V.idealOfLE _ (hle z) ↔ (z : Spv K).valuation t < 1 :=
     (ValuationSubring.valuation_lt_one_iff _ _).trans
       (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
   have heq : V.idealOfLE _ (hle x) = V.idealOfLE _ (hle y) := Ideal.ext fun t ↦ by
-    rw [hc, hc, ← mem_specialization_asIdeal_iff x ⟨t, t.property⟩, hxy,
+    rw [hc, hc, ← mem_specialization_asIdeal_iff x
+      ⟨t, (ValuationSubring.mem_ofSubring _ _ _).mp t.property⟩, hxy,
       mem_specialization_asIdeal_iff]
   -- an overring of `V` is determined by its centre on `V`
   have hS := congrArg Subtype.val <| (ValuationSubring.primeSpectrumEquiv V).symm.injective
