@@ -41,10 +41,13 @@ be used to test linear maps on the Weyl module.
   `Pi.single (highestWeight μ hμ) 1`.
 * `TauCeti.DualWeylModule.span_range_evalVector_eq_top`,
   `TauCeti.DualWeylModule.span_range_evalVector_isUnit_det_eq_top`,
+  `TauCeti.DualWeylModule.span_range_evalVector_map_eq_top`,
   `TauCeti.DualWeylModule.span_range_algebraMap_evalVector_eq_top`, and
   `TauCeti.DualWeylModule.eq_zero_of_dotProduct_evalVector_eq_zero`: evaluations on a box with
-  infinite sides span (including square matrices with unit determinant, and `R`-valued matrices
-  over `FractionRing R`), so a covector orthogonal to all evaluation vectors is zero.
+  infinite sides span (including square matrices with unit determinant, and the images of
+  `R`-valued matrices under any ring homomorphism `φ : R →+* K` with infinite image, such as
+  `R`-valued matrices over `FractionRing R`), so a covector orthogonal to all evaluation vectors
+  is zero.
 
 The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 [lsernau/grh-lean][short-proof], using the standard bideterminant basis.
@@ -129,6 +132,26 @@ theorem span_range_evalVector_isUnit_det_eq_top {K : Type*} [Field K] [Infinite 
   rw [← Matrix.eval_det_mvPolynomialX]
   exact x.property.right
 
+/-- For a ring homomorphism `φ : R →+* K` into a field with infinite image, the evaluation vectors
+`evalVector μ hμ (x.map φ)` at the images of `R`-valued matrices span `BoundedSSYT N μ → K`,
+whenever `μ` has at most `n` rows. -/
+theorem span_range_evalVector_map_eq_top {R K : Type*} [CommRing R] [Field K] {N n : ℕ}
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) (φ : R →+* K) (hφ : (Set.range φ).Infinite) :
+    Submodule.span K (Set.range fun x : Matrix (Fin N) (Fin n) R ↦ evalVector μ hμ (x.map φ)) =
+      ⊤ := by
+  have hs := span_range_evalVector_eq_top (N := N) μ hμ (s := fun _ ↦ Set.range φ)
+    (fun _ ↦ hφ) (g := 1) one_ne_zero
+  rw [eq_top_iff, ← hs, Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
+    rw [Set.range_piMap]
+    exact x.prop.1
+  refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
+  dsimp only
+  congr 1
+  ext a b
+  simp [← hx']
+
 /-- Over the fraction field of an infinite integral domain `R`, the images of the evaluation
 vectors `evalVector μ hμ x` at `R`-valued matrices span `BoundedSSYT N μ → FractionRing R`,
 whenever `μ` has at most `n` rows. -/
@@ -136,21 +159,8 @@ theorem span_range_algebraMap_evalVector_eq_top {R : Type*} [CommRing R] [IsDoma
     {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) :
     Submodule.span (FractionRing R) (Set.range fun x : Matrix (Fin N) (Fin n) R ↦
         algebraMap R (FractionRing R) ∘ evalVector μ hμ x) = ⊤ := by
-  let φ := algebraMap R (FractionRing R)
-  have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
-  have hs := span_range_evalVector_eq_top (N := N) μ hμ
-    (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
-  rw [eq_top_iff, ← hs, Submodule.span_le]
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
-    rw [Set.range_piMap]
-    exact x.prop.1
-  refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
-  have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
-    ext a b
-    simp [← hx']
-  dsimp only
-  rw [hx, evalVector_map]
+  simpa only [evalVector_map] using span_range_evalVector_map_eq_top (N := N) hμ _
+    (Set.infinite_range_of_injective (IsFractionRing.injective R (FractionRing R)))
 
 /-- Over an infinite field `K`, any covector orthogonal to every evaluation vector
 `evalVector μ hμ z` is zero. -/

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.RingTheory.Norm.Minpoly
 
 /-!
 # Basic properties of polynomial spectral values and spectral norms
@@ -64,6 +65,8 @@ Mathlib's `NormedAlgebra.norm_eq_spectralNorm`), giving `‖x‖ ^ d = ‖a₀�
   `NormedAlgebra.norm_pow_natDegree_minpoly_eq_norm_coeff_zero`: `spectralNorm K L x ^ d = ‖a₀‖`
   and `‖x‖ ^ d = ‖a₀‖` for an algebraic element `x` with minimal polynomial of degree `d` and
   constant coefficient `a₀`.
+* `TauCeti.spectralNorm_pow_finrank_eq_norm_norm`: in a finite extension `L / K`,
+  `spectralNorm K L x ^ [L : K] = ‖N_{L/K}(x)‖`.
 -/
 
 public section
@@ -361,6 +364,17 @@ theorem spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero {K L : Type*} [Nor
         norm_map_eq_one_of_isUnit (φ := RingHom.id K) h
           (isUnit_iff_ne_zero.2 (minpoly.coeff_zero_ne_zero hx.isIntegral hx0))
     rw [spectralNorm_eq_one_of_forall_norm_le_one h hx.isIntegral hx0, one_pow, hnorm0]
+
+/-- In a finite extension `L` of a complete ultrametric field `K`, the spectral norm of `x`
+raised to the degree `[L : K]` is the norm of the field norm `N_{L/K}(x)`. -/
+theorem spectralNorm_pow_finrank_eq_norm_norm {K L : Type*} [NormedField K]
+    [IsUltrametricDist K] [CompleteSpace K] [Field L] [Algebra K L] [FiniteDimensional K L]
+    (x : L) : spectralNorm K L x ^ Module.finrank K L = ‖Algebra.norm K x‖ := by
+  have hx : IsIntegral K x := .of_finite K x
+  obtain ⟨m, hm⟩ := minpoly.degree_dvd hx
+  rw [Algebra.norm_eq_coeff_zero_minpoly_pow]
+  simp [← spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero hx.isAlgebraic, ← pow_mul, hm,
+    minpoly.natDegree_pos hx]
 
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]

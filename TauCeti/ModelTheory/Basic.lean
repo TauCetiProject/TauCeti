@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Basic
+import Mathlib.Basic.Countable.Basic
 
 /-!
 # Basic facts about first-order languages
@@ -43,6 +44,12 @@ variable {L : Language}
 instance countable_functions_of_countable_sigma [Countable (Σ n, L.Functions n)] (n : ℕ) :
     Countable (L.Functions n) :=
   (sigma_mk_injective (i := n)).countable
+
+/-- The sum of two languages with countably many function symbols has countably many function
+symbols. -/
+instance countable_functions_sum {L' : Language} [Countable (Σ n, L.Functions n)]
+    [Countable (Σ n, L'.Functions n)] : Countable (Σ n, (L.sum L').Functions n) :=
+  (Equiv.sigmaSumDistrib (fun n => L.Functions n) (fun n => L'.Functions n)).injective.countable
 
 /-- A language with countably many relation symbols has countably many of each arity. -/
 instance countable_relations_of_countable_sigma [Countable (Σ n, L.Relations n)] (n : ℕ) :

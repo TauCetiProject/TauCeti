@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Torsion in residue rings
@@ -25,14 +26,16 @@ equivalent to `ZMod m`, by multiplication by `n` (`TauCeti.zmodTorsionByEquiv`).
 `ZMod (p * p ^ k)`, as required by the rank-two finite-abelian criterion. More generally, for
 `d ≠ 0` exactly `gcd m d` elements of `ZMod d` are killed by `m` (`ZMod.card_torsionBy`): they are
 the elements killed by `gcd m d`, a copy of `ZMod (gcd m d)`. Multiplied over the factors of a
-product of cyclic groups, these counts determine its invariant factors.
+product of cyclic groups, these counts determine its invariant factors. For a power of
+`ZMod d`, `ZMod.card_torsionBy_pi` gives the corresponding power of `gcd m d`.
 
 In prime-power moduli, for every nonzero `p`, an element of `ZMod (p ^ (n + 1))` is killed by `p`
 exactly when it is the reduction of a multiple of `p ^ n`
-(`ZMod.zsmul_eq_zero_iff_exists_eq_pow_mul`). In the first nontrivial case, an element of
-`ZMod (p ^ 2)` is killed by `p` exactly when it reduces to `0` modulo `p`
-(`ZMod.cast_eq_zero_iff_natCast_mul_eq_zero`); this is what prevents a character of order `p`
-from lifting modulo `p ^ 2`.
+(`ZMod.zsmul_eq_zero_iff_exists_eq_pow_mul`). So an element of `ZMod (p ^ m)` killed by `p` is a
+multiple of `p ^ (k - 1)` for every `0 < k ≤ m` (`ZMod.exists_pow_nsmul_eq_of_nsmul_eq_zero`).
+In the first nontrivial case, an element of `ZMod (p ^ 2)` is killed by `p` exactly when it
+reduces to `0` modulo `p` (`ZMod.cast_eq_zero_iff_natCast_mul_eq_zero`); this is what prevents a
+character of order `p` from lifting modulo `p ^ 2`.
 -/
 
 public section
@@ -66,6 +69,16 @@ theorem zsmul_eq_zero_iff_exists_eq_pow_mul {p n : ℕ} [NeZero p] {x : ZMod (p 
     (p : ℤ) • x = 0 ↔ ∃ t : ℤ, x = (((p : ℤ) ^ n * t : ℤ) : ZMod (p ^ (n + 1))) := by
   rw [zsmul_eq_mul, Int.cast_natCast,
     natCast_mul_eq_zero_iff_exists_eq_mul (pow_succ' p n).symm (NeZero.ne p), Nat.cast_pow]
+
+/-- In `ZMod (p ^ m)`, an element killed by `p` is a multiple of `p ^ (k - 1)` for every
+`0 < k ≤ m`. -/
+theorem exists_pow_nsmul_eq_of_nsmul_eq_zero {p k m : ℕ} (hp : p ≠ 0) (hk : k ≠ 0) (hkm : k ≤ m)
+    {x : ZMod (p ^ m)} (hx : p • x = 0) : ∃ y : ZMod (p ^ m), p ^ (k - 1) • y = x := by
+  obtain ⟨t, rfl⟩ := (natCast_mul_eq_zero_iff_exists_eq_mul (x := x)
+    (mul_pow_sub_one (by omega) p) hp).1 (by rw [← nsmul_eq_mul, hx])
+  refine ⟨p ^ (m - k) • (t : ZMod (p ^ m)), ?_⟩
+  rw [smul_smul, ← pow_add, show k - 1 + (m - k) = m - 1 by omega, nsmul_eq_mul, Int.cast_mul,
+    Int.cast_natCast]
 
 end ZMod
 
@@ -137,19 +150,7 @@ namespace ZMod
 /-- In `ZMod d` with `d ≠ 0`, exactly `gcd m d` elements are killed by `m`. -/
 theorem card_torsionBy (m d : ℕ) [NeZero d] :
     Nat.card (AddSubgroup.torsionBy (ZMod d) (m : ℤ)) = m.gcd d := by
-  -- The elements killed by `m` are those killed by `g = gcd m d`, as `g` is a combination of `m`
-  -- and `d`, and `d` kills `ZMod d`.
-  have htors : AddSubgroup.torsionBy (ZMod d) (m : ℤ) =
-      AddSubgroup.torsionBy (ZMod d) (m.gcd d : ℤ) := by
-    ext x
-    simp only [AddSubgroup.torsionBy.nsmul_iff, nsmul_eq_mul]
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have hg : ((m.gcd d : ℕ) : ZMod d) = (m : ZMod d) * (m.gcdA d : ZMod d) := by
-        simpa using congrArg (Int.cast : ℤ → ZMod d) (Nat.gcd_eq_gcd_ab m d)
-      rw [hg, mul_comm (m : ZMod d), mul_assoc, h, mul_zero]
-    · obtain ⟨k, hk⟩ := Nat.gcd_dvd_left m d
-      rw [hk, Nat.cast_mul, mul_comm (m.gcd d : ZMod d), mul_assoc, h, mul_zero]
-  rw [htors]
+  rw [TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd m d (fun x ↦ by simp [nsmul_eq_mul])]
   have hg : m.gcd d ≠ 0 := Nat.gcd_ne_zero_right (NeZero.ne d)
   obtain ⟨k, hk⟩ := Nat.gcd_dvd_right m d
   generalize m.gcd d = g at hg hk ⊢
@@ -157,6 +158,14 @@ theorem card_torsionBy (m d : ℕ) [NeZero d] :
   have : NeZero g := ⟨hg⟩
   have : NeZero k := ⟨right_ne_zero_of_mul (NeZero.ne (g * k))⟩
   rw [← Nat.card_congr (TauCeti.zmodTorsionByEquiv g k).toEquiv, Nat.card_zmod]
+
+/-- In a product of `r` copies of `ZMod n` for `n ≠ 0`, exactly `(gcd m n) ^ r`
+elements are killed by `m`. -/
+theorem card_torsionBy_pi (m n r : ℕ) [NeZero n] :
+    Nat.card (AddSubgroup.torsionBy (Fin r → ZMod n) (m : ℤ)) = (m.gcd n) ^ r := by
+  rw [Nat.card_congr (TauCeti.AddSubgroup.torsionByPiEquiv (fun _ : Fin r ↦ ZMod n) m).toEquiv,
+    Nat.card_pi]
+  simp only [card_torsionBy, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 end ZMod
 

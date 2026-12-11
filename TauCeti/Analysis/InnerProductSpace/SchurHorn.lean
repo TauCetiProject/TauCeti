@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.Convex.DoublyStochasticMatrix
 public import TauCeti.Analysis.Convex.Majorization
 public import TauCeti.Analysis.Convex.PermutationOrbit
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic

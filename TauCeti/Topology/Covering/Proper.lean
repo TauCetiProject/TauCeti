@@ -9,6 +9,7 @@ public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
@@ -113,10 +114,7 @@ theorem IsCoveringMapOn.of_isLocalHomeomorph_of_isCompact_preimage [T2Space E] [
   have := hs.locallyCompactSpace
   -- The restriction `f ⁻¹' s → s` is again a local homeomorphism ...
   have hloc : IsLocalHomeomorph (s.restrictPreimage f) :=
-    IsLocalHomeomorph.of_comp (g := Subtype.val)
-      (isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.mpr <|
-        hf.comp hfs.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
-          fun x _ ↦ x.property)
+    IsLocalHomeomorph.of_comp (g := Subtype.val) (hf.isLocalHomeomorph_domRestrict hfs)
       hs.isOpenEmbedding_subtypeVal.isLocalHomeomorph hcont
   -- ... and it is proper, hence a closed map with compact fibres.
   have hproper : IsProperMap (s.restrictPreimage f) := by

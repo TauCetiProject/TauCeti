@@ -63,12 +63,14 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Submodule.cardQuot_ne_zero`: a submodule with finite quotient has nonzero index.
 * `Submodule.finite_quotient_of_cardQuot_ne_zero`: conversely, a submodule with nonzero index has
   finite quotient.
+* `Submodule.enatCard_quotient_eq_cardQuot`: the quotient by a submodule of nonzero index has
+  `ℕ∞`-cardinality its index.
 * `Submodule.cardQuot_map_of_injective`: for an injective linear map `f`,
   `#(N ⧸ f P) = #(M ⧸ P) * #(N ⧸ range f)`.
 * `Submodule.cardQuot_map_equiv`: a linear equivalence preserves the index of a submodule.
 * `Submodule.cardQuot_span_singleton_map_equiv`: in particular it preserves the index of a cyclic
   submodule, `#(N ⧸ R ∙ e x) = #(M ⧸ R ∙ x)`.
-* `Submodule.cardQuot_comap_of_surjective`: preimages under a surjective linear map keep the
+* `Submodule.cardQuot_comap_of_surjective`: preimages under a surjective semilinear map keep the
   index.
 * `Submodule.subtypeCardQuotEquiv`: a linear equivalence matches the submodules of a given index,
   by images (`Submodule.coe_subtypeCardQuotEquiv_apply`) and preimages
@@ -97,6 +99,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   of a height-one prime, stays nonzero when cast into characteristic zero.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
   proper ideal does not lie in it.
+* `Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm`: prime support whose norm product
+  is coprime to a natural number is disjoint from the primes containing that number.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
   absolute norm equals `∏ᶠ v, (#(R ⧸ v)) ^ count v J`.
 * `Ideal.hasFiniteMulSupport_pow_count`: for a nonzero ideal `J`, every family `v ↦ f v ^ count v J`
@@ -172,6 +176,14 @@ theorem finite_quotient_of_cardQuot_ne_zero {R M : Type*} [Ring R] [AddCommGroup
     {S : Submodule R M} (hS : S.cardQuot ≠ 0) : Finite (M ⧸ S) :=
   Nat.finite_of_card_ne_zero (by rwa [← cardQuot_apply])
 
+/-- A submodule of nonzero index `S.cardQuot` has a quotient of `ℕ∞`-cardinality `S.cardQuot`.
+The hypothesis is needed: for an infinite quotient `S.cardQuot = 0` but the quotient has
+`ℕ∞`-cardinality `⊤`. -/
+theorem enatCard_quotient_eq_cardQuot {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {S : Submodule R M} (hS : S.cardQuot ≠ 0) : ENat.card (M ⧸ S) = S.cardQuot := by
+  have := finite_quotient_of_cardQuot_ne_zero hS
+  rw [ENat.card_eq_coe_natCard, cardQuot_apply]
+
 /-- **The index of an injective image**: for an injective linear map `f : M → N`, the index of
 `f P` in `N` is the index of `P` in `M` times the index of the range of `f`. Both sides are `0`
 when an index is infinite. -/
@@ -197,13 +209,19 @@ theorem cardQuot_span_singleton_map_equiv {R M N : Type*} [Ring R] [AddCommGroup
     (span R {e x}).cardQuot = (span R {x}).cardQuot := by
   rw [← cardQuot_map_equiv e, map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap]
 
-/-- Pulling a submodule back along a surjective linear map preserves its index. Adapted from
+/-- Pulling a submodule back along a surjective semilinear map preserves its index. Adapted from
 `cardQuot_comap_of_surjective` in `src/New/Spanning/RemainingTerms/Discriminants.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem cardQuot_comap_of_surjective {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] {f : M →ₗ[R] N} (hf : Function.Surjective f)
-    (P : Submodule R N) : (P.comap f).cardQuot = P.cardQuot :=
-  P.toAddSubgroup.index_comap_of_surjective (f := f.toAddMonoidHom) hf
+theorem cardQuot_comap_of_surjective {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module S N] {σ : R →+* S} {f : M →ₛₗ[σ] N}
+    (hf : Function.Surjective f) (P : Submodule S N) : (P.comap f).cardQuot = P.cardQuot := by
+  rw [cardQuot_eq_index, cardQuot_eq_index]
+  -- The additive subgroup underlying the preimage is the preimage of the underlying subgroup.
+  have h_eq : (P.comap f).toAddSubgroup = P.toAddSubgroup.comap f.toAddMonoidHom := by
+    ext x
+    exact mem_comap
+  rw [h_eq]
+  exact P.toAddSubgroup.index_comap_of_surjective hf
 
 /-- A linear equivalence `M ≃ N` matches the submodules of `M` of index `n` with those of `N`,
 by taking images. -/
@@ -529,6 +547,18 @@ theorem inertiaDeg_int_eq_one_of_prime_absNorm [Infinite S] [Module.Finite ℤ S
   exact Nat.pow_right_injective hv.two_le ((pow_inertiaDeg (absNorm v) v).trans (pow_one _).symm)
 
 end Ideal
+
+open IsDedekindDomain in
+/-- If the product of the prime norms is coprime to `M`, none of the primes contain the image of
+`M` in the Dedekind domain. This generalizes the separation argument in
+`New.Data.normQ_mem_and_notMem_of_mem_Q` of lsernau/grh-lean (revision `72fead1`). -/
+theorem Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm {R : Type*} [CommRing R]
+    [IsDedekindDomain R] (Q : Finset (HeightOneSpectrum R)) {M : ℕ}
+    (hM : (∏ w ∈ Q, w.asIdeal.absNorm).Coprime M) :
+    Disjoint (Q : Set (HeightOneSpectrum R)) {w | (M : R) ∈ w.asIdeal} := by
+  refine Set.disjoint_left.mpr fun w hw ↦ ?_
+  have h := Nat.coprime_prod_left_iff.mp hM w hw
+  exact Ideal.natCast_notMem_of_coprime_absNorm w.isPrime.ne_top h.symm
 
 namespace IsDedekindDomain.HeightOneSpectrum
 

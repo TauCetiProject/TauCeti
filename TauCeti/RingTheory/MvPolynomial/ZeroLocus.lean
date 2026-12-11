@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Zero loci of families of polynomials as level sets
@@ -33,6 +34,9 @@ of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
+  invertible linear change of variables `M`, the points of the pulled-back ideal are the images
+  under `M` of the points of the original ideal, and there are as many of them.
 -/
 
 public section
@@ -121,5 +125,39 @@ finitely many (`Finite.algHom`). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+section LinearSubst
+
+variable [Fintype σ] [DecidableEq σ]
+
+open Matrix
+
+/-- The points over `K` of the pullback of an ideal `I` along the linear change of variables by
+an invertible matrix `M` are the images under `M` of the points of `I`. -/
+theorem zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
+    zeroLocus K (I.comap (linearSubst M.val)) =
+      (M.val.map (algebraMap k K)).mulVec '' zeroLocus K I := by
+  have hinv : M.val.map (algebraMap k K) * M⁻¹.val.map (algebraMap k K) = 1 := by
+    rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
+  ext y
+  constructor
+  · intro hy
+    refine ⟨M⁻¹.val.map (algebraMap k K) *ᵥ y, mem_zeroLocus_iff.mpr fun p hp ↦ ?_, ?_⟩
+    · obtain ⟨q, rfl⟩ := linearSubst_surjective M p
+      rw [aeval_linearSubst, mulVec_mulVec, hinv, one_mulVec]
+      exact mem_zeroLocus_iff.mp hy q (Ideal.mem_comap.mpr hp)
+    · rw [mulVec_mulVec, hinv, one_mulVec]
+  · rintro ⟨z, hz, rfl⟩
+    exact mem_zeroLocus_iff.mpr fun p hp ↦
+      (aeval_linearSubst M.val z p).symm.trans (mem_zeroLocus_iff.mp hz _ (Ideal.mem_comap.mp hp))
+
+/-- An invertible linear change of variables preserves the number of points of an ideal. -/
+theorem card_zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
+    Nat.card (zeroLocus K (I.comap (linearSubst M.val))) = Nat.card (zeroLocus K I) := by
+  rw [zeroLocus_comap_linearSubst]
+  exact Nat.card_image_of_injective
+    (mulVec_injective_iff_isUnit.mpr (M.isUnit.map (RingHom.mapMatrix (algebraMap k K)))) _
+
+end LinearSubst
 
 end Ideal

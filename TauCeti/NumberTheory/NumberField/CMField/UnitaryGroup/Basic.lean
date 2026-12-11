@@ -371,9 +371,27 @@ theorem coe_integralAdelicUnitaryGroupEquiv
       FiniteAdeleRing.integralGL E ι h :=
   (rfl)
 
+/-- The determinant of the image in `K₀` of a unitary matrix `h` over `Ô` is the image in
+`𝔸_f^×` of the determinant of `h`. -/
+theorem det_integralAdelicUnitaryGroupEquiv
+    (h : unitarySubgroup (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) :
+    GeneralLinearGroup.det
+        ((integralAdelicUnitaryGroupEquiv E ι h : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
+      Units.map ((FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom : _ →* 𝔸ᶠ[E])
+        (GeneralLinearGroup.det (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) := by
+  rw [coe_integralAdelicUnitaryGroupEquiv, FiniteAdeleRing.det_integralGL]
+
 namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
+
+/-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
+theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
+    GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈
+      FiniteAdeleRing.integralUnits (𝓞 E) E := by
+  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
+  rw [det_integralAdelicUnitaryGroupEquiv, ← FiniteAdeleRing.range_units_map_val_eq_integralUnits]
+  exact MonoidHom.mem_range.2 ⟨_, rfl⟩
 
 variable (E ι) in
 /-- The **integral component** `K₀ → GL_n(𝒪_w)` at a finite place `w`: read `g ∈ K₀` in
@@ -664,6 +682,25 @@ theorem adelicUnitaryGroup.continuous_finitePart (s : ι → ℤˣ) :
 theorem adelicUnitaryGroup.continuous_ofFinite (s : ι → ℤˣ) :
     Continuous (adelicUnitaryGroup.ofFinite E s) :=
   continuous_induced_rng.2 (continuous_const.prodMk continuous_subtypeVal)
+
+/-- In `G(s) = G_∞(s) × G_f`, the archimedean and the finite factors commute:
+`(z, 1) (1, a) = (1, a) (z, 1)`. -/
+theorem adelicUnitaryGroup.ofInfinite_mul_ofFinite {s : ι → ℤˣ}
+    (z : infiniteAdelicUnitaryGroup E s) (a : finiteAdelicUnitaryGroup E ι) :
+    adelicUnitaryGroup.ofInfinite E s z * adelicUnitaryGroup.ofFinite E s a =
+      adelicUnitaryGroup.ofFinite E s a * adelicUnitaryGroup.ofInfinite E s z :=
+  Subtype.ext <| Prod.ext (by simp) (by simp)
+
+/-- Every element of `G(s) = G_∞(s) × G_f` is the product of its finite and archimedean
+parts. -/
+theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g) *
+      adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g) = g :=
+  Subtype.ext <| Prod.ext (by simp [adelicUnitaryGroup.coe_ofFinite,
+    adelicUnitaryGroup.coe_ofInfinite, adelicUnitaryGroup.coe_infinitePart])
+    (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
+      adelicUnitaryGroup.coe_finitePart])
 
 /-- The element of `G(s)` defined by a pair `(M, N)` of matrices over the infinite and the finite
 adeles preserving the forms, `M* diag(s) M = diag(s)` and `N* N = 1`: such matrices are

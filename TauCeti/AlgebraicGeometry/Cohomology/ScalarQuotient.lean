@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Modules.ScalarQuotient
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.Algebra.Module.Torsion.Basic
 
 /-!
 # Cohomology of quotients by global functions
@@ -30,6 +31,11 @@ next cohomology group, every member of a compatible family of quotient classes l
 class on `M`. If `Hⁱ(X, M)` is also `(f)`-adically complete, there is a unique class inducing
 the whole family (`existsUnique_cohomologyMapLinear_eq_of_isAdicComplete`). For `i = 0`,
 this is the formal-section comparison with completeness of the section module as input.
+
+Multiplication by `f` is zero on every `Hⁱ(X, M/fM)`, with no hypothesis on `f`. For a scheme
+over a ring `R` and `a ∈ R`, the cohomology of `M/aM` is therefore a module over `R ⧸ (a)`,
+compatibly with its `R`-module structure; these are the coefficient rings of cohomology with
+finite coefficients.
 
 ## References
 
@@ -216,5 +222,42 @@ theorem existsUnique_cohomologyMapLinear_eq_of_isAdicComplete
   apply (IsHausdorff.eq_iff_smodEq (I := Ideal.span {f})).mpr
   intro n
   exact (hcongr n _ _).mpr ((hw n).trans (hy' n).symm)
+
+section Torsion
+
+omit [Mono (M.globalSectionsSmul f)]
+
+/-- Multiplication by `f` is zero on the cohomology of `M/fM`. -/
+theorem smul_cohomology_scalarQuotient_self (i : ℕ) (x : Cohomology (M.scalarQuotient f) i) :
+    f • x = 0 := by
+  rw [← cohomologyMap_globalSectionsSmul_apply, ← coe_cohomologyMapLinear,
+    globalSectionsSmul_scalarQuotient_self, cohomologyMapLinear_zero, LinearMap.zero_apply]
+
+variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] (a : R)
+
+/-- For a scheme over `R` and `a ∈ R`, the cohomology of `M/aM` is killed by `a`. -/
+theorem isTorsionBy_cohomology_scalarQuotient (i : ℕ) :
+    Module.IsTorsionBy R (Cohomology (M.scalarQuotient (baseRingToGlobalSections R X a)) i) a :=
+  fun x ↦ by rw [base_smul_cohomology, smul_cohomology_scalarQuotient_self]
+
+/-- For a scheme over `R` and `a ∈ R`, the cohomology of `M/aM` is a module over `R ⧸ (a)`. -/
+instance cohomologyScalarQuotientModule (i : ℕ) :
+    Module (R ⧸ Ideal.span {a})
+      (Cohomology (M.scalarQuotient (baseRingToGlobalSections R X a)) i) :=
+  (isTorsionBy_cohomology_scalarQuotient M R a i).module
+
+/-- A residue class acts on the cohomology of `M/aM` through any of its representatives. -/
+lemma mk_smul_cohomology_scalarQuotient (i : ℕ) (r : R)
+    (x : Cohomology (M.scalarQuotient (baseRingToGlobalSections R X a)) i) :
+    Ideal.Quotient.mk (Ideal.span {a}) r • x = r • x :=
+  Module.IsTorsionBy.mk_smul (isTorsionBy_cohomology_scalarQuotient M R a i) r x
+
+/-- The actions of `R` and of `R ⧸ (a)` on the cohomology of `M/aM` are compatible. -/
+instance isScalarTower_cohomology_scalarQuotient (i : ℕ) :
+    IsScalarTower R (R ⧸ Ideal.span {a})
+      (Cohomology (M.scalarQuotient (baseRingToGlobalSections R X a)) i) :=
+  IsScalarTower.of_algebraMap_smul fun r x ↦ mk_smul_cohomology_scalarQuotient M R a i r x
+
+end Torsion
 
 end AlgebraicGeometry.Scheme.Modules

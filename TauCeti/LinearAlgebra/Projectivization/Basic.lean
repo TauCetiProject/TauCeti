@@ -49,7 +49,8 @@ sends every other vector into a single line
 
 The file also records `Projectivization.submodule_map`: the line of the image of a projective point
 under an injective semilinear map is the image of its line. So the image of the induced map consists
-of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), and two injective
+of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), that is, it is
+the projectivization of the range (`Projectivization.range_map`), and two injective
 semilinear maps induce maps with the same image exactly when they have the same range
 (`Projectivization.range_map_eq_range_map_iff`). The line of a nonzero vector lies in a submodule
 exactly when the vector does (`Projectivization.submodule_mk_le_iff`). A semilinear equivalence
@@ -354,6 +355,13 @@ theorem mem_range_map_iff {f : V →ₛₗ[σ] W} (hf : Function.Injective f) (p
     exact hw (map_zero f)
   exact ⟨mk D v hv, map_mk f hf v hv⟩
 
+/-- **The image of an injective semilinear map** `f` on projective spaces is the projectivization
+of the range of `f`. -/
+theorem range_map {f : V →ₛₗ[σ] W} (hf : Function.Injective f) :
+    Set.range (map f hf) = (LinearMap.range f).projectivization := by
+  ext p
+  rw [mem_range_map_iff, SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le]
+
 /-- Two injective semilinear maps induce maps of projective spaces with the same image exactly when
 they have the same range. -/
 theorem range_map_eq_range_map_iff {f : V →ₛₗ[σ] W} {g : U →ₛₗ[τ] W} (hf : Function.Injective f)
@@ -455,6 +463,13 @@ theorem mem_submodule_iff {x : Projectivization K V} {v : V} :
   by_cases hv : v = 0
   · simp [hv]
   · simp [hv, submodule_mk, mk_eq_mk_iff_mem_span hv hw]
+
+/-- The chosen representative of a point lies on the line spanned by the chosen representative of
+another point exactly when the two points are equal. -/
+@[simp]
+theorem rep_mem_span_rep_iff {p q : Projectivization K V} : p.rep ∈ K ∙ q.rep ↔ p = q := by
+  rw [← submodule_eq, mem_submodule_iff]
+  exact ⟨fun h => p.mk_rep ▸ h p.rep_ne_zero, fun h _ => by rw [mk_rep, h]⟩
 
 /-- Rescaling an injective semilinear map by a nonzero scalar does not change the induced map of
 projective spaces. -/

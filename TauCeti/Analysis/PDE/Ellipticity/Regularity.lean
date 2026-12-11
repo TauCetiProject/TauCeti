@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Normed.Field.Lipschitz
+import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -32,6 +33,11 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
 * `TauCeti.PDE.holderOnWith_matrixBilinearForm_of_forall` and
   `TauCeti.PDE.exists_holderOnWith_matrixBilinearForm_of_contDiffOn`: Hölder entries give Hölder
   bilinear forms, and `C¹` entries give bilinear forms that are Hölder on compact sets.
+* `TauCeti.PDE.holderOnWith_apply_apply_of_matrixBilinearForm`: conversely, the entries of a
+  coefficient field with Hölder bilinear forms are Hölder with the same constant.
+* `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`: entries with derivatives
+  bounded by `B` on a convex set give a bilinear form that is Lipschitz there, with constant
+  `∑ᵢⱼ B`.
 * `TauCeti.PDE.lipschitzWith_matrixBilinearForm_of_forall`,
   `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_forall`, and
   `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn`: Lipschitz and `C¹` entries
@@ -110,6 +116,18 @@ theorem holderOnWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace
   rw [Matrix.sub_apply, ← Real.dist_eq]
   exact (ha i j).dist_le hx hy
 
+/-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `α`-Hölder on `s` with constant `K` as
+a bilinear form are `α`-Hölder on `s` with constant `K`. -/
+theorem holderOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} {K α : ℝ≥0}
+    (hK : HolderOnWith K α (fun x => matrixBilinearForm (a x)) s) (i j : n) :
+    HolderOnWith K α (fun x => a x i j) s := by
+  classical
+  -- The entry is the form evaluated at the unit vectors `eᵢ` and `eⱼ`.
+  have he : ∀ k : n, ‖EuclideanSpace.single k (1 : ℝ)‖ ≤ 1 := fun k => by simp
+  simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
+    col_apply] using (hK.clm_apply_of_norm_le_one (he i)).clm_apply_of_norm_le_one (he j)
+
 /-- **Lipschitz entries give a Lipschitz bilinear form.** If every entry of a coefficient field `a`
 is Lipschitz with constant `L i j`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is Lipschitz in the operator
 norm, with constant `∑ᵢⱼ L i j`. -/
@@ -119,6 +137,20 @@ theorem lipschitzWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpac
     LipschitzWith (∑ i, ∑ j, L i j) fun x => matrixBilinearForm (a x) :=
   holderWith_one.1 <| holderOnWith_univ.1 <| holderOnWith_matrixBilinearForm_of_forall fun i j =>
     holderOnWith_univ.2 ((ha i j).holderWith)
+
+/-- **Bounded first derivatives on a convex set give a Lipschitz bilinear form.** If every entry
+of a coefficient field `a` is differentiable on the convex set `s` with derivative of norm at most
+`B` there, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is Lipschitz on `s` in the operator norm, with constant
+`∑ᵢⱼ B`. -/
+theorem lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {s : Set X} (hs : Convex ℝ s)
+    {a : X → Matrix n n ℝ} {B : ℝ} (hd : ∀ i j, ∀ x ∈ s, DifferentiableAt ℝ (fun y => a y i j) x)
+    (hB : ∀ i j, ∀ x ∈ s, ‖fderiv ℝ (fun y => a y i j) x‖ ≤ B) :
+    LipschitzOnWith (∑ _i : n, ∑ _j : n, B.toNNReal) (fun x => matrixBilinearForm (a x)) s :=
+  holderOnWith_one.1 (holderOnWith_matrixBilinearForm_of_forall fun i j =>
+    holderOnWith_one.2 (Convex.lipschitzOnWith_of_nnNorm_fderiv_le (hd i j) (fun x hx => by
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact (hB i j x hx).trans (Real.le_coe_toNNReal _)) hs))
 
 /-- **Locally Lipschitz entries give a locally Lipschitz bilinear form.** If every entry of a
 coefficient field `a` is locally Lipschitz on a set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally
@@ -174,11 +206,8 @@ form are `K`-Lipschitz on `s`. -/
 theorem lipschitzOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMetricSpace X]
     {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) (i j : n) :
-    LipschitzOnWith K (fun x => a x i j) s := by
-  classical
-  simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
-    col_apply, PiLp.nnNorm_single, nnNorm_one, mul_one] using
-    lipschitzOnWith_matrixBilinearForm_apply_apply hK (EuclideanSpace.single i 1) (.single j 1)
+    LipschitzOnWith K (fun x => a x i j) s :=
+  holderOnWith_one.1 (holderOnWith_apply_apply_of_matrixBilinearForm (holderOnWith_one.2 hK) i j)
 
 /-- **The derivatives of the entries of a coefficient field.** Let `a` be uniformly elliptic on
 the open set `s` with upper constant `Λ`, with `x ↦ a(x)` `K`-Lipschitz on `s` as a bilinear form,

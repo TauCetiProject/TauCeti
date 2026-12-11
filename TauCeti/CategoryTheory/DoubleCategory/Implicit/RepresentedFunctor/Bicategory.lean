@@ -50,7 +50,8 @@ private def generatorPrelax : PrelaxFunctor R₁.GeneratorBicategory R₂.Genera
   map₂_comp α β := (F.horizontalGeneratorFunctor _ _).map_comp α β
 
 include hF in
-private theorem map_unitIso_inv_heq (a : O₁) :
+/-- The inverse nullary comparison is preserved after identifying its boundaries. -/
+theorem map_unitIso_inv_heq (a : O₁) :
     F.map (R₁.unitIso a).inv.cell ≍ (R₂.unitIso (F.obj a)).inv.cell := by
   have hi := congrArg HorizontalGlobular.Hom.cell
     (hF.map_repIso_inv (@Quiver.Path.nil O₁ H₁ a))
@@ -100,7 +101,8 @@ private theorem map_path_associator_heq {a b c d : O₁}
   exact F.toStrictDoubleFunctor.map_horizontalGlobular_eqToHom_cell_heq _ _ (by simp)
 
 include hF in
-private theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
+/-- The inverse binary comparison is preserved after identifying its boundaries. -/
+theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
     (g : @Quiver.Hom O₁ H₁ b c) :
     F.map (R₁.mulIso f g).inv.cell ≍ (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv.cell := by
   let := H₁
@@ -230,7 +232,9 @@ private theorem generatorPrelax_whiskerRight {a b c : O₁}
   exact (Cell.cast_heq ..).trans (hc'.trans (Cell.cast_heq ..).symm)
 
 include hF in
-private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator left unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.leftUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.leftUnitor R₂.GeneratorBicategory
@@ -262,7 +266,9 @@ private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ 
   exact hc'
 
 include hF in
-private theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator right unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.rightUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.rightUnitor R₂.GeneratorBicategory

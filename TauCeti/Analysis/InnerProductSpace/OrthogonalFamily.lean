@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
+import Mathlib.Order.SuccPred.Int
+import Mathlib.Order.Filter.AtTopBot.Interval
 
 /-!
 # Orthogonal families from orthogonal vectors
@@ -16,6 +19,9 @@ norms, `‖∑ i ∈ s, v i‖² = ∑ i ∈ s, ‖v i‖²`, and passing to the
 convergent series of pairwise orthogonal vectors. Both hold in a seminormed inner product space.
 Without orthogonality, `‖∑ i ∈ s, v i‖²` is the real part of `∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫`
 (`TauCeti.norm_sum_sq_eq_re_sum_inner`); the Hadamard-pairing Gram bounds use this identity.
+Splitting off the diagonal, it is `∑ i ∈ s, ‖v i‖²` plus the real parts of `⟪v i, v j⟫` over
+ordered pairs of distinct indices (`TauCeti.norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag`), from
+which the orthogonal case follows.
 
 Vectors are pairwise orthogonal exactly when their spans form an `OrthogonalFamily`
 (`orthogonalFamily_span_singleton_iff`); this equivalence also holds in a seminormed inner product
@@ -40,6 +46,14 @@ indexed by `ℤ`; the `_nat` versions treat families indexed by `ℕ`. This is t
 decomposition into pieces with almost disjoint frequency supports, such as Littlewood–Paley
 blocks, is controlled in `L²`.
 
+For a sequence `X : ℤ → E` whose increments `X j - X (j - 1)` are orthogonal to the preceding
+terms `X (j - 1)`, finite Pythagoras telescopes to
+`‖X b‖² = ‖X a‖² + ∑_{a < j ≤ b} ‖X j - X (j - 1)‖²`
+(`TauCeti.norm_sq_eq_norm_sq_add_sum_Ioc_of_inner_sub_eq_zero`). If `X` has limits `l` at `-∞` and
+`u` at `+∞`, the squared norms of all increments sum to `‖u‖² - ‖l‖²`
+(`TauCeti.hasSum_norm_sub_sq_of_inner_sub_eq_zero`); applied in `L²`, this is the norm identity
+for the differences of a square-integrable Hilbert-valued martingale.
+
 Orthogonality also gives linear independence: a nonzero vector followed by a linearly independent
 family of vectors orthogonal to it is linearly independent
 (`LinearIndependent.finCons_of_inner_eq_zero`), as for an outward normal followed by a basis of a
@@ -50,7 +64,8 @@ public section
 
 namespace TauCeti
 
-open scoped InnerProductSpace
+open Filter
+open scoped InnerProductSpace Topology
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜]
 
@@ -58,23 +73,34 @@ section Seminormed
 
 variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
+/-- The squared norm of a finite sum is the real part of the sum of all pairwise inner products. -/
+theorem norm_sum_sq_eq_re_sum_inner (v : ι → E) (s : Finset ι) :
+    ‖∑ i ∈ s, v i‖ ^ 2 = RCLike.re (∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫_𝕜) := by
+  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]
+  simp_rw [inner_sum]
+
+/-- The squared norm of a finite sum is the sum of the squared norms plus the real parts of the
+inner products over ordered pairs of distinct indices. Adapted from
+https://github.com/TauCetiProject/TauCeti/pull/50830 (sqrt-of-2). -/
+theorem norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag (s : Finset ι) (v : ι → E) :
+    ‖∑ i ∈ s, v i‖ ^ 2 = (∑ i ∈ s, ‖v i‖ ^ 2) +
+      ∑ p ∈ s.offDiag, RCLike.re ⟪v p.1, v p.2⟫_𝕜 := by
+  classical
+  rw [norm_sum_sq_eq_re_sum_inner (𝕜 := 𝕜), ← Finset.sum_product', map_sum,
+    ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag s),
+    Finset.sum_diag]
+  simp only [inner_self_eq_norm_sq]
+
 /-- **Pythagoras for pairwise orthogonal vectors.** The squared norm of a finite sum of pairwise
 orthogonal vectors is the sum of their squared norms. Only the vectors indexed by the finite set
 need to be pairwise orthogonal. -/
 theorem norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E} {s : Finset ι}
     (hv : (s : Set ι).Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) :
     ‖∑ i ∈ s, v i‖ ^ 2 = ∑ i ∈ s, ‖v i‖ ^ 2 := by
-  have h : ((‖∑ i ∈ s, v i‖ : ℝ) : 𝕜) ^ 2 = ∑ i ∈ s, ((‖v i‖ : ℝ) : 𝕜) ^ 2 := by
-    simp only [← inner_self_eq_norm_sq_to_K, sum_inner, inner_sum]
-    exact Finset.sum_congr rfl fun i hi ↦
-      Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ hv hj hi hji
-  exact mod_cast h
-
-/-- The squared norm of a finite sum is the real part of the sum of all pairwise inner products. -/
-theorem norm_sum_sq_eq_re_sum_inner (v : ι → E) (s : Finset ι) :
-    ‖∑ i ∈ s, v i‖ ^ 2 = RCLike.re (∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫_𝕜) := by
-  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]
-  simp_rw [inner_sum]
+  rw [norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag (𝕜 := 𝕜), add_eq_left]
+  refine Finset.sum_eq_zero fun p hp ↦ ?_
+  obtain ⟨h₁, h₂, hne⟩ := Finset.mem_offDiag.mp hp
+  rw [hv h₁ h₂ hne, map_zero]
 
 /-- **Pythagoras for an orthogonal series.** If pairwise orthogonal vectors sum to `y`, then
 their squared norms sum to `‖y‖²`. -/
@@ -232,6 +258,61 @@ theorem norm_tsum_sq_le_mul_tsum_norm_sq_of_inner_eq_zero_nat {v : ℕ → E} {L
       exact (summable_extend_zero Nat.cast_injective).2 hsq
   rwa [norm_sq_extend_natCast, tsum_extend_zero Nat.cast_injective,
     tsum_extend_zero Nat.cast_injective] at h
+
+/-- **Pythagoras along increments orthogonal to the past.** If each increment
+`X j - X (j - 1)` with `a < j ≤ b` is orthogonal to the preceding term `X (j - 1)`, then the
+squared norm of `X b` is that of `X a` plus the squared norms of these increments. -/
+theorem norm_sq_eq_norm_sq_add_sum_Ioc_of_inner_sub_eq_zero {X : ℤ → E} {a b : ℤ} (hab : a ≤ b)
+    (hX : ∀ j ∈ Finset.Ioc a b, ⟪X (j - 1), X j - X (j - 1)⟫_𝕜 = 0) :
+    ‖X b‖ ^ 2 = ‖X a‖ ^ 2 + ∑ j ∈ Finset.Ioc a b, ‖X j - X (j - 1)‖ ^ 2 := by
+  induction b, hab using Int.leInduction with
+  | base => simp
+  | succ b hab ih =>
+    have hsub : Finset.Ioc a b ⊆ Finset.Ioc a (b + 1) := Finset.Ioc_subset_Ioc_right (by omega)
+    have hmem : b + 1 ∈ Finset.Ioc a (b + 1) := Finset.mem_Ioc.2 ⟨by omega, le_rfl⟩
+    have hstep : ‖X (b + 1)‖ ^ 2 = ‖X b‖ ^ 2 + ‖X (b + 1) - X b‖ ^ 2 := by
+      simpa only [add_sub_cancel_right, add_sub_cancel, sq] using
+        norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ (hX (b + 1) hmem)
+    rw [hstep, ih fun j hj ↦ hX j (hsub hj), ← Finset.insert_Ioc_right_eq_Ioc_add_one hab,
+      Finset.sum_insert (by simp), add_sub_cancel_right]
+    ring
+
+/-- **Pythagoras along increments orthogonal to the past, two-sided form.** If each increment
+`X j - X (j - 1)` of `X : ℤ → E` is orthogonal to the preceding term `X (j - 1)`, and `X` tends to
+`l` at `-∞` and to `u` at `+∞`, then the squared norms of the increments sum to
+`‖u‖ ^ 2 - ‖l‖ ^ 2`. -/
+theorem hasSum_norm_sub_sq_of_inner_sub_eq_zero {X : ℤ → E} {l u : E}
+    (hX : ∀ j, ⟪X (j - 1), X j - X (j - 1)⟫_𝕜 = 0) (hl : Tendsto X atBot (𝓝 l))
+    (hu : Tendsto X atTop (𝓝 u)) :
+    HasSum (fun j ↦ ‖X j - X (j - 1)‖ ^ 2) (‖u‖ ^ 2 - ‖l‖ ^ 2) := by
+  have hpyth {a b : ℤ} (hab : a ≤ b) := norm_sq_eq_norm_sq_add_sum_Ioc_of_inner_sub_eq_zero
+    hab fun j _ ↦ hX j
+  -- The squared norms increase, from `‖l‖ ^ 2` at `-∞` to `‖u‖ ^ 2` at `+∞`.
+  have hmono : Monotone fun j ↦ ‖X j‖ ^ 2 := fun a b hab ↦ by
+    dsimp only
+    rw [hpyth hab]
+    exact le_add_of_nonneg_right (Finset.sum_nonneg fun j _ ↦ sq_nonneg _)
+  have hbot : Tendsto (fun j ↦ ‖X j‖ ^ 2) atBot (𝓝 (‖l‖ ^ 2)) := hl.norm.pow 2
+  have htop : Tendsto (fun j ↦ ‖X j‖ ^ 2) atTop (𝓝 (‖u‖ ^ 2)) := hu.norm.pow 2
+  -- Over the intervals `Ioc a b` the sums telescope to `‖X b‖ ^ 2 - ‖X a‖ ^ 2`.
+  have hIoc : ∀ᶠ p : ℤ × ℤ in atBot ×ˢ atTop,
+      ∑ j ∈ Finset.Ioc p.1 p.2, ‖X j - X (j - 1)‖ ^ 2 = ‖X p.2‖ ^ 2 - ‖X p.1‖ ^ 2 := by
+    filter_upwards [tendsto_fst.eventually (eventually_le_atBot 0),
+      tendsto_snd.eventually (eventually_ge_atTop 0)] with p h₁ h₂
+    rw [hpyth (h₁.trans h₂), add_sub_cancel_left]
+  -- Every finite sum lies under one over an interval, so the family is summable.
+  have hsum : Summable fun j ↦ ‖X j - X (j - 1)‖ ^ 2 := by
+    refine summable_of_sum_le (c := ‖u‖ ^ 2 - ‖l‖ ^ 2) (fun j ↦ sq_nonneg _) fun s ↦ ?_
+    obtain ⟨p, hsp, hp⟩ := ((Finset.tendsto_Ioc_atBot_prod_atTop.eventually
+      (eventually_ge_atTop s)).and hIoc).exists
+    calc ∑ j ∈ s, ‖X j - X (j - 1)‖ ^ 2
+        ≤ ∑ j ∈ Finset.Ioc p.1 p.2, ‖X j - X (j - 1)‖ ^ 2 :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsp fun j _ _ ↦ sq_nonneg _
+      _ = ‖X p.2‖ ^ 2 - ‖X p.1‖ ^ 2 := hp
+      _ ≤ ‖u‖ ^ 2 - ‖l‖ ^ 2 := sub_le_sub (hmono.ge_of_tendsto htop _) (hmono.le_of_tendsto hbot _)
+  refine hsum.hasSum_iff.2 <|
+    tendsto_nhds_unique (hsum.hasSum.comp Finset.tendsto_Ioc_atBot_prod_atTop) ?_
+  exact ((htop.comp tendsto_snd).sub (hbot.comp tendsto_fst)).congr' (hIoc.mono fun p hp ↦ hp.symm)
 
 /-- Vectors are pairwise orthogonal exactly when their cyclic spans form an orthogonal family.
 Zero vectors contribute the zero subspace, so no nonzero hypothesis is needed. -/

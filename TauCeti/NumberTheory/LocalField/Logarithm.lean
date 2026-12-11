@@ -222,8 +222,8 @@ theorem log_mul_of_mem_unitFiltration_one {u w : Kˣ} (hu : u ∈ unitFiltration
   -- `padicNormedField K p` carries the given topology of `K` definitionally, so its `log` is the
   -- `log` of `K` and the normed product law applies as stated.
   exact log_mul_of_norm_sub_one_lt_one
-    (padicNormedField_norm_sub_one_lt_one_of_mem_unitFiltration_one p hu)
-    (padicNormedField_norm_sub_one_lt_one_of_mem_unitFiltration_one p hw)
+    ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p _).mp hu)
+    ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p _).mp hw)
 
 /-- On a finite extension `K` of `ℚ_[p]`, `log (u ^ n) = n * log u` for every `u ∈ U(K,1)`. -/
 theorem log_pow_of_mem_unitFiltration_one {u : Kˣ} (hu : u ∈ unitFiltration K 1) (n : ℕ) :
@@ -234,7 +234,7 @@ theorem log_pow_of_mem_unitFiltration_one {u : Kˣ} (hu : u ∈ unitFiltration K
   have : CompleteSpace K := FiniteDimensional.completeSpace ℚ_[p] K
   -- As for the product law, the `log` of `padicNormedField K p` is the `log` of `K`.
   exact log_pow_of_norm_sub_one_lt_one
-    (padicNormedField_norm_sub_one_lt_one_of_mem_unitFiltration_one p hu) n
+    ((mem_unitFiltration_one_iff_padicNormedField_norm_sub_one_lt_one p _).mp hu) n
 
 /-- On a finite extension `K` of `ℚ_[p]`, `log u⁻¹ = -log u` for every `u ∈ U(K,1)`. -/
 theorem log_inv_of_mem_unitFiltration_one {u : Kˣ} (hu : u ∈ unitFiltration K 1) :
@@ -382,15 +382,8 @@ variable {p : ℕ} [Fact p.Prime]
 principal unit. -/
 theorem map_log_of_mem_unitFiltration_one (σ : K →ₐ[ℚ_[p]] E) {u : Kˣ}
     (hu : u ∈ unitFiltration K 1) : σ (log (u : K)) = log (σ u) := by
-  have := FinitePadicExtension.charZero E p
-  have h : HasSum (fun n : ℕ ↦ σ ((-1) ^ (n + 1) / n * ((u : K) - 1) ^ n)) (σ (log (u : K))) :=
-    (hasSum_log_of_mem_unitFiltration_one p hu).map σ.toRingHom
-      σ.continuous_of_valuativeExtension
-  have h' : HasSum (fun n : ℕ ↦ ((-1) ^ (n + 1) / n : ℚ_[p]) • (σ (u : K) - 1) ^ n)
-      (σ (log (u : K))) := by
-    convert h using 1
-    ext n
-    simp [Algebra.smul_def]
-  rw [congrFun (log_eq_tsum (𝔸 := E) ℚ_[p]) (σ (u : K)), h'.tsum_eq]
+  have := FinitePadicExtension.charZero K p
+  apply map_log_of_summable (𝕂 := K) σ σ.continuous_of_valuativeExtension
+  simpa only [smul_eq_mul] using (hasSum_log_of_mem_unitFiltration_one p hu).summable
 
 end AlgHom

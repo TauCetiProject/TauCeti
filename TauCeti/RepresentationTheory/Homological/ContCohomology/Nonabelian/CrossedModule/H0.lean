@@ -530,7 +530,7 @@ variable [TopologicalSpace H] [ContinuousMul H] [ContinuousSMul G H] [Topologica
 `H⁰(G, T → H) → Qᴳ` is bijective. -/
 theorem toFixedPoints_bijective (hE : IsGroupExtension G M.continuousBoundary p) :
     Function.Bijective (toFixedPoints (G := G) (M := M) p.toMonoidHom hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+      hE.mulExact.apply_boundary_eq_one) := by
   refine ⟨(injective_iff_map_eq_one _).mpr fun x hx ↦ ?_, fun ⟨q, hq⟩ ↦ ?_⟩
   · induction x using induction_on with | mk z =>
     obtain ⟨t, ht⟩ := (hE.mulExact z.elem).mp (congrArg Subtype.val hx)

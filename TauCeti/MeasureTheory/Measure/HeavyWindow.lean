@@ -32,10 +32,21 @@ bound on their masses these heights can be taken to drift apart.
   drifting apart, each the start of a heavy window of `ν (φ n)`, such that every heavy window of
   `ν (φ n)` starts within a fixed distance `D` of one of them
   (`TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le`).
+* **Measures on a half-line.** If moreover every `ν k` vanishes on `(-∞, a]`, the heights can be
+  taken to escape to `∞`, all of them above `a`, at the price of covering only the heavy windows
+  starting at least a fixed distance above `a`
+  (`TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Iic_eq_zero`).
+  A lowest height staying bounded along a subsequence is dropped: its heavy windows start a
+  bounded distance above `a`. The mirror statement for measures vanishing on `[a, ∞)` has heights
+  escaping to `-∞`
+  (`TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Ici_eq_zero`).
 
 For the energy distributions of a sequence of Floer cylinders of bounded energy along the
 `s`-axis (`TauCeti.stripMeasure`), these heights are where the levels of a breaking limit are read
-off: away from them, every window of length `ℓ` carries energy less than `δ`.
+off: away from them, every window of length `ℓ` carries energy less than `δ`. For Floer solutions
+on a half-cylinder, as on an end of a punctured surface read in an end chart, the heights on a
+half-line are where the levels breaking off along the end are read, while the energy at bounded
+heights stays with the limit on the surface.
 
 ## References
 
@@ -117,4 +128,150 @@ theorem exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le
   refine ⟨i, hi, ?_⟩
   exact (abs_sub_le s τ (σ i n)).trans (by linarith)
 
+/-- The heights of `TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le` for
+measures vanishing on `(-∞, a]`, with the lowest height dropped when it stays bounded along a
+subsequence: the remaining heights tend to `∞`, and every heavy window starting far enough above
+`a` starts near one of them. -/
+private theorem exists_strictMono_forall_tendsto_atTop_of_measure_Iic_eq_zero
+    (ν : ℕ → MeasureTheory.Measure ℝ) {E : ℝ≥0∞} (hE : E ≠ ∞) (hν : ∀ k, ν k univ ≤ E)
+    {a : ℝ} (ha : ∀ k, ν k (Iic a) = 0) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, Tendsto (σ i) atTop atTop) ∧
+      (∀ i < m, ∀ n, δ ≤ ν (φ n) (Ioo (σ i n) (σ i n + ℓ))) ∧
+      ∀ n s, a + D ≤ s → δ ≤ ν (φ n) (Ioo s (s + ℓ)) → ∃ i < m, |s - σ i n| ≤ D := by
+  obtain ⟨φ, hφ, m, σ, D, hσ, hheavy, hcov⟩ :=
+    exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le ν hE hν hδ hℓ
+  -- A heavy window meets `(a, ∞)`, so every height lies above `a - ℓ`.
+  have hlow : ∀ i < m, ∀ n, a - ℓ < σ i n := fun i hi n ↦ by
+    by_contra! h
+    refine hδ (nonpos_iff_eq_zero.1 ((hheavy i hi n).trans_eq ?_))
+    exact MeasureTheory.measure_mono_null (fun s hs ↦ mem_Iic.2 (by linarith [hs.2])) (ha _)
+  -- The heights above the lowest one drift away from it, so they tend to `∞`.
+  have hup : ∀ j, 0 < j → j < m → Tendsto (σ j) atTop atTop := fun j hj hjm ↦
+    tendsto_atTop_mono (fun n ↦ by linarith [hlow 0 (by omega) n])
+      (tendsto_atTop_add_const_right atTop (a - ℓ) (hσ 0 j hj hjm))
+  by_cases hb : 0 < m ∧ ∃ C, ∃ᶠ n in atTop, σ 0 n ≤ C
+  · -- The lowest height stays below `C` along a subsequence `ψ`: drop it.
+    obtain ⟨hm, C, hC⟩ := hb
+    obtain ⟨ψ, hψ, hψC⟩ := extraction_of_frequently_atTop hC
+    refine ⟨φ ∘ ψ, hφ.comp hψ, m - 1, fun i n ↦ σ (i + 1) (ψ n), max D (C + D - a + 1),
+      fun i j hij hj ↦ (hσ (i + 1) (j + 1) (by omega) (by omega)).comp hψ.tendsto_atTop,
+      fun i hi ↦ (hup (i + 1) (by omega) (by omega)).comp hψ.tendsto_atTop,
+      fun i hi n ↦ hheavy (i + 1) (by omega) (ψ n), fun n s hs hsν ↦ ?_⟩
+    obtain ⟨_ | i, hi, hiD⟩ := hcov (ψ n) s hsν
+    · -- A heavy window near the dropped height starts below `C + D`.
+      linarith [hψC n, le_max_right D (C + D - a + 1), (abs_le.1 hiD).2]
+    · exact ⟨i, by omega, hiD.trans (le_max_left _ _)⟩
+  · -- Otherwise the lowest height tends to `∞` as well.
+    refine ⟨φ, hφ, m, σ, D, hσ, fun i hi ↦ ?_, hheavy, fun n s _ hs ↦ hcov n s hs⟩
+    rcases Nat.eq_zero_or_pos i with rfl | hi0
+    · simp only [not_and, not_exists, not_frequently, not_le] at hb
+      exact tendsto_atTop.2 fun C ↦ (hb hi C).mono fun _ h ↦ h.le
+    · exact hup i hi0 hi
+
+/-- **The heavy windows of measures on a half-line cluster around heights escaping to `∞`.** Let
+`ν k` be measures on `ℝ` vanishing on `(-∞, a]`, of total masses at most `E < ∞`, and let `δ ≠ 0`
+and `ℓ > 0`. Then there are a subsequence `φ`, a number `m` of heights `σ i n` (`i < m`) and a
+distance `D`, such that the heights drift apart, `σ j n - σ i n → ∞` for `i < j < m`, and escape
+to `∞`, `σ i n → ∞`, all of them above `a`; each height starts a window `(σ i n, σ i n + ℓ)` of
+`ν (φ n)`-measure at least `δ`; and every window `(s, s + ℓ)` of `ν (φ n)`-measure at least `δ`
+starting at `s ≥ a + D` starts within `D` of one of the heights.
+
+Heavy windows near `a` are not represented by a height: for the energy distributions of Floer
+solutions on the half-cylinder `(a, ∞) × ℝ`, as on an end of a punctured surface, they belong to
+the limit on the surface itself, and the heights are where the levels breaking off along the end
+are read. -/
+theorem exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Iic_eq_zero
+    (ν : ℕ → MeasureTheory.Measure ℝ) {E : ℝ≥0∞} (hE : E ≠ ∞) (hν : ∀ k, ν k univ ≤ E)
+    {a : ℝ} (ha : ∀ k, ν k (Iic a) = 0) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, Tendsto (σ i) atTop atTop) ∧ (∀ i < m, ∀ n, a < σ i n) ∧
+      (∀ i < m, ∀ n, δ ≤ ν (φ n) (Ioo (σ i n) (σ i n + ℓ))) ∧
+      ∀ n s, a + D ≤ s → δ ≤ ν (φ n) (Ioo s (s + ℓ)) → ∃ i < m, |s - σ i n| ≤ D := by
+  obtain ⟨φ, hφ, m, σ, D, hσ, htop, hheavy, hcov⟩ :=
+    exists_strictMono_forall_tendsto_atTop_of_measure_Iic_eq_zero ν hE hν ha hδ hℓ
+  -- Drop the first terms of the subsequence, before every height is above `a`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((eventually_all_finset (Finset.range m)).2
+    fun i hi ↦ (htop i (Finset.mem_range.1 hi)).eventually_gt_atTop a)
+  refine ⟨fun n ↦ φ (n + N), hφ.comp fun _ _ h ↦ Nat.add_lt_add_right h N, m,
+    fun i n ↦ σ i (n + N), D, fun i j hij hj ↦ (hσ i j hij hj).comp (tendsto_add_atTop_nat N),
+    fun i hi ↦ (htop i hi).comp (tendsto_add_atTop_nat N),
+    fun i hi n ↦ hN (n + N) (by omega) i (Finset.mem_range.2 hi),
+    fun i hi n ↦ hheavy i hi (n + N), fun n s hs h ↦ hcov (n + N) s hs h⟩
+
+
+/-- The heights of `TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le` for
+measures vanishing on `[a, ∞)`, with the highest height dropped when it stays bounded along a
+subsequence: the remaining heights tend to `-∞`, and every heavy window starting far enough below
+`a` starts near one of them. -/
+private theorem exists_strictMono_forall_tendsto_atBot_of_measure_Ici_eq_zero
+    (ν : ℕ → MeasureTheory.Measure ℝ) {E : ℝ≥0∞} (hE : E ≠ ∞) (hν : ∀ k, ν k univ ≤ E)
+    {a : ℝ} (ha : ∀ k, ν k (Ici a) = 0) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, Tendsto (σ i) atTop atBot) ∧
+      (∀ i < m, ∀ n, δ ≤ ν (φ n) (Ioo (σ i n) (σ i n + ℓ))) ∧
+      ∀ n s, s + D ≤ a → δ ≤ ν (φ n) (Ioo s (s + ℓ)) → ∃ i < m, |s - σ i n| ≤ D := by
+  obtain ⟨φ, hφ, m, σ, D, hσ, hheavy, hcov⟩ :=
+    exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le ν hE hν hδ hℓ
+  -- A heavy window meets `(-∞, a)`, so every height lies below `a`.
+  have hhigh : ∀ i < m, ∀ n, σ i n < a := fun i hi n ↦ by
+    by_contra! h
+    refine hδ (nonpos_iff_eq_zero.1 ((hheavy i hi n).trans_eq ?_))
+    exact MeasureTheory.measure_mono_null (fun s hs ↦ mem_Ici.2 (by linarith [hs.1])) (ha _)
+  -- The heights below the highest one drift away from it, so they tend to `-∞`.
+  have hdown : ∀ j, j + 1 < m → Tendsto (σ j) atTop atBot := fun j hj ↦ by
+    have h : Tendsto (fun n ↦ -(σ (m - 1) n - σ j n) + a) atTop atBot :=
+      tendsto_atBot_add_const_right atTop a
+        (tendsto_neg_atTop_atBot.comp (hσ j (m - 1) (by omega) (by omega)))
+    exact tendsto_atBot_mono (fun n ↦ by linarith [hhigh (m - 1) (by omega) n]) h
+  by_cases hb : 0 < m ∧ ∃ C, ∃ᶠ n in atTop, C ≤ σ (m - 1) n
+  · -- The highest height stays above `C` along a subsequence `ψ`: drop it.
+    obtain ⟨hm, C, hC⟩ := hb
+    obtain ⟨ψ, hψ, hψC⟩ := extraction_of_frequently_atTop hC
+    refine ⟨φ ∘ ψ, hφ.comp hψ, m - 1, fun i n ↦ σ i (ψ n), max D (a - C + D + 1),
+      fun i j hij hj ↦ (hσ i j hij (by omega)).comp hψ.tendsto_atTop,
+      fun i hi ↦ (hdown i (by omega)).comp hψ.tendsto_atTop,
+      fun i hi n ↦ hheavy i (by omega) (ψ n), fun n s hs hsν ↦ ?_⟩
+    obtain ⟨i, hi, hiD⟩ := hcov (ψ n) s hsν
+    rcases (Nat.le_sub_one_of_lt hi).lt_or_eq with hi' | rfl
+    · exact ⟨i, hi', hiD.trans (le_max_left _ _)⟩
+    · -- A heavy window near the dropped height starts above `C - D`.
+      linarith [hψC n, le_max_right D (a - C + D + 1), (abs_le.1 hiD).1]
+  · -- Otherwise the highest height tends to `-∞` as well.
+    refine ⟨φ, hφ, m, σ, D, hσ, fun i hi ↦ ?_, hheavy, fun n s _ hs ↦ hcov n s hs⟩
+    rcases (Nat.le_sub_one_of_lt hi).lt_or_eq with hi' | rfl
+    · exact hdown i (by omega)
+    · simp only [not_and, not_exists, not_frequently, not_le] at hb
+      exact tendsto_atBot.2 fun C ↦ (hb (by omega) C).mono fun _ h ↦ h.le
+
+/-- **The heavy windows of measures on a half-line cluster around heights escaping to `-∞`.** Let
+`ν k` be measures on `ℝ` vanishing on `[a, ∞)`, of total masses at most `E < ∞`, and let `δ ≠ 0`
+and `ℓ > 0`. Then there are a subsequence `φ`, a number `m` of heights `σ i n` (`i < m`) and a
+distance `D`, such that the heights drift apart, `σ j n - σ i n → ∞` for `i < j < m`, and escape
+to `-∞`, `σ i n → -∞`, the windows `(σ i n, σ i n + ℓ)` all lying below `a`; each of these windows
+has `ν (φ n)`-measure at least `δ`; and every window `(s, s + ℓ)` of `ν (φ n)`-measure at least
+`δ` with `s + D ≤ a` starts within `D` of one of the heights. This is the mirror image of
+`TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Iic_eq_zero`,
+for the negative end of a half-cylinder `(-∞, a) × ℝ`. -/
+theorem exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le_of_measure_Ici_eq_zero
+    (ν : ℕ → MeasureTheory.Measure ℝ) {E : ℝ≥0∞} (hE : E ≠ ∞) (hν : ∀ k, ν k univ ≤ E)
+    {a : ℝ} (ha : ∀ k, ν k (Ici a) = 0) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, Tendsto (σ i) atTop atBot) ∧ (∀ i < m, ∀ n, σ i n + ℓ < a) ∧
+      (∀ i < m, ∀ n, δ ≤ ν (φ n) (Ioo (σ i n) (σ i n + ℓ))) ∧
+      ∀ n s, s + D ≤ a → δ ≤ ν (φ n) (Ioo s (s + ℓ)) → ∃ i < m, |s - σ i n| ≤ D := by
+  obtain ⟨φ, hφ, m, σ, D, hσ, hbot, hheavy, hcov⟩ :=
+    exists_strictMono_forall_tendsto_atBot_of_measure_Ici_eq_zero ν hE hν ha hδ hℓ
+  -- Drop the first terms of the subsequence, before every window at a height is below `a`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((eventually_all_finset (Finset.range m)).2
+    fun i hi ↦ (hbot i (Finset.mem_range.1 hi)).eventually_lt_atBot (a - ℓ))
+  refine ⟨fun n ↦ φ (n + N), hφ.comp fun _ _ h ↦ Nat.add_lt_add_right h N, m,
+    fun i n ↦ σ i (n + N), D, fun i j hij hj ↦ (hσ i j hij hj).comp (tendsto_add_atTop_nat N),
+    fun i hi ↦ (hbot i hi).comp (tendsto_add_atTop_nat N),
+    fun i hi n ↦ by linarith [hN (n + N) (by omega) i (Finset.mem_range.2 hi)],
+    fun i hi n ↦ hheavy i hi (n + N), fun n s hs h ↦ hcov (n + N) s hs h⟩
 end TauCeti

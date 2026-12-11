@@ -22,7 +22,9 @@ matrix. Positive entries also chain: if `(A ^ a) i j` and `(A ^ b) j k` are posi
 `(A ^ (a + b)) i k`, which is how closed walks are concatenated in the period of an index.
 
 If a product of matrices is nonzero, then the inner index type is nonempty and neither factor is
-zero. A submatrix of a product can be computed through part of the inner index, provided the
+zero. Two nonzero matrices `A` and `B` have a common vector `u` with `A *ᵥ u ≠ 0` and
+`u ᵥ* B ≠ 0`: if `u₁` and `u₂` each work for one matrix only, then `u₁ + u₂` works for both.
+A submatrix of a product can be computed through part of the inner index, provided the
 relevant rows of the left factor, or the relevant columns of the right factor, vanish off that
 part. Products of matrices respect gradings of their indices: the identity matrix and a product of
 degree-preserving matrices are degree-preserving, and a product of matrices intertwining square
@@ -68,6 +70,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.nonempty_of_mul_ne_zero`, `Matrix.left_ne_zero_of_mul_ne_zero`,
   `Matrix.right_ne_zero_of_mul_ne_zero`: if a matrix product is nonzero, then the inner index type
   is nonempty and neither factor is zero.
+* `Matrix.exists_mulVec_ne_zero_and_vecMul_ne_zero`: for nonzero `A` and `B` some `u` has
+  `A *ᵥ u ≠ 0` and `u ᵥ* B ≠ 0`; `Matrix.exists_dotProduct_mulVec_mul_vecMul_ne_zero`: without
+  zero divisors, some `u`, `v`, `c` then give `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`.
 * `Matrix.submatrix_mul_of_injective`: a submatrix of a product is the product of submatrices
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
@@ -78,6 +83,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
   `D₁ * (X * Y) = X * Y * D₃`.
+* `Matrix.mul_mul_of_mul_eq`: if `M * F = E` for rectangular matrices, then
+  `M * (F * X) = E * X`.
 * `Matrix.vecMulVec_single_one_smul`: `vecMulVec (Pi.single i 1) (r • v) = r • vecMulVec
   (Pi.single i 1) v`, for any scalar action, unlike `Matrix.vecMulVec_smul`.
 * `Matrix.submatrix_vecMulVec`: a submatrix of an outer product is the outer product of the
@@ -136,6 +143,13 @@ theorem vecMulVec_const_const {α m n : Type*} [Mul α] (a b : α) :
     vecMulVec (fun _ : m ↦ a) (fun _ : n ↦ b) = of (fun _ _ ↦ a * b) := by
   ext
   simp [vecMulVec_apply]
+
+/-- A product identity `M * F = E` of rectangular matrices, applied to a further right factor `X`
+in right-associated form: `M * (F * X) = E * X`. -/
+theorem mul_mul_of_mul_eq {l m o q α : Type*} [NonUnitalSemiring α] [Fintype m] [Fintype o]
+    {M : Matrix l m α} {F : Matrix m o α} {E : Matrix l o α} (h : M * F = E)
+    (X : Matrix o q α) : M * (F * X) = E * X := by
+  rw [← Matrix.mul_assoc, h]
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -239,6 +253,39 @@ theorem eq_of_mul_apply_ne_zero {G : Type*} {g₁ : m → G} {g₂ : n → G} {g
   rw [hB j k (right_ne_zero_of_mul hj), hA i j (left_ne_zero_of_mul hj)]
 
 end NonUnitalNonAssocSemiring
+
+section NonAssocSemiring
+
+variable {R l m o : Type*} [NonAssocSemiring R] [Fintype m]
+
+/-- For nonzero matrices `A` and `B`, some vector `u` lies outside both the kernel of `A *ᵥ ·`
+and that of `· ᵥ* B`. -/
+theorem exists_mulVec_ne_zero_and_vecMul_ne_zero {A : Matrix l m R} {B : Matrix m o R}
+    (hA : A ≠ 0) (hB : B ≠ 0) : ∃ u : m → R, A *ᵥ u ≠ 0 ∧ u ᵥ* B ≠ 0 := by
+  obtain ⟨u₁, h₁⟩ : ∃ u, A *ᵥ u ≠ 0 := by
+    by_contra! h
+    exact hA (ext_iff_mulVec.2 fun u ↦ by rw [h, zero_mulVec])
+  obtain ⟨u₂, h₂⟩ : ∃ u, u ᵥ* B ≠ 0 := by
+    by_contra! h
+    exact hB (ext_iff_vecMul.2 fun u ↦ by rw [h, vecMul_zero])
+  by_cases h₁B : u₁ ᵥ* B = 0
+  · by_cases h₂A : A *ᵥ u₂ = 0
+    · exact ⟨u₁ + u₂, by rwa [mulVec_add, h₂A, add_zero], by rwa [add_vecMul, h₁B, zero_add]⟩
+    · exact ⟨u₂, h₂A, h₂⟩
+  · exact ⟨u₁, h₁, h₁B⟩
+
+/-- Over a semiring without zero divisors, for nonzero matrices `A` and `B` there are vectors `u`,
+`v` and a column `c` with `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`. -/
+theorem exists_dotProduct_mulVec_mul_vecMul_ne_zero [NoZeroDivisors R] [Fintype l]
+    {A : Matrix l m R} {B : Matrix m o R} (hA : A ≠ 0) (hB : B ≠ 0) :
+    ∃ (u : m → R) (v : l → R) (c : o), v ⬝ᵥ (A *ᵥ u) * (u ᵥ* B) c ≠ 0 := by
+  classical
+  obtain ⟨u, hu, huB⟩ := exists_mulVec_ne_zero_and_vecMul_ne_zero hA hB
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hu
+  obtain ⟨c, hc⟩ := Function.ne_iff.1 huB
+  exact ⟨u, Pi.single i 1, c, mul_ne_zero (by rwa [single_one_dotProduct]) hc⟩
+
+end NonAssocSemiring
 
 section ZeroOne
 
@@ -512,5 +559,12 @@ theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
     Matrix.mul_smul, hKJ]
 
 end CommSemiring
+
+/-- Scalar multiplication and subtraction commute with multiplying on the left by `X` and
+on the right by `V`. -/
+theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k]
+    (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
+    s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
 
 end Matrix

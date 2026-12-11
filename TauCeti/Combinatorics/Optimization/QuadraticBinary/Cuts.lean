@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Data.Fintype.Option
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Order.Filter.Extr
 
 /-!

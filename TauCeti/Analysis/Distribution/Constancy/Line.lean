@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Distribution.LocalConstancy
 public import TauCeti.Analysis.Distribution.TestFunction.DualEquiv
 import TauCeti.Analysis.Distribution.Constancy.Basic
-import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Constancy of distributions on the real line
@@ -52,24 +52,18 @@ theorem apply_eq_integral_smul_of_lineDerivOp_eq_zero {T : 𝓓'(Ω, F)}
     (φ : 𝓓(Ω, ℝ)) (hφ : tsupport φ ⊆ Ioo a b) :
     T φ = (∫ x, φ x) • T η := by
   let g := φ - (∫ x, φ x) • η
-  have hgs : tsupport g ⊆ Ioo a b := by
-    apply (tsupport_sub _ _).trans (union_subset hφ ?_)
-    simpa only [FunLike.coe_smul, Pi.smul_def] using
-      (tsupport_smul_subset_right (fun _ : ℝ ↦ ∫ x, φ x) η).trans hη
-  have hgint : ∫ x, g x = 0 := by
-    simp only [g, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    rw [integral_sub (φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport)
-      ((η.continuous.integrable_of_hasCompactSupport η.hasCompactSupport).const_mul _),
-      integral_const_mul, hηint]
-    ring
-  obtain ⟨ψ, hψ, hsψ, hdψ⟩ := g.contDiff.exists_contDiff_deriv_eq_of_integral_eq_zero hgs hgint
+  obtain ⟨ψ, hψ, hsψ, hdψ⟩ :=
+    φ.contDiff.exists_contDiff_deriv_eq_sub_integral_mul hφ η.contDiff hη hηint
   let χ : 𝓓(Ω, ℝ) := ⟨ψ, hψ,
     isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (hsψ.trans Ioo_subset_Icc_self),
     hsψ.trans hab⟩
   have hd : ∂_{(1 : ℝ)} χ = g := by
     ext x
-    rw [TestFunction.lineDerivOp_one_apply_eq_deriv]
-    exact congrFun hdψ x
+    have hχ : (χ : ℝ → ℝ) = ψ := TestFunction.coe_mk
+    rw [TestFunction.lineDerivOp_one_apply_eq_deriv, hχ]
+    simpa only [g,
+      FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+      using congrFun hdψ x
   have hz : T g = 0 := by
     have he := congrArg (fun S : 𝓓'(Ω, F) ↦ S χ) hT
     simpa only [lineDerivOp_apply_apply, map_neg, hd, zero_apply, neg_eq_zero] using he

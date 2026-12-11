@@ -16,8 +16,8 @@ to a morphism `h_{∐ U i} ⟶ F` restricting to each `a i`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.exists_yoneda_sigma_desc`: morphisms `h_{U i} ⟶ F` to a Zariski
-  sheaf glue to a morphism `h_{∐ U i} ⟶ F`.
+* `TauCeti.AlgebraicGeometry.existsUnique_uliftYoneda_sigma_desc`: morphisms `h_{U i} ⟶ F` to a
+  Zariski sheaf glue uniquely to a morphism `h_{∐ U i} ⟶ F`.
 -/
 
 public section
@@ -28,20 +28,36 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-universe u
+universe u v w
 
 /-- Morphisms `a i : h_{U i} ⟶ F` from schemes to a sheaf for the Zariski topology glue to a
-morphism `h_{∐ U i} ⟶ F` restricting to each `a i`. -/
-theorem exists_yoneda_sigma_desc {F : Scheme.{u}ᵒᵖ ⥤ Type u} {ι : Type u} {U : ι → Scheme.{u}}
-    (hF : Presieve.IsSheaf Scheme.zariskiTopology F) (a : ∀ i, yoneda.obj (U i) ⟶ F) :
-    ∃ b : yoneda.obj (∐ U) ⟶ F, ∀ i, yoneda.map (Sigma.ι U i) ≫ b = a i := by
-  have := preservesLimitsOfShape_discrete_of_isSheaf_zariskiTopology (ι := ι) hF
+morphism `h_{∐ U i} ⟶ F` uniquely restricting to each `a i`. -/
+theorem existsUnique_uliftYoneda_sigma_desc {F : Scheme.{u}ᵒᵖ ⥤ Type (max u w)}
+    {ι : Type v} [Small.{u} ι] {U : ι → Scheme.{u}}
+    (hF : Presieve.IsSheaf Scheme.zariskiTopology F)
+    (a : ∀ i, uliftYoneda.{w}.obj (U i) ⟶ F) :
+    ∃! b : uliftYoneda.{w}.obj (∐ U) ⟶ F, ∀ i, uliftYoneda.map (Sigma.ι U i) ≫ b = a i := by
+  let : Small.{max u w} ι :=
+    Small.mk' ((equivShrink.{u} ι).trans (Equiv.ulift.{w}).symm)
+  have := preservesLimitsOfShape_discrete_of_isSheaf_zariskiTopology (F := F) (ι := ι) hF
   let t := isLimitFanMkObjOfIsLimit F _ _ (Cofan.IsColimit.op (coproductIsCoproduct U))
-  let f i : PUnit.{u + 1} ⟶ F.obj (op (U i)) := TypeCat.ofHom fun _ ↦ yonedaEquiv (a i)
+  let f i : PUnit.{max u w + 1} ⟶ F.obj (op (U i)) := TypeCat.ofHom fun _ ↦ uliftYonedaEquiv (a i)
   let x := Fan.IsLimit.lift t f PUnit.unit
-  refine ⟨yonedaEquiv.symm x, fun i ↦ ?_⟩
-  have h := ConcreteCategory.congr_hom (Fan.IsLimit.fac t f i) PUnit.unit
-  rw [yonedaEquiv_symm_naturality_left, Equiv.symm_apply_eq]
-  simpa [x, f] using h
+  refine ⟨uliftYonedaEquiv.symm x, fun i ↦ ?_, fun b hb ↦ ?_⟩
+  · rw [uliftYonedaEquiv_symm_naturality_left, Equiv.symm_apply_eq]
+    exact ConcreteCategory.congr_hom (Fan.IsLimit.fac t f i) PUnit.unit
+  · apply uliftYonedaEquiv.injective
+    rw [Equiv.apply_symm_apply]
+    have h : TypeCat.ofHom (fun _ : PUnit.{max u w + 1} ↦ uliftYonedaEquiv b) =
+        Fan.IsLimit.lift t f := by
+      apply t.hom_ext
+      rintro ⟨i⟩
+      have hi : TypeCat.ofHom (fun _ : PUnit.{max u w + 1} ↦ uliftYonedaEquiv b) ≫
+          F.map (Sigma.ι U i).op = f i := by
+        ext ⟨⟩
+        exact (uliftYonedaEquiv_naturality b (Sigma.ι U i).op).trans
+          (congrArg uliftYonedaEquiv (hb i))
+      exact hi.trans (Fan.IsLimit.fac t f i).symm
+    exact ConcreteCategory.congr_hom h PUnit.unit
 
 end TauCeti.AlgebraicGeometry

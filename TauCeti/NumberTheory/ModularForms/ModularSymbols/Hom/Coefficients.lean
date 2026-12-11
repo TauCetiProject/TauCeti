@@ -185,16 +185,12 @@ theorem mapHomogeneousSubmodule_vkSlashRep {S : Type*} [CommRing S] (f : S →+*
       vkSlashRep R k (op M) (mapHomogeneousSubmodule f k P) := by
   simp only [vkSlashRep_op_eq_binaryFormRep, mapHomogeneousSubmodule_binaryFormRep]
 
-/-- Every integral matrix acts trivially on the constants `V_0(R) = R`. -/
+/-- Every integral matrix acts trivially on the constants `V_0(R) = R`
+(`TauCeti.binaryFormRep_zero`). -/
 @[simp]
 theorem vkSlashRep_zero (M : (Matrix (Fin 2) (Fin 2) ℤ)ᵐᵒᵖ) :
     vkSlashRep R 0 M = 1 := by
-  refine LinearMap.ext fun P ↦ Subtype.ext ?_
-  obtain ⟨c, hc⟩ : ∃ c : R, (P : MvPolynomial (Fin 2) R) = C c :=
-    ⟨_, totalDegree_eq_zero_iff_eq_C.mp
-      (Nat.le_zero.mp ((mem_homogeneousSubmodule _ _).mp P.property).totalDegree_le)⟩
-  rw [← op_unop M, coe_vkSlashRep_apply]
-  simp [hc]
+  rw [← op_unop M, vkSlashRep_op_eq_binaryFormRep, binaryFormRep_zero]
 
 end Slash
 

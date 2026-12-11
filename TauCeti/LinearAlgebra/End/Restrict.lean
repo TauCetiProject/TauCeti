@@ -42,6 +42,13 @@ def restrictEnd (φ : A →ₐ[R] Module.End S M) (p : Submodule S M)
   map_add' a b := by ext; simp
   commutes' r := by ext; simp [LinearMap.restrict_apply]
 
+/-- The action of a single element in the restricted algebra action is its endomorphism
+restricted to the invariant submodule. -/
+theorem restrictEnd_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule S M)
+    (hp : ∀ a, ∀ x ∈ p, φ a x ∈ p) (a : A) :
+    φ.restrictEnd p hp a = (φ a).restrict (hp a) :=
+  (rfl)
+
 @[simp]
 theorem coe_restrictEnd_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule S M)
     (hp : ∀ a, ∀ x ∈ p, φ a x ∈ p) (a : A) (x : p) :

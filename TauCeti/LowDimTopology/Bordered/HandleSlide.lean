@@ -71,8 +71,8 @@ are assumed to be finitely many.
 and occupying the same `α`-arcs
 (`TauCeti.BorderedHeegaardRegionSystem.handleSlideGenerator`,
 `TauCeti.BorderedHeegaardRegionSystem.occupied_handleSlideGenerator`), so it keeps its
-idempotents. The comparison of the domains and periodic domains of the two diagrams is not treated
-here.
+idempotents. The domains, periodic domains, admissibility and gradings of the two diagrams are
+compared in `TauCeti.LowDimTopology.Bordered.HandleSlide.Domain`.
 
 ## Main definitions
 

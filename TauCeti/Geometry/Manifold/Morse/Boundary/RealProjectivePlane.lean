@@ -289,7 +289,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
-private theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
+theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
     (hk : k ≤ 2) :
     ∃ p : {p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
         manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=

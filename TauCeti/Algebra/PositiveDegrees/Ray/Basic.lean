@@ -220,6 +220,19 @@ theorem disjoint_rayDegrees {v w : SupportedRay d} (h : v ≠ w) :
 
 end TorsionFree
 
+/-- The finite set of actual degrees on the ray retained at order `k`. -/
+noncomputable def cutoff (w : SupportedRay d) (k : ℕ) : Finset w.rayDegrees := by
+  classical
+  exact (d.finite_cutoff k).toFinset.subtype (· ∈ w.rayDegrees)
+
+/-- An actual ray degree occurs in the cutoff exactly when its degree is at most the order. -/
+@[simp]
+theorem mem_cutoff {w : SupportedRay d} {k : ℕ} {n : w.rayDegrees} :
+    n ∈ w.cutoff k ↔ d.degree n ≤ k := by
+  classical
+  simp only [cutoff, Finset.mem_subtype, Set.Finite.mem_toFinset, d.mem_cutoff,
+    (SupportedRay.mem_rayDegrees.mp n.property).1, true_and]
+
 end SupportedRay
 
 namespace PositiveDegrees

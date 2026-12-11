@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Matching.FactorCritical
+public import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.Basic
+
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Maps
+
+/-!
+# The factor-critical components of the Gallai–Edmonds set `D`
+
+For a finite graph, every component of the graph induced on `D(G)` is factor-critical
+(`SimpleGraph.ConnectedComponent.isFactorCriticalOn_image_val_supp_gallaiEdmondsD`). Apply
+`SimpleGraph.IsFactorCriticalOn.exists_isMatching` to a chosen vertex of the component to obtain
+a matching covering exactly its other vertices.
+
+## References
+
+* T. Gallai, *Maximale Systeme unabhängiger Kanten*, Magyar Tud. Akad. Mat. Kutató Int. Közl. 9
+  (1964), 401–413.
+* J. Edmonds, *Paths, trees, and flowers*, Canad. J. Math. 17 (1965), 449–467.
+* M. X. Goemans, *Advanced Combinatorial Optimization*, MIT course 18.438, Lecture 3 (2009),
+  Theorem 2, p. 3-2, for the statement.
+* `SimpleGraph.exists_isMatching_verts_eq_gallaiEdmondsC` in commit
+  `01231f4f1f135a6edacaa569c1a67cd1eaf67ee7` supplied the induction on the size of `A(G)`,
+  shared through `SimpleGraph.gallaiEdmondsA_induction_on`.
+-/
+
+public section
+
+open Set
+
+namespace SimpleGraph
+
+variable {V : Type*} {G : SimpleGraph V} {S : Set V}
+
+private theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
+    (hS : S ⊆ G.gallaiEdmondsD) (hconn : (G.induce S).Connected)
+    (hclosed : ∀ ⦃u v⦄, u ∈ S → v ∈ G.gallaiEdmondsD → G.Adj u v → v ∈ S) :
+    G.IsFactorCriticalOn S := by
+  classical
+  refine G.gallaiEdmondsA_induction_on (P := fun H ↦
+    S ⊆ H.gallaiEdmondsD → (H.induce S).Connected →
+    (∀ ⦃u v⦄, u ∈ S → v ∈ H.gallaiEdmondsD → H.Adj u v → v ∈ S) →
+    H.IsFactorCriticalOn S) ?_ ?_ hS hconn hclosed
+  · intro H hA hS hconn hclosed
+    apply isFactorCriticalOn_univ_induce_iff.mp
+    refine isFactorCriticalOn_univ_iff.mpr ⟨hconn, fun v ↦ ?_⟩
+    obtain ⟨M, hM, hv⟩ := mem_gallaiEdmondsD_iff.mp (hS v.property)
+    let f := Embedding.induce (G := H) S
+    have hclosedM (u : S) (w : V) (huw : M.Adj (f u) w) : w ∈ range f := by
+      simp only [f, Embedding.coe_induce] at huw
+      simp only [f, Embedding.range_induce]
+      refine hclosed u.property ?_ huw.adj_sub
+      by_contra hw
+      have hwA := mem_gallaiEdmondsA_iff.mpr ⟨hw, u, hS u.property, huw.adj_sub.symm⟩
+      simp [hA] at hwA
+    exact ⟨M.comap f.toHom, hM.comap f hclosedM (toFinite _), by
+      simpa only [Subgraph.comap_verts, mem_preimage, Embedding.coe_toHom, f,
+        Embedding.coe_induce] using hv⟩
+  · intro H a ha ih hS hconn hclosed
+    have haS : a ∉ S := fun haS ↦ (mem_gallaiEdmondsA_iff.mp ha).1 (hS haS)
+    have hind := H.induce_deleteIncidenceSet_of_notMem haS
+    have hD : S ⊆ (H.deleteIncidenceSet a).gallaiEdmondsD := by
+      rw [gallaiEdmondsD_deleteIncidenceSet ha]
+      exact hS.trans (subset_insert _ _)
+    -- The only new member of `D` is isolated, so it cannot be a new neighbour of `S`.
+    have hclosed' : ∀ ⦃u v⦄, u ∈ S → v ∈ (H.deleteIncidenceSet a).gallaiEdmondsD →
+        (H.deleteIncidenceSet a).Adj u v → v ∈ S := by
+      intro u v hu hv huv
+      rw [gallaiEdmondsD_deleteIncidenceSet ha, mem_insert_iff] at hv
+      obtain ⟨huv, -, hva⟩ := deleteIncidenceSet_adj.mp huv
+      exact hclosed hu (hv.resolve_left hva) huv
+    have hcrit := ih hD (hind ▸ hconn) hclosed'
+    rw [← isFactorCriticalOn_univ_induce_iff, hind] at hcrit
+    exact isFactorCriticalOn_univ_induce_iff.mp hcrit
+
+/-- In a finite graph, every component of the graph induced on the Gallai–Edmonds set `D(G)` is
+factor-critical on its support viewed as a set of vertices of the original graph. -/
+theorem ConnectedComponent.isFactorCriticalOn_image_val_supp_gallaiEdmondsD [Finite V]
+    (c : (G.induce G.gallaiEdmondsD).ConnectedComponent) :
+    G.IsFactorCriticalOn (Subtype.val '' c.supp) :=
+  isFactorCriticalOn_of_subset_gallaiEdmondsD (Subtype.coe_image_subset _ c.supp)
+    (by
+      rw [← Embedding.coe_induce (G := G) (s := G.gallaiEdmondsD)]
+      exact ((Embedding.induce G.gallaiEdmondsD).isoInduceImage c.supp).connected_iff.mp
+        c.connected_toSimpleGraph)
+    (fun _ _ hu hv huv ↦ ConnectedComponent.mem_image_val_supp_of_adj hu huv hv)
+
+end SimpleGraph

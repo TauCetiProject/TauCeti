@@ -252,13 +252,10 @@ open embedding `j : M → N` intertwines self-maps `f` of `M` and `F` of `N`, `F
 lemma localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding [T1Space N] {j : M → N}
     (hj : IsOpenEmbedding j) (x : M) {f : C(M, M)} {F : C(N, N)} (hfF : ∀ z, F (j z) = j (f z))
     (hf : f ⁻¹' {x} ⊆ {x}) (hF : F ⁻¹' {j x} ⊆ {j x}) (k : ℕ) (c : ℤ) :
-    localHomologyMap R F hF k = c • 𝟙 _ ↔ localHomologyMap R f hf k = c • 𝟙 _ := by
-  have hcomm :=
-    localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hj hj x x hfF hf hF k
-  refine ⟨fun h ↦ (localHomologyIsoOfIsOpenEmbedding R hj x k).symm.eq_zsmul_id_of_zsmul_id_comp_hom
-    c ?_, fun h ↦ (localHomologyIsoOfIsOpenEmbedding R hj x k).eq_zsmul_id_of_zsmul_id_comp_hom
-    c (by rw [hcomm, h])⟩
-  rw [Iso.symm_hom, ← h, Iso.eq_inv_comp, reassoc_of% hcomm, Iso.hom_inv_id, Category.comp_id]
+    localHomologyMap R F hF k = c • 𝟙 _ ↔ localHomologyMap R f hf k = c • 𝟙 _ :=
+  ((localHomologyIsoOfIsOpenEmbedding R hj x k).eq_zsmul_id_iff_of_comp_hom_eq_hom_comp
+    (localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hj hj x x hfF hf hF k).symm
+    c).symm
 
 /-- **A map that is an open embedding near a point induces an isomorphism of local homology.**
 Let `j : M → N` be an open embedding and `g : N → P` a map such that `g ∘ j` is an open embedding

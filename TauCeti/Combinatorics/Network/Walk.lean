@@ -48,6 +48,8 @@ capacity; for residual capacities these are augmenting walks.
 * `TauCeti.ArrowWalk.bottleneck`: the least capacity along a walk that traverses an arrow.
 * `TauCeti.PositiveReachable c s t`: some walk from `s` to `t` traverses only arrows of positive
   capacity for `c`.
+* `TauCeti.PositiveHom c`: the arrow family of the arrows of positive capacity, with its
+  inclusion `TauCeti.PositiveHom.incl c` into `Q`.
 * `TauCeti.ReachableWithout F s t`: some walk from `s` to `t` traverses no arrow of the set `F`
   of arrows, so `t` stays reachable from `s` after deleting the arrows of `F`.
 * `TauCeti.WithoutHom F`: the arrow family of the arrows outside `F`, with its inclusion
@@ -61,12 +63,17 @@ capacity; for residual capacities these are augmenting walks.
 
 * `TauCeti.ArrowWalk.map_target_arrows`: the targets of the traversed arrows are the vertices of
   the walk after its first.
-* `TauCeti.ArrowWalk.isChain_vertices` and `TauCeti.ArrowWalk.exists_vertices_eq_of_isChain`: the
-  vertex sequences of walks are the lists of vertices in which consecutive vertices are joined by
-  an arrow; `TauCeti.ArrowWalk.vertices_injective` shows that they determine the walk when at most
-  one arrow runs from any vertex to any other.
+* `TauCeti.ArrowWalk.exists_vertices_eq_of_isChain`: together with the converse
+  `Quiver.Path.isChain_vertices`, the vertex sequences of walks are the lists of vertices in which
+  consecutive vertices are joined by an arrow; `TauCeti.ArrowWalk.vertices_injective` shows that
+  they determine the walk when at most one arrow runs from any vertex to any other.
+* `TauCeti.ArrowWalk.eq_of_forall_mem_arrows_mem`: if no arrow of a set `T` ends at `s` and at
+  most one arrow of `T` ends at each vertex, then a walk from `s` along `T` is determined by its
+  end.
 * `TauCeti.ArrowWalk.IsPath.nodup_arrows` and `TauCeti.ArrowWalk.IsCycle.nodup_arrows`: paths and
   cycles traverse every arrow at most once.
+* `TauCeti.ArrowWalk.IsPath.length_lt_card`: a path on finitely many vertices has fewer arrows
+  than there are vertices.
 * `TauCeti.ArrowWalk.exists_isPath_arrows_subset`: every walk contains a path with the same
   endpoints.
 * `TauCeti.ArrowWalk.exists_eq_comp_comp_of_not_isPath`: a walk that is not a path runs around a
@@ -259,12 +266,6 @@ theorem reverse_vertices {s t : V} (p : ArrowWalk Q s t) :
   | nil => rfl
   | cons p e ih => simp [ih]
 
-/-- Consecutive vertices of a walk are joined by an arrow. -/
-theorem isChain_vertices {s t : V} (p : ArrowWalk Q s t) :
-    p.vertices.IsChain fun v w ↦ Nonempty (Q v w) := by
-  rw [← List.reverse_reverse p.vertices, List.isChain_reverse, reverse_vertices]
-  exact @Quiver.Path.isChain_cons_toList_nonempty V ⟨Q⟩ s t p
-
 /-- Every list of vertices from `s` to `t` in which consecutive vertices are joined by an arrow is
 the vertex sequence of a walk from `s` to `t`. -/
 theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ Nonempty (Q v w))
@@ -286,6 +287,26 @@ theorem vertices_injective [∀ v w, Subsingleton (Q v w)] {s t : V} :
   rw [reverse_vertices, reverse_vertices] at h'
   exact @Quiver.Path.toList_injective V ⟨Q⟩ _ s t p q (List.cons_injective h')
 
+/-- Let `T` be a set of arrows such that no arrow of `T` ends at `s` and at most one arrow of `T`
+ends at each vertex. Then two walks from `s` to `v` whose arrows all lie in `T` are equal. -/
+theorem eq_of_forall_mem_arrows_mem {T : Set (Σ x y, Q x y)} {s : V}
+    (hs : ∀ a ∈ T, a.2.1 ≠ s) (hT : ∀ a ∈ T, ∀ b ∈ T, a.2.1 = b.2.1 → a = b) {v : V}
+    {p q : ArrowWalk Q s v} (hp : ∀ a ∈ p.arrows, a ∈ T) (hq : ∀ a ∈ q.arrows, a ∈ T) :
+    p = q := by
+  induction p with
+  | nil =>
+    cases q with
+    | nil => rfl
+    | cons q f => exact absurd rfl (hs _ (hq ⟨_, _, f⟩ (by simp)))
+  | cons p e ih =>
+    cases q with
+    | nil => exact absurd rfl (hs _ (hp ⟨_, _, e⟩ (by simp)))
+    | cons q f =>
+      simp only [arrows_cons, List.mem_append, List.mem_singleton] at hp hq
+      obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 (hT _ (hp _ (Or.inr rfl)) _ (hq _ (Or.inr rfl)) rfl)
+      obtain rfl := eq_of_heq (Sigma.mk.inj_iff.1 (eq_of_heq h)).2
+      rw [ih (fun a ha ↦ hp a (Or.inl ha)) (fun a ha ↦ hq a (Or.inl ha))]
+
 /-! ### Paths and cycles -/
 
 /-- A directed *path*: a walk that visits no vertex twice. -/
@@ -302,6 +323,13 @@ theorem isPath_nil (s : V) : (nil s : ArrowWalk Q s s).IsPath := by
 /-- A path traverses every arrow at most once. -/
 theorem IsPath.nodup_arrows {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) : p.arrows.Nodup :=
   nodup_arrows_of_nodup_tail hp.tail
+
+/-- A path on finitely many vertices has fewer arrows than there are vertices. -/
+theorem IsPath.length_lt_card [Fintype V] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) :
+    p.length < Fintype.card V := by
+  have hcard : p.vertices.length ≤ Fintype.card V := ((isPath_def p).1 hp).length_le_card
+  have hlen : p.vertices.length = p.length + 1 := @Quiver.Path.vertices_length V ⟨Q⟩ _ _ p
+  omega
 
 /-- A directed *cycle*: a closed walk of positive length that visits no vertex twice, apart from
 its common first and last vertex. A loop is a cycle of length one. -/
@@ -1073,6 +1101,47 @@ variable (c) in
 part of `Q` along which positive reachability travels. -/
 abbrev PositiveHom (v w : V) : Type v :=
   {e : Q v w // 0 < c e}
+
+variable (c) in
+/-- The inclusion of the arrows of positive capacity into the arrow family `Q`. -/
+abbrev PositiveHom.incl : @Prefunctor V ⟨PositiveHom c⟩ V ⟨Q⟩ :=
+  @Prefunctor.mk V ⟨PositiveHom c⟩ V ⟨Q⟩ (fun v ↦ v) fun e ↦ e.val
+
+/-- A walk along the arrows of positive capacity traverses, in `Q`, the underlying arrows. -/
+theorem PositiveHom.arrows_mapPath_incl (p : ArrowWalk (PositiveHom c) s t) :
+    ArrowWalk.arrows (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) =
+      p.arrows.map fun a ↦ ⟨a.1, a.2.1, a.2.2.val⟩ :=
+  Prefunctor.arrows_mapPath (incl c) p
+
+/-- Every arrow traversed in `Q` by a walk along the arrows of positive capacity has positive
+capacity. -/
+theorem PositiveHom.pos_of_mem_arrows_mapPath_incl (p : ArrowWalk (PositiveHom c) s t)
+    {a : Σ x y, Q x y} (ha : a ∈ ArrowWalk.arrows (Q := Q)
+      (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p)) :
+    0 < c a.2.2 := by
+  rw [arrows_mapPath_incl] at ha
+  obtain ⟨a, -, rfl⟩ := List.mem_map.1 ha
+  exact a.2.2.property
+
+/-- A walk along the arrows of positive capacity is a cycle exactly when it is a cycle in `Q`. -/
+theorem PositiveHom.isCycle_mapPath_incl_iff {p : ArrowWalk (PositiveHom c) s s} :
+    ArrowWalk.IsCycle (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s s p) ↔
+      p.IsCycle := by
+  rw [ArrowWalk.isCycle_def, ArrowWalk.isCycle_def, ArrowWalk.vertices_mapPath_of_obj_eq_id _ rfl,
+    ← ArrowWalk.length_arrows, arrows_mapPath_incl, List.length_map, ArrowWalk.length_arrows]
+
+/-- A walk traversing only arrows of positive capacity is the image of a walk along the arrows of
+positive capacity. -/
+theorem PositiveHom.exists_mapPath_incl_eq (p : ArrowWalk Q s t)
+    (hp : ∀ a ∈ p.arrows, 0 < c a.2.2) :
+    ∃ p' : ArrowWalk (PositiveHom c) s t,
+      @Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p' = p := by
+  induction p with
+  | nil => exact ⟨ArrowWalk.nil s, rfl⟩
+  | cons q e ih =>
+    simp only [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at hp
+    obtain ⟨q', rfl⟩ := ih fun a ha ↦ hp a (.inl ha)
+    exact ⟨q'.cons ⟨e, hp _ (.inr rfl)⟩, rfl⟩
 
 /-- Positive reachability is reachability along the arrows of positive capacity. -/
 theorem positiveReachable_iff_nonempty_arrowWalk :
