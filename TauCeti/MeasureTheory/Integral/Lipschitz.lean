@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 
 import Mathlib.MeasureTheory.Integral.MeanInequalities
-import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!

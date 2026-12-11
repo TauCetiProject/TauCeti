@@ -51,7 +51,6 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
-* `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
 
 ## References
@@ -261,18 +260,6 @@ theorem sqrt_mul_rpow (c : ℝ) {b : ℝ} (hb : 0 ≤ b) (y : ℝ) :
   rw [sqrt_mul' c (rpow_nonneg hb y), sqrt_eq_rpow (b ^ y), ← rpow_mul hb, mul_one_div]
 
 end Real
-
-namespace ENNReal
-
-/-- `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`: for `t < 0` both sides
-vanish. -/
-theorem ofReal_sqrt_sq (t : ℝ) : ENNReal.ofReal √t ^ 2 = ENNReal.ofReal t := by
-  rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg t), Real.sq_sqrt']
-  rcases le_total 0 t with h | h
-  · rw [max_eq_left h]
-  · rw [max_eq_right h, ENNReal.ofReal_zero, ENNReal.ofReal_of_nonpos h]
-
-end ENNReal
 
 namespace TauCeti
 

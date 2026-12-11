@@ -25,7 +25,7 @@ and `β = 1`.
 
 * `TauCeti.lipschitz_level_bias_and_variance`: the bias is at most `K √(c h l)`, and
   `E (φ (Sl l) - φ (Sl k))² ≤ K² (√(c h l) + √(c h k))²`.
-* `TauCeti.integral_lipschitz_succ_sub_sq_le`: for `h l = 2⁻ˡ`, the second moment of the level
+* `LipschitzWith.integral_succ_sub_sq_le`: for `h l = 2⁻ˡ`, the second moment of the level
   correction is at most `K² (√c)² (1 + √2)² 2^(-(l + 1))`.
 * `TauCeti.exists_multilevel_sampleBudget_of_meanSquare_halving`: with level costs at most
   `c₃ 2ˡ`, mean square error `ε²` at cost `O(ε⁻² (log ε)²)`.
@@ -70,7 +70,7 @@ theorem lipschitz_level_bias_and_variance {ι : Type*}
 `E (φ (Sl (l + 1)) - φ (Sl l))² ≤ K² (√c)² (1 + √2)² 2^(-(l + 1))`
 for a `K`-Lipschitz functional `φ`, provided `‖φ S - φ (Sl l)‖ₑ` is almost everywhere
 measurable. The constant is written with `(√c)²`, which is `max c 0`. -/
-theorem integral_lipschitz_succ_sub_sq_le {P : Measure Ω} {φ : E → ℝ} {K : ℝ≥0}
+theorem _root_.LipschitzWith.integral_succ_sub_sq_le {P : Measure Ω} {φ : E → ℝ} {K : ℝ≥0}
     (hφ : LipschitzWith K φ) {S : Ω → E} {Sl : ℕ → Ω → E} {l : ℕ}
     (hl : AEMeasurable (fun ω ↦ ‖φ (S ω) - φ (Sl l ω)‖ₑ) P) {c : ℝ}
     (herr : ∫⁻ ω, ‖S ω - Sl l ω‖ₑ ^ 2 ∂P ≤ ENNReal.ofReal (c * (2 : ℝ) ^ (-(l : ℝ))))
@@ -130,7 +130,7 @@ theorem exists_multilevel_sampleBudget_of_meanSquare_halving
         have hvar : V (l + 1) ≤ ∫ ω, (φ (Sl (l + 1) ω) - φ (Sl l ω)) ^ 2 ∂P := by
           simpa only [V, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Pi.pow_apply] using
             variance_le_expectation_sq hm
-        exact (hvar.trans (integral_lipschitz_succ_sub_sq_le hφ (hG l).eNorm
+        exact (hvar.trans (hφ.integral_succ_sub_sq_le (hG l).eNorm
           (herr l) (herr (l + 1)))).trans
           (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
     obtain ⟨c₄, hc₄, h⟩ := exists_multilevel_sampleBudget
