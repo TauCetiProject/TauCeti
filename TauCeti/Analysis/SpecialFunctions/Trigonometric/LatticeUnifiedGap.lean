@@ -25,8 +25,8 @@ Every statement is proved here: `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenc
 ## Main results
 
 * `two_mul_cos_two_pi_div_mem_adjSpectrum`, `le_two_mul_cos_two_pi_div_of_mem_adjSpectrum`,
-  `chainSpectralGap_eq_largestEigenvalue_sub`: for `2 ≤ N`, `2 cos (2π / (N + 1))` is the greatest
-  eigenvalue of `A(P_N)` strictly below `λ₁(P_N)`, and the gap is `λ₁(P_N)` minus it.
+  `chainSpectralGap_eq_largestEigenvalue_sub`: for `2 ≤ N`, `2 cos (2π / (N + 1))` is the
+  greatest eigenvalue of `A(P_N)` strictly below `λ₁(P_N)`, and the gap is `λ₁(P_N)` minus it.
 * `chainSpectralGap_pos`, `chainSpectralGap_four`: positive for `2 ≤ N`, and `φ - (φ - 1) = 1` at
   `N = 4` (`largestEigenvalue_pathGraph_four`).
 * `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
@@ -106,10 +106,10 @@ theorem le_two_mul_cos_two_pi_div_of_mem_adjSpectrum {N : ℕ} [Nonempty (Fin N)
       rw [div_le_iff₀ hn]; nlinarith [pi_pos]
     linarith [cos_le_cos_of_nonneg_of_le_pi (by positivity) hπ hle]
 
-/-- For `2 ≤ N`, the chain spectral gap is `λ₁(P_N)` minus the second eigenvalue
+/-- For `1 ≤ N`, the chain spectral gap is `λ₁(P_N)` minus the second eigenvalue
 `2 cos (2π / (N + 1))` (`two_mul_cos_two_pi_div_mem_adjSpectrum`,
 `le_two_mul_cos_two_pi_div_of_mem_adjSpectrum`). -/
-theorem chainSpectralGap_eq_largestEigenvalue_sub {N : ℕ} (_hN : 2 ≤ N) [Nonempty (Fin N)] :
+theorem chainSpectralGap_eq_largestEigenvalue_sub {N : ℕ} [Nonempty (Fin N)] :
     chainSpectralGap N =
       (SimpleGraph.pathGraph N).largestEigenvalue - 2 * cos (2 * π / (N + 1)) := by
   rw [SimpleGraph.largestEigenvalue_pathGraph, chainSpectralGap]

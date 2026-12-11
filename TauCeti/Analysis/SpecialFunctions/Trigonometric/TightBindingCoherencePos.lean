@@ -103,12 +103,17 @@ noncomputable def thrCoherenceConstant (d : ℕ) : ℝ :=
   ((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 - 4) /
     (((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 + 2) + 3 * ((d : ℝ) + 1))
 
-theorem coherenceConstantSq_eq_cos_form (d : ℕ) (hd : 2 ≤ d)
-    (hcos_ne : cos (π / ((d : ℝ) + 1)) ≠ 0) :
+theorem coherenceConstantSq_eq_cos_form (d : ℕ) (hd : 2 ≤ d) :
     coherenceConstantSq d =
       ((d : ℝ) - 1) / (3 * ((d : ℝ) + 1) * cos (π / ((d : ℝ) + 1)) ^ 2) *
         ((((d : ℝ) + 1) ^ 2 - 4) -
           (((d : ℝ) + 1) ^ 2 + 2) * cos (π / ((d : ℝ) + 1)) ^ 2) := by
+  have hcos_ne : cos (π / ((d : ℝ) + 1)) ≠ 0 := by
+    have hNpos : (0 : ℝ) < (d : ℝ) + 1 := by positivity
+    have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast hd
+    refine (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, div_pos pi_pos hNpos], ?_⟩).ne'
+    rw [div_lt_div_iff₀ hNpos (by norm_num : (0 : ℝ) < 2)]
+    nlinarith [pi_pos]
   set N := (d : ℝ) + 1
   set c := cos (π / N) ^ 2
   have hs : sin (π / N) ^ 2 = 1 - c := sin_sq _
@@ -145,8 +150,7 @@ theorem one_lt_coherenceConstantSq_of_cos_lt_thr
     exact sq_pos_of_pos (by simpa [N] using hcos_pos)
   have hform : coherenceConstantSq d =
       ((d : ℝ) - 1) / (3 * N * c) * ((N ^ 2 - 4) - (N ^ 2 + 2) * c) := by
-    have hne : cos (π / ((d : ℝ) + 1)) ≠ 0 := hcos_pos.ne'
-    simpa [N, c] using coherenceConstantSq_eq_cos_form d hd hne
+    simpa [N, c] using coherenceConstantSq_eq_cos_form d hd
   have hden : 0 < 3 * N * c := mul_pos (by positivity) hcpos
   set e := (N ^ 2 - 4) - (N ^ 2 + 2) * c
   have hthr' : c <
