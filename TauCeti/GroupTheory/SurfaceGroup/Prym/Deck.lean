@@ -73,8 +73,8 @@ theorem prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation
   intro f
   simpa only [mul_apply_eq_comp, prymCohomologyRepresentation_apply] using
     LinearMap.congr_fun
-      (φ.conjStabilizerRepresentation_mul_kerCharacterConjugationRepresentation
-        R R hφ (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ) h hh a) f
+      (φ.conjClassStabilizerRepresentation_mul_kerCharacterConjugationRepresentation
+        R R hφ (Subgroup.inclusion (prymStabilizer_le_conjClassStabilizer φ) γ) h hh a) f
 
 /-- The compact stabilizer action normalizes the compact deck action by target conjugation. -/
 theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation

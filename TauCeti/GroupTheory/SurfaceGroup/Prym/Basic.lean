@@ -39,32 +39,33 @@ variable {g n : ℕ} {H : Type*} [Group H] (φ : Orientable g n →* H)
 
 /-- Pure surface-group automorphisms preserving the quotient up to target conjugacy. -/
 def prymStabilizer : Subgroup (MulAut (Orientable g n)) :=
-  pureMappingClassAut g n ⊓ φ.conjStabilizer
+  pureMappingClassAut g n ⊓ φ.conjClassStabilizer
 
 /-- Prym stabilizer membership combines purity with simultaneous target conjugation. -/
 @[simp]
 theorem mem_prymStabilizer_iff {γ : MulAut (Orientable g n)} :
     γ ∈ prymStabilizer φ ↔ γ ∈ pureMappingClassAut g n ∧ ∃ h : H,
       φ.comp γ.toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ := by
-  simp only [prymStabilizer, Subgroup.mem_inf, MonoidHom.mem_conjStabilizer_iff]
+  simp only [prymStabilizer, Subgroup.mem_inf, MonoidHom.mem_conjClassStabilizer_iff]
 
 /-- The Prym stabilizer consists of pure automorphisms. -/
 theorem prymStabilizer_le_pureMappingClassAut :
     prymStabilizer φ ≤ pureMappingClassAut g n := inf_le_left
 
 /-- The pure Prym stabilizer lies in the full conjugacy stabilizer. -/
-theorem prymStabilizer_le_conjStabilizer : prymStabilizer φ ≤ φ.conjStabilizer := inf_le_right
+theorem prymStabilizer_le_conjClassStabilizer :
+    prymStabilizer φ ≤ φ.conjClassStabilizer := inf_le_right
 
 /-- The trivial quotient is preserved by every pure automorphism. -/
 @[simp]
 theorem prymStabilizer_one :
     prymStabilizer (1 : Orientable g n →* H) = pureMappingClassAut g n := by
-  simp only [prymStabilizer, MonoidHom.conjStabilizer_one, inf_top_eq]
+  simp only [prymStabilizer, MonoidHom.conjClassStabilizer_one, inf_top_eq]
 
 /-- Every inner automorphism is in the pure Prym stabilizer. -/
 theorem conj_mem_prymStabilizer (x : Orientable g n) :
     MulAut.conj x ∈ prymStabilizer φ :=
-  ⟨range_conj_le_pureMappingClassAut ⟨x, rfl⟩, φ.conj_mem_conjStabilizer x⟩
+  ⟨range_conj_le_pureMappingClassAut ⟨x, rfl⟩, φ.conj_mem_conjClassStabilizer x⟩
 
 /-- Finite-image quotients have a stabilizer of finite relative index in the pure group. -/
 instance [Finite (MonoidHom.mrange φ)] :
@@ -72,20 +73,20 @@ instance [Finite (MonoidHom.mrange φ)] :
   relIndex_ne_zero := by
     rw [prymStabilizer, Subgroup.inf_relIndex_left]
     exact (Subgroup.isFiniteRelIndex_of_finiteIndex
-      (H := φ.conjStabilizer) (K := pureMappingClassAut g n)).relIndex_ne_zero
+      (H := φ.conjClassStabilizer) (K := pureMappingClassAut g n)).relIndex_ne_zero
 
 /-- The pure Prym representation is the restriction of the conjugacy-stabilizer action. -/
 def prymCohomologyRepresentation :
     Representation R (prymStabilizer φ) (φ.kerCharacters R) :=
-  (φ.conjStabilizerRepresentation R R).comp
-    (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ))
+  (φ.conjClassStabilizerRepresentation R R).comp
+    (Subgroup.inclusion (prymStabilizer_le_conjClassStabilizer φ))
 
 /-- The pure Prym action agrees with inverse pullback under the full stabilizer. -/
 @[simp]
 theorem prymCohomologyRepresentation_apply (γ : prymStabilizer φ) (f : φ.kerCharacters R) :
     prymCohomologyRepresentation φ R γ f =
-      φ.conjStabilizerRepresentation R R
-        (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ) f := (rfl)
+      φ.conjClassStabilizerRepresentation R R
+        (Subgroup.inclusion (prymStabilizer_le_conjClassStabilizer φ) γ) f := (rfl)
 
 /-- Kernel characters vanishing on kernel elements conjugate in the ambient surface group to
 integer powers of peripheral loops. With ring coefficients and a surjection onto a finite group,
@@ -121,12 +122,12 @@ theorem prymCohomologyRepresentation_apply_mem_compactPrymCohomology {f : φ.ker
       compactPrymCohomology φ R := by
   rw [mem_compactPrymCohomology_iff] at hf ⊢
   intro x j m hx
-  rw [prymCohomologyRepresentation_apply, MonoidHom.conjStabilizerRepresentation_apply]
-  apply hf (φ.conjStabilizerKerAut
-    ((Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ)⁻¹) x) j m
+  rw [prymCohomologyRepresentation_apply, MonoidHom.conjClassStabilizerRepresentation_apply]
+  apply hf (φ.conjClassStabilizerKerAut
+    ((Subgroup.inclusion (prymStabilizer_le_conjClassStabilizer φ) γ)⁻¹) x) j m
   have hγ := mem_pureMappingClassAut.mp
     (prymStabilizer_le_pureMappingClassAut φ (γ⁻¹).property) j
-  rw [MonoidHom.coe_conjStabilizerKerAut_apply]
+  rw [MonoidHom.coe_conjClassStabilizerKerAut_apply]
   exact ((γ⁻¹).val.toMonoidHom.map_isConj hx).trans
     (by simpa only [map_zpow, MulEquiv.coe_toMonoidHom] using hγ.zpow m)
 
