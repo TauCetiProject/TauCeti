@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.RingTheory.Idempotents.Eigenspace
 import TauCeti.NumberTheory.NumberField.Discriminant.OfIntegralBasis
 
 /-!
@@ -239,7 +238,8 @@ theorem one_tmul_mul_embeddingIdempotent (σ : L →+* K) (ℓ : 𝓞 L) :
     (1 ⊗ₜ ℓ) * embeddingIdempotent hK hd σ =
       algebraMap R _ (embeddingRingHom L K R σ ℓ) * embeddingIdempotent hK hd σ := by
   classical
-  simpa only [embeddingIdempotent, embeddingSplittingEquiv_apply, embeddingSplitting_apply,
+  simpa only [embeddingSplittingEquiv_symm_single, embeddingSplittingEquiv_apply,
+    embeddingSplitting_apply,
     embeddingEval_tmul, one_mul] using
     (embeddingSplittingEquiv hK hd).mul_symm_single_one σ (1 ⊗ₜ[ℤ] ℓ)
 

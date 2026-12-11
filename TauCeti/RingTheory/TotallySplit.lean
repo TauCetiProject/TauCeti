@@ -51,6 +51,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   algebra over a field with the algebra of functions on its characters.
 * `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
   `R`-algebra into a domain, for instance a field, factors through one of its `R`-points.
+* `TauCeti.Algebra.IsFiniteSplit.finite_algHom`: the original algebra has finitely many
+  `Ω`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
   by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits`: the base change of a
@@ -121,6 +123,10 @@ namespace TauCeti.Algebra.IsFiniteSplit
 
 variable (K Ω A : Type*) [CommRing K] [Field Ω] [Algebra K Ω] [CommRing A] [Algebra K A]
 
+/-- An algebra that becomes a finite split algebra over `Ω` has finitely many `Ω`-points. -/
+theorem finite_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] : Finite (A →ₐ[K] Ω) :=
+  Finite.of_injective _ (liftEquivRight K Ω A Ω).injective
+
 /-- If `Ω ⊗[K] A` is totally split, evaluation identifies it with the algebra of functions on
 the `Ω`-valued points of `A`. It sends `ω ⊗ a` to `φ ↦ ω * φ a`. In particular, this applies
 to an étale `K`-algebra over a separably closed extension `Ω`. -/
@@ -153,8 +159,7 @@ variable (T : Type*) [CommRing T] [Algebra K T] [Algebra Ω T]
 noncomputable def tensorProductEquivPiBaseChange :
     T ⊗[K] A ≃ₐ[T] ((A →ₐ[K] Ω) → T) := by
   classical
-  let e := Algebra.TensorProduct.liftEquivRight K Ω A Ω
-  letI : Finite (A →ₐ[K] Ω) := Finite.of_injective e e.injective
+  letI := finite_algHom K Ω A
   letI := Fintype.ofFinite (A →ₐ[K] Ω)
   exact (Algebra.TensorProduct.cancelBaseChange K Ω T T A).symm.trans <|
     (Algebra.TensorProduct.congr AlgEquiv.refl (tensorProductEquivPi K Ω A)).trans <|
@@ -194,8 +199,10 @@ section Transport
 
 variable {U : Type*} [CommRing U] [Algebra K U] [Algebra Ω U] [IsScalarTower K Ω U]
 
+-- Run before simplifying the splitting over Ω to tensorProductEquivPi.
 /-- The `φ`-coordinate after mapping the tensor factors is obtained by applying the scalar
 map to the original `φ ∘ σ`-coordinate. -/
+@[simp↓]
 theorem tensorProductEquivPiBaseChange_map_apply (f : T →ₐ[Ω] U) (σ : A ≃ₐ[K] A)
     (x : T ⊗[K] A) (φ : A →ₐ[K] Ω) :
     tensorProductEquivPiBaseChange K Ω A U
@@ -207,9 +214,11 @@ theorem tensorProductEquivPiBaseChange_map_apply (f : T →ₐ[Ω] U) (σ : A �
       tensorProductEquivPiBaseChange_tmul, AlgHom.comp_apply, map_mul, AlgHom.commutes]
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
 
+-- Run before simplifying the source splitting when its scalar algebra is Ω.
 /-- The tensor algebra map induced by a scalar map and `σ` sends the coordinate idempotent
 at `φ` to the coordinate idempotent at `φ ∘ σ⁻¹`. Taking `σ = 1` gives compatibility
 with further scalar extension. -/
+@[simp↓]
 theorem map_tensorProductEquivPiBaseChange_symm_single_one [DecidableEq (A →ₐ[K] Ω)]
     (f : T →ₐ[Ω] U) (σ : A ≃ₐ[K] A) (φ : A →ₐ[K] Ω) :
     Algebra.TensorProduct.map (f.restrictScalars K) σ.toAlgHom

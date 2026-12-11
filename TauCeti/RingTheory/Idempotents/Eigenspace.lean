@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenspace
 public import TauCeti.RingTheory.Idempotents.Module
+import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # Joint eigenspaces of modules over a split algebra
@@ -30,19 +31,11 @@ open scoped DirectSum Pointwise
 namespace AlgEquiv
 
 variable {R A ι M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] [DecidableEq ι]
-
-/-- On a coordinate idempotent, multiplication by an element of a split algebra is scalar
-multiplication by the corresponding coordinate of that element. -/
-theorem mul_symm_single_one (e : A ≃ₐ[R] (ι → R)) (i : ι) (a : A) :
-    a * e.symm (Pi.single i 1) = algebraMap R A (e a i) * e.symm (Pi.single i 1) := by
-  apply e.injective
-  simp only [map_mul, apply_symm_apply, commutes, Pi.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, ← Pi.single_mul_right, mul_one]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 
 /-- The joint eigenspace for the `i`-th character of a split algebra is the image of the
 coordinate idempotent. -/
-theorem jointEigenspace_evalAlgHom_comp_eq_smul_top (e : A ≃ₐ[R] (ι → R)) (i : ι) :
+theorem jointEigenspace_evalAlgHom_comp_eq_smul_top [DecidableEq ι] (e : A ≃ₐ[R] (ι → R)) (i : ι) :
     ((Pi.evalAlgHom R (fun _ : ι ↦ R) i).comp e.toAlgHom).jointEigenspace R M =
       e.symm (Pi.single i 1) • (⊤ : Submodule R M) := by
   let p := e.symm (Pi.single i 1)
@@ -64,7 +57,7 @@ variable [Finite ι]
 
 /-- A module over a finite split algebra is the internal direct sum of the joint eigenspaces
 for the coordinate characters. -/
-theorem isInternal_jointEigenspace_evalAlgHom_comp (e : A ≃ₐ[R] (ι → R)) :
+theorem isInternal_jointEigenspace_evalAlgHom_comp [DecidableEq ι] (e : A ≃ₐ[R] (ι → R)) :
     DirectSum.IsInternal
       (fun i ↦ ((Pi.evalAlgHom R (fun _ : ι ↦ R) i).comp e.toAlgHom).jointEigenspace R M) := by
   let := Fintype.ofFinite ι
@@ -76,7 +69,7 @@ theorem isInternal_jointEigenspace_evalAlgHom_comp (e : A ≃ₐ[R] (ι → R)) 
 /-- In the joint eigenspace decomposition, the `i`-th component is multiplication by the
 `i`-th coordinate idempotent. -/
 @[simp↓]
-theorem coe_ofBijective_coeLinearMap_symm_apply_jointEigenspace_evalAlgHom_comp
+theorem coe_ofBijective_coeLinearMap_symm_apply_jointEigenspace_evalAlgHom_comp [DecidableEq ι]
     (e : A ≃ₐ[R] (ι → R)) (x : M) (i : ι) :
     (((LinearEquiv.ofBijective (DirectSum.coeLinearMap
         (fun j ↦ ((Pi.evalAlgHom R (fun _ : ι ↦ R) j).comp e.toAlgHom).jointEigenspace R M))
