@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Plancherel
+import TauCeti.Analysis.Fourier.BooleanCube.DegreeOne
 
 /-!
 # Influences and the Poincaré inequality on the Boolean cube
@@ -45,6 +46,8 @@ most one) follow immediately.
 * `TauCeti.variance_le_totalInfluence`: the Poincaré inequality `variance f ≤ totalInfluence f`.
 * `TauCeti.variance_eq_totalInfluence_iff`: equality holds if and only if `walshCoeff f S = 0`
   whenever `2 ≤ S.card`.
+* `TauCeti.variance_eq_totalInfluence_iff_of_sign`: among sign-valued functions, equality holds
+  precisely for the constant signs and the signed coordinate functions.
 
 ## References
 
@@ -257,5 +260,23 @@ theorem variance_eq_totalInfluence_iff (f : (ι → ZMod 2) → ℝ) :
     · simp [h S h2]
     · have h1 : S.card = 1 := by omega
       simp [h1]
+
+/-- A sign-valued function attains equality in the Poincaré inequality exactly when it is
+a constant sign or a coordinate function up to sign. -/
+theorem variance_eq_totalInfluence_iff_of_sign {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    variance f = totalInfluence f ↔
+      (f = 1 ∨ f = -1) ∨ ∃ i, f = walsh {i} ∨ f = -walsh {i} := by
+  rw [variance_eq_totalInfluence_iff]
+  refine (forall_walshCoeff_eq_zero_iff_exists_eq_walsh hf).trans ?_
+  constructor
+  · rintro ⟨S, hS, h⟩
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · exact Or.inl (by simpa using h)
+    · obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm hS (card_pos.mpr hne))
+      exact Or.inr ⟨i, h⟩
+  · rintro (h | ⟨i, h⟩)
+    · exact ⟨∅, by simp, by simpa using h⟩
+    · exact ⟨{i}, by simp, h⟩
 
 end TauCeti

@@ -50,10 +50,7 @@ multiplicativity of the determinant, a column relation `W *ᵥ a = c • v` yiel
 (`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`).
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
-minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Its determinant has
-Cauchy's expansion as a bordered determinant: the corner entry `A 0 0` times the complementary
-minor `A'`, minus the bilinear form of `adj A'` on the rest of the first column and of the first
-row (`Matrix.det_succ_eq_mul_det_sub_sum_mul_adjugate`). Over any finite index
+minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
 type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 (`Matrix.adjugate_apply_self_eq_det_submatrix`). When the rows of `A` other than row `j` sum to
 `0`, column `j` of the adjugate is constant
@@ -257,32 +254,6 @@ theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
     (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
   simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
-
-/-- **Cauchy's expansion of a bordered determinant.** The determinant of a matrix indexed by
-`Fin (n + 1)` is its corner entry times the complementary principal minor `A'`, minus the bilinear
-form of `adj A'` evaluated on the rest of the first column and the rest of the first row. No
-invertibility of `A'` is needed. -/
-theorem det_succ_eq_mul_det_sub_sum_mul_adjugate {n : ℕ}
-    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
-    A.det = A 0 0 * (A.submatrix Fin.succ Fin.succ).det -
-      ∑ i, ∑ j, A i.succ 0 * A 0 j.succ * (A.submatrix Fin.succ Fin.succ).adjugate j i := by
-  rw [det_succ_column_zero, Fin.sum_univ_succ, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-  congr 1
-  · simp
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  cases n with
-  | zero => exact i.elim0
-  | succ m =>
-    -- Expand the minor of the entry `A i.succ 0` along its first row, the rest of row `0`.
-    rw [det_succ_row_zero, Finset.mul_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [adjugate_fin_succ_eq_det_submatrix]
-    have hsub : ((A.submatrix i.succ.succAbove Fin.succ).submatrix Fin.succ j.succAbove) =
-        (A.submatrix Fin.succ Fin.succ).submatrix i.succAbove j.succAbove := by
-      ext k l
-      simp [Fin.succ_succAbove_succ]
-    simp only [submatrix_apply, Fin.succ_succAbove_zero, hsub, Fin.val_succ, pow_succ, pow_add]
-    ring
 
 /-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
 the row and the column of `i`. -/

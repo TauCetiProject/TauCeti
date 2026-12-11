@@ -37,6 +37,8 @@ path, with `List.insertionSort`.
 * `Digraph.IsSpanningPath.finite`, `Digraph.not_isSpanningPath_of_infinite`: a digraph with a
   spanning path has a finite vertex type.
 * `Digraph.IsSpanningPath.length_eq`: a spanning path has one entry for each vertex.
+* `Digraph.card_isSpanningPath_of_subsingleton`: a digraph on at most one vertex has exactly
+  one spanning path, the empty path when the vertex type is empty.
 * `Digraph.isSpanningCycle_iff_isCycle`: a spanning cycle is a cycle in the sense of
   `Equiv.Perm.IsCycle` that moves every vertex and has an arc from each vertex to its image.
 * `Digraph.not_isSpanningCycle_of_subsingleton`, `Digraph.not_isSpanningCycle_one`: a digraph on
@@ -190,5 +192,17 @@ theorem exists_isSpanningPath [Finite W] {D : Digraph W}
   obtain ⟨l₀, hnd, hmem⟩ := Finite.exists_univ_list W
   obtain ⟨l, hl, hcl⟩ := (hnd.imp_of_mem fun _ _ huv => h huv).exists_perm_isChain
   exact ⟨l, hl.nodup_iff.2 hnd, fun v => hl.mem_iff.2 (hmem v), hcl⟩
+
+/-- A digraph on at most one vertex has exactly one spanning path, including the empty path
+when the vertex type is empty. -/
+@[simp]
+theorem card_isSpanningPath_of_subsingleton {W : Type*} [Subsingleton W] (D : Digraph W) :
+    Nat.card {l : List W // D.IsSpanningPath l} = 1 := by
+  obtain ⟨l, hl⟩ := Digraph.exists_isSpanningPath (D := D)
+    (fun _ _ h => (h (Subsingleton.elim _ _)).elim)
+  apply Nat.card_eq_one_iff_exists.mpr
+  refine ⟨⟨l, hl⟩, ?_⟩
+  rintro ⟨m, hm⟩
+  exact Subtype.ext (List.length_injective (hm.length_eq.trans hl.length_eq.symm))
 
 end Digraph

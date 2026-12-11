@@ -10,7 +10,6 @@ public import TauCeti.Probability.Determinantal.PointProcess
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Data.Fintype.CardEmbedding
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.Integral.Determinant.ReproducingKernel
 
 /-!
 # Finite projection processes
@@ -20,9 +19,10 @@ Let `φ` be a measurable orthonormal family of `r` functions in `L²(μ)` and
 determinantal ensemble of `φ` (`TauCeti.determinantalEnsemble`) has density
 `det [K (xᵢ, xⱼ)] / r!` on `Eʳ`. By the reproducing property of `K`, integrating out one point of a
 kernel determinant at `k + 1` points leaves `r - k` times the determinant at the remaining `k`
-points (`TauCeti.integral_det_submatrix_cons`). Integrating out all but `n` points shows that any
-`n` distinct labelled particles have law `det [K (yᵢ, yⱼ)] dμⁿ / r.descFactorial n`: the `n`-point
-correlation function of the ensemble is `det [K (yᵢ, yⱼ)]`.
+points (Gaudin's lemma, `TauCeti.lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc`).
+Integrating out all but `n` points shows that any `n` distinct labelled particles have law
+`det [K (yᵢ, yⱼ)] dμⁿ / r.descFactorial n`: the `n`-point correlation function of the ensemble is
+`det [K (yᵢ, yⱼ)]`.
 
 The factorial count moment of the configuration `∑ᵢ δ_{xᵢ}` on pairwise disjoint windows counts the
 injective labellings of the indices by particles in the assigned windows
@@ -57,30 +57,14 @@ open scoped ENNReal ComplexOrder
 
 namespace TauCeti
 
-variable {ι E 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
-
-section KernelMatrix
-
-/-- The kernel matrices of a finite-rank kernel have nonnegative real determinants. -/
-private theorem re_det_finiteRankKernel_nonneg {α : Type*} [Fintype α] [DecidableEq α]
-    (φ : ι → E → 𝕜) (x : α → E) :
-    0 ≤ RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det :=
-  (RCLike.nonneg_iff.1 (PosSemidef.det_nonneg (posSemidef_finiteRankKernel φ x))).1
-
-/-- A kernel matrix of a finite-rank kernel at more points than generators is singular. -/
-private theorem det_finiteRankKernel_eq_zero {α : Type*} [Fintype α] [DecidableEq α]
-    (φ : ι → E → 𝕜) (x : α → E) (h : Fintype.card ι < Fintype.card α) :
-    ((Matrix.of (finiteRankKernel φ)).submatrix x x).det = 0 :=
-  det_finiteRankKernel_eq_zero_of_card_lt φ x h
-
-end KernelMatrix
-
-variable [MeasurableSpace E] {μ : Measure E} [SigmaFinite μ] {φ : ι → E → 𝕜}
+variable {ι E 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] [MeasurableSpace E] {μ : Measure E} [SigmaFinite μ]
+  {φ : ι → E → 𝕜}
 
 section Marginal
 
 omit [SigmaFinite μ] in
-/-- Integrating the first point of a kernel determinant of an orthonormal finite-rank kernel. -/
+/-- Integrating the extra point of a kernel determinant of an orthonormal finite-rank kernel at
+points indexed by `Option τ`. -/
 private theorem lintegral_ofReal_re_det_optionElim [DecidableEq ι] (hφ : ∀ i, MemLp (φ i) 2 μ)
     (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
     {τ : Type*} [Fintype τ] [DecidableEq τ] (y : τ → E) :
@@ -88,33 +72,21 @@ private theorem lintegral_ofReal_re_det_optionElim [DecidableEq ι] (hφ : ∀ i
         (fun o : Option τ ↦ o.elim z y) (fun o : Option τ ↦ o.elim z y)).det) ∂μ =
       ((Fintype.card ι - Fintype.card τ : ℕ) : ℝ≥0∞) *
         ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) := by
-  set K := finiteRankKernel φ
-  set k := Fintype.card τ
-  let eτ : Fin k ≃ τ := (Fintype.equivFin τ).symm
-  let e : Fin (k + 1) ≃ Option τ := (finSuccEquiv k).trans (Equiv.optionCongr eτ)
-  have hcomp (z : E) : (fun o : Option τ ↦ o.elim z y) ∘ e = Fin.cons z (y ∘ eτ) := by
+  let eτ : Fin (Fintype.card τ) ≃ τ := (Fintype.equivFin τ).symm
+  let e : Fin (Fintype.card τ + 1) ≃ Option τ := finSuccEquivLast.trans (Equiv.optionCongr eτ)
+  have hcomp (z : E) : (fun o : Option τ ↦ o.elim z y) ∘ e = Fin.snoc (y ∘ eτ) z := by
     funext i
-    refine Fin.cases ?_ (fun i ↦ ?_) i <;> simp [e]
-  have hdet (z : E) : ((Matrix.of K).submatrix (fun o : Option τ ↦ o.elim z y)
+    refine Fin.lastCases ?_ (fun i ↦ ?_) i <;> simp [e]
+  have hdet (z : E) : ((Matrix.of (finiteRankKernel φ)).submatrix (fun o : Option τ ↦ o.elim z y)
         (fun o : Option τ ↦ o.elim z y)).det =
-      ((Matrix.of K).submatrix (Fin.cons z (y ∘ eτ)) (Fin.cons z (y ∘ eτ))).det := by
+      ((Matrix.of (finiteRankKernel φ)).submatrix (Fin.snoc (y ∘ eτ) z : Fin (_ + 1) → E)
+        (Fin.snoc (y ∘ eτ) z)).det := by
     rw [← hcomp, ← submatrix_submatrix, det_submatrix_equiv_self]
-  have hdety : ((Matrix.of K).submatrix y y).det =
-      ((Matrix.of K).submatrix (y ∘ eτ) (y ∘ eτ)).det := by
+  have hdety : ((Matrix.of (finiteRankKernel φ)).submatrix y y).det =
+      ((Matrix.of (finiteRankKernel φ)).submatrix (y ∘ eτ) (y ∘ eτ)).det := by
     rw [← submatrix_submatrix, det_submatrix_equiv_self]
-  have hK := integrable_finiteRankKernel_mul_finiteRankKernel hφ
-  have hdiag := integrable_finiteRankKernel_self (μ := μ) hφ
-  have hint := integrable_det_submatrix_cons hK hdiag (y ∘ eτ)
-  simp_rw [hdet]
-  rw [← ofReal_integral_eq_lintegral_ofReal hint.re
-    (.of_forall fun z ↦ re_det_finiteRankKernel_nonneg φ _), integral_re hint,
-    integral_det_submatrix_cons hK (integral_finiteRankKernel_mul_finiteRankKernel hφ horth)
-      hdiag, integral_finiteRankKernel_self hφ (fun i ↦ by simpa using horth i i), ← hdety]
-  rcases le_or_gt k (Fintype.card ι) with hk | hk
-  · rw [← Nat.cast_sub hk, ← RCLike.ofReal_natCast, RCLike.re_ofReal_mul,
-      ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-  · rw [det_finiteRankKernel_eq_zero φ y hk]
-    simp
+  simp_rw [hdet, hdety]
+  exact lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc hφ horth (y ∘ eτ)
 
 /-- Kernel determinants of a finite-rank kernel are measurable functions of the points. -/
 private theorem measurable_ofReal_re_det (hφm : ∀ i, Measurable (φ i)) (α : Type*) [Fintype α]
@@ -300,7 +272,7 @@ theorem isDeterminantal_determinantalEnsemble [DecidableEq ι] (hφm : ∀ i, Me
     · rw [ENNReal.mul_inv_cancel (by exact_mod_cast (Nat.descFactorial_pos.2 hn).ne')
         (by simp), one_mul]
     · have hzero (y : Fin n → E) : ((Matrix.of (finiteRankKernel φ)).submatrix y y).det = 0 :=
-        det_finiteRankKernel_eq_zero φ y (by simpa using hn)
+        det_finiteRankKernel_eq_zero_of_card_lt φ y (by simpa using hn)
       simp [Nat.descFactorial_eq_zero_iff_lt.2 hn, hzero]
 
 /-- **Finite projection processes exist.** For a measurable orthonormal family `φ`, the projection

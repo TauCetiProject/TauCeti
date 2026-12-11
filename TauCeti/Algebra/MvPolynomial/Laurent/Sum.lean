@@ -66,6 +66,18 @@ theorem sumAlgEquiv_single (m : K ⊕ J →₀ ℤ) (r : R) :
         (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
   simp [sumAlgEquiv]
 
+/-- A monomial whose exponent vanishes on every left variable regroups to a constant. -/
+theorem sumAlgEquiv_single_of_forall_inl_eq_zero {m : K ⊕ J →₀ ℤ}
+    (hm : ∀ k, m (Sum.inl k) = 0) (r : R) :
+    sumAlgEquiv R K J (single m r) =
+      algebraMap (LaurentRing R J) (LaurentRing (LaurentRing R J) K)
+        (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
+  have h : (Finsupp.sumFinsuppAddEquivProdFinsupp m).1 = 0 := by
+    ext k
+    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, hm, Finsupp.zero_apply]
+  rw [sumAlgEquiv_single, h, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
+    Algebra.algebraMap_self, RingHom.id_apply]
+
 /-- The variables from the left summand remain variables after regrouping. -/
 @[simp]
 theorem sumAlgEquiv_X_inl (i : K) :

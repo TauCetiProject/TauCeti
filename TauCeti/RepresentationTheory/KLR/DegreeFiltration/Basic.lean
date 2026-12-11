@@ -61,21 +61,22 @@ def degreeFiltration (d : ℤ) : Submodule k (QuiverHeckeAlgebra P n) where
   add_mem' := DegreeBound.add
   smul_mem' c _ h := DegreeBound.smul c h
 
-private theorem mem_degreeFiltration_iff {d : ℤ} {a : QuiverHeckeAlgebra P n} :
+private theorem mem_degreeFiltration_iff_degreeBound {d : ℤ} {a : QuiverHeckeAlgebra P n} :
     a ∈ degreeFiltration P n d ↔ DegreeBound P n d a := (Iff.rfl)
 
 /-- The degree filtration is increasing. -/
 theorem degreeFiltration_mono : Monotone (degreeFiltration P n) :=
-  fun _ _ h _ ha => (mem_degreeFiltration_iff P n).mpr
-    (DegreeBound.mono h ((mem_degreeFiltration_iff P n).mp ha))
+  fun _ _ h _ ha => (mem_degreeFiltration_iff_degreeBound P n).mpr
+    (DegreeBound.mono h ((mem_degreeFiltration_iff_degreeBound P n).mp ha))
 
 /-- The unit and multiplication respect the degree bounds. -/
 instance : SetLike.GradedMonoid (degreeFiltration P n) where
-  one_mem := (mem_degreeFiltration_iff P n).mpr .one
+  one_mem := (mem_degreeFiltration_iff_degreeBound P n).mpr .one
   mul_mem := by
     intro d f a b ha hb
-    exact (mem_degreeFiltration_iff P n).mpr
-      (.mul ((mem_degreeFiltration_iff P n).mp ha) ((mem_degreeFiltration_iff P n).mp hb))
+    exact (mem_degreeFiltration_iff_degreeBound P n).mpr
+      (.mul ((mem_degreeFiltration_iff_degreeBound P n).mp ha)
+        ((mem_degreeFiltration_iff_degreeBound P n).mp hb))
 
 /-- The lower stage at integer degree `d` is the stage at `d - 1`. -/
 instance : IsRingFiltration (degreeFiltration P n) (fun d => degreeFiltration P n (d - 1)) :=
@@ -85,18 +86,18 @@ variable {P n}
 
 /-- Sequence idempotents have filtration degree at most zero. -/
 theorem e_mem_degreeFiltration (i : Fin n → I) : e (P := P) i ∈ degreeFiltration P n 0 :=
-  (mem_degreeFiltration_iff P n).mpr (.idempotent i)
+  (mem_degreeFiltration_iff_degreeBound P n).mpr (.idempotent i)
 
 /-- A coloured dot has filtration degree at most twice its colour's symmetrizer. -/
 theorem y_mul_e_mem_degreeFiltration (r : Fin n) (i : Fin n → I) :
     y r * e (P := P) i ∈ degreeFiltration P n (2 * A.symmetrizer (i r)) :=
-  (mem_degreeFiltration_iff P n).mpr (.dot r i)
+  (mem_degreeFiltration_iff_degreeBound P n).mpr (.dot r i)
 
 /-- A coloured crossing has filtration degree at most minus the symmetrized Cartan entry. -/
 theorem psi_mul_e_mem_degreeFiltration (r : Fin (n - 1)) (i : Fin n → I) :
     psi r * e (P := P) i ∈ degreeFiltration P n
       (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) :=
-  (mem_degreeFiltration_iff P n).mpr (.crossing r i)
+  (mem_degreeFiltration_iff_degreeBound P n).mpr (.crossing r i)
 
 section UniversalProperty
 
@@ -121,7 +122,7 @@ theorem map_degreeFiltration_le_iff :
       fun r i => h _ (y_mul_e_mem_degreeFiltration r i),
       fun r i => h _ (psi_mul_e_mem_degreeFiltration r i)⟩
   · rintro ⟨he, hy, hpsi⟩ d a ha
-    rw [mem_degreeFiltration_iff] at ha
+    rw [mem_degreeFiltration_iff_degreeBound] at ha
     simp only [Submodule.mem_comap, AlgHom.toLinearMap_apply]
     induction ha with
     | one => simpa using (SetLike.one_mem_graded F : (1 : B) ∈ F 0)

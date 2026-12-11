@@ -39,6 +39,17 @@ noncomputable def ofHom (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) :
     CocharacterClass G :=
   ⟦μ⟧
 
+/-- The representative constructor is the quotient map by conjugacy. -/
+theorem ofHom_eq_mk (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) :
+    ofHom μ = ⟦μ⟧ :=
+  (rfl)
+
+/-- To prove a property for every class, it suffices to prove it for each representative. -/
+@[elab_as_elim]
+theorem induction_on {motive : CocharacterClass G → Prop} (X : CocharacterClass G)
+    (h : ∀ μ, motive (ofHom μ)) : motive X :=
+  Quotient.inductionOn X h
+
 /-- The cocharacters in the class of a representative form its orbit. -/
 @[simp]
 theorem orbit_ofHom (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) :

@@ -282,28 +282,20 @@ theorem trace_heckeTCuspLevelOne_twentyFour_four :
   norm_num
 
 /-- **The characteristic polynomial of `T₂` on `S₂₄(SL(2, ℤ))` is `X² - 1080 X - 20468736`.**
-
-The space is two-dimensional (`CuspForm.dimension_level_one`), so the characteristic polynomial
-is `X² - tr(T₂) X + det(T₂)` with `2 det(T₂) = tr(T₂)² - tr(T₂²)`. By the recurrence
-`T₄ = T₂² - 2²³ T₁` and `T₁ = 1`, `tr(T₂²) = tr(T₄) + 2²⁴`, and both traces come from the trace
-formula. -/
+The space is two-dimensional (`CuspForm.dimension_level_one`). -/
 @[simp]
 theorem charpoly_heckeTCuspLevelOne_twentyFour_two :
     (heckeTCuspLevelOne 24 2).charpoly = X ^ 2 - C 1080 * X - C 20468736 := by
+  -- in dimension two the characteristic polynomial is `X² - tr(T₂) X + det(T₂)`, with
+  -- `2 det(T₂) = tr(T₂)² - tr(T₂²)`; the trace formula gives `tr(T₂)` and `tr(T₄)`
   have hdim : finrank ℂ (CuspForm 𝒮ℒ 24) = 2 := by
     simpa [Nat.ModEq] using CuspForm.dimension_level_one 24 (by decide)
-  -- `T₂² = T₄ + 2²³`
-  have hsq : heckeTCuspLevelOne 24 2 * heckeTCuspLevelOne 24 2 =
-      heckeTCuspLevelOne 24 4 + (2 : ℂ) ^ (23 : ℕ) • 1 := by
-    have := heckeTCuspLevelOne_prime_pow_add_two 24 2 0
-    norm_num at this
-    rw [this]
-    norm_num
   have htr := LinearMap.trace_mul_self_of_finrank_eq_two hdim (heckeTCuspLevelOne 24 2)
-  rw [hsq, map_add, map_smul, LinearMap.trace_one, hdim, trace_heckeTCuspLevelOne_twentyFour_four,
-    trace_heckeTCuspLevelOne_twentyFour_two] at htr
+  -- `tr(T₂²) = tr(T₄) + 2²³ tr(T₁) = tr(T₄) + 2²⁴` (`trace_pow_heckeTCuspLevelOne_eq_sum`)
+  rw [← sq, trace_pow_heckeTCuspLevelOne_eq_sum] at htr
+  norm_num [Finset.sum_range_succ, Nat.choose, heckeTCuspLevelOne_one, hdim,
+    trace_heckeTCuspLevelOne_twentyFour_four, trace_heckeTCuspLevelOne_twentyFour_two] at htr
   have hdet : LinearMap.det (heckeTCuspLevelOne 24 2) = -20468736 := by
-    norm_num at htr
     linear_combination htr / 2
   rw [LinearMap.charpoly_of_finrank_eq_two hdim, trace_heckeTCuspLevelOne_twentyFour_two, hdet,
     C_neg, ← sub_eq_add_neg]
