@@ -19,6 +19,9 @@ pullback of `𝒪(1)` is determined by its values on the pulled-back coordinates
 isomorphism is unique as well. Such an isomorphism along `g` induces one along `f ≫ g` carrying
 the coordinates to the pulled-back sections, so precomposing the projective map with a morphism
 `f` gives the projective map of the sections pulled back along `f` (`comp_projectiveMap`).
+The projective map depends only on the line bundle with its sections up to isomorphism
+(`projectiveMap_eq_of_iso`), so two points `x` and `y` have the same image if some isomorphism
+`x^* L ≅ y^* L` matches the pulled-back sections (`comp_projectiveMap_eq_of_iso`).
 
 The characterization of a morphism by such an isomorphism adapts
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
@@ -124,6 +127,20 @@ theorem existsUnique_projectiveMap (c : R →+* Γ(X, ⊤))
   · rintro g' ⟨hg', e', hs', -⟩
     exact L.eq_projectiveMap_of_pullback s c g' hg' e' hs'
 
+/-- The projective map of the sections `s i` of `L` is the projective map of the sections `t i`
+of `N` if some isomorphism `L ≅ N` maps each `s i` to `t i`. -/
+theorem projectiveMap_eq_of_iso (c : R →+* Γ(X, ⊤))
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {N : InvertibleSheaf X}
+    {t : I → Γ(N.obj, ⊤)} (hN : ⨆ i, N.obj.nonvanishingLocus (t i) = ⊤) (e : L.obj ≅ N.obj)
+    (he : ∀ i, e.hom.app ⊤ (s i) = t i) :
+    L.projectiveMap s c hcover = N.projectiveMap t c hN :=
+  N.eq_projectiveMap_of_pullback t c _ (L.projectiveMap_toSpecCoeff s c hcover)
+    (L.projectiveMapPullbackTwistingSheafIso s c hcover ≪≫ e) fun i ↦
+      (congrArg (e.hom.app ⊤) (by
+        rw [Scheme.Hom.pullbackSectionsLE_top]
+        exact L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover i)).trans
+        (he i)
+
 /-- The projective map of the pulled-back sections is the composite of the original projective
 map with the morphism used for pullback. -/
 theorem comp_projectiveMap (c : R →+* Γ(X, ⊤))
@@ -142,5 +159,18 @@ theorem comp_projectiveMap (c : R →+* Γ(X, ⊤))
   refine ((InvertibleSheaf.pullback f).obj L).eq_projectiveMap_of_pullback _ _ (f ≫ g) ?_ e he
   rw [Category.assoc, L.projectiveMap_toSpecCoeff, Scheme.toSpecΓ_naturality_assoc,
     ← Spec.map_comp, ← CommRingCat.ofHom_hom f.appTop, ← CommRingCat.ofHom_comp]
+
+/-- Two points `x` and `y` of `X`, with the same composite with the coefficient map, have the
+same image under the projective map of the sections `s i` of `L` if some isomorphism
+`x^* L ≅ y^* L` maps the pull-back of each `s i` along `x` to its pull-back along `y`. -/
+theorem comp_projectiveMap_eq_of_iso (c : R →+* Γ(X, ⊤))
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {T : Scheme.{u}} {x y : T ⟶ X}
+    (hxy : x.appTop.hom.comp c = y.appTop.hom.comp c)
+    (e : (Scheme.Modules.pullback x).obj L.obj ≅ (Scheme.Modules.pullback y).obj L.obj)
+    (he : ∀ i, e.hom.app ⊤ (x.pullbackSectionsLE L.obj ⊤ ⊤ x.preimage_top.ge (s i)) =
+      y.pullbackSectionsLE L.obj ⊤ ⊤ y.preimage_top.ge (s i)) :
+    x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover := by
+  rw [L.comp_projectiveMap s c hcover x, L.comp_projectiveMap s c hcover y, ← hxy]
+  exact projectiveMap_eq_of_iso _ _ _ _ _ e he
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
