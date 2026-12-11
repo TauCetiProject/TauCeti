@@ -17,7 +17,9 @@ vector of `ℝ` to the ordinary derivative of `β`, read in `ℝ`, times the uni
 the interval (`TauCeti.mfderiv_Icc_apply_one_eq_deriv_smul`), also at the endpoints, where the
 preferred chart of the interval is a reflection. This derivative vanishes wherever the curve meets
 an endpoint, since such a parameter is an extremum of `β`
-(`TauCeti.deriv_coe_eq_zero_of_coe_notMem_Ioo`).
+(`TauCeti.deriv_coe_eq_zero_of_coe_notMem_Ioo`). In particular a curve that sits at `a` before a
+parameter `s₀` and at `b` after a parameter `s₁` has derivative `0` outside `(s₀, s₁)`
+(`TauCeti.deriv_coe_eq_zero_of_notMem_Ioo`).
 
 Such curves reparametrize the time of a diffeotopy, as for the continuation maps of Floer theory,
 where a cutoff `β` runs from `0` to `1`: the chain rule through `β` then reads the time derivative
@@ -66,5 +68,17 @@ theorem deriv_coe_eq_zero_of_coe_notMem_Ioo (β : ℝ → Icc a b) {s : ℝ}
   · have h' : (β s : ℝ) = b := le_antisymm hb.2 (not_lt.1 fun h' ↦ hs ⟨h, h'⟩)
     exact IsLocalMax.deriv_eq_zero
       (.of_forall fun σ ↦ (β σ).property.2.trans (le_of_eq h'.symm))
+
+omit hab in
+/-- A curve `β` in `[a, b]` that sits at `a` for `s ≤ s₀` and at `b` for `s ≥ s₁`, such as a cutoff
+running from one end of the interval to the other, has derivative `0`, read in `ℝ`, outside
+`(s₀, s₁)`. -/
+theorem deriv_coe_eq_zero_of_notMem_Ioo {β : ℝ → Icc a b} {s₀ s₁ : ℝ}
+    (hβ₀ : ∀ s ≤ s₀, (β s : ℝ) = a) (hβ₁ : ∀ s ≥ s₁, (β s : ℝ) = b) {s : ℝ}
+    (hs : s ∉ Ioo s₀ s₁) : deriv (fun σ ↦ (β σ : ℝ)) s = 0 := by
+  refine deriv_coe_eq_zero_of_coe_notMem_Ioo β ?_
+  rcases le_or_gt s s₀ with hs₀ | hs₀
+  · simp [hβ₀ s hs₀]
+  · simp [hβ₁ s (not_lt.1 fun hs₁ ↦ hs ⟨hs₀, hs₁⟩)]
 
 end TauCeti

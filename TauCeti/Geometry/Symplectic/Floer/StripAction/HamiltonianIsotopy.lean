@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.HoferNorm
 public import TauCeti.Geometry.Symplectic.Lagrangian.Hamiltonian
 public import TauCeti.Geometry.Manifold.Instances.Icc.Curve
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Geometry.Manifold.Instances.Icc.CurveIntegral
 
 /-!
 # Continuation strips with boundary on a Hamiltonian isotopy
@@ -62,11 +62,13 @@ energy of Floer solutions this gives:
   `L₀` to `L₁` at `-∞` and `x₁` from `L₀` to `φ₁(L₁)` at `+∞`, the action shift
   `A(x₁) ≤ A(x₀) + ∫₀¹ B` and the energy bound `E(u) ≤ A(x₀) - A(x₁) + ∫₀¹ B`.
 
-The energy bound depends on `u` only through its chords, which is the uniform bound that the
+The bound `B` is tied to `u` only through the boundary points `f₁ (c₁ s)`. A choice of `B`
+independent of `u`, such as `B t = sup_y F (f₁ y, t)` over the Lagrangian when it is finite, makes
+the energy bound depend on `u` only through its chords, which is the uniform bound that the
 compactness of the moduli spaces of these strips needs. It needs no compactness of `M`: it is
-enough that `F` is bounded above at each time along the boundary, as holds when the Hamiltonian is
-constant outside a compact set. On a compact manifold the best uniform choice is
-`B t = max_x F (x, t)`, and the bound becomes the positive part
+enough that `F` is bounded above at each time along the Lagrangian, as holds when the Hamiltonian
+is constant outside a compact set. On a compact manifold a coarser such choice is
+`B t = max_x F (x, t)`, over all of `M`, and the bound becomes the positive part
 `E⁺ = ∫₀¹ max_x F (x, t) dt` of the Hofer norm of the isotopy (`TauCeti.hoferPlus`).
 
 ## Main results
@@ -183,6 +185,14 @@ variable [FiniteDimensional ℝ E]
   {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [TopologicalSpace H₀]
   {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
 
+omit [FiniteDimensional ℝ E] in
+/-- If a map pulls `θ` back to `d p`, it pulls the primitive `-θ` back to `d (-p)`: the pullback
+is linear, and `d (-p) = -d p`. -/
+private theorem mpullback_neg_eq_mextDeriv_neg {i : N₀ → M} {p : N₀ → ℝ}
+    (hL : mpullback I₀ I i θ.val = mextDeriv (RoughForm.ofFunction I₀ p)) :
+    mpullback I₀ I i (-θ).val = mextDeriv (RoughForm.ofFunction I₀ fun y ↦ -p y) := by
+  rw [Submodule.coe_neg, map_neg, hL, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
+
 /-- **The energy identity of a continuation strip with boundary on a Hamiltonian isotopy.** Let
 `σ = -dθ` be nondegenerate on a finite-dimensional manifold, `H` a `C¹` family of Hamiltonians
 `H(s, t, x)` and `u` a `C²` map. Let `L₀` be the image of a differentiable map `i₀` with
@@ -234,14 +244,8 @@ theorem
   have key := hσ.integral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral_add hα hH hu
     (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
     (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
-    -- Both boundary maps pull `-θ` back to `d` of the negated primitive: the pullback is linear,
-    -- and `d (-p) = -d p`.
-    (fun _ ↦ by
-      rw [Submodule.coe_neg, map_neg, hL₀, ← mextDeriv_neg, ← RoughForm.ofFunction_neg]
-      rfl) hc₀ hi₁ hk₁
-    (fun s ↦ by
-      rw [Submodule.coe_neg, map_neg, hkL (β s), ← mextDeriv_neg, ← RoughForm.ofFunction_neg]
-      rfl) hc₁ hab hu₀ hu₁
+    (fun _ ↦ mpullback_neg_eq_mextDeriv_neg hL₀) hc₀ hi₁ hk₁
+    (fun s ↦ mpullback_neg_eq_mextDeriv_neg (hkL (β s))) hc₁ hab hu₀ hu₁
   rw [key, Submodule.coe_neg]
   -- The first Lagrangian is fixed, and the second has the moving-primitive terms `hK`.
   simp only [movingPrimitiveTerm_const, intervalIntegral.integral_zero, hK,
@@ -249,40 +253,29 @@ theorem
 
 /-! ### Energy bounds -/
 
-/-- A time reparametrization `β` with `β = 0` on `s ≤ a` and `β = 1` on `s ≥ b` has derivative `0`
-outside `(a, b)`. -/
-private theorem deriv_coe_eq_zero_of_notMem_Ioo {β : ℝ → unitInterval} {a b : ℝ}
-    (hβ₀ : ∀ s ≤ a, β s = 0) (hβ₁ : ∀ s ≥ b, β s = 1) {s : ℝ} (hs : s ∉ Ioo a b) :
-    deriv (fun r ↦ (β r : ℝ)) s = 0 := by
-  refine deriv_coe_eq_zero_of_coe_notMem_Ioo β ?_
-  rcases le_or_gt s a with hsa | hsa
-  · simp [hβ₀ s hsa]
-  · simp [hβ₁ s (not_lt.1 fun hsb ↦ hs ⟨hsa, hsb⟩)]
+/-- For a monotone `C¹` time reparametrization `β` with `β = 0` on `s ≤ a` and `β = 1` on `s ≥ b`,
+if `g ≤ B ∘ β` on `[a, b]` with `B` integrable on `[0, 1]`, then the integral of `β' s * g s` over
+`ℝ` is at most `∫₀¹ B`. -/
+private theorem integral_deriv_coe_mul_le_integral_zero_one {β : ℝ → unitInterval}
+    (hβ : ContMDiff 𝓘(ℝ) (𝓡∂ 1) 1 β) (hβm : Monotone β) {a b : ℝ} (hβ₀ : ∀ s ≤ a, β s = 0)
+    (hβ₁ : ∀ s ≥ b, β s = 1) {g B : ℝ → ℝ} (hg : Continuous g)
+    (hB : IntervalIntegrable B volume 0 1) (hgB : ∀ s ∈ Icc a b, g s ≤ B (β s)) :
+    ∫ s, deriv (fun r ↦ (β r : ℝ)) s * g s ≤ ∫ t in (0 : ℝ)..1, B t := by
+  have hab : a ≤ b := by
+    by_contra hba
+    simpa [hβ₀ b (le_of_not_ge hba)] using hβ₁ b le_rfl
+  have h := integral_deriv_coe_mul_le_integral hβ hβm hg hab
+    (by simpa [hβ₀ a le_rfl, hβ₁ b le_rfl] using hB) hgB
+  rwa [hβ₀ a le_rfl, hβ₁ b le_rfl, Set.Icc.coe_zero, Set.Icc.coe_one,
+    ← integral_deriv_coe_mul_eq_intervalIntegral hab (fun s hs ↦ by simp [hβ₀ s hs])
+      fun s hs ↦ by simp [hβ₁ s hs]] at h
 
-/-- For a time reparametrization `β` with `β = 0` on `s ≤ a` and `β = 1` on `s ≥ b`, an integrand
-`β' s * g s` vanishes outside `[a, b]`, so its integral over `ℝ` is its integral over `[a, b]`. -/
-private theorem integral_deriv_mul_eq_intervalIntegral {β : ℝ → unitInterval} {a b : ℝ}
-    (hab : a ≤ b) (hβ₀ : ∀ s ≤ a, β s = 0) (hβ₁ : ∀ s ≥ b, β s = 1) (g : ℝ → ℝ) :
-    ∫ s, deriv (fun r ↦ (β r : ℝ)) s * g s = ∫ s in a..b, deriv (fun r ↦ (β r : ℝ)) s * g s := by
-  rw [intervalIntegral.integral_of_le hab,
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ ?_]
-  rw [deriv_coe_eq_zero_of_notMem_Ioo hβ₀ hβ₁ fun h ↦ hs (Ioo_subset_Ioc_self h), zero_mul]
-
-/-- For a monotone `C¹` time reparametrization `β`, if `g ≤ B ∘ β` on `[a, b]`, then the
-integral of `β' s * g s` over `[a, b]` is at most the integral of `B` from `β a` to `β b`. -/
-private theorem integral_deriv_mul_le_integral {β : ℝ → unitInterval}
-    (hβ : ContMDiff 𝓘(ℝ) (𝓡∂ 1) 1 β) (hβm : Monotone β) {g B : ℝ → ℝ} (hg : Continuous g)
-    {a b : ℝ} (hab : a ≤ b) (hB : IntervalIntegrable B volume (β a) (β b))
-    (hgB : ∀ s ∈ Icc a b, g s ≤ B (β s)) :
-    ∫ s in a..b, deriv (fun r ↦ (β r : ℝ)) s * g s ≤ ∫ t in (β a : ℝ)..(β b), B t := by
-  have hβc : ContDiff ℝ 1 fun r ↦ (β r : ℝ) :=
-    contMDiff_iff_contDiff.1 (contMDiff_subtypeVal_Icc.comp hβ)
-  simp only [mul_comm (deriv _ _)]
-  exact TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp hab
-    hβc.continuous.continuousOn (fun x _ ↦ (hβc.differentiable one_ne_zero x).hasDerivAt)
-    (fun _ _ ↦ ((Subtype.mono_coe _).comp hβm).deriv_nonneg)
-    ((hg.mul (hβc.continuous_deriv le_rfl)).intervalIntegrable a b) hB
-    fun s hs ↦ hgB s (Ioo_subset_Icc_self hs)
+omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
+/-- A `C¹` time-dependent Hamiltonian `H_t`, read as a Hamiltonian `H (s, t) = H_t` on the strip. -/
+private theorem contMDiff_uncurry_comp_snd {H : ℝ → M → ℝ}
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun (w : ℝ × ℝ) ↦ H w.2) :=
+  hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
 
 omit [FiniteDimensional ℝ E] in
 /-- Along a filter on which the time reparametrization `β` is eventually `t₀`, the actions of the
@@ -353,7 +346,7 @@ theorem lagrangianPathAction_le_lagrangianPathAction_sub_integral_add_of_movingP
       hσ hθ hH hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hK hc₁ hab hu₀ hu₁
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun z hz ↦ hσ.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)
-  have hbound := integral_deriv_mul_le_integral hβ hβm (g := fun s ↦ F (f₁ (c₁ s), β s))
+  have hbound := integral_deriv_coe_mul_le_integral hβ hβm (g := fun s ↦ F (f₁ (c₁ s), β s))
     (hF.comp ((hf₁.continuous.comp hc₁.continuous).prodMk hβ.continuous)) hab hB hFB
   linarith
 
@@ -409,17 +402,11 @@ theorem lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_of_movingPri
     lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 1)) H x₁ q₀ q₁ ≤
       lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 0)) H x₀ p₀ p₁ +
         ∫ t in (0 : ℝ)..1, B t := by
-  have hab : a ≤ b := by
-    by_contra hba
-    simpa [hβ₀ b (le_of_not_ge hba)] using hβ₁ b le_rfl
-  have hH' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun (w : ℝ × ℝ) ↦ H w.2) :=
-    hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  have hg : Continuous fun s ↦ F (f₁ (c₁ s), β s) :=
-    hF.comp ((hf₁.continuous.comp hc₁.continuous).prodMk hβ.continuous)
-  -- The boundary term over `[a, b]`, where `β` moves from `0` to `1`, is at most `∫₀¹ B`.
-  have hbound := integral_deriv_mul_le_integral hβ hβm hg hab
-    (by simpa [hβ₀ a le_rfl, hβ₁ b le_rfl] using hB) hFB
-  rw [hβ₀ a le_rfl, hβ₁ b le_rfl, Set.Icc.coe_zero, Set.Icc.coe_one] at hbound
+  -- The boundary term, supported in `[a, b]`, where `β` moves from `0` to `1`, is at most
+  -- `∫₀¹ B`.
+  have hbound := integral_deriv_coe_mul_le_integral_zero_one hβ hβm hβ₀ hβ₁
+    (g := fun s ↦ F (f₁ (c₁ s), β s))
+    (hF.comp ((hf₁.continuous.comp hc₁.continuous).prodMk hβ.continuous)) hB hFB
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   refine le_of_tendsto_of_tendsto
     ((tendsto_lagrangianPathAction_of_eventually_eq hH.continuous (hu.of_le one_le_two)
@@ -434,17 +421,18 @@ theorem lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_of_movingPri
     prod_mono (subset_univ _) le_rfl
   have h :=
     integral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral_add_of_movingPrimitiveTerm
-      hσ hθ hH' hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hK hc₁ (neg_le_self n.cast_nonneg)
+      hσ hθ (contMDiff_uncurry_comp_snd hH) hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hK hc₁
+      (neg_le_self n.cast_nonneg)
       (fun s _ ↦ hu₀ s) fun s _ ↦ hu₁ s
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun z hz ↦ hσ.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2) (hJ z (hsub hz))
       (hfloer z (hsub hz))
   -- Outside `[a, b]` the reparametrization does not move, so the boundary term over `[-n, n]` is
   -- the one over `[a, b]`.
-  rw [← integral_deriv_mul_eq_intervalIntegral (neg_le_self n.cast_nonneg)
-      (fun s hs ↦ hβ₀ s (hs.trans (neg_le.1 hna))) (fun s hs ↦ hβ₁ s (hnb.trans hs)),
-    integral_deriv_mul_eq_intervalIntegral hab hβ₀ hβ₁,
-    hβ₀ _ (neg_le.1 hna), hβ₁ _ hnb, show (fun t ↦ H t) = H from rfl] at h
+  rw [← integral_deriv_coe_mul_eq_intervalIntegral (neg_le_self n.cast_nonneg)
+      (fun s hs ↦ by simp [hβ₀ s (hs.trans (neg_le.1 hna))])
+      (fun s hs ↦ by simp [hβ₁ s (hnb.trans hs)]),
+    hβ₀ _ (neg_le.1 hna), hβ₁ _ hnb] at h
   simp only [fderiv_cylindrical_apply_stdComplexLineReal, integral_zero, sub_zero] at h
   simp only [Function.comp_apply, hβ₀ _ (neg_le.1 hna), hβ₁ _ hnb]
   linarith
@@ -493,13 +481,8 @@ theorem lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPr
         (lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 0)) H x₀ p₀ p₁ -
           lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 1)) H x₁ q₀ q₁ +
           ∫ t in (0 : ℝ)..1, B t) := by
-  have hab : a ≤ b := by
-    by_contra hba
-    simpa [hβ₀ b (le_of_not_ge hba)] using hβ₁ b le_rfl
   have hα : mextDeriv (-θ).val = σ.val := by
     rw [hθ, Submodule.coe_neg, Submodule.coe_neg, mextDeriv_neg, mextDerivₗ_apply]
-  have hH' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun (w : ℝ × ℝ) ↦ H w.2) :=
-    hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
   have hβc : ContDiff ℝ 1 fun r ↦ (β r : ℝ) :=
     contMDiff_iff_contDiff.1 (contMDiff_subtypeVal_Icc.comp hβ)
   have hg : Continuous fun s ↦ F (f₁ (c₁ s), β s) :=
@@ -515,29 +498,24 @@ theorem lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPr
     (((hβc.continuous_deriv le_rfl).mul hg).continuousOn.integrableOn_Icc (a := a) (b := b)
       ).integrable_of_forall_notMem_eq_zero fun s hs ↦ by
         rw [Pi.mul_apply,
-          deriv_coe_eq_zero_of_notMem_Ioo hβ₀ hβ₁ fun h ↦ hs (Ioo_subset_Icc_self h), zero_mul]
+          deriv_coe_eq_zero_of_notMem_Ioo (fun s hs ↦ by simp [hβ₀ s hs])
+            (fun s hs ↦ by simp [hβ₁ s hs]) fun h ↦ hs (Ioo_subset_Icc_self h), zero_mul]
   have key :=
-    hσ.lintegral_floerEnergyDensity_eq_of_tendsto_lagrangianPathAction_sub_integral_add hα hH' hu
+    hσ.lintegral_floerEnergyDensity_eq_of_tendsto_lagrangianPathAction_sub_integral_add hα
+      (contMDiff_uncurry_comp_snd hH) hu
       (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
       (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
-      -- Both boundary maps pull `-θ` back to `d` of the negated primitive.
-      (fun _ ↦ by
-        rw [Submodule.coe_neg, map_neg, hL₀, ← mextDeriv_neg, ← RoughForm.ofFunction_neg]
-        rfl) hc₀ hi₁ hk₁
-      (fun s ↦ by
-        rw [Submodule.coe_neg, map_neg, hkL (β s), ← mextDeriv_neg, ← RoughForm.ofFunction_neg]
-        rfl) hc₁ hu₀ hu₁ Jz hJ hfloer
+      (fun _ ↦ mpullback_neg_eq_mextDeriv_neg hL₀) hc₀ hi₁ hk₁
+      (fun s ↦ mpullback_neg_eq_mextDeriv_neg (hkL (β s))) hc₁ hu₀ hu₁ Jz hJ hfloer
       (by simp [fderiv_cylindrical_apply_stdComplexLineReal]) (by simp)
       (by simp only [Submodule.coe_neg, hK]; exact hint.neg)
       (tendsto_lagrangianPathAction_of_eventually_eq hH.continuous (hu.of_le one_le_two)
         hh₀.continuous hk.continuous ((eventually_le_atBot a).mono hβ₀) hlim₀ hp₀ hp₁)
       (tendsto_lagrangianPathAction_of_eventually_eq hH.continuous (hu.of_le one_le_two)
         hh₀.continuous hk.continuous ((eventually_ge_atTop b).mono hβ₁) hlim₁ hq₀ hq₁)
-  -- The boundary term over `[a, b]`, where `β` moves from `0` to `1`, is at most `∫₀¹ B`.
-  have hbound := integral_deriv_mul_le_integral hβ hβm hg hab
-    (by simpa [hβ₀ a le_rfl, hβ₁ b le_rfl] using hB) hFB
-  rw [hβ₀ a le_rfl, hβ₁ b le_rfl, Set.Icc.coe_zero, Set.Icc.coe_one,
-    ← integral_deriv_mul_eq_intervalIntegral hab hβ₀ hβ₁] at hbound
+  -- The boundary term, supported in `[a, b]`, where `β` moves from `0` to `1`, is at most
+  -- `∫₀¹ B`.
+  have hbound := integral_deriv_coe_mul_le_integral_zero_one hβ hβm hβ₀ hβ₁ hg hB hFB
   rw [key]
   refine ENNReal.ofReal_le_ofReal ?_
   simp only [Submodule.coe_neg, movingPrimitiveTerm_const, hK,
@@ -550,6 +528,22 @@ theorem lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPr
 section Compact
 
 variable [CompactSpace M]
+
+omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
+/-- On a compact manifold, the bound `B t = max_x F (x, t)` of a continuous `F`, with time extended
+constantly outside `[0, 1]`, is integrable on `[0, 1]`, bounds `F` and has integral `E⁺` over
+`[0, 1]`. -/
+private theorem intervalIntegrable_iSup_and_le_iSup_and_integral_eq_hoferPlus (hF : Continuous F) :
+    IntervalIntegrable (fun t ↦ ⨆ x, F (x, projIcc 0 1 zero_le_one t)) volume 0 1 ∧
+      (∀ y (t : unitInterval), F (y, t) ≤ ⨆ x, F (x, projIcc 0 1 zero_le_one t)) ∧
+      ∫ t in (0 : ℝ)..1, ⨆ x, F (x, projIcc 0 1 zero_le_one t) =
+        hoferPlus fun t x ↦ F (x, projIcc 0 1 zero_le_one t) := by
+  refine ⟨(Continuous.iSup_of_compactSpace
+    (hF.comp (continuous_fst.prodMk (continuous_projIcc.comp continuous_snd)))).intervalIntegrable
+      0 1, fun y t ↦ ?_, ?_⟩
+  · rw [projIcc_val]
+    exact (hF.comp (continuous_id.prodMk continuous_const)).le_ciSup_of_compactSpace y
+  · rw [hoferPlus_def, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
 
 /-- **The action shift of a Floer strip with boundary on a Hamiltonian isotopy is at most `E⁺`.**
 Under the hypotheses of
@@ -592,17 +586,11 @@ theorem lagrangianPathAction_le_lagrangianPathAction_add_hoferPlus_of_movingPrim
     lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 1)) H x₁ q₀ q₁ ≤
       lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 0)) H x₀ p₀ p₁ +
         hoferPlus fun t x ↦ F (x, projIcc 0 1 zero_le_one t) := by
-  -- On a compact manifold `t ↦ max_x F (x, t)` is continuous and bounds `F`.
-  have hc : Continuous fun t : ℝ ↦ ⨆ x, F (x, projIcc 0 1 zero_le_one t) :=
-    Continuous.iSup_of_compactSpace
-      (hF.comp (continuous_fst.prodMk (continuous_projIcc.comp continuous_snd)))
-  have hle (y : M) (t : unitInterval) : F (y, t) ≤ ⨆ x, F (x, projIcc 0 1 zero_le_one t) := by
-    rw [projIcc_val]
-    exact (hF.comp (continuous_id.prodMk continuous_const)).le_ciSup_of_compactSpace y
-  rw [hoferPlus_def, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  obtain ⟨hc, hle, hE⟩ := intervalIntegrable_iSup_and_le_iSup_and_integral_eq_hoferPlus hF
+  rw [← hE]
   exact lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_of_movingPrimitiveTerm hσ hθ hH
     hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hβm hβ₀ hβ₁ hK hF hc₁ hu₀ hu₁ Jz hJ hfloer hlim₀ hlim₁ hp₀ hp₁
-    hq₀ hq₁ (hc.intervalIntegrable 0 1) fun s _ ↦ hle _ _
+    hq₀ hq₁ hc fun s _ ↦ hle _ _
 
 /-- **The energy bound of a Floer strip with boundary on a Hamiltonian isotopy, in terms of
 `E⁺`.** Under the hypotheses of
@@ -647,17 +635,11 @@ theorem
         (lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 0)) H x₀ p₀ p₁ -
           lagrangianPathAction (-θ.val) (fun y ↦ -h₀ y) (fun y ↦ -k (y, 1)) H x₁ q₀ q₁ +
           hoferPlus fun t x ↦ F (x, projIcc 0 1 zero_le_one t)) := by
-  -- On a compact manifold `t ↦ max_x F (x, t)` is continuous and bounds `F`.
-  have hc : Continuous fun t : ℝ ↦ ⨆ x, F (x, projIcc 0 1 zero_le_one t) :=
-    Continuous.iSup_of_compactSpace
-      (hF.comp (continuous_fst.prodMk (continuous_projIcc.comp continuous_snd)))
-  have hle (y : M) (t : unitInterval) : F (y, t) ≤ ⨆ x, F (x, projIcc 0 1 zero_le_one t) := by
-    rw [projIcc_val]
-    exact (hF.comp (continuous_id.prodMk continuous_const)).le_ciSup_of_compactSpace y
-  rw [hoferPlus_def, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  obtain ⟨hc, hle, hE⟩ := intervalIntegrable_iSup_and_le_iSup_and_integral_eq_hoferPlus hF
+  rw [← hE]
   exact lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPrimitiveTerm hσ hθ
     hH hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hβm hβ₀ hβ₁ hK hF hc₁ hu₀ hu₁ Jz hJ hfloer hlim₀ hlim₁ hp₀
-    hp₁ hq₀ hq₁ (hc.intervalIntegrable 0 1) fun s _ ↦ hle _ _
+    hp₁ hq₀ hq₁ hc fun s _ ↦ hle _ _
 
 end Compact
 
