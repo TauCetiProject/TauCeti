@@ -19,7 +19,7 @@ import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
@@ -429,9 +429,8 @@ theorem logarithmicCapacity_Icc_zero_one_pos : 0 < logarithmicCapacity (Icc (0 :
     exact integrable_log_abs_sub_restrict_Icc_prod 0 1 0 1
   have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, dist z.1 z.2 ≠ 0 := by
     rw [hprod]
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero measurable_id)]
-      with z hz
-    exact dist_ne_zero.mpr fun h ↦ hz h.symm
+    filter_upwards [Measure.ae_fst_ne_snd_prod _ _] with z hz
+    exact dist_ne_zero.mpr hz
   refine lt_of_lt_of_le ?_
     (exp_neg_logarithmicEnergy_le_logarithmicCapacity subset_rfl isCompact_Icc hcompl)
   rw [μ.logarithmicEnergy_eq_integral hint hne, ← EReal.coe_neg, EReal.exp_coe]

@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
@@ -79,16 +81,6 @@ open scoped ComplexConjugate ENNReal NNReal
 namespace MeasureTheory
 
 variable {μ ν : Measure ℝ}
-
-/-- For an even function `f`, the integral of `f (x - y)` against `ν ⊗ μ` equals the one against
-`μ ⊗ ν`. -/
-private theorem integral_prod_swap_comp_sub {f : ℝ → ℝ} (hf : ∀ t, f (-t) = f t)
-    (μ ν : Measure ℝ) [SFinite μ] [SFinite ν] :
-    ∫ z, f (z.1 - z.2) ∂ν.prod μ = ∫ z, f (z.1 - z.2) ∂μ.prod ν := by
-  rw [← integral_prod_swap]
-  refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-  simp only [Prod.fst_swap, Prod.snd_swap]
-  rw [← neg_sub z.1 z.2, hf]
 
 /-- The Gaussian kernel `exp (-s (x - y)²)` integrated against `μ ⊗ ν` is the Gaussian average
 of `φ_μ · conj φ_ν`, since the kernel is the characteristic function of `gaussianReal 0 (2 s)` at
@@ -232,20 +224,6 @@ theorem integral_Ioi_inv_mul_integral_exp_neg_mul_sq_sub {α : Measure (ℝ × �
 private theorem log_one_add_inv_sq_nonneg (t : ℝ) : 0 ≤ Real.log (1 + (t ^ 2)⁻¹) :=
   Real.log_nonneg (le_add_of_nonneg_right (by positivity))
 
-/-- `log (1 + t)` exceeds `|log t|` by at most `log 2`. -/
-private theorem log_one_add_le_abs_log_add_log_two (t : ℝ) :
-    Real.log (1 + t) ≤ |Real.log t| + Real.log 2 := by
-  have := Real.posLog_nonneg (x := t⁻¹)
-  rw [Real.abs_log_eq_posLog_add_posLog_inv]
-  linarith [Real.log_one_add_le_posLog (x := t)]
-
-/-- The weight `1 + |y|` is at most `(1 + |x|) (1 + |x - y|)`. -/
-private theorem one_add_abs_le_mul_one_add_abs_sub (x y : ℝ) :
-    1 + |y| ≤ (1 + |x|) * (1 + |x - y|) := by
-  have := abs_sub_le y x 0
-  rw [sub_zero, sub_zero, abs_sub_comm] at this
-  nlinarith [mul_nonneg (abs_nonneg x) (abs_nonneg (x - y))]
-
 /-- The pair logarithm is controlled by logarithmic moments of the two points and by the
 singular term `log (1 + (x - y)⁻²) / 2`, all three of which are nonnegative. -/
 private theorem abs_log_abs_sub_le (a b : ℝ) :
@@ -269,8 +247,9 @@ private theorem abs_log_abs_sub_le (a b : ℝ) :
       Real.log_le_log (inv_pos.2 hu) (by linarith)
     linarith
   · have hab' : |a - b| ≤ (1 + |a|) * (1 + |b|) := by
-      have := one_add_abs_le_mul_one_add_abs_sub a (a - b)
-      rw [sub_sub_cancel] at this
+      have := TauCeti.one_add_norm_add_le a (-b)
+      rw [← sub_eq_add_neg, norm_neg] at this
+      simp only [Real.norm_eq_abs] at this
       linarith
     have := Real.log_le_log ht hab'
     rw [Real.log_mul (by positivity) (by positivity)] at this
@@ -289,9 +268,12 @@ theorem integrable_log_one_add_abs_of_integrable_log_abs_sub_prod [IsFiniteMeasu
     (Real.measurable_log.comp (measurable_const.add continuous_abs.measurable)).aestronglyMeasurable
     (Eventually.of_forall fun y ↦ ?_)
   have h₀ : 1 ≤ 1 + |y| := by linarith [abs_nonneg y]
-  have hlog := Real.log_le_log (by linarith) (one_add_abs_le_mul_one_add_abs_sub x₀ y)
+  have hw := TauCeti.one_add_norm_add_le x₀ (y - x₀)
+  rw [add_sub_cancel, norm_sub_rev] at hw
+  simp only [Real.norm_eq_abs] at hw
+  have hlog := Real.log_le_log (by linarith) hw
   rw [Real.log_mul (by positivity) (by positivity)] at hlog
-  have h₂ := log_one_add_le_abs_log_add_log_two |x₀ - y|
+  have h₂ := Real.log_one_add_le_abs_log_add_log_two |x₀ - y|
   rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg h₀)]
   simp only [Pi.add_apply, Real.norm_eq_abs]
   linarith
@@ -304,7 +286,7 @@ private theorem integrable_log_one_add_inv_sq_sub {α : Measure (ℝ × ℝ)} [I
   refine ((integrable_const (Real.log 2)).add (hlog.norm.const_mul 2)).mono'
     (Measurable.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun z ↦ ?_)
   have h₀ := log_one_add_inv_sq_nonneg (z.1 - z.2)
-  have h := log_one_add_le_abs_log_add_log_two ((z.1 - z.2) ^ 2)⁻¹
+  have h := Real.log_one_add_le_abs_log_add_log_two ((z.1 - z.2) ^ 2)⁻¹
   rw [Real.log_inv, abs_neg, Real.log_pow, abs_mul, ← Real.log_abs (z.1 - z.2)] at h
   rw [Real.norm_eq_abs, abs_of_nonneg h₀, Pi.add_apply, Real.norm_eq_abs]
   push_cast at h
