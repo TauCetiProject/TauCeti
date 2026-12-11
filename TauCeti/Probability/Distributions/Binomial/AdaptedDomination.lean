@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
-import TauCeti.Probability.Distributions.Binomial.Pascal
+import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.Complement
 
 /-!
@@ -196,7 +196,7 @@ theorem card_card_filter_le_le_binomial_of_adapted {N : ℕ} (S : Finset (Fin N)
     have := card_filter_add_card_filter_not (s := S) fun t : Fin N => Y t ω = true
     simp only [Bool.not_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at this ⊢
     omega
-  rw [hset, binomial_real_le_eq_binomial_symm_real_sub_le]
+  rw [hset, Set.Iic_def, binomial_real_Iic_eq_binomial_symm_real_Ici]
   refine card_card_filter_ge_le_binomial_of_adapted S (fun t ω => !Y t ω)
     (fun t ht ω ω' h => by rw [hY t ht ω ω' h]) (σ p) (fun t ht ω => ?_) _
   have hc := card_filter_add_card_filter_not (s := univ) fun a : α =>

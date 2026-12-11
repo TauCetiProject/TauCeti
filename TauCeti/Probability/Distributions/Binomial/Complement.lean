@@ -58,9 +58,10 @@ theorem map_sub_map_cast_binomial {R : Type*} [AddGroupWithOne R] [MeasurableSpa
 
 /-- The lower tail of `Bin(n, p)` at `k` is the upper tail of `Bin(n, 1 - p)` at `n - k`: at most
 `k` successes means at least `n - k` failures. This holds for every `k`, also for `n < k`. -/
-theorem binomial_real_le_eq_binomial_symm_real_sub_le (n k : ℕ) (p : unitInterval) :
-    Bin(n, p).real {j | j ≤ k} = Bin(n, unitInterval.symm p).real {j | n - k ≤ j} := by
-  rw [← map_sub_binomial, map_measureReal_apply .of_discrete .of_discrete]
+theorem binomial_real_Iic_eq_binomial_symm_real_Ici (n k : ℕ) (p : unitInterval) :
+    Bin(n, p).real (Set.Iic k) = Bin(n, unitInterval.symm p).real (Set.Ici (n - k)) := by
+  rw [← Set.Iic_def, ← Set.Ici_def, ← map_sub_binomial,
+    map_measureReal_apply .of_discrete .of_discrete]
   refine measureReal_congr ?_
   filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))] with j hj
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, id_eq] at hj ⊢
