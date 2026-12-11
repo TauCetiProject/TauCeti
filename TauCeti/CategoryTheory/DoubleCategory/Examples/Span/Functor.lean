@@ -57,11 +57,16 @@ def mapPrelax (F : C ⥤ D) : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D) where
     apply cell_ext
     rw [cell_cast_hom]
     exact F.map_id m.apex
-  mapCell_vcomp α β hf hg := by
-    apply cell_ext
-    exact F.map_comp α.hom β.hom
+  mapCell_vcomp α β hf hg :=
+    FramedHom.map_vcomp F (by simp) (by simp) α β
+      (congrArg InducedCategory.Hom.hom hf) (congrArg InducedCategory.Hom.hom hg)
 
 @[simp]
+theorem mapPrelax_toFunctor (F : C ⥤ D) :
+    (mapPrelax F).toFunctor = (isoCat C).functor ⋙ F ⋙ (isoCat D).inverse := by
+  rw [isoCat_functor, isoCat_inverse]
+  rfl
+
 theorem mapPrelax_obj (F : C ⥤ D) (a : SpanDbl C) :
     (mapPrelax F).obj a = ⟨F.obj a.of⟩ := (rfl)
 
@@ -83,6 +88,26 @@ theorem mapPrelax_mapGlobular_hom (F : C ⥤ D) {a b : SpanDbl C}
     {m n : Loose a b} (α : Globular m n) :
     FramedHom.hom ((mapPrelax F).mapGlobular α) = F.map (FramedHom.hom α) := by
   rw [PrelaxDoubleFunctor.mapGlobular_def, cell_cast_hom, mapPrelax_mapCell_hom]
+
+private theorem globular_whiskerLeft_globularEquiv_symm_hom {a b c : SpanDbl C}
+    (m : Loose a b) {n n' : Loose b c}
+    (β : Quiver.Hom (V := (⟨b.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨c.of⟩) n n') :
+    FramedHom.hom (Globular.whiskerLeft m ((FramedHom.globularEquiv _ _).symm β)) =
+      (@Bicategory.whiskerLeft (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ m n n' β).hom := by
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
+  · rw [globular_whiskerLeft_hom_πₗ, SpanBicat.whiskerLeft_hom_πₗ]
+  · rw [globular_whiskerLeft_hom_πᵣ, FramedHom.globularEquiv_symm_apply_hom,
+      SpanBicat.whiskerLeft_hom_πᵣ]
+
+private theorem globular_whiskerRight_globularEquiv_symm_hom {a b c : SpanDbl C}
+    {m m' : Loose a b}
+    (α : Quiver.Hom (V := (⟨a.of⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨b.of⟩) m m') (n : Loose b c) :
+    FramedHom.hom (Globular.whiskerRight ((FramedHom.globularEquiv _ _).symm α) n) =
+      (@Bicategory.whiskerRight (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ m m' α n).hom := by
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
+  · rw [globular_whiskerRight_hom_πₗ, FramedHom.globularEquiv_symm_apply_hom,
+      SpanBicat.whiskerRight_hom_πₗ]
+  · rw [globular_whiskerRight_hom_πᵣ, SpanBicat.whiskerRight_hom_πᵣ]
 
 /-- The normal oplax double functor on spans induced by an arbitrary functor.
 The loose composition comparison is the canonical comparison of pullbacks. -/
@@ -106,13 +131,9 @@ noncomputable def mapOplax (F : C ⥤ D) : OplaxDoubleFunctor (SpanDbl C) (SpanD
         F (by simp) (by simp)).map₂_associator
           (a := ⟨a.of⟩) (b := ⟨b.of⟩) (c := ⟨c.of⟩) (d := ⟨d.of⟩) m n p)
     simp +instances only [globular_comp_hom, mapPrelax_mapGlobular_hom, associator_hom,
+      globular_whiskerLeft_globularEquiv_symm_hom,
+      globular_whiskerRight_globularEquiv_symm_hom,
       FramedHom.globularEquiv_symm_apply_hom]
-    rw [← LooseBicat.whiskerLeft_def (a := ⟨(mapPrelax F).obj a⟩)
-      (b := ⟨(mapPrelax F).obj b⟩) (c := ⟨(mapPrelax F).obj d⟩),
-      ← LooseBicat.whiskerRight_def (a := ⟨(mapPrelax F).obj a⟩)
-      (b := ⟨(mapPrelax F).obj c⟩) (c := ⟨(mapPrelax F).obj d⟩)]
-    rw [looseBicat_whiskerLeft_hom_eq _ (FramedHom.globularEquiv_symm_apply_hom _ _ _),
-      looseBicat_whiskerRight_hom_eq _ (FramedHom.globularEquiv_symm_apply_hom _ _ _)]
     exact h
   mapUnit_left {a b} m := by
     apply cell_ext
@@ -120,10 +141,8 @@ noncomputable def mapOplax (F : C ⥤ D) : OplaxDoubleFunctor (SpanDbl C) (SpanD
       ((SpanBicat.mapOplax (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤)
         F (by simp) (by simp)).map₂_leftUnitor (a := ⟨a.of⟩) (b := ⟨b.of⟩) m)
     simp +instances only [globular_comp_hom, mapPrelax_mapGlobular_hom, leftUnitor_hom,
+      globular_whiskerRight_globularEquiv_symm_hom,
       FramedHom.globularEquiv_symm_apply_hom]
-    rw [← LooseBicat.whiskerRight_def (a := ⟨(mapPrelax F).obj a⟩)
-      (b := ⟨(mapPrelax F).obj a⟩) (c := ⟨(mapPrelax F).obj b⟩),
-      looseBicat_whiskerRight_hom_eq _ (FramedHom.globularEquiv_symm_apply_hom _ _ _)]
     exact h.symm
   mapUnit_right {a b} m := by
     apply cell_ext
@@ -131,10 +150,8 @@ noncomputable def mapOplax (F : C ⥤ D) : OplaxDoubleFunctor (SpanDbl C) (SpanD
       ((SpanBicat.mapOplax (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤)
         F (by simp) (by simp)).map₂_rightUnitor (a := ⟨a.of⟩) (b := ⟨b.of⟩) m)
     simp +instances only [globular_comp_hom, mapPrelax_mapGlobular_hom, rightUnitor_hom,
+      globular_whiskerLeft_globularEquiv_symm_hom,
       FramedHom.globularEquiv_symm_apply_hom]
-    rw [← LooseBicat.whiskerLeft_def (a := ⟨(mapPrelax F).obj a⟩)
-      (b := ⟨(mapPrelax F).obj b⟩) (c := ⟨(mapPrelax F).obj b⟩),
-      looseBicat_whiskerLeft_hom_eq _ (FramedHom.globularEquiv_symm_apply_hom _ _ _)]
     exact h.symm
 
 @[simp]
@@ -154,50 +171,86 @@ theorem mapOplax_mapComp_hom (F : C ⥤ D) {a b c : SpanDbl C}
         F (by simp) (by simp) m n).hom := (rfl)
 
 /-- The unit comparisons of the induced span double functor are always invertible. -/
-instance mapOplax_isNormal (F : C ⥤ D) : (mapOplax F).IsNormal where
-  isIsoCell_mapUnit a := (isIsoCell_iff_isIso_hom _).mpr
-    ((Span.isIso_iff_isIso_hom
-      (SpanBicat.mapIdIso (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤)
-        F (by simp) (by simp) ⟨a.of⟩).hom).mp inferInstance)
+instance isNormal_mapOplax (F : C ⥤ D) : (mapOplax F).IsNormal where
+  isIsoCell_mapUnit a := (isIsoCell_iff_isIso_hom _).mpr <| by
+    rw [mapOplax_mapUnit_hom]
+    exact IsIso.id (F.obj a.of)
+
+@[simp]
+theorem invCell_mapOplax_mapUnit_hom (F : C ⥤ D) (a : SpanDbl C) :
+    FramedHom.hom (invCell ((mapOplax F).mapUnit a)) = 𝟙 (F.obj a.of) := by
+  have h := congrArg FramedHom.hom (vcomp_invCell ((mapOplax F).mapUnit a))
+  simp only [vcomp_hom, mapOplax_mapUnit_hom, cellId_hom] at h
+  exact (Category.id_comp _).symm.trans h
+
+private theorem isIsoCell_mapOplax_mapComp_iff_spanBicat (F : C ⥤ D) {a b c : SpanDbl C}
+    (m : Loose a b) (n : Loose b c) :
+    IsIsoCell ((mapOplax F).mapComp m n) ↔
+      IsIso (SpanBicat.mapComp (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
+        (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m n) := by
+  rw [isIsoCell_iff_isIso_hom, mapOplax_mapComp_hom, ← Span.isIso_iff_isIso_hom]
 
 /-- The composition comparison at two spans is invertible exactly when their defining
 pullback is preserved. -/
-theorem isIsoCell_mapOplax_mapComp_iff (F : C ⥤ D) {a b c : SpanDbl C}
+theorem isIsoCell_mapOplax_mapComp_iff_preservesLimit (F : C ⥤ D) {a b c : SpanDbl C}
     (m : Loose a b) (n : Loose b c) :
-    IsIsoCell ((mapOplax F).mapComp m n) ↔ PreservesLimit (cospan m.r n.l) F := by
-  exact (isIsoCell_iff_isIso_hom _).trans
-    ((Span.isIso_iff_isIso_hom (SpanBicat.mapComp
-      (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) (Wₗ' := ⊤) (Wᵣ' := ⊤)
-      F (by simp) (by simp) m n)).symm.trans
-        (SpanBicat.isIso_mapComp_iff_preservesLimit (Wₗ' := ⊤) (Wᵣ' := ⊤)
-          (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) F (by simp) (by simp) m n))
+    IsIsoCell ((mapOplax F).mapComp m n) ↔ PreservesLimit (cospan m.r n.l) F :=
+  (isIsoCell_mapOplax_mapComp_iff_spanBicat F m n).trans
+    (SpanBicat.isIso_mapComp_iff_preservesLimit (Wₗ' := ⊤) (Wᵣ' := ⊤)
+      (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) F (by simp) (by simp) m n)
 
 /-- The induced oplax span double functor has invertible composition comparisons exactly
 when the original functor preserves pullbacks. -/
-theorem forall_isIsoCell_mapOplax_mapComp_iff (F : C ⥤ D) :
+theorem forall_isIsoCell_mapOplax_mapComp_iff_preservesLimitsOfShape (F : C ⥤ D) :
     (∀ {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c),
       IsIsoCell ((mapOplax F).mapComp m n)) ↔ PreservesLimitsOfShape WalkingCospan F := by
   rw [← SpanBicat.forall_isIso_mapComp_iff_preservesLimitsOfShape F]
-  constructor
-  · intro h a b c m n
-    exact (SpanBicat.isIso_mapComp_iff_preservesLimit
-      (Wₗ' := ⊤) (Wᵣ' := ⊤) F (by simp) (by simp) m n).mpr
-      ((isIsoCell_mapOplax_mapComp_iff F (a := ⟨a.of⟩) (b := ⟨b.of⟩) (c := ⟨c.of⟩) m n).mp
-        (h (a := ⟨a.of⟩) (b := ⟨b.of⟩) (c := ⟨c.of⟩) m n))
-  · intro h a b c m n
-    exact (isIsoCell_mapOplax_mapComp_iff F m n).mpr
-      ((SpanBicat.isIso_mapComp_iff_preservesLimit F (by simp) (by simp)
-        (Wₗ' := ⊤) (Wᵣ' := ⊤)
-        (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n).mp
-          (h (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n))
+  exact ⟨fun h a b c m n ↦
+      (isIsoCell_mapOplax_mapComp_iff_spanBicat F (a := ⟨a.of⟩) (b := ⟨b.of⟩) (c := ⟨c.of⟩)
+        m n).mp (h (a := ⟨a.of⟩) (b := ⟨b.of⟩) (c := ⟨c.of⟩) m n),
+    fun h a b c m n ↦
+      (isIsoCell_mapOplax_mapComp_iff_spanBicat F m n).mpr
+        (h (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n)⟩
 
 instance isIsoCell_mapOplax_mapComp (F : C ⥤ D) {a b c : SpanDbl C}
     (m : Loose a b) (n : Loose b c) [PreservesLimit (cospan m.r n.l) F] :
     IsIsoCell ((mapOplax F).mapComp m n) :=
-  (isIsoCell_mapOplax_mapComp_iff F m n).mpr inferInstance
+  (isIsoCell_mapOplax_mapComp_iff_preservesLimit F m n).mpr inferInstance
+
+@[reassoc (attr := simp)]
+theorem invCell_mapOplax_mapComp_hom_πₗ (F : C ⥤ D) {a b c : SpanDbl C}
+    (m : Loose a b) (n : Loose b c) [PreservesLimit (cospan m.r n.l) F] :
+    FramedHom.hom (invCell ((mapOplax F).mapComp m n)) ≫
+        F.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) =
+      SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+        (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) := by
+  have h := congrArg (fun α ↦ FramedHom.hom α ≫
+    SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+      (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n))
+    (invCell_vcomp ((mapOplax F).mapComp m n))
+  rw [vcomp_hom, Category.assoc, mapOplax_mapComp_hom, SpanBicat.mapComp_hom_πₗ,
+    cellId_hom, Category.id_comp] at h
+  exact h
+
+@[reassoc (attr := simp)]
+theorem invCell_mapOplax_mapComp_hom_πᵣ (F : C ⥤ D) {a b c : SpanDbl C}
+    (m : Loose a b) (n : Loose b c) [PreservesLimit (cospan m.r n.l) F] :
+    FramedHom.hom (invCell ((mapOplax F).mapComp m n)) ≫
+        F.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) =
+      SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+        (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) := by
+  have h := congrArg (fun α ↦ FramedHom.hom α ≫
+    SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+      (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n))
+    (invCell_vcomp ((mapOplax F).mapComp m n))
+  rw [vcomp_hom, Category.assoc, mapOplax_mapComp_hom, SpanBicat.mapComp_hom_πᵣ,
+    cellId_hom, Category.id_comp] at h
+  exact h
 
 /-- A pullback-preserving functor induces a pseudo double functor between span double
 categories. -/
+-- Exposed so its endpoint and loose-arrow maps compute in the comparison-cell apex lemmas.
+@[expose]
 noncomputable def mapPseudo (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F] :
     PseudoDoubleFunctor (SpanDbl C) (SpanDbl D) :=
   PseudoDoubleFunctor.ofOplax (mapOplax F)
@@ -212,15 +265,88 @@ theorem mapPseudo_toPrelaxDoubleFunctor (F : C ⥤ D)
     [PreservesLimitsOfShape WalkingCospan F] :
     (mapPseudo F).toPrelaxDoubleFunctor = mapPrelax F := (rfl)
 
+@[simp]
+theorem mapPseudo_mapUnit_hom_hom (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    (a : SpanDbl C) :
+    FramedHom.hom ((mapPseudo F).mapUnit a).hom = 𝟙 (F.obj a.of) := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapUnit, CellIso.symm_hom,
+    OplaxDoubleFunctor.mapUnitIso_inv, cell_cast_hom, invCell_mapOplax_mapUnit_hom]
+
+@[simp]
+theorem mapPseudo_mapUnit_inv_hom (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    (a : SpanDbl C) :
+    FramedHom.hom ((mapPseudo F).mapUnit a).inv = 𝟙 (F.obj a.of) := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapUnit, CellIso.symm_inv,
+    OplaxDoubleFunctor.mapUnitIso_hom, mapOplax_mapUnit_hom]
+
+@[simp]
+theorem mapPseudo_mapComp_inv_hom (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) :
+    FramedHom.hom ((mapPseudo F).mapComp m n).inv =
+      (SpanBicat.mapComp (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
+        F (by simp) (by simp) m n).hom := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_inv,
+    IsIsoCell.toGlobularIso_hom, mapOplax_mapComp_hom]
+
+@[simp]
+theorem mapPseudo_mapComp_hom_hom_πₗ (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) :
+    FramedHom.hom ((mapPseudo F).mapComp m n).hom ≫
+        F.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) =
+      SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+        (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_hom, IsIsoCell.toGlobularIso_inv,
+    cell_cast_hom]
+  exact invCell_mapOplax_mapComp_hom_πₗ F m n
+
+@[simp]
+theorem mapPseudo_mapComp_hom_hom_πₗ_assoc (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) {Z : D} (h : F.obj m.apex ⟶ Z) :
+    FramedHom.hom ((mapPseudo F).mapComp m n).hom ≫
+        F.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) ≫ h =
+      SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+        (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) ≫ h := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_hom, IsIsoCell.toGlobularIso_inv,
+    cell_cast_hom]
+  exact invCell_mapOplax_mapComp_hom_πₗ_assoc F m n h
+
+@[simp]
+theorem mapPseudo_mapComp_hom_hom_πᵣ (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) :
+    FramedHom.hom ((mapPseudo F).mapComp m n).hom ≫
+        F.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) =
+      SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+        (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_hom, IsIsoCell.toGlobularIso_inv,
+    cell_cast_hom]
+  exact invCell_mapOplax_mapComp_hom_πᵣ F m n
+
+@[simp]
+theorem mapPseudo_mapComp_hom_hom_πᵣ_assoc (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan F]
+    {a b c : SpanDbl C} (m : Loose a b) (n : Loose b c) {Z : D} (h : F.obj n.apex ⟶ Z) :
+    FramedHom.hom ((mapPseudo F).mapComp m n).hom ≫
+        F.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) ≫ h =
+      SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
+        (Span.map F (by simp) (by simp) m) (Span.map F (by simp) (by simp) n) ≫ h := by
+  dsimp only [mapPseudo]
+  rw [PseudoDoubleFunctor.ofOplax_mapComp, CellIso.symm_hom, IsIsoCell.toGlobularIso_inv,
+    cell_cast_hom]
+  exact invCell_mapOplax_mapComp_hom_πᵣ_assoc F m n h
+
 /-- A natural transformation induces a tight transformation of the corresponding oplax
 span double functors, with apex component at each span. -/
 noncomputable def mapNatTrans {F G : C ⥤ D} (α : F ⟶ G) : mapOplax F ⟶ mapOplax G where
-  app a := InducedCategory.homMk (α.app a.of)
-  naturality {a b} f := InducedCategory.hom_ext (α.naturality f.hom)
+  toNatTrans := Functor.whiskerRight
+    (Functor.whiskerLeft (inducedFunctor (SpanDbl.of (C := C))) α) (ofCat D)
   appLoose m := FramedHom.ofNatTrans α (by simp) (by simp) (by simp) (by simp) m
-  naturality_cell β := by
-    apply cell_ext
-    exact α.naturality β.hom
+  naturality_cell β :=
+    FramedHom.ofNatTrans_naturality α (by simp) (by simp) (by simp) (by simp) β
   mapUnit_compat a := by
     exact FramedHom.ofNatTrans_mapIdIso α (by simp) (by simp) (by simp) (by simp) ⟨a.of⟩
   mapComp_compat {a b c} m n := by
@@ -239,9 +365,18 @@ theorem mapNatTrans_appLoose_hom {F G : C ⥤ D} (α : F ⟶ G) {a b : SpanDbl C
 theorem mapNatTrans_id (F : C ⥤ D) : mapNatTrans (𝟙 F) = 𝟙 (mapOplax F) := by
   refine OplaxTightTrans.ext (fun a ↦ ?_) (fun {a b} m ↦ ?_)
   · apply InducedCategory.hom_ext
+    have h₁ := congrArg (fun τ : (mapPrelax F) ⟶ (mapPrelax F) ↦ (τ.app a).hom)
+      (OplaxTightTrans.id_toPrelaxTightTrans (mapOplax F))
+    have h₂ := congrArg (fun τ : (mapPrelax F).toFunctor ⟶ (mapPrelax F).toFunctor ↦
+      (τ.app a).hom) (PrelaxTightTrans.id_toNatTrans (mapOplax F).toPrelaxDoubleFunctor)
+    rw [mapNatTrans_app_hom, NatTrans.id_app, h₁, h₂, NatTrans.id_app, InducedCategory.id_hom]
     rfl
   · apply cell_ext
-    rw [cell_cast_hom]
+    have h₁ := congrArg (fun τ : (mapPrelax F) ⟶ (mapPrelax F) ↦ FramedHom.hom (τ.appLoose m))
+      (OplaxTightTrans.id_toPrelaxTightTrans (mapOplax F))
+    have h₂ := congrArg FramedHom.hom
+      (PrelaxTightTrans.id_appLoose (mapOplax F).toPrelaxDoubleFunctor m)
+    rw [cell_cast_hom, mapNatTrans_appLoose_hom, NatTrans.id_app, h₁, h₂, cellId_hom]
     rfl
 
 @[simp]
@@ -249,10 +384,20 @@ theorem mapNatTrans_comp {F G H : C ⥤ D} (α : F ⟶ G) (β : G ⟶ H) :
     mapNatTrans (α ≫ β) = mapNatTrans α ≫ mapNatTrans β := by
   refine OplaxTightTrans.ext (fun a ↦ ?_) (fun {a b} m ↦ ?_)
   · apply InducedCategory.hom_ext
-    rfl
+    have h₁ := congrArg (fun τ : (mapPrelax F) ⟶ (mapPrelax H) ↦ (τ.app a).hom)
+      (OplaxTightTrans.comp_toPrelaxTightTrans (mapNatTrans α) (mapNatTrans β))
+    have h₂ := congrArg (fun τ : (mapPrelax F).toFunctor ⟶ (mapPrelax H).toFunctor ↦
+      (τ.app a).hom) (PrelaxTightTrans.comp_toNatTrans
+        (mapNatTrans α).toPrelaxTightTrans (mapNatTrans β).toPrelaxTightTrans)
+    rw [mapNatTrans_app_hom, NatTrans.comp_app, h₁, h₂, NatTrans.comp_app,
+      InducedCategory.comp_hom, mapNatTrans_app_hom, mapNatTrans_app_hom]
   · apply cell_ext
-    rw [cell_cast_hom]
-    rfl
+    have h₁ := congrArg (fun τ : (mapPrelax F) ⟶ (mapPrelax H) ↦ FramedHom.hom (τ.appLoose m))
+      (OplaxTightTrans.comp_toPrelaxTightTrans (mapNatTrans α) (mapNatTrans β))
+    have h₂ := congrArg FramedHom.hom (PrelaxTightTrans.comp_appLoose
+      (mapNatTrans α).toPrelaxTightTrans (mapNatTrans β).toPrelaxTightTrans m)
+    rw [cell_cast_hom, mapNatTrans_appLoose_hom, NatTrans.comp_app, h₁, h₂, vcomp_hom,
+      mapNatTrans_appLoose_hom, mapNatTrans_appLoose_hom]
 
 /-- The action of spans on the category of functors and natural transformations. -/
 -- Exposed so its object map computes in the type of mapFunctor_map.
