@@ -24,9 +24,8 @@ coefficients are the weighted discrete coefficients on the band and vanish outsi
 
 * J. Shen, T. Tang and L.-L. Wang, *Spectral Methods: Algorithms, Analysis and Applications*,
   Springer, 2011, (2.50)–(2.51), pp. 35–36, for the symmetric interpolant and its coefficients.
-* The proof uses Mathlib's `ZMod.dft` and Tau Ceti's `sampleDFT`. The related half-open-band
-  interpolation theorem `NASC.existsUnique_trigonometric_interpolant` in
-  [lean-NASC](https://github.com/bjbraams/lean-NASC) uses the Vandermonde matrix.
+* The related half-open-band interpolation theorem `NASC.existsUnique_trigonometric_interpolant`
+  in [lean-NASC](https://github.com/bjbraams/lean-NASC).
 -/
 
 public section
