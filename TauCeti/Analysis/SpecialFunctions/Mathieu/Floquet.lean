@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.BasicSolutions
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Translations
@@ -212,7 +213,7 @@ theorem exists_mathieuFloquet_iff (a q ν : ℂ) :
       Complex.cos (π * ν) = mathieuWI a q π := by
   rw [exists_mathieuSolution_forall_add_pi_eq_mul_iff]
   simpa only [mul_right_comm _ I] using
-    Complex.exp_mul_I_sq_sub_two_mul_add_one_eq_zero_iff (mathieuWI a q π) (π * ν)
+    (Complex.cos_eq_iff_quadratic (z := π * ν) (w := mathieuWI a q π)).symm
 
 /-- **Floquet's theorem, matrix form** (DLMF 28.2.14–28.2.15). For `ν ∈ ℂ` there is a nontrivial
 solution with `w(z + π) = e^{iπν} w(z)` iff `e^{iπν}` is an eigenvalue of the matrix 28.2.15. -/
@@ -280,8 +281,7 @@ theorem IsMathieuSolution.floquet_or {ν : ℂ} (hc : Complex.cos (π * ν) = ma
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ring
   refine Or.inr ⟨hs, fun h ↦ hv fun z ↦ congrFun h z, fun z ↦ ?_⟩
-  have hchar := (Complex.exp_mul_I_sq_sub_two_mul_add_one_eq_zero_iff
-    (mathieuWI a q π) (π * ν)).2 hc
+  have hchar := Complex.cos_eq_iff_quadratic.1 hc
   rw [mul_right_comm _ ν I] at hchar
   have h2 := hw.add_pi_add_sub_pi (z + π)
   rw [add_sub_cancel_right] at h2

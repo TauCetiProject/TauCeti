@@ -47,20 +47,6 @@ open scoped Real
 
 namespace Complex
 
-/-- The exponential multiplier `exp (z * I)` solves `ρ² - 2cρ + 1 = 0` exactly when
-`cos z = c`. -/
-theorem exp_mul_I_sq_sub_two_mul_add_one_eq_zero_iff (c z : ℂ) :
-    exp (z * I) ^ 2 - 2 * c * exp (z * I) + 1 = 0 ↔ cos z = c := by
-  have hρ : exp (z * I) * exp (-z * I) = 1 := by
-    rw [neg_mul, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
-  have h2 := two_cos (x := z)
-  constructor <;> intro h
-  · have h' : exp (z * I) * (2 * cos z - 2 * c) = 0 := by
-      linear_combination h + exp (z * I) * h2 + hρ
-    have := (mul_eq_zero.1 h').resolve_left (exp_ne_zero _)
-    linear_combination this / 2
-  · linear_combination 2 * exp (z * I) * h - exp (z * I) * h2 - hρ
-
 /-- Every complex number is the cosine of a number with real part in `[0, π]`. -/
 theorem exists_cos_eq_re_mem_Icc (c : ℂ) : ∃ θ : ℂ, cos θ = c ∧ θ.re ∈ Icc 0 π := by
   obtain ⟨z, rfl⟩ := cos_surjective c
