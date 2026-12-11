@@ -68,37 +68,32 @@ theorem exists_mem_adeleSchwartzBruhat_nonneg_integral_eq_one_support_subset {U 
     rw [Function.mem_support] at hx
     exact hgU (Function.mem_support.mpr (right_ne_zero_of_mul hx))
 
-/-- Integrating against the periodization of a real Schwartz–Bruhat test function pairs its
+/-- Integrating against the periodization of a Schwartz–Bruhat test function pairs its
 Fourier samples with the Fourier samples of `F` at opposite frequencies. -/
 theorem
   _root_.MeasureTheory.Integrable.integrable_and_integral_mul_tsum_eq_tsum_adeleSelfDualFourier_mul
-    {F k : 𝔸[K] → ℝ} (hF : Integrable F μ)
-    (hkS : (fun x ↦ (k x : ℂ)) ∈ adeleSchwartzBruhat K) :
+    {F k : 𝔸[K] → ℂ} (hF : Integrable F μ) (hkS : k ∈ adeleSchwartzBruhat K) :
     Integrable (fun x ↦ F x * (∑' ξ : K, k (ιK ξ + x))) μ ∧
-      (↑(∫ x, F x * (∑' ξ : K, k (ιK ξ + x)) ∂μ) : ℂ) =
-        ∑' ξ : K, adeleSelfDualFourier K (fun x ↦ (k x : ℂ)) (ιK ξ) *
-          adeleSelfDualFourier K (fun x ↦ (F x : ℂ)) (ιK (-ξ)) := by
-  let c (ξ : K) := adeleSelfDualFourier K (fun x ↦ (k x : ℂ)) (ιK ξ)
-  let G (ξ : K) (x : 𝔸[K]) := c ξ * (adeleAddChar K (-(x * ιK (-ξ))) • (F x : ℂ))
+      (∫ x, F x * (∑' ξ : K, k (ιK ξ + x)) ∂μ) =
+        ∑' ξ : K, adeleSelfDualFourier K k (ιK ξ) * adeleSelfDualFourier K F (ιK (-ξ)) := by
+  let c (ξ : K) := adeleSelfDualFourier K k (ιK ξ)
+  let G (ξ : K) (x : 𝔸[K]) := c ξ * (adeleAddChar K (-(x * ιK (-ξ))) • F x)
   have hG (ξ : K) : Integrable (G ξ) μ := by
     have hi := (VectorFourier.fourierIntegral_convergent_iff (e := adeleAddChar K)
-      (L := LinearMap.mul 𝔸[K] 𝔸[K]) continuous_adeleAddChar continuous_mul
-      (f := fun x ↦ (F x : ℂ)) (ιK (-ξ))).mpr hF.ofReal
+      (L := LinearMap.mul 𝔸[K] 𝔸[K]) continuous_adeleAddChar continuous_mul (ιK (-ξ))).mpr hF
     exact hi.const_mul (c ξ)
   have hc : Summable fun ξ ↦ ‖c ξ‖ := (summable_algebraMap_of_mem_adeleSchwartzBruhat
     (adeleSelfDualFourier_mem_adeleSchwartzBruhat hkS)).norm
   have hGc (ξ : K) (x : 𝔸[K]) : ‖G ξ x‖ = ‖c ξ‖ * ‖F x‖ := by
-    simp only [G, norm_mul, Circle.norm_smul, Complex.norm_real]
+    simp only [G, norm_mul, Circle.norm_smul]
   have hGsum : Summable fun ξ ↦ ∫ x, ‖G ξ x‖ ∂μ := by
     simpa only [hGc, integral_const_mul] using hc.mul_right (∫ x, ‖F x‖ ∂μ)
-  have hsum (x : 𝔸[K]) : HasSum (fun ξ ↦ G ξ x) ((F x * ∑' ξ : K, k (ιK ξ + x) : ℝ) : ℂ) := by
-    have H := (hasSum_adeleSelfDualFourier_mul_adeleAddChar hkS x).mul_right (F x : ℂ)
+  have hsum (x : 𝔸[K]) : HasSum (fun ξ ↦ G ξ x) (F x * ∑' ξ : K, k (ιK ξ + x)) := by
+    have H := (hasSum_adeleSelfDualFourier_mul_adeleAddChar hkS x).mul_right (F x)
     simpa only [c, G, map_neg, mul_neg, neg_neg, Circle.smul_def, smul_eq_mul, mul_assoc,
-      Complex.ofReal_mul, Complex.ofReal_tsum, mul_comm (F x : ℂ)] using H
-  refine ⟨Integrable.iff_ofReal.mpr
-    (integrable_of_hasSum_of_summable_integral_norm hG hGsum (Eventually.of_forall hsum)), ?_⟩
+      mul_comm (F x)] using H
+  refine ⟨integrable_of_hasSum_of_summable_integral_norm hG hGsum (Eventually.of_forall hsum), ?_⟩
   have hpoint (x : 𝔸[K]) := (hsum x).tsum_eq
-  rw [← integral_complex_ofReal]
   simp only [← hpoint, ← integral_tsum_of_summable_integral_norm hG hGsum]
   exact tsum_congr fun ξ ↦ by simp only [G, c, integral_const_mul, adeleSelfDualFourier_apply]
 
@@ -112,8 +107,15 @@ private theorem integrable_and_integral_mul_tsum_le_of_sum_norm_adeleSelfDualFou
     Integrable (fun x ↦ F x * (∑' ξ : K, k (ιK ξ + x))) μ ∧
       (∫ x, F x * (∑' ξ : K, k (ιK ξ + x)) ∂μ) ≤ B := by
   let c (ξ : K) := adeleSelfDualFourier K (fun x ↦ (k x : ℂ)) (ιK ξ)
-  obtain ⟨hI, hInt⟩ := hF.integrable_and_integral_mul_tsum_eq_tsum_adeleSelfDualFourier_mul hkS
-  refine ⟨hI, ?_⟩
+  have hFC : Integrable (fun x ↦ (F x : ℂ)) μ := hF.ofReal
+  obtain ⟨hI, hInt⟩ := hFC.integrable_and_integral_mul_tsum_eq_tsum_adeleSelfDualFourier_mul hkS
+  have hcoe : (fun x ↦ (F x : ℂ) * ∑' ξ : K, (k (ιK ξ + x) : ℂ)) =
+      fun x ↦ ((F x * ∑' ξ : K, k (ιK ξ + x) : ℝ) : ℂ) := by
+    funext x
+    simp only [Complex.ofReal_mul, Complex.ofReal_tsum]
+  rw [hcoe] at hI hInt
+  rw [integral_complex_ofReal] at hInt
+  refine ⟨Integrable.iff_ofReal.mpr hI, ?_⟩
   have hc₁ (ξ : K) : ‖c ξ‖ ≤ 1 := by
     simpa only [c, adeleSelfDualFourier_eq_fourierIntegral, Complex.norm_real,
       Real.norm_of_nonneg (hk₀ _), hk₁] using
