@@ -81,10 +81,7 @@ private theorem RMFBound.eLpNorm_le_of_finite_range (h : RMFBound 𝕜 X p C) [I
   have hR : (fun x ↦ ‖rademacherMaximalFunction 𝕜 f n x‖ₑ) ∘ π =
       fun ω ↦ ‖rademacherMaximalFunction 𝕜 g n ω‖ₑ := by
     funext ω
-    simp only [Function.comp_apply, rademacherMaximalFunction_def]
-    congr 3
-    funext j
-    exact congrFun (hfg j (Nat.le_of_lt_succ j.isLt)) ω
+    exact congrArg (‖·‖ₑ) (rademacherMaximalFunction_congr fun j hj ↦ congrFun (hfg j hj) ω)
   have hRf : AEStronglyMeasurable (rademacherMaximalFunction 𝕜 f n) ν :=
     aestronglyMeasurable_rademacherMaximalFunction fun j _ ↦
       ((hf.stronglyAdapted j).mono (F.le j)).aestronglyMeasurable
@@ -249,10 +246,7 @@ theorem rmfBound_iff_forall_martingaleOnCover_int (hp : 1 ≤ p) :
   have hR (ω : S) : ‖rademacherMaximalFunction 𝕜 f N ω‖ₑ ≤
       ⨆ (a : ℤ) (M : ℕ), ‖rademacherMaximalFunction 𝕜 (fun j : ℕ ↦ f (τ (a + j))) M ω‖ₑ := by
     refine le_iSup_of_le 0 (le_iSup_of_le N (le_of_eq ?_))
-    rw [rademacherMaximalFunction_def, rademacherMaximalFunction_def]
-    congr 3
-    funext j
-    simp [hτdef, Nat.le_of_lt_succ j.isLt]
+    exact congrArg (‖·‖ₑ) (rademacherMaximalFunction_congr fun j hj ↦ by simp [hτdef, hj])
   have hfN : ⨆ n, eLpNorm (f (τ n)) (.ofReal p) ν ≤ eLpNorm (f N) (.ofReal p) ν :=
     iSup_le fun n ↦ hf.martingaleOnCover.eLpNorm_le (min_le_right _ _) hp'
   calc eLpNorm (rademacherMaximalFunction 𝕜 f N) (.ofReal p) ν

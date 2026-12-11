@@ -34,14 +34,16 @@ then the `Lᵖ` norm of the Rademacher maximal function of the first exceeds tha
 at most `(N + 1) δ`.
 
 The predicate `TauCeti.RMFBound 𝕜 X p C` records the RMF property of `X` with exponent `p` and
-constant `C`, tested on martingales on finite probability spaces. Its constant is at least `1` on
-a nontrivial space, and complete inner product spaces satisfy it with Doob's constant. The
-extension to general filtrations, to all horizons and to two-sided paths is in
+constant `C`, tested on martingales on finite probability spaces. For a positive exponent its
+constant is at least `1` on a nontrivial space, and for `1 < p` complete inner product spaces
+satisfy it with Doob's constant `p / (p - 1)`. The extension to general filtrations, to all
+horizons and to two-sided paths is in
 `TauCeti.Probability.Martingale.RademacherMaximalFunction.OnCover`.
 
 ## Main declarations
 
 * `TauCeti.rademacherMaximalFunction`: the Rademacher maximal function `R_N f`.
+* `TauCeti.rademacherMaximalFunction_congr`: `R_N f (ω)` depends only on `f₀(ω), …, f_N(ω)`.
 * `TauCeti.rademacherMaximalFunction_monotone`: `R_N f` increases with the horizon `N`.
 * `TauCeti.partialSups_norm_le_rademacherMaximalFunction` and
   `TauCeti.eLpNorm_partialSups_norm_le_eLpNorm_rademacherMaximalFunction`: domination of the
@@ -60,8 +62,9 @@ extension to general filtrations, to all horizons and to two-sided paths is in
   Rademacher maximal function of a martingale with values in a complete inner product space on a
   finite measure space.
 * `TauCeti.RMFBound`: the RMF property with exponent `p` and constant `C`.
-* `TauCeti.RMFBound.one_le`, `TauCeti.rmfBound_of_innerProductSpace`: the constant is at least
-  `1`, and inner product spaces have the RMF property with constant `p / (p - 1)`.
+* `TauCeti.RMFBound.one_le`, `TauCeti.rmfBound_of_innerProductSpace`: for a positive exponent
+  the constant is at least `1`, and complete inner product spaces have the RMF property with
+  constant `p / (p - 1)` for `1 < p`.
 
 ## References
 
@@ -103,6 +106,14 @@ theorem rademacherMaximalFunction_def (f : ℕ → Ω → E) (N : ℕ) (ω : Ω)
 theorem rademacherMaximalFunction_nonneg (f : ℕ → Ω → E) (N : ℕ) (ω : Ω) :
     0 ≤ rademacherMaximalFunction 𝕜 f N ω :=
   rademacherMaximalNorm_nonneg _
+
+/-- The Rademacher maximal function of a path at `ω` depends only on the values of the path at
+`ω` up to time `N`: paths agreeing there, possibly at points of different spaces, have the same
+Rademacher maximal function. -/
+theorem rademacherMaximalFunction_congr {Ω' : Type*} {f : ℕ → Ω → E} {g : ℕ → Ω' → E} {N : ℕ}
+    {ω : Ω} {ω' : Ω'} (h : ∀ j ≤ N, f j ω = g j ω') :
+    rademacherMaximalFunction 𝕜 f N ω = rademacherMaximalFunction 𝕜 g N ω' :=
+  congrArg (rademacherMaximalNorm 𝕜) (funext fun j ↦ h j (Nat.le_of_lt_succ j.isLt))
 
 /-- Every value of the path up to time `N` has norm at most the Rademacher maximal function. -/
 theorem norm_le_rademacherMaximalFunction (f : ℕ → Ω → E) {j N : ℕ} (hj : j ≤ N) (ω : Ω) :
@@ -266,8 +277,9 @@ constant `C`: for every martingale `f` on a finite probability space and every h
 
 The exponent is meant to be at least `1` and `X` complete. For `p ≤ 0` both sides are
 `eLpNorm _ 0 _ = 0`, so the predicate holds trivially. For an incomplete `X`, `Martingale` uses
-Mathlib's conditional expectation, which is `0` there, so the predicate tests a different class of
-sequences and is only a junk value. Theorems about it assume what they need. -/
+Mathlib's conditional expectation, which degenerates there (its `L¹` part is `0`), so the
+predicate tests a different class of sequences and is only a junk value. Theorems about it
+assume what they need. -/
 def RMFBound (p : ℝ) (C : ℝ≥0) : Prop :=
   ∀ (S : Type) [Fintype S] [a : MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν]
     (F : Filtration ℕ a) (f : ℕ → S → X), Martingale f F ν → ∀ N : ℕ,
@@ -319,10 +331,10 @@ theorem rmfBound_of_innerProductSpace {𝕜 H : Type*} [RCLike 𝕜] [NormedAddC
   intro S _ _ ν _ F f hf N
   have hp' : 1 < ENNReal.ofReal p := by simpa using hp
   refine (hf.eLpNorm_rademacherMaximalFunction_le N hp' ENNReal.ofReal_ne_top).trans_eq ?_
-  congr 1
+  -- `ENNReal.ofReal p / (ENNReal.ofReal p - 1) = ENNReal.ofReal (p / (p - 1))`, and
+  -- `ENNReal.ofReal x` is by definition the coercion of `x.toNNReal`.
   rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ zero_le_one,
-    ← ENNReal.ofReal_div_of_pos (sub_pos.2 hp)]
-  rfl
+    ← ENNReal.ofReal_div_of_pos (sub_pos.2 hp), ENNReal.ofReal]
 
 end RMF
 
