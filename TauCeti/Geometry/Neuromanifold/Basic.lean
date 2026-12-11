@@ -37,8 +37,8 @@ coefficient image. Parameter equivalence coincides with coefficient equality exa
 is injective on the coefficient image (`Set.InjOn E (Set.range c)`), in which case evaluation
 identifies the coefficient image with the realized-function type. When `E` is globally
 injective (faithful), realization fibres over evaluations `E v` are coefficient preimages
-`c ⁻¹' {v}`. These comparisons only use injectivity of `E`, so they apply to every
-presentation, linear or not.
+`c ⁻¹' {v}` even for `v` outside the coefficient image. None of these results requires
+linearity of `E`.
 
 The definitions follow Marchetti–Shahverdi–Mereta–Trager–Kohn,
 *Algebra Unveils Deep Learning — An Invitation to Neuroalgebraic Geometry*,
@@ -264,12 +264,14 @@ theorem forall_identifiableAt_iff_injective {f : W → X → Y} {s : Setoid W}
     ext w v
     simp
   rw [forall_identifiableAt_iff_eq, eq_comm, ← hker]
+  -- Expose the quotient lift to apply Mathlib's criterion for its injectivity.
+  unfold quotientParametrization
   exact (Setoid.lift_injective_iff_ker_eq_of_le (f := parametrization f) (r := s)
     (fun _ _ hvw => Subtype.ext (h hvw))).symm
 
-/-! ### Faithful presentations -/
+/-! ### Presentations -/
 
-section Faithful
+section Presentations
 
 variable {V : Type*} {f : W → X → Y} {E : V → X → Y} {c : W → V}
 
@@ -324,13 +326,14 @@ noncomputable def rangeEquivRealizedFunctions (hE : Set.InjOn E (Set.range c))
   (rangeEquivRealizedFunctions hE h).symm_apply_eq.mpr
     (rangeEquivRealizedFunctions_rangeFactorization hE h w).symm
 
-/-- Evaluating the inverse identification at a realized function recovers that function. -/
+/-- Applying `E` to the coefficient assigned by the inverse identification recovers the
+original realized function. -/
 theorem apply_coe_rangeEquivRealizedFunctions_symm (hE : Set.InjOn E (Set.range c))
     (h : ∀ w, E (c w) = f w) (g : realizedFunctions f) :
     E ((rangeEquivRealizedFunctions hE h).symm g : V) = g := by
   simpa only [coe_rangeEquivRealizedFunctions_apply] using
     congrArg Subtype.val ((rangeEquivRealizedFunctions hE h).apply_symm_apply g)
 
-end Faithful
+end Presentations
 
 end TauCeti.Neuromanifold
