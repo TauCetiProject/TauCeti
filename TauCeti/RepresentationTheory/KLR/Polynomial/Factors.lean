@@ -15,10 +15,10 @@ import Mathlib.Tactic.Ring
 /-!
 # Regular factors for the polynomial representation
 
-For distinct colours, the quiver Hecke parameter polynomial has a unit leading coefficient
-in its first variable. Normalizing by that unit gives a monic polynomial even after
-specializing the second variable. Consequently its substitution at two distinct strand
-variables is regular over every commutative coefficient ring.
+This module imports single-factor monicity and regularity from
+`TauCeti.RepresentationTheory.KLR.Parameters.Specialization` and proves regularity of
+`rename ![a, b] (Q i j)` for distinct colours and strand variables over every commutative
+coefficient ring. It also proves regularity of the ordered crossing factors below.
 
 Ordering the colours gives factors `crossingFactor i j`, equal to `Q i j` when `i < j`
 and to one when `j < i`, with value zero on the diagonal. They are the coefficients of the
@@ -30,7 +30,7 @@ regularity makes these operators injective.
 
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.3, Propositions 3.7–3.8.
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
-  Khovanov–Lauda–Rouquier algebras*, §4, for monicity in the cyclotomic finiteness argument.
+  Khovanov–Lauda–Rouquier algebras*, §4.
 -/
 
 public section
