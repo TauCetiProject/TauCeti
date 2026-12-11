@@ -36,4 +36,13 @@ theorem StronglyMeasurable.radialRetraction (hr : StronglyMeasurable r)
   simp_rw [TauCeti.radialRetraction_def]
   exact (measurable_const.min (hr.measurable.div hf.norm.measurable)).stronglyMeasurable.smul hf
 
+/-- Radial retraction preserves almost everywhere strong measurability, with a radius
+that is itself almost everywhere strongly measurable. -/
+theorem AEStronglyMeasurable.radialRetraction_real {μ : Measure α}
+    (hr : AEStronglyMeasurable r μ) (hf : AEStronglyMeasurable f μ) :
+    AEStronglyMeasurable (fun x ↦ TauCeti.radialRetraction (r x) (f x)) μ := by
+  simp_rw [TauCeti.radialRetraction_def]
+  exact (aemeasurable_const.min (hr.aemeasurable.div hf.norm.aemeasurable))
+    |>.aestronglyMeasurable.smul hf
+
 end MeasureTheory
