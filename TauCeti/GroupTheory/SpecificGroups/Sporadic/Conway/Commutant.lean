@@ -126,7 +126,7 @@ private theorem exists_permutationAut_apply_two_eq {i : Fin 24} (hi0 : i ≠ 0) 
     fin_cases a <;> fin_cases b <;> simp_all
   obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 3) (by norm_num)
     ⟨![0, 1, 2], by decide⟩ ⟨![0, 1, i], hinj⟩
-  exact ⟨σ, hσ 0, hσ 1, hσ 2⟩
+  exact ⟨σ, by simpa using hσ 0, by simpa using hσ 1, by simpa using hσ 2⟩
 
 /-- A Golay automorphism fixing the coordinates `0` and `1` and carrying `2` and `3` to two
 given distinct coordinates other than `0` and `1`. -/
@@ -145,7 +145,7 @@ private theorem exists_permutationAut_apply_two_eq_apply_three_eq {i k : Fin 24}
     fin_cases a <;> fin_cases b <;> simp_all
   obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 4) (by norm_num)
     ⟨![0, 1, 2, 3], by decide⟩ ⟨![0, 1, i, k], hinj⟩
-  exact ⟨σ, hσ 0, hσ 1, hσ 2, hσ 3⟩
+  exact ⟨σ, by simpa using hσ 0, by simpa using hσ 1, by simpa using hσ 2, by simpa using hσ 3⟩
 
 /-- A Golay codeword vanishing at the coordinates `0`, `1` and `3` and not at `2`: the third row
 of the generator matrix. -/
@@ -156,9 +156,12 @@ private theorem exists_code_apply :
   have h : ∀ k : Fin 12, (Pi.single 2 1 ᵥ* generator) (Fin.castAdd 12 k) =
       (Pi.single 2 1 : Fin 12 → ZMod 2) k := fun k ↦ by
     rw [vecMul_generator, Fin.append_left]
-  exact ⟨Multiplicative.ofAdd ⟨Pi.single 2 1 ᵥ* generator,
-    code_def ▸ Matrix.mem_generatedBy_iff.mpr ⟨_, rfl⟩⟩, (h 0).trans (by decide),
-    (h 1).trans (by decide), (h 2).trans (by decide), (h 3).trans (by decide)⟩
+  refine ⟨Multiplicative.ofAdd ⟨Pi.single 2 1 ᵥ* generator,
+    code_def ▸ Matrix.mem_generatedBy_iff.mpr ⟨_, rfl⟩⟩, ?_, ?_, ?_, ?_⟩
+  · simpa using h 0
+  · simpa using h 1
+  · simpa using h 2
+  · simpa using h 3
 
 /-! ### The commutant of the monomial part -/
 
@@ -173,15 +176,14 @@ private theorem comm_coordPermHom (hA : CommutesWithStabilizer A)
     {σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup}
     (h0 : (σ : Equiv.Perm (Fin 24)) 0 = 0) (h1 : (σ : Equiv.Perm (Fin 24)) 1 = 1)
     (x : Fin 24 → ℚ) : A (coordPermHom σ x) = coordPermHom σ (A x) :=
-  hA _ (by rw [map_smul, map_add, coordPermHom_single, coordPermHom_single, h0, h1]) x
+  hA _ (by simp only [map_smul, map_add, coordPermHom_single, h0, h1]) x
 
 /-- The sign change at a Golay codeword vanishing at `0` and `1` fixes `(4, 4, 0, …, 0) / 2`. -/
 private theorem comm_signChangeHom (hA : CommutesWithStabilizer A)
     {c : Multiplicative BinaryGolay.code.toAddSubgroup}
     (h0 : (c.toAdd : Fin 24 → ZMod 2) 0 = 0) (h1 : (c.toAdd : Fin 24 → ZMod 2) 1 = 0)
     (x : Fin 24 → ℚ) : A (signChangeHom c x) = signChangeHom c (A x) :=
-  hA _ (by rw [map_smul, map_add, signChangeHom_single, signChangeHom_single, ite_eq_left h0,
-    ite_eq_left h1]) x
+  hA _ (by simp only [map_smul, map_add, signChangeHom_single, h0, h1, ite_true]) x
 
 /-- The columns of `A` away from `0` and `1`: `A eᵢ = d eᵢ` with `d` the entry at `(2, 2)`. -/
 private theorem apply_single_of_ne (hA : CommutesWithStabilizer A) {i : Fin 24} (hi0 : i ≠ 0)
@@ -221,17 +223,16 @@ private theorem apply_single_zero (hA : CommutesWithStabilizer A) :
       A (Pi.single 0 1) 0 • Pi.single 0 1 + A (Pi.single 0 1) 1 • Pi.single 1 1 := by
   obtain ⟨c, hc0, hc1, hc2, -⟩ := exists_code_apply
   funext k
-  rw [Pi.add_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
   obtain rfl | hk0 := eq_or_ne k 0
-  · rw [Pi.single_eq_same, Pi.single_eq_of_ne (by decide), mul_one, mul_zero, add_zero]
+  · simp
   obtain rfl | hk1 := eq_or_ne k 1
-  · rw [Pi.single_eq_same, Pi.single_eq_of_ne (by decide), mul_one, mul_zero, zero_add]
+  · simp
   -- A Golay automorphism fixing `0` and `1` carries the entry at `(2, 0)` to the one at `(k, 0)`.
   obtain ⟨σ, hσ0, hσ1, hσ2⟩ := exists_permutationAut_apply_two_eq hk0 hk1
   have h := apply_single_perm_of_comm (comm_coordPermHom hA hσ0 hσ1) 2 0
   rw [hσ0, hσ2] at h
-  rw [h, apply_single_eq_zero_of_comm (comm_signChangeHom hA hc0 hc1) (by rw [hc0, hc2]; decide),
-    Pi.single_eq_of_ne hk0, Pi.single_eq_of_ne hk1, mul_zero, mul_zero, add_zero]
+  rw [h, apply_single_eq_zero_of_comm (comm_signChangeHom hA hc0 hc1) (by rw [hc0, hc2]; decide)]
+  simp [hk0, hk1]
 
 /-- The column `1` of `A` is the column `0` with the coordinates `0` and `1` exchanged. -/
 private theorem apply_single_one (hA : CommutesWithStabilizer A) :
@@ -239,14 +240,14 @@ private theorem apply_single_one (hA : CommutesWithStabilizer A) :
       A (Pi.single 0 1) 1 • Pi.single 0 1 + A (Pi.single 0 1) 0 • Pi.single 1 1 := by
   obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 2) (by norm_num)
     ⟨![0, 1], by decide⟩ ⟨![1, 0], by decide⟩
-  have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = 1 := hσ 0
-  have hσ1 : (σ : Equiv.Perm (Fin 24)) 1 = 0 := hσ 1
+  have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = 1 := by simpa using hσ 0
+  have hσ1 : (σ : Equiv.Perm (Fin 24)) 1 = 0 := by simpa using hσ 1
   have h := hA (coordPermHom σ) (by
-    rw [map_smul, map_add, coordPermHom_single, coordPermHom_single, hσ0, hσ1, add_comm])
-    (Pi.single 0 1)
+    simp only [map_smul, map_add, coordPermHom_single, hσ0, hσ1, add_comm]) (Pi.single 0 1)
   rw [coordPermHom_single, hσ0] at h
-  rw [h, congrArg (coordPermHom σ) (apply_single_zero hA), map_add, map_smul, map_smul,
-    coordPermHom_single, coordPermHom_single, hσ0, hσ1, add_comm]
+  rw [h, congrArg (coordPermHom σ) (apply_single_zero hA)]
+  simp only [map_add, map_smul, coordPermHom_single, hσ0, hσ1]
+  exact add_comm _ _
 
 /-! ### Conway's isometry -/
 
@@ -279,10 +280,10 @@ private theorem sub_eq_of_apply_single (hA : CommutesWithStabilizer A) {α β d 
     (hi : ∀ i : Fin 24, i ≠ 0 → i ≠ 1 → A (Pi.single i 1) = d • Pi.single i 1) : α - β = d := by
   obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 4) (by norm_num)
     ⟨![0, 1, 2, 3], by decide⟩ ⟨![2, 3, 0, 1], by decide⟩
-  have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = 2 := hσ 0
-  have hσ1 : (σ : Equiv.Perm (Fin 24)) 1 = 3 := hσ 1
-  have hσ2 : (σ : Equiv.Perm (Fin 24)) 2 = 0 := hσ 2
-  have hσ3 : (σ : Equiv.Perm (Fin 24)) 3 = 1 := hσ 3
+  have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = 2 := by simpa using hσ 0
+  have hσ1 : (σ : Equiv.Perm (Fin 24)) 1 = 3 := by simpa using hσ 1
+  have hσ2 : (σ : Equiv.Perm (Fin 24)) 2 = 0 := by simpa using hσ 2
+  have hσ3 : (σ : Equiv.Perm (Fin 24)) 3 = 1 := by simpa using hσ 3
   have hτ : standardSextet 0 = 0 ∧ standardSextet 1 = 0 ∧ standardSextet 2 = 0 := by
     rw [standardSextet_def]
     decide
@@ -311,9 +312,8 @@ private theorem sub_eq_of_apply_single (hA : CommutesWithStabilizer A) {α β d 
 /-- The pairing with `(4, 4, 0, …, 0) / 2` is the sum of the coordinates at `0` and `1`. -/
 private theorem leechLattice_form_basePair (x : Fin 24 → ℚ) :
     leechLattice.form x ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) = x 0 + x 1 := by
-  rw [leechLattice_form, ConstructionA.form_apply, dotProduct_smul, dotProduct_add,
-    dotProduct_single, dotProduct_single]
-  simp only [smul_eq_mul, mul_one]
+  simp only [leechLattice_form, ConstructionA.form_apply, dotProduct_smul, dotProduct_add,
+    dotProduct_single, smul_eq_mul, mul_one]
   ring
 
 /-- An endomorphism with the columns `A e₀ = α e₀ + β e₁`, `A e₁ = β e₀ + α e₁` and
@@ -385,8 +385,8 @@ theorem forall_apply_comm_iff_of_mem_vectorsOfNorm_four {v : leechLattice}
           ((h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) : Module.End ℚ (Fin 24 → ℚ))) := by
       intro g hg x
       have hgv : (h * g * h⁻¹) (v : Fin 24 → ℚ) = v := by
-        rw [Isometry.mul_apply, Isometry.mul_apply, ← hh, Isometry.inv_apply,
-          Isometry.symm_apply_apply, hv₀e, hg]
+        rw [← hh]
+        simp only [Isometry.mul_apply, Isometry.inv_apply, Isometry.symm_apply_apply, hv₀e, hg]
       have h' := hA _ hgv (h x)
       simp only [Isometry.mul_apply, Isometry.inv_apply, Isometry.symm_apply_apply] at h'
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Isometry.coe_toLinearEquiv]
@@ -403,9 +403,10 @@ theorem forall_apply_comm_iff_of_mem_vectorsOfNorm_four {v : leechLattice}
     rw [hform] at hx
     simpa [hh] using hx
   · rintro ⟨a, b, hab⟩ g hg x
-    rw [hab, hab, map_add, map_smul, map_smul, hg]
-    nth_rewrite 1 [← hg]
-    rw [Isometry.map_app]
+    -- The isometry `g` fixes `v`, so it preserves the pairing with `v`.
+    have hgv := g.map_app x v
+    rw [hg] at hgv
+    simp only [hab, map_add, map_smul, hg, hgv]
 
 /-! ### Invariant bilinear forms -/
 
@@ -431,12 +432,15 @@ theorem forall_apply_apply_eq_iff_of_mem_vectorsOfNorm_four {v : leechLattice}
       obtain ⟨y, rfl⟩ : ∃ y', g y' = y := ⟨g.symm y, g.apply_symm_apply y⟩
       rw [map_sub, LinearMap.sub_apply, sub_eq_zero, hA, hβ g hg, Isometry.map_app, hA]
     refine ⟨a, b, fun x y ↦ ?_⟩
-    rw [← hA, hab, map_add, map_smul, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, leechLattice.isSymm.eq v y, mul_assoc]
+    rw [← hA, hab, leechLattice.isSymm.eq y v]
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+    ring
   · rintro ⟨a, b, hab⟩ g hg x y
-    rw [hab, hab, Isometry.map_app]
-    nth_rewrite 1 2 [← hg]
-    rw [Isometry.map_app, Isometry.map_app]
+    -- The isometry `g` fixes `v`, so it preserves the pairing with `v`.
+    have hgv (z : Fin 24 → ℚ) : leechLattice.form (g z) v = leechLattice.form z v := by
+      have h := g.map_app z v
+      rwa [hg] at h
+    rw [hab, hab, Isometry.map_app, hgv, hgv]
 
 /-! ### Invariant subspaces -/
 
@@ -455,18 +459,17 @@ private theorem coeff_of_isIdempotentElem {v : Fin 24 → ℚ} (hv : leechLattic
       h ((mul_eq_zero.mp (by linear_combination h0 : a * (a - 1) = 0)).imp id sub_eq_zero.mp)
     have htop : ℚ ∙ v = ⊤ := eq_top_iff.mpr fun x _ ↦ by
       have h1 := hPP x
-      rw [hab x, hab, map_add, map_smul, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-        LinearMap.smul_apply, hv] at h1
+      simp only [hab, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hv] at h1
       have h2 : (a * a - a) • x = ((1 - 2 * a - 4 * b) * b * leechLattice.form x v) • v := by
         linear_combination (norm := module) h1
       refine Submodule.mem_span_singleton.mpr
         ⟨(a * a - a)⁻¹ * ((1 - 2 * a - 4 * b) * b * leechLattice.form x v), ?_⟩
-      rw [mul_smul, ← h2, smul_smul, inv_mul_cancel₀ ha, one_smul]
+      rw [mul_smul, ← h2, inv_smul_smul₀ ha]
     have hrank := finrank_span_singleton (K := ℚ) hv0
     rw [htop, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrank
     norm_num at hrank
   · have h1 := hPP v
-    rw [hab v, hv, map_add, map_smul, map_smul, hab v, hv] at h1
+    simp only [hab, hv, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply] at h1
     have h2 : ((a + 4 * b) * (a + 4 * b - 1)) • v = 0 := by
       linear_combination (norm := module) h1
     exact (mul_eq_zero.mp ((smul_eq_zero.mp h2).resolve_right hv0)).imp id fun h ↦ by
@@ -488,9 +491,8 @@ private theorem exists_projection_apply_eq {v : leechLattice}
         exact (leechLattice.isPosDef_iff.mp isPosDef_leechLattice x h0).ne' (hx' x hx))
   refine ⟨hc, (forall_apply_comm_iff_of_mem_vectorsOfNorm_four hv).mp fun g hg x ↦ ?_⟩
   have hg' : g⁻¹ (v : Fin 24 → ℚ) = v := by
-    rw [Isometry.inv_apply]
-    conv_lhs => rw [← hg]
-    exact g.symm_apply_apply _
+    have h := g.symm_apply_apply (v : Fin 24 → ℚ)
+    rwa [hg] at h
   have hcomm : Commute (W.projection _ hc)
       ((g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) : Module.End ℚ (Fin 24 → ℚ)) :=
     (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection hc)).mpr
@@ -523,17 +525,20 @@ theorem eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_m
   · -- The projection vanishes.
     obtain rfl : b = 0 := by linarith
     exact .inl ((Submodule.eq_bot_iff W).mpr fun x hx ↦ by
-      rw [← (hmem x).mp hx, hab, zero_smul, zero_mul, zero_smul, add_zero])
+      rw [← (hmem x).mp hx, hab]
+      simp)
   · -- The projection is the orthogonal projection onto `v`.
     refine .inr (.inl (le_antisymm (fun x hx ↦ ?_) ?_))
     · rw [← (hmem x).mp hx, hab, zero_smul, zero_add]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
     · refine (Submodule.span_singleton_le_iff_mem _ _).mpr ((hmem _).mpr ?_)
-      rw [hab, hv4, zero_smul, zero_add, show b * 4 = 1 by linarith, one_smul]
+      rw [hab, hv4, show b * 4 = 1 by linarith]
+      simp
   · -- The projection is the orthogonal projection onto the complement of `v`.
     refine .inr (.inr (.inl (Submodule.ext fun x ↦ ?_)))
-    rw [hmem, hab, one_smul, add_eq_left, smul_eq_zero, or_iff_left hv0, mul_eq_zero,
-      or_iff_right (by linarith : b ≠ 0), LinearMap.BilinForm.mem_orthogonal_iff]
+    have hb0 : b ≠ 0 := by linarith
+    rw [hmem, hab, LinearMap.BilinForm.mem_orthogonal_iff]
+    simp only [one_smul, add_eq_left, smul_eq_zero, mul_eq_zero, hv0, hb0, or_false, false_or]
     refine ⟨fun h n hn ↦ ?_, fun h ↦ ?_⟩
     · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hn
       rw [map_smul, LinearMap.smul_apply, leechLattice.isSymm.eq (v : Fin 24 → ℚ) x, h, smul_zero]
@@ -542,7 +547,8 @@ theorem eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_m
   · -- The projection is the identity.
     obtain rfl : b = 0 := by linarith
     exact .inr (.inr (.inr (eq_top_iff.mpr fun x _ ↦ (hmem x).mpr (by
-      rw [hab, one_smul, zero_mul, zero_smul, add_zero]))))
+      rw [hab]
+      simp))))
 
 end Co0
 
