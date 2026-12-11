@@ -90,6 +90,21 @@ private theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ}
   exact MeromorphicFunction.mul_apply_of_eq_coe (L.derivWeierstrassPMeromorphicFunction_apply_mk hz)
     (MeromorphicFunction.inv_apply_of_eq_coe h2 two_ne_zero)
 
+/-- If the prime `𝔭` of the coordinate ring of `E_L` gives the place at the class of `z`, then `𝔭`
+contains every `a` that is `u - c` in the function field, for a rational function `u` whose
+meromorphic function on `ℂ / L` takes the value `c` at the class of `z`. -/
+private theorem mem_asIdeal_of_functionFieldEquiv_apply_eq {z : ℂ}
+    {𝔭 : IsDedekindDomain.HeightOneSpectrum L.weierstrassCurve.toAffine.CoordinateRing}
+    (h𝔭 : Place.ofPrime ℂ L.weierstrassCurve.toAffine.FunctionField 𝔭 =
+      (MeromorphicFunction.place (mk z)).map L.functionFieldEquiv.symm)
+    {a : L.weierstrassCurve.toAffine.CoordinateRing}
+    {u : L.weierstrassCurve.toAffine.FunctionField} {c : ℂ}
+    (ha : algebraMap _ L.weierstrassCurve.toAffine.FunctionField a = u - algebraMap ℂ _ c)
+    (hu : L.functionFieldEquiv u (mk z) = (c : OnePoint ℂ)) : a ∈ 𝔭.asIdeal := by
+  rw [← Place.valuation_ofPrime_algebraMap_lt_one_iff ℂ L.weierstrassCurve.toAffine.FunctionField,
+    h𝔭, ha, L.valuation_map_place_lt_one_iff, map_sub, AlgEquiv.commutes]
+  exact MeromorphicFunction.sub_algebraMap_apply_eq_zero hu
+
 /-- **The isomorphism `ℂ(E_L) ≃ₐ[ℂ] M(ℂ / L)` matches points with places**: it carries the place
 of the point `P(z) = (℘(z), ℘'(z) / 2)` of `E_L` to the place at the class of `z` in `ℂ / L`. -/
 theorem map_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ) :
@@ -110,18 +125,12 @@ theorem map_pointEquivDegreeOnePlace_weierstrassPoint (z : ℂ) :
   rw [L.weierstrassPoint_of_notMem hz, coe_pointEquivDegreeOnePlace_some]
   obtain ⟨𝔭, h𝔭⟩ := (Place.exists_eq_ofPrime_iff_valuation_X_le_one Q).2
     ((L.valuation_map_place_X_le_one_iff z).2 hz)
-  have hX : CoordinateRing.XClass L.weierstrassCurve.toAffine (℘[L] z) ∈ 𝔭.asIdeal := by
-    rw [← Place.valuation_ofPrime_algebraMap_lt_one_iff ℂ L.weierstrassCurve.toAffine.FunctionField,
-      h𝔭, algebraMap_XClass, hQ, L.valuation_map_place_lt_one_iff, map_sub, AlgEquiv.commutes,
-      functionFieldEquiv_genericX]
-    exact MeromorphicFunction.sub_algebraMap_apply_eq_zero
-      (L.weierstrassPMeromorphicFunction_apply_mk hz)
-  have hY : CoordinateRing.YClass L.weierstrassCurve.toAffine (C (℘'[L] z / 2)) ∈ 𝔭.asIdeal := by
-    rw [← Place.valuation_ofPrime_algebraMap_lt_one_iff ℂ L.weierstrassCurve.toAffine.FunctionField,
-      h𝔭, algebraMap_YClass, hQ, L.valuation_map_place_lt_one_iff, map_sub, AlgEquiv.commutes,
-      functionFieldEquiv_genericY]
-    exact MeromorphicFunction.sub_algebraMap_apply_eq_zero
-      (L.derivWeierstrassPMeromorphicFunction_div_two_apply_mk hz)
+  have hX : CoordinateRing.XClass L.weierstrassCurve.toAffine (℘[L] z) ∈ 𝔭.asIdeal :=
+    L.mem_asIdeal_of_functionFieldEquiv_apply_eq (h𝔭.trans hQ) (algebraMap_XClass _ _) <| by
+      rw [functionFieldEquiv_genericX, L.weierstrassPMeromorphicFunction_apply_mk hz]
+  have hY : CoordinateRing.YClass L.weierstrassCurve.toAffine (C (℘'[L] z / 2)) ∈ 𝔭.asIdeal :=
+    L.mem_asIdeal_of_functionFieldEquiv_apply_eq (h𝔭.trans hQ) (algebraMap_YClass _ _) <| by
+      rw [functionFieldEquiv_genericY, L.derivWeierstrassPMeromorphicFunction_div_two_apply_mk hz]
   rw [← h𝔭, CoordinateRing.eq_pointPlace_of_mem_asIdeal (L.nonsingular_weierstrassP hz).left hX hY]
 
 /-- The valuation of a rational function on `E_L` at the place of `P(z)` is the valuation at the

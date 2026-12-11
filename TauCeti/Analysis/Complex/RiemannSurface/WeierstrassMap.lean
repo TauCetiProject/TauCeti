@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Degree
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Torus
 public import TauCeti.Analysis.Complex.RiemannSurface.SphereMap
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -19,10 +21,12 @@ import TauCeti.Geometry.Manifold.Instances.Quotient
 # The Weierstrass `℘` function as a degree-two map from a torus to the sphere
 
 Let `L` be a period pair and `X = ℂ / L` the complex torus, the orbit space
-`AddAction.orbitRel.Quotient L.lattice ℂ` with its quotient complex structure. The Weierstrass
-function `℘` is periodic, so it descends to `PeriodPair.torusWeierstrassP L : X → ℂ`. It is
-meromorphic on `X` (`PeriodPair.meromorphicAt_torusWeierstrassP`), with a double pole at the
-class of `0` and no other poles, so it defines a finite holomorphic map
+`AddAction.orbitRel.Quotient L.lattice ℂ` with its quotient complex structure. An elliptic
+function for `L` descends to `X` (`TauCeti.AddAction.orbitRelQuotientLift`), where it is meromorphic
+(`PeriodPair.IsEllipticFunction.meromorphicAt_orbitRelQuotientLift`). The descent of the
+Weierstrass function `℘` is `PeriodPair.torusWeierstrassP L : X → ℂ`. It is meromorphic on `X`
+(`PeriodPair.meromorphicAt_torusWeierstrassP`), with a double pole at the class of `0` and no
+other poles, so it defines a finite holomorphic map
 `PeriodPair.weierstrassSphereMap L : X → ℙ¹` to the Riemann sphere whose only point over `∞` is
 the class of `0`.
 
@@ -44,6 +48,8 @@ made here.
 
 ## Main declarations
 
+* `PeriodPair.IsEllipticFunction.meromorphicAt_orbitRelQuotientLift`: an elliptic function
+  descends to a meromorphic function on the torus `ℂ / L`.
 * `PeriodPair.torusWeierstrassP`: `℘` on the torus `ℂ / L`.
 * `PeriodPair.weierstrassSphereMap`: the finite holomorphic map `ℂ / L → ℙ¹` defined by `℘`.
 * `PeriodPair.weierstrassSphereMap_eq_infty_iff`: its only pole is the class of `0`.
@@ -80,19 +86,43 @@ variable (L : PeriodPair)
 /-- The orbit projection `ℂ → ℂ / L`. -/
 local notation "mk" => Quotient.mk (AddAction.orbitRel L.lattice ℂ)
 
+/-! ### Elliptic functions on the torus -/
+
+namespace IsEllipticFunction
+
+variable {L} {f : ℂ → ℂ}
+
+/-- An elliptic function for `L` is invariant under translation by the vectors of `L.lattice`. -/
+theorem map_vadd (hf : L.IsEllipticFunction f) (l : L.lattice) (z : ℂ) : f (l +ᵥ z) = f z := by
+  rw [Submodule.vadd_def, vadd_eq_add, add_comm]
+  exact hf.periodic l l.property z
+
+/-- **An elliptic function descends to a meromorphic function on the torus** `ℂ / L`. -/
+theorem meromorphicAt_orbitRelQuotientLift (hf : L.IsEllipticFunction f)
+    (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
+    MeromorphicAt (TauCeti.AddAction.orbitRelQuotientLift f hf.map_vadd) x := by
+  have h := TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq
+    (TauCeti.AddAction.orbitRelQuotientLift f hf.map_vadd) x
+  rw [TauCeti.AddAction.orbitRelQuotientLift_comp_mk] at h
+  rw [meromorphicAt_def]
+  exact (hf.meromorphic _).congr (h.symm.filter_mono nhdsWithin_le_nhds)
+
+end IsEllipticFunction
+
 /-! ### The Weierstrass function on the torus -/
 
-/-- **The Weierstrass function on the torus** `ℂ / L`: the descent of the lattice-periodic
-function `℘[L]`. Its value at the class of `0` is the junk value `℘[L] 0 = 0`. -/
-def torusWeierstrassP : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ :=
-  Quotient.lift ℘[L] fun z w h ↦ by
-    obtain ⟨l, rfl⟩ := h
-    simp only [Submodule.vadd_def, vadd_eq_add]
-    rw [add_comm, weierstrassP_add_coe]
+/-- **The Weierstrass function on the torus** `ℂ / L`: the descent of the elliptic function
+`℘[L]`. Its value at the class of `0` is the junk value `℘[L] 0 = 0`. -/
+@[expose] def torusWeierstrassP : AddAction.orbitRel.Quotient L.lattice ℂ → ℂ :=
+  TauCeti.AddAction.orbitRelQuotientLift ℘[L] L.isEllipticFunction_weierstrassP.map_vadd
 
 @[simp]
 theorem torusWeierstrassP_mk (z : ℂ) : L.torusWeierstrassP (mk z) = ℘[L] z :=
-  (rfl)
+  TauCeti.AddAction.orbitRelQuotientLift_mk z
+
+/-- The Weierstrass function on the torus pulls back to `℘[L]` on `ℂ`. -/
+theorem torusWeierstrassP_comp_mk : L.torusWeierstrassP ∘ mk = ℘[L] :=
+  TauCeti.AddAction.orbitRelQuotientLift_comp_mk
 
 /-- The Weierstrass function on the torus takes the junk value `0` at the class of `0`. -/
 @[simp]
@@ -109,21 +139,18 @@ theorem torusWeierstrassP_neg (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
 
 /-- The Weierstrass function on the torus is meromorphic at every point. -/
 theorem meromorphicAt_torusWeierstrassP (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
-    MeromorphicAt L.torusWeierstrassP x := by
-  rw [meromorphicAt_def]
-  exact (L.meromorphic_weierstrassP _).congr
-    ((TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq L.torusWeierstrassP x).symm.filter_mono
-      nhdsWithin_le_nhds)
+    MeromorphicAt L.torusWeierstrassP x :=
+  L.isEllipticFunction_weierstrassP.meromorphicAt_orbitRelQuotientLift x
 
 /-- The order of the Weierstrass function on the torus at `x` is the order of `℘` at the
 coordinate of `x`. -/
 private theorem meromorphicOrderAt_torusWeierstrassP_eq
     (x : AddAction.orbitRel.Quotient L.lattice ℂ) :
     meromorphicOrderAt L.torusWeierstrassP x = _root_.meromorphicOrderAt ℘[L] (chartAt ℂ x x) := by
+  have h := TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq L.torusWeierstrassP x
+  rw [torusWeierstrassP_comp_mk] at h
   rw [meromorphicOrderAt_def]
-  exact _root_.meromorphicOrderAt_congr
-    ((TauCeti.comp_chartAt_addQuotient_symm_eventuallyEq L.torusWeierstrassP x).filter_mono
-      nhdsWithin_le_nhds)
+  exact _root_.meromorphicOrderAt_congr (h.filter_mono nhdsWithin_le_nhds)
 
 /-- **`℘` has a double pole at the class of `0`.** -/
 @[simp]
@@ -139,6 +166,7 @@ theorem continuousAt_torusWeierstrassP {x : AddAction.orbitRel.Quotient L.lattic
   have hmem : chartAt ℂ x x ∉ L.lattice := by
     rwa [← Submodule.orbitRelQuotient_mk_eq_zero_iff, TauCeti.addQuotientMk_chartAt_self]
   refine ContinuousAt.congr ?_ (TauCeti.eventuallyEq_comp_chartAt_addQuotient _ x).symm
+  rw [torusWeierstrassP_comp_mk]
   exact ((L.analyticOnNhd_weierstrassP _ hmem).continuousAt).comp
     ((chartAt ℂ x).continuousAt (mem_chart_source ℂ x))
 
