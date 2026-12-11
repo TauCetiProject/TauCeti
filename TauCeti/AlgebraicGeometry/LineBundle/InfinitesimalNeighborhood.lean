@@ -108,7 +108,7 @@ theorem exists_forall_infinitesimalNeighborhood_trivial_imp_mk_eq_one [IsNoether
           N.nonvanishingLocus (t - g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge s) :=
         ⟨hi, hy⟩
       rw [h₀] at h
-      exact h
+      exact Opens.mem_bot.1 h
     have h₂ := mem_nonvanishingLocus_sub (ht.ge (Set.mem_univ y)) h₁
     rw [sub_sub_cancel, Scheme.Hom.nonvanishingLocus_pullbackSectionsLE] at h₂
     exact h₂.2

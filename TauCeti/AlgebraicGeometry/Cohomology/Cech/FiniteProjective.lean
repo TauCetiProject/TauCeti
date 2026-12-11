@@ -117,6 +117,15 @@ def orderedCechComplexToExtend [LinearOrder ι] :
     embeddingUpNat
 
 variable (R) in
+/-- `orderedCechComplexToExtend` is the extension from `ℕ` to `ℤ` of the inverse of
+`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
+lemma orderedCechComplexToExtend_eq [LinearOrder ι] :
+    orderedCechComplexToExtend R U M = HomologicalComplex.extendMap
+      (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
+      embeddingUpNat :=
+  (rfl)
+
+variable (R) in
 /-- The comparison from the ordered to the full Čech complex is a homotopy equivalence. -/
 lemma homotopyEquivalences_orderedCechComplexToExtend [LinearOrder ι] :
     HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ)

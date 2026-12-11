@@ -233,6 +233,7 @@ theorem cechComplexBaseChangeIso_hom_f_zero_oneTmul [Finite ι] (U : ι → X.Op
         ((sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M))
         (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s) := by
   let P := (sectionsBasePresheafFunctor R).obj M
+  let F := ModuleCat.extendScalars.{u, u, u} (algebraMap R R')
   let A := sectionsPullbackExtend H.toCommSq M
   let ε := cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
     ((sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M))
@@ -245,11 +246,16 @@ theorem cechComplexBaseChangeIso_hom_f_zero_oneTmul [Finite ι] (U : ι → X.Op
         (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply H.toCommSq M _
           s).trans (Scheme.Hom.pullbackSectionsLE_top g M s).symm
   -- Evaluate the compatibility of the augmentations with `cechComplexBaseChangeIso` at `1 ⊗ s`.
-  exact (congrArg (fun x ↦ (cechComplexBaseChangeIso H U M hU).hom.f 0 x)
-    (ModuleCat.ExtendScalars.map_oneTmul _ (cechAugmentation₀ U isTerminalTop P) s).symm).trans <|
-      (ConcreteCategory.congr_hom
-        (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU) _).trans <|
-          (ConcreteCategory.comp_apply (A.app (op ⊤)) ε _).trans (congrArg (fun x ↦ ε x) hA)
+  let e := (cechComplexBaseChangeIso H U M hU).hom.f 0
+  let δ := cechAugmentation₀ U isTerminalTop P
+  let t := ModuleCat.ExtendScalars.oneTmul (algebraMap R R') (P.obj (op ⊤)) s
+  calc e (ModuleCat.ExtendScalars.oneTmul (algebraMap R R') _ (δ s))
+    _ = (F.map δ ≫ e) t := congrArg e (ModuleCat.ExtendScalars.map_oneTmul _ δ s).symm
+    _ = (A.app (op ⊤) ≫ ε) t :=
+        ConcreteCategory.congr_hom
+          (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU) t
+    _ = ε (A.app (op ⊤) t) := ConcreteCategory.comp_apply (A.app (op ⊤)) ε t
+    _ = ε (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s) := congrArg ε hA
 
 /-- If extension of scalars along `R → R'` preserves the kernel of the Čech differential of `M`
 from degree zero to degree one, then global sections commute with the base change: the component
