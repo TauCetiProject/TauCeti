@@ -18,7 +18,7 @@ similitude multiplier. Scalar matrices form a central subgroup with multiplier `
 Consequently the twist `θ r⁻ᵀ` has multiplier `μ⁻¹ θ²`. Applied pointwise to a representation
 and a unit-valued character, this computes the full multiplier of its twisted contragredient.
 
-The inverse-form identity `TauCeti.inv_mul_inv_mul_transpose_inv_eq_inv_smul_inv` is proved in
+The inverse-form identity `TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul` is proved in
 `TauCeti.LinearAlgebra.Matrix.Congruence`.
 For the standard alternating form, its inverse is its negative, so the contragredient remains
 in the same similitude group. The constructions here work in every characteristic and in rank zero.
