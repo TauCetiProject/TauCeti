@@ -105,7 +105,7 @@ theorem continuous_beltramiCoeff_toComplexEnd :
       LinearMap.beltramiCoeff (toComplexEnd T) (det_toComplexEnd_pos T) := by
   refine continuous_induced_rng.2 ?_
   simp_rw [Function.comp_def, LinearMap.beltramiCoeff_def]
-  exact continuous_conjCoeff_toComplexEnd.div continuous_complexCoeff_toComplexEnd
+  exact continuous_conjCoeff_toComplexEnd.div₀ continuous_complexCoeff_toComplexEnd
     fun T ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)
 
 /-- `GL⁺(2, ℝ)` through the coefficients `(a, μ)` of `T z = a (z + μ conj z)`: a homeomorphism
@@ -236,6 +236,7 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
           norm_ne_zero_iff.2 (LinearMap.complexCoeff_ne_zero (Matrix.GLPos.det_toComplexEnd_pos _))
     have h0 : Continuous fun g : GL2PlusCover ↦ g.phaseMap 0 :=
       continuous_phaseMap_apply.comp (continuous_id.prodMk continuous_const)
+    -- The components of `coords` are these maps, up to unfolding `Function.comp`.
     exact (continuous_ofReal.comp ((harg.div_const π).sub h0)).add
       ((continuous_ofReal.comp (hlog.div_const π)).mul continuous_const) |>.prodMk hμ
 
