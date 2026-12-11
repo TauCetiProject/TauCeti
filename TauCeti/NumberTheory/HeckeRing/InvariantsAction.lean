@@ -36,7 +36,9 @@ their actions (`HeckeCoset.invariantsHecke_comp`).
 * `HeckeCosetModule.coe_invariantsAction_apply`: `f` acts by `v ↦ ∑_{gH} f(g) ρ(g) v`, the Hecke
   operator (`Representation.heckeOperator`) of `f` viewed as a function on `G`.
 * `HeckeCosetModule.coe_invariantsAction_single_apply_eq_sum_of_isCosetSystem`: the action of a
-  double coset `D = ⊔ᵢ bᵢ H` on an invariant vector `v` is `∑ᵢ ρ(bᵢ) v`.
+  double coset `D = ⊔ᵢ bᵢ H` on an invariant vector `v` is `∑ᵢ ρ(bᵢ) v`;
+  `HeckeCosetModule.coe_invariantsAction_single_mk_apply_eq_sum_of_isCosetSystem`: the same for
+  the double coset of a given element `g ∈ Δ`, with `H g H = ⊔ᵢ bᵢ H`.
 
 ## References
 
@@ -118,5 +120,15 @@ theorem coe_invariantsAction_single_apply_eq_sum_of_isCosetSystem (D : HeckeCose
     (v : invariants (ρ.comp H.subtype)) :
     (invariantsAction ρ (single R D 1) v : V) = ∑ i, ρ (b i) (v : V) := by
   rw [invariantsAction_single, one_smul, D.invariantsHecke_eq_sum_of_isCosetSystem ρ hb]
+
+/-- **The action of the double coset of an element through its left cosets.** If `H g H = ⊔ᵢ bᵢ H`
+for `g ∈ Δ` and a finite coset system `b`, then the double coset of `g` acts on an `H`-invariant
+vector `v` by `∑ᵢ ρ(bᵢ) v`. -/
+theorem coe_invariantsAction_single_mk_apply_eq_sum_of_isCosetSystem (g : Δ) {ι : Type*}
+    [Fintype ι] {b : ι → G} (hb : H.IsCosetSystem H (g : G) b)
+    (v : invariants (ρ.comp H.subtype)) :
+    (invariantsAction ρ (single R (HeckeCoset.mk H H g) 1) v : V) = ∑ i, ρ (b i) (v : V) :=
+  coe_invariantsAction_single_apply_eq_sum_of_isCosetSystem ρ _
+    ((Subgroup.isCosetSystem_congr_of_mem (HeckeCoset.rep_mk_mem_doubleCoset g)).mpr hb) v
 
 end HeckeCosetModule

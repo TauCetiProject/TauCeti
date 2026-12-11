@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
@@ -167,6 +168,19 @@ theorem toRatAlgEquiv_smul (σ : ℂ ≃ₐ[K] ℂ) (f : Newform N k) :
 theorem conjAe_smul (f : Newform N k) : Complex.conjAe • f = f.conj :=
   smul_eq_iff.mpr fun n ↦ by rw [qExpansion_coeff_conj, Complex.conjAe_coe]
 
+/-- For a quartic nebentypus with `χ(u) = i`, complex conjugation sends `f` to `f.conj`, whose
+nebentypus `conj ∘ χ` takes the value `-i` at `u`. This is a Galois conjugate of `χ`, so the Galois
+orbit of the character is kept, but it is not `χ`, so the space of nebentypus `χ` is not. -/
+example (f : Newform N k) (u : (ZMod N)ˣ) (hu : (f.χ u : ℂ) = Complex.I) :
+    Complex.conjAe • f = f.conj ∧ ((Complex.conjAe • f).χ u : ℂ) = -Complex.I ∧
+      (Complex.conjAe • f).χ = (Units.map (Complex.conjAe : ℂ →* ℂ)).comp f.χ ∧
+      (Complex.conjAe • f).χ ≠ f.χ := by
+  have h : ((Complex.conjAe • f).χ u : ℂ) = -Complex.I := by
+    rw [coe_χ_smul_apply, hu, Complex.conjAe_coe, Complex.conj_I]
+  refine ⟨conjAe_smul f, h, χ_smul _ f, fun he ↦ Complex.I_ne_zero ?_⟩
+  rw [he, hu] at h
+  linear_combination h / 2
+
 end Action
 
 section Orbit
@@ -274,6 +288,17 @@ theorem natCard_orbit (f : Newform N k) :
     Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) = finrank ℚ (CoefficientField f) := by
   rw [Nat.card_congr (orbitEquivAlgHom f (CoefficientField_def f)), Nat.card_eq_fintype_card,
     AlgHom.card]
+
+/-- `Δ` has `K_f = ℚ`: every automorphism of `ℂ` fixes it, the identity being the only embedding
+of `K_f`, and its Galois orbit has `[K_f : ℚ] = 1` element. -/
+example : CoefficientField discriminantNewform = ⊥ ∧
+    (∀ σ : ℂ ≃ₐ[ℚ] ℂ, σ • discriminantNewform = discriminantNewform) ∧
+    Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) discriminantNewform) = 1 := by
+  have hcard : Nat.card (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) discriminantNewform) = 1 :=
+    Nat.card_eq_one_iff_unique.mpr ⟨⟨fun g g' ↦ Subtype.ext ((eq_discriminantNewform _).trans
+      (eq_discriminantNewform _).symm)⟩, ⟨⟨_, MulAction.mem_orbit_self _⟩⟩⟩
+  refine ⟨?_, fun σ ↦ eq_discriminantNewform _, hcard⟩
+  rw [← IntermediateField.finrank_eq_one_iff, ← natCard_orbit, hcard]
 
 /-- **Relative orbit cardinality.** The orbit of a newform `f` of nebentypus `χ` under the
 automorphisms of `ℂ` fixing the character field `ℚ(χ)` has `[K_f : ℚ(χ)]` elements. -/
