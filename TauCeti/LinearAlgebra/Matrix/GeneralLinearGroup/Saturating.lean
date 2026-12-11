@@ -47,10 +47,14 @@ modulo the integral units is the multiplier of `g`
   exactly when the columns of `(u⁻¹)ᵀ` span `Sⁿ + gᵀ Sⁿ`.
 * `Matrix.GeneralLinearGroup.isSaturating_one_of_mem`: `1` is saturating for a matrix with
   entries in `S`.
+* `Matrix.GeneralLinearGroup.IsSaturating.exists_det_eq_mul_of_transpose`: saturating matrices of
+  `g` and of `gᵀ` have the same determinant up to a unit of `S`, by comparing bases of
+  `Sⁿ ∩ gᵀSⁿ` and `Sⁿ + gᵀSⁿ`
+  (`TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`).
 * `Matrix.GeneralLinearGroup.IsSaturating.inv`, `IsSaturating.map_mul_mul_map`,
-  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL_one_sub`: the
-  compatibilities with inverses, with `GL_n(S)` on both sides, with block-diagonal matrices and
-  with cutting along idempotents.
+  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL_one_sub`,
+  `IsSaturating.map`: the compatibilities with inverses, with `GL_n(S)` on both sides, with
+  block-diagonal matrices, with cutting along idempotents and with ring homomorphisms.
 
 ## References
 
@@ -64,6 +68,10 @@ modulo the integral units is the multiplier of `g`
 The definition of saturating matrices follows `New.IsSaturating` in the file
 `src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.GeneralLinearGroup.IsSaturating.map` adapts `New.IsSaturating.map_of_le_comap` in
+`src/Lib/Weil/Construction/FiniteMultiplier.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from grh-lean), where it is stated for units of an arbitrary ring.
 -/
 
 public section
@@ -294,5 +302,44 @@ theorem IsSaturating.cutGL_mul_cutGL_one_sub {e : A} (he : IsIdempotentElem e) (
   · rw [he.val_inv_cutGL_mul_cutGL_one_sub, he.val_cutGL_mul_cutGL_one_sub,
       he.smul_add_smul_mul_smul_add_smul, hlm₁, hlm₂, smul_add, smul_add]
     abel
+
+/-! ### Ring homomorphisms and transposes -/
+
+/-- **Saturating matrices along a ring homomorphism.** If `σ : A →+* B` maps `S` into a subalgebra
+`S'` of `B`, then the image under `σ` of a saturating matrix of `g` is saturating for the image of
+`g`. -/
+theorem IsSaturating.map {R' B : Type*} [CommRing R'] [CommRing B] [Algebra R' B]
+    {S' : Subalgebra R' B} (σ : A →+* B) (hσ : ∀ x ∈ S, σ x ∈ S') (h : IsSaturating S g u) :
+    IsSaturating S' (map σ g) (map σ u) := by
+  obtain ⟨l, hl, m, hm, hlm⟩ := h.exists_inv_eq
+  have h_mem {P : Matrix n n A} (hP : P ∈ S.matrix) : P.map σ ∈ S'.matrix :=
+    Subalgebra.mem_matrix.2 fun i j ↦ hσ _ (Subalgebra.mem_matrix.1 hP i j)
+  refine ⟨h_mem h.val_mem, ?_, l.map σ, h_mem hl, m.map σ, h_mem hm, ?_⟩
+  · simpa [Matrix.map_mul] using h_mem h.mul_val_mem
+  · rw [← map_inv]
+    simpa only [val_map_apply, RingHom.mapMatrix_apply, map_add, map_mul] using
+      congrArg (σ.mapMatrix (m := n)) hlm
+
+/-- **Saturating matrices of the transpose.** If `u` is saturating for `g` and `u'` for the
+transpose `gᵀ`, then `det u' = det u · t` for a unit `t` of `S`. -/
+theorem IsSaturating.exists_det_eq_mul_of_transpose {u' : GL n A} (h : IsSaturating S g u)
+    (h' : IsSaturating S (transposeMulEquiv n g).unop u') :
+    ∃ t : Sˣ, det u' = det u * Units.map (S.val : S →* A) t := by
+  -- The columns of `gᵀ u'` span `Sⁿ ∩ gᵀ Sⁿ` and those of `(u⁻¹)ᵀ` span `Sⁿ + gᵀ Sⁿ`.
+  have hc := h'.inv.span_col_eq
+  rw [inv_inv] at hc
+  have hd := isSaturating_iff_span_col_transpose_eq.1 h
+  rw [← coe_unop_transposeMulEquiv (a := g), ← coe_inverseTranspose] at hd
+  obtain ⟨t, ht⟩ := TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup (S := S)
+    (w₁ := 1) (w₂ := (transposeMulEquiv n g).unop) (c := (transposeMulEquiv n g).unop * u')
+    (d := inverseTranspose u)
+    (by rwa [Units.val_one]) (by rwa [Units.val_one])
+  have h_det : det (inverseTranspose u) = (det u)⁻¹ := by
+    rw [← map_inv]
+    ext
+    simp [val_det_apply, coe_inverseTranspose, -coe_units_inv]
+  refine ⟨t, ?_⟩
+  rw [map_mul, map_one, one_mul, h_det, mul_assoc, mul_right_inj] at ht
+  rw [← ht, mul_comm (det u'), mul_inv_cancel_left]
 
 end Matrix.GeneralLinearGroup

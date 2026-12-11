@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Digraph.Hamiltonian
+public import TauCeti.Combinatorics.Digraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.Digraph.Basic
 
 /-!

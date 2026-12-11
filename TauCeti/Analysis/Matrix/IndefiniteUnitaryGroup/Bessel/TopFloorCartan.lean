@@ -133,7 +133,7 @@ theorem splitBoost_mulVec_single_z (k₀ : κ) (a : ℂ) (ha : 1 ≤ ‖a‖) :
 theorem frameGram_splitBoost_last_last (k₀ : κ) (a : ℂ) (ha : 1 ≤ ‖a‖) :
     frameGram (middleGram 1) ((splitBoost ϱ k₀ a ha : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (Fin.last ϱ) (Fin.last ϱ) = a := by
-  simp [splitBoostMatrix, Matrix.mul_apply, Fintype.sum_sum_type]
+  simp [splitBoostMatrix, Fintype.sum_sum_type]
 
 /-- For `c ≠ 0` the point `c / min(1, ‖c‖)` lies outside the open unit disc. -/
 theorem one_le_norm_div_min {c : ℂ} (hc : c ≠ 0) : 1 ≤ ‖c / (min 1 ‖c‖ : ℝ)‖ := by
@@ -188,7 +188,7 @@ variable {σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))}
 private theorem apply_z_z_eq_neg_frameGram (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
     G (BesselIndex.z ϱ κ) (BesselIndex.z ϱ κ) =
       -frameGram (middleGram 1) G (Fin.last ϱ) (Fin.last ϱ) := by
-  simp [Matrix.mul_apply, Fintype.sum_sum_type]
+  simp [Fintype.sum_sum_type]
 
 /-- For `σ ∈ H_ϱ`, the part of `σ z` in `X₀` has squared norm `‖h(z, σ z)‖² - 1`, since
 `h(σ z, σ z) = -1`. -/

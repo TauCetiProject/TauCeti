@@ -100,6 +100,18 @@ theorem conjTranspose_mul_self_eq_gram (A : Matrix m n 𝕜) :
   rw [Matrix.mul_apply, gram_apply, EuclideanSpace.inner_toLp_toLp]
   simp [dotProduct, mul_comm]
 
+omit [Fintype n] in
+/-- A square matrix is positive semidefinite of rank at most `Fintype.card m` exactly when it
+is the Gram matrix of a family of vectors in `EuclideanSpace 𝕜 m`. -/
+theorem posSemidef_and_rank_le_iff_eq_gram [Finite n] {B : Matrix n n 𝕜} :
+    B.PosSemidef ∧ B.rank ≤ Fintype.card m ↔
+      ∃ v : n → EuclideanSpace 𝕜 m, B = gram 𝕜 v := by
+  rw [posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self]
+  refine ⟨fun ⟨A, hA⟩ ↦ ⟨_, hA.trans (conjTranspose_mul_self_eq_gram A)⟩, fun ⟨v, hv⟩ ↦
+    ⟨of fun k i ↦ v i k, hv.trans ?_⟩⟩
+  rw [conjTranspose_mul_self_eq_gram]
+  simp only [of_apply, WithLp.toLp_ofLp]
+
 /-- A square matrix is positive semidefinite exactly when it is the Gram matrix of a family of
 vectors of the Euclidean space `EuclideanSpace 𝕜 n`. -/
 theorem posSemidef_iff_exists_eq_gram {B : Matrix n n 𝕜} :

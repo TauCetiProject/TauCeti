@@ -63,6 +63,10 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_add`, `TauCeti.cuspIntegral_sum`: additivity in the integrand, for
   integrands that are integrable along the geodesic.
 * `TauCeti.cuspIntegral_add_adjacent`: additivity, `∫_a^b + ∫_b^c = ∫_a^c`.
+* `TauCeti.integrableOn_resToImagAxis_Ici_of_integrableOn_ray`: integrability along the vertical
+  ray from `i` is integrability along the imaginary axis near `i∞`.
+* `TauCeti.hasDerivAt_integral_Ioi_ofComplex_add_mul_I`: the integral `τ ↦ ∫_τ^{i∞} F(z) dz`
+  along the vertical ray from `τ` is a primitive of `-F`.
 * `TauCeti.integral_Ioi_slash_eq_add_cuspIntegral`: the substitution `z ↦ g • z` in an integral
   from a point of `ℍ` to `i∞`,
   `∫_τ^{i∞} (F ∣[2] g)(z) dz = ∫_{g • τ}^{i∞} F(z) dz + ∫_{i∞}^{g • ∞} F(z) dz`.
@@ -541,6 +545,41 @@ private theorem integral_Ioi_eq_sub {Ψ : ℂ → ℂ} {G : ℍ → ℂ}
     (fun t ht ↦ by simpa [mul_comm I] using hasDerivAt_line hΨ τ I (hpos t ht))
     (hray.mul_const I) hlim
   simpa using h
+
+/-- Integrability of `F` along the vertical ray from `i` is integrability along the imaginary axis
+near `i∞`: both are integrals of `t ↦ F(i t)` over `t > 1`. -/
+theorem integrableOn_resToImagAxis_Ici_of_integrableOn_ray {F : ℍ → ℂ}
+    (h : IntegrableOn (fun t : ℝ ↦ F (ofComplex (UpperHalfPlane.I + t * I))) (Ioi 0)) :
+    IntegrableOn (resToImagAxis F) (Ici 1) := by
+  have hpre := (measurePreserving_add_right volume (1 : ℝ)).integrableOn_comp_preimage
+    (measurableEmbedding_addRight 1) (f := resToImagAxis F) (s := Ioi 1)
+  rw [preimage_add_const_Ioi, sub_self] at hpre
+  rw [integrableOn_Ici_iff_integrableOn_Ioi (hb := eNorm_ne_top), ← hpre]
+  refine h.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
+  have ht' : (0 : ℝ) < t + 1 := by linarith [ht.out]
+  rw [Function.comp_apply, resToImagAxis_of_pos _ ht']
+  dsimp only
+  congr 1
+  rw [ofComplex_apply_of_im_pos (by simpa [add_comm] using ht')]
+  ext
+  simp only [coe_I]
+  push_cast
+  ring
+
+/-- **The integral to `i∞` is a primitive of `-F`.** Let `F` be holomorphic on `ℍ`, integrable along
+every vertical ray, and tending to `0` at `i∞` uniformly on vertical strips. Then
+`τ ↦ ∫_τ^{i∞} F(z) dz`, along the vertical ray from `τ`, has complex derivative `-F(τ)`: it is the
+limit of a primitive of `F` at `i∞` minus its value at `τ`. -/
+theorem hasDerivAt_integral_Ioi_ofComplex_add_mul_I {F : ℍ → ℂ} (hF : MDiff F)
+    (hdecay : ∀ a b : ℝ, Tendsto F (atImInfty ⊓ 𝓟 {τ | τ.re ∈ Icc a b}) (𝓝 0))
+    (hray : ∀ τ : ℍ, IntegrableOn (fun t : ℝ ↦ F (ofComplex (τ + t * I))) (Ioi 0)) (τ : ℍ) :
+    HasDerivAt (fun z : ℂ ↦ ∫ t in Ioi (0 : ℝ), F (ofComplex (z + t * I)) * I) (-F τ) τ := by
+  obtain ⟨Φ, hΦ⟩ := exists_primitive hF
+  have hL := tendsto_limUnder_I_mul hΦ
+    (integrableOn_resToImagAxis_Ici_of_integrableOn_ray (hray UpperHalfPlane.I))
+  refine ((hΦ τ).const_sub (limUnder atTop fun t : ℝ ↦ Φ (I * t))).congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.coe_im_pos] with z hz
+  exact integral_Ioi_eq_sub hΦ hF.continuous hdecay hL ⟨z, hz⟩ (hray ⟨z, hz⟩)
 
 /-- **The substitution `z ↦ g • z` in an integral from a point of `ℍ` to `i∞`.** For `g` a
 rational matrix of positive determinant and `τ ∈ ℍ`,

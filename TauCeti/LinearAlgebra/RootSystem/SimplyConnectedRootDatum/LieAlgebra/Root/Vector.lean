@@ -55,6 +55,8 @@ Kostant `ℤ`-form and the root subgroups of non-simple roots require.
 * `TauCeti.DynkinType.isSl2Triple_chevalleySystem` and
   `TauCeti.DynkinType.isNilpotent_ad_chevalleySystem`: the root vectors of `γ` and `-γ` span an
   `sl₂` triple with the coroot of `γ`, and act nilpotently.
+* `TauCeti.DynkinType.eq_of_chevalleySystem_eq_smul`: proportional root vectors belong to the same
+  root.
 
 ## References
 
@@ -459,6 +461,15 @@ theorem isNilpotent_ad_chevalleySystem (γ : Fin t.numRoots) :
     IsNilpotent (ad ℚ (t.lieAlgebra ht) (t.chevalleySystem ht γ)) := by
   simpa using (t.isChevalleySystem_chevalleySystem ht).toIsSl2System.isNilpotent_ad_rootVector
     (t.rootEquiv ht γ)
+
+/-- Two proportional named root vectors belong to the same root. -/
+theorem eq_of_chevalleySystem_eq_smul {α β : Fin t.numRoots} {c : ℚ}
+    (h : t.chevalleySystem ht α = c • t.chevalleySystem ht β) : α = β := by
+  refine (t.simplyConnectedRootDatum ht).root.injective (funext fun j => ?_)
+  have hα := t.lie_lieBasis_h_chevalleySystem ht α j
+  rw [h, lie_smul, t.lie_lieBasis_h_chevalleySystem ht β j, smul_comm c, ← sub_eq_zero,
+    ← sub_smul, smul_eq_zero, sub_eq_zero, ← h] at hα
+  exact_mod_cast (hα.resolve_right (t.isSl2Triple_chevalleySystem ht α).e_ne_zero).symm
 
 end
 
