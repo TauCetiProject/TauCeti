@@ -103,6 +103,20 @@ theorem tvDist_eq_tsum_abs_singleton :
 
 end TotalVariation
 
+/-- For a finite measure on `ℕ`, the masses of the points `k + m` add up to at most the mass of
+`Set.Ici m`. This bounds the tail of the singleton series of `tvDist_eq_tsum_abs_singleton`. -/
+theorem tsum_measureReal_singleton_add_le (μ : Measure ℕ) [IsFiniteMeasure μ] (m : ℕ) :
+    ∑' k, μ.real {k + m} ≤ μ.real (Set.Ici m) := by
+  refine Real.tsum_le_of_sum_range_le (fun _ => measureReal_nonneg) fun n => ?_
+  calc ∑ k ∈ Finset.range n, μ.real {k + m}
+      = μ.real ↑((Finset.range n).map (addRightEmbedding m)) := by
+        rw [← sum_measureReal_singleton, Finset.sum_map]
+        simp only [addRightEmbedding_apply]
+    _ ≤ μ.real (Set.Ici m) := by
+        refine measureReal_mono fun x hx => ?_
+        obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
+        simp
+
 /-- On a finite type, the squared total variation distance is at most the cardinality times the
 sum of the squared differences of singleton masses, by the Cauchy–Schwarz inequality applied to
 `tvDist_eq_tsum_abs_singleton`. -/
