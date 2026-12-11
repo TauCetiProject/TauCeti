@@ -167,13 +167,13 @@ theorem SeparatingLeft.exists_forall_apply_eq {K V W : Type*}
   have hli : LinearIndependent K (fun i ↦ ⇑(B (v i))) :=
     (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).map'
       (LinearMap.ltoFun K W K K) (LinearMap.ker_eq_bot.mpr DFunLike.coe_injective)
-  have htop : Submodule.span K (Set.range (_root_.flip fun i ↦ ⇑(B (v i)))) = ⊤ :=
-    span_flip_eq_top_iff_linearIndependent.mpr hli
-  have hle : Submodule.span K (Set.range (_root_.flip fun i ↦ ⇑(B (v i)))) ≤
-      LinearMap.range (LinearMap.pi fun i ↦ B (v i)) :=
-    Submodule.span_le.mpr (by rintro _ ⟨w, rfl⟩; exact ⟨w, rfl⟩)
-  obtain ⟨w, hw⟩ := hle (htop.symm ▸ Submodule.mem_top : c ∈ _)
-  exact ⟨w, fun i ↦ congrFun hw i⟩
+  have hsurj : Function.Surjective (LinearMap.pi fun i ↦ B (v i)) := by
+    rw [← LinearMap.range_eq_top, eq_top_iff, ← span_flip_eq_top_iff_linearIndependent.mpr hli,
+      Submodule.span_le]
+    rintro _ ⟨w, rfl⟩
+    exact ⟨w, funext fun i ↦ LinearMap.pi_apply _ w i⟩
+  obtain ⟨w, hw⟩ := hsurj c
+  exact ⟨w, fun i ↦ by simpa only [LinearMap.pi_apply] using congrFun hw i⟩
 
 /-- **Prescribing finitely many pairings through a right-separating pairing.** Over a field, let
 `B` pair `V` with `W` and separate the vectors of `W`. For any finite linearly independent family
@@ -198,12 +198,12 @@ theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero 
   -- Each of `x` and `y` separately pairs nontrivially with a vector orthogonal to `u`.
   have key {t : V} (ht : t ∉ K ∙ u) : ∃ w, B u w = 0 ∧ B t w ≠ 0 := by
     rcases eq_or_ne u 0 with rfl | hu
-    · obtain ⟨w, hw⟩ := not_forall.mp fun h => ht (by simp [hB t h])
+    · obtain ⟨w, hw⟩ := hB.exists_apply_ne_zero (x := t) (by simpa using ht)
       exact ⟨w, by simp, hw⟩
-    · obtain ⟨w, hwu, hwt⟩ := hB.exists_apply_eq_and_apply_eq_of_linearIndependent
+    · obtain ⟨w, hw⟩ := hB.exists_forall_apply_eq
         ((LinearIndependent.pair_iff' hu).mpr fun a ha =>
-          ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) 0 1
-      exact ⟨w, hwu, hwt ▸ one_ne_zero⟩
+          ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) ![0, 1]
+      exact ⟨w, hw 0, (hw 1).trans_ne one_ne_zero⟩
   obtain ⟨w₁, hw₁u, hw₁x⟩ := key hx
   obtain ⟨w₂, hw₂u, hw₂y⟩ := key hy
   by_cases h₁ : B y w₁ = 0

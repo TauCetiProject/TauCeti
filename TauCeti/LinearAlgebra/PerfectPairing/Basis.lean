@@ -232,10 +232,6 @@ theorem sum_apply_smul_leftDualBasis [Fintype ι] (e : Basis ι R N) (x : M) :
     ∑ j, p x (e j) • p.leftDualBasis e j = x := by
   simpa using (p.leftDualBasis e).sum_repr x
 
-end LinearMap
-
-namespace LinearMap
-
 /-- **Expansion in dual families.** For any bilinear pairing `B : V → W → K`, if `B (v i) (w j)`
 is `1` for `i = j` and `0` otherwise, and there are as many indices as the dimension of `V`, then
 every vector `u ∈ V` is `∑ i, B u (w i) • v i`. No nondegeneracy assumption on `B` is needed. -/
@@ -245,14 +241,10 @@ theorem eq_sum_apply_smul {K V W ι : Type*} [Field K] [AddCommGroup V] [Module 
     (h : ∀ i j, B (v i) (w j) = if i = j then 1 else 0)
     (hcard : Fintype.card ι = Module.finrank K V) (u : V) :
     u = ∑ i, B u (w i) • v i := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · have hV : Subsingleton V :=
-      (Module.finrank_zero_iff (R := K) (M := V)).mp (hcard.symm.trans Fintype.card_eq_zero)
-    exact Subsingleton.elim _ _
   have hv : LinearIndependent K v := by
     refine Fintype.linearIndependent_iff.mpr fun g hg j ↦ ?_
     simpa [h] using congrArg (B.flip (w j)) hg
-  let b := basisOfLinearIndependentOfCardEqFinrank hv hcard
+  let b := basisOfLinearIndependentOfCardEqFinrank' v hv hcard
   have hb (i : ι) : b i = v i := by simp [b]
   have hrepr (j : ι) : B u (w j) = b.repr u j := by
     conv_lhs => rw [← b.sum_repr u]

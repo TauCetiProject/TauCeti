@@ -8,8 +8,8 @@ module
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
 import Mathlib.GroupTheory.IsPerfect
-import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -232,14 +232,10 @@ private theorem exists_polar_eq_of_two_le_finrank (hQ : (polarBilin Q).Nondegene
     {W : Submodule K V} (hW₂ : 2 ≤ finrank K W) :
     ∃ e₁ ∈ W, ∃ e₂ ∈ W, ∃ p q : V, e₁ ≠ 0 ∧ polar Q e₁ p = 0 ∧ polar Q e₂ p = 1 ∧
       polar Q e₁ q = 1 := by
-  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank hW₂
-  have hli : LinearIndependent K ![(f 0 : V), (f 1 : V)] := by
-    convert hf.map' W.subtype (Submodule.ker_subtype W) using 1
-    ext i
-    fin_cases i <;> rfl
-  obtain ⟨p, hp₁, hp₂⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 0 1
-  obtain ⟨q, hq₁, -⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
-  exact ⟨f 0, (f 0).property, f 1, (f 1).property, p, q, hli.ne_zero 0, hp₁, hp₂, hq₁⟩
+  obtain ⟨e₁, he₁, e₂, he₂, hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
+  obtain ⟨p, hp⟩ := hQ.1.exists_forall_apply_eq hli ![0, 1]
+  obtain ⟨q, hq⟩ := hQ.1.exists_forall_apply_eq hli ![1, 0]
+  exact ⟨e₁, he₁, e₂, he₂, p, q, hli.ne_zero 0, hp 0, hp 1, hq 0⟩
 
 /-- In the situation of `exists_polar_eq_of_two_le_finrank`, a vector outside the span of `e₁`,
 `e₂`, `p` and `q` yields two vectors `a` and `b` orthogonal to `e₁`, `e₂` and `p` with
@@ -267,12 +263,12 @@ private theorem exists_polar_eq_one_of_notMem_span (hQ : (polarBilin Q).Nondegen
       (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
   generalize y - polar Q e₁ y • q - s • p - t • e₂ = a at ha₁ ha₂ ha₃ hli
   -- Pair `a` to one with a vector `y'` orthogonal to `e₁`, and make `y'` orthogonal to `e₂`, `p`.
-  obtain ⟨y', hy'₁, hy'a⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 0 1
+  obtain ⟨y', hy'⟩ := hQ.1.exists_forall_apply_eq hli ![0, 1]
   obtain ⟨s', t', hb₁, hb₂, hb₃⟩ :=
-    exists_polar_sub_smul_sub_smul_eq_zero he₂ he₁e₂ he₁p he₂p hy'₁
+    exists_polar_sub_smul_sub_smul_eq_zero he₂ he₁e₂ he₁p he₂p (hy' 0)
   refine ⟨a, _, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, ?_⟩
   simpa [polar_sub_right, polar_smul_right, polar_comm Q a p, ha₃, polar_comm Q a e₂, ha₂]
-    using hy'a
+    using hy' 1
 
 /-- If the polar form is nondegenerate, `Q` vanishes on a subspace of dimension at least two and
 the space has dimension at least five, then some nonzero singular vector `u` has all its Eichler

@@ -442,8 +442,9 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
     (hli : LinearIndependent K ![u, x]) :
     ∃ s, Q s = 0 ∧ polar Q u s = 1 ∧ polar Q x s = 0 := by
   -- Make a vector `w` with `B u w = 1` and `B x w = 0` singular by subtracting a multiple of `u`.
-  obtain ⟨w, hw₁, hw₂⟩ := hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
-  rw [polarBilin_apply_apply] at hw₁ hw₂
+  obtain ⟨w, hw⟩ := hQ.1.exists_forall_apply_eq hli ![1, 0]
+  have hw₁ : polar Q u w = 1 := hw 0
+  have hw₂ : polar Q x w = 0 := hw 1
   refine ⟨w - Q w • u, ?_, ?_, ?_⟩
   · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hu,
       polar_smul_right, polar_comm Q w u, hw₁]

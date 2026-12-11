@@ -750,14 +750,10 @@ theorem nondegenerate_restrict_orthogonal (hQ : Q.Nondegenerate)
     (hW : (Q.restrict W).Nondegenerate) :
     (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W)).Nondegenerate := by
   have hB : Q.polarBilin.Nondegenerate := QuadraticMap.nondegenerate_polar_iff.mpr hQ
-  have hBsymm : Q.polarBilin.IsRefl := Q.isSymm_polarBilin.isRefl
-  have hcomp : IsCompl W (LinearMap.BilinForm.orthogonal Q.polarBilin W) :=
-    hW.isCompl_orthogonal
   apply QuadraticMap.nondegenerate_polar_iff.mp
   rw [QuadraticMap.polarBilin_restrict]
-  apply Q.polarBilin.nondegenerate_restrict_of_disjoint_orthogonal hBsymm
-  exact hcomp.symm.disjoint.mono_right
-    (LinearMap.BilinForm.orthogonal_orthogonal_of_isCompl Q.polarBilin hBsymm hB.2 W hcomp).le
+  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    Q.isSymm_polarBilin.isRefl hB.2 hW.isCompl_orthogonal.sup_eq_top
 
 end Orthogonal
 
