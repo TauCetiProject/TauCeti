@@ -230,7 +230,8 @@ variable {ι' : Type*} {β' : ι' → Type*} {γ : ι → Type*} [DecidableEq ι
 `t`. -/
 @[simp]
 theorem restrict_map (f : ι ↪ ι') (g : ∀ i, β i → β' (f i)) (t : Set ι')
-    [DecidablePred (· ∈ t)] [DecidablePred (· ∈ f ⁻¹' t)] (p : FinitePartialFunction β) :
+    [DecidablePred (· ∈ t)] (p : FinitePartialFunction β) :
+    haveI : DecidablePred (· ∈ f ⁻¹' t) := fun i => decidable_of_iff' _ Set.mem_preimage
     (p.map f g).restrict t = (p.restrict (f ⁻¹' t)).map f g := by
   refine ext fun j => ?_
   by_cases hj : j ∈ Set.range f
@@ -251,7 +252,8 @@ theorem restrict_congrRight (σ : ∀ i, β i ≃ γ i) (p : FinitePartialFuncti
 `t`. -/
 @[simp]
 theorem restrict_congrLeft {α : Type*} (e : ι ≃ ι') (t : Set ι') [DecidablePred (· ∈ t)]
-    [DecidablePred (· ∈ e ⁻¹' t)] (p : FinitePartialFunction fun _ : ι => α) :
+    (p : FinitePartialFunction fun _ : ι => α) :
+    haveI : DecidablePred (· ∈ e ⁻¹' t) := fun i => decidable_of_iff' _ Set.mem_preimage
     (congrLeft e p).restrict t = congrLeft e (p.restrict (e ⁻¹' t)) :=
   ext fun j => by by_cases hj : j ∈ t <;> simp [hj]
 
