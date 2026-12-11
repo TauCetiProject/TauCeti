@@ -153,7 +153,7 @@ theorem exists_subset_kneserStar_two {S : Finset {s : Finset α | s.card = 2}}
     intro D hD
     by_cases haD : a ∈ (D : Finset α)
     · obtain ⟨v, hvC, hvD⟩ := hint hC hD
-      rcases (show v = b ∨ v = c by simpa [hCe] using hvC) with rfl | rfl
+      obtain rfl | rfl : v = b ∨ v = c := by rwa [hCe, mem_insert, mem_singleton] at hvC
       · simp [Subtype.ext ((hpair hb'.1.symm haD hvD).trans hAe.symm)]
       · simp [Subtype.ext ((hpair hc'.1.symm haD hvD).trans hBe.symm)]
     · simp [Subtype.ext ((hpair hbc (hbc_mem hD haD).1 (hbc_mem hD haD).2).trans hCe.symm)]
