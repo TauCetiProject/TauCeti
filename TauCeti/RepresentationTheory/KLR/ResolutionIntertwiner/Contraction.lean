@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
 import TauCeti.Algebra.Polynomial.Semiconj
 import Mathlib.Algebra.Polynomial.Smeval
-import Mathlib.Tactic.NoncommRing
+import Mathlib.Algebra.Ring.Semiconj
 
 /-!
 # Contracting a crossing with a resolution intertwiner
@@ -46,19 +46,14 @@ theorem psi_mul_resolutionIntertwiner_mul_e_of_eq (r : Fin (n - 1)) (i : Fin n �
       psi r * (y (strandSucc r) - y (strand r)) * e i := by
   have hi : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ := by
     simpa only [mk_eq_strand, mk_eq_strandSucc] using h
-  have h₁ := reflection_mul_y (P := P) hi
-  have h₂ := reflection_mul_y_succ (P := P) hi
-  have h₃ := psi_mul_reflection (P := P) (r := r) h
-  have h₄ := (commute_y_e (P := P) (strand r) i).eq
-  have h₅ := (commute_y_e (P := P) (strandSucc r) i).eq
-  simp only [mk_eq_strand, mk_eq_strandSucc] at h₁ h₂
-  rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_left h]
-  simp only [mul_sub, sub_mul]
-  -- Move the reflection past the dot difference, then contract the crossing with it.
-  rw [← h₂, ← h₁]
-  simp only [← mul_assoc]
-  rw [h₃]
-  noncomm_ring [h₄, h₅]
+  have hs := (SemiconjBy.sub_right (reflection_mul_y (P := P) hi)
+    (reflection_mul_y_succ (P := P) hi)).eq
+  simp only [mk_eq_strand, mk_eq_strandSucc] at hs
+  have hc := ((commute_y_e (P := P) (strand r) i).sub_left
+    (commute_y_e (P := P) (strandSucc r) i)).eq
+  rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_left h, ← hs,
+    ← mul_assoc, psi_mul_reflection h]
+  rw [neg_mul, mul_assoc, ← hc, ← mul_assoc, ← neg_mul, ← mul_neg, neg_sub]
 
 /-- On equal colours the crossing–intertwiner contraction is identity plus reflection. -/
 theorem psi_mul_resolutionIntertwiner_mul_e_eq_add_reflection (r : Fin (n - 1))
