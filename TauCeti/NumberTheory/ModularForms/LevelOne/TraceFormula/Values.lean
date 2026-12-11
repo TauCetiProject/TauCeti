@@ -29,7 +29,8 @@ independently known data, and uses it to compute a characteristic polynomial.
   at a repeated root, its counterpart `11/6` in the ambient trace on binary forms, and the
   failure of the formula in weight `2`, where it gives `-1`.
 * On `S₁₂(SL(2, ℤ)) = ℂ Δ` the operator `Tₙ` is multiplication by `τ(n)`, the `n`-th coefficient of
-  `Δ`, so the formula computes `τ`. The trace of `T₂` is `-24`, the eigenvalue `τ(2)` of `T₂` on
+  `Δ` (`TauCeti.heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one`), so the formula computes
+  `τ`. The trace of `T₂` is `-24`, the eigenvalue `τ(2)` of `T₂` on
   `Δ` found from the `q`-expansion of `Δ` in `TauCeti.heckeTCuspNat_discriminant_two`, and the
   trace of the composite `T₄` is `-1472 = τ(2)² - 2¹¹`.
 * On the two-dimensional space `S₂₄(SL(2, ℤ))` the traces of `T₂` and `T₄ = T₂² - 2²³` are
@@ -41,8 +42,6 @@ independently known data, and uses it to compute a characteristic polynomial.
 
 * `TauCeti.neg_sum_hurwitzClassNumber_mul_dickson_one_sub_half`: the class-number side of the trace
   formula at `n = 1` is `⌊k / 12⌋ - 1` if `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
-* `TauCeti.heckeTCuspLevelOne_twelve` and `TauCeti.trace_heckeTCuspLevelOne_twelve`: on
-  `S₁₂(SL(2, ℤ))`, `Tₙ` is multiplication by `τ(n)`, which is therefore its trace.
 * `TauCeti.trace_heckeTCuspLevelOne_twelve_two`: `tr(T₂ | S₁₂) = -24`.
 * `TauCeti.trace_heckeTCuspLevelOne_twelve_four`: `tr(T₄ | S₁₂) = -1472`.
 * `TauCeti.trace_heckeTCuspLevelOne_twentyFour_two`: `tr(T₂ | S₂₄) = 1080`.
@@ -210,41 +209,17 @@ theorem trace_heckeTCuspLevelOne_twelve_two :
   simp only [dickson_add_two, dickson_one, dickson_zero, eval_sub, eval_mul, eval_X, eval_C]
   norm_num
 
-/-- **On `S₁₂(SL(2, ℤ)) = ℂ Δ`, `Tₙ` is multiplication by `τ(n)`**, the `n`-th coefficient of the
-discriminant: `Tₙ Δ` is a multiple of `Δ`, and its first coefficient is `aₙ(Δ)`
-(`qExpansion_coeff_heckeTCuspLevelOne`). -/
-theorem heckeTCuspLevelOne_twelve (n : ℕ) [NeZero n] :
-    heckeTCuspLevelOne 12 n = (qExpansion 1 ModularForm.discriminant).coeff n • 1 := by
-  obtain ⟨c, hc⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve
-    (heckeTCuspLevelOne 12 n CuspForm.discriminant)
-  have h1 : c = (qExpansion 1 ModularForm.discriminant).coeff n := by
-    have h := qExpansion_coeff_heckeTCuspLevelOne 12 n CuspForm.discriminant 1
-    rw [← hc, FunLike.coe_smul, ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL] at h
-    simpa [CuspForm.coe_discriminant, ModularForm.discriminant_qExpansion_coeff_one] using h
-  refine LinearMap.ext fun f ↦ ?_
-  obtain ⟨b, rfl⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve f
-  rw [map_smul, ← hc, h1, LinearMap.smul_apply, one_apply_eq_self, smul_comm]
-
-/-- **The trace of `Tₙ` on `S₁₂(SL(2, ℤ))` is `τ(n)`**, so in weight twelve the Eichler–Selberg
-trace formula computes the coefficients of the discriminant. -/
-theorem trace_heckeTCuspLevelOne_twelve (n : ℕ) [NeZero n] :
-    LinearMap.trace ℂ _ (heckeTCuspLevelOne 12 n) =
-      (qExpansion 1 ModularForm.discriminant).coeff n := by
-  have hdim : finrank ℂ (CuspForm 𝒮ℒ 12) = 1 := by
-    simpa [Nat.ModEq] using CuspForm.dimension_level_one 12 (by decide)
-  rw [heckeTCuspLevelOne_twelve, map_smul, LinearMap.trace_one, hdim, Nat.cast_one, smul_eq_mul,
-    mul_one]
-
 open HeckeRing.GL2 in
 /-- **The trace formula gives `T₂ Δ = -24 Δ`.** The eigenvalue of `T₂` on `Δ` is `τ(2)`, the trace
-of `T₂` on the line `S₁₂(SL(2, ℤ))` (`trace_heckeTCuspLevelOne_twelve`), and the class-number sum
-`46` and divisor sum `2` make that trace `-23 - 1 = -24` (`trace_heckeTCuspLevelOne_twelve_two`).
-This is the eigenvalue of `heckeTCuspNat_discriminant_two`, which reads `τ(2) = -24` off the
-`q`-expansion `Δ = (E₄³ - E₆²) / 1728`. -/
+of `T₂` on the line `S₁₂(SL(2, ℤ))` (`trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant`),
+and the class-number sum `46` and divisor sum `2` make that trace `-23 - 1 = -24`
+(`trace_heckeTCuspLevelOne_twelve_two`). This is the eigenvalue of
+`heckeTCuspNat_discriminant_two`, which reads `τ(2) = -24` off the `q`-expansion
+`Δ = (E₄³ - E₆²) / 1728`. -/
 example : heckeTCuspNat 12 2 discriminantEigenform.toCuspForm =
     (-24 : ℂ) • discriminantEigenform.toCuspForm := by
   have h := discriminantEigenform.heckeTCuspNat_eq_eigenvalue_smul Nat.prime_two
-  rw [← trace_heckeTCuspLevelOne_twelve_two, trace_heckeTCuspLevelOne_twelve]
+  rw [← trace_heckeTCuspLevelOne_twelve_two, trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant]
   simpa using h
 
 /-- **The trace of the composite `T₄` on `S₁₂(SL(2, ℤ))` is `-1472`**, by the Eichler–Selberg trace
@@ -271,8 +246,9 @@ the composite `T₄` on `S₁₂(SL(2, ℤ))` is `τ(4)`, while the coefficients
 example : (qExpansion 1 ModularForm.discriminant).coeff 4 =
     (qExpansion 1 ModularForm.discriminant).coeff 2 ^ 2 -
       2 ^ 11 * (qExpansion 1 ModularForm.discriminant).coeff 1 := by
-  rw [← trace_heckeTCuspLevelOne_twelve 4, trace_heckeTCuspLevelOne_twelve_four,
-    ModularForm.discriminant_qExpansion_coeff_two, ModularForm.discriminant_qExpansion_coeff_one]
+  rw [← trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant 4,
+    trace_heckeTCuspLevelOne_twelve_four, ModularForm.discriminant_qExpansion_coeff_two,
+    ModularForm.discriminant_qExpansion_coeff_one]
   norm_num
 
 /-! ### The characteristic polynomial of `T₂` on `S₂₄` -/
