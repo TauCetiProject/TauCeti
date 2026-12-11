@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 
 /-!
@@ -21,7 +23,9 @@ For a probability law, a span `h ≠ 0` is detected by the characteristic functi
 some `a + hℤ` exactly when `‖charFun P (2π/h)‖ = 1`. Hence `P` is lattice exactly when its
 characteristic function has modulus one at some nonzero frequency, and a nonlattice law has
 `‖charFun P t‖ < 1` for all `t ≠ 0`. By continuity and compactness, the characteristic function of
-a nonlattice law is then bounded away from modulus one on `δ ≤ |t| ≤ T` for every `δ > 0`.
+a nonlattice law is then bounded away from modulus one on `δ ≤ |t| ≤ T` for every `δ > 0`. When the
+characteristic function moreover tends to `0` at infinity, for example by the Riemann-Lebesgue
+lemma, the law is not a lattice law, and the bound holds on `δ ≤ |t|` (Cramér's condition).
 
 ## Main definitions
 
@@ -38,6 +42,13 @@ a nonlattice law is then bounded away from modulus one on `δ ≤ |t| ≤ T` for
 * `MeasureTheory.Measure.exists_lt_one_norm_charFun_le_of_not_isLatticeLaw`: for a nonlattice law
   and `δ > 0`, there is `c < 1` with `‖charFun P t‖ ≤ c` whenever `δ ≤ |t| ≤ T`; the compact form
   is `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw`.
+* `MeasureTheory.Measure.not_isLatticeLaw_of_tendsto_cocompact`: a finite nonzero measure whose
+  characteristic function tends to `0` at infinity is not a lattice law.
+* `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact`: Cramér's
+  condition `‖charFun P t‖ ≤ η < 1` on `δ ≤ |t|` for a probability law whose characteristic
+  function tends to `0` at infinity.
+* `MeasureTheory.Measure.variance_pos_of_not_isLatticeLaw`: a square-integrable random variable
+  whose law is not a lattice law has positive variance.
 
 ## References
 
@@ -46,7 +57,8 @@ a nonlattice law is then bounded away from modulus one on `δ ≤ |t| ≤ T` for
 
 public section
 
-open Complex Real Set
+open Complex Filter Real Set
+open scoped Topology
 
 namespace MeasureTheory.Measure
 
@@ -133,5 +145,65 @@ theorem exists_lt_one_norm_charFun_le_of_not_isLatticeLaw (hP : ¬ P.IsLatticeLa
   obtain ⟨c, hc, hle⟩ := exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw hP hK
     fun h ↦ by simp only [mem_ofPred_eq, abs_zero] at h; linarith [h.1]
   exact ⟨c, hc, fun t h₁ h₂ ↦ hle t ⟨h₁, h₂⟩⟩
+
+/-- A finite nonzero measure on `ℝ` whose characteristic function tends to `0` at infinity is not a
+lattice law: a law carried by `a + hℤ` is also carried by `a + (h / k)ℤ`, so the characteristic
+function of its normalization has modulus one at every frequency `2πk / h`. -/
+theorem not_isLatticeLaw_of_tendsto_cocompact {μ : Measure ℝ} [IsFiniteMeasure μ] [NeZero μ]
+    (hdecay : Tendsto (charFun μ) (cocompact ℝ) (𝓝 0)) : ¬ μ.IsLatticeLaw := by
+  intro hP
+  obtain ⟨a, h, hh, ha⟩ := (isLatticeLaw_def μ).1 hP
+  -- Pass to the probability measure `Q = (μ univ)⁻¹ • μ`.
+  set Q := (μ univ)⁻¹ • μ
+  have hQ : Tendsto (charFun Q) (cocompact ℝ) (𝓝 0) := by
+    have h₀ := hdecay.const_mul (((μ univ)⁻¹.toReal : ℝ) : ℂ)
+    rw [mul_zero] at h₀
+    exact h₀.congr fun t ↦ (TauCeti.charFun_smul_measure _ t).symm
+  have hQa : Q (range fun k : ℤ ↦ a + h * k)ᶜ = 0 := by simp [Q, ha]
+  have h1 (k : ℕ) : ‖charFun Q (2 * π / (h / (k + 1)))‖ = 1 := by
+    refine (norm_charFun_two_pi_div_eq_one_iff (by positivity)).2 ⟨a, measure_mono_null
+      (compl_subset_compl.2 (range_subset_iff.2 fun j ↦ ⟨j * (k + 1), ?_⟩)) hQa⟩
+    push_cast
+    field_simp
+  have ht : Tendsto (fun k : ℕ ↦ 2 * π / (h / (k + 1))) atTop atTop := by
+    have h₀ := tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x := (1 : ℝ)))
+    refine (h₀.atTop_mul_const (div_pos Real.two_pi_pos hh)).congr fun k ↦ ?_
+    field_simp
+  have hlim := (hQ.comp (ht.mono_right atTop_le_cocompact)).norm
+  rw [norm_zero] at hlim
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds (hlim.congr h1))
+
+/-- **Cramér's condition.** If the characteristic function of a probability law on `ℝ` tends
+to `0` at infinity, then for every `δ > 0` it is bounded by some `η < 1` on `δ ≤ |t|`. -/
+theorem exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact
+    (hdecay : Tendsto (charFun P) (cocompact ℝ) (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → ‖charFun P t‖ ≤ η := by
+  -- Outside a compact set `K` the modulus is at most `1 / 2`; on the rest it is bounded by
+  -- compactness.
+  obtain ⟨K, hK, hKc⟩ := (hasBasis_cocompact.tendsto_iff Metric.nhds_basis_closedBall).1
+    hdecay (1 / 2) (by norm_num)
+  have hK' : IsCompact (K ∩ {t : ℝ | δ ≤ |t|}) :=
+    hK.inter_right (isClosed_le continuous_const continuous_abs)
+  obtain ⟨c, hc, hle⟩ := exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw
+    (not_isLatticeLaw_of_tendsto_cocompact hdecay) hK'
+    fun h ↦ by simp only [mem_inter_iff, mem_ofPred_eq, abs_zero] at h; linarith [h.2]
+  refine ⟨max c (1 / 2), max_lt hc (by norm_num), fun t ht ↦ ?_⟩
+  by_cases htK : t ∈ K
+  · exact (hle t ⟨htK, ht⟩).trans (le_max_left _ _)
+  · have := hKc t htK
+    rw [Metric.mem_closedBall, dist_zero_right] at this
+    exact this.trans (le_max_right _ _)
+
+open ProbabilityTheory in
+/-- A square-integrable real random variable whose law is not a lattice law has positive
+variance: a variance `0` would make it almost surely constant, and a point mass is a lattice
+law. -/
+theorem variance_pos_of_not_isLatticeLaw {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (h : ¬ (μ.map X).IsLatticeLaw) :
+    0 < Var[X; μ] := by
+  refine (variance_nonneg X μ).lt_of_ne fun h0 ↦ h ?_
+  rw [map_congr (ae_eq_integral_of_variance_eq_zero hX h0.symm), map_const]
+  obtain ⟨a, b, hb, hab⟩ := (isLatticeLaw_def _).1 (isLatticeLaw_dirac μ[X])
+  exact (isLatticeLaw_def _).2 ⟨a, b, hb, by simp [hab]⟩
 
 end MeasureTheory.Measure
