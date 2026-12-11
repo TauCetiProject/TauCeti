@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.LevelFour
 
 /-!
 # `Y₁(N)` over a scheme `B` is the base change of `Y₁(N)` over `ℤ`
@@ -29,7 +30,8 @@ smooth of relative dimension one over every base `B` on which `N` is invertible
 (`UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne`), for example over `ℤ[1/N]`
 (`UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne_away`) and over `ℂ`. No bound on `N`
 is needed: for `0 < N < 4` the scheme `Y₁(N)` is empty (`UniversalTate.isEmpty_yOne`), since
-`(0, 0)`, `2 • (0, 0)` and `3 • (0, 0)` miss the zero section everywhere.
+`(0, 0)`, `2 • (0, 0)` and `3 • (0, 0)` miss the zero section everywhere
+(`UniversalTate.exactOrderOpens_four`).
 
 ## Main definitions
 
@@ -141,17 +143,12 @@ variable {N : ℕ}
 /-- **`Y₁(N)` is empty for `0 < N < 4`**: on the universal Tate normal form, `(0, 0)`,
 `2 • (0, 0)` and `3 • (0, 0)` miss the zero section at every point of the base. -/
 theorem isEmpty_yOne (hN : N ≠ 0) (h4 : N < 4) : IsEmpty (yOne.{u} N) := by
-  have h1 : 1 ≤ N := Nat.one_le_iff_ne_zero.mpr hN
   refine ⟨fun z ↦ ?_⟩
-  -- at the image of `z`, `N • (0, 0)` meets the zero section
+  -- at the image of `z`, `N • (0, 0)` meets the zero section, against `exactOrderOpens_four`
   have h := congrArg (· z) ((exists_comp_yOneι_eq_iff (yOneι N) N).mp ⟨𝟙 _, Category.id_comp _⟩).1
   simp only [Scheme.Hom.comp_apply] at h
-  rw [pointHom_pow_left_apply_eq_zero_iff] at h
-  interval_cases N <;> simp only [Nat.cast_one, Nat.cast_ofNat] at h
-  · rw [projModelMulBy_one, Category.comp_id] at h
-    exact WeierstrassCurve.UniversalTate.point_ne_projModelZero _ h
-  · exact WeierstrassCurve.UniversalTate.point_projModelMulBy_two_ne_projModelZero _ h
-  · exact WeierstrassCurve.UniversalTate.point_projModelMulBy_three_ne_projModelZero _ h
+  exact mem_exactOrderOpens_iff.mp (by simp : yOneι N z ∈ exactOrderOpens 4) N
+    (Nat.pos_of_ne_zero hN) h4 h
 
 variable {B : Scheme.{u}}
 
