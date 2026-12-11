@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.RingTheory.DividedPowerAlgebra.Augmentation
 public import TauCeti.RingTheory.DividedPowerAlgebra.Homogeneous
 import Mathlib.Algebra.Polynomial.Coeff
@@ -173,6 +174,17 @@ theorem coe_decompose_map {S N : Type*} [CommSemiring S] [Algebra R S] [AddCommM
     (homogeneousSubmodule (R := S) (M := N))
     (⟨(map S f).toRingHom, map_mem_homogeneousSubmodule f⟩ :
       homogeneousSubmodule (R := R) (M := M) →+*ᵍ homogeneousSubmodule (R := S) (M := N))).symm
+
+open TauCeti in
+/-- Projection onto degree `d` commutes with the map induced by a linear map on the generators. -/
+theorem homogeneousProj_comp_map {N : Type*} [AddCommMonoid N] [Module R N]
+    (d : ℕ) (f : M →ₗ[R] N) :
+    homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d ∘ₗ (map R f).toLinearMap =
+      mapHomogeneousSubmodule f d ∘ₗ
+        homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d := by
+  refine LinearMap.ext fun x ↦ Subtype.ext ?_
+  simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, coe_mapHomogeneousSubmodule_apply,
+    homogeneousProj_apply] using coe_decompose_map f x d
 
 /-- The degree-zero component of an element is its augmentation, viewed in `Γ_R(M)` through the
 structure map. Thus the degree-zero projection `GradedRing.projZeroRingHom` is the identity on
