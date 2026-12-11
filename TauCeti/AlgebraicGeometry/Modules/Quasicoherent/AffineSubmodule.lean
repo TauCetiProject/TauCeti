@@ -17,6 +17,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.Flat.IsBaseChange
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 
 /-!
 # Quasi-coherent submodules from submodules of sections over affine opens
@@ -450,6 +451,38 @@ theorem toSubmodule_submoduleSheaf_inf (D₁ D₂ : M.AffineSubmoduleData) :
     (D₁ ⊓ D₂).submoduleSheaf.toSubmodule =
       D₁.submoduleSheaf.toSubmodule ⊓ D₂.submoduleSheaf.toSubmodule :=
   PresheafOfModules.Submodule.ext fun W ↦ sections_inf D₁ D₂ W.unop
+
+section Intersection
+
+variable (D₁ D₂ : M.AffineSubmoduleData)
+
+/-- The inclusion of the intersection of two quasi-coherent submodules into the first. -/
+def infFst : (D₁ ⊓ D₂).sheaf ⟶ D₁.sheaf :=
+  SheafOfModules.Submodule.homOfLE <|
+    SheafOfModules.Submodule.le_iff.mpr (by
+      rw [toSubmodule_submoduleSheaf_inf]
+      exact inf_le_left)
+
+/-- The inclusion of the intersection of two quasi-coherent submodules into the second. -/
+def infSnd : (D₁ ⊓ D₂).sheaf ⟶ D₂.sheaf :=
+  SheafOfModules.Submodule.homOfLE <|
+    SheafOfModules.Submodule.le_iff.mpr (by
+      rw [toSubmodule_submoduleSheaf_inf]
+      exact inf_le_right)
+
+/-- The first projection followed by its inclusion into the ambient module is the intersection
+inclusion. -/
+@[reassoc (attr := simp)]
+theorem infFst_ι : D₁.infFst D₂ ≫ D₁.ι = (D₁ ⊓ D₂).ι :=
+  SheafOfModules.Submodule.homOfLE_ι _
+
+/-- The second projection followed by its inclusion into the ambient module is the intersection
+inclusion. -/
+@[reassoc (attr := simp)]
+theorem infSnd_ι : D₁.infSnd D₂ ≫ D₂.ι = (D₁ ⊓ D₂).ι :=
+  SheafOfModules.Submodule.homOfLE_ι _
+
+end Intersection
 
 end Quasicoherent
 
