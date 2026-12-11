@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Combinatorics.SimpleGraph.Copy
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 import TauCeti.Combinatorics.SimpleGraph.Degree
@@ -81,6 +83,10 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `SimpleGraph.lapMatrix_sup_of_disjoint`: the matrices of the union of two edge-disjoint graphs
   are the sums of their matrices.
 * `SimpleGraph.lapMatrix_sdiff_of_le`: for `G ≤ H`, `L(H \ G) = L(H) - L(G)`.
+* `SimpleGraph.Copy.adjMatrix_mulVec_le_extend`, `SimpleGraph.Copy.adjMatrix_mulVec_lt_extend`:
+  along a copy `f` of `H` in `G`, the row of `A_H` at `a` evaluated at a nonnegative vector `x` is
+  at most the row of `A_G` at `f a` evaluated at the extension of `x` by zero; it is strictly
+  smaller when `G.Adj (f a) (f b)`, `¬ H.Adj a b` and `0 < x b`.
 -/
 
 public section
@@ -425,5 +431,40 @@ theorem lapMatrix_sdiff_of_le [AddGroupWithOne R] [Fintype V] [DecidableEq V]
   rw [hsup, lapMatrix_sup_of_disjoint R disjoint_sdiff_self_left, add_sub_cancel_right]
 
 end Disjoint
+
+section Copy
+
+variable {W : Type*} {H : SimpleGraph W} [Fintype V] [Fintype W] [DecidableRel H.Adj]
+
+/-- Along a copy, each row of `A_H` at a nonnegative vector is at most the corresponding row of
+`A_G` at its extension by zero. -/
+theorem Copy.adjMatrix_mulVec_le_extend [NonAssocSemiring R] [Preorder R] [AddLeftMono R]
+    (f : Copy H G) {x : W → R} (hx : 0 ≤ x) (a : W) :
+    (H.adjMatrix R *ᵥ x) a ≤ (G.adjMatrix R *ᵥ Function.extend f x 0) (f a) := by
+  rw [adjMatrix_mulVec_apply, adjMatrix_mulVec_apply]
+  calc ∑ b ∈ H.neighborFinset a, x b
+      = ∑ b ∈ H.neighborFinset a, Function.extend f x 0 (f b) :=
+        Finset.sum_congr rfl fun b _ => (f.injective.extend_apply _ _ b).symm
+    _ ≤ _ := f.sum_neighborFinset_comp_le fun w _ _ => Function.extend_nonneg hx le_rfl w
+
+/-- Along a copy `f`, if `f a` and `f b` are adjacent in `G` but `a` and `b` are not adjacent in
+`H`, and the vector is nonnegative and positive at `b`, the row of `A_H` at `a` is strictly smaller
+than the row of `A_G` at `f a` evaluated at the extension by zero. -/
+theorem Copy.adjMatrix_mulVec_lt_extend [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedCancelAddMonoid R]
+    (f : Copy H G) {x : W → R} (hx : 0 ≤ x) {a b : W}
+    (hG : G.Adj (f a) (f b)) (hH : ¬H.Adj a b) (hb : 0 < x b) :
+    (H.adjMatrix R *ᵥ x) a < (G.adjMatrix R *ᵥ Function.extend f x 0) (f a) := by
+  have hf : Function.Injective (f : W → V) := f.injective
+  have hnot : f b ∉ (H.neighborFinset a).map f.toEmbedding :=
+    fun hm => hH (f.mem_map_neighborFinset_iff.1 hm)
+  rw [adjMatrix_mulVec_apply, adjMatrix_mulVec_apply]
+  calc ∑ c ∈ H.neighborFinset a, x c
+      = ∑ c ∈ H.neighborFinset a, Function.extend f x 0 (f c) :=
+        Finset.sum_congr rfl fun c _ => (hf.extend_apply _ _ c).symm
+    _ < _ := f.sum_neighborFinset_comp_lt ((mem_neighborFinset _ _ _).2 hG) hnot
+        (by rwa [hf.extend_apply]) fun w _ _ => Function.extend_nonneg hx le_rfl w
+
+end Copy
 
 end SimpleGraph
