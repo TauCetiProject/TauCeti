@@ -38,6 +38,18 @@ theorem toPolynomialFractionRing_X (i : K) :
       algebraMap (MvPolynomial K R) _ (MvPolynomial.X i) := by
   simp [toPolynomialFractionRing]
 
+/-- The fraction-field embedding sends a product of integer powers of Laurent variables to the
+same product of integer powers of the polynomial variables. -/
+theorem toPolynomialFractionRing_prod_unitX_zpow {ι : Type*} (s : Finset ι) (f : ι → K)
+    (n : ι → ℤ) :
+    toPolynomialFractionRing
+        ((∏ i ∈ s, unitX (f i) ^ n i : (LaurentRing R K)ˣ) : LaurentRing R K) =
+      ∏ i ∈ s, algebraMap (MvPolynomial K R) (FractionRing (MvPolynomial K R))
+        (MvPolynomial.X (f i)) ^ n i := by
+  rw [Units.coe_prod, map_prod]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  simp [toPolynomialFractionRing, Units.val_zpow_eq_zpow_val]
+
 /-- On polynomials, the Laurent embedding is the usual map into the fraction field. -/
 @[simp]
 theorem toPolynomialFractionRing_toLaurent (p : MvPolynomial K R) :

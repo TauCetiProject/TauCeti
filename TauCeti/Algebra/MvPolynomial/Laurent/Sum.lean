@@ -241,6 +241,31 @@ theorem mapAlgHom_polynomialLaurentSumAlgEquiv
     mapAlgHom_partiallyLaurentSumAlgEquiv]
   simp only [Subalgebra.equivOfEq_apply]
 
+/-- Setting every left variable to one commutes with reading polynomial coefficients as
+Laurent polynomials. -/
+theorem toLaurent_aeval_one (q : LaurentRing (MvPolynomial J R) K) :
+    MvPolynomial.toLaurent (aeval (fun _ : K ↦ (1 : (MvPolynomial J R)ˣ)) q) =
+      aeval (fun _ : K ↦ (1 : (LaurentRing R J)ˣ))
+        (mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent q) := by
+  induction q using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single a p => simp [mapAlgHom_single, aeval_single]
+
+/-- Setting the regrouped left variables to one evaluates a Laurent polynomial in `K ⊕ J` at one
+on `K` and at the variables on `J`. -/
+theorem aeval_one_sumAlgEquiv (p : LaurentRing R (K ⊕ J)) :
+    aeval (fun _ : K ↦ (1 : (LaurentRing R J)ˣ)) (sumAlgEquiv R K J p) =
+      aeval (Sum.elim (fun _ : K ↦ (1 : (LaurentRing R J)ˣ)) unitX) p := by
+  have h : ((aeval (R := LaurentRing R J) (fun _ : K ↦ (1 : (LaurentRing R J)ˣ))).restrictScalars
+      R).comp (sumAlgEquiv R K J).toAlgHom =
+      aeval (Sum.elim (fun _ : K ↦ (1 : (LaurentRing R J)ˣ)) unitX) := by
+    apply algHom_ext
+    rintro (i | j)
+    · simp
+    · simp [sumAlgEquiv_X_inr]
+  exact AlgHom.congr_fun h p
+
 /-- The coefficient at a nonnegative right exponent is the corresponding coefficient of
 the original polynomial, with the right exponent read in integers. -/
 @[simp]

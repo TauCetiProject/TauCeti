@@ -166,4 +166,19 @@ theorem gMatrix_col_append_singleton_self (w : List K) (k : K) :
   rw [B.principalDegree_apply_equivFunOnFinite_symm w a, Matrix.fromCols_mulVec, hs, hf,
     Matrix.neg_mulVec, ← sub_eq_add_neg]
 
+/-- The first mutation in direction `k` gives the g-vector `[-b_{•k}]_+ - e_k`. -/
+theorem gMatrix_col_singleton_self (k : K) :
+    (B.gMatrix [k]).col k = (fun i ↦ (B.matrix i k)⁻) - Pi.single k 1 := by
+  have h := B.gMatrix_col_append_singleton_self [] k
+  have hpos : (fun i ↦ ((1 : Matrix K K ℤ) i k)⁺) = Pi.single k 1 := by
+    ext l
+    by_cases hl : l = k <;> simp [Matrix.one_apply, hl]
+  rw [List.nil_append, gMatrix_nil, cMatrix_nil, Matrix.one_mulVec, hpos, mulVec_single_one,
+    mutationWord_nil] at h
+  rw [h]
+  ext i
+  simp only [Pi.sub_apply, col_apply, Matrix.one_apply, Pi.single_apply]
+  have := posPart_sub_negPart (B.matrix i k)
+  omega
+
 end TauCeti.ExchangeMatrix
