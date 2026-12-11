@@ -7,9 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Transfer
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.Analysis.Meromorphic.ConstantSystem
 public import TauCeti.Analysis.Meromorphic.RegularSingular.Category
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Normed.Ring.Finite
+import TauCeti.Analysis.Meromorphic.RegularSingular.ConstantReduction
 
 /-!
 # The category of constant q-difference systems
@@ -37,6 +40,13 @@ equivalence (while the symmetric monoidal structure via Kronecker products is de
   an equivalence for `‖q‖ < 1`.
 * `TauCeti.ConstantDifferenceSystem.equivalence`, `TauCeti.ConstantDifferenceSystem.abelian`:
   the transferred equivalence and abelian structure for `‖q‖ < 1`.
+
+## References
+
+* J. Sauloy, *Galois theory of fuchsian q-difference equations*, Ann. Sci. Éc. Norm. Sup.
+  **36** (2003), 925–968, Proposition 2.1.2.2 (the category of constant systems with Laurent
+  polynomial morphisms and its equivalence with regular singular modules) and Lemma 2.1.3.2
+  (Laurent coefficient comparison of horizontal morphisms).
 -/
 
 public section
@@ -50,134 +60,6 @@ open scoped ModuleCat.Algebra
 namespace TauCeti
 
 open holomorphicStructureSheaf meromorphicGerms
-
-/-- Convolution of finitely supported Laurent matrix families. -/
-def laurentMul {m n l : Type*} [Fintype n]
-    (F : ℤ →₀ Matrix m n ℂ) (G : ℤ →₀ Matrix n l ℂ) : ℤ →₀ Matrix m l ℂ :=
-  F.sum fun i A ↦ G.sum fun j B ↦ Finsupp.single (i + j) (A * B)
-
-private theorem matrixOfLaurentCoeffs_laurentMul {m n l : Type*} [Fintype n]
-    (F : ℤ →₀ Matrix m n ℂ) (G : ℤ →₀ Matrix n l ℂ) :
-    matrixOfLaurentCoeffs (laurentMul F G) =
-      matrixOfLaurentCoeffs F * matrixOfLaurentCoeffs G := by
-  classical
-  rw [laurentMul, Finsupp.sum, map_sum]
-  simp only [Finsupp.sum, map_sum, matrixOfLaurentCoeffs_single,
-    _root_.zpow_add₀ (coordinate_ne_zero (0 : ℂ)), mul_smul]
-  rw [matrixOfLaurentCoeffs_eq_sum F, matrixOfLaurentCoeffs_eq_sum G, Matrix.sum_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Matrix.map_mul, Matrix.smul_mul, Matrix.mul_smul]
-
-private theorem matrixOfLaurentCoeffs_injective {m n : Type*} :
-    Function.Injective (matrixOfLaurentCoeffs (K := ℂ) (m := m) (n := n)) := by
-  intro F G h
-  ext k i j
-  have hk := congrArg (fun M ↦ meromorphicLaurentCoeff M k i j) h
-  simpa only [meromorphicLaurentCoeff_matrixOfLaurentCoeffs] using hk
-
-/-- Degree-`k` matrix entry of the Laurent convolution `laurentMul F G`. -/
-theorem laurentMul_apply {m n l : Type*} [Fintype n]
-    (F : ℤ →₀ Matrix m n ℂ) (G : ℤ →₀ Matrix n l ℂ) (k : ℤ) :
-    laurentMul F G k = ∑ i ∈ F.support, F i * G (k - i) := by
-  rw [← meromorphicLaurentCoeff_matrixOfLaurentCoeffs (laurentMul F G) k,
-    matrixOfLaurentCoeffs_laurentMul, meromorphicLaurentCoeff_matrixOfLaurentCoeffs_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
-
-private theorem laurentMul_assoc {m n l p : Type*} [Fintype n] [Fintype l]
-    (F : ℤ →₀ Matrix m n ℂ) (G : ℤ →₀ Matrix n l ℂ) (H : ℤ →₀ Matrix l p ℂ) :
-    laurentMul (laurentMul F G) H = laurentMul F (laurentMul G H) := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, Matrix.mul_assoc]
-
-private theorem laurentMul_single_zero_one {m n : Type*} [Fintype n] [DecidableEq n]
-    (F : ℤ →₀ Matrix m n ℂ) : laurentMul F (Finsupp.single 0 1) = F := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, matrixOfLaurentCoeffs_single, zpow_zero,
-    Matrix.map_one _ (map_zero _) (map_one _), one_smul, Matrix.mul_one]
-
-private theorem single_zero_one_laurentMul {m n : Type*} [Fintype m] [DecidableEq m]
-    (F : ℤ →₀ Matrix m n ℂ) : laurentMul (Finsupp.single 0 1) F = F := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, matrixOfLaurentCoeffs_single, zpow_zero,
-    Matrix.map_one _ (map_zero _) (map_one _), one_smul, Matrix.one_mul]
-
-private theorem laurentMul_add {m n l : Type*} [Fintype n]
-    (F : ℤ →₀ Matrix m n ℂ) (G H : ℤ →₀ Matrix n l ℂ) :
-    laurentMul F (G + H) = laurentMul F G + laurentMul F H := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, map_add, Matrix.mul_add]
-
-private theorem add_laurentMul {m n l : Type*} [Fintype n]
-    (F G : ℤ →₀ Matrix m n ℂ) (H : ℤ →₀ Matrix n l ℂ) :
-    laurentMul (F + G) H = laurentMul F H + laurentMul G H := by
-  apply matrixOfLaurentCoeffs_injective
-  simp only [matrixOfLaurentCoeffs_laurentMul, map_add, Matrix.add_mul]
-
-private theorem laurentMul_intertwines {q : ℂˣ} {m n l : Type*} [Fintype m] [Fintype n] [Fintype l]
-    {A : Matrix l l ℂ} {B : Matrix n n ℂ} {C : Matrix m m ℂ}
-    {F : ℤ →₀ Matrix m n ℂ} {G : ℤ →₀ Matrix n l ℂ}
-    (hF : F ∈ horizontalLaurentSubmodule q B C) (hG : G ∈ horizontalLaurentSubmodule q A B) :
-    laurentMul F G ∈ horizontalLaurentSubmodule q A C := by
-  rw [mem_horizontalLaurentSubmodule] at hF hG ⊢
-  intro k
-  rw [laurentMul_apply, Matrix.sum_mul, Finset.smul_sum, Matrix.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h1 := hF i
-  have h2 := hG (k - i)
-  have hpow : (q : ℂ) ^ k = (q : ℂ) ^ i * (q : ℂ) ^ (k - i) := by
-    rw [← zpow_add₀ q.ne_zero, add_sub_cancel]
-  calc
-    (q : ℂ) ^ k • (F i * G (k - i) * A)
-      = (q : ℂ) ^ i • (F i * ((q : ℂ) ^ (k - i) • (G (k - i) * A))) := by
-        rw [hpow, mul_smul, Matrix.mul_smul, Matrix.mul_assoc]
-    _ = ((q : ℂ) ^ i • (F i * B)) * G (k - i) := by
-        rw [h2, ← Matrix.mul_assoc, ← Matrix.smul_mul]
-    _ = C * (F i * G (k - i)) := by
-        rw [h1, Matrix.mul_assoc]
-
-/-- Permutation-like `(β × α)`-matrix corresponding to an equivalence `e : α ≃ β`. -/
-def equivMatrix {α β : Type*} (e : α ≃ β) : Matrix β α ℂ :=
-  open scoped Classical in Matrix.of fun b a ↦ if e a = b then 1 else 0
-
-@[simp] theorem equivMatrix_apply {α β : Type*} (e : α ≃ β) (b : β) (a : α)
-    [Decidable (e a = b)] :
-    equivMatrix e b a = if e a = b then 1 else 0 := by
-  classical
-  simp only [equivMatrix, Matrix.of_apply]
-  split_ifs <;> rfl
-
-private theorem equivMatrix_mul_equivMatrix_symm {α β : Type*} [Fintype α] [DecidableEq β]
-    (e : α ≃ β) : equivMatrix e * equivMatrix e.symm = 1 := by
-  classical
-  ext b₁ b₂
-  rw [Matrix.mul_apply, Finset.sum_eq_single (e.symm b₂)]
-  · simp [equivMatrix, Matrix.one_apply, eq_comm]
-  · intro x _ hx
-    simp [equivMatrix, hx.symm]
-  · intro h
-    exact False.elim (h (Finset.mem_univ _))
-
-private theorem equivMatrix_symm_mul_equivMatrix {α β : Type*} [Fintype β] [DecidableEq α]
-    (e : α ≃ β) : equivMatrix e.symm * equivMatrix e = 1 :=
-  equivMatrix_mul_equivMatrix_symm e.symm
-
-private theorem equivMatrix_intertwines {α β : Type*} [Fintype α] [Fintype β]
-    (e : α ≃ β) (A : Matrix α α ℂ) :
-    equivMatrix e * A = A.reindex e e * equivMatrix e := by
-  classical
-  ext b a
-  rw [Matrix.mul_apply, Matrix.mul_apply, Finset.sum_eq_single (e.symm b),
-    Finset.sum_eq_single (e a)]
-  · simp [equivMatrix, Matrix.reindex_apply]
-  · intro y _ hy
-    simp [equivMatrix, hy.symm]
-  · exact fun h ↦ False.elim (h (Finset.mem_univ _))
-  · intro x _ hx
-    simp [equivMatrix, show e x ≠ b from fun h ↦ hx (e.eq_symm_apply.mpr h)]
-  · exact fun h ↦ False.elim (h (Finset.mem_univ _))
 
 /-- A constant `q`-difference system `C ∈ GLₙ(ℂ)` as an object of the constant category. -/
 @[ext] structure ConstantDifferenceSystem (q : ℂˣ) where
@@ -205,10 +87,11 @@ instance : Category (ConstantDifferenceSystem q) where
     rcases eq_or_ne k 0 with rfl | hk
     · simp
     · simp [hk]⟩
-  comp f g := ⟨laurentMul g.val f.val, by exact laurentMul_intertwines g.property f.property⟩
-  id_comp f := by exact Subtype.ext (laurentMul_single_zero_one f.val)
-  comp_id f := by exact Subtype.ext (single_zero_one_laurentMul f.val)
-  assoc _ _ _ := by exact Subtype.ext (laurentMul_assoc _ _ _).symm
+  comp f g :=
+    ⟨g.val.laurentMul f.val, laurentMul_mem_horizontalLaurentSubmodule g.property f.property⟩
+  id_comp f := Subtype.ext (Finsupp.laurentMul_single_zero_one f.val)
+  comp_id f := Subtype.ext (Finsupp.single_zero_one_laurentMul f.val)
+  assoc _ _ _ := Subtype.ext (Finsupp.laurentMul_assoc _ _ _).symm
 
 /-- Construct a morphism of constant systems from a finitely supported Laurent family. -/
 def homMk {A B : ConstantDifferenceSystem q}
@@ -229,7 +112,7 @@ def homMk {A B : ConstantDifferenceSystem q}
 
 @[simp] theorem comp_val_apply {A B C : ConstantDifferenceSystem q} (f : A ⟶ B) (g : B ⟶ C)
     (k : ℤ) : (f ≫ g).val k = ∑ i ∈ g.val.support, g.val i * f.val (k - i) :=
-  laurentMul_apply g.val f.val k
+  Finsupp.laurentMul_apply g.val f.val k
 
 theorem matrixOfLaurentCoeffs_comp {A B C : ConstantDifferenceSystem q}
     (f : A ⟶ B) (g : B ⟶ C) :
@@ -239,8 +122,8 @@ theorem matrixOfLaurentCoeffs_comp {A B C : ConstantDifferenceSystem q}
 
 instance : Preadditive (ConstantDifferenceSystem q) where
   homGroup P Q := inferInstanceAs (AddCommGroup (Hom P Q))
-  add_comp _ _ _ f g h := by exact hom_ext (laurentMul_add h.val f.val g.val)
-  comp_add _ _ _ f g h := by exact hom_ext (add_laurentMul g.val h.val f.val)
+  add_comp _ _ _ f g h := hom_ext (Finsupp.laurentMul_add h.val f.val g.val)
+  comp_add _ _ _ f g h := hom_ext (Finsupp.add_laurentMul g.val h.val f.val)
 
 @[simp] theorem zero_val (A B : ConstantDifferenceSystem q) : (0 : A ⟶ B).val = 0 := by
   exact Submodule.coe_zero
@@ -266,11 +149,11 @@ def ofConstantHom {A B : ConstantDifferenceSystem q}
     (X : Matrix (Fin B.size) (Fin A.size) ℂ) (hX : X * A.matrix.val = B.matrix.val * X) :
     (ofConstantHom X hX).val = Finsupp.single 0 X := (rfl)
 
-theorem ofConstantHom_id (A : ConstantDifferenceSystem q) :
+@[simp] theorem ofConstantHom_id (A : ConstantDifferenceSystem q) :
     ofConstantHom (1 : Matrix (Fin A.size) (Fin A.size) ℂ) (by simp) = 𝟙 A :=
   hom_ext rfl
 
-theorem ofConstantHom_comp {A B C : ConstantDifferenceSystem q}
+@[simp] theorem ofConstantHom_comp {A B C : ConstantDifferenceSystem q}
     (X : Matrix (Fin B.size) (Fin A.size) ℂ) (hX : X * A.matrix.val = B.matrix.val * X)
     (Y : Matrix (Fin C.size) (Fin B.size) ℂ) (hY : Y * B.matrix.val = C.matrix.val * Y) :
     ofConstantHom X hX ≫ ofConstantHom Y hY =
@@ -281,32 +164,40 @@ theorem ofConstantHom_comp {A B C : ConstantDifferenceSystem q}
   rw [matrixOfLaurentCoeffs_comp]
   simp [ofConstantHom, matrixOfLaurentCoeffs_single, Matrix.map_mul]
 
-/-- An equivalence of index sets reindexing `A` into `B` induces a degree-`0` isomorphism `A ≅ B`.
--/
+/-- An equivalence of index sets reindexing `A` into `B` induces a degree-`0` isomorphism `A ≅ B`
+whose coefficient is the permutation matrix `e.symm.toPEquiv.toMatrix`. -/
 def ofPermIso {A B : ConstantDifferenceSystem q} (e : Fin A.size ≃ Fin B.size)
     (h : B.matrix.val = A.matrix.val.reindex e e) : A ≅ B where
-  hom := ofConstantHom (equivMatrix e) (by rw [h]; exact equivMatrix_intertwines e A.matrix.val)
-  inv := ofConstantHom (equivMatrix e.symm) (by
-    have h' : A.matrix.val = B.matrix.val.reindex e.symm e.symm := by
-      rw [h]
-      ext i j
-      simp [Matrix.reindex_apply]
-    rw [h']; exact equivMatrix_intertwines e.symm B.matrix.val)
+  hom := ofConstantHom e.symm.toPEquiv.toMatrix (by
+    rw [h, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, reindex_apply,
+      submatrix_submatrix]
+    simp)
+  inv := ofConstantHom e.toPEquiv.toMatrix (by
+    rw [h, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv, reindex_apply,
+      submatrix_submatrix]
+    simp)
   hom_inv_id := by
-    rw [ofConstantHom_comp]
-    refine (hom_ext ?_).trans (ofConstantHom_id A)
-    simp [equivMatrix_symm_mul_equivMatrix]
+    rw [ofConstantHom_comp, ← ofConstantHom_id]
+    congr 1
+    rw [← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans, Equiv.self_trans_symm,
+      Equiv.toPEquiv_refl, PEquiv.toMatrix_refl]
   inv_hom_id := by
-    rw [ofConstantHom_comp]
-    refine (hom_ext ?_).trans (ofConstantHom_id B)
-    simp [equivMatrix_mul_equivMatrix_symm]
+    rw [ofConstantHom_comp, ← ofConstantHom_id]
+    congr 1
+    rw [← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans, Equiv.symm_trans_self,
+      Equiv.toPEquiv_refl, PEquiv.toMatrix_refl]
 
 /-- The underlying Laurent family of `(ofPermIso e h).hom` is concentrated in degree `0` with
-coefficient `equivMatrix e`. -/
+coefficient the permutation matrix `e.symm.toPEquiv.toMatrix`. -/
 @[simp] theorem ofPermIso_hom_val {A B : ConstantDifferenceSystem q}
     (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e) :
-    (ofPermIso e h).hom.val = Finsupp.single 0 (equivMatrix e) :=
-  ofConstantHom_val _ (by rw [h]; exact equivMatrix_intertwines e A.matrix.val)
+    (ofPermIso e h).hom.val = Finsupp.single 0 e.symm.toPEquiv.toMatrix := (rfl)
+
+/-- The underlying Laurent family of `(ofPermIso e h).inv` is concentrated in degree `0` with
+coefficient the inverse permutation matrix `e.toPEquiv.toMatrix`. -/
+@[simp] theorem ofPermIso_inv_val {A B : ConstantDifferenceSystem q}
+    (e : Fin A.size ≃ Fin B.size) (h : B.matrix.val = A.matrix.val.reindex e e) :
+    (ofPermIso e h).inv.val = Finsupp.single 0 e.toPEquiv.toMatrix := (rfl)
 
 end Category
 
@@ -384,6 +275,8 @@ theorem toRegularSingular_map_apply {q : ℂˣ} {A B : ConstantDifferenceSystem 
       ((matrixOfLaurentCoeffs u.val).mulVec v) i := by
   have h1 : (((toRegularSingular q).map u).hom.hom.f.hom v : Fin B.size → meromorphicGerms ℂ 0) i =
       ((toMatrixSystemHom u).val.mulVec v) i := by
+    -- `(toRegularSingular q).map u` is `ObjectProperty.homMk` applied to the realization of
+    -- `toMatrixSystemHom u`, so its underlying linear map is the realized one.
     change ((MatrixDifferenceSystem.realization _).map (toMatrixSystemHom u)).hom.f.hom v i = _
     rw [MatrixDifferenceSystem.realization_map_hom_f_hom]
     rfl
@@ -403,6 +296,8 @@ instance (q : ℂˣ) : (toRegularSingular q).Additive where
     have hv : matrixOfLaurentCoeffs (f + g).val =
         matrixOfLaurentCoeffs f.val + matrixOfLaurentCoeffs g.val :=
       map_add _ _ _
+    -- The carriers of realized constant systems are `Fin _ → ℂ({z})`, and the sum of morphisms
+    -- of `FrobeniusModuleCat` evaluates pointwise; `change` states the goal in these terms.
     change (((toRegularSingular q).map (f + g)).hom.hom.f.hom v' :
         Fin B.size → meromorphicGerms ℂ 0) i' =
       (((toRegularSingular q).map f).hom.hom.f.hom v' :
@@ -443,14 +338,6 @@ theorem full_toRegularSingular {q : ℂˣ} (hq : ¬ IsOfFinOrder q) :
       MatrixDifferenceSystem.hom_ext ((toMatrixSystemHom_val F).trans hmat)
     exact (congrArg R.map hsys).trans hg
 
-private theorem not_isOfFinOrder_of_norm_lt_one {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
-    ¬ IsOfFinOrder q := by
-  rw [isOfFinOrder_iff_pow_eq_one]
-  rintro ⟨n, hn, hqn⟩
-  have hnorm : ‖(q : ℂ)‖ ^ n = 1 := by
-    simp only [← norm_pow, ← Units.val_pow_eq_pow_val, hqn, Units.val_one, norm_one]
-  exact ne_of_lt (pow_lt_one₀ (norm_nonneg _) hq hn.ne') hnorm
-
 /-- For `‖q‖ < 1`, `toRegularSingular q` is essentially surjective. -/
 theorem essSurj_toRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
     (toRegularSingular q).EssSurj where
@@ -468,7 +355,8 @@ singular `q`-difference modules. -/
 theorem isEquivalence_toRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
     (toRegularSingular q).IsEquivalence :=
   @Functor.IsEquivalence.mk _ _ _ _ (toRegularSingular q)
-    inferInstance (full_toRegularSingular (not_isOfFinOrder_of_norm_lt_one hq))
+    inferInstance
+    (full_toRegularSingular fun h ↦ hq.ne (Units.isOfFinOrder_val.mpr h).norm_eq_one)
     (essSurj_toRegularSingular hq)
 
 /-- The equivalence between constant `q`-difference systems and regular singular `q`-difference

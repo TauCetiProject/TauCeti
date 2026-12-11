@@ -23,7 +23,9 @@ It also concatenates two finite blocks with the second block read in reverse ord
 the first pair off a doubly indexed family listed pair by pair through `finProdFinEquiv`, and
 splits `Fin n` as `Fin (n - r) ⊕ Fin r` with the initial block of `r` indices moved to the end. The
 index `finProdFinEquiv (i, c)` of `Fin (l * n)` lies among the first `k * n` exactly when `i < k`,
-and is then the index `finProdFinEquiv (i, c)` of `Fin (k * n)`.
+and is then the index `finProdFinEquiv (i, c)` of `Fin (k * n)`. Flattening a triple index with
+`finProdFinEquiv` is associative up to `finCongr`, and flattening against `Fin 1` is trivial up to
+`finCongr`.
 
 It also concatenates two finite blocks with the second block read in reverse order. For two
 blocks of equal length, laid out as the bottom and the top row of a rectangle and read
@@ -146,6 +148,26 @@ theorem mk_finProdFinEquiv {k l n : ℕ} {i : Fin l} (c : Fin n) (hi : (i : ℕ)
     (⟨finProdFinEquiv (i, c), (finProdFinEquiv_lt_mul_iff i c).2 hi⟩ : Fin (k * n)) =
       finProdFinEquiv (⟨i, hi⟩, c) :=
   Fin.ext (by simp [finProdFinEquiv_apply_val])
+
+/-- Flattening a triple index through `finProdFinEquiv` is associative up to `finCongr`. -/
+theorem finProdFinEquiv_assoc (m n l : ℕ) (a : Fin m) (b : Fin n) (c : Fin l) :
+    finCongr (Nat.mul_assoc m n l) (finProdFinEquiv (finProdFinEquiv (a, b), c)) =
+      finProdFinEquiv (a, finProdFinEquiv (b, c)) := by
+  ext
+  simp only [finCongr_apply, Fin.val_cast, finProdFinEquiv_apply_val]
+  ring
+
+/-- Flattening `(0, a) : Fin 1 × Fin n` through `finProdFinEquiv` gives `a` up to `finCongr`. -/
+theorem finProdFinEquiv_zero_left (n : ℕ) (a : Fin n) :
+    finCongr (Nat.one_mul n) (finProdFinEquiv ((0 : Fin 1), a)) = a := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+/-- Flattening `(a, 0) : Fin n × Fin 1` through `finProdFinEquiv` gives `a` up to `finCongr`. -/
+theorem finProdFinEquiv_zero_right (n : ℕ) (a : Fin n) :
+    finCongr (Nat.mul_one n) (finProdFinEquiv (a, (0 : Fin 1))) = a := by
+  ext
+  simp [finProdFinEquiv_apply_val]
 
 /-- For two blocks of equal length, exchanging the blocks reverses the concatenated order. -/
 theorem finSumFinRevEquiv_swap {k n : ℕ} (h : k + k = n) (x : Fin k ⊕ Fin k) :

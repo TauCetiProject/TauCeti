@@ -68,11 +68,18 @@ private theorem rescale_map_constant (q : ℂˣ) :
   simp only [RingHom.comp_apply, toMeromorphicGerms_germ_algebraMap 0 ⊤ trivial]
   exact (meromorphicGerms.rescale q).commutes c
 
-private theorem gauge_trans (q : ℂˣ) {A B D : GL ι 𝒪} {G H : GL ι K}
-    (hG : map (σ₀ q) G * map ι₀ A = map ι₀ B * G)
-    (hH : map (σ₀ q) H * map ι₀ B = map ι₀ D * H) :
-    map (σ₀ q) (H * G) * map ι₀ A = map ι₀ D * (H * G) := by
+/-- Meromorphic gauge transformations of `q`-difference systems compose: if `G` transforms `A` into
+`B` and `H` transforms `B` into `D`, then `H * G` transforms `A` into `D`. -/
+theorem gauge_trans (q : ℂˣ) {A B D G H : GL ι K}
+    (hG : map (σ₀ q) G * A = B * G) (hH : map (σ₀ q) H * B = D * H) :
+    map (σ₀ q) (H * G) * A = D * (H * G) := by
   rw [map_mul, mul_assoc, hG, ← mul_assoc, hH, mul_assoc]
+
+/-- Meromorphic gauge transformations of `q`-difference systems can be inverted: if `G` transforms
+`A` into `B`, then `G⁻¹` transforms `B` into `A`. -/
+theorem gauge_symm (q : ℂˣ) {A B G : GL ι K} (hG : map (σ₀ q) G * A = B * G) :
+    map (σ₀ q) G⁻¹ * B = A * G⁻¹ := by
+  rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hG]
 
 private theorem zero_notMem_eval_roots (A : GL ι 𝒪) :
     (0 : ℂ) ∉ (A.val.map ev₀).charpoly.roots := fun h ↦

@@ -11,7 +11,6 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction
-import TauCeti.Analysis.Normed.Field.ZPowers
 import TauCeti.LinearAlgebra.Matrix.Resonance
 
 /-!
@@ -30,8 +29,8 @@ The reduction combines two steps:
    holomorphically invertible gauge from `C` to the sheared system, unique once its value at zero
    is prescribed.
 
-Consequently, a local `q`-difference module over `ℂ({z})` is regular singular precisely when it
-is isomorphic to the realization of a constant system.
+Consequently, for `0 < |q| < 1`, a local `q`-difference module over `ℂ({z})` is regular singular
+precisely when it is isomorphic to the realization of a constant system.
 
 ## References
 
@@ -56,13 +55,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- If every eigenvalue of `C` lies in the fundamental annulus `‖q‖ < ‖a‖ ≤ 1`, then the
 constant-reduction operator `X ↦ q ^ m • (X * C) - C * X` is bijective for every `m > 0`. -/
-theorem bijective_constReduction_of_spectrum_norm_mem_Ioc {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1)
-    {C : Matrix ι ι ℂ} (hC : ∀ a ∈ spectrum ℂ C, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1)
+theorem bijective_constReduction_of_spectrum_norm_mem_Ioc {q : ℂˣ} {C : Matrix ι ι ℂ}
+    (hC : ∀ a ∈ spectrum ℂ C, ‖a‖ ∈ Set.Ioc ‖(q : ℂ)‖ 1)
     {m : ℕ} (hm : 0 < m) :
     Function.Bijective (fun X : Matrix ι ι ℂ ↦ (q : ℂ) ^ m • (X * C) - C * X) := by
   have hdisj : Disjoint (spectrum ℂ C) (spectrum ℂ ((q ^ m : ℂˣ) • C)) := by
     rw [Set.disjoint_left, spectrum.unit_smul_eq_smul]
     rintro _ hb ⟨a, ha, rfl⟩
+    have hq : ‖(q : ℂ)‖ < 1 := (hC _ hb).1.trans_le (hC _ hb).2
     have hq₀ : 0 ≤ ‖(q : ℂ)‖ := norm_nonneg _
     have hqm : ‖(q : ℂ)‖ ^ m ≤ ‖(q : ℂ)‖ := by
       simpa using pow_le_pow_of_le_one hq₀ hq.le hm
@@ -120,6 +120,28 @@ private theorem exists_stalk_matrix_of_analyticAt [DecidableEq ι] (H : ℂ → 
   refine ⟨Matrix.of m, fun i j l hl ↦ hm i j l hl, Matrix.ext fun i j ↦ ?_⟩
   exact eval_eq_of_toFilterGerm_eq (hm i j (𝓝 0) le_rfl)
 
+/-- Passing to germs at `0` turns a product of stalk matrices into the pointwise product of
+representatives. -/
+private theorem toFilterGerm_mul
+    {A H_mat : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))}
+    {F H : ℂ → Matrix ι ι ℂ}
+    (hF : ∀ i j, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (A i j) = (fun z ↦ F z i j))
+    (hH : ∀ i j, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (H_mat i j) = (fun z ↦ H z i j))
+    (i j : ι) :
+    toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl ((A * H_mat) i j) = (fun z ↦ (F z * H z) i j) := by
+  rw [Matrix.mul_apply, map_sum]
+  have hsum :
+      (∑ k : ι, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (A i k * H_mat k j)) =
+        Germ.coeRingHom (𝓝 (0 : ℂ)) (∑ k : ι, fun z ↦ F z i k * H z k j) := by
+    rw [map_sum (Germ.coeRingHom (𝓝 (0 : ℂ)))]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [map_mul, hF i k, hH k j]
+    rfl
+  refine hsum.trans ?_
+  rw [Germ.coe_coeRingHom, Germ.coe_eq]
+  exact .of_forall fun z ↦ by simp [Matrix.mul_apply]
+
+/-- The germ of `H(qz) A(0)` at `0`, computed from representatives of `H` and of `A(0)`. -/
 private theorem toFilterGerm_rescale_mul_eval (q : ℂˣ)
     {A H_mat : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))}
     {F H : ℂ → Matrix ι ι ℂ}
@@ -132,44 +154,17 @@ private theorem toFilterGerm_rescale_mul_eval (q : ℂˣ)
         (A.map (eval 𝓘(ℂ) ℂ (0 : ℂ))).map
           (algebraMap ℂ ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)))) i j) =
       (fun z ↦ (H ((q : ℂ) * z) * F 0) i j) := by
-  rw [Matrix.mul_apply, map_sum]
-  have hsum :
-      (∑ k : ι, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl
-          ((H_mat.map (holomorphicStructureSheaf.rescale q).toRingEquiv.toRingHom) i k *
-            ((A.map (eval 𝓘(ℂ) ℂ (0 : ℂ))).map (algebraMap ℂ _)) k j)) =
-        Germ.coeRingHom (𝓝 (0 : ℂ)) (∑ k : ι, fun z ↦ H ((q : ℂ) * z) i k * F 0 k j) := by
-    rw [map_sum (Germ.coeRingHom (𝓝 (0 : ℂ)))]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
+  refine toFilterGerm_mul (F := fun z ↦ H ((q : ℂ) * z)) (H := fun _ ↦ F 0)
+    (fun i k ↦ ?_) (fun k j ↦ ?_) i j
+  · -- The entries of the rescaled matrix are the germs of `z ↦ H (q * z)`.
     have hr : (holomorphicStructureSheaf.rescale q).toRingEquiv.toRingHom (H_mat i k) =
         holomorphicStructureSheaf.rescale q (H_mat i k) := rfl
-    rw [map_mul, Matrix.map_apply, Matrix.map_apply, Matrix.map_apply,
-      toFilterGerm_algebraMap_stalk, hr, toFilterGerm_nhds_rescale q (H_mat i k),
-      hH i k (𝓝 0) le_rfl, Germ.coe_compTendsto, hF₀ k j]
+    rw [Matrix.map_apply, hr, toFilterGerm_nhds_rescale q (H_mat i k), hH i k (𝓝 0) le_rfl,
+      Germ.coe_compTendsto]
     rfl
-  refine hsum.trans ?_
-  rw [Germ.coe_coeRingHom, Germ.coe_eq]
-  exact .of_forall fun z ↦ by simp [Matrix.mul_apply]
-
-private theorem toFilterGerm_mul
-    {A H_mat : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))}
-    {F H : ℂ → Matrix ι ι ℂ}
-    (hF : ∀ i j (l : Filter ℂ) (hl : l ≤ 𝓝 0),
-      toFilterGerm 𝓘(ℂ) ℂ 0 l hl (A i j) = (fun z ↦ F z i j))
-    (hH : ∀ i j (l : Filter ℂ) (hl : l ≤ 𝓝 0),
-      toFilterGerm 𝓘(ℂ) ℂ 0 l hl (H_mat i j) = (fun z ↦ H z i j))
-    (i j : ι) :
-    toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl ((A * H_mat) i j) = (fun z ↦ (F z * H z) i j) := by
-  rw [Matrix.mul_apply, map_sum]
-  have hsum :
-      (∑ k : ι, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (A i k * H_mat k j)) =
-        Germ.coeRingHom (𝓝 (0 : ℂ)) (∑ k : ι, fun z ↦ F z i k * H z k j) := by
-    rw [map_sum (Germ.coeRingHom (𝓝 (0 : ℂ)))]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_mul, hF i k (𝓝 0) le_rfl, hH k j (𝓝 0) le_rfl]
+  · -- The entries of the constant matrix are constant germs.
+    rw [Matrix.map_apply, Matrix.map_apply, toFilterGerm_algebraMap_stalk, hF₀ k j]
     rfl
-  refine hsum.trans ?_
-  rw [Germ.coe_coeRingHom, Germ.coe_eq]
-  exact .of_forall fun z ↦ by simp [Matrix.mul_apply]
 
 private theorem stalk_gauge_eq_iff_eventually_comp_mul (q : ℂˣ)
     {A H_mat : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))}
@@ -186,7 +181,8 @@ private theorem stalk_gauge_eq_iff_eventually_comp_mul (q : ℂˣ)
   have hF₀ (i j : ι) : F 0 i j = eval 𝓘(ℂ) ℂ (0 : ℂ) (A i j) :=
     (eval_eq_of_toFilterGerm_eq (hF i j (𝓝 0) le_rfl)).symm
   have hLHS (i j : ι) := toFilterGerm_rescale_mul_eval q hF₀ hH i j
-  have hRHS (i j : ι) := toFilterGerm_mul hF hH i j
+  have hRHS (i j : ι) := toFilterGerm_mul (fun i j ↦ hF i j (𝓝 0) le_rfl)
+    (fun i j ↦ hH i j (𝓝 0) le_rfl) i j
   rw [← Matrix.ext_iff]
   constructor
   · intro heq
@@ -202,8 +198,9 @@ private theorem stalk_gauge_eq_iff_eventually_comp_mul (q : ℂˣ)
     rw [hLHS, hRHS, Germ.coe_eq]
     exact heq.mono fun z hz ↦ congrFun (congrFun hz i) j
 
-/-- Uniqueness of a holomorphic gauge from a constant matrix to a holomorphically regular system
-under positive-degree nonresonance. -/
+/-- Uniqueness of a holomorphic gauge with prescribed value at zero: under positive-degree
+nonresonance of `A(0)`, two holomorphic gauges `H₁`, `H₂` from the constant system `A(0)` to the
+holomorphically regular system `A` with `H₁(0) = H₂(0)` are equal. -/
 theorem eq_of_holomorphic_gauge_of_nonresonant
     (A : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))) (q : ℂˣ)
     (hres : ∀ m : ℕ, 0 < m →
@@ -294,7 +291,7 @@ theorem exists_gauge_const_of_norm_lt_one
     refine hroots a ((Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mpr ?_)
     exact Matrix.mem_spectrum_iff_isRoot_charpoly.mp ha
   obtain ⟨H, -, hH⟩ := exists_holomorphic_gauge_of_nonresonant B q hq
-    (fun _ hm ↦ bijective_constReduction_of_spectrum_norm_mem_Ioc hq hspec hm)
+    (fun _ hm ↦ bijective_constReduction_of_spectrum_norm_mem_Ioc hspec hm)
   have hH_K : map (meromorphicGerms.rescale q).toRingEquiv.toRingHom
         (map (toMeromorphicGerms (0 : ℂ)) H) *
       map (algebraMap ℂ (meromorphicGerms ℂ 0)) C =
@@ -311,19 +308,8 @@ theorem exists_gauge_const_of_norm_lt_one
       ext i j
       simp
     rw [h1, ← h2, ← map_mul, hH, map_mul]
-  have hHinv_K : map (meromorphicGerms.rescale q).toRingEquiv.toRingHom
-        (map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ *
-      map (toMeromorphicGerms (0 : ℂ)) B =
-      map (algebraMap ℂ (meromorphicGerms ℂ 0)) C * (map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ := by
-    have h := congrArg (fun X ↦
-      (map (meromorphicGerms.rescale q).toRingEquiv.toRingHom
-        (map (toMeromorphicGerms (0 : ℂ)) H))⁻¹ *
-          X * (map (toMeromorphicGerms (0 : ℂ)) H)⁻¹) hH_K
-    rw [← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul, mul_assoc, mul_assoc,
-      mul_inv_cancel, mul_one, ← map_inv] at h
-    exact h.symm
-  refine ⟨(map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ * G₁, C, ?_, hspec⟩
-  rw [map_mul, mul_assoc, hG₁, ← mul_assoc, hHinv_K, mul_assoc]
+  exact ⟨(map (toMeromorphicGerms (0 : ℂ)) H)⁻¹ * G₁, C, gauge_trans q hG₁ (gauge_symm q hH_K),
+    hspec⟩
 
 end GeneralLinearGroup
 
@@ -336,31 +322,6 @@ namespace TauCeti
 open holomorphicStructureSheaf
 
 namespace MatrixDifferenceSystem
-
-/-- The constant `q`-difference system with coefficient matrix `C ∈ GLₙ(ℂ)` over `ℂ({z})`. -/
-@[expose] def ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
-    MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
-  ⟨n, GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C⟩
-
-@[simp] theorem ofConstant_size (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
-    (ofConstant q C).size = n := (rfl)
-
-@[simp] theorem ofConstant_matrix (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
-    (ofConstant q C).matrix = GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C :=
-  (rfl)
-
-/-- Every constant `q`-difference system is regular singular at zero. -/
-theorem isRegularSingular_ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
-    (ofConstant q C).toFrobeniusModule.IsRegularSingular := by
-  refine FrobeniusModuleCat.hasInvariantLattice_of_systemMatrix_eq_map
-    (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv) (toMeromorphicGerms_rescale q)
-    (Pi.basisFun (meromorphicGerms ℂ 0) (Fin n))
-    (GeneralLinearGroup.map (algebraMap ℂ _) C) ?_
-  have hsys := (ofConstant q C).systemMatrix_toFrobeniusModule
-  dsimp only [ofConstant] at hsys ⊢
-  refine hsys.trans ?_
-  ext i j
-  simp [GeneralLinearGroup.map_apply]
 
 /-- For `‖q‖ < 1`, every regular singular matrix system over `ℂ({z})` is meromorphically gauge
 equivalent to a constant system whose eigenvalues lie in `‖q‖ < ‖a‖ ≤ 1`. -/
@@ -378,14 +339,17 @@ theorem exists_gauge_ofConstant_of_isRegularSingular {q : ℂˣ} (hq : ‖(q : �
   have hB' : GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom G₁ *
       A.matrix * G₁⁻¹ =
       GeneralLinearGroup.map (toMeromorphicGerms (0 : ℂ)) B := hB
-  have hm : (A.gauge (G₂ * G₁)).matrix =
+  -- `A.gauge G₁` is the holomorphically invertible system `B`, which `G₂` gauges to `C`.
+  have hm : ((A.gauge G₁).gauge G₂).matrix =
       GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C := by
-    rw [gauge_matrix, map_mul, _root_.mul_inv_rev,
-      ← mul_assoc (_ * A.matrix) G₁⁻¹ G₂⁻¹,
-      mul_assoc (GeneralLinearGroup.map _ G₂) (GeneralLinearGroup.map _ G₁) A.matrix,
-      mul_assoc (GeneralLinearGroup.map _ G₂) (_ * A.matrix) G₁⁻¹,
-      hB', hG₂, mul_inv_cancel_right]
-  exact ⟨G₂ * G₁, C, MatrixDifferenceSystem.ext rfl (heq_of_eq hm), hspec⟩
+    -- Both gauges keep the size `A.size` by definition, so `change` unfolds the two gauge
+    -- matrices over `Fin A.size`, as in `MatrixDifferenceSystem.gauge_gauge`.
+    change GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom G₂ *
+        (GeneralLinearGroup.map (meromorphicGerms.rescale q).toRingEquiv.toRingHom G₁ *
+          A.matrix * G₁⁻¹) * G₂⁻¹ = _
+    rw [hB', mul_inv_eq_iff_eq_mul, hG₂]
+  exact ⟨G₂ * G₁, C, (gauge_gauge A G₁ G₂).symm.trans (MatrixDifferenceSystem.ext rfl
+    (heq_of_eq hm)), hspec⟩
 
 end MatrixDifferenceSystem
 

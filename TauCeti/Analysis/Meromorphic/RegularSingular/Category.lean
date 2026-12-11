@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
-public import TauCeti.Analysis.Meromorphic.RegularSingular.ConstantReduction
+public import TauCeti.Analysis.Meromorphic.RegularSingular.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
