@@ -532,11 +532,23 @@ theorem fzToLatticeDatum_form_basis_frozen (M : ExchangeMatrix row) {i j : I}
 
 @[simp]
 theorem exchangeEntry_fzToLattice_row (M : ExchangeMatrix row) (k : K) (i : I) :
-    M.fzToLattice.exchangeEntry (row k) i = M.matrix i k := by
-  apply Int.cast_injective (α := ℚ)
-  rw [M.fzToLattice.intCast_exchangeEntry (Or.inl ⟨k, rfl⟩), fzToLattice_basis,
-    fzToLattice_weight, fzToLatticeDatum_form_basis_row_left,
+    M.fzToLattice.exchangeEntry (row k) i = (M.matrix i k : ℚ) := by
+  rw [SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, fzToLattice_basis, fzToLattice_weight,
+    fzToLatticeDatum_form_basis_row_left,
     div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos i).ne')]
+
+@[simp]
+theorem exchangeEntryInt_fzToLattice_row (M : ExchangeMatrix row) (k : K) (i : I)
+    (h : row k ∈ M.fzToLattice.unfrozenIndex ∨ i ∈ M.fzToLattice.unfrozenIndex) :
+    M.fzToLattice.exchangeEntryInt (row k) i h = M.matrix i k := by
+  apply Int.cast_injective (α := ℚ)
+  simp
+
+theorem exchangeEntry_fzToLattice_frozen (M : ExchangeMatrix row) {i j : I}
+    (hi : i ∉ Set.range row) (hj : j ∉ Set.range row) :
+    M.fzToLattice.exchangeEntry i j = 0 := by
+  rw [SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, fzToLattice_basis,
+    M.fzToLatticeDatum_form_basis_frozen hi hj, zero_mul]
 
 theorem latticeToFZ_fzToLattice_matrix (M : ExchangeMatrix row) (i : I) (k : K) :
     M.fzToLattice.latticeToFZ.matrix i ⟨row k, by simp⟩ = M.matrix i k := by
@@ -763,7 +775,8 @@ example :
       ((B.mutate 0 (Set.mem_univ 0) 1).mutate 0 (by simp [B]) 1).basis 1 =
         Pi.basisFun ℤ (Fin 2) 1 - Pi.basisFun ℤ (Fin 2) 0 := by
   intro B
-  have h10 : B.exchangeEntry 1 0 = -1 := by
+  have h10 : B.exchangeEntryInt 1 0 (Or.inr (Set.mem_univ 0)) = -1 := by
+    apply Int.cast_injective (α := ℚ)
     simp [SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, B, fin2UnitDetDatum, fin2AltForm]
   refine ⟨?_, ?_⟩
   · rw [B.mutate_basis_of_ne 0 (Set.mem_univ 0) 1 (by decide : (1 : Fin 2) ≠ 0), h10]
@@ -771,7 +784,7 @@ example :
   · rw [(B.mutate 0 (Set.mem_univ 0) 1).mutate_basis_of_ne 0 (by simp [B]) 1
         (by decide : (1 : Fin 2) ≠ 0),
       B.mutate_basis_of_ne 0 (Set.mem_univ 0) 1 (by decide : (1 : Fin 2) ≠ 0),
-      B.exchangeEntry_mutate_self_right 0 (Set.mem_univ 0) 1 1,
+      B.exchangeEntryInt_mutate_self_right 0 (Set.mem_univ 0) 1 1 _,
       B.mutate_basis_self, h10]
     simp [B, sub_eq_add_neg]
 
@@ -810,8 +823,8 @@ example :
       show (1 : Fin 2) = Function.Embedding.refl (Fin 2) 1 from rfl,
       B.fzToLatticeWeight_row, hlcm]
     simp [B]
-  · exact B.exchangeEntry_fzToLattice_row 0 1
-  · exact B.exchangeEntry_fzToLattice_row 1 0
+  · simpa [B] using B.exchangeEntry_fzToLattice_row 0 1
+  · simpa [B] using B.exchangeEntry_fzToLattice_row 1 0
 
 -- Weight-gcd normalization check: on `Fin 1 → ℤ`, `N° = 2ℤe`, `d = 2`, zero form, `g = 2`
 -- sends `d' = 1`, `N°_2 = ⊤`, and maps `e*/2` to `e*`.

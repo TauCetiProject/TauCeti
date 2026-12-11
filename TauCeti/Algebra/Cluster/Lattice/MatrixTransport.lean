@@ -107,7 +107,7 @@ theorem weightLcm_eq_lcm (B : d.AdaptedBasis I) [Fintype B.unfrozenIndex] :
 attached to an adapted basis `B`, with canonical symmetrizer `s_k = L / d_k`. -/
 def latticeToFZ (B : d.AdaptedBasis I) :
     ExchangeMatrix (Function.Embedding.subtype (· ∈ B.unfrozenIndex)) where
-  matrix := Matrix.of fun i k ↦ B.exchangeEntry k.val i
+  matrix := Matrix.of fun i k ↦ B.exchangeEntryInt k.val i (Or.inl k.property)
   symmetrizer k := (B.weightLcm / B.weight k.val : ℕ)
   isSkewSymmetrizer :=
     { pos k := Int.natCast_pos.mpr (Nat.div_pos
@@ -115,7 +115,7 @@ def latticeToFZ (B : d.AdaptedBasis I) :
       mul_apply j k := by
         simp only [Matrix.submatrix_apply, Matrix.of_apply, Function.Embedding.subtype_apply,
           id_eq]
-        have hskew := B.exchangeEntry_mul_weight (i := k.val) (j := j.val) (Or.inl k.property)
+        have hskew := B.exchangeEntryInt_mul_weight (i := k.val) (j := j.val) (Or.inl k.property)
         have hwk : (B.weight k.val : ℤ) ≠ 0 :=
           Int.natCast_ne_zero.mpr (B.weight_pos k.val).ne'
         have h1 : ((B.weightLcm / B.weight j.val : ℕ) : ℤ) * (B.weight j.val : ℤ) =
@@ -125,25 +125,25 @@ def latticeToFZ (B : d.AdaptedBasis I) :
         apply Int.eq_of_mul_eq_mul_right hwk
         linear_combination
           ((B.weightLcm / B.weight j.val : ℕ) : ℤ) * hskew +
-            (B.exchangeEntry j.val k.val) * (h2 - h1) }
+            (B.exchangeEntryInt j.val k.val (Or.inl j.property)) * (h2 - h1) }
 
 @[simp]
 theorem latticeToFZ_matrix (B : d.AdaptedBasis I) (i : I) (k : B.unfrozenIndex) :
-    B.latticeToFZ.matrix i k = B.exchangeEntry k.val i :=
+    B.latticeToFZ.matrix i k = B.exchangeEntryInt k.val i (Or.inl k.property) :=
   (rfl)
 
 theorem latticeToFZ_matrix_eq_skewMap (B : d.AdaptedBasis I) (i : I) (k : B.unfrozenIndex) :
     B.latticeToFZ.matrix i k =
       d.skewMap ⟨B.basis k.val, (B.basis_mem_unfrozen_iff k.val).mpr k.property⟩
         (B.dualSublatticeBasis i) :=
-  B.exchangeEntry_eq_skewMap k.property i
+  B.exchangeEntryInt_eq_skewMap k.property i
 
 theorem latticeToFZ_matrix_eq_neg_directedNormal (B : d.AdaptedBasis I) (i : I)
     (k : B.unfrozenIndex) :
     B.latticeToFZ.matrix i k =
       -(d.directedNormal ⟨B.basis k.val, (B.basis_mem_unfrozen_iff k.val).mpr k.property⟩
         (B.dualSublatticeBasis i)) :=
-  B.exchangeEntry_eq_neg_directedNormal k.property i
+  B.exchangeEntryInt_eq_neg_directedNormal k.property i
 
 theorem latticeToFZ_symmetrizer (B : d.AdaptedBasis I) (k : B.unfrozenIndex) :
     B.latticeToFZ.symmetrizer k = ((B.weightLcm / B.weight k.val : ℕ) : ℤ) :=
@@ -161,7 +161,7 @@ theorem symmetrizer_mul_weight_eq_of_reachable (B : d.AdaptedBasis I)
         -((B.latticeToFZ.principal.matrix b a : ℚ) * (B.weight a.val : ℚ)) := fun a b ↦ by
     simp only [ExchangeMatrix.principal_matrix, Matrix.submatrix_apply,
       Function.Embedding.subtype_apply, id_eq, latticeToFZ_matrix]
-    exact_mod_cast B.exchangeEntry_mul_weight (i := b.val) (j := a.val) (Or.inl b.property)
+    exact_mod_cast B.exchangeEntryInt_mul_weight (i := b.val) (j := a.val) (Or.inl b.property)
   exact Int.cast_injective (α := ℚ) <| by
     push_cast
     exact hs.intCast_mul_eq_intCast_mul_of_reachable hopp hjk
@@ -200,7 +200,7 @@ theorem latticeToFZ_map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
       B.latticeToFZ := by
   ext : 1
   · ext i k
-    simp [B.exchangeEntry_map e k.val i]
+    simp [B.exchangeEntryInt_map e k.val i]
   · ext k
     simp [latticeToFZ_symmetrizer]
 
@@ -238,7 +238,7 @@ theorem latticeToFZ_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 <
       B.latticeToFZ := by
   ext : 1
   · ext i k
-    simp [Set.equivOfEq_symm_apply, B.exchangeEntry_divDualSublattice g hg hdvd]
+    simp [Set.equivOfEq_symm_apply, B.exchangeEntryInt_divDualSublattice g hg hdvd]
   · ext k
     simp only [ExchangeMatrix.reindex_symmetrizer, Function.comp_apply,
       Set.equivOfEq_symm_apply, latticeToFZ_symmetrizer, divDualSublattice_weight]
@@ -272,7 +272,8 @@ theorem latticeToFZ_mutate_mutate_self [DecidableEq I] (B : d.AdaptedBasis I) (k
   · ext i j
     simp only [ExchangeMatrix.reindex_matrix, Matrix.submatrix_apply, _root_.Equiv.refl_symm,
       _root_.Equiv.refl_apply, Set.equivOfEq_symm_apply, latticeToFZ_matrix]
-    rw [B.mutate_mutate_self k hk ε hk', exchangeEntry_map]
+    apply Int.cast_injective (α := ℚ)
+    simp [B.mutate_mutate_self k hk ε hk']
   · ext j
     simp [Set.equivOfEq_symm_apply, latticeToFZ_symmetrizer]
 
@@ -299,51 +300,58 @@ theorem latticeToFZ_reindex (B : d.AdaptedBasis I) (e : I ≃ I') :
     simp [euf]
   ext : 1
   · ext i k
-    simp [Matrix.submatrix_apply, exchangeEntry_reindex]
+    simp [Matrix.submatrix_apply, exchangeEntryInt_reindex]
   · ext k
     simp [latticeToFZ_symmetrizer, hL]
 
-private theorem exchangeEntry_mutate_of_ne [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
+private theorem exchangeEntryInt_mutate_of_ne [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) {i : I} {j : B.unfrozenIndex}
-    (hi : i ≠ k) (hj : j.val ≠ k) :
-    (B.mutate k hk ε).exchangeEntry j.val i =
-      B.exchangeEntry j.val i +
-        (B.exchangeEntry k i)⁺ * (B.exchangeEntry j.val k)⁺ -
-        (B.exchangeEntry k i)⁻ * (B.exchangeEntry j.val k)⁻ := by
+    (hi : i ≠ k) (hj : j.val ≠ k) (hj_mut : j.val ∈ (B.mutate k hk ε).unfrozenIndex) :
+    (B.mutate k hk ε).exchangeEntryInt j.val i (Or.inl hj_mut) =
+      B.exchangeEntryInt j.val i (Or.inl j.property) +
+        (B.exchangeEntryInt k i (Or.inl hk))⁺ *
+          (B.exchangeEntryInt j.val k (Or.inl j.property))⁺ -
+        (B.exchangeEntryInt k i (Or.inl hk))⁻ *
+          (B.exchangeEntryInt j.val k (Or.inl j.property))⁻ := by
   apply Int.cast_injective (α := ℚ)
-  have hj_mut : j.val ∈ (B.mutate k hk ε).unfrozenIndex := by simp
-  rw [(B.mutate k hk ε).intCast_exchangeEntry (Or.inl hj_mut),
+  rw [(B.mutate k hk ε).intCast_exchangeEntryInt j.val i (Or.inl hj_mut), exchangeEntry_def,
     B.mutate_basis_of_ne k hk ε hj,
     B.mutate_basis_of_ne k hk ε hi,
     mutate_weight]
   simp only [map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, d.form_self,
     smul_zero, add_zero, zsmul_eq_mul]
-  rw [add_mul, add_mul, ← B.intCast_exchangeEntry (Or.inl j.property),
+  rw [add_mul, add_mul, ← exchangeEntry_def,
+    ← B.intCast_exchangeEntryInt j.val i (Or.inl j.property),
     mul_assoc _ ((d.form (B.basis k)) (B.basis i)),
-    ← B.intCast_exchangeEntry (Or.inl hk)]
-  have hbi : ((ε : ℤ) * B.exchangeEntry i k)⁺ * (d.form (B.basis j.val) (B.basis k) *
-      (B.weight i : ℚ)) =
-      ((-(ε : ℤ) * B.exchangeEntry k i)⁺ : ℤ) * (B.exchangeEntry j.val k : ℚ) := by
-    have hq : (((B.weight i : ℤ) * ((ε : ℤ) * B.exchangeEntry i k)⁺ : ℤ) : ℚ) =
-        (((B.weight k : ℤ) * (-(ε : ℤ) * B.exchangeEntry k i)⁺ : ℤ) : ℚ) := by
-      exact_mod_cast B.weight_mul_posPart_exchangeEntry hk ε i
+    ← exchangeEntry_def, ← B.intCast_exchangeEntryInt k i (Or.inl hk)]
+  have hbi : ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ *
+      (d.form (B.basis j.val) (B.basis k) * (B.weight i : ℚ)) =
+      ((-(ε : ℤ) * B.exchangeEntryInt k i (Or.inl hk))⁺ : ℤ) *
+        (B.exchangeEntryInt j.val k (Or.inl j.property) : ℚ) := by
+    have hq : (((B.weight i : ℤ) *
+        ((ε : ℤ) * B.exchangeEntryInt i k (Or.inr hk))⁺ : ℤ) : ℚ) =
+        (((B.weight k : ℤ) *
+          (-(ε : ℤ) * B.exchangeEntryInt k i (Or.inl hk))⁺ : ℤ) : ℚ) := by
+      exact_mod_cast B.weight_mul_posPart_exchangeEntryInt hk ε i
     push_cast at hq
-    rw [B.intCast_exchangeEntry (Or.inr hk)]
+    rw [B.intCast_exchangeEntryInt j.val k (Or.inl j.property), exchangeEntry_def]
     linear_combination d.form (B.basis j.val) (B.basis k) * hq
   rw [mul_assoc _ (d.form (B.basis j.val) (B.basis k)) (B.weight i : ℚ), hbi]
   rcases Int.units_eq_one_or ε with rfl | rfl
   · simp only [Units.val_one, one_mul, neg_one_mul]
     norm_cast
     rw [posPart_neg]
-    have hx := posPart_sub_negPart (B.exchangeEntry j.val k)
-    have hy := posPart_sub_negPart (B.exchangeEntry k i)
-    linear_combination -((B.exchangeEntry j.val k)⁺ * hy + (B.exchangeEntry k i)⁻ * hx)
+    have hx := posPart_sub_negPart (B.exchangeEntryInt j.val k (Or.inl j.property))
+    have hy := posPart_sub_negPart (B.exchangeEntryInt k i (Or.inl hk))
+    linear_combination -((B.exchangeEntryInt j.val k (Or.inl j.property))⁺ * hy +
+      (B.exchangeEntryInt k i (Or.inl hk))⁻ * hx)
   · simp only [Units.val_neg, Units.val_one, neg_one_mul, neg_neg, one_mul]
     norm_cast
     rw [posPart_neg]
-    have hx := posPart_sub_negPart (B.exchangeEntry j.val k)
-    have hy := posPart_sub_negPart (B.exchangeEntry k i)
-    linear_combination -((B.exchangeEntry j.val k)⁻ * hy + (B.exchangeEntry k i)⁺ * hx)
+    have hx := posPart_sub_negPart (B.exchangeEntryInt j.val k (Or.inl j.property))
+    have hy := posPart_sub_negPart (B.exchangeEntryInt k i (Or.inl hk))
+    linear_combination -((B.exchangeEntryInt j.val k (Or.inl j.property))⁻ * hy +
+      (B.exchangeEntryInt k i (Or.inl hk))⁺ * hx)
 
 /-- Signed mutation of an adapted basis sends `latticeToFZ` to Fomin–Zelevinsky matrix mutation
 at the same unfrozen direction, independently of the sign `ε`. -/
@@ -361,17 +369,17 @@ theorem latticeToFZ_mutate [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
       ExchangeMatrix.mutation_matrix]
     by_cases hi : i = k
     · subst i
-      rw [B.exchangeEntry_mutate_self_right k hk ε j.val]
+      rw [B.exchangeEntryInt_mutate_self_right k hk ε j.val _]
       exact (matrixMutation_apply_row (row := Function.Embedding.subtype (· ∈ B.unfrozenIndex))
         (B := B.latticeToFZ.matrix) (k := ⟨k, hk⟩) j).symm
     · by_cases hj : j.val = k
       · have hj' : j = ⟨k, hk⟩ := Subtype.ext hj
         subst hj'
-        rw [B.exchangeEntry_mutate_self_left k hk ε i]
+        rw [B.exchangeEntryInt_mutate_self_left k hk ε i _]
         exact (matrixMutation_apply_col (row := Function.Embedding.subtype (· ∈ B.unfrozenIndex))
           (B := B.latticeToFZ.matrix) (k := ⟨k, hk⟩) i).symm
       · have hj' : j ≠ ⟨k, hk⟩ := fun h ↦ hj (congrArg Subtype.val h)
-        rw [B.exchangeEntry_mutate_of_ne k hk ε hi hj,
+        rw [B.exchangeEntryInt_mutate_of_ne k hk ε hi hj (by simp [j.property]),
           matrixMutation_apply_of_ne (row := Function.Embedding.subtype (· ∈ B.unfrozenIndex))
             (by simpa using hi) hj']
         rfl
@@ -400,7 +408,8 @@ private theorem latticeToFZ_mutateWord_cons [DecidableEq I] (B : d.AdaptedBasis 
   · ext i j
     simp only [ExchangeMatrix.reindex_matrix, Matrix.submatrix_apply, _root_.Equiv.refl_symm,
       _root_.Equiv.refl_apply, Set.equivOfEq_symm_apply, latticeToFZ_matrix]
-    rw [B.mutateWord_cons k ε w hw]
+    apply Int.cast_injective (α := ℚ)
+    simp [B.mutateWord_cons k ε w hw]
   · ext j
     simp only [ExchangeMatrix.reindex_symmetrizer, Function.comp_apply,
       Set.equivOfEq_symm_apply, latticeToFZ_symmetrizer]

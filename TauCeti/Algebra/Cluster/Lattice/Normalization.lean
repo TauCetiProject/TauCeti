@@ -237,20 +237,31 @@ theorem divDualLatticeEquiv_dualBasis [DecidableEq I] (B : d.AdaptedBasis I) (g 
     B.dualSublatticeBasis.dualBasis_apply_self,
     (B.divDualSublattice g hg hdvd).dualSublatticeBasis.dualBasis_apply_self]
 
-/-- Weight-gcd normalization preserves every exchange entry `ε_{ij}`. -/
+/-- Weight-gcd normalization preserves every rational exchange entry `ε_{ij}`. -/
 @[simp]
 theorem exchangeEntry_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
     (hdvd : ∀ i, g ∣ B.weight i) (i j : I) :
     (B.divDualSublattice g hg hdvd).exchangeEntry i j = B.exchangeEntry i j := by
   rw [exchangeEntry_def, exchangeEntry_def, divDualSublattice_basis, divDualSublattice_weight,
     divDualSublattice_form]
-  congr 1
   have hmul : (g : ℚ) * ((B.weight j / g : ℕ) : ℚ) = (B.weight j : ℚ) := by
     exact_mod_cast Nat.mul_div_cancel' (hdvd j)
   calc
     (g : ℚ) * d.form (B.basis i) (B.basis j) * ((B.weight j / g : ℕ) : ℚ)
       = d.form (B.basis i) (B.basis j) * ((g : ℚ) * ((B.weight j / g : ℕ) : ℚ)) := by ring
     _ = d.form (B.basis i) (B.basis j) * (B.weight j : ℚ) := by rw [hmul]
+
+/-- Weight-gcd normalization preserves every integer exchange entry `ε_{ij}` when at least one
+index is unfrozen. -/
+@[simp]
+theorem exchangeEntryInt_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
+    (hdvd : ∀ i, g ∣ B.weight i) (i j : I)
+    (h : i ∈ (B.divDualSublattice g hg hdvd).unfrozenIndex ∨
+      j ∈ (B.divDualSublattice g hg hdvd).unfrozenIndex) :
+    (B.divDualSublattice g hg hdvd).exchangeEntryInt i j h =
+      B.exchangeEntryInt i j (by simpa only [divDualSublattice_unfrozenIndex] using h) := by
+  apply Int.cast_injective (α := ℚ)
+  simp
 
 /-- Weight-gcd normalization commutes with signed mutation. -/
 theorem mutate_divDualSublattice [DecidableEq I] (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
@@ -264,7 +275,7 @@ theorem mutate_divDualSublattice [DecidableEq I] (B : d.AdaptedBasis I) (g : ℕ
   · subst hi; simp
   · rw [(B.divDualSublattice g hg hdvd).mutate_basis_of_ne k hk' ε hi,
       divDualSublattice_basis, divDualSublattice_basis, B.mutate_basis_of_ne k hk ε hi,
-      exchangeEntry_divDualSublattice]
+      exchangeEntryInt_divDualSublattice]
 
 end AdaptedBasis
 
