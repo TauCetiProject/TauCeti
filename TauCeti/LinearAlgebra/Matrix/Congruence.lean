@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -54,6 +55,8 @@ one factor after the other.
   similitude groups under multiplication and inversion.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
   a similitude `M J Mᵀ = r J` with unit multiplier satisfies `Mᵀ J M = r J`.
+* `TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul`: the contragredient twisted by `θ`
+  scales the inverse Gram matrix by `μ⁻¹ θ²`.
 * `Matrix.smul_transpose_map_mul_mul_mul_eq` and
   `Matrix.smul_transpose_map_mul_mul_eq_of_mul_eq_one`: twisted similitudes
   `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
@@ -243,6 +246,23 @@ theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
         simp only [← Matrix.mul_assoc, hJ, Matrix.neg_mul, Matrix.one_mul, neg_neg]
     _ = (r : R) • J := by
         rw [hJM, Matrix.mul_smul, Matrix.mul_one, neg_smul, neg_neg]
+
+/-- If a similitude `r` has multiplier `μ` for the Gram matrix `J`, its contragredient twisted
+by `θ` scales `J⁻¹` by `μ⁻¹ θ²`. The identity uses the totalized inverse for singular matrices. -/
+theorem _root_.TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul {n R : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R] {r J : Matrix n n R} {μ : Rˣ} (θ : R)
+    (h : rᵀ * J * r = (μ : R) • J) :
+    (θ • r⁻¹ᵀ)ᵀ * J⁻¹ * (θ • r⁻¹ᵀ) = (((μ⁻¹ : Rˣ) : R) * θ ^ 2) • J⁻¹ := by
+  by_cases hJ : IsUnit J.det
+  · have hinv := congrArg (fun M : Matrix n n R => M⁻¹) h
+    simp only [Matrix.mul_inv_rev, ← transpose_nonsing_inv, ← Matrix.mul_assoc] at hinv
+    rw [← Units.smul_def, inv_smul' J μ hJ, Units.smul_def] at hinv
+    calc
+      _ = θ ^ 2 • (r⁻¹ * J⁻¹ * r⁻¹ᵀ) := by
+        simp only [transpose_smul, transpose_transpose, Matrix.smul_mul, Matrix.mul_smul,
+          smul_smul, pow_two]
+      _ = _ := by rw [hinv, smul_smul, mul_comm]
+  · simp [nonsing_inv_apply_not_isUnit J hJ]
 
 section Twisted
 

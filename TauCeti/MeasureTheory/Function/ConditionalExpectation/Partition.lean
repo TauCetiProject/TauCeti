@@ -25,6 +25,13 @@ fibres of finite measure, the nonnegative conditional expectation `MeasureTheory
 almost everywhere with the average over the fibre of each point; dyadic filtrations are of this
 kind.
 
+More generally, let `a` be a sub-σ-algebra containing finitely many disjoint cells `D i` such
+that every set of `a` agrees almost everywhere with a union of cells, for instance the levels of
+a dyadic filtration (`TauCeti.DyadicLevel`). For a finite measure, the conditional expectation
+with respect to `a` is almost everywhere the function equal on each cell to the average over it.
+The σ-algebra `a` may contain further null sets, so it need not be the σ-algebra pulled back
+along the index of the cells.
+
 For an arbitrary finite measure and sub-σ-algebra of a finite discrete space, the conditional
 expectation is still given by a single real matrix, the conditional expectations of the point
 masses, for functions with values in every real Banach space. Operators assembled from conditional
@@ -40,6 +47,9 @@ scalar matrix.
 * `TauCeti.condLExp_comap_ae_eq_setLAverage`: for a countable partition into fibres of finite
   measure, the nonnegative conditional expectation of any `[0, ∞]`-valued function agrees almost
   everywhere with its average over the fibre of each point.
+* `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: for a finite measure and cells generating
+  `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
+  the average of `f` over each cell.
 * `TauCeti.condExp_ae_eq_sum_smul`: on a finite discrete space, `μ[g | m]` is almost everywhere
   `x ↦ ∑ y, μ[fun z ↦ Pi.single z 1 | m] x y • g y`.
 -/
@@ -122,6 +132,45 @@ theorem condLExp_comap_ae_eq_setLAverage (hm : MeasurableSpace.comap cell ⊤ �
     measure_mul_setLAverage _ (hfin i)]
 
 end CountablePartition
+
+section AePartition
+
+open Function Set
+
+variable {Ω ι E : Type*} {a m : MeasurableSpace Ω} {μ : Measure Ω} {D : ι → Set Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **The conditional expectation for cells generating a σ-algebra up to null sets.** Let the
+disjoint cells `D i` of a sub-σ-algebra `a` generate `a` up to `μ`-null sets: every set of `a`
+agrees almost everywhere with a union of cells. For a finite measure, the conditional expectation
+of an integrable `f` is almost everywhere equal on each cell to the average of `f` over it. -/
+theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) {f : Ω → E}
+    (hf : Integrable f μ) :
+    μ[f | a] =ᵐ[μ] fun ω ↦ ∑ i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω := by
+  classical
+  set g : Ω → E := fun ω ↦ ∑ i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω
+  have hg : Integrable g μ :=
+    integrable_finsetSum _ fun i _ ↦ (integrable_const _).indicator (ha _ (hD i))
+  -- On a cell, `g` and `f` have the same integral.
+  have hcell (i : ι) : ∫ x in D i, g x ∂μ = ∫ x in D i, f x ∂μ := by
+    rw [setIntegral_congr_fun (ha _ (hD i)) fun ω hω ↦ Finset.sum_indicator_apply_of_mem
+        (hdisj.set_pairwise _) (Finset.mem_univ i) hω _, setIntegral_setAverage]
+  refine (ae_eq_condExp_of_forall_setIntegral_eq (g := g) ha hf
+    (fun _ _ _ ↦ hg.integrableOn) (fun s hs _ ↦ ?_) (Finset.stronglyMeasurable_fun_sum (m := a)
+      _ fun i _ ↦ stronglyMeasurable_const.indicator (hD i)).aestronglyMeasurable).symm
+  -- A set of `a` is almost everywhere a union of cells, so its integrals split along the cells.
+  obtain ⟨I, hI⟩ := hae s hs
+  have hsplit (u : Ω → E) (hu : Integrable u μ) :
+      ∫ x in s, u x ∂μ = ∑ i ∈ I.toFinset, ∫ x in D i, u x ∂μ := by
+    rw [setIntegral_congr_set hI, ← integral_biUnion_finset _ (fun i _ ↦ ha _ (hD i))
+      (fun i _ j _ hij ↦ hdisj hij) fun i _ ↦ hu.integrableOn]
+    simp
+  rw [hsplit g hg, hsplit f hf]
+  exact Finset.sum_congr rfl fun i _ ↦ hcell i
+
+end AePartition
 
 section Matrix
 

@@ -38,6 +38,7 @@ the mean width.
   `Set.widthFunction_image_linearIsometryEquiv`: the calculus of widths.
 * `Set.widthFunction_le_diam_mul_norm` and `IsCompact.isGreatest_widthFunction_sphere`: the
   diameter of a compact set is its greatest width over the unit sphere.
+* `Set.widthFunction_segment`: the segment `[x, y]` has width `|⟪x - y, u⟫|` in direction `u`.
 
 ## References
 
@@ -174,6 +175,14 @@ theorem widthFunction_le_diam_mul_norm (hK : IsBounded K) (u : E) :
   have := mul_le_mul_of_nonneg_right (dist_le_diam_of_mem hK hx hy) (norm_nonneg u)
   rw [inner_neg_right]
   linarith
+
+/-- The width of the segment `[x, y]` in the direction `u` is `|⟪x - y, u⟫|`. -/
+@[simp] theorem widthFunction_segment (x y u : E) :
+    widthFunction (segment ℝ x y) u = |⟪x - y, u⟫| := by
+  have h (a b : ℝ) : max a b + max (-a) (-b) = |a - b| := by
+    rw [max_neg_neg, ← sub_eq_add_neg, max_sub_min_eq_abs']
+  rw [widthFunction_def, realSupportFunction_segment, realSupportFunction_segment,
+    inner_neg_right, inner_neg_right, h, inner_sub_left]
 
 end Set
 

@@ -44,6 +44,8 @@ eigenvector belongs to the index (Perron–Frobenius,
   `TauCeti.DynkinType.largestEigenvalue_diagramGraph_cartanMatrix_E6`,
   `TauCeti.DynkinType.largestEigenvalue_diagramGraph_cartanMatrix_E7`,
   `TauCeti.DynkinType.largestEigenvalue_diagramGraph_cartanMatrix_E8`: the individual types.
+* `TauCeti.DynkinType.injOn_adjSpectrum_diagramGraph_cartanMatrix`: distinct valid simply-laced
+  Dynkin types have diagrams with distinct adjacency spectra.
 
 ## References
 
@@ -276,5 +278,25 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix {t : DynkinType} (ht : t.Val
   | E7 => simpa using largestEigenvalue_diagramGraph_cartanMatrix_E7
   | E8 => simpa using largestEigenvalue_diagramGraph_cartanMatrix_E8
   | B n | C n | F4 | G2 => simp at hs
+
+/-- **Simply-laced Dynkin diagrams have distinct adjacency spectra**: the diagrams of distinct
+valid simply-laced Dynkin types are not cospectral. The index alone does not tell them apart,
+since `A₁₁` and `E₆` both have Coxeter number `12`; the spectrum also records the rank. -/
+theorem injOn_adjSpectrum_diagramGraph_cartanMatrix :
+    {t : DynkinType | t.Valid ∧ t.IsSimplyLaced}.InjOn
+      fun t ↦ (diagramGraph t.cartanMatrix).adjSpectrum := by
+  rintro t ⟨ht, hs⟩ t' ⟨ht', hs'⟩ h
+  have : Nonempty (Fin t.rank) := ⟨⟨0, rank_pos ht⟩⟩
+  have : Nonempty (Fin t'.rank) := ⟨⟨0, rank_pos ht'⟩⟩
+  refine injOn_rank_coxeterNumber ⟨ht, hs⟩ ⟨ht', hs'⟩ (Prod.ext ?_ ?_)
+  · simpa using congrArg Multiset.card h
+  · have hθ := largestEigenvalue_eq_of_adjSpectrum_eq h
+    rw [largestEigenvalue_diagramGraph_cartanMatrix ht hs,
+      largestEigenvalue_diagramGraph_cartanMatrix ht' hs'] at hθ
+    -- `π / h` lies in `[0, π]`, where `cos` is injective
+    have hmem {s : DynkinType} (hs : s.Valid) : π / s.coxeterNumber ∈ Set.Icc 0 π :=
+      ⟨by positivity, div_le_self pi_pos.le (by exact_mod_cast coxeterNumber_pos hs)⟩
+    have := injOn_cos (hmem ht) (hmem ht') (by linarith)
+    simpa [div_eq_mul_inv, pi_ne_zero] using this
 
 end TauCeti.DynkinType
