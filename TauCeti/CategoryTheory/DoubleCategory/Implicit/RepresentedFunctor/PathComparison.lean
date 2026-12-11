@@ -61,9 +61,7 @@ theorem repPseudofunctor_comp_singletonPseudofunctor_naturality :
   exact hF.repPseudofunctor_comp_of_comp_eq (hF.singletonPseudofunctor_naturality.symm)
 
 include hF in
-/-- The forward naturality 2-cell of the path comparison is preserved, with the composition
-comparisons inserted by postcomposition. This includes empty and singleton paths. -/
-theorem repComparisonStrongTrans_naturality_hom
+private theorem repComparisonStrongTrans_naturality_hom
     {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
     HEq ((F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.whiskerRight
         R₁.repComparisonStrongTrans).naturality p).hom
@@ -81,14 +79,11 @@ theorem repComparisonStrongTrans_naturality_hom
         (P.mapComp (𝟙 a)
           (⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p.edge)⟩ : a ⟶ b)).hom)
     ((R₂.repComparisonNaturality (P.map p)).hom)
-  rw [Pseudofunctor.mapComp_id_right_inv, Pseudofunctor.mapComp_id_left_hom]
-  simp only [HorizontalRepresentation.repComparisonNaturality_hom, P.map₂_comp,
-    Category.assoc, PrelaxFunctor.map₂_inv_hom_assoc]
-  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, eqToIso.inv,
-    Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso,
-    whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  simp only [eqToHom_trans, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  simp only [HorizontalRepresentation.repComparisonNaturality_hom, P.mapComp_eq_eqToIso,
+    P.map₂_comp, Strict.rightUnitor_eqToIso, Strict.leftUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv, PrelaxFunctor.map₂_eqToHom, Category.assoc,
+    eqToHom_trans, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
   rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂]
   have h := congrArg Iso.hom (hF.map_repIso p.edge)
   simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at h
