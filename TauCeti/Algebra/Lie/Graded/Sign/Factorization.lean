@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graded.BCHGroup
-public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Algebra.Lie.Graded.Sign
 import TauCeti.Data.SignType.Finite
 import TauCeti.GroupTheory.GroupExtension.Factorization
@@ -61,7 +60,7 @@ theorem map_truncatedSignSubgroup {k l : ℕ} (h : k ≤ l) (s : SignType) :
     (d.truncatedSignSubgroup ℒ θ l s).map (BCHGroup.truncationMap d ℒ h) =
       d.truncatedSignSubgroup ℒ θ k s := by
   ext a
-  rw [mem_map_truncationMap_iff d ℒ h fun _ => d.mem_truncatedSignSubgroup ℒ θ,
+  rw [truncationMap_eq_map, mem_map_map_iff _ fun _ => d.mem_truncatedSignSubgroup ℒ θ,
     map_signSubalgebra (d.truncatedGrading ℒ l) θ (d.truncatedGrading ℒ k) (d.truncationMap ℒ h)
       (d.map_truncationMap_truncatedGrading ℒ h) s, d.mem_truncatedSignSubgroup]
 
