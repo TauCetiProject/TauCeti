@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
 public import TauCeti.CategoryTheory.Exact.Projective
@@ -49,6 +50,13 @@ quotient of a finite-rank free `A`-module using Mathlib's `FGModuleRepr`; the gr
 compatibility with `𝒜` transport across the resulting linear equivalence. Thus both graded
 Grothendieck groups live in the same universe as the coefficient data.
 
+A third shift-stable full subcategory consists of the graded modules that are finite over the
+base ring `k`: the finite-dimensional graded modules when `k` is a field, which are the graded
+modules whose graded dimension is a Laurent polynomial. It lies inside the finitely generated
+graded modules, equals them when `A` is finite over `k`, and is smaller otherwise. It is closed
+under quotients and extensions, and is a Serre class when `k` is noetherian. It carries the
+induced graded exact structure, whose Laurent Grothendieck group is `G₀^gr(fdmod A)`.
+
 ## Main definitions
 
 * `TauCeti.gradedFiniteModules` and `TauCeti.gradedFiniteProjectiveModules`: the two object
@@ -56,6 +64,8 @@ Grothendieck groups live in the same universe as the coefficient data.
 * `TauCeti.gradedFiniteModulesExactStructure` and
   `TauCeti.gradedFiniteProjectiveModulesExactStructure`: their induced graded exact structures.
 * `TauCeti.gradedCartanMap`: the Laurent-linear graded Cartan map.
+* `TauCeti.gradedBaseFiniteModules`: the object property of being finite over the base ring.
+* `TauCeti.gradedBaseFiniteModulesExactStructure`: its induced graded exact structure.
 
 ## Main results
 
@@ -80,6 +90,17 @@ Grothendieck groups live in the same universe as the coefficient data.
   on finite graded projectives is split when `𝒜` is a decomposition of `A`.
 * `TauCeti.gradedCartanMap_of`: the graded Cartan map sends the class of a projective to the class
   of the same graded module in the finite-module category.
+* `TauCeti.gradedBaseFiniteModules_le_finiteModules` and
+  `TauCeti.gradedBaseFiniteModules_eq_finiteModules`: modules finite over the base ring are
+  finitely generated, and conversely when `A` is finite over `k`.
+* The instance `(TauCeti.gradedBaseFiniteModules 𝒜).IsSerreClass` for noetherian `k`: closure
+  under graded submodules, quotients and extensions. Closure under quotients and extensions
+  holds over every commutative ring.
+* `TauCeti.gradedBaseFiniteModulesExactStructure_conflation_iff`: the conflations are the short
+  exact sequences of graded modules with terms finite over the base ring.
+* `TauCeti.laurentK0_baseFinite_of_shiftObj` and `TauCeti.laurentK0_baseFinite_of_directSumObj`:
+  `[M{d}] = qᵈ [M]` and additivity on finite direct sums in the graded Grothendieck group of
+  graded modules finite over the base ring.
 
 ## References
 
@@ -87,6 +108,9 @@ Grothendieck groups live in the same universe as the coefficient data.
   projective modules and grading shifts.
 * Z. Dancso and A. Licata, "Koszul algebras and flow lattices", Section 2.2, for the graded
   Cartan map over the Laurent coefficient ring.
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  Represent. Theory 13 (2009), for the category `R(ν)-fmod` of finite-dimensional graded modules
+  and its Grothendieck group.
 
 The construction adapts the ungraded Cartan map of
 `TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic` (`TauCeti.cartanMap`) to graded modules and
@@ -412,28 +436,41 @@ module. When `𝒜` is a decomposition of `A`, it is the split exact structure, 
     isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
       gradedFiniteProjectiveModules_gradedAbelian_shift
 
+/-- The shift of a full-subcategory graded exact structure induced from the graded abelian exact
+structure of the grading shift agrees with the ambient grading shift after applying the
+full-subcategory inclusion. This is the shared construction behind the three
+`ExactStructureShiftFunctorCompιIso` definitions below. -/
+private noncomputable def fullSubcategoryShiftFunctorCompιIsoAux
+    (P : ObjectProperty (GradedModuleCat.{uA} 𝒜)) [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
+    [P.IsClosedUnderBinaryProducts]
+    (hext : (GradedExactStructure.abelian _
+      (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
+    (hshift : P.inverseImage
+      (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor = P) :
+    ((GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).fullSubcategory P hext
+        hshift).shift.functor ⋙ P.ι ≅
+      P.ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
+  rw [GradedExactStructure.fullSubcategory_shift]
+  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso P hshift
+  rw [GradedExactStructure.abelian_shift] at e
+  exact e
+
 /-- The shift on finite graded modules agrees with the ambient grading shift after applying the
 full-subcategory inclusion. -/
 noncomputable def gradedFiniteModulesExactStructureShiftFunctorCompιIso :
     (gradedFiniteModulesExactStructure 𝒜).shift.functor ⋙ (gradedFiniteModules 𝒜).ι ≅
-      (gradedFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
-  rw [gradedFiniteModulesExactStructure, GradedExactStructure.fullSubcategory_shift]
-  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso
-    (gradedFiniteModules 𝒜) gradedFiniteModules_gradedAbelian_shift
-  rw [GradedExactStructure.abelian_shift] at e
-  exact e
+      (gradedFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor :=
+  fullSubcategoryShiftFunctorCompιIsoAux (gradedFiniteModules 𝒜) _
+    gradedFiniteModules_gradedAbelian_shift
 
 /-- The shift on finite graded projective modules agrees with the ambient grading shift after
 applying the full-subcategory inclusion. -/
 noncomputable def gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso :
     (gradedFiniteProjectiveModulesExactStructure 𝒜).shift.functor ⋙
         (gradedFiniteProjectiveModules 𝒜).ι ≅
-      (gradedFiniteProjectiveModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor := by
-  rw [gradedFiniteProjectiveModulesExactStructure, GradedExactStructure.fullSubcategory_shift]
-  let e := (gradedModuleCanonicalExactStructure 𝒜).fullSubcategoryShiftFunctorCompιIso
-    (gradedFiniteProjectiveModules 𝒜) gradedFiniteProjectiveModules_gradedAbelian_shift
-  rw [GradedExactStructure.abelian_shift] at e
-  exact e
+      (gradedFiniteProjectiveModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor :=
+  fullSubcategoryShiftFunctorCompιIsoAux (gradedFiniteProjectiveModules 𝒜) _
+    gradedFiniteProjectiveModules_gradedAbelian_shift
 
 /-- The conflations of finite graded modules are the short exact sequences of graded modules
 whose three terms are finitely generated. -/
@@ -680,6 +717,205 @@ theorem gradedCartanMap_of {M : GradedModuleCat.{uA} 𝒜}
         ⟨M, gradedFiniteProjectiveModules_le_finiteModules M hM⟩ := by
   rw [gradedCartanMap, LaurentK0.map_of]
   congr 1
+
+/-! ### Graded modules finite over the base ring -/
+
+/-- The object property of having an underlying module that is finite over the base ring `k`:
+the finite-dimensional graded modules when `k` is a field.
+
+It is contained in `gradedFiniteModules 𝒜`, with equality when `A` is finite over `k`. When `A`
+is not finite over `k` it is smaller: for `A = k[y]` over a field, the regular module is finitely
+generated but not finite-dimensional. Over a field these are the graded modules whose graded
+dimension is a Laurent polynomial. For a quiver Hecke algebra `R(ν)` this is the category
+`R(ν)-fmod` of Khovanov and Lauda. -/
+def gradedBaseFiniteModules (𝒜 : ℤ → Submodule k A) : ObjectProperty (GradedModuleCat.{uA} 𝒜) :=
+  fun M => Module.Finite k M
+
+@[simp]
+theorem gradedBaseFiniteModules_iff {M : GradedModuleCat.{uA} 𝒜} :
+    gradedBaseFiniteModules 𝒜 M ↔ Module.Finite k M :=
+  Iff.rfl
+
+/-- A graded module finite over the base ring is finitely generated over the algebra. -/
+theorem gradedBaseFiniteModules_le_finiteModules :
+    gradedBaseFiniteModules 𝒜 ≤ gradedFiniteModules 𝒜 := fun M hM => by
+  let _ : Module.Finite k M := hM
+  exact Module.Finite.of_restrictScalars_finite k A M
+
+/-- Over an algebra finite as a module over its base ring, the graded modules finite over the
+base ring are exactly the finitely generated graded modules. -/
+theorem gradedBaseFiniteModules_eq_finiteModules [Module.Finite k A] :
+    gradedBaseFiniteModules 𝒜 = gradedFiniteModules 𝒜 :=
+  le_antisymm gradedBaseFiniteModules_le_finiteModules fun M hM => by
+    let _ : Module.Finite A M := hM
+    exact Module.Finite.trans A M
+
+instance (M : (gradedBaseFiniteModules 𝒜).FullSubcategory) : Module.Finite k M.obj :=
+  M.property
+
+instance (M : (gradedBaseFiniteModules 𝒜).FullSubcategory) : Module.Finite A M.obj :=
+  gradedBaseFiniteModules_le_finiteModules M.obj M.property
+
+/-- A graded quotient of a graded module finite over the base ring is finite over the base
+ring. -/
+instance : (gradedBaseFiniteModules 𝒜).IsClosedUnderQuotients where
+  prop_of_epi {M N} f _ hM := by
+    let _ : Module.Finite k M := hM
+    exact Module.Finite.of_surjective (f.hom.restrictScalars k)
+      ((GradedModuleCat.epi_iff_surjective f).1 inferInstance)
+
+/-- Over a noetherian base ring, a graded submodule of a graded module finite over the base ring
+is finite over the base ring. -/
+instance [IsNoetherianRing k] : (gradedBaseFiniteModules 𝒜).IsClosedUnderSubobjects where
+  prop_of_mono {M N} f _ hN := by
+    let _ : Module.Finite k N := hN
+    exact Module.Finite.of_injective (f.hom.restrictScalars k)
+      ((GradedModuleCat.mono_iff_injective f).1 inferInstance)
+
+/-- An extension of graded modules finite over the base ring is finite over the base ring. -/
+instance : (gradedBaseFiniteModules 𝒜).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    let _ : Module.Finite k S.X₁ := h₁
+    let _ : Module.Finite k S.X₃ := h₃
+    exact Module.Finite.of_exact (f := S.f.hom.restrictScalars k)
+      (g := S.g.hom.restrictScalars k) (GradedModuleCat.exact_iff.mp hS.exact)
+      ((GradedModuleCat.epi_iff_surjective S.g).1 hS.epi_g)
+
+instance : (gradedBaseFiniteModules 𝒜).ContainsZero where
+  exists_zero := ⟨finiteZero, isZero_finiteZero, (inferInstance : Module.Finite k PUnit)⟩
+
+/-- Over a noetherian base ring, in particular over a field, the graded modules finite over the
+base ring form a Serre class: they are closed under graded submodules, quotients and
+extensions. -/
+instance [IsNoetherianRing k] : (gradedBaseFiniteModules 𝒜).IsSerreClass where
+
+/-- Graded modules finite over the base ring are extension closed in the abelian category of
+graded modules. -/
+theorem isExtensionClosed_gradedBaseFiniteModules :
+    (ExactStructure.abelian (GradedModuleCat.{uA} 𝒜)).IsExtensionClosed
+      (gradedBaseFiniteModules 𝒜) :=
+  (ExactStructure.isExtensionClosed_abelian_iff _).2 inferInstance
+
+instance : (gradedBaseFiniteModules 𝒜).IsClosedUnderBinaryProducts :=
+  (isExtensionClosed_gradedBaseFiniteModules (𝒜 := 𝒜)).isClosedUnderBinaryProducts
+
+/-- Graded modules finite over the base ring form an essentially small category. -/
+instance : ObjectProperty.EssentiallySmall.{uA} (gradedBaseFiniteModules 𝒜) :=
+  ObjectProperty.EssentiallySmall.of_le gradedBaseFiniteModules_le_finiteModules
+
+/-- Graded modules finite over the base ring are extension closed for the graded abelian exact
+structure of the grading shift. -/
+theorem isExtensionClosed_gradedBaseFiniteModules_gradedAbelian :
+    (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed
+      (gradedBaseFiniteModules 𝒜) := by
+  rw [GradedExactStructure.abelian_toExactStructure]
+  exact isExtensionClosed_gradedBaseFiniteModules
+
+/-- Graded modules finite over the base ring are stable under the grading shift. -/
+theorem gradedBaseFiniteModules_shift :
+    (gradedBaseFiniteModules 𝒜).inverseImage (GradedModuleCat.shift 𝒜).functor =
+      gradedBaseFiniteModules 𝒜 := by
+  ext M
+  -- The shift of `M` has the same underlying `k`-module as `M`.
+  rfl
+
+/-- Graded modules finite over the base ring are stable under the shift of the graded abelian
+exact structure. -/
+theorem gradedBaseFiniteModules_gradedAbelian_shift :
+    (gradedBaseFiniteModules 𝒜).inverseImage
+        (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor =
+      gradedBaseFiniteModules 𝒜 := by
+  rw [GradedExactStructure.abelian_shift]
+  exact gradedBaseFiniteModules_shift
+
+/-- The induced graded exact structure on graded modules finite over the base ring: the
+full-subcategory exact structure of the graded abelian exact structure for the grading shift.
+Over a field its Laurent Grothendieck group is the graded Grothendieck group `G₀^gr(fdmod A)` of
+finite-dimensional graded modules, a module over `ℤ[q, q⁻¹]` with `[M{d}] = qᵈ [M]`
+(`TauCeti.laurentK0_baseFinite_of_shiftObj`). -/
+noncomputable def gradedBaseFiniteModulesExactStructure (𝒜 : ℤ → Submodule k A) :
+    GradedExactStructure (gradedBaseFiniteModules 𝒜).FullSubcategory :=
+  (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).fullSubcategory _
+    isExtensionClosed_gradedBaseFiniteModules_gradedAbelian
+      gradedBaseFiniteModules_gradedAbelian_shift
+
+/-- The graded exact structure on graded modules finite over the base ring is the one induced on
+the full subcategory by the graded abelian exact structure of the grading shift. -/
+theorem gradedBaseFiniteModulesExactStructure_def :
+    gradedBaseFiniteModulesExactStructure 𝒜 =
+      (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).fullSubcategory _
+        isExtensionClosed_gradedBaseFiniteModules_gradedAbelian
+        gradedBaseFiniteModules_gradedAbelian_shift :=
+  (rfl)
+
+/-- The shift on graded modules finite over the base ring agrees with the ambient grading shift
+after applying the full-subcategory inclusion. -/
+noncomputable def gradedBaseFiniteModulesExactStructureShiftFunctorCompιIso :
+    (gradedBaseFiniteModulesExactStructure 𝒜).shift.functor ⋙ (gradedBaseFiniteModules 𝒜).ι ≅
+      (gradedBaseFiniteModules 𝒜).ι ⋙ (GradedModuleCat.shift 𝒜).functor :=
+  fullSubcategoryShiftFunctorCompιIsoAux (gradedBaseFiniteModules 𝒜) _
+    gradedBaseFiniteModules_gradedAbelian_shift
+
+/-- The conflations of graded modules finite over the base ring are the short exact sequences of
+graded modules whose three terms are finite over the base ring. -/
+@[simp]
+theorem gradedBaseFiniteModulesExactStructure_conflation_iff
+    (S : ShortComplex (gradedBaseFiniteModules 𝒜).FullSubcategory) :
+    (gradedBaseFiniteModulesExactStructure 𝒜).Conflation S ↔
+      (S.map (gradedBaseFiniteModules 𝒜).ι).ShortExact := by
+  rw [gradedBaseFiniteModulesExactStructure_def,
+    GradedExactStructure.fullSubcategory_conflation_iff,
+    GradedExactStructure.abelian_toExactStructure, ExactStructure.abelian_conflation]
+
+/-- An internal shift of a graded module finite over the base ring is finite over the base ring:
+it has the same underlying module. -/
+theorem gradedBaseFiniteModules_shiftObj {M : GradedModuleCat.{uA} 𝒜}
+    (hM : gradedBaseFiniteModules 𝒜 M) (d : ℤ) : gradedBaseFiniteModules 𝒜 (M.shiftObj d) :=
+  gradedBaseFiniteModules_iff.2 (gradedBaseFiniteModules_iff.1 hM)
+
+/-- **`[M{d}] = qᵈ [M]`** in the graded Grothendieck group of graded modules finite over the base
+ring, for the explicit internal shift `M{d}` with `(M{d})ₚ = M_{p-d}`. -/
+theorem laurentK0_baseFinite_of_shiftObj (M : (gradedBaseFiniteModules 𝒜).FullSubcategory)
+    (d : ℤ) :
+    LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜)
+        ⟨M.obj.shiftObj d, gradedBaseFiniteModules_shiftObj M.property d⟩ =
+      (LaurentPolynomial.T d : LaurentPolynomial ℤ) •
+        LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) M :=
+  laurentK0_of_shiftObj_aux (P := gradedBaseFiniteModules 𝒜)
+    (gradedBaseFiniteModulesExactStructure 𝒜)
+    (fun hM d => gradedBaseFiniteModules_shiftObj hM d)
+    gradedBaseFiniteModulesExactStructureShiftFunctorCompιIso M d
+
+section DirectSum
+
+universe uJ
+
+omit A in
+/-- A finite degreewise direct sum of graded modules finite over the base ring is finite over the
+base ring. -/
+theorem gradedBaseFiniteModules_directSumObj
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {J : Type uJ} [Finite J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, gradedBaseFiniteModules 𝒜 (M j)) :
+    gradedBaseFiniteModules 𝒜 (GradedModuleCat.directSumObj M) := by
+  let _ (j : J) : Module.Finite k (M j) := gradedBaseFiniteModules_iff.mp (hM j)
+  exact gradedBaseFiniteModules_iff.mpr inferInstance
+
+omit A in
+/-- **`[⨁ Mⱼ] = ∑ [Mⱼ]`** in the graded Grothendieck group of graded modules finite over the base
+ring, for any finite degreewise direct sum. -/
+theorem laurentK0_baseFinite_of_directSumObj
+    {A : Type (max uJ v)} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {J : Type uJ} [Fintype J] (M : J → GradedModuleCat.{max uJ v} 𝒜)
+    (hM : ∀ j, gradedBaseFiniteModules 𝒜 (M j)) :
+    LaurentK0.of.{max uJ v} (gradedBaseFiniteModulesExactStructure 𝒜)
+        ⟨GradedModuleCat.directSumObj M, gradedBaseFiniteModules_directSumObj M hM⟩ =
+      ∑ j : J, LaurentK0.of.{max uJ v} (gradedBaseFiniteModulesExactStructure 𝒜) ⟨M j, hM j⟩ :=
+  laurentK0_of_directSumObj_aux isExtensionClosed_gradedBaseFiniteModules_gradedAbelian
+    gradedBaseFiniteModules_gradedAbelian_shift
+    (fun M hM => gradedBaseFiniteModules_directSumObj M hM) M hM
+
+end DirectSum
 
 /-! ### Splitting over a decomposition -/
 
