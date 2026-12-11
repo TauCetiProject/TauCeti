@@ -140,4 +140,66 @@ theorem comapInv_rescale (q : ℂˣ) (f : MeromorphicFunction ℂˣ) :
     comapInv (rescale q f) = rescale q⁻¹ (comapInv f) :=
   ext fun z ↦ by simp only [comapInv_apply, rescale_apply, mul_inv_rev, inv_inv, mul_comm]
 
+section OfMeromorphicOnUnits
+
+open Filter Topology
+
+/-- A function `h : ℂ → ℂ` composed with `Units.val : ℂˣ → ℂ` is meromorphic at `z₀ : ℂˣ` on the
+Riemann surface `ℂˣ` if and only if `h` is meromorphic at `(z₀ : ℂ)` in `ℂ`. -/
+theorem meromorphicAt_comp_unitsVal_iff {h : ℂ → ℂ} {z₀ : ℂˣ} :
+    TauCeti.RiemannSurface.MeromorphicAt (fun z : ℂˣ ↦ h z) z₀ ↔
+      _root_.MeromorphicAt h (z₀ : ℂ) := by
+  rw [TauCeti.RiemannSurface.meromorphicAt_def, Units.chartAt_apply]
+  refine _root_.MeromorphicAt.meromorphicAt_congr ?_
+  filter_upwards [nhdsWithin_le_nhds ((chartAt ℂ z₀).open_target.mem_nhds
+    ((chartAt ℂ z₀).map_source (mem_chart_source ℂ z₀)))] with w hw
+  simp only [Function.comp_apply, ← Units.chartAt_apply (a := z₀), (chartAt ℂ z₀).right_inv hw]
+
+/-- The meromorphic function on `ℂˣ` defined by a function `h : ℂ → ℂ` that is meromorphic at
+every nonzero complex number. -/
+def ofMeromorphicOnUnits {h : ℂ → ℂ} (hh : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h z) :
+    MeromorphicFunction ℂˣ :=
+  ofMeromorphic fun z ↦ meromorphicAt_comp_unitsVal_iff.2 (hh z z.ne_zero)
+
+/-- The finite part of `ofMeromorphicOnUnits hh` agrees with `h ∘ Units.val` on a punctured
+neighbourhood of every `z : ℂˣ`. -/
+theorem finitePart_ofMeromorphicOnUnits_eventuallyEq {h : ℂ → ℂ}
+    (hh : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h z) (z : ℂˣ) :
+    (ofMeromorphicOnUnits hh).finitePart =ᶠ[𝓝[≠] z] fun w : ℂˣ ↦ h w :=
+  finitePart_ofMeromorphic_eventuallyEq _ z
+
+/-- At a point `z : ℂˣ` where `h : ℂ → ℂ` is continuous at `(z : ℂ)`, `ofMeromorphicOnUnits hh`
+takes the value `h z`. -/
+theorem ofMeromorphicOnUnits_apply_of_continuousAt {h : ℂ → ℂ}
+    (hh : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h z) {z : ℂˣ} (hc : ContinuousAt h (z : ℂ)) :
+    ofMeromorphicOnUnits hh z = h z :=
+  ofMeromorphic_apply_of_continuousAt _ (hc.comp Units.continuous_val.continuousAt)
+
+/-- The finite part of `rescale q f` at `z` is the finite part of `f` evaluated at `q * z`. -/
+@[simp]
+theorem finitePart_rescale (q : ℂˣ) (f : MeromorphicFunction ℂˣ) (z : ℂˣ) :
+    (rescale q f).finitePart z = f.finitePart (q * z) := by
+  simp only [finitePart_def, rescale_apply]
+
+/-- Pullback along `rescale q` acts on `ofMeromorphicOnUnits` by composing the underlying function
+with multiplication by `q` up to punctured-neighbourhood equality on `ℂˣ`. -/
+theorem rescale_ofMeromorphicOnUnits (q : ℂˣ) {h₁ h₂ : ℂ → ℂ}
+    (hh₁ : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h₁ z)
+    (hh₂ : ∀ z : ℂ, z ≠ 0 → _root_.MeromorphicAt h₂ z)
+    (heq : ∀ z : ℂˣ, (fun w : ℂˣ ↦ h₁ (q * w)) =ᶠ[𝓝[≠] z] fun w : ℂˣ ↦ h₂ w) :
+    rescale q (ofMeromorphicOnUnits hh₁) = ofMeromorphicOnUnits hh₂ := by
+  refine eq_of_eventuallyEq_finitePart fun z ↦ ?_
+  have ht : Tendsto (fun w : ℂˣ ↦ q * w) (𝓝[≠] z) (𝓝[≠] (q * z)) :=
+    tendsto_nhdsWithin_iff.2
+      ⟨(continuous_const.mul continuous_id).continuousAt.mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun w hw ↦ by simpa [mul_left_cancel_iff] using hw⟩
+  have hres : (rescale q (ofMeromorphicOnUnits hh₁)).finitePart =ᶠ[𝓝[≠] z]
+      fun w : ℂˣ ↦ h₁ (q * w) := by
+    filter_upwards [(finitePart_ofMeromorphicOnUnits_eventuallyEq hh₁ (q * z)).comp_tendsto ht]
+      with w hw
+    simpa [finitePart_rescale] using hw
+  exact (hres.trans (heq z)).trans (finitePart_ofMeromorphicOnUnits_eventuallyEq hh₂ z).symm
+
+end OfMeromorphicOnUnits
+
 end TauCeti.RiemannSurface.MeromorphicFunction
