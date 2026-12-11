@@ -21,6 +21,8 @@ A *tangent polynomial of rank `d`* of `(c, u)` at `y` is a polynomial `P` for wh
 covariant functors `CommAlgCat k ⥤ Type v`, the convention of the consumers in
 `TauCeti.CategoryTheory.Abelian.FunctorCohomology`; the tangent vectors and the scaling map of
 the affine line work over any commutative ring `k`, while its tangent polynomial needs a field.
+Those consumers use the determinant identity in the linear setting: when `P (1) ≠ 0`, it gives
+the Jacobian ratio `det N = P (t) / P (1)` of `LinearMap.det_eq_eval_div_eval_one`.
 
 ## Main definitions and results
 
