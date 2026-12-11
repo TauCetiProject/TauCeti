@@ -292,7 +292,7 @@ private theorem holomorphicSectionsEquivDivisorSections_restrict {W : Opens X} (
   have hres : extendSectionByZero ⇑((holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.map i.op t) z =
       extendSectionByZero ⇑t z := by
     rw [extendSectionByZero_of_mem _ hz, extendSectionByZero_of_mem _ (i.le hz), map_apply]
-  rw [sectionRatio, sectionRatio, hres]
+  rw [sectionRatio_apply, sectionRatio_apply, hres]
 
 end Sections
 

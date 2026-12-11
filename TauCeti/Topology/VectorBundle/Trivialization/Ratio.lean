@@ -55,8 +55,16 @@ variable (𝕜)
 
 /-- The quotient `t b / s b` of two sections of a bundle with model fibre `𝕜`, read in the
 trivialization at `b`. -/
-@[expose] def sectionRatio (t s : ∀ b, E b) (b : B) : 𝕜 :=
+def sectionRatio (t s : ∀ b, E b) (b : B) : 𝕜 :=
   (trivializationAt 𝕜 E b ⟨b, t b⟩).2 / (trivializationAt 𝕜 E b ⟨b, s b⟩).2
+
+omit [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [VectorBundle 𝕜 𝕜 E] in
+/-- `sectionRatio 𝕜 t s b` is the quotient of the coordinates of `t b` and `s b` in the
+trivialization at `b`. -/
+theorem sectionRatio_apply (t s : ∀ b, E b) (b : B) :
+    sectionRatio 𝕜 t s b =
+      (trivializationAt 𝕜 E b ⟨b, t b⟩).2 / (trivializationAt 𝕜 E b ⟨b, s b⟩).2 :=
+  (rfl)
 
 /-- Near `b`, `sectionRatio t s` is the quotient of the coordinates of `t` and `s` in the
 trivialization at `b`. -/
