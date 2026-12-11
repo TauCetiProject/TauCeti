@@ -73,7 +73,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **The tested equation at one time.** If `∂ₜG + ⟪W, ∇G⟫ = 0` at time `t` and `G t`, `∇G t`
 vanish off a compact set, then testing against `χ(t) G(t, x)` gives
 `∫ ρ t (∂ₜ + ⟪v t, ∇⟫)(χ G) = χ' t ∫ ρ t G t + χ t ∫ ρ t ⟪v t - W t, ∇G t⟫`. -/
-lemma integral_mul_fderiv_mul_fst_apply {t : ℝ} (hρt : Integrable (ρ t)) (hvx : Continuous (v t))
+lemma integral_mul_fderiv_fst_mul_apply {t : ℝ} (hρt : Integrable (ρ t)) (hvx : Continuous (v t))
     {W : ℝ → E → E} (hWc : Continuous fun p : ℝ × E ↦ W p.1 p.2) {G : ℝ × E → ℝ}
     (hGs : ContDiff ℝ (⊤ : ℕ∞) G) (hGW : ∀ x, fderiv ℝ G (t, x) (1, W t x) = 0) {Kc : Set E}
     (hK : IsCompact Kc) (hK0 : ∀ x ∉ Kc, G (t, x) = 0 ∧ fderiv ℝ G (t, x) = 0) {χ : ℝ → ℝ}
@@ -96,7 +96,7 @@ lemma integral_mul_fderiv_mul_fst_apply {t : ℝ} (hρt : Integrable (ρ t)) (hv
     rw [show ((1 : ℝ), v t x) = (1, W t x) + (0, v t x - W t x) by
         rw [Prod.mk_add_mk, add_zero, add_sub_cancel], map_add, hGW, zero_add]
   beta_reduce
-  rw [fderiv_mul_fst_apply (hχ t) ((hGs.differentiable (by simp)) (t, x)), hsplit]
+  rw [fderiv_fst_mul_apply (hχ t) ((hGs.differentiable (by simp)) (t, x)), hsplit]
   ring
 
 /-- **The duality identity.** Let `ρ` be bounded in `L¹` and weakly continuous on `[a, c]`, and let
@@ -147,7 +147,7 @@ lemma integral_mul_eq_intervalIntegral_fderiv (hac : a < c) {A : ℝ}
         (hasCompactSupport_mul_comp_timeDependentFlow hW T hχc hζc)
         (hψs.trans (prod_mono hχs subset_rfl)))
     have ht' : t ∈ Icc a c := Ioo_subset_Icc_self ht
-    exact (integral_mul_fderiv_mul_fst_apply (hρ t ht')
+    exact (integral_mul_fderiv_fst_mul_apply (hρ t ht')
       (hv.comp_continuous (Continuous.prodMk_right t) fun x ↦ ⟨ht', mem_univ x⟩) hWs.continuous
       hGs (fderiv_comp_timeDependentFlow_apply_eq_zero hW T hWs hζ t) hK (fun x hx ↦ hK0 t ht' x hx)
       (hχ.differentiable (by simp))).symm

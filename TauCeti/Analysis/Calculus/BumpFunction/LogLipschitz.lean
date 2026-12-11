@@ -16,7 +16,6 @@ import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
@@ -49,7 +48,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap Function MeasureTheory Metric Real
-open scoped Convolution NNReal Topology
+open scoped Convolution NNReal
 
 namespace TauCeti
 
@@ -59,20 +58,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 section Bump
 
 variable [HasContDiffBump E]
-
-/-- A normalized bump is constant on the ball of its inner radius, so its derivative vanishes
-there. -/
-theorem _root_.ContDiffBump.fderiv_normed_eq_zero_of_norm_lt {μ : Measure E}
-    (η : ContDiffBump (0 : E)) {y : E} (hy : ‖y‖ < η.rIn) : fderiv ℝ (η.normed μ) y = 0 := by
-  have h : η.normed μ =ᶠ[𝓝 y] fun _ ↦ 1 / ∫ z, η z ∂μ := by
-    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with z hz
-    rw [ContDiffBump.normed_def, η.one_of_mem_closedBall (ball_subset_closedBall hz)]
-  rw [h.fderiv_eq, fderiv_const_apply]
-
-/-- The directional derivative `y ↦ ∂ᵥ η y` of a normalized bump is continuous. -/
-theorem _root_.ContDiffBump.continuous_fderiv_normed_apply {μ : Measure E}
-    (η : ContDiffBump (0 : E)) (v : E) : Continuous fun y ↦ fderiv ℝ (η.normed μ) y v :=
-  (η.contDiff_normed (n := 1)).continuous_fderiv_apply_const one_ne_zero v
 
 /-- The first moment `∫ ‖y‖ ‖D η₀ y‖ dμ(y)` of the derivative of the reference bump `η₀` of radii
 `1` and `2`, normalized with respect to `μ`. It controls the Lipschitz constants of mollified

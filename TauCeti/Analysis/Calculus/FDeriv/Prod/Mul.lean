@@ -19,7 +19,7 @@ space-time direction `(1, w)`. Their supports are in `TauCeti.Topology.Algebra.S
 ## Main declarations
 
 * `TauCeti.fderiv_fst_mul_snd_apply`: the derivative of `χ(t) ζ(x)` in the direction `(1, w)`.
-* `TauCeti.fderiv_mul_fst_apply`: the derivative of `χ(t) G(t, x)` in the direction `(1, w)`.
+* `TauCeti.fderiv_fst_mul_apply`: the derivative of `χ(t) G(t, x)` in the direction `(1, w)`.
 -/
 
 public section
@@ -48,7 +48,7 @@ theorem fderiv_fst_mul_snd_apply {χ : ℝ → ℝ} {ζ : E → ℝ} {t : ℝ} {
   ring
 
 /-- The space-time derivative of `χ(t) G(t, x)` in the direction `(1, w)`. -/
-theorem fderiv_mul_fst_apply {χ : ℝ → ℝ} {G : ℝ × E → ℝ} {t : ℝ} {x : E}
+theorem fderiv_fst_mul_apply {χ : ℝ → ℝ} {G : ℝ × E → ℝ} {t : ℝ} {x : E}
     (hχ : DifferentiableAt ℝ χ t) (hG : DifferentiableAt ℝ G (t, x)) (w : E) :
     fderiv ℝ (fun p : ℝ × E ↦ χ p.1 * G p) (t, x) (1, w) =
       deriv χ t * G (t, x) + χ t * fderiv ℝ G (t, x) (1, w) := by

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Oscillation
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -47,11 +48,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- The measure `volume` on `ℝ × E` is an additive Haar measure. Instance search does not unfold
-`volume` to the product measure, so the instance is recorded once here. -/
-private instance : (volume : Measure (ℝ × E)).IsAddHaarMeasure :=
-  Measure.prod.instIsAddHaarMeasure _ _
 
 /-- The space-time mollifier `κ(s, y) = θ(s) η(y)`. -/
 def spaceTimeMollifier (θ : ContDiffBump (0 : ℝ)) (η : ContDiffBump (0 : E)) : ℝ × E → ℝ :=
