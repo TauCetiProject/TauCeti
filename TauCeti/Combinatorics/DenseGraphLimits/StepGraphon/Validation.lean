@@ -106,19 +106,21 @@ private theorem integral_weights_prod (f : Fin 3 × Fin 3 → ℝ) :
 
 /-- The parts of `coarse` are `{2}` and its complement. -/
 theorem coarse_parts : coarse.parts = {{2}, {2}ᶜ} := by
-  classical
-  rw [coarse, Finpartition.parts_splitPartition]
-  have h : ({2}ᶜ : Set (Fin 3)) ≠ ∅ := Set.Nonempty.ne_empty ⟨0, by simp⟩
-  simp [← Set.compl_eq_univ_sdiff, Ne.symm h]
+  rw [coarse, Set.compl_eq_univ_sdiff]
+  exact Finpartition.parts_splitPartition_of_le (Set.subset_univ ({2} : Set (Fin 3)))
+    (Set.singleton_nonempty _).ne_empty (Set.Nonempty.ne_empty ⟨0, by simp⟩)
 
 /-- The parts of `fine` are the three singletons. -/
 theorem fine_parts : fine.parts = {{0}, {1}, {2}} := by
   classical
   have h02 : ({2} : Set (Fin 3)) ∩ {0} = ∅ := by ext x; fin_cases x <;> simp
   have h1 : ({2}ᶜ : Set (Fin 3)) ∩ {0}ᶜ = {1} := by ext x; fin_cases x <;> simp
-  have hn : ({0}ᶜ : Set (Fin 3)) ≠ ∅ := Set.Nonempty.ne_empty ⟨1, by simp⟩
-  rw [fine, Finpartition.parts_inf, coarse_parts, Finpartition.parts_splitPartition]
-  simp [← Set.compl_eq_univ_sdiff, Finset.product_eq_biUnion, h1, h02, Ne.symm hn,
+  have hparts : (Finpartition.splitPartition univ ({0} : Set (Fin 3))).parts = {{0}, {0}ᶜ} := by
+    rw [Set.compl_eq_univ_sdiff]
+    exact Finpartition.parts_splitPartition_of_le (Set.subset_univ ({0} : Set (Fin 3)))
+      (Set.singleton_nonempty _).ne_empty (Set.Nonempty.ne_empty ⟨1, by simp⟩)
+  rw [fine, Finpartition.parts_inf, coarse_parts, hparts]
+  simp [Finset.product_eq_biUnion, h1, h02,
     Finset.erase_insert_of_ne, Finset.insert_comm, Finset.pair_comm]
 
 private theorem stepGraphonAvg_adjacency_apply

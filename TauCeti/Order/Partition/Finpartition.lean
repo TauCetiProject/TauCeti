@@ -1272,7 +1272,7 @@ theorem exists_comap_eq_iff {Q : Finpartition s} :
 partitions of `f '' s` onto those of `s`. -/
 theorem comap_bijective_of_injOn (hf : Set.InjOn f s) :
     Function.Bijective (comap f : Finpartition (s.image f) → Finpartition s) :=
-  ⟨comap_injective, fun _ => exists_comap_eq_iff.2 ((comap_bot_of_injOn hf).trans_le bot_le)⟩
+  ⟨comap_injective, fun _ => exists_comap_eq_iff.2 ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le)⟩
 
 end Comap
 

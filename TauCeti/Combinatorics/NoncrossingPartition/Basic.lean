@@ -603,9 +603,8 @@ theorem sup_pairPartition_eq_top_of_union_eq {i j : α} (hij : {i, j} ⊆ s)
   have hi : i ∈ s := hij (mem_insert_self i _)
   have hj : j ∈ s := hij (mem_insert_of_mem (mem_singleton_self j))
   set R := x ⊔ ⟨pairPartition s i j hij, isNoncrossing_pairPartition hij⟩
-  have hjR : j ∈ R.val.part i := Finpartition.part_mono (le_sup_right : _ ≤ R) i (by
-    rw [part_pairPartition_of_mem (mem_insert_self i _)]
-    exact mem_insert_of_mem (mem_singleton_self j))
+  have hjR : j ∈ R.val.part i :=
+    (pairPartition_le_iff (hij := hij)).1 (le_sup_right : _ ≤ R)
   have hsR : s ⊆ R.val.part i := calc
     s = x.val.part i ∪ x.val.part j := hx.symm
     _ ⊆ R.val.part i ∪ R.val.part j := union_subset_union
