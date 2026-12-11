@@ -197,27 +197,16 @@ theorem realPullback_toReal {A B : AbelianVariety K} (f : A ⟶ B) (x : NeronSev
 /-- Pullback along the identity is the identity of `NS(A)_ℝ`. -/
 @[simp]
 theorem realPullback_id : realPullback (𝟙 A) = LinearMap.id := by
-  -- `MumfordQuotient.pullback` carries an `IsMonHom` instance depending on the morphism, so the
-  -- morphism is rewritten through a generalized statement rather than by `rw` in place.
-  have key (φ : A.toOver ⟶ A.toOver) [IsMonHom φ] (hφ : φ = 𝟙 _) :
-      MumfordQuotient.pullback φ = MonoidHom.id _ := by
-    subst hφ
-    exact MumfordQuotient.pullback_id
-  rw [realPullback, key _ (Hom.toOverHom_id A), MonoidHom.toAdditive_id]
+  rw [realPullback, MumfordQuotient.pullback_congr (Hom.toOverHom_id A),
+    MumfordQuotient.pullback_id, MonoidHom.toAdditive_id]
   -- `AddMonoidHom.toIntLinearMap` sends the identity to the identity by definition.
   exact LinearMap.baseChange_id
 
 /-- Pullback on `NS(-)_ℝ` is contravariantly functorial. -/
 theorem realPullback_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
     realPullback (f ≫ g) = realPullback f ∘ₗ realPullback g := by
-  -- As in `realPullback_id`, the morphism is rewritten through a generalized statement.
-  have key (φ : A.toOver ⟶ C.toOver) [IsMonHom φ] (hφ : φ = Hom.toOverHom f ≫ Hom.toOverHom g) :
-      MumfordQuotient.pullback φ =
-        (MumfordQuotient.pullback (Hom.toOverHom f)).comp
-          (MumfordQuotient.pullback (Hom.toOverHom g)) := by
-    subst hφ
-    exact MumfordQuotient.pullback_comp _ _
-  rw [realPullback, realPullback, realPullback, key _ (Hom.toOverHom_comp f g),
+  rw [realPullback, realPullback, realPullback,
+    MumfordQuotient.pullback_congr (Hom.toOverHom_comp f g), MumfordQuotient.pullback_comp,
     ← LinearMap.baseChange_comp]
   -- `MonoidHom.toAdditive` and `AddMonoidHom.toIntLinearMap` commute with composition by
   -- definition; Mathlib states no lemma for either.
