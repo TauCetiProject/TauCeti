@@ -20,6 +20,9 @@ cross-entropy in the scores is `(∑ j, y j) • softmax z - y`, and log-sum-exp
 cross-entropy is convex in the scores whenever `∑ j, y j ≥ 0`. A label may have negative
 coordinates; a probability vector `y` gives the familiar gradient `softmax z - y`.
 
+The identities `TauCeti.log_softmax` and `TauCeti.hasFDerivAt_log_sum_exp` used here live with
+the softmax map, and the convexity of log-sum-exp is `Finset.convexOn_log_sum_exp`.
+
 The sign condition is sharp: with at least two classes, a label with negative coordinate sum
 gives a cross-entropy that is not convex, because log-sum-exp is not affine along the line
 `t ↦ Pi.single a t`.
@@ -30,10 +33,8 @@ gives a cross-entropy that is not convex, because log-sum-exp is not affine alon
 
 ## Main results
 
-* `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
 * `TauCeti.crossEntropy_eq_mul_log_sum_exp_sub`: the cross-entropy is
   `(∑ j, y j) * log (∑ j, exp (z j)) - ∑ i, y i * z i`.
-* `TauCeti.hasFDerivAt_log_sum_exp`: the softmax map is the gradient of log-sum-exp.
 * `TauCeti.hasFDerivAt_crossEntropy`: the gradient of the cross-entropy in the scores is
   `(∑ j, y j) • softmax z - y`.
 * `TauCeti.convexOn_crossEntropy`: the cross-entropy is convex in the scores when
@@ -47,6 +48,23 @@ gives a cross-entropy that is not convex, because log-sum-exp is not affine alon
   equation (6.30).
 * B. Gao and L. Pavel, *On the properties of the softmax function with application in game
   theory and reinforcement learning*, arXiv:1704.00805, 2017, Proposition 1 and Lemma 4.
+
+## Prior formalizations
+
+* B. Koonce, *Verified Deep Learning with Lean 4* (https://github.com/brettkoonce/lean4-mlir,
+  BSD-3-Clause), `LeanMlir/Proofs/Architectures/Softmax.lean`, `softmaxCE_grad`: the gradient
+  `softmax - onehot` of the cross-entropy for a one-hot label, on its own vector type.
+* facebookresearch/atlas-lean (https://github.com/facebookresearch/atlas-lean, commit
+  f99a5a5dc), `CSLibExt/MachineLearning/Discriminative/LogisticRegression.lean`,
+  `hasFDerivAt_crossEntropy` and `convexOn_crossEntropy`: the gradient and convexity of the
+  cross-entropy for a one-hot label; and
+  `MathlibExt/Analysis/SpecialFunctions/LogSumExp.lean`, `Real.hasFDerivAt_logSumExp`: the
+  gradient of log-sum-exp.
+* or4nge19/SpinGlass (https://github.com/or4nge19/SpinGlass, commit dc1d382),
+  `Common/Mathlib/Analysis/SpecialFunctions/LogSumExp.lean`, `Real.hasFDerivAt_logSumExp`: the
+  gradient of log-sum-exp.
+
+The statements here generalize the one-hot results to arbitrary label vectors.
 -/
 
 public section
@@ -67,12 +85,6 @@ theorem crossEntropy_def (y z : ι → ℝ) :
     crossEntropy y z = -∑ i, y i * Real.log (softmax z i) := by
   rw [crossEntropy.eq_def]
 
-/-- **The log-softmax.** `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
-theorem log_softmax (z : ι → ℝ) (i : ι) :
-    Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
-  rw [softmax_apply, Real.log_div (Real.exp_pos _).ne'
-    (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne', Real.log_exp]
-
 /-- The cross-entropy is a multiple of log-sum-exp minus a linear function of the scores:
 `crossEntropy y z = (∑ j, y j) * log (∑ j, exp (z j)) - ∑ i, y i * z i`. -/
 theorem crossEntropy_eq_mul_log_sum_exp_sub (y z : ι → ℝ) :
@@ -85,20 +97,6 @@ theorem crossEntropy_eq_mul_log_sum_exp_sub (y z : ι → ℝ) :
 theorem crossEntropy_add_const (y z : ι → ℝ) (c : ℝ) :
     crossEntropy y (fun i ↦ z i + c) = crossEntropy y z := by
   rw [crossEntropy_def, crossEntropy_def, softmax_add_const]
-
-/-- **Softmax is the gradient of log-sum-exp.** The derivative of
-`z ↦ log (∑ j, exp (z j))` at `z` is `v ↦ ∑ i, softmax z i * v i`. -/
-theorem hasFDerivAt_log_sum_exp (z : ι → ℝ) :
-    HasFDerivAt (fun z : ι → ℝ ↦ Real.log (∑ j, Real.exp (z j)))
-      (∑ i, softmax z i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) z := by
-  cases isEmpty_or_nonempty ι
-  · simp only [Finset.univ_eq_empty, Finset.sum_empty, Real.log_zero]
-    exact hasFDerivAt_const 0 z
-  have hden : HasFDerivAt (fun z : ι → ℝ ↦ ∑ j, Real.exp (z j))
-      (∑ j, Real.exp (z j) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j) z :=
-    HasFDerivAt.fun_sum fun j _ ↦ (hasFDerivAt_apply j z).exp
-  refine (hden.log (Finset.univ.sum_exp_pos Finset.univ_nonempty z).ne').congr_fderiv ?_
-  simp only [Finset.smul_sum, smul_smul, softmax_apply, div_eq_inv_mul]
 
 /-- **The gradient of the cross-entropy.** The derivative of `crossEntropy y` at the scores `z`
 is `v ↦ ∑ i, ((∑ j, y j) * softmax z i - y i) * v i`: the gradient is
@@ -137,15 +135,6 @@ theorem convexOn_crossEntropy {y : ι → ℝ} (hy : 0 ≤ ∑ j, y j) :
   rw [funext (crossEntropy_eq_mul_log_sum_exp_sub y)]
   exact ((Finset.univ.convexOn_log_sum_exp).smul hy).sub hlin
 
-/-- Along the line `t ↦ Pi.single a t` the sum of exponentials is `exp t + (card ι - 1)`. -/
-private theorem sum_exp_single [DecidableEq ι] (a : ι) (t : ℝ) :
-    ∑ j, Real.exp ((Pi.single a t : ι → ℝ) j) = Real.exp t + (Fintype.card ι - 1) := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), Pi.single_eq_same,
-    Finset.sum_congr rfl fun j hj ↦ by
-      rw [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hj), Real.exp_zero],
-    Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ,
-    nsmul_eq_mul, mul_one, Nat.cast_sub (Fintype.card_pos_iff.2 ⟨a⟩), Nat.cast_one]
-
 /-- **The sign condition is sharp.** With at least two classes, the cross-entropy against a
 label vector `y` is convex in the scores if and only if `∑ j, y j ≥ 0`. -/
 theorem convexOn_crossEntropy_iff [Nontrivial ι] {y : ι → ℝ} :
@@ -170,7 +159,7 @@ theorem convexOn_crossEntropy_iff [Nontrivial ι] {y : ι → ℝ} :
       (∑ j, y j) * Real.log (Real.exp t + (Fintype.card ι - 1)) - y a * t := by
     have hlin : ∑ i, y i * (Pi.single a t : ι → ℝ) i = y a * t := by
       simp [Pi.single_apply]
-    rw [crossEntropy_eq_mul_log_sum_exp_sub, sum_exp_single, hlin]
+    rw [crossEntropy_eq_mul_log_sum_exp_sub, Fintype.sum_exp_pi_single, hlin]
   rw [hpt, ← Pi.single_zero a, hval, hval, hval, Real.exp_zero, smul_eq_mul, smul_eq_mul] at hmid
   have hpos (t : ℝ) : 0 < Real.exp t + (Fintype.card ι - 1) := by positivity
   have hlog : Real.log ((Real.exp 1 + (Fintype.card ι - 1)) ^ 2) <
@@ -181,6 +170,7 @@ theorem convexOn_crossEntropy_iff [Nontrivial ι] {y : ι → ℝ} :
       (pow_pos (sub_pos.2 hE) 2)]
   rw [Real.log_pow, Real.log_mul (by linarith) (hpos 2).ne'] at hlog
   push_cast at hlog
-  nlinarith
+  -- Multiplying `hlog` by the negative `∑ j, y j` reverses it and contradicts `hmid`.
+  linarith [mul_lt_mul_of_neg_left hlog hy]
 
 end TauCeti

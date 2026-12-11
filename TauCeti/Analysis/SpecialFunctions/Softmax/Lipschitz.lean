@@ -181,18 +181,10 @@ private theorem softmax_single_log_self (hι : 2 ≤ Fintype.card ι) [Decidable
   have hn : (0 : ℝ) < Fintype.card ι - 1 := by
     rw [sub_pos, Nat.one_lt_cast]
     omega
-  -- `exp (Pi.single i a j) - 1 = Pi.single i (exp a - 1) j`, so the denominator is
-  -- `(exp a - 1) + card ι = 2 (card ι - 1)`.
-  have hsum : ∑ j, Real.exp ((Pi.single i (Real.log (Fintype.card ι - 1)) : ι → ℝ) j) =
-      2 * (Fintype.card ι - 1) := by
-    have h (j : ι) : Real.exp ((Pi.single i (Real.log (Fintype.card ι - 1)) : ι → ℝ) j) =
-        (Pi.single i (Real.exp (Real.log (Fintype.card ι - 1)) - 1) : ι → ℝ) j + 1 := by
-      rw [← Pi.apply_single (fun _ (x : ℝ) ↦ Real.exp x - 1) (fun _ ↦ by simp), sub_add_cancel]
-    simp only [h, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ, ite_true,
-      Real.exp_log hn, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-    ring
-  rw [softmax_apply, hsum, Pi.single_eq_same, Real.exp_log hn]
+  -- The denominator is `(card ι - 1) + (card ι - 1)`.
+  rw [softmax_apply, Fintype.sum_exp_pi_single, Pi.single_eq_same, Real.exp_log hn]
   field_simp
+  ring
 
 /-- **The constant `1/2` is attained.** With at least two coordinates, the derivative of the
 softmax map has sup-norm operator norm exactly `1/2` at the point whose `i`-th score is

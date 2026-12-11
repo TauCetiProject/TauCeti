@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # The softmax map and its Jacobian
@@ -21,7 +22,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 The softmax map `TauCeti.softmax` sends a score vector `z : ι → ℝ` to the probability vector
 with coordinates `exp (z i) / ∑ j, exp (z j)`. It is the output layer of a classifier and the
 weighting inside attention layers. This file computes its derivative and describes the
-structure of that derivative.
+structure of that derivative. It also shows that the softmax map is the gradient of log-sum-exp
+`z ↦ log (∑ j, exp (z j))`, whose logarithmic form is the log-softmax.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ structure of that derivative.
 
 ## Main results
 
+* `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
+* `TauCeti.hasFDerivAt_log_sum_exp`: the softmax map is the gradient of log-sum-exp.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
@@ -47,7 +51,9 @@ softmax versions also cover the empty index type.
 ## References
 
 * B. Gao and L. Pavel, *On the properties of the softmax function with application in game
-  theory and reinforcement learning*, arXiv:1704.00805, 2017, Proposition 2.
+  theory and reinforcement learning*, arXiv:1704.00805, 2017, Propositions 1 and 2.
+* I. Goodfellow, Y. Bengio and A. Courville, *Deep Learning*, MIT Press, 2016, §6.2.2.3,
+  equation (6.30), for the log-softmax.
 * H. Kim, G. Papamakarios and A. Mnih, *The Lipschitz constant of self-attention*, ICML 2021,
   Appendix A and Appendix C, equation (13).
 * The quotient-rule computation of `TauCeti.hasFDerivAt_softmax` follows
@@ -94,6 +100,12 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   funext i
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
+
+/-- **The log-softmax.** `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
+theorem log_softmax (z : ι → ℝ) (i : ι) :
+    Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
+  rw [softmax_apply, Real.log_div (Real.exp_pos _).ne'
+    (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne', Real.log_exp]
 
 /-! ### The softmax Jacobian -/
 
@@ -264,6 +276,20 @@ theorem rank_softmaxJacobian_softmax (z : ι → ℝ) :
   exact rank_softmaxJacobian (fun i ↦ (softmax_pos z i).ne') (sum_softmax z)
 
 end Jacobian
+
+/-- **Softmax is the gradient of log-sum-exp.** The derivative of
+`z ↦ log (∑ j, exp (z j))` at `z` is `v ↦ ∑ i, softmax z i * v i`. -/
+theorem hasFDerivAt_log_sum_exp (z : ι → ℝ) :
+    HasFDerivAt (fun z : ι → ℝ ↦ Real.log (∑ j, Real.exp (z j)))
+      (∑ i, softmax z i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i) z := by
+  cases isEmpty_or_nonempty ι
+  · simp only [Finset.univ_eq_empty, Finset.sum_empty, Real.log_zero]
+    exact hasFDerivAt_const 0 z
+  have hden : HasFDerivAt (fun z : ι → ℝ ↦ ∑ j, Real.exp (z j))
+      (∑ j, Real.exp (z j) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j) z :=
+    HasFDerivAt.fun_sum fun j _ ↦ (hasFDerivAt_apply j z).exp
+  refine (hden.log (Finset.univ.sum_exp_pos Finset.univ_nonempty z).ne').congr_fderiv ?_
+  simp only [Finset.smul_sum, smul_smul, softmax_apply, div_eq_inv_mul]
 
 /-- The softmax map is differentiable. -/
 theorem differentiable_softmax : Differentiable ℝ (softmax : (ι → ℝ) → ι → ℝ) := by
