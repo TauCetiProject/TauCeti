@@ -113,37 +113,6 @@ section Estimate
 
 variable {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
 
-/-- The pullback `g' = g (φ ·) ∘ (a + b J)` of a `C¹` covector field `g` of compact support to the
-end of the positive plane has integrable `W^{1,2}` energy density on every half-cylinder
-`s > R`, `0 ≤ t ≤ 1`, when `J` is `C¹` along a `C¹` map `u`. -/
-private theorem integrableOn_sobolevDensity_covectorPullback_positive
-    (hJ : ∀ z, ContDiffAt ℝ 1
-      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hu : ContDiff ℝ 1 u) {g : ℝ × ℝ → V →L[ℝ] ℝ} (hg : ContDiff ℝ 1 g)
-    (hgc : HasCompactSupport g) (R : ℝ) :
-    IntegrableOn (sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift)
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u g)) (Ioi R ×ˢ Icc 0 1) := by
-  set φ := realChart positive.cylindricalEndLift
-  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap
-  have hφ : ContDiff ℝ 2 φ := contDiff_realChart positive.contDiff_cylindricalEndLift
-  -- The pulled-back field is `C¹`, since `J` is `C¹` along `u`, and it vanishes far out on the
-  -- end.
-  have hP : ContDiff ℝ 1 (covectorPullback φ J' u g) := by
-    refine contDiff_covectorPullback_of_contDiffOn isOpen_univ (fun ζ _ ↦ ?_)
-      (hg.comp (hφ.of_le one_le_two)) (subset_univ _)
-    have hdφ : ContDiff ℝ 1 fun ζ ↦ fderiv ℝ φ ζ stdComplexLineReal :=
-      (hφ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
-    have hJu : ContDiffAt ℝ 1 (fun ζ ↦ J' (φ ζ) (u (φ ζ))) ζ :=
-      (hJ (φ ζ)).comp (f := fun ζ ↦ (φ ζ, u (φ ζ))) ζ
-        ((hφ.of_le one_le_two).contDiffAt.prodMk (hu.comp (hφ.of_le one_le_two)).contDiffAt)
-    exact (((contDiff_fst.comp hdφ).contDiffAt.smul
-      (contDiffAt_const (c := (1 : V →L[ℝ] V)))).add
-      ((contDiff_snd.comp hdφ).contDiffAt.smul hJu)).contDiffWithinAt
-  obtain ⟨N, hN⟩ := positive.exists_eventuallyEq_zero_comp_realChart_cylindricalEndLift hgc
-  exact integrableOn_sobolevDensity_of_eventuallyEq_zero (continuous_sobolevDensity hP)
-    (N := N) (fun ζ hζ ↦ (hN ζ (by rwa [endSign_positive, one_mul])).mono fun ζ' h ↦
-      covectorPullback_eq_zero_of_apply_eq_zero φ J' u h) R
-
 /-- **The `L²` norm on the end from the pulled-back field.** If `‖J(z, u z)‖ ≤ B` everywhere, then
 for a `C¹` covector field `g` of compact support, the `L²` norm of `g` on the part
 `‖w‖ > exp (2π R)` of the plane is at most `(1 + B)²` times the `W^{1,2}` energy of its pullback

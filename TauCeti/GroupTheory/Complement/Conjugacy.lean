@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.SchurZassenhaus
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.Complement.Local
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 import TauCeti.GroupTheory.PGroup.Coset
@@ -132,9 +134,7 @@ private theorem exists_conj_smul_eq_of_isSolvable_of_finite {G : Type u} [Group 
   have : (N.map (QuotientGroup.mk' A)).Normal := Normal.map inferInstance _ hπ
   have : Group.IsSolvable (N.map (QuotientGroup.mk' A)) :=
     Group.isSolvable_of_surjective ((QuotientGroup.mk' A).subgroupMap_surjective N)
-  have hcard : Nat.card (G ⧸ A) < n := by
-    rw [← hn, ← index_eq_card, ← index_bot]
-    exact index_strictAnti (bot_lt_iff_ne_bot.mpr hA.ne_bot)
+  have hcard : Nat.card (G ⧸ A) < n := hn ▸ A.card_quotient_lt_card_of_ne_bot hA.ne_bot
   have hcop' : Nat.Coprime (Nat.card (N.map (QuotientGroup.mk' A)))
       (N.map (QuotientGroup.mk' A)).index := by
     rw [index_map_eq N hπ hker]
@@ -213,9 +213,7 @@ private theorem exists_conj_smul_eq_of_isSolvable_right_of_finite {G : Type u} [
     have : Group.IsSolvable (H.map (QuotientGroup.mk' Q)) :=
       Group.isSolvable_of_surjective ((QuotientGroup.mk' Q).subgroupMap_surjective H)
     have hcH := hH.map_of_ker_le_right hπ ((QuotientGroup.ker_mk' Q).trans_le hQH)
-    have hcard : Nat.card (G ⧸ Q) < n := by
-      rw [← hn, ← index_eq_card, ← index_bot]
-      exact index_strictAnti (bot_lt_iff_ne_bot.mpr hQ1)
+    have hcard : Nat.card (G ⧸ Q) < n := hn ▸ Q.card_quotient_lt_card_of_ne_bot hQ1
     have hcop' : Nat.Coprime (Nat.card (N.map (QuotientGroup.mk' Q)))
         (N.map (QuotientGroup.mk' Q)).index := by
       rw [hcH.symm.index_eq_card]
@@ -229,9 +227,7 @@ private theorem exists_conj_smul_eq_of_isSolvable_right_of_finite {G : Type u} [
     have : Group.IsSolvable (H.subgroupOf L) :=
       Group.isSolvable_of_isSolvable_injective (f := (subgroupOfEquivOfLe hHQ).toMonoidHom)
         (subgroupOfEquivOfLe hHQ).injective
-    have hcard : Nat.card L < n := by
-      rw [← hn, ← card_top (G := G)]
-      exact card_lt_of_lt (lt_top_iff_ne_top.mpr hQn)
+    have hcard : Nat.card L < n := hn ▸ L.card_lt_card_of_ne_top hQn
     have hcopL := hH.coprime_card_subgroupOf_of_le (by rwa [hH.symm.index_eq_card]) hHQ
     obtain ⟨z, hz⟩ := ih _ hcard hcopL hc (hK₁.subgroupOf_of_le hK₁Q) rfl
     exact ⟨z, conj_smul_eq_of_conj_smul_subgroupOf_eq hHQ hK₁Q z hz⟩

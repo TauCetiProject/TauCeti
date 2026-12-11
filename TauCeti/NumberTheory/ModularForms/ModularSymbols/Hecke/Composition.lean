@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Finset.Fiber
+public import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.CoprimeMul
 public import TauCeti.NumberTheory.HeckeRing.GL2.PairCoset
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hecke.Basic

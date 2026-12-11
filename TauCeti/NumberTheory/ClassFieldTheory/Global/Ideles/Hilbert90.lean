@@ -12,7 +12,7 @@ import Mathlib.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Algebra.Hom.Rat
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.Algebra.Group.Hom.TwistedNorm
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic

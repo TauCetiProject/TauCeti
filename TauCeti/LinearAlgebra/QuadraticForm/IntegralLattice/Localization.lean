@@ -64,7 +64,7 @@ noncomputable def localize : IntegralQuadraticLattice Rₛ Q :=
   { carrier := L.carrier.localized' Rₛ S LinearMap.id
     isFullLattice := by
       simpa [Submodule.localized'_eq_span] using
-        (IsBaseChange.ofEquiv (LinearEquiv.refl K V)).isFullLattice_span_image (S := Rₛ) L.carrier
+        Submodule.isFullLattice_span_of_isFractionRing (S := Rₛ) L.carrier
     integral := by
       intro x hx
       obtain ⟨s, hs⟩ := (L.carrier.map_mem_localized'_iff Rₛ S LinearMap.id x).mp hx
@@ -159,7 +159,7 @@ theorem localizeIsometryEquiv_toLocalize (e : L.integralForm.IsometryEquiv M.int
     L.localizeIsometryEquiv S hS M e (L.toLocalize S hS x) = M.toLocalize S hS (e x) := by
   rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, toLinearEquiv_localizeIsometryEquiv]
   simp only [IsLocalizedModule.mapEquiv_apply, IsLocalizedModule.map_apply,
-    LinearEquiv.coe_coe, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
 
 /-- Localization preserves the identity isometric equivalence. -/
 @[simp]

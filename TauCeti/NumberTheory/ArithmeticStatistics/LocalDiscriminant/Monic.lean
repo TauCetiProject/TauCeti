@@ -10,8 +10,12 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.FieldTheory.Perfect
+import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Divisibility
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.RingTheory.Polynomial.Resultant.Stickelberger
 
 /-!
 # Local discriminant proportions of monic polynomials
@@ -31,6 +35,13 @@ squarefree over the perfect field `𝔽_p`. Counting monic squarefree polynomial
 (`Polynomial.ncard_monicSquarefreePolysOfDegree`) gives `ν₀(n, p) = 1 - 1/p` in every degree
 `n ≥ 2`. In degrees `0` and `1` the discriminant is `1`, so `ν₀ = 1` and `ν_j = 0` for `j ≥ 1`.
 
+It also computes `ν₁` at the prime `2` and `ν_j` in degree two at odd `p`. By Stickelberger's
+congruence every discriminant is a square modulo four, so an even discriminant is divisible by
+four and `ν₁(n, 2) = 0` in every degree. For odd `p` the discriminant `b ^ 2 - 4c` of
+`x ^ 2 + b x + c` is, for each fixed `b`, a bijective function of `c` modulo `p ^ (j + 1)`, so
+`ν_j(2, p)` is the proportion `(p - 1) / p ^ (j + 1)` of residues modulo `p ^ (j + 1)` of
+valuation exactly `j`.
+
 ## Main definitions
 
 * `TauCeti.monicProportion n p j`: the proportion `ν_j(n, p)` of tuples `c` of `n` residues
@@ -44,6 +55,9 @@ squarefree over the perfect field `𝔽_p`. Counting monic squarefree polynomial
   `j ≥ 1`, at every modulus `p > 1`.
 * `TauCeti.monicProportion_zero_eq_one_sub_one_div`: for a prime `p` and `n ≥ 2`,
   `ν₀(n, p) = 1 - 1/p`.
+* `TauCeti.monicProportion_one_eq_zero_of_eq_two`: `ν₁(n, 2) = 0` in every degree `n`.
+* `TauCeti.monicProportion_quadratic_eq_one_sub_one_div_div_pow`: for odd `p` and every `j`,
+  `ν_j(2, p) = (1 - 1/p) / p ^ j`; in particular `ν₁(2, p) = p⁻¹ (1 - p⁻¹)`.
 
 ## Implementation notes
 
@@ -61,6 +75,8 @@ canonical one, computes the condition defining `ν_j(n, p)`.
   Experiment. Math. 16 (2007), §2 and §6 (Propositions 6.4 and 6.7).
 * M. Bhargava, A. Shankar and X. Wang, *Squarefree values of polynomial discriminants I*,
   Invent. Math. 228 (2022), §1.
+* M. Bhargava, A. Shankar and X. Wang, *Squarefree values of polynomial discriminants II*,
+  Forum Math. Pi 13 (2025), e17, §1 and Appendix A.
 -/
 
 public section
@@ -164,6 +180,62 @@ theorem monicProportion_zero_eq_one_sub_one_div (hn : 2 ≤ n) {p : ℕ+} (hp : 
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   push_cast [Nat.add_sub_cancel, Nat.cast_sub (Nat.pow_le_pow_right hp.pos (m.le_add_right 1)),
     one_mul]
+  field_simp
+  ring
+
+/-- **No discriminant has valuation one at two.** In every degree `n`, `ν₁(n, 2) = 0`: by
+Stickelberger's congruence the discriminant of an integral polynomial is a square minus four
+times an integer, so it is divisible by four as soon as it is even. -/
+theorem monicProportion_one_eq_zero_of_eq_two {p : ℕ+} (hp : (p : ℕ) = 2) (n : ℕ) :
+    monicProportion n p 1 = 0 := by
+  have hp' : (p : ℤ) = 2 := by exact_mod_cast hp
+  have hempty (c : Fin n → ZMod ((p : ℕ) ^ (1 + 1))) :
+      ¬ ((p : ℤ) ^ 1 ∣ (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)).discr ∧
+        ¬ (p : ℤ) ^ (1 + 1) ∣ (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)).discr) := by
+    obtain ⟨s, t, h⟩ :=
+      (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)).exists_discr_eq_sq_sub_four_mul
+    rw [h, hp']
+    have hs := Int.sq_emod_four s
+    omega
+  rw [monicProportion_def, Nat.card_eq_zero.mpr (.inl ⟨fun c ↦ hempty c.val c.property⟩),
+    Nat.cast_zero, zero_div]
+
+/-- **The quadratic local proportions.** For odd `p` and every `j`,
+`ν_j(2, p) = (1 - 1/p) / p ^ j`. For a prime `p` this is the proportion of monic quadratics over
+`ℤ_p` whose discriminant has valuation exactly `j`; in particular `ν₁(2, p) = p⁻¹ (1 - p⁻¹)`. -/
+theorem monicProportion_quadratic_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Odd (p : ℕ)) (j : ℕ) :
+    monicProportion 2 p j = (1 - 1 / (p : ℝ)) / (p : ℝ) ^ j := by
+  set M := (p : ℕ) ^ (j + 1)
+  -- Four is a unit modulo the odd modulus `M`.
+  have h4 : IsUnit (4 : ZMod M) := by
+    rw [show (4 : ZMod M) = ((2 ^ 2 : ℕ) : ZMod M) by norm_num, ZMod.isUnit_iff_coprime]
+    exact (Nat.coprime_two_left.mpr hp).pow 2 (j + 1)
+  -- An integer has valuation exactly `j` when its residue modulo `M` is nonzero with
+  -- representative divisible by `p ^ j`, a divisor of `M`.
+  have hval (D : ℤ) : ((p : ℤ) ^ j ∣ D ∧ ¬ (p : ℤ) ^ (j + 1) ∣ D) ↔
+      ((p : ℕ) ^ j ∣ (D : ZMod M).val ∧ (D : ZMod M) ≠ 0) := by
+    rw [ZMod.dvd_val_intCast_iff (pow_dvd_pow _ (j.le_add_right 1)), Ne,
+      ZMod.intCast_zmod_eq_zero_iff_dvd]
+    simp only [M, Nat.cast_pow]
+  -- These residues are the `p - 1` multiples `k p ^ j` with `0 < k < p`.
+  have hcount : Nat.card {d : ZMod M // (p : ℕ) ^ j ∣ d.val ∧ d ≠ 0} = (p : ℕ) - 1 := by
+    have hq : 0 < (p : ℕ) ^ j := by positivity
+    have hM : 0 < M := by positivity
+    have hMq : M = (p : ℕ) * (p : ℕ) ^ j := pow_succ' _ _
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ZMod.card_filter_dvd_val_and_ne_zero]
+    refine Nat.div_eq_of_lt_le ?_ ?_
+    · rw [Nat.sub_mul, one_mul]
+      omega
+    · rw [Nat.sub_add_cancel p.pos]
+      omega
+  -- Count the tuples by the residue of their discriminant modulo `M`.
+  have hp1 : 1 ≤ (p : ℕ) := p.pos
+  rw [monicProportion_def, Nat.card_congr (Equiv.subtypeEquivRight fun c ↦ by
+      rw [hval, Polynomial.intCast_discr_monicOfCoeff_val]),
+    Polynomial.natCard_subtype_discr_monicOfCoeff_two h4 fun d ↦ (p : ℕ) ^ j ∣ d.val ∧ d ≠ 0,
+    Nat.card_zmod, hcount, Nat.cast_mul, Nat.cast_sub hp1]
+  have hp0 : (p : ℝ) ≠ 0 := by positivity
+  push_cast [M]
   field_simp
   ring
 

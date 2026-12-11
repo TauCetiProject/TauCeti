@@ -131,6 +131,17 @@ theorem isIsogeny_iff :
     IsIsogeny L L' a N ↔ a • L ≤ L' ∧ ‖a‖ ^ 2 * covolume L = N * covolume L' :=
   ⟨fun h ↦ ⟨h.smul_le, h.norm_sq_mul_covolume⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
+/-- An isogeny by `a` maps each `l ∈ L` to `a * l ∈ L'`. -/
+theorem IsIsogeny.mul_mem (h : IsIsogeny L L' a N) {l : ℂ} (hl : l ∈ L) : a * l ∈ L' :=
+  h.smul_le (smul_mem_pointwise_smul l a L hl)
+
+/-- The continuous linear map of a scalar isogeny sends source periods to target periods. -/
+theorem IsIsogeny.mapsTo_lsmul (h : IsIsogeny L L' a N) :
+    Set.MapsTo (ContinuousLinearMap.lsmul ℂ ℂ a : ℂ →L[ℂ] ℂ) L L' := by
+  intro z hz
+  rw [ContinuousLinearMap.lsmul_apply]
+  exact h.mul_mem hz
+
 variable [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] [IsZLattice ℝ L']
 
 /-- The zero submodule `0 M` has index `0`, that is infinite index, in a lattice `L'`. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare.Pointwise
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.RingTheory.Etale.StandardEtaleQuotient
+import TauCeti.RingTheory.Etale.StandardEtale.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!

@@ -42,6 +42,8 @@ topology is the native matrix topology.
 * `Matrix.IsHermitian.star_exp_mul_mul_exp_eq_iff`: the exponential of a Hermitian matrix `X`
   preserves a form `J` (`star (exp X) * J * exp X = J`) exactly when `J * X + X * J = 0`.
 * `Matrix.PosDef.cfc_log_inv`: `log P⁻¹ = -log P` for positive definite `P`.
+* `Matrix.PosDef.cfc_log_smul`: `log (c • P) = log c • 1 + log P` for positive definite `P` and
+  `c > 0`.
 * `Matrix.PosDef.rpow_eq_exp_smul_cfc_log`: `P ^ s = exp (s • log P)` for positive definite `P`.
 * `Matrix.contDiffOn_cfc_log`, `Matrix.contDiffOn_rpow`, `Matrix.contDiffOn_sqrt`: the logarithm,
   every real power and the square root are `C^n` on the positive definite matrices.
@@ -163,6 +165,15 @@ theorem PosDef.cfc_log_inv {P : Matrix n n 𝕜} (hP : P.PosDef) :
       ((P.finite_real_spectrum.image _).continuousOn _) (P.finite_real_spectrum.continuousOn _)
       hP.1.isSelfAdjoint, ← cfc_neg]
   exact cfc_congr fun x _ ↦ Real.log_inv x
+
+/-- The logarithm of a positive multiple of a positive definite matrix, Mathlib's `CFC.log_smul`:
+`log (c • P) = log c • 1 + log P` for `c > 0`. -/
+theorem PosDef.cfc_log_smul {P : Matrix n n 𝕜} (hP : P.PosDef) {c : ℝ} (hc : 0 < c) :
+    cfc Real.log (c • P) = Real.log c • 1 + cfc Real.log P := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  rw [← Algebra.algebraMap_eq_smul_one]
+  exact CFC.log_smul P (fun x hx ↦ ne_of_mem_of_not_mem hx (spectrum.zero_notMem ℝ hP.isUnit))
+    hc.ne' hP.1.isSelfAdjoint
 
 /-- **Smoothness of the matrix logarithm.** The logarithm is `C^n` on the positive definite
 matrices for every `n : ℕ∞ω`, including `n = ω`, over either the real or the complex scalars. -/

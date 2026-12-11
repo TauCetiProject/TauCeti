@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.BaseChange.DirectSum
 public import TauCeti.RepresentationTheory.Intertwining.Span
 import TauCeti.LinearAlgebra.LinearMap.Ker
+import Mathlib.LinearAlgebra.DirectSum.Finite
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Eigenquotients of families of representations
@@ -57,6 +59,8 @@ is a finite `K`-module, reading the quotient in a basis gives an eigenquotient o
 * `TauCeti.IsEigenQuotient.linearMap_ext`: maps out of an eigenquotient agreeing after every `F i`
   are equal.
 * `TauCeti.IsEigenQuotient.isIntertwiningMap`: the factor map of an eigenfamily is equivariant.
+* `TauCeti.IsEigenQuotient.span_range_smul_eq_top`: the images of the maps `x ↦ l • F i x` span
+  over `K`.
 * `TauCeti.IsEigenQuotient.liftBaseChange_surjective`,
   `TauCeti.IsEigenQuotient.isIntertwiningMap_liftBaseChange`: the induced map out of the scalar
   extension is surjective and equivariant.
@@ -158,7 +162,7 @@ theorem IsEigenQuotient.conj {Q' : Type*} [AddCommMonoid Q'] [Module L Q'] [Modu
   · have himage : (⋃ i, Set.range (e.toLinearMap.restrictScalars K ∘ₗ F i)) =
         e '' ⋃ i, Set.range (F i) := by
       simp only [Set.image_iUnion, ← Set.range_comp, LinearMap.coe_comp,
-        LinearMap.coe_restrictScalars, LinearEquiv.coe_coe]
+        LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
     rw [himage, ← LinearEquiv.coe_toLinearMap, Submodule.span_image, h.span_eq_top,
       Submodule.map_top, LinearEquiv.range]
   · intro W _ _ _ _ σ G hG
@@ -172,10 +176,25 @@ end Definitions
 section LiftBaseChange
 
 variable [CommSemiring K] [CommSemiring L] [Algebra K L] [Monoid Γ]
-  [∀ i, AddCommMonoid (V i)] [∀ i, Module K (V i)] [DecidableEq ι]
+  [∀ i, AddCommMonoid (V i)] [∀ i, Module K (V i)]
   {ρ : ∀ i, Representation K Γ (V i)} {T : ∀ i, S → Module.End K (V i)} {θ : S → L}
   {Q : Type*} [AddCommMonoid Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
   {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q}
+
+/-- The images of the `K`-linear maps `x ↦ l • F i x`, for `l : L`, of an eigenquotient span its
+module over `K`. -/
+theorem IsEigenQuotient.span_range_smul_eq_top (h : IsEigenQuotient ρ T θ r F) :
+    Submodule.span K
+      (⋃ p : L × ι, Set.range ((LinearMap.lsmul L Q p.1).restrictScalars K ∘ₗ F p.2)) = ⊤ := by
+  have htop := Submodule.span_smul_of_span_eq_top (R := K) (Submodule.span_univ (R := K) (M := L))
+    (⋃ i, Set.range (F i))
+  rw [h.span_eq_top, Submodule.restrictScalars_top] at htop
+  refine eq_top_iff.2 (htop ▸ Submodule.span_mono ?_)
+  rintro _ ⟨l, -, _, hx, rfl⟩
+  obtain ⟨i, v, rfl⟩ := Set.mem_iUnion.1 hx
+  exact Set.mem_iUnion.2 ⟨(l, i), v, rfl⟩
+
+variable [DecidableEq ι]
 
 /-- The `L`-linear map `L ⊗[K] ⨁ i, V i → Q` induced by an eigenquotient is surjective. -/
 theorem IsEigenQuotient.liftBaseChange_surjective (h : IsEigenQuotient ρ T θ r F) :

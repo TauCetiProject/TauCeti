@@ -30,11 +30,18 @@ termwise comparison that sums moment bounds `((n + 1)!)² aⁿ` against the seri
 `Nat.pow_three_le_two_mul_descFactorial_three`, `n ^ 3 ≤ 2 * (n)₃` for `6 ≤ n`, comparing the
 number of triples of `n` elements with the number of injective ones;
 `Nat.pow_three_le_factorial`, `n ^ 3 ≤ n !` for `6 ≤ n`;
+`Nat.factorial_le_pow_sub_one`, `n ! ≤ n ^ (n - 1)`;
+`Nat.pow_dvd_factorial_of_mul_le`, the elementary divisibility `p ^ m ∣ j!` whenever `p * m ≤ j`
+and `0 < p`;
 `Nat.factorial_add_mul_factorial_add_le`, `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, which bounds
 products of factorials in double hypergeometric series;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
-of arithmetic and geometric means for a rising factorial of even length; and
-`Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`.
+of arithmetic and geometric means for a rising factorial of even length;
+`Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
+`Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
+factorial of the form `(i + 1)!` divisible by `n`; and
+`Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
+denominators in linear combinations of `ξ ^ n / n!`.
 -/
 
 public section
@@ -152,10 +159,39 @@ theorem pow_three_le_factorial {n : ℕ} (hn : 6 ≤ n) : n ^ 3 ≤ n ! := by
     _ ≤ (n - 3)! * n.descFactorial 3 := Nat.mul_le_mul_right _ h2
     _ = n ! := Nat.factorial_mul_descFactorial (by omega)
 
+/-- The factorial `n !` is at most `n ^ (n - 1)`: `n !` is the falling factorial `(n)_{n - 1}`. -/
+theorem factorial_le_pow_sub_one (n : ℕ) : n ! ≤ n ^ (n - 1) := by
+  rcases n with _ | n
+  · simp
+  have h : (n + 1)! = (n + 1).descFactorial n := by
+    simpa using (Nat.factorial_mul_descFactorial (Nat.le_add_right n 1)).symm
+  rw [Nat.add_sub_cancel, h]
+  exact Nat.descFactorial_le_pow _ _
+
+/-- Elementary factorial divisibility: `p ^ m` divides `j!` whenever `p * m ≤ j` and `0 < p`. -/
+theorem pow_dvd_factorial_of_mul_le {p m j : ℕ} (hp : 0 < p) (h : p * m ≤ j) :
+    p ^ m ∣ j.factorial := by
+  have h1 : p ^ m ∣ p ! ^ m := pow_dvd_pow_of_dvd (Nat.dvd_factorial hp le_rfl) m
+  have h2 : p ! ^ m ∣ (m * p)! := by
+    simpa using Nat.prod_factorial_dvd_factorial_sum (Finset.range m) (fun _ ↦ p)
+  exact h1.trans (h2.trans (Nat.factorial_dvd_factorial (by rwa [Nat.mul_comm] at h)))
+
 /-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. -/
 theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
     (i / d)! * (j / d)! ∣ ((i + j) / d)! :=
   Nat.dvd_trans (factorial_mul_factorial_dvd_factorial_add (i / d) (j / d))
     (factorial_dvd_factorial div_add_div_le_add_div)
+
+/-- A nonzero natural number divides the factorial `(n - 1 + 1)! = n !`, written with index
+`n - 1` for factorials of the form `(i + 1)!`. -/
+theorem dvd_factorial_sub_one_add_one (n : ℕ) [NeZero n] : n ∣ (n - 1 + 1)! :=
+  dvd_factorial (NeZero.pos n) (by omega)
+
+/-- For `n ≤ N`, the quotient `(N + 1)! / n !` is still divisible by `N + 1`. -/
+theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
+    N + 1 ∣ (N + 1)! / n ! := by
+  refine Nat.dvd_div_of_mul_dvd ?_
+  rw [Nat.factorial_succ, mul_comm]
+  exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
 
 end Nat

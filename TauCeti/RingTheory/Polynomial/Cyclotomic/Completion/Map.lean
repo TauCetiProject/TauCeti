@@ -53,6 +53,8 @@ surjectivity:
 
 * `TauCeti.CycloCompletion.continuous_restrict`, `TauCeti.CycloCompletion.continuous_map`:
   continuity of `restrict` and `map`.
+* `TauCeti.CycloCompletion.proj_mk_restrict`: the residue modulo an index `f` of `T` of the
+  restriction of `x` is the residue of `x` modulo `f`.
 * `TauCeti.CycloCompletion.restrict_map`: commuting square between `restrict` and `map`.
 * `TauCeti.CycloCompletion.map_injective`: `map φ S` is injective when `φ` is injective.
 * `TauCeti.CycloCompletion.map_surjective`: `map φ S` is surjective when `φ` is surjective.
@@ -94,6 +96,16 @@ theorem proj_restrict {S T : Set ℕ} (hTS : T ⊆ S) (f : cycloIndex R T)
     (x : CycloCompletion R S) :
     proj f (restrict R hTS x) = proj (Submonoid.inclusion (cycloIndex_mono hTS) f) x :=
   proj_liftCompatAlgHom _ f x
+
+/-- The coordinate equation of restriction for an index given by a polynomial `f` of `T`: the
+residue modulo `f` of the restriction of `x` is the residue of `x` modulo `f`, as an index of
+`S`. -/
+theorem proj_mk_restrict {S T : Set ℕ} (hTS : T ⊆ S) {f : R[X]} (hf : f ∈ cycloIndex R T)
+    (x : CycloCompletion R S) :
+    proj ⟨f, hf⟩ (restrict R hTS x) = proj ⟨f, cycloIndex_mono hTS hf⟩ x :=
+  -- `Submonoid.inclusion` keeps the polynomial `f` and transports its membership proof, so the
+  -- index of `proj_restrict` is `⟨f, cycloIndex_mono hTS hf⟩` by definition.
+  proj_restrict hTS ⟨f, hf⟩ x
 
 @[simp]
 theorem restrict_fromPoly {S T : Set ℕ} (hTS : T ⊆ S) (p : R[X]) :
@@ -344,8 +356,9 @@ theorem tensorQuotientSpanAlgEquiv_tmul_mk (R' : Type*) [CommRing R'] [Algebra R
       R' ⊗[R] (CycloCompletion R S ⧸ Ideal.span {fromPoly R S (f : R[X])})) =
       r' • (1 ⊗ₜ Ideal.Quotient.mk _ x) := by
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [htmul, ← AlgEquiv.toLinearMap_apply, LinearMap.map_smul, AlgEquiv.toLinearMap_apply,
-    tensorQuotientSpanAlgEquiv_one_tmul_mk]
+  rw [htmul]
+  exact ((tensorQuotientSpanAlgEquiv R' f).map_smul' r' _).trans
+    (congrArg (r' • ·) (tensorQuotientSpanAlgEquiv_one_tmul_mk R' f x))
 
 @[simp]
 theorem tensorQuotientSpanAlgEquiv_symm_mk_map (R' : Type*) [CommRing R'] [Algebra R R']

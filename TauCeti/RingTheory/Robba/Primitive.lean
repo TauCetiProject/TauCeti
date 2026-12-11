@@ -154,12 +154,18 @@ section Ultrametric
 variable {S V : Type*} [Semiring S] [SeminormedAddCommGroup V] [IsUltrametricDist V]
   [Module S V] {ρ : ℝ} {a : ℤ → V}
 
+/-- In an ultrametric group the coefficient `(n + 1) aₙ₊₁` of the derivative has norm at most
+`‖aₙ₊₁‖`. -/
+theorem norm_laurentDerivative_apply_le (a : ℤ → V) (n : ℤ) :
+    ‖laurentDerivative S a n‖ ≤ ‖a (n + 1)‖ :=
+  IsUltrametricDist.norm_zsmul_le _ _
+
 /-- In an ultrametric group the weighted coefficient norms of the derivative are bounded by `ρ⁻¹`
 times the shifted weighted coefficient norms of the series. -/
 theorem norm_laurentDerivative_apply_mul_zpow_le (hρ : 0 < ρ) (n : ℤ) :
     ‖laurentDerivative S a n‖ * ρ ^ n ≤ ρ⁻¹ * (‖a (n + 1)‖ * ρ ^ (n + 1)) :=
   calc ‖laurentDerivative S a n‖ * ρ ^ n ≤ ‖a (n + 1)‖ * ρ ^ n :=
-        mul_le_mul_of_nonneg_right (IsUltrametricDist.norm_zsmul_le _ _) (by positivity)
+        mul_le_mul_of_nonneg_right (norm_laurentDerivative_apply_le a n) (by positivity)
     _ = ρ⁻¹ * (‖a (n + 1)‖ * ρ ^ (n + 1)) := by
         rw [zpow_add_one₀ hρ.ne']
         field_simp

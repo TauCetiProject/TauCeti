@@ -14,13 +14,14 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.FormMutation
 The one-step mutation relation prescribes the new state, form and coordinates. The
 coordinates determine the based chart, so there is at most one seed related by a
 mutation in a fixed direction. Every mutation preserves admissibility, the unit
-condition on the scalar sums of the exchange polynomials at zero columns. In a
+condition on the scalar sums of the exchange polynomials at zero columns. Nonzero
+compatibility weights rule out zero columns and ensure admissibility. In a
 division semiring, admissibility is equivalent to invertibility of all exchange elements.
 
 ## References
 
 * A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Advances in Mathematics
-  195 (2005), §4, for mutation of the form and the based chart.
+  195 (2005), §§3–4, for compatibility weights and mutation of the form and the based chart.
 * T. Nakanishi, *Structure of seeds in generalized cluster algebras*, Pacific Journal of
   Mathematics 277 (2015), §2, for polynomial exchange and coefficient normalization.
 -/
@@ -44,6 +45,32 @@ theorem admissible_iff {s : Seed c row u B} :
       IsUnit (algebraMap R B (s.state.valueAtOne c k)) :=
   (Iff.rfl)
 
+/-- Every binary seed over `R` in an ambient algebra where `2` is a unit is admissible. -/
+theorem admissible_of_isBinary (s : Seed (CoefficientSystem.trivial R) row u B)
+    (hs : s.state.IsBinary) (h2 : IsUnit (algebraMap R B 2)) : s.Admissible := by
+  rw [admissible_iff]
+  intro k _
+  rw [hs.valueAtOne (CoefficientSystem.trivial R) k]
+  simpa using h2
+
+/-- A zero exchange column forces its compatibility weight to vanish. -/
+theorem weights_eq_zero_of_column_eq_zero (s : Seed c row u B) (k : K)
+    (h : ∀ i, s.state.exchange.matrix i k = 0) : s.weights k = 0 := by
+  simp [s.weights_apply, h]
+
+/-- If all compatibility weights are nonzero, every exchange passes the zero-column
+admissibility test. -/
+theorem admissible_of_weights_ne_zero (s : Seed c row u B)
+    (hw : ∀ k, s.weights k ≠ 0) : s.Admissible :=
+  admissible_iff.mpr fun k hk ↦ (hw k (s.weights_eq_zero_of_column_eq_zero k hk)).elim
+
+/-- A seed whose weights are those of its chosen symmetrizer is admissible. -/
+theorem admissible_of_weights_eq_symmetrizer (s : Seed c row u B)
+    (hw : s.weights = s.state.exchange.symmetrizer) : s.Admissible := by
+  apply s.admissible_of_weights_ne_zero
+  rw [hw]
+  exact fun k ↦ (s.state.exchange.symmetrizer_pos k).ne'
+
 /-- In a zero column, the scalar sum of coefficients controls the invertibility
 of the exchange element even in a noncommutative ambient semiring. -/
 theorem isUnit_exchangeElement_iff_of_column_eq_zero (s : Seed c row u B) {k : K}
@@ -64,6 +91,17 @@ structure IsMutation (s : Seed c row u B) (k : K) (t : Seed c row u B) : Prop wh
   coordinate_eq : (↑(t.chart.monomial (Finsupp.single (row k) 1)) : B) = s.exchangeElement k
   coordinate_eq_of_ne : ∀ i, i ≠ row k →
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1)
+
+/-- Seed mutation updates the exchange matrix by matrix mutation. -/
+theorem IsMutation.exchange_eq (h : s.IsMutation k t) :
+    t.state.exchange = s.state.exchange.mutation k := by
+  rw [h.state_eq, ExchangeData.mutation_exchange]
+
+/-- Mutation negates the exchange matrix row corresponding to the chosen direction. -/
+theorem IsMutation.matrix_apply_row_eq_neg (h : s.IsMutation k t) (j : K) :
+    t.state.exchange.matrix (row k) j = -s.state.exchange.matrix (row k) j := by
+  rw [h.exchange_eq, ExchangeMatrix.mutation_matrix,
+    matrixMutation_apply_row]
 
 /-- A direction with a mutation target has an invertible exchange element. -/
 theorem IsMutation.isUnit_exchangeElement (h : s.IsMutation k t) :
@@ -88,9 +126,14 @@ theorem isColumnCompatible_formMutation (s : Seed c row u B) (k : K) :
 /-- Compatibility determines the same weights after mutation. -/
 theorem IsMutation.weights_eq (h : s.IsMutation k t) : t.weights = s.weights := by
   funext j
-  rw [t.weights_apply, h.state_eq, ExchangeData.mutation_exchange,
+  rw [t.weights_apply, h.exchange_eq,
     ExchangeMatrix.mutation_matrix, h.formMatrix_eq]
   simpa using Matrix.isColumnCompatible_iff.mp (s.isColumnCompatible_formMutation k) j (row j)
+
+/-- Mutation preserves and reflects equality of the weights with the chosen symmetrizer. -/
+theorem IsMutation.weights_eq_symmetrizer_iff (h : s.IsMutation k t) :
+    t.weights = t.state.exchange.symmetrizer ↔ s.weights = s.state.exchange.symmetrizer := by
+  simp [h.weights_eq, h.state_eq]
 
 /-- The mutation relation is single-valued. -/
 theorem IsMutation.eq (h : s.IsMutation k t) (h' : s.IsMutation k t') : t = t' := by
@@ -123,6 +166,20 @@ theorem IsMutation.map {B' : Type*} [Semiring B'] [Algebra R B']
   formMatrix_eq := by simpa [Seed.formMatrix_def] using h.formMatrix_eq
   coordinate_eq := by simpa using congrArg f h.coordinate_eq
   coordinate_eq_of_ne i hi := by simp [h.coordinate_eq_of_ne i hi]
+
+/-- Injective ambient transport reflects mutation as well as preserving it. -/
+@[simp]
+theorem isMutation_map_iff {B' : Type*} [Semiring B'] [Algebra R B']
+    (f : B →ₐ[R] B') (hf : Function.Injective f) :
+    (s.map f hf).IsMutation k (t.map f hf) ↔ s.IsMutation k t := by
+  refine ⟨fun h ↦ ⟨?_, ?_, ?_, fun i hi ↦ ?_⟩, fun h ↦ h.map f hf⟩
+  · simpa using h.state_eq
+  · simpa only [Seed.formMatrix_def, Seed.map_form, Seed.map_state] using h.formMatrix_eq
+  · apply hf
+    simpa using h.coordinate_eq
+  · apply Units.ext
+    apply hf
+    simpa using congrArg (fun x : B'ˣ ↦ (x : B')) (h.coordinate_eq_of_ne i hi)
 
 /-- A morphism of coefficient systems preserves mutation in the same ambient algebra. -/
 theorem IsMutation.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']

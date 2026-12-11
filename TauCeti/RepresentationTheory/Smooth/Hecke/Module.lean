@@ -152,6 +152,15 @@ theorem heckeModule_smul (x : Unitization A (HeckeAlgebra μ)) (v : heckeModule 
     x • v = (integratedActionAlgHom μ ρ x (v : V) : heckeModule μ ρ) :=
   rfl
 
+open scoped ModuleCat.Algebra in
+/-- Restriction of scalars on the integrated module recovers the original coefficient action. -/
+theorem heckeModule_coeff_smul (c : A) (v : heckeModule μ ρ) :
+    c • v = (LinearMap.lsmul A V c (v : V) : heckeModule μ ρ) := by
+  rw [← IsScalarTower.algebraMap_smul (A := Unitization A (HeckeAlgebra μ)) c v,
+    heckeModule_smul]
+  rw [(integratedActionAlgHom μ ρ).commutes]
+  exact Module.algebraMap_end_apply A A V c (v : V)
+
 /-- **Smooth representations are nondegenerate Hecke modules.** If `G` has a cofinal family of
 compact open subgroups of invertible pro-order in `A` and `μ` gives a compact open subgroup a unit
 volume, then every vector `v` of a smooth representation is `e_U · v` for a small compact open
@@ -223,6 +232,26 @@ theorem heckeModuleFunctor_map_hom (hG : HasCofinalUnitProOrder A G) {U₀ : Ope
     {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
     ((heckeModuleFunctor μ hG hU₀ h₀).map f).hom = heckeModuleMap μ _ f.hom.hom :=
   rfl
+
+open scoped ModuleCat.Algebra in
+instance linear_heckeModuleFunctor (hG : HasCofinalUnitProOrder A G) {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀))) :
+    (heckeModuleFunctor μ hG hU₀ h₀ : SmoothRep.{w} A G ⥤ _).Linear A where
+  map_smul {X Y} f c := by
+    have h : (c • f).hom = c • f.hom := (SmoothRep.ι A G).map_smul c f
+    have h' : (c • (heckeModuleFunctor μ hG hU₀ h₀).map f).hom =
+        c • ((heckeModuleFunctor μ hG hU₀ h₀).map f).hom :=
+      (nondegenerateModuleProperty A (HeckeAlgebra μ)).ι.map_smul c _
+    ext v
+    simp only [h', heckeModuleFunctor_map_hom, h, Rep.smul_hom]
+    let m : heckeModule μ X.obj.ρ := v
+    -- The rewritten maps have domain `heckeModule μ X.obj.ρ`, which is definitionally
+    -- the object of `heckeModuleFunctor` at `X`. Present the argument on that domain.
+    change (heckeModuleMap μ X.obj.ρ (c • f.hom.hom)).hom m =
+      (c • heckeModuleMap μ X.obj.ρ f.hom.hom).hom m
+    rw [ModuleCat.hom_smul, LinearMap.smul_apply, heckeModuleMap_apply, heckeModuleMap_apply]
+    rw [Representation.IntertwiningMap.smul_apply X.obj.ρ Y.obj.ρ c f.hom.hom (m : X.obj)]
+    exact (heckeModule_coeff_smul μ Y.obj.ρ c _).symm
 
 end Module
 

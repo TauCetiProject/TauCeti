@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Pure
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Endomorphisms pure on the graded pieces of a filtration
@@ -36,6 +37,10 @@ at the step `0`, and purity on the graded pieces is ordinary purity of weight `w
   weight on the graded pieces of every filtration.
 * `TauCeti.isGradedPure_iff_isPure_of_eq_bot_of_eq_top`: for a filtration concentrated in
   degree `0`, purity on the graded pieces is purity.
+* `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
+  linear equivalence carrying the filtration along.
+* `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
+  the product filtration exactly when both factors are.
 
 ## References
 
@@ -104,5 +109,103 @@ theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top (hneg : ∀ a < 0, F a = ⊥
         rw [hnonneg (a - 1) (by omega), Submodule.comap_top]
       have : Subsingleton (GradedPiece F a) := Submodule.Quotient.subsingleton_iff.2 htop
       exact isPure_of_subsingleton
+
+section Conj
+
+variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+
+/-- Purity on the graded pieces is transported along a linear equivalence `e`: the conjugate
+`e φ e⁻¹` is pure on the graded pieces of the image filtration. -/
+theorem IsGradedPure.conj (h : IsGradedPure q w F φ) (e : V ≃ₗ[K] W) :
+    IsGradedPure q w (fun a ↦ (F a).map (e : V →ₗ[K] W)) (e.conj φ) := by
+  have hu : ∀ a, F a ≤ ((F a).map (e : V →ₗ[K] W)).comap (e : V →ₗ[K] W) :=
+    fun _ ↦ Submodule.le_comap_map _ _
+  refine ⟨fun a ↦ ?_, fun a ↦ (h.isPure a).of_surjective (π := GradedPiece.map _ hu a)
+    (fun z ↦ ?_) ?_⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨φ x, h.le_comap a hx, by simp [LinearEquiv.conj_apply_apply]⟩
+  · induction z using Submodule.Quotient.induction_on with | _ y
+    obtain ⟨x, hx, hxy⟩ := y.property
+    exact ⟨Submodule.Quotient.mk ⟨x, hx⟩, by
+      rw [GradedPiece.map_mk]
+      exact congrArg _ (Subtype.ext hxy)⟩
+  · refine LinearMap.ext fun z ↦ ?_
+    induction z using Submodule.Quotient.induction_on with | _ x
+    simp [LinearEquiv.conj_apply_apply]
+
+/-- Purity on the graded pieces is invariant under conjugation by a linear equivalence, carrying
+the filtration along. -/
+@[simp]
+theorem isGradedPure_conj_iff (e : V ≃ₗ[K] W) :
+    IsGradedPure q w (fun a ↦ (F a).map (e : V →ₗ[K] W)) (e.conj φ) ↔ IsGradedPure q w F φ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.conj e⟩
+  have hF : (fun a ↦ ((F a).map (e : V →ₗ[K] W)).map (e.symm : W →ₗ[K] V)) = F :=
+    funext fun _ ↦ (Submodule.map_symm_eq_iff e).2 rfl
+  simpa [hF] using h.conj e.symm
+
+end Conj
+
+section Prod
+
+variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
+  [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂] {F₁ : ℤ → Submodule K V₁}
+  {F₂ : ℤ → Submodule K V₂} {φ₁ : End K V₁} {φ₂ : End K V₂}
+
+/-- On each graded piece, `0 → gr F₁ → gr (F₁ × F₂) → gr F₂ → 0` is exact and compatible with the
+endomorphisms induced by `φ₁`, `φ₁ × φ₂` and `φ₂`, so the middle one is pure exactly when the outer
+two are. -/
+private theorem isPure_gradedPiece_map_prodMap_iff {n : ℤ} (h₁ : ∀ a, F₁ a ≤ (F₁ a).comap φ₁)
+    (h₂ : ∀ a, F₂ a ≤ (F₂ a).comap φ₂)
+    (h : ∀ a, (F₁ a).prod (F₂ a) ≤ ((F₁ a).prod (F₂ a)).comap (φ₁.prodMap φ₂)) (a : ℤ) :
+    IsPure q n (GradedPiece.map _ h a) ↔
+      IsPure q n (GradedPiece.map _ h₁ a) ∧ IsPure q n (GradedPiece.map _ h₂ a) := by
+  have hinl : ∀ a, F₁ a ≤ ((F₁ a).prod (F₂ a)).comap (LinearMap.inl K V₁ V₂) :=
+    fun _ _ hx ↦ Submodule.mem_prod.2 ⟨hx, zero_mem _⟩
+  have hsnd : ∀ a, (F₁ a).prod (F₂ a) ≤ (F₂ a).comap (LinearMap.snd K V₁ V₂) :=
+    fun _ _ hx ↦ hx.2
+  refine isPure_iff_of_exact (i := GradedPiece.map _ hinl a) (π := GradedPiece.map _ hsnd a)
+    ((injective_iff_map_eq_zero _).2 fun z hz ↦ ?_) (fun z ↦ ?_) (fun z ↦ ?_) ?_ ?_
+  · induction z using Submodule.Quotient.induction_on with | _ x
+    rw [GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff (F := fun a ↦ (F₁ a).prod (F₂ a))] at hz
+    exact (GradedPiece.mk_eq_zero_iff x).2 (Submodule.mem_prod.1 hz).1
+  · induction z using Submodule.Quotient.induction_on with | _ y
+    exact ⟨Submodule.Quotient.mk ⟨(0, y), Submodule.mem_prod.2 ⟨zero_mem _, y.property⟩⟩, by
+      rw [GradedPiece.map_mk]; simp⟩
+  · refine ⟨fun hz ↦ ?_, ?_⟩
+    · induction z using Submodule.Quotient.induction_on with | _ x
+      rw [GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff] at hz
+      refine ⟨Submodule.Quotient.mk ⟨(x : V₁ × V₂).1, (Submodule.mem_prod.1 x.property).1⟩, ?_⟩
+      rw [GradedPiece.map_mk, GradedPiece.mk_eq_mk_iff (F := fun a ↦ (F₁ a).prod (F₂ a))]
+      exact Submodule.mem_prod.2 ⟨by simp, by simpa using neg_mem hz⟩
+    · rintro ⟨y, rfl⟩
+      induction y using Submodule.Quotient.induction_on with | _ y
+      rw [GradedPiece.map_mk, GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff]
+      exact zero_mem _
+  all_goals
+    refine LinearMap.ext fun z ↦ ?_
+    induction z using Submodule.Quotient.induction_on with | _ x
+    simp
+
+/-- A componentwise product of endomorphisms is pure of weight `w` on the graded pieces of the
+product filtration exactly when both factors are pure of weight `w` on the graded pieces of their
+filtrations: each graded piece of the product is an extension of the graded piece of the second
+factor by that of the first. -/
+theorem isGradedPure_prodMap_iff :
+    IsGradedPure q w (fun a ↦ (F₁ a).prod (F₂ a)) (φ₁.prodMap φ₂) ↔
+      IsGradedPure q w F₁ φ₁ ∧ IsGradedPure q w F₂ φ₂ := by
+  have hle (a : ℤ) : (F₁ a).prod (F₂ a) ≤ ((F₁ a).prod (F₂ a)).comap (φ₁.prodMap φ₂) ↔
+      F₁ a ≤ (F₁ a).comap φ₁ ∧ F₂ a ≤ (F₂ a).comap φ₂ := by
+    rw [LinearMap.prodMap_comap_prod, Submodule.prod_le_prod_iff]
+  constructor
+  · rintro ⟨hF, hp⟩
+    have h₁ a := ((hle a).1 (hF a)).1
+    have h₂ a := ((hle a).1 (hF a)).2
+    exact ⟨⟨h₁, fun a ↦ ((isPure_gradedPiece_map_prodMap_iff h₁ h₂ hF a).1 (hp a)).1⟩,
+      ⟨h₂, fun a ↦ ((isPure_gradedPiece_map_prodMap_iff h₁ h₂ hF a).1 (hp a)).2⟩⟩
+  · rintro ⟨⟨h₁, p₁⟩, ⟨h₂, p₂⟩⟩
+    have hF a := (hle a).2 ⟨h₁ a, h₂ a⟩
+    exact ⟨hF, fun a ↦ (isPure_gradedPiece_map_prodMap_iff h₁ h₂ hF a).2 ⟨p₁ a, p₂ a⟩⟩
+
+end Prod
 
 end TauCeti

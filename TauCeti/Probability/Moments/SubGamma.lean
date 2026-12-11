@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
-public import TauCeti.Probability.Moments.Bernstein
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import TauCeti.Probability.Moments.Bernstein.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Sub-gamma random variables
@@ -28,16 +27,24 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 
 ## Main results
 
+* `TauCeti.hasSubgammaMGF_iff`: the defining moment generating function condition;
+* `TauCeti.HasSubgammaMGF.measure_univ_le_one` and `TauCeti.HasSubgammaMGF.measureReal_le_one`:
+  a measure carrying a sub-gamma variable is a subprobability measure;
 * `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_add_le`: `P(X > √(2 v t) + c t) ≤ e^{-t}` for
   `t ≥ 0`;
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le`: `P(X ≥ ε) ≤ exp (-ε² / (2 (v + c ε)))` for `ε ≥ 0`;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: a finite sum of independent sub-gamma variables is
   sub-gamma, with the sum of the variance factors and any common bound of the scale parameters;
 * `TauCeti.HasSubgammaMGF.integral_sup'_le`: the expected maximum of `N ≥ 1` sub-gamma variables
-  with common parameters, without any independence, is at most `√(2 v log N) + c log N`;
+  with common parameters under a zero or probability measure, without any independence, is at
+  most `√(2 v log N) + c log N`;
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
-  integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`).
+  integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
+* `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
+  its negative are sub-gamma with scale parameter `0`;
+* `TauCeti.hasSubgammaMGF_zero_measure` and `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal
+  forms for the zero measure and the zero variable.
 
 ## References
 
@@ -64,6 +71,15 @@ structure HasSubgammaMGF (X : Ω → ℝ) (v c : ℝ≥0) (μ : Measure Ω) : Pr
   mgf_le ⦃t : ℝ⦄ (ht : 0 ≤ t) (hct : c * t < 1) :
     mgf X μ t ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))
 
+/-- Characterization of `TauCeti.HasSubgammaMGF` by its defining moment generating function
+inequality. -/
+theorem hasSubgammaMGF_iff :
+    HasSubgammaMGF X v c μ ↔
+      ∀ t : ℝ, 0 ≤ t → c * t < 1 →
+        Integrable (fun ω ↦ exp (t * X ω)) μ ∧ mgf X μ t ≤ exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+  ⟨fun h _ ht hct ↦ ⟨h.integrable_exp_mul ht hct, h.mgf_le ht hct⟩,
+    fun h ↦ ⟨fun t ht hct ↦ (h t ht hct).1, fun t ht hct ↦ (h t ht hct).2⟩⟩
+
 namespace HasSubgammaMGF
 
 /-- A measure carrying a sub-gamma variable is finite: `exp (0 * X) = 1` is integrable. -/
@@ -74,6 +90,17 @@ lemma isFiniteMeasure (h : HasSubgammaMGF X v c μ) : IsFiniteMeasure μ := by
 moment generating function at `t = 0`. -/
 lemma measureReal_univ_le_one (h : HasSubgammaMGF X v c μ) : μ.real Set.univ ≤ 1 := by
   simpa [mgf_zero'] using h.mgf_le le_rfl (by simp)
+
+/-- A measure carrying a sub-gamma variable has total mass at most `1`. -/
+lemma measure_univ_le_one (h : HasSubgammaMGF X v c μ) : μ Set.univ ≤ 1 := by
+  have := h.isFiniteMeasure
+  rw [← ofReal_measureReal]
+  exact ENNReal.ofReal_le_one.2 h.measureReal_univ_le_one
+
+/-- Every set has real measure at most `1` under a measure carrying a sub-gamma variable. -/
+lemma measureReal_le_one (h : HasSubgammaMGF X v c μ) (s : Set Ω) : μ.real s ≤ 1 := by
+  have := h.isFiniteMeasure
+  exact (measureReal_mono (Set.subset_univ s)).trans h.measureReal_univ_le_one
 
 /-- A sub-gamma variable is almost everywhere measurable, since `exp (t X)` is integrable for
 some `t > 0`. -/
@@ -140,22 +167,13 @@ private lemma mul_div_add_mul_lt_one (c : ℝ≥0) {w u : ℝ} (hw : 0 < w) (hu 
 `v + c ε = 0` the right-hand side is `1` by the convention `x / 0 = 0`. -/
 theorem measureReal_ge_le (h : HasSubgammaMGF X v c μ) {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {ω | ε ≤ X ω} ≤ exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
-  have := h.isFiniteMeasure
-  rcases (show (0 : ℝ) ≤ v + c * ε by positivity).eq_or_lt with hD | hD
-  · rw [← hD, mul_zero, div_zero, neg_zero, exp_zero]
-    exact (measureReal_mono (Set.subset_univ _)).trans h.measureReal_univ_le_one
-  -- Chernoff's bound at `t = ε / (A + c ε)` with `A = v + c ε`, so that
-  -- `1 - c t = A / (A + c ε)`.
-  have ht : 0 ≤ ε / ((v + c * ε) + c * ε) := by positivity
-  refine (h.measureReal_ge_le_exp_add ε ht (mul_div_add_mul_lt_one c hD hε)).trans_eq ?_
-  rw [mul_div_add_mul_eq_one_sub c hD hε, sub_sub_cancel]
-  congr 1
-  -- Eliminate `v = A - c ε` so that `field_simp` sees the denominators `A` and `A + c ε`.
-  generalize hA : (v : ℝ) + c * ε = A at hD ⊢
-  have : 0 < A + c * ε := add_pos_of_pos_of_nonneg hD (by positivity)
-  rw [show (v : ℝ) = A - c * ε by rw [← hA]; ring]
-  field_simp
-  ring
+  -- Optimise Chernoff's bound over `t` as in Bernstein's inequality, with `b = 3 c`.
+  convert le_exp_neg_sq_div_of_forall_le_exp_mul_exp (b := 3 * c) v.coe_nonneg hε fun t ht htc ↦
+    (h.measureReal_ge_le_exp_add ε ht (by linarith)).trans_eq ?_ using 2
+  · ring
+  · rw [← exp_add]
+    congr 1
+    ring
 
 /-- The non-strict form of the first tail bound when the variance factor is positive:
 `P(X ≥ √(2 v t) + c t) ≤ e^{-t}`. -/
@@ -294,11 +312,10 @@ private lemma integral_sup'_le_div [IsProbabilityMeasure μ] {ι : Type*} {s : F
       (ae_of_all _ fun ω ↦ by rw [norm_of_nonneg (exp_pos _).le]; exact hpt ω)
   -- Jensen's inequality for `exp`, then the union of the moment generating functions.
   have hJ : exp (l * ∫ ω, M ω ∂μ) ≤ #s * exp ψ := by
-    calc exp (l * ∫ ω, M ω ∂μ) = exp (∫ ω, l * M ω ∂μ) := by rw [integral_const_mul]
-      _ ≤ ∫ ω, exp (l * M ω) ∂μ :=
-          convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ
-            (ae_of_all _ fun _ ↦ Set.mem_univ _) (hM.const_mul l) hexp
-      _ ≤ ∫ ω, ∑ i ∈ s, exp (l * Z i ω) ∂μ := integral_mono hexp hsum hpt
+    calc exp (l * ∫ ω, M ω ∂μ) ≤ mgf M μ l := exp_mul_integral_le_mgf hM hexp
+      _ ≤ ∫ ω, ∑ i ∈ s, exp (l * Z i ω) ∂μ := by
+          rw [mgf]
+          exact integral_mono hexp hsum hpt
       _ = ∑ i ∈ s, mgf (Z i) μ l :=
           integral_finsetSum _ fun i hi ↦ (h i hi).integrable_exp_mul hl.le hcl
       _ ≤ ∑ _i ∈ s, exp ψ := sum_le_sum fun i hi ↦ (h i hi).mgf_le hl.le hcl
@@ -331,12 +348,17 @@ private lemma integral_sup'_le_of_pos [IsProbabilityMeasure μ] {ι : Type*} {s 
     _ = √(2 * w * L) + c * L := rfl
 
 /-- **Expected maximum of sub-gamma variables** (Boucheron–Lugosi–Massart, Corollary 2.6): if
-`Zᵢ`, `i ∈ s`, are finitely many sub-gamma variables with common parameters `(v, c)`, then
-`E maxᵢ Zᵢ ≤ √(2 v log #s) + c log #s`. No independence is assumed. When the maximum is not
-integrable, its Bochner integral is `0`, below the nonnegative right-hand side. -/
-theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
-    {Z : ι → Ω → ℝ} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) :
+`Zᵢ`, `i ∈ s`, are finitely many sub-gamma variables with common parameters `(v, c)` under a zero
+or probability measure, then `E maxᵢ Zᵢ ≤ √(2 v log #s) + c log #s`. No independence is assumed.
+When the maximum is not integrable, its Bochner integral is `0`, below the nonnegative right-hand
+side. -/
+theorem integral_sup'_le [IsZeroOrProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+    (hs : s.Nonempty) {Z : ι → Ω → ℝ} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) :
     ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ √(2 * v * log #s) + c * log #s := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · have : 0 ≤ log #s := log_nonneg (by exact_mod_cast hs.card_pos)
+    simp only [integral_zero_measure]
+    positivity
   -- Raise `v` and `log #s` by `δ > 0` and let `δ → 0`.
   set g : ℝ → ℝ := fun δ ↦ √(2 * (v + δ) * (log #s + δ)) + c * (log #s + δ)
   have hg : Filter.Tendsto g (nhdsWithin 0 (Set.Ioi 0)) (nhds (g 0)) :=
@@ -353,6 +375,19 @@ lemma _root_.ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF (h : HasSubgauss
     HasSubgammaMGF X v 0 μ where
   integrable_exp_mul t _ _ := h.integrable_exp_mul t
   mgf_le t _ _ := (h.mgf_le t).trans_eq (by simp)
+
+/-- A variable is sub-Gaussian with variance proxy `v` exactly when it and its negative are
+sub-gamma with variance factor `v` and scale parameter `0`: the sub-gamma condition bounds the
+moment generating function at nonnegative arguments only. -/
+theorem hasSubgaussianMGF_iff_hasSubgammaMGF :
+    HasSubgaussianMGF X v μ ↔ HasSubgammaMGF X v 0 μ ∧ HasSubgammaMGF (-X) v 0 μ := by
+  refine ⟨fun h ↦ ⟨h.hasSubgammaMGF, h.neg.hasSubgammaMGF⟩, fun h ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩⟩
+  · rcases le_total 0 t with ht | ht
+    · exact h.1.integrable_exp_mul ht (by simp)
+    · simpa using h.2.integrable_exp_mul (neg_nonneg.2 ht) (by simp)
+  · rcases le_total 0 t with ht | ht
+    · simpa using h.1.mgf_le ht (by simp)
+    · simpa [mgf_neg] using h.2.mgf_le (neg_nonneg.2 ht) (by simp)
 
 /-- **Bernstein's condition for bounded variables**: a centred square integrable variable with
 `X ≤ b` almost surely and `E X² ≤ v` is sub-gamma with variance factor `v` and scale parameter
@@ -371,5 +406,31 @@ theorem _root_.MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le [IsProbabilityMeasure
   push_cast
   rw [show (b : ℝ) / 3 * t = t * b / 3 by ring]
   gcongr
+
+/-- Any real random variable is sub-gamma on the right under the zero measure. -/
+@[simp]
+theorem hasSubgammaMGF_zero_measure : HasSubgammaMGF X v c (0 : Measure Ω) where
+  integrable_exp_mul _ _ _ := integrable_zero_measure
+  mgf_le _ _ _ := by simp [(exp_pos _).le]
+
+/-- The zero function is sub-gamma on the right with any parameters exactly when the total mass
+is at most `1`. -/
+@[simp]
+theorem hasSubgammaMGF_fun_zero_iff :
+    HasSubgammaMGF (fun _ : Ω ↦ (0 : ℝ)) v c μ ↔ μ Set.univ ≤ 1 := by
+  refine ⟨HasSubgammaMGF.measure_univ_le_one, fun hμ ↦ ?_⟩
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  refine ⟨fun t _ _ ↦ by simp, fun t _ hct ↦ ?_⟩
+  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+  calc mgf (fun _ ↦ (0 : ℝ)) μ t = μ.real Set.univ := mgf_zero_fun
+    _ ≤ 1 := hreal
+    _ ≤ exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+      one_le_exp (div_nonneg (by positivity) (mul_nonneg two_pos.le (sub_nonneg.2 hct.le)))
+
+/-- The zero random variable is sub-gamma on the right with any parameters exactly when the total
+mass is at most `1`. -/
+@[simp]
+theorem hasSubgammaMGF_zero_iff : HasSubgammaMGF (0 : Ω → ℝ) v c μ ↔ μ Set.univ ≤ 1 :=
+  hasSubgammaMGF_fun_zero_iff
 
 end TauCeti

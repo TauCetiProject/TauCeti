@@ -181,11 +181,6 @@ private theorem analyticAt_Gamma_mul_pair {β : ℝ} {z : ℂ}
     (AnalyticAt.comp (g := pairLFunction χ ψ) (f := fun w : ℂ ↦ w + β)
       (analyticAt_pair χ ψ hz_1) (by fun_prop))
 
-private theorem meromorphicAt_Gamma_mul_pair (β : ℝ) (s : ℂ) :
-    MeromorphicAt (fun w ↦ Gamma w * pairLFunction χ ψ (w + β)) s :=
-  (Meromorphic.Gamma s).mul (MeromorphicAt.comp_analyticAt (x := s) (g := fun w : ℂ ↦ w + β)
-    (meromorphic_pair χ ψ (s + β)) (by fun_prop))
-
 /-- **Goldfeld's shifted contour formula (general residue form).** For `1 / 2 < β < 3 / 2` with
 `β ≠ 1` and `x > 0`, shifting the Mellin inversion contour of `w ↦ Γ(w) F(w + β)` from `2 - β` to
 `1 / 2 - β` crosses the two distinct possible poles `w = 0` and `w = 1 - β`, yielding
@@ -232,7 +227,7 @@ theorem tsum_zetaMulPairCoeffs_div_cpow_mul_exp_eq {β x : ℝ} (hβ₀ : 1 / 2 
             norm_pair_le_of_one_half_le_re χ ψ (s := σ + t * I + β) (by simp; linarith) hs1)
   have hshift := TauCeti.mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
     (f := f) (S := {0, 1 - (β : ℂ)}) (σ₀ := 1 / 2 - β) (σ₁ := 2 - β) (by linarith) hx.le
-    hanal (fun s _ ↦ meromorphicAt_Gamma_mul_pair χ ψ β s)
+    hanal
     (fun s hs ↦ by
       rcases Finset.mem_insert.mp hs with rfl | hs'
       · simp; constructor <;> linarith

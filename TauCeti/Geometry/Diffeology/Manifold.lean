@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The diffeology of a smooth manifold
@@ -36,7 +37,9 @@ manifold map. The equivalence is also available as `isPlot_iff_contMDiff`, and o
 Cartesian spaces as `isPlotOn_iff_contMDiffOn`.
 Likewise, `hf.dSmooth` and `hf.contMDiff` convert between manifold and diffeological
 smoothness, with the equivalence available as `dSmooth_iff_contMDiff`, and on open subsets as
-`dSmooth_domRestrict_iff_contMDiffOn`.
+`dSmooth_domRestrict_iff_contMDiffOn`. An injective smooth local diffeomorphism is an induction
+(`IsLocalDiffeomorph.isInduction_of_injective`), so it identifies its source diffeologically with
+its open image.
 
 The plot axioms and compatibility interface follow Mathlib's
 `DiffeologicalSpace.ofCorePlotsOn` and `Diffeology.IsContDiffCompatible`.
@@ -183,6 +186,24 @@ protected theorem _root_.ContMDiffOn.dSmooth_domRestrict
     (hf : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ f s) : DSmooth (s.domRestrict f) :=
   fun _ p hp => isPlot_iff_contMDiff.mpr (hf.comp_contMDiff
     (isPlot_iff_contMDiff.mp (TauCeti.Diffeology.isPlot_subtype_iff.mp hp)) fun z => (p z).property)
+
+/-- An injective smooth local diffeomorphism between compatible charted spaces is an induction: a
+Cartesian parametrization of its source is a plot exactly when its composite with the map is one.
+So it is a diffeological diffeomorphism onto its open image. -/
+protected theorem _root_.IsLocalDiffeomorph.isInduction_of_injective
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {N : Type*} [TopologicalSpace N] [ChartedSpace F N]
+    [DiffeologicalSpace N] [IsContMDiffCompatible F N] {f : M → N}
+    (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ f) (hinj : Injective f) :
+    Diffeology.IsInduction f where
+  injective := hinj
+  isPlot_iff {_ p} := by
+    rw [isPlot_iff_contMDiff, isPlot_iff_contMDiff]
+    refine ⟨hf.contMDiff.comp, fun hp ↦ ?_⟩
+    -- The composite determines `p` continuously, since `f` is an open embedding.
+    have hp' : Continuous p :=
+      (hf.isLocalHomeomorph.isOpenEmbedding_of_injective hinj).continuous_iff.mpr hp.continuous
+    exact (hf.comp_contMDiff_iff hp').mp hp
 
 /-- A Cartesian parametrization into a product of compatible charted spaces is a plot of the
 product diffeology if and only if it is smooth for the product model `𝓘(ℝ, E).prod 𝓘(ℝ, F)`. -/

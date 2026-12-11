@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
@@ -171,9 +174,8 @@ theorem regularizedGaussHGFun_mul_neg_sub_eq_neg_mul_sin_div_pi (a b c : ℂ) {z
   calc (Gamma c * Gamma (-c))⁻¹
       = (Gamma c)⁻¹ * (Gamma (-c))⁻¹ := mul_inv _ _
     _ = (Gamma c)⁻¹ * (-c * (Gamma (1 - c))⁻¹) := by rw [h₁]
-    _ = -c * (Gamma c * Gamma (1 - c))⁻¹ := by rw [mul_inv]; ring
-    _ = -c * (π / sin (π * c))⁻¹ := by rw [Gamma_mul_Gamma_one_sub]
-    _ = -c * sin (π * c) / π := by rw [inv_div, mul_div_assoc]
+    _ = -c * ((Gamma c)⁻¹ * (Gamma (1 - c))⁻¹) := by ring
+    _ = -c * sin (π * c) / π := by rw [inv_Gamma_mul_inv_Gamma_one_sub, mul_div_assoc]
 
 /-- Bilinear product identity for the ordinary Gauss hypergeometric series on the open unit disk
 (DLMF 15.16.4), valid whenever `c` is not an integer. -/

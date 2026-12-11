@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Colimits
@@ -20,7 +21,9 @@ import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 For an additive functor from an `R`-linear preadditive category to abelian groups, the
 endomorphisms `F.map (r • 𝟙 X)` give each value `F.obj X` an `R`-module structure.
-This action lifts the functor and its natural transformations to `ModuleCat R`.
+This action lifts the functor and its natural transformations to `ModuleCat R`, compatibly with
+restriction along an `R`-linear functor
+(`CategoryTheory.AdditiveFunctor.liftToModuleCatWhiskeringLeftIso`).
 For a commutative ring, forgetting this structure gives an equivalence from the
 category of additive, `R`-linear module-valued functors to the category of additive
 abelian-group-valued functors. Taking the source to be an opposite category applies
@@ -152,6 +155,53 @@ theorem liftToModuleCatForgetIso_hom_app_apply (X : D) (x : F.obj.obj X) :
 @[simp↓]
 theorem liftToModuleCatForgetIso_inv_app_apply (X : D) (x : F.obj.obj X) :
     ((liftToModuleCatForgetIso R F).inv.app X) x = x := (rfl)
+
+section Restriction
+
+variable {D' : Type*} [Category* D'] [Preadditive D'] [Linear R D'] (J : D' ⥤ D) [J.Additive]
+  [J.Linear R]
+
+/-- Restricting an additive functor along an `R`-linear functor `J` preserves the scalar
+identities: `r • 𝟙 X` acts on the restriction as `r • 𝟙 (J.obj X)` acts on the original functor. -/
+theorem additiveWhiskeringLeft_obj_map_smul_id (X : D') (r : R) :
+    ((J.additiveWhiskeringLeft AddCommGrpCat.{w}).obj F).obj.map (r • 𝟙 X) =
+      F.obj.map (r • 𝟙 (J.obj X)) :=
+  -- The restriction acts on morphisms through `J.map` (`Functor.additiveWhiskeringLeft_obj_obj`).
+  congrArg F.obj.map (by rw [Functor.map_smul, Functor.map_id])
+
+/-- Lifting the restriction of an additive functor along an `R`-linear functor `J` to modules is
+the restriction along `J` of the lift: both have the same values, with the same scalar action. -/
+def liftToModuleCatWhiskeringLeftIso :
+    ((J.additiveWhiskeringLeft AddCommGrpCat.{w}).obj F).liftToModuleCat R ≅
+      J ⋙ F.liftToModuleCat R :=
+  NatIso.ofComponents (fun X ↦ LinearEquiv.toModuleIso
+    (({ toFun x := x
+        invFun x := x
+        map_add' _ _ := rfl
+        left_inv _ := rfl
+        right_inv _ := rfl
+        -- Both scalar actions are `F.obj.map (r • 𝟙 (J.obj X))` on the common carrier.
+        map_smul' r x := ((liftToModuleCat_smul R _ X r x).trans
+          (ConcreteCategory.congr_hom (additiveWhiskeringLeft_obj_map_smul_id R F J X r) x)).trans
+            (liftToModuleCat_smul R F (J.obj X) r x).symm } :
+      (((J.additiveWhiskeringLeft AddCommGrpCat.{w}).obj F).liftToModuleCat R).obj X ≃ₗ[R]
+        (F.liftToModuleCat R).obj (J.obj X))))
+    -- Both lifts act on morphisms by `F.obj.map (J.map f)`, and the components are identities.
+    fun _ ↦ rfl
+
+/-- The comparison `liftToModuleCatWhiskeringLeftIso` acts as the identity on elements. -/
+@[simp↓]
+theorem liftToModuleCatWhiskeringLeftIso_hom_app_apply (X : D')
+    (x : (((J.additiveWhiskeringLeft AddCommGrpCat.{w}).obj F).liftToModuleCat R).obj X) :
+    ((liftToModuleCatWhiskeringLeftIso R F J).hom.app X) x = x := (rfl)
+
+/-- The inverse comparison `liftToModuleCatWhiskeringLeftIso` acts as the identity on elements. -/
+@[simp↓]
+theorem liftToModuleCatWhiskeringLeftIso_inv_app_apply (X : D')
+    (x : (F.liftToModuleCat R).obj (J.obj X)) :
+    ((liftToModuleCatWhiskeringLeftIso R F J).inv.app X) x = x := (rfl)
+
+end Restriction
 
 variable (D) in
 /-- The module-valued lift on additive functors and their natural transformations. -/

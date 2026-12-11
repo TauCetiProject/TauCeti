@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
-public import TauCeti.NumberTheory.Height.ProjectiveTuple
+public import TauCeti.NumberTheory.Height.ScalarSum
 import Mathlib.NumberTheory.Height.MvPolynomial
+import TauCeti.NumberTheory.NumberField.AdjoinPair
 
 /-!
 # Entry heights of matrices
@@ -44,6 +45,13 @@ computed from its maximal minors (`Submodule.relativeSubspaceHeight`).
 
 * `Matrix.mulHeight_smul`, `Matrix.mulHeight_transpose`, `Matrix.mulHeight_submatrix_equiv` and
   `Matrix.mulHeight_submatrix_le`: projectivity and behaviour under reindexing.
+* `Matrix.mulHeight_le_prod_mulHeight₁`: the entry height is bounded by the product of the
+  scalar heights of the entries, by `Height.mulHeight_le_prod_mulHeight₁`.
+* `Matrix.logHeight_le_sum_logHeight₁`: the logarithmic entry height is bounded by the sum of
+  the scalar logarithmic heights of the entries.
+* `Matrix.absoluteLogHeightAff_prod_apply_le`: for a matrix with algebraic entries, the absolute
+  affine logarithmic height of a tuple of products formed by selecting one entry per row is
+  bounded by the sum of the scalar heights of all entries.
 * `Matrix.mulHeight_mul_le` and `Matrix.logHeight_mul_le`: the entry height of a product.
 * `Matrix.mulHeight_map_algebraMap`: over number fields, the entry height in an extension
   `L / K` is the `[L : K]`-th power of the entry height over `K`.
@@ -195,6 +203,20 @@ theorem logHeight_smul (A : Matrix m n K) {c : K} (hc : c ≠ 0) :
   simp [logHeight_eq_log_mulHeight, hc]
 
 end Defs
+
+/-- The projective entry height `A.mulHeight` is at most the product of the scalar heights
+`Height.mulHeight₁ (A i j)` of the entries. -/
+theorem mulHeight_le_prod_mulHeight₁ {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n K) :
+    A.mulHeight ≤ ∏ i, ∏ j, Height.mulHeight₁ (A i j) := by
+  rw [mulHeight_def, ← Fintype.prod_prod_type' (fun i j ↦ Height.mulHeight₁ (A i j))]
+  exact Height.mulHeight_le_prod_mulHeight₁ _
+
+/-- The projective logarithmic entry height `A.logHeight` is at most the sum of the scalar
+logarithmic heights `Height.logHeight₁ (A i j)` of the entries. -/
+theorem logHeight_le_sum_logHeight₁ {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n K) :
+    A.logHeight ≤ ∑ i, ∑ j, Height.logHeight₁ (A i j) := by
+  rw [logHeight_def, ← Fintype.sum_prod_type' (fun i j ↦ Height.logHeight₁ (A i j))]
+  exact Height.logHeight_le_sum_logHeight₁ _
 
 /-- The identity matrix has entry height one: its nonzero entries all equal `1`. -/
 @[simp]
@@ -425,6 +447,45 @@ theorem absLogHeight_submatrix_le [Finite m'] [Finite n'] (A : Matrix m n F)
   Real.log_le_log (absMulHeight_pos _) (A.absMulHeight_submatrix_le hA f g)
 
 end AbsoluteSubmatrixLe
+
+section AbsoluteRowProducts
+
+open TauCeti
+
+/-- For a matrix with algebraic entries, the absolute affine logarithmic height of a tuple of
+products formed by selecting one entry per row is at most the sum of the scalar heights of
+all its entries. -/
+theorem absoluteLogHeightAff_prod_apply_le {ι κ F : Type*} [Fintype ι] [Fintype κ]
+    [Field F] [CharZero F] {k : ℕ} (A : Matrix ι κ F) (hA : ∀ i j, IsAlgebraic ℚ (A i j))
+    (select : Fin k → ι → κ) :
+    absoluteLogHeightAff (fun j ↦ ∏ i, A i (select j i)) ≤ ∑ i, scalarSumHeight (A i) := by
+  obtain ⟨K, _, a, ha⟩ := exists_numberField_comp (x := Function.uncurry A)
+    (fun ij ↦ hA ij.1 ij.2)
+  let B : ι → κ → K := Function.curry a
+  have hB (i : ι) : A i = algebraMap K F ∘ B i :=
+    funext fun j ↦ (congrFun ha (i, j)).symm
+  have hprod : (fun j ↦ ∏ i, A i (select j i)) =
+      algebraMap K F ∘ (fun j ↦ ∏ i, B i (select j i)) := by
+    funext j
+    simp [hB]
+  rw [hprod, absoluteLogHeightAff_comp, absoluteLogHeightAff_eq]
+  simp only [hB, scalarSumHeight_comp, scalarSumHeight_eq_div, ← Finset.sum_div]
+  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+  let rows (i : ι) (j : Option κ) : K := j.elim 1 (B i)
+  let selectWithOne (j : Fin (k + 1)) (i : ι) : Option κ :=
+    Fin.cases none (fun l ↦ some (select l i)) j
+  have hrows (i : ι) : rows i ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
+  have hselect : (Fin.cons 1 (fun j ↦ ∏ i, B i (select j i)) : Fin (k + 1) → K) =
+      (fun J : ι → Option κ ↦ ∏ i, rows i (J i)) ∘ selectWithOne := by
+    ext j
+    cases j using Fin.cases <;> simp [rows, selectWithOne]
+  rw [hselect]
+  apply (logHeight_comp_le _ _).trans
+  rw [logHeight_fun_prod_eq hrows]
+  refine Finset.sum_le_sum fun i _ ↦ (Height.logHeight_le_sum_logHeight₁ (rows i)).trans_eq ?_
+  simp [rows, Fintype.sum_option]
+
+end AbsoluteRowProducts
 
 section AbsoluteBasic
 

@@ -200,23 +200,6 @@ theorem weylSubgroupMap_simpleWeylLift (A : Type*) [CommRing A] {B : Type*} [Com
   apply Subtype.ext
   simp only [D.coe_weylSubgroupMap, D.coe_simpleWeylLift, D.map_weylElement_one]
 
-private theorem isSl2Triple_representation (i : Fin t.rank) :
-    IsSl2Triple
-      (D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).h i)))
-      (D.representation
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).rootGenerator (.inl i))))
-      (D.representation
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).rootGenerator (.inr i)))) := by
-  simpa only [LieHom.comp_apply, AlgHom.toLieHom_apply,
-    LieAlgebra.Basis.rootGenerator_inl, LieAlgebra.Basis.rootGenerator_inr] using
-    ((t.lieBasis ht).sl2 i).map
-      (D.representation.toLieHom.comp (_root_.UniversalEnvelopingAlgebra.ι ℚ))
-      (by
-        intro hzero
-        apply ((t.lieBasis ht).sl2 i).h_ne_zero
-        apply D.injective_representation_ι
-        simpa only [LieHom.comp_apply, AlgHom.toLieHom_apply, map_zero] using hzero)
-
 private theorem weylElement_conj_weightTorus (A : Type v) [CommRing A]
     (i : Fin t.rank) (s : Fin t.rank → Aˣ) :
     (D.weylElement (t.simpleIndex ht i) A 1 : Matrix.GeneralLinearGroup (Fin D.dim) A) *
@@ -233,7 +216,8 @@ private theorem weylElement_conj_weightTorus (A : Type v) [CommRing A]
     (α := (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i))
     (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation D.lattice
     D.representation_mem_lattice (D.isNilpotent_representation_rootGenerator (.inl i))
-    (D.isNilpotent_representation_rootGenerator (.inr i)) (D.isSl2Triple_representation i)
+    (D.isNilpotent_representation_rootGenerator (.inr i))
+    (D.isSl2Triple_representation_rootGenerator i)
     (fun q => by
       rw [← t.rootGeneratorWeight_inl_eq_root_simpleIndex ht i]
       exact t.lie_lieBasis_h_rootGenerator ht (.inl i) q)
@@ -336,7 +320,7 @@ private theorem realizesWeyl_unique {k : Type v} [Field k] [Infinite k]
   apply Equiv.ext
   intro γ
   apply (t.simplyConnectedRootDatum ht).root.injective
-  simpa only [f, f', LinearEquiv.coe_coe, RootPairing.Equiv.weightEquiv_apply,
+  simpa only [f, f', LinearEquiv.coe_toLinearMap, RootPairing.Equiv.weightEquiv_apply,
     RootPairing.Hom.root_weightMap_apply, RootPairing.Equiv.indexHom_apply] using
     heq _ (D.root_mem_weightLattice γ)
 

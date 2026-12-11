@@ -29,7 +29,7 @@ initial datum `cos ⟪ξ, ·⟫`. The `C_b^{2,α}` norm of the datum grows at mo
 
 * no a priori estimate `‖u‖ ≤ C (‖P_back u‖_{α,par} + ‖u(·, 0)‖_{2,α})` holds on
   `C_b^{2+α,1+α/2}(E × [0, T])`
-  (`not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTrace`), in
+  (`not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTraceL`), in
   contrast with the Schauder estimate of the forward problem
   (`TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL`);
 * in particular the initial-data map `u ↦ (P_back u, u(·, 0))` is not an isomorphism of Banach
@@ -45,7 +45,7 @@ All declarations are in the namespace `TauCeti.Examples.ParabolicBackwardInitial
 
 * `exists_coe_eq_exp_mul_cos_inner`: the plane wave
   `exp (t ‖ξ‖²) cos ⟪ξ, x⟫` as a solution of the backward heat equation in `C_b^{2+α,1+α/2}`.
-* `not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTrace`: there is
+* `not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTraceL`: there is
   no a priori estimate in terms of the initial datum.
 * `not_isInvertible_backwardParabolicOperatorL_prod_spatialTraceL`: the initial-data map of the
   backward heat operator is not invertible.
@@ -82,7 +82,7 @@ theorem exists_coe_eq_exp_mul_cos_inner (hT : (0 : ℝ) < T) (hα : α ≤ 1) (�
       (∀ p, u p = exp ((p : ParabolicSpaceTime E).time * ‖ξ‖ ^ 2) *
         cos ⟪ξ, (p : ParabolicSpaceTime E).space⟫) ∧
       backwardParabolicOperatorL hα (HolderSpace.const traceL) 0 0 u = 0 ∧
-      ∀ x, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ x = cos ⟪ξ, x⟫ := by
+      ∀ x, spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u x = cos ⟪ξ, x⟫ := by
   -- `u` is `exp (T ‖ξ‖²)` times the time reversal about `T` of the forward heat flow `v` of
   -- `cos ⟪ξ, ·⟫`, which is `exp (-t ‖ξ‖²) cos ⟪ξ, x⟫`. The heat flow is an integral, so `E`
   -- carries its Borel σ-algebra.
@@ -116,11 +116,11 @@ variable [Nontrivial E]
 `‖u‖ ≤ C (‖∂ₜu + Δu‖_{α,par} + ‖u(·, 0)‖_{2,α})` for every `u ∈ C_b^{2+α,1+α/2}(E × [0, T])`: the
 plane wave `exp (t ‖ξ‖²) cos ⟪ξ, x⟫` has `∂ₜu + Δu = 0`, an initial datum of norm at most
 `5 ‖ξ‖³` for `‖ξ‖ ≥ 1`, and the value `exp (T ‖ξ‖²)` at `(0, T)`. -/
-theorem not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTrace
+theorem not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTraceL
     (hα : α ≤ 1) :
     ¬ ∃ C : ℝ, ∀ u : ParabolicC2HolderSpace α E ℝ hT,
       ‖u‖ ≤ C * (‖backwardParabolicOperatorL hα (HolderSpace.const traceL) 0 0 u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   rintro ⟨C, hC⟩
   -- A frequency `s ≥ 1` with `T² s = 10 max C 0 + T²`, so that `T² s / 2 > 5 max C 0`.
   set C' := max C 0
@@ -134,7 +134,7 @@ theorem not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_s
   obtain ⟨u, hu, hP, h0⟩ := exists_coe_eq_exp_mul_cos_inner hT hα (s • e)
   have hξ : ‖s • e‖ = s := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg (by linarith)]
   -- The initial datum has norm at most `5 s³`.
-  have hg : ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ ≤ 5 * s ^ 3 := by
+  have hg : ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖ ≤ 5 * s ^ 3 := by
     have h := CkHolderSpace.norm_le_of_coe_eq_cos_inner hα (funext h0)
     rw [hξ, max_eq_right hs] at h
     norm_num at h
@@ -162,18 +162,17 @@ theorem not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_s
 and for `α ≤ 1`, `T > 0`, the bounded linear map `u ↦ (∂ₜu + Δu, u(·, 0))` from
 `C_b^{2+α,1+α/2}(E × [0, T])` to `C_b^{α,α/2} × C_b^{2,α}` is not an isomorphism of Banach spaces:
 its inverse would give the estimate that
-`not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTrace` rules out. -/
+`not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTraceL` rules out. -/
 theorem not_isInvertible_backwardParabolicOperatorL_prod_spatialTraceL (hα : α ≤ 1) :
     ¬ ((backwardParabolicOperatorL (ht := hT) (E := E) (F := ℝ) hα (HolderSpace.const traceL)
       0 0).prod (spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩)).IsInvertible := by
   rintro ⟨e, he⟩
-  refine not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTrace
+  refine not_exists_forall_norm_le_mul_norm_backwardParabolicOperatorL_add_norm_spatialTraceL
     (E := E) (hT := hT) hα ⟨‖e.symm.toContinuousLinearMap‖, fun u ↦ ?_⟩
   have h := e.symm.toContinuousLinearMap.le_opNorm (e u)
   rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at h
   refine h.trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-  rw [← ContinuousLinearEquiv.coe_coe, he, ContinuousLinearMap.prod_apply, Prod.norm_def,
-    spatialTraceL_apply]
+  rw [← ContinuousLinearEquiv.coe_coe, he, ContinuousLinearMap.prod_apply, Prod.norm_def]
   exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
 
 end TauCeti.Examples.ParabolicBackwardInitialData

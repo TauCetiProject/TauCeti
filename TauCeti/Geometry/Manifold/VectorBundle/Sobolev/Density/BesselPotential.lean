@@ -32,8 +32,9 @@ are `H^t` with respect to `A` for every `t`
 `s ↦ ∑ᵢⱼ Re ∫ fᵢⱼ sᵢⱼ`, integrals of the chart readings of `s` against smooth rapidly decreasing
 functions. Consequently, for `r ≤ s`, the
 inclusion `H^s ⊆ H^r` has dense range
-(`TauCeti.SquareChartPartition.denseRange_inclusion`). Identifying these reconstructions with
-the functionals given by smooth sections of `V` is not done here.
+(`TauCeti.SquareChartPartition.denseRange_inclusion`). For the identification of Schwartz
+reconstructions with smooth sections of the underlying bundle, see
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth`.
 
 ## The argument
 

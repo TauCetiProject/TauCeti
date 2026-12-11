@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Second-order linear recurrences with variable coefficients
@@ -22,7 +25,21 @@ with arbitrary coefficient sequences `f` and `g`, phrased through the Casoratian
 Casoratian by `g n`, a vanishing Casoratian makes two solutions proportional, and when `g`
 vanishes nowhere a solution for large `n` extends backwards to a solution for all `n`.
 
+It also introduces the predicate `TauCeti.IsRecurrenceSolution a b y` for the three-term
+recurrence in continued-fraction form `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`), with 1-indexed
+coefficients, and its elementary API.
+
+The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Heun/LocalSeries.lean` (`majorant_step`).
+
+## Main definitions
+
+* `TauCeti.IsRecurrenceSolution a b y` — `y` solves `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`).
+
 ## Main results
+
+* `TauCeti.max_mul_norm_sub_le_of_eq_mul_add_mul` — a weighted maximum of the norm and first
+  difference grows by at most `r` in a recurrence step close to one with roots `1` and `μ`.
 
 * `TauCeti.casoratian_add_one_of_difference_eq_zero` — for two solutions of
   `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0`, each step multiplies the Casoratian by `gₙ`.
@@ -34,6 +51,11 @@ vanishes nowhere a solution for large `n` extends backwards to a solution for al
 * `TauCeti.exists_difference_solution_eventuallyEq` — if `g` vanishes nowhere, a solution of
   `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0` for large `n` agrees for large `n` with a solution for
   all `n`.
+* `TauCeti.IsRecurrenceSolution.add`, `TauCeti.IsRecurrenceSolution.smul`,
+  `TauCeti.IsRecurrenceSolution.neg`, `TauCeti.IsRecurrenceSolution.sub` — solutions are closed
+  under sums, scalar multiples, negation and differences.
+* `TauCeti.IsRecurrenceSolution.eq_zero_of_zero_of_one` — a solution vanishing at `0` and `1`
+  vanishes.
 -/
 
 public section
@@ -41,6 +63,43 @@ public section
 open Filter
 
 namespace TauCeti
+
+/-- **A majorant step for a second-order recurrence.** If `c₂ = A * c₁ + B * c₀`,
+`A + B` is close to `1`, and `B` is close to `-μ`, the weighted maximum of the norm and first
+difference grows by at most `r`, provided `‖μ‖ + ε ≤ r` and `1 + η * (‖μ‖ + ε) ≤ r`. -/
+theorem max_mul_norm_sub_le_of_eq_mul_add_mul {K : Type*} [SeminormedRing K]
+    {A B μ c₀ c₁ c₂ : K} {η ε r : ℝ} (hη : 0 ≤ η)
+    (hr₁ : ‖μ‖ + ε ≤ r) (hr₂ : 1 + η * (‖μ‖ + ε) ≤ r)
+    (hc₂ : c₂ = A * c₁ + B * c₀) (hA : ‖A + B - 1‖ ≤ η * ε / 2)
+    (hB : ‖B + μ‖ ≤ ε / 2) :
+    max (η * ‖c₂‖) ‖c₂ - c₁‖ ≤ r * max (η * ‖c₁‖) ‖c₁ - c₀‖ := by
+  have hε : 0 ≤ ε := by linarith [norm_nonneg (B + μ)]
+  set N := max (η * ‖c₁‖) ‖c₁ - c₀‖
+  have hc : η * ‖c₁‖ ≤ N := le_max_left _ _
+  have hx : ‖c₁ - c₀‖ ≤ N := le_max_right _ _
+  have he : c₂ - c₁ = μ * (c₁ - c₀) +
+      ((A + B - 1) * c₁ - (B + μ) * (c₁ - c₀)) := by
+    rw [hc₂]
+    noncomm_ring
+  have hx' : ‖c₂ - c₁‖ ≤ (‖μ‖ + ε) * N := by
+    have e1 : ‖A + B - 1‖ * ‖c₁‖ ≤ ε / 2 * N := by
+      calc ‖A + B - 1‖ * ‖c₁‖ ≤ η * ε / 2 * ‖c₁‖ := by gcongr
+        _ = ε / 2 * (η * ‖c₁‖) := by ring
+        _ ≤ ε / 2 * N := by gcongr
+    have e2 : ‖B + μ‖ * ‖c₁ - c₀‖ ≤ ε / 2 * N := by gcongr
+    have e3 : ‖μ‖ * ‖c₁ - c₀‖ ≤ ‖μ‖ * N := by gcongr
+    have h3 := norm_add_le (μ * (c₁ - c₀))
+      ((A + B - 1) * c₁ - (B + μ) * (c₁ - c₀))
+    have h4 := norm_sub_le ((A + B - 1) * c₁) ((B + μ) * (c₁ - c₀))
+    rw [he]
+    linarith [norm_mul_le μ (c₁ - c₀), norm_mul_le (A + B - 1) c₁,
+      norm_mul_le (B + μ) (c₁ - c₀)]
+  have hc' : η * ‖c₂‖ ≤ r * N := by
+    calc η * ‖c₂‖ ≤ η * (‖c₁‖ + ‖c₂ - c₁‖) := by gcongr; exact norm_le_norm_add_norm_sub' _ _
+      _ ≤ N + η * ((‖μ‖ + ε) * N) := by rw [mul_add]; gcongr
+      _ = (1 + η * (‖μ‖ + ε)) * N := by ring
+      _ ≤ r * N := by gcongr
+  exact max_le hc' (hx'.trans (by gcongr))
 
 /-! ### The Casoratian of two solutions -/
 
@@ -125,5 +184,72 @@ theorem exists_difference_solution_eventuallyEq {f g w : ℕ → K}
     exact ⟨w', hw', hw'v.trans hv⟩
 
 end Field
+
+/-! ### The three-term recurrence `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` -/
+
+section Recurrence
+
+variable {K : Type*}
+
+/-- `y` solves the three-term recurrence `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` for `n ≥ 1`. -/
+def IsRecurrenceSolution [Add K] [Mul K] (a b y : ℕ → K) : Prop :=
+  ∀ n, 1 ≤ n → y (n + 1) = b n * y n + a n * y (n - 1)
+
+/-- Unfolding `IsRecurrenceSolution`. -/
+theorem isRecurrenceSolution_iff [Add K] [Mul K] {a b y : ℕ → K} :
+    IsRecurrenceSolution a b y ↔ ∀ n, 1 ≤ n → y (n + 1) = b n * y n + a n * y (n - 1) :=
+  Iff.rfl
+
+/-- The recurrence step `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` of a solution, for `n ≥ 1`. -/
+theorem IsRecurrenceSolution.eq [Add K] [Mul K] {a b y : ℕ → K} (hy : IsRecurrenceSolution a b y)
+    {n : ℕ} (hn : 1 ≤ n) : y (n + 1) = b n * y n + a n * y (n - 1) :=
+  hy n hn
+
+/-- The zero sequence solves every recurrence. -/
+@[simp]
+theorem isRecurrenceSolution_zero [NonUnitalNonAssocSemiring K] (a b : ℕ → K) :
+    IsRecurrenceSolution a b 0 :=
+  fun _ _ => by simp
+
+/-- The sum of two solutions is a solution. -/
+theorem IsRecurrenceSolution.add [NonUnitalNonAssocSemiring K] {a b f u : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (hu : IsRecurrenceSolution a b u) :
+    IsRecurrenceSolution a b (f + u) := by
+  intro n hn
+  simp only [Pi.add_apply]
+  rw [hf.eq hn, hu.eq hn, mul_add, mul_add, add_add_add_comm]
+
+/-- A scalar multiple of a solution is a solution. -/
+theorem IsRecurrenceSolution.smul [CommSemiring K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (c : K) : IsRecurrenceSolution a b (c • f) := by
+  intro n hn
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [hf.eq hn]
+  ring
+
+/-- The negation of a solution is a solution. -/
+theorem IsRecurrenceSolution.neg [NonUnitalNonAssocRing K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) : IsRecurrenceSolution a b (-f) := by
+  intro n hn
+  simp only [Pi.neg_apply]
+  rw [hf.eq hn, mul_neg, mul_neg, neg_add]
+
+/-- The difference of two solutions is a solution. -/
+theorem IsRecurrenceSolution.sub [NonUnitalNonAssocRing K] {a b f u : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (hu : IsRecurrenceSolution a b u) :
+    IsRecurrenceSolution a b (f - u) := by
+  rw [sub_eq_add_neg]
+  exact hf.add hu.neg
+
+/-- A solution vanishing at `0` and `1` vanishes identically. -/
+theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K]
+    {a b y : ℕ → K} (hy : IsRecurrenceSolution a b y) (h0 : y 0 = 0) (h1 : y 1 = 0) : y = 0 := by
+  funext n
+  induction n using Nat.twoStepInduction with
+  | zero => exact h0
+  | one => exact h1
+  | more m ih0 ih1 => rw [hy.eq (Nat.succ_pos m), Nat.succ_sub_one, ih0, ih1]; simp
+
+end Recurrence
 
 end TauCeti

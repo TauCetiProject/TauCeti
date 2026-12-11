@@ -5,25 +5,60 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Images
 public import Mathlib.Algebra.Category.ModuleCat.Subobject
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 
 /-!
 # Submodules as categorical subobjects
 
-The inverse of `ModuleCat.subobjectModule` represents a submodule by its subtype inclusion.
-We identify the underlying object with the submodule and characterize factorization through
-its arrow by pointwise membership.
+The order isomorphism `ModuleCat.subobjectModule` sends a subobject to the range of its arrow,
+and its inverse represents a submodule by its subtype inclusion. We identify the underlying object
+with the submodule and characterize factorization through its arrow by pointwise membership.
+Under this correspondence, the subobject represented by a monomorphism and the image subobject of a
+linear map both correspond to the range of that map. Through any such identification of lattices,
+an object is nonzero exactly when the module is nontrivial (`OrderIso.nontrivial_iff_not_isZero`).
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe v u
 
 namespace ModuleCat
 
-variable {R : Type u} [Ring R] (M : ModuleCat.{v} R) (S : Submodule R M)
+variable {R : Type u} [Ring R] (M : ModuleCat.{v} R)
+
+/-- The submodule associated to a subobject is the range of its arrow. -/
+theorem subobjectModule_apply (S : Subobject M) :
+    M.subobjectModule S = LinearMap.range S.arrow.hom :=
+  (rfl)
+
+/-- Under the order isomorphism between subobjects and submodules of a module, the image subobject
+of a linear map is its range. -/
+@[simp]
+theorem subobjectModule_imageSubobject {N : ModuleCat.{v} R} (f : N ⟶ M) :
+    M.subobjectModule (imageSubobject f) = LinearMap.range f.hom := by
+  rw [subobjectModule_apply]
+  conv_rhs => rw [← imageSubobject_arrow_comp f, hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ (range_eq_top_of_epi _)]
+
+/-- Under the order isomorphism between subobjects and submodules of a module, the subobject
+represented by a monomorphism is its range. -/
+theorem subobjectModule_mk {N : ModuleCat.{v} R} (f : N ⟶ M) [Mono f] :
+    M.subobjectModule (Subobject.mk f) = LinearMap.range f.hom := by
+  rw [subobjectModule_apply, ← Subobject.underlyingIso_hom_comp_eq_mk, hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ (range_eq_top_of_epi _)]
+
+/-- Two linear maps into the same module have the same image subobject exactly when they have the
+same range. -/
+theorem imageSubobject_eq_iff_range_eq {N N' : ModuleCat.{v} R} (f : N ⟶ M) (f' : N' ⟶ M) :
+    imageSubobject f = imageSubobject f' ↔ LinearMap.range f.hom = LinearMap.range f'.hom := by
+  rw [← subobjectModule_imageSubobject, ← subobjectModule_imageSubobject,
+    (subobjectModule M).injective.eq_iff]
+
+variable (S : Submodule R M)
 
 /-- The subobject associated to a submodule is represented by its subtype inclusion. -/
 theorem subobjectModule_symm_apply :
@@ -57,3 +92,15 @@ theorem subobjectModule_symm_factors_iff {N : ModuleCat.{v} R} (g : N ⟶ M) :
       rw [← ofHom_comp, LinearMap.subtype_comp_codRestrict, ofHom_hom]⟩
 
 end ModuleCat
+
+/-- An object is nonzero exactly when a module whose submodule lattice is its subobject lattice is
+nontrivial. -/
+theorem OrderIso.nontrivial_iff_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms C]
+    [HasZeroObject C] {X : C} {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (φ : Subobject X ≃o Submodule R M) : Nontrivial M ↔ ¬ IsZero X := by
+  rw [← Submodule.nontrivial_iff R]
+  refine ⟨fun _ hX ↦ ?_, fun hX ↦
+    have := Subobject.nontrivial_of_not_isZero hX
+    φ.symm.toEquiv.nontrivial⟩
+  have := Subobject.subsingleton_of_isZero hX
+  exact not_subsingleton (Submodule R M) φ.symm.toEquiv.subsingleton

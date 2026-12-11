@@ -16,6 +16,8 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
 This file collects general facts about the full subcategory of an object property, beyond those
 in Mathlib's `Mathlib.CategoryTheory.ObjectProperty.FullSubcategory`.
+The objects in the range of the inclusion are exactly those satisfying the property
+(`CategoryTheory.ObjectProperty.range_fullSubcategory_obj`).
 
 ## Lifts through a full subcategory
 
@@ -55,6 +57,13 @@ public section
 namespace CategoryTheory.ObjectProperty
 
 variable {C : Type*} [Category* C] (P Q : ObjectProperty C)
+
+/-- The objects satisfying `P` are exactly those in the range of the full-subcategory inclusion. -/
+@[simp]
+theorem range_fullSubcategory_obj : Set.range (FullSubcategory.obj : P.FullSubcategory → C) =
+    {X | P X} := by
+  ext X
+  exact ⟨fun ⟨Y, h⟩ ↦ h ▸ Y.property, fun h ↦ ⟨⟨X, h⟩, rfl⟩⟩
 
 /-- A full subcategory of a groupoid is a groupoid, without any closure condition on objects. -/
 instance FullSubcategory.isGroupoid [IsGroupoid C] : IsGroupoid P.FullSubcategory :=
