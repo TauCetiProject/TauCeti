@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.PowerBasis
+import Mathlib.Order.Interval.Set.Fin
 import TauCeti.FieldTheory.Minpoly.TorsionFree
 
 /-!
@@ -124,17 +125,14 @@ theorem PowerBasis.span_range_basis_eq_adjoin {R K E : Type*} [CommRing R] [IsIn
     [Field K] [Algebra R K] [IsFractionRing R K] [Ring E] [Algebra K E] [Algebra R E]
     [IsScalarTower R K E] (pb : PowerBasis K E) (h : IsIntegral R pb.gen) :
     Submodule.span R (Set.range pb.basis) = (Algebra.adjoin R {pb.gen}).toSubmodule := by
+  classical
   have hK : minpoly K pb.gen = (minpoly R pb.gen).map (algebraMap R K) :=
     TauCeti.minpoly.isIntegrallyClosed_eq_field_fractions_of_injective K
       (AlgHom.id R E) Function.injective_id h
   have hdeg : (minpoly R pb.gen).natDegree = pb.dim := by
     rw [← pb.natDegree_minpoly, hK, (minpoly.monic h).natDegree_map]
-  rw [← Submodule.span_range_natDegree_eq_adjoin (minpoly.monic h) (minpoly.aeval R pb.gen), hdeg]
-  congr 1
-  ext y
-  simp only [Set.mem_range, pb.basis_eq_pow, Finset.coe_image, Set.mem_image, Finset.mem_coe,
-    Finset.mem_range]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i, i.isLt, hi⟩, fun ⟨i, hi, hy⟩ ↦ ⟨⟨i, hi⟩, hy⟩⟩
+  rw [← Submodule.span_range_natDegree_eq_adjoin (minpoly.monic h) (minpoly.aeval R pb.gen), hdeg,
+    pb.coe_basis, Set.range_comp', Fin.range_val, Finset.coe_image, Finset.coe_range]
 
 /-- If an integral element of an intermediate algebra generates that algebra, the powers in
 its field power basis span the image of the intermediate algebra over the base ring. -/
