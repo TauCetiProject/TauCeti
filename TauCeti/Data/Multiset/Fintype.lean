@@ -59,7 +59,7 @@ theorem exists_equiv_of_map_univ_val_eq {α β γ : Type*} [Fintype α] [Fintype
 theorem exists_map_univ_val_eq_of_card_eq {α β : Type*} [Fintype α] {s : Multiset β}
     (h : card s = Fintype.card α) : ∃ f : α → β, Finset.univ.val.map f = s := by
   obtain ⟨l, rfl⟩ := Quot.exists_rep s
-  have hl : l.length = Fintype.card α := h
+  have hl : l.length = Fintype.card α := by rwa [Multiset.quot_mk_to_coe', Multiset.coe_card] at h
   refine ⟨l.get ∘ Fintype.equivFinOfCardEq hl.symm, ?_⟩
   rw [← Multiset.map_map, Multiset.map_univ_val_equiv, Fin.univ_val_map, List.ofFn_get,
     Multiset.quot_mk_to_coe']

@@ -52,10 +52,6 @@ of equal size, an imprimitive wreath product of symmetric groups.
 * `Finpartition.parts_perm_smul`, `Finpartition.part_perm_smul`: the parts of `σ • P`.
 * `Finpartition.exists_perm_smul_eq_of_map_map_eq`: partitions with the same colour pattern are
   moved onto each other by a colour-preserving permutation.
-* `Finpartition.card_parts_eq_card_div`: a partition into parts of `m` elements has
-  `Fintype.card α / m` parts.
-* `Finpartition.exists_forall_card_eq_of_dvd`: such a partition exists when `m` divides
-  `Fintype.card α`.
 * `Finpartition.orbitRel_domMulAct_stabilizer_iff`: two colourings lie in one orbit of the
   stabilizer of a partition exactly when they give it the same colour pattern.
 -/
@@ -102,13 +98,15 @@ theorem part_perm_smul (σ : Equiv.Perm α) (P : Finpartition (univ : Finset α)
 
 /-! ### Colour patterns -/
 
-/-- The part of `P` through `x`, as an element of `P.parts`. -/
-private def partOf (P : Finpartition (univ : Finset α)) (x : α) : P.parts :=
-  ⟨P.part x, P.part_mem.2 (mem_univ x)⟩
-
-private theorem partOf_eq_iff {P : Finpartition (univ : Finset α)} {x : α} {B : P.parts} :
-    partOf P x = B ↔ x ∈ B.val := by
-  rw [partOf, Subtype.ext_iff, P.part_eq_iff_mem B.property]
+/-- Labelling the points of a part `B` of `P` by a function of their part and by their colour
+labels the colours of `B` by the value at `B`. -/
+private theorem map_val_partOf_prod_eq {β C : Type*} {P : Finpartition (univ : Finset α)}
+    (g : P.parts → β) (κ : α → C) (B : P.parts) :
+    B.val.val.map (fun x => (g (P.partOf (mem_univ x)), κ x)) =
+      (B.val.val.map κ).map fun k => (g B, k) := by
+  rw [Multiset.map_map]
+  exact Multiset.map_congr rfl fun x hx => by
+    simp only [Function.comp_apply, (P.partOf_eq_iff (mem_univ x)).2 hx]
 
 /-- **Partitions with the same colour pattern are conjugate by a colour-preserving permutation.**
 Let `κ κ' : α → C` be colourings. If the multiset of the colour multisets of the parts of `P` under
@@ -125,28 +123,23 @@ theorem exists_perm_smul_eq_of_map_map_eq {C : Type*} {P Q : Finpartition (univ 
       (h.trans (Multiset.attach_map_val' Q.parts.val fun B => B.val.map κ').symm))
   -- Label each point by its part, read in `Q` along `τ`, and its colour; the two labellings take
   -- the same multiset of values, part by part.
-  have hlabel : univ.val.map (fun x => (τ (partOf P x), κ x)) =
-      univ.val.map fun y => (partOf Q y, κ' y) := by
+  have hlabel : univ.val.map (fun x => (τ (P.partOf (mem_univ x)), κ x)) =
+      univ.val.map fun y => (Q.partOf (mem_univ y), κ' y) := by
     rw [P.map_val_eq_sum_parts, Q.map_val_eq_sum_parts, ← sum_coe_sort P.parts,
       ← sum_coe_sort Q.parts, ← τ.sum_comp]
     refine sum_congr rfl fun B _ => ?_
-    have hB : B.val.val.map (fun x => (τ (partOf P x), κ x)) =
-        (B.val.val.map κ).map fun k => (τ B, k) := by
-      rw [Multiset.map_map]
-      exact Multiset.map_congr rfl fun x hx => by rw [(partOf_eq_iff.2 hx)]; rfl
-    have hτB : (τ B).val.val.map (fun y => (partOf Q y, κ' y)) =
-        ((τ B).val.val.map κ').map fun k => (τ B, k) := by
-      rw [Multiset.map_map]
-      exact Multiset.map_congr rfl fun y hy => by rw [(partOf_eq_iff.2 hy)]; rfl
-    have hτB' : (τ B).val.val.map κ' = B.val.val.map κ := congrFun hτ B
-    rw [hB, hτB, hτB']
+    have hτB : (τ B).val.val.map κ' = B.val.val.map κ := congrFun hτ B
+    rw [map_val_partOf_prod_eq τ κ B, ← hτB]
+    exact (map_val_partOf_prod_eq id κ' (τ B)).symm
   obtain ⟨σ, hσ⟩ := Multiset.exists_equiv_of_map_univ_val_eq hlabel
-  have hpart (x : α) : partOf Q (σ x) = τ (partOf P x) := congrArg Prod.fst (congrFun hσ x)
+  have hpart (x : α) : Q.partOf (mem_univ (σ x)) = τ (P.partOf (mem_univ x)) :=
+    congrArg Prod.fst (congrFun hσ x)
   refine ⟨σ, Finpartition.ext ?_, funext fun x => congrArg Prod.snd (congrFun hσ x)⟩
   -- `σ` moves each part `B` of `P` onto the matched part `τ B` of `Q`.
   have hmap (B : P.parts) : B.val.map σ.toEmbedding = (τ B).val := by
     ext y
-    rw [mem_map_equiv, ← partOf_eq_iff, ← partOf_eq_iff, ← τ.injective.eq_iff, ← hpart,
+    rw [mem_map_equiv, ← partOf_eq_iff (mem_univ _), ← partOf_eq_iff (mem_univ _),
+      ← τ.injective.eq_iff, ← hpart,
       Equiv.apply_symm_apply]
   ext B
   rw [parts_perm_smul, mem_image]
@@ -158,37 +151,6 @@ theorem exists_perm_smul_eq_of_map_map_eq {C : Type*} {P Q : Finpartition (univ 
 /-! ### Partitions into parts of equal size -/
 
 variable {m : ℕ}
-
-/-- **The number of parts** of a partition of `α` into parts of `m` elements is
-`Fintype.card α / m`. For `m = 0` there are no parts. -/
-theorem card_parts_eq_card_div {P : Finpartition (univ : Finset α)} (hP : ∀ B ∈ P.parts, #B = m) :
-    #P.parts = Fintype.card α / m := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · rw [Nat.div_zero, card_eq_zero, eq_empty_iff_forall_notMem]
-    exact fun B hB => P.ne_empty hB (card_eq_zero.1 (hP B hB))
-  · refine Nat.eq_div_of_mul_eq_left hm.ne' ?_
-    rw [← card_univ, ← P.sum_card_parts, sum_congr rfl hP, sum_const, smul_eq_mul]
-
-/-- **A finite type has a partition into parts of `m` elements** whenever `m` divides its
-cardinality. -/
-theorem exists_forall_card_eq_of_dvd (h : m ∣ Fintype.card α) :
-    ∃ P : Finpartition (univ : Finset α), ∀ B ∈ P.parts, #B = m := by
-  obtain ⟨n, hn⟩ := h
-  rcases eq_or_ne m 0 with rfl | hm
-  · -- `α` is empty, so no partition of it has a part.
-    rw [Nat.zero_mul, Fintype.card_eq_zero_iff] at hn
-    exact ⟨⊥, fun B hB => absurd (Finpartition.nonempty_of_mem_parts _ hB)
-      (by rw [eq_empty_of_isEmpty B]; exact not_nonempty_empty)⟩
-  · -- Pull back the partition of `Fin n × Fin m` into the fibres of the first coordinate.
-    classical
-    have : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero hm⟩⟩
-    let e : α ≃ Fin n × Fin m := Fintype.equivOfCardEq <| by
-      rw [hn, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, mul_comm]
-    refine ⟨((ofSetoid (Setoid.ker (Prod.fst : Fin n × Fin m → Fin n))).copy
-      (image_univ_equiv e).symm).comap e, fun B hB => ?_⟩
-    rw [parts_comap_copy_equiv, mem_image] at hB
-    obtain ⟨A, hA, rfl⟩ := hB
-    rw [card_map, card_of_mem_ofSetoid_ker_fst_parts hA, Fintype.card_fin]
 
 variable (α m) in
 /-- The finite partitions of `α` all of whose parts have `m` elements, a set stable under the
@@ -215,7 +177,7 @@ instance : IsPretransitive (Equiv.Perm α) (partCardSubMulAction α m) where
           Multiset.replicate (Fintype.card α / m) (Multiset.replicate m ()) := by
       rw [Multiset.map_congr rfl fun B hB => by
           rw [Multiset.map_const', card_val, mem_partCardSubMulAction.1 R.property B hB],
-        Multiset.map_const', card_val, card_parts_eq_card_div R.property]
+        Multiset.map_const', card_val, card_parts_eq_card_div R.property, card_univ]
     obtain ⟨σ, hσ, -⟩ := exists_perm_smul_eq_of_map_map_eq ((hpattern P).trans (hpattern Q).symm)
     exact ⟨σ, Subtype.ext hσ⟩
 
@@ -262,10 +224,10 @@ theorem exists_map_map_eq {P : Finpartition (univ : Finset α)} (hP : ∀ B ∈ 
   choose cB hcB using hTB
   -- A point is coloured by the colouring of its own part.
   have hc (B : P.parts) (x : α) (hx : x ∈ B.val) :
-      cB (partOf P x) ⟨x, P.mem_part (mem_univ x)⟩ = cB B ⟨x, hx⟩ := by
-    obtain rfl := partOf_eq_iff.2 hx
+      cB (P.partOf (mem_univ x)) ⟨x, P.mem_partOf (mem_univ x)⟩ = cB B ⟨x, hx⟩ := by
+    obtain rfl := (P.partOf_eq_iff (mem_univ x)).2 hx
     rfl
-  refine ⟨fun x => cB (partOf P x) ⟨x, P.mem_part (mem_univ x)⟩, ?_⟩
+  refine ⟨fun x => cB (P.partOf (mem_univ x)) ⟨x, P.mem_partOf (mem_univ x)⟩, ?_⟩
   rw [← hT, ← Multiset.attach_map_val' P.parts.val fun B => B.val.map _, ← attach_val,
     ← univ_eq_attach]
   refine Multiset.map_congr rfl fun B _ => ?_

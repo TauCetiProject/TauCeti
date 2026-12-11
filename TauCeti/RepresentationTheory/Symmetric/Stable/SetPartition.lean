@@ -12,7 +12,7 @@ import TauCeti.Algebra.MvPolynomial.Monomial
 /-!
 # The permutation character on set partitions into blocks of equal size
 
-Let `Sₙ = Equiv.Perm (Fin N)` act on the partitions of `Fin N` all of whose blocks have `m`
+Let `S_N = Equiv.Perm (Fin N)` act on the partitions of `Fin N` all of whose blocks have `m`
 elements (`Finpartition.partCardSubMulAction`). This file computes the Frobenius characteristic of
 the permutation character of this action, for `N = m * n`.
 
@@ -85,16 +85,14 @@ theorem coe_stableSymmetricProj_cycleIndex_stabilizer {N m : ℕ}
       ((Finpartition.orbitRelQuotientEquivSym hP ω : Multiset (Sym (Fin d) m)).map
         fun s : Sym (Fin d) m => (s : Multiset (Fin d))).map
         fun t => (t.map (X : Fin d → MvPolynomial (Fin d) R)).prod := by
-    rw [Multiset.map_map]
-    rfl
+    rw [Multiset.map_map, Function.comp_def]
   rw [map_multiset_prod, Multiset.map_map, ← P.prod_prod_parts]
   simp only [Function.comp_def, aeval_X]
   -- The sum defining `hsymm` projects `Sym` to `Multiset` by `Sym.val`, the coercion in `hsplit`.
   refine Eq.trans ?_ (congrArg Multiset.prod hsplit).symm
   rw [hω, Multiset.map_map, prod_eq_multiset_prod]
   refine congrArg Multiset.prod (Multiset.map_congr rfl fun B _ => ?_)
-  rw [Function.comp_apply, Multiset.map_map, prod_eq_multiset_prod]
-  rfl
+  rw [Function.comp_apply, Multiset.map_map, prod_eq_multiset_prod, Function.comp_def]
 
 variable {m n : ℕ}
 
@@ -119,7 +117,7 @@ theorem coe_stableSymmetricProj_stableFrobeniusCharacteristic_partCardSubMulActi
   rw [stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex _
       ⟨P, Finpartition.mem_partCardSubMulAction.2 hP⟩, hstab,
     coe_stableSymmetricProj_cycleIndex_stabilizer hP, Finpartition.card_parts_eq_card_div hP,
-    Fintype.card_fin, Nat.mul_div_cancel_left n (Nat.pos_of_ne_zero hm)]
+    card_univ, Fintype.card_fin, Nat.mul_div_cancel_left n (Nat.pos_of_ne_zero hm)]
 
 /-- **The monomial coordinates of the permutation character on set partitions count multisets of
 multisets**: for a partition `γ` of `m * n` and any `d` at least its number of parts, the

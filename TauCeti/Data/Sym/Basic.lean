@@ -17,6 +17,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Basic lemmas for symmetric powers
@@ -101,9 +102,9 @@ theorem nodup_coe_ofFn_iff {f : Fin n → α} :
 presenting `Sym α n` as a quotient of `Fin n → α`. -/
 theorem ofFn_surjective : Function.Surjective (ofFn : (Fin n → α) → Sym α n) := by
   rintro ⟨s, hs⟩
-  obtain ⟨l, rfl⟩ : ∃ l : List α, (l : Multiset α) = s := ⟨s.toList, s.coe_toList⟩
-  obtain rfl : l.length = n := by simpa using hs
-  exact ⟨l.get, Subtype.ext (by simp)⟩
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_val_eq_of_card_eq (α := Fin n) (s := s)
+    (hs.trans (Fintype.card_fin n).symm)
+  exact ⟨f, Sym.coe_injective (by rw [coe_ofFn, ← Fin.univ_val_map, hf, Sym.coe_mk])⟩
 
 /-- **The unordered pairs over `Fin 2`** are `{0, 0}`, `{0, 1}` and `{1, 1}`. -/
 theorem fin_two_two_cases (s : Sym (Fin 2) 2) :
@@ -170,13 +171,10 @@ theorem ofFn_comp_perm (σ : Equiv.Perm (Fin n)) (f : Fin n → α) : ofFn (f �
 of the other: the fibres of `ofFn` are the orbits of the permutation action. -/
 theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     ofFn f = ofFn g ↔ ∃ σ : Equiv.Perm (Fin n), f ∘ σ = g := by
-  classical
   refine ⟨fun h => ?_, ?_⟩
-  · -- the two tuples take each value the same number of times, so their fibres are equinumerous
-    have hcard : ∀ c : α, Fintype.card {i // g i = c} = Fintype.card {i // f i = c} := fun c => by
-      rw [Fintype.card_subtype, Fintype.card_subtype, ← count_coe_ofFn g c, ← count_coe_ofFn f c, h]
-    exact ⟨Equiv.ofFiberEquiv fun c => Fintype.equivOfCardEq (hcard c),
-      funext fun i => Equiv.ofFiberEquiv_map _ i⟩
+  · -- the two tuples take the same multiset of values, so they differ by a bijection
+    refine Multiset.exists_equiv_of_map_univ_val_eq ?_
+    rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm
 
