@@ -35,7 +35,9 @@ open scoped Kronecker
 namespace Matrix
 
 /-- For general square matrices `A` and `B`, the Kronecker summands `A ⊗ I` and `I ⊗ B`
-commute. -/
+commute. The commutativity of `R` cannot be dropped: over `R = Matrix (Fin 2) (Fin 2) ℝ` with
+`V = W = Fin 1`, `A = !![!![0, 1; 0, 0]]` and `B = !![!![0, 0; 1, 0]]`, the two products have
+single entries `!![1, 0; 0, 0]` and `!![0, 0; 0, 1]` respectively. -/
 theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [DecidableEq W]
     [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R) (B : Matrix W W R) :
     Commute (A ⊗ₖ (1 : Matrix W W R)) ((1 : Matrix V V R) ⊗ₖ B) := by
