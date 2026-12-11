@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.Galerkin.MixedGalerkin
+public import TauCeti.NumericalAnalysis.Galerkin.Mixed.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
