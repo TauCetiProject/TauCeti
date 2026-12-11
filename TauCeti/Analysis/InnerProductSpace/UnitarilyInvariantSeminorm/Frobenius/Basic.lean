@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 
-import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.InnerProductSpace.Complex
 
 /-!
 # The Frobenius seminorm

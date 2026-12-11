@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
-import TauCeti.Analysis.InnerProductSpace.Complex
-
 /-!
 # The inner product as a continuous sesquilinear map
 
@@ -18,9 +16,6 @@ bilinear form `innerₗ E`, which is defined as `innerₛₗ ℝ`. Together with
 of `TauCeti/Topology/Algebra/Module/Spaces/ContinuousLinearMap.lean`, this turns metric lowerings
 `innerSL ℝ ∘L T` into the bilinear forms `innerₗ E ∘ₗ T`, to which the algebraic API of bilinear
 forms applies.
-
-Rescaling a linear map by `(√(vol * ν))⁻¹` divides pairings of its images by `vol * ν`,
-so a pairing of `vol * a` becomes `a / ν` (`LinearMap.inner_inv_sqrt_smul_apply_eq_div_iff`).
 
 An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C ‖ξ‖ ‖η‖` has norm at most `C`
 (`ContinuousLinearMap.opNorm_le_of_norm_inner_le`). An operator `D` with
@@ -32,34 +27,6 @@ of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`.
 public section
 
 open scoped InnerProductSpace
-
-namespace LinearMap
-
-/-- If `0 < vol * ν`, scaling `P₀` by `(√(vol * ν))⁻¹` gives the pairing `a / ν` between
-`U (Q x)` and `Q y` for the rescaled map `Q` exactly when the original pairing is `vol * a`.
-
-This generalizes the normalization in `New.Filling.hasAmplitudeBlocks_smul_of_inner_eq`
-from [lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean` at `72fead1`][moments].
-
-[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
--/
-theorem inner_inv_sqrt_smul_apply_eq_div_iff {𝕜 S T : Type*} [RCLike 𝕜]
-    [AddCommMonoid S] [Module 𝕜 S] [SeminormedAddCommGroup T] [InnerProductSpace 𝕜 T]
-    (P₀ : S →ₗ[𝕜] T) (U : T →ₗ[𝕜] T) (x y : S) {vol ν : ℝ} (h : 0 < vol * ν) (a : 𝕜) :
-    let Q := (↑((√(vol * ν))⁻¹) : 𝕜) • P₀
-    ⟪U (Q x), Q y⟫_𝕜 = a / (ν : 𝕜) ↔ ⟪U (P₀ x), P₀ y⟫_𝕜 = (vol : 𝕜) * a := by
-  have hν : (ν : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (right_ne_zero_of_mul h.ne')
-  have hvol : (vol : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (left_ne_zero_of_mul h.ne')
-  have hs : ((√(vol * ν))⁻¹ : ℝ) ^ 2 = (vol * ν)⁻¹ := by
-    rw [inv_pow, Real.sq_sqrt h.le]
-  have hfactor : (‖(↑((√(vol * ν))⁻¹) : 𝕜)‖ : 𝕜) ^ 2 = ((vol : 𝕜) * (ν : 𝕜))⁻¹ := by
-    rw [RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
-    simpa only [RCLike.ofReal_pow, RCLike.ofReal_inv, RCLike.ofReal_mul] using
-      congrArg (RCLike.ofReal : ℝ → 𝕜) hs
-  simp only [LinearMap.smul_apply, map_smul, TauCeti.inner_smul_smul, hfactor]
-  rw [← div_eq_inv_mul, div_mul_eq_div_div, div_left_inj₀ hν, div_eq_iff hvol, mul_comm a]
-
-end LinearMap
 
 namespace ContinuousLinearMap
 

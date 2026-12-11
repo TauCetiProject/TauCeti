@@ -49,6 +49,8 @@ complex-linear functional as `l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
 * `TauCeti.im_inner_eq_real_inner_I_smul`: `Im ⟪x, y⟫_ℂ = ⟪i x, y⟫_ℝ` on such a space for `𝕜 = ℂ`.
 * `TauCeti.inner_smul_smul`: `⟪ζ • x, ζ • y⟫_𝕜 = ‖ζ‖ ^ 2 * ⟪x, y⟫_𝕜` for `ζ : 𝕜`.
 * `TauCeti.inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_𝕜 = ⟪x, y⟫_𝕜` when `‖ζ‖ = 1`.
+* `LinearMap.inner_inv_sqrt_smul_apply_eq_div_iff`: scaling a linear map by `(√(vol * ν))⁻¹`
+  changes a pairing of `vol * a` into `a / ν` when `0 < vol * ν`.
 * `TauCeti.real_inner_smul_smul`: `⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ` for `ζ : 𝕜` on such a
   space.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
@@ -107,6 +109,34 @@ theorem real_inner_smul_smul {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGr
     RCLike.re_ofReal_mul]
 
 end TauCeti
+
+namespace LinearMap
+
+/-- If `0 < vol * ν`, scaling `P₀` by `(√(vol * ν))⁻¹` gives the pairing `a / ν` between
+`U (Q x)` and `Q y` for the rescaled map `Q` exactly when the original pairing is `vol * a`.
+
+This generalizes the normalization in `New.Filling.hasAmplitudeBlocks_smul_of_inner_eq`
+from [lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean` at `72fead1`][moments].
+
+[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
+-/
+theorem inner_inv_sqrt_smul_apply_eq_div_iff {𝕜 S T : Type*} [RCLike 𝕜]
+    [AddCommMonoid S] [Module 𝕜 S] [SeminormedAddCommGroup T] [InnerProductSpace 𝕜 T]
+    (P₀ : S →ₗ[𝕜] T) (U : T →ₗ[𝕜] T) (x y : S) {vol ν : ℝ} (h : 0 < vol * ν) (a : 𝕜) :
+    ⟪U (((↑((√(vol * ν))⁻¹) : 𝕜) • P₀) x), ((↑((√(vol * ν))⁻¹) : 𝕜) • P₀) y⟫_𝕜 =
+      a / (ν : 𝕜) ↔ ⟪U (P₀ x), P₀ y⟫_𝕜 = (vol : 𝕜) * a := by
+  have hν : (ν : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (right_ne_zero_of_mul h.ne')
+  have hvol : (vol : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (left_ne_zero_of_mul h.ne')
+  have hs : ((√(vol * ν))⁻¹ : ℝ) ^ 2 = (vol * ν)⁻¹ := by
+    rw [inv_pow, Real.sq_sqrt h.le]
+  have hfactor : (‖(↑((√(vol * ν))⁻¹) : 𝕜)‖ : 𝕜) ^ 2 = ((vol : 𝕜) * (ν : 𝕜))⁻¹ := by
+    rw [RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
+    simpa only [RCLike.ofReal_pow, RCLike.ofReal_inv, RCLike.ofReal_mul] using
+      congrArg (RCLike.ofReal : ℝ → 𝕜) hs
+  simp only [LinearMap.smul_apply, map_smul, TauCeti.inner_smul_smul, hfactor]
+  rw [← div_eq_inv_mul, div_mul_eq_div_div, div_left_inj₀ hν, div_eq_iff hvol, mul_comm a]
+
+end LinearMap
 
 namespace Set.Pairwise
 
