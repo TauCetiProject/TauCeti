@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MarkedRow
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MarkedRow.Basic
 public import TauCeti.RingTheory.Valuation.ColengthDvd
 
 /-!
@@ -27,9 +27,7 @@ public noncomputable section
 open Module
 open scoped TensorProduct
 
-namespace TauCeti.ThetaLift
-
-open DualWeylModule
+namespace TauCeti.DualWeylModule
 
 variable {K ι C V : Type*} [CommRing K] [AddCommMonoid V] [Module K V] {n : ℕ}
   (μ : ι → YoungDiagram) (j : ι → Fin n) (O : Subring K)
@@ -59,6 +57,14 @@ def markedRowIntegralVectors (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ
         (markedRowScale μ j u (e c x)) T ∈ O := by
   simp [markedRowIntegralVectors, markedRowCoordinateTest, Prod.forall]
 
+/-- Pulling back a marked-row lattice along a linear map precomposes its evaluations. -/
+@[simp] theorem comap_markedRowIntegralVectors {U : Type*} [AddCommMonoid U] [Module K U]
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K) (f : U →ₗ[K] V) :
+    (markedRowIntegralVectors μ j O e u).comap (f.restrictScalars O) =
+      markedRowIntegralVectors μ j O (fun c ↦ (e c).comp f) u := by
+  ext x
+  simp [LinearMap.comp_apply]
+
 /-- The integral tableau coordinate at the chosen evaluation of a vector in the marked-row
 lattice. -/
 def markedRowCoord (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K)
@@ -70,8 +76,9 @@ def markedRowCoord (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)
         (Subtype.val_injective : Function.Injective (Subtype.val : O → K))) fun x ↦ by
       have hx : (x : V) ∈ Submodule.integralVectors O (markedRowCoordinateTest μ j O e u) := by
         simpa only [SetLike.mem_coe, markedRowIntegralVectors] using x.property
-      simp only [Submodule.integralVectors_def, Submodule.mem_iInf, Submodule.mem_comap] at hx
-      simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hx a
+      simpa only [LinearMap.mem_range, ← Set.mem_range, Algebra.linearMap_apply,
+        LinearMap.comp_apply, Submodule.subtype_apply] using
+        (Submodule.mem_integralVectors_iff O _).mp hx a
 
 /-- Coercing an integral marked-row coordinate to the ambient ring gives the corresponding
 Weyl tensor coordinate. -/
@@ -106,8 +113,25 @@ theorem markedRowIntegralVectors_one_le
 
 end Finite
 
-/-- The colength of the marked-row lattice tested at `p * u` in the one tested at `u`
-divides `p` to the sum of the marked-row degrees over all evaluations and tableaux.
+/-- A vector in the lattice tested at `p * u` belongs to the lattice tested at `u` exactly
+when each of its integral coordinates is divisible in `O` by `p` to its marked-row degree. -/
+theorem mem_markedRowIntegralVectors_iff_dvd [Fintype ι]
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K))
+    (p : Kˣ) (hp : (p : K) ∈ O) (u : ι → K)
+    (x : markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)) :
+    (x : V) ∈ markedRowIntegralVectors μ j O e u ↔
+      ∀ a : C × (∀ w, BoundedSSYT n (μ w)),
+        (⟨(p : K), hp⟩ : O) ^ (∑ w, (a.2 w).weight (j w)) ∣
+          markedRowCoord μ j O e (fun w ↦ (p : K) * u w) a x := by
+  simp only [mem_markedRowIntegralVectors_iff, Prod.forall, dvd_def]
+  refine forall_congr' fun c ↦
+    (forall_repr_markedRowScale_mem_iff μ j O.toSubsemiring p u (e c x)).trans ?_
+  refine forall_congr' fun T ↦ exists_congr fun d ↦ ?_
+  rw [← Subtype.coe_inj]
+  simp only [coe_markedRowCoord, Subring.coe_mul, Subring.coe_pow]
+
+/-- In the ambient lattice tested at `p * u`, the sublattice tested at `u` has colength
+dividing `p` to the sum of the marked-row degrees over all evaluations and tableaux.
 The evaluations need not be independent or surjective. For complementary direct and mirror
 shifts, take `u w` to be `p⁻¹` on the direct factors and `1` on the others. -/
 theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fintype C]
@@ -134,16 +158,7 @@ theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fint
   refine hc.map M.subtype (by simp [M]) ?_
   intro x hx
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
-  apply (mem_markedRowIntegralVectors_iff μ j O e _).mpr
-  intro c
-  apply (forall_repr_markedRowScale_mem_iff μ j O.toSubsemiring p u (e c y)).mpr
-  intro T
-  have hdiv : q ^ degree (c, T) ∣ f (c, T) y :=
-    Ideal.mem_span_singleton.mp (Submodule.mem_comap.mp ((Submodule.mem_iInf _).mp hy (c, T)))
-  obtain ⟨d, hd⟩ := hdiv
-  refine ⟨d, ?_⟩
-  rw [← coe_markedRowCoord μ j O e (fun w ↦ (p : K) * u w) (c, T) y]
-  simpa only [f, Subring.coe_mul, Subring.coe_pow, q, Subtype.coe_mk, degree]
-    using congrArg (fun z : O ↦ (z : K)) hd
+  exact (mem_markedRowIntegralVectors_iff_dvd μ j O e p hp u y).mpr fun a ↦
+    Ideal.mem_span_singleton.mp (Submodule.mem_comap.mp ((Submodule.mem_iInf _).mp hy a))
 
-end TauCeti.ThetaLift
+end TauCeti.DualWeylModule
