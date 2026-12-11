@@ -11,10 +11,11 @@ import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 /-!
 # Switching a signing at a vertex
 
-Switching a signing `s : G.edgeSet → ℤˣ` of a simple graph `G` at a vertex `v` negates the signs
-of the edges at `v` and keeps the others. The 2-lifts of `G` along `s` and along the switched
-signing are isomorphic: the isomorphism exchanges the two vertices `(v, false)` and `(v, true)`
-over `v` and fixes every other vertex. By the Bilu–Linial factorization
+Switching a signing `s : G.edgeSet → ℤˣ` of a simple graph `G` at a vertex `v`
+(`SimpleGraph.switchSigning`) negates the signs of the edges at `v` and keeps the others. The
+2-lifts of `G` along `s` and along the switched signing are isomorphic, by the explicit
+isomorphism `SimpleGraph.twoLiftSwitchSigningIso`, which exchanges the two vertices `(v, false)`
+and `(v, true)` over `v` and fixes every other vertex. By the Bilu–Linial factorization
 `SimpleGraph.charpoly_adjMatrix_twoLift`, the two signed adjacency matrices then have the same
 characteristic polynomial, so the spectrum of a signed adjacency matrix depends only on the
 switching class of the signing.
@@ -25,23 +26,23 @@ cover, with `SimpleGraph.signedAdjMatrix_neg`).
 
 ## Main definitions
 
-* `SimpleGraph.switchSigning G s v`: the signing `s` switched at `v`.
+* `SimpleGraph.twoLiftSwitchSigningIso G s v`: the isomorphism of 2-lifts exchanging `(v, false)`
+  and `(v, true)`.
 
 ## Main results
 
-* `SimpleGraph.switchSigning_apply_of_mem`, `SimpleGraph.switchSigning_apply_of_notMem`: the
-  signs of the edges at `v` are negated, the others kept.
-* `SimpleGraph.switchSigning_switchSigning`: switching twice at the same vertex is the identity.
-* `SimpleGraph.twoLift_switchSigning`: switching gives an isomorphic 2-lift and the same
-  characteristic polynomial of the signed adjacency matrix.
+* `SimpleGraph.charpoly_signedAdjMatrix_switchSigning`: switching leaves the characteristic
+  polynomial of the signed adjacency matrix unchanged.
+* `SimpleGraph.twoLift_switchSigning`: there is an isomorphism of 2-lifts, and the characteristic
+  polynomials agree.
 
 ## References
 
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, author's manuscript, 2025, §44.2,
-  p. 350.
+  p. 350, for 2-lifts and their spectra.
 
-The proof follows B. Braams, `lean-ASGT`, `ASGT/ExpanderGraphs/Lifts.lean`
-(<https://github.com/bjbraams/lean-ASGT>).
+The switching construction and its proof follow B. Braams, `lean-ASGT`,
+`ASGT/ExpanderGraphs/Lifts.lean` (<https://github.com/bjbraams/lean-ASGT>).
 -/
 
 public section
@@ -52,67 +53,59 @@ namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] (G : SimpleGraph V)
 
-/-- Switching a signing `s` of `G` at the vertex `v` negates the signs of the edges at `v` and
-keeps the signs of the other edges. -/
-def switchSigning (s : G.edgeSet → ℤˣ) (v : V) : G.edgeSet → ℤˣ :=
-  fun e ↦ if v ∈ (e : Sym2 V) then -s e else s e
+/-- The isomorphism from the 2-lift along the signing `s` switched at `v` to the 2-lift along
+`s`: it exchanges the two vertices `(v, false)` and `(v, true)` over `v` and fixes every other
+vertex. -/
+def twoLiftSwitchSigningIso (s : G.edgeSet → ℤˣ) (v : V) :
+    G.twoLift (G.switchSigning s v) ≃g G.twoLift s where
+  toEquiv := Equiv.swap (v, false) (v, true)
+  map_rel_iff' := by
+    -- the swap flips the sheet over `v` and fixes the sheets over the other vertices
+    have hf (p : V × Bool) :
+        Equiv.swap (v, false) (v, true) p = (p.1, if v = p.1 then !p.2 else p.2) := by
+      rcases p with ⟨x, b⟩
+      by_cases hx : v = x
+      · subst hx
+        cases b <;> simp
+      · simp [Equiv.swap_apply_def, hx, Ne.symm hx]
+    have hneg (u : ℤˣ) : -u = 1 ↔ u ≠ 1 := by rw [Int.units_ne_iff_eq_neg, neg_eq_iff_eq_neg]
+    rintro ⟨x, b⟩ ⟨y, c⟩
+    simp only [hf, twoLift_adj]
+    refine exists_congr fun hxy ↦ ?_
+    have hne : x ≠ y := hxy.ne
+    by_cases hx : v = x <;> by_cases hy : v = y
+    · exact (hne (hx.symm.trans hy)).elim
+    all_goals
+      cases b <;> cases c <;>
+        simp [Sym2.mem_iff, hx, hy, hneg, hne, hne.symm]
 
 variable {G}
 
-/-- The sign of an edge after switching at `v`: negated if the edge contains `v`, unchanged
-otherwise. -/
-theorem switchSigning_apply (s : G.edgeSet → ℤˣ) (v : V) (e : G.edgeSet) :
-    G.switchSigning s v e = if v ∈ (e : Sym2 V) then -s e else s e := (rfl)
-
-/-- Switching at `v` negates the sign of an edge at `v`. -/
+/-- The isomorphism `SimpleGraph.twoLiftSwitchSigningIso` exchanges `(v, false)` and `(v, true)`.
+-/
 @[simp]
-theorem switchSigning_apply_of_mem {s : G.edgeSet → ℤˣ} {v : V} {e : G.edgeSet}
-    (h : v ∈ (e : Sym2 V)) : G.switchSigning s v e = -s e := by
-  simp [switchSigning_apply, h]
-
-/-- Switching at `v` keeps the sign of an edge not containing `v`. -/
-@[simp]
-theorem switchSigning_apply_of_notMem {s : G.edgeSet → ℤˣ} {v : V} {e : G.edgeSet}
-    (h : v ∉ (e : Sym2 V)) : G.switchSigning s v e = s e := by
-  simp [switchSigning_apply, h]
-
-/-- Switching twice at the same vertex gives back the original signing. -/
-@[simp]
-theorem switchSigning_switchSigning (s : G.edgeSet → ℤˣ) (v : V) :
-    G.switchSigning (G.switchSigning s v) v = s := by
-  funext e
-  by_cases h : v ∈ (e : Sym2 V) <;> simp [h]
+theorem twoLiftSwitchSigningIso_apply (s : G.edgeSet → ℤˣ) (v : V) (p : V × Bool) :
+    G.twoLiftSwitchSigningIso s v p = Equiv.swap (v, false) (v, true) p := (rfl)
 
 variable (G)
 
-/-- **Switching.** Switching a signing at a vertex `v` gives an isomorphic 2-lift, by the map
-exchanging `(v, false)` and `(v, true)`, and leaves the characteristic polynomial of the signed
-adjacency matrix unchanged (Spielman, §44.2). -/
+/-- Switching a signing at a vertex leaves the characteristic polynomial of the signed adjacency
+matrix unchanged. -/
+@[simp]
+theorem charpoly_signedAdjMatrix_switchSigning [Fintype V] [DecidableRel G.Adj]
+    (s : G.edgeSet → ℤˣ) (v : V) :
+    (signedAdjMatrix G (switchSigning G s v)).charpoly = (signedAdjMatrix G s).charpoly := by
+  have h := Iso.charpoly_adjMatrix_eq ℤ (G.twoLiftSwitchSigningIso s v)
+  rw [charpoly_adjMatrix_twoLift, charpoly_adjMatrix_twoLift] at h
+  simpa using (charpoly_monic (G.adjMatrix ℤ)).isRegular.left h
+
+/-- **Switching.** Switching a signing at a vertex `v` gives an isomorphic 2-lift and leaves the
+characteristic polynomial of the signed adjacency matrix unchanged. The isomorphism used is
+`SimpleGraph.twoLiftSwitchSigningIso`, which exchanges `(v, false)` and `(v, true)`. -/
 theorem twoLift_switchSigning [Fintype V] [DecidableRel G.Adj]
     (s : G.edgeSet → ℤˣ) (v : V) :
     Nonempty (twoLift G (switchSigning G s v) ≃g twoLift G s) ∧
-      (signedAdjMatrix G (switchSigning G s v)).charpoly = (signedAdjMatrix G s).charpoly := by
-  let f (p : V × Bool) : V × Bool := (p.1, if v = p.1 then !p.2 else p.2)
-  have hf : Function.Involutive f := by
-    rintro ⟨x, b⟩
-    by_cases hx : v = x <;> simp [f, hx]
-  have hneg (u : ℤˣ) : -u = 1 ↔ u ≠ 1 := by
-    rcases Int.units_eq_one_or u with h | h <;> simp [h]
-  let e : twoLift G (switchSigning G s v) ≃g twoLift G s :=
-    { toEquiv := hf.toPerm f
-      map_rel_iff' := by
-        rintro ⟨x, b⟩ ⟨y, c⟩
-        simp only [Function.Involutive.coe_toPerm, twoLift_adj, f]
-        refine exists_congr fun hxy ↦ ?_
-        have hne : x ≠ y := hxy.ne
-        by_cases hx : v = x <;> by_cases hy : v = y
-        · exact (hne (hx.symm.trans hy)).elim
-        all_goals
-          cases b <;> cases c <;>
-            simp [switchSigning, Sym2.mem_iff, hx, hy, hneg, hne, hne.symm] }
-  have h := Iso.charpoly_adjMatrix_eq ℤ e
-  rw [charpoly_adjMatrix_twoLift, charpoly_adjMatrix_twoLift] at h
-  refine ⟨⟨e⟩, ?_⟩
-  simpa using (charpoly_monic (G.adjMatrix ℤ)).isRegular.left h
+      (signedAdjMatrix G (switchSigning G s v)).charpoly = (signedAdjMatrix G s).charpoly :=
+  ⟨⟨G.twoLiftSwitchSigningIso s v⟩, G.charpoly_signedAdjMatrix_switchSigning s v⟩
 
 end SimpleGraph
