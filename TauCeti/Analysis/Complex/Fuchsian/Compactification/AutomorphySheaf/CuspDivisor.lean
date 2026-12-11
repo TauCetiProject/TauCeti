@@ -40,8 +40,9 @@ In odd weight the role of `C` is played by the divisor `C_reg` of the regular cu
 * `Subgroup.CompactifiedQuotient.cuspDivisor`: the cusp divisor `C`, of degree the number of
   cusps (`Subgroup.CompactifiedQuotient.degree_cuspDivisor`).
 * `Subgroup.CompactifiedQuotient.regularCuspDivisor`: the divisor `C_reg` of the cusps that are
-  regular for a subgroup `Γ'` of `SL(2, ℝ)` (`Subgroup.CuspOrbit.IsRegular`), of degree the number
-  of regular cusps (`Subgroup.CompactifiedQuotient.degree_regularCuspDivisor`).
+  regular for a subgroup `Γ'` of `SL(2, ℝ)` (`Subgroup.CuspOrbit.IsRegular`), supported on the
+  regular cusps (`Subgroup.CompactifiedQuotient.mem_support_regularCuspDivisor`), of degree the
+  number of regular cusps (`Subgroup.CompactifiedQuotient.degree_regularCuspDivisor`).
 * `Subgroup.CompactifiedQuotient.isZeroAt_iff_le_order_ofCusp`: vanishing at a cusp in terms of
   the order of `F / f ^ n`.
 * `Subgroup.CompactifiedQuotient.forall_isZeroAt_iff`: the global sections of weight `2 n`
@@ -130,6 +131,12 @@ theorem regularCuspDivisor_ofCusp_of_not_isRegular {C : Γ.CuspOrbit} (hC : ¬C.
     regularCuspDivisor Γ' (ofCusp C) = 0 := by
   classical
   simp [regularCuspDivisor, ← WeilDivisor.coeff_eq_apply, hC]
+
+/-- The support of the regular cusp divisor is the set of regular cusps. -/
+@[simp]
+theorem mem_support_regularCuspDivisor {x : Γ.CompactifiedQuotient} :
+    x ∈ (regularCuspDivisor Γ').support ↔ ∃ C : Γ.CuspOrbit, C.IsRegular Γ' ∧ ofCusp C = x := by
+  simp [regularCuspDivisor]
 
 /-- The regular cusp divisor is effective. -/
 theorem regularCuspDivisor_nonneg : 0 ≤ regularCuspDivisor Γ' (Γ := Γ) :=

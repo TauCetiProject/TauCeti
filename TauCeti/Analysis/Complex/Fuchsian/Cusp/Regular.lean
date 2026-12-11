@@ -235,6 +235,8 @@ theorem isRegular_iff_isRegularAtInfty
     (hD : D.cuspOrbit = C) (hs : (s : PSL(2, ℝ)) = D.scaling) :
     C.IsRegular Γ' ↔ (ConjAct.toConjAct (Matrix.SpecialLinearGroup.mapGL ℝ s) •
       Γ'.map (Matrix.SpecialLinearGroup.mapGL ℝ)).IsRegularAtInfty := by
+  have htr := Matrix.SpecialLinearGroup.mapGL_transvection_zero_one (S := ℝ) D.width
+  simp only [Algebra.algebraMap_self, RingHom.id_apply] at htr
   constructor
   · intro hC
     obtain ⟨g, hgΓ, hg, h1⟩ := hC.exists_conj_eq_one hD hs
@@ -243,9 +245,7 @@ theorem isRegular_iff_isRegularAtInfty
         GeneralLinearGroup.upperRightHom D.width := by
       refine (TauCeti.UpperHalfPlane.coe_eq_upperRightHom_iff.mp
         (TauCeti.Subgroup.CuspDatum.coe_conj_eq_upperRightHom hs hg)).resolve_right fun h ↦ ?_
-      rw [← TauCeti.UpperHalfPlane.mapGL_transvection_eq_upperRightHom,
-        ← Matrix.SpecialLinearGroup.mapGL_neg,
-        Matrix.SpecialLinearGroup.mapGL_inj] at h
+      rw [← htr, ← Matrix.SpecialLinearGroup.mapGL_neg, Matrix.SpecialLinearGroup.mapGL_inj] at h
       have h11 : (s * g * s⁻¹) 1 1 =
           (-Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) D.width) 1 1 := by
         rw [h]
@@ -271,8 +271,7 @@ theorem isRegular_iff_isRegularAtInfty
         QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_mul, mul_right_cancel_iff,
         mul_left_cancel_iff] at hconj
       exact hconj.trans hg
-    rw [← TauCeti.UpperHalfPlane.mapGL_transvection_eq_upperRightHom,
-      Matrix.SpecialLinearGroup.mapGL_inj] at ht
+    rw [← htr, Matrix.SpecialLinearGroup.mapGL_inj] at ht
     refine (isRegular_iff_of_cuspOrbit_eq hΓ hD).mpr ⟨t, htΓ, hgen, ?_⟩
     rw [CuspDatum.trace_eq_two_mul_conj hs hgen, ht]
     simp

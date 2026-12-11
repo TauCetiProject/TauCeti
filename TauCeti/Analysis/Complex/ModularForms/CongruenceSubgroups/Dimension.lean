@@ -26,7 +26,7 @@ and `ε₃` elliptic points of orders `2` and `3` and `ε∞` cusps. The modular
 of `𝒪(D_k)`, of degree `k (g - 1) + ⌊k / 4⌋ ε₂ + ⌊k / 3⌋ ε₃ + (k / 2) ε∞`, and the cusp forms are
 the global sections of `𝒪(D_k - C)` for the sum `C` of the cusps
 (`Subgroup.cuspFormEquivDivisorSections`), a cusp form being the lift of the meromorphic function
-of its section (`Subgroup.meromorphicLift_toMeromorphic_cuspFormEquivDivisorSections`). In any
+of its section (`Subgroup.coe_cuspFormEquivDivisorSections_symm_apply`). In any
 weight, an injective map from the global sections to the meromorphic functions on `X(H)`, with a
 criterion for vanishing at the cusps, identifies the cusp forms with the global sections of a
 divisor (`CuspForm.equivDivisorSections`); the odd weights use it too. The genus formula
@@ -223,17 +223,20 @@ theorem toMeromorphic_cuspFormEquivDivisorSections (f : CuspForm H (2 * n)) :
         (modularFormEquivAutomorphySections H _ (f : ModularForm H (2 * n))) :=
   CuspForm.toMeromorphic_equivDivisorSections _ _ _ f
 
-/-- The cusp form `f` is the lift `(φ ∘ π) f_ω ^ n` of the meromorphic function `φ` of its global
-section of `𝒪(D_{2 n} - C)`, where `π^* ω = f_ω(τ) dτ`. -/
-theorem meromorphicLift_toMeromorphic_cuspFormEquivDivisorSections (f : CuspForm H (2 * n)) :
-    meromorphicLift ω hω n
-      (divisorSections.toMeromorphic _ (cuspFormEquivDivisorSections hω hω₀ n f)) = f := by
+/-- The cusp form attached to a global section `s` of `𝒪(D_{2 n} - C)` is the lift
+`(φ ∘ π) f_ω ^ n` of the meromorphic function `φ` of `s`, where `π^* ω = f_ω(τ) dτ`. -/
+@[simp]
+theorem coe_cuspFormEquivDivisorSections_symm_apply
+    (s : divisorSections (automorphyDivisor ω n - cuspDivisor (H.map sl2zToPSL2R)) ⊤) :
+    ⇑((cuspFormEquivDivisorSections hω hω₀ n).symm s) =
+      meromorphicLift ω hω n (divisorSections.toMeromorphic _ s) := by
+  obtain ⟨f, rfl⟩ := (cuspFormEquivDivisorSections hω hω₀ n).surjective s
   funext τ
-  rw [toMeromorphic_cuspFormEquivDivisorSections, meromorphicLift_def,
-    comap_automorphySectionsToMeromorphic_mul]
-  exact MeromorphicFunction.finitePart_of_eq_coe
+  rw [LinearEquiv.symm_apply_apply, toMeromorphic_cuspFormEquivDivisorSections,
+    meromorphicLift_def, comap_automorphySectionsToMeromorphic_mul]
+  exact (MeromorphicFunction.finitePart_of_eq_coe
     (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
-      (CuspFormClass.holo f τ).continuousAt)
+      (CuspFormClass.holo f τ).continuousAt)).symm
 
 end CuspDivisor
 

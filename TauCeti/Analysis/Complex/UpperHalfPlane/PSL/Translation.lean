@@ -104,23 +104,16 @@ theorem denom_of_coe_eq_upperRightHom {M : SL(2, ℝ)} {w : ℝ}
   simp [denom, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
     (entries_of_coe_eq_upperRightHom hM).1]
 
-/-- The image in `GL(2, ℝ)` of the transvection `[1, x; 0, 1]` is Mathlib's translation matrix
-`Matrix.GeneralLinearGroup.upperRightHom x`. -/
-theorem mapGL_transvection_eq_upperRightHom (x : ℝ) :
-    Matrix.SpecialLinearGroup.mapGL ℝ
-        (Matrix.SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x) =
-      Matrix.GeneralLinearGroup.upperRightHom x :=
-  Matrix.SpecialLinearGroup.mapGL_transvection_zero_one x
-
 /-- A matrix of `SL(2, ℝ)` lifts the translation by `x` exactly when its image in `GL(2, ℝ)` is
 `±[1, x; 0, 1]`. -/
 theorem coe_eq_upperRightHom_iff {M : SL(2, ℝ)} {x : ℝ} :
     (M : PSL(2, ℝ)) = upperRightHom x ↔
       Matrix.SpecialLinearGroup.mapGL ℝ M = Matrix.GeneralLinearGroup.upperRightHom x ∨
         Matrix.SpecialLinearGroup.mapGL ℝ M = -Matrix.GeneralLinearGroup.upperRightHom x := by
-  rw [upperRightHom_apply, mk_eq_mk_iff, ← mapGL_transvection_eq_upperRightHom,
-    ← Matrix.SpecialLinearGroup.mapGL_neg, Matrix.SpecialLinearGroup.mapGL_inj,
-    Matrix.SpecialLinearGroup.mapGL_inj]
+  have htr := Matrix.SpecialLinearGroup.mapGL_transvection_zero_one (S := ℝ) x
+  simp only [Algebra.algebraMap_self, RingHom.id_apply] at htr
+  rw [upperRightHom_apply, mk_eq_mk_iff, ← htr, ← Matrix.SpecialLinearGroup.mapGL_neg,
+    Matrix.SpecialLinearGroup.mapGL_inj, Matrix.SpecialLinearGroup.mapGL_inj]
   exact or_congr eq_comm ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [h, neg_neg]⟩
 
 open scoped Pointwise in

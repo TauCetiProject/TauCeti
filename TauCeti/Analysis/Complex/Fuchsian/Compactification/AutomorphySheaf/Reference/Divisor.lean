@@ -294,6 +294,7 @@ theorem referenceLift_apply {φ : MeromorphicFunction Γ.CompactifiedQuotient} {
     (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt hr.meromorphicAt h2))
 
 /-- **A global section is the lift of its meromorphic function** `F / r`. -/
+@[simp]
 theorem referenceLift_automorphySectionsToMeromorphic
     (F : automorphySections Γ' k (univ : Set Γ.CompactifiedQuotient)) :
     hr.referenceLift (hr.automorphySectionsToMeromorphic ω hΓ hω hω₀ F) = F := by
@@ -364,6 +365,7 @@ def referenceDivisor : WeilDivisor Γ.CompactifiedQuotient :=
     (hr.referenceFunctionDivisor ω hΓ hω hω₀ + automorphyDivisor ω k)
 
 /-- The coefficient of `D_k` at `x` is `⌊(ord_x ψ + D_{2 k}(x)) / 2⌋`. -/
+@[simp]
 theorem referenceDivisor_apply (x : Γ.CompactifiedQuotient) :
     hr.referenceDivisor ω hΓ hω hω₀ x =
       (hr.referenceFunctionDivisor ω hΓ hω hω₀ x + automorphyDivisor ω k x) / 2 := by
