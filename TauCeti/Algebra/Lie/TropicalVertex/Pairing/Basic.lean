@@ -29,7 +29,7 @@ noncomputable section
 
 namespace TauCeti
 
-variable {R Γ Λ Γ' Λ' : Type*} [CommRing R]
+variable {R Γ Λ Γ' Λ' : Type*} [CommSemiring R]
   [AddCommMonoid Γ] [AddCommMonoid Λ] [AddCommMonoid Γ'] [AddCommMonoid Λ']
 
 variable {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {ρ : Γ →+ Λ} {ρ' : Γ' →+ Λ'}

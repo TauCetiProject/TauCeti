@@ -32,9 +32,13 @@ open scoped DirectSum
 
 namespace TauCeti.TropicalVertex
 
-variable {R Γ Λ : Type*} [CommRing R] [AddCommMonoid Γ] [AddCommMonoid Λ]
+variable {R Γ Λ : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
 
-variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (U : Submodule R (Λ →+ R))
+variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
+
+section Characters
+
+variable [CommSemiring R] (U : Submodule R (Λ →+ R))
 
 /-- The degree-`n` tangent characters that belong to `U`. -/
 def restrictedCharacters (n : Γ) : Submodule R (characters d ρ R n) :=
@@ -45,6 +49,10 @@ the selected submodule. -/
 @[simp]
 theorem mem_restrictedCharacters {n : Γ} {m : characters d ρ R n} :
     m ∈ restrictedCharacters d ρ U n ↔ m.val ∈ U := Iff.rfl
+
+end Characters
+
+variable [CommRing R] (U : Submodule R (Λ →+ R))
 
 /-- The bracket of selected tangent characters belongs to the selected characters in the
 sum degree. -/
