@@ -11,6 +11,7 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Replicate
+import Mathlib.Combinatorics.SimpleGraph.Finsubgraph
 
 /-!
 # The perfect graph theorem
@@ -122,8 +123,9 @@ private theorem IsPerfect.colorable_compl_of_indepNum_le [Finite V] (hG : G.IsPe
     have hα : (G.induce (K : Set V)ᶜ).indepNum ≤ n := by
       obtain ⟨A, hA⟩ := (G.induce (K : Set V)ᶜ).exists_isNIndepSet_indepNum
       generalize (G.induce (K : Set V)ᶜ).indepNum = m at hA ⊢
-      rw [← isNClique_compl, ← induce_compl, isNClique_induce_iff, isNClique_compl] at hA
-      have hdisj : Disjoint (A.map (.subtype _)) K :=
+      rw [induce_eq_coe_induce_top] at hA
+      replace hA := (isNIndepSet_induce G).1 hA
+      have hdisj : Disjoint (A.map ⟨Subtype.val, Subtype.val_injective⟩) K :=
         Finset.disjoint_coe.1 (Set.subset_compl_iff_disjoint_right.1 (Finset.map_subtype_subset A))
       have hle := hA.isIndepSet.card_le_indepNum
       rw [hA.card_eq] at hle
@@ -132,6 +134,25 @@ private theorem IsPerfect.colorable_compl_of_indepNum_le [Finite V] (hG : G.IsPe
     have h := ih (hG.induce _) hα
     rw [← induce_compl] at h
     exact ((isIndepSet_compl G).2 hK).colorable_succ h
+
+/-- The complement of a perfect graph without independent sets of `n + 1` vertices can be
+coloured with `n` colours. The graph can be infinite: each finite subgraph of the complement is
+coloured by the finite case, and compactness
+(`SimpleGraph.nonempty_hom_of_forall_finite_subgraph_hom`) gives a colouring of the whole graph. -/
+theorem IsPerfect.colorable_compl_of_indepSetFree (hG : G.IsPerfect) {n : ℕ}
+    (h : G.IndepSetFree (n + 1)) : Gᶜ.Colorable n := by
+  refine nonempty_hom_of_forall_finite_subgraph_hom (F := ⊤) fun G' hG' ↦ ?_
+  have : Finite G'.verts := hG'.to_subtype
+  -- the subgraph of `G` induced on the vertices of `G'` has independence number at most `n`
+  have hfree : (Gᶜ.induce G'.verts).CliqueFree (n + 1) :=
+    ((cliqueFree_compl G).2 h).comap ⟨(Embedding.induce _).toCopy⟩
+  have hα : (G.induce G'.verts).indepNum ≤ n := by
+    rw [← cliqueNum_compl, ← induce_compl]
+    exact Nat.lt_succ_iff.1 hfree.cliqueNum_lt
+  have hc := (hG.induce _).colorable_compl_of_indepNum_le hα
+  rw [← induce_compl] at hc
+  -- `G'` is a subgraph of the subgraph of `Gᶜ` induced on its vertices
+  exact Hom.comp hc.some ⟨id, fun h ↦ G'.adj_sub h⟩
 
 /-- The complement of a finite perfect graph can be coloured with as many colours as the
 independence number of the graph: a finite perfect graph is covered by `α(G)` cliques. -/
