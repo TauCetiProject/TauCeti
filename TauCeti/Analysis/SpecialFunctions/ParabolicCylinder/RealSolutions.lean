@@ -30,24 +30,24 @@ nothing. This file proves that, the equation, the initial values and the Wronski
 
 ## Main definitions
 
-* `TauCeti.parabolicCylinderWZero`, `TauCeti.parabolicCylinderWDerivZero`: the initial values
+* `Real.parabolicCylinderWZero`, `Real.parabolicCylinderWDerivZero`: the initial values
   `W(a, 0)` and `W′(a, 0)` (DLMF 12.14.1–12.14.2).
-* `TauCeti.parabolicCylinderW`: the real solution `W(a, x)`.
+* `Real.parabolicCylinderW`: the real solution `W(a, x)`.
 
 ## Main results
 
-* `TauCeti.ofReal_parabolicCylinderW`: the complex expression defining `W(a, x)` is real, and
+* `Real.ofReal_parabolicCylinderW`: the complex expression defining `W(a, x)` is real, and
   equals `W(a, x)`.
-* `TauCeti.contDiff_parabolicCylinderW`: `W(a, ·)` is `C^n` on `ℝ` for every `n`, including
+* `Real.contDiff_parabolicCylinderW`: `W(a, ·)` is `C^n` on `ℝ` for every `n`, including
   analytic.
-* `TauCeti.hasDerivAt_deriv_parabolicCylinderW`, `TauCeti.deriv_deriv_parabolicCylinderW`: the
+* `Real.hasDerivAt_deriv_parabolicCylinderW`, `Real.deriv_deriv_parabolicCylinderW`: the
   equation `W'' = (a − x²/4) W` (DLMF 12.2.3).
-* `TauCeti.parabolicCylinderW_zero_right`, `TauCeti.deriv_parabolicCylinderW_zero_right`: the
+* `Real.parabolicCylinderW_zero_right`, `Real.deriv_parabolicCylinderW_zero_right`: the
   initial values DLMF 12.14.1–12.14.2.
-* `TauCeti.parabolicCylinderWZero_pos`, `TauCeti.parabolicCylinderWDerivZero_neg`,
-  `TauCeti.parabolicCylinderWZero_mul_parabolicCylinderWDerivZero`: `W(a, 0) > 0`,
+* `Real.parabolicCylinderWZero_pos`, `Real.parabolicCylinderWDerivZero_neg`,
+  `Real.parabolicCylinderWZero_mul_parabolicCylinderWDerivZero`: `W(a, 0) > 0`,
   `W′(a, 0) < 0` and `W(a, 0) W′(a, 0) = −½`.
-* `TauCeti.parabolicCylinderW_mul_deriv_neg_sub`: the Wronskian `𝒲{W(a, x), W(a, −x)} = 1`
+* `Real.parabolicCylinderW_mul_deriv_neg_sub`: the Wronskian `𝒲{W(a, x), W(a, −x)} = 1`
   (DLMF 12.14.3).
 
 ## References
@@ -69,49 +69,57 @@ open Complex
 
 open scoped Real ComplexConjugate
 
-namespace TauCeti
+namespace Real
+
+open TauCeti
 
 /-- The initial value `W(a, 0) = 2^{−3/4} |Γ(¼ + ia/2) / Γ(¾ + ia/2)|^{1/2}` of the real solution
 `W(a, x)` (DLMF 12.14.1). -/
 def parabolicCylinderWZero (a : ℝ) : ℝ :=
-  2 ^ (-3 / 4 : ℝ) * Real.sqrt ‖Gamma (1 / 4 + I * a / 2) / Gamma (3 / 4 + I * a / 2)‖
+  2 ^ (-3 / 4 : ℝ) *
+    Real.sqrt ‖Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2)‖
 
 /-- The defining formula of `W(a, 0)`. -/
 theorem parabolicCylinderWZero_def (a : ℝ) : parabolicCylinderWZero a =
-    2 ^ (-3 / 4 : ℝ) * Real.sqrt ‖Gamma (1 / 4 + I * a / 2) / Gamma (3 / 4 + I * a / 2)‖ :=
+    2 ^ (-3 / 4 : ℝ) *
+      Real.sqrt ‖Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2)‖ :=
   (rfl)
 
 /-- The initial derivative `W′(a, 0) = −2^{−1/4} |Γ(¾ + ia/2) / Γ(¼ + ia/2)|^{1/2}` of the real
 solution `W(a, x)` (DLMF 12.14.2). -/
 def parabolicCylinderWDerivZero (a : ℝ) : ℝ :=
-  -(2 ^ (-1 / 4 : ℝ)) * Real.sqrt ‖Gamma (3 / 4 + I * a / 2) / Gamma (1 / 4 + I * a / 2)‖
+  -(2 ^ (-1 / 4 : ℝ)) *
+    Real.sqrt ‖Complex.Gamma (3 / 4 + I * a / 2) / Complex.Gamma (1 / 4 + I * a / 2)‖
 
 /-- The defining formula of `W′(a, 0)`. -/
 theorem parabolicCylinderWDerivZero_def (a : ℝ) : parabolicCylinderWDerivZero a =
-    -(2 ^ (-1 / 4 : ℝ)) * Real.sqrt ‖Gamma (3 / 4 + I * a / 2) / Gamma (1 / 4 + I * a / 2)‖ :=
+    -(2 ^ (-1 / 4 : ℝ)) *
+      Real.sqrt ‖Complex.Gamma (3 / 4 + I * a / 2) / Complex.Gamma (1 / 4 + I * a / 2)‖ :=
   (rfl)
 
 /-- The real solution `W(a, x)` of the oscillatory Weber equation `w'' + (x²/4 − a) w = 0`
 (DLMF 12.2.3) with the initial values `W(a, 0)` and `W′(a, 0)` of DLMF 12.14.1–12.14.2: the real
 part of `W(a, 0) u₁(−ia, e^{iπ/4} x) + W′(a, 0) e^{−iπ/4} u₂(−ia, e^{iπ/4} x)`. That expression is
-real (`TauCeti.ofReal_parabolicCylinderW`). -/
+real (`Real.ofReal_parabolicCylinderW`). -/
 def parabolicCylinderW (a x : ℝ) : ℝ :=
-  (parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (exp (π * I / 4) * x) +
+  (parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * x) +
     parabolicCylinderWDerivZero a *
-      (exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (exp (π * I / 4) * x))).re
+      (Complex.exp (-(π * I / 4)) *
+        parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * x))).re
 
 /-- The defining formula of `W(a, x)`. -/
 theorem parabolicCylinderW_def (a x : ℝ) : parabolicCylinderW a x =
-    (parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (exp (π * I / 4) * x) +
+    (parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * x) +
       parabolicCylinderWDerivZero a *
-        (exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (exp (π * I / 4) * x))).re :=
+        (Complex.exp (-(π * I / 4)) *
+          parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * x))).re :=
   (rfl)
 
 /-- The entire function whose real part on the real line is `W(a, x)`. -/
 private def weberW (a : ℝ) (z : ℂ) : ℂ :=
-  parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (exp (π * I / 4) * z) +
+  parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * z) +
     parabolicCylinderWDerivZero a *
-      (exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (exp (π * I / 4) * z))
+      (Complex.exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * z))
 
 /-- `W(a, x)` is the real part of `weberW a x`. -/
 private theorem parabolicCylinderW_eq_re (a : ℝ) :
@@ -122,7 +130,8 @@ private theorem parabolicCylinderW_eq_re (a : ℝ) :
 private theorem weberW_eq_comp (a : ℝ) :
     weberW a = fun u => (fun w => (parabolicCylinderWZero a : ℂ) *
       parabolicCylinderEven (-(I * a)) w + parabolicCylinderWDerivZero a *
-        exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) w) (exp (π * I / 4) * u) :=
+        Complex.exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) w)
+          (Complex.exp (π * I / 4) * u) :=
   funext fun u => by simp only [weberW, mul_assoc]
 
 /-- `weberW a` is entire. -/
@@ -147,11 +156,12 @@ private theorem weberW_zero (a : ℝ) : weberW a 0 = parabolicCylinderWZero a :=
 private theorem deriv_weberW_zero (a : ℝ) :
     deriv (weberW a) 0 = parabolicCylinderWDerivZero a := by
   -- `e^{iπ/4} e^{−iπ/4} = 1`
-  have h : exp (π * I / 4) * exp (-(π * I / 4)) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have h : Complex.exp (π * I / 4) * Complex.exp (-(π * I / 4)) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
   set g : ℂ → ℂ := fun w => (parabolicCylinderWZero a : ℂ) *
     parabolicCylinderEven (-(I * a)) w + parabolicCylinderWDerivZero a *
-      exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) w with hg
-  have hw : weberW a = fun u => g (exp (π * I / 4) * u) := weberW_eq_comp a
+      Complex.exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) w with hg
+  have hw : weberW a = fun u => g (Complex.exp (π * I / 4) * u) := weberW_eq_comp a
   rw [hw, deriv_comp_mul_left, hg,
     deriv_mul_parabolicCylinderEven_add_mul_parabolicCylinderOdd]
   simp only [mul_zero, deriv_parabolicCylinderEven_zero_right,
@@ -160,27 +170,30 @@ private theorem deriv_weberW_zero (a : ℝ) :
 
 /-- The complex expression defining `W(a, x)` is real for real `x`: it equals `W(a, x)`. -/
 theorem ofReal_parabolicCylinderW (a x : ℝ) : (parabolicCylinderW a x : ℂ) =
-    parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (exp (π * I / 4) * x) +
+    parabolicCylinderWZero a * parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * x) +
       parabolicCylinderWDerivZero a *
-        (exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (exp (π * I / 4) * x)) := by
+        (Complex.exp (-(π * I / 4)) *
+          parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * x)) := by
   -- `conj (e^{±iπ/4}) = e^{∓iπ/4}`, `e^{iπ/4} = i e^{−iπ/4}` and `conj (−ia) = ia`
-  have hc : conj (exp (π * I / 4)) = exp (-(π * I / 4)) := by
+  have hc : conj (Complex.exp (π * I / 4)) = Complex.exp (-(π * I / 4)) := by
     rw [← exp_conj, map_div₀, map_mul, conj_ofReal, conj_I, map_ofNat, mul_neg, neg_div]
-  have hc' : conj (exp (-(π * I / 4))) = exp (π * I / 4) := by rw [← hc, conj_conj]
-  have hr : exp (π * I / 4) = I * exp (-(π * I / 4)) := by
-    calc exp (π * I / 4) = exp (π / 2 * I) * exp (-(π * I / 4)) := by
-          rw [← exp_add]
+  have hc' : conj (Complex.exp (-(π * I / 4))) = Complex.exp (π * I / 4) := by rw [← hc, conj_conj]
+  have hr : Complex.exp (π * I / 4) = I * Complex.exp (-(π * I / 4)) := by
+    calc Complex.exp (π * I / 4) = Complex.exp (π / 2 * I) * Complex.exp (-(π * I / 4)) := by
+          rw [← Complex.exp_add]
           congr 1
           ring
-      _ = I * exp (-(π * I / 4)) := by rw [exp_pi_div_two_mul_I]
+      _ = I * Complex.exp (-(π * I / 4)) := by rw [exp_pi_div_two_mul_I]
   have hb : conj (-(I * (a : ℂ))) = I * a := by
     rw [map_neg, map_mul, conj_I, conj_ofReal, neg_mul, neg_neg]
-  have hE : conj (parabolicCylinderEven (-(I * a)) (exp (π * I / 4) * x)) =
-      parabolicCylinderEven (-(I * a)) (exp (π * I / 4) * x) := by
+  have hE : conj (parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * x)) =
+      parabolicCylinderEven (-(I * a)) (Complex.exp (π * I / 4) * x) := by
     rw [← parabolicCylinderEven_conj, map_mul, hc, conj_ofReal, hb, hr, mul_assoc,
       parabolicCylinderEven_neg_I_mul]
-  have hO : conj (exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (exp (π * I / 4) * x)) =
-      exp (-(π * I / 4)) * parabolicCylinderOdd (-(I * a)) (exp (π * I / 4) * x) := by
+  have hO : conj (Complex.exp (-(π * I / 4)) *
+      parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * x)) =
+      Complex.exp (-(π * I / 4)) *
+        parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * x) := by
     rw [map_mul, hc', ← parabolicCylinderOdd_conj, map_mul, hc, conj_ofReal, hb, hr,
       mul_assoc I _ (x : ℂ), parabolicCylinderOdd_neg_I_mul]
     ring
@@ -210,8 +223,11 @@ theorem hasDerivAt_deriv_parabolicCylinderW (a x : ℝ) :
   refine ((differentiable_weberW a).deriv x).hasDerivAt.real_of_complex.congr_deriv ?_
   have h := deriv_deriv_weberW a x
   rw [Function.iterate_succ_apply', Function.iterate_one] at h
-  rw [h, parabolicCylinderW_eq_re, show (a : ℂ) - (x : ℂ) ^ 2 / 4 = ((a - x ^ 2 / 4 : ℝ) : ℂ) by
-    push_cast; ring, re_ofReal_mul]
+  -- Express the ODE coefficient as a real cast before taking the real part of its product.
+  have hcoeff : (a : ℂ) - (x : ℂ) ^ 2 / 4 = ((a - x ^ 2 / 4 : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [h, parabolicCylinderW_eq_re, hcoeff, re_ofReal_mul]
 
 /-- **The oscillatory Weber equation** (DLMF 12.2.3): `W''(a, x) = (a − x²/4) W(a, x)`, that is,
 `w'' + (x²/4 − a) w = 0`, for all real `a` and `x`. -/
@@ -234,7 +250,7 @@ theorem deriv_parabolicCylinderW_zero_right (a : ℝ) :
 
 /-- The Gamma quotient in `W(a, 0)` is nonzero. -/
 private theorem norm_Gamma_div_pos (a : ℝ) :
-    0 < ‖Gamma (1 / 4 + I * a / 2) / Gamma (3 / 4 + I * a / 2)‖ :=
+    0 < ‖Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2)‖ :=
   norm_pos_iff.mpr (div_ne_zero (Gamma_ne_zero_of_re_pos (by simp))
     (Gamma_ne_zero_of_re_pos (by simp)))
 
@@ -245,8 +261,8 @@ theorem parabolicCylinderWZero_pos (a : ℝ) : 0 < parabolicCylinderWZero a := b
 
 /-- `W′(a, 0) < 0`. -/
 theorem parabolicCylinderWDerivZero_neg (a : ℝ) : parabolicCylinderWDerivZero a < 0 := by
-  rw [parabolicCylinderWDerivZero_def, ← inv_div (Gamma (1 / 4 + I * a / 2)), norm_inv, neg_mul,
-    neg_neg_iff_pos]
+  rw [parabolicCylinderWDerivZero_def, ← inv_div (Complex.Gamma (1 / 4 + I * a / 2)), norm_inv,
+    neg_mul, neg_neg_iff_pos]
   exact mul_pos (by positivity) (Real.sqrt_pos.mpr (inv_pos.mpr (norm_Gamma_div_pos a)))
 
 /-- `W(a, 0) W′(a, 0) = −½`: the Gamma quotients in DLMF 12.14.1–12.14.2 cancel. -/
@@ -254,10 +270,10 @@ theorem parabolicCylinderWZero_mul_parabolicCylinderWDerivZero (a : ℝ) :
     parabolicCylinderWZero a * parabolicCylinderWDerivZero a = -1 / 2 := by
   have hpos := norm_Gamma_div_pos a
   rw [parabolicCylinderWZero_def, parabolicCylinderWDerivZero_def,
-    ← inv_div (Gamma (1 / 4 + I * a / 2)), norm_inv]
+    ← inv_div (Complex.Gamma (1 / 4 + I * a / 2)), norm_inv]
   -- `√r √r⁻¹ = 1` and `2^{−3/4} 2^{−1/4} = ½`
-  have hs : Real.sqrt ‖Gamma (1 / 4 + I * a / 2) / Gamma (3 / 4 + I * a / 2)‖ *
-      Real.sqrt ‖Gamma (1 / 4 + I * a / 2) / Gamma (3 / 4 + I * a / 2)‖⁻¹ = 1 := by
+  have hs : Real.sqrt ‖Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2)‖ *
+      Real.sqrt ‖Complex.Gamma (1 / 4 + I * a / 2) / Complex.Gamma (3 / 4 + I * a / 2)‖⁻¹ = 1 := by
     rw [← Real.sqrt_mul hpos.le, mul_inv_cancel₀ hpos.ne', Real.sqrt_one]
   have h2 : (2 : ℝ) ^ (-3 / 4 : ℝ) * 2 ^ (-1 / 4 : ℝ) = 1 / 2 := by
     rw [← Real.rpow_add two_pos]
@@ -285,4 +301,4 @@ theorem parabolicCylinderW_mul_deriv_neg_sub (a x : ℝ) :
   rw [(hφ x).deriv]
   linear_combination h - 2 * parabolicCylinderWZero_mul_parabolicCylinderWDerivZero a
 
-end TauCeti
+end Real

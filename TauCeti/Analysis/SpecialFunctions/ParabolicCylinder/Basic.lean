@@ -49,9 +49,9 @@ DLMF 12.4.3–12.4.6, for all complex `a` and `z`.
 * `TauCeti.parabolicCylinderEven_neg_one_half`, `TauCeti.parabolicCylinderOdd_neg_three_halves`,
   `TauCeti.parabolicCylinderEven_inv_two`: `u₁(−½, z) = e^{−z²/4}`, `u₂(−3/2, z) = z e^{−z²/4}`
   and `u₁(½, z) = e^{z²/4}`.
-* `TauCeti.parabolicCylinderEven_conj`, `TauCeti.parabolicCylinderOdd_conj`: both solutions
+* `Complex.parabolicCylinderEven_conj`, `Complex.parabolicCylinderOdd_conj`: both solutions
   commute with complex conjugation of the parameter and the variable.
-* `TauCeti.parabolicCylinderEven_neg_I_mul`, `TauCeti.parabolicCylinderOdd_neg_I_mul`:
+* `Complex.parabolicCylinderEven_neg_I_mul`, `Complex.parabolicCylinderOdd_neg_I_mul`:
   `u₁(−a, i z) = u₁(a, z)` and `u₂(−a, i z) = i u₂(a, z)`.
 
 ## References
@@ -242,6 +242,12 @@ theorem parabolicCylinderEven_inv_two (z : ℂ) :
   rw [parabolicCylinderEven_eq_exp_mul, hc, regularizedHGFun_zero_singleton, mul_inv_cancel₀ hΓ,
     mul_one]
 
+end TauCeti
+
+namespace Complex
+
+open TauCeti
+
 /-! ### Conjugation and rotation by `i` -/
 
 /-- The even solution commutes with complex conjugation: `u₁(conj a, conj z) = conj u₁(a, z)`. -/
@@ -270,8 +276,9 @@ theorem parabolicCylinderEven_neg_I_mul (a z : ℂ) :
     parabolicCylinderEven (-a) (I * z) = parabolicCylinderEven a z := by
   -- `(i z)² = −z²`
   have h : (I * z) ^ 2 = -z ^ 2 := by rw [mul_pow, I_sq, neg_one_mul]
-  rw [parabolicCylinderEven_def, parabolicCylinderEven_eq_exp_mul, h, neg_neg,
-    show -a / 2 + 1 / 4 = 1 / 4 - a / 2 by ring, neg_div]
+  -- Match the upper parameter of the Kummer-transformed solution.
+  have hc : -a / 2 + 1 / 4 = 1 / 4 - a / 2 := by ring
+  rw [parabolicCylinderEven_def, parabolicCylinderEven_eq_exp_mul, h, neg_neg, hc, neg_div]
 
 /-- Rotating the variable by `i` and reversing the parameter multiplies the odd solution by `i`:
 `u₂(−a, i z) = i u₂(a, z)`. This is Kummer's transformation (DLMF 12.7.13). -/
@@ -279,7 +286,9 @@ theorem parabolicCylinderOdd_neg_I_mul (a z : ℂ) :
     parabolicCylinderOdd (-a) (I * z) = I * parabolicCylinderOdd a z := by
   -- `(i z)² = −z²`
   have h : (I * z) ^ 2 = -z ^ 2 := by rw [mul_pow, I_sq, neg_one_mul]
-  rw [parabolicCylinderOdd_def, parabolicCylinderOdd_eq_exp_mul, h, neg_neg,
-    show -a / 2 + 3 / 4 = 3 / 4 - a / 2 by ring, neg_div, mul_assoc I z, mul_assoc I (z * _)]
+  -- Match the upper parameter of the Kummer-transformed solution.
+  have hc : -a / 2 + 3 / 4 = 3 / 4 - a / 2 := by ring
+  rw [parabolicCylinderOdd_def, parabolicCylinderOdd_eq_exp_mul, h, neg_neg, hc, neg_div,
+    mul_assoc I z, mul_assoc I (z * _)]
 
-end TauCeti
+end Complex
