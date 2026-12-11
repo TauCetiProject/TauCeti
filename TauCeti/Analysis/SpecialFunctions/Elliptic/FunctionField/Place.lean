@@ -73,8 +73,8 @@ private theorem valuation_map_place_X_le_one_iff (z : ℂ) :
         (algebraMap ℂ[X] L.weierstrassCurve.toAffine.FunctionField X) ≤ 1 ↔ z ∉ L.lattice := by
   rw [← Place.mem_integers_iff, Place.mem_integers_map_iff, ← genericX_eq_algebraMap]
   simp only [AlgEquiv.symm_symm, functionFieldEquiv_genericX]
-  rw [MeromorphicFunction.mem_integers_place_iff, coe_weierstrassPMeromorphicFunction, Ne,
-    weierstrassSphereMap_eq_infty_iff, Submodule.orbitRelQuotient_mk_eq_zero_iff]
+  rw [MeromorphicFunction.mem_integers_place_iff, Ne, weierstrassPMeromorphicFunction_eq_infty_iff,
+    Submodule.orbitRelQuotient_mk_eq_zero_iff]
 
 /-- Off the lattice, `℘' / 2` on the torus takes the value `℘'(z) / 2`. -/
 private theorem derivWeierstrassPMeromorphicFunction_div_two_apply_mk {z : ℂ}
