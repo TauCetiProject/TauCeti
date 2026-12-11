@@ -184,21 +184,6 @@ private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ)
   simp only [Category.assoc]
   rw [← TopPair.singularHomologyMap_comp_assoc, h₃, TopPair.singularHomologyMap_comp_assoc]
 
-/-- Below the stage `-1` the first page of a Serre spectral sequence vanishes: both stages of the
-skeletal filtration are the preimage of the base. -/
-private lemma isZero_serreSpectralSequence_page_two_X_of_lt (C' : Set B) {D' : Set B}
-    [RelCWComplex C' D'] (pq : ℤ × ℤ) (hq : pq.2 < -1) (m : ℕ) (hm : pq.1 + pq.2 = -m) :
-    IsZero (((serreSpectralSequence C' p R).page 2).X pq) := by
-  have key (x : E) (hx : x ∈ preimageSkeleton C' p (pq.2 + 1)) :
-      x ∈ preimageSkeleton C' p pq.2 := by
-    rw [preimageSkeleton_of_neg p (by lia : pq.2 + 1 < 0)] at hx
-    rwa [preimageSkeleton_of_neg p (by lia : pq.2 < 0)]
-  have hsurj : Function.Surjective (TopPair.ofInclusion (monotone_preimageSkeleton (C := C') p
-      (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1))).map := fun y ↦ ⟨⟨y.val, key _ y.property⟩, rfl⟩
-  exact (TopPair.isZero_singularHomology_of_surjective_map _ (ModuleCat.of R R) hsurj m).of_iso
-    (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
-      (monotone_preimageSkeleton (C := C') p) pq pq.2 (pq.2 + 1) rfl rfl (pq.1 + pq.2) rfl m hm)
-
 end Subcomplex
 
 section PathComponent
@@ -227,11 +212,11 @@ private def isColimitPageTwoSerreSpectralSequencePathComponentCofan (hp : serreF
   · exact IsColimit.ofIsZero _ (Functor.isZero _ fun _ ↦
       isZero_filteredSpaceSpectralSequence_page_two_X _ (monotone_preimageSkeleton p) pq hpos)
       (isZero_filteredSpaceSpectralSequence_page_two_X _ (monotone_preimageSkeleton p) pq hpos)
-  have hm : pq.1 + pq.2 = -((-(pq.1 + pq.2)).toNat : ℕ) := by lia
-  by_cases hq : pq.2 < -1
+  by_cases hq : pq.2 ≤ -2
   · exact IsColimit.ofIsZero _ (Functor.isZero _ fun _ ↦
-      isZero_serreSpectralSequence_page_two_X_of_lt R _ pq hq _ hm)
-      (isZero_serreSpectralSequence_page_two_X_of_lt R _ pq hq _ hm)
+      isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R _ pq hq)
+      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R _ pq hq)
+  have hm : pq.1 + pq.2 = -((-(pq.1 + pq.2)).toNat : ℕ) := by lia
   have hk : pq.2 = ((pq.2 + 1).toNat : ℕ) - 1 := by lia
   -- Regroup the cofan over the cells of `B` along the path components of their centres.
   refine Cofan.isColimitOfIsColimitSigma _ (fun c j ↦ firstPageCellLeg R p _ _ _ pq hk hm j)
