@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.Ideal.Quotient.LocalHom
 
 /-!
 # General linear group orders at a thickened modulus
@@ -45,17 +44,11 @@ theorem natCard_GL_quotient_mul_of_le_radical {R : Type*} [CommRing R] [IsDedeki
     (n : Type*) [Fintype n] [DecidableEq n] :
     Nat.card (GL n (R ⧸ (I * J))) = I.absNorm ^ (Fintype.card n ^ 2) * Nat.card (GL n (R ⧸ J)) := by
   have hle : I * J ≤ J := Ideal.mul_le_inf.trans inf_le_right
-  obtain ⟨k, hk⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hIJ (IsNoetherian.noetherian J)
-  have hpow : J ^ (k + 1) ≤ I * J := by
-    rw [pow_succ]
-    exact Ideal.mul_mono_left hk
-  have : IsLocalHom (Ideal.Quotient.factor hle) := by
-    refine RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _
-      (Ideal.Quotient.factor_surjective hle) fun x hx ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
-    simpa only [Ideal.Quotient.factor_mk] using
-      (Ideal.Quotient.isNilpotent_mk_pow_of_mem hx (k + 1)).map (Ideal.Quotient.factor hpow)
+  have hrad : J ≤ (I * J).radical := by
+    rw [Ideal.radical_mul]
+    exact le_inf hIJ Ideal.le_radical
+  have : IsLocalHom (Ideal.Quotient.factor hle) :=
+    (Ideal.Quotient.isLocalHom_factor_iff hle).2 (hrad.trans Ideal.radical_le_jacobson)
   have hbig : I * J ≠ ⊥ := fun he ↦ h (by simp [he])
   have hbot : J ≠ ⊥ := fun he ↦ hbig (by simp [he])
   have : Finite (R ⧸ J) := Submodule.finite_quotient_of_cardQuot_ne_zero

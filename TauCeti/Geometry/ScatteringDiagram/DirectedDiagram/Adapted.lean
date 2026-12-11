@@ -12,6 +12,7 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
 import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 import TauCeti.Combinatorics.Quiver.Symmetric
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Ambient complexes adapted to directed diagrams
@@ -41,7 +42,7 @@ open Set Filter Topology
 
 namespace TauCeti.DirectedDiagram
 
-open FinitePolyhedralComplex
+open FinitePolyhedralComplex WallComplement BCHGroup CompletedGroup
 
 variable {Γ : Type} {Λ R L V ι : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
@@ -275,6 +276,55 @@ noncomputable def pathProduct {x y : WallComplement (fun Q : C.walls => (Q : Set
 theorem pathProduct_def {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
     (p : AdmissiblePLPath x y) :
     A.pathProduct p = D.levelPathProduct k (A.pathPrefunctor.mapPath p) := (rfl)
+
+/-- Two positive single crossings of the same complex wall have the same path product. -/
+theorem pathProduct_toPath_eq_of_positive_single_crossings_same_wall
+    {Q : C.walls}
+    {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
+    (e : x ⟶ y) (e' : x' ⟶ y') {t t' : ℝ}
+    (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
+    {ν : V →ₗ[ℝ] ℝ} (hν : (affineSpan ℝ (Q : Set V)).direction ≤ ν.ker)
+    (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
+    A.pathProduct e.toPath = A.pathProduct e'.toPath := by
+  have hclosed (j : D.active k) : IsClosed (D.levelSupport k j) :=
+    (D.wall j).isConvexPolyhedron.isClosed
+  have htI := (mem_crossings x y Q t).mp (by simp [ht]) |>.1
+  let xD := A.pathPrefunctor.obj x
+  let yD := A.pathPrefunctor.obj y
+  let p := AffineMap.lineMap xD.val yD.val t
+  have hp : p ∉ singularSupport (D.levelSupport k) :=
+    (A.pathPrefunctor.map e).down.regular t htI
+  have hmem (j : D.active k) : p ∈ D.levelSupport k j ↔ (Q : Set V) ⊆ D.levelSupport k j := by
+    have hc : (j, t) ∈ crossings xD yD ↔ p ∈ D.levelSupport k j := by
+      simp only [p, mem_crossings, htI, true_and]
+    exact hc.symm.trans (by
+      simpa only [and_true] using
+        mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover ht j t)
+  let normal (j : D.active k) := h.realCharacter (D.wall j).normal
+  let label (j : D.active k) := projection k (D.wall j).label
+  have hproduct {a b : WallComplement (fun W : C.walls => (W : Set V))}
+      (f : a ⟶ b) {s : ℝ} (hs : crossings a b = {(Q, s)}) :
+      A.pathProduct f.toPath = germCrossingProduct normal label
+        (D.commute_projection_of_affineSpan_eq k) p (b.val - a.val) hp := by
+    rw [pathProduct_def, Prefunctor.mapPath_toPath, levelPathProduct_def,
+      Quiver.Path.wallPathProduct_toPath]
+    exact segmentPathProduct_eq_germCrossingProduct normal label _ hp (A.pathPrefunctor.map f)
+      (a := 1) zero_lt_one (by simp) (fun j u =>
+        (mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover hs j u).trans
+          (and_congr (hmem j).symm Iff.rfl))
+  rw [hproduct e ht, hproduct e' ht']
+  apply germCrossingProduct_congr
+  intro j hj
+  have hνne : ν ≠ 0 := fun he => hv.ne' (by simp [he])
+  have hker := Module.Dual.ker_eq_of_le_of_finrank_add_one ν hνne hν
+    (mem_cellsOfCodimension.mp Q.property).2
+  have hle : ν.ker ≤ (normal j).ker := by
+    simp only [hker, normal, ← (D.wall j).direction_support]
+    exact AffineSubspace.direction_le (affineSpan_mono ℝ ((hmem j).mp hj))
+  obtain ⟨c, hcν⟩ :=
+    Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
+  simp only [← hcν, LinearMap.smul_apply, smul_eq_mul]
+  exact (mul_pos_iff_of_pos_right hv).trans (mul_pos_iff_of_pos_right hv').symm
 
 /-- The empty path has identity product. -/
 @[simp]

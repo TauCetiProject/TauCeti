@@ -381,15 +381,9 @@ theorem encard_isNondegenerateSolution_le_of_subspaceCover {N : ℕ → ℕ → 
       Set.encard_eq_zero]
     exact Set.eq_empty_of_forall_notMem fun x hx ↦ by simpa using hx.2.sum_eq_one
   · -- One unknown: `a x = 1` determines `x`.
-    obtain ⟨i, hi⟩ := Fintype.card_eq_one_iff.mp hn
+    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.mp hn.le
     simp only [zero_add, unitEquationNondegenerateBound_one, Nat.cast_one, Set.encard_le_one_iff]
-    intro x x' hx hx'
-    have hsum {x : ι → Kˣ} (hx : IsNondegenerateSolution a fun i ↦ (x i : K)) :
-        a i * x i = 1 := by
-      simpa [Fintype.sum_eq_single i fun j hj ↦ (hj (hi j)).elim] using hx.sum_eq_one
-    have hxi : (x i : K) = x' i := mul_left_cancel₀ (left_ne_zero_of_mul_eq_one (hsum hx.2))
-      ((hsum hx.2).trans (hsum hx'.2).symm)
-    exact funext fun j ↦ hi j ▸ Units.ext hxi
+    exact fun x y hx hy ↦ funext fun i ↦ Units.ext (congrFun (hx.2.eq_of_subsingleton hy.2) i)
   · -- At least two unknowns: translate by `a`, cover and eliminate.
     replace hn : Fintype.card ι = n + 2 := hn
     rcases Set.eq_empty_or_nonempty {x | x ∈ Γ ∧ IsNondegenerateSolution a fun i ↦ (x i : K)}

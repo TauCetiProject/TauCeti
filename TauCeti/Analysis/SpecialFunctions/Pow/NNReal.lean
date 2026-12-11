@@ -184,6 +184,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_sub_one`: `ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for `0 < x`.
 * `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
+* `ENNReal.div_ofReal_rpow_of_pos`: `(a / ofReal x) ^ p = a ^ p * ofReal (x ^ (-p))` for `0 < x`
+  and any real `p`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
@@ -611,6 +613,13 @@ real exponent `a`. -/
 theorem ofReal_eq_ofReal_rpow_mul_ofReal_rpow {x : ℝ} (hx : 0 < x) (a : ℝ) :
     ENNReal.ofReal x = ENNReal.ofReal (x ^ a) * ENNReal.ofReal (x ^ (1 - a)) := by
   rw [← ofReal_rpow_add hx, add_sub_cancel, Real.rpow_one]
+
+/-- For a positive real `x` and any real exponent `p`, dividing by `ENNReal.ofReal x` before
+raising to the power `p` is multiplying by `ENNReal.ofReal (x ^ (-p))` afterwards. -/
+theorem div_ofReal_rpow_of_pos {p x : ℝ} (hx : 0 < x) (a : ℝ≥0∞) :
+    (a / ENNReal.ofReal x) ^ p = a ^ p * ENNReal.ofReal (x ^ (-p)) := by
+  rw [div_eq_mul_inv, mul_rpow_eq_ite, ite_eq_right_iff.2 (by simp [hx]), inv_rpow, ← rpow_neg,
+    ofReal_rpow_of_pos hx]
 
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,

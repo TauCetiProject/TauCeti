@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
@@ -92,7 +93,7 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
   (`LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule`, in
   `TauCeti.LinearAlgebra.BilinearForm.Dual.Integral`).
 * `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
-  continuous complex linear endomorphism `g`, additive in the form
+  continuous complex linear map `g : V →L[ℂ] W`, additive in the form
   (`ContinuousLinearMap.pullbackForm_add`) and contravariant in `g`
   (`ContinuousLinearMap.pullbackForm_comp`), whose Riemann form is the pull-back of `E`
   (`ContinuousLinearMap.riemannForm_pullbackForm`).
@@ -100,6 +101,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
   homomorphism in the datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
+* `TauCeti.AppellHumbertData.tsum_factor_inv_mul_add`: the translation law of a series
+  `∑_l e_l (z)⁻¹ h (z + l)` of translates, for any function `h`.
 * `TauCeti.AppellHumbertData.le_dualSubmodule`: `E` is integral on `L`.
 * `TauCeti.AppellHumbertData.torusChar`: for `l ∈ L`, the character `x ↦ exp (2πi E (l, x))` of
   the torus `V ⧸ L`.
@@ -268,40 +271,41 @@ theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
 
 /-! ### Pull-back of a continuous `(ℝ, ℂ)`-bilinear form -/
 
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+
 /-- The **pull-back** `(u, w) ↦ B (g u, g w)` of a continuous `(ℝ, ℂ)`-bilinear form `B` along a
-continuous complex linear endomorphism `g` of `V`. -/
-noncomputable def pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) : V →L[ℝ] V →L[ℂ] ℂ :=
-  (((ContinuousLinearMap.compL ℂ V V ℂ).flip g).restrictScalars ℝ).comp
-    (B.comp (g.restrictScalars ℝ))
+continuous complex linear map `g`. -/
+noncomputable def pullbackForm (B : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) : V →L[ℝ] V →L[ℂ] ℂ :=
+  ((ContinuousLinearMap.precomp ℂ g).restrictScalars ℝ).comp (B.comp (g.restrictScalars ℝ))
 
 /-- The defining formula of the pull-back of a form. -/
 @[simp]
-theorem pullbackForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+theorem pullbackForm_apply (B : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) (u w : V) :
     B.pullbackForm g u w = B (g u) (g w) := (rfl)
 
 /-- The pull-back of the zero form is zero. -/
 @[simp]
-theorem pullbackForm_zero (g : V →L[ℂ] V) : (0 : V →L[ℝ] V →L[ℂ] ℂ).pullbackForm g = 0 := by
+theorem pullbackForm_zero (g : V →L[ℂ] W) : (0 : W →L[ℝ] W →L[ℂ] ℂ).pullbackForm g = 0 := by
   ext u w
   simp
 
 /-- Pull-back is additive in the form. -/
 @[simp]
-theorem pullbackForm_add (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+theorem pullbackForm_add (B B' : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) :
     (B + B').pullbackForm g = B.pullbackForm g + B'.pullbackForm g := by
   ext u w
   simp
 
 /-- Pull-back commutes with subtraction of forms. -/
 @[simp]
-theorem pullbackForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+theorem pullbackForm_sub (B B' : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) :
     (B - B').pullbackForm g = B.pullbackForm g - B'.pullbackForm g := by
   ext u w
   simp
 
 /-- Pull-back commutes with natural multiples of forms. -/
 @[simp]
-theorem pullbackForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+theorem pullbackForm_nsmul (n : ℕ) (B : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) :
     (n • B).pullbackForm g = n • B.pullbackForm g := by
   ext u w
   simp
@@ -314,19 +318,21 @@ theorem pullbackForm_id (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm (.id 
 
 /-- The pull-back along the zero map is zero. -/
 @[simp]
-theorem pullbackForm_zero_map (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm 0 = 0 := by
+theorem pullbackForm_zero_map (B : W →L[ℝ] W →L[ℂ] ℂ) : B.pullbackForm (0 : V →L[ℂ] W) = 0 := by
   ext u w
   simp
 
+variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+
 /-- Pull-back along a composition is the iterated pull-back. -/
-theorem pullbackForm_comp (B : V →L[ℝ] V →L[ℂ] ℂ) (g g' : V →L[ℂ] V) :
+theorem pullbackForm_comp (B : U →L[ℝ] U →L[ℂ] ℂ) (g : W →L[ℂ] U) (g' : V →L[ℂ] W) :
     B.pullbackForm (g.comp g') = (B.pullbackForm g).pullbackForm g' := by
   ext u w
   simp
 
 /-- The Riemann form of the pull-back of a form is the pull-back of its Riemann form. -/
 @[simp]
-theorem riemannForm_pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+theorem riemannForm_pullbackForm (B : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) (u w : V) :
     (B.pullbackForm g).riemannForm u w = B.riemannForm (g u) (g w) := by
   simp only [riemannForm_apply, pullbackForm_apply]
 
@@ -660,6 +666,21 @@ theorem factor_cocycle (l m : L) (z : V) :
     _ = _ := by
         rw [h_exp, exp_add, exp_add, h_one]
         ring
+
+/-- **Translation law of a series of translates.** For any function `h`, the series
+`∑_{m ∈ L} e_m (z)⁻¹ h (z + m)` satisfies the translation law of a theta function,
+`∑_m e_m (z + l)⁻¹ h (z + l + m) = e_l (z) ∑_m e_m (z)⁻¹ h (z + m)` for `l ∈ L`, by the cocycle law;
+no convergence is needed. -/
+theorem tsum_factor_inv_mul_add (h : V → ℂ) (z : V) (l : L) :
+    ∑' m : L, (D.factor m (z + l))⁻¹ * h (z + l + m) =
+      D.factor l z * ∑' m : L, (D.factor m z)⁻¹ * h (z + m) := by
+  have key (m : L) : (D.factor m (z + l))⁻¹ * h (z + l + m) =
+      D.factor l z * ((D.factor (m + l) z)⁻¹ * h (z + ↑(m + l))) := by
+    rw [D.factor_cocycle m l z, Submodule.coe_add, add_comm (m : V) l, ← add_assoc]
+    field_simp [D.factor_ne_zero]
+  simp only [key, tsum_mul_left]
+  congr 1
+  exact (Equiv.addRight l).tsum_eq fun m ↦ (D.factor m z)⁻¹ * h (z + m)
 
 /-- Evaluation of the factor of automorphy is a homomorphism from addition of data to
 multiplication of nonzero complex numbers. -/

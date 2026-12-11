@@ -94,6 +94,18 @@ def constantSymmetricFamily : symmetricSubalgebra σ k →ₐ[k]
 theorem constantSymmetricFamily_apply (p : symmetricSubalgebra σ k) (i : σ → I) :
     (constantSymmetricFamily (I := I) p : (σ → I) → MvPolynomial σ k) i = p := (rfl)
 
+/-- Invariant families form an algebra over the symmetric polynomials, through the constant
+families. -/
+instance : Algebra (symmetricSubalgebra σ k) (invariantPolynomialFamilies I σ k) :=
+  (constantSymmetricFamily (I := I)).toRingHom.toAlgebra
+
+/-- A symmetric polynomial acts on invariant families as its constant family. -/
+@[simp]
+theorem algebraMap_symmetricSubalgebra_invariantPolynomialFamilies
+    (p : symmetricSubalgebra σ k) :
+    algebraMap (symmetricSubalgebra σ k) (invariantPolynomialFamilies I σ k) p =
+      constantSymmetricFamily p := (rfl)
+
 /-- It suffices to check adjacent swaps to establish simultaneous invariance. -/
 theorem mem_invariantPolynomialFamilies_iff_adjacent {n : ℕ}
     {f : (Fin n → I) → MvPolynomial (Fin n) k} :

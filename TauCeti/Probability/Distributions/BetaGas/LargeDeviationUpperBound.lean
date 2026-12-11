@@ -89,21 +89,12 @@ theorem betaGasWeight_eq_exp_offDiag (V : ℝ → ℝ) {n : ℕ} {x : Fin n → 
     betaGasWeight n β V x = exp (-(β / 2) *
       ((n : ℝ) ^ 2 * (offDiagLogarithmicEnergy V x).toReal + ∑ i, V (x i))) := by
   classical
-  have hpos (i j : Fin n) (hij : i ≠ j) : 0 < |x i - x j| :=
-    abs_pos.mpr (sub_ne_zero.mpr fun h ↦ hij (hx h))
-  have hprod : (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β) =
-      exp (β * ∑ i, ∑ j ∈ Finset.Ioi i, log |x i - x j|) := by
-    rw [Finset.mul_sum, exp_sum]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum, exp_sum]
-    refine Finset.prod_congr rfl fun j hj ↦ ?_
-    rw [rpow_def_of_pos (hpos i j (Finset.mem_Ioi.mp hj).ne), mul_comm]
   have hsym := Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi
     (fun i j : Fin n ↦ log |x i - x j|) fun i j ↦ by rw [abs_sub_comm]
   have hcard := card_sq_mul_offDiagLogarithmicEnergy_add_sum V hx
   rw [Fintype.card_fin] at hcard
-  rw [hcard, hsym,
-    betaGasWeight_def, hprod, ← exp_add, nsmul_eq_mul]
+  rw [hcard, hsym, ← exp_log (betaGasWeight_pos n β V hx),
+    log_betaGasWeight_of_injective n β V hx, nsmul_eq_mul]
   congr 1
   push_cast
   ring
