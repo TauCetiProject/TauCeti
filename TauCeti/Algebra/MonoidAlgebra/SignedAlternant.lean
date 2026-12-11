@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Sign
-import Mathlib.Algebra.Order.Rearrangement
 
 /-!
 # Signed Laurent alternants
@@ -32,15 +31,10 @@ stabiliser of `ε` in the symmetric group (the Weyl group of `U(p) × U(q)` insi
 
 * `TauCeti.coeff_signedAlternant`: the coefficient at `γ` is the sum of `sgn(w)` over the `w`
   with `ε ∘ w = ε` and `κ ∘ w = γ`.
-* `TauCeti.coeff_signedAlternant_self`: for injective `κ` the coefficient at `κ` is `1`.
+* `TauCeti.coeff_signedAlternant_self`: if `i ↦ (ε i, κ i)` is injective, the coefficient at `κ`
+  is `1`.
 * `TauCeti.isWeylAntisymm_signedAlternant`: the coefficients of a signed alternant are
   antisymmetric.
-* `TauCeti.dotProduct_add_abs_sub_le_comp_perm`: rearrangement with a gain; if `o` strictly
-  reverses the order of `b`, then `o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ (b ∘ w)`.
-* `TauCeti.coeff_mul_signedAlternant_of_level_le`: if `o` reverses `κ`, entries of `κ` at
-  indices with different labels `ε` are at least `h` apart, and every exponent `β` of `Q` has
-  `m < o ⬝ᵥ κ + o ⬝ᵥ β + h`, then `Q` times the full and the signed alternant agree at every
-  level `≤ m`.
 * `TauCeti.eq_smul_of_coeff_eq_of_level_le`: antisymmetric Laurent polynomials whose exponents
   all have low-level conjugates and that agree in low level up to a scalar are proportional.
 
@@ -48,8 +42,8 @@ stabiliser of `ε` in the symmetric group (the Weyl group of `U(p) × U(q)` insi
 
 * grh-lean, `Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` (`New.Orbital.alternant`,
   `New.Orbital.IsWeylAntisymm`, `alternant_apply`, `isWeylAntisymm_alternant`) and
-  `Lib/DiscreteSeries/Character/FormalDegree.lean` (`dotProduct_add_gain_le_comp_perm`,
-  `coeff_mul_alternant_of_level_le`, `coeff_alternant_self`, `eq_smul_of_coeff_eq_of_level_le`),
+  `Lib/DiscreteSeries/Character/FormalDegree.lean` (`coeff_alternant_self`,
+  `eq_smul_of_coeff_eq_of_level_le`),
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean
   and
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean
@@ -109,12 +103,14 @@ theorem coeff_signedAlternant (ε : ι → S) (κ γ : ι → ℤ) :
   refine sum_congr rfl fun w _ ↦ ?_
   split_ifs <;> simp_all [coeff_single]
 
-/-- For injective `κ`, the coefficient of `x ^ κ` in the signed alternant of `κ` is `1`. -/
+/-- If `i ↦ (ε i, κ i)` is injective, the coefficient of `x ^ κ` in the signed alternant of `κ`
+is `1`. -/
 @[simp]
-theorem coeff_signedAlternant_self (ε : ι → S) {κ : ι → ℤ} (hκ : Injective κ) :
+theorem coeff_signedAlternant_self {ε : ι → S} {κ : ι → ℤ} (hεκ : Injective fun i ↦ (ε i, κ i)) :
     (signedAlternant R ε κ).coeff κ = 1 := by
-  rw [coeff_signedAlternant, sum_eq_single_of_mem 1 (by simp) fun w hw hne ↦
-    absurd (Perm.ext fun a ↦ hκ (congrFun (mem_filter.1 hw).2.2 a)) hne]
+  rw [coeff_signedAlternant, sum_eq_single_of_mem 1 (by simp) fun w hw hne ↦ absurd (Perm.ext
+    fun a ↦ hεκ (Prod.ext (congrFun (mem_filter.1 hw).2.1 a) (congrFun (mem_filter.1 hw).2.2 a)))
+    hne]
   simp
 
 /-- The coefficients of a signed alternant are Weyl antisymmetric. -/
@@ -128,49 +124,6 @@ theorem isWeylAntisymm_signedAlternant (ε : ι → S) (κ : ι → ℤ) :
     rw [hw] at key
     simp only [mem_filter_univ, Equiv.coe_mulRight, Perm.coe_mul, ← comp_assoc, hcancel, key]
   · simp [Perm.sign_mul, mul_comm]
-
-omit [DecidableEq ι] in
-/-- **Rearrangement with a gain**: if `o` strictly reverses the order of `b`, then permuting `b`
-by `w` raises `o ⬝ᵥ b` by at least `|b i - b (w i)|`, for every `i`. The hypothesis `ho` says
-that `o` is strictly antivariant against `b`. -/
-theorem dotProduct_add_abs_sub_le_comp_perm (o b : ι → ℤ)
-    (ho : ∀ i j : ι, b j < b i → o i < o j) (w : Perm ι) (i : ι) :
-    o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ (b ∘ w) := by
-  classical
-  -- Moving `o i` by `± 1` keeps `o` antivarying with `b`, so the rearrangement inequality applies
-  -- to the moved vector; the extra terms give `± (b i - b (w i))`.
-  have rearr (c : ℤ) (hc : c = 1 ∨ c = -1) :
-      (o + Pi.single i c) ⬝ᵥ b ≤ (o + Pi.single i c) ⬝ᵥ (b ∘ w) :=
-    Antivary.sum_mul_le_sum_mul_comp_perm fun x y hxy ↦ by grind [ho y x hxy, Pi.add_apply]
-  have up : o ⬝ᵥ b + b i ≤ o ⬝ᵥ (b ∘ w) + b (w i) := by simpa using rearr 1 (.inl rfl)
-  have down : o ⬝ᵥ b + -b i ≤ o ⬝ᵥ (b ∘ w) + -b (w i) := by simpa using rearr (-1) (.inr rfl)
-  grind
-
-/-- Let `o` strictly reverse the order of `κ`, let entries of `κ` at indices of different label
-`ε` be at least `h` apart, and let `m < o ⬝ᵥ κ + o ⬝ᵥ β + h` for every exponent `β` of `Q`. Then
-`Q` times the full alternant of `κ` and `Q` times the signed alternant of `κ` have the same
-coefficients at every `γ` of level `o ⬝ᵥ γ ≤ m`. -/
-theorem coeff_mul_signedAlternant_of_level_le {ε : ι → S} {o κ : ι → ℤ} {h m : ℤ}
-    {Q : AddMonoidAlgebra R (ι → ℤ)} (ho : ∀ i j : ι, κ j < κ i → o i < o j)
-    (gap : ∀ i j : ι, ε i ≠ ε j → h ≤ |κ i - κ j|)
-    (level : ∀ β : ι → ℤ, Q.coeff β ≠ 0 → m < o ⬝ᵥ κ + o ⬝ᵥ β + h) {γ : ι → ℤ}
-    (hγ : o ⬝ᵥ γ ≤ m) :
-    (Q * signedAlternant R (fun _ ↦ ()) κ).coeff γ = (Q * signedAlternant R ε κ).coeff γ := by
-  -- A permutation `v` that moves a label raises the level of `κ` by at least `h`, which `level`
-  -- excludes.
-  have fixes (β : ι → ℤ) (hβ : Q.coeff β ≠ 0) (v : Perm ι) (hv : κ ∘ v = -β + γ) :
-      ε ∘ v = ε := by
-    funext i
-    by_contra ne
-    have gain := dotProduct_add_abs_sub_le_comp_perm o κ ho v i
-    rw [hv, dotProduct_add, dotProduct_neg] at gain
-    grind [level β hβ, gap i (v i) (Ne.symm ne)]
-  simp only [coeff_mul_apply_left, coeff_signedAlternant, Finsupp.sum]
-  refine sum_congr rfl fun β hβ ↦ congrArg _ (sum_congr ?_ fun _ _ ↦ rfl)
-  ext v
-  simp only [mem_filter_univ]
-  exact ⟨fun hv ↦ ⟨fixes β (Finsupp.mem_support_iff.1 hβ) v hv.2, hv.2⟩,
-    fun hv ↦ ⟨trivial, hv.2⟩⟩
 
 end Ring
 
