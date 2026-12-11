@@ -96,6 +96,19 @@ theorem algebraMap_one_div_mul_natCast_factorial {K A : Type*} [Semifield K] [Ch
     algebraMap K A (1 / n.factorial) * n.factorial = 1 := by
   rw [← (Nat.cast_commute _ _).eq, natCast_factorial_mul_algebraMap_one_div]
 
+/-- The image of a reciprocal factorial lies in the unit interval of a linearly ordered
+algebra over a semifield of characteristic zero. -/
+theorem algebraMap_one_div_factorial_mem_Icc {K A : Type*} [Semifield K] [CharZero K]
+    [Semiring A] [Algebra K A] [LinearOrder A] [IsStrictOrderedRing A] (n : ℕ) :
+    algebraMap K A (1 / n.factorial) ∈ Set.Icc (0 : A) 1 := by
+  have hpos : (0 : A) < n.factorial := Nat.cast_pos.2 n.factorial_pos
+  have hmul := n.algebraMap_one_div_mul_natCast_factorial (K := K) (A := A)
+  constructor
+  · exact (mul_le_mul_iff_left₀ hpos).1 (by rw [hmul, zero_mul]; exact zero_le_one)
+  · apply (mul_le_mul_iff_left₀ hpos).1
+    rw [hmul, one_mul]
+    exact_mod_cast n.factorial_pos
+
 end Nat
 
 namespace TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Analysis.Complex.Trigonometric
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 

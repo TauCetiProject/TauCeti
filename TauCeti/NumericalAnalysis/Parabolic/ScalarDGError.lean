@@ -44,14 +44,14 @@ open Polynomial Set MeasureTheory
 
 namespace TauCeti
 
-/-- For a dG step of order `q` and a test polynomial `p` of degree below `q`, the
-endpoint error times `p(1)` equals the integral of the error against `p' - z p`. -/
-theorem IsDGHeatStep.sub_exp_mul_eval_one_eq_integral {q : ℕ} {z : ℝ} {U p : ℝ[X]}
-    (hU : IsDGHeatStep q z U) (hp : p.natDegree < q) :
+/-- If `U` satisfies the dG variational equation against `p`, the endpoint error times
+`p(1)` equals the integral of the error against `p' - z p`. -/
+theorem sub_exp_mul_eval_one_eq_integral_of_dgHeatForm_eq {z : ℝ} {U p : ℝ[X]}
+    (h : dgHeatForm z U p = p.eval 0) :
     (U.eval 1 - Real.exp (-z)) * p.eval 1 =
       ∫ t in (0 : ℝ)..1, (U.eval t - Real.exp (-z * t)) *
         (p.derivative.eval t - z * p.eval t) := by
-  have hstep := (isDGHeatStep_iff.1 hU).2 p hp
+  rw [dgHeatForm_apply] at h
   have hdiff (t : ℝ) : HasDerivAt
       (fun t ↦ (U.eval t - Real.exp (-z * t)) * p.eval t)
       ((U.derivative.eval t + z * U.eval t) * p.eval t +
@@ -76,7 +76,7 @@ theorem dgHeatForm_trunc_rescale_neg_exp (z : ℝ) (n : ℕ) (p : ℝ[X]) :
     dgHeatForm z (PowerSeries.trunc (n + 1) (PowerSeries.rescale (-z) (PowerSeries.exp ℝ))) p =
       p.eval 0 - ((-z) ^ (n + 1) / n.factorial) * ∫ t in (0 : ℝ)..1, t ^ n * p.eval t := by
   rw [dgHeatForm_apply, eval_zero_trunc_rescale_exp, one_mul]
-  have hres (t : ℝ) := eval_derivative_sub_mul_trunc_rescale_exp (-z) t n
+  have hres (t : ℝ) := eval_derivative_sub_mul_eval_trunc_rescale_exp (-z) t n
   simp only [neg_mul, sub_neg_eq_add, one_div, map_inv₀, map_natCast] at hres
   rw [intervalIntegral.integral_congr
       (g := fun t ↦ -((-z) ^ (n + 1) / n.factorial) * (t ^ n * p.eval t)) (fun t _ ↦ by
@@ -101,7 +101,7 @@ private theorem integral_abs_sub_taylor_le {n : ℕ} {z : ℝ} (hz : 0 ≤ z) {U
   have hW : (U - T).natDegree < n + 1 := (natDegree_sub_le U T).trans_lt
     (max_lt (isDGHeatStep_iff.1 hU).1 (PowerSeries.natDegree_trunc_lt _ _))
   have hD' : (a • D).natDegree < n + 1 := (natDegree_smul_le a D).trans_lt hD
-  have hsq := integral_sq_eval_le_of_forall_dgHeatForm_eq hz hW hD' (fun p hp ↦ by
+  have hsq := integral_sq_eval_le_of_forall_dgHeatForm_eq le_rfl hz hW hD' (fun p hp ↦ by
     simp only [T, map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
       (isDGHeatStep_iff_dgHeatForm.1 hU).2 p hp, dgHeatForm_trunc_rescale_neg_exp, hm p hp, a]
     ring)
@@ -130,14 +130,14 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
   | zero =>
       exact ⟨0, le_rfl, fun z _ U hU ↦ (Nat.not_lt_zero _ (isDGHeatStep_iff.1 hU).1).elim⟩
   | succ n =>
-      obtain ⟨D, hD, _⟩ := existsUnique_dgHeatForm_eq le_rfl
+      obtain ⟨D, hD, _⟩ := existsUnique_forall_dgHeatForm_eq le_rfl
         ((dgHeatForm 1 (X ^ n) - dgHeatForm 0 (X ^ n)).comp (degreeLT ℝ (n + 1)).subtype)
       have hm (p : ℝ[X]) (hp : p.natDegree < n + 1) :
           dgHeatForm 0 D p = ∫ t in (0 : ℝ)..1, t ^ n * p.eval t := by
         have hDp := hD ⟨p, mem_degreeLT_succ_iff_natDegree_le.2 (Nat.lt_succ_iff.1 hp)⟩
         rw [hDp, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sub_apply,
-          dgHeatForm_eq_dgHeatForm_zero_add 1]
-        simp only [eval_pow, eval_X, one_mul, add_sub_cancel_left]
+          dgHeatForm_eq_add_sub_mul_integral 1 0]
+        simp only [sub_zero, eval_pow, eval_X, one_mul, add_sub_cancel_left]
       refine ⟨√(∫ t in (0 : ℝ)..1, (D : ℝ[X]).eval t ^ 2) + 1, by positivity, ?_⟩
       intro z hz U hU
       let T := PowerSeries.trunc (n + 1) (PowerSeries.rescale (-z) (PowerSeries.exp ℝ))
@@ -147,7 +147,7 @@ theorem exists_integral_abs_dgHeatStep_error_le_pow (q : ℕ) :
         calc
           _ ≤ |-z * t| ^ (n + 1) / (n + 1).factorial := by
             simpa only [T, eval_trunc_rescale_exp, one_div, map_inv₀, map_natCast,
-              inv_mul_eq_div] using Real.abs_exp_sub_sum_range_succ_le_of_nonpos (-z * t) n
+              inv_mul_eq_div] using Real.abs_exp_sub_sum_range_le_of_nonpos (-z * t) (n + 1)
                 (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hz) ht.1)
           _ ≤ |-z * t| ^ (n + 1) :=
             div_le_self (by positivity) (by exact_mod_cast Nat.factorial_pos (n + 1))
@@ -189,7 +189,7 @@ theorem exists_dgHeatStep_error_le_pow (q : ℕ) :
   have hres (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       |p.derivative.eval t - z * p.eval t| ≤ z ^ (n + 1) := by
     simpa only [p, abs_of_nonneg hz] using
-      abs_eval_derivative_sub_mul_trunc_rescale_exp_le z
+      abs_eval_derivative_sub_mul_eval_trunc_rescale_exp_le z
         ((abs_of_nonneg ht.1).trans_le ht.2) n
   calc
     |U.eval 1 - Real.exp (-z)| ≤ |(U.eval 1 - Real.exp (-z)) * p.eval 1| := by
@@ -197,7 +197,8 @@ theorem exists_dgHeatStep_error_le_pow (q : ℕ) :
       exact le_mul_of_one_le_right (abs_nonneg _) hp1
     _ = |∫ t in (0 : ℝ)..1, (U.eval t - Real.exp (-z * t)) *
         (p.derivative.eval t - z * p.eval t)| := by
-      rw [IsDGHeatStep.sub_exp_mul_eval_one_eq_integral hU hp]
+      rw [sub_exp_mul_eval_one_eq_integral_of_dgHeatForm_eq
+        ((isDGHeatStep_iff_dgHeatForm.1 hU).2 p hp)]
     _ ≤ ∫ t in (0 : ℝ)..1, |(U.eval t - Real.exp (-z * t)) *
         (p.derivative.eval t - z * p.eval t)| :=
       intervalIntegral.abs_integral_le_integral_abs zero_le_one

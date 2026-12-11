@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Analysis.Polynomial.Integral
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
@@ -35,11 +31,11 @@ value `U(1)` is the amplification factor of the scheme.
 
 * `TauCeti.dgHeatForm_self`: the energy identity
   `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²` (Thomée (12.5), p. 205).
-* `TauCeti.existsUnique_dgHeatForm_eq`: solvability with arbitrary linear right-hand side
+* `TauCeti.existsUnique_forall_dgHeatForm_eq`: solvability with arbitrary linear right-hand side
   on the degree-bounded polynomial space for `z ≥ 0`. In particular,
   `TauCeti.existsUnique_isDGHeatStep` treats the homogeneous step for `q ≥ 1`.
 * `TauCeti.integral_sq_eval_le_of_forall_dgHeatForm_eq`: integral stability by comparison
-  with the solution at parameter zero.
+  with the solution at a smaller nonnegative parameter.
 * `TauCeti.isDGHeatStep_one`: for `q = 1` the step is backward Euler, `U = (1 + z)⁻¹`
   (Thomée (12.6), p. 205).
 * `TauCeti.eval_one_of_isDGHeatStep_two`: for `q = 2`,
@@ -140,14 +136,15 @@ theorem isDGHeatStep_iff_dgHeatForm {q : ℕ} {z : ℝ} {U : ℝ[X]} :
   rw [dgHeatForm_apply]
   constructor <;> intro h <;> linarith
 
-/-- The form at parameter `z` differs from the form at zero by `z` times the mass pairing. -/
-theorem dgHeatForm_eq_dgHeatForm_zero_add (z : ℝ) (U p : ℝ[X]) :
-    dgHeatForm z U p = dgHeatForm 0 U p + z * ∫ t in (0 : ℝ)..1, U.eval t * p.eval t := by
+/-- The forms at parameters `z` and `s` differ by `z - s` times the mass pairing. -/
+theorem dgHeatForm_eq_add_sub_mul_integral (z s : ℝ) (U p : ℝ[X]) :
+    dgHeatForm z U p = dgHeatForm s U p + (z - s) * ∫ t in (0 : ℝ)..1, U.eval t * p.eval t := by
   rw [dgHeatForm_apply, dgHeatForm_apply]
-  simp only [zero_mul, add_zero, add_mul, mul_assoc z]
-  rw [intervalIntegral.integral_add
-      ((by fun_prop : Continuous fun t ↦ U.derivative.eval t * p.eval t).intervalIntegrable 0 1)
-      ((by fun_prop : Continuous fun t ↦ z * (U.eval t * p.eval t)).intervalIntegrable 0 1),
+  rw [intervalIntegral.integral_congr
+      (g := fun t ↦ (U.derivative.eval t + s * U.eval t) * p.eval t +
+        (z - s) * (U.eval t * p.eval t)) (fun t _ ↦ by ring),
+    intervalIntegral.integral_add (intervalIntegrable_dgHeat s U p 0 1)
+      (Continuous.intervalIntegrable (by fun_prop) 0 1),
     intervalIntegral.integral_const_mul]
   ring
 
@@ -198,32 +195,36 @@ theorem eq_zero_of_forall_dgHeatForm_eq_zero {q : ℕ} {z : ℝ} (hz : 0 ≤ z) 
     linarith
   rw [eq_C_of_derivative_eq_zero hD', coeff_zero_eq_eval_zero, h0, C_0]
 
-/-- For nonnegative `z`, solving the dG variational equation with right-hand side
-`p ↦ B₀(D,p)` does not increase the squared integral norm of the polynomial `D`,
-provided both polynomials have degree less than `q`. -/
-theorem integral_sq_eval_le_of_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
+/-- For `0 ≤ s ≤ z`, solutions of the dG variational equation with the same right-hand side
+have no larger squared integral norm at parameter `z` than at parameter `s`. -/
+theorem integral_sq_eval_le_of_forall_dgHeatForm_eq {q : ℕ} {s z : ℝ}
+    (hs : 0 ≤ s) (hsz : s ≤ z)
     {W D : ℝ[X]} (hW : W.natDegree < q) (hD : D.natDegree < q)
-    (h : ∀ p : ℝ[X], p.natDegree < q → dgHeatForm z W p = dgHeatForm 0 D p) :
+    (h : ∀ p : ℝ[X], p.natDegree < q → dgHeatForm z W p = dgHeatForm s D p) :
     (∫ t in (0 : ℝ)..1, W.eval t ^ 2) ≤ ∫ t in (0 : ℝ)..1, D.eval t ^ 2 := by
-  rcases eq_or_lt_of_le hz with hz | hz
+  rcases eq_or_lt_of_le hsz with hz | hz
   · subst z
-    have heq : W = D := sub_eq_zero.1 (eq_zero_of_forall_dgHeatForm_eq_zero le_rfl
+    have heq : W = D := sub_eq_zero.1 (eq_zero_of_forall_dgHeatForm_eq_zero hs
       ((natDegree_sub_le W D).trans_lt (max_lt hW hD)) fun p hp ↦ by
         rw [map_sub, LinearMap.sub_apply, h p hp, sub_self])
     rw [heq]
   let E := W - D
   have hE : E.natDegree < q := (natDegree_sub_le W D).trans_lt (max_lt hW hD)
-  have hB : dgHeatForm z E E = -(z * ∫ t in (0 : ℝ)..1, D.eval t * E.eval t) := by
+  have hB : dgHeatForm z E E = -((z - s) * ∫ t in (0 : ℝ)..1, D.eval t * E.eval t) := by
     calc
       dgHeatForm z E E = dgHeatForm z W E - dgHeatForm z D E := by
         simp only [E, map_sub, LinearMap.sub_apply]
         ring
-      _ = _ := by rw [h E hE, dgHeatForm_eq_dgHeatForm_zero_add z D E]; ring
+      _ = _ := by
+        rw [h E hE, dgHeatForm_eq_add_sub_mul_integral z s D E]
+        ring
   rw [dgHeatForm_self] at hB
+  have hnon := intervalIntegral.integral_nonneg (μ := MeasureTheory.volume) zero_le_one
+    (f := fun t ↦ E.eval t ^ 2) (fun _ _ ↦ sq_nonneg _)
   have hmass : (∫ t in (0 : ℝ)..1, E.eval t ^ 2) +
       (∫ t in (0 : ℝ)..1, D.eval t * E.eval t) ≤ 0 := by
-    apply nonpos_of_mul_nonpos_left _ hz
-    nlinarith [sq_nonneg (E.eval 1), sq_nonneg (E.eval 0)]
+    apply nonpos_of_mul_nonpos_left _ (sub_pos.2 hz)
+    nlinarith only [hB, sq_nonneg (E.eval 1), sq_nonneg (E.eval 0), mul_nonneg hs hnon]
   have hsq : (∫ t in (0 : ℝ)..1, W.eval t ^ 2) =
       (∫ t in (0 : ℝ)..1, E.eval t ^ 2) +
         2 * (∫ t in (0 : ℝ)..1, D.eval t * E.eval t) +
@@ -242,13 +243,11 @@ theorem integral_sq_eval_le_of_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 
           (Continuous.intervalIntegrable (by fun_prop) _ _)
           (Continuous.intervalIntegrable (by fun_prop) _ _),
           intervalIntegral.integral_const_mul]
-  have hnon := intervalIntegral.integral_nonneg (μ := MeasureTheory.volume) zero_le_one
-    (f := fun t ↦ E.eval t ^ 2) (fun _ _ ↦ sq_nonneg _)
   linarith
 
 /-- For `z ≥ 0`, the dG form on polynomials of degree less than `q` is uniquely solvable
 for every linear functional on that space. -/
-theorem existsUnique_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
+theorem existsUnique_forall_dgHeatForm_eq {q : ℕ} {z : ℝ} (hz : 0 ≤ z)
     (ℓ : Module.Dual ℝ (degreeLT ℝ q)) :
     ∃! U : degreeLT ℝ q, ∀ p : degreeLT ℝ q, dgHeatForm z U p = ℓ p := by
   let B : degreeLT ℝ q →ₗ[ℝ] Module.Dual ℝ (degreeLT ℝ q) :=
@@ -277,7 +276,7 @@ polynomial `U` of degree less than `q` with `∫₀¹ (U' + z U) p + (U(0) - 1) 
 theorem existsUnique_isDGHeatStep {q : ℕ} (hq : 1 ≤ q) {z : ℝ} (hz : 0 ≤ z) :
     ∃! U, IsDGHeatStep q z U := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
-  obtain ⟨U, hU, huniq⟩ := existsUnique_dgHeatForm_eq hz
+  obtain ⟨U, hU, huniq⟩ := existsUnique_forall_dgHeatForm_eq hz
     ((leval 0).comp (degreeLT ℝ (n + 1)).subtype)
   refine ⟨U, isDGHeatStep_iff_dgHeatForm.2 ⟨?_, ?_⟩, fun V hV ↦ ?_⟩
   · exact Nat.lt_succ_iff.2 (mem_degreeLT_succ_iff_natDegree_le.1 U.property)

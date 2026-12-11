@@ -25,7 +25,7 @@ degree-`n` Taylor partial sum `∑ k ∈ range (n + 1), z ^ k / k!` equals the s
 * `Real.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Real.exp`.
 * `Complex.norm_exp_sub_sum_range_le_of_re_nonpos`: on the closed left half-plane the
   norm of the Taylor remainder is bounded by the magnitude of the first omitted term.
-* `Real.abs_exp_sub_sum_range_succ_le_of_nonpos`: on nonpositive arguments the absolute
+* `Real.abs_exp_sub_sum_range_le_of_nonpos`: on nonpositive arguments the absolute
   Taylor remainder is bounded by the magnitude of the first omitted term.
 * `Real.sum_le_exp_of_even`: since the remainder after a partial sum with an even number of terms
   carries an even power of `x`, such partial sums lie below `exp x` for every real `x`.
@@ -125,15 +125,14 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (x : ℝ) :
   push_cast [Complex.ofReal_exp]
   rfl
 
-/-- At a nonpositive argument, the absolute Taylor remainder of the exponential is bounded
-by the magnitude of the first omitted term, `|x|^(n+1) / (n+1)!`. -/
-theorem abs_exp_sub_sum_range_succ_le_of_nonpos (x : ℝ) (n : ℕ) (hx : x ≤ 0) :
-    |exp x - ∑ k ∈ Finset.range (n + 1), x ^ k / (k ! : ℝ)| ≤
-      |x| ^ (n + 1) / ((n + 1) ! : ℝ) := by
+/-- At a nonpositive argument, the absolute error after `n` terms of the exponential series
+is bounded by the magnitude of the first omitted term, `|x|^n / n!`. -/
+theorem abs_exp_sub_sum_range_le_of_nonpos (x : ℝ) (n : ℕ) (hx : x ≤ 0) :
+    |exp x - ∑ k ∈ Finset.range n, x ^ k / (k ! : ℝ)| ≤ |x| ^ n / (n ! : ℝ) := by
   simpa only [← Complex.ofReal_exp, ← Complex.ofReal_pow, ← Complex.ofReal_natCast,
     ← Complex.ofReal_div, ← Complex.ofReal_sum, ← Complex.ofReal_sub, Complex.norm_real,
     Real.norm_eq_abs] using
-      (x : ℂ).norm_exp_sub_sum_range_le_of_re_nonpos (n + 1) (by simpa using hx)
+      (x : ℂ).norm_exp_sub_sum_range_le_of_re_nonpos n (by simpa using hx)
 
 /-- A partial sum of the exponential series with an even number of terms lies below `exp x` for
 every real `x`; for `0 ≤ x` every partial sum does (`Real.sum_le_exp_of_nonneg`). -/
