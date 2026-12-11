@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
@@ -14,6 +16,8 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.PDE.HeatKernel.SobolevDomain
 import TauCeti.Analysis.Semigroups.Generator.Closed
+import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -30,7 +34,9 @@ orthonormal basis `(bᵢ)` of `E`
 this is the identification of the domain of the heat generator with `W^{2,2}(E)`
 (`TauCeti.mem_domain_heatSemigroup_iff_exists_wkp`), which rests on the Calderón–Zygmund estimates.
 With `TauCeti.HasWeakFDerivOn.eLpNorm_le_eLpNorm_sum_apply_apply` the whole Hessian is then
-controlled in `L²` by the Laplacian.
+controlled in `L²` by the Laplacian. On the Fourier side, the tempered Laplacian of the
+complexification of such a field is the complexification of its `L²` Laplacian
+(`TauCeti.HasWeakFDerivOn.laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq`).
 
 For a function of time with values in `Lᵖ`, `1 ≤ p < ∞`, the Laplacian at each time is the limit
 of the difference quotients `n (e^{Δ/n} u - u)` of the heat semigroup
@@ -49,6 +55,9 @@ pass to strong limits in compactness arguments.
 
 * `TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp`: a field of `H¹`
   whose Laplacian lies in `L²` has a weak Hessian in `L²` whose trace is the Laplacian.
+* `TauCeti.HasWeakFDerivOn.laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq`: for such a field the
+  Laplacian of the complexification, as a tempered distribution, is the complexification of the
+  `L²` Laplacian.
 * `TauCeti.aestronglyMeasurable_of_ae_mem_graph_weakLaplacianLp`: the Laplacian of a measurable
   path in `Lᵖ` is measurable.
 * `TauCeti.exists_mem_graph_weakLaplacianLp_norm_le_of_tendsto`,
@@ -257,5 +266,35 @@ theorem exists_mem_graph_weakLaplacianLp_ofReal_norm_sq_le_liminf
   exact (ENNReal.ofReal_le_ofReal hℓ'r).not_gt hr
 
 end Limit
+
+section Complexification
+
+open TemperedDistribution
+open scoped Laplacian
+
+/-- **The tempered Laplacian of a complexified field.** If a real field `f ∈ L²(E; F)` has an `L²`
+gradient and its distributional Laplacian `g` lies in `L²`, then the Laplacian of the tempered
+distribution `f + 0 i` is `g + 0 i`. -/
+theorem HasWeakFDerivOn.laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq
+    {f g : Lp F 2 (volume : Measure E)} {D : Lp (E →L[ℝ] F) 2 (volume : Measure E)}
+    (hD : HasWeakFDerivOn volume ⊤ f D) (hfg : (f, g) ∈ (weakLaplacianLp E F 2).graph) :
+    Δ (Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ F).compLpₗᵢ 2 volume f)) =
+      Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ F).compLpₗᵢ 2 volume g) := by
+  obtain ⟨V, hV, hVm, htr⟩ := hD.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp .rfl hfg
+  set b := stdOrthonormalBasis ℝ E
+  rw [TemperedDistribution.laplacian_eq_sum b, ← LinearIsometry.toContinuousLinearMap_compLp]
+  simp only [hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) _, Lp.toLp_coeFn,
+    hV.lineDerivOp_toTemperedDistribution_compLp_eq hVm]
+  simp only [← Lp.toTemperedDistributionCLM_apply]
+  rw [← map_sum]
+  congr 1
+  refine Lp.ext ((coeFn_sum_compLp _ _).trans ?_)
+  filter_upwards [MemLp.coeFn_toLp (E := E →L[ℝ] E →L[ℝ] F) hVm, htr b,
+    (WithLp.complexificationOfRealₗᵢ F).coeFn_compLpₗᵢ g] with x h₄ h₅ h₆
+  rw [h₆, ← h₅, h₄, map_sum]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    LinearIsometry.coe_toContinuousLinearMap]
+
+end Complexification
 
 end TauCeti

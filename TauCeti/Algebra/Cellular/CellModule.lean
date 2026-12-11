@@ -27,7 +27,8 @@ unit (in particular, whenever the form is nonzero over a field), the cell module
 generated over `leSpan ν` by a single standard basis vector. Transporting a cellular basis along
 an `R`-algebra equivalence (`CellularBasis.map`) induces an `R`-linear equivalence
 `mapCellModuleEquiv` of cell modules intertwining the algebra actions, cell forms, and cell
-radicals.
+radicals, and equal cellular bases have cell modules identified by the coordinate-preserving
+`A`-linear equivalence `cellModuleEquivOfEq`.
 
 The radical of the form is an algebra submodule; because the form is symmetric, its
 nondegeneracy is equivalent to triviality of the cell radical, which holds whenever the Gram
@@ -457,6 +458,70 @@ theorem cellRadical_eq_bot_of_det_gramMatrix_mem_nonZeroDivisors {μ : Λ}
     (h : (c.gramMatrix μ).det ∈ nonZeroDivisors R) : c.cellRadical μ = ⊥ :=
   (c.nondegenerate_gramMatrix_iff_cellRadical_eq_bot μ).mp (.of_det_mem_nonZeroDivisors h)
 
+/-- An `R`-linear equivalence between cell modules that preserves the cell forms identifies the
+cell radicals. -/
+theorem apply_mem_cellRadical_iff {B Λ' : Type*} [Ring B] [Algebra R B] [Preorder Λ']
+    {M' : Λ' → Type*} [∀ ν, Fintype (M' ν)] [∀ ν, DecidableEq (M' ν)]
+    {c' : CellularBasis R B M'} {μ : Λ} {ν : Λ'} (e : c.CellModule μ ≃ₗ[R] c'.CellModule ν)
+    (he : ∀ x y, c'.cellForm ν (e x) (e y) = c.cellForm μ x y) (x : c.CellModule μ) :
+    e x ∈ c'.cellRadical ν ↔ x ∈ c.cellRadical μ := by
+  simp only [mem_cellRadical]
+  refine ⟨fun hx y ↦ ?_, fun hx y ↦ ?_⟩
+  · simpa [he] using hx (e y)
+  · obtain ⟨y, rfl⟩ := e.surjective y
+    simpa [he] using hx y
+
+section OfEq
+
+variable {c} {c' : CellularBasis R A M}
+
+/-- The `A`-linear equivalence between the cell modules of two equal cellular bases, preserving
+coordinates in the standard cell basis. It identifies the cell modules of cellular bases that are
+equal but not definitionally so, for instance a transported basis `c.map e` with a rescaled basis
+`c'.rescale w`. -/
+noncomputable def cellModuleEquivOfEq (h : c = c') (μ : Λ) :
+    c.CellModule μ ≃ₗ[A] c'.CellModule μ where
+  __ := (c.cellModuleEquiv μ).trans (c'.cellModuleEquiv μ).symm
+  map_smul' a x := by
+    subst h
+    simp
+
+/-- `cellModuleEquivOfEq` preserves standard coordinates. -/
+@[simp]
+theorem cellModuleEquiv_cellModuleEquivOfEq (h : c = c') (μ : Λ) (x : c.CellModule μ) :
+    c'.cellModuleEquiv μ (cellModuleEquivOfEq h μ x) = c.cellModuleEquiv μ x :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- The inverse of `cellModuleEquivOfEq` preserves standard coordinates. -/
+@[simp]
+theorem cellModuleEquiv_cellModuleEquivOfEq_symm (h : c = c') (μ : Λ) (x : c'.CellModule μ) :
+    c.cellModuleEquiv μ ((cellModuleEquivOfEq h μ).symm x) = c'.cellModuleEquiv μ x :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- `cellModuleEquivOfEq` carries each standard cell basis vector to the corresponding one. -/
+@[simp]
+theorem cellModuleEquivOfEq_cellBasis (h : c = c') (μ : Λ) (s : M μ) :
+    cellModuleEquivOfEq h μ (c.cellBasis μ s) = c'.cellBasis μ s := by
+  subst h
+  apply (c.cellModuleEquiv μ).injective
+  simp
+
+/-- The inverse of `cellModuleEquivOfEq` carries each standard cell basis vector back to the
+corresponding one. -/
+@[simp]
+theorem cellModuleEquivOfEq_symm_cellBasis (h : c = c') (μ : Λ) (s : M μ) :
+    (cellModuleEquivOfEq h μ).symm (c'.cellBasis μ s) = c.cellBasis μ s :=
+  (cellModuleEquivOfEq h μ).symm_apply_eq.mpr (cellModuleEquivOfEq_cellBasis h μ s).symm
+
+/-- `cellModuleEquivOfEq` is an isometry for the cell bilinear forms. -/
+@[simp]
+theorem cellForm_cellModuleEquivOfEq (h : c = c') (μ : Λ) (x y : c.CellModule μ) :
+    c'.cellForm μ (cellModuleEquivOfEq h μ x) (cellModuleEquivOfEq h μ y) = c.cellForm μ x y := by
+  subst h
+  simp [cellForm_apply]
+
+end OfEq
+
 section Map
 
 variable {B : Type*} [Ring B] [Algebra R B]
@@ -532,12 +597,8 @@ theorem cellForm_mapCellModuleEquiv_symm (e : A ≃ₐ[R] B) (μ : Λ)
 
 /-- `mapCellModuleEquiv` identifies the cell radicals of `c` and `c.map e`. -/
 theorem mapCellModuleEquiv_mem_cellRadical_map_iff (e : A ≃ₐ[R] B) (μ : Λ) (x : c.CellModule μ) :
-    c.mapCellModuleEquiv e μ x ∈ (c.map e).cellRadical μ ↔ x ∈ c.cellRadical μ := by
-  simp only [mem_cellRadical]
-  refine ⟨fun hx y ↦ ?_, fun hx y ↦ ?_⟩
-  · simpa using hx (c.mapCellModuleEquiv e μ y)
-  · obtain ⟨y, rfl⟩ := (c.mapCellModuleEquiv e μ).surjective y
-    simpa using hx y
+    c.mapCellModuleEquiv e μ x ∈ (c.map e).cellRadical μ ↔ x ∈ c.cellRadical μ :=
+  c.apply_mem_cellRadical_iff _ (c.cellForm_mapCellModuleEquiv e μ) x
 
 /-- The inverse of `mapCellModuleEquiv` identifies the cell radicals of `c.map e` and `c`. -/
 theorem mapCellModuleEquiv_symm_mem_cellRadical_iff (e : A ≃ₐ[R] B) (μ : Λ)
