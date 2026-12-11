@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Extreme
-import Mathlib.Analysis.Convex.Exposed
-import Mathlib.Analysis.Convex.KreinMilman
+import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
-public import TauCeti.Analysis.Normed.Order.StateSpace
+public import TauCeti.Analysis.Normed.Order.StateSpace.Basic
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
@@ -64,10 +63,8 @@ theorem apply_eq_mul_of_mem_extremePoints_stateSpace (he : IsOrderUnitNorm e)
   have ht : t ∈ OrderUnit.stateSpace e := OrderUnit.toWeakDual_inv_smul_mem_stateSpace hk hk₀
   have hseg : φ ∈ openSegment ℝ s t := by
     refine ⟨g e, k e, hge, hk₀, by linarith, DFunLike.ext _ _ fun y ↦ ?_⟩
-    -- Evaluate the convex combination using the pointwise operations on the weak dual.
-    change g e * ((g e)⁻¹ * g y) + k e * ((k e)⁻¹ * k y) = φ y
-    rw [← mul_assoc, mul_inv_cancel₀ hge.ne', one_mul,
-      ← mul_assoc, mul_inv_cancel₀ hk₀.ne', one_mul]
+    simp only [s, t, add_apply, smul_apply, StrongDual.toWeakDual_apply, smul_eq_mul]
+    field_simp [hge.ne', hk₀.ne']
     simp only [k, sub_apply, toStrongDual_apply]
     ring
   have hsφ := ((mem_extremePoints.1 hφ).2 s hs t ht hseg).1
@@ -79,19 +76,8 @@ theorem apply_eq_mul_of_mem_extremePoints_stateSpace (he : IsOrderUnitNorm e)
 theorem exists_mem_extremePoints_stateSpace_isMaxOn (he : IsOrderUnitNorm e) (x : E) :
     ∃ φ ∈ extremePoints ℝ (OrderUnit.stateSpace e),
       IsMaxOn (fun ψ : WeakDual ℝ E => ψ x) (OrderUnit.stateSpace e) φ := by
-  let L : WeakDual ℝ E →L[ℝ] ℝ :=
-    { toFun := fun ψ => ψ x
-      map_add' := fun _ _ => add_apply _ _ _
-      map_smul' := fun _ _ => smul_apply _ _ _
-      cont := WeakDual.continuous_eval continuous_id x }
-  let F := L.toExposed (OrderUnit.stateSpace e)
-  have hext : IsExposed ℝ (OrderUnit.stateSpace e) F :=
-    ContinuousLinearMap.toExposed.isExposed (l := L)
-  have hF : IsCompact F := hext.isCompact he.isCompact_stateSpace
-  obtain ⟨ψ, hψ, _, _, hmax, _⟩ := he.exists_isMaxOn_isMinOn_apply x
-  have hψF : ψ ∈ F := ⟨hψ, fun _ hy => hmax hy⟩
-  obtain ⟨φ, hφ⟩ := hF.extremePoints_nonempty ⟨ψ, hψF⟩
-  exact ⟨φ, hext.isExtreme.extremePoints_subset_extremePoints hφ, fun _ hy => hφ.1.2 _ hy⟩
+  exact he.isCompact_stateSpace.exists_mem_extremePoints_isMaxOn he.stateSpace_nonempty
+    (LinearMap.IsWeak.eval (WeakDual.pairing ℝ E) x)
 
 /-- The norm of a nonnegative vector is attained by an extreme state. -/
 theorem exists_mem_extremePoints_stateSpace_apply_eq_norm (he : IsOrderUnitNorm e)
