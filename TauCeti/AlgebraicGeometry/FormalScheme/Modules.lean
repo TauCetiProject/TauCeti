@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
 public import TauCeti.Topology.Sheaves.Functors
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
 
 /-!
 # Sheaves of modules and coherent modules on a formal scheme
@@ -134,6 +135,13 @@ on an open `U` of `Y` it is the ring homomorphism `𝒪_Y(U) → 𝒪_X(f⁻¹ U
 theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
     (toRingCatSheafHom f).hom.app U = (forget₂ CommRingCat RingCat).map (f.hom.c.app U) :=
   (rfl)
+
+/-- The ringed-space stalk map used by sheaf-module pullback is the formal morphism's stalk
+map. -/
+@[simp]
+theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X) :
+    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x :=
+  LocallyRingedSpace.Hom.ringStalkMap_eq_stalkMap f.hom (toRingCatSheafHom f) rfl x
 
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is
 Mathlib's instance for pushforwards along a morphism `S ⟶ F.op ⋙ R` of presheaves of rings, which

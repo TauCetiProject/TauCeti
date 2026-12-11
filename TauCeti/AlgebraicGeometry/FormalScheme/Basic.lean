@@ -84,6 +84,11 @@ theorem forgetToLocallyRingedSpace_obj (X : FormalScheme) :
 theorem forgetToLocallyRingedSpace_map {X Y : FormalScheme} (f : X ⟶ Y) :
     forgetToLocallyRingedSpace.map f = f.hom := (rfl)
 
+/-- The stalk map of a composite of formal morphisms is the composite of the stalk maps. -/
+theorem stalkMap_comp {X Y Z : FormalScheme} (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
+    (f ≫ g).hom.stalkMap x = g.hom.stalkMap (f.hom.base x) ≫ f.hom.stalkMap x :=
+  LocallyRingedSpace.stalkMap_comp f.hom g.hom x
+
 /-- The formal-scheme category is a full subcategory of locally ringed spaces. -/
 def fullyFaithfulForgetToLocallyRingedSpace : forgetToLocallyRingedSpace.FullyFaithful :=
   fullyFaithfulInducedFunctor toLocallyRingedSpace

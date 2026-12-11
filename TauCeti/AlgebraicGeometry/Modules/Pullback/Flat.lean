@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
 
 /-!
 # Exactness of flat pullback
@@ -49,11 +50,8 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 `Scheme.Hom.toRingCatSheafHom`, are its stalk maps `Scheme.Hom.stalkMap`. -/
 @[simp]
 lemma Scheme.Hom.ringStalkMap_toRingCatSheafHom (x : X) :
-    TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x = f.stalkMap x := by
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  ext r
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
-  exact (f.germ_stalkMap_apply U x hx r).symm
+    TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x = f.stalkMap x :=
+  LocallyRingedSpace.Hom.ringStalkMap_eq_stalkMap f.toLRSHom f.toRingCatSheafHom rfl x
 
 namespace Scheme.Modules
 
