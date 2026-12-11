@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Zariski covers by open subfunctors, and covers detected at fields
@@ -26,8 +27,9 @@ ideal cutting out `U i` at `x` is not contained in `m`; any of its elements outs
 
 ## Main declarations
 
-* `TauCeti.FunctorOfPoints.jointlySurjectiveZariski_iff_isZariskiLocallyTop`: Zariski-joint
-  surjectivity is the union being Zariski-locally everything on commutative `R`-algebras.
+* `TauCeti.FunctorOfPoints.jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup`:
+  Zariski-joint surjectivity is the union being Zariski-locally everything on commutative
+  `R`-algebras.
 * `TauCeti.FunctorOfPoints.isZariskiLocallyTop_iSup_of_isField`,
   `TauCeti.FunctorOfPoints.jointlySurjectiveZariski_of_isField`: open subfunctors containing all
   points with values in fields form a Zariski cover.
@@ -37,9 +39,13 @@ ideal cutting out `U i` at `x` is not contained in `m`; any of its elements outs
 * M. Demazure, P. Gabriel, *Groupes algébriques I*, I.1.3.6 and I.2.4.1.
 * J. C. Jantzen, *Representations of algebraic groups*, I.1.7 and I.1.12.
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/Lib/General/Geometry/EtaleCharts.lean` (declaration `New.Variety.IsOpenSubfunctor`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC. The covering criterion at fields is adapted from the
-  use of this declaration for atlases.
+  `src/Lib/General/Geometry/EtaleCharts.lean` (declarations
+  `New.Variety.isZariskiLocallyTop_of_open_cover`, `New.Variety.IsOpenSubfunctor.exists_basicOpen`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC.
+* The covering criterion at fields is adapted from
+  [Tau Ceti PR #46737](https://github.com/TauCetiProject/TauCeti/pull/46737) by Dharmavati213
+  (`CategoryTheory.Subfunctor.isZariskiLocallyTop_iSup_of_isOpen_of_isField`), retained at
+  [commit 639a29a](https://github.com/TauCetiProject/TauCeti/commit/639a29aea7d5).
 -/
 
 public section
@@ -62,40 +68,29 @@ private theorem mem_whiskerLeft_iSup_iff {ι : Type*} (U : ι → Subfunctor F)
   rfl
 
 /-- A family of subfunctors is Zariski-jointly surjective iff, on commutative `R`-algebras, its
-union is Zariski-locally everything: every point `x ∈ F(A)` lies in some `U i` along every map
-inverting some element outside a given maximal ideal of `A`. -/
-theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop {ι : Type*} (U : ι → Subfunctor F) :
+union is Zariski-locally everything: for every point `x ∈ F(A)` and maximal ideal `m` of `A` there
+is `a ∉ m` such that, along every map inverting `a`, `x` lands in some `U i`. -/
+theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup {ι : Type*}
+    (U : ι → Subfunctor F) :
     JointlySurjectiveZariski U ↔ ((⨆ i, U i).whiskerLeft (opOp _)).IsZariskiLocallyTop
       (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}) := by
-  rw [jointlySurjectiveZariski_iff, Subfunctor.isZariskiLocallyTop_iff]
+  rw [jointlySurjectiveZariski_iff_sieveOfSection, Subfunctor.isZariskiLocallyTop_iff]
+  refine forall₂_congr fun A x ↦ ?_
+  rw [TauCeti.CommAlgCat.mem_zariskiTopology_iff_forall_isMaximal]
+  refine forall₂_congr fun m _ ↦ exists_congr fun a ↦ and_congr_right fun _ ↦ ?_
+  rw [Subfunctor.mem_sieveOfSection_iSup_iff]
   constructor
-  · intro hU A x m hm
-    obtain ⟨n, f, hf, hk⟩ := hU A x
-    -- Some generator `f k` of the unit ideal lies outside `m`.
-    obtain ⟨k, hk'⟩ : ∃ k, f k ∉ m := by
-      by_contra! H
-      exact hm.ne_top (top_le_iff.1 (hf ▸ Ideal.span_le.2 (Set.range_subset_iff.2 H)))
-    obtain ⟨i, hi⟩ := hk k
-    refine ⟨f k, hk', fun B φ hφ ↦ (mem_whiskerLeft_iSup_iff U _).2 ⟨i, ?_⟩⟩
-    -- A map inverting `f k` factors through `A[1/f k]`, where `x` already lies in `U i`.
-    have := (U i).map (awayLift (f k) φ hφ).op.op hi
+  · rintro ⟨i, hi⟩ B φ hφ
+    refine (mem_whiskerLeft_iSup_iff U _).2 ⟨i, ?_⟩
+    -- A map inverting `a` factors through `A[1/a]`, where `x` already lies in `U i`.
+    have := (U i).map (awayLift a φ hφ).op.op hi
     rwa [Set.mem_preimage, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
       principalLocalizationMap_awayLift] at this
-  · intro h A x
-    -- The elements along whose inversion `x` lands in some `U i` generate the unit ideal.
-    let S : Set A := {a | ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B), IsUnit (φ.hom a) →
-      ∃ i, F.map φ.op.op x ∈ (U i).obj (op (op B))}
-    have hS : Ideal.span S = ⊤ := by
-      by_contra hne
-      obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-      obtain ⟨a, ham, ha⟩ := h A x m hm
-      exact ham (hle (Ideal.subset_span fun B φ hφ ↦ (mem_whiskerLeft_iSup_iff U _).1
-        (ha B φ hφ)))
-    obtain ⟨s, hsS, hs⟩ := (Ideal.span_eq_top_iff_finite S).1 hS
-    obtain ⟨n, f, hf⟩ := s.finite_toSet.fin_embedding
-    refine ⟨n, f, by rw [hf, hs], fun k ↦ hsS (hf ▸ Set.mem_range_self k) _ _ ?_⟩
+  · intro h
+    refine (mem_whiskerLeft_iSup_iff U _).1 (h _ (principalLocalizationMap A a) ?_)
+    change IsUnit ((principalLocalizationMap A a).hom a)
     rw [principalLocalizationMap_hom_apply]
-    exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (f k)) (f k)
+    exact IsLocalization.Away.algebraMap_isUnit (S := Localization.Away a) a
 
 /-- Open subfunctors `U i` that together contain every point with values in a field have a union
 that is Zariski-locally everything on commutative `R`-algebras. At `x ∈ F(A)` and a maximal ideal
@@ -131,6 +126,7 @@ theorem jointlySurjectiveZariski_of_isField {ι : Type*} {U : ι → Subfunctor 
     (h : ∀ K : CommAlgCat.{u} R, IsField K →
       ∀ x : F.obj (op (op K)), ∃ i, x ∈ (U i).obj (op (op K))) :
     JointlySurjectiveZariski U :=
-  (jointlySurjectiveZariski_iff_isZariskiLocallyTop U).2 (isZariskiLocallyTop_iSup_of_isField hU h)
+  (jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup U).2
+    (isZariskiLocallyTop_iSup_of_isField hU h)
 
 end TauCeti.FunctorOfPoints
