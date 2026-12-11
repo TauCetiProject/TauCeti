@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.UniformOn
@@ -60,6 +61,9 @@ Conversely every such process is a martingale for the binary filtration.
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process is a
   function of the first `j.toNat` bits, so it is adapted to the binary filtration.
+* `TauCeti.eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix`: the terminal Lᵖ seminorm
+  is independent of the realization of the bits whenever the relevant finite prefixes have
+  identical laws.
 
 ## References
 
@@ -93,6 +97,13 @@ theorem bitPrefix_succ (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) :
     bitPrefix r (n + 1) ω = Fin.snoc (bitPrefix r n ω) (r n ω) := by
   ext i
   induction i using Fin.lastCases <;> simp
+
+/-- Dropping the first bit of a prefix gives the prefix of the shifted sequence. -/
+@[simp]
+theorem tail_bitPrefix (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) :
+    Fin.tail (bitPrefix r (n + 1) ω) = bitPrefix (fun k ↦ r (k + 1)) n ω := by
+  ext i
+  simp [Fin.tail_def]
 
 /-- The prefix of measurable bits is measurable. -/
 theorem measurable_bitPrefix (hr : ∀ i, Measurable (r i)) (n : ℕ) :
@@ -362,15 +373,15 @@ section Process
 
 /-- The term that the Paley–Walsh process with difference coefficients `v` adds at time `k + 1`:
 the vector `v k (r 0 ω, …, r (k - 1) ω)` with sign `+` exactly when `r k ω` is `true`. -/
-def paleyWalshIncrement (r : ℕ → Ω → Bool) (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) (ω : Ω) :
-    E :=
+def paleyWalshIncrement {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) (ω : Ω) : E :=
   if r k ω then v k (bitPrefix r k ω) else -v k (bitPrefix r k ω)
 
 /-- The Paley–Walsh process with initial value `x` and difference coefficients `v`: at time `j`
 it is `x` plus, for each `k < j`, the vector `v k (r 0 ω, …, r (k - 1) ω)` with sign `+` exactly
 when `r k ω` is `true`. -/
-def paleyWalshProcess (r : ℕ → Ω → Bool) (x : E) (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ)
-    (ω : Ω) : E :=
+def paleyWalshProcess {E : Type*} [AddCommMonoid E] [Neg E] (r : ℕ → Ω → Bool) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) (ω : Ω) : E :=
   x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω
 
 variable {x : E} {v : (n : ℕ) → (Fin n → Bool) → E}
@@ -382,29 +393,31 @@ omit [NormedSpace ℝ E]
 /-- The term added at time `k + 1` is `± v k` of the first `k` bits, with sign `+` exactly when
 `r k ω` is `true`. -/
 @[simp]
-theorem paleyWalshIncrement_apply (r : ℕ → Ω → Bool) (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ)
-    (ω : Ω) :
+theorem paleyWalshIncrement_apply {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) (ω : Ω) :
     paleyWalshIncrement r v k ω =
       if r k ω then v k (bitPrefix r k ω) else -v k (bitPrefix r k ω) := (rfl)
 
-/-- At time `j` the Paley–Walsh process is `x` plus the signed terms `± v k` of the first `k`
-bits, for `k < j`. -/
-theorem paleyWalshProcess_apply (r : ℕ → Ω → Bool) (x : E) (v : (n : ℕ) → (Fin n → Bool) → E)
+/-- At time `j` the Paley–Walsh process is its initial value plus the sum of its increments
+before `j.toNat`. -/
+theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
+    (r : ℕ → Ω → Bool) (x : E) (v : (n : ℕ) → (Fin n → Bool) → E)
     (j : ℤ) (ω : Ω) :
-    paleyWalshProcess r x v j ω = x + ∑ k ∈ Finset.range j.toNat,
-      if r k ω then v k (bitPrefix r k ω) else -v k (bitPrefix r k ω) := by
-  simp only [paleyWalshProcess, paleyWalshIncrement_apply]
+    paleyWalshProcess r x v j ω =
+      x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω := (rfl)
 
 /-- At nonpositive times the Paley–Walsh process is its initial value. -/
 @[simp]
-theorem paleyWalshProcess_of_nonpos {j : ℤ} (hj : j ≤ 0) (ω : Ω) :
+theorem paleyWalshProcess_of_nonpos {E : Type*} [AddCommMonoid E] [Neg E]
+    {x : E} {v : (n : ℕ) → (Fin n → Bool) → E} {j : ℤ} (hj : j ≤ 0) (ω : Ω) :
     paleyWalshProcess r x v j ω = x := by
   simp [paleyWalshProcess, Int.toNat_of_nonpos hj]
 
 /-- The Paley–Walsh process moves from time `n` to time `n + 1` by `± v n` of the earlier bits,
 with sign `+` exactly when the new bit `r n` is `true`. -/
 @[simp]
-theorem paleyWalshProcess_natCast_add_one (n : ℕ) (ω : Ω) :
+theorem paleyWalshProcess_natCast_add_one {E : Type*} [AddCommMonoid E] [Neg E]
+    {x : E} {v : (n : ℕ) → (Fin n → Bool) → E} (n : ℕ) (ω : Ω) :
     paleyWalshProcess r x v (n + 1) ω = paleyWalshProcess r x v n ω +
       if r n ω then v n (bitPrefix r n ω) else -v n (bitPrefix r n ω) := by
   simp only [paleyWalshProcess, Int.toNat_natCast]
@@ -413,7 +426,7 @@ theorem paleyWalshProcess_natCast_add_one (n : ℕ) (ω : Ω) :
 
 /-- The term added to the Paley–Walsh process at time `k + 1` is a function of the first `k + 1`
 bits. -/
-theorem paleyWalshIncrement_eq_comp_bitPrefix (r : ℕ → Ω → Bool)
+theorem paleyWalshIncrement_eq_comp_bitPrefix {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
     (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) : paleyWalshIncrement r v k =
       (fun e : Fin (k + 1) → Bool ↦ if e (Fin.last k) then v k (Fin.init e) else -v k (Fin.init e))
         ∘ bitPrefix r (k + 1) := by
@@ -436,7 +449,8 @@ theorem integrable_paleyWalshIncrement [IsFiniteMeasure μ] (hr : ∀ i, Measura
 
 /-- At time `j` the Paley–Walsh process is a function of the first `j.toNat` bits: the initial
 value `x` plus, for each `k < j`, the signed term `± v k` of the first `k` of those bits. -/
-theorem paleyWalshProcess_eq_comp_bitPrefix (r : ℕ → Ω → Bool) (x : E)
+theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E]
+    (r : ℕ → Ω → Bool) (x : E)
     (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
     paleyWalshProcess r x v j = (fun e : Fin j.toNat → Bool ↦ x + ∑ k : Fin j.toNat,
       if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
@@ -447,7 +461,32 @@ theorem paleyWalshProcess_eq_comp_bitPrefix (r : ℕ → Ω → Bool) (x : E)
   -- The first `k` of the first `j.toNat` bits are the first `k` bits.
   have hk : (fun i : Fin k ↦ r (Fin.castLE k.isLt.le i) ω) = bitPrefix r k ω :=
     funext fun _ ↦ by simp
-  simp only [bitPrefix_apply, hk]
+  simp only [paleyWalshIncrement_apply, bitPrefix_apply, hk]
+
+/-- A Paley–Walsh process at time `j` is a.e. strongly measurable whenever its finite bit
+prefix is a.e. measurable. -/
+theorem aestronglyMeasurable_paleyWalshProcess_of_aemeasurable_bitPrefix {E : Type*}
+    [AddCommMonoid E] [Neg E] [TopologicalSpace E] (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ)
+    (hr : AEMeasurable (bitPrefix r j.toNat) μ) :
+    AEStronglyMeasurable (paleyWalshProcess r x v j) μ := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact StronglyMeasurable.of_discrete.aestronglyMeasurable.comp_aemeasurable hr
+
+open scoped ENNReal in
+/-- For fixed initial value and amplitudes, identical laws of the finite bit prefixes
+imply equal terminal Lᵖ seminorms. -/
+theorem eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix {E Ω' : Type*}
+    [AddCommMonoid E] [Neg E] [TopologicalSpace E] [ContinuousENorm E]
+    [MeasurableSpace Ω'] {ν : Measure Ω'} {s : ℕ → Ω' → Bool}
+    (x : E) (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) (p : ℝ≥0∞)
+    (h : IdentDistrib (bitPrefix r j.toNat) (bitPrefix s j.toNat) μ ν) :
+    eLpNorm (paleyWalshProcess r x v j) p μ =
+      eLpNorm (paleyWalshProcess s x v j) p ν := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix, paleyWalshProcess_eq_comp_bitPrefix,
+    ← eLpNorm_map_measure StronglyMeasurable.of_discrete.aestronglyMeasurable h.aemeasurable_fst,
+    ← eLpNorm_map_measure StronglyMeasurable.of_discrete.aestronglyMeasurable h.aemeasurable_snd,
+    h.map_eq]
 
 /-- At time `j` the Paley–Walsh process is measurable with respect to the first `j.toNat`
 bits. -/

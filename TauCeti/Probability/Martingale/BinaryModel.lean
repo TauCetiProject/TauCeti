@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
-public import TauCeti.Probability.Martingale.PaleyWalsh
+public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 
 /-!

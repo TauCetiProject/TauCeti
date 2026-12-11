@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
-public import TauCeti.Probability.Martingale.PaleyWalsh
+public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 
 /-!
 # Binary digits of the unit interval
