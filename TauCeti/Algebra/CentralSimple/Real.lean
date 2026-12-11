@@ -24,6 +24,9 @@ public import Mathlib.LinearAlgebra.Complex.Module
 -- (`QuaternionAlgebra.Basis`), and the classification of the algebraic extensions of `ℝ`
 -- are all used only inside proofs.
 import TauCeti.Algebra.CentralSimple.MaximalSubfield.Separable
+-- Proof-only: an integral domain algebra over an algebraically closed field is that field
+-- (`TauCeti.nonempty_algEquiv_self_of_isIntegral`), used in the case where the centre is `ℂ`.
+import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.Algebra.Central.Quaternion
 import Mathlib.Algebra.QuaternionBasis
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -39,11 +42,12 @@ are all there are.
 Without the centrality hypothesis the list grows by exactly one entry, `ℂ`: every
 finite-dimensional real division algebra is `ℝ`, `ℂ` or `ℍ[ℝ]`. This general form is what the
 classification of finite-dimensional real algebras with a positive involution uses, where the
-simple factors have centre `ℝ` or `ℂ`. Its centre is a finite extension of `ℝ`, so `ℝ` or `ℂ`. In
-the first case the central theorem applies. In the second the algebra is a finite-dimensional
-division algebra over the algebraically closed field `ℂ`, hence `ℂ` itself.
+simple factors have centre `ℝ` or `ℂ`. The centre of such an algebra is a finite extension of `ℝ`,
+so `ℝ` or `ℂ`. In the first case the central theorem applies. In the second the algebra is a
+finite-dimensional division algebra over the algebraically closed field `ℂ`, hence `ℂ` itself.
 
-The proof runs in three steps, and only the first uses anything about central simple algebras.
+The proof of the central theorem runs in three steps, and only the first uses anything about
+central simple algebras.
 
 *The degree is at most two.* A central division algebra has a subfield of degree `deg ℝ D`
 (`TauCeti.Algebra.exists_subalgebra_isField_isSeparable_finrank_eq_deg`), and a finite extension
@@ -458,7 +462,7 @@ theorem nonempty_algEquiv_real_or_complex_or_quaternion (D : Type*) [DivisionRin
     exacts [Or.inl h, Or.inr (Or.inr h)]
   · -- The centre is `ℂ`: make `D` a `ℂ`-algebra whose structure map is, by construction, the
     -- inclusion `f : ℂ ≅ Z → D`. Then `D` is integral over `ℂ`, which is algebraically closed, so
-    -- `f` is bijective.
+    -- `D` is `ℂ`.
     obtain ⟨e⟩ := he
     refine Or.inr (Or.inl ?_)
     let f : ℂ →ₐ[ℝ] D := (Subalgebra.center ℝ D).val.comp e.symm.toAlgHom
@@ -467,6 +471,7 @@ theorem nonempty_algEquiv_real_or_complex_or_quaternion (D : Type*) [DivisionRin
     have : IsScalarTower ℝ ℂ D := .of_algebraMap_eq' f.comp_algebraMap.symm
     have : Algebra.IsIntegral ℂ D :=
       ⟨fun x => (Algebra.IsIntegral.isIntegral (R := ℝ) x).tower_top⟩
-    exact ⟨(AlgEquiv.ofBijective f IsAlgClosed.algebraMap_bijective_of_isIntegral).symm⟩
+    obtain ⟨g⟩ := nonempty_algEquiv_self_of_isIntegral (k := ℂ) (D := D)
+    exact ⟨g.restrictScalars ℝ⟩
 
 end TauCeti
