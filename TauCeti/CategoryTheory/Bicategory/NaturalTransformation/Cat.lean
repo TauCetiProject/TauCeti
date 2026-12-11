@@ -23,8 +23,8 @@ isomorphism `e : T ≅ U` between the two functors `T` and `U` that the pseudofu
 `f`, as the composite `ρ_ T ≪≫ e ≪≫ (λ_ U).symm : T ≫ 𝟙 _ ≅ 𝟙 _ ≫ U`.
 
 This file reduces the conditions on such data to componentwise identities between the natural
-isomorphisms `e`: the component formulas (including for `e = eqToIso _`, via
-`Cat.rightUnitor_trans_leftUnitor_symm_eqToIso_hom_app` and `_inv_app`), the unit and composition
+isomorphisms `e`: the component formulas
+(`Cat.rightUnitor_trans_leftUnitor_symm_hom_app` and `_inv_app`), the unit and composition
 conditions (`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
 `Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), pasting a modification square with
 equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), and the
@@ -87,24 +87,6 @@ of the inverse of `e`. -/
 lemma rightUnitor_trans_leftUnitor_symm_inv_app {D D' : Cat.{v, w}} {T U : D ⟶ D'} (e : T ≅ U)
     (X : D) :
     (ρ_ T ≪≫ e ≪≫ (λ_ U).symm).inv.toNatTrans.app X = e.inv.toNatTrans.app X := by
-  simp
-
-/-- The components of `ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm` are `eqToHom` along the induced object
-equality. -/
-lemma rightUnitor_trans_leftUnitor_symm_eqToIso_hom_app {D D' : Cat.{v, w}} {T U : D ⟶ D'}
-    (e : T = U) (X : D) :
-    (ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm).hom.toNatTrans.app X =
-      eqToHom (congrArg (fun F : D ⟶ D' ↦ F.toFunctor.obj X) e) := by
-  subst e
-  simp
-
-/-- The components of the inverse of `ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm` are `eqToHom` along the
-symmetric object equality. -/
-lemma rightUnitor_trans_leftUnitor_symm_eqToIso_inv_app {D D' : Cat.{v, w}} {T U : D ⟶ D'}
-    (e : T = U) (X : D) :
-    (ρ_ T ≪≫ eqToIso e ≪≫ (λ_ U).symm).inv.toNatTrans.app X =
-      eqToHom (congrArg (fun F : D ⟶ D' ↦ F.toFunctor.obj X) e.symm) := by
-  subst e
   simp
 
 /-- The unit condition for a strong transformation with identity component and naturality
@@ -531,8 +513,8 @@ def toEquivalence {C D : Cat.{v, w}} (e : Bicategory.Equivalence C D) :
   inverse := e.inv.toFunctor
   unitIso := Cat.Hom.toNatIso e.unit
   counitIso := Cat.Hom.toNatIso e.counit
-  functor_unitIso_comp X := by
-    exact (CategoryTheory.Adjunction.ofCat e.adj).left_triangle_components X
+  functor_unitIso_comp := by
+    exact (CategoryTheory.Adjunction.ofCat e.adj).left_triangle_components
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
 

@@ -276,6 +276,21 @@ lemma transportCommIso_comp_inv {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p
     Iso.hom_inv_id_app_assoc]
   simp [← Functor.map_comp]
 
+/-- Associativity of the inverse composition isomorphisms `E_gh ≅ E_g ⋙ E_h` of transport, in
+the form of the associativity condition of `LocallyDiscrete.mkCatPseudofunctor`. -/
+@[reassoc]
+lemma transportComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
+    (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
+    (hfgh : fg ≫ h = fgh) (X : fiber actions p) :
+    (N.transportComp fg h fgh hfgh).inv.app X ≫ (N.transport h).map
+        ((N.transportComp f g fg hfg).inv.app X) =
+      (N.transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app X ≫
+        (N.transportComp g h gh hgh).inv.app ((N.transport f).obj X) :=
+  LocallyDiscrete.inv_associativity_of_hom_associativity
+    (fun g h gh hgh ↦ N.transportComp g h gh hgh)
+    N.transportComp_associativity
+    f g h fg gh fgh hfg hgh hfgh X
+
 /-- Associativity of the composition comparisons of the joint functors, for arbitrary composites
 `fg`, `gh` and `fgh`. -/
 lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y ⟶ Z) (h : Z ⟶ W)
@@ -307,9 +322,7 @@ lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y
   congr 1
   -- Step 6: commute `μ(g, h)⁻¹` past `E_gh (T_c κ(f, b))`.
   rw [N.transportComp_inv_naturality_assoc g.1 h.1 gh.1 (congrArg Prod.fst hgh)]
-  -- Step 7: commute `κ(g, c)` past `E_g (T_c κ(f, b))`. The object of the naturality square is
-  -- given in the form `G.obj (F.obj y)` used by the goal, since `rw` does not identify it with the
-  -- form `(F ⋙ G).obj y` inferred from the type of `κ(f, b)`.
+  -- Step 7: use the nested object `G.obj (F.obj y)` so naturality matches under `rw`.
   rw [← Functor.map_comp (N.transport h.1) ((N.transport g.1).map ((act actions Y.1 h.2).map
     ((N.transportCommIso f.1 g.2).hom.app ((act actions X.1 f.2).obj x)))),
     N.transportCommIso_hom_naturality g.1 h.2
@@ -320,12 +333,8 @@ lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y
     N.transportCommIso_comp_inv f.1 g.1 fg.1 (congrArg Prod.fst hfg) h.2, Functor.map_comp,
     Functor.map_comp, Category.assoc, Category.assoc]
   -- Step 9: associativity of the composition isomorphisms of transport.
-  rw [LocallyDiscrete.inv_associativity_of_hom_associativity_assoc (obj := fiber actions)
-    (fun g h gh hgh ↦ N.transportComp g h gh hgh)
-    (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
-      N.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
-    f.1 g.1 h.1 fg.1 gh.1 fgh.1 (congrArg Prod.fst hfg) (congrArg Prod.fst hgh)
-    (congrArg Prod.fst hfgh) (congrArg Prod.fst hfgh')]
+  rw [N.transportComp_inv_associativity_assoc f.1 g.1 h.1 fg.1 gh.1 fgh.1
+    (congrArg Prod.fst hfg) (congrArg Prod.fst hgh) (congrArg Prod.fst hfgh)]
   -- Step 10: commute `μ(g, h)⁻¹` past `E_h (E_g κ(f, c))`, after unfolding the objects
   -- `(F ⋙ G).obj y` left by the previous naturality rewrites, for the same reason.
   dsimp only [Functor.comp_obj]
@@ -373,10 +382,9 @@ data. Its value at `(p, ⋆)` is the prescribed fiber `C p`, its value at `(g, a
 @[expose] noncomputable def joint : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun X ↦ fiber actions X.1) N.jointFunctor N.jointId
     (fun f g fg hfg ↦ N.jointComp f g fg hfg)
-    (fun f g h fg gh fgh hfg hgh hfgh _ x ↦
-      N.jointComp_associativity f g h fg gh fgh hfg hgh hfgh x)
-    (fun f _ x ↦ N.jointComp_left_unitality f x)
-    (fun f _ x ↦ N.jointComp_right_unitality f x)
+    N.jointComp_associativity
+    N.jointComp_left_unitality
+    N.jointComp_right_unitality
 
 @[simp]
 lemma joint_obj (X : LocallyDiscrete (Γ × SingleObj H)) : N.joint.obj X = fiber actions X.as.1 :=
@@ -411,21 +419,6 @@ lemma joint_mapComp_inv_app {X Y Z : LocallyDiscrete (Γ × SingleObj H)} (f : X
       (N.jointComp f.as g.as (f ≫ g).as rfl).inv.app x :=
   LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app ..
 
-/-- Associativity of the inverse composition isomorphisms `E_gh ≅ E_g ⋙ E_h` of transport, in
-the form of the associativity condition of `LocallyDiscrete.mkCatPseudofunctor`. -/
-lemma transportComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
-    (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (X : fiber actions p) :
-    (N.transportComp fg h fgh hfgh).inv.app X ≫ (N.transport h).map
-        ((N.transportComp f g fg hfg).inv.app X) =
-      (N.transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app X ≫
-        (N.transportComp g h gh hgh).inv.app ((N.transport f).obj X) :=
-  LocallyDiscrete.inv_associativity_of_hom_associativity
-    (fun g h gh hgh ↦ N.transportComp g h gh hgh)
-    (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
-      N.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
-    f g h fg gh fgh hfg hgh hfgh (by rw [← hgh, ← Category.assoc, hfg, hfgh]) X
-
 /-- Left unitality of the inverse composition isomorphisms `E_gh ≅ E_g ⋙ E_h` of transport, in
 the form of the left unitality condition of `LocallyDiscrete.mkCatPseudofunctor`. -/
 lemma transportComp_inv_left_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
@@ -446,10 +439,9 @@ form a pseudofunctor on the parameter category. -/
 @[expose] noncomputable def transportPseudofunctor : LocallyDiscrete Γ ⥤ᵖ Cat.{v, w} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun p ↦ fiber actions p) N.transport N.transportId
     (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-    (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
-      N.transportComp_inv_associativity f g h fg gh fgh hfg hgh hfgh X)
-    (fun g _ X ↦ N.transportComp_inv_left_unitality g X)
-    (fun g _ X ↦ N.transportComp_inv_right_unitality g X)
+    N.transportComp_inv_associativity
+    N.transportComp_inv_left_unitality
+    N.transportComp_inv_right_unitality
 
 @[simp]
 lemma transportPseudofunctor_obj (b : LocallyDiscrete Γ) :
@@ -672,7 +664,7 @@ lemma toLiftTransportIso_hom_app {p q : Γ} (g : p ⟶ q) (x : fiber actions p) 
   -- The unitors contribute identities, which `Category.id_comp` removes.
   change _ ≫ 𝟙 _ ≫ _ ≫ 𝟙 _ = _
   simp only [Category.id_comp, Category.comp_id, Functor.isoWhiskerRight_hom,
-    Functor.whiskerRight_app, Functor.comp_map, Equivalence.counit]
+    Functor.whiskerRight_app, Functor.comp_map, CategoryTheory.Equivalence.counit]
   -- The two sides now differ only in implicit objects of the composite, such as
   -- `(N.toLift.transport g).obj x` and `(N.transport g).obj ((act actions p (𝟙 _)).obj x')` for
   -- `x' = (e⁻¹ ⋙ e).obj x`, which agree by unfolding `N.toLift.transport g`.

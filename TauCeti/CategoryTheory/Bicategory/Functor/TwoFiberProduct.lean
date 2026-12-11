@@ -233,22 +233,24 @@ pseudofunctors `LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat`: its fiber over `X` is the c
 def twoFiberProduct : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun X ↦ Cat.of (Fiber α β X)) (map α β)
     (mapIdIso α β) (mapCompIso α β)
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' x ↦ by
+    (fun f g h fg gh fgh hfg hgh hfgh x ↦ by
       apply CategoricalPullback.hom_ext
       · exact F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-          (congrArg Quiver.Hom.toLoc hfgh) (congrArg Quiver.Hom.toLoc hfgh') _
+          (congrArg Quiver.Hom.toLoc hfgh)
+          (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) _
       · exact G.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-          (congrArg Quiver.Hom.toLoc hfgh) (congrArg Quiver.Hom.toLoc hfgh') _)
-    (fun f hf x ↦ by
+          (congrArg Quiver.Hom.toLoc hfgh)
+          (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) _)
+    (fun f x ↦ by
       apply CategoricalPullback.hom_ext
-      · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _
-      · exact G.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _)
-    (fun f hf x ↦ by
+      · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _
+      · exact G.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _)
+    (fun f x ↦ by
       apply CategoricalPullback.hom_ext
-      · exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _
-      · exact G.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _)
+      · exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _
+      · exact G.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (by simp) _)
 
 namespace twoFiberProduct
 

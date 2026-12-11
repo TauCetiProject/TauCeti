@@ -408,19 +408,20 @@ of the `D i` (`limit.Fiber D T`), and its pullback functors and comparisons are 
 def limit : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w v' z} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun T ↦ Cat.of (Fiber D T)) (map D)
     (mapIdIso D) (mapCompIso D)
-    (fun _ _ _ _ _ _ hfg hgh hfgh hfgh' x ↦ by
+    (fun _ _ _ _ _ _ hfg hgh hfgh x ↦ by
       refine Fiber.hom_ext fun i ↦ ?_
       exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-        (congrArg Quiver.Hom.toLoc hfgh) (congrArg Quiver.Hom.toLoc hfgh') (x.obj i))
-    (fun _ hf x ↦ by
+        (congrArg Quiver.Hom.toLoc hfgh)
+        (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) (x.obj i))
+    (fun _ x ↦ by
       refine Fiber.hom_ext fun i ↦ ?_
       exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _
-        (congrArg Quiver.Hom.toLoc hf) (x.obj i))
-    (fun _ hf x ↦ by
+        (by simp) (x.obj i))
+    (fun _ x ↦ by
       refine Fiber.hom_ext fun i ↦ ?_
       exact (D.obj (.mk i)).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _
-        (congrArg Quiver.Hom.toLoc hf) (x.obj i))
+        (by simp) (x.obj i))
 
 namespace limit
 

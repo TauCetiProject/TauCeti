@@ -11,6 +11,8 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Groupoid.SingleObj
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+
 /-!
 # Transport of an equivariant lift as a family of equivariant functors
 
@@ -252,9 +254,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       rw [Category.id_comp]
       exact LocallyDiscrete.mapComp_associativity_eqToHom (obj := fun p ↦ fiber actions p)
         N.transport (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-        (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
-          N.transportComp_inv_associativity f g h fg gh fgh hfg hgh hfgh X)
-        f g h _ _ _ _ rfl rfl rfl rfl X _)
+        N.transportComp_inv_associativity f g h _ _ _ _ rfl rfl rfl rfl X)
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -266,7 +266,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_left_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          (fun g _ X ↦ N.transportComp_inv_left_unitality g X) f _ rfl X _))
+          N.transportComp_inv_left_unitality f _ rfl X))
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -278,7 +278,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_right_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          (fun g _ X ↦ N.transportComp_inv_right_unitality g X) f _ rfl X _))
+          N.transportComp_inv_right_unitality f _ rfl X))
 
 @[simp]
 lemma equivariantTransport_obj (b : LocallyDiscrete Γ) :
@@ -300,15 +300,24 @@ lemma equivariantTransport_mapComp {b₀ b₁ b₂ : LocallyDiscrete Γ} (g : b�
     N.equivariantTransport.mapComp g h = N.transportStrongTransComp g.as h.as (g ≫ h).as rfl :=
   rfl
 
+/-- At any factorization `g ≫ h = gh`, the flexible comparison is the modification
+induced by the composition isomorphism of transport. -/
+lemma equivariantTransport_mapComp' {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
+    (hgh : g ≫ h = gh) :
+    N.equivariantTransport.mapComp' g.toLoc h.toLoc gh.toLoc (Discrete.ext hgh) =
+      N.transportStrongTransComp g h gh hgh :=
+  N.equivariantTransport.mapComp'_eq_of_mapComp g.toLoc h.toLoc
+    (fun k hk ↦ N.transportStrongTransComp g h k.as (congrArg Discrete.as hk))
+    (N.equivariantTransport_mapComp g.toLoc h.toLoc) gh.toLoc (Discrete.ext hgh)
+
 /-- Transport along an isomorphism `g : p ≅ q` of `Γ`, as an equivalence `actions p ≌ actions q`
 in the bicategory of pseudofunctors: an equivariant equivalence between the prescribed actions at
 `p` and at `q`. It is obtained by mapping `g.toLocEquivalence` under `N.equivariantTransport`, so
 its strong transformations are `N.transportStrongTrans g.hom` and `N.transportStrongTrans g.inv`,
 and its unit and counit are built from `N.transportStrongTransId` and
 `N.transportStrongTransComp`. -/
--- The body is exposed so that the statements of the component lemmas below, which type its
--- unit and counit at the composites of `N.transportStrongTrans g.hom` and
--- `N.transportStrongTrans g.inv`, typecheck.
+-- The unit and counit formulas require the two functors to reduce to the specified
+-- transports in their types, so that the components can be stated without casts.
 @[expose] noncomputable def equivariantTransportEquivalence {p q : Γ} (g : p ≅ q) :
     Bicategory.Equivalence (actions p) (actions q) :=
   N.equivariantTransport.mapEquivalence g.toLocEquivalence
@@ -329,17 +338,10 @@ lemma equivariantTransportEquivalence_unit {p q : Γ} (g : p ≅ q) :
     (N.equivariantTransportEquivalence g).unit =
       (N.transportStrongTransId p).symm ≪≫
         N.transportStrongTransComp g.hom g.inv (𝟙 p) g.hom_inv_id := by
-  have hcomp :
-      N.equivariantTransport.mapComp' g.hom.toLoc g.inv.toLoc (𝟙 (⟨p⟩ : LocallyDiscrete Γ))
-          (Discrete.ext g.hom_inv_id) =
-        N.transportStrongTransComp g.hom g.inv (𝟙 p) g.hom_inv_id :=
-    N.equivariantTransport.mapComp'_eq_of_mapComp
-      (fun f h fh hfh ↦ N.transportStrongTransComp f h fh hfh)
-      (fun f h ↦ N.equivariantTransport_mapComp f.toLoc h.toLoc) g.hom g.inv (𝟙 p) g.hom_inv_id
-  dsimp only [equivariantTransportEquivalence]
-  simp only [Pseudofunctor.mapEquivalence_toLocEquivalence_unit, equivariantTransport_mapId, hcomp]
-  -- Both sides coincide up to the definitional identification of `N.equivariantTransport.obj ⟨p⟩`
-  -- with `actions p` in the `Iso.trans` endpoints.
+  unfold equivariantTransportEquivalence
+  rw [Pseudofunctor.mapEquivalence_toLocEquivalence_unit, equivariantTransport_mapId,
+    N.equivariantTransport_mapComp' g.hom g.inv (𝟙 p) g.hom_inv_id]
+  -- Projecting the underlying object of a locally discrete object is definitional.
   rfl
 
 /-- The counit of `equivariantTransportEquivalence g` is built from `transportStrongTransComp` and
@@ -348,18 +350,10 @@ lemma equivariantTransportEquivalence_counit {p q : Γ} (g : p ≅ q) :
     (N.equivariantTransportEquivalence g).counit =
       (N.transportStrongTransComp g.inv g.hom (𝟙 q) g.inv_hom_id).symm ≪≫
         N.transportStrongTransId q := by
-  have hcomp :
-      N.equivariantTransport.mapComp' g.inv.toLoc g.hom.toLoc (𝟙 (⟨q⟩ : LocallyDiscrete Γ))
-          (Discrete.ext g.inv_hom_id) =
-        N.transportStrongTransComp g.inv g.hom (𝟙 q) g.inv_hom_id :=
-    N.equivariantTransport.mapComp'_eq_of_mapComp
-      (fun f h fh hfh ↦ N.transportStrongTransComp f h fh hfh)
-      (fun f h ↦ N.equivariantTransport_mapComp f.toLoc h.toLoc) g.inv g.hom (𝟙 q) g.inv_hom_id
-  dsimp only [equivariantTransportEquivalence]
-  simp only [Pseudofunctor.mapEquivalence_toLocEquivalence_counit, equivariantTransport_mapId,
-    hcomp]
-  -- Both sides coincide up to the definitional identification of `N.equivariantTransport.obj ⟨q⟩`
-  -- with `actions q` in the `Iso.trans` endpoints.
+  unfold equivariantTransportEquivalence
+  rw [Pseudofunctor.mapEquivalence_toLocEquivalence_counit, equivariantTransport_mapId,
+    N.equivariantTransport_mapComp' g.inv g.hom (𝟙 q) g.inv_hom_id]
+  -- Projecting the underlying object of a locally discrete object is definitional.
   rfl
 
 @[simp]
@@ -367,10 +361,7 @@ lemma equivariantTransportEquivalence_unit_hom_as_app_toNatTrans_app {p q : Γ} 
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
     ((N.equivariantTransportEquivalence g).unit.hom.as.app a).toNatTrans.app X =
       (N.transportId p).inv.app X ≫ (N.transportComp g.hom g.inv (𝟙 p) g.hom_inv_id).inv.app X := by
-  rw [equivariantTransportEquivalence_unit, Iso.trans_hom, Iso.symm_hom,
-    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
-    transportStrongTransId_inv_as_app_toNatTrans_app,
-    transportStrongTransComp_hom_as_app_toNatTrans_app]
+  simp [equivariantTransportEquivalence_unit]
   -- Both sides agree up to the definitional equality of the category instances on
   -- `(actions p).obj a` and `fiber actions p`.
   rfl
@@ -380,10 +371,7 @@ lemma equivariantTransportEquivalence_unit_inv_as_app_toNatTrans_app {p q : Γ} 
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions p) :
     ((N.equivariantTransportEquivalence g).unit.inv.as.app a).toNatTrans.app X =
       (N.transportComp g.hom g.inv (𝟙 p) g.hom_inv_id).hom.app X ≫ (N.transportId p).hom.app X := by
-  rw [equivariantTransportEquivalence_unit, Iso.trans_inv, Iso.symm_inv,
-    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
-    transportStrongTransId_hom_as_app_toNatTrans_app,
-    transportStrongTransComp_inv_as_app_toNatTrans_app]
+  simp [equivariantTransportEquivalence_unit]
   -- Both sides agree up to the definitional equality of `(actions p).obj a` and `fiber actions p`.
   rfl
 
@@ -392,10 +380,7 @@ lemma equivariantTransportEquivalence_counit_hom_as_app_toNatTrans_app {p q : Γ
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions q) :
     ((N.equivariantTransportEquivalence g).counit.hom.as.app a).toNatTrans.app X =
       (N.transportComp g.inv g.hom (𝟙 q) g.inv_hom_id).hom.app X ≫ (N.transportId q).hom.app X := by
-  rw [equivariantTransportEquivalence_counit, Iso.trans_hom, Iso.symm_hom,
-    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
-    transportStrongTransId_hom_as_app_toNatTrans_app,
-    transportStrongTransComp_inv_as_app_toNatTrans_app]
+  simp [equivariantTransportEquivalence_counit]
   -- Both sides agree up to the definitional equality of `(actions q).obj a` and `fiber actions q`.
   rfl
 
@@ -404,10 +389,7 @@ lemma equivariantTransportEquivalence_counit_inv_as_app_toNatTrans_app {p q : Γ
     (a : LocallyDiscrete (SingleObj H)) (X : fiber actions q) :
     ((N.equivariantTransportEquivalence g).counit.inv.as.app a).toNatTrans.app X =
       (N.transportId q).inv.app X ≫ (N.transportComp g.inv g.hom (𝟙 q) g.inv_hom_id).inv.app X := by
-  rw [equivariantTransportEquivalence_counit, Iso.trans_inv, Iso.symm_inv,
-    homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
-    transportStrongTransId_inv_as_app_toNatTrans_app,
-    transportStrongTransComp_hom_as_app_toNatTrans_app]
+  simp [equivariantTransportEquivalence_counit]
   -- Both sides agree up to the definitional equality of `(actions q).obj a` and `fiber actions q`.
   rfl
 

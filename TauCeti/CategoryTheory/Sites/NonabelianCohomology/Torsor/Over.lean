@@ -250,11 +250,11 @@ the pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices
   LocallyDiscrete.mkCatPseudofunctor (obj := fun U ↦ Cat.of (Torsor (G.over U.unop)))
     (fun f ↦ Torsor.overMapPullback f.unop) (fun U ↦ Torsor.overMapPullbackId G U.unop)
     (fun f g fg h ↦ Torsor.overMapPullbackCompSymm G f.unop g.unop fg.unop (by simp [← h]))
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
+    (fun f g h fg gh fgh hfg hgh hfgh P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
       h.unop fg.unop gh.unop fgh.unop (by simp [← hfg]) (by simp [← hgh])
-      (by simp [← hfgh]) (by simp [← hfgh']) P)
-    (fun f _ P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
-    (fun f _ P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
+      (by simp [← hfgh]) (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) P)
+    (fun f P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
+    (fun f P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
 
 /-- The fibre of the pseudofunctor of torsors over `U` is the category of torsors under
 `G.over U`. -/

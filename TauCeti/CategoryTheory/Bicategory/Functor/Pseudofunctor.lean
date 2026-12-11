@@ -41,6 +41,16 @@ namespace CategoryTheory.Pseudofunctor
 
 open Bicategory
 
+/-- A family of comparison isomorphisms for a pair of arrows agrees with `F.mapComp'`
+at every factorization if it agrees with `F.mapComp` at the composite itself. -/
+lemma mapComp'_eq_of_mapComp {A B : Type*} [Bicategory A] [Bicategory B] (F : A ⥤ᵖ B)
+    {p q r : A} (g : p ⟶ q) (h : q ⟶ r)
+    (c : ∀ k : p ⟶ r, g ≫ h = k → (F.map k ≅ F.map g ≫ F.map h))
+    (hc : F.mapComp g h = c (g ≫ h) rfl) (k : p ⟶ r) (hk : g ≫ h = k) :
+    F.mapComp' g h k hk = c k hk := by
+  subst hk
+  exact (F.mapComp'_eq_mapComp g h).trans hc
+
 /-- Composition of pseudofunctors is associative, including the comparison isomorphisms. -/
 theorem comp_assoc
     {C₁ : Type*} [Bicategory C₁] {C₂ : Type*} [Bicategory C₂]
