@@ -10,9 +10,9 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # The limit of `C / n` from above
 
-For a positive constant `C` in an ordered field, `C / n` tends to `0` from above as the natural
-number `n` tends to infinity. This refines `tendsto_const_div_atTop_nhds_zero_nat`, which gives
-the limit in `𝓝 0`.
+For a positive constant `C` in a linearly ordered semifield, `C / n` tends to `0` from above as
+the natural number `n` tends to infinity. This refines `tendsto_const_div_atTop_nhds_zero_nat`,
+which gives the limit in `𝓝 0`.
 
 ## Main results
 
