@@ -284,6 +284,20 @@ theorem hasSum_two_mul_add_one_cpow_neg_riemannZeta {s : ℂ} (hs : 1 < s.re) :
   rw [← hE]
   simpa using heven
 
+/-- The sum of the reciprocal squares of the positive odd integers is `π²/8`. -/
+theorem hasSum_one_div_two_mul_add_one_sq :
+    HasSum (fun j : ℕ => (1 : ℝ) / (2 * j + 1) ^ 2) (Real.pi ^ 2 / 8) := by
+  apply Complex.hasSum_ofReal.mp
+  convert TauCeti.hasSum_two_mul_add_one_cpow_neg_riemannZeta
+    (s := (2 : ℕ)) (by norm_num) using 1
+  · funext j
+    simp only [cpow_neg, cpow_natCast]
+    push_cast
+    simp [one_div]
+  · rw [cpow_neg, cpow_natCast]
+    norm_num [riemannZeta_two]
+    ring
+
 /-- **Continuation of the alternating zeta series.** On `Re s > 0`, `s ≠ 1`, the function
 `(1 - 2 ^ (1 - s)) ζ(s)` is the partial-summation integral `s ∫_1^∞ A(t) t^(-s-1) dt` of the
 coefficients `(-1) ^ (k + 1)`, whose partial sums `A(t) = ∑_{1 ≤ k ≤ t} (-1) ^ (k + 1)` are `0` or

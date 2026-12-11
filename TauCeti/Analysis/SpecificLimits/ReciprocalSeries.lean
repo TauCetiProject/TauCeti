@@ -23,7 +23,7 @@ over `n` telescopes to a series with sum one.
 * `TauCeti.hasSum_inv_add_two_pow_add_two`: the geometric series with ratio `(n + 2)⁻¹`, from the
   exponent two.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add_two`: the telescoping series of reciprocal differences.
-* `TauCeti.hasSum_one_div_sub_one_div`: reciprocal differences separated by `m` sum to the
+* `TauCeti.hasSum_inv_add_one_sub_inv_add`: reciprocal differences separated by `m` sum to the
   first `m` positive reciprocals.
 -/
 
@@ -63,48 +63,41 @@ theorem hasSum_inv_add_two_pow_add_two (n : ℕ) :
   field_simp
   ring
 
-/-- The reciprocal differences `(n + 1)⁻¹ - (n + 2)⁻¹` telescope to a series with sum one. -/
-theorem hasSum_inv_add_one_sub_inv_add_two :
-    HasSum (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ - ((n : ℝ) + 2)⁻¹) 1 := by
-  refine (hasSum_iff_tendsto_nat_of_nonneg (fun n ↦ by
-    apply sub_nonneg.mpr
-    gcongr
-    norm_num) _).mpr ?_
-  have hsum (N : ℕ) :
-      (∑ n ∈ range N, (((n : ℝ) + 1)⁻¹ - ((n : ℝ) + 2)⁻¹)) =
-        1 - ((N : ℝ) + 1)⁻¹ := by
-    simpa [Nat.cast_add, add_assoc, one_add_one_eq_two] using
-      (sum_range_sub' (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) N)
-  simp_rw [hsum]
-  simpa using tendsto_const_nhds.sub
-    (tendsto_inv_atTop_zero.comp (tendsto_atTop_mono
-      (fun n : ℕ ↦ le_add_of_nonneg_right (zero_le_one : (0 : ℝ) ≤ 1))
-      tendsto_natCast_atTop_atTop))
+/-- Reciprocal differences separated by a natural-number gap are nonnegative. -/
+theorem inv_add_one_sub_inv_add_nonneg (m q : ℕ) :
+    0 ≤ ((q : ℝ) + 1)⁻¹ - ((m : ℝ) + q + 1)⁻¹ := by
+  rw [sub_nonneg]
+  exact inv_anti₀ (by positivity) (by linarith [m.cast_nonneg (α := ℝ)])
 
 /-- `∑_q (1/(q + 1) − 1/(m + q + 1)) = ∑_{j<m} 1/(j + 1)`, a telescoping series with nonnegative
 terms. -/
-theorem hasSum_one_div_sub_one_div (m : ℕ) :
-    HasSum (fun q : ℕ => 1 / ((q : ℝ) + 1) - 1 / ((m : ℝ) + q + 1))
-      (∑ j ∈ range m, 1 / ((j : ℝ) + 1)) := by
-  set f : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1) with hf
-  have hterm (q : ℕ) : 1 / ((q : ℝ) + 1) - 1 / ((m : ℝ) + q + 1) = f q - f (m + q) := by
+theorem hasSum_inv_add_one_sub_inv_add (m : ℕ) :
+    HasSum (fun q : ℕ => ((q : ℝ) + 1)⁻¹ - ((m : ℝ) + q + 1)⁻¹)
+      (∑ j ∈ range m, ((j : ℝ) + 1)⁻¹) := by
+  set f : ℕ → ℝ := fun n => ((n : ℝ) + 1)⁻¹ with hf
+  have hterm (q : ℕ) : ((q : ℝ) + 1)⁻¹ - ((m : ℝ) + q + 1)⁻¹ = f q - f (m + q) := by
     simp only [hf]
     push_cast
     ring
+  refine (hasSum_iff_tendsto_nat_of_nonneg (inv_add_one_sub_inv_add_nonneg m) _).mpr ?_
   simp_rw [hterm]
-  refine (hasSum_iff_tendsto_nat_of_nonneg (fun q => ?_) _).mpr ?_
-  · rw [sub_nonneg]
-    exact one_div_le_one_div_of_le (by positivity) (by push_cast; linarith [m.cast_nonneg (α := ℝ)])
   have hpart (N : ℕ) : ∑ q ∈ range N, (f q - f (m + q)) =
       ∑ j ∈ range m, f j - ∑ j ∈ range m, f (N + j) := by
-    have h := (sum_range_add f N m).symm.trans ((congrArg (fun n => ∑ x ∈ range n, f x)
-      (add_comm N m)).trans (sum_range_add f m N))
+    have h := sum_range_add f N m
+    rw [add_comm N m, sum_range_add] at h
     rw [sum_sub_distrib]
     linarith
   simp_rw [hpart]
   have hT : Tendsto (fun N => ∑ j ∈ range m, f (N + j)) atTop (𝓝 0) := by
-    simpa [hf] using tendsto_finsetSum (range m) fun j _ =>
+    simpa only [hf, Function.comp_apply, Nat.cast_add, one_div, sum_const_zero] using
+      tendsto_finsetSum (range m) fun j _ =>
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat j)
   simpa using tendsto_const_nhds.sub hT
+
+/-- The reciprocal differences `(n + 1)⁻¹ - (n + 2)⁻¹` telescope to a series with sum one. -/
+theorem hasSum_inv_add_one_sub_inv_add_two :
+    HasSum (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ - ((n : ℝ) + 2)⁻¹) 1 := by
+  simpa [add_comm, add_left_comm, add_assoc, one_add_one_eq_two] using
+    hasSum_inv_add_one_sub_inv_add 1
 
 end TauCeti

@@ -576,4 +576,36 @@ theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
   refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
   gcongr
 
+/-- On the positive real axis, the derivative of digamma satisfies `ψ′(x + 1) ≤ 1/x`. -/
+theorem deriv_digamma_add_one_le {x : ℝ} (hx : 0 < x) :
+    deriv digamma (x + 1) ≤ 1 / x := by
+  have hreg : ∀ m : ℕ, x + 1 ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  rw [← (hasSum_deriv_digamma hreg).tsum_eq]
+  refine Real.tsum_le_of_sum_range_le (fun n ↦ by positivity) fun N ↦ ?_
+  have htel := Finset.sum_range_sub' (fun n : ℕ ↦ 1 / (x + n)) N
+  have hle (n : ℕ) : 1 / (x + 1 + n) ^ 2 ≤
+      1 / (x + n) - 1 / (x + ((n + 1 : ℕ) : ℝ)) := by
+    have hdiff : 1 / (x + n) - 1 / (x + ((n + 1 : ℕ) : ℝ)) =
+        1 / ((x + n) * (x + 1 + n)) := by
+      push_cast
+      field_simp
+      ring
+    rw [hdiff]
+    exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+  refine (Finset.sum_le_sum fun n _ ↦ hle n).trans ?_
+  rw [htel, Nat.cast_zero, add_zero]
+  have : (0 : ℝ) ≤ 1 / (x + N) := by positivity
+  linarith
+
+/-- The derivative of real digamma tends to zero at positive infinity. -/
+theorem tendsto_deriv_digamma_atTop : Tendsto (deriv digamma) atTop (𝓝 0) := by
+  refine squeeze_zero' ?_ ?_
+    (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-1) tendsto_id))
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+    exact (deriv_digamma_pos (fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)])).le
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+    simpa only [Function.comp_apply, id_eq, ← sub_eq_add_neg, sub_add_cancel, one_div] using
+      deriv_digamma_add_one_le (sub_pos.mpr hx)
+
 end Real
