@@ -56,21 +56,19 @@ private theorem exists_wkp_ball_of_inv_sub_inv_le
   obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
   let U : Opens E := ⟨ball x r, isOpen_ball⟩
   have hUΩ : U ≤ Ω := ball_subset_closedBall.trans hrΩ
-  have hUc : IsCompact (closure (U : Set E)) :=
-    (isCompact_closedBall x r).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall
+  have hUc : IsCompact (closure (U : Set E)) := isCompact_closure_ball
   have hUcl : closure (U : Set E) ⊆ Ω := closure_ball_subset_closedBall.trans hrΩ
   obtain ⟨S, hS⟩ := W1p.exists_sobolevEmbeddingL_of_inv_sub_inv_le (μ := volume)
     hpq hgap hUc hUcl
   obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_succ_of_ae_eq hUΩ S hS 0
-  let w := Wkp.restrictL hUΩ 2 u
+  set w := Wkp.restrictL hUΩ 2 u with hw_def
   have hw : (Wkp.value 2 w : E → ℝ) =ᵐ[volume.restrict U] Wkp.value 2 u :=
     Wkp.value_restrictL_ae hUΩ 2 u
   have hH : (Wkp.iteratedGradient 1 w : E → E →L[ℝ] E) =ᵐ[volume.restrict U]
       Wkp.iteratedGradient 1 u := Wkp.iteratedGradient_restrictL_ae hUΩ 1 u
   have hG : (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w) : E → E) =ᵐ[volume.restrict U]
       Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) := by
-    change ⇑(Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 (Wkp.restrictL hUΩ 2 u))) =ᵐ[_] _
-    rw [Wkp.lowerOrder_restrictL]
+    rw [hw_def, Wkp.lowerOrder_restrictL]
     exact Wkp.iteratedGradient_restrictL_ae hUΩ 0 (Wkp.lowerOrder 1 u)
   have huq := (Lp.memLp (Wkp.value 1 (T u))).ae_eq ((hT u).1.trans hw.symm)
   have hgq := (Lp.memLp (Wkp.iteratedGradient 0 (T u))).ae_eq ((hT u).2.trans hG.symm)
@@ -110,10 +108,10 @@ private theorem exists_wkp_ball_of_inv_sub_inv_le_mul
   | succ j ih =>
     by_cases hstep : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ E : ℝ)⁻¹
     · exact exists_wkp_ball_of_inv_sub_inv_le hp hq hpq hstep ha hell u hf heq hx
-    let d : ℝ := (finrank ℝ E : ℝ)⁻¹
+    set d : ℝ := (finrank ℝ E : ℝ)⁻¹ with hd_def
     have hpp : (0 : ℝ) < p := by exact_mod_cast zero_lt_one.trans hp
     have hqq : (0 : ℝ) < q := by exact_mod_cast zero_lt_one.trans hq
-    have hd : 0 ≤ d := by dsimp [d]; positivity
+    have hd : 0 ≤ d := by rw [hd_def]; positivity
     have hsum : 0 < (q : ℝ)⁻¹ + d := add_pos_of_pos_of_nonneg (inv_pos.mpr hqq) hd
     let s : ℝ≥0 := ⟨((q : ℝ)⁻¹ + d)⁻¹, (inv_pos.mpr hsum).le⟩
     have hss : 0 < (s : ℝ) := inv_pos.mpr hsum
@@ -127,7 +125,6 @@ private theorem exists_wkp_ball_of_inv_sub_inv_le_mul
     have hgap' : (p : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ j * d := by
       rw [hs_inv]
       rw [Nat.cast_succ] at hgap
-      change (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (j + 1) * d at hgap
       linarith only [hgap]
     obtain ⟨V, hxV, hVΩ, v, hv, hvH⟩ :=
       ih hs hps hgap' (hf.mono_exponent (by exact_mod_cast hsq))
@@ -136,7 +133,7 @@ private theorem exists_wkp_ball_of_inv_sub_inv_le_mul
       filter_upwards [ae_restrict_of_ae_restrict_of_subset hVΩ heq, hvH] with y hy hHy
       rwa [hHy]
     obtain ⟨W, hxW, hWV, w, hw, hwH⟩ :=
-      exists_wkp_ball_of_inv_sub_inv_le hs hq hsq (by rw [hs_inv]; change _ ≤ d; linarith)
+      exists_wkp_ball_of_inv_sub_inv_le hs hq hsq (by rw [hs_inv, ← hd_def]; linarith)
         (ha.mono hVΩ) (fun y hy ↦ hell y (hVΩ hy)) v (hf.mono_set hVΩ) hvEq hxV
     exact ⟨W, hxW, hWV.trans hVΩ, w,
       hw.trans (ae_restrict_of_ae_restrict_of_subset hWV hv),
@@ -145,7 +142,7 @@ private theorem exists_wkp_ball_of_inv_sub_inv_le_mul
 /-- A strong solution of a pointwise elliptic equation with continuous principal coefficients
 and locally `L^q` data belongs to `W^{2,q}` on every relatively compact open subdomain. The weak
 Hessian on the subdomain agrees almost everywhere with the original weak Hessian. -/
-theorem exists_wkp_of_trace_comp_iteratedGradient_eq_of_continuousOn
+theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn_of_memLpLoc
     (hp : 1 < p)
     (ha : ContinuousOn a Ω) (hell : ∀ x ∈ Ω, ∃ lam > 0, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a x ξ, ξ⟫_ℝ)
     (u : Wkp (volume : Measure E) Ω (p : ℝ≥0∞) 2)
@@ -197,33 +194,31 @@ theorem exists_wkp_of_trace_comp_iteratedGradient_eq_of_continuousOn
       (Wkp.iteratedGradient_ofExponentLEL_ae hqp 1 w).trans
         (Wkp.iteratedGradient_restrictL_ae hsub 1 u)⟩
 
-/-- A local `W^{2,2}` strong solution of a continuous elliptic equation has a
+/-- A local `W^{2,p}` strong solution, for `1 < p`, of a continuous elliptic equation has a
 `W^{2,q}` representative on every relatively compact open subdomain when the forcing is
 locally in `L^q`. -/
 theorem strongSolution_interiorW2pUpgrade
+    (hp : 1 < p)
     (ha : ContinuousOn a Ω) (hell : ∀ x ∈ Ω, ∃ lam > 0, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a x ξ, ξ⟫_ℝ)
     (hf : MemLpLoc (q : ℝ≥0∞) (Ω : Set E) f volume)
     {u : E → ℝ}
     (hu : ∀ x ∈ Ω, ∃ V : Opens E, x ∈ V ∧ V ≤ Ω ∧
-      ∃ v : Wkp (volume : Measure E) V 2 2,
+      ∃ v : Wkp (volume : Measure E) V (p : ℝ≥0∞) 2,
         (Wkp.value 2 v : E → ℝ) =ᵐ[volume.restrict V] u ∧
         ∀ᵐ y ∂volume.restrict V,
           LinearMap.trace ℝ E ((a y).comp (Wkp.iteratedGradient 1 v y)) = f y)
     {U : Opens E} (hUc : IsCompact (closure (U : Set E))) (hUΩ : closure (U : Set E) ⊆ Ω) :
     ∃ v : Wkp (volume : Measure E) U (q : ℝ≥0∞) 2,
       (Wkp.value 2 v : E → ℝ) =ᵐ[volume.restrict U] u := by
-  have htwo : (Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞))) := ⟨by norm_num⟩
   refine Wkp.exists_value_ae_eq_of_isCompact hUc subset_closure 2 fun x hx ↦ ?_
   obtain ⟨V, hxV, hVΩ, v, hv, hvEq⟩ := hu x (hUΩ hx)
   obtain ⟨r, hr, hrV⟩ := nhds_basis_closedBall.mem_iff.1 (V.isOpen.mem_nhds hxV)
   let B : Opens E := ⟨ball x r, isOpen_ball⟩
-  have hBc : IsCompact (closure (B : Set E)) :=
-    (isCompact_closedBall x r).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall
+  have hBc : IsCompact (closure (B : Set E)) := isCompact_closure_ball
   have hBV : closure (B : Set E) ⊆ V := closure_ball_subset_closedBall.trans hrV
-  obtain ⟨w, hw, -⟩ := exists_wkp_of_trace_comp_iteratedGradient_eq_of_continuousOn
-    (p := 2) (by norm_num) (ha.mono hVΩ) (fun y hy ↦ hell y (hVΩ hy))
-    (by simpa only [ENNReal.coe_ofNat] using v) (hf.mono_set hVΩ)
-    (by simpa only [ENNReal.coe_ofNat, id_eq] using hvEq) hBc hBV
+  obtain ⟨w, hw, -⟩ :=
+    exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn_of_memLpLoc
+      hp (ha.mono hVΩ) (fun y hy ↦ hell y (hVΩ hy)) v (hf.mono_set hVΩ) hvEq hBc hBV
   refine ⟨B, mem_ball_self hr, Wkp.restrictL inf_le_right 2 w, ?_⟩
   exact (Wkp.value_restrictL_ae inf_le_right 2 w).trans
     (ae_restrict_of_ae_restrict_of_subset inf_le_right
