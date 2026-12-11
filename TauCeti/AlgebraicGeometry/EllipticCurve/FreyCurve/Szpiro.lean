@@ -19,7 +19,8 @@ against the algorithmic conductor, `TauCeti.AlgorithmicSzpiroConjecture`.
 
 The link is the Frey curve `y² = x (x - A) (x + B)`. By
 `TauCeti.AlgorithmicSzpiroConjecture.exists_sq_le`, Szpiro's conjecture bounds `(A B (A + B))²` by
-a constant times `rad (A B (A + B)) ^ (6 + ε)`, uniformly over coprime integers `A` and `B` with
+a constant times `rad (A B (A + B)) ^ (6 + ε)`, for each `ε > 0` and with the constant depending
+on `ε`, uniformly over coprime integers `A` and `B` with
 `A B (A + B) ≠ 0`.
 
 A solution of `aⁿ + bⁿ = cⁿ` in nonzero coprime integers with `n ≥ 5` gives such a pair with

@@ -558,17 +558,17 @@ end CanonicalChart
 
 section SpecialCasesAndOpenTopology
 
-/-- Over an affine open `U` of a scheme `X`, `(ofScheme.obj X).sectionsTopology U _` is discrete. -/
+/-- Over an affine open `U` of a scheme `X`, `X.toFormalScheme.sectionsTopology U _` is discrete. -/
 theorem sectionsTopology_ofScheme {X : Scheme.{u}} {U : X.Opens}
     (hU : AlgebraicGeometry.IsAffineOpen U) :
-    (ofScheme.obj X).sectionsTopology U hU.isAffineOpen_toFormalScheme = ⊥ := by
+    X.toFormalScheme.sectionsTopology U hU.isAffineOpen_toFormalScheme = ⊥ := by
   let R : Type u := X.presheaf.obj (op U)
   let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
-  let e : (ofScheme.obj X).toLocallyRingedSpace.restrict U.isOpenEmbedding ≅ Spf R :=
+  let e : X.toFormalScheme.toLocallyRingedSpace.restrict U.isOpenEmbedding ≅ Spf R :=
     Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫ (Spf.discreteIsoSpec R).symm
-  exact (sectionsTopology_eq_induced (ofScheme.obj X) U hU.isAffineOpen_toFormalScheme e).trans
+  exact (sectionsTopology_eq_induced X.toFormalScheme U hU.isAffineOpen_toFormalScheme e).trans
     (TauCeti.induced_bot_of_injective
-      (ConcreteCategory.bijective_of_isIso (chartSectionsIso (ofScheme.obj X) U e).hom).injective)
+      (ConcreteCategory.bijective_of_isIso (chartSectionsIso X.toFormalScheme U e).hom).injective)
 
 /-- Projective-limit topology on `Γ(X, W)` for an open `W ⊆ X`, induced from `sectionsTopology` on
 affine formal opens `U ≤ W` (EGA I, Ch. I, 10.4.5). -/

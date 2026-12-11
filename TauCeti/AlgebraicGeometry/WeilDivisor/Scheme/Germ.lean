@@ -34,7 +34,14 @@ at every codimension-one point.
   the only codimension-one generization is `x₀` itself, so near `x₀` a section belongs to `𝒪_X(D)`
   exactly when its rational function is zero or obeys the bound from the single valuation there, and
   `SchemeWeilDivisor.exists_map_mem_sections_ord_eq`: every order allowed by that valuation is
-  attained.
+  attained;
+* `SchemeWeilDivisor.exists_algebraMap_eq_mul` and
+  `SchemeWeilDivisor.mem_sections_iff_mem_maximalIdeal`: on a locally Noetherian scheme, if `g` has
+  order `D(y) + 1` at a codimension-one point `y` and `s` is a section of `𝒪_X(D + y)` near `y`,
+  then `g s` is regular at `y`, and `s` is a section of `𝒪_X(D)` exactly when `g s` lies in the
+  maximal ideal of the stalk at `y`. They feed the residue maps in
+  `TauCeti/AlgebraicGeometry/WeilDivisor/Scheme/ResidueSequence/Basic.lean` and
+  `TauCeti/AlgebraicGeometry/WeilDivisor/Scheme/RiemannRoch/Space.lean`.
 
 Together with the comparison-map results in
 `TauCeti/AlgebraicGeometry/WeilDivisor/Scheme/Sheaf.lean`, the germ results show that the

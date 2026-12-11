@@ -407,18 +407,19 @@ theorem forgetToLocallyRingedSpace_map_ofSchemeSpecIso_inv (R : Type u) [CommRin
     forgetToLocallyRingedSpace.map (ofSchemeSpecIso R).inv =
       (Spf.discreteIsoSpec R).hom := (rfl)
 
-/-- Every affine open of an ordinary scheme `X` is an affine formal open of `X` regarded as a
-formal scheme, `ofScheme.obj X = X.toFormalScheme` (`ofScheme_obj`). -/
+/-- An affine open `U` of a scheme `X` is an affine formal open of `X` regarded as a formal
+scheme: it is the image of the formal spectrum of the discrete ring `Γ(X, U)`. -/
 theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : Scheme.{u}}
     {U : X.Opens} (hU : AlgebraicGeometry.IsAffineOpen U) : X.toFormalScheme.IsAffineOpen U := by
-  have h : (ofScheme.obj X).IsAffineOpen U := by
-    let R : Type u := X.presheaf.obj (op U)
-    let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
-    exact ((ofScheme.obj X).isAffineOpen_iff U).mpr ⟨R, inferInstance, ⊥, inferInstance,
-      inferInstance, ⟨Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫
-        (Spf.discreteIsoSpec R).symm⟩⟩
-  -- `ofScheme_obj` holds by `rfl`, and the rewrite is blocked by the dependence of `U` on `X`
-  exact h
+  let : TopologicalSpace Γ(X, U) := ⊥
+  have : DiscreteTopology Γ(X, U) := ⟨rfl⟩
+  let e := (Spf.discreteIsoSpec Γ(X, U)).symm
+  -- `X.toFormalScheme` has the locally ringed space of `X`, so `hU.fromSpec` lands in it
+  exact (isAffineOpen_def X.toFormalScheme U).mpr ⟨Γ(X, U), inferInstance, inferInstance,
+    inferInstance, inferInstance, e.inv ≫ hU.fromSpec.toLRSHom,
+    @LocallyRingedSpace.IsOpenImmersion.comp _ _ _ e.inv inferInstance hU.fromSpec.toLRSHom
+      hU.isOpenImmersion_fromSpec,
+    (LocallyRingedSpace.range_iso_inv_comp e _).trans hU.range_fromSpec⟩
 
 /-- Viewing schemes as formal schemes does not change their morphisms. -/
 noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where
@@ -427,7 +428,6 @@ noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where
 instance : ofScheme.Full := fullyFaithfulOfScheme.full
 
 instance : ofScheme.Faithful := fullyFaithfulOfScheme.faithful
-
 
 /-- Forgetting the formal atlas of an ordinary scheme recovers the original scheme's
 locally ringed space, on objects and morphisms. -/

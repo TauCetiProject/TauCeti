@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.Skyscraper
-public import TauCeti.AlgebraicGeometry.Scheme.Regular
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Germ
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Space
 import Mathlib.Topology.Sheaves.LocallySurjective
 
