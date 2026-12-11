@@ -362,6 +362,19 @@ theorem clusterAlgebra_ringHom_mem_of_generators {D : Type*} [Semiring D]
   obtain ⟨y, hy, hxy⟩ := Subalgebra.mem_map.mp (hle x.property)
   exact (Subtype.ext hxy : y = x) ▸ hy
 
+/-- An algebra homomorphism into a cluster algebra is surjective if its range contains the
+mutable cluster variables, frozen coordinates and selected frozen inverses. -/
+theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] [Algebra R A]
+    (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+    (f : A →ₐ[R] s.clusterAlgebra S)
+    (hm : ∀ t (ht : s.Reachable t) k,
+      ∃ a, f a = ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩)
+    (hf : ∀ j, ∃ a, f a = ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩)
+    (hi : ∀ j (hj : j ∈ S), ∃ a, f a = ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩) :
+    Function.Surjective f := fun x ↦
+  s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _) f.range.toSubsemiring
+    (fun r ↦ f.range.algebraMap_mem r) hm hf hi x
+
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :

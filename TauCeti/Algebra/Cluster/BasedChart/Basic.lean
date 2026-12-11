@@ -599,15 +599,6 @@ theorem monomial_eq_noncommProd_zpow {R I B : Type*} [CommSemiring R] [Semiring 
   simpa only [f, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_prod, toAdd_zpow,
     toAdd_ofAdd, Finsupp.smul_single_one, ha] using hmap
 
-/-- In a commutative ambient algebra, an untwisted based monomial is the product of coordinate
-powers over its support. -/
-theorem monomial_eq_finsupp_prod_zpow {R I B : Type*} [CommSemiring R]
-    [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
-    {u : Rˣ} (M : BasedChart u Λ B) (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) :
-    M.monomial a = a.prod (fun i n ↦ M.monomial (Finsupp.single i 1) ^ n) := by
-  simpa only [Finset.noncommProd_eq_prod, Finsupp.prod] using
-    M.monomial_eq_noncommProd_zpow h a (fun _ hi ↦ hi)
-
 /-- In a commutative ambient algebra and on a finite index set, an untwisted based monomial
 is the product over all coordinate powers. -/
 theorem monomial_eq_prod_zpow {R I B : Type*} [CommSemiring R] [Fintype I]

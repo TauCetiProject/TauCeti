@@ -24,11 +24,11 @@ in its cluster algebra and extends to a surjective algebra homomorphism after ba
   T. Nakanishi, [*Structure of seeds in generalized cluster
   algebras*](https://arxiv.org/abs/1409.5967), §2, for polynomial exchange patterns.
 * Mathlib's `AlgHom.liftEquiv` for the extension of specialization to the tensor product.
-* The restriction to the cluster algebra uses the shared generator criterion
-  `Seed.clusterAlgebra_ringHom_mem_of_generators`. The chart pullback, restriction, and
-  surjectivity arguments follow `Seed.specializeOneChart_mem_clusterAlgebra` and
-  `Seed.specializeOneClusterAlgebra_surjective` in
-  `TauCeti.Algebra.Cluster.Seed.Specialization.Quantum`.
+* The restriction to the cluster algebra and the surjectivity proof use the shared generator
+  criteria `Seed.clusterAlgebra_ringHom_mem_of_generators` and
+  `Seed.clusterAlgebra_algHom_surjective_of_generators`, as do
+  `Seed.specializeOneChart_mem_clusterAlgebra` and `Seed.specializeOneClusterAlgebra_surjective`
+  in `TauCeti.Algebra.Cluster.Seed.Specialization.Quantum`.
 -/
 
 public section
@@ -545,32 +545,19 @@ theorem baseChangeSpecializeClusterAlgebra_surjective
     Function.Surjective (baseChangeSpecializeClusterAlgebra s r hdeg hwords S) := by
   let := specializationAlgebra s.state.polynomial hdeg
   let s₀ := seedOf s.state r hdeg
-  let Φ := baseChangeSpecializeClusterAlgebra s r hdeg hwords S
-  have hle : s.clusterAlgebra S ≤ Φ.range.map (Subalgebra.val (s.clusterAlgebra S)) := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · obtain ⟨w, hw⟩ := Seed.reachable_iff_exists_isMutationWord.mp ht
-      let t₀ := (Seed.isTotal_admissible.mutationWord
-        ⟨s₀, admissible_seed s.state.exchange _ _⟩ w).val
-      have ht₀ : s₀.IsMutationWord w t₀ :=
-        Seed.isTotal_admissible.isMutationWord_mutationWord
-          ⟨s₀, admissible_seed s.state.exchange _ _⟩ w
-      refine ⟨⟨(t.chart.monomial (Finsupp.single (row k) 1) : B),
-        Seed.coordinate_mem_clusterAlgebra ht S (row k)⟩,
-        ⟨1 ⊗ₜ _, baseChangeSpecializeClusterAlgebra_one_tmul_coordinate
-          s r hdeg hwords S ht₀ hw (row k)⟩, rfl⟩
-    · have ht₀ : s₀.IsMutationWord [] s₀ := Seed.isMutationWord_nil_iff.mpr rfl
-      have ht : s.IsMutationWord [] s := Seed.isMutationWord_nil_iff.mpr rfl
-      refine ⟨⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
-        s.frozen_coordinate_mem_clusterAlgebra S j⟩,
-        ⟨1 ⊗ₜ _, baseChangeSpecializeClusterAlgebra_one_tmul_coordinate
-          s r hdeg hwords S ht₀ ht j.val⟩, rfl⟩
-    · refine ⟨⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B),
-        s.inv_frozen_mem_clusterAlgebra S hj⟩,
-        ⟨1 ⊗ₜ _, baseChangeSpecializeClusterAlgebra_one_tmul_inv_frozen
-          s r hdeg hwords S hj⟩, rfl⟩
-  intro ⟨y, hy⟩
-  obtain ⟨z, ⟨a, rfl⟩, hza⟩ := hle hy
-  exact ⟨a, Subtype.ext hza⟩
+  refine s.clusterAlgebra_algHom_surjective_of_generators S _
+    (fun t ht k ↦ ?_) (fun j ↦ ⟨1 ⊗ₜ _, baseChangeSpecializeClusterAlgebra_one_tmul_coordinate
+      s r hdeg hwords S (Seed.isMutationWord_nil_iff.mpr rfl)
+      (Seed.isMutationWord_nil_iff.mpr rfl) j.val⟩)
+    (fun j hj ↦ ⟨1 ⊗ₜ _, baseChangeSpecializeClusterAlgebra_one_tmul_inv_frozen
+      s r hdeg hwords S hj⟩)
+  obtain ⟨w, hw⟩ := Seed.reachable_iff_exists_isMutationWord.mp ht
+  have ht₀ : s₀.IsMutationWord w (Seed.isTotal_admissible.mutationWord
+      ⟨s₀, admissible_seed s.state.exchange _ _⟩ w).val :=
+    Seed.isTotal_admissible.isMutationWord_mutationWord
+      ⟨s₀, admissible_seed s.state.exchange _ _⟩ w
+  exact ⟨1 ⊗ₜ _, baseChangeSpecializeClusterAlgebra_one_tmul_coordinate
+    s r hdeg hwords S ht₀ hw (row k)⟩
 
 end BaseChange
 
