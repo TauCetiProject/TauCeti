@@ -38,7 +38,8 @@ through `Ei(x) = li(eˣ)`.
   `li(x) = Ei(ln x)` and `Ei(x) = li(eˣ)` for every real `x`.
 * `TauCeti.Real.ofReal_expIntegralEi`, `TauCeti.Real.ofReal_expIntegralEi_neg`:
   `Ei(±x) = −Ein(∓x) + ln x + γ` (DLMF 6.2.7).
-* `TauCeti.Real.ofReal_expIntegralEi_neg_of_pos`: `Ei(−x) = −E₁(x)` for `x > 0` (DLMF 6.2.6).
+* `TauCeti.Real.ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one`:
+  `Ei(−x) = −E₁(x)` for `x > 0` (DLMF 6.2.6).
 * `TauCeti.Real.hasDerivAt_expIntegralEi`: `Ei′(x) = eˣ/x` for `x ≠ 0`;
   `TauCeti.Real.strictAntiOn_expIntegralEi` and `TauCeti.Real.strictMonoOn_expIntegralEi`: `Ei`
   is strictly decreasing on `(−∞, 0)` and strictly increasing on `(0, ∞)`.
@@ -97,8 +98,7 @@ theorem expIntegralEi_def (x : ℝ) :
 /-- The junk value `Ei(0) = γ`. -/
 @[simp]
 theorem expIntegralEi_zero : expIntegralEi 0 = Real.eulerMascheroniConstant := by
-  rw [expIntegralEi_def, abs_zero, Real.log_zero, Complex.ofReal_zero, neg_zero,
-    expIntegralEin_zero, Complex.zero_re, add_zero, sub_zero]
+  simp [expIntegralEi_def]
 
 /-- `Ein(−x)` is the real number `(Ein(−x)).re` for real `x`. -/
 private theorem ofReal_re_expIntegralEin_neg (x : ℝ) :
@@ -145,7 +145,7 @@ theorem ofReal_expIntegralEi_neg (x : ℝ) :
   rw [ofReal_expIntegralEi, Complex.ofReal_neg, neg_neg, Real.log_neg_eq_log]
 
 /-- **DLMF 6.2.6**: `Ei(−x) = −E₁(x)` for `x > 0`. -/
-theorem ofReal_expIntegralEi_neg_of_pos {x : ℝ} (hx : 0 < x) :
+theorem ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one {x : ℝ} (hx : 0 < x) :
     (expIntegralEi (-x) : ℂ) = -expIntegralE 1 x := by
   rw [ofReal_expIntegralEi_neg, expIntegralE_one (Complex.ofReal_mem_slitPlane.2 hx),
     Complex.ofReal_log hx.le]
@@ -194,7 +194,7 @@ theorem tendsto_expIntegralEi_sub_log :
     Complex.continuous_re.comp
       (differentiable_expIntegralEin.continuous.comp Complex.continuous_ofReal.neg)
   have h := (hc.tendsto 0).const_sub Real.eulerMascheroniConstant
-  rw [Complex.ofReal_zero, neg_zero, expIntegralEin_zero, Complex.zero_re, sub_zero] at h
+  simp at h
   refine h.congr fun x ↦ ?_
   rw [expIntegralEi_def]
   ring
@@ -299,61 +299,35 @@ theorem tendsto_expIntegralEi_Ici {x : ℝ} (hx : x ≠ 0) :
 
 /-! ### `E₁` on the negative real axis: DLMF 6.5.1–6.5.2 -/
 
-/-- If `f(y) → −x` through `slitPlane` with `ln f(y) → ln x + c`, then
-`E₁(f(y)) → −Ei(x) − c`. -/
-private theorem tendsto_expIntegralE_one_of_tendsto_log (x : ℝ) {c : ℂ} {f : ℝ → ℂ}
-    {l : Filter ℝ} (hf : Tendsto f l (𝓝 (-x)))
-    (hlog : Tendsto (Complex.log ∘ f) l (𝓝 (Real.log x + c)))
-    (hs : ∀ᶠ y in l, f y ∈ slitPlane) :
-    Tendsto (fun y ↦ expIntegralE 1 (f y)) l (𝓝 (-(expIntegralEi x : ℂ) - c)) := by
-  have h := ((((differentiable_expIntegralEin.continuous.tendsto _).comp hf).sub hlog).sub_const
-    (Real.eulerMascheroniConstant : ℂ))
-  have hv : expIntegralEin (-x : ℂ) - (Real.log x + c) - Real.eulerMascheroniConstant =
-      -(expIntegralEi x : ℂ) - c := by
-    rw [ofReal_expIntegralEi]
-    ring
-  rw [hv] at h
-  refine h.congr' ?_
-  filter_upwards [hs] with y hy
-  simp only [Function.comp_apply]
-  rw [expIntegralE_one hy]
-
 /-- **DLMF 6.5.1**, upper sign: `E₁(−x + iy) → −Ei(x) − πi` as `y → 0+`, for `x > 0`. -/
 theorem tendsto_expIntegralE_one_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ expIntegralE 1 (-x + y * I)) (𝓝[>] 0)
       (𝓝 (-(expIntegralEi x : ℂ) - π * I)) := by
-  have hf : Tendsto (fun y : ℝ ↦ -(x : ℂ) + y * I) (𝓝[>] 0) (𝓝 (-x)) := by
-    have h := ((by fun_prop : Continuous fun y : ℝ ↦ -(x : ℂ) + y * I).tendsto 0).mono_left
-      (nhdsWithin_le_nhds (s := Ioi 0))
-    simpa only [Complex.ofReal_zero, zero_mul, add_zero] using h
-  have hlog := (tendsto_log_nhdsWithin_im_nonneg_of_re_neg_of_im_zero (z := -x)
-    (by simpa using hx) (by simp)).comp (tendsto_nhdsWithin_iff.2 ⟨hf, ?_⟩)
-  · rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg hx.le] at hlog
-    refine tendsto_expIntegralE_one_of_tendsto_log x hf hlog ?_
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    refine mem_slitPlane_iff.2 (Or.inr ?_)
-    simpa using (ne_of_gt hy)
-  · filter_upwards [self_mem_nhdsWithin] with y hy
-    simpa using le_of_lt hy
+  have hval : upperIncompleteGammaLog 0 (Real.log x + π * I) =
+      -(expIntegralEi x : ℂ) - π * I := by
+    calc
+      _ = expIntegralELog 1 (Real.log x + π * I) := by simp [expIntegralELog_def]
+      _ = _ := by
+        rw [expIntegralELog_one_add_pi_mul_I, ← Complex.ofReal_exp, Real.exp_log hx,
+          ofReal_expIntegralEi]
+        ring
+  simpa only [expIntegralE_one_left, hval] using
+    tendsto_upperIncompleteGamma_neg_add_mul_I 0 hx
 
 /-- **DLMF 6.5.1**, lower sign: `E₁(−x − iy) → −Ei(x) + πi` as `y → 0+`, for `x > 0`. -/
 theorem tendsto_expIntegralE_one_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ expIntegralE 1 (-x - y * I)) (𝓝[>] 0)
       (𝓝 (-(expIntegralEi x : ℂ) + π * I)) := by
-  have hf : Tendsto (fun y : ℝ ↦ -(x : ℂ) - y * I) (𝓝[>] 0) (𝓝 (-x)) := by
-    have h := ((by fun_prop : Continuous fun y : ℝ ↦ -(x : ℂ) - y * I).tendsto 0).mono_left
-      (nhdsWithin_le_nhds (s := Ioi 0))
-    simpa only [Complex.ofReal_zero, zero_mul, sub_zero] using h
-  have hlog := (tendsto_log_nhdsWithin_im_neg_of_re_neg_of_im_zero (z := -x)
-    (by simpa using hx) (by simp)).comp (tendsto_nhdsWithin_iff.2 ⟨hf, ?_⟩)
-  · rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg hx.le, sub_eq_add_neg] at hlog
-    rw [← sub_neg_eq_add]
-    refine tendsto_expIntegralE_one_of_tendsto_log x hf hlog ?_
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    refine mem_slitPlane_iff.2 (Or.inr ?_)
-    simpa using (ne_of_gt hy)
-  · filter_upwards [self_mem_nhdsWithin] with y hy
-    simpa using hy
+  have hval : upperIncompleteGammaLog 0 (Real.log x - π * I) =
+      -(expIntegralEi x : ℂ) + π * I := by
+    calc
+      _ = expIntegralELog 1 (Real.log x - π * I) := by simp [expIntegralELog_def]
+      _ = _ := by
+        rw [expIntegralELog_one_sub_pi_mul_I, ← Complex.ofReal_exp, Real.exp_log hx,
+          ofReal_expIntegralEi]
+        ring
+  simpa only [expIntegralE_one_left, hval] using
+    tendsto_upperIncompleteGamma_neg_sub_mul_I 0 hx
 
 /-- **DLMF 6.5.2**: `Ei(x) = −(E₁(x e^{πi}) + E₁(x e^{−πi}))/2` for `x > 0`, with `E₁` continued to
 the logarithmic plane by `TauCeti.expIntegralELog 1`. -/
