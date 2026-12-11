@@ -212,8 +212,7 @@ theorem passageTime_le_pathWeight {x y : ι → ℤ} {p : List (ι × Bool)} (hp
 provided a connecting path exists. -/
 theorem le_passageTime {x y : ι → ℤ} {a : ℝ≥0} (hxy : ∃ p, pathEnd x p = y)
     (h : ∀ p, pathEnd x p = y → a ≤ pathWeight τ x p) : a ≤ passageTime τ x y := by
-  obtain ⟨p, hp⟩ := hxy
-  have : Nonempty {p : List (ι × Bool) // pathEnd x p = y} := ⟨⟨p, hp⟩⟩
+  have : Nonempty {p : List (ι × Bool) // pathEnd x p = y} := nonempty_subtype.2 hxy
   exact le_ciInf fun q ↦ h q.val q.property
 
 /-- The passage time is `0` when no path connects the endpoints. -/
@@ -232,9 +231,10 @@ theorem passageTime_self (x : ι → ℤ) : passageTime τ x x = 0 :=
 /-- One inequality of the symmetry of the passage time. -/
 private theorem passageTime_comm_le (x y : ι → ℤ) : passageTime τ y x ≤ passageTime τ x y := by
   obtain h | h := isEmpty_or_nonempty {p : List (ι × Bool) // pathEnd x p = y}
-  · have : IsEmpty {p : List (ι × Bool) // pathEnd y p = x} :=
-      ⟨fun q ↦ h.elim ⟨_, by simpa only [q.property] using pathEnd_reverse y q.val⟩⟩
-    rw [passageTime_def, passageTime_def, NNReal.iInf_empty, NNReal.iInf_empty]
+  · have hyx : ¬∃ q, pathEnd y q = x := by
+      rintro ⟨q, hq⟩
+      exact h.elim ⟨_, by simpa only [hq] using pathEnd_reverse y q⟩
+    exact (passageTime_eq_zero_of_not_exists_pathEnd τ hyx).trans_le zero_le
   · refine le_ciInf fun p ↦ ?_
     obtain ⟨p, rfl⟩ := p
     exact (passageTime_le_pathWeight (pathEnd_reverse x p)).trans_eq (pathWeight_reverse τ x p)
@@ -247,9 +247,9 @@ theorem passageTime_comm (x y : ι → ℤ) : passageTime τ x y = passageTime �
 theorem passageTime_le_add [Finite ι] (x y z : ι → ℤ) :
     passageTime τ x z ≤ passageTime τ x y + passageTime τ y z := by
   have h₁ : Nonempty {p : List (ι × Bool) // pathEnd x p = y} :=
-    (exists_pathEnd_eq x y).elim fun p hp ↦ ⟨⟨p, hp⟩⟩
+    nonempty_subtype.2 (exists_pathEnd_eq x y)
   have h₂ : Nonempty {p : List (ι × Bool) // pathEnd y p = z} :=
-    (exists_pathEnd_eq y z).elim fun p hp ↦ ⟨⟨p, hp⟩⟩
+    nonempty_subtype.2 (exists_pathEnd_eq y z)
   refine NNReal.le_iInf_add_iInf fun p q ↦ ?_
   obtain ⟨p, rfl⟩ := p
   obtain ⟨q, rfl⟩ := q
@@ -269,7 +269,8 @@ theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :
     passageTime (fun _ ↦ c) 0 (n • Pi.single i (1 : ℤ)) = n * c := by
   have hn : pathEnd 0 (List.replicate n (i, true)) = n • Pi.single i (1 : ℤ) := by
     simp [pathEnd_def]
-  have : Nonempty {p : List (ι × Bool) // pathEnd 0 p = n • Pi.single i (1 : ℤ)} := ⟨⟨_, hn⟩⟩
+  have : Nonempty {p : List (ι × Bool) // pathEnd 0 p = n • Pi.single i (1 : ℤ)} :=
+    nonempty_subtype.2 ⟨_, hn⟩
   refine le_antisymm ((passageTime_le_pathWeight hn).trans_eq ?_) (le_ciInf fun p ↦ ?_)
   · rw [pathWeight_const, List.length_replicate]
   · have h := natAbs_pathEnd_sub_le 0 p.val i
