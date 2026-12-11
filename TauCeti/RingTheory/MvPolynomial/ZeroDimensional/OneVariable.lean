@@ -22,6 +22,8 @@ multiplicity one (`TauCeti.pointMultiplicity_span_X_sub_C`).
 
 See D. A. Cox, *Stickelberger and the Eigenvalue Theorem*, arXiv:2007.12573, Theorem 1.2, and
 B. Sturmfels, *Solving Systems of Polynomial Equations*, CBMS 97, AMS, 2002, §2.3.
+The multiplicity formula specializes Tau Ceti's
+`Ideal.pointMultiplicity_eq_rootMultiplicity_of_aeval_mk_surjective`.
 -/
 
 public section
@@ -32,8 +34,7 @@ variable {σ K : Type*} [Field K] [Unique σ]
 
 /-- The multiplicity of a point of `(f)` is its root multiplicity for the univariate polynomial
 `uniqueAlgEquiv K σ f`. Both values are zero for the zero ideal or a point outside the zero
-locus. For a point of a nonzero principal ideal, this specializes
-`Ideal.pointMultiplicity_eq_rootMultiplicity_of_aeval_mk_surjective`. -/
+locus. -/
 theorem pointMultiplicity_span_singleton (f : MvPolynomial σ K) (a : σ → K) :
     pointMultiplicity (Ideal.span {f}) a =
       Polynomial.rootMultiplicity (a default) (uniqueAlgEquiv K σ f) := by
@@ -46,7 +47,7 @@ theorem pointMultiplicity_span_singleton (f : MvPolynomial σ K) (a : σ → K) 
     rw [Ideal.pointMultiplicity_eq_rootMultiplicity_of_aeval_mk_surjective _ hsurj ha,
       minpoly_mk_X_span_singleton, mul_comm, Polynomial.rootMultiplicity_C_mul
         (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.2
-          ((map_ne_zero_iff _ (uniqueAlgEquiv K σ).injective).2 hf)))]
+          (EmbeddingLike.map_ne_zero_iff.mpr hf)))]
   · rw [pointMultiplicity_eq_zero_of_notMem ha, eq_comm, Polynomial.rootMultiplicity_eq_zero]
     simpa only [mem_zeroLocus_span_singleton, Polynomial.coe_aeval_eq_eval,
       Polynomial.IsRoot.def] using ha

@@ -72,16 +72,15 @@ theorem pointMultiplicity_def (I : Ideal (MvPolynomial σ K)) (a : σ → K) :
   (rfl)
 
 /-- If there is a variable, the multiplicity at a point of the zero ideal is `0`.
-The local ring contains a copy of the univariate polynomial ring, so its `Module.finrank`
-is `0` by the convention for infinite-dimensional spaces. -/
+The local ring is infinite-dimensional, so the `Module.finrank` convention gives
+multiplicity `0`. -/
 @[simp]
 theorem pointMultiplicity_bot [Nonempty σ] (a : σ → K) :
     pointMultiplicity (⊥ : Ideal (MvPolynomial σ K)) a = 0 := by
   classical
   let 𝔪 : Ideal (MvPolynomial σ K) := vanishingIdeal K {a}
   let S := Localization.AtPrime 𝔪
-  change Module.finrank K (S ⧸ (⊥ : Ideal (MvPolynomial σ K)).map (algebraMap _ S)) = 0
-  rw [Ideal.map_bot, (AlgEquiv.quotientBot K S).toLinearEquiv.finrank_eq]
+  rw [pointMultiplicity_def, Ideal.map_bot, (AlgEquiv.quotientBot K S).toLinearEquiv.finrank_eq]
   refine Module.finrank_of_not_finite fun h ↦ Polynomial.not_finite (R := K) ?_
   let j := Classical.choice (inferInstance : Nonempty σ)
   let ι := IsScalarTower.toAlgHom K (MvPolynomial σ K) S

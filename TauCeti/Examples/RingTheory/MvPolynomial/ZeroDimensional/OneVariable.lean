@@ -19,9 +19,14 @@ variable class has characteristic polynomial `X ^ 2 * (X - 1)` and trace one, in
 Stickelberger's formula. Over the reals the trace form of `1` has Gram matrix
 `[[3, 1, 1], [1, 1, 1], [1, 1, 1]]` in the power basis and has type `(2, 0)`.
 
-These computations are the one-variable checks of §§2.1, 2.3 and 3.2 of the
-`ZeroDimensionalIdeals` roadmap. The signature counts the two distinct real points, while the
-quotient has dimension three.
+The signature counts the two distinct real points, while the quotient has dimension three.
+
+## References
+
+* D. A. Cox, *Stickelberger and the Eigenvalue Theorem*, arXiv:2007.12573, Theorem 1.2 and
+  formulas (1.2) and (1.3).
+* B. Sturmfels, *Solving Systems of Polynomial Equations*, CBMS 97, AMS, 2002, §2.3 and
+  Theorem 2.8.
 -/
 
 public section
@@ -45,12 +50,12 @@ private theorem monic_uniqueAlgEquiv_X_sq_mul_X_sub_one :
   rw [uniqueAlgEquiv_X_sq_mul_X_sub_one]
   exact ((Polynomial.monic_X_sub_C 0).pow 2).mul (Polynomial.monic_X_sub_C 1)
 
-/-- The cubic quotient is automatically finite over the base ring, by its monic power basis. -/
+/-- The cubic quotient is a finite module over the base ring. -/
 instance : Module.Finite R
     (MvPolynomial Unit R ⧸ Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit R)}) :=
   (quotientSpanPowerBasisOfMonic _ monic_uniqueAlgEquiv_X_sq_mul_X_sub_one).finite
 
-/-- The cubic quotient is automatically free over the base ring, by its monic power basis. -/
+/-- The cubic quotient is a free module over the base ring. -/
 instance : Module.Free R
     (MvPolynomial Unit R ⧸ Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit R)}) :=
   .of_basis (quotientSpanPowerBasisOfMonic _ monic_uniqueAlgEquiv_X_sq_mul_X_sub_one).basis
@@ -108,14 +113,13 @@ theorem pointMultiplicity_span_X_sq_mul_X_sub_one [DecidableEq K] (a : Unit → 
   have hp := monic_uniqueAlgEquiv_X_sq_mul_X_sub_one (R := K)
   rw [uniqueAlgEquiv_X_sq_mul_X_sub_one] at hp
   rw [pointMultiplicity_span_singleton, uniqueAlgEquiv_X_sq_mul_X_sub_one,
-    Polynomial.rootMultiplicity_mul hp.ne_zero,
-    pow_two, Polynomial.rootMultiplicity_mul
-      (mul_ne_zero (Polynomial.monic_X_sub_C (0 : K)).ne_zero
-        (Polynomial.monic_X_sub_C (0 : K)).ne_zero),
-    Polynomial.rootMultiplicity_X_sub_C, Polynomial.rootMultiplicity_X_sub_C]
+    Polynomial.rootMultiplicity_mul hp.ne_zero]
   by_cases h : a () = 0
-  · simp [h]
-  · simp [h]
+  · rw [h, Polynomial.rootMultiplicity_X_sub_C_pow, Polynomial.rootMultiplicity_X_sub_C]
+    norm_num
+  · rw [Polynomial.rootMultiplicity_eq_zero (by simp [Polynomial.IsRoot.def, h]),
+      Polynomial.rootMultiplicity_X_sub_C]
+    simp [h]
 
 /-- The point zero of the cubic ideal has multiplicity two. -/
 theorem pointMultiplicity_span_X_sq_mul_X_sub_one_zero :
@@ -173,22 +177,18 @@ private theorem trace_pow_mk_X_span_X_sq_mul_X_sub_one (n : ℕ) :
       linear_combination hx' - 2 * hx
     have ht := (Algebra.isNilpotent_trace_of_isNilpotent (R := ℝ) ⟨2, hn⟩).eq_zero
     rwa [map_sub, sub_eq_zero, trace_mk_X_span_X_sq_mul_X_sub_one] at ht
+  have hp (m : ℕ) : x ^ (m + 2) = x ^ 2 := by
+    induction m with
+    | zero => rfl
+    | succ m ih => rw [show m.succ + 2 = (m + 2) + 1 by omega, pow_succ, ih, ← pow_succ, hx]
   change Algebra.trace ℝ _ (x ^ n) = _
-  cases n with
-  | zero =>
-    rw [pow_zero, ← map_one (algebraMap ℝ _), Algebra.trace_algebraMap,
+  rcases n with _ | _ | n
+  · rw [pow_zero, ← map_one (algebraMap ℝ _), Algebra.trace_algebraMap,
       finrank_quotient_span_X_sq_mul_X_sub_one]
     norm_num
-  | succ n =>
-    simp only [Nat.succ_ne_zero, ite_false]
-    induction n with
-    | zero => rw [pow_one, trace_mk_X_span_X_sq_mul_X_sub_one]
-    | succ n =>
-      have hp (m : ℕ) : x ^ (m + 2) = x ^ 2 := by
-        induction m with
-        | zero => rfl
-        | succ m ih => rw [show m.succ + 2 = (m + 2) + 1 by omega, pow_succ, ih, ← pow_succ, hx]
-      rw [hp n, htrace]
+  · simp only [Nat.zero_add, pow_one, Nat.one_ne_zero, ite_false]
+    exact trace_mk_X_span_X_sq_mul_X_sub_one
+  · rw [hp, htrace, ite_eq_right (by omega)]
 
 /-- The Gram matrix of the real trace form of `1` in the basis `1, x, x²`. -/
 theorem toMatrix_traceFormOf_span_X_sq_mul_X_sub_one :
@@ -206,20 +206,16 @@ private def cubicTraceCoordinates : (Fin 3 → ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ) 
   invFun c := ![c 0, c 1 - c 0 - c 2, c 2]
   left_inv c := by
     ext i
-    fin_cases i <;> simp
-    ring
+    fin_cases i <;> simp [sub_eq_add_neg, add_assoc, add_left_comm, add_comm]
   right_inv c := by
     ext i
-    fin_cases i <;> simp
-    ring
+    fin_cases i <;> simp [sub_eq_add_neg, add_assoc, add_left_comm, add_comm]
   map_add' c d := by
     ext i
-    fin_cases i <;> simp
-    ring
+    fin_cases i <;> simp [add_assoc, add_left_comm, add_comm]
   map_smul' r c := by
     ext i
-    fin_cases i <;> simp
-    ring
+    fin_cases i <;> simp [mul_add]
 
 private theorem equivalent_traceFormOf_span_X_sq_mul_X_sub_one :
     QuadraticMap.Equivalent

@@ -49,8 +49,7 @@ namespace MvPolynomial
 variable {σ K L : Type*} [Unique σ] [Field K] [Field L] [Algebra K L]
 
 /-- Evaluation at a point kills the whole principal ideal exactly when its coordinate is a root
-of the corresponding univariate polynomial. This is the simp form of the root criterion after
-`mem_zeroLocus_iff`. -/
+of the corresponding univariate polynomial. -/
 @[simp]
 theorem forall_mem_span_singleton_aeval_eq_zero (f : MvPolynomial σ K) (a : σ → L) :
     (∀ p ∈ Ideal.span {f}, aeval a p = 0) ↔

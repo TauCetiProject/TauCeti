@@ -28,6 +28,10 @@ For a single variable, `MvPolynomial.quotientSpanAlgEquivAdjoinRoot` identifies 
   class and the characteristic polynomial of multiplication by it with the normalized generator.
 * `TauCeti.quotientSpanXSubCAlgEquiv` identifies the linear quotient with the base ring by
   evaluation.
+
+The constructions use Mathlib's `AdjoinRoot.powerBasis'`, `AdjoinRoot.minpoly_root`,
+`finrank_quotient_span_eq_natDegree` and `Polynomial.quotientSpanXSubCAlgEquiv`, and Tau Ceti's
+`AdjoinRoot.minpoly_root_of_monic` and `PowerBasis.charpoly_lmul_gen`.
 -/
 
 public section
@@ -36,8 +40,8 @@ namespace MvPolynomial
 
 variable {σ R : Type*} [Unique σ] [CommRing R]
 
-/-- For a monic univariate generator, the quotient has the power basis transported from
-`AdjoinRoot.powerBasis'`; its generator is the variable class. -/
+/-- For a monic univariate generator, the quotient has a power basis whose generator is
+the variable class. -/
 noncomputable def quotientSpanPowerBasisOfMonic (f : MvPolynomial σ R)
     (hf : (uniqueAlgEquiv R σ f).Monic) : PowerBasis R (MvPolynomial σ R ⧸ Ideal.span {f}) :=
   (AdjoinRoot.powerBasis' hf).map (quotientSpanAlgEquivAdjoinRoot f).symm
@@ -64,6 +68,8 @@ theorem quotientSpanPowerBasisOfMonic_repr_mk (f : MvPolynomial σ R)
     (f.quotientSpanPowerBasisOfMonic hf).basis.repr (Ideal.Quotient.mk _ g) i =
       (uniqueAlgEquiv R σ g %ₘ uniqueAlgEquiv R σ f).coeff i := by
   let j : Fin (uniqueAlgEquiv R σ f).natDegree := ⟨i.val, i.isLt⟩
+  -- Unfold the transported basis coordinates; the source index has the same value and bound.
+  -- This exposes AdjoinRoot's remainder-coordinate formula without expanding its linear maps.
   change (AdjoinRoot.powerBasisAux' hf).repr
     (quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ g)) j = _
   rw [quotientSpanAlgEquivAdjoinRoot_mk, AdjoinRoot.powerBasisAux'_repr_apply_to_fun,
@@ -77,8 +83,7 @@ theorem finrank_quotient_span_singleton_of_monic [StrongRankCondition R] (f : Mv
   unfold AdjoinRoot
   exact finrank_quotient_span_eq_natDegree' hf
 
-/-- A monic generator is the minimal polynomial of the variable class, by
-`AdjoinRoot.minpoly_root_of_monic`. -/
+/-- A monic generator is the minimal polynomial of the variable class. -/
 theorem minpoly_mk_X_span_singleton_of_monic (f : MvPolynomial σ R)
     (hf : (uniqueAlgEquiv R σ f).Monic) :
     minpoly R (Ideal.Quotient.mk (Ideal.span {f}) (X default)) = uniqueAlgEquiv R σ f := by
@@ -87,7 +92,7 @@ theorem minpoly_mk_X_span_singleton_of_monic (f : MvPolynomial σ R)
   exact AdjoinRoot.minpoly_root_of_monic hf
 
 /-- The characteristic polynomial of multiplication by the variable class in a monic quotient
-is its generator, by `PowerBasis.charpoly_lmul_gen`. -/
+is its generator. -/
 theorem charpoly_lmul_mk_X_span_singleton_of_monic (f : MvPolynomial σ R)
     [Module.Free R (MvPolynomial σ R ⧸ Ideal.span {f})]
     [Module.Finite R (MvPolynomial σ R ⧸ Ideal.span {f})]
@@ -104,14 +109,14 @@ private noncomputable def quotientSpanAlgEquivMonic (f : MvPolynomial σ K) (hf 
       AdjoinRoot (uniqueAlgEquiv K σ f * Polynomial.C (uniqueAlgEquiv K σ f).leadingCoeff⁻¹) :=
   (quotientSpanAlgEquivAdjoinRoot f).trans <| AdjoinRoot.algEquivOfAssociated K _ _
     (associated_mul_unit_right _ _ <| (inv_ne_zero <| Polynomial.leadingCoeff_ne_zero.mpr
-      ((map_ne_zero_iff _ (uniqueAlgEquiv K σ).injective).2 hf)).isUnit.map Polynomial.C)
+      (EmbeddingLike.map_ne_zero_iff.mpr hf)).isUnit.map Polynomial.C)
 
-/-- For a nonzero generator over a field, transport `AdjoinRoot.powerBasis'` from the adjoined
-root of the monic normalization of the generator. -/
+/-- For a nonzero generator over a field, the quotient has a power basis whose generator is
+the variable class. -/
 noncomputable def quotientSpanPowerBasis (f : MvPolynomial σ K) (hf : f ≠ 0) :
     PowerBasis K (MvPolynomial σ K ⧸ Ideal.span {f}) :=
   (AdjoinRoot.powerBasis' (Polynomial.monic_mul_leadingCoeff_inv
-    ((map_ne_zero_iff _ (uniqueAlgEquiv K σ).injective).2 hf))).map
+    (EmbeddingLike.map_ne_zero_iff.mpr hf))).map
     (quotientSpanAlgEquivMonic f hf).symm
 
 /-- The generator of the quotient's power basis is the variable class. -/
@@ -128,7 +133,7 @@ theorem quotientSpanPowerBasis_dim (f : MvPolynomial σ K) (hf : f ≠ 0) :
     (f.quotientSpanPowerBasis hf).dim = (uniqueAlgEquiv K σ f).natDegree := by
   rw [quotientSpanPowerBasis, PowerBasis.map_dim, AdjoinRoot.powerBasis'_dim,
     Polynomial.natDegree_mul_C (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr
-      ((map_ne_zero_iff _ (uniqueAlgEquiv K σ).injective).2 hf)))]
+      (EmbeddingLike.map_ne_zero_iff.mpr hf)))]
 
 /-- The coordinates of a polynomial class are the coefficients of the univariate remainder
 modulo the monic normalization of the generator. -/
@@ -139,6 +144,8 @@ theorem quotientSpanPowerBasis_repr_mk (f : MvPolynomial σ K) (hf : f ≠ 0) (g
         (uniqueAlgEquiv K σ f * Polynomial.C (uniqueAlgEquiv K σ f).leadingCoeff⁻¹)).coeff i := by
   let p := uniqueAlgEquiv K σ f
   let j : Fin (p * Polynomial.C p.leadingCoeff⁻¹).natDegree := ⟨i.val, i.isLt⟩
+  -- As in the monic case, unfold the transported coordinates and their definitionally equal
+  -- Fin index so that AdjoinRoot's remainder-coordinate formula applies.
   change (AdjoinRoot.powerBasisAux' _).repr
     (quotientSpanAlgEquivMonic f hf (Ideal.Quotient.mk _ g)) j = _
   rw [AdjoinRoot.powerBasisAux'_repr_apply_to_fun, quotientSpanAlgEquivMonic, AlgEquiv.trans_apply,
@@ -164,8 +171,8 @@ theorem moduleFinite_quotient_span_singleton_iff (f : MvPolynomial σ K) :
   exact Polynomial.not_finite (Module.Finite.equiv
     ((AlgEquiv.quotientBot K (MvPolynomial σ K)).trans (uniqueAlgEquiv K σ)).toLinearEquiv)
 
-/-- Over a field the quotient's `Module.finrank` is the generator's univariate degree, by
-`finrank_quotient_span_eq_natDegree`. For `f = 0` the quotient is infinite-dimensional and
+/-- Over a field the quotient's `Module.finrank` is the generator's univariate degree.
+For `f = 0` the quotient is infinite-dimensional and
 `Module.finrank` returns `0` by convention. -/
 theorem finrank_quotient_span_singleton (f : MvPolynomial σ K) :
     Module.finrank K (MvPolynomial σ K ⧸ Ideal.span {f}) = (uniqueAlgEquiv K σ f).natDegree := by
@@ -174,7 +181,7 @@ theorem finrank_quotient_span_singleton (f : MvPolynomial σ K) :
   exact finrank_quotient_span_eq_natDegree
 
 /-- Over a field the minimal polynomial of the variable class is the generator divided by
-its leading coefficient, by `AdjoinRoot.minpoly_root`. At zero the variable is transcendental
+its leading coefficient. At zero the variable is transcendental
 and the minimal polynomial is zero. -/
 theorem minpoly_mk_X_span_singleton (f : MvPolynomial σ K) :
     minpoly K (Ideal.Quotient.mk (Ideal.span {f}) (X default)) =
@@ -185,11 +192,10 @@ theorem minpoly_mk_X_span_singleton (f : MvPolynomial σ K) :
   · simp only [map_zero, zero_mul]
     exact eq_zero_of_zero_dvd (AdjoinRoot.mk_eq_zero.mp <| (AdjoinRoot.aeval_eq _).symm.trans
       (minpoly.aeval K (AdjoinRoot.root 0)))
-  · exact AdjoinRoot.minpoly_root ((map_ne_zero_iff _ (uniqueAlgEquiv K σ).injective).2 hf)
+  · exact AdjoinRoot.minpoly_root (EmbeddingLike.map_ne_zero_iff.mpr hf)
 
 /-- In a finite-dimensional principal quotient over a field, the characteristic polynomial of
-multiplication by the variable class is the normalized generator, by
-`PowerBasis.charpoly_lmul_gen`. -/
+multiplication by the variable class is the normalized generator. -/
 theorem charpoly_lmul_mk_X_span_singleton (f : MvPolynomial σ K)
     [Module.Finite K (MvPolynomial σ K ⧸ Ideal.span {f})] :
     (Algebra.lmul K (MvPolynomial σ K ⧸ Ideal.span {f})
@@ -207,8 +213,7 @@ open MvPolynomial
 
 variable {σ R : Type*} [Unique σ] [CommRing R]
 
-/-- Evaluation at `b` identifies the one-variable quotient by `(x - b)` with the base ring,
-by transporting `Polynomial.quotientSpanXSubCAlgEquiv` along `MvPolynomial.uniqueAlgEquiv`. -/
+/-- Evaluation at `b` identifies the one-variable quotient by `(x - b)` with the base ring. -/
 noncomputable def quotientSpanXSubCAlgEquiv (b : R) :
     (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) ≃ₐ[R] R :=
   (Ideal.quotientEquivAlg _ _ (uniqueAlgEquiv R σ) (by
@@ -223,16 +228,16 @@ theorem quotientSpanXSubCAlgEquiv_mk (b : R) (g : MvPolynomial σ R) :
     Polynomial.quotientSpanXSubCAlgEquiv_mk]
   exact eval_uniqueAlgEquiv (fun _ ↦ b) g
 
-/-- The evaluation equivalence supplies finiteness for the quotient by `(x - b)`. -/
+/-- The quotient by `(x - b)` is a finite module over the base ring. -/
 instance (b : R) : Module.Finite R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) :=
   .equiv (quotientSpanXSubCAlgEquiv (σ := σ) b).symm.toLinearEquiv
 
-/-- The evaluation equivalence supplies freeness for the quotient by `(x - b)`. -/
+/-- The quotient by `(x - b)` is a free module over the base ring. -/
 instance (b : R) : Module.Free R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) :=
   .of_basis ((Module.Basis.singleton (Fin 1) R).map
     (quotientSpanXSubCAlgEquiv (σ := σ) b).symm.toLinearEquiv)
 
-/-- The quotient by `(x - b)` has rank one, as evaluation identifies it with `R`. -/
+/-- The quotient by `(x - b)` has rank one. -/
 theorem finrank_quotient_span_X_sub_C [StrongRankCondition R] (b : R) :
     Module.finrank R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) = 1 :=
   (quotientSpanXSubCAlgEquiv (σ := σ) b).toLinearEquiv.finrank_eq.trans (Module.finrank_self R)
