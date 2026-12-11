@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.Abelian
 public import TauCeti.Algebra.Lie.Hom
-public import TauCeti.Algebra.Lie.KacMoody.Basic
+public import TauCeti.Algebra.Lie.KacMoody.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CentralSplitting
 
 /-!
@@ -43,46 +43,39 @@ section Splitting
 variable (M Z : Submodule K H) (hc : R.corootSpan ≤ M)
   (hs : M ⊔ R.cartanCenter = ⊤) (h : IsCompl M Z) (hz : Z ≤ R.cartanCenter)
 
-private theorem inclusionRelations :
-    SatisfiesRelations (R.restrict M hc hs) ((cartanElement R).comp M.subtype)
-      (positiveGenerator R) (negativeGenerator R) where
-  lie_cartan_cartan _ _ := by simp
-  lie_cartan_positive _ _ := by simp
-  lie_cartan_negative _ _ := by simp
-  lie_positive_negative_self _ := by simp
-  lie_positive_negative_of_ne _ _ hij := lie_positiveGenerator_negativeGenerator_of_ne R hij
-  serre_positive := ad_pow_lie_positiveGenerator_positiveGenerator R
-  serre_negative := ad_pow_lie_negativeGenerator_negativeGenerator R
+/-- The inclusion of the restricted Cartan space is a realization morphism. -/
+private def inclusionHom : CartanRealization.Hom (R.restrict M hc hs) R where
+  toLinearMap := M.subtype
+  map_coroot i := R.coe_restrict_coroot M hc hs i
+  root_map i m := (R.restrict_root_apply M hc hs i m).symm
+
+@[simp]
+private theorem inclusionHom_toLinearMap :
+    (inclusionHom R M hc hs).toLinearMap = M.subtype := by rfl
 
 private noncomputable def inclusion :
     PresentedLieAlgebra (R.restrict M hc hs) →ₗ⁅K⁆ PresentedLieAlgebra R :=
-  lift (inclusionRelations R M hc hs)
+  map (inclusionHom R M hc hs)
 
 include hz in
-private theorem retractionRelations :
-    SatisfiesRelations R ((cartanElement (R.restrict M hc hs)).comp (M.projectionOnto Z h))
-      (positiveGenerator (R.restrict M hc hs)) (negativeGenerator (R.restrict M hc hs)) where
-  lie_cartan_cartan _ _ := by simp
-  lie_cartan_positive x j := by
-    simp only [LinearMap.comp_apply, lie_cartanElement_positiveGenerator,
-      R.restrict_root_apply, Submodule.coe_projectionOnto_apply, R.root_projection h hz]
-  lie_cartan_negative x j := by
-    simp only [LinearMap.comp_apply, lie_cartanElement_negativeGenerator,
-      R.restrict_root_apply, Submodule.coe_projectionOnto_apply, R.root_projection h hz]
-  lie_positive_negative_self i := by
-    have he : M.projectionOnto Z h (R.coroot i) = (R.restrict M hc hs).coroot i := by
-      apply Subtype.ext
-      simpa using congrArg Subtype.val
-        (Submodule.projectionOnto_apply_of_mem_left h (hc (R.coroot_mem_corootSpan i)))
-    simp [he]
-  lie_positive_negative_of_ne _ _ hij :=
-    lie_positiveGenerator_negativeGenerator_of_ne (R.restrict M hc hs) hij
-  serre_positive := ad_pow_lie_positiveGenerator_positiveGenerator (R.restrict M hc hs)
-  serre_negative := ad_pow_lie_negativeGenerator_negativeGenerator (R.restrict M hc hs)
+/-- The projection onto the restricted Cartan space along a central complement is a
+realization morphism. -/
+private noncomputable def retractionHom : CartanRealization.Hom R (R.restrict M hc hs) where
+  toLinearMap := M.projectionOnto Z h
+  map_coroot i := by
+    apply Subtype.ext
+    simpa using congrArg Subtype.val
+      (Submodule.projectionOnto_apply_of_mem_left h (hc (R.coroot_mem_corootSpan i)))
+  root_map i x := by
+    simp only [R.restrict_root_apply, Submodule.coe_projectionOnto_apply, R.root_projection h hz]
+
+@[simp]
+private theorem retractionHom_toLinearMap :
+    (retractionHom R M Z hc hs h hz).toLinearMap = M.projectionOnto Z h := by rfl
 
 private noncomputable def retraction :
     PresentedLieAlgebra R →ₗ⁅K⁆ PresentedLieAlgebra (R.restrict M hc hs) :=
-  lift (retractionRelations R M Z hc hs h hz)
+  map (retractionHom R M Z hc hs h hz)
 
 include hc in
 private theorem centralRelations :
@@ -132,7 +125,8 @@ private theorem splittingInv_comp_splittingHom :
     (splittingInv R M Z hc hs hz).comp (splittingHom R M Z hc hs h hz) = LieHom.id := by
   apply hom_ext <;> intro x
   · simp only [LieHom.comp_apply, LieHom.id_apply, splittingHom, LieHom.prod_apply,
-      retraction, centralProjection, lift_cartanElement,
+      retraction, centralProjection, lift_cartanElement, map_cartanElement,
+      inclusionHom_toLinearMap, retractionHom_toLinearMap,
       LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, splittingInv_apply, inclusion]
     simp only [Submodule.subtype_apply, LinearEquiv.apply_symm_apply, ← map_add]
     exact congrArg (cartanElement R) (Submodule.projection_add_projection_eq_self h x)
