@@ -58,6 +58,8 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `MeasureTheory.Measure.rnDeriv_le_rnDeriv_of_le`: `dμ₁/dν ≤ dμ₂/dν` almost everywhere if
+  `μ₁ ≤ μ₂`.
 * `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
   `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
@@ -126,6 +128,22 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- The Radon–Nikodym derivative is monotone in the measure: if `μ₁ ≤ μ₂` for σ-finite `μ₁`,
+`μ₂` and `ν`, then `dμ₁/dν ≤ dμ₂/dν` holds `ν`-almost everywhere. -/
+theorem rnDeriv_le_rnDeriv_of_le {μ₁ μ₂ ν : Measure α} [SigmaFinite μ₁] [SigmaFinite μ₂]
+    [SigmaFinite ν] (h : μ₁ ≤ μ₂) : μ₁.rnDeriv ν ≤ᵐ[ν] μ₂.rnDeriv ν := by
+  -- Compare the densities with respect to `ξ = μ₂ + ν`, which dominates `μ₁`, `μ₂` and `ν`.
+  have h₁ : μ₁ ≪ μ₂ + ν := (absolutelyContinuous_of_le h).add_right ν
+  have h₂ : μ₂ ≪ μ₂ + ν := AbsolutelyContinuous.rfl.add_right ν
+  have hν : ν ≪ μ₂ + ν := AbsolutelyContinuous.rfl.add_right' μ₂
+  have hle : μ₁.rnDeriv (μ₂ + ν) ≤ᵐ[μ₂ + ν] μ₂.rnDeriv (μ₂ + ν) :=
+    ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ₁.measurable_rnDeriv _) fun s _ _ ↦ by
+      rw [setLIntegral_rnDeriv h₁, setLIntegral_rnDeriv h₂]
+      exact h s
+  filter_upwards [rnDeriv_eq_div h₁ hν, rnDeriv_eq_div h₂ hν, hν.ae_le hle] with x hx₁ hx₂ hx
+  rw [hx₁, hx₂]
+  gcongr
 
 /-- If a σ-finite measure `ν` dominates `c • μ` for a finite nonnegative coefficient `c`,
 then `dμ/dν` is bounded by the extended reciprocal of `c` almost everywhere for `ν`. -/
