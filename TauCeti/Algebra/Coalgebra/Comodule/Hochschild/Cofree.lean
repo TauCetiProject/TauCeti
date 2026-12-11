@@ -58,6 +58,9 @@ namespace TauCeti.Comodule
 
 universe u v w
 
+-- Instantiate the recursive cochain API at the carrier universe `max v w`, so that the
+-- cohomology functor and the cofree vanishing theorem use the same universe parameters.
+
 variable (R : Type u) [CommRing R] (H : Type v)
 
 section Acyclic
@@ -73,8 +76,8 @@ variable [AddCommMonoid H] [Module R H] [Coalgebra R H]
 /-- The contraction of the Hochschild complex of the cofree comodule `N ⊗ H`.
 It applies the counit to its first `H` factor, leaving the remaining factors in order. -/
 noncomputable def hochschildCofreeContraction : (n : ℕ) →
-    (hochschildCochains R H (N ⊗[R] H) (n + 1) →ₗ[R]
-      hochschildCochains R H (N ⊗[R] H) n)
+    (hochschildCochains.{u, v, max v w} R H (N ⊗[R] H) (n + 1) →ₗ[R]
+      hochschildCochains.{u, v, max v w} R H (N ⊗[R] H) n)
   | 0 => (cofreeCounit R H N).rTensor H
   | n + 1 => (hochschildCofreeContraction n).rTensor H
 
@@ -99,10 +102,10 @@ theorem hochschildCofreeContraction_succ (n : ℕ) :
 /-- In higher degrees, the contraction acts on all but the last factor. -/
 @[simp]
 theorem hochschildCofreeContraction_succ_tmul (n : ℕ)
-    (x : hochschildCochains R H (N ⊗[R] H) (n + 1)) (h : H) :
+    (x : hochschildCochains.{u, v, max v w} R H (N ⊗[R] H) (n + 1)) (h : H) :
     hochschildCofreeContraction R H N (n + 1) (x ⊗ₜ[R] h) =
       (hochschildCofreeContraction R H N n x ⊗ₜ[R] h :
-        hochschildCochains R H (N ⊗[R] H) (n + 1)) := by
+        hochschildCochains.{u, v, max v w} R H (N ⊗[R] H) (n + 1)) := by
   rw [hochschildCofreeContraction_succ, LinearMap.rTensor_tmul]
 
 end Coalgebra
@@ -113,7 +116,7 @@ variable [Semiring H] [Bialgebra R H]
 @[simp]
 theorem hochschildCofreeContraction_comp_coface_zero (n : ℕ) :
     hochschildCofreeContraction R H N n ∘ₗ
-        hochschildCoface R H (N ⊗[R] H) n 0 = LinearMap.id := by
+        hochschildCoface.{u, v, max v w} R H (N ⊗[R] H) n 0 = LinearMap.id := by
   induction n with
   | zero =>
     -- Present the first index as a cast so the recursive coface formula applies.
@@ -130,8 +133,8 @@ theorem hochschildCofreeContraction_comp_coface_zero (n : ℕ) :
 @[simp]
 theorem hochschildCofreeContraction_comp_coface_succ (n : ℕ) (i : Fin (n + 2)) :
     hochschildCofreeContraction R H N (n + 1) ∘ₗ
-        hochschildCoface R H (N ⊗[R] H) (n + 1) i.succ =
-      hochschildCoface R H (N ⊗[R] H) n i ∘ₗ
+        hochschildCoface.{u, v, max v w} R H (N ⊗[R] H) (n + 1) i.succ =
+      hochschildCoface.{u, v, max v w} R H (N ⊗[R] H) n i ∘ₗ
         hochschildCofreeContraction R H N n := by
   induction i using Fin.lastCases with
   | last =>
@@ -164,8 +167,8 @@ theorem hochschildCofreeContraction_comp_coface_succ (n : ℕ) (i : Fin (n + 2))
 contraction: `s d + d s = id`. -/
 theorem hochschildCofreeContraction_comp_differential (n : ℕ) :
     hochschildCofreeContraction R H N (n + 1) ∘ₗ
-        hochschildDifferential R H (N ⊗[R] H) (n + 1) +
-      hochschildDifferential R H (N ⊗[R] H) n ∘ₗ
+        hochschildDifferential.{u, v, max v w} R H (N ⊗[R] H) (n + 1) +
+      hochschildDifferential.{u, v, max v w} R H (N ⊗[R] H) n ∘ₗ
         hochschildCofreeContraction R H N n = LinearMap.id := by
   apply LinearMap.ext
   intro x
@@ -189,7 +192,7 @@ theorem hochschildCofreeContraction_comp_differential (n : ℕ) :
 `n ↦ n ⊗ 1`. -/
 theorem hochschildCofreeContraction_zero_comp_differential (x : N ⊗[R] H) :
     hochschildCofreeContraction R H N 0
-        (hochschildDifferential R H (N ⊗[R] H) 0 x) =
+        (hochschildDifferential.{u, v, max v w} R H (N ⊗[R] H) 0 x) =
       x - cofreeCounit R H N x ⊗ₜ[R] (1 : H) := by
   rw [hochschildDifferential_zero_apply, map_sub]
   have h := LinearMap.congr_fun
@@ -204,9 +207,9 @@ theorem hochschildCofreeContraction_zero_comp_differential (x : N ⊗[R] H) :
 /-- Every positive-degree Hochschild cocycle with cofree coefficients has the explicit
 primitive given by the contraction. -/
 theorem hochschildDifferential_contraction_of_cocycle (n : ℕ)
-    (x : hochschildCochains R H (N ⊗[R] H) (n + 1))
-    (hx : hochschildDifferential R H (N ⊗[R] H) (n + 1) x = 0) :
-    hochschildDifferential R H (N ⊗[R] H) n
+    (x : hochschildCochains.{u, v, max v w} R H (N ⊗[R] H) (n + 1))
+    (hx : hochschildDifferential.{u, v, max v w} R H (N ⊗[R] H) (n + 1) x = 0) :
+    hochschildDifferential.{u, v, max v w} R H (N ⊗[R] H) n
       (hochschildCofreeContraction R H N n x) = x := by
   have h := LinearMap.congr_fun (hochschildCofreeContraction_comp_differential R H N n) x
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, hx, map_zero, zero_add,
@@ -214,20 +217,21 @@ theorem hochschildDifferential_contraction_of_cocycle (n : ℕ)
 
 /-- The Hochschild complex of a cofree comodule is exact in every positive degree. -/
 theorem exactAt_hochschildComplex_cofree (n : ℕ) :
-    (hochschildComplex R H (N ⊗[R] H)).ExactAt (n + 1) :=
+    (hochschildComplex.{u, v, max v w} R H (N ⊗[R] H)).ExactAt (n + 1) :=
   (exactAt_hochschildComplex_succ_iff R H (N ⊗[R] H) n).mpr fun x hx ↦
     ⟨hochschildCofreeContraction R H N n x,
       hochschildDifferential_contraction_of_cocycle R H N n x hx⟩
 
 /-- All positive-degree Hochschild cohomology objects of a cofree comodule vanish. -/
 theorem isZero_homology_hochschildComplex_cofree (n : ℕ) :
-    Limits.IsZero ((hochschildComplex R H (N ⊗[R] H)).homology (n + 1)) :=
+    Limits.IsZero ((hochschildComplex.{u, v, max v w} R H (N ⊗[R] H)).homology (n + 1)) :=
   (exactAt_hochschildComplex_cofree R H N n).isZero_homology
 
 /-- The map `N → N ⊗ H`, `x ↦ x ⊗ 1`, lands in the cocycles of degree zero of the Hochschild
 complex of `N ⊗ H`. -/
 theorem hochschildDifferential_zero_comp_mk_flip_one :
-    hochschildDifferential R H (N ⊗[R] H) 0 ∘ₗ (TensorProduct.mk R N H).flip 1 = 0 := by
+    hochschildDifferential.{u, v, max v w} R H (N ⊗[R] H) 0 ∘ₗ (TensorProduct.mk R N H).flip 1 = 0
+      := by
   ext x
   rw [LinearMap.comp_apply, hochschildDifferential_zero_apply]
   simp [Algebra.TensorProduct.one_def]
