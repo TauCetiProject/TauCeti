@@ -1,0 +1,285 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
+public import TauCeti.Data.ENat.LeastBound
+public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
+import TauCeti.Probability.Kernel.Composition.Power
+
+/-!
+# Coalescence times and the exactness theorem of Propp and Wilson
+
+For an update `f : S → ξ → S` and a noise sequence `u : ℕ → ξ`, the backward composition
+`F_t = backwardMap f u t` and the forward composition `G_t = forwardMap f u t` are random
+self-maps of `S`. The backward coalescence time `T` is the least `t` at which `F_t` is constant,
+and `⊤` if there is none; the forward coalescence time is the same for `G_t`.
+
+Once `F_t` is constant, every `F_s` with `s ≥ t` is constant with the same value, since the
+later maps act first. So the value `F_T x` does not depend on `x`. Once `G_t` is constant, every
+`G_s` with `s ≥ t` is constant, but its value can change.
+
+The exactness theorem of Propp and Wilson: if `f` is a random mapping representation of a
+kernel `κ`, the noise is independent and identically distributed, and `T` is almost surely
+finite, then `F_T x` has law `π` for every invariant probability measure `π` of `κ`. Here
+`F_T x` is `backwardMap f u T.toNat x`, which is the junk value `x` on the event `T = ⊤`.
+
+## Main definitions
+
+* `TauCeti.Probability.backwardCoalescenceTime f u`: the least `t` in `ℕ∞` at which the backward
+  composition `F_t` is constant.
+* `TauCeti.Probability.forwardCoalescenceTime f u`: the least `t` in `ℕ∞` at which the forward
+  composition `G_t` is constant.
+
+## Main statements
+
+* `TauCeti.Probability.backwardMap_apply_eq_of_le`: a constant backward composition stays
+  constant, with the same value, when more maps act first.
+* `TauCeti.Probability.forwardMap_apply_eq_of_le`: a constant forward composition stays
+  constant when more maps act after it.
+* `TauCeti.Probability.backwardCoalescenceTime_le_iff`,
+  `TauCeti.Probability.forwardCoalescenceTime_le_iff`: the coalescence time is at most `t`
+  exactly when the composition of `t` maps is constant.
+* `TauCeti.Probability.backwardCoalescenceTime_eq_zero_iff`,
+  `TauCeti.Probability.forwardCoalescenceTime_eq_zero_iff`: the coalescence time is `0` exactly
+  when `S` has at most one element.
+* `TauCeti.Probability.measurable_backwardCoalescenceTime`,
+  `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
+  measurable singletons, the coalescence times depend measurably on the noise.
+* `TauCeti.Probability.hasLaw_backwardMap_backwardCoalescenceTime`: the exactness theorem of
+  Propp and Wilson.
+
+## References
+
+* J. G. Propp and D. B. Wilson, Exact sampling with coupled Markov chains and applications to
+  statistical mechanics, *Random Structures and Algorithms* 9 (1996), 223–252.
+* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
+  second edition, American Mathematical Society, 2017, §25.3.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Function Filter Topology
+
+namespace TauCeti.Probability
+
+variable {S ξ Ω : Type*}
+
+/-! ### The coalescence times -/
+
+section Deterministic
+
+variable (f : S → ξ → S) (u : ℕ → ξ)
+
+/-- The **backward coalescence time**: the least `t` at which the backward composition
+`F_t = backwardMap f u t` is constant, and `⊤` if there is none. -/
+noncomputable def backwardCoalescenceTime : ℕ∞ :=
+  leastENatBound fun t => ∀ x y, backwardMap f u t x = backwardMap f u t y
+
+/-- The **forward coalescence time**: the least `t` at which the forward composition
+`G_t = forwardMap f u t` is constant, and `⊤` if there is none. -/
+noncomputable def forwardCoalescenceTime : ℕ∞ :=
+  leastENatBound fun t => ∀ x y, forwardMap f u t x = forwardMap f u t y
+
+/-- The backward coalescence time is the infimum in `ℕ∞` of the times at which the backward
+composition is constant. -/
+theorem backwardCoalescenceTime_eq_iInf :
+    backwardCoalescenceTime f u =
+      ⨅ (t : ℕ) (_ : ∀ x y, backwardMap f u t x = backwardMap f u t y), (t : ℕ∞) :=
+  le_antisymm (le_iInf₂ fun _ ht => leastENatBound_le ht)
+    (le_leastENatBound_iff.2 fun t ht => iInf₂_le t ht)
+
+/-- The forward coalescence time is the infimum in `ℕ∞` of the times at which the forward
+composition is constant. -/
+theorem forwardCoalescenceTime_eq_iInf :
+    forwardCoalescenceTime f u =
+      ⨅ (t : ℕ) (_ : ∀ x y, forwardMap f u t x = forwardMap f u t y), (t : ℕ∞) :=
+  le_antisymm (le_iInf₂ fun _ ht => leastENatBound_le ht)
+    (le_leastENatBound_iff.2 fun t ht => iInf₂_le t ht)
+
+variable {f u}
+
+/-- Once the backward composition `F_t` is constant, every `F_s` with `t ≤ s` is constant with
+the same value: the maps of the times after `t` act first. -/
+theorem backwardMap_apply_eq_of_le {s t : ℕ}
+    (h : ∀ x y, backwardMap f u t x = backwardMap f u t y) (hts : t ≤ s) (x y : S) :
+    backwardMap f u s x = backwardMap f u t y := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  rw [backwardMap_add, comp_apply]
+  exact h _ _
+
+/-- Once the forward composition `G_t` is constant, every `G_s` with `t ≤ s` is constant. Its
+value can change, since the maps of the times after `t` act last. -/
+theorem forwardMap_apply_eq_of_le {s t : ℕ}
+    (h : ∀ x y, forwardMap f u t x = forwardMap f u t y) (hts : t ≤ s) (x y : S) :
+    forwardMap f u s x = forwardMap f u s y := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  rw [forwardMap_add, comp_apply, comp_apply, h x y]
+
+/-- The backward coalescence time is at most `t` exactly when the backward composition `F_t` is
+constant. -/
+theorem backwardCoalescenceTime_le_iff {t : ℕ} :
+    backwardCoalescenceTime f u ≤ t ↔ ∀ x y, backwardMap f u t x = backwardMap f u t y :=
+  leastENatBound_le_iff_of_monotone (fun _ _ hts h x y =>
+    (backwardMap_apply_eq_of_le h hts x y).trans (backwardMap_apply_eq_of_le h hts y y).symm) t
+
+/-- The forward coalescence time is at most `t` exactly when the forward composition `G_t` is
+constant. -/
+theorem forwardCoalescenceTime_le_iff {t : ℕ} :
+    forwardCoalescenceTime f u ≤ t ↔ ∀ x y, forwardMap f u t x = forwardMap f u t y :=
+  leastENatBound_le_iff_of_monotone (fun _ _ hts h => forwardMap_apply_eq_of_le h hts) t
+
+/-- The backward coalescence time is `⊤` exactly when no backward composition is constant. -/
+theorem backwardCoalescenceTime_eq_top_iff :
+    backwardCoalescenceTime f u = ⊤ ↔
+      ∀ t : ℕ, ¬∀ x y, backwardMap f u t x = backwardMap f u t y :=
+  leastENatBound_eq_top_iff
+
+/-- The forward coalescence time is `⊤` exactly when no forward composition is constant. -/
+theorem forwardCoalescenceTime_eq_top_iff :
+    forwardCoalescenceTime f u = ⊤ ↔ ∀ t : ℕ, ¬∀ x y, forwardMap f u t x = forwardMap f u t y :=
+  leastENatBound_eq_top_iff
+
+/-- The backward coalescence time is `0` exactly when `S` has at most one element, since `F_0`
+is the identity. -/
+theorem backwardCoalescenceTime_eq_zero_iff : backwardCoalescenceTime f u = 0 ↔ Subsingleton S :=
+  leastENatBound_eq_zero_iff.trans (by simp [subsingleton_iff])
+
+/-- The forward coalescence time is `0` exactly when `S` has at most one element, since `G_0`
+is the identity. -/
+theorem forwardCoalescenceTime_eq_zero_iff : forwardCoalescenceTime f u = 0 ↔ Subsingleton S :=
+  leastENatBound_eq_zero_iff.trans (by simp [subsingleton_iff])
+
+/-- If the backward coalescence time `T` is at most `t`, then the value of `F_T` at any state is
+the value of `F_t` at any state. In particular `F_T x` does not depend on `x`. -/
+theorem backwardMap_toNat_backwardCoalescenceTime_eq_of_le {t : ℕ}
+    (h : backwardCoalescenceTime f u ≤ t) (x y : S) :
+    backwardMap f u (backwardCoalescenceTime f u).toNat x = backwardMap f u t y := by
+  have hne : backwardCoalescenceTime f u ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top t) h
+  have hT := backwardCoalescenceTime_le_iff.1 (ENat.natCast_toNat hne).ge
+  exact (backwardMap_apply_eq_of_le hT (ENat.toNat_le_of_le_natCast h) y x).symm
+
+variable (f) in
+/-- On the event `T ≤ t`, the value `F_T x` is `F_t y`. So `F_T x ∈ A` implies `F_t y ∈ A` or
+`t < T`. -/
+private theorem setOf_backwardMap_toNat_mem_subset (A : Set S) (t : ℕ)
+    (x y : S) :
+    {u | backwardMap f u (backwardCoalescenceTime f u).toNat x ∈ A} ⊆
+      {u | backwardMap f u t y ∈ A} ∪ {u | (t : ℕ∞) < backwardCoalescenceTime f u} := by
+  intro u hu
+  rcases le_or_gt (backwardCoalescenceTime f u) t with h | h
+  · left
+    rwa [Set.mem_ofPred_eq, ← backwardMap_toNat_backwardCoalescenceTime_eq_of_le h x y]
+  · exact Or.inr h
+
+end Deterministic
+
+/-! ### Measurability in the noise -/
+
+section Measurable
+
+variable [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [MeasurableSpace ξ]
+  {f : S → ξ → S}
+
+/-- On a countable state space with measurable singletons, the backward coalescence time of a
+jointly measurable update depends measurably on the noise. -/
+@[fun_prop]
+theorem measurable_backwardCoalescenceTime (hf : Measurable (uncurry f)) :
+    Measurable (backwardCoalescenceTime f) := by
+  refine measurable_leastENatBound fun t => ?_
+  simp only [Set.ofPred_forall]
+  exact .iInter fun x => .iInter fun y =>
+    measurableSet_eq_fun ((measurable_pi_apply x).comp (measurable_backwardMap hf t))
+      ((measurable_pi_apply y).comp (measurable_backwardMap hf t))
+
+/-- On a countable state space with measurable singletons, the forward coalescence time of a
+jointly measurable update depends measurably on the noise. -/
+@[fun_prop]
+theorem measurable_forwardCoalescenceTime (hf : Measurable (uncurry f)) :
+    Measurable (forwardCoalescenceTime f) := by
+  refine measurable_leastENatBound fun t => ?_
+  simp only [Set.ofPred_forall]
+  exact .iInter fun x => .iInter fun y =>
+    measurableSet_eq_fun ((measurable_pi_apply x).comp (measurable_forwardMap hf t))
+      ((measurable_pi_apply y).comp (measurable_forwardMap hf t))
+
+/-- On a countable state space with measurable singletons, the value `F_T x` of the backward
+composition at the backward coalescence time depends measurably on the noise. -/
+@[fun_prop]
+theorem measurable_backwardMap_toNat_backwardCoalescenceTime (hf : Measurable (uncurry f))
+    (x : S) : Measurable fun u => backwardMap f u (backwardCoalescenceTime f u).toNat x :=
+  (measurable_from_prod_countable_left (f := fun p : (ℕ → ξ) × ℕ => backwardMap f p.1 p.2 x)
+    fun t => (measurable_pi_apply x).comp (measurable_backwardMap hf t)).comp
+    (measurable_id.prodMk ((Measurable.of_discrete (f := ENat.toNat)).comp
+      (measurable_backwardCoalescenceTime hf)))
+
+end Measurable
+
+/-! ### The exactness theorem -/
+
+section Law
+
+variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
+  {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
+
+/-- **The exactness theorem of Propp and Wilson.** Let `f` be a jointly measurable random
+mapping representation of `κ` on a countable state space with measurable singletons, driven by
+independent noise with a common law. If the backward coalescence time `T` is almost surely
+finite, then for every invariant probability measure `π` of `κ` and every state `x`, the value
+`F_T x` of the backward composition at time `T` has law `π`. -/
+theorem hasLaw_backwardMap_backwardCoalescenceTime [Countable S] [MeasurableSingletonClass S]
+    (hf : Measurable (uncurry f)) (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x) {π : Measure S} [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) (hT : ∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤)
+    (x : S) :
+    HasLaw (fun ω => backwardMap f (fun i => U i ω)
+      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) π P := by
+  have := hindep.isProbabilityMeasure
+  have hU : AEMeasurable (fun ω i => U i ω) P :=
+    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hY : AEMeasurable (fun ω => backwardMap f (fun i => U i ω)
+      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) P :=
+    (measurable_backwardMap_toNat_backwardCoalescenceTime hf x).comp_aemeasurable hU
+  have hTU : AEMeasurable (fun ω => backwardCoalescenceTime f (fun i => U i ω)) P :=
+    (measurable_backwardCoalescenceTime hf).comp_aemeasurable hU
+  have := (Measure.isProbabilityMeasure_map_iff hY).2 this
+  -- The tail `P (t < T)` tends to `0`, by continuity from above and `T < ⊤` almost surely.
+  have htail : Tendsto (fun t : ℕ =>
+      P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)}) atTop (𝓝 0) := by
+    have h := tendsto_measure_iInter_atTop (μ := P)
+      (s := fun t : ℕ => {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)})
+      (fun t => hTU.nullMeasurable
+        (MeasurableSet.of_discrete : MeasurableSet (Set.Ioi (t : ℕ∞))))
+      (fun s t hst ω hω => (ENat.natCast_le_natCast.2 hst).trans_lt hω) ⟨0, measure_ne_top _ _⟩
+    rwa [measure_mono_null (fun ω hω => (ENat.eq_top_iff_forall_gt.2
+      (Set.mem_iInter.1 hω)).not_lt) (ae_iff.1 hT)] at h
+  refine ⟨hY, Measure.eq_of_le_of_isProbabilityMeasure (Measure.le_iff.2 fun A hA => ?_)⟩
+  rw [Measure.map_apply_of_aemeasurable hY hA]
+  refine ge_of_tendsto' (by simpa using tendsto_const_nhds.add htail) fun t => ?_
+  -- For each state `y`, `P (F_T x ∈ A) ≤ P (F_t y ∈ A) + P (t < T)`; average over `y` under `π`.
+  have hpt : ∀ y, P ((fun ω => backwardMap f (fun i => U i ω)
+      (backwardCoalescenceTime f (fun i => U i ω)).toNat x) ⁻¹' A) ≤
+      (κ ^ t) y A + P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} := fun y => by
+    have hFt : AEMeasurable (fun ω => backwardMap f (fun i => U i ω) t y) P :=
+      ((measurable_pi_apply y).comp (measurable_backwardMap hf t)).comp_aemeasurable hU
+    rw [← map_backwardMap_apply hf hindep hlaw hrep t y, Measure.map_apply_of_aemeasurable hFt hA]
+    refine (measure_mono (Set.preimage_mono (f := fun ω i => U i ω)
+      (setOf_backwardMap_toNat_mem_subset f A t x y))).trans ?_
+    rw [Set.preimage_union]
+    exact measure_union_le _ _
+  calc _ = ∫⁻ _, P ((fun ω => backwardMap f (fun i => U i ω)
+        (backwardCoalescenceTime f (fun i => U i ω)).toNat x) ⁻¹' A) ∂π := by
+          rw [lintegral_const, measure_univ, mul_one]
+    _ ≤ ∫⁻ y, ((κ ^ t) y A +
+        P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)}) ∂π := lintegral_mono hpt
+    _ = _ := by
+      rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
+        ← Measure.bind_apply hA (κ ^ t).measurable.aemeasurable, (hπ.pow t).def]
+
+end Law
+
+end TauCeti.Probability
