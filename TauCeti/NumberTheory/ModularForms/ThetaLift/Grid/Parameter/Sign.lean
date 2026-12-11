@@ -11,6 +11,7 @@ import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Signs of the theta-lift grid parameters
@@ -56,26 +57,6 @@ namespace TauCeti.ThetaLift
 variable {enlarged : Bool} {k κ g m t o i j : ℕ}
 
 local notation "𝒦" => thetaGridCenterSystem k κ g m t enlarged
-
-/-- The number of `l < a` outside `[o, o + j)`, for `a ≤ m`. -/
-private theorem card_filter_lt_not_Ico {a : ℕ} (ha : a ≤ m) :
-    #{l : Fin m | (l : ℕ) < a ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} = a - min (a - o) j := by
-  have h : ({l : Fin m | (l : ℕ) < a ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} :
-      Finset (Fin m)).map Fin.valEmbedding = range a \ Ico o (o + j) := by
-    ext n
-    simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_sdiff,
-      mem_range, mem_Ico]
-    exact ⟨fun ⟨_, hl, h⟩ ↦ h ▸ hl, fun h ↦ ⟨⟨n, by omega⟩, h, rfl⟩⟩
-  rw [← card_map, h, card_sdiff, range_eq_Ico, Ico_inter_Ico, Nat.card_Ico, Nat.card_Ico]
-  omega
-
-/-- For `b ≤ a`, `(-1) ^ o * (-1) ^ (a - b)` is `-1` exactly when `o + a + b` is odd. -/
-private theorem neg_one_pow_add_sub {o a b : ℕ} (hb : b ≤ a) :
-    ((-1 : ℤˣ) ^ o * (-1) ^ (a - b)) = if Odd (o + a + b) then -1 else 1 := by
-  rw [← pow_add]
-  split_ifs with h
-  · exact Odd.neg_one_pow (Nat.odd_iff.2 (by have := Nat.odd_iff.1 h; omega))
-  · exact Even.neg_one_pow (Nat.even_iff.2 (by have := Nat.not_odd_iff.1 h; omega))
 
 /-- On the initial row `n + 1 < k` the doubled target parameter is small:
 `|2 ς_n| + 1 ≤ 2 κ + 4 g`. -/
@@ -202,8 +183,12 @@ theorem gridSign_eq_mul_sign (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g) (
     have ha : (n : ℕ) + 1 - k ≤ m := by have := n.isLt; have := Bool.toNat_le enlarged; omega
     rw [gridSign_inl, gridEntry_inl, CenterSystem.sign_eq_neg_one_pow_card
       (({l : Fin m | (l : ℕ) < n + 1 - k ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} :
-        Finset (Fin m)).map Function.Embedding.inr), card_map, card_filter_lt_not_Ico ha,
-      neg_one_pow_add_sub (by omega)]
+        Finset (Fin m)).map Function.Embedding.inr), card_map,
+      Fin.card_filter_val_lt_and_not_mem_Ico o j ha, ← pow_add]
+    · -- `o + (a - min (a - o) j)` and `o + a + min (a - o) j` have the same parity
+      split_ifs with h
+      · exact (Odd.neg_one_pow (Nat.odd_iff.2 (by have := Nat.odd_iff.1 h; omega))).symm
+      · exact (Even.neg_one_pow (Nat.even_iff.2 (by have := Nat.not_odd_iff.1 h; omega))).symm
     rintro (l | l)
     · simp [not_flips_inl_base hg hk l n]
     · simp [flips_inr_base_iff hg hk l n, and_comm]
