@@ -225,9 +225,9 @@ private lemma fdRepReductionObj_shortExact
   let L₁ := L₂.comap fI
   let L₃ := L₂.map gI
   have hfI_apply (v : S.X₁) : fI v = fK v :=
-    Representation.IntertwiningMap.restrictScalars_apply fK hf_comm v
+    Representation.IntertwiningMap.restrictScalars_apply_coe fK hf_comm v
   have hgI_apply (v : S.X₂) : gI v = gK v :=
-    Representation.IntertwiningMap.restrictScalars_apply gK hg_comm v
+    Representation.IntertwiningMap.restrictScalars_apply_coe gK hg_comm v
   have hfI_toLinearMap : fI.toLinearMap = fK.restrictScalars R :=
     Representation.IntertwiningMap.restrictScalars_toLinearMap fK hf_comm
   have hgI_toLinearMap : gI.toLinearMap = gK.restrictScalars R :=
