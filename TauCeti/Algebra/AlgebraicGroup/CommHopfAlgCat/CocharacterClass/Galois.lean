@@ -15,11 +15,16 @@ import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
-# The scalar action on cocharacter conjugacy classes
+# Galois action and fields of definition of cocharacter conjugacy classes
 
 Automorphisms of the scalar ring act on cocharacters of a base-changed affine group and
 preserve conjugacy. Over the algebraic closure the resulting absolute Galois action gives the
 stabilizer used in defining the reflex field of a Shimura datum.
+
+The field of definition is the fixed field of the class stabilizer. For a finite-type group over
+an integral extension, the stabilizer is open in the Krull topology. Over a Galois extension the
+field of definition then has finite degree over the base, and its fixing subgroup is the class
+stabilizer. A group homomorphism over the base can only shrink the field of definition.
 
 See J. S. Milne, *Introduction to Shimura varieties*, §12.
 -/
@@ -32,12 +37,6 @@ open scoped TensorProduct
 namespace TauCeti.CocharacterClass
 
 universe u
-
--- Quotient induction and lifting use the quotient constructor, while the public API
--- uses the representative constructor.
-private theorem ofHom_eq_mk {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
-    (μ : H ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) : ofHom μ = ⟦μ⟧ :=
-  mem_orbit_iff.mp (MulAction.orbitRel.Quotient.mem_orbit.mpr rfl)
 
 section Scalar
 
@@ -55,6 +54,7 @@ noncomputable def scalarConjCocharacter (σ : K ≃ₐ[k] K) (μ : baseChange (K
     (((laurentBaseChange).symm.toBialgHom.comp μ.hom).scalarConj σ))
 
 /-- On the original coordinate algebra, transport acts on the Laurent-polynomial coefficients. -/
+@[simp]
 theorem scalarConjCocharacter_hom_one_tmul (σ : K ≃ₐ[k] K)
     (μ : baseChange (K := K) H ⟶ L) (h : H) :
     (scalarConjCocharacter σ μ).hom (1 ⊗ₜ h) =
@@ -83,14 +83,15 @@ noncomputable instance instMulActionScalarAut : MulAction (K ≃ₐ[k] K)
     have hμν : ofHom μ = ofHom ν := by simpa only [ofHom_eq_mk] using Quotient.sound h
     obtain ⟨g, hg⟩ := ofHom_eq_ofHom_iff.mp hμν
     rw [← hg, CommHopfAlgCat.smul_hom_def, scalarConjCocharacter_smul, ofHom_innerConjugation])
-  one_smul X := Quotient.inductionOn X fun μ ↦ by
+  one_smul X := CocharacterClass.inductionOn X fun μ ↦ by
+    nth_rw 1 [ofHom_eq_mk μ]
     -- The action on a representative is the defining quotient lift.
-    change ofHom (scalarConjCocharacter 1 μ) = ⟦μ⟧
-    rw [← ofHom_eq_mk μ]
+    change ofHom (scalarConjCocharacter 1 μ) = ofHom μ
     apply congrArg ofHom
     apply CommHopfAlgCat.hom_ext
     simp [scalarConjCocharacter]
-  mul_smul σ τ X := Quotient.inductionOn X fun μ ↦ by
+  mul_smul σ τ X := CocharacterClass.inductionOn X fun μ ↦ by
+    rw [ofHom_eq_mk μ]
     -- Expose the representative of the inner quotient lift to compute the outer one.
     change ofHom (scalarConjCocharacter (σ * τ) μ) =
       Quotient.lift (fun ν ↦ ofHom (scalarConjCocharacter σ ν)) _
@@ -105,6 +106,7 @@ noncomputable instance instMulActionScalarAut : MulAction (K ≃ₐ[k] K)
 theorem smul_ofHom (σ : K ≃ₐ[k] K) (μ : baseChange (K := K) H ⟶ L) :
     σ • ofHom μ = ofHom (scalarConjCocharacter σ μ) := by
   rw [ofHom_eq_mk μ]
+  -- The action at a quotient constructor is the defining quotient lift.
   rfl
 
 /-- The class map induced by a group homomorphism over the base ring commutes with
@@ -112,22 +114,13 @@ transport by scalar automorphisms. -/
 theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
     (X : CocharacterClass (baseChange (K := K) H)) :
     map (baseChangeMap (K := K) f) (σ • X) = σ • map (baseChangeMap (K := K) f) X := by
-  refine Quotient.inductionOn X fun μ ↦ ?_
-  rw [← ofHom_eq_mk μ]
+  refine CocharacterClass.inductionOn X fun μ ↦ ?_
   simp only [smul_ofHom, map_ofHom]
   congr 1
   apply CommHopfAlgCat.hom_ext
   simp only [scalarConjCocharacter, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_comp,
     ← BialgHom.comp_assoc, BialgHom.scalarConj_comp]
-  have hf : (baseChangeMap (K := K) f).hom.scalarConj σ = (baseChangeMap (K := K) f).hom := by
-    apply BialgHom.coe_toAlgHom_injective
-    apply (AlgHom.liftEquiv k K G _).symm.injective
-    ext h
-    simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom,
-      BialgHom.scalarConj_one_tmul]
-    rw [baseChangeMap_apply_tmul, TauCeti.ScalarAut.smul_tmul, map_one]
-  rw [hom_baseChangeMap] at hf
-  rw [hf]
+  rw [BialgHom.scalarConj_baseChange]
 
 end Scalar
 
@@ -140,7 +133,7 @@ noncomputable instance instMulActionAbsoluteGaloisGroup {k : Type u} [Field k]
   MulAction.compHom _ (Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom)
 
 /-- The absolute Galois action is scalar conjugation by the corresponding automorphism. -/
-theorem absGalois_smul_def {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+theorem absoluteGaloisGroup_smul_def {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
     (σ : Field.absoluteGaloisGroup k) (X : CocharacterClass
       (baseChange (K := AlgebraicClosure k) H)) :
     σ • X = Field.absoluteGaloisGroup.toAlgEquiv σ • X :=
@@ -149,21 +142,19 @@ theorem absGalois_smul_def {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
 
 section FieldOfDefinition
 
-variable {k : Type u} [Field k] {H G : CommHopfAlgCat.{u} k}
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H G : CommHopfAlgCat.{u} k}
 
-local notation "kbar" => AlgebraicClosure k
-local notation "Gal" => (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
+local notation "Gal" => (K ≃ₐ[k] K)
 
-/-- The stabilizer of a geometric cocharacter class is open in the Krull topology
-when the group is of finite type. -/
-theorem isOpen_stabilizer [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := kbar) H)) :
+/-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
+group is open in the Krull topology. -/
+theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) :
     IsOpen (MulAction.stabilizer Gal X : Set Gal) := by
   classical
-  refine Quotient.inductionOn X fun μ ↦ ?_
-  rw [← ofHom_eq_mk μ]
+  refine CocharacterClass.inductionOn X fun μ ↦ ?_
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let e := AddMonoidAlgebra.scalarTensorBialgEquiv k kbar (G := ℤ)
+  let e := AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
   choose n a b hab using fun h : s ↦
     TensorProduct.exists_sum_tmul_eq (e.symm (μ.hom (1 ⊗ₜ (h : H))))
   let U (i : Σ h : s, Fin (n h)) : OpenSubgroup Gal :=
@@ -177,7 +168,7 @@ theorem isOpen_stabilizer [Algebra.FiniteType k H]
   apply congrArg ofHom
   apply CommHopfAlgCat.hom_ext
   apply BialgHom.coe_toAlgHom_injective
-  apply (AlgHom.liftEquiv k kbar H _).symm.injective
+  apply (AlgHom.liftEquiv k K H _).symm.injective
   apply AlgHom.ext_of_adjoin_eq_top hs
   intro h hh
   simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom]
@@ -189,36 +180,43 @@ theorem isOpen_stabilizer [Algebra.FiniteType k H]
   simp only [map_sum, TensorProduct.map_tmul, AlgEquiv.toLinearMap_apply,
     LinearMap.id_apply, hfix]
 
-/-- The field of definition of a geometric cocharacter class is the fixed field of its
-Galois stabilizer. -/
-noncomputable def fieldOfDefinition (X : CocharacterClass (baseChange (K := kbar) H)) :
-    IntermediateField k kbar :=
+/-- The field of definition of a cocharacter class after base change is the fixed field of its
+stabilizer in the automorphism group of the extension. -/
+noncomputable def fieldOfDefinition (X : CocharacterClass (baseChange (K := K) H)) :
+    IntermediateField k K :=
   IntermediateField.fixedField (MulAction.stabilizer Gal X)
 
 /-- The field of definition is the fixed field of the class stabilizer. -/
-theorem fieldOfDefinition_eq_fixedField (X : CocharacterClass (baseChange (K := kbar) H)) :
+theorem fieldOfDefinition_eq_fixedField (X : CocharacterClass (baseChange (K := K) H)) :
     X.fieldOfDefinition = IntermediateField.fixedField (MulAction.stabilizer Gal X) :=
   (rfl)
 
-/-- A geometric cocharacter class of a finite-type group has a finite field of definition. -/
-instance instFiniteDimensionalFieldOfDefinition [PerfectField k] [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := kbar) H)) :
+/-- An element lies in the field of definition exactly when every automorphism preserving the
+class fixes it. -/
+theorem mem_fieldOfDefinition_iff (X : CocharacterClass (baseChange (K := K) H)) (x : K) :
+    x ∈ X.fieldOfDefinition ↔ ∀ σ ∈ MulAction.stabilizer Gal X, σ x = x := by
+  rw [fieldOfDefinition_eq_fixedField, IntermediateField.mem_fixedField_iff]
+
+/-- Over a Galois extension, the field of definition of a cocharacter class of a finite-type
+group has finite degree over the base. -/
+instance instFiniteDimensionalFieldOfDefinition [IsGalois k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) :
     FiniteDimensional k X.fieldOfDefinition := by
   rw [fieldOfDefinition_eq_fixedField]
   exact IntermediateField.finiteDimensional_fixedField_of_isOpen (isOpen_stabilizer X)
 
 /-- The automorphisms fixing the field of definition are exactly those preserving the class. -/
 @[simp]
-theorem fixingSubgroup_fieldOfDefinition [PerfectField k] [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := kbar) H)) :
+theorem fixingSubgroup_fieldOfDefinition [IsGalois k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) :
     X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal X := by
   rw [fieldOfDefinition_eq_fixedField]
   exact IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_stabilizer X)
 
 /-- A group homomorphism can only shrink the field of definition of a cocharacter class. -/
 theorem fieldOfDefinition_map_baseChangeMap_le (f : G ⟶ H)
-    (X : CocharacterClass (baseChange (K := kbar) H)) :
-    (map (baseChangeMap (K := kbar) f) X).fieldOfDefinition ≤ X.fieldOfDefinition := by
+    (X : CocharacterClass (baseChange (K := K) H)) :
+    (map (baseChangeMap (K := K) f) X).fieldOfDefinition ≤ X.fieldOfDefinition := by
   rw [fieldOfDefinition_eq_fixedField, fieldOfDefinition_eq_fixedField]
   apply IntermediateField.fixedField_le
   intro σ hσ

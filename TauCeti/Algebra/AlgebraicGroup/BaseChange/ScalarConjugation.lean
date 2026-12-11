@@ -45,8 +45,9 @@ theorem scalarConjPoints_apply_one_tmul (σ : K ≃ₐ[k] K)
     {A : Type u} [CommRing A] [Algebra k A]
     (x : WithConv (K ⊗[k] H →ₐ[K] K ⊗[k] A)) (h : H) :
     (scalarConjPoints (H := H) σ x).ofConv (1 ⊗ₜ h) = σ • x.ofConv (1 ⊗ₜ h) := by
-  simp [scalarConjPoints, AlgHom.mapValue_apply, ScalarAut.toAlgAut_apply,
-    ScalarAut.tensorProductMap_eq_smul]
+  suffices ScalarAut.toAlgAut σ (x.ofConv (1 ⊗ₜ h)) = σ • x.ofConv (1 ⊗ₜ h) by
+    simpa [scalarConjPoints, AlgHom.mapValue_apply] using this
+  exact (ScalarAut.smul_def σ (x.ofConv (1 ⊗ₜ h))).symm
 
 /-- Scalar conjugation of a coordinate morphism agrees with scalar conjugation of its
 universal point. -/
@@ -100,15 +101,15 @@ theorem scalarConj_smul (σ : K ≃ₐ[k] K)
   apply BialgHom.coe_toAlgHom_injective
   apply WithConv.toConv_injective
   rw [toConv_scalarConj_toAlgHom]
-  simp only [_root_.CommHopfAlgCat.hom_comp,
-    _root_.CommHopfAlgCat.hom_ofHom]
-  rw [BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-    _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom (baseChange (K := K) H) g,
-    _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom (baseChange (K := K) H)
-      (scalarConjGroundPoint (H := H) σ g)]
-  rw [HopfAlgebra.comp_pointConjugationAlgHom g (toConv f.hom.toAlgHom),
-    HopfAlgebra.comp_pointConjugationAlgHom (scalarConjGroundPoint (H := H) σ g)
-      (toConv (f.hom.scalarConj σ).toAlgHom),
-    map_mul, map_mul, map_inv, scalarConjPoints_mapValue_ofId, ← toConv_scalarConj_toAlgHom]
+  simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom]
+  have conjugate (p : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
+      (φ : K ⊗[k] H →ₐc[K] K ⊗[k] G) :
+      toConv (φ.comp ((baseChange (K := K) H).innerConjugationIso p).hom.hom).toAlgHom =
+        AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) p * toConv φ.toAlgHom *
+          (AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) p)⁻¹ := by
+    rw [BialgHom.comp_toAlgHom, _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
+    exact HopfAlgebra.comp_pointConjugationAlgHom p (toConv φ.toAlgHom)
+  rw [conjugate, conjugate]
+  simp only [map_mul, map_inv, scalarConjPoints_mapValue_ofId, ← toConv_scalarConj_toAlgHom]
 
 end TauCeti.CommHopfAlgCat
