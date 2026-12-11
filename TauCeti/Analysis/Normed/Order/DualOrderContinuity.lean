@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Order.PositiveLinearMap
-public import TauCeti.Algebra.Order.Module.Disjoint
+import TauCeti.Algebra.Order.Module.Disjoint
 import TauCeti.Topology.Order.PositiveSequence
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.LocallyConvex.Barrelled
@@ -40,19 +40,17 @@ variable (E : Type*) [NormedAddCommGroup E] [Lattice E] [NormedSpace ℝ E]
 
 /-- Every decreasing weak-star null sequence of positive functionals is norm null.
 The order on functionals is tested on nonnegative elements of the domain. -/
-def HasSequentiallyOrderContinuousDualNorm : Prop :=
+@[expose] def HasSequentiallyOrderContinuousDualNorm : Prop :=
   ∀ f : ℕ → StrongDual ℝ E, (∀ n, Monotone (f n)) →
     (∀ n x, 0 ≤ x → f (n + 1) x ≤ f n x) →
     (∀ x, 0 ≤ x → Tendsto (fun n ↦ f n x) atTop (𝓝 0)) →
     Tendsto (fun n ↦ ‖f n‖) atTop (𝓝 0)
 
-/-- The positive-cone formulation of sequential order continuity of the dual norm. -/
-theorem hasSequentiallyOrderContinuousDualNorm_def :
-    HasSequentiallyOrderContinuousDualNorm E ↔
-      (∀ f : ℕ → StrongDual ℝ E, (∀ n, Monotone (f n)) →
-    (∀ n x, 0 ≤ x → f (n + 1) x ≤ f n x) →
-    (∀ x, 0 ≤ x → Tendsto (fun n ↦ f n x) atTop (𝓝 0)) →
-    Tendsto (fun n ↦ ‖f n‖) atTop (𝓝 0)) := Iff.rfl
+/-- Every pairwise-disjoint positive sequence from the unit ball is weakly null. -/
+@[expose] def HasWeaklyNullDisjointPositiveSequences : Prop :=
+  ∀ (u : ℕ → E), (∀ n, 0 ≤ u n) → (∀ n, ‖u n‖ ≤ 1) →
+    Pairwise (fun i j ↦ u i ⊓ u j = 0) →
+    ∀ φ : StrongDual ℝ E, Tendsto (fun n ↦ φ (u n)) atTop (𝓝 0)
 
 variable {E} [IsOrderedAddMonoid E] [HasSolidNorm E] [PosSMulMono ℝ E]
 
@@ -98,11 +96,6 @@ private theorem truncation_le (x : ℕ → E) (w : E) (k : ℕ) {a b : E}
   apply posPart_mono
   gcongr
 
-omit [NormedSpace ℝ E] [HasSolidNorm E] [PosSMulMono ℝ E] in
-private theorem partial_sum_nonneg (x : ℕ → E) (hx0 : ∀ k, 0 ≤ x k) (k : ℕ) :
-    0 ≤ ∑ i ∈ range k, x i :=
-  sum_nonneg fun i _ ↦ hx0 i
-
 omit [HasSolidNorm E] in
 private theorem disjoint_truncations (x : ℕ → E) (hx0 : ∀ k, 0 ≤ x k)
     {w : E} (hw0 : 0 ≤ w) (hwx : ∀ j, (1 / 2 : ℝ) ^ j • x j ≤ w)
@@ -112,7 +105,7 @@ private theorem disjoint_truncations (x : ℕ → E) (hx0 : ∀ k, 0 ≤ x k)
       (single_le_sum (fun l _ ↦ hx0 l) (mem_range.2 hij)) hw0
   have ha : truncation x w i ≤ (x i - ((1 / 2 : ℝ) ^ i * (1 / 2 : ℝ) ^ j) • x j)⁺ := by
     simpa only [smul_zero, sub_zero, smul_smul] using
-      truncation_le x w i (partial_sum_nonneg x hx0 i) (hwx j)
+      truncation_le x w i (sum_nonneg fun l _ ↦ hx0 l) (hwx j)
   have hcd : 1 ≤ (4 : ℝ) ^ j * ((1 / 2 : ℝ) ^ i * (1 / 2 : ℝ) ^ j) := by
     have h1 : (1 / 2 : ℝ) ^ j ≤ (1 / 2) ^ i :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num) hij.le
@@ -144,7 +137,7 @@ private theorem exists_disjoint_truncations [CompleteSpace E] (x : ℕ → E)
   have hy0 : ∀ k, 0 ≤ y k := fun k => posPart_nonneg _
   have hyx (k : ℕ) : y k ≤ x k := by
     simpa only [smul_zero, sub_zero, posPart_of_nonneg (hx0 k)] using
-      truncation_le x w k (partial_sum_nonneg x hx0 k) hw0
+      truncation_le x w k (sum_nonneg fun l _ ↦ hx0 l) hw0
   have hyn (k : ℕ) : ‖y k‖ ≤ 1 := by
     have hb : |y k| ≤ |x k| := by
       rw [abs_of_nonneg (hy0 k), abs_of_nonneg (hx0 k)]
@@ -158,17 +151,14 @@ private theorem exists_disjoint_truncations [CompleteSpace E] (x : ℕ → E)
 /-- **Theorem 2.7, (ii) ⇒ (i).** Weak nullity of norm-bounded disjoint positive sequences
 implies sequential order continuity of the dual norm. -/
 theorem hasSequentiallyOrderContinuousDualNorm_of_disjointWeaklyNull [CompleteSpace E]
-    (hW : ∀ (u : ℕ → E), (∀ n, 0 ≤ u n) → (∀ n, ‖u n‖ ≤ 1) →
-      Pairwise (fun i j ↦ u i ⊓ u j = 0) →
-      ∀ φ : StrongDual ℝ E, Tendsto (fun n ↦ φ (u n)) atTop (𝓝 0)) :
+    (hW : HasWeaklyNullDisjointPositiveSequences E) :
     HasSequentiallyOrderContinuousDualNorm E := by
-  apply (hasSequentiallyOrderContinuousDualNorm_def E).2
   intro f hpos hdec hlim
   have hlimall (x : E) : Tendsto (fun n ↦ f n x) atTop (𝓝 0) := by
     have h := (hlim x⁺ (posPart_nonneg x)).sub (hlim x⁻ (negPart_nonneg x))
     simpa only [← map_sub, posPart_sub_negPart, sub_zero] using h
   have hanti : Antitone fun n => ‖f n‖ := antitone_nat_of_succ_le fun n =>
-    StrongDual.norm_le_of_positive_le (hpos (n + 1)) (hdec n)
+    ContinuousLinearMap.opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos (n + 1)) (hdec n)
   have hdom : ∀ {N M : ℕ}, N ≤ M → ∀ x, 0 ≤ x → f M x ≤ f N x := by
     intro N M hNM x hx
     exact (antitone_nat_of_succ_le (f := fun n ↦ f n x) fun n ↦ hdec n x hx) hNM
@@ -180,7 +170,7 @@ theorem hasSequentiallyOrderContinuousDualNorm_of_disjointWeaklyNull [CompleteSp
     obtain ⟨z, hz, hzf⟩ := (f n).exists_lt_apply_of_lt_opNorm (hεle n)
     rw [Real.norm_eq_abs] at hzf
     exact ⟨|z|, abs_nonneg _, (norm_abs_eq_norm z).le.trans hz.le,
-      hzf.trans_le (StrongDual.abs_apply_le_apply_abs (hpos n) z)⟩
+      hzf.trans_le (PositiveLinearMap.abs_apply_le_apply_abs (f n) (hpos n) z)⟩
   choose X hX0 hX1 hXf using hX
   obtain ⟨N, hsmall⟩ :=
     exists_indices_forall_weighted_apply_sum_lt f hlimall X (by positivity : 0 < ε / 4)
@@ -197,7 +187,7 @@ theorem hasSequentiallyOrderContinuousDualNorm_of_disjointWeaklyNull [CompleteSp
   have hlow : f (N k) (x k) - (4 : ℝ) ^ k * f (N k) (T k) - (1 / 2 : ℝ) ^ k * f 0 w ≤
       f (N k) (y k) := by
     have h1 := (hpos (N k)) (hclip k)
-    rw [map_sub, map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at h1
+    simp only [map_sub, map_smul, smul_eq_mul] at h1
     have h2 := mul_le_mul_of_nonneg_left (hdom (Nat.zero_le (N k)) w hw0)
       (by positivity : (0 : ℝ) ≤ (1 / 2) ^ k)
     linarith
@@ -207,7 +197,7 @@ theorem hasSequentiallyOrderContinuousDualNorm_of_disjointWeaklyNull [CompleteSp
   linarith only [hk1, hk2, hlow, h3, h4, h5]
 
 omit [PosSMulMono ℝ E] in
-private theorem tendsto_sub_succ_norm_of_orderContinuousSequence [CompleteSpace E]
+private theorem tendsto_sub_succ_norm_of_hasSequentiallyOrderContinuousDualNorm [CompleteSpace E]
     (hseq : HasSequentiallyOrderContinuousDualNorm E) (f : ℕ → StrongDual ℝ E)
     (hpos : ∀ n, Monotone (f n)) (hanti : ∀ x, 0 ≤ x → Antitone (fun n => f n x)) :
     Tendsto (fun n => ‖f n - f (n + 1)‖) atTop (𝓝 0) := by
@@ -221,10 +211,11 @@ private theorem tendsto_sub_succ_norm_of_orderContinuousSequence [CompleteSpace 
     simpa only [b, ← map_sub, posPart_sub_negPart] using
       (ha x⁺ (posPart_nonneg x)).sub (ha x⁻ (negPart_nonneg x))
   let g : StrongDual ℝ E := continuousLinearMapOfTendsto f (tendsto_pi_nhds.2 hb)
+  -- The continuous linear map is constructed with the pointwise limit as its underlying map.
   have hg (x : E) : Tendsto (fun n => f n x) atTop (𝓝 (g x)) := hb x
   have hle (n : ℕ) (x : E) (hx : 0 ≤ x) : g x ≤ f n x :=
     (hanti x hx).le_of_tendsto (hg x) n
-  have hnorm := ((hasSequentiallyOrderContinuousDualNorm_def E).1 hseq)
+  have hnorm := hseq
     (fun n => f n - g) (fun n => (monotone_iff_map_nonneg _).2 fun x hx => by
       rw [sub_apply, sub_nonneg]
       exact hle n x hx) (fun n x hx => by
@@ -232,7 +223,8 @@ private theorem tendsto_sub_succ_norm_of_orderContinuousSequence [CompleteSpace 
       exact sub_le_sub_right (hanti x hx (Nat.le_succ n)) _) (fun x _ => by
       simpa only [sub_apply, sub_self] using (hg x).sub (tendsto_const_nhds (x := g x)))
   refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_) hnorm
-  refine StrongDual.norm_le_of_positive_le ((monotone_iff_map_nonneg _).2 fun x hx => ?_)
+  refine ContinuousLinearMap.opNorm_le_opNorm_of_monotone_of_le_of_nonneg
+    ((monotone_iff_map_nonneg _).2 fun x hx => ?_)
     (fun x hx => ?_)
   · rw [sub_apply, sub_nonneg]
     exact hanti x hx (Nat.le_succ n)
@@ -240,7 +232,7 @@ private theorem tendsto_sub_succ_norm_of_orderContinuousSequence [CompleteSpace 
     exact sub_le_sub_left (hle (n + 1) x hx) _
 
 omit [PosSMulMono ℝ E] in
-private theorem exists_small_dual_tail_of_orderContinuousSequence [CompleteSpace E]
+private theorem exists_small_dual_tail_of_hasSequentiallyOrderContinuousDualNorm [CompleteSpace E]
     (hseq : HasSequentiallyOrderContinuousDualNorm E)
     {ι : Type*} [Preorder ι] [Nonempty ι] (f : ι → StrongDual ℝ E)
     (hpos : ∀ i, Monotone (f i)) (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
@@ -249,8 +241,11 @@ private theorem exists_small_dual_tail_of_orderContinuousSequence [CompleteSpace
   by_contra! h
   choose next hnext hlarge using h
   let i (n : ℕ) : ι := Nat.rec (Classical.choice ‹Nonempty ι›) (fun _ j => next j) n
-  have hi : Monotone i := monotone_nat_of_le_succ (fun n => hnext (i n))
-  have hlim := tendsto_sub_succ_norm_of_orderContinuousSequence hseq (f ∘ i)
+  have hi_succ (n : ℕ) : i (n + 1) = next (i n) := rfl
+  have hi : Monotone i := monotone_nat_of_le_succ fun n => by
+    rw [hi_succ]
+    exact hnext (i n)
+  have hlim := tendsto_sub_succ_norm_of_hasSequentiallyOrderContinuousDualNorm hseq (f ∘ i)
     (fun n => hpos (i n)) (fun x hx => (hanti x hx).comp_monotone hi)
   obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds hε)).exists
   exact (not_lt_of_ge (hlarge (i n))) hn
@@ -258,7 +253,7 @@ private theorem exists_small_dual_tail_of_orderContinuousSequence [CompleteSpace
 omit [PosSMulMono ℝ E] in
 /-- Sequential order continuity of the dual norm implies order continuity for decreasing nets.
 The hypothesis on lower bounds expresses that zero is the infimum in the dual order. -/
-theorem tendsto_norm_zero_of_dual_orderContinuousSequence [CompleteSpace E]
+theorem tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm [CompleteSpace E]
     (hseq : HasSequentiallyOrderContinuousDualNorm E)
     {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] (f : ι → StrongDual ℝ E)
     (hpos : ∀ i, Monotone (f i)) (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
@@ -266,8 +261,9 @@ theorem tendsto_norm_zero_of_dual_orderContinuousSequence [CompleteSpace E]
     Tendsto (fun i => ‖f i‖) atTop (𝓝 0) := by
   have hc : Cauchy (Filter.map f atTop) := by
     refine Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε => ?_⟩
-    obtain ⟨i, hi⟩ := exists_small_dual_tail_of_orderContinuousSequence hseq f hpos hanti
-      (half_pos hε)
+    obtain ⟨i, hi⟩ :=
+      exists_small_dual_tail_of_hasSequentiallyOrderContinuousDualNorm hseq f hpos hanti
+        (half_pos hε)
     refine ⟨f '' Ici i, mem_map.2 ((eventually_ge_atTop i).mono fun _ hj => ⟨_, hj, rfl⟩), ?_⟩
     rintro _ ⟨j, hj, rfl⟩ _ ⟨k, hk, rfl⟩
     have hj' : dist (f j) (f i) < ε / 2 := by rw [dist_comm, dist_eq_norm]; exact hi j hj
@@ -287,14 +283,12 @@ theorem tendsto_norm_zero_of_dual_orderContinuousSequence [CompleteSpace E]
 /-- Weak nullity of norm-bounded disjoint positive sequences implies order continuity of the
 dual norm for decreasing nets. -/
 theorem tendsto_norm_zero_of_disjointWeaklyNull [CompleteSpace E]
-    (hW : ∀ (u : ℕ → E), (∀ n, 0 ≤ u n) → (∀ n, ‖u n‖ ≤ 1) →
-      Pairwise (fun i j ↦ u i ⊓ u j = 0) →
-      ∀ φ : StrongDual ℝ E, Tendsto (fun n ↦ φ (u n)) atTop (𝓝 0))
+    (hW : HasWeaklyNullDisjointPositiveSequences E)
     {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] (f : ι → StrongDual ℝ E)
     (hpos : ∀ i, Monotone (f i)) (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
     (hinf : ∀ g : StrongDual ℝ E, Monotone g → (∀ i x, 0 ≤ x → g x ≤ f i x) → g = 0) :
     Tendsto (fun i => ‖f i‖) atTop (𝓝 0) :=
-  tendsto_norm_zero_of_dual_orderContinuousSequence
+  tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm
     (hasSequentiallyOrderContinuousDualNorm_of_disjointWeaklyNull hW) f hpos hanti hinf
 
 end TauCeti
