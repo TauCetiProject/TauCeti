@@ -387,17 +387,6 @@ section NotLipschitz
 
 variable {k : Type*} [Fintype n] [Fintype d] [Fintype k]
 
-omit [Fintype n] in
-/-- Right multiplication of every row by `W`, `X ↦ X W`, as a continuous linear map. -/
-private def vecMulRows {c : Type*} (W : Matrix d c ℝ) : (n → d → ℝ) →L[ℝ] n → c → ℝ :=
-  ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap W.vecMulLinear
-
-omit [Fintype n] in
-private theorem vecMulRows_apply {c : Type*} (W : Matrix d c ℝ) (X : n → d → ℝ) :
-    vecMulRows W X = fun i ↦ X i ᵥ* W := by
-  ext
-  simp [vecMulRows]
-
 /-- The derivative of dot-product self-attention `X ↦ attention (X W_Q) (X W_K) (X W_V)` is the
 derivative of attention at `(X W_Q, X W_K, X W_V)` in the direction `(H W_Q, H W_K, H W_V)`. -/
 private theorem fderiv_attention_vecMul_apply [Finite e] (WQ WK : Matrix d k ℝ)
@@ -407,12 +396,14 @@ private theorem fderiv_attention_vecMul_apply [Finite e] (WQ WK : Matrix d k ℝ
       attentionDeriv (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)
         (fun i ↦ H i ᵥ* WQ) (fun i ↦ H i ᵥ* WK) (fun i ↦ H i ᵥ* WV) := by
   cases nonempty_fintype e
+  -- `X ↦ X W` is the continuous linear map multiplying every row by `W`.
+  let L (W : Matrix d k ℝ) : (n → d → ℝ) →L[ℝ] n → k → ℝ :=
+    ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap W.vecMulLinear
+  let LV : (n → d → ℝ) →L[ℝ] n → e → ℝ :=
+    ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap WV.vecMulLinear
   have h := (hasFDerivAt_attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK)
-    (fun i ↦ X i ᵥ* WV)).comp X
-      ((vecMulRows WQ).prod ((vecMulRows WK).prod (vecMulRows WV))).hasFDerivAt
-  simp only [Function.comp_def, ContinuousLinearMap.prod_apply, vecMulRows_apply] at h
-  simp only [h.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    vecMulRows_apply, attentionDerivCLM_apply]
+    (fun i ↦ X i ᵥ* WV)).comp X ((L WQ).prod ((L WK).prod LV)).hasFDerivAt
+  exact DFunLike.congr_fun h.fderiv H
 
 /-- At the token matrix whose only nonzero row is row `i₁`, equal to `r • u`, every score of a
 query `i₀ ≠ i₁` vanishes, so its weights are uniform `1 / N`. In the direction whose only nonzero
@@ -433,10 +424,8 @@ private theorem attentionDeriv_vecMul_single_apply [DecidableEq n] {i₀ i₁ : 
       (fun i ↦ (Pi.single i₁ (r • u) : n → d → ℝ) i ᵥ* WK) i₀ j = (Fintype.card n : ℝ)⁻¹ := by
     simp [attentionProbs_def, softmax_apply, attentionScores_apply, h]
   simp only [attentionDeriv_def, hP]
-  simp only [Pi.single_apply, apply_ite (· ᵥ* WV), zero_vecMul, smul_ite, smul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, apply_ite (· ᵥ* WK), smul_vecMul,
-    attentionScores_apply, apply_ite (v ᵥ* WQ ⬝ᵥ ·), dotProduct_smul, smul_eq_mul, dotProduct_zero,
-    h, zero_dotProduct, zero_div, add_zero, Pi.add_apply, Pi.smul_apply, ite_div, mul_ite, mul_zero]
+  simp [Pi.single_apply, apply_ite (· ᵥ* WV), apply_ite (· ᵥ* WK), apply_ite (v ᵥ* WQ ⬝ᵥ ·),
+    smul_vecMul, attentionScores_apply, h, ite_div]
   ring
 
 /-- With `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0` there are `u`, `v` and a coordinate `c` with
@@ -482,12 +471,11 @@ theorem not_bddAbove_range_norm_fderiv_attention_vecMul [Fintype e] (hn : 2 ≤ 
   set β := (Fintype.card n : ℝ)⁻¹ * (1 - (Fintype.card n : ℝ)⁻¹) *
     ((v ᵥ* WQ) ⬝ᵥ (u ᵥ* WK) / √(Fintype.card k : ℝ)) * (u ᵥ* WV) c
   have hβ : β ≠ 0 := by
-    have : β = (Fintype.card n : ℝ)⁻¹ * (1 - (Fintype.card n : ℝ)⁻¹) / √(Fintype.card k : ℝ) *
-        ((v ᵥ* WQ) ⬝ᵥ (u ᵥ* WK) * (u ᵥ* WV) c) := by ring
-    rw [this]
-    refine mul_ne_zero (div_ne_zero (mul_ne_zero (inv_ne_zero (by positivity)) ?_)
-      (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)).ne') huvc
-    exact sub_ne_zero.2 (inv_lt_one_of_one_lt₀ h1).ne'
+    have hN : (Fintype.card n : ℝ)⁻¹ ≠ 0 := (inv_pos.2 (by linarith)).ne'
+    have hN' : 1 - (Fintype.card n : ℝ)⁻¹ ≠ 0 := sub_ne_zero.2 (inv_lt_one_of_one_lt₀ h1).ne'
+    have hsk : √(Fintype.card k : ℝ) ≠ 0 := by positivity
+    rw [mul_ne_zero_iff] at huvc
+    simp [β, hN, hN', hsk, huvc]
   set H : n → d → ℝ := Pi.single i₀ v
   set α := (Fintype.card n : ℝ)⁻¹ * (v ᵥ* WV) c
   -- At `X_r = Pi.single i₁ (r • u)`, entry `(i₀, c)` of the derivative in the direction `H` is
@@ -499,16 +487,18 @@ theorem not_bddAbove_range_norm_fderiv_attention_vecMul [Fintype e] (hn : 2 ≤ 
         (mul_le_mul_of_nonneg_right (hC ⟨_, rfl⟩) (norm_nonneg H))))
     rwa [fderiv_attention_vecMul_apply, attentionDeriv_vecMul_single_apply h,
       Real.norm_eq_abs] at h'
-  -- Choose `r` with `r² |β| = |C ‖H‖| + |α| + 1`.
-  set M := |C * ‖H‖| + |α| + 1
-  have h₁ := hbound √(M / |β|)
-  rw [Real.sq_sqrt (div_nonneg (by positivity) (abs_nonneg β))] at h₁
-  have h₂ : |M / |β| * β| = M := by
-    rw [abs_mul, abs_div, abs_abs, div_mul_cancel₀ _ (abs_ne_zero.2 hβ),
-      abs_of_pos (by positivity)]
-  have h₃ := abs_sub (α + M / |β| * β) α
-  rw [add_sub_cancel_left, h₂] at h₃
-  linarith [le_abs_self (C * ‖H‖)]
+  -- With `t = r²`, the bound at `t = 0` and at `t = (2 C ‖H‖ + 1) / |β|` forces `|t β| ≤ 2 C ‖H‖`,
+  -- while `|t β| = 2 C ‖H‖ + 1`.
+  have hB (t : ℝ) (ht : 0 ≤ t) : |α + t * β| ≤ C * ‖H‖ := by
+    simpa only [Real.sq_sqrt ht] using hbound √t
+  obtain ⟨h₀, h₀'⟩ := abs_le.1 (by simpa using hB 0 le_rfl)
+  set t := (2 * (C * ‖H‖) + 1) / |β|
+  have ht : 0 ≤ t := div_nonneg (by linarith) (abs_nonneg β)
+  obtain ⟨h₁, h₁'⟩ := abs_le.1 (hB t ht)
+  have htβ : |t * β| = 2 * (C * ‖H‖) + 1 := by
+    rw [abs_mul, abs_of_nonneg ht, div_mul_cancel₀ _ (abs_ne_zero.2 hβ)]
+  have htβ' : |t * β| ≤ 2 * (C * ‖H‖) := abs_le.2 ⟨by linarith, by linarith⟩
+  linarith
 
 /-- **Dot-product self-attention is not Lipschitz.** With at least two tokens, if
 `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, then self-attention `X ↦ attention (X W_Q) (X W_K) (X W_V)` is not
