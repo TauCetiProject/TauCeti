@@ -12,9 +12,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Pullback
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
-import TauCeti.Analysis.Complex.Fuchsian.Covolume
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
-import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 
@@ -70,17 +68,6 @@ private theorem mdifferentiable_proj :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun σ : ℍ ↦
       (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient) :=
   (mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)
-
-/-- The projection `π : ℍ → X(Γ)` sends punctured neighbourhoods of `τ` to punctured
-neighbourhoods of `π τ`. -/
-theorem tendsto_ofQuotient_mk_nhdsNE (τ : ℍ) :
-    Tendsto (fun σ : ℍ ↦ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient))
-      (𝓝[≠] τ) (𝓝[≠] (ofQuotient (Quotient.mk _ τ))) := by
-  obtain ⟨σ₁, σ₂, hσ⟩ := exists_ofQuotient_mk_ne Γ
-  refine tendsto_nhdsWithin_iff.2
-    ⟨mdifferentiable_proj.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds, ?_⟩
-  exact eventually_apply_ne_of_ne_const mdifferentiable_proj (y₀ := ofQuotient (Quotient.mk _ τ))
-    (fun h ↦ hσ ((congrFun h σ₁).trans (congrFun h σ₂).symm)) τ
 
 /-- **The weight-two transformation law.** -/
 theorem pullbackCoeff_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) (τ : ℍ) :

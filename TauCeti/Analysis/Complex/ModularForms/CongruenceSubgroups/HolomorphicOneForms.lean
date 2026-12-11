@@ -83,19 +83,12 @@ private theorem pullbackCoeff_cuspFormEquivHolomorphicOneFormsOf
     pullbackCoeff (cuspFormEquivHolomorphicOneFormsOf hω hω₀ f :
       OneForm (H.map sl2zToPSL2R).CompactifiedQuotient) = f := by
   -- `f` is the lift `(s ∘ π) f_ω` of the global section `s = f / f_ω` of `𝒪(D_2 - C)`
-  have hf : ⇑f = meromorphicLift ω hω 1
-      (divisorSections.toMeromorphic _ (cuspFormEquivDivisorSections hω hω₀ 1 f)) := by
-    rw [toMeromorphic_cuspFormEquivDivisorSections,
-      ← toMeromorphic_automorphySectionsEquivDivisorSections ω
-        H.map_mk'_map_specialLinearGroupMap hω hω₀,
-      ← coe_automorphySectionsEquivDivisorSections_symm_apply ω
-        H.map_mk'_map_specialLinearGroupMap hω hω₀, LinearEquiv.symm_apply_apply,
-      coe_modularFormEquivAutomorphySections, ModularFormClass.coe_modularForm]
+  have hf := (meromorphicLift_toMeromorphic_cuspFormEquivDivisorSections hω hω₀ 1 f).symm
   have hη := eventually_smul_eq_cuspFormEquivHolomorphicOneFormsOf hω hω₀ f
   generalize cuspFormEquivDivisorSections hω hω₀ 1 f = s at hf hη
   generalize cuspFormEquivHolomorphicOneFormsOf hω hω₀ f = η at hη ⊢
   funext τ
-  have hπ := tendsto_ofQuotient_mk_nhdsNE (Γ := H.map sl2zToPSL2R) τ
+  have hπ := tendsto_ofQuotient_mk_nhdsNE (H.map sl2zToPSL2R) τ
   -- both sides are continuous at `τ`, and they agree on a punctured neighbourhood of `τ`
   have hc₁ : ContinuousAt
       (pullbackCoeff (η : OneForm (H.map sl2zToPSL2R).CompactifiedQuotient)) τ :=
@@ -112,29 +105,21 @@ private theorem pullbackCoeff_cuspFormEquivHolomorphicOneFormsOf
 
 end OneForm
 
-/-- There is a `1`-form on `X(H)` which is meromorphic and of finite order everywhere. -/
-private theorem exists_oneForm :
-    ∃ ω : OneForm (H.map sl2zToPSL2R).CompactifiedQuotient,
-      (∀ x, ω.MeromorphicAt x) ∧ ∀ x, ω.order x ≠ ⊤ := by
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
-  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
-  exact ⟨ω, hω, hω₀⟩
-
 /-- **The cusp forms of weight `2` are the holomorphic differentials.** For `H ≤ SL(2, ℤ)` of
 finite index, a cusp form `f` of weight `2` on `H` goes to the holomorphic `1`-form `η` on `X(H)`
 with `π^* η = f(τ) dτ` (`Subgroup.pullbackCoeff_cuspFormEquivHolomorphicOneForms`). -/
 def cuspFormEquivHolomorphicOneForms :
     CuspForm H 2 ≃ₗ[ℂ] holomorphicOneForms (H.map sl2zToPSL2R).CompactifiedQuotient :=
-  cuspFormEquivHolomorphicOneFormsOf H.exists_oneForm.choose_spec.1
-    H.exists_oneForm.choose_spec.2
+  have hω := exists_oneForm_meromorphicAt_order_ne_top
+    (X := (H.map sl2zToPSL2R).CompactifiedQuotient)
+  cuspFormEquivHolomorphicOneFormsOf hω.choose_spec.1 hω.choose_spec.2
 
 /-- The holomorphic `1`-form attached to a cusp form `f` of weight `2` pulls back to `f(τ) dτ`. -/
 @[simp]
 theorem pullbackCoeff_cuspFormEquivHolomorphicOneForms (f : CuspForm H 2) :
     pullbackCoeff (cuspFormEquivHolomorphicOneForms H f :
       OneForm (H.map sl2zToPSL2R).CompactifiedQuotient) = f :=
-  pullbackCoeff_cuspFormEquivHolomorphicOneFormsOf H.exists_oneForm.choose_spec.1
-    H.exists_oneForm.choose_spec.2 f
+  pullbackCoeff_cuspFormEquivHolomorphicOneFormsOf _ _ f
 
 /-- The cusp form attached to a holomorphic `1`-form `η` is the coefficient `f` of
 `π^* η = f(τ) dτ`. -/

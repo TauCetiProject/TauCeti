@@ -97,9 +97,8 @@ theorem automorphySections_two_eq_bot :
     automorphySections
         ((⊤ : Subgroup SL(2, ℤ)).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) 2
         (Set.univ : Set ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R).CompactifiedQuotient) = ⊥ := by
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor
+  obtain ⟨ω, hω, hω₀⟩ := exists_oneForm_meromorphicAt_order_ne_top
     (X := ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R).CompactifiedQuotient)
-  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
   have hdeg : WeilDivisor.degree (automorphyDivisor ω 1) < 0 := by
     rw [degree_automorphyDivisor hω hω₀]
     norm_num
@@ -125,9 +124,8 @@ theorem finrank_automorphySections_four :
     Module.finrank ℂ (automorphySections
         ((⊤ : Subgroup SL(2, ℤ)).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) 4
         (Set.univ : Set ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R).CompactifiedQuotient)) = 1 := by
-  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor
+  obtain ⟨ω, hω, hω₀⟩ := exists_oneForm_meromorphicAt_order_ne_top
     (X := ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R).CompactifiedQuotient)
-  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
   have hdeg : WeilDivisor.degree (automorphyDivisor ω 2) = 0 := by
     rw [degree_automorphyDivisor hω hω₀]
     norm_num
