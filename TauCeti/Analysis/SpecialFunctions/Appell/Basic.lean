@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -39,6 +40,8 @@ neither the sums of the double series nor their analytic continuations.
 
 * `Complex.appellF1Coeff_zero_zero` and its analogues: the constant terms `Γ(γ)⁻¹` and
   `Γ(γ)⁻¹ Γ(γ′)⁻¹`.
+* `Complex.appellF2Coeff_one`: at `α = β = β′ = γ = γ′ = 1` the coefficients of `𝐅₂` are the
+  binomial coefficients `(m+n choose m)`.
 * `Complex.appellF1Coeff_zero_right`, `Complex.appellF1Coeff_zero_left` and their analogues: on
   the two axes the coefficients are those of a regularized Gauss series,
   `Complex.regularizedHGFunCoeff` with two upper and one lower parameter (times the reciprocal
@@ -182,6 +185,17 @@ theorem appellF3Coeff_zero_zero (a a' b b' c : ℂ) :
 theorem appellF4Coeff_zero_zero (a b c c' : ℂ) :
     appellF4Coeff a b c c' 0 0 = (Gamma c)⁻¹ * (Gamma c')⁻¹ := by
   simp [appellF4Coeff_def]
+
+/-- At `α = β = β′ = γ = γ′ = 1` the coefficient of `𝐅₂` is the binomial coefficient
+`(m+n choose m)`. -/
+@[simp]
+theorem appellF2Coeff_one (m n : ℕ) : appellF2Coeff 1 1 1 1 1 m n = (m + n).choose m := by
+  simp only [appellF2Coeff_def, ascPochhammer_eval_one, add_comm (1 : ℂ) (m : ℂ),
+    add_comm (1 : ℂ) (n : ℂ), Gamma_nat_eq_factorial]
+  rw [Nat.cast_add_choose]
+  have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)
+  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero n)
+  field_simp
 
 /-- For fixed `n`, the coefficients of `𝐅₁` in `m` are `(α)ₙ (β′)ₙ / n!` times those of the
 regularized Gauss series `𝐅(α + n, β; γ + n; ·)`. -/

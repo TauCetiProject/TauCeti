@@ -34,8 +34,10 @@ weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
   (`TauCeti.Subgroup.CuspDatum.mdifferentiableOn_automorphySection`).
 * It satisfies the weight-`k` transformation law for `g` on all of `ℍ`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_smul`).
-* It is bounded at the cusp when `G` is continuous there
-  (`TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_slash_automorphySection`).
+* When `G` is continuous at the cusp, after slashing by `s⁻¹` it tends to `0 ^ r * G 0` at `i∞`,
+  so it is bounded at the cusp, and vanishes there exactly when `r > 0` or `G 0 = 0`
+  (`TauCeti.Subgroup.CuspDatum.tendsto_slash_automorphySection`,
+  `TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_slash_automorphySection`).
 * Its coefficient is `G`, including at the cusp
   (`TauCeti.Subgroup.CuspDatum.eqOn_automorphyDescent_automorphySection`). Conversely, every local
   section is the section of its coefficient: unfolding `automorphySection`, this is
@@ -132,18 +134,31 @@ private theorem slash_inv_automorphySection (hs : (s : PSL(2, ℝ)) = D.scaling)
     automorphyFrame_def, ← mul_assoc, ← mul_assoc, ← zpow_add₀ (denom_ne_zero _ _),
     add_neg_cancel, zpow_zero, one_mul, ← sqrtCoordinate_sq, sqrtCoordinate_def, hsc]
 
+/-- **The value at the cusp of the local section with a coefficient continuous there**: if `s`
+lifts the scaling of `D` and `G` is continuous at `0`, then
+`automorphySection D s k r G ∣[k] s⁻¹` tends to `0 ^ r * G 0` at `i∞`, that is to `G 0` for
+`r = 0` and to `0` for `r > 0`. In the scaling coordinate this slash is `q₂ ^ r * G q`, and
+`q₂ → 0` at `i∞`. -/
+theorem tendsto_slash_automorphySection (hs : (s : PSL(2, ℝ)) = D.scaling)
+    (hG : ContinuousAt G 0) :
+    Tendsto (automorphySection D s k r G ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) atImInfty
+      (𝓝 (0 ^ r * G 0)) := by
+  have hq := qParam_tendsto_atImInfty (mul_pos two_pos D.width_pos)
+  have hq2 : Tendsto (fun z : ℍ ↦ Function.Periodic.qParam (2 * D.width) z ^ 2) atImInfty
+      (𝓝 0) := by
+    simpa only [zero_pow two_ne_zero] using hq.pow 2
+  rw [funext (slash_inv_automorphySection hs)]
+  exact (hq.pow r).mul (hG.tendsto.comp hq2)
+
 /-- **The local section with a coefficient continuous at the cusp is bounded at the cusp**: if `s`
 lifts the scaling of `D` and `G` is continuous at `0`, then
-`automorphySection D s k r G ∣[k] s⁻¹` is bounded at `i∞`. In the scaling coordinate this slash is
-`q₂ ^ r * G q`, and `q₂ → 0` at `i∞`. -/
+`automorphySection D s k r G ∣[k] s⁻¹` is bounded at `i∞`, having a limit there
+(`TauCeti.Subgroup.CuspDatum.tendsto_slash_automorphySection`). -/
 theorem isBoundedAtImInfty_slash_automorphySection (hs : (s : PSL(2, ℝ)) = D.scaling)
     (hG : ContinuousAt G 0) :
     IsBoundedAtImInfty
-      (automorphySection D s k r G ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) := by
-  have hq := qParam_tendsto_atImInfty (mul_pos two_pos D.width_pos)
-  have hG' : ContinuousAt G ((0 : ℂ) ^ 2) := by rwa [zero_pow two_ne_zero]
-  rw [funext (slash_inv_automorphySection hs)]
-  exact ((hq.pow r).mul (hG'.tendsto.comp (hq.pow 2))).isBigO_one ℝ
+      (automorphySection D s k r G ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) :=
+  (tendsto_slash_automorphySection hs hG).isBigO_one ℝ
 
 /-- On the unit disc, the sum of the `q₂`-expansion of the local section with coefficient `G`
 continuous at `0` is `q₂ ↦ q₂ ^ r * G (q₂ ^ 2)`, including at the cusp `q₂ = 0`. -/

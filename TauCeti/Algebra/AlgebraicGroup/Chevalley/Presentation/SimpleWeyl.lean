@@ -36,9 +36,9 @@ Chevalley group `G_sc(t)`, where they hold by
 `TauCeti.DynkinType.ChevalleyDatum.positivePoints_le_normalizer_puncturedPositivePoints` and
 `TauCeti.DynkinType.ChevalleyDatum.weylElement_simpleIndex_conj_rootSubgroupPoints`, through
 Steinberg's homomorphism, which is injective on `Û` and on `Û⁻`
-(`TauCeti.DynkinType.injOn_steinbergLift_steinbergPositiveSubgroup` and
-`TauCeti.DynkinType.injOn_steinbergLift_steinbergNegativeSubgroup`). The other normalizations
-are read off the commutator relators directly, by
+(`TauCeti.DynkinType.ChevalleyDatum.injOn_steinbergLift_steinbergPositiveSubgroup` and
+`TauCeti.DynkinType.ChevalleyDatum.injOn_steinbergLift_steinbergNegativeSubgroup`). The other
+normalizations are read off the commutator relators directly, by
 `TauCeti.DynkinType.range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup`: for a
 positive root `γ ≠ αᵢ` every root `-jαᵢ + kγ` with `j, k > 0` is again positive and different from
 `αᵢ`, and for a negative root `γ ≠ -αᵢ` every root `±jαᵢ + kγ` with `j, k > 0` is again negative
@@ -194,7 +194,7 @@ private theorem mul_mul_inv_mem_steinbergPuncturedPositiveSubgroup (i : Fin t.ra
     exact (Subgroup.mem_normalizer_iff.mp
       (D.positivePoints_le_normalizer_puncturedPositivePoints A i hxG) _).mp hgG
   obtain ⟨g', hg', he⟩ := himage
-  rwa [← injOn_steinbergLift_steinbergPositiveSubgroup A (hle hg')
+  rwa [← D.injOn_steinbergLift_steinbergPositiveSubgroup A (hle hg')
     (mul_mem (mul_mem hx (hle hg)) (inv_mem hx)) he]
 
 /-- **The positive subgroup `Û` normalizes the punctured positive subgroup `Û⁽ⁱ⁾`**, over every
@@ -450,7 +450,7 @@ theorem conj_steinbergRootSubgroup_of_mem_closure_steinbergWeylElement_simpleInd
         {t.simpleIndex ht i} := ⟨hγ, h₁⟩
     refine conj_steinbergRootSubgroup_of_mem_normalizer
       (steinbergPuncturedPositiveSubgroup_le_steinbergPositiveSubgroup t ht A i)
-      (injOn_steinbergLift_steinbergPositiveSubgroup A)
+      ((t.scChevalleyDatum ht).injOn_steinbergLift_steinbergPositiveSubgroup A)
       (hW _ (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedPositiveSubgroup i))
       (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup hγ)
       (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup ?_) u v h
@@ -464,7 +464,7 @@ theorem conj_steinbergRootSubgroup_of_mem_closure_steinbergWeylElement_simpleInd
           (t.simpleIndex ht i)} := ⟨hγ, h₂⟩
     refine conj_steinbergRootSubgroup_of_mem_normalizer
       (steinbergPuncturedNegativeSubgroup_le_steinbergNegativeSubgroup t ht A i)
-      (injOn_steinbergLift_steinbergNegativeSubgroup A)
+      ((t.scChevalleyDatum ht).injOn_steinbergLift_steinbergNegativeSubgroup A)
       (hW _ (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup i))
       (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup hγ)
       (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup ?_) u v h

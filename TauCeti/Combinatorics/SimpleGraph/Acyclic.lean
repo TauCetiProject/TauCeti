@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Data.List.OneDegenerateOrder
+import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
 # Paths and degrees in acyclic simple graphs
@@ -14,12 +15,18 @@ public import TauCeti.Data.List.OneDegenerateOrder
 This file records consequences of acyclicity for paths and for degrees (a nonempty finite
 forest has a vertex of degree at most one, so a nonempty finite regular forest has degree at
 most one), deduces that the letters of a list on which a graph induces a forest can be put in a
-one-degenerate order by peeling off leaves, and gives a height criterion for acyclicity.
+one-degenerate order by peeling off leaves, and gives a height criterion and a counting criterion
+for acyclicity: a graph with `n` vertices, `m` edges and `c` components has `n ≤ m + c`,
+and a finite one is a forest exactly when equality holds.
 
 ## Main results
 
 * `SimpleGraph.isAcyclic_of_forall_adj_le_eq`: a graph with a height function for which every
   vertex has at most one neighbour of height at most its own is acyclic.
+* `SimpleGraph.card_le_ncard_edgeSet_add_card_connectedComponent`: a graph with `n` vertices,
+  `m` edges and `c` connected components has `n ≤ m + c`.
+* `SimpleGraph.isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent`: a finite graph is acyclic
+  exactly when `m + c = n`.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
@@ -338,5 +345,30 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
 
+/-- **Edges and components.** A graph with `n` vertices, `m` edges and `c` connected components
+has `n ≤ m + c`: a spanning forest has the same components and `n - c` edges. On an infinite
+vertex type `n = 0`. -/
+theorem card_le_ncard_edgeSet_add_card_connectedComponent {V : Type*} (G : SimpleGraph V) :
+    Nat.card V ≤ G.edgeSet.ncard + Nat.card G.ConnectedComponent := by
+  cases finite_or_infinite V
+  swap
+  · simp
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  have h := hF.ncard_edgeSet_add_card_connectedComponent
+  have hE := Set.ncard_le_ncard (edgeSet_mono hF.le) G.edgeSet.toFinite
+  omega
+
+/-- **Acyclicity by counting.** A finite graph with `n` vertices, `m` edges and `c` connected
+components is acyclic exactly when `m + c = n`. -/
+theorem isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent {V : Type*} {G : SimpleGraph V}
+    [Finite V] : G.IsAcyclic ↔ G.edgeSet.ncard + Nat.card G.ConnectedComponent = Nat.card V := by
+  refine ⟨IsAcyclic.ncard_edgeSet_add_card_connectedComponent, fun h => ?_⟩
+  -- A spanning forest `F ≤ G` has the components of `G` and `n - c` edges, hence all edges of `G`.
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  have hF' := hF.ncard_edgeSet_add_card_connectedComponent
+  have hE : F.edgeSet = G.edgeSet :=
+    Set.eq_of_subset_of_ncard_le (edgeSet_mono hF.le) (by omega) G.edgeSet.toFinite
+  rw [← edgeSet_inj.1 hE]
+  exact hF.isAcyclic
 
 end SimpleGraph

@@ -25,7 +25,11 @@ Floer equation weakly, with the weak derivatives of `ξ`
 `2 ‖Q‖² Λ ‖F(w)‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` is built from a bound `B` on `∂t w`, a bound
 `K` and a Lipschitz constant `M` of the derivative `J'` of `J` in the target point, a Lipschitz
 constant `N` of the derivative `G'` of `G`, and the norm of the continuous representative
-`e = TauCeti.CylinderSobolev.continuousValue p` of the values.
+`e = TauCeti.CylinderSobolev.continuousValue p` of the values. The continuity and
+differentiability hypotheses of this iteration hold for data `(J, K_s, K_t)` with `J` jointly
+`C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `ℓ ≥ 1`
+(`TauCeti.SymplecticForm.`
+`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff`).
 
 This is `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero` for the Floer section
 `TauCeti.SymplecticForm.floerSection`, whose linearization at `0` is `D_w`

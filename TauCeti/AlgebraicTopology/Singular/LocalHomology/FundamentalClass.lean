@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.HasGroupoid
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
+public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 public import TauCeti.Topology.Sets.Opens
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
@@ -62,8 +64,6 @@ The fundamental class is what cohomology classes are evaluated on, through the K
   manifold, the isomorphism `ℤ ≃ₗ[ℤ] Hₙ(M; ℤ)` sending `1` to the fundamental class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass`: the image `f_*[M] ∈ Hₙ(X; ℤ)` of the
   fundamental class under a continuous map `f : M → X`.
-* `TauCeti.uliftIntHomologyIso`: singular homology with coefficients in `ULift ℤ`, where
-  fundamental classes live, is singular homology with coefficients in `ℤ`.
 * `TauCeti.HomologicalOrientation.intFundamentalClass`: the integral fundamental class
   `[M]_ℤ ∈ Hₙ(M; ℤ)`, the fundamental class read with chain coefficients `ℤ` through
   `TauCeti.uliftIntIso`.
@@ -111,9 +111,12 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TauCeti.HomologicalOrientation.singularHomologyMap_eq_of_mapFundamentalClass_eq`: maps of a
   compact connected oriented manifold with the same image of the fundamental class induce the same
   map on top-dimensional homology.
-* `TauCeti.uliftIntHomologyIso`, `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ`
-  of fundamental classes and the coefficient ring `ℤ` give naturally isomorphic absolute and
-  relative singular homology.
+* `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ` of fundamental classes and
+  the coefficient ring `ℤ` give naturally isomorphic relative singular homology, as
+  `TauCeti.uliftIntHomologyIso` does for absolute singular homology.
+* `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
+  carries the multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSelfIso`) to
+  the multiplication of `ℤ`.
 * `TauCeti.HomologicalOrientation.map_uliftIntIso_mapFundamentalClass`: read with integer
   coefficients, `f_*[M]` is the image of the integral fundamental class under `f`.
 * `TauCeti.localHomologyMap_uliftInt_eq_smul_iff`: a self-map acts on integral local homology by
@@ -759,60 +762,22 @@ end CompactSpace
 
 end HomologicalOrientation
 
-/-! ### Integer coefficients
+/-! ### Integer coefficients -/
 
-Fundamental classes have coefficients in the `ℤ`-module `ULift ℤ`. Constructions with coefficients
-in a ring `R` regarded as an `R`-module, such as homology twisted by a local system of
-`R`-modules, take `R = ℤ` itself; the two coefficient modules give naturally isomorphic singular
-homology. -/
-
-/-- The integers and their lift to a universe, as isomorphic `ℤ`-modules. -/
-def uliftIntIso : ModuleCat.of ℤ (ULift.{0} ℤ) ≅ ModuleCat.of ℤ ℤ :=
-  ULift.moduleEquiv.toModuleIso
-
-/-- The isomorphism `ULift ℤ ≅ ℤ` forgets the lift. -/
-@[simp]
-theorem uliftIntIso_hom_apply (x : ULift.{0} ℤ) : uliftIntIso.hom.hom x = x.down :=
-  (rfl)
-
-/-- The inverse of the isomorphism `ULift ℤ ≅ ℤ` lifts an integer. -/
-@[simp]
-theorem uliftIntIso_inv_apply (x : ℤ) : uliftIntIso.inv.hom x = ULift.up x :=
-  (rfl)
-
-/-- Singular homology with coefficients in `ULift ℤ` is singular homology with coefficients in
-`ℤ`, naturally in the space. -/
-def uliftIntHomologyIso (X : TopCat.{0}) (k : ℕ) :
-    (TopCat.toSSet.obj X).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≅
-      (TopCat.toSSet.obj X).homology (ModuleCat.of ℤ ℤ) k :=
-  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).mapIso uliftIntIso).app X
-
-/-- The identification of singular homology with coefficients in `ULift ℤ` and in `ℤ` is the map
-induced on homology by the coefficient isomorphism `uliftIntIso`. -/
-theorem uliftIntHomologyIso_hom (X : TopCat.{0}) (k : ℕ) :
-    (uliftIntHomologyIso X k).hom =
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).app X :=
-  (rfl)
-
-/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by continuous
-maps. -/
+open MonoidalCategory in
+/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
+lift. -/
 @[reassoc]
-theorem homologyMap_comp_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) :
-    SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫
-        (uliftIntHomologyIso Y k).hom =
-      (uliftIntHomologyIso X k).hom ≫ SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k :=
-  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).naturality f
-
-/-- A continuous map kills a class with coefficients `ULift ℤ` if and only if it kills the
-corresponding class with coefficients `ℤ`. -/
-theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y)
-    (k : ℕ) (x : (TopCat.toSSet.obj X).homology (C := ModuleCat.{0} ℤ)
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) k) :
-    (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k).hom x = 0 ↔
-      (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k).hom
-        ((uliftIntHomologyIso X k).hom.hom x) = 0 := by
-  rw [← (uliftIntHomologyIso Y k).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
-    ← ModuleCat.comp_apply, homologyMap_comp_uliftIntHomologyIso_hom, ModuleCat.comp_apply]
+theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
+    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
+      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+  simp only [ConcreteCategory.comp_apply]
+  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
+  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
+  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
+    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
+  exact smul_eq_mul _ _
 
 namespace HomologicalOrientation
 
@@ -865,8 +830,11 @@ the integral fundamental class. -/
 @[simp]
 theorem uliftIntHomologyIso_hom_fundamentalClass :
     (uliftIntHomologyIso (TopCat.of M) n).hom.hom (o.fundamentalClass hn) =
-      o.intFundamentalClass hn :=
-  (rfl)
+      o.intFundamentalClass hn := by
+  rw [uliftIntHomologyIso_hom]
+  -- `exact` matches the coefficient module `ModuleCat.of ℤ ℤ` of `uliftIntHomologyIso` with the
+  -- unit `𝟙_ (ModuleCat ℤ)` in the type of `intFundamentalClass`; the two agree definitionally.
+  exact (o.intFundamentalClass_def hn).symm
 
 variable [ConnectedSpace M]
 
@@ -885,7 +853,9 @@ def intFundamentalClassEquiv :
 theorem intFundamentalClassEquiv_apply (c : ℤ) :
     o.intFundamentalClassEquiv hn c = c • o.intFundamentalClass hn :=
   (congrArg (uliftIntHomologyIso (TopCat.of M) n).hom.hom
-    (o.fundamentalClassEquiv_apply hn c)).trans (map_zsmul _ c _)
+      (o.fundamentalClassEquiv_apply hn c)).trans <|
+    (map_zsmul (uliftIntHomologyIso (TopCat.of M) n).hom.hom c (o.fundamentalClass hn)).trans
+      (congrArg (c • ·) (o.uliftIntHomologyIso_hom_fundamentalClass hn))
 
 end HomologicalOrientation
 

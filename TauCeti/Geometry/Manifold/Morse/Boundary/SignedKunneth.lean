@@ -19,12 +19,10 @@ pseudo-gradient `X` and orientation data `𝔬`, and likewise `g`, `Y`, `𝔬'` 
 orientation data `𝔬.prod 𝔬'` (the unstable manifold of `p` followed by that of `q`), the integral
 Morse boundary of the separated sum `f ∘ Prod.fst + g ∘ Prod.snd` for the product field `(X, Y)`
 is `∂ (p ⊗ q) = ∂ p ⊗ q + (-1) ^ ind p p ⊗ ∂ q`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseChainProdEquiv_comp_signedMorseBoundary`), and
-it squares to zero when the boundaries of the factors do
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_prod`).
-So for every commutative ring `R` over which the integral Morse complexes `𝒦` of `(f, X)` and `ℒ`
-of `(g, Y)` are defined (`TauCeti.IsAdaptedPseudoGradient.signedMorseComplex`), the integral Morse
-complex `𝒫` of the product is defined as well.
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseChainProdEquiv_comp_signedMorseBoundary`).
+The product field is Morse–Smale (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`), so for
+every commutative ring `R` the integral Morse complexes `𝒦` of `(f, X)`, `ℒ` of `(g, Y)` and `𝒫` of
+the product are defined (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex`).
 
 This file identifies `𝒫` with the tensor product complex `𝒦 ⊗ ℒ`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexTensorIso`): in degree `n` it
@@ -103,8 +101,6 @@ variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   (hXs : hX.IsMorseSmale) (hYs : hY.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   (hg : IsMorse 𝓘(ℝ, E') g) (𝔬 : MorseOrientation f X) (𝔬' : MorseOrientation g Y)
   (R : Type u) [CommRing R]
-  (hsqX : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0)
-  (hsqY : hY.signedMorseBoundary 𝔬' hg R ∘ₗ hY.signedMorseBoundary 𝔬' hg R = 0)
 
 attribute [local instance low] chartedSpaceProd
 
@@ -127,10 +123,10 @@ local notation "eFG" =>
     (IsAdaptedPseudoGradient.mdifferentiable hY)
 
 /-- The integral Morse complex of `(f, X)`. -/
-local notation "𝒦" => signedMorseComplex hX 𝔬 hf R hsqX
+local notation "𝒦" => IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex 𝔬 hf R hXs
 
 /-- The integral Morse complex of `(g, Y)`. -/
-local notation "ℒ" => signedMorseComplex hY 𝔬' hg R hsqY
+local notation "ℒ" => IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex 𝔬' hg R hYs
 
 /-- The parity sign `p ↦ (-1) ^ ind p • p` on the Morse chains of `f`. -/
 local notation "ε" => LinearEquiv.toLinearMap (Finsupp.signEquiv (A := R) R
@@ -139,9 +135,9 @@ local notation "ε" => LinearEquiv.toLinearMap (Finsupp.signEquiv (A := R) R
 /-- The integral Morse complex of the separated sum with the product field and the product
 orientation data. -/
 local notation "𝒫" =>
-  signedMorseComplex (hX.prod hY) (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-    (IsMorse.comp_fst_add_comp_snd_chartedSpaceProd hf hg) R
-    (signedMorseBoundary_comp_signedMorseBoundary_prod hf hg 𝔬 𝔬' hXs hYs R hsqX hsqY)
+  IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex
+    (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+    (IsMorse.comp_fst_add_comp_snd_chartedSpaceProd hf hg) R (IsMorseSmale.prod hXs hYs)
 
 /-- The term of degree `n` of the Morse complex of the separated sum, written without the field. The
 comparison maps are stated with this target: it is the term `(𝒫).X n` by definition, but terms
@@ -159,7 +155,7 @@ private theorem morseIndex_prod (P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Pr
   manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
     ((hf.contMDiff _).of_le (by norm_num)) ((hg.contMDiff _).of_le (by norm_num))
 
-variable {hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY}
+variable {hXs hYs hf hg 𝔬 𝔬' R}
 
 /-! ### The comparison in each degree -/
 
@@ -177,7 +173,7 @@ private def toProdLinear (p q n : ℕ) (h : p + q = n) :
   Finsupp.lmapDomain R R (fun ab ↦ prodPoint (hX := hX) (hY := hY) hf hg h ab.1 ab.2)
     ∘ₗ (finsuppTensorFinsupp' R _ _).toLinearMap
 
-variable (hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The comparison map from the tensor product of the integral Morse complexes to the integral
 Morse complex of the product in degree `n`. -/
 private def toProd (n : ℕ) : (𝒦 ⊗ ℒ).X n ⟶ 𝒞[n] :=
@@ -185,7 +181,7 @@ private def toProd (n : ℕ) : (𝒦 ⊗ ℒ).X n ⟶ 𝒞[n] :=
 
 private theorem toProd_ιTensorObj_apply (p q n : ℕ) (h : p + q = n)
     (z : (ℐ₁[p] →₀ R) ⊗[R] (ℐ₂[q] →₀ R)) :
-    (toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom ((ιTensorObj 𝒦 ℒ p q n h).hom z) =
+    (toProd hXs hYs hf hg 𝔬 𝔬' R n).hom ((ιTensorObj 𝒦 ℒ p q n h).hom z) =
       toProdLinear (hX := hX) (hY := hY) hf hg R p q n h z :=
   congr($(ι_mapBifunctorDesc (K₁ := 𝒦) (K₂ := ℒ) (F := curriedTensor (ModuleCat R))
     (c := ComplexShape.down ℕ)
@@ -199,7 +195,7 @@ private theorem toProdLinear_single_tmul_single {p q n : ℕ} (h : p + q = n) (a
       Finsupp.single (prodPoint (hX := hX) (hY := hY) hf hg h a b) (r * s) := by
   simp [toProdLinear, finsuppTensorFinsupp'_single_tmul_single]
 
-variable (hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The element `p ⊗ q` of the tensor product complex attached to a critical point `(p, q)` of
 index `n` of the separated sum. -/
 private def prodTensor {n : ℕ} (P : ℐ[n]) : (𝒦 ⊗ ℒ).X n :=
@@ -209,19 +205,19 @@ private def prodTensor {n : ℕ} (P : ℐ[n]) : (𝒦 ⊗ ℒ).X n :=
       Finsupp.single (⟨(eFG P.val).2, by rw [coe_criticalPointsCompFstAddCompSndEquiv_snd]⟩ :
         ℐ₂[manifoldMorseIndex 𝓘(ℝ, E') g (P.val : M × N).2]) (1 : R))
 
-variable (hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The comparison map from the integral Morse complex of the product to the tensor product of the
 integral Morse complexes in degree `n`, sending `(p, q)` to `p ⊗ q`. -/
 private def fromProd (n : ℕ) : 𝒞[n] ⟶ (𝒦 ⊗ ℒ).X n :=
   ModuleCat.ofHom <| Finsupp.linearCombination R
-    (prodTensor hf hg 𝔬 𝔬' R hsqX hsqY (n := n))
+    (prodTensor hXs hYs hf hg 𝔬 𝔬' R (n := n))
 
 private theorem fromProd_single {n : ℕ} (P : ℐ[n]) :
-    (fromProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom (Finsupp.single P 1) =
-      prodTensor hf hg 𝔬 𝔬' R hsqX hsqY P := by
+    (fromProd hXs hYs hf hg 𝔬 𝔬' R n).hom (Finsupp.single P 1) =
+      prodTensor hXs hYs hf hg 𝔬 𝔬' R P := by
   -- `fromProd` is `ModuleCat.ofHom` of a linear map whose source is only definitionally the term
   -- of the Morse complex, so `ModuleCat.hom_ofHom` does not rewrite.
-  change Finsupp.linearCombination R (prodTensor hf hg 𝔬 𝔬' R hsqX hsqY)
+  change Finsupp.linearCombination R (prodTensor hXs hYs hf hg 𝔬 𝔬' R)
     (Finsupp.single P 1) = _
   rw [Finsupp.linearCombination_single, one_smul]
 
@@ -259,11 +255,11 @@ private theorem ιTensorObj_single_tmul_single_congr {p q p' q' n : ℕ} (hp : p
   obtain rfl : b' = b := Subtype.ext hb
   rfl
 
-variable (hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The comparison in degree `n` is an isomorphism. -/
 private def degreeIso (n : ℕ) : (𝒦 ⊗ ℒ).X n ≅ 𝒞[n] where
-  hom := toProd hf hg 𝔬 𝔬' R hsqX hsqY n
-  inv := fromProd hf hg 𝔬 𝔬' R hsqX hsqY n
+  hom := toProd hXs hYs hf hg 𝔬 𝔬' R n
+  inv := fromProd hXs hYs hf hg 𝔬 𝔬' R n
   hom_inv_id := tensor_hom_ext fun p q h a b ↦ by
     rw [ModuleCat.hom_comp, LinearMap.comp_apply, toProd_ιTensorObj_apply,
       toProdLinear_single_tmul_single, mul_one, fromProd_single, ModuleCat.hom_id,
@@ -277,8 +273,8 @@ private def degreeIso (n : ℕ) : (𝒦 ⊗ ℒ).X n ≅ 𝒞[n] where
     refine ModuleCat.hom_ext <| Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
     -- The extensionality lemmas leave the composite in the form of linear maps out of the free
     -- module, which is the term of degree `n` only by definition.
-    change (toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom
-      ((fromProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom (Finsupp.single P 1)) = Finsupp.single P 1
+    change (toProd hXs hYs hf hg 𝔬 𝔬' R n).hom
+      ((fromProd hXs hYs hf hg 𝔬 𝔬' R n).hom (Finsupp.single P 1)) = Finsupp.single P 1
     rw [fromProd_single]
     refine (toProd_ιTensorObj_apply _ _ _ _ _).trans <|
       (toProdLinear_single_tmul_single _ _ _ _ _).trans ?_
@@ -333,7 +329,7 @@ private theorem totalChains_d (n : ℕ) (w : ℐ[n + 1] →₀ R) :
 /-- Read on all Morse chains, the comparison map carries `∂ x ⊗ y` to `∂ x ⊗ y`. -/
 private theorem totalChains_toProd_whiskerRight (r q n : ℕ) (h : r + q = n)
     (x : ℐ₁[r + 1] →₀ R) (y : ℐ₂[q] →₀ R) :
-    totalChains hX hY R n ((toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom ((ιTensorObj 𝒦 ℒ r q n h).hom
+    totalChains hX hY R n ((toProd hXs hYs hf hg 𝔬 𝔬' R n).hom ((ιTensorObj 𝒦 ℒ r q n h).hom
         (((𝒦).d (r + 1) r ▷ (ℒ).X q).hom
           (x ⊗ₜ y : (ℐ₁[r + 1] →₀ R) ⊗[R] (ℐ₂[q] →₀ R))))) =
       hX.signedMorseBoundary 𝔬 hf R (x.mapDomain Subtype.val) ⊗ₜ y.mapDomain Subtype.val := by
@@ -343,10 +339,10 @@ private theorem totalChains_toProd_whiskerRight (r q n : ℕ) (h : r + q = n)
   -- of the complex), so with either type for `x` some `rw` or `simp only` step fails to match or
   -- produces an ill-typed motive. The steps are therefore chained with `congrArg` and `Eq.trans`,
   -- which compare these types up to unfolding.
-  refine (congrArg (fun z ↦ totalChains hX hY R n ((toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom
+  refine (congrArg (fun z ↦ totalChains hX hY R n ((toProd hXs hYs hf hg 𝔬 𝔬' R n).hom
     ((ιTensorObj 𝒦 ℒ r q n h).hom z)))
       ((ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _).trans
-        (congrArg (· ⊗ₜ[R] y) (signedMorseComplex_d_apply hsqX r x)))).trans ?_
+        (congrArg (· ⊗ₜ[R] y) (hXs.signedMorseComplex_d_apply r x)))).trans ?_
   refine (congrArg (totalChains hX hY R n) (toProd_ιTensorObj_apply r q n h _)).trans <|
     (totalChains_toProdLinear r q n h _).trans <| (TensorProduct.map_tmul _ _ _ _).trans ?_
   exact congrArg (· ⊗ₜ[R] _) (mapDomain_signedMorseBoundaryAt hf x)
@@ -354,16 +350,16 @@ private theorem totalChains_toProd_whiskerRight (r q n : ℕ) (h : r + q = n)
 /-- Read on all Morse chains, the comparison map carries `x ⊗ ∂ y` to `x ⊗ ∂ y`. -/
 private theorem totalChains_toProd_whiskerLeft (p s n : ℕ) (h : p + s = n)
     (x : ℐ₁[p] →₀ R) (y : ℐ₂[s + 1] →₀ R) :
-    totalChains hX hY R n ((toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom ((ιTensorObj 𝒦 ℒ p s n h).hom
+    totalChains hX hY R n ((toProd hXs hYs hf hg 𝔬 𝔬' R n).hom ((ιTensorObj 𝒦 ℒ p s n h).hom
         (((𝒦).X p ◁ (ℒ).d (s + 1) s).hom
           (x ⊗ₜ y : (ℐ₁[p] →₀ R) ⊗[R] (ℐ₂[s + 1] →₀ R))))) =
       x.mapDomain Subtype.val ⊗ₜ hY.signedMorseBoundary 𝔬' hg R (y.mapDomain Subtype.val) := by
   -- As in `totalChains_toProd_whiskerRight`, the chains live at two definitionally equal types, so
   -- the steps are chained with `congrArg` and `Eq.trans` rather than rewritten.
-  refine (congrArg (fun z ↦ totalChains hX hY R n ((toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom
+  refine (congrArg (fun z ↦ totalChains hX hY R n ((toProd hXs hYs hf hg 𝔬 𝔬' R n).hom
     ((ιTensorObj 𝒦 ℒ p s n h).hom z)))
       ((ModuleCat.MonoidalCategory.whiskerLeft_apply _ _ _ _).trans
-        (congrArg (x ⊗ₜ[R] ·) (signedMorseComplex_d_apply hsqY s y)))).trans ?_
+        (congrArg (x ⊗ₜ[R] ·) (hYs.signedMorseComplex_d_apply s y)))).trans ?_
   refine (congrArg (totalChains hX hY R n) (toProd_ιTensorObj_apply p s n h _)).trans <|
     (totalChains_toProdLinear p s n h _).trans <| (TensorProduct.map_tmul _ _ _ _).trans ?_
   exact congrArg (_ ⊗ₜ[R] ·) (mapDomain_signedMorseBoundaryAt hg y)
@@ -374,7 +370,7 @@ differential is the parity sign `ε`, and a term in which a critical point of in
 differentiated vanishes on both sides. -/
 private theorem totalChains_toProd_d (p q n : ℕ) (h : p + q = n + 1) (a : ℐ₁[p]) (b : ℐ₂[q]) :
     totalChains hX hY R n ((ιTensorObj 𝒦 ℒ p q (n + 1) h ≫ (𝒦 ⊗ ℒ).d (n + 1) n ≫
-        toProd hf hg 𝔬 𝔬' R hsqX hsqY n).hom (Finsupp.single a 1 ⊗ₜ Finsupp.single b 1 :
+        toProd hXs hYs hf hg 𝔬 𝔬' R n).hom (Finsupp.single a 1 ⊗ₜ Finsupp.single b 1 :
           (ℐ₁[p] →₀ R) ⊗[R] (ℐ₂[q] →₀ R))) =
       ((hX.signedMorseBoundary 𝔬 hf R).rTensor (criticalPoints 𝓘(ℝ, E') g →₀ R) +
           TensorProduct.map ε (hY.signedMorseBoundary 𝔬' hg R))
@@ -421,11 +417,10 @@ private theorem totalChains_toProd_d (p q n : ℕ) (h : p + q = n + 1) (a : ℐ�
 
 /-- The comparison maps commute with the differentials. -/
 private theorem toProd_comm (n : ℕ) :
-    toProd hf hg 𝔬 𝔬' R hsqX hsqY (n + 1) ≫ (𝒫).d (n + 1) n =
-      (𝒦 ⊗ ℒ).d (n + 1) n ≫ toProd hf hg 𝔬 𝔬' R hsqX hsqY n := by
+    toProd hXs hYs hf hg 𝔬 𝔬' R (n + 1) ≫ (𝒫).d (n + 1) n =
+      (𝒦 ⊗ ℒ).d (n + 1) n ≫ toProd hXs hYs hf hg 𝔬 𝔬' R n := by
   refine tensor_hom_ext fun p q h a b ↦ totalChains_injective (hX := hX) (hY := hY) n ?_
-  refine (totalChains_d (hXs := hXs) (hYs := hYs) (hf := hf) (hg := hg) (hsqX := hsqX)
-    (hsqY := hsqY) n _).trans <|
+  refine (totalChains_d (hXs := hXs) (hYs := hYs) (hf := hf) (hg := hg) n _).trans <|
     Eq.trans ?_ (totalChains_toProd_d p q n h a b).symm
   -- `toProd_ιTensorObj_apply` states the summand at the tensor product of the free modules on
   -- critical points, which is the term of `𝒦 ⊗ ℒ` only by definition, so it is applied under
@@ -437,18 +432,17 @@ private theorem toProd_comm (n : ℕ) :
 
 /-! ### The tensor product of the integral Morse complexes -/
 
-variable (hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- **The integral Morse complex of a product is the tensor product of the integral Morse
 complexes.** For Morse–Smale pseudo-gradients `X` on `M` and `Y` on `N`, adapted to Morse functions
-`f` and `g`, with orientation data `𝔬` and `𝔬'`, and a commutative ring `R` over which both
-integral Morse boundaries square to zero, the tensor product of the integral Morse chain complexes
-of `(f, X)` and `(g, Y)` is isomorphic to the integral Morse chain complex of the separated sum
-`f ∘ Prod.fst + g ∘ Prod.snd` with the product field `(X, Y)` and the product orientation data
-`𝔬.prod 𝔬'`. In degree `n` it sends `p ⊗ q`, for critical points `p` and `q` with
-`ind p + ind q = n`, to the critical point `(p, q)`
+`f` and `g`, with orientation data `𝔬` and `𝔬'`, and a commutative ring `R`, the tensor product of
+the integral Morse chain complexes of `(f, X)` and `(g, Y)` is isomorphic to the integral Morse
+chain complex of the separated sum `f ∘ Prod.fst + g ∘ Prod.snd` with the product field `(X, Y)` and
+the product orientation data `𝔬.prod 𝔬'`. In degree `n` it sends `p ⊗ q`, for critical points `p`
+and `q` with `ind p + ind q = n`, to the critical point `(p, q)`
 (`signedMorseComplexTensorIso_hom_f_ιTensorObj_single_tmul_single`). -/
 def signedMorseComplexTensorIso : 𝒦 ⊗ ℒ ≅ 𝒫 :=
-  Hom.isoOfComponents (degreeIso hf hg 𝔬 𝔬' R hsqX hsqY) <| by
+  Hom.isoOfComponents (degreeIso hXs hYs hf hg 𝔬 𝔬' R) <| by
     rintro _ n rfl
     exact toProd_comm (hXs := hXs) (hYs := hYs) n
 
@@ -457,7 +451,7 @@ sum, read among all Morse chains of `M × N`. -/
 theorem signedMorseComplexTensorIso_hom_f_ιTensorObj_single_tmul_single {p q n : ℕ}
     (h : p + q = n) (a : ℐ₁[p]) (b : ℐ₂[q]) :
     Finsupp.mapDomain Subtype.val
-        ((((signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY).hom.f n).hom
+        ((((signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R).hom.f n).hom
           ((ιTensorObj 𝒦 ℒ p q n h).hom
             (Finsupp.single a 1 ⊗ₜ Finsupp.single b 1 :
               (ℐ₁[p] →₀ R) ⊗[R] (ℐ₂[q] →₀ R)))) : ℐ[n] →₀ R) =
@@ -472,26 +466,26 @@ section Kunneth
 
 variable [NoZeroDivisors R] [IsPrincipalIdealRing R]
 
-variable (hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The map `Hₘ₊₁(f ∘ Prod.fst + g ∘ Prod.snd) ⟶ ⨁_{p + q = m} Tor₁(Hₚ(f), H_q(g))` of the
 Künneth sequence of integral Morse homology: the map induced on homology by the inverse of
 `signedMorseComplexTensorIso`, followed by the map to `Tor₁` of the algebraic Künneth sequence
 (`HomologicalComplex.homologyToTor`). -/
 def signedMorseHomologyToTor (m : ℕ) : (𝒫).homology (m + 1) ⟶ homologyTor 𝒦 ℒ m :=
-  homologyMap (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY).inv (m + 1) ≫
+  homologyMap (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R).inv (m + 1) ≫
     homologyToTor 𝒦 ℒ m
 
 /-- The map induced by `signedMorseComplexTensorIso` followed by the map to `Tor₁` of integral
 Morse homology is the map to `Tor₁` of the algebraic Künneth sequence. -/
 @[reassoc (attr := simp)]
 theorem homologyMap_signedMorseComplexTensorIso_hom_comp_signedMorseHomologyToTor (m : ℕ) :
-    homologyMap (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY).hom (m + 1) ≫
-        signedMorseHomologyToTor hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m =
+    homologyMap (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R).hom (m + 1) ≫
+        signedMorseHomologyToTor hXs hYs hf hg 𝔬 𝔬' R m =
       homologyToTor 𝒦 ℒ m := by
   rw [signedMorseHomologyToTor, ← Category.assoc, ← homologyMap_comp, Iso.hom_inv_id,
     homologyMap_id, Category.id_comp]
 
-variable (hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The Künneth short complex of integral Morse homology,
 `⨁_{p + q = m + 1} Hₚ(f) ⊗ H_q(g) ⟶ Hₘ₊₁(f ∘ Prod.fst + g ∘ Prod.snd)`
 `  ⟶ ⨁_{p + q = m} Tor₁(Hₚ(f), H_q(g))`. Its first map is the homology cross product (the algebraic
@@ -500,28 +494,28 @@ Künneth map `HomologicalComplex.homologyKunneth`) followed by the map induced b
 abbrev signedMorseHomologyKunnethShortComplex (m : ℕ) : ShortComplex (ModuleCat.{u} R) :=
   ShortComplex.mk
     (homologyKunneth 𝒦 ℒ (m + 1) ≫
-      homologyMap (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY).hom (m + 1))
-    (signedMorseHomologyToTor hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m) <| by
+      homologyMap (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R).hom (m + 1))
+    (signedMorseHomologyToTor hXs hYs hf hg 𝔬 𝔬' R m) <| by
       rw [Category.assoc,
         homologyMap_signedMorseComplexTensorIso_hom_comp_signedMorseHomologyToTor,
         homologyKunneth_comp_homologyToTor]
 
-variable (hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- The algebraic Künneth short complex of the integral Morse complexes is that of integral Morse
 homology, through the isomorphism induced on homology by `signedMorseComplexTensorIso`. -/
 private def kunnethShortComplexIso (m : ℕ) :
     homologyKunnethShortComplex 𝒦 ℒ m ≅
-      signedMorseHomologyKunnethShortComplex hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m :=
+      signedMorseHomologyKunnethShortComplex hXs hYs hf hg 𝔬 𝔬' R m :=
   ShortComplex.isoMk (Iso.refl _)
     ((homologyFunctor _ _ (m + 1)).mapIso
-      (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY))
+      (signedMorseComplexTensorIso hXs hYs hf hg 𝔬 𝔬' R))
     (Iso.refl _) (Category.id_comp _)
     ((homologyMap_signedMorseComplexTensorIso_hom_comp_signedMorseHomologyToTor m).trans
       (Category.comp_id _).symm)
 
 /-- **The Künneth theorem for integral Morse homology.** For Morse–Smale pseudo-gradients `X` on
 `M` and `Y` on `N` with orientation data, over a principal ideal ring `R` without zero divisors,
-such as `ℤ`, for which both integral Morse boundaries square to zero, the sequence
+such as `ℤ`, the sequence
 
 `0 ⟶ ⨁_{p + q = m + 1} Hₚ(f) ⊗ H_q(g) ⟶ Hₘ₊₁(f ∘ Prod.fst + g ∘ Prod.snd)`
 `  ⟶ ⨁_{p + q = m} Tor₁(Hₚ(f), H_q(g)) ⟶ 0`
@@ -529,20 +523,20 @@ such as `ℤ`, for which both integral Morse boundaries square to zero, the sequ
 of integral Morse homology, with the product field and the product orientation data on `M × N`,
 is exact. -/
 theorem signedMorseHomologyKunnethShortComplex_shortExact (m : ℕ) :
-    (signedMorseHomologyKunnethShortComplex hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m).ShortExact :=
-  ShortComplex.shortExact_of_iso (kunnethShortComplexIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m)
+    (signedMorseHomologyKunnethShortComplex hXs hYs hf hg 𝔬 𝔬' R m).ShortExact :=
+  ShortComplex.shortExact_of_iso (kunnethShortComplexIso hXs hYs hf hg 𝔬 𝔬' R m)
     (homologyKunnethShortComplex_shortExact 𝒦 ℒ m)
 
-variable (hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY) in
+variable (hXs hYs hf hg 𝔬 𝔬' R) in
 /-- **The Künneth sequence of integral Morse homology splits**, so that
 `Hₘ₊₁(f ∘ Prod.fst + g ∘ Prod.snd)` is the direct sum of `⨁_{p + q = m + 1} Hₚ(f) ⊗ H_q(g)` and
 `⨁_{p + q = m} Tor₁(Hₚ(f), H_q(g))`. The splitting is transported from that of the algebraic
 Künneth sequence (`HomologicalComplex.homologyKunnethShortComplexSplitting`), which is built from
 chosen splittings of the cycles and is not natural. -/
 def signedMorseHomologyKunnethShortComplexSplitting (m : ℕ) :
-    (signedMorseHomologyKunnethShortComplex hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m).Splitting :=
+    (signedMorseHomologyKunnethShortComplex hXs hYs hf hg 𝔬 𝔬' R m).Splitting :=
   (homologyKunnethShortComplexSplitting 𝒦 ℒ m).ofIso
-    (kunnethShortComplexIso hXs hYs hf hg 𝔬 𝔬' R hsqX hsqY m)
+    (kunnethShortComplexIso hXs hYs hf hg 𝔬 𝔬' R m)
 
 end Kunneth
 

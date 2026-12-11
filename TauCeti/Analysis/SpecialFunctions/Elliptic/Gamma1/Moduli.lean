@@ -63,6 +63,8 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
   with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
+* `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
+  `(c z + d)⁻¹` carries `(E_z, P_z)` to `(E_{γ z}, P_{γ z})`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff`: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
   are isomorphic exactly when `z' ∈ Γ₁(N) z`.
 * `UpperHalfPlane.smul_mk_zsmul_weierstrassPoint_one_div`: for `γ ∈ Γ₀(N)` with lower-right
@@ -166,6 +168,19 @@ theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstras
   refine ⟨γ • τ, (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ * C⁻¹)⁻¹, ?_⟩
   rw [inv_smul_eq_iff, mul_smul, hQ, hwD, smul_mk_weierstrassPoint_denom_div]
 
+/-- **`Γ₁(N)`-equivalent pairs `(E_z, P_z)` are isomorphic**: for `γ ∈ Γ₁(N)`, `1 / N` is
+`(c z + d) / N` modulo `ℤ z + ℤ`, so rescaling by `(c z + d)⁻¹` carries `(E_z, P_z)` to
+`(E_{γ z}, P_{γ z})` (`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`). -/
+theorem smul_pointedWeierstrassCurve_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (z : ℍ) :
+    (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
+        z.pointedWeierstrassCurve N = (γ • z).pointedWeierstrassCurve N := by
+  obtain ⟨-, h₁, h₀⟩ := (Gamma1_mem N γ).mp hγ
+  have hD : z.periodPair.weierstrassPoint (1 / N) =
+      z.periodPair.weierstrassPoint (denom γ z / N) := by
+    simpa using weierstrassPoint_div_eq_weierstrassPoint_denom_div (z := z) (m := 0) (n := 1)
+      (by simpa using h₀) (by simpa using h₁)
+  rw [pointedWeierstrassCurve_def z, hD, smul_mk_weierstrassPoint_denom_div]
+
 /-- **Isomorphic pairs `(E_z, P_z)` are `Γ₁(N)`-equivalent**: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
 are isomorphic by a change of variables exactly when `z' = γ z` for some `γ ∈ Γ₁(N)`. -/
 theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
@@ -197,14 +212,7 @@ theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
         (R := ZMod N) σ
     exact ⟨σ⁻¹, inv_mem hσ₁, by rw [← hσ, inv_smul_smul]⟩
   · rintro ⟨γ, hγ, rfl⟩
-    -- For `γ ∈ Γ₁(N)`, `1 / N` is `(c z + d) / N` modulo `ℤ z + ℤ`; rescale by `(c z + d)⁻¹`.
-    obtain ⟨-, h₁, h₀⟩ := (Gamma1_mem N γ).mp hγ
-    have hD : z.periodPair.weierstrassPoint (1 / N) =
-        z.periodPair.weierstrassPoint (denom γ z / N) := by
-      simpa using weierstrassPoint_div_eq_weierstrassPoint_denom_div (z := z) (m := 0) (n := 1)
-        (by simpa using h₀) (by simpa using h₁)
-    refine ⟨⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩, ?_⟩
-    rw [pointedWeierstrassCurve_def z, hD, smul_mk_weierstrassPoint_denom_div]
+    exact ⟨_, smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z⟩
 
 variable (N) in
 /-- **Diamond operators on `(E_z, P_z)`**: for `γ ∈ Γ₀(N)` with lower-right entry `d`, rescaling

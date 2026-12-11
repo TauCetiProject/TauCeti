@@ -20,8 +20,9 @@ neighbourhood of every vertex bijectively onto the neighbourhood of its image. P
 back along a covering intertwines the adjacency matrices: `A_G (u ∘ f) = (A_H u) ∘ f`. In
 particular adjacency eigenvectors of `H` pull back to eigenvectors of `G` for the same eigenvalue,
 and, since pulling back is injective, the characteristic polynomial of `A_H` divides that of
-`A_G`: the spectrum of the base is contained in that of the cover, with multiplicity. Over a
-connected base all fibres of a covering have the same size, and coverings compose.
+`A_G`: the spectrum of the base is contained in that of the cover, with multiplicity. A covering
+preserves degrees, so a covering of a regular graph is regular. Over a connected base all fibres
+of a covering have the same size, and coverings compose.
 
 ## Main definitions
 
@@ -36,6 +37,8 @@ connected base all fibres of a covering have the same size, and coverings compos
   eigenvectors of `A_G` for the same eigenvalue.
 * `SimpleGraph.Hom.IsCovering.charpoly_dvd`: the characteristic polynomial of `A_H` divides that
   of `A_G`, over every commutative ring.
+* `SimpleGraph.Hom.IsCovering.degree_eq`, `SimpleGraph.Hom.IsCovering.isRegularOfDegree`: a
+  covering preserves degrees, so a covering of a `d`-regular graph is `d`-regular.
 * `SimpleGraph.Hom.IsCovering.exists_adj_of_adj`: edges of the base lift to the cover.
 * `SimpleGraph.Hom.IsCovering.eq_of_adj_of_adj`: a vertex of the cover has at most one neighbour
   over each vertex of the base.
@@ -44,8 +47,9 @@ connected base all fibres of a covering have the same size, and coverings compos
 * `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a preconnected graph has fibres
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
+* `SimpleGraph.Iso.isCovering_toHom`: graph isomorphisms are coverings.
 
-The definition and the results other than the divisibility are adapted from
+The definition and the results other than the divisibility and the last one are adapted from
 `ASGT/ExpanderGraphs/Lifts.lean` (`IsCovering`, `IsCovering.adjMatrix_mulVec_comp`,
 `IsCovering.comp` and `IsCovering.exists_card_fiber_eq`) of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT).
@@ -134,6 +138,17 @@ theorem charpoly_dvd [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W] [De
       ← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map]
   simpa only [← charpoly_map, adjMatrix_map] using Polynomial.map_dvd (Int.castRingHom R) hℤ
 
+/-- A covering preserves degrees: the neighbours of `x` are in bijection with those of `f x`. -/
+theorem degree_eq (hf : f.IsCovering) (x : V) [Fintype (G.neighborSet x)]
+    [Fintype (H.neighborSet (f x))] : G.degree x = H.degree (f x) := by
+  rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
+  exact Fintype.card_congr ((hf.bijOn_neighborSet x).equiv f)
+
+/-- A covering of a `d`-regular graph is `d`-regular. -/
+theorem isRegularOfDegree [G.LocallyFinite] [H.LocallyFinite] (hf : f.IsCovering) {d : ℕ}
+    (hH : H.IsRegularOfDegree d) : G.IsRegularOfDegree d :=
+  fun x ↦ (hf.degree_eq x).trans (hH (f x))
+
 /-- **Lifting edges.** For a covering `f` and adjacent vertices `x`, `y` of the base, every vertex
 over `x` has a neighbour over `y`. -/
 theorem exists_adj_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : V} (ha : f a = x) :
@@ -211,5 +226,11 @@ end IsCovering
 @[simp]
 theorem isCovering_id : (Hom.id : G →g G).IsCovering :=
   ⟨Function.surjective_id, fun _ ↦ Set.bijOn_id _⟩
+
+/-- The homomorphism underlying a graph isomorphism is a covering. -/
+theorem _root_.SimpleGraph.Iso.isCovering_toHom (φ : G ≃g H) : φ.toHom.IsCovering :=
+  ⟨φ.surjective, fun x ↦ by
+    rw [RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding, ← φ.image_neighborSet]
+    exact φ.injective.injOn.bijOn_image⟩
 
 end SimpleGraph.Hom

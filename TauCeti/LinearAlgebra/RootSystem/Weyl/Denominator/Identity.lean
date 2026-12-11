@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Alternating
--- Non-public: the positive-cone argument is used only inside a private proof.
+-- Non-public: the positive-cone argument is used only inside proofs.
 import TauCeti.LinearAlgebra.RootSystem.DominantCone
 
 /-!
@@ -54,6 +54,8 @@ rather than on the ambient weight module, and is not attempted here.
 ## Main results
 
 * `TauCeti.weylDenominator_eq_weylNumerator_zero`: **the Weyl denominator identity**, `Δ = N(0)`.
+* `TauCeti.eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber`: minus a member of the
+  positive root cone lies in the open dot chamber only if it is `0`.
 * `TauCeti.support_coeff_weylDenominator` and `TauCeti.card_support_coeff_weylDenominator`:
   consequently `Δ` is supported on the dot orbit of `0` and has exactly `|W|` terms.
 
@@ -80,16 +82,12 @@ section Cone
 variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCrystallographic]
   [P.IsReduced] [P.IsRootSystem]
 
-/-- The Weyl denominator vanishes at a weight of the open chamber of the dot action, unless that
-weight is `0`.
+/-- **Minus a member of the positive root cone lies in the open dot chamber only if it is `0`.**
 
-An exponent of `Δ` is minus a sum `ν` of positive roots, so strict dominance of `ρ - ν` bounds
-every `⟨ν, αᵢ^∨⟩` above by `1`; these pairings are integers, hence nonpositive, and the only
-antidominant member of the positive root cone is `0`. -/
-private theorem eq_zero_of_coeff_weylDenominator_ne_zero {y : M}
-    (hy : (weylDenominator P b).coeff y ≠ 0)
-    (hdom : y ∈ openDotDominantChamber P b) : y = 0 := by
-  have hcone := neg_mem_posRootCone_of_coeff_weylDenominator_ne_zero P b hy
+Strict dominance of `ρ + y` bounds every `⟨-y, αᵢ^∨⟩` above by `1`; these pairings are integers,
+hence nonpositive, and the only antidominant member of the positive root cone is `0`. -/
+theorem eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber {y : M}
+    (hcone : -y ∈ posRootCone P b) (hdom : y ∈ openDotDominantChamber P b) : y = 0 := by
   have hzero : -y = 0 := by
     refine eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos b hcone fun i hi => ?_
     obtain ⟨m, hm⟩ := exists_intCast_eq_coroot'_of_mem_posRootCone P b hcone i
@@ -101,6 +99,14 @@ private theorem eq_zero_of_coeff_weylDenominator_ne_zero {y : M}
     have hm1 : m < 1 := by exact_mod_cast hlt
     exact_mod_cast (by omega : m ≤ 0)
   exact neg_eq_zero.mp hzero
+
+/-- The Weyl denominator vanishes at a weight of the open chamber of the dot action, unless that
+weight is `0`, since an exponent of `Δ` is minus a sum of positive roots. -/
+private theorem eq_zero_of_coeff_weylDenominator_ne_zero {y : M}
+    (hy : (weylDenominator P b).coeff y ≠ 0)
+    (hdom : y ∈ openDotDominantChamber P b) : y = 0 :=
+  eq_zero_of_neg_mem_posRootCone_of_mem_openDotDominantChamber P b
+    (neg_mem_posRootCone_of_coeff_weylDenominator_ne_zero P b hy) hdom
 
 end Cone
 

@@ -193,6 +193,16 @@ theorem quantizeAmplitudeValue_eq_quantizeSchwartzValue [CompleteSpace V]
     Real.fourier_eq]
   simp only [Circle.smul_def]
 
+/-- **Comparison of quantizations by their integrands.** If two amplitudes satisfy
+`c'(x, y, ξ) (u y) = r • c(x, y, ξ) (w y)` at the output position `x` for all `y` and `ξ`, then
+their quantizations satisfy `Op(c') u (x) = r • Op(c) w (x)`. -/
+theorem quantizeAmplitudeValue_eq_smul_of_forall_apply_eq {V' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] {c : E × E × E → V →L[ℂ] W} {c' : E × E × E → V' →L[ℂ] W} {u : 𝓢(E, V')}
+    {w : 𝓢(E, V)} {x : E} (r : ℝ) (h : ∀ y ξ, c' (x, y, ξ) (u y) = r • c (x, y, ξ) (w y)) :
+    quantizeAmplitudeValue c' u x = r • quantizeAmplitudeValue c w x := by
+  simp only [quantizeAmplitudeValue_def, h, Real.fourier_eq, Circle.smul_def, smul_comm _ r,
+    integral_smul]
+
 /-- **The quantization of an amplitude as an oscillatory integral.** The quantization of an
 amplitude `a` on a Schwartz function `u` at `x` is `(2π)⁻ⁿ` times the oscillatory integral of
 `b(y, ξ) = exp(i ⟪x, ξ⟫) a(x, y, ξ) u(y)`, with `n = finrank ℝ E`: the textbook formula

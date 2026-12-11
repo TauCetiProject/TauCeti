@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -54,6 +57,11 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
+* `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
+  in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
+  `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
+* `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
+  `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
 ## References
 
@@ -250,5 +258,69 @@ theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
   eq_top_iff.mpr fun _ _ ↦ (mem_parahoricSubgroup _ I).2 fun _ _ h ↦ (lt_irrefl c h).elim
 
 end Parahoric
+
+end TauCeti
+
+/-! ### Two-block parahoric subgroups as stabilizers
+
+For a set `s` of indices and an ideal `I`, write `L_s(I) = Submodule.pi s (fun _ ↦ I)` for the
+module of vectors in `Rⁿ` whose coordinates in `s` lie in `I`. The parahoric subgroup modulo `I`
+of the labelling that is `false` on `s` and `true` off `s` is the stabilizer of `L_s(I)`; for
+`s = {b | b < r}` and the maximal ideal `𝔪` of `W` this is the description of `P_{τ_r}(W)`
+(`TauCeti.GeneralLinear.parahoricSubgroup_twoBlockLabel_eq_stabilizer`) as the stabilizer of
+`{v ∈ Wᵏ : v_b ∈ 𝔪 for b < r}` in the docstring of `New.ParahoricCosets` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). An earlier
+Tau Ceti proof over a discrete valuation ring, by reduction to the residue field, is
+`mem_stabilizer_standardResidueSubspace_iff` in Tau Ceti PR #51046 by sqrt-of-2; the proof here
+is direct, for any commutative ring and ideal. -/
+
+namespace Matrix
+
+variable {R n : Type*} [CommSemiring R] [Fintype n]
+
+namespace GeneralLinearGroup
+
+open scoped Pointwise
+
+variable [DecidableEq n]
+
+/-- `g • L_s(I) ≤ L_t(I)` exactly when `g_{ab} ∈ I` for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the
+module of vectors whose coordinates in `s` lie in `I`. -/
+theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
+    g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
+        Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
+      ∀ a ∈ t, ∀ b ∉ s, (g : Matrix n n R) a b ∈ I := by
+  rw [← map_mulVecLin_pi_le_pi_iff]
+  -- `g • N` is the image of `N` under `v ↦ g *ᵥ v`.
+  convert Iff.rfl using 2
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, Matrix.smul_eq_mulVec]
+
+end GeneralLinearGroup
+
+end Matrix
+
+namespace TauCeti
+
+open scoped Pointwise
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- The parahoric subgroup modulo `I` of the labelling that is `false` on `s` and `true` off `s`
+is the stabilizer of the module of vectors whose coordinates in `s` lie in `I`. -/
+theorem parahoricSubgroup_eq_stabilizer_pi {s : Set n} [DecidablePred (· ∈ s)] {I : Ideal R} :
+    parahoricSubgroup (fun i ↦ decide (i ∉ s)) I =
+      MulAction.stabilizer (GL n R) (Submodule.pi s fun _ ↦ (I : Submodule R R)) := by
+  have key (g : GL n R) : g ∈ parahoricSubgroup (fun i ↦ decide (i ∉ s)) I ↔
+      g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
+        Submodule.pi s (fun _ ↦ (I : Submodule R R)) := by
+    rw [mem_parahoricSubgroup, Matrix.GeneralLinearGroup.smul_pi_le_pi_iff]
+    exact ⟨fun h a ha b hb ↦ h a b (decide_notMem_lt_decide_notMem_iff.mpr ⟨ha, hb⟩),
+      fun h a b hab ↦ h a (decide_notMem_lt_decide_notMem_iff.mp hab).1 b
+        (decide_notMem_lt_decide_notMem_iff.mp hab).2⟩
+  ext g
+  refine (key g).trans ⟨fun h ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
+    ⟨h, (key g⁻¹).mp (inv_mem ((key g).mpr h))⟩,
+    fun h ↦ (Submodule.mem_stabilizer_iff_smul_le.mp h).1⟩
 
 end TauCeti

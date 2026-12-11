@@ -6,10 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
+public import TauCeti.Analysis.Matrix.MoorePenrose
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Range
 public import TauCeti.Analysis.SpecificLimits.RegularizedInverse
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -22,7 +24,11 @@ needed to condition a Gaussian vector on an observed block with singular covaria
 
 The construction uses Mathlib's finite-spectrum continuous functional calculus. Its Euclidean
 operator is the existing `LinearMap.moorePenroseInverse`, so uniqueness follows from the four
-Penrose equations rather than a choice of eigenbasis.
+Penrose equations rather than a choice of eigenbasis, and on positive-semidefinite matrices it is
+the matrix Moore–Penrose inverse `Matrix.moorePenroseInverse`
+(`Matrix.covariancePseudoInverse_eq_moorePenroseInverse`). Through the identity
+`A⁺ = (Aᴴ A)⁺ Aᴴ`, its measurability gives that of the Moore–Penrose inverse of real rectangular
+matrices, `Matrix.measurable_moorePenroseInverse`.
 
 ## References
 
@@ -327,5 +333,28 @@ theorem measurable_covariancePseudoInverse :
         (tendsto_nhdsWithin_iff.mpr ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
           Eventually.of_forall fun _ ↦ Nat.one_div_pos_of_nat⟩)))
     measurable_const
+
+/-- On positive semidefinite matrices the covariance pseudoinverse is the Moore–Penrose inverse
+`Matrix.moorePenroseInverse`. -/
+theorem covariancePseudoInverse_eq_moorePenroseInverse {C : Matrix ι ι ℝ} (hC : C.PosSemidef) :
+    C.covariancePseudoInverse = C.moorePenroseInverse :=
+  toEuclideanLin.injective <| by
+    rw [toEuclideanLin_covariancePseudoInverse hC, toEuclideanLin_moorePenroseInverse]
+
+/-- The Moore–Penrose inverse of real rectangular matrices is Borel measurable: it is
+`(Aᴴ A)⁺ Aᴴ`, where `(Aᴴ A)⁺` is the covariance pseudoinverse of the positive semidefinite matrix
+`Aᴴ A`. -/
+@[fun_prop]
+theorem measurable_moorePenroseInverse {m : Type*} [Fintype m] [DecidableEq m] :
+    Measurable (moorePenroseInverse : Matrix m ι ℝ → Matrix ι m ℝ) := by
+  have h : (moorePenroseInverse : Matrix m ι ℝ → Matrix ι m ℝ) =
+      fun A ↦ (Aᴴ * A).covariancePseudoInverse * Aᴴ := by
+    funext A
+    rw [covariancePseudoInverse_eq_moorePenroseInverse (posSemidef_conjTranspose_mul_self A),
+      moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose]
+  have hT : Measurable fun A : Matrix m ι ℝ ↦ Aᴴ := continuous_id.matrix_conjTranspose.measurable
+  rw [h]
+  exact TauCeti.measurable_matrix_mul.comp ((measurable_covariancePseudoInverse.comp
+    (TauCeti.measurable_matrix_mul.comp (hT.prodMk measurable_id))).prodMk hT)
 
 end Matrix

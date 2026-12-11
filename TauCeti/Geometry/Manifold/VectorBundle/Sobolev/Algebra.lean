@@ -317,18 +317,6 @@ private theorem locallyIntegrableSection_apply {α₀ : SobolevSection (A.hom (�
 
 variable (A h)
 
-/-- The identity of the hom bundle, as the smooth fibrewise bilinear map `(φ, v) ↦ φ v`. -/
-private def homApply : Cₛ^∞⟮𝓘(ℝ, E); (F₁ →L[ℝ] F₂) →L[ℝ] F₁ →L[ℝ] F₂,
-    fun x ↦ (V₁ x →L[ℝ] V₂ x) →L[ℝ] V₁ x →L[ℝ] V₂ x⟯ :=
-  ⟨fun x ↦ ContinuousLinearMap.id ℝ (V₁ x →L[ℝ] V₂ x), contMDiff_id_endomorphism⟩
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [T2Space M] [FiniteDimensional ℝ F₁] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
-  [FiniteDimensional ℝ F₂] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-private theorem homApply_apply (x : M) (φ : V₁ x →L[ℝ] V₂ x) (v : V₁ x) :
-    homApply (E := E) (F₁ := F₁) (V₁ := V₁) (F₂ := F₂) (V₂ := V₂) x φ v = φ v :=
-  rfl
-
 section Embedding
 
 /-! The closed graph construction for any Banach spaces `X₁`, `X₂`, `X₃` embedded continuously
@@ -407,11 +395,12 @@ private theorem homProduct_sobolevToL2 [SigmaCompactSpace M] (hs : finrank ℝ E
   have hξ : P₂.MemSobolev s (ofSection 𝓘(ℝ, E) F₁ σ) := by
     rw [← toBundleDistribution_eq_ofSection hσ, toBundleDistribution_sobolevToL2]
     exact P₂.memSobolev_toDistribution s ξ
-  have hmem := memSobolev_ofSection_bilin_of_finrank_lt_two_mul P₃ (homApply (V₁ := V₁) (V₂ := V₂))
-    hs (SobolevSection.locallyIntegrableSection hφ) (SobolevSection.locallyIntegrableSection hσ)
-    hα hξ
+  have hmem := memSobolev_ofSection_bilin_of_finrank_lt_two_mul P₃
+    (ContMDiffSection.clmId 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) ∞ (fun x ↦ V₁ x →L[ℝ] V₂ x)) hs
+    (SobolevSection.locallyIntegrableSection hφ) (SobolevSection.locallyIntegrableSection hσ) hα hξ
   exact ⟨locallyIntegrableSection_apply hφ hσ, P₃.ofMemSobolev s hmem, by
-    simp only [toDistribution_ofMemSobolev, homApply_apply]⟩
+    simp only [toDistribution_ofMemSobolev, ContMDiffSection.clmId_apply,
+      ContinuousLinearMap.id_apply]⟩
 
 variable (hs : finrank ℝ E < 2 * s)
 
@@ -495,10 +484,12 @@ private theorem homProduct_besselPotentialToLp [SigmaCompactSpace M]
     rw [← toBundleDistribution_eq_ofSection hσ, toBundleDistribution_besselPotentialToLp]
     exact P₂.memBesselPotential_besselPotentialToDistribution ξ
   have hmem := memBesselPotential_ofSection_bilin_of_finrank_lt_mul P₃
-    (homApply (V₁ := V₁) (V₂ := V₂)) hp hsp hφl hσl hα hξ
+    (ContMDiffSection.clmId 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) ∞ (fun x ↦ V₁ x →L[ℝ] V₂ x))
+    hp hsp hφl hσl hα hξ
   exact ⟨locallyIntegrableSection_apply_of_memBesselPotential P₁ P₂ hp hsp hφl hσl hα hξ,
     P₃.ofMemBesselPotential hmem, by
-      simp only [besselPotentialToDistribution_ofMemBesselPotential, homApply_apply]⟩
+      simp only [besselPotentialToDistribution_ofMemBesselPotential, ContMDiffSection.clmId_apply,
+      ContinuousLinearMap.id_apply]⟩
 
 /-- The product as a continuous bilinear map: the closed graph construction
 `TauCeti.SectionChartData.bilinOfAeEqOfInjective` for the embeddings of the `H^{s,p}` spaces in

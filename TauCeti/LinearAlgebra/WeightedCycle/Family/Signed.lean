@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Ring.Int
 public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.LinearAlgebra.WeightedCycle.Family.Basic
 public import TauCeti.LinearAlgebra.Pi
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Integral signs and fixed vectors of a basis-cycle family
@@ -33,7 +33,7 @@ private def negativeIndexEquiv (ε : ∀ j, Fin (n j + 1) → ℤ)
     (hε : ∀ j i, ε j i = 1 ∨ ε j i = -1) :
     {j // (∏ i, ε j i) ≠ 1} ≃ {j // (∏ i, ε j i) = -1} :=
   Equiv.subtypeEquivRight fun j ↦
-    Int.prod_ne_one_iff_eq_neg_one (fun i _ ↦ hε j i)
+    Finset.prod_ne_one_iff_eq_neg_one (fun i _ ↦ hε j i) (by decide)
 
 variable [CommRing A] [AddCommGroup V] [Module A V]
 

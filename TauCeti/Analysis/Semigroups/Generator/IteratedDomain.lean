@@ -58,20 +58,16 @@ omit [CompleteSpace X] in
 theorem realOperator_mem_domainPow {t : ℝ} {n : ℕ} {x : X}
     (hx : x ∈ S.generator.domainPow n) :
     S.realOperator t x ∈ S.generator.domainPow n := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-      obtain ⟨hxd, hAx⟩ := LinearPMap.mem_domainPow_succ.mp hx
-      have hxd' : x ∈ S.domain := by rwa [S.generator_domain] at hxd
-      have hmem : S.realOperator t x ∈ S.generator.domain := by
-        rw [S.generator_domain]
-        exact S.realOperator_mem_domain hxd'
-      refine LinearPMap.mem_domainPow_succ.mpr ⟨hmem, ?_⟩
-      have hcomm : S.generator ⟨S.realOperator t x, hmem⟩
-          = S.realOperator t (S.generator ⟨x, hxd⟩) :=
-        S.realOperator_generator_map ⟨x, hxd'⟩
-      rw [hcomm]
-      exact ih hAx
+  have hD : ∀ x (_hx : x ∈ S.generator.domain),
+      S.realOperator t x ∈ S.generator.domain := by
+    intro x hx
+    rw [S.generator_domain] at hx ⊢
+    exact S.realOperator_mem_domain hx
+  exact LinearPMap.map_mem_domainPow_of_intertwines S.generator S.generator
+    (S.realOperator t) hD (fun x hx => by
+      have hx' : x ∈ S.domain := by rwa [S.generator_domain] at hx
+      exact S.realOperator_generator_map ⟨x, hx'⟩) hx
+
 
 /-! ## Strong convergence of the scaled resolvents -/
 

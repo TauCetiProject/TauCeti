@@ -1,0 +1,332 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
+public import TauCeti.Topology.Algebra.Group.Subgroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
+
+/-!
+# The adelic unitary group as a product over the places
+
+Let `E` be a CM field, `s ∈ {±1}^ι` a sign vector, `G_∞(s) = U(diag s)(E_∞)` the archimedean
+adelic unitary group (`TauCeti.infiniteAdelicUnitaryGroup`), `G_f = U(1_n)(𝔸_f)` the finite one
+(`TauCeti.finiteAdelicUnitaryGroup`) and `G(s) = G_∞(s) × G_f` (`TauCeti.adelicUnitaryGroup`).
+
+Every infinite place `w` of `E` is complex, and reading the component at `w` of an infinite adele
+in `ℂ` through the embedding of `w` (`TauCeti.infiniteAdeleToComplex`) turns the conjugation of
+`E_∞` into complex conjugation. So `g ↦ (g_w)_w` is an isomorphism of topological groups from
+`G_∞(s)` onto the product over the infinite places of the complex unitary groups
+`U(diag s) ≅ U(p, q)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`), and `g ↦ (g_∞, g_f)` is
+one from `G(s)` onto `G_∞(s) × G_f` (`TauCeti.adelicUnitaryGroup.prodEquiv`).
+
+These isomorphisms carry product Haar measures to `G_∞(s)` and `G(s)`. Countability instances make
+those products well behaved. Every Haar measure on a σ-compact group is σ-finite
+(`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`), as Fubini and Tonelli for the products need,
+and on a product of second countable spaces the Borel σ-algebra is the product σ-algebra, so
+multiplication on the products is measurable. `G_∞(s)` and `U(diag s)(ℂ)` are second countable
+and σ-compact by the instances `Matrix.unitaryGroupOf.instSecondCountableTopology` and
+`Matrix.unitaryGroupOf.instSigmaCompactSpace`. `G_f` is second countable and locally compact,
+hence σ-compact, and `G(s)` is second countable with measurable multiplication, by instances in
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar`.
+
+## Main definitions
+
+* `TauCeti.infiniteAdelicUnitaryGroup.proj s w`: the component `G_∞(s) → U(diag s)(ℂ)` at `w`, and
+  `TauCeti.infiniteAdelicUnitaryGroup.ofPlaces s`: the element with prescribed components.
+* `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv E s`: `G_∞(s) ≃ ∏_w U(diag s)(ℂ)`.
+* `TauCeti.adelicUnitaryGroup.prodEquiv E s`: `G(s) ≃ G_∞(s) × G_f`.
+* `TauCeti.infiniteAdelicUnitaryGroup.size`: the size `∏_w ‖x_w‖` of `x ∈ G_∞(s)`, the product
+  over the infinite places of the operator norms of the components.
+
+## Main results
+
+* `TauCeti.infiniteAdelicUnitaryGroup.ext_proj`: elements of `G_∞(s)` with the same components at
+  every infinite place are equal.
+* `TauCeti.adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart`: the complex matrix of
+  `g ∈ G(s)` at `w` is the matrix of the component at `w` of `g_∞`.
+* `TauCeti.infiniteAdelicUnitaryGroup.one_le_norm_proj`,
+  `TauCeti.adelicUnitaryGroup.one_le_norm_archMatrixAt`: for `ι` nonempty, the components have
+  operator norm at least one.
+* `TauCeti.infiniteAdelicUnitaryGroup.one_le_size`, `continuous_size`, `size_one`, `size_mul_le`,
+  `size_inv`: the size is continuous, at least one, submultiplicative and invariant under
+  inversion.
+
+## Provenance
+
+Ported from `New.GInf` and `New.G` in `src/Lib/Adelic/Unitary/Defs.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean), where `G_∞(s)` is by definition the product over the
+infinite places of the complex unitary groups and `G(s)` is the product type `G_∞(s) × G_f`. Here
+they are `TauCeti.infiniteAdelicUnitaryGroup` and `TauCeti.adelicUnitaryGroup`, subgroups of
+`GL_n(E_∞)` and `GL_n(E_∞) × GL_n(𝔸_f)`, and the isomorphisms identify them with those products.
+The size and `one_le_size` follow the inline size and `New.le_prod_opNorm` in
+`grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+noncomputable section
+
+open NumberField Matrix
+open scoped NumberField.AdeleRing
+
+namespace TauCeti
+
+/-! ### `G_∞(s)` as a product over the infinite places -/
+
+namespace infiniteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ι : Type*}
+  [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
+
+variable (s) in
+/-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place `w`, read in `ℂ` through the
+embedding of `w`: the base change `unitaryGroupOf.map` along `infiniteAdeleToComplex E w`, whose
+target `U((diag s).map _)(ℂ)` is `U(diag s)(ℂ)`. -/
+def proj (w : InfinitePlace E) :
+    infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
+  (MulEquiv.subgroupCongr (by simp only [diagonal_map (map_zero _), map_intCast])).toMonoidHom.comp
+    (unitaryGroupOf.map (infiniteAdeleToComplex_star w))
+
+/-- The matrix of the component of `g ∈ G_∞(s)` at `w` is the matrix of `g` read in `ℂ` at `w`. -/
+@[simp]
+theorem coe_proj (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
+    ((proj s w g : GL ι ℂ) : Matrix ι ι ℂ) =
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (infiniteAdeleToComplex E w) := by
+  simp [proj]
+
+/-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place is continuous. -/
+theorem continuous_proj (w : InfinitePlace E) : Continuous (proj (E := E) s w) :=
+  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <| by
+    simpa only [Function.comp_def, coe_proj] using
+      unitaryGroupOf.continuous_val.matrix_map (continuous_infiniteAdeleToComplex w)
+
+open scoped Matrix.Norms.L2Operator in
+/-- For `ι` nonempty, the component at `w` of `g ∈ G_∞(s)` has operator norm at least one,
+regardless of the signs `s`. -/
+theorem one_le_norm_proj [Nonempty ι] (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
+    1 ≤ ‖((proj s w g : GL ι ℂ) : Matrix ι ι ℂ)‖ :=
+  one_le_norm_val_of_mem_unitaryGroupOf (diagonal_intCast_units_mem_unitary s) (proj s w g).property
+
+/-- Elements of `G_∞(s)` with the same components at every infinite place are equal. -/
+theorem ext_proj {g h : infiniteAdelicUnitaryGroup E s} (hgh : ∀ w, proj s w g = proj s w h) :
+    g = h :=
+  unitaryGroupOf.ext <| Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
+    rw [← coe_proj, ← coe_proj, hgh]
+
+variable (s) in
+/-- The element of `G_∞(s)` with prescribed components `p w ∈ U(diag s)(ℂ)` at the infinite places
+`w`. -/
+def ofPlaces (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :
+    infiniteAdelicUnitaryGroup E s :=
+  unitaryGroupOf.ofMatrix (isUnit_diagonal_intCast_units s)
+    (Matrix.of fun i j ↦ (infiniteAdeleHomeomorphPi E).symm fun w ↦
+      ((p w : GL ι ℂ) : Matrix ι ι ℂ) i j)
+    (Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
+      simpa [Matrix.map_mul, diagonal_map] using mem_unitaryGroupOf_iff.1 (p w).property)
+
+/-- The matrix of `ofPlaces s p` has, at every infinite place `w`, the entries of `p w`. -/
+@[simp]
+theorem coe_ofPlaces (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :
+    ((ofPlaces s p : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _) =
+      Matrix.of fun i j ↦ (infiniteAdeleHomeomorphPi E).symm fun w ↦
+        ((p w : GL ι ℂ) : Matrix ι ι ℂ) i j :=
+  unitaryGroupOf.val_ofMatrix _ _ _
+
+/-- The component at `w` of the element with components `p` is `p w`. -/
+@[simp]
+theorem proj_ofPlaces (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))
+    (w : InfinitePlace E) : proj s w (ofPlaces s p) = p w :=
+  unitaryGroupOf.ext <| by simp
+
+/-- The element with the components of `g` at the infinite places is `g`. -/
+@[simp]
+theorem ofPlaces_proj (g : infiniteAdelicUnitaryGroup E s) :
+    ofPlaces s (fun w ↦ proj s w g) = g :=
+  ext_proj fun w ↦ proj_ofPlaces _ w
+
+variable (E s) in
+/-- **`G_∞(s)` is the product of the complex unitary groups over the infinite places**: the
+components read in `ℂ`, `g ↦ (g_w)_w`, form an isomorphism of topological groups
+`G_∞(s) ≃ ∏_w U(diag s)(ℂ)`. -/
+def placeEquiv : infiniteAdelicUnitaryGroup E s ≃ₜ*
+    (InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) where
+  toFun g w := proj s w g
+  invFun := ofPlaces s
+  left_inv := ofPlaces_proj
+  right_inv p := funext (proj_ofPlaces p)
+  map_mul' g h := funext fun w ↦ map_mul (proj s w) g h
+  continuous_toFun := continuous_pi continuous_proj
+  continuous_invFun := by
+    refine (unitaryGroupOf.isClosedEmbedding_val
+      (isUnit_diagonal_intCast_units s)).continuous_iff.2 ?_
+    simp_rw [Function.comp_def, coe_ofPlaces]
+    exact continuous_pi fun i ↦ continuous_pi fun j ↦
+      (infiniteAdeleHomeomorphPi E).symm.continuous.comp <| continuous_pi fun w ↦
+        (unitaryGroupOf.continuous_val.comp (continuous_apply w)).matrix_elem i j
+
+/-- The component of `placeEquiv E s g` at `w` is the component of `g` at `w`. -/
+@[simp]
+theorem placeEquiv_apply (g : infiniteAdelicUnitaryGroup E s) (w : InfinitePlace E) :
+    placeEquiv E s g w = proj s w g :=
+  (rfl)
+
+/-- The inverse of `placeEquiv E s` is `ofPlaces s`. -/
+@[simp]
+theorem placeEquiv_symm_apply
+    (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :
+    (placeEquiv E s).symm p = ofPlaces s p :=
+  (rfl)
+
+end infiniteAdelicUnitaryGroup
+
+/-! ### The size of an element of `G_∞(s)` -/
+
+namespace infiniteAdelicUnitaryGroup
+
+open scoped Matrix.Norms.L2Operator
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ}
+
+/-- The size `‖x‖ = ∏_w ‖x_w‖` of `x ∈ G_∞(s)`: the product over the infinite places of the
+operator norms of the components of `x`. -/
+def size (x : infiniteAdelicUnitaryGroup E s) : ℝ :=
+  ∏ w : InfinitePlace E, ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖
+
+/-- The defining formula of `TauCeti.infiniteAdelicUnitaryGroup.size`. -/
+theorem size_def (x : infiniteAdelicUnitaryGroup E s) :
+    size x = ∏ w : InfinitePlace E, ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ :=
+  -- unfolds the definition
+  (rfl)
+
+/-- The size of an element of `G_∞(s)` is nonnegative. -/
+theorem size_nonneg (x : infiniteAdelicUnitaryGroup E s) : 0 ≤ size x :=
+  Finset.prod_nonneg fun _ _ ↦ norm_nonneg _
+
+/-- For `ι` nonempty, the size of an element of `G_∞(s)` is at least `1`, as each factor is. -/
+theorem one_le_size [Nonempty ι] (x : infiniteAdelicUnitaryGroup E s) : 1 ≤ size x :=
+  Finset.one_le_prod₀ fun w _ ↦ one_le_norm_proj w x
+
+/-- For `ι` nonempty, the identity of `G_∞(s)` has size `1`. -/
+@[simp]
+theorem size_one [Nonempty ι] : size (1 : infiniteAdelicUnitaryGroup E s) = 1 := by
+  simp [size_def]
+
+/-- The size is submultiplicative: `‖x y‖ ≤ ‖x‖ ‖y‖`, as the operator norm is at each place. -/
+theorem size_mul_le (x y : infiniteAdelicUnitaryGroup E s) : size (x * y) ≤ size x * size y := by
+  rw [size_def, size_def, size_def, ← Finset.prod_mul_distrib]
+  refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun w _ ↦ ?_
+  rw [map_mul, Subgroup.coe_mul, Units.val_mul]
+  exact norm_mul_le _ _
+
+/-- The size is invariant under inversion: at each place, an element of `U(diag s)(ℂ)` and its
+inverse have the same operator norm. -/
+@[simp]
+theorem size_inv (x : infiniteAdelicUnitaryGroup E s) : size x⁻¹ = size x := by
+  simp only [size_def, map_inv, Subgroup.coe_inv]
+  exact Finset.prod_congr rfl fun w _ ↦ norm_val_inv_of_mem_unitaryGroupOf
+    (diagonal_intCast_units_mem_unitary s) (proj s w x).property
+
+/-- The size is continuous on `G_∞(s)`. -/
+theorem continuous_size : Continuous (size (E := E) (s := s)) :=
+  continuous_finsetProd _ fun w _ ↦ continuous_norm.comp <|
+    Units.continuous_val.comp <| continuous_subtypeVal.comp (continuous_proj w)
+
+end infiniteAdelicUnitaryGroup
+
+/-! ### `G(s)` as the product of `G_∞(s)` and `G_f` -/
+
+namespace adelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
+
+variable (E) in
+/-- **`G(s)` is the product of `G_∞(s)` and `G_f`** as a topological group:
+`g ↦ (g_∞, g_f)`, the case of `Subgroup.prodContinuousMulEquiv` for
+`G(s) = G_∞(s).prod G_f`. -/
+def prodEquiv (s : ι → ℤˣ) :
+    adelicUnitaryGroup E s ≃ₜ* infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι :=
+  Subgroup.prodContinuousMulEquiv _ _
+
+variable {s : ι → ℤˣ}
+
+/-- `prodEquiv E s g = (g_∞, g_f)`. -/
+@[simp]
+theorem prodEquiv_apply (g : adelicUnitaryGroup E s) :
+    prodEquiv E s g = (infinitePart E s g, finitePart E s g) :=
+  Prod.ext (Subtype.ext ((Subgroup.coe_prodContinuousMulEquiv_apply_fst g).trans
+      (coe_infinitePart g).symm))
+    (Subtype.ext ((Subgroup.coe_prodContinuousMulEquiv_apply_snd g).trans (coe_finitePart g).symm))
+
+/-- The archimedean component of `(prodEquiv E s).symm x` is `x.1`. -/
+@[simp]
+theorem infinitePart_prodEquiv_symm
+    (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
+    infinitePart E s ((prodEquiv E s).symm x) = x.1 :=
+  Subtype.ext <| (coe_infinitePart _).trans
+    (congr_arg Prod.fst (Subgroup.coe_prodContinuousMulEquiv_symm_apply x))
+
+/-- The finite component of `(prodEquiv E s).symm x` is `x.2`. -/
+@[simp]
+theorem finitePart_prodEquiv_symm
+    (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
+    finitePart E s ((prodEquiv E s).symm x) = x.2 :=
+  Subtype.ext <| (coe_finitePart _).trans
+    (congr_arg Prod.snd (Subgroup.coe_prodContinuousMulEquiv_symm_apply x))
+
+/-- The archimedean matrix of `(prodEquiv E s).symm x` is that of `x.1`. -/
+@[simp]
+theorem prodEquiv_symm_apply_fst
+    (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
+    ((prodEquiv E s).symm x : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 =
+      (x.1 : GL ι (InfiniteAdeleRing E)) :=
+  congr_arg Prod.fst (Subgroup.coe_prodContinuousMulEquiv_symm_apply x)
+
+/-- The finite matrix of `(prodEquiv E s).symm x` is that of `x.2`. -/
+@[simp]
+theorem prodEquiv_symm_apply_snd
+    (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
+    ((prodEquiv E s).symm x : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 = (x.2 : GL ι 𝔸ᶠ[E]) :=
+  congr_arg Prod.snd (Subgroup.coe_prodContinuousMulEquiv_symm_apply x)
+
+/-- `(prodEquiv E s).symm (g, 1)` is the archimedean element `g` of `G(s)`. -/
+@[simp]
+theorem prodEquiv_symm_mk_one (g : infiniteAdelicUnitaryGroup E s) :
+    (prodEquiv E s).symm (g, 1) = ofInfinite E s g :=
+  Subtype.ext <| (Subgroup.coe_prodContinuousMulEquiv_symm_apply _).trans (coe_ofInfinite g).symm
+
+/-- `(prodEquiv E s).symm (1, g)` is the finite element `g` of `G(s)`. -/
+@[simp]
+theorem prodEquiv_symm_one_mk (g : finiteAdelicUnitaryGroup E ι) :
+    (prodEquiv E s).symm (1, g) = ofFinite E s g :=
+  Subtype.ext <| (Subgroup.coe_prodContinuousMulEquiv_symm_apply _).trans (coe_ofFinite g).symm
+
+/-- The complex matrix of `g ∈ G(s)` at an infinite place `w` is the matrix of the component at
+`w` of its archimedean part `g_∞`. -/
+theorem archMatrixAt_eq_coe_proj_infinitePart (w : InfinitePlace E) (g : adelicUnitaryGroup E s) :
+    archMatrixAt w g =
+      ((infiniteAdelicUnitaryGroup.proj s w (infinitePart E s g) : GL ι ℂ) : Matrix ι ι ℂ) := by
+  ext i j
+  simp
+
+open scoped Matrix.Norms.L2Operator in
+/-- For `ι` nonempty, at each infinite place, the complex matrix of an adelic unitary matrix has
+operator norm at least one, regardless of the signs of its form. -/
+theorem one_le_norm_archMatrixAt [Nonempty ι] (w : InfinitePlace E)
+    (g : adelicUnitaryGroup E s) : 1 ≤ ‖adelicUnitaryGroup.archMatrixAt w g‖ := by
+  rw [archMatrixAt_eq_coe_proj_infinitePart]
+  exact infiniteAdelicUnitaryGroup.one_le_norm_proj w _
+
+end adelicUnitaryGroup
+
+end TauCeti

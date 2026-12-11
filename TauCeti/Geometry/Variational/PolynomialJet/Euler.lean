@@ -166,6 +166,11 @@ theorem injective_field (a : α) :
 
 variable [Fintype ι]
 
+/-- With finitely many base directions, the total divergence is the sum over all directions. -/
+theorem totalDivergence_eq_sum (Θ : ι →₀ PolynomialJet R ι α) :
+    totalDivergence R ι α Θ = ∑ i, totalDeriv i (Θ i) := by
+  rw [totalDivergence_apply, Finsupp.sum_fintype _ _ fun i ↦ map_zero _]
+
 /-- The iterated total derivative `D_I = ∏ᵢ Dᵢ ^ I i` for a multi-index `I`: the monomial
 `TauCeti.multiIndexDeriv` in the commuting total derivatives. -/
 def iteratedTotalDeriv (I : ι →₀ ℕ) : Module.End R (PolynomialJet R ι α) :=
@@ -298,6 +303,14 @@ theorem evolutionaryDeriv_totalDeriv_comm (Q : α → PolynomialJet R ι α) (i 
       · simp [iteratedTotalDeriv_add_single_one]
     simp only [Derivation.leibniz, smul_eq_mul, map_add, hp, hv]
     ring
+
+/-- The prolonged evolutionary derivation commutes with the total divergence:
+`pr Q (∑ᵢ Dᵢ Bⁱ) = ∑ᵢ Dᵢ (pr Q Bⁱ)`. -/
+theorem evolutionaryDeriv_totalDivergence (Q : α → PolynomialJet R ι α)
+    (B : ι →₀ PolynomialJet R ι α) :
+    evolutionaryDeriv Q (totalDivergence R ι α B) =
+      totalDivergence R ι α (B.mapRange (evolutionaryDeriv Q) (map_zero _)) := by
+  simp [totalDivergence_eq_sum, evolutionaryDeriv_totalDeriv_comm]
 
 /-- The prolonged evolutionary derivation is `pr Q = ∑_(a,I) (D_I Qᵃ) ∂/∂uᵃ_I`. -/
 theorem evolutionaryDeriv_apply (Q : α → PolynomialJet R ι α) (p : PolynomialJet R ι α) :

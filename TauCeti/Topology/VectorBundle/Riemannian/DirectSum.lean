@@ -38,6 +38,10 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 * `TauCeti.HermitianSum 𝕜 E₁ E₂`: the direct sum of two bundles with inner products over `𝕜` on
   their fibres, with the orthogonal sum of their metrics.
 * `TauCeti.HermitianSum.toProd`: the identity of a fibre, onto `E₁ x × E₂ x`.
+* `TauCeti.HermitianSum.inl`, `TauCeti.HermitianSum.inr`: the isometric inclusions `v ↦ (v, 0)`
+  and `v ↦ (0, v)` of the fibres of the summands, continuous on total spaces
+  (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
+  `TauCeti.HermitianSum.continuous_totalSpaceMk_inr`).
 
 ## Main results
 
@@ -228,6 +232,72 @@ instance [NormedSpace 𝕜 V₁] [NormedSpace 𝕜 V₂] [VectorBundle 𝕜 V₁
   inferInstanceAs (VectorBundle 𝕜 (V₁ × V₂) (E₁ ×ᵇ E₂))
 
 end Bundle
+
+/-! ### The summand inclusions -/
+
+section Inclusion
+
+variable [RCLike 𝕜] [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace 𝕜 (E₁ x)]
+  [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace 𝕜 (E₂ x)]
+
+variable (𝕜 E₂) in
+/-- The inclusion `v ↦ (v, 0)` of the fibre of `E₁` into the fibre of `HermitianSum 𝕜 E₁ E₂`, a
+linear isometry for the orthogonal sum of the metrics. -/
+def inl (x : B) : E₁ x →ₗᵢ[𝕜] HermitianSum 𝕜 E₁ E₂ x where
+  toLinearMap := (toProd x).symm.toLinearMap ∘ₗ LinearMap.inl 𝕜 (E₁ x) (E₂ x)
+  norm_map' v := by
+    have h := norm_sq_apply (𝕜 := 𝕜) x ((toProd (E₂ := E₂) x).symm (v, (0 : E₂ x)))
+    rw [LinearEquiv.apply_symm_apply, norm_zero, zero_pow two_ne_zero, add_zero] at h
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+
+variable (𝕜 E₁) in
+/-- The inclusion `v ↦ (0, v)` of the fibre of `E₂` into the fibre of `HermitianSum 𝕜 E₁ E₂`, a
+linear isometry for the orthogonal sum of the metrics. -/
+def inr (x : B) : E₂ x →ₗᵢ[𝕜] HermitianSum 𝕜 E₁ E₂ x where
+  toLinearMap := (toProd x).symm.toLinearMap ∘ₗ LinearMap.inr 𝕜 (E₁ x) (E₂ x)
+  norm_map' v := by
+    have h := norm_sq_apply (𝕜 := 𝕜) x ((toProd (E₁ := E₁) x).symm ((0 : E₁ x), v))
+    rw [LinearEquiv.apply_symm_apply, norm_zero, zero_pow two_ne_zero, zero_add] at h
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+
+@[simp]
+theorem toProd_inl (x : B) (v : E₁ x) :
+    toProd (E₂ := E₂) x (inl 𝕜 E₂ x v) = (v, (0 : E₂ x)) :=
+  LinearEquiv.apply_symm_apply _ _
+
+@[simp]
+theorem toProd_inr (x : B) (v : E₂ x) :
+    toProd (E₁ := E₁) x (inr 𝕜 E₁ x v) = ((0 : E₁ x), v) :=
+  LinearEquiv.apply_symm_apply _ _
+
+variable [TopologicalSpace B] {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace 𝕜 V₁]
+  {V₂ : Type*} [NormedAddCommGroup V₂] [NormedSpace 𝕜 V₂]
+  [TopologicalSpace (TotalSpace V₁ E₁)] [TopologicalSpace (TotalSpace V₂ E₂)]
+  [FiberBundle V₁ E₁] [FiberBundle V₂ E₂] [VectorBundle 𝕜 V₁ E₁] [VectorBundle 𝕜 V₂ E₂]
+
+omit [NormedSpace 𝕜 V₁] [VectorBundle 𝕜 V₁ E₁] in
+variable (V₂) in
+/-- The inclusion `v ↦ (v, 0)` of `E₁` into `HermitianSum 𝕜 E₁ E₂` is continuous on total
+spaces. -/
+theorem continuous_totalSpaceMk_inl :
+    Continuous fun v : TotalSpace V₁ E₁ ↦
+      TotalSpace.mk' (V₁ × V₂) (E := HermitianSum 𝕜 E₁ E₂) v.proj (inl 𝕜 E₂ v.proj v.snd) :=
+  (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous_iff.2
+    (continuous_id.prodMk ((Trivialization.continuous_zeroSection (R := 𝕜) (F := V₂) (E := E₂)).comp
+      (FiberBundle.continuous_proj V₁ E₁)))
+
+omit [NormedSpace 𝕜 V₂] [VectorBundle 𝕜 V₂ E₂] in
+variable (V₁) in
+/-- The inclusion `v ↦ (0, v)` of `E₂` into `HermitianSum 𝕜 E₁ E₂` is continuous on total
+spaces. -/
+theorem continuous_totalSpaceMk_inr :
+    Continuous fun v : TotalSpace V₂ E₂ ↦
+      TotalSpace.mk' (V₁ × V₂) (E := HermitianSum 𝕜 E₁ E₂) v.proj (inr 𝕜 E₁ v.proj v.snd) :=
+  (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous_iff.2
+    (((Trivialization.continuous_zeroSection (R := 𝕜) (F := V₁) (E := E₁)).comp
+      (FiberBundle.continuous_proj V₂ E₂)).prodMk continuous_id)
+
+end Inclusion
 
 /-! ### Complex bundles as real bundles -/
 

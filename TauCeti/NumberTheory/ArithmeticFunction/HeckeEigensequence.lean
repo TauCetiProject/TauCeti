@@ -38,6 +38,8 @@ in particular by reduction to a residue ring, possibly with nilpotents or of cha
 * `TauCeti.IsHeckeEigensequence.apply_mul_of_coprime`: `a` is multiplicative at coprime indices.
 * `TauCeti.IsHeckeEigensequence.apply_prime_pow_add_two`: the recurrence
   `a (ℓ ^ (r + 2)) = a ℓ · a (ℓ ^ (r + 1)) - e ℓ · a (ℓ ^ r)` along the powers of a prime.
+* `TauCeti.IsHeckeEigensequence.apply_eq_of_forall_prime_le`: two normalized Hecke
+  eigensequences for the same `e` agreeing at the primes `p ≤ B` agree at every `1 ≤ n ≤ B`.
 * `TauCeti.isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow`: conversely, `a 1 = 1`,
   multiplicativity at coprime indices, the prime-power recurrences and the equations at the
   index `0` characterize a normalized Hecke eigensequence. This is the ring-valued form of
@@ -175,6 +177,33 @@ theorem apply_mul_of_coprime (h : IsHeckeEigensequence e a) {u v : ℕ} (huv : u
       mul_assoc, mul_assoc]
   · have hndvd : ¬ ℓ ∣ m * v := fun hd ↦ (hℓ.dvd_mul.mp hd).elim hℓm hℓv
     rw [ite_eq_right hndvd, ite_eq_right hℓm, sub_zero, sub_zero, mul_assoc]
+
+/-- **A normalized Hecke eigensequence is determined by its values at the primes.** Two normalized
+Hecke eigensequences for the same `e` that agree at every prime `p ≤ B` agree at every index
+`1 ≤ n ≤ B`. -/
+theorem apply_eq_of_forall_prime_le {b : ℕ → R} (ha : IsHeckeEigensequence e a)
+    (hb : IsHeckeEigensequence e b) {B : ℕ} (h : ∀ p : ℕ, p.Prime → p ≤ B → a p = b p) {n : ℕ}
+    (hn : n ≠ 0) (hnB : n ≤ B) : a n = b n := by
+  -- Strong induction on `n`: the Hecke recurrence at the least prime factor `ℓ` of `n = ℓ m`
+  -- expresses `a n` through `a ℓ`, `a m` and `a (m / ℓ)`.
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  rcases eq_or_ne n 1 with rfl | hn1
+  · rw [ha.apply_one, hb.apply_one]
+  obtain ⟨m, hm⟩ := Nat.minFac_dvd n
+  have hℓ := Nat.minFac_prime hn1
+  generalize n.minFac = ℓ at hm hℓ
+  subst hm
+  have hm0 : m ≠ 0 := right_ne_zero_of_mul hn
+  have hmlt : m < ℓ * m := by
+    simpa using Nat.mul_lt_mul_of_pos_right hℓ.one_lt (Nat.pos_of_ne_zero hm0)
+  have hℓB : ℓ ≤ B := (Nat.le_mul_of_pos_right ℓ (Nat.pos_of_ne_zero hm0)).trans hnB
+  rw [ha.apply_prime_mul hℓ, hb.apply_prime_mul hℓ, h ℓ hℓ hℓB, ih m hmlt hm0 (hmlt.le.trans hnB)]
+  split_ifs with hℓm
+  · have hle : m / ℓ ≤ m := Nat.div_le_self m ℓ
+    rw [ih (m / ℓ) (hle.trans_lt hmlt) (Nat.div_ne_zero_iff_of_dvd hℓm |>.2 ⟨hm0, hℓ.ne_zero⟩)
+      (hle.trans (hmlt.le.trans hnB))]
+  · rfl
 
 end IsHeckeEigensequence
 

@@ -58,6 +58,8 @@ forms on `Γ₁(N)` as an internal direct sum. Since `-1 ∈ Γ₀(N)` acts triv
 * `TauCeti.HalfIntegralForm.mem_charSpace_iff_nebentypus`: the nebentypus transformation law.
 * `TauCeti.HalfIntegralForm.isInternal_charSpace`: the forms on `Γ₁(N)` are the internal direct
   sum of the spaces `M_{k+1/2}(N, χ)`.
+* `TauCeti.HalfIntegralForm.iSup_inf_charSpace_of_invariant`: a diamond-invariant submodule is
+  the supremum of its intersections with the spaces `M_{k+1/2}(N, χ)`.
 * `TauCeti.HalfIntegralForm.charSpace_eq_bot_of_odd`: `M_{k+1/2}(N, χ) = 0` for odd `χ`.
 * `TauCeti.HalfIntegralForm.thetaPow_mem_charSpace_one`: `θ^{2k+1} ∈ M_{k+1/2}(N, 1)`.
 
@@ -158,29 +160,31 @@ theorem _root_.MDifferentiable.thetaSlash {f : ℍ → ℂ} (hf : MDifferentiabl
       (by simp : (0 : ℝ) < (Matrix.SpecialLinearGroup.mapGL ℝ g).det.val))).div
     ((mdifferentiable_thetaAutomorphy g).pow _) fun z ↦ pow_ne_zero _ (thetaAutomorphy_ne_zero g z)
 
-/-- **Slashing by `g ∈ Γ₀(4)` preserves the cusp condition**: the cusp quotient of `f ∣ g` at
+/-- **Cusp quotients of a slash.** For `g ∈ Γ₀(4)`, the cusp quotient of `f ∣ g` at
 `A ∈ SL(2, ℤ)` is that of `f` at `g A`, because `|j(g, z)|² = |c z + d|` and `c z + d` is a
 cocycle. -/
+theorem norm_thetaSlash_smul_div {g : SL(2, ℤ)} (hg : g ∈ Gamma0 4) (f : ℍ → ℂ) (A : SL(2, ℤ))
+    (z : ℍ) :
+    ‖thetaSlash k g f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) =
+      ‖f ((g * A) • z)‖ / ‖denom (g * A : SL(2, ℤ)) z‖ ^ ((2 * k + 1 : ℝ) / 2) := by
+  -- `|j(g, w)|^{2k+1} = |c w + d|^{(2k+1)/2}`, from `|j(g, w)|² = |c w + d|`
+  have hj : ‖thetaAutomorphy g (A • z)‖ ^ (2 * k + 1) =
+      ‖denom g (A • z : ℍ)‖ ^ ((2 * k + 1 : ℝ) / 2) := by
+    rw [ModularGroup.denom_apply, ← norm_thetaAutomorphy_sq_of_mem_Gamma0 hg,
+      ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
+    congr 1
+    push_cast
+    ring
+  have hcoc : denom (g * A : SL(2, ℤ)) z = denom g (A • z : ℍ) * denom A z :=
+    Matrix.SpecialLinearGroup.denom_mapGL_mul g A z
+  rw [thetaSlash_apply, norm_div, norm_pow, hj, hcoc, norm_mul,
+    Real.mul_rpow (norm_nonneg _) (norm_nonneg _), div_div, mul_smul]
+
+/-- **Slashing by `g ∈ Γ₀(4)` preserves the cusp condition**: the cusp quotient of `f ∣ g` at
+`A ∈ SL(2, ℤ)` is that of `f` at `g A` (`TauCeti.HalfIntegralForm.norm_thetaSlash_smul_div`). -/
 theorem BoundedAtCusps.thetaSlash {f : ℍ → ℂ} (hf : BoundedAtCusps k f) {g : SL(2, ℤ)}
     (hg : g ∈ Gamma0 4) : BoundedAtCusps k (thetaSlash k g f) := boundedAtCusps_iff.mpr fun A ↦ by
-  have key : (fun z : ℍ ↦
-      ‖HalfIntegralForm.thetaSlash k g f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2)) =
-      fun z : ℍ ↦ ‖f ((g * A) • z)‖ / ‖denom (g * A : SL(2, ℤ)) z‖ ^ ((2 * k + 1 : ℝ) / 2) := by
-    ext z
-    -- `|j(g, w)|^{2k+1} = |c w + d|^{(2k+1)/2}`, from `|j(g, w)|² = |c w + d|`
-    have hj : ‖thetaAutomorphy g (A • z)‖ ^ (2 * k + 1) =
-        ‖denom g (A • z : ℍ)‖ ^ ((2 * k + 1 : ℝ) / 2) := by
-      rw [ModularGroup.denom_apply, ← norm_thetaAutomorphy_sq_of_mem_Gamma0 hg,
-        ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-      congr 1
-      push_cast
-      ring
-    have hcoc : denom (g * A : SL(2, ℤ)) z = denom g (A • z : ℍ) * denom A z :=
-      Matrix.SpecialLinearGroup.denom_mapGL_mul g A z
-    rw [thetaSlash_apply, norm_div, norm_pow, hj, hcoc, norm_mul,
-      Real.mul_rpow (norm_nonneg _) (norm_nonneg _), div_div, mul_smul]
-  rw [key]
-  exact boundedAtCusps_iff.mp hf (g * A)
+  simpa only [norm_thetaSlash_smul_div hg] using boundedAtCusps_iff.mp hf (g * A)
 
 /-! ### Translation of forms -/
 
@@ -336,18 +340,27 @@ theorem thetaPow_mem_charSpace_one (hN : 4 ∣ N) :
 
 /-! ### The character decomposition -/
 
-/-- **The nebentypus spaces span**: every form of weight `k + 1/2` on `Γ₁(N)` is a sum of forms
-with characters, by simultaneous diagonalisation of the diamond operators of the finite abelian
-group `(ZMod N)ˣ`. -/
-theorem iSup_charSpace_eq_top (hN : 4 ∣ N) :
-    ⨆ χ : DirichletCharacter ℂ N, charSpace hN k χ = ⊤ := by
+/-- **Character decomposition of a diamond-invariant submodule**: a submodule `p` of the forms of
+weight `k + 1/2` on `Γ₁(N)` that is stable under every diamond operator is the supremum of its
+intersections with the nebentypus spaces, by simultaneous diagonalisation of the diamond operators
+of the finite abelian group `(ZMod N)ˣ`. -/
+theorem iSup_inf_charSpace_of_invariant (hN : 4 ∣ N)
+    (p : Submodule ℂ (HalfIntegralForm k (Gamma1 N)))
+    (hp : ∀ d : (ZMod N)ˣ, ∀ f ∈ p, diamondOpHom hN k d f ∈ p) :
+    ⨆ χ : DirichletCharacter ℂ N, p ⊓ charSpace hN k χ = p := by
   have : NeZero (Monoid.exponent (ZMod N)ˣ) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   have : NeZero (Monoid.exponent (ZMod N)ˣ : ℂ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne _)⟩
-  have h := iSup_iInf_eigenspace_unitHom_eq_top_of_commGroup (ρ := diamondOpHom hN k)
-    (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
-  rw [← h]
-  exact MulChar.equivToUnitHom.iSup_congr fun χ ↦ by
-    simp only [charSpace_def, MulChar.coe_equivToUnitHom]
+  refine (MulChar.equivToUnitHom.iSup_congr fun χ ↦ ?_).trans
+    (iSup_inf_iInf_eigenspace_unitHom_of_invariant_of_commGroup (ρ := diamondOpHom hN k)
+      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne')) p hp)
+  simp only [charSpace_def, MulChar.coe_equivToUnitHom]
+
+/-- **The nebentypus spaces span**: every form of weight `k + 1/2` on `Γ₁(N)` is a sum of forms
+with characters. -/
+theorem iSup_charSpace_eq_top (hN : 4 ∣ N) :
+    ⨆ χ : DirichletCharacter ℂ N, charSpace hN k χ = ⊤ := by
+  simpa only [top_inf_eq] using
+    iSup_inf_charSpace_of_invariant (k := k) hN ⊤ fun _ _ _ ↦ Submodule.mem_top
 
 /-- **The nebentypus spaces are independent.** -/
 theorem iSupIndep_charSpace (hN : 4 ∣ N) : iSupIndep (charSpace (k := k) hN) := by

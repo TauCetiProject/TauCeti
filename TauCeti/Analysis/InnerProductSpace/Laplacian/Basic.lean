@@ -78,6 +78,8 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   equivalence `e`, `Δ (f ∘ e) x = ∑ᵢ D²f (e x) (e bᵢ, e bᵢ)` along an orthonormal basis `b`.
 * `TauCeti.laplacian_comp_toEuclideanCLE_apply`: for an invertible matrix `T`, the Laplacian of
   `u ∘ T` is the constant-coefficient operator with matrix `T Tᵀ` applied to `u`.
+* `TauCeti.laplacian_comp_ofLp_apply`: for a function `f` on the sup-normed `ι → ℝ` read on
+  `EuclideanSpace ℝ ι` through `WithLp.ofLp`, the Laplacian is `∑ᵢ ∂ᵢ∂ᵢ f`.
 * `TauCeti.laplacian_comp_add_right`: translation invariance of `Δ`.
 * `TauCeti.laplacian_comp_sub_left`: invariance of `Δ` under the point reflection `y ↦ a - y`.
 * `TauCeti.laplacian_comp_homothety_right`: `Δ` scales by `c ^ 2` under
@@ -370,6 +372,19 @@ theorem laplacian_comp_continuousLinearEquiv_right_apply [NormedSpace ℝ E'] {�
   congr 1
   funext j
   fin_cases j <;> rfl
+
+/-- **The Laplacian in the coordinates of `ι → ℝ`.** For a function `f` on the sup-normed space
+`ι → ℝ`, read on Euclidean space through `WithLp.ofLp`, the Laplacian is the sum
+`∑ᵢ ∂ᵢ∂ᵢ f` of the second derivatives of `f` along the coordinate vectors `Pi.single i 1`. No
+differentiability hypothesis is needed. -/
+theorem laplacian_comp_ofLp_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (f : (ι → ℝ) → F)
+    (x : EuclideanSpace ℝ ι) :
+    Δ (fun y : EuclideanSpace ℝ ι => f y.ofLp) x =
+      ∑ i, fderiv ℝ (fderiv ℝ f) x.ofLp (Pi.single i 1) (Pi.single i 1) := by
+  have h := laplacian_comp_continuousLinearEquiv_right_apply
+    (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι => ℝ) (EuclideanSpace.basisFun ι ℝ) f x
+  simpa [Function.comp_def, iteratedFDeriv_two_apply, PiLp.coe_continuousLinearEquiv,
+    PiLp.ofLp_single] using h
 
 open Matrix in
 /-- **The Laplacian after a linear change of variables by a matrix.** For a square matrix `T`

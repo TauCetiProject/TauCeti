@@ -13,7 +13,14 @@ public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
 `SimpleGraph.HasExtensionPropertyUpTo` restricts the requests in the full
 `SimpleGraph.HasExtensionProperty` to a given total size.
 `SimpleGraph.HasExtensionPropertyUpTo.mono` lowers the bound, and
-`SimpleGraph.hasExtensionProperty_iff` characterizes full extension by all finite bounds.
+`SimpleGraph.hasExtensionProperty_iff` characterizes full extension by all finite bounds. At the
+bound `0` only the empty request remains, so the property says that the graph has a vertex
+(`SimpleGraph.hasExtensionPropertyUpTo_zero_iff`).
+
+Over a family of at most `d` vertices, a graph with the extension property up to `d` has a vertex
+outside the family realising any adjacency pattern compatible with the repetitions in the family
+(`SimpleGraph.HasExtensionPropertyUpTo.exists_adj_iff`); with full extension the family may be any
+finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`).
 -/
 
 public section
@@ -49,6 +56,18 @@ theorem HasExtensionPropertyUpTo.mono {G : SimpleGraph V} {d d' : ℕ}
     (h : G.HasExtensionPropertyUpTo d') (hd : d ≤ d') : G.HasExtensionPropertyUpTo d :=
   hasExtensionPropertyUpTo_antitone G hd h
 
+/-- The extension property up to `0` only asks for a witness of the empty request, so it holds
+exactly when the graph has a vertex. -/
+@[simp]
+theorem hasExtensionPropertyUpTo_zero_iff (G : SimpleGraph V) :
+    G.HasExtensionPropertyUpTo 0 ↔ Nonempty V := by
+  rw [hasExtensionPropertyUpTo_def]
+  refine ⟨fun h => ?_, fun ⟨x⟩ s t _ hst => ?_⟩
+  · obtain ⟨z, -⟩ := h ∅ ∅ (Finset.disjoint_empty_left _) (by simp)
+    exact ⟨z⟩
+  · obtain ⟨rfl, rfl⟩ : s = ∅ ∧ t = ∅ := by simpa using hst
+    exact ⟨x, by simp⟩
+
 /-- A graph with the full extension property has the bounded extension property at any bound. -/
 theorem HasExtensionProperty.hasExtensionPropertyUpTo {G : SimpleGraph V}
     (h : G.HasExtensionProperty) (d : ℕ) : G.HasExtensionPropertyUpTo d := by
@@ -65,5 +84,41 @@ theorem hasExtensionProperty_iff (G : SimpleGraph V) :
   simp only [hasExtensionProperty_def, hasExtensionPropertyUpTo_def]
   intro h s t hst
   exact h (s.card + t.card) s t hst le_rfl
+
+/-- Over a finite family of at most `d` vertices, a graph with the extension property up to `d`
+has a vertex outside the family whose adjacencies to the members follow any prescribed pattern
+compatible with the repetitions in the family. -/
+theorem HasExtensionPropertyUpTo.exists_adj_iff {G : SimpleGraph V} {d : ℕ}
+    (hG : G.HasExtensionPropertyUpTo d) {ι : Type*} [Finite ι] (a : ι → V) (p : ι → Prop)
+    (hp : ∀ i j, a i = a j → (p i ↔ p j)) (hι : Nat.card ι ≤ d) :
+    ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i := by
+  classical
+  have := Fintype.ofFinite ι
+  -- The request lists the members whose pattern holds positively and the others negatively.
+  obtain ⟨x, hxt, hs, ht⟩ := (hasExtensionPropertyUpTo_def G d).mp hG
+    ((Finset.univ.filter p).image a) ((Finset.univ.filter fun i => ¬ p i).image a) (by
+      simp only [Finset.disjoint_left, Finset.mem_image, Finset.mem_filter_univ]
+      rintro _ ⟨i, hi, rfl⟩ ⟨j, hj, hji⟩
+      exact hj ((hp j i hji).mpr hi)) (by
+      refine (add_le_add Finset.card_image_le Finset.card_image_le).trans ?_
+      rwa [Finset.card_filter_add_card_filter_not, Finset.card_univ,
+        ← Nat.card_eq_fintype_card])
+  have hadj (i : ι) : G.Adj x (a i) ↔ p i := by
+    by_cases hi : p i
+    · exact iff_of_true (hs _ (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))) hi
+    · exact iff_of_false (ht _ (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))) hi
+  refine ⟨x, fun i => ?_, hadj⟩
+  by_cases hi : p i
+  · exact ((hadj i).mpr hi).ne
+  · rintro rfl
+    exact hxt (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))
+
+/-- Over any finite family of vertices, a graph with the extension property has a vertex outside
+the family whose adjacencies to the members follow any prescribed pattern compatible with the
+repetitions in the family. -/
+theorem HasExtensionProperty.exists_adj_iff {G : SimpleGraph V} (hG : G.HasExtensionProperty)
+    {ι : Type*} [Finite ι] (a : ι → V) (p : ι → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
+    ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i :=
+  (hG.hasExtensionPropertyUpTo _).exists_adj_iff a p hp le_rfl
 
 end SimpleGraph

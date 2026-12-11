@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 
 /-!
@@ -90,38 +89,22 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
         let Mw : Matrix m n ℂ :=
           M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w)
         Mwᴴ * Mw = 1 := by
-  let ψ (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hψ_apply (w : InfinitePlace E) (a : InfiniteAdeleRing E) :
-      ψ w a = InfinitePlace.Completion.extensionEmbedding w (a w) := by
-    rw [RingHom.comp_apply]
-    exact congrArg (InfinitePlace.Completion.extensionEmbedding w)
-      (Pi.evalRingHom_apply (fun v : InfinitePlace E ↦ v.Completion) w a)
-  have hψ (w : InfinitePlace E) (a : InfiniteAdeleRing E) : ψ w (star a) = star (ψ w a) := by
-    rw [hψ_apply, hψ_apply]
-    exact InfiniteAdeleRing.extensionEmbedding_star_apply a w
   have hmap (w : InfinitePlace E) :
-      (Mᴴ * M).map (ψ w) =
+      (Mᴴ * M).map (TauCeti.infiniteAdeleToComplex E w) =
         (M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w))ᴴ *
           M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
-    rw [Matrix.map_mul, Matrix.conjTranspose_map (ψ w) (hψ w)]
-    have hM : M.map (ψ w) = M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
+    have hM : M.map (TauCeti.infiniteAdeleToComplex E w) =
+        M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
       ext i j
-      simp only [Matrix.map_apply, hψ_apply]
-    rw [hM]
+      rw [map_apply, map_apply, TauCeti.infiniteAdeleToComplex_apply]
+    rw [Matrix.map_mul, Matrix.conjTranspose_map _ (TauCeti.infiniteAdeleToComplex_star w), hM]
   constructor
   · intro h w
     dsimp only
     rw [← hmap w, h, Matrix.map_one _ (map_zero _) (map_one _)]
   · intro hinf
-    ext i j
-    funext w
-    apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-    have hij := congr_fun₂ ((hmap w).trans (hinf w)) i j
-    have h1 : (1 : Matrix n n (InfiniteAdeleRing E)).map (ψ w) = 1 :=
-      Matrix.map_one _ (map_zero _) (map_one _)
-    rw [← h1] at hij
-    simpa only [Matrix.map_apply, hψ_apply] using hij
+    refine Matrix.ext_map_infiniteAdeleToComplex fun w ↦ ?_
+    rw [hmap w, hinf w, Matrix.map_one _ (map_zero _) (map_one _)]
 
 end Matrix
 

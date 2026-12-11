@@ -61,6 +61,9 @@ with one defined as a formal power series, such as the Lefschetz zeta function o
   sums to products in the Novikov series.
 * `TauCeti.NovikovSeries.hasSum_log_one_sub`: for `a` in the positive ideal,
   `log (1 - a) = -∑ aⁿ⁺¹ / (n + 1)` in the Novikov series.
+* `TauCeti.NovikovSeries.hasSum_log_one_add_single` and
+  `TauCeti.NovikovSeries.coeff_log_one_add_single_succ_nsmul`: for `N A > 0`,
+  `log (1 + β e^A) = ∑ₙ (-1)ⁿ βⁿ⁺¹ / (n + 1) e^((n + 1) • A)`.
 * `TauCeti.NovikovSeries.mul_degreeDerivation_log`: the logarithmic derivative of the logarithm
   along a degree derivation.
 * `TauCeti.NovikovSeries.exp_sub_exp_mem_periodFiltration_iff`: for series of the positive ideal,
@@ -182,6 +185,34 @@ theorem hasSum_log_one_sub {a : nonnegSubring K N} (ha : a ∈ posIdeal K N) :
     simp only [Function.comp_apply, NegMemClass.coe_neg, coe_smul_nonnegSubring,
       SubmonoidClass.coe_pow]
   · simp
+
+/-- **The logarithm of `1 + β e^A`**, for `N A > 0`, is the series
+`∑ₙ (-1)ⁿ βⁿ⁺¹ / (n + 1) e^((n + 1) • A) = β e^A - β² e^(2A) / 2 + ⋯`. -/
+theorem hasSum_log_one_add_single {A : H} (hA : 0 < N A) (β : K) :
+    HasSum (fun n : ℕ => (single ((n + 1) • A) ((-1) ^ n * (((n + 1 : ℕ) : ℚ)⁻¹ • β ^ (n + 1))) :
+        NovikovSeries K H N))
+      (NormedSpace.log (1 + single A β)) := by
+  have hlog := hasSum_log_one_sub (single_mem_posIdeal hA (-β))
+  -- Read the element `⟨single A (-β), _⟩` of the nonnegative subring as the series itself.
+  dsimp only at hlog
+  -- Each term `-(1 / (n + 1)) (-β e^A)ⁿ⁺¹` is the monomial `(-1)ⁿ βⁿ⁺¹ / (n + 1) e^((n + 1) • A)`.
+  have hterm (n : ℕ) : -(((n + 1 : ℕ) : ℚ)⁻¹ • (single A (-β) : NovikovSeries K H N) ^ (n + 1)) =
+      single ((n + 1) • A) ((-1) ^ n * (((n + 1 : ℕ) : ℚ)⁻¹ • β ^ (n + 1))) := by
+    rw [single_pow, smul_single, ← single_neg]
+    congr 1
+    rw [Algebra.smul_def, Algebra.smul_def]
+    ring
+  have hone : (1 - single A (-β) : NovikovSeries K H N) = 1 + single A β := by
+    rw [single_neg, sub_neg_eq_add]
+  rwa [funext hterm, hone] at hlog
+
+/-- The coefficient of `log (1 + β e^A)` at `(n + 1) • A` is `(-1)ⁿ βⁿ⁺¹ / (n + 1)`. -/
+theorem coeff_log_one_add_single_succ_nsmul {A : H} (hA : 0 < N A) (β : K) (n : ℕ) :
+    (NormedSpace.log (1 + single A β : NovikovSeries K H N)).coeff ((n + 1) • A) =
+      (-1) ^ n * (((n + 1 : ℕ) : ℚ)⁻¹ • β ^ (n + 1)) :=
+  coeff_of_hasSum_single (g := fun n : ℕ => (n + 1) • A)
+    ((N.nsmul_left_injective_of_map_ne_zero hA.ne').comp (add_left_injective 1))
+    (hasSum_log_one_add_single hA β) n
 
 /-- A degree derivation differentiates the logarithm of a principal unit of the nonnegative
 subring logarithmically: `u * D (log u) = D u`, read in the Novikov series. -/

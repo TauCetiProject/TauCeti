@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
 public import TauCeti.Analysis.InnerProductSpace.Radial.Clamp
 
@@ -16,7 +17,14 @@ thrice-punctured sphere moves points along the rays from `c_q`, which are the li
 angle of the end. So on the side of the circle of radius `a` where it is constant along its rays it
 sends the end lift at `z` to the end lift at the point of the same angle on the circle of radius
 `a`: for `a` the radius of the circle `s_q = h`, to the end lift at `h + i Im z`
-(`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_cylindricalEndLift`).
+(`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_cylindricalEndLift`), and in real coordinates
+the point `(s, t)` of the end to `(h, t)`
+(`TauCeti.ThricePuncturedSphere.Puncture.realChart_radialClamp_realChart_cylindricalEndLift`).
+
+A radial clamp about the center `0` of the output end which pulls the outside of a circle of radius
+`a > 1` onto it, and is the identity inside a circle of radius `b > 1`, keeps the thrice-punctured
+sphere `ℂ ∖ {0, 1}` in itself
+(`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_endCenter_inf_ne_zero_and_ne_one`).
 -/
 
 public section
@@ -47,5 +55,31 @@ theorem radialClamp_cylindricalEndLift {h b : ℝ} {z : ℂ}
   congr 3
   push_cast
   linear_combination 2 * (π : ℂ) * Complex.re_add_im z
+
+/-- **A radial clamp onto the circle `s_q = h` of an end, in real coordinates.** It moves the point
+`(s, t)` of the end `q`, on the side of that circle where the clamp is constant along its ray, onto
+the point `(h, t)`. -/
+theorem realChart_radialClamp_realChart_cylindricalEndLift {h b s : ℝ}
+    (hs : (q.endRadius s - q.endRadius h) / (b - q.endRadius h) ≤ 0) (t : ℝ) :
+    TauCeti.Complex.realChart (radialClamp q.endCenter (q.endRadius h) b)
+        (TauCeti.Complex.realChart q.cylindricalEndLift (s, t)) =
+      TauCeti.Complex.realChart q.cylindricalEndLift (h, t) := by
+  rw [TauCeti.Complex.realChart_mk q.cylindricalEndLift s,
+    TauCeti.Complex.realChart_mk _ h, TauCeti.Complex.realChart_apply,
+    ContinuousLinearEquiv.symm_apply_apply, radialClamp_cylindricalEndLift (by simpa using hs)]
+  simp
+
+/-- A radial clamp about the center `0` of the output end which pulls the outside of a circle of
+radius `a` onto it and is the identity inside the circle of radius `b`, for `a > b > 1`, keeps the
+points of the thrice-punctured sphere `ℂ ∖ {0, 1}` in it. -/
+theorem radialClamp_endCenter_inf_ne_zero_and_ne_one {a b : ℝ} (hb : 1 < b) (hba : b < a)
+    {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) :
+    radialClamp inf.endCenter a b w ≠ 0 ∧ radialClamp inf.endCenter a b w ≠ 1 := by
+  rw [endCenter_inf]
+  rcases le_or_gt ‖w‖ b with h | h
+  · rwa [radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by simpa using h))]
+  · have hn := lt_norm_radialClamp_sub (c := (0 : ℂ)) hba (by simpa using h)
+    rw [sub_zero] at hn
+    exact ne_zero_and_ne_one_of_one_lt_norm (by linarith)
 
 end TauCeti.ThricePuncturedSphere.Puncture

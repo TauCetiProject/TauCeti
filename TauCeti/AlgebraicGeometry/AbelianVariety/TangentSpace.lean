@@ -202,6 +202,11 @@ theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
     ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed A.toOver.hom
       A.isClosed_singleton_zeroPoint]
 
+/-- The dimension of an abelian variety is nonnegative. -/
+theorem dim_nonneg (A : AbelianVariety K) : 0 ≤ A.dim := by
+  rw [← finrank_tangentSpace_eq_dim]
+  exact_mod_cast Nat.zero_le _
+
 end
 
 /-- The differential on `TangentSpace` of an abelian variety homomorphism at the identity.
@@ -268,6 +273,11 @@ lemma tangentSpaceMap_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C
       (IsLocalRing.cotangentSpaceMap_comp_apply
         (stalkMapZeroPoint f).hom (stalkMapZeroPoint g).hom m)
   rw [h]
+
+/-- The differential of a composite, applied to a tangent vector. -/
+lemma tangentSpaceMap_comp_apply {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C)
+    (v : A.TangentSpace) : tangentSpaceMap (f ≫ g) v = tangentSpaceMap g (tangentSpaceMap f v) := by
+  rw [tangentSpaceMap_comp, LinearMap.comp_apply]
 
 end AbelianVariety
 

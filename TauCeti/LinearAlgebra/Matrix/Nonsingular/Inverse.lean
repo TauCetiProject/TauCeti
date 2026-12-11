@@ -44,6 +44,9 @@ When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either o
 `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
 (`Matrix.commute_inv_mul_of_mul_mul_eq`).
 
+For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
+(`Matrix.inv_mul_eq_one_sub_inv_mul`).
+
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
 By the cofactor formula, the last diagonal entry of the inverse of a matrix of size `k + 1` is
@@ -203,6 +206,11 @@ theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
     A⁻¹ *ᵥ (A *ᵥ v) = v := by
   rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
+
+/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`. -/
+theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
+    M⁻¹ * A = 1 - M⁻¹ * N := by
+  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
 
 end Matrix
 

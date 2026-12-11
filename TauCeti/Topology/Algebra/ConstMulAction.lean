@@ -69,6 +69,8 @@ injective, the orbit projection is an open partial homeomorphism onto its image.
   points whose whole orbit lies in an open set form an open set.
 * `TopologicalSpace.Opens.invariantCore`: the largest invariant open subset of an open set, under
   a continuous action of a compact monoid, together with the restricted action on it.
+* `TauCeti.exists_isOpen_forall_smul_mem_subset`: under a continuous action of a compact monoid,
+  every neighbourhood of a fixed point contains an invariant open neighbourhood.
 * `TauCeti.isCompact_orbit`: every orbit of a continuous action of a compact monoid is compact.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
@@ -694,3 +696,23 @@ theorem coe_smul_invariantCore (U : Opens X) (g : G) (x : U.invariantCore G) :
   rfl
 
 end TopologicalSpace.Opens
+
+namespace TauCeti
+
+open scoped Topology in
+/-- **Invariant neighbourhoods of fixed points.** Under a jointly continuous action of a compact
+monoid, every neighbourhood `s` of a fixed point `x` contains an invariant open neighbourhood of
+`x`: the invariant core of the interior of `s`. -/
+theorem exists_isOpen_forall_smul_mem_subset {G X : Type*} [Monoid G] [MulAction G X]
+    [TopologicalSpace G] [CompactSpace G] [TopologicalSpace X] [ContinuousSMul G X] {x : X}
+    (hx : ∀ g : G, g • x = x) {s : Set X} (hs : s ∈ 𝓝 x) :
+    ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ (∀ g : G, ∀ y ∈ W, g • y ∈ W) ∧ W ⊆ s := by
+  let U : TopologicalSpace.Opens X := ⟨interior s, isOpen_interior⟩
+  refine ⟨U.invariantCore G, (U.invariantCore G).isOpen,
+    TopologicalSpace.Opens.mem_invariantCore.2 fun g ↦ ?_,
+    fun g _ hy ↦ TopologicalSpace.Opens.smul_mem_invariantCore hy g,
+    fun _ hy ↦ interior_subset (TopologicalSpace.Opens.invariantCore_le G U hy)⟩
+  rw [hx g]
+  exact mem_interior_iff_mem_nhds.2 hs
+
+end TauCeti

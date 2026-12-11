@@ -462,13 +462,10 @@ theorem isSymplectic_mpullback_subtype_val_mextDerivₗ_annihilatorLiouvilleForm
   haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
   haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
   by
-  refine ⟨(SmoothForm.isClosed_mextDerivₗ _).mpullback _ _, ?_⟩
-  rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft]
-  intro z v hv
-  exact ((SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_subtype_val_iff z).2
-    (hξ.nondegenerate_bilinFormAt_mextDerivₗ_annihilatorLiouvilleForm
-      (hξ.mem_annihilatorPunctured.1 z.property))).1 v fun w ↦
-      (SmoothForm.bilinFormAt_apply _ z v w).trans (hv w)
+  exact ⟨(SmoothForm.isClosed_mextDerivₗ _).mpullback _ _,
+    SmoothTwoForm.isNondegenerate_mpullback_subtype_val_of_forall fun z ↦
+      hξ.nondegenerate_bilinFormAt_mextDerivₗ_annihilatorLiouvilleForm
+        (hξ.mem_annihilatorPunctured.1 z.property)⟩
 
 end IsContactDistribution
 

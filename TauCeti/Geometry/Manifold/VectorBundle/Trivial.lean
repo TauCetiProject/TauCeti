@@ -71,6 +71,12 @@ theorem contMDiff_mk_iff {b : M → B} {f : M → F} :
       ContMDiff J I n b ∧ ContMDiff J 𝓘(𝕜, F) n f :=
   (forall_congr' fun _ ↦ contMDiffAt_mk_iff).trans forall_and
 
+/-- The fibre coordinate `TotalSpace.snd` of the total space of the trivial bundle is smooth. -/
+theorem contMDiff_snd :
+    ContMDiff (I.prod 𝓘(𝕜, F)) 𝓘(𝕜, F) n fun p : TotalSpace F (Trivial B F) ↦ p.snd :=
+  ((contMDiff_mk_iff (b := fun p : TotalSpace F (Trivial B F) ↦ p.proj)
+    (f := fun p ↦ p.snd)).1 contMDiff_id).2
+
 /-- A section of the trivial bundle is differentiable at a point exactly when its fibre map into
 `F` is differentiable there. -/
 theorem mdifferentiableAt_section_iff {σ : B → F} {x : B} :
@@ -109,10 +115,8 @@ total spaces of the trivial bundles `B × F` and `B × F'`. -/
 theorem contMDiff_totalSpace_map (L : F →L[𝕜] F') :
     ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) n
       (fun p : TotalSpace F (Trivial B F) ↦
-        TotalSpace.mk' F' (E := Trivial B F') p.proj (L p.snd)) := by
-  have hid := (contMDiff_mk_iff (b := fun p : TotalSpace F (Trivial B F) ↦ p.proj)
-    (f := fun p ↦ p.snd)).1 (contMDiff_id (I := I.prod 𝓘(𝕜, F)) (n := n))
-  exact contMDiff_mk_iff.2 ⟨hid.1, L.contMDiff.comp hid.2⟩
+        TotalSpace.mk' F' (E := Trivial B F') p.proj (L p.snd)) :=
+  contMDiff_mk_iff.2 ⟨Bundle.contMDiff_proj _, L.contMDiff.comp contMDiff_snd⟩
 
 /-- The underlying `F`-valued function of a smooth section of the trivial bundle is smooth. -/
 theorem _root_.ContMDiffSection.contMDiff_coe_trivial (s : Cₛ^n⟮I; F, Trivial B F⟯) :
@@ -131,9 +135,8 @@ def diffeomorphProd :
   invFun q := ⟨q.1, q.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  contMDiff_toFun := (Bundle.contMDiff_proj (Trivial B F)).prodMk
-    ((contMDiff_mk_iff (f := fun p : TotalSpace F (Trivial B F) ↦ p.snd)).mp contMDiff_id).2
-  contMDiff_invFun := contMDiff_mk_iff.mpr ⟨contMDiff_fst, contMDiff_snd⟩
+  contMDiff_toFun := (Bundle.contMDiff_proj (Trivial B F)).prodMk Trivial.contMDiff_snd
+  contMDiff_invFun := contMDiff_mk_iff.mpr ⟨contMDiff_fst, _root_.contMDiff_snd⟩
 
 /-- Forward formula for `Bundle.Trivial.diffeomorphProd`. -/
 @[simp]

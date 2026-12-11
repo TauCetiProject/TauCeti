@@ -67,8 +67,9 @@ ring with the strong rank condition that homology has rank one
 (`TauCeti.finrank_singularHomology₀_eq_one`).
 With coefficients in a ring with the strong rank condition, such as a field, the rank of reduced
 zeroth homology is therefore the number of path components other than that of the point
-(`TauCeti.rank_reducedSingularHomologyFunctor_zero`). With coefficients in any nontrivial ring, a
-nonempty space with vanishing reduced zeroth homology is path-connected.
+(`TauCeti.rank_reducedSingularHomologyFunctor_zero`), one less than the number of path components
+when it is finite (`TauCeti.finrank_reducedSingularHomologyFunctor_zero`). With coefficients in
+any nontrivial ring, a nonempty space with vanishing reduced zeroth homology is path-connected.
 
 In abelian coefficients, the class of a point and the augmentation commute with the maps induced by
 a morphism of coefficients `φ : R ⟶ R'` (`TauCeti.singularHomology₀Section_coefficient_naturality`,
@@ -597,6 +598,17 @@ theorem rank_reducedSingularHomologyFunctor_zero {X : TopCat.{w}} (x : X) :
   have := ((ModuleCat.coprodIsoDirectSum _).symm ≪≫
     (reducedSingularHomology₀Iso (ModuleCat.of K K) x).symm).toLinearEquiv.rank_eq
   simpa only [rank_directSum, Module.rank_self, Cardinal.sum_const', mul_one] using this.symm
+
+/-- **The dimension of reduced zeroth homology.** With coefficients in a ring with the strong rank
+condition, the reduced zeroth singular homology of `X` has rank one less than the number of path
+components of `X` when there are finitely many; when there are infinitely many, both sides
+are `0`. -/
+theorem finrank_reducedSingularHomologyFunctor_zero {X : TopCat.{w}} (x : X) :
+    Module.finrank K ((reducedSingularHomologyFunctor (ModuleCat.of K K) 0).obj X) =
+      Nat.card (ZerothHomotopy X) - 1 := by
+  rw [Module.finrank, rank_reducedSingularHomologyFunctor_zero x, Cardinal.toNat_mk]
+  -- The other path components are the complement of `{ZerothHomotopy.mk x}`.
+  exact (Nat.card_coe_set_eq {ZerothHomotopy.mk x}ᶜ).trans (by simp)
 
 end Rank
 

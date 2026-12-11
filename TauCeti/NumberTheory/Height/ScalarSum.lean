@@ -76,6 +76,12 @@ theorem scalarSumHeight_comp_equiv (e : κ ≃ ι) (x : ι → F) :
     scalarSumHeight (x ∘ e) = scalarSumHeight x :=
   Equiv.sum_comp e (fun i ↦ absLogHeight₁ (x i))
 
+/-- The scalar-sum height of a tuple indexed by `Option ι` splits off the height of the
+coordinate at `none`. In particular, a coordinate fixed at one contributes zero. -/
+theorem scalarSumHeight_option (x : Option ι → F) :
+    scalarSumHeight x = absLogHeight₁ (x none) + scalarSumHeight (x ∘ some) := by
+  simp only [scalarSumHeight_def, Fintype.sum_option, Function.comp_apply]
+
 /-- Coordinatewise inversion preserves the scalar-sum height, including zero coordinates. -/
 @[simp]
 theorem scalarSumHeight_inv (x : ι → F) : scalarSumHeight x⁻¹ = scalarSumHeight x := by
@@ -160,12 +166,10 @@ theorem scalarSumHeight_le_mul_absoluteLogHeightAff {n : ℕ} (x : Fin n → F)
 /-! The upper comparison constant is sharp already on rational two-tuples. -/
 
 example : scalarSumHeight (![(2 : ℚ), 2]) = 2 * Real.log 2 := by
-  have h2 : absLogHeight₁ (2 : ℚ) = Real.log 2 := absLogHeight₁_natCast 2
-  simp [scalarSumHeight_def, Fin.sum_univ_two, h2, two_mul]
+  simp [scalarSumHeight_def, Fin.sum_univ_two, two_mul]
 
 example : scalarSumHeight (![(2 : ℚ), (2 : ℚ)⁻¹]) = 2 * Real.log 2 := by
-  have h2 : absLogHeight₁ (2 : ℚ) = Real.log 2 := absLogHeight₁_natCast 2
-  simp [scalarSumHeight_def, Fin.sum_univ_two, absLogHeight₁_inv, h2, two_mul]
+  simp [scalarSumHeight_def, Fin.sum_univ_two, absLogHeight₁_inv, two_mul]
 
 example : absoluteLogHeightAff (![(2 : ℚ), 2]) = Real.log 2 := by
   have h : logHeightAff (![(2 : ℚ), 2]) = logHeight₁ (2 : ℚ) := by

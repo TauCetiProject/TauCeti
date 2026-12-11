@@ -13,6 +13,7 @@ import TauCeti.Algebra.Ring.CayleyChart
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Algebra.CayleyChart
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -67,6 +68,14 @@ argument, `x ↦ J(t x)` with small `t > 0`, makes them so, and rescaling the di
   discs `u_{p, ξ}` and their derivatives are Lipschitz in the base point and the first jet
   (`exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`). The family
   at a single structure is the constant family.
+* The discs depend smoothly on the base point. If the family `J p` is of class `C^(n+2)`, `n ≥ 1`,
+  over a finite-dimensional space of base points, the rescaled Beltrami coefficients are a
+  `C^(n+2)` family, once the rescaling is small enough that they only read `J` where it is of class
+  `C^(n+2)`. Their discs and derivatives on the unit disc are then `C^n` in `(p, ξ)` as `1/2`-Hölder
+  fields, for `‖ξ‖ < 1`
+  (`TauCeti.exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le`).
+  Evaluating at `z / t` gives `u_{p, ξ}(z)` and `Du_{p, ξ}(z)` as `C^n` functions of `(p, ξ)`
+  (`exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`).
 
 ## Main results
 
@@ -85,9 +94,10 @@ argument, `x ↦ J(t x)` with small `t > 0`, makes them so, and rescaling the di
   `S`, such families `u_{p, ξ}` on one common disc for all `p ∈ S`, with `u_{p, ξ}(z)`
   and its derivative jointly continuous in `(p, ξ, z)`.
 * `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`: for
-  a family of such structures `J p`, jointly of class `C²` near `(p₀, 0)`, rotation-equivariant
+  a family of such structures `J p`, jointly of class `C^(n+2)` near `(p₀, 0)`, rotation-equivariant
   discs `u_{p, ξ}` on a common disc for all `p` near `p₀`, close to complex lines, with `u_{p, ξ}`
-  and `Du_{p, ξ}` Lipschitz in `(p, ξ)`.
+  and `Du_{p, ξ}` Lipschitz in `(p, ξ)`, and, for `n ≥ 1` and finitely many base-point
+  dimensions, pointwise `C^n` in `(p, ξ)` for `‖ξ‖ < 1`.
 
 ## References
 
@@ -242,7 +252,9 @@ ring `F →L[ℝ] F`, where it depends smoothly on `A`. For `A² = -1` it is `(A
 
 section EquivariantFamily
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+universe u
+
+variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℂ F]
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private theorem mul_self_eq_neg_one {A : F →L[ℝ] F} (hAA : ∀ v, A (A v) = -v) : A * A = -1 := by
@@ -392,12 +404,13 @@ private theorem exists_uniform_bounds_neg_cayleyCoord [FiniteDimensional ℂ F] 
 /-- For a family of structures `J p`, jointly of class `C²` near `(p₀, 0)`, with `J p 0 = i` for `p`
 near `p₀` and `(J p x)² = -1` near `(p₀, 0)`, the Beltrami coefficient
 `Q(p, x) = -cayleyCoord i (J p x)` vanishes at `(p, 0)` for `p` near `p₀`, and on a small ball about
-`(p₀, 0)` it is differentiable with Lipschitz derivative, `(J p x)² = -1` and `i + J p x` is
-invertible. -/
+`(p₀, 0)`, inside any prescribed neighbourhood `s` of `(p₀, 0)`, it is differentiable with Lipschitz
+derivative, `(J p x)² = -1` and `i + J p x` is invertible. -/
 private theorem exists_neg_cayleyCoord_local [CompleteSpace F] {J : E → F → F →L[ℝ] F} {p₀ : E}
     (hJ : ContDiffAt ℝ 2 (uncurry J) (p₀, 0)) (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
-    (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) :
-    ∃ r > 0, ∃ K : ℝ≥0,
+    (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) {s : Set (E × F)}
+    (hs : s ∈ 𝓝 (p₀, (0 : F))) :
+    ∃ r > 0, ∃ K : ℝ≥0, closedBall (p₀, (0 : F)) r ⊆ s ∧
       (∀ p ∈ closedBall p₀ r, -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p 0) = 0) ∧
       (∀ q ∈ closedBall (p₀, (0 : F)) r, DifferentiableAt ℝ
         (fun q : E × F ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J q.1 q.2)) q) ∧
@@ -418,24 +431,25 @@ private theorem exists_neg_cayleyCoord_local [CompleteSpace F] {J : E → F → 
   have hAC : ContDiffAt ℝ 2
       (fun q : E × F ↦ ContinuousLinearMap.lsmul ℝ ℂ I + J q.1 q.2) (p₀, 0) :=
     contDiffAt_const.add hJ
-  have hinv : ContDiffAt ℝ 2 Ring.inverse (ContinuousLinearMap.lsmul ℝ ℂ I + J p₀ 0) :=
-    hU.unit_spec ▸ contDiffAt_ringInverse ℝ hU.unit
   have hQC : ContDiffAt ℝ 2
-      (fun q : E × F ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J q.1 q.2)) (p₀, 0) := by
-    simp only [cayleyCoord_def]
-    exact ((contDiffAt_const.sub hJ).mul (hinv.comp (p₀, 0) hAC)).neg
+      (fun q : E × F ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J q.1 q.2)) (p₀, 0) :=
+    ((analyticAt_cayleyCoord (𝕜 := ℝ) hU).contDiffAt.comp (p₀, 0) hJ).neg
   have hunit : ∀ᶠ q in 𝓝 (p₀, (0 : F)), IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J q.1 q.2) :=
     hAC.continuousAt.eventually (Units.isOpen.mem_nhds hU)
   obtain ⟨r₁, hr₁, K, hd, hL⟩ := hQC.exists_closedBall_differentiableAt_lipschitz_fderiv
   obtain ⟨r₂, hr₂, hr₂J⟩ := Metric.nhds_basis_closedBall.eventually_iff.mp (hJJ.and hunit)
   obtain ⟨r₃, hr₃, hr₃J⟩ := Metric.nhds_basis_closedBall.eventually_iff.mp hJ0
-  set r := min (min r₁ r₂) r₃
+  obtain ⟨r₄, hr₄, hr₄s⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hs
+  set r := min (min r₁ r₂) (min r₃ r₄)
   have h₁ : closedBall (p₀, (0 : F)) r ⊆ closedBall (p₀, 0) r₁ :=
     closedBall_subset_closedBall ((min_le_left _ _).trans (min_le_left _ _))
   have h₂ : closedBall (p₀, (0 : F)) r ⊆ closedBall (p₀, 0) r₂ :=
     closedBall_subset_closedBall ((min_le_left _ _).trans (min_le_right _ _))
-  have h₃ : closedBall p₀ r ⊆ closedBall p₀ r₃ := closedBall_subset_closedBall (min_le_right _ _)
-  exact ⟨r, lt_min (lt_min hr₁ hr₂) hr₃, K,
+  have h₃ : closedBall p₀ r ⊆ closedBall p₀ r₃ :=
+    closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_left _ _))
+  have h₄ : closedBall (p₀, (0 : F)) r ⊆ closedBall (p₀, 0) r₄ :=
+    closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_right _ _))
+  exact ⟨r, lt_min (lt_min hr₁ hr₂) (lt_min hr₃ hr₄), K, h₄.trans hr₄s,
     fun p hp ↦ by rw [eq_lsmul_I (hr₃J (h₃ hp)), cayleyCoord_self, neg_zero],
     fun q hq ↦ hd q (h₁ hq), fun q hq q' hq' ↦ hL q (h₁ hq) q' (h₁ hq'), fun q hq ↦ hr₂J (h₂ hq)⟩
 
@@ -596,13 +610,15 @@ class `C²` near `(p₀, 0)`, with `J p 0 = i` for `p` near `p₀` and `(J p x)�
 and for `η > 0`, there are `r > 0`, `0 < t ≤ 1` and `L ≥ 0` such that,
 for `‖p - p₀‖ ≤ r`, the rescaled Beltrami coefficient `x ↦ -cayleyCoord i (J p (t x))` vanishes at
 `0`, its derivative and the Lipschitz constant of its derivative are at most `η` on the ball of
-radius `4`, and `J p (t x)² = -1` with `i + J p (t x)` invertible for `‖x‖ ≤ 2`; and the rescaled
-coefficients at two such base points `p`, `p'` and their derivatives differ by at most
-`L ‖p - p'‖` on the ball of radius `4`. -/
+radius `4`, and for `‖x‖ ≤ 4` the point `(p, t x)` lies in a prescribed neighbourhood `s` of
+`(p₀, 0)`, with `J p (t x)² = -1` and `i + J p (t x)` invertible; and the rescaled coefficients at
+two such base points `p`, `p'` and their derivatives differ by at most `L ‖p - p'‖` on the ball of
+radius `4`. -/
 private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F → F →L[ℝ] F}
     {p₀ : E} (hJ : ContDiffAt ℝ 2 (uncurry J) (p₀, 0))
     (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
-    (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) {η : ℝ} (hη : 0 < η) :
+    (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) {s : Set (E × F)}
+    (hs : s ∈ 𝓝 (p₀, (0 : F))) {η : ℝ} (hη : 0 < η) :
     ∃ r > 0, ∃ t > (0 : ℝ), t ≤ 1 ∧ ∃ L ≥ (0 : ℝ),
       (∀ p ∈ closedBall p₀ r,
         (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) 0 = 0 ∧
@@ -615,7 +631,7 @@ private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F �
           ‖fderiv ℝ (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) x -
             fderiv ℝ (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) y‖ ≤
               η * ‖x - y‖) ∧
-        ∀ x ∈ closedBall (0 : F) 2, (∀ w, J p (t • x) (J p (t • x) w) = -w) ∧
+        ∀ x ∈ closedBall (0 : F) 4, (p, t • x) ∈ s ∧ (∀ w, J p (t • x) (J p (t • x) w) = -w) ∧
           IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J p (t • x))) ∧
       ∀ p ∈ closedBall p₀ r, ∀ p' ∈ closedBall p₀ r,
         (∀ x ∈ closedBall (0 : F) 4,
@@ -625,7 +641,7 @@ private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F �
           ‖fderiv ℝ (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) x -
             fderiv ℝ (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p' (t • x))) x‖ ≤
               L * ‖p - p'‖ := by
-  obtain ⟨r, hr, K, hQ0, hd, hL, hrJ⟩ := exists_neg_cayleyCoord_local hJ hJ0 hJJ
+  obtain ⟨r, hr, K, hrs, hQ0, hd, hL, hrJ⟩ := exists_neg_cayleyCoord_local hJ hJ0 hJJ hs
   set Q : E × F → F →L[ℝ] F :=
     fun q ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J q.1 q.2)
   -- On the ball of radius `r` about `(p₀, 0)`, `DQ` is bounded by `A = ‖DQ(p₀, 0)‖ + K r`.
@@ -640,15 +656,78 @@ private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F �
     fun p hp p' hp' ↦ rescaled_slice_sub_le hd hA hL ht ht1 htr hp hp'⟩
   obtain ⟨hd', hA', hL'⟩ := slice_bounds hd hA hL hp
   obtain ⟨hdt, hAt, hLt⟩ := rescale_bounds _ ht htr htA htK hd' hA' hL'
-  exact ⟨by simpa using hQ0 p hp, hdt, hAt, hLt, fun x hx ↦ hrJ (p, t • x)
-    (mk_smul_mem_closedBall ht.le htr hp (closedBall_subset_closedBall (by norm_num) hx))⟩
+  exact ⟨by simpa using hQ0 p hp, hdt, hAt, hLt, fun x hx ↦
+    ⟨hrs (mk_smul_mem_closedBall ht.le htr hp hx), hrJ _ (mk_smul_mem_closedBall ht.le htr hp hx)⟩⟩
 
-/-- **Families of `J`-holomorphic discs depending Lipschitz continuously on the base point.** Let
-`J p : F → (F →L[ℝ] F)` be a family of structures depending on a parameter `p` in a real normed
-space `E`, jointly of class `C²` near `(p₀, 0)`, with `J p 0 v = i v` for `p` near `p₀` and
-`(J p x)² = -1` near `(p₀, 0)`, as for an almost complex structure written, at each point `p` of a
-curve, in coordinates centred at `p` in which it is standard there. Let `κ > 0`. Then there are
-`δ, ε > 0`, `C ≥ 0` and maps `u_{p, ξ} : ℂ → F`, for `‖p - p₀‖ ≤ δ` and `‖ξ‖ ≤ 1`, such that
+/-- **Smooth dependence of rescaled discs on the base point.** Let `Q p`, for `p` in an open set
+`U`, be coefficients that are `C^(n+2)` jointly in `(p, x)` for `‖x‖ ≤ 4`, vanish at `0` and have
+derivative bounded by `η` and `η`-Lipschitz on the ball of radius `4`. Let `V Q ξ` be discs which,
+for such families over the parameter space `P`, depend `C^n` on the parameter and on `‖ξ‖ < 1` as
+`1/2`-Hölder fields on the unit disc, as the Beltrami discs do. Reading the base points through
+`e : E ≃ P`, the value `t V (Q p) ξ (z / t)` of the rescaled disc at a point `|z| < t / 2`, and its
+derivative there where that is the derivative of `V (Q p) ξ` at `z / t`, are `C^n` functions of
+`(p, ξ)` on `U × ball 0 1`. -/
+private theorem contDiffOn_rescaled_disc {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {V : (F → F →L[ℝ] F) → F → ℂ → F} {Q : E → F → F →L[ℝ] F} {U : Set E} {n : ℕ} {t η : ℝ}
+    (e : E ≃L[ℝ] P) (hU : IsOpen U) (ht : 0 < t)
+    (hQs : ∀ p ∈ U, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x))
+    (hQ : ∀ p ∈ U, Q p 0 = 0 ∧ (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ (Q p) x‖ ≤ η) ∧
+      ∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
+        ‖fderiv ℝ (Q p) x - fderiv ℝ (Q p) y‖ ≤ η * ‖x - y‖)
+    (hV : ∀ (Q' : P → F → F →L[ℝ] F) (p' : P) (ξ' : F), ‖ξ'‖ < 1 →
+      (∀ᶠ p in 𝓝 p', ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q') (p, x)) →
+      (∀ᶠ p in 𝓝 p', Q' p 0 = 0 ∧ (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ (Q' p) x‖ ≤ η) ∧
+        ∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
+          ‖fderiv ℝ (Q' p) x - fderiv ℝ (Q' p) y‖ ≤ η * ‖x - y‖) →
+      ∃ Ψ : P × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
+          HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
+        ContDiffAt ℝ n Ψ (p', ξ') ∧ ∀ q : P × F, ∀ z : closedBall (0 : ℂ) 1,
+          (Ψ q).1 z = V (Q' q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (V (Q' q.1) q.2) z)
+    (hder : ∀ p ∈ U, ∀ ξ : F, ‖ξ‖ < 1 → ∀ z ∈ ball (0 : ℂ) (t / 2),
+      fderiv ℝ (fun z ↦ t • V (Q p) ξ (t⁻¹ • z)) z = fderiv ℝ (V (Q p) ξ) (t⁻¹ • z))
+    {z : ℂ} (hz : z ∈ ball (0 : ℂ) (t / 2)) :
+    ContDiffOn ℝ n (fun q : E × F ↦ t • V (Q q.1) q.2 (t⁻¹ • z)) (U ×ˢ ball 0 1) ∧
+      ContDiffOn ℝ n (fun q : E × F ↦ fderiv ℝ (fun z ↦ t • V (Q q.1) q.2 (t⁻¹ • z)) z)
+        (U ×ˢ ball 0 1) := by
+  have hw : t⁻¹ • z ∈ closedBall (0 : ℂ) 1 := by
+    rw [mem_ball_zero_iff] at hz
+    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le),
+      inv_mul_le_iff₀ ht]
+    linarith
+  suffices h : ∀ p ∈ U, ∀ ξ : F, ‖ξ‖ < 1 →
+      ContDiffAt ℝ n (fun q : E × F ↦ t • V (Q q.1) q.2 (t⁻¹ • z)) (p, ξ) ∧
+        ContDiffAt ℝ n (fun q : E × F ↦ fderiv ℝ (fun z ↦ t • V (Q q.1) q.2 (t⁻¹ • z)) z)
+          (p, ξ) from
+    ⟨fun q hq ↦ (h q.1 hq.1 q.2 (mem_ball_zero_iff.1 hq.2)).1.contDiffWithinAt,
+      fun q hq ↦ (h q.1 hq.1 q.2 (mem_ball_zero_iff.1 hq.2)).2.contDiffWithinAt⟩
+  intro p hp ξ hξ
+  -- Near `e p`, the base points `e⁻¹ p'` stay in `U`, so `Q ∘ e⁻¹` meets the hypotheses of `hV`.
+  have hnear : ∀ᶠ p' in 𝓝 (e p), e.symm p' ∈ U :=
+    (e.symm.continuous.tendsto' (e p) p (by simp)).eventually (hU.mem_nhds hp)
+  obtain ⟨Ψ, hΨ, hΨeq⟩ := hV (fun p' ↦ Q (e.symm p')) (e p) ξ hξ
+    (hnear.mono fun p' hp' x hx ↦ (hQs _ hp' x hx).comp (p', x)
+      ((e.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt)
+    (hnear.mono fun p' hp' ↦ hQ _ hp')
+  -- Evaluating the Hölder fields at `z / t` is continuous linear.
+  have hΨg := hΨ.comp (p, ξ) ((e.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt
+  refine ⟨((((HolderSpace.evalCLM ⟨_, hw⟩).contDiff.contDiffAt.comp _ hΨg.fst)).const_smul
+    t).congr_of_eventuallyEq (.of_forall fun q ↦ ?_),
+    ((HolderSpace.evalCLM ⟨_, hw⟩).contDiff.contDiffAt.comp _ hΨg.snd).congr_of_eventuallyEq
+      (Filter.mem_of_superset ((hU.prod isOpen_ball).mem_nhds ⟨hp, mem_ball_zero_iff.2 hξ⟩)
+        fun q hq ↦ ?_)⟩
+  · simp only [Function.comp_apply, HolderSpace.evalCLM_apply, (hΨeq _ _).1,
+      ContinuousLinearEquiv.symm_apply_apply]
+  · simp only [Function.comp_apply, HolderSpace.evalCLM_apply, (hΨeq _ _).2,
+      ContinuousLinearEquiv.symm_apply_apply]
+    exact hder q.1 hq.1 q.2 (mem_ball_zero_iff.1 hq.2) z hz
+
+/-- **Families of `J`-holomorphic discs depending Lipschitz continuously, and smoothly, on the base
+point.** Let `J p : F → (F →L[ℝ] F)` be a family of structures depending on a parameter `p` in a
+real normed space `E`, jointly of class `C^(n+2)` near `(p₀, 0)` for some `n : ℕ`, with
+`J p 0 v = i v` for `p` near `p₀` and `(J p x)² = -1` near `(p₀, 0)`, as for an almost complex
+structure written, at each point `p` of a curve, in coordinates centred at `p` in which it is
+standard there. Let `κ > 0`. Then there are `δ, ε > 0`, `C ≥ 0` and maps `u_{p, ξ} : ℂ → F`, for
+`‖p - p₀‖ ≤ δ` and `‖ξ‖ ≤ 1`, such that
 
 * each `u_{p, ξ}` is `C¹` on the disc of radius `ε`, with `u_{p, ξ}(0) = 0` and
   `∂ₛu_{p, ξ}(0) = ξ`, solves `∂ₛu_{p, ξ} + J p (u_{p, ξ}) ∂ₜu_{p, ξ} = 0` there, and its derivative
@@ -660,12 +739,16 @@ curve, in coordinates centred at `p` in which it is standard there. Let `κ > 0`
   `‖Du_{p, ξ} - Du_{p', ξ'}‖ ≤ C (‖p - p'‖ + ‖ξ - ξ'‖)`;
 * at a fixed base point the first-jet dependence is close to that of the complex lines: on the
   disc of radius `ε`, `Du_{p, ξ} - Du_{p, ξ'}` is within `‖ξ - ξ'‖ / 8` of the derivative
-  `w ↦ w (ξ - ξ')` of `w ↦ w ξ - w ξ'`.
+  `w ↦ w (ξ - ξ')` of `w ↦ w ξ - w ξ'`;
+* when `n ≥ 1` and `E` is finite dimensional, the discs depend smoothly on the base point and the
+  first jet: for `|z| < ε`, the value `u_{p, ξ}(z)` and the derivative `Du_{p, ξ}(z)` are `C^n`
+  functions of `(p, ξ)` on `‖p - p₀‖ < δ`, `‖ξ‖ < 1`.
 
-The radius `ε` of the discs is the same for every base point near `p₀`. -/
+The radius `ε` of the discs is the same for every base point near `p₀`. For `n = 0` the
+structures need only be `C²`. -/
 theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add
-    [FiniteDimensional ℂ F] {J : E → F → F →L[ℝ] F} {p₀ : E}
-    (hJ : ContDiffAt ℝ 2 (uncurry J) (p₀, 0)) (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
+    [FiniteDimensional ℂ F] {J : E → F → F →L[ℝ] F} {p₀ : E} {n : ℕ}
+    (hJ : ContDiffAt ℝ (n + 2) (uncurry J) (p₀, 0)) (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
     (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) {κ : ℝ} (hκ : 0 < κ) :
     ∃ δ > 0, ∃ ε > 0, ∃ C ≥ 0, ∃ u : E → F → ℂ → F,
       (∀ p ∈ closedBall p₀ δ, ∀ ξ : F, ‖ξ‖ ≤ 1 →
@@ -680,18 +763,25 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
         ∀ z ∈ ball (0 : ℂ) ε,
           ‖u p ξ z - u p' ξ' z‖ ≤ C * (‖p - p'‖ + ‖ξ - ξ'‖) ∧
             ‖fderiv ℝ (u p ξ) z - fderiv ℝ (u p' ξ') z‖ ≤ C * (‖p - p'‖ + ‖ξ - ξ'‖)) ∧
-      ∀ p ∈ closedBall p₀ δ, ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) ε,
+      (∀ p ∈ closedBall p₀ δ, ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) ε,
         ‖fderiv ℝ (u p ξ) z - fderiv ℝ (u p ξ') z -
-          (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖ := by
+          (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖) ∧
+      (n ≠ 0 → FiniteDimensional ℝ E → ∀ z ∈ ball (0 : ℂ) ε,
+        ContDiffOn ℝ n (fun q : E × F ↦ u q.1 q.2 z) (ball p₀ δ ×ˢ ball 0 1) ∧
+          ContDiffOn ℝ n (fun q : E × F ↦ fderiv ℝ (u q.1 q.2) z) (ball p₀ δ ×ˢ ball 0 1)) := by
   -- One rescaling makes all `Q_p` admissible and `4 η'`-small in `C¹`, with `C (4 η') ≤ κ`.
   have := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨η, hη, C, hC, hdisc, hV0, hlip, hjet, -⟩ :=
+  obtain ⟨η, hη, C, hC, hdisc, hV0, hlip, hjet, hsmooth⟩ :=
     exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le (F := F)
-  generalize beltramiDisc (F := F) = V at hdisc hV0 hlip hjet
+  generalize beltramiDisc (F := F) = V at hdisc hV0 hlip hjet hsmooth
   obtain ⟨a, ha, haκ⟩ := exists_pos_mul_lt hκ (4 * C)
   obtain ⟨η', hη', hη'η, hCη⟩ : ∃ η' > 0, η' ≤ η ∧ C * (4 * η') ≤ κ := ⟨min η a, lt_min hη ha,
     min_le_left _ _, by nlinarith [mul_le_mul_of_nonneg_left (min_le_right η a) hC]⟩
-  obtain ⟨r, hr, t, ht, ht1, L, hL0, hQt, hQsub⟩ := exists_rescaled_beltrami_family hJ hJ0 hJJ hη'
+  -- The rescaled coefficients only read `J` where it is `C^(n+2)`.
+  obtain ⟨r, hr, t, ht, ht1, L, hL0, hQt, hQsub⟩ := exists_rescaled_beltrami_family
+    (hJ.of_le (by exact_mod_cast le_add_self)) hJ0 hJJ
+    (s := {q | ContDiffAt ℝ (n + 2) (uncurry J) q})
+    (hJ.eventually (by exact_mod_cast ENat.natCast_ne_coe_top (n + 2))) hη'
   -- For each `p`, `Q_p` is bounded by `η`, so it has Beltrami discs, which rescale back.
   have hQη := fun p (hp : p ∈ closedBall p₀ r) ↦
     fderiv_bounds_mono hη'η (hQt p hp).2.2.1 (hQt p hp).2.2.2.1
@@ -700,11 +790,12 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
     (hjet _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2)
   have hres := fun p (hp : p ∈ closedBall p₀ r) ξ (hξ : ‖ξ‖ ≤ 1) ↦
     have hv := (hV p hp).1.1 ξ hξ
-    rescaled_disc ht hv.1 hv.2.1 hv.2.2.1 hv.2.2.2.1 hv.2.2.2.2 (hQt p hp).2.2.2.2
+    rescaled_disc ht hv.1 hv.2.1 hv.2.2.1 hv.2.2.2.1 hv.2.2.2.2 fun x hx ↦
+      ((hQt p hp).2.2.2.2 x (closedBall_subset_closedBall (by norm_num) hx)).2
   refine ⟨r, hr, t / 2, by positivity, C * (1 + L), by positivity, fun p ξ z ↦ t • V
     (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) ξ (t⁻¹ • z),
     fun p hp ξ hξ ↦ ?_, fun p hp ξ hξ c hc w ↦ ?_, fun p hp p' hp' ξ ξ' hξ hξ' z hz ↦ ?_,
-    fun p hp ξ ξ' hξ hξ' z hz ↦ ?_⟩
+    fun p hp ξ ξ' hξ hξ' z hz ↦ ?_, fun hn hE z hz ↦ ?_⟩
   · obtain ⟨hQt0, hdt, hAt, -, -⟩ := hQt p hp
     obtain ⟨huC, hu0, hu1, hu⟩ := hres p hp ξ hξ
     refine ⟨huC, hu0, hu1, fun z hz ↦ (hu z hz).2.2, fun z hz ↦ ?_⟩
@@ -718,7 +809,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
       ← (hu z hz).2.1] at h
     exact h.trans hCη
   · -- `Q_p` takes conjugate-linear values, so its discs are rotation equivariant.
-    have hrot := (hV p hp).1.2 fun x hx ↦ neg_cayleyCoord_apply_I_smul ((hQt p hp).2.2.2.2 x hx).1
+    have hrot := (hV p hp).1.2 fun x hx ↦ neg_cayleyCoord_apply_I_smul
+      ((hQt p hp).2.2.2.2 x (closedBall_subset_closedBall (by norm_num) hx)).2.1
     simp only [hrot ξ hξ c hc, mul_smul_comm]
   · obtain ⟨⟨-, -, -, hu⟩, -, -, -, hu'⟩ := And.intro (hres p hp ξ hξ) (hres p' hp' ξ' hξ')
     -- `Q_p`, `Q_p'` differ by `L ‖p - p'‖` in `C¹`, so the discs by `C (‖ξ - ξ'‖ + L ‖p - p'‖)`.
@@ -733,6 +825,20 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
     exact (mul_le_of_le_one_left (norm_nonneg _) ht1).trans (h₀.trans hb)
   · rw [((hres p hp ξ hξ).2.2.2 z hz).2.1, ((hres p hp ξ' hξ').2.2.2 z hz).2.1]
     exact (hV p hp).2 ξ ξ' hξ hξ' _ ((hres p hp ξ hξ).2.2.2 z hz).1
+  · -- Read the base point in coordinates `e : E ≃ P` with `P` in the universe of `F`, where the
+    -- Beltrami discs of the `C^(n+2)` family `Q_(e⁻¹ p')` are `C^n` in `(p', ξ)`.
+    let e : E ≃L[ℝ] ULift.{u} (Fin (Module.finrank ℝ E) → ℝ) :=
+      (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv.trans ContinuousLinearEquiv.ulift.symm
+    exact contDiffOn_rescaled_disc e isOpen_ball ht
+      (fun p hp x hx ↦ by
+        obtain ⟨hs, -, hU⟩ := (hQt p (ball_subset_closedBall hp)).2.2.2.2 x hx
+        rw [Set.mem_ofPred_eq] at hs
+        exact (((analyticAt_cayleyCoord (𝕜 := ℝ) hU).contDiffAt.comp (p, t • x) hs).comp
+          (p, x) (contDiff_fst.prodMk (contDiff_snd.const_smul t)).contDiffAt).neg)
+      (fun p hp ↦ ⟨(hQt p (ball_subset_closedBall hp)).1, (hQη p (ball_subset_closedBall hp)).1,
+        (hQη p (ball_subset_closedBall hp)).2⟩)
+      (fun Q' p' ξ' hξ' ↦ hsmooth Q' p' ξ' n hn hξ')
+      (fun p hp ξ hξ z hz ↦ ((hres p (ball_subset_closedBall hp) ξ hξ.le).2.2.2 z hz).2.1) hz
 
 /-- The discs `v_ξ` of the Beltrami equation `\bar∂v = Q(v) ∂v` for the rescaled Beltrami
 coefficient `Q(x) = -cayleyCoord i (J (t x))` of a structure `J`, rescaled back to
@@ -983,9 +1089,10 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
         ‖fderiv ℝ (u ξ) z - fderiv ℝ (u ξ') z -
           (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖ := by
   -- This is the case of the constant family `p ↦ J` over `ℝ`, at `p = 0`.
-  obtain ⟨δ, hδ, ε, hε, -, -, u, hu, hrot, -, hjet⟩ :=
+  obtain ⟨δ, hδ, ε, hε, -, -, u, hu, hrot, -, hjet, -⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add
-      (J := fun (_ : ℝ) ↦ J) (p₀ := 0) (hJ.comp ((0 : ℝ), (0 : F)) contDiffAt_snd)
+      (J := fun (_ : ℝ) ↦ J) (p₀ := 0) (n := 0)
+      (by rw [Nat.cast_zero, zero_add]; exact hJ.comp ((0 : ℝ), (0 : F)) contDiffAt_snd)
       (.of_forall fun _ ↦ hJ0) ((continuousAt_snd (p := ((0 : ℝ), (0 : F)))).eventually hJJ) hκ
   exact ⟨ε, hε, u 0, fun ξ hξ ↦ hu 0 (mem_closedBall_self hδ.le) ξ hξ,
     fun ξ hξ ↦ hrot 0 (mem_closedBall_self hδ.le) ξ hξ, hjet 0 (mem_closedBall_self hδ.le)⟩

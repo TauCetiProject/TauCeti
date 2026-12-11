@@ -100,6 +100,13 @@ lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B
     (restrictScalars f).map χ = restrictScalarsMap f χ :=
   (rfl)
 
+/-- Restricting scalars does not change the underlying commutative ring functor. -/
+@[simp]
+lemma restrictScalars_comp_forget₂ (f : k →+* K) :
+    restrictScalars.{x} f ⋙ forget₂ (CommAlgCat.{x} k) CommRingCat.{x} =
+      forget₂ (CommAlgCat.{x} K) CommRingCat.{x} :=
+  (rfl)
+
 
 /-- Given a `k`-algebra `C` and a ring homomorphism `φ : K →+* C` compatible with `f : k →+* K`
 (i.e. `φ.comp f = algebraMap k C`), the canonical `k`-algebra isomorphism between `C` and the

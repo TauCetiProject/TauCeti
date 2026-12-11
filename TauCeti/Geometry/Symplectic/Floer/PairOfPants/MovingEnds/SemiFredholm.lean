@@ -111,14 +111,14 @@ fixed point of its time-one map and let `J_e i` be a `C¹` family of almost comp
 compatible along `x i`; for the output end, let `x_out` and `J_out` be the same data for the
 Hamiltonian `H'(t, y) = -Hout(-t, y)` of the output end read in its positive end chart. Let
 `(J, K_s, K_t)` be Floer data on the sphere minus the centers `c i`, with `K_s`, `K_t` `C²` along
-`u`, which beyond `s = 2` in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of each input end
-and in the positive end chart `φ'_∞` of the output end are cylindrical, `J = J_e i (t)` and
-`J = J_out (t)`, with perturbation the datum `TauCeti.Floer.puncturedSpherePerturbation c a H Hout`.
-Let `u` and `J` along `u` be `C¹` on the sphere minus the centers, with `J` compatible along `u`
-there, let `u` solve the Floer equation of `(J, K_s, K_t)` beyond `s = 2` on each end, and let its
-loops in the end charts converge uniformly to the orbits while the slice defects tend uniformly to
-zero. Then there are `C ≥ 0` and `T ≥ 2` such that every `C²` section `ξ` with compact support in
-the sphere minus the centers satisfies
+`u`, which beyond a height `s = R₁` in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of each
+input end and in the positive end chart `φ'_∞` of the output end are cylindrical, `J = J_e i (t)`
+and `J = J_out (t)`, with perturbation the datum
+`TauCeti.Floer.puncturedSpherePerturbation c a H Hout`. Let `u` and `J` along `u` be `C¹` on the
+sphere minus the centers, with `J` compatible along `u` there, let `u` solve the Floer equation of
+`(J, K_s, K_t)` beyond `s = R₁` on each end, and let its loops in the end charts converge uniformly
+to the orbits while the slice defects tend uniformly to zero. Then there are `C ≥ 0` and `T ≥ 2`
+such that every `C²` section `ξ` with compact support in the sphere minus the centers satisfies
 
 `∑_i ∫_{(T, ∞) × [0, 1]} (‖∂s (ξ ∘ ψ_i)‖² + ‖∂t (ξ ∘ ψ_i)‖² + ‖ξ ∘ ψ_i‖²)`
 `  + ∫_{(T, ∞) × [0, 1]} (‖∂s (ξ ∘ φ'_∞)‖² + ‖∂t (ξ ∘ φ'_∞)‖² + ‖ξ ∘ φ'_∞‖²)`
@@ -141,7 +141,7 @@ exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization
     {x : ι → ℝ → V} (hx : ∀ i t, HasDerivAt (x i) (ω.hamiltonianVectorField (H i t) (x i t)) t)
     (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (H i) (hX i) 0 1) (x i 0))
-    {Je : ι → ℝ → V → AlmostComplexStructure V}
+    {Je : ι → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJe : ∀ i, ContDiff ℝ 1 fun p : ℝ × V ↦ (Je i p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJex : ∀ i t, ω.Compatible (Je i t (x i t))) {Lout : ℝ≥0}
     (hXout : LipschitzWith Lout (ω.timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
@@ -152,18 +152,18 @@ exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization
     {Jout : ℝ → V → AlmostComplexStructure V}
     (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJeq : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+    (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
-    (hJoutq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2)
+    (hJoutq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2)
     {Ks Kt : ℝ × ℝ → V → ℝ}
-    (hK : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+    (hK : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
           puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm
             (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
         Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
           puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm
             (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y Complex.I)
-    (hKout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
+    (hKout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 →
       Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a H Hout
           (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
         Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a H Hout
@@ -178,12 +178,12 @@ exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization
     (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
     (hc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
       ω.Compatible (J z (u z)))
-    (hF : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hF : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)
         (u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)))
       (ω.perturbedFDeriv Ks Kt u
         (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] V))
-    (hFout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hFout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
       (ω.perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
     (hux : ∀ i, TendstoUniformlyOn
@@ -217,23 +217,32 @@ exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization
   have hin (i : ι) (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) (j : ι) : Complex.equivRealProdCLM.symm
       (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) ≠ c j :=
     equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hζ j
+  -- Beyond the height `max R₁ 1` of the end charts, the hypotheses hold and the centers are
+  -- avoided.
+  have h₀ {ζ : ℝ × ℝ} (hζ : max R₁ 1 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 1).trans_lt hζ
+  have h₀' {ζ : ℝ × ℝ} (hζ : max R₁ 1 < ζ.1) : 1 < ζ.1 := (le_max_right R₁ 1).trans_lt hζ
   -- The end estimates of the datum of the moving input ends are end estimates of `(Ks, Kt)`.
-  choose C R hR hend using fun i ↦
+  choose C R hR _ hend using fun i ↦
     exists_forall_setIntegral_comp_realChart_le_mul_integral_floerLinearization_of_movingEnds
-      ω hH hHs hHout hHouts ha hsep hout i (hX i) (hx i) (hnd i) (hJe i) (hJex i) (hJeq i)
-      (fun ζ hζ ↦ hJ _ (hin i ζ (by linarith))) (fun ζ hζ ↦ hu _ (hin i ζ (by linarith)))
+      (R₁ := max R₁ 1) ω hH hHs hHout hHouts ha hsep hout i (hX i) (hx i) (hnd i) (hJe i)
+      (hJex i) (fun ζ hζ ↦ hJeq i ζ (h₀ hζ))
+      (fun ζ hζ ↦ hJ _ (hin i ζ (zero_lt_one.trans (h₀' hζ))))
+      (fun ζ hζ ↦ hu _ (hin i ζ (zero_lt_one.trans (h₀' hζ))))
       (fun ζ hζ ↦ by
-        rw [← ω.perturbedFDeriv_congr (Ks' := Ks₀) (Kt' := Kt₀) u (hK i ζ hζ).1 (hK i ζ hζ).2]
-        exact hF i ζ hζ) (hux i) (hδ i)
+        rw [← ω.perturbedFDeriv_congr (Ks' := Ks₀) (Kt' := Kt₀) u (hK i ζ (h₀ hζ)).1
+          (hK i ζ (h₀ hζ)).2]
+        exact hF i ζ (h₀ hζ)) (hux i) (hδ i)
   have hcout (i : ι) : ‖c i‖ ≤ 2 * Real.exp (2 * π) := by linarith [hout i, norm_nonneg (a i)]
-  obtain ⟨Cout, Rout, hRout, hendOut⟩ :=
+  obtain ⟨Cout, Rout, hRout, -, hendOut⟩ :=
     exists_forall_setIntegral_comp_positiveEndChart_le_mul_integral_floerLinearization_of_movingEnds
-      ω hH hHs hHout hHouts ha hout hXout hxout hndout hJout hJoutx hJoutq
-      (fun ζ hζ ↦ hJ _ (equivRealProdCLM_symm_positiveEndChart_inf_ne hcout (by linarith)))
-      (fun ζ hζ ↦ hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne hcout (by linarith)))
+      (R₁ := max R₁ 1) ω hH hHs hHout hHouts ha hout hXout hxout hndout hJout hJoutx
+      (fun ζ hζ ↦ hJoutq ζ (h₀ hζ))
+      (fun ζ hζ ↦ hJ _ (equivRealProdCLM_symm_positiveEndChart_inf_ne hcout (h₀' hζ)))
+      (fun ζ hζ ↦ hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne hcout (h₀' hζ)))
       (fun ζ hζ ↦ by
-        rw [← ω.perturbedFDeriv_congr (Ks' := Ks₀) (Kt' := Kt₀) u (hKout ζ hζ).1 (hKout ζ hζ).2]
-        exact hFout ζ hζ) huxout hδout
+        rw [← ω.perturbedFDeriv_congr (Ks' := Ks₀) (Kt' := Kt₀) u (hKout ζ (h₀ hζ)).1
+          (hKout ζ (h₀ hζ)).2]
+        exact hFout ζ (h₀ hζ)) huxout hδout
   refine
     exists_forall_sum_setIntegral_add_le_mul_integral_floerLinearization_add_of_movingEnds_of_ends
       ω ha hsep hout hJ hKs hKt hu hc (C := C) (R := R) (fun i ξ hξ hξc hξR ↦ ?_) (Cout := Cout)
@@ -241,11 +250,11 @@ exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization
   · rw [ω.floerLinearization_congr_data_of_tsupport (Ks' := Ks₀) (Kt' := Kt₀) u ξ fun z hz ↦ ?_]
     · exact hend i hξ hξc hξR
     obtain ⟨ζ, hζ, rfl⟩ := hξR hz
-    exact ⟨rfl, hK i ζ (by linarith [hR i, hζ.1.out])⟩
+    exact ⟨rfl, hK i ζ (h₀ ((hR i).trans hζ.1.out))⟩
   · rw [ω.floerLinearization_congr_data_of_tsupport (Ks' := Ks₀) (Kt' := Kt₀) u ξ fun z hz ↦ ?_]
     · exact hendOut hξ hξc hξR
     obtain ⟨ζ, hζ, rfl⟩ := hξR hz
-    exact ⟨rfl, hKout ζ (by linarith [hRout, hζ.1.out])⟩
+    exact ⟨rfl, hKout ζ (h₀ (hRout.trans hζ.1.out))⟩
 
 /-! ### The semi-Fredholm estimate of the formal adjoint -/
 

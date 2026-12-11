@@ -47,7 +47,8 @@ its original derivative at `u` (`Polynomial.eval_derivative_reflect_mul_pow`).
 Over any semiring, a self-reciprocal polynomial `p` of even degree bound `2 g`, one with
 `X ^ (2 g) p (1 / X) = p (X)`, satisfies `p' (1) = g p (1)`: the coefficients in degrees `i` and
 `2 g - i` agree and their weights `i` and `2 g - i` add up to `2 g`. The characteristic polynomial
-of a symplectic matrix is the basic example.
+of a symplectic matrix is the basic example. Over any ring, the coefficients weighted by `c - i`
+in degree `i` add up to `p (1) c - p' (1)` (`Polynomial.sum_range_coeff_mul_sub_natCast`).
 
 For `δ ≠ 0` over a semiring without zero divisors, the operator `q ↦ q' + δ q` and all of its
 iterates preserve the degree of a polynomial and have trivial kernel.
@@ -255,6 +256,15 @@ theorem _root_.Polynomial.derivative_eval_one_of_reflect_eq [Semiring R] {p : R[
   have hw : (i : R) + (2 * g - i : ℕ) = g + g := by
     exact_mod_cast congrArg (Nat.cast : ℕ → R) (by omega : i + (2 * g - i) = g + g)
   rw [hc, ← mul_add, ← mul_add, hw]
+
+/-- The coefficients of a polynomial `p` of degree below `n`, weighted by `c - i` in degree `i`,
+add up to `p (1) c - p' (1)`. This holds over any ring, commutative or not. -/
+theorem _root_.Polynomial.sum_range_coeff_mul_sub_natCast [Ring R] {p : R[X]} {n : ℕ}
+    (hn : p.natDegree < n) (c : R) :
+    ∑ i ∈ Finset.range n, p.coeff i * (c - i) = p.eval 1 * c - p.derivative.eval 1 := by
+  rw [derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hn, eval_eq_sum_range' hn,
+    Finset.sum_mul, ← Finset.sum_sub_distrib]
+  simp [mul_sub]
 
 section AlgebraMap
 

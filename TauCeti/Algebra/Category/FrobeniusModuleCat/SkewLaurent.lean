@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
-public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Algebra.GroupWithZero.Action.Prod
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful
@@ -277,6 +277,17 @@ followed by multiplication by the coefficient. -/
     M.skewLaurentObjAddEquiv.symm (single (1 : Multiplicative ℤ) a • x) =
       a • M.skewLaurentObjAddEquiv.symm x := by
   rw [skewLaurentObjAddEquiv_symm_single_smul, toAdd_one, zero_zsmul, AddAut.zero_apply]
+
+/-- A monomial with natural exponent acts by that iterate of Frobenius followed by scaling. -/
+@[simp high] theorem skewLaurentObjAddEquiv_symm_single_natCast_smul (M : Diff)
+    (i : ℕ) (a : R) (x : (skewLaurentEquivalence R).functor.obj M) :
+    M.skewLaurentObjAddEquiv.symm (single (ofAdd (i : ℤ)) a • x) =
+      a • (M.frobenius^[i]) (M.skewLaurentObjAddEquiv.symm x) := by
+  rw [skewLaurentObjAddEquiv_symm_single_smul, toAdd_ofAdd, natCast_zsmul,
+    ← M.coe_frobeniusEquiv]
+  congr 1
+  simpa only [AddAut.vadd_def, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply] using
+    (vadd_iterate_apply M.frobeniusEquiv.toAddEquiv i (M.skewLaurentObjAddEquiv.symm x)).symm
 
 /-- The forward equivalence sends a horizontal map to the same map on elements. -/
 @[simp] theorem skewLaurentObjAddEquiv_map {M N : Diff} (f : M ⟶ N) (x : M.carrier) :

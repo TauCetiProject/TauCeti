@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.FingerMove
-public import TauCeti.LowDimTopology.Heegaard.Reverse.Beta
+public import TauCeti.LowDimTopology.Heegaard.FingerMove.Summand
+public import TauCeti.LowDimTopology.Heegaard.Reverse.Summand
 
 /-!
 # Finger moves across a `β`-arc having the finger on its left
@@ -70,6 +70,20 @@ move is `leftFingerMove`, with the finger path given by
 `TauCeti.HeegaardRegionSystem.isFingerPath_corner` of the reversed diagram
 (`TauCeti.HeegaardRegionSystem.isFingerPath_corner_or_reverseBeta`).
 
+**`ε`-classes.** Reversing the `β`-curves identifies the groups in which the classes `ε(x, y)`
+live and carries `ε(x, y)` to `ε(x, y)`
+(`TauCeti.HeegaardRegionSystem.reverseBetaCurveHomologyEquiv`).
+Composing these identifications with the subdivision of chains along the finger move of the
+reversed diagram (`TauCeti.HeegaardRegionSystem.fingerMoveCurveHomology`) gives an injective
+homomorphism of curve homology groups
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveCurveHomology`) carrying `ε(x, y)` to the class of
+the same old generators in the new diagram
+(`TauCeti.HeegaardRegionSystem.epsilon_leftFingerMoveGenerator`). So the move preserves and
+reflects lying in the same `ε`-class
+(`TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`), and embeds the
+`ε`-classes of the old diagram into those of the new one, compatibly with their differences
+(`TauCeti.HeegaardRegionSystem.leftFingerMoveEpsilonClassEmbedding`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.leftFingerMove`: the finger move across a `β`-arc having the
@@ -77,6 +91,10 @@ move is `leftFingerMove`, with the finger path given by
 * `TauCeti.HeegaardRegionSystem.leftFingerMoveGenerator`: an old generator in the new diagram.
 * `TauCeti.HeegaardRegionSystem.leftFingerMovePeriodicDomainsEquiv`: the periodic domains of the
   two diagrams are identified by transport.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveCurveHomology`: the homomorphism of curve homology
+  groups.
+* `TauCeti.HeegaardRegionSystem.leftFingerMoveEpsilonClassEmbedding`: the embedding of
+  `ε`-classes.
 
 ## Main results
 
@@ -95,13 +113,16 @@ move is `leftFingerMove`, with the finger path given by
 * `TauCeti.HeegaardRegionSystem.coe_relativeGrading_leftFingerMove` and
   `TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove`: the relative grading of old
   generators is unchanged.
+* `TauCeti.HeegaardRegionSystem.epsilon_leftFingerMoveGenerator` and
+  `TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`: the move transports
+  the classes `ε(x, y)`, and preserves and reflects lying in the same `ε`-class.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §5 (winding a curve to make a diagram
-  admissible).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (the classes `ε(x, y)`) and §5
+  (winding a curve to make a diagram admissible).
 -/
 
 public section
@@ -384,6 +405,92 @@ theorem WeaklyAdmissible.leftFingerMove (h : H.WeaklyAdmissible) :
     (H.leftFingerMove hP).WeaklyAdmissible :=
   (weaklyAdmissible_reverseBeta _).2 <|
     WeaklyAdmissible.fingerMove (H := H.reverseBeta) hP ((weaklyAdmissible_reverseBeta H).2 h)
+
+/-! ### The classes `ε(x, y)` -/
+
+/-- **Curve homology under the move.** The new diagram is the finger move of the diagram with the
+`β`-curves reversed, with the `β`-curves reversed back, so the groups in which the classes `ε` live
+are related by reversing the `β`-curves
+(`TauCeti.HeegaardRegionSystem.reverseBetaCurveHomologyEquiv`), the subdivision of chains along
+the finger move (`TauCeti.HeegaardRegionSystem.fingerMoveCurveHomology`), and reversing the
+`β`-curves back. -/
+noncomputable def leftFingerMoveCurveHomology :
+    H.CurveHomology →+ (H.leftFingerMove hP).CurveHomology :=
+  ((H.reverseBeta.fingerMove hP).reverseBetaCurveHomologyEquiv.toAddMonoidHom.comp
+      (H.reverseBeta.fingerMoveCurveHomology hP)).comp
+    H.reverseBetaCurveHomologyEquiv.toAddMonoidHom
+
+/-- The homomorphism sends the class of a cycle to the class of its reading in the new diagram:
+reversed along the `β`-curves, subdivided along the finger, and reversed back. -/
+@[simp]
+theorem leftFingerMoveCurveHomology_mk (e : H.arcCycles) :
+    H.leftFingerMoveCurveHomology hP (CurveHomology.mk H e) =
+      CurveHomology.mk (H.leftFingerMove hP)
+        ⟨(H.reverseBeta.fingerMove hP).reverseBetaChain (P.subdivideChain (H.reverseBetaChain e)),
+          by
+            rw [leftFingerMove_def, reverseBetaChain_mem_arcCycles_reverseBeta_iff,
+              subdivideChain_mem_arcCycles_fingerMove_iff,
+              reverseBetaChain_mem_arcCycles_reverseBeta_iff]
+            exact e.property⟩ :=
+  -- By definition, the new diagram is the finger move of the reversed diagram with the `β`-curves
+  -- reversed back.
+  (congrArg (H.reverseBeta.fingerMove hP).reverseBetaCurveHomologyEquiv
+      ((congrArg (H.reverseBeta.fingerMoveCurveHomology hP)
+          (H.reverseBetaCurveHomologyEquiv_mk e)).trans
+        (H.reverseBeta.fingerMoveCurveHomology_mk hP _))).trans
+    ((H.reverseBeta.fingerMove hP).reverseBetaCurveHomologyEquiv_mk _)
+
+/-- **The homomorphism of curve homology groups is injective**, as a composite of two
+identifications and the injective subdivision along the finger move of the reversed diagram. -/
+theorem leftFingerMoveCurveHomology_injective :
+    Function.Injective (H.leftFingerMoveCurveHomology hP) :=
+  (AddEquiv.injective _).comp
+    ((H.reverseBeta.fingerMoveCurveHomology_injective hP).comp (AddEquiv.injective _))
+
+/-- **The move transports the classes `ε`**: the class `ε(x, y)` of two old generators in the new
+diagram is the image of their class in the old diagram. -/
+@[simp]
+theorem epsilon_leftFingerMoveGenerator (x y : H.Generator) :
+    (H.leftFingerMove hP).epsilon (H.leftFingerMoveGenerator hP x)
+        (H.leftFingerMoveGenerator hP y) =
+      H.leftFingerMoveCurveHomology hP (H.epsilon x y) :=
+  -- The new diagram and its old generators are, by definition, those of the finger move of the
+  -- reversed diagram, read with the `β`-curves reversed back.
+  ((H.reverseBeta.fingerMove hP).epsilon_reverseBetaGeneratorEquiv _ _).trans <|
+    by rw [epsilon_fingerMoveGenerator, epsilon_reverseBetaGeneratorEquiv]; rfl
+
+/-- The finger move across a `β`-arc having the finger on its left does not change the
+`ε`-classes of the old generators: two of them lie in the same class of the new diagram exactly
+when they lie in the same class of the old one. -/
+@[simp]
+theorem epsilonClass_leftFingerMoveGenerator_eq_iff {x y : H.Generator} :
+    (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP x) =
+        (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP y) ↔
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.leftFingerMoveCurveHomology_injective hP)
+    (H.epsilon_leftFingerMoveGenerator hP)
+
+/-- The embedding of the `ε`-classes of a diagram into those of the diagram after a finger move
+across a `β`-arc having the finger on its left. -/
+def leftFingerMoveEpsilonClassEmbedding : H.EpsilonClass ↪ (H.leftFingerMove hP).EpsilonClass :=
+  EpsilonClass.embedding (H.leftFingerMoveGenerator hP) fun _ _ =>
+    H.epsilonClass_leftFingerMoveGenerator_eq_iff hP
+
+/-- The embedding sends the class of `x` to the class of `x` in the new diagram. -/
+@[simp]
+theorem leftFingerMoveEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
+    H.leftFingerMoveEpsilonClassEmbedding hP (H.epsilonClass x) =
+      (H.leftFingerMove hP).epsilonClass (H.leftFingerMoveGenerator hP x) :=
+  EpsilonClass.embedding_epsilonClass _ _ x
+
+/-- **The move transports the differences of `ε`-classes**: the difference of the images of two
+`ε`-classes is the image of their difference in curve homology. -/
+@[simp]
+theorem EpsilonClass.epsilon_leftFingerMoveEpsilonClassEmbedding (d e : H.EpsilonClass) :
+    EpsilonClass.epsilon (H.leftFingerMove hP) (H.leftFingerMoveEpsilonClassEmbedding hP d)
+        (H.leftFingerMoveEpsilonClassEmbedding hP e) =
+      H.leftFingerMoveCurveHomology hP (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_leftFingerMoveGenerator hP) d e
 
 /-! ### Maslov indices and admissibility at a generator -/
 

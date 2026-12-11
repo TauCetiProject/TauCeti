@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LaurentSeries
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
 
 /-!
 # The generating series of weighted moments and its rational form
@@ -40,6 +41,11 @@ reciprocal roots that survive in lowest terms are the eigenvalues whose weights 
 ## Main results
 
 * `TauCeti.momentDenominator_mul_weightedMomentSeries`: `D * G = B` in `R⟦X⟧`.
+* `TauCeti.sum_coeff_momentDenominator_mul_sum_pow`: Newton's identities, with the zeroth power
+  sum, for the roots `β`.
+* `TauCeti.sum_coeff_momentDenominator_mul_sum_mul_pow_eq_zero`: every weighted moment sequence
+  `∑ i, c i * β i ^ n`, the zeroth moment included, satisfies the linear recurrence whose
+  coefficients are those of `D`, from `n = Fintype.card ι` on.
 * `TauCeti.coe_weightedMomentSeries`: over a field, `G` is the Laurent expansion of `B / D`.
 * `TauCeti.eval_momentNumerator_div_eval_momentDenominator`: `B (z) / D (z)` is the sum of the
   partial fractions `c i β i z / (1 - β i z)` when no denominator vanishes.
@@ -247,6 +253,37 @@ theorem momentDenominator_mul_weightedMomentSeries [DecidableEq ι] (β c : ι �
     Polynomial.coe_X, map_mul] at key ⊢
   linear_combination (PowerSeries.C (c i) *
     ((∏ j ∈ univ.erase i, (1 - C (β j) * X) : R[X]) : PowerSeries R)) * key i
+
+/-! ### The linear recurrence of the moments -/
+
+/-- **Newton's identities with the zeroth power sum** for a finite family of roots `β`, repeated
+and zero roots allowed: if `c k` are the coefficients of `momentDenominator β = ∏ᵢ (1 - βᵢ X)`, then
+in every degree `m`, `∑ k ∈ range (m + 1), c k * ∑ᵢ βᵢ ^ (m - k) = (Fintype.card ι - m) * c m`. -/
+theorem sum_coeff_momentDenominator_mul_sum_pow (β : ι → R) (m : ℕ) :
+    ∑ k ∈ range (m + 1), (momentDenominator β).coeff k * ∑ i, β i ^ (m - k) =
+      ((Fintype.card ι : R) - m) * (momentDenominator β).coeff m := by
+  classical
+  simpa only [Matrix.charpolyRev_diagonal, ← momentDenominator_def, Matrix.diagonal_pow,
+    Matrix.trace_diagonal, Pi.pow_apply] using
+    (Matrix.diagonal β).sum_coeff_charpolyRev_mul_trace_pow m
+
+/-- **The linear recurrence of the weighted moments.** For a finite family of roots `β`, repeated
+and zero roots allowed, and arbitrary weights `c`, the moments `∑ᵢ cᵢ βᵢ ^ j`, the zeroth moment
+`∑ᵢ cᵢ` included, satisfy the linear recurrence whose coefficients are those of
+`momentDenominator β = ∏ᵢ (1 - βᵢ X)`, from `m = Fintype.card ι` on. -/
+theorem sum_coeff_momentDenominator_mul_sum_mul_pow_eq_zero (β c : ι → R) {m : ℕ}
+    (hm : Fintype.card ι ≤ m) :
+    ∑ k ∈ range (m + 1), (momentDenominator β).coeff k * ∑ i, c i * β i ^ (m - k) = 0 := by
+  classical
+  -- Read off the diagonal entries of the reversed Cayley–Hamilton theorem for `diagonal β`.
+  have h (i : ι) : ∑ k ∈ range (m + 1), (momentDenominator β).coeff k * β i ^ (m - k) = 0 := by
+    simpa only [Matrix.charpolyRev_diagonal, ← momentDenominator_def, Matrix.diagonal_pow,
+      Matrix.sum_apply, Matrix.smul_apply, Matrix.diagonal_apply_eq, Pi.pow_apply, smul_eq_mul,
+      Matrix.zero_apply] using
+      congrFun (congrFun ((Matrix.diagonal β).sum_coeff_charpolyRev_smul_pow_eq_zero hm) i) i
+  simp_rw [mul_sum, mul_left_comm _ (c _)]
+  rw [sum_comm]
+  exact sum_eq_zero fun i _ ↦ by rw [← mul_sum, h, mul_zero]
 
 /-! ### Comparison over a field -/
 

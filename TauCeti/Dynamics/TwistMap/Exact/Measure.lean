@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.TwistMap.Exact.Area
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Exact maps of the strip preserve the measure `ρ dx dy`

@@ -90,7 +90,7 @@ private theorem exists_sobolevGraphMapL (L : X →L[ℝ] Y) (k : ℕ) :
     · ext1 u
       simp only [ContinuousLinearMap.comp_apply, WeakDerivStep.weakFDerivL_apply,
         WeakDerivStep.weakFDeriv_mapL, ContinuousLinearMap.compLpL_compLpL,
-        ← L.compContinuousMultilinearMapL_comp_continuousMultilinearCurryLeftEquiv_symm]
+        L.continuousMultilinearCurryLeftEquiv_symm_comp_compL]
 
 /-- **The map of Sobolev graphs induced by a map of fibres.** For `L : X →L[ℝ] Y`, the continuous
 linear map from the graph of `W^{k,p}(Ω; X)` to that of `W^{k,p}(Ω; Y)` that applies `L` pointwise

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.D1p0.W1p
+public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.Analysis.Calculus.Gradient
@@ -67,6 +68,9 @@ cutoff argument here is elementary, and covers `p = 1` and every additive Haar m
   `L^{p⋆}` functions with an `Lᵖ` weak gradient.
 * `TauCeti.mem_d1p0Submodule_top_iff`: an `Lᵖ` field lies in `D^{1,p}_0(E)` exactly when it is the
   weak gradient of an `L^{p⋆}` function.
+* `TauCeti.D1p0.sobolevEmbeddingTopL`: the Sobolev embedding read in `L^{p⋆}(E)` for `mu` itself
+  rather than for its restriction to the whole space, with its bound, injectivity and range
+  (`TauCeti.D1p0.mem_range_sobolevEmbeddingTopL_iff`).
 
 ## References
 
@@ -233,5 +237,73 @@ theorem mem_d1p0Submodule_top_iff (hpstar : pstar ≠ ∞)
     have hug : (u : Lp E p (mu.restrict ((⊤ : Opens E) : Set E))) = g :=
       Lp.ext (hu.filter_mono (ae_mono Measure.restrict_le_self))
     exact hug ▸ u.property
+
+/-! ### The embedding into `L^{p⋆}(E)` for the unrestricted measure -/
+
+/-- **The Sobolev embedding `D^{1,p}_0(E) → L^{p⋆}(E)` for the unrestricted measure**: the
+Sobolev embedding `TauCeti.D1p0.sobolevEmbeddingL`, which lands in `L^{p⋆}` for the restriction
+`mu.restrict ⊤`, read in `L^{p⋆}` for `mu` itself. The two have the same representatives
+(`TauCeti.D1p0.coeFn_sobolevEmbeddingTopL`), so this only changes the type of the target. -/
+def D1p0.sobolevEmbeddingTopL (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    D1p0 mu ⊤ p →L[ℝ] Lp ℝ pstar mu :=
+  letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top mu)).toLinearIsometry.toContinuousLinearMap
+    |>.comp (D1p0.sobolevEmbeddingL hexp)
+
+/-- `TauCeti.D1p0.sobolevEmbeddingTopL` and `TauCeti.D1p0.sobolevEmbeddingL` have the same
+representatives. -/
+theorem D1p0.coeFn_sobolevEmbeddingTopL (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    (u : D1p0 mu ⊤ p) :
+    ⇑(D1p0.sobolevEmbeddingTopL hexp u) = ⇑(D1p0.sobolevEmbeddingL hexp u) := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  exact funext fun x ↦ coeFn_castLpₗᵢ _ _ x
+
+/-- `TauCeti.D1p0.sobolevEmbeddingTopL` and `TauCeti.D1p0.sobolevEmbeddingL` have the same
+norm. -/
+theorem D1p0.norm_sobolevEmbeddingTopL (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    (u : D1p0 mu ⊤ p) :
+    ‖D1p0.sobolevEmbeddingTopL hexp u‖ = ‖D1p0.sobolevEmbeddingL hexp u‖ := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  exact LinearIsometryEquiv.norm_map _ _
+
+/-- **The Gagliardo--Nirenberg--Sobolev inequality** `‖u‖_{p⋆} ≤ C ‖∇u‖_p` for
+`TauCeti.D1p0.sobolevEmbeddingTopL`, with the constant of
+`TauCeti.D1p0.norm_sobolevEmbeddingL_le`. -/
+theorem D1p0.norm_sobolevEmbeddingTopL_le (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : D1p0 mu ⊤ p) :
+    ‖D1p0.sobolevEmbeddingTopL hexp u‖ ≤ SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖u‖ :=
+  (D1p0.norm_sobolevEmbeddingTopL hexp u).trans_le (D1p0.norm_sobolevEmbeddingL_le hpstar hexp u)
+
+/-- `TauCeti.D1p0.sobolevEmbeddingTopL` is injective. -/
+theorem D1p0.sobolevEmbeddingTopL_injective (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    Function.Injective (D1p0.sobolevEmbeddingTopL (mu := mu) hexp) := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  exact (LinearIsometryEquiv.injective _).comp (D1p0.sobolevEmbeddingL_injective hpstar hexp)
+
+/-- An element `u` of `D^{1,p}_0(E)` is the weak gradient of its image under
+`TauCeti.D1p0.sobolevEmbeddingTopL`. -/
+theorem D1p0.hasWeakFDerivOn_sobolevEmbeddingTopL (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : D1p0 mu ⊤ p) :
+    HasWeakFDerivOn mu ⊤ (D1p0.sobolevEmbeddingTopL hexp u)
+      fun x => innerSL ℝ ((u : Lp E p (mu.restrict ((⊤ : Opens E) : Set E))) x) := by
+  rw [D1p0.coeFn_sobolevEmbeddingTopL]
+  exact D1p0.hasWeakFDerivOn_sobolevEmbeddingL hpstar hexp u
+
+/-- **The range of `TauCeti.D1p0.sobolevEmbeddingTopL`**: a function in `L^{p⋆}(E)` lies in it
+exactly when its weak gradient exists and lies in `Lᵖ(E)`. This is
+`TauCeti.D1p0.mem_range_sobolevEmbeddingL_iff` for the unrestricted measure. -/
+theorem D1p0.mem_range_sobolevEmbeddingTopL_iff (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (f : Lp ℝ pstar mu) :
+    f ∈ Set.range (D1p0.sobolevEmbeddingTopL (mu := mu) hexp) ↔
+      ∃ g : E → E, MemLp g p mu ∧ HasWeakFDerivOn mu ⊤ f fun x => innerSL ℝ (g x) := by
+  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  let f' := castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top mu).symm f
+  have hf' : ⇑f' = ⇑f := funext fun x ↦ coeFn_castLpₗᵢ _ _ x
+  rw [← hf', ← D1p0.mem_range_sobolevEmbeddingL_iff hpstar hexp f']
+  refine exists_congr fun u ↦ ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
+  · exact Lp.ext (.of_forall fun x ↦ by rw [hf', ← hu, D1p0.coeFn_sobolevEmbeddingTopL])
+  · exact Lp.ext (.of_forall fun x ↦ by rw [D1p0.coeFn_sobolevEmbeddingTopL, hu, hf'])
 
 end TauCeti

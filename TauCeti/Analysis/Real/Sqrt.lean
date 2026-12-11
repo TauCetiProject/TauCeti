@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
-import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
 
@@ -22,29 +20,31 @@ kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square r
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
-for `x ≤ 0`. Powers of `(√a)⁻¹` absorb integer
-powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
+for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
+`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
+integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
 normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
 These identities are used by both kinds of complete elliptic integral in Landen's transformation.
 For `|t| ≤ 1`, the square of `√(1 - t²)` is `1 - t²`; for any nonzero `t`, this square
-is strictly less than `1`. In particular, for nonnegative ordered inputs `0 ≤ b ≤ a`,
-squaring `√(1 - (b / a)²)` recovers its argument, as needed for AGM evaluations. For
-`t ∈ (-1, 1)` the square root `√(1 - t²)` itself is positive.
+is strictly less than `1`. In particular, whenever `|b| ≤ |a|`, squaring `√(1 - (b / a)²)`
+recovers its argument, as needed for AGM evaluations. For `t ∈ (-1, 1)` the square root
+`√(1 - t²)` itself is positive.
 For `b > 0`, the square root `√(a / b)` is positive when `a > 0`, and conversely `a > 0` once
 `√(a / b)` exceeds a nonnegative number; for `b = π` this is the radius of the disc of area `a`.
 
 A real number `x` of the same sign as `c` is rescaled to `c` by the positive square of
 `√(c / x)`. For `p ≤ 0` and `p ≤ q`, the ratio satisfies `√(q / p) ≤ 1`, and rescaling `p` by
-the square of any `a ≥ √(q / p)` gives at most `q`. For `0 ≤ t < √2 - 1`, completing
+the square of any `a ≥ √(q / p)` gives at most `q`. For `-√2 - 1 < t < √2 - 1`, completing
 `(t + 1)² < 2` bounds the quadratic majorant `2 t + t² < 1`.
 
-For nonnegative `a` and `b`, the geometric mean is at most the arithmetic mean,
-`√(ab) ≤ (a + b) / 2`, as `NNReal.sqrt_mul_le_half_add` states in `ℝ≥0`, and the square of
-`√a - √b` expands to `a + b - 2√(ab)`. An eventually nonnegative function tends to `0` along a
-filter exactly when its square root does.
+Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing to the AM–GM
+inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`), and for
+nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
+nonnegative function tends to `0` along a filter exactly when its square root does, and any real
+function exactly when its square does (`Real.tendsto_sq_nhds_zero_iff`).
 
 The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, so `HolderWith 1 (1/2)`
 holds for `Real.sqrt`; it is `(2 √ε)⁻¹`-Lipschitz on `[ε, ∞)` for `ε > 0`, and two displacement
@@ -52,29 +52,36 @@ estimates compare the square-root and inverse-square-root functions with the ide
 These bounds control scalar spectral factors of positive operators close to the identity. They
 rest on the factorisation `|√x - √y| (√x + √y) = |x - y|` for nonnegative `x` and `y`.
 
-The modular `√(1 + t²) - 1` is at most `|t|` and `t² / 2` and is locally Lipschitz, and
+The modular `√(1 + t²) - 1` is at most `|t|` and `t² / 2` and is locally Lipschitz,
+`t ↦ √(c + t²)` is `1`-Lipschitz for every `c ≥ 0`, and
 `|t / √(t² + p)| ≤ 1` for `p ≥ 0`. The map `y ↦ y / √(1 - y²)` inverts `t ↦ t / √(1 + t²)`, and
 `y ↦ √(1 - y²) / y` recovers `|t|` from `1 / √(1 + t²)`. For `d ≠ 0` and `0 ≤ c`, a square
 factor cancels against its absolute value, `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`, as in changes of
 variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto
-`(0, ∞)`, and for `c > 0` the map `y ↦ y (√(y² + c) − y)` is strictly increasing on `[0, ∞)`. For
+`(0, ∞)`, and for `c > 0` the map `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. For
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
 `√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`.
 
-The natural floor of a square root is the integer square root of the natural floor, also after
-dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / k)`, which extends Mathlib's
-`Real.nat_floor_real_sqrt_eq_nat_sqrt` from natural numbers to real arguments.
+The natural floor of a square root is the integer square root of the natural floor:
+`⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`, which extends Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from
+natural numbers to real arguments. In particular `√2` has integer part `1` and fractional part
+`√2 - 1`.
 
 ## Main results
 
+* `Real.image_sub_sq_Icc`, `Real.mapsTo_sub_sq_Icc`: for `0 ≤ b`, the map `s ↦ T - s²`
+  sends `[0, b]` onto `[T - b², T]`.
+* `Real.forall_Ioo_sub_sq_of_forall_Icc`: a predicate holding on `[T - τ, T]` holds at
+  `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
 * `Real.sqrt_sq_mul`, `Real.sqrt_mul_sq`: `√(x ^ 2 * y) = |x| * √y` and
   `√(x * y ^ 2) = √x * |y|`.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
+* `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
@@ -86,7 +93,9 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.two_mul_sqrt_div_one_add_eq_abs`: the two rational square-root transformations
   compose to the absolute value on `[-1, 1]`.
 * `Real.sq_sqrt_one_sub_sq`: `√(1 - t²)² = 1 - t²` for `|t| ≤ 1`.
-* `Real.sq_sqrt_one_sub_sq_div`: the same identity for `t = b / a` when `0 ≤ b ≤ a`.
+* `Real.sq_div_one_add_sqrt_one_sub_sq`:
+  `(t / (1 + √(1 - t²)))² = (1 - √(1 - t²)) / (1 + √(1 - t²))` for `|t| ≤ 1`.
+* `Real.sq_sqrt_one_sub_sq_div`: `√(1 - (b / a)²)² = 1 - (b / a)²` whenever `|b| ≤ |a|`.
 * `Real.sq_sqrt_one_sub_sq_lt_one`: `√(1 - t²)² < 1` for nonzero `t`.
 * `Real.sqrt_one_sub_sq_pos`: `0 < √(1 - t²)` for `t ∈ (-1, 1)`.
 * `Real.sqrt_div_pos`, `Real.pos_of_lt_sqrt_div`: for `0 < b`, `0 < √(a / b)` when `0 < a`, and
@@ -94,10 +103,13 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.exists_pos_sq_mul_eq_of_mul_pos`: `μ ^ 2 * x = c` for some `μ > 0` when `0 < c * x`.
 * `Real.sqrt_div_le_one_of_nonpos_of_le`, `Real.sq_mul_le_of_sqrt_div_le`: for `p ≤ 0` and
   `p ≤ q`, `√(q / p) ≤ 1`, and `a ^ 2 * p ≤ q` whenever `√(q / p) ≤ a`.
-* `Real.two_mul_add_sq_lt_one`: `2 * t + t ^ 2 < 1` for `0 ≤ t < √2 - 1`.
-* `Real.sqrt_mul_le_half_add`: `√(ab) ≤ (a + b) / 2` for `0 ≤ a` and `0 ≤ b`.
+* `Real.two_mul_add_sq_lt_one`, `Real.two_mul_add_sq_lt_one_of_nonneg`: `2 * t + t ^ 2 < 1` for
+  `-√2 - 1 < t < √2 - 1` (and in particular for `0 ≤ t < √2 - 1`).
+* `Real.sqrt_mul_le_half_add`: `√(ab) ≤ (a + b) / 2` whenever `0 ≤ a + b`.
 * `Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt`: `|√x - √y| (√x + √y) = |x - y|` for `0 ≤ x` and
   `0 ≤ y`.
+* `Real.max_sqrt_mul_sq_lt_abs_sq_sub`: for `0 ≤ a`, `0 ≤ t`, and `t < |a - √r|`,
+  `max (√r * t) (t ^ 2) < |a ^ 2 - r|`.
 * `Real.abs_sqrt_sub_one_le_abs_sub_one`: for every real `μ`, `|√μ - 1| ≤ |μ - 1|`.
 * `Real.abs_one_sub_inv_sqrt_le_abs_sub_one`: if `1 ≤ μ + √μ`, `|1 - (√μ)⁻¹| ≤ |μ - 1|`.
 * `Real.sqrt_add_le_add_sqrt`: for all reals `a` and `b`, `√(a + b) ≤ √a + √b`.
@@ -115,17 +127,18 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sqrt_one_add_sq_sub_one_le_sq_div_two`: for every real `t`, `√(1 + t²) - 1 ≤ t² / 2`.
 * `Real.sqrt_sq_add_sq_sub_mem_Icc`: for `t, ε ≥ 0`, `0 ≤ √(t² + ε²) - ε ≤ t`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le`: for all reals `a` and `b`,
-  `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|)`.
-* `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub`: `t ↦ √(1 + t²)` is `1`-Lipschitz.
+  `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`.
+* `Real.abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub`: for `c ≥ 0`, `t ↦ √(c + t²)` is `1`-Lipschitz.
 * `Real.one_add_div_two_le_sqrt_one_add_sq`: for every real `t`, `(1 + t) / 2 ≤ √(1 + t²)`.
 * `Real.abs_mul_inv_sqrt_sq_mul_mul`: for `d ≠ 0` and `0 ≤ c`,
   `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`.
 * `Real.inv_sqrt_two_sq_add_inv_sqrt_two_sq`: `((√2)⁻¹)² + ((√2)⁻¹)² = 1`.
 * `Real.add_sqrt_sq_add_pos`, `Real.image_add_sqrt_sq_add_eq_Ioi`: for `p > 0`, the substitution
   `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto `(0, ∞)`.
-* `Real.strictMonoOn_mul_sqrt_sq_add_sub`: for `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly
-  increasing on `[0, ∞)`.
+* `Real.strictMono_mul_sqrt_sq_add_sub`: for `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly
+  increasing on `ℝ`.
 * `Real.setOf_sq_le_eq_Icc`: for `0 ≤ a`, `{x | x² ≤ a} = [-√a, √a]`.
+* `Real.abs_le_two_mul_sqrt_iff`: for `0 ≤ q`, `|t| ≤ 2 √q ↔ t² ≤ 4 q`.
 * `Real.setOf_le_sq_eq_union`: `{x | a ≤ x²} = (-∞, -√a] ∪ [√a, ∞)`.
 * `Real.tendsto_mul_sqrt_nhds_zero`: `c √u → 0` as `u → 0`.
 * `Real.tendsto_mul_sqrt_nhdsGT_zero`, `Real.tendsto_sqrt_nhdsGT_zero`: for `c > 0`,
@@ -136,15 +149,18 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
+* `Real.sqrt_le_quadratic_add_cubic`, `Real.exists_forall_sqrt_le_quadratic_add_cubic`: explicit
+  and uniform quadratic-plus-cubic upper bounds for `√y`.
 * `Real.one_le_sqrt_natAbs`: `1 ≤ √d.natAbs` for any nonzero integer `d`.
 * `Real.tendsto_sqrt_nhds_zero_iff`: an eventually nonnegative function tends to `0` exactly when
   its square root does.
-* `Nat.floor_sqrt_div_natCast`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / k)` for real `x` and natural `k`.
 * `Real.nat_sqrt_floor_le_real_sqrt`, `Real.real_sqrt_lt_nat_sqrt_floor_add_one`,
   `Real.nat_floor_real_sqrt_eq_nat_sqrt_floor`: for every real `x`, the natural square root of
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
-* `TauCeti.sum_range_inv_sqrt_add_one_le`: the sum of the reciprocal square roots of `1` through
-  `n` is at most `2√n`.
+* `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
+  `√2 - 1` of `√2`.
+* `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
+  iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
 
@@ -159,7 +175,7 @@ proofs adapted from, Jeremy Tan's
 [Mathlib PR #34397](https://github.com/leanprover-community/mathlib4/pull/34397), commit
 `376352b6e080265bc0380074baaf9aafa0b70a80`.
 
-`Real.strictMonoOn_mul_sqrt_sq_add_sub` and `Real.tendsto_div_mul_add_sqrt_sq_add_atTop` are
+`Real.strictMono_mul_sqrt_sq_add_sub` and `Real.tendsto_div_mul_add_sqrt_sq_add_atTop` are
 adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/ErrorFunctions/BoundsAsymptotics/ContinuedFractions.lean`.
 -/
@@ -167,6 +183,36 @@ adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), fi
 public section
 
 namespace Real
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` sends `[0, b]` onto `[T - b², T]` for nonnegative `b`. -/
+theorem image_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
+    (fun s : ℝ ↦ T - s ^ 2) '' Icc 0 b = Icc (T - b ^ 2) T := by
+  apply Subset.antisymm
+  · rintro _ ⟨s, hs, rfl⟩
+    exact ⟨sub_le_sub_left (pow_le_pow_left₀ hs.1 hs.2 2) _, sub_le_self _ (sq_nonneg s)⟩
+  · intro t ht
+    have hle : T - t ≤ b ^ 2 := sub_le_comm.1 ht.1
+    refine ⟨√(T - t), ⟨sqrt_nonneg _, (sqrt_le_sqrt hle).trans_eq (sqrt_sq hb)⟩, ?_⟩
+    dsimp only
+    rw [sq_sqrt (sub_nonneg.mpr ht.2), sub_sub_cancel]
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` takes values in `[T - b², T]` on `[0, b]`. -/
+theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc 0 b) (Icc (T - b ^ 2) T) := by
+  rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
+
+open Set in
+/-- A predicate on the backward interval `[T - τ, T]` holds at each interior square time. -/
+theorem forall_Ioo_sub_sq_of_forall_Icc {T τ : ℝ} {P : ℝ → Prop}
+    (h : ∀ t ∈ Icc (T - τ) T, P t) : ∀ s ∈ Ioo 0 (√τ), P (T - s ^ 2) := by
+  intro s hs
+  by_cases hτ : 0 ≤ τ
+  · exact h _ (by simpa only [sq_sqrt hτ] using
+      mapsTo_sub_sq_Icc (T := T) (sqrt_nonneg τ) (Ioo_subset_Icc_self hs))
+  · rw [sqrt_eq_zero_of_nonpos (le_of_not_ge hτ)] at hs
+    exact (lt_asymm hs.1 hs.2).elim
 
 /-- For any nonzero integer `d`, `1 ≤ √d.natAbs`. -/
 theorem one_le_sqrt_natAbs {d : ℤ} (hd : d ≠ 0) : (1 : ℝ) ≤ √d.natAbs :=
@@ -186,26 +232,20 @@ theorem abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt (x y : ℝ) (hx : 0 ≤ x) (hy : 0 �
 are strictly less than `|a ^ 2 - r|`. No sign hypothesis on `r` is required. -/
 theorem max_sqrt_mul_sq_lt_abs_sq_sub {a r t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t)
     (h : t < |a - √r|) : max (√r * t) (t ^ 2) < |a ^ 2 - r| := by
-  rcases le_total 0 r with hr | hr
-  swap
+  rcases le_or_gt r 0 with hr | hr
   · rw [sqrt_eq_zero_of_nonpos hr]
     simp only [sqrt_eq_zero_of_nonpos hr, sub_zero, abs_of_nonneg ha] at h
-    rw [abs_of_nonneg (by nlinarith : 0 ≤ a ^ 2 - r)]
-    simp only [zero_mul, max_eq_right (sq_nonneg t)]
+    rw [abs_of_nonneg (by nlinarith : 0 ≤ a ^ 2 - r), zero_mul, max_eq_right (sq_nonneg t)]
     nlinarith [mul_self_lt_mul_self ht h]
   have hab : |a - √r| ≤ a + √r :=
     abs_le.mpr ⟨by linarith, by nlinarith [sqrt_nonneg r]⟩
   have heq : |a ^ 2 - r| = |a - √r| * (a + √r) := by
-    rw [← abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt _ _ (sq_nonneg a) hr, sqrt_sq ha]
+    rw [← abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt _ _ (sq_nonneg a) hr.le, sqrt_sq ha]
   rw [heq]
   refine max_lt_iff.mpr ⟨?_, ?_⟩
-  · by_cases hr0 : r = 0
-    · simp only [hr0, sqrt_zero, zero_mul, add_zero, sub_zero, abs_of_nonneg ha] at h ⊢
-      have ha' : 0 < a := ht.trans_lt h
-      positivity
-    · simpa only [mul_comm] using
-        (mul_lt_mul_of_pos_right h (sqrt_pos.mpr (lt_of_le_of_ne hr (Ne.symm hr0)))).trans_le
-          (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left ha) (abs_nonneg (a - √r)))
+  · simpa only [mul_comm] using
+      (mul_lt_mul_of_pos_right h (sqrt_pos.mpr hr)).trans_le
+        (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left ha) (abs_nonneg (a - √r)))
   · nlinarith [mul_self_lt_mul_self ht h,
       mul_le_mul_of_nonneg_left hab (abs_nonneg (a - √r))]
 
@@ -237,18 +277,19 @@ theorem sqrt_mul_sq (x y : ℝ) : √(x * y ^ 2) = √x * |y| := by
 /-- A nonnegative factor comes out of a square root against the quotient by it:
 `√(x * y) = y * √(x / y)` for `0 ≤ y`. Both sides vanish at `y = 0`. -/
 theorem sqrt_mul_eq_mul_sqrt_div (x : ℝ) {y : ℝ} (hy : 0 ≤ y) : √(x * y) = y * √(x / y) := by
-  rcases hy.eq_or_lt with rfl | hy
-  · simp
-  -- The factor `y` is the square root of `y ^ 2` in `x * y = y ^ 2 * (x / y)`.
-  have h : x * y = y ^ 2 * (x / y) := by
-    rw [sq, mul_assoc, mul_div_cancel₀ x hy.ne', mul_comm]
-  rw [h, sqrt_sq_mul, abs_of_pos hy]
+  rw [sqrt_mul' x hy, sqrt_div' x hy, mul_div_left_comm, div_sqrt]
 
 /-- Conjugating `t` by `√(u / t)` recovers `u`: `√(u / t) * t * √(u / t) = u` when `u / t` is
 nonnegative and `t ≠ 0`. -/
 theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
     √(u / t) * t * √(u / t) = u := by
   rw [mul_right_comm, mul_self_sqrt h, div_mul_cancel₀ _ ht]
+
+/-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
+`√a * √a' = 1`. -/
+theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1) :
+    √a * √a' = 1 := by
+  rw [← sqrt_mul ha, mul_comm a, h, sqrt_one]
 
 /-- Doubling the argument does not decrease the square root. There is no sign hypothesis: both
 sides vanish when `x ≤ 0`. -/
@@ -258,12 +299,35 @@ theorem sqrt_le_sqrt_two_mul (x : ℝ) : √x ≤ √(2 * x) := by
   · rw [sqrt_eq_zero_of_nonpos h]
     positivity
 
+/-- An upper bound by the square root of a product gives a bound for the scaled square. -/
+theorem sq_div_le_of_le_sqrt_mul {a b c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
+    (h : a ≤ √(b * c)) : a ^ 2 / b ≤ c := by
+  rcases le_or_gt b 0 with hb | hb
+  · exact (div_nonpos_of_nonneg_of_nonpos (sq_nonneg a) hb).trans hc
+  apply (div_le_iff₀ hb).mpr
+  simpa only [sq_sqrt (mul_nonneg hb.le hc), mul_comm c b] using
+    (sq_le_sq₀ ha (sqrt_nonneg _)).mpr h
+
 /-- Dividing by `p ≥ 0` preserves a square-root triangle inequality: if `√x ≤ √a + √b`, then
 `√(x / p) ≤ √(a / p) + √(b / p)`. -/
 theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + √b) (hp : 0 ≤ p) :
     √(x / p) ≤ √(a / p) + √(b / p) := by
   rw [sqrt_div' _ hp, sqrt_div' _ hp, sqrt_div' _ hp, ← add_div]
   exact div_le_div_of_nonneg_right h (sqrt_nonneg p)
+
+/-- Taking square roots in a bound with a small factor: if `Z ≤ (K² / r) (T + T')` with `0 ≤ r`
+and `0 ≤ K`, then `√Z ≤ (K / √r) (√T + √T')`. No sign is needed on `T` or `T'`, since
+`(√T) ^ 2 = max T 0` (`Real.sq_sqrt'`). -/
+theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 ≤ r) (hK : 0 ≤ K)
+    (hZ : Z ≤ K ^ 2 / r * (T + T')) :
+    √Z ≤ K / √r * (√T + √T') := by
+  refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  rw [mul_pow, div_pow, sq_sqrt hr]
+  have hsum : T + T' ≤ (√T + √T') ^ 2 := by
+    nlinarith [sqrt_nonneg T, sqrt_nonneg T', (le_max_left T 0).trans_eq (sq_sqrt' (x := T)).symm,
+      (le_max_left T' 0).trans_eq (sq_sqrt' (x := T')).symm]
+  calc Z ≤ K ^ 2 / r * (T + T') := hZ
+    _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
 
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
@@ -335,15 +399,10 @@ theorem sq_div_one_add_sqrt_one_sub_sq {t : ℝ} (ht : |t| ≤ 1) :
   field_simp
   ring
 
-/-- For nonnegative ordered inputs, squaring `√(1 - (b / a)²)` recovers its argument. -/
-theorem sq_sqrt_one_sub_sq_div {a b : ℝ} (hb : 0 ≤ b) (hba : b ≤ a) :
-    (√(1 - (b / a) ^ 2)) ^ 2 = 1 - (b / a) ^ 2 := by
-  by_cases ha : a = 0
-  · simp [ha]
-  have ha' : 0 < a := lt_of_le_of_ne (hb.trans hba) (Ne.symm ha)
-  have hratio : 0 ≤ b / a := div_nonneg hb ha'.le
-  have hle : b / a ≤ 1 := (div_le_one ha').2 hba
-  exact sq_sqrt_one_sub_sq (by rwa [abs_of_nonneg hratio])
+/-- Whenever `|b| ≤ |a|`, squaring `√(1 - (b / a)²)` recovers its argument. -/
+theorem sq_sqrt_one_sub_sq_div {a b : ℝ} (h : |b| ≤ |a|) :
+    (√(1 - (b / a) ^ 2)) ^ 2 = 1 - (b / a) ^ 2 :=
+  sq_sqrt_one_sub_sq (by rw [abs_div]; exact div_le_one_of_le₀ h (abs_nonneg a))
 
 /-- For any nonzero real input, the square of `√(1 - t²)` is less than `1`. -/
 theorem sq_sqrt_one_sub_sq_lt_one {t : ℝ} (ht : t ≠ 0) :
@@ -388,19 +447,27 @@ theorem sq_mul_le_of_sqrt_div_le {p q a : ℝ} (hp : p ≤ 0) (hpq : p ≤ q) (h
       _ = q := div_mul_cancel₀ q hp.ne
   · simpa using hpq
 
-/-- Whenever `0 ≤ t < √2 - 1`, the quadratic majorant `2 * t + t ^ 2` is strictly less than `1`. -/
-theorem two_mul_add_sq_lt_one {t : ℝ} (ht₀ : 0 ≤ t) (ht : t < √2 - 1) :
+/-- Whenever `-√2 - 1 < t < √2 - 1`, the quadratic majorant `2 * t + t ^ 2` is strictly less
+than `1`. -/
+theorem two_mul_add_sq_lt_one {t : ℝ} (ht₀ : -√2 - 1 < t) (ht : t < √2 - 1) :
     2 * t + t ^ 2 < 1 := by
-  have hlt : t + 1 < √2 := by linarith
-  have hsq : (t + 1) ^ 2 < √2 ^ 2 := pow_lt_pow_left₀ hlt (by positivity) two_ne_zero
-  rw [sq_sqrt zero_le_two] at hsq
+  have hlt : |t + 1| < √2 := abs_lt.2 ⟨by linarith, by linarith⟩
+  have hsq : |t + 1| ^ 2 < √2 ^ 2 := (sq_lt_sq₀ (abs_nonneg _) (sqrt_nonneg 2)).2 hlt
+  rw [sq_abs, sq_sqrt zero_le_two] at hsq
   linarith
 
-/-- For nonnegative `a`, `b`, the geometric mean is at most the arithmetic mean:
-`√(ab) ≤ (a + b) / 2`. This is `NNReal.sqrt_mul_le_half_add` for real numbers. -/
-theorem sqrt_mul_le_half_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+/-- Nonnegative special case of `two_mul_add_sq_lt_one`: whenever `0 ≤ t < √2 - 1`,
+`2 * t + t ^ 2 < 1`. -/
+theorem two_mul_add_sq_lt_one_of_nonneg {t : ℝ} (ht₀ : 0 ≤ t) (ht : t < √2 - 1) :
+    2 * t + t ^ 2 < 1 :=
+  two_mul_add_sq_lt_one (by linarith [sqrt_nonneg 2]) ht
+
+/-- Whenever `0 ≤ a + b`, `√(ab) ≤ (a + b) / 2`. For nonnegative `a` and `b` this is the AM–GM
+inequality (extending `NNReal.sqrt_mul_le_half_add` to real numbers); if one of `a`, `b` is
+negative while `0 ≤ a + b`, then `a * b ≤ 0` and the left-hand side vanishes. -/
+theorem sqrt_mul_le_half_add {a b : ℝ} (h : 0 ≤ a + b) :
     √(a * b) ≤ (a + b) / 2 :=
-  sqrt_le_iff.mpr ⟨by positivity, by nlinarith [sq_nonneg (a - b)]⟩
+  sqrt_le_iff.mpr ⟨by linarith, by nlinarith [sq_nonneg (a - b)]⟩
 
 /-- For every real `μ`, the square root is no farther from `1` than `μ` is:
 `|√μ - 1| ≤ |μ - 1|`. -/
@@ -523,32 +590,34 @@ theorem sqrt_one_add_sq_sub_one_le_sq_div_two (t : ℝ) : √(1 + t ^ 2) - 1 ≤
   rw [sub_le_iff_le_add']
   exact sqrt_one_add_le (by linarith [sq_nonneg t])
 
-/-- The modular `√(1 + t²) - 1` is locally Lipschitz with a linear modulus:
-`|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|)`. -/
+/-- The modular `√(1 + t²) - 1` is locally Lipschitz with a sharp linear modulus:
+`|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`. -/
 theorem abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le (a b : ℝ) :
-    |√(1 + a ^ 2) - √(1 + b ^ 2)| ≤ |a - b| * (|a| + |b|) := by
+    |√(1 + a ^ 2) - √(1 + b ^ 2)| ≤ |a - b| * (|a| + |b|) / 2 := by
   have ha := one_le_sqrt_one_add_sq a
   have hb := one_le_sqrt_one_add_sq b
-  calc |√(1 + a ^ 2) - √(1 + b ^ 2)|
+  rw [le_div_iff₀ zero_lt_two]
+  calc |√(1 + a ^ 2) - √(1 + b ^ 2)| * 2
       ≤ |√(1 + a ^ 2) - √(1 + b ^ 2)| * (√(1 + a ^ 2) + √(1 + b ^ 2)) :=
-        le_mul_of_one_le_right (abs_nonneg _) (by linarith)
+        mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
     _ = |a + b| * |a - b| := by
         rw [abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt _ _ (by positivity) (by positivity),
           add_sub_add_left_eq_sub, sq_sub_sq, abs_mul]
     _ ≤ (|a| + |b|) * |a - b| := mul_le_mul_of_nonneg_right (abs_add_le a b) (abs_nonneg _)
     _ = |a - b| * (|a| + |b|) := mul_comm _ _
 
-/-- The function `t ↦ √(1 + t²)` is `1`-Lipschitz on the real line:
-`|√(1 + a²) - √(1 + b²)| ≤ |a - b|`. -/
-theorem abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub (a b : ℝ) :
-    |√(1 + a ^ 2) - √(1 + b ^ 2)| ≤ |a - b| := by
-  have hpos : 0 < √(1 + a ^ 2) + √(1 + b ^ 2) := by
-    linarith [one_le_sqrt_one_add_sq a, one_le_sqrt_one_add_sq b]
-  -- `|a| ≤ √(1 + a²)` and `|b| ≤ √(1 + b²)`, so the sum of the roots dominates `|a + b|`.
-  have hab : |a + b| ≤ √(1 + a ^ 2) + √(1 + b ^ 2) :=
-    (abs_add_le a b).trans (add_le_add (abs_le_sqrt (by nlinarith)) (abs_le_sqrt (by nlinarith)))
+/-- For `c ≥ 0`, the function `t ↦ √(c + t²)` is `1`-Lipschitz on the real line:
+`|√(c + a²) - √(c + b²)| ≤ |a - b|`. -/
+theorem abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub {c : ℝ} (hc : 0 ≤ c) (a b : ℝ) :
+    |√(c + a ^ 2) - √(c + b ^ 2)| ≤ |a - b| := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa [sqrt_sq_eq_abs] using abs_abs_sub_abs_le a b
+  have hpos : 0 < √(c + a ^ 2) + √(c + b ^ 2) := by positivity
+  -- `|a| ≤ √(c + a²)` and `|b| ≤ √(c + b²)`, so the sum of the roots dominates `|a + b|`.
+  have hab : |a + b| ≤ √(c + a ^ 2) + √(c + b ^ 2) :=
+    (abs_add_le a b).trans (add_le_add (abs_le_sqrt (by linarith)) (abs_le_sqrt (by linarith)))
   refine le_of_mul_le_mul_right ?_ hpos
-  -- `|√(1 + a²) - √(1 + b²)| (√(1 + a²) + √(1 + b²)) = |a + b| |a - b|`.
+  -- `|√(c + a²) - √(c + b²)| (√(c + a²) + √(c + b²)) = |a + b| |a - b|`.
   rw [abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt _ _ (by positivity) (by positivity),
     add_sub_add_left_eq_sub, sq_sub_sq, abs_mul]
   exact (mul_le_mul_of_nonneg_right hab (abs_nonneg _)).trans_eq (mul_comm _ _)
@@ -592,11 +661,23 @@ theorem image_add_sqrt_sq_add_eq_Ioi {p : ℝ} (hp : 0 < p) :
   field_simp
   ring
 
-/-- For `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly increasing on `[0, ∞)`. -/
-theorem strictMonoOn_mul_sqrt_sq_add_sub {c : ℝ} (hc : 0 < c) :
-    StrictMonoOn (fun y => y * (√(y ^ 2 + c) - y)) (Set.Ici 0) := by
-  intro y₁ h0 y₂ h2 h12
-  simp only [Set.mem_Ici] at h0 h2
+/-- For `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. -/
+theorem strictMono_mul_sqrt_sq_add_sub {c : ℝ} (hc : 0 < c) :
+    StrictMono (fun y : ℝ => y * (√(y ^ 2 + c) - y)) := by
+  intro y₁ y₂ h12
+  have hdiff : ∀ y : ℝ, 0 < √(y ^ 2 + c) - y := fun y => by
+    simpa [sub_eq_add_neg, add_comm] using add_sqrt_sq_add_pos hc (-y)
+  rcases lt_or_ge y₁ 0 with hy₁ | h0
+  · rcases lt_or_ge y₂ 0 with hy₂ | h2
+    · -- Both negative: `-y₂ < -y₁` and `√(y₂² + c) - y₂ < √(y₁² + c) - y₁`.
+      have hsq : √(y₂ ^ 2 + c) < √(y₁ ^ 2 + c) :=
+        sqrt_lt_sqrt (by positivity) (by nlinarith)
+      have h1 : -y₂ < -y₁ := by linarith
+      have h2 : √(y₂ ^ 2 + c) - y₂ < √(y₁ ^ 2 + c) - y₁ := by linarith
+      have hmul := mul_lt_mul'' h1 h2 (by linarith) (hdiff y₂).le
+      linarith
+    · exact (mul_neg_of_neg_of_pos hy₁ (hdiff y₁)).trans_le (mul_nonneg h2 (hdiff y₂).le)
+  have h2 : 0 ≤ y₂ := h0.trans h12.le
   have hs : ∀ y : ℝ, √(y ^ 2 + c) ^ 2 = y ^ 2 + c := fun y => sq_sqrt (by positivity)
   have hp : ∀ y : ℝ, 0 < √(y ^ 2 + c) := fun y => sqrt_pos.mpr (by positivity)
   -- `√(y² + c) − y = c / (√(y² + c) + y)`
@@ -617,6 +698,11 @@ theorem strictMonoOn_mul_sqrt_sq_add_sub {c : ℝ} (hc : 0 < c) :
 theorem setOf_sq_le_eq_Icc {a : ℝ} (ha : 0 ≤ a) : {x : ℝ | x ^ 2 ≤ a} = Set.Icc (-√a) √a := by
   ext x
   simp [sq_le ha]
+
+/-- For `0 ≤ q`, a real number `t` lies in `[-2 √q, 2 √q]` if and only if `t² ≤ 4 q`. -/
+theorem abs_le_two_mul_sqrt_iff {t q : ℝ} (hq : 0 ≤ q) : |t| ≤ 2 * √q ↔ t ^ 2 ≤ 4 * q := by
+  rw [← sq_le_sq₀ (abs_nonneg t) (by positivity), sq_abs, mul_pow, sq_sqrt hq]
+  norm_num
 
 /-- The closed superlevel `{a ≤ x²}` of the square is the union of the two rays
 `(-∞, -√a]` and `[√a, ∞)`; for `a ≤ 0` they cover the line, since then `√a = 0`. -/
@@ -661,7 +747,8 @@ theorem tendsto_div_mul_add_sqrt_sq_add_atTop (α : ℝ) {β : ℝ} (hβ : β �
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with y hy
   have hs : √(y ^ 2 + c) = y * √(1 + c / y ^ 2) := by
-    rw [show y ^ 2 + c = y ^ 2 * (1 + c / y ^ 2) by field_simp, sqrt_sq_mul, abs_of_pos hy]
+    have hfac : y ^ 2 + c = y ^ 2 * (1 + c / y ^ 2) := by field_simp
+    rw [hfac, sqrt_sq_mul, abs_of_pos hy]
   simp only [Pi.div_apply, hs, div_div]
   ring
 
@@ -681,7 +768,22 @@ theorem tendsto_sqrt_mul_sqrt_add_one_sub_sqrt :
     congr 1
     field_simp
   rw [hq, div_add_one ha.ne', inv_div, eq_comm, eq_div_iff (by positivity)]
-  linear_combination √x * (sq_sqrt (show 0 ≤ x + 1 by linarith) - sq_sqrt hx.le)
+  linear_combination √x * (sq_sqrt (by positivity : 0 ≤ x + 1) - sq_sqrt hx.le)
+
+/-- An eventually nonnegative real function tends to `0` exactly when its square root does. -/
+theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
+    (hf : ∀ᶠ x in l, 0 ≤ f x) :
+    Tendsto (fun x ↦ √(f x)) l (𝓝 0) ↔ Tendsto f l (𝓝 0) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.sqrt⟩
+  refine (by simpa using h.pow 2 : Tendsto (fun x ↦ √(f x) ^ 2) l (𝓝 0)).congr' ?_
+  filter_upwards [hf] with x hx using sq_sqrt hx
+
+/-- A real function tends to `0` exactly when its square does. -/
+theorem tendsto_sq_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ} :
+    Tendsto (fun x ↦ f x ^ 2) l (𝓝 0) ↔ Tendsto f l (𝓝 0) := by
+  rw [← tendsto_sqrt_nhds_zero_iff (.of_forall fun x ↦ sq_nonneg (f x))]
+  simp only [sqrt_sq_eq_abs]
+  exact (tendsto_zero_iff_abs_tendsto_zero f).symm
 
 end Limits
 
@@ -905,15 +1007,6 @@ theorem exists_forall_sqrt_le_quadratic_add_cubic (d L₀ Q₀ C₀ : ℝ) (hd :
   exact (Real.sqrt_le_sqrt hyz).trans
     (sqrt_expansion_bound hd hdc hr hr1 ha' hq' hδ he)
 
-open Filter Topology in
-/-- An eventually nonnegative real function tends to `0` exactly when its square root does. -/
-theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
-    (hf : ∀ᶠ x in l, 0 ≤ f x) :
-    Tendsto (fun x ↦ √(f x)) l (𝓝 0) ↔ Tendsto f l (𝓝 0) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.sqrt⟩
-  refine (by simpa using h.pow 2 : Tendsto (fun x ↦ √(f x) ^ 2) l (𝓝 0)).congr' ?_
-  filter_upwards [hf] with x hx using sq_sqrt hx
-
 /-- For every real `x`, the natural square root of `⌊x⌋₊` is at most `√x`. For `x < 0` both
 sides are zero. This extends Mathlib's `Real.nat_sqrt_le_real_sqrt` from natural to real `x`. -/
 theorem nat_sqrt_floor_le_real_sqrt (x : ℝ) : ((⌊x⌋₊.sqrt : ℕ) : ℝ) ≤ √x := by
@@ -937,23 +1030,17 @@ theorem nat_floor_real_sqrt_eq_nat_sqrt_floor (x : ℝ) : ⌊√x⌋₊ = ⌊x�
   (Nat.floor_eq_iff (sqrt_nonneg x)).2
     ⟨nat_sqrt_floor_le_real_sqrt x, real_sqrt_lt_nat_sqrt_floor_add_one x⟩
 
+/-- The integer part of `√2` is `1`. -/
+@[simp]
+theorem floor_sqrt_two : ⌊√2⌋ = 1 := by
+  simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
+
+/-- The fractional part of `√2` is `√2 - 1`. -/
+@[simp]
+theorem fract_sqrt_two : Int.fract √2 = √2 - 1 := by
+  rw [← Int.self_sub_floor, floor_sqrt_two, Int.cast_one]
+
 end Real
-
-namespace Nat
-
-/-- For real `x` and natural `k`, the natural floor of `√(x / k)` is the integer square root of
-`⌊x⌋₊ / k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / k)`. -/
-theorem floor_sqrt_div_natCast (x : ℝ) (k : ℕ) :
-    ⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / k) := by
-  rw [← Nat.floor_div_natCast]
-  rcases lt_or_ge (x / k) 0 with hy | hy
-  · rw [Real.sqrt_eq_zero'.2 hy.le, Nat.floor_zero, Nat.floor_eq_zero.2 (hy.trans one_pos),
-      Nat.sqrt_zero]
-  refine eq_of_forall_le_iff fun d ↦ ?_
-  rw [Nat.le_floor_iff (Real.sqrt_nonneg _), Real.le_sqrt (Nat.cast_nonneg _) hy, Nat.le_sqrt',
-    Nat.le_floor_iff hy, Nat.cast_pow]
-
-end Nat
 
 namespace TauCeti
 
@@ -966,41 +1053,25 @@ theorem le_sqrt_two_mul_iff_forall_mul_le {d v D : ℝ} (hD : 0 ≤ D) (hv : 0 �
   · intro hd t ht
     have hs : √(2 * v * D) ^ 2 = 2 * v * D := sq_sqrt (by positivity)
     refine (mul_le_mul_of_nonneg_left hd ht).trans ?_
-    rcases hv.eq_or_lt with hv0 | hv0
-    · simp [← hv0, hD]
+    rcases hv.eq_or_lt with rfl | hv0
+    · simp [hD]
     · nlinarith [sq_nonneg (v * t - √(2 * v * D))]
   · intro ht
-    by_cases hd : d ≤ 0
+    rcases le_or_gt d 0 with hd | hd
     · exact hd.trans (sqrt_nonneg _)
-    have hq : ∀ t : ℝ, 0 ≤ v / 2 * (t * t) + (-d) * t + D := by
-      intro t
-      by_cases ht0 : 0 ≤ t
-      · nlinarith [ht t ht0]
-      · have : 0 ≤ -d * t :=
-          mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
-        have hs : 0 ≤ v / 2 * (t * t) :=
-          mul_nonneg (by positivity) (mul_self_nonneg t)
-        linarith
-    have hdisc := discrim_le_zero hq
-    dsimp [discrim] at hdisc
-    exact le_sqrt_of_sq_le (by nlinarith)
-
-/-- The sum of the reciprocal square roots of the first `n` positive integers is at most `2√n`. -/
-theorem sum_range_inv_sqrt_add_one_le (n : ℕ) :
-    (∑ i ∈ Finset.range n, (√((i : ℝ) + 1))⁻¹) ≤ 2 * √(n : ℝ) := by
-  calc
-    _ ≤ ∑ i ∈ Finset.range n, 2 * (√((i : ℝ) + 1) - √(i : ℝ)) := by
-      refine Finset.sum_le_sum fun i _ ↦ ?_
-      have hpos : 0 < √((i : ℝ) + 1) := by positivity
-      have hsq := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (i : ℝ) + 1)
-      have hsq' := Real.sq_sqrt (Nat.cast_nonneg i : (0 : ℝ) ≤ i)
-      rw [inv_eq_one_div, div_le_iff₀ hpos]
-      nlinarith only [hsq, hsq', sq_nonneg (√((i : ℝ) + 1) - √(i : ℝ))]
-    _ = _ := by
-      rw [← Finset.mul_sum]
-      simp only [← Nat.cast_succ]
-      rw [Finset.sum_range_sub (fun i : ℕ ↦ √(i : ℝ))]
-      simp
+    rcases hv.eq_or_lt with rfl | hv0
+    · have h := ht ((D + 1) / d) (by positivity)
+      rw [div_mul_cancel₀ _ hd.ne'] at h
+      linarith
+    · have h := ht (d / v) (by positivity)
+      have hsq : d ^ 2 ≤ 2 * v * D := by
+        have h' : d ^ 2 / (2 * v) ≤ D := by
+          have hmul : d / v * d - v * (d / v) ^ 2 / 2 = d ^ 2 / (2 * v) := by
+            field_simp
+            ring
+          linarith
+        linarith [(div_le_iff₀ (by positivity : (0 : ℝ) < 2 * v)).1 h']
+      exact le_sqrt_of_sq_le hsq
 
 open Filter in
 /-- The square roots of the successive natural numbers `n + 1` tend to infinity. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -22,6 +23,10 @@ exterior covariant differentiation of endomorphism-valued forms.
 We prove the identity both on smooth sections and on arbitrary fibre vectors, using the
 evaluation rule `CovariantDerivative.hom_apply` and the existing pointwise curvature tensor.
 No metric or torsion assumption is needed.
+
+A parallel homomorphism field has vanishing curvature term, so it intertwines the curvatures,
+`Rᵂ(u, v) (A w) = A (Rⱽ(u, v) w)` (`CovariantDerivative.curvatureTensor_clm_apply_of_hom_eq_zero`).
+For instance a parallel complex structure `J` on `V` commutes with the curvature of `V`.
 
 ## References
 
@@ -124,5 +129,15 @@ theorem curvatureTensor_hom_apply (x : M) (u v : TangentSpace I x)
     curvatureTensor_apply _ x hX hY (hA.clm_bundle_apply hσ),
     curvatureTensor_apply _ x hX hY hσ]
   exact curvatureOperator_hom_apply covV covW hA hσ hX hY x
+
+/-- **A parallel homomorphism intertwines the curvatures.** If the homomorphism field `A` is smooth
+and parallel on an open neighbourhood `U` of `x`, then `Rᵂ(u, v) (A w) = A (Rⱽ(u, v) w)` at `x`. -/
+theorem curvatureTensor_clm_apply_of_hom_eq_zero {U : Set M} (hU : IsOpen U) {x : M} (hx : x ∈ U)
+    (hA : CMDiff[U] ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] W z) y (A y)))
+    (hpar : ∀ y ∈ U, covV.hom covW A y = 0) (u v : TangentSpace I x) (w : V x) :
+    covW.curvatureTensor x u v (A x w) = A x (covV.curvatureTensor x u v w) := by
+  have h := (covV.hom covW).curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx hA hpar u v
+  rw [← sub_eq_zero, ← curvatureTensor_hom_apply, h, zero_apply]
 
 end CovariantDerivative

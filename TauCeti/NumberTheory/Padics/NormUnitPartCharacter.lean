@@ -28,14 +28,22 @@ character.
 Over `K = ℚ_p` the norm is the identity, so `ε` is `x|x|` itself: it sends `p` to `1` and is the
 identity on `ℤ_pˣ`.
 
+Dividing `ε` by the norm leaves its second factor, the absolute value
+`|x|_K = |N_{K/ℚ_p}(x)|_p = p ^ (-v_p(N_{K/ℚ_p}(x)))`. For a finite extension `K` of `ℚ_p` this is
+the normalized absolute value of `K`, the unramified character sending a uniformizer to
+`p ^ (-f)`, `f` the residue degree, and `ε = N_{K/ℚ_p} · |·|_K`.
+
 ## Main definitions
 
 * `TauCeti.normUnitPartCharacter p K E`: the character `x ↦ N(x) |N(x)|` of `Kˣ` with values
   in `Eˣ`.
+* `TauCeti.normAbsCharacter p K E`: the character `x ↦ |N(x)|` of `Kˣ` with values in `Eˣ`.
 
 ## Main results
 
 * `TauCeti.coe_normUnitPartCharacter_apply`: `ε(x) = N(x) p ^ (-v(N(x)))`.
+* `TauCeti.coe_normAbsCharacter_apply`: `|x|_K = p ^ (-v(N(x)))`.
+* `TauCeti.normUnitPartCharacter_eq_mul_normAbsCharacter`: `ε = N · |·|_K`.
 * `TauCeti.normUnitPartCharacter_self`: over `ℚ_p`, `ε` is `x|x|` followed by `ℤ_pˣ → Eˣ`.
 * `TauCeti.normUnitPartCharacter_self_padicPrimeUnit`,
   `TauCeti.coe_normUnitPartCharacter_self_padicIntUnitsInclusion`,
@@ -74,6 +82,37 @@ theorem coe_normUnitPartCharacter_apply (x : Kˣ) :
       algebraMap ℚ_[p] E (Algebra.norm ℚ_[p] (x : K) *
         (p : ℚ_[p]) ^ (-(Algebra.norm ℚ_[p] (x : K)).valuation)) := by
   simp [normUnitPartCharacter]
+
+variable (p K E) in
+/-- The absolute value `|x|_K = |N_{K/ℚ_p}(x)|_p` of `Kˣ`, with values in `Eˣ`: the quotient of
+`ε = N_{K/ℚ_p} |N_{K/ℚ_p}|` by the norm. For a finite extension `K` of `ℚ_p` it is the normalized
+absolute value of `K`. -/
+def normAbsCharacter : Kˣ →* Eˣ :=
+  normUnitPartCharacter p K E / (Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E)).comp
+    (Algebra.normUnits ℚ_[p])
+
+variable (p K E) in
+/-- **`ε = N · |·|_K`**: the character `ε` is the norm `N_{K/ℚ_p}`, read in `E`, times the
+absolute value `|·|_K`. -/
+theorem normUnitPartCharacter_eq_mul_normAbsCharacter :
+    normUnitPartCharacter p K E =
+      (Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E)).comp (Algebra.normUnits ℚ_[p]) *
+        normAbsCharacter p K E :=
+  -- `rw [mul_div_cancel]` does not fire on `Kˣ →* Eˣ`: its division is the pointwise one.
+  (mul_div_cancel ((Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E)).comp (Algebra.normUnits ℚ_[p]))
+    (normUnitPartCharacter p K E)).symm
+
+/-- `|x|_K = p ^ (-v(N(x)))`, where `N = N_{K/ℚ_p}`. -/
+theorem coe_normAbsCharacter_apply (x : Kˣ) :
+    (normAbsCharacter p K E x : E) =
+      algebraMap ℚ_[p] E ((p : ℚ_[p]) ^ (-(Algebra.norm ℚ_[p] (x : K)).valuation)) := by
+  -- Cancel the unit `N(x)` from `ε(x) = N(x) |x|_K`.
+  have h := congrArg Units.val
+    (DFunLike.congr_fun (normUnitPartCharacter_eq_mul_normAbsCharacter p K E) x)
+  rw [MonoidHom.mul_apply, Units.val_mul, coe_normUnitPartCharacter_apply, map_mul] at h
+  refine ((Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E) (Algebra.normUnits ℚ_[p] x)).isUnit
+    |>.mul_left_cancel ?_).symm
+  simpa using h
 
 variable (p E) in
 /-- **`ε` over `ℚ_p`.** For `K = ℚ_p` the norm is the identity, so `ε` is Colmez's character

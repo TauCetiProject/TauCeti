@@ -47,14 +47,19 @@ So a nonzero singular `2 × 2` matrix has rank one: it kills exactly the vectors
 sends every other vector into a single line
 (`Projectivization.exists_mk_eq_and_mk_mulVec_eq_of_det_eq_zero`).
 
-The file also records `Projectivization.submodule_map`: the line of the image of a projective
-point under an injective semilinear map is the image of its line. A semilinear equivalence induces
-a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on the line
-of a point exactly when it is zero or spans that point (`Projectivization.mem_submodule_iff`).
-Rescaling an injective semilinear map by a nonzero scalar does not change the map it induces on
-projective spaces (`Projectivization.map_smul_eq_map`), and a point lies in the projectivization
-of a submodule exactly when its representative lies in the submodule
-(`Submodule.mem_projectivization_iff_rep_mem`).
+The file also records `Projectivization.submodule_map`: the line of the image of a projective point
+under an injective semilinear map is the image of its line. So the image of the induced map consists
+of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), that is, it is
+the projectivization of the range (`Projectivization.range_map`), and two injective
+semilinear maps induce maps with the same image exactly when they have the same range
+(`Projectivization.range_map_eq_range_map_iff`). The line of a nonzero vector lies in a submodule
+exactly when the vector does (`Projectivization.submodule_mk_le_iff`). A semilinear equivalence
+induces a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on
+the line of a point exactly when it is zero or spans that point
+(`Projectivization.mem_submodule_iff`). Rescaling an injective semilinear map by a nonzero scalar
+does not change the map it induces on projective spaces (`Projectivization.map_smul_eq_map`), and a
+point lies in the projectivization of a submodule exactly when its representative lies in the
+submodule (`Submodule.mem_projectivization_iff_rep_mem`).
 Over a field, `Projectivization.mk_eq_mk_iff_forall_mul_eq` characterizes equality of projective
 points by vanishing of all their `2 × 2` homogeneous minors; on the projective line this is the
 vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`). In column
@@ -127,6 +132,12 @@ theorem mk_eq_mk_of_mem_of_rank_le_one {S : Submodule K V} (hS : Module.rank K S
   have h := Subsingleton.elim (mk K (⟨v, hv⟩ : S) (by simpa using hv0))
     (mk K (⟨w, hw⟩ : S) (by simpa using hw0))
   simpa [map_mk] using congrArg (map S.subtype S.injective_subtype) h
+
+variable {K} in
+/-- The line of a nonzero vector `v` lies in a submodule exactly when `v` does. -/
+theorem submodule_mk_le_iff {v : V} (hv : v ≠ 0) {S : Submodule K V} :
+    (mk K v hv).submodule ≤ S ↔ v ∈ S := by
+  rw [submodule_mk, Submodule.span_singleton_le_iff_mem]
 
 end DivisionRing
 
@@ -322,6 +333,48 @@ theorem submodule_map {D E V W : Type*} [DivisionRing D] [DivisionRing E] [AddCo
     (map f hf x).submodule = x.submodule.map f := by
   induction x using ind with
   | h v hv => simp [map_mk, submodule_mk, Submodule.map_span]
+
+section RangeMap
+
+variable {D D' E V U W : Type*} [DivisionRing D] [DivisionRing D'] [DivisionRing E]
+  [AddCommGroup V] [Module D V] [AddCommGroup U] [Module D' U] [AddCommGroup W] [Module E W]
+  {σ : D →+* E} [RingHomSurjective σ] {τ : D' →+* E} [RingHomSurjective τ]
+
+/-- **The points of the image of an injective semilinear map** `f` are the lines contained in the
+range of `f`. -/
+theorem mem_range_map_iff {f : V →ₛₗ[σ] W} (hf : Function.Injective f) (p : Projectivization E W) :
+    p ∈ Set.range (map f hf) ↔ p.submodule ≤ LinearMap.range f := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [submodule_map]
+    exact LinearMap.map_le_range
+  induction p using ind with | h w hw =>
+  obtain ⟨v, rfl⟩ := (submodule_mk_le_iff hw).1 h
+  have hv : v ≠ 0 := by
+    rintro rfl
+    exact hw (map_zero f)
+  exact ⟨mk D v hv, map_mk f hf v hv⟩
+
+/-- **The image of an injective semilinear map** `f` on projective spaces is the projectivization
+of the range of `f`. -/
+theorem range_map {f : V →ₛₗ[σ] W} (hf : Function.Injective f) :
+    Set.range (map f hf) = (LinearMap.range f).projectivization := by
+  ext p
+  rw [mem_range_map_iff, SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le]
+
+/-- Two injective semilinear maps induce maps of projective spaces with the same image exactly when
+they have the same range. -/
+theorem range_map_eq_range_map_iff {f : V →ₛₗ[σ] W} {g : U →ₛₗ[τ] W} (hf : Function.Injective f)
+    (hg : Function.Injective g) :
+    Set.range (map f hf) = Set.range (map g hg) ↔ LinearMap.range f = LinearMap.range g := by
+  refine ⟨fun h ↦ SetLike.ext fun w ↦ ?_, fun h ↦ Set.ext fun p ↦ ?_⟩
+  · rcases eq_or_ne w 0 with rfl | hw
+    · simp only [zero_mem]
+    rw [← submodule_mk_le_iff hw, ← submodule_mk_le_iff hw, ← mem_range_map_iff hf,
+      ← mem_range_map_iff hg, h]
+  · rw [mem_range_map_iff, mem_range_map_iff, h]
+
+end RangeMap
 
 end Projectivization
 

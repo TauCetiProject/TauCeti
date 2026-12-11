@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Projected
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Hom
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
@@ -95,17 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
   {P : Π x : M, V x →L[ℝ] V x} {φ β ρ : Π x : M, V x} {r K c₁ c₂ : ℝ}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
-/-- The covariant derivative of `P` along a unit vector `eᵢ` has norm at most that of `∇P`. -/
-private theorem norm_hom_apply_apply_le (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (i : ι) (w : V x) :
-    ‖cov.hom cov P x (b i) w‖ ≤ ‖cov.hom cov P x‖ * ‖w‖ := by
-  calc _ ≤ ‖cov.hom cov P x (b i)‖ * ‖w‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖cov.hom cov P x‖ * ‖b i‖ * ‖w‖ := by
-        gcongr
-        exact ContinuousLinearMap.le_opNorm _ _
-    _ = _ := by rw [b.orthonormal.1 i, mul_one]
-
 /-- The arithmetic shared by the two remainder bounds: five terms bounded through `|∇P| ≤ c₁`,
 `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|` sum to at most `(2 n c₁ + 2 n c₁² + c₂ + K) (S + p + q)`. -/
 private theorem remainder_le {n c₁ c₂ K S p q y₁ y₂ y₃ y₄ y₅ : ℝ} (hn : 0 ≤ n) (hc₁ : 0 ≤ c₁)
@@ -133,7 +123,7 @@ private theorem norm_remainder_terms_le (x : M) (σ τ : Π x : M, V x)
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
   have hh (v : V x) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * ‖v‖ :=
-    (norm_hom_apply_apply_le x b i v).trans (by gcongr)
+    ((cov.hom cov P x).norm_apply_orthonormalBasis_apply_le b i v).trans (by gcongr)
   refine ⟨(ContinuousLinearMap.le_opNorm _ _).trans (by gcongr), ?_, ?_, ?_⟩ <;>
     refine norm_sum_fin_finrank_tangentSpace_le x fun i ↦ (hh _ i).trans ?_ <;> gcongr
   · exact (cov.projected P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative σ x b i

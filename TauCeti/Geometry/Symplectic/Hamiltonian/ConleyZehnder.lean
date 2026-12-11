@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.Parity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+public import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
@@ -40,11 +41,26 @@ is the endpoint condition that makes the orbit nondegenerate, and under it the i
 is an integer `k` with `(-1) ^ (n - k) = sign det (1 - Ψ(1))`, `2n = dim V`
 (`TauCeti.SymplecticForm.exists_int_orbitConleyZehnderIndex_eq`).
 
+Reversing time changes the sign of the index. For a Hamiltonian `H` and a path `x`, both of period
+one, the linearized flow `Ψ∨` of the reflected Hamiltonian `H∨(t, y) = -H(-t, y)` along the
+reflected path `x∨(t) = x(-t)` is `Ψ∨(t) = Ψ(-t) = Ψ(1 - t) Ψ(1)⁻¹`
+(`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_of_periodic`), so `CZ(H∨, x∨) = -CZ(H, x)`
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`). This is the sign by which the
+gradings of the Floer theories of `H` and `H∨` differ, as at the output end of a pair of pants
+read in the coordinates of a positive end.
+
 ## Main definitions
 
 * `TauCeti.SymplecticForm.linearizedFlowPath`: the propagator of the linearized Hamiltonian
   equation along `x` on `[0, 1]`, a path of linear symplectic maps from the identity.
 * `TauCeti.SymplecticForm.orbitConleyZehnderIndex`: its Conley–Zehnder index.
+
+## Main results
+
+* `TauCeti.SymplecticForm.exists_int_orbitConleyZehnderIndex_eq`: the index of a nondegenerate
+  orbit is an integer of the parity of its return map.
+* `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`: the reflection identity
+  `CZ(H∨, x∨) = -CZ(H, x)`.
 
 ## References
 
@@ -153,5 +169,41 @@ theorem exists_int_orbitConleyZehnderIndex_eq (hH : ContDiff ℝ 2 (uncurry H)) 
   have hB := ω.eigenspace_linearizedFlowPath_one_eq_bot hH hX hx hnd
   rw [Path.target] at hB ⊢
   exact ω.exists_int_conleyZehnderIndex_eq_of_one _ _ hB
+
+/-- The Conley–Zehnder index of an orbit depends only on the Hamiltonian and the path, not on the
+proofs of their regularity: equal Hamiltonians along equal paths have equal indices. -/
+theorem orbitConleyZehnderIndex_congr {H' : ℝ → V → ℝ} {x' : ℝ → V}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hx : Continuous x) (hH' : ContDiff ℝ 2 (uncurry H'))
+    (hx' : Continuous x') (hHH' : H = H') (hxx' : x = x') :
+    ω.orbitConleyZehnderIndex hH hx = ω.orbitConleyZehnderIndex hH' hx' := by
+  subst hHH' hxx'
+  rfl
+
+/-! ### Reflection -/
+
+/-- **The reflection identity for Hamiltonian orbits.** Let `H` be a jointly `C²` Hamiltonian of
+period one in time on a finite-dimensional symplectic vector space and `x` a continuous path of
+period one, for instance a one-periodic orbit of `H`. The reflected Hamiltonian
+`H∨(t, y) = -H(-t, y)` along the reflected path `x∨(t) = x(-t)` has the opposite Conley–Zehnder
+index: `CZ(H∨, x∨) = -CZ(H, x)`. When `x` is an orbit of `H`, `x∨` is an orbit of `H∨`, so this
+compares the gradings of the Floer theories of `H` and of `H∨`, as at the output end of a pair of
+pants read in its positive end chart. -/
+theorem orbitConleyZehnderIndex_comp_neg (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
+    (hx : Continuous x) (hxp : Periodic x 1) :
+    ω.orbitConleyZehnderIndex (H := fun t y ↦ -H (-t) y) hH.uncurry_neg_comp_neg
+        (hx.comp continuous_neg) =
+      -ω.orbitConleyZehnderIndex hH hx := by
+  set S := fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) with hS_def
+  -- The linearized equation along `x∨` has the reflected coefficient `S∨(t) = -S(-t)`.
+  have hS (t : ℝ) : fderiv ℝ (ω.hamiltonianVectorField fun y ↦ -H (-t) y) (x (-t)) = -S (-t) := by
+    rw [show (ω.hamiltonianVectorField fun y ↦ -H (-t) y) = -ω.hamiltonianVectorField (H (-t)) from
+      funext (ω.hamiltonianVectorField_neg (H (-t))), fderiv_neg]
+  have hper : Periodic S 1 := fun t ↦ by simp only [hS_def, hHp t, hxp t]
+  rw [orbitConleyZehnderIndex_def, orbitConleyZehnderIndex_def]
+  -- The propagators satisfy `Ψ∨(t) Ψ(1) = Ψ(1 - t)`.
+  refine ω.conleyZehnderIndex_eq_neg_of_apply_apply_eq _ _ _ _ rfl fun t v ↦ ?_
+  simp only [linearizedFlowPath_apply, unitInterval.coe_symm_eq, Function.comp_apply, hS]
+  rw [← mul_apply_eq_comp, dysonSeriesLeft_neg_comp_neg_mul_of_periodic
+    (ω.continuous_fderiv_hamiltonianVectorField_comp hH hx) hper]
 
 end TauCeti.SymplecticForm

@@ -35,6 +35,8 @@ hook-length API and is developed in `TauCeti/Combinatorics/Young/HookLength/Beta
 
 ## Main results
 
+* `YoungDiagram.betaNumber_bot`: the beta-numbers of the empty diagram are the staircase
+  `r - 1 - i`.
 * `YoungDiagram.betaNumber_lt_betaNumber`: the beta-numbers strictly decrease across the indices
   `i < j < r` inside the bound.
 * `YoungDiagram.injOn_betaNumber`: the beta-numbers of the indices `i < r` are pairwise distinct.
@@ -45,6 +47,8 @@ hook-length API and is developed in `TauCeti/Combinatorics/Young/HookLength/Beta
   beta-numbers of the indices `i < r`.
 * `YoungDiagram.sum_betaNumber`: the beta-numbers of a diagram with at most `r` rows total its
   number of cells plus the staircase `∑_j (r - 1 - j)`.
+* `YoungDiagram.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber`: the shifted
+  contents `r + j - i` of the cells of row `i` are the numbers from `r - i` to `βᵢ`.
 * `YoungDiagram.cast_prod_betaNumber_sub`: casts the product of beta-number differences from
   `ℕ` to `ℤ`.
 
@@ -68,6 +72,11 @@ def betaNumber (μ : YoungDiagram) (r i : ℕ) : ℕ := μ.rowLen i + (r - 1 - i
 
 theorem betaNumber_def (μ : YoungDiagram) (r i : ℕ) :
     μ.betaNumber r i = μ.rowLen i + (r - 1 - i) := (rfl)
+
+/-- The beta-numbers of the empty diagram are the staircase `r - 1 - i`. -/
+@[simp]
+theorem betaNumber_bot (r i : ℕ) : (⊥ : YoungDiagram).betaNumber r i = r - 1 - i := by
+  rw [betaNumber_def, rowLen_bot, zero_add]
 
 /-- The beta-numbers strictly decrease along the rows, because the row lengths are weakly
 decreasing while the shifts `r - 1 - i` strictly decrease. -/
@@ -163,5 +172,21 @@ theorem cast_prod_betaNumber_sub (μ : YoungDiagram) (r : ℕ) :
   refine Finset.prod_congr rfl fun l hl => ?_
   rw [mem_Ico] at hl
   exact Nat.cast_sub (μ.betaNumber_lt_betaNumber (by omega) hl.2).le
+
+/-- **Contents through beta-numbers.** Row `i < r` of a Young diagram `μ` with at most `r` rows
+has the cells `(i, c)` for `c < μ.rowLen i`, at which `r + c - i` runs through the consecutive
+numbers `r - i, …, βᵢ`. So for any `f : ℕ → M`, the values of `f` at the shifted contents
+`r + c₂ - c₁` of the cells of `μ`, together with `f 1 * ⋯ * f (r - 1 - i)` for each row `i < r`,
+multiply to `∏_{i < r} (f 1 * ⋯ * f βᵢ)`. -/
+theorem prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber {M : Type*}
+    [CommMonoid M] (μ : YoungDiagram) {r : ℕ} (hμ : μ.colLen 0 ≤ r) (f : ℕ → M) :
+    (∏ c ∈ μ.cells, f (r + c.2 - c.1)) * ∏ i ∈ Finset.range r, ∏ m ∈ Finset.range (r - 1 - i),
+        f (m + 1)
+      = ∏ i ∈ Finset.range r, ∏ m ∈ Finset.range (μ.betaNumber r i), f (m + 1) := by
+  rw [prod_cells_eq_prod_range μ hμ, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i hi => ?_
+  have hi : i < r := Finset.mem_range.mp hi
+  rw [betaNumber_def, add_comm, Finset.prod_range_add, mul_comm]
+  exact congrArg _ (Finset.prod_congr rfl fun c _ => congrArg f (by omega))
 
 end YoungDiagram

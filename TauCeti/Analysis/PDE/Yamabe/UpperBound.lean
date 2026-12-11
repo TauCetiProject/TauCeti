@@ -103,40 +103,26 @@ private lemma exists_ball_forall_chart_close [I.Boundaryless] (p : M) {η : ℝ}
               (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
                 TangentSpace I p →L[ℝ] ℝ)‖ := by
   set φ := extChartAt I p
-  set ρ := chartVolumeDensity (I := I) p
   set Scal := (CovariantDerivative.leviCivitaConnection I M).scalarCurvature
-  have hp : p ∈ (trivializationAt E (TangentSpace I) p).baseSet :=
-    FiberBundle.mem_baseSet_trivializationAt' p
-  have hρp : 0 < ρ p := chartVolumeDensity_pos p hp
-  have hρc : ContinuousAt ρ p := by
-    have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
-    have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-      IsContinuousRiemannianBundle.toIsContMDiffZero
-    exact (contMDiffOn_chartVolumeDensity (I := I) (n := 0) p).continuousOn.continuousAt
-      ((trivializationAt E (TangentSpace I) p).open_baseSet.mem_nhds hp)
   have hScal : Continuous Scal :=
     (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
-  have hW : ∀ᶠ x in 𝓝 p, x ∈ U ∧ ρ x ∈ Icc ((1 - η) * ρ p) ((1 + η) * ρ p) ∧
-      |Scal x| ≤ |Scal p| + 1 ∧ ∀ f : M → ℝ, DifferentiableAt ℝ (f ∘ φ.symm) (φ x) →
+  have hW : ∀ᶠ x in 𝓝 p, x ∈ U ∧ |Scal x| ≤ |Scal p| + 1 ∧
+      ∀ f : M → ℝ, DifferentiableAt ℝ (f ∘ φ.symm) (φ x) →
         ‖mgradient I f x‖ ≤ (1 + η) * ‖(fderiv ℝ (f ∘ φ.symm) (φ x) ∘L
           (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
             TangentSpace I p →L[ℝ] ℝ)‖ := by
-    filter_upwards [hU, hρc.eventually (Icc_mem_nhds (show (1 - η) * ρ p < ρ p by nlinarith)
-        (show ρ p < (1 + η) * ρ p by nlinarith)),
+    filter_upwards [hU,
       (continuous_abs.comp hScal).continuousAt.eventually (Iio_mem_nhds (lt_add_one |Scal p|)),
       eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
-        (show 1 < 1 + η by linarith)] with x hxU hxρ hxS hxg
-    exact ⟨hxU, hxρ, hxS.le, hxg⟩
-  have hsymm : Tendsto φ.symm (𝓝 (φ p)) (𝓝 p) := by
-    have h := continuousAt_extChartAt_symm (I := I) p
-    rwa [ContinuousAt, extChartAt_to_inv] at h
-  obtain ⟨R, hR, hball⟩ := Metric.mem_nhds_iff.1
-    (inter_mem (extChartAt_target_mem_nhds (I := I) p) (hsymm.eventually hW))
-  refine ⟨R, hR, fun y hy ↦ (hball hy).1, fun y hy ↦ ?_⟩
-  obtain ⟨hyt, hyU, hyρ, hyS, hyg⟩ := hball hy
+        (show 1 < 1 + η by linarith)] with x hxU hxS hxg
+    exact ⟨hxU, hxS.le, hxg⟩
+  obtain ⟨R, hR, hRt, hball⟩ :=
+    exists_ball_subset_target_chartVolumeDensity_mem_Icc (I := I) p hη hW
+  refine ⟨R, hR, hRt, fun y hy ↦ ?_⟩
+  obtain ⟨⟨hyU, hyS, hyg⟩, hyρ⟩ := hball y hy
   refine ⟨hyU, hyρ, hyS, fun f hf ↦ ?_⟩
   have h := hyg f
-  rw [φ.right_inv hyt] at h
+  rw [φ.right_inv (hRt hy)] at h
   exact h hf
 
 /-- A Euclidean test function `v` supported in the unit ball, together with a distortion

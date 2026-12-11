@@ -36,6 +36,13 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
 
 * `AdicCompletion.map_add_comp_map_add`: completion preserves perturbations `g` of `f`, those
   with `(f + g)² = f²`.
+* `AdicCompletion.map_comp_map_eq_zero`: completion preserves composites equal to zero, so it
+  carries complexes to complexes.
+* `AdicCompletion.map_comp_map_eq_smul_id`: completion preserves scalar inverses, maps with
+  `g ∘ f = r • id`.
+* `AdicCompletion.map_comp_eq_comp_map`: completion preserves commutative squares, so it carries
+  chain maps to chain maps.
+* `AdicCompletion.map_bijective`: completion preserves bijective maps.
 * `AdicCompletion.map_apply_mem_smul_top`: completion preserves maps with values in `I • ⊤`, for
   finitely generated `I`.
 * `Ideal.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
@@ -46,6 +53,10 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
 `Ideal.exists_linearMap_comp_eq_of_comap_le` is adapted from `New.exists_adic_extension` in
 `src/Lib/General/Algebra/AdicCompletion.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`AdicCompletion.map_comp_map_eq_smul_id` is adapted from
+https://github.com/TauCetiProject/TauCeti/pull/53252 (weiwensangsang), after
+`New.Variety.nonempty_completion_wittOfMaxIdeal_iso` in
+`grh/src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of the same grh-lean commit.
 -/
 
 public section
@@ -73,6 +84,37 @@ is a perturbation of the completion of `f`. -/
 theorem map_add_comp_map_add {f g : Module.End R M} (h : (f + g) ∘ₗ (f + g) = f ∘ₗ f) :
     (map I f + map I g) ∘ₗ (map I f + map I g) = map I f ∘ₗ map I f := by
   rw [← _root_.map_add, map_comp, h, map_comp]
+
+variable {M} in
+/-- Completion preserves vanishing composites: if `g ∘ f = 0`, then the completions of `g` and `f`
+compose to zero. In particular the completion of a square-zero endomorphism squares to zero. -/
+theorem map_comp_map_eq_zero {P : Type*} [AddCommGroup P] [Module R P] {f : M →ₗ[R] N}
+    {g : N →ₗ[R] P} (h : g ∘ₗ f = 0) : map I g ∘ₗ map I f = 0 := by
+  rw [map_comp, h, map_zero]
+
+variable {M} in
+/-- Completion preserves scalar inverses: if `g ∘ f = r • id`, then the completions of `g` and `f`
+compose to `r • id`. -/
+theorem map_comp_map_eq_smul_id {f : M →ₗ[R] N} {g : N →ₗ[R] M} {r : R}
+    (h : g ∘ₗ f = r • LinearMap.id) :
+    (map I g).restrictScalars R ∘ₗ (map I f).restrictScalars R = r • LinearMap.id := by
+  refine LinearMap.ext fun x ↦ ?_
+  have hcomp : map I g ∘ₗ map I f = map I (r • LinearMap.id) := by rw [map_comp, h]
+  simpa [_root_.map_smul, map_id] using LinearMap.congr_fun hcomp x
+
+variable {M} in
+/-- Completion preserves commutative squares: if `f' ∘ g = g' ∘ f`, then the same holds for the
+completed maps. In particular the completion of a chain map is a chain map of the completions. -/
+theorem map_comp_eq_comp_map {P Q : Type*} [AddCommGroup P] [Module R P] [AddCommGroup Q]
+    [Module R Q] {f : M →ₗ[R] N} {f' : P →ₗ[R] Q} {g : M →ₗ[R] P} {g' : N →ₗ[R] Q}
+    (h : f' ∘ₗ g = g' ∘ₗ f) : map I f' ∘ₗ map I g = map I g' ∘ₗ map I f := by
+  rw [map_comp, map_comp, h]
+
+variable {M} in
+/-- Completion preserves bijective maps. -/
+theorem map_bijective {f : M →ₗ[R] N} (hf : Function.Bijective f) :
+    Function.Bijective (map I f) :=
+  (congr I (LinearEquiv.ofBijective f hf)).bijective
 
 variable {I M}
 

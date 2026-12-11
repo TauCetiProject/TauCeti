@@ -641,7 +641,7 @@ private lemma typeAWeight_rev {a : ℕ} (ha : a ≤ n) (k : Fin n) :
 
 /-- Reversing the classical index reflects the chosen cocharacter potential at the reversed node.
 The additive constant is harmless: only differences of potentials are coroots. -/
-private lemma typeACoweight_rev {a : ℕ} (ha : a ≤ n) (k : Fin n) :
+private lemma typeACoweight_rev {a : ℕ} (k : Fin n) :
     typeACoweight n (n - a) k = 1 - typeACoweight n a k.rev := by
   have hk : ((k.rev : Fin n) : ℕ) = n - 1 - (k : ℕ) := by rw [Fin.val_rev]; omega
   have hkn := k.isLt
@@ -657,9 +657,8 @@ private lemma typeAPairRoot_finDistinctPairsRevSwap (p : TypeAIndex n) (k : Fin 
 
 private lemma typeAPairCoroot_finDistinctPairsRevSwap (p : TypeAIndex n) (k : Fin n) :
     typeAPairCoroot (finDistinctPairsRevSwap (n + 1) p) k = typeAPairCoroot p k.rev := by
-  have hle : ∀ x : Fin (n + 1), (x : ℕ) ≤ n := fun x => Nat.lt_succ_iff.mp x.isLt
   simp only [typeAPairCoroot, finDistinctPairsRevSwap_apply_val, Pi.sub_apply, val_rev_succ,
-    typeACoweight_rev (hle _) k]
+    typeACoweight_rev k]
   ring
 
 /-- The permutation of the pinned root indices induced by the graph automorphism. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.LambdaRing.Adams
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.LocallyConstant
 public import TauCeti.RingTheory.LambdaRing.Pi
@@ -32,6 +33,11 @@ usage they are simply *λ-rings*. Specialness is the hypothesis under which the 
 are ring homomorphisms and the γ-filtration is multiplicative, and the exterior power operations
 on `K₀` of a commutative ring are its motivating example.
 
+In a special λ-ring the Adams operations `ψⁿ`, `n ≥ 1`, are ring endomorphisms, and
+`ψⁿ ∘ ψᵐ = ψⁿᵐ`. Since `ψⁿ x` is the universal Adams polynomial `TauCeti.lambdaAdamsPoly n` in the
+λ-operations of `x`, the product and iteration identities reduce both statements to identities
+between universal polynomials, which hold because they hold for power sums of finite multisets.
+
 Specialness transfers along morphisms: it descends along injective morphisms and passes to the
 targets of surjective ones. In particular λ-subrings and quotients by λ-ideals of special λ-rings
 are special. The componentwise structure on a product of rings (`TauCeti.PreLambdaStructure.pi`)
@@ -51,6 +57,8 @@ special as well, by Elliott's theorem; that case is not treated here.)
 ## Main definitions
 
 * `TauCeti.PreLambdaStructure.IsSpecial`: special pre-λ structures.
+* `TauCeti.PreLambdaStructure.IsSpecial.adamsRingHom`: an Adams operation of a special λ-ring as a
+  ring endomorphism.
 
 ## Main results
 
@@ -63,10 +71,14 @@ special as well, by Elliott's theorem; that case is not treated here.)
   functions with values in a special λ-ring are special.
 * `TauCeti.PreLambdaStructure.isSpecial_binomial_int`: the binomial structure on `ℤ` is special.
 * `TauCeti.PreLambdaStructure.isSpecial_iff_eq_binomial`: it is the only special structure on `ℤ`.
+* `TauCeti.PreLambdaStructure.IsSpecial.adams_mul`,
+  `TauCeti.PreLambdaStructure.IsSpecial.adams_apply_one`: the Adams operations of a special λ-ring
+  are multiplicative and fix `1`.
+* `TauCeti.PreLambdaStructure.IsSpecial.adams_adams`: `ψⁿ (ψᵐ x) = ψⁿᵐ x`.
 
 ## References
 
-* C. A. Weibel, *The K-book*, §II.4, 4.3–4.3.2.
+* C. A. Weibel, *The K-book*, §II.4, 4.3–4.3.2, and pp. 93–94 for the Adams operations.
 * M. F. Atiyah, D. O. Tall, *Group representations, λ-rings and the J-homomorphism*,
   Topology 8 (1969), §I.1.
 * D. Yau, *Lambda-rings*, Chapter 1.
@@ -260,6 +272,51 @@ theorem isSpecial_iff_eq_binomial {Λ : PreLambdaStructure ℤ} : Λ.IsSpecial �
   refine ⟨fun h => ?_, fun h => h ▸ isSpecial_binomial_int⟩
   ext n m
   simpa using lambda_intCast_of_isLine_one h.isLine_one n m
+
+/-! ### Adams operations -/
+
+/-- In a special λ-ring the Adams operations fix the unit: `ψⁿ 1 = 1` for `n ≠ 0`, since `1` is a
+line element. -/
+theorem IsSpecial.adams_apply_one (h : Λ.IsSpecial) {n : ℕ} (hn : n ≠ 0) : Λ.adams n 1 = 1 := by
+  rw [h.isLine_one.adams_eq_pow hn, one_pow]
+
+/-- **The Adams operations of a special λ-ring are multiplicative**: `ψⁿ (x y) = ψⁿ x ψⁿ y`. -/
+theorem IsSpecial.adams_mul (h : Λ.IsSpecial) (n : ℕ) (x y : R) :
+    Λ.adams n (x * y) = Λ.adams n x * Λ.adams n y := by
+  have hxy : (fun r => Λ.lambda (r + 1) (x * y)) = fun r =>
+      aeval (Sum.elim (fun r => Λ.lambda (r + 1) x) fun r => Λ.lambda (r + 1) y)
+        (lambdaProductPoly (r + 1)) :=
+    funext fun r => h.lambda_mul (r + 1) x y
+  rw [adams_eq_aeval_lambdaAdamsPoly, hxy, ← comp_aeval_apply,
+    aeval_lambdaProductPoly_lambdaAdamsPoly]
+  simp only [map_mul, aeval_rename, Sum.elim_comp_inl, Sum.elim_comp_inr,
+    ← adams_eq_aeval_lambdaAdamsPoly]
+
+/-- The `n`th Adams operation of a special λ-ring, for `n ≠ 0`, as a ring endomorphism. -/
+def IsSpecial.adamsRingHom (h : Λ.IsSpecial) {n : ℕ} (hn : n ≠ 0) : R →+* R where
+  __ := Λ.adams n
+  map_one' := h.adams_apply_one hn
+  map_mul' := h.adams_mul n
+
+@[simp]
+theorem IsSpecial.coe_adamsRingHom (h : Λ.IsSpecial) {n : ℕ} (hn : n ≠ 0) :
+    ⇑(h.adamsRingHom hn) = Λ.adams n :=
+  (rfl)
+
+/-- **Composition of Adams operations** in a special λ-ring: `ψⁿ (ψᵐ x) = ψⁿᵐ x`. -/
+theorem IsSpecial.adams_adams (h : Λ.IsSpecial) (n m : ℕ) (x : R) :
+    Λ.adams n (Λ.adams m x) = Λ.adams (n * m) x := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  -- `ψⁿ (λ^(r + 1) x)` is `Nₙ` evaluated at the iteration polynomials `P_(k + 1, r + 1)`
+  have hlambda (r : ℕ) : Λ.adams n (Λ.lambda (r + 1) x) = aeval (fun r => Λ.lambda (r + 1) x)
+      (aeval (fun k => lambdaIterationPoly (k + 1) (r + 1)) (lambdaAdamsPoly n)) := by
+    simp only [adams_eq_aeval_lambdaAdamsPoly, h.lambda_lambda, comp_aeval_apply]
+  rw [adams_eq_aeval_lambdaAdamsPoly Λ m, ← h.coe_adamsRingHom hn, ← RingHom.toIntAlgHom_coe,
+    comp_aeval_apply]
+  simp only [RingHom.toIntAlgHom_coe, h.coe_adamsRingHom hn, hlambda]
+  rw [← comp_aeval_apply, aeval_aeval_lambdaIterationPoly_lambdaAdamsPoly,
+    ← adams_eq_aeval_lambdaAdamsPoly]
 
 end PreLambdaStructure
 

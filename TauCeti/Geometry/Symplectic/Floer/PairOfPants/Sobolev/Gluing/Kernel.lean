@@ -76,14 +76,6 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
   [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
 
-/-- On the whole end `q`, the conformal scale of the positive end chart and the cylindrical weight
-satisfy `r √ρ ≥ 1`, read through the positive end chart as a band chart: indeed `r √ρ ≥ 2π`
-(`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`). -/
-private theorem one_le_scale_mul_sqrt_positiveEndBandChart (q : Puncture) (ζ : ℝ × ℝ) :
-    1 ≤ (positiveEndBandChart q).scale ζ *
-      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) := by
-  linarith [Real.two_le_pi, two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]
-
 /-- **The gluing map at an end is injective for long necks.** Let `D` be a first-order operator on
 the pair of pants `S = ℂ ∖ {0, 1}`, realized from `W^{1,2}_0(S, V)` to `L²(S, W)` through an
 essentially bounded coefficient field `M` on the conformal jets of the cylindrical weight, and let
@@ -142,7 +134,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective (q : Puncture)
     (positiveEndBandChart q).exists_forall_ge_forall_endGluingKerMap_injective
     (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-    (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+    (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ B C
 
 variable [CompleteSpace W] in
@@ -203,7 +195,7 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing (q : Punct
     (positiveEndBandChart q).exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
     (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-    (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+    (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
 end TauCeti.Floer

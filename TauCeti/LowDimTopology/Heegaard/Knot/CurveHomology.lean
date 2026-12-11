@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
+import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 /-!
 # The class `ε(x, y)` of a pair of generators in the knot complement
@@ -68,6 +69,8 @@ is, when the relative Alexander grading is independent of the chosen domain.
   to the class `ε(x, y)` of the closed diagram.
 * `TauCeti.HeegaardRegionSystem.KnotCurveHomology.ker_toCurveHomology`: the kernel of the map to
   `CurveHomology` is spanned by the meridian.
+* `TauCeti.HeegaardRegionSystem.KnotCurveHomology.exact_zmultiplesHom_toCurveHomology`: the same
+  statement as exactness of `ℤ → KnotCurveHomology w z → CurveHomology`, `k ↦ k μ`.
 * `TauCeti.HeegaardRegionSystem.zsmul_knotMeridian_eq_zero_iff` and
   `TauCeti.HeegaardRegionSystem.isOfFinAddOrder_knotMeridian_iff`: when `w` and `z` lie in
   different regions, `k μ = 0` exactly when `k` is a periodic Alexander value, so `μ` has finite
@@ -269,6 +272,14 @@ theorem knotMeridian_eq_mk_domainBoundary {D : Region → ℤ}
       KnotCurveHomology.mk H w z ⟨H.domainBoundary D, H.domainBoundary_mem_arcCycles D⟩ := by
   rw [KnotCurveHomology.mk_domainBoundary, hD, one_smul]
 
+/-- When `w` and `z` lie in the same region, the meridian vanishes. -/
+theorem knotMeridian_eq_zero_of_basepoint_eq (h : H.basepoint w = H.basepoint z) :
+    H.knotMeridian w z = 0 := by
+  classical
+  have hμ := KnotCurveHomology.mk_domainBoundary (H := H) (w := w) (z := z)
+    (Pi.single (H.basepoint z) 1)
+  rwa [← knotMeridian, h, sub_self, zero_smul] at hμ
+
 /-- The meridian bounds in the closed manifold: it maps to zero in `CurveHomology`. -/
 @[simp]
 theorem KnotCurveHomology.toCurveHomology_knotMeridian :
@@ -296,6 +307,16 @@ theorem KnotCurveHomology.ker_toCurveHomology :
     rw [map_zsmul, toCurveHomology_knotMeridian, smul_zero, toCurveHomology_mk, eq_comm,
       CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff] at h
     exact h
+
+/-- The sequence `ℤ → KnotCurveHomology w z → CurveHomology`, `k ↦ k μ`, is exact: the meridian
+spans the kernel of `toCurveHomology`. -/
+theorem KnotCurveHomology.exact_zmultiplesHom_toCurveHomology :
+    Function.Exact (zmultiplesHom _ (H.knotMeridian w z)).toIntLinearMap
+      (KnotCurveHomology.toCurveHomology H w z).toIntLinearMap := by
+  intro a
+  have := SetLike.ext_iff.mp (KnotCurveHomology.ker_toCurveHomology (H := H) (w := w) (z := z)) a
+  rw [AddMonoidHom.mem_ker, ← AddSubgroup.range_zmultiplesHom, AddMonoidHom.mem_range] at this
+  simpa using this
 
 /-- The periodic Alexander values annihilate the meridian: a domain `P` whose boundary is a
 combination of whole curves has `(n_z(P) - n_w(P)) μ = 0`. -/

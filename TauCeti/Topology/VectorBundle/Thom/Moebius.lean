@@ -100,8 +100,6 @@ coefficients in `ℤ/2` it has one (`TauCeti.exists_isThomClass_of_two_eq_zero`)
 theorem not_exists_isThomClass_moebiusCore :
     ¬ ∃ u : (thomPair ℝ moebiusCore.Fiber).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (finrank ℝ ℝ), IsThomClass ℝ moebiusCore.Fiber u := by
-  have : LocallyPathConnectedSpace Circle :=
-    ChartedSpace.locallyPathConnectedSpace (EuclideanSpace ℝ (Fin 1)) Circle
   rintro ⟨_, hu⟩
   exact isEmpty_vectorBundleOrientation_moebiusCore.elim
     (hu.nonempty_vectorBundleOrientation (finrank_self ℝ)).some
