@@ -208,7 +208,11 @@ variable [I.Boundaryless] [SecondCountableTopology G] [I'.Boundaryless]
 
 /-- **The atlas of the fibre** of the anchor of the cotangent groupoid action over a regular value
 `c` of `μ`: the regular-fibre atlas `TauCeti.IsLieGroupoidAction.fiberChartedSpace` of the
-groupoid action, on the level `μ⁻¹(c)`. It is not a global instance. -/
+groupoid action, on the level `μ⁻¹(c)`. It is not a global instance. It is exposed so that it
+unfolds to that generic atlas, in which `TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`
+and its characterization `TauCeti.SmoothTwoForm.IsMultiplicativeAction.eq_reducedForm_iff` are
+typed; the comparison theorem
+`mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff` below relies on this. -/
 @[expose, instance_reducible]
 def fiberChartedSpace :
     ChartedSpace (Fin (finrank ℝ E' - finrank ℝ (CoadjointModule I G)) → ℝ)
@@ -311,7 +315,10 @@ variable [ProperSMul G M]
 /-- **The atlas of the groupoid reduced space** `Z_c / Γ_c`: the atlas
 `TauCeti.IsLieGroupoidAction.isotropyQuotientChartedSpace` of the quotient manifold theorem, for
 the free and proper action of the isotropy group of the cotangent groupoid at a regular value `c`
-of `μ` on the fibre of the anchor over `c`. It is not a global instance. -/
+of `μ` on the fibre of the anchor over `c`. It is not a global instance. It is exposed so that it
+unfolds to that generic atlas, in which `TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`
+is typed; the statement of the comparison theorem
+`mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff` below relies on this. -/
 @[expose, instance_reducible]
 def isotropyQuotientChartedSpace :
     ChartedSpace
@@ -627,6 +634,8 @@ theorem mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff
   have := h.properSMul_isotropy (c := c)
   have := h.isCancelSMul_isotropy (c := c)
   set Φ := h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d
+  -- `eq_reducedForm_iff` is typed in the generic groupoid-action atlases; it applies here because
+  -- the exposed `fiberChartedSpace` and `isotropyQuotientChartedSpace` unfold to them.
   rw [(h.isMultiplicativeAction hG).eq_reducedForm_iff,
     h.mpullback_quotientMk_isotropy_eq_iff hreg hn d, SmoothForm.mpullback_symm_mpullback]
 
