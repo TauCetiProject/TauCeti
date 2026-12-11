@@ -59,6 +59,7 @@ complex torus.
   and `σ'(0) = 1`.
 * `PeriodPair.logDeriv_weierstrassSigma`, `PeriodPair.hasDerivAt_weierstrassSigma`: `σ' / σ = ζ`
   away from `Λ`.
+* `PeriodPair.meromorphic_weierstrassZeta`: `ζ` is meromorphic on `ℂ`.
 * `PeriodPair.weierstrassSigma_add_coe_of_div_two_notMem`,
   `PeriodPair.weierstrassSigma_add_coe_of_div_two_mem`, `PeriodPair.weierstrassSigma_add_coe`:
   the quasi-periodicity of `σ`.
@@ -264,6 +265,14 @@ theorem logDeriv_weierstrassSigma {z : ℂ} (hz : z ∉ L.lattice) :
     differentiableAt_fun_id (L.differentiable_tprod_weierstrassFactor_two_div z), hP, hsum.tsum_eq,
     logDeriv_id']
   ring
+
+/-- The Weierstrass zeta function is meromorphic on the complex plane. -/
+@[fun_prop]
+theorem meromorphic_weierstrassZeta : Meromorphic L.weierstrassZeta := by
+  intro z
+  refine ((L.differentiable_weierstrassSigma.analyticAt z).meromorphicAt.logDeriv).congr ?_
+  filter_upwards [L.eventually_notMem_lattice z] with w hw
+  exact L.logDeriv_weierstrassSigma hw
 
 /-- **`-(σ' / σ)' = ℘`** away from the lattice. -/
 theorem hasDerivAt_logDeriv_weierstrassSigma {z : ℂ} (hz : z ∉ L.lattice) :
