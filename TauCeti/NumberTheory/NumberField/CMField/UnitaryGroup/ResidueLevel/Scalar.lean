@@ -57,12 +57,8 @@ theorem exists_scalar_pow_mem_residueLevel_iff [Nonempty ι]
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv
     rw [proj_eq_map, coe_integralScalar, GeneralLinearGroup.map_scalar, ← map_one
       (GeneralLinearGroup.scalar ι)]
-    congr 1
-    apply Units.ext
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, FiniteAdeleRing.proj_apply,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Subalgebra.val_apply,
-      Unitary.val_toUnits_apply, Units.val_one] using
-      hs v hv.1 hv.2
+    refine congrArg (GeneralLinearGroup.scalar ι) (Units.ext ?_)
+    simpa [FiniteAdeleRing.proj_apply] using hs v hv.1 hv.2
   let g : integralAdelicUnitaryGroup E ι := ⟨integralScalar E ι z,
     integralScalar_mem_integralAdelicUnitaryGroup z⟩
   have hres (k : ℕ) : (residueProj E ι (w j) g) ^ k = 1 ↔
