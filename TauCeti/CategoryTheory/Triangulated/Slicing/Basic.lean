@@ -37,6 +37,8 @@ semistable objects of phase `φ`.
   object with no factors, and the filtration of a nonzero object of `P φ` with one factor.
 * `TauCeti.HNFiltration.snoc`: the extension of a filtration of `E` by one more step `E → E'`
   whose factor has a phase smaller than every phase of the filtration.
+* `TauCeti.HNFiltration.truncate`: the truncation of a filtration at a step `Eₖ`, a filtration
+  of `Eₖ` with the first `k` factors.
 * `TauCeti.Slicing C`: slicings of `C`.
 
 ## Main results
@@ -357,6 +359,27 @@ lemma snoc_mor_castSucc (i : Fin F.n) :
   simp only [snoc, Fin.lastCases_castSucc]
 
 end snoc
+
+/-- The truncation of a Harder–Narasimhan filtration `0 = E₀ → ⋯ → Eₙ ≅ E` at a step `Eₖ`: the
+filtration `0 = E₀ → ⋯ → Eₖ` of `Eₖ`, with the first `k` maps, factors and phases of `F`. -/
+@[simps n obj isoTop mor factor phase]
+def truncate (F : HNFiltration P E) (k : Fin (F.n + 1)) : HNFiltration P (F.obj k) where
+  n := k
+  obj i := F.obj (Fin.castLE k.isLt i)
+  isZero_obj_zero := by
+    rw [Fin.castLE_zero]
+    exact F.isZero_obj_zero
+  -- the last step `Fin.castLE _ (Fin.last k)` is `⟨k, _⟩`, which is `k` by eta for `Fin`; likewise
+  -- the steps `Fin.castLE _ i.castSucc` and `(Fin.castLE _ i).castSucc` (and those for `succ`)
+  -- are both `⟨i, _⟩`, so the identity, and the maps, factors and triangles of `F`, fit
+  isoTop := Iso.refl (F.obj k)
+  mor i := F.mor (Fin.castLE (Nat.le_of_lt_succ k.isLt) i)
+  factor i := F.factor (Fin.castLE (Nat.le_of_lt_succ k.isLt) i)
+  phase i := F.phase (Fin.castLE (Nat.le_of_lt_succ k.isLt) i)
+  phase_strictAnti := F.phase_strictAnti.comp_strictMono (Fin.strictMono_castLE _)
+  exists_distTriang i := F.exists_distTriang (Fin.castLE (Nat.le_of_lt_succ k.isLt) i)
+  not_isZero_factor i := F.not_isZero_factor _
+  mem_factor i := F.mem_factor _
 
 end HNFiltration
 
