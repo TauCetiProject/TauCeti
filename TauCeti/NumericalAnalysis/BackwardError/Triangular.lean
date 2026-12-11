@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.BackwardError.Residual
 public import TauCeti.Analysis.Matrix.SkeelCondition
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Backward error of triangular solves
@@ -47,6 +48,11 @@ With Skeel's condition numbers this gives the forward error bound
   Theorem 8.5, p. 154, and the proof of Theorem 9.4, p. 175.
 * L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Theorem 17.1,
   pp. 122–123.
+* Related prior formalization in [lean-NASC](https://github.com/bjbraams/lean-NASC)
+  (Apache 2.0), commit `609a366`, not ported: the backward error of forward substitution with a
+  fixed evaluation order and the uniform `γₙ` bound,
+  `NASC.IsRoundedForwardSubstitution.exists_add_mulVec_eq`
+  (`NASC/FloatingPoint/RoundingError.lean`).
 -/
 
 public section
@@ -119,14 +125,10 @@ private theorem exists_add_mulVec_eq_of_rows {T : Matrix (Fin n) (Fin n) ℝ} {b
       exact Finset.sum_congr rfl fun j _ ↦ by rw [Matrix.add_apply, of_apply]; ring
     have hzero : ∀ j ∈ Finset.univ, j ∉ Finset.Iic i → f j = 0 := fun j _ hj ↦ by
       simp [f, hT (lt_of_not_ge (by simpa using hj))]
-    have hIio : (Finset.univ : Finset (Fin i)).map (Fin.castLEEmb i.isLt.le) = Finset.Iio i := by
-      ext j
-      simp only [Finset.mem_map, Finset.mem_univ, true_and, Fin.castLEEmb_apply, Finset.mem_Iio]
-      exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ Fin.lt_def.2 k.isLt, fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩⟩
+    -- split off the diagonal term; the terms below it are the sum over `Fin i`
     rw [hrow, ← Finset.sum_subset (Finset.subset_univ _) hzero, ← Finset.insert_Iio,
-      Finset.sum_insert Finset.notMem_Iio_self, ← hIio, Finset.sum_map]
-    simp only [f, φ, Fin.castLEEmb_apply, Fin.val_castLE, Fin.is_lt, lt_irrefl, dite_true,
-      dite_false]
+      Finset.sum_insert Finset.notMem_Iio_self, ← Fin.sum_castLE_eq_sum_Iio]
+    simp only [f, φ, Fin.val_castLE, Fin.is_lt, lt_irrefl, dite_true, dite_false]
     rw [heq i]
     ring
   · rw [of_apply, abs_mul, mul_comm (g i)]
@@ -149,6 +151,7 @@ theorem IsRoundedForwardSubstitution.exists_backwardError {T : Matrix (Fin n) (F
   obtain ⟨E, hE, hbound⟩ := exists_add_mulVec_eq_of_rows (g := fun i ↦ roundingGamma u (i + 1))
     hT fun i ↦ (h i).exists_eq (hdiag i) (hk i)
   refine ⟨E, hE, hbound, fun i j ↦ (hbound i j).trans ?_⟩
+  -- `0 ≤ u`, because the rounded division of row `i` has a relative error `|δ| ≤ u`
   obtain ⟨-, -, δ, hδ, -⟩ := isComputedResidualQuotient_iff.1 (h i)
   exact mul_le_mul_of_nonneg_right (roundingGamma_mono ((abs_nonneg δ).trans hδ) i.isLt hn)
     (abs_nonneg _)
@@ -179,11 +182,15 @@ theorem IsRoundedBackSubstitution.exists_backwardError {U : Matrix (Fin n) (Fin 
   obtain ⟨E, hE, hbound, hbound'⟩ :=
     IsRoundedForwardSubstitution.exists_backwardError h hT (fun i ↦ hdiag _) hn
   refine ⟨E.submatrix Fin.rev Fin.rev, funext fun i ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
-  · calc ((U + E.submatrix Fin.rev Fin.rev) *ᵥ x) i
-          = ((U.submatrix Fin.rev Fin.rev + E) *ᵥ (x ∘ Fin.rev)) (Fin.rev i) := by
-            simp only [mulVec, dotProduct, Function.comp_apply]
-            exact Fintype.sum_equiv Fin.revPerm _ _ fun j ↦ by simp [Fin.rev_rev]
-        _ = b i := by rw [hE, Function.comp_apply, Fin.rev_rev]
+  · -- reindex the reversed system back by `Fin.rev`
+    have hsub : U.submatrix Fin.rev Fin.rev + E =
+        (U + E.submatrix Fin.rev Fin.rev).submatrix Fin.rev Fin.revPerm := by
+      ext k l
+      simp [Fin.rev_rev]
+    have := congrFun (submatrix_mulVec_equiv (U + E.submatrix Fin.rev Fin.rev) (x ∘ Fin.rev)
+      Fin.rev Fin.revPerm) (Fin.rev i)
+    rw [← hsub, hE] at this
+    simpa [Fin.rev_rev, Function.comp_def] using this.symm
   · have := hbound (Fin.rev i) (Fin.rev j)
     simp only [Fin.val_rev, submatrix_apply, Fin.rev_rev] at this
     rwa [show n - ((i : ℕ) + 1) + 1 = n - i by omega] at this
@@ -192,6 +199,18 @@ theorem IsRoundedBackSubstitution.exists_backwardError {U : Matrix (Fin n) (Fin 
 section ForwardError
 
 open scoped Matrix.Norms.Operator
+
+/-- Skeel's forward error bound for a perturbed system `(A + E) x' = b` of `A x = b` with
+`det A ≠ 0` and `|eᵢⱼ| ≤ γₙ |aᵢⱼ|`. -/
+private theorem norm_sub_le_of_add_mulVec_eq {A E : Matrix (Fin n) (Fin n) ℝ}
+    {b x x' : Fin n → ℝ} (hdet : A.det ≠ 0) (hx : A *ᵥ x = b) (hE : (A + E) *ᵥ x' = b)
+    (hbound : ∀ i j, |E i j| ≤ roundingGamma u n * |A i j|)
+    (hcond : skeelCondMat A * roundingGamma u n < 1) :
+    ‖x - x'‖ ≤
+      skeelCond A x * roundingGamma u n / (1 - skeelCondMat A * roundingGamma u n) * ‖x‖ := by
+  rw [mul_comm (skeelCond A x), mul_comm (skeelCondMat A)]
+  exact norm_sub_le_skeelCond ((isUnit_iff_isUnit_det A).2 hdet.isUnit) hx hE hbound
+    (by rwa [mul_comm])
 
 /-- **Forward error of forward substitution.** If `T x = b` for `T` lower triangular with
 nonzero diagonal, `n u < 1` and `cond(T) γₙ < 1`, a computed solution `x'` satisfies
@@ -203,11 +222,7 @@ theorem IsRoundedForwardSubstitution.norm_sub_le {T : Matrix (Fin n) (Fin n) ℝ
     ‖x - x'‖ ≤
       skeelCond T x * roundingGamma u n / (1 - skeelCondMat T * roundingGamma u n) * ‖x‖ := by
   obtain ⟨E, hE, -, hbound⟩ := h.exists_backwardError hT hdiag hn
-  have hunit : IsUnit T := by
-    rw [isUnit_iff_isUnit_det, det_of_isLowerTriangular T hT]
-    exact (Finset.prod_ne_zero_iff.2 fun i _ ↦ hdiag i).isUnit
-  have := norm_sub_le_skeelCond hunit hx hE hbound (by rwa [mul_comm])
-  rwa [mul_comm (roundingGamma u n), mul_comm (roundingGamma u n)] at this
+  exact norm_sub_le_of_add_mulVec_eq (hT.det_ne_zero_iff.2 hdiag) hx hE hbound hcond
 
 /-- **Forward error of back substitution.** If `U x = b` for `U` upper triangular with nonzero
 diagonal, `n u < 1` and `cond(U) γₙ < 1`, a computed solution `x'` satisfies
@@ -219,11 +234,7 @@ theorem IsRoundedBackSubstitution.norm_sub_le {U : Matrix (Fin n) (Fin n) ℝ}
     ‖x - x'‖ ≤
       skeelCond U x * roundingGamma u n / (1 - skeelCondMat U * roundingGamma u n) * ‖x‖ := by
   obtain ⟨E, hE, -, hbound⟩ := h.exists_backwardError hU hdiag hn
-  have hunit : IsUnit U := by
-    rw [isUnit_iff_isUnit_det, det_of_isUpperTriangular hU]
-    exact (Finset.prod_ne_zero_iff.2 fun i _ ↦ hdiag i).isUnit
-  have := norm_sub_le_skeelCond hunit hx hE hbound (by rwa [mul_comm])
-  rwa [mul_comm (roundingGamma u n), mul_comm (roundingGamma u n)] at this
+  exact norm_sub_le_of_add_mulVec_eq (hU.det_ne_zero_iff.2 hdiag) hx hE hbound hcond
 
 end ForwardError
 
