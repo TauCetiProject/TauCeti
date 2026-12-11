@@ -18,9 +18,9 @@ import TauCeti.Probability.Exchangeability.ConditionallyIID.WeakConvergence
 For `N` particles the beta-gas weight is `w(x) = exp (-(β N / 2) ∑ V(xᵢ)) ∏_{i<j} |xᵢ - xⱼ| ^ β`.
 This file proves the lower-bound half of the large deviation estimates at speed `N²` for the law
 of the empirical measure `L_N` under the unnormalized gas (Anderson–Guionnet–Zeitouni,
-Theorem 2.6.1), at every probability measure `μ` with a bounded density for which `V` and the
-pair logarithm are integrable, when the kernel `(V(x) + V(y)) / 2 - log |x - y|` is bounded
-below: every neighbourhood `U` of `μ` satisfies
+Theorem 2.6.1), at every probability measure `μ` with a bounded density for which `V` is
+integrable, when the kernel `(V(x) + V(y)) / 2 - log |x - y|` is bounded below: every
+neighbourhood `U` of `μ` satisfies
 
 `liminf N⁻² log ∫_{L_N ∈ U} w ≥ -(β / 2) (∫ V dμ - ∫∫ log |x - y| dμ dμ)`.
 
@@ -32,7 +32,7 @@ the empirical measure of the sample concentrates at `μ`
 
 Reaching an arbitrary measure of finite energy needs an approximation by measures with bounded
 densities whose energies converge, which is not done here. The matching upper bounds are in
-`TauCeti.Probability.Distributions.BetaGas.LargeDeviationUpperBound`.
+`TauCeti.Probability.Distributions.BetaGas.LargeDeviation.UpperBound`.
 
 ## Main results
 
@@ -57,14 +57,12 @@ namespace TauCeti.Probability
 variable {V : ℝ → ℝ} {β : ℝ}
 
 /-- **Local lower bound at a measure with a bounded density.** Let `V` have kernel bounded below
-and let a probability measure `μ ≤ c • volume`, for a finite `c`, integrate `V` and the pair
-logarithm. Then every neighbourhood `U` of `μ` has, under the law of the empirical measure of the
-unnormalized beta gas of `N = n + 1` particles, liminf rate at speed `N²` at least
-`-(β / 2) E_V(μ)`. -/
+and let a probability measure `μ ≤ c • volume`, for a finite `c`, integrate `V`. Then every
+neighbourhood `U` of `μ` has, under the law of the empirical measure of the unnormalized beta gas
+of `N = n + 1` particles, liminf rate at speed `N²` at least `-(β / 2) E_V(μ)`. -/
 theorem le_liminf_betaGasWeight_of_mem_nhds {μ : ProbabilityMeasure ℝ} {c : ℝ≥0∞} (hc : c ≠ ∞)
     (hμ : (μ : Measure ℝ) ≤ c • volume) {a : ℝ}
     (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ)
-    (hlog : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ).toMeasure)
     {U : Set (ProbabilityMeasure ℝ)} (hU : U ∈ 𝓝 μ) :
     ((-(β / 2) : ℝ) : EReal) * logarithmicEnergy V μ ≤
       liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
@@ -76,6 +74,7 @@ theorem le_liminf_betaGasWeight_of_mem_nhds {μ : ProbabilityMeasure ℝ} {c : �
     rw [ProbabilityMeasure.toMeasure_prod]
     exact (measure_eq_zero_iff_ae_notMem.mp
       (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  have hlog := integrable_log_abs_sub_of_le_smul_volume hc hμ ha hV
   rw [logarithmicEnergy_eq_integral_sub μ ha hV hlog hne, ← EReal.coe_mul]
   rw [ProbabilityMeasure.toMeasure_prod] at hlog ⊢
   set A : ∀ n : ℕ, Set (Fin (n + 1) → ℝ) := fun _ ↦ empiricalMeasureOfFintype ⁻¹' interior U

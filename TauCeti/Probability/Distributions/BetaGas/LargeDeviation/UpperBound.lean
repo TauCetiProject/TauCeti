@@ -39,7 +39,7 @@ exponentially tight. A finite cover of the compact part of a closed set combines
 into the closed-set upper bound `limsup N⁻² log ∫_{L_N ∈ F} weight ≤ -(β / 2) inf_F E_V`, and the
 whole space gives the free-energy bound `limsup N⁻² log Z_N ≤ -(β / 2) inf E_V`. The local lower
 bound at measures with a bounded density is in
-`TauCeti.Probability.Distributions.BetaGas.LargeDeviationLowerBound`.
+`TauCeti.Probability.Distributions.BetaGas.LargeDeviation.LowerBound`.
 
 Throughout, `N = n + 1` particles are indexed by `n : ℕ`, the inverse speed is `(n + 1)⁻²`, and
 `exp (-(β / 2) V)` is integrable and `V` is lower semicontinuous. The local bounds also take the
