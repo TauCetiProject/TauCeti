@@ -213,4 +213,13 @@ theorem Mod0MeasureIso.exists_measurePreserving_unitInterval
   ⟨e'.toFun, e'.invFun, e'.measurePreserving, e'.measurePreserving_invFun, e'.left_inv_ae,
     e'.right_inv_ae⟩
 
+/-- Any two zero measures on inhabited spaces admit a mod-zero isomorphism. -/
+def Mod0MeasureIso.ofZero {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (x : α) (y : β) : TauCeti.Mod0MeasureIso α β (0 : Measure α) (0 : Measure β) :=
+  TauCeti.Mod0MeasureIso.ofMeasurePreserving
+    ⟨measurable_const (a := y), Measure.map_zero _⟩
+    ⟨measurable_const (a := x), Measure.map_zero _⟩
+    (by rw [Filter.EventuallyEq, ae_zero]; exact Filter.eventually_bot)
+    (by rw [Filter.EventuallyEq, ae_zero]; exact Filter.eventually_bot)
+
 end TauCeti
