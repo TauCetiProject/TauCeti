@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -33,6 +37,8 @@ onto because every `p`-adic integer is congruent modulo `p` to a natural number.
 * `Padic.mulValuationSubringEquiv`: the induced ring isomorphism with `ℤ_[p]`, the identity on
   underlying `p`-adic numbers (`Padic.coe_mulValuationSubringEquiv_apply`,
   `Padic.coe_mulValuationSubringEquiv_symm_apply`).
+* The valuation subring of `Padic.mulValuation` is a discrete valuation ring and a henselian
+  local ring, as `ℤ_[p]` is.
 * `Padic.natCard_mulValuation_valuationSubring_quotient_span`: the quotient of this valuation
   subring by a nonzero element `x` has `p ^ v` elements, `v` the valuation of `x`, and
   `Padic.natCard_mulValuation_valuationSubring_quotient_span_p`: by `p`, it has `p` elements.
@@ -74,6 +80,16 @@ theorem coe_mulValuationSubringEquiv_symm_apply (y : ℤ_[p]) :
     ((mulValuationSubringEquiv p).symm y : ℚ_[p]) = y :=
   RingEquiv.coe_subringCongr_apply
     (mulValuation_valuationSubring_toSubring_eq_padicInt_subring p).symm y
+
+/-- The valuation subring of `Padic.mulValuation` is a discrete valuation ring, as `ℤ_[p]` is. -/
+instance : IsDiscreteValuationRing (mulValuation (p := p)).valuationSubring :=
+  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing (mulValuationSubringEquiv p).symm
+
+/-- The valuation subring of `Padic.mulValuation` is a henselian local ring, as the complete local
+ring `ℤ_[p]` is. -/
+instance : HenselianLocalRing (mulValuation (p := p)).valuationSubring :=
+  (mulValuationSubringEquiv p).symm.toRingHom.henselianLocalRing_of_surjective
+    (mulValuationSubringEquiv p).symm.surjective
 
 variable {p} in
 /-- The quotient of the valuation subring of `Padic.mulValuation` by a nonzero element `x` has

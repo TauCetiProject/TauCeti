@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import TauCeti.RingTheory.Valuation.PValuation.Basic
+import TauCeti.NumberTheory.Padics.ValuationSubring
+import TauCeti.RingTheory.Valuation.Henselian
+import TauCeti.RingTheory.Valuation.PValuation.Henselian
+
+/-!
+# Finite extensions of `ℚ_p` are p-valued
+
+Let `F` be a finite extension of `ℚ_[p]` of degree `n`. The `p`-adic integers, the valuation
+subring of Mathlib's `Padic.mulValuation`, form a henselian discrete valuation ring, so they have a
+unique prolongation `W` to `F`, the integral closure of `ℤ_p` in `F`. It is free of rank `n` over
+`ℤ_p`, so `W / pW ≅ 𝔽_p ^ n`: in the sense of Prestel and Roquette, `F` with `W` is a p-valued
+field of p-rank `n`.
+
+## Main results
+
+* `Padic.isPValuation_of_comap_eq`: a valuation subring of a finite extension `F` of `ℚ_[p]`
+  prolonging the `p`-adic integers is a p-valuation of p-rank `[F : ℚ_[p]]`.
+* `Padic.existsUnique_comap_eq_isPValuation`: such a valuation subring exists and is unique.
+
+## References
+
+* A. Prestel and P. Roquette, *Formally p-adic Fields*, Lecture Notes in Mathematics 1050,
+  Springer, 1984, §2.
+-/
+
+public section
+
+namespace Padic
+
+open TauCeti
+
+variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra ℚ_[p] F] [FiniteDimensional ℚ_[p] F]
+
+/-- **Finite extensions of `ℚ_p` are p-valued.** A valuation subring `W` of a finite extension `F`
+of `ℚ_[p]` that prolongs the `p`-adic integers is a p-valuation of p-rank `[F : ℚ_[p]]`. -/
+theorem isPValuation_of_comap_eq {W : ValuationSubring F}
+    (hW : W.comap (algebraMap ℚ_[p] F) = (mulValuation (p := p)).valuationSubring) :
+    IsPValuation p (Module.finrank ℚ_[p] F) W := by
+  have h : IsPValuation p 1 (mulValuation (p := p)).valuationSubring :=
+    ⟨Fact.out, inferInstance, one_pos,
+      by rw [natCard_mulValuation_valuationSubring_quotient_span_p, pow_one]⟩
+  simpa only [one_mul] using h.of_comap_eq hW
+
+variable (p F) in
+/-- A finite extension `F` of `ℚ_[p]` has a unique valuation subring prolonging the `p`-adic
+integers, and it is a p-valuation of p-rank `[F : ℚ_[p]]`. -/
+theorem existsUnique_comap_eq_isPValuation :
+    ∃! W : ValuationSubring F, W.comap (algebraMap ℚ_[p] F) =
+      (mulValuation (p := p)).valuationSubring ∧ IsPValuation p (Module.finrank ℚ_[p] F) W := by
+  obtain ⟨W, hW, huniq⟩ :=
+    ValuationSubring.existsUnique_comap_eq_of_henselianRing (L := F)
+      (mulValuation (p := p)).valuationSubring
+  exact ⟨W, ⟨hW, isPValuation_of_comap_eq hW⟩, fun W' hW' ↦ huniq W' hW'.1⟩
+
+end Padic
