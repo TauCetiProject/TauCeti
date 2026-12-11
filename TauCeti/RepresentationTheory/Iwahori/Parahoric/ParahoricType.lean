@@ -115,13 +115,15 @@ theorem hasParahoricType_one_iff_forall_mem_parahoricSubgroup
     (he : ∀ i, b i = 0 ↔ i ∈ Set.range e) :
     σ.HasParahoricType v e b 1 (fun _ ↦ 1) (fun _ ↦ v) ↔
       ∀ k ∈ parahoricSubgroup (OrderDual.toDual ∘ b) (maximalIdeal R), σ k v = v := by
-  refine ⟨fun h k hk ↦ ?_, fun h ↦ ⟨he, fun k x hk _ ↦ ?_⟩⟩
-  · have hk := h.apply_eq_of_mem k
-      ((comap_generalLinearGroupMap_residue_blockTriangularGroup (OrderDual.toDual ∘ b)).ge hk)
-    simpa [-Matrix.GeneralLinearGroup.val_det_apply] using hk
-  · rw [h k
-      ((comap_generalLinearGroupMap_residue_blockTriangularGroup (OrderDual.toDual ∘ b)).le hk)]
-    simp [-Matrix.GeneralLinearGroup.val_det_apply]
+  have hmem (k : GL ι R) : GeneralLinearGroup.map (residue R) k ∈ blockTriangularGroup _ b ↔
+      k ∈ parahoricSubgroup (OrderDual.toDual ∘ b) (maximalIdeal R) := by
+    simp only [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
+      Function.comp_apply, OrderDual.toDual_lt_toDual, ← residue_eq_zero_iff,
+      GeneralLinearGroup.map_apply]
+  refine ⟨fun h k hk ↦ (h.apply_eq_of_mem k ((hmem k).2 hk)).trans ?_,
+    fun h ↦ ⟨he, fun k x hk _ ↦ (h k ((hmem k).1 hk)).trans ?_⟩⟩
+  all_goals simp only [MulChar.toUnitHom_one, detProdCharOn_one, MulChar.one_apply_coe,
+    MonoidHom.one_apply, Units.val_one, one_smul]
 
 /-- `v` has the trivial parahoric type `(1, 1, fun _ ↦ v)` for the one-block decomposition of the
 indices exactly when `GL_ι(R)` fixes `v`. -/
