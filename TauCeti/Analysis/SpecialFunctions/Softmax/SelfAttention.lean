@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Attention
 import TauCeti.Algebra.BigOperators.Module
+import TauCeti.Analysis.Matrix.VecMulRows
 
 /-!
 # Self-attention and the covariance form of its derivative
@@ -273,19 +274,6 @@ end Attention
 /-! ### The derivative -/
 
 section Deriv
-
-omit [Fintype n] in
-/-- Right multiplication `Y ↦ Y M` of every row by a matrix `M`, as a continuous linear map. -/
-private def vecMulRowsCLM (M : Matrix d e ℝ) : (n → d → ℝ) →L[ℝ] (n → e → ℝ) :=
-  ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap M.vecMulLinear
-
-omit [Fintype n] in
-/-- `TauCeti.vecMulRowsCLM M` sends `Y` to `Y M`, row by row. -/
-private theorem vecMulRowsCLM_apply (M : Matrix d e ℝ) (Y : n → d → ℝ) :
-    vecMulRowsCLM M Y = fun i ↦ Y i ᵥ* M := by
-  funext i
-  rw [vecMulRowsCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply,
-    LinearMap.coe_toContinuousLinearMap', vecMulLinear_apply]
 
 omit [Fintype n] in
 /-- The inputs `X ↦ (X (√(card d) A), X, X)` of the attention computing the weighted mean, as a
