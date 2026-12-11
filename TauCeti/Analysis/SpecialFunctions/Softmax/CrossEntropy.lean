@@ -34,9 +34,9 @@ cross-entropy is not convex.
 A convex differentiable function is minimized exactly where its gradient vanishes, so when
 `∑ j, y j ≥ 0` the minimizers of the cross-entropy are the scores `z` with
 `(∑ j, y j) • softmax z = y`; for a probability vector `y` these are the scores with
-`softmax z = y`. Every coordinate of a softmax is positive, so a minimizer exists exactly when
-every `y i` is positive, and then `fun i ↦ log (y i)` is one. In particular the cross-entropy
-against a one-hot label on at least two classes has no minimizer.
+`softmax z = y`. Every coordinate of a softmax is positive, so when `∑ j, y j > 0` a minimizer
+exists exactly when every `y i` is positive, and then `fun i ↦ log (y i)` is one. In particular
+the cross-entropy against a one-hot label on at least two classes has no minimizer.
 
 ## Main definitions
 
@@ -52,9 +52,10 @@ against a one-hot label on at least two classes has no minimizer.
   `∑ j, y j ≥ 0`.
 * `TauCeti.not_convexOn_crossEntropy`: it is not convex when `∑ j, y j < 0` and there are at
   least two classes.
-* `TauCeti.isMinOn_crossEntropy_iff_smul_softmax_eq`, `TauCeti.isMinOn_crossEntropy_iff`: the
-  minimizers of the cross-entropy are the scores `z` with `(∑ j, y j) • softmax z = y`, and with
-  `softmax z = y` when `∑ j, y j = 1`.
+* `TauCeti.isMinOn_crossEntropy_iff_smul_softmax_eq`, `TauCeti.isMinOn_crossEntropy_iff`: when
+  `∑ j, y j ≥ 0`, the minimizers of the cross-entropy are the scores `z` with
+  `(∑ j, y j) • softmax z = y`, and they are the scores with `softmax z = y` when
+  `∑ j, y j = 1`.
 * `TauCeti.exists_isMinOn_crossEntropy_iff`: for a label of positive total mass, the
   cross-entropy has a minimizer exactly when every coordinate of the label is positive.
 * `TauCeti.not_exists_isMinOn_crossEntropy_single`: with at least two classes, a one-hot label
