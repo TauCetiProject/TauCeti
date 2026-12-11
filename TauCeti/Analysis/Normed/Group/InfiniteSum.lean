@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Partial sums of a family with at most one nonzero term
@@ -29,7 +31,12 @@ space, has pairwise disjoint finite blocks whose sums all have norm at least som
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
 from the union of the previous ones, through Mathlib's `exists_seq_of_forall_finset_exists'`.
 For sequences, the blocks can be chosen in successive intervals with strictly increasing endpoints
-(`TauCeti.exists_strictMono_blocks_of_not_cauchySeq`).
+(`TauCeti.exists_strictMono_blocks_of_not_cauchySeq`). Their union supplies a subseries with
+non-Cauchy partial sums, so unconditional summability is equivalent to conditional summability of
+every subseries in its original order
+(`TauCeti.summable_iff_forall_summable_conditional_subseries`).
+The Cauchy criterion needs no completeness. This is the subseries test in Hytönen, van Neerven,
+Veraar and Weis, *Analysis in Banach Spaces I*, §4.1, pp. 269–272.
 -/
 
 public section
@@ -114,5 +121,67 @@ theorem exists_strictMono_blocks_of_not_cauchySeq {E : Type*} [SeminormedAddComm
   rw [mem_Ico, hn]
   exact ⟨hbn _ i hi, lt_of_le_of_lt (Finset.le_sup (f := id) hi)
     (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _))⟩
+
+open Filter Finset
+open scoped Topology
+
+variable {E : Type*} [SeminormedAddCommGroup E] {x : ℕ → E}
+
+/-- Finite partial sums are Cauchy if and only if every subseries has Cauchy partial sums in
+the original order. This criterion does not require the ambient space to be complete. -/
+theorem cauchySeq_finset_iff_forall_cauchySeq_subseries :
+    (CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, x i) ↔
+      ∀ a : ℕ → Bool, CauchySeq fun n ↦ ∑ i ∈ range n, if a i then x i else 0 := by
+  classical
+  constructor
+  · intro hx a
+    -- Restricting the finite-tail criterion to a subfamily preserves its bound.
+    have htail := cauchySeq_finset_iff_vanishing_norm.1 hx
+    have hc : CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, if a i then x i else 0 := by
+      refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
+      obtain ⟨s, hs⟩ := htail ε hε
+      refine ⟨s, fun t ht ↦ ?_⟩
+      rw [← sum_filter]
+      exact hs _ (ht.mono_left (filter_subset _ _))
+    exact hc.comp_tendsto tendsto_finset_range
+  · intro h
+    by_contra hx
+    obtain ⟨ε, hε, n, hn, t, ht, hnorm⟩ := exists_strictMono_blocks_of_not_cauchySeq hx
+    let a (i : ℕ) : Bool := decide (∃ k, i ∈ t k)
+    have heq (k : ℕ) :
+        ∑ i ∈ Ico (n k) (n (k + 1)), (if a i then x i else 0) = ∑ i ∈ t k, x i := by
+      have hfilter : (Ico (n k) (n (k + 1))).filter (fun i ↦ a i) = t k := by
+        ext i
+        simp only [mem_filter, mem_Ico, a, decide_eq_true_eq]
+        constructor
+        · rintro ⟨⟨hlo, hhi⟩, j, hij⟩
+          have hj := mem_Ico.1 (ht j hij)
+          have : j = k := by
+            by_contra hne
+            have hdisj : Disjoint (Set.Ico (n j) (n (j + 1)))
+                (Set.Ico (n k) (n (k + 1))) := by
+              simpa only [Order.succ_eq_add_one] using
+                hn.monotone.pairwise_disjoint_on_Ico_succ hne
+            exact Set.disjoint_left.1 hdisj (Set.mem_Ico.mpr hj)
+              (Set.mem_Ico.mpr ⟨hlo, hhi⟩)
+          simpa [this] using hij
+        · intro hi
+          exact ⟨mem_Ico.1 (ht k hi), k, hi⟩
+      rw [← sum_filter, hfilter]
+    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (h a) ε hε
+    have hlarge : N ≤ n N := hn.id_le N
+    have hdist := hN (n (N + 1)) (hlarge.trans (hn.monotone (Nat.le_succ N))) (n N) hlarge
+    rw [dist_eq_norm, ← sum_Ico_eq_sub _ (hn.monotone (Nat.le_succ N)), heq] at hdist
+    exact (not_lt_of_ge (hnorm N)) hdist
+
+/-- Unconditional summability is equivalent to conditional summability of every subseries
+in the original order. -/
+theorem summable_iff_forall_summable_conditional_subseries [CompleteSpace E] :
+    Summable x ↔ ∀ a : ℕ → Bool,
+      Summable (fun i ↦ if a i then x i else 0) (SummationFilter.conditional ℕ) := by
+  simp only [summable_conditional_nat_iff]
+  rw [summable_iff_cauchySeq_finset, cauchySeq_finset_iff_forall_cauchySeq_subseries]
+  exact forall_congr' fun a ↦ ⟨cauchySeq_tendsto_of_complete,
+    fun ⟨_, hz⟩ ↦ hz.cauchySeq⟩
 
 end TauCeti

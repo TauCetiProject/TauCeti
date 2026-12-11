@@ -22,6 +22,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 public import TauCeti.Algebra.Order.Antidiag.Prod
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Data.Int.MulPred
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Bounded bilinear maps and infinite sums in normed and ultrametric modules
@@ -77,6 +78,12 @@ Specializing the norm-summable bilinear Cauchy products to continuous-linear-map
 For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / √d` gives convergence of
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
 weights `1 / d ≤ 1 / √d`.
+
+In a complete real seminormed space, unconditional summability is equivalent to conditional
+summability of every signed series in the original order
+(`TauCeti.summable_iff_forall_summable_conditional_signed`). Averaging a signed series with the
+original series recovers the corresponding subseries. This is the signed-series test in Hytönen,
+van Neerven, Veraar and Weis, *Analysis in Banach Spaces I*, §4.1, pp. 269–272.
 -/
 
 public section
@@ -85,6 +92,27 @@ namespace TauCeti
 
 open Filter
 open scoped BigOperators Topology
+
+/-- In a complete real seminormed space, unconditional summability is equivalent to conditional
+summability of every signed series in the original order. Complex spaces use restriction of
+scalars. -/
+theorem summable_iff_forall_summable_conditional_signed {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {x : ℕ → E} :
+    Summable x ↔ ∀ a : ℕ → Bool,
+      Summable (fun i ↦ if a i then x i else -x i) (SummationFilter.conditional ℕ) := by
+  classical
+  constructor
+  · intro hx a
+    have hu := summable_iff_forall_summable_conditional_subseries.1 hx a
+    have hv := summable_iff_forall_summable_conditional_subseries.1 hx (fun i ↦ !(a i))
+    exact (hu.sub hv).congr fun i ↦ by cases a i <;> simp
+  · intro h
+    have hu := h (fun _ ↦ true)
+    simp only [↓reduceIte] at hu
+    apply summable_iff_forall_summable_conditional_subseries.2
+    intro a
+    exact ((hu.add (h a)).const_smul (1 / 2 : ℝ)).congr fun i ↦ by
+      cases a i <;> norm_num [← add_smul]
 
 section Bilinear
 
