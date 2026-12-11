@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.TateNormalForm
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.FunctionField
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.TateNormalForm.WeakForm
 
 /-!
