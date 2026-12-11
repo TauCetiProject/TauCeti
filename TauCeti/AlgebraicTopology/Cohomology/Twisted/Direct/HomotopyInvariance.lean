@@ -89,6 +89,32 @@ private lemma map_cochainsEval_eq_of_heq {n : SimplexCategory} (c : (cochains L)
   obtain rfl := eq_of_heq hpq
   rfl
 
+/-- Inverses of heterogeneously equal path classes are heterogeneously equal: the case of a single
+groupoid of `CategoryTheory.Iso.inv_heq_of_hom_heq`. -/
+private lemma inv_heq_inv {a b a' b' : FundamentalGroupoid Y} {p : a ⟶ b} {q : a' ⟶ b'}
+    (ha : a = a') (hb : b = b') (h : p ≍ q) : inv p ≍ inv q :=
+  Iso.inv_heq_of_hom_heq (D := fun _ : Unit ↦ FundamentalGroupoid Y) (i := ()) (asIso p) (asIso q)
+    rfl (heq_of_eq ha) (heq_of_eq hb) h
+
+/-- Transporting back along a reindexing which fixes `0`, followed by an identification of
+fibres, is an identity up to heterogeneous equality. -/
+private lemma inv_vertexTransport_comp_eqToHom_heq_id {Z : TopCat.{v}} {m k : SimplexCategoryᵒᵖ}
+    (α : m ⟶ k) (τ : (TopCat.toSSet.obj Z).obj m) (hα : α.unop.toOrderHom 0 = 0)
+    {b : FundamentalGroupoid Z} (e : initialVertex τ = b) :
+    inv (vertexTransport α τ) ≫ eqToHom e ≍ 𝟙 b := by
+  rw [vertexTransport_eq_eqToHom α τ hα, inv_eqToHom, eqToHom_trans]
+  exact eqToHom_heq_id_cod _ _ _
+
+/-- The image under `f` of the transport back along a reindexing which fixes `0`, preceded by an
+identification of fibres, is an identity up to heterogeneous equality. -/
+private lemma eqToHom_comp_map_inv_vertexTransport_heq_id {m k : SimplexCategoryᵒᵖ} (α : m ⟶ k)
+    (σ : (TopCat.toSSet.obj X).obj m) (hα : α.unop.toOrderHom 0 = 0) {a : FundamentalGroupoid Y}
+    (e : a = (FundamentalGroupoid.map f.hom).obj (initialVertex ((TopCat.toSSet.obj X).map α σ))) :
+    eqToHom e ≫ (FundamentalGroupoid.map f.hom).map (inv (vertexTransport α σ)) ≍
+      𝟙 ((FundamentalGroupoid.map f.hom).obj (initialVertex σ)) := by
+  rw [vertexTransport_eq_eqToHom α σ hα, inv_eqToHom, eqToHom_map, eqToHom_trans]
+  exact eqToHom_heq_id_cod _ _ _
+
 /-- The components of the simplicial homotopy of direct cochains induced by a homotopy: the value
 on a simplex `σ` is the value on the simplex `h i σ` of the combinatorial homotopy, which starts
 at the image under `f` of the initial vertex of `σ`. -/
@@ -122,12 +148,9 @@ private lemma δ_zero_comp_cochainsHomotopyApp_zero (n : ℕ) :
   -- The transport along the zeroth face of `h 0 σ` is the class of the path traced by `H`, so its
   -- inverse is the class of the reversed path.
   exact map_cochainsEval_eq_of_heq L c hτ ((comp_eqToHom_heq _ _).trans
-    ((heq_of_eq (Groupoid.inv_eq_inv _).symm).trans
-      (Iso.inv_heq_of_hom_heq (D := fun _ : Unit ↦ FundamentalGroupoid Y) (i := ())
-        ((Groupoid.isoEquivHom _ _).symm _) ((Groupoid.isoEquivHom _ _).symm _) rfl
-        (heq_of_eq (initialVertex_toSimplicialObjectHomotopy_h H 0 σ))
-        (heq_of_eq (congrArg initialVertex hτ))
-        (vertexTransport_δ_zero_toSimplicialObjectHomotopy_h_zero_heq H σ))))
+    ((inv_heq_inv (initialVertex_toSimplicialObjectHomotopy_h H 0 σ) (congrArg initialVertex hτ)
+      (vertexTransport_δ_zero_toSimplicialObjectHomotopy_h_zero_heq H σ)).trans
+        (heq_of_eq (Groupoid.inv_eq_inv _).symm)))
 
 /-- The identity `h n ≫ δ (n + 1) = f` of the simplicial homotopy of cochains: the last face
 of `h n σ` is `f ∘ σ`. -/
@@ -138,11 +161,8 @@ private lemma δ_last_comp_cochainsHomotopyApp_last (n : ℕ) :
   have hτ := congr($(H.toSSet.toSimplicialObjectHomotopy.h_last_comp_δ_last n) σ)
   simp only [CosimplicialObject.δ, ConcreteCategory.comp_apply, cochainsEval_cochainsHomotopyApp,
     cochains_map_eval, cochainsPullback_eval, ← L.map_comp_apply]
-  refine (map_cochainsEval_eq_of_heq L c hτ
-    (q := 𝟙 (initialVertex ((TopCat.toSSet.map f).app (op ⦋n⦌) σ))) ?_).trans (by simp)
-  rw [vertexTransport_eq_eqToHom (δ (Fin.last (n + 1))).op _ (δ_toOrderHom_zero Fin.last_pos.ne'),
-    inv_eqToHom, eqToHom_trans]
-  exact eqToHom_heq_id_cod _ _ _
+  exact (map_cochainsEval_eq_of_heq L c hτ (inv_vertexTransport_comp_eqToHom_heq_id _ _
+    (δ_toOrderHom_zero Fin.last_pos.ne') _)).trans (by simp)
 
 /-- The identity of the simplicial homotopy of cochains for a face `i ≤ j` and `h (j + 1)`;
 the zeroth face transports along the image under `f` of the first edge of `σ`. -/
@@ -159,22 +179,15 @@ private lemma δ_castSucc_comp_cochainsHomotopyApp_succ {n : ℕ} (i : Fin (n + 
   obtain rfl | hi := eq_or_ne i 0
   · -- The zeroth face moves the initial vertex: the transport along the first edge of
     -- `h (j + 1) σ` is the image under `f` of the transport along the first edge of `σ`.
-    exact (comp_eqToHom_heq _ _).trans ((heq_of_eq (Groupoid.inv_eq_inv _).symm).trans
-      ((Iso.inv_heq_of_hom_heq (D := fun _ : Unit ↦ FundamentalGroupoid Y) (i := ())
-        ((Groupoid.isoEquivHom _ _).symm _) ((Groupoid.isoEquivHom _ _).symm _) rfl
-        (heq_of_eq (initialVertex_toSimplicialObjectHomotopy_h H j.succ σ))
-        (heq_of_eq ((congrArg initialVertex hτ).trans
-          (initialVertex_toSimplicialObjectHomotopy_h H j _)))
+    exact (comp_eqToHom_heq _ _).trans
+      ((inv_heq_inv (initialVertex_toSimplicialObjectHomotopy_h H j.succ σ)
+        ((congrArg initialVertex hτ).trans (initialVertex_toSimplicialObjectHomotopy_h H j _))
         (vertexTransport_δ_zero_toSimplicialObjectHomotopy_h_succ_heq H j σ)).trans
-        ((heq_of_eq ((Groupoid.inv_eq_inv
-          ((FundamentalGroupoid.map f.hom).map (vertexTransport (δ 0).op σ))).trans
-            (Functor.map_inv (FundamentalGroupoid.map f.hom) _).symm)).trans
-          (eqToHom_comp_heq _ _).symm)))
-  · rw [vertexTransport_eq_eqToHom (δ i.castSucc).op _
-        (δ_toOrderHom_zero (Fin.castSucc_ne_zero_iff.mpr hi)),
-      vertexTransport_eq_eqToHom (δ i).op _ (δ_toOrderHom_zero hi), inv_eqToHom, inv_eqToHom,
-      eqToHom_map, eqToHom_trans, eqToHom_trans]
-    exact (eqToHom_heq_id_cod _ _ _).trans (eqToHom_heq_id_cod _ _ _).symm
+          ((heq_of_eq (Functor.map_inv (FundamentalGroupoid.map f.hom) _).symm).trans
+            (eqToHom_comp_heq _ _).symm))
+  · exact (inv_vertexTransport_comp_eqToHom_heq_id _ _
+      (δ_toOrderHom_zero (Fin.castSucc_ne_zero_iff.mpr hi)) _).trans
+        (eqToHom_comp_map_inv_vertexTransport_heq_id _ _ (δ_toOrderHom_zero hi) _).symm
 
 /-- The identity of the simplicial homotopy of cochains comparing `h (j + 1)` and `h j` on the face
 `j + 1`. -/
@@ -186,11 +199,9 @@ private lemma δ_castSucc_succ_comp_cochainsHomotopyApp_succ {n : ℕ} (j : Fin 
   simp only [SimplicialObject.δ, ConcreteCategory.comp_apply] at hτ
   simp only [CosimplicialObject.δ, ConcreteCategory.comp_apply, cochainsEval_cochainsHomotopyApp,
     cochains_map_eval, ← L.map_comp_apply]
-  refine map_cochainsEval_eq_of_heq L c hτ ?_
-  rw [vertexTransport_eq_eqToHom (δ j.castSucc.succ).op _ (δ_toOrderHom_zero (Fin.succ_ne_zero _)),
-    vertexTransport_eq_eqToHom (δ j.castSucc.succ).op _ (δ_toOrderHom_zero (Fin.succ_ne_zero _)),
-    inv_eqToHom, inv_eqToHom, eqToHom_trans, eqToHom_trans]
-  exact (eqToHom_heq_id_cod _ _ _).trans (eqToHom_heq_id_cod _ _ _).symm
+  exact map_cochainsEval_eq_of_heq L c hτ
+    ((inv_vertexTransport_comp_eqToHom_heq_id _ _ (δ_toOrderHom_zero (Fin.succ_ne_zero _)) _).trans
+      (inv_vertexTransport_comp_eqToHom_heq_id _ _ (δ_toOrderHom_zero (Fin.succ_ne_zero _)) _).symm)
 
 /-- The identity of the simplicial homotopy of cochains for a face `i > j` and `h j`. -/
 private lemma δ_succ_comp_cochainsHomotopyApp_castSucc {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1))
@@ -202,11 +213,10 @@ private lemma δ_succ_comp_cochainsHomotopyApp_castSucc {n : ℕ} (i : Fin (n + 
   simp only [SimplicialObject.δ, ConcreteCategory.comp_apply] at hτ
   simp only [CosimplicialObject.δ, ConcreteCategory.comp_apply, cochainsEval_cochainsHomotopyApp,
     cochains_map_eval, pullback_obj_map, ← L.map_comp_apply]
-  refine (map_cochainsEval_eq_of_heq L c hτ ?_).trans (L.map_comp_apply _ _ _)
-  rw [vertexTransport_eq_eqToHom (δ i.succ).op _ (δ_toOrderHom_zero (Fin.succ_ne_zero _)),
-    vertexTransport_eq_eqToHom (δ i).op _ (δ_toOrderHom_zero (Fin.ne_zero_of_lt hji)),
-    inv_eqToHom, inv_eqToHom, eqToHom_map, eqToHom_trans, eqToHom_trans]
-  exact (eqToHom_heq_id_cod _ _ _).trans (eqToHom_heq_id_cod _ _ _).symm
+  exact (map_cochainsEval_eq_of_heq L c hτ
+    ((inv_vertexTransport_comp_eqToHom_heq_id _ _ (δ_toOrderHom_zero (Fin.succ_ne_zero _)) _).trans
+      (eqToHom_comp_map_inv_vertexTransport_heq_id _ _
+        (δ_toOrderHom_zero (Fin.ne_zero_of_lt hji)) _).symm)).trans (L.map_comp_apply _ _ _)
 
 /-- The identity of the simplicial homotopy of cochains for a degeneracy `i ≤ j`. -/
 private lemma σ_castSucc_comp_cochainsHomotopyApp {n : ℕ} (i j : Fin (n + 1)) (hij : i ≤ j) :
@@ -217,11 +227,10 @@ private lemma σ_castSucc_comp_cochainsHomotopyApp {n : ℕ} (i j : Fin (n + 1))
   simp only [SimplicialObject.σ, ConcreteCategory.comp_apply] at hτ
   simp only [CosimplicialObject.σ, ConcreteCategory.comp_apply, cochainsEval_cochainsHomotopyApp,
     cochains_map_eval, pullback_obj_map, ← L.map_comp_apply]
-  refine (map_cochainsEval_eq_of_heq L c hτ ?_).trans (L.map_comp_apply _ _ _)
-  rw [vertexTransport_eq_eqToHom (SimplexCategory.σ i.castSucc).op _ (σ_toOrderHom_zero _),
-    vertexTransport_eq_eqToHom (SimplexCategory.σ i).op _ (σ_toOrderHom_zero _), inv_eqToHom,
-    inv_eqToHom, eqToHom_map, eqToHom_trans, eqToHom_trans]
-  exact (eqToHom_heq_id_cod _ _ _).trans (eqToHom_heq_id_cod _ _ _).symm
+  exact (map_cochainsEval_eq_of_heq L c hτ
+    ((inv_vertexTransport_comp_eqToHom_heq_id _ _ (σ_toOrderHom_zero _) _).trans
+      (eqToHom_comp_map_inv_vertexTransport_heq_id _ _ (σ_toOrderHom_zero _) _).symm)).trans
+        (L.map_comp_apply _ _ _)
 
 /-- The identity of the simplicial homotopy of cochains for a degeneracy `j ≤ i`. -/
 private lemma σ_succ_comp_cochainsHomotopyApp {n : ℕ} (i j : Fin (n + 1)) (hji : j ≤ i) :
@@ -232,11 +241,10 @@ private lemma σ_succ_comp_cochainsHomotopyApp {n : ℕ} (i j : Fin (n + 1)) (hj
   simp only [SimplicialObject.σ, ConcreteCategory.comp_apply] at hτ
   simp only [CosimplicialObject.σ, ConcreteCategory.comp_apply, cochainsEval_cochainsHomotopyApp,
     cochains_map_eval, pullback_obj_map, ← L.map_comp_apply]
-  refine (map_cochainsEval_eq_of_heq L c hτ ?_).trans (L.map_comp_apply _ _ _)
-  rw [vertexTransport_eq_eqToHom (SimplexCategory.σ i.succ).op _ (σ_toOrderHom_zero _),
-    vertexTransport_eq_eqToHom (SimplexCategory.σ i).op _ (σ_toOrderHom_zero _), inv_eqToHom,
-    inv_eqToHom, eqToHom_map, eqToHom_trans, eqToHom_trans]
-  exact (eqToHom_heq_id_cod _ _ _).trans (eqToHom_heq_id_cod _ _ _).symm
+  exact (map_cochainsEval_eq_of_heq L c hτ
+    ((inv_vertexTransport_comp_eqToHom_heq_id _ _ (σ_toOrderHom_zero _) _).trans
+      (eqToHom_comp_map_inv_vertexTransport_heq_id _ _ (σ_toOrderHom_zero _) _).symm)).trans
+        (L.map_comp_apply _ _ _)
 
 /-- A homotopy `H` from `f` to `g` induces a simplicial homotopy, in the opposite category of
 modules, between the morphisms of cosimplicial cochains with values in `L` induced by `f` and by
@@ -266,6 +274,7 @@ def cochainsHomotopy :
 /-- The components of the simplicial homotopy of direct cochains evaluate a cochain on the simplex
 `h i σ` of the combinatorial homotopy and identify the fibre at its initial vertex with the fibre
 of `f⁎L` at the initial vertex of `σ`. -/
+@[simp↓]
 lemma cochainsEval_cochainsHomotopy_h {n : ℕ} (i : Fin (n + 1)) (c : (cochains L).obj ⦋n + 1⦌)
     (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     cochainsEval ((pullback f.hom).obj L) σ (((H.cochainsHomotopy L).h i).unop c) =
