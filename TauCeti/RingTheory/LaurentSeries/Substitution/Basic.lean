@@ -60,6 +60,8 @@ coefficient, carries `f (φ)` to the substitution of the image of `φ` into the 
 * `TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom`: `(f (φ)) (ψ) = f (φ (ψ))`.
 * `TauCeti.LaurentSeries.coe_substAlgEquiv`: for a formal coordinate, the substitution automorphism
   `substAlgEquiv φ` is `substAlgHom`.
+* `TauCeti.LaurentSeries.substOfIsUnit_eq_substAlgHom`: over a field, the substitution
+  `TauCeti.LaurentSeries.substOfIsUnit` of a unit of `K⸨X⸩` is `substAlgHom`.
 * `TauCeti.LaurentSeries.mapRingHom_substAlgHom`: naturality of substitution under
   coefficient-field embeddings.
 * `TauCeti.LaurentSeries.substAlgHom_X_pow`: the substitution `X ↦ X ^ e` is
@@ -433,6 +435,16 @@ theorem coe_substAlgEquiv (φ : FormalCoordinate K) :
     ⇑(substAlgEquiv φ) = substAlgHom φ.constantCoeff_toPowerSeries φ.toPowerSeries_ne_zero :=
   congr($((algHom_eq_substAlgEquiv φ _ fun f ↦ by
     rw [substAlgHom_coe, FormalCoordinate.substAlgEquiv_apply]).symm))
+
+/-- Over a field, the substitution `TauCeti.LaurentSeries.substOfIsUnit` of a power series `f`
+that is a unit of `K⸨X⸩` is the substitution `substAlgHom` of the nonzero series `f` of zero
+constant coefficient. -/
+theorem substOfIsUnit_eq_substAlgHom {f : K⟦X⟧} (hf : IsUnit (f : K⸨X⸩))
+    (h₀ : constantCoeff f = 0) (hf₀ : f ≠ 0) (H : K⸨X⸩) :
+    substOfIsUnit hf H = substAlgHom h₀ hf₀ H := by
+  rw [← substOfIsUnitRingHom_apply hf (HasSubst.of_constantCoeff_zero' h₀),
+    ← ringHom_eq_substOfIsUnitRingHom hf _ (substAlgHom h₀ hf₀ : K⸨X⸩ →+* K⸨X⸩) fun P ↦ by
+      rw [RingHom.coe_coe, substAlgHom_coe], RingHom.coe_coe]
 
 /-- A two-variable power series `f ∈ R⟦X₀, X₁⟧` over a commutative ring `R` whose substitution
 along `(X, T X)` in `R⸨T⸩⟦X⟧` (with `T = HahnSeries.single 1 1`) vanishes is zero. -/

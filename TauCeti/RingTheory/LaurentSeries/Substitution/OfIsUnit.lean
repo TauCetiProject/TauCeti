@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Substituting a unit of `R⸨X⸩` into Laurent series
@@ -23,14 +25,14 @@ the leading coefficients of `H` are. So the substitution extends `PowerSeries.su
 `c Xᵏ` to `c fᵏ` for every integer `k`, is additive and multiplicative, and commutes with every
 ring homomorphism of coefficients.
 
-Two substitutions into Laurent series were available before: over a field,
-`TauCeti.LaurentSeries.substAlgHom` substitutes a nonzero series without constant coefficient,
-and over a commutative ring, `TauCeti.LaurentSeries.substAlgEquiv` substitutes a formal
-coordinate `u X + ⋯` with `u` a unit. Both agree with `substOfIsUnit`, which needs neither a field
-nor a unit linear coefficient: over any commutative ring it substitutes `X ^ 2`, for instance.
-This is the substitution in which the Lagrange inversion formula for Laurent series `H` and
-integer exponents over a commutative ring, `n [Xⁿ] H(f) = [Xⁿ⁻¹] H′ φⁿ` for the solution of
-`f = X φ(f)` with `φ` a unit, is formulated.
+Two substitutions into Laurent series build on this one or agree with it: over a commutative
+ring, `TauCeti.LaurentSeries.substAlgEquiv` substitutes a formal coordinate `u X + ⋯` with `u` a
+unit and is defined from `substOfIsUnitRingHom`, and over a field,
+`TauCeti.LaurentSeries.substAlgHom` substitutes a nonzero series without constant coefficient.
+The substitution `substOfIsUnit` needs neither a field nor a unit linear coefficient: over any
+commutative ring it substitutes `X ^ 2`, for instance. This is the substitution in which the
+Lagrange inversion formula for Laurent series `H` and integer exponents over a commutative ring,
+`n [Xⁿ] H(f) = [Xⁿ⁻¹] H′ φⁿ` for the solution of `f = X φ(f)` with `φ` a unit, is formulated.
 
 ## Main definitions
 
@@ -41,16 +43,13 @@ integer exponents over a commutative ring, `n [Xⁿ] H(f) = [Xⁿ⁻¹] H′ φ�
 
 ## Main results
 
-* `TauCeti.LaurentSeries.isUnit_coe_of_isUnit_coeff_one`: a power series without constant
-  coefficient whose linear coefficient is a unit is a unit of `R⸨X⸩`.
+* `TauCeti.LaurentSeries.ringHom_eq_substOfIsUnitRingHom`: `substOfIsUnitRingHom` is the only
+  ring endomorphism of `R⸨X⸩` extending substitution of `f` into power series.
 * `TauCeti.LaurentSeries.substOfIsUnit_coe`: on power series, `substOfIsUnit` is
   `PowerSeries.subst`.
 * `TauCeti.LaurentSeries.substOfIsUnit_single`: it sends `c Xᵏ` to `c fᵏ` for every integer `k`.
 * `TauCeti.LaurentSeries.substOfIsUnit_add`, `TauCeti.LaurentSeries.substOfIsUnit_mul`: it is
   additive and multiplicative.
-* `TauCeti.LaurentSeries.substOfIsUnit_eq_substAlgEquiv`,
-  `TauCeti.LaurentSeries.substOfIsUnit_eq_substAlgHom`: it agrees with the substitution of a
-  formal coordinate, and over a field with the substitution of a nonzero series.
 * `TauCeti.LaurentSeries.map_substOfIsUnit`: it commutes with ring homomorphisms of coefficients,
   applied to Laurent series by `HahnSeries.map`.
 
@@ -68,12 +67,6 @@ open HahnSeries PowerSeries
 namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommRing R] {f : R⟦X⟧}
-
-/-- A power series without constant coefficient whose linear coefficient is a unit is a unit of
-`R⸨X⸩`: it is `X` times a unit power series. -/
-theorem isUnit_coe_of_isUnit_coeff_one (h₀ : constantCoeff f = 0) (h₁ : IsUnit (coeff 1 f)) :
-    IsUnit (f : R⸨X⸩) :=
-  isUnit_coe_toPowerSeries ⟨f, h₀, h₁⟩
 
 /-- Substitution of a power series `f` that is a unit of `R⸨X⸩` into a Laurent series `H`:
 writing `H = X ^ (ord H) P` with `P = H.powerSeriesPart`, it is `H(f) = f ^ (ord H) P(f)`, the
@@ -100,16 +93,21 @@ localization `R⸨X⸩` at the powers of `X`. Its values are those of
 `TauCeti.LaurentSeries.substOfIsUnit` (`TauCeti.LaurentSeries.substOfIsUnitRingHom_apply`). -/
 noncomputable def substOfIsUnitRingHom (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f) :
     R⸨X⸩ →+* R⸨X⸩ :=
-  IsLocalization.lift (M := Submonoid.powers (X : R⟦X⟧))
-    (g := (ofPowerSeries ℤ R).comp (PowerSeries.substAlgHom (R := R) hs).toRingHom) (by
-      rintro ⟨_, n, rfl⟩
-      simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_pow,
-        PowerSeries.substAlgHom_X hs] using hf.pow n)
+  IsLocalization.Away.lift (X : R⟦X⟧)
+    (g := (ofPowerSeries ℤ R).comp (PowerSeries.substAlgHom (R := R) hs).toRingHom)
+    (by simpa [PowerSeries.substAlgHom_X hs] using hf)
 
 private theorem substOfIsUnitRingHom_coe (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f)
     (P : R⟦X⟧) : substOfIsUnitRingHom hf hs P = ((P.subst f : R⟦X⟧) : R⸨X⸩) := by
-  rw [substOfIsUnitRingHom, ← _root_.LaurentSeries.coe_algebraMap, IsLocalization.lift_eq]
+  rw [substOfIsUnitRingHom, ← _root_.LaurentSeries.coe_algebraMap, IsLocalization.Away.lift_eq]
   simp [coe_substAlgHom]
+
+/-- **Uniqueness of the extension.** A ring endomorphism of `R⸨X⸩` that substitutes `f` into
+power series is `substOfIsUnitRingHom`. -/
+theorem ringHom_eq_substOfIsUnitRingHom (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f)
+    (σ : R⸨X⸩ →+* R⸨X⸩) (h : ∀ P : R⟦X⟧, σ P = ((P.subst f : R⟦X⟧) : R⸨X⸩)) :
+    σ = substOfIsUnitRingHom hf hs :=
+  ringHom_ext fun P ↦ by rw [h, substOfIsUnitRingHom_coe]
 
 /-- The ring endomorphism `substOfIsUnitRingHom` sends `Xᵏ` to `fᵏ`, for every integer `k`. -/
 private theorem substOfIsUnitRingHom_single_one (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f)
@@ -155,43 +153,19 @@ theorem substOfIsUnit_mul (hf : IsUnit (f : R⸨X⸩)) (hs : HasSubst f) (H₁ H
     substOfIsUnit hf (H₁ * H₂) = substOfIsUnit hf H₁ * substOfIsUnit hf H₂ := by
   simp only [← substOfIsUnitRingHom_apply hf hs, map_mul]
 
-/-- For a formal coordinate `φ = u X + ⋯`, `u` a unit, substitution into Laurent series is the
-substitution automorphism `TauCeti.LaurentSeries.substAlgEquiv φ`. -/
-theorem substOfIsUnit_eq_substAlgEquiv (φ : FormalCoordinate R)
-    (hf : IsUnit (φ.toPowerSeries : R⸨X⸩)) (H : R⸨X⸩) :
-    substOfIsUnit hf H = substAlgEquiv φ H := by
-  rw [← substOfIsUnitRingHom_apply hf φ.hasSubst]
-  exact congr($(ringHom_ext (f := substOfIsUnitRingHom hf φ.hasSubst)
-    (g := (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩)) fun P ↦ by
-      rw [substOfIsUnitRingHom_coe]
-      simp) H)
-
-/-- Over a field, substitution into Laurent series is the substitution
-`TauCeti.LaurentSeries.substAlgHom` of a nonzero series without constant coefficient. -/
-theorem substOfIsUnit_eq_substAlgHom {K : Type*} [Field K] {f : K⟦X⟧} (hf : IsUnit (f : K⸨X⸩))
-    (h₀ : constantCoeff f = 0) (hf₀ : f ≠ 0) (H : K⸨X⸩) :
-    substOfIsUnit hf H = substAlgHom h₀ hf₀ H := by
-  rw [← substOfIsUnitRingHom_apply hf (HasSubst.of_constantCoeff_zero' h₀)]
-  exact congr($(ringHom_ext (f := substOfIsUnitRingHom hf (HasSubst.of_constantCoeff_zero' h₀))
-    (g := (substAlgHom h₀ hf₀ : K⸨X⸩ →+* K⸨X⸩)) fun P ↦ by
-      rw [substOfIsUnitRingHom_coe]
-      simp) H)
-
 /-- Substitution into Laurent series commutes with every ring homomorphism `φ : R →+* S` of
 coefficients, applied to Laurent series by `HahnSeries.map` and to `f` by `PowerSeries.map`. -/
 theorem map_substOfIsUnit {S : Type*} [CommRing S] (φ : R →+* S) (hf : IsUnit (f : R⸨X⸩))
     (hs : HasSubst f) (hf' : IsUnit ((f.map φ : S⟦X⟧) : S⸨X⸩)) (H : R⸨X⸩) :
     (substOfIsUnit hf H).map φ = substOfIsUnit hf' (H.map φ) := by
-  -- `PowerSeries.map` is by definition `MvPowerSeries.map` over `Unit`, so the substitutability
-  -- of `f.map φ` is that of the one-variable family `fun _ ↦ f` mapped by `φ`
-  have hs' : HasSubst (f.map φ) := (MvPowerSeries.HasSubst.map hs.const φ).const_coeff ()
+  have hs' : HasSubst (f.map φ) := hs.map φ
   rw [← substOfIsUnitRingHom_apply hf hs, ← substOfIsUnitRingHom_apply hf' hs',
     ← mapRingHom_apply, ← mapRingHom_apply]
   refine congr($(ringHom_ext (f := (mapRingHom φ).comp (substOfIsUnitRingHom hf hs))
     (g := (substOfIsUnitRingHom hf' hs').comp (mapRingHom φ)) fun P ↦ ?_) H)
-  simp only [RingHom.comp_apply, substOfIsUnitRingHom_coe, mapRingHom_apply, map_ofPowerSeries]
-  -- `PowerSeries.map` is by definition `MvPowerSeries.map` over `Unit`, the form in which
-  -- Mathlib states `PowerSeries.map_subst`
-  exact congrArg _ (map_subst hs P)
+  -- `PowerSeries.map_subst` in the power-series form of `PowerSeries.map`
+  have hmap : PowerSeries.map φ (P.subst f) = (P.map φ).subst (f.map φ) := map_subst hs P
+  simp only [RingHom.comp_apply, substOfIsUnitRingHom_coe, mapRingHom_apply, map_ofPowerSeries,
+    hmap]
 
 end TauCeti.LaurentSeries
