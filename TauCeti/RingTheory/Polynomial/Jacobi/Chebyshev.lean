@@ -24,8 +24,10 @@ polynomials (`Polynomial.jacobi_succ_succ`) is the recurrence `Tₙ₊₂ = 2 X 
 
 ## Main statements
 
-* `Polynomial.jacobi_neg_half_neg_half_eq_T`:
-  `Pₙ^{(-1/2,-1/2)} = ((1/2)ₙ / n!) • Tₙ` over every commutative `ℚ`-algebra.
+* `Polynomial.jacobi_neg_half_neg_half_eq_C_mul_T`:
+  `Pₙ^{(-1/2,-1/2)} = C ((1/2)ₙ / n!) * Tₙ` over every commutative `ℚ`-algebra, with the scale
+  written as the image of a rational number.
+* `Polynomial.jacobi_neg_half_neg_half_eq_T`: the same identity with the scale as a scalar.
 
 ## References
 
@@ -53,7 +55,7 @@ private theorem jacobi_neg_half_neg_half_one :
 
 /-- `Pₙ^{(-1/2,-1/2)} = ((1/2)ₙ / n!) Tₙ`, with the scale written as the image of a rational
 number. -/
-private theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
+theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
     jacobi (algebraMap ℚ R (-1 / 2)) (algebraMap ℚ R (-1 / 2)) n =
       C (algebraMap ℚ R ((ascPochhammer ℚ n).eval (1 / 2) / n !)) * Chebyshev.T R n := by
   -- the scale `rₖ = (1/2)ₖ / k!` satisfies `rₖ₊₁ = rₖ (2k + 1) / (2k + 2)`
@@ -72,7 +74,8 @@ private theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
     -- the coefficients of the recurrence at `α = β = -1/2`, as rational numbers
     have ha :
         (2 * (n + 2) * (n + -1 / 2 + -1 / 2 + 2) * (2 * n + -1 / 2 + -1 / 2 + 2) : ℚ) ≠ 0 := by
-      ring_nf
+      rw [show (2 * (n + 2) * (n + -1 / 2 + -1 / 2 + 2) * (2 * n + -1 / 2 + -1 / 2 + 2) : ℚ) =
+        2 * (n + 2) * (n + 1) * (2 * n + 1) by ring]
       positivity
     have k₁ := congrArg (fun q => C (algebraMap ℚ R q)) (show
       (2 * n + -1 / 2 + -1 / 2 + 3) * ((2 * n + -1 / 2 + -1 / 2 + 4) *

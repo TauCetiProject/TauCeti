@@ -64,15 +64,15 @@ theorem jacobiNormSq_neg_half_neg_half_zero : jacobiNormSq (-1 / 2) (-1 / 2) 0 =
 
 /-- The norms `hₙ₊₁` of the Jacobi polynomials at `-1/2, -1/2` are
 `((1/2)ₙ₊₁ / (n + 1)!)² π / 2`: the square of the scale in
-`Polynomial.jacobi_neg_half_neg_half_eq_T` times the norm `π / 2` of `Tₙ₊₁` under
+`Polynomial.jacobi_neg_half_neg_half_eq_C_mul_T` times the norm `π / 2` of `Tₙ₊₁` under
 `Polynomial.Chebyshev.measureT`. -/
 theorem jacobiNormSq_neg_half_neg_half_succ (n : ℕ) :
     jacobiNormSq (-1 / 2) (-1 / 2) (n + 1) =
       ((ascPochhammer ℝ (n + 1)).eval (1 / 2) / (n + 1).factorial) ^ 2 * (π / 2) := by
-  have hP := jacobi_neg_half_neg_half_eq_T (R := ℝ) (n + 1)
-  rw [smul_eq_C_mul, Rat.smul_def, ← eval_eq_smeval, eq_ratCast, eq_ratCast] at hP
-  simp only [Rat.cast_div, Rat.cast_neg, Rat.cast_one, Rat.cast_ofNat, Rat.cast_natCast,
-    one_div_mul_eq_div] at hP
+  have hP := jacobi_neg_half_neg_half_eq_C_mul_T (R := ℝ) (n + 1)
+  rw [map_div₀ (algebraMap ℚ ℝ) (eval _ _), ← eval₂_hom (algebraMap ℚ ℝ), ← eval_map,
+    ascPochhammer_map] at hP
+  simp only [map_div₀, map_neg, map_one, map_ofNat, map_natCast] at hP
   have h := integral_jacobi_mul_jacobi_jacobiMeasure (α := -1 / 2) (β := -1 / 2) (by norm_num)
     (by norm_num) (n + 1) (n + 1)
   simp only [↓reduceIte] at h
