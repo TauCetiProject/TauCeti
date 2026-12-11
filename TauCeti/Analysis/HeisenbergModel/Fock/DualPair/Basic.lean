@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
@@ -39,18 +40,12 @@ namespace TauCeti.Fock
 variable {R C : Type*}
 variable (ε : R → ℤˣ) (ε' : C → ℤˣ)
 
-/-- The signs of the Hermitian form on matrix entries. -/
-def pairSigns (i : R × C) : ℤˣ := ε i.1 * ε' i.2
-
-@[simp]
-theorem pairSigns_apply (r : R) (c : C) : pairSigns ε ε' (r, c) = ε r * ε' c := (rfl)
-
 variable [DecidableEq R] [DecidableEq C]
 
 /-- The matrix-entry Gram matrix is the Kronecker product of the two signed Gram matrices. -/
 theorem signMatrix_pairSigns :
     signMatrix (pairSigns ε ε') = signMatrix ε ⊗ₖ signMatrix ε' := by
-  simp [signMatrix_eq_diagonal, diagonal_kronecker_diagonal, pairSigns]
+  simp only [signMatrix_eq_diagonal, diagonal_pairSigns]
 
 variable [Fintype R] [Fintype C]
 
