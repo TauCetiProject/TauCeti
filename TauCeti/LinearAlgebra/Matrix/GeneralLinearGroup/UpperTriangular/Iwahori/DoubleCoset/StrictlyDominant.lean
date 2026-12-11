@@ -98,6 +98,7 @@ def strictlyDominant : Subsemigroup (GL m K) where
       (pos_iff_ne_zero.mpr (by simp))
 
 /-- Membership in the subsemigroup `TauCeti.strictlyDominant m A`. -/
+@[simp]
 theorem mem_strictlyDominant_iff {A : ValuationSubring K} {g : GL m K} :
     g ∈ strictlyDominant m A ↔ ∃ s : m → Kˣ, StrictMono (fun i ↦ A.valuation (s i : K)) ∧
       g ∈ doubleCoset (diagGL s) ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
