@@ -10,6 +10,7 @@ public import TauCeti.Probability.Determinantal.PointProcess
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
@@ -36,7 +37,10 @@ process.
 
 * `TauCeti.IsDeterminantal.lintegral_descFactorial_count`: the factorial moments of the count of
   one bounded window are the integrals of the kernel determinants over its powers.
-* `TauCeti.IsDeterminantal.lintegral_descFactorial_count_le_pow`: they are at most `Λ(W)ⁿ`.
+* `TauCeti.IsDeterminantal.lintegral_one_add_pow_count_le_tsum`: the generating-function bound
+  by a series for `s : ℝ≥0∞`, without assuming finiteness of the diagonal integral; it combines
+  the bound `Λ(W)ⁿ` on the factorial moments (`lintegral_descFactorial_count_le_pow`) with the
+  binomial expansion of `(1 + s) ^ N(W)`.
 * `TauCeti.IsDeterminantal.lintegral_one_add_pow_count_le`: `𝔼 (1 + s) ^ N(W) ≤ exp (s Λ(W))`.
 * `TauCeti.IsDeterminantal.measure_lt_count_le`: the exponential tail bound for each `s ≥ 0`.
 * `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: `P(N(W) > k) ≤ C e^{-ck}` for some
@@ -105,16 +109,22 @@ theorem integral_descFactorial_count (h : IsDeterminantal P N K μ) (hW : Measur
   simp_rw [ENNReal.ofReal_natCast]
   rw [h.lintegral_descFactorial_count hW hWc]
 
-/-- **Domination of the factorial moments of one count** by those of a Poisson count: for an
-almost everywhere positive semidefinite kernel, `𝔼 N(W)^{(n)} ≤ (∫_W K x x dμ)ⁿ`. -/
-theorem lintegral_descFactorial_count_le_pow [SigmaFinite μ] (h : IsDeterminantal P N K μ)
-    (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W)) (n : ℕ) :
-    ∫⁻ ω, (((N ω).count W).toNat.descFactorial n : ℝ≥0∞) ∂P ≤
-      (∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ) ^ n := by
-  have := h.lintegral_factorialCountMoment_le_prod hK (fun _ : Fin 1 ↦ W) (fun _ : Fin n ↦ 0)
-    (fun _ ↦ hW) (fun _ ↦ hWc) Subsingleton.pairwise
-  simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin, Fin.prod_const]
-    using this
+/-- **The probability generating function of a count.** For an almost everywhere positive
+semidefinite kernel, a bounded window `W` and `s : ℝ≥0∞`,
+`𝔼 (1 + s) ^ N(W) ≤ ∑ⱼ (s a) ^ j / j!` with `a = ∫_W K x x dμ`. The right side is infinite when
+`s a` is. -/
+theorem lintegral_one_add_pow_count_le_tsum [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+    (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W)) (s : ℝ≥0∞) :
+    ∫⁻ ω, (1 + s) ^ ((N ω).count W).toNat ∂P ≤
+      ∑' j : ℕ, (s * ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ) ^ j / j.factorial := by
+  have hmeas (j : ℕ) :=
+    h.measurable_comp_toNat_count hW fun a ↦ (a.descFactorial j : ℝ≥0∞)
+  simp_rw [ENNReal.one_add_pow_eq_tsum_descFactorial]
+  rw [lintegral_tsum fun j ↦ ((hmeas j).mul_const _).aemeasurable]
+  refine tsum_le_tsum fun j ↦ ?_
+  rw [lintegral_mul_const _ (hmeas j), mul_pow, mul_comm (s ^ j), mul_div_assoc]
+  gcongr
+  exact h.lintegral_descFactorial_count_le_pow hK hW hWc j
 
 /-- **Exponential moments of counts**: for an almost everywhere positive semidefinite kernel whose
 diagonal has finite integral `Λ(W) = ∫_W K x x dμ` over a bounded window `W`,
@@ -126,25 +136,9 @@ theorem lintegral_one_add_pow_count_le [SigmaFinite μ] (h : IsDeterminantal P N
     ∫⁻ ω, (1 + (s : ℝ≥0∞)) ^ ((N ω).count W).toNat ∂P ≤
       ENNReal.ofReal
         (Real.exp (s * (∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ).toReal)) := by
-  set I := ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ
-  have hm (k : ℕ) := h.measurable_comp_toNat_count hW fun a ↦ (a.descFactorial k : ℝ≥0∞)
-  simp_rw [ENNReal.one_add_pow_eq_tsum_descFactorial]
-  rw [lintegral_tsum fun k ↦ ((hm k).mul_const _).aemeasurable]
-  simp_rw [lintegral_mul_const _ (hm _)]
-  calc ∑' k, (∫⁻ ω, (((N ω).count W).toNat.descFactorial k : ℝ≥0∞) ∂P) *
-          ((s : ℝ≥0∞) ^ k / k.factorial)
-      ≤ ∑' k, I ^ k * ((s : ℝ≥0∞) ^ k / k.factorial) :=
-        tsum_le_tsum fun k ↦
-          mul_le_mul_left (h.lintegral_descFactorial_count_le_pow hK hW hWc k) _
-    _ = ∑' k, ENNReal.ofReal ((s * I.toReal) ^ k / k.factorial) := by
-        refine tsum_congr fun k ↦ ?_
-        rw [ENNReal.ofReal_div_of_pos (by positivity)]
-        simp [ENNReal.ofReal_pow, ENNReal.ofReal_mul, ENNReal.ofReal_toReal hfin, mul_pow,
-          div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm]
-    _ = ENNReal.ofReal (Real.exp (s * I.toReal)) := by
-        rw [← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity)
-          (Real.summable_pow_div_factorial _), Real.exp_eq_exp_ℝ,
-          NormedSpace.exp_eq_tsum_div]
+  refine (h.lintegral_one_add_pow_count_le_tsum hK hW hWc s).trans_eq ?_
+  rw [← ENNReal.tsum_ofReal_pow_div_factorial (by positivity),
+    ENNReal.ofReal_mul s.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hfin]
 
 /-- **Exponential tails of counts**: under the hypotheses of the exponential moment bound,
 `P(N(W) > k) ≤ exp (s Λ(W)) / (1 + s) ^ (k + 1)` for every `s ≥ 0` and every `k`. -/

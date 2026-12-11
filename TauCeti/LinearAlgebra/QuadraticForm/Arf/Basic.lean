@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.Data.ZMod.Two
+import TauCeti.LinearAlgebra.QuadraticForm.Binary.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
@@ -194,16 +195,8 @@ namespace TauCeti
 @[simp]
 theorem anisotropic_binaryQuadraticForm_iff {a b : ZMod 2} :
     (binaryQuadraticForm (ZMod 2) a b).Anisotropic ↔ a = 1 ∧ b = 1 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have ha : a ≠ 0 := fun ha0 ↦
-      one_ne_zero (α := ZMod 2) (by simpa using congrFun (h ![1, 0] (by simp [ha0])) 0)
-    have hb : b ≠ 0 := fun hb0 ↦
-      one_ne_zero (α := ZMod 2) (by simpa using congrFun (h ![0, 1] (by simp [hb0])) 1)
-    exact ⟨ZMod.ne_zero_iff_eq_one.mp ha, ZMod.ne_zero_iff_eq_one.mp hb⟩
-  · rintro ⟨rfl, rfl⟩
-    rw [anisotropic_binaryQuadraticForm_one_iff]
-    intro t
-    rcases t.eq_zero_or_eq_one with rfl | rfl <;> decide
+  rw [anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero, Algebra.trace_self_apply,
+    mul_ne_zero_iff, ZMod.ne_zero_iff_eq_one, ZMod.ne_zero_iff_eq_one]
 
 /-- Over `ZMod 2`, the binary quadratic form `binaryQuadraticForm (ZMod 2) 1 1`
 (`x 0 ^ 2 + x 0 * x 1 + x 1 ^ 2`) is anisotropic. -/

@@ -71,7 +71,10 @@ determinant, `T A T⋆ = det T • A` (`ContinuousLinearMap.mul_mul_star_eq_det_
 orthonormal basis this is the identity `M S Mᵀ = det M • S` for `2 × 2` skew-symmetric matrices
 (`Matrix.mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero`). So an orthogonal
 transformation commutes with every skew-adjoint operator when it preserves the orientation and
-anticommutes with it when it reverses the orientation.
+anticommutes with it when it reverses the orientation. A trace-free operator `A` of a Euclidean
+plane satisfies `trace (A⋆ A A) = 0` (`ContinuousLinearMap.trace_star_mul_mul_eq_zero`), since
+`A² = -(det A) • 1` by the Cayley–Hamilton theorem; in an orthonormal basis `(eᵢ)` this reads
+`∑ᵢ ⟪A (A eᵢ), A eᵢ⟫ = 0` (`ContinuousLinearMap.sum_inner_apply_apply_eq_zero_of_trace_eq_zero`).
 -/
 
 public section
@@ -396,6 +399,7 @@ end ContinuousAlternatingMap
 namespace ContinuousLinearMap
 
 open Matrix
+open scoped InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
@@ -420,5 +424,36 @@ theorem mul_mul_star_eq_det_smul (hE : Module.finrank ℝ E = 2) {A : E →L[ℝ
   simpa only [toLinearMap_mul, toLinearMap_star, toLinearMap_smul, map_mul, map_star, map_smul, hT,
     Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
     Matrix.mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero (φ T) hA' hd
+
+/-- **A trace-free operator of a Euclidean plane**: if `trace A = 0` in dimension two, then
+`trace (A⋆ A A) = 0`, as `A² = -(det A) • 1`. In an orthonormal basis `(eᵢ)` this reads
+`∑ᵢ ⟪A eᵢ, A (A eᵢ)⟫ = 0`, the pointwise cancellation behind the orthogonality of the convective
+term and the Laplacian of a planar divergence-free field. -/
+theorem trace_star_mul_mul_eq_zero (hE : Module.finrank ℝ E = 2) {A : E →L[ℝ] E}
+    (hA : LinearMap.trace ℝ E A = 0) : LinearMap.trace ℝ E (star A * A * A) = 0 := by
+  -- Read the traces as matrix traces in an orthonormal basis, through the star algebra
+  -- equivalence `LinearMap.toMatrixOrthonormal`.
+  let b : OrthonormalBasis (Fin 2) ℝ E := (stdOrthonormalBasis ℝ E).reindex (finCongr hE)
+  let φ := LinearMap.toMatrixOrthonormal b
+  have htr (T : E →ₗ[ℝ] E) : LinearMap.trace ℝ E T = φ T 0 0 + φ T 1 1 := by
+    simp [LinearMap.trace_eq_sum_inner T b, Fin.sum_univ_two, φ,
+      LinearMap.toMatrixOrthonormal_apply_apply]
+  rw [htr] at hA ⊢
+  simp only [toLinearMap_star, map_mul, map_star, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.transpose_apply]
+  have h₁₁ : φ A 1 1 = -φ A 0 0 := by linarith
+  rw [h₁₁]
+  ring
+
+/-- For a trace-free operator `A` of a Euclidean plane, `∑ᵢ ⟪A (A eᵢ), A eᵢ⟫ = 0` in every
+orthonormal basis `(eᵢ)`: this is `trace (A⋆ A A) = 0`
+(`ContinuousLinearMap.trace_star_mul_mul_eq_zero`) written in the basis. -/
+theorem sum_inner_apply_apply_eq_zero_of_trace_eq_zero {ι : Type*} [Fintype ι]
+    (hE : Module.finrank ℝ E = 2) {A : E →L[ℝ] E} (hA : LinearMap.trace ℝ E A = 0)
+    (e : OrthonormalBasis ι ℝ E) : ∑ i, ⟪A (A (e i)), A (e i)⟫_ℝ = 0 := by
+  have h := trace_star_mul_mul_eq_zero hE hA
+  rw [LinearMap.trace_eq_sum_inner _ e] at h
+  simpa [star_eq_adjoint, adjoint_inner_right, real_inner_comm] using h
 
 end ContinuousLinearMap

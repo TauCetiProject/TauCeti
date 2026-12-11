@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Morphisms inducing bijections on Ext with fixed coefficients
@@ -132,15 +133,36 @@ lemma isExtEquivFor_iff_of_shortExact (hS : S.ShortExact) :
     IsExtEquivFor F S.f ↔ ∀ n, Subsingleton (Ext.{t} S.X₃ F n) :=
   ⟨subsingleton_ext_of_isExtEquivFor hS, isExtEquivFor_of_shortExact hS⟩
 
+/-- If `Ext*(S.X₁, F)` vanishes, the second map of the short exact sequence `S` is an equivalence
+for `F`, by the long exact sequence in the first variable. -/
+lemma isExtEquivFor_g_of_shortExact (hS : S.ShortExact)
+    (h : ∀ n, Subsingleton (Ext.{t} S.X₁ F n)) : IsExtEquivFor F S.g := fun n ↦
+  ⟨hS.precomp_mk₀_g_injective F fun m _ _ ↦ ⟨0, @Subsingleton.elim _ (h m) _ _⟩,
+    fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h n) _ _)⟩
+
+/-- If `Ext*(kernel α, F)` and `Ext*(cokernel α, F)` both vanish, then `α` is an
+`Ext`-equivalence for `F`. -/
+lemma isExtEquivFor_of_subsingleton_ext_kernel_cokernel {X Y : 𝒜} (α : X ⟶ Y)
+    (hK : ∀ n, Subsingleton (Ext.{t} (kernel α) F n))
+    (hC : ∀ n, Subsingleton (Ext.{t} (cokernel α) F n)) :
+    IsExtEquivFor F α := by
+  have hK' (n : ℕ) : Subsingleton (Ext.{t} (kernel (factorThruImage α)) F n) := by
+    have := hK n
+    exact ((isExtEquivFor_of_isIso (kernelFactorThruImage α).inv).bijective n).injective
+      |>.subsingleton
+  have h₁ : IsExtEquivFor F (factorThruImage α) :=
+    isExtEquivFor_g_of_shortExact (TauCeti.kernelSequence_shortExact (factorThruImage α)) hK'
+  have h₂ : IsExtEquivFor F (Limits.image.ι α) :=
+    (isExtEquivFor_iff_of_shortExact (ShortComplex.shortExact_image_ι_cokernel_π α)).mpr hC
+  rw [← Limits.image.fac α]
+  exact h₁.comp h₂
+
 /-- The objects `X` with `Extⁿ(X, F) = 0` for every `n` form a closed class. -/
 instance isClosedClass_forall_subsingleton_ext :
     ObjectProperty.IsClosedClass fun X : 𝒜 ↦ ∀ n, Subsingleton (Ext.{t} X F n) where
   prop_of_isZero hX n := TauCeti.subsingleton_ext_of_isZero_left hX F n
   prop_X₂_iff_prop_X₃ {S} hS h₁ := by
-    -- The long exact sequence makes `Extⁿ(S.X₃, F) ⟶ Extⁿ(S.X₂, F)` bijective.
-    have hb (n : ℕ) : Function.Bijective ((Ext.mk₀ S.g).precomp F (zero_add n)) :=
-      ⟨hS.precomp_mk₀_g_injective F fun m _ y ↦ ⟨0, @Subsingleton.elim _ (h₁ m) _ _⟩,
-        fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h₁ n) _ _)⟩
+    have hb := isExtEquivFor_g_of_shortExact hS h₁
     exact forall_congr' fun n ↦ ⟨fun _ ↦ (hb n).1.subsingleton,
       fun _ ↦ (Equiv.ofBijective _ (hb n)).symm.subsingleton⟩
 

@@ -86,6 +86,12 @@ theorem cast_cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
   rw [← Nat.cast_div_charZero D.x₁_dvd_mul_b]
   exact Nat.cast_le.mpr h.1
 
+/-- Multiplying any direction weight by the second cutoff covers the full order `xb`. -/
+theorem cast_mul_b_le_x₁_mul_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    ((x * D.b : ℕ) : ℝ) ≤ D.x₁ * D.cutoffWeight τ := by
+  rw [mul_comm (D.x₁ : ℝ)]
+  exact (div_le_iff₀ (Nat.cast_pos.mpr D.x₁_pos)).mp (D.cast_cutoffWeight_mem_Icc τ).1
+
 /-- The level window gives a lower bound for `log N` in terms of the mean logarithmic
 cutoff weight, auxiliary level and host root discriminant. -/
 theorem logLevelMin_le_log_N :

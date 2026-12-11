@@ -336,7 +336,8 @@ theorem exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq
   filter_upwards [eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd ω hH q hHs
     hJq hJqp hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv1 hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM hQu
     hQv C₁] with R hR Q hQ hQn
-  exact ConformalBandChart.ker_eq_span_singleton_projKerOfRightInverse_endPreglue_of_surjective
-    hQ _ R hDu hspan (hR Q hQ hQn).2
+  -- Every element of the kernel is glued from `(0, c ξ)`, since `D_u` has zero kernel.
+  exact ConformalBandChart.ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue
+    (hR Q hQ hQn).2 hDu hspan
 
 end TauCeti.SymplecticForm
