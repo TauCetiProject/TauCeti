@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.NumberTheory.HeckeRing.InvariantsAction
 public import TauCeti.RepresentationTheory.Level.Algebra
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
+import TauCeti.Algebra.MonoidAlgebra.LeftCoset
 import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift

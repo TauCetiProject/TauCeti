@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.Algebra.MonoidAlgebra.LeftCoset
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 /-!
 # Group-algebra realization and retraction stability of Hecke operators
