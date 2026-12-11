@@ -36,6 +36,8 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 ## Main definitions
 
 * `TauCeti.leftTranslation x`: left translation by `x`, as an isomorphism `G ≅ G`.
+* `TauCeti.leftTranslationHom`: left translation, as a group homomorphism from the global points
+  of `G` to `Aut G`; it is injective (`TauCeti.leftTranslationHom_injective`).
 * `TauCeti.leftTranslationProd φ`: left translation by a point `φ : Y ⟶ G`, as an isomorphism
   `G ⊗ Y ≅ G ⊗ Y`.
 * `TauCeti.GrpObj.universalShift c`: the morphism `(y, x) ↦ (y, y * c x)`.
@@ -127,6 +129,25 @@ theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
   | succ n ih =>
     apply End.ext
     rw [pow_succ, ih, End.mul_asHom, leftTranslation_hom_comp_leftTranslation_hom, pow_succ]
+
+/-- **Left translation as a group homomorphism** from the global points of `G` to the automorphisms
+of `G`: translation by `x * y` is translation by `y` followed by translation by `x`. -/
+noncomputable def leftTranslationHom : (𝟙_ C ⟶ G) →* Aut G where
+  toFun x := .of (leftTranslation x)
+  map_one' := Aut.ext (Iso.ext leftTranslation_one_hom)
+  map_mul' x y := Aut.ext (Iso.ext (leftTranslation_hom_comp_leftTranslation_hom y x).symm)
+
+/-- The automorphism `leftTranslationHom x` is the translation by `x`. -/
+@[simp]
+theorem leftTranslationHom_apply_asIso (x : 𝟙_ C ⟶ G) :
+    (leftTranslationHom x).asIso = leftTranslation x := by
+  unfold leftTranslationHom
+  rfl
+
+/-- Distinct global points give distinct translations: translation by `x` sends the unit point to
+`x`. -/
+theorem leftTranslationHom_injective : Function.Injective (leftTranslationHom (G := G)) :=
+  fun x y h ↦ by simpa using congrArg (fun a : Aut G ↦ (1 : 𝟙_ C ⟶ G) ≫ a.asIso.hom) h
 
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/
