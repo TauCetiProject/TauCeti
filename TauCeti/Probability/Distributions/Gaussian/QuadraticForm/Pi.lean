@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+
+/-!
+# Quadratic forms of a vector of independent standard Gaussian coordinates
+
+Let `z` be a vector of `ℝ^ι` whose coordinates are independent standard Gaussian variables, and
+let `A` be a real matrix. This file computes the moment-generating function of the quadratic form
+`z ⬝ᵥ A *ᵥ z` and bounds it by the trace of `A` when `A` is positive semidefinite.
+
+## Main statements
+
+* `TauCeti.Probability.mgf_dotProduct_mulVec_pi_gaussianReal`: for a real symmetric `A` with
+  eigenvalues `λ j`, the moment-generating function is `∏ j, (1 - 2 t λ j) ^ (-1 / 2)` when
+  `2 t λ j < 1` for every `j`.
+* `TauCeti.Probability.mgf_dotProduct_mulVec_pi_gaussianReal_le`: for a positive semidefinite `A`
+  and `2 t tr A < 1`, the moment-generating function is at most `(1 - 2 t tr A) ^ (-1 / 2)`, the
+  moment-generating function of `tr A` times a chi-squared variable with one degree of freedom.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory
+open scoped RealInnerProductSpace Matrix
+
+namespace TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ} {t : ℝ}
+
+/-- The quadratic form `x ⬝ᵥ A *ᵥ x` on coordinate vectors is the quadratic form
+`⟪x, A x⟫` on Euclidean space. -/
+private theorem inner_toEuclideanLin_toLp (A : Matrix ι ι ℝ) (x : ι → ℝ) :
+    ⟪WithLp.toLp 2 x, A.toEuclideanLin (WithLp.toLp 2 x)⟫ = x ⬝ᵥ (A *ᵥ x) := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.toLpLin_apply, dotProduct_comm]
+
+/-- The exponential moment of order `t` of the quadratic form of a real symmetric matrix `A`
+under independent standard Gaussian coordinates is finite exactly when `2 * t * λ < 1` for every
+eigenvalue `λ` of `A`. -/
+theorem mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff (hA : A.IsHermitian)
+    (t : ℝ) :
+    t ∈ integrableExpSet (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x))
+        (Measure.pi fun _ : ι ↦ gaussianReal 0 1) ↔
+      ∀ j, 2 * t * hA.eigenvalues j < 1 := by
+  rw [← mem_integrableExpSet_inner_toEuclideanLin_stdGaussian_iff hA t,
+    ← map_pi_eq_stdGaussian]
+  simp only [integrableExpSet, Set.mem_ofPred_eq]
+  rw [integrable_map_measure (by fun_prop) (by fun_prop), Function.comp_def]
+  simp only [inner_toEuclideanLin_toLp]
+
+/-- The moment-generating function of the quadratic form of a real symmetric matrix `A` under
+independent standard Gaussian coordinates is `∏ j, (1 - 2 * t * λ j) ^ (-1 / 2)` over the
+eigenvalues `λ j` of `A`, on its domain. -/
+theorem mgf_dotProduct_mulVec_pi_gaussianReal (hA : A.IsHermitian)
+    (ht : ∀ j, 2 * t * hA.eigenvalues j < 1) :
+    mgf (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) t =
+      ∏ j, (1 - 2 * t * hA.eigenvalues j) ^ (-1 / 2 : ℝ) := by
+  rw [← mgf_inner_toEuclideanLin_stdGaussian hA ht, ← map_pi_eq_stdGaussian,
+    mgf_map (by fun_prop) (by fun_prop), Function.comp_def]
+  simp only [inner_toEuclideanLin_toLp]
+
+/-- For a positive semidefinite matrix `A` with eigenvalues `λ j` and `2 * t * tr A < 1`, every
+`2 * t * λ j` is less than `1`, and the product of the `1 - 2 * t * λ j` is at least
+`1 - 2 * t * tr A`. -/
+private theorem PosSemidef.forall_lt_and_le_prod (hA : A.PosSemidef)
+    (ht : 2 * t * A.trace < 1) :
+    (∀ j, 2 * t * hA.1.eigenvalues j < 1) ∧
+      1 - 2 * t * A.trace ≤ ∏ j, (1 - 2 * t * hA.1.eigenvalues j) := by
+  have htr : A.trace = ∑ j, hA.1.eigenvalues j := by
+    simpa using hA.1.trace_eq_sum_eigenvalues
+  have hev := hA.eigenvalues_nonneg
+  rcases le_or_gt 0 t with ht0 | ht0
+  · have hle (j : ι) : 2 * t * hA.1.eigenvalues j ≤ 2 * t * A.trace := by
+      rw [htr]
+      exact mul_le_mul_of_nonneg_left
+        (Finset.single_le_sum (fun i _ ↦ hev i) (Finset.mem_univ j)) (by positivity)
+    refine ⟨fun j ↦ (hle j).trans_lt ht, ?_⟩
+    have := Finset.one_sub_sum_le_prod Finset.univ (fun j ↦ 2 * t * hA.1.eigenvalues j)
+      (fun j _ ↦ by have := hev j; positivity) fun j _ ↦ ((hle j).trans ht.le)
+    rwa [← Finset.mul_sum, ← htr] at this
+  · have hle (j : ι) : 2 * t * hA.1.eigenvalues j ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (by linarith) (hev j)
+    refine ⟨fun j ↦ (hle j).trans_lt one_pos, ?_⟩
+    have := Finset.one_add_sum_le_prod Finset.univ (fun j ↦ -(2 * t * hA.1.eigenvalues j))
+      fun j _ ↦ neg_nonneg.2 (hle j)
+    simpa only [Finset.sum_neg_distrib, ← Finset.mul_sum, ← htr, ← sub_eq_add_neg] using this
+
+omit [DecidableEq ι] in
+/-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the exponential moment of
+order `t` of the quadratic form of `A` under independent standard Gaussian coordinates is
+finite. -/
+theorem mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal (hA : A.PosSemidef)
+    (ht : 2 * t * A.trace < 1) :
+    t ∈ integrableExpSet (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x))
+        (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
+  classical
+  exact (mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff hA.1 t).2
+    (PosSemidef.forall_lt_and_le_prod hA ht).1
+
+omit [DecidableEq ι] in
+/-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the moment-generating function
+of the quadratic form of `A` under independent standard Gaussian coordinates is at most
+`(1 - 2 * t * tr A) ^ (-1 / 2)`. -/
+theorem mgf_dotProduct_mulVec_pi_gaussianReal_le (hA : A.PosSemidef)
+    (ht : 2 * t * A.trace < 1) :
+    mgf (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) t ≤
+      (1 - 2 * t * A.trace) ^ (-1 / 2 : ℝ) := by
+  classical
+  obtain ⟨hlt, hprod⟩ := PosSemidef.forall_lt_and_le_prod hA ht
+  rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 hlt,
+    Real.finsetProd_rpow _ _ (fun j _ ↦ (sub_pos.2 (hlt j)).le)]
+  exact Real.rpow_le_rpow_of_nonpos (sub_pos.2 ht) hprod (by norm_num)
+
+end TauCeti.Probability
