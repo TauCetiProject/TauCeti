@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.SeparabilityIdempotent
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.LinearAlgebra.Projection.IdealSMul
 
 /-!
 # Centralizers of separable algebras and reduction modulo an ideal
@@ -26,10 +27,10 @@ commutes with every algebra homomorphism `r : B →ₐ[R] B'`, taken with `r ∘
 Two consequences follow. First, a surjective algebra homomorphism `r : B →ₐ[R] B'` maps the
 centralizer of `ι(A)` onto the centralizer of `r(ι(A))`: lift an element of the target centralizer
 to `B` and project. Second, the centralizer `C` of `ι(A)` is the image of an `R`-linear
-projection of `B`, so it meets `I • B` in `I • C` for every ideal `I` of `R`. Hence if `r` is
-moreover surjective with kernel `I • B`, it induces an isomorphism from `C ⧸ I • C`, that is
-`C ⊗[R] R ⧸ I`, onto the centralizer of `r(ι(A))`
-(`TauCeti.IsSeparabilityIdempotent.centralizerQuotientEquiv`).
+projection of `B`, so it meets `I • B` in `I • C` for every ideal `I` of `R`
+(`LinearMap.IsProj.smul_top_inf_eq_smul`). Hence if `r` is moreover surjective with kernel
+`I • B`, it induces an isomorphism from `C ⧸ I • C`, that is `C ⊗[R] R ⧸ I`, onto the centralizer
+of `r(ι(A))` (`TauCeti.IsSeparabilityIdempotent.centralizerQuotientEquiv`).
 
 For `B = M_n(R)`, a separable algebra `A` acting on `Rⁿ`, an ideal `I` and `r` the reduction
 modulo `I`, this is the *centralizer base-change identity*: `C ⧸ I • C` is the centralizer of the
@@ -40,8 +41,8 @@ element `ε` acts by zero and the centralizer is all of `M₂(𝔽_l)`.
 
 This is how a statement about the commutant of a separable `𝔽_l`-algebra acting on `𝔽_lⁿ` lifts,
 through Nakayama's lemma, to the commutant of a separable `ℤ_[l]`-order acting on `ℤ_[l]ⁿ`: for
-instance from `End(A) ⊗ 𝔽_l` acting on the `l`-torsion of an abelian variety `A` to
-`End(A) ⊗ ℤ_l` acting on its Tate module.
+instance, for an abelian variety `X` and a prime `l` at which `End(X) ⊗ ℤ_l` is separable, from
+`End(X) ⊗ 𝔽_l` acting on the `l`-torsion of `X` to `End(X) ⊗ ℤ_l` acting on its Tate module.
 
 ## Main definitions
 
@@ -175,18 +176,14 @@ theorem map_centralizer_range (he : IsSeparabilityIdempotent R A e) (ι : A →�
   refine Subalgebra.mem_map.2 ⟨_, he.mulLeftRightTensor_mem_centralizer ι b, ?_⟩
   rw [AlgHom.map_mulLeftRightTensor, he.mulLeftRightTensor_of_mem_centralizer _ hc]
 
-/-- **The centralizer meets `I • B` in `I • C`.** For every ideal `I` of `R`, the centralizer
-`C` of `ι(A)` meets `I • B` in `I • C`: an element of `I • B ⊓ C` is its own image under the
-projection `ι.mulLeftRightTensor e` onto `C`, and that projection maps `I • B` into `I • C`. -/
+/-- **The centralizer meets `I • B` in `I • C`.** If `A` has a separability idempotent, then for
+every ideal `I` of `R` the centralizer `C` of `ι(A)` satisfies `I • B ⊓ C = I • C`. -/
 theorem smul_top_inf_centralizer (he : IsSeparabilityIdempotent R A e) (ι : A →ₐ[R] B)
     (I : Ideal R) :
     I • ⊤ ⊓ Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι)) =
-      I • Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι)) := by
-  refine le_antisymm ?_ (le_inf (smul_mono_right I le_top) Submodule.smul_le_right)
-  rintro b ⟨hb, hbC⟩
-  rw [← he.mulLeftRightTensor_of_mem_centralizer ι hbC, ← he.range_mulLeftRightTensor ι,
-    ← Submodule.map_top, ← Submodule.map_smul'']
-  exact Submodule.mem_map_of_mem hb
+      I • Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι)) :=
+  LinearMap.IsProj.smul_top_inf_eq_smul ⟨he.mulLeftRightTensor_mem_centralizer ι,
+    fun _ ↦ he.mulLeftRightTensor_of_mem_centralizer ι⟩ I
 
 /-- **The kernel of a homomorphism on the centralizer.** If `A` has a separability idempotent and
 `r : B →ₐ[R] B'` has kernel `I • B`, an element `c` of the centralizer `C` of `ι(A)` is killed
@@ -215,7 +212,7 @@ private noncomputable def centralizerMap (ι : A →ₐ[R] B) (r : B →ₐ[R] B
 
 private theorem coe_centralizerMap (ι : A →ₐ[R] B) (r : B →ₐ[R] B')
     (c : Subalgebra.centralizer R (Set.range ι)) : (centralizerMap ι r c : B') = r c := by
-  rw [centralizerMap, AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.coe_val]
+  simp [centralizerMap]
 
 private theorem centralizerMap_surjective (he : IsSeparabilityIdempotent R A e) (ι : A →ₐ[R] B)
     {r : B →ₐ[R] B'} (hr : Function.Surjective r) : Function.Surjective (centralizerMap ι r) := by
@@ -230,8 +227,8 @@ private theorem ker_centralizerMap (he : IsSeparabilityIdempotent R A e) (ι : A
   ext c
   refine (LinearMap.mem_ker.trans ?_).trans (Submodule.mem_smul_top_iff I
     (Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι))) c).symm
-  rw [← he.map_eq_zero_iff_mem_smul_centralizer ι I hker c.property, ← Subtype.coe_inj,
-    AlgHom.toLinearMap_apply, coe_centralizerMap, ZeroMemClass.coe_zero]
+  simp [← Subtype.coe_inj, coe_centralizerMap,
+    he.map_eq_zero_iff_mem_smul_centralizer ι I hker c.property]
 
 /-- **The centralizer base-change identity.** If `A` has a separability idempotent and
 `r : B →ₐ[R] B'` is surjective with kernel `I • B`, then `r` identifies `C ⧸ I • C`, where `C` is
@@ -252,9 +249,8 @@ theorem coe_centralizerQuotientEquiv_mk (he : IsSeparabilityIdempotent R A e) (�
     (I : Ideal R) {r : B →ₐ[R] B'} (hr : Function.Surjective r)
     (hker : LinearMap.ker r.toLinearMap = I • ⊤) (c : Subalgebra.centralizer R (Set.range ι)) :
     (he.centralizerQuotientEquiv ι I hr hker (Submodule.Quotient.mk c) : B') = r c := by
-  rw [centralizerQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk (centralizerMap ι r).toLinearMap
-      (he.centralizerMap_surjective ι hr) c, AlgHom.toLinearMap_apply, coe_centralizerMap]
+  simp [centralizerQuotientEquiv, coe_centralizerMap, LinearMap.quotKerEquivOfSurjective_apply_mk
+    (centralizerMap ι r).toLinearMap (he.centralizerMap_surjective ι hr)]
 
 end TauCeti.IsSeparabilityIdempotent
 
