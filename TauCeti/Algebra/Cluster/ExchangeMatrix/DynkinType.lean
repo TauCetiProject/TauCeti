@@ -574,13 +574,12 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
   rw [(h.matrixMutationWord u).dynkinTypeMultiset_eq_map_univ _,
     h.dynkinTypeMultiset_eq_map_univ hft]
   refine (Multiset.map_univ_val_eq_of_equiv eC fun C ↦ ?_).symm
-  have hsupp : C.supp = (eC C).supp :=
-    Set.ext fun a ↦ (h.mem_supp_connectedComponentEquivMatrixMutationWord u C a).symm
+  have hsupp : C.supp = (eC C).supp := (h.supp_connectedComponentEquivMatrixMutationWord u C).symm
   let eV : C.supp ≃ (eC C).supp := Set.equivOfEq hsupp
   have hB :
       matrixMutationWord (Function.Embedding.refl C.supp)
           (B.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val))
-          (filterComponentWord C u) =
+          (filterWord C.supp u) =
         ((matrixMutationWord (Function.Embedding.refl K) B u).submatrix
           (fun x : (eC C).supp ↦ x.val) (fun x : (eC C).supp ↦ x.val)).submatrix eV eV := by
     rw [← submatrix_matrixMutationWord_component h C u]
@@ -596,7 +595,7 @@ theorem dynkinTypeMultiset_matrixMutationWord (h : B.IsSkewSymmetrizer s)
   have h2 := (h.submatrix Subtype.val).dynkinTypeOfConnected_matrixMutationWord
     (connected_diagramGraph_cartanCompanion_component C)
     ((h.exists_isFiniteType_cartanCompanion_iff_forall_component.mp hft).2 C)
-    (filterComponentWord C u)
+    (filterWord C.supp u)
   rw [← h2, ← h1]
   exact dynkinTypeOfConnected_congr_matrix hB _ _ _ _ _ _
 
@@ -883,18 +882,6 @@ theorem valid_of_mem_dynkinTypeMultiset (B : ExchangeMatrix (Function.Embedding.
     (hft : ∃ w : List K, TauCeti.IsFiniteType (B.mutationWord w).matrix.cartanCompanion)
     {t : DynkinType} (ht : t ∈ B.dynkinTypeMultiset hft) : t.Valid :=
   B.isSkewSymmetrizer_matrix.valid_of_mem_dynkinTypeMultiset _ ht
-
-/-- Block-diagonal decomposition of a square `ExchangeMatrix` along connected components of
-`diagramGraph B.matrix.cartanCompanion`. -/
-theorem submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'
-    (B : ExchangeMatrix (Function.Embedding.refl K))
-    [DecidableEq (diagramGraph B.matrix.cartanCompanion).ConnectedComponent] :
-    B.matrix.submatrix
-        (diagramGraph B.matrix.cartanCompanion).verticesEquivSigmaConnectedComponent.symm
-        (diagramGraph B.matrix.cartanCompanion).verticesEquivSigmaConnectedComponent.symm =
-      Matrix.blockDiagonal' fun C : (diagramGraph B.matrix.cartanCompanion).ConnectedComponent ↦
-        B.matrix.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) :=
-  B.isSkewSymmetrizer_matrix.submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'
 
 /-- Two finite-type square exchange matrices have the same underlying matrix mutation class up to
 simultaneous relabelling iff their Dynkin-type multisets agree. -/
