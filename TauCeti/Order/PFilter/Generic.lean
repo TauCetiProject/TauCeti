@@ -42,8 +42,12 @@ everywhere.
 * `Order.PFilter.IsGeneric`: a filter meeting every member of a family of tests.
 * `Order.PFilter.IsGeneric.of_forall_exists_subset_lowerClosure`: transport of genericity between
   families of tests.
+* `Order.PFilter.isGeneric_iff_of_forall_exists_subset_lowerClosure`: genericity for two families
+  of tests agrees when each refines the other up to downward closure.
 * `Order.PFilter.isGeneric_principal_of_isMin`: at a minimal condition, the principal filter meets
   every test that has a member below that condition, in particular every dense test.
+* `Order.PFilter.isCoinitial_compl`: if every condition has two incompatible strengthenings, the
+  complement of every filter is dense.
 * `Order.PFilter.exists_mem_isGeneric_range`, `Order.PFilter.exists_mem_isGeneric`,
   `Order.PFilter.exists_mem_isGeneric_of_isCoinitial`: the Rasiowa–Sikorski lemma.
 
@@ -140,6 +144,15 @@ theorem IsGeneric.of_forall_exists_subset_lowerClosure (h : G.IsGeneric 𝒟)
   obtain ⟨p, hp, hpD⟩ := h D hD
   exact exists_mem_lowerClosure_iff.1 ⟨p, hp, hDD' hpD⟩
 
+/-- **Equivalent families of tests.** If every test of `𝒟` has, inside its downward closure, a
+test of `𝒟'`, and every test of `𝒟'` has, inside its downward closure, a test of `𝒟`, then a filter
+is generic for `𝒟` exactly when it is generic for `𝒟'`. For instance, genericity for all dense sets
+and for all maximal antichains agree. -/
+theorem isGeneric_iff_of_forall_exists_subset_lowerClosure
+    (h : ∀ D ∈ 𝒟, ∃ D' ∈ 𝒟', D' ⊆ lowerClosure D) (h' : ∀ D' ∈ 𝒟', ∃ D ∈ 𝒟, D ⊆ lowerClosure D') :
+    G.IsGeneric 𝒟 ↔ G.IsGeneric 𝒟' :=
+  ⟨(·.of_forall_exists_subset_lowerClosure h'), (·.of_forall_exists_subset_lowerClosure h)⟩
+
 /-- A filter is generic for the downward closures of a family of tests exactly when it is generic
 for the tests themselves. -/
 @[simp]
@@ -159,6 +172,18 @@ in particular every dense test. -/
 theorem isGeneric_principal_of_isMin (hq : IsMin q) (h : ∀ D ∈ 𝒟, ∃ p ∈ D, p ≤ q) :
     (principal q).IsGeneric 𝒟 :=
   isGeneric_principal.2 fun D hD ↦ (h D hD).imp fun _ hp ↦ ⟨hp.1, hq hp.2⟩
+
+/-- If every condition has two incompatible strengthenings, the complement of a filter is dense:
+two incompatible conditions cannot both belong to a filter. In particular no filter is generic for
+a family of tests containing the complement of each filter. -/
+theorem isCoinitial_compl (h : ∀ p : P, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r) (G : PFilter P) :
+    IsCoinitial (G : Set P)ᶜ := fun p ↦ by
+  obtain ⟨q, hqp, r, hrp, hqr⟩ := h p
+  by_cases hq : q ∈ G
+  · refine ⟨r, fun hr ↦ hqr ?_, hrp⟩
+    obtain ⟨s, -, hsq, hsr⟩ := G.directed q hq r hr
+    exact ⟨s, hsq, hsr⟩
+  · exact ⟨q, hq, hqp⟩
 
 /-! ### The Rasiowa–Sikorski lemma -/
 

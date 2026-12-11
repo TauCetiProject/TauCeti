@@ -509,6 +509,33 @@ theorem encard_range_connectedComponentIn_le {S A : Set X}
     exact ⟨a, haA, (connectedComponentIn_eq ha).symm⟩
   exact (encard_le_encard hsub).trans (encard_image_le _ _)
 
+/-- In a locally connected space, the frontier of a component in the complement of a set lies
+in that set's frontier. -/
+theorem frontier_connectedComponentIn_compl_subset_frontier [LocallyConnectedSpace X] {A : Set X}
+    (x : X) : frontier (connectedComponentIn Aᶜ x) ⊆ frontier A := by
+  intro y hy
+  refine ⟨?_, ?_⟩
+  · simpa only [interior_compl, compl_compl] using
+      frontier_connectedComponentIn_subset_compl_interior (F := Aᶜ) x hy
+  · simpa only [closure_compl, mem_compl_iff] using
+      closure_mono (connectedComponentIn_subset Aᶜ x) (frontier_subset_closure hy)
+
+/-- A complementary component of a nonempty set in a preconnected space has nonempty frontier. -/
+theorem nonempty_frontier_connectedComponentIn_compl [PreconnectedSpace X] {A : Set X}
+    (hA : A.Nonempty) {x : X} (hx : x ∈ Aᶜ) : (frontier (connectedComponentIn Aᶜ x)).Nonempty := by
+  refine nonempty_frontier_iff.mpr ⟨⟨x, mem_connectedComponentIn hx⟩, ?_⟩
+  intro heq
+  obtain ⟨a, ha⟩ := hA
+  exact connectedComponentIn_subset Aᶜ x (heq.symm ▸ mem_univ a) ha
+
+/-- A component of a larger set contained in a smaller set is a component of the smaller set. -/
+theorem connectedComponentIn_eq_of_mem_of_subset {S T : Set X} {x y : X}
+    (hST : S ⊆ T) (hx : x ∈ connectedComponentIn T y) (hC : connectedComponentIn T y ⊆ S) :
+    connectedComponentIn S x = connectedComponentIn T y := by
+  refine Subset.antisymm ?_ (isPreconnected_connectedComponentIn.subset_connectedComponentIn hx hC)
+  rw [connectedComponentIn_eq hx]
+  exact connectedComponentIn_mono x hST
+
 /-- In a locally connected space, the frontier of a connected component of `Ω \ K` lies in
 `(interior Ω)ᶜ ∪ closure K`. -/
 theorem frontier_connectedComponentIn_sdiff_subset_compl_interior_union_closure

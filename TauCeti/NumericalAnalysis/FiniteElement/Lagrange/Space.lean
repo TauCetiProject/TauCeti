@@ -125,20 +125,6 @@ theorem eqOn_cellPolynomial (f : M.lagrangeSpace k) (i : Fin M.numCells) :
   by simpa only [cellPolynomial, LinearMap.coe_mk, AddHom.coe_mk] using
     (M.existsUnique_cellPolynomial k f i).exists.choose_spec
 
-variable {k} in
-/-- For positive degree, a Lagrange function vanishing at every node of a cell vanishes
-on the whole closed cell. -/
-theorem eqOn_zero_cell_of_forall_node_eq_zero (hk : 0 < k) (hv : v ∈ M.lagrangeSpace k)
-    (i : Fin M.numCells) (hzero : ∀ α : LatticeIndex d k, v ((M.cell i).node k α) = 0) :
-    EqOn v 0 (M.cell i).closedInterior := by
-  have hq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
-  have heq : (M.cellPolynomial k i ⟨v, hv⟩ : EuclideanSpace ℝ (Fin d) → ℝ) = 0 :=
-    (M.cell i).eq_of_forall_node_eq ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
-      (Submodule.coe_mem _) (zero_mem _) fun α => by
-        rw [← hq ((M.cell i).node_mem_closedInterior hk α)]
-        simpa only [Subtype.coe_mk, Pi.zero_apply] using hzero α
-  simpa only [heq] using hq
-
 /-- The cell polynomial is characterized by agreement on the closed cell. -/
 theorem cellPolynomial_eq_iff (f : M.lagrangeSpace k) (i : Fin M.numCells)
     (q : polynomialsDegLE (Fin d) k) :
@@ -238,6 +224,28 @@ theorem globalNodes_inter_closedInterior (hk : 0 < k) (i : Fin M.numCells) :
   · rintro ⟨α, rfl⟩
     exact ⟨M.range_node_subset_globalNodes k i (mem_range_self α),
       (M.cell i).node_mem_closedInterior hk α⟩
+
+variable {k} in
+/-- At positive degree, two Lagrange functions that agree at all global nodes on the
+convex hull of a subset of a cell's vertices agree on that hull. -/
+theorem eqOn_convexHull_of_eqOn_globalNodes (hk : 0 < k)
+    {v w : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
+    (hw : w ∈ M.lagrangeSpace k) (i : Fin M.numCells) {t : Set (EuclideanSpace ℝ (Fin d))}
+    (ht : t ⊆ range (M.cell i).points) (heq : EqOn v w (M.globalNodes k ∩ convexHull ℝ t)) :
+    EqOn v w (convexHull ℝ t) := by
+  have hs : convexHull ℝ t ⊆ (M.cell i).closedInterior := by
+    rw [← Affine.Simplex.convexHull_eq_closedInterior]
+    exact convexHull_mono ht
+  let q := M.cellPolynomial k i ⟨v, hv⟩
+  let r := M.cellPolynomial k i ⟨w, hw⟩
+  refine ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).mono hs).trans
+    (EqOn.trans ?_ ((M.eqOn_cellPolynomial k ⟨w, hw⟩ i).mono hs).symm)
+  apply (M.cell i).eqOn_convexHull_of_eqOn_nodes
+    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) hk q.property r.property ht
+  intro x hx
+  rw [← M.eqOn_cellPolynomial k ⟨v, hv⟩ i (hs hx.2),
+    ← M.eqOn_cellPolynomial k ⟨w, hw⟩ i (hs hx.2)]
+  exact heq ⟨M.range_node_subset_globalNodes k i hx.1, hx.2⟩
 
 /-- Compatible cell polynomials glue to a Lagrange function. Compatibility is equality on every
 pairwise intersection of closed cells. -/
@@ -363,6 +371,22 @@ theorem isUnisolvent_lagrangeGlobalElement (hk : 0 < k) :
     (M.lagrangeGlobalElement k).IsUnisolvent :=
   (CiarletElement.isUnisolvent_iff_bijective _).mpr ⟨M.lagrangeGlobalElement_evalDof_injective k hk,
     M.lagrangeGlobalElement_evalDof_surjective k hk⟩
+
+/-- At positive degree, evaluation of a Lagrange function at the global mesh nodes
+is a linear equivalence with the space of nodal data. -/
+def lagrangeNodesEquiv (hk : 0 < k) : M.lagrangeSpace k ≃ₗ[ℝ] (M.globalNodes k → ℝ) :=
+  (LinearEquiv.ofEq _ _ (M.lagrangeGlobalElement_P k).symm).trans
+    ((M.lagrangeGlobalElement k).dofEquiv (M.isUnisolvent_lagrangeGlobalElement k hk))
+
+@[simp]
+theorem lagrangeNodesEquiv_apply (hk : 0 < k) (v : M.lagrangeSpace k) (a : M.globalNodes k) :
+    M.lagrangeNodesEquiv k hk v a = v.val a := by
+  simp [lagrangeNodesEquiv]
+
+@[simp]
+theorem lagrangeNodesEquiv_symm_apply (hk : 0 < k) (c : M.globalNodes k → ℝ)
+    (a : M.globalNodes k) : ((M.lagrangeNodesEquiv k hk).symm c).val a = c a := by
+  rw [← M.lagrangeNodesEquiv_apply k hk, LinearEquiv.apply_symm_apply]
 
 /-- The cell polynomial of the global interpolant of a function, for positive degree,
 is its local Lagrange interpolant on that cell. -/

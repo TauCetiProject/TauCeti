@@ -125,6 +125,14 @@ theorem relMap_mem_coe {M : ZFSet.{u}} (x : Fin 2 → M) :
     RelMap Language.mem x ↔ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u}) :=
   Iff.rfl
 
+/-- In a substructure `S` of the universe of sets, the membership symbol holds of a pair exactly
+when its first entry, coerced to `ZFSet`, belongs to its second. -/
+@[simp]
+theorem relMap_mem_substructure {S : Language.set.Substructure ZFSet.{u}} (x : Fin 2 → S) :
+    RelMap Language.mem x ↔ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u}) := by
+  rw [← S.subtype.map_rel, relMap_mem, Function.comp_apply, Function.comp_apply,
+    Substructure.coe_subtype]
+
 /-- A set `M`, with the inherited membership, embeds into the universe of sets as a structure. -/
 def subtypeEmbedding (M : ZFSet.{u}) : M ↪[Language.set] ZFSet.{u} where
   toFun := Subtype.val
