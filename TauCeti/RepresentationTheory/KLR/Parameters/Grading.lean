@@ -18,7 +18,7 @@ the degree of the quadratic relation. This identity applies to any parameter fam
 
 public section
 
-namespace TauCeti.KLR.Parameters
+namespace TauCeti.KLR
 
 variable {I : Type*} {A : SymmetrizableDatum I}
 
@@ -35,4 +35,4 @@ theorem natCast_coefficientDegree_add_dotDegrees_eq_two_mul_crossingDegree
   push_cast [hw]
   linear_combination 2 * (A.symmetrizer i : ℤ) * he
 
-end TauCeti.KLR.Parameters
+end TauCeti.KLR

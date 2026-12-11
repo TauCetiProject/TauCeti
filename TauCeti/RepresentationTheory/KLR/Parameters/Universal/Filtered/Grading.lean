@@ -18,7 +18,7 @@ belong to every graded piece.
 
 These memberships are the coefficient-side input for making the quadratic relations
 homogeneous; the matching identity on the dot side, for monomials at or below the filtered
-bound, is `Parameters.natCast_coefficientDegree_add_dotDegrees_eq_two_mul_crossingDegree`
+bound, is `TauCeti.KLR.natCast_coefficientDegree_add_dotDegrees_eq_two_mul_crossingDegree`
 in `TauCeti.RepresentationTheory.KLR.Parameters.Grading`.
 The coefficient grading is constructed independently in the coefficient layer.
 -/
