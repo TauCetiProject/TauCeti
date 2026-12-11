@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Logic.Function.BijectiveUpTo
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
@@ -34,9 +35,6 @@ theories to be bijective in every degree.
 * `CategoryTheory.Functor.IsUniversalPoint` and `CategoryTheory.Functor.HasUniversalPoints`:
   universal points over `Y` for a morphism `u : Y' ⟶ φ ⋙ Y` and a comparison `(φ, β)` from `F`
   to `F'`, representing the fibres of `u` with matching coefficients.
-* `CategoryTheory.Functor.Subfunctor.whiskerLeft` and
-  `CategoryTheory.Functor.Subfunctor.fromPreimageWhiskerLeft`: restriction of a subfunctor along
-  `φ` and restriction of `u : Y' ⟶ φ ⋙ Y` over a subfunctor of `Y`.
 
 ## Main results
 
@@ -514,24 +512,22 @@ theorem bijectiveUpTo_extComparison_of_cech {φ : C' ⥤ C} (β : φ ⋙ F ⟶ F
     BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β
       (Functor.whiskerRight u AddCommGrpCat.free ≫
         (Functor.associator φ Y AddCommGrpCat.free).hom) n) r := by
-  let R := cechRelation p
-  let R' := cechRelation p'
+  let R := cechRelation p; let R' := cechRelation p'
   have hq1 : BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β (cechWitnessedFreeMap w 1) n) r :=
     (bijectiveUpTo_extComparison_of_iso
       (Functor.isoWhiskerRight (witnessedCechIso p 0 ≪≫ cechPowerZeroIso p) AddCommGrpCat.free)
       (Functor.isoWhiskerRight (witnessedCechIso p' 0 ≪≫ cechPowerZeroIso p') AddCommGrpCat.free)
       (whiskerRight_free_comm (by ext B x; rfl))).mp
         (forall_bijective_iff_forall_bijectiveUpTo.mp hv.bijective r)
-  have hqCoker1 : BijectiveUpTo
-      (fun n ↦ extComparison.{t, t'} φ β
-        (Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
-          (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) 1) n) r :=
+  have hqCoker1 : BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β
+      (Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+        (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) 1) n) r :=
     extComparison_bijectiveUpTo_of_shortExact β
       (Witnessed.shortExact_boundaryFromCoker (R := R) 1)
       (Witnessed.shortExact_boundaryFromCoker (R := R') 1)
       (cechWitnessedShortComplexHom w 1) hq1 (bijectiveUpTo_cechWitnessedCokerMap β w hcech 0)
-  have : IsIso (Witnessed.boundaryFromCoker R 0) := isIso_boundaryFromCoker_zero_cechRelation p
-  have : IsIso (Witnessed.boundaryFromCoker R' 0) := isIso_boundaryFromCoker_zero_cechRelation p'
+  have := isIso_boundaryFromCoker_zero_cechRelation p
+  have := isIso_boundaryFromCoker_zero_cechRelation p'
   have hrange : BijectiveUpTo (fun n ↦ extComparison.{t, t'} φ β
       (Functor.whiskerRight ((Witnessed.functorZeroIso R').inv ≫ cechWitnessedMap w 0 ≫
           φ.whiskerLeft (Witnessed.functorZeroIso R).hom) AddCommGrpCat.free ≫
@@ -541,11 +537,10 @@ theorem bijectiveUpTo_extComparison_of_cech {φ : C' ⥤ C} (β : φ ⋙ F ⟶ F
         Functor.isoWhiskerRight (Witnessed.functorZeroIso R) AddCommGrpCat.free)
       (asIso (Witnessed.boundaryFromCoker R' 0) ≪≫
         Functor.isoWhiskerRight (Witnessed.functorZeroIso R') AddCommGrpCat.free) ?_).mpr hqCoker1
-    have hcomm :
-        Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
-            (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) 1 ≫
-          φ.whiskerLeft (Witnessed.boundaryFromCoker R 0) =
-        Witnessed.boundaryFromCoker R' 0 ≫ cechWitnessedFreeMap w 0 :=
+    have hcomm : Witnessed.cokernelMap ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+          (cechWitnessedFreeMap w) (reindex_comp_cechWitnessedFreeMap w) 1 ≫
+        φ.whiskerLeft (Witnessed.boundaryFromCoker R 0) =
+      Witnessed.boundaryFromCoker R' 0 ≫ cechWitnessedFreeMap w 0 :=
       (cechWitnessedShortComplexHom w 0).comm₁₂
     simp only [Iso.trans_hom, asIso_hom, Functor.isoWhiskerRight_hom, Category.assoc,
       Functor.whiskerRight_comp]
@@ -860,21 +855,6 @@ def HasUniversalPoints (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (u : Y' ⟶ φ ⋙
   ∀ (A : C) (y : Y.obj A),
     ∃ (B : C') (x : Y'.obj B) (s : A ⟶ φ.obj B), IsUniversalPoint φ β u y x s
 
-/-- Restricting a subfunctor `U` of `Z : C ⥤ Type w` along a functor `φ : C' ⥤ C`. -/
-@[expose]
-def Subfunctor.whiskerLeft (φ : C' ⥤ C) {Z : C ⥤ Type w} (U : Subfunctor Z) :
-    Subfunctor (φ ⋙ Z) where
-  obj B := U.obj (φ.obj B)
-  map f := U.map (φ.map f)
-
-/-- Restriction of `u : Z' ⟶ φ ⋙ Z` over a subfunctor `U` of `Z`. -/
-def Subfunctor.fromPreimageWhiskerLeft {φ : C' ⥤ C} {Z : C ⥤ Type w} {Z' : C' ⥤ Type w}
-    (U : Subfunctor Z) (u : Z' ⟶ φ ⋙ Z) :
-    ((Subfunctor.whiskerLeft φ U).preimage u).toFunctor ⟶ φ ⋙ U.toFunctor where
-  app B := TypeCat.ofHom fun x ↦ ⟨u.app B x.val, x.property⟩
-  naturality _ _ f := ConcreteCategory.hom_ext _ _ fun x ↦
-    Subtype.ext (NatTrans.naturality_apply u f x.val)
-
 namespace HasUniversalPoints
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
@@ -951,16 +931,28 @@ theorem isExtComparisonBijective (hu : HasUniversalPoints φ β u) :
 the comparison is bijective in every degree along the restriction of `u` over `U`. -/
 theorem isExtComparisonBijective_subfunctor (hu : HasUniversalPoints φ β u) (U : Subfunctor Y) :
     IsExtComparisonBijective.{t, t'} φ β
-      (Functor.whiskerRight (Subfunctor.fromPreimageWhiskerLeft U u) AddCommGrpCat.free ≫
+      (Functor.whiskerRight
+          ((U.whiskerLeft φ).fromPreimage u ≫ (U.whiskerLeftToFunctorIso φ).inv)
+          AddCommGrpCat.free ≫
         (Functor.associator φ U.toFunctor AddCommGrpCat.free).hom) := by
   refine hu.isExtComparisonBijective_of_isPullback
-    ((Subfunctor.whiskerLeft φ U).preimage u).ι U.ι ?_
+    ((U.whiskerLeft φ).preimage u).ι U.ι ?_
   refine IsPullback.of_forall_isPullback_app fun B ↦ (Types.isPullback_iff _ _ _ _).mpr ?_
-  refine ⟨rfl, fun x y ⟨_, h₂⟩ ↦ Subtype.ext h₂, fun x y h ↦ ?_⟩
-  have hy : u.app B y ∈ U.obj (φ.obj B) := by
-    rw [← h]
+  have hcomm : ((U.whiskerLeft φ).fromPreimage u ≫ (U.whiskerLeftToFunctorIso φ).inv) ≫
+      φ.whiskerLeft U.ι = ((U.whiskerLeft φ).preimage u).ι ≫ u := by
+    rw [Category.assoc]
+    have hι : (U.whiskerLeftToFunctorIso φ).inv ≫ φ.whiskerLeft U.ι = (U.whiskerLeft φ).ι := by
+      ext B x
+      exact Subfunctor.whiskerLeftToFunctorIso_inv_app_val φ U B x
+    rw [hι, Subfunctor.fromPreimage_ι]
+  refine ⟨NatTrans.congr_app hcomm B, fun x y ⟨_, h₂⟩ ↦ Subtype.ext h₂, fun x y h ↦ ?_⟩
+  have hy : u.app B y ∈ (U.whiskerLeft φ).obj B := by
+    rw [Subfunctor.mem_whiskerLeft_obj_iff, ← h]
     exact x.property
-  exact ⟨⟨y, hy⟩, Subtype.ext h.symm, rfl⟩
+  have hz := ConcreteCategory.congr_hom (NatTrans.congr_app hcomm B) ⟨y, hy⟩
+  exact ⟨⟨y, hy⟩, Subtype.ext (by
+    simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
+      Subfunctor.ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using hz.trans h.symm), rfl⟩
 
 /-- If `u : Y' ⟶ φ ⋙ Y` has universal points for `(φ, β)`, then a subfunctor `U` of `Y` induces
 an equivalence `ℤ[U] ⟶ ℤ[Y]` for `F` if and only if its preimage under `u` induces an equivalence
@@ -968,20 +960,29 @@ for `F'`. -/
 theorem isExtEquivFor_subfunctor_iff (hu : HasUniversalPoints φ β u) (U : Subfunctor Y) :
     IsExtEquivFor.{t} F (Functor.whiskerRight U.ι AddCommGrpCat.free) ↔
       IsExtEquivFor.{t'} F'
-        (Functor.whiskerRight ((Subfunctor.whiskerLeft φ U).preimage u).ι AddCommGrpCat.free) := by
+        (Functor.whiskerRight ((U.whiskerLeft φ).preimage u).ι AddCommGrpCat.free) := by
   rw [isExtEquivFor_iff, isExtEquivFor_iff]
   refine forall_congr' fun n ↦ ?_
+  have hcomm : ((U.whiskerLeft φ).fromPreimage u ≫ (U.whiskerLeftToFunctorIso φ).inv) ≫
+      φ.whiskerLeft U.ι = ((U.whiskerLeft φ).preimage u).ι ≫ u := by
+    rw [Category.assoc]
+    have hι : (U.whiskerLeftToFunctorIso φ).inv ≫ φ.whiskerLeft U.ι = (U.whiskerLeft φ).ι := by
+      ext B x
+      exact Subfunctor.whiskerLeftToFunctorIso_inv_app_val φ U B x
+    rw [hι, Subfunctor.fromPreimage_ι]
   have hsq :
-      (Ext.mk₀ (Functor.whiskerRight ((Subfunctor.whiskerLeft φ U).preimage u).ι
+      (Ext.mk₀ (Functor.whiskerRight ((U.whiskerLeft φ).preimage u).ι
           AddCommGrpCat.free)).precomp F' (zero_add n) ∘
         extComparison.{t, t'} φ β
           (Functor.whiskerRight u AddCommGrpCat.free ≫
             (Functor.associator φ Y AddCommGrpCat.free).hom) n =
       extComparison.{t, t'} φ β
-          (Functor.whiskerRight (Subfunctor.fromPreimageWhiskerLeft U u) AddCommGrpCat.free ≫
+          (Functor.whiskerRight
+              ((U.whiskerLeft φ).fromPreimage u ≫ (U.whiskerLeftToFunctorIso φ).inv)
+              AddCommGrpCat.free ≫
             (Functor.associator φ U.toFunctor AddCommGrpCat.free).hom) n ∘
         (Ext.mk₀ (Functor.whiskerRight U.ι AddCommGrpCat.free)).precomp F (zero_add n) :=
-    funext fun x ↦ mk₀_comp_extComparison φ β (whiskerRight_free_comm (by ext B y; rfl)) x
+    funext fun x ↦ mk₀_comp_extComparison φ β (whiskerRight_free_comm hcomm.symm) x
   rw [← ((hu.isExtComparisonBijective_subfunctor U).bijective n).of_comp_iff', ← hsq,
     (hu.isExtComparisonBijective.bijective n).of_comp_iff]
 
