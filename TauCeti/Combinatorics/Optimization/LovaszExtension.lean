@@ -10,11 +10,11 @@ public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.UpperLower.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # The Lovász extension of a set function
@@ -222,13 +222,12 @@ theorem lovaszExtension_zero_right (f : Finset α → ℝ) : lovaszExtension f 0
 theorem lovaszExtension_add_const_right (f : Finset α → ℝ) (w : α → ℝ) (c : ℝ) :
     lovaszExtension f (fun i ↦ w i + c) = lovaszExtension f w + c * (f univ - f ∅) := by
   -- a listing of `α` by nonincreasing values of `w`
-  set e₀ := (Fintype.equivFin α).symm
-  set e := (Tuple.sortDesc (w ∘ e₀)).trans e₀
-  have he : Antitone (w ∘ e) := Tuple.antitone_sortDesc (w ∘ e₀)
-  rw [lovaszExtension_eq_sum_of_antitone f (fun i ↦ w i + c) e fun j k hjk ↦ by simpa using he hjk,
-    lovaszExtension_eq_sum_of_antitone f w e he]
+  obtain ⟨σ, he⟩ := Fintype.exists_equiv_fin_antitone_comp_symm w
+  rw [lovaszExtension_eq_sum_of_antitone f (fun i ↦ w i + c) σ.symm
+      fun j k hjk ↦ by simpa using he hjk,
+    lovaszExtension_eq_sum_of_antitone f w σ.symm he]
   -- the steps along the listing add up to `f univ - f ∅`, the extension at the constant `1`
-  have hsum := lovaszExtension_eq_sum_of_antitone f 1 e antitone_const
+  have hsum := lovaszExtension_eq_sum_of_antitone f 1 σ.symm antitone_const
   rw [lovaszExtension_one_right] at hsum
   simp only [Pi.one_apply, one_mul] at hsum
   simp only [add_mul, sum_add_distrib, ← mul_sum, ← hsum]
