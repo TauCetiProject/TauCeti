@@ -69,13 +69,16 @@ universe u
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
-  {G : Type u} [Group G] [Finite G]
 
 /-! ### The `O`-module structure on a representation over `K`
 
 The carrier of `V : FDRep K G` is given the `O`-module structure
 `Module.restrictScalars O K V` and scalar tower `IsScalarTower.restrictScalars O K V`,
 supplied locally at the specializations below. -/
+
+section ReductionClass
+
+variable {G : Type u} [Monoid G] [Finite G]
 
 /-! ### The reduction class of a finite-dimensional representation -/
 
@@ -86,7 +89,6 @@ noncomputable def _root_.FDRep.reductionK0 (V : FDRep K G) :
     ExactK0 (finiteModulesExactStructure (IsLocalRing.ResidueField O)[G]) :=
   letI := Module.restrictScalars O K V
   letI := IsScalarTower.restrictScalars O K V
-  letI := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) V.ρ
   letI : Module.Finite O
       (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toSubmodule :=
     Submodule.IsLattice.finite K _
@@ -110,7 +112,6 @@ theorem _root_.FDRep.reductionK0_eq_of_isFullLattice (V : FDRep K G) :
   intro L _
   let := Module.restrictScalars O K V
   let := IsScalarTower.restrictScalars O K V
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) V.ρ
   exact reductionK0_eq_of_equiv_of_isFullLattice
     (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ) L
     (Representation.Equiv.refl _)
@@ -126,8 +127,6 @@ theorem _root_.FDRep.reductionK0_eq_of_iso {V W : FDRep K G} (e : V ≅ W) :
   let := IsScalarTower.restrictScalars O K V
   let := Module.restrictScalars O K W
   let := IsScalarTower.restrictScalars O K W
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) V.ρ
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) W.ρ
   rw [FDRep.reductionK0_eq_of_isFullLattice V
       (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ),
     FDRep.reductionK0_eq_of_isFullLattice W
@@ -149,9 +148,6 @@ theorem _root_.FDRep.reductionK0_biprod (X Y : FDRep K G) :
   let := IsScalarTower.restrictScalars O K Y
   let := Module.restrictScalars O K ↥(X ⊞ Y)
   let := IsScalarTower.restrictScalars O K ↥(X ⊞ Y)
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) X.ρ
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) Y.ρ
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ
   rw [FDRep.reductionK0_eq_of_isFullLattice (X ⊞ Y)
       (Representation.stableLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ),
     FDRep.reductionK0_eq_of_isFullLattice X
@@ -198,12 +194,18 @@ theorem _root_.FDRep.reductionK0_biprod (X Y : FDRep K G) :
     (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ)
     (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)
 
+end ReductionClass
+
+section WithGroup
+
+variable {G : Type u} [Group G] [Finite G]
+
 /-! ### The decomposition map -/
 
 /-- Reduction of stable lattices is additive on short exact sequences of
 finite-dimensional representations over `K`: such a sequence splits, since `K` has
 characteristic zero, so the middle term is a biproduct of the outer terms. -/
-theorem _root_.FDRep.reductionK0_of_shortExact {S : ShortComplex (FDRep K G)}
+theorem _root_.FDRep.reductionK0_X₂_eq_add_of_conflation {S : ShortComplex (FDRep K G)}
     (hS : (ExactStructure.abelian (FDRep K G)).Conflation S) :
     FDRep.reductionK0 (O := O) (K := K) (G := G) S.X₂ =
       FDRep.reductionK0 (O := O) (K := K) (G := G) S.X₁ +
@@ -221,7 +223,7 @@ noncomputable def decompositionMap :
     ExactK0 (finiteModulesExactStructure K[G]) →+
       ExactK0 (finiteModulesExactStructure (IsLocalRing.ResidueField O)[G]) :=
   liftFDRepK0 FDRep.reductionK0
-    (fun {S} hS ↦ FDRep.reductionK0_of_shortExact
+    (fun {S} hS ↦ FDRep.reductionK0_X₂_eq_add_of_conflation
       ((ExactStructure.abelian_conflation S).mpr hS))
 
 /-- **The decomposition map on the class of a representation, in simp normal form.** The
@@ -258,13 +260,13 @@ theorem decompositionMap_of {V : Type u} [AddCommGroup V] [Module K V] [Module O
     rw [fdRepK0RingEquiv_of]
     exact (ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R := K[G])
       (Representation.asModuleLinearEquivOfEquiv (FDRep.ofShrinkEquiv ρ)))).symm
-  have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G)
-    (FDRep.ofShrink ρ).ρ
   rw [hLHS, fdRepK0RingEquiv_of, decompositionMap_of_fdRep,
     FDRep.reductionK0_eq_of_isFullLattice (FDRep.ofShrink ρ)
       (Representation.stableLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ)]
   exact reductionK0_eq_of_equiv_of_isFullLattice
     (Representation.stableLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ) L
     (FDRep.ofShrinkEquiv ρ)
+
+end WithGroup
 
 end TauCeti

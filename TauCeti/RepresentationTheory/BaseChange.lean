@@ -139,7 +139,7 @@ section RepresentationBaseChange
 
 open TensorProduct
 
-universe u v w x
+universe u v w x y
 
 namespace Representation
 
@@ -214,8 +214,8 @@ end BaseChange
 
 section BaseChangeProd
 
-variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-variable {W : Type x} [AddCommGroup W] [Module R W] {X : Type x} [AddCommGroup X] [Module R X]
+variable {R : Type u} {A : Type v} [CommSemiring R] [Semiring A] [Algebra R A]
+variable {W : Type x} [AddCommMonoid W] [Module R W] {X : Type y} [AddCommMonoid X] [Module R X]
 
 /-- The base change of a product representation is the product of the base changes, as
 representations: the underlying linear equivalence is `TensorProduct.prodRight`. -/

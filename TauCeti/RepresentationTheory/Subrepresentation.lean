@@ -798,8 +798,8 @@ end Irreducible
 
 section Prod
 
-variable {A G : Type*} [CommRing A] [Monoid G] {V W : Type*} [AddCommGroup V] [Module A V]
-  [AddCommGroup W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+variable {A G : Type*} [Semiring A] [Monoid G] {V W : Type*} [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
 
 /-- The product of two subrepresentations is a subrepresentation of the product
 representation: its carrier is the product of the carriers, and the product action preserves

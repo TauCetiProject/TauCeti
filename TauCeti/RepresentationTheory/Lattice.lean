@@ -237,7 +237,7 @@ noncomputable def Representation.stableLattice (ρ : Representation K G V) :
   Classical.choose (TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ)
 
 /-- The chosen stable lattice is a full lattice. -/
-theorem Representation.stableLattice_isFullLattice (ρ : Representation K G V) :
+instance Representation.stableLattice_isFullLattice (ρ : Representation K G V) :
     Submodule.IsFullLattice (R := O) K (Representation.stableLattice ρ).toSubmodule :=
   Classical.choose_spec (TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ)
 
