@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.EulerDerivation
 public import TauCeti.RingTheory.KoszulComplex.ExteriorAlgebra
 
+import TauCeti.RingTheory.Derivation.Pi
+
 /-!
 # Kähler differentials of a Laurent ring and the twisted de Rham complex of a torus
 
@@ -140,34 +142,28 @@ differential of the Laurent ring. The `dlog x_i` form a basis of the Kähler dif
 noncomputable def dlog (i : K) : Ω[LaurentRing R K⁄R] :=
   (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • D R (LaurentRing R K) (X i)
 
+/-- The defining equation `dlog x_i = x_i⁻¹ dx_i`. -/
+theorem dlog_def (i : K) : (dlog i : Ω[LaurentRing R K⁄R]) =
+    (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) • D R (LaurentRing R K) (X i) :=
+  (rfl)
+
 /-- `x_i dlog x_i = dx_i`. -/
 @[simp]
 theorem X_smul_dlog (i : K) : (X i : LaurentRing R K) • (dlog i : Ω[LaurentRing R K⁄R]) =
     D R (LaurentRing R K) (X i) := by
-  rw [dlog, smul_smul, ← val_unitX, Units.mul_inv, one_smul]
+  rw [dlog_def, smul_smul, ← val_unitX, Units.mul_inv, one_smul]
 
 /-- **The differential of a monomial**: `d(r x^m) = r x^m ∑_i m_i dlog x_i`. -/
 theorem D_single (m : K →₀ ℤ) (r : R) :
     D R (LaurentRing R K) (single m r) = single m r • m.sum fun i k ↦ k • dlog i :=
   derivation_single _ m r
 
-/-- The Euler derivations together, as one derivation with values in the families of Laurent
-polynomials: the coordinates of `d f` in the basis `dlog x_i`. -/
-private noncomputable def eulerDerivationPi :
-    Derivation R (LaurentRing R K) (K → LaurentRing R K) where
-  toLinearMap := LinearMap.pi fun i ↦ (eulerDerivation i).toLinearMap
-  map_one_eq_zero' := funext fun i ↦ (eulerDerivation i).map_one_eq_zero
-  leibniz' f g := funext fun i ↦ by simp [Derivation.leibniz]
-
-private theorem eulerDerivationPi_apply (f : LaurentRing R K) (i : K) :
-    eulerDerivationPi f i = eulerDerivation i f :=
-  rfl
-
-private theorem liftKaehlerDifferential_eulerDerivationPi_dlog [DecidableEq K] (i : K) :
-    (eulerDerivationPi (R := R) (K := K)).liftKaehlerDifferential (dlog i) = Pi.single i 1 := by
+private theorem liftKaehlerDifferential_pi_eulerDerivation_dlog [DecidableEq K] (i : K) :
+    (Derivation.pi (eulerDerivation (R := R) (K := K))).liftKaehlerDifferential (dlog i) =
+      Pi.single i 1 := by
   refine funext fun j ↦ ?_
-  rw [dlog, map_smul, Derivation.liftKaehlerDifferential_comp_D, Pi.smul_apply,
-    eulerDerivationPi_apply]
+  rw [dlog_def, map_smul, Derivation.liftKaehlerDifferential_comp_D, Pi.smul_apply,
+    Derivation.pi_apply]
   rcases eq_or_ne j i with rfl | hji
   · rw [eulerDerivation_X_self, Pi.single_eq_same, smul_eq_mul, ← val_unitX, Units.inv_mul]
   · rw [eulerDerivation_X_of_ne hji, Pi.single_eq_of_ne hji, smul_zero]
@@ -175,9 +171,10 @@ private theorem liftKaehlerDifferential_eulerDerivationPi_dlog [DecidableEq K] (
 private theorem linearIndependent_dlog :
     LinearIndependent (LaurentRing R K) (dlog : K → Ω[LaurentRing R K⁄R]) := by
   classical
-  refine LinearIndependent.of_comp (eulerDerivationPi (R := R)).liftKaehlerDifferential ?_
+  refine LinearIndependent.of_comp
+    (Derivation.pi (eulerDerivation (R := R) (K := K))).liftKaehlerDifferential ?_
   convert Pi.linearIndependent_single_one K (LaurentRing R K) using 1
-  exact funext fun i ↦ liftKaehlerDifferential_eulerDerivationPi_dlog i
+  exact funext fun i ↦ liftKaehlerDifferential_pi_eulerDerivation_dlog i
 
 private theorem top_le_span_range_dlog :
     ⊤ ≤ Submodule.span (LaurentRing R K) (Set.range (dlog : K → Ω[LaurentRing R K⁄R])) := by
@@ -207,13 +204,13 @@ theorem dlogBasis_repr_D (f : LaurentRing R K) (i : K) :
     (dlogBasis R K).repr (D R (LaurentRing R K) f) i = eulerDerivation i f := by
   classical
   have h : (Finsupp.lcoeFun ∘ₗ ((dlogBasis R K).repr : Ω[LaurentRing R K⁄R] →ₗ[_] _)) =
-      (eulerDerivationPi (R := R) (K := K)).liftKaehlerDifferential := by
+      (Derivation.pi (eulerDerivation (R := R) (K := K))).liftKaehlerDifferential := by
     refine (dlogBasis R K).ext fun j ↦ ?_
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, dlogBasis_apply,
-      liftKaehlerDifferential_eulerDerivationPi_dlog, Finsupp.lcoeFun_apply,
+      liftKaehlerDifferential_pi_eulerDerivation_dlog, Finsupp.lcoeFun_apply,
       Finsupp.single_eq_pi_single]
   have := congr($h (D R (LaurentRing R K) f) i)
-  rwa [Derivation.liftKaehlerDifferential_comp_D, eulerDerivationPi_apply] at this
+  rwa [Derivation.liftKaehlerDifferential_comp_D, Derivation.pi_apply] at this
 
 /-- **The differential of a Laurent polynomial in the basis `dlog x_i`**:
 `d f = ∑_i θ_i(f) dlog x_i`, where `θ_i = x_i ∂/∂x_i` is the Euler derivation. -/

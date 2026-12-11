@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 
+import TauCeti.Algebra.BigOperators.Finset.Erase
+
 /-!
 # Koszul cochains as elements of an exterior algebra
 
@@ -64,22 +66,6 @@ theorem sum_smul_exteriorAlgebra_mem_exteriorPower_iff {q : ℕ} {ω : Finset ι
     · exact Submodule.smul_mem _ _ (hJ ▸ ExteriorAlgebra.basis_mem_exteriorPower b J)
     · simp [TauCeti.mem_koszulCochains.mp h J hJ]
 
-/-- Reindexing the pairs `(J, j)` with `j ∈ J` by the pairs `(J ∖ {j}, j)`: a sum over the
-index sets containing `j` is a sum over the index sets not containing it. -/
-private theorem sum_filter_mem_eq_sum_filter_notMem {M : Type*} [AddCommMonoid M] (j : ι)
-    (f : Finset ι → Finset ι → M) :
-    ∑ J ∈ univ.filter (j ∈ ·), f (J.erase j) J =
-      ∑ J ∈ univ.filter (j ∉ ·), f J (insert j J) := by
-  refine Finset.sum_nbij' (fun J ↦ J.erase j) (fun J ↦ insert j J) ?_ ?_ ?_ ?_ ?_
-  · simp
-  · simp
-  · intro J hJ
-    exact Finset.insert_erase (by simpa using hJ)
-  · intro J hJ
-    exact Finset.erase_insert (by simpa using hJ)
-  · intro J hJ
-    rw [Finset.insert_erase (by simpa using hJ)]
-
 /-- **The Koszul differential is left exterior multiplication by a one-form.** In the basis `b_J`
 of the exterior algebra, the Koszul differential of a family `D` of operators on `A` sends
 `∑_J ω_J b_J` to `∑_J (∑_i D_i(ω_J) b_i) ∧ b_J`. -/
@@ -94,8 +80,9 @@ theorem sum_koszulCochainDifferential_smul_exteriorAlgebra {R : Type*} [Semiring
   rw [Finset.sum_comm' (t' := univ) (s' := fun j ↦ univ.filter (j ∈ ·)) (by simp),
     Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, sum_filter_mem_eq_sum_filter_notMem j
-    (fun J J' ↦ (TauCeti.ExteriorAlgebra.basisEraseSign j J' • D j (ω J)) • b.ExteriorAlgebra J')]
+  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add,
+    Finset.sum_filter_mem_erase_eq_sum_filter_notMem_insert j fun J J' ↦
+      (TauCeti.ExteriorAlgebra.basisEraseSign j J' • D j (ω J)) • b.ExteriorAlgebra J']
   refine Finset.sum_congr rfl fun J _ ↦ ?_
   rw [Units.smul_def, Units.smul_def, smul_assoc, smul_comm]
 

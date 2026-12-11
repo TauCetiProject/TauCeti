@@ -15,6 +15,8 @@ Two functions on a finite type that agree away from one index and have the same 
 agree everywhere. The result applies to any cancellative commutative monoid. Separately, dividing
 the product with one factor removed by the full product leaves the inverse of that factor, and
 replacing the factor at `a` by `1` gives the product over `s.erase a`, with or without `a ∈ s`.
+Removing an index `j` from the subsets of a finite type that contain it is a bijection onto the
+subsets that do not, which reindexes products and sums over pairs `(J, j)` with `j ∈ J`.
 
 ## Main results
 
@@ -31,6 +33,9 @@ replacing the factor at `a` by `1` gives the product over `s.erase a`, with or w
 * `Finset.prod_eq_of_eq_outside_two`, `Finset.sum_eq_of_eq_outside_two`: two functions on a finite
   set that agree outside `{a, b}` and have equal products (sums) on `{a, b}` have equal products
   (sums) on the whole set.
+* `Finset.prod_filter_mem_erase_eq_prod_filter_notMem_insert`,
+  `Finset.sum_filter_mem_erase_eq_sum_filter_notMem_insert`: reindexing a product (sum) over the
+  subsets `J` of a finite type containing `j` by the subsets `J ∖ {j}` not containing it.
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
@@ -103,6 +108,23 @@ theorem prod_eq_of_eq_outside_two {ι M : Type*} [CommMonoid M] {s : Finset ι}
   refine prod_congr rfl fun i hi ↦ ?_
   rw [mem_erase, mem_erase] at hi
   exact hout i hi.2.2 hi.2.1 hi.1
+
+/-- Reindexing the pairs `(J, j)` with `j ∈ J` by the pairs `(J ∖ {j}, j)`: a product over the
+subsets containing `j` is a product over the subsets not containing it. -/
+@[to_additive /-- Reindexing the pairs `(J, j)` with `j ∈ J` by the pairs `(J ∖ {j}, j)`: a sum
+over the subsets containing `j` is a sum over the subsets not containing it. -/]
+theorem prod_filter_mem_erase_eq_prod_filter_notMem_insert {ι M : Type*} [CommMonoid M]
+    [Fintype ι] [DecidableEq ι] (j : ι) (f : Finset ι → Finset ι → M) :
+    ∏ J ∈ univ.filter (j ∈ ·), f (J.erase j) J = ∏ J ∈ univ.filter (j ∉ ·), f J (insert j J) := by
+  refine prod_nbij' (fun J ↦ J.erase j) (fun J ↦ insert j J) ?_ ?_ ?_ ?_ ?_
+  · simp
+  · simp
+  · intro J hJ
+    exact insert_erase (by simpa using hJ)
+  · intro J hJ
+    exact erase_insert (by simpa using hJ)
+  · intro J hJ
+    rw [insert_erase (by simpa using hJ)]
 
 end Finset
 
