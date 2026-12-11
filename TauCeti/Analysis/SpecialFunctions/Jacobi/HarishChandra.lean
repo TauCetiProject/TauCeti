@@ -22,10 +22,13 @@ unit disc. Mathlib's `Γ` is `0` at its poles, so `Φ_λ ≡ 0` is a junk value 
 `iλ ∈ {1, 2, …}`. At `t = 0` the argument is `1`, on the circle of convergence, where the value
 is that of Mathlib's series and is not used below.
 
-The substitution `z = cosh⁻² t` turns the Jacobi operator applied to `(2 cosh t)^{iλ - ρ} w(z)`
-into `4z` times Gauss's hypergeometric operator, so `Φ_λ` is an eigenfunction of the Jacobi
-operator. As `t → ∞`, `cosh⁻² t → 0` and `e^t / (2 cosh t) → 1`, which gives the leading
-behaviour `Φ_λ(t) ~ e^{(iλ - ρ) t}`.
+For `t ≠ 0` and `w` analytic on the unit disc, put `z(t) = cosh⁻² t` and
+`p(t) = (2 cosh t)^{iλ - ρ}`. The substitution gives
+`(L + λ² + ρ²)[p(t) w(z(t))] = 4z(t) p(t) H[w](z(t))`, where
+`H[w](z) = z(1 - z) w''(z) + (c - (a + b + 1)z) w'(z) - ab w(z)`, with
+`a = (ρ - iλ)/2`, `b = (α - β + 1 - iλ)/2` and `c = 1 - iλ`.
+Thus `Φ_λ` is an eigenfunction of the Jacobi operator. As `t → ∞`, `cosh⁻² t → 0` and
+`e^t / (2 cosh t) → 1`, which gives the leading behaviour `Φ_λ(t) ~ e^{(iλ - ρ) t}`.
 
 ## Main definitions
 
@@ -83,48 +86,8 @@ theorem harishChandraSeries_def (α β lam : ℂ) (t : ℝ) :
 number `k`, since `Γ(1 - iλ) = Γ(-k) = 0`. -/
 theorem harishChandraSeries_eq_zero_of_I_mul_eq (α β lam : ℂ) {k : ℕ} (hk : I * lam = k + 1)
     (t : ℝ) : harishChandraSeries α β lam t = 0 := by
-  rw [harishChandraSeries_def, hk, show (1 : ℂ) - (k + 1) = -k by ring, Gamma_neg_nat_eq_zero,
-    zero_mul, mul_zero]
-
-/-- For `s ≠ 0`, the argument `cosh⁻² s` of the Gauss function in `Φ_λ` lies in the open unit
-disc. -/
-private theorem norm_inv_ofReal_cosh_sq_lt_one {s : ℝ} (hs : s ≠ 0) :
-    ‖((Real.cosh s : ℂ) ^ 2)⁻¹‖ < 1 := by
-  rw [← ofReal_pow, ← ofReal_inv, norm_real, Real.norm_eq_abs,
-    abs_of_pos (inv_pos.mpr (pow_pos (Real.cosh_pos s) 2))]
-  refine inv_lt_one_of_one_lt₀ ?_
-  rw [Real.cosh_sq]
-  linarith [sq_pos_of_ne_zero (Real.sinh_ne_zero.mpr hs)]
-
-/-- The derivative of `s ↦ cosh⁻² s`, the variable of the Gauss function in `Φ_λ`. -/
-private theorem hasDerivAt_inv_ofReal_cosh_sq (s : ℝ) :
-    HasDerivAt (fun s : ℝ => ((Real.cosh s : ℂ) ^ 2)⁻¹)
-      (-2 * ((Real.cosh s : ℂ) ^ 2)⁻¹ * Real.tanh s) s := by
-  have h := ((Real.hasDerivAt_inv_cosh s).pow 2).ofReal_comp
-  refine (h.congr_deriv ?_).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => ?_)
-  · push_cast
-    ring
-  · simp only [Pi.pow_apply]
-    push_cast
-    rw [inv_pow]
-
-/-- The derivative of the power `(2 cosh s)^σ` in `Φ_λ`: its logarithmic derivative is
-`σ tanh s`. -/
-private theorem hasDerivAt_two_mul_cosh_cpow (σ : ℂ) (s : ℝ) :
-    HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ)
-      (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s)) s := by
-  have hc : Complex.cosh s ≠ 0 := by
-    rw [← ofReal_cosh]
-    exact ofReal_ne_zero.mpr (Real.cosh_pos s).ne'
-  have hslit : (2 : ℂ) * Complex.cosh s ∈ slitPlane := by
-    rw [← ofReal_cosh, ← ofReal_ofNat, ← ofReal_mul]
-    exact ofReal_mem_slitPlane.mpr (mul_pos two_pos (Real.cosh_pos s))
-  have h := (((Complex.hasDerivAt_cosh s).const_mul (2 : ℂ)).cpow_const (c := σ) hslit).comp_ofReal
-  push_cast
-  refine h.congr_deriv ?_
-  rw [sub_eq_add_neg σ, cpow_add _ _ (mul_ne_zero two_ne_zero hc), cpow_neg_one,
-    tanh_eq_sinh_div_cosh]
-  field_simp
+  have harg : (1 : ℂ) - (k + 1) = -k := by ring
+  rw [harishChandraSeries_def, hk, harg, Gamma_neg_nat_eq_zero, zero_mul, mul_zero]
 
 /-- The first derivative of `s ↦ (2 cosh s)^σ K w(cosh⁻² s)` at `s ≠ 0`, for `w` analytic on the
 unit disc, by the chain rule through `cosh⁻² s`. -/

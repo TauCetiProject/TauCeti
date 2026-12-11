@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -515,6 +516,45 @@ end Real
 namespace Complex
 
 open scoped Real Topology
+
+/-- For a nonzero real `s`, the complex number `cosh⁻² s` lies in the open unit disc. -/
+theorem norm_inv_ofReal_cosh_sq_lt_one {s : ℝ} (hs : s ≠ 0) :
+    ‖((Real.cosh s : ℂ) ^ 2)⁻¹‖ < 1 := by
+  rw [← ofReal_pow, ← ofReal_inv, norm_real, Real.norm_eq_abs,
+    abs_of_pos (inv_pos.mpr (pow_pos (Real.cosh_pos s) 2))]
+  refine inv_lt_one_of_one_lt₀ ?_
+  rw [Real.cosh_sq]
+  linarith [sq_pos_of_ne_zero (Real.sinh_ne_zero.mpr hs)]
+
+/-- The derivative of `s ↦ cosh⁻² s`, viewed as a complex-valued function on the real axis. -/
+theorem hasDerivAt_inv_ofReal_cosh_sq (s : ℝ) :
+    HasDerivAt (fun s : ℝ => ((Real.cosh s : ℂ) ^ 2)⁻¹)
+      (-2 * ((Real.cosh s : ℂ) ^ 2)⁻¹ * Real.tanh s) s := by
+  have h := ((Real.hasDerivAt_inv_cosh s).pow 2).ofReal_comp
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => ?_)
+  · push_cast
+    ring
+  · simp only [Pi.pow_apply]
+    push_cast
+    rw [inv_pow]
+
+/-- The derivative of the complex power `(2 cosh s)^σ` along the real axis: its logarithmic
+derivative is `σ tanh s`. -/
+theorem hasDerivAt_two_mul_cosh_cpow (σ : ℂ) (s : ℝ) :
+    HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ)
+      (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s)) s := by
+  have hc : Complex.cosh s ≠ 0 := by
+    rw [← ofReal_cosh]
+    exact ofReal_ne_zero.mpr (Real.cosh_pos s).ne'
+  have hslit : (2 : ℂ) * Complex.cosh s ∈ slitPlane := by
+    rw [← ofReal_cosh, ← ofReal_ofNat, ← ofReal_mul]
+    exact ofReal_mem_slitPlane.mpr (mul_pos two_pos (Real.cosh_pos s))
+  have h := (((Complex.hasDerivAt_cosh s).const_mul (2 : ℂ)).cpow_const (c := σ) hslit).comp_ofReal
+  push_cast
+  refine h.congr_deriv ?_
+  rw [sub_eq_add_neg σ, cpow_add _ _ (mul_ne_zero two_ne_zero hc), cpow_neg_one,
+    tanh_eq_sinh_div_cosh]
+  field_simp
 
 /-- `1 + exp (2 * z) = 2 * cosh z * exp z`. -/
 theorem one_add_exp_two_mul (z : ℂ) : 1 + exp (2 * z) = 2 * cosh z * exp z := by
