@@ -42,6 +42,8 @@ an ideal of a commutative ring is `Ideal.extendedReesAlgebra`.
 
 * `TauCeti.laurentCoeffSubalgebra.AssociatedGraded F h1`: the quotient by `z`.
 * `TauCeti.laurentCoeffSubalgebra.symbol F h1 p`: the class of `b zᵖ`.
+* `TauCeti.laurentCoeffSubalgebra.associatedGradedEquiv h1`: the `R`-linear identification of
+  the associated graded algebra with `⨁ₚ Fₚ / Fₚ₋₁`, sending symbols to classes in the summands.
 * `TauCeti.laurentCoeffSubalgebra.gradedPiece F h1 p`: the degree `p` symbols, which grade the
   associated graded algebra.
 
@@ -94,12 +96,9 @@ theorem mk_eq_zero_iff (x : laurentCoeffSubalgebra F) :
       ∀ p, (x : AddMonoidAlgebra B ℤ).coeff p ∈ F (p - 1) := by
   rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_T_iff]
 
-/-- The additive monoid structure from the group structure, for the Rees-module direct sum. -/
-local instance (p : ℤ) : AddCommMonoid (GradedPiece F p) :=
-  (inferInstance : AddCommGroup (GradedPiece F p)).toAddCommMonoid
-
-/-- The algebra quotient is the existing Rees-module quotient, with scalars restricted. -/
-private noncomputable def toGradedModule :
+/-- The associated graded algebra is `⨁ₚ Fₚ / Fₚ₋₁` as an `R`-module: the algebra quotient is
+the Rees-module quotient `TauCeti.ReesModule.quotShiftEquiv`, with scalars restricted. -/
+noncomputable def associatedGradedEquiv :
     AssociatedGraded F h1 ≃ₗ[R] ⨁ p, GradedPiece F p :=
   (Submodule.Quotient.restrictScalarsEquiv R (Ideal.span {T F h1})).symm ≪≫ₗ
     Submodule.Quotient.equiv _ _ (coeffEquiv F) (by
@@ -122,10 +121,12 @@ theorem symbol_apply (p : ℤ) (b : F p) :
     symbol F h1 p b = Ideal.Quotient.mk (Ideal.span {T F h1}) (single F p b) :=
   (rfl)
 
-private theorem toGradedModule_symbol (p : ℤ) (b : F p) :
-    toGradedModule h1 (symbol F h1 p b) =
+/-- The degree `p` symbol of `b` corresponds to the class of `b` in the degree `p` summand. -/
+@[simp]
+theorem associatedGradedEquiv_symbol (p : ℤ) (b : F p) :
+    associatedGradedEquiv h1 (symbol F h1 p b) =
       DirectSum.of (GradedPiece F) p (Submodule.Quotient.mk b) := by
-  simp only [toGradedModule, symbol_apply, LinearEquiv.trans_apply,
+  simp only [associatedGradedEquiv, symbol_apply, LinearEquiv.trans_apply,
     ← Ideal.Quotient.mk_eq_mk, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
     Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
     ReesModule.quotShiftEquiv_mk, LinearEquiv.coe_toLinearMap,
@@ -133,7 +134,7 @@ private theorem toGradedModule_symbol (p : ℤ) (b : F p) :
 
 /-- The degree `p` symbol of `b` vanishes exactly when `b` lies in `F (p - 1)`. -/
 theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B) ∈ F (p - 1) := by
-  rw [← (toGradedModule h1).injective.eq_iff, map_zero, toGradedModule_symbol,
+  rw [← (associatedGradedEquiv h1).injective.eq_iff, map_zero, associatedGradedEquiv_symbol,
     ← map_zero (DirectSum.of (GradedPiece F) p),
     (DirectSum.of_injective (β := GradedPiece F) p).eq_iff, GradedPiece.mk_eq_zero_iff]
 
@@ -192,13 +193,13 @@ theorem iSupIndep_gradedPiece : iSupIndep (gradedPiece F h1) := by
     exact (hv p hp).choose_spec
   have hsum' : (∑ p ∈ s, DirectSum.of (GradedPiece F) p
       (Submodule.Quotient.mk (b p))) = 0 := by
-    simpa only [← Finset.sum_congr rfl hb, map_sum, toGradedModule_symbol, map_zero]
-      using congrArg (toGradedModule (F := F) h1) hsum
+    simpa only [← Finset.sum_congr rfl hb, map_sum, associatedGradedEquiv_symbol, map_zero]
+      using congrArg (associatedGradedEquiv (F := F) h1) hsum
   have hc := congrArg (fun x : ⨁ p, GradedPiece F p ↦ x i) hsum'
   have hc' : (b i : B) ∈ F (i - 1) := by
     simpa [DirectSum.of_apply, hi] using hc
-  apply (toGradedModule h1).injective
-  rw [← hb i hi, toGradedModule_symbol, map_zero,
+  apply (associatedGradedEquiv h1).injective
+  rw [← hb i hi, associatedGradedEquiv_symbol, map_zero,
     (GradedPiece.mk_eq_zero_iff (b i)).mpr hc', map_zero]
 
 /-- The symbol ranges decompose the associated graded algebra as an internal direct sum. -/
@@ -243,8 +244,7 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
   rw [← map_sub, ← neg_sub q q₀, map_neg]
   apply neg_mem
   apply orderedProdEval_mem_of_weight_le F hF (fun t ↦ (b t).property)
-  exact fun d hd ↦ Int.le_sub_one_of_lt (weight_sub_weightedHomogeneousComponent_add_sum_lt w
-    (fun _ : Empty ↦ (0 : ℤ)) (g := 0) (Q := 0) hq (by simp) (by simp) (by simpa using hd))
+  exact fun d hd ↦ Int.le_sub_one_of_lt (weight_sub_weightedHomogeneousComponent_lt w hq hd)
 
 /-- Ordered evaluation at symbols of natural weighted degrees of the leading weighted
 homogeneous part equals the symbol of ordered evaluation at the representatives. -/

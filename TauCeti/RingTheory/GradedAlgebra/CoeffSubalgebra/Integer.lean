@@ -188,7 +188,7 @@ coefficient of `zᵖ` lies in `F (p - 1)` for every `p`. -/
 theorem mem_span_T_iff {x : laurentCoeffSubalgebra F} :
     x ∈ Ideal.span {T F h1} ↔ ∀ p, (x : AddMonoidAlgebra B ℤ).coeff p ∈ F (p - 1) := by
   -- Express the coefficients through the Rees-module equivalence to apply its range criterion.
-  change _ ↔ ∀ p, (coeffEquiv F x : ℤ →₀ B) p ∈ F (p - 1)
+  simp only [← coe_coeffEquiv]
   rw [← ReesModule.mem_range_shift_iff (monotone h1), LinearMap.mem_range,
     Ideal.mem_span_singleton']
   constructor

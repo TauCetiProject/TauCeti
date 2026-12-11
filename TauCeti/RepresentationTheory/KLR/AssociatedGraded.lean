@@ -233,6 +233,21 @@ private theorem psi_mul_mem {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra 
   rw [← hb, ← mul_assoc]
   exact SetLike.mul_mem_graded (psi_mul_e_mem_degreeFiltration r j) hbm
 
+/-- The dot symbol acts on the symbol of an element fixed by `e(j)` as the symbol of the
+product, in the summed degree. -/
+private theorem gY_mul_sym {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra P n}
+    (hb : e j * b = b) (hbm : b ∈ degreeFiltration P n f) (s : Fin n) :
+    gY s * sym f b = sym (2 * A.symmetrizer (j s) + f) (y s * b) :=
+  mul_sym (gY_mul_gE s j) (y_mul_e_mem_degreeFiltration s j) hb hbm
+
+/-- The crossing symbol acts on the symbol of an element fixed by `e(j)` as the symbol of the
+product, in the summed degree. -/
+private theorem gPsi_mul_sym {j : Fin n → I} {f : ℤ} {b : QuiverHeckeAlgebra P n}
+    (hb : e j * b = b) (hbm : b ∈ degreeFiltration P n f) (r : Fin (n - 1)) :
+    gPsi r * sym f b =
+      sym (A.crossingDegree (j ⟨r, by omega⟩) (j ⟨r + 1, by omega⟩) + f) (psi r * b) :=
+  mul_sym (gPsi_mul_gE r j) (psi_mul_e_mem_degreeFiltration r j) hb hbm
+
 private theorem gE_mul_gE (i j : Fin n → I) :
     gE (P := P) i * gE j = if i = j then gE i else 0 := by
   rw [gE, gE, sym_mul (e_mem_degreeFiltration i) (e_mem_degreeFiltration j), add_zero, e_mul_e]
@@ -293,20 +308,18 @@ private theorem orderedProdEval_sym {m : ℕ} {w : Fin m → ℕ} {x : Fin m →
 private theorem gY_dots (r s : Fin n) : gY (P := P) r * gY s = gY s * gY r := by
   refine ext_gE fun j => ?_
   rw [mul_assoc, mul_assoc, gY_mul_gE, gY_mul_gE,
-    mul_sym (gY_mul_gE r j) (y_mul_e_mem_degreeFiltration r j)
-      (e_mul_y_mul (isIdempotentElem_e P n j).eq s) (y_mul_e_mem_degreeFiltration s j),
-    mul_sym (gY_mul_gE s j) (y_mul_e_mem_degreeFiltration s j)
-      (e_mul_y_mul (isIdempotentElem_e P n j).eq r) (y_mul_e_mem_degreeFiltration r j),
+    gY_mul_sym (e_mul_y_mul (isIdempotentElem_e P n j).eq s) (y_mul_e_mem_degreeFiltration s j) r,
+    gY_mul_sym (e_mul_y_mul (isIdempotentElem_e P n j).eq r) (y_mul_e_mem_degreeFiltration r j) s,
     add_comm, ← mul_assoc, ← mul_assoc, (commute_y r s).eq]
 
 private theorem gPsi_gY_distant (r : Fin (n - 1)) (s : Fin n) (h₀ : (s : ℕ) ≠ r)
     (h₁ : (s : ℕ) ≠ r + 1) : gPsi (P := P) r * gY s = gY s * gPsi r := by
   refine ext_gE fun j => ?_
   rw [mul_assoc, mul_assoc, gY_mul_gE, gPsi_mul_gE,
-    mul_sym (gPsi_mul_gE r j) (psi_mul_e_mem_degreeFiltration r j)
-      (e_mul_y_mul (isIdempotentElem_e P n j).eq s) (y_mul_e_mem_degreeFiltration s j),
-    mul_sym (gY_mul_gE s _) (y_mul_e_mem_degreeFiltration s _)
-      (e_mul_psi_mul (isIdempotentElem_e P n j).eq r) (psi_mul_e_mem_degreeFiltration r j)]
+    gPsi_mul_sym (e_mul_y_mul (isIdempotentElem_e P n j).eq s)
+      (y_mul_e_mem_degreeFiltration s j) r,
+    gY_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n j).eq r)
+      (psi_mul_e_mem_degreeFiltration r j) s]
   have hs : (j ∘ Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩) s = j s := by
     rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne h₀)
       (Fin.ne_of_val_ne h₁)]
@@ -316,22 +329,16 @@ private theorem gPsi_distant {r s : Fin (n - 1)} (h : (r : ℕ) + 2 ≤ s) :
     gPsi (P := P) r * gPsi s = gPsi s * gPsi r := by
   refine ext_gE fun j => ?_
   rw [mul_assoc, mul_assoc, gPsi_mul_gE, gPsi_mul_gE,
-    mul_sym (gPsi_mul_gE r _) (psi_mul_e_mem_degreeFiltration r _)
-      (e_mul_psi_mul (isIdempotentElem_e P n j).eq s) (psi_mul_e_mem_degreeFiltration s j),
-    mul_sym (gPsi_mul_gE s _) (psi_mul_e_mem_degreeFiltration s _)
-      (e_mul_psi_mul (isIdempotentElem_e P n j).eq r) (psi_mul_e_mem_degreeFiltration r j)]
-  have hfix (u v t : Fin n) (h₀ : (t : ℕ) ≠ u) (h₁ : (t : ℕ) ≠ v) :
-      Equiv.swap u v t = t :=
-    Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne h₀) (Fin.ne_of_val_ne h₁)
-  simp only [Function.comp_apply,
-    hfix (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩ ⟨r, by omega⟩
-      (by dsimp only; omega) (by dsimp only; omega),
-    hfix (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩ ⟨r + 1, by omega⟩
-      (by dsimp only; omega) (by dsimp only; omega),
-    hfix (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩ ⟨s, by omega⟩
-      (by dsimp only; omega) (by dsimp only; omega),
-    hfix (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩ ⟨s + 1, by omega⟩
-      (by dsimp only; omega) (by dsimp only; omega)]
+    gPsi_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n j).eq s)
+      (psi_mul_e_mem_degreeFiltration s j) r,
+    gPsi_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n j).eq r)
+      (psi_mul_e_mem_degreeFiltration r j) s]
+  have h₀ : (r : ℕ) ≠ s := by omega
+  have h₁ : (r : ℕ) ≠ s + 1 := by omega
+  have h₂ : (r : ℕ) + 1 ≠ s := by omega
+  have h₃ : (r : ℕ) + 1 ≠ s + 1 := by omega
+  simp only [Function.comp_apply, Equiv.swap_apply_def, Fin.mk.injEq, h₀, h₁, h₂, h₃,
+    h₀.symm, h₁.symm, h₂.symm, h₃.symm, ↓reduceIte]
   rw [add_comm, ← mul_assoc, ← mul_assoc, (commute_psi (.inl h)).eq]
 
 /-- The two dot–crossing relations differ from the corresponding identity of symbols by an
@@ -350,10 +357,10 @@ private theorem gPsi_mul_gY_succ (r : Fin (n - 1)) (i : Fin n → I) :
       (gY ⟨r, by omega⟩ * gPsi r +
         if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * gE i := by
   rw [mul_assoc, gY_mul_gE, add_mul, mul_assoc, gPsi_mul_gE,
-    mul_sym (gPsi_mul_gE r i) (psi_mul_e_mem_degreeFiltration r i)
-      (e_mul_y_mul (isIdempotentElem_e P n i).eq _) (y_mul_e_mem_degreeFiltration _ i),
-    mul_sym (gY_mul_gE _ _) (y_mul_e_mem_degreeFiltration _ _)
-      (e_mul_psi_mul (isIdempotentElem_e P n i).eq r) (psi_mul_e_mem_degreeFiltration r i),
+    gPsi_mul_sym (e_mul_y_mul (isIdempotentElem_e P n i).eq _)
+      (y_mul_e_mem_degreeFiltration _ i) r,
+    gY_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n i).eq r)
+      (psi_mul_e_mem_degreeFiltration r i) _,
     Function.comp_apply, Equiv.swap_apply_left, add_comm (2 * _ : ℤ)]
   have hrel : psi (P := P) r * (y ⟨r + 1, by omega⟩ * e i) = y ⟨r, by omega⟩ * (psi r * e i) +
       (if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e i := by
@@ -369,10 +376,10 @@ private theorem gY_succ_mul_gPsi (r : Fin (n - 1)) (i : Fin n → I) :
       (gPsi r * gY ⟨r, by omega⟩ +
         if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * gE i := by
   rw [mul_assoc, gPsi_mul_gE, add_mul, mul_assoc, gY_mul_gE,
-    mul_sym (gY_mul_gE _ _) (y_mul_e_mem_degreeFiltration _ _)
-      (e_mul_psi_mul (isIdempotentElem_e P n i).eq r) (psi_mul_e_mem_degreeFiltration r i),
-    mul_sym (gPsi_mul_gE r i) (psi_mul_e_mem_degreeFiltration r i)
-      (e_mul_y_mul (isIdempotentElem_e P n i).eq _) (y_mul_e_mem_degreeFiltration _ i),
+    gY_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n i).eq r)
+      (psi_mul_e_mem_degreeFiltration r i) _,
+    gPsi_mul_sym (e_mul_y_mul (isIdempotentElem_e P n i).eq _)
+      (y_mul_e_mem_degreeFiltration _ i) r,
     Function.comp_apply, Equiv.swap_apply_right, add_comm (2 * _ : ℤ)]
   have hrel : y (P := P) ⟨r + 1, by omega⟩ * (psi r * e i) = psi r * (y ⟨r, by omega⟩ * e i) +
       (if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e i := by
@@ -415,8 +422,8 @@ private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
     gPsi (P := P) r * gPsi r * gE i =
       orderedProdEval ![gY ⟨r, by omega⟩, gY ⟨r + 1, by omega⟩]
         (P.homogeneousPart.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * gE i := by
-  rw [mul_assoc, gPsi_mul_gE, mul_sym (gPsi_mul_gE r _) (psi_mul_e_mem_degreeFiltration r _)
-      (e_mul_psi_mul (isIdempotentElem_e P n i).eq r) (psi_mul_e_mem_degreeFiltration r i),
+  rw [mul_assoc, gPsi_mul_gE, gPsi_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n i).eq r)
+      (psi_mul_e_mem_degreeFiltration r i) r,
     ← mul_assoc, psi_mul_self_mul_e, Function.comp_apply, Function.comp_apply,
     Equiv.swap_apply_left, Equiv.swap_apply_right]
   set a := i ⟨r, by omega⟩
@@ -467,12 +474,11 @@ private theorem gPsi_mul_gPsi_mul_gPsi_mul_gE (u v : Fin (n - 1)) (i : Fin n →
         (psi u * (psi v * (psi u * e i))) := by
   rw [sym_of_mem (psi_mul_psi_mul_psi_mul_e_mem u v i)]
   rw [mul_assoc, mul_assoc, gPsi_mul_gE,
-    mul_sym (gPsi_mul_gE v _) (psi_mul_e_mem_degreeFiltration v _)
-      (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) (psi_mul_e_mem_degreeFiltration u i),
-    mul_sym (gPsi_mul_gE u _) (psi_mul_e_mem_degreeFiltration u _)
-      (e_mul_psi_mul (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) v)
+    gPsi_mul_sym (e_mul_psi_mul (isIdempotentElem_e P n i).eq u)
+      (psi_mul_e_mem_degreeFiltration u i) v,
+    gPsi_mul_sym (e_mul_psi_mul (e_mul_psi_mul (isIdempotentElem_e P n i).eq u) v)
       (psi_mul_mem (e_mul_psi_mul (isIdempotentElem_e P n i).eq u)
-        (psi_mul_e_mem_degreeFiltration u i) v)]
+        (psi_mul_e_mem_degreeFiltration u i) v) u]
   exact sym_of_mem (psi_mul_psi_mul_psi_mul_e_mem u v i)
 
 include hP in
@@ -605,6 +611,23 @@ theorem toDegreeAssociatedGraded_y_mul_e (r : Fin n) (i : Fin n → I) :
       symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
         (2 * A.symmetrizer (i r)) ⟨y r * e i, y_mul_e_mem_degreeFiltration r i⟩ := by
   rw [toDegreeAssociatedGraded, map_mul, lift_y, lift_e, gY_mul_gE, sym_of_mem]
+
+/-- A dot maps to the sum of the symbols of its coloured dots. -/
+theorem toDegreeAssociatedGraded_y (r : Fin n) :
+    toDegreeAssociatedGraded n hP (y r) =
+      ∑ i, symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (2 * A.symmetrizer (i r)) ⟨y r * e i, y_mul_e_mem_degreeFiltration r i⟩ := by
+  rw [toDegreeAssociatedGraded, lift_y, gY]
+  exact Finset.sum_congr rfl fun i _ => sym_of_mem _
+
+/-- A crossing maps to the sum of the symbols of its coloured crossings. -/
+theorem toDegreeAssociatedGraded_psi (r : Fin (n - 1)) :
+    toDegreeAssociatedGraded n hP (psi r) =
+      ∑ i, symbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩))
+        ⟨psi r * e i, psi_mul_e_mem_degreeFiltration r i⟩ := by
+  rw [toDegreeAssociatedGraded, lift_psi, gPsi]
+  exact Finset.sum_congr rfl fun i _ => sym_of_mem _
 
 /-- A coloured crossing maps to its symbol in the crossing degree of its two colours. -/
 @[simp]
