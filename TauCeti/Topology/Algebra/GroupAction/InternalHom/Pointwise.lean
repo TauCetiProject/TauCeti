@@ -21,6 +21,9 @@ For finitely generated `M` and discrete `N` the pointwise topology is discrete. 
 comparison with `TauCeti.InternalHom` is then a homeomorphism as well as an equivariant
 additive equivalence. For general discrete `M`, comparison with Mathlib's compact-open
 `ContinuousAddMonoidHom` identifies the pointwise topology with the compact-open topology.
+Postcomposition with an additive map out of a discrete target is a continuous `ℤ`-linear map
+(`TauCeti.PointwiseHom.postcompCLM`), functorial in the map (`TauCeti.PointwiseHom.postcompCLM_id`,
+`TauCeti.PointwiseHom.postcompCLM_comp`).
 This supplies the coefficient topology for cocycles measuring the failure of an additive
 section to be equivariant.
 
@@ -242,6 +245,12 @@ theorem toInternalHom_smul (g : G) (f : PointwiseHom G M N) :
     toInternalHom (g • f) = g • toInternalHom f := (rfl)
 
 omit [TopologicalSpace N] in
+/-- The inverse comparison with the discrete internal Hom is equivariant. -/
+@[simp]
+theorem toInternalHom_symm_smul (g : G) (f : InternalHom G M N) :
+    toInternalHom.symm (g • f) = g • toInternalHom.symm f := (rfl)
+
+omit [TopologicalSpace N] in
 /-- Evaluation is equivariant for the diagonal action. -/
 theorem evalPairing_equivariant (g : G) (f : PointwiseHom G M N) (m : M) :
     evalPairing (g • f) (g • m) = g • evalPairing f m := by
@@ -296,6 +305,49 @@ theorem internalHomHomeomorph_symm_apply [AddMonoid.FG M] [DiscreteTopology N]
     (internalHomHomeomorph.symm f : PointwiseHom G M N) = toInternalHom.symm f := (rfl)
 
 end FinitelyGenerated
+
+end PointwiseHom
+
+namespace PointwiseHom
+
+section Postcomp
+
+variable {G M N N' : Type*} [AddMonoid M] [AddCommGroup N] [TopologicalSpace N]
+  [DiscreteTopology N] [AddCommGroup N'] [TopologicalSpace N']
+
+/-- Postcomposition `φ ↦ f ∘ φ` with an additive map `f : N → N'`, as a continuous `ℤ`-linear map
+`Hom_pt(M, N) → Hom_pt(M, N')`. It is continuous for the pointwise topologies because `N` is
+discrete. This is `TauCeti.InternalHom.postcomp` with the pointwise topology, without its
+equivariance hypothesis on `f`. -/
+def postcompCLM (f : N →+ N') : PointwiseHom G M N →L[ℤ] PointwiseHom G M N' :=
+  ⟨(AddMonoidHom.mk' (fun φ : PointwiseHom G M N => of G (f.comp (evalPairing φ)))
+      fun φ ψ => by ext; simp [evalPairing_apply]).toIntLinearMap,
+    continuous_iff.2 fun m => by
+      simpa [Function.comp_def, evalPairing_apply] using
+        (continuous_of_discreteTopology (f := f)).comp
+          (continuous_eval_const (F := PointwiseHom G M N) m)⟩
+
+/-- Postcomposition evaluates as `(f ∘ φ)(m) = f (φ m)`. -/
+@[simp]
+theorem postcompCLM_apply (f : N →+ N') (φ : PointwiseHom G M N) (m : M) :
+    postcompCLM f φ m = f (φ m) := by
+  simp [postcompCLM, evalPairing_apply]
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem postcompCLM_id :
+    postcompCLM (G := G) (M := M) (AddMonoidHom.id N) = ContinuousLinearMap.id ℤ _ := by
+  ext φ m
+  simp
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+theorem postcompCLM_comp {N'' : Type*} [AddCommGroup N''] [TopologicalSpace N'']
+    [DiscreteTopology N'] (g : N' →+ N'') (f : N →+ N') :
+    postcompCLM (G := G) (M := M) (g.comp f) = (postcompCLM g).comp (postcompCLM f) := by
+  ext φ m
+  simp
+
+end Postcomp
 
 end PointwiseHom
 

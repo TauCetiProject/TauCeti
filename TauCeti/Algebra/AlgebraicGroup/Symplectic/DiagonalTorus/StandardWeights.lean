@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.RootDatum
 public import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!

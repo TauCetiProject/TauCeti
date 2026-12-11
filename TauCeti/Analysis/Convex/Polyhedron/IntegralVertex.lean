@@ -8,15 +8,16 @@ module
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Analysis.Convex.KreinMilman
-import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -75,6 +76,13 @@ section Field
 
 variable [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
+omit [Finite m] in
+/-- The set `{x | A x ≤ b}` is the polyhedron cut out by the half-spaces `-b i ≤ -(A x) i`. -/
+theorem setOf_mulVec_le_eq_polyhedron (A : Matrix m n 𝕜) (b : m → 𝕜) :
+    {x | A *ᵥ x ≤ b} = TauCeti.polyhedron (fun i ↦ -(LinearMap.proj i ∘ₗ A.mulVecLin)) (-b) := by
+  ext x
+  simp [Pi.le_def]
+
 /-- **Vertices of `{x | A x ≤ b}`.** A point `z` with `A z ≤ b` is a vertex of the polyhedron
 `{x | A x ≤ b}` exactly when the only vector `c` with `(A c) i = 0` for every row `i` tight at `z`
 is `c = 0`. -/
@@ -82,13 +90,8 @@ theorem mem_extremePoints_iff_forall_tight {A : Matrix m n 𝕜} {b : m → 𝕜
     (hz : A *ᵥ z ≤ b) :
     z ∈ extremePoints 𝕜 {x | A *ᵥ x ≤ b} ↔
       ∀ c : n → 𝕜, (∀ i, (A *ᵥ z) i = b i → (A *ᵥ c) i = 0) → c = 0 := by
-  -- `{x | A x ≤ b}` is the polyhedron cut out by the half-spaces `-b i ≤ -(A x) i`.
-  set f : m → Module.Dual 𝕜 (n → 𝕜) := fun i => -(LinearMap.proj i ∘ₗ A.mulVecLin)
-  have hP : {x | A *ᵥ x ≤ b} = TauCeti.polyhedron f (-b) := by
-    ext x
-    simp [f, Pi.le_def]
-  rw [hP, TauCeti.mem_extremePoints_polyhedron_iff]
-  simp [f, ← hP, hz]
+  rw [setOf_mulVec_le_eq_polyhedron, TauCeti.mem_extremePoints_polyhedron_iff]
+  simp [← setOf_mulVec_le_eq_polyhedron, hz]
 
 /-- **Integrality of vertices.** If `A` is a totally unimodular integer matrix and `b` an integer
 vector, every vertex of the polyhedron `{x | A x ≤ b}` over a linearly ordered field has integer

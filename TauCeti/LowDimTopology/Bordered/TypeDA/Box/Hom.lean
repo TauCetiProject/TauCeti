@@ -98,11 +98,6 @@ variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
   (Q : TypeDAStructure dC dA ιA Z) [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
   (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hP' : ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
 
-/-- Two properties holding from some arity on hold together from some arity on. -/
-private theorem exists_forall_ge_and {p q : ℕ → Prop} (hp : ∃ K, ∀ k, K ≤ k → p k)
-    (hq : ∃ K, ∀ k, K ≤ k → q k) : ∃ K, ∀ k, K ≤ k → p k ∧ q k :=
-  Filter.eventually_atTop.1 ((Filter.eventually_atTop.2 hp).and (Filter.eventually_atTop.2 hq))
-
 /-! ### The box tensor product of a mapping cone -/
 
 section ConeBlocks

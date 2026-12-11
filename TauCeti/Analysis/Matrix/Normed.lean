@@ -18,7 +18,9 @@ import TauCeti.Topology.Instances.Matrix
 
 This file exposes the topology underlying Mathlib's `L∞` operator norm on finite matrices. Since
 matrix norms are scoped, consumers can select this topology locally without reconstructing the
-instance projection chain.
+instance projection chain. The norm is bounded by a nonnegative uniform bound on the row sums
+of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`), and it bounds each such row sum
+(`Matrix.sum_norm_le_linfty_opNorm`).
 
 Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology. The `L∞`
 operator topology agrees with it definitionally (`Matrix.linftyOpTopologicalSpace_eq`), but it is
@@ -39,6 +41,10 @@ to `0`.
 Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
 bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
 
+For the `L∞` operator norm itself, the norm of a matrix is unchanged by a norm-preserving
+entrywise map such as the entrywise absolute value, and the norm of a real matrix is the largest
+absolute row sum, the maximum norm of `|A| *ᵥ 1`.
+
 ## Main declarations
 
 * `Matrix.linftyOpTopologicalSpace`: the topology induced by the `L∞` operator norm.
@@ -56,8 +62,16 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
   curves over geometric function fields*, §3.3, p. 721.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
+  entrywise maps.
+* `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
+  the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
   `L∞` operator norm.
+* `Matrix.lipschitzWith_linfty_opNNNorm_mulVec_add` and
+  `Matrix.linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add`: the `L∞` operator norm `‖A‖` is a
+  Lipschitz constant of the affine map `x ↦ A x + b` in the maximum norm, and over a nontrivially
+  normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, it is the least one.
 * `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
   operator norm at most `card n * c`.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
@@ -129,19 +143,60 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
 
-open scoped Matrix.Norms.Operator in
+section OperatorNormBounds
+
+open scoped Norms.Operator
+
+/-- A nonnegative uniform bound on the row sums of entry norms bounds the `L∞` operator norm. -/
+theorem linfty_opNorm_le_of_sum_norm_le {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ i, ∑ j, ‖A i j‖ ≤ c) : ‖A‖ ≤ c := by
+  rw [linfty_opNorm_def, ← Real.coe_toNNReal c hc, NNReal.coe_le_coe]
+  refine Finset.sup_le fun i _ ↦ ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_sum, Real.coe_toNNReal c hc]
+  simpa only [coe_nnNorm] using h i
+
+/-- The `L∞` operator norm bounds the sum of the norms of the entries of each row. -/
+theorem sum_norm_le_linfty_opNorm {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] (A : Matrix m n α) (i : m) : ∑ j, ‖A i j‖ ≤ ‖A‖ := by
+  have h := Finset.le_sup (f := fun i ↦ ∑ j, ‖A i j‖₊) (Finset.mem_univ i)
+  rw [← linfty_opNNNorm_def, ← NNReal.coe_le_coe, NNReal.coe_sum] at h
+  simpa only [coe_nnNorm] using h
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms. -/
+theorem linfty_opNNNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖₊ = ‖a‖₊) : ‖A.map f‖₊ = ‖A‖₊ := by
+  simp only [linfty_opNNNorm_def, map_apply, hf]
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms, such as the
+entrywise absolute value of a real matrix. -/
+theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+
+/-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
+sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/
+theorem linfty_opNorm_eq_norm_map_abs_mulVec_one {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m n ℝ) : ‖A‖ = ‖A.map abs *ᵥ 1‖ := by
+  rw [linfty_opNorm_def, Pi.norm_def]
+  congr 2
+  funext i
+  ext
+  simp [mulVec, dotProduct, Real.norm_eq_abs,
+    abs_of_nonneg (Finset.sum_nonneg fun j _ ↦ abs_nonneg (A i j))]
+
 /-- A matrix whose entries have norm at most `c` has `L∞` operator norm at most `card n * c`. -/
 theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] [Fintype n]
     [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
     (hA : ∀ i j, ‖A i j‖ ≤ c) : ‖A‖ ≤ Fintype.card n * c := by
-  have hsum (i : m) : ∑ j, ‖A i j‖₊ ≤ (Fintype.card n : NNReal) * c.toNNReal := by
-    calc ∑ j, ‖A i j‖₊ ≤ ∑ _j : n, c.toNNReal :=
-          Finset.sum_le_sum fun j _ ↦ by
-            rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hc]; exact hA i j
-      _ = (Fintype.card n : NNReal) * c.toNNReal := by simp
-  rw [linfty_opNorm_def]
-  exact (NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦ hsum i)).trans_eq
-    (by rw [NNReal.coe_mul, NNReal.coe_natCast, Real.coe_toNNReal _ hc])
+  refine linfty_opNorm_le_of_sum_norm_le (mul_nonneg (Nat.cast_nonneg _) hc) fun i ↦ ?_
+  calc
+    ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
+    _ = Fintype.card n * c := by simp
+
+end OperatorNormBounds
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace
@@ -266,6 +321,32 @@ theorem isBoundedBilinearMap_mulVec {𝕜 α m n : Type*} [CommSemiring 𝕜] [S
   smul_right c A v := mulVec_smul A c v
   bound := ⟨1, one_pos, fun A v ↦ by simpa using linfty_opNorm_mulVec A v⟩
 
+/-- The affine map `x ↦ A x + b` is `‖A‖`-Lipschitz for the maximum norm on vectors, where `‖A‖`
+is the `L∞` operator norm, the largest row sum of entry norms. -/
+theorem lipschitzWith_linfty_opNNNorm_mulVec_add {α m n : Type*} [NonUnitalSeminormedRing α]
+    [Fintype m] [Fintype n] (A : Matrix m n α) (b : m → α) :
+    LipschitzWith ‖A‖₊ fun x : n → α ↦ A *ᵥ x + b :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [dist_eq_norm, mulVec_sub] using linfty_opNorm_mulVec A (x - y)
+
+/-- **The `L∞` operator norm is the least Lipschitz constant of an affine map.** Over a
+nontrivially normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, for a constant
+`K ≥ 0`, the affine map `x ↦ A x + b` is `K`-Lipschitz for the maximum norm on vectors if and only
+if `‖A‖ ≤ K`. The `ℝ`-algebra structure is needed: over `ℚ_[p]` the row `[1, 1]` has norm `2`, but
+`x ↦ x 0 + x 1` is `1`-Lipschitz by the ultrametric inequality. -/
+theorem linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add {α m n : Type*}
+    [NontriviallyNormedField α] [NormedAlgebra ℝ α] [Fintype m] [Fintype n] (A : Matrix m n α)
+    (b : m → α) {K : NNReal} :
+    ‖A‖₊ ≤ K ↔ LipschitzWith K fun x : n → α ↦ A *ᵥ x + b := by
+  have h : (fun x : n → α ↦ A *ᵥ x + b) =
+      (· + b) ∘ ContinuousLinearMap.mk A.mulVecLin
+        (continuous_const.matrix_mulVec continuous_id) := by
+    ext x : 1
+    simp [← ContinuousLinearMap.coe_coe]
+  rw [h, (isometry_add_right b).lipschitzWith_iff,
+    ← ContinuousLinearMap.opNorm_le_iff_lipschitzWith, linfty_opNNNorm_eq_opNNNorm]
+  exact NNReal.coe_le_coe.symm
+
 end MulVec
 
 section Contraction
@@ -321,7 +402,7 @@ theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGr
     (IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
       (hga m l).norm_right).trans_le fun x ↦ by simp).neg_left
   refine hsum.congr' ?_ .rfl
-  filter_upwards [eventually_det_ne_zero_of_tendsto_one hg] with x hx
+  filter_upwards [hg.eventually_matrix_det_ne_zero (by simp)] with x hx
   have h : (g x)⁻¹ * (g x - 1) = 1 - (g x)⁻¹ := by
     simp [Matrix.mul_sub, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hx)]
   rw [← Matrix.mul_apply, h]

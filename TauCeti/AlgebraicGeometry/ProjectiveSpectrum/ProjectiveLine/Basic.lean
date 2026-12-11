@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
@@ -22,6 +23,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -827,18 +829,9 @@ the fractions `c / 1` of the constants. -/
 theorem awayToSection_algebraMap (i : Fin 2) (c : R) :
     Proj.awayToSection 𝒜 (coord R i) (algebraMap R _ c) =
       (projectiveLine R ↘ Spec (.of R)).appLE ⊤ _ le_top ((Scheme.ΓSpecIso (.of R)).inv c) := by
-  -- restricting to the image of the chart and applying `chartSectionsEquiv` is injective
-  have hinj : Function.Injective fun x ↦ chartSectionsEquiv R i
-      ((projectiveLine R).presheaf.map (eqToHom (image_awayι_top R i)).op x) :=
-    (chartSectionsEquiv R i).injective.comp (ConcreteCategory.bijective_of_isIso _).1
-  have h := chartSectionsEquiv_appLE R i ((Scheme.ΓSpecIso (.of R)).inv c)
-  rw [Iso.inv_hom_id_apply] at h
-  -- both sides go to the constant polynomial `c`
-  refine hinj <| (chartSectionsEquiv_awayToSection R i _).trans <|
-    ((awayEquivPolynomial R i).commutes c).trans <|
-      (congrFun (congrArg DFunLike.coe Polynomial.algebraMap_eq) c).trans <|
-        h.symm.trans (congrArg _ ?_)
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_map _ _ _) _).symm
+  -- the structure morphism is `toSpecCoeff`, rewritten by `simp` under the inclusion proof
+  simp only [Proj.over_eq_toSpecCoeff_homogeneousSubmodule]
+  exact (Proj.toSpecCoeff_appLE_basicOpen 𝒜 (coord_mem R i) one_pos c).symm
 
 /-- On every open of the projective line, the restriction of the constant global function `r`
 takes the value `r` in every localization. -/
@@ -909,6 +902,20 @@ theorem isPullback_baseChangeProjection :
       Proj.symmetricAlgebraMapIso_hom_projToSpec]
 
 end BaseChange
+
+/-- A morphism of affine spectra induces the projective-line base-change square for its
+associated algebra structure. -/
+theorem isPullback_baseChangeProjection_of_spec {S : Type u} [CommRing S]
+    (φ : Spec (.of S) ⟶ Spec (.of R)) :
+    IsPullback (projectiveLine S ↘ Spec (.of S))
+      (@baseChangeProjection R _ S _ (Spec.preimage φ).hom.toAlgebra)
+      φ (projectiveLine R ↘ Spec (.of R)) := by
+  let : Algebra R S := (Spec.preimage φ).hom.toAlgebra
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap R S)) = φ := Spec.map_preimage φ
+  have h : IsPullback (projectiveLine S ↘ Spec (.of S)) (baseChangeProjection R S)
+      φ (projectiveLine R ↘ Spec (.of R)) :=
+    hφ ▸ (isPullback_baseChangeProjection R S).flip
+  exact h
 
 /-! ### The function field -/
 
@@ -1107,3 +1114,27 @@ noncomputable abbrev toOver : Over (Spec (.of R)) :=
 lemma toOver_hom : (toOver R).hom = (projectiveLine R ↘ Spec (.of R)) := (rfl)
 
 end TauCeti.AlgebraicGeometry.projectiveLine
+
+namespace CategoryTheory.Iso
+
+open TauCeti.AlgebraicGeometry (projectiveLine)
+
+variable {R : Type u} [CommRing R] {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+
+/-- A scheme isomorphic to the projective line over `R` is smooth of relative dimension one. -/
+lemma smoothOfRelativeDimension_one_of_projectiveLine (e : Y ≅ projectiveLine R)
+    [e.hom.IsOver (Spec (.of R))] : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of R)) := by
+  rw [← comp_over e.hom (Spec (.of R))]
+  -- The isomorphism contributes relative dimension zero.
+  exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1) _)
+
+/-- A scheme isomorphic to the projective line over `R` is geometrically connected over `R`. -/
+lemma geometricallyConnected_of_projectiveLine (e : Y ≅ projectiveLine R)
+    [e.hom.IsOver (Spec (.of R))] : GeometricallyConnected (Y ↘ Spec (.of R)) := by
+  have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
+    rw [← comp_over e.hom (Spec (.of R)),
+      MorphismProperty.cancel_left_of_respectsIso @GeometricallyIntegral]
+    infer_instance
+  infer_instance
+
+end CategoryTheory.Iso

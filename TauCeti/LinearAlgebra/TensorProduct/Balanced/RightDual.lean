@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Associator
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 
 /-!
 # Right duals of ordinary bimodules
@@ -102,49 +103,38 @@ section TensorHom
 variable [AddCommMonoid V] [Module Sᵐᵒᵖ V]
   (N : Type*) [AddCommGroup N] [Module k N] [Module Sᵐᵒᵖ N] [IsScalarTower k Sᵐᵒᵖ N]
 
-private def codomainEquiv : D V ≃ₗ[k] Module.Dual Sᵐᵒᵖ V where
-  __ := (opDualCodomainEquiv S V).toAddEquiv
-  map_smul' r f := LinearMap.ext fun v ↦ by
-    simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, opDualCodomainEquiv_apply,
-      LinearMap.smul_apply, RingHom.id_apply]
-      using MulOpposite.op_smul r (f v)
+private def codomainEquiv : OppositeBimodule k S (D V) ≃ₗ[k] Module.Dual Sᵐᵒᵖ V :=
+  (OppositeBimodule.of k S (D V)).symm.trans
+    { __ := (opDualCodomainEquiv S V).toAddEquiv
+      map_smul' r f := LinearMap.ext fun v ↦ by
+        simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, opDualCodomainEquiv_apply,
+          LinearMap.smul_apply, RingHom.id_apply]
+          using MulOpposite.op_smul r (f v) }
 
-private def flipToOpposite :
-    BalancedTensorProduct k S N (D V) →ₗ[k] BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N :=
-  BalancedTensorProduct.lift
-    (((BalancedTensorProduct.mk k Sᵐᵒᵖ).comp (codomainEquiv k S V).toLinearMap).flip)
-    (fun a n f ↦ by
-      simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        BalancedTensorProduct.mk_apply]
-      have h : codomainEquiv k S V (a • f) = op (op a) • codomainEquiv k S V f :=
-        (opDualCodomainEquiv S V).map_smulₛₗ a f
-      rw [h, BalancedTensorProduct.balance])
-
-private def flipFromOpposite :
-    BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N →ₗ[k] BalancedTensorProduct k S N (D V) :=
-  BalancedTensorProduct.lift
-    ((BalancedTensorProduct.mk k S).flip.comp (codomainEquiv k S V).symm.toLinearMap)
-    (fun a f n ↦ by
-      simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        BalancedTensorProduct.mk_apply]
-      have h : (codomainEquiv k S V).symm (op a • f) = a.unop • (codomainEquiv k S V).symm f :=
-        (opDualCodomainEquiv S V).symm.map_smulₛₗ (op a) f
-      rw [h, ← BalancedTensorProduct.balance, op_unop])
+private theorem codomainEquiv_apply (f : OppositeBimodule k S (D V)) :
+    codomainEquiv k S V f = opDualCodomainEquiv S V ((OppositeBimodule.of k S (D V)).symm f) := by
+  simp only [codomainEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_mk, LinearMap.coe_mk,
+    AddHom.coe_mk, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap]
 
 private def flipEquiv :
     BalancedTensorProduct k S N (D V) ≃ₗ[k] BalancedTensorProduct k Sᵐᵒᵖ (Module.Dual Sᵐᵒᵖ V) N :=
-  LinearEquiv.ofLinearMap (flipToOpposite k S V N) (flipFromOpposite k S V N)
-    (BalancedTensorProduct.hom_ext fun f n ↦ by
-      simp [flipToOpposite, flipFromOpposite])
-    (BalancedTensorProduct.hom_ext fun n f ↦ by
-      simp [flipToOpposite, flipFromOpposite])
+  (OppositeBimodule.tensorEquiv k S N (D V)).trans
+    (BalancedTensorProduct.congr (codomainEquiv k S V) (OppositeBimodule.of k S N).symm
+      (MulOpposite.rec' fun s f ↦ by
+        simpa only [codomainEquiv_apply, OppositeBimodule.of_symm_apply,
+          OppositeBimodule.carrierAddEquiv_opOp_smul, unop_op, RingEquiv.coe_toRingHom,
+          RingEquiv.opOp_apply] using
+          (opDualCodomainEquiv S V).map_smulₛₗ s ((OppositeBimodule.of k S (D V)).symm f))
+      (fun s n ↦ by
+        simpa only [OppositeBimodule.of_symm_apply] using
+          OppositeBimodule.carrierAddEquiv_op_smul k S N s n))
 
 private def tensorHomMap : BalancedTensorProduct k S N (D V) →ₗ[k] (V →ₗ[Sᵐᵒᵖ] N) :=
-  (balancedDualTensorHom k Sᵐᵒᵖ V N).comp (flipToOpposite k S V N)
+  (balancedDualTensorHom k Sᵐᵒᵖ V N).comp (flipEquiv k S V N).toLinearMap
 
 private theorem tensorHomMap_tmul (n : N) (g : D V) (v : V) :
     tensorHomMap k S V N (BalancedTensorProduct.tmul k S n g) v = op (g v) • n := by
-  simp [tensorHomMap, flipToOpposite, codomainEquiv]
+  simp [tensorHomMap, flipEquiv, codomainEquiv_apply]
 
 variable [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V]
 
@@ -154,8 +144,9 @@ def tensorHomEquiv : BalancedTensorProduct k S N (D V) ≃ₗ[k] (V →ₗ[Sᵐ�
   (flipEquiv k S V N).trans (balancedDualTensorHomEquiv k Sᵐᵒᵖ V N)
 
 private theorem tensorHomEquiv_apply (z : BalancedTensorProduct k S N (D V)) :
-    tensorHomEquiv k S V N z = tensorHomMap k S V N z :=
-  balancedDualTensorHomEquiv_apply k Sᵐᵒᵖ V N (flipToOpposite k S V N z)
+    tensorHomEquiv k S V N z = tensorHomMap k S V N z := by
+  simp only [tensorHomEquiv, tensorHomMap, LinearEquiv.trans_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, balancedDualTensorHomEquiv_apply]
 
 /-- The tensor–Hom map applies the functional as a right scalar to the output vector. -/
 @[simp]

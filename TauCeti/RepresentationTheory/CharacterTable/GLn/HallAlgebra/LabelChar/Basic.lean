@@ -31,7 +31,7 @@ dimension `deg P`, the function `Ξ_c` lives in dimension `deg c`.
 * `TauCeti.HallAlgebra.labelChar_C`, `TauCeti.HallAlgebra.labelChar_C_mul`,
   `TauCeti.HallAlgebra.labelChar_normalize`: `Ξ_c` sends nonzero constants to `1` and is invariant
   under nonzero scalar multiples and normalization.
-* `TauCeti.HallAlgebra.labelChar_eq_greenTau`: for monic irreducible `P`, `Ξ_P = τ_P`.
+* `TauCeti.HallAlgebra.labelChar_eq_greenTau`: for irreducible `P`, `Ξ_P = τ_P`.
 * `TauCeti.HallAlgebra.rankPart_labelChar`, `TauCeti.HallAlgebra.labelChar_eq_zero_of_dim_ne`:
   `Ξ_c` is supported on the classes of dimension `deg c` and vanishes off that dimension.
 
@@ -45,8 +45,8 @@ dimension `deg P`, the function `Ξ_c` lives in dimension `deg c`.
 * Adapted from `src/Lib/LocalGL/Green/TauFunctions.lean` and
   `src/Lib/LocalGL/Green/LabelCharacters.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.labelChar`, `New.labelChar_eq_greenTau`, and `New.rankPart_labelChar`, the last generalised
-  from labels to arbitrary polynomials.
+  `New.labelChar`, `New.labelChar_eq_greenTau`, and `New.rankPart_labelChar`, the last two
+  generalised by dropping the monicity and label hypotheses.
 -/
 
 public section
@@ -108,13 +108,12 @@ theorem labelChar_normalize [DecidableEq k] (c : k[X]) :
   · simp [hc]
   · rw [normalize_apply, Polynomial.coe_normUnit, mul_comm, labelChar_C_mul T (by simp [hc])]
 
-/-- For a monic irreducible `P`, Green's class function `Ξ_P` equals `τ_P`. -/
+/-- For an irreducible polynomial `P ∈ k[X]`, Green's class function `Ξ_P` equals `τ_P`. -/
 @[simp]
-theorem labelChar_eq_greenTau {P : k[X]} (hP : Irreducible P) (hP_monic : P.Monic) :
+theorem labelChar_eq_greenTau {P : k[X]} (hP : Irreducible P) :
     labelChar T P = greenTau T P := by
   classical
-  simp [labelChar_apply_of_ne_zero T hP.ne_zero, normalizedFactors_irreducible hP,
-    hP_monic.normalize_eq_self]
+  simp [labelChar_apply_of_ne_zero T hP.ne_zero, normalizedFactors_irreducible hP]
 
 /-- Green's class function `Ξ_c` of a polynomial `c` is supported on the classes of dimension
 `deg c`. -/

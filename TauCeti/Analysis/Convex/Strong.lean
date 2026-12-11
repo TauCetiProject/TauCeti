@@ -38,8 +38,9 @@ subgradient of its potential energy on the Wasserstein space.
 Adding a convex function preserves strong convexity. Uniform concavity is preserved by
 translation. Restriction to an affine line rescales a signed strong modulus by the squared
 direction norm. At a point where the derivative is differentiable,
-strong concavity and convexity bound the diagonal second derivative; differentiability of the
-original function is needed only in a neighbourhood, not continuity of its second derivative.
+strong concavity and convexity bound the diagonal second derivative, so that a convex function has
+nonnegative second derivative in every direction; differentiability of the original function is
+needed only in a neighbourhood, not continuity of its second derivative.
 
 ## References
 
@@ -313,3 +314,13 @@ theorem StrongConvexOn.le_fderiv_fderiv_self {f : E → ℝ} {U : Set E} {m : �
     (hf.mono fun _ hy ↦ hy.neg) hneg v
   rw [TauCeti.fderiv_fderiv_neg] at h
   simpa only [neg_apply, neg_mul, neg_le_neg_iff] using h
+
+/-- A convex function has nonnegative second derivative in every direction at an interior point
+where the function is differentiable nearby. If its first derivative is not differentiable at the
+point, the second derivative is zero by definition. -/
+theorem ConvexOn.fderiv_fderiv_self_nonneg {f : E → ℝ} {U : Set E} (hconv : ConvexOn ℝ U f)
+    {x : E} (hx : U ∈ 𝓝 x) (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (v : E) :
+    0 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
+  by_cases hf' : DifferentiableAt ℝ (fderiv ℝ f) x
+  · simpa using (strongConvexOn_zero.2 hconv).le_fderiv_fderiv_self hx hf hf' v
+  · simp [fderiv_zero_of_not_differentiableAt hf']

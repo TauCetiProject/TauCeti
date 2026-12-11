@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Orthogonality
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Schur's bound for an idempotent kernel
@@ -366,16 +367,9 @@ private theorem eNorm_inner_integral_smul_sq_le (he : IsIdempotentKernel e μ)
     rw [mul_comm, mul_div_assoc]
     exact ENNReal.mul_div_le
   -- The Cauchy–Schwarz inequality for `∫ g, φ g * ‖f g‖ₑ`.
-  have hCS : (∫⁻ g, φ g * ‖f g‖ₑ ∂μ) ^ 2 ≤ (∫⁻ g, φ g ^ 2 ∂μ) * ∫⁻ g, ‖f g‖ₑ ^ 2 ∂μ := by
-    have h := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
-      hφ hf_int.aestronglyMeasurable.eNorm
-    simp only [Pi.mul_apply, ENNReal.rpow_two] at h
-    calc (∫⁻ g, φ g * ‖f g‖ₑ ∂μ) ^ 2
-        ≤ ((∫⁻ g, φ g ^ 2 ∂μ) ^ (1 / 2 : ℝ) * (∫⁻ g, ‖f g‖ₑ ^ 2 ∂μ) ^ (1 / 2 : ℝ)) ^ 2 := by
-          gcongr
-      _ = (∫⁻ g, φ g ^ 2 ∂μ) * ∫⁻ g, ‖f g‖ₑ ^ 2 ∂μ := by
-          simp only [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-          norm_num
+  have hCS : (∫⁻ g, φ g * ‖f g‖ₑ ∂μ) ^ 2 ≤ (∫⁻ g, φ g ^ 2 ∂μ) * ∫⁻ g, ‖f g‖ₑ ^ 2 ∂μ :=
+    sq_lintegral_le (hφ.pow_const 2) (hf_int.aestronglyMeasurable.eNorm.pow_const 2)
+      (ae_of_all _ fun g => (mul_pow _ _ 2).le)
   calc ‖⟪u, ∫ g, z g • ∫ a, x a⁻¹ • w (g * a) ∂μ ∂μ⟫_ℂ‖ₑ ^ 2
       = ‖∫ g, z g * f g ∂μ‖ₑ ^ 2 := by
         rw [← integral_inner hzv]

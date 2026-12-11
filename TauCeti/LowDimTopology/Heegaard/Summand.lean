@@ -64,6 +64,8 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
   `ε`-classes, as a function on classes.
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.equivOfSurjective`: the identification of the
   `ε`-classes of two diagrams by a map of generators that preserves and reflects classes.
+* `TauCeti.HeegaardRegionSystem.EpsilonClass.embedding`: the embedding of the `ε`-classes of one
+  diagram into those of another by such a map, not necessarily meeting every class.
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon`: the difference `ε` of two classes.
 * `TauCeti.HeegaardRegionSystem.epsilonSummand`: the chains supported on one class.
 * `TauCeti.HeegaardRegionSystem.epsilonProjection`: the projection of a chain onto the summand of
@@ -76,6 +78,10 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_eq_zero_iff`,
   `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_right_injective`: the difference of classes
   vanishes only on equal classes, and the classes embed into `CurveHomology`.
+* `TauCeti.HeegaardRegionSystem.epsilonClass_eq_epsilonClass_iff_of_epsilon_eq`,
+  `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_embedding`: a map of generators along which
+  an injective homomorphism of curve homology groups carries `ε(x, y)` to `ε(f x, f y)` preserves
+  and reflects the `ε`-classes, and the induced embedding of classes transports their differences.
 * `TauCeti.HeegaardRegionSystem.isInternal_epsilonSummand`: the chain group is the internal direct
   sum of the summands.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_mem_epsilonSummand`,
@@ -182,19 +188,35 @@ section Equiv
 variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
   {H' : HeegaardRegionSystem n' Point' Region' Basepoint'}
 
+/-- A map of generators that preserves and reflects lying in the same `ε`-class embeds the
+`ε`-classes of the first diagram into those of the second. -/
+def EpsilonClass.embedding (f : H.Generator → H'.Generator)
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y) : H.EpsilonClass ↪ H'.EpsilonClass where
+  toFun := EpsilonClass.lift (H'.epsilonClass ∘ f) fun x y => (hf x y).mpr
+  inj' c d := by
+    induction c using EpsilonClass.ind with
+    | h x =>
+      induction d using EpsilonClass.ind with
+      | h y => exact (hf x y).mp
+
+/-- The embedding sends the class of `x` to the class of `f x`. -/
+@[simp]
+theorem EpsilonClass.embedding_epsilonClass (f : H.Generator → H'.Generator)
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y) (x : H.Generator) :
+    EpsilonClass.embedding f hf (H.epsilonClass x) = H'.epsilonClass (f x) :=
+  (rfl)
+
 /-- A map of generators that preserves and reflects lying in the same `ε`-class, and meets every
 `ε`-class of the target, identifies the `ε`-classes of the two diagrams. -/
 noncomputable def EpsilonClass.equivOfSurjective (f : H.Generator → H'.Generator)
     (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
       H.epsilonClass x = H.epsilonClass y)
     (hs : Function.Surjective (H'.epsilonClass ∘ f)) : H.EpsilonClass ≃ H'.EpsilonClass :=
-  Equiv.ofBijective (EpsilonClass.lift (H'.epsilonClass ∘ f) fun x y => (hf x y).mpr)
-    ⟨fun c d => by
-      induction c using EpsilonClass.ind with
-      | h x =>
-        induction d using EpsilonClass.ind with
-        | h y => exact (hf x y).mp,
-    fun c => (hs c).elim fun x hx => ⟨H.epsilonClass x, hx⟩⟩
+  Equiv.ofBijective (EpsilonClass.embedding f hf)
+    ⟨(EpsilonClass.embedding f hf).injective, fun c =>
+      (hs c).elim fun x hx => ⟨H.epsilonClass x, hx⟩⟩
 
 /-- The identification sends the class of `x` to the class of `f x`. -/
 @[simp]
@@ -271,6 +293,53 @@ theorem epsilon_left_injective (d : H.EpsilonClass) :
   exact epsilon_right_injective d h
 
 end EpsilonClass
+
+section Transport
+
+variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
+  {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : H.Generator → H'.Generator}
+
+/-- A map of generators along which an injective homomorphism of curve homology groups carries
+`ε(x, y)` to `ε(f x, f y)` preserves and reflects lying in the same `ε`-class. -/
+theorem epsilonClass_eq_epsilonClass_iff_of_epsilon_eq {F : Type*}
+    [FunLike F H.CurveHomology H'.CurveHomology]
+    [AddMonoidHomClass F H.CurveHomology H'.CurveHomology] {φ : F} (hφ : Function.Injective φ)
+    (hf : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) :
+    H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔ H.epsilonClass x = H.epsilonClass y := by
+  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff, hf, map_eq_zero_iff _ hφ]
+
+namespace EpsilonClass
+
+/-- **Transport of the differences of `ε`-classes.** If a map `φ` of curve homology groups carries
+`ε(x, y)` to `ε(f x, f y)`, then it carries the difference of two classes to the difference of
+their images under the embedding induced by `f`. -/
+theorem epsilon_embedding
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    {φ : H.CurveHomology → H'.CurveHomology}
+    (hφ : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon H' (EpsilonClass.embedding f hf c) (EpsilonClass.embedding f hf d) =
+      φ (EpsilonClass.epsilon H c d) := by
+  induction c using EpsilonClass.ind with
+  | h x =>
+    induction d using EpsilonClass.ind with
+    | h y => exact hφ x y
+
+/-- **Transport of the differences of `ε`-classes** under the identification induced by a map of
+generators meeting every class. -/
+theorem epsilon_equivOfSurjective
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    (hs : Function.Surjective (H'.epsilonClass ∘ f)) {φ : H.CurveHomology → H'.CurveHomology}
+    (hφ : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon H' (EpsilonClass.equivOfSurjective f hf hs c)
+        (EpsilonClass.equivOfSurjective f hf hs d) =
+      φ (EpsilonClass.epsilon H c d) :=
+  epsilon_embedding hf hφ c d
+
+end EpsilonClass
+
+end Transport
 
 end EpsilonClass
 
@@ -387,6 +456,11 @@ theorem sum_epsilonProjection [Fintype H.EpsilonClass] (v : H.Generator →₀ M
     ∑ c, H.epsilonProjection S M c v = v := by
   ext x
   simp [Finsupp.filter_apply]
+
+/-- The projections onto the summands add up to the identity map. -/
+theorem sum_epsilonProjection_eq_id [Fintype H.EpsilonClass] :
+    ∑ c, H.epsilonProjection S M c = LinearMap.id :=
+  LinearMap.ext fun v => (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v)
 
 end Projection
 

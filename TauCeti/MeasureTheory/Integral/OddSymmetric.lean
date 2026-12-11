@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Integrals of odd and even functions over symmetric domains
@@ -21,13 +23,22 @@ In particular a law invariant under negation has mean zero. An even integrand in
 `[-R, R]` to twice its integral from `0` to `R`. Oddness and evenness are only needed almost
 everywhere; pointwise versions follow from `Filter.Eventually.of_forall`.
 
-No integrability hypothesis is needed. The substitution `t ↦ -t` is used in two ways
+The interval and negation-invariant-measure results need no integrability hypothesis. The
+substitution `t ↦ -t` is used in two ways
 (`intervalIntegral.integral_comp_neg`). On `[-R, R]`, which it carries to itself, it identifies the
 integral of `g` with that of `t ↦ g (-t)`; for odd `g` this is the negative of the original
 integral, and in a real vector space an element equal to its own negative is zero. On `0..R` it
 carries the interval to `(-R)..0`, so for even `g` the integrals over `(-R)..0` and `0..R` agree:
 this is the reflection `∫ t in 0..-R, g t = -∫ t in 0..R, g t`, and splitting `[-R, R]` at `0`
-gives the doubling formula. When `g` fails to be integrable, both sides of each statement are `0`.
+gives the doubling formula. When `g` fails to be integrable, both sides of each of these statements
+are `0`.
+
+On the whole line the same substitution folds the integral of `g` onto `(0, ∞)`:
+`∫ x, g x = ∫ x in Ioi 0, (g x + g (-x))`
+(`MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg`), and for an odd kernel `k`,
+`∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`
+(`MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd`). Unlike the results above, these two
+require integrability (of `g`, respectively of `f * k`), since splitting the line at `0` uses it.
 
 Dually, for a negation-invariant measure `μ`, the integral of an even function `φ` over
 `{y | 0 ≤ g y}`, for any almost-everywhere measurable odd `g : G → ℝ` with null zero locus, equals
@@ -48,6 +59,12 @@ functional has null kernel, yielding the half-space formula
   almost-everywhere even `g`.
 * `MeasureTheory.integral_eq_zero_of_odd` — `∫ x, g x ∂μ = 0` for almost-everywhere odd `g`
   and a measure `μ` invariant under negation.
+* `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
+  `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
+* `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
+  g (-x))` for integrable `g : ℝ → E`.
+* `MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd` — `∫ x, f x * k x = ∫ x in Ioi 0,
+  (f x - f (-x)) * k x` for almost-everywhere odd `k` with `f * k` integrable.
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
   almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
@@ -119,6 +136,39 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
   rw [integral_congr_ae hodd, integral_neg] at h
   rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
+
+open scoped Pointwise in
+/-- **An almost-everywhere odd integrand integrates to zero over a symmetric set** against a
+measure invariant under negation. Restricting to a set `s` with `-s = s` keeps the measure
+invariant under negation (`MeasureTheory.Measure.isNegInvariant_restrict`), so this is
+`MeasureTheory.integral_eq_zero_of_odd` for the restricted measure. -/
+theorem setIntegral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg G]
+    [MeasurableNeg G] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure G} [μ.IsNegInvariant]
+    {s : Set G} (hsymm : -s = s) {g : G → E} (hodd : ∀ᵐ x ∂μ, g (-x) = -g x) :
+    ∫ x in s, g x ∂μ = 0 :=
+  have := Measure.isNegInvariant_restrict (μ := μ) hsymm
+  integral_eq_zero_of_odd (ae_restrict_of_ae hodd)
+
+/-- An integral over the real line is the integral over `(0, ∞)` of the sum of the values at `x`
+and `-x`: the substitution `x ↦ -x` carries `(-∞, 0]` onto `[0, ∞)`. -/
+theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} (hg : Integrable g) :
+    ∫ x, g x = ∫ x in Set.Ioi 0, (g x + g (-x)) := by
+  rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hg.integrableOn hg.integrableOn,
+    integral_add hg.integrableOn hg.comp_neg.integrableOn, add_comm]
+  congr 1
+  simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
+
+/-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
+odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral
+onto `(0, ∞)` by `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg`. -/
+theorem integral_mul_eq_setIntegral_Ioi_of_odd {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+    {f k : ℝ → R} (hk : ∀ᵐ x, k (-x) = -k x) (hint : Integrable fun x ↦ f x * k x) :
+    ∫ x, f x * k x = ∫ x in Set.Ioi 0, (f x - f (-x)) * k x := by
+  rw [integral_eq_setIntegral_Ioi_add_comp_neg hint]
+  refine integral_congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [hk] with x hx
+  rw [hx, mul_neg, sub_mul, sub_eq_add_neg]
 
 /-- Integrating an almost-everywhere even function against a negation-invariant measure over
 `{y | 0 ≤ g y}`, where `g : G → ℝ` is almost-everywhere measurable, almost-everywhere odd, and

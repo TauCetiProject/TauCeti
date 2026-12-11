@@ -79,6 +79,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.HasSubst.sub_one`: `f - 1` can be substituted when `constantCoeff f = 1`.
 * `PowerSeries.constantCoeff_subst_of_constantCoeff_zero'`: univariate `PowerSeries.constantCoeff`
   form of `constantCoeff_subst_of_constantCoeff_zero`.
+* `PowerSeries.subst_ne_zero_of_constantCoeff_eq_zero`: substituting a series of zero constant
+  coefficient into a series with nonzero constant coefficient gives a nonzero series.
 * `PowerSeries.subst_one`: substitution preserves the constant series one.
 * `PowerSeries.subst_X_add_C_mul_X_pow`: substituting `a` into `X + e Xᵏ` gives `a + e aᵏ`.
 * `PowerSeries.subst_eq_aeval_trunc_of_pow_eq_zero`: substitution at a series with a vanishing
@@ -96,9 +98,13 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.isIntegrallyClosedIn`: a field `K` is integrally closed in `K⟦X⟧`.
 * `PowerSeries.coeff_one_subst`: linear coefficients multiply under substitution.
 * `PowerSeries.coeff_two_subst`: the quadratic coefficient of a substitution.
+* `PowerSeries.coeff_subst_of_le_order`: the coefficient of degree `d * n` when the inner and
+  outer series have orders at least `d > 0` and `n`, respectively.
 * `PowerSeries.coeff_succ_subst_X_mul`: the `(n + 1)`-st coefficient of `f (X * M)` is
   `[X^n](M * g (X * M))`, where `g` is the shift of `f`.
 * `PowerSeries.X_pow_dvd_subst`: substitution preserves divisibility by `X ^ n`.
+* `PowerSeries.dvd_subst_sub_C_constantCoeff`: `f (a)` is congruent to the constant coefficient
+  of `f` modulo `a`; in particular `a ∣ f (a)` when `f (0) = 0`.
 * `PowerSeries.jetSubstAlgHom`: substitution of a zero-constant series descends to finite jets.
 * `PowerSeries.jetSubstAlgHom_comp`: composition of these maps is substitution by the composite
   series.
@@ -107,9 +113,7 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.homogeneousComponent_subst_of_le_order`: if `f` has order at least `n`, the
   degree-`n` homogeneous component of `f (φ)` is `c φ₁ ^ n`, for `c` the coefficient of `Xⁿ` in
   `f` and `φ₁` the linear part of `φ`.
-* `PowerSeries.hasSubst_subst_X` and `PowerSeries.coeff_subst_subst_X_of_le_order`: the family
-  `i ↦ g(Xᵢ)` can be substituted, and for `g = c X + ⋯` the coefficient of `D(g(X₁), g(X₂), …)` in
-  a degree `m` at most the order of `D` is `cᵐ` times that of `D`.
+* `PowerSeries.hasSubst_subst_X`: the family `i ↦ g(Xᵢ)` can be substituted.
 * `PowerSeries.coeff_subst_eq_sum_range_degree`: the coefficient of `X^d` in `f (a)`, for `a` of
   zero constant coefficient, is the finite sum `∑_{n ≤ |d|} fₙ [X^d] aⁿ`.
 * `PowerSeries.coeff_subst_mem`: if `f` and `a` have coefficients in a subring, so does `f (a)`.
@@ -355,6 +359,13 @@ theorem constantCoeff_subst_of_constantCoeff_zero' {a : S⟦X⟧} (ha : constant
     (f : R⟦X⟧) : constantCoeff (f.subst a) = algebraMap R S (constantCoeff f) := by
   rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero (by rwa [← constantCoeff_eq])]
 
+/-- Substituting a series `a` of zero constant coefficient into a series whose constant
+coefficient has nonzero image gives a nonzero series, since the substitution keeps the constant
+coefficient. -/
+theorem subst_ne_zero_of_constantCoeff_eq_zero {a : S⟦X⟧} (ha : constantCoeff a = 0) {f : R⟦X⟧}
+    (hf : algebraMap R S (constantCoeff f) ≠ 0) : f.subst a ≠ 0 := fun h => hf <| by
+  rw [← constantCoeff_subst_of_constantCoeff_zero' ha, h, map_zero]
+
 /-- The linear coefficient of `f (a)`, for `a` of zero constant coefficient, is the product of
 the linear coefficients of `f` and `a`. -/
 theorem coeff_one_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧) :
@@ -377,20 +388,31 @@ theorem coeff_two_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧)
   rw [coeff_subst_eq_sum_range f ha]
   simp [Finset.sum_range_succ, hsq, coeff_one]
 
+/-- If `f` and `a` have orders at least `n` and `d > 0`, respectively, then only the degree-`n`
+term of `f` contributes to the coefficient of `f (a)` in degree `d * n`. -/
+theorem coeff_subst_of_le_order (f : R⟦X⟧) {a : S⟦X⟧} {d n : ℕ}
+    (hd : 0 < d) (ha : (d : ℕ∞) ≤ a.order) (hf : (n : ℕ∞) ≤ f.order) :
+    coeff (d * n) (f.subst a) = algebraMap R S (coeff n f) * coeff d a ^ n := by
+  have ha₀ := one_le_order_iff_constCoeff_eq_zero.mp ((Nat.one_le_cast.mpr hd).trans ha)
+  rw [coeff_subst' (.of_constantCoeff_zero' ha₀), finsum_eq_single _ n, Algebra.smul_def]
+  · rw [coeff_pow_mul_of_le_order ha n]
+  intro i hi
+  rcases lt_or_gt_of_ne hi with hlt | hgt
+  · rw [coeff_of_lt_order i ((Nat.cast_lt.mpr hlt).trans_le hf), zero_smul]
+  · have hpow : ((d * i : ℕ) : ℕ∞) ≤ (a ^ i).order := by
+      simpa only [nsmul_eq_mul, Nat.cast_mul, mul_comm] using
+        (nsmul_le_nsmul_right ha i).trans (le_order_pow a i)
+    rw [coeff_of_lt_order _ ((Nat.cast_lt.mpr (Nat.mul_lt_mul_of_pos_left hgt hd)).trans_le hpow),
+      smul_zero]
+
 /-- **The lowest coefficient of a substitution into a series of large order.** If `f` has order
 at least `n` and `a` has zero constant coefficient, then the coefficient of `Xⁿ` in `f (a)` is
 `c a₁ ^ n`, where `c` is the coefficient of `Xⁿ` in `f` and `a₁` is the linear coefficient of
 `a`. -/
 theorem coeff_subst_eq_mul_pow {a : S⟦X⟧} (ha : constantCoeff a = 0) {f : R⟦X⟧} {n : ℕ}
     (hn : n ≤ f.order) : coeff n (f.subst a) = algebraMap R S (coeff n f) * coeff 1 a ^ n := by
-  obtain ⟨b, rfl⟩ := X_dvd_iff.mpr ha
-  rw [coeff_subst' (.of_constantCoeff_zero' ha), finsum_eq_single _ n, Algebra.smul_def]
-  · simp [mul_pow, coeff_X_pow_mul']
-  -- below degree `n` the coefficients of `f` vanish, above it `(X * b) ^ d` has no `Xⁿ` term
-  intro d hd
-  rcases lt_or_gt_of_ne hd with h | h
-  · rw [coeff_of_lt_order d ((Nat.cast_lt.mpr h).trans_le hn), zero_smul]
-  · simp [mul_pow, coeff_X_pow_mul', h.not_ge]
+  simpa using f.coeff_subst_of_le_order (d := 1) Nat.one_pos
+    (one_le_order_iff_constCoeff_eq_zero.mpr ha) hn
 
 /-- **The lowest coefficient of a substitution of a series of large order.** If `f` and `a` have
 zero constant coefficient and `a` has order at least `n`, then the coefficient of `Xⁿ` in `f (a)`
@@ -475,6 +497,21 @@ theorem X_pow_dvd_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) {n : ℕ} {f :
   obtain ⟨g, rfl⟩ := hf
   rw [subst_mul ha', subst_pow ha', subst_X ha']
   exact (pow_dvd_pow_of_dvd (X_dvd_iff.mpr ha) n).mul_right _
+
+/-- Modulo the substituted series `a`, the substitution `f (a)` is the constant coefficient
+of `f`. -/
+theorem dvd_subst_sub_C_constantCoeff {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+    a ∣ f.subst a - C (algebraMap R S (constantCoeff f)) := by
+  obtain ⟨g, hg⟩ : X ∣ f - C (constantCoeff f) := X_dvd_iff.mpr (by simp)
+  have hC : C (algebraMap R S (constantCoeff f)) = substAlgHom ha (C (constantCoeff f)) := by
+    simpa [algebraMap_apply] using ((substAlgHom ha).commutes (constantCoeff f)).symm
+  rw [hC, ← coe_substAlgHom ha, ← map_sub, hg, map_mul, substAlgHom_X]
+  exact dvd_mul_right _ _
+
+/-- A series `a` divides `f (a)` when `f` has zero constant coefficient. -/
+theorem dvd_subst_of_constantCoeff_eq_zero {a : S⟦X⟧} (ha : HasSubst a) {f : R⟦X⟧}
+    (hf : constantCoeff f = 0) : a ∣ f.subst a := by
+  simpa [hf] using dvd_subst_sub_C_constantCoeff ha f
 
 open scoped Polynomial
 
@@ -565,33 +602,6 @@ theorem hasSubst_subst_X {σ : Type*} [Finite σ] {g : R⟦X⟧} (hg : constantC
     MvPowerSeries.HasSubst fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S) :=
   MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦
     constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg
-
-/-- **Low-degree coefficients of `D(g(X₁), g(X₂), …)`.** Let `g = c X + ⋯` have zero constant
-coefficient. In every degree `m` at most the order of `D`, the coefficient of
-`D(g(X₁), g(X₂), …)` is `cᵐ` times that of `D`. -/
-theorem coeff_subst_subst_X_of_le_order {σ : Type*} [Finite σ] {g : R⟦X⟧}
-    (hg : constantCoeff g = 0) {D : MvPowerSeries σ S} {e : σ →₀ ℕ}
-    (he : (e.degree : ℕ∞) ≤ D.order) :
-    MvPowerSeries.coeff e (D.subst fun i ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S)) =
-      algebraMap R S (coeff 1 g) ^ e.degree * MvPowerSeries.coeff e D := by
-  -- the linear part of `g(Xᵢ)` is `c Xᵢ`, and the degree-`m` part of the substitution only sees
-  -- the degree-`m` part of `D` and these linear parts
-  have hlin : (fun i ↦ MvPowerSeries.homogeneousComponent 1
-      (g.subst (MvPowerSeries.X i : MvPowerSeries σ S))) =
-      Function.const σ (algebraMap R S (coeff 1 g)) • MvPowerSeries.X := by
-    funext i
-    rw [homogeneousComponent_subst_of_le_order (MvPowerSeries.constantCoeff_X i)
-      (order_ne_zero_iff_constCoeff_eq_zero.mpr hg |> Order.one_le_iff_ne_zero.mpr),
-      MvPowerSeries.homogeneousComponent_one_X, pow_one, Pi.smul_apply', Function.const_apply,
-      MvPowerSeries.smul_eq_C_mul]
-  have h := congrArg (MvPowerSeries.coeff e)
-    (MvPowerSeries.homogeneousComponent_subst_of_le_order he (hasSubst_subst_X hg)
-      fun i ↦ constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg)
-  rw [MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl, hlin,
-    ← MvPowerSeries.rescale_eq_subst, MvPowerSeries.coeff_rescale,
-    MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl] at h
-  simp only [h, Finsupp.prod, Function.const_apply, Finset.prod_pow_eq_pow_sum,
-    Finsupp.degree_apply]
 
 /-- The coefficient of `X^d` in `f (a)`, for `a` of zero constant coefficient, is the finite sum
 `∑_{n ≤ |d|} fₙ [X^d] aⁿ`: the powers `aⁿ` with `n > |d|` have order greater than `|d|`. This is the

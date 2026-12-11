@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.WithDensity
@@ -19,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The density of a multivariate Gaussian measure
@@ -63,6 +65,11 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.stdGaussian_eq_withDensity_norm` — the same density on any
   finite-dimensional real inner product space, and
   `TauCeti.Probability.map_smul_stdGaussian_eq_withDensity_norm` for a nonzero scalar multiple;
+* `TauCeti.Probability.map_add_right_stdGaussian_eq_withDensity` — the **Cameron–Martin formula**
+  in finite dimension: the translate of the standard Gaussian by `δ` is the standard Gaussian
+  weighted by `exp (⟪z, δ⟫ - ‖δ‖² / 2)`, with the integral form
+  `TauCeti.Probability.integral_comp_add_right_stdGaussian` and the integrability of the weight
+  `TauCeti.Probability.integrable_exp_inner_sub_stdGaussian`;
 * `TauCeti.Probability.support_multivariateGaussian` — the support at a positive-semidefinite
   covariance is the affine range `m + range S`;
 * `TauCeti.Probability.ae_mem_affineRange_multivariateGaussian` — the law is almost surely in
@@ -70,6 +77,11 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self` — at a rank-one
   covariance `c cᵀ` the law is almost surely on the line through `m` in the direction `c`;
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
+* `TauCeti.Probability.integral_multivariateGaussianPDFReal_eq_one` — the density integrates to
+  `1`, and `TauCeti.Probability.integral_exp_neg_inner_div_two` gives the normalizing constant;
+* `TauCeti.Probability.multivariateGaussian_eq_tilted` — the law is Lebesgue measure tilted by
+  `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, the Gibbs-measure presentation through which entropies and
+  divergences relative to a Gaussian reduce to entropies relative to Lebesgue measure;
 * `TauCeti.Probability.hasPDF_of_hasLaw_multivariateGaussian` and
   `TauCeti.Probability.pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian` — the `HasPDF`
   bridge
@@ -89,6 +101,8 @@ and scaled density has a positive lower bound on each ball
 ## References
 
 * M. L. Eaton, *Multivariate Statistics: A Vector Space Approach*.
+* R. H. Cameron and W. T. Martin, *Transformations of Wiener integrals under translations*,
+  Ann. of Math. 45 (1944), 386–396.
 -/
 
 public section
@@ -123,6 +137,21 @@ variable {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
 theorem multivariateGaussianPDFReal_def (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     multivariateGaussianPDFReal m S = fun x => (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) *
       S.det ^ (-(1 : ℝ) / 2) * exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := (rfl)
+
+/-- On the zero-dimensional Euclidean space, the real Gaussian density is identically one. -/
+@[simp]
+theorem multivariateGaussianPDFReal_of_isEmpty [IsEmpty ι]
+    (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal m S x = 1 := by
+  have hx : x - m = 0 := Subsingleton.elim _ _
+  simp [multivariateGaussianPDFReal_def, Matrix.det_isEmpty, hx]
+
+/-- In positive dimension, the real Gaussian density at zero covariance is identically zero. -/
+@[simp]
+theorem multivariateGaussianPDFReal_zero_covariance [Nonempty ι]
+    (m x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal m (0 : Matrix ι ι ℝ) x = 0 := by
+  rw [multivariateGaussianPDFReal_def, Matrix.det_zero, Real.zero_rpow (by norm_num)]
+  ring
 
 /-- The `ℝ≥0∞`-valued density is the `ENNReal.ofReal` lift of the real-valued one. -/
 theorem multivariateGaussianPDF_def (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
@@ -355,6 +384,53 @@ theorem map_smul_stdGaussian_eq_withDensity_norm (E : Type*) [NormedAddCommGroup
   rw [← ENNReal.ofReal_mul (abs_nonneg _), hdet, hnorm, ← mul_assoc, mul_comm ((c ^ 2) ^ _),
     ← Real.mul_rpow (by positivity) (sq_nonneg c)]
 
+section Translation
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **Cameron–Martin formula in finite dimension.** The translate of the standard Gaussian by
+`δ` is the standard Gaussian weighted by `exp (⟪z, δ⟫ - ‖δ‖² / 2)`. -/
+theorem map_add_right_stdGaussian_eq_withDensity (δ : E) :
+    (stdGaussian E).map (· + δ) =
+      (stdGaussian E).withDensity fun z => ENNReal.ofReal (exp (⟪z, δ⟫ - ‖δ‖ ^ 2 / 2)) := by
+  set C : ℝ := (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2)
+  -- The isotropic exponent at `z - δ` is the one at `z` plus the Cameron–Martin exponent.
+  have hexp : ∀ z : E, -‖z - δ‖ ^ 2 / 2 = -‖z‖ ^ 2 / 2 + (⟪z, δ⟫ - ‖δ‖ ^ 2 / 2) := fun z => by
+    rw [norm_sub_sq_real]
+    ring
+  rw [stdGaussian_eq_withDensity_norm E, Measure.map_add_right_withDensity,
+    ← withDensity_mul volume (by fun_prop) (by fun_prop)]
+  refine withDensity_congr_ae (.of_forall fun z => ?_)
+  simp only [Pi.mul_apply]
+  rw [← ENNReal.ofReal_mul (by positivity), hexp, exp_add, mul_assoc]
+
+/-- **Cameron–Martin formula in finite dimension, integral form.** For every function `g` with
+values in a real normed space, the Bochner integral of `g` under the standard Gaussian translated
+by `δ` is that of `g` weighted by `exp (⟪z, δ⟫ - ‖δ‖² / 2)`. This is an identity of Lean's
+totalized integrals: it needs no measurability or integrability of `g`, and when one side is not
+integrable both sides are `0`. -/
+theorem integral_comp_add_right_stdGaussian {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (δ : E) :
+    ∫ z, g (z + δ) ∂stdGaussian E =
+      ∫ z, exp (⟪z, δ⟫ - ‖δ‖ ^ 2 / 2) • g z ∂stdGaussian E := by
+  have hmap := (MeasurableEquiv.addRight δ).measurableEmbedding.integral_map
+    (μ := stdGaussian E) g
+  rw [MeasurableEquiv.coe_addRight] at hmap
+  rw [← hmap, map_add_right_stdGaussian_eq_withDensity,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+      (.of_forall fun _ => exp_nonneg _)]
+
+/-- The Cameron–Martin density `exp (⟪z, δ⟫ - ‖δ‖² / 2)` is integrable for the standard
+Gaussian. -/
+theorem integrable_exp_inner_sub_stdGaussian (δ : E) :
+    Integrable (fun z => exp (⟪z, δ⟫ - ‖δ‖ ^ 2 / 2)) (stdGaussian E) :=
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity
+    (map_add_right_stdGaussian_eq_withDensity δ) (by fun_prop)
+    (.of_forall fun _ => exp_nonneg _)
+
+end Translation
+
 /-- The standard Gaussian measure on a finite-dimensional real inner product space has full
 support. -/
 @[simp]
@@ -382,6 +458,14 @@ theorem support_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpac
   rw [← e.coe_toHomeomorph]
   rw [Measure.support_map_homeomorph, hsupport]
   exact Set.image_univ_of_surjective e.surjective
+
+/-- The standard Gaussian measure on a finite-dimensional real inner product space is positive on
+nonempty open sets. -/
+instance isOpenPosMeasure_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    (stdGaussian E).IsOpenPosMeasure where
+  open_pos U hU := fun ⟨z, hz⟩ =>
+    ((Measure.mem_support_iff_forall z).1 (by simp) U (hU.mem_nhds hz)).ne'
 
 /-- The support of a multivariate Gaussian measure with positive-semidefinite covariance is the
 affine range of its covariance. -/
@@ -466,6 +550,57 @@ theorem multivariateGaussian_eq_withDensity (hS : S.PosDef) (m : EuclideanSpace 
   rw [← ENNReal.ofReal_mul (by positivity), hnorm, abs_of_pos (by positivity), hdetR, hrpow]
   congr 1
   ring
+
+/-- The density of a nondegenerate multivariate Gaussian law has total mass `1`. -/
+@[simp]
+theorem lintegral_multivariateGaussianPDF_eq_one (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫⁻ x, multivariateGaussianPDF m S x = 1 := by
+  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
+    ← multivariateGaussian_eq_withDensity hS, measure_univ]
+
+/-- The real density of a nondegenerate multivariate Gaussian law is integrable. -/
+theorem integrable_multivariateGaussianPDFReal (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    Integrable (multivariateGaussianPDFReal m S) := by
+  simpa using integrable_toReal_of_lintegral_ne_top (μ := volume)
+    (measurable_multivariateGaussianPDF m S).aemeasurable
+    (by simp [lintegral_multivariateGaussianPDF_eq_one hS m])
+
+/-- The real density of a nondegenerate multivariate Gaussian law integrates to `1`. -/
+theorem integral_multivariateGaussianPDFReal_eq_one (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫ x, multivariateGaussianPDFReal m S x = 1 := by
+  simp_rw [← toReal_multivariateGaussianPDF]
+  rw [integral_toReal (measurable_multivariateGaussianPDF m S).aemeasurable
+    (.of_forall fun x ↦ multivariateGaussianPDF_lt_top m S x),
+    lintegral_multivariateGaussianPDF_eq_one hS m, ENNReal.toReal_one]
+
+/-- **The Gaussian normalizing constant.** For positive definite `S`, the integral of
+`exp (-⟪x - m, S⁻¹ (x - m)⟫ / 2)` is the reciprocal of the prefactor
+`(2π)^(-d/2) (det S)^(-1/2)` of the density. -/
+theorem integral_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫ x, exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) =
+      ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2))⁻¹ :=
+  eq_inv_of_mul_eq_one_right <| by
+    simpa only [multivariateGaussianPDFReal_def, integral_const_mul] using
+      integral_multivariateGaussianPDFReal_eq_one hS m
+
+/-- For positive definite `S`, `exp (-⟪x - m, S⁻¹ (x - m)⟫ / 2)` is integrable. -/
+theorem integrable_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    Integrable fun x ↦ exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := by
+  refine Integrable.of_integral_ne_zero ?_
+  rw [integral_exp_neg_inner_div_two hS m]
+  have := hS.det_pos
+  positivity
+
+/-- **A nondegenerate Gaussian law is a Gibbs measure.** For positive definite `S`,
+`N(m, S)` is Lebesgue measure tilted by `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, whose normalizing
+constant is `TauCeti.Probability.integral_exp_neg_inner_div_two`. -/
+theorem multivariateGaussian_eq_tilted (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m S =
+      volume.tilted fun x ↦ -⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2 := by
+  rw [multivariateGaussian_eq_withDensity hS, Measure.tilted, integral_exp_neg_inner_div_two hS m,
+    multivariateGaussianPDF_def, multivariateGaussianPDFReal_def]
+  refine withDensity_congr_ae (.of_forall fun x ↦ ?_)
+  field_simp
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι}
 

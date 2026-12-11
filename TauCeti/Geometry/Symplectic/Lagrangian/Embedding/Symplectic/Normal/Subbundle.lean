@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Bundle
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The symplectic normal bundle as a subbundle of the ambient tangent bundle
@@ -27,7 +28,10 @@ of the pulled-back tangent bundle `f *ᵖ TN`, carrying the restriction of `σ` 
 
 The projection of `T_(f x) N` onto `(T_x M)^σ` along the tangent space
 (`TauCeti.SmoothEmbedding.symplecticNormalProjection`) sends `v` to the symplectic representative
-of its normal class. For a `C^n` embedding with `m + 1 ≤ n` and `m + 1 ≤ ∞` (so `m` is finite or
+of its normal class. With the tangential part (`TauCeti.SmoothEmbedding.symplecticTangentialPart`)
+it splits `T_(f x) N` as `T_x M × (T_x M)^σ`
+(`TauCeti.SmoothEmbedding.isInvertible_symplecticTangentialPart_prod_symplecticNormalProjection`).
+For a `C^n` embedding with `m + 1 ≤ n` and `m + 1 ≤ ∞` (so `m` is finite or
 `∞`, not analytic) it is a `C^m` self-map of `f *ᵖ TN`, since the symplectic representatives are
 (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalRepresentative_normalClass`). The symplectic
 normal spaces are its ranges, of constant rank, so they have `C^m` local frames by
@@ -71,6 +75,8 @@ of normal frame is used.
 
 ## Main results
 
+* `TauCeti.SmoothEmbedding.isInvertible_symplecticTangentialPart_prod_symplecticNormalProjection`:
+  the tangential part and the symplectic projection split the ambient tangent space.
 * `TauCeti.SmoothEmbedding.hasLocalContMDiffSubbundleFrames_symplecticNormalSpace`: the symplectic
   normal spaces have `C^m` local frames in `f *ᵖ TN`.
 * `TauCeti.SmoothEmbedding.symplecticNormalContMDiffVectorBundle`: they form a `C^m` vector
@@ -169,6 +175,34 @@ theorem symplecticNormalProjection_surjective (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     Surjective (f.symplecticNormalProjection h x hn) :=
   Submodule.projectionOntoL_surjective _
+
+/-- An ambient tangent vector is the image of its tangential part plus its symplectic projection:
+`v = df_x u + w` with `u ∈ T_x M` and `w ∈ (T_x M)^σ`. -/
+theorem mfderiv_symplecticTangentialPart_add_symplecticNormalProjection [FiniteDimensional ℝ E]
+    (f : SmoothEmbedding I J n M N) (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
+    (v : TangentSpace J (f x)) :
+    mfderiv I J f x (symplecticTangentialPart σ f x v) +
+      (f.symplecticNormalProjection h x hn v : TangentSpace J (f x)) = v := by
+  rw [mfderiv_symplecticTangentialPart f h x hn, coe_symplecticNormalProjection_apply,
+    sub_add_cancel]
+
+/-- The tangential part and the symplectic projection split the ambient tangent space along a
+symplectic submanifold: together they form an invertible map
+`T_(f x) N → T_x M × (T_x M)^σ`. -/
+theorem isInvertible_symplecticTangentialPart_prod_symplecticNormalProjection
+    [FiniteDimensional ℝ E] (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
+    ((symplecticTangentialPart σ f x).prod (f.symplecticNormalProjection h x hn)).IsInvertible := by
+  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 <|
+    (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  · rw [Module.finrank_prod, add_comm]
+    exact (f.finrank_symplecticNormalSpace_add_finrank hσ x hn).symm
+  -- A vector with zero symplectic projection is tangent, `df_x u`, and its tangential part is `u`.
+  obtain ⟨u, rfl⟩ := (f.symplecticNormalProjection_eq_zero_iff h x hn v).1 (congrArg Prod.snd hv)
+  have hu := congrArg Prod.fst hv
+  simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_coe,
+    symplecticTangentialPart_mfderiv f h x hn] at hu
+  simp [hu]
 
 end Pointwise
 
@@ -476,6 +510,14 @@ theorem symplecticNormalSpaceFlat_apply (f : SmoothEmbedding I J n M N) (hσ : �
     f.symplecticNormalSpaceFlat hσ x hn v w = SmoothBundleForm.eval₂ σ (f x) v w := by
   simp [symplecticNormalSpaceFlat]
 
+omit [FiniteDimensional ℝ V] in
+/-- The fibre form of the symplectic normal bundle is skew-symmetric. -/
+theorem symplecticNormalSpaceFlat_swap (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate)
+    (x : M) (hn : n ≠ 0) (v w : f.symplecticNormalSpace hσ x hn) :
+    f.symplecticNormalSpaceFlat hσ x hn v w = -f.symplecticNormalSpaceFlat hσ x hn w v := by
+  rw [symplecticNormalSpaceFlat_apply, symplecticNormalSpaceFlat_apply,
+    SmoothBundleForm.eval₂_swap]
+
 /-- **The fibre form is nondegenerate.** On the symplectic normal space of a symplectic
 submanifold embedding, the flat map of `σ` is injective: a vector pairing to zero under `σ` with
 every symplectic normal vector is zero. -/
@@ -552,7 +594,7 @@ theorem exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq {r : ℕ}
   exact Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq
     (trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀)
     (f.contMDiff_symplecticNormalSpaceFlat h hn hm hm' hr).contMDiffOn (-1)
-    (fun x _ u v ↦ by simpa using ((f.symplecticNormalSpaceForm h x hn).neg_eq v u).symm)
+    (fun x _ u v ↦ by simpa using f.symplecticNormalSpaceFlat_swap hσ x hn u v)
     (mem_baseSet_trivializationAt _ _ x₀) (f.symplecticNormalSpaceFlat_injective h x₀ hn)
 
 end Flat

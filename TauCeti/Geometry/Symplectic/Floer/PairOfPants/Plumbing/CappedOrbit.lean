@@ -49,6 +49,10 @@ counts of the broken compositions of the pair-of-pants product.
 
 ## Main results
 
+* `TauCeti.Floer.setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc`: the
+  symplectic area plus the Hamiltonian terms at the loops of the four ends is the combination of
+  the capped actions, with no Floer equation involved.
+
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`: the
@@ -80,10 +84,14 @@ namespace TauCeti.Floer
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] {q : Puncture} {L : ℝ}
 
-/-- The symplectic area plus the Hamiltonian terms at loops `xa`, `xb` of the four outer ends of a
-plumbed sphere is the combination of the asymptotic capped actions at these loops, for the caps of
-`TauCeti.Floer.setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc`. -/
-private theorem integral_add_sum_add_sum_eq_asymptoticCappedAction
+/-- **The topological energy of a plumbed sphere through the caps of its ends.** The symplectic
+area of a map `u` of the plumbed four-punctured sphere, plus the Hamiltonian terms at any loops
+`xa`, `xb` of its four outer ends, with the sign `+` on the inputs and `-` on the output, is the
+asymptotic capped actions of the three inputs at these loops minus that of the output, for the caps
+of `TauCeti.Floer.setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc`: the inputs
+capped by `D₀`, `D₁` and `D` followed by `u` along their ends, the output by the cap glued from them
+along `u` (`TauCeti.Floer.plumbedGluedDisc`) followed by `u` along the output end. -/
+theorem setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc
     [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hq : q ≠ inf)
     {r : Puncture} (hrq : r ≠ q) (hr : r ≠ inf) (hL : 4 < L) {Ha Hb : Puncture → ℝ → M → ℝ}
     {u : ℝ × ℝ → M}
@@ -215,8 +223,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymp
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
           z (u z) := by
   rw [hω.integral_floerEnergyDensity_plumbedPerturbation hq hHa hHb hHas hHbs hab hL hBa hBb hu hxa
-    hxb hE hA, integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD
-      h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb]
+    hxb hE hA, setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
+      hL hu hA hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb]
 
 /-- **The energy cutoff on a plumbed four-punctured sphere.** Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, the
@@ -275,15 +283,16 @@ theorem
           (xb inf) + (∑ p, Ba p + ∑ p, Bb p) := by
   have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_le hq hHa hHb
     hHas hHbs hab hL hBa hBb hu hxa hxb hE hA)).2
-  have heq := integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD
-    h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb (Ha := Ha) (Hb := Hb)
+  have heq := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
+    hL hu hA hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb (Ha := Ha) (Hb := Hb)
   linarith
 
 /-- **The capped asymptotic actions of a Floer solution on a plumbed sphere are bounded below.**
 Under the hypotheses of
-`IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, let
-`u` solve the Floer equation `(du - X_K)^{0,1} = 0` for almost complex structures `J z` on the
-tangent spaces `T_{u(z)} M` tamed by the two-form. Then the asymptotic capped actions of the three
+`IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, other
+than the integrability of the energy density, let `u` solve the Floer equation
+`(du - X_K)^{0,1} = 0` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed
+by the two-form. Then the asymptotic capped actions of the three
 inputs minus that of the output, capped by the cap glued from the input caps along `u`, is at least
 `-(∑ p, Ba p + ∑ p, Bb p)`, whatever the neck length `L > 4`: the action of the output, so capped,
 is at most the sum of the capped actions of the inputs plus that constant. -/
@@ -302,12 +311,6 @@ theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPert
       (q.plumbingMap L (p.cylindricalEndLift (↑R + ↑t * Complex.I))))) atTop (𝓝 (xa p t)))
     (hxb : ∀ p, p ≠ q → ∀ t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (xb p t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-        Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
@@ -345,8 +348,8 @@ theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPert
         asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
           (xb inf) := by
   have h := hω.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation hq hHa hHb hHas
-    hHbs hab hL hBa hBb hu hxa hxb hE hA hJ hfloer
-  rwa [integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD h₀₁ h₁₀
-    h₀ h₁ hDr hs₀ hs₁ xa xb] at h
+    hHbs hab hL hBa hBb hu hxa hxb hA hJ hfloer
+  rwa [setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr hL hu hA
+    hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb] at h
 
 end TauCeti.SmoothTwoForm

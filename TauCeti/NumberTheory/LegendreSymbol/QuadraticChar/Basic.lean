@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.JacobiSum.Basic
 
 /-!
@@ -32,8 +33,15 @@ character also sums to zero against any dilation or translation, since it is non
 * `TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add`: `∑ᵤ (χ(u) χ(u + c))² = q - 2` for
   `c ≠ 0`.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
+* `TauCeti.quadraticChar_sub_comm`: when `-1` is a square, `χ(a - b) = χ(b - a)`.
+* `TauCeti.two_mul_ite_quadraticChar_eq_one`: the indicator of `χ(a) = 1` is
+  `(1 + χ(a) - [a = 0]) / 2`.
+* `TauCeti.FiniteField.isSquare_neg_one_iff_natCard`: `-1` is a square in a finite field with `q`
+  elements exactly when `q ≢ 3 (mod 4)`.
 * `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
   other than `2` is not the trivial character.
+* `MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar`: the quadratic characters of a finite field
+  with values in any commutative ring are the trivial character and `χ` read in that ring.
 -/
 
 public section
@@ -138,6 +146,21 @@ theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) 
   rw [h, sum_quadraticChar_mul_sub hF c]
   simp [hc]
 
+/-- When `-1` is a square, the quadratic character takes the same value at `a - b` and `b - a`. -/
+theorem quadraticChar_sub_comm (h : IsSquare (-1 : F)) (a b : F) :
+    quadraticChar F (a - b) = quadraticChar F (b - a) := by
+  rw [MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub,
+    (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr h, one_mul]
+
+/-- The indicator of `χ(a) = 1` is `(1 + χ(a) - [a = 0]) / 2`, since `χ` takes the values `±1` away
+from `0`. -/
+theorem two_mul_ite_quadraticChar_eq_one (a : F) :
+    2 * (if quadraticChar F a = 1 then 1 else 0 : ℤ) =
+      1 + quadraticChar F a - if a = 0 then 1 else 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  · rcases quadraticChar_dichotomy ha with h | h <;> simp [h, ha]
+
 /-- In odd characteristic, the quadratic character read in a nontrivial ring `R` of
 characteristic other than `2` is not the trivial character. -/
 theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
@@ -147,5 +170,43 @@ theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
   refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
   rw [MulChar.ringHomComp_apply, ha, map_neg, map_one]
   exact mt neg_one_eq_one_iff.mp hR
+
+/-- In a finite field with `q` elements, `-1` is a square exactly when `q ≢ 3 (mod 4)`. This is
+Mathlib's `FiniteField.isSquare_neg_one_iff` stated with `Nat.card`. -/
+theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K] :
+    IsSquare (-1 : K) ↔ Nat.card K % 4 ≠ 3 := by
+  have := Fintype.ofFinite K
+  rw [FiniteField.isSquare_neg_one_iff, Nat.card_eq_fintype_card]
+
+/-- **The quadratic characters of a finite field**: a multiplicative character of a finite field
+`F` with values in a commutative ring `R` takes values in `{0, 1, -1}` exactly when it is the
+trivial character or the quadratic character of `F` read in `R`. When `F` has characteristic two,
+these two characters coincide. For `F = ZMod p` this classifies the quadratic Dirichlet characters
+of prime level `p`. -/
+theorem _root_.MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar {R : Type*} [CommRing R]
+    (χ : MulChar F R) :
+    χ.IsQuadratic ↔ χ = 1 ∨ χ = (quadraticChar F).ringHomComp (Int.castRingHom R) := by
+  refine ⟨fun hχ ↦ ?_, ?_⟩
+  · rcases eq_or_ne (ringChar F) 2 with hF | hF
+    · -- In characteristic two every unit is a square, so `χ` is trivial.
+      refine Or.inl (MulChar.ext fun u ↦ ?_)
+      obtain ⟨s, hs⟩ := FiniteField.isSquare_of_char_two hF (u : F)
+      have hs' : IsUnit s := isUnit_of_mul_isUnit_left (by rw [← hs]; exact u.isUnit)
+      rw [MulChar.one_apply_coe, hs, ← sq]
+      exact MulChar.apply_sq_eq_one_of_sq_eq_one hχ.sq_eq_one hs'
+    obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Fˣ)
+    -- `χ` is determined by its value `±1` at the generator `g`, and `η(g) = -1`.
+    have hη : quadraticChar F g = -1 := by
+      refine ((quadraticChar_isQuadratic F).apply_eq_one_or_eq_neg_one g.isUnit).resolve_left
+        fun h ↦ quadraticChar_ne_one hF ?_
+      rw [MulChar.eq_iff hg, h, MulChar.one_apply_coe]
+    rcases hχ.apply_eq_one_or_eq_neg_one g.isUnit with h | h
+    · exact Or.inl ((MulChar.eq_iff hg _ _).mpr (by rw [h, MulChar.one_apply_coe]))
+    · refine Or.inr ((MulChar.eq_iff hg _ _).mpr ?_)
+      rw [h, MulChar.ringHomComp_intCast_apply_of_apply_eq (R' := R) (quadraticChar F) hη,
+        Int.cast_neg, Int.cast_one]
+  · rintro (rfl | rfl)
+    · exact MulChar.isQuadratic_one
+    · exact (quadraticChar_isQuadratic F).comp _
 
 end TauCeti

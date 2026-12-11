@@ -12,12 +12,14 @@ import TauCeti.MeasureTheory.Group.Integral
 /-!
 # Schur's orthogonality relation for an idempotent kernel
 
-Let `G` be a group with a measure `μ` invariant under left translations and under inversion (for
-example, a Haar measure of a unimodular locally compact group), and `e` an idempotent kernel on `G`
+Let `G` be a first countable topological group with its Borel σ-algebra and measurable
+multiplication, `μ` an s-finite measure invariant under left translations and under inversion (for
+example, a Haar measure of a unimodular second countable locally compact group), and `e` an
+idempotent kernel on `G`
 (`TauCeti.IsIdempotentKernel`). Write `(F ⋆ x) y = ∫ a, x a⁻¹ • F (y * a) ∂μ` for the convolution
 of a function `F` with an integrable function `x`. For an integrable `x : G → ℂ` with `e ⋆ x = x`,
-a function in the minimal right ideal `e ⋆ L¹(G, μ)` of the convolution algebra, the left
-translates of `x` have the inner products of the matrix coefficient `e / e 1`:
+a function in the minimal right ideal `e ⋆ L¹(G, μ)` of the convolution algebra, the inner
+products of the left translates of `x` are the matrix coefficient `e / e 1` times `∫ ‖x‖²`:
 
 ```text
 ∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ = e (a⁻¹ * b) / e 1 * ∫ ‖x‖².
@@ -60,6 +62,7 @@ is reproduced from the left as well, and the minimality of `e`
   minimality of the kernel identifies it. The local adaptation runs the argument directly on `G`,
   with the right reproduction obtained from the composition law of `TauCeti.rightRegularIntegral`
   and the minimality step isolated as `TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq`.
+* Adapted from TauCetiProject/TauCeti#50184 by righi.
 -/
 
 public section
@@ -77,9 +80,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [FirstCountableTopology G] [MeasurableSpace G] [BorelSpace G] [MeasurableMul₂ G]
   {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsInvInvariant] [SFinite μ] {e x : G → ℂ}
 
-/-- **Schur's orthogonality relation.** If `e` is an idempotent kernel for an s-finite measure
-invariant under left translations and inversion, and `x` is integrable with `e ⋆ x = x`, the left
-translates of `x` have the inner products of the matrix coefficient `e / e 1`:
+/-- **Schur's orthogonality relation.** Let `G` be a first countable topological group with its
+Borel σ-algebra and measurable multiplication, and `e` an idempotent kernel for an s-finite measure
+invariant under left translations and inversion. If `x` is integrable with `e ⋆ x = x`, the inner
+products of the left translates of `x` are the matrix coefficient `e / e 1` times `∫ ‖x‖²`:
 `∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ = e (a⁻¹ * b) / e 1 * ∫ ‖x‖²`. -/
 theorem integral_mul_conj_left_translate_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (a b : G) :
@@ -88,11 +92,12 @@ theorem integral_mul_conj_left_translate_eq (he : IsIdempotentKernel e μ) (hx :
   -- The autocorrelation `K = ρ(x) (conj ∘ x)` is bounded, continuous and reproduced by `e` from
   -- both sides, so it is the multiple `K t = e t⁻¹ / e 1 * K 1` (`eq_div_mul_of_integral_mul_eq`).
   set K : G → ℂ := fun t => ∫ g, x g * conj (x (t * g)) ∂μ with hK
-  obtain ⟨F, hF⟩ : ∃ F : G →ᵇ ℂ, ⇑F = fun y => conj (x y) :=
-    ⟨.ofNormedAddCommGroup (fun y => conj (x y))
-      (Complex.continuous_conj.comp (he.continuous_of_convolution_eq hx hex)) _
-      fun y => by simpa only [Complex.norm_conj] using he.norm_le_of_convolution_eq hx hex y,
-      BoundedContinuousFunction.coe_ofNormedAddCommGroup _ _ _ _⟩
+  -- `x = ρ(x ∘ inv) e` is bounded and continuous, and so is its conjugate `F`.
+  let X := rightRegularIntegral (fun a => x a⁻¹) μ he.toBCF
+  have hX : ⇑X = x := he.coe_rightRegularIntegral_comp_inv_toBCF hx hex
+  let F : G →ᵇ ℂ := X.comp conj Complex.isometry_conj.lipschitzWith
+  have hF : ⇑F = fun y => conj (x y) := funext fun y => by
+    simp only [F, BoundedContinuousFunction.comp_apply, hX]
   have hKρ : ⇑(rightRegularIntegral x μ F) = K := funext fun t => by
     rw [rightRegularIntegral_apply hx, hF, hK]
   -- `x y = ∫ s, e s * x (s⁻¹ * y)`, after the substitution `a ↦ y⁻¹ * s`.

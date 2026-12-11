@@ -256,15 +256,11 @@ theorem exists_slab_potentialVariations_range_trajectoryOperator_sup_span_eq_top
       hbot htop hAL hat ht htb fun z hz ↦ hlt z (hS z hz)).ge.trans <| sup_le_sup_left
         (potentialVariations_le_iff.2 fun h hh hc hU hγ _ hg ↦
           Submodule.subset_span (s := G) ⟨h, hh, hc, hU, hγ, hg⟩) _
-  obtain ⟨t, htG, hspan⟩ := Submodule.exists_finset_subset_sup_span_eq_top hG
-  set g := fun i : Fin t.card ↦ (t.equivFin.symm i : Lp (WithLp 2 (E × ℝ)) 2
-    (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)))
-  have hg : range g = t :=
-    (EquivLike.range_comp (Subtype.val : t → _) t.equivFin.symm).trans Subtype.range_coe
-  choose h hh using fun i ↦ htG (t.equivFin.symm i).property
+  obtain ⟨N, g, hgG, hspan⟩ := Submodule.exists_fin_sup_span_range_eq_top hG
+  choose h hh using hgG
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_forall_fderiv_add_sum_slab_lt (hf.of_le hn1) hS hlt
     (fun i ↦ (hh i).1.of_le hn1) (fun i ↦ (hh i).2.1) fun i ↦ (hh i).2.2.1
-  exact ⟨t.card, h, g, hh, hg ▸ hspan, ε, hε, hsmall⟩
+  exact ⟨N, h, g, hh, hspan, ε, hε, hsmall⟩
 
 /-! ### Local parametric transversality -/
 
@@ -410,7 +406,7 @@ theorem exists_slab_potentialVariations_isNowhereDense_forall_surjective_traject
     (hq'.comp (φ := WithLp.ofLp) (b := WithLp.toLp 2 (q, 1)) (hφ _) (hinv _)) hbot htop ?_
     ht₁ ht ht₂    (S := {z | z.2 ∈ Ioo 0 1}) (fun z hz ↦ ⟨ht₁.trans_lt hz.1, hz.2.trans_le ht₂⟩) hlt
   rw [hind hp', hind hq', morseIndex_continuationPotential_zero hC hf₀ hp.contDiffAt,
-    morseIndex_continuationPotential_one hC hf₁ hq.contDiffAt]
+    morseIndex_continuationPotential_one hC.le hf₁ hq.contDiffAt]
   exact hk
 
 end TauCeti

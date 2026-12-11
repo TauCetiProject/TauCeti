@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
-# Scalar extension of images and powers of submodules
+# Scalar extension of images, products and powers of submodules
 
 For submodules of modules over a commutative algebra, `Submodule.tensorProductMap` compares
 their tensor product over the base ring with the ambient tensor product over the algebra.
@@ -20,7 +20,8 @@ Its range is the bilinear image, using Mathlib's `TensorProduct.mapOfCompatibleS
 `TensorProduct.mapIncl`, and `TensorProduct.map₂_eq_range_lift_comp_mapIncl`.
 
 Extension of scalars commutes with taking images of submodules under linear maps, and preserves
-powers of submodules of an algebra. The latter applies, in particular, to the homogeneous pieces of
+products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
+`Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
 tensor and exterior algebras, defined as powers of their generators.
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
@@ -219,6 +220,15 @@ end Multiplication
 
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [Semiring B]
 variable [Algebra R A] [Algebra R B]
+
+/-- Extension of scalars preserves products of submodules of an algebra. -/
+@[simp]
+theorem baseChange_mul (p q : Submodule R B) :
+    (p * q).baseChange A = p.baseChange A * q.baseChange A := by
+  conv_lhs => rw [← p.span_eq, ← q.span_eq, span_mul_span, baseChange_span]
+  rw [baseChange_eq_span, baseChange_eq_span, map_coe, map_coe, span_mul_span]
+  exact congrArg (span A)
+    (Set.image_mul (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B))
 
 /-- Extension of scalars preserves powers of submodules of an algebra. -/
 @[simp]

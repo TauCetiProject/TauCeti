@@ -18,8 +18,10 @@ public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -57,7 +59,8 @@ concrete p-adic norm and valuation APIs.
   formula for `IsDiscreteValuationRing.addVal` on `𝒪[ℚ_[p]]`. `Padic.natCastValuation_self` and
   `Padic.natCastValuation_two` are the two values `natCastValuation` takes on the residue prime and
   on `2`; by the latter, `Padic.isUnit_two_integerRing` shows that `2` is a unit of the integer
-  ring for odd `p`.
+  ring for odd `p`, and `Padic.not_ringChar_residueField_dvd_two` that the residue characteristic
+  does not divide `2`.
 * `TauCeti.Padic.irreducible_natCast_self` shows that the residue prime is a uniformizer of
   the integer ring, `TauCeti.Padic.irreducible_intCast_mul_natCast_self` that so is its product
   with an integer prime to `p`. `TauCeti.padicPrimeUnit p` is `p` as a unit of `ℚ_[p]`,
@@ -161,9 +164,8 @@ of norm at most `1`. -/
 theorem integerRing_eq_subring : 𝒪[ℚ_[p]] = PadicInt.subring p := by
   ext x
   rw [Valuation.mem_integer_iff, PadicInt.mem_subring_iff]
-  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one]
-  simpa using (not_congr (Padic.norm_lt_norm_iff_mulValuation_lt
-    (x := (1 : ℚ_[p])) (y := x))).symm
+  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one,
+    Padic.mulValuation_le_one_iff]
 
 /-- The ring of integers of `ℚ_[p]` for its valuative relation is `ℤ_[p]`. -/
 noncomputable def integerRingEquiv : 𝒪[ℚ_[p]] ≃+* ℤ_[p] :=
@@ -246,6 +248,11 @@ variable {p} in
 theorem isUnit_two_integerRing (hp : p ≠ 2) : IsUnit (2 : 𝒪[ℚ_[p]]) :=
   (TauCeti.natCastValuation_eq_zero_iff (K := ℚ_[p]) 2 (by norm_num)).mp
     (natCastValuation_two p hp)
+
+variable {p} in
+/-- For an odd prime `p`, the residue characteristic of `ℚ_[p]` does not divide `2`. -/
+theorem not_ringChar_residueField_dvd_two (hp : p ≠ 2) : ¬ ringChar 𝓀[ℚ_[p]] ∣ 2 :=
+  IsLocalRing.isUnit_natCast_iff_not_dvd.1 (by exact_mod_cast isUnit_two_integerRing hp)
 
 variable {p} in
 /-- A square root in `ℚ_[p]` of an integer is a `p`-adic integer, so an integer that is not a

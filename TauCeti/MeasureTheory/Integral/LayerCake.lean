@@ -9,6 +9,10 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Data.Set.SymmDiff
 -- Proof-only: integrability of a real power on a bounded interval.
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+-- Proof-only: the integral of `exp (a t)` over `(0, ∞)` for `a < 0`.
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+-- Proof-only: integrability of `exp (-b t)` on `(0, ∞)` for `b > 0`.
+import Mathlib.MeasureTheory.Integral.ExpDecay
 -- Proof-only: the layer-cake formula for a power and the power integral on `(0, a)`.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 -- Proof-only: the integrability of indicators of bounded intervals.
@@ -61,7 +65,10 @@ A dyadic discretization of the layer-cake formula bounds `∫ ((f - m)⁺) ^ s` 
 `∑_{k ∈ ℤ} 4 ^ s 2 ^ {k s} ν {f ≥ m + 2 ^ {k + 1}}`, the form in which Maz'ya's truncation method
 sums weak-type estimates over dyadic heights. A discretization at the integer heights bounds
 `∫ exp (-f)` for `f ≥ 0` by `exp (-N) ν(univ) + ∑_{j < N} exp (-j) ν {f < j + 1}`, which turns
-measure bounds for the sublevel sets of `f` into bounds for exponential integrals.
+measure bounds for the sublevel sets of `f` into bounds for exponential integrals. In the other
+direction, an exponential tail `ν {t < g} ≤ a exp (-c t)` of `g ≥ 0` bounds the exponential
+moments `∫ exp (σ g) ≤ ν(univ) + a σ / (c - σ)` for `0 ≤ σ < c`, as in the John–Nirenberg
+inequality.
 For `ℝ≥0∞`-valued functions, `N > 1` and `p > 0`, the dyadic layer-cake bounds
 `∫_S fᵖ ≤ μ S + Nᵖ ∑ₖ N^{kp} μ(S ∩ {Nᵏ < f})` and
 `∑ₖ N^{kp} μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ` compare the weighted sums of the measures of the
@@ -82,8 +89,17 @@ the integrals of functions with values in `[0, 1]`, with the constant `δ` paid 
 the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`.
 
+A good-`λ` inequality `μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` for all `t > 0`, with `0 ≤ p`,
+`0 < θ < ∞` and `η θ ^ p < 1`, integrates against `p t ^ (p - 1) dt` to the bound
+`∫ M ^ p ≤ (1 - η θ ^ p)⁻¹ (θ / δ) ^ p ∫ B ^ p` whenever `∫ M ^ p` is finite. This is the
+step of the good-`λ` method of Burkholder and Gundy that turns distributional estimates for
+maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
+
 ## Main statements
 
+* `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
+  against a weight, as the integral over the levels of its integrals over the superlevel sets of
+  the weight;
 * `TauCeti.lintegral_mul_eq_lintegral_lintegral_measure_inter` — the integral of a product of
   nonnegative functions, as a double integral of intersections of superlevel sets;
 * `TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff` — the `L¹` distance of two real
@@ -123,6 +139,8 @@ the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-
   level sets `S ∩ {Nᵏ < f}` as the integral over `S` of the weighted indicator series of `f`;
 * `Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt` — a layer-cake bound for
   `∫ exp (-f)` through the sublevel sets of `f` at the integer heights `j + 1`, `j < N`;
+* `Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le` — exponential moments of a
+  nonnegative function with exponentially decaying tails;
 * `TauCeti.integral_indicator_Iio_sub_indicator_Iio_zero` — the signed layer-cake representation
   `a = ∫ (1_{t < a} - 1_{t < 0}) dt` of a real number, with
   `TauCeti.integral_abs_indicator_Iio_sub_indicator_Iio_zero` computing the `L¹` norm `|a|` of
@@ -133,7 +151,13 @@ the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-
 * `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
   formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
-  extends from sets to functions with values at most `1`.
+  extends from sets to functions with values at most `1`;
+* `TauCeti.lintegral_div_rpow_le_of_measure_lt_le` — a distributional domination
+  `μ {M > θ t} ≤ η μ {M > t} + μ {B > δ t}` integrates to
+  `∫ (M / θ) ^ p ≤ η ∫ M ^ p + ∫ (B / δ) ^ p`;
+* `TauCeti.lintegral_rpow_le_of_goodLambda` and `TauCeti.eLpNorm_le_of_goodLambda` — a good-`λ`
+  inequality `μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` with `0 < θ < ∞` and `η θ ^ p < 1` bounds
+  `‖M‖_p` by a multiple of `‖B‖_p` whenever `‖M‖_p` is finite.
 -/
 
 public section
@@ -146,6 +170,25 @@ open scoped ENNReal NNReal symmDiff
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
+levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:
+
+`∫⁻ x, Φ x * h x ∂m = ∫⁻ t > 0, ∫⁻ x in {x | ofReal t ≤ Φ x}, h x ∂m`.
+
+This is the layer-cake formula for `Φ` against the measure with density `h`. -/
+theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α)
+    {Φ h : α → ℝ≥0∞} (hΦ : AEMeasurable Φ m) (hh : AEMeasurable h m) :
+    ∫⁻ x, Φ x * h x ∂m = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m := by
+  calc ∫⁻ x, Φ x * h x ∂m = ∫⁻ x, Φ x ∂m.withDensity h := by
+        rw [lintegral_withDensity_eq_lintegral_mul₀ hh hΦ]
+        simp only [Pi.mul_apply, mul_comm]
+    _ = ∫⁻ t in Ioi 0, m.withDensity h {x | ENNReal.ofReal t ≤ Φ x} :=
+        lintegral_eq_lintegral_measure_ofReal_le _
+          (hΦ.mono_ac (withDensity_absolutelyContinuous m h))
+    _ = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m :=
+        setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
+          withDensity_apply₀ h (nullMeasurableSet_le aemeasurable_const hΦ)
 
 /-- **Two-function layer cake.** The integral of the product of two nonnegative functions is the
 double integral of the measures of the intersections of their strict superlevel sets:
@@ -804,6 +847,65 @@ theorem _root_.Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf
       exact Finset.sum_congr rfl fun j _ => by
         rw [integral_indicator_const _ (hS j), smul_eq_mul, mul_comm]
 
+/-- **Exponential moments from exponential tails.** Let `g ≥ 0` almost everywhere, with tails
+`ν {t < g} ≤ a exp (-c t)` for all `t > 0`. Then for every `σ < c`,
+
+`∫ exp (σ g) dν ≤ ν(univ) + a σ / (c - σ)`,
+
+where the last term is `0` when `σ ≤ 0`. -/
+theorem _root_.Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α}
+    {g : α → ℝ} (hg : 0 ≤ᵐ[ν] g) (hgm : AEMeasurable g ν) {a : ℝ≥0∞} {c σ : ℝ} (hσc : σ < c)
+    (htail : ∀ t, 0 < t → ν {x | t < g x} ≤ a * ENNReal.ofReal (Real.exp (-(c * t)))) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤
+      ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
+  rcases le_or_gt σ 0 with hσ | hσ
+  · -- For `σ ≤ 0` the integrand is at most `1`.
+    calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤ ∫⁻ _, 1 ∂ν := by
+          refine lintegral_mono_ae (hg.mono fun x hx => ?_)
+          exact ENNReal.ofReal_le_one.2
+            (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hσ hx))
+      _ = ν univ := lintegral_one
+      _ ≤ _ := le_self_add
+  have hcσ : 0 < c - σ := sub_pos.2 hσc
+  have hcont : Continuous fun t : ℝ => σ * Real.exp (σ * t) := by fun_prop
+  -- The layer-cake formula for `G (s) = exp (σ s) - 1 = ∫_0^s σ exp (σ t) dt`.
+  have hG (s : ℝ) : ∫ t in (0 : ℝ)..s, σ * Real.exp (σ * t) = Real.exp (σ * s) - 1 := by
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_mul_left (fun t => Real.exp t) hσ.ne']
+    simp [hσ.ne']
+  have hlc := lintegral_comp_eq_lintegral_meas_lt_mul ν hg hgm
+    (fun t _ => hcont.intervalIntegrable 0 t) (ae_of_all _ fun t => by positivity)
+  -- The tail weight integrates to `σ / (c - σ)`.
+  have hint : IntegrableOn (fun t => σ * Real.exp (-(c - σ) * t)) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 hcσ).const_mul σ
+  have hval : ∫ t in Ioi 0, σ * Real.exp (-(c - σ) * t) = σ / (c - σ) := by
+    rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hcσ)]
+    field_simp
+    simp
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν
+      = ∫⁻ x, (1 + ENNReal.ofReal (∫ t in (0 : ℝ)..g x, σ * Real.exp (σ * t))) ∂ν := by
+        refine lintegral_congr_ae (hg.mono fun x hx => ?_)
+        dsimp only
+        rw [hG, ← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one
+          (sub_nonneg.2 (Real.one_le_exp (mul_nonneg hσ.le hx))), add_sub_cancel]
+    _ = ν univ + ∫⁻ t in Ioi 0, ν {x | t < g x} * ENNReal.ofReal (σ * Real.exp (σ * t)) := by
+        rw [lintegral_add_left measurable_const, lintegral_one, hlc]
+    _ ≤ ν univ + ∫⁻ t in Ioi 0, a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
+        gcongr ν univ + ?_
+        refine setLIntegral_mono' measurableSet_Ioi fun t ht => ?_
+        calc ν {x | t < g x} * ENNReal.ofReal (σ * Real.exp (σ * t))
+            ≤ a * ENNReal.ofReal (Real.exp (-(c * t))) *
+                ENNReal.ofReal (σ * Real.exp (σ * t)) := by gcongr; exact htail t ht
+          _ = a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
+            have he : Real.exp (-(c * t)) * (σ * Real.exp (σ * t)) =
+                σ * Real.exp (-(c - σ) * t) := by
+              rw [mul_left_comm, ← Real.exp_add]
+              ring_nf
+            rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, he]
+    _ = ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
+        rw [lintegral_const_mul _ (by fun_prop), ← hval,
+          ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun t => by positivity)]
+
 /-! ### The signed layer-cake representation of a real number -/
 
 /-- `1_{t < a} - 1_{t < 0}`, as a function of `t`, is the signed indicator of the interval
@@ -972,6 +1074,145 @@ theorem lintegral_le_mul_lintegral_add_of_forall_measure_le {μ ν : Measure α}
     _ ≤ c * ∫⁻ x, f x ∂ν + δ := by gcongr with x; exact hgf x
 
 end AffineDomination
+
+section GoodLambda
+
+variable {μ : Measure α}
+
+/-- **Distributional domination integrates.** Let `M` and `B` be almost everywhere measurable
+`ℝ≥0∞`-valued functions. If for every `t > 0`
+
+`μ {M > θ t} ≤ η μ {M > t} + μ {B > δ t}`,
+
+then `∫ (M / θ) ^ p ≤ η ∫ M ^ p + ∫ (B / δ) ^ p` for every `0 ≤ p`. No condition is placed on
+`θ`, `δ` or `η`. -/
+theorem lintegral_div_rpow_le_of_measure_lt_le {M B : α → ℝ≥0∞} (hM : AEMeasurable M μ)
+    (hB : AEMeasurable B μ) {p : ℝ} (hp : 0 ≤ p) {θ δ η : ℝ≥0∞}
+    (h : ∀ t : ℝ≥0, 0 < t → μ {x | θ * t < M x} ≤
+      η * μ {x | (t : ℝ≥0∞) < M x} + μ {x | δ * t < B x}) :
+    ∫⁻ x, (M x / θ) ^ p ∂μ ≤ η * ∫⁻ x, M x ^ p ∂μ + ∫⁻ x, (B x / δ) ^ p ∂μ := by
+  rcases hp.eq_or_lt with rfl | hp
+  · simp
+  set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (p - 1))
+  -- The superlevel sets of `u / c` at `t` are those of `u` at `c t`.
+  have hlevel {c : ℝ≥0∞} (u : α → ℝ≥0∞) {t : ℝ} (ht : 0 < t) :
+      {x | ENNReal.ofReal t < u x / c} = {x | c * ENNReal.ofReal t < u x} := by
+    ext x
+    simp only [mem_ofPred_eq]
+    rw [ENNReal.lt_div_iff_mul_lt (.inr ENNReal.ofReal_ne_top)
+      (.inr (ENNReal.ofReal_pos.2 ht).ne'), mul_comm]
+  have hmeas : Measurable fun t ↦ μ {x | ENNReal.ofReal t < M x} * w t :=
+    (μ.measurable_measure_ofReal_lt M).mul (by fun_prop)
+  -- Integrate the hypothesis against `p t ^ (p - 1) dt`, by the layer-cake formula.
+  calc ∫⁻ x, (M x / θ) ^ p ∂μ
+      ≤ ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < M x / θ} * w t :=
+        μ.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul hp
+    _ ≤ ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
+          (η * (μ {x | ENNReal.ofReal t < M x} * w t) +
+            μ {x | ENNReal.ofReal t < B x / δ} * w t) := by
+        gcongr ENNReal.ofReal p * ?_
+        refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+        rw [hlevel M ht, hlevel B ht, ← mul_assoc, ← add_mul]
+        gcongr
+        rw [ENNReal.ofReal_eq_coe_nnreal ht.le]
+        exact h _ (NNReal.coe_pos.1 ht)
+    _ = η * (ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < M x} * w t) +
+          ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < B x / δ} * w t := by
+        rw [lintegral_add_left (hmeas.const_mul η), lintegral_const_mul _ hmeas]
+        ring
+    _ = η * ∫⁻ x, M x ^ p ∂μ + ∫⁻ x, (B x / δ) ^ p ∂μ := by
+        rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ hM hp,
+          lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ (hB.div_const δ) hp]
+
+/-- **Good-`λ` inequalities integrate to `Lᵖ` bounds.** Let `M` and `B` be almost everywhere
+measurable `ℝ≥0∞`-valued functions, `0 ≤ p` and `0 < θ < ∞`. Suppose that `M` rarely exceeds
+`θ t` where `B` is at most `δ t`, compared with the size of `{M > t}`:
+
+`μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` for every `t > 0`.
+
+If `η θ ^ p < 1` and `∫ M ^ p < ∞`, then
+
+`∫ M ^ p ≤ (1 - η θ ^ p)⁻¹ (θ / δ) ^ p ∫ B ^ p`.
+
+No condition is placed on `δ`. For `0 < p`, if `δ = 0` the right side is infinite unless `B = 0`
+almost everywhere, and if `δ = ∞` it vanishes. For `0 < p` the finiteness of `∫ M ^ p` cannot be
+dropped: for `θ > 1`, `0 < η < θ⁻ᵖ` and `B = 0`, the constant function `M = 1` on a space of
+infinite measure satisfies the hypothesis but not the conclusion. (For `p = 0` both integrals
+equal `μ univ`, so the conclusion holds trivially.)
+
+This is the integration step of the good-`λ` method of Burkholder and Gundy (D. L. Burkholder and
+R. F. Gundy, *Extrapolation and interpolation of quasi-linear operators on martingales*, Acta Math.
+124 (1970), 249–304); see also T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in
+Banach Spaces I*, Springer, 2016, §3.5. -/
+theorem lintegral_rpow_le_of_goodLambda {M B : α → ℝ≥0∞} (hM : AEMeasurable M μ)
+    (hB : AEMeasurable B μ) {p : ℝ} (hp : 0 ≤ p) {θ δ η : ℝ≥0∞} (hθ₀ : θ ≠ 0) (hθ : θ ≠ ∞)
+    (h : ∀ t : ℝ≥0, 0 < t →
+      μ {x | θ * t < M x ∧ B x ≤ δ * t} ≤ η * μ {x | (t : ℝ≥0∞) < M x})
+    (hηθ : η * θ ^ p < 1) (hMp : ∫⁻ x, M x ^ p ∂μ ≠ ∞) :
+    ∫⁻ x, M x ^ p ∂μ ≤ (1 - η * θ ^ p)⁻¹ * (θ / δ) ^ p * ∫⁻ x, B x ^ p ∂μ := by
+  set X := ∫⁻ x, M x ^ p ∂μ
+  set Y := ∫⁻ x, B x ^ p ∂μ
+  -- The distributional form of the hypothesis: `{M > θ t} ⊆ {M > θ t, B ≤ δ t} ∪ {B > δ t}`.
+  have hsplit (t : ℝ≥0) (ht : 0 < t) : μ {x | θ * t < M x} ≤
+      η * μ {x | (t : ℝ≥0∞) < M x} + μ {x | δ * t < B x} := by
+    calc μ {x | θ * t < M x}
+        ≤ μ ({x | θ * t < M x ∧ B x ≤ δ * t} ∪ {x | δ * t < B x}) :=
+          measure_mono fun x hx ↦ (le_or_gt (B x) _).imp (⟨hx, ·⟩) id
+      _ ≤ _ := (measure_union_le _ _).trans (add_le_add (h t ht) le_rfl)
+  have hscale (u : α → ℝ≥0∞) (hu : AEMeasurable u μ) (c : ℝ≥0∞) :
+      ∫⁻ x, (u x / c) ^ p ∂μ = (c ^ p)⁻¹ * ∫⁻ x, u x ^ p ∂μ := by
+    simp_rw [ENNReal.div_rpow_of_nonneg _ _ hp, div_eq_mul_inv]
+    rw [lintegral_mul_const'' _ (hu.pow_const p), mul_comm]
+  -- `θ⁻ᵖ ∫ M ^ p ≤ η ∫ M ^ p + δ⁻ᵖ ∫ B ^ p`.
+  have key : (θ ^ p)⁻¹ * X ≤ η * X + (δ ^ p)⁻¹ * Y := by
+    simpa only [hscale M hM, hscale B hB] using
+      lintegral_div_rpow_le_of_measure_lt_le hM hB hp hsplit
+  -- Multiplying by `θ ^ p` and absorbing the finite term `η θ ^ p ∫ M ^ p`.
+  have habs : X ≤ η * θ ^ p * X + (θ / δ) ^ p * Y := by
+    have hθp₀ : θ ^ p ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hθ₀) hθ).ne'
+    have hθp : θ ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp hθ
+    calc X = θ ^ p * ((θ ^ p)⁻¹ * X) := by
+          rw [← mul_assoc, ENNReal.mul_inv_cancel hθp₀ hθp, one_mul]
+      _ ≤ θ ^ p * (η * X + (δ ^ p)⁻¹ * Y) := by gcongr
+      _ = η * θ ^ p * X + (θ / δ) ^ p * Y := by
+          rw [ENNReal.div_rpow_of_nonneg _ _ hp, div_eq_mul_inv]
+          ring
+  rw [mul_assoc, ← ENNReal.mul_le_iff_le_inv (tsub_pos_of_lt hηθ).ne'
+    (ENNReal.sub_ne_top ENNReal.one_ne_top), ENNReal.sub_mul fun _ _ ↦ hMp, one_mul]
+  exact tsub_le_iff_right.2 (habs.trans_eq (add_comm _ _))
+
+/-- **Good-`λ` inequalities integrate to `Lᵖ` bounds**, in terms of `eLpNorm`: for
+`0 < p < ∞`, `0 < θ < ∞`, `η θ ^ p < 1` and `‖M‖_p < ∞`, the hypothesis
+
+`μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` for every `t > 0`
+
+gives `‖M‖_p ≤ (1 - η θ ^ p) ^ (-1 / p) (θ / δ) ‖B‖_p`. When `η θ ^ p ≤ 1 / 2` this constant is at
+most `2 ^ (1 / p) θ / δ`. This is `TauCeti.lintegral_rpow_le_of_goodLambda` raised to the power
+`1 / p`. -/
+theorem eLpNorm_le_of_goodLambda {M B : α → ℝ≥0∞} (hM : AEMeasurable M μ)
+    (hB : AEMeasurable B μ) {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) {θ δ η : ℝ≥0∞}
+    (hθ₀ : θ ≠ 0) (hθ : θ ≠ ∞)
+    (h : ∀ t : ℝ≥0, 0 < t →
+      μ {x | θ * t < M x ∧ B x ≤ δ * t} ≤ η * μ {x | (t : ℝ≥0∞) < M x})
+    (hηθ : η * θ ^ p.toReal < 1) (hMp : eLpNorm M p μ ≠ ∞) :
+    eLpNorm M p μ ≤ (1 - η * θ ^ p.toReal)⁻¹ ^ p.toReal⁻¹ * (θ / δ) * eLpNorm B p μ := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hM.aestronglyMeasurable] at hMp ⊢
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hB.aestronglyMeasurable]
+  simp only [eNorm_eq_self, one_div] at hMp ⊢
+  have hMp' : ∫⁻ x, M x ^ p.toReal ∂μ ≠ ∞ := fun htop ↦ by
+    simp [htop, hp'] at hMp
+  calc (∫⁻ x, M x ^ p.toReal ∂μ) ^ p.toReal⁻¹
+      ≤ ((1 - η * θ ^ p.toReal)⁻¹ * (θ / δ) ^ p.toReal * ∫⁻ x, B x ^ p.toReal ∂μ) ^
+          p.toReal⁻¹ := by
+        gcongr
+        exact lintegral_rpow_le_of_goodLambda hM hB hp'.le hθ₀ hθ h hηθ hMp'
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp'.le),
+          ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp'.le),
+          ENNReal.rpow_rpow_inv hp'.ne']
+
+end GoodLambda
 
 end TauCeti
 

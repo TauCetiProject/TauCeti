@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.B
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
 # Weil data of a CM field
@@ -68,6 +69,12 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   extended base inverse different, the Weil lattice times its conjugate is the relative inverse
   different, so its Hermitian trace pairing is integral over `ℤ`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
+* `TauCeti.WeilData.isUnit_of_forall_selfDualAddChar_mul_eq_one_iff`,
+  `TauCeti.WeilData.isUnit_of_forall_map_selfDualAddChar_eq`: a finite adele `c` with
+  `ψ₀(c z) = 1 ↔ ψ₀(z) = 1` for all `z` is a unit; so is `b` when a ring endomorphism `σ` of `ℂ`
+  satisfies `σ(ψ₀(z)) = ψ₀(b * star b * z)`.
+* `TauCeti.WeilData.exists_selfDualAddChar_mul_ne_one`: `ψ₀` separates the finite adeles: a
+  nonzero `x` has a multiple `c x` with `ψ₀(c x) ≠ 1`.
 * `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
   the pairing `ψ₀(y* z)`.
 * `TauCeti.WeilData.selfDualAddChar_eq_one_of_mem`, `TauCeti.WeilData.selfDualAddChar_star`,
@@ -148,12 +155,8 @@ variable {Φ : CMType E} (W : WeilData Φ)
 
 /-- `j` is purely imaginary under every complex embedding. -/
 @[simp]
-theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 := by
-  have h : conj (φ W.j) = -φ W.j := by
-    rw [← complexEmbedding_complexConj, ← star_eq_complexConj, W.star_j, map_neg]
-  have := congrArg Complex.re h
-  rw [Complex.conj_re, Complex.neg_re] at this
-  linarith
+theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 :=
+  re_complexEmbedding_eq_zero_of_complexConj_eq_neg (by rw [← star_eq_complexConj, W.star_j]) φ
 
 /-- **`Im Φ_w(j) = |j|_w`**: `Φ_w(j)` is purely imaginary with positive imaginary part. -/
 @[simp]
@@ -264,6 +267,12 @@ theorem selfDualAddChar_apply (z : FiniteAdeleRing (𝓞 E) E) :
     W.selfDualAddChar z = finiteAdeleAddChar E (W.scaleIdele * z) :=
   (rfl)
 
+/-- The self-dual character `ψ₀` is locally constant. -/
+theorem isLocallyConstant_selfDualAddChar : IsLocallyConstant W.selfDualAddChar := by
+  change IsLocallyConstant fun z ↦ W.selfDualAddChar z -- eta-expand for `simp`
+  simp only [selfDualAddChar_apply]
+  exact isLocallyConstant_finiteAdeleAddChar.comp_continuous (continuous_const.mul continuous_id)
+
 /-- `t = j α (conj α)` is purely imaginary: `conj t = −t`. -/
 theorem star_coe_scaleIdele :
     star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
@@ -293,6 +302,34 @@ theorem forall_selfDualAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 E) E) :
   rw [forall_finiteAdeleAddChar_mul_eq_one_iff,
     mem_finiteAdelicIdeal_iff W.scaleIdele W.toFractionalIdeal_scaleIdele,
     Units.inv_mul_cancel_left]
+
+/-- **A finite adele preserving the kernel of `ψ₀` is a unit**: if `ψ₀(c z) = 1` exactly when
+`ψ₀(z) = 1`, for every finite adele `z`, then `c` is a unit. -/
+theorem isUnit_of_forall_selfDualAddChar_mul_eq_one_iff {c : FiniteAdeleRing (𝓞 E) E}
+    (h : ∀ z, W.selfDualAddChar (c * z) = 1 ↔ W.selfDualAddChar z = 1) : IsUnit c := by
+  refine FiniteAdeleRing.isUnit_of_forall_mul_mem_integralAdeles_iff fun z ↦ ?_
+  rw [← W.forall_selfDualAddChar_mul_eq_one_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+  simp_rw [mul_assoc c, h]
+
+/-- **The scaling of `ψ₀` forces a unit**: if a ring endomorphism `σ` of `ℂ` satisfies
+`σ(ψ₀(z)) = ψ₀(b * star b * z)` for every finite adele `z`, then `b` is a unit. -/
+theorem isUnit_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : FiniteAdeleRing (𝓞 E) E}
+    (h : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (b * star b * z)) : IsUnit b :=
+  -- `ψ₀` and `z ↦ ψ₀(b * star b * z)` have the same kernel, as `σ` is injective
+  isUnit_of_mul_isUnit_left (y := star b) <| W.isUnit_of_forall_selfDualAddChar_mul_eq_one_iff
+    fun z ↦ by
+      rw [← Circle.coe_inj, ← h, Circle.coe_one, map_eq_one_iff σ σ.injective,
+        Circle.coe_eq_one]
+
+/-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
+`ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/
+theorem exists_selfDualAddChar_mul_ne_one {x : FiniteAdeleRing (𝓞 E) E} (hx : x ≠ 0) :
+    ∃ c : FiniteAdeleRing (𝓞 E) E, W.selfDualAddChar (c * x) ≠ 1 := by
+  by_contra! h
+  refine hx <| eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun ξ ↦
+    (W.forall_selfDualAddChar_mul_eq_one_iff _).1 fun u _ ↦ ?_
+  rw [mul_comm, ← mul_assoc]
+  exact h _
 
 /-- `ψ₀` is trivial on `Ô`, which is self-dual for it. -/
 theorem selfDualAddChar_eq_one_of_mem {z : FiniteAdeleRing (𝓞 E) E}
@@ -432,6 +469,12 @@ def semichar (z : n → FiniteAdeleRing (𝓞 E) E) : Circle :=
 theorem semichar_apply (z : n → FiniteAdeleRing (𝓞 E) E) :
     W.semichar z = W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * ∑ i, star (z i) * z i) :=
   (rfl)
+
+/-- The semicharacter `semi(z) = ψ₀(½ c₀ z* z)` is locally constant. -/
+theorem isLocallyConstant_semichar : IsLocallyConstant (W.semichar (n := n)) := by
+  change IsLocallyConstant fun z ↦ W.semichar z -- eta-expand for `simp`
+  simp only [semichar_apply]
+  exact W.isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)
 
 /-- **The semicharacter as a value of `ψ_f`**: `semi(z) = ψ_f(−¼ (α z)* (α z))` for every
 `z ∈ 𝔸_f^n`. Indeed `½ j c₀ = (j − 1)/4`, and `ψ_f` is trivial on the skew-adjoint finite adele

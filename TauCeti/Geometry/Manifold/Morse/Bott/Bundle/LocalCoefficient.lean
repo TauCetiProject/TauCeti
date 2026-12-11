@@ -28,8 +28,8 @@ These are the data of `TauCeti.BottChainData.morseBundle` with zero fibre bounda
 pulled-back Bott complex built from them carries the index spectral sequence
 (`TauCeti.IsAdaptedPseudoGradient.localCoefficientIndexSpectralSequence`). This file identifies
 its first two pages with the Morse complexes of the base with coefficients in the systems `L m`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`), written in the cohomological grading
-`C^{-l} = C_l`:
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex`), written in the cohomological
+grading `C^{-l} = C_l`:
 
 * the first page at `(p, q)`, in total degree `k` with `p + q = -k`, is the module of Morse
   chains of index `l = q + 1` of the base with coefficients in `L m`, `m = k - l`
@@ -60,8 +60,8 @@ induces an isomorphism of the index spectral sequences
 (`TauCeti.IsAdaptedPseudoGradient.localCoefficientIndexSpectralSequenceReverseIso`). Under the
 identifications of the pages above, it is on the first page the orientation-change isomorphism of
 the Morse complexes with coefficients in `L m`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexReverseIso`), and on the second page the map
-it induces on Morse homology (the last two results below). So the identification
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexReverseIso`), and on the second
+page the map it induces on Morse homology (the last two results below). So the identification
 `E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the critical fibres
 in the same Morse charts (any two such orientations differ by a reversal,
 `TauCeti.MorseOrientation.exists_reverse_eq`).
@@ -260,17 +260,18 @@ theorem gradedTwistedMorseBoundaryMap_mem_summand {p q : criticalPoints 𝓘(ℝ
   rw [← lof_eq_of R, gradedTwistedMorseBoundaryMap_lof]
   exact lof_mem_summand m _
 
-/-- **The twisted relation of the graded transports.** When the Morse boundary with coefficients
-in every system `L m` squares to zero, the sum over the critical points `q` of the composites of
-the graded transports from `p` to `q` and from `q` to `r` vanishes. -/
+/-- **The twisted relation of the graded transports.** For a Morse–Smale pseudo-gradient, the
+Morse boundary with coefficients in every system `L m` squares to zero, so the sum over the
+critical points `q` of the composites of the graded transports from `p` to `q` and from `q` to `r`
+vanishes. -/
 theorem sum_gradedTwistedMorseBoundaryMap_comp_eq_zero [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (hf : IsMorse 𝓘(ℝ, E) f)
-    (hsq : ∀ m, hX.twistedMorseBoundary 𝔬 (L m) hf ∘ₗ hX.twistedMorseBoundary 𝔬 (L m) hf = 0)
+    (hf : IsMorse 𝓘(ℝ, E) f) (hMS : hX.IsMorseSmale)
     (p r : criticalPoints 𝓘(ℝ, E) f) :
     ∑ q, hX.gradedTwistedMorseBoundaryMap 𝔬 L q r ∘ₗ hX.gradedTwistedMorseBoundaryMap 𝔬 L p q =
       0 := by
   refine LinearMap.ext fun x ↦ DFinsupp.ext fun m ↦ ?_
-  have h := LinearMap.congr_fun (finsum_twistedMorseBoundaryMap_comp_eq_zero hf (hsq m) p r) (x m)
+  have h := LinearMap.congr_fun (finsum_twistedMorseBoundaryMap_comp_eq_zero hf
+    (hMS.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 (L m)) p r) (x m)
   rw [finsum_eq_sum_of_fintype] at h
   simpa only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.zero_apply, DirectSum.sum_apply,
     gradedTwistedMorseBoundaryMap_apply, DirectSum.zero_apply] using h
@@ -284,8 +285,7 @@ section Pages
 variable (hX : IsAdaptedPseudoGradient f X) (𝔬 : MorseOrientation f X)
   (L : ℤ → LocalCoefficientSystem.{u, v, w} R (TopCat.of M))
   [Fintype (criticalPoints 𝓘(ℝ, E) f)] (hf : IsMorse 𝓘(ℝ, E) f)
-  (hsq : ∀ m, hX.twistedMorseBoundary 𝔬 (L m) hf ∘ₗ hX.twistedMorseBoundary 𝔬 (L m) hf = 0)
-  (n : ℕ)
+  (hMS : hX.IsMorseSmale) (n : ℕ)
 
 /-- **The index spectral sequence of a bundle with coefficients in the fibre homology.** The
 index spectral sequence (`TauCeti.BottChainData.morseBundleIndexSpectralSequence`) of the Bott
@@ -304,7 +304,7 @@ noncomputable abbrev localCoefficientIndexSpectralSequence :=
     (fun _ ↦ LinearMap.zero_comp 0) (hX.gradedTwistedMorseBoundaryMap 𝔬 L)
     (fun _ _ ↦ manifoldMorseIndex_eq_add_one_of_gradedTwistedMorseBoundaryMap_ne_zero)
     (fun _ _ ↦ by rw [LinearMap.zero_comp, LinearMap.comp_zero])
-    (sum_gradedTwistedMorseBoundaryMap_comp_eq_zero hf hsq)
+    (sum_gradedTwistedMorseBoundaryMap_comp_eq_zero hf hMS)
     (S := fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M)))
     (fun _ _ _ _ ↦ by rw [LinearMap.zero_apply]; exact zero_mem _)
     (fun _ _ _ _ ↦ gradedTwistedMorseBoundaryMap_mem_summand)
@@ -318,31 +318,31 @@ private noncomputable abbrev coefficientComplex (m : ℤ) :=
     (hX.gradedTwistedMorseBoundaryMap 𝔬 L)
     (fun _ _ ↦ manifoldMorseIndex_eq_add_one_of_gradedTwistedMorseBoundaryMap_ne_zero)
     (fun _ _ _ _ ↦ gradedTwistedMorseBoundaryMap_mem_summand)
-    (sum_gradedTwistedMorseBoundaryMap_comp_eq_zero hf hsq) m
+    (sum_gradedTwistedMorseBoundaryMap_comp_eq_zero hf hMS) m
 
 /-- The term of degree `l` of the base Morse complex with coefficients in the summands of degree
 `m` as the term of degree `-l` of the Morse complex with coefficients in `L m`. -/
 private noncomputable def coefficientComplexXIso (l m : ℤ) :
-    (coefficientComplex hX 𝔬 L hf hsq m).X l ≅ (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).X (-l) :=
+    (coefficientComplex hX 𝔬 L hf hMS m).X l ≅ (hMS.twistedMorseComplex hf 𝔬 (L m)).X (-l) :=
   ((morseBundleChainsEquivTwistedMorseGrading L l m).trans
-    (twistedMorseComplexXEquiv hf (hsq m) (-l)).symm).toModuleIso
+    (hMS.twistedMorseComplexXEquiv hf 𝔬 (L m) (-l)).symm).toModuleIso
 
 /-- The identification of the terms applies the identification of the chains followed by the
-inverse of `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexXEquiv`; this holds by the
-definitions of `LinearEquiv.toModuleIso` and `LinearEquiv.trans`. -/
+inverse of `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexXEquiv`; this holds by
+the definitions of `LinearEquiv.toModuleIso` and `LinearEquiv.trans`. -/
 private theorem coefficientComplexXIso_hom_apply (l m : ℤ)
-    (x : (coefficientComplex hX 𝔬 L hf hsq m).X l) :
-    (coefficientComplexXIso hX 𝔬 L hf hsq l m).hom.hom x =
-      (twistedMorseComplexXEquiv hf (hsq m) (-l)).symm
+    (x : (coefficientComplex hX 𝔬 L hf hMS m).X l) :
+    (coefficientComplexXIso hX 𝔬 L hf hMS l m).hom.hom x =
+      (hMS.twistedMorseComplexXEquiv hf 𝔬 (L m) (-l)).symm
         (morseBundleChainsEquivTwistedMorseGrading L l m x) :=
   (rfl)
 
-/-- Read through `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexXEquiv`, the identification
-of the terms takes the component of degree `m` of the value of a chain at each critical point. -/
-private theorem twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply (l m : ℤ)
-    (x : (coefficientComplex hX 𝔬 L hf hsq m).X l) (p : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf (hsq m) (-l)
-        ((coefficientComplexXIso hX 𝔬 L hf hsq l m).hom.hom x) :
+/-- Read through `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexXEquiv`, the
+identification of the terms takes the component of degree `m` of the value of a chain at each
+critical point. -/ private theorem twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply (l m :
+    ℤ) (x : (coefficientComplex hX 𝔬 L hf hMS m).X l) (p : criticalPoints 𝓘(ℝ, E) f) :
+    (hMS.twistedMorseComplexXEquiv hf 𝔬 (L m) (-l)
+        ((coefficientComplexXIso hX 𝔬 L hf hMS l m).hom.hom x) :
           (p : criticalPoints 𝓘(ℝ, E) f) → (L m).obj (FundamentalGroupoid.mk (p : M))) p =
       x.val p m := by
   rw [coefficientComplexXIso_hom_apply, LinearEquiv.apply_symm_apply]
@@ -351,14 +351,15 @@ private theorem twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply (l m 
 /-- The identification of the terms commutes with the differentials. -/
 private theorem coefficientComplex_d_comp_coefficientComplexXIso_hom {l l' : ℤ} (m : ℤ)
     (hl : l' + 1 = l) :
-    (coefficientComplex hX 𝔬 L hf hsq m).d l l' ≫ (coefficientComplexXIso hX 𝔬 L hf hsq l' m).hom =
-      (coefficientComplexXIso hX 𝔬 L hf hsq l m).hom ≫
-        (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).d (-l) (-l') := by
+    (coefficientComplex hX 𝔬 L hf hMS m).d l l' ≫ (coefficientComplexXIso hX 𝔬 L hf hMS l' m).hom =
+      (coefficientComplexXIso hX 𝔬 L hf hMS l m).hom ≫
+        (hMS.twistedMorseComplex hf 𝔬 (L m)).d (-l) (-l') := by
   subst hl
   ext x : 2
-  refine (twistedMorseComplexXEquiv hf (hsq m) (-l')).injective (Subtype.ext (funext fun q ↦ ?_))
+  refine (hMS.twistedMorseComplexXEquiv hf 𝔬 (L m) (-l')).injective
+    (Subtype.ext (funext fun q ↦ ?_))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [twistedMorseComplexXEquiv_d_of_add_one_eq hf (hsq m) (by ring)]
+  rw [hMS.twistedMorseComplexXEquiv_d_of_add_one_eq hf (by ring)]
   simp only [twistedMorseBoundary_apply, finsum_eq_sum_of_fintype,
     morseBundleCoefficientComplex_d_apply, DirectSum.sum_apply, gradedTwistedMorseBoundaryMap_apply,
     twistedMorseComplexXEquiv_coefficientComplexXIso_hom_apply]
@@ -367,24 +368,25 @@ private theorem coefficientComplex_d_comp_coefficientComplexXIso_hom {l l' : ℤ
 (numbered `2`) of the index spectral sequence with coefficients in the fibre homology at `(p, q)`,
 in total degree `k` with `p + q = -k`, is the module of Morse chains of index `l = q + 1` of the
 base with coefficients in `L m`, `m = k - l`: the term of cohomological degree `-l` of the Morse
-complex with coefficients in `L m` (`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`). -/
+complex with coefficients in `L m`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex`). -/
 noncomputable def localCoefficientIndexFirstPageXIso (pq : ℤ × ℤ) (k l m : ℤ)
     (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).X pq ≅
-      (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).X (-l) :=
+    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 2).X pq ≅
+      (hMS.twistedMorseComplex hf 𝔬 (L m)).X (-l) :=
   BottChainData.morseBundleIndexFirstPageXIso _ n _ _ _ _ _ _ _ _ (fun _ ↦ rfl) pq k l m hk hl hm ≪≫
-    coefficientComplexXIso hX 𝔬 L hf hsq l m
+    coefficientComplexXIso hX 𝔬 L hf hMS l m
 
-/-- Read through `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexXEquiv`, the identification
-of the first page takes the component of degree `m` of the value at each critical point of the
-chain given by the identification of the first page with the base Morse complex with coefficients
-in the fibre chains (`TauCeti.BottChainData.morseBundleIndexFirstPageXIso`). -/
+/-- Read through `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexXEquiv`, the
+identification of the first page takes the component of degree `m` of the value at each critical
+point of the chain given by the identification of the first page with the base Morse complex with
+coefficients in the fibre chains (`TauCeti.BottChainData.morseBundleIndexFirstPageXIso`). -/
 theorem twistedMorseComplexXEquiv_localCoefficientIndexFirstPageXIso_hom_apply (pq : ℤ × ℤ)
     (k l m : ℤ) (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k)
-    (x : ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).X pq)
+    (x : ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 2).X pq)
     (p : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf (hsq m) (-l)
-        ((hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom.hom x) :
+    (hMS.twistedMorseComplexXEquiv hf 𝔬 (L m) (-l)
+        ((hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n pq k l m hk hl hm).hom.hom x) :
           (p : criticalPoints 𝓘(ℝ, E) f) → (L m).obj (FundamentalGroupoid.mk (p : M))) p =
       ((BottChainData.morseBundleIndexFirstPageXIso _ n _ _ _ _ _ _ _ _ (fun _ ↦ rfl) pq k l m hk
         hl hm).hom.hom x).val p m := by
@@ -401,14 +403,14 @@ theorem page_two_d_comp_localCoefficientIndexFirstPageXIso_hom {pq pq' : ℤ × 
     (hp : pq'.1 = pq.1 + 2) (hq : pq.2 = pq'.2 + 1) (hk : pq.1 + pq.2 = -k)
     (hk' : pq'.1 + pq'.2 = -k') (hl : pq.2 + 1 = l) (hl' : pq'.2 + 1 = l') (hm : l + m = k)
     (hm' : l' + m = k') :
-    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).d pq pq' ≫
-        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq' k' l' m hk' hl' hm').hom =
-      (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom ≫
-        (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).d (-l) (-l') := by
+    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 2).d pq pq' ≫
+        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n pq' k' l' m hk' hl' hm').hom =
+      (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n pq k l m hk hl hm).hom ≫
+        (hMS.twistedMorseComplex hf 𝔬 (L m)).d (-l) (-l') := by
   simp only [localCoefficientIndexFirstPageXIso, Iso.trans_hom]
   rw [← Category.assoc, BottChainData.page_two_d_comp_morseBundleIndexFirstPageXIso_hom _ n _ _ _ _
     _ _ _ _ (fun _ ↦ rfl) hp hq hk hk' hl hl' hm hm', Category.assoc, Category.assoc,
-    coefficientComplex_d_comp_coefficientComplexXIso_hom hX 𝔬 L hf hsq m (by omega)]
+    coefficientComplex_d_comp_coefficientComplexXIso_hom hX 𝔬 L hf hMS m (by omega)]
 
 /-- **The second page is the Morse homology of the base with local coefficients.** The object of
 the second page (numbered `3`) of the index spectral sequence with coefficients in the fibre
@@ -418,23 +420,23 @@ Morse complex with coefficients in `L m`. In the homological numbering this is
 `E²_(l, m) = H_l(B; L_m)`; for the fibre homology of a bundle, `L_m(b) = H_m(Z_b)`. -/
 noncomputable def localCoefficientIndexPageThreeXIso (pq : ℤ × ℤ) (k l m : ℤ)
     (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 3).X pq ≅
-      (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).homology (-l) :=
-  ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).iso 2 3 pq).symm ≪≫
+    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 3).X pq ≅
+      (hMS.twistedMorseComplex hf 𝔬 (L m)).homology (-l) :=
+  ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).iso 2 3 pq).symm ≪≫
     HomologicalComplex.homologyIsoOfScMap _ _
       ((ComplexShape.up' _).prev_eq' (Prod.ext (by simp) (by simp)))
       ((ComplexShape.up' _).next_eq' (Prod.ext (by simp) (by simp; ring)))
       ((ComplexShape.up ℤ).prev_eq' (show -(l + 1) + 1 = -l by ring))
       ((ComplexShape.up ℤ).next_eq' (show -l + 1 = -(l - 1) by ring))
       (ShortComplex.isoMk
-        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n (pq.1 - 2, pq.2 + 1) (k + 1) (l + 1) m
+        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n (pq.1 - 2, pq.2 + 1) (k + 1) (l + 1) m
           (by dsimp; omega) (by dsimp; omega) (by omega))
-        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm)
-        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n (pq.1 + 2, pq.2 - 1) (k - 1) (l - 1) m
+        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n pq k l m hk hl hm)
+        (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n (pq.1 + 2, pq.2 - 1) (k - 1) (l - 1) m
           (by dsimp; omega) (by dsimp; omega) (by omega))
-        (page_two_d_comp_localCoefficientIndexFirstPageXIso_hom hX 𝔬 L hf hsq n (by simp)
+        (page_two_d_comp_localCoefficientIndexFirstPageXIso_hom hX 𝔬 L hf hMS n (by simp)
           (by simp) _ _ _ _ _ _).symm
-        (page_two_d_comp_localCoefficientIndexFirstPageXIso_hom hX 𝔬 L hf hsq n (by simp)
+        (page_two_d_comp_localCoefficientIndexFirstPageXIso_hom hX 𝔬 L hf hMS n (by simp)
           (by simp) _ _ _ _ _ _).symm).hom
 
 /-- **The second page on classes.** The identification of the second page
@@ -445,19 +447,19 @@ under the identification of the first page
 (`TauCeti.IsAdaptedPseudoGradient.localCoefficientIndexFirstPageXIso`). -/
 theorem homologyπ_comp_iso_hom_comp_localCoefficientIndexPageThreeXIso_hom (pq : ℤ × ℤ)
     (k l m : ℤ) (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).homologyπ pq ≫
-      ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).iso 2 3 pq).hom ≫
-      (hX.localCoefficientIndexPageThreeXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom =
-      (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).liftCycles
-          (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).iCycles pq ≫
-            (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom)
+    ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 2).homologyπ pq ≫
+      ((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).iso 2 3 pq).hom ≫
+      (hX.localCoefficientIndexPageThreeXIso 𝔬 L hf hMS n pq k l m hk hl hm).hom =
+      (hMS.twistedMorseComplex hf 𝔬 (L m)).liftCycles
+          (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 2).iCycles pq ≫
+            (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n pq k l m hk hl hm).hom)
           (-(l - 1)) ((ComplexShape.up ℤ).next_eq' (show -l + 1 = -(l - 1) by ring))
           (by
             rw [Category.assoc, ← page_two_d_comp_localCoefficientIndexFirstPageXIso_hom hX 𝔬 L hf
-              hsq n (pq' := (pq.1 + 2, pq.2 - 1)) (k' := k - 1) rfl (by simp) hk (by simp; omega)
+              hMS n (pq' := (pq.1 + 2, pq.2 - 1)) (k' := k - 1) rfl (by simp) hk (by simp; omega)
               hl (by simp; omega) hm (by omega),
               HomologicalComplex.iCycles_d_assoc, Limits.zero_comp]) ≫
-        (hX.twistedMorseComplex 𝔬 (L m) hf (hsq m)).homologyπ (-l) := by
+        (hMS.twistedMorseComplex hf 𝔬 (L m)).homologyπ (-l) := by
   -- `rw` rather than `simp`, which would unfold the spectral sequence into private proofs
   rw [localCoefficientIndexPageThreeXIso, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc]
   exact HomologicalComplex.homologyπ_comp_homologyIsoOfScMap_hom _ _ _ _ _ _ _
@@ -485,25 +487,20 @@ theorem gradedTwistedMorseBoundaryMap_reverse (p q : criticalPoints 𝓘(ℝ, E)
     exact (DirectSum.smul_apply _ _ _).symm
 
 variable (hX 𝔬 L) [Fintype (criticalPoints 𝓘(ℝ, E) f)] (hf : IsMorse 𝓘(ℝ, E) f)
-  (hsq : ∀ m, hX.twistedMorseBoundary 𝔬 (L m) hf ∘ₗ hX.twistedMorseBoundary 𝔬 (L m) hf = 0)
-  (n : ℕ)
+  (hMS : hX.IsMorseSmale) (n : ℕ)
 
-variable {L} in
 /-- The Bott data of the pulled-back Morse function whose index spectral sequence is
 `TauCeti.IsAdaptedPseudoGradient.localCoefficientIndexSpectralSequence`. -/
-private noncomputable abbrev bundleData (𝔬 : MorseOrientation f X)
-    (hsq : ∀ m, hX.twistedMorseBoundary 𝔬 (L m) hf ∘ₗ hX.twistedMorseBoundary 𝔬 (L m) hf = 0) :=
+private noncomputable abbrev bundleData (𝔬 : MorseOrientation f X) :=
   BottChainData.morseBundle (fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p) n
     (fun _ ↦ 0) (fun _ ↦ LinearMap.zero_comp 0) (hX.gradedTwistedMorseBoundaryMap 𝔬 L)
     (fun _ _ ↦ manifoldMorseIndex_eq_add_one_of_gradedTwistedMorseBoundaryMap_ne_zero)
     (fun _ _ ↦ by rw [LinearMap.zero_comp, LinearMap.comp_zero])
-    (sum_gradedTwistedMorseBoundaryMap_comp_eq_zero hf hsq)
+    (sum_gradedTwistedMorseBoundaryMap_comp_eq_zero hf hMS)
 
-variable {L} in
 /-- The Bott complex of `bundleData`, graded by the degrees of the fibre homology. -/
-private noncomputable abbrev bundleComplex (𝔬 : MorseOrientation f X)
-    (hsq : ∀ m, hX.twistedMorseBoundary 𝔬 (L m) hf ∘ₗ hX.twistedMorseBoundary 𝔬 (L m) hf = 0) :=
-  (bundleData hX hf n 𝔬 hsq).chainComplex
+private noncomputable abbrev bundleComplex (𝔬 : MorseOrientation f X) :=
+  (bundleData hX L hf hMS n 𝔬).chainComplex
     (S := fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M)))
     (BottChainData.boundary_morseBundle_mem fun _ _ _ _ ↦ by
       rw [LinearMap.zero_apply]; exact zero_mem _)
@@ -512,11 +509,9 @@ private noncomputable abbrev bundleComplex (𝔬 : MorseOrientation f X)
 
 /-- Reversing the orientations on `S` reorients the pulled-back Bott data on the critical fibres
 over the points of `S` (`TauCeti.BottChainData.reorient`). -/
-private theorem bundleData_reverse
-    (hsq' : ∀ m, hX.twistedMorseBoundary (𝔬.reverse S) (L m) hf ∘ₗ
-      hX.twistedMorseBoundary (𝔬.reverse S) (L m) hf = 0) :
-    bundleData hX hf n (𝔬.reverse S) hsq' =
-      (bundleData hX hf n 𝔬 hsq).reorient fun p ↦ if p ∈ S then -1 else 1 := by
+private theorem bundleData_reverse :
+    bundleData hX L hf hMS n (𝔬.reverse S) =
+      (bundleData hX L hf hMS n 𝔬).reorient fun p ↦ if p ∈ S then -1 else 1 := by
   refine BottChainData.ext (by simp) (by simp) (by simp) (funext₂ fun p q ↦ ?_)
   rw [BottChainData.reorient_pushforward, BottChainData.morseBundle_pushforward,
     BottChainData.morseBundle_pushforward, gradedTwistedMorseBoundaryMap_reverse, Units.smul_def]
@@ -547,42 +542,35 @@ private theorem val_comp_eqToHom_f_apply {ι : Type*} [Fintype ι] {N : ι → T
 the orientation-change isomorphism `TauCeti.BottChainData.chainComplexReorientIso`, read through
 `bundleData_reverse`. -/
 private noncomputable def bundleComplexReverseIso :
-    bundleComplex hX hf n 𝔬 hsq ≅ bundleComplex hX hf n (𝔬.reverse S)
-      (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-        (L m) hf S).2 (hsq m)) :=
-  (bundleData hX hf n 𝔬 hsq).chainComplexReorientIso (fun p ↦ if p ∈ S then -1 else 1) _ _ ≪≫
-    eqToIso (by congr 1; exact (bundleData_reverse hX 𝔬 L S hf hsq n _).symm)
+    bundleComplex hX L hf hMS n 𝔬 ≅ bundleComplex hX L hf hMS n (𝔬.reverse S) :=
+  (bundleData hX L hf hMS n 𝔬).chainComplexReorientIso (fun p ↦ if p ∈ S then -1 else 1) _ _ ≪≫
+    eqToIso (by congr 1; exact (bundleData_reverse hX 𝔬 L S hf hMS n).symm)
 
-private theorem bundleComplexReverseIso_hom_f_apply (k : ℤ) (x : (bundleComplex hX hf n 𝔬 hsq).X k)
+private theorem bundleComplexReverseIso_hom_f_apply (k : ℤ)
+    (x : (bundleComplex hX L hf hMS n 𝔬).X k)
     (p : criticalPoints 𝓘(ℝ, E) f) :
-    (((bundleComplexReverseIso hX 𝔬 L S hf hsq n).hom.f k).hom x :
-        (bundleData hX hf n (𝔬.reverse S)
-          (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-            (L m) hf S).2 (hsq m))).totalDegree
+    (((bundleComplexReverseIso hX 𝔬 L S hf hMS n).hom.f k).hom x :
+        (bundleData hX L hf hMS n (𝔬.reverse S)).totalDegree
           (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p =
       (if p ∈ S then -1 else 1 : ℤˣ) •
-        (x : (bundleData hX hf n 𝔬 hsq).totalDegree
+        (x : (bundleData hX L hf hMS n 𝔬).totalDegree
           (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p := by
   rw [bundleComplexReverseIso, Iso.trans_hom, eqToIso.hom,
-    val_comp_eqToHom_f_apply (bundleData_reverse hX 𝔬 L S hf hsq n _).symm]
+    val_comp_eqToHom_f_apply (bundleData_reverse hX 𝔬 L S hf hMS n).symm]
   exact congrFun (BottChainData.chainComplexReorientIso_hom_f_apply _ _ _ _ k x) p
 
 private theorem bundleComplexReverseIso_inv_f_apply (k : ℤ)
-    (x : (bundleComplex hX hf n (𝔬.reverse S)
-      (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-        (L m) hf S).2 (hsq m))).X k)
+    (x : (bundleComplex hX L hf hMS n (𝔬.reverse S)).X k)
     (p : criticalPoints 𝓘(ℝ, E) f) :
-    (((bundleComplexReverseIso hX 𝔬 L S hf hsq n).inv.f k).hom x :
-        (bundleData hX hf n 𝔬 hsq).totalDegree
+    (((bundleComplexReverseIso hX 𝔬 L S hf hMS n).inv.f k).hom x :
+        (bundleData hX L hf hMS n 𝔬).totalDegree
           (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p =
       (if p ∈ S then -1 else 1 : ℤˣ) •
-        (x : (bundleData hX hf n (𝔬.reverse S)
-          (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-            (L m) hf S).2 (hsq m))).totalDegree
+        (x : (bundleData hX L hf hMS n (𝔬.reverse S)).totalDegree
           (fun p ↦ summand R fun m ↦ (L m).obj (FundamentalGroupoid.mk (p : M))) k).val p := by
   -- the negation of the chains on `S` is an involution
-  have h := bundleComplexReverseIso_hom_f_apply hX 𝔬 L S hf hsq n k
-    (((bundleComplexReverseIso hX 𝔬 L S hf hsq n).inv.f k).hom x) p
+  have h := bundleComplexReverseIso_hom_f_apply hX 𝔬 L S hf hMS n k
+    (((bundleComplexReverseIso hX 𝔬 L S hf hMS n).inv.f k).hom x) p
   rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
     HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at h
   rw [h, smul_smul, Int.units_mul_self, one_smul]
@@ -590,23 +578,19 @@ private theorem bundleComplexReverseIso_inv_f_apply (k : ℤ)
 /-- The isomorphism of Bott complexes keeps the support of a chain, so it respects every sublevel
 of the index. -/
 private theorem mapsSublevel_bundleComplexReverseIso_hom (b : ℝ) :
-    BottChainData.MapsSublevel (fun C ↦ ((bundleData hX hf n 𝔬 hsq).rank C : ℝ))
-      (fun C ↦ ((bundleData hX hf n (𝔬.reverse S)
-        (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-          (L m) hf S).2 (hsq m))).rank C : ℝ))
-      (bundleComplexReverseIso hX 𝔬 L S hf hsq n).hom b b := by
+    BottChainData.MapsSublevel (fun C ↦ ((bundleData hX L hf hMS n 𝔬).rank C : ℝ))
+      (fun C ↦ ((bundleData hX L hf hMS n (𝔬.reverse S)).rank C : ℝ))
+      (bundleComplexReverseIso hX 𝔬 L S hf hMS n).hom b b := by
   refine (BottChainData.mapsSublevel_iff _ _).2 fun k x hx D hD ↦
-    (bundleComplexReverseIso_hom_f_apply hX 𝔬 L S hf hsq n k x D).trans ?_
+    (bundleComplexReverseIso_hom_f_apply hX 𝔬 L S hf hMS n k x D).trans ?_
   rw [hx D (by simpa using hD), smul_zero]
 
 private theorem mapsSublevel_bundleComplexReverseIso_inv (b : ℝ) :
-    BottChainData.MapsSublevel (fun C ↦ ((bundleData hX hf n (𝔬.reverse S)
-        (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-          (L m) hf S).2 (hsq m))).rank C : ℝ))
-      (fun C ↦ ((bundleData hX hf n 𝔬 hsq).rank C : ℝ))
-      (bundleComplexReverseIso hX 𝔬 L S hf hsq n).inv b b := by
+    BottChainData.MapsSublevel (fun C ↦ ((bundleData hX L hf hMS n (𝔬.reverse S)).rank C : ℝ))
+      (fun C ↦ ((bundleData hX L hf hMS n 𝔬).rank C : ℝ))
+      (bundleComplexReverseIso hX 𝔬 L S hf hMS n).inv b b := by
   refine (BottChainData.mapsSublevel_iff _ _).2 fun k x hx D hD ↦
-    (bundleComplexReverseIso_inv_f_apply hX 𝔬 L S hf hsq n k x D).trans ?_
+    (bundleComplexReverseIso_inv_f_apply hX 𝔬 L S hf hMS n k x D).trans ?_
   rw [hx D (by simpa using hD), smul_zero]
 
 /-- **The index spectral sequences for two orientations of the critical fibres.** Reversing the
@@ -617,51 +601,48 @@ which negates the chains on the fibres over the points of `S`
 (`TauCeti.BottChainData.chainComplexReorientIso`) and respects the index filtrations
 (`TauCeti.BottChainData.spectralSequenceIso`). -/
 noncomputable def localCoefficientIndexSpectralSequenceReverseIso :
-    hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n ≅
+    hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n ≅
       hX.localCoefficientIndexSpectralSequence (𝔬.reverse S) L hf
-        (fun m ↦ (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬
-          (L m) hf S).2 (hsq m)) n :=
+        hMS n :=
   BottChainData.spectralSequenceIso _ _ Int.cast_mono Int.cast_mono
-    (bundleComplexReverseIso hX 𝔬 L S hf hsq n)
-    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hsq n q)
-    (fun q ↦ mapsSublevel_bundleComplexReverseIso_inv hX 𝔬 L S hf hsq n q)
+    (bundleComplexReverseIso hX 𝔬 L S hf hMS n)
+    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hMS n q)
+    (fun q ↦ mapsSublevel_bundleComplexReverseIso_inv hX 𝔬 L S hf hMS n q)
 
 /-- **The change of orientations on the first page.** Under the identifications of the first
 pages with the Morse chains with coefficients in `L m`
 (`TauCeti.IsAdaptedPseudoGradient.localCoefficientIndexFirstPageXIso`), the isomorphism of index
 spectral sequences `localCoefficientIndexSpectralSequenceReverseIso` is the orientation-change
 isomorphism of the Morse complexes with coefficients in `L m`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexReverseIso`), which negates the values of a
-chain at the critical points of `S`. -/
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexReverseIso`), which negates the
+values of a chain at the critical points of `S`. -/
 @[reassoc]
 theorem localCoefficientIndexSpectralSequenceReverseIso_hom_two_f_comp (pq : ℤ × ℤ) (k l m : ℤ)
     (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq n).hom.hom 2).f pq ≫
-        (hX.localCoefficientIndexFirstPageXIso (𝔬.reverse S) L hf _ n pq k l m hk hl hm).hom =
-      (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom ≫
-        (hX.twistedMorseComplexReverseIso 𝔬 (L m) S (hsq m)).hom.f (-l) := by
-  have hsq' := fun m ↦
-    (twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬 (L m) hf S).2
-      (hsq m)
+    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hMS n).hom.hom 2).f pq ≫
+        (hX.localCoefficientIndexFirstPageXIso (𝔬.reverse S) L hf hMS n pq k l m hk hl hm).hom =
+      (hX.localCoefficientIndexFirstPageXIso 𝔬 L hf hMS n pq k l m hk hl hm).hom ≫
+        (hMS.twistedMorseComplexReverseIso hf 𝔬 (L m) S).hom.f (-l) := by
   -- the first pages are the chains of the bands, on which the isomorphism is the band map
   have hnat := BottChainData.spectralSequenceFirstPageXIsoX_hom_naturality
-    ((bundleData hX hf n 𝔬 hsq).pushforward_eq_zero_of_natCast_rank_le
+    ((bundleData hX L hf hMS n 𝔬).pushforward_eq_zero_of_natCast_rank_le
       BottChainData.pushforward_morseBundle_eq_zero_of_rank_le)
-    ((bundleData hX hf n (𝔬.reverse S) hsq').pushforward_eq_zero_of_natCast_rank_le
+    ((bundleData hX L hf hMS n (𝔬.reverse S)).pushforward_eq_zero_of_natCast_rank_le
       BottChainData.pushforward_morseBundle_eq_zero_of_rank_le)
-    (bundleComplexReverseIso hX 𝔬 L S hf hsq n).hom Int.cast_mono Int.cast_mono
+    (bundleComplexReverseIso hX 𝔬 L S hf hMS n).hom Int.cast_mono Int.cast_mono
     (BottChainData.morseBundle_boundary_eq_zero fun _ ↦ rfl)
     (BottChainData.morseBundle_boundary_eq_zero fun _ ↦ rfl)
-    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hsq n q) pq k hk
-    ((bundleData hX hf n 𝔬 hsq).natCast_rank_eq_of_mem_indexBand pq.2)
-    ((bundleData hX hf n (𝔬.reverse S) hsq').natCast_rank_eq_of_mem_indexBand pq.2)
+    (fun q ↦ mapsSublevel_bundleComplexReverseIso_hom hX 𝔬 L S hf hMS n q) pq k hk
+    ((bundleData hX L hf hMS n 𝔬).natCast_rank_eq_of_mem_indexBand pq.2)
+    ((bundleData hX L hf hMS n (𝔬.reverse S)).natCast_rank_eq_of_mem_indexBand pq.2)
   rw [localCoefficientIndexSpectralSequenceReverseIso, BottChainData.spectralSequenceIso_hom]
   ext x : 2
-  refine (twistedMorseComplexXEquiv hf (hsq' m) (-l)).injective (Subtype.ext (funext fun p ↦ ?_))
+  refine (hMS.twistedMorseComplexXEquiv hf (𝔬.reverse S) (L m) (-l)).injective
+    (Subtype.ext (funext fun p ↦ ?_))
   have hx := congrArg (fun y ↦ y.val p) (ConcreteCategory.congr_hom hnat x)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hx ⊢
   rw [twistedMorseComplexXEquiv_localCoefficientIndexFirstPageXIso_hom_apply,
-    twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_hom_f,
+    IsMorseSmale.twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_hom_f,
     twistedMorseComplexXEquiv_localCoefficientIndexFirstPageXIso_hom_apply,
     BottChainData.morseBundleIndexFirstPageXIso_hom_apply,
     BottChainData.morseBundleIndexFirstPageXIso_hom_apply,
@@ -672,21 +653,22 @@ theorem localCoefficientIndexSpectralSequenceReverseIso_hom_two_f_comp (pq : ℤ
   -- map, the isomorphism of Bott complexes, the inclusion of the band and the vanishing off the
   -- band are rewritten with `erw`.
   erw [BottChainData.bandMap_f_apply_coe]
-  rw [BottChainData.restrictProj_apply]
+  rw [restrictProj_apply]
   erw [bundleComplexReverseIso_hom_f_apply, Submodule.coe_inclusion]
   by_cases hp :
-      ((bundleData hX hf n (𝔬.reverse S) hsq').rank p : ℝ) ∈ Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ)
+      ((bundleData hX L hf hMS n (𝔬.reverse S)).rank p : ℝ) ∈
+        Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ)
   · simp only [hp, ↓reduceIte]
     rw [Units.smul_def, Units.smul_def, DirectSum.smul_apply, DirectSum.smul_apply]
     erw [DirectSum.smul_apply]
     rw [smul_comm, apply_ite Units.val, Units.val_neg, Units.val_one]
   · -- off the band, the chain of the band vanishes
     have hp' :
-        ¬((bundleData hX hf n 𝔬 hsq).rank p : ℝ) ∈ Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ) := by
+        ¬((bundleData hX L hf hMS n 𝔬).rank p : ℝ) ∈ Set.Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ) := by
       rw [BottChainData.morseBundle_rank] at hp ⊢
       exact hp
     simp only [hp, ↓reduceIte]
-    erw [(bundleData hX hf n 𝔬 hsq).apply_eq_zero_of_mem_restrict_totalDegree _ _ (Subtype.prop _)
+    erw [(bundleData hX L hf hMS n 𝔬).apply_eq_zero_of_mem_restrict_totalDegree _ _ (Subtype.prop _)
       hp']
     simp
 
@@ -696,26 +678,26 @@ the second pages with the Morse homology of the base with coefficients in `L m`
 spectral sequences `localCoefficientIndexSpectralSequenceReverseIso` induced by reversing the
 orientations at the critical points of `S` is the map induced on Morse homology by the
 orientation-change isomorphism of the Morse complexes with coefficients in `L m`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexReverseIso`). So the identification
-`E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the critical fibres
-in the same Morse charts (any two such orientations differ by a reversal,
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexReverseIso`). So the
+identification `E²_(l, m) = H_l(B; L_m)` is natural under the changes of the orientations of the
+critical fibres in the same Morse charts (any two such orientations differ by a reversal,
 `TauCeti.MorseOrientation.exists_reverse_eq`). -/
 @[reassoc]
 theorem localCoefficientIndexSpectralSequenceReverseIso_hom_three_f_comp (pq : ℤ × ℤ)
     (k l m : ℤ) (hk : pq.1 + pq.2 = -k) (hl : pq.2 + 1 = l) (hm : l + m = k) :
-    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq n).hom.hom 3).f pq ≫
-        (hX.localCoefficientIndexPageThreeXIso (𝔬.reverse S) L hf _ n pq k l m hk hl hm).hom =
-      (hX.localCoefficientIndexPageThreeXIso 𝔬 L hf hsq n pq k l m hk hl hm).hom ≫
+    ((hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hMS n).hom.hom 3).f pq ≫
+        (hX.localCoefficientIndexPageThreeXIso (𝔬.reverse S) L hf hMS n pq k l m hk hl hm).hom =
+      (hX.localCoefficientIndexPageThreeXIso 𝔬 L hf hMS n pq k l m hk hl hm).hom ≫
         HomologicalComplex.homologyMap
-          (hX.twistedMorseComplexReverseIso 𝔬 (L m) S (hsq m)).hom (-l) := by
-  set Φ := hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hsq n
+          (hMS.twistedMorseComplexReverseIso hf 𝔬 (L m) S).hom (-l) := by
+  set Φ := hX.localCoefficientIndexSpectralSequenceReverseIso 𝔬 L S hf hMS n
   -- the map on the second page is induced on homology by the map on the first page
-  rw [← cancel_epi (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).iso 2 3 pq).hom),
+  rw [← cancel_epi (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).iso 2 3 pq).hom),
     ← Φ.hom.comm_assoc 2 3 pq,
-    ← cancel_epi (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hsq n).page 2).homologyπ pq),
+    ← cancel_epi (((hX.localCoefficientIndexSpectralSequence 𝔬 L hf hMS n).page 2).homologyπ pq),
     HomologicalComplex.homologyπ_naturality_assoc,
     homologyπ_comp_iso_hom_comp_localCoefficientIndexPageThreeXIso_hom,
-    reassoc_of% (homologyπ_comp_iso_hom_comp_localCoefficientIndexPageThreeXIso_hom hX 𝔬 L hf hsq
+    reassoc_of% (homologyπ_comp_iso_hom_comp_localCoefficientIndexPageThreeXIso_hom hX 𝔬 L hf hMS
       n pq k l m hk hl hm),
     HomologicalComplex.homologyπ_naturality, ← Category.assoc, ← Category.assoc]
   congr 1

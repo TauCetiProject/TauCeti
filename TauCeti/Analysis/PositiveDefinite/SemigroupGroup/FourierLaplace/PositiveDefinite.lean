@@ -49,11 +49,6 @@ namespace TauCeti
 
 variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- Fourier atoms are symmetric in their frequency and evaluation arguments over a real inner
-product space. -/
-private theorem fourierAtom_comm (a q : V) : fourierAtom a q = fourierAtom q a := by
-  rw [fourierAtom_apply, fourierAtom_apply, real_inner_comm]
-
 /-- The transform integrand can be read as the positive-definite atom indexed by the integration
 variable. -/
 private theorem laplaceFourierIntegrand_comm (x y : ℝ≥0 × V) :

@@ -365,6 +365,15 @@ theorem mem_knotInfinityFiltration_iff {S : Set (ℤ × ℤ)} {c : H.Generator �
     c ∈ H.knotInfinityFiltration S ↔ ∀ g ∈ c.support, g.2 ∈ S :=
   Iff.rfl
 
+/-- A multiple `a [x, i, j]` of a cell lies over `S` exactly when it is zero or the level `(i, j)`
+lies in `S`. -/
+theorem single_mem_knotInfinityFiltration_iff {S : Set (ℤ × ℤ)} {x : H.Generator} {i j : ℤ}
+    {a : ZMod 2} :
+    Finsupp.single (x, i, j) a ∈ H.knotInfinityFiltration S ↔ a = 0 ∨ (i, j) ∈ S := by
+  by_cases ha : a = 0
+  · simp [ha]
+  · simp [mem_knotInfinityFiltration_iff, ha]
+
 /-- Every chain placed at the level `(i, j)` lies over the levels below `(i, j)`. -/
 theorem knotInfinityLift_mem_knotInfinityFiltration {i j : ℤ}
     (c : H.Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
@@ -460,6 +469,15 @@ theorem eq_of_mem_knotInfinityAlexanderSubmodule {A : H.Generator → ℤ}
     {g : H.Generator × ℤ × ℤ} (hg : g ∈ c.support) : g = (g.1, g.2.1, A g.1 + g.2.1) := by
   have hgA : g.2.2 - g.2.1 = A g.1 := mem_knotInfinityAlexanderSubmodule_iff.mp hc g hg
   ext <;> simp; omega
+
+/-- A multiple `a [x, i, j]` of a cell lies in `CFK^∞` for the Alexander grading `A` exactly when it
+is zero or `j - i = A(x)`. -/
+theorem single_mem_knotInfinityAlexanderSubmodule_iff {A : H.Generator → ℤ} {x : H.Generator}
+    {i j : ℤ} {a : ZMod 2} :
+    Finsupp.single (x, i, j) a ∈ H.knotInfinityAlexanderSubmodule A ↔ a = 0 ∨ j - i = A x := by
+  by_cases ha : a = 0
+  · simp [ha]
+  · simp [mem_knotInfinityAlexanderSubmodule_iff, ha]
 
 /-- The shifts by `(a, a)`, in particular the action of `U` of Ozsváth and Szabó, preserve
 `CFK^∞`. -/

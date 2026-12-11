@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 
 /-!
 # Base change of the center of an affine group scheme
@@ -116,9 +118,7 @@ theorem centerDefiningIdeal_baseChange_eq_augmentation_iff
     centerDefiningIdeal (baseChange (K := K) H) =
         HopfIdeal.augmentation K (baseChange (K := K) H) ↔
       centerDefiningIdeal H = HopfIdeal.augmentation k H := by
-  rw [← baseChangeHopfIdeal_centerDefiningIdeal,
-    ← baseChangeHopfIdeal_augmentation]
-  exact baseChangeHopfIdeal_injective.eq_iff
+  rw [← baseChangeHopfIdeal_centerDefiningIdeal, baseChangeHopfIdeal_eq_augmentation_iff]
 
 /-- The center after a field extension has the base change of the original center as its
 coordinate Hopf algebra. -/

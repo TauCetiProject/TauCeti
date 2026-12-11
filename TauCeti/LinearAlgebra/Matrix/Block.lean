@@ -16,6 +16,8 @@ import TauCeti.Data.Matrix.Mul
 
 The four blocks extracted from a matrix on sum index types are its submatrices along the
 corresponding sum injections. These identities connect the block and submatrix APIs.
+The lower-left block of a Hermitian matrix on `m ⊕ n` is the conjugate transpose of its upper-right
+block.
 For a Hermitian form, the Gram matrix of two concatenated column families has the two
 individual Gram matrices on the diagonal and the cross pairings off the diagonal.
 
@@ -69,8 +71,12 @@ identity matrices.
   as submatrix restriction.
 * `Matrix.toSquareBlockProp_eq_submatrix`: a square block is the submatrix along the subtype
   inclusion.
+* `Matrix.det_toSquareBlock_isLeft_true`: for the two blocks ranked by `Sum.isLeft`, the square
+  block at `true` has the determinant of the upper-left block.
 * `Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a matrix with vanishing
   off-diagonal blocks is block diagonal.
+* `Matrix.IsHermitian.toBlocks₂₁_eq` and `Matrix.IsHermitian.fromBlocks_toBlocks`: a Hermitian
+  matrix on `m ⊕ n` is `fromBlocks P u uᴴ D` for its blocks `P`, `u`, `D`.
 * `Matrix.det_blockDiagonal'`: `(blockDiagonal' M).det = ∏ i, (M i).det`.
 * `Matrix.det_eq_det_submatrix_of_col_eq_one`: the determinant of a square matrix whose columns
   off the image of an embedding `e` are those of `1` is the determinant of `M.submatrix e e`.
@@ -185,12 +191,35 @@ public theorem toSquareBlockProp_eq_submatrix {m α : Type*} (M : Matrix m m α)
     M.toBlock p p = M.submatrix (Subtype.val : {a // p a} → m) Subtype.val :=
   (rfl)
 
+/-- For the two blocks of `m ⊕ n` ranked by `Sum.isLeft`, the square block at `true` has the
+determinant of the upper-left block. -/
+public theorem det_toSquareBlock_isLeft_true {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommRing R] (M : Matrix (m ⊕ n) (m ⊕ n) R) :
+    (M.toSquareBlock Sum.isLeft true).det = M.toBlocks₁₁.det := by
+  rw [← det_submatrix_equiv_self Equiv.sumIsLeft.symm]
+  refine congrArg det (ext fun i j ↦ ?_)
+  simp [toSquareBlock_def, toBlocks₁₁, Equiv.sumIsLeft]
+
 /-- A matrix with vanishing off-diagonal blocks is the block-diagonal matrix of its diagonal
 blocks. -/
 public theorem eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero {m n p q α : Type*}
     [Zero α] {X : Matrix (m ⊕ n) (p ⊕ q) α} (h₁₂ : X.toBlocks₁₂ = 0) (h₂₁ : X.toBlocks₂₁ = 0) :
     X = fromBlocks X.toBlocks₁₁ 0 0 X.toBlocks₂₂ := by
   rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+
+/-- The lower-left block of a Hermitian block matrix is the conjugate transpose of its upper-right
+block. -/
+public theorem IsHermitian.toBlocks₂₁_eq {m n α : Type*} [Star α]
+    {M : Matrix (m ⊕ n) (m ⊕ n) α} (hM : M.IsHermitian) : M.toBlocks₂₁ = M.toBlocks₁₂ᴴ := by
+  ext i j
+  simp [toBlocks₂₁, toBlocks₁₂, hM.apply]
+
+/-- A Hermitian block matrix is the block matrix of its diagonal blocks, its upper-right block and
+the conjugate transpose of that block. -/
+public theorem IsHermitian.fromBlocks_toBlocks {m n α : Type*} [Star α]
+    {M : Matrix (m ⊕ n) (m ⊕ n) α} (hM : M.IsHermitian) :
+    Matrix.fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₁₂ᴴ M.toBlocks₂₂ = M := by
+  rw [← hM.toBlocks₂₁_eq, Matrix.fromBlocks_toBlocks]
 
 /-- The Gram matrix of concatenated columns for a Hermitian form `G` has the two individual
 Gram matrices as diagonal blocks and conjugate-transpose cross blocks. -/
@@ -486,6 +515,18 @@ public theorem forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff
     fun _ _ hji hi => hji.trans hi
 
 end LeadingBlocks
+
+/-- Restricting the square block of `M` on `q` further to the indices satisfying `p` gives the
+square block on `p` up to reindexing, so the two determinants agree when `p` implies `q`. -/
+public theorem det_toBlock_toBlock_of_imp {m R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
+    (M : Matrix m m R) {p q : m → Prop} [DecidablePred p] [DecidablePred q]
+    (h : ∀ ⦃i⦄, p i → q i) :
+    ((M.toBlock q q).toBlock (fun i ↦ p i.val) fun i ↦ p i.val).det = (M.toBlock p p).det := by
+  let e : {i : {i // q i} // p i.val} ≃ {i // p i} := Equiv.subtypeSubtypeEquivSubtype @h
+  have he : (Subtype.val : {i // p i} → m) ∘ e = Subtype.val ∘ Subtype.val :=
+    funext fun _ ↦ Equiv.subtypeSubtypeEquivSubtype_apply_coe ..
+  simpa only [toBlock_def, submatrix_submatrix, he] using
+    det_submatrix_equiv_self e (M.toBlock p p)
 
 /-- A matrix that is both block upper triangular and block lower triangular for an injective
 ranking `o` is diagonal. -/

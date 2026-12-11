@@ -35,7 +35,9 @@ Its commutant is the scalars, it is irreducible, and its character is `2` at `1`
 
 ## Main results
 
-* `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
+* `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix` and
+  `TauCeti.toComplexEnd_quaternionGroupTwoToQuaternion`: its matrices and linear maps in
+  quaternion coordinates.
 * `QuaternionGroup.det_quaternionGroupTwoMatrix`: its matrices have determinant one.
 * `QuaternionGroup.quaternionGroupTwoRep_area`: the representation preserves the standard
   alternating form on `ℂ²` by `Matrix.mulVec_area_fin_two`.
@@ -125,6 +127,13 @@ theorem quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :
 theorem toMatrix'_quaternionGroupTwoRep (g : QuaternionGroup 2) :
     LinearMap.toMatrix' (quaternionGroupTwoRep g) = quaternionGroupTwoMatrix g := by
   rw [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+
+/-- `ρ(g)` is the image of the quaternion `quaternionGroupTwoToQuaternion g` under
+`Quaternion.toComplexEnd`. -/
+theorem toComplexEnd_quaternionGroupTwoToQuaternion (g : QuaternionGroup 2) :
+    Quaternion.toComplexEnd (quaternionGroupTwoToQuaternion g) = quaternionGroupTwoRep g := by
+  rw [Quaternion.toComplexEnd_apply, quaternionGroupTwoRep_apply,
+    quaternionGroupTwoMatrix_eq_toComplexMatrix]
 
 /-- The two-dimensional matrix representation of `QuaternionGroup 2` with codomain `SL₂(ℂ)`. -/
 noncomputable def quaternionGroupTwoToSpecialLinear :

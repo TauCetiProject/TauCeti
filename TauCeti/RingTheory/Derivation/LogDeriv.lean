@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Derivation.Basic
+public import Mathlib.RingTheory.Derivation.DifferentialRing
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # The logarithmic derivative of units
@@ -22,6 +23,9 @@ proportional: `logDeriv b = -(b⁻¹ a) • logDeriv a`. In an exterior algebra 
 `dlog a ∧ dlog b` vanish, which is the Steinberg relation for the differential symbol of Milnor
 K-theory.
 
+Over a differential field, the equation `f′ + a f = 0` has a nonzero solution exactly when
+`a` is the logarithmic derivative of a unit.
+
 ## Main definitions
 
 * `Derivation.logDeriv D`: the additive map `u ↦ u⁻¹ • D u` on the units of `A`.
@@ -32,6 +36,8 @@ K-theory.
 * `Derivation.val_smul_logDeriv`: `u • logDeriv u = D u`.
 * `Derivation.logDeriv_eq_zero_iff`: `logDeriv u = 0` exactly when `D u = 0`.
 * `Derivation.logDeriv_of_add_eq_one`: `logDeriv b = -(b⁻¹ a) • logDeriv a` when `a + b = 1`.
+* `TauCeti.exists_ne_zero_deriv_add_mul_eq_zero_iff`: the rank-one equation `f′ + a f = 0` has
+  a nonzero solution exactly when `a` is a logarithmic derivative.
 -/
 
 public section
@@ -79,3 +85,28 @@ theorem logDeriv_of_add_eq_one {a b : Aˣ} (h : (a : A) + b = 1) :
 end CommRing
 
 end Derivation
+
+namespace TauCeti
+
+open scoped Differential
+
+/-- **Rank one**: over a field, the equation `f′ + a f = 0` has a nonzero solution exactly when
+`a` is the logarithmic derivative `u′ / u` of a unit `u`; then `f = u⁻¹` is a solution. -/
+theorem exists_ne_zero_deriv_add_mul_eq_zero_iff {F : Type*} [Field F] [Differential F]
+    (a : F) : (∃ f : F, f ≠ 0 ∧ f′ + a * f = 0) ↔
+      ∃ u : Fˣ, (Differential.deriv : Derivation ℤ F F).logDeriv (.ofMul u) = a := by
+  constructor
+  · rintro ⟨f, hf, hfa⟩
+    refine ⟨(Units.mk0 f hf)⁻¹, ?_⟩
+    have hf' : f′ = -(a * f) := eq_neg_of_add_eq_zero_left hfa
+    simp only [ofMul_inv, map_neg, Derivation.logDeriv_apply, Units.val_inv_eq_inv_val,
+      Units.val_mk0, hf', smul_eq_mul, mul_neg, neg_neg]
+    field_simp
+  · rintro ⟨u, rfl⟩
+    refine ⟨(u⁻¹ : Fˣ), Units.ne_zero _, ?_⟩
+    simp only [Units.val_inv_eq_inv_val, Derivation.leibniz_inv, inv_pow, smul_eq_mul, neg_mul,
+      Derivation.logDeriv_apply]
+    field_simp
+    ring
+
+end TauCeti

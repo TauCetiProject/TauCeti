@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Calculus.DifferentialForm.Codifferential
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
@@ -29,7 +30,9 @@ the direction `eᵢ`. This file computes the exterior derivative `extDeriv`, the
   product `ι_u α` is `α.curryLeft u`. Although the codifferential is built from the Hodge star of
   the orientation, it is a first-order operator in contractions alone. In particular it obeys the
   Leibniz rule `δ(c ω) = c δω - ι_{∇c} ω` for a scalar function `c`
-  (`Orientation.codifferential_function_smul`);
+  (`Orientation.codifferential_function_smul`). For a two-form, `d δ ω` on a pair of vectors is
+  `(d δ ω)(u, w) = ∑ᵢ (∂_w∂_{eᵢ}ω (eᵢ, u) - ∂_u∂_{eᵢ}ω (eᵢ, w))`
+  (`Orientation.extDeriv_codifferential_apply_pair`);
 * `δ d ω + d δ ω = -Δω` for forms of class `C²`
   (`Orientation.codifferential_extDeriv_add_extDeriv_codifferential_eq_neg_laplacian`), where
   `Δ = ∑ᵢ ∂ᵢ²` is Mathlib's Laplacian of maps from an inner product space, acting on the form as a
@@ -57,8 +60,9 @@ right side of the equation.
 
 These are the flat, chart-level frame formulas for the undeformed operators. They have the same
 shape as the coordinate operators `∑ᵢ εᵢ ∂ᵢ`, `-∑ᵢ ιᵢ ∂ᵢ` and `-∑ᵢ ∂ᵢ²` of the Witten complex in
-`TauCeti.euclideanWittenLaplacian_apply`, which act on coefficient families rather than on forms;
-the identification of the two is not proved here.
+`TauCeti.euclideanWittenLaplacian_apply`, which act on coefficient families rather than on forms.
+The two are identified, for the Witten operators and so at `t = 0` for these, in
+`TauCeti.Analysis.Calculus.WittenLaplacian.Coordinates`.
 
 ## References
 
@@ -158,19 +162,42 @@ private theorem codifferential_extDeriv_eq_neg_sum (b : OrthonormalBasis ι ℝ 
   simp only [fderiv_sum_comp_fderiv_apply (fun i ↦ wedgeCovector (b i) k) b hω,
     ← curryLeftFlipL_apply_apply, map_sum]
 
+/-- The codifferential as a field, in an orthonormal frame: `δ ω = -∑ᵢ ι_{eᵢ} ∂ᵢω`. -/
+private theorem codifferential_eq_fun_sum (b : OrthonormalBasis ι ℝ V)
+    (hkl : k + 1 + l = finrank ℝ V) (ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.codifferential hkl ω =
+      fun y ↦ ∑ i, (-curryLeftFlipL (n := k) (b i)) (fderiv ℝ ω y (b i)) := by
+  funext y
+  simp [o.codifferential_eq_neg_sum_curryLeft b, curryLeftFlipL_apply_apply]
+
 /-- `d δ ω` in an orthonormal frame: `d δ ω = -∑ᵢ ∑ⱼ eⁱ ∧ ι_{eⱼ} ∂ᵢ∂ⱼω`. -/
 private theorem extDeriv_codifferential_eq_neg_sum (b : OrthonormalBasis ι ℝ V)
     (hkl : k + 1 + l = finrank ℝ V) {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ}
     (hω : DifferentiableAt ℝ (fderiv ℝ ω) x) :
     extDeriv (o.codifferential hkl ω) x = -∑ i, ∑ j, wedgeCovector (b i) k
       (curryLeftFlipL (n := k) (b j) (fderiv ℝ (fderiv ℝ ω) x (b i) (b j))) := by
-  have hδ : o.codifferential hkl ω =
-      fun y ↦ ∑ i, (-curryLeftFlipL (n := k) (b i)) (fderiv ℝ ω y (b i)) := by
-    funext y
-    simp [o.codifferential_eq_neg_sum_curryLeft b, curryLeftFlipL_apply_apply]
-  rw [extDeriv_eq_sum_wedgeCovector b, hδ]
+  rw [extDeriv_eq_sum_wedgeCovector b, o.codifferential_eq_fun_sum b hkl]
   simp only [fderiv_sum_comp_fderiv_apply (fun j ↦ -curryLeftFlipL (n := k) (b j)) b hω]
   simp only [neg_apply, map_neg, map_sum, Finset.sum_neg_distrib]
+
+/-- **`d δ` of a two-form on a pair of vectors, in an orthonormal frame**:
+`(d δ ω)(u, w) = ∑ᵢ (∂_w∂_{eᵢ}ω (eᵢ, u) - ∂_u∂_{eᵢ}ω (eᵢ, w))` for a two-form `ω` whose derivative
+is differentiable at `x`. -/
+theorem extDeriv_codifferential_apply_pair (b : OrthonormalBasis ι ℝ V)
+    (hkl : 1 + 1 + l = finrank ℝ V) {ω : V → V [⋀^Fin 2]→L[ℝ] ℝ}
+    (hω : DifferentiableAt ℝ (fderiv ℝ ω) x) (u w : V) :
+    extDeriv (o.codifferential hkl ω) x ![u, w] =
+      ∑ i, (fderiv ℝ (fderiv ℝ ω) x w (b i) ![b i, u] -
+        fderiv ℝ (fderiv ℝ ω) x u (b i) ![b i, w]) := by
+  have hcons (a v : V) : Matrix.vecCons a (fun _ : Fin 1 ↦ v) = ![a, v] := by
+    rw [← Matrix.vec_single_eq_const]
+  rw [TauCeti.extDeriv_apply_pair, o.codifferential_eq_fun_sum b hkl,
+    fderiv_sum_comp_fderiv_apply _ _ hω,
+    fderiv_sum_comp_fderiv_apply _ _ hω]
+  simp only [_root_.sum_apply, _root_.neg_apply, curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply, hcons, Finset.sum_neg_distrib,
+    Finset.sum_sub_distrib]
+  ring
 
 /-- **The Hodge Laplacian of Euclidean space**: for a `(k + 1)`-form `ω` of class `C²` at `x`,
 in an intermediate degree `0 < k + 1 < n`, `δ d ω + d δ ω = -Δω` at `x`, where `Δ = ∑ᵢ ∂ᵢ²` is the

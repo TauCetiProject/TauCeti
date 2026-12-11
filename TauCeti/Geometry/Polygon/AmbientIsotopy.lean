@@ -560,16 +560,10 @@ private theorem IsDeltaMove.eventually_one_le_gauge_edgeSet (hp : poly.IsSimple 
     simpa only [Frame.gauge_neg] using this
   · -- An edge disjoint from the replaced edge misses the triangle.
     have hdisj : Disjoint (poly.edgeSet ℝ k) h.triangle.closedInterior := by
-      refine Set.disjoint_left.2 fun x hx hxD => ?_
-      rcases hD x hx hxD with rfl | rfl
-      · rcases hp.eq_vertex_of_mem_edgeSet hk hx (poly.apply_mem_edgeSet_self ℝ i) with
-          ⟨h₁, -⟩ | ⟨h₁, -⟩
-        · exact hk₁ h₁.symm
-        · exact hk₂ h₁
-      · rcases hp.eq_vertex_of_mem_edgeSet hk hx (poly.apply_finRotate_mem_edgeSet ℝ i) with
-          ⟨h₁, -⟩ | ⟨h₁, -⟩
-        · exact hk₁ h₁.symm
-        · exact hk₂ h₁
+      apply h.disjoint_edgeSet_closedInterior
+      · exact hp.apply_notMem_edgeSet hk.symm (Ne.symm hk₁)
+      · exact hp.apply_notMem_edgeSet (Ne.symm hk₂)
+          (fun e ↦ hk ((finRotate n).injective e.symm))
     have hK : IsCompact (poly.edgeSet ℝ k) := by
       rw [edgeSet_eq_image_edgePath]
       exact isCompact_Icc.image (AffineMap.lineMap_continuous)

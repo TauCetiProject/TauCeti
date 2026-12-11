@@ -37,8 +37,14 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
   the sublattice `2ℤ` of the character lattice `ℤ` of `T`.
 * **Period lattices.** The kernel of the squaring map `z ↦ z²` of the circle is `{±1}`, so its
   Lie map carries the period lattice of the circle onto a sublattice of index two
-  (`TauCeti.relIndex_map_lieMap_id_circle_pow_periodLattice` for `n = 2`). This file does not
-  treat the Lie map of `toSO3` itself or the period lattices of the subgroups `T` and `T'`.
+  (`TauCeti.relIndex_map_lieMap_id_circle_pow_periodLattice` for `n = 2`). For the subgroups `T`
+  and `T'` themselves, read inside the Lie algebras of `SU(2)` and `SO(3)` through the Lie map of
+  `toSO3`, the same index is
+  `relIndex_map_lieSubalgebraOfSubgroupComapEquiv_periodLatticeOfSubgroup_toSO3SmoothHom`, in the
+  namespace `TauCeti.SU2` (`TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover`). This file
+  supplies two of its inputs: `T'` is closed (`TauCeti.SU2.isClosed_range_rotationTorusHom`), and
+  its preimage is the diagonal maximal torus (`TauCeti.SU2.comap_toSO3_range_rotationTorusHom`),
+  which gives the commutativity and connectedness of `T` that the index theorem needs.
 
 ## Main definitions
 
@@ -51,6 +57,8 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
 * `TauCeti.SU2.mem_range_rotationTorusHom_iff`: the rotations about `e₃` are exactly the rotations
   fixing `e₃`.
 * `TauCeti.SU2.range_rotationTorusHom`: they form the image of the maximal torus of `SU(2)`.
+* `TauCeti.SU2.isClosed_range_rotationTorusHom`: they form a closed subgroup of `SO(3)`.
+* `TauCeti.SU2.comap_toSO3_range_rotationTorusHom`: their preimage in `SU(2)` is the maximal torus.
 * `TauCeti.SU2.forall_apply_eq_of_toSO3_torusHom_eq_iff`: the characters of the maximal torus of
   `SU(2)` that descend to `SO(3)` are the even ones.
 
@@ -167,6 +175,20 @@ theorem range_rotationTorusHom : rotationTorusHom.range = torus.map toSO3 := by
   · rintro ⟨g, hg, rfl⟩
     obtain ⟨z, rfl⟩ := mem_torus_iff_exists_torusHom.1 hg
     exact ⟨z ^ 2, (toSO3_torusHom z).symm⟩
+
+/-- **The maximal torus of `SO(3)` is closed**: it is the image of the compact circle under the
+continuous parametrization `TauCeti.SU2.rotationTorusHom`. -/
+theorem isClosed_range_rotationTorusHom :
+    IsClosed (rotationTorusHom.range : Set (specialOrthogonalGroup (Fin 3) ℝ)) := by
+  rw [MonoidHom.coe_range]
+  exact (isCompact_range continuous_rotationTorusHom).isClosed
+
+/-- **The preimage of the maximal torus of `SO(3)` is the maximal torus of `SU(2)`**: an element
+of `SU(2)` maps to a rotation about `e₃` exactly when it is diagonal. In particular the preimage
+contains the kernel `{±1}` of the double cover. -/
+theorem comap_toSO3_range_rotationTorusHom : rotationTorusHom.range.comap toSO3 = torus := by
+  ext g
+  rw [Subgroup.mem_comap, mem_range_rotationTorusHom_iff, toSO3_mulVec_single_two_eq_self_iff]
 
 /-- **The characters of the maximal torus of `SU(2)` that descend to `SO(3)` are the even ones.**
 A continuous character `χ` of the circle, read as a character of the maximal torus of `SU(2)`

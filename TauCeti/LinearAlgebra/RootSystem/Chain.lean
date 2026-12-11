@@ -20,8 +20,8 @@ of a finite crystallographic root pairing which need no reducedness assumption.
 * `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic`: the descending and
   ascending coefficients sum to at most three. This is Mathlib's
   `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three` without reducedness.
-* `RootPairing.chainBotCoeff_eq_zero_comm`: the string through `j` in direction `i` has descending
-  coefficient zero exactly when the string through `i` in direction `j` does.
+* `RootPairing.chainBotCoeff_eq_zero_comm`: `chainBotCoeff i j` and `chainBotCoeff j i` vanish
+  together. For linearly independent roots, the two strings have no descending root together.
 * `RootPairing.chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two`: the reverse
   of a root string with bottom coefficient zero and top coefficient two has top coefficient one.
 -/
@@ -66,8 +66,11 @@ theorem chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic (i j : ι
   simp only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq]
   decide
 
-/-- The root string through `j` in direction `i` has no descending root exactly when the string
-through `i` in direction `j` has none. -/
+/-- The descending coefficients `chainBotCoeff i j` and `chainBotCoeff j i` vanish together.
+
+For linearly independent roots this says that the root string through `j` in direction `i` has no
+descending root exactly when the string through `i` in direction `j` has none. For linearly
+dependent roots both coefficients are zero by convention. -/
 theorem chainBotCoeff_eq_zero_comm {i j : ι} :
     P.chainBotCoeff i j = 0 ↔ P.chainBotCoeff j i = 0 := by
   rw [P.chainBotCoeff_eq_zero_iff, P.chainBotCoeff_eq_zero_iff,

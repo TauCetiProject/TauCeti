@@ -42,10 +42,14 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   `p * q`.
 * `Polynomial.Monic.divByMonic_pow_eq_zero_of_div_lt`: `f /ₘ g ^ k = 0` once
   `f.natDegree / g.natDegree < k`, for `g` monic of positive degree.
+* `LinearMap.forall_mem_degreeLT_map_eq_zero_iff`: vanishing on `R[X]_n` is vanishing on the
+  powers `X ^ i` for `i < n`.
 * `Polynomial.map_mem_degreeLT`: a change of coefficients preserves membership in `R[X]_n`.
 * `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
   `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
   evaluation rules of Mathlib's `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT`.
+* `Polynomial.coe_taylorLinearEquiv_apply`: Mathlib's `Polynomial.taylorLinearEquiv r n` is
+  `Polynomial.taylor r` on `R[X]_n`.
 * `Polynomial.map_degreeLTEquiv_symm`: a change of coefficients commutes with
   `(Polynomial.degreeLTEquiv R n).symm`.
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
@@ -100,6 +104,16 @@ theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
 
+/-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
+on the powers `X ^ i` with `i < n`. -/
+theorem _root_.LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    {M : Type*} [AddCommMonoid M] [Module R M] (f : R[X] →ₗ[R] M) {n : ℕ} :
+    (∀ P ∈ degreeLT R n, f P = 0) ↔ ∀ i < n, f (X ^ i) = 0 := by
+  classical
+  simp only [← LinearMap.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
+  rw [degreeLT_eq_span_X_pow, Submodule.span_le]
+  simp [Set.subset_def]
+
 /-- A change of coefficients preserves the degree bound. -/
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}
     (hf : f ∈ degreeLT R n) : f.map φ ∈ degreeLT S n :=
@@ -142,9 +156,10 @@ theorem map_degreeLTEquiv_symm {S : Type*} [Semiring S] (φ : R →+* S) {n : �
     ((degreeLTEquiv R n).symm c : R[X]).map φ = ((degreeLTEquiv S n).symm (φ ∘ c) : S[X]) := by
   simp [Polynomial.map_sum]
 
-/-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. -/
+/-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. For
+`k > m` the second factor lies in `R[X]_0 = 0`. -/
 theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDegree ≤ k)
-    (hkm : k ≤ m) (hs : s ∈ degreeLT R (m - k)) : g * s ∈ degreeLT R m := by
+    (hs : s ∈ degreeLT R (m - k)) : g * s ∈ degreeLT R m := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp
   rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs0] at hs
@@ -240,7 +255,14 @@ theorem divByMonic_mem_degreeLT (hq : q ∈ degreeLT R (g.natDegree + n)) :
 
 end Ring
 
-variable {R : Type*} [CommRing R] {g q : R[X]} {n : ℕ}
+variable {R : Type*} [CommRing R] {g : R[X]}
+
+/-- Mathlib's `Polynomial.taylorLinearEquiv r n` is `Polynomial.taylor r` on `R[X]_n`. Mathlib's
+generated simp lemma `Polynomial.taylorLinearEquiv_apply_coe` states this only through
+`LinearMap.submoduleMap` and has the same left-hand side, so this rewrite lemma is not `simp`. -/
+theorem coe_taylorLinearEquiv_apply (r : R) (p : R[X]_n) :
+    (taylorLinearEquiv r n p : R[X]) = taylor r p :=
+  (rfl)
 
 @[simp]
 theorem Monic.modByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
@@ -270,7 +292,7 @@ theorem divByMonic_divByMonic {p : R[X]} (hp : p.Monic) (q f : R[X]) :
   have hdeg : f %ₘ p + p * (f /ₘ p %ₘ q) ∈ degreeLT R (p * q).natDegree := by
     rw [hp.natDegree_mul hq]
     refine add_mem (degreeLT_mono (by omega) (modByMonic_mem_degreeLT hp f))
-      (mul_mem_degreeLT_of_natDegree_le le_rfl (by omega) ?_)
+      (mul_mem_degreeLT_of_natDegree_le le_rfl ?_)
     rw [Nat.add_sub_cancel_left]
     exact modByMonic_mem_degreeLT hq _
   refine (div_modByMonic_unique _ _ (hp.mul hq) ⟨?_,

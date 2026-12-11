@@ -43,6 +43,11 @@ namespace TauCeti
 def box {ι : Type*} (X : ι → NonemptyInterval ℝ) : Set (ι → ℝ) :=
   Set.univ.pi fun i ↦ (X i : Set ℝ)
 
+/-- A box is the product of its component intervals. -/
+theorem box_def {ι : Type*} (X : ι → NonemptyInterval ℝ) :
+    box X = Set.univ.pi fun i ↦ (X i : Set ℝ) := by
+  rw [box]
+
 @[simp]
 theorem mem_box {ι : Type*} {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} :
     x ∈ box X ↔ ∀ i, x i ∈ X i := by
@@ -52,6 +57,12 @@ theorem mem_box {ι : Type*} {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} 
 theorem fst_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
     (fun i ↦ (X i).fst) ∈ box X :=
   mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr ⟨le_rfl, (X i).fst_le_snd⟩
+
+/-- The midpoint of a box lies in the box. -/
+theorem mid_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
+    (fun i ↦ ((X i).fst + (X i).snd) / 2) ∈ box X :=
+  mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr
+    ⟨by linarith [(X i).fst_le_snd], by linarith [(X i).fst_le_snd]⟩
 
 /-- Containment of the component intervals gives containment of the boxes. -/
 theorem box_mono {ι : Type*} {X Y : ι → NonemptyInterval ℝ}
@@ -119,6 +130,71 @@ def occurrences : IntervalExpr ι → List ι
   | .const _ => []
   | .add a b | .sub a b | .mul a b | .div a b => a.occurrences ++ b.occurrences
   | .unary _ _ a => a.occurrences
+
+section Unfold
+
+/-! The bodies of `enclosure` and `Admissible` are not exposed, so importing modules unfold them
+through the following lemmas. -/
+
+variable (X : ι → NonemptyInterval ℝ)
+
+/-- The natural extension of a variable is its input interval. -/
+@[simp] theorem enclosure_var (i : ι) : (var i).enclosure X = (X i : Set ℝ) := (rfl)
+
+/-- The natural extension of a constant is a singleton. -/
+@[simp] theorem enclosure_const (c : ℝ) : (const c : IntervalExpr ι).enclosure X = {c} := (rfl)
+
+/-- The natural extension of a sum is the set of sums of the extensions of the summands. -/
+@[simp] theorem enclosure_add (a b : IntervalExpr ι) :
+    (add a b).enclosure X = Set.image2 (· + ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+/-- The natural extension of a difference is the set of differences of the extensions. -/
+@[simp] theorem enclosure_sub (a b : IntervalExpr ι) :
+    (sub a b).enclosure X = Set.image2 (· - ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+/-- The natural extension of a product is the set of products of the extensions. -/
+@[simp] theorem enclosure_mul (a b : IntervalExpr ι) :
+    (mul a b).enclosure X = Set.image2 (· * ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+/-- The natural extension of a quotient is the set of quotients of the extensions. -/
+@[simp] theorem enclosure_div (a b : IntervalExpr ι) :
+    (div a b).enclosure X = Set.image2 (· / ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+/-- The natural extension of `f a` is the image under `f` of the extension of `a`. -/
+@[simp] theorem enclosure_unary (f : ℝ → ℝ) (dom : Set ℝ) (a : IntervalExpr ι) :
+    (unary f dom a).enclosure X = f '' a.enclosure X := (rfl)
+
+/-- A variable is admissible on every box. -/
+@[simp] theorem admissible_var (i : ι) : (var i).Admissible X := trivial
+
+/-- A constant is admissible on every box. -/
+@[simp] theorem admissible_const (c : ℝ) : (const c : IntervalExpr ι).Admissible X := trivial
+
+/-- A sum is admissible exactly when both summands are. -/
+@[simp] theorem admissible_add_iff (a b : IntervalExpr ι) :
+    (add a b).Admissible X ↔ a.Admissible X ∧ b.Admissible X := Iff.rfl
+
+/-- A difference is admissible exactly when both operands are. -/
+@[simp] theorem admissible_sub_iff (a b : IntervalExpr ι) :
+    (sub a b).Admissible X ↔ a.Admissible X ∧ b.Admissible X := Iff.rfl
+
+/-- A product is admissible exactly when both factors are. -/
+@[simp] theorem admissible_mul_iff (a b : IntervalExpr ι) :
+    (mul a b).Admissible X ↔ a.Admissible X ∧ b.Admissible X := Iff.rfl
+
+/-- A quotient is admissible exactly when both operands are and the extension of the
+denominator avoids `0`. -/
+@[simp] theorem admissible_div_iff (a b : IntervalExpr ι) :
+    (div a b).Admissible X ↔ a.Admissible X ∧ b.Admissible X ∧ (0 : ℝ) ∉ b.enclosure X :=
+  Iff.rfl
+
+/-- `f a` is admissible exactly when `a` is, the extension of `a` lies in the domain of `f`,
+and `f` is continuous on its domain. -/
+@[simp] theorem admissible_unary_iff (f : ℝ → ℝ) (dom : Set ℝ) (a : IntervalExpr ι) :
+    (unary f dom a).Admissible X ↔
+      a.Admissible X ∧ a.enclosure X ⊆ dom ∧ ContinuousOn f dom := Iff.rfl
+
+end Unfold
 
 /-- Every evaluation in the box belongs to the natural extension, even without admissibility. -/
 theorem eval_mem_enclosure (e : IntervalExpr ι) {X : ι → NonemptyInterval ℝ}

@@ -53,6 +53,10 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `Module.Basis.conjEquivFun`: the conjugate-linear coordinate equivalence `M ≃ₛₗ[starRingEnd R]
   (ι → R)` of a finite basis.
 * `Module.Basis.coordConj`: the conjugation of the coordinates in a basis.
+* `Module.Basis.eq_coordConj_of_forall_map_eq`: a conjugate-linear map fixing the basis vectors
+  is the conjugation of the coordinates.
+* `Module.Basis.repr_map_of_forall_map_eq`: a conjugate-linear map fixing the basis vectors
+  conjugates the coordinates.
 * `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugating an endomorphism by it conjugates
   the determinant.
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
@@ -146,6 +150,17 @@ theorem semilinearMapEquivFun_symm_apply (v : ι → M') (x : M) :
   rw [Finsupp.sum, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_smulₛₗ, semilinearMapEquivFun_symm_apply_basis]
+
+/-- Evaluating the inverse of `Module.Basis.semilinearMapEquivFun` on a single-entry tuple
+`Pi.single i m'` scales `m'` by `σ (b.repr x i)`. -/
+@[simp]
+theorem semilinearMapEquivFun_symm_single_apply [DecidableEq ι] (i : ι) (m' : M') (x : M) :
+    (b.semilinearMapEquivFun K σ).symm (Pi.single i m') x = σ (b.repr x i) • m' := by
+  rw [semilinearMapEquivFun_symm_apply, Finsupp.sum_eq_single i]
+  · simp
+  · intro j _ hji
+    simp [Pi.single_eq_of_ne hji]
+  · simp
 
 end SemilinearMapEquivFun
 
@@ -287,6 +302,19 @@ theorem coordConj_coordConj (m : M) : b.coordConj (b.coordConj m) = m :=
 @[simp]
 theorem coordConj_symm : b.coordConj.symm = b.coordConj :=
   LinearEquiv.ext fun m ↦ b.coordConj.injective (by simp)
+
+/-- A conjugate-linear map fixing every vector of the basis `b` is the conjugation of the
+coordinates in `b`. -/
+theorem eq_coordConj_of_forall_map_eq (f : M →ₛₗ[starRingEnd R] M) (hf : ∀ i, f (b i) = b i) :
+    f = b.coordConj.toLinearMap :=
+  b.ext fun i ↦ by simp [hf]
+
+/-- A conjugate-linear map fixing every vector of the basis `b` conjugates the coordinates
+in `b`. -/
+theorem repr_map_of_forall_map_eq (f : M →ₛₗ[starRingEnd R] M) (hf : ∀ i, f (b i) = b i) (m : M)
+    (i : ι) : b.repr (f m) i = star (b.repr m i) := by
+  rw [b.eq_coordConj_of_forall_map_eq f hf]
+  exact b.repr_coordConj m i
 
 end CoordConj
 

@@ -20,6 +20,8 @@ no symmetrizer normalization is inverted. The action of a simple generator is gi
 by the usual ascent/descent rules when it changes the minimal representative, and
 by the scalar `q` when it stays in the same coset. Membership is equivalently
 characterized by the simultaneous right `q`-eigenvalue equations for these generators.
+The parameter sign change `q ↦ -q`, `T_i ↦ -T_i` carries the permutation module at `q`
+onto the one at `-q`, intertwining the Hecke actions along this sign change.
 
 ## References
 
@@ -72,11 +74,9 @@ theorem span_Tw_mul_parabolicEigenSum :
   let S := Submodule.span R (Set.range (fun d : {d : W // cs.IsMinimalCosetRep J d} ↦
     Tw q cs d * C))
   have hw (w : W) : Tw q cs w * C ∈ S := by
-    obtain ⟨⟨d, v⟩, rfl⟩ := (cs.minimalCosetRepProdParabolicEquiv J).surjective w
-    rw [minimalCosetRepProdParabolicEquiv_apply,
-      ← Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep d.property v.property), mul_assoc,
-      Tw_mul_parabolicEigenSum cs J (by simp [sub_mul]) v.property, mul_smul_comm]
-    exact S.smul_mem _ (Submodule.subset_span ⟨d, rfl⟩)
+    rw [Tw_mul_parabolicEigenSum_eq_smul_minimalCosetRep cs J (by simp [sub_mul])]
+    exact S.smul_mem _ (Submodule.subset_span
+      ⟨⟨_, cs.isMinimalCosetRep_minimalCosetRep J w⟩, rfl⟩)
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨d, rfl⟩
     exact (mem_permutationModule_iff cs J _).mpr ⟨Tw q cs d, rfl⟩
@@ -216,5 +216,58 @@ theorem permutationModuleBasis_repr_T_smul
       simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply, he, hd, hm,
         ite_false, smul_eq_mul, zero_add]
       split_ifs <;> simp
+
+/-- Membership in a parabolic permutation module is preserved by parameter sign change. -/
+@[simp]
+theorem negEquiv_mem_permutationModule_iff (x : TypeAHeckeAlgebra R q n) :
+    negEquiv R q n x ∈ permutationModule (q := -q) cs J ↔ x ∈ permutationModule cs J := by
+  simp only [mem_permutationModule_iff]
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨z, rfl⟩ := (negEquiv R q n).surjective y
+    refine ⟨z, (negEquiv R q n).injective ?_⟩
+    simpa [Units.val_neg] using hy
+  · rintro ⟨y, rfl⟩
+    exact ⟨negEquiv R q n y, by simp⟩
+
+/-- The parameter sign change carries the parabolic permutation module onto the module
+at the negative parameter. -/
+theorem map_permutationModule_neg :
+    ((permutationModule (q := q) cs J).restrictScalars R).map
+        (negEquiv R q n).toLinearEquiv.toLinearMap =
+      (permutationModule (q := -q) cs J).restrictScalars R := by
+  ext y
+  rw [Submodule.mem_map_equiv]
+  simpa only [AlgEquiv.coe_symm_toLinearEquiv, AlgEquiv.apply_symm_apply,
+    Submodule.restrictScalars_mem] using
+    (negEquiv_mem_permutationModule_iff cs J ((negEquiv R q n).symm y)).symm
+
+variable (q) in
+/-- The parameter sign change on parabolic permutation modules, linear over the coefficient
+ring and intertwining the Hecke actions along `negEquiv`. -/
+noncomputable def permutationModuleNegEquiv :
+    permutationModule (q := q) cs J ≃ₗ[R] permutationModule (q := -q) cs J :=
+  (negEquiv R q n).toLinearEquiv.ofSubmodules _ _ (map_permutationModule_neg cs J)
+
+/-- The permutation-module comparison is the ambient algebra sign change. -/
+@[simp]
+theorem coe_permutationModuleNegEquiv (v : permutationModule (q := q) cs J) :
+    (permutationModuleNegEquiv q cs J v : TypeAHeckeAlgebra R (-q) n) = negEquiv R q n v :=
+  LinearEquiv.ofSubmodules_apply _ _ _
+
+/-- The inverse permutation-module comparison is the inverse ambient algebra sign change. -/
+@[simp]
+theorem coe_permutationModuleNegEquiv_symm (v : permutationModule (q := -q) cs J) :
+    ((permutationModuleNegEquiv q cs J).symm v : TypeAHeckeAlgebra R q n) =
+      (negEquiv R q n).symm v :=
+  LinearEquiv.ofSubmodules_symm_apply _ _ _
+
+/-- The permutation-module comparison intertwines the full Hecke actions. -/
+theorem permutationModuleNegEquiv_smul (a : TypeAHeckeAlgebra R q n)
+    (v : permutationModule (q := q) cs J) :
+    permutationModuleNegEquiv q cs J (a • v) =
+      negEquiv R q n a • permutationModuleNegEquiv q cs J v := by
+  apply Subtype.ext
+  simp only [coe_permutationModuleNegEquiv, Submodule.coe_smul, smul_eq_mul, map_mul]
 
 end TauCeti.TypeAHeckeAlgebra

@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -509,43 +511,15 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### Cutting a map off along an end -/
 
-/-- The cutoff `1 - β(±s_r - R)` along the end `r`, in real coordinates: it is `1` where the signed
-longitudinal coordinate `±s_r` is at most `R` and `0` where it is at least `R + 1`. -/
-private noncomputable def endCutoff (r : Puncture) (R : ℝ) (z : ℝ × ℝ) : ℝ :=
-  1 - smoothTransition ((positiveEndCoord r z).1 - R)
-
-private theorem contDiffAt_endCutoff {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter) {n : ℕ∞} :
-    ContDiffAt ℝ n (endCutoff r R) z :=
-  contDiffAt_const.sub (smoothTransition.contDiffAt.comp z
-    ((contDiffAt_fst_positiveEndCoord r hz).sub contDiffAt_const))
-
-/-- Near a point at which `±s_r < R`, the cutoff is `1`. -/
-private theorem endCutoff_eventuallyEq_one {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter)
-    (h : (positiveEndCoord r z).1 < R) :
-    endCutoff r R =ᶠ[𝓝 z] fun _ ↦ 1 := by
-  filter_upwards [(contDiffAt_fst_positiveEndCoord r hz (n := 0)).continuousAt.eventually
-    (gt_mem_nhds h)] with z' hz'
-  rw [endCutoff, smoothTransition.zero_of_nonpos (by linarith), sub_zero]
-
-/-- Near a point at which `±s_r > R + 1`, the cutoff is `0`. -/
-private theorem endCutoff_eventuallyEq_zero {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter)
-    (h : R + 1 < (positiveEndCoord r z).1) :
-    endCutoff r R =ᶠ[𝓝 z] fun _ ↦ 0 := by
-  filter_upwards [(contDiffAt_fst_positiveEndCoord r hz (n := 0)).continuousAt.eventually
-    (lt_mem_nhds h)] with z' hz'
-  rw [endCutoff, smoothTransition.one_of_one_le (by linarith), sub_self]
-
 /-- The cutoffs at height `L/2 + 1` are `1` on the boundary circles `±s = L/2` of the ends. -/
-private theorem endCutoff_cylindricalEndLift (hL : 0 < L) (r r' : Puncture) (t : ℝ) :
-    endCutoff r' (L / 2 + 1) (Complex.equivRealProdCLM
+private theorem truncationCutoffFactor_cylindricalEndLift (hL : 0 < L) (r r' : Puncture) (t : ℝ) :
+    truncationCutoffFactor r' (L / 2 + 1) (Complex.equivRealProdCLM
       (r.cylindricalEndLift (↑(r.endSign * (L / 2)) + ↑t * Complex.I))) = 1 := by
   have h := (mem_truncation.1
     (cylindricalEndLift_mem_truncation r (R := L / 2) (by linarith) t)).2.2 r'
-  rw [endCutoff, fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply,
-    smoothTransition.zero_of_nonpos (by linarith), sub_zero]
+  apply truncationCutoffFactor_eq_one_of_le
+  rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]
+  linarith
 
 /-! ### The receiving and inserted pieces of a map -/
 
@@ -555,15 +529,15 @@ private theorem contDiffOn_receivingPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :
-    ContDiffOn ℝ 2 (fun z ↦ endCutoff q (L / 2 + 1) z • u z)
+    ContDiffOn ℝ 2 (fun z ↦ truncationCutoffFactor q (L / 2 + 1) z • u z)
       {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1} := by
   refine contDiffOn_smul_of_eventuallyEq_zero (isOpen_plumbedSphere q L)
-    (fun z hz ↦ contDiffAt_endCutoff (ne_endCenter hz q)) hu fun z hz hzP ↦ ?_
+    (fun z hz ↦ contDiffAt_truncationCutoffFactor (ne_endCenter hz q)) hu fun z hz hzP ↦ ?_
   have h₁ : Complex.equivRealProdCLM.symm z = q.plumbingMap L 1 := by
     by_contra h
     exact hzP ⟨hz, h⟩
-  refine endCutoff_eventuallyEq_zero (ne_endCenter hz q) ?_
+  refine truncationCutoffFactor_eventuallyEq_zero (ne_endCenter hz q) ?_
   rw [fst_positiveEndCoord, h₁, endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L one_ne_zero]
   linarith [re_endCoord_inf_one_pos]
 
@@ -574,13 +548,14 @@ private theorem contDiffOn_insertedPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ 
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :
-    ContDiffOn ℝ 2 (fun w ↦ endCutoff inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w))
+    ContDiffOn ℝ 2 (fun w ↦
+      truncationCutoffFactor inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w))
       {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1} := by
   have hψ := hu.comp (contDiff_realChart_plumbingMap q L).contDiffOn (mapsTo_preimage _ _)
   refine contDiffOn_smul_of_eventuallyEq_zero
     ((isOpen_plumbedSphere q L).preimage (contDiff_realChart_plumbingMap q L (n := 0)).continuous)
-    (fun w hw ↦ contDiffAt_endCutoff (by simpa using hw.1)) hψ fun w hw hwP ↦ ?_
+    (fun w hw ↦ contDiffAt_truncationCutoffFactor (by simpa using hw.1)) hψ fun w hw hwP ↦ ?_
   have hψw : Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) =
       q.plumbingMap L (Complex.equivRealProdCLM.symm w) := by
     rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
@@ -596,7 +571,7 @@ private theorem contDiffOn_insertedPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ 
     exact hwP (by
       rw [mem_preimage, mem_ofPred_eq, hψw]
       exact ⟨h, fun h' ↦ hw.2 (q.plumbingMap_injective L h')⟩)
-  refine endCutoff_eventuallyEq_zero (by simpa using hw.1) ?_
+  refine truncationCutoffFactor_eventuallyEq_zero (by simpa using hw.1) ?_
   have h := re_endCoord_lt_zero hq hv hvq
   rw [re_endCoord_plumbingMap q L hw.1] at h
   rw [fst_positiveEndCoord, endSign_inf]
@@ -606,9 +581,9 @@ private theorem contDiffOn_insertedPiece (hq : q ≠ inf) (hL : 4 < L) {u : ℝ 
 point. -/
 private theorem receivingPiece_eventuallyEq (u : ℝ × ℝ → V) {z : ℝ × ℝ}
     (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2)) :
-    (fun z ↦ endCutoff q (L / 2 + 1) z • u z) =ᶠ[𝓝 z] u := by
+    (fun z ↦ truncationCutoffFactor q (L / 2 + 1) z • u z) =ᶠ[𝓝 z] u := by
   have hz' := mem_truncation.1 hz
-  filter_upwards [endCutoff_eventuallyEq_one (ne_endCenter ⟨hz'.1, hz'.2.1⟩ q)
+  filter_upwards [truncationCutoffFactor_eventuallyEq_one (ne_endCenter ⟨hz'.1, hz'.2.1⟩ q)
     (by rw [fst_positiveEndCoord]; linarith [hz'.2.2 q] : (positiveEndCoord q z).1 < L / 2 + 1)]
     with z' hz''
   rw [hz'', one_smul]
@@ -617,10 +592,10 @@ private theorem receivingPiece_eventuallyEq (u : ℝ × ℝ → V) {z : ℝ × �
 point. -/
 private theorem insertedPiece_eventuallyEq (u : ℝ × ℝ → V) {w : ℝ × ℝ}
     (hw : w ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2)) :
-    (fun w ↦ endCutoff inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w)) =ᶠ[𝓝 w]
+    (fun w ↦ truncationCutoffFactor inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w)) =ᶠ[𝓝 w]
       fun w ↦ u (realChart (q.plumbingMap L) w) := by
   have hw' := mem_truncation.1 hw
-  filter_upwards [endCutoff_eventuallyEq_one (ne_endCenter ⟨hw'.1, hw'.2.1⟩ inf)
+  filter_upwards [truncationCutoffFactor_eventuallyEq_one (ne_endCenter ⟨hw'.1, hw'.2.1⟩ inf)
     (by rw [fst_positiveEndCoord]; linarith [hw'.2.2 inf] : (positiveEndCoord inf w).1 < L / 2 + 1)]
     with w' hw''
   rw [hw'', one_smul]
@@ -640,7 +615,7 @@ private theorem setIntegral_floerEnergyDensity_receiving (ω : SymplecticForm V)
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2), ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (fun z ↦ endCutoff q (L / 2 + 1) z • u z) z := by
+        (fun z ↦ truncationCutoffFactor q (L / 2 + 1) z • u z) z := by
   refine setIntegral_congr_fun (isCompact_preimage_truncation _).isClosed.measurableSet
     fun z hz ↦ ?_
   rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (receivingPiece_eventuallyEq u hz),
@@ -666,7 +641,8 @@ private theorem setIntegral_floerEnergyDensity_inserted (ω : SymplecticForm V) 
       ∫ w in Complex.equivRealProdCLM.symm ⁻¹' truncation (L / 2), ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (fun w ↦ endCutoff inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w)) w := by
+        (fun w ↦ truncationCutoffFactor inf (L / 2 + 1) w •
+          u (realChart (q.plumbingMap L) w)) w := by
   have h := SmoothTwoForm.integral_floerEnergyDensity_plumbedPerturbation_inserted ω.constSmooth
     hq hHa hHb (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHas r).contMDiff)
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHbs r).contMDiff) hab hL
@@ -693,7 +669,7 @@ private theorem setIntegral_hamiltonianCurvature_receiving (ω : SymplecticForm 
           Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
-        z (endCutoff q (L / 2 + 1) z • u z) := by
+        z (truncationCutoffFactor q (L / 2 + 1) z • u z) := by
   rw [setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_eq_truncation ω hHb hHbs _
     (by linarith : (2 : ℝ) ≤ L / 2)]
   refine setIntegral_congr_fun (isCompact_preimage_truncation _).isClosed.measurableSet
@@ -719,7 +695,7 @@ private theorem setIntegral_hamiltonianCurvature_inserted (ω : SymplecticForm V
           Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
-        w (endCutoff inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w)) := by
+        w (truncationCutoffFactor inf (L / 2 + 1) w • u (realChart (q.plumbingMap L) w)) := by
   have h := SmoothTwoForm.integral_hamiltonianCurvature_plumbedPerturbation_inserted ω.constSmooth
     hq hHa hHb (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHas r).contMDiff)
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHbs r).contMDiff) hab hL u
@@ -824,7 +800,7 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_eq_sum_hamiltonianAction
       rw [endSign_eq_one (Finset.ne_of_mem_erase hr), one_mul, one_mul]
   -- The cutoffs are `1` on the boundary circles, and the output loop of the inserted pair of
   -- pants is the input loop `q` of the receiving one, so their actions cancel.
-  simp only [endCutoff_cylindricalEndLift (by linarith : 0 < L), one_smul, hchart,
+  simp only [truncationCutoffFactor_cylindricalEndLift (by linarith : 0 < L), one_smul, hchart,
     plumbingMap_cylindricalEndLift_inf hq, ← hab, hinputs]
   rw [endSign_inf, endSign_eq_one hq]
   ring

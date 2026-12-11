@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryBiproducts
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
+import TauCeti.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 
 /-!
 # 1-cocycles of functors and their twisted extensions
@@ -41,6 +44,10 @@ a functor `D.extensionFunctor : C ⥤ 𝒜` fitting into a short complex `D.exte
   `TauCeti.FunctorCocycle.extensionInr_comp_extensionDesc`,
   `TauCeti.FunctorCocycle.extensionFunctor_hom_ext`: the twisted middle functor and its
   characteristic API.
+* `TauCeti.FunctorCocycle.biprodLift`, `TauCeti.FunctorCocycle.biprodLift_component`,
+  `TauCeti.FunctorCocycle.biprodLift_component_comp_fst`,
+  `TauCeti.FunctorCocycle.biprodLift_component_comp_snd`: combining two 1-cocycles into a binary
+  biproduct target.
 * `TauCeti.FunctorCocycle.extension`, `TauCeti.FunctorCocycle.shortExact_extension`:
   the short complex `0 ⟶ G ⟶ D.extensionFunctor ⟶ F ⟶ 0` and its short exactness when `𝒜` has a
   zero object.
@@ -203,6 +210,49 @@ theorem shortExact_extension [HasZeroObject 𝒜] : D.extension.ShortExact := by
   exact h.shortExact
 
 end Extension
+
+section Biprod
+
+variable {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂} 𝒜] [Preadditive 𝒜]
+  [HasBinaryBiproducts 𝒜] {F G₁ G₂ : C ⥤ 𝒜}
+
+/-- Combine two 1-cocycles `D₁ : FunctorCocycle F G₁` and `D₂ : FunctorCocycle F G₂` into a
+1-cocycle `F ⟶ G₁ ⊞ G₂` with coordinates `D₁` and `D₂`. -/
+noncomputable def biprodLift (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F G₂) :
+    FunctorCocycle F (G₁ ⊞ G₂) where
+  component {c d} f :=
+    D₁.component f ≫ (Limits.biprod.inl : G₁ ⟶ G₁ ⊞ G₂).app d +
+      D₂.component f ≫ (Limits.biprod.inr : G₂ ⟶ G₁ ⊞ G₂).app d
+  cocycle_comp {c d e} f g := by
+    simp only [D₁.cocycle_comp, D₂.cocycle_comp, Preadditive.add_comp, Preadditive.comp_add,
+      Category.assoc, NatTrans.naturality]
+    abel
+
+/-- The component of `D₁.biprodLift D₂` on a morphism `f`. -/
+theorem biprodLift_component (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F G₂)
+    {c d : C} (f : c ⟶ d) :
+    (D₁.biprodLift D₂).component f =
+      D₁.component f ≫ (Limits.biprod.inl : G₁ ⟶ G₁ ⊞ G₂).app d +
+        D₂.component f ≫ (Limits.biprod.inr : G₂ ⟶ G₁ ⊞ G₂).app d :=
+  (rfl)
+
+/-- Projecting the component of `D₁.biprodLift D₂` to the first summand recovers `D₁.component f`.
+-/
+@[reassoc (attr := simp)]
+theorem biprodLift_component_comp_fst (D₁ : FunctorCocycle F G₁)
+    (D₂ : FunctorCocycle F G₂) {c d : C} (f : c ⟶ d) :
+    (D₁.biprodLift D₂).component f ≫ (Limits.biprod.fst : G₁ ⊞ G₂ ⟶ G₁).app d = D₁.component f :=
+  Limits.biprod.add_inl_inr_app_comp_fst _ _
+
+/-- Projecting the component of `D₁.biprodLift D₂` to the second summand recovers `D₂.component f`.
+-/
+@[reassoc (attr := simp)]
+theorem biprodLift_component_comp_snd (D₁ : FunctorCocycle F G₁)
+    (D₂ : FunctorCocycle F G₂) {c d : C} (f : c ⟶ d) :
+    (D₁.biprodLift D₂).component f ≫ (Limits.biprod.snd : G₁ ⊞ G₂ ⟶ G₂).app d = D₂.component f :=
+  Limits.biprod.add_inl_inr_app_comp_snd _ _
+
+end Biprod
 
 end FunctorCocycle
 

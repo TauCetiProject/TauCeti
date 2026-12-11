@@ -10,8 +10,10 @@ public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
+public import TauCeti.RepresentationTheory.Coinduced.Semilinear
 
 /-!
 # `(φ, N, G)`-modules and their endomorphism algebras
@@ -53,7 +55,15 @@ unramified extension of `ℚ_p`, the elements of `ℚ_p^nr` fixed by `G_K` form 
 
 A `(φ, N, G)`-module restricts along any monoid homomorphism `H →* G`, for instance to a subgroup
 of `G`, keeping its Frobenius and monodromy (`TauCeti.PhiNGModule.restrict`); morphisms restrict
-to morphisms.
+to morphisms. Conversely, a `(φ, N, H)`-module `M` on `W` for a submonoid `H` of `G` coinduces to
+the `(φ, N, G)`-module `TauCeti.PhiNGModule.coind` on the semilinear coinduced module
+`TauCeti.SemilinearCoind L H W` of functions `ψ : G → W` with `ψ (h * g) = h • ψ g`, with
+Frobenius and monodromy applied pointwise. This needs `σ` to commute with the action of `G` on
+`L` and `c` to be fixed by `G`, as for `ℚ_p^nr`, its Frobenius and `c = p`. For a finite
+extension `L_w / K_v` of `p`-adic fields this is the induction `Ind_{G_w}^{G_v}` of Betts–Stix on
+the `D_pst` component. Coinduction is right adjoint to restriction (Frobenius reciprocity,
+`TauCeti.PhiNGModule.homSubmoduleRestrictEquivCoind`):
+`Hom(E|H, M) ≃ Hom(E, coind M)` as `F`-modules.
 
 ## Main definitions
 
@@ -61,7 +71,9 @@ to morphisms.
 * `TauCeti.PhiNGModule.homSubmodule M M'`: the `F`-submodule of morphisms in `D →ₗ[L] D'`.
 * `TauCeti.PhiNGModule.endSubalgebra M`: the `F`-subalgebra of endomorphisms in
   `Module.End L D`.
-* `TauCeti.PhiNGModule.restrict M f hD`: the restriction of `M` along `f : H →* G`.
+* `TauCeti.PhiNGModule.restrict M f hD`: the restriction of `M` along `f : H →* G`, and
+  `TauCeti.PhiNGModule.restrictSubmonoid H M` its special case for a submonoid `H` of `G`.
+* `TauCeti.PhiNGModule.coind M hσ hc`: the coinduction of a `(φ, N, H)`-module to `G`.
 * `TauCeti.PhiNGModule.tensorUnit`: the unit object `L`, with `φ = σ`, `N = 0` and the given action.
 
 ## Main results
@@ -76,13 +88,17 @@ to morphisms.
   `dim_F Hom(D, D') ≤ dim_L D · dim_L D'` and `dim_F End(D) ≤ (dim_L D)²`.
 * `TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`: if every element of `L` fixed by `σ`
   lies in `F`, the unit object has endomorphism algebra `F`.
+* `TauCeti.PhiNGModule.homSubmoduleRestrictEquivCoind`: Frobenius reciprocity,
+  `Hom(E|H, M) ≃ₗ[F] Hom(E, coind M)`.
+* `TauCeti.PhiNGModule.coindHom`, `TauCeti.PhiNGModule.coindHom_id`,
+  `TauCeti.PhiNGModule.coindHom_comp`: coinduction is a functor on morphisms.
 
 ## References
 
 * J.-M. Fontaine, *Représentations ℓ-adiques potentiellement semi-stables*, Astérisque 223
   (1994), 321–347.
 * L. A. Betts and J. Stix, *Galois sections and p-adic period mappings*, Definitions 2.6 and
-  2.13, Proposition 2.16 and its proof.
+  2.13, §2.2.3 (induction), Proposition 2.16 and its proof.
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
   221 (2020), §2.1, Lemma 2.1, whose descent argument is
   `TauCeti.linearIndependent_of_intertwining`.
@@ -313,6 +329,138 @@ theorem homSubmodule_le_homSubmodule_restrict [SMulCommClass G F L] [SMulCommCla
   fun _ hφ ↦ ⟨hφ.1, hφ.2.1, fun h x ↦ by rw [hD, hD', hφ.2.2]⟩
 
 end Restrict
+
+section Coind
+
+/-! ### Coinduction from a submonoid -/
+
+variable {F : Type*} [CommRing F] [Algebra F L] {σ : L ≃ₐ[F] L} {S : Type*} [SetLike S G]
+  [SubmonoidClass S G] {H : S} {W W' : Type*} [AddCommGroup W] [Module L W]
+  [DistribMulAction H W] [SMulDistribClass H L W] [AddCommGroup W'] [Module L W']
+  [DistribMulAction H W'] [SMulDistribClass H L W']
+
+variable (H) in
+/-- The **restriction** of a `(φ, N, G)`-module to a submonoid `H` of `G`, such as the
+restriction `D|G_w` from the absolute Galois group of a `p`-adic field to that of a finite
+extension. -/
+abbrev restrictSubmonoid (E : PhiNGModule σ c G D) : PhiNGModule σ c H D :=
+  E.restrict (SubmonoidClass.subtype H) fun h x ↦ by
+    rw [SubmonoidClass.coe_subtype, setLike_smul_def H h x]
+
+/-- The **coinduction** of a `(φ, N, H)`-module `M` on `W` from a submonoid `H` of `G` to `G`:
+the coinduced semilinear module `TauCeti.SemilinearCoind L H W` of functions `ψ : G → W` with
+`ψ (h * g) = h • ψ g`, with the Frobenius and monodromy of `M` applied pointwise. This needs `σ`
+to commute with the action of `G` on `L`, and `c` to be fixed by `G`. For a finite extension
+`L_w / K_v` of `p`-adic fields it is the induction `Ind_{G_w}^{G_v}` of Betts–Stix, §2.2.3. -/
+def coind (M : PhiNGModule σ c H W) (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a))
+    (hc : ∀ g : G, g • c = c) : PhiNGModule σ c G (SemilinearCoind L H W) where
+  frobenius := SemilinearCoind.map (σ := (σ : L →+* L)) (fun g a ↦ by simpa using hσ g a)
+    M.frobenius fun h x ↦ (M.smul_frobenius h x).symm
+  frobenius_bijective := SemilinearCoind.map_bijective _ _ _ M.frobenius_bijective
+  monodromy := SemilinearCoind.map (σ := RingHom.id L) (fun _ _ ↦ rfl) M.monodromy
+    fun h x ↦ (M.smul_monodromy h x).symm
+  monodromy_frobenius ψ := by ext g; simp [M.monodromy_frobenius, hc]
+  smul_frobenius k ψ := (SemilinearCoind.map_monoid_smul _ _ _ k ψ).symm
+  smul_monodromy k ψ := (SemilinearCoind.map_monoid_smul _ _ _ k ψ).symm
+
+variable (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a)) (hc : ∀ g : G, g • c = c)
+  (M : PhiNGModule σ c H W) (M' : PhiNGModule σ c H W')
+
+@[simp]
+theorem coind_frobenius_apply_apply (ψ : SemilinearCoind L H W) (g : G) :
+    (M.coind hσ hc).frobenius ψ g = M.frobenius (ψ g) :=
+  SemilinearCoind.map_apply_apply ..
+
+@[simp]
+theorem coind_monodromy_apply_apply (ψ : SemilinearCoind L H W) (g : G) :
+    (M.coind hσ hc).monodromy ψ g = M.monodromy (ψ g) :=
+  SemilinearCoind.map_apply_apply ..
+
+variable [SMulCommClass G F L] [Module F W] [IsScalarTower F L W] [Module F W']
+  [IsScalarTower F L W']
+
+omit [Module F W] [IsScalarTower F L W] in
+variable {M M'} in
+/-- Coinduction is functorial: a morphism of `(φ, N, H)`-modules, applied pointwise, is a morphism
+of their coinductions. -/
+theorem map_mem_homSubmodule_coind {f : W →ₗ[L] W'} (hf : f ∈ M.homSubmodule M') :
+    SemilinearCoind.map (σ := RingHom.id L) (fun _ _ ↦ rfl) f (mem_homSubmodule_iff.1 hf).2.2 ∈
+      (M.coind hσ hc).homSubmodule (M'.coind hσ hc) :=
+  ⟨fun ψ ↦ by ext g; simp [hf.1], fun ψ ↦ by ext g; simp [hf.2.1],
+    fun k ψ ↦ SemilinearCoind.map_monoid_smul _ _ _ k ψ⟩
+
+omit [Module F W] [IsScalarTower F L W] in
+/-- **Coinduction on morphisms**: a morphism of `(φ, N, H)`-modules, applied pointwise, as a
+morphism of their coinductions. -/
+def coindHom : M.homSubmodule M' →ₗ[F] (M.coind hσ hc).homSubmodule (M'.coind hσ hc) where
+  toFun f := ⟨_, map_mem_homSubmodule_coind hσ hc f.property⟩
+  map_add' f f' := by ext ψ g; simp
+  map_smul' r f := by ext ψ g; simp
+
+omit [Module F W] [IsScalarTower F L W] in
+@[simp]
+theorem coindHom_apply_apply_apply (f : M.homSubmodule M') (ψ : SemilinearCoind L H W) (g : G) :
+    (coindHom hσ hc M M' f : SemilinearCoind L H W →ₗ[L] SemilinearCoind L H W') ψ g =
+      (f : W →ₗ[L] W') (ψ g) :=
+  SemilinearCoind.map_apply_apply ..
+
+/-- Coinduction sends the identity morphism to the identity morphism. -/
+@[simp]
+theorem coindHom_id :
+    coindHom hσ hc M M ⟨LinearMap.id, id_mem_homSubmodule M⟩ =
+      ⟨LinearMap.id, id_mem_homSubmodule (M.coind hσ hc)⟩ := by
+  ext; simp
+
+omit [Module F W] [IsScalarTower F L W] in
+/-- Coinduction is compatible with composition of morphisms. -/
+theorem coindHom_comp {W'' : Type*} [AddCommGroup W''] [Module L W''] [DistribMulAction H W'']
+    [SMulDistribClass H L W''] [Module F W''] [IsScalarTower F L W'']
+    {M'' : PhiNGModule σ c H W''} (f : M.homSubmodule M') (f' : M'.homSubmodule M'') :
+    coindHom hσ hc M M'' ⟨_, comp_mem_homSubmodule f.property f'.property⟩ =
+      ⟨_, comp_mem_homSubmodule (coindHom hσ hc M M' f).property
+        (coindHom hσ hc M' M'' f').property⟩ := by
+  ext; simp
+
+variable (E : PhiNGModule σ c G D)
+
+/-- **Frobenius reciprocity**: coinduction from `H` to `G` is right adjoint to restriction from
+`G` to `H`. A morphism `f` from the restriction of `E` to `M` corresponds to the morphism
+`x ↦ (g ↦ f (g • x))` from `E` to the coinduction of `M`; conversely a morphism to the
+coinduction gives a morphism to `M` by evaluation at `1`. -/
+def homSubmoduleRestrictEquivCoind :
+    (E.restrictSubmonoid H).homSubmodule M ≃ₗ[F]
+      E.homSubmodule (M.coind hσ hc) where
+  toFun f :=
+    have hf := mem_homSubmodule_iff.1 f.property
+    ⟨SemilinearCoind.lift f.val hf.2.2,
+      fun x ↦ by ext g; simpa [E.smul_frobenius] using hf.1 (g • x),
+      fun x ↦ by ext g; simpa [E.smul_monodromy] using hf.2.1 (g • x),
+      SemilinearCoind.lift_smul _ _⟩
+  invFun Φ :=
+    have hΦ := mem_homSubmodule_iff.1 Φ.property
+    ⟨SemilinearCoind.evalOne L H W ∘ₗ Φ.val, fun x ↦ by simp [hΦ.1 x],
+      fun x ↦ by simp [hΦ.2.1 x], SemilinearCoind.evalOne_comp_map_smul hΦ.2.2⟩
+  map_add' f f' := by ext x g; simp
+  map_smul' r f := by ext x g; simp
+  left_inv f := Subtype.ext <| SemilinearCoind.evalOne_comp_lift _ _
+  right_inv Φ := Subtype.ext <|
+    SemilinearCoind.lift_evalOne_comp (mem_homSubmodule_iff.1 Φ.property).2.2
+
+@[simp]
+theorem homSubmoduleRestrictEquivCoind_apply_apply_apply
+    (f : (E.restrictSubmonoid H).homSubmodule M) (x : D) (g : G) :
+    (homSubmoduleRestrictEquivCoind hσ hc M E f : D →ₗ[L] SemilinearCoind L H W) x g =
+      (f : D →ₗ[L] W) (g • x) :=
+  SemilinearCoind.lift_apply_apply ..
+
+@[simp]
+theorem homSubmoduleRestrictEquivCoind_symm_apply_apply
+    (Φ : E.homSubmodule (M.coind hσ hc)) (x : D) :
+    ((homSubmoduleRestrictEquivCoind hσ hc M E).symm Φ : D →ₗ[L] W) x =
+      (Φ : D →ₗ[L] SemilinearCoind L H W) x 1 :=
+  SemilinearCoind.evalOne_apply _
+
+end Coind
 
 section TensorUnit
 

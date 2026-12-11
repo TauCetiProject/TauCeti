@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.MaximalIdeal
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Domain
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Analysis.Analytic.ConstantOrder.Basic
+import TauCeti.Analysis.Analytic.Hadamard
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 
 /-!

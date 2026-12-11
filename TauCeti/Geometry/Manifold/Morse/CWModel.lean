@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Cell.Adjunction
 public import TauCeti.Topology.CWComplex.Classical.AdjunctionModel
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellMap
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Topology.Homotopy.Extension.Pushout
 
@@ -151,7 +152,7 @@ def IsMorseCell {W : Type u} [TopologicalSpace W] [T2Space W] {D : Set W}
           f y = f p + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ y i ^ 2),
         ∃ γ : C(TopCat.diskBoundary.{u} (manifoldMorseIndex I f p), {x | f x ≤ f p - ε}),
           γ.Homotopic (ψ.toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
-            hε.le hball hψ).hom ∧
+            hε.le (inter_subset_left.trans hball) hψ).hom ∧
           ∀ s, (γ s : M) = g (cellAttachingMap j s)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
@@ -170,7 +171,7 @@ theorem isMorseCell_iff {W : Type u} [TopologicalSpace W] [T2Space W] {D : Set W
             f y = f p + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ y i ^ 2),
           ∃ γ : C(TopCat.diskBoundary.{u} (manifoldMorseIndex I f p), {x | f x ≤ f p - ε}),
             γ.Homotopic (ψ.toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank
-              hε.le hball hψ).hom ∧
+              hε.le (inter_subset_left.trans hball) hψ).hom ∧
             ∀ s, (γ s : M) = g (cellAttachingMap j s) :=
   Iff.rfl
 
@@ -209,7 +210,7 @@ private theorem IsMorse.exists_homotopyEquiv_sigmaDiskAdjunction (hf : IsMorse I
                 f y = c + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ y i ^ 2),
               ((sublevelInclusion f (c - ε) (c - ε') hεε').comp (a p)).Homotopic
                 (ψ.toOpenPartialHomeomorph.morseAttachingMap manifoldMorseIndex_le_finrank hε'.le
-                  hball hψ).hom) ∧
+                  (inter_subset_left.trans hball) hψ).hom) ∧
         letI := sigmaDiskRelCWComplex fun p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦
           manifoldMorseIndex I f p
         ∃ e : relCWAdjunctionSpace (univ.sigma fun p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦

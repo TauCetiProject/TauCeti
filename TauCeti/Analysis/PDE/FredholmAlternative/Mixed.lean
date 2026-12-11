@@ -41,11 +41,11 @@ No regularity of `Γ` is used, and `Γ` may meet `Ω`. Every uniformly elliptic 
 bounded measurable coefficients satisfies Gårding's inequality on all of `H¹(Ω)`, under either
 ellipticity predicate (`TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`,
 `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`), and so on every
-`H¹_Γ(Ω)`. A bounded Lipschitz domain has the Rellich property
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv`), which
-gives the Fredholm alternative for the mixed problem of every such operator on a bounded Lipschitz
-domain. On a merely bounded open set the Rellich property can fail, which is why it is a
-hypothesis here, rather than boundedness as in the Dirichlet case
+`H¹_Γ(Ω)`. A bounded Lipschitz domain has the Rellich property for every additive Haar measure
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`), which gives the Fredholm alternative
+for the mixed problem of every such operator on a bounded Lipschitz domain. On a merely bounded
+open set the Rellich property can fail, which is why it is a hypothesis here, rather than
+boundedness as in the Dirichlet case
 (`TauCeti/Analysis/PDE/FredholmAlternative.lean`), where `H¹₀(Ω) → L²(Ω)` is always compact.
 
 ## Main declarations
@@ -66,13 +66,18 @@ hypothesis here, rather than boundedness as in the Dirichlet case
   `finiteDimensional_ker_energyFormH1LVanishingOn` and
   `existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq`, in the namespace
   `TauCeti.PDE.UniformlyEllipticOn`: the statements for uniformly elliptic operators with
-  bounded measurable coefficients, and the versions `..._of_isLipschitzDomainWith` of the first
-  and last on an isometric copy of a bounded Lipschitz domain.
-* The first three of these, and the version `..._of_isLipschitzDomainWith` of the first, in the
-  namespace `TauCeti.PDE.IsUniformlyEllipticAE`, for an inverse-coercive principal coefficient,
-  not necessarily symmetric, and lower-order coefficients bounded almost everywhere, through
-  Gårding's inequality
+  bounded measurable coefficients.
+* The same three in the namespace `TauCeti.PDE.IsUniformlyEllipticAE`, for an inverse-coercive
+  principal coefficient, not necessarily symmetric, and lower-order coefficients bounded almost
+  everywhere, through Gårding's inequality
   `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`.
+* The versions `..._of_isLipschitzDomain` of the compatibility condition and of the finite
+  dimension of the kernel in both namespaces, and of unique solvability in the namespace
+  `TauCeti.PDE.UniformlyEllipticOn`, on a bounded Lipschitz domain
+  `(Ω : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E` for every additive Haar measure, where the
+  compactness hypothesis is discharged by Rellich–Kondrachov. (For an inverse-coercive operator,
+  the unique-solvability name `..._of_isLipschitzDomain` belongs to the coercive case on a
+  connected Lipschitz domain, in `TauCeti/Analysis/PDE/MixedProblem.lean`.)
 
 ## References
 
@@ -161,7 +166,7 @@ unify the structures of `H¹_Γ(Ω)` against metavariables. -/
 
 section Garding
 
-variable (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+variable (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
     (W1pVanishingOn mu Omega 2 Γ).subtypeL))
   (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
   {C₀ β : ℝ} (hC₀ : 0 < C₀)
@@ -174,10 +179,9 @@ omit hJ hC₀ in
 /-- Gårding's inequality in the form of the abstract Fredholm theorems. -/
 private theorem garding_energyFormH1LVanishingOn (w : W1pVanishingOn mu Omega 2 Γ) :
     C₀ * ‖w‖ ^ 2 ≤ energyFormH1LVanishingOn hcoeff Γ w w +
-      β * ‖((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+      β * ‖((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
         (W1pVanishingOn mu Omega 2 Γ).subtypeL) w‖ ^ 2 := by
-  rw [energyFormH1LVanishingOn_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    W1p.valueL_apply]
+  rw [energyFormH1LVanishingOn_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
   exact hgarding w
 
 /-- **The Fredholm compatibility condition for the mixed problem.** Let the value map
@@ -307,7 +311,7 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
     (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
@@ -331,7 +335,7 @@ theorem finiteDimensional_ker_energyFormH1LVanishingOn
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL)) :
     FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker :=
   finiteDimensional_ker_energyFormH1LVanishingOn_of_garding hJ hcoeff (half_pos h.pos)
@@ -350,7 +354,7 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
       (∀ v : W1pVanishingOn mu Omega 2 Γ,
@@ -385,7 +389,7 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
     (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
@@ -410,7 +414,7 @@ theorem finiteDimensional_ker_energyFormH1LVanishingOn
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL)) :
     FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker := by
   have hΩ := Omega.isOpen.measurableSet
@@ -431,7 +435,7 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hJ : IsCompactOperator ((W1p.valueL (mu := mu) (Omega := Omega) (p := 2)).comp
+    (hJ : IsCompactOperator ((W1p.value (mu := mu) (Omega := Omega) (p := 2)).comp
       (W1pVanishingOn mu Omega 2 Γ).subtypeL))
     (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
       (∀ v : W1pVanishingOn mu Omega 2 Γ,
@@ -453,105 +457,126 @@ end Domain
 
 section Lipschitz
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {V : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {Omega : Opens (EuclideanSpace ℝ ι)}
-  {Γ : Set (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-  {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
-  {lam Lam beta gamma : ℝ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
+  [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)} {Γ : Set (EuclideanSpace ℝ ι)}
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+  {c : EuclideanSpace ℝ ι → ℝ} {lam Lam beta gamma : ℝ}
 
 namespace IsUniformlyEllipticAE
 
 /-- **The Fredholm alternative for the mixed problem of an inverse-coercive operator on a
-Lipschitz domain.** Let an affine isometry `e` carry the open set `Ω ⊆ EuclideanSpace ℝ ι` onto a
-bounded Lipschitz domain `V`, and let `Γ` be any set. Let `a` be measurable and inverse-coercive,
-not necessarily symmetric, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost
-everywhere. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak mixed problem `B(u, ·) = ℓ` on
-`H¹_Γ(Ω)` with `u - g ∈ H¹_Γ(Ω)` has a solution exactly when `ℓ w = B(g, w)` for every `w` in the
-weak adjoint kernel `{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
-theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomainWith
-    (h : IsUniformlyEllipticAE volume (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hb_bound : ∀ᵐ x ∂volume.restrict Omega, ‖b x‖ ≤ beta)
-    (hc_bound : ∀ᵐ x ∂volume.restrict Omega, ‖c x‖ ≤ gamma)
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
-    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn volume Omega 2 Γ)) :
-    (∃ u : W1p volume Omega 2, u - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ ∧
-        ∀ v : W1pVanishingOn volume Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
-      ∀ w : W1pVanishingOn volume Omega 2 Γ,
-        (∀ v : W1pVanishingOn volume Omega 2 Γ,
-          energyFormH1 a b c (v : W1p volume Omega 2) (w : W1p volume Omega 2) = 0) →
-        ℓ w = energyFormH1 a b c g (w : W1p volume Omega 2) :=
+Lipschitz domain.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain, `μ` an additive
+Haar measure and `Γ` any set. Let `a` be measurable and inverse-coercive, not necessarily
+symmetric, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere. For
+`g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak mixed problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)` with
+`u - g ∈ H¹_Γ(Ω)` has a solution exactly when `ℓ w = B(g, w)` for every `w` in the weak adjoint
+kernel `{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
+theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomain
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hΩb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+        ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
+      ∀ w : W1pVanishingOn mu Omega 2 Γ,
+        (∀ v : W1pVanishingOn mu Omega 2 Γ,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
+        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) :=
   h.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc hb_bound hc_bound
-    ((W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
-      hVΩ).comp_clm _) g ℓ
+    ((W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hΩb).comp_clm _) g ℓ
+
+/-- For an inverse-coercive operator with lower-order coefficients bounded almost everywhere on a
+bounded Lipschitz domain, the weak solutions in `H¹_Γ(Ω)` of the homogeneous mixed problem form a
+finite-dimensional space. -/
+theorem finiteDimensional_ker_energyFormH1LVanishingOn_of_isLipschitzDomain
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hΩb : IsBounded (Omega : Set (EuclideanSpace ℝ ι))) :
+    FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker :=
+  h.finiteDimensional_ker_energyFormH1LVanishingOn ha hb hc hb_bound hc_bound hcoeff
+    ((W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hΩb).comp_clm _)
 
 end IsUniformlyEllipticAE
 
 namespace UniformlyEllipticOn
 
-/-- **The Fredholm alternative for the mixed problem on a Lipschitz domain.** Let an affine
-isometry `e` carry the open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and
-let `Γ` be any set. Let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable.
-For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` the weak mixed problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)` with
-`u - g ∈ H¹_Γ(Ω)` has a solution exactly when `ℓ w = B(g, w)` for every `w` in the weak adjoint
-kernel `{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
-theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomainWith
+/-- **The Fredholm alternative for the mixed problem on a Lipschitz domain.** Let
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain, `μ` an additive Haar measure and `Γ` any
+set. Let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. For `g ∈ H¹(Ω)`
+and `ℓ ∈ (H¹_Γ(Ω))*` the weak mixed problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)` with `u - g ∈ H¹_Γ(Ω)` has
+a solution exactly when `ℓ w = B(g, w)` for every `w` in the weak adjoint kernel
+`{w ∈ H¹_Γ(Ω) | ∀ v ∈ H¹_Γ(Ω), B(v, w) = 0}`. -/
+theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomain
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
-    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn volume Omega 2 Γ)) :
-    (∃ u : W1p volume Omega 2, u - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ ∧
-        ∀ v : W1pVanishingOn volume Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
-      ∀ w : W1pVanishingOn volume Omega 2 Γ,
-        (∀ v : W1pVanishingOn volume Omega 2 Γ,
-          energyFormH1 a b c (v : W1p volume Omega 2) (w : W1p volume Omega 2) = 0) →
-        ℓ w = energyFormH1 a b c g (w : W1p volume Omega 2) := by
-  have hΩ := Omega.isOpen.measurableSet
-  have hAE := h.isUniformlyEllipticAE (mu := volume) hΩ.nullMeasurableSet
-  exact
-    hAE.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_of_isLipschitzDomainWith
-      ha hb hc ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hV hVb e
-      hVΩ g ℓ
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hΩb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    (∃ u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+        ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v) ↔
+      ∀ w : W1pVanishingOn mu Omega 2 Γ,
+        (∀ v : W1pVanishingOn mu Omega 2 Γ,
+          energyFormH1 a b c (v : W1p mu Omega 2) (w : W1p mu Omega 2) = 0) →
+        ℓ w = energyFormH1 a b c g (w : W1p mu Omega 2) :=
+  h.exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff ha hb hc hb_bound hc_bound
+    ((W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hΩb).comp_clm _) g ℓ
 
-/-- **Uniqueness implies existence for the mixed problem on a Lipschitz domain.** Let an affine
-isometry `e` carry the open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and
-let `Γ` be any set. Let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable.
-If the homogeneous mixed problem has only the trivial weak solution in `H¹_Γ(Ω)`, then for every
+/-- For a uniformly elliptic operator with bounded measurable coefficients on a bounded Lipschitz
+domain, the weak solutions in `H¹_Γ(Ω)` of the homogeneous mixed problem form a
+finite-dimensional space. -/
+theorem finiteDimensional_ker_energyFormH1LVanishingOn_of_isLipschitzDomain
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hΩb : IsBounded (Omega : Set (EuclideanSpace ℝ ι))) :
+    FiniteDimensional ℝ (energyFormH1LVanishingOn hcoeff Γ).ker :=
+  h.finiteDimensional_ker_energyFormH1LVanishingOn ha hb hc hb_bound hc_bound hcoeff
+    ((W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hΩb).comp_clm _)
+
+/-- **Uniqueness implies existence for the mixed problem on a Lipschitz domain.** Let
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded Lipschitz domain, `μ` an additive Haar measure and `Γ` any
+set. Let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If the
+homogeneous mixed problem has only the trivial weak solution in `H¹_Γ(Ω)`, then for every
 `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*` there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and
 `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`. -/
-theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_isLipschitzDomainWith
+theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_isLipschitzDomain
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
-    (hker : ∀ u : W1pVanishingOn volume Omega 2 Γ,
-      (∀ v : W1pVanishingOn volume Omega 2 Γ,
-        energyFormH1 a b c (u : W1p volume Omega 2) (v : W1p volume Omega 2) = 0) → u = 0)
-    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn volume Omega 2 Γ)) :
-    ∃! u : W1p volume Omega 2, u - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ ∧
-      ∀ v : W1pVanishingOn volume Omega 2 Γ, energyFormH1 a b c u v = ℓ v :=
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hΩb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hker : ∀ u : W1pVanishingOn mu Omega 2 Γ,
+      (∀ v : W1pVanishingOn mu Omega 2 Γ,
+        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) → u = 0)
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    ∃! u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+      ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v :=
   h.existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq ha hb hc hb_bound hc_bound
-    ((W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e
-      hVΩ).comp_clm _) hker g ℓ
+    ((W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hΩb).comp_clm _) hker g ℓ
 
 end UniformlyEllipticOn
 

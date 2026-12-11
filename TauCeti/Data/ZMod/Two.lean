@@ -41,6 +41,9 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
+* `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
+  has even value.
+* `ZMod.even_val_add_one_iff`: for even `n`, taking a successor reverses the parity of `val`.
 * `Multiplicative.eq_one_or_eq_ofAdd_one`: every element of `C₂` is `1` or `σ`.
 * `AddMonoidHom.exists_eq_one_of_ne_zero`: a nonzero sign character `G →+ ZMod 2` takes the
   value `1` somewhere.
@@ -106,6 +109,34 @@ theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :
   rcases Int.even_or_odd' X with ⟨c, rfl | rfl⟩
   · exact Or.inl ⟨c, by push_cast; ring⟩
   · exact Or.inr ⟨c, by push_cast; ring⟩
+
+/-- For an even modulus `n`, the successor of a residue with odd value has even value: the
+parities of the values alternate around `ℤ/n`, including across `n - 1 ↦ 0`. -/
+theorem even_val_add_one_of_odd_val (hn : Even n) {k : ZMod n} (hk : Odd k.val) :
+    Even (k + 1).val := by
+  rcases n.eq_zero_or_pos with rfl | hpos
+  · -- By definition `ZMod 0` is `ℤ` and `ZMod.val` is `Int.natAbs` there.
+    exact Int.natAbs_even.2 (Int.natAbs_odd.1 hk).add_one
+  · have : NeZero n := ⟨hpos.ne'⟩
+    have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
+    rw [val_add, val_one]
+    rcases (show k.val + 1 < n ∨ k.val + 1 = n by have := k.val_lt; omega) with h | h
+    · rw [Nat.mod_eq_of_lt h]
+      exact hk.add_one
+    · rw [h, Nat.mod_self]
+      exact .zero
+
+/-- For an even modulus, taking a successor reverses the parity of the canonical value. -/
+theorem even_val_add_one_iff (k : ZMod n) (hn : Even n) :
+    Even (k + 1).val ↔ ¬Even k.val := by
+  refine ⟨fun h₁ h₀ ↦ ?_, fun h₀ ↦ even_val_add_one_of_odd_val hn (Nat.not_even_iff_odd.mp h₀)⟩
+  rcases n.eq_zero_or_pos with rfl | hpos
+  · -- On `ZMod 0 = ℤ`, `val` is the absolute value and preserves parity.
+    exact Nat.not_even_iff_odd.mpr (Int.natAbs_odd.2 (Int.natAbs_even.1 h₀).add_one) h₁
+  · have : NeZero n := ⟨hpos.ne'⟩
+    have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
+    rw [val_add, val_one, Nat.even_iff, Nat.mod_mod_of_dvd _ (even_iff_two_dvd.mp hn)] at h₁
+    exact Nat.not_even_iff_odd.mpr h₀.add_one (Nat.even_iff.mpr h₁)
 
 end ZMod
 

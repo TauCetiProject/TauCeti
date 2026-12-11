@@ -6,12 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Module.AEval
+public import Mathlib.GroupTheory.GroupAction.ConjAct
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Polynomial evaluation modules
 
 `Module.AEval.conj_aeval_eq_lsmul` transports the action of a polynomial evaluation to
 scalar multiplication on the associated polynomial module using `Module.AEval.of_aeval_smul`.
+
+An endomorphism `f` of an `R`-module `M` makes `M` an `R[X]`-module `Module.AEval' f`, on which
+`X` acts by `f`. The `R[X]`-linear isomorphisms `AEval' f ≃ AEval' g` are exactly the `R`-linear
+isomorphisms `e : M ≃ N` intertwining `f` and `g`, that is with `e ∘ f = g ∘ e`
+(`Module.AEval'.linearEquivEquivIntertwining`). In particular `AEval' f` and `AEval' g` are
+isomorphic exactly when some isomorphism intertwines `f` and `g`
+(`Module.AEval'.nonempty_linearEquiv_iff`), and the automorphisms of `AEval' f` are the
+automorphisms of `M` commuting with `f`. In terms of the conjugation action of the units of
+`Module.End R M`, the automorphism group of `AEval' f` is the stabilizer of `f`
+(`Module.AEval'.stabilizerMulEquiv`), and `f` and `g` are conjugate exactly when `AEval' f` and
+`AEval' g` are isomorphic (`Module.AEval'.orbitRel_iff_nonempty_linearEquiv`). So the isomorphism
+classes of the modules `AEval' f` and their automorphism groups are the orbits and stabilizers of
+this action. For a finite-dimensional vector space `M` and a nilpotent
+`f`, `AEval' f` is a module of finite length over `R[X]` killed by a power of `X`; this is how
+torsion modules over a power series ring `κ⟦t⟧` are described by nilpotent endomorphisms.
+
+An `R`-linear map from an `R[X]`-module into `M` turning multiplication by `X` into `f` is
+`R[X]`-linear as a map into `AEval' f` (`LinearMap.toAEval'`).
 -/
 
 public section
@@ -33,3 +54,120 @@ theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algeb
     AEval.of_aeval_smul, LinearEquiv.apply_symm_apply]
 
 end Module.AEval
+
+namespace Module.AEval'
+
+section ToAEval'
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [Module R[X] N] [IsScalarTower R R[X] N]
+
+/-- **Maps into a polynomial evaluation module.** An `R`-linear map `g` from an `R[X]`-module `N`
+to `M` which turns multiplication by `X` into `f` is `R[X]`-linear as a map into `AEval' f`. This
+is the counterpart of Mathlib's `LinearMap.ofAEval` for maps into `AEval' f`. -/
+def _root_.LinearMap.toAEval' (g : N →ₗ[R] M) {f : Module.End R M}
+    (hg : ∀ n, g ((X : R[X]) • n) = f (g n)) : N →ₗ[R[X]] AEval' f where
+  toFun n := AEval'.of f (g n)
+  map_add' n n' := by rw [map_add, map_add]
+  map_smul' p n := by
+    rw [RingHom.id_apply]
+    induction p using Polynomial.induction_on generalizing n with
+    | C a => rw [AEval.C_smul, ← map_smul, ← map_smul, C_eq_algebraMap, algebraMap_smul]
+    | add p q hp hq => rw [add_smul, map_add, map_add, hp, hq, add_smul]
+    | monomial i a h =>
+      rw [pow_succ, ← mul_assoc, mul_smul _ X, mul_smul _ X, h, AEval'.X_smul_of, hg]
+
+/-- `LinearMap.toAEval'` applies `g` and reads the result in `AEval' f`. -/
+@[simp]
+theorem _root_.LinearMap.toAEval'_apply (g : N →ₗ[R] M) {f : Module.End R M}
+    (hg : ∀ n, g ((X : R[X]) • n) = f (g n)) (n : N) : g.toAEval' hg n = AEval'.of f (g n) :=
+  (rfl)
+
+end ToAEval'
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] (f : Module.End R M) (g : Module.End R N)
+
+/-- **Isomorphisms of polynomial evaluation modules are intertwining isomorphisms.** The
+`R[X]`-linear isomorphisms `AEval' f ≃ AEval' g` correspond to the `R`-linear isomorphisms
+`e : M ≃ N` with `e (f m) = g (e m)` for all `m`, by reading an isomorphism through
+`AEval'.of f` and `AEval'.of g`. -/
+noncomputable def linearEquivEquivIntertwining :
+    (AEval' f ≃ₗ[R[X]] AEval' g) ≃ {e : M ≃ₗ[R] N // ∀ m, e (f m) = g (e m)} where
+  toFun Φ := ⟨(AEval'.of f).trans ((Φ.restrictScalars R).trans (AEval'.of g).symm), fun m ↦ by
+    simp only [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
+    rw [← AEval'.of_symm_X_smul, ← map_smul, AEval'.X_smul_of]⟩
+  invFun e := LinearEquiv.ofAEval f (e.val.trans (AEval'.of g)) fun m ↦ by
+    simp [Module.End.smul_def, e.property, AEval'.X_smul_of]
+  left_inv Φ := by ext; simp [LinearEquiv.ofAEval, LinearMap.ofAEval]
+  right_inv e := by ext; simp [LinearEquiv.ofAEval, LinearMap.ofAEval]
+
+@[simp]
+theorem coe_linearEquivEquivIntertwining_apply (Φ : AEval' f ≃ₗ[R[X]] AEval' g) (m : M) :
+    (linearEquivEquivIntertwining f g Φ : M ≃ₗ[R] N) m = (AEval'.of g).symm (Φ (AEval'.of f m)) :=
+  (rfl)
+
+@[simp]
+theorem linearEquivEquivIntertwining_symm_apply_of
+    (e : {e : M ≃ₗ[R] N // ∀ m, e (f m) = g (e m)}) (m : M) :
+    (linearEquivEquivIntertwining f g).symm e (AEval'.of f m) = AEval'.of g (e.val m) := by
+  simp [linearEquivEquivIntertwining, LinearEquiv.ofAEval, LinearMap.ofAEval]
+
+variable {f g} in
+/-- **Isomorphic polynomial evaluation modules.** `AEval' f` and `AEval' g` are isomorphic as
+`R[X]`-modules exactly when some `R`-linear isomorphism `e : M ≃ N` intertwines `f` and `g`. -/
+theorem nonempty_linearEquiv_iff :
+    Nonempty (AEval' f ≃ₗ[R[X]] AEval' g) ↔ ∃ e : M ≃ₗ[R] N, ∀ m, e (f m) = g (e m) :=
+  (linearEquivEquivIntertwining f g).nonempty_congr.trans nonempty_subtype
+
+open MulAction ConjAct LinearMap.GeneralLinearGroup in
+/-- **The automorphism group of a polynomial evaluation module** is the centralizer of `f` among
+the units of `Module.End R M`: the stabilizer of `f` under conjugation is isomorphic to the group
+of `R[X]`-linear automorphisms of `AEval' f`, a unit `u` acting by `u` on `M`. -/
+noncomputable def stabilizerMulEquiv :
+    stabilizer (ConjAct (Module.End R M)ˣ) f ≃* (AEval' f ≃ₗ[R[X]] AEval' f) where
+  toFun u := (linearEquivEquivIntertwining f f).symm ⟨toLinearEquiv (ofConjAct u.val), fun m ↦
+    LinearMap.congr_fun ((units_smul_eq_self_iff _ f).1 (mem_stabilizer_iff.1 u.property)).eq m⟩
+  invFun Φ := ⟨toConjAct (ofLinearEquiv (linearEquivEquivIntertwining f f Φ).val), by
+    rw [mem_stabilizer_iff, units_smul_eq_self_iff, ofConjAct_toConjAct]
+    exact LinearMap.ext (linearEquivEquivIntertwining f f Φ).property⟩
+  left_inv u := Subtype.ext <| ofConjAct.injective <| Units.ext <| LinearMap.ext fun m ↦ by
+    simp [ofLinearEquiv, toLinearEquiv]
+  right_inv Φ := by
+    ext x
+    obtain ⟨m, rfl⟩ := (AEval'.of f).surjective x
+    simp [ofLinearEquiv, toLinearEquiv]
+  map_mul' u v := by
+    ext x
+    obtain ⟨m, rfl⟩ := (AEval'.of f).surjective x
+    simp [toLinearEquiv]
+
+open MulAction ConjAct in
+@[simp]
+theorem stabilizerMulEquiv_apply_of (u : stabilizer (ConjAct (Module.End R M)ˣ) f) (m : M) :
+    stabilizerMulEquiv f u (AEval'.of f m) =
+      AEval'.of f (((ofConjAct u.val : (Module.End R M)ˣ) : Module.End R M) m) := by
+  simp [stabilizerMulEquiv, LinearMap.GeneralLinearGroup.toLinearEquiv]
+
+open MulAction ConjAct LinearMap.GeneralLinearGroup in
+/-- **Conjugate endomorphisms give isomorphic polynomial evaluation modules.** Two endomorphisms
+`f` and `g` of `M` are conjugate under the units of `Module.End R M` exactly when `AEval' f` and
+`AEval' g` are isomorphic `R[X]`-modules. -/
+theorem orbitRel_iff_nonempty_linearEquiv {f g : Module.End R M} :
+    orbitRel (ConjAct (Module.End R M)ˣ) (Module.End R M) f g ↔
+      Nonempty (AEval' f ≃ₗ[R[X]] AEval' g) := by
+  rw [orbitRel_apply, mem_orbit_iff, nonempty_linearEquiv_iff]
+  constructor
+  · rintro ⟨u, rfl⟩
+    refine ⟨toLinearEquiv (ofConjAct u)⁻¹, fun m ↦ ?_⟩
+    have h : (((ofConjAct u)⁻¹ : (Module.End R M)ˣ) : Module.End R M) * (u • g) =
+        g * ((ofConjAct u)⁻¹ : (Module.End R M)ˣ) := by
+      rw [units_smul_def, mul_assoc, Units.inv_mul_cancel_left]
+    exact LinearMap.congr_fun h m
+  · rintro ⟨e, he⟩
+    refine ⟨toConjAct (ofLinearEquiv e.symm), ?_⟩
+    rw [units_smul_def, ofConjAct_toConjAct, Units.mul_inv_eq_iff_eq_mul]
+    ext m
+    simpa using (congrArg e.symm (he (e.symm m))).symm
+
+end Module.AEval'

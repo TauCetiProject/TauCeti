@@ -51,13 +51,18 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 * `TauCeti.IsIdempotentKernel.integral_mul_inv_mul`: `∫ z, e z * e (z⁻¹ * y) ∂μ = e y` for any
   `μ`, which is `e ⋆ e = e` when `μ` is a left Haar measure.
+* `TauCeti.IsIdempotentKernel.star`: the complex conjugate of an idempotent kernel is one.
+* `TauCeti.IsIdempotentKernel.const`: for a finite nonzero `μ`, the constant `μ(G)⁻¹` is one.
 * `TauCeti.IsIdempotentKernel.apply_one_eq_integral_norm_sq`,
   `TauCeti.IsIdempotentKernel.integral_norm_sq_pos`: `e 1 = ∫ ‖e‖² > 0`, for any `μ`.
+* `TauCeti.IsIdempotentKernel.norm_apply_one_eq_integral_norm_sq`: `‖e 1‖ = ∫ ‖e‖²`.
 * `TauCeti.IsIdempotentKernel.norm_apply_le`: `‖e y‖ ≤ ‖e 1‖`, for a left-invariant `μ`, so that
   an idempotent kernel is bounded.
 * `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`,
   `TauCeti.IsIdempotentKernel.continuous_of_convolution_eq`: an integrable `x` with `e ⋆ x = x`
-  is bounded and continuous, for a measure invariant under left translations and inversion.
+  is bounded, for a measure invariant under left translations and inversion, and continuous when
+  moreover multiplication is separately continuous, open sets are measurable and `G` is first
+  countable.
 * `TauCeti.IsIdempotentKernel.isIdempotentElem_rightRegularIntegral`: `ρ(e)` is idempotent, for
   an s-finite left-invariant `μ`.
 * `TauCeti.IsIdempotentKernel.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral`:
@@ -69,7 +74,11 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 The notion is that of `New.IsIdempotentKernel` (file
 `src/Lib/General/Measure/IdempotentKernel.lean`) in grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The bounds
+`TauCeti.IsIdempotentKernel.norm_apply_le`, `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`,
+`TauCeti.IsIdempotentKernel.continuous_of_convolution_eq` and
+`TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq` are adapted from
+TauCetiProject/TauCeti#50184 by righi.
 -/
 
 public section
@@ -118,6 +127,32 @@ theorem integral_mul_inv_mul (he : IsIdempotentKernel e μ) (y : G) :
     ∫ z, e z * e (z⁻¹ * y) ∂μ = e y := by
   simpa [div_self he.apply_one_ne_zero] using he.integral_mul_mul_inv_mul 1 y
 
+/-- The complex conjugate `star e` of an idempotent kernel `e` is an idempotent kernel: it is
+again continuous, integrable and hermitian, with `star e 1 ≠ 0`, and it satisfies the conjugate
+of the defining identity. -/
+theorem star (he : IsIdempotentKernel e μ) : IsIdempotentKernel (star e) μ where
+  continuous := he.continuous.star
+  integrable := (starL' ℝ).integrable_comp_iff.2 he.integrable
+  apply_inv g := by simp [he.apply_inv]
+  apply_one_ne_zero := by simpa using he.apply_one_ne_zero
+  integral_mul_mul_inv_mul x y := by
+    simpa [← integral_conj] using congrArg conj (he.integral_mul_mul_inv_mul x y)
+
+/-- For a finite nonzero measure `μ`, the constant `μ(G)⁻¹` is an idempotent kernel: its
+convolution with itself is `μ(G) · μ(G)⁻² = μ(G)⁻¹`. -/
+theorem const [IsFiniteMeasure μ] (hμ : μ ≠ 0) :
+    IsIdempotentKernel (fun _ ↦ ((μ.real Set.univ)⁻¹ : ℂ)) μ := by
+  have hne : (μ.real Set.univ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (ENNReal.toReal_pos (Measure.measure_univ_ne_zero.2 hμ) (measure_ne_top μ _)).ne'
+  refine
+    { continuous := continuous_const
+      integrable := integrable_const _
+      apply_inv := fun _ ↦ by simp [Complex.conj_ofReal]
+      apply_one_ne_zero := inv_ne_zero hne
+      integral_mul_mul_inv_mul := fun _ _ ↦ ?_ }
+  rw [integral_const, Complex.real_smul, div_self (inv_ne_zero hne)]
+  linear_combination (μ.real Set.univ : ℂ)⁻¹ * inv_mul_cancel₀ hne
+
 /-- The value of an idempotent kernel at `1` is the square of its `L²` norm:
 `e 1 = ∫ ‖e‖²`. -/
 theorem apply_one_eq_integral_norm_sq (he : IsIdempotentKernel e μ) :
@@ -136,10 +171,15 @@ theorem memLp_two (he : IsIdempotentKernel e μ) : MemLp e 2 μ :=
   (memLp_two_iff_integrable_sq_norm he.integrable.aestronglyMeasurable).2 <|
     Integrable.of_integral_ne_zero he.integral_norm_sq_pos.ne'
 
-/-- The value at `1` of an idempotent kernel is the positive real number `‖e 1‖`. -/
-theorem ofReal_norm_apply_one (he : IsIdempotentKernel e μ) : ((‖e 1‖ : ℝ) : ℂ) = e 1 := by
+/-- The norm of the value at `1` of an idempotent kernel is `∫ ‖e‖²`. -/
+theorem norm_apply_one_eq_integral_norm_sq (he : IsIdempotentKernel e μ) :
+    ‖e 1‖ = ∫ z, ‖e z‖ ^ 2 ∂μ := by
   rw [he.apply_one_eq_integral_norm_sq, Complex.norm_real,
     Real.norm_of_nonneg he.integral_norm_sq_pos.le]
+
+/-- The value at `1` of an idempotent kernel is the positive real number `‖e 1‖`. -/
+theorem ofReal_norm_apply_one (he : IsIdempotentKernel e μ) : ((‖e 1‖ : ℝ) : ℂ) = e 1 := by
+  rw [he.norm_apply_one_eq_integral_norm_sq, he.apply_one_eq_integral_norm_sq]
 
 /-- **An idempotent kernel is bounded by its value at `1`**: `‖e y‖ ≤ ‖e 1‖`, for a
 left-invariant measure `μ`. This is the bound `|⟨π(g) v, v⟩| ≤ ‖v‖²` for a matrix coefficient. -/
@@ -153,9 +193,8 @@ theorem norm_apply_le [MeasurableMul G] [μ.IsMulLeftInvariant]
     rw [congrFun hconj z, Complex.norm_conj]
   have hmem : MemLp (fun z => e (z⁻¹ * y)) 2 μ := by
     have h := he.memLp_two.comp_measurePreserving (measurePreserving_mul_left μ y⁻¹)
-    refine h.congr_norm ?_ (Eventually.of_forall fun z => (hnorm z).symm)
     rw [hconj]
-    exact Complex.continuous_conj.comp_aestronglyMeasurable h.aestronglyMeasurable
+    exact h.star
   have hA : 0 ≤ ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := integral_nonneg fun _ => by positivity
   have htrans : ∫ z, ‖e (z⁻¹ * y)‖ ^ (2 : ℝ) ∂μ = ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := by
     simp_rw [hnorm]
@@ -168,9 +207,25 @@ theorem norm_apply_le [MeasurableMul G] [μ.IsMulLeftInvariant]
       integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two (by simpa using he.memLp_two)
         (by simpa using hmem)
     _ = ‖e 1‖ := by
-      rw [htrans, ← Real.sqrt_eq_rpow, Real.mul_self_sqrt hA, he.apply_one_eq_integral_norm_sq,
-        Complex.norm_real, Real.norm_of_nonneg he.integral_norm_sq_pos.le]
+      rw [htrans, ← Real.sqrt_eq_rpow, Real.mul_self_sqrt hA,
+        he.norm_apply_one_eq_integral_norm_sq]
       simp only [Real.rpow_two]
+
+/-- An idempotent kernel as a bounded continuous function, bounded by `‖e 1‖`. -/
+def toBCF [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) : G →ᵇ ℂ :=
+  .ofNormedAddCommGroup e he.continuous _ he.norm_apply_le
+
+@[simp]
+theorem coe_toBCF [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) :
+    ⇑he.toBCF = e :=
+  (rfl)
+
+/-- The sup norm of an idempotent kernel is its value `‖e 1‖` at `1`. -/
+@[simp]
+theorem norm_toBCF_eq [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) :
+    ‖he.toBCF‖ = ‖e 1‖ :=
+  le_antisymm (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _)
+    (he.toBCF.norm_coe_le_norm 1)
 
 section Reproduced
 
@@ -182,25 +237,28 @@ variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvIn
 theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
     ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
-  have h := norm_integral_mul_apply_mul_le hx.comp_inv
-    (.ofNormedAddCommGroup e he.continuous _ he.norm_apply_le) y
-  rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup, hex,
-    integral_inv_eq_self (fun a => ‖x a‖) μ] at h
+  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF.norm_coe_le_norm y
+  rw [coe_toBCF, hex, integral_inv_eq_self (fun a => ‖x a‖) μ] at h
   rw [mul_comm]
-  exact h.trans (mul_le_mul_of_nonneg_left
-    (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _)
+  exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_eq.le
     (integral_nonneg fun _ => norm_nonneg _))
 
+/-- An integrable function `x` with `e ⋆ x = x` is `ρ(x ∘ inv) e`, for the operator `ρ` of
+`TauCeti.rightRegularIntegral`. -/
+theorem coe_rightRegularIntegral_comp_inv_toBCF [SeparatelyContinuousMul G]
+    [OpensMeasurableSpace G] [FirstCountableTopology G] (he : IsIdempotentKernel e μ)
+    (hx : Integrable x μ) (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) :
+    ⇑(rightRegularIntegral (fun a => x a⁻¹) μ he.toBCF) = x := funext fun y => by
+  rw [rightRegularIntegral_apply hx.comp_inv, coe_toBCF, hex]
+
 /-- An integrable function `x` with `e ⋆ x = x` is continuous: it is `ρ(x ∘ inv) e`, for the
-operator `ρ` of `TauCeti.rightRegularIntegral`. -/
+operator `ρ` of `TauCeti.rightRegularIntegral`. Beyond the hypotheses of the boundedness
+statement `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`, this needs separately continuous
+multiplication, measurable open sets and a first countable `G`. -/
 theorem continuous_of_convolution_eq [SeparatelyContinuousMul G] [OpensMeasurableSpace G]
     [FirstCountableTopology G] (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) : Continuous x := by
-  have h : ⇑(rightRegularIntegral (fun a => x a⁻¹) μ
-      (.ofNormedAddCommGroup e he.continuous _ he.norm_apply_le)) = x := funext fun y => by
-    rw [rightRegularIntegral_apply hx.comp_inv, BoundedContinuousFunction.coe_ofNormedAddCommGroup,
-      hex]
-  exact h ▸ (rightRegularIntegral _ μ _).continuous
+  exact he.coe_rightRegularIntegral_comp_inv_toBCF hx hex ▸ (rightRegularIntegral _ μ _).continuous
 
 end Reproduced
 
@@ -234,6 +292,18 @@ theorem rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral
   refine integral_congr_ae (Eventually.of_forall fun k => ?_)
   simp only [← mul_assoc, ← mul_inv_rev, he.integral_mul_mul_inv_mul]
 
+/-- **The sandwich law on a function fixed by `ρ(e)`**: if `ρ(e) F = F`, then
+`∫ g, e g * F (x * g * h) ∂μ = conj (e h) / e 1 * F x`. -/
+theorem integral_mul_apply_mul_mul_eq (he : IsIdempotentKernel e μ) {F : G →ᵇ ℂ}
+    (hF : rightRegularIntegral e μ F = F) (x h : G) :
+    ∫ g, e g * F (x * g * h) ∂μ = conj (e h) / e 1 * F x := by
+  have htranslate := congrFun (congrArg DFunLike.coe
+    (he.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral F h)) x
+  rw [hF] at htranslate
+  simpa only [rightRegularIntegral_apply he.integrable,
+    BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mulRight,
+    smul_apply, smul_eq_mul, he.apply_inv] using htranslate
+
 /-- A bounded continuous function `K` reproduced by `e` from the left and from the right,
 `K t = ∫ s, e s * K (s * t)` and `K t = ∫ s, e s * K (t * s)`, is the multiple
 `K t = e t⁻¹ / e 1 * K 1` of the reflected kernel `t ↦ e t⁻¹`. This is the minimality of the
@@ -247,9 +317,10 @@ theorem eq_div_mul_of_integral_mul_eq (he : IsIdempotentKernel e μ) {K : G → 
   have hρ : rightRegularIntegral e μ Kb = Kb := by
     ext y
     simp [rightRegularIntegral_apply he.integrable, Kb, ← hR]
-  have h := congrArg (· 1)
-    (he.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral Kb t)
-  simpa [hρ, rightRegularIntegral_apply he.integrable, Kb, ← hL] using h
+  -- Reproduction from the left and the sandwich law at `x = 1`.
+  rw [hL t, he.apply_inv]
+  simpa only [Kb, BoundedContinuousFunction.coe_ofNormedAddCommGroup, one_mul] using
+    he.integral_mul_apply_mul_mul_eq hρ 1 t
 
 end IsIdempotentKernel
 

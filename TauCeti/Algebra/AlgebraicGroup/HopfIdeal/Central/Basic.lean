@@ -54,6 +54,8 @@ producing a Hopf ideal from the cocommutativity defect of `H`.
   algebra are flat. The proof
   uses the conjugation-defect version of the tensor-kernel argument in
   `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`.
+* `TauCeti.HopfIdeal.IsCentral.map_of_surjective`: the intersection of a central closed subgroup
+  with a closed subgroup `S` is central in `S`.
 * `TauCeti.HopfIdeal.IsCentral.isNormal`: a central Hopf ideal is normal.
 * `TauCeti.HopfIdeal.isNormal_of_isCocomm`: every Hopf ideal of a cocommutative Hopf algebra is
   normal.
@@ -61,6 +63,8 @@ producing a Hopf ideal from the cocommutativity defect of `H`.
   algebra spanned by its group-like elements is normal.
 * `TauCeti.HopfIdeal.IsCentral.isCocomm_quotient`: the coordinate Hopf algebra of a central
   closed subgroup is cocommutative.
+* `TauCeti.HopfIdeal.IsCentral.map_mkQuotient_comul_eq`: the quotient morphism by a central
+  Hopf ideal is cocentral.
 * `TauCeti.HopfIdeal.isCentral_bot_iff_isCocomm`: the whole group is central exactly when the
   coordinate Hopf algebra is cocommutative.
 * `TauCeti.CommHopfAlgCat.isCentral_augmentation`: the trivial subgroup is central.
@@ -349,6 +353,35 @@ theorem IsCentral.isCocomm_quotient {H : _root_.CommHopfAlgCat.{v} R}
       (CommHopfAlgCat.quotientPointsSubgroup_le_center H I hI A
         (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A _))).commute _).eq
 
+/-- **The quotient morphism by a central Hopf ideal is cocentral.** Applying it to the first
+tensor factor of a comultiplication gives the same result as applying it to the first tensor
+factor of the flipped comultiplication.
+
+Geometrically, `z * g = g * z` for the tautological point `z` of the central closed subgroup and
+the tautological point `g` of the ambient group. -/
+theorem IsCentral.map_mkQuotient_comul_eq {H : _root_.CommHopfAlgCat.{v} R}
+    {I : HopfIdeal R H} (hI : I.IsCentral) (x : H) :
+    TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id
+        (Coalgebra.comul (R := R) x) =
+      TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id
+        (TensorProduct.comm R H H (Coalgebra.comul (R := R) x)) := by
+  let A : CommAlgCat.{v} R := CommAlgCat.of R (CommHopfAlgCat.quotient H I)
+  -- The quotient morphism is the tautological point of the closed subgroup cut out by `I`.
+  let g : HopfAlgebra.points (R := R) (H := H) A :=
+    toConv (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom
+  have hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A :=
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A g).mpr fun h hh ↦
+      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I h).mpr hh
+  have hmap : (Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)).toLinearMap =
+      TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id :=
+    TensorProduct.ext' fun a b ↦ by
+      simp only [g, AlgHom.toLinearMap_apply, Algebra.TensorProduct.map_tmul,
+        TensorProduct.map_tmul, AlgHom.id_apply, LinearMap.id_apply, BialgHom.coe_toAlgHom,
+        CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
+  rw [← hmap, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply]
+  exact (HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq g).mp
+    (CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hg) x
+
 end HopfIdeal
 
 namespace HopfIdeal
@@ -399,6 +432,38 @@ theorem IsCentral.comap_of_injective {I : HopfIdeal k K} (hI : I.IsCentral)
   rw [← hmaps, AlgHom.comp_apply, map_sub, hnatural]
   simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
     map_one, BialgHom.coe_toAlgHom] using hzero
+
+end HopfIdeal
+
+namespace HopfIdeal
+
+variable {R : Type u} [CommRing R] {H : Type v} {K : Type w}
+variable [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- The intersection of a central closed subgroup with a closed subgroup `S` is central in `S`.
+In coordinates, a closed immersion `S → G` is a surjective morphism of coordinate Hopf algebras,
+`N ∩ S` is cut out by the image of the Hopf ideal of `N`, and the image of a central Hopf ideal
+along a surjective morphism of commutative Hopf algebras is central. -/
+theorem IsCentral.map_of_surjective {I : HopfIdeal R H} (hI : I.IsCentral)
+    (g : H →ₐc[R] K) (hg : Function.Surjective g) : (I.map g).IsCentral := by
+  rw [isCentral_iff_conjugation_sub_mem] at hI ⊢
+  intro y
+  obtain ⟨x, rfl⟩ := hg y
+  let φ := Algebra.TensorProduct.map g.toAlgHom g.toAlgHom
+  -- Naturality of conjugation transports the defining congruence along `g ⊗ g`.
+  have hφ : φ (HopfAlgebra.conjugationAlgHom (R := R) (H := H) x -
+        Algebra.TensorProduct.includeRight x) =
+      HopfAlgebra.conjugationAlgHom (R := R) (H := K) (g x) -
+        Algebra.TensorProduct.includeRight (g x) := by
+    rw [map_sub, ← AlgHom.comp_apply, HopfAlgebra.tensorProduct_map_comp_conjugationAlgHom]
+    simp [φ]
+  have hle : Ideal.map (φ : H ⊗[R] H →+* K ⊗[R] K)
+        (Ideal.leftTensorIdeal (R := R) (B := H) I.toIdeal) ≤
+      Ideal.leftTensorIdeal (R := R) (B := K) (I.map g).toIdeal := by
+    rw [map_toIdeal]
+    exact (AlgHom.map_tensor_leftTensorIdeal g.toAlgHom g.toAlgHom I.toIdeal).le
+  have hmem := hle (Ideal.mem_map_of_mem (φ : H ⊗[R] H →+* K ⊗[R] K) (hI x))
+  rwa [RingHom.coe_coe, hφ] at hmem
 
 end HopfIdeal
 

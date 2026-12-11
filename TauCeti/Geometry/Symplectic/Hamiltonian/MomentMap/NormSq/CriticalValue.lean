@@ -126,21 +126,15 @@ theorem exists_subset_image_fixedPoints_isMinOn_convexHull
     obtain ⟨ν, hν, hfix⟩ := mem_iUnion.1 hx
     rw [mem_preimage, mem_singleton_iff] at hν
     rwa [hν]
-  set Z := connectedComponentIn
-    (MulAction.fixedPoints (Lie.closedOneParameterSubgroup (K (μ x))) M) x
-  refine ⟨μ '' (Z ∩ MulAction.fixedPoints G M), image_mono inter_subset_right,
-    h.mem_convexHull_image_connectedComponentIn_inter_fixedPoints hσ _ (fun g _ ↦ hσG g) hxβ,
-    fun ν hν ↦ ?_⟩
-  -- The component `μ^β` is constant on `Z`, so the convex hull lies in the hyperplane
-  -- `⟨ν, β⟩ = ⟨μ x, β⟩`.
-  have hhyp : convexHull ℝ (μ '' (Z ∩ MulAction.fixedPoints G M)) ⊆
-      Module.Dual.eval ℝ _ (K (μ x)) ⁻¹' {μ x (K (μ x))} := by
-    refine convexHull_min ?_ ((convex_singleton _).linear_preimage _)
-    rintro _ ⟨z, ⟨hzZ, -⟩, rfl⟩
-    rw [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff]
-    exact h.apply_apply_eq_of_isPreconnected _ isPreconnected_connectedComponentIn
-      (connectedComponentIn_subset _ _) hzZ (mem_connectedComponentIn hxβ)
+  -- Atiyah's argument on the fixed component of `T_β` through `x` gives a set `s` of fixed-point
+  -- values in the hyperplane `⟨ν, β⟩ = ⟨μ x, β⟩` whose convex hull contains `μ x`.
+  obtain ⟨s, hs, hxs, hsβ⟩ := h.exists_subset_image_fixedPoints_mem_convexHull_apply_eq hσ hσG hxβ
+  refine ⟨s, hs, hxs, fun ν hν ↦ ?_⟩
   have hνβ : ν (K (μ x)) = μ x (K (μ x)) := by
+    have hhyp : convexHull ℝ s ⊆ Module.Dual.eval ℝ _ (K (μ x)) ⁻¹' {μ x (K (μ x))} := by
+      refine convexHull_min (fun ν' hν' ↦ ?_) ((convex_singleton _).linear_preimage _)
+      rw [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff]
+      exact hsβ ν' hν'
     simpa only [mem_preimage, Module.Dual.eval_apply, mem_singleton_iff] using hhyp hν
   -- On that hyperplane `‖ν‖² - ‖μ x‖² = ‖ν - μ x‖² ≥ 0`.
   have hsub := hKpos (ν - μ x)

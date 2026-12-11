@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import Mathlib.Algebra.Group.Subgroup.Finsupp
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.GenericPoint
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Noetherian
 
@@ -151,6 +153,17 @@ theorem weilToLineBundleClassHom_eq_sum (D : SchemeWeilDivisor X) :
     ← Finset.prod_coe_sort D.support]
   simp only [toMul_zsmul, toMul_ofMul]
 
+/-- The line-bundle class of a Weil divisor is the sum of the classes of any finite set of prime
+divisors containing its support, weighted by the divisor's coefficients. -/
+theorem weilToLineBundleClassHom_eq_sum_of_support_subset {D : SchemeWeilDivisor X}
+    {s : Finset (CodimensionOnePoint X)} (hs : D.support ⊆ s) :
+    Scheme.CartierDivisor.weilToLineBundleClassHom X D =
+      ∑ η : s, D η • Additive.ofMul (primeDivisorClass η.val) := by
+  let f := fun η ↦ D η • Additive.ofMul (primeDivisorClass η)
+  rw [weilToLineBundleClassHom_eq_sum, Finset.sum_coe_sort D.support f, Finset.sum_coe_sort s f]
+  exact Finsupp.sum_of_support_subset D hs (fun η n ↦ n • Additive.ofMul (primeDivisorClass η))
+    (fun _ _ ↦ zero_smul _ _)
+
 /-- `LineBundleClass.pullback j` intertwines `weilToLineBundleClassHom` with `WeilDivisor.pullback`
 along a nonempty open immersion `j : U ⟶ X`: the restriction to `U` of the class of a Weil divisor
 `D` is the class of the restriction of `D`, whose components are those of `D` meeting `U`. -/
@@ -266,6 +279,40 @@ theorem pullback_eq_one_iff_exists_prod_of_isOpenImmersion
   exact Subgroup.mem_closure_range_iff_of_fintype
 
 end Excision
+
+/-- On a Noetherian locally factorial integral scheme, a line bundle is trivial on the complement
+of an integral effective Cartier divisor precisely when its class is an integral power of the
+class of that divisor. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.pullback_compl_eq_one_iff
+    {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
+    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+    {I : X.IdealSheafData} [IsIntegral I.subscheme] (hI : I.IsEffectiveCartier)
+    (a : LineBundleClass X) :
+    pullback (Scheme.Opens.ι (Closeds.compl I.support)) a = 1 ↔
+      ∃ n : ℤ, (mk hI.toInvertibleSheaf)⁻¹ ^ n = a := by
+  let η : CodimensionOnePoint X :=
+    ⟨I.subschemeι (genericPoint I.subscheme), hI.coheight_subschemeι_genericPoint⟩
+  have hmem (x : CodimensionOnePoint X) :
+      (x : X) ∉ Set.range (Scheme.Opens.ι (Closeds.compl I.support)) ↔ x = η := by
+    rw [Scheme.Opens.range_ι, Closeds.coe_compl, Set.mem_compl_iff, not_not]
+    exact (hI.mem_support_iff_eq_subschemeι_genericPoint x.property).trans
+      ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+  have hset : {primeDivisorClass x | (x : CodimensionOnePoint X)
+      (_ : (x : X) ∉ Set.range (Scheme.Opens.ι (Closeds.compl I.support)))} =
+        {primeDivisorClass η} := by
+    ext d
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      rw [(hmem x).mp hx]
+      exact Set.mem_singleton _
+    · intro hd
+      exact ⟨η, (hmem η).mpr rfl, (Set.mem_singleton_iff.mp hd).symm⟩
+  have hclass : primeDivisorClass η = (mk hI.toInvertibleSheaf)⁻¹ := by
+    rw [primeDivisorClass_def]
+    congr 1
+    exact mk_toInvertibleSheaf_congr _ hI I.vanishingIdeal_closure_subschemeι_genericPoint
+  rw [pullback_eq_one_iff_mem_closure_of_isOpenImmersion, hset, hclass,
+    ← Subgroup.zpowers_eq_closure, Subgroup.mem_zpowers_iff]
 
 section OpenSubscheme
 

@@ -33,7 +33,9 @@ divides the seminorm by `c`: `eLpNorm (‖f‖ₑ / c) p μ = eLpNorm f p μ / c
 (`MeasureTheory.eLpNorm_enorm_div_const`).
 
 Consequently a function in `Lᵖ` for `p ≠ 0` is finite almost everywhere
-(`MeasureTheory.MemLp.ae_enorm_lt_top`), including for `p = ∞`.
+(`MeasureTheory.MemLp.ae_enorm_lt_top`), including for `p = ∞`. For a real exponent `p > 0`, a
+function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^ p ∂μ`
+(`MeasureTheory.MemLp.lintegral_enorm_rpow_ne_top`).
 
 For an almost everywhere strongly measurable function, square integrability is equivalent to
 finiteness of the lower integral of its squared extended norm
@@ -244,5 +246,14 @@ theorem ae_enorm_lt_top {f : α → ε} {p : ℝ≥0∞} (hf : MemLp f p μ) (hp
   have hlt := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp hp_top hf.eLpNorm_lt_top
   filter_upwards [ae_lt_top' (hf.aestronglyMeasurable.eNorm.pow_const _) hlt.ne] with x hx
   exact (ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp hp_top)).1 hx
+
+/-- For a real exponent `p > 0`, a function in `L^{ofReal p}` has finite `p`-th power integral
+`∫⁻ ‖f‖ₑ ^ p ∂μ`. -/
+theorem lintegral_enorm_rpow_ne_top {f : α → ε} {p : ℝ} (hf : MemLp f (ENNReal.ofReal p) μ)
+    (hp : 0 < p) : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := by
+  have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne'
+    ENNReal.ofReal_ne_top hf.eLpNorm_lt_top
+  rw [ENNReal.toReal_ofReal hp.le] at h
+  exact h.ne
 
 end MeasureTheory.MemLp

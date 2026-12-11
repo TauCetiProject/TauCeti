@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
 
 /-!
 # Affine space as a functor of points
@@ -25,7 +25,7 @@ public section
 
 open CategoryTheory Opposite _root_.CommAlgCat
 
-universe u
+universe u v w
 
 namespace TauCeti.FunctorOfPoints
 
@@ -33,17 +33,17 @@ variable {R : Type u} [CommRing R]
 
 variable (R) in
 /-- Affine space `𝔸^σ` over `R`: an `R`-algebra `A` goes to `σ → A`. -/
-@[expose] def affineSpaceFunctor (σ : Type u) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u where
+@[expose] def affineSpaceFunctor (σ : Type v) : (CommAlgCat.{w} R)ᵒᵖᵒᵖ ⥤ Type (max v w) where
   obj X := σ → X.unop.unop
   map f := TypeCat.ofHom fun x i ↦ f.unop.unop.hom (x i)
 
-variable {σ : Type u}
-
 @[simp]
-lemma affineSpaceFunctor_map_apply {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
-    (x : (affineSpaceFunctor R σ).obj (op (op A))) (i : σ) :
-    (affineSpaceFunctor R σ).map φ.op.op x i = φ.hom (x i) :=
+lemma affineSpaceFunctor_map_apply {σ : Type v} {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
+    (x : (affineSpaceFunctor.{u, v, w} R σ).obj (op (op A))) (i : σ) :
+    (affineSpaceFunctor.{u, v, w} R σ).map φ.op.op x i = φ.hom (x i) :=
   rfl
+
+variable {σ : Type u}
 
 variable (R σ) in
 /-- `𝔸^σ` is represented by the polynomial algebra `R[Tᵢ : i ∈ σ]`: an algebra map out of it is
@@ -70,7 +70,7 @@ noncomputable def affineSpaceFunctorIsoYoneda :
 
 @[simp]
 lemma affineSpaceFunctorIsoYoneda_hom_app_apply {A : CommAlgCat.{u} R}
-    (x : (affineSpaceFunctor R σ).obj (op (op A))) :
+    (x : (affineSpaceFunctor.{u, u, u} R σ).obj (op (op A))) :
     (affineSpaceFunctorIsoYoneda R σ).hom.app _ x = (ofHom (MvPolynomial.aeval x)).op :=
   (rfl)
 
@@ -80,48 +80,48 @@ lemma affineSpaceFunctorIsoYoneda_inv_app_apply {A : CommAlgCat.{u} R}
     (affineSpaceFunctorIsoYoneda R σ).inv.app _ φ i = φ.unop.hom (MvPolynomial.X i) :=
   (rfl)
 
-instance : (affineSpaceFunctor R σ).IsRepresentable :=
+instance : (affineSpaceFunctor.{u, u, u} R σ).IsRepresentable :=
   isRepresentable_of_natIso _ (affineSpaceFunctorIsoYoneda R σ).symm
 
 variable (R σ) in
 /-- Affine space is a FOP scheme. -/
 theorem isLocallyRepresentable_affineSpaceFunctor :
-    IsLocallyRepresentable (affineSpaceFunctor R σ) :=
+    IsLocallyRepresentable (affineSpaceFunctor.{u, u, u} R σ) :=
   isLocallyRepresentable_of_isRepresentable _
 
 section Coordinates
 
 variable (R) in
 /-- The `i`-th coordinate `𝔸^σ ⟶ 𝔸¹`. -/
-def coordinate (i : σ) : affineSpaceFunctor R σ ⟶ affineLine R where
+def coordinate (i : σ) : affineSpaceFunctor.{u, u, u} R σ ⟶ affineLine R where
   app _ := TypeCat.ofHom fun x ↦ x i
 
 /-- The `i`-th coordinate of a point. Not `@[simp]`: `simp` normalizes the codomain type first. -/
 lemma coordinate_app_apply {A : CommAlgCat.{u} R} (i : σ)
-    (x : (affineSpaceFunctor R σ).obj (op (op A))) :
+    (x : (affineSpaceFunctor.{u, u, u} R σ).obj (op (op A))) :
     (coordinate R i).app _ x = x i :=
   (rfl)
 
 variable (R) in
 /-- The coordinate hyperplane `{Tᵢ = 0}` of `𝔸^σ`. -/
-def coordinateHyperplane (i : σ) : Subfunctor (affineSpaceFunctor R σ) :=
+def coordinateHyperplane (i : σ) : Subfunctor (affineSpaceFunctor.{u, u, u} R σ) :=
   (zeroSubfunctor R).preimage (coordinate R i)
 
 variable (R) in
 /-- The complement `{Tᵢ invertible}` of the coordinate hyperplane of `𝔸^σ`. -/
-def coordinateComplement (i : σ) : Subfunctor (affineSpaceFunctor R σ) :=
+def coordinateComplement (i : σ) : Subfunctor (affineSpaceFunctor.{u, u, u} R σ) :=
   (unitsSubfunctor R).preimage (coordinate R i)
 
 @[simp]
 lemma mem_coordinateHyperplane_iff {A : CommAlgCat.{u} R} (i : σ)
-    (x : (affineSpaceFunctor R σ).obj (op (op A))) :
+    (x : (affineSpaceFunctor.{u, u, u} R σ).obj (op (op A))) :
     x ∈ (coordinateHyperplane R i).obj (op (op A)) ↔ x i = 0 := by
   rw [coordinateHyperplane, Subfunctor.preimage_obj, Set.mem_preimage, coordinate_app_apply,
     mem_zeroSubfunctor_iff]
 
 @[simp]
 lemma mem_coordinateComplement_iff {A : CommAlgCat.{u} R} (i : σ)
-    (x : (affineSpaceFunctor R σ).obj (op (op A))) :
+    (x : (affineSpaceFunctor.{u, u, u} R σ).obj (op (op A))) :
     x ∈ (coordinateComplement R i).obj (op (op A)) ↔ IsUnit (x i) := by
   rw [coordinateComplement, Subfunctor.preimage_obj, Set.mem_preimage, coordinate_app_apply,
     mem_unitsSubfunctor_iff]

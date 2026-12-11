@@ -63,10 +63,14 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 
 * `groupCohomology.cocycles₁_map_mul` and `groupCohomology.cocycles₁_apply_inv`: the cocycle
   identity `f (g * h) = ρ g (f h) + f g` and the inverse formula `f g⁻¹ = -ρ g⁻¹ (f g)`.
+* `groupCohomology.cocycles₁_map_inv_mul_mul`: the conjugation identity
+  `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`.
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
-  elements at which it vanishes. Hence `Z¹(G, A)` is a finite module when `G` is finitely
-  generated and `A` is a finite module over a Noetherian ring (an instance).
+  elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
+  product, by the product rule. Hence `Z¹(G, A)`, and its quotient `H¹(G, A)`, are finite
+  modules when `G` is finitely generated and `A` is a finite module over a Noetherian ring
+  (instances).
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -75,6 +79,11 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.exists_forall_apply_smul_eq_iff`: for a `G`-set `X`, a one-cocycle is the
   defect `F (g • x) - ρ g (F x)` of a function `F : X → A` iff it is a coboundary on every
   stabiliser. This is the cusp term of the boundary exact sequence of modular symbols.
+* `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
+  `f`, as a homomorphism to the permutations of the representation, and
+  `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
+* `groupCohomology.H1π_d₀₁ToCocycles₁` and `groupCohomology.H1π_sub_d₀₁ToCocycles₁`: a coboundary
+  has class `0`, so subtracting one does not change the class of a cocycle.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -274,13 +283,78 @@ section Rep
 
 variable {k G : Type u} [CommRing k] [Group G] {A : Rep.{w} k G}
 
+@[simp]
+theorem cocycles₁.coe_zero : ((0 : cocycles₁ A) : G → A) = 0 := (rfl)
+
+@[simp]
+theorem cocycles₁.coe_add (f f' : cocycles₁ A) : ((f + f' : cocycles₁ A) : G → A) = f + f' :=
+  (rfl)
+
+@[simp]
+theorem cocycles₁.coe_neg (f : cocycles₁ A) : ((-f : cocycles₁ A) : G → A) = -f :=
+  (rfl)
+
+@[simp]
+theorem cocycles₁.coe_smul (r : k) (f : cocycles₁ A) : ((r • f : cocycles₁ A) : G → A) = r • f :=
+  (rfl)
+
 /-- The cocycle identity `f (g * h) = ρ g (f h) + f g` of a one-cocycle of a representation. -/
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
 
+/-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
+`ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
+theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
+    A.ρ k (f (k⁻¹ * m * k)) = A.ρ m (f k) - f k + f m :=
+  -- With `g • a` defined as `A.ρ g a`, `IsCocycle₁` is `cocycles₁_map_mul` and the conclusion of
+  -- `smul_apply_inv_mul_mul_of_isCocycle₁` is this statement, both by unfolding the instance.
+  letI : SMul G A := ⟨fun g a ↦ A.ρ g a⟩
+  smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul f) k m
+
 /-- The value of a one-cocycle at an inverse, `f g⁻¹ = -ρ g⁻¹ (f g)`. -/
 theorem cocycles₁_apply_inv (f : cocycles₁ A) (g : G) : f g⁻¹ = -A.ρ g⁻¹ (f g) := by
   rw [← map_neg, ← cocycles₁_map_inv f g, Representation.inv_self_apply]
+
+/-- The affine action `v ↦ ρ g v + f g` of a one-cocycle `f`, as a group homomorphism to the
+permutations of `A`. The cocycle identity is exactly what makes it multiplicative, and `f` is
+its translation part `g ↦ cocycles₁.affinePerm f g 0`. -/
+def cocycles₁.affinePerm (f : cocycles₁ A) : G →* Equiv.Perm A where
+  toFun g :=
+    { toFun v := A.ρ g v + f g
+      invFun v := A.ρ g⁻¹ (v - f g)
+      left_inv v := by simp
+      right_inv v := by simp }
+  map_one' := Equiv.ext fun v ↦ by simp
+  map_mul' g g' := Equiv.ext fun v ↦ by
+    simp [Equiv.Perm.mul_apply, cocycles₁_map_mul, add_assoc]
+
+@[simp]
+theorem cocycles₁.affinePerm_apply (f : cocycles₁ A) (g : G) (v : A) :
+    cocycles₁.affinePerm f g v = A.ρ g v + f g :=
+  (rfl)
+
+/-- The coboundary `g ↦ ρ g v - v` of a vector `v`, as a one-cocycle: the differential
+`groupCohomology.d₀₁` with its codomain restricted to the one-cocycles. -/
+def d₀₁ToCocycles₁ (A : Rep.{u} k G) : A →ₗ[k] cocycles₁ A :=
+  (d₀₁ A).hom.codRestrict (cocycles₁ A) d₀₁_apply_mem_cocycles₁
+
+theorem coe_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : ⇑(d₀₁ToCocycles₁ A v) = (d₀₁ A).hom v :=
+  (rfl)
+
+@[simp]
+theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
+    d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
+  (rfl)
+
+/-- The class of the coboundary `g ↦ ρ g v - v` is `0`. -/
+@[simp]
+theorem H1π_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : H1π A (d₀₁ToCocycles₁ A v) = 0 :=
+  (H1π_eq_zero_iff _).2 ⟨v, (coe_d₀₁ToCocycles₁ v).symm⟩
+
+/-- Subtracting a coboundary does not change the class of a cocycle. -/
+theorem H1π_sub_d₀₁ToCocycles₁ {A : Rep.{u} k G} (c : cocycles₁ A) (v : A) :
+    H1π A (c - d₀₁ToCocycles₁ A v) = H1π A c := by
+  rw [map_sub, H1π_d₀₁ToCocycles₁, sub_zero]
 
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)
@@ -304,6 +378,12 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
+/-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
+over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
+    Module.Finite k (H1 A) :=
+  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
+
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :
     f l.prod = 0 := by
@@ -312,6 +392,16 @@ theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀
   | cons x l ih =>
     rw [List.prod_cons, cocycles₁_map_mul, ih fun y hy ↦ hl y (List.mem_cons_of_mem x hy),
       hl x List.mem_cons_self, map_zero, add_zero]
+
+/-- **The product rule for one-cocycles**: `f (r₀ ⋯ rₙ₋₁) = ∑ᵢ (r₀ ⋯ rᵢ₋₁) • f rᵢ`. -/
+theorem cocycles₁_prod_ofFn (f : cocycles₁ A) {n : ℕ} (r : Fin n → G) :
+    f (List.ofFn r).prod = ∑ i : Fin n, A.ρ ((List.ofFn r).take i).prod (f (r i)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons, cocycles₁_map_mul, ih, Fin.sum_univ_succ, map_sum,
+      add_comm]
+    simp
 
 /-- **The value of a one-cocycle at a commutator.** For the commutator `a⁻¹ * b⁻¹ * a * b`, the
 cocycle identity gives

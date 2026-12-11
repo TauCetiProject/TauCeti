@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Curvature
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.Algebra.SMul
@@ -69,10 +70,15 @@ its topological part plus that constant.
 * `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_le`:
   where every `σ ≤ L_q`, on the pants side of the necks, it is the pair-of-pants perturbation
   of `G`;
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le`:
+  where `0 < σ ≤ L_r` on a single end `r`, before the neck, it is the pair-of-pants
+  perturbation of `G`, whatever the other neck positions;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_of_nonpos`: for nonpositive neck positions it
   is the pair-of-pants perturbation of `H`;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_self`: for `G = H` it is the pair-of-pants
-  perturbation of `H`.
+  perturbation of `H`;
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_update_of_le`: below the neck of an end `q`
+  at `a`, it is the perturbation with no continuation on `q`, whatever `a`.
 * `TauCeti.Floer.pairOfPantsContinuationPerturbation_add`: it is additive in the pair of inner and
   outer Hamiltonians;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_add_const`: normalizing the inner and outer
@@ -87,6 +93,15 @@ its topological part plus that constant.
   the collar, where `σ ≥ max 2 (L_q + 1)`, it is `H_q(t) dt`, so there it is the pair-of-pants
   perturbation of `H`
   (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le`).
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_mem_Icc`: between
+  the collar and the neck, where `2 ≤ σ ≤ L_q`, it is `G_q(t) dt`, so there it is the pair-of-pants
+  perturbation of `G`
+  (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_mem_Icc`),
+  whatever the neck positions of the other ends.
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le`: beyond the
+  collar, where `σ ≥ 2`, it is `C_q(σ - L_q, t) dt`, whatever the neck positions.
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le`: for
+  `L_q ≤ Λ` it is `H_q(t) dt` beyond the height `max 2 (Λ + 1)`, which depends only on `Λ`.
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le`: beyond the
   single height `2 + ∑ q, |L_q|`, past every neck, it is `H_q(t) dt` on each end, so there it is
   the pair-of-pants perturbation of `H`
@@ -172,6 +187,37 @@ theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [continuationHomotopy_of_nonpos (by dsimp only; linarith [h q])]
 
+/-- **Before the neck of an end the datum is the pair-of-pants datum of `G`.** At a point `w` of
+the end `r` whose signed longitudinal coordinate `σ_r` satisfies `0 < σ_r ≤ L_r`, the perturbation
+with continuation necks is the pair-of-pants perturbation of the inner Hamiltonians `G`: both are
+`β(σ_r - 1) G_r(t_r) dt_r` there. No condition on the other neck positions is needed. -/
+theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le
+    {r : Puncture} {w : ℂ} (hw : 0 < r.endSign * (r.endCoord w).re)
+    (hwL : r.endSign * (r.endCoord w).re ≤ L r) (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x = pairOfPantsPerturbation G w x := by
+  rw [pairOfPantsContinuationPerturbation_def, pairOfPantsPerturbation_def]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  by_cases hs : s = r
+  · subst hs
+    rw [continuationHomotopy_of_nonpos (by dsimp only; linarith)]
+  · have hs' := endSign_mul_re_endCoord_nonpos (Ne.symm hs) (w := w) (by linarith)
+    rw [smoothTransition.zero_of_nonpos (by linarith), zero_mul, zero_mul]
+
+/-- **Below the neck of the only end where the Hamiltonians differ.** If the inner and outer
+Hamiltonians agree on every end other than `q`, then at every point `w` whose signed longitudinal
+coordinate on `q` is at most the neck position `L_q`, the pair-of-pants perturbation with
+continuation necks is the pair-of-pants perturbation of the inner Hamiltonians `G`. -/
+theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_ne_eq_of_le
+    {q : Puncture} (hGH : ∀ p ≠ q, G p = H p) {w : ℂ} (hw : q.endSign * (q.endCoord w).re ≤ L q)
+    (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x = pairOfPantsPerturbation G w x := by
+  rw [pairOfPantsContinuationPerturbation_def, pairOfPantsPerturbation_def]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  by_cases hp : p = q
+  · subst hp
+    rw [continuationHomotopy_of_nonpos (by dsimp only; linarith)]
+  · rw [← hGH p hp, continuationHomotopy_self]
+
 /-- **Without necks the perturbation is the pair-of-pants datum of `H`.** If every neck position is
 nonpositive, the continuation is already complete where the cutoff of each end is nonzero, and the
 perturbation is the pair-of-pants perturbation of the outer Hamiltonians `H`. -/
@@ -184,6 +230,24 @@ theorem pairOfPantsContinuationPerturbation_of_nonpos (hL : ∀ q, L q ≤ 0) :
   · simp [hc]
   · have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
     rw [continuationHomotopy_of_one_le (by dsimp only; linarith [hL q])]
+
+/-- **Below its neck the position of the neck on an end does not matter.** At a point `w` whose
+signed longitudinal coordinate `σ_q` on the end `q` is at most `a`, the pair-of-pants perturbation
+with continuation necks whose neck on `q` is at `a` is the perturbation with no continuation on `q`:
+the one whose inner and outer Hamiltonians on `q` are both `G_q`, with the same necks on the other
+ends. -/
+theorem pairOfPantsContinuationPerturbation_update_of_le {q : Puncture} {a : ℝ} {w : ℂ}
+    (hw : q.endSign * (q.endCoord w).re ≤ a) (L : Puncture → ℝ) (x : M) :
+    pairOfPantsContinuationPerturbation G H (update L q a) w x =
+      pairOfPantsContinuationPerturbation G (update H q (G q)) L w x := by
+  rw [pairOfPantsContinuationPerturbation_def, pairOfPantsContinuationPerturbation_def]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  obtain rfl | hr := eq_or_ne r q
+  · have h0 : (r.endSign * (r.endCoord w).re - a, (r.endCoord w).im).1 ≤ 0 := by
+      dsimp only
+      linarith
+    simp [continuationHomotopy_of_nonpos h0]
+  · rw [update_of_ne hr, update_of_ne hr]
 
 /-- If the inner and outer Hamiltonians agree, the perturbation is their pair-of-pants
 perturbation, for all neck positions. -/
@@ -284,6 +348,33 @@ theorem pairOfPantsContinuationPerturbation_endShift {q : Puncture} (hG : Period
   rwa [cylindricalEndLift_add_endSign_mul, deriv_cylindricalEndLift_add_endSign_mul,
     q.cylindricalEndLift_endCoord hcw, mul_assoc, mul_div_cancel₀ _ hd] at key
 
+/-- **The perturbation is `C_r(σ - L_r, t_r) dt_r` beyond the collar.** At a point `w` of the end
+`r` whose signed longitudinal coordinate `σ` is at least `2`, the perturbation is the angular form
+of `r` scaled by the continuation homotopy `C_r` from `G_r` to `H_r` at `(σ - L_r, t_r)`, where
+`t_r` is the angular coordinate of `w`, whatever the neck positions. -/
+theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le {r : Puncture}
+    {w : ℂ} (hw : 2 ≤ r.endSign * (r.endCoord w).re) (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x =
+      continuationHomotopy (G r) (H r) (r.endSign * (r.endCoord w).re - L r, (r.endCoord w).im)
+        x • r.endAngularForm w := by
+  rw [pairOfPantsContinuationPerturbation_def, Finset.sum_eq_single r,
+    smoothTransition.one_of_one_le (by linarith), one_mul]
+  · intro s _ hs
+    have hs' := endSign_mul_re_endCoord_nonpos hs.symm (w := w) (by linarith)
+    rw [smoothTransition.zero_of_nonpos (by linarith), zero_mul, zero_smul]
+  · simp
+
+/-- **Beyond the collar an end with no continuation carries the pair-of-pants datum.** At a point
+`w` of the end `q` whose signed longitudinal coordinate is at least `2`, the perturbation with no
+continuation on `q`, whose inner and outer Hamiltonians on `q` are both `G_q`, is the pair-of-pants
+perturbation of the inner Hamiltonians `G`, whatever the neck positions. -/
+theorem pairOfPantsContinuationPerturbation_update_self_of_two_le {q : Puncture} {w : ℂ}
+    (hw : 2 ≤ q.endSign * (q.endCoord w).re) (L : Puncture → ℝ) (x : M) :
+    pairOfPantsContinuationPerturbation G (update H q (G q)) L w x =
+      pairOfPantsPerturbation G w x := by
+  rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hw,
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw, update_self, continuationHomotopy_self]
+
 /-- **The perturbation is `H_r(t_r) dt_r` beyond the neck and the collar.** At a point `w` of the
 end `r` whose signed longitudinal coordinate is at least `2` and at least `L_r + 1`, the
 perturbation is the angular form of `r` scaled by the outer Hamiltonian `H_r` at the angular
@@ -293,13 +384,8 @@ theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm {r : Puncture
     (x : M) :
     pairOfPantsContinuationPerturbation G H L w x =
       H r (r.endCoord w).im x • r.endAngularForm w := by
-  rw [pairOfPantsContinuationPerturbation_def, Finset.sum_eq_single r,
-    smoothTransition.one_of_one_le (by linarith), one_mul,
+  rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hw,
     continuationHomotopy_of_one_le (by dsimp only; linarith)]
-  · intro s _ hs
-    have hs' := endSign_mul_re_endCoord_nonpos hs.symm (w := w) (by linarith)
-    rw [smoothTransition.zero_of_nonpos (by linarith), zero_mul, zero_smul]
-  · simp
 
 /-- **Beyond the neck and the collar the perturbation is the pair-of-pants datum of `H`.** At a
 point `w` of the end `r` whose signed longitudinal coordinate is at least `2` and at least
@@ -311,6 +397,27 @@ theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le {r 
   rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm hw hwL,
     pairOfPantsPerturbation_eq_smul_endAngularForm hw]
 
+/-- **The perturbation is `G_r(t_r) dt_r` between the collar and the neck.** At a point `w` of the
+end `r` whose signed longitudinal coordinate lies between `2` and the neck position `L_r`, the
+perturbation is the angular form of `r` scaled by the inner Hamiltonian `G_r` at the angular
+coordinate of `w`. -/
+theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_mem_Icc {r : Puncture}
+    {w : ℂ} (hw : r.endSign * (r.endCoord w).re ∈ Icc 2 (L r)) (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x =
+      G r (r.endCoord w).im x • r.endAngularForm w := by
+  rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hw.1,
+    continuationHomotopy_of_nonpos (by dsimp only; linarith [hw.2])]
+
+/-- **Between the collar and the neck the perturbation is the pair-of-pants datum of `G`.** At a
+point `w` of the end `r` whose signed longitudinal coordinate lies between `2` and the neck
+position `L_r`, the perturbation is the pair-of-pants perturbation of the inner Hamiltonians `G`,
+whatever the neck positions of the other ends. -/
+theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_mem_Icc {r : Puncture}
+    {w : ℂ} (hw : r.endSign * (r.endCoord w).re ∈ Icc 2 (L r)) (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x = pairOfPantsPerturbation G w x := by
+  rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_mem_Icc hw,
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw.1]
+
 /-- Beyond the height `2 + ∑ q, |L_q|` on each end, past every neck and collar, the perturbation
 is `H_q(t) dt`. -/
 theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le {r : Puncture}
@@ -321,6 +428,17 @@ theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le {r : Pu
   pairOfPantsContinuationPerturbation_eq_smul_endAngularForm
     (by linarith [Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ abs_nonneg (L q)])
     (by linarith) x
+
+/-- **Beyond `max 2 (Λ + 1)` the perturbation is `H_r(t_r) dt_r` when the neck is at most `Λ`.**
+For neck positions with `L_r ≤ Λ`, at a point `w` of the end `r` whose signed longitudinal
+coordinate is at least `max 2 (Λ + 1)`, the perturbation is the angular form of `r` scaled by the
+outer Hamiltonian `H_r` at the angular coordinate of `w`, whatever the neck positions of the other
+ends. So one height serves a whole family of neck positions bounded above on the end `r`. -/
+theorem pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_max_le {r : Puncture}
+    {w : ℂ} {Λ : ℝ} (hL : L r ≤ Λ) (hw : max 2 (Λ + 1) ≤ r.endSign * (r.endCoord w).re) (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x = H r (r.endCoord w).im x • r.endAngularForm w :=
+  pairOfPantsContinuationPerturbation_eq_smul_endAngularForm ((le_max_left _ _).trans hw)
+    (by linarith [le_max_right 2 (Λ + 1)]) x
 
 /-- **Over a compact window of parameters the necks stay below a fixed height.** If the neck
 positions `L(p)` depend continuously on `p` over a compact set `C`, there is a height `T` beyond
@@ -507,6 +625,19 @@ theorem contDiffAt_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
     (f := fun p : (ℝ × ℝ) × V ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x)
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
+
+/-- In the real coordinates of `S`, the components of the perturbation are `Cⁿ` on `S × V`,
+jointly in the domain and target points, for `Cⁿ` inner and outer Hamiltonians. -/
+theorem contDiffOn_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContDiff ℝ n (uncurry (G q))) (hHs : ∀ q, ContDiff ℝ n (uncurry (H q)))
+    (L : Puncture → ℝ) (v : ℂ) :
+    ContDiffOn ℝ n
+      (uncurry fun z x ↦
+        pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x v)
+      (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
+  (contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs L hp.1 p.2
+    v).contDiffWithinAt
 
 /-- **The perturbation along a family of neck positions.** For neck positions `L p` depending on a
 parameter `p` of a normed space `P`, `Cⁿ` at `p`, the components of the perturbation in the real

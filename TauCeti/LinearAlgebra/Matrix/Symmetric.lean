@@ -62,6 +62,9 @@ same way by their entries on and above the diagonal, in every characteristic.
 A symmetric matrix on `ι ⊕ Unit` is the same as a symmetric matrix on `ι` together with a border
 column and a corner, the transpose of the column filling the last row.
 
+Over a commutative star semiring, a star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric
+preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`.
+
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
@@ -84,8 +87,8 @@ column and a corner, the transpose of the column filling the last row.
   symmetric `F`.
 * `Matrix.IsSymm.exists_eq_smul_add_transpose`: a symmetric matrix with entries divisible by `c`
   and diagonal entries divisible by `2 * c` is `c • (D + Dᵀ)`.
-* `Matrix.IsSymm.two_dvd_inv_apply_self`: the inverse of an invertible symmetric matrix with even
-  diagonal has even diagonal.
+* `Matrix.IsSymm.two_dvd_inv_apply_self`: the inverse of a symmetric matrix with even diagonal has
+  even diagonal.
 * `Matrix.IsSymm.two_dvd_trace_mul`: the trace of the product of two symmetric matrices, the second
   with even diagonal, is even.
 * `Matrix.IsSymm.exists_det_sub_smul_eq_mul_det`: perturbing a symmetric matrix with an inverse up
@@ -96,6 +99,8 @@ column and a corner, the transpose of the column filling the last row.
   bordered by a column, its transpose and a corner.
 * `Matrix.subTransposeEqEquiv`: for an alternating `Q`, the solutions of `S - Sᵀ = Q` are
   parametrized by the functions on `Sym2 n`.
+* `Matrix.dotProduct_mulVec_star_mulVec`: a star-invariant congruence `Jᵀ * G * J = H` with `H`
+  symmetric preserves the star-bilinear pairing.
 -/
 
 public section
@@ -276,10 +281,15 @@ theorem IsSymm.exists_eq_smul_add_transpose {n R : Type*} [CommRing R] {E : Matr
     rw [transpose_apply] at hsymm
     simp [not_lt_of_gt h, h.ne', h, ← hsymm, he]
 
-/-- The inverse of an invertible symmetric matrix with even diagonal has even diagonal. -/
+/-- The inverse of a symmetric matrix with even diagonal has even diagonal. When `det U` is not a
+unit, `U⁻¹ = 0` by Mathlib's convention and the claim is trivial. -/
 theorem IsSymm.two_dvd_inv_apply_self {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    {U : Matrix n n R} (hU : U.IsSymm) (hdet : IsUnit U.det) (hd : ∀ i, 2 ∣ U i i) (i : n) :
+    {U : Matrix n n R} (hU : U.IsSymm) (hd : ∀ i, 2 ∣ U i i) (i : n) :
     2 ∣ U⁻¹ i i := by
+  by_cases hdet : IsUnit U.det
+  swap
+  · rw [nonsing_inv_apply_not_isUnit U hdet]
+    exact dvd_zero 2
   obtain ⟨K, hK⟩ := hU.exists_eq_smul_add_transpose 1 (fun _ _ ↦ one_dvd _) (by simpa using hd)
   rw [one_smul] at hK
   have hinv : (U⁻¹)ᵀ = U⁻¹ := by rw [transpose_nonsing_inv, hU.eq]
@@ -458,5 +468,24 @@ theorem coe_subTransposeEqEquiv_symm_apply (hQ : Qᵀ = -Q) (hQd : ∀ i, Q i i 
   (rfl)
 
 end SubTranspose
+
+/-- A star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric preserves the star-bilinear
+pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`. -/
+theorem dotProduct_mulVec_star_mulVec {m n R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] [StarRing R]
+    {G : Matrix m m R} {H : Matrix n n R} {J : Matrix m n R}
+    (hJstar : J.map star = J) (hG : Jᵀ * G * J = H) (hH : H.IsSymm) (v : n → R) :
+    (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v := by
+  have hstar : star (J *ᵥ v) = J *ᵥ star v := by
+    rw [Matrix.star_mulVec, Matrix.conjTranspose, Matrix.transpose_map, hJstar,
+      Matrix.vecMul_transpose]
+  calc (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v)
+    _ = (J *ᵥ v) ⬝ᵥ G *ᵥ (J *ᵥ star v) := by rw [hstar]
+    _ = v ⬝ᵥ (Jᵀ * G * J) *ᵥ star v := by
+      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
+        Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
+    _ = star v ⬝ᵥ H *ᵥ v := by
+      rw [hG]
+      exact hH.dotProduct_mulVec_comm ..
 
 end Matrix

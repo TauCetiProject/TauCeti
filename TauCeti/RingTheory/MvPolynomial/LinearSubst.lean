@@ -45,6 +45,10 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.linearSubst`: the substitution `Xᵢ ↦ ∑ⱼ Mᵢⱼ Xⱼ`.
 * `MvPolynomial.linearSubstRep`: its restriction to forms of degree `n`, as a representation of
   `(Matrix σ σ R)ᵐᵒᵖ`.
+* `MvPolynomial.linearSubstAlgEquiv`: the substitution by an invertible matrix, as an algebra
+  automorphism.
+* `Ideal.quotientComapLinearSubstEquiv`: the quotient by the pullback of an ideal along an
+  invertible substitution is isomorphic to the quotient by the ideal.
 * `TauCeti.polynomialAction`: the substitution of standard vectors by a square matrix.
 * `TauCeti.polynomialRep`: its restriction to forms of degree `d`, as a representation of
   `GL σ R`.
@@ -54,6 +58,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.aeval_linearSubst`: `linearSubst M p` evaluated at `x` is `p` evaluated at
   `M *ᵥ x`.
 * `MvPolynomial.linearSubst_mul`: the substitution is a right action.
+* `MvPolynomial.linearSubst_X_add_C_mul_X`: if `a ^ 2 = -1`, substituting along
+  `!![c, s; -s, c]` multiplies `X₀ + a X₁` by `c - a s`.
 * `LinearMap.compMvPolynomial_toAffineMap`: precomposition of polynomials with a linear map, as an
   affine map, is the linear substitution by its matrix.
 * `MvPolynomial.linearSubst_zero`, `MvPolynomial.constantCoeff_linearSubst`,
@@ -88,8 +94,12 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `Matrix.toMvPolynomial_eq_sum_smul_X` writes a row polynomial as a sum of scalar multiples of
   variables, and `Matrix.pderiv_toMvPolynomial` computes its partial derivative using
   `MvPolynomial.pderiv_X_self` and `MvPolynomial.pderiv_X_of_ne`.
+* `Matrix.toMvPolynomial_replicateRow_single`: every row equal to the basis vector
+  `Pi.single j 1` gives the coordinate variable `X j`.
 * `Matrix.eval_aeval_toMvPolynomial`: substituting the rows of a rectangular matrix `A` as linear
   forms gives the polynomial `x ↦ p(A x)`.
+* `MvPolynomial.aeval_toMvPolynomial_eq_linearSubst`: for a square matrix `M`, substituting the
+  rows of `M` as linear forms is `MvPolynomial.linearSubst M`.
 -/
 
 public section
@@ -112,6 +122,18 @@ theorem linearSubst_eq_aeval (M : Matrix σ σ R) :
 theorem linearSubst_X (M : Matrix σ σ R) (i : σ) :
     linearSubst M (X i) = ∑ j, C (M i j) * X j :=
   aeval_X _ _
+
+/-- For a square root `a` of `-1`, the substitution along `!![c, s; -s, c]` multiplies the
+isotropic linear form `X₀ + a X₁` by `c - a s`. -/
+theorem linearSubst_X_add_C_mul_X {R : Type*} [CommRing R] {a : R}
+    (ha : a ^ 2 = -1) (c s : R) :
+    linearSubst !![c, s; -s, c] (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) =
+      C (c - a * s) * (X 0 + C a * X 1) := by
+  have ha' : (C (a ^ 2) : MvPolynomial (Fin 2) R) = -1 := by rw [ha, map_neg, map_one]
+  simp only [map_add, map_mul, linearSubst_X, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_neg, map_sub,
+    map_pow, algHom_C, algebraMap_eq] at ha' ⊢
+  linear_combination (C s * X 1 : MvPolynomial (Fin 2) R) * ha'
 
 /-- Changing the coefficients commutes with substitution, after mapping the matrix entries. -/
 theorem map_linearSubst {S : Type*} [CommSemiring S] (f : R →+* S) (M : Matrix σ σ R)
@@ -262,6 +284,46 @@ theorem linearSubst_mul_apply (M N : Matrix σ σ R) (p : MvPolynomial σ R) :
     linearSubst (M * N) p = linearSubst N (linearSubst M p) := by
   rw [linearSubst_mul, AlgHom.comp_apply]
 
+/-- The linear change of variables by an invertible matrix `M`, as an `R`-algebra automorphism
+whose inverse is the change of variables by `M⁻¹`. -/
+noncomputable def linearSubstAlgEquiv [DecidableEq σ] (M : GL σ R) :
+    MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
+  AlgEquiv.ofAlgHom (linearSubst M.val) (linearSubst M⁻¹.val)
+    (by rw [← linearSubst_mul, Units.inv_mul, linearSubst_one])
+    (by rw [← linearSubst_mul, Units.mul_inv, linearSubst_one])
+
+@[simp]
+theorem linearSubstAlgEquiv_apply [DecidableEq σ] (M : GL σ R) (p : MvPolynomial σ R) :
+    linearSubstAlgEquiv M p = linearSubst M.val p :=
+  (rfl)
+
+@[simp]
+theorem toAlgHom_linearSubstAlgEquiv [DecidableEq σ] (M : GL σ R) :
+    (linearSubstAlgEquiv M : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) = linearSubst M.val :=
+  (rfl)
+
+@[simp]
+theorem linearSubstAlgEquiv_symm [DecidableEq σ] (M : GL σ R) :
+    (linearSubstAlgEquiv M).symm = linearSubstAlgEquiv M⁻¹ :=
+  (rfl)
+
+/-- The change of variables along the identity matrix is the identity. -/
+@[simp]
+theorem linearSubstAlgEquiv_one [DecidableEq σ] :
+    linearSubstAlgEquiv (1 : GL σ R) = AlgEquiv.refl :=
+  AlgEquiv.ext fun p ↦ by simp
+
+/-- The change of variables along `M * N` is the change along `M` followed by the change along
+`N`, matching `linearSubst_mul`. -/
+theorem linearSubstAlgEquiv_mul [DecidableEq σ] (M N : GL σ R) :
+    linearSubstAlgEquiv (M * N) = (linearSubstAlgEquiv M).trans (linearSubstAlgEquiv N) :=
+  AlgEquiv.ext fun p ↦ by simp [linearSubst_mul_apply]
+
+/-- A linear change of variables by an invertible matrix is surjective. -/
+theorem linearSubst_surjective [DecidableEq σ] (M : GL σ R) :
+    Function.Surjective (linearSubst M.val) :=
+  (linearSubstAlgEquiv M).surjective
+
 /-- A linear change of variables preserves homogeneity. -/
 theorem IsHomogeneous.linearSubst {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n)
     (M : Matrix σ σ R) : (MvPolynomial.linearSubst M p).IsHomogeneous n := by
@@ -316,6 +378,29 @@ theorem linearSubst_injective_of_det_mem_nonZeroDivisors [DecidableEq σ] {R : T
 theorem linearSubst_injective [DecidableEq σ] {R : Type*} [CommRing R] [IsDomain R]
     {M : Matrix σ σ R} (hM : M.det ≠ 0) : Function.Injective (linearSubst M) :=
   linearSubst_injective_of_det_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hM)
+
+/-- The quotient by the pullback of an ideal `I` along an invertible linear change of variables
+`M` is isomorphic to the quotient by `I`: the class of `p` goes to the class of
+`linearSubst M p`. -/
+noncomputable def _root_.Ideal.quotientComapLinearSubstEquiv [DecidableEq σ] {R : Type*}
+    [CommRing R] (I : Ideal (MvPolynomial σ R)) (M : GL σ R) :
+    (MvPolynomial σ R ⧸ I.comap (linearSubst M.val)) ≃ₐ[R] MvPolynomial σ R ⧸ I :=
+  Ideal.quotientEquivAlg _ _ (linearSubstAlgEquiv M)
+    (Ideal.map_comap_of_surjective _ (linearSubst_surjective M) I).symm
+
+@[simp]
+theorem _root_.Ideal.quotientComapLinearSubstEquiv_mk [DecidableEq σ] {R : Type*} [CommRing R]
+    (I : Ideal (MvPolynomial σ R)) (M : GL σ R) (p : MvPolynomial σ R) :
+    I.quotientComapLinearSubstEquiv M (Ideal.Quotient.mk _ p) =
+      Ideal.Quotient.mk I (linearSubst M.val p) :=
+  (rfl)
+
+@[simp]
+theorem _root_.Ideal.quotientComapLinearSubstEquiv_symm_mk [DecidableEq σ] {R : Type*}
+    [CommRing R] (I : Ideal (MvPolynomial σ R)) (M : GL σ R) (p : MvPolynomial σ R) :
+    (I.quotientComapLinearSubstEquiv M).symm (Ideal.Quotient.mk I p) =
+      Ideal.Quotient.mk _ (linearSubst M⁻¹.val p) :=
+  (rfl)
 
 variable (σ R) in
 /-- The linear changes of variables restricted to the forms of degree `n`, as a representation
@@ -464,6 +549,15 @@ theorem toMvPolynomial_eq_sum_smul_X {σ τ R : Type*} [CommSemiring R]
   -- Mathlib defines the row polynomial using monomials rather than scalar multiples.
   simp only [toMvPolynomial, MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_X_eq_monomial]
 
+/-- Every row of the matrix whose rows all equal the basis vector `Pi.single j 1` gives the
+coordinate variable `X j`. -/
+@[simp]
+theorem toMvPolynomial_replicateRow_single {ι τ R : Type*} [CommSemiring R] [Fintype τ]
+    [DecidableEq τ] (j : τ) :
+    (replicateRow ι (Pi.single j (1 : R))).toMvPolynomial = fun _ ↦ MvPolynomial.X j := by
+  ext1 k
+  simp [toMvPolynomial_eq_sum_smul_X, Pi.single_apply]
+
 /-- The partial derivative of row `i` of `A` in variable `j` is the constant polynomial
 with value `A i j`. -/
 @[simp]
@@ -490,3 +584,14 @@ theorem eval_aeval_toMvPolynomial {m n R : Type*} [Fintype n] [CommSemiring R]
     MvPolynomial.comp_aeval_apply (f := A.toMvPolynomial) (MvPolynomial.aeval x) p
 
 end Matrix
+
+namespace MvPolynomial
+
+/-- Substituting the rows of a square matrix `M` as linear forms is the linear change of
+variables `MvPolynomial.linearSubst M`. -/
+theorem aeval_toMvPolynomial_eq_linearSubst {σ R : Type*} [CommSemiring R] [Fintype σ]
+    (M : Matrix σ σ R) :
+    aeval M.toMvPolynomial = linearSubst M :=
+  algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
+
+end MvPolynomial

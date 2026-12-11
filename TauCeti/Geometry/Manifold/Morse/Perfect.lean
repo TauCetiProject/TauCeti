@@ -29,8 +29,10 @@ functions on a compact manifold (`TauCeti.IsPerfectMorse.criticalCount_le`), and
 critical points altogether (`TauCeti.IsPerfectMorse.totalCriticalCount_le`). In terms of the
 Morse polynomial identity `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` of a Morse function on a compact
 manifold (`TauCeti.morse_inequalities`), the function is perfect exactly when `Q = 0`
-(`TauCeti.IsMorse.isPerfectMorse_iff_eq_zero`). The Betti number `bⱼ` of a perfect Morse
-function vanishes exactly when it has no critical point of index `j`
+(`TauCeti.IsMorse.isPerfectMorse_iff_eq_zero`). On any manifold, the identity holds for a perfect
+Morse function exactly when `Q = 0`
+(`TauCeti.IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero`). The Betti
+number `bⱼ` of a perfect Morse function vanishes exactly when it has no critical point of index `j`
 (`TauCeti.IsPerfectMorse.bettiNumber_eq_zero_iff`), and the sum of the Betti numbers is the number
 of critical points (`TauCeti.IsPerfectMorse.sum_bettiNumber_eq_totalCriticalCount`). As
 cardinalities of finite sets, `bⱼ` is the number of critical points of index `j`
@@ -50,7 +52,9 @@ perfect Morse function exists depends on the coefficients, as projective spaces 
   and its odd Betti numbers vanish (`TauCeti.IsMorse.bettiNumber_eq_zero_of_odd`). On `ℂℙⁿ` the
   moment function `[z] ↦ (∑ⱼ wⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²` with pairwise distinct weights has only even
   indices, so it is perfect for every division ring of coefficients
-  (`TauCeti.isPerfectMorse_projectiveMomentFunction_complex`).
+  (`TauCeti.isPerfectMorse_projectiveMomentFunction_complex`). Its critical counts are therefore
+  the Betti numbers of `ℂℙⁿ`: `1` in each even degree up to `2n` and `0` otherwise
+  (`TauCeti.bettiNumber_projectivization_complex`).
 * **Real projective space in characteristic two.** On `ℝPᴺ` the same moment function has one
   critical point of each index `0, …, N`, and `Hⱼ(ℝPᴺ; k)` is one-dimensional for `j ≤ N` when
   `2 = 0` in `k`. So the moment function is perfect over `ℤ/2`
@@ -167,6 +171,17 @@ theorem IsPerfectMorse.sum_bettiNumber_eq_ncard (hf : IsPerfectMorse I k f) :
     ∑ j ∈ Finset.range (finrank ℝ E + 1), bettiNumber k M j = (criticalPoints I f).ncard := by
   rw [ncard_def, ← totalCriticalCount_def, ← hf.sum_bettiNumber_eq_totalCriticalCount,
     ENat.toNat_natCast]
+
+variable {k : Type u} [DivisionRing k] in
+/-- **A perfect Morse function has `Q = 0`.** If `f` is a perfect Morse function, the Morse
+polynomial identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree exactly when
+`Q = 0`. -/
+theorem IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
+    (hf : IsPerfectMorse I k f) {Q : ℕ[X]} :
+    (∀ j : ℕ, criticalCount I f j = ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
+      Q = 0 :=
+  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
+    simp [hf.criticalCount_eq j, bettiNumber_def]
 
 section Compact
 
@@ -332,6 +347,17 @@ theorem isPerfectMorse_projectiveMomentFunction_complex (hw : Function.Injective
     IsPerfectMorse 𝓘(ℝ, Fin n → ℂ) k (projectiveMomentFunction ℂ w) :=
   (isMorse_projectiveMomentFunction hw).isPerfectMorse_of_forall_ne_add_one
     (manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one hw)
+
+/-- **The Betti numbers of `ℂℙⁿ`.** With coefficients in any division ring, the Betti number of
+`ℂℙⁿ` in degree `j` is `1` for even `j ≤ 2n` and `0` otherwise: they are the critical counts of
+the perfect moment function with the standard weights. -/
+theorem bettiNumber_projectivization_complex (k : Type) [DivisionRing k] (j : ℕ) :
+    bettiNumber k (ℙ ℂ (Fin (n + 1) → ℂ)) j = if Even j ∧ j ≤ 2 * n then 1 else 0 := by
+  have hw : Function.Injective fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ) :=
+    Nat.cast_injective.comp Fin.val_injective
+  have h := (isPerfectMorse_projectiveMomentFunction_complex hw k).criticalCount_eq j
+  rw [criticalCount_projectiveMomentFunction_complex hw, ← bettiNumber_def] at h
+  split_ifs at h ⊢ <;> exact_mod_cast h.symm
 
 /-- A function on `ℝPⁿ` with one critical point of each index `j ≤ n` has no critical point of
 larger index, so its critical count of index `j` is `1` for `j ≤ n` and `0` otherwise. -/

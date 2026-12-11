@@ -67,7 +67,7 @@ noncomputable def fullyBlockedCyclesEquivOfIntertwining :
     G.fullyBlockedCycles ≃ₗ[ZMod 2] G'.fullyBlockedCycles := by
   apply e.ofSubmodules
   rw [G.fullyBlockedCycles_eq_ker, G'.fullyBlockedCycles_eq_ker]
-  exact e.map_ker_of_intertwine G.fullyBlockedDifferential
+  exact e.map_ker_of_intertwine e G.fullyBlockedDifferential
     G'.fullyBlockedDifferential he
 
 /-- The induced cycle equivalence acts on underlying chains by the intertwining map. -/
@@ -95,7 +95,7 @@ noncomputable def fullyBlockedHomologyEquivOfIntertwining :
       Submodule.map (e : GridChain (ZMod 2) n →ₗ[ZMod 2] GridChain (ZMod 2) n)
           G.fullyBlockedBoundaries = G'.fullyBlockedBoundaries := by
     rw [G.fullyBlockedBoundaries_eq_range, G'.fullyBlockedBoundaries_eq_range]
-    exact e.map_range_of_intertwine G.fullyBlockedDifferential G'.fullyBlockedDifferential he
+    exact e.map_range_of_intertwine e G.fullyBlockedDifferential G'.fullyBlockedDifferential he
   rw [Submodule.mem_map]
   constructor
   · rintro ⟨d, hd, rfl⟩

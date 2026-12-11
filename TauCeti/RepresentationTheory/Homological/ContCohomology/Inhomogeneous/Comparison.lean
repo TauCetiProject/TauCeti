@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Basic
+import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
+import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.Topology.Algebra.Monoid
 
 /-!
@@ -29,7 +31,9 @@ iterated continuous function at tuples a continuous function on `Gⁿ⁺¹`; joi
 action is what makes the homogeneous partner continuous.
 
 For discrete coefficients, the additive comparisons `TauCeti.ContCohomology.cochainEquiv0`,
-`cochainEquiv1` and `cochainEquiv2` of degrees `0`, `1` and `2` use the same formulas.
+`cochainEquiv1` and `cochainEquiv2` of degrees `0`, `1` and `2` use the same formulas; the
+agreement is proved in
+`TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Discrete`.
 
 ## Main definitions
 
@@ -39,6 +43,12 @@ For discrete coefficients, the additive comparisons `TauCeti.ContCohomology.coch
   inhomogeneous cochains and the homogeneous cochains with their topology forgotten.
 * `TopRep.continuousInhomogeneousCochainsHomologyIso`: the cohomology of the continuous
   inhomogeneous cochains is the underlying module of continuous cohomology.
+
+## Main results
+
+* `TopRep.continuousInhomogeneousCochainsHomologyIso_hom_homologyπ`: the identification of
+  cohomology sends the class of the dehomogenization of a homogeneous cocycle to the class of that
+  cocycle.
 
 ## References
 
@@ -149,5 +159,52 @@ noncomputable def continuousInhomogeneousCochainsHomologyIso
       (forget₂ (TopModuleCat k) (ModuleCat k)).obj (continuousCohomology n X) :=
   (HomologicalComplex.homologyFunctor _ _ n).mapIso (continuousInhomogeneousCochainsIso X hX) ≪≫
     ((homogeneousCochains X).sc n).mapHomologyIso (forget₂ (TopModuleCat k) (ModuleCat k))
+
+/-- The identification of cohomology is the map induced on homology by
+`TopRep.continuousInhomogeneousCochainsIso`, followed by the identification
+`CategoryTheory.ShortComplex.mapHomologyIso` of the homology of the forgotten homogeneous cochains
+with the underlying module of continuous cohomology. -/
+theorem continuousInhomogeneousCochainsHomologyIso_hom
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2) (n : ℕ) :
+    (continuousInhomogeneousCochainsHomologyIso X hX n).hom =
+      HomologicalComplex.homologyMap (continuousInhomogeneousCochainsIso X hX).hom n ≫
+        (((homogeneousCochains X).sc n).mapHomologyIso
+          (forget₂ (TopModuleCat k) (ModuleCat k))).hom :=
+  (rfl)
+
+/-- **Classes under the identification of cohomology.** If a continuous inhomogeneous cocycle `z`
+is the dehomogenization of a homogeneous cocycle `w`, the identification of cohomology sends the
+class of `z` to the class of `w`. -/
+theorem continuousInhomogeneousCochainsHomologyIso_hom_homologyπ
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2) (n : ℕ)
+    (z : (continuousInhomogeneousCochains X hX).cycles n) (w : (homogeneousCochains X).cycles n)
+    (hzw : ((continuousInhomogeneousCochains X hX).iCycles n).hom z =
+      homogeneousCochainsLinearEquiv X hX n (((homogeneousCochains X).iCycles n).hom w)) :
+    (continuousInhomogeneousCochainsHomologyIso X hX n).hom
+        (((continuousInhomogeneousCochains X hX).homologyπ n).hom z) =
+      ((homogeneousCochains X).homologyπ n).hom w := by
+  -- Both cycles of the forgotten homogeneous complex below have underlying cochain `w`: the first
+  -- is the image of `z` under the isomorphism of complexes, the second the image of `w` under the
+  -- identification of cycles after forgetting topologies.
+  have h₁ : ((((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).obj
+      (homogeneousCochains X)).iCycles n).hom
+        ((HomologicalComplex.cyclesMap (continuousInhomogeneousCochainsIso X hX).hom n).hom z) =
+      ((homogeneousCochains X).iCycles n).hom w := by
+    refine (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ n) z).trans ?_
+    refine (ConcreteCategory.comp_apply _ _ z).trans ?_
+    rw [continuousInhomogeneousCochainsIso_hom_f_apply, hzw]
+    exact (homogeneousCochainsLinearEquiv X hX n).symm_apply_apply _
+  have h₂ : ((((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).obj
+      (homogeneousCochains X)).iCycles n).hom
+        ((((homogeneousCochains X).sc n).mapCyclesIso
+          (forget₂ (TopModuleCat k) (ModuleCat k))).inv w) =
+      ((homogeneousCochains X).iCycles n).hom w :=
+    ConcreteCategory.congr_hom (ShortComplex.mapCyclesIso_inv_comp_iCycles
+      ((homogeneousCochains X).sc n) (forget₂ (TopModuleCat k) (ModuleCat k))) w
+  have hcyc := (ModuleCat.mono_iff_injective _).mp inferInstance (h₁.trans h₂.symm)
+  rw [continuousInhomogeneousCochainsHomologyIso_hom, ConcreteCategory.comp_apply,
+    ← ConcreteCategory.comp_apply ((continuousInhomogeneousCochains X hX).homologyπ n),
+    HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply, hcyc]
+  exact ShortComplex.forget₂_mapHomologyIso_hom_homologyπ _ w
 
 end TopRep

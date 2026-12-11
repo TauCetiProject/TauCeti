@@ -35,6 +35,8 @@ The form of Nakayama's lemma for all modules, over a T-nilpotent left ideal, is 
   whose submodule lattice is coatomic, in every value universe.
 * `TauCeti.ModCat.isSuperfluous_jacobson_smul_of_isFinitelyGeneratedFunctor`: `J(C) · M` is
   superfluous in every finitely generated module `M : ModCat.{v} C`.
+* `TauCeti.ModCat.Submodule.isEssentialEpi_cokernel_π_ι_iff`: the quotient map by a submodule
+  is an essential epimorphism exactly when the submodule is superfluous.
 * `TauCeti.ModCat.isIso_of_range_sub_id_le_of_isSuperfluous`: an endomorphism of a projective
   module that is the identity modulo a superfluous submodule is an isomorphism, in every value
   universe.
@@ -117,6 +119,12 @@ theorem isSuperfluous_jacobson_smul_of_isFinitelyGeneratedFunctor {M : ModCat.{v
   have := Submodule.isCoatomic_of_isFinitelyGeneratedFunctor hM
   isSuperfluous_jacobson_smul M
 
+/-- The projection of a module onto its quotient by a submodule `S` is an essential epimorphism
+exactly when `S` is superfluous. -/
+theorem Submodule.isEssentialEpi_cokernel_π_ι_iff {M : ModCat.{w} C} (S : Submodule M) :
+    IsEssentialEpi (cokernel.π S.ι) ↔ IsSuperfluous S := by
+  rw [isEssentialEpi_cokernel_π_iff, ← orderIsoSubobject_apply, OrderIso.isSuperfluous_iff]
+
 /-- **Rigidity modulo a superfluous submodule.** An endomorphism `u` of a projective module `M`
 that agrees with the identity modulo a superfluous submodule `S` is an isomorphism: the quotient
 map `M ⟶ M ⧸ S` is an essential epimorphism and `u` commutes with it. The module values may lie
@@ -124,8 +132,7 @@ in any universe. -/
 theorem isIso_of_range_sub_id_le_of_isSuperfluous {M : ModCat.{w} C} [Projective M]
     {S : Submodule M} (hS : IsSuperfluous S) {u : M ⟶ M}
     (hu : Submodule.range (u - 𝟙 M) ≤ S) : IsIso u := by
-  have hq : IsEssentialEpi (cokernel.π S.ι) := (isEssentialEpi_cokernel_π_iff S.ι).2 <| by
-    rwa [← Submodule.orderIsoSubobject_apply, OrderIso.isSuperfluous_iff]
+  have hq : IsEssentialEpi (cokernel.π S.ι) := (S.isEssentialEpi_cokernel_π_ι_iff).2 hS
   have h : (u - 𝟙 M) ≫ cokernel.π S.ι = 0 := Submodule.comp_cokernel_π_eq_zero_of_range_le hu
   rw [Preadditive.sub_comp, Category.id_comp, sub_eq_zero] at h
   exact hq.isIso_of_comp_eq hq h

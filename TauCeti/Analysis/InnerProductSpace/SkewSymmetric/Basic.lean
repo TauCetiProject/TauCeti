@@ -24,9 +24,14 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
 
 * `TauCeti.inner_apply_self_eq_zero_of_skew`, `TauCeti.mem_orthogonal_span_singleton_of_skew`:
   for a skew-symmetric map `f`, `⟪f x, x⟫ = 0` and `f x ∈ (ℝ ∙ x)ᗮ`.
+* `TauCeti.apply_smul_of_skew`: a skew-symmetric map is homogeneous, `f (c • y) = c • f y`.
 * `TauCeti.norm_sq_apply_of_skew`: for a skew-symmetric map `f`, `‖f x‖ ^ 2 = -⟪x, f (f x)⟫`.
 * `TauCeti.inner_apply_apply_of_skew_of_sq_neg_id`, `TauCeti.norm_apply_of_skew_of_sq_neg_id`:
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
+* `TauCeti.norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id`: for such a map,
+  `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x‖ ^ 2`.
+* `TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id`: such a map sends a unit vector `x` to
+  a unit vector orthogonal to it, so `(x, f x)` is orthonormal.
 * `TauCeti.inner_apply_apply_comm_of_skew_of_rightInverse`: a right inverse `g` of a
   skew-symmetric map `f`, such as the inverse of an invertible one, satisfies
   `⟪g x, f y⟫ = ⟪f x, g y⟫`.
@@ -40,6 +45,13 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
   is an `OrthonormalBasis ι ℝ (ℝ ∙ x)ᗮ`.
 * `TauCeti.exists_ne_zero_apply_eq_zero_of_skew_of_odd_finrank`: a skew-symmetric linear map of an
   odd-dimensional space has a nonzero kernel vector.
+* `TauCeti.inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add`: an endomorphism of the form
+  `P s = ⟪u, s⟫ u + ⟪v, s⟫ v` is symmetric.
+* `TauCeti.apply_eq_self_of_apply_eq_inner_smul_add`,
+  `TauCeti.apply_apply_eq_apply_of_apply_eq_inner_smul_add`,
+  `TauCeti.comp_eq_comp_of_apply_eq_inner_smul_add`: for a skew-symmetric `J`, the projection
+  `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u` fixes `u`, and when
+  `J² = -1` it is idempotent and commutes with `J`.
 * `OrthonormalBasis.sum_smul_apply_eq_neg_sum_smul`: a skew-symmetric linear map `A` moves across
   a sum over an orthonormal basis, `∑ₖ G(bₖ) • Φ(A bₖ) = -∑ₖ G(A bₖ) • Φ(bₖ)`.
 
@@ -73,6 +85,12 @@ theorem inner_self_apply_eq_zero_of_skew {f : E → E}
     ⟪x, f x⟫_ℝ = 0 := by
   rw [real_inner_comm, inner_apply_self_eq_zero_of_skew hf]
 
+/-- A skew-symmetric map on a real inner product space is homogeneous: `f (c • y) = c • f y`. -/
+theorem apply_smul_of_skew {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (c : ℝ) (y : E) :
+    f (c • y) = c • f y :=
+  ext_inner_right ℝ fun z ↦ by rw [hf, real_inner_smul_left, real_inner_smul_left, hf, mul_neg]
+
 /-- For a skew-symmetric map `f` on a real inner product space, `f x` lies in `(ℝ ∙ x)ᗮ`. -/
 theorem mem_orthogonal_span_singleton_of_skew {f : E → E}
     (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (x : E) :
@@ -97,6 +115,27 @@ theorem norm_apply_of_skew_of_sq_neg_id {f : E → E}
     ‖f x‖ = ‖x‖ := by
   rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
     inner_apply_apply_of_skew_of_sq_neg_id hf hsq]
+
+/-- For a skew-symmetric map satisfying `f (f y) = -y`, the vectors `x` and `f x` are orthogonal
+and of the same norm, so `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x‖ ^ 2`. -/
+theorem norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) (p q : ℝ) (x : E) :
+    ‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) * ‖x‖ ^ 2 := by
+  rw [norm_add_sq_real]
+  simp [real_inner_smul_left, real_inner_smul_right, inner_self_apply_eq_zero_of_skew hf,
+    norm_smul, norm_apply_of_skew_of_sq_neg_id hf hsq, mul_pow]
+  ring
+
+/-- A skew-symmetric map satisfying `f (f y) = -y` sends a unit vector `x` to a unit vector
+orthogonal to it, so `(x, f x)` is orthonormal. -/
+theorem orthonormal_self_apply_of_skew_of_sq_neg_id {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) {x : E} (hx : ‖x‖ = 1) :
+    Orthonormal ℝ ![x, f x] := by
+  have hfx : ‖f x‖ = 1 := (norm_apply_of_skew_of_sq_neg_id hf hsq x).trans hx
+  rw [orthonormal_iff_ite]
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hx, hfx, inner_self_apply_eq_zero_of_skew hf, inner_apply_self_eq_zero_of_skew hf]
 
 /-- A right inverse `g` of a skew-symmetric map `f` is `f`-symmetric: `f (g y) = y` for all `y`
 gives `⟪g x, f y⟫ = -⟪x, y⟫ = ⟪f x, g y⟫`. -/
@@ -209,6 +248,58 @@ theorem orthonormalBasisOrthogonalOfSkewFamily_repr_apply {ι : Type*} [Fintype 
       ⟪A i x, (v : E)⟫_ℝ := by
   rw [OrthonormalBasis.repr_apply_apply, Submodule.coe_inner,
     coe_orthonormalBasisOrthogonalOfSkewFamily_apply]
+
+/-- An endomorphism of the form `P s = ⟪u, s⟫ u + ⟪v, s⟫ v` is symmetric:
+`⟪P a, b⟫ = ⟪a, P b⟫`. -/
+theorem inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add {u v : E} {P : E →L[ℝ] E}
+    (hP : ∀ s, P s = ⟪u, s⟫_ℝ • u + ⟪v, s⟫_ℝ • v) (a b : E) : ⟪P a, b⟫_ℝ = ⟪a, P b⟫_ℝ := by
+  simp only [hP, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right]
+  rw [real_inner_comm u a, real_inner_comm v a]
+  ring
+
+section ComplexLine
+
+/-! ### The projection onto the complex line of a unit vector
+
+Let `J` be a skew-adjoint endomorphism of a real inner product space, for instance multiplication
+by `i` read through a real isometry onto a complex inner product space, and `u` a unit vector. The
+projection onto the line `ℂ u = ℝ u ⊕ ℝ J u` is `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u`; it is symmetric
+(`TauCeti.inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add`) and fixes `u`, and when
+`J² = -1` it is idempotent and commutes with `J`. -/
+
+variable {J : E →L[ℝ] E} (hJ : ∀ a b, ⟪J a, b⟫_ℝ = -⟪a, J b⟫_ℝ) {u : E} {P : E →L[ℝ] E}
+  (hP : ∀ s, P s = ⟪u, s⟫_ℝ • u + ⟪J u, s⟫_ℝ • J u)
+
+include hJ hP
+
+/-- The projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the line spanned by a unit vector `u` and
+its image under a skew-adjoint `J` fixes `u`. -/
+theorem apply_eq_self_of_apply_eq_inner_smul_add (hu : ‖u‖ = 1) : P u = u := by
+  have huu : ⟪u, u⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hu, one_pow]
+  rw [hP, huu, inner_apply_self_eq_zero_of_skew hJ u, one_smul, zero_smul, add_zero]
+
+/-- The projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u`, for a
+skew-adjoint `J` with `J² = -1`, is idempotent. -/
+theorem apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (J s) = -s)
+    (hu : ‖u‖ = 1) (s : E) : P (P s) = P s := by
+  have huu : ⟪u, u⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hu, one_pow]
+  have hJuJu : ⟪J u, J u⟫_ℝ = 1 := (inner_apply_apply_of_skew_of_sq_neg_id hJ hJJ u u).trans huu
+  rw [hP (P s), hP s]
+  simp only [inner_add_right, real_inner_smul_right, huu, inner_self_apply_eq_zero_of_skew hJ u,
+    inner_apply_self_eq_zero_of_skew hJ u, hJuJu]
+  module
+
+/-- The projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of `u`, for a skew-adjoint
+`J` with `J² = -1`, commutes with `J`. -/
+theorem comp_eq_comp_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (J s) = -s) :
+    P.comp J = J.comp P := by
+  ext s
+  simp only [ContinuousLinearMap.comp_apply, hP, map_add, map_smul, hJJ]
+  rw [hJ, hJ, hJJ]
+  simp only [inner_neg_right]
+  module
+
+end ComplexLine
 
 end TauCeti
 

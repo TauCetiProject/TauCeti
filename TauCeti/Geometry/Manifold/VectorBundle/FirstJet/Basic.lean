@@ -136,6 +136,12 @@ theorem isOpen_baseSet (i : M) : IsOpen (baseSet (H := H) F V i) :=
 theorem mem_baseSet_self (i : M) : i ∈ baseSet (H := H) F V i :=
   ⟨mem_baseSet_trivializationAt F V i, mem_chart_source H i⟩
 
+/-- The first-jet chart domain at `i` lies in the base set of the preferred trivialization of `V`
+at `i`. -/
+theorem baseSet_subset_trivializationAt_baseSet (i : M) :
+    baseSet (H := H) F V i ⊆ (trivializationAt F V i).baseSet :=
+  inter_subset_left
+
 /-- In the total space of any fibre bundle over `M`, the points near `p₀` lie over the first-jet
 chart domain at the base point of `p₀`. -/
 theorem eventually_proj_mem_baseSet {F' : Type*} [TopologicalSpace F'] {V' : M → Type*}
@@ -567,6 +573,24 @@ theorem localRep_apply (s : ∀ x, V x) (i : M) (z : E) :
   (rfl)
 
 variable {I F} in
+/-- The local representative of a pulled-back section `s ∘ f` in the chart of `N` at `x₀` and the
+pulled-back trivialization is the reading of `s` in the trivialization of `V` at `f x₀`, at the
+image under `f` of the point with chart coordinate `z`. -/
+theorem localRep_pullback {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*}
+    [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H' N] [∀ y, Nonempty (V y)] {K : Type*} [FunLike K N M]
+    [ContinuousMapClass K N M] (f : K) (s : ∀ y, V y) (x₀ : N) (z : E') :
+    localRep J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x₀ z =
+      (trivializationAt F V (f x₀)
+        ⟨f ((extChartAt J x₀).symm z), s (f ((extChartAt J x₀).symm z))⟩).2 := by
+  -- The pulled-back section is a term of `(f*V) y`, which is `V (f y)` only after unfolding, so
+  -- the pullback chart lemma is applied as a term rather than rewritten.
+  have h := Pullback.trivializationAt_snd f x₀ (⟨(extChartAt J x₀).symm z,
+    s (f ((extChartAt J x₀).symm z))⟩ : TotalSpace F ((f : N → M) *ᵖ V))
+  rw [Pullback.lift_mk] at h
+  exact (localRep_apply J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x₀ z).trans h
+
+variable {I F} in
 /-- Restricting a section by pullback along an open inclusion preserves its local representative
 on the inherited extended chart target. To compare the local first jets, use this equality to
 identify the representatives on that target before taking derivatives. -/
@@ -578,14 +602,11 @@ theorem _root_.TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_tar
         (fun y : U ↦ s (y : M)) x z = localRep I F s (x : M) z := by
   let : ∀ y, Nonempty (V y) := fun y ↦ ⟨s y⟩
   let f : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let t : ∀ y : U, (f *ᵖ V) y := fun y ↦ s (y : M)
   let y := (extChartAt I x).symm z
-  have h := Pullback.trivializationAt_snd f x (⟨y, t y⟩ : TotalSpace F (f *ᵖ V))
-  rw [Pullback.lift_mk] at h
   calc
-    localRep I F t x z = (trivializationAt F (f *ᵖ V) x ⟨y, t y⟩).2 :=
-      localRep_apply I F t x z
-    _ = (trivializationAt F V (x : M) ⟨(y : M), s (y : M)⟩).2 := h
+    localRep I F (V := f *ᵖ V) (fun y ↦ s (f y)) x z =
+        (trivializationAt F V (x : M) ⟨(y : M), s (y : M)⟩).2 :=
+      localRep_pullback f s x z
     _ = localRep I F s (x : M) z :=
       (congrArg (fun w : M ↦ (trivializationAt F V (x : M) ⟨w, s w⟩).2)
         (U.coe_extChartAt_symm_apply x hz)).trans (localRep_apply I F s (x : M) z).symm

@@ -40,6 +40,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
   entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
+* `TauCeti.measurable_det_submatrix` — the kernel determinants `det [K (xᵢ, xⱼ)]` of a jointly
+  measurable kernel are measurable functions of the tuple of points.
 * `TauCeti.measurable_matrix_inv` — matrix inversion is measurable, and the `MeasurableInv`
   instance it supplies.
 -/
@@ -213,6 +215,16 @@ theorem _root_.Measurable.matrix_det {m R α : Type*} [Fintype m] [DecidableEq m
     [SecondCountableTopology R] [MeasurableSpace α] {A : α → Matrix m m R} (hA : Measurable A) :
     Measurable fun x ↦ (A x).det :=
   (Continuous.matrix_det continuous_id).measurable.comp hA
+
+/-- The kernel determinant `det [K (xᵢ, xⱼ)]` of a jointly measurable kernel is a measurable
+function of the tuple of points `x`. -/
+theorem measurable_det_submatrix {S R : Type*} [MeasurableSpace S] [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] {K : S → S → R} (hK : Measurable (Function.uncurry K))
+    {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    Measurable fun x : ι → S ↦ ((Matrix.of K).submatrix x x).det :=
+  (Measurable.of_eval_matrix _ fun i j ↦
+    hK.comp (f := fun x : ι → S ↦ (x i, x j)) (by fun_prop)).matrix_det
 
 variable {m : Type*} [Fintype m] [DecidableEq m] {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
   [IsTopologicalRing 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SecondCountableTopology 𝕜]

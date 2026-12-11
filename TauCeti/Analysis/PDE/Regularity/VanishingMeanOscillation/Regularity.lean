@@ -18,7 +18,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.Sobolev.W1p.Convex
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -285,8 +285,8 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
         (C * 2 ^ d : ℝ≥0) * (Γ + V * eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ R))) := by
   have hgrad : Tendsto (fun k => W1p.gradient (uk k)) atTop
       (𝓝 (W1p.gradient (W1p.restrictL hB u))) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto _).comp hconv
+    simpa only [Function.comp_def] using
+      (W1p.gradient.continuous.tendsto _).comp hconv
   have hgradu : W1p.gradient (W1p.restrictL hB u) =ᵐ[volume.restrict (ball x₀ R)]
       W1p.gradient u := W1p.gradient_restrictL_ae hB u
   set X := eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ R))

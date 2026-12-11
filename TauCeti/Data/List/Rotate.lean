@@ -41,12 +41,17 @@ cycle of digits is compared with the same construction for a rotated cycle.
   permutations on the image.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
+* `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
+  of `l`, or to `x` itself if `l` is empty.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
 * `List.prod_take_mul_prod_take_rotate`: the prefix products of a rotated list, computed from
   the prefix products of the doubled list.
 * `List.ofFn_comp_finRotate_pow`: precomposing with a power of `finRotate` rotates `List.ofFn`.
+* `List.rotate_eq_getElem_cons_drop_append_take` and
+  `List.rotate_add_one_eq_drop_append_take_append_getElem`: rotating by `k` brings the entry `l[k]`
+  to the front, and rotating once more moves it to the end.
 * `List.apply_rotate_of_append_singleton`: a function of lists that is unchanged by moving the
   first entry to the end is invariant under every rotation.
 * `List.rotate_flatten_replicate`: rotating the power `wⁿ = (replicate n w).flatten` of a word
@@ -172,6 +177,13 @@ theorem formPerm_append_apply_getLast_left {α : Type*} [DecidableEq α] {T V : 
     exact (getLast_append_of_ne_nil _ hT).symm
   simp only [hz, hl, formPerm_apply_getLast, head_cons]
 
+/-- The permutation formed by `l ++ [x]` sends `x` to the head of `l`, or to `x` itself if `l` is
+empty. -/
+@[simp]
+theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
+    (l ++ [x]).formPerm x = l.headD x := by
+  cases l <;> simp
+
 /-- Filtering cyclically rotated lists by the same Boolean predicate preserves their cyclic
 rotation. -/
 theorem IsRotated.filter {α : Type*} {l l' : List α} (h : l ~r l') (p : α → Bool) :
@@ -219,6 +231,17 @@ theorem ofFn_comp_finRotate_pow {α : Type*} {n : ℕ} (f : Fin n → α) (k : �
     simp only [List.getElem_ofFn, Function.comp_apply, getElem_rotate, length_ofFn]
     congr 1
     exact Fin.ext (Fin.coe_finRotate_pow k ⟨i, hi⟩)
+
+/-- Rotating a list by `k < l.length` brings its entry `l[k]` to the front. -/
+theorem rotate_eq_getElem_cons_drop_append_take {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate k = l[k] :: (l.drop (k + 1) ++ l.take k) := by
+  rw [rotate_eq_drop_append_take hk.le, drop_eq_getElem_cons hk, cons_append]
+
+/-- Rotating a list by `k + 1`, for `k < l.length`, moves its entry `l[k]` to the end. -/
+theorem rotate_add_one_eq_drop_append_take_append_getElem {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate (k + 1) = l.drop (k + 1) ++ l.take k ++ [l[k]] := by
+  rw [← rotate_rotate, rotate_eq_getElem_cons_drop_append_take hk]
+  simp
 
 /-- A function of lists that does not change when the first entry is moved to the end is invariant
 under every rotation. -/

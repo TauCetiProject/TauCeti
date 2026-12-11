@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -40,12 +42,20 @@ vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
 and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
 connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`).
 
+By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
+row sums of the signless Laplacian. This gives
+`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`.
+
 ## Laplacian spectrum
 
 `SimpleGraph.lapSpectrum` is the multiset of roots of the real Laplacian characteristic polynomial.
 `SimpleGraph.card_lapSpectrum` counts its entries, `SimpleGraph.mem_lapSpectrum_iff` identifies its
 support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
 `SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list.
+
+The second-moment identity `SimpleGraph.sum_map_sq_lapSpectrum` is adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
 
 ## References
 
@@ -58,6 +68,7 @@ support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives i
 public section
 
 open Finset Matrix
+open scoped Matrix.Norms.Operator
 
 namespace SimpleGraph
 
@@ -72,15 +83,10 @@ theorem rank_lapMatrix_add_card_connectedComponent :
 
 /-- The rank of the Laplacian is at most the number of edges. -/
 theorem rank_lapMatrix_le_card_edgeFinset : (G.lapMatrix ℝ).rank ≤ #G.edgeFinset := by
-  -- A spanning forest `F` has the components of `G` and at most its edges, and a forest on `n`
-  -- vertices with `c` components has `n - c` edges.
-  obtain ⟨F, hFG, hF, hFr⟩ := G.exists_isAcyclic_reachable_eq_le
-  have hF' := hF.ncard_edgeSet_add_card_connectedComponent
-  rw [Nat.card_congr (F.connectedComponentEquivOfReachableEq hFr), Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card] at hF'
-  have hE : F.edgeSet.ncard ≤ #G.edgeFinset := by
-    rw [← Set.ncard_coe_finset, coe_edgeFinset]
-    exact Set.ncard_le_ncard (edgeSet_mono hFG) (Set.toFinite _)
+  -- A graph on `n` vertices with `c` components has at least `n - c` edges.
+  have h := G.card_le_ncard_edgeSet_add_card_connectedComponent
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← coe_edgeFinset,
+    Set.ncard_coe_finset] at h
   have := G.rank_lapMatrix_add_card_connectedComponent
   omega
 
@@ -123,12 +129,34 @@ noncomputable def lapEigenvalues : Fin (Fintype.card V) → ℝ :=
 theorem lapEigenvalues_def :
     G.lapEigenvalues = (G.isHermitian_lapMatrix ℝ).eigenvalues₀ := (rfl)
 
+/-- Each eigenvalue of `G.lapMatrix ℝ` is at most twice the maximum vertex degree.
+See Brouwer–Haemers, *Spectra of Graphs*, Proposition 3.9.1. -/
+theorem lapEigenvalues_le_two_mul_maxDegree (i : Fin (Fintype.card V)) :
+    G.lapEigenvalues i ≤ 2 * (G.maxDegree : ℝ) := by
+  have hspec : G.lapEigenvalues i ∈ spectrum ℝ (G.lapMatrix ℝ) :=
+    (G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+  have hrow (v w : V) : ‖G.lapMatrix ℝ v w‖ ≤ G.signlessLapMatrix ℝ v w := by
+    rw [Real.norm_eq_abs, G.abs_lapMatrix_apply]
+  exact (Real.le_norm_self _).trans ((spectrum.norm_le_norm_of_mem hspec).trans
+    (G.linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
+
 /-- The Laplacian spectrum is the multiset of entries in the sorted eigenvalue list. -/
 theorem lapSpectrum_eq_map_lapEigenvalues :
     G.lapSpectrum = Finset.univ.val.map G.lapEigenvalues := by
   rw [G.lapSpectrum_eq_roots_charpoly, G.lapEigenvalues_def]
   simpa only [RCLike.ofReal_real_eq_id, Function.id_comp] using
     (G.isHermitian_lapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
+
+/-- The sum of the squares of the Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is the
+number of edges. -/
+@[simp]
+theorem sum_map_sq_lapSpectrum :
+    (G.lapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix ℝ (-1)
+  rw [neg_one_smul, ← sub_eq_add_neg, ← lapMatrix, neg_one_sq, one_mul] at h
+  rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.map_map, lapEigenvalues_def, ← h]
+  exact ((G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
+    RCLike.re_to_real
 
 /-- The sum of `G.lapEigenvalues`, counted with multiplicity, is twice the number of edges of `G`.
 See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/
@@ -227,5 +255,12 @@ theorem algebraicConnectivity_pos_iff_connected (h : 2 ≤ Fintype.card V) :
   rw [G.algebraicConnectivity_of_two_le h, lapEigenvalues_pos_iff, Fin.val_mk,
     ← card_connectedComponent_eq_one_iff, Nat.card_eq_fintype_card]
   omega
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Isomorphic graphs have the same Laplacian spectrum. -/
+theorem Iso.lapSpectrum_eq (e : G ≃g H) : G.lapSpectrum = H.lapSpectrum := by
+  rw [lapSpectrum_eq_roots_charpoly, lapSpectrum_eq_roots_charpoly, ← e.reindex_lapMatrix,
+    charpoly_reindex]
 
 end SimpleGraph

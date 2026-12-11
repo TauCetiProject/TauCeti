@@ -131,7 +131,7 @@ theorem exists_parityComplexTorsion_eq_of_cancel_odd (ha : IsUnit (D p q)) (hp :
   exact exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
     (fun _ ↦ Fintype.equivFin _) (fun _ ↦ Fintype.equivFin _) _
     (parityMatrix_cancelPair hg hD ha)
-    (by rw [parityMatrix_apply]; exact isUnit_shiftToKer hg (hD p q) ha) hp.intCast_zmod_two
+    (isUnit_parityMatrix_of_isUnit hg (hD p q) ha) hp.intCast_zmod_two
 
 /-- **The parity torsion at the death of a pair joined by the even-to-odd differential.** Let the
 entry `a = D p q` be a unit, with `p` of even degree. Then the parity torsion of `D` is `ε · a`
@@ -147,7 +147,7 @@ theorem exists_parityComplexTorsion_eq_of_cancel_even (ha : IsUnit (D p q)) (hp 
   exact exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
     (fun _ ↦ Fintype.equivFin _) (fun _ ↦ Fintype.equivFin _) _
     (parityMatrix_cancelPair hg hD ha)
-    (by rw [parityMatrix_apply]; exact isUnit_shiftToKer hg (hD p q) ha)
+    (isUnit_parityMatrix_of_isUnit hg (hD p q) ha)
     ((ZMod.intCast_eq_zero_iff_even).2 hp)
 
 end TauCeti.NovikovSeries

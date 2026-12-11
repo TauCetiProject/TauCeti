@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -40,6 +40,9 @@ Proposition 2.44.
 
 * `TauCeti.continuousOn_chartVolumeDensity_extChartAt_symm`: the chart density of a continuous
   metric, read in coordinates, is continuous on the chart target.
+* `TauCeti.exists_ball_subset_target_chartVolumeDensity_mem_Icc`: on a small coordinate ball about
+  the chart image of a point `α`, whose chart preimage lies in a given neighbourhood of `α`, the
+  chart density is within a factor `1 ± δ` of its value at `α`.
 * `TauCeti.aemeasurable_ofReal_chartVolumeDensity_extChartAt_symm`: it is a.e.-measurable on
   every measurable subset of the chart target.
 * `TauCeti.chartRiemannianVolume_apply`: the coordinate integral formula.
@@ -96,6 +99,34 @@ theorem continuousOn_chartVolumeDensity_extChartAt_symm
   intro y hy
   simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source,
     PartialEquiv.symm_target] using (extChartAt I α).symm.map_source hy
+
+omit [MeasurableSpace M] [BorelSpace M] in
+open scoped Topology in
+/-- Around the chart image of `α` there is a coordinate ball in the chart target whose chart
+preimage lies in a given neighbourhood `U` of `α`, and on which the chart density of a continuous
+metric is within a factor `1 ± δ` of its value at `α`. -/
+theorem exists_ball_subset_target_chartVolumeDensity_mem_Icc
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] (α : M)
+    {δ : ℝ} (hδ : 0 < δ) {U : Set M} (hU : U ∈ 𝓝 α) :
+    ∃ R > 0, Metric.ball (extChartAt I α α) R ⊆ (extChartAt I α).target ∧
+      ∀ y ∈ Metric.ball (extChartAt I α α) R, (extChartAt I α).symm y ∈ U ∧
+        chartVolumeDensity (I := I) α ((extChartAt I α).symm y) ∈
+          Icc ((1 - δ) * chartVolumeDensity (I := I) α α)
+            ((1 + δ) * chartVolumeDensity (I := I) α α) := by
+  set φ := extChartAt I α
+  set ρ := chartVolumeDensity (I := I) α
+  have hρα : 0 < ρ α := chartVolumeDensity_pos α (FiberBundle.mem_baseSet_trivializationAt' α)
+  have hρc : ContinuousAt (fun y ↦ ρ (φ.symm y)) (φ α) :=
+    (continuousOn_chartVolumeDensity_extChartAt_symm (I := I) α).continuousAt
+      (extChartAt_target_mem_nhds α)
+  have hρφ : ρ (φ.symm (φ α)) = ρ α := by rw [extChartAt_to_inv]
+  have hρev : ∀ᶠ y in 𝓝 (φ α), ρ (φ.symm y) ∈ Icc ((1 - δ) * ρ α) ((1 + δ) * ρ α) :=
+    hρc.eventually (Icc_mem_nhds (by beta_reduce; rw [hρφ]; nlinarith)
+      (by beta_reduce; rw [hρφ]; nlinarith))
+  obtain ⟨R, hR, hball⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem
+    (Filter.inter_mem (extChartAt_target_mem_nhds (I := I) α) (extChartAt_preimage_mem_nhds hU))
+    hρev)
+  exact ⟨R, hR, fun y hy ↦ (hball hy).1.1, fun y hy ↦ ⟨(hball hy).1.2, (hball hy).2⟩⟩
 
 omit [MeasurableSpace M] [BorelSpace M] in
 /-- The chart density of a continuous metric, read in coordinates, is a.e.-measurable for every

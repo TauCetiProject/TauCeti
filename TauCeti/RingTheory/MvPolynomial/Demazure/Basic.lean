@@ -24,8 +24,8 @@ differences of distinct variables are regular.
 
 The twisted Leibniz rule, square-zero relation, dot relations, commutation for disjoint pairs,
 and braid relation supply the operators in the polynomial action of the nilHecke algebra.
-For variables indexed by `Fin (n + 1)`, the adjacent operator is obtained by taking
-`i = r.castSucc` and `j = r.succ` for `r : Fin n`.
+The adjacent operators on `Fin n` are packaged as `adjDemazure R n r` for
+`r : Fin (n - 1)`.
 
 ## References
 
@@ -51,7 +51,27 @@ noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynom
       (Finsupp.sub_lmapDomain_swap_mem_span · i j)
       ((Finsupp.basisSingleOne (R := R)).isRegular_ι_sub h).left)
 
+/-- The divided difference for the adjacent variables numbered `i` and `i + 1` in `Fin n`.
+For zero or one variable, the indexing type is empty. -/
+noncomputable def adjDemazure (n : ℕ) (i : Fin (n - 1)) :
+    Module.End R (MvPolynomial (Fin n) R) :=
+  demazure R (i := ⟨i, by omega⟩) (j := ⟨i + 1, by omega⟩) (by simp [Fin.ext_iff])
+
+/-- The adjacent operator is the divided difference for its two consecutive indices. -/
+theorem adjDemazure_def (n : ℕ) (i : Fin (n - 1)) :
+    adjDemazure R n i =
+      demazure R (i := (⟨i, by omega⟩ : Fin n)) (j := ⟨i + 1, by omega⟩)
+        (by simp [Fin.ext_iff]) := (rfl)
+
 variable {R}
+
+/-- Divided differences depend only on the two variables, so equal pairs of variables give the
+same operator. This transports divided differences between different descriptions of the same
+indices. -/
+theorem demazure_congr {i i' j j' : σ} (hi : i = i') (hj : j = j') (h : i ≠ j) (h' : i' ≠ j') :
+    demazure R h = demazure R h' := by
+  subst hi hj
+  rfl
 
 /-- The defining identity of the polynomial Demazure operator. -/
 theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
@@ -324,6 +344,25 @@ theorem demazure_X_left_pow (h : i ≠ j) (m : ℕ) :
 @[simp]
 theorem demazure_X_left_mul_X_right (h : i ≠ j) : demazure R h (X i * X j) = 0 := by
   simp [demazure_mul]
+
+/-- If the two exponents of a monomial agree, adding one to the first exponent gives a
+monomial whose divided difference is the original monomial. -/
+@[simp]
+theorem demazure_monomial_single_add (h : i ≠ j) (d : σ →₀ ℕ) (r : R)
+    (hd : d i = d j) :
+    demazure R h (monomial (Finsupp.single i 1 + d) r) = monomial d r := by
+  have hfix : rename (Equiv.swap i j) (monomial d r) = monomial d r := by
+    rw [rename_monomial]
+    apply congrArg (fun e : σ →₀ ℕ ↦ monomial e r)
+    ext l
+    simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap]
+    by_cases hi : l = i
+    · subst l; simpa using hd.symm
+    by_cases hj : l = j
+    · subst l; simpa using hd
+    · simp [Equiv.swap_apply_of_ne_of_ne hi hj]
+  rw [monomial_single_add, pow_one, demazure_mul, demazure_X_left,
+    one_mul, (demazure_eq_zero_iff h).mpr hfix, mul_zero, add_zero]
 
 /-- The longest divided difference on three variables sends `X i ^ 2 * X j` to one. -/
 theorem demazure_triple_X_sq_mul_X {k : σ} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) :

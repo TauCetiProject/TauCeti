@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Complex.UnitDisc.AdjointBoundary
-public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Index
-public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Prod
+public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Pi
 
 /-!
 # The disc problem with a diagonal boundary condition in higher rank
@@ -20,11 +19,12 @@ real boundary condition
 `u(e^{iθ}) ∈ ⊕ᵢ e^{i kᵢ θ/2} ℝ`,
 
 stated coordinatewise without square roots as `u w i = w ^ k i * conj (u w i)` for `‖w‖ = 1`.
-The boundary loop is the direct sum of the rotating lines of
-`TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary`, so, informally, iterating the direct-sum
-axiom `TauCeti.TotallyRealLoop.maslovIndex_prod` gives its Maslov index as `μ = ∑ i, k i`. This
-file does not define the boundary loop for a general `ι`; the comparison with the Maslov index is
-formalized only in rank two.
+The boundary loop `TauCeti.diagonalBoundaryLoop k` is the product of the rotating lines of
+`TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary`, the `kᵢ`-fold half-turns of the real
+line, parametrized by `θ = 2πt`. At `e^{2πit}` it consists exactly of the vectors allowed by the
+boundary condition (`TauCeti.mem_diagonalBoundaryLoop_iff`), and the direct-sum axiom
+`TauCeti.TotallyRealLoop.maslovIndex_pi` gives its Maslov index as `μ = ∑ i, k i`
+(`TauCeti.maslovIndex_diagonalBoundaryLoop`).
 
 The problem decouples: a map solves it exactly when each coordinate solves the rank one problem
 for the index `k i`. So the kernel `TauCeti.unitDiscCauchyRiemannKernelPi k` is the product of the
@@ -41,10 +41,7 @@ Riemann–Roch index formula on the disc once the adjoint kernel is identified w
 Two examples illustrate these formulas. For `k = 0`, the disc with boundary condition `(ℂⁿ, ℝⁿ)`,
 the kernel is the real constants `ℝⁿ` (`TauCeti.mem_unitDiscCauchyRiemannKernelPi_zero_iff`), of
 real dimension `n` (`TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero`), and the adjoint kernel
-vanishes. In rank two, the dimension identity is matched with the Maslov index of the direct sum
-of the two rotating real lines
-(`TauCeti.finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi_pair`); for
-`(ℂ², ℝ ⊕ e^{iθ}ℝ)` the kernel has dimension `1 + 3 = 4 = 2 + μ` with `μ = 0 + 2`
+vanishes. For `(ℂ², ℝ ⊕ e^{iθ}ℝ)` the kernel has dimension `1 + 3 = 4 = 2 + μ` with `μ = 0 + 2`
 (`TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero_two`).
 
 ## Main definitions
@@ -55,6 +52,7 @@ of the two rotating real lines
   `TauCeti.unitDiscAdjointKernel (k i)`.
 * `TauCeti.unitDiscCauchyRiemannKernelPiEquiv k`, `TauCeti.unitDiscAdjointKernelPiEquiv k`: the
   real-linear isomorphisms with the products of the rank one kernels.
+* `TauCeti.diagonalBoundaryLoop k`: the boundary loop `θ ↦ ⊕ᵢ e^{i kᵢ θ/2} ℝ`.
 
 ## Main results
 
@@ -65,14 +63,17 @@ of the two rotating real lines
 * `TauCeti.finrank_unitDiscCauchyRiemannKernelPi`, `TauCeti.finrank_unitDiscAdjointKernelPi`:
   the dimensions `∑ i, (k i + 1).toNat` and `∑ i, (-k i - 1).toNat`.
 * `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi`: the
-  dimension identity `n + ∑ i, k i`.
+  dimension identity `n + ∑ i, k i`, that is `n + μ` for `μ` the Maslov index of the boundary
+  loop.
 * `TauCeti.unitDiscAdjointKernelPi_eq_bot`: the adjoint kernel vanishes when every `k i ≥ -1`.
 * `TauCeti.mem_unitDiscCauchyRiemannKernelPi_zero_iff`,
   `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero`: for `k = 0` the kernel is the real
   constants, of dimension `n`.
-* `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi_pair`,
-  `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero_two`: in rank two the dimension identity
-  is `2 + μ` for `μ` the Maslov index of the direct sum of the boundary loops.
+* `TauCeti.mem_diagonalBoundaryLoop_iff`: the diagonal boundary loop at `e^{2πit}` is the
+  boundary condition `v i = e^{2πit} ^ k i * conj (v i)`, coordinatewise.
+* `TauCeti.maslovIndex_diagonalBoundaryLoop`: the boundary loop has Maslov index `∑ i, k i`.
+* `TauCeti.finrank_unitDiscCauchyRiemannKernelPi_zero_two`: for `(ℂ², ℝ ⊕ e^{iθ}ℝ)` the kernel
+  has dimension `2 + μ`.
 
 ## References
 
@@ -260,11 +261,10 @@ theorem unitDiscAdjointKernelPi_eq_bot (hk : ∀ i, -1 ≤ k i) : unitDiscAdjoin
 
 /-- **Kernel minus adjoint kernel for the diagonal boundary condition.** The dimension of the
 kernel minus the dimension of the adjoint kernel is `n + ∑ i, k i`, for `n` the cardinality of
-`ι`. Informally this is `n χ(D) + μ`, with `∑ i, k i` the Maslov index `μ` of the diagonal boundary
-loop; the comparison with the Maslov index is formalized in rank two in
-`TauCeti.finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi_pair`. Under
-the duality identifying the adjoint kernel with the cokernel (not formalized here), this is the
-Fredholm index of the Cauchy–Riemann operator. -/
+`ι`. This is `n χ(D) + μ`, with `∑ i, k i` the Maslov index `μ` of the diagonal boundary loop
+(`TauCeti.maslovIndex_diagonalBoundaryLoop`). Under the duality identifying the adjoint kernel
+with the cokernel (not formalized here), this is the Fredholm index of the Cauchy–Riemann
+operator. -/
 theorem finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi [Fintype ι]
     (k : ι → ℤ) :
     (finrank ℝ (unitDiscCauchyRiemannKernelPi k) : ℤ) - finrank ℝ (unitDiscAdjointKernelPi k) =
@@ -274,32 +274,41 @@ theorem finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelP
     ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ => by push_cast; omega
 
-/-- **The index in rank two against the Maslov index.** For the boundary condition
-`(ℂ², e^{i k₁ θ/2} ℝ ⊕ e^{i k₂ θ/2} ℝ)` on the disc, the dimension of the kernel minus the
-dimension of the adjoint kernel is `2 χ(D) + μ`, where `μ` is the Maslov index of the direct sum
-of the two rotating real lines, computed by the direct-sum axiom
-`TauCeti.TotallyRealLoop.maslovIndex_prod`. -/
-theorem finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi_pair
-    (k₁ k₂ : ℤ) :
-    (finrank ℝ (unitDiscCauchyRiemannKernelPi ![k₁, k₂]) : ℤ) -
-        finrank ℝ (unitDiscAdjointKernelPi ![k₁, k₂]) =
-      2 + ((TotallyRealLoop.rotationZPow isMaximalTotallyReal_span_one k₁).prod
-        (TotallyRealLoop.rotationZPow isMaximalTotallyReal_span_one k₂)).maslovIndex := by
-  rw [finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi,
-    TotallyRealLoop.maslovIndex_prod, TotallyRealLoop.maslovIndex_rotationZPow,
-    TotallyRealLoop.maslovIndex_rotationZPow, Module.finrank_self]
-  simp [Fin.sum_univ_two]
+/-! ### The boundary loop and its Maslov index -/
+
+/-- The **diagonal boundary loop** `θ ↦ ⊕ᵢ e^{i kᵢ θ/2} ℝ` of maximal totally real subspaces of
+`ι → ℂ`, parametrized by `θ = 2πt` for `t ∈ [0, 1]`: the product of the `kᵢ`-fold half-turns of
+the real line. At `e^{2πit}` it consists of the boundary values allowed by the diagonal boundary
+condition (`TauCeti.mem_diagonalBoundaryLoop_iff`). -/
+noncomputable def diagonalBoundaryLoop [Fintype ι] (k : ι → ℤ) : TotallyRealLoop (ι → ℂ) :=
+  TotallyRealLoop.pi fun i => TotallyRealLoop.rotationZPow isMaximalTotallyReal_span_one (k i)
+
+/-- At the point `e^{2πit}` of the unit circle, the diagonal boundary loop consists of the vectors
+`v` with `v i = e^{2πit} ^ k i * conj (v i)` for every `i`: the boundary condition defining
+`TauCeti.unitDiscCauchyRiemannKernelPi k`. -/
+theorem mem_diagonalBoundaryLoop_iff [Fintype ι] (k : ι → ℤ) (t : unitInterval) {v : ι → ℂ} :
+    v ∈ diagonalBoundaryLoop k t ↔
+      ∀ i, v i = exp (2 * Real.pi * t * Complex.I) ^ k i * conj (v i) := by
+  simp only [diagonalBoundaryLoop, TotallyRealLoop.pi_apply, Submodule.mem_pi, Set.mem_univ,
+    forall_const, TotallyRealLoop.mem_rotationZPow_span_one_iff]
+
+/-- The diagonal boundary loop has Maslov index `∑ i, k i`, by the direct-sum axiom
+`TauCeti.TotallyRealLoop.maslovIndex_pi`. -/
+@[simp]
+theorem maslovIndex_diagonalBoundaryLoop [Fintype ι] (k : ι → ℤ) :
+    (diagonalBoundaryLoop k).maslovIndex = ∑ i, k i := by
+  simp [diagonalBoundaryLoop, TotallyRealLoop.maslovIndex_rotationZPow]
 
 /-- **The disc with boundary condition `(ℂ², ℝ ⊕ e^{iθ}ℝ)`.** The kernel has real dimension
-`1 + 3 = 4`, which is `2 + μ` for the Maslov index `μ = 0 + 2` of the direct sum of the constant
-real line and the full turn of the real line. -/
+`1 + 3 = 4`, which is `2 + μ` for the Maslov index `μ = 0 + 2` of the boundary loop, the direct sum
+of the constant real line and the full turn of the real line. -/
 theorem finrank_unitDiscCauchyRiemannKernelPi_zero_two :
     (finrank ℝ (unitDiscCauchyRiemannKernelPi ![0, 2]) : ℤ) =
-      2 + ((TotallyRealLoop.const isMaximalTotallyReal_span_one).prod
-        (TotallyRealLoop.rotationZPow isMaximalTotallyReal_span_one 2)).maslovIndex := by
-  have h := finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi_pair 0 2
-  rwa [TotallyRealLoop.rotationZPow_zero,
-    unitDiscAdjointKernelPi_eq_bot fun i => by fin_cases i <;> decide, finrank_bot,
+      2 + (diagonalBoundaryLoop ![0, 2]).maslovIndex := by
+  have h := finrank_unitDiscCauchyRiemannKernelPi_sub_finrank_unitDiscAdjointKernelPi ![0, 2]
+  rw [unitDiscAdjointKernelPi_eq_bot fun i => by fin_cases i <;> decide, finrank_bot,
     Nat.cast_zero, sub_zero] at h
+  rw [h, maslovIndex_diagonalBoundaryLoop]
+  simp
 
 end TauCeti

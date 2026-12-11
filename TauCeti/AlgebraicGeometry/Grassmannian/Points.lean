@@ -33,8 +33,8 @@ it classifies there glue along the Zariski cover
 (`Module.Grassmannian.exists_map_eq_of_isLocalized_span`).
 
 Consequently, a map on points natural in the algebra is induced by a morphism of schemes out of
-`G(k, M)` (`Module.Grassmannian.homOfPoints`), glued over the affine points
-(`AlgebraicGeometry.Scheme.homOfAffinePoints`).
+`G(k, M)` (`Module.Grassmannian.homOfPoints`), glued over the affine points over `Spec R`
+(`AlgebraicGeometry.Scheme.homOfAffinePointsOver`).
 
 ## Main definitions
 
@@ -460,13 +460,12 @@ theorem affinePoint_induction {R₀ : Type u} [CommRing R₀] [Algebra R₀ R]
     (toSchemeHom : ∀ (A : Type u) [CommRing A] [Algebra R A] [Algebra R₀ A]
       [IsScalarTower R₀ R A] (N : G(k, A ⊗[R] M; A)), motive (toSchemeHom N))
     {B : CommRingCat.{u}} (a : Spec B ⟶ scheme R M k) : motive a := by
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (a ≫ toSpec R M k)
-  let _ : Algebra R B := φ.hom.toAlgebra
-  let _ : Algebra R₀ B := (φ.hom.comp (algebraMap R₀ R)).toAlgebra
-  have : IsScalarTower R₀ R B := .of_algebraMap_eq' rfl
-  obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq (A := B) a
-    (hφ.symm.trans (by rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]))
-  exact toSchemeHom B N
+  induction a using Scheme.affinePointOver_induction (toSpec R M k) with
+  | over A a ha =>
+    let _ : Algebra R₀ A := ((algebraMap R A).comp (algebraMap R₀ R)).toAlgebra
+    have : IsScalarTower R₀ R A := .of_algebraMap_eq' rfl
+    obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
+    exact toSchemeHom A N
 
 end ToSchemeHom
 
@@ -493,6 +492,13 @@ theorem toSchemeHom_schemeHomEquiv_symm_apply
       h ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
     toSchemeHom ((schemeHomEquiv R M k A).symm h) = h.val :=
   congrArg Subtype.val ((schemeHomEquiv R M k A).apply_symm_apply h)
+
+/-- The point classified by `toSchemeHom N` is `N`. -/
+@[simp]
+theorem schemeHomEquiv_symm_toSchemeHom (N : G(k, A ⊗[R] M; A))
+    (h : toSchemeHom N ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
+    (schemeHomEquiv R M k A).symm ⟨toSchemeHom N, h⟩ = N :=
+  toSchemeHom_injective (toSchemeHom_schemeHomEquiv_symm_apply _)
 
 section SectionsPoint
 
@@ -597,77 +603,10 @@ variable {X : Scheme.{u}}
 `R`-algebra are equal. -/
 theorem scheme_hom_ext {f g : scheme R M k ⟶ X}
     (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (N : G(k, A ⊗[R] M; A)),
-      toSchemeHom N ≫ f = toSchemeHom N ≫ g) : f = g := by
-  refine Scheme.hom_ext_of_forall_spec fun B a ↦ ?_
-  -- make `B` an `R`-algebra through `a`, so that `a` classifies a point over `B`
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (a ≫ toSpec R M k)
-  let _ : Algebra R B := φ.hom.toAlgebra
-  have ha : a ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [← hφ, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-  obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq (A := B) a ha
-  exact h B N
-
-/-- The morphism `Spec A ⟶ X` assigned by `F` to the point classified by `a : Spec A ⟶ G(k, M)`
-over `Spec R`. The algebra structure on `A` is an explicit argument, so that
-`homOfPointsAux_congr` can compare different choices. -/
-private noncomputable def homOfPointsAux
-    (F : ∀ (A : Type u) [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ X))
-    (A : Type u) [CommRing A] (_ : Algebra R A) (a : Spec (.of A) ⟶ scheme R M k)
-    (ha : a ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
-    Spec (.of A) ⟶ X :=
-  F A ((schemeHomEquiv R M k A).symm ⟨a, ha⟩)
-
--- `homOfPointsAux` depends on the algebra structure on `A` only through its equality class.
-private lemma homOfPointsAux_congr
-    (F : ∀ (A : Type u) [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ X))
-    (A : Type u) [CommRing A] (i j : Algebra R A) (h : i = j) (a : Spec (.of A) ⟶ scheme R M k)
-    (ha ha') : homOfPointsAux F A i a ha = homOfPointsAux F A j a ha' := by
-  subst h
-  rfl
-
-/-- The map of affine points underlying `homOfPoints`: the algebra structure of `A` over `R` is
-read off from the composite `Spec A ⟶ G(k, M) ⟶ Spec R`. -/
-private noncomputable def homOfPointsPoint
-    (F : ∀ (A : Type u) [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ X))
-    {A : CommRingCat.{u}} (a : Spec A ⟶ scheme R M k) : Spec A ⟶ X :=
-  letI : Algebra R A := (Spec.preimage (a ≫ toSpec R M k)).hom.toAlgebra
-  homOfPointsAux F A ‹_› a <| by
-    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-
-private lemma homOfPointsPoint_toSchemeHom
-    (F : ∀ (A : Type u) [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ X))
-    {A : Type u} [CommRing A] [Algebra R A] (N : G(k, A ⊗[R] M; A)) :
-    homOfPointsPoint F (toSchemeHom N) = F A N := by
-  have hφ : (Spec.preimage (toSchemeHom N ≫ toSpec R M k)).hom = algebraMap R A := by
-    rw [toSchemeHom_toSpec, Spec.preimage_map, CommRingCat.hom_ofHom]
-  have hi : (Spec.preimage (toSchemeHom N ≫ toSpec R M k)).hom.toAlgebra = ‹Algebra R A› := by
-    rw [hφ, toAlgebra_algebraMap]
-  unfold homOfPointsPoint
-  rw [homOfPointsAux_congr F A _ _ hi _ _ (toSchemeHom_toSpec N), homOfPointsAux]
-  congr 1
-  exact (Equiv.symm_apply_eq _).2 (Subtype.ext (coe_schemeHomEquiv_apply N).symm)
-
-/-- `homOfPointsPoint` is natural in the affine scheme when `F` is natural in the algebra. -/
-private lemma homOfPointsPoint_comp
-    (F : ∀ (A : Type u) [CommRing A] [Algebra R A], G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ X))
-    (hF : ∀ (A B : Type u) [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-      (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)),
-      F B (map f N) = Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ F A N)
-    {B C : CommRingCat.{u}} (ψ : Spec C ⟶ Spec B) (a : Spec B ⟶ scheme R M k) :
-    homOfPointsPoint F (ψ ≫ a) = ψ ≫ homOfPointsPoint F a := by
-  -- give `B` and `C` the algebra structures over `R` read off from `a` and `ψ ≫ a`; with them,
-  -- `χ` is an `R`-algebra map `χ'`
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (a ≫ toSpec R M k)
-  obtain ⟨χ, rfl⟩ := Spec.map_surjective ψ
-  let _ : Algebra R B := φ.hom.toAlgebra
-  let _ : Algebra R C := (χ.hom.comp φ.hom).toAlgebra
-  let χ' : B →ₐ[R] C := { χ.hom with commutes' := fun _ ↦ rfl }
-  -- `χ'` has underlying ring map `χ`
-  have hχ : CommRingCat.ofHom (χ' : B →+* C) = χ := CommRingCat.ofHom_hom χ
-  have ha : a ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [← hφ, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-  obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq (A := B) a ha
-  rw [← hχ, ← toSchemeHom_map, homOfPointsPoint_toSchemeHom, homOfPointsPoint_toSchemeHom, hF]
+      toSchemeHom N ≫ f = toSchemeHom N ≫ g) : f = g :=
+  Scheme.hom_ext_of_forall_spec_over (toSpec R M k) fun A _ _ a ha ↦ by
+    obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
+    exact h A N
 
 /-- **A morphism out of the Grassmannian from its points.** A family of maps `F A` from the
 points of `G(k, M)` over each `R`-algebra `A` to the morphisms `Spec A ⟶ X`, natural in `A`,
@@ -679,7 +618,10 @@ noncomputable def homOfPoints
       (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)),
       F B (map f N) = Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ F A N) :
     scheme R M k ⟶ X :=
-  Scheme.homOfAffinePoints (homOfPointsPoint F) (homOfPointsPoint_comp F hF)
+  Scheme.homOfAffinePointsOver (toSpec R M k)
+    (fun A _ _ a ha ↦ F A ((schemeHomEquiv R M k A).symm ⟨a, ha⟩)) fun A B _ _ _ _ f a ha hb ↦ by
+      obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
+      simp only [← toSchemeHom_map, schemeHomEquiv_symm_toSchemeHom, hF]
 
 /-- **`homOfPoints` on points.** The morphism classifying `N` over an `R`-algebra `A`, composed
 with `homOfPoints F hF`, is `F A N`. -/
@@ -691,7 +633,8 @@ theorem toSchemeHom_comp_homOfPoints
       F B (map f N) = Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ F A N)
     {A : Type u} [CommRing A] [Algebra R A] (N : G(k, A ⊗[R] M; A)) :
     toSchemeHom N ≫ homOfPoints F hF = F A N :=
-  (Scheme.comp_homOfAffinePoints _ _ _).trans (homOfPointsPoint_toSchemeHom F N)
+  (Scheme.comp_homOfAffinePointsOver _ _ _ _ (toSchemeHom_toSpec N)).trans
+    (by rw [schemeHomEquiv_symm_toSchemeHom])
 
 /-- **Uniqueness of `homOfPoints`.** A morphism `g : G(k, M) ⟶ X` with `toSchemeHom N ≫ g = F A N`
 for every point `N` over every `R`-algebra `A` is `homOfPoints F hF`. -/

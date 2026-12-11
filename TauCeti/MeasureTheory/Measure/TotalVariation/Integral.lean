@@ -28,11 +28,17 @@ mass is the excess of the larger one.
 
 * `MeasureTheory.norm_integral_sub_integral_le_of_le`: for finite measures `μ ≤ ν`, the integrals of
   a function bounded by `C` differ by at most `C` times the mass of `ν` not carried by `μ`;
-* `MeasureTheory.norm_integral_sub_integral_le_mul_tvDist`: the total variation bound above.
+* `MeasureTheory.norm_integral_sub_integral_le_mul_tvDist`: the total variation bound above;
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two`: for measures of the same finite
+  mass and a real function with values in `[a, b]`, the integrals differ by at most
+  `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
+  the probabilists' normalization `tvDist μ ν / 2`.
 
 ## References
 
 * A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.1.
+* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
+  second edition, American Mathematical Society, 2017, §4.1.
 -/
 
 public section
@@ -82,5 +88,29 @@ theorem norm_integral_sub_integral_le_mul_tvDist [IsFiniteMeasure μ] [IsFiniteM
         norm_sub_le _ _
     _ ≤ C * (μ.real sᶜ - ν.real sᶜ) + C * (ν.real s - μ.real s) := add_le_add h₂ h₁
     _ = C * (ν.real s - μ.real s + (μ.real sᶜ - ν.real sᶜ)) := by ring
+
+/-- **Total variation controls integrals of functions with values in an interval.** For a finite
+measure `μ` and a measure `ν` of the same total mass (e.g. two probability measures), and a real
+function with values in `[a, b]` almost everywhere for both, the integrals differ by at most
+`(b - a) * (tvDist μ ν / 2)`. -/
+theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
+    (h : μ univ = ν univ) {g : α → ℝ} {a b : ℝ} (hgμ : AEStronglyMeasurable g μ)
+    (hgν : AEStronglyMeasurable g ν) (habμ : ∀ᵐ x ∂μ, g x ∈ Icc a b)
+    (habν : ∀ᵐ x ∂ν, g x ∈ Icc a b) :
+    |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) * (tvDist μ ν / 2) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  -- Centred at the midpoint of `[a, b]`, the function is bounded by half the length.
+  have hc (x : α) (hx : g x ∈ Icc a b) : ‖g x - (a + b) / 2‖ ≤ (b - a) / 2 := by
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hx.1, hx.2]
+  have hb := norm_integral_sub_integral_le_mul_tvDist (f := fun x => g x - (a + b) / 2)
+    (hgμ.sub aestronglyMeasurable_const)
+    (hgν.sub aestronglyMeasurable_const) (habμ.mono hc) (habν.mono hc)
+  rw [integral_sub (.of_mem_Icc a b hgμ.aemeasurable habμ) (integrable_const _),
+    integral_sub (.of_mem_Icc a b hgν.aemeasurable habν) (integrable_const _), integral_const,
+    integral_const, measureReal_def, measureReal_def, h, sub_sub_sub_cancel_right,
+    Real.norm_eq_abs] at hb
+  calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
+    _ = (b - a) * (tvDist μ ν / 2) := by ring
 
 end MeasureTheory

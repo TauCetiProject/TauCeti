@@ -56,7 +56,7 @@ variable {n : ℕ} [NeZero n]
   (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
   (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 section Group
 

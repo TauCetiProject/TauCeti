@@ -54,6 +54,10 @@ cones, which lets chart transitions of a manifold with corners compare the corne
   positive tangent cones onto positive tangent cones.
 * `HasDerivWithinAt.mem_posTangentConeAt`: the right derivative of a curve which frequently lies
   in a set, just after the base time, is a positive tangent vector of that set.
+* `Filter.Tendsto.mem_posTangentConeAt_of_tendsto_inv_smul`: limits of positively rescaled points
+  of a set lie in its positive tangent cone.
+* `Convex.add_sub_mem_posTangentConeAt`: the positive tangent cone of a convex set `s` at `x` is
+  stable under adding the directions `y - x` towards points `y ∈ s`.
 * `TauCeti.fderiv_apply_eq_self_of_mem_tangentConeAt`: a map fixing a set has derivative the
   identity on the tangent cone of that set.
 -/
@@ -61,6 +65,7 @@ cones, which lets chart transitions of a manifold with corners compare the corne
 public section
 
 open Filter Set Topology
+open scoped NNReal
 
 variable {𝕜 E : Type*}
 
@@ -255,6 +260,70 @@ theorem HasDerivWithinAt.mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
       fun τ ⟨h, hτ⟩ ↦ ⟨le_of_lt hτ, h⟩
   refine posTangentConeAt_mono ((image_mono inter_subset_right).trans (image_preimage_subset x s))
     (by simpa using (hx.mono inter_subset_left).hasFDerivWithinAt.mapsTo_posTangentConeAt h1)
+
+/-- **Blow-up limits lie in the positive tangent cone.** If `z n ∈ S` eventually, `λ n → 0⁺` and
+`(λ n)⁻¹ • (z n - x) → w`, then `w` belongs to the positive tangent cone of `S` at `x`. -/
+theorem Filter.Tendsto.mem_posTangentConeAt_of_tendsto_inv_smul {P α : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {S : Set P} {x w : P} {l : Filter α} [l.NeBot] {lam : α → ℝ}
+    {z : α → P} (hlam : Tendsto lam l (𝓝[>] 0)) (hz : ∀ᶠ n in l, z n ∈ S)
+    (hw : Tendsto (fun n ↦ (lam n)⁻¹ • (z n - x)) l (𝓝 w)) : w ∈ posTangentConeAt S x := by
+  have hpos : ∀ᶠ n in l, 0 < lam n := hlam.eventually self_mem_nhdsWithin
+  have hlam0 : Tendsto lam l (𝓝 0) := hlam.mono_right nhdsWithin_le_nhds
+  refine mem_tangentConeAt_of_seq l (fun n ↦ (lam n)⁻¹.toNNReal) (fun n ↦ z n - x) ?_
+    (hz.mono fun n hn ↦ by simpa using hn) ?_
+  · have h := hlam0.smul hw
+    rw [zero_smul] at h
+    refine h.congr' (hpos.mono fun n hn ↦ ?_)
+    simp only
+    rw [smul_smul, mul_inv_cancel₀ hn.ne', one_smul]
+  · refine hw.congr' (hpos.mono fun n hn ↦ ?_)
+    simp only [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 hn.le)]
+
+/-- The positive tangent cone of a convex set `s` at `x ∈ s` is stable under adding the direction
+`y - x` towards any `y ∈ s`: if `v` is a positive tangent vector of `s` at `x`, so is
+`v + (y - x)`. Together with the inclusion of `s - x`, this is the convex cone structure of the
+positive tangent cone of a convex set. -/
+theorem Convex.add_sub_mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set E} (hs : Convex ℝ s) {x y v : E} (hx : x ∈ s) (hy : y ∈ s)
+    (hv : v ∈ posTangentConeAt s x) : v + (y - x) ∈ posTangentConeAt s x := by
+  obtain ⟨α, l, hl, c, d, -, hds, hcd⟩ := exists_fun_of_mem_tangentConeAt hv
+  -- Rescale `c n • d n + (y - x)` by `c' (n, k) = c n + k + 1`, which tends to infinity in `k`.
+  set c' : α × ℕ → ℝ≥0 := fun p ↦ c p.1 + (p.2 + 1) with hc'
+  have hc'_coe (p : α × ℕ) : (c' p : ℝ) = c p.1 + (p.2 + 1) := by
+    simp only [hc', NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
+  have hc'pos (p : α × ℕ) : (0 : ℝ) < c' p := by rw [hc'_coe]; positivity
+  have hcdR : Tendsto (fun n ↦ (c n : ℝ) • d n) l (𝓝 v) := by
+    simpa only [NNReal.smul_def] using hcd
+  have hcd' : Tendsto (fun p : α × ℕ ↦ (c p.1 : ℝ) • d p.1 + (y - x)) (l ×ˢ atTop)
+      (𝓝 (v + (y - x))) :=
+    (hcdR.comp tendsto_fst).add tendsto_const_nhds
+  refine mem_tangentConeAt_of_seq (l ×ˢ atTop) c'
+    (fun p ↦ (c' p : ℝ)⁻¹ • ((c p.1 : ℝ) • d p.1 + (y - x))) ?_ ?_ ?_
+  · -- The rescaled increments tend to zero, since `c' (n, k)⁻¹ ≤ (k + 1)⁻¹`.
+    have hinv : Tendsto (fun p : α × ℕ ↦ (c' p : ℝ)⁻¹) (l ×ˢ atTop) (𝓝 0) := by
+      refine squeeze_zero (fun p ↦ (inv_pos.2 (hc'pos p)).le) (fun p ↦ ?_)
+        ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp tendsto_snd)
+      rw [Function.comp_apply, one_div, hc'_coe]
+      exact inv_anti₀ (by positivity) (by simp)
+    simpa using hinv.smul hcd'
+  · -- The increment from `x` is a convex combination of `x`, `x + d n` and `y`.
+    filter_upwards [tendsto_fst.eventually hds] with p hp
+    have hcp : (0 : ℝ) ≤ c p.1 := NNReal.coe_nonneg _
+    have hsum : (c p.1 : ℝ) + 1 ≤ c' p := by
+      rw [hc'_coe]; linarith [p.2.cast_nonneg (α := ℝ)]
+    have hw : (c p.1 : ℝ) / c' p + (c' p : ℝ)⁻¹ ≤ 1 := by
+      rw [← one_div, ← add_div, div_le_one (hc'pos p)]; exact hsum
+    have hw₀ : 0 ≤ (c p.1 : ℝ) / c' p := div_nonneg hcp (hc'pos p).le
+    have := hs.sum_mem (t := Finset.univ) (w := ![1 - (c p.1 : ℝ) / c' p - (c' p : ℝ)⁻¹,
+      (c p.1 : ℝ) / c' p, (c' p : ℝ)⁻¹]) (z := ![x, x + d p.1, y])
+      (fun i _ ↦ by fin_cases i <;> simp <;> linarith [inv_pos.2 (hc'pos p)])
+      (by simp [Fin.sum_univ_three]; ring) (fun i _ ↦ by fin_cases i <;> simp [hx, hp, hy])
+    convert this using 1
+    simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons, div_eq_inv_mul]
+    module
+  · refine hcd'.congr fun p ↦ ?_
+    rw [NNReal.smul_def, smul_smul, mul_inv_cancel₀ (hc'pos p).ne', one_smul]
 
 /-- A map that is differentiable at `x ∈ s` and fixes every point of `s` has derivative the
 identity on the tangent cone of `s` at `x`. -/

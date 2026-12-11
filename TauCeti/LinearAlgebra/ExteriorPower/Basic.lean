@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.TensorPower.Flat
 
 /-!
 # Further results on exterior powers
@@ -61,8 +63,8 @@ by vectors of that submodule does not change the product.
   target have a nonzero exterior product.
 * `exteriorPower.ιMulti_append_subtype_ne_zero`: linearly independent families in two disjoint
   subspaces have a nonzero joint exterior product.
-* `exteriorPower.toTensorPower_injective_of_projective`: antisymmetrization is injective for
-  projective modules in every characteristic, without factorial invertibility.
+* `exteriorPower.toTensorPower_injective_of_flat`: antisymmetrization is injective for flat
+  modules in every characteristic, without factorial invertibility.
 * `exteriorPower.range_toTensorPower`: the image of the antisymmetrization is the image of the
   antisymmetrization operator on the tensor power.
 * `exteriorPower.map_apply_ιMulti_two`, `exteriorPower.map_apply_map_of_comp_eq` and
@@ -80,7 +82,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.map_smul_eq_pow_smul`: the map induced by `c • f` on the `n`th exterior power is
   `c ^ n` times the map induced by `f`.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
-  factors of an exterior product.
+  factors of an exterior product, and `exteriorPower.coe_ιMulti_comp_cast` reads a renumbered
+  exterior product in the exterior algebra.
 * `Submodule.ιMulti_eq_zero_of_finrank_lt`: in a torsion-free exterior power over a domain, an
   exterior product vanishes when more of its factors than the rank of a finitely generated
   submodule lie in that submodule.
@@ -94,7 +97,9 @@ by vectors of that submodule does not change the product.
   be dropped (`TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_left`,
   `TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_right`), and
   `TauCeti.ExteriorAlgebra.ιMulti_comp_append` splits the image of an appended family;
-  `TauCeti.ExteriorAlgebra.ιMulti_append_comp_cast` multiplies two renumbered families.
+  `TauCeti.ExteriorAlgebra.ιMulti_append_comp_cast` multiplies two renumbered families, whose
+  concatenation has the exterior product of the concatenation before renumbering
+  (`TauCeti.ExteriorAlgebra.ιMulti_append_comp_cast_eq`).
 * `TauCeti.ExteriorAlgebra.ιMulti_of_eq_zero`: an exterior product of a family indexed by `Fin n`
   with `n = 0` is `1`.
 * `TauCeti.ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul`: exterior products of `i` and
@@ -113,11 +118,16 @@ by vectors of that submodule does not change the product.
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
   (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
+* `TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`: over a field, exterior
+  multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector when `k < dim V`.
 * `TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two`: a product of two vectors lies in
   `⋀² M`.
 * `ExteriorAlgebra.ι_mul_ιMulti`: prepending a vector to a pure wedge in `ExteriorAlgebra R M`.
 * `ExteriorAlgebra.basis_mem_exteriorPower`: every wedge-basis element `b.ExteriorAlgebra S`
   lies in `⋀[R]^S.card M`.
+* `Module.Basis.exteriorAlgebra_repr_coe`: the coordinates of an element of `⋀ⁿ M` in the basis
+  `b.ExteriorAlgebra` are its coordinates in the basis `b.exteriorPower n` at the index sets of
+  cardinality `n`, and vanish at the others (`Module.Basis.exteriorAlgebra_repr_coe_of_card_ne`).
 * `TauCeti.ExteriorAlgebra.linearMap_ext_exteriorPower` and
   `TauCeti.ExteriorAlgebra.linearMap_ext₂_exteriorPower`: semilinear and sesquilinear maps out of
   `ExteriorAlgebra R M` are determined on homogeneous exterior powers.
@@ -292,41 +302,6 @@ theorem range_toTensorPower :
 
 end FromTensorPower
 
-/-! ### Antisymmetrization of projective modules -/
-
-section Antisymmetrization
-
-variable [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- Pairing with a pure exterior product of linear forms factors through the
-antisymmetrization into the tensor power. -/
-theorem pairingDual_ιMulti_apply {n : ℕ} (g : Fin n → Module.Dual R M) (x : ⋀[R]^n M) :
-    pairingDual R M n (ιMulti R n g) x =
-      TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
-  simp [pairingDual, alternatingMapToDual]
-
-/-- Antisymmetrization embeds every exterior power of a projective module into its tensor power,
-over any commutative ring, without requiring the factorial to be invertible. -/
-theorem toTensorPower_injective_of_projective [Module.Projective R M] {n : ℕ} :
-    Function.Injective (toTensorPower R M n) := by
-  classical
-  -- For the free module `M →₀ R`, each exterior-basis coordinate factors through
-  -- antisymmetrization.
-  have hfree : Function.Injective (toTensorPower R (M →₀ R) n) := by
-    let : LinearOrder M := linearOrderOfSTO WellOrderingRel
-    intro x y h
-    apply ((Finsupp.basisSingleOne (R := R) (ι := M)).exteriorPower n).repr.injective
-    ext s
-    rw [basis_repr_apply, basis_repr_apply]
-    simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
-  -- `M` is a retract of `M →₀ R`, and antisymmetrization is natural.
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
-  have hnat := LinearMap.congr_fun (toTensorPower_comp_map n s)
-  simp only [LinearMap.comp_apply] at hnat
-  exact fun x y h ↦ map_injective (n := n) _ hs (hfree (by rw [hnat, hnat, h]))
-
-end Antisymmetrization
-
 /-! ### Exterior products of `n` vectors in degree `n` -/
 
 section Family
@@ -496,6 +471,54 @@ theorem exists_map_subtype_eq_of_directed {n : ℕ} {A : Type*} [CommGroup A] {�
 
 end Bijective
 
+/-! ### Antisymmetrization of flat modules -/
+
+section Antisymmetrization
+
+variable [CommRing R]
+
+/-- Pairing with a pure exterior product of linear forms factors through the
+antisymmetrization into the tensor power. -/
+theorem pairingDual_ιMulti_apply [AddCommGroup M] [Module R M] {n : ℕ}
+    (g : Fin n → Module.Dual R M) (x : ⋀[R]^n M) :
+    pairingDual R M n (ιMulti R n g) x =
+      TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
+  simp [pairingDual, alternatingMapToDual]
+
+private theorem toTensorPower_injective_fin {k n : ℕ} :
+    Function.Injective (toTensorPower R (Fin k → R) n) := by
+  intro x y h
+  apply ((Pi.basisFun R (Fin k)).exteriorPower n).repr.injective
+  ext s
+  rw [basis_repr_apply, basis_repr_apply]
+  simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
+
+/-- Antisymmetrization embeds every exterior power of a flat module into its tensor power, over
+any commutative ring, without requiring the factorial to be invertible. -/
+theorem toTensorPower_injective_of_flat [AddCommGroup M] [Module R M] [Module.Flat R M] {n : ℕ} :
+    Function.Injective (toTensorPower R M n) := by
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨W, _, xW, rfl⟩ := exists_finite_mem_range_map x
+  obtain ⟨k, g, hg⟩ := Module.Finite.exists_fin' R W
+  obtain ⟨x₀, rfl⟩ := map_surjective (n := n) hg xW
+  set f : (Fin k → R) →ₗ[R] M := W.subtype ∘ₗ g
+  have hfx : PiTensorProduct.map (fun _ : Fin n ↦ f) (toTensorPower R (Fin k → R) n x₀) = 0 := by
+    have hcomp := LinearMap.congr_fun (toTensorPower_comp_map n f) x₀
+    simp only [LinearMap.comp_apply, f, map_comp] at hcomp
+    rw [← hcomp, hx]
+  obtain ⟨l, a, f', hf', ha⟩ :=
+    Module.Flat.exists_factorization_of_tensorPower_map_eq_zero f _ hfx
+  have ha0 : map n a x₀ = 0 := toTensorPower_injective_fin <| by
+    have hcomp := LinearMap.congr_fun (toTensorPower_comp_map n a) x₀
+    simp only [LinearMap.comp_apply, ha] at hcomp
+    rw [hcomp, map_zero]
+  have hmap := LinearMap.congr_fun (map_comp (n := n) a f') x₀
+  simp only [LinearMap.comp_apply, hf', f, map_comp, ha0, map_zero] at hmap
+  exact hmap
+
+end Antisymmetrization
+
 /-! ### Exterior powers of equal degree -/
 
 section OfEq
@@ -507,6 +530,14 @@ exterior product. -/
 theorem ofEq_ιMulti {n m : ℕ} (h : n = m) (v : Fin n → M) :
     LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· M) h) (ιMulti R n v) =
       ιMulti R m (v ∘ Fin.cast h.symm) := by
+  subst h
+  rfl
+
+/-- In the exterior algebra, an exterior product renumbered along `Fin.cast` is the exterior
+product of the original family. This places an exterior product of `m` vectors in `⋀ⁿ M` for
+`n = m` not definitionally. -/
+theorem coe_ιMulti_comp_cast {n m : ℕ} (h : n = m) (v : Fin m → M) :
+    (ιMulti R n (v ∘ Fin.cast h) : ExteriorAlgebra R M) = ExteriorAlgebra.ιMulti R m v := by
   subst h
   rfl
 
@@ -708,6 +739,14 @@ theorem ιMulti_append_comp_cast {n₁ n₂ m₁ m₂ : ℕ} (x : Fin m₁ → M
       _root_.ExteriorAlgebra.ιMulti R m₁ x * _root_.ExteriorAlgebra.ιMulti R m₂ y := by
   rw [← ιMulti_comp_cast h₁ x, ← ιMulti_comp_cast h₂ y, _root_.ExteriorAlgebra.ιMulti_mul_ιMulti]
 
+/-- Renumbering both blocks of a concatenation along `Fin.cast` does not change its exterior
+product. -/
+theorem ιMulti_append_comp_cast_eq {n₁ n₂ m₁ m₂ : ℕ} (x : Fin m₁ → M) (y : Fin m₂ → M)
+    (h₁ : n₁ = m₁) (h₂ : n₂ = m₂) :
+    _root_.ExteriorAlgebra.ιMulti R (n₁ + n₂) (Fin.append (x ∘ Fin.cast h₁) (y ∘ Fin.cast h₂)) =
+      _root_.ExteriorAlgebra.ιMulti R (m₁ + m₂) (Fin.append x y) := by
+  rw [ιMulti_append_comp_cast, _root_.ExteriorAlgebra.ιMulti_mul_ιMulti]
+
 /-- Exterior products of `i` and `j` vectors commute up to the sign `(-1) ^ (j * i)`, written
 with a scalar of the base ring rather than Mathlib's unit of `ℤ`
 (`ExteriorAlgebra.ιMulti_mul_ιMulti_anticomm`). -/
@@ -816,6 +855,28 @@ theorem _root_.ExteriorAlgebra.basis_mem_exteriorPower {I : Type*} [LinearOrder 
   rw [_root_.ExteriorAlgebra.basis_eq_coe_basis b ⟨S, rfl⟩]
   exact (b.exteriorPower S.card ⟨S, rfl⟩).property
 
+/-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** at an index set of cardinality `n`
+are its coordinates in the basis `b.exteriorPower n` of `⋀ⁿ M`. -/
+@[simp]
+theorem _root_.Module.Basis.exteriorAlgebra_repr_coe {I : Type*} [LinearOrder I]
+    (b : Module.Basis I R M) {n : ℕ} (x : ⋀[R]^n M) (s : Set.powersetCard I n) :
+    b.ExteriorAlgebra.repr x s = (b.exteriorPower n).repr x s := by
+  -- `b.ExteriorAlgebra` is the collected basis of the components `b.exteriorPower n`,
+  -- reindexed along `Set.powersetCard.prodEquiv`, which sends `⟨n, s⟩` to `s`.
+  rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
+    (Set.powersetCard.prodEquiv.symm_apply_eq (x := s) (y := ⟨n, s⟩)).mpr
+      (Set.powersetCard.prodEquiv_apply ⟨n, s⟩).symm,
+    DirectSum.IsInternal.collectedBasis_repr_of_mem _ _ x.property, Subtype.coe_eta]
+
+/-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** vanish at every index set whose
+cardinality is not `n`. -/
+theorem _root_.Module.Basis.exteriorAlgebra_repr_coe_of_card_ne {I : Type*} [LinearOrder I]
+    (b : Module.Basis I R M) {n : ℕ} (x : ⋀[R]^n M) {s : Finset I} (hs : s.card ≠ n) :
+    b.ExteriorAlgebra.repr x s = 0 := by
+  rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
+    Set.powersetCard.prodEquiv_symm_apply]
+  exact DirectSum.IsInternal.collectedBasis_repr_of_mem_ne _ _ hs.symm x.property
+
 /-- Two semilinear maps out of `ExteriorAlgebra R M` that agree on all homogeneous exterior powers
 `⋀[R]^p M` are equal. -/
 theorem linearMap_ext_exteriorPower {S P : Type*} [Semiring S] [AddCommMonoid P] [Module S P]
@@ -876,6 +937,24 @@ def wedgeLeftₗ (n : ℕ) : M →ₗ[R] ⋀[R]^n M →ₗ[R] ⋀[R]^(n + 1) M :
 @[simp]
 theorem wedgeLeftₗ_apply (n : ℕ) (m : M) : wedgeLeftₗ R M n m = wedgeLeft m n :=
   (rfl)
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- **Exterior multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector** when
+`k < dim V`: for `v₁, …, vₖ` completing `x` to a linearly independent family, the `(k + 1)`-vector
+`x ∧ v₁ ∧ ⋯ ∧ vₖ` is nonzero and `x ∧ x ∧ v₁ ∧ ⋯ ∧ vₖ = 0`. -/
+theorem exists_ne_zero_wedgeLeft_eq_zero {x : V} (hx : x ≠ 0) {k : ℕ}
+    (hk : k < Module.rank K V) :
+    ∃ ω : ⋀[K]^(k + 1) V, ω ≠ 0 ∧ wedgeLeft x (k + 1) ω = 0 := by
+  obtain ⟨v, hv⟩ := exists_linearIndependent_cons_of_ne_zero_of_lt_rank hx hk
+  refine ⟨exteriorPower.ιMulti K (k + 1) (Fin.cons x v),
+    (exteriorPower.ιMulti_ne_zero_iff _).2 hv, ?_⟩
+  rw [wedgeLeft_ιMulti]
+  exact AlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := 1) (by simp) (by simp)
+
+end Field
 
 end ExteriorAlgebra
 

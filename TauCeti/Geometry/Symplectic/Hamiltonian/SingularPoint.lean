@@ -107,6 +107,8 @@ rank-zero version follows
   the Hessians of the critical functions `ℓ ∘ F` span the same space as those of all `ℓ ∘ F`.
 * `TauCeti.SymplecticForm.isNondegeneratePoint_iff_isNondegenerateRankZeroPoint`: at a critical
   point, nondegeneracy is rank-zero nondegeneracy.
+* `TauCeti.SymplecticForm.isNondegeneratePoint_quadraticForm_iff`: a critical point of a quadratic
+  form `Q` is nondegenerate exactly when the line of `Q` is a nondegenerate family.
 * `TauCeti.SymplecticForm.isNondegeneratePoint_of_two_mul_finrank_range`: regular points of
   maximal rank are nondegenerate.
 * `TauCeti.SymplecticForm.exists_isSymplectomorphism_range_reducedQuadraticForm_eq`,
@@ -583,6 +585,16 @@ theorem isNondegeneratePoint_iff_isNondegenerateRankZeroPoint (h : fderiv ℝ F 
         (span_range_hessianQuadraticForm_of_fderiv_eq_zero h))
   exact ⟨fun hx ↦ ⟨hx.contDiffAt, h, key.1 hx.isNondegenerateQuadraticFamily⟩,
     fun hx ↦ ⟨hx.contDiffAt, fun ℓ _ ↦ hpolar ℓ, key.2 hx.isNondegenerateQuadraticFamily⟩⟩
+
+/-- **Quadratic forms.** A critical point `x` of a quadratic form `Q` is a nondegenerate point of
+`Q` exactly when the line of `Q` is a nondegenerate family, since the Hessian of `Q` is `2 Q` at
+every point. -/
+theorem isNondegeneratePoint_quadraticForm_iff {Q : QuadraticForm ℝ E} (h : fderiv ℝ Q x = 0) :
+    ω.IsNondegeneratePoint Q x ↔ ω.IsNondegenerateQuadraticFamily fun _ : Unit ↦ Q := by
+  rw [isNondegeneratePoint_iff_isNondegenerateRankZeroPoint h,
+    ← isNondegenerateQuadraticFamily_iff_of_span_eq
+      (span_range_hessianQuadraticForm_comp_quadraticForm Q x)]
+  exact ⟨fun hx ↦ hx.isNondegenerateQuadraticFamily, fun hQ ↦ ⟨Q.contDiff.contDiffAt, h, hQ⟩⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **Descent of the transversal Hessians under reparametrization of the values.** Let `g` be `C²`

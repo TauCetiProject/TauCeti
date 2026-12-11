@@ -87,19 +87,24 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
+  exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
+* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
+  for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
   `a b ≤ ε a ^ p + (p ε) ^ (1 - q) / q * b ^ q` for conjugate exponents `p` and `q`.
 * `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: two-point weighted AM-GM in `ℝ≥0∞` with
   the real weights `1 - θ` and `θ`.
+* `ENNReal.geom_mean_eq_arith_mean2_weighted_ofReal_iff`: its equality case, `a = b`, for
+  `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
 * `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
   `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
 * `ENNReal.tsum_sum_mul_le_of_card_le`: Cauchy–Schwarz for a banded double sum in `ℝ≥0∞`.
-* `Real.Lq_le_Lp_of_nonneg`: the same for finite sums of nonnegative reals.
 * `Real.Lp_le_mul_Lp_of_nonneg`: termwise domination `0 ≤ f i ≤ c * g i` bounds the finite
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
@@ -110,6 +115,8 @@ inequality of arithmetic and geometric means.
 * `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of nonnegative
   numbers with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and
   its equality case `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all `σ i` agree).
+* `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
+  `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -333,6 +340,36 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
 
+/-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
+exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
+theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (hx : 0 ≤ x) :
+    p * x ^ (p - 1) ≤ (p - 1) * x ^ p + 1 := by
+  have h := young_inequality_of_nonneg zero_le_one (rpow_nonneg hx (p - 1))
+    (HolderConjugate.conjExponent hp)
+  rw [one_rpow, one_mul, ← rpow_mul hx, conjExponent,
+    mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at h
+  calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
+    _ = (p - 1) * x ^ p + 1 := by field_simp; ring
+
+/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for
+every `r > 0` gives `d ^ 2 ≤ 4 a b`. -/
+theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
+  by_contra! hlt
+  have hd : 0 < d := hd0.lt_of_ne fun h0 ↦ by subst h0; nlinarith [mul_nonneg ha hb]
+  rcases hb.eq_or_lt with rfl | hb'
+  · have h1 := h (2 * (a + 1) / d) (by positivity)
+    rw [mul_zero, add_zero, div_div_eq_mul_div] at h1
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  · have h1 := h (d / (2 * b)) (by positivity)
+    have h2 : a / (d / (2 * b)) + d / (2 * b) * b = 2 * a * b / d + d / 2 := by
+      field_simp
+    rw [h2] at h1
+    have h3 : d / 2 ≤ 2 * a * b / d := by linarith
+    rw [le_div_iff₀ hd] at h3
+    nlinarith
+
 /-- **Young's inequality for absorbing a square.** For `-1 ≤ θ < 1`, `x, y ≥ 0`, `ν > 0` and
 `q = 2 / (1 - θ)`, `x y ^ (1 + θ) ≤ ν y ^ 2 + ν ^ (1 - q) x ^ q`. This is Young's inequality with
 the conjugate exponents `2 / (1 + θ)` and `q`, with the weight `ν` on the square. -/
@@ -395,6 +432,27 @@ theorem geom_mean_le_arith_mean2_weighted_ofReal {θ : ℝ} (hθ₀ : 0 ≤ θ) 
   have h := geom_mean_le_arith_mean2_weighted (1 - θ).toNNReal θ.toNNReal a b <| by
     rw [← Real.toNNReal_add (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel, Real.toNNReal_one]
   rwa [Real.coe_toNNReal _ (sub_nonneg.2 hθ₁), Real.coe_toNNReal _ hθ₀] at h
+
+/-- The equality case of `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: for `0 < θ < 1` and
+finite `a` and `b`, `a ^ (1 - θ) * b ^ θ = ofReal (1 - θ) * a + ofReal θ * b` exactly when
+`a = b`. -/
+theorem geom_mean_eq_arith_mean2_weighted_ofReal_iff {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1)
+    {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
+    a ^ (1 - θ) * b ^ θ = ENNReal.ofReal (1 - θ) * a + ENNReal.ofReal θ * b ↔ a = b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have h' := congrArg ENNReal.toReal h
+    simp only [toReal_add (mul_ne_top ofReal_ne_top ha) (mul_ne_top ofReal_ne_top hb),
+      toReal_mul, ← toReal_rpow, toReal_ofReal (sub_pos.2 hθ₁).le,
+      toReal_ofReal hθ₀.le] at h'
+    exact (toReal_eq_toReal_iff' ha hb).mp
+      ((Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos (sub_pos.2 hθ₁) hθ₀ toReal_nonneg
+        toReal_nonneg (sub_add_cancel _ _)).mp h')
+  · rintro rfl
+    rw [← add_mul, ← ENNReal.ofReal_add (sub_pos.2 hθ₁).le hθ₀.le, sub_add_cancel,
+      ENNReal.ofReal_one, one_mul]
+    rcases eq_or_ne a 0 with rfl | ha0
+    · rw [zero_rpow_of_pos (sub_pos.2 hθ₁), zero_mul]
+    · rw [← rpow_add _ _ ha0 ha, sub_add_cancel, rpow_one]
 
 /-- **Minkowski's inequality** for unconditional sums in `ℝ≥0∞`: for `1 ≤ p`,
 `(∑' i, (f i + g i) ^ p) ^ (1 / p) ≤ (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p)`.
@@ -515,28 +573,6 @@ theorem tsum_sum_mul_le_of_card_le {ι : Type*} [DecidableEq ι] (W : ι → Fin
 end ENNReal
 
 namespace Real
-
-/-- The `ℓᵖ` norms of a finite nonnegative real family decrease as the exponent grows: for
-`0 < p ≤ q`, `(∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p)`. -/
-theorem Lq_le_Lp_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i)
-    {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
-    (∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p) := by
-  have hq : 0 < q := hp.trans_le hpq
-  -- Transport the unconditional `ℝ≥0∞` inequality along `ENNReal.ofReal`.
-  have hofReal {r : ℝ} (hr : 0 < r) :
-      ENNReal.ofReal ((∑ i ∈ s, f i ^ r) ^ (1 / r)) =
-        (∑' i : s, ENNReal.ofReal (f i) ^ r) ^ (1 / r) := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun i hi ↦
-        rpow_nonneg (hf i hi) r) (one_div_nonneg.2 hr.le), tsum_fintype,
-      ENNReal.ofReal_sum_of_nonneg fun i hi ↦ rpow_nonneg (hf i hi) r]
-    congr 1
-    rw [← Finset.sum_coe_sort s]
-    exact Finset.sum_congr rfl fun i _ ↦ (ENNReal.ofReal_rpow_of_nonneg
-        (hf i i.property) hr.le).symm
-  have h := ENNReal.Lq_le_Lp_tsum (fun i : s ↦ ENNReal.ofReal (f i)) hp hpq
-  rw [← hofReal hq, ← hofReal hp] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (rpow_nonneg (Finset.sum_nonneg fun i hi ↦
-    rpow_nonneg (hf i hi) p) _)).1 h
 
 /-- For `0 < p ≤ q`, the finite `ℓᵖ` expression of a nonnegative family is at most
 `#s ^ (1 / p - 1 / q)` times its `ℓ^q` expression, by weighted Hölder. -/
@@ -671,6 +707,20 @@ theorem prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff {ι : Type*} (s : Finset ι) (
   exact forall₂_congr fun j hj ↦ forall₂_congr fun k hk ↦
     pow_left_inj₀ (hσ j hj) (hσ k hk) two_ne_zero
 
+/-- **Arithmetic and geometric means** for nonnegative numbers, with natural powers:
+`∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s`. -/
+theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
+    (ha : ∀ i ∈ s, 0 ≤ a i) : ∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / s.card) ^ s.card := by
+  have h1 := prod_le_sqrt_sum_sq_div_sqrt_card_pow s (fun i ↦ √(a i)) fun _ _ ↦ sqrt_nonneg _
+  calc ∏ i ∈ s, a i = (∏ i ∈ s, √(a i)) ^ 2 := by
+        rw [← Finset.prod_pow]
+        exact Finset.prod_congr rfl fun i hi ↦ (sq_sqrt (ha i hi)).symm
+    _ ≤ ((√(∑ i ∈ s, √(a i) ^ 2) / √(s.card : ℝ)) ^ s.card) ^ 2 :=
+        pow_le_pow_left₀ (Finset.prod_nonneg fun _ _ ↦ sqrt_nonneg _) h1 2
+    _ = ((∑ i ∈ s, a i) / s.card) ^ s.card := by
+        rw [Finset.sum_congr rfl fun i hi ↦ sq_sqrt (ha i hi), ← pow_mul, mul_comm, pow_mul,
+          div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
+
 end Real
 
 namespace Multiset
@@ -701,14 +751,14 @@ theorem esymm_div_choose_rpow_le_rpow_of_nonneg {k l : ℕ} (hk : 1 ≤ k) (hkl 
     (hs : ∀ a ∈ s, 0 ≤ a) :
     (s.esymm l / (card s).choose l) ^ (1 / (l : ℝ)) ≤
       (s.esymm k / (card s).choose k) ^ (1 / (k : ℝ)) := by
-  by_cases hpos : ∀ j ∈ Finset.Icc 1 l, 0 < s.esymm j
-  · exact s.esymm_div_choose_rpow_le_rpow hk hkl hpos
-  push Not at hpos
-  obtain ⟨j, hj, hj₀⟩ := hpos
-  have hl : s.esymm l = 0 :=
-    esymm_eq_zero_of_le hs (hj₀.antisymm (esymm_nonneg hs j)) (Finset.mem_Icc.mp hj).2
-  have hlR : (1 / (l : ℝ)) ≠ 0 := one_div_ne_zero (by have := hk.trans hkl; positivity)
-  rw [hl, zero_div, Real.zero_rpow hlR]
-  exact Real.rpow_nonneg (div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)) _
+  have hk₀ := div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg ((card s).choose k))
+  have hl₀ := div_nonneg (esymm_nonneg hs l) (Nat.cast_nonneg ((card s).choose l))
+  have hlR : (0 : ℝ) < l := by exact_mod_cast hk.trans hkl
+  -- Take the `(k l)`-th root of `S_l^k ≤ S_k^l`.
+  have hroot := Real.rpow_le_rpow (pow_nonneg hl₀ k)
+    (s.esymm_div_choose_pow_le_pow_of_nonneg hkl hs) (by positivity : 0 ≤ 1 / ((k : ℝ) * l))
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hl₀,
+    ← Real.rpow_mul hk₀] at hroot
+  convert hroot using 2 <;> field_simp
 
 end Multiset

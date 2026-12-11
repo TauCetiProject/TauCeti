@@ -9,9 +9,11 @@ public import TauCeti.Dynamics.SymbolicDynamics.Subshift
 public import TauCeti.MeasureTheory.Group.ErgodicExtreme
 public import Mathlib.Probability.Kernel.Proper
 public import TauCeti.Probability.Kernel.Invariance
+public import TauCeti.Probability.Gibbs.Quasilocal
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Dynamics.Ergodic.Action.Map
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
@@ -46,10 +48,23 @@ set `TauCeti.MeasureTheory.invariantMeasuresOfMeasureUnivEq` of invariant probab
 An invariant measure on all configurations that is carried by `X` pulls back to an invariant
 measure on `X` of the same mass
 (`TauCeti.Subshift.comap_val_mem_invariantMeasuresOfMeasureUnivEq`).
+The kernels of the specifications built from finite-volume laws `ν ω` on the configurations are
+their pull-backs `ω ↦ (ν ω).comap Subtype.val` to a measurable subshift
+(`TauCeti.Subshift.comapValKernel`). Such a kernel is proper as soon as each `ν ω` is carried by
+the configurations equal to `ω` off `Λ` (`TauCeti.Subshift.isProper_comapValKernel`).
 For an equivariant specification the action of `Γ` preserves the Gibbs measures
 (`TauCeti.Specification.IsGibbs.map_smul`).
 A specification is quasilocal (`TauCeti.Specification.IsQuasilocal`) when the mass
-`γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`.
+`γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`. A specification on the
+full shift is uniformly quasilocal (`TauCeti.Specification.IsUniformlyQuasilocal`) when each such
+mass is a quasilocal function of `ω` (`TauCeti.IsQuasilocalFun`): it is determined up to `ε` by
+the spins of `ω` in a finite set. Whether a specification is uniformly quasilocal does not depend
+on the topology of the spin space, which is needed only to form the full shift. Over a discrete
+spin space a uniformly quasilocal specification is quasilocal
+(`TauCeti.Specification.IsUniformlyQuasilocal.isQuasilocal`), and over a finite discrete spin
+space the two notions agree (`TauCeti.Specification.isUniformlyQuasilocal_iff_isQuasilocal`), by
+compactness of the configuration space. This is Georgii's quasilocality of a specification,
+Definition (2.23), read on cylinder events.
 Reweighting a Gibbs measure by a density measurable for every exterior σ-algebra, such as a
 tail-measurable density, gives a Gibbs measure (`TauCeti.Specification.IsGibbs.withDensity`);
 this is the step of the face property of invariant Gibbs measures that involves the
@@ -90,6 +105,73 @@ theorem Subshift.comap_val_mem_invariantMeasuresOfMeasureUnivEq [OpensMeasurable
     exact hinv
   · rw [hemb.comap_apply, image_univ, Subtype.range_coe_subtype, ← huniv]
     exact measure_congr (ae_eq_univ.2 (ae_iff.1 hX))
+
+namespace Subshift
+
+variable {X : Subshift Γ I S}
+
+variable (X) in
+/-- The kernel on a measurable subshift `X` that pulls a family `ν ω` of measures on the
+configurations back to `X`, `ω ↦ (ν ω).comap Subtype.val`, built with `Kernel.comapRight`. It is
+measurable for the exterior σ-algebra of `Λ` as soon as each mass `ν ω (A)` of a measurable set
+is. The kernels of the specifications built from finite-volume laws are of this form. -/
+noncomputable def comapValKernel (hX : MeasurableSet (X : Set (I → S))) (Λ : Set I)
+    (ν : (I → S) → Measure (I → S))
+    (hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A) :
+    Kernel[X.exterior Λ] X X :=
+  Kernel.comapRight (@Kernel.mk _ _ (X.exterior Λ) _ (fun ω ↦ ν ω.val) <|
+    Measure.measurable_of_measurable_coe (mβ := X.exterior Λ) _ hν) (.subtypeVal hX)
+
+variable {hX : MeasurableSet (X : Set (I → S))} {Λ : Set I} {ν : (I → S) → Measure (I → S)}
+  {hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A}
+
+/-- The measure `X.comapValKernel hX Λ ν hν ω` is the pull-back of `ν ω` to `X`. -/
+theorem comapValKernel_apply_eq_comap (ω : X) :
+    X.comapValKernel hX Λ ν hν ω = (ν ω.val).comap Subtype.val :=
+  (rfl)
+
+/-- The kernel `X.comapValKernel hX Λ ν hν` gives a set `C ⊆ X` the `ν ω`-mass of its image. -/
+@[simp]
+theorem comapValKernel_apply (ω : X) (C : Set X) :
+    X.comapValKernel hX Λ ν hν ω C = ν ω.val (Subtype.val '' C) :=
+  (MeasurableEmbedding.subtypeVal hX).comap_apply _ _
+
+/-- If `ν ω` is carried by `X`, pushing the measure `X.comapValKernel hX Λ ν hν ω` forward along
+the inclusion of `X` into the configurations gives `ν ω` back. -/
+theorem map_val_comapValKernel {ω : X} (hω : ∀ᵐ x ∂ν ω.val, x ∈ X) :
+    (X.comapValKernel hX Λ ν hν ω).map Subtype.val = ν ω.val := by
+  have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
+  rw [comapValKernel_apply_eq_comap, hemb.map_comap, Subtype.range_coe,
+    Measure.restrict_eq_self_of_ae_mem hω]
+
+/-- If `ν ω` is carried by `X`, integrating against `X.comapValKernel hX Λ ν hν ω` is integrating
+against `ν ω`. -/
+theorem lintegral_comapValKernel {ω : X} (hω : ∀ᵐ x ∂ν ω.val, x ∈ X) (f : (I → S) → ℝ≥0∞) :
+    ∫⁻ x, f x.val ∂X.comapValKernel hX Λ ν hν ω = ∫⁻ x, f x ∂ν ω.val := by
+  have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
+  rw [← map_val_comapValKernel (hX := hX) (hν := hν) hω, hemb.lintegral_map]
+
+/-- **Properness of a pulled-back kernel.** If each `ν ω` is carried by the configurations equal to
+`ω` off `Λ`, the kernel `X.comapValKernel hX Λ ν hν` is proper: an exterior event of `Λ` holds
+`ν ω`-almost surely when it holds for `ω`, and fails `ν ω`-almost surely otherwise. -/
+theorem isProper_comapValKernel (h : ∀ ω : X, ν ω.val {x | ∀ i ∉ Λ, x i = ω.val i}ᶜ = 0) :
+    (X.comapValKernel hX Λ ν hν).IsProper := by
+  refine (Kernel.isProper_iff_inter_eq_indicator_mul (X.exterior_le Λ)).2 fun A _ B hB ω ↦ ?_
+  rw [exterior_def, MeasurableSpace.measurableSet_comap] at hB
+  obtain ⟨B, hB, rfl⟩ := hB
+  have hdep := hB.dependsOn_of_cylinderEvents
+  have hmem {x : I → S} (hx : ∀ i ∉ Λ, x i = ω.val i) : (x ∈ B) = (ω.val ∈ B) :=
+    hdep fun i hi ↦ hx i hi
+  rw [comapValKernel_apply, comapValKernel_apply, image_inter_preimage]
+  by_cases hωB : ω.val ∈ B
+  · rw [indicator_of_mem (mem_preimage.2 hωB), Pi.one_apply, one_mul]
+    have hsub : {x : I → S | ∀ i ∉ Λ, x i = ω.val i} ⊆ B := fun x hx ↦ hmem hx ▸ hωB
+    exact measure_inter_conull (measure_mono_null (compl_subset_compl.2 hsub) (h ω))
+  · rw [indicator_of_notMem (mt mem_preimage.1 hωB), zero_mul]
+    have hsub : B ⊆ {x : I → S | ∀ i ∉ Λ, x i = ω.val i}ᶜ := fun x hxB hx ↦ hωB (hmem hx ▸ hxB)
+    exact measure_mono_null (inter_subset_right.trans hsub) (h ω)
+
+end Subshift
 
 /-- A specification on a subshift `X`: a family, indexed by the finite sets `Λ`, of Markov kernels
 `γ_Λ` measurable for the exterior σ-algebra `𝓕_{Λᶜ}` on the source, each proper, and consistent:
@@ -383,6 +465,51 @@ theorem isQuasilocal_iff :
     γ.IsQuasilocal ↔ ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
       Continuous fun ω : X => γ.kernel Λ ω ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) :=
   Iff.rfl
+
+end Specification
+
+/-! ### Uniform quasilocality on the full shift -/
+
+namespace Specification
+
+variable (γ : Specification (⊤ : Subshift Γ I S))
+
+/-- A specification on the full shift is uniformly quasilocal when the mass `γ_Λ(C | ω)` of every
+measurable cylinder event `C` is a quasilocal function of the boundary condition `ω`. -/
+def IsUniformlyQuasilocal : Prop :=
+  ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
+    IsQuasilocalFun fun ω : I → S ↦
+      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal
+
+variable {γ}
+
+theorem isUniformlyQuasilocal_iff :
+    γ.IsUniformlyQuasilocal ↔ ∀ (Λ s : Finset I) (t : Set (s → S)), MeasurableSet t →
+      IsQuasilocalFun fun ω : I → S ↦
+        (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal :=
+  Iff.rfl
+
+/-- Over a discrete spin space, a uniformly quasilocal specification on the full shift is
+quasilocal: each quasilocal mass `γ_Λ(C | ω)` is continuous in `ω`. -/
+theorem IsUniformlyQuasilocal.isQuasilocal [DiscreteTopology S] (h : γ.IsUniformlyQuasilocal) :
+    γ.IsQuasilocal := by
+  refine isQuasilocal_iff.2 fun Λ s t ht ↦ ?_
+  -- the masses are finite, and `ω ↦ ⟨ω, _⟩` identifies the configurations with the full shift
+  have hc := ((isUniformlyQuasilocal_iff.1 h) Λ s t ht).continuous.comp
+    (continuous_subtypeVal (p := (· ∈ (⊤ : Subshift Γ I S))))
+  exact (ENNReal.continuous_ofReal.comp hc).congr fun ω ↦
+    ENNReal.ofReal_toReal (measure_ne_top _ _)
+
+/-- **Agreement with continuity.** Over a finite discrete spin space, a specification on the full
+shift is uniformly quasilocal if and only if it is quasilocal, that is, the mass `γ_Λ(C | ω)` of
+every measurable cylinder event `C` is continuous in `ω`. -/
+theorem isUniformlyQuasilocal_iff_isQuasilocal [Finite S] [DiscreteTopology S] :
+    γ.IsUniformlyQuasilocal ↔ γ.IsQuasilocal := by
+  refine ⟨IsUniformlyQuasilocal.isQuasilocal, fun h ↦ isUniformlyQuasilocal_iff.2
+    fun Λ s t ht ↦ Continuous.isQuasilocalFun ?_⟩
+  -- the masses are finite, and `ω ↦ ⟨ω, _⟩` identifies the configurations with the full shift
+  exact (ENNReal.continuousOn_toReal.comp_continuous (isQuasilocal_iff.1 h Λ s t ht)
+    fun _ ↦ measure_ne_top _ _).comp (continuous_id.subtype_mk Subshift.mem_top)
 
 end Specification
 

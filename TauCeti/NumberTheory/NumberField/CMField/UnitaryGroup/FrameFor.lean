@@ -31,6 +31,8 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 
 ## Main results
 
+* `TauCeti.IsFrameFor.exists_algebraMap_star_dotProduct_mulVec`: in the coordinates `x⁻¹ a` of a
+  frame `x` for `β`, the form `bᴴ β a` is `ε (x⁻¹ b)ᴴ (x⁻¹ a)`.
 * `TauCeti.isFrameFor_map_mul_iff`: for `w ∈ GL_n(E)`, `w x` is a frame for `β` exactly when `x`
   is a frame for `w* β w`.
 * `TauCeti.IsFrameFor.mul_of_smul_star_mul_self_eq`: if `x` is a frame for `β` and
@@ -40,7 +42,9 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Variety.IsFrameFor`,
-  `New.Variety.IsFrameFor.conj_iff`).
+  `New.Variety.IsFrameFor.conj_iff`; `TauCeti.IsFrameFor.exists_algebraMap_star_dotProduct_mulVec`
+  follows the computation in `New.Variety.fourierChar_polarisationForm`, file
+  `Lib/Shimura/ThetaModuli/PELThetaTori.lean`).
 -/
 
 public section
@@ -80,6 +84,33 @@ theorem isFrameFor_map_mul_iff {β : Matrix n n E} {w : GL n E} {x : GL n 𝔸�
     (conjTranspose_map _ fun _ ↦ algebraMap_star_comm _).symm
   simp only [isFrameFor_iff, Units.val_mul, GeneralLinearGroup.val_map_apply,
     star_mul, hw, Matrix.map_mul, Matrix.mul_assoc]
+
+/-- **The form of `β` in the coordinates of a frame.** If `x` is a frame for `β`, with
+`x* β x = ε·1`, then `bᴴ β a = ε (x⁻¹ b)ᴴ (x⁻¹ a)` in `𝔸_f` for all `a, b ∈ Eⁿ`. -/
+theorem IsFrameFor.exists_algebraMap_star_dotProduct_mulVec {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]}
+    (hx : IsFrameFor E β x) :
+    ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ a b : n → E,
+      algebraMap E 𝔸ᶠ[E] (star b ⬝ᵥ β *ᵥ a) = zhatUnitsMap E ε *
+        (star ((↑x⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (b i)) ⬝ᵥ
+          (↑x⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i)) := by
+  obtain ⟨ε, hε⟩ := hx
+  refine ⟨ε, fun a b ↦ ?_⟩
+  -- `β = ε (x⁻¹)* x⁻¹` over `𝔸_f`, conjugating `x* β x = ε·1` by `x⁻¹`
+  have hβ : β.map (algebraMap E 𝔸ᶠ[E]) = (zhatUnitsMap E ε : 𝔸ᶠ[E]) •
+      (star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
+    calc β.map (algebraMap E 𝔸ᶠ[E])
+        = star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+            (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x) *
+              ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
+          simp [← Matrix.mul_assoc, ← star_mul]
+      _ = _ := by rw [hε, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+  have hstar : algebraMap E 𝔸ᶠ[E] ∘ star b = star fun i ↦ algebraMap E 𝔸ᶠ[E] (b i) :=
+    funext fun i ↦ algebraMap_star_comm (b i)
+  have hmul : algebraMap E 𝔸ᶠ[E] ∘ (β *ᵥ a) =
+      β.map (algebraMap E 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i) :=
+    funext fun i ↦ RingHom.map_mulVec _ _ _ i
+  rw [RingHom.map_dotProduct, hstar, hmul, hβ]
+  simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct, star_eq_conjTranspose]
 
 /-- **Frames under similitudes**: if `x` is a frame for `β` and `c·g*g = ε'·1` with `c ∈ ℚ` and
 `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`. -/

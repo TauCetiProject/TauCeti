@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Heyting.Regular
 public import Mathlib.Order.Minimal
 public import Mathlib.Order.UpperLower.Principal
 public import Mathlib.Order.UpperLower.Closure
@@ -36,6 +37,9 @@ and antichains. These descriptions let us count monotone functions by counting a
 * `LowerSet.mem_compl_iff_forall_le_notMem`: `a ∈ sᶜ` if and only if no `b ≤ a` lies in `s`.
 * `LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem`: `a ∈ sᶜᶜ` if and only if every
   `b ≤ a` lies above an element of `s`.
+* `LowerSet.isRegular_iff`: `s` is regular, `sᶜᶜ = s`, if and only if it contains every `a` each
+  of whose lower bounds lies above an element of `s`.
+* `LowerSet.isCoinitial_union_compl`: every element lies above an element of `s` or of `sᶜ`.
 -/
 
 public section
@@ -123,5 +127,21 @@ theorem mem_compl_iff_forall_le_notMem : a ∈ sᶜ ↔ ∀ b ≤ a, b ∉ s := 
 bounds lies above some element of `s`. -/
 theorem mem_compl_compl_iff_forall_le_exists_le_mem : a ∈ sᶜᶜ ↔ ∀ b ≤ a, ∃ c ≤ b, c ∈ s := by
   simp only [mem_compl_iff_forall_le_notMem, not_forall, not_not, exists_prop]
+
+/-- A lower set `s` is regular, `sᶜᶜ = s`, if and only if it contains every element each of whose
+lower bounds lies above an element of `s`. -/
+theorem isRegular_iff : Heyting.IsRegular s ↔ ∀ a, (∀ b ≤ a, ∃ c ≤ b, c ∈ s) → a ∈ s := by
+  rw [Heyting.IsRegular, le_antisymm_iff, and_iff_left le_compl_compl, ← coe_subset_coe,
+    Set.subset_def]
+  simp only [SetLike.mem_coe, mem_compl_compl_iff_forall_le_exists_le_mem]
+
+/-- A lower set together with its pseudocomplement is coinitial: an element not in `sᶜ` lies above
+an element of `s`. In forcing, the conditions that force a property or are incompatible with all
+conditions forcing it are dense. -/
+theorem isCoinitial_union_compl (s : LowerSet α) : IsCoinitial ((s : Set α) ∪ ↑sᶜ) := fun a ↦ by
+  by_cases h : a ∈ sᶜ
+  · exact ⟨a, .inr h, le_rfl⟩
+  · obtain ⟨b, hba, hb⟩ := by simpa [mem_compl_iff_forall_le_notMem] using h
+    exact ⟨b, .inl hb, hba⟩
 
 end LowerSet

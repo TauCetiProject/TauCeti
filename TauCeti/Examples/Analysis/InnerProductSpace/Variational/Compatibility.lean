@@ -8,15 +8,16 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.Compatibility
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
+import TauCeti.Analysis.Normed.Operator.Coercive
 
 /-!
-# A finite-dimensional witness for the compatibility condition
+# Examples for the compatibility condition: an ℝ² witness and the coercive case
 
 The compatibility condition for a Gårding form `B` on a Hilbert space `V`
 (`IsCompactOperator.exists_forall_apply_eq_iff_of_garding`) says that `B(u, ·) = ℓ` is solvable
 exactly when `ℓ` vanishes on the **adjoint kernel** `{w | ∀ v, B(v, w) = 0}`, not on the kernel
-`{u | ∀ v, B(u, v) = 0}`. For a non-symmetric form the two differ. This file works out the
-smallest example, on `V = H = ℝ²` with `J = id`, which is compact since `ℝ²` is finite
+`{u | ∀ v, B(u, v) = 0}`. For a non-symmetric form the two differ. This file first works out
+the smallest example, on `V = H = ℝ²` with `J = id`, which is compact since `ℝ²` is finite
 dimensional, and the form
 
 `B(u, v) = ⟪L u, v⟫ = (u₀ + u₁) v₀`,  `L = [[1, 1], [0, 0]]`
@@ -42,6 +43,16 @@ dimensional, and the form
   (`exists_forall_witnessForm_eq_inner_one_zero_and_inner_ne_zero`). The problem with
   `f = (0, 1)`, which spans the adjoint kernel, has no solution
   (`not_exists_forall_witnessForm_eq_inner_zero_one`).
+
+It then treats the coercive case for a general real inner product space `V`.
+
+* A coercive form satisfies Gårding's inequality with the compact map `J = 0`
+  (`exists_garding_zero_of_isCoercive`), and its adjoint kernel is zero
+  (`IsCoercive.ker_flip_eq_bot`), so the compatibility condition is vacuous. The compatibility
+  theorem then recovers Lax–Milgram's existence statement `IsCoercive.exists_forall_eq` as its
+  special case with trivial adjoint kernel, and, since the kernel is zero too, its uniqueness
+  statement. Conversely, the nonzero adjoint kernel of `witnessForm` shows
+  again that it is not coercive.
 
 ## References
 
@@ -252,5 +263,57 @@ theorem exists_forall_witnessForm_eq_inner_one_zero_and_inner_ne_zero :
       ⟪(!₂[1, 0] : EuclideanSpace ℝ (Fin 2)), !₂[-1, 1]⟫ ≠ 0 := by
   refine ⟨⟨!₂[1, 0], (forall_witnessForm_eq_inner_one_zero_iff _).2 (by simp)⟩, ?_⟩
   simp [PiLp.inner_apply, Fin.sum_univ_two]
+
+/-! ### The coercive case
+
+A coercive form has zero adjoint kernel (`IsCoercive.ker_flip_eq_bot`), so the compatibility
+condition is vacuous. A coercive form also satisfies Gårding's inequality with the compact map
+`J = 0`, so the compatibility theorem applies to it and returns Lax–Milgram's existence theorem
+`IsCoercive.exists_forall_eq`: the coercive case is the special case of the Fredholm alternative
+with trivial adjoint kernel. Conversely, the nonzero adjoint kernel of `witnessForm` shows again
+that it is not coercive. -/
+
+section Coercive
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {B : V →L[ℝ] V →L[ℝ] ℝ}
+
+/-- A coercive form satisfies Gårding's inequality `C ‖w‖² ≤ B(w, w) + 0 · ‖J w‖²` with the
+compact map `J = 0`, in the form of the hypothesis of
+`IsCompactOperator.exists_forall_apply_eq_iff_of_garding`. -/
+theorem exists_garding_zero_of_isCoercive (hB : IsCoercive B) :
+    ∃ C, 0 < C ∧ ∀ w : V, C * ‖w‖ ^ 2 ≤ B w w + 0 * ‖(0 : V →L[ℝ] V) w‖ ^ 2 := by
+  obtain ⟨C, hC, h⟩ := hB
+  exact ⟨C, hC, fun w => by simpa [sq, mul_assoc] using h w⟩
+
+/-- For a coercive form the compatibility condition holds for every functional `ℓ`: the adjoint
+kernel is zero. -/
+example (hB : IsCoercive B) (ℓ : StrongDual ℝ V) : ∀ w, (∀ v, B v w = 0) → ℓ w = 0 :=
+  fun w hw => by
+    rw [hB.eq_zero_of_apply_self_eq_zero (hw w), map_zero]
+
+/-- **Lax–Milgram is the coercive case of the compatibility theorem.** For a coercive form the
+compatibility theorem, applied with `J = 0`, gives a solution of `B(u, ·) = ℓ` for every `ℓ`, as
+`IsCoercive.exists_forall_eq` does. -/
+example [CompleteSpace V] (hB : IsCoercive B) (ℓ : StrongDual ℝ V) : ∃ u, ∀ v, B u v = ℓ v := by
+  obtain ⟨C, hC, hgarding⟩ := exists_garding_zero_of_isCoercive hB
+  refine (isCompactOperator_zero.exists_forall_apply_eq_iff_of_garding hC hgarding ℓ).2
+    fun w hw => ?_
+  rw [hB.eq_zero_of_apply_self_eq_zero (hw w), map_zero]
+
+/-- The compatibility theorem's uniqueness statement also covers the coercive case: the kernel
+of a coercive form is zero. -/
+example [CompleteSpace V] (hB : IsCoercive B) (ℓ : StrongDual ℝ V) : ∃! u, ∀ v, B u v = ℓ v := by
+  obtain ⟨C, hC, hgarding⟩ := exists_garding_zero_of_isCoercive hB
+  exact isCompactOperator_zero.existsUnique_forall_apply_eq_of_garding hC hgarding
+    (fun u hu => hB.eq_zero_of_apply_self_eq_zero (hu u)) ℓ
+
+end Coercive
+
+/-- `witnessForm` is not coercive, because its adjoint kernel `span (0, 1)` is not zero. -/
+example : ¬IsCoercive witnessForm := fun h => by
+  have h₁ : (!₂[0, 1] : EuclideanSpace ℝ (Fin 2)) ∈ witnessForm.flip.ker :=
+    mem_ker_flip_witnessForm_iff.2 (by simp)
+  rw [h.ker_flip_eq_bot, Submodule.mem_bot] at h₁
+  simpa using congrArg (· 1) h₁
 
 end TauCeti.CompatibilityExamples

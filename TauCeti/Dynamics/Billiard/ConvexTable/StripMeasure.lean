@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.InvariantMeasure
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Dynamics.Billiard.ConvexTable.Jacobian
 import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # The billiard lift preserves `ds ⊗ sin δ dδ` on the strip
@@ -24,6 +24,11 @@ Jacobian determinant `sin δ / sin δ₁` (`TauCeti.ConvexTable.det_fderiv_billi
 change of variables formula turns `sin δ₁ dδ₁ ds₁` into `sin δ dδ ds`. This is the area preservation
 of the billiard lift, as a twist map of the strip, for the density `ρ = sin δ` (Bialy–Mironov,
 Section 2). Off the strip the measure vanishes and the values of `F` carry no meaning.
+
+In the coordinates `(s, y)`, `y = −cos δ`, where the lift reads `(s, y) ↦ (s₁, −cos δ₁)` with
+`(s₁, δ₁) = F(s, arccos(−y))`, the density becomes `ρ = 1`: the lift preserves Lebesgue measure on
+the open strip `ℝ × (−1, 1)` (`TauCeti.ConvexTable.measurePreserving_billiardLift_negCos`), since
+`δ ↦ −cos δ` carries `sin δ dδ` to `dy` (`TauCeti.map_neg_cos_sinAngleMeasure`).
 
 ## References
 
@@ -87,6 +92,19 @@ theorem measurePreserving_billiardLift (hk : 2 ≤ k) :
   have hsin₁ := Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2
   rw [T.det_fderiv_billiardLift hk hδ, abs_of_pos (div_pos hsin hsin₁),
     ← ENNReal.ofReal_mul (div_pos hsin hsin₁).le, div_mul_cancel₀ _ hsin₁.ne']
+
+/-- **The billiard lift preserves `ds dy` in the coordinates `(s, y)`, `y = −cos δ`.** For a table
+of class `C²`, the lift read through `(s, δ) ↦ (s, −cos δ)`, that is `(s, y) ↦ (s₁, −cos δ₁)` with
+`(s₁, δ₁) = F(s, arccos(−y))`, preserves Lebesgue measure on the open strip `ℝ × (−1, 1)`: the
+density `ρ = sin δ` of `TauCeti.ConvexTable.measurePreserving_billiardLift` becomes `ρ = 1`. -/
+theorem measurePreserving_billiardLift_negCos (hk : 2 ≤ k) :
+    MeasurePreserving
+      ((fun p : ℝ × ℝ => (p.1, -Real.cos p.2)) ∘ T.billiardLift ∘
+        fun q : ℝ × ℝ => (q.1, Real.arccos (-q.2)))
+      ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (-1) 1))
+      ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (-1) 1)) :=
+  measurePreserving_prodMap_neg_cos.comp
+    ((T.measurePreserving_billiardLift hk).comp measurePreserving_prodMap_arccos_neg)
 
 end ConvexTable
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
+public import TauCeti.RepresentationTheory.KLR.Parameters.Rescale
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 
 /-!
@@ -22,6 +23,10 @@ The polynomial vanishes for equal or disconnected colours. If the Cartan entry i
 it is the leading scalar `t i j`. In particular this gives braid defects `1` and `-1` for
 the oriented type `A₂` parameters `Q i j = u-v`, `Q j i = v-u`.
 
+Rescaling dot and crossing coordinates gives the corresponding braid-relation identity.
+The braid polynomial acquires the additional inverse dot scale of the outside colour,
+since its denominator uses a difference of two dots of that colour.
+
 ## References
 
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2.
@@ -31,7 +36,7 @@ public section
 
 namespace TauCeti.KLR.Parameters
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 variable {I k k' : Type*} [CommRing k] [CommRing k']
   {A : SymmetrizableDatum I} (P : Parameters A k)
@@ -106,6 +111,31 @@ theorem braidPolynomial_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
 theorem braidPolynomial_map (f : k →+* k') (i j : I) :
     (P.map f).braidPolynomial i j = MvPolynomial.map f (P.braidPolynomial i j) := by
   simp [braidPolynomial]
+
+/-- The braid polynomial in inverse dot coordinates. Its extra inverse dot scale comes
+from dividing by a difference of two variables of colour `i`. -/
+theorem braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
+    {i j : I} (h : i ≠ j) :
+    (P.rescale μ κ).braidPolynomial i j =
+      C ((κ i j h : k) * (κ j i h.symm : k) * ↑((μ i)⁻¹)) *
+        MvPolynomial.rescale ![(↑((μ i)⁻¹) : k), ↑((μ i)⁻¹), ↑((μ j)⁻¹)]
+          (P.braidPolynomial i j) := by
+  rw [braidPolynomial_def, Q_rescale P μ κ h,
+    firstDividedDifference_C_mul, firstDividedDifference_rescale, ← braidPolynomial_def]
+  simp only [map_mul, mul_assoc]
+
+/-- The braid-relation identity in the new dot coordinates, with the necessary
+inverse scale of the outside colour. -/
+theorem mvPolynomialRescale_braidPolynomial_rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ)
+    {i j : I} (h : i ≠ j) :
+    MvPolynomial.rescale ![(μ i : k), (μ i : k), (μ j : k)]
+        ((P.rescale μ κ).braidPolynomial i j) =
+      C ((κ i j h : k) * (κ j i h.symm : k) * ↑((μ i)⁻¹)) * P.braidPolynomial i j := by
+  rw [braidPolynomial_rescale P μ κ h, map_mul, algHom_C]
+  congr 1
+  apply MvPolynomial.rescale_rescale_of_mul_eq_one
+  intro r
+  fin_cases r <;> simp
 
 /-- For homogeneous parameters and connected colours the braid defect has degree
 `2dᵢ(-aᵢⱼ - 1)`. For equal or disconnected colours it vanishes.

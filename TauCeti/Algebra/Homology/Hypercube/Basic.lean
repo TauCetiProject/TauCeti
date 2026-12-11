@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Interval
 public import TauCeti.LinearAlgebra.Pi.Blocks
 public import TauCeti.LinearAlgebra.Pi.Idempotent
 public import TauCeti.RingTheory.Idempotents.Triangular
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # Hypercubes of chain complexes
@@ -38,6 +39,8 @@ squares to zero.
 * `TauCeti.ChainHypercube.ofTotal`: the hypercube whose arrows are the components of a
   square-zero endomorphism of `Π S, C S` that does not decrease the vertex.
 * `TauCeti.ChainHypercube.vertexDifferential`: the direct sum of the vertex differentials.
+* The negative `-H` of a hypercube `H`, with the arrows `-D_{S,T}`
+  (`TauCeti.ChainHypercube.arrow_neg`).
 
 ## Main results
 
@@ -47,8 +50,11 @@ squares to zero.
 * `TauCeti.ChainHypercube.sum_powerset_arrow_comp_arrow`: the relation in the form of Manolescu
   and Ozsváth, a sum over the vertices `S ∪ V` for `V ⊆ T \ S`.
 * `TauCeti.ChainHypercube.arrow_comp_arrow_self`,
-  `TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_of_covBy`: the relation on the
-  vertices and along the edges of the cube.
+  `TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_of_covBy`,
+  `TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert`: the relation
+  on the vertices, along the edges and on the square faces of the cube.
+* `TauCeti.ChainHypercube.arrow_comp_arrow_comm_of_insert_insert`: in characteristic two, the edge
+  maps around a square face whose corner vertices have no differential commute.
 * `TauCeti.ChainHypercube.isStrictlyTriangular_total_sub_vertexDifferential`: the arrows between
   distinct vertices form an endomorphism that is strictly triangular with respect to the
   coordinate idempotents of `Π S, C S` (`LinearMap.completeOrthogonalIdempotents_single_comp_proj`).
@@ -112,6 +118,32 @@ theorem sum_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) (hg : ∀ �
   Fintype.sum_eq_single S fun _ hU ↦
     comp_eq_zero_of_not_subset hf hg fun h ↦ hU (h.2.antisymm h.1)
 
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, if `f_{S,U}`
+vanishes for every `S ⊆ U ⊂ T`, the sum `∑_U g_{U,T} ∘ f_{S,U}` is the single term
+`g_{T,T} ∘ f_{S,T}`. -/
+theorem sum_comp_eq_self_comp (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0) {S T : Finset ι}
+    (h : ∀ ⦃U⦄, S ⊆ U → U ⊂ T → f S U = 0) : ∑ U, g U T ∘ₗ f S U = g T T ∘ₗ f S T :=
+  Fintype.sum_eq_single T fun U hU ↦ by
+    by_cases hUT : U ⊆ T
+    · by_cases hSU : S ⊆ U
+      · rw [h hSU (hUT.ssubset_of_ne hU), LinearMap.comp_zero]
+      · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hSU h'.1
+    · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hUT h'.2
+
+/-- For two families of maps between the vertices that vanish unless `S ⊆ T`, if `g_{U,T}`
+vanishes for every `S ⊂ U ⊆ T`, the sum `∑_U g_{U,T} ∘ f_{S,U}` is the single term
+`g_{S,T} ∘ f_{S,S}`. -/
+theorem sum_comp_eq_comp_self (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0)
+    (hg : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0) {S T : Finset ι}
+    (h : ∀ ⦃U⦄, S ⊂ U → U ⊆ T → g U T = 0) : ∑ U, g U T ∘ₗ f S U = g S T ∘ₗ f S S :=
+  Fintype.sum_eq_single S fun U hU ↦ by
+    by_cases hSU : S ⊆ U
+    · by_cases hUT : U ⊆ T
+      · rw [h (hSU.ssubset_of_ne (Ne.symm hU)) hUT, LinearMap.zero_comp]
+      · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hUT h'.2
+    · exact comp_eq_zero_of_not_subset hf hg fun h' ↦ hSU h'.1
+
 end Triangular
 
 variable {R C} (H : ChainHypercube R C)
@@ -163,6 +195,55 @@ theorem arrow_comp_arrow_add_arrow_comp_arrow_of_covBy {S T : Finset ι} (hST : 
   rintro U ⟨hUT, hUS⟩
   refine H.arrow_comp_arrow_eq_zero fun h ↦ ?_
   rcases hST.wcovBy.eq_or_eq h.1 h.2 with rfl | rfl <;> simp_all
+
+/-- **The relation on a square face**: from `S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, the
+two composites of edge arrows around the square, `D_{S ∪ {a},T} ∘ D_{S,S ∪ {a}}` and
+`D_{S ∪ {b},T} ∘ D_{S,S ∪ {b}}`, sum to minus the terms `D_{T,T} ∘ D_{S,T} + D_{S,T} ∘ D_{S,S}`, so
+the diagonal arrow `D_{S,T}` is a null-homotopy of the sum of the two composites. -/
+theorem arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert [DecidableEq ι] {S : Finset ι}
+    {a b : ι} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) :
+    H.arrow (insert a S) (insert a (insert b S)) ∘ₗ H.arrow S (insert a S) +
+        H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S) +
+      (H.arrow (insert a (insert b S)) (insert a (insert b S)) ∘ₗ
+          H.arrow S (insert a (insert b S)) +
+        H.arrow S (insert a (insert b S)) ∘ₗ H.arrow S S) = 0 := by
+  -- The vertices `S ∪ V` for `V ⊆ {a, b}` are `S`, `S ∪ {b}`, `S ∪ {a}` and `S ∪ {a, b}`.
+  have hV (F : Finset ι → (C S →ₗ[R] C (insert a (insert b S)))) :
+      ∑ V ∈ (insert a (insert b S) \ S).powerset, F (S ∪ V) =
+        F S + F (insert b S) + (F (insert a S) + F (insert a (insert b S))) := by
+    simp only [insert_sdiff_of_notMem _ ha, insert_sdiff_of_notMem _ hb, Finset.sdiff_self,
+      sum_powerset_insert, mem_insert, hab, notMem_empty, or_false, not_false_eq_true,
+      powerset_empty, sum_singleton, Finset.union_empty, Finset.union_insert]
+  rw [← (hV fun U ↦ H.arrow U _ ∘ₗ H.arrow S U).symm.trans
+    (H.sum_powerset_arrow_comp_arrow ((subset_insert _ _).trans (subset_insert _ _)))]
+  ac_rfl
+
+/-- **Edge maps around a square anticommute when the corner vertices have no differential**: from
+`S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, if `D_{S,S} = 0` and `D_{T,T} = 0` then the two
+composites of edge arrows around the square sum to zero. -/
+theorem arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert [DecidableEq ι] {S : Finset ι}
+    {a b : ι} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) (hS : H.arrow S S = 0)
+    (hT : H.arrow (insert a (insert b S)) (insert a (insert b S)) = 0) :
+    H.arrow (insert a S) (insert a (insert b S)) ∘ₗ H.arrow S (insert a S) +
+      H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S) = 0 := by
+  simpa [hS, hT] using H.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert ha hb hab
+
+/-- **Edge maps around a square commute in characteristic two when the corner vertices have no
+differential**: over a ring with `2 = 0`, from `S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, if
+`D_{S,S} = 0` and `D_{T,T} = 0` then the two composites of edge arrows around the square agree. -/
+theorem arrow_comp_arrow_comm_of_insert_insert [DecidableEq ι] (h2 : (2 : R) = 0) {S : Finset ι}
+    {a b : ι} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) (hS : H.arrow S S = 0)
+    (hT : H.arrow (insert a (insert b S)) (insert a (insert b S)) = 0) :
+    H.arrow (insert a S) (insert a (insert b S)) ∘ₗ H.arrow S (insert a S) =
+      H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S) := by
+  ext x
+  set y := (H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S)) x
+  have hy : y + y = 0 := by rw [← two_smul R, h2, zero_smul]
+  have hx := LinearMap.congr_fun (H.arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert ha hb
+    hab hS hT) x
+  rw [LinearMap.add_apply, LinearMap.zero_apply] at hx
+  -- `y` is its own additive inverse, and additive inverses in a monoid are unique.
+  exact left_neg_eq_right_neg hx hy
 
 /-! ### The total complex -/
 
@@ -269,6 +350,10 @@ differential. -/
 def vertexDifferential : Module.End R ((S : Finset ι) → C S) :=
   LinearMap.piMap fun S ↦ H.arrow S S
 
+/-- The vertex differential is the coordinatewise map of the diagonal arrows. -/
+theorem vertexDifferential_def : H.vertexDifferential = LinearMap.piMap fun S ↦ H.arrow S S :=
+  (rfl)
+
 @[simp]
 theorem vertexDifferential_apply (x : (S : Finset ι) → C S) (S : Finset ι) :
     H.vertexDifferential x S = H.arrow S S (x S) := by
@@ -329,6 +414,59 @@ theorem isStrictlyTriangular_total_sub_vertexDifferential {R : Type*} [Semiring 
   · rw [H.arrow_eq_zero fun h' ↦ hST (lt_of_le_of_ne h' h),
       H.proj_comp_vertexDifferential_comp_single_of_ne h]
 
+/-- The component from `S` to `T` of the arrows between distinct vertices vanishes unless
+`S ⊂ T`. -/
+theorem proj_comp_total_sub_vertexDifferential_comp_single_of_not_ssubset {R : Type*} [Semiring R]
+    [DecidableEq ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
+    (H : ChainHypercube R C) {S T : Finset ι} (h : ¬S ⊂ T) :
+    LinearMap.proj T ∘ₗ (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S = 0 :=
+  (LinearMap.single_comp_proj_mul_mul_single_comp_proj_eq_zero_iff R C _ S T).1
+    (H.isStrictlyTriangular_total_sub_vertexDifferential.mul_mul_eq_zero h)
+
+/-- Between distinct vertices, the component of the arrows between distinct vertices is the arrow
+of `H`. -/
+theorem proj_comp_total_sub_vertexDifferential_comp_single_of_ne {R : Type*} [Semiring R]
+    [DecidableEq ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
+    (H : ChainHypercube R C) {S T : Finset ι} (h : S ≠ T) :
+    LinearMap.proj T ∘ₗ (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S =
+      H.arrow S T := by
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, proj_comp_total_comp_single,
+    H.proj_comp_vertexDifferential_comp_single_of_ne h, sub_zero]
+
 end ChainHypercube
 
 end TauCeti
+
+/-! ### The negative of a hypercube -/
+
+namespace TauCeti.ChainHypercube
+
+variable {R ι : Type*} [Semiring R] [Fintype ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)]
+  [∀ S, Module R (C S)]
+
+/-- The **negative** of a hypercube has the arrows `-D_{S,T}`. The hypercube relation is
+quadratic in the arrows, so they satisfy it again. Its vertex complexes are those of the
+hypercube with the differentials negated. -/
+instance : Neg (ChainHypercube R C) where
+  neg H :=
+    { arrow S T := -H.arrow S T
+      arrow_eq_zero S T h := by rw [H.arrow_eq_zero h, neg_zero]
+      sum_arrow_comp_arrow_of_subset S T h := by
+        simpa only [LinearMap.neg_comp, LinearMap.comp_neg, neg_neg] using
+          H.sum_arrow_comp_arrow_of_subset h }
+
+@[simp]
+theorem arrow_neg (H : ChainHypercube R C) (S T : Finset ι) : (-H).arrow S T = -H.arrow S T :=
+  (rfl)
+
+/-- The total differential of the negative of a hypercube is the negative of its total
+differential. -/
+@[simp]
+theorem total_neg (H : ChainHypercube R C) : (-H).total = -H.total := by
+  ext x T
+  simp [Finset.sum_neg_distrib]
+
+instance : InvolutiveNeg (ChainHypercube R C) where
+  neg_neg H := ChainHypercube.ext <| funext₂ fun S T ↦ by simp
+
+end TauCeti.ChainHypercube

@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
+import Mathlib.Order.SuccPred.Nat
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # `lim` and `lim¹` of a tower in a preadditive category
@@ -36,6 +38,8 @@ eventually isomorphisms. None of this uses exactness of products.
   induced by a morphism of towers, with their identity and composition laws.
 * `CategoryTheory.Functor.towerLimMapIso`, `CategoryTheory.Functor.towerLimOneMapIso`: the
   isomorphisms induced by an isomorphism of towers.
+* `CategoryTheory.Functor.isIso_towerLimCone_π_app`: if the transitions from index `n` on are
+  isomorphisms, so is the projection `lim F ⟶ Fₙ`.
 * `CategoryTheory.Functor.IsProZero.isZero_towerLim`,
   `CategoryTheory.Functor.IsProZero.isZero_towerLimOne`: pro-zero towers have `lim = lim¹ = 0`.
 * `CategoryTheory.Functor.isSplitEpi_towerDifference_of_le`,
@@ -91,6 +95,14 @@ abbrev towerLimCone : Cone F :=
 def isLimitTowerLimCone : IsLimit F.towerLimCone :=
   isLimitConeOfTowerDifference (c := KernelFork.ofι (kernel.ι _) (kernel.condition _))
     (kernelIsKernel F.towerDifference)
+
+/-- If the transitions `F_{m+1} ⟶ F_m` of a tower are isomorphisms for `m ≥ n`, the projection
+`lim F ⟶ Fₙ` is an isomorphism. -/
+theorem isIso_towerLimCone_π_app (n : ℕ)
+    (h : ∀ m, n ≤ m → IsIso (F.map (homOfLE (Nat.le_succ m)).op)) :
+    IsIso (F.towerLimCone.π.app (op n)) :=
+  (isEventuallyConstantTo_of_isIso_map_succ (F := F) (m := n) fun m hm ↦ h m hm).isIso_π_of_isLimit
+    F.isLimitTowerLimCone
 
 /-- `towerLim F` is isomorphic to the categorical limit of the tower. -/
 def towerLimIsoLimit [HasLimit F] : F.towerLim ≅ limit F :=
@@ -192,6 +204,25 @@ lemma π_towerLimOneMap [HasCokernel F.towerDifference] [HasCokernel G.towerDiff
     cokernel.π F.towerDifference ≫ towerLimOneMap α =
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ cokernel.π G.towerDifference := by
   simp [towerLimOneMap]
+
+/-- The morphism induced on `lim` by an integer multiple of a morphism of towers is that multiple
+of the induced morphism. -/
+@[simp]
+lemma towerLimMap_zsmul [HasKernel F.towerDifference] [HasKernel G.towerDifference]
+    (k : ℤ) (α : F ⟶ G) : towerLimMap (k • α) = k • towerLimMap α := by
+  ext
+  simp [towerLimMap]
+
+/-- The morphism induced on `lim¹` by an integer multiple of a morphism of towers is that multiple
+of the induced morphism. -/
+@[simp]
+lemma towerLimOneMap_zsmul [HasCokernel F.towerDifference] [HasCokernel G.towerDifference]
+    (k : ℤ) (α : F ⟶ G) : towerLimOneMap (k • α) = k • towerLimOneMap α := by
+  refine coequalizer.hom_ext ?_
+  rw [π_towerLimOneMap, Preadditive.comp_zsmul, π_towerLimOneMap, ← Preadditive.zsmul_comp]
+  congr 1
+  ext n
+  simp
 
 /-- The isomorphism `lim F ≅ lim G` induced by an isomorphism of towers. -/
 @[expose, simps]

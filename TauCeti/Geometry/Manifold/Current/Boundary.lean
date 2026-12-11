@@ -251,6 +251,16 @@ theorem formEquiv_extDerivWedgeCLM_apply (ρ : C^∞⟮I, M; ℝ⟯) (s : TestFo
   rw [extDerivWedgeCLM, formEquiv_smoothFormOperatorCLM_apply, SmoothForm.extDerivWedgeₗ_apply,
     SmoothBundleForm.coe_ofContMDiffSection]
 
+/-- `dρ ∧ s` vanishes wherever `s` does. -/
+theorem tsupport_extDerivWedgeCLM_subset (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
+    closure {x | extDerivWedgeCLM ρ s x ≠ 0} ⊆ closure {x | s x ≠ 0} := by
+  refine closure_mono fun x hx hs ↦ hx ?_
+  rw [← formEquiv_apply_eq_zero_iff]
+  ext v
+  rw [formEquiv_extDerivWedgeCLM_apply, RoughForm.wedge_apply,
+    (formEquiv_apply_eq_zero_iff (s := s)).2 hs]
+  simp
+
 /-- **The Leibniz rule** `d (ρ s) = dρ ∧ s + ρ ds` for a smooth function `ρ` times a test form
 `s`. -/
 theorem extDerivCLM_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :

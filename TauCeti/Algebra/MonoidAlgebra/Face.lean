@@ -62,6 +62,13 @@ noncomputable def faceIdeal (F : AddSubmonoid M) (R : Type*) [CommSemiring R] :
 theorem faceIdeal_def (F : AddSubmonoid M) (R : Type*) [CommSemiring R] :
     F.faceIdeal R = Ideal.span (of' R M '' (F : Set M)ᶜ) := (rfl)
 
+/-- An ideal contains the face ideal exactly when it contains every coefficient-one monomial
+whose exponent lies outside the submonoid. -/
+theorem faceIdeal_le_iff (F : AddSubmonoid M) (I : Ideal (AddMonoidAlgebra R M)) :
+    F.faceIdeal R ≤ I ↔ ∀ m ∉ F, single m 1 ∈ I := by
+  rw [faceIdeal_def, Ideal.span_le, Set.image_subset_iff]
+  simp only [Set.subset_def, Set.mem_compl_iff, SetLike.mem_coe, Set.mem_preimage, of'_apply]
+
 /-- Restriction to a face: retain monomials on the face and kill those outside it. -/
 noncomputable def faceRestriction (F : AddSubmonoid M) (hF : F.AddSaturated)
     (R : Type*) [CommSemiring R] : AddMonoidAlgebra R M →ₐ[R] AddMonoidAlgebra R F := by

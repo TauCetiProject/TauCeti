@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
@@ -37,6 +38,20 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   form and `F_(A + b) = F_A + d_A b + ½ [b ∧ b]` (`TauCeti.gaugeCurvature_add_smul`). The curvatures
   and `[b ∧ b]` are tensorial, so `d_A b` is
   (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`).
+* **The infinitesimal gauge action.** For a `𝔤`-valued function `ξ` on the total space, the maps
+  `x ↦ exp(t ξ(x))` are gauge functions when `ξ` is tensorial
+  (`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). The map
+  `Φ_t : x ↦ x · exp(t ξ(x))`, a gauge transformation when `ξ` is tensorial, pulls a connection
+  form back to
+  `Φ_t^* A = Ad(exp(-t ξ)) A + exp(t ξ)^* θ`, for the left Maurer–Cartan form `θ`. The first term
+  has velocity `-[ξ, A] = [A, ξ]` at `t = 0` and the second the differential `dξ`
+  (`TauCeti.hasDerivAt_mpullback_mulInvariantExp_smul_leftMaurerCartanForm`), so
+  `d/dt|_(t=0) Φ_t^* A = d_A ξ`
+  (`TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul`). For the left
+  action `g · A = Φ_(g⁻¹)^* A` the generator of `ξ` is therefore `-d_A ξ`
+  (`TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul`), the
+  generator of the curvature moment map in
+  `TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle`.
 
 ## Main definitions
 
@@ -61,6 +76,9 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
 * `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
   `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B` for the pairing on the base.
+* `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul`,
+  `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul`: the
+  infinitesimal gauge action is `d_A ξ` for the right action and `-d_A ξ` for the left action.
 
 ## References
 
@@ -180,10 +198,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField
   have hfγ : f ∘ γ = fun u ↦
       Lie.tangentAd (I := IG) (mulInvariantExp (I := IG) (G := G) (u • -ζ)) (f x) := by
     funext u
-    have h := hξ.apply_mfderiv_op_smul (mulInvariantExp (u • ζ)) x 0
-    rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦
-        op (mulInvariantExp (I := IG) (G := G) (u • ζ)) • y) x ((0 : Fin 0 → _) i)) = 0 from
-      Subsingleton.elim _ _] at h
+    have h := hξ.apply_op_smul_zero (mulInvariantExp (u • ζ)) x
     simp only [comp_apply, hγdef, hf]
     rw [h, smul_neg, mulInvariantExp_neg]
     exact (Lie.tangentAd_apply _ _).symm
@@ -328,5 +343,79 @@ theorem adPairing_adCovariantExtDeriv {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
   exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (Lie.skew_of_eq_lie hβ) A b ξ).symm
 
 end Bundled
+
+/-! ### The infinitesimal gauge action -/
+
+section Infinitesimal
+
+variable [IB.Boundaryless] [IG.Boundaryless] [T2Space G]
+  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+omit [IB.Boundaryless] in
+/-- **The infinitesimal gauge action is the covariant derivative.** For a connection form `A` and a
+smooth `𝔤`-valued function `ξ` on the total space, the maps `Φ_t : x ↦ x · exp(t ξ(x))` move `A`
+with velocity `d_A ξ = dξ + [A, ξ]` at `t = 0`: `d/dt|_(t=0) (Φ_t^* A)(v) = (d_A ξ)(v)`. When `ξ`
+is tensorial, the `Φ_t` are gauge transformations
+(`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). -/
+theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x) :
+    HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback
+        (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G) (t • ξ.val y 0 : GroupLieAlgebra IG G))
+        (contMDiff_gaugeMap (t • ξ).contMDiff_apply_zero.mulInvariantExp) A).val
+          x ![v])
+      ((gaugeCovariantDeriv β A ξ).val x ![v]) 0 := by
+  set X : GroupLieAlgebra IG G := ξ.val x 0
+  set w : GroupLieAlgebra IG G := A.val x ![v]
+  -- `Φ_t^* A = Ad(exp(t ξ)⁻¹) A + exp(t ξ)^* θ`, for the left Maurer–Cartan form `θ`.
+  have hsplit (t : ℝ) := hA.mpullback_gaugeMap_apply_sub_mpullback_apply
+    ((t • ξ).contMDiff_apply_zero.mulInvariantExp (G := G)) x v
+  -- The adjoint term has velocity `ad(-X) w = [w, X]`.
+  -- The values are read in the model space `EG` of the Lie algebra, as in `hsplit`.
+  have had : HasDerivAt (fun t : ℝ ↦ show EG from Lie.adjointContinuousLinearMap (I := IG)
+      (mulInvariantExp (I := IG) (G := G) (t • X))⁻¹ w) (β w X) 0 := by
+    have h := Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := IG) (G := G) (-X) w
+    simp only [smul_neg, mulInvariantExp_neg, Lie.tangentAd_apply] at h
+    exact h.congr_deriv ((LieAlgebra.ad_apply ℝ (GroupLieAlgebra IG G) _ _).trans
+      ((neg_lie _ _).trans ((lie_skew _ _).trans (hβ _ _).symm)))
+  -- The Maurer–Cartan term has velocity `dξ`.
+  have hmc := hasDerivAt_mpullback_mulInvariantExp_smul_leftMaurerCartanForm (I := IG) (G := G)
+    ξ.contMDiff_apply_zero x v
+  refine ((had.add hmc).congr_deriv ?_).congr_of_eventuallyEq
+    (.of_forall fun t ↦ sub_eq_iff_eq_add.1 (hsplit t))
+  rw [gaugeCovariantDeriv_val, ← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
+    mvfderiv_apply_eq_mfderiv_apply]
+  exact add_comm _ _
+
+omit [IB.Boundaryless] in
+/-- **The infinitesimal generator of the left gauge action** is `ξ_A = -d_A ξ`. With the left
+convention `g · A = Φ_(g⁻¹)^* A`, the maps `g_t = exp(t ξ)` move a connection form `A` with
+velocity `-d_A ξ` at `t = 0`: `d/dt|_(t=0) (Φ_(g_t⁻¹)^* A)(v) = -(d_A ξ)(v)`. When `ξ` is
+tensorial, the `g_t` are gauge functions
+(`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). -/
+theorem hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x) :
+    HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback
+        (gaugeMap fun y ↦ (mulInvariantExp (I := IG) (G := G)
+          (t • ξ.val y 0 : GroupLieAlgebra IG G))⁻¹)
+        (contMDiff_gaugeMap (t • ξ).contMDiff_apply_zero.mulInvariantExp.inv) A).val
+          x ![v])
+      (-(gaugeCovariantDeriv β A ξ).val x ![v]) 0 := by
+  have h := hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul hβ hA (-ξ) x v
+  rw [map_neg] at h
+  refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+  refine congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 ↦ φ.val x ![v])
+    (SmoothForm.mpullback_congr _ _ (congrArg gaugeMap (funext fun y ↦ ?_)) A)
+  -- `exp(t X)⁻¹ = exp(t (-X))`, stated in the Lie algebra rather than in the fibres of the trivial
+  -- bundle where the values of `ξ` live.
+  have key : ∀ X : GroupLieAlgebra IG G,
+      (mulInvariantExp (I := IG) (G := G) (t • X))⁻¹ = mulInvariantExp (t • -X) := fun X ↦ by
+    rw [smul_neg, mulInvariantExp_neg]
+  exact key _
+
+end Infinitesimal
 
 end TauCeti.PrincipalBundle

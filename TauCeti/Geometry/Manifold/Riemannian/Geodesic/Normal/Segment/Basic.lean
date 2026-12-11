@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
@@ -69,10 +70,15 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 * `TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog_of_forall_isNormalDomain`: when
   every tangent ball of radius `r` is a normal domain, the segments are smooth on the pairs at
   distance less than `r`.
+* `TauCeti.Manifold.IsNormalDomain.norm_curveVelocity_riemannianExp_smul_riemannianLog`:
+  the short normal geodesic has constant speed equal to the distance between its endpoints.
 * `TauCeti.Manifold.contMDiffOn_norm_riemannianLog_sq`,
   `TauCeti.Manifold.contMDiffOn_toReal_edist_sq`,
-  `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`: the squared norm of the logarithm and the squared
-  Riemannian distance are jointly smooth in both endpoints.
+  `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`, `TauCeti.Manifold.contMDiffAt_dist_sq`: the
+  squared norm of the logarithm and the squared Riemannian distance are jointly smooth in both
+  endpoints.
+* `TauCeti.Manifold.contMDiffAt_dist_sq_apply`: hence the squared distance between two
+  coordinates of a finite tuple of points is smooth on the product manifold.
 * `TauCeti.Manifold.contMDiffAt_toReal_edist`: away from the diagonal, so is the Riemannian
   distance itself.
 * `IsCompact.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog`,
@@ -94,7 +100,7 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 public section
 
 open Bundle Manifold Set Function
-open scoped ContDiff Manifold Topology
+open scoped ContDiff ENNReal Manifold TauCeti Topology
 
 namespace TauCeti.Manifold
 
@@ -269,6 +275,38 @@ variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {W : Set M} {r : ℝ}
 
+/-- The short geodesic interpolation on a normal ball has constant speed equal to the
+distance between the two endpoints. -/
+theorem IsNormalDomain.norm_curveVelocity_riemannianExp_smul_riemannianLog
+    {x y : M} {r : ℝ} (h : IsNormalDomain I M x (Metric.ball 0 r))
+    (hy : edist x y < ENNReal.ofReal r) {t : ℝ} (ht : t ∈ Icc 0 1) :
+    ‖curveVelocity I (fun s : ℝ ↦
+      riemannianExp I M x (s • riemannianLog I M x (Metric.ball 0 r) y)) t‖ =
+      (edist x y).toReal := by
+  have hy' := h.mem_image_riemannianExp_ball_of_edist_lt subset_rfl hy
+  have hlog := riemannianLog_mem hy'
+  calc
+    _ = ‖curveVelocity I (maximalGeodesic I M x (riemannianLog I M x (Metric.ball 0 r) y)) t‖ :=
+      congrArg (fun f : ℝ → M ↦ ‖curveVelocity I f t‖) (funext (riemannianExp_smul x _))
+    _ = ‖riemannianLog I M x (Metric.ball 0 r) y‖ :=
+      norm_curveVelocity_maximalGeodesic (h.mem_geodesicInterval hlog ht.1 ht.2)
+    _ = (edist x y).toReal := by
+      rw [h.edist_eq_enorm_riemannianLog_of_mem_ball subset_rfl hy', toReal_eNorm]
+
+omit [IsRiemannianManifold I M] in
+/-- The short normal geodesic is differentiable at every parameter in the unit interval. -/
+theorem IsNormalDomain.mdifferentiableAt_riemannianExp_smul_riemannianLog
+    {x y : M} (h : IsNormalDomain I M x (Metric.ball 0 r))
+    (hy : y ∈ riemannianExp I M x '' Metric.ball 0 r) {t : ℝ} (ht : t ∈ Icc 0 1) :
+    MDifferentiableAt 𝓘(ℝ) I
+      (fun s : ℝ ↦ riemannianExp I M x (s • riemannianLog I M x (Metric.ball 0 r) y)) t := by
+  let w := riemannianLog I M x (Metric.ball 0 r) y
+  have hd := h.subset_expDomain (h.smul_mem (riemannianLog_mem hy) ht.1 ht.2)
+  have hline : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, TangentSpace I x) (fun s : ℝ ↦ s • w) t :=
+    ((hasDerivAt_id t).smul_const w).differentiableAt.mdifferentiableAt
+  exact (((contMDiffOn_riemannianExp x).contMDiffAt
+    ((isOpen_expDomain x).mem_nhds hd)).mdifferentiableAt (by simp)).comp t hline
+
 /-- The pairs `(x, y)` with `x ∈ W` and `y` in the normal neighbourhood `exp_x '' B(0, r)` are the
 pairs with `x ∈ W` at distance less than `r`, when the tangent ball of radius `r` at every point
 of `W` is a normal domain. -/
@@ -373,5 +411,34 @@ theorem exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog [CompactSpace M]
   exact ⟨r, hr, fun q ↦ hW q (mem_univ q), fun x ↦ h x (mem_univ x)⟩
 
 end Metric
+
+section MetricSpace
+
+variable
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] {W : Set M} {r : ℝ}
+
+/-- **The squared Riemannian distance is jointly smooth in both endpoints**, in metric form: at
+every pair `(x, y)` with `x` in an open uniformly normal set `W` of radius `r` and `dist x y < r`,
+the squared distance `z ↦ dist z.1 z.2 ^ 2` is smooth. -/
+theorem contMDiffAt_dist_sq (hWo : IsOpen W)
+    (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) {x y : M} (hx : x ∈ W)
+    (hxy : dist x y < r) :
+    ContMDiffAt (I.prod I) 𝓘(ℝ) ∞ (fun z : M × M ↦ dist z.1 z.2 ^ 2) (x, y) := by
+  simpa only [dist_edist] using contMDiffAt_toReal_edist_sq hWo hW hx (edist_lt_ofReal.2 hxy)
+
+/-- The squared distance between two vertices `q i` and `q j` of a tuple is smooth in the tuple,
+where they are closer than a radius whose tangent balls are normal domains. -/
+theorem contMDiffAt_dist_sq_apply {ι : Type*} [Fintype ι]
+    (hr : ∀ x : M, IsNormalDomain I M x (Metric.ball 0 r)) {q : ι → M} {i j : ι}
+    (hq : dist (q i) (q j) < r) :
+    ContMDiffAt (ModelWithCorners.pi fun _ : ι ↦ I) 𝓘(ℝ) ∞
+      (fun q : ι → M ↦ dist (q i) (q j) ^ 2) q :=
+  (contMDiffAt_dist_sq isOpen_univ (fun x _ ↦ hr x) (mem_univ _) hq).comp
+    (f := fun q : ι → M ↦ (q i, q j)) q (contMDiff_apply.prodMk contMDiff_apply).contMDiffAt
+
+end MetricSpace
 
 end TauCeti.Manifold

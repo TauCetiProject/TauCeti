@@ -61,6 +61,9 @@ of `H`.
   the variable.
 * `TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add`: Cerf's normal form of a family of
   functions of one variable near a birth.
+* `TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add_of_mul_ne_zero`: the same near a
+  birth or a death, with the signs of the third derivative and of the parameter derivative
+  arbitrary.
 
 ## References
 
@@ -513,5 +516,105 @@ theorem exists_contDiffAt_apply_eq_birthDeathPotential_add {k : ℕ} {t x : ℝ}
     simp only [add_sub_cancel] at hp
     rw [hpG] at hp
     exact hp
+
+/-- Cerf's normal form at a birth–death point with positive third derivative, whatever the sign of
+the parameter derivative `∂ₛ (g s)'(x)`: when it is positive, apply
+`TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add` to the reversed family
+`s ↦ g (2 t - s)`. -/
+private theorem exists_contDiffAt_apply_eq_birthDeathPotential_add_of_pos {k : ℕ} {t x : ℝ}
+    (hg : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry g) (t, x)) (h1 : deriv (g t) x = 0)
+    (h2 : deriv (deriv (g t)) x = 0) (h3 : 0 < deriv (deriv (deriv (g t))) x)
+    (hμ : deriv (fun s ↦ deriv (g s) x) t ≠ 0) :
+    ∃ (σ c : ℝ → ℝ) (φ : ℝ → ℝ → ℝ), ContDiff ℝ (k + 1 : ℕ) σ ∧ ContDiff ℝ (k + 1 : ℕ) c ∧
+      σ t = 0 ∧ deriv σ t * deriv (fun s ↦ deriv (g s) x) t < 0 ∧
+      ContDiffAt ℝ (k + 1 : ℕ) (uncurry φ) (t, 0) ∧ φ t 0 = x ∧ 0 < deriv (φ t) 0 ∧
+      ∀ᶠ p in 𝓝 (t, 0), g p.1 (φ p.1 p.2) = birthDeathPotential (σ p.1) p.2 + c p.1 := by
+  rcases hμ.lt_or_gt with hμ | hμ
+  · obtain ⟨σ, c, φ, hσ, hc, hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=
+      exists_contDiffAt_apply_eq_birthDeathPotential_add hg h1 h2 h3 hμ
+    exact ⟨σ, c, φ, hσ, hc, hσ0, mul_neg_of_pos_of_neg hσd hμ, hφ, hφ0, hφd, hφeq⟩
+  -- Reverse the parameter around `t`.
+  have ht : 2 * t - t = t := by ring
+  have hr : ContDiff ℝ ⊤ fun p : ℝ × ℝ ↦ (2 * t - p.1, p.2) := by fun_prop
+  have hg' : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry fun s ↦ g (2 * t - s)) (t, x) :=
+    (by rwa [ht] : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry g) (2 * t - t, x)).comp (t, x)
+      (hr.contDiffAt.of_le le_top)
+  have hμ' : deriv (fun s ↦ deriv (g (2 * t - s)) x) t = -deriv (fun s ↦ deriv (g s) x) t := by
+    rw [deriv_comp_const_sub (fun s ↦ deriv (g s) x), ht]
+  obtain ⟨σ, c, φ, hσ, hc, hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=
+    exists_contDiffAt_apply_eq_birthDeathPotential_add hg' (by rwa [ht]) (by rwa [ht])
+      (by rwa [ht]) (by rw [hμ']; exact neg_neg_of_pos hμ)
+  refine ⟨fun s ↦ σ (2 * t - s), fun s ↦ c (2 * t - s), fun s ↦ φ (2 * t - s),
+    hσ.comp (contDiff_const.sub contDiff_id), hc.comp (contDiff_const.sub contDiff_id),
+    by simp only [ht, hσ0], ?_, ?_, by simp only [ht, hφ0], by simpa only [ht] using hφd, ?_⟩
+  · rw [deriv_comp_const_sub, ht]
+    exact mul_neg_of_neg_of_pos (neg_neg_of_pos hσd) hμ
+  · exact (by rwa [ht] : ContDiffAt ℝ (k + 1 : ℕ) (uncurry φ) (2 * t - t, 0)).comp (t, 0)
+      (hr.contDiffAt.of_le le_top)
+  · have hT : Tendsto (fun p : ℝ × ℝ ↦ (2 * t - p.1, p.2)) (𝓝 (t, 0)) (𝓝 (t, 0)) :=
+      hr.continuous.tendsto' _ _ (by rw [ht])
+    filter_upwards [hT.eventually hφeq] with p hp
+    simpa only [sub_sub_cancel] using hp
+
+/-- **Cerf's normal form of a birth or a death in one variable.** Let `g s : ℝ → ℝ` be a
+one-parameter family of functions of one variable, jointly of class `C^{2k + 14}` near `(t, x)`,
+with a birth–death point at `(t, x)`: `(g t)'(x) = (g t)''(x) = 0` and
+`(g t)'''(x) · ∂ₛ (g s)'(x) ≠ 0` at `s = t`. Then near `(t, x)` the family is the birth–death
+model `y ↦ y³ / 3 - σ y` after a change of the parameter, a change of the variable and the
+addition of a constant: there are `σ` and `c` of class `C^{k + 1}`, with `σ(t) = 0`, and `φ`,
+jointly of class `C^{k + 1}` near `(t, 0)`, with `φ t 0 = x` and `∂_y φ (t, 0) ≠ 0`, such that
+
+`g s (φ s y) = y³ / 3 - σ(s) y + c(s)`
+
+for `(s, y)` near `(t, 0)`. The derivative `σ'(t)` is nonzero, of the sign opposite to
+`(g t)'''(x) · ∂ₛ (g s)'(x)`; as the model has the two critical points `±√σ` for `σ > 0` and none
+for `σ < 0`, the event is a birth when this product is negative and a death when it is positive. -/
+theorem exists_contDiffAt_apply_eq_birthDeathPotential_add_of_mul_ne_zero {k : ℕ} {t x : ℝ}
+    (hg : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry g) (t, x)) (h1 : deriv (g t) x = 0)
+    (h2 : deriv (deriv (g t)) x = 0)
+    (h3 : deriv (deriv (deriv (g t))) x * deriv (fun s ↦ deriv (g s) x) t ≠ 0) :
+    ∃ (σ c : ℝ → ℝ) (φ : ℝ → ℝ → ℝ), ContDiff ℝ (k + 1 : ℕ) σ ∧ ContDiff ℝ (k + 1 : ℕ) c ∧
+      σ t = 0 ∧
+      deriv σ t * (deriv (deriv (deriv (g t))) x * deriv (fun s ↦ deriv (g s) x) t) < 0 ∧
+      ContDiffAt ℝ (k + 1 : ℕ) (uncurry φ) (t, 0) ∧ φ t 0 = x ∧ deriv (φ t) 0 ≠ 0 ∧
+      ∀ᶠ p in 𝓝 (t, 0), g p.1 (φ p.1 p.2) = birthDeathPotential (σ p.1) p.2 + c p.1 := by
+  -- Reduce to `TauCeti.exists_contDiffAt_apply_eq_birthDeathPotential_add` by the reflections
+  -- `y ↦ 2 x - y` and `s ↦ 2 t - s`.
+  rcases (left_ne_zero_of_mul h3).lt_or_gt with h3' | h3'
+  swap
+  · obtain ⟨σ, c, φ, hσ, hc, hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=
+      exists_contDiffAt_apply_eq_birthDeathPotential_add_of_pos hg h1 h2 h3'
+        (right_ne_zero_of_mul h3)
+    refine ⟨σ, c, φ, hσ, hc, hσ0, ?_, hφ, hφ0, hφd.ne', hφeq⟩
+    rw [mul_left_comm]
+    exact mul_neg_of_pos_of_neg h3' hσd
+  -- Reflect the variable around `x`: the third derivative changes sign.
+  have hx : 2 * x - x = x := by ring
+  have hr : ContDiff ℝ ⊤ fun p : ℝ × ℝ ↦ (p.1, 2 * x - p.2) := by fun_prop
+  have hg' : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry fun s a ↦ g s (2 * x - a)) (t, x) :=
+    (by rwa [hx] : ContDiffAt ℝ (2 * k + 14 : ℕ) (uncurry g) (t, 2 * x - x)).comp (t, x)
+      (hr.contDiffAt.of_le le_top)
+  have hd1 (s : ℝ) : deriv (fun a ↦ g s (2 * x - a)) = fun a ↦ -deriv (g s) (2 * x - a) :=
+    funext fun a ↦ deriv_comp_const_sub (g s) (2 * x) a
+  have hd2 : deriv (deriv fun a ↦ g t (2 * x - a)) = fun a ↦ deriv (deriv (g t)) (2 * x - a) := by
+    rw [hd1]
+    exact funext fun a ↦ by rw [deriv.fun_neg, deriv_comp_const_sub, neg_neg]
+  have hd3 : deriv (deriv (deriv fun a ↦ g t (2 * x - a))) x =
+      -deriv (deriv (deriv (g t))) x := by
+    rw [hd2, deriv_comp_const_sub, hx]
+  have hμ : deriv (fun s ↦ deriv (fun a ↦ g s (2 * x - a)) x) t =
+      -deriv (fun s ↦ deriv (g s) x) t := by
+    simp only [hd1, hx, deriv.fun_neg]
+  obtain ⟨σ, c, φ, hσ, hc, hσ0, hσd, hφ, hφ0, hφd, hφeq⟩ :=
+    exists_contDiffAt_apply_eq_birthDeathPotential_add_of_pos hg'
+      (by simp only [hd1, hx, h1, neg_zero]) (by simp only [hd2, hx, h2])
+      (by rw [hd3]; exact neg_pos.2 h3')
+      (by rw [hμ]; exact neg_ne_zero.2 (right_ne_zero_of_mul h3))
+  refine ⟨σ, c, fun s y ↦ 2 * x - φ s y, hσ, hc, hσ0, ?_, contDiffAt_const.sub hφ,
+    by simp only [hφ0, hx], by rw [deriv_const_sub]; exact neg_ne_zero.2 hφd.ne', hφeq⟩
+  rw [hμ] at hσd
+  have h := mul_neg_of_pos_of_neg (neg_pos.2 h3') hσd
+  linarith [show deriv σ t * (deriv (deriv (deriv (g t))) x * deriv (fun s ↦ deriv (g s) x) t) =
+    -deriv (deriv (deriv (g t))) x * (deriv σ t * -deriv (fun s ↦ deriv (g s) x) t) by ring]
 
 end TauCeti

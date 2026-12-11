@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.ScalarOneForm
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction
@@ -129,7 +130,7 @@ private theorem inner_clifford_sum_mextDeriv_eq {ι : Type*} [Fintype ι] {x : M
   set v := ∑ i, F.val x ![T x, e i x] • e i x
   -- The contraction `ι_T F` at `x` is the metric dual of `v`.
   have hv (u : TangentSpace I x) : F.val x ![T x, u] = ⟪v, u⟫ := by
-    simpa only [hb, hbe, ContinuousAlternatingMap.coe_toAlternatingMap] using
+    simpa only [hb, hbe, ContinuousAlternatingMap.coe_toAlternatingMap, conj_trivial] using
       (F.val x).toAlternatingMap.apply_vecCons_eq_inner_sum b u
   -- The twisting vector is half the metric dual `v` of `ι_T F`.
   have ha : ∑ i, mextDeriv θ.val x ![T x, e i x] • e i x = (2⁻¹ : ℝ) • v := by

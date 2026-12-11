@@ -8,6 +8,12 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.EqToHom
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
+public import TauCeti.CategoryTheory.Category.Cat
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Adj.Basic
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # The universal extension of the walking adjunction
@@ -15,6 +21,15 @@ public import Mathlib.CategoryTheory.Bicategory.EqToHom
 A specified adjunction in a strict bicategory determines a strict 2-functor out
 of the presented walking adjunction. Its action on paths is the free-category
 extension, and its action on cells interprets the unit, counit and pastings.
+For ordinary adjunctions converted to `Cat` by Mathlib's `Adjunction.toCat` (Joël Riou),
+the components of the interpreted unit and counit are the chosen ordinary unit and counit.
+
+This universal property packages into a bijective correspondence `adjunctionEquiv` between
+specified adjunctions in a strict 2-category `B` and strict 2-functors out of
+`WalkingAdjunction`, compatible with postcomposition (`walkingExtension_comp`,
+`adjunctionEquiv_comp`, `adjunctionEquiv_symm_comp`). A strict 2-functor out of
+`WalkingAdjunction` is therefore determined by its images of the two objects, two generating
+arrows, unit, and counit (`ext_walkingAdjunction_unit_counit`).
 
 ## References
 
@@ -27,7 +42,7 @@ extension, and its action on cells interprets the unit, counit and pastings.
 
 public section
 
-universe w v u
+universe w v u w' v' u'
 
 namespace TauCeti.WalkingAdjunction
 
@@ -123,11 +138,7 @@ theorem eval_rel (E : WalkingAdjunction ⥤ B) (A : E.map f ⊣ E.map g)
   case exchange => rw [whisker_exchange_assoc]
   case left_triangle =>
     have h := A.left_triangle
-    have hz : leftZigzag A.unit A.counit = A.unit ▷ E.map f ≫
-        (α_ (E.map f) (E.map g) (E.map f)).hom ≫ E.map f ◁ A.counit := by
-      dsimp only [leftZigzag]
-      bicategory
-    rw [hz] at h
+    rw [leftZigzag_eq] at h
     simp only [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv] at h
     rw [← cancel_epi (eqToHom (Strict.id_comp (E.map f))),
@@ -136,11 +147,7 @@ theorem eval_rel (E : WalkingAdjunction ⥤ B) (A : E.map f ⊣ E.map g)
       Category.id_comp, Category.comp_id] using h
   case right_triangle =>
     have h := A.right_triangle
-    have hz : rightZigzag A.unit A.counit = E.map g ◁ A.unit ≫
-        (α_ (E.map g) (E.map f) (E.map g)).inv ≫ A.counit ▷ E.map g := by
-      dsimp only [rightZigzag]
-      bicategory
-    rw [hz] at h
+    rw [rightZigzag_eq] at h
     simp only [Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv] at h
     rw [← cancel_epi (eqToHom (Strict.comp_id (E.map g))),
@@ -340,12 +347,7 @@ variable {F G}
 by free-category path evaluation. -/
 def _root_.CategoryTheory.Bicategory.Adjunction.onWalkingPaths
     (A : F ⊣ G) : (pathFunctor F G).map f ⊣ (pathFunctor F G).map g :=
-  cast (congrArg₂ (fun (l : a ⟶ b) (r : b ⟶ a) ↦ l ⊣ r)
-    (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm) A
-
-private theorem onWalkingPaths_heq (A : F ⊣ G) : HEq (onWalkingPaths A) A := by
-  unfold onWalkingPaths
-  exact cast_heq _ A
+  A.ofEq (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm
 
 /-- The path interpretation inserts only the equality identifying the two
 composite arrow images in the specified unit. -/
@@ -354,14 +356,8 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.onWalkingPaths_unit
     (A : F ⊣ G) :
     (onWalkingPaths A).unit = A.unit ≫
       eqToHom (congrArg₂ (· ≫ ·) (pathFunctor_map_f F G).symm
-        (pathFunctor_map_g F G).symm) := by
-  have aux {l : a ⟶ b} {r : b ⟶ a} (hl : l = F) (hr : r = G)
-      (A' : l ⊣ r) (h : HEq A' A) :
-      A'.unit = A.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl.symm hr.symm) := by
-    subst l r
-    cases eq_of_heq h
-    simp
-  exact aux (pathFunctor_map_f F G) (pathFunctor_map_g F G) _ (onWalkingPaths_heq A)
+        (pathFunctor_map_g F G).symm) :=
+  A.ofEq_unit (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm
 
 /-- The path interpretation inserts only the equality identifying the two
 composite arrow images in the specified counit. -/
@@ -370,14 +366,8 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.onWalkingPaths_counit
     (A : F ⊣ G) :
     (onWalkingPaths A).counit =
       eqToHom (congrArg₂ (· ≫ ·) (pathFunctor_map_g F G) (pathFunctor_map_f F G)) ≫
-        A.counit := by
-  have aux {l : a ⟶ b} {r : b ⟶ a} (hl : l = F) (hr : r = G)
-      (A' : l ⊣ r) (h : HEq A' A) :
-      A'.counit = eqToHom (congrArg₂ (· ≫ ·) hr hl) ≫ A.counit := by
-    subst l r
-    cases eq_of_heq h
-    simp
-  exact aux (pathFunctor_map_f F G) (pathFunctor_map_g F G) _ (onWalkingPaths_heq A)
+        A.counit :=
+  A.ofEq_counit (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm
 
 /-- The universal strict 2-functor taking the generating adjunction to `A`. -/
 @[expose]
@@ -438,7 +428,7 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.walkingExtension_mapAdjuncti
     (A : F ⊣ G) :
     HEq ((walkingExtension A).mapAdjunction adjunction) A :=
   (heq_of_eq (liftWalkingAdjunction_mapAdjunction (pathFunctor F G) (onWalkingPaths A))).trans
-    (onWalkingPaths_heq A)
+    (A.ofEq_heq (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm)
 
 /-- Every strict 2-functor from the walking adjunction is the universal extension
 of its image of the generating specified adjunction. -/
@@ -449,7 +439,8 @@ theorem _root_.CategoryTheory.StrictPseudofunctor.walkingAdjunction_extension_re
   have h : (⟨pathFunctor (H.map f) (H.map g), onWalkingPaths (H.mapAdjunction adjunction)⟩ :
       Σ E : WalkingAdjunction ⥤ B, E.map f ⊣ E.map g) =
       ⟨H.toFunctor, H.mapAdjunction adjunction⟩ :=
-    Sigma.ext (walkingAdjunction_pathFunctor_restrict H.toFunctor) (onWalkingPaths_heq _)
+    Sigma.ext (walkingAdjunction_pathFunctor_restrict H.toFunctor)
+      (Bicategory.Adjunction.ofEq_heq _ _ _)
   exact (congrArg (fun d ↦ liftWalkingAdjunction d.1 d.2) h).trans
     (walkingAdjunction_lift_restrict H)
 
@@ -480,4 +471,128 @@ theorem _root_.CategoryTheory.StrictPseudofunctor.ext_walkingAdjunction_generato
     · exact (conj_eqToHom_iff_heq (H.map f) (K.map f) hplus hminus).2 hf
     · exact (conj_eqToHom_iff_heq (H.map g) (K.map g) hminus hplus).2 hg
 
+/-- The images of the two objects, the two arrows, the generating unit, and the generating
+counit determine a strict 2-functor from the walking adjunction. -/
+theorem _root_.CategoryTheory.StrictPseudofunctor.ext_walkingAdjunction_unit_counit
+    {H K : StrictPseudofunctor WalkingAdjunction B}
+    (hplus : H.obj plus = K.obj plus) (hminus : H.obj minus = K.obj minus)
+    (hf : HEq (H.map f) (K.map f)) (hg : HEq (H.map g) (K.map g))
+    (hunit : HEq (H.map₂ unit) (K.map₂ unit))
+    (hcounit : HEq (H.map₂ counit) (K.map₂ counit)) : H = K := by
+  refine ext_walkingAdjunction_generators hplus hminus hf hg ?_
+  refine (Bicategory.Adjunction.heq_iff_unit_counit hplus hminus hf hg
+    (H.mapAdjunction adjunction) (K.mapAdjunction adjunction)).2 ⟨?_, ?_⟩
+  · have hu : HEq (H.map₂ adjunction.unit) (K.map₂ adjunction.unit) := by
+      simpa [adjunction_unit] using hunit
+    exact (H.mapAdjunction_unit_heq adjunction).trans
+      (hu.trans (K.mapAdjunction_unit_heq adjunction).symm)
+  · have hc : HEq (H.map₂ adjunction.counit) (K.map₂ adjunction.counit) := by
+      simpa [adjunction_counit] using hcounit
+    exact (H.mapAdjunction_counit_heq adjunction).trans
+      (hc.trans (K.mapAdjunction_counit_heq adjunction).symm)
+
+/-- Extending the generating adjunction inside the walking adjunction gives the identity
+strict 2-functor. -/
+@[simp]
+theorem walkingExtension_adjunction :
+    adjunction.walkingExtension = StrictPseudofunctor.id WalkingAdjunction := by
+  have h := (StrictPseudofunctor.id WalkingAdjunction).walkingAdjunction_extension_restrict
+  rwa [StrictPseudofunctor.id_mapAdjunction] at h
+
+/-- Postcomposing the universal extension with a strict 2-functor extends the mapped
+specified adjunction. -/
+@[simp]
+theorem _root_.CategoryTheory.Bicategory.Adjunction.walkingExtension_comp
+    {C : Type u'} [Bicategory.{w', v'} C] [Bicategory.Strict C]
+    {a b : B} {F : a ⟶ b} {G : b ⟶ a} (A : F ⊣ G) (K : StrictPseudofunctor B C) :
+    A.walkingExtension.comp K = (K.mapAdjunction A).walkingExtension := by
+  apply StrictPseudofunctor.ext_walkingAdjunction_generators
+  · rfl
+  · rfl
+  · -- `(A.walkingExtension.comp K).map f` is definitionally `K.map (A.walkingExtension.map f)`.
+    exact heq_of_eq ((congrArg K.map A.walkingExtension_map_f).trans
+      (K.mapAdjunction A).walkingExtension_map_f.symm)
+  · -- `(A.walkingExtension.comp K).map g` is definitionally `K.map (A.walkingExtension.map g)`.
+    exact heq_of_eq ((congrArg K.map A.walkingExtension_map_g).trans
+      (K.mapAdjunction A).walkingExtension_map_g.symm)
+  · rw [StrictPseudofunctor.comp_mapAdjunction]
+    exact (K.mapAdjunction_congr_heq A.walkingExtension_map_f A.walkingExtension_map_g
+      A.walkingExtension_mapAdjunction_heq).trans
+      (K.mapAdjunction A).walkingExtension_mapAdjunction_heq.symm
+
+/-- Specified adjunctions in a strict 2-category `B` correspond bijectively to strict
+2-functors out of the walking adjunction into `B`. -/
+def adjunctionEquiv (B : Type u) [Bicategory.{w, v} B] [Bicategory.Strict B] :
+    (Σ a b : B, Adj.Hom a b) ≃ StrictPseudofunctor WalkingAdjunction B where
+  toFun d := d.2.2.adj.walkingExtension
+  invFun H := ⟨H.obj plus, H.obj minus, Adj.Hom.mk (H.mapAdjunction adjunction)⟩
+  left_inv d := by
+    rcases d with ⟨a, b, F⟩
+    refine Sigma.ext rfl (heq_of_eq (Sigma.ext rfl (heq_of_eq ?_)))
+    obtain ⟨hu, hc⟩ := (Bicategory.Adjunction.heq_iff_unit_counit rfl rfl
+      (heq_of_eq F.adj.walkingExtension_map_f) (heq_of_eq F.adj.walkingExtension_map_g)
+      ((F.adj.walkingExtension).mapAdjunction adjunction) F.adj).1
+      F.adj.walkingExtension_mapAdjunction_heq
+    exact Adj.Hom.ext F.adj.walkingExtension_map_f F.adj.walkingExtension_map_g hu hc
+  right_inv := StrictPseudofunctor.walkingAdjunction_extension_restrict
+
+@[simp]
+theorem adjunctionEquiv_apply (d : Σ a b : B, Adj.Hom a b) :
+    adjunctionEquiv B d = d.2.2.adj.walkingExtension := (rfl)
+
+@[simp]
+theorem adjunctionEquiv_symm_apply (H : StrictPseudofunctor WalkingAdjunction B) :
+    (adjunctionEquiv B).symm H =
+      ⟨H.obj plus, H.obj minus, Adj.Hom.mk (H.mapAdjunction adjunction)⟩ := (rfl)
+
+/-- Under `adjunctionEquiv`, the generating adjunction corresponds to the identity strict
+2-functor on the walking adjunction. -/
+theorem adjunctionEquiv_id :
+    adjunctionEquiv WalkingAdjunction ⟨plus, minus, Adj.Hom.mk adjunction⟩ =
+      StrictPseudofunctor.id WalkingAdjunction :=
+  walkingExtension_adjunction
+
+/-- Postcomposing the universal extension with a strict 2-functor agrees with applying
+`adjunctionEquiv` to the mapped specified adjunction. -/
+theorem adjunctionEquiv_comp {C : Type u'} [Bicategory.{w', v'} C] [Bicategory.Strict C]
+    (d : Σ a b : B, Adj.Hom a b) (K : StrictPseudofunctor B C) :
+    (adjunctionEquiv B d).comp K =
+      adjunctionEquiv C ⟨K.obj d.1, K.obj d.2.1, Adj.Hom.mk (K.mapAdjunction d.2.2.adj)⟩ :=
+  d.2.2.adj.walkingExtension_comp K
+
+/-- Postcomposition with a strict 2-functor transports the extracted specified adjunction
+by `K.mapAdjunction`. -/
+theorem adjunctionEquiv_symm_comp {C : Type u'} [Bicategory.{w', v'} C] [Bicategory.Strict C]
+    (H : StrictPseudofunctor WalkingAdjunction B) (K : StrictPseudofunctor B C) :
+    (adjunctionEquiv C).symm (H.comp K) =
+      ⟨K.obj ((adjunctionEquiv B).symm H).1, K.obj ((adjunctionEquiv B).symm H).2.1,
+        Adj.Hom.mk (K.mapAdjunction ((adjunctionEquiv B).symm H).2.2.adj)⟩ := by
+  apply (adjunctionEquiv C).injective
+  rw [Equiv.apply_symm_apply, ← adjunctionEquiv_comp, Equiv.apply_symm_apply]
+
 end TauCeti.WalkingAdjunction
+
+namespace CategoryTheory.Adjunction
+
+variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
+
+/-- The component of the universal extension's unit is the chosen ordinary unit. -/
+theorem toCat_walkingExtension_map₂_unit_app (X : C) :
+    (adj.toCat.walkingExtension.map₂ TauCeti.WalkingAdjunction.unit).toNatTrans.app X =
+      adj.unit.app X := by
+  rw [Bicategory.Adjunction.walkingExtension_map₂_unit]
+  -- Adjunction.toCat wraps the ordinary unit/counit with NatTrans.toCatHom₂;
+  -- taking toNatTrans and app cancels that wrapper definitionally.
+  exact eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq (C := Cat.of C) (D := Cat.of C) _ _ _ X)
+
+/-- The component of the universal extension's counit is the chosen ordinary counit. -/
+theorem toCat_walkingExtension_map₂_counit_app (Y : D) :
+    (adj.toCat.walkingExtension.map₂ TauCeti.WalkingAdjunction.counit).toNatTrans.app Y =
+      adj.counit.app Y := by
+  rw [Bicategory.Adjunction.walkingExtension_map₂_counit]
+  -- Adjunction.toCat wraps the ordinary unit/counit with NatTrans.toCatHom₂;
+  -- taking toNatTrans and app cancels that wrapper definitionally.
+  exact eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq (C := Cat.of D) (D := Cat.of D) _ _ _ Y)
+
+end CategoryTheory.Adjunction

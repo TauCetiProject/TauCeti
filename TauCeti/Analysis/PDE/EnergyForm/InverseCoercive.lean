@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 
 /-!
 # Normalizing inverse-coercive coefficients in the `H¹` energy form
@@ -35,7 +36,9 @@ predicate be applied to inverse-coercive coefficients, with constants depending 
   weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ∂ᵢFⁱ` solves the normalized equation with datum
   `λ⁻¹ F`.
 * `TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence`:
-  the same for the right-hand side `f + ∂ᵢFⁱ`, with both data divided by `λ`.
+  the same for the right-hand side `f + ∂ᵢFⁱ`, with both data divided by `λ`, and, in the same
+  namespace, `exists_uniformlyEllipticOn_setIntegral_sub_setIntegral_le_energyFormH1` for weak
+  supersolutions with that right-hand side.
 
 The normalization transfers the drift-free diagonal lower bounds to inverse-coercive `a`, for a
 drift vanishing almost everywhere and almost everywhere bounds on the mass coefficient:
@@ -208,6 +211,36 @@ theorem exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence
   simp only [heq, hu v, Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc,
     integral_const_mul, mul_sub]
 
+/-- **Weak supersolutions with a right-hand side for a normalized coefficient field.** Let `a` be
+measurable and inverse-coercive on `Ω` with constants `λ, Λ`, `Λ ≤ ratio · λ`. A weak supersolution
+`u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≥ f + ∂ᵢFⁱ`, that is
+`∫_Ω f v - ∫_Ω ⟪F, ∇v⟫ ≤ a(u, v)` for every nonnegative `v ∈ H¹₀(Ω)`, is a weak supersolution of
+`-∂ᵢ(a'ⁱʲ ∂ⱼu) + λ⁻¹ bⁱ ∂ᵢu + λ⁻¹ c u ≥ λ⁻¹ f + ∂ᵢ(λ⁻¹ Fⁱ)` for a measurable field `a'` satisfying
+the pointwise operator-bound predicate on `Ω` with constants `1` and `ratio`. -/
+theorem exists_uniformlyEllipticOn_setIntegral_sub_setIntegral_le_energyFormH1
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) {ratio : ℝ}
+    (hratio : Lam ≤ ratio * lam) (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    {u : W1p mu Omega 2} {f : EuclideanSpace ℝ ι → ℝ}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu ≤
+            energyFormH1 a b c u (v : W1p mu Omega 2)) :
+    ∃ a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a' 1 ratio ∧
+      AEStronglyMeasurable a' (mu.restrict Omega) ∧
+      ∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          ∫ x in Omega, (lam⁻¹ • f) x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+            ∫ x in Omega, ⟪(lam⁻¹ • F) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu ≤
+              energyFormH1 a' (lam⁻¹ • b) (lam⁻¹ • c) u (v : W1p mu Omega 2) := by
+  obtain ⟨a', h', ha', heq⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq hratio ha
+  refine ⟨a', h', ha', fun v hv => ?_⟩
+  simp only [heq, Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    ← mul_sub]
+  exact mul_le_mul_of_nonneg_left (hu v hv) (inv_nonneg.2 h.pos.le)
+
 /-! ### Diagonal lower bounds without drift -/
 
 /-- The drift-free energy dominates the Dirichlet energy: `λ ‖∇u‖²_{L²} ≤ a(u, u)` for every
@@ -251,7 +284,7 @@ theorem div_mul_norm_sq_le_energyFormH1_self_of_zero_drift {P : ℝ}
     lam / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ energyFormH1 a b c u u := by
   have key := h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hcoeff hc hb
     hc_nonneg u
-  simpa using mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
+  simpa using W1p.mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
     (A := lam) (B := 0) (by simpa using key) hu
 
 /-- **An `H¹`-norm lower bound from a mass floor, for an inverse-coercive principal

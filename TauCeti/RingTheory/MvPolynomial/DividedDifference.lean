@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Prime
+public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -24,7 +26,8 @@ import Mathlib.Tactic.Ring
 `D_Q(u,u',v) = (Q(u',v) - Q(u,v))/(u' - u)`. It is defined monomial by monomial, without
 inverting a variable difference or assuming a domain. The exact-quotient identity remains
 valid after arbitrary specialization, including at `u = u'`. With weights `a,b` on the
-source variables and `a,a,b` on the target variables, it lowers weighted degree by `a`.
+source variables and `a,a,b` on the target variables, it lowers weighted degree by `a`, and
+likewise lowers a weight bound by `a`.
 
 This is the polynomial appearing in the braid defect for quiver Hecke algebras, with the
 conventions of R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2.
@@ -162,6 +165,78 @@ theorem IsWeightedHomogeneous.firstDividedDifference {Q : MvPolynomial (Fin 2) R
       n + a = d 0 * a + d 1 * b := hd.symm
       _ = (d 0 - 1 - r + r + 1) * a + d 1 * b := by rw [hpow]
       _ = _ := by ring
+
+/-- Dividing a first-variable difference lowers its weight bound by the weight of that
+variable. The two copies of the first variable have the same weight; zero weights and
+arbitrary commutative coefficient semirings are allowed. -/
+theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
+    {Q : MvPolynomial (Fin 2) R}
+    (hQ : Q ∈ TauCeti.MvPolynomial.weightFiltration R ![u, v] (n + u)) :
+    firstDividedDifference Q ∈ TauCeti.MvPolynomial.weightFiltration R ![u, u, v] n := by
+  classical
+  rw [Q.as_sum, map_sum]
+  apply Submodule.sum_mem
+  intro m hm
+  have hm' : m 0 * u + m 1 * v ≤ n + u := by
+    simpa [Finsupp.weight_eq_sum, Fin.sum_univ_two] using
+      TauCeti.MvPolynomial.mem_weightFiltration_iff.mp hQ m hm
+  rw [firstDividedDifference_monomial, Finset.mul_sum]
+  apply Submodule.sum_mem
+  intro a ha
+  rw [← mul_assoc, C_mul_X_pow_eq_monomial, ← monomial_add_single,
+    ← monomial_add_single]
+  simp only [TauCeti.MvPolynomial.monomial_mem_weightFiltration_iff, map_add,
+    Finsupp.weight_single, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, smul_eq_mul]
+  have ha' := Finset.mem_range.mp ha
+  have he : m 0 - 1 - a + a + 1 = m 0 := by omega
+  exact Or.inl (by nlinarith)
+
+/-- The first divided difference is symmetric in its first two variables `u,u'`. -/
+@[simp]
+theorem rename_swap_firstDividedDifference (Q : MvPolynomial (Fin 2) R) :
+    rename (Equiv.swap (0 : Fin 3) 1) (firstDividedDifference Q) = firstDividedDifference Q := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | monomial m c =>
+    rw [firstDividedDifference_monomial]
+    simp only [map_mul, map_sum, map_pow, rename_C, rename_X, Equiv.swap_apply_left,
+      Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne (by decide : (2 : Fin 3) ≠ 0) (by decide : (2 : Fin 3) ≠ 1)]
+    congr 1
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun a ha => ?_
+    have ha' := Finset.mem_range.mp ha
+    have hreflect : m 0 - 1 - (m 0 - 1 - a) = a := by omega
+    rw [mul_comm, hreflect]
+
+/-- Rescaling the first variable multiplies its divided difference by the same scalar.
+Both copies of the first variable in the target must be rescaled together. -/
+theorem firstDividedDifference_rescale (a b : R) (Q : MvPolynomial (Fin 2) R) :
+    firstDividedDifference (rescale ![a, b] Q) =
+      C a * rescale ![a, a, b] (firstDividedDifference Q) := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp [hp, hq, mul_add]
+  | monomial m c =>
+    rw [rescale_monomial, firstDividedDifference_monomial,
+      firstDividedDifference_monomial]
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Finsupp.prod_pow, Fin.prod_univ_two,
+      Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      map_mul, algHom_C, algebraMap_eq, map_pow, rescale_X,
+      Matrix.cons_val, map_sum]
+    simp only [mul_pow, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro r hr
+    have he : m 0 = 1 + r + (m 0 - 1 - r) := by
+      have := Finset.mem_range.mp hr
+      omega
+    have hpow : (C a : MvPolynomial (Fin 3) R) ^ m 0 =
+        C a * C a ^ r * C a ^ (m 0 - 1 - r) := by
+      calc
+        _ = C a ^ (1 + r + (m 0 - 1 - r)) := by rw [← he]
+        _ = _ := by rw [pow_add, pow_add, pow_one]
+    rw [hpow]
+    ring
 
 section CommRing
 
