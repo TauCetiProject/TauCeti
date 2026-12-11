@@ -486,10 +486,10 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone {T : 𝓓'(Ω, ℂ)} {x ξ : E}
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1 h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
   -- Near `x` every cutoff is a smooth multiple of `φ`.
-  obtain ⟨U, hU, hUφ⟩ := exists_mem_nhds_forall_exists_contDiff_eq_mul hφx
-  refine ⟨U, hU, Γ', hΓ'o, hξ', hcone', fun ψ hψ N ↦ ?_⟩
-  obtain ⟨g, hg, hψg⟩ := hUφ ψ hψ
-  exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul hg.contDiffOn hψg hc hΓ'
+  refine ⟨Function.support φ, φ.continuous.isOpen_support.mem_nhds hφx, Γ', hΓ'o, hξ', hcone',
+    fun ψ hψ N ↦ ?_⟩
+  obtain ⟨g, hψg⟩ := exists_eq_mul_of_tsupport_subset_support hψ
+  exact exists_one_add_norm_pow_mul_norm_localFourier_le_of_eq_mul g.contDiff.contDiffOn hψg hc hΓ'
     (hdecay N)
 
 /-- **The localized Fourier transform as a discrete convolution.** Let `L` be a full lattice and

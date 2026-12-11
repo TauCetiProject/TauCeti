@@ -1033,11 +1033,11 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     (ClassicalSymbol.toSymbol_properAdjoint _ hcE).symm ▸ hcE.properAdjoint (half_lt_self hr)
   have ha₀ : a₀.toSymbol.HasNearDiagonalKernel r :=
     (ClassicalSymbol.toSymbol_map Ψ _).symm ▸ hcE'.map _ _ hΨ
-  -- Step 4. Cutoffs `φ₁ = 1` near the closed ball of radius `r` about `c x` and `ψ₁ = 1` near that
-  -- of radius `2 r`, both supported in the ball of radius `δ`, `χ = 1` on an open set `B`
-  -- containing the support of `ψ₁`, the test operator `Q`, the chart quantization of `a₀`
-  -- localized by `φ₁` and `ψ₁`, and its chart symbol `a` for the output cutoff `Θ` and the input
-  -- cutoff `χ`.
+  -- Step 4. A cutoff `φ₁` supported in the ball of radius `δ` about `c x` and equal to `1` near
+  -- the closed ball of radius `r`, a cutoff `ψ₁ = 1` near the closed ball of radius `2 r`,
+  -- and `χ = 1` on an open set `B` containing the support of `ψ₁`. The test operator `Q` is the
+  -- chart quantization of `a₀` localized by `φ₁` and `ψ₁`. Its chart symbol `a` uses output
+  -- cutoff `Θ` and input cutoff `χ`.
   obtain ⟨φ₁, -, hφ₁1, hφ₁δ⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) r)
     (Metric.isOpen_ball.mem_nhdsSet.2 (Metric.closedBall_subset_ball (by linarith : r < δ)))
