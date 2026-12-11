@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Convex.Piecewise
@@ -73,10 +74,9 @@ variable {p : ℝ}
 `Φ_p(c x, c y) = c ^ p Φ_p(x, y)` for `c ≥ 0` and `x + y ≥ 0`. -/
 theorem burkholderPhi_mul_mul (hp : p ≠ 0) {c x y : ℝ} (hc : 0 ≤ c) (hxy : 0 ≤ x + y) :
     burkholderPhi p (c * x) (c * y) = c ^ p * burkholderPhi p x y := by
-  have hpow : c ^ p = c ^ (p - 1) * c := by
-    rw [← Real.rpow_add_one' hc (by simpa using hp)]
-    ring_nf
-  rw [burkholderPhi_def, burkholderPhi_def, ← mul_add, Real.mul_rpow hc hxy, hpow]
+  have he : p - 1 + 1 = p := sub_add_cancel p 1
+  conv_rhs => lhs; rw [← he, Real.rpow_add_one' hc (he.symm ▸ hp)]
+  rw [burkholderPhi_def, burkholderPhi_def, ← mul_add, Real.mul_rpow hc hxy]
   ring
 
 /-! ### The majorization estimate -/
@@ -185,18 +185,17 @@ private theorem burkholderConst_mul_le (hp : 2 ≤ p) {s : ℝ} (hs₀ : 0 ≤ s
   have hp₁' : 1 / p ≤ 1 := (div_le_one hp₀).2 (by linarith)
   suffices 0 ≤ F s by simp only [hF] at this; linarith
   rw [← hFp]
-  rcases le_total s (1 / p) with hsp | hsp
-  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 (1 / p)) hFc.continuousOn
-      (fun x _ => (hF' x).hasDerivWithinAt) (fun x hx => ?_) ⟨hs₀, hsp⟩
-      ⟨by positivity, le_rfl⟩ hsp
-    rw [interior_Icc] at hx
+  -- The same first derivative test applies to both exponent ranges.
+  refine isMinOn_Icc_of_deriv hFc.continuousAt hFc.continuousAt hFc.continuousAt
+    (fun x _ => (hF' x).differentiableAt.differentiableWithinAt)
+    (fun x _ => (hF' x).differentiableAt.differentiableWithinAt)
+    (fun x hx => ?_) (fun x hx => ?_) ⟨hs₀, hs₁⟩
+  · rw [(hF' x).deriv]
     have := (burkholderConst_sign hp hx.1.le (hx.2.le.trans hp₁')).1 hx.2.le
     exact mul_nonpos_of_nonneg_of_nonpos hp₀.le (by linarith)
-  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc (1 / p) 1) hFc.continuousOn
-      (fun x _ => (hF' x).hasDerivWithinAt) (fun x hx => ?_) ⟨le_rfl, hp₁'⟩ ⟨hsp, hs₁⟩ hsp
-    rw [interior_Icc] at hx
-    have := (burkholderConst_sign hp ((by positivity : (0 : ℝ) ≤ 1 / p).trans hx.1.le)
-      hx.2.le).2 hx.1.le
+  · rw [(hF' x).deriv]
+    have ha₀ : (0 : ℝ) ≤ 1 / p := by positivity
+    have := (burkholderConst_sign hp (ha₀.trans hx.1.le) hx.2.le).2 hx.1.le
     exact mul_nonneg hp₀.le (by linarith)
 
 /-- **The scalar Bellman majorization estimate.** For `2 ≤ p` and `x, y ≥ 0`,
