@@ -38,6 +38,9 @@ hypothesis to check.
   nonnegative order lies in that local ring;
 * `TauCeti.AlgebraicGeometry.Scheme.exists_algebraMap_stalk_eq_of_coheight_eq_zero`: at a point
   with no proper generization the local ring is already the whole function field;
+* `TauCeti.AlgebraicGeometry.Scheme.exists_algebraMap_stalk_eq_of_forall_codimensionOnePoint`: at
+  a point with integrally closed local ring, a rational function lying in the local ring of every
+  codimension-one generization lies in that local ring;
 * `TauCeti.AlgebraicGeometry.Scheme.exists_algebraMap_stalk_eq_of_forall_ord_nonneg`: at a point
   with integrally closed local ring, a rational function of nonnegative order at every
   codimension-one generization lies in that local ring;
@@ -141,13 +144,14 @@ theorem exists_algebraMap_stalk_eq_of_coheight_eq_zero {x : X} (hx : coheight x 
   exact IsFractionRing.surjective_iff_isField.mpr hfield f
 
 /-- **Algebraic Hartogs' principle at a point.** On a locally Noetherian integral scheme, let `x`
-be a point whose local ring `𝒪_{X,x}` is integrally closed. A rational function whose order is
-nonnegative at every codimension-one generization of `x` lies in `𝒪_{X,x}`. The local rings at
-these generizations are the localizations of `𝒪_{X,x}` at its primes of height one, so this is
-`𝒪_{X,x} = ⋂_{ht P = 1} (𝒪_{X,x})_P`, Stacks, Lemma 10.157.6 (031T). -/
-theorem exists_algebraMap_stalk_eq_of_forall_ord_nonneg {x : X}
+be a point whose local ring `𝒪_{X,x}` is integrally closed. A rational function which lies in the
+local ring `𝒪_{X,y}` of every codimension-one generization `y` of `x` lies in `𝒪_{X,x}`. The local
+rings at these generizations are the localizations of `𝒪_{X,x}` at its primes of height one, so
+this is `𝒪_{X,x} = ⋂_{ht P = 1} (𝒪_{X,x})_P`, Stacks, Lemma 10.157.6 (031T). -/
+theorem exists_algebraMap_stalk_eq_of_forall_codimensionOnePoint {x : X}
     [IsIntegrallyClosed (X.presheaf.stalk x)] {f : X.functionField}
-    (hf : ∀ y : CodimensionOnePoint X, (y : X) ⤳ x → 0 ≤ X.ord f y) :
+    (hf : ∀ y : CodimensionOnePoint X, (y : X) ⤳ x →
+      ∃ g : X.presheaf.stalk y, algebraMap (X.presheaf.stalk y) X.functionField g = f) :
     ∃ g : X.presheaf.stalk x, algebraMap (X.presheaf.stalk x) X.functionField g = f := by
   refine TauCeti.mem_range_algebraMap_of_forall_height_eq_one fun Q _ hQ ↦ ?_
   -- `Q` is the prime of a generization `y` of `x`, of codimension one
@@ -155,16 +159,8 @@ theorem exists_algebraMap_stalk_eq_of_forall_ord_nonneg {x : X}
   rw [hQ] at hcoh
   let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
   have := isLocalization_stalkSpecializes h
-  -- `𝒪_{X,y}` is the localization of `𝒪_{X,x}` at `Q`, an integrally closed local domain of
-  -- dimension one, hence a discrete valuation ring
-  have : IsIntegrallyClosed (X.presheaf.stalk y) :=
-    isIntegrallyClosed_of_isLocalization _ _ (Ideal.primeCompl_le_nonZeroDivisors
-      ((IsLocalRing.maximalIdeal _).comap (X.presheaf.stalkSpecializes h).hom))
-  have : IsDiscreteValuationRing (X.presheaf.stalk y) :=
-    IsDiscreteValuationRing.of_ringKrullDim_eq_one <| by
-      rw [ringKrullDim_stalk_eq_coheight, hcoh, WithBot.coe_one]
   -- so `f = c` for some `c ∈ 𝒪_{X,y}`, and `c = r / s` with `s ∉ Q`
-  obtain ⟨c, hc⟩ := exists_algebraMap_stalk_eq_of_ord_nonneg (hf ⟨y, hcoh⟩ h)
+  obtain ⟨c, hc⟩ := hf ⟨y, hcoh⟩ h
   obtain ⟨⟨r, s⟩, hrs⟩ := IsLocalization.surj
     ((IsLocalRing.maximalIdeal _).comap (X.presheaf.stalkSpecializes h).hom).primeCompl c
   refine ⟨s, s.property, r, ?_⟩
@@ -173,6 +169,26 @@ theorem exists_algebraMap_stalk_eq_of_forall_ord_nonneg {x : X}
   rw [← algebraMap_stalkSpecializes h, ← algebraMap_stalkSpecializes h, mul_comm]
   -- the algebra structure on `𝒪_{X,y}` is the specialization map, so `this` is the goal
   exact this.symm
+
+/-- **Algebraic Hartogs' principle at a point**, for orders. On a locally Noetherian integral
+scheme, let `x` be a point whose local ring `𝒪_{X,x}` is integrally closed. A rational function
+whose order is nonnegative at every codimension-one generization of `x` lies in `𝒪_{X,x}`. -/
+theorem exists_algebraMap_stalk_eq_of_forall_ord_nonneg {x : X}
+    [IsIntegrallyClosed (X.presheaf.stalk x)] {f : X.functionField}
+    (hf : ∀ y : CodimensionOnePoint X, (y : X) ⤳ x → 0 ≤ X.ord f y) :
+    ∃ g : X.presheaf.stalk x, algebraMap (X.presheaf.stalk x) X.functionField g = f := by
+  refine exists_algebraMap_stalk_eq_of_forall_codimensionOnePoint fun y h ↦ ?_
+  let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
+  have := isLocalization_stalkSpecializes h
+  -- `𝒪_{X,y}` is a localization of `𝒪_{X,x}`, an integrally closed local domain of dimension
+  -- one, hence a discrete valuation ring
+  have : IsIntegrallyClosed (X.presheaf.stalk y) :=
+    isIntegrallyClosed_of_isLocalization _ _ (Ideal.primeCompl_le_nonZeroDivisors
+      ((IsLocalRing.maximalIdeal _).comap (X.presheaf.stalkSpecializes h).hom))
+  have : IsDiscreteValuationRing (X.presheaf.stalk y) :=
+    IsDiscreteValuationRing.of_ringKrullDim_eq_one <| by
+      rw [ringKrullDim_stalk_eq_coheight, y.property, WithBot.coe_one]
+  exact exists_algebraMap_stalk_eq_of_ord_nonneg (hf y h)
 
 /-- **Algebraic Hartogs' principle.** On a locally Noetherian integral scheme, let `U` be a
 nonempty open subset at whose points the local rings are integrally closed, for instance an open
