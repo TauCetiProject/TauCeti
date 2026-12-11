@@ -15,6 +15,11 @@ A linear isometry of codimension one with nonzero normal vector `ν` has range e
 orthogonal complement of `ν`. An orthonormal family in that complement with the same cardinality
 as the dimension of the source therefore lifts to an orthonormal basis of the source. This
 identifies the transported endpoint frames in the second-variation proof of Frankel's theorem.
+The lifting construction is also provided for any linear isometry and an orthonormal family
+in its range.
+
+Adapted from Ayush Khaitan's
+[Frankel endpoint construction](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/8da69b450845af4089c6a9a2e4816eb8dbc0d8d8/ForTauCeti/Geometry/Manifold/Riemannian/Immersion/MinimalHypersurface/Frankel/Basic.lean).
 -/
 
 public section
@@ -43,6 +48,20 @@ theorem range_eq_orthogonal_span_singleton_of_finrank_add_one (L : V →ₗᵢ[�
     rw [finrank_span_singleton hν] at h
     omega
 
+/-- An orthonormal family in the range of a linear isometry lifts to an orthonormal basis
+if it has the dimension of the source. -/
+theorem exists_orthonormalBasis_apply_eq_of_mem_range (L : V →ₗᵢ[𝕜] W)
+    [FiniteDimensional 𝕜 V] {ι : Type*} [Fintype ι] (hcard : finrank 𝕜 V = Fintype.card ι)
+    {w : ι → W} (hw : Orthonormal 𝕜 w) (hwmem : ∀ i, w i ∈ LinearMap.range L.toLinearMap) :
+    ∃ b : OrthonormalBasis ι 𝕜 V, ∀ i, L (b i) = w i := by
+  classical
+  choose v hv using hwmem
+  have hvw (i : ι) : L (v i) = w i := hv i
+  have hvo : Orthonormal 𝕜 v :=
+    L.orthonormal_comp_iff.mp (by simpa only [Function.comp_def, hvw] using hw)
+  obtain ⟨b, hb⟩ := hvo.exists_orthonormalBasis_coe_eq hcard
+  exact ⟨b, fun i ↦ (congrArg L (congrFun hb i)).trans (hvw i)⟩
+
 /-- An orthonormal family orthogonal to a nonzero normal vector of a codimension-one linear
 isometry lifts to an orthonormal basis if it has the dimension of the source. -/
 theorem exists_orthonormalBasis_apply_eq_of_finrank_add_one (L : V →ₗᵢ[𝕜] W)
@@ -50,20 +69,11 @@ theorem exists_orthonormalBasis_apply_eq_of_finrank_add_one (L : V →ₗᵢ[�
     (horth : ∀ v, ⟪L v, ν⟫_𝕜 = 0) {ι : Type*} [Fintype ι] (hcard : finrank 𝕜 V = Fintype.card ι)
     {w : ι → W} (hw : Orthonormal 𝕜 w) (hwν : ∀ i, ⟪w i, ν⟫_𝕜 = 0) :
     ∃ b : OrthonormalBasis ι 𝕜 V, ∀ i, L (b i) = w i := by
-  classical
   have : FiniteDimensional 𝕜 W := .of_finrank_pos (by omega)
   have : FiniteDimensional 𝕜 V := .of_injective L.toLinearMap L.injective
-  have hwmem (i : ι) : w i ∈ LinearMap.range L.toLinearMap := by
-    rw [L.range_eq_orthogonal_span_singleton_of_finrank_add_one hdim hν horth]
-    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (hwν i)
-  choose v hv using hwmem
-  have hvw (i : ι) : L (v i) = w i := hv i
-  have hvo : Orthonormal 𝕜 v := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    rw [← L.inner_map_map, hvw, hvw]
-    exact orthonormal_iff_ite.mp hw i j
-  obtain ⟨b, hb⟩ := hvo.exists_orthonormalBasis_coe_eq hcard
-  exact ⟨b, fun i ↦ (congrArg L (congrFun hb i)).trans (hvw i)⟩
+  apply L.exists_orthonormalBasis_apply_eq_of_mem_range hcard hw
+  intro i
+  rw [L.range_eq_orthogonal_span_singleton_of_finrank_add_one hdim hν horth]
+  exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (hwν i)
 
 end LinearIsometry
