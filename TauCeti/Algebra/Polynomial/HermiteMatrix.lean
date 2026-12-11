@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.GroupTheory.Perm.Inversion
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.AdjoinRoot.Trace
 
 /-!
@@ -21,8 +26,11 @@ a second polynomial `g` is the `n × n` matrix whose `(j, k)` entry is the trace
 multiplication by `g Xʲ⁺ᵏ` on `K[X]/(f)`. It is the Hankel matrix of the traces
 `Tr(g Xᵐ)`, `m < 2n - 1`. In an algebraically closed extension `L` of `K`, or in any domain over
 `K` in which `f` splits, its `(j, k)` entry is the power sum `∑ g(α) αʲ⁺ᵏ` over the roots `α` of
-`f` in `L`, counted with multiplicity. Over a real closed field its rank and its indices of
-inertia count roots of `f` (Hermite's theorem).
+`f` in `L`, counted with multiplicity. So over a field `L` in which `f` splits, `Her(f, g)` is
+`Vᵀ D V` with `V = (αʲ)` the Vandermonde matrix of the distinct roots `α` of `f` and `D` the
+diagonal matrix of the `μ(α) g(α)`, `μ(α)` the multiplicity, and its rank is the number of
+distinct roots `α` with `μ(α) g(α) ≠ 0` in `L` (Hermite's theorem). Over a real closed field its
+indices of inertia also count roots of `f`.
 
 The *Horner matrix* of a polynomial `f = ∑ fᵢ Xⁱ` of degree `n` over a commutative ring is the
 shifted Hankel matrix `(f_{i + a + 1})_{i, a < n}`. Its column `a` holds the coefficients of the
@@ -41,6 +49,11 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
   `∑ g(α) αʲ⁺ᵏ` over the roots of `f`, with multiplicity, in a domain in which `f` splits.
 * `Polynomial.det_hornerMatrix`: the determinant of the Horner matrix is
   `(-1)^(n(n-1)/2) lc(f)ⁿ`.
+* `Polynomial.rank_hermiteMatrix`: **Hermite's theorem, rank.** If `char K = 0` or
+  `deg f < char K`, the rank of `Her(f, g)` is the number of distinct roots `α` of `f` with
+  `g(α) ≠ 0` in a field in which `f` splits.
+* `Polynomial.rank_hermiteMatrix_eq_card_filter`: in every characteristic, the rank of
+  `Her(f, g)` is the number of distinct roots `α` with `μ(α) g(α) ≠ 0`.
 
 ## Implementation notes
 
@@ -49,10 +62,17 @@ The entry formula is read off the trace formula
 multiplication by the root of `f`. Basu–Pollack–Roy instead split `K[X]/(f)` by the Chinese
 remainder theorem.
 
+For the rank, the factorization `Vᵀ D V` is the Vandermonde factorization of a Hankel matrix of
+exponential sums, `TauCeti.trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul`. The `r`
+distinct roots number at most `n = deg f`, so the `r × n` Vandermonde matrix `V` has full row
+rank `r` (`Matrix.rank_rectVandermonde_one`), and multiplying `D` by `Vᵀ` on the left and by `V`
+on the right does not change its rank. The rank of `Her(f, g)` over `K` is that of its image over
+`L` (`Matrix.rank_map`).
+
 ## References
 
 * S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed., Springer
-  (2006), §4.3.2, Propositions 4.53–4.55 (pp. 127–130), and §9.2.1 (p. 334).
+  (2006), §4.3.2, Propositions 4.53–4.55 and Theorem 4.57 (pp. 127–130), and §9.2.1 (p. 334).
 -/
 
 public section
@@ -174,6 +194,92 @@ theorem algebraMap_hermiteMatrix_apply {L : Type*} [CommRing L] [IsDomain L] [Al
   rw [hermiteMatrix_apply, AdjoinRoot.algebraMap_trace_mk_eq_sum_aroots_of_splits hf,
     aroots_def]
   simp
+
+section Rank
+
+open scoped Matrix
+
+variable {L : Type*} [Field L] [Algebra K L] [DecidableEq L]
+
+/-- **Hermite's matrix as a weighted Gram matrix.** Over a field `L` in which `f` splits, the image
+of `Her(f, g)` is `Vᵀ D V`, with `V = (αʲ)` the rectangular Vandermonde matrix of the distinct
+roots `α` of `f` in `L`, `j < deg f`, and `D` the diagonal matrix of the `μ(α) g(α)`, `μ(α)` the
+multiplicity of the root `α`. -/
+theorem map_hermiteMatrix_eq_transpose_mul_diagonal_mul {f : K[X]}
+    (hf : (f.map (algebraMap K L)).Splits) (g : K[X]) :
+    (hermiteMatrix f g).map (algebraMap K L) =
+      (Matrix.rectVandermonde (fun α : (f.map (algebraMap K L)).roots.toFinset ↦ (α : L)) 1
+          f.natDegree)ᵀ *
+        Matrix.diagonal (fun α : (f.map (algebraMap K L)).roots.toFinset ↦
+          (rootMultiplicity (α : L) (f.map (algebraMap K L)) : L) * aeval (α : L) g) *
+        Matrix.rectVandermonde (fun α : (f.map (algebraMap K L)).roots.toFinset ↦ (α : L)) 1
+          f.natDegree := by
+  rw [← TauCeti.trajectoryHankel_eq_rectVandermonde_mul_diagonal_mul]
+  ext j k
+  rw [Matrix.map_apply, algebraMap_hermiteMatrix_apply hf, Finset.sum_multiset_map_count,
+    Matrix.of_apply, ← Finset.sum_coe_sort]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  rw [count_roots, nsmul_eq_mul, mul_assoc]
+
+/-- **Hermite's theorem, rank, in every characteristic.** Over a field `L` in which `f` splits,
+the rank of `Her(f, g)` is the number of distinct roots `α` of `f` in `L` with `μ(α) g(α) ≠ 0`
+in `L`, `μ(α)` the multiplicity of `α`. -/
+theorem rank_hermiteMatrix_eq_card_filter {f : K[X]} (hf : (f.map (algebraMap K L)).Splits)
+    (g : K[X]) :
+    (hermiteMatrix f g).rank =
+      ((f.map (algebraMap K L)).roots.toFinset.filter fun α ↦
+        (rootMultiplicity α (f.map (algebraMap K L)) : L) * aeval α g ≠ 0).card := by
+  set s := (f.map (algebraMap K L)).roots.toFinset
+  -- The `r ≤ deg f` distinct roots give a rectangular Vandermonde matrix of full row rank `r`.
+  have hV : (Matrix.rectVandermonde (fun α : s ↦ (α : L)) 1 f.natDegree).rank =
+      Fintype.card s := by
+    have hs : Fintype.card s ≤ f.natDegree := by
+      rw [Fintype.card_coe]
+      exact (Multiset.toFinset_card_le _).trans ((card_roots' _).trans natDegree_map_le)
+    have h := Matrix.rank_rectVandermonde_one (Subtype.val_injective (p := (· ∈ s))) f.natDegree
+    rwa [ENat.card_eq_coe_fintype_card, min_eq_right (by exact_mod_cast hs), Nat.cast_inj] at h
+  rw [← Matrix.rank_map _ (algebraMap K L), map_hermiteMatrix_eq_transpose_mul_diagonal_mul hf,
+    Matrix.mul_assoc,
+    Matrix.rank_mul_eq_right_of_rank_eq_card _ _ (by rwa [Matrix.rank_transpose]),
+    Matrix.rank_mul_eq_left_of_rank_eq_card _ _ hV, Matrix.rank_diagonal, Fintype.card_subtype,
+    Finset.univ_eq_attach]
+  exact (congrArg Finset.card (Finset.filter_attach (fun α : L ↦
+      (rootMultiplicity α (f.map (algebraMap K L)) : L) * aeval α g ≠ 0) s)).trans
+    ((Finset.card_map _).trans (Finset.card_attach))
+
+/-- **Hermite's theorem, rank** (Basu–Pollack–Roy, Theorem 4.57, p. 130, over a real closed
+field). If `char K = 0` or `deg f < char K`, then over a field `L` in which `f` splits, for
+instance an algebraically closed extension of `K`, the rank of `Her(f, g)` is the number of
+distinct roots `α` of `f` in `L` with `g(α) ≠ 0`. -/
+theorem rank_hermiteMatrix {f : K[X]} (hK : ringChar K = 0 ∨ f.natDegree < ringChar K)
+    (hf : (f.map (algebraMap K L)).Splits) (g : K[X]) :
+    (hermiteMatrix f g).rank =
+      ((f.map (algebraMap K L)).roots.toFinset.filter fun α ↦ aeval α g ≠ 0).card := by
+  rw [rank_hermiteMatrix_eq_card_filter hf]
+  refine congrArg Finset.card (Finset.filter_congr fun α hα ↦ ?_)
+  rw [Multiset.mem_toFinset] at hα
+  -- The multiplicity `μ` of a root satisfies `0 < μ ≤ deg f`, so it is nonzero in `L`.
+  set μ := rootMultiplicity α (f.map (algebraMap K L)) with hμdef
+  have hpos : 0 < μ := (rootMultiplicity_pos (ne_zero_of_mem_roots hα)).2 (isRoot_of_mem_roots hα)
+  have hle : μ ≤ f.natDegree := by
+    rw [hμdef, ← count_roots]
+    exact (Multiset.count_le_card _ _).trans ((card_roots' _).trans natDegree_map_le)
+  have hμ : (μ : L) ≠ 0 := by
+    rw [ne_eq, CharP.cast_eq_zero_iff L (ringChar L), ← Algebra.ringChar_eq K L]
+    rcases hK with hK | hK
+    · rw [hK, zero_dvd_iff]
+      exact hpos.ne'
+    · exact fun h ↦ (Nat.le_of_dvd hpos h).not_gt (hle.trans_lt hK)
+  rw [ne_eq, mul_eq_zero, not_or, and_iff_right hμ]
+
+/-- **Sylvester–Hermite, rank.** If `char K = 0` or `deg f < char K`, the rank of `Her(f, 1)` is
+the number of distinct roots of `f` in a field `L` in which `f` splits. -/
+theorem rank_hermiteMatrix_one {f : K[X]} (hK : ringChar K = 0 ∨ f.natDegree < ringChar K)
+    (hf : (f.map (algebraMap K L)).Splits) :
+    (hermiteMatrix f 1).rank = (f.map (algebraMap K L)).roots.toFinset.card := by
+  simp [rank_hermiteMatrix hK hf]
+
+end Rank
 
 end Field
 
