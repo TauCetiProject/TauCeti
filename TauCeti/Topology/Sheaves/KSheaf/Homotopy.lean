@@ -217,17 +217,24 @@ theorem IsHomotopyKSheaf.quasiIso_desc (hF : F.IsHomotopyKSheaf) (K : Compacts X
     QuasiIso (hc.desc (F.coconeOfCompacts K)) :=
   quasiIso_desc_of_exists_isColimit (hF.exists_isColimit_quasiIso_desc K) hc
 
+/-- The Mayer–Vietoris map of a bicartesian square of compact sets is a quasi-isomorphism for a
+K-presheaf of cochain complexes as soon as it is one for an isomorphic K-presheaf. -/
+theorem quasiIso_mayerVietorisDesc_of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)
+    {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄)
+    [QuasiIso (F.mayerVietorisDesc h)] : QuasiIso (G.mayerVietorisDesc h) :=
+  -- `mayerVietorisDesc` is natural (`mappingConeMap_comp_mayerVietorisDesc`)
+  quasiIso_of_arrow_mk_iso (F.mayerVietorisDesc h) (G.mayerVietorisDesc h)
+    (Arrow.isoMk (mappingCone.mapIso (e.app (op K₄))
+        (biprod.mapIso (e.app (op K₂)) (e.app (op K₃))) (by apply biprod.hom_ext <;> simp))
+      (e.app (op K₁)) (mappingConeMap_comp_mayerVietorisDesc e.hom h))
+
 /-- A K-presheaf isomorphic to a homotopy K-sheaf is a homotopy K-sheaf. -/
 theorem IsHomotopyKSheaf.of_iso {F G : KPresheaf (CochainComplex C ℤ) X} (e : F ≅ G)
     (hF : F.IsHomotopyKSheaf) : G.IsHomotopyKSheaf where
   acyclic_bot i := (exactAt_iff_of_quasiIsoAt (e.hom.app (op ⊥)) i).1 (hF.acyclic_bot i)
-  quasiIso_mayerVietorisDesc {K₁ K₂ K₃ K₄} h := by
+  quasiIso_mayerVietorisDesc h :=
     have := hF.quasiIso_mayerVietorisDesc h
-    -- `mayerVietorisDesc` is natural (`mappingConeMap_comp_mayerVietorisDesc`)
-    exact quasiIso_of_arrow_mk_iso (F.mayerVietorisDesc h) (G.mayerVietorisDesc h)
-      (Arrow.isoMk (mappingCone.mapIso (e.app (op K₄))
-          (biprod.mapIso (e.app (op K₂)) (e.app (op K₃))) (by apply biprod.hom_ext <;> simp))
-        (e.app (op K₁)) (mappingConeMap_comp_mayerVietorisDesc e.hom h))
+    quasiIso_mayerVietorisDesc_of_iso e h
   exists_isColimit_quasiIso_desc K := by
     obtain ⟨c, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
     -- transport the colimit cocone of `F` along `e`

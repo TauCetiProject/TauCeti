@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Isotypic
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Simple
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Simple
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
@@ -20,21 +20,29 @@ For a family of right comodules `Mᵢ` over a coalgebra `C`, the coefficient map
 Hopf algebra of an affine group `G`, the image of `φ ⊗ m` in the summand of `Mᵢ` is the regular
 function `g ↦ φ(g m)`. The range of the map is the sum of the coefficient spaces of the `Mᵢ`.
 
-Over an algebraically closed field the map is injective for every family of simple comodules no
-two of which are isomorphic: each summand embeds by Burnside's theorem
-(`TauCeti.Comodule.matrixCoefficientTensor_injective`), and the coefficient spaces of
-non-isomorphic simple comodules are independent
-(`TauCeti.Comodule.iSupIndep_matrixCoefficientSubmodule`). Neither step uses linear reductivity,
-so this holds in every characteristic and for every coalgebra; what can fail without linear
-reductivity is surjectivity. For a linearly reductive coalgebra the map is bijective on a family
-containing exactly one copy of each simple right coideal of `C` up to isomorphism (such a family
-exists by `TauCeti.Comodule.exists_simple_family_pairwise_complete`); this algebraic Peter–Weyl
-theorem is `TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquiv`.
+Let the `Mᵢ` be simple comodules over a field, no two of which are isomorphic. The coefficient
+spaces of the `Mᵢ` are independent (`TauCeti.Comodule.iSupIndep_matrixCoefficientSubmodule`), and
+the relations among the matrix coefficients of one simple comodule are the balancing relations
+`φ ⊗ f m - (φ ∘ f) ⊗ m` for its comodule endomorphisms `f`
+(`TauCeti.Comodule.ker_matrixCoefficientTensor`). So an element of `⨁ᵢ Mᵢ* ⊗ Mᵢ` has matrix
+coefficient zero exactly when each component is a combination of balancing relations
+(`TauCeti.Comodule.directSumMatrixCoefficientTensor_eq_zero_iff`): the map identifies the direct
+sum of the tensor products of `Mᵢ*` and `Mᵢ`, balanced over the endomorphism rings, with the sum
+of the coefficient spaces. Over an algebraically closed field the endomorphisms are scalars, so
+the map is injective. Neither step uses linear reductivity, so this holds in every characteristic
+and for every coalgebra; what can fail without linear reductivity is surjectivity. For a linearly
+reductive coalgebra the map is surjective on a family containing exactly one copy of each simple
+right coideal of `C` up to isomorphism (such a family exists by
+`TauCeti.Comodule.exists_simple_family_pairwise_complete`), and bijective when the field is
+algebraically closed; this algebraic Peter–Weyl theorem is
+`TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquiv`.
 
 ## Main declarations
 
 * `TauCeti.Comodule.directSumMatrixCoefficientTensor`: the map `⨁ᵢ Mᵢ* ⊗ Mᵢ → C`.
 * `TauCeti.Comodule.range_directSumMatrixCoefficientTensor`: its range is `⨆ᵢ C(Mᵢ)`.
+* `TauCeti.Comodule.directSumMatrixCoefficientTensor_eq_zero_iff`: over any field, the kernel
+  for pairwise non-isomorphic simple comodules consists of the componentwise balancing relations.
 * `TauCeti.Comodule.directSumMatrixCoefficientTensor_injective`: injectivity over an
   algebraically closed field for pairwise non-isomorphic simple comodules.
 
@@ -109,6 +117,31 @@ universe u v
 
 variable {k : Type u} {C : Type v} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C]
 
+/-- **The relations among the matrix coefficients of non-isomorphic simple comodules.** Over any
+field, for a family of simple comodules with no nonzero morphism between distinct members, an
+element of `⨁ᵢ Mᵢ* ⊗ Mᵢ` has matrix coefficient zero exactly when each of its components is a
+combination of the balancing relations `φ ⊗ f m - (φ ∘ f) ⊗ m` of that summand, for comodule
+endomorphisms `f` of `Mᵢ`. So there are no relations between different summands, and the relations
+within one summand are those of the tensor product balanced over its endomorphism ring. -/
+theorem directSumMatrixCoefficientTensor_eq_zero_iff {ι : Type*} [DecidableEq ι]
+    (M : ι → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module k (M i)] [∀ i, Comodule k C (M i)]
+    [∀ i, IsSimpleOrder (Subcomodule k C (M i))]
+    (hM : Pairwise fun i j ↦ ∀ f : Hom k C (M i) (M j), f = 0)
+    {x : ⨁ i, Module.Dual k (M i) ⊗[k] M i} :
+    directSumMatrixCoefficientTensor (C := C) M x = 0 ↔
+      ∀ i, x i ∈ balancingSubmodule k C (M i) := by
+  have hinj : Function.Injective (DirectSum.coeLinearMap fun i ↦
+      matrixCoefficientSubmodule (R := k) (C := C) (M := M i)) :=
+    (iSupIndep_matrixCoefficientSubmodule M hM).dfinsupp_lsum_injective
+  rw [directSumMatrixCoefficientTensor_eq_comp, LinearMap.comp_apply, map_eq_zero_iff _ hinj,
+    DirectSum.ext_iff]
+  refine forall_congr' fun i ↦ ?_
+  have : Module.Finite k (M i) := finite_of_isSimpleOrder (C := C)
+  rw [DirectSum.lmap_apply, DirectSum.zero_apply,
+    ← ker_matrixCoefficientTensor isCompletelyReducible_of_isSimpleOrder, LinearMap.mem_ker,
+    Subtype.ext_iff]
+  simp [matrixCoefficientTensorCodRestrict]
+
 /-- **The coefficient maps of non-isomorphic simple comodules are jointly injective.** Over an
 algebraically closed field, for a family of simple comodules with no nonzero morphism between
 distinct members, the map `⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is injective. -/
@@ -117,7 +150,6 @@ theorem directSumMatrixCoefficientTensor_injective [IsAlgClosed k] {ι : Type*} 
     [∀ i, IsSimpleOrder (Subcomodule k C (M i))]
     (hM : Pairwise fun i j ↦ ∀ f : Hom k C (M i) (M j), f = 0) :
     Function.Injective (directSumMatrixCoefficientTensor (R := k) (C := C) M) := by
-  have (i : ι) : Module.Finite k (M i) := finite_of_isSimpleOrder (C := C)
   rw [directSumMatrixCoefficientTensor_eq_comp]
   refine (iSupIndep_matrixCoefficientSubmodule M hM).dfinsupp_lsum_injective.comp ?_
   refine (DirectSum.lmap_injective _).mpr fun i ↦ ?_
