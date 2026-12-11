@@ -255,16 +255,14 @@ theorem cfc_le_cfc_of_card_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hf : IsMatrixMonotoneOn n f I) (hι : Fintype.card ι ≤ n) {A B : Matrix ι ι ℂ}
     (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
     cfc f A ≤ cfc f B := by
-  -- `B - A` is positive semidefinite, hence Hermitian.
-  have hBA := (le_iff.1 hAB).isHermitian
   by_cases hA : A.IsHermitian
-  · -- `B = A + (B - A)` is Hermitian.
-    exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA
-      (add_sub_cancel A B ▸ hA.add hBA) hAI hBI hAB
+  · exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA (isHermitian_iff_isSelfAdjoint.mpr
+      ((IsSelfAdjoint.iff_of_le hAB).mp hA.isSelfAdjoint)) hAI hBI hAB
   · -- `A = B - (B - A)`, so `B` is not Hermitian either, and both sides are `0`.
-    have hB : ¬ B.IsHermitian := fun hB ↦ hA (sub_sub_cancel B A ▸ hB.sub hBA)
+    have hB : ¬ IsSelfAdjoint B :=
+      mt (IsSelfAdjoint.iff_of_le hAB).mpr (mt isHermitian_iff_isSelfAdjoint.mpr hA)
     rw [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA),
-      cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
+      cfc_apply_of_not_predicate B hB]
 
 /-- A matrix monotone function of order `n` preserves the Loewner order between `n × n` matrices
 with spectra in `I`. -/

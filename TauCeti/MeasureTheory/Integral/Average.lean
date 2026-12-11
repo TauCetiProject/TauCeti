@@ -82,6 +82,9 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `‖c - d‖ ≤ ⨍_s ‖g - c‖ + (μ t / μ s) ⨍_t ‖g - d‖`.
 * `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`: the average of a nonnegative function
   over a subset `s ⊆ t` is at most `μ t / μ s` times its average over `t`.
+* `TauCeti.rpow_setLAverage_le_mul_rpow_setLAverage_of_subset`: if moreover `t` has finite
+  measure and `μ t ≤ K μ s`, the `r`-th power of the average over `s` is at most `K ^ r` times that
+  over `t`, for `r ≥ 0`.
 * `TauCeti.enorm_setAverage_sub_le_of_subset`: the extended-norm form of
   `TauCeti.norm_setAverage_sub_le_of_subset`.
 * `TauCeti.norm_setAverage_le_of_norm_le_const_ae'` and
@@ -549,6 +552,20 @@ theorem setLAverage_le_div_mul_setLAverage_of_subset {g : X → ℝ≥0∞} (hst
       ← ENNReal.div_eq_inv_mul]
   rw [setLAverage_eq, setLAverage_eq, h]
   exact ENNReal.div_le_div_right (lintegral_mono_set hst) _
+
+/-- If `s ⊆ t`, `t` has finite measure and `μ t ≤ K μ s`, then for `r ≥ 0` the `r`-th power of
+the average of a nonnegative function over `s` is at most `K ^ r` times the `r`-th power of its
+average over `t`.
+Taking `r = 1 / q` and the integrand `g ^ q`, passing from `s` to `t` costs at most the factor
+`K ^ (1 / q)` in a `q`-th power mean. -/
+theorem rpow_setLAverage_le_mul_rpow_setLAverage_of_subset {g : X → ℝ≥0∞} {r : ℝ} {K : ℝ≥0∞}
+    (hr : 0 ≤ r) (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hK : μ t ≤ K * μ s) :
+    (⨍⁻ x in s, g x ∂μ) ^ r ≤ K ^ r * (⨍⁻ x in t, g x ∂μ) ^ r := by
+  have havg : ⨍⁻ x in s, g x ∂μ ≤ K * ⨍⁻ x in t, g x ∂μ :=
+    (setLAverage_le_div_mul_setLAverage_of_subset hst ht).trans
+      (mul_le_mul_left (ENNReal.div_le_of_le_mul hK) _)
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ hr]
+  exact ENNReal.rpow_le_rpow havg hr
 
 /-- The average of `f` over a subset `s` of `t` differs from a constant `c` by at most `μ t / μ s`
 times the average of `‖f - c‖ₑ` over `t`. This is the extended-norm form of
