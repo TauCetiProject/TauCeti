@@ -49,8 +49,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
   any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
 * `Ideal.prod_asIdeal_eq_of_squarefree`: for a squarefree ideal these factors occur once.
-* `Ideal.quotientEquivPiOfProdAsIdealEq`: the quotient by a product of distinct height-one
-  primes is the product of their residue rings.
+* `Ideal.quotientEquivPiOfProdEq_mk_apply`: the coordinates of the Dedekind-domain Chinese
+  remainder equivalence are reduction modulo the respective prime powers.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -282,25 +282,17 @@ theorem prod_asIdeal_eq_of_squarefree (I : Ideal R) (hI : Squarefree I)
   have he₁ : e v = 1 := by omega
   rw [he₁, pow_one]
 
-/-- The Chinese remainder equivalence from an ideal given as a product of distinct height-one
-primes to the product of their residue rings. -/
-noncomputable def quotientEquivPiOfProdAsIdealEq (I : Ideal R) {S : Finset (HeightOneSpectrum R)}
-    (hS : ∏ v ∈ S, v.asIdeal = I) : R ⧸ I ≃+* ∀ v : S, R ⧸ v.val.asIdeal :=
-  (HeightOneSpectrum.quotientEquivPiOfProdEq I (fun v : S ↦ v.val) (fun _ ↦ 1)
-    (fun _ _ h ↦ Subtype.coe_injective.ne h)
-    (by simpa only [pow_one, Finset.prod_coe_sort] using hS)).trans
-    (RingEquiv.piCongrRight fun _ ↦ Ideal.quotEquivOfEq (pow_one _))
-
-/-- In each coordinate, the Chinese remainder equivalence for a product of height-one primes
-sends a representative to its class modulo that prime. -/
-@[simp] theorem quotientEquivPiOfProdAsIdealEq_mk_apply (I : Ideal R)
-    {S : Finset (HeightOneSpectrum R)} (hS : ∏ v ∈ S, v.asIdeal = I) (a : R) (v : S) :
-    I.quotientEquivPiOfProdAsIdealEq hS (Ideal.Quotient.mk I a) v =
-      Ideal.Quotient.mk v.val.asIdeal a := by
-  simp only [quotientEquivPiOfProdAsIdealEq, HeightOneSpectrum.quotientEquivPiOfProdEq,
-    RingEquiv.trans_apply, RingEquiv.piCongrRight_apply, Ideal.quotEquivOfEq_mk]
+/-- The coordinate of the Dedekind-domain Chinese remainder equivalence at a prime power
+is the residue class of the representative modulo that prime power. -/
+@[simp] theorem quotientEquivPiOfProdEq_mk_apply {ι : Type*} [Fintype ι] (I : Ideal R)
+    (P : ι → HeightOneSpectrum R) (e : ι → ℕ) (hP : Pairwise fun i j ↦ P i ≠ P j)
+    (hprod : ∏ i, (P i).asIdeal ^ e i = I) (a : R) (i : ι) :
+    HeightOneSpectrum.quotientEquivPiOfProdEq I P e hP hprod (Ideal.Quotient.mk I a) i =
+      Ideal.Quotient.mk ((P i).asIdeal ^ e i) a := by
+  simp only [HeightOneSpectrum.quotientEquivPiOfProdEq, RingEquiv.trans_apply,
+    Ideal.quotEquivOfEq_mk]
   -- The unfolded CRT carries a `Pairwise` proof that needs default transparency for rewriting.
-  erw [Ideal.quotientInfRingEquivPiQuotient_mk_apply, Ideal.quotEquivOfEq_mk]
+  erw [Ideal.quotientInfRingEquivPiQuotient_mk_apply]
 
 end Ideal
 

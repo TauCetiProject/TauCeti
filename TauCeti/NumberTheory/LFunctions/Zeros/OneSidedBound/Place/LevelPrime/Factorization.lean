@@ -44,7 +44,9 @@ theorem intValuation_levelFactor_pair_of_mem {w : HeightOneSpectrum (𝓞 E)}
     w.intValuation D.πN = exp (-1 : ℤ) ∧ w.conjPlace.intValuation D.πN = 1 := by
   let hOver := D.liesOver_of_mem_levelPrimePlaces hw
   have hN : algebraMap ℤ (𝓞 E) (D.N : ℤ) ≠ 0 := by simpa using D.prime_N.ne_zero
-  have h := w.intValuation_factors_of_mul_eq_algebraMap hN D.one_notMem_span_levelPrime
+  let : Fact D.N.Prime := ⟨D.prime_N⟩
+  have h := w.intValuation_factors_of_mul_eq_algebraMap hN
+    (Ideal.one_notMem (span {(D.N : ℤ)}))
     (D.ramificationIdx_levelPrime_eq_one ⟨w.asIdeal, w.isPrime, hOver⟩)
     (by simpa using D.πN_mul_conj)
   let : FiniteDimensional ℚ E := (P.instNumberFieldHostField _).to_finiteDimensional
@@ -82,8 +84,11 @@ theorem prod_levelPrimePlaces_asIdeal :
 /-- Reduction modulo the level factor splits into one copy of `ZMod N` per selected place. -/
 noncomputable def levelFactorQuotientEquiv :
     (𝓞 E ⧸ span {D.πN}) ≃+* (D.levelPrimePlaces → ZMod D.N) :=
-  (Ideal.quotientEquivPiOfProdAsIdealEq _ D.prod_levelPrimePlaces_asIdeal).trans
-    (RingEquiv.piCongrRight fun w ↦ (D.levelPrimeResidueEquiv w).symm)
+  (HeightOneSpectrum.quotientEquivPiOfProdEq _ (fun w : D.levelPrimePlaces ↦ w.val) (fun _ ↦ 1)
+    (Function.injective_iff_pairwise_ne.mp Subtype.val_injective)
+    (by simpa only [pow_one, Finset.prod_coe_sort] using D.prod_levelPrimePlaces_asIdeal)).trans
+    (RingEquiv.piCongrRight fun w ↦ (Ideal.quotEquivOfEq (pow_one _)).trans
+      (D.levelPrimeResidueEquiv w).symm)
 
 /-- The component at a selected place of reduction modulo the level factor is reduction
 modulo that place, in its prime-field coordinates. -/
@@ -91,6 +96,6 @@ modulo that place, in its prime-field coordinates. -/
     D.levelFactorQuotientEquiv (Ideal.Quotient.mk _ a) w =
       (D.levelPrimeResidueEquiv w).symm (Ideal.Quotient.mk _ a) := by
   simp only [levelFactorQuotientEquiv, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
-    Ideal.quotientEquivPiOfProdAsIdealEq_mk_apply]
+    Ideal.quotientEquivPiOfProdEq_mk_apply, Ideal.quotEquivOfEq_mk]
 
 end TauCeti.OneSidedBound.AdmissibleData

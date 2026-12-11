@@ -78,10 +78,6 @@ theorem ramificationIdx_levelPrime_eq_one (w : (span {(D.N : ℤ)}).primesOver (
     w.val.ramificationIdx ℤ = 1 :=
   w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank _ D.ncard_primesOver_levelPrime
 
-/-- The rational level prime generates a proper ideal of `ℤ`. -/
-theorem one_notMem_span_levelPrime : (1 : ℤ) ∉ span {(D.N : ℤ)} :=
-  (Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp D.prime_N)).one_notMem
-
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/
 def levelPrimeResidueEquiv (w : D.levelPrimePlaces) : ZMod D.N ≃+* (𝓞 E ⧸ w.val.asIdeal) := by
@@ -120,7 +116,7 @@ theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (Infinite
   have h := Ideal.card_primesOver_eq_two_mul_of_mul_eq_algebraMap
     ((ringOfIntegersComplexConj E).restrictScalars ℤ) (r := (D.N : ℤ)) (c := 1)
     (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : 𝓞 E) ≠ 0))
-    D.one_notMem_span_levelPrime D.ramificationIdx_levelPrime_eq_one
+    (Ideal.one_notMem (span {(D.N : ℤ)})) D.ramificationIdx_levelPrime_eq_one
     (by simpa using D.πN_mul_conj)
   rw [← ENat.card_congr e] at h
   simp only [ENat.card_eq_coe_natCard] at h
