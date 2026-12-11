@@ -120,20 +120,10 @@ theorem reflection_mul_y_swap {r : Fin (n - 1)} {i : Fin n → I}
         (((commute_y _ _).sub_left (commute_y _ _)).mul_left hd)).mul_left
           (commute_y_e _ i).symm).eq
 
-/-- On an equal-colour sequence, the crossing followed by the reflection is the negative of
-the crossing times the sequence idempotent, `ψᵣ (1 + (yᵣ - yᵣ₊₁) ψᵣ) e(i) = -ψᵣ e(i)`. -/
-@[simp]
-theorem psi_mul_reflection {r : Fin (n - 1)} {i : Fin n → I}
-    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
-    psi (P := P) r * reflection r i = -(psi r * e i) := by
-  rw [reflection_def]
-  simp only [mul_add, mul_sub, add_mul, sub_mul, mul_one, ← mul_assoc]
-  rw [psi_mul_y_mul_psi_mul_e_of_eq r h, psi_mul_y_succ_mul_psi_mul_e_of_eq r h]
-  abel
-
 /-- On an equal-colour sequence, the crossing times the dot difference, cut by the sequence
 idempotent, is the sequence idempotent plus the reflection:
-`ψᵣ (yᵣ₊₁ - yᵣ) e(i) = e(i) + (1 + (yᵣ - yᵣ₊₁) ψᵣ) e(i)`. -/
+`ψᵣ (yᵣ₊₁ - yᵣ) e(i) = e(i) + (1 + (yᵣ - yᵣ₊₁) ψᵣ) e(i)`.
+This is the equal-colour identity in Kang–Kashiwara, Remark 4.11. -/
 theorem psi_mul_y_sub_mul_e {r : Fin (n - 1)} {i : Fin n → I}
     (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
     psi (P := P) r * (y ⟨r + 1, by omega⟩ - y ⟨r, by omega⟩) * e i =

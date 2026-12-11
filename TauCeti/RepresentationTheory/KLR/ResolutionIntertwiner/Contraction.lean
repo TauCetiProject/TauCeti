@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
 import TauCeti.Algebra.Polynomial.Semiconj
 import Mathlib.Algebra.Ring.Semiconj
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Contracting a crossing with a resolution intertwiner
@@ -44,6 +43,23 @@ open Polynomial BraidGroup
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
 
+/-- On equal colours, the crossing–intertwiner contraction cut by the sequence idempotent
+`e i` is `e i` plus the equal-colour reflection. -/
+@[simp]
+theorem psi_mul_resolutionIntertwiner_mul_e_eq_add_reflection (r : Fin (n - 1))
+    (i : Fin n → I) (h : i (strand r) = i (strandSucc r)) :
+    psi (P := P) r * resolutionIntertwiner P r * e i = e i + reflection r i := by
+  have hi : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ := by
+    simpa only [mk_eq_strand, mk_eq_strandSucc] using h
+  have hd := psi_mul_y_sub_mul_e (P := P) hi
+  simp only [mk_eq_strand, mk_eq_strandSucc] at hd
+  calc
+    _ = (psi r * (y (strandSucc r) - y (strand r)) * e i) * reflection r i := by
+      rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_left h,
+        mul_assoc, mul_assoc, e_mul_reflection hi]
+    _ = e i + reflection r i := by
+      rw [hd, add_mul, e_mul_reflection hi, reflection_mul_self hi, add_comm]
+
 /-- On equal colours, a crossing followed by a resolution intertwiner, cut by the sequence
 idempotent `e i`, is the crossing times the dot difference `yᵣ₊₁ - yᵣ` times `e i`, as in
 Kang–Kashiwara (4.26). -/
@@ -51,36 +67,10 @@ theorem psi_mul_resolutionIntertwiner_mul_e_of_eq (r : Fin (n - 1)) (i : Fin n �
     (h : i (strand r) = i (strandSucc r)) :
     psi (P := P) r * resolutionIntertwiner P r * e i =
       psi r * (y (strandSucc r) - y (strand r)) * e i := by
-  have hi : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ := by
-    simpa only [mk_eq_strand, mk_eq_strandSucc] using h
-  have hs := (SemiconjBy.sub_right (reflection_mul_y (P := P) hi)
-    (reflection_mul_y_succ (P := P) hi)).eq
-  simp only [mk_eq_strand, mk_eq_strandSucc] at hs
-  have hc := ((commute_y_e (P := P) (strand r) i).sub_left
-    (commute_y_e (P := P) (strandSucc r) i)).eq
-  rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_left h, ← hs,
-    ← mul_assoc, psi_mul_reflection hi]
-  convert congrArg (fun z => -(psi r * z)) hc.symm using 1 <;> noncomm_ring
-
-/-- On equal colours, the crossing–intertwiner contraction cut by the sequence idempotent
-`e i` is `e i` plus the equal-colour reflection. -/
-theorem psi_mul_resolutionIntertwiner_mul_e_eq_add_reflection (r : Fin (n - 1))
-    (i : Fin n → I) (h : i (strand r) = i (strandSucc r)) :
-    psi (P := P) r * resolutionIntertwiner P r * e i = e i + reflection r i := by
-  rw [psi_mul_resolutionIntertwiner_mul_e_of_eq r i h]
+  rw [psi_mul_resolutionIntertwiner_mul_e_eq_add_reflection r i h]
+  symm
   simpa only [mk_eq_strand, mk_eq_strandSucc] using psi_mul_y_sub_mul_e (P := P) (r := r)
     (by simpa only [mk_eq_strand, mk_eq_strandSucc] using h)
-
-/-- On distinct colours, the crossing–intertwiner contraction cut by the sequence idempotent
-`e i` is the parameter polynomial `Q` of the two colours, evaluated at the two adjacent dots,
-times `e i`. -/
-theorem psi_mul_resolutionIntertwiner_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
-    (h : i (strand r) ≠ i (strandSucc r)) :
-    psi (P := P) r * resolutionIntertwiner P r * e i =
-      orderedProdEval ![y (strand r), y (strandSucc r)]
-        (P.Q (i (strand r)) (i (strandSucc r))) * e i := by
-  rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_right h, ← mul_assoc]
-  simpa only [mk_eq_strand, mk_eq_strandSucc] using psi_mul_self_mul_e (P := P) r i
 
 /-- On equal colours, left multiplication by `p(yᵣ)` turns the crossing–intertwiner
 contraction, cut by the sequence idempotent `e i`, into `p(yᵣ) * e i` plus a remainder: the
