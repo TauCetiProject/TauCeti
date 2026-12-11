@@ -140,8 +140,9 @@ theorem Gamma_add_one_div_Gamma_half_add_one {q : ℝ} (hq : Gamma (q / 2 + 1) �
   have h2 : (2 : ℝ) ^ q ≠ 0 := (rpow_pos_of_pos two_pos _).ne'
   apply (div_eq_div_iff hq hs).2
   rw [rpow_neg (by positivity : (0 : ℝ) ≤ 2)] at hd
+  generalize Gamma ((q + 1) / 2) = g₁ at hd ⊢
+  generalize Gamma (q / 2 + 1) = g₂ at hd ⊢
   field_simp [h2] at hd
-  rw [show (q + 2) / 2 = q / 2 + 1 by ring] at hd
   linear_combination -hd
 
 end Real
