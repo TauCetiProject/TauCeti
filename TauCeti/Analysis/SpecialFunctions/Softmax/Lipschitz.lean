@@ -20,7 +20,6 @@ import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Lipschitz bounds for softmax
@@ -290,51 +289,21 @@ private theorem posSemidef_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, 0 ≤ p
     (fun i _ ↦ mul_nonneg (hp i) (sq_nonneg _)) (fun i _ ↦ le_of_eq (by ring))
   rwa [hp1, one_mul] at h
 
-omit [Fintype ι] in
-/-- The weighted graph of the off-diagonal products `p_i p_j`: the matrix
-`vecMulVec p p - diagonal (p ^ 2)`. -/
-private def offDiagVecMulVec (p : ι → ℝ) : Matrix ι ι ℝ :=
-  vecMulVec p p - diagonal fun i ↦ p i ^ 2
-
-omit [Fintype ι] in
-/-- The entries of `offDiagVecMulVec p` are `0` on the diagonal and `p_i p_j` off it. -/
-private theorem offDiagVecMulVec_apply (p : ι → ℝ) (i j : ι) :
-    offDiagVecMulVec p i j = if i = j then 0 else p i * p j := by
-  by_cases hij : i = j
-  · subst hij
-    simp [offDiagVecMulVec, vecMulVec_apply, sq]
-  · simp [offDiagVecMulVec, vecMulVec_apply, hij]
-
-omit [Fintype ι] in
-/-- For a nonnegative vector `p`, `offDiagVecMulVec p` is a weighted graph. -/
-private theorem isWeightedGraph_offDiagVecMulVec {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i) :
-    IsWeightedGraph (offDiagVecMulVec p) :=
-  ⟨(isSymm_vecMulVec_self p).sub (isSymm_diagonal _), fun i j ↦ by
-    rw [offDiagVecMulVec_apply]
-    split_ifs
-    exacts [le_rfl, mul_nonneg (hp i) (hp j)]⟩
-
-/-- For a probability vector `p`, vertex `i` of `offDiagVecMulVec p` has degree `p_i (1 - p_i)`. -/
-private theorem degree_offDiagVecMulVec {p : ι → ℝ} (hp1 : ∑ i, p i = 1) :
-    WeightedGraph.degree (offDiagVecMulVec p) = fun i ↦ p i * (1 - p i) := by
-  funext i
-  rw [WeightedGraph.degree_def]
-  simp only [offDiagVecMulVec, Matrix.sub_apply, Matrix.vecMulVec_apply, Matrix.diagonal_apply,
-    Finset.sum_sub_distrib, ← Finset.mul_sum, hp1, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  ring
-
 /-- For a probability vector `p`, the gap between `2 ∑ i, p_i (1 - p_i) v_i ^ 2` and the quadratic
-form of `softmaxJacobian p` is the quadratic form of `D + W`, where `W = offDiagVecMulVec p` is
-the weighted graph of the off-diagonal products `p_i p_j` and `D` is the diagonal matrix of its
-degrees `p_i (1 - p_i)`. -/
+form of `softmaxJacobian p` is the quadratic form of `D + W`, where
+`W = WeightedGraph.offDiagVecMulVec p` is the weighted graph of the off-diagonal products
+`p_i p_j` and `D` is the diagonal matrix of its degrees `p_i (1 - p_i)`. -/
 private theorem two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct {p : ι → ℝ}
     (hp1 : ∑ i, p i = 1) (v : ι → ℝ) :
     2 * ∑ i, p i * (1 - p i) * v i ^ 2 - softmaxJacobian p *ᵥ v ⬝ᵥ v =
-      v ⬝ᵥ ((diagonal (WeightedGraph.degree (offDiagVecMulVec p)) + offDiagVecMulVec p) *ᵥ v) := by
-  have hM : diagonal (WeightedGraph.degree (offDiagVecMulVec p)) + offDiagVecMulVec p =
+      v ⬝ᵥ ((diagonal (WeightedGraph.degree (WeightedGraph.offDiagVecMulVec p)) +
+        WeightedGraph.offDiagVecMulVec p) *ᵥ v) := by
+  have hM : diagonal (WeightedGraph.degree (WeightedGraph.offDiagVecMulVec p)) +
+      WeightedGraph.offDiagVecMulVec p =
       diagonal (fun i ↦ 2 * (p i * (1 - p i))) - softmaxJacobian p := by
     ext i j
-    rw [degree_offDiagVecMulVec hp1, Matrix.add_apply, offDiagVecMulVec_apply]
+    rw [Matrix.add_apply, diagonal_apply, WeightedGraph.degree_offDiagVecMulVec, hp1,
+      WeightedGraph.offDiagVecMulVec_apply]
     by_cases hij : i = j
     · subst hij
       simp only [Matrix.sub_apply, diagonal_apply_eq, softmaxJacobian_apply, ↓reduceIte]
@@ -355,7 +324,7 @@ private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq 
     (h : softmaxJacobian p *ᵥ v ⬝ᵥ v = (∑ i, v i ^ 2) / 2) :
     (∀ i j, i ≠ j → v i + v j = 0) ∧ ∀ i, v i ≠ 0 → p i = 2⁻¹ := by
   have hgap := two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct hp1 v
-  have hW := isWeightedGraph_offDiagVecMulVec fun i ↦ (hp i).le
+  have hW := WeightedGraph.isWeightedGraph_offDiagVecMulVec fun i ↦ (hp i).le
   have hPSD := WeightedGraph.posSemidef_diagonal_degree_add hW
   have hdiag : (∑ i, v i ^ 2) / 2 - 2 * ∑ i, p i * (1 - p i) * v i ^ 2 =
       ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := by
@@ -365,16 +334,16 @@ private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq 
   rw [star_trivial] at hoff_nonneg
   have hdiag_nonneg : ∀ i, 0 ≤ (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := fun i ↦ by positivity
   have hdiag_sum := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hdiag_nonneg i
-  have hoff0 : v ⬝ᵥ ((diagonal (WeightedGraph.degree (offDiagVecMulVec p)) +
-      offDiagVecMulVec p) *ᵥ v) = 0 := by linarith
+  have hoff0 : v ⬝ᵥ ((diagonal (WeightedGraph.degree (WeightedGraph.offDiagVecMulVec p)) +
+      WeightedGraph.offDiagVecMulVec p) *ᵥ v) = 0 := by linarith
   have hdiag0 : ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 = 0 := by linarith
   refine ⟨fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
   · -- `(D + W) v = 0`, so `v` adds to zero along every edge of the complete graph `W`
     have hker := (WeightedGraph.diagonal_degree_add_mulVec_eq_zero_iff hW
-      (fun i ↦ by simp [offDiagVecMulVec_apply]) v).1
+      (fun i ↦ by simp [WeightedGraph.offDiagVecMulVec_apply]) v).1
       (hPSD.dotProduct_mulVec_zero_iff.1 (by rwa [star_trivial]))
     refine hker ((WeightedGraph.positiveGraph_adj_of_isSymm hW.symm).2 ⟨hij, ?_⟩)
-    simpa [offDiagVecMulVec_apply, hij] using mul_pos (hp i) (hp j)
+    simpa [WeightedGraph.offDiagVecMulVec_apply, hij] using mul_pos (hp i) (hp j)
   · have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hdiag_nonneg i).1 hdiag0 i
       (Finset.mem_univ i)
     have h0' : (2 * p i - 1) ^ 2 * v i ^ 2 = 0 := by linarith
