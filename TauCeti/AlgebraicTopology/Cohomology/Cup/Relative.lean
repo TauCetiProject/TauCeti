@@ -62,6 +62,8 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `TopCat.singularCohomologyπ_singularRelativeCup` and `TopCat.singularRelativeCup_naturality`;
   `TopCat.singularCup_mem_range_singularCohomologyπ`: the cup product of classes coming from
   `Hᵖ(X, U)` and `H^q(X, V)` comes from `Hⁿ(X, U ∪ V)`.
+* `TopCat.singularCup_eq_zero_of_union_eq_univ`: classes restricting to `0` on the two sets `U` and
+  `V` of an open cover of `X` have zero cup product.
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -429,6 +431,27 @@ lemma singularCup_mem_range_singularCohomologyπ (u : T ⟶ R ⊗ S) (μ : M ⊗
   obtain ⟨a, rfl⟩ := hx
   obtain ⟨b, rfl⟩ := hy
   exact ⟨_, singularCohomologyπ_singularRelativeCup k u μ U V hU hV p q n h a b⟩
+
+/-- **Classes vanishing on the two sets of an open cover have zero cup product.** If `x ∈ Hᵖ(X)`
+restricts to `0` on an open set `U` and `y ∈ H^q(X)` restricts to `0` on an open set `V`, with
+`U ∪ V = X`, then `x ⌣ y = 0`: by the long exact sequences of the pairs, `x` and `y` come from
+`Hᵖ(X, U)` and `H^q(X, V)`, so `x ⌣ y` comes from `Hⁿ(X, U ∪ V) = Hⁿ(X, X)`, whose image in
+`Hⁿ(X)` is `0`. -/
+lemma singularCup_eq_zero_of_union_eq_univ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) {U V : Set X}
+    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ) {p q n : ℕ} (h : p + q = n)
+    {x : X.singularCohomology R k M p} {y : X.singularCohomology S k N q}
+    (hx : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩) p x =
+      0)
+    (hy : TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩) q y =
+      0) :
+    X.singularCup k u μ p q n h x y = 0 :=
+  TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ hUV
+    (singularCup_mem_range_singularCohomologyπ k u μ (hU.preimage continuous_subtypeVal)
+      (hV.preimage continuous_subtypeVal) h
+      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
+        ((TopPair.ofSubset U).singularCohomology_exact_space R k M p) hx)
+      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
+        ((TopPair.ofSubset V).singularCohomology_exact_space S k N q) hy))
 
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`
 into `V'`. -/
