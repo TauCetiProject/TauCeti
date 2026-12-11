@@ -45,6 +45,7 @@ theorem asIdeal_dvd_prod_asIdeal_iff {s : Finset (HeightOneSpectrum R)} :
 
 /-- A product of height-one primes over a finite set `s` is contained in a height-one prime exactly
 when that prime belongs to `s`. -/
+@[simp]
 theorem prod_asIdeal_le_asIdeal_iff {s : Finset (HeightOneSpectrum R)} :
     ∏ w ∈ s, w.asIdeal ≤ v.asIdeal ↔ v ∈ s :=
   Ideal.dvd_iff_le.symm.trans asIdeal_dvd_prod_asIdeal_iff
