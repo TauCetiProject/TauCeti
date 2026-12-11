@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Modular
-public import Mathlib.NumberTheory.ModularForms.NormTrace
-public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.SemidirectProduct
-import TauCeti.Analysis.Complex.Periodic
-import TauCeti.NumberTheory.Modular.ConjugateTranslation
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
+import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 
 /-!
@@ -29,16 +25,22 @@ constant or convention would show. The theta function of the Tate curve is check
 calibration of the Weil pairing at `N = 3` in
 `TauCeti/Examples/AlgebraicGeometry/EllipticCurve/TateCurve/Theta.lean`.
 
-The library proves the checks that hold at every `z`. The model of `E_z` adapted to `du` has
+The checks that hold at every `z` belong to the library. The model of `E_z` adapted to `du` has
 `c₄ = 16 π⁴ E₄(z)`, and the model adapted to `2 π i du` has `c₄ = E₄(z)` and discriminant `Δ(z)`,
 with no powers of `π` (`UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
 `UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
-`UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`). The constants `2 ζ(2m)` give
-`1728 g₂³ / (g₂³ - 27 g₃²) = E₄³ / Δ = j` (`UpperHalfPlane.weierstrassCurve_j_periodPair`), and
-the checks below make the constants and their cancellation explicit. The automorphism `-1` of
-`E_z` fixes `1 / N` exactly for `N ≤ 2` (`UpperHalfPlane.neg_weierstrassPoint_inv_natCast_eq_iff`).
-For `N ≥ 1` this matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
-(`CongruenceSubgroup.neg_one_mem_Gamma1_iff`).
+`UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`). The constants
+`2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945` (`UpperHalfPlane.G_four_periodPair`,
+`UpperHalfPlane.G_six_periodPair`) give
+`1728 g₂³ / (g₂³ - 27 g₃²) = 1728 · 64 / (27 · 4096) · E₄³ / Δ`
+(`UpperHalfPlane.lattice_j_eq_mul`), which is `E₄³ / Δ = j`
+(`UpperHalfPlane.weierstrassCurve_j_periodPair`). The automorphism `-1` of `E_z` fixes `1 / N`
+exactly for `N ≤ 2` (`UpperHalfPlane.neg_weierstrassPoint_inv_natCast_eq_iff`). For `N ≥ 1` this
+matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
+(`CongruenceSubgroup.neg_one_mem_Gamma1_iff`). For `γ = S` the marked point `(c z + d) / N` of
+`E_z` is `z / N` (`UpperHalfPlane.smul_mk_weierstrassPoint_div_S`), the Tate point
+`q^{1/N} = e^(2π i z / N)`
+(`UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint_div`).
 
 ## Main results
 
@@ -52,24 +54,21 @@ For `N ≥ 1` this matches `-I ∈ Γ₁(N)`, which holds exactly when `N ∣ 2`
   `3 z₀ - 2 = ρ`. So the change of variables `u = ρ⁻¹`, of order `3`, is an automorphism of
   `(E_{z₀}, 1 / 3)`, and the threshold `N ≥ 4` for pairs `(E, P)` with `P` of exact order `N` to
   have no automorphism besides the identity is sharp.
-* **The constants `2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945`** (`G_four_periodPair`,
-  `G_six_periodPair`). They give `1728 g₂³ / (g₂³ - 27 g₃²) = 1728 · 64 / (27 · 4096) · E₄³ / Δ`
-  (`lattice_j_eq_mul`), which is `E₄³ / Δ` (`lattice_j_eq`) since
-  `1728 · 64 = 27 · 4096 = 110592` (`j_constant`).
+* **The constants of `j` cancel** (`j_constant`): `1728 · 64 = 27 · 4096 = 110592`, so the
+  constant `1728 · 64 / (27 · 4096)` of `UpperHalfPlane.lattice_j_eq_mul` is `1`.
 * **The Fricke involution at `N = 5` and `z = i`** (`coe_frickeGL_smul_I`,
   `quotientPointedWeierstrassCurve_I`, `smul_quotientPointedWeierstrassCurve_I`). The quotient of
   `(E_i, 1 / 5)` by its marked point is marked by `-i / 5`, and `u ↦ i u` carries it to
   `(E_{i / 5}, 1 / 5)`, where `i / 5 = w₅ i`.
-* **`⟨4⟩ ≠ ⟨2⟩` at `N = 7`** (`unitTwo_inv`, `gamma1QuotientFricke_unitTwo_smul`,
-  `twoI_mem_fdo`, `unitFour_smul_ne_unitTwo_smul`). The Fricke involution carries `⟨2⟩` to
-  `⟨2⁻¹⟩ = ⟨4⟩`, and `⟨4⟩` differs from `⟨2⟩` on `Γ₁(7) \ ℍ`, at the class of `2 i`, since
-  `4 ≢ ±2` modulo `7`.
-* **The cusp `0`** (`smul_mk_weierstrassPoint_div_S`,
-  `complexTateVariableChange_smul_mk_weierstrassPoint_div`, `qParam_natCast_pow`,
-  `S_mul_T_zpow_mul_S_inv_mem_Gamma1_iff`, `hasSum_qExpansion_translate_S`). For `γ = S` the
-  marked point `(c z + d) / N` is `z / N`, which is the Tate point `q^{1/N} = e^(2π i z / N)`. The
-  cusp `S ∞ = 0` of `Γ₁(N)` has width `N`, and at it a form `f` on `Γ₁(N)` is a series in
-  `q^{1/N}`: `f ∣ S` is the sum of its `q`-expansion of period `N`.
+* **`⟨4⟩ ≠ ⟨2⟩` at `N = 7`** (`unitTwo_inv`, `val_unitFour_inv_mul_unitTwo_ne`,
+  `gamma1QuotientFricke_unitTwo_smul`, `twoI_mem_fdo`, `unitFour_smul_ne_unitTwo_smul`). The
+  Fricke involution carries `⟨2⟩` to `⟨2⁻¹⟩ = ⟨4⟩`, and `⟨4⟩` differs from `⟨2⟩` on `Γ₁(7) \ ℍ`,
+  at the class of `2 i`, since `4⁻¹ · 2 = 4 ≢ ±1` modulo `7`, that is, `4 ≢ ±2`.
+* **The cusp `0`**, in the examples at the end. `(E_{S z}, 1 / N)` is isomorphic to the Tate
+  curve at `q = e^(2π i z)` with the point `q^{1/N}`. The cusp `S ∞ = 0` of `Γ₁(N)` has width `N`
+  (`TauCeti.conj_T_zpow_mem_Gamma1_iff` at `γ = S`), and at it a form `f` on `Γ₁(N)` is a series
+  in `q^{1/N}`: `f ∣ S` is the sum of its `q`-expansion of period `N`
+  (`ModularForm.hasSum_qExpansion_translate` at `γ = S`).
 
 ## References
 
@@ -169,44 +168,13 @@ theorem orderOf_variableChange_inv_ρ :
     orderOf_inv, ← orderOf_units, Units.val_mk0]
   exact orderOf_eq_prime hρ3 hρ1
 
-/-! ### The constants `2 ζ(4)` and `2 ζ(6)` -/
+/-! ### The constants of `j` -/
 
-/-- **`G₄(Λ_τ) = 2 ζ(4) E₄(τ)`, with `2 ζ(4) = π⁴ / 45`.** So `g₂ = 60 G₄ = (4 π⁴ / 3) E₄`. -/
-theorem G_four_periodPair (τ : ℍ) : τ.periodPair.G 4 = π ^ 4 / 45 * E₄ τ := by
-  rw [G_periodPair τ (by norm_num), Nat.cast_ofNat, riemannZeta_four]
-  ring
-
-/-- **`G₆(Λ_τ) = 2 ζ(6) E₆(τ)`, with `2 ζ(6) = 2 π⁶ / 945`.** So `g₃ = 140 G₆ = (8 π⁶ / 27) E₆`. -/
-theorem G_six_periodPair (τ : ℍ) : τ.periodPair.G 6 = 2 * π ^ 6 / 945 * E₆ τ := by
-  have h := g₃_periodPair τ
-  rw [PeriodPair.g₃] at h
-  linear_combination h / 140
-
-/-- **`1728 · 64 = 27 · 4096 = 110592`.** -/
+/-- **`1728 · 64 = 27 · 4096 = 110592`**: the constant `1728 · 64 / (27 · 4096)` of
+`UpperHalfPlane.lattice_j_eq_mul` is `1`, which gives
+`UpperHalfPlane.weierstrassCurve_j_periodPair`. -/
 theorem j_constant : (1728 * 64 : ℕ) = 110592 ∧ (27 * 4096 : ℕ) = 110592 := by
   norm_num
-
-/-- **The `j`-invariant of `E_τ`, with the constants made explicit.** Since
-`g₂³ = (64 π¹² / 27) E₄³` and `g₂³ - 27 g₃² = (2 π)¹² Δ = 4096 π¹² Δ`,
-`1728 g₂³ / (g₂³ - 27 g₃²) = 1728 · 64 / (27 · 4096) · E₄³ / Δ`. -/
-theorem lattice_j_eq_mul (τ : ℍ) :
-    1728 * τ.periodPair.g₂ ^ 3 / (τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2) =
-      1728 * 64 / (27 * 4096) * (E₄ τ ^ 3 / discriminant τ) := by
-  rw [← PeriodPair.weierstrassCurve_Δ, weierstrassCurve_Δ_periodPair, g₂_periodPair]
-  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  field_simp
-  ring
-
-/-- **The constants cancel**: `1728 g₂³ / (g₂³ - 27 g₃²) = E₄³ / Δ`, because
-`1728 · 64 = 27 · 4096` (`j_constant`). Read through `PeriodPair.weierstrassCurve_j`, this is the
-library's `UpperHalfPlane.weierstrassCurve_j_periodPair`. -/
-theorem lattice_j_eq (τ : ℍ) :
-    1728 * τ.periodPair.g₂ ^ 3 / (τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2) =
-      E₄ τ ^ 3 / discriminant τ := by
-  have h : (1728 * 64 / (27 * 4096) : ℂ) = 1 := by
-    rw [div_eq_one_iff_eq (by norm_num)]
-    exact_mod_cast j_constant.1.trans j_constant.2.symm
-  rw [lattice_j_eq_mul, h, one_mul]
 
 /-! ### The Fricke involution at `N = 5` and `z = i` -/
 
@@ -217,7 +185,8 @@ theorem coe_frickeGL_smul_I : ((frickeGL ℝ 5 • UpperHalfPlane.I : ℍ) : ℂ
   linear_combination (-5 : ℂ) * I_sq
 
 /-- **The quotient of `(E_i, 1 / 5)` is marked by `-i / 5`**: it is the curve of `ℤ i + ℤ / 5`
-with the point of `-i / 5`, the image of `ζ₅` under the marking. -/
+with the point of `-i / 5`, the image of the point `-i / 5` of `E_i` under the quotient map
+(`UpperHalfPlane.quotientPointHom_weierstrassPoint`). -/
 theorem quotientPointedWeierstrassCurve_I :
     UpperHalfPlane.I.quotientPointedWeierstrassCurve 5 =
       ⟨(UpperHalfPlane.I.quotientPeriodPair 5).weierstrassCurve,
@@ -235,18 +204,22 @@ theorem smul_quotientPointedWeierstrassCurve_I :
 
 /-! ### Diamond operators at `N = 7` -/
 
-/-- The unit `2` of `ℤ / 7ℤ`. -/
-def unitTwo : (ZMod 7)ˣ := ZMod.unitOfCoprime 2 (by norm_num)
+/-- The unit `2` of `ℤ / 7ℤ`, with inverse `4` since `2 · 4 = 8 ≡ 1`. -/
+def unitTwo : (ZMod 7)ˣ := ⟨2, 4, by decide, by decide⟩
 
-/-- The unit `4` of `ℤ / 7ℤ`. -/
-def unitFour : (ZMod 7)ˣ := ZMod.unitOfCoprime 4 (by norm_num)
+/-- The unit `4` of `ℤ / 7ℤ`, with inverse `2`. -/
+def unitFour : (ZMod 7)ˣ := ⟨4, 2, by decide, by decide⟩
 
-/-- `2⁻¹ = 4` modulo `7`, since `2 · 4 = 8 ≡ 1`. -/
-theorem unitTwo_inv : unitTwo⁻¹ = unitFour :=
-  inv_eq_of_mul_eq_one_right (Units.ext (by
-    rw [Units.val_mul, unitTwo, unitFour, ZMod.coe_unitOfCoprime, ZMod.coe_unitOfCoprime,
-      Units.val_one]
-    decide))
+/-- `2⁻¹ = 4` modulo `7`. -/
+theorem unitTwo_inv : unitTwo⁻¹ = unitFour := by
+  decide
+
+/-- **`4⁻¹ · 2 ≢ ±1` modulo `7`**: it is `2 · 2 = 4`. This is what separates `⟨4⟩` from `⟨2⟩`
+(`unitFour_smul_ne_unitTwo_smul`). -/
+theorem val_unitFour_inv_mul_unitTwo_ne :
+    ((unitFour⁻¹ * unitTwo : (ZMod 7)ˣ) : ZMod 7) ≠ 1 ∧
+      ((unitFour⁻¹ * unitTwo : (ZMod 7)ˣ) : ZMod 7) ≠ -1 := by
+  decide
 
 /-- **The Fricke involution carries `⟨2⟩` to `⟨4⟩` at level `7`**: `w₇ ⟨2⟩ = ⟨2⁻¹⟩ w₇ = ⟨4⟩ w₇`
 on `Γ₁(7) \ ℍ` (`TauCeti.gamma1QuotientFricke_smul`). -/
@@ -264,7 +237,7 @@ theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
 /-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`. For lifts `γ₂, γ₄ ∈ Γ₀(7)` of
 `2` and `4`, if `γ₄ (2 i)` were in the `Γ₁(7)`-orbit of `γ₂ (2 i)`, an element of `Γ₀(7)` with
 lower-right entry `4⁻¹ · 2 ≡ 4` would fix `2 i`. Only `±1` fix `2 i` (`twoI_mem_fdo`), and
-`4 ≢ ±1` modulo `7`: equivalently, `4 ≢ ±2`. -/
+`4 ≢ ±1` modulo `7` (`val_unitFour_inv_mul_unitTwo_ne`): equivalently, `4 ≢ ±2`. -/
 theorem unitFour_smul_ne_unitTwo_smul :
     unitFour • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) ≠ unitTwo • ⟦twoI⟧ := by
   obtain ⟨γ₄, hγ₄⟩ := Gamma0Map_toHomUnits_surjective (N := 7) unitFour
@@ -272,85 +245,55 @@ theorem unitFour_smul_ne_unitTwo_smul :
   rw [← hγ₄, ← hγ₂, units_smul_gamma1Quotient_mk, units_smul_gamma1Quotient_mk]
   intro h
   obtain ⟨δ, hδ⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact h))
-  let δ' : Gamma0 7 := ⟨δ, Gamma1_le_Gamma0 7 δ.property⟩
+  set δ' : Gamma0 7 := Subgroup.inclusion (Gamma1_le_Gamma0 7) δ with hδ'
   have hfix : ((γ₄⁻¹ * δ' * γ₂ : Gamma0 7) : SL(2, ℤ)) • twoI = twoI := by
     rw [Subgroup.smul_def] at hδ
-    rw [Subgroup.coe_mul, Subgroup.coe_mul, mul_smul, mul_smul,
-      show ((δ' : Gamma0 7) : SL(2, ℤ)) = δ from rfl, hδ, Subgroup.coe_inv, inv_smul_smul]
-  have hval : (Gamma0Map 7).toHomUnits (γ₄⁻¹ * δ' * γ₂) = unitFour⁻¹ * unitTwo := by
-    rw [map_mul, map_mul, map_inv, (mem_Gamma1_iff_toHomUnits_eq_one δ').mp δ.property, mul_one,
-      hγ₂, hγ₄]
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, mul_smul, mul_smul, hδ', Subgroup.coe_inclusion, hδ,
+      Subgroup.coe_inv, inv_smul_smul]
+  -- The lower-right entry of `γ₄⁻¹ δ' γ₂` is `4⁻¹ · 2` modulo `7`.
+  have hval : ((((γ₄⁻¹ * δ' * γ₂ : Gamma0 7) : SL(2, ℤ)) 1 1 : ℤ) : ZMod 7) =
+      ((unitFour⁻¹ * unitTwo : (ZMod 7)ˣ) : ZMod 7) := by
+    rw [← Gamma0Map_apply, ← MonoidHom.coe_toHomUnits, map_mul, map_mul, map_inv,
+      (mem_Gamma1_iff_toHomUnits_eq_one δ').mp δ.property, mul_one, hγ₂, hγ₄]
   rcases ModularGroup.eq_one_or_neg_one_of_mem_fdo_mem_fdo twoI_mem_fdo
-    (hfix.symm ▸ twoI_mem_fdo) with h1 | h1
-  · rw [OneMemClass.coe_eq_one.mp h1, map_one, eq_comm, inv_mul_eq_one] at hval
-    have hv := congrArg Units.val hval
-    rw [unitTwo, unitFour, ZMod.coe_unitOfCoprime, ZMod.coe_unitOfCoprime] at hv
-    revert hv
-    decide
-  · have hv := congrArg Units.val hval
-    rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply, h1, ← unitTwo_inv, inv_inv, Units.val_mul,
-      unitTwo, ZMod.coe_unitOfCoprime] at hv
-    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.SpecialLinearGroup.coe_one,
-      Matrix.neg_apply, Matrix.one_apply_eq] at hv
-    revert hv
-    decide
+    (hfix.symm ▸ twoI_mem_fdo) with h1 | h1 <;>
+    simp only [h1, Matrix.SpecialLinearGroup.coe_one, Matrix.SpecialLinearGroup.coe_neg,
+      Matrix.neg_apply, Matrix.one_apply_eq, Int.cast_neg, Int.cast_one] at hval
+  exacts [val_unitFour_inv_mul_unitTwo_ne.1 hval.symm, val_unitFour_inv_mul_unitTwo_ne.2 hval.symm]
 
 /-! ### The cusp `0`: the point `z / N` and the parameter `q^{1/N}` -/
 
-/-- **For `γ = S` the marked point is `z / N`**: the bottom row of `S` is `(1, 0)`, so rescaling by
-`(c z + d)⁻¹ = z⁻¹` carries `E_z` with the point of `(c z + d) / N = z / N` to `(E_{S z}, 1 / N)`
-(`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`). -/
-theorem smul_mk_weierstrassPoint_div_S (N : ℕ) (z : ℍ) :
-    (⟨(Units.mk0 (z : ℂ) z.ne_zero)⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
-        (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (z / N)⟩ :
-          PointedWeierstrassCurve ℂ) =
-      (ModularGroup.S • z).pointedWeierstrassCurve N := by
-  simpa only [ModularGroup.denom_S] using smul_mk_weierstrassPoint_denom_div N ModularGroup.S z
-
-/-- **The point `z / N` is the Tate point `q^{1/N}`**: the change of variables to the complex Tate
-curve at `q = e^(2π i z)` carries `E_z` with the point of `z / N` to the Tate curve with the class
-of `q^{1/N} = e^(2π i z / N)`, an `N`-th root of `q` (`qParam_natCast_pow`). -/
-theorem complexTateVariableChange_smul_mk_weierstrassPoint_div (N : ℕ) (z : ℍ) {q : ℂˣ}
-    (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
-    complexTateVariableChange •
-        (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (z / N)⟩ :
-          PointedWeierstrassCurve ℂ) =
+/-- **At the cusp `0` the marked point is `q^{1/N}`**: `(E_{S z}, 1 / N)` is a change of variables
+of the complex Tate curve at `q = e^(2π i z)` with the class of `q^{1/N} = e^(2π i z / N)`. The
+point of `E_z` that `S` marks is `z / N` (`UpperHalfPlane.smul_mk_weierstrassPoint_div_S`), and
+that point is the Tate point `q^{1/N}`
+(`UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint_div`). -/
+example (N : ℕ) (z : ℍ) {q : ℂˣ} (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
+    ∃ C : VariableChange ℂ, C • (ModularGroup.S • z).pointedWeierstrassCurve N =
       ⟨complexTateCurve q, complexTateUniformization z hq
         (.ofMul ↑(Units.mk0 (Function.Periodic.qParam N z)
-          (Function.Periodic.qParam_ne_zero _)))⟩ := by
-  rw [complexTateVariableChange_smul_mk_weierstrassPoint z hq]
-  simp only [Function.Periodic.qParam, mul_div_assoc, Complex.ofReal_natCast]
-
-/-- `q^{1/N} = e^(2π i z / N)` is an `N`-th root of `q = e^(2π i z)`. -/
-theorem qParam_natCast_pow (N : ℕ) [NeZero N] (z : ℂ) :
-    Function.Periodic.qParam N z ^ N = cexp (2 * π * Complex.I * z) := by
-  simpa [Function.Periodic.qParam] using
-    TauCeti.Periodic.qParam_nat_mul_pow (h := 1) (NeZero.ne N) z
+          (Function.Periodic.qParam_ne_zero _)))⟩ :=
+  ⟨complexTateVariableChange * (⟨(Units.mk0 (z : ℂ) z.ne_zero)⁻¹, 0, 0, 0⟩ : VariableChange ℂ)⁻¹,
+    by rw [← smul_mk_weierstrassPoint_div_S, mul_smul, inv_smul_smul,
+      complexTateVariableChange_smul_mk_weierstrassPoint_div N z hq]⟩
 
 /-- **The cusp `0` of `Γ₁(N)` has width `N`**: the translation `S Tʲ S⁻¹ = [1, 0; -j, 1]` fixing
-`S ∞ = 0` lies in `Γ₁(N)` exactly when `N ∣ j`. -/
-theorem S_mul_T_zpow_mul_S_inv_mem_Gamma1_iff (N : ℕ) (j : ℤ) :
+`S ∞ = 0` lies in `Γ₁(N)` exactly when `N ∣ j` (`TauCeti.conj_T_zpow_mem_Gamma1_iff` at
+`γ = S`). -/
+example (N : ℕ) (j : ℤ) :
     ModularGroup.S * ModularGroup.T ^ j * ModularGroup.S⁻¹ ∈ Gamma1 N ↔ (N : ℤ) ∣ j := by
-  rw [Gamma1_mem]
-  simp only [Matrix.SpecialLinearGroup.coe_conj_T_zpow]
-  simp [ModularGroup.coe_S, CharP.intCast_eq_zero_iff (ZMod N) N]
+  simpa [ModularGroup.coe_S] using conj_T_zpow_mem_Gamma1_iff N ModularGroup.S j
 
 /-- **At the cusp `0` a form on `Γ₁(N)` is a series in `q^{1/N}`**: for `f ∈ M_k(Γ₁(N))`, `f ∣ S`
-is the sum of its `q`-expansion of period `N`, a power series in `q^{1/N} = e^(2π i τ / N)`, as
-`N` is a period of `S⁻¹ Γ₁(N) S` (`TauCeti.natCast_mem_strictPeriods_conjAct_of_Gamma_le`). -/
-theorem hasSum_qExpansion_translate_S (N : ℕ) [NeZero N] {k : ℤ}
+is the sum of its `q`-expansion of period `N` (`ModularForm.hasSum_qExpansion_translate` at
+`Γ(N) ≤ Γ₁(N)` and `γ = S`). -/
+example (N : ℕ) [NeZero N] {k : ℤ}
     (f : ModularForm ((Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) (τ : ℍ) :
     HasSum (fun m ↦ (qExpansion (N : ℝ)
         (ModularForm.translate f (Matrix.SpecialLinearGroup.mapGL ℝ ModularGroup.S))).coeff m *
-      Function.Periodic.qParam N τ ^ m) (((f : ℍ → ℂ) ∣[k] ModularGroup.S) τ) := by
-  have hN := natCast_mem_strictPeriods_conjAct_of_Gamma_le
+      Function.Periodic.qParam N τ ^ m) (((f : ℍ → ℂ) ∣[k] ModularGroup.S) τ) :=
+  hasSum_qExpansion_translate
     (Subgroup.map_mono (f := Matrix.SpecialLinearGroup.mapGL ℝ) (Gamma_le_Gamma1 N))
-    ModularGroup.S
-  have hpos : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  have : Fact (IsCusp OnePoint.infty _) := ⟨Subgroup.isCusp_of_mem_strictPeriods hpos hN⟩
-  have h := ModularForm.hasSum_qExpansion (ModularForm.translate f _) hpos hN τ
-  rw [ModularForm.coe_translate] at h
-  rw [ModularForm.SL_slash]
-  exact h
+    ModularGroup.S f τ
 
 end TauCeti.Examples.ComplexUniformization

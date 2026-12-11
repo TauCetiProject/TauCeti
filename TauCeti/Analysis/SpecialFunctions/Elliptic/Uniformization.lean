@@ -72,7 +72,9 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
 * `PeriodPair.isShortNF_weierstrassCurve`: the curve is in short normal form.
 * `PeriodPair.weierstrassCurve_smul`: rescaling the lattice by `c` changes the curve by the
   variable change with `u = c`.
-* `UpperHalfPlane.G_periodPair`: `G k (ℤ τ + ℤ) = 2 ζ(k) E_k(τ)` for `k ≥ 3`.
+* `UpperHalfPlane.G_periodPair`: `G k (ℤ τ + ℤ) = 2 ζ(k) E_k(τ)` for `k ≥ 3`; at `k = 4, 6` the
+  constants are `2 ζ(4) = π⁴ / 45` and `2 ζ(6) = 2 π⁶ / 945` (`UpperHalfPlane.G_four_periodPair`,
+  `UpperHalfPlane.G_six_periodPair`).
 * `UpperHalfPlane.mdifferentiable_G_periodPair`: `G k (ℤ τ + ℤ)` is holomorphic in `τ` for `k ≥ 3`;
   hence so are `g₂(ℤ τ + ℤ)` and `g₃(ℤ τ + ℤ)` (`UpperHalfPlane.mdifferentiable_g₂_periodPair`,
   `UpperHalfPlane.mdifferentiable_g₃_periodPair`).
@@ -89,6 +91,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
   `c₄ = 12 g₂` and `c₆ = 216 g₃`.
 * `PeriodPair.weierstrassCurve_j`, `UpperHalfPlane.weierstrassCurve_j_periodPair`: the
   `j`-invariant, and its identification with the modular invariant `TauCeti.ModularForm.j`.
+  Before the constants cancel, the lattice formula is `1728 · 64 / (27 · 4096) · E₄³ / Δ`
+  (`UpperHalfPlane.lattice_j_eq_mul`), and `1728 · 64 = 27 · 4096`.
 * `PeriodPair.weierstrassCurve_j_eq_1728_iff`, `PeriodPair.weierstrassCurve_j_eq_zero_iff`: the
   `j`-invariant is `1728` exactly when `g₃ = 0`, and `0` exactly when `g₂ = 0`.
 * `PeriodPair.weierstrassPoint_add_coe`, `PeriodPair.weierstrassPoint_neg`,
@@ -165,6 +169,18 @@ lemma g₃_periodPair (τ : ℍ) : τ.periodPair.g₃ = 8 * π ^ 6 / 27 * E₆ �
     ring
   rw [PeriodPair.g₃, G_periodPair τ (by norm_num), Nat.cast_ofNat, hζ]
   ring
+
+/-- `G₄(ℤ τ + ℤ) = 2 ζ(4) E₄(τ)` with `2 ζ(4) = π⁴ / 45`, so that `g₂ = 60 G₄ = (4 π⁴ / 3) E₄`. -/
+lemma G_four_periodPair (τ : ℍ) : τ.periodPair.G 4 = π ^ 4 / 45 * E₄ τ := by
+  rw [G_periodPair τ (by norm_num), Nat.cast_ofNat, riemannZeta_four]
+  ring
+
+/-- `G₆(ℤ τ + ℤ) = 2 ζ(6) E₆(τ)` with `2 ζ(6) = 2 π⁶ / 945`, so that
+`g₃ = 140 G₆ = (8 π⁶ / 27) E₆`. -/
+lemma G_six_periodPair (τ : ℍ) : τ.periodPair.G 6 = 2 * π ^ 6 / 945 * E₆ τ := by
+  have h := g₃_periodPair τ
+  rw [PeriodPair.g₃] at h
+  linear_combination h / 140
 
 open scoped Manifold in
 /-- For `k ≥ 3`, the lattice Eisenstein series `G_k(ℤ τ + ℤ)` is holomorphic in `τ`. -/
@@ -327,16 +343,24 @@ end PeriodPair
 
 namespace UpperHalfPlane
 
-/-- The `j`-invariant of the Weierstrass curve of `ℤ τ + ℤ` is the modular invariant
-`j(τ) = E₄(τ)³ / Δ(τ)`. -/
-lemma weierstrassCurve_j_periodPair (τ : ℍ) :
-    τ.periodPair.weierstrassCurve.j = TauCeti.ModularForm.j τ := by
-  rw [j_eq, weierstrassCurve_Δ_periodPair, TauCeti.ModularForm.j_apply]
-  simp only [c₄, b₂, b₄, PeriodPair.weierstrassCurve_a₁, PeriodPair.weierstrassCurve_a₂,
-    PeriodPair.weierstrassCurve_a₃, PeriodPair.weierstrassCurve_a₄, g₂_periodPair]
+/-- **The constants in the `j`-invariant of `ℤ τ + ℤ`.** As `g₂³ = (64 π¹² / 27) E₄³` and
+`g₂³ - 27 g₃² = (2 π)¹² Δ = 4096 π¹² Δ`, the lattice formula `1728 g₂³ / (g₂³ - 27 g₃²)` for the
+`j`-invariant (`PeriodPair.weierstrassCurve_j`) is `1728 · 64 / (27 · 4096) · E₄³ / Δ`. -/
+lemma lattice_j_eq_mul (τ : ℍ) :
+    1728 * τ.periodPair.g₂ ^ 3 / (τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2) =
+      1728 * 64 / (27 * 4096) * (E₄ τ ^ 3 / discriminant τ) := by
+  rw [← PeriodPair.weierstrassCurve_Δ, weierstrassCurve_Δ_periodPair, g₂_periodPair]
   have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
   field_simp
   ring
+
+/-- The `j`-invariant of the Weierstrass curve of `ℤ τ + ℤ` is the modular invariant
+`j(τ) = E₄(τ)³ / Δ(τ)`: the constant `1728 · 64 / (27 · 4096)` of `lattice_j_eq_mul` is `1`, as
+`1728 · 64 = 27 · 4096 = 110592`. -/
+lemma weierstrassCurve_j_periodPair (τ : ℍ) :
+    τ.periodPair.weierstrassCurve.j = TauCeti.ModularForm.j τ := by
+  rw [PeriodPair.weierstrassCurve_j, lattice_j_eq_mul, TauCeti.ModularForm.j_apply]
+  norm_num
 
 end UpperHalfPlane
 

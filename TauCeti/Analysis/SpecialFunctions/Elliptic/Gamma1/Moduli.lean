@@ -60,7 +60,8 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
 ## Main results
 
 * `UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`: rescaling by `(c z + d)⁻¹` carries `E_z`
-  with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
+  with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`. For `γ = S` the point is `z / N`
+  (`UpperHalfPlane.smul_mk_weierstrassPoint_div_S`).
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
 * `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
@@ -120,6 +121,16 @@ theorem smul_mk_weierstrassPoint_denom_div (γ : SL(2, ℤ)) (z : ℍ) :
   rw [PeriodPair.smul_mk_weierstrassPoint (lattice_periodPair_smul γ z),
     pointedWeierstrassCurve_def, Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_eq_div,
     div_div_cancel_left₀ (denom_ne_zero γ z), one_div]
+
+variable (N) in
+/-- **For `γ = S` the marked point is `z / N`**: the bottom row of `S` is `(1, 0)`, so rescaling by
+`(c z + d)⁻¹ = z⁻¹` carries `E_z` with the point of `z / N` to `(E_{S z}, P_{S z})`. -/
+theorem smul_mk_weierstrassPoint_div_S (z : ℍ) :
+    (⟨(Units.mk0 (z : ℂ) z.ne_zero)⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
+        (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (z / N)⟩ :
+          PointedWeierstrassCurve ℂ) =
+      (ModularGroup.S • z).pointedWeierstrassCurve N := by
+  simpa only [ModularGroup.denom_S] using smul_mk_weierstrassPoint_denom_div N ModularGroup.S z
 
 /-- If `m ≡ c` and `n ≡ d` modulo `N` for the bottom row `(c, d)` of `γ`, then `(m z + n) / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so both give the same point of `E_z`. This specializes

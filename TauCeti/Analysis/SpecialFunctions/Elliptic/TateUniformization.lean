@@ -86,6 +86,8 @@ level structure of `UpperHalfPlane.pointedWeierstrassCurve`.
   sends the class of `t ∉ q^ℤ` to `(X(t), Y(t))`.
 * `UpperHalfPlane.complexTateVariableChange_smul_pointedWeierstrassCurve`: the change of variables
   carries `E_z` with the point `1 / N` to the Tate curve with the image of `e^(2π i / N)`.
+* `UpperHalfPlane.complexTateVariableChange_smul_mk_weierstrassPoint_div`: it carries `E_z` with
+  the point `z / N` to the Tate curve with the class of `q^{1/N} = e^(2π i z / N)`.
 
 ## References
 
@@ -404,6 +406,21 @@ theorem complexTateVariableChange_smul_pointedWeierstrassCurve (N : ℕ) (z : �
         (.ofMul ↑(Units.mk0 (cexp (2 * π * Complex.I / N)) (Complex.exp_ne_zero _)))⟩ := by
   rw [pointedWeierstrassCurve_def, complexTateVariableChange_smul_mk_weierstrassPoint z hq]
   simp only [mul_one_div]
+
+/-- **The point `z / N` of `E_z` is the Tate point `q^{1/N}`.** The change of variables
+`TauCeti.complexTateVariableChange` carries `E_z` with the point of `z / N` to the complex Tate
+curve at `q = e^(2π i z)` with the class of `q^{1/N} = e^(2π i z / N)`, an `N`-th root of `q`
+(`TauCeti.Periodic.qParam_natCast_pow`). -/
+theorem complexTateVariableChange_smul_mk_weierstrassPoint_div (N : ℕ) (z : ℍ) {q : ℂˣ}
+    (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
+    complexTateVariableChange •
+        (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (z / N)⟩ :
+          PointedWeierstrassCurve ℂ) =
+      ⟨complexTateCurve q, complexTateUniformization z hq
+        (.ofMul ↑(Units.mk0 (Function.Periodic.qParam N z)
+          (Function.Periodic.qParam_ne_zero _)))⟩ := by
+  rw [complexTateVariableChange_smul_mk_weierstrassPoint z hq]
+  simp only [Function.Periodic.qParam, mul_div_assoc, Complex.ofReal_natCast]
 
 end UpperHalfPlane
 
