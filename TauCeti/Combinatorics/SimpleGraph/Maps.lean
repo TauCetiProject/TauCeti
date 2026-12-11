@@ -58,6 +58,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex;
+* `SimpleGraph.Embedding.isoInduceImage` — the graph induced on a subset is isomorphic to the
+  graph induced on its image under an embedding;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
 * `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
@@ -223,6 +225,36 @@ vertex `⟨f v, ⟨v, rfl⟩⟩`. -/
 theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) (v : V) :
     f.isoInduceRange v = ⟨f v, ⟨v, rfl⟩⟩ :=
   Equiv.ofInjective_apply f f.injective v
+
+/-- The range of the inclusion of an induced graph is its defining set. -/
+@[simp]
+theorem range_induce {G : SimpleGraph V} {s : Set V} :
+    Set.range (Embedding.induce (G := G) s) = s := by
+  -- The induced embedding has underlying function `Subtype.val`.
+  exact Subtype.range_coe
+
+/-- A graph embedding identifies the graph induced on a set with the graph induced on its image.
+The target vertex type is the subtype of the set image `f '' s`. -/
+noncomputable def isoInduceImage {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    (s : Set V) : G.induce s ≃g H.induce (f '' s) where
+  toEquiv := Equiv.Set.image f s f.injective
+  map_rel_iff' := by
+    intro u v
+    simpa only [induce_adj, Equiv.Set.image_apply] using
+      (f.map_adj_iff (v := (u : V)) (w := (v : V)))
+
+/-- On underlying vertices, the induced image isomorphism applies the original embedding. -/
+@[simp]
+theorem isoInduceImage_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (v : s) : (f.isoInduceImage s v).val = f v := by
+  unfold isoInduceImage
+  exact congrArg Subtype.val (Equiv.Set.image_apply f s f.injective v)
+
+/-- The inverse induced image isomorphism recovers the preimage vertex under the embedding. -/
+@[simp]
+theorem isoInduceImage_symm_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (w : f '' s) : f ((f.isoInduceImage s).symm w).val = w.val := by
+  rw [← isoInduceImage_apply_val, RelIso.apply_symm_apply]
 
 end Embedding
 

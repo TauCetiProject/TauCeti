@@ -50,7 +50,7 @@ but deletes its edges. The isolated vertex `a` is missed by every matching, so i
   type, for `a ∈ A(G)`, `ν(G − a) + 1 = ν(G)`, and `G − a` has the sets `D(G) ∪ {a}`,
   `A(G) \ {a}` and `C(G)`.
 
-* `SimpleGraph.gallaiEdmondsA_induction`: induction on finite graphs by isolating vertices of
+* `SimpleGraph.gallaiEdmondsA_induction_on`: induction on finite graphs by isolating vertices of
   `A(G)` until it is empty.
 
 ## Implementation notes
@@ -304,7 +304,7 @@ theorem gallaiEdmondsC_deleteIncidenceSet (ha : a ∈ G.gallaiEdmondsA) :
 
 /-- To prove a property of finite graphs, it suffices to prove it when `A(G)` is empty and to
 recover it for `G` from the graph obtained by isolating any vertex in `A(G)`. -/
-theorem gallaiEdmondsA_induction (G : SimpleGraph V) {P : SimpleGraph V → Prop}
+theorem gallaiEdmondsA_induction_on (G : SimpleGraph V) {P : SimpleGraph V → Prop}
     (hbase : ∀ H, H.gallaiEdmondsA = ∅ → P H)
     (hstep : ∀ H a, a ∈ H.gallaiEdmondsA → P (H.deleteIncidenceSet a) → P H) : P G := by
   induction hn : G.gallaiEdmondsA.ncard using Nat.strong_induction_on generalizing G with

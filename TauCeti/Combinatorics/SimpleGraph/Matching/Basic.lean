@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Subgraph
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
 /-!
@@ -220,6 +221,12 @@ theorem IsMatching.encard_verts (hM : M.IsMatching) :
     _ = ENat.card M.edgeSet * ENat.card Bool := ENat.card_prod _ _
     _ = 2 * M.edgeSet.encard := by rw [hb, ENat.card_coe_set_eq, mul_comm]
 
+/-- Comparing the extended vertex counts of two matchings is equivalent to comparing their
+extended edge counts. The matchings may be in different graphs. -/
+theorem IsMatching.encard_verts_le_iff {N : H.Subgraph} (hM : M.IsMatching) (hN : N.IsMatching) :
+    M.verts.encard ≤ N.verts.encard ↔ M.edgeSet.encard ≤ N.edgeSet.encard := by
+  rw [hM.encard_verts, hN.encard_verts, ENat.mul_le_mul_left_iff (by decide) (by decide)]
+
 /-- The vertex set of a matching has natural cardinality twice that of its edge set; when infinite,
 both sides are zero. -/
 theorem IsMatching.ncard_verts (hM : M.IsMatching) :
@@ -229,19 +236,28 @@ theorem IsMatching.ncard_verts (hM : M.IsMatching) :
   have hb : Nat.card Bool = 2 := by simp
   rw [hb, mul_comm]
 
+/-- The preimage of a matching of `H` along an embedding `f : G ↪g H` is a matching of `G`,
+provided every `M`-neighbour of a vertex `f v` lies in the range of `f`. -/
+protected theorem IsMatching.comap (f : G ↪g H) {M : H.Subgraph} (hM : M.IsMatching)
+    (hf : ∀ v w, M.Adj (f v) w → w ∈ Set.range f) : (M.comap f.toHom).IsMatching := by
+  intro v hv
+  obtain ⟨w, hw, hu⟩ := hM hv
+  obtain ⟨u, rfl⟩ := hf v w hw
+  exact ⟨u, ⟨f.map_adj_iff.1 (M.adj_sub hw), hw⟩, fun u' hu' ↦ f.injective (hu _ hu'.2)⟩
+
 /-- Inducing a matching on a subset of its vertices closed under matching edges gives a matching.
 This generalizes Mathlib's `SimpleGraph.Subgraph.IsMatching.induce_connectedComponent`
 (revision `9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52`) by using closure under the matching
 adjacency in place of membership in an ambient connected component. -/
 theorem IsMatching.induce (hM : M.IsMatching) {s : Set V} (hs : s ⊆ M.verts)
     (hclosed : ∀ ⦃u v⦄, u ∈ s → M.Adj u v → v ∈ s) : (M.induce s).IsMatching := by
-  intro u hu
-  rw [induce_verts] at hu
-  obtain ⟨v, huv, huniq⟩ := hM (hs hu)
-  refine ⟨v, ?_, fun w hw ↦ ?_⟩
-  · simpa only [induce_adj] using And.intro hu (And.intro (hclosed hu huv) huv)
-  · simp only [induce_adj] at hw
-    exact huniq w hw.2.2
+  let f := Embedding.induce (G := G) s
+  have hrestricted := hM.comap f (fun u v huv ↦ by
+    simp only [f, Embedding.range_induce]
+    exact hclosed u.property (by simpa only [f, Embedding.comap_apply,
+      Function.Embedding.subtype_apply] using huv))
+  simpa only [f, map_comap_eq_induce, Embedding.range_induce, Set.inter_eq_right.mpr hs] using
+    hrestricted.map f.toHom f.injective
 
 /-- A set of vertices of a matching `M` that contains the `M`-partner of each of its vertices has
 even `Set.ncard`: it is the vertex set of the matching `M.induce T`. When `T` is infinite its
@@ -257,15 +273,6 @@ theorem IsMatching.two_mul_encard_edgeSet_le_card (hM : M.IsMatching) :
     2 * M.edgeSet.encard ≤ ENat.card V := by
   rw [← hM.encard_verts]
   exact M.verts.encard_le_card
-
-/-- The preimage of a matching of `H` along an embedding `f : G ↪g H` is a matching of `G`,
-provided every `M`-neighbour of a vertex `f v` lies in the range of `f`. -/
-protected theorem IsMatching.comap (f : G ↪g H) {M : H.Subgraph} (hM : M.IsMatching)
-    (hf : ∀ v w, M.Adj (f v) w → w ∈ Set.range f) : (M.comap f.toHom).IsMatching := by
-  intro v hv
-  obtain ⟨w, hw, hu⟩ := hM hv
-  obtain ⟨u, rfl⟩ := hf v w hw
-  exact ⟨u, ⟨f.map_adj_iff.1 (M.adj_sub hw), hw⟩, fun u' hu' ↦ f.injective (hu _ hu'.2)⟩
 
 /-- On a finite vertex type, twice the `ncard` of the edge set of a matching is at most
 `Nat.card V`. -/
@@ -885,22 +892,20 @@ protected theorem IsMaximumMatching.comap (f : G ↪g H) {M : H.Subgraph}
   have hP' : P'.IsMatching := hP.map f.toHom f.injective
   have hRv : R.verts = M.verts \ range f := induce_verts _ _
   have hdisj : Disjoint R.verts P'.verts := by
-    rw [hRv, show P'.verts = f '' P.verts from map_verts _ _]
+    dsimp only [P']
+    rw [hRv, map_verts, Embedding.coe_toHom]
     exact disjoint_of_subset_right (image_subset_range _ _) disjoint_sdiff_left
   -- Replace the part inside the range by P', keeping the matching outside.
   have hjoin := hR.sup hP' (by rwa [hR.support_eq_verts, hP'.support_eq_verts])
-  have hle : (R ⊔ P').verts.encard ≤ M.verts.encard := by
-    rw [hjoin.encard_verts, hM.isMatching.encard_verts]
-    exact mul_le_mul_right (hM.le_encard_edgeSet hjoin) 2
+  have hle := (hjoin.encard_verts_le_iff hM.isMatching).2 (hM.le_encard_edgeSet hjoin)
   rw [verts_sup, encard_union_eq hdisj, hRv,
     ← M.verts.encard_sdiff_add_encard_inter (range f)] at hle
   have hverts := (ENat.add_le_add_iff_left hfin.encard_lt_top.ne).mp hle
-  rw [← P.encard_edgeSet_map f.toHom f.injective.injOn,
-    ← (M.comap f.toHom).encard_edgeSet_map f.toHom f.injective.injOn]
-  apply (ENat.mul_le_mul_left_iff (a := 2) (by decide) (by decide)).mp
-  rw [← hP'.encard_verts, ← (hL.map f.toHom f.injective).encard_verts,
-    M.map_comap_eq_induce, induce_verts]
-  exact hverts
+  dsimp only [P'] at hverts
+  rw [map_verts, Embedding.coe_toHom, ← image_preimage_eq_inter_range,
+    f.injective.encard_image, f.injective.encard_image] at hverts
+  apply (hP.encard_verts_le_iff hL).1
+  simpa only [comap_verts, Embedding.coe_toHom] using hverts
 
 /-- A matching is maximum if and only if its edge-set `Set.encard` equals the matching number. -/
 theorem isMaximumMatching_iff_encard_edgeSet_eq :

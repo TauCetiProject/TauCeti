@@ -51,7 +51,7 @@ private lemma exists_isMatching_verts_eq_gallaiEdmondsC_of_eq_empty
 Thus all vertices in `C(G)` can be matched internally, even when `G` has no perfect matching. -/
 theorem exists_isMatching_verts_eq_gallaiEdmondsC [Finite V] (G : SimpleGraph V) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.verts = G.gallaiEdmondsC := by
-  refine G.gallaiEdmondsA_induction
+  refine G.gallaiEdmondsA_induction_on
     (P := fun H ↦ ∃ M : H.Subgraph, M.IsMatching ∧ M.verts = H.gallaiEdmondsC) ?_ ?_
   · exact fun _ hA ↦
       exists_isMatching_verts_eq_gallaiEdmondsC_of_eq_empty matchingNum_ne_top_of_finite hA

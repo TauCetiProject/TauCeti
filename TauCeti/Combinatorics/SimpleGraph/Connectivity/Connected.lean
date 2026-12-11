@@ -44,8 +44,6 @@ components.
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
-* `SimpleGraph.ConnectedComponent.isoInduceImageValSupp`: the graph of a component of `G.induce s`
-  is isomorphic to `G` induced on the component's support in the ambient vertex type.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
   a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
@@ -103,23 +101,6 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
   C.connected_toSimpleGraph.preconnected.exists_adj_of_nontrivial i
 
 /-! ### Components of a graph on a subset -/
-
-/-- A component of `G.induce s` is isomorphic to the subgraph of `G` induced on its support
-viewed in the ambient vertex type. -/
-noncomputable def ConnectedComponent.isoInduceImageValSupp {V : Type*} {G : SimpleGraph V}
-    {s : Set V} (c : (G.induce s).ConnectedComponent) :
-    c.toSimpleGraph ≃g G.induce (Subtype.val '' c.supp) :=
-  Iso.comap (Equiv.Set.image Subtype.val c.supp Subtype.val_injective)
-    (G.induce (Subtype.val '' c.supp))
-
-/-- The component isomorphism sends each vertex to its underlying ambient vertex. -/
-@[simp]
-theorem ConnectedComponent.isoInduceImageValSupp_apply_val {V : Type*} {G : SimpleGraph V}
-    {s : Set V} (c : (G.induce s).ConnectedComponent) (v : c.supp) :
-    (c.isoInduceImageValSupp v).val = v.val.val := by
-  change ((Iso.comap (Equiv.Set.image Subtype.val c.supp Subtype.val_injective)
-    (G.induce (Subtype.val '' c.supp)) v).val : V) = v.val.val
-  rw [Iso.comap_apply, Equiv.Set.image_apply]
 
 /-- A vertex lies in the image in `V` of the support of a component `c` of a graph on `s` exactly
 when it lies in `s` and its component is `c`. -/

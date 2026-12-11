@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.FactorCritical
 public import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # The factor-critical components of the Gallai–Edmonds set `D`
@@ -27,7 +28,7 @@ a matching covering exactly its other vertices.
   Theorem 2, p. 3-2, for the statement.
 * `SimpleGraph.exists_isMatching_verts_eq_gallaiEdmondsC` in commit
   `01231f4f1f135a6edacaa569c1a67cd1eaf67ee7` supplied the induction on the size of `A(G)`,
-  shared through `SimpleGraph.gallaiEdmondsA_induction`.
+  shared through `SimpleGraph.gallaiEdmondsA_induction_on`.
 -/
 
 public section
@@ -43,7 +44,7 @@ private theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
     (hclosed : ∀ ⦃u v⦄, u ∈ S → v ∈ G.gallaiEdmondsD → G.Adj u v → v ∈ S) :
     G.IsFactorCriticalOn S := by
   classical
-  refine G.gallaiEdmondsA_induction (P := fun H ↦
+  refine G.gallaiEdmondsA_induction_on (P := fun H ↦
     S ⊆ H.gallaiEdmondsD → (H.induce S).Connected →
     (∀ ⦃u v⦄, u ∈ S → v ∈ H.gallaiEdmondsD → H.Adj u v → v ∈ S) →
     H.IsFactorCriticalOn S) ?_ ?_ hS hconn hclosed
@@ -53,13 +54,15 @@ private theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
     obtain ⟨M, hM, hv⟩ := mem_gallaiEdmondsD_iff.mp (hS v.property)
     let f := Embedding.induce (G := H) S
     have hclosedM (u : S) (w : V) (huw : M.Adj (f u) w) : w ∈ range f := by
-      refine ⟨⟨w, hclosed u.property ?_ huw.adj_sub⟩, rfl⟩
+      simp only [f, Embedding.comap_apply, Function.Embedding.subtype_apply] at huw
+      simp only [f, Embedding.range_induce]
+      refine hclosed u.property ?_ huw.adj_sub
       by_contra hw
       have hwA := mem_gallaiEdmondsA_iff.mpr ⟨hw, u, hS u.property, huw.adj_sub.symm⟩
       simp [hA] at hwA
     exact ⟨M.comap f.toHom, hM.comap f hclosedM (toFinite _), by
-      rw [Subgraph.comap_verts, mem_preimage]
-      exact hv⟩
+      simpa only [Subgraph.comap_verts, mem_preimage, Embedding.coe_toHom, f,
+        Embedding.comap_apply, Function.Embedding.subtype_apply] using hv⟩
   · intro H a ha ih hS hconn hclosed
     have haS : a ∉ S := fun haS ↦ (mem_gallaiEdmondsA_iff.mp ha).1 (hS haS)
     have hind := H.induce_deleteIncidenceSet_of_notMem haS
@@ -83,7 +86,8 @@ theorem ConnectedComponent.isFactorCriticalOn_image_val_supp_gallaiEdmondsD [Fin
     (c : (G.induce G.gallaiEdmondsD).ConnectedComponent) :
     G.IsFactorCriticalOn (Subtype.val '' c.supp) :=
   isFactorCriticalOn_of_subset_gallaiEdmondsD (Subtype.coe_image_subset _ c.supp)
-    (c.isoInduceImageValSupp.connected_iff.mp c.connected_toSimpleGraph)
+    (((Embedding.induce G.gallaiEdmondsD).isoInduceImage c.supp).connected_iff.mp
+      c.connected_toSimpleGraph)
     (fun _ _ hu hv huv ↦ ConnectedComponent.mem_image_val_supp_of_adj hu huv hv)
 
 end SimpleGraph
