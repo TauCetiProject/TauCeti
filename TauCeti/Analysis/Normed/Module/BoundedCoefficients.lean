@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 
@@ -22,6 +24,9 @@ coefficients change the norm of `∑ i ∈ s, a i • v i` by a bounded factor:
 * `TauCeti.norm_sum_ofReal_smul_le_two_mul`: real coefficients of absolute value at most `t`
   give `2 * t * S`;
 * `TauCeti.norm_sum_smul_le_four_mul`: scalar coefficients of norm at most `t` give `4 * t * S`.
+
+`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one` extends a bound for all unimodular
+combinations to coefficients in the closed scalar unit disk, with the same bound.
 
 Conversely, if every `±1`-signed combination `∑ i ∈ s, ε i • v i` has norm at most `S`, then any
 subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`
@@ -72,6 +77,26 @@ namespace TauCeti
 
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   {v : ι → E} {s : Finset ι} {S t : ℝ}
+
+/-- A bound for all unimodular combinations of a finite family also bounds every
+combination with coefficients in the closed scalar unit disk. -/
+theorem norm_sum_smul_le_of_forall_norm_eq_one [Fintype ι] (v : ι → E)
+    (hS : ∀ c : ι → 𝕜, (∀ i, ‖c i‖ = 1) → ‖∑ i, c i • v i‖ ≤ S)
+    {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) : ‖∑ i, a i • v i‖ ≤ S := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  let T : (ι → 𝕜) →ₗ[𝕜] E := ∑ i, (LinearMap.proj i).smulRight (v i)
+  have hTa (c : ι → 𝕜) : T c = ∑ i, c i • v i := by simp [T]
+  have hconv : Convex ℝ (T ⁻¹' Metric.closedBall 0 S) :=
+    (convex_closedBall (0 : E) S).linear_preimage (T.restrictScalars ℝ)
+  have ha' : a ∈ convexHull ℝ (Set.univ.pi (fun _ : ι ↦ Metric.sphere (0 : 𝕜) 1)) := by
+    rw [convexHull_pi]
+    simpa [convexHull_sphere_eq_closedBall, Set.mem_pi, mem_closedBall_zero_iff] using ha
+  have hsub : Set.univ.pi (fun _ : ι ↦ Metric.sphere (0 : 𝕜) 1) ⊆ T ⁻¹' Metric.closedBall 0 S := by
+    intro c hc
+    simpa [mem_closedBall_zero_iff, hTa] using
+      hS c (fun i ↦ by simpa using hc i (Set.mem_univ i))
+  simpa [mem_closedBall_zero_iff, hTa] using convexHull_min hsub hconv ha'
 
 /-- If every subsum of `v` over a subset of `s` has norm at most `S`, then a combination of the
 `v i` with real coefficients in `[0, t]` has norm at most `t * S`. -/
