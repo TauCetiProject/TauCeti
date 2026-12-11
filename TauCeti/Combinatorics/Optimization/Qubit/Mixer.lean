@@ -152,8 +152,8 @@ theorem isHermitian_mixer : (mixer ι).IsHermitian := by
 omit [Fintype ι] [DecidableEq ι] in
 /-- Spin products are the Walsh characters on the corresponding `ZMod 2` configuration. -/
 theorem prod_spin_eq_walsh (S : Finset ι) (x : ι → Bool) :
-    ∏ i ∈ S, (spin x i : ℂ) = (walsh S (fun i ↦ (x i).toNat) : ℂ) := by
-  rw [walsh_def, Complex.ofReal_prod]
+    ∏ i ∈ S, spin x i = walsh S (fun i ↦ (x i).toNat) := by
+  rw [walsh_def]
   apply prod_congr rfl
   intro i _
   cases h : x i <;> simp [h, Bool.toNat, ZMod.val_one]
