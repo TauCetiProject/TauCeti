@@ -144,6 +144,18 @@ theorem tmul_sub (m : M) (n n' : N) :
     tmul k A m (n - n') = tmul k A m n - tmul k A m n' := by
   simp only [tmul, map_sub]
 
+/-- A sign `u : ℤˣ` passes through the left factor of a pure tensor. -/
+@[simp]
+theorem units_smul_tmul (u : ℤˣ) (m : M) (n : N) :
+    tmul k A (u • m) n = u • tmul k A m n := by
+  rw [← mk_apply, ← LinearMap.flip_apply, map_zsmul_unit, LinearMap.flip_apply, mk_apply]
+
+/-- A sign `u : ℤˣ` passes through the right factor of a pure tensor. -/
+@[simp]
+theorem tmul_units_smul (u : ℤˣ) (m : M) (n : N) :
+    tmul k A m (u • n) = u • tmul k A m n := by
+  rw [← mk_apply, map_zsmul_unit, mk_apply]
+
 @[simp]
 theorem smul_tmul (r : k) (m : M) (n : N) :
     tmul k A (r • m) n = r • tmul k A m n := by
@@ -306,6 +318,13 @@ theorem congr_symm_tmul (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
     (hg : ∀ (a : A) n, g (a • n) = a • g n) (m : M') (n : N') :
     (congr f g hf hg).symm (tmul k A m n) = tmul k A (f.symm m) (g.symm n) := (rfl)
+
+/-- Tensoring an `Aᵐᵒᵖ`-linear equivalence on the right with `N` is injective, since it is the
+forward map of `congr`. -/
+theorem rTensor_injective [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+    (f : M ≃ₗ[Aᵐᵒᵖ] M') : Function.Injective (rTensor k N f.toLinearMap) :=
+  (congr (f.restrictScalars k) (LinearEquiv.refl k N) (fun a m ↦ f.map_smul (op a) m)
+    fun _ _ ↦ rfl).injective
 
 end Map
 

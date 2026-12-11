@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
+import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
@@ -16,6 +17,9 @@ import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 This file records general-purpose properties of log-likelihood ratios and Kullback–Leibler
 divergence.
 
+The quadratic bound for eventwise close measures is adapted from B. Braams, `lean-CKSD`
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`.
+
 ## Main results
 
 * `MeasureTheory.Measure.llr_eq_log_real_div_real_singleton`: on a singleton of
@@ -23,6 +27,11 @@ divergence.
   the two real singleton masses.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
+* `MeasureTheory.Measure.toReal_klDiv_withDensity_ofReal`: the relative entropy of the measure
+  with an a.e. nonnegative integrable real density `h` with respect to a finite measure is the
+  integral of `InformationTheory.klFun ∘ h`.
+* `MeasureTheory.Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le`: finite
+  measures with `|μ A - ν A| ≤ δ ν A` for all measurable `A` have `klDiv μ ν ≤ δ² ν univ`.
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
@@ -70,6 +79,54 @@ theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFi
       klDiv_of_ac_of_integrable hac hi, integral_map_equiv, integral_congr_ae hllr]
     simp [measureReal_def, e.map_apply]
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
+
+/-- The relative entropy of the measure with an a.e. nonnegative integrable real density `h` with
+respect to a finite measure `μ` is `∫ (h log h + 1 - h) dμ`, the integral of
+`InformationTheory.klFun ∘ h`. When this integral diverges, both sides are `0`. -/
+theorem toReal_klDiv_withDensity_ofReal {μ : Measure α} [IsFiniteMeasure μ] {h : α → ℝ}
+    (hh : 0 ≤ᵐ[μ] h) (hhi : Integrable h μ) :
+    (klDiv (μ.withDensity fun x ↦ ENNReal.ofReal (h x)) μ).toReal = ∫ x, klFun (h x) ∂μ := by
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (h x)) :=
+    isFiniteMeasure_withDensity_ofReal hhi.2
+  rw [toReal_klDiv_eq_integral_klFun (withDensity_absolutelyContinuous _ _)]
+  refine integral_congr_ae ?_
+  filter_upwards [rnDeriv_withDensity₀ μ hhi.aemeasurable.ennreal_ofReal, hh] with x hx hx0
+  rw [hx, ENNReal.toReal_ofReal hx0]
+
+/-- If finite measures `μ` and `ν` satisfy `|μ A - ν A| ≤ δ ν A` for every measurable
+set `A`, then `klDiv μ ν ≤ δ² ν univ`. In particular, the bound is `δ²` when `ν` is a
+probability measure. -/
+theorem klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le (μ ν : Measure α)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {δ : ℝ}
+    (h : ∀ A, MeasurableSet A → |μ.real A - ν.real A| ≤ δ * ν.real A) :
+    klDiv μ ν ≤ ENNReal.ofReal (δ ^ 2) * ν Set.univ := by
+  have h' (A) (hA : MeasurableSet A) : |μ.real A - ν.real A| ≤ |δ| * ν.real A :=
+    (h A hA).trans (mul_le_mul_of_nonneg_right (le_abs_self δ) measureReal_nonneg)
+  have hle : μ ≤ ENNReal.ofReal (1 + |δ|) • ν := by
+    refine Measure.le_iff.2 fun A hA ↦ ?_
+    rw [smul_apply, smul_eq_mul, ← ofReal_measureReal (μ := μ),
+      ← ofReal_measureReal (μ := ν), ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (by linarith [(abs_le.mp (h' A hA)).2])
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul hle
+  have hup := Measure.rnDeriv_le_of_le_smul hle
+  have hlow : ∀ᵐ x ∂ν, ENNReal.ofReal (1 - |δ|) ≤ μ.rnDeriv ν x :=
+    ae_le_of_forall_setLIntegral_le_of_sigmaFinite measurable_const
+      fun A hA _ ↦ by
+        rw [Measure.setLIntegral_rnDeriv' hac hA, setLIntegral_const,
+          ← ofReal_measureReal (μ := μ), ← ofReal_measureReal (μ := ν),
+          ← ENNReal.ofReal_mul' measureReal_nonneg]
+        exact ENNReal.ofReal_le_ofReal (by linarith [(abs_le.mp (h' A hA)).1])
+  rw [klDiv_eq_lintegral_klFun_of_ac hac]
+  refine (lintegral_mono_ae ?_).trans_eq (lintegral_const _)
+  filter_upwards [hup, hlow] with x hx1 hx2
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hne : μ.rnDeriv ν x ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx1
+  have hu : (μ.rnDeriv ν x).toReal ≤ 1 + |δ| :=
+    ENNReal.toReal_le_of_le_ofReal (by positivity) hx1
+  have hl : 1 - |δ| ≤ (μ.rnDeriv ν x).toReal :=
+    (ENNReal.ofReal_le_iff_le_toReal hne).mp hx2
+  refine (TauCeti.klFun_le_sq_sub_one ENNReal.toReal_nonneg).trans ?_
+  nlinarith [sq_abs δ]
 
 end MeasureTheory.Measure
 

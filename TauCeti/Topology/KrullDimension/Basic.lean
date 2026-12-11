@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Krull dimension of topological spaces: open covers and closed points
@@ -37,11 +38,21 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one`: on a T₀ space all
   of whose points have codimension at most one for the specialization order, a point of
   codimension one is closed.
+* `TauCeti.height_pos_of_not_isClosed_singleton`: on a T₀ space, a point that is not closed has
+  positive height for the specialization order.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
   codimension and the height of a point for the specialization preorder are at most the Krull
   dimension of the space.
+* `TauCeti.topologicalKrullDim_eq_bot_iff` and `TauCeti.topologicalKrullDim_nonneg_iff`: the
+  Krull dimension is `⊥` exactly on the empty space, and nonnegative exactly on nonempty spaces.
+* `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
+  zero.
+* `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of a map has the Krull dimension
+  of the subtype `{x // f x = y}`, empty fibres included.
+* `TauCeti.nontrivial_of_topologicalKrullDim_pos`: a space of positive Krull dimension has at
+  least two points.
 * `Specializes.one_le_topologicalKrullDim_of_ne`: a T₀ space with a proper specialization has
   Krull dimension at least one.
 * `TauCeti.topologicalKrullDim_eq_iSup_coheight`: on a quasi-sober space, the Krull dimension is
@@ -93,22 +104,56 @@ theorem topologicalKrullDim_eq_iSup_of_isOpenEmbedding {X ι : Type*} [Topologic
   exact le_iSup_of_le i (q.map _
     (IrreducibleCloseds.orderIsoOfIsOpenEmbedding (f i) (hf i)).symm.strictMono).length_le_krullDim
 
+/-- The dimension of a subset covered by open embeddings is the supremum of the dimensions
+of its inverse images in their domains. The embeddings need only cover the given subset. -/
+theorem topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding {X ι : Type*}
+    [TopologicalSpace X] {Y : ι → Type*} [∀ i, TopologicalSpace (Y i)]
+    (Z : Set X) (f : ∀ i, Y i → X) (hf : ∀ i, IsOpenEmbedding (f i))
+    (hcover : ∀ x ∈ Z, ∃ i, x ∈ Set.range (f i)) :
+    topologicalKrullDim Z = ⨆ i, topologicalKrullDim ((f i) ⁻¹' Z) := by
+  apply topologicalKrullDim_eq_iSup_of_isOpenEmbedding (fun i ↦ Z.restrictPreimage (f i))
+    (fun i ↦ (hf i).restrictPreimage Z)
+  intro x
+  simpa only [Set.range_restrictPreimage, Set.mem_preimage] using hcover x x.property
+
+attribute [local instance] specializationOrder in
+/-- On a T₀ topological space all of whose points have codimension at most `n` for the
+specialization order, a point of codimension `n` is closed. -/
+theorem isClosed_singleton_of_forall_coheight_le_of_coheight_eq {α : Type*}
+    [TopologicalSpace α] [T0Space α] {n : ℕ}
+    (hdim : ∀ y : α, coheight y ≤ n) {x : α} (hx : coheight x = n) :
+    IsClosed ({x} : Set α) := by
+  rw [← closure_eq_iff_isClosed]
+  refine Set.Subset.antisymm (fun y hy ↦ ?_) subset_closure
+  -- `y ∈ closure {x}` says `x ⤳ y`, which is exactly `y ≤ x` in the specialization order; a
+  -- strict such `y` would be a proper specialization of `x`, hence of codimension above `n`.
+  have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
+  rcases eq_or_ne y x with rfl | hne
+  · exact Set.mem_singleton _
+  refine absurd (hdim y) (not_le.mpr ?_)
+  simpa [hx] using Order.coheight_strictAnti (lt_of_le_of_ne hyx hne) (by simp [hx])
+
 attribute [local instance] specializationOrder in
 /-- On a T₀ topological space all of whose points have codimension at most one for the
 specialization order, a point of codimension one is closed. -/
 theorem isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one {α : Type*}
     [TopologicalSpace α] [T0Space α]
     (hdim : ∀ y : α, coheight y ≤ 1) {x : α} (hx : coheight x = 1) :
-    IsClosed ({x} : Set α) := by
-  rw [← closure_eq_iff_isClosed]
-  refine Set.Subset.antisymm (fun y hy ↦ ?_) subset_closure
-  -- `y ∈ closure {x}` says `x ⤳ y`, which is exactly `y ≤ x` in the specialization order; a
-  -- strict such `y` would be a proper specialization of `x`, hence of codimension at least two.
+    IsClosed ({x} : Set α) :=
+  isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 1) (by simpa using hdim)
+    (by simpa using hx)
+
+attribute [local instance] specializationOrder in
+/-- On a T₀ space, a point that is not closed has a proper specialization, so its height for the
+specialization order is positive. -/
+theorem height_pos_of_not_isClosed_singleton {α : Type*} [TopologicalSpace α] [T0Space α]
+    {x : α} (hx : ¬ IsClosed ({x} : Set α)) : 0 < height x := by
+  rw [Order.height_pos]
+  intro hmin
+  refine hx (closure_eq_iff_isClosed.mp (Set.Subset.antisymm (fun y hy ↦ ?_) subset_closure))
+  -- `y ∈ closure {x}` says `y ≤ x` in the specialization order, so `y = x` by minimality.
   have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
-  rcases eq_or_ne y x with rfl | hne
-  · exact Set.mem_singleton _
-  refine absurd (hdim y) (not_le.mpr ?_)
-  simpa [hx] using Order.coheight_strictAnti (lt_of_le_of_ne hyx hne) (by simp [hx])
+  exact Set.mem_singleton_iff.mpr (le_antisymm hyx (hmin hyx))
 
 attribute [local instance] specializationPreorder in
 /-- The Krull dimension of a space for the specialization preorder is at most its topological
@@ -137,6 +182,43 @@ space. -/
 theorem height_le_topologicalKrullDim {α : Type*} [TopologicalSpace α] (x : α) :
     (height x : WithBot ℕ∞) ≤ topologicalKrullDim α :=
   (height_le_krullDim x).trans (krullDim_le_topologicalKrullDim α)
+
+/-- The Krull dimension of a topological space is `⊥` exactly when the space is empty: a point
+`x` gives the irreducible closed subset `closure {x}`, and irreducible sets are nonempty. -/
+@[simp]
+theorem topologicalKrullDim_eq_bot_iff {α : Type*} [TopologicalSpace α] :
+    topologicalKrullDim α = ⊥ ↔ IsEmpty α := by
+  rw [topologicalKrullDim, krullDim_eq_bot_iff]
+  exact ⟨fun h ↦ ⟨fun x ↦ h.false ⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩,
+    fun h ↦ ⟨fun Z ↦ h.false Z.isIrreducible.nonempty.some⟩⟩
+
+/-- The Krull dimension of a topological space is nonnegative exactly when the space is
+nonempty. -/
+theorem topologicalKrullDim_nonneg_iff {α : Type*} [TopologicalSpace α] :
+    0 ≤ topologicalKrullDim α ↔ Nonempty α := by
+  rw [topologicalKrullDim, krullDim_nonneg_iff]
+  exact ⟨fun ⟨Z⟩ ↦ Z.isIrreducible.nonempty.to_subtype.map Subtype.val,
+    fun ⟨x⟩ ↦ ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩⟩
+
+/-- A one-point topological space has Krull dimension zero. -/
+@[simp]
+theorem topologicalKrullDim_eq_zero_of_subsingleton {α : Type*} [TopologicalSpace α]
+    [Nonempty α] [Subsingleton α] : topologicalKrullDim α = 0 :=
+  le_antisymm (topologicalKrullDim_zero_of_discreteTopology α)
+    (topologicalKrullDim_nonneg_iff.2 ‹_›)
+
+/-- The subtype `{x // f x = y}` has the Krull dimension of the fibre `f ⁻¹' {y}`: the two are
+homeomorphic by `Homeomorph.Set.preimageSingleton`, empty fibres included. -/
+theorem topologicalKrullDim_fiber_eq {X Y : Type*} [TopologicalSpace X] (f : X → Y) (y : Y) :
+    topologicalKrullDim {x // f x = y} = topologicalKrullDim (f ⁻¹' {y}) :=
+  ((Homeomorph.Set.preimageSingleton f y).isHomeomorph.topologicalKrullDim_eq).symm
+
+/-- A topological space of positive Krull dimension has at least two points. -/
+theorem nontrivial_of_topologicalKrullDim_pos {α : Type*} [TopologicalSpace α]
+    (h : 0 < topologicalKrullDim α) : Nontrivial α := by
+  by_contra hα
+  have : Subsingleton α := not_nontrivial_iff_subsingleton.mp hα
+  exact (topologicalKrullDim_zero_of_discreteTopology α).not_gt h
 
 attribute [local instance] specializationOrder in
 /-- In a T₀ space, a proper specialization `x ⤳ y` makes `y` a point of positive codimension, so

@@ -48,6 +48,10 @@ semiring: an ideal whose images in all the `B[1/gᵢ]` are the unit ideal is the
 `Submodule.eq_top_of_isLocalized'_span`, `Module.eq_of_isLocalized_span` and
 `Module.eq_zero_of_isLocalized_span`; here the family is indexed and may repeat elements, and
 `IsLocalization.Away.eq_of_span_eq_top` follows the proof of `Module.eq_of_isLocalized_span`.
+The set-indexed form of the ideal statement is
+`Ideal.eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top`, and
+`IsLocalization.Away.le_map_of_mul_mem` bounds an ideal of `A[1/f]` by the image of an ideal
+of `A`.
 
 ## References
 
@@ -265,3 +269,23 @@ theorem IsLocalization.Away.eq_zero_of_span_eq_top (hf : Ideal.span (Set.range f
   eq_of_span_eq_top hf fun k ↦ by rw [ha k, map_zero]
 
 end Localness
+
+/-- An ideal whose images in the localizations `A[1/g]` at the elements `g` of a set generating the
+unit ideal are all the unit ideal is the unit ideal. -/
+theorem Ideal.eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top {A : Type*} [CommSemiring A]
+    {s : Set A} (hs : Ideal.span s = ⊤) {I : Ideal A}
+    (hI : ∀ g ∈ s, I.map (algebraMap A (Localization.Away g)) = ⊤) : I = ⊤ :=
+  Ideal.eq_top_of_map_algebraMap_away_eq_top (f := ((↑) : s → A))
+    (S := fun g ↦ Localization.Away (g : A)) (by rwa [Subtype.range_coe]) fun g ↦ hI g g.property
+
+/-- If `f c ∈ K` whenever `c / 1 ∈ J`, then the ideal `J` of `A[1/f]` lies in the image of `K`. -/
+theorem IsLocalization.Away.le_map_of_mul_mem {A : Type*} [CommSemiring A] {f : A}
+    {S : Type*} [CommSemiring S] [Algebra A S] [IsLocalization.Away f S] (J : Ideal S)
+    {K : Ideal A} (hT : ∀ c, algebraMap A S c ∈ J → f * c ∈ K) :
+    J ≤ K.map (algebraMap A S) := by
+  rw [← IsLocalization.map_under (M := Submonoid.powers f) (J := J), Ideal.map_le_iff_le_comap]
+  intro c hc
+  have hfc := Ideal.mem_map_of_mem (algebraMap A S) (hT c hc)
+  have hu := IsLocalization.Away.algebraMap_isUnit (S := S) f
+  have := Ideal.mul_mem_left _ (↑(hu.unit⁻¹)) hfc
+  rwa [map_mul, ← mul_assoc, IsUnit.val_inv_mul, one_mul] at this

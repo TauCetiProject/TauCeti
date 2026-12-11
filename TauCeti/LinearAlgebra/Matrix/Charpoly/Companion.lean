@@ -111,6 +111,16 @@ theorem companion_apply (p : R[X]) (i j : Fin p.natDegree) :
       if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0 :=
   (rfl)
 
+/-- Mapping the entries of the companion matrix of a monic polynomial `p` along a ring
+homomorphism gives the companion matrix of the image of `p`, reindexed along the equality of
+degrees. -/
+theorem map_companion {S : Type*} [Ring S] [Nontrivial S] {p : R[X]} (hp : p.Monic)
+    (φ : R →+* S) :
+    p.companion.map φ = Matrix.reindex (finCongr (hp.natDegree_map φ))
+      (finCongr (hp.natDegree_map φ)) (p.map φ).companion := by
+  ext i j
+  simp [hp.natDegree_map, apply_ite φ]
+
 /-- Equal polynomials have equal companion matrices after reindexing to a common size. -/
 theorem reindex_companion_eq {p q : R[X]} {d : ℕ}
     (hp : p.natDegree = d) (hq : q.natDegree = d) (h : p = q) :
@@ -154,6 +164,31 @@ end Ring
 section CommRing
 
 variable {R : Type*} [CommRing R] {p : R[X]}
+
+/-- At a root of a monic polynomial, its row of successive powers is a left eigenvector of
+the companion matrix. -/
+theorem vecMul_companion_of_isRoot (hp : p.Monic) {x : R} (hx : p.IsRoot x) :
+    (fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) ᵥ* p.companion =
+      x • (fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  ext j
+  by_cases hj : j.val + 1 = p.natDegree
+  · have hlast (i : Fin p.natDegree) : i.val ≠ p.natDegree := i.isLt.ne
+    have heval := hx.eq_zero
+    rw [eval_eq_sum_range, Finset.sum_range_succ, hp.coeff_natDegree, one_mul] at heval
+    simp only [vecMul, dotProduct, companion_apply, hj, hlast, ↓reduceIte,
+      mul_neg, Finset.sum_neg_distrib, Pi.smul_apply, smul_eq_mul]
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ x ^ i * p.coeff i)]
+    rw [← pow_succ', hj]
+    simp_rw [mul_comm (x ^ _) (p.coeff _)]
+    linear_combination -heval
+  · have hlt : j.val + 1 < p.natDegree := by omega
+    let k : Fin p.natDegree := ⟨j.val + 1, hlt⟩
+    rw [vecMul, dotProduct, Finset.sum_eq_single k]
+    · simp [k, pow_succ']
+    · intro i _ hi
+      have hne : i.val ≠ j.val + 1 := fun he ↦ hi (Fin.ext he)
+      simp [hne, hj]
+    · simp
 
 /-- For a monic polynomial `p`, the matrix of multiplication by the root of `AdjoinRoot p` in the
 power basis `1, root p, …, root p ^ (d - 1)` is the companion matrix of `p`. -/

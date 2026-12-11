@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Fintype.Prod
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Ring.Involution
 
 /-!
@@ -33,6 +36,12 @@ the involution is the identity every element is self-adjoint, and otherwise, for
 `star`, an element `x` is determined by the self-adjoint elements `x + star x` and
 `z * x + star (z * x)`.
 
+For self-adjoint `A` and `ω`, elements `M` and `B` with `M * B = A` satisfy the energy identity
+`A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B` of a
+relaxed splitting. For square matrices, `star` is the conjugate transpose, and this identity gives
+the energy identities of the Householder–John theorem and of the successive over-relaxation
+iteration.
+
 Preservation of self-adjoint squares by an additive homomorphism also implies preservation
 of anticommutators on the self-adjoint part when the codomain has cancellative addition.
 Finally, in a star module over a star division ring `L` with nontrivial involution, any element `w`
@@ -50,11 +59,16 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
   `star u * q = 0`.
 * `IsSelfAdjoint.two_mul_sub_one`: `2 p - 1` is self-adjoint for a self-adjoint `p`.
 * `IsSelfAdjoint.of_mul_eq_one`: a right inverse of a self-adjoint element is self-adjoint.
+* `IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul`: the identity
+  `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B` for
+  self-adjoint `A` and `ω` and `M * B = A`.
 * `IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint`: the commutator `ξ H - H ξ` of a skew-adjoint
   `ξ` with a self-adjoint `H` is self-adjoint.
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
+* `Units.star_mul_inv_star_of_star_eq_neg`: in a commutative star ring, for a skew-adjoint `a`
+  and a unit `u`, `star (a (star u)⁻¹) = -a u⁻¹`.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
 * `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
   nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
@@ -128,6 +142,29 @@ theorem IsSelfAdjoint.of_mul_eq_one {A : Type*} [Monoid A] [StarMul A] {R Rinv :
     simpa only [star_mul, hR.star_eq, star_one] using congrArg star hRRinv
   exact left_inv_eq_right_inv hstar hRRinv
 
+/-- The energy identity of a relaxed splitting: if `A` and `ω` are self-adjoint and `M * B = A`,
+then `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B`. -/
+theorem IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul {S T : Type*} [Monoid S]
+    [Star S] [Ring T] [StarRing T] [DistribMulAction S T] [StarModule S T] [IsScalarTower S T T]
+    [SMulCommClass S T T] {A M B : T} (hA : IsSelfAdjoint A) (hMB : M * B = A) {ω : S}
+    (hω : IsSelfAdjoint ω) :
+    A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
+  -- `star B * A = star B * M * B` and `A * B = star B * star M * B`, from `M * B = A` and
+  -- `star A = A`.
+  have hBA : ω • (star B * A) = ω • (star B * M * B) := by rw [mul_assoc, hMB]
+  have hAB : ω • (A * B) = ω • (star B * star M * B) := by
+    conv_lhs => rw [← hA.star_eq, ← hMB, star_mul]
+  calc A - star (1 - ω • B) * A * (1 - ω • B)
+      = ω • (A * B) + ω • (star B * A) - (ω * ω) • (star B * A * B) := by
+        simp only [star_sub, star_one, star_smul, hω.star_eq, sub_mul, mul_sub, one_mul, mul_one,
+          smul_mul_assoc, mul_smul_comm, mul_assoc, smul_sub, smul_smul]
+        abel
+    _ = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
+        rw [hAB, hBA]
+        simp only [smul_add, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, add_mul, mul_add,
+          mul_assoc]
+        abel
+
 /-- The commutator `ξ H - H ξ` of a skew-adjoint `ξ` with a self-adjoint `H` is self-adjoint. -/
 theorem IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint {R : Type*} [NonUnitalRing R] [StarRing R]
     {ξ H : R} (hH : IsSelfAdjoint H) (hξ : ξ ∈ skewAdjoint R) : IsSelfAdjoint (ξ * H - H * ξ) := by
@@ -159,6 +196,12 @@ theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   rw [← neg_eq_iff_eq_neg]
   refine Units.eq_inv_of_mul_eq_one_left ?_
   rw [mul_neg, ← neg_mul, ← hu, ← star_mul, Units.inv_mul, star_one]
+
+/-- In a commutative star ring, for a skew-adjoint `a` (`star a = -a`) and a unit `u`,
+`star (a (star u)⁻¹) = -a u⁻¹`. -/
+theorem Units.star_mul_inv_star_of_star_eq_neg {R : Type*} [CommRing R] [StarRing R] {a : R}
+    (ha : star a = -a) (u : Rˣ) : star (a * ↑(star u)⁻¹) = -a * ↑u⁻¹ := by
+  rw [star_mul', ha, ← Units.coe_star_inv, star_star, mul_comm]
 
 /-- **Self-adjoint coordinates along a skew-adjoint unit are unique**: if `2` is invertible in the
 scalars, `p` and `q` are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces
@@ -239,6 +282,13 @@ theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [DivisionRing L] [StarRing 
   rw [h_scalar, add_smul, mul_smul, h_star]
   simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
 
+/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring A] [StarRing A]
+    [Algebra R A] [StarModule R A] {t : R} (ht : t ∈ skewAdjoint R) :
+    algebraMap R A t ∈ skewAdjoint A := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
+
 end TauCeti
 
 namespace AddMonoidHom
@@ -250,12 +300,7 @@ theorem map_mul_add_mul_of_isSelfAdjoint
     [NonUnitalNonAssocSemiring B] [IsCancelAdd B] (f : A →+ B)
     (hf : ∀ x, IsSelfAdjoint x → f (x * x) = f x * f x)
     {x y : A} (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
-    f (x * y + y * x) = f x * f y + f y * f x := by
-  have h := hf (x + y) (hx.add hy)
-  simp only [add_mul, mul_add, map_add, hf x hx, hf y hy] at h
-  rw [map_add]
-  -- Collect the two common square terms on the left before cancelling them.
-  apply add_left_cancel (a := f x * f x + f y * f y)
-  convert h using 1 <;> ac_rfl
+    f (x * y + y * x) = f x * f y + f y * f x :=
+  AddHomClass.map_mul_add_mul_of_map_mul_self f (hf x hx) (hf y hy) (hf (x + y) (hx.add hy))
 
 end AddMonoidHom

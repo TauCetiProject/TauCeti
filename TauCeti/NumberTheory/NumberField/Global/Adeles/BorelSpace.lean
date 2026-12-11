@@ -41,6 +41,8 @@ groups `GL n` over each of the three adele rings for every finite `n`.
   `NumberField.InfiniteAdeleRing.instSecondCountableTopology`.
 * `NumberField.InfiniteAdeleRing.sigmaFinite_map_ringEquiv_mixedSpace_symm`: Lebesgue measure on
   the mixed space, transported to the infinite adele ring, is σ-finite.
+* `NumberField.InfiniteAdeleRing.isAddHaarMeasure_map_ringEquiv_mixedSpace_symm`: it is moreover
+  an additive Haar measure.
 * `NumberField.AdeleRing.instPolishSpace`, `NumberField.AdeleRing.instBorelSpace`: so is the
   adele ring, with the product σ-algebra. Its second countability is
   `NumberField.AdeleRing.instSecondCountableTopology`.
@@ -84,6 +86,16 @@ instance InfiniteAdeleRing.sigmaFinite_map_ringEquiv_mixedSpace_symm :
       (mixedEmbedding.mixedSpace K)).map (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm) := by
   rw [← InfiniteAdeleRing.coe_homeomorphMixedSpace_symm]
   exact (InfiniteAdeleRing.homeomorphMixedSpace K).symm.measurableEmbedding.sigmaFinite_map
+
+open Classical in
+/-- Lebesgue measure on the Minkowski mixed space, transported to the infinite adele ring by the
+standard ring equivalence, is an additive Haar measure. -/
+instance InfiniteAdeleRing.isAddHaarMeasure_map_ringEquiv_mixedSpace_symm :
+    ((MeasureTheory.volume : MeasureTheory.Measure (mixedEmbedding.mixedSpace K)).map
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm).IsAddHaarMeasure :=
+  (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map
+    MeasureTheory.volume (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm K)
+    (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K)
 
 end Infinite
 

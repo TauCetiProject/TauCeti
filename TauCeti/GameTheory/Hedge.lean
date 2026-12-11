@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GameTheory.Regret
+public import TauCeti.GameTheory.Regret.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -17,9 +17,10 @@ import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
 # Hedge
 
 `TauCeti.hedge` is the exponential-weights `TauCeti.OnlineAlgorithm` for maximizing payoffs.
-`TauCeti.hedge_play` and `TauCeti.hedge_play_apply` express its plays in terms of the cumulative
-payoffs, and `TauCeti.hedge_play_mem_simplex` shows they are mixed strategies when there is an
-action to play. The total weight `TauCeti.hedgePotential` satisfies the one-round bound
+`TauCeti.hedge_play_eq_normalizeWeights` and `TauCeti.hedge_play_apply` express its plays in
+terms of the cumulative payoffs,
+and `TauCeti.hedge_play_mem_simplex` shows they are mixed strategies when there is an action to
+play. The total weight `TauCeti.hedgePotential` satisfies the one-round bound
 `TauCeti.log_hedgePotential_succ_sub_log_le` and the cumulative bound
 `TauCeti.log_hedgePotential_le`.
 `TauCeti.regret_hedge_le` bounds the regret against each fixed action by
@@ -47,9 +48,8 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Hedge with learning rate `η` weights each action by the exponential of `η` times its
 cumulative payoff in `history`, then divides by the total weight. -/
-noncomputable def hedge (η : ℝ) : OnlineAlgorithm ι := fun t history a ↦
-  Real.exp (η * ∑ s : Fin t, history s a) /
-    ∑ b : ι, Real.exp (η * ∑ s : Fin t, history s b)
+noncomputable def hedge (η : ℝ) : OnlineAlgorithm ι := fun t history ↦
+  normalizeWeights (fun a ↦ Real.exp (η * ∑ s : Fin t, history s a))
 
 /-- Hedge assigns each action its normalized exponential weight for any payoff history. -/
 @[simp]
@@ -57,19 +57,16 @@ theorem hedge_apply (η : ℝ) (t : ℕ) (history : Fin t → ι → ℝ) (a : �
     hedge η t history a =
       Real.exp (η * ∑ s : Fin t, history s a) /
         ∑ b : ι, Real.exp (η * ∑ s : Fin t, history s b) := by
-  rfl
+  rw [hedge, normalizeWeights_apply]
 
-/-- At time `t`, Hedge with rate `η` normalizes exponential weights computed from precisely the
-payoffs `u s` with `s < t`. -/
-theorem hedge_play (η : ℝ) (u : ℕ → ι → ℝ) (t : ℕ) :
-    (hedge η).play u t = fun a ↦
-      Real.exp (η * ∑ s ∈ range t, u s a) /
-        ∑ b : ι, Real.exp (η * ∑ s ∈ range t, u s b) := by
-  funext a
+/-- At time `t`, Hedge with rate `η` plays the normalization of the exponential weights
+`Real.exp (η * ∑ s ∈ range t, u s a)`, computed from precisely the payoffs `u s` with `s < t`. -/
+theorem hedge_play_eq_normalizeWeights (η : ℝ) (u : ℕ → ι → ℝ) (t : ℕ) :
+    (hedge η).play u t = normalizeWeights fun a ↦ Real.exp (η * ∑ s ∈ range t, u s a) := by
   have hsum (b : ι) : (∑ s : Fin t, u s b) = ∑ s ∈ range t, u s b :=
     Fin.sum_univ_eq_sum_range (fun s ↦ u s b) t
-  rw [OnlineAlgorithm.play_def]
-  simp only [hedge_apply, hsum]
+  rw [OnlineAlgorithm.play_def, hedge]
+  simp only [hsum]
 
 /-- The probability with which Hedge plays `a` at time `t` is its exponential weight divided by
 the sum of the weights of all actions. -/
@@ -78,17 +75,13 @@ theorem hedge_play_apply (η : ℝ) (u : ℕ → ι → ℝ) (t : ℕ) (a : ι) 
     (hedge η).play u t a =
       Real.exp (η * ∑ s ∈ range t, u s a) /
         ∑ b : ι, Real.exp (η * ∑ s ∈ range t, u s b) := by
-  exact congrFun (hedge_play η u t) a
+  rw [hedge_play_eq_normalizeWeights, normalizeWeights_apply]
 
 /-- For a nonempty action type, Hedge's play at time `t` is a point of the probability simplex. -/
 theorem hedge_play_mem_simplex [Nonempty ι] (η : ℝ) (u : ℕ → ι → ℝ) (t : ℕ) :
     (hedge η).play u t ∈ simplex ι := by
-  have htotal : 0 < ∑ b : ι, Real.exp (η * ∑ s ∈ range t, u s b) :=
-    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) univ_nonempty
-  rw [mem_simplex_iff]
-  simp only [hedge_play_apply]
-  exact ⟨fun _ ↦ div_nonneg (Real.exp_pos _).le htotal.le,
-    (sum_div _ _ _).symm.trans (div_self htotal.ne')⟩
+  rw [hedge_play_eq_normalizeWeights]
+  exact normalizeWeights_mem_simplex_of_pos fun _ ↦ Real.exp_pos _
 
 /-- The total weight of Hedge at time `t`, summing over actions the exponential of `η`
 times each action's cumulative payoff. -/

@@ -15,7 +15,10 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 
 /-!
@@ -54,6 +57,10 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `gradient_norm_rpow_of_ne`: the corresponding gradient `p ‖x‖ ^ (p - 2) x`.
 * `hasFDerivAt_norm_rpow_smul_self`: for `r ≥ 0` the map `y ↦ ‖y‖ ^ r • y` is differentiable
   everywhere, including at the origin.
+* `norm_fderiv_norm_rpow_smul_self_le`, `norm_norm_rpow_smul_self_sub_le`,
+  `contDiff_norm_rpow_smul_self`: for `r ≥ 0` the radial field has derivative bounded by
+  `(1 + r) ‖x‖ ^ r`, a difference bound using the maximum of the two norms, and global `C¹`
+  regularity.
 * `hasFDerivAt_norm_of_ne`: the derivative of the norm itself away from zero.
 * `hasFDerivAt_norm_rpow_smul_self_of_ne`, `fderiv_norm_rpow_smul_self_of_ne`,
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
@@ -62,6 +69,9 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `continuous_norm_rpow_smul_self`: for `p > -1` the radial field is continuous at the origin.
 * `norm_norm_rpow_smul_sub_le`: for `p ≤ 0` the radial field changes by `O(‖a - b‖ ‖b‖ ^ p)`
   between points `a` and `b` with `2 ‖a - b‖ ≤ ‖b‖`.
+* `norm_fderiv_norm_rpow_neg_smul_self_sub_le`: for `s ≥ 0` the derivative of
+  `x ↦ ‖x‖ ^ (-s) • x` changes by `O(‖a - b‖ ‖b‖ ^ (-s - 1))` between such points, via the
+  estimates `norm_sq_smul_sub_smul_inner_smul_sub_le` and `norm_rpow_smul_sub_mul_add_le`.
 * `DifferentiableAt.hasFDerivAt_comp_norm`, `ContDiff.comp_norm`: the derivative and the
   smoothness of a radial function `x ↦ ψ ‖x‖` when `ψ` vanishes near `0`.
 * `differentiableAt_comp_norm_iff`: away from the origin, a radial function `x ↦ ψ ‖x‖` is
@@ -303,6 +313,153 @@ theorem norm_norm_rpow_smul_sub_le {p : ℝ} (hp : p ≤ 0) {a b : E} (hab : 2 *
     (left_mem_segment ℝ b a) (right_mem_segment ℝ b a)
   linarith
 
+/-- `‖(‖a‖² v - r ⟪a, v⟫ a) - (‖b‖² v - r ⟪b, v⟫ b)‖ ≤ (1 + r) ‖a - b‖ (‖a‖ + ‖b‖) ‖v‖` for
+`r ≥ 0`. -/
+theorem norm_sq_smul_sub_smul_inner_smul_sub_le {r : ℝ} (hr : 0 ≤ r) (a b v : E) :
+    ‖(‖a‖ ^ 2 • v - r • (⟪a, v⟫_ℝ • a)) - (‖b‖ ^ 2 • v - r • (⟪b, v⟫_ℝ • b))‖ ≤
+      (1 + r) * (‖a - b‖ * (‖a‖ + ‖b‖)) * ‖v‖ := by
+  have h1 : |‖a‖ ^ 2 - ‖b‖ ^ 2| ≤ ‖a - b‖ * (‖a‖ + ‖b‖) := by
+    rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ‖a‖ + ‖b‖), mul_comm]
+    gcongr
+    exact abs_norm_sub_norm_le a b
+  have h2 : ‖⟪a, v⟫_ℝ • a - ⟪b, v⟫_ℝ • b‖ ≤ ‖a - b‖ * (‖a‖ + ‖b‖) * ‖v‖ := by
+    have : ⟪a, v⟫_ℝ • a - ⟪b, v⟫_ℝ • b = ⟪a - b, v⟫_ℝ • a + ⟪b, v⟫_ℝ • (a - b) := by
+      rw [inner_sub_left, sub_smul, smul_sub]
+      abel
+    rw [this]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    have h₁ := abs_real_inner_le_norm (a - b) v
+    have h₂ := abs_real_inner_le_norm b v
+    calc |⟪a - b, v⟫_ℝ| * ‖a‖ + |⟪b, v⟫_ℝ| * ‖a - b‖
+        ≤ ‖a - b‖ * ‖v‖ * ‖a‖ + ‖b‖ * ‖v‖ * ‖a - b‖ := by gcongr
+      _ = ‖a - b‖ * (‖a‖ + ‖b‖) * ‖v‖ := by ring
+  calc _ = ‖(‖a‖ ^ 2 - ‖b‖ ^ 2) • v - r • (⟪a, v⟫_ℝ • a - ⟪b, v⟫_ℝ • b)‖ := by
+        rw [sub_smul, smul_sub]
+        congr 1
+        abel
+    _ ≤ |‖a‖ ^ 2 - ‖b‖ ^ 2| * ‖v‖ + r * (‖a - b‖ * (‖a‖ + ‖b‖) * ‖v‖) := by
+        refine (norm_sub_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
+        rw [norm_smul, Real.norm_of_nonneg hr]
+        gcongr
+    _ ≤ ‖a - b‖ * (‖a‖ + ‖b‖) * ‖v‖ + r * (‖a - b‖ * (‖a‖ + ‖b‖) * ‖v‖) := by
+        gcongr
+    _ = (1 + r) * (‖a - b‖ * (‖a‖ + ‖b‖)) * ‖v‖ := by ring
+
+/-- For the radial field `w(z) = ‖z‖ ^ (-s / 2 - 1) • z` with `s ≥ 0` and `2 ‖a - b‖ ≤ ‖b‖`,
+`‖w(a) - w(b)‖ (‖w(a)‖ + ‖w(b)‖) ≤ (4 + s) 2 ^ (s + 1) ‖a - b‖ ‖b‖ ^ (-s - 1)`. This combines the
+smoothness estimate `norm_norm_rpow_smul_sub_le` of `w` with its size `‖w(z)‖ = ‖z‖ ^ (-s / 2)`. -/
+theorem norm_rpow_smul_sub_mul_add_le {s : ℝ} (hs : 0 ≤ s) {a b : E}
+    (hab : 2 * ‖a - b‖ ≤ ‖b‖) (hb : b ≠ 0) :
+    ‖‖a‖ ^ (-s / 2 - 1) • a - ‖b‖ ^ (-s / 2 - 1) • b‖ *
+        (‖‖a‖ ^ (-s / 2 - 1) • a‖ + ‖‖b‖ ^ (-s / 2 - 1) • b‖) ≤
+      (4 + s) * 2 ^ (s + 1) * ‖a - b‖ * ‖b‖ ^ (-s - 1) := by
+  have hbN : 0 < ‖b‖ := norm_pos_iff.2 hb
+  have haN : ‖b‖ / 2 ≤ ‖a‖ := by linarith [norm_sub_norm_le b a, norm_sub_rev a b]
+  have ha : a ≠ 0 := norm_pos_iff.1 ((half_pos hbN).trans_le haN)
+  set q : ℝ := -s / 2 - 1
+  have hq0 : q ≤ 0 := by simp only [q]; linarith
+  have hw (z : E) (hz : z ≠ 0) : ‖‖z‖ ^ q • z‖ = ‖z‖ ^ (-s / 2) := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity),
+      ← Real.rpow_add_one (norm_ne_zero_iff.2 hz)]
+    congr 1
+    simp only [q]
+    ring
+  set P : ℝ := 2 ^ (s / 2) with hPdef
+  have hP : 1 ≤ P := Real.one_le_rpow one_le_two (by positivity)
+  have hwa : ‖‖a‖ ^ q • a‖ ≤ P * ‖b‖ ^ (-s / 2) := by
+    rw [hw a ha]
+    calc ‖a‖ ^ (-s / 2) ≤ (‖b‖ / 2) ^ (-s / 2) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) haN (by linarith)
+      _ = P * ‖b‖ ^ (-s / 2) := by
+          rw [Real.div_rpow_eq_rpow_neg_mul_rpow hbN.le two_pos, neg_div, neg_neg]
+  have hwab : ‖‖a‖ ^ q • a - ‖b‖ ^ q • b‖ ≤ (2 + s / 2) * (2 * P) * ‖a - b‖ * ‖b‖ ^ q := by
+    have h := norm_norm_rpow_smul_sub_le hq0 hab
+    have hq : 1 + |q| = 2 + s / 2 := by
+      rw [abs_of_nonpos hq0]
+      simp only [q]
+      ring
+    have hnegq : -q = 1 + s / 2 := by
+      simp only [q]
+      ring
+    have h2q : (2 : ℝ) ^ (-q) = 2 * P := by
+      rw [hnegq, Real.rpow_add two_pos, Real.rpow_one]
+    rwa [hq, h2q] at h
+  have hsum : ‖‖a‖ ^ q • a‖ + ‖‖b‖ ^ q • b‖ ≤ 2 * P * ‖b‖ ^ (-s / 2) := by
+    have hB : 0 ≤ ‖b‖ ^ (-s / 2) := by positivity
+    rw [hw b hb]
+    nlinarith
+  have hpow : ‖b‖ ^ q * ‖b‖ ^ (-s / 2) = ‖b‖ ^ (-s - 1) := by
+    rw [← Real.rpow_add hbN]
+    congr 1
+    simp only [q]
+    ring
+  have hP2 : (2 : ℝ) ^ (s + 1) = 2 * P ^ 2 := by
+    rw [hPdef, sq, ← Real.rpow_add two_pos, add_halves, Real.rpow_add_one two_ne_zero, mul_comm]
+  calc _ ≤ (2 + s / 2) * (2 * P) * ‖a - b‖ * ‖b‖ ^ q * (2 * P * ‖b‖ ^ (-s / 2)) := by gcongr
+    _ = (4 + s) * (2 * P ^ 2) * ‖a - b‖ * (‖b‖ ^ q * ‖b‖ ^ (-s / 2)) := by ring
+    _ = _ := by rw [hpow, hP2]
+
+/-- Writing `w = ‖z‖ ^ (-s / 2 - 1) • z`, the derivative of the radial field `x ↦ ‖x‖ ^ (-s) • x`
+at `z ≠ 0` is `v ↦ ‖w‖² v - s ⟪w, v⟫ w`. -/
+private theorem fderiv_norm_rpow_neg_smul_self_apply_eq_norm_sq_smul_sub (s : ℝ) {z : E}
+    (hz : z ≠ 0) (v : E) :
+    fderiv ℝ (fun x : E ↦ ‖x‖ ^ (-s) • x) z v =
+      ‖‖z‖ ^ (-s / 2 - 1) • z‖ ^ 2 • v -
+        s • (⟪‖z‖ ^ (-s / 2 - 1) • z, v⟫_ℝ • ‖z‖ ^ (-s / 2 - 1) • z) := by
+  have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz
+  set q : ℝ := -s / 2 - 1
+  have h1 : ‖‖z‖ ^ q • z‖ ^ 2 = ‖z‖ ^ (-s) := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), ← Real.rpow_add_one hz'.ne',
+      ← Real.rpow_natCast, ← Real.rpow_mul hz'.le]
+    congr 1
+    simp only [q]
+    push_cast
+    ring
+  have h2 : ‖z‖ ^ q * ‖z‖ ^ q = ‖z‖ ^ (-s - 2) := by
+    rw [← Real.rpow_add hz']
+    congr 1
+    simp only [q]
+    ring
+  have hD : fderiv ℝ (fun x : E ↦ ‖x‖ ^ (-s) • x) z v =
+      ‖z‖ ^ (-s) • v - (s * ‖z‖ ^ (-s - 2) * ⟪z, v⟫_ℝ) • z := by
+    rw [fderiv_norm_rpow_smul_self_of_ne _ hz]
+    simp [sub_eq_add_neg, neg_smul, mul_assoc]
+  rw [hD, h1, real_inner_smul_left, smul_smul, smul_smul]
+  congr 2
+  rw [← h2]
+  ring
+
+/-- **Smoothness of the derivative of the radial field `x ↦ ‖x‖ ^ (-s) • x`** for `s ≥ 0`: if
+`2 ‖a - b‖ ≤ ‖b‖`, then the derivatives `D` at `a` and `b` satisfy
+
+`‖D(a) - D(b)‖ ≤ (1 + s) (4 + s) 2 ^ (s + 1) ‖a - b‖ ‖b‖ ^ (-s - 1)`.
+
+For `s = dim E` the field is a multiple of the divergence kernel, and this is the smoothness
+estimate of its derivative, homogeneous of degree `-dim E`. -/
+theorem norm_fderiv_norm_rpow_neg_smul_self_sub_le {s : ℝ} (hs : 0 ≤ s) {a b : E}
+    (hab : 2 * ‖a - b‖ ≤ ‖b‖) :
+    ‖fderiv ℝ (fun x : E ↦ ‖x‖ ^ (-s) • x) a - fderiv ℝ (fun x : E ↦ ‖x‖ ^ (-s) • x) b‖ ≤
+      (1 + s) * ((4 + s) * 2 ^ (s + 1)) * ‖a - b‖ * ‖b‖ ^ (-s - 1) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · obtain rfl : a = 0 := by
+      rw [sub_zero, norm_zero] at hab
+      exact norm_eq_zero.mp (by linarith [norm_nonneg a])
+    simp
+  have hbN : 0 < ‖b‖ := norm_pos_iff.2 hb
+  have ha : a ≠ 0 := norm_pos_iff.1 <| (half_pos hbN).trans_le <| by
+    linarith [norm_sub_norm_le b a, norm_sub_rev a b]
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rw [sub_apply, fderiv_norm_rpow_neg_smul_self_apply_eq_norm_sq_smul_sub s ha,
+    fderiv_norm_rpow_neg_smul_self_apply_eq_norm_sq_smul_sub s hb]
+  calc _ ≤ (1 + s) * (‖‖a‖ ^ (-s / 2 - 1) • a - ‖b‖ ^ (-s / 2 - 1) • b‖ *
+        (‖‖a‖ ^ (-s / 2 - 1) • a‖ + ‖‖b‖ ^ (-s / 2 - 1) • b‖)) * ‖v‖ :=
+        norm_sq_smul_sub_smul_inner_smul_sub_le hs _ _ v
+    _ ≤ (1 + s) * ((4 + s) * 2 ^ (s + 1) * ‖a - b‖ * ‖b‖ ^ (-s - 1)) * ‖v‖ := by
+        gcongr (1 + s) * ?_ * _
+        exact norm_rpow_smul_sub_mul_add_le hs hab hb
+    _ = _ := by ring
+
 /-- For `r ≥ 0` the map `y ↦ ‖y‖ ^ r • y` is differentiable everywhere, including at the origin,
 with derivative `‖y‖ ^ r • id + (r ‖y‖ ^ (r - 2) ⟨y, ·⟩) y`. At the origin the formula gives `0`
 for `r > 0` and the identity for `r = 0`. For `r = q - 2` this is the map `y ↦ ‖y‖ ^ (q - 2) • y`
@@ -326,6 +483,47 @@ theorem hasFDerivAt_norm_rpow_smul_self {r : ℝ} (hr : 0 ≤ r) (y : E) :
           ((continuous_norm (E := E)).rpow_const (fun _ ↦ Or.inr hr.le)).tendsto 0
       simpa using h1.smul_isBigO (Asymptotics.isBigO_refl (fun z : E ↦ z) (𝓝 0))
   · exact hasFDerivAt_norm_rpow_smul_self_of_ne r hy
+
+/-- For `r ≥ 0` the derivative of the radial field `x ↦ ‖x‖ ^ r • x` is bounded by
+`(1 + r) ‖x‖ ^ r`, including at the origin. -/
+theorem norm_fderiv_norm_rpow_smul_self_le {r : ℝ} (hr : 0 ≤ r) (x : E) :
+    ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) x‖ ≤ (1 + r) * ‖x‖ ^ r := by
+  rw [(hasFDerivAt_norm_rpow_smul_self hr x).fderiv]
+  simpa only [abs_of_nonneg hr] using norm_rpow_smul_id_add_smulRight_le r x
+
+/-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` satisfies a difference bound with the
+maximum of the two input norms. -/
+theorem norm_norm_rpow_smul_self_sub_le {r : ℝ} (hr : 0 ≤ r) (a b : E) :
+    ‖‖a‖ ^ r • a - ‖b‖ ^ r • b‖ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r * ‖a - b‖ := by
+  have hbound (x : E) (hx : x ∈ Metric.closedBall (0 : E) (max ‖a‖ ‖b‖)) :
+      ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) x‖ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r := by
+    refine (norm_fderiv_norm_rpow_smul_self_le hr x).trans ?_
+    gcongr
+    simpa using hx
+  exact (convex_closedBall (0 : E) (max ‖a‖ ‖b‖)).norm_image_sub_le_of_norm_fderiv_le
+    (fun x _ ↦ (hasFDerivAt_norm_rpow_smul_self hr x).differentiableAt)
+    hbound (by simp) (by simp)
+
+/-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` is continuously differentiable everywhere,
+including at the origin. -/
+theorem contDiff_norm_rpow_smul_self {r : ℝ} (hr : 0 ≤ r) :
+    ContDiff ℝ 1 (fun x : E ↦ ‖x‖ ^ r • x) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp only [Real.rpow_zero, one_smul]
+    exact contDiff_id
+  refine contDiff_one_iff_fderiv.2
+    ⟨fun x ↦ (hasFDerivAt_norm_rpow_smul_self hr.le x).differentiableAt,
+      continuous_iff_continuousAt.2 fun x ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hzero : fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) 0 = 0 := by
+      rw [(hasFDerivAt_norm_rpow_smul_self hr.le 0).fderiv]
+      simp [Real.zero_rpow hr.ne']
+    rw [ContinuousAt, hzero]
+    refine squeeze_zero_norm (norm_fderiv_norm_rpow_smul_self_le hr.le) ?_
+    simpa [Real.zero_rpow hr.ne'] using
+      ((continuous_norm.rpow_const (fun _ ↦ Or.inr hr.le)).const_mul (1 + r)).tendsto (0 : E)
+  · exact ((contDiffAt_norm_rpow_of_ne (n := 2) r hx).smul contDiffAt_id).continuousAt_fderiv
+      (by norm_num)
 
 /-- Away from the origin, the derivative of `x ↦ log ‖x‖` is `‖x‖⁻² ⟨x, ·⟩`. -/
 theorem hasFDerivAt_log_norm_of_ne {x : E} (hx : x ≠ 0) :
@@ -422,9 +620,7 @@ theorem contDiffAt_of_eventuallyEq_comp_log_norm_sub_log_norm {F : Type*} [Norme
 /-- Away from the origin, the derivative of the norm is `‖x‖⁻¹ ⟨x, ·⟩`. -/
 theorem hasFDerivAt_norm_of_ne {x : E} (hx : x ≠ 0) :
     HasFDerivAt (fun y : E ↦ ‖y‖) (‖x‖⁻¹ • innerSL ℝ x) x := by
-  convert hasFDerivAt_norm_rpow_of_ne 1 hx using 1
-  · simp
-  · norm_num [Real.rpow_neg_one]
+  simpa using (hasFDerivAt_id x).norm hx
 
 omit [InnerProductSpace ℝ E] in
 /-- A function `ψ` on the line vanishing near `0` gives a radial function `x ↦ ψ ‖x‖` vanishing
@@ -973,8 +1169,8 @@ theorem laplacian_log_norm_of_ne {x : E} (hx : x ≠ 0) :
     simp
   rw [hcomp, ContDiffAt.laplacian_comp (q := fun y : E ↦ ‖y‖ ^ 2)
     ((Real.contDiffAt_log.2 ht).div_const _) (contDiff_norm_sq ℝ).contDiffAt, laplacian_norm_sq,
-    hlog, norm_gradient_eq_norm_fderiv]
-  simp [fderiv_norm_sq_apply, RCLike.norm_nsmul ℝ, innerSL_apply_norm]
+    hlog, norm_gradient_eq_norm_fderiv, norm_fderiv_norm_sq]
+  simp
   field_simp
   ring
 

@@ -41,6 +41,8 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
   between the categories of finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompιIso`: followed by the inclusion into all
   modules, it is extension of scalars `TauCeti.BalancedExtension.functor` on all modules.
+* `RingHom.finiteProjectiveModulesExtendScalarsObjEquiv`: over commutative rings, the base change
+  `S ⊗_R P` is the extended module.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso`: for a commuting square
   `g₁ ∘ f₁ = g₂ ∘ f₂` of ring homomorphisms, the natural isomorphism between extending along `f₁`
   then `g₁` and along `f₂` then `g₂`, through extension along the common composite.
@@ -172,6 +174,22 @@ theorem finiteProjectiveModulesExtendScalars_comp_obj_obj {T : Type u} [Ring T] 
       (congrArg (BalancedExtension.functor g).obj
         ((f.finiteProjectiveModulesExtendScalars_obj_obj P).trans
           (BalancedExtension.functor_obj f P.obj).symm))
+
+section CommRing
+
+variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
+
+/-- Over commutative rings, the base change `S ⊗_R P` of a finitely generated projective module
+`P` along `f` is its extension of scalars, by `TauCeti.BalancedExtension.tensorProductEquiv`. -/
+noncomputable def finiteProjectiveModulesExtendScalarsObjEquiv
+    (P : (finiteProjectiveModules R).FullSubcategory) :
+    letI := f.toAlgebra
+    TensorProduct R S P.obj ≃ₗ[S] (f.finiteProjectiveModulesExtendScalars.obj P).obj :=
+  letI := f.toAlgebra
+  (BalancedExtension.tensorProductEquiv R S P.obj).symm.trans
+    (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P)).symm.toLinearEquiv
+
+end CommRing
 
 section Square
 

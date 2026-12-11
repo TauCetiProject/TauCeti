@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
@@ -55,14 +55,7 @@ open CategoryTheory Bicategory
 the left adjoint `f`. -/
 instance (p : plus ⟶ minus) :
     IsSplitEpi ((adjunction.postcomp plus).counit.app p) := by
-  obtain ⟨q, rfl⟩ : ∃ q : plus ⟶ plus, q ≫ f = p := by
-    refine ⟨WalkingAdjunctionQuiver.plusLoop (p.length / 2), ?_⟩
-    -- The alternating normal form is a path ending in Arrow.f; composition
-    -- with the singleton f computes to that same final path constructor.
-    change (WalkingAdjunctionQuiver.plusLoop (p.length / 2)).cons
-      WalkingAdjunctionQuiver.Arrow.f = p
-    simpa only [plus, minus, WalkingAdjunctionQuiver.normalPath_plus_minus] using
-      p.walkingAdjunction_normalPath_length_div_two
+  obtain ⟨q, rfl⟩ := postcomp_f_obj_bijective.surjective p
   exact IsSplitEpi.mk' {
     section_ := (postcomp plus f).map ((adjunction.postcomp plus).unit.app q)
     id := (adjunction.postcomp plus).left_triangle_components q }

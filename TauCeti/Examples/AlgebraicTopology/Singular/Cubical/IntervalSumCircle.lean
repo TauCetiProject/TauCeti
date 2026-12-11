@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Circle
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Sum
+public import TauCeti.Examples.AlgebraicTopology.Singular.Cubical.Interval
 
 /-!
 # The fundamental chain of `[0, 1] ⊔ S¹`
@@ -50,14 +51,8 @@ open CategoryTheory Limits Set Topology TopPair HomologicalComplex unitInterval
 
 namespace TauCeti.Examples
 
-/-- The inclusion of the interior `(0, 1)` of the interval in `[0, 1]`. -/
-abbrev intervalInterior : Ioo (0 : I) 1 → I := Subtype.val
-
 /-- The space `[0, 1] ⊔ S¹`, with `S¹ = ℝ / ℤ`. -/
 abbrev intervalSumCircle : TopCat := TopCat.of (I ⊕ AddCircle (1 : ℝ))
-
-/-- The `1`-cube `y ↦ y 0` of the interval. -/
-abbrev intervalCube : SingularCube I 1 := (Homeomorph.funUnique (Fin 1) I).toContinuousMap
 
 /-- The fundamental chain of `[0, 1] ⊔ S¹`: the image of the interval plus the image of the
 circuit of the circle. -/
@@ -91,16 +86,9 @@ theorem exists_isCubicalRepresentative_intervalSumCircleChain :
         (singleton_subset_iff.2 (mem_range_self r)) 1
           ((TopPair.singularCubicalHomologyIso ℤ _ 1).inv.hom μ)) = ⊤ := by
   -- The interval: its cube sends the boundary of the cube to the endpoints.
-  have hc : MapsTo intervalCube (Cube.boundary (Fin 1))
-      (range (ofSubset (X := TopCat.of I) (range intervalInterior)ᶜ).map) := by
-    rintro y ⟨i, hi⟩
-    refine ⟨⟨y 0, fun ⟨s, hs⟩ ↦ ?_⟩, rfl⟩
-    obtain rfl : i = 0 := Subsingleton.elim _ _
-    rcases hi with hi | hi
-    · exact (s.prop.1.trans_eq (hs.trans hi)).false
-    · exact (s.prop.2.trans_eq (hs.trans hi).symm).false
   obtain ⟨μ₁, hμ₁⟩ := exists_isCubicalRepresentative_ofCube ℤ
-    (P := ofSubset (X := TopCat.of I) (range intervalInterior)ᶜ) (n := 1) intervalCube hc
+    (P := ofSubset (X := TopCat.of I) (range intervalInterior)ᶜ) (n := 1) intervalCube
+    mapsTo_intervalCube_cubeBoundary
   -- The circle: its circuit is a cycle, which represents its image in relative homology.
   obtain ⟨μ₂, hμ₂⟩ := GenLoop.exists_isCubicalRepresentative_ofCube ℤ
     (range (id : AddCircle (1 : ℝ) → AddCircle (1 : ℝ)))ᶜ (AddCircle.circuitGenLoop 1)

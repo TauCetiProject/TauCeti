@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Heights of families of complex numbers over all places
@@ -33,14 +35,20 @@ finite set `S` of primes. Only this upper bound is defined.
 
 * `TauCeti.PrimePadicIso.mem_integers`, `TauCeti.PrimePadicIso.isUnit_iff_norm_iso_eq_one`:
   local integrality means `|ι z| ≤ 1`, and a local integer is a unit exactly when `|ι z| = 1`.
+* `TauCeti.PrimePadicIso.mem_integers_of_isIntegral`: algebraic integers are integral at every pair.
+* `TauCeti.PrimePadicIso.instValuationRingIntegers`: the local integers form a valuation ring.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
   `|ι(y_ι)|`.
+* `TauCeti.PrimePadicIso.HeightLe.natCast_mul`: multiplying each `y_ι` by a natural number
+  keeps the bound, even at primes dividing that number.
 * `TauCeti.PrimePadicIso.HeightLe.rpow_mul`: multiplying each `y_ι` by a real power `N_ι ^ e_ι`,
   with `e_ι ∈ ℚ` and `N_ι` prime to `ℓ(ι)`, keeps the bound.
 * `TauCeti.PrimePadicIso.HeightLe.of_mul_le`: a bound `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real
   exponents of any sign gives a height bound.
+* `TauCeti.PrimePadicIso.HeightLe.div_const_of_le`: the corresponding quotient bound from
+  nonarchimedean bounds on a numerator family and an archimedean bound on its denominator.
 * `TauCeti.PrimePadicIso.HeightLe.inv_const`: the constant family `H⁻¹` has height at most `c`
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
   `TauCeti.PrimePadicIso.heightLe_zero`: the constant families `1` and `0` have heights at most
@@ -127,6 +135,28 @@ theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖�
     NNReal.coe_le_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
 
+/-- An algebraic integer belongs to the valuation subring at every prime-adic embedding. -/
+theorem mem_integers_of_isIntegral (ι : PrimePadicIso) {z : ℂ} (hz : IsIntegral ℤ z) :
+    z ∈ ι.integers := by
+  rw [mem_integers]
+  exact IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+    (hz.map ι.iso.toRingHom.toIntAlgHom)
+
+/-- Multiplication by `p ^ n` absorbs an excess `C ≤ n` in the exponent of a prime-adic
+norm bound. -/
+theorem norm_iso_natCast_pow_mul_le (ι : PrimePadicIso) {z : ℂ} {B C : ℝ} {n : ℕ}
+    (hn : C ≤ n) (hz : ‖ι.iso z‖ ≤ (ι.prime : ℝ) ^ (B + C)) :
+    ‖ι.iso ((ι.prime : ℂ) ^ n * z)‖ ≤ (ι.prime : ℝ) ^ B := by
+  have hp : (1 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt
+  calc
+    _ = ‖ι.iso z‖ / (ι.prime : ℝ) ^ n := by
+      simp only [map_mul, map_pow, map_natCast, norm_mul, norm_pow,
+        TauCeti.norm_natCast_p (p := ι.prime) (K := PadicAlgCl ι.prime), inv_pow, div_eq_inv_mul]
+    _ ≤ (ι.prime : ℝ) ^ B := by
+      apply (div_le_iff₀ (pow_pos (zero_lt_one.trans hp) _)).mpr
+      rw [← Real.rpow_natCast, ← Real.rpow_add (zero_lt_one.trans hp)]
+      exact hz.trans (Real.rpow_le_rpow_of_exponent_le hp.le (add_le_add_right hn B))
+
 /-- A scalar is integral at the conjugate embedding exactly when its conjugate is integral at the
 original embedding. -/
 theorem mem_integers_conj {ι : PrimePadicIso} {z : ℂ} :
@@ -144,6 +174,11 @@ theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     NNReal.coe_eq_one]
   simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- The complex numbers integral at a pair form a valuation ring: of two of them, one divides the
+other. -/
+instance instValuationRingIntegers (ι : PrimePadicIso) : ValuationRing ι.integers :=
+  inferInstanceAs (ValuationRing (Valued.v.comap ι.iso.toRingHom).integer)
 
 /-- A family `y = (y_ι)` of complex numbers indexed by the pairs has *height at most `c`* if there
 are `H ≠ 0`, `α ∈ ℝ` and `h_ℓ ≥ 0` for the primes `ℓ` with `|σ(H)| ≤ e^α` for every
@@ -196,6 +231,14 @@ theorem norm_rpow_ratCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.C
   have h := congrArg (fun z ↦ ‖ι.iso z‖) hC
   simp only [map_pow, map_zpow₀, norm_pow, norm_zpow, norm_natCast_eq_one ι hN, one_zpow] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) e.den_ne_zero).1 h
+
+/-- Multiplying each `y_ι` by a natural number `N_ι` keeps a height bound, with no coprimality
+condition: `‖ι N_ι‖ ≤ 1` at every pair. -/
+theorem HeightLe.natCast_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) :
+    HeightLe (fun ι ↦ (N ι : ℂ) * y ι) c :=
+  hy.mono le_rfl fun ι ↦ by
+    simp only [map_mul, norm_mul, map_natCast]
+    exact mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one _ _)
 
 /-- Multiplying each `y_ι` by a real power `N_ι ^ e_ι`, with `e_ι ∈ ℚ` and `N_ι` prime to
 `ℓ(ι)` (so `N_ι > 0`), keeps a height bound. -/
@@ -254,6 +297,21 @@ theorem heightLe_zero (c : ℝ) : HeightLe 0 c := by
     fun S _ ↦ by simp⟩
   rw [map_ratCast, Complex.norm_ratCast, abs_of_pos (by exact_mod_cast hr0)]
   exact hr.le
+
+/-- A family divided by a constant `H` has height at most `c` when `H` has archimedean bound
+`exp α`, the numerator has local bounds `exp (e ℓ)`, and `α + ∑ ℓ ∈ S, e ℓ ≤ c` for every finite
+set of primes `S`. -/
+theorem HeightLe.div_const_of_le {H : ℂ} {α : ℝ}
+    (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ H‖ ≤ Real.exp α) (e : ℕ → ℝ)
+    (hι : ∀ ι : PrimePadicIso, ‖ι.iso (y ι)‖ ≤ Real.exp (e ι.prime))
+    (hS : ∀ S : Finset ℕ, (∀ ℓ ∈ S, ℓ.Prime) → α + ∑ ℓ ∈ S, e ℓ ≤ c) :
+    HeightLe (fun ι ↦ y ι / H) c := by
+  by_cases hH : H = 0
+  · apply (heightLe_zero c).mono le_rfl
+    intro ι
+    simp [hH]
+  exact HeightLe.of_mul_le hH hσ e
+    (fun ι ↦ by simpa only [mul_div_cancel₀ _ hH] using hι ι) hS
 
 /-- If `|σ(H)| ≤ e^c` for every automorphism `σ` of `ℂ`, the constant family `H⁻¹` has height at
 most `c`. For `H = 0` this is `heightLe_zero`. -/

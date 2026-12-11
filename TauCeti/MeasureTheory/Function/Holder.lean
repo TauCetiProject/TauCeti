@@ -49,8 +49,13 @@ integration-by-parts arguments:
   `‖B.lpPairing μ p q g f‖ ≤ ‖B‖ * ‖g‖ * ‖f‖` for the integral pairing of a bilinear map `B`.
 * `ContinuousLinearMap.norm_lpPairing_le`: the Hölder pairing induced by a continuous bilinear map
   `B` has norm at most `‖B‖`.
+* `ContinuousLinearMap.norm_holder_le`: Hölder's inequality `‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖` for a
+  bilinear map `B` with `‖B x y‖ ≤ ‖x‖ * ‖y‖`.
 * `TauCeti.enorm_integral_smul_le`: Hölder's inequality `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for the
-  Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars.
+  Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars, and
+  `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
+  for a field `f` of continuous linear maps, which bounds the integral pairing of dual-valued with
+  vector-valued functions.
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
@@ -65,6 +70,9 @@ integration-by-parts arguments:
   `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, and the resulting
   integrability; `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`: `(C + ‖d‖) ‖g‖ ‖f‖` is
   integrable for `d ∈ Lᵖ`, `g ∈ L²` and `f ∈ L² ∩ L^q` with `1/p + 1/q = 1/2`.
+* `TauCeti.norm_integral_inner_apply_le_of_holderTriple`: Hölder's inequality
+  `|∫ ⟪U(x) u(x), v(x)⟫| ≤ ‖v‖_p ‖U‖₂ ‖u‖_s` for `1/p + 1/s = 1/2`, which bounds convective
+  integrands.
 * `MeasureTheory.Lp.sum_smul` and `MeasureTheory.Lp.smul_sum`: the heterogeneous scalar
   multiplication `Lᵖ × L^q → Lʳ` distributes over finite sums in each factor.
 * `MeasureTheory.Lp.lpSMul_comm`, `MeasureTheory.Lp.lpSMulₗ`, `MeasureTheory.Lp.tendsto_lpSMul`,
@@ -317,6 +325,26 @@ theorem norm_lpPairing_le (B : E →L[𝕜] F →L[𝕜] G) : ‖B.lpPairing μ 
 
 end ContinuousLinearMap
 
+namespace ContinuousLinearMap
+
+open MeasureTheory
+
+/-- **Hölder's inequality** `‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖` for a bilinear map `B` with
+`‖B x y‖ ≤ ‖x‖ * ‖y‖`. Stating the bound pointwise avoids computing the operator norm of `B`. -/
+theorem norm_holder_le {α 𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {mα : MeasurableSpace α} {μ : Measure α} {p q : ℝ≥0∞} (r : ℝ≥0∞)
+    [p.HolderTriple q r] (B : E →L[𝕜] F →L[𝕜] G) (hB : ∀ x y, ‖B x y‖ ≤ ‖x‖ * ‖y‖)
+    (f : Lp E p μ) (g : Lp F q μ) : ‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖ := by
+  -- Without `Fact (1 ≤ p)` the norm on `Lp` is not a group norm, so `norm_nonneg` is unavailable.
+  have hf : 0 ≤ ‖f‖ := by rw [Lp.norm_def]; exact ENNReal.toReal_nonneg
+  have hg : 0 ≤ ‖g‖ := by rw [Lp.norm_def]; exact ENNReal.toReal_nonneg
+  refine (B.norm_holder_apply_apply_le f g).trans (mul_le_mul_of_nonneg_right ?_ hg)
+  exact mul_le_of_le_one_left hf
+    (B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using hB x y)
+
+end ContinuousLinearMap
+
 namespace MeasureTheory.Lp
 
 variable {α ι 𝕜 E : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p q r : ℝ≥0∞}
@@ -465,6 +493,24 @@ theorem enorm_integral_smul_le {α 𝕜 F : Type*} [MeasurableSpace α]
         continuous_smul.comp_aestronglyMeasurable₂
         (.of_forall fun _ => by simpa using eNorm_smul_le) zero_lt_one
 
+/-- **Hölder's inequality** for the Bochner integral of a pointwise evaluation:
+`‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ` for a field `f` of continuous linear maps
+and Hölder conjugate exponents `p` and `q`, with extended norms, so that either seminorm may be
+infinite. For `W = 𝕜` this bounds the integral pairing of `X⋆`-valued functions with
+`X`-valued functions. -/
+theorem enorm_integral_clm_apply_le {α 𝕜 V W : Type*} [MeasurableSpace α]
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [NormedSpace ℝ W] {μ : Measure α} {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {f : α → V →L[𝕜] W} {g : α → V} :
+    ‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+  calc ‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm (fun x => f x (g x)) 1 μ :=
+      (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
+    _ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+      simpa using eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos
+        (fun (A : V →L[𝕜] W) (v : V) => A v) 1
+        isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂
+        (.of_forall fun x => by simpa using (f x).le_opENorm (g x)) zero_lt_one
+
 /-- Against an integrable weight `ψ`, the products `a • b` and `f • g` of bounded functions differ
 by at most `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`, from
 `a • b - f • g = (a - f) • b + f • (b - g)`. -/
@@ -570,6 +616,44 @@ theorem integrable_const_add_norm_mul_norm_mul_norm {α E F G : Type*} [Measurab
   exact (((hg.norm.integrable_mul hf.norm).const_mul C).add
     (hd.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hg hfq)).congr
     (ae_of_all _ fun x ↦ by simp only [Pi.add_apply, Pi.mul_apply]; ring)
+
+/-- **An `L^∞ × L²` interpolation.** If `f ∈ L^∞` and `g ∈ L²`, then for `0 ≤ θ ≤ 1` and every
+constant `K`, the function `K ‖f‖^{1 - θ} ‖g‖^{1 + θ}` lies in `L^{2 / (1 + θ)}`. -/
+theorem _root_.MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_rpow {α E F : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {f : α → E} {g : α → F} (hf : MemLp f ∞ μ) (hg : MemLp g 2 μ) (K : ℝ) {θ : ℝ}
+    (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+    MemLp (fun t ↦ K * ‖f t‖ ^ (1 - θ) * ‖g t‖ ^ (1 + θ)) (2 / ENNReal.ofReal (1 + θ)) μ := by
+  have hg' := hg.norm_rpow_div (ENNReal.ofReal (1 + θ))
+  rw [ENNReal.toReal_ofReal (by linarith)] at hg'
+  refine hg'.of_le_mul (c := |K| * lpNorm f ∞ μ ^ (1 - θ)) ?_ ?_
+  · exact (aestronglyMeasurable_const.mul ((continuous_norm.rpow_const
+      fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable hf.aestronglyMeasurable)).mul
+      ((continuous_norm.rpow_const fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable
+        hg.aestronglyMeasurable)
+  · filter_upwards [ae_le_lpNorm_exponent_top hf] with t hM
+    simp only [norm_mul, Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (norm_nonneg _) hM (by linarith)) (abs_nonneg K)) (by positivity)
+
+open scoped InnerProductSpace in
+/-- **Hölder's inequality for a pointwise inner product `⟪U(x) u(x), v(x)⟫`**, for exponents with
+`1/p + 1/s = 1/2`: `|∫ ⟪U(x) u(x), v(x)⟫| ≤ ‖v‖_p ‖U‖₂ ‖u‖_s`, where `‖U‖₂` is the `L²` norm of the
+pointwise operator norm. For `U = ∇v'` this bounds the convective integrand `⟪(u · ∇) v', v⟫`. -/
+theorem norm_integral_inner_apply_le_of_holderTriple {α E F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {p s : ℝ≥0∞} [p.HolderTriple s 2] {u : α → E} {U : α → E →L[ℝ] F}
+    {v : α → F} (hu : MemLp u s μ) (hU : MemLp U 2 μ) (hv : MemLp v p μ) :
+    ‖∫ x, ⟪U x (u x), v x⟫_ℝ ∂μ‖ ≤
+      (eLpNorm v p μ).toReal * ((eLpNorm U 2 μ).toReal * (eLpNorm u s μ).toReal) :=
+  calc ‖∫ x, ⟪U x (u x), v x⟫_ℝ ∂μ‖ ≤ ∫ x, ‖v x‖ * (‖U x‖ * ‖u x‖) ∂μ :=
+        norm_integral_le_of_norm_le (hv.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hU hu)
+          (ae_of_all _ fun x ↦ (norm_inner_le_norm _ _).trans (by
+            rw [mul_comm]
+            gcongr
+            exact (U x).le_opNorm (u x)))
+    _ ≤ _ := integral_norm_mul_norm_mul_norm_le (r := 2) (s := 2) hv hU hu
 
 section Pairing
 

@@ -23,6 +23,8 @@ of a tensor product. No Noetherian hypothesis is made.
 
 ## Main results
 
+* `Localization.AtPrime.isIntegrallyClosed`: the localization of an integrally closed domain at a
+  prime is integrally closed.
 * `IsLocalization.forall_isDomain_and_isIntegrallyClosed`: a localization of a normal ring is
   normal (Stacks, Lemma 10.37.13 (030B)).
 * `RingEquiv.forall_isDomain_and_isIntegrallyClosed`: normality is invariant under ring
@@ -39,6 +41,12 @@ of a tensor product. No Noetherian hypothesis is made.
 -/
 
 public section
+
+/-- **Localizations at primes of an integrally closed domain are integrally closed.** -/
+instance Localization.AtPrime.isIntegrallyClosed {R : Type*} [CommRing R] [IsDomain R]
+    [IsIntegrallyClosed R] (p : Ideal R) [p.IsPrime] :
+    IsIntegrallyClosed (Localization.AtPrime p) :=
+  isIntegrallyClosed_of_isLocalization _ _ p.primeCompl_le_nonZeroDivisors
 
 /-- **A localization of a normal ring is normal.** If every localization of `R` at a prime is an
 integrally closed domain, then so is every localization at a prime of a localization `S` of `R`:
@@ -82,9 +90,7 @@ closed domain `R` is an integrally closed domain. -/
 theorem forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed (R : Type*) [CommRing R]
     [IsDomain R] [IsIntegrallyClosed R] (p : Ideal R) [p.IsPrime] :
     IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p) :=
-  ⟨IsLocalization.isDomain_localization p.primeCompl_le_nonZeroDivisors,
-    isIntegrallyClosed_of_isLocalization (R := R) (S := Localization.AtPrime p) p.primeCompl
-      p.primeCompl_le_nonZeroDivisors⟩
+  ⟨inferInstance, inferInstance⟩
 
 /-- **Localization of the first factor preserves normality of a tensor product.** Let `C` be a
 localization of the `k`-algebra `A` at `M`. If the localizations at primes of `A ⊗[k] B` are

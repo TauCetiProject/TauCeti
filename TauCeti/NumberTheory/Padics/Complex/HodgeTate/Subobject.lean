@@ -56,7 +56,7 @@ private theorem exists_hodgeTateJump_ne_zero_of_forall_eq_bot {u : ℤ}
     (hne : hodgeTateJump j σ γ' u ≠ 0) : ∃ i, hodgeTateJump j (τ i) (δ i) u ≠ 0 := by
   by_contra! hzero
   have h0 := hbot fun i ↦ (hodgeTateJump_eq_zero_iff u).mp (hzero i)
-  exact hne (by rw [hodgeTateJump_def, h0, finrank_bot])
+  exact hodgeTateMaps_ne_bot_of_hodgeTateJump_ne_zero hne h0
 
 variable [∀ i, RingHomCompTriple (φ i) (δ i) γ']
   (f : ∀ i, T' →ₛₗ[φ i] S i) (hf : ∀ i x, ∀ᶠ g in comap j (𝓝 1), f i (σ g x) = τ i g (f i x))

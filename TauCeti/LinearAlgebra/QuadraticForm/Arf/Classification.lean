@@ -30,7 +30,8 @@ polar form:
    isometric to `binaryQuadraticForm (ZMod 2) 1 1` orthogonal-summed with `k` hyperbolic planes.
 2. **Arf's theorem over `𝔽₂`.** Two finite-dimensional quadratic spaces over `ZMod 2` with
    nondegenerate polar forms are isometric if and only if they have the same dimension and the same
-   Arf invariant (`QuadraticMap.equivalent_iff_finrank_eq_and_arf_eq`).
+   Arf invariant (`QuadraticMap.equivalent_iff_finrank_eq_and_arf_eq`), the case `k = ZMod 2` of
+   `QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq`.
 3. **Quadratic Lagrangian characterization of `Q.arf = 0`.** A finite-dimensional quadratic space
    `(V, Q)` over `ZMod 2` with nondegenerate polar form satisfies `Q.arf = 0` if and only if `V`
    contains a `Q`-totally-isotropic subspace equal to its own polar orthogonal complement,
@@ -312,30 +313,15 @@ theorem finrank_pos_of_arf_eq_one {Q : QuadraticForm (ZMod 2) V} (harf : Q.arf =
 
 /-- **Arf's theorem over `𝔽₂`.** Two finite-dimensional quadratic spaces over `ZMod 2` with
 nondegenerate polar bilinear forms are isometric if and only if they have the same dimension and the
-same Arf invariant. -/
+same Arf invariant. This is the case `k = ZMod 2` of
+`QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq`. -/
 theorem equivalent_iff_finrank_eq_and_arf_eq
     [FiniteDimensional (ZMod 2) V₁] [FiniteDimensional (ZMod 2) V₂]
     {Q₁ : QuadraticForm (ZMod 2) V₁} {Q₂ : QuadraticForm (ZMod 2) V₂}
     (hQ₁ : Q₁.polarBilin.Nondegenerate) (hQ₂ : Q₂.polarBilin.Nondegenerate) :
     Q₁.Equivalent Q₂ ↔
       Module.finrank (ZMod 2) V₁ = Module.finrank (ZMod 2) V₂ ∧ Q₁.arf = Q₂.arf := by
-  refine ⟨fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.finrank_eq, e.arf_eq⟩, fun ⟨hdim, harf⟩ ↦ ?_⟩
-  obtain ⟨m, hm₁⟩ := Q₁.even_finrank_of_nondegenerate_polarBilin hQ₁
-  have hdim₁ : Module.finrank (ZMod 2) V₁ = 2 * m := by omega
-  have hdim₂ : Module.finrank (ZMod 2) V₂ = 2 * m := hdim.symm.trans hdim₁
-  rcases Q₁.arf.eq_zero_or_eq_one with h0 | h1
-  · obtain ⟨e₁⟩ :=
-      (Q₁.arf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero hQ₁ hdim₁).mp h0
-    obtain ⟨e₂⟩ :=
-      (Q₂.arf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero hQ₂ hdim₂).mp
-        (harf.symm.trans h0)
-    exact ⟨e₁.trans e₂.symm⟩
-  · obtain ⟨k, rfl, ⟨e₁⟩⟩ :=
-      (Q₁.arf_eq_one_iff_exists_equivalent_binaryQuadraticForm_one_prod_pi hdim₁).mp h1
-    obtain ⟨e₂⟩ :=
-      (Q₂.arf_eq_one_iff_equivalent_binaryQuadraticForm_one_prod_pi hdim₂).mp
-        (harf.symm.trans h1)
-    exact ⟨e₁.trans e₂.symm⟩
+  simpa only [traceArf_eq_arf] using equivalent_iff_finrank_eq_and_traceArf_eq hQ₁ hQ₂
 
 /-- **Quadratic Lagrangian criterion for `Q.arf = 0` (fixed half-dimension `m`).** For a
 finite-dimensional quadratic space over `ZMod 2` of dimension `2 * m` with nondegenerate polar

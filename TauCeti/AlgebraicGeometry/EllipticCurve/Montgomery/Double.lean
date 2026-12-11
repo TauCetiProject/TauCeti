@@ -23,6 +23,12 @@ representative of a point's coordinate pair, while `double_cross_eq_zero_of_cros
 records the cross-difference relation assuming only `4 * N = (A + 2) * D`, with no
 characteristic, `B ≠ 0`, `D ≠ 0`, or `S ≠ 0` hypotheses.
 
+The hypothesis `D ≠ 0` of the correctness theorems cannot be dropped. For `D = 0` the scaled
+relation forces `4 * N = 0`, and `double_eq_zero_of_four_mul_eq_zero` shows that doubling then
+sends every pair to `(0, 0)`. So `double_ne_zero_iff_of_cross_eq_zero` and
+`double_coordinates_ne_zero_iff` give the exact condition: on a nonzero representative of a native
+point, the output is nonzero if and only if `D ≠ 0`.
+
 The proof uses Mathlib's duplication numerator and denominator, in particular
 `WeierstrassCurve.Affine.den_duplication_ne_zero_or_num_duplication_ne_zero` and
 `WeierstrassCurve.Affine.addX_self_of_Y_ne`.
@@ -110,6 +116,16 @@ theorem double_of_x_eq_zero (N D : R) {P : Pair R} (hP : P.x = 0) :
     double N D P = ⟨D * P.z ^ 4, 0⟩ := by
   ext <;> simp only [double, hP] <;> ring
 
+/-- **Doubling with `D = 0` is identically zero.** If `4 * N = 0`, which the scaled relation
+`4 * N = (A + 2) * D` forces when `D = 0`, then `double N 0` sends every pair `(X, Z)` to
+`(0, 0)`: the first field is `0`, and the second is `N (4 X Z)² = 4 X² Z² (4 N)`. -/
+theorem double_eq_zero_of_four_mul_eq_zero {N : R} (hN : 4 * N = 0) (P : Pair R) :
+    double N 0 P = 0 := by
+  ext
+  · simp [double_x]
+  · rw [double_z, Pair.zero_z]
+    linear_combination 4 * P.x ^ 2 * P.z ^ 2 * hN
+
 /-- On an affine coordinate pair the scaled formula is precisely Mathlib's duplication
 numerator and denominator, with the second field additionally scaled by `B`. -/
 private theorem double_some_eq {A B N D : R} (h : 4 * N = (A + 2) * D) (x : R) :
@@ -184,6 +200,28 @@ theorem double_coordinates_of_cross_eq_zero (hD : D ≠ 0)
     simpa [hc] using hn
   · simp [hx]
 
+omit [DecidableEq K] in
+/-- **Doubling a representative of a native point is nonzero exactly when `D ≠ 0`.** Assuming
+`4N = (A + 2)D`, the double of a nonzero representative of the coordinate pair of a native point
+is nonzero if and only if `D ≠ 0`. -/
+theorem double_ne_zero_iff_of_cross_eq_zero (h : 4 * N = (A + 2) * D)
+    {P : (model A B).toAffine.Point} {S : Pair K} (hS : S ≠ 0)
+    (hSP : S.cross (coordinates A B P) = 0) :
+    double N D S ≠ 0 ↔ D ≠ 0 := by
+  classical
+  refine ⟨?_, fun hD ↦ (double_coordinates_of_cross_eq_zero hD h hS hSP).1⟩
+  rintro hne rfl
+  exact hne (double_eq_zero_of_four_mul_eq_zero (by simpa using h) S)
+
+omit [DecidableEq K] in
+/-- **Doubling the coordinate pair of a native point is nonzero exactly when `D ≠ 0`.** Assuming
+`4N = (A + 2)D`, the double of the coordinate pair of a native point is nonzero if and only if
+`D ≠ 0`. -/
+theorem double_coordinates_ne_zero_iff (h : 4 * N = (A + 2) * D)
+    (P : (model A B).toAffine.Point) :
+    double N D (coordinates A B P) ≠ 0 ↔ D ≠ 0 :=
+  double_ne_zero_iff_of_cross_eq_zero h (coordinates_ne_zero_of_nontrivial P) (Pair.cross_self _)
+
 /-- Assuming `4 * N = (A + 2) * D`, doubling any representative of a native point has vanishing
 cross difference with the coordinate pair of its double, including when `B = 0`, `D = 0`,
 `S = 0`, or in characteristic two. -/
@@ -193,11 +231,7 @@ theorem double_cross_eq_zero_of_cross_eq_zero
     (double N D S).cross (coordinates A B (P + P)) = 0 := by
   by_cases hD : D = 0
   · subst hD
-    have h0 : double N 0 S = 0 := by
-      ext
-      · simp [double_x]
-      · simp [double_z_of_relation h]
-    simp [h0]
+    simp [double_eq_zero_of_four_mul_eq_zero (by simpa using h) S]
   · by_cases hS : S = 0
     · simp [hS]
     · exact (double_coordinates_of_cross_eq_zero hD h hS hSP).2

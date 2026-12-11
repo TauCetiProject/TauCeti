@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Connected.Basic
+import Mathlib.Topology.LocalAtTarget
+import Mathlib.Topology.Sequences
 
 /-!
 # Proper maps: compact domains, composition with homeomorphisms, products and pullbacks
@@ -26,6 +29,13 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
+* `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
+  map proper into a subset of its codomain is continuous, and pulls back the compact sets
+  contained in that subset to compact sets.
+* `IsProperMap.codRestrict_connectedComponentIn`: a proper map restricted to a connected component
+  of the preimage of a set `s` is proper as a map into `s`.
+* `IsProperMap.exists_subseq_tendsto`: a sequence whose image under a proper map converges has a
+  convergent subsequence over that limit, when the source is first-countable.
 * `Homeomorph.comp_isProperMap_iff` and `Homeomorph.comp_isProperMap_iff'`: properness is
   invariant under composition with a homeomorphism.
 * `IsProperMap.sumElim`: a map out of a disjoint union whose restrictions to both summands are
@@ -83,6 +93,16 @@ end Homeomorph
 
 variable {f : X → Y} {g : Z → W}
 
+/-- A sequence whose image under a proper map converges admits a convergent subsequence whose
+limit maps to the image limit, when the source is first-countable. -/
+theorem IsProperMap.exists_subseq_tendsto [FirstCountableTopology X] (hf : IsProperMap f)
+    {u : ℕ → X} {y : Y} (hy : Tendsto (f ∘ u) atTop (𝓝 y)) :
+    ∃ (φ : ℕ → ℕ) (x : X), StrictMono φ ∧ f x = y ∧ Tendsto (u ∘ φ) atTop (𝓝 x) := by
+  obtain ⟨x, hx, hu⟩ := hf.clusterPt_of_mapClusterPt (ℱ := map u atTop)
+    (mapClusterPt_comp.mpr hy.mapClusterPt)
+  obtain ⟨φ, hφ, hφu⟩ := (mapClusterPt_def.mpr hu).tendsto_subseq
+  exact ⟨φ, x, hφ, hx, hφu⟩
+
 /-- The domain of a proper map to a compact space is compact. No separation axiom is needed. -/
 theorem IsProperMap.compactSpace [CompactSpace Y] (hf : IsProperMap f) : CompactSpace X := by
   refine ⟨?_⟩
@@ -96,6 +116,38 @@ theorem IsProperMap.sigmaCompactSpace [SigmaCompactSpace Y] (hf : IsProperMap f)
   refine ⟨⟨fun n ↦ f ⁻¹' compactCovering Y n,
     fun n ↦ hf.isCompact_preimage (isCompact_compactCovering Y n), ?_⟩⟩
   rw [← Set.preimage_iUnion, iUnion_compactCovering, Set.preimage_univ]
+
+/-- A map that is proper as a map into a subset `s` of its codomain is continuous. -/
+theorem IsProperMap.continuous_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) : Continuous f :=
+  (continuous_codRestrict_iff hs).1 hf.continuous
+
+/-- A map that is proper as a map into a subset `s` of its codomain pulls back every compact set
+contained in `s` to a compact set. -/
+theorem IsProperMap.isCompact_preimage_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) {K : Set Y} (hK : IsCompact K) (hKs : K ⊆ s) :
+    IsCompact (f ⁻¹' K) := by
+  have h := hf.isCompact_preimage (K := (↑) ⁻¹' K)
+    (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe]))
+  rwa [← Set.preimage_comp, show Subtype.val ∘ s.codRestrict f hs = f from
+    funext (Set.val_codRestrict_apply f s hs)] at h
+
+open Set in
+/-- A proper map `f` restricted to a connected component `K` of the preimage `f⁻¹(s)` of a set `s`
+is proper as a map into `s`. -/
+theorem IsProperMap.codRestrict_connectedComponentIn (hf : IsProperMap f) (s : Set Y) (x₀ : X) :
+    IsProperMap (s.codRestrict (f ∘ Subtype.val : connectedComponentIn (f ⁻¹' s) x₀ → Y)
+      fun k ↦ connectedComponentIn_subset (f ⁻¹' s) x₀ k.property) := by
+  -- The map is `s.restrictPreimage f` after the inclusion of `K` into `f⁻¹(s)`, a closed
+  -- embedding because `K` is a connected component of `f⁻¹(s)` or empty.
+  have hK : IsClosed (Subtype.val ⁻¹' connectedComponentIn (f ⁻¹' s) x₀ : Set (f ⁻¹' s)) := by
+    by_cases hx₀ : x₀ ∈ f ⁻¹' s
+    · rw [connectedComponentIn_eq_image hx₀, preimage_image_eq _ Subtype.val_injective]
+      exact isClosed_connectedComponent
+    · rw [connectedComponentIn_eq_empty hx₀, preimage_empty]
+      exact isClosed_empty
+  exact (hf.restrictPreimage s).comp
+    (Topology.IsClosedEmbedding.inclusion (connectedComponentIn_subset _ x₀) hK).isProperMap
 
 /-- A map out of a disjoint union is proper when its restrictions to both summands are proper:
 it is closed, and each fibre is the union of a compact fibre of each restriction. -/

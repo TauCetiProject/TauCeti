@@ -18,7 +18,12 @@ sets `t j` reduces to its `i`-th factor `f i x`, since every other factor is `1`
 sets takes at `x ∈ t i` the value of its `i`-th summand (`Finset.sum_indicator_apply_of_mem`).
 For the fibres of a map `a` into a finite type, the sum over all labels takes at `x` the value of
 the summand labelled `a x` (`Finset.sum_indicator_preimage_singleton_apply`).
-This is how step functions `∑ i, 1_{t i} • c i` on a finite partition are evaluated.
+A product over `s` of the multiplicative indicator of a preimage `q ⁻¹' S` regroups along the
+fibres of `q` into a product over `s.image q` (`Finset.prod_mulIndicator_preimage`, additively
+`Finset.sum_indicator_preimage`).
+This is how step functions `∑ i, 1_{t i} • c i` on a finite partition are evaluated; in
+particular, a map `φ` with `φ 0 = 0` passes through a finite sum of indicators of constants on
+pairwise disjoint sets (`Finset.comp_sum_indicator`).
 For pairwise disjoint sets, a product of multiplicative indicators is one plus the sum of
 the corresponding indicators of `f i - 1` (`Finset.prod_mulIndicator_eq_one_add_sum_indicator`).
 
@@ -47,6 +52,19 @@ theorem prod_mulIndicator_apply_of_mem {s : Finset ι} {t : ι → Set κ}
   rw [prod_eq_single_of_mem i hi fun j hj hji ↦ mulIndicator_of_notMem
     (Set.disjoint_left.1 (hs hi hj hji.symm) hx) _, mulIndicator_of_mem hx]
 
+/-- On pairwise disjoint sets, a map `φ` with `φ 0 = 0` passes through a finite sum of indicators
+of constants. -/
+theorem comp_sum_indicator {M N : Type*} [Fintype ι] [AddCommMonoid M] [AddCommMonoid N]
+    {t : ι → Set κ} (hd : Pairwise (Function.onFun Disjoint t)) (c : ι → M) {φ : M → N}
+    (hφ : φ 0 = 0) (x : κ) :
+    φ (∑ i, (t i).indicator (fun _ ↦ c i) x) = ∑ i, (t i).indicator (fun _ ↦ φ (c i)) x := by
+  by_cases hx : ∃ k, x ∈ t k
+  · obtain ⟨k, hk⟩ := hx
+    rw [sum_indicator_apply_of_mem (hd.set_pairwise _) (mem_univ k) hk,
+      sum_indicator_apply_of_mem (hd.set_pairwise _) (mem_univ k) hk]
+  · simp only [not_exists] at hx
+    simp [hx, hφ]
+
 /-- A product over all labels `i` of the multiplicative indicators of the fibres `a ⁻¹' {i}`, each
 carrying its own function, takes at `x` the value of the function of the fibre containing `x`. -/
 @[to_additive /-- A sum over all labels `i` of the indicators of the fibres `a ⁻¹' {i}`, each
@@ -54,6 +72,24 @@ carrying its own function, takes at `x` the value of the function of the fibre c
 theorem prod_mulIndicator_preimage_singleton_apply [Fintype ι] (a : κ → ι) (f : ι → κ → β)
     (x : κ) : ∏ i, (a ⁻¹' {i}).mulIndicator (f i) x = f (a x) x :=
   prod_mulIndicator_apply_of_mem (pairwiseDisjoint_fiber a _) (mem_univ _) rfl f
+
+/-- A product over `s` of the multiplicative indicator of `q ⁻¹' S`, regrouped along the fibres
+of `q`. -/
+@[to_additive /-- A sum over `s` of the indicator of `q ⁻¹' S`, regrouped along the fibres of
+`q`. -/]
+theorem prod_mulIndicator_preimage [DecidableEq ι] (s : Finset κ) (q : κ → ι) (S : Set ι)
+    (f : κ → β) :
+    ∏ x ∈ s, (q ⁻¹' S).mulIndicator f x =
+      ∏ i ∈ s.image q, S.mulIndicator (fun i ↦ ∏ y ∈ s with q y = i, f y) i := by
+  rw [← prod_fiberwise_of_maps_to (t := s.image q) (g := q) fun x hx ↦ mem_image_of_mem q hx]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ S
+  · rw [mulIndicator_of_mem hi]
+    refine prod_congr rfl fun y hy ↦ mulIndicator_of_mem ?_ _
+    rwa [mem_preimage, (mem_filter.1 hy).2]
+  · rw [mulIndicator_of_notMem hi]
+    refine prod_eq_one fun y hy ↦ mulIndicator_of_notMem ?_ _
+    rwa [mem_preimage, (mem_filter.1 hy).2]
 
 /-- A product of multiplicative indicators of pairwise disjoint sets is one plus the sum
 of the indicators of each factor minus one. -/

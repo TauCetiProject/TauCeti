@@ -61,6 +61,13 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_mul_le_of_inv_add_inv_eq`: the three-exponent Hölder inequality.
 * `TauCeti.lintegral_mul_le_rpow_mul_eLpNorm`: uniform `1 < p ≤ ∞` Hölder bound
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
+* `TauCeti.lintegral_rpow_sub_one_mul_le`: Hölder's inequality
+  `∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`.
+* `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
+  for nonnegative integrable real functions and exponents with `p + q = 1`.
+* `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
+  `∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t` for `r, s ≥ 0` and
+  `0 ≤ t ≤ 1`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
@@ -83,6 +90,8 @@ expected products without any independence assumption.
 
 * G. B. Folland, *Real Analysis: Modern Techniques and Their Applications*, 2nd ed.,
   proof of Proposition 6.36.
+* G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
+  Press, 1952, Theorem 197, for the log-convexity of moments.
 * `MeasureTheory.sq_lintegral_le` is adapted from `New.sq_lintegral_le` in
   `grh/src/Lib/General/Measure/IdempotentKernel.lean`
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
@@ -193,6 +202,70 @@ theorem lintegral_mul_le_rpow_mul_eLpNorm {k g : β → ℝ≥0∞} (hk : AEMeas
         rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hk.aestronglyMeasurable, htoReal,
           one_div, inv_inv]
         simp only [eNorm_eq_self]
+
+/-- **Hölder's inequality for a power of an `L^P` function.** For `P ≥ 1`,
+`∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P`; for `P > 1` this is
+`ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow` in `eLpNorm` form. -/
+theorem lintegral_rpow_sub_one_mul_le {h φ : β → ℝ≥0∞} (hh : AEMeasurable h ν)
+    (hφ : AEMeasurable φ ν) {P : ℝ} (hP : 1 ≤ P) :
+    ∫⁻ y, h y ^ (P - 1) * φ y ∂ν ≤
+      eLpNorm h (ENNReal.ofReal P) ν ^ (P - 1) * eLpNorm φ (ENNReal.ofReal P) ν := by
+  have hP0 : 0 < P := by linarith
+  have hp0 : ENNReal.ofReal P ≠ 0 := (ENNReal.ofReal_pos.2 hP0).ne'
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hh.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ.aestronglyMeasurable]
+  simp only [ENNReal.toReal_ofReal hP0.le, eNorm_eq_self]
+  rcases hP.eq_or_lt with rfl | hP1
+  · simp
+  have hconj : P.HolderConjugate (P / (P - 1)) := Real.HolderConjugate.conjExponent hP1
+  simp_rw [mul_comm (h _ ^ (P - 1))]
+  refine (ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow hconj hφ hh).trans_eq ?_
+  rw [mul_comm, ← ENNReal.rpow_mul]
+  congr 2
+  field_simp
+
+/-- **Hölder's inequality with weights summing to one.** For nonnegative integrable real functions
+`f` and `g` and exponents `p, q ≥ 0` with `p + q = 1`,
+`∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`. This is the real form of
+`ENNReal.lintegral_mul_norm_pow_le`. -/
+theorem integral_rpow_mul_rpow_le {f g : β → ℝ} (hf0 : 0 ≤ᵐ[ν] f) (hg0 : 0 ≤ᵐ[ν] g)
+    (hf : Integrable f ν) (hg : Integrable g ν) {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (hpq : p + q = 1) :
+    ∫ x, f x ^ p * g x ^ q ∂ν ≤ (∫ x, f x ∂ν) ^ p * (∫ x, g x ∂ν) ^ q := by
+  have hfi := integral_nonneg_of_ae hf0
+  have hgi := integral_nonneg_of_ae hg0
+  have hrhs := mul_nonneg (Real.rpow_nonneg hfi p) (Real.rpow_nonneg hgi q)
+  by_cases hi : Integrable (fun x ↦ f x ^ p * g x ^ q) ν
+  swap
+  · rwa [integral_undef hi]
+  have hpos : 0 ≤ᵐ[ν] fun x ↦ f x ^ p * g x ^ q := by
+    filter_upwards [hf0, hg0] with x hfx hgx
+    exact mul_nonneg (Real.rpow_nonneg hfx p) (Real.rpow_nonneg hgx q)
+  rw [← ENNReal.ofReal_le_ofReal_iff hrhs, ofReal_integral_eq_lintegral_ofReal hi hpos,
+    ENNReal.ofReal_mul (Real.rpow_nonneg hfi p), ← ENNReal.ofReal_rpow_of_nonneg hfi hp,
+    ← ENNReal.ofReal_rpow_of_nonneg hgi hq, ofReal_integral_eq_lintegral_ofReal hf hf0,
+    ofReal_integral_eq_lintegral_ofReal hg hg0]
+  refine le_of_eq_of_le (lintegral_congr_ae ?_) (ENNReal.lintegral_mul_norm_pow_le
+    hf.aemeasurable.ennreal_ofReal hg.aemeasurable.ennreal_ofReal hp hq hpq)
+  filter_upwards [hf0, hg0] with x hfx hgx
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg hfx p), ENNReal.ofReal_rpow_of_nonneg hfx hp,
+    ENNReal.ofReal_rpow_of_nonneg hgx hq]
+
+/-- **Log-convexity of moments.** For an a.e.-measurable `f : β → ℝ≥0∞`, nonnegative exponents
+`r` and `s`, and `0 ≤ t ≤ 1`,
+`∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t`.
+No finiteness hypothesis is needed in `ℝ≥0∞`. -/
+theorem lintegral_rpow_le_rpow_mul_rpow {f : β → ℝ≥0∞} (hf : AEMeasurable f ν) {r s t : ℝ}
+    (hr : 0 ≤ r) (hs : 0 ≤ s) (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    ∫⁻ x, f x ^ ((1 - t) * r + t * s) ∂ν ≤
+      (∫⁻ x, f x ^ r ∂ν) ^ (1 - t) * (∫⁻ x, f x ^ s ∂ν) ^ t := by
+  have ht₁' : 0 ≤ 1 - t := sub_nonneg.2 ht₁
+  calc ∫⁻ x, f x ^ ((1 - t) * r + t * s) ∂ν = ∫⁻ x, (f x ^ r) ^ (1 - t) * (f x ^ s) ^ t ∂ν := by
+        refine lintegral_congr fun x ↦ ?_
+        rw [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, ← ENNReal.rpow_add_of_nonneg _ _
+          (mul_nonneg hr ht₁') (mul_nonneg hs ht₀), mul_comm r, mul_comm s]
+    _ ≤ _ := ENNReal.lintegral_mul_norm_pow_le (hf.pow_const r) (hf.pow_const s) ht₁' ht₀
+          (sub_add_cancel 1 t)
 
 /-- **Hölder's inequality for a power times a norm.** If `p'` and `p` are conjugate exponents and
 `(γ - 1) p' = q`, then `∫⁻ w ^ (γ - 1) ‖g‖ₑ ≤ (∫⁻ w ^ q) ^ (1/p') ‖g‖_{Lᵖ}`. -/

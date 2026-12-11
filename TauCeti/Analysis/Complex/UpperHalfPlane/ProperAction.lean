@@ -28,6 +28,8 @@ action of Mathlib's `UpperHalfPlane.J`, composed with an element of positive det
 * `TauCeti.UpperHalfPlane.isometry_J_smul`: the action of `UpperHalfPlane.J` is an isometry.
 * `IsIsometricSMul (GL (Fin 2) ℝ) ℍ` and `IsIsometricSMul PGL(2, ℝ) ℍ`: every element of
   `GL(2, ℝ)` and of `PGL(2, ℝ)` acts on `ℍ` by an isometry of the hyperbolic distance.
+* `IsIsometricSMul SL(2, R) ℍ`: for a commutative ring `R` with an algebra map to `ℝ`, such as
+  `SL(2, ℤ)`, Mathlib's action of `SL(2, R)` through `GL(2, ℝ)` is isometric.
 
 ## References
 
@@ -88,6 +90,11 @@ instance : IsIsometricSMul (GL (Fin 2) ℝ) ℍ where
       rw [hfun]
       exact isometry_J_smul.comp (pos (J * g) hJg)
     · exact pos g hg
+
+/-- For a commutative ring `R` with an algebra map to `ℝ`, such as `ℤ`, every element of
+`SL(2, R)` acts on `ℍ` by a hyperbolic isometry, the action of its image in `GL(2, ℝ)`. -/
+instance {R : Type*} [CommRing R] [Algebra R ℝ] : IsIsometricSMul SL(2, R) ℍ where
+  isometry_smul g := isometry_smul ℍ (Matrix.SpecialLinearGroup.mapGL ℝ g)
 
 /-- Every element of `PGL(2, ℝ)` acts on `ℍ` by a hyperbolic isometry. -/
 instance : IsIsometricSMul PGL(2, ℝ) ℍ where

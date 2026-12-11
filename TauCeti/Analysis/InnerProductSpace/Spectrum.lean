@@ -14,9 +14,10 @@ public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Spectral decompositions of self-adjoint operators
@@ -79,6 +80,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   `LinearMap.IsSymmetric.re_inner_le_neg_mul_norm_sq_of_mem_negativeSpectralSubspace`: the
   quadratic form is coercive on the positive spectral subspace and anticoercive on the negative
   one, with the constant of `LinearMap.IsSymmetric.exists_pos_forall_le_abs_eigenvalues`.
+* `LinearMap.IsSymmetric.card_filter_eigenvalues_eq_zero`: the number of vanishing ordered
+  eigenvalues is the nullity.
 * `LinearMap.IsSymmetric.eigenvalues_rev_of_anticommute`: if an invertible operator anticommutes
   with `T`, the `i`-th largest eigenvalue of `T` is minus its `i`-th smallest.
 * `finrank_positiveSpectralSubspace_eq_finrank_negativeSpectralSubspace_of_anticommute`, in the
@@ -471,6 +474,12 @@ theorem eigenvalues_ne_zero_of_ker_eq_bot (hT : T.IsSymmetric)
     hker] at hev
   exact hev rfl
 
+/-- The number of vanishing ordered eigenvalues of a symmetric operator is its nullity. -/
+theorem card_filter_eigenvalues_eq_zero (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) :
+    Finset.card {i | hT.eigenvalues hn i = 0} = Module.finrank 𝕜 (LinearMap.ker T) := by
+  rw [← eigenspace_zero, ← hT.card_filter_eigenvalues_eq hn 0]
+  simp
+
 /-- For an injective symmetric operator, its negative and positive spectral subspaces are
 complementary: they are disjoint and together span the whole space. -/
 theorem isCompl_negativeSpectralSubspace_positiveSpectralSubspace_of_ker_eq_bot
@@ -600,6 +609,25 @@ theorem eigenvalues_neg (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (i
     ((hT.eigenvectorBasis hn).reindex Fin.revPerm).toBasis
     (fun _ _ hjk ↦ neg_le_neg (hT.eigenvalues_antitone hn (Fin.rev_le_rev.2 hjk)))
     fun j ↦ by simp [hT.apply_eigenvectorBasis]) i
+
+/-! ### Eigenvalues of intertwined operators -/
+
+/-- Symmetric operators intertwined by an injective linear map between spaces of the same
+dimension have the same ordered eigenvalues. In particular the ordered eigenvalues are invariant
+under conjugation by a linear isometric equivalence. -/
+theorem eigenvalues_eq_of_comp_eq {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
+    [FiniteDimensional 𝕜 E'] {T' : E' →ₗ[𝕜] E'} (hT : T.IsSymmetric)
+    (hn : Module.finrank 𝕜 E = n) (hT' : T'.IsSymmetric) (hn' : Module.finrank 𝕜 E' = n)
+    {f : E →ₗ[𝕜] E'} (hf : Function.Injective f) (h : f ∘ₗ T = T' ∘ₗ f) :
+    hT.eigenvalues hn = hT'.eigenvalues hn' := by
+  let e : E ≃ₗ[𝕜] E' := LinearEquiv.ofBijective f
+    ⟨hf, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hn.trans hn'.symm)).1 hf⟩
+  have hconj : T' = e.conj T := by
+    ext x
+    obtain ⟨y, rfl⟩ := e.surjective x
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+    exact (LinearMap.congr_fun h y).symm
+  rw [eigenvalues_eq_eigenvalues_iff hT hn hT' hn', hconj, LinearEquiv.charpoly_conj]
 
 /-! ### Determinant of an affine function of the operator -/
 

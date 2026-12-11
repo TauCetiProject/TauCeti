@@ -27,7 +27,7 @@ of `B`, the colimit over all open covers, does not depend on the cover either.
   (`TauCeti.toCechCohomology_toHomology_primitiveCocycle`). Two such covers have a common
   refinement by the pairwise intersections, along which the primitive cocycles restrict to
   primitive cocycles (`TauCeti.cochainsMap₁_primitiveCochain`).
-* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.closedFormModPresheaf.isSheaf`), the map
+* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.formModPresheaf.isSheaf`), the map
   `H¹(U; Z¹/Λ) → H¹(B; Z¹/Λ)` is injective, so `[η]_Λ` vanishes exactly when the primitive cocycle
   of `η` on one, or any, cover is a coboundary (`TauCeti.primitiveCechClass_eq_zero_iff`).
 * **Dependence on `η` and `Λ`.** The class is additive in `η`
@@ -116,8 +116,8 @@ primitive cochain of the primitives `α i` is the primitive cochain of the primi
 theorem cochainsMap₁_primitiveCochain :
     Topology.CechOne.cochainsMap₁ φ (primitiveCochain Λ U α η hα) =
       primitiveCochain Λ V (fun k ↦ α (φ.f k)) η (mextDerivₗ_apply_eq_of_refinement hα φ) :=
-  funext fun k ↦ funext fun l ↦ closedFormModPresheaf.ext fun y ↦ by
-    rw [Topology.CechOne.cochainsMap₁_apply, closedFormModPresheaf_map_apply,
+  funext fun k ↦ funext fun l ↦ formModPresheaf.ext fun y ↦ by
+    rw [Topology.CechOne.cochainsMap₁_apply, formModPresheaf_map_apply,
       primitiveCochain_apply, primitiveCochain_apply]
 
 /-- The primitive cocycle is natural under refinement. -/
@@ -190,7 +190,7 @@ theorem primitiveCechClass_eq_zero_iff {ι : Type u} {U : ι → Opens (TopCat.o
   rw [← toCechCohomology_toHomology_primitiveCocycle Λ hU hα hη,
     Topology.CechOne.toHomology_eq_zero_iff]
   exact Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
-    ⟨closedFormModPresheaf J Λ, closedFormModPresheaf.isSheaf J Λ⟩ hU (primitiveCocycle Λ hα)
+    (closedFormModSheaf J Λ) hU (primitiveCocycle Λ hα)
 
 /-- Two closed two-forms have local primitives on a common open cover of `B`, the cover by the
 intersections of neighbourhoods carrying primitives of each. -/
@@ -265,7 +265,7 @@ theorem cechCohomology_map_primitiveCechClass
     {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
     (hη : η.IsClosed) :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (closedFormModPresheafMap J hΛ) (primitiveCechClass Λ η hη) =
+        (formModPresheafMap J (closedAtForms J 1) hΛ) (primitiveCechClass Λ η hη) =
       primitiveCechClass Λ' η hη := by
   obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive hη
   rw [← toCechCohomology_toHomology_primitiveCocycle Λ hU hα hη,
@@ -331,7 +331,7 @@ theorem cechCohomology_map_primitiveCechClassHom
     {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
     (c : deRhamCohomology J B 2) :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (closedFormModPresheafMap J hΛ) (primitiveCechClassHom Λ c) =
+        (formModPresheafMap J (closedAtForms J 1) hΛ) (primitiveCechClassHom Λ c) =
       primitiveCechClassHom Λ' c := by
   obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J 2 c
   rw [primitiveCechClassHom_mk, primitiveCechClassHom_mk,

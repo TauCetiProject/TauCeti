@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
 public import TauCeti.Combinatorics.Graph.VertexCover.Basic
 
 import TauCeti.Combinatorics.Graph.Simple
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
 # Bipartitions of multigraphs

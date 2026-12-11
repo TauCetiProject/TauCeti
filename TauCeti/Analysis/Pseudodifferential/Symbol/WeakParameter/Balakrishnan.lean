@@ -49,7 +49,12 @@ parameter-elliptic symbol `p` of order `d`, since `r (1 - r p)⁻¹` is the reso
 `-d` (`TauCeti.WeakParameterSymbol.hasParameterDecay_normalizedResolvent`). The integral of the
 normalized resolvent is then pointwise the power `p(x, ξ) ^ (-σ)`, of order `-d σ`, wherever
 `p(x, ξ)` is strictly positive
-(`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`); for the
+(`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`). More
+generally, wherever `p(x, ξ) = T A T⁻¹` is a strictly positive operator `A` read through an
+isomorphism `T` of Hilbert spaces that need not preserve the inner products, as for a positive
+endomorphism of a fibre of a Hermitian bundle read in a frame that is not orthonormal, it is
+`T A ^ (-σ) T⁻¹`
+(`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow`). For the
 Bessel weight `⟨ξ / 2π⟩ ^ d` it is the Bessel weight `⟨ξ / 2π⟩ ^ (-d σ)`
 (`WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent_besselPotential`).
 
@@ -74,11 +79,13 @@ of degree `m - j` at large frequencies, the integral of `b` is a classical symbo
 whose homogeneous terms are the integrals of the `bⱼ` at large frequencies
 (`TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`). Where `b₀` inverts `(A + t) / t`
 along the axis, its principal symbol is `A ^ (-σ)`
-(`TauCeti.WeakParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral_eq_rpow`). For
-instance, for a parameter-elliptic symbol `p` of order `d` homogeneous of degree `d` at large
-frequencies, the integral of its normalized resolvent, `p ^ (-σ)` where `p` is strictly positive,
-is classical of order `-d σ` with principal symbol `p ^ (-σ)`
-(`TauCeti.WeakParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent`).
+(`TauCeti.WeakParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral_eq_rpow`), and
+`T A ^ (-σ) T⁻¹` where `b₀` inverts `(T A T⁻¹ + t) / t`. For instance, for a parameter-elliptic
+symbol `p` of order `d` homogeneous of degree `d` at large frequencies, the integral of its
+normalized resolvent is classical of order `-d σ` and is its own principal symbol at large
+frequencies
+(`TauCeti.WeakParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent`):
+`p ^ (-σ)` where `p` is strictly positive.
 This is the counterpart of `TauCeti.ParameterSymbol.classicalBalakrishnanIntegral` in the strongly
 parametric calculus.
 
@@ -91,21 +98,30 @@ parametric calculus.
 * `TauCeti.WeakParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt` of order `m - d σ`, with its
   coefficient (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`) and mixed derivatives
-  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, and
-  spatially compactly supported when `a` is
+  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, commutes
+  with composition on the left by symbols that do not depend on the parameter
+  (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_ofSymbol_comp`), and is spatially compactly
+  supported when `a` is
   (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_balakrishnanIntegral`).
-* `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: where `a(x, ξ, -t⁻¹)`
-  inverts `(A + t) / t` along the axis, for a strictly positive operator `A` on a Hilbert space, the
-  integral is `A ^ (-σ)`.
-* `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`: the integral
-  of the normalized resolvent of `p` is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is strictly positive.
+* `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow`:
+  where `a(x, ξ, -t⁻¹)` inverts `(T A T⁻¹ + t) / t` along the axis, for a strictly positive
+  operator `A` on a Hilbert space read through an isomorphism `T` of Hilbert spaces, the integral
+  is `T A ^ (-σ) T⁻¹`; for `T = 1` this is
+  `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`.
+* `coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow` and
+  `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`: the integral
+  of the normalized resolvent of `p` is `T A ^ (-σ) T⁻¹` where `p(x, ξ) = T A T⁻¹`, and
+  `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is strictly positive.
 * `WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent_besselPotential`:
   the integral of the normalized resolvent of the Bessel weight of order `d` is the Bessel weight
   of order `-d σ`.
 * `TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum`: an asymptotic sum whose remainders decay
-  in the parameter, with
-  `TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral`: the
-  integral of such a sum is the asymptotic sum of the integrals.
+  in the parameter; such sums exist for every sequence of decaying symbols of orders decreasing to
+  `-∞` (`TauCeti.WeakParameterSymbol.exists_isDecayingAsymptoticSum`), and the integral of such a
+  sum is the asymptotic sum of the integrals
+  (`TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral`);
+  the integral of a truncation of the sum is that of the sum up to the integral of a remainder
+  (`TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub`).
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.isHomogeneousAbove_balakrishnanIntegral`:
   the integral of a symbol quasi-homogeneous at large frequencies is homogeneous there.
 * `TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`: the integral of a quasi-homogeneous
@@ -113,11 +129,12 @@ parametric calculus.
   (`TauCeti.WeakParameterSymbol.toSymbol_classicalBalakrishnanIntegral`), homogeneous terms
   (`TauCeti.WeakParameterSymbol.coefficient_term_classicalBalakrishnanIntegral`) and principal
   symbol (`TauCeti.WeakParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral`,
+  `coefficient_principal_classicalBalakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow`,
   `TauCeti.WeakParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral_eq_rpow`).
 * `TauCeti.WeakParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent`:
   for `0 < σ < 1`, the Balakrishnan integral of the normalized resolvent of a parameter-elliptic
-  symbol homogeneous at large frequencies is classical of order `-d σ`, with principal symbol
-  `p ^ (-σ)` where `p` is strictly positive.
+  symbol homogeneous at large frequencies is classical of order `-d σ`, and is its own principal
+  symbol at large frequencies.
 
 ## Implementation notes
 
@@ -602,7 +619,107 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParame
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
 
+/-- The Balakrishnan integral commutes with composition on the left by a symbol `f` that does not
+depend on the parameter: `B_σ(f ∘ a) = f ∘ B_σ(a)`. For `f` the multiplication by a smooth
+function `ψ(x)` of the position, this cuts the integral off in the position. -/
+@[simp]
+theorem balakrishnanIntegral_ofSymbol_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [CompleteSpace U] [CompleteSpace W] {m' : ℝ} (f : Symbol n W U m')
+    {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) :
+    balakrishnanIntegral hR hσ0 hσ1 (HasParameterDecay.comp_right (ofSymbol f) ha) =
+      Symbol.inclusion (le_of_eq (by ring)) (f.comp (balakrishnanIntegral hR hσ0 hσ1 ha)) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp only [coefficient_balakrishnanIntegral, Symbol.coefficient_inclusion,
+      Symbol.coefficient_comp, coefficient_comp]
+    -- Along the axis `f` is its own value; it is a fixed continuous linear map of the integrand.
+    rw [setIntegral_congr_fun measurableSet_Ioi (g := fun t : ℝ ↦
+        ContinuousLinearMap.compL ℂ V W U (f.coefficient p)
+          (t ^ (-σ - 1) • a.coefficient p (-(t : ℂ)⁻¹))) fun t (ht : 0 < t) ↦ by
+        simp [coefficient_ofSymbol f p (neg_inv_mem hR ht)],
+      ContinuousLinearMap.integral_comp_comm _ (integrableOn_integrand hR hσ0 hσ1 ha p)]
+    ext v
+    simp
+
 end Linear
+
+/-! ### Negative powers read through an isomorphism -/
+
+section ConjPower
+
+variable (hR : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R) (hσ0 : 0 < σ) (hσ1 : σ < 1)
+
+/-- **The Balakrishnan integral of a resolvent read through an isomorphism.** Let
+`T : H ≃L[ℂ] V` be an isomorphism from a complex Hilbert space `H` onto a complex normed space `V`,
+for instance onto a Hilbert space with an inner product that `T` does not preserve, and `A` a
+strictly positive operator on `H`, so that its reading `T A T⁻¹` on `V`
+(`ContinuousLinearEquiv.conjContinuousAlgEquiv`) is in general not self-adjoint. Let `a` be a
+weakly parameter-dependent symbol, decaying in the parameter, whose value at `q = (x, ξ)` at the
+reciprocal parameter `-t⁻¹`, `t > 0`, is a left inverse of `(T A T⁻¹ + t) / t`. Then for
+`0 < σ < 1` the Balakrishnan integral of `a` at `q` is the reading `T A ^ (-σ) T⁻¹` of the power of
+`A`:
+
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) t (T A T⁻¹ + t)⁻¹ dt = T A ^ (-σ) T⁻¹`.
+
+This is the situation of a positive endomorphism of a fibre of a Hermitian vector bundle read in a
+frame that is not orthonormal. -/
+theorem coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] (T : H ≃L[ℂ] V)
+    {a : WeakParameterSymbol n R V V d m} (ha : a.HasParameterDecay)
+    {q : CoordinateSpace n × CoordinateSpace n} {A : H →L[ℂ] H} (hA : IsStrictlyPositive A)
+    (haA : ∀ t : ℝ, 0 < t →
+      a.coefficient q (-(t : ℂ)⁻¹) * (T.conjContinuousAlgEquiv A + t • 1) = t • 1) :
+    (balakrishnanIntegral hR hσ0 hσ1 ha).coefficient q = T.conjContinuousAlgEquiv (A ^ (-σ)) := by
+  set C := T.conjContinuousAlgEquiv
+  have hC (r : ℝ) (X : H →L[ℂ] H) : C (r • X) = r • C X := by
+    rw [← Complex.coe_smul, map_smul, Complex.coe_smul]
+  -- Along the axis, `a` is the reading through `T` of the left inverse `t (A + t)⁻¹` of
+  -- `(A + t) / t`.
+  have h (t : ℝ) (ht : 0 < t) :
+      a.coefficient q (-(t : ℂ)⁻¹) = C (t • Ring.inverse (A + t • 1)) := by
+    have hunit : IsUnit (A + t • (1 : H →L[ℂ] H)) :=
+      (hA.add_nonneg (smul_nonneg ht.le zero_le_one)).isUnit
+    have hCA : C A + t • 1 = C (A + t • 1) := by
+      rw [map_add, hC, map_one]
+    calc a.coefficient q (-(t : ℂ)⁻¹)
+        = a.coefficient q (-(t : ℂ)⁻¹) * (C (A + t • 1) * C (Ring.inverse (A + t • 1))) := by
+          rw [← map_mul, Ring.mul_inverse_cancel _ hunit, map_one, mul_one]
+      _ = C (t • Ring.inverse (A + t • 1)) := by
+          rw [← mul_assoc, ← hCA, haA t ht, smul_mul_assoc, one_mul, hC]
+  -- The reading through `T` is a continuous linear equivalence, so it commutes with the integral.
+  rw [coefficient_balakrishnanIntegral, CFC.rpow_neg_eq_integral_ringInverse_add hA hσ0 hσ1, hC,
+    ← C.toContinuousLinearEquiv_apply, ← ContinuousLinearEquiv.integral_comp_comm]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [h t ht, C.toContinuousLinearEquiv_apply, ← hC, smul_smul, Real.rpow_sub_one ht.ne',
+    div_mul_cancel₀ _ ht.ne']
+
+/-- **The Balakrishnan integral of the normalized resolvent of a symbol read through an
+isomorphism.** Let `p` be a symbol of order `d` with values in the operators on a complex Banach
+space `V`, parameter-elliptic on a set `R` of reciprocal parameters containing the open negative
+real axis. At every `q = (x, ξ)` where `p(q) = T A T⁻¹` is the reading through an isomorphism
+`T : H ≃L[ℂ] V` from a complex Hilbert space `H` of a strictly positive operator `A` on `H`, the
+Balakrishnan integral of the normalized resolvent `(1 - r p)⁻¹` is `T A ^ (-σ) T⁻¹`, for
+`0 < σ < 1`. When `V` is a Hilbert space, `T` need not preserve the inner products, so `p(q)` need
+not be self-adjoint. -/
+theorem coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow
+    [CompleteSpace V] {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (T : H ≃L[ℂ] V) {p : Symbol n V V d} (hp : p.IsParameterElliptic R)
+    {q : CoordinateSpace n × CoordinateSpace n} {A : H →L[ℂ] H} (hA : IsStrictlyPositive A)
+    (hpA : p.coefficient q = T.conjContinuousAlgEquiv A) :
+    (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient q =
+      T.conjContinuousAlgEquiv (A ^ (-σ)) := by
+  refine coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow hR hσ0 hσ1 T _ hA
+    fun t ht ↦ ?_
+  have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ht.ne'
+  -- `p(q) + t = t (1 - (-t⁻¹) p(q))`, and the normalized resolvent inverts `1 - (-t⁻¹) p(q)`.
+  have hsplit : p.coefficient q + t • (1 : V →L[ℂ] V) =
+      (t : ℂ) • (1 - (-(t : ℂ)⁻¹) • p.coefficient q) := by
+    simp [smul_smul, ht', Complex.coe_smul, add_comm]
+  rw [← hpA, hsplit, mul_smul_comm, ContinuousLinearMap.mul_def,
+    coefficient_normalizedResolvent_comp q (neg_inv_mem hR ht),
+    ← ContinuousLinearMap.one_def, Complex.coe_smul]
+
+end ConjPower
 
 /-! ### Negative powers -/
 
@@ -618,22 +735,17 @@ reciprocal parameter `-t⁻¹`, `t > 0`, is a left inverse of `1 + t⁻¹ A = (A
 `0 < σ < 1` the Balakrishnan integral of `a` at `q` is the power `A ^ (-σ)` of the continuous
 functional calculus:
 
-`(sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) t (A + t)⁻¹ dt = A ^ (-σ)`. -/
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) t (A + t)⁻¹ dt = A ^ (-σ)`.
+
+This is the case `T = 1` of
+`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow`. -/
 theorem coefficient_balakrishnanIntegral_eq_rpow {a : WeakParameterSymbol n R V V d m}
     (ha : a.HasParameterDecay) {q : CoordinateSpace n × CoordinateSpace n} {A : V →L[ℂ] V}
     (hA : IsStrictlyPositive A)
     (haA : ∀ t : ℝ, 0 < t → a.coefficient q (-(t : ℂ)⁻¹) * (A + t • 1) = t • 1) :
     (balakrishnanIntegral hR hσ0 hσ1 ha).coefficient q = A ^ (-σ) := by
-  rw [coefficient_balakrishnanIntegral, CFC.rpow_neg_eq_integral_ringInverse_add hA hσ0 hσ1]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  have hunit : IsUnit (A + t • (1 : V →L[ℂ] V)) :=
-    (hA.add_nonneg (smul_nonneg ht.le zero_le_one)).isUnit
-  -- Along the axis, `a` is the left inverse `t (A + t)⁻¹` of the unit `(A + t) / t`.
-  have h : a.coefficient q (-(t : ℂ)⁻¹) = t • Ring.inverse (A + t • 1) := by
-    refine hunit.mul_left_inj.1 ?_
-    rw [haA t ht, smul_mul_assoc, Ring.inverse_mul_cancel _ hunit]
-  rw [h, smul_smul, Real.rpow_sub_one ht.ne', div_mul_cancel₀ _ ht.ne']
+  simpa using coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow hR hσ0 hσ1
+    (.refl ℂ V) ha hA (by simpa using haA)
 
 /-- **The Balakrishnan integral of the normalized resolvent.** Let `p` be a symbol of order `d`
 with values in the operators on a complex Hilbert space, parameter-elliptic on a set `R` of
@@ -645,15 +757,8 @@ theorem coefficient_balakrishnanIntegral_normalizedResolvent {p : Symbol n V V d
     (hq : IsStrictlyPositive (p.coefficient q)) :
     (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient q =
       p.coefficient q ^ (-σ) := by
-  refine coefficient_balakrishnanIntegral_eq_rpow hR hσ0 hσ1 _ hq fun t ht ↦ ?_
-  have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 ht.ne'
-  -- `A + t = t (1 - (-t⁻¹) A)`, and the normalized resolvent inverts `1 - (-t⁻¹) A`.
-  have hsplit : p.coefficient q + t • (1 : V →L[ℂ] V) =
-      (t : ℂ) • (1 - (-(t : ℂ)⁻¹) • p.coefficient q) := by
-    simp [smul_smul, ht', Complex.coe_smul, add_comm]
-  rw [hsplit, mul_smul_comm, ContinuousLinearMap.mul_def,
-    coefficient_normalizedResolvent_comp q (neg_inv_mem hR ht),
-    ← ContinuousLinearMap.one_def, Complex.coe_smul]
+  simpa using coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow
+    hR hσ0 hσ1 (.refl ℂ V) hp hq (by simp)
 
 /-- **The Balakrishnan integral of the Bessel weight.** For every real `d` and `0 < σ < 1`, the
 Balakrishnan integral of the normalized resolvent of the Bessel weight `⟨ξ / 2π⟩ ^ d`
@@ -749,6 +854,27 @@ theorem HasParameterDecay.isDecayingAsymptoticSum_single (hb : b.HasParameterDec
   · refine ⟨0, hasParameterDecay_zero, ?_⟩
     simp [Finset.sum_range_succ']
 
+/-- **Asymptotic summation with decaying remainders.** Let `m₀ ≥ m₁ ≥ ⋯` be orders tending to
+`-∞` and let `aₖ` be weakly parameter-dependent symbols of orders `mₖ` which decay in the parameter.
+Then they have an asymptotic sum whose remainders decay in the parameter. -/
+theorem exists_isDecayingAsymptoticSum (hms : Antitone ms)
+    (hms' : Filter.Tendsto ms Filter.atTop Filter.atBot)
+    {a : ∀ k, WeakParameterSymbol n R V W d (ms k)} (ha : ∀ k, (a k).HasParameterDecay) :
+    ∃ b : WeakParameterSymbol n R V W d (ms 0), b.IsDecayingAsymptoticSum a := by
+  -- Sum the `aₖ` and the `r aₖ` simultaneously: `r` times a remainder of the first sum is the
+  -- corresponding remainder of the second.
+  choose c hc using fun k ↦ hasParameterDecay_iff.1 (ha k)
+  obtain ⟨b, b', hb, hb', hbb'⟩ := exists_isAsymptoticSum_and_coefficient_eq_smul hms hms'
+    (m' := fun k ↦ ms k - d) (fun _ _ h ↦ sub_le_sub_right (hms h) d)
+    (by simpa only [sub_eq_add_neg] using Filter.tendsto_atBot_add_const_right _ (-d) hms') a c
+    (fun r ↦ r) hc
+  refine ⟨b, isDecayingAsymptoticSum_iff.2 fun N ↦ ?_⟩
+  obtain ⟨e, he⟩ := isAsymptoticSum_iff.1 hb N
+  obtain ⟨e', he'⟩ := isAsymptoticSum_iff.1 hb' N
+  refine ⟨e, hasParameterDecay_iff.2 ⟨e', fun p r ↦ ?_⟩, he⟩
+  rw [← he', ← he]
+  simp [hbb', hc, smul_sub, Finset.smul_sum]
+
 end DecayingAsymptoticSum
 
 /-! ### Homogeneous expansions -/
@@ -836,6 +962,32 @@ theorem IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral (hms : Anti
   exact ⟨balakrishnanIntegral hR hσ0 hσ1 hc,
     coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 _ _ _ hc hbc⟩
 
+/-- **Truncating an expansion with decaying remainders.** Let `b ∼ ∑ⱼ tⱼ` with remainders decaying
+in the parameter, for symbols `tⱼ` of orders `mⱼ` that decay in the parameter, and let `a` be a
+symbol of an order `m` at least `m₀` and `m_N`, decaying in the parameter, whose coefficients are
+those of the truncation `∑_{j < N} tⱼ`. Then the Balakrishnan integral of `a` is that of `b`
+minus a symbol of order `m_N - d σ`, the integral of the remainder `b - ∑_{j < N} tⱼ`. -/
+theorem IsDecayingAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub
+    {b : WeakParameterSymbol n R V W d (ms 0)} {t : ∀ j, WeakParameterSymbol n R V W d (ms j)}
+    (hb : b.IsDecayingAsymptoticSum t) {N : ℕ} (h0 : ms 0 ≤ m) (hN : ms N ≤ m)
+    (ht : ∀ j, (t j).HasParameterDecay) {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasParameterDecay) (h : a.coefficient = ∑ j ∈ Finset.range N, (t j).coefficient) :
+    ∃ e : Symbol n V W (ms N - d * σ),
+      balakrishnanIntegral hR hσ0 hσ1 ha =
+        Symbol.inclusion (by linarith)
+            (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay) -
+          Symbol.inclusion (by linarith) e := by
+  obtain ⟨c, hc, hbc⟩ := isDecayingAsymptoticSum_iff.1 hb N
+  refine ⟨balakrishnanIntegral hR hσ0 hσ1 hc, Symbol.ext ?_⟩
+  -- Both `b - ∑_{j < N} tⱼ = c` and `a - ∑_{j < N} tⱼ = 0` pass to the integrals.
+  have hb' := coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (Finset.range N)
+    hb.hasParameterDecay ht hc hbc
+  have ha' := coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (Finset.range N) ha ht
+    (hasParameterDecay_zero (m := 0)) (by rw [h, sub_self, coefficient_zero])
+  rw [balakrishnanIntegral_zero, Symbol.coefficient_zero, sub_eq_zero] at ha'
+  rw [Symbol.coefficient_sub, Symbol.coefficient_inclusion, Symbol.coefficient_inclusion, ← hb',
+    ha', sub_sub_cancel]
+
 variable {b : WeakParameterSymbol n R V W d m} {bs : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
 
 /-- **The Balakrishnan integral of a quasi-homogeneous expansion is classical.** Let `b` be a
@@ -918,6 +1070,34 @@ end Classical
 
 /-! ### Principal symbols of negative powers -/
 
+section ClassicalConjPower
+
+variable (hR : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R) (hσ0 : 0 < σ) (hσ1 : σ < 1)
+
+/-- **The principal symbol of a negative power, read through an isomorphism.** Let `b ∼ ∑ⱼ bⱼ` be
+an expansion as in `TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`, with `b₀`
+quasi-homogeneous above the radius `ρ`, and let `0 < σ < 1`. At a nonzero frequency `ξ` with
+`‖ξ‖ ≥ ρ` where the leading term `b₀` is, at the reciprocal parameters `-t⁻¹` of the negative real
+axis, a left inverse of `(T A T⁻¹ + t) / t`, for an isomorphism `T : H ≃L[ℂ] V` from a complex
+Hilbert space `H` and a strictly positive operator `A` on `H`, the principal symbol of the
+Balakrishnan integral of `b` is `T A ^ (-σ) T⁻¹`. -/
+theorem coefficient_principal_classicalBalakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (T : H ≃L[ℂ] V) (b : WeakParameterSymbol n R V V d m)
+    (bs : ∀ j : ℕ, WeakParameterSymbol n R V V d (m - j))
+    (hbs : ∀ j, ∃ ρ, (bs j).IsQuasiHomogeneousAbove (m - j) ρ)
+    (hb : IsDecayingAsymptoticSum (ms := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl b) bs)
+    {ρ : ℝ} (hρ : (bs 0).IsQuasiHomogeneousAbove (m - (0 : ℕ)) ρ) {x ξ : CoordinateSpace n}
+    (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) {A : H →L[ℂ] H} (hA : IsStrictlyPositive A)
+    (hbA : ∀ t : ℝ, 0 < t →
+      (bs 0).coefficient (x, ξ) (-(t : ℂ)⁻¹) * (T.conjContinuousAlgEquiv A + t • 1) = t • 1) :
+    (classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).principal.coefficient (x, ξ) =
+      T.conjContinuousAlgEquiv (A ^ (-σ)) := by
+  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hρ hξ hξ0]
+  exact coefficient_balakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow hR hσ0 hσ1 T _ hA hbA
+
+end ClassicalConjPower
+
 section ClassicalPower
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
@@ -939,24 +1119,28 @@ theorem coefficient_principal_classicalBalakrishnanIntegral_eq_rpow
     (hbA : ∀ t : ℝ, 0 < t → (bs 0).coefficient (x, ξ) (-(t : ℂ)⁻¹) * (A + t • 1) = t • 1) :
     (classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).principal.coefficient (x, ξ) =
       A ^ (-σ) := by
-  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hρ hξ hξ0]
-  exact coefficient_balakrishnanIntegral_eq_rpow hR hσ0 hσ1 _ hA hbA
+  simpa using coefficient_principal_classicalBalakrishnanIntegral_eq_conjContinuousAlgEquiv_rpow
+    hR hσ0 hσ1 (.refl ℂ V) b bs hbs hb hρ hξ hξ0 hA (by simpa using hbA)
 
 /-- **The Balakrishnan integral of the normalized resolvent of a symbol homogeneous at large
-frequencies is classical.** Let `p` be a
-symbol of order `d` with values in the operators on a complex Hilbert space, parameter-elliptic on
-a set of reciprocal parameters containing the open negative real axis, and homogeneous of degree
-`d` above the radius `ρ`. For `0 < σ < 1`, the Balakrishnan integral of its normalized resolvent
-`(1 - r p)⁻¹`, which is `p(x, ξ) ^ (-σ)` wherever `p(x, ξ)` is strictly positive
-(`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`), is a
-classical symbol of order `-d σ`. Its principal symbol is `p(x, ξ) ^ (-σ)` at every nonzero
-frequency of norm at least `ρ` where `p(x, ξ)` is strictly positive. -/
+frequencies is classical.** Let `p` be a symbol of order `d` with values in the operators on a
+complex Hilbert space, parameter-elliptic on a set of reciprocal parameters containing the open
+negative real axis, and homogeneous of degree `d` above the radius `ρ`. For `0 < σ < 1`, the
+Balakrishnan integral of its normalized resolvent `(1 - r p)⁻¹` is a classical symbol of order
+`-d σ`, which is its own principal symbol at every nonzero frequency of norm at least `ρ`. There it
+is `T A ^ (-σ) T⁻¹` wherever `p(x, ξ) = T A T⁻¹` for an isomorphism `T` of Hilbert spaces and a
+strictly positive `A`
+(`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow`), in
+particular `p(x, ξ) ^ (-σ)` wherever `p(x, ξ)` is strictly positive
+(`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`). -/
 theorem exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent {p : Symbol n V V d}
     (hp : p.IsParameterElliptic R) {ρ : ℝ} (hpd : p.IsHomogeneousAbove d ρ) :
     ∃ a : ClassicalSymbol n V V (0 - d * σ),
       a.toSymbol = balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp) ∧
-      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
-        a.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) := by
+      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        a.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ) := by
   set q := normalizedResolvent p hp
   have hq := hasParameterDecay_normalizedResolvent hp
   -- The expansion of `q` with the single term `q`.
@@ -972,9 +1156,8 @@ theorem exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent {p : Sym
     · exact ⟨ρ, hρ⟩
     · exact ⟨0, by simp [bs]⟩
   refine ⟨classicalBalakrishnanIntegral hR hσ0 hσ1 q bs hbs hb,
-    toSymbol_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb, fun x ξ hξ hξ0 hpos ↦ ?_⟩
-  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hρ hξ hξ0,
-    ← coefficient_balakrishnanIntegral_normalizedResolvent hR hσ0 hσ1 hp hpos]
+    toSymbol_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb, fun x ξ hξ hξ0 ↦ ?_⟩
+  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hρ hξ hξ0]
   simp [coefficient_balakrishnanIntegral, bs, b₀, q]
 
 end ClassicalPower

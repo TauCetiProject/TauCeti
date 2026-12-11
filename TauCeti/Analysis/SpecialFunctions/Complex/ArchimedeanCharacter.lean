@@ -132,6 +132,11 @@ theorem coe_realUnitsCharacter_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ) :
       ((|(x : ℝ)| : ℝ) : ℂ) ^ s * (SignType.sign (x : ℝ) : ℂ) ^ ε.val := by
   simp [realUnitsCharacter]
 
+/-- At a positive unit `x`, `realUnitsCharacter s ε` evaluates to `x ^ s`. -/
+theorem coe_realUnitsCharacter_apply_of_pos (s : ℂ) (ε : ZMod 2) {x : ℝˣ} (hx : 0 < (x : ℝ)) :
+    (realUnitsCharacter s ε x : ℂ) = ((x : ℝ) : ℂ) ^ s := by
+  simp [abs_of_pos hx, hx]
+
 /-- The absolute value of `realUnitsCharacter s ε` at `x` is `|x| ^ re s`; the sign character
 contributes absolute value `1`. -/
 theorem norm_coe_realUnitsCharacter_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ) :
@@ -277,6 +282,11 @@ def complexUnitsCharacter (s : ℂ) (k : ℤ) : ℂˣ →ₜ* ℂˣ :=
 theorem coe_complexUnitsCharacter_apply (s : ℂ) (k : ℤ) (z : ℂˣ) :
     (complexUnitsCharacter s k z : ℂ) = (‖(z : ℂ)‖ : ℂ) ^ s * ((z : ℂ) / ‖(z : ℂ)‖) ^ k := by
   simp [complexUnitsCharacter]
+
+/-- At a positive real `r`, `complexUnitsCharacter s k` evaluates to `r ^ s`. -/
+theorem coe_complexUnitsCharacter_apply_of_pos_of_coe_eq_ofReal (s : ℂ) (k : ℤ) {z : ℂˣ}
+    {r : ℝ} (hr : 0 < r) (hz : (z : ℂ) = r) : (complexUnitsCharacter s k z : ℂ) = (r : ℂ) ^ s := by
+  simp [hz, abs_of_pos hr, hr.ne']
 
 /-- The absolute value of `complexUnitsCharacter s k` at `z` is `|z| ^ re s`; the angular
 character contributes absolute value `1`. -/

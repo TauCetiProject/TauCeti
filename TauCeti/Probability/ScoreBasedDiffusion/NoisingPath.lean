@@ -7,6 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
+public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Transition kernels of Gaussian noising paths
@@ -44,6 +47,9 @@ the signal level `exp (-∫₀ᵗ β)`.
   levels carries the observation kernel at the first level to the one at the second.
 * `TauCeti.Probability.bind_gaussianKernel_div`: the same statement for the laws of the data at
   the two levels.
+* `TauCeti.Probability.smoothedDensity_bind_gaussianKernel` and
+  `TauCeti.Probability.noisyScore_bind_gaussianKernel`: the corresponding density and score
+  identities.
 * `TauCeti.Probability.gaussianKernel_div_comp_gaussianKernel_div`: the Chapman–Kolmogorov
   equation for three levels.
 * `TauCeti.Probability.div_sq_mul_sq_le_sq_iff`: two levels admit a transition kernel exactly
@@ -53,6 +59,10 @@ the signal level `exp (-∫₀ᵗ β)`.
 * `TauCeti.Probability.gaussianKernel_vpSignal_div_eq_noiseKernel`: the two-level kernel from
   time `r` to time `t` is `noiseKernel (exp (-∫ᵣᵗ β))`; where `∫ᵣᵗ β ≥ 0` it is the transition
   kernel.
+* `TauCeti.Probability.hasDerivAt_vpSignal` and `TauCeti.Probability.hasDerivAt_vpNoise`: where
+  `β` is integrable on `[0, t]`, strongly measurable near `t` and continuous at `t` (for example,
+  any continuous `β`), the signal level solves `α′ = -(β / 2) α`, and, where also `∫₀ᵗ β ≠ 0`,
+  the noise level has derivative `β α² / (2 σ)`.
 
 ## References
 
@@ -66,6 +76,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal Topology
 
 namespace TauCeti.Probability
 
@@ -93,6 +104,50 @@ theorem bind_gaussianKernel_div (μ₀ : Measure (EuclideanSpace ℝ ι)) {c₁ 
       μ₀.bind (gaussianKernel c₂ (s₂ ^ 2)) := by
   rw [← gaussianKernel_div_comp_gaussianKernel hc₁ h]
   exact Measure.comp_assoc
+
+/-- Semigroup consistency of the smoothed density between two levels: applying the transition
+kernel to the first-level law recovers the smoothed density at the second level. -/
+theorem smoothedDensity_bind_gaussianKernel
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
+    {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
+    smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
+        (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) =
+      smoothedDensity μ₀ c₂ s₂ := by
+  set v := s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2
+  have hvpos : 0 < v := sub_pos.2 hv
+  have hsq : √v ≠ 0 := (Real.sqrt_pos.2 hvpos).ne'
+  have hs₂ : s₂ ≠ 0 := by
+    intro h0
+    have hnn : 0 ≤ (c₂ / c₁) ^ 2 * s₁ ^ 2 := by positivity
+    rw [h0, zero_pow two_ne_zero] at hv
+    linarith
+  have hwd : volume.withDensity (fun y ↦ ENNReal.ofReal
+        (smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y)) =
+      volume.withDensity (fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₂ s₂ y)) := by
+    rw [← bind_gaussianKernel_eq_withDensity_smoothedDensity hsq, Real.sq_sqrt hvpos.le,
+      bind_gaussianKernel_div μ₀ hc₁ hv.le,
+      bind_gaussianKernel_eq_withDensity_smoothedDensity hs₂]
+  have hae : (fun y ↦ ENNReal.ofReal
+        (smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y)) =ᵐ[volume]
+      fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₂ s₂ y) :=
+    (withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).1 hwd
+  have hae' : smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v =ᵐ[volume]
+      smoothedDensity μ₀ c₂ s₂ :=
+    hae.mono fun y hy ↦ (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)
+      (smoothedDensity_nonneg _ _ _ _)).1 hy
+  exact (Continuous.ae_eq_iff_eq volume (contDiff_smoothedDensity hsq).continuous
+    (contDiff_smoothedDensity hs₂).continuous).1 hae'
+
+/-- Semigroup consistency of the score between two levels: the score of the first-level law under
+the transition kernel is the score of `μ₀` at the second level. -/
+theorem noisyScore_bind_gaussianKernel
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
+    {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
+    noisyScore (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
+        (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) =
+      noisyScore μ₀ c₂ s₂ := by
+  funext y
+  rw [noisyScore_apply, noisyScore_apply, smoothedDensity_bind_gaussianKernel hc₁ hv]
 
 /-- **The Chapman–Kolmogorov equation for transition kernels between levels.** Passing from the
 level `(c₁, s₁)` to `(c₂, s₂)` and then to `(c₃, s₃)` is passing from `(c₁, s₁)` to `(c₃, s₃)`.
@@ -182,6 +237,45 @@ theorem vpNoise_sq (h : 0 ≤ ∫ u in (0 : ℝ)..t, β u) : vpNoise β t ^ 2 = 
 theorem vpNoise_pos (h : 0 < ∫ u in (0 : ℝ)..t, β u) : 0 < vpNoise β t := by
   rw [vpNoise, Real.sqrt_pos]
   nlinarith [vpSignal_lt_one h, vpSignal_pos β t]
+
+/-- Where `∫₀ᵗ β ≠ 0`, the squared signal level `exp (-∫₀ᵗ β)` of the variance-preserving path
+differs from `1`. This is the noise level of the sub-variance-preserving path and, where
+`∫₀ᵗ β ≥ 0`, the squared noise level of the variance-preserving path. -/
+theorem one_sub_vpSignal_sq_ne_zero (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) :
+    1 - vpSignal β t ^ 2 ≠ 0 := by
+  rw [vpSignal_sq, sub_ne_zero, ne_comm, Ne, Real.exp_eq_one_iff, neg_eq_zero]
+  exact h
+
+/-- **The signal level of the variance-preserving path solves `α′ = -(β / 2) α`** at every time
+`t` where the schedule `β` is integrable on `[0, t]`, strongly measurable near `t` and continuous
+at `t`. These are the hypotheses of the fundamental theorem of calculus
+`intervalIntegral.integral_hasDerivAt_right`; a continuous schedule satisfies them at every
+time. -/
+theorem hasDerivAt_vpSignal (hβ : IntervalIntegrable β volume 0 t)
+    (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t) :
+    HasDerivAt (vpSignal β) (-(β t / 2) * vpSignal β t) t := by
+  have h : HasDerivAt (fun r ↦ Real.exp (-(∫ u in (0 : ℝ)..r, β u) / 2))
+      (Real.exp (-(∫ u in (0 : ℝ)..t, β u) / 2) * (-β t / 2)) t :=
+    ((intervalIntegral.integral_hasDerivAt_right hβ hm hc).neg.div_const 2).exp
+  rw [funext fun r ↦ (vpSignal_def β r).symm] at h
+  exact h.congr_deriv (by rw [vpSignal_def]; ring)
+
+/-- **The derivative of the noise level of the variance-preserving path** is
+`β α² / (2 σ)`, at every time `t` where `∫₀ᵗ β ≠ 0` and the schedule `β` satisfies the hypotheses
+of `hasDerivAt_vpSignal`: integrable on `[0, t]`, strongly measurable near `t` and continuous at
+`t` (for example, any continuous `β`). Where `∫₀ᵗ β > 0` this is `σ′ = β (1 - σ²) / (2 σ)`.
+Where `∫₀ᵗ β < 0` the noise level vanishes near `t`, and the formula reads `0` through the
+division by `σ t = 0`. -/
+theorem hasDerivAt_vpNoise (hβ : IntervalIntegrable β volume 0 t)
+    (hm : StronglyMeasurableAtFilter β (𝓝 t)) (hc : ContinuousAt β t)
+    (h : ∫ u in (0 : ℝ)..t, β u ≠ 0) :
+    HasDerivAt (vpNoise β) (β t * vpSignal β t ^ 2 / (2 * vpNoise β t)) t := by
+  have hd : HasDerivAt (fun r ↦ √(1 - vpSignal β r ^ 2))
+      (-(2 * vpSignal β t * (-(β t / 2) * vpSignal β t)) / (2 * √(1 - vpSignal β t ^ 2))) t := by
+    simpa using (((hasDerivAt_vpSignal hβ hm hc).pow 2).const_sub 1).sqrt
+      (one_sub_vpSignal_sq_ne_zero h)
+  rw [funext fun r ↦ (vpNoise_def β r).symm, ← vpNoise_def] at hd
+  exact hd.congr_deriv (by ring)
 
 /-- The ratio of the signal levels of the variance-preserving path at two times `r` and `t` is
 `exp (-(∫ᵣᵗ β) / 2)`. -/

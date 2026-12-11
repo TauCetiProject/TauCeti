@@ -7,7 +7,13 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Transport
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Module.LinearMap.Index
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
+
+import TauCeti.Algebra.Module.LinearMap.Index
+import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
 # Complex-linear maps and transported complex structures
@@ -44,8 +50,14 @@ real-linear equivalences from scalar-restricted complex modules.
   `ℂ`-linear for the induced complex structures.
 * `TauCeti.IsComplexLinearMap.toComplexLinearMap`: a complex-linear real map packaged as a genuine
   `ℂ`-linear map `V →ₗ[ℂ] W`.
+* `TauCeti.IsComplexLinearMap.even_finrank_quotient_range`: the cokernel of a complex-linear real
+  map has even real dimension.
+* `TauCeti.IsComplexLinearMap.even_index`: a complex-linear real map has even index, twice the
+  index of its `ℂ`-linear packaging.
 * `TauCeti.IsComplexLinearMap.toComplexContinuousLinearMap`: a continuous complex-linear real map
   packaged as a continuous `ℂ`-linear map `V →L[ℂ] W`.
+* `TauCeti.AlmostComplexStructure.aeval_apply_comm`: polynomials in a continuous endomorphism
+  commuting with `J` commute with `J`.
 * `TauCeti.isComplexLinearMap_restrictScalars`: restricting a `ℂ`-linear map to the real scalars
   gives a complex-linear real map.
 * `TauCeti.complexLinearMapEquiv`: the bijection between complex-linear real maps and `ℂ`-linear
@@ -161,6 +173,39 @@ theorem IsComplexLinearMap.restrictScalars_toComplexLinearMap {J : AlmostComplex
   let := J'.complexModule_isScalarTower
   exact LinearMap.ext fun _ => rfl
 
+/-- The cokernel of a real map intertwining almost complex structures has even real dimension:
+it is a complex vector space for the structure induced by `J'`. -/
+theorem IsComplexLinearMap.even_finrank_quotient_range {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
+    Even (Module.finrank ℝ (W ⧸ LinearMap.range F)) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  -- This closes the goal by definitional unfolding: `hF.toComplexLinearMap.restrictScalars ℝ` is
+  -- `F` by definition (`restrictScalars_toComplexLinearMap` is proved pointwise by `rfl`), and the
+  -- real module structure on `W` restricted from `J'.complexModule` is by definition the original
+  -- one. Rewriting with `restrictScalars_toComplexLinearMap` instead fails, because its statement
+  -- carries the restricted `Module ℝ W` instance.
+  exact hF.toComplexLinearMap.even_finrank_quotient_range_restrictScalars
+
+/-- The index `dim ker - dim coker` of a real map intertwining almost complex structures is even:
+it is twice the index of the map as a `ℂ`-linear map for the structures induced by `J` and `J'`.
+No finiteness is assumed, since an infinite-dimensional kernel or cokernel has `finrank` zero. -/
+theorem IsComplexLinearMap.even_index {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
+    Even F.index := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  have h := hF.toComplexLinearMap.index_restrictScalars ℝ
+  rw [Complex.finrank_real_complex, Nat.cast_ofNat, two_mul] at h
+  -- As in `even_finrank_quotient_range`, `hF.toComplexLinearMap.restrictScalars ℝ` is `F` by
+  -- definition, with the real module structures restricted from `J.complexModule` and
+  -- `J'.complexModule` equal by definition to the original ones.
+  exact ⟨_, h⟩
+
 /-- Forgetting a `ℂ`-linear map down to the real scalars and repackaging recovers the original
 `ℂ`-linear map. -/
 @[simp]
@@ -247,6 +292,15 @@ theorem toComplexContinuousLinearMap_isComplexLinearMap_restrictScalars [Topolog
   let := J'.complexModule_isScalarTower
   ext
   rfl
+
+/-- **Polynomials in an endomorphism commuting with an almost complex structure** commute with it:
+if `σ (J x) = J (σ x)` for all `x`, then `P(σ) (J x) = J (P(σ) x)` for every real polynomial `P`
+(`Function.Semiconj.aeval`). -/
+theorem AlmostComplexStructure.aeval_apply_comm [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousConstSMul ℝ V] (J : AlmostComplexStructure V) {σ : V →L[ℝ] V}
+    (hJ : ∀ x, σ (J x) = J (σ x)) (P : Polynomial ℝ) (x : V) :
+    Polynomial.aeval σ P (J x) = J (Polynomial.aeval σ P x) :=
+  (Function.Semiconj.aeval (f := J.toLinearMap) (fun y ↦ (hJ y).symm) P x).symm
 
 /-- The morphism-level form of the dictionary between almost complex structures and complex module
 structures: real-linear maps intertwining `J` and `J'` are in bijection with `ℂ`-linear maps for

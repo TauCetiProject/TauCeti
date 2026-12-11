@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Polynomial.LinearFactor
 
 /-!
 # Evaluation of the characteristic matrix
@@ -16,11 +17,21 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 `t` gives `Matrix.scalar n t - M`. This is used to extract the adjugate in
 `TauCeti.LinearAlgebra.Matrix.Charpoly.Adjugate`.
 
+`Matrix.trace_eq_sum_of_charpoly_eq_prod`: if `charpoly M = ∏ t, (X - C (d t))`,
+then `trace M = ∑ t, d t`, including for empty matrices.
+
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
 
+`Matrix.charmatrix_mul_charmatrix_eq_iff`: two products `(z I - S) (z I - T)` and
+`(z I - S') (z I - T')` of monic linear matrix factors agree if and only if `S + T = S' + T'` and
+`S * T = S' * T'`.
+
 `Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
 index type over a nontrivial commutative ring is not a unit.
+
+`Matrix.coeff_charpoly_eq_zero_of_card_lt`: the coefficients of `det (X - A)` above the dimension
+vanish.
 -/
 
 public section
@@ -44,6 +55,16 @@ theorem Matrix.charpoly_eq_of_map_eq_conj {R K n : Type*} [CommRing R] [CommRing
   refine Polynomial.map_injective f hf ?_
   rw [← charpoly_map, ← charpoly_map, h, coe_units_inv, charpoly_units_conj]
 
+/-- Two products of monic linear matrix factors agree if and only if the sums and the products
+of their constant terms agree. -/
+theorem Matrix.charmatrix_mul_charmatrix_eq_iff {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {S T S' T' : Matrix n n R} :
+    charmatrix S * charmatrix T = charmatrix S' * charmatrix T' ↔
+      S + T = S' + T' ∧ S * T = S' * T' := by
+  rw [← matPolyEquiv.injective.eq_iff, map_mul, map_mul, matPolyEquiv_charmatrix,
+    matPolyEquiv_charmatrix, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix,
+    X_sub_C_mul_X_sub_C_eq_iff]
+
 /-- The characteristic polynomial of a square matrix with nonempty index type over a nontrivial
 commutative ring is not a unit. -/
 theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fintype n]
@@ -52,3 +73,21 @@ theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fi
   have hdeg := congrArg natDegree (A.charpoly_monic.isUnit_iff.mp h)
   rw [charpoly_natDegree_eq_dim, natDegree_one] at hdeg
   exact Fintype.card_ne_zero hdeg
+
+/-- The coefficients of `det (X - A)` above the dimension vanish. -/
+theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
+    A.charpoly.coeff k = 0 := by
+  nontriviality R
+  exact coeff_eq_zero_of_natDegree_lt ((Matrix.charpoly_natDegree_eq_dim A).trans_lt hk)
+
+/-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
+`∑_t d t`. -/
+theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] {M : Matrix ι ι R} {d : ι → R}
+    (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
+  cases isEmpty_or_nonempty ι with
+  | inl hι => simp [Matrix.trace]
+  | inr hι =>
+    rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
+      prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]

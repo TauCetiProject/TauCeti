@@ -121,6 +121,7 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.instIsModularLattice`
 * `Subrepresentation.toRepresentation_apply`
 * `Subrepresentation.coe_toRepresentation_apply`
+* `Subrepresentation.toRepresentation_eq_subrepresentation`
 * `Subrepresentation.toRepresentation_pow_eq_one`
 * `Subrepresentation.instIsTrivialToRepresentation`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
@@ -270,6 +271,14 @@ theorem toRepresentation_apply (S : Subrepresentation ρ) (g : G) :
 theorem coe_toRepresentation_apply (S : Subrepresentation ρ) (g : G) (v : S.toSubmodule) :
     (S.toRepresentation g v : W) = ρ g v :=
   rfl
+
+/-- The representation carried by a subrepresentation `S` of `ρ` is the subrepresentation
+of `ρ` on the underlying submodule of `S`: the two constructions are separately defined
+(Mathlib's `Subrepresentation.toRepresentation` and `Representation.subrepresentation`),
+and they agree definitionally, which is what this identification records. -/
+theorem toRepresentation_eq_subrepresentation (S : Subrepresentation ρ) :
+    S.toRepresentation = ρ.subrepresentation S.toSubmodule
+      (fun x _ hv ↦ S.apply_mem_toSubmodule x hv) := rfl
 
 /-- A power relation of an operator of `ρ` restricts to the action on a subrepresentation. -/
 theorem toRepresentation_pow_eq_one (S : Subrepresentation ρ) {g : G} {n : ℕ}
@@ -708,17 +717,18 @@ namespace MonoidHom
 variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
   {V : Type*} [AddCommMonoid V] [Module k V]
 
-/-- Restriction along a surjective monoid homomorphism identifies invariant subspaces: a subspace
-invariant under `ρ ∘ f` is invariant under `ρ`, because `f` is onto.  Both directions keep the
-underlying submodule. -/
-def resSubrepresentationOrderIso (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) :
+/-- Restriction along a monoid homomorphism `f` identifies invariant subspaces as soon as every
+operator `ρ y` is some `ρ (f x)`, for instance when `f` is surjective: a subspace invariant under
+`ρ ∘ f` is then invariant under `ρ`.  Both directions keep the underlying submodule. -/
+def resSubrepresentationOrderIso (f : H →* K) (ρ : Representation k K V)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) :
     Subrepresentation (ρ.comp f) ≃o Subrepresentation ρ where
   toFun S :=
     { toSubmodule := S.toSubmodule
-      apply_mem_toSubmodule := fun h v hv ↦ by
-        obtain ⟨g, rfl⟩ := hf h
-        exact S.apply_mem_toSubmodule g hv }
+      apply_mem_toSubmodule := fun y v hv ↦ by
+        obtain ⟨x, hx⟩ := hf ⟨y, rfl⟩
+        rw [← hx]
+        exact S.apply_mem_toSubmodule x hv }
   invFun S := S.res f
   left_inv S := by ext; rfl
   right_inv S := by ext; rfl
@@ -726,16 +736,17 @@ def resSubrepresentationOrderIso (f : H →* K) (hf : Function.Surjective f)
 
 /-- The forward invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
-theorem resSubrepresentationOrderIso_apply_toSubmodule (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) (S : Subrepresentation (ρ.comp f)) :
-    (MonoidHom.resSubrepresentationOrderIso f hf ρ S).toSubmodule = S.toSubmodule :=
+theorem resSubrepresentationOrderIso_apply_toSubmodule (f : H →* K) (ρ : Representation k K V)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) (S : Subrepresentation (ρ.comp f)) :
+    (MonoidHom.resSubrepresentationOrderIso f ρ hf S).toSubmodule = S.toSubmodule :=
   (rfl)
 
 /-- The inverse invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
 theorem resSubrepresentationOrderIso_symm_apply_toSubmodule (f : H →* K)
-    (hf : Function.Surjective f) (ρ : Representation k K V) (S : Subrepresentation ρ) :
-    ((MonoidHom.resSubrepresentationOrderIso f hf ρ).symm S).toSubmodule = S.toSubmodule :=
+    (ρ : Representation k K V) (hf : Set.range ρ ⊆ Set.range (ρ.comp f))
+    (S : Subrepresentation ρ) :
+    ((MonoidHom.resSubrepresentationOrderIso f ρ hf).symm S).toSubmodule = S.toSubmodule :=
   (rfl)
 
 end MonoidHom
@@ -773,7 +784,7 @@ identifies the two lattices. -/
 theorem MonoidHom.isIrreducible_comp_surjective_iff (f : H →* K) (hf : Function.Surjective f)
     (ρ : Representation k K V) :
     Representation.IsIrreducible (ρ.comp f) ↔ Representation.IsIrreducible ρ :=
-  (f.resSubrepresentationOrderIso hf ρ).isSimpleOrder_iff
+  (f.resSubrepresentationOrderIso ρ (hf.range_comp ρ).ge).isSimpleOrder_iff
 
 /-- Restriction along a monoid isomorphism preserves irreducibility. -/
 @[simp]

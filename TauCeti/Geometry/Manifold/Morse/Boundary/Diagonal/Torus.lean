@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.OneDimensional
 
@@ -20,8 +21,21 @@ second,
 `(a ∪ b)[T] = 1`, `(b ∪ a)[T] = -1`, `a ∪ a = 0`, `b ∪ b = 0`.
 
 These are identities of cochains, the first two evaluated on the chain `[T]`. They match the
-relations of the integral exterior algebra on two generators of degree one; descending them to
-Morse cohomology and identifying `[T]` with a fundamental class of `T` are not done here.
+relations of the integral exterior algebra on two generators of degree one.
+
+The integral Morse cup product of these Morse data descends to Morse cohomology: the Morse
+diagonal is a chain map for the Koszul differential
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_torus`), as the
+product of the chain maps of the two circle factors
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Circle`), and the pseudo-gradients on the
+torus are Morse–Smale, as is every adapted pseudo-gradient on a product of two one-dimensional
+manifolds (`TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one` and
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`).
+These are the hypotheses of the cup product on cohomology
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`. The classes of the cochains above
+in that cohomology ring are computed in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus.Cohomology`; identifying `[T]` with a
+fundamental class of `T` is not done here.
 
 **The Morse data.** The integral Morse cup product counts Y-shaped flow lines for three Morse
 functions, one at the root and one at each leaf. On each factor we use the functions
@@ -54,6 +68,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_fst`: `(b ∪ a)[T] = -1`.
 * `signedMorseCupProduct_morseCrossProduct_circleCosTwo_fst_fst`: `a ∪ a = 0`.
 * `signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_snd`: `b ∪ b = 0`.
+* `signedMorseDiagonalMap_comp_signedMorseBoundary_torus`: the Leibniz rule for the integral Morse
+  diagonal of the torus.
 
 ## References
 
@@ -257,6 +273,67 @@ theorem signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_snd
     (hX₀ := hX) (hX₁ := hX) (hX₂ := hX') (hY₀ := hX) (hY₁ := hX') (hY₂ := hX)
     hf hf hf' hf hf' hf (k := 0) _ _ _ _ hβ'
     (fun r hr ↦ by simp [𝔬'.augmentationSign_of_morseIndex_ne_zero hr]) hβ (by simp)
+
+/-! ### The Leibniz rule and the cup product on Morse cohomology -/
+
+variable (𝔬 𝔬' R) in
+/-- **The Leibniz rule for the integral Morse cup product of the two-torus.** For the root
+`f ⊞ f`, the first leaf `f ⊞ f'` and the second leaf `f' ⊞ f` on `T = S¹ × S¹`, with
+`f = cos 2θ` and `f' = cos (2θ - π / 2)`, arbitrary adapted pseudo-gradients `X` and `X'` and
+arbitrary orientation data `𝔬` and `𝔬'`, with the product pseudo-gradients and orientation data,
+the integral Morse diagonal `Δ` is a chain map for the Koszul differential,
+`Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, with coefficients in every commutative ring `R`. With
+`signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one`, this supplies the
+hypotheses of `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, so the integral
+Morse cup product of these data descends to an `R`-bilinear product on the Morse cohomology of the
+torus. -/
+theorem signedMorseDiagonalMap_comp_signedMorseBoundary_torus :
+    (hX.prod hX).signedMorseDiagonalMap (hX.prod hX') (hX'.prod hX)
+        (𝔬.prod 𝔬 hX.mdifferentiable hX.mdifferentiable)
+        (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
+        (𝔬'.prod 𝔬 hX'.mdifferentiable hX.mdifferentiable)
+        ((isMorse_circleCosTwo one_ne_zero 0).comp_fst_add_comp_snd_chartedSpaceProd
+          (isMorse_circleCosTwo one_ne_zero (π / 4)))
+        ((isMorse_circleCosTwo one_ne_zero (π / 4)).comp_fst_add_comp_snd_chartedSpaceProd
+          (isMorse_circleCosTwo one_ne_zero 0)) R ∘ₗ
+        (hX.prod hX).signedMorseBoundary (𝔬.prod 𝔬 hX.mdifferentiable hX.mdifferentiable)
+          ((isMorse_circleCosTwo one_ne_zero 0).comp_fst_add_comp_snd_chartedSpaceProd
+            (isMorse_circleCosTwo one_ne_zero 0)) R =
+      (((hX.prod hX').signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
+            ((isMorse_circleCosTwo one_ne_zero 0).comp_fst_add_comp_snd_chartedSpaceProd
+              (isMorse_circleCosTwo one_ne_zero (π / 4))) R).rTensor
+            (criticalPoints 𝓘(ℝ, ℝ × ℝ)
+              (circleCosTwo 1 (π / 4) ∘ Prod.fst + circleCosTwo 1 0 ∘ Prod.snd) →₀ R) +
+          TensorProduct.map
+            (Finsupp.signEquiv (A := R) R
+              fun q : criticalPoints 𝓘(ℝ, ℝ × ℝ)
+                  (circleCosTwo 1 0 ∘ Prod.fst + circleCosTwo 1 (π / 4) ∘ Prod.snd) ↦
+                (-1) ^ manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ)
+                  (circleCosTwo 1 0 ∘ Prod.fst + circleCosTwo 1 (π / 4) ∘ Prod.snd)
+                  (q : AddCircle (2 * π) × AddCircle (2 * π))).toLinearMap
+            ((hX'.prod hX).signedMorseBoundary (𝔬'.prod 𝔬 hX'.mdifferentiable hX.mdifferentiable)
+              ((isMorse_circleCosTwo one_ne_zero (π / 4)).comp_fst_add_comp_snd_chartedSpaceProd
+                (isMorse_circleCosTwo one_ne_zero 0)) R)) ∘ₗ
+        (hX.prod hX).signedMorseDiagonalMap (hX.prod hX') (hX'.prod hX)
+          (𝔬.prod 𝔬 hX.mdifferentiable hX.mdifferentiable)
+          (𝔬.prod 𝔬' hX.mdifferentiable hX'.mdifferentiable)
+          (𝔬'.prod 𝔬 hX'.mdifferentiable hX.mdifferentiable)
+          ((isMorse_circleCosTwo one_ne_zero 0).comp_fst_add_comp_snd_chartedSpaceProd
+            (isMorse_circleCosTwo one_ne_zero (π / 4)))
+          ((isMorse_circleCosTwo one_ne_zero (π / 4)).comp_fst_add_comp_snd_chartedSpaceProd
+            (isMorse_circleCosTwo one_ne_zero 0)) R := by
+  have hf := isMorse_circleCosTwo one_ne_zero 0
+  have hf' := isMorse_circleCosTwo one_ne_zero (π / 4)
+  have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
+  have hX's := hX'.isMorseSmale_of_finrank_eq_one hf' (finrank_self ℝ)
+  have hr : π / 4 = 0 + π / 4 := (zero_add _).symm
+  -- The first factor is the triple `(f; f, f')` and the second the triple `(f; f', f)`.
+  exact signedMorseDiagonalMap_comp_signedMorseBoundary_prod hf hf hf' hf hf' hf hXs hXs hX's
+    hXs hX's hXs R
+    (signedMorseDiagonalMap_comp_signedMorseBoundary_circleCosTwo one_pos one_pos hr hX hX' 𝔬 𝔬'
+      hf hf' R)
+    (signedMorseDiagonalMap_comp_signedMorseBoundary_circleCosTwo_swap one_pos one_pos hr hX hX'
+      𝔬 𝔬' hf hf' R)
 
 end IsAdaptedPseudoGradient
 

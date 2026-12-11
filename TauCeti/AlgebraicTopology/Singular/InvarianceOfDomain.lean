@@ -59,6 +59,9 @@ directions of `E` would cross the same values near `p`, contradicting injectivit
   a map continuous and injective on an open set.
 * `IsOpen.image_of_continuousOn_of_injOn_of_mapsTo`: invariance of domain for maps into an open
   subset of an arbitrary space which is homeomorphic to such a manifold.
+* `IsOpen.image_mem_nhdsWithin_of_continuousOn_of_injOn`: invariance of domain read through
+  coordinates continuous and injective on a subset `Z` of an arbitrary space; the image is a
+  neighbourhood in `Z` of each of its points.
 * `Continuous.surjective_of_injective`: a continuous injection of a compact manifold into a
   connected manifold of the same dimension is surjective.
 * `Homeomorph.coe_apply_mem_interior_iff` and `Homeomorph.coe_apply_mem_frontier_iff`: a
@@ -296,6 +299,30 @@ theorem IsOpen.image_of_continuousOn_of_injOn_of_mapsTo {X : Type*} [Topological
   rw [himage]
   exact hU.isOpenMap_subtypeVal _
     ((hg.isOpenEmbedding_of_injective hginj hEF).isOpen_range.preimage e.continuous)
+
+omit [FiniteDimensional ℝ E] in
+/-- **Invariance of domain through coordinates on a subset.** Let `Z` be a subset of a topological
+space `X` with coordinates `G : X → N`, continuous and injective on `Z`, and let `φ` map an open set
+`V` of `M` into `Z` such that `G ∘ φ` is continuous and injective on `V`, where `M` and `N` are
+topological manifolds without boundary charted on real normed spaces of the same `finrank`, the
+second finite dimensional. Then `φ '' V` is a neighbourhood in `Z` of each of its points. -/
+theorem IsOpen.image_mem_nhdsWithin_of_continuousOn_of_injOn {X : Type*} [TopologicalSpace X]
+    {φ : M → X} {V : Set M} (hV : IsOpen V) {Z : Set X} {G : X → N} (hGc : ContinuousOn G Z)
+    (hGinj : InjOn G Z) (hφV : MapsTo φ V Z) (hc : ContinuousOn (G ∘ φ) V)
+    (hinj : InjOn (G ∘ φ) V) (hEF : finrank ℝ E = finrank ℝ F) {v : M} (hv : v ∈ V) :
+    φ '' V ∈ 𝓝[Z] φ v := by
+  -- The points of `Z` whose coordinates lie in the open image of `V` are cut out by an open `T`.
+  obtain ⟨T, hT, hTeq⟩ :=
+    continuousOn_iff'.1 hGc _ (hV.image_of_continuousOn_of_injOn hc hinj hEF)
+  have hmem {y : X} (hy : y ∈ Z) : y ∈ T ↔ G y ∈ (G ∘ φ) '' V := by
+    have := congrArg (y ∈ ·) hTeq
+    simp only [mem_inter_iff, mem_preimage, hy, and_true, eq_iff_iff] at this
+    exact this.symm
+  refine mem_nhdsWithin.2 ⟨T, hT, (hmem (hφV hv)).2 ⟨v, hv, rfl⟩, ?_⟩
+  -- A point of `Z` there has the coordinates of a point of the image of `V`, so it is that point.
+  rintro y ⟨hyT, hyZ⟩
+  obtain ⟨w, hw, hwy⟩ := (hmem hyZ).1 hyT
+  exact ⟨w, hw, hGinj (hφV hw) hyZ hwy⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **A continuous injection of a compact manifold into a connected one is onto.** Let `M` and `N`

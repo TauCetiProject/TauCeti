@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Topology.Order.Rolle
 
 /-!
 # Intervals in order topologies
@@ -86,6 +87,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
 * `TauCeti.exists_Icc_mem_subset_of_mem_nhdsWithin_Icc` — every neighbourhood of `t₀ ∈ [u, v]`
   (`u < v`) within `[u, v]` contains a nondegenerate closed subinterval `[p, q] ⊆ [u, v]` that is
   itself a neighbourhood of `t₀` within `[u, v]`.
+* `Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_right` and
+  `Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_left` — varying an endpoint of a closed
+  interval gives eventual relative neighborhoods away from that endpoint.
 * `TauCeti.tendsto_sub_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ b - δ` tends to `b` within `[a, b]`
   as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
@@ -101,6 +105,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval around it.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
+* `Set.OrdConnected.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at
+  each point increases strictly across it or decreases strictly across it is injective.
 * `ContinuousOn.apply_ne_apply_of_injOn_Ico` — a continuous function injective on `[a, b)` takes
   different values at `a` and `b`.
 * `ContinuousOn.strictMonoOn_Icc_of_strictMonoOn_Ioo`,
@@ -153,6 +159,46 @@ theorem ContinuousOn.piecewise_Iic_Icc {α X : Type*} [LinearOrder α] [Topologi
     (h₂.mono fun _ ht ↦ ⟨ht.2, ht.1.2⟩) hjoin
 
 namespace TauCeti
+
+/-- **Functions strictly monotone at each point of an interval are injective.** A function `h`,
+continuous on an order-connected set `I` of a densely ordered conditionally complete linear order,
+which at each point `t` of `I` increases strictly across `t` or decreases strictly across `t`, is
+injective on `I`: two points with the same value would leave a strict local extremum strictly
+between them. -/
+theorem _root_.Set.OrdConnected.injOn_of_forall_lt_or_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {h : α → β} {I : Set α}
+    (hI : I.OrdConnected) (hc : ContinuousOn h I)
+    (hloc : ∀ t ∈ I, ((∀ᶠ s in 𝓝[<] t, h s < h t) ∧ ∀ᶠ s in 𝓝[>] t, h t < h s) ∨
+      ((∀ᶠ s in 𝓝[<] t, h t < h s) ∧ ∀ᶠ s in 𝓝[>] t, h s < h t)) :
+    InjOn h I := by
+  intro a ha b hb hab
+  by_contra hne
+  wlog hlt : a < b generalizing a b
+  · exact this hb ha hab.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  have hsub : Icc a b ⊆ I := hI.out ha hb
+  -- No point strictly between `a` and `b` is an extremum of `h` on `[a, b]`.
+  have hmax : ∀ t ∈ Ioo a b, ¬IsMaxOn h (Icc a b) t := by
+    intro t ht hmax
+    have := nhdsGT_neBot_of_exists_gt ⟨b, ht.2⟩
+    have := nhdsLT_neBot_of_exists_lt ⟨a, ht.1⟩
+    rcases hloc t (hsub (Ioo_subset_Icc_self ht)) with ⟨-, hr⟩ | ⟨hl, -⟩
+    · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
+      exact (isMaxOn_iff.1 hmax s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
+    · obtain ⟨s, hs, hsI⟩ := (hl.and (Ioo_mem_nhdsLT ht.1)).exists
+      exact (isMaxOn_iff.1 hmax s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
+  have hmin : ∀ t ∈ Ioo a b, ¬IsMinOn h (Icc a b) t := by
+    intro t ht hmin
+    have := nhdsGT_neBot_of_exists_gt ⟨b, ht.2⟩
+    have := nhdsLT_neBot_of_exists_lt ⟨a, ht.1⟩
+    rcases hloc t (hsub (Ioo_subset_Icc_self ht)) with ⟨hl, -⟩ | ⟨-, hr⟩
+    · obtain ⟨s, hs, hsI⟩ := (hl.and (Ioo_mem_nhdsLT ht.1)).exists
+      exact (isMinOn_iff.1 hmin s ⟨hsI.1.le, (hsI.2.trans ht.2).le⟩).not_gt hs
+    · obtain ⟨s, hs, hsI⟩ := (hr.and (Ioo_mem_nhdsGT ht.2)).exists
+      exact (isMinOn_iff.1 hmin s ⟨(ht.1.trans hsI.1).le, hsI.2.le⟩).not_gt hs
+  -- But by Rolle's theorem `h` has an extremum on `[a, b]` strictly between `a` and `b`.
+  obtain ⟨t, ht, hext⟩ := exists_Ioo_extr_on_Icc hlt (hc.mono hsub) hab
+  exact hext.elim (hmin t ht) (hmax t ht)
 
 /-- Below the upper endpoint `b`, the closed interval `Icc a b` eventually agrees with the ray
 `Ici a` around `t`. -/
@@ -240,6 +286,20 @@ theorem disjoint_frontier_Ioc {α : Type*} [TopologicalSpace α] [LinearOrder α
   rw [Icc_sdiff_Ioo_same (hx'.1.1.trans hx'.1.2)] at hx'
   rcases hx' with rfl | rfl
   exacts [ha hxs, hb hxs]
+
+/-- If `u` tends to `b`, then for any `x < b`, the intervals `Icc a (u n)` are eventually
+neighborhoods of `x` within `Icc a b`. -/
+@[to_dual eventually_Icc_mem_nhdsWithin_Icc_left
+  /-- If `u` tends to `b`, then for any `b < x`, the intervals `Icc (u n) a` are eventually
+  neighborhoods of `x` within `Icc b a`. -/]
+theorem _root_.Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_right {α ι : Type*}
+    [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α]
+    {l : Filter ι} {u : ι → α} {a b x : α} (hu : Tendsto u l (𝓝 b)) (hx : x < b) :
+    ∀ᶠ n in l, Icc a (u n) ∈ 𝓝[Icc a b] x := by
+  have ha : Ici a ∈ 𝓝[Icc a b] x := mem_of_superset self_mem_nhdsWithin Icc_subset_Ici_self
+  filter_upwards [hu.eventually_const_lt hx] with n hn
+  rw [← Ici_inter_Iic]
+  exact inter_mem ha (nhdsWithin_le_nhds (Iic_mem_nhds hn))
 
 /-- In `ℝ`, an interval whose endpoints lie within `ε` of `x` is contained in the ball of radius
 `ε` about `x`. -/

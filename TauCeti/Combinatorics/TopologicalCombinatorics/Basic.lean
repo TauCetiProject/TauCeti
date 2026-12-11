@@ -17,7 +17,8 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 `simplexGrid` enumerates the integer barycentric coordinates of the scaled simplex, using
 `Fintype.piFinset` for the coordinate box. `kuhnVertex` adds successive differences of the
 unit vectors `Pi.single i 1` in the order specified by a permutation. `sum_kuhnVertex` shows
-that this operation preserves the coordinate sum.
+that this operation preserves the coordinate sum. `kuhnVertex_injective` distinguishes the
+vertices by the sum of their coordinates weighted by the coordinate indices.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
@@ -90,4 +91,38 @@ def kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
   rw [Finset.sum_comm]
   simp only [hstep, Finset.sum_const_zero, add_zero]
 
-end TauCeti.TopologicalCombinatorics
+/-- The coordinate-index-weighted sum of a staircase vertex recovers its position. -/
+theorem weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
+   (t : Fin (n + 1)) :
+   ∑ i, (i.val : ℤ) * kuhnVertex v σ t i = (∑ i, (i.val : ℤ) * v i) - t.val := by
+  induction t using Fin.induction with
+  | zero => simp
+  | succ t ih =>
+      have hsingle (j : Fin (n + 1)) :
+          ∑ i, (i.val : ℤ) * (Pi.single j 1 : Fin (n + 1) → ℤ) i = j.val := by
+        simp only [Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+          Finset.mem_univ, ite_true]
+      simp only [kuhnVertex_succ, Pi.add_apply, Pi.sub_apply, mul_add, mul_sub,
+        Finset.sum_add_distrib, Finset.sum_sub_distrib, hsingle, ih, Fin.val_castSucc,
+        Fin.val_succ, Nat.cast_add, Nat.cast_one]
+      omega
+
+/-- For a fixed base vector `v` and permutation `σ`, the vertices `kuhnVertex v σ t`
+are distinct as `t` varies. -/
+theorem kuhnVertex_injective {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) :
+    Function.Injective (kuhnVertex v σ) := by
+  intro s t h
+  have heq : (∑ i, (i.val : ℤ) * kuhnVertex v σ s i) =
+      ∑ i, (i.val : ℤ) * kuhnVertex v σ t i := by rw [h]
+  rw [weighted_sum_kuhnVertex, weighted_sum_kuhnVertex] at heq
+  apply Fin.ext
+  omega
+
+/-- Two staircase vertices of the same chain are equal exactly when their indices agree. -/
+@[simp] theorem kuhnVertex_inj {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
+    {s t : Fin (n + 1)} : kuhnVertex v σ s = kuhnVertex v σ t ↔ s = t :=
+  (kuhnVertex_injective v σ).eq_iff
+
+end TopologicalCombinatorics
+
+end TauCeti

@@ -21,6 +21,12 @@ the Bochner integral of continuous alternating maps with values in a complete sp
 (`ContinuousAlternatingMap.integral_apply`), as Mathlib's `ContinuousMultilinearMap.integral_apply`
 does for multilinear maps.
 
+Composing an integrable family `φ` of continuous linear maps with fixed continuous linear maps
+`P` and `R` on both sides gives an integrable family (`MeasureTheory.Integrable.clm_comp_comp`),
+whose integral is `P ∘ (∫ φ) ∘ R` (`ContinuousLinearMap.integral_comp_comp`). This moves a Bochner
+integral of operators through fixed maps changing the source and the target, for instance the
+inclusions and isomorphisms by which operators on Euclidean function spaces are read on a manifold.
+
 A continuous linear map commutes with the average of an integrable function
 (`ContinuousLinearMap.average_comp_comm`), as Mathlib's `ContinuousLinearMap.integral_comp_comm`
 does with the integral.
@@ -35,6 +41,10 @@ quotient projection `K.mkQL` under the integral. Consequently, the Bochner integ
 with finite range taking values almost everywhere in an `R`-submodule `P` belongs to `P`
 (`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`,
 with no topology, integrability or completeness hypothesis.
+
+For integrable real functions `f` and `g`, the integral of the complex function `f + g i` is
+`∫ f + (∫ g) i` (`TauCeti.integral_ofReal_add_ofReal_mul_I`). Mathlib's `integral_re_add_im`
+gives the same splitting starting from a complex-valued function.
 -/
 
 public section
@@ -56,6 +66,32 @@ theorem integral_apply_apply {φ : X → H₁ →L[𝕜] H₂ →L[𝕜] E}
   rw [integral_apply hφ v, integral_apply (hφ.apply_continuousLinearMap v) w]
 
 end ContinuousLinearMap
+
+section Composition
+
+variable {X 𝕜 E F G H : Type*} [MeasurableSpace X] {μ : Measure X}
+  [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G] [NormedAddCommGroup H]
+
+/-- Composing an integrable family `φ` of continuous linear maps with fixed continuous linear maps
+on both sides gives an integrable family `x ↦ P ∘ φ x ∘ R`. -/
+theorem MeasureTheory.Integrable.clm_comp_comp [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] [NormedSpace 𝕜 H] (P : G →L[𝕜] H) (R : E →L[𝕜] F)
+    {φ : X → F →L[𝕜] G} (hφ : Integrable φ μ) : Integrable (fun x ↦ P ∘L φ x ∘L R) μ :=
+  (ContinuousLinearMap.compL 𝕜 E G H P).integrable_comp
+    (((ContinuousLinearMap.compL 𝕜 E F G).flip R).integrable_comp hφ)
+
+/-- **The integral commutes with fixed compositions.** For an integrable family `φ` of continuous
+linear maps and fixed continuous linear maps `P` and `R`, `∫ P ∘ φ x ∘ R = P ∘ (∫ φ) ∘ R`. -/
+theorem ContinuousLinearMap.integral_comp_comp [RCLike 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+    [NormedSpace 𝕜 G] [NormedSpace 𝕜 H] [NormedSpace ℝ G] [NormedSpace ℝ H] [CompleteSpace G]
+    [CompleteSpace H] (P : G →L[𝕜] H) (R : E →L[𝕜] F) {φ : X → F →L[𝕜] G}
+    (hφ : Integrable φ μ) : ∫ x, P ∘L φ x ∘L R ∂μ = P ∘L (∫ x, φ x ∂μ) ∘L R := by
+  ext v
+  rw [integral_apply (hφ.clm_comp_comp P R), comp_apply, comp_apply, integral_apply hφ,
+    ← P.integral_comp_comm (hφ.apply_continuousLinearMap _)]
+  simp only [comp_apply]
+
+end Composition
 
 namespace ContinuousLinearMap
 
@@ -141,3 +177,18 @@ theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [Normed
   · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- The integral of `f + g i` for integrable real functions `f` and `g` is
+`∫ f + (∫ g) i`. -/
+theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) :
+    ∫ x, ((f x : ℂ) + (g x : ℂ) * Complex.I) ∂μ =
+      (∫ x, f x ∂μ : ℝ) + (∫ x, g x ∂μ : ℝ) * Complex.I := by
+  have hf' : Integrable (fun x ↦ (f x : ℂ)) μ := hf.ofReal
+  have hg' : Integrable (fun x ↦ (g x : ℂ) * Complex.I) μ := hg.ofReal.mul_const Complex.I
+  rw [integral_add hf' hg']
+  simp [integral_mul_const, integral_complex_ofReal]
+
+end TauCeti

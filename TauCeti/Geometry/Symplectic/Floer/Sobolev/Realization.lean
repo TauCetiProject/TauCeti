@@ -138,8 +138,11 @@ along a Floer trajectory, with a version for data cylindrical near the ends (suf
 (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical` in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix`), and for every compatible almost complex
 structure it follows by deformation
-(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`); the value
-of the index for distinct ends remains open.
+(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`). For
+compatible data its index is the difference `CZ(H₊, x₊) - CZ(H₋, x₋)` of the Conley–Zehnder
+indices of the asymptotic orbits
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub` in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex`).
 
 ## References
 
@@ -273,6 +276,15 @@ theorem floerJetCoeff_congr_data (ω : SymplecticForm V) {J J' : ℝ × ℝ → 
   ContinuousLinearMap.ext fun v ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, hJ, hKs, hKt]
 
+/-- The coefficient field of the linearized Floer operator at `z` only depends on the germ of the
+map at `z`. -/
+theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (h : u =ᶠ[nhds z] u') :
+    ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J Ks Kt u' z := by
+  rw [floerJetCoeff_def, floerJetCoeff_def,
+    ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
+
 /-- **The coefficient field of a translate.** The coefficient field on jets of the data
 `w ↦ (J, K_s, K_t, u) (w + v)` at `z` is that of the data `(J, K_s, K_t, u)` at `z + v`. -/
 theorem floerJetCoeff_comp_add_right (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
@@ -380,27 +392,10 @@ theorem memLp_top_floerJetCoeff (ω : SymplecticForm V) {J : ℝ × ℝ → V �
     MemLp (ω.floerJetCoeff J Ks Kt u) ∞ μ := by
   have hcoeff (z : ℝ × ℝ) :=
     ω.floerJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z)
-  refine memLp_top_of_bound ?_ (1 + C + (K * B + L)) ?_
-  · rw [funext hcoeff]
-    have hΦ : Continuous fun q : (V →L[ℝ] V) × ((V →L[ℝ] V →L[ℝ] V) × V) × (V →L[ℝ] V) ↦
-        firstOrderJetCoeff q.1 (q.2.1.1.flip q.2.1.2 + q.2.2) :=
-      continuous_iff_continuousAt.2 fun q ↦ continuousAt_firstOrderJetCoeff
-        continuous_fst.continuousAt
-        ((((ContinuousLinearMap.flipₗᵢ ℝ V V V).continuous.comp continuous_snd.fst.fst).clm_apply
-          continuous_snd.fst.snd).add continuous_snd.snd).continuousAt
-    have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V) (hΦc : Continuous (uncurry Φ)) :
-        AEStronglyMeasurable (fun z ↦ Φ z (u z)) μ :=
-      hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
-    exact hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
-      ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)).prodMk
-        (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1)) |>.prodMk (hy G' hG'c)))
-  · filter_upwards [huB] with z hz
-    rw [hcoeff]
-    refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)
-    refine (norm_add_le _ _).trans (add_le_add ?_ (hG'K _ _))
-    refine ((J' z (u z)).flip.le_opNorm _).trans ?_
-    rw [ContinuousLinearMap.opNorm_flip]
-    exact mul_le_mul (hJ'K _ _) hz (norm_nonneg _) K.coe_nonneg
+  rw [funext hcoeff]
+  exact memLp_top_firstOrderJetCoeff_flip_add (.of_forall Set.mem_univ) hJc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hu (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1))
+    hJC hJ'K hG'K huB
 
 /-- For the datum `K = H_t dt`, the zeroth-order part of the linearized Floer operator is bounded
 by `‖dJ(u)‖ ‖∂t u - X_{H_t}(u)‖ + ‖J(u)‖ ‖dX_{H_t}(u)‖`. -/

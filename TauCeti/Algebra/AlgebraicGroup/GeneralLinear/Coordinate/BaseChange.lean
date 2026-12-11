@@ -54,6 +54,9 @@ Chevalley--Demazure construction.
   morphism preserves the matrix read from a point.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_pointsBaseChange`: base change of a base-valued
   point maps its matrix along `R → K`.
+* `TauCeti.GeneralLinear.generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul`:
+  evaluating the scalar extension of a coordinate function at an invertible matrix is evaluating
+  the function.
 
 ## References
 
@@ -547,6 +550,28 @@ theorem pointToGeneralLinear_pointsBaseChange
   simp only [pointToGeneralLinear_apply, Matrix.GeneralLinearGroup.map_apply, AlgHom.comp_apply,
     BialgHom.coe_toAlgHom]
   rw [coordinateHopfAlgebraBaseChangeIso_inv_hom_X, AlgHom.pointsBaseChange_apply_tmul, one_mul]
+
+/-- Evaluating the scalar extension `1 ⊗ x` of a coordinate function of `GLₙ/R`, read in
+`O(GLₙ/K)`, at an invertible matrix is evaluating `x` at that matrix. -/
+theorem generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul
+    {R : Type u} {K : Type max u v} [CommRing R] [CommRing K] [Algebra R K] (n : ℕ)
+    {A : Type w} [CommRing A] [Algebra K A] [Algebra R A] [IsScalarTower R K A]
+    (g : Matrix.GeneralLinearGroup (Fin n) A) (x : coordinateHopfAlgebra R n) :
+    (generalLinearToPoint (R := K) n g).ofConv
+        ((coordinateHopfAlgebraBaseChangeIso R K n).hom.hom (1 ⊗ₜ[R] x)) =
+      (generalLinearToPoint (R := R) n g).ofConv x := by
+  have h : (AlgHom.restrictScalars R
+        (((generalLinearToPoint (R := K) n g).ofConv.comp
+          (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom.toAlgHom :
+            K ⊗[R] coordinateHopfAlgebra R n →ₐ[K] A))).comp
+      Algebra.TensorProduct.includeRight = (generalLinearToPoint (R := R) n g).ofConv := by
+    apply coordinateHopfAlgebra_algHom_ext R n
+    intro i j
+    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
+    rw [coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X.{u, v}, generalLinearToPoint_apply,
+      generalLinearToPoint_apply]
+  exact DFunLike.congr_fun h x
 
 /-- The canonical isomorphism
 `baseChange K (finiteTypeCoordinateHopfAlgebra R n) ≅ finiteTypeCoordinateHopfAlgebra K n`

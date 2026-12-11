@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinPowMoments
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 
 /-!
 # Power series of the Anger and Weber functions, and the Anger function at integer orders
@@ -33,6 +34,8 @@ the Bessel function: `𝐉_n(z) = J_n(z)` (DLMF 11.10.29).
 
 * `Complex.angerJ_eq_regularizedHGFun`, `Complex.weberE_eq_regularizedHGFun`: the series
   DLMF 11.10.8–11.10.11.
+* `Complex.hasSum_weberE`: the combined power series at every complex order and argument.
+* `Complex.hasDerivAt_weberE_order_zero`: the order derivative at zero (DLMF 11.10.28).
 * `Complex.angerJ_intCast`: `𝐉_n(z) = J_n(z)` for `n ∈ ℤ` (DLMF 11.10.29), with the forms
   `Complex.angerJ_natCast`, `Complex.angerJ_ofNat`, `Complex.angerJ_zero_left` and
   `Complex.angerJ_one_left` for natural, numeral, zero and unit orders.
@@ -48,7 +51,10 @@ full-period integral DLMF 11.10.3.
 
 The series are adapted from `angerJ_series`, `weberE_series`, `integral_mul_cos_mul_sin` and
 `integral_mul_sin_mul_sin` in `DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams'
-lean-DLMF (Apache-2.0).
+lean-DLMF (Apache-2.0). The combined Weber series interleaves these series. The order-zero
+derivative follows the statement `weberE_order_deriv_zero` in the companion
+`DLMF/Struve/AngerWeber/LommelConnections.lean`; its proof here differentiates
+`Complex.weberE_neg`.
 
 ## References
 
@@ -76,7 +82,7 @@ private theorem integral_mul_cos_mul_sin {g : ℝ → ℂ} (hg : IntervalIntegra
     (z : ℂ) :
     ∫ θ in (0 : ℝ)..π, g θ * cos (z * Real.sin θ) =
       π * T * regularizedHGFun {1} {1 + ν / 2, 1 - ν / 2} (-z ^ 2 / 4) := by
-  have hS := hg.hasSum_integral_sin_pow_mul
+  have hS := hg.hasSum_integral_pow_mul Real.continuous_sin.continuousOn
     (c := fun k => (-1) ^ k * z ^ (2 * k) / ((2 * k)! : ℂ)) (fun k => 2 * k)
     fun θ _ => (hasSum_cos (z * Real.sin θ)).congr_fun fun k => by ring
   simp_rw [hmom] at hS
@@ -99,7 +105,7 @@ private theorem integral_mul_sin_mul_sin {g : ℝ → ℂ} (hg : IntervalIntegra
     (z : ℂ) :
     ∫ θ in (0 : ℝ)..π, g θ * sin (z * Real.sin θ) =
       π * T * (z / 2 * regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4)) := by
-  have hS := hg.hasSum_integral_sin_pow_mul
+  have hS := hg.hasSum_integral_pow_mul Real.continuous_sin.continuousOn
     (c := fun k => (-1) ^ k * z ^ (2 * k + 1) / ((2 * k + 1)! : ℂ)) (fun k => 2 * k + 1)
     fun θ _ => (hasSum_sin (z * Real.sin θ)).congr_fun fun k => by ring
   simp_rw [hmom] at hS
@@ -202,5 +208,45 @@ theorem angerJ_zero_left (z : ℂ) : angerJ 0 z = besselJ 0 z := by
 @[simp]
 theorem angerJ_one_left (z : ℂ) : angerJ 1 z = besselJ 1 z := by
   exact_mod_cast angerJ_natCast 1 z
+
+/-- The combined power series of the Weber function: for all complex `ν` and `z`,
+`𝐄_ν(z) = ∑_j sin(π(ν - j)/2) (z/2)^j / (Γ(1 + (j + ν)/2) Γ(1 + (j - ν)/2))`. -/
+theorem hasSum_weberE (ν z : ℂ) :
+    HasSum (fun j : ℕ => sin (π * (ν - j) / 2) * (z / 2) ^ j /
+      (Gamma (1 + (j + ν) / 2) * Gamma (1 + (j - ν) / 2))) (weberE ν z) := by
+  rw [weberE_eq_regularizedHGFun, sub_eq_add_neg]
+  refine HasSum.even_add_odd (((hasSum_regularizedHGFun_one_pair _ _ z).mul_left
+    (sin (π * ν / 2))).congr_fun fun k => ?_) ((((hasSum_regularizedHGFun_one_pair _ _ z).mul_left
+      (z / 2)).mul_left (cos (π * ν / 2))).neg.congr_fun fun k => ?_)
+  · -- The sine argument must be a shift by `kπ` for `sin_antiperiodic.sub_nat_mul_eq`.
+    have harg : π * (ν - ((2 * k : ℕ) : ℂ)) / 2 = π * ν / 2 - k * π := by push_cast; ring
+    have hΓ₁ : 1 + (((2 * k : ℕ) : ℂ) + ν) / 2 = k + (1 + ν / 2) := by push_cast; ring
+    have hΓ₂ : 1 + (((2 * k : ℕ) : ℂ) - ν) / 2 = k + (1 - ν / 2) := by push_cast; ring
+    rw [harg, sin_antiperiodic.sub_nat_mul_eq, hΓ₁, hΓ₂]
+    ring
+  · -- The additional half-period makes `sin_sub_pi_div_two` produce the cosine term.
+    have harg : π * (ν - ((2 * k + 1 : ℕ) : ℂ)) / 2 = π * ν / 2 - π / 2 - k * π := by
+      push_cast
+      ring
+    have hΓ₁ : 1 + (((2 * k + 1 : ℕ) : ℂ) + ν) / 2 = k + (3 / 2 + ν / 2) := by push_cast; ring
+    have hΓ₂ : 1 + (((2 * k + 1 : ℕ) : ℂ) - ν) / 2 = k + (3 / 2 - ν / 2) := by push_cast; ring
+    rw [harg, sin_antiperiodic.sub_nat_mul_eq, sin_sub_pi_div_two, hΓ₁, hΓ₂]
+    ring
+
+/-- The derivative of the Weber function in the order at `ν = 0` (DLMF 11.10.28):
+`∂𝐄_ν(z)/∂ν = (π/2) J₀(z)` at `ν = 0`, for every complex `z`. -/
+theorem hasDerivAt_weberE_order_zero (z : ℂ) :
+    HasDerivAt (fun ν => weberE ν z) (π / 2 * besselJ 0 z) 0 := by
+  have hJ := hasDerivAt_angerJ_order z 0
+  have hE := hasDerivAt_weberE_order z 0
+  have hπ := (hasDerivAt_id (0 : ℂ)).const_mul (π : ℂ)
+  have hd := (hE.comp_of_eq (h := fun ν : ℂ => -ν) (0 : ℂ)
+    (hasDerivAt_id (0 : ℂ)).neg (neg_zero.symm)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun ν => (weberE_neg ν z).symm)
+  have he := ((hπ.ccos.mul hE).sub (hπ.csin.mul hJ)).unique hd
+  simp only [id, mul_zero, cos_zero, sin_zero, neg_zero, zero_mul, one_mul, zero_add,
+    add_zero, mul_one, angerJ_zero_left] at he
+  convert hE using 1
+  linear_combination -he / 2
 
 end Complex

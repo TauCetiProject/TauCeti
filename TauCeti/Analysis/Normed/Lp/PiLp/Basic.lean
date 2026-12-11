@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
 
 /-!
@@ -16,8 +17,12 @@ import TauCeti.Topology.UniformSpace.Pi
 
 The finite `Lᵖ` norm is nonnegative for every exponent and respects coordinatewise bounds on
 norms, including when the two families have different target spaces. This compares scalar
-evaluations of a vector family with the vector family's `Lᵖ` norm. For constant fibres we
-deduce the bound for the image of a family under a map of bounded growth, the norm of a family
+evaluations of a vector family with the vector family's `Lᵖ` norm. Weighted Hölder gives the
+cardinality factor for decreasing the exponent (`PiLp.norm_toLp_ofLp_le_card_rpow_mul_norm`).
+For a nonempty index type with scalar fibres, the constant vector attains this factor for the
+coordinate identity (`ContinuousLinearMap.norm_id_piLp`).
+For constant fibres we deduce the bound for the image of a family under a map of bounded growth,
+the norm of a family
 of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing. For
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
@@ -29,13 +34,15 @@ coordinate of positive norm has positive `Lᵖ` norm for every `p`
 `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
 (`PiLp.norm_toLp_mul_div_rpow`).
 
-For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
+For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
+(`PiLp.norm_ofLp_le`). In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
-(`PiLp.norm_le_sum_norm`). Together, a bound between sums of coordinate norms gives a bound between
-an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
+(`PiLp.norm_le_sum_norm`), which is in turn at most `card ι` times the `Lᵖ` norm
+(`PiLp.sum_norm_le_card_mul_norm`). Together, a bound between sums of coordinate norms gives a
+bound between an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
 The coordinate spaces may be different seminormed groups, or pseudometric spaces for the
 distance comparisons. A squared-norm bound of `(k + 1) * t²` for a vector of `L²`
 also bounds the number of coordinates with norm exceeding a nonnegative `t` by `k`
@@ -118,6 +125,74 @@ theorem norm_mono [∀ i, SeminormedAddGroup (E i)] [∀ i, Norm (F i)]
     gcongr
     · exact Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
     · exact h _
+
+/-- Changing a finite `PiLp` vector from exponent `q` to a smaller nonzero exponent `p`
+costs at most `(Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal)` in norm, provided the
+coordinate norms are nonnegative. The reciprocal is zero for exponent `∞`. -/
+theorem norm_toLp_ofLp_le_card_rpow_mul_norm [∀ i, Norm (E i)] {q : ℝ≥0∞}
+    (x : PiLp q E) (hp₀ : p ≠ 0) (hpq : p ≤ q) (hn : ∀ i, 0 ≤ ‖x i‖) :
+    ‖WithLp.toLp p (WithLp.ofLp x)‖ ≤
+      (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) * ‖x‖ := by
+  rcases eq_or_ne q ∞ with rfl | hq'
+  · rcases eq_or_ne p ∞ with rfl | hp'
+    · simpa only [WithLp.toLp_ofLp, sub_self, Real.rpow_zero, one_mul] using le_rfl (a := ‖x‖)
+    have hp : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp'
+    have hnorm : 0 ≤ ‖x‖ := by simpa only [norm_eq_ciSup] using Real.iSup_nonneg hn
+    have hbound (i : ι) : ‖x i‖ ≤ ‖x‖ := by
+      simpa only [norm_eq_ciSup] using le_ciSup (f := fun j : ι ↦ ‖x j‖) (Finite.bddAbove_range _) i
+    rw [norm_eq_sum hp]
+    have h := Real.Lp_le_mul_Lp_of_nonneg (g := fun _ ↦ 1) Finset.univ hp hnorm
+      (fun i _ ↦ hn i) (fun i _ ↦ by simpa only [mul_one] using hbound i)
+    rw [Real.Lp_const_of_nonneg _ zero_le_one hp.ne'] at h
+    simpa only [mul_one, Finset.card_univ, ENNReal.toReal_top, div_zero, sub_zero, mul_comm ‖x‖]
+      using h
+  have hp : 0 < p.toReal := ENNReal.toReal_pos hp₀ (ne_top_of_le_ne_top hq' hpq)
+  have hpq' : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq' hpq
+  rw [norm_eq_sum hp, norm_eq_sum (hp.trans_le hpq')]
+  simpa only [Finset.card_univ] using
+    Real.Lp_le_card_rpow_mul_Lq_of_nonneg Finset.univ (fun i _ ↦ hn i) hp hpq'
+
+end PiLp
+
+namespace ContinuousLinearMap
+
+/-- The coordinate identity from finite-dimensional `ℓ^q` to `ℓ^p`, for `1 ≤ p ≤ q`, has
+operator norm `(Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal)` when the index
+type is nonempty. The reciprocal is zero for exponent `∞`. -/
+theorem norm_id_piLp {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [Nonempty ι]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
+    ‖((PiLp.continuousLinearEquiv q 𝕜 (fun _ : ι ↦ 𝕜)).trans
+      (PiLp.continuousLinearEquiv p 𝕜 (fun _ : ι ↦ 𝕜)).symm).toContinuousLinearMap‖ =
+      (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) := by
+  have hcard : 0 < (Fintype.card ι : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  let f := ((PiLp.continuousLinearEquiv q 𝕜 (fun _ : ι ↦ 𝕜)).trans
+    (PiLp.continuousLinearEquiv p 𝕜 (fun _ : ι ↦ 𝕜)).symm).toContinuousLinearMap
+  have hf (x : PiLp q (fun _ : ι ↦ 𝕜)) : f x = WithLp.toLp p (WithLp.ofLp x) := by
+    simp only [f, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
+      PiLp.coe_continuousLinearEquiv, PiLp.coe_symm_continuousLinearEquiv]
+  have hupper : ‖f‖ ≤ (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) :=
+    f.opNorm_le_bound (Real.rpow_nonneg hcard.le _) fun x ↦ by
+      rw [hf]
+      exact x.norm_toLp_ofLp_le_card_rpow_mul_norm
+        (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hpq (fun i ↦ norm_nonneg (x i))
+  have hone (r : ℝ≥0∞) [Fact (1 ≤ r)] :
+      ‖WithLp.toLp r (Function.const ι (1 : 𝕜))‖ =
+        (Fintype.card ι : ℝ) ^ (1 / r.toReal) := by
+    simpa only [NNReal.coe_rpow, NNReal.coe_natCast, ENNReal.toReal_div, ENNReal.toReal_one,
+      norm_one, mul_one] using PiLp.norm_toLp_const' (p := r) (ι := ι) (1 : 𝕜)
+  have hlower : (Fintype.card ι : ℝ) ^ (1 / p.toReal - 1 / q.toReal) ≤ ‖f‖ := by
+    let u : ι → 𝕜 := Function.const ι 1
+    have h : ‖f (WithLp.toLp q u)‖ ≤ ‖f‖ * ‖WithLp.toLp q u‖ := f.le_opNorm (WithLp.toLp q u)
+    rw [hf, WithLp.ofLp_toLp, hone p, hone q] at h
+    rw [Real.rpow_sub hcard]
+    exact (div_le_iff₀ (Real.rpow_pos_of_pos hcard _)).2 h
+  exact le_antisymm hupper hlower
+
+end ContinuousLinearMap
+
+namespace PiLp
+
+variable {ι : Type*} [Fintype ι] {p : ℝ≥0∞} {E F : ι → Type*}
 
 /-- Coordinatewise equality of norms implies equality of finite `Lᵖ` norms. -/
 theorem norm_eq_of_forall_norm_eq [∀ i, SeminormedAddGroup (E i)]
@@ -244,6 +319,13 @@ theorem norm_le_sum_norm [Fact (1 ≤ p)] (x : PiLp p E) : ‖x‖ ≤ ∑ i, �
   calc ‖x‖ = ‖∑ i, single p i (x i)‖ := by rw [univ_sum_single]
     _ ≤ ∑ i, ‖single p i (x i)‖ := norm_sum_le _ _
     _ = ∑ i, ‖x i‖ := by simp only [norm_single]
+
+/-- For `p ≥ 1`, the sum of the coordinate norms of a vector is at most `card ι` times its `Lᵖ`
+norm, since each coordinate norm is at most the `Lᵖ` norm. -/
+theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
+    ∑ i, ‖x i‖ ≤ Fintype.card ι * ‖x‖ := by
+  refine (Finset.sum_le_card_nsmul _ _ ‖x‖ fun i _ ↦ norm_apply_le x i).trans_eq ?_
+  rw [nsmul_eq_mul, Finset.card_univ]
 
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
@@ -442,6 +524,22 @@ theorem preimage_ofLp_ball_subset_ball [Nonempty ι] (x : PiLp 2 β) (r : ℝ) :
     (mul_lt_mul_of_pos_left hy (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)))
 
 end PseudoMetricSpace
+
+section SeminormedAddCommGroup
+
+variable {β : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)]
+
+/-- The sup norm of the coordinate vector is at most the `Lᵖ` norm, `p ≥ 1`. -/
+theorem norm_ofLp_le [Fact (1 ≤ p)] (x : PiLp p β) : ‖WithLp.ofLp x‖ ≤ ‖x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_ofLp_le x 0
+
+/-- The `L²` norm is at most the square root of the coordinate count times the sup norm of the
+coordinate vector. -/
+theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
+
+end SeminormedAddCommGroup
 
 section UniformSpace
 

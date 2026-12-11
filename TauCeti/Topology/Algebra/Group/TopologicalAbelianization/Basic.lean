@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.GroupTheory.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -122,6 +123,15 @@ def map (f : G →* H) (hf : Continuous f) :
 theorem map_mk (f : G →* H) (hf : Continuous f) (x : G) :
     map f hf (x : TopologicalAbelianization G) = (f x : TopologicalAbelianization H) :=
   QuotientGroup.map_mk _ _ _ _ x
+
+/-- `map f hf` after the projection `G → G^{ab}` is the projection `H → H^{ab}` after `f`. -/
+@[simp]
+theorem map_comp_mk' (f : G →* H) (hf : Continuous f) :
+    (map f hf).comp
+        (QuotientGroup.mk' (commutator G).topologicalClosure : G →* TopologicalAbelianization G) =
+      (QuotientGroup.mk' (commutator H).topologicalClosure :
+        H →* TopologicalAbelianization H).comp f :=
+  MonoidHom.ext (map_mk f hf)
 
 /-- The homomorphism `G^{ab} →* H^{ab}` induced by a continuous homomorphism is continuous. -/
 theorem continuous_map (f : G →* H) (hf : Continuous f) : Continuous (map f hf) := by
@@ -269,10 +279,9 @@ theorem conjAct_smul_mem_topologicalClosure_commutator (g : ConjAct G) {n : N}
 
 /-- Conjugation by `G` on a normal subgroup `N` descends to the topological abelianization of
 `N`. -/
-instance : MulAction.QuotientAction (ConjAct G) (commutator N).topologicalClosure where
-  inv_mul_mem g _ _ h := by
-    rw [← smul_inv', ← smul_mul']
-    exact conjAct_smul_mem_topologicalClosure_commutator N g h
+instance : MulAction.QuotientAction (ConjAct G) (commutator N).topologicalClosure :=
+  MulAction.quotientAction_of_smul_mem fun g _ ↦
+    conjAct_smul_mem_topologicalClosure_commutator N g
 
 /-- **Conjugation on the topological abelianization of a normal subgroup.** The group `G`, as
 `ConjAct G`, acts on `N^{ab}` by group automorphisms, with `g • (n : N^{ab}) = (g • n : N)`

@@ -41,7 +41,6 @@ quasi-isomorphism by the cell-by-cell computations of
 
 ## Main results
 
-* `TauCeti.brownModel_cocycle_m_eq_zero`: Brown's model is one-sided.
 * `TauCeti.exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq`: the
   fibration comparison is a quasi-isomorphism from the coefficients on the cells of dimension at
   most `q` to the chains over the preimage of the `q`-skeleton, for every `q`.
@@ -71,17 +70,7 @@ open MooreReplacement
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
   [CWComplex C] {H : Type*} {R : Type} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
-
-/-- **Brown's model is one-sided**: the row of a cell only involves cells of strictly smaller
-dimension, so its entry at a cell of dimension at least that of the first vanishes. -/
-theorem brownModel_cocycle_m_eq_zero {x y : Σ n, cell C n} (h : (x.1 : ℤ) ≤ y.1) :
-    (brownModel H R τ hC).cocycle.m x y = 0 :=
-  Finsupp.notMem_support_iff.1 fun hy ↦ by
-    have := (Finsupp.mem_supported _ _).1 (brownModel_cocycle_m_mem_supported τ hC x) hy
-    simp only [mem_ofPred_eq] at this
-    omega
-
-variable {p : C(E, B)}
+  {p : C(E, B)}
 
 /-- On the coefficients carried by the cells of dimension `n`, the fibration comparison of Brown's
 model is the pairing with the chains `TauCeti.cellPathChain` of the cells, modulo the chains over
@@ -149,7 +138,8 @@ private theorem mapRange_comapDomain_eq_zero (n : ℕ)
   rw [mapRange.linearMap_apply, mapRange_apply, comapDomain_apply,
     ← (brownModel H R τ hC).cocycle.coefficientDifferential_apply_of_eq
       (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-      (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) hu rfl, Finsupp.coe_zero, Pi.zero_apply]
+      (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le) hu rfl, Finsupp.coe_zero,
+    Pi.zero_apply]
   exact (mem_rowFiniteIndexFiltration_iff _).1 hDu ⟨n, j⟩ (by simp)
 
 variable (p) in
@@ -211,7 +201,7 @@ private theorem brownModel_exists_of_mem_rowFiniteIndexFiltration (n : ℕ)
   classical
   set hM := cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R
   have hm : ∀ x y : Σ n, cell C n, (x.1 : ℤ) ≤ y.1 → (brownModel H R τ hC).cocycle.m x y = 0 :=
-    fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h
+    fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h
   -- The coefficients `c` of `u` on the cells of dimension `n`.
   set c := comapDomain (Sigma.mk n) u sigma_mk_injective.injOn
   have hu' := sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration n hu

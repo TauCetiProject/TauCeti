@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Polish
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
@@ -140,10 +141,48 @@ theorem riemannianJacobian_eq_sqrt_det_gram (b : Module.Basis ι ℝ F) (f : F �
       Real.sqrt (Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i))).det :=
   (rfl)
 
+/-- For an explicitly supplied target metric `g`, the Jacobian of a parametrization is the
+square root of the determinant of the matrix of `g`-pairings of the images of the basis vectors
+under the differential. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_sqrt_det_inner
+    {E F H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] {n : ℕ∞ω} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     riemannianJacobian (I := I) b f x) =
+      Real.sqrt (Matrix.of fun i j ↦
+        g.inner (f x) (mfderiv 𝓘(ℝ, F) I f x (b i)) (mfderiv 𝓘(ℝ, F) I f x (b j))).det := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
+  exact (riemannianJacobian_eq_sqrt_det_gram (I := I) b f x).trans
+    (congrArg (fun A : Matrix ι ι ℝ ↦ Real.sqrt A.det) (g.gram_eq_matrix_inner (f x) v))
+
 /-- The Riemannian Jacobian is nonnegative. -/
 theorem riemannianJacobian_nonneg (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
     0 ≤ riemannianJacobian (I := I) b f x :=
   Real.sqrt_nonneg _
+
+/-- The Riemannian Jacobian vanishes where the differential vanishes, for a basis indexed by a
+nonempty type. -/
+theorem riemannianJacobian_eq_zero_of_mfderiv_eq_zero [Nonempty ι] (b : Module.Basis ι ℝ F)
+    {f : F → M} {x : F} (hf : mfderiv 𝓘(ℝ, F) I f x = 0) :
+    riemannianJacobian (I := I) b f x = 0 := by
+  have hv (i : ι) : mfderiv 𝓘(ℝ, F) I f x (b i) = 0 :=
+    (DFunLike.congr_fun hf (b i)).trans (zero_apply _)
+  have hgram : Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) = 0 := by
+    ext i j
+    rw [Matrix.gram_apply, hv, inner_zero_left, Matrix.zero_apply]
+  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, Matrix.det_zero, Real.sqrt_zero]
+
+/-- The Riemannian Jacobian vanishes where the map is not differentiable, for a basis indexed by a
+nonempty type. -/
+theorem riemannianJacobian_eq_zero_of_not_mdifferentiableAt [Nonempty ι] (b : Module.Basis ι ℝ F)
+    {f : F → M} {x : F} (hf : ¬MDifferentiableAt 𝓘(ℝ, F) I f x) :
+    riemannianJacobian (I := I) b f x = 0 :=
+  riemannianJacobian_eq_zero_of_mfderiv_eq_zero b (mfderiv_zero_of_not_mdifferentiableAt hf)
 
 /-- The Gram determinant of the vectors `df_x (b i)` is positive where the differential is
 injective: these vectors are then linearly independent, so their Gram matrix is positive
@@ -221,6 +260,16 @@ theorem riemannianJacobian_comp_continuousLinearEquiv {G : Type*} [NormedAddComm
   change ⟪mfderiv 𝓘(ℝ, F) I f (A x) (A (b i)),
     mfderiv 𝓘(ℝ, F) I f (A x) (A (b j))⟫_ℝ = _
   simp only [Module.Basis.map_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
+
+/-- The Riemannian Jacobian at `x` only depends on the germ of the map at `x`. -/
+theorem _root_.Filter.EventuallyEq.riemannianJacobian_eq {f g : F → M} {x : F}
+    (h : f =ᶠ[nhds x] g) (b : Module.Basis ι ℝ F) :
+    riemannianJacobian (I := I) b f x = riemannianJacobian (I := I) b g x := by
+  rw [riemannianJacobian_eq_sqrt_det_gram, riemannianJacobian_eq_sqrt_det_gram, h.mfderiv_eq,
+    h.eq_of_nhds]
+  -- `Filter.EventuallyEq.mfderiv_eq` inserts `tangentSpaceCast`, now between the tangent spaces at
+  -- one point; Mathlib defines it as the identity and states no lemma evaluating it.
+  rfl
 
 /-- For an orthonormal basis of an inner product space, the Riemannian Jacobian is the norm
 determinant of the differential. -/

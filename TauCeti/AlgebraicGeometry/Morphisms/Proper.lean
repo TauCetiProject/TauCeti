@@ -25,7 +25,8 @@ point (`AlgebraicGeometry.Scheme.Hom.subsingleton_of_isAffine_of_universallyClos
 functions are integral over the field (`AlgebraicGeometry.isIntegral_appTop_of_universallyClosed`),
 and two distinct points would be separated by a clopen set pulled back from the discrete spectrum
 of a finite-dimensional subalgebra. So a connected scheme of positive dimension that is proper over
-a field, such as a proper curve, is not affine.
+a field, such as a proper curve, is not affine, and none of its affine opens is the whole scheme
+(`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`).
 
 A preimmersion `f : X ⟶ Y` into a separated scheme over `S` is a closed immersion when the
 composite `X ⟶ S` is universally closed
@@ -42,7 +43,10 @@ For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, th
 over `U`; it holds without finiteness or Noetherian hypotheses.
 
 An open subscheme whose inclusion is a closed immersion is proper over every base over which
-the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`).
+the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`). More generally,
+a scheme with a proper morphism over `S` to a scheme proper over `S` is proper over `S`
+(`AlgebraicGeometry.Scheme.Hom.isProper_over`). A morphism over `S` from a scheme proper over `S`
+to one separated over `S` is proper (`AlgebraicGeometry.Scheme.Hom.isProper_of_isOver`).
 -/
 
 public section
@@ -111,6 +115,17 @@ theorem Scheme.Hom.subsingleton_of_isAffine_of_universallyClosed {K : Type u} [F
     simp [h, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
   exact (key x).trans (hxy ▸ (key y).symm)
 
+/-- In a preconnected scheme with more than one point that is universally closed over a field, no
+affine open is the whole scheme. -/
+theorem IsAffineOpen.ne_top_of_universallyClosed {K : Type u} [Field K] {X : Scheme.{u}}
+    {U : X.Opens} (hU : IsAffineOpen U) (f : X ⟶ Spec (.of K)) [PreconnectedSpace X]
+    [UniversallyClosed f] [Nontrivial X] : U ≠ ⊤ := by
+  rintro rfl
+  -- `IsAffineOpen ⊤` is by definition `IsAffine ↑⊤`.
+  have : IsAffine (⊤ : X.Opens) := hU
+  have : IsAffine X := IsAffine.of_isIso X.topIso.inv
+  exact not_subsingleton X f.subsingleton_of_isAffine_of_universallyClosed
+
 /-- For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral. This is Mathlib's `isIntegral_appTop_of_universallyClosed`
 for the restriction of `f` over `U`. -/
@@ -132,5 +147,17 @@ instance Scheme.Opens.isProper_over {S X : Scheme} [X.Over S] (U : X.Opens)
     [IsClosedImmersion U.ι] [IsProper (X ↘ S)] : IsProper (U.toScheme ↘ S) := by
   rw [← Scheme.Opens.ι_comp_over]
   infer_instance
+
+/-- A scheme with a proper morphism over `S` to a scheme proper over `S` is proper over `S`. -/
+theorem Scheme.Hom.isProper_over {X Y : Scheme} (S : Scheme) [X.Over S] [Y.Over S] (f : X ⟶ Y)
+    [f.IsOver S] [IsProper f] [IsProper (Y ↘ S)] : IsProper (X ↘ S) := by
+  rw [← comp_over f S]
+  infer_instance
+
+/-- A morphism over `S` from a scheme proper over `S` to a scheme separated over `S` is proper. -/
+theorem Scheme.Hom.isProper_of_isOver {X Y : Scheme} (S : Scheme) [X.Over S] [Y.Over S]
+    (f : X ⟶ Y) [f.IsOver S] [IsProper (X ↘ S)] [IsSeparated (Y ↘ S)] : IsProper f := by
+  have : IsProper (f ≫ Y ↘ S) := by rw [comp_over]; infer_instance
+  exact .of_comp f (Y ↘ S)
 
 end AlgebraicGeometry

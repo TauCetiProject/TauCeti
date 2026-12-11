@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Coercive
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.LinearAlgebra.Dimension.FactFinrank
 
 /-!
 # The standard cap metric
@@ -59,6 +60,8 @@ For `V = ℝ³` these are `3 / 2` and `1`.
   standard cap metric is the punctured standard cap metric `dr² + f(r)² g_(Sⁿ)`.
 * `TauCeti.IsStandardCapProfile.scalarCurvature_metric_nonneg`: the standard cap has nonnegative
   scalar curvature.
+* `TauCeti.IsStandardCapProfile.scalarCurvature_metric_pos`: the scalar curvature is positive
+  in ambient dimension at least three.
 * `TauCeti.IsStandardCapProfile.exists_scalarCurvature_metric_eq_round`,
   `TauCeti.IsStandardCapProfile.exists_scalarCurvature_metric_eq_cylinder`: the scalar curvature
   near the tip and on the cylindrical end.
@@ -365,13 +368,6 @@ open Module
 
 variable [FiniteDimensional ℝ V]
 
-omit hf in
-/-- A nontrivial finite-dimensional space has dimension `n + 1` for some `n`, recorded as the
-instance that the polar coordinates on `(0, ∞) × Sⁿ` take. -/
-private theorem exists_fact_finrank_eq_succ [Nontrivial V] :
-    ∃ n : ℕ, Fact (finrank ℝ V = n + 1) :=
-  (Nat.exists_eq_succ_of_ne_zero (finrank_pos (R := ℝ) (M := V)).ne').imp fun _ hn ↦ ⟨hn⟩
-
 /-- The scalar curvature of the standard cap at `r u`, for `r > 0` and `u` in the unit sphere,
 is the scalar curvature of the punctured standard cap at `(r, u)`. -/
 theorem scalarCurvature_metric_coneParametrization {n : ℕ} [Fact (finrank ℝ V = n + 1)]
@@ -389,18 +385,14 @@ theorem exists_scalarCurvature_metric_eq_puncturedMetric {n : ℕ} [Fact (finran
     {x : V} (hx : x ≠ 0) :
     ∃ p : radiusDomain × sphere (0 : V) 1, (p.1 : ℝ) = ‖x‖ ∧
       (hf.metric V).scalarCurvature x = (hf.puncturedMetric (n := n) V).scalarCurvature p := by
-  have hx' : x ∈ range (parametrization ((↑) : sphere (0 : V) 1 → V)) := by
-    rw [Manifold.Cone.range_parametrization_coe_sphere]
-    exact mem_compl_singleton_iff.mpr hx
-  obtain ⟨p, rfl⟩ := hx'
-  exact ⟨p, (Manifold.Cone.norm_parametrization_coe_sphere p).symm,
-    hf.scalarCurvature_metric_coneParametrization p⟩
+  obtain ⟨p, rfl, hp⟩ := Manifold.Cone.exists_parametrization_coe_sphere_eq hx
+  exact ⟨p, hp, hf.scalarCurvature_metric_coneParametrization p⟩
 
 /-- **The standard cap has nonnegative scalar curvature**, also at its tip. -/
 theorem scalarCurvature_metric_nonneg (x : V) : 0 ≤ (hf.metric V).scalarCurvature x := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ((hf.metric V).scalarCurvature_eq_zero_of_subsingleton x).ge
-  obtain ⟨n, _⟩ := exists_fact_finrank_eq_succ (V := V)
+  obtain ⟨n, _⟩ := exists_fact_finrank_eq_succ (R := ℝ) (M := V)
   refine (hf.metric V).le_scalarCurvature_of_dense (dense_compl_singleton 0) (fun y hy ↦ ?_) x
   obtain ⟨p, -, hp⟩ := hf.exists_scalarCurvature_metric_eq_puncturedMetric (n := n) hy
   exact hp ▸ hf.scalarCurvature_puncturedMetric_nonneg p
@@ -413,7 +405,7 @@ theorem exists_scalarCurvature_metric_eq_cylinder :
       (hf.metric V).scalarCurvature x = (finrank ℝ V - 1) * (finrank ℝ V - 2) / 2 := by
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ⟨1, one_pos, fun x hx ↦ by simp [Subsingleton.elim x 0] at hx; linarith⟩
-  obtain ⟨n, hn⟩ := exists_fact_finrank_eq_succ (V := V)
+  obtain ⟨n, hn⟩ := exists_fact_finrank_eq_succ (R := ℝ) (M := V)
   obtain ⟨R, hR, h⟩ := hf.exists_scalarCurvature_puncturedMetric_eq_cylinder (V := V) (n := n)
   refine ⟨R, hR, fun x hx ↦ ?_⟩
   obtain ⟨p, hp, hpx⟩ :=
@@ -432,7 +424,7 @@ theorem exists_scalarCurvature_metric_eq_round :
   · exact ⟨1, one_pos, fun x _ ↦ by
     simp [(hf.metric V).scalarCurvature_eq_zero_of_subsingleton,
       Module.finrank_zero_of_subsingleton]⟩
-  obtain ⟨n, hn⟩ := exists_fact_finrank_eq_succ (V := V)
+  obtain ⟨n, hn⟩ := exists_fact_finrank_eq_succ (R := ℝ) (M := V)
   obtain ⟨r₀, hr₀, h⟩ := hf.exists_scalarCurvature_puncturedMetric_eq_round (V := V) (n := n)
   have hne (x : V) (hx : ‖x‖ < r₀) (hx0 : x ≠ 0) :
       (hf.metric V).scalarCurvature x = finrank ℝ V * (finrank ℝ V - 1) / 4 := by
@@ -446,6 +438,21 @@ theorem exists_scalarCurvature_metric_eq_round :
       Filter.eventually_of_mem (Metric.ball_mem_nhds 0 hr₀) fun y hy hy0 ↦
         hne y (mem_ball_zero_iff.1 hy) hy0
   · exact hne x hx hx0
+
+/-- In ambient dimension at least three the cap has positive scalar curvature at every point. -/
+theorem scalarCurvature_metric_pos (hdim : 3 ≤ finrank ℝ V) (x : V) :
+    0 < (hf.metric V).scalarCurvature x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · obtain ⟨r₀, hr₀, h⟩ := hf.exists_scalarCurvature_metric_eq_round (V := V)
+    rw [h 0 (by simpa only [norm_zero] using hr₀)]
+    have hd : (3 : ℝ) ≤ finrank ℝ V := by exact_mod_cast hdim
+    exact div_pos (mul_pos (by linarith) (by linarith)) (by norm_num)
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨n, hn⟩ := exists_fact_finrank_eq_succ (R := ℝ) (M := V)
+  obtain ⟨p, -, hp⟩ := hf.exists_scalarCurvature_metric_eq_puncturedMetric (n := n) hx
+  have hn₂ : 2 ≤ n := by rw [hn.out] at hdim; omega
+  rw [hp]
+  exact hf.scalarCurvature_puncturedMetric_pos hn₂ p
 
 end ScalarCurvature
 

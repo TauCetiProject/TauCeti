@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Disjoint Morse charts at a critical level
@@ -40,6 +41,9 @@ in such charts has no critical value other than `c`.
 
 * `TauCeti.IsMorse.exists_admissible_morseCharts`: the compatible choice of the width `ε` and of
   disjoint normalized Morse charts at all critical points on the level `f⁻¹(c)`.
+* `TauCeti.IsMorse.exists_morseCharts_of_isCompact`: such charts with the compact band
+  `f⁻¹[c - ε, c + ε]` and its critical points covered by the chart sources, the hypotheses of
+  Milnor's constructions.
 * `PartialDiffeomorph.eq_of_mem_criticalPoints_of_mem_source`: a critical point in a normal-form
   chart lies on the critical level.
 
@@ -103,6 +107,35 @@ theorem IsMorse.exists_admissible_morseCharts [T2Space M] (hf : IsMorse I f) {c 
   · linarith [min_le_left ε₁ (r ^ 2 / 2)]
   · rw [Real.sqrt_le_left hr.le]
     linarith [min_le_right ε₁ (r ^ 2 / 2)]
+
+/-- **Admissible Morse charts on a compact band.** Let `f` be a Morse function on a Hausdorff
+manifold whose band `f⁻¹[c - δ, c + δ]` is compact, for some `0 < δ`. Then the critical points on
+the level `f⁻¹(c)` are finite, and there are a width `0 < ε ≤ δ` and normalized Morse charts `ψ p`
+at these points, with pairwise disjoint sources, `ψ p p = 0`, the closed ball of radius `√(2ε)` in
+their targets, and in which `f = c - Σ_{i < λ} (ψ p)ᵢ² + Σ_{i ≥ λ} (ψ p)ᵢ²`, where `λ` is the Morse
+index of `f` at `p`, such that the band `f⁻¹[c - ε, c + ε]` is compact and its critical points lie
+in the chart sources. These are the hypotheses of Milnor's constructions for given charts. -/
+theorem IsMorse.exists_morseCharts_of_isCompact [T2Space M] (hf : IsMorse I f) {c δ : ℝ}
+    (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
+    Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) ∧ ∃ ε, 0 < ε ∧ ε ≤ δ ∧
+      ∃ ψ : ↥(criticalPoints I f ∩ f ⁻¹' {c}) →
+          PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) M
+            (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) ∞,
+        Pairwise (Disjoint on fun p ↦ (ψ p).source) ∧ (∀ p, ↑p ∈ (ψ p).source ∧ ψ p p = 0) ∧
+        (∀ p, closedBall 0 √(2 * ε) ⊆ (ψ p).target) ∧
+        (∀ p, ∀ y ∈ (ψ p).source,
+          f y = c + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ p y i ^ 2) ∧
+        IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
+        criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ p, (ψ p).source := by
+  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
+    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
+  simp only [forall_and] at hψp
+  obtain ⟨hmem, -, hzero, hball, hψf⟩ := hψp
+  exact ⟨(hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype, ε, hε, hεδ, ψ, hψ,
+    fun p ↦ ⟨hmem p, hzero p⟩, hball, hψf,
+    hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
+      (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))),
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, hmem _⟩⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in
 /-- **A critical point in a normal-form chart lies on the critical level.** If

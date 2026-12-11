@@ -23,6 +23,8 @@ of a preconnected space from second-countable pieces with countably many neighbo
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
 * `TauCeti.secondCountableTopology_of_isOpen_cover`: a preconnected space covered by open
   second-countable subsets, each meeting only countably many cover members, is second countable.
+* `TauCeti.secondCountableTopology_union`: the union of two open second-countable subsets is
+  second countable.
 * `TauCeti.secondCountableTopology_of_preimage_isOpen_cover`: a preconnected space mapping into a
   second-countable space whose image is covered by open sets with preimages covered by pairwise
   disjoint open second-countable pieces is second countable.
@@ -181,6 +183,24 @@ theorem secondCountableTopology_of_preimage_isOpen_cover [PreconnectedSpace E]
       (fun j₁ _ j₂ _ hne ↦ (hSd i.val hne).preimage _)
       (fun j _ ↦ (hSo i.val j).preimage continuous_subtypeVal)
       (fun j ⟨e, he, he'⟩ ↦ ⟨⟨e, he⟩, he'⟩)
+
+/-- The union of two open subsets that are second countable in the subspace topology is second
+countable. -/
+theorem secondCountableTopology_union {X : Type*} [TopologicalSpace X] {s t : Set X}
+    (hs : IsOpen s) (ht : IsOpen t) [SecondCountableTopology s] [SecondCountableTopology t] :
+    SecondCountableTopology ↥(s ∪ t) := by
+  -- Cover `s ∪ t` by the preimages of `s` and `t`, each homeomorphic to `s` or `t`.
+  have (b : Bool) : SecondCountableTopology
+      ↥(cond b (Subtype.val ⁻¹' s : Set ↥(s ∪ t)) (Subtype.val ⁻¹' t)) := by
+    cases b
+    · exact ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict t
+        fun x ↦ x.property).secondCountableTopology
+    · exact ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict s
+        fun x ↦ x.property).secondCountableTopology
+  refine secondCountableTopology_of_countable_cover
+    (U := fun b ↦ cond b (Subtype.val ⁻¹' s : Set ↥(s ∪ t)) (Subtype.val ⁻¹' t))
+    (fun b ↦ by cases b <;> exact IsOpen.preimage continuous_subtypeVal ‹_›) ?_
+  rw [← union_eq_iUnion, ← preimage_union, Subtype.coe_preimage_self]
 
 /-- Let `V` be an open cover, indexed by a well-founded trichotomous order, of a subset `t` of
 `X` that is second countable in the subspace topology. Choosing for each point of `t` the least

@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
+public import TauCeti.RepresentationTheory.Symmetric.Relabel
+public import TauCeti.Combinatorics.Young.Partitions
+public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy
 
 /-!
 # Young subgroups as standard parabolic subgroups of `Sₙ`
@@ -46,6 +50,8 @@ and `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`.
   subgroup is the product of the quantum factorials of the parts of `μ`.
 * `TauCeti.isMinimalCosetRep_youngParabolicSet_iff`: `d` is a minimal left-coset representative for
   `youngParabolicSet μ` if and only if `d` is strictly increasing on each block of `μ`.
+* `TauCeti.mem_youngParabolicSet_iff_forall_ne`: `i ∈ youngParabolicSet μ` exactly when `i + 1` is
+  not a partial sum of the decreasing parts of `μ`.
 
 ## References
 
@@ -72,6 +78,13 @@ noncomputable def youngParabolicSet {n : ℕ} (μ : n.Partition) : Set (Fin (n -
 theorem mem_youngParabolicSet_iff {n : ℕ} (μ : n.Partition) (i : Fin (n - 1)) :
     i ∈ youngParabolicSet μ ↔ youngBlock μ (strand i) = youngBlock μ (strandSucc i) :=
   mem_levelParabolicSet
+
+/-- Strands `i` and `i + 1` share a `μ`-block exactly when `i + 1` is not a partial sum of the
+decreasingly sorted parts of `μ`. -/
+theorem mem_youngParabolicSet_iff_forall_ne {n : ℕ} (μ : n.Partition) (i : Fin (n - 1)) :
+    i ∈ youngParabolicSet μ ↔ ∀ k, ((μ.parts.sort (· ≥ ·)).take k).sum ≠ i + 1 := by
+  rw [youngParabolicSet, ← levelParabolicSet_comp Fin.val_injective]
+  exact mem_levelParabolicSet_iff_forall_ne (fun x k ↦ youngBlock_lt_iff μ x k) i
 
 /-- An adjacent transposition belongs to `youngSubgroup μ` if and only if its index lies in
 `youngParabolicSet μ`. -/
@@ -221,5 +234,66 @@ theorem isMinimalCosetRep_youngParabolicSet_iff {n : ℕ} (μ : n.Partition)
       ∀ ⦃x y : Fin n⦄, youngBlock μ x = youngBlock μ y → x < y → d x < d y := by
   rw [youngParabolicSet, isMinimalCosetRep_levelParabolicSet_iff (youngBlock_mono μ)]
   exact ⟨fun h _ _ hblk hxy ↦ h hxy hblk, fun h _ _ hxy hblk ↦ h hblk hxy⟩
+
+/-! ### Relabelling standard tableaux and row-column disjointness -/
+
+open YoungTableau
+
+/-- The adjacent row generators of the row-reading tableau are exactly the Young generators. -/
+@[simp]
+theorem _root_.YoungDiagram.levelParabolicSet_rowIndex_rowSuperstandard (μ : YoungDiagram) :
+    levelParabolicSet (rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau) =
+      youngParabolicSet (shapePartition μ) := by
+  have h : rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau =
+      Fin.val ∘ youngBlock (shapePartition μ) :=
+    funext (YoungTableau.rowIndex_rowSuperstandard μ)
+  rw [h, youngParabolicSet]
+  exact levelParabolicSet_comp Fin.val_injective _
+
+/-- Relabelling between standard tableaux preserves the order of labels in each source row,
+so it is minimal for the adjacent row parabolic. -/
+theorem StandardYoungTableau.isMinimalCosetRep_relabelPerm_rowIndex {μ : YoungDiagram}
+    (s t : StandardYoungTableau μ) :
+    (permCoxeterSystem μ.card).IsMinimalCosetRep (levelParabolicSet (rowIndex s.toTableau))
+      (relabelPerm s.toTableau t.toTableau) := by
+  apply isMinimalCosetRep_levelParabolicSet_of_lt
+  intro x y hxy hrow
+  have hcol := (s.lt_iff_colIndex_lt hrow).mp hxy
+  simp only [relabelPerm_apply]
+  apply t.lt_of_colIndex_lt
+  · simpa only [rowIndex_apply, ← rowIndex_def] using hrow
+  · simpa only [colIndex_apply, ← colIndex_def] using hcol
+
+/-- Relabelling between standard tableaux preserves the order of labels in each source column,
+so it is minimal for the adjacent column parabolic. -/
+theorem StandardYoungTableau.isMinimalCosetRep_relabelPerm_colIndex {μ : YoungDiagram}
+    (s t : StandardYoungTableau μ) :
+    (permCoxeterSystem μ.card).IsMinimalCosetRep (levelParabolicSet (colIndex s.toTableau))
+      (relabelPerm s.toTableau t.toTableau) := by
+  apply isMinimalCosetRep_levelParabolicSet_of_lt
+  intro x y hxy hcol
+  have hrow := (s.lt_iff_rowIndex_lt hcol).mp hxy
+  simp only [relabelPerm_apply]
+  apply t.lt_of_rowIndex_lt
+  · simpa only [colIndex_apply, ← colIndex_def] using hcol
+  · simpa only [rowIndex_apply, ← rowIndex_def] using hrow
+
+/-- The adjacent row parabolic of a tableau is disjoint from the column parabolic of any
+same-shape tableau transported along their relabelling permutation. Standardness is unnecessary. -/
+theorem YoungTableau.disjoint_parabolic_rowIndex_map_conj_relabelPerm {μ : YoungDiagram}
+    (s t : YoungTableau μ) :
+    Disjoint ((permCoxeterSystem μ.card).parabolic (levelParabolicSet (rowIndex s)))
+      (((permCoxeterSystem μ.card).parabolic (levelParabolicSet (colIndex t))).map
+        (MulAut.conj (relabelPerm t s)).toMonoidHom) := by
+  have hconj : (colSubgroup t).map (MulAut.conj (relabelPerm t s)).toMonoidHom =
+      colSubgroup s := by
+    rw [← colSubgroup_relabel, relabel_relabelPerm]
+  apply (disjoint_rowSubgroup_colSubgroup s).mono
+  · rw [rowSubgroup_def]
+    exact parabolic_levelParabolicSet_le_fiberSubgroup _
+  · rw [← hconj]
+    apply Subgroup.map_mono
+    rw [colSubgroup_def]
+    exact parabolic_levelParabolicSet_le_fiberSubgroup _
 
 end TauCeti

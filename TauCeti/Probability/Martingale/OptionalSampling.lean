@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.OptionalStopping
+import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
-# Conditional optional sampling for supermartingales
+# Conditional optional sampling for supermartingales and norms of stopped martingales
 
 `MeasureTheory.Supermartingale.stoppedProcess` shows that stopping a real supermartingale
 at a stopping time preserves the supermartingale property for a sigma-finite filtration.
@@ -17,6 +20,19 @@ at a stopping time preserves the supermartingale property for a sigma-finite fil
 expectation of a bounded stopped value with the process at a deterministic lower time.
 The bounds on the stopping time need only hold almost surely, and no sigma-finiteness
 assumption is needed.
+`MeasureTheory.IsStoppingTime.integrable_stoppedValue_of_ae_le` gives integrability
+of a stopped value using only integrability up to its almost-sure bound.
+`MeasureTheory.integrable_stoppedValue_hittingBtwn` gives integrability of the value of a
+process at its first entrance into a measurable set between two times, assuming only
+integrability of the process at the times this hitting time can take, not that it is adapted or
+measurable.
+`MeasureTheory.Martingale.setLIntegral_eNorm_stoppedValue_le` shows that, on every set of the
+stopped σ-algebra, the integrated norm of a Banach-valued martingale at a bounded stopping time
+is at most the integrated norm at the bound.
+`MeasureTheory.IsStoppingTime.integral_stoppedValue_eq_of_condExp_ae_eq` shows that the expected
+value of a process at a bounded stopping time depends only on the conditional expectations of its
+values given the filtration at the same time, so a reward that is not adapted can be replaced by
+an adapted one with the same expected value at every bounded stopping time.
 -/
 
 public section
@@ -71,5 +87,102 @@ theorem Supermartingale.condExp_stoppedValue_ae_le (hV : Supermartingale V ℱ �
     filter_upwards [hle, condExp_congr_ae (m := ℱ n) hright, hleft] with ω hω hEq hVal using
       hEq ▸ hVal ▸ hω
   · simpa only [condExp_of_not_sigmaFinite (ℱ.le n) hfin] using hV.condExp_ae_le (le_refl n)
+
+/-- The value at a stopping time `τ` almost surely bounded by `N` is integrable if
+the process `u` is integrable at every time up to `N`. -/
+theorem IsStoppingTime.integrable_stoppedValue_of_ae_le {E : Type*} [NormedAddCommGroup E]
+    {u : ℕ → Ω → E} (hτ : IsStoppingTime ℱ τ) (hint : ∀ k ≤ N, Integrable (u k) μ)
+    (hN : ∀ᵐ ω ∂μ, τ ω ≤ (N : WithTop ℕ)) : Integrable (stoppedValue u τ) μ := by
+  -- Freeze the process at `N` to apply integrability of the stopped process.
+  refine (integrable_stoppedProcess hτ (u := fun k ↦ u (min k N))
+    (fun k ↦ hint _ (min_le_right k N)) N).congr ?_
+  filter_upwards [hN] with ω hω
+  rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
+  exact congrArg (fun k ↦ u k ω) (min_eq_left (WithTop.untopA_le hω))
+
+/-- The value of a process `u` at the first time in `[n, N]` at which it enters a measurable set,
+or at time `N` if there is none, is integrable as soon as `u k` is integrable at every time `k`
+between `min n N` and `N`, the only times this hitting time can take. No measurability of `u` is
+assumed beyond the almost everywhere strong measurability that integrability gives. -/
+theorem integrable_stoppedValue_hittingBtwn {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {u : ℕ → Ω → E}
+    (hint : ∀ k, min n N ≤ k → k ≤ N → Integrable (u k) μ) {s : Set E} (hs : MeasurableSet s) :
+    Integrable (stoppedValue u fun ω ↦ (↑(hittingBtwn u s n N ω) : WithTop ℕ)) μ := by
+  classical
+  -- A strongly measurable process equal to `u` almost everywhere at the times `min n N, …, N`
+  -- and to `0` at all other times.
+  let v : ℕ → Ω → E := fun k ↦
+    if h : min n N ≤ k ∧ k ≤ N then (hint k h.1 h.2).aestronglyMeasurable.mk (u k) else 0
+  have hvsm (k : ℕ) : StronglyMeasurable (v k) := by
+    by_cases h : min n N ≤ k ∧ k ≤ N
+    · simpa only [v, dite_eq_left h] using
+        (hint k h.1 h.2).aestronglyMeasurable.stronglyMeasurable_mk
+    · simpa only [v, dite_eq_right h] using
+        (stronglyMeasurable_zero : StronglyMeasurable (0 : Ω → E))
+  have huv (k : ℕ) (h : min n N ≤ k ∧ k ≤ N) : u k =ᵐ[μ] v k := by
+    simpa only [v, dite_eq_left h] using (hint k h.1 h.2).aestronglyMeasurable.ae_eq_mk
+  have hvint (k : ℕ) : Integrable (v k) μ := by
+    by_cases h : min n N ≤ k ∧ k ≤ N
+    · exact (hint k h.1 h.2).congr (huv k h)
+    · simpa only [v, dite_eq_right h] using integrable_zero Ω E μ
+  have hvu : ∀ᵐ ω ∂μ, ∀ k, min n N ≤ k → k ≤ N → v k ω = u k ω := by
+    refine ae_all_iff.2 fun k ↦ ?_
+    by_cases h : min n N ≤ k ∧ k ≤ N
+    · filter_upwards [huv k h] with ω hω using fun _ _ ↦ hω.symm
+    · exact ae_of_all _ fun _ hk hk' ↦ absurd ⟨hk, hk'⟩ h
+  have hτ : IsStoppingTime (Filtration.natural v hvsm)
+      fun ω ↦ (↑(hittingBtwn v s n N ω) : WithTop ℕ) :=
+    (Filtration.stronglyAdapted_natural hvsm).adapted.isStoppingTime_hittingBtwn hs
+  refine (hτ.integrable_stoppedValue_of_ae_le (fun k _ ↦ hvint k)
+    (ae_of_all _ fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω))).congr ?_
+  filter_upwards [hvu] with ω hω
+  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn v s n N ω)),
+    stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn u s n N ω)),
+    hittingBtwn_congr fun k hk ↦ hω k ((min_le_left n N).trans hk)]
+  refine hω _ ?_ (hittingBtwn_le ω)
+  rcases le_total n N with hnN | hNn
+  · exact (min_le_left n N).trans (le_hittingBtwn hnN ω)
+  · exact (hittingBtwn_of_le hNn).symm ▸ min_le_right n N
+
+/-- On a set `s` of the σ-algebra of a stopping time `τ` bounded by `n`, the integrated norm of a
+martingale at `τ` is at most its integrated norm at time `n`. -/
+theorem Martingale.setLIntegral_eNorm_stoppedValue_le {ι E : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [Countable ι] [Nonempty ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+    {f : ι → Ω → E} {τ : Ω → WithTop ι} {n : ι} (hf : Martingale f ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) (hτ_le : ∀ ω, τ ω ≤ n)
+    [SigmaFinite (μ.trim (hτ.measurableSpace_le_of_le hτ_le))] {s : Set Ω}
+    (hs : MeasurableSet[hτ.measurableSpace] s) :
+    ∫⁻ ω in s, ‖stoppedValue f τ ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ := by
+  have hae := hf.stoppedValue_ae_eq_condExp_of_le_const hτ hτ_le
+  rw [setLIntegral_congr_fun_ae (hτ.measurableSpace_le_of_le hτ_le _ hs)
+      (hae.mono fun ω hω _ ↦ by rw [hω]),
+    ← ofReal_integral_norm_eq_lintegral_eNorm integrable_condExp.integrableOn,
+    ← ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable n).integrableOn]
+  exact ENNReal.ofReal_le_ofReal (setIntegral_norm_condExp_le hs _)
+
+/-- The expected value of a process `Z` at a stopping time `τ` bounded by `N` depends only on the
+conditional expectations of `Z i` given `ℱ i`: if `μ[Z i | ℱ i] = Y i` almost everywhere for every
+`i ≤ N`, then `Z` and `Y` have the same expected value at `τ`. -/
+theorem IsStoppingTime.integral_stoppedValue_eq_of_condExp_ae_eq {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
+    {Z Y : ℕ → Ω → E} (hτ : IsStoppingTime ℱ τ) (hτN : ∀ ω, τ ω ≤ N)
+    (hZ : ∀ i ≤ N, Integrable (Z i) μ) (hY : ∀ i ≤ N, μ[Z i | ℱ i] =ᵐ[μ] Y i) :
+    ∫ ω, stoppedValue Z τ ω ∂μ = ∫ ω, stoppedValue Y τ ω ∂μ := by
+  have hYint : ∀ i ≤ N, Integrable (Y i) μ := fun i hi ↦ integrable_condExp.congr (hY i hi)
+  have hmeasℱ : ∀ i : ℕ, MeasurableSet[ℱ i] {ω | τ ω = i} := fun i ↦ by
+    rw [Nat.cast_withTop]
+    exact hτ.measurableSet_eq i
+  have hmeas : ∀ i : ℕ, MeasurableSet {ω | τ ω = i} := fun i ↦ ℱ.le i _ (hmeasℱ i)
+  simp only [stoppedValue_eq hτN, Finset.sum_apply]
+  rw [integral_finsetSum _ fun i hi ↦
+      (hZ i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).indicator (hmeas i),
+    integral_finsetSum _ fun i hi ↦
+      (hYint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).indicator (hmeas i)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hiN := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  rw [integral_indicator (hmeas i), integral_indicator (hmeas i),
+    ← setIntegral_condExp (ℱ.le i) (hZ i hiN) (hmeasℱ i)]
+  exact setIntegral_congr_ae (hmeas i) ((hY i hiN).mono fun ω hω _ ↦ hω)
 
 end MeasureTheory

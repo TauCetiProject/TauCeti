@@ -160,7 +160,7 @@ theorem IsMaximalTorus.exists_mem_sameSideChamber_map_conj_stabilizer_eq (hT : I
     ⟨_, hg⟩
   obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
   refine ⟨_, hw, n * g, ?_⟩
-  rw [Subgroup.coe_weylAdjointRepresentation_mk_apply, ← LieEquiv.trans_apply, ← Ad_mul,
+  rw [Subgroup.coe_weylAdjointRepresentation_mk_apply, ← mul_apply_eq_comp, ← map_mul,
     stabilizer_continuousAdjointRepresentation_Ad]
 
 section Connected

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -53,6 +54,10 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
 * `TauCeti.Manifold.exists_isNormalDomain_ball_with_isCompact_riemannianExp_image_closedBall`:
   a smaller closed tangent ball inside a larger normal ball has compact exponential image.
 * `TauCeti.Manifold.IsNormalDomain.isOpen_image`: a normal neighbourhood is open.
+* `TauCeti.Manifold.IsNormalDomain.riemannianExp_ne`: on a normal domain, `exp_p v ≠ p` for a
+  nonzero vector `v`.
+* `TauCeti.Manifold.IsNormalDomain.riemannianExp_smul_ne`: on a tangent ball inside a normal
+  domain, `exp_p (t v) ≠ p` for a unit vector `v` and `0 < t` less than the radius.
 * `TauCeti.Manifold.IsNormalDomain.injective_mfderiv_riemannianExp`: the differential of the
   exponential map is injective on a normal domain.
 * `TauCeti.Manifold.IsNormalDomain.contDiffOn_norm_angular_riemannianExp`: the length of the
@@ -175,6 +180,14 @@ theorem smul_mem_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     ∀ t ∈ Icc (0 : ℝ) 1, t • v ∈ U :=
   fun _ ht ↦ h.smul_mem hv ht.1 ht.2
 
+/-- If `r • v` belongs to a normal domain and `r > 0`, then `t • v` belongs to it for every
+`t ∈ Icc 0 r`. -/
+theorem smul_mem_Icc_of_smul_mem (h : IsNormalDomain I M p U) (hr : 0 < r) (hv : r • v ∈ U) :
+    ∀ t ∈ Icc (0 : ℝ) r, t • v ∈ U := by
+  intro t ht
+  simpa only [smul_smul, div_mul_cancel₀ _ hr.ne'] using
+    h.smul_mem hv (div_nonneg ht.1 hr.le) ((div_le_one hr).2 ht.2)
+
 /-- **The radial geodesic of a normal domain is defined up to time one.**  The maximal geodesic
 from `p` with initial velocity a vector `v` of a normal domain exists on `[0, 1]`; by
 `riemannianExp_smul` its value at `t` is the exponential of `t • v`. -/
@@ -292,6 +305,19 @@ theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (h
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=
   ⟨0, h.zero_mem, riemannianExp_zero p⟩
+
+/-- On a normal domain, the exponential image of a nonzero vector is not the base point `p`. -/
+theorem riemannianExp_ne (h : IsNormalDomain I M p U) (hv : v ∈ U) (hv0 : v ≠ 0) :
+    riemannianExp I M p v ≠ p := by
+  simpa only [riemannianExp_zero] using (h.injOn.ne_iff hv h.zero_mem).2 hv0
+
+/-- On a tangent ball inside a normal domain, the exponential image of a nonzero vector `t • v`
+with `‖v‖ = 1` and `0 < t < r` is not the base point `p`. -/
+theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hv : ‖v‖ = 1) (ht : 0 < t) (htr : t < r) :
+    riemannianExp I M p (t • v) ≠ p :=
+  h.riemannianExp_ne (hU (smul_mem_ball_zero_of_norm_eq_one hv ht.le htr))
+    (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [hv]; exact one_ne_zero)))
 
 /-- A normal neighbourhood is a neighbourhood of the base point. -/
 theorem image_mem_nhds (h : IsNormalDomain I M p U) :
@@ -792,33 +818,16 @@ theorem hasFDerivAt_riemannianLog_comp_riemannianExp_zero {f : M → N} {p : M}
     HasFDerivAt (fun u ↦ riemannianLog J N (f p) V (f (riemannianExp I M p u)))
       (mfderiv I J f p) 0 := by
   set L : N → TangentSpace J (f p) := riemannianLog J N (f p) V
-  set Ψ : TangentSpace I p → TangentSpace J (f p) := (L ∘ f) ∘ riemannianExp I M p
   have hL : MDifferentiableAt J 𝓘(ℝ, TangentSpace J (f p)) L (f p) :=
     hN.mdifferentiableAt_riemannianLog hN.self_mem_image
-  have hexp : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 :=
-    (contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt (by simp)
   have hLf : MDifferentiableAt I 𝓘(ℝ, TangentSpace J (f p)) (L ∘ f) p := hL.comp p hf
-  have hΨ_diff : DifferentiableAt ℝ Ψ 0 :=
-    mdifferentiableAt_iff_differentiableAt.1 (hLf.comp_of_eq 0 hexp (riemannianExp_zero p))
-  have hfderiv : fderiv ℝ Ψ 0 = mfderiv I J f p := by
+  have h := hasFDerivAt_comp_riemannianExp_zero hLf
+  have hderiv : mvfderiv I (L ∘ f) p = mfderiv I J f p := by
     ext v
-    let v₀ : TangentSpace 𝓘(ℝ, TangentSpace I p) (0 : TangentSpace I p) :=
-      (NormedSpace.fromTangentSpace (0 : TangentSpace I p)).symm v
-    calc fderiv ℝ Ψ 0 v
-        = mvfderiv 𝓘(ℝ, TangentSpace I p) Ψ 0 v₀ := by
-            rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply,
-              ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
-      _ = mvfderiv I (L ∘ f) p (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v₀) :=
-            mvfderiv_comp_apply_of_eq 0 hLf hexp (riemannianExp_zero p) v₀
-      _ = mvfderiv I (L ∘ f) p v :=
-            congrArg (mvfderiv I (L ∘ f) p) <|
-              (congrArg (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0)
-                (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) (0 : TangentSpace I p) v)).trans
-                (mfderiv_riemannianExp_apply_zero (I := I) p v)
-      _ = mfderiv I J f p v := by
-            rw [mvfderiv_comp_apply p hL hf v, hN.mvfderiv_riemannianLog_self,
-              ContinuousLinearMap.id_apply]
-  exact hfderiv ▸ hΨ_diff.hasFDerivAt
+    rw [mvfderiv_comp_apply p hL hf v, hN.mvfderiv_riemannianLog_self,
+      ContinuousLinearMap.id_apply]
+  rw [hderiv] at h
+  exact h
 
 end MDifferentiableAt
 

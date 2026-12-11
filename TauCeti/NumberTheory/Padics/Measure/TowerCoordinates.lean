@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra.Basic
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.NumberTheory.Padics.QuotientTower
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Tower
 

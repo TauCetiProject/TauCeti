@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.U
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Local
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Unramified
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Unramified local Tate duality for elliptic torsion and isogeny kernels
@@ -76,9 +77,10 @@ theorem mem_unramifiedTorsionCohomology_iff_forall_localTateWeilPairing_eq_zero
           0 := by
   have hm : IsUnit (m : K) := FinitePadicExtension.isUnit_natCast_of_not_dvd p hpm
   have : NeZero m := hm.neZero_natCast
+  have hM (P : W.TorsionCoeff m) : m • P = 0 := AddSubgroup.torsionBy.nsmul P
+  have hpM := AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpm hM
   simp only [unramifiedTorsionCohomology_eq_unramifiedH1]
-  exact mem_unramifiedH1_iff_forall_pairing_eq_zero p hpm
-    (fun P : W.TorsionCoeff m ↦ AddSubgroup.torsionBy.nsmul P)
+  exact mem_unramifiedH1_iff_forall_pairing_eq_zero p hpM hM
     (W.torsionCoeffWeilDual m hm) (W.torsionCoeffWeilDual_bijective m hm)
     (explicitH2MuEquivZMod K hm).toAddMonoidHom
     (explicitH2MuEquivZMod K hm).injective
@@ -125,9 +127,11 @@ theorem mem_unramifiedKerCohomology_iff_forall_localTateKerWeilPairing_eq_zero
           0 := by
   have hn : IsUnit (φ.degree : K) := FinitePadicExtension.isUnit_natCast_of_not_dvd p hpn
   have : NeZero φ.degree := hn.neZero_natCast
+  have hM := φ.degree_nsmul_kerCoeff_eq_zero
+  have hpM := AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM
   simp only [unramifiedKerCohomology_eq_unramifiedH1]
-  exact mem_unramifiedH1_iff_forall_pairing_eq_zero p hpn
-    φ.degree_nsmul_kerCoeff_eq_zero (φ.kerCoeffWeilDual hn) (φ.kerCoeffWeilDual_bijective hn)
+  exact mem_unramifiedH1_iff_forall_pairing_eq_zero p hpM hM
+    (φ.kerCoeffWeilDual hn) (φ.kerCoeffWeilDual_bijective hn)
     (explicitH2MuEquivZMod K hn).toAddMonoidHom
     (explicitH2MuEquivZMod K hn).injective
     (φ.localTateKerWeilPairing hn)
@@ -155,9 +159,11 @@ theorem mem_unramifiedKerCohomology_dual_iff_forall_localTateKerWeilPairing_eq_z
           0 := by
   have hn : IsUnit (φ.degree : K) := FinitePadicExtension.isUnit_natCast_of_not_dvd p hpn
   have : NeZero φ.degree := hn.neZero_natCast
+  have hM := φ.degree_nsmul_kerCoeff_eq_zero
+  have hpM := AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM
   simp only [unramifiedKerCohomology_eq_unramifiedH1]
-  exact mem_unramifiedH1_right_iff_forall_pairing_eq_zero p hpn
-    φ.degree_nsmul_kerCoeff_eq_zero (φ.kerCoeffWeilDual hn) (φ.kerCoeffWeilDual_bijective hn)
+  exact mem_unramifiedH1_right_iff_forall_pairing_eq_zero p hpM hM
+    (φ.kerCoeffWeilDual hn) (φ.kerCoeffWeilDual_bijective hn)
     (explicitH2MuEquivZMod K hn).toAddMonoidHom
     (explicitH2MuEquivZMod K hn).injective
     (φ.localTateKerWeilPairing hn)

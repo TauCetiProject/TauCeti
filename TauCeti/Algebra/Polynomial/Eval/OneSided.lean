@@ -12,6 +12,7 @@ public import TauCeti.Data.Nat.Factorial.NatCast
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Analysis.Polynomial.SignRight
 import Mathlib.Basic.Sign.Basic
+import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Algebra.Order.Field
 
 /-! # One-sided polynomial signs
@@ -25,7 +26,10 @@ Both signs are zero for the zero polynomial. Over any ordered field they agree
 with evaluation on sufficiently small open intervals on the appropriate side.
 No completeness or Archimedean assumption is needed. The two signs agree exactly when the root
 multiplicity is even, so a nonzero polynomial changes sign at a point exactly when its root
-multiplicity there is odd.
+multiplicity there is odd. In particular, every root of a polynomial that is nonnegative on an
+ordered field has even multiplicity (`Polynomial.even_rootMultiplicity_of_forall_eval_nonneg`), and
+such a polynomial is divisible by `(X - C a) ^ 2` at each of its roots `a`
+(`Polynomial.sq_dvd_of_forall_eval_nonneg_of_isRoot`).
 
 Over a domain, the one-sided signs of the derivative at `a` are those of the increment
 `p - p(a)` on the right and their negatives on the left. In particular, at a root the
@@ -438,6 +442,35 @@ theorem exists_sign_eval_derivative (p : R[X]) (a : R) :
       ← hL₂ x ⟨(le_max_right _ _).trans_lt hx.1, hx.2⟩, eval_sub, eval_C]
   · rw [hR₁ x ⟨hx.1, hx.2.trans_le (min_le_left _ _)⟩, derivSignRight_derivative,
       ← hR₂ x ⟨hx.1, hx.2.trans_le (min_le_right _ _)⟩, eval_sub, eval_C]
+
+/-- Over an ordered field, every root of a polynomial that is nonnegative everywhere has even
+multiplicity. -/
+theorem even_rootMultiplicity_of_forall_eval_nonneg {p : R[X]} (hp : ∀ x, 0 ≤ p.eval x) (a : R) :
+    Even (p.rootMultiplicity a) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  by_contra hodd
+  obtain ⟨l, u, hl, hu, h⟩ :=
+    (odd_rootMultiplicity_iff_exists_sign_eval_eq_neg hp0 a).1 (Nat.not_even_iff_odd.1 hodd)
+  -- Values of opposite signs that are both nonnegative vanish, so `p` vanishes on `Ioo l a`.
+  obtain ⟨y, hay, hyu⟩ := exists_between hu
+  refine hp0 (eq_zero_of_infinite_isRoot p ((Ioo_infinite hl).mono fun x hx ↦ ?_))
+  refine mem_ofPred.2 (IsRoot.def.2 (sign_eq_zero_iff.1 ?_))
+  have hx' := sign_nonneg_iff.2 (hp x)
+  have hy' := sign_nonneg_iff.2 (hp y)
+  have hxy := h x hx y ⟨hay, hyu⟩
+  revert hxy hx' hy'
+  cases sign (p.eval x) <;> cases sign (p.eval y) <;> decide
+
+/-- Over an ordered field, a polynomial that is nonnegative everywhere is divisible by
+`(X - C a) ^ 2` at each of its roots `a`. -/
+theorem sq_dvd_of_forall_eval_nonneg_of_isRoot {p : R[X]} (hp : ∀ x, 0 ≤ p.eval x) {a : R}
+    (ha : p.IsRoot a) : (X - C a) ^ 2 ∣ p := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact dvd_zero _
+  obtain ⟨k, hk⟩ := even_rootMultiplicity_of_forall_eval_nonneg hp a
+  have h1 := (rootMultiplicity_pos hp0).2 ha
+  exact (pow_dvd_pow _ (by omega)).trans (pow_rootMultiplicity_dvd p a)
 
 end OrderedField
 

@@ -200,4 +200,48 @@ theorem bilinOfFinrankLtL_flip (hp : 1 < p) (hkp : (finrank ℝ E : ℝ) < k * p
   (eq_bilinOfFinrankLtL_iff hp hkp B).2 <| by
     simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp B.flip v u
 
+/-- For a complex bilinear map `B`, the product `bilinOfFinrankLtL k hp hkp B` of the underlying
+real bilinear map is complex linear in its first factor. -/
+theorem bilinOfFinrankLtL_bilinearRestrictScalars_smul_left (hp : 1 < p)
+    (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (c : ℂ) (u : H^{k, p}(E, F))
+    (v : H^{k, p}(E, G)) :
+    bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) (c • u) v =
+      c • bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v := by
+  refine ((eq_bilinOfFinrankLtL_iff hp hkp _).2 ?_).symm
+  filter_upwards [Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k)
+      (bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v)),
+    coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v,
+    Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k) u)] with x h₁ h₂ h₃
+  simp [h₁, h₂, h₃]
+
+/-- For a complex bilinear map `B`, the product `bilinOfFinrankLtL k hp hkp B` of the underlying
+real bilinear map is complex linear in its second factor. -/
+theorem bilinOfFinrankLtL_bilinearRestrictScalars_smul_right (hp : 1 < p)
+    (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (c : ℂ) (u : H^{k, p}(E, F))
+    (v : H^{k, p}(E, G)) :
+    bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u (c • v) =
+      c • bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v := by
+  refine ((eq_bilinOfFinrankLtL_iff hp hkp _).2 ?_).symm
+  filter_upwards [Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k)
+      (bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v)),
+    coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v,
+    Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k) v)] with x h₁ h₂ h₃
+  simp [h₁, h₂, h₃]
+
+/-- The products of two orders and exponents agree: if `u₀ ∈ H^{k₀,p₀}` and `u₁ ∈ H^{k₁,p₁}` are
+the same tempered distribution, and so are `v₀` and `v₁`, then so are the products
+`bilinOfFinrankLtL k₀ hp₀ hkp₀ B u₀ v₀` and `bilinOfFinrankLtL k₁ hp₁ hkp₁ B u₁ v₁`. -/
+theorem toDistr_bilinOfFinrankLtL_eq_toDistr_bilinOfFinrankLtL {k₀ k₁ : ℕ} {p₀ p₁ : ℝ≥0}
+    [Fact (1 ≤ (p₀ : ℝ≥0∞))] [Fact (1 ≤ (p₁ : ℝ≥0∞))] (hp₀ : 1 < p₀)
+    (hkp₀ : (finrank ℝ E : ℝ) < k₀ * p₀) (hp₁ : 1 < p₁) (hkp₁ : (finrank ℝ E : ℝ) < k₁ * p₁)
+    (B : F →L[ℝ] G →L[ℝ] K) {u₀ : H^{k₀, p₀}(E, F)} {u₁ : H^{k₁, p₁}(E, F)}
+    {v₀ : H^{k₀, p₀}(E, G)} {v₁ : H^{k₁, p₁}(E, G)} (hu : u₀.toDistr = u₁.toDistr)
+    (hv : v₀.toDistr = v₁.toDistr) :
+    (bilinOfFinrankLtL k₀ hp₀ hkp₀ B u₀ v₀).toDistr =
+      (bilinOfFinrankLtL k₁ hp₁ hkp₁ B u₁ v₁).toDistr := by
+  rw [toDistr_eq_toDistr_iff_inclusionLp_ae_eq (Nat.cast_nonneg _) (Nat.cast_nonneg _)] at hu hv ⊢
+  filter_upwards [coeFn_inclusionLp_bilinOfFinrankLtL hp₀ hkp₀ B u₀ v₀,
+    coeFn_inclusionLp_bilinOfFinrankLtL hp₁ hkp₁ B u₁ v₁, hu, hv] with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
+
 end BesselPotentialSpace

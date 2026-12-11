@@ -175,6 +175,13 @@ end Prod
 
 namespace Pi
 
+/-- The grade of a tuple is the grade of its initial coordinates plus that of its last
+coordinate. -/
+theorem grade_eq_init_add_last {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, PartialOrder (α i)] [∀ i, GradeOrder ℕ (α i)] (x : ∀ i, α i) :
+    grade ℕ x = grade ℕ (Fin.init x) + grade ℕ (x (Fin.last n)) := by
+  simp only [Pi.grade_eq_sum, Fin.sum_univ_castSucc, Fin.init]
+
 /-- Appending the last coordinate preserves the coordinate-sum grade. -/
 @[simp 1100] theorem grade_snocOrderIso {n : ℕ} {α : Fin (n + 1) → Type*}
     [∀ i, PartialOrder (α i)] [∀ i, GradeOrder ℕ (α i)]

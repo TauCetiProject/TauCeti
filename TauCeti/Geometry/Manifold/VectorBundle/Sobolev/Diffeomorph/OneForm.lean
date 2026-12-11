@@ -40,8 +40,9 @@ of a Cauchy–Riemann operator on the cover.
 
 **Chart readings.** In chart `i` of an atlas `A` of `M × F` and the same chart of its image atlas
 `A.map φ` (`TauCeti.FiniteBundleAtlas.map`), the coordinate expression
-`Φᵢ = chart'ᵢ ∘ φ ∘ chartᵢ⁻¹` of `φ` is a change of variables of every order
-(`TauCeti.FiniteBundleAtlas.exists_isChangeOfVariables_map`), and its derivative is the
+`Φᵢ = chart'ᵢ ∘ φ ∘ chartᵢ⁻¹` of `φ`, a transition between two charts of the maximal atlas of
+`M`, is a change of variables of every order
+(`TauCeti.Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas`), and its derivative is the
 derivative of `φ` in the tangent coordinates at the chart centres
 (`MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates`). So the reading of
 `φ^* θ` at `y` is the reading of `θ` at `Φᵢ y` precomposed with the derivative `DΦᵢ(y)`
@@ -93,16 +94,15 @@ variable {E : Type u} [NormedAddCommGroup E]
 
 section Reading
 
-variable [NormedSpace ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N]
+variable [NormedSpace ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] [T2Space N]
   (A : FiniteBundleAtlas E M F (Trivial M F)) (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
   (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
 
 /-- The coordinate expression `y ↦ chart'ᵢ (φ (chartᵢ⁻¹ y))` of `φ` from chart `i` of `A` to
-chart `i` of its image atlas, as the partial homeomorphism of
-`TauCeti.FiniteBundleAtlas.exists_isChangeOfVariables_map`. -/
+chart `i` of its image atlas, a transition between two charts of the maximal atlas of `M`. -/
 private abbrev coordMap (i : Fin A.n) : OpenPartialHomeomorph E E :=
   (A.chart i).symm ≫ₕ φ.toHomeomorph.transOpenPartialHomeomorph
-    ((A.map φ.toHomeomorph hφ).chart i)
+    ((A.mapDiffeomorph φ hφ).chart i)
 
 omit [NormedSpace ℝ F] in
 private theorem contDiffOn_coordMap (i : Fin A.n) :
@@ -123,7 +123,7 @@ end Reading
 section Sobolev
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [FiniteDimensional ℝ F] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N]
+  [FiniteDimensional ℝ F] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N] [T2Space N]
   (A : FiniteBundleAtlas E M F (Trivial M F)) (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N)
   (hφ : ∀ i, closure (φ '' A.dom i) ⊆ (chartAt E (φ (A.center i))).source)
   (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
@@ -153,17 +153,27 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensi
 images of the one-form atlases of `A` and of its image atlas. -/
 private theorem exists_isChangeOfVariables_coordMap (i : Fin A.n) :
     ∃ L c, Wkp.IsChangeOfVariables k (A.tangentHom.sectionChartData.image i)
-      ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.image i) (coordMap A φ hφ i) L c := by
+      ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.image i) (coordMap A φ hφ i) L c := by
   rw [(A.tangentHom.sectionChartData_image i).trans (image_tangentHom A i),
-    ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData_image i).trans
-      (image_tangentHom (A.map φ.toHomeomorph hφ) i)]
-  exact A.exists_isChangeOfVariables_map φ hφ k i
+    ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData_image i).trans
+      (image_tangentHom (A.mapDiffeomorph φ hφ) i)]
+  refine Wkp.IsChangeOfVariables.exists_symm_trans_of_mem_maximalAtlas (n := ∞) (e := A.chart i)
+    (e' := φ.toHomeomorph.transOpenPartialHomeomorph ((A.mapDiffeomorph φ hφ).chart i))
+    (by exact_mod_cast le_top) (by exact_mod_cast le_top)
+    (IsManifold.chart_mem_maximalAtlas (A.center i))
+    (φ.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
+      (IsManifold.chart_mem_maximalAtlas (φ (A.center i))))
+    (A.isCompact_closure_image i) (A.closure_image_subset_source_map φ hφ i) ?_
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
+  refine (A.mapDiffeomorph φ hφ).mem_image.2 ⟨φ x, mem_image_of_mem φ hx, ?_⟩
+  simp [(A.chart i).left_inv (A.dom_subset_chart_source i hx)]
 
 /-- Chartwise precomposition with the coordinate expressions of `φ`, followed by multiplication
 by their derivatives, from tuples of Sobolev functions on the chart images of the image atlas to
 tuples on the chart images of `A`, both read as one-forms. -/
 private def compOneFormData :
-    (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.SobolevData μ p k →L[ℝ]
+    (A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.SobolevData μ p k →L[ℝ]
       A.tangentHom.sectionChartData.SobolevData μ p k :=
   ContinuousLinearMap.pi fun i ↦
     (Wkp.contDiffOnCLMApplyL (coordMap A φ hφ i).open_source.uniqueDiffOn
@@ -173,12 +183,12 @@ private def compOneFormData :
     ((ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ (E →L[ℝ] F)) ↦
       Wkp.compL (exists_isChangeOfVariables_coordMap A φ hφ k i).choose_spec.choose_spec).comp
     (ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun i : Fin (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.n ↦
+      (φ := fun i : Fin (A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.n ↦
         ∀ _ : Fin (finrank ℝ (E →L[ℝ] F)),
-          Wkp μ ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.image i) p k) i))
+          Wkp μ ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.image i) p k) i))
 
 private theorem compOneFormData_apply
-    (w : (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.SobolevData μ p k) (i : Fin A.n) :
+    (w : (A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.SobolevData μ p k) (i : Fin A.n) :
     compOneFormData A φ hφ μ p k w i =
       Wkp.contDiffOnCLMApplyL (coordMap A φ hφ i).open_source.uniqueDiffOn
         (isCompact_closure_sectionChartData_image A i)
@@ -191,22 +201,22 @@ private theorem compOneFormData_apply
 /-- If the chart data of `w` for the image atlas are the readings of the one-form `θ`, the chart
 data of `compOneFormData w` are the readings of the pullback of `θ` in the charts of `A`. -/
 private theorem chartValueL_compOneFormData_ae
-    {w : (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.SobolevData μ p k}
+    {w : (A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.SobolevData μ p k}
     {θ : ∀ y : N, TangentSpace 𝓘(ℝ, E) y →L[ℝ] Trivial N F y}
-    (hθ : ∀ i, (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.chartValueL μ p k i w
-      =ᵐ[μ.restrict ((A.map φ.toHomeomorph hφ).tangentHom.image i)]
-        (A.map φ.toHomeomorph hφ).tangentHom.coord i θ)
+    (hθ : ∀ i, (A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.chartValueL μ p k i w
+      =ᵐ[μ.restrict ((A.mapDiffeomorph φ hφ).tangentHom.image i)]
+        (A.mapDiffeomorph φ hφ).tangentHom.coord i θ)
     (i : Fin A.n) :
     A.tangentHom.sectionChartData.chartValueL μ p k i (compOneFormData A φ hφ μ p k w)
       =ᵐ[μ.restrict (A.tangentHom.image i)]
         A.tangentHom.coord i fun x : M ↦ (θ (φ x)).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x) := by
   have h := (exists_isChangeOfVariables_coordMap A φ hφ k i).choose_spec.choose_spec
-  have hθ' : (A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.chartValueL μ p k i w
-      =ᵐ[μ.restrict ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.image i)]
-        (A.map φ.toHomeomorph hφ).tangentHom.coord i θ := by
-    have hset : ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.image i : Set E) =
-        (A.map φ.toHomeomorph hφ).tangentHom.image i :=
-      congrArg SetLike.coe ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData_image i)
+  have hθ' : (A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.chartValueL μ p k i w
+      =ᵐ[μ.restrict ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.image i)]
+        (A.mapDiffeomorph φ hφ).tangentHom.coord i θ := by
+    have hset : ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.image i : Set E) =
+        (A.mapDiffeomorph φ hφ).tangentHom.image i :=
+      congrArg SetLike.coe ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData_image i)
     simpa only [hset] using hθ i
   have hv : ∀ᵐ y ∂μ.restrict (A.tangentHom.sectionChartData.image i), ∀ m,
       Wkp.value k (compOneFormData A φ hφ μ p k w i m) y =
@@ -222,7 +232,7 @@ private theorem chartValueL_compOneFormData_ae
   filter_upwards [A.tangentHom.sectionChartData.chartValueL_apply_ae μ p k i
       (compOneFormData A φ hφ μ p k w), hv,
     ae_all_iff.2 fun l ↦ Wkp.value_compL_ae h (w i l),
-    h.ae_comp ((A.map φ.toHomeomorph hφ).tangentHom.sectionChartData.chartValueL_apply_ae
+    h.ae_comp ((A.mapDiffeomorph φ hφ).tangentHom.sectionChartData.chartValueL_apply_ae
       μ p k i w),
     h.ae_comp hθ', ae_restrict_mem (A.tangentHom.sectionChartData.image i).isOpen.measurableSet]
     with y h₁ h₂ h₃ h₄ h₅ hy
@@ -230,7 +240,7 @@ private theorem chartValueL_compOneFormData_ae
   simp only [h₂, h₃, Basis.sum_repr]
   -- The tuple read at the image point is the reading of `θ` there.
   have hread : (∑ l, Wkp.value k (w i l) (coordMap A φ hφ i y) • finBasis ℝ (E →L[ℝ] F) l) =
-      (A.map φ.toHomeomorph hφ).tangentHom.coord i θ (coordMap A φ hφ i y) :=
+      (A.mapDiffeomorph φ hφ).tangentHom.coord i θ (coordMap A φ hφ i y) :=
     h₄.symm.trans h₅
   have hyA : y ∈ A.image i := by
     rw [← (A.tangentHom.sectionChartData_image i).trans (image_tangentHom A i)]
@@ -243,10 +253,10 @@ private theorem chartValueL_compOneFormData_ae
 /-- Pullback of one-forms along `φ`, from Sobolev one-forms for the image atlas of `A` to Sobolev
 one-forms for `A`. -/
 private def compOneFormL :
-    SobolevSection (A.map φ.toHomeomorph hφ).tangentHom μ p k →L[ℝ]
+    SobolevSection (A.mapDiffeomorph φ hφ).tangentHom μ p k →L[ℝ]
       SobolevSection A.tangentHom μ p k :=
   ((compOneFormData A φ hφ μ p k).comp (Submodule.subtypeL _)).codRestrict _
-    fun w : SobolevSection (A.map φ.toHomeomorph hφ).tangentHom μ p k ↦ by
+    fun w : SobolevSection (A.mapDiffeomorph φ hφ).tangentHom μ p k ↦ by
     obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord w
     exact (A.tangentHom.sectionChartData.mem_sobolevSections_iff μ p k).2
       ⟨fun x : M ↦ (θ (φ x)).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x),
@@ -254,7 +264,7 @@ private def compOneFormL :
           (A.tangentHom.sectionChartData_coord_ae_eq μ i _).symm⟩
 
 private theorem represents_compOneFormL
-    {w : SobolevSection (A.map φ.toHomeomorph hφ).tangentHom μ p k}
+    {w : SobolevSection (A.mapDiffeomorph φ hφ).tangentHom μ p k}
     {θ : ∀ y : N, TangentSpace 𝓘(ℝ, E) y →L[ℝ] Trivial N F y} (hθ : w.Represents θ) :
     (compOneFormL A φ hφ μ p k w).Represents
       fun x : M ↦ (θ (φ x)).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x) := by
@@ -288,22 +298,24 @@ spaces of one-forms built from any finite bundle atlases `B` of `N × F` and `A`
 def compDiffeomorphOneFormL :
     SobolevSection B.tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k :=
   have := A.compactSpace
-  have hA := FiniteBundleAtlas.exists_closure_image_dom_subset_source (E := E) (F := F)
-    φ.toHomeomorph
+  have hA := FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (E := E)
+    (F := F) φ.continuous φ.injective.IsLocallyInjective
   (changeAtlas transfersTo_of_contMDiffVectorBundle).comp
-    ((FiniteBundleAtlas.compOneFormL hA.choose φ hA.choose_spec μ p k).comp
+    ((FiniteBundleAtlas.compOneFormL hA.choose φ (fun i ↦ (hA.choose_spec i).1) μ p k).comp
       (changeAtlas transfersTo_of_contMDiffVectorBundle))
 
 /-- The definition of `compDiffeomorphOneFormL`: change from `B` to the image atlas of the atlas
-chosen by `TauCeti.FiniteBundleAtlas.exists_closure_image_dom_subset_source`, pull back chartwise,
-and change from the chosen atlas to `A`. -/
+chosen by `TauCeti.FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn`, pull back
+chartwise, and change from the chosen atlas to `A`. -/
 private theorem compDiffeomorphOneFormL_apply (w : SobolevSection B.tangentHom μ p k) :
     haveI := A.compactSpace
     compDiffeomorphOneFormL A B φ μ p k w =
       changeAtlas transfersTo_of_contMDiffVectorBundle
         (FiniteBundleAtlas.compOneFormL
-          (FiniteBundleAtlas.exists_closure_image_dom_subset_source (F := F) φ.toHomeomorph).choose
-          φ (FiniteBundleAtlas.exists_closure_image_dom_subset_source φ.toHomeomorph).choose_spec
+          (FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (F := F)
+            φ.continuous φ.injective.IsLocallyInjective).choose
+          φ (fun i ↦ ((FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn (F := F)
+            φ.continuous φ.injective.IsLocallyInjective).choose_spec i).1)
           μ p k (changeAtlas transfersTo_of_contMDiffVectorBundle w)) :=
   rfl
 

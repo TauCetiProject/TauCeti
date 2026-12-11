@@ -12,6 +12,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -22,12 +23,20 @@ on a real or complex Hilbert space invertible. Self-adjointness is not needed.
 The inverse follows from Mathlib’s operator invertibility criterion for a
 uniform lower bound on the norm of the quadratic form. The inverse is coercive
 again, with constant `c / (‖N‖ + 1)²`
-(`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`).
+(`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`), and the solution of `N u = f` has
+`‖u‖ ≤ ‖f‖ / c` (`ContinuousLinearMap.norm_ringInverse_apply_le_of_coercive`). The coercive
+operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`).
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
 
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
+
+For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
+`a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
+(`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
+`⟪T v, v⟫ ≤ b ‖v‖²` gives `spectrum ℝ T ⊆ (-∞, b]`
+(`ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq`).
 
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
@@ -43,6 +52,8 @@ symmetric operator `A`: the increment of `F - ⟪·, y + A z⟫` is that of a qu
 (`LinearMap.IsSymmetric.increment_sub_quadratic_eq`), and a coercive quadratic of this form
 dominates its perturbation on a sphere (`LinearMap.lt_on_sphere_of_abs_increment_le`).
 
+The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`
+(`ContinuousLinearMap.abs_inner_apply_sub_norm_sq_le`).
 A real coercive quadratic form also loses at most the size of a perturbation of the operator
 (`sub_norm_mul_norm_sq_le_inner`) and stays nonnegative under a small perturbation and scalar
 shift (`inner_add_smul_id_nonneg_of_norm_sub_le`), which gives the convexity
@@ -79,6 +90,12 @@ theorem mul_norm_le_norm_apply_of_coercive (N : E →L[𝕜] E) {c : ℝ}
   · have h := (hcoer z).trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
     exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hz)).mp (by nlinarith [h])
 
+/-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
+on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
+theorem one_mul_norm_sq_le_re_inner_one_apply (v : E) :
+    1 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 : E →L[𝕜] E) v, v⟫_𝕜 := by
+  rw [one_mul, one_apply_eq_self, inner_self_eq_norm_sq]
+
 /-- A bounded operator with a uniformly coercive real quadratic form is a unit. -/
 theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : IsUnit N := by
@@ -90,6 +107,28 @@ theorem isUnit_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
 theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
   isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
+
+/-- The solution `u = N⁻¹ f` of `N u = f` for an operator `N` with a uniformly coercive real
+quadratic form, with constant `c > 0`, satisfies `‖u‖ ≤ ‖f‖ / c`. -/
+theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
+    ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
+  have hNf := apply_ringInverse_apply (N.isUnit_of_coercive hc hcoer) f
+  have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
+  rw [hNf] at h
+  rwa [le_div_iff₀ hc, mul_comm]
+
+/-- The operators with a uniformly coercive real quadratic form, `c ‖z‖² ≤ re ⟪N z, z⟫` for
+some `c > 0`, form an open set. -/
+theorem isOpen_setOf_coercive :
+    IsOpen {N : E →L[𝕜] E | ∃ c > 0, ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜} := by
+  refine Metric.isOpen_iff.2 fun N ⟨c, hc, hN⟩ => ⟨c, hc, fun M hM => ?_⟩
+  rw [Metric.mem_ball, dist_eq_norm] at hM
+  refine ⟨c - ‖M - N‖, sub_pos.2 hM, fun z => ?_⟩
+  have hsplit : RCLike.re ⟪M z, z⟫_𝕜 = RCLike.re ⟪N z, z⟫_𝕜 + RCLike.re ⟪(M - N) z, z⟫_𝕜 := by
+    rw [sub_apply, inner_sub_left, map_sub, add_sub_cancel]
+  have hpert := neg_le_of_abs_le ((M - N).abs_re_inner_map_self_le_opNorm z)
+  nlinarith [hN z]
 
 /-- **The inverse of a coercive operator is coercive.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`,
 then `N` is invertible and `c / (‖N‖ + 1)² ‖w‖² ≤ re ⟪N⁻¹ w, w⟫`: writing `w = N u`, the form
@@ -213,6 +252,31 @@ theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
   rw [RCLike.re_to_real] at h₂
   linarith
 
+/-- A lower bound `a ‖v‖² ≤ ⟪T v, v⟫` for the quadratic form of an operator `T` on a real Hilbert
+space confines the spectrum of `T` to `[a, ∞)`. Self-adjointness is not needed. -/
+theorem spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner [CompleteSpace F] (T : F →L[ℝ] F)
+    {a : ℝ} (h : ∀ v, a * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : spectrum ℝ T ⊆ Set.Ici a := by
+  intro c hc
+  by_contra hnot
+  have hunit : IsUnit (T - algebraMap ℝ (F →L[ℝ] F) c) :=
+    isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ by
+      rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
+        one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
+        sub_mul]
+      exact sub_le_sub_right (h v) _
+  exact spectrum.mem_iff.1 hc (IsUnit.sub_iff.1 hunit)
+
+/-- An upper bound `⟪T v, v⟫ ≤ b ‖v‖²` for the quadratic form of an operator `T` on a real Hilbert
+space confines the spectrum of `T` to `(-∞, b]`. Self-adjointness is not needed. -/
+theorem spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq [CompleteSpace F] (T : F →L[ℝ] F)
+    {b : ℝ} (h : ∀ v, ⟪T v, v⟫_ℝ ≤ b * ‖v‖ ^ 2) : spectrum ℝ T ⊆ Set.Iic b := by
+  intro c hc
+  by_contra hnot
+  refine spectrum.mem_iff.1 hc (isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ ?_)
+  rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
+    one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, sub_mul]
+  exact sub_le_sub_left (h v) _
+
 end Real
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
@@ -283,6 +347,13 @@ theorem sub_norm_mul_norm_sq_le_inner {A : F →L[ℝ] F} {κ : ℝ}
   have h₂ : inner ℝ (D v) v = inner ℝ (A v) v + inner ℝ ((D - A) v) v := by
     rw [← inner_add_left]; simp
   nlinarith [hA v]
+
+/-- The quadratic form of an operator `B` differs from `‖v‖²` by at most `‖B - 1‖ ‖v‖²`. -/
+theorem abs_inner_apply_sub_norm_sq_le (B : F →L[ℝ] F) (v : F) :
+    |⟪B v, v⟫_ℝ - ‖v‖ ^ 2| ≤ ‖B - 1‖ * ‖v‖ ^ 2 := by
+  have h : ⟪B v, v⟫_ℝ - ‖v‖ ^ 2 = ⟪(B - 1) v, v⟫_ℝ := by
+    rw [sub_apply, one_apply_eq_self, inner_sub_left, real_inner_self_eq_norm_sq]
+  simpa only [h, RCLike.re_to_real] using (B - 1).abs_re_inner_map_self_le_opNorm v
 
 /-- **The quadratic form stays nonnegative under small perturbations.** If `κ ‖v‖² ≤ ⟪A v, v⟫`
 and `‖D - A‖ ≤ κ + t`, then `0 ≤ ⟪(D + t • id) v, v⟫`. -/

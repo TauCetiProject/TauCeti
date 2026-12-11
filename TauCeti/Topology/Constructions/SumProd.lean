@@ -31,7 +31,9 @@ subspace of a disjoint union into its parts in the two summands (`Homeomorph.sub
 
 Finally, a function on a product that is eventually constant near a point has eventually constant
 slices through that point (`Filter.EventuallyEq.prodMk_right_nhds`,
-`Filter.EventuallyEq.prodMk_left_nhds`). A map on `α × β`, with `α` linearly ordered, that is
+`Filter.EventuallyEq.prodMk_left_nhds`). If `g` has a cluster point `b` along a filter along
+which `f` tends to `a`, then `(a, b)` is a cluster point of `t ↦ (f t, g t)`
+(`MapClusterPt.prodMk_of_tendsto`). A map on `α × β`, with `α` linearly ordered, that is
 equal to `(s, t) ↦ g t` on a closed half-space `s ≤ a` or `s ≥ a` agrees with it near every point
 of the open half-space (`TauCeti.eventuallyEq_comp_snd_of_lt`,
 `TauCeti.eventuallyEq_comp_snd_of_gt`). A function on a product that is continuous at every
@@ -195,6 +197,16 @@ theorem Filter.EventuallyEq.prodMk_left_nhds {X Y A : Type*} [TopologicalSpace X
     (fun x' ↦ f (x', y)) =ᶠ[𝓝 x] fun _ ↦ f (x, y) := by
   rw [h.self_of_nhds]
   exact h.comp_tendsto ((Continuous.prodMk_left y).tendsto x)
+
+/-- If `g` has a cluster point `b` along `l` and `f` tends to `a` along `l`, then `(a, b)` is a
+cluster point of `t ↦ (f t, g t)` along `l`. -/
+theorem MapClusterPt.prodMk_of_tendsto {α X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {l : Filter α} {f : α → X} {g : α → Y} {a : X} {b : Y} (hg : MapClusterPt b l g)
+    (hf : Tendsto f l (𝓝 a)) : MapClusterPt (a, b) l fun t ↦ (f t, g t) := by
+  refine mapClusterPt_iff_frequently.2 fun s hs ↦ ?_
+  obtain ⟨U, hU, W, hW, hUW⟩ := mem_nhds_prod_iff.1 hs
+  exact ((mapClusterPt_iff_frequently.1 hg W hW).and_eventually (hf hU)).mono
+    fun t ht ↦ hUW ⟨ht.2, ht.1⟩
 
 /-- A map `f : X × Y → X' × Y'` that is continuous on `univ ×ˢ S` and sends it into
 `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`. -/

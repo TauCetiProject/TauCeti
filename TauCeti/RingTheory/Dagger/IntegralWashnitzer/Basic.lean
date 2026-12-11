@@ -50,6 +50,7 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
 * `TauCeti.Dagger.intWashnitzerAlgebra.toWashnitzerAlgebra`: its inclusion into `R⟨X⟩†`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.restrictRingEquiv`: the restriction of a
   Gauss-norm-preserving isomorphism `R⟨X⟩† ≃ R⟨Y⟩†` to an isomorphism `R°⟨X⟩† ≃ R°⟨Y⟩†`.
+* `TauCeti.Dagger.intWashnitzerAlgebra.isEmptyAlgEquiv`: with no variables, `R°⟨⟩† ≃ₐ[R°] R°`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.ofMvPolynomial`: the inclusion `R°[X] → R°⟨X⟩†` of the
   polynomials, an `R°`-algebra map for the structure of `R°⟨X⟩†` given by the constant series.
 * `TauCeti.Dagger.intWashnitzerAlgebra.quotientMapEquivMvPolynomial`: the reduction
@@ -89,6 +90,9 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
   series in `K°⟨X⟩†` is a polynomial over `K°` plus `ϖ` times a series in `K°⟨X⟩†`, and
   `TauCeti.Dagger.intWashnitzerAlgebra.ker_mkₐ_comp_ofMvPolynomial`: for any `ϖ ∈ R°`, a
   polynomial over `R°` is divisible by `ϖ` in `R°⟨X⟩†` only if it is divisible by `ϖ` in `R°[X]`.
+* `TauCeti.Dagger.intWashnitzerAlgebra.algHom_ext`: `K°`-algebra homomorphisms out of `K°⟨X⟩†`
+  into a `ϖ`-adically separated `K°`-algebra agree if they agree on the variables, since every
+  series is a polynomial modulo every power of `ϖ`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.mem_span_algebraMap_pow_iff`: a series lies in `ϖⁿ K°⟨X⟩†`
   iff all its coefficients have norm at most `‖ϖ‖ ^ n`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.quotientMap_toTate_bijective`: `K°⟨X⟩† ⧸ ϖⁿ ≃ T° ⧸ ϖⁿ`.
@@ -305,6 +309,32 @@ theorem toWashnitzerAlgebra_algebraMap (a : Subring.unitClosedBall R) :
     toWashnitzerAlgebra σ R (algebraMap (Subring.unitClosedBall R) (intWashnitzerAlgebra σ R) a) =
       algebraMap R (washnitzerAlgebra σ R) a :=
   Subtype.ext (by simp [MvPowerSeries.algebraMap_apply])
+
+variable (σ R) in
+/-- **Integral overconvergent series in no variables.** With no variables every series is a
+constant, so the constant coefficient is an `R°`-algebra isomorphism `R°⟨⟩† ≃ R°`. -/
+noncomputable def isEmptyAlgEquiv [IsEmpty σ] :
+    intWashnitzerAlgebra σ R ≃ₐ[Subring.unitClosedBall R] Subring.unitClosedBall R :=
+  .symm <| .ofBijective (Algebra.ofId _ _)
+    ⟨fun _ _ h ↦ Subtype.ext <| C_injective <| congrArg Subtype.val h, fun f ↦
+      ⟨⟨constantCoeff (f : MvPowerSeries σ R),
+        Subring.mem_unitClosedBall.2 (norm_constantCoeff_le_one f)⟩,
+      Subtype.ext <| MvPowerSeries.ext fun t ↦ by
+        rw [Subsingleton.elim t 0, Algebra.ofId_apply, coe_algebraMap, coeff_zero_C,
+          coeff_zero_eq_constantCoeff_apply]⟩⟩
+
+/-- The inverse of `R°⟨⟩† ≃ R°` is the structure map. -/
+@[simp]
+theorem isEmptyAlgEquiv_symm_apply [IsEmpty σ] (a : Subring.unitClosedBall R) :
+    (isEmptyAlgEquiv σ R).symm a = algebraMap _ (intWashnitzerAlgebra σ R) a :=
+  (rfl)
+
+/-- The isomorphism `R°⟨⟩† ≃ R°` is the constant coefficient. -/
+@[simp]
+theorem coe_isEmptyAlgEquiv_apply [IsEmpty σ] (f : intWashnitzerAlgebra σ R) :
+    (isEmptyAlgEquiv σ R f : R) = constantCoeff (f : MvPowerSeries σ R) := by
+  obtain ⟨a, rfl⟩ := (isEmptyAlgEquiv σ R).symm.surjective f
+  simp
 
 /-- A multiple of the constant `a ∈ R°` in `R°⟨X⟩†` has Gauss norm at most `‖a‖`. -/
 theorem norm_toWashnitzerAlgebra_le_of_mem_span {a : Subring.unitClosedBall R}
@@ -725,6 +755,27 @@ theorem quotientMapEquivMvPolynomial_mk_ofMvPolynomial {I : Ideal K°} (hI : I �
   rw [quotientMapEquivMvPolynomial, AlgEquiv.trans_apply, AlgEquiv.trans_apply, h,
     Ideal.quotientKerAlgEquivOfSurjective_symm_apply, Ideal.quotientEquivAlgOfEq_mk,
     MvPolynomial.quotientEquivQuotientMvPolynomial_symm_mk]
+
+/-- **Homomorphisms out of `K°⟨X⟩†` are determined by the variables.** Two `K°`-algebra
+homomorphisms from `K°⟨X⟩†` into a `K°`-algebra `B` that is separated for the `ϖ`-adic topology
+of some nonzero `ϖ ∈ K°` agree as soon as they agree on the variables. -/
+theorem algHom_ext {B : Type*} [CommRing B] [Algebra K° B] {ϖ : K°} (hϖ : ϖ ≠ 0)
+    [IsHausdorff (Ideal.span {algebraMap K° B ϖ}) B] {φ ψ : intWashnitzerAlgebra σ K →ₐ[K°] B}
+    (h : ∀ i, φ (ofMvPolynomial σ K (MvPolynomial.X i)) =
+      ψ (ofMvPolynomial σ K (MvPolynomial.X i))) :
+    φ = ψ := by
+  have hpoly : φ.comp (ofMvPolynomial σ K) = ψ.comp (ofMvPolynomial σ K) :=
+    MvPolynomial.algHom_ext h
+  ext f
+  apply (IsHausdorff.eq_iff_smodEq (I := Ideal.span {algebraMap K° B ϖ})).mpr
+  intro n
+  obtain ⟨p, f', rfl⟩ := exists_ofMvPolynomial_add_algebraMap_mul_eq (pow_ne_zero n hϖ) f
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton]
+  refine ⟨φ f' - ψ f', ?_⟩
+  have hp : φ (ofMvPolynomial σ K p) = ψ (ofMvPolynomial σ K p) := DFunLike.congr_fun hpoly p
+  rw [map_add, map_add, hp, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, map_pow]
+  ring
 
 end intWashnitzerAlgebra
 

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Kernel.Invariance
-import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Kernel.Invariance
@@ -44,6 +43,8 @@ invariant, which is what makes it a Markov chain Monte Carlo sampler for `π`.
 * `MeasureTheory.Measure.glauber_apply_singleton_pos_iff`: for a finite measure, the dynamics
   moves from `x` to a distinct `y` with positive probability exactly when `y` has positive mass
   and agrees with `x` off a single site.
+* `MeasureTheory.Measure.glauber_apply_eq_zero`: the dynamics gives no mass from `x` to a set
+  containing no configuration that agrees with `x` off a single site.
 * `MeasureTheory.Measure.isMarkovKernel_glauber`: for a finite measure and at least one site,
   the Glauber dynamics is a Markov kernel.
 * `MeasureTheory.Measure.isReversible_glauber`: the Glauber dynamics satisfies detailed balance
@@ -115,6 +116,23 @@ theorem glauber_apply_singleton_pos_iff (π : Measure (V → A)) [IsFiniteMeasur
   simp only [ENNReal.inv_pos, ne_eq, ENNReal.natCast_ne_top, not_false_eq_true, true_and,
     Finset.mem_univ, hterm, exists_and_left]
 
+/-- The Glauber dynamics moves from `x` into a set `s` with probability zero when no
+configuration of `s` agrees with `x` off a single site: one step changes the value at one site
+only. -/
+theorem glauber_apply_eq_zero (π : Measure (V → A)) {x : V → A} {s : Set (V → A)}
+    (hs : ∀ y ∈ s, ∀ v, y ∉ ({v}ᶜ : Set V).pi fun w ↦ {x w}) : π.glauber x s = 0 := by
+  classical
+  rw [← biUnion_of_singleton s, measure_biUnion_null_iff (to_countable _)]
+  intro y hy
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [glauber_apply]
+  have hxy : x ≠ y := by
+    rintro rfl
+    exact hs x hy (Classical.arbitrary V) fun w _ ↦ rfl
+  rw [glauber_apply_singleton_of_ne π hxy]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun v _ ↦ ?_)
+  simp [cond_apply_singleton, hs y hy v]
+
 /-- For a finite measure `π` and at least one site, the Glauber dynamics is a Markov kernel. -/
 instance isMarkovKernel_glauber [Nonempty V] {π : Measure (V → A)} [IsFiniteMeasure π] :
     IsMarkovKernel π.glauber := by
@@ -140,15 +158,7 @@ theorem isReversible_glauber (π : Measure (V → A)) : π.glauber.IsReversible 
     mul_left_comm, mul_left_comm (π {y})]
   congr 1
   simp_rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  -- `y` agrees with `x` off `v` exactly when `x` agrees with `y` off `v`.
-  by_cases hy : y ∈ (({v}ᶜ : Set V).pi fun w ↦ {x w})
-  · -- Then both conditioning events are the same set, containing both configurations.
-    simp only [cond_apply_singleton, hy, mem_pi_singleton_comm.1 hy, ite_true]
-    rw [pi_singleton_eq_of_mem hy]
-    ac_rfl
-  · -- Otherwise neither configuration is reachable from the other through the site `v`.
-    simp [cond_apply_singleton, hy, mem_pi_singleton_comm.not.1 hy]
+  exact Finset.sum_congr rfl fun v _ ↦ π.mul_cond_apply_singleton_pi {v}ᶜ x y
 
 /-- For a finite measure `π` and at least one site, `π` is invariant under its Glauber
 dynamics. -/

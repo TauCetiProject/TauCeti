@@ -29,6 +29,8 @@ In a commutative monoid with zero:
 
 * `Finset.prod_primes_dvd_of_pairwise_not_dvd`: the product of a finite family of primes, each
   dividing `n` and none dividing another, divides `n`.
+* `Prime.dvd_of_dvd_finsetProd_mul`: a prime `p` cancels a finite product from
+  `p ∣ (∏ j ∈ s, f j) * y` if it divides none of the factors `f j`.
 * `TauCeti.dvd_prime_pow_mul_iff`: `q ∣ p ^ n * a` if and only if `q` is associated to `p ^ i * b`
   for some `i ≤ n` and `b ∣ a`.
 * `TauCeti.dvd_finsetProd_pow_iff_of_prime`: `q ∣ ∏ i ∈ s, p i ^ m i` for left-regular primes
@@ -64,6 +66,13 @@ theorem prod_primes_dvd_of_pairwise_not_dvd {s : Finset ι} {f : ι → M} {n : 
     exact ⟨v, by ac_rfl⟩
 
 end Finset
+
+/-- If a prime `p` divides none of the factors indexed by `s`, then
+`p ∣ (∏ j ∈ s, f j) * y` implies `p ∣ y`. -/
+theorem Prime.dvd_of_dvd_finsetProd_mul {ι M : Type*} [CommMonoidWithZero M]
+    {p : M} (hp : Prime p) {s : Finset ι} {f : ι → M} (hndvd : ∀ j ∈ s, ¬ p ∣ f j)
+    {y : M} (h : p ∣ (∏ j ∈ s, f j) * y) : p ∣ y :=
+  (hp.dvd_or_dvd h).resolve_left (hp.not_dvd_finsetProd hndvd)
 
 namespace TauCeti
 

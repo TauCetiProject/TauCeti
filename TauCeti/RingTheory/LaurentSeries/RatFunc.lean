@@ -9,7 +9,10 @@ public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.RatFunc.PowerTower
+public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -26,24 +29,37 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 
 ## Main results
 
-* `RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
-* `RatFunc.isScalarTower_laurentSeries_algebra`, `RatFunc.isScalarTower_laurentSeries`:
-  the scalar tower for the algebra-map and coefficientwise actions of `K` on `K⸨X⸩`.
-* `RatFunc.transcendental_coe`: the Laurent expansion of a nonconstant rational function is
+* `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
+* `RatFunc.leadingCoeffAtZero`: writing a nonzero `f ∈ K(X)` as `f = X ^ a · u` with `u` regular
+  and nonzero at `0`, the value `u(0)`, read off the Laurent expansion, as a monoid-with-zero hom.
+  `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
+  order `a` is the order at the place `X = 0`,
+  `(TauCeti.Place.adicOfIrreducible Polynomial.irreducible_X).ord`.
+* `RatFunc.algebraMap_mapRingHom`: the Laurent expansion of the image of a rational
+  function under a coefficient map `f : K →+* L` is the coefficientwise image of its Laurent
+  expansion; consequently `RatFunc.leadingCoeffAtZero_mapRingHom`, the leading coefficient at `0`
+  of the image is the image of the leading coefficient.
+* `TauCeti.RatFunc.isScalarTower_laurentSeries_algebra`,
+  `TauCeti.RatFunc.isScalarTower_laurentSeries`: the scalar tower for the algebra-map and
+  coefficientwise actions of `K` on `K⸨X⸩`.
+* `TauCeti.RatFunc.transcendental_coe`: the Laurent expansion of a nonconstant rational function is
   transcendental over the constants.
-* `LaurentSeries.expand_algebraMap_ratFunc` and `LaurentSeries.expand_comp_algebraMap_ratFunc`:
-  evaluating `r(X ^ N)` in `K⸨X⸩` agrees with applying `LaurentSeries.expand K N` to `r`.
+* `TauCeti.LaurentSeries.expand_algebraMap_ratFunc` and
+  `TauCeti.LaurentSeries.expand_comp_algebraMap_ratFunc`: evaluating `r(X ^ N)` in `K⸨X⸩` agrees
+  with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
-* `LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
+* `TauCeti.LaurentSeries.isAlgebraic_powerSeriesPart`: `g.powerSeriesPart` is algebraic over `K(X)`
   whenever `g` is.
 -/
 
 public section
 
-open scoped LaurentSeries
+open scoped LaurentSeries Polynomial nonZeroDivisors
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*} [Field K]
 
@@ -76,20 +92,81 @@ theorem transcendental_coe {p : RatFunc K} (hp : ¬∃ c, p = C c) :
   (transcendental_algebraMap_iff (algebraMap (RatFunc K) K⸨X⸩).injective).mpr
     (p.transcendental_of_ne_C hp)
 
-end RatFunc
+end TauCeti.RatFunc
 
-namespace LaurentSeries
+namespace RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- The **leading coefficient at `0`** of a rational function `f`: the leading coefficient of its
+Laurent expansion, that is, the value `u(0)` in `f = X ^ a · u` with `u` regular and nonzero
+at `0`. It is multiplicative. -/
+noncomputable def leadingCoeffAtZero : RatFunc K →*₀ K :=
+  HahnSeries.leadingCoeffHom.comp (algebraMap (RatFunc K) K⸨X⸩ : RatFunc K →*₀ K⸨X⸩)
+
+theorem leadingCoeffAtZero_apply (f : RatFunc K) :
+    leadingCoeffAtZero f = (algebraMap (RatFunc K) K⸨X⸩ f).leadingCoeff := by
+  simp [leadingCoeffAtZero]
+
+@[simp]
+theorem leadingCoeffAtZero_C (c : K) : leadingCoeffAtZero (C c) = c := by
+  simp [leadingCoeffAtZero_apply, HahnSeries.C_apply]
+
+@[simp]
+theorem leadingCoeffAtZero_X : leadingCoeffAtZero (X : RatFunc K) = 1 := by
+  simp [leadingCoeffAtZero_apply]
+
+/-- The leading unit at `0` of a unit `c X ^ n` of `K(X)` is `c`. -/
+theorem units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow {x : (RatFunc K)ˣ} {c : Kˣ} {n : ℤ}
+    (hx : (x : RatFunc K) = C (c : K) * X ^ n) :
+    Units.map leadingCoeffAtZero.toMonoidHom x = c :=
+  Units.ext (by simp [hx])
+
+/-- The Laurent expansion at `0` commutes with coefficient maps: for a ring hom `f : K →+* L`, the
+Laurent expansion of the image of `x` under the induced map `K(X) → L(X)` is the Laurent expansion
+of `x` with `f` applied to every coefficient. -/
+theorem algebraMap_mapRingHom {L : Type*} [Field L] (f : K →+* L)
+    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
+    algebraMap (RatFunc L) L⸨X⸩ (mapRingHom (Polynomial.mapRingHom f) hf x) =
+      HahnSeries.mapRingHom f (algebraMap (RatFunc K) K⸨X⸩ x) := by
+  have h : (algebraMap (RatFunc L) L⸨X⸩).comp (mapRingHom (Polynomial.mapRingHom f) hf) =
+      (HahnSeries.mapRingHom f).comp (algebraMap (RatFunc K) K⸨X⸩) := by
+    refine IsLocalization.ringHom_ext K[X]⁰ (Polynomial.ringHom_ext' ?_ ?_)
+    · refine RingHom.ext fun a ↦ ?_
+      simp only [RingHom.comp_apply, TauCeti.RatFunc.mapRingHom_algebraMap]
+      simp [HahnSeries.C_apply, HahnSeries.mapRingHom_single]
+    · simp only [RingHom.comp_apply, TauCeti.RatFunc.mapRingHom_algebraMap]
+      simp [HahnSeries.mapRingHom_single]
+  exact RingHom.congr_fun h x
+
+/-- The leading coefficient at `0` commutes with the coefficient map `K(X) → L(X)` induced by a
+field embedding `f : K →+* L`. -/
+@[simp]
+theorem leadingCoeffAtZero_mapRingHom {L : Type*} [Field L] (f : K →+* L)
+    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
+    leadingCoeffAtZero (mapRingHom (Polynomial.mapRingHom f) hf x) =
+      f (leadingCoeffAtZero x) := by
+  rw [leadingCoeffAtZero_apply, leadingCoeffAtZero_apply, algebraMap_mapRingHom]
+  simp [HahnSeries.leadingCoeff_eq, HahnSeries.order_mapRingHom_of_injective _ f.injective]
+
+end RatFunc
 
 open scoped Polynomial RatFunc nonZeroDivisors
 
-/-- Composition form of `LaurentSeries.expand_algebraMap_ratFunc`. -/
-theorem expand_comp_algebraMap_ratFunc {K : Type*} [Field K] (N : ℕ+) :
+namespace TauCeti.LaurentSeries
+
+open _root_.LaurentSeries
+
+variable {K : Type*} [Field K]
+
+/-- Composition form of `TauCeti.LaurentSeries.expand_algebraMap_ratFunc`. -/
+theorem expand_comp_algebraMap_ratFunc (N : ℕ+) :
     (expand K N).toRingHom.comp (algebraMap K⟮X⟯ K⸨X⸩) =
       (algebraMap K⟮X⟯ K⸨X⸩).comp (RatFunc.expand K N).toRingHom := by
   refine IsLocalization.ringHom_ext (K[X])⁰ (Polynomial.ringHom_ext' ?_ ?_)
   · refine RingHom.ext fun a ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      RatFunc.algebraMap_C, RatFunc.expand_C, RatFunc.coe_C, ← algebraMap_apply,
+      RatFunc.algebraMap_C, RatFunc.expand_C, TauCeti.RatFunc.coe_C, ← algebraMap_apply,
       AlgHom.commutes]
   · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       RatFunc.algebraMap_X, RatFunc.expand_X, map_pow, RatFunc.coe_X, expand_single,
@@ -97,13 +174,13 @@ theorem expand_comp_algebraMap_ratFunc {K : Type*} [Field K] (N : ℕ+) :
 
 /-- Evaluating `r(X ^ N)` in `K⸨X⸩` agrees with applying `LaurentSeries.expand K N` to `r`. -/
 @[simp]
-theorem expand_algebraMap_ratFunc {K : Type*} [Field K] (N : ℕ+) (r : K⟮X⟯) :
+theorem expand_algebraMap_ratFunc (N : ℕ+) (r : K⟮X⟯) :
     expand K N (algebraMap K⟮X⟯ K⸨X⸩ r) = algebraMap K⟮X⟯ K⸨X⸩ (RatFunc.expand K N r) :=
   RingHom.congr_fun (expand_comp_algebraMap_ratFunc N) r
 
 /-- The power series part `g.powerSeriesPart` of a Laurent series `g` algebraic over `K(X)` is
 again algebraic over `K(X)`. -/
-theorem isAlgebraic_powerSeriesPart {K : Type*} [Field K] {g : K⸨X⸩} (hg : IsAlgebraic K⟮X⟯ g) :
+theorem isAlgebraic_powerSeriesPart {g : K⸨X⸩} (hg : IsAlgebraic K⟮X⟯ g) :
     IsAlgebraic K⟮X⟯ (g.powerSeriesPart : K⸨X⸩) := by
   have hsingle : (HahnSeries.single (-g.order) (1 : K) : K⸨X⸩) =
       algebraMap K⟮X⟯ K⸨X⸩ (RatFunc.X ^ (-g.order)) := by
@@ -111,16 +188,8 @@ theorem isAlgebraic_powerSeriesPart {K : Type*} [Field K] {g : K⸨X⸩} (hg : I
   have halg_X : IsAlgebraic K⟮X⟯ (HahnSeries.single (-g.order) (1 : K) : K⸨X⸩) := by
     rw [hsingle]
     exact isAlgebraic_algebraMap _
-  rw [LaurentSeries.ofPowerSeries_powerSeriesPart g]
+  rw [ofPowerSeries_powerSeriesPart g]
   exact halg_X.mul hg
-
-end LaurentSeries
-
-open scoped RatFunc
-
-namespace TauCeti.LaurentSeries
-
-variable {K : Type*} [Field K]
 
 /-- Laurent expansion at zero intertwines rational and formal rescaling. -/
 @[simp]
@@ -149,7 +218,7 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
   · intro hf
     obtain ⟨c, hc⟩ := (TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C hq
       (algebraMap (RatFunc K) K⸨X⸩ f)).mp (by simp [hf])
-    exact ⟨c, (algebraMap (RatFunc K) K⸨X⸩).injective ((coe_C c).trans hc)⟩
+    exact ⟨c, (algebraMap (RatFunc K) K⸨X⸩).injective ((TauCeti.RatFunc.coe_C c).trans hc)⟩
   · rintro ⟨c, rfl⟩
     simp
 

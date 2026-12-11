@@ -202,8 +202,7 @@ theorem _root_.AlgebraicGeometry.Scheme.toPlace_degree_eq_residueDegree (X : Sch
     [IsIntegral X] [X.Over (Spec (.of k))] (x : X)
     [IsDiscreteValuationRing (X.presheaf.stalk x)] :
     (X.toPlace (k := k) x).degree = (X ↘ Spec (.of k)).residueDegree x := by
-  rw [Scheme.toPlace_degree, Scheme.residueFieldBaseAlgebra_eq_compHom]
-  exact ((X ↘ Spec (.of k)).residueDegree_eq_finrank x).symm
+  rw [Scheme.toPlace_degree, X.residueDegree_over_eq_finrank]
 
 /-- **A point of residue degree one forces exact constants.** If the stalk of `X` at `x` is a
 discrete valuation ring and `x` has residue degree one over `k`, then `k` is integrally closed in

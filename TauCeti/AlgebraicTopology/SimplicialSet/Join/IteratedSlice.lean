@@ -33,6 +33,8 @@ replace lifting problems for iterated slices by lifting problems for slices over
   the isomorphisms under the universal properties of slices and joins.
 * `SSet.coslice.iteratedIso_hom_map_inl`, `SSet.slice.iteratedIso_hom_map_inr`: the projection of
   the iterated (co)slice to the (co)slice is restriction along the inclusion of `K` into the join.
+* `SSet.coslice.iteratedIso_hom_map_inr`: pushing a cocone of the iterated coslice forward to `C`
+  is restriction along the inclusion of `L` into the join.
 * `SSet.coslice.iteratedIso_hom_π`, `SSet.slice.iteratedIso_hom_π`: the isomorphisms are compatible
   with the projections to `C`.
 * `SSet.coslice.map_map_comp_iteratedIso_hom`, `SSet.slice.map_map_comp_iteratedIso_hom`: they are
@@ -121,6 +123,19 @@ lemma iteratedIso_hom_map_inl (q : L ⟶ coslice p) :
   refine hom_ext ?_
   rw [homEquiv_comp_map_coe, homEquiv_comp_iteratedIso_hom_coe, ← Category.id_comp (π q), comp_π]
   simp [join.map_inl_id_associator_hom_assoc]
+
+/-- Under the identification of iterated coslices, pushing a cocone under `q : L ⟶ C_{p/}`
+forward to `C` is restricting the corresponding cocone along the inclusion of `L` into
+`K ⋆ L`. -/
+@[reassoc]
+lemma iteratedIso_hom_map_inr (q : L ⟶ coslice p) :
+    (iteratedIso q).hom ≫ map (q := q ≫ π p) (join.inr K L) (𝟙 C) (by simp) =
+      map (𝟙 L) (π p) (by simp) := by
+  refine hom_ext ?_
+  rw [← Category.id_comp ((iteratedIso q).hom ≫ _), ← Category.assoc, homEquiv_comp_map_coe,
+    homEquiv_comp_iteratedIso_hom_coe, ← Category.id_comp (map (𝟙 L) (π p) _),
+    homEquiv_comp_map_coe, join.map_id, Category.id_comp, Category.comp_id, comp_π,
+    ← join.inr_associator_inv_assoc, Iso.inv_hom_id_assoc]
 
 /-- The iterated coslice `(C_{p/})_{q/}` and the coslice `C_{r/}` have the same projection to
 `C`. -/

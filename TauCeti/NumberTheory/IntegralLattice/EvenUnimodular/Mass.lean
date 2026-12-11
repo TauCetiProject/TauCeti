@@ -23,8 +23,8 @@ where `B_k` are the Bernoulli numbers. This file defines that product,
 positive even `m`, and evaluates it exactly in ranks `8`, `16` and `24`, with two-sided bounds for
 `2 M_n` in ranks `32` and `40`. These are the values that turn the mass into class counts: a
 lattice of positive rank has at least the two automorphisms `±1`, so `2 M_n` bounds the number of
-classes from below, and a list of distinct classes whose reciprocal automorphism orders sum to
-`M_n` is the complete list.
+classes from below (`TauCeti.IntegralLattice.two_mul_mass_le_classNumber`), and a list of distinct
+classes whose reciprocal automorphism orders sum to `M_n` is the complete list.
 
 The identification of `TauCeti.bernoulliFullMass (n / 2)` with `TauCeti.IntegralLattice.mass` is
 proved here only in rank eight, where the genus is the single class of `E₈`

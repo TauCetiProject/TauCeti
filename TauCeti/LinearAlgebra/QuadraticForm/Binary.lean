@@ -109,6 +109,8 @@ isometric to the hyperbolic plane `[0, 0]`, in every characteristic.
 * `TauCeti.equivalent_binaryQuadraticForm_zero_dualProd`: the hyperbolic plane `[0, 0]` is
   isometric to `QuadraticForm.dualProd R R` over every commutative semiring.
 * `TauCeti.equivalent_binaryQuadraticForm_smul_one`: `[a, b] ≅ a • [1, a b]` for a unit `a`.
+* `TauCeti.equivalent_binaryQuadraticForm_one_weightedSumSquares`: with `2` invertible, completing
+  the square gives `[1, c] ≅ ⟨1, -(1 - 4 c)⟩`.
 * `QuadraticMap.basisRepr_eq_binaryQuadraticForm`,
   `QuadraticMap.equivalent_binaryQuadraticForm_of_linearIndependent`: a basis `e₀, e₁` with
   `polar Q e₀ e₁ = 1` presents `Q` as `[Q e₀, Q e₁]`.
@@ -609,6 +611,29 @@ theorem det_toMatrix₂'_polarBilin_binaryQuadraticForm (a b : R) :
     (LinearMap.toMatrix₂' R (binaryQuadraticForm R a b).polarBilin).det = 4 * a * b - 1 := by
   rw [toMatrix₂'_polarBilin_binaryQuadraticForm, Matrix.det_fin_two_of]
   ring
+
+/-- With `2` invertible, completing the square identifies `binaryQuadraticForm R 1 c` with the
+diagonal form `⟨1, -(1 - 4 c)⟩`, through `(x 0, x 1) ↦ (x 0 + x 1 / 2, x 1 / 2)`. -/
+theorem equivalent_binaryQuadraticForm_one_weightedSumSquares [Invertible (2 : R)] (c : R) :
+    (binaryQuadraticForm R 1 c).Equivalent (weightedSumSquares R ![1, -(1 - 4 * c)]) :=
+  ⟨{ toFun x := ![x 0 + ⅟2 * x 1, ⅟2 * x 1]
+     invFun u := ![u 0 - u 1, 2 * u 1]
+     map_add' x y := by
+      ext i
+      fin_cases i <;> simp <;> ring
+     map_smul' d x := by
+      ext i
+      fin_cases i <;> simp <;> ring
+     left_inv x := by
+      ext i
+      fin_cases i <;> simp
+     right_inv u := by
+      ext i
+      fin_cases i <;> simp
+     map_app' x := by
+      simp only [weightedSumSquares_apply, Fin.sum_univ_two, binaryQuadraticForm_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
+      linear_combination (x 0 * x 1 + c * x 1 ^ 2 * (2 * ⅟2 + 1)) * mul_invOf_self (2 : R) }⟩
 
 end CommRing
 

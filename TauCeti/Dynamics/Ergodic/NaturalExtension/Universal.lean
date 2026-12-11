@@ -75,8 +75,9 @@ private theorem exists_measurable_lift (hR : MeasurePreserving R ρ ρ) (hπm : 
     ∃ Φ : Z → NaturalExtensionSpace T, Measurable Φ ∧
       Φ ∘ R =ᵐ[ρ] naturalExtensionForward ∘ Φ ∧ naturalExtensionProjection ∘ Φ =ᵐ[ρ] π := by
   classical
-  obtain ⟨G, hG, hG0, hmaps, hGE₀⟩ := exists_measurableSet_mapsTo_of_ae R.symm.measurable
-    (hR.symm R).quasiMeasurePreserving (p := fun w ↦ π (R w) = T (π w)) hπ
+  obtain ⟨G, hG, hG0, hmaps, hGE₀⟩ :=
+    (hR.symm R).quasiMeasurePreserving.exists_measurableSet_mapsTo_of_ae
+      (p := fun w ↦ π (R w) = T (π w)) hπ
   have hGae : ∀ᵐ z ∂ρ, z ∈ G := mem_ae_iff.2 hG0
   have hGE (z : Z) (hz : z ∈ G) (k : ℕ) :
       π (R ((⇑R.symm)^[k] z)) = T (π ((⇑R.symm)^[k] z)) :=

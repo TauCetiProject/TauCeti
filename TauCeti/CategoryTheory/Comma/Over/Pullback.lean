@@ -57,7 +57,10 @@ It also establishes faithfulness and epimorphism preservation for the base-chang
 * `CategoryTheory.Over.preservesEpimorphisms_star`: `Over.star X` preserves epimorphisms whenever
   `X ⨯ -` does (in particular when epimorphisms in `C` are stable under base change).
 
-For a monomorphism `g`, the unit of `Over.map g ⊣ Over.pullback g` is an isomorphism
+The underlying morphism of the transpose along `Over.map s ⊣ Over.pullback s` of a morphism into a
+base change is its composite with the first pullback projection
+(`CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_left`). For a monomorphism `g`, the unit of
+`Over.map g ⊣ Over.pullback g` is an isomorphism
 (`CategoryTheory.Over.isIso_mapPullbackAdj_unit_app`). Base change along `f` is bijective on
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
 at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`).
@@ -66,7 +69,10 @@ Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Cheval
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
 exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
-(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`).
+(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`). An isomorphism over `W₁₂` between
+the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i₂` exhibits the base change of
+`Y₁`, mapped into `Y₂`, as the base change of `Y₂` along `i₂`
+(`CategoryTheory.IsPullback.of_over_pullback_iso`).
 -/
 
 public section
@@ -321,6 +327,15 @@ theorem pullback_map_eq_map_iff {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f]
     · simpa using h
     · simp
 
+/-- The underlying morphism of the inverse pullback-adjunction equivalence is postcomposition with
+the first pullback projection. -/
+@[simp]
+theorem mapPullbackAdj_homEquiv_symm_left {X Y : C} (s : Y ⟶ X) [HasPullbacksAlong s]
+    (G : Over X) (T : Over Y) (p : T ⟶ (pullback s).obj G) :
+    (((mapPullbackAdj s).homEquiv T G).symm p).left = p.left ≫ pullback.fst G.hom s := by
+  rw [Adjunction.homEquiv_counit]
+  simp
+
 /-- Base change `Over.pullback f : Over Y ⥤ Over X` preserves epimorphisms whenever `Over.forget Y`
 does and epimorphisms in `C` are stable under base change. -/
 instance preservesEpimorphisms_pullback {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f]
@@ -509,6 +524,18 @@ theorem bijective_over_pullback_map_iff [HasPullbacksAlong f] (sq : IsPullback f
   rw [← (Over.mapPullbackAdj f).map_comp_bijective_iff, ← he]
   simp_rw [Category.assoc]
   exact (Iso.homFromEquiv (Z := A) e.symm).bijective.of_comp_iff' _
+
+/-- Let `Y₁` over `W₁` and `Y₂` over `W₂` have base changes along `i₁ : W₁₂ ⟶ W₁` and
+`i₂ : W₁₂ ⟶ W₂` identified by an isomorphism `e` over `W₁₂`. The base change `Y₁ ×_{W₁} W₁₂`,
+mapped into `Y₂` through `e`, is the base change of `Y₂` along `i₂`. This is the cartesian square
+over `i₂` needed to glue `Y₁` and `Y₂` along `e`. -/
+theorem of_over_pullback_iso {W₁ W₂ W₁₂ : C} {i₁ : W₁₂ ⟶ W₁} {i₂ : W₁₂ ⟶ W₂}
+    [HasPullbacksAlong i₁] [HasPullbacksAlong i₂] {Y₁ : Over W₁} {Y₂ : Over W₂}
+    (e : (Over.pullback i₁).obj Y₁ ≅ (Over.pullback i₂).obj Y₂) :
+    IsPullback (e.hom.left ≫ pullback.fst Y₂.hom i₂) (pullback.snd Y₁.hom i₁) Y₂.hom i₂ := by
+  have hw : e.hom.left ≫ pullback.snd Y₂.hom i₂ = pullback.snd Y₁.hom i₁ := Over.w e.hom
+  exact IsPullback.of_iso_pullback ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hw]⟩
+    ((Over.forget _).mapIso e) rfl hw
 
 end IsPullback
 

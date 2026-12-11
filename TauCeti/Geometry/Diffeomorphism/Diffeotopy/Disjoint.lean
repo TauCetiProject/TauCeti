@@ -70,8 +70,8 @@ theorem exists_diffeotopy_final_comp_eqOn_of_pairwise_disjoint (s : Finset ι) {
       fun i hi x hx ↦ ?_⟩
     · exact hKW.trans <| iUnion₂_mono' fun i hi ↦ ⟨i, Finset.mem_insert_of_mem hi, subset_rfl⟩
     · exact hLW.trans <| subset_biUnion_of_mem (u := W) (Finset.mem_insert_self j s)
-    · rw [mem_union, not_or] at hy
-      rw [Diffeotopy.trans_apply, hΦK t y hy.1, hΨL t y hy.2]
+    · exact Diffeotopy.eqOn_id_trans (fun t _ hy ↦ hΦK t _ hy)
+        (fun t _ hy ↦ hΨL t _ hy) t hy
     · rw [comp_apply, Diffeotopy.final_trans, Diffeomorph.coe_trans, comp_apply]
       rcases Finset.mem_insert.mp hi with rfl | hi
       · rw [Diffeotopy.final_apply Φ, hΦK 1 _ (hK' _ (ha i (Finset.mem_insert_self i s) hx))]

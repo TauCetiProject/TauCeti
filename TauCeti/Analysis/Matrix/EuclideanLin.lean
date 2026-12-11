@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -302,6 +303,15 @@ theorem exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner (A : Matrix ι 
   ring
 
 omit [Fintype κ] [DecidableEq κ] in
+/-- The Euclidean linear map of a matrix is injective exactly when its matrix-vector
+multiplication map is injective. -/
+theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
+    Function.Injective (toEuclideanLin A) ↔ Function.Injective A.mulVec := by
+  refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
+  · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
+  · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean
 space. -/
 theorem rank_eq_finrank_range_toEuclideanLin (A : Matrix κ ι 𝕜) :
@@ -373,6 +383,21 @@ omit [DecidableEq κ] in
 theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
     ⇑(toEuclideanLinearIsometry hS) = S.toEuclideanLin :=
   LinearMap.coe_isometryOfInner _ _
+
+omit [DecidableEq κ] in
+/-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the Euclidean norm:
+`‖S v‖ = ‖v‖`. -/
+theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+    (v : ι → 𝕜) : ‖WithLp.toLp 2 (S *ᵥ v)‖ = ‖WithLp.toLp 2 v‖ := by
+  simpa using (toEuclideanLinearIsometry hS).norm_map (WithLp.toLp 2 v)
+
+omit [DecidableEq κ] in
+/-- Left multiplication by a matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the
+Euclidean norm of every column: `‖(S * A).col j‖ = ‖A.col j‖`. -/
+theorem norm_toLp_col_mul_of_conjTranspose_mul_self {μ : Type*} {S : Matrix κ ι 𝕜}
+    (hS : Sᴴ * S = 1) (A : Matrix ι μ 𝕜) (j : μ) :
+    ‖WithLp.toLp 2 ((S * A).col j)‖ = ‖WithLp.toLp 2 (A.col j)‖ := by
+  rw [col_mul_eq_mulVec_col, norm_toLp_mulVec_of_conjTranspose_mul_self hS]
 
 /-- The form `y ↦ ⟪A y, y⟫` at the image of `x` under the linear isometry of a matrix `S` with
 orthonormal columns is the same form of the compression `Sᴴ * A * S` at `x`. -/
@@ -562,6 +587,25 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     UnitaryGroup.toLinearIsometryEquiv A x = WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ x.ofLp) :=
   (rfl)
+
+namespace UnitaryGroup
+
+/-- Unitary matrices act isometrically on Euclidean space. This instance is scoped to avoid
+changing the existing action on the unit sphere when importing this module. -/
+scoped instance instIsIsometricSMulEuclideanSpace :
+    IsIsometricSMul (unitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- Both maps act by matrix-vector multiplication, as in `toLinearIsometryEquiv_apply`.
+  isometry_smul A := (toLinearIsometryEquiv A).isometry
+
+/-- Special unitary matrices act isometrically on Euclidean space. Like the unitary instance,
+this is enabled by `open scoped Matrix.UnitaryGroup`. -/
+scoped instance instIsIsometricSMulSpecialEuclideanSpace :
+    IsIsometricSMul (specialUnitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- The subgroup action is the same matrix-vector multiplication as the unitary action.
+  isometry_smul A := (toLinearIsometryEquiv
+    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A)).isometry
+
+end UnitaryGroup
 
 /-- The linear isometry of a unitary matrix sends the standard basis vector `e_j` to the column
 `j` of the matrix. -/

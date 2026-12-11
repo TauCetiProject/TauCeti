@@ -9,13 +9,15 @@ public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
+import TauCeti.LinearAlgebra.Dual.Codimension
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # Support of tempered distributions and distributions supported at a point
@@ -28,6 +30,12 @@ dilated compactly supported cutoffs, whose supports also avoid `dsupport T`, and
 supported functions the localization principle for test functions applies. In particular `T` is zero
 exactly when its support is empty.
 
+Vanishing on an open ball about the origin passes to the closed ball: a test function supported in
+the closed ball need not vanish near the boundary sphere, but its dilates `g (c⁻¹ • ·)`, `c < 1`,
+are supported in the open ball and converge to it in Schwartz space as `c → 1`
+(`SchwartzMap.tendsto_dilate`). Likewise vanishing outside a closed ball passes to the complement of
+the open ball. Only the continuity of `T` on Schwartz space is used, not its finite order.
+
 The main results describe the tempered distributions supported at a point `x`.
 
 * Such a `T` with values in a normed space has finite order at `x`: there is an `N` such that
@@ -37,9 +45,13 @@ The main results describe the tempered distributions supported at a point `x`.
   near `x`, and the seminorms of order at most `N` of these products tend to zero as `t → ∞`,
   since their derivatives of order at most `N` are `O(t⁻¹)`
   (`SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero`).
-* Consequently a scalar tempered distribution is supported in `{x}` exactly when it is a finite
-  linear combination of derivatives `∂^m δ_x` of the Dirac distribution. In coordinates on `ℝⁿ`
-  these are the combinations `∑_{|α| ≤ N} c_α ∂^α δ_x`.
+* Consequently a tempered distribution with values in a normed space `F` is supported in `{x}`
+  exactly when it is a finite linear combination of derivatives `∂^m δ_x` of the Dirac
+  distribution with coefficients in `F`. In coordinates on `ℝⁿ` these are the combinations
+  `∑_{|α| ≤ N} c_α ∂^α δ_x` with `c_α ∈ F`. The distributions `∂^α δ_x` of order at most `N` span a
+  finite-dimensional space of functionals whose common kernel lies in the kernel of the
+  distribution, so the distribution factors through them
+  (`Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker`).
 
 A normed target is needed for the finite order: on `ℝ`, the tempered distribution with values in
 `ℂ^ℕ` whose `n`-th coordinate is `f ↦ f⁽ⁿ⁾(0)` is supported at `0` but sees every derivative
@@ -51,6 +63,10 @@ in Tate's local theory at the archimedean places.
 
 ## Main results
 
+* `Distribution.TemperedDistribution.isVanishingOn_of_frequently_smul_subset`: vanishing passes to
+  sets dilated into the vanishing set by scales arbitrarily close to `1`, with the cases
+  `Distribution.TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball` and
+  `Distribution.TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall`.
 * `Distribution.TemperedDistribution.isVanishingOn_compl_dsupport`: the localization principle.
 * `Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport`,
   `Distribution.TemperedDistribution.dsupport_eq_empty_iff`: its consequences for open sets and
@@ -58,9 +74,9 @@ in Tate's local theory at the archimedean places.
 * `Distribution.TemperedDistribution.exists_apply_eq_zero_of_dsupport_subset_singleton`: a tempered
   distribution supported at `x` vanishes on the Schwartz functions whose derivatives of order at
   most some `N` vanish at `x`.
-* `Distribution.TemperedDistribution.dsupport_subset_singleton_iff_mem_span`: a scalar tempered
-  distribution is supported in `{x}` if and only if it lies in the span of the derivatives
-  `∂^m δ_x`.
+* `Distribution.TemperedDistribution.dsupport_subset_singleton_iff_mem_span`: a tempered
+  distribution with values in `F` is supported in `{x}` if and only if it lies in the span of the
+  distributions `f ↦ (∂^m δ_x) f • c`, `c ∈ F`.
 * `SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport`: a Schwartz function, as a
   tempered distribution, vanishes off its support.
 * `TemperedDistribution.exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport`: a
@@ -82,6 +98,67 @@ open scoped Topology ContDiff SchwartzMap Distributions LineDeriv
 namespace Distribution.TemperedDistribution
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section Dilation
+
+open scoped Pointwise
+
+variable [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [T2Space F]
+
+/-- **Vanishing passes to sets dilated into the vanishing set.** If a tempered distribution `T`
+vanishes on `U`, and `c • S ⊆ U` for scales `c` arbitrarily close to `1`, then `T` vanishes on
+`S`. A test function supported in `S` is the limit in Schwartz space of its dilates
+`g (c⁻¹ • ·)`, which are supported in `c • S`. -/
+theorem isVanishingOn_of_frequently_smul_subset {T : 𝓢'(E, F)} {U S : Set E}
+    (hT : IsVanishingOn T U) (hS : ∃ᶠ c in 𝓝 (1 : ℝ), c • S ⊆ U) : IsVanishingOn T S := by
+  intro g hg
+  let A := {c : ℝ | c ≠ 0 ∧ c • S ⊆ U}
+  let l : Filter A := comap Subtype.val (𝓝 1)
+  have : l.NeBot := comap_neBot_iff_frequently.2 <| by
+    rw [Subtype.range_coe]
+    exact (hS.and_eventually (eventually_ne_nhds one_ne_zero)).mono fun c hc ↦ ⟨hc.2, hc.1⟩
+  have hlim : Tendsto (fun c : A ↦ (c : ℝ)⁻¹) l (𝓝 1) := by
+    simpa only [Function.comp_def, inv_one] using
+      (tendsto_inv₀ (one_ne_zero (α := ℝ))).comp (tendsto_comap (f := ((↑) : A → ℝ)))
+  have ht := g.tendsto_dilate (fun c : A ↦ inv_ne_zero c.property.1) one_ne_zero hlim
+  rw [SchwartzMap.dilate_one] at ht
+  refine tendsto_nhds_unique (((T : 𝓢(E, ℂ) →L[ℂ] F).continuous.tendsto g).comp ht)
+    (tendsto_const_nhds.congr fun c ↦ (hT _ ?_).symm)
+  -- The dilate `g (c⁻¹ • ·)` is supported in `c • tsupport g ⊆ c • S ⊆ U`.
+  refine (closure_minimal (fun x hx ↦ ?_) ((isClosed_tsupport g).smul₀ (c : ℝ))).trans
+    ((Set.smul_set_mono hg).trans c.property.2)
+  rw [Function.mem_support, SchwartzMap.dilate_apply] at hx
+  exact ⟨(c : ℝ)⁻¹ • x, subset_tsupport g hx, smul_inv_smul₀ c.property.1 x⟩
+
+/-- **Vanishing on an open ball gives vanishing on the closed ball.** A tempered distribution that
+vanishes on the open ball of radius `r > 0` about the origin vanishes on every test function
+supported in the closed ball, even though such a function need not vanish near the boundary
+sphere. -/
+theorem isVanishingOn_closedBall_of_isVanishingOn_ball {T : 𝓢'(E, F)} {r : ℝ} (hr : 0 < r)
+    (hT : IsVanishingOn T (Metric.ball 0 r)) : IsVanishingOn T (Metric.closedBall 0 r) := by
+  refine isVanishingOn_of_frequently_smul_subset hT <|
+    ((frequently_lt_nhds (1 : ℝ)).and_eventually (lt_mem_nhds one_pos)).mono ?_
+  rintro c ⟨hc₁, hc₀⟩ _ ⟨x, hx, rfl⟩
+  rw [mem_closedBall_zero_iff] at hx
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos hc₀]
+  calc c * ‖x‖ ≤ c * r := by gcongr
+    _ < r := mul_lt_of_lt_one_left hr hc₁
+
+/-- **Vanishing outside a closed ball gives vanishing outside the open ball.** A tempered
+distribution that vanishes outside the closed ball of radius `r > 0` about the origin vanishes on
+every test function supported outside the open ball. -/
+theorem isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall {T : 𝓢'(E, F)} {r : ℝ}
+    (hr : 0 < r) (hT : IsVanishingOn T (Metric.closedBall 0 r)ᶜ) :
+    IsVanishingOn T (Metric.ball 0 r)ᶜ := by
+  refine isVanishingOn_of_frequently_smul_subset hT <| (frequently_gt_nhds (1 : ℝ)).mono ?_
+  rintro c hc _ ⟨x, hx, rfl⟩
+  rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt] at hx
+  rw [Set.mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (one_pos.trans hc)]
+  calc r < c * r := lt_mul_of_one_lt_left hr hc
+    _ ≤ c * ‖x‖ := by gcongr
+
+end Dilation
 
 variable [FiniteDimensional ℝ E]
 
@@ -177,15 +254,17 @@ theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x :
   filter_upwards [eventually_gt_atTop 0] with t ht
   exact heq t ht
 
-end PointSupport
-
-/-- **Tempered distributions supported at a point.** A scalar tempered distribution on a
-finite-dimensional space is supported in `{x}` if and only if it is a finite linear combination of
-iterated directional derivatives `∂^m δ_x` of the Dirac distribution at `x`. -/
-theorem dsupport_subset_singleton_iff_mem_span {T : 𝓢'(E, ℂ)} {x : E} :
+/-- **Tempered distributions supported at a point.** A tempered distribution `T` on a
+finite-dimensional space, with values in a normed space `F`, is supported in `{x}` if and only if
+it is a finite sum of terms `f ↦ (∂^m δ_x) f • c` with `c ∈ F`, that is, a finite linear
+combination of iterated directional derivatives `∂^m δ_x` of the Dirac distribution at `x` with
+coefficients in `F`. For `F = ℂ`, `f ↦ (∂^m δ_x) f • c` is the scalar multiple `c • ∂^m δ_x`
+(`PointwiseConvergenceCLM.postcomp_toSpanSingleton_eq_smul`). -/
+theorem dsupport_subset_singleton_iff_mem_span {T : 𝓢'(E, F)} {x : E} :
     dsupport T ⊆ {x} ↔
-      T ∈ Submodule.span ℂ
-        (⋃ n : ℕ, range fun m : Fin n → E ↦ ∂^{m} (TemperedDistribution.delta x)) := by
+      T ∈ Submodule.span ℂ (⋃ n : ℕ, range fun p : (Fin n → E) × F ↦
+        PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (ContinuousLinearMap.toSpanSingleton ℂ p.2)
+          (∂^{p.1} (TemperedDistribution.delta x))) := by
   constructor
   · intro hT
     obtain ⟨N, hN⟩ := exists_apply_eq_zero_of_dsupport_subset_singleton hT
@@ -193,13 +272,16 @@ theorem dsupport_subset_singleton_iff_mem_span {T : 𝓢'(E, ℂ)} {x : E} :
     let b := Module.finBasis ℝ E
     let D : (Σ n : Fin (N + 1), Fin n → Fin (Module.finrank ℝ E)) → 𝓢'(E, ℂ) :=
       fun i ↦ ∂^{b ∘ i.2} (TemperedDistribution.delta x)
-    -- Tempered distributions as linear functionals.
+    -- Tempered distributions as linear maps; applying `toLin S` is applying `S` itself.
     let toLin := PointwiseConvergenceCLM.coeLM ℂ 𝓢(E, ℂ) ℂ
-    -- Applying `toLin S` is applying `S` itself.
     have htoLin (S : 𝓢'(E, ℂ)) (f : 𝓢(E, ℂ)) : toLin S f = S f := rfl
-    have hker : ⨅ i, LinearMap.ker (toLin (D i)) ≤ LinearMap.ker (toLin T) := by
+    let toLinF := PointwiseConvergenceCLM.coeLM ℂ 𝓢(E, ℂ) F
+    have htoLinF (f : 𝓢(E, ℂ)) : toLinF T f = T f := rfl
+    -- `T` vanishes on the common kernel of the `D i`, so it is a combination of them.
+    have hker : ⨅ i, LinearMap.ker (toLin (D i)) ≤ LinearMap.ker (toLinF T) := by
       intro f hf
       simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hf
+      rw [LinearMap.mem_ker, htoLinF]
       refine hN f fun n hn ↦ ContinuousMultilinearMap.toMultilinearMap_injective
         (Module.Basis.ext_multilinear (fun _ ↦ b) fun v ↦ ?_)
       have := hf ⟨⟨n, Nat.lt_succ_of_le hn⟩, v ∘ Fin.rev⟩
@@ -208,26 +290,32 @@ theorem dsupport_subset_singleton_iff_mem_span {T : 𝓢'(E, ℂ)} {x : E} :
       simpa only [ContinuousMultilinearMap.coe_coe, ContinuousMultilinearMap.toMultilinearMap_zero,
         zero_apply, Function.comp_def, Fin.rev_rev] using
         this.resolve_left (pow_ne_zero _ (by norm_num))
-    obtain ⟨c, hc⟩ :=
-      (Submodule.mem_span_range_iff_exists_fun ℂ).1 (mem_span_of_iInf_ker_le_ker hker)
-    have hT : T = ∑ i, c i • D i := by
-      simp only [← map_smul, ← map_sum] at hc
+    obtain ⟨c, hc⟩ := Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker hker
+    have hT : T = ∑ i, PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ)
+        (ContinuousLinearMap.toSpanSingleton ℂ (c i)) (D i) := by
       ext f
-      simpa only [htoLin] using (LinearMap.congr_fun hc f).symm
+      simp only [_root_.sum_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
+        ContinuousLinearMap.toSpanSingleton_apply]
+      simpa only [htoLin, htoLinF, LinearMap.coe_sum, Finset.sum_apply,
+        LinearMap.smulRight_apply] using LinearMap.congr_fun hc f
     rw [hT]
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    exact mem_iUnion.2 ⟨i.1, b ∘ i.2, rfl⟩
+    exact Submodule.sum_mem _ fun i _ ↦
+      Submodule.subset_span (mem_iUnion.2 ⟨i.1, (b ∘ i.2, c i), rfl⟩)
   · intro hT
     have hvan : IsVanishingOn T {x}ᶜ := by
       induction hT using Submodule.span_induction with
       | mem S hS =>
-        obtain ⟨n, m, rfl⟩ := mem_iUnion.1 hS
-        exact Distribution.TemperedDistribution.IsVanishingOn.iteratedLineDerivOp
-          (TemperedDistribution.isVanishingOn_delta x) m
+        obtain ⟨n, p, rfl⟩ := mem_iUnion.1 hS
+        intro f hf
+        rw [PointwiseConvergenceCLM.postcomp_apply_apply,
+          Distribution.TemperedDistribution.IsVanishingOn.iteratedLineDerivOp
+            (TemperedDistribution.isVanishingOn_delta x) p.1 f hf, map_zero]
       | zero => intro f _; simp
       | add S S' _ _ hS hS' => intro f hf; simp [hS f hf, hS' f hf]
       | smul a S _ hS => intro f hf; simp [hS f hf]
     exact disjoint_compl_left_iff_subset.1 (hvan.disjoint_dsupport isOpen_compl_singleton)
+
+end PointSupport
 
 end Distribution.TemperedDistribution
 

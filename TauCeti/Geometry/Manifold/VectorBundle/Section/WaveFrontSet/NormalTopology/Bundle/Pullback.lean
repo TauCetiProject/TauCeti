@@ -156,8 +156,8 @@ private def bundlePullbackₗ :
       BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) (f.covectorPullback Γ) where
   toFun u := mk (u.toBundleDistribution.bundlePullback f fun p hp ↦
       hN p (u.waveFrontSet_toBundleDistribution_subset hp))
-    ((waveFrontSet_bundlePullback_subset f _).trans fun _ ⟨η, hη, hηp⟩ ↦
-      f.mem_covectorPullback.2 ⟨η, u.waveFrontSet_toBundleDistribution_subset hη, hηp⟩)
+    ((waveFrontSet_bundlePullback_subset f _).trans
+      (ContMDiffMap.covectorPullback_mono u.waveFrontSet_toBundleDistribution_subset))
   map_add' u v := ext (by
     simp only [toBundleDistribution_mk, map_add]
     exact bundlePullback_add f _ _)
@@ -202,10 +202,11 @@ def bundlePullbackCLM :
           ScalarWaveFrontSpace.pullbackCLM hΓ hcone hΓ0 hN ∘L
           contractCLM ((trivializationAt F V (f x₀)).contMDiff_cutoffDualFrame hψ
             (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)))).continuous).congr
-        fun u ↦ ScalarWaveFrontSpace.ext ?_
-      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, map_sum,
-        ScalarWaveFrontSpace.toBundleDistribution_smulLeftCLM,
-        ScalarWaveFrontSpace.toBundleDistribution_pullbackCLM, toBundleDistribution_contractCLM]
+        fun u ↦ BundleTest.ChartWaveFrontSpace.ext ?_
+      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+        BundleTest.ChartWaveFrontSpace.toFunctional_sum,
+        ScalarWaveFrontSpace.toFunctional_smulLeftCLM,
+        ScalarWaveFrontSpace.toFunctional_pullbackCLM, toFunctional_contractCLM]
       rw [smulLeftDualCLM_mapCLM_eq_sum hψ hρ hε]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [LinearMap.toFun_eq_coe, toBundleDistribution_bundlePullbackₗ, mapCLM_bundlePullback]⟩

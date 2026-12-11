@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import TauCeti.Analysis.Fredholm.Prod
 import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Linearizations extended by finitely many constraints
@@ -221,39 +222,18 @@ theorem exact_constraintToCoker_cokerProdHom :
 /-- **The extended operator is onto exactly when `D` is onto and the constraint map is onto on
 the kernel of `D`.** This is the regularity criterion for a problem cut down by finitely many
 constraints: a regular solution of the equation satisfies the constraints transversally when the
-values of the constraint map on the solutions of the linearized equation fill out `G`. -/
+values of the constraint map on the solutions of the linearized equation fill out `G`. This is the
+continuous case of `LinearMap.surjective_prod_iff`. -/
 theorem surjective_prod_iff :
     Function.Surjective (D.prod L) ↔
-      Function.Surjective D ∧ Function.Surjective (L.domRestrict D.ker) := by
-  constructor
-  · intro h
-    refine ⟨fun y ↦ ?_, fun g ↦ ?_⟩
-    · obtain ⟨x, hx⟩ := h (y, 0)
-      simp only [prod_apply, Prod.mk.injEq] at hx
-      exact ⟨x, hx.1⟩
-    · obtain ⟨x, hx⟩ := h (0, g)
-      simp only [prod_apply, Prod.mk.injEq] at hx
-      refine ⟨⟨x, LinearMap.mem_ker.mpr ?_⟩, ?_⟩
-      · rw [coe_coe]
-        exact hx.1
-      · rw [domRestrict_apply]
-        exact hx.2
-  · rintro ⟨hD, hL⟩ ⟨y, g⟩
-    obtain ⟨x, rfl⟩ := hD y
-    obtain ⟨⟨k, hk⟩, hkg⟩ := hL (g - L x)
-    rw [LinearMap.mem_ker, coe_coe] at hk
-    rw [domRestrict_apply] at hkg
-    exact ⟨x + k, by simp [hk, hkg]⟩
+      Function.Surjective D ∧ Function.Surjective (L.domRestrict D.ker) :=
+  LinearMap.surjective_prod_iff (f := (D : E →ₗ[𝕜] F)) (g := (L : E →ₗ[𝕜] G))
 
 /-- **The extended operator is injective exactly when the constraint map is injective on the
-kernel of `D`**: both kernels are trivial together, since `ContinuousLinearMap.kerProdEquiv`
-identifies them. -/
+kernel of `D`**: the continuous case of `LinearMap.injective_prod_iff`. -/
 theorem injective_prod_iff :
-    Function.Injective (D.prod L) ↔ Function.Injective (L.domRestrict D.ker) := by
-  rw [← coe_coe (D.prod L), ← coe_coe (L.domRestrict D.ker), ← LinearMap.ker_eq_bot,
-    ← LinearMap.ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
-    ← Submodule.subsingleton_iff_eq_bot]
-  exact (kerProdEquiv D L).toEquiv.subsingleton_congr.symm
+    Function.Injective (D.prod L) ↔ Function.Injective (L.domRestrict D.ker) :=
+  LinearMap.injective_prod_iff (f := (D : E →ₗ[𝕜] F)) (g := (L : E →ₗ[𝕜] G))
 
 /-- If `D` is onto, so is the map from the constraint space onto the cokernel of the extended
 operator: every obstruction then comes from the constraints. -/
@@ -317,6 +297,12 @@ theorem finrank_ker_prod_add_finrank_range_domRestrict [FiniteDimensional 𝕜 D
   have h := (L.domRestrict D.ker : D.ker →ₗ[𝕜] G).finrank_range_add_finrank_ker
   rw [(kerProdEquiv D L).finrank_eq] at h
   omega
+
+/-- The kernel of the extended operator is finite dimensional when the kernel of `D` is: it
+embeds in `ker D` by `ContinuousLinearMap.kerProdToKer`. -/
+theorem finiteDimensional_ker_prod [FiniteDimensional 𝕜 D.ker] :
+    FiniteDimensional 𝕜 (D.prod L).ker :=
+  Module.Finite.of_injective (kerProdToKer D L) (kerProdToKer_injective D L)
 
 /-- The cokernel of the extended operator is finite dimensional when the cokernel of `D` and the
 constraint space are. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Coalgebra.Hom
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 
 /-!
@@ -146,5 +147,20 @@ theorem counit_apply (x : D.toSubmodule) :
     letI : Coalgebra R D.toSubmodule := D.coalgebra
     Coalgebra.counit (R := R) x = Coalgebra.counit (R := R) (x : C) :=
   (rfl)
+
+/-- The inclusion of a flat subcoalgebra, as a coalgebra homomorphism. -/
+noncomputable def subtypeCoalgHom :
+    letI := D.coalgebra
+    D.toSubmodule →ₗc[R] C := by
+  letI := D.coalgebra
+  exact
+    { D.toSubmodule.subtype with
+      counit_comp := rfl
+      map_comp_comul := LinearMap.ext D.map_subtype_comulLinearMap }
+
+/-- The subcoalgebra inclusion is the underlying subtype inclusion. -/
+@[simp]
+theorem subtypeCoalgHom_apply (x : D.toSubmodule) :
+    D.subtypeCoalgHom x = (x : C) := (rfl)
 
 end TauCeti.Subcoalgebra

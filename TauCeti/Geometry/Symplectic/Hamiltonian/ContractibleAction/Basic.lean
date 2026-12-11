@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 
 /-!
 # The action functional on contractible loops of a weakly exact manifold
@@ -19,7 +20,11 @@ coordinate `t`, with `w (0, ·) = γ₀` and `w (1, ·) = γ₁`. Cylinders comp
 (`TauCeti.IsLoopCylinder.symm`), and their images under `C²` maps are cylinders
 (`TauCeti.IsLoopCylinder.comp`). A **cap** of `γ` (`TauCeti.IsCap`) is a cylinder from `γ` to a
 constant loop: a disc bounding `γ`, with the centre of the disc at `s = 1`; images of caps under
-`C²` maps are caps (`TauCeti.IsCap.comp`). Every `C²` map of the
+`C²` maps are caps (`TauCeti.IsCap.comp`). A `C²` map of period one in `t` sweeps out a cylinder
+between any two of its loops (`TauCeti.isLoopCylinder_comp_prodMap`), so if one of its loops has a
+cap, every loop does (`TauCeti.exists_isCap_of_exists_isCap`); the same holds for the loops
+`s > a` of a map that is `C²` only on a half-cylinder `s > a`
+(`TauCeti.exists_isCap_of_contMDiffOn`). Every `C²` map of the
 plane, read in polar coordinates on the closed unit disc, caps its boundary loop
 (`TauCeti.isLoopCylinder_comp_polar`). A cylinder between two constant loops is a **sphere**.
 
@@ -272,6 +277,32 @@ theorem isLoopCylinder_comp_prodMap {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘
   apply_add_one z := hper (s + (s₀ - s) * z.1, z.2)
   apply_zero t := by simp
   apply_one t := by simp
+
+/-- If one loop of a `C²` variation `w` through loops has a cap, then every loop does: the
+variation sweeps out a cylinder from any of its loops to the capped one. -/
+theorem exists_isCap_of_exists_isCap {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
+    (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) (hcap : ∃ s₀ u, IsCap I u fun t ↦ w (s₀, t))
+    (s : ℝ) : ∃ u, IsCap I u fun t ↦ w (s, t) := by
+  obtain ⟨s₀, u, hu⟩ := hcap
+  obtain ⟨x, hu⟩ := isCap_iff.1 hu
+  exact ⟨_, ((isLoopCylinder_comp_prodMap hwc hper s s₀).trans hu).isCap⟩
+
+/-- If one loop `u(s₀, ·)`, `s₀ > a`, of a `C²` map on the half-cylinder `s > a` of period one in
+`t` has a cap, then so does every loop `u(s, ·)` with `s > a`: the map agrees beyond a level below
+`s` and `s₀` with a `C²` map on the whole cylinder
+(`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod`). -/
+theorem exists_isCap_of_contMDiffOn {u : ℝ × ℝ → M} {a : ℝ}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Set.Ioi a ×ˢ Set.univ))
+    (hper : ∀ s t, u (s, t + 1) = u (s, t)) (hcap : ∃ s₀ > a, ∃ w, IsCap I w fun t ↦ u (s₀, t))
+    {s : ℝ} (hs : a < s) : ∃ w, IsCap I w fun t ↦ u (s, t) := by
+  obtain ⟨s₀, hs₀, w, hw⟩ := hcap
+  obtain ⟨m, ham, hm⟩ := exists_between (lt_min hs hs₀)
+  obtain ⟨u', hu', hper', h⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod ham hu hper
+  have hloop {r : ℝ} (hr : min s s₀ ≤ r) : (fun t ↦ u' (r, t)) = fun t ↦ u (r, t) :=
+    funext fun t ↦ h (r, t) (hm.trans_le hr)
+  rw [← hloop (min_le_left _ _)]
+  exact exists_isCap_of_exists_isCap hu' (fun z ↦ hper' z.1 z.2)
+    ⟨s₀, w, by rwa [hloop (min_le_right _ _)]⟩ s
 
 open Real in
 /-- **Every disc is a cap of its boundary loop.** For a `C²` map `u` of the plane, the map

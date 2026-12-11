@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Basic
+public import TauCeti.Combinatorics.Network.Excess
 public import Mathlib.Data.Fintype.BigOperators
 
 /-!
@@ -15,6 +15,9 @@ The out-degree and in-degree count arrows leaving and entering a vertex of a fin
 family. Parallel arrows are counted separately and a loop counts once in each degree. The sum
 of either degree function is the total number of arrows; adjoining a loop increases both
 degrees at its vertex by one.
+
+The excess of a constant arrow assignment is the in-degree multiple of its value minus the
+out-degree multiple. This connects degree balance to conservation of the unused arrows of a walk.
 
 The conventions follow R. P. Stanley, *Topics in Algebraic Combinatorics*, draft of
 1 February 2013, Chapter 10, pp. 190–192.
@@ -46,6 +49,24 @@ theorem outDegree_def (v : V) : outDegree Q v = Fintype.card (Σ w, Q v w) := (r
 /-- The in-degree counts the arrows with the given target. -/
 theorem inDegree_def (v : V) : inDegree Q v = Fintype.card (Σ w, Q w v) := (rfl)
 
+/-- Counting all arrows with source `v` gives the out-degree. -/
+@[simp]
+theorem card_filter_fst_eq_outDegree [DecidableEq V] (v : V) :
+    (univ.filter (fun a : Σ x y, Q x y ↦ a.1 = v)).card = outDegree Q v := by
+  rw [← Fintype.card_subtype, outDegree_def]
+  exact Fintype.card_congr (Equiv.sigmaSubtype (β := fun x ↦ Σ y, Q x y) v)
+
+/-- Counting all arrows with target `v` gives the in-degree. -/
+@[simp]
+theorem card_filter_snd_fst_eq_inDegree [DecidableEq V] (v : V) :
+    (univ.filter (fun a : Σ x y, Q x y ↦ a.2.1 = v)).card = inDegree Q v := by
+  rw [← Fintype.card_subtype, inDegree_def]
+  exact Fintype.card_congr
+    { toFun := fun ⟨⟨x, y, e⟩, h⟩ ↦ ⟨x, (congrArg (Q x) h).mp e⟩
+      invFun := fun a ↦ ⟨⟨a.1, v, a.2⟩, rfl⟩
+      left_inv := fun ⟨⟨x, y, e⟩, h⟩ ↦ by cases h; rfl
+      right_inv := fun _ ↦ rfl }
+
 /-- The out-degree is the sum of the numbers of arrows to the individual target vertices. -/
 theorem outDegree_eq_sum (v : V) : outDegree Q v = ∑ w, Fintype.card (Q v w) :=
   Fintype.card_sigma
@@ -53,6 +74,13 @@ theorem outDegree_eq_sum (v : V) : outDegree Q v = ∑ w, Fintype.card (Q v w) :
 /-- The in-degree is the sum of the numbers of arrows from the individual source vertices. -/
 theorem inDegree_eq_sum (v : V) : inDegree Q v = ∑ w, Fintype.card (Q w v) :=
   Fintype.card_sigma
+
+/-- Assigning the same value to every arrow gives the in-degree multiple of that value minus
+its out-degree multiple as excess. -/
+@[simp]
+theorem excessAt_const {K : Type*} [AddCommGroup K] (q : K) (v : V) :
+    excessAt (fun (x y : V) (_ : Q x y) ↦ q) v = inDegree Q v • q - outDegree Q v • q := by
+  simp [excessAt_def, inDegree_eq_sum, outDegree_eq_sum, Finset.sum_nsmul_assoc]
 
 /-- Summing the out-degrees counts every arrow once. -/
 theorem sum_outDegree : ∑ v, outDegree Q v = Fintype.card (Σ x y, Q x y) := by

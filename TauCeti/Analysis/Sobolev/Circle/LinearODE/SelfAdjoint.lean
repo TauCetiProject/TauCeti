@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Eigenbasis
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -31,7 +32,10 @@ theorem for the inclusion `H¹ → H⁰` (`TauCeti.CircleSobolev.isCompactOperat
 are the self-adjoint operators with compact resolvent on the fixed Hilbert space `H⁰(F)` and the
 common domain `H¹(F)` along which the spectral flow of a path of loops is taken. For that, each
 of them, degenerate or not, has an invertible real shift `c ι - A`
-(`TauCeti.CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator`).
+(`TauCeti.CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator`). Hence the
+eigenvalues of the pencil `A x = c ι x` are isolated: around every real `c` there is a spectral
+gap free of other eigenvalues
+(`TauCeti.CircleSobolev.exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul`).
 
 ## References
 
@@ -112,5 +116,24 @@ theorem exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator
   refine (isFredholm_loopOperator T _).isInvertible_of_injective_of_index_eq_zero
     (fun x y hxy ↦ hinj ?_) (index_loopOperator T _)
   simp [hxy]
+
+
+/-- **The spectral gap at a weight.** Let `S` be a loop of period `T` of infinitesimally
+symplectic maps for `ω₀ = Im ⟪·, ·⟫`, with asymptotic operator `A = J₀ (d/dt - S_t)`. Around
+every weight `c` there is a gap `δ₀ > 0` free of other eigenvalues of the pencil `A x = c' ι x`:
+the shift `A - c' ι` is invertible whenever `c' ≠ c` and `|c' - c| < δ₀`. When `A` itself is not
+invertible, as at a degenerate orbit, the weights `c' = ±δ` with `0 < δ < δ₀` are those inside
+the gap on either side of `0`. -/
+theorem exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0) (c : ℝ) :
+    ∃ δ₀ > 0, ∀ c', c' ≠ c → |c' - c| < δ₀ → (I • loopOperator T S -
+      c' • (inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible := by
+  obtain ⟨c₀, hc₀⟩ := exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator T hS
+  obtain ⟨δ₀, hδ₀, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
+    (ContinuousLinearMap.eventually_isInvertible_smul_sub (𝕜 := ℝ)
+      (ι := (inclusion (E := F) zero_le_one).restrictScalars ℝ)
+      (isCompactOperator_inclusion (E := F) zero_lt_one) hc₀ c))
+  refine ⟨δ₀, hδ₀, fun c' hne hlt ↦ ContinuousLinearMap.isInvertible_sub_comm.1 ?_⟩
+  exact h (show dist c' c < δ₀ by rwa [Real.dist_eq]) (Set.mem_compl_singleton_iff.2 hne)
 
 end TauCeti.CircleSobolev

@@ -19,6 +19,8 @@ public import TauCeti.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The quotient `U(n) ⧸ SU(n)` is the circle group
@@ -65,6 +67,13 @@ unitary group of the matrices with the `ℓ²` operator norm. This file identifi
   `ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap`), so it presents `U(1)` as the orbit
   space `SU(n) \ U(n)`.
 
+* **The kernel of the determinant as a closed subgroup.** The kernel `SU(n)` of the determinant,
+  with its closed-subgroup Lie group structure, has dimension `n² - 1`
+  (`Matrix.UnitaryGroup.finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`): acting on `U(n)`
+  by left multiplication, its orbits are the fibres of the determinant
+  (`MonoidHom.apply_eq_apply_iff_exists_smul_eq`), so the dimension count for an orbit projection
+  (`ProperSMul.finrank_eq_add_of_isSubmersion`) gives `dim U(n) = dim U(1) + dim SU(n)`.
+
 These identify the residual group `U(n) ⧸ SU(n)`, acting on spaces reduced by `SU(n)`, with the
 circle, through the determinant.
 
@@ -84,6 +93,11 @@ All declarations are in the namespace `Matrix.UnitaryGroup`.
 * `quotientKerDetCircleDiffeomorph_mk`, `quotientKerDetCircleDiffeomorph_symm_detCircle`: it sends
   the class of `U` to `det U`.
 * `mfderiv_coe_detCircle_one`: the differential of the determinant at the identity is the trace.
+* `finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one`: the kernel `SU(n)` of the determinant
+  has dimension `n² - 1`.
+* `surjective_groupLieAlgebraMap_detCircle`, `range_groupLieAlgebraMap_subtype_ker_detCircle`: the
+  Lie algebra sequence `0 → 𝔰𝔲(n) → 𝔲(n) → 𝔲(1) → 0` of the inclusion and the determinant is
+  exact at `𝔲(n)` and at `𝔲(1)`.
 
 ## References
 
@@ -129,6 +143,12 @@ def detCircleSmoothHom :
 theorem coe_detCircleSmoothHom :
     ⇑(detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
       (unitaryGroup n ℂ) Circle) = detCircle :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_detCircleSmoothHom :
+    (detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
+      (unitaryGroup n ℂ) Circle).toMonoidHom = detCircle :=
   (rfl)
 
 /-! ### A smooth section of the determinant -/
@@ -309,6 +329,60 @@ theorem quotientKerDetCircleDiffeomorph_symm_detCircle (U : unitaryGroup n ℂ) 
     (isClosed_ker_detCircle (n := n))
   (congrArg _ (quotientKerDetCircleDiffeomorph_mk U).symm).trans
     (Diffeomorph.symm_apply_apply _ _)
+
+/-- **The dimension of `SU(n)`.** The Lie algebra of the kernel `SU(n)` of the determinant has
+dimension `n² - 1`: the determinant `U(n) → U(1)` is a submersion whose fibres are the orbits of
+`SU(n)`, so `dim U(n) = dim U(1) + dim SU(n)`, and `U(n)` has dimension `n²`. -/
+theorem finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one :
+    Module.finrank ℝ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule + 1 =
+        Fintype.card n * Fintype.card n := by
+  let d := TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
+    (isClosed_ker_detCircle (n := n))
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := Unitary.model (Matrix n n ℂ)) (M := unitaryGroup n ℂ)
+  have : IsClosed ((detCircle : unitaryGroup n ℂ →* Circle).ker : Set (unitaryGroup n ℂ)) :=
+    isClosed_ker_detCircle
+  have h := ProperSMul.finrank_eq_add_of_isSubmersion
+    (I := 𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+      (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule))
+    isSubmersion_detCircle
+    (detCircle : unitaryGroup n ℂ →* Circle).apply_eq_apply_iff_exists_smul_eq
+  rw [finrank_euclideanSpace_fin] at h
+  -- `GroupLieAlgebra I G` is by definition the tangent space `TangentSpace I 1`, which is the
+  -- model space of `I`: for `U(n)`, the Lie algebra `𝔲(n)`, of dimension `n²`.
+  have hU : Module.finrank ℝ (LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
+      (I := 𝓘(ℝ, Matrix n n ℂ)) (unitarySubgroup (Matrix n n ℂ)ˣ))) =
+        Fintype.card n * Fintype.card n :=
+    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n)
+  omega
+
+/-- **The differential of the determinant at the identity is surjective**, onto the Lie algebra
+`𝔲(1)` of the circle: the determinant is a submersion. -/
+theorem surjective_groupLieAlgebraMap_detCircle :
+    Surjective ((detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
+      (Unitary.model (Matrix n n ℂ)) (𝓡 1)) := fun v ↦
+  (isSubmersion_detCircle.surjective_mfderiv (by simp) 1 v).imp fun _ h ↦ by
+    rwa [MonoidHom.groupLieAlgebraMap_apply]
+
+/-- **The Lie algebra sequence `0 → 𝔰𝔲(n) → 𝔲(n) → 𝔲(1) → 0` is exact in the middle.** The image
+of the differential of the inclusion of `SU(n)`, the kernel of the determinant with its
+closed-subgroup structure, is the kernel of the differential of the determinant at the identity.
+This is the case of the determinant in
+`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`, as the determinant is onto
+with surjective Lie map. -/
+theorem range_groupLieAlgebraMap_subtype_ker_detCircle :
+    letI := (TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
+      (isClosed_ker_detCircle (n := n))).chartedSpace
+    LinearMap.range (((detCircle : unitaryGroup n ℂ →* Circle).ker.subtype).groupLieAlgebraMap
+        𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix n n ℂ))
+          (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule)
+        (Unitary.model (Matrix n n ℂ))).toLinearMap =
+      LinearMap.ker ((detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
+        (Unitary.model (Matrix n n ℂ)) (𝓡 1)).toLinearMap :=
+  (Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype detCircleSmoothHom rfl
+    detCircle_surjective surjective_lieMap_detCircleSmoothHom _).symm
 
 end Quotient
 

@@ -48,6 +48,8 @@ subgroups.
   unity of a quadratic field is `2` at discriminant `-4`, `3` at `-3`, and `1` otherwise.
 * `TauCeti.NumberField.Units.torsion_eq_top_of_isTotallyComplex`: every unit of an imaginary
   quadratic field is a root of unity.
+* `TauCeti.NumberField.Units.finite_units_of_isTotallyComplex`: an imaginary quadratic field
+  has finitely many units.
 * `TauCeti.NumberField.Units.card_units_of_isTotallyComplex`: the number of units of an
   imaginary quadratic field.
 * `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`: the number of units of an
@@ -132,8 +134,15 @@ theorem torsionOrder_eq_of_minpoly_eq_X_sq_sub_C (hK : finrank ℚ K = 2)
 complex quadratic field is `0 + 1 - 1 = 0`. -/
 theorem torsion_eq_top_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank ℚ K = 2) :
     torsion K = ⊤ :=
-  torsion_eq_top_of_rank_eq_zero
+  torsion_eq_top_iff_rank_eq_zero.2
     (rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two K hK)
+
+/-- **An imaginary quadratic field has finitely many units**, since they are all roots of
+unity. -/
+theorem finite_units_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank ℚ K = 2) :
+    Finite (𝓞 K)ˣ :=
+  Finite.of_injective (fun u : (𝓞 K)ˣ ↦ (⟨u, torsion_eq_top_of_isTotallyComplex hK ▸
+    Subgroup.mem_top u⟩ : torsion K)) fun _ _ h ↦ congrArg Subtype.val h
 
 /-- **The number of units of an imaginary quadratic field.** If `K = ℚ(θ)` is imaginary
 quadratic with `θ² = d` squarefree, the ring of integers of `K` has four units if `d = -1`, six

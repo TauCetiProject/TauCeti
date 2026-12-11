@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 import Mathlib.Algebra.CharP.Basic
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
@@ -236,6 +237,11 @@ theorem even : Even N := by
   · simpa using hN
   · cases T.isEven 0 <;> simp_all
 
+include T in
+/-- A Frobenius cycle has at least two letters, since its length is even and nonzero. -/
+theorem two_le_numLetters : 2 ≤ N :=
+  Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
+
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/
 theorem isEven_eq_of_isEven_zero_eq {S : Type*} [CommRing S] {T : FrobeniusCycle W R N}
@@ -252,6 +258,18 @@ theorem e_ne_zero : T.e ≠ 0 := fun h ↦ by
   have h5 := T.five_le_pow
   rw [h, pow_zero] at h5
   omega
+
+/-- The prime of a Frobenius cycle is not a unit in the source local ring. -/
+theorem not_isUnit_natCast_p : ¬ IsUnit (T.p : W) := by
+  have := T.neZero
+  have := T.finite_residueField
+  let : Fintype (ResidueField W) := Fintype.ofFinite _
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  have hdvd : T.p ∣ Fintype.card (ResidueField W) := by
+    rw [← Nat.card_eq_fintype_card, T.card_residueField, ← pow_mul]
+    exact dvd_pow_self _ (mul_ne_zero T.e_ne_zero (NeZero.ne N))
+  intro h
+  exact not_isUnit_prime_of_dvd_card hdvd (by simpa using h.map (residue W))
 
 /-- The cycle prime `p` is at most the Frobenius power `P = p ^ e`. -/
 theorem p_le_P : T.p ≤ T.P := by
@@ -405,6 +423,11 @@ theorem two_mul_sum_isDeep [NeZero N] (r : ℕ) (b : Fin k) :
 /-- `depth r β` is the degree of `x ^ β` in the variables that are deep for `r`. -/
 noncomputable def depth (r : ℕ) : (Fin k × ZMod N →₀ ℕ) →+ ℕ :=
   Finsupp.weight fun x ↦ if T.IsDeep r x then 1 else 0
+
+/-- Depth is the weighted degree that assigns weight one to deep variables and zero to the rest. -/
+theorem depth_eq_weight (r : ℕ) :
+    T.depth (k := k) r = Finsupp.weight (fun x ↦ if T.IsDeep r x then 1 else 0) :=
+  (rfl)
 
 /-- Unfolding `depth`. -/
 theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :

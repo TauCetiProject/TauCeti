@@ -47,8 +47,6 @@ two- or three-variable object can rewrite rather than unfold them.
   sending the outer left summand to `0` and the two inner ones to `1` and `2`.
 * `TauCeti.sumEquivProdFinTwo`: the equivalence `ι ⊕ ι ≃ ι × Fin 2`, sending `Sum.inl i` to
   `(i, 0)` and `Sum.inr i` to `(i, 1)`.
-* `TauCeti.finSumFinEquivInterleave`: the equivalence `Fin n ⊕ Fin n ≃ Fin (n + n)` sending
-  `Sum.inl i` to `2 i` and `Sum.inr i` to `2 i + 1`.
 * `TauCeti.finSumFinEquivTwoMul`: the equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending the left
   summand to the first `n` indices and the right summand to the last `n`, with its evaluation
   lemmas in both directions.
@@ -175,24 +173,6 @@ theorem sumEquivProdFinTwo_symm_zero (i : ι) : (sumEquivProdFinTwo ι).symm (i,
 @[simp]
 theorem sumEquivProdFinTwo_symm_one (i : ι) : (sumEquivProdFinTwo ι).symm (i, 1) = .inr i := by
   simp [sumEquivProdFinTwo]
-
-/-- The interleaving of two copies of `Fin n` into `Fin (n + n)`: the first copy goes to the even
-positions and the second copy to the odd positions, `Sum.inl i ↦ 2 i` and `Sum.inr i ↦ 2 i + 1`
-(`TauCeti.val_finSumFinEquivInterleave_inl`, `TauCeti.val_finSumFinEquivInterleave_inr`). It is
-`TauCeti.sumEquivProdFinTwo` followed by `finProdFinEquiv`, which lists the pairs `(i, 0)` and
-`(i, 1)` consecutively. -/
-def finSumFinEquivInterleave (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (n + n) :=
-  (sumEquivProdFinTwo (Fin n)).trans (finProdFinEquiv.trans (finCongr (Nat.mul_two n)))
-
-@[simp]
-theorem val_finSumFinEquivInterleave_inl {n : ℕ} (i : Fin n) :
-    (finSumFinEquivInterleave n (.inl i) : ℕ) = 2 * i := by
-  simp [finSumFinEquivInterleave]
-
-@[simp]
-theorem val_finSumFinEquivInterleave_inr {n : ℕ} (i : Fin n) :
-    (finSumFinEquivInterleave n (.inr i) : ℕ) = 2 * i + 1 := by
-  simp [finSumFinEquivInterleave, Nat.add_comm]
 
 /-- A sigma type of finite sets whose cardinalities add up to `n` is equivalent to `Fin n`. -/
 theorem nonempty_sigmaFinEquiv {ι : Type*} [Fintype ι] {m : ι → ℕ} {n : ℕ}

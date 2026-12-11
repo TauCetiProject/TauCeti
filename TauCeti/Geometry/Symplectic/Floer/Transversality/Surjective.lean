@@ -131,10 +131,8 @@ theorem memLp_floerOperator_add_sub (hU : IsOpen U)
     ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦
       image_eq_zero_of_notMem_tsupport (f := uncurry δK) fun h ↦ hz ⟨(z, y), h, rfl⟩
   -- The variation term is `-X_{δK}(u)`.
-  have hon (z : ℝ × ℝ) : f z = -ω.hamiltonianVectorField (δK z) (u z) := by
-    have h := ω.floerOperator_add_const_mul_left_of_tsupport_subset J Ks Kt u hKs hδK hδKU z 1
-    simp only [one_mul, one_smul] at h
-    simp only [f, h, sub_sub_cancel_left]
+  have hon (z : ℝ × ℝ) : f z = -ω.hamiltonianVectorField (δK z) (u z) :=
+    ω.floerOperator_add_sub_floerOperator_of_tsupport_subset J Ks Kt u hKs hδK hδKU z
   have hX : Continuous fun w : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK w.1) w.2 :=
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
   have hcont : Continuous f := continuous_iff_continuousAt.2 fun z ↦ by

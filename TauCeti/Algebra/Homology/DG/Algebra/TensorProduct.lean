@@ -85,6 +85,15 @@ theorem dgTensorDifferential_tmul (a : A) (b : B) :
       dA a ᵍ⊗ₜ[R] b + (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 a ᵍ⊗ₜ[R] dB b := by
   simp [dgTensorDifferential, GradedTensorProduct.tmul]
 
+/-- Through the identification `GradedTensorProduct.of` of `𝒜 ᵍ⊗[R] ℬ` with the ungraded tensor
+product, the differential of the tensor product is `d_A ⊗ 1 + τ ⊗ d_B`, where `τ` is the Koszul
+twist `a ↦ (-1) ^ |a| a`. -/
+theorem dgTensorDifferential_of (v : A ⊗[R] B) :
+    dgTensorDifferential 𝒜 ℬ dA dB (GradedTensorProduct.of R 𝒜 ℬ v) =
+      GradedTensorProduct.of R 𝒜 ℬ ((dA.rTensor B +
+        TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1) dB) v) := by
+  simp [dgTensorDifferential, LinearMap.rTensor]
+
 /-- The sign rule for the differential of a tensor product on a pure tensor with homogeneous left
 factor: `d (a ᵍ⊗ₜ b) = d_A a ᵍ⊗ₜ b + (-1) ^ |a| • (a ᵍ⊗ₜ d_B b)`. -/
 theorem dgTensorDifferential_tmul_of_mem {p : ℤ} {a : A} (ha : a ∈ 𝒜 p) (b : B) :

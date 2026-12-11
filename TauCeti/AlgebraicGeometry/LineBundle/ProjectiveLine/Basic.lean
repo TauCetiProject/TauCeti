@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
@@ -23,6 +24,8 @@ Degree identifies `Pic(ℙ¹_k)` with `ℤ`, and its inverse sends `n` to the cl
 Consequently every line bundle on `ℙ¹_k` is isomorphic to exactly one twisting sheaf.
 In particular, a rational point defines the class of `𝒪(1)`, not the trivial class, and
 the abstract degree-zero Picard group is trivial.
+A scheme identified with the projective line over `κ` is a scheme over `κ` through that
+identification (`projectiveLine.overOfIso`).
 
 The Picard group computation applies over arbitrary fields, including imperfect fields.
 
@@ -49,6 +52,24 @@ variable (R : Type u) [CommRing R]
 local notation "ℒ" m => (ObjectProperty.FullSubcategory.mk
   (Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) m) inferInstance :
     InvertibleSheaf (projectiveLine R))
+
+/-- The line-bundle class of the degree `n` twisting sheaf on the projective line. -/
+def twistingSheafClass (n : ℤ) : LineBundleClass (projectiveLine R) :=
+  LineBundleClass.mk (ℒ n)
+
+/-- The twisting class is the class of the projective-line twisting sheaf. -/
+theorem twistingSheafClass_eq_mk (n : ℤ) : twistingSheafClass R n = LineBundleClass.mk (ℒ n) := by
+  unfold twistingSheafClass
+  rfl
+
+/-- The line-bundle class of the twist is preserved by extension of scalars. -/
+@[simp]
+theorem pullback_twistingSheafClass_baseChangeProjection
+    (S : Type u) [CommRing S] [Algebra R S] (n : ℤ) :
+    LineBundleClass.pullback (baseChangeProjection R S) (twistingSheafClass R n) =
+      twistingSheafClass S n := by
+  simp only [twistingSheafClass_eq_mk, LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨pullbackBaseChangeProjectionTwistingSheafIso R S n⟩
 
 /-- In the Picard group of the projective line, the class of `𝒪(m)` is the `m`th power
 of the class of `𝒪(1)`. -/
@@ -105,6 +126,12 @@ theorem eulerDegree_twistingSheaf (n : ℤ) : InvertibleSheaf.eulerDegree k (ℒ
     LineBundleClass.eulerDegree_zpow k,
     LineBundleClass.eulerDegree_mk, eulerDegree_twistingSheaf_one, mul_one]
 
+/-- The degree of the projective-line twisting class equals the twist index. -/
+@[simp]
+theorem eulerDegree_twistingSheafClass (n : ℤ) :
+    LineBundleClass.eulerDegree k (twistingSheafClass k n) = n := by
+  rw [twistingSheafClass_eq_mk, LineBundleClass.eulerDegree_mk, eulerDegree_twistingSheaf]
+
 /-- **`Pic(ℙ¹_k) ≃ ℤ`**, via degree; tensor product is written additively on the source.
 The inverse sends an integer `n` to the class of the twisting sheaf `𝒪(n)`. -/
 def picardDegreeEquiv : Additive (LineBundleClass (projectiveLine k)) ≃+ ℤ :=
@@ -155,6 +182,24 @@ theorem toLineBundleClass_ofPoint_eq_twistingSheaf_one
 theorem picZero_eq_bot : LineBundleClass.picZero k (projectiveLine k) = ⊥ :=
   LineBundleClass.picZero_eq_bot_of_genus_eq_zero
     (bijective_baseRingToGlobalSections k).surjective (genus_eq_zero k)
+
+section OverOfIso
+
+variable {Y : Scheme.{u}} {κ : Type u} [Field κ]
+
+/-- A scheme `Y` identified with `ℙ¹_κ` by `e : ℙ¹_κ ≅ Y` is a scheme over `κ` through `e`. -/
+abbrev overOfIso (e : projectiveLine κ ≅ Y) : Y.Over (Spec (.of κ)) :=
+  ⟨e.inv ≫ (projectiveLine κ ↘ Spec (.of κ))⟩
+
+/-- For the `κ`-scheme structure `overOfIso e` transported along `e`, the isomorphism `e` is a
+morphism over `κ`. -/
+theorem isOver_hom_of_iso (e : projectiveLine κ ≅ Y) :
+    letI := overOfIso e
+    e.hom.IsOver (Spec (.of κ)) :=
+  letI := overOfIso e
+  ⟨e.hom_inv_id_assoc _⟩
+
+end OverOfIso
 
 section Coefficients
 

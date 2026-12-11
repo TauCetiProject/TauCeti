@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Probability.Decision.Risk.Defs
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Algebra.BigOperators.Finset.Average
@@ -71,6 +72,8 @@ parameters by at least `s`.
 * `TauCeti.max_measure_ge_of_fano`: Fano's method for estimators.
 * `TauCeti.max_measure_ge_of_packing`: the packing form of Fano's method, with the first law as
   reference.
+* `TauCeti.minimaxRisk_ge_of_fano`: Fano's method for Mathlib's minimax risk under the squared
+  distance loss.
 
 ## References
 
@@ -361,9 +364,10 @@ theorem fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X) [∀ j, IsProbab
     (ψ : Kernel X (Fin M)) [IsMarkovKernel ψ] :
     1 - ((mutualInfoUniform P).toReal + Real.log 2) / Real.log M ≤
       ⨆ j, (ψ ∘ₘ P j).real {j}ᶜ := by
+  have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
   refine (fano_average hM P ψ).trans ?_
-  simpa only [Fintype.card_fin] using
-    Fintype.inv_card_mul_sum_le_iSup fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ
+  simpa only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul, Fintype.card_fin] using
+    Fintype.expect_le_ciSup fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ
 
 /-- **Fano's method for estimation.** For `2 s`-separated parameters and a reference law `Q`
 with finite divergences, every estimator `κ` misses some parameter by at least `s` with
@@ -377,8 +381,8 @@ theorem max_measure_ge_of_fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X
       ⨆ j, (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)} := by
   have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
   obtain ⟨ψ, hψ, hle⟩ := exists_isMarkovKernel_measure_compl_le_measure_dist_ge P θ hs κ
-  have hmean := Fintype.inv_card_mul_sum_le_iSup fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}
-  rw [Fintype.card_fin] at hmean
+  have hmean := Fintype.expect_le_ciSup fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}
+  rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul, Fintype.card_fin] at hmean
   refine (fano_average_of_klDiv_ne_top hM P Q hQ ψ).trans (le_trans ?_ hmean)
   gcongr with j
   exact ENNReal.toReal_mono (measure_ne_top _ _) (hle j)
@@ -412,5 +416,23 @@ theorem max_measure_ge_of_packing {M : ℕ} (hM : 1 ≤ M) (P : Fin (M + 1) → 
   gcongr
   rw [div_le_iff₀ hlog]
   nlinarith
+
+/-- **Fano's method for the minimax risk.** For a data generating kernel `P : Kernel Θ X`, a map
+`g : Θ → Y`, `M ≥ 2` parameters `θ j` with `2 s`-separated images `g (θ j)`, `0 ≤ s`, and a
+reference law `Q` with finite divergences, Mathlib's minimax risk under the squared distance loss
+is at least `s² (1 - (M⁻¹ ∑ j, klDiv (P (θ j)) Q + log 2) / log M)`. -/
+theorem minimaxRisk_ge_of_fano {Θ : Type*} [MeasurableSpace Θ] (P : Kernel Θ X)
+    [IsMarkovKernel P] (g : Θ → Y) {M : ℕ} (hM : 2 ≤ M) (θ : Fin M → Θ) {s : ℝ} (hs0 : 0 ≤ s)
+    (hs : ∀ i j, i ≠ j → 2 * s ≤ dist (g (θ i)) (g (θ j))) (Q : Measure X)
+    [IsProbabilityMeasure Q] (hQ : ∀ j, klDiv (P (θ j)) Q ≠ ∞) :
+    ENNReal.ofReal (s ^ 2 * (1 - ((M : ℝ)⁻¹ * (∑ j, (klDiv (P (θ j)) Q).toReal) +
+        Real.log 2) / Real.log M)) ≤
+      minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
+  have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
+  refine ofReal_sq_mul_le_minimaxRisk P g hs0 fun κ _ ↦ ?_
+  -- the largest error over the finitely many parameters is attained
+  obtain ⟨j, hj⟩ := exists_eq_ciSup_of_finite
+    (f := fun j ↦ (κ ∘ₘ P (θ j)).real {y | s ≤ dist y (g (θ j))})
+  exact ⟨θ j, hj ▸ max_measure_ge_of_fano hM (fun j ↦ P (θ j)) (fun j ↦ g (θ j)) hs Q hQ κ⟩
 
 end TauCeti

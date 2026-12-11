@@ -79,6 +79,10 @@ frequency derivative of its Fourier transform.
   `x` is a superposition `∫ exp(2πi ⟪η, x⟫) N_η(ζ) dη` of suitably decaying multipliers, then
   `Op(a) u (x)` is the superposition `∫ exp(2πi ⟪η, x⟫) 𝓕⁻ (N_η 𝓕 u) (x) dη` of modulated Fourier
   multipliers.
+* `TauCeti.Symbol.hasTemperateGrowth_coefficient_frequency` and
+  `TauCeti.Symbol.hasTemperateGrowth_coefficient_two_pi_smul`: the frequency slice `ξ ↦ a(x, ξ)`
+  of a symbol, and the angular-frequency slice `ζ ↦ a(x, 2πζ)` in the formula above, have
+  temperate growth.
 * `TauCeti.Symbol.continuous_quantizeSchwartzValue_coefficient` and
   `TauCeti.Symbol.HasCompactSpatialSupport.memLp_quantizeSchwartzValue`: for a symbol
   `a : TauCeti.Symbol n V W m`, `Op(a) u` is continuous, and if `a` has compact spatial support
@@ -742,11 +746,29 @@ end Weight
 
 namespace Symbol
 
-/-! ### Smoothness of the quantization of a symbol -/
-
 open scoped ContDiff
 
 variable {n : ℕ} {m : ℝ}
+
+/-! ### Temperate growth of the frequency slices of a symbol -/
+
+/-- The frequency slice `ξ ↦ a(x, ξ)` of a symbol at a single position `x` has temperate growth:
+its `k`-th derivative is bounded by `C ⟨ξ⟩ ^ (m - k)`. -/
+theorem hasTemperateGrowth_coefficient_frequency (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (fun ξ ↦ a.coefficient (x, ξ)).HasTemperateGrowth := by
+  refine .of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow (m := m)
+    (a.contDiff_coefficient.comp (contDiff_prodMk_right x)) fun p ↦ ?_
+  obtain ⟨G, -, hG⟩ := a.exists_norm_iteratedFDeriv_coordinateDeriv_le isCompact_singleton [] p
+  exact ⟨G, fun ξ ↦ by simpa [coordinateDeriv_nil] using hG x rfl ξ⟩
+
+/-- The angular-frequency slice `ζ ↦ a(x, 2πζ)` of a symbol, at which `Op(a)` evaluates it, has
+temperate growth. -/
+theorem hasTemperateGrowth_coefficient_two_pi_smul (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (fun ζ : CoordinateSpace n ↦ a.coefficient (x, (2 * π) • ζ)).HasTemperateGrowth :=
+  (a.hasTemperateGrowth_coefficient_frequency x).comp
+    ((2 * π) • ContinuousLinearMap.id ℝ (CoordinateSpace n)).hasTemperateGrowth
+
+/-! ### Smoothness of the quantization of a symbol -/
 
 private lemma contDiff_one_coefficient (a : Symbol n V W m) : ContDiff ℝ 1 a.coefficient :=
   a.contDiff_coefficient.of_le (by simp)
@@ -1133,6 +1155,31 @@ theorem apply_quantizeSchwartzValue_eq_sum [FiniteDimensional ℂ V] [CompleteSp
     simp [b.sum_repr]
   conv_lhs => rw [hu, quantizeSchwartzValue_sum_right, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ (quantizeSchwartzValue_map_entryMap a ℓ (b i) _ x).symm
+
+/-- **Entries of a matrix symbol transported along a basis.** Transport a symbol `A` with values in
+matrices `ℂ^ι → ℂ^ι` to `W` by the coordinates along a basis `c` of `W`. Then the scalar
+quantizations of the entries of the transported symbol along `c`, applied to the components of `f`,
+add up to the components of the quantization of `A` on `f`. -/
+theorem sum_quantizeSchwartzValue_map_entryMap_equivFunL [FiniteDimensional ℂ W] {ι : Type*}
+    [Fintype ι] (c : Module.Basis ι ℂ W) (A : Symbol n (ι → ℂ) (ι → ℂ) m)
+    (f : 𝓢(CoordinateSpace n, ι → ℂ)) (x : CoordinateSpace n) (l : ι) :
+    ∑ k, quantizeSchwartzValue ((A.map ((c.equivFunL.symm.arrowCongr
+        c.equivFunL.symm).toContinuousLinearMap.restrictScalars ℝ)).map
+        (entryMap (c.coord l).toContinuousLinearMap (c k))).coefficient
+      (f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k)) x =
+      quantizeSchwartzValue A.coefficient f x l := by
+  have := FiniteDimensional.completeSpace ℂ W
+  have hc (v : ι → ℂ) (k : ι) : c.repr (c.equivFunL.symm v) k = v k :=
+    congrFun (c.equivFunL.apply_symm_apply v) k
+  have hf (k : ι) : f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k) =
+      (f.postcompCLM (c.equivFunL.symm : (ι → ℂ) →L[ℂ] W)).postcompCLM
+        (c.coord k).toContinuousLinearMap := by
+    ext z
+    simp [hc]
+  simp only [hf]
+  rw [← apply_quantizeSchwartzValue_eq_sum, coefficient_map_arrowCongr,
+    quantizeSchwartzValue_arrowCongr]
+  simp [hc]
 
 open scoped ContDiff in
 /-- **Multiplication by a smooth function of the position.** The quantization of the symbol

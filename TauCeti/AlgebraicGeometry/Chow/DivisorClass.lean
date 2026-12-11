@@ -250,11 +250,10 @@ private lemma classGroupToChowGroup_injective (hn : topologicalKrullDim X = n) :
     rw [RatEquivFamily.component_def, AlgebraicCycle.map_height_div_of_isIso]
   refine (WeilDivisor.OrderSystem.ofScheme X).mem_principalSubgroup.mpr
     ⟨∑ j, Additive.ofMul (g j), SchemeWeilDivisor.toAlgebraicCycle_injective ?_⟩
-  rw [← WeilDivisor.OrderSystem.principalHom_apply, map_sum, map_sum,
+  rw [map_sum, map_sum,
     ← coe_weilDivisorEquivCyclesOfDimension_apply κ hn, ← hF]
   ext x
-  simp only [WeilDivisor.OrderSystem.principalHom_apply,
-    AlgebraicCycle.toAlgebraicCycle_principalDivisor,
+  simp only [AlgebraicCycle.toAlgebraicCycle_principalDivisor,
     Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply, RatEquivFamily.cycle_apply,
     finsum_eq_sum_of_fintype, hcomp]
 

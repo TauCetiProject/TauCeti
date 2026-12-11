@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.SumCongr
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
 # The sign character of a symmetric group
@@ -48,6 +49,8 @@ Twisting the group algebra by the sign character gives the **sign automorphism**
   `signLinearCharacter k (Fin n)`.
 * `TauCeti.signLinearCharacter_comp_alternatingGroup_subtype`: it is trivial on the alternating
   group.
+* `TauCeti.not_nonempty_equiv_trivial_sign`: when `2 ≠ 0` and `α` has two points, the sign line
+  is not equivalent to the trivial line.
 * `TauCeti.signTwist_signTwist`: the sign automorphism is an involution.
 
 ## References
@@ -132,6 +135,22 @@ theorem signLinearCharacter_comp_alternatingGroup_subtype :
     (signLinearCharacter k α).comp (alternatingGroup α).subtype = 1 :=
   MonoidHom.ext fun g => Units.ext <| by
     simp [coe_signLinearCharacter_apply, Equiv.Perm.mem_alternatingGroup.mp g.property]
+
+/-- **The trivial and sign lines of a nontrivial symmetric group are not equivalent when
+`2 ≠ 0`**: equivalent lines have equal characters, but the sign character is `-1 ≠ 1` on a
+transposition. -/
+theorem not_nonempty_equiv_trivial_sign (k : Type u) [CommRing k] [NeZero (2 : k)] (α : Type v)
+    [DecidableEq α] [Fintype α] [Nontrivial α] :
+    ¬ Nonempty ((Representation.trivial k (Equiv.Perm α) k).Equiv
+      (Representation.ofLinearCharacter (signLinearCharacter k α))) := by
+  rw [← Representation.ofLinearCharacter_one, Representation.nonempty_equiv_ofLinearCharacter_iff]
+  intro h
+  obtain ⟨i, j, hij⟩ := exists_pair_ne α
+  have hswap := congrArg (fun χ : Equiv.Perm α →* kˣ => (χ (Equiv.swap i j) : k)) h
+  simp only [MonoidHom.one_apply, Units.val_one, signLinearCharacter_swap hij,
+    Units.val_neg] at hswap
+  have htwo : (2 : k) = 0 := by linear_combination hswap
+  exact NeZero.ne (2 : k) htwo
 
 /-! ## The sign automorphism -/
 

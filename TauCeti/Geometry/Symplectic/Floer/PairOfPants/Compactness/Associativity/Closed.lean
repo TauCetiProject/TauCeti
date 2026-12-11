@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Topology.Separation.Basic
 
 /-!
@@ -112,15 +113,17 @@ tame with respect to `e` over `C × D`, `κ ‖d e v‖² ≤ ω(v, J_τ(z) v)` 
 pushforwards through `e` of the Hamiltonian vector fields of the two components of the datum at
 most `b` there. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps
 from the sphere minus the punctures of the configuration at `τₖ ∈ C` into `M` solving the Floer
-equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable energy and area densities, whose loops
-along the input ends converge pointwise to loops `xₖ i` and along the output end to a loop
-`xoutₖ`, and whose topological energy
-`∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at most `A`. Let `Ω ⊆ D` be
-open. Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}` and a finite
-set `Z ⊆ Ω` with `#Z * δ ≤ A + (∑ i, B i + Bout + 2 (BG + BG'))` such that, along `φ`, every disc
-about a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly
-bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous
-map `v`, locally uniformly after applying `e` and pointwise in `M`. -/
+equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose loops along the
+input ends converge pointwise to loops `xₖ i` and along the output end to a loop `xoutₖ`, and
+whose topological energy `∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at
+most `A`. Finite energy is not assumed: the energy densities are nonnegative, hence integrable
+(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`).
+Let `Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters
+`τ_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + (∑ i, B i + Bout + 2 (BG + BG'))` such
+that, along `φ`, every disc about a point of `Z` eventually carries energy at least `δ`, the
+energy densities are uniformly bounded on every compact subset of `Ω \ Z`, and the solutions
+converge on `Ω \ Z` to a continuous map `v`, locally uniformly after applying `e` and pointwise in
+`M`. -/
 theorem
 exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_associativityPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -165,12 +168,6 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -216,7 +213,13 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
         (fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG
           hGs hG' hG's hL Complex.I hq x) α).mono (prod_mono inter_subset_right subset_rfl))
       (fun τ hτ z hz ↦ hJt τ hτ z (hDc τ hτ z hz)) hκ hJc hbs hbt
-  refine ⟨δ, hδ, fun Ω τ u x xout A hΩ hΩD hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω τ u x xout A hΩ hΩD hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
+  -- The energy density of each solution is nonnegative, so it is integrable.
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   have hΩS (k : ℕ) : Ω ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i} :=
     fun z hz ↦ hDc _ (hτC k) z (hΩD hz)
