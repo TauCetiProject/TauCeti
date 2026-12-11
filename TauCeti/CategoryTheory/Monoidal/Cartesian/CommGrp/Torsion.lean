@@ -15,16 +15,16 @@ Let `C` be a braided cartesian monoidal category, `G` a commutative group object
 semiring `O` act on `G` through a ring homomorphism `ρ : O →+* End G` into the endomorphism ring
 of `G` in the preadditive category `CommGrp C`. An element `a ∈ O` kills a point `x : Z ⟶ G.X`
 when the composite of `x` with `ρ a` is the unit point. The elements killing `x` form a left ideal
-of `O`, the annihilator `TauCeti.torsionOf ρ x` of `x`. This is the categorical analogue of
+of `O`, the annihilator `RingHom.torsionOf ρ x` of `x`. This is the categorical analogue of
 Mathlib's `Ideal.torsionOf` for an element of a module. For commutative group schemes over a base
 `S`, that is `C = Over S`, the point `x` is a point of `G` with values in a scheme `Z` over `S`.
 
 ## Main declarations
 
-* `TauCeti.torsionOf`: the left ideal of the elements of `O` killing a point of `G`.
-* `TauCeti.comp_mul_asHom`: acting by `a * b` on a point acts by `b` and then by `a`.
-* `TauCeti.torsionOf_le_torsionOf_comp`: an element killing a point also kills its composites.
-* `TauCeti.intCast_mem_torsionOf_iff`: an integer kills a point exactly when the point is
+* `RingHom.torsionOf`: the left ideal of the elements of `O` killing a point of `G`.
+* `RingHom.comp_mul_asHom`: acting by `a * b` on a point acts by `b` and then by `a`.
+* `RingHom.torsionOf_le_torsionOf_comp`: an element killing a point also kills its composites.
+* `RingHom.intCast_mem_torsionOf_iff`: an integer kills a point exactly when the point is
   torsion of that order.
 -/
 
@@ -34,7 +34,7 @@ open CategoryTheory
 
 open scoped CategoryTheory.MonObj
 
-namespace TauCeti
+namespace RingHom
 
 universe v u w
 
@@ -67,12 +67,12 @@ def torsionOf {Z : C} (x : Z ⟶ G.X) : Ideal O where
 point. -/
 @[simp]
 theorem mem_torsionOf_iff {Z : C} (x : Z ⟶ G.X) (a : O) :
-    a ∈ torsionOf ρ x ↔ x ≫ (ρ a).asHom.hom.hom.hom = 1 :=
+    a ∈ ρ.torsionOf x ↔ x ≫ (ρ a).asHom.hom.hom.hom = 1 :=
   Iff.rfl
 
 /-- A point killed by `a` stays killed by `a` after composition with any morphism. -/
 theorem torsionOf_le_torsionOf_comp {Y Z : C} (g : Y ⟶ Z) (x : Z ⟶ G.X) :
-    torsionOf ρ x ≤ torsionOf ρ (g ≫ x) := fun a ha ↦ by
+    ρ.torsionOf x ≤ ρ.torsionOf (g ≫ x) := fun a ha ↦ by
   rw [mem_torsionOf_iff, Category.assoc, (mem_torsionOf_iff ρ x a).1 ha, MonObj.comp_one]
 
 section Ring
@@ -80,14 +80,14 @@ section Ring
 variable {R : Type w} [Ring R] (σ : R →+* End G)
 
 /-- An integer `n` kills a point of `G`, acting through `σ`, exactly when the point is
-`n`-torsion. It takes precedence over `TauCeti.mem_torsionOf_iff`, which would leave the composite
+`n`-torsion. It takes precedence over `RingHom.mem_torsionOf_iff`, which would leave the composite
 with multiplication by `n`. -/
 @[simp high]
 theorem intCast_mem_torsionOf_iff {Z : C} (x : Z ⟶ G.X) (n : ℤ) :
-    (n : R) ∈ torsionOf σ x ↔ x ^ n = 1 := by
+    (n : R) ∈ σ.torsionOf x ↔ x ^ n = 1 := by
   rw [mem_torsionOf_iff, map_intCast, CommGrp.intCast_hom_hom_hom, GrpObj.comp_zpow,
     Category.comp_id]
 
 end Ring
 
-end TauCeti
+end RingHom
