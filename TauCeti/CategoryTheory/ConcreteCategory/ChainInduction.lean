@@ -87,15 +87,6 @@ theorem app_injective_of_isChain
     simpa only [G.map_map_apply _ _ (homOfLE (ham.trans hmb).le)] using
       hm b hmb (ham.trans hmb)
 
-/-- The lift calculation of `app_surjective_of_isChain`: for `a ≤ b ≤ t`, the image of `x` in
-`G.obj t` lifts the image of `y` in `K.obj t` if and only if `π.app b x` and the image of `y` in
-`K.obj b` have equal images in `K.obj t`. -/
-private lemma app_map_eq_map_iff {a b t : α} (hab : a ≤ b) (hbt : b ≤ t) (x : ToType (G.obj b))
-    (y : ToType (K.obj a)) :
-    π.app t (G.map (homOfLE hbt) x) = K.map (homOfLE (hab.trans hbt)) y ↔
-      K.map (homOfLE hbt) (π.app b x) = K.map (homOfLE hbt) (K.map (homOfLE hab) y) := by
-  rw [naturality_apply, K.map_map_apply _ _ (homOfLE (hab.trans hbt))]
-
 /-- Downward induction, surjective half. Suppose every nonempty chain `c` has an upper bound `t`
 such that every element of `G.obj t` comes from some `G.obj b` with `b ∈ c`, and any two elements
 of `K.obj b` (`b ∈ c`) with equal images in `K.obj t` already have equal images in some `K.obj d`
@@ -122,8 +113,11 @@ theorem app_surjective_of_isChain
     obtain ⟨x₀, hx₀⟩ := hlift hat
     obtain ⟨b, hb, x, rfl⟩ := hsurj x₀
     have hab := (hc hb).1.le
-    obtain ⟨d, hd, hbd, h⟩ := heq b hb _ _ ((app_map_eq_map_iff π hab (ht b hb) x y).1 hx₀)
-    exact (hc hd).2 fun _ ↦ ⟨G.map (homOfLE hbd) x, (app_map_eq_map_iff π hab hbd x y).2 h⟩
+    obtain ⟨d, hd, hbd, h⟩ := heq b hb (π.app b x) (K.map (homOfLE hab) y)
+      (by simpa only [naturality_apply, K.map_map_apply _ _ (homOfLE (hab.trans (ht b hb)))]
+        using hx₀)
+    exact (hc hd).2 fun _ ↦ ⟨G.map (homOfLE hbd) x,
+      by simpa only [naturality_apply, K.map_map_apply _ _ (homOfLE (hab.trans hbd))] using h⟩
   · intro m ham hm _
     refine h_step m _ fun b hmb ↦ ?_
     obtain ⟨x, hx⟩ := hm b hmb (ham.trans hmb)

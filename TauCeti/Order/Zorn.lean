@@ -45,9 +45,9 @@ theorem strong_decreasing_induction
     (h_chain : ∀ c ⊆ {b | ¬P b}, IsChain (· ≤ ·) c → c.Nonempty → ∃ m, ¬P m ∧ ∀ b ∈ c, b ≤ m)
     (h_step : ∀ m, (∀ b, m < b → P b) → P m) (b : α) : P b := by
   by_contra hPb
-  obtain ⟨m, -, hPm, hmax⟩ := zorn_le_nonempty₀ {b | ¬P b}
+  obtain ⟨m, -, hm⟩ := zorn_le_nonempty₀ {b | ¬P b}
     (fun c hc hch y hy ↦ h_chain c hc hch ⟨y, hy⟩) b hPb
-  exact hPm <| h_step m fun d hmd ↦ by_contra fun hPd ↦ hmd.not_ge (hmax hPd hmd.le)
+  exact hm.1 <| h_step m fun _ hmd ↦ of_not_not (hm.not_prop_of_gt hmd)
 
 /-- Downward induction by Zorn's lemma above `a`. If every nonempty chain of counterexamples to
 `P` strictly above `a` has an upper bound that is a counterexample strictly above `a`, and `P`
