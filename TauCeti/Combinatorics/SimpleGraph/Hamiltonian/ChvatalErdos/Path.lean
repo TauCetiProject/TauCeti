@@ -46,6 +46,8 @@ theorem exists_isHamiltonian_walk_of_indepNum_le
   let H : SimpleGraph (Option V) := (Gᶜ.map Function.Embedding.some)ᶜ
   let f : G ↪g H := Embedding.complEquiv.symm
     ⟨Function.Embedding.some, by simp only [H, compl_compl, map_adj_apply, implies_true]⟩
+  -- Both directions of complEquiv retain the underlying embedding, so f coerces
+  -- definitionally to some and the standard range-complement identity applies.
   have hrange : Set.range f = {none}ᶜ := (Set.isCompl_range_some_none V).eq_compl
   let e : G ≃g H.induce {none}ᶜ := by
     rw [← hrange]
