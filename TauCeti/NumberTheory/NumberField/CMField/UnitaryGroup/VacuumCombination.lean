@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
+public import TauCeti.Analysis.Complex.AutSeminorm
 public import TauCeti.LinearAlgebra.Finsupp.BoundedCombination
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 
@@ -19,11 +19,9 @@ combination of size `B`* if `F = Σ_x r_x ϱ_f(x) vac°` for finitely many finit
 (`ϱ_f` is `TauCeti.WeilData.finHeisenbergOp`), with `Σ_x |σ(r_x)| ≤ B` for every automorphism `σ`
 of `ℂ`.
 
-The scale is an explicit parameter. It is meant to be the vacuum scale `c₀ ≠ 0` of the integral
-vacuum of rank one (a nonzero multiple of the vacuum of rank one whose values at the finite points
-are integral at every prime, with conjugates bounded by `exp(C·q₁²)` for a `C` independent of the
-level); every statement here holds for an arbitrary `c`, and specializes to `c₀` once that scale
-is available.
+The scale is an explicit parameter. It is meant to be the vacuum scale `c₀ ≠ 0`: the nonzero
+scalar making the vacuum of rank one integral at the finite places. Every statement here holds for
+an arbitrary `c`, so in particular for `c₀`.
 
 Vacuum combinations are bounded combinations in the sense of `TauCeti.IsBoundedCombination`, with
 integrality condition `⊤` (no denominator) and the seminorms `x ↦ ‖σ x‖`, so the calculus of
@@ -31,7 +29,8 @@ bounded combinations applies to them.
 
 ## Main definitions
 
-* `Complex.autSeminorm σ`: the ring seminorm `x ↦ ‖σ x‖` on `ℂ` of an automorphism `σ` of `ℂ`.
+* `Complex.autSeminorm σ` (from `TauCeti.Analysis.Complex.AutSeminorm`): the ring seminorm
+  `x ↦ ‖σ x‖` on `ℂ` of an automorphism `σ` of `ℂ`, used for the size condition.
 * `TauCeti.WeilData.integralVacuum c s`: the integral vacuum `c ^ #n • vac`.
 * `TauCeti.WeilData.IsVacuumCombination c s B F`: `F` is a vacuum combination of size `B`.
 
@@ -61,19 +60,6 @@ public section
 
 open NumberField
 open scoped NumberField NumberField.AdeleRing
-
-namespace Complex
-
-/-- The ring seminorm `x ↦ ‖σ x‖` on `ℂ` attached to an automorphism `σ` of `ℂ`: the absolute value
-composed with `σ`. -/
-noncomputable def autSeminorm (σ : ℂ ≃+* ℂ) : RingSeminorm ℂ :=
-  ((NormedField.toMulRingNorm ℂ).toMulRingSeminorm.comp σ.toRingHom).toRingSeminorm
-
-@[simp]
-theorem autSeminorm_apply (σ : ℂ ≃+* ℂ) (x : ℂ) : autSeminorm σ x = ‖σ x‖ := by
-  simp [autSeminorm]
-
-end Complex
 
 namespace TauCeti
 
@@ -152,17 +138,9 @@ theorem mono (hF : W.IsVacuumCombination c s B F) (hB : B ≤ B') :
 /-- **Vacuum combinations lie in the finite part** `𝒮_f(V)` of the space of data, whatever the
 scale `c`: each translate `ϱ_f(x) vac° = c ^ #n • ϱ_f(x) vac` does. -/
 theorem mem_finitePart (hF : W.IsVacuumCombination c s B F) : F ∈ W.finitePart s := by
-  obtain ⟨r, -, rfl⟩ := isBoundedCombination_iff.mp hF
-  have hr : Finsupp.linearCombination ℂ
-      (fun x : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s x (W.integralVacuum c s)) r ∈
-        Submodule.span ℂ (Set.range fun x : n → 𝔸ᶠ[E] ↦
-          W.finHeisenbergOp s x (W.integralVacuum c s)) := by
-    rw [← Finsupp.range_linearCombination]
-    exact LinearMap.mem_range_self _ r
-  refine Submodule.span_le.mpr ?_ hr
-  rintro _ ⟨x, rfl⟩
-  simp only [integralVacuum_def, map_smul]
-  exact Submodule.smul_mem _ _ (W.finHeisenbergOp_vacuum_mem_finitePart s x)
+  simpa using hF.smul_mem (M := (W.finitePart s).restrictScalars (⊤ : Subring ℂ)) fun x _ ↦ by
+    simpa only [integralVacuum_def, map_smul, Submodule.restrictScalars_mem] using
+      (W.finitePart s).smul_mem _ (W.finHeisenbergOp_vacuum_mem_finitePart s x)
 
 end IsVacuumCombination
 
