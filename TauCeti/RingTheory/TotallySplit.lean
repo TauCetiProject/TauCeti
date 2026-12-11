@@ -61,6 +61,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   extending scalars to an `Ω`-algebra.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiBaseChange_self`: extending from `Ω` to itself
   recovers the original splitting.
+* `TauCeti.Algebra.IsFiniteSplit.map_tensorProductEquivPiBaseChange_symm_single_one`: transport
+  of coordinate idempotents under scalar maps and automorphisms of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi_map`: the scalar action on the splitting.
 * `TauCeti.Algebra.IsFiniteSplit.algHomTensorProductEquivPi_lTensor`: equivariance of the map
   decomposition.
@@ -177,6 +179,60 @@ theorem tensorProductEquivPiBaseChange_self :
     tensorProductEquivPi_tmul, _root_.Algebra.algebraMap_self, RingHom.id_apply]
 
 variable {K Ω A T}
+
+/-- Evaluation at a geometric point of the scalar-extended splitting is the augmentation
+induced by that point followed by the scalar map to `T`. -/
+theorem evalAlgHom_comp_tensorProductEquivPiBaseChange (φ : A →ₐ[K] Ω) :
+    (Pi.evalAlgHom T (fun _ : A →ₐ[K] Ω ↦ T) φ).comp
+      (tensorProductEquivPiBaseChange K Ω A T).toAlgHom =
+      liftEquivRight K T A T ((IsScalarTower.toAlgHom K Ω T).comp φ) := by
+  apply Algebra.TensorProduct.ext'
+  intro t a
+  simp [liftEquivRight_apply]
+
+section Transport
+
+variable {U : Type*} [CommRing U] [Algebra K U] [Algebra Ω U] [IsScalarTower K Ω U]
+
+/-- The `φ`-coordinate after mapping the tensor factors is obtained by applying the scalar
+map to the original `φ ∘ σ`-coordinate. -/
+theorem tensorProductEquivPiBaseChange_map_apply (f : T →ₐ[Ω] U) (σ : A ≃ₐ[K] A)
+    (x : T ⊗[K] A) (φ : A →ₐ[K] Ω) :
+    tensorProductEquivPiBaseChange K Ω A U
+      (Algebra.TensorProduct.map (f.restrictScalars K) σ.toAlgHom x) φ =
+      f (tensorProductEquivPiBaseChange K Ω A T x (φ.comp σ.toAlgHom)) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul t a =>
+    simp only [map_tmul, AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply,
+      tensorProductEquivPiBaseChange_tmul, AlgHom.comp_apply, map_mul, AlgHom.commutes]
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+
+/-- The tensor algebra map induced by a scalar map and `σ` sends the coordinate idempotent
+at `φ` to the coordinate idempotent at `φ ∘ σ⁻¹`. Taking `σ = 1` gives compatibility
+with further scalar extension. -/
+theorem map_tensorProductEquivPiBaseChange_symm_single_one [DecidableEq (A →ₐ[K] Ω)]
+    (f : T →ₐ[Ω] U) (σ : A ≃ₐ[K] A) (φ : A →ₐ[K] Ω) :
+    Algebra.TensorProduct.map (f.restrictScalars K) σ.toAlgHom
+      ((tensorProductEquivPiBaseChange K Ω A T).symm (Pi.single φ 1)) =
+      (tensorProductEquivPiBaseChange K Ω A U).symm (Pi.single (φ.comp σ.symm.toAlgHom) 1) := by
+  apply (tensorProductEquivPiBaseChange K Ω A U).injective
+  rw [AlgEquiv.apply_symm_apply]
+  funext ψ
+  rw [tensorProductEquivPiBaseChange_map_apply, AlgEquiv.apply_symm_apply]
+  have h : φ = ψ.comp σ.toAlgHom ↔ φ.comp σ.symm.toAlgHom = ψ := by
+    constructor
+    · rintro rfl
+      ext a
+      simp
+    · intro h
+      rw [← h]
+      ext a
+      simp
+  by_cases hφ : φ = ψ.comp σ.toAlgHom
+  · rw [← hφ, Pi.single_eq_same, ← h.mp hφ, Pi.single_eq_same, map_one]
+  · rw [Pi.single_eq_of_ne (Ne.symm hφ), Pi.single_eq_of_ne (Ne.symm (mt h.mpr hφ)), map_zero]
+
+end Transport
 
 /-- On `A ⊗[K] T`, the `φ`-coordinate of the splitting is the tensor product map
 induced by `A → Ω → T` and the identity of `T`. -/
