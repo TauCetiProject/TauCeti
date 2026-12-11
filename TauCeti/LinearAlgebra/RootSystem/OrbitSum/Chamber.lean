@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
+import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
@@ -44,12 +45,13 @@ of `A₂`, the fixed weight `(α₁ + α₂) / 2` has folded value `1` and origi
 
 * `RootPairing.zero_lt_coroot'_orbitSum_self`: a nonzero orbit sum pairs positively with the
   coroot of each root in its orbit.
-* `RootPairing.exists_mem_support_zero_lt_coroot'_of_mem_posRootCone`: a nonzero natural
-  combination of the simple roots pairs positively with some simple coroot.
 * `RootPairing.pairingIn_le_zero_of_mem_orbitIndices`: distinct roots of one orbit pair
   nonpositively.
-* `RootPairing.coroot'_orbitSum_self_eq_one_or_two`: for every root `αᵢ`, `⟨β_O, αᵢ∨⟩` is `1`
+* `RootPairing.sum_pairingIn_orbitIndices_eq_one_or_two`,
+  `RootPairing.coroot'_orbitSum_self_eq_one_or_two`: for every root `αᵢ`, `⟨β_O, αᵢ∨⟩` is `1`
   or `2`.
+* `RootPairing.pairingIn_eq_zero_of_pairingIn_eq_neg_one`: a member of `O` with Cartan integer
+  `-1` at `αₐ` is the only member of `O` other than `a` not orthogonal to `αₐ`.
 * `RootPairing.pairwise_isOrthogonal_orbitIndices_of_coroot'_orbitSum_self_eq_two`: an orbit with
   `⟨β_O, αᵢ∨⟩ = 2` is pairwise orthogonal.
 * `RootPairing.exists_weylGroup_commute_smul_eq_of_coroot'_orbitSum_self_eq_one`: on an orbit of
@@ -82,13 +84,6 @@ section Positivity
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] {σ : P.Aut} {i : ι}
 
-omit [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] in
-/-- For the canonical root form, `(αₖ, αₖ) ⟨x, αₖ∨⟩ = 2 (αₖ, x)`. -/
-private theorem rootForm_root_self_mul_coroot' [Fintype ι] (k : ι) (x : M) :
-    P.RootForm (P.root k) (P.root k) * P.coroot' k x = 2 * P.RootForm (P.root k) x := by
-  simpa [two_mul, toLinearMap_apply_apply_Polarization, -Polarization_apply] using
-    congrArg (P.toLinearMap x) (P.rootForm_self_smul_coroot k)
-
 /-- A nonzero orbit sum pairs positively with the coroot of each root in its orbit. -/
 theorem zero_lt_coroot'_orbitSum_self (h : P.orbitSum σ i ≠ 0) :
     0 < P.coroot' i (P.orbitSum σ i) := by
@@ -96,7 +91,7 @@ theorem zero_lt_coroot'_orbitSum_self (h : P.orbitSum σ i ≠ 0) :
   let _ : Fintype ι := Fintype.ofFinite ι
   set x := P.orbitSum σ i
   have hx : x ∈ LinearMap.fixedSubmodule σ.weightMap := P.orbitSum_mem_fixedSubmodule σ i
-  have hform (k : ι) := rootForm_root_self_mul_coroot' (P := P) k x
+  have hform (k : ι) := P.rootForm_root_self_mul_coroot' k x
   have hexp := congrArg (fun y ↦ P.RootForm y x) (P.orbitSum_def σ i)
   simp only [map_sum, LinearMap.sum_apply] at hexp
   have hsum : 2 * P.RootForm x x =
@@ -109,26 +104,6 @@ theorem zero_lt_coroot'_orbitSum_self (h : P.orbitSum σ i ≠ 0) :
     Finset.sum_pos (fun k _ ↦ P.rootForm_pos_of_ne_zero (Submodule.subset_span ⟨k, rfl⟩)
       (P.ne_zero k)) (orbitIndices_nonempty P σ i)
   exact pos_of_mul_pos_right (hsum ▸ mul_pos two_pos hpos) hlen.le
-
-/-- A nonzero natural combination of the simple roots pairs positively with some simple coroot. -/
-theorem exists_mem_support_zero_lt_coroot'_of_mem_posRootCone {b : P.Base} {x : M}
-    (hx : x ∈ TauCeti.posRootCone P b) (h0 : x ≠ 0) : ∃ j ∈ b.support, 0 < P.coroot' j x := by
-  classical
-  let _ : Fintype ι := Fintype.ofFinite ι
-  by_contra! hle
-  obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp hx
-  have hpos : 0 < P.RootForm x x := P.rootForm_pos_of_ne_zero
-    (hf ▸ Submodule.sum_mem _ fun k _ ↦ Submodule.smul_of_tower_mem _ _
-      (Submodule.subset_span ⟨k, rfl⟩)) h0
-  -- Each `(αₖ, x)` has the sign of `⟨x, αₖ∨⟩`, so `(x, x) = ∑ₖ fₖ (αₖ, x) ≤ 0`.
-  refine hpos.not_ge ?_
-  rw [congrArg (fun y ↦ P.RootForm y x) hf, map_sum, LinearMap.sum_apply]
-  refine Finset.sum_nonpos fun k hk ↦ ?_
-  rw [map_nsmul, LinearMap.smul_apply]
-  refine nsmul_nonpos ?_ _
-  have hlen : 0 < P.RootForm (P.root k) (P.root k) :=
-    P.rootForm_pos_of_ne_zero (Submodule.subset_span ⟨k, rfl⟩) (P.ne_zero k)
-  nlinarith [hle k hk, rootForm_root_self_mul_coroot' (P := P) k x]
 
 end Positivity
 
@@ -183,16 +158,40 @@ private theorem sum_pairingIn_orbitIndices_eq [CharZero R] {a : ι} (ha : a ∈ 
     ← coroot'_orbitSum_self_eq_sum, orbitSum_eq_of_mem ha,
     coroot'_eq_of_mem_orbitIndices ha (P.orbitSum_mem_fixedSubmodule σ i)]
 
-/-- The integer `⟨β_O, αₐ∨⟩` is `2` plus the Cartan entries at `a` of the other members of `O`,
-which are nonpositive. -/
-private theorem sum_pairingIn_orbitIndices_erase [IsDomain R] [CharZero R] [DecidableEq ι]
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {a : ι} (ha : a ∈ P.orbitIndices σ i) :
+/-- The integer `⟨β_O, αₐ∨⟩` is `2` plus the Cartan entries at `a` of the other members of `O`. -/
+private theorem sum_pairingIn_orbitIndices_eq_two_add [CharZero R] [DecidableEq ι] {a : ι}
+    (ha : a ∈ P.orbitIndices σ i) :
     ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k a =
-        2 + ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a ∧
-      ∀ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a ≤ 0 := by
-  refine ⟨by rw [← Finset.add_sum_erase _ _ ha, pairingIn_same], fun k hk ↦ ?_⟩
-  obtain ⟨hka, hk⟩ := Finset.mem_erase.mp hk
-  exact pairingIn_le_zero_of_mem_orbitIndices hσ hk ha hka
+      2 + ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a := by
+  rw [← Finset.add_sum_erase _ _ ha, pairingIn_same]
+
+/-- The Cartan entries at `αₐ` of members of the orbit of `a` other than `a` have a nonpositive sum
+over every set of such members. -/
+theorem sum_pairingIn_nonpos_of_subset_erase [IsDomain R] [CharZero R] [DecidableEq ι]
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {a : ι} (ha : a ∈ P.orbitIndices σ i)
+    {s : Finset ι} (hs : s ⊆ (P.orbitIndices σ i).erase a) :
+    ∑ k ∈ s, P.pairingIn ℤ k a ≤ 0 :=
+  Finset.sum_nonpos fun _ hk ↦ pairingIn_le_zero_of_mem_orbitIndices hσ
+    (Finset.mem_of_mem_erase (hs hk)) ha (Finset.ne_of_mem_erase (hs hk))
+
+/-- If the Cartan entries at `αₐ` of the other members of the orbit `O` of `a` sum to at least
+`-1`, and one of them, `c`, has `⟨α_c, αₐ∨⟩ = -1`, then every other member of `O` is orthogonal to
+`αₐ`. -/
+theorem pairingIn_eq_zero_of_pairingIn_eq_neg_one [IsDomain R] [CharZero R] [DecidableEq ι]
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {a c m : ι}
+    (ha : a ∈ P.orbitIndices σ i) (hc : c ∈ P.orbitIndices σ i) (hm : m ∈ P.orbitIndices σ i)
+    (hsum : -1 ≤ ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a)
+    (hca : P.pairingIn ℤ c a = -1) (hma : m ≠ a) (hmc : m ≠ c) : P.pairingIn ℤ m a = 0 := by
+  have hac : c ≠ a := by rintro rfl; rw [pairingIn_same] at hca; omega
+  have hm' : m ∈ ((P.orbitIndices σ i).erase a).erase c :=
+    Finset.mem_erase.mpr ⟨hmc, Finset.mem_erase.mpr ⟨hma, hm⟩⟩
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hac, hc⟩),
+    ← Finset.add_sum_erase _ _ hm', hca] at hsum
+  have := sum_pairingIn_nonpos_of_subset_erase hσ ha
+    (s := (((P.orbitIndices σ i).erase a).erase c).erase m)
+    ((Finset.erase_subset _ _).trans (Finset.erase_subset _ _))
+  have := pairingIn_le_zero_of_mem_orbitIndices hσ hm ha hma
+  omega
 
 end Orbit
 
@@ -201,8 +200,8 @@ section OneOrTwo
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] {b : P.Base} {σ : P.Aut} {i : ι}
 
-/-- The integer `⟨β_O, αᵢ∨⟩` is positive and at most `2`. -/
-private theorem sum_pairingIn_orbitIndices_eq_one_or_two
+/-- The integer `⟨β_O, αᵢ∨⟩` is `1` or `2`: it is positive and at most `2`. -/
+theorem sum_pairingIn_orbitIndices_eq_one_or_two
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) :
     ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k i = 1 ∨
       ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k i = 2 := by
@@ -210,8 +209,16 @@ private theorem sum_pairingIn_orbitIndices_eq_one_or_two
   have hpos : 0 < ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k i := by
     have h := zero_lt_coroot'_orbitSum_self (orbitSum_ne_zero (P := P) hσ i)
     rwa [coroot'_orbitSum_self_eq_sum, algebraMap_int_eq, eq_intCast, Int.cast_pos] at h
-  obtain ⟨hsum, hle⟩ := sum_pairingIn_orbitIndices_erase hσ (self_mem_orbitIndices P σ i)
-  have := Finset.sum_nonpos hle
+  have hsum := sum_pairingIn_orbitIndices_eq_two_add (P := P) (self_mem_orbitIndices P σ i)
+  have := sum_pairingIn_nonpos_of_subset_erase hσ (self_mem_orbitIndices P σ i) subset_rfl
+  omega
+
+/-- Within an orbit, the Cartan entries at `αₐ` of the other members sum to at least `-1`. -/
+theorem neg_one_le_sum_pairingIn_erase [DecidableEq ι]
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {a : ι} (ha : a ∈ P.orbitIndices σ i) :
+    -1 ≤ ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a := by
+  have h := sum_pairingIn_orbitIndices_eq_one_or_two hσ (P := P) (i := a)
+  rw [orbitIndices_eq_of_mem ha, sum_pairingIn_orbitIndices_eq_two_add ha] at h
   omega
 
 /-- For every root `αᵢ` with orbit sum `β_O`, the coroot value `⟨β_O, αᵢ∨⟩` is `1` or `2`. -/
@@ -236,11 +243,14 @@ theorem pairwise_isOrthogonal_orbitIndices_of_coroot'_orbitSum_self_eq_two
     (P.orbitIndices σ i : Set ι).Pairwise P.IsOrthogonal := by
   classical
   refine P.pairwise_isOrthogonal_orbitIndices_of_pairing_eq_zero σ fun j hj hij ↦ ?_
-  obtain ⟨hsum, hle⟩ := sum_pairingIn_orbitIndices_erase hσ (self_mem_orbitIndices P σ i)
+  have hi := self_mem_orbitIndices P σ i
+  have hsum := sum_pairingIn_orbitIndices_eq_two_add (P := P) hi
   have h2' : ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k i = 2 :=
     FaithfulSMul.algebraMap_injective ℤ R (by rw [← coroot'_orbitSum_self_eq_sum, h2]; simp)
   have hji : P.pairingIn ℤ j i = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonpos hle).mp (by omega) j (Finset.mem_erase.mpr ⟨hij.symm, hj⟩)
+    (Finset.sum_eq_zero_iff_of_nonpos fun k hk ↦ pairingIn_le_zero_of_mem_orbitIndices hσ
+      (Finset.mem_of_mem_erase hk) hi (Finset.ne_of_mem_erase hk)).mp (by omega) j
+      (Finset.mem_erase.mpr ⟨hij.symm, hj⟩)
   rw [pairing_eq_zero_iff', ← P.algebraMap_pairingIn ℤ, hji, map_zero]
 
 end Orthogonal
@@ -359,10 +369,14 @@ private theorem exists_pow_partner (hσ : ∀ j ∈ b.support, σ.indexEquiv j �
     ∃ m : ℕ, ∀ a ∈ P.orbitIndices σ i, P.pairingIn ℤ ((σ.indexEquiv ^ m) a) a = -1 ∧
       ∀ k ∈ P.orbitIndices σ i, k ≠ a → k ≠ (σ.indexEquiv ^ m) a → P.pairingIn ℤ k a = 0 := by
   classical
-  obtain ⟨hsum, hle⟩ := sum_pairingIn_orbitIndices_erase hσ (self_mem_orbitIndices P σ i)
+  have hi := self_mem_orbitIndices P σ i
+  have hsum := sum_pairingIn_orbitIndices_eq_two_add (P := P) hi
   obtain ⟨j, hj, hji⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := (P.orbitIndices σ i).erase i)
     (f := fun k ↦ P.pairingIn ℤ k i) (by omega)
-  have hj1 : P.pairingIn ℤ j i ≤ -1 := by have := hle j hj; omega
+  have hj1 : P.pairingIn ℤ j i ≤ -1 := by
+    have := pairingIn_le_zero_of_mem_orbitIndices hσ (Finset.mem_of_mem_erase hj) hi
+      (Finset.ne_of_mem_erase hj)
+    omega
   obtain ⟨m, hm⟩ := mem_orbitIndices_iff_exists_pow.mp (Finset.mem_of_mem_erase hj)
   refine ⟨m, fun a ha ↦ ?_⟩
   have hval : P.pairingIn ℤ ((σ.indexEquiv ^ m) a) a = P.pairingIn ℤ j i := by
@@ -378,13 +392,15 @@ private theorem exists_pow_partner (hσ : ∀ j ∈ b.support, σ.indexEquiv j �
       (Equiv.Perm.sameCycle_pow_right.mpr (mem_orbitIndices.mp ha))⟩
     rw [h, pairingIn_same] at hval
     omega
-  obtain ⟨hsa, hlea⟩ := sum_pairingIn_orbitIndices_erase hσ ha
-  rw [sum_pairingIn_orbitIndices_eq ha, h1, ← Finset.add_sum_erase _ _ hqa] at hsa
-  have hrest := Finset.sum_nonpos (s := ((P.orbitIndices σ i).erase a).erase ((σ.indexEquiv ^ m) a))
-    (f := fun k ↦ P.pairingIn ℤ k a) fun k hk ↦ hlea k (Finset.mem_of_mem_erase hk)
-  refine ⟨by omega, fun k hk hka hkq ↦ ?_⟩
-  exact (Finset.sum_eq_zero_iff_of_nonpos fun k hk ↦ hlea k (Finset.mem_of_mem_erase hk)).mp
-    (by omega) k (Finset.mem_erase.mpr ⟨hkq, Finset.mem_erase.mpr ⟨hka, hk⟩⟩)
+  have hsa := sum_pairingIn_orbitIndices_eq_two_add (P := P) ha
+  rw [sum_pairingIn_orbitIndices_eq ha, h1] at hsa
+  have hsa' := hsa
+  rw [← Finset.add_sum_erase _ _ hqa] at hsa'
+  have hrest := sum_pairingIn_nonpos_of_subset_erase hσ ha
+    (Finset.erase_subset ((σ.indexEquiv ^ m) a) ((P.orbitIndices σ i).erase a))
+  have hqa1 : P.pairingIn ℤ ((σ.indexEquiv ^ m) a) a = -1 := by omega
+  exact ⟨hqa1, fun k hk hka hkq ↦ pairingIn_eq_zero_of_pairingIn_eq_neg_one hσ ha
+    (Finset.mem_of_mem_erase hqa) hk (by omega) hqa1 hka hkq⟩
 
 /-- **Block reflection of an orbit of adjacent pairs.** If `⟨β_O, αᵢ∨⟩ = 1` for a root `αᵢ`
 with orbit sum `β_O`, some Weyl group element commutes with `σ` and acts on `σ`-fixed weights by

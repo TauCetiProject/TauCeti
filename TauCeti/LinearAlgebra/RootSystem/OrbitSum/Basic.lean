@@ -66,6 +66,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.orbitSum_mem_posRootCone` and `RootPairing.orbitSum_ne_zero`: for an automorphism
   permuting the simple roots of a base, the orbit sum of a positive root is a natural combination
   of simple roots, and no orbit sum vanishes (`RootPairing.zero_notMem_foldedIndices`).
+* `RootPairing.heightLinearMap_orbitSum`: the height of an orbit sum is the total height of the
+  roots in the orbit.
 
 ## References
 
@@ -362,6 +364,12 @@ theorem orbitSum_mem_posRootCone (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈
     (hi : b.IsPos i) : P.orbitSum σ i ∈ posRootCone P b :=
   sum_mem fun j hj ↦ root_mem_posRootCone_of_mem_posRoots P b
     ((mem_posRoots P b j).mpr ((isPos_iff_of_mem_orbitIndices hσ hj).mpr hi))
+
+/-- The height of an orbit sum is the total height of the roots in the orbit. -/
+theorem heightLinearMap_orbitSum [P.IsRootSystem] (i : ι) :
+    heightLinearMap P b (P.orbitSum σ i) = ((∑ j ∈ P.orbitIndices σ i, b.height j : ℤ) : R) := by
+  rw [orbitSum_def, map_sum, Int.cast_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ heightLinearMap_root P b j
 
 /-- For an automorphism permuting the simple roots of a base, no orbit sum vanishes: the roots
 of an orbit are all positive or all negative, so they cannot cancel. -/

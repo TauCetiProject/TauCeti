@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.LinearAlgebra.RootSystem.Base.Chain
+import TauCeti.LinearAlgebra.RootSystem.Positive.Coordinates
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
@@ -34,6 +37,7 @@ sum of two adjacent members of `O`, so `c = 1`; hence proportional orbit sums di
 ## Main results
 
 * `RootPairing.exists_weylGroup_commute_smul_eq_orbitSum`: the block reflection of an orbit sum.
+* `RootPairing.eq_one_or_neg_one_of_orbitSum_eq_smul`: proportional orbit sums differ by a sign.
 * `RootPairing.orbitSumRealization`: the orbit-sum realization of `(P, b, σ)`.
 
 ## References
@@ -57,34 +61,6 @@ section Coordinates
 
 variable [P.IsRootSystem] [Finite ι]
 
-omit [LinearOrder K] [IsStrictOrderedRing K] in
-/-- The coordinates of a simple-orbit sum: `1` on its orbit and `0` elsewhere. -/
-private theorem toWeightBasis_repr_orbitSum [DecidableEq ι]
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i : ι} (hi : i ∈ b.support)
-    (j : b.support) :
-    b.toWeightBasis.repr (P.orbitSum σ i) j = if (j : ι) ∈ P.orbitIndices σ i then 1 else 0 := by
-  have hterm (k : ι) (hk : k ∈ P.orbitIndices σ i) :
-      b.toWeightBasis.repr (P.root k) j = if k = (j : ι) then 1 else 0 := by
-    rw [← b.toWeightBasis_apply ⟨k, b.orbitIndices_subset_support hσ hi hk⟩,
-      Module.Basis.repr_self, Finsupp.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
-  rw [orbitSum_def, map_sum, Finsupp.finsetSum_apply, Finset.sum_congr rfl hterm,
-    Finset.sum_ite_eq']
-
-omit [Finite ι] in
-/-- The coordinates of a positive root are nonnegative. -/
-private theorem toWeightBasis_repr_root_nonneg {t : ι} (ht : b.IsPos t) (j : b.support) :
-    0 ≤ b.toWeightBasis.repr (P.root t) j :=
-  toWeightBasis_repr_nonneg_of_mem_posRootCone (root_mem_posRootCone_of_mem_posRoots P b
-    ((mem_posRoots P b t).mpr ht)) j
-
-omit [Finite ι] in
-/-- The coordinates of a negative root are nonpositive. -/
-private theorem toWeightBasis_repr_root_nonpos {t : ι} (ht : ¬ b.IsPos t) (j : b.support) :
-    b.toWeightBasis.repr (P.root t) j ≤ 0 := by
-  have h := toWeightBasis_repr_nonneg_of_mem_posRootCone (neg_root_mem_posRootCone_iff.mpr ht) j
-  rwa [map_neg, Finsupp.neg_apply, neg_nonneg] at h
-
 /-- The coordinates of the orbit sum of a positive root are nonnegative. -/
 private theorem toWeightBasis_repr_orbitSum_nonneg
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {t : ι} (ht : b.IsPos t)
@@ -98,23 +74,6 @@ private theorem toWeightBasis_repr_orbitSum_nonpos
   rw [orbitSum_def, map_sum, Finsupp.finsetSum_apply]
   exact Finset.sum_nonpos fun k hk ↦
     toWeightBasis_repr_root_nonpos (by rwa [isPos_iff_of_mem_orbitIndices hσ hk]) j
-
-omit [LinearOrder K] [IsStrictOrderedRing K] [Finite ι] in
-/-- The coordinates of a root `αₜ` and of `αₜ + αⱼ` (`j` simple) differ by `1` at `j` only. -/
-private theorem toWeightBasis_repr_root_add [DecidableEq ι] {t j k : ι} (hj : j ∈ b.support)
-    (hk : P.root k = P.root t + P.root j) (m : b.support) :
-    b.toWeightBasis.repr (P.root k) m =
-      b.toWeightBasis.repr (P.root t) m + if (m : ι) = j then 1 else 0 := by
-  rw [hk, map_add, Finsupp.add_apply, ← b.toWeightBasis_apply ⟨j, hj⟩, Module.Basis.repr_self,
-    Finsupp.single_apply]
-  exact congrArg _ (if_congr ⟨fun h ↦ congrArg Subtype.val h.symm, fun h ↦ Subtype.ext h.symm⟩
-    rfl rfl)
-
-/-- The height of an orbit sum is the sum of the heights of the roots in the orbit. -/
-private theorem heightLinearMap_orbitSum (t : ι) :
-    heightLinearMap P b (P.orbitSum σ t) = ((∑ k ∈ P.orbitIndices σ t, b.height k : ℤ) : K) := by
-  rw [orbitSum_def, map_sum, Int.cast_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ heightLinearMap_root P b k
 
 omit [P.IsRootSystem] in
 /-- The roots of the orbit of a positive root have positive total height. -/
@@ -132,7 +91,7 @@ private theorem eq_smul_orbitSum_of_toWeightBasis_repr_eq_zero
     x = b.toWeightBasis.repr x ⟨i, hi⟩ • P.orbitSum σ i := by
   classical
   refine b.toWeightBasis.repr.injective (Finsupp.ext fun j ↦ ?_)
-  rw [map_smul, Finsupp.smul_apply, toWeightBasis_repr_orbitSum hσ hi, smul_eq_mul]
+  rw [map_smul, Finsupp.smul_apply, b.toWeightBasis_repr_orbitSum hσ hi, smul_eq_mul]
   by_cases hj : (j : ι) ∈ P.orbitIndices σ i
   · -- The coordinates of a fixed vector are constant on each simple orbit.
     rw [ite_eq_left hj, mul_one, ← b.fixedSubmoduleBasis_repr hσ ⟨x, hx⟩ j,
@@ -148,42 +107,6 @@ end Coordinates
 section Orbit
 
 variable [Finite ι] [P.IsCrystallographic]
-
-/-- Within an orbit, the Cartan integers of the other members against `αₐ` sum to at least `-1`. -/
-private theorem neg_one_le_sum_pairingIn_erase [DecidableEq ι]
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i a : ι} (ha : a ∈ P.orbitIndices σ i) :
-    -1 ≤ ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a := by
-  have h := P.coroot'_orbitSum_self_eq_one_or_two hσ (i := a)
-  rw [coroot'_orbitSum_self_eq_sum, orbitIndices_eq_of_mem ha,
-    ← Finset.add_sum_erase _ _ ha, pairingIn_same] at h
-  have h' : (2 + ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a = 1) ∨
-      2 + ∑ k ∈ (P.orbitIndices σ i).erase a, P.pairingIn ℤ k a = 2 := by
-    rcases h with h | h
-    · exact Or.inl (FaithfulSMul.algebraMap_injective ℤ K (by rw [h, map_one]))
-    · exact Or.inr (FaithfulSMul.algebraMap_injective ℤ K (by rw [h]; simp))
-  omega
-
-/-- If `αₐ` and `α_c` are distinct members of an orbit with `⟨α_c, αₐ∨⟩ = -1`, every other member
-of the orbit is orthogonal to `αₐ`. -/
-private theorem pairingIn_eq_zero_of_pairingIn_eq_neg_one
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i a c m : ι}
-    (ha : a ∈ P.orbitIndices σ i) (hc : c ∈ P.orbitIndices σ i) (hm : m ∈ P.orbitIndices σ i)
-    (hca : P.pairingIn ℤ c a = -1) (hma : m ≠ a) (hmc : m ≠ c) : P.pairingIn ℤ m a = 0 := by
-  classical
-  have hac : c ≠ a := by rintro rfl; rw [pairingIn_same] at hca; omega
-  have hle (k : ι) (hk : k ∈ P.orbitIndices σ i) (hka : k ≠ a) : P.pairingIn ℤ k a ≤ 0 :=
-    pairingIn_le_zero_of_mem_orbitIndices hσ hk ha hka
-  have hsum := neg_one_le_sum_pairingIn_erase hσ ha
-  have hc' : c ∈ (P.orbitIndices σ i).erase a := Finset.mem_erase.mpr ⟨hac, hc⟩
-  have hm' : m ∈ ((P.orbitIndices σ i).erase a).erase c :=
-    Finset.mem_erase.mpr ⟨hmc, Finset.mem_erase.mpr ⟨hma, hm⟩⟩
-  rw [← Finset.add_sum_erase _ _ hc', ← Finset.add_sum_erase _ _ hm', hca] at hsum
-  have hrest := Finset.sum_nonpos (s := (((P.orbitIndices σ i).erase a).erase c).erase m)
-    (f := fun k ↦ P.pairingIn ℤ k a) fun k hk ↦ hle k
-      (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hk)))
-      (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hk)))
-  have := hle m hm hma
-  omega
 
 /-- **The block reflection of an orbit sum.** For every root `αᵣ` with orbit sum `β`, some Weyl
 group element commutes with `σ` and acts on `σ`-fixed weights as the reflection
@@ -216,10 +139,8 @@ private theorem pairingIn_eq_neg_one_of_root_add_mem
     (P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli (n := 1)).mp (by rwa [one_smul])
   have hle := neg_one_le_sum_pairingIn_erase hσ hc
   rw [← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hac, ha⟩)] at hle
-  have hrest := Finset.sum_nonpos (s := ((P.orbitIndices σ i).erase c).erase a)
-    (f := fun k ↦ P.pairingIn ℤ k c) fun k hk ↦ pairingIn_le_zero_of_mem_orbitIndices hσ
-      (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hk)) hc
-      (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hk))
+  have hrest := sum_pairingIn_nonpos_of_subset_erase hσ hc
+    (Finset.erase_subset a ((P.orbitIndices σ i).erase c))
   simp only at htop
   omega
 
@@ -233,30 +154,13 @@ private theorem coroot'_orbitSum_eq_one_of_pairingIn_eq_neg_one
   have hle : ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k a ≤ 1 := by
     rw [← Finset.add_sum_erase _ _ ha, pairingIn_same,
       ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne.symm, ha'⟩), ha'a]
-    have := Finset.sum_nonpos (s := ((P.orbitIndices σ i).erase a).erase a')
-      (f := fun k ↦ P.pairingIn ℤ k a) fun k hk ↦ pairingIn_le_zero_of_mem_orbitIndices hσ
-        (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hk)) ha
-        (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hk))
+    have := sum_pairingIn_nonpos_of_subset_erase hσ ha
+      (Finset.erase_subset a' ((P.orbitIndices σ i).erase a))
     omega
-  have h12 := P.coroot'_orbitSum_self_eq_one_or_two hσ (i := a)
-  rw [coroot'_orbitSum_self_eq_sum, orbitIndices_eq_of_mem ha] at h12
-  rw [← orbitSum_eq_of_mem ha, coroot'_orbitSum_self_eq_sum, orbitIndices_eq_of_mem ha]
-  rcases h12 with h12 | h12
-  · exact h12
-  · have : ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k a = 2 :=
-      FaithfulSMul.algebraMap_injective ℤ K (by rw [h12]; simp)
-    omega
-
-/-- If `⟨α_v, α_u∨⟩ = -1` for distinct simple roots, then `α_v + 2 α_u` is not a root. -/
-private theorem root_add_two_smul_notMem_range_root {u v : ι} (hu : u ∈ b.support)
-    (hv : v ∈ b.support) (huv : u ≠ v) (hvu : P.pairingIn ℤ v u = -1) :
-    P.root v + 2 • P.root u ∉ range P.root := by
-  have hne : (⟨u, hu⟩ : b.support) ≠ ⟨v, hv⟩ := fun h ↦ huv (congrArg Subtype.val h)
-  have h := Base.chainTopCoeff_eq_of_ne hne
-  simp only [hvu, neg_neg] at h
-  rw [P.root_add_nsmul_mem_range_iff_le_chainTopCoeff (b.linearIndependent_pair_of_ne hne)]
-  simp only at h ⊢
-  omega
+  have h12 := sum_pairingIn_orbitIndices_eq_one_or_two hσ (P := P) (i := a)
+  rw [orbitIndices_eq_of_mem ha] at h12
+  rw [← orbitSum_eq_of_mem ha, coroot'_orbitSum_self_eq_sum, orbitIndices_eq_of_mem ha,
+    show ∑ k ∈ P.orbitIndices σ i, P.pairingIn ℤ k a = 1 by omega, map_one]
 
 end Orbit
 
@@ -282,19 +186,16 @@ private theorem exists_commute_smul_orbitSum_lt
   obtain ⟨w, hwσ, hwx⟩ := exists_weylGroup_commute_smul_eq_orbitSum hσ i
   have hk : 0 < 2 / P.coroot' i (P.orbitSum σ i) * P.coroot' i (P.orbitSum σ r) :=
     mul_pos (div_pos two_pos (zero_lt_coroot'_orbitSum_self (orbitSum_ne_zero hσ i))) hri
-  -- `P.Aut` acts on `M` through `weightMap`, and the Weyl group through its inclusion in `P.Aut`.
-  have hsmul (g : P.Aut) (y : M) : g • y = g.weightMap y := rfl
-  have hwx' : ∀ y ∈ LinearMap.fixedSubmodule σ.weightMap, (w : P.Aut) • y =
-      y - (2 / P.coroot' i (P.orbitSum σ i) * P.coroot' i y) • P.orbitSum σ i := hwx
   have hwr : (w : P.Aut) • P.orbitSum σ r = P.orbitSum σ ((w : P.Aut).indexEquiv r) := by
-    rw [hsmul, weightMap_orbitSum (w : P.Aut) (Equiv.indexEquiv_comm_of_commute hwσ)]
-  have hwr' := hwr.symm.trans (hwx' _ hfix)
+    rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+      weightMap_orbitSum (w : P.Aut) (Equiv.indexEquiv_comm_of_commute hwσ)]
+  have hwr' := hwr.symm.trans ((Subgroup.smul_def w _).symm.trans (hwx _ hfix))
   refine ⟨w, hwσ, ?_, ?_, hwr⟩
   · -- The coordinate at `j` is unchanged, so it stays positive.
     by_contra hneg
     have h1 := toWeightBasis_repr_orbitSum_nonpos hσ hneg j
     rw [hwr', map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply,
-      toWeightBasis_repr_orbitSum hσ hi, ite_eq_right hjO, smul_zero, sub_zero] at h1
+      b.toWeightBasis_repr_orbitSum hσ hi, ite_eq_right hjO, smul_zero, sub_zero] at h1
     exact hrj.not_ge h1
   · have h := congrArg (heightLinearMap P b) hwr'
     rw [map_sub, map_smul, heightLinearMap_orbitSum, heightLinearMap_orbitSum,
@@ -359,7 +260,7 @@ private theorem eq_one_of_orbitSum_eq_smul_of_root_eq_add
   -- The coordinate of `β_s` at `a` is `c`, and at least the coordinate `1` of `αₛ` at `a`.
   have hge : 1 ≤ c := by
     have h1 : b.toWeightBasis.repr (P.orbitSum σ s) ⟨a, has⟩ = c := by
-      rw [h, map_smul, Finsupp.smul_apply, toWeightBasis_repr_orbitSum hσ hi, ite_eq_left ha,
+      rw [h, map_smul, Finsupp.smul_apply, b.toWeightBasis_repr_orbitSum hσ hi, ite_eq_left ha,
         smul_eq_mul, mul_one]
     rw [orbitSum_def, map_sum, Finsupp.finsetSum_apply,
       ← Finset.add_sum_erase _ _ (self_mem_orbitIndices P σ s)] at h1
@@ -425,12 +326,11 @@ private theorem foldCoroot_mapsTo (hσ : ∀ j ∈ b.support, σ.indexEquiv j �
   obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
   refine ⟨⟨P.orbitSum σ ((w : P.Aut).indexEquiv t), P.orbitSum_mem_foldedIndices σ _⟩,
     Subtype.ext ?_⟩
-  -- `P.Aut` acts on `M` through `weightMap`, and the Weyl group through its inclusion in `P.Aut`.
-  have hsmul (y : M) : w • y = (w : P.Aut).weightMap y := rfl
   rw [Module.preReflection_apply, LinearMap.flip_apply, Module.Dual.eval_apply, foldCoroot_apply]
   simp only [coe_foldedRootEmb_apply, Submodule.coe_sub, Submodule.coe_smul]
   rw [← ht, ← orbitSum_foldRep P σ u,
-    ← hwx _ (P.orbitSum_mem_fixedSubmodule σ t), hsmul,
+    ← hwx _ (P.orbitSum_mem_fixedSubmodule σ t), Subgroup.smul_def,
+    ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
     weightMap_orbitSum (w : P.Aut) (Equiv.indexEquiv_comm_of_commute hwσ)]
 
 private theorem foldCoroot_exists_int (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
@@ -470,38 +370,6 @@ section Reduced
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem]
 
-/-- If `αₜ = αₐ + α_c` for distinct simple roots and a third simple root `αⱼ` is orthogonal to
-`αₜ`, then `αₜ + αⱼ` is not a root. -/
-private theorem root_add_notMem_range_root_of_pairingIn_eq_zero {a c j t : ι}
-    (ha : a ∈ b.support) (hc : c ∈ b.support) (hj : j ∈ b.support) (hne : a ≠ c) (hja : j ≠ a)
-    (hjc : j ≠ c) (ht : P.root t = P.root a + P.root c) (htj : P.pairingIn ℤ t j = 0) :
-    P.root t + P.root j ∉ range P.root := by
-  classical
-  -- `αₜ - αⱼ` is not a root, so the `αⱼ`-chain through `αₜ` is trivial.
-  intro hmem
-  have hli : LinearIndependent K ![P.root j, P.root t] :=
-    P.linearIndependent_of_add_mem_range_root' (by rwa [add_comm])
-  have hsub : P.root t - P.root j ∉ range P.root := by
-    rintro ⟨m, hm⟩
-    have hrepr (n : b.support) : b.toWeightBasis.repr (P.root m) n =
-        (if (n : ι) = a then 1 else 0) + (if (n : ι) = c then 1 else 0) -
-          if (n : ι) = j then 1 else 0 := by
-      rw [hm, ht, map_sub, map_add, ← b.toWeightBasis_apply ⟨a, ha⟩,
-        ← b.toWeightBasis_apply ⟨c, hc⟩, ← b.toWeightBasis_apply ⟨j, hj⟩]
-      simp only [Module.Basis.repr_self, Finsupp.sub_apply, Finsupp.add_apply,
-        Finsupp.single_apply, Subtype.ext_iff, eq_comm]
-    have hpos := hrepr ⟨a, ha⟩
-    have hneg := hrepr ⟨j, hj⟩
-    simp only [hne, hja, hjc, Ne.symm hja, ite_true, ite_false] at hpos hneg
-    by_cases hm' : b.IsPos m
-    · linarith [toWeightBasis_repr_root_nonneg hm' ⟨j, hj⟩]
-    · linarith [toWeightBasis_repr_root_nonpos hm' ⟨a, ha⟩]
-  have htop := P.chainBotCoeff_sub_chainTopCoeff hli
-  rw [P.chainBotCoeff_eq_zero_iff.mpr (Or.inr hsub), htj] at htop
-  have h1 := (P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli (n := 1)).mp
-    (by rwa [one_smul])
-  omega
-
 /-- If `αₐ` and `α_c` are adjacent members of a simple orbit, then `αₐ + α_c + αⱼ` is not a root
 for any `j` in the orbit. -/
 private theorem root_add_notMem_range_root
@@ -509,19 +377,22 @@ private theorem root_add_notMem_range_root
     (ha : a ∈ P.orbitIndices σ i) (hc : c ∈ P.orbitIndices σ i) (hj : j ∈ P.orbitIndices σ i)
     (hac : P.pairingIn ℤ a c = -1) (hca : P.pairingIn ℤ c a = -1)
     (ht : P.root t = P.root a + P.root c) : P.root t + P.root j ∉ range P.root := by
+  classical
   have has := b.orbitIndices_subset_support hσ hi ha
   have hcs := b.orbitIndices_subset_support hσ hi hc
   have hne : a ≠ c := by rintro rfl; rw [pairingIn_same] at hac; omega
   by_cases hja : j = a
   · rw [hja, show P.root t + P.root a = P.root c + 2 • P.root a by rw [ht, two_smul]; abel]
-    exact root_add_two_smul_notMem_range_root has hcs hne hca
+    exact b.root_add_two_smul_notMem_range_root has hcs hne hca
   by_cases hjc : j = c
   · rw [hjc, show P.root t + P.root c = P.root a + 2 • P.root c by rw [ht, two_smul]; abel]
-    exact root_add_two_smul_notMem_range_root hcs has hne.symm hac
+    exact b.root_add_two_smul_notMem_range_root hcs has hne.symm hac
   -- Otherwise `αⱼ` is orthogonal to `αₐ` and to `α_c`, hence to `αₜ`.
-  have hja' := pairingIn_eq_zero_of_pairingIn_eq_neg_one hσ ha hc hj hca hja hjc
-  have hjc' := pairingIn_eq_zero_of_pairingIn_eq_neg_one hσ hc ha hj hac hjc hja
-  refine root_add_notMem_range_root_of_pairingIn_eq_zero has hcs
+  have hja' := pairingIn_eq_zero_of_pairingIn_eq_neg_one hσ ha hc hj
+    (neg_one_le_sum_pairingIn_erase hσ ha) hca hja hjc
+  have hjc' := pairingIn_eq_zero_of_pairingIn_eq_neg_one hσ hc ha hj
+    (neg_one_le_sum_pairingIn_erase hσ hc) hac hjc hja
+  refine b.root_add_notMem_range_root_of_pairingIn_eq_zero has hcs
     (b.orbitIndices_subset_support hσ hi hj) hne hja hjc ht
     (FaithfulSMul.algebraMap_injective ℤ K ?_)
   rw [algebraMap_pairingIn, ← root_coroot'_eq_pairing, ht, map_add, root_coroot'_eq_pairing,
@@ -575,7 +446,7 @@ private theorem eq_one_of_orbitSum_eq_smul (hσ : ∀ j ∈ b.support, σ.indexE
   classical
   have hrepr (j : b.support) : b.toWeightBasis.repr (P.orbitSum σ s) j =
       c * if (j : ι) ∈ P.orbitIndices σ i then 1 else 0 := by
-    rw [h, map_smul, Finsupp.smul_apply, toWeightBasis_repr_orbitSum hσ hi, smul_eq_mul]
+    rw [h, map_smul, Finsupp.smul_apply, b.toWeightBasis_repr_orbitSum hσ hi, smul_eq_mul]
   have hs : b.IsPos s := by
     by_contra hs
     have h1 := toWeightBasis_repr_orbitSum_nonpos hσ hs ⟨i, hi⟩
@@ -596,15 +467,15 @@ private theorem eq_one_of_orbitSum_eq_smul (hσ : ∀ j ∈ b.support, σ.indexE
 
 /-- **Proportional orbit sums differ by a sign.** If one orbit sum is a scalar multiple `c` of
 another, then `c = 1` or `c = -1`. -/
-private theorem eq_one_or_eq_neg_one_of_orbitSum_eq_smul
+theorem eq_one_or_neg_one_of_orbitSum_eq_smul
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {r₁ r₂ : ι} {c : K}
     (h : P.orbitSum σ r₂ = c • P.orbitSum σ r₁) : c = 1 ∨ c = -1 := by
   have key {r₁ r₂ : ι} {c : K} (hr₁ : b.IsPos r₁) (h : P.orbitSum σ r₂ = c • P.orbitSum σ r₁) :
       c = 1 ∨ c = -1 := by
     obtain ⟨g, hg, i, hi, d, hd, hgr⟩ := exists_commute_smul_orbitSum_eq_smul hσ hr₁
-    -- `P.Aut` acts on `M` through `weightMap`.
-    have hsmul (t : ι) : g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) :=
-      weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg) t
+    have hsmul (t : ι) : g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
+      rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+        weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
     rw [hsmul] at hgr
     obtain rfl := eq_one_of_orbitSum_eq_smul hσ hi hd hgr
     have h2 : P.orbitSum σ (g.indexEquiv r₂) = c • P.orbitSum σ i := by
@@ -666,7 +537,7 @@ private instance isReduced_foldPairing : (P.foldPairing b σ hσ).IsReduced wher
     obtain ⟨r₁, hr₁⟩ := mem_foldedIndices.mp u.property
     obtain ⟨r₂, hr₂⟩ := mem_foldedIndices.mp v.property
     rw [← hr₁, ← hr₂] at hv_smul
-    rcases eq_one_or_eq_neg_one_of_orbitSum_eq_smul hσ hv_smul with rfl | rfl
+    rcases eq_one_or_neg_one_of_orbitSum_eq_smul hσ hv_smul with rfl | rfl
     · exact Or.inl (by simpa using ha)
     · exact Or.inr (neg_eq_iff_eq_neg.mp ((neg_one_smul K _).symm.trans ha))
 

@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Orbit-sum realizations of a root-pairing automorphism
@@ -127,26 +128,34 @@ section Finite
 
 variable [Finite ι]
 
+/-- The coordinates of a simple-orbit sum in the simple roots: `1` on its orbit and `0`
+elsewhere. -/
+theorem toWeightBasis_repr_orbitSum [DecidableEq ι]
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i : ι} (hi : i ∈ b.support)
+    (j : b.support) :
+    b.toWeightBasis.repr (P.orbitSum σ i) j = if (j : ι) ∈ P.orbitIndices σ i then 1 else 0 := by
+  have hterm (k : ι) (hk : k ∈ P.orbitIndices σ i) :
+      b.toWeightBasis.repr (P.root k) j = if k = (j : ι) then 1 else 0 := by
+    rw [← b.toWeightBasis_apply ⟨k, b.orbitIndices_subset_support hσ hi hk⟩,
+      Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr Subtype.ext_iff rfl rfl
+  rw [orbitSum_def, map_sum, Finsupp.finsetSum_apply, Finset.sum_congr rfl hterm,
+    Finset.sum_ite_eq']
+
 /-- Each basis vector of `fixedSubmoduleBasis` at a cycle `O` is `P.orbitSum σ O.out`. -/
 theorem coe_fixedSubmoduleBasis_out (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (O : Quotient (Equiv.Perm.SameCycle.setoid (b.supportPerm hσ))) :
     ((b.fixedSubmoduleBasis hσ O) : M) = P.orbitSum σ (O.out : ι) := by
   classical
   refine b.toWeightBasis.equivFun.injective (funext fun j ↦ ?_)
-  rw [Module.Basis.equivFun_apply, ← b.fixedSubmoduleBasis_repr hσ (b.fixedSubmoduleBasis hσ O) j,
-    Module.Basis.repr_self, Finsupp.single_apply, orbitSum_def, map_sum, Finset.sum_apply]
+  rw [Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
+    ← b.fixedSubmoduleBasis_repr hσ (b.fixedSubmoduleBasis hσ O) j, Module.Basis.repr_self,
+    Finsupp.single_apply, b.toWeightBasis_repr_orbitSum hσ O.out.property]
   have hmem : (j : ι) ∈ P.orbitIndices σ (O.out : ι) ↔
       Quotient.mk (Equiv.Perm.SameCycle.setoid (b.supportPerm hσ)) j = O := by
     rw [mem_orbitIndices, ← b.sameCycle_supportPerm_iff hσ]
     exact ⟨fun h ↦ (Quotient.sound h.symm).trans (Quotient.out_eq O),
       fun h ↦ (Quotient.exact (h.trans (Quotient.out_eq O).symm)).symm⟩
-  have hterm (k : ι) (hk : k ∈ P.orbitIndices σ (O.out : ι)) :
-      b.toWeightBasis.equivFun (P.root k) j = if k = (j : ι) then 1 else 0 := by
-    have hks : k ∈ b.support := b.orbitIndices_subset_support hσ O.out.property hk
-    have hbk : P.root k = b.toWeightBasis ⟨k, hks⟩ := (b.toWeightBasis_apply ⟨k, hks⟩).symm
-    rw [Module.Basis.equivFun_apply, hbk, Module.Basis.repr_self, Finsupp.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
-  rw [Finset.sum_congr rfl fun k hk ↦ hterm k hk, Finset.sum_ite_eq']
   exact if_congr (eq_comm.trans hmem.symm) rfl rfl
 
 /-- The `fixedSubmoduleBasis` vector at the cycle of `j : b.support` is `P.orbitSum σ j`. -/
@@ -341,8 +350,6 @@ theorem coroot_eq_of_commute (F : P.OrbitSumRealization b σ) (u : P.foldedIndic
     (hφ : φ (F.pairing.root u) = 2)
     (hgφ : ∀ x : LinearMap.fixedSubmodule σ.weightMap, g • (x : M) = x - φ x • (u : M)) :
     F.pairing.coroot u = φ := by
-  -- `P.Aut` acts on `M` through `weightMap`.
-  have hsmul (x : M) : g • x = g.weightMap x := rfl
   have : Module.IsReflexive R (LinearMap.fixedSubmodule σ.weightMap) :=
     .of_isPerfPair F.pairing.toLinearMap
   have hf₁ : F.pairing.coroot u (F.pairing.root u) = 2 :=
@@ -359,7 +366,8 @@ theorem coroot_eq_of_commute (F : P.OrbitSumRealization b σ) (u : P.foldedIndic
     obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
     refine ⟨⟨P.orbitSum σ (g.indexEquiv t), P.orbitSum_mem_foldedIndices σ _⟩, Subtype.ext ?_⟩
     rw [Module.preReflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root u,
-      ← hgφ, hsmul, F.coe_root, F.coe_root, ← ht]
+      ← hgφ, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+      F.coe_root, F.coe_root, ← ht]
     exact (weightMap_orbitSum g (fun z ↦ congrArg (fun q : P.Aut ↦ q.indexEquiv z) hg) t).symm
   exact Module.Dual.eq_of_preReflection_mapsTo (finite_range F.pairing.root)
     IsRootSystem.span_root_eq_top hf₁ hf₂ hφ hg₂
@@ -442,18 +450,13 @@ theorem base_toWeightBasis_repr [P.IsRootSystem]
     LinearMap.congr_fun this x
   refine F.base.toWeightBasis.ext fun w ↦ ?_
   obtain ⟨k, hk, hkw⟩ := F.mem_support_base_iff.mp w.property
-  have hsub := b.orbitIndices_subset_support hσ hk
   have hw : w = ⟨_, F.orbitSum_mem_support_base hj⟩ ↔ j ∈ P.orbitIndices σ k := by
     rw [Subtype.ext_iff, Subtype.ext_iff, ← hkw]
     exact b.orbitSum_eq_orbitSum_iff_of_mem_support hσ hk hj
   simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, hw]
   simp only [LinearMap.comp_apply, Submodule.coe_subtype, Base.toWeightBasis_apply, F.coe_root,
-    ← hkw, orbitSum_def, Module.Basis.coord_apply, map_sum]
-  have hcoord (i : ι) (hi : i ∈ P.orbitIndices σ k) :
-      b.toWeightBasis.repr (P.root i) ⟨j, hj⟩ = if i = j then 1 else 0 := by
-    rw [← b.toWeightBasis_apply ⟨i, hsub hi⟩, Module.Basis.repr_self, Finsupp.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
-  rw [Finset.sum_congr rfl hcoord, Finset.sum_ite_eq']
+    ← hkw, Module.Basis.coord_apply]
+  rw [b.toWeightBasis_repr_orbitSum hσ hk]
 
 end Cone
 
