@@ -23,8 +23,8 @@ stage is again a coordinate core carrying all the bundle instances.
 A vector of `E((n + 1) x)` is read as a vector of `E` by `TauCeti.iteratedPointTwistDiv`, the
 composite of the `n + 1` maps `TauCeti.pointTwistDiv`. Off `x` this reading is injective and
 preserves smoothness of sections, and in the charts at `x` it divides coordinates by the
-`(n + 1)`-th power of the centred chart coordinate. So a section of `E((n + 1) x)` reads as a
-section of `E` with a pole of order at most `n + 1` at `x`.
+`(n + 1)`-th power of the centred chart coordinate. So a holomorphic section of `E((n + 1) x)`
+reads as a section of `E` with a pole of order at most `n + 1` at `x`.
 
 ## Main definitions
 
