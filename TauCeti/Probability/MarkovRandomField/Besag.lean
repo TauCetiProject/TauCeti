@@ -195,10 +195,8 @@ theorem exists_autoModel (ρ : ∀ i, Measure (E i)) (G : SimpleGraph S)
     have hf (v : E i) : Real.log (π (Function.update x i v)) -
         Real.log (siteNormalizer ρ π i x).toReal = A i x * B i v + C i v + D i x := by
       have h := hexp i (Function.update x i v)
-      rw [fullConditional_update, hA, hD, Function.update_self, fullConditional_def,
-        ENNReal.toReal_div, ENNReal.coe_toReal,
-        Real.log_div (NNReal.coe_ne_zero.2 (hπ _)) hZr] at h
-      exact h
+      rw [fullConditional_update, hA, hD, Function.update_self, fullConditional_def] at h
+      simpa [ENNReal.toReal_div, Real.log_div (NNReal.coe_ne_zero.2 (hπ _)) hZr] using h
     have h0 := hf 0
     rw [hB0, hC0, mul_zero, zero_add, zero_add] at h0
     linear_combination hf y - h0

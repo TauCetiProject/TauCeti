@@ -39,8 +39,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 
 ## Main results
 
-* `Finset.sum_powerset_eq_singleton_add_sum_pair`: a sum supported on singletons and pairs
-  containing a fixed element.
+* `Finset.prod_powerset_eq_singleton_mul_prod_pair`,
+  `Finset.sum_powerset_eq_singleton_add_sum_pair`: a product or sum supported on singletons
+  and pairs containing a fixed element.
 
 * `TauCeti.eq_zero_of_sum_powerset_neg_one_pow_card_inter`: the sign characters
   `S ↦ (-1)^|S ∩ Q|` separate the subsets of a finite set when `2 ≠ 0`.
@@ -79,15 +80,21 @@ namespace Finset
 
 variable {α β : Type*} [CommMonoid β]
 
-/-- A sum over subsets of `s` that vanishes on sets not containing `i` and on sets of more
-than two elements is the singleton term plus the pair terms containing `i`.
+/-- A product over subsets of `s` that is one on sets not containing `i` and on sets of more
+than two elements is the singleton factor times the pair factors containing `i`.
 
 Adapted from `sum_finset_eq_singleton_add_sum_pair` in B. Braams's `lean-MSSS`,
 `MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
-theorem sum_powerset_eq_singleton_add_sum_pair {M : Type*} [AddCommMonoid M] [DecidableEq α]
-    (s : Finset α) (f : Finset α → M) {i : α} (hi : i ∈ s)
-    (hz : ∀ T ⊆ s, i ∉ T ∨ 2 < T.card → f T = 0) :
-    ∑ T ∈ s.powerset, f T = f {i} + ∑ j ∈ s.erase i, f {i, j} := by
+@[to_additive /-- A sum over subsets of `s` that vanishes
+on sets not containing `i` and on sets of more than two elements is the singleton term plus
+the pair terms containing `i`.
+
+Adapted from `sum_finset_eq_singleton_add_sum_pair` in B. Braams's `lean-MSSS`,
+`MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>). -/]
+theorem prod_powerset_eq_singleton_mul_prod_pair [DecidableEq α]
+    (s : Finset α) (f : Finset α → β) {i : α} (hi : i ∈ s)
+    (hz : ∀ T ⊆ s, i ∉ T ∨ 2 < T.card → f T = 1) :
+    ∏ T ∈ s.powerset, f T = f {i} * ∏ j ∈ s.erase i, f {i, j} := by
   have hinj : Set.InjOn (fun j ↦ ({i, j} : Finset α)) ((s.erase i : Finset α) : Set α) := by
     intro a ha b _ hab
     have hm : a ∈ ({i, b} : Finset α) := by
@@ -100,14 +107,14 @@ theorem sum_powerset_eq_singleton_add_sum_pair {M : Type*} [AddCommMonoid M] [De
     have := card_pair (ne_of_mem_erase hj).symm
     rw [heq, card_singleton] at this
     exact absurd this (by norm_num)
-  rw [← sum_image hinj, ← sum_insert hsingle]
+  rw [← prod_image hinj, ← prod_insert hsingle]
   have hsub : insert {i} ((s.erase i).image fun j ↦ ({i, j} : Finset α)) ⊆ s.powerset := by
     intro T hT
     rcases mem_insert.1 hT with rfl | hT
     · exact mem_powerset.2 (singleton_subset_iff.2 hi)
     · obtain ⟨j, hj, rfl⟩ := mem_image.1 hT
       exact mem_powerset.2 (insert_subset hi (singleton_subset_iff.2 (mem_of_mem_erase hj)))
-  refine (sum_subset hsub fun T hTs ht ↦ hz T (mem_powerset.1 hTs) ?_).symm
+  refine (prod_subset hsub fun T hTs ht ↦ hz T (mem_powerset.1 hTs) ?_).symm
   by_contra! h
   obtain ⟨hiT, hT2⟩ := h
   rcases Nat.lt_or_ge T.card 2 with h1 | h2
