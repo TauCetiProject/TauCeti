@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.FromU1
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.TameInertia
 
 /-!
 # Auxiliary sets and auxiliary prime data
@@ -27,15 +27,14 @@ ramified only at it and its conjugate. This file defines the two notions of this
 
 A place of `E^alg` above `P` is a maximal ideal `Q` of the integral closure of `𝓞 E` in `E^alg`
 lying over `P`; its Frobenius elements and inertia group are
-`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and `TauCeti.GaloisRep.inertiaGroup`. An element
-`γ` of the inertia group at `Q` is a *tame generator* (`TauCeti.GaloisRep.IsTameGeneratorAt`) if,
-for every `n` prime to `P`, it multiplies some `n`-th root of a uniformiser of `E` at `P` by a
-primitive `n`-th root of unity: then its image generates the tame inertia quotient.
+`TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and `TauCeti.GaloisRep.inertiaGroup`. Tame
+generators are `TauCeti.GaloisRep.IsTameGeneratorAt`
+(`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/TameInertia.lean`).
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.IsAuxiliarySet S I`: `I` is an auxiliary set for `S`.
-* `TauCeti.GaloisRep.IsTameGeneratorAt P Q γ`: `γ` is a tame generator of inertia at `Q`.
+* `TauCeti.GaloisRep.IsAuxiliarySet S I`: `I` is an auxiliary set for `S`;
+  `TauCeti.GaloisRep.isAuxiliarySet_iff` unfolds it.
 * `TauCeti.GaloisRep.IsAuxPrimeData T P q Q φ γ χ`: `(Q, φ, γ, χ)` are auxiliary prime data at `P`
   for `q` relative to `T`.
 
@@ -51,22 +50,27 @@ primitive `n`-th root of unity: then its image generates the tame inertia quotie
 
 ## Implementation notes
 
-The roadmap takes for `γ` *the* tame generator chosen at `Q`. The predicate
-`TauCeti.GaloisRep.IsTameGeneratorAt` records the property of a tame generator that is used, so the
-definitions do not depend on a choice. The character `χ` takes values in `Multiplicative (ZMod q)`,
-the commutative monoid in which `TauCeti.GaloisRep.IsFromU1` is stated; `χ(γ) = 1 ∈ ℤ/q` reads
-`χ γ = Multiplicative.ofAdd 1`.
+The roadmap takes for `γ` *the* tame generator chosen at `Q`; here `γ` is any element with
+`TauCeti.GaloisRep.IsTameGeneratorAt P Q γ`, so the definitions do not depend on a choice.
+
+The character takes values in `Multiplicative (ZMod q)`, the commutative monoid in which
+`TauCeti.GaloisRep.IsFromU1` is stated, and is written `χ` (the roadmap writes `λ`, keeping `χ` for
+the cyclotomic character); `χ(γ) = 1 ∈ ℤ/q` reads `χ γ = Multiplicative.ofAdd 1`.
+
+If `conj P ∈ T`, a character that comes from `U(1)` for `T` and `{P}` is unramified at `P`
+(IdelicReciprocityCountsAndCyclotomicClassGroups §7.4 (c)), so `χ(γ) = 0` and auxiliary prime data
+exist only for `q = 1`. The roadmap uses them relative to sets `T ⊆ S ∪ {w ∣ ℓ}` with
+`P, conj P ∉ S`.
 
 ## Provenance
 
 The notions follow `New.IsAuxiliary`, `New.Selmer.AuxPrimeData` and `New.IsAuxPrimeDataAt` in
-`grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, and the tame generator follows
-`New.IsPlaceOver.exists_tameGenerator` in `grh/src/Lib/ClassField/Local/ArtinMap.lean`, of grh-lean
+`grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
 Copyright 2026 Anthropic, PBC). **Adapted, not copied**: places of `E^alg` are maximal ideals of
-the integral closure of `𝓞 E`, the Frobenius and inertia conditions are Tau Ceti's
-`IsArithFrobAtIntegralPrime` and `inertiaGroup`, and the chosen tame generator is replaced by the
-predicate `IsTameGeneratorAt`.
+the integral closure of `𝓞 E`, the Frobenius condition is Tau Ceti's
+`IsArithFrobAtIntegralPrime`, and the chosen tame generator is replaced by the predicate
+`IsTameGeneratorAt`.
 -/
 
 public section
@@ -84,6 +88,11 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 def IsAuxiliarySet (S I : Finset (HeightOneSpectrum (𝓞 E))) : Prop :=
   ∀ v ∈ I, v ∉ S ∧ (Nat.card (𝓞 E ⧸ v.asIdeal)).Prime ∧ v.conjPlace ∉ I ∧ v.conjPlace ∉ S
 
+/-- The defining property of an auxiliary set, as a rewrite rule. -/
+theorem isAuxiliarySet_iff {S I : Finset (HeightOneSpectrum (𝓞 E))} : IsAuxiliarySet S I ↔
+    ∀ v ∈ I, v ∉ S ∧ (Nat.card (𝓞 E ⧸ v.asIdeal)).Prime ∧ v.conjPlace ∉ I ∧ v.conjPlace ∉ S :=
+  Iff.rfl
+
 namespace IsAuxiliarySet
 
 variable {S S' I I' : Finset (HeightOneSpectrum (𝓞 E))} {v : HeightOneSpectrum (𝓞 E)}
@@ -99,7 +108,7 @@ theorem anti (h : IsAuxiliarySet S I) (hS : S' ⊆ S) : IsAuxiliarySet S' I := f
   ⟨fun h' ↦ h₁ (hS h'), h₂, h₃, fun h' ↦ h₄ (hS h')⟩
 
 /-- A place of an auxiliary set is not in `S`. -/
-theorem notMem (h : IsAuxiliarySet S I) (hv : v ∈ I) : v ∉ S :=
+theorem notMem_left (h : IsAuxiliarySet S I) (hv : v ∈ I) : v ∉ S :=
   (h v hv).1
 
 /-- A place of an auxiliary set has prime norm. -/
@@ -108,7 +117,7 @@ theorem prime_card (h : IsAuxiliarySet S I) (hv : v ∈ I) :
   (h v hv).2.1
 
 /-- The conjugate of a place of an auxiliary set is not in the set. -/
-theorem conjPlace_notMem (h : IsAuxiliarySet S I) (hv : v ∈ I) : v.conjPlace ∉ I :=
+theorem conjPlace_notMem_self (h : IsAuxiliarySet S I) (hv : v ∈ I) : v.conjPlace ∉ I :=
   (h v hv).2.2.1
 
 /-- The conjugate of a place of an auxiliary set is not in `S`. -/
@@ -117,7 +126,7 @@ theorem conjPlace_notMem_left (h : IsAuxiliarySet S I) (hv : v ∈ I) : v.conjPl
 
 /-- The places of an auxiliary set are split: different from their conjugates. -/
 theorem conjPlace_ne (h : IsAuxiliarySet S I) (hv : v ∈ I) : v.conjPlace ≠ v :=
-  fun h' ↦ h.conjPlace_notMem hv (by rwa [h'])
+  fun h' ↦ h.conjPlace_notMem_self hv (by rwa [h'])
 
 /-- An auxiliary set is disjoint from its conjugate. -/
 theorem disjoint_image_conjPlace [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -125,7 +134,7 @@ theorem disjoint_image_conjPlace [DecidableEq (HeightOneSpectrum (𝓞 E))]
     Disjoint I (I.image HeightOneSpectrum.conjPlace) := by
   refine Finset.disjoint_left.2 fun v hv hv' ↦ ?_
   obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hv'
-  exact h.conjPlace_notMem hw hv
+  exact h.conjPlace_notMem_self hw hv
 
 /-- The empty set is auxiliary for every `S`. -/
 theorem empty (S : Finset (HeightOneSpectrum (𝓞 E))) : IsAuxiliarySet S ∅ := by
@@ -133,19 +142,7 @@ theorem empty (S : Finset (HeightOneSpectrum (𝓞 E))) : IsAuxiliarySet S ∅ :
 
 end IsAuxiliarySet
 
-/-! ### Tame generators and auxiliary prime data -/
-
-/-- **Tame generators of inertia.** For a finite place `P` of a number field `F` and an ideal `Q`
-of the integral closure of `𝓞 F` in `F^alg`, `γ ∈ G_F` is a *tame generator* at `Q` if it lies in
-the inertia group of `Q` and, for every `n` prime to `P`, there are a uniformiser `π` of `F` at `P`
-and an `n`-th root `y` of `π` such that `γ y / y` is a primitive `n`-th root of unity. -/
-def IsTameGeneratorAt {F : Type*} [Field F] [NumberField F] (P : HeightOneSpectrum (𝓞 F))
-    (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) (γ : Field.absoluteGaloisGroup F) :
-    Prop :=
-  γ ∈ inertiaGroup F Q ∧ ∀ n : ℕ, (n : 𝓞 F) ∉ P.asIdeal → ∃ π : 𝓞 F,
-    P.intValuation π = WithZero.exp (-1) ∧ ∃ y : AlgebraicClosure F,
-      y ^ n = algebraMap (𝓞 F) (AlgebraicClosure F) π ∧ IsPrimitiveRoot
-        (DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) γ y / y) n
+/-! ### Auxiliary prime data -/
 
 /-- **Auxiliary prime data.** For a set `T` of finite places of `E`, a finite place `P` and
 `q : ℕ`, the place `Q` of `E^alg`, the elements `φ`, `γ ∈ G_E` and the character
@@ -196,7 +193,7 @@ theorem anti (h : IsAuxPrimeData T P q Q φ γ χ) (hT : T' ⊆ T) :
 
 /-- The tame generator of auxiliary prime data lies in the inertia group at `Q`. -/
 theorem mem_inertiaGroup (h : IsAuxPrimeData T P q Q φ γ χ) : γ ∈ inertiaGroup E Q :=
-  h.isTameGenerator.1
+  h.isTameGenerator.mem_inertiaGroup
 
 end IsAuxPrimeData
 
