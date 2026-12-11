@@ -8,7 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.MeasurableSpace
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Bordered
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
 # Finite rank projection kernels
@@ -22,9 +23,16 @@ For an orthonormal family of real or complex functions, integration against this
 projection: it fixes the generating functions and reproduces the kernel itself. Its integrated
 diagonal is the size of the family. Gaudin's lemma follows: integrating the last of `k + 1`
 points out of a kernel determinant of a family of size `n` gives `n - k` times the kernel
-determinant of the other `k` points. Iterating it integrates `m` points out of a kernel
-determinant at the cost of a falling factorial; in particular the `m`-point kernel determinant
-integrates to `n (n - 1) ⋯ (n - m + 1)`.
+determinant of the other `k` points.
+
+The real part of a kernel determinant is nonnegative, so it can serve as a density. The iterated
+forms are stated for the `ℝ≥0∞`-valued integral of `ENNReal.ofReal` of this real part against the
+product `Measure.pi` of copies of a σ-finite measure. Integrating `m` points out of the kernel
+determinant of `k + m` points multiplies by the falling factorial `(n - k).descFactorial m`, where
+`n - k` is truncated subtraction on `ℕ`; in particular the kernel determinant of `m` points
+integrates to `n.descFactorial m = n (n - 1) ⋯ (n - m + 1)`. Only square integrability of the
+generating functions is assumed: the a.e. measurability it provides is enough for the iterated
+integrals.
 
 These identities apply in particular to orthogonal polynomial ensembles, where the
 functions are orthonormal polynomials multiplied by the square root of the weight.
@@ -201,23 +209,18 @@ theorem integral_finiteRankKernel_mul_finiteRankKernel [DecidableEq ι]
 
 end Projection
 
-section Gaudin
+section KernelDeterminant
 
-variable [RCLike 𝕜] [MeasurableSpace E] {μ : Measure E} {φ : ι → E → 𝕜}
-
-omit [MeasurableSpace E] in
 /-- The kernel determinant of `k + 1` points as a function of the last point `y`: the diagonal
 `K y y` times the determinant of the first `k` points, minus products of two kernel sections at
 `y` weighted by the adjugate. -/
-private theorem det_submatrix_finiteRankKernel_snoc {k : ℕ} (x : Fin k → E) (y : E) :
-    ((Matrix.of (finiteRankKernel φ)).submatrix (Fin.snoc x y : Fin (k + 1) → E)
-        (Fin.snoc x y)).det =
-      finiteRankKernel φ y y * ((Matrix.of (finiteRankKernel φ)).submatrix x x).det -
-        ∑ b, ∑ a, ((Matrix.of (finiteRankKernel φ)).submatrix x x).adjugate b a *
-          (finiteRankKernel φ (x a) y * finiteRankKernel φ y (x b)) := by
-  have hA : ((Matrix.of (finiteRankKernel φ)).submatrix (Fin.snoc x y : Fin (k + 1) → E)
-      (Fin.snoc x y)).submatrix Fin.castSucc Fin.castSucc =
-      (Matrix.of (finiteRankKernel φ)).submatrix x x := by
+private theorem det_submatrix_snoc [CommRing 𝕜] (K : E → E → 𝕜) {k : ℕ} (x : Fin k → E)
+    (y : E) :
+    ((Matrix.of K).submatrix (Fin.snoc x y : Fin (k + 1) → E) (Fin.snoc x y)).det =
+      K y y * ((Matrix.of K).submatrix x x).det -
+        ∑ b, ∑ a, ((Matrix.of K).submatrix x x).adjugate b a * (K (x a) y * K y (x b)) := by
+  have hA : ((Matrix.of K).submatrix (Fin.snoc x y : Fin (k + 1) → E)
+      (Fin.snoc x y)).submatrix Fin.castSucc Fin.castSucc = (Matrix.of K).submatrix x x := by
     ext a b
     simp
   rw [det_succ_eq_mul_det_sub_dotProduct_adjugate_mulVec, hA]
@@ -227,16 +230,25 @@ private theorem det_submatrix_finiteRankKernel_snoc {k : ℕ} (x : Fin k → E) 
   refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
   ring
 
+variable [NormedCommRing 𝕜] [StarRing 𝕜] [NormedStarGroup 𝕜]
+  [MeasurableSpace E] {μ : Measure E} {φ : ι → E → 𝕜}
+
 /-- The kernel determinant of `k + 1` points is integrable in the last point when the generating
 functions are square integrable. -/
 theorem integrable_det_submatrix_finiteRankKernel_snoc (hφ : ∀ i, MemLp (φ i) 2 μ) {k : ℕ}
     (x : Fin k → E) :
     Integrable (fun y ↦ ((Matrix.of (finiteRankKernel φ)).submatrix
       (Fin.snoc x y : Fin (k + 1) → E) (Fin.snoc x y)).det) μ := by
-  simp_rw [det_submatrix_finiteRankKernel_snoc]
+  simp_rw [det_submatrix_snoc]
   exact ((integrable_finiteRankKernel_self hφ).mul_const _).sub
     (integrable_finsetSum _ fun b _ ↦ integrable_finsetSum _ fun a _ ↦
       (integrable_finiteRankKernel_mul_finiteRankKernel hφ (x a) (x b)).const_mul _)
+
+end KernelDeterminant
+
+section Gaudin
+
+variable [RCLike 𝕜] [MeasurableSpace E] {μ : Measure E} {φ : ι → E → 𝕜}
 
 /-- **Gaudin's integration lemma.** For an orthonormal family of `n` functions, integrating the
 last of `k + 1` points out of the kernel determinant gives `n - k` times the kernel determinant of
@@ -252,27 +264,23 @@ theorem integral_det_submatrix_finiteRankKernel_snoc [DecidableEq ι]
   have hint (a b : Fin k) : Integrable (fun y ↦
       A.adjugate b a * (finiteRankKernel φ (x a) y * finiteRankKernel φ y (x b))) μ :=
     (integrable_finiteRankKernel_mul_finiteRankKernel hφ (x a) (x b)).const_mul _
-  simp_rw [det_submatrix_finiteRankKernel_snoc]
+  simp_rw [det_submatrix_snoc]
   rw [integral_sub ((integrable_finiteRankKernel_self hφ).mul_const _)
       (integrable_finsetSum _ fun b _ ↦ integrable_finsetSum _ fun a _ ↦ hint a b),
     integral_mul_const, integral_finiteRankKernel_self hφ fun i ↦ by simpa using horth i i,
     integral_finsetSum _ fun b _ ↦ integrable_finsetSum _ fun a _ ↦ hint a b]
   simp_rw [integral_finsetSum _ fun a _ ↦ hint a _, integral_const_mul,
     integral_finiteRankKernel_mul_finiteRankKernel hφ horth]
-  have htr : ∑ b, ∑ a, A.adjugate b a * finiteRankKernel φ (x a) (x b) = k * A.det := by
-    have h := congrArg Matrix.trace (adjugate_mul A)
-    simpa [Matrix.trace, Matrix.mul_apply, A] using h
+  -- The remaining double sum is the trace of `adj A * A = det A • 1`.
+  have htr : ∑ b, ∑ a, A.adjugate b a * finiteRankKernel φ (x a) (x b) = k * A.det :=
+    calc ∑ b, ∑ a, A.adjugate b a * finiteRankKernel φ (x a) (x b)
+        = (A.adjugate * A).trace := by simp [Matrix.trace, Matrix.mul_apply, A]
+      _ = k * A.det := by
+        rw [adjugate_mul, trace_smul, trace_one, Fintype.card_fin, smul_eq_mul, mul_comm]
   rw [htr]
   ring
 
-omit [MeasurableSpace E] in
 open scoped ComplexOrder in
-/-- The real part of a kernel determinant of a finite family is nonnegative. -/
-theorem re_det_submatrix_finiteRankKernel_nonneg {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (φ : ι → E → 𝕜) (x : κ → E) :
-    0 ≤ RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det :=
-  (RCLike.nonneg_iff.1 (Matrix.PosSemidef.det_nonneg (posSemidef_finiteRankKernel φ x))).1
-
 /-- **Gaudin's integration lemma**, for the nonnegative kernel determinants as `ℝ≥0∞`-valued
 densities: integrating out the last of `k + 1` points multiplies by the truncated difference
 `n - k`, which vanishes when `k ≥ n`. -/
@@ -285,78 +293,104 @@ theorem lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc [DecidableEq ι]
       (Fintype.card ι - k : ℕ) *
         ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det) := by
   have hi := integrable_det_submatrix_finiteRankKernel_snoc hφ x
+  have hx : 0 ≤ RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det :=
+    (posSemidef_finiteRankKernel φ x).re_det_nonneg
   rw [← ofReal_integral_eq_lintegral_ofReal hi.re
-      (ae_of_all _ fun y ↦ re_det_submatrix_finiteRankKernel_nonneg φ _),
+      (ae_of_all _ fun y ↦ (posSemidef_finiteRankKernel φ _).re_det_nonneg),
     integral_re hi, integral_det_submatrix_finiteRankKernel_snoc hφ horth]
   have hre : RCLike.re (((Fintype.card ι : 𝕜) - k) *
       ((Matrix.of (finiteRankKernel φ)).submatrix x x).det) =
       ((Fintype.card ι : ℝ) - k) *
         RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det := by
     simp [RCLike.mul_re]
-  rw [hre]
-  rcases le_or_gt k (Fintype.card ι) with hk | hk
-  · rw [ENNReal.ofReal_mul (by simpa using hk), ← ENNReal.ofReal_natCast, Nat.cast_sub hk]
-  · rw [Nat.sub_eq_zero_of_le hk.le, Nat.cast_zero, zero_mul, ENNReal.ofReal_eq_zero]
-    exact mul_nonpos_of_nonpos_of_nonneg (by simpa using hk.le)
-      (re_det_submatrix_finiteRankKernel_nonneg φ x)
+  rw [hre, ENNReal.ofReal_mul' hx,
+    ENNReal.ofReal_sub _ (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
+    ENNReal.natCast_sub]
 
-/-- **Iterated Gaudin lemma.** For an orthonormal family of `n` measurable functions, integrating
-`m` further points out of the kernel determinant of `k + m` points gives the falling factorial
-`(n - k) (n - k - 1) ⋯ (n - k - m + 1)` times the kernel determinant of the first `k` points. -/
+/-- For a.e. strongly measurable generators, the kernel determinant of `k + N` points, the first
+`k` of them fixed, is an a.e. measurable function of the other `N` for the product measure. -/
+private theorem aemeasurable_ofReal_re_det_submatrix_finiteRankKernel_append [SigmaFinite μ]
+    (hφ : ∀ i, AEStronglyMeasurable (φ i) μ) {k : ℕ} (x : Fin k → E) (N : ℕ) :
+    AEMeasurable (fun y : Fin N → E ↦ ENNReal.ofReal (RCLike.re
+      ((Matrix.of (finiteRankKernel φ)).submatrix (Fin.append x y) (Fin.append x y)).det))
+      (Measure.pi fun _ ↦ μ) := by
+  -- The generator values at the `k + N` points: constant at the fixed points, and a.e.
+  -- measurable at the integrated ones.
+  have hv : AEMeasurable (fun y : Fin N → E ↦ fun p i ↦ φ i (Fin.append x y p))
+      (Measure.pi fun _ ↦ μ) := by
+    refine .of_eval fun p ↦ .of_eval fun i ↦ ?_
+    induction p using Fin.addCases with
+    | left a => simp
+    | right j =>
+      simp only [Fin.append_right]
+      exact (hφ i).aemeasurable.comp_quasiMeasurePreserving
+        (Measure.quasiMeasurePreserving_eval _ j)
+  have hF : Measurable fun w : Fin (k + N) → ι → 𝕜 ↦ ENNReal.ofReal (RCLike.re
+      (Matrix.of fun p q ↦ ∑ i, w p i * star (w q i)).det) :=
+    ENNReal.measurable_ofReal.comp (RCLike.continuous_re.measurable.comp
+      (Measurable.of_eval_matrix _ fun p q ↦ by simp only [of_apply]; fun_prop).matrix_det)
+  exact hF.comp_aemeasurable hv
+
+/-- **Iterated Gaudin lemma.** For an orthonormal family of `n` functions and a σ-finite measure
+`μ`, consider the `ℝ≥0∞`-valued integral, against the product `Measure.pi` of `m` copies of `μ`,
+of the (nonnegative) real part of the kernel determinant of `k + m` points, as a function of the
+last `m` of them. It equals the falling factorial
+`(n - k).descFactorial m = (n - k) (n - k - 1) ⋯ (n - k - m + 1)` times the kernel determinant of
+the first `k` points, where `n - k` is truncated subtraction on `ℕ`. -/
 theorem lintegral_ofReal_re_det_submatrix_finiteRankKernel_append [DecidableEq ι] [SigmaFinite μ]
-    (hφm : ∀ i, Measurable (φ i)) (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (hφ : ∀ i, MemLp (φ i) 2 μ)
     (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0)
     {k : ℕ} (x : Fin k → E) (m : ℕ) :
     ∫⁻ y, ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix
         (Fin.append x y) (Fin.append x y)).det) ∂(Measure.pi fun _ : Fin m ↦ μ) =
       (Fintype.card ι - k).descFactorial m *
         ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det) := by
-  have hG (N : ℕ) : Measurable fun z : Fin N → E ↦
-      ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix z z).det) :=
-    ENNReal.measurable_ofReal.comp (RCLike.continuous_re.measurable.comp
-      (measurable_det_submatrix (measurable_finiteRankKernel hφm)))
-  have happ (N : ℕ) : Measurable (Fin.append x : (Fin N → E) → Fin (k + N) → E) := by
-    refine measurable_pi_iff.2 fun i ↦ ?_
-    refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i
-    · simp
-    · simpa using measurable_pi_apply i
   induction m with
   | zero =>
-    rw [Measure.pi_of_empty (x := Fin.elim0), lintegral_dirac' _ ?_]
-    · simp [Fin.append_elim0]
-    · exact (hG _).comp (happ 0)
+    rw [lintegral_unique, Measure.pi_empty_univ, Subsingleton.elim (default : Fin 0 → E) Fin.elim0]
+    simp [Fin.append_elim0]
   | succ m ih =>
     rw [← ((measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) ↦ μ)
         (Fin.last m)).symm).lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _),
       lintegral_prod_symm _ ?_]
-    · have hs (a : E) (y : Fin m → E) :
-          (MeasurableEquiv.piFinSuccAbove (fun _ ↦ E) (Fin.last m)).symm (a, y) =
-            Fin.snoc y a := by
-        simp [MeasurableEquiv.piFinSuccAbove]
-      simp only [hs, Fin.append_snoc]
+    · simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply,
+        Fin.insertNth_last', Fin.append_snoc]
       simp_rw [lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc hφ horth]
-      rw [lintegral_const_mul _ ?_, ih, ← mul_assoc, ← Nat.cast_mul, Nat.descFactorial_succ,
-        Nat.sub_sub]
-      · rfl
-      · exact (hG _).comp (happ _)
-    · exact ((hG _).comp ((happ _).comp (MeasurableEquiv.measurable _))).aemeasurable
+      rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _), ih, ← mul_assoc, ← Nat.cast_mul,
+        Nat.descFactorial_succ, Nat.sub_sub]
+      rfl
+    · exact (aemeasurable_ofReal_re_det_submatrix_finiteRankKernel_append
+        (fun i ↦ (hφ i).aestronglyMeasurable) x (m + 1)).comp_quasiMeasurePreserving
+        (measurePreserving_piFinSuccAbove (fun _ ↦ μ) (Fin.last m)).symm.quasiMeasurePreserving
 
-/-- The integral of the `m`-point kernel determinant of an orthonormal family of `n` measurable
-functions is the falling factorial `n (n - 1) ⋯ (n - m + 1)`: it is `n!` for `m = n` and vanishes
-for `m > n`. -/
+/-- For an orthonormal family of `n` functions and a σ-finite measure `μ`, the `ℝ≥0∞`-valued
+integral, against the product `Measure.pi` of `κ`-indexed copies of `μ`, of the (nonnegative)
+real part of the kernel determinant of a `κ`-indexed tuple of points is the falling factorial
+`n.descFactorial m = n (n - 1) ⋯ (n - m + 1)`, where `m` is the cardinality of `κ`: it is `n!`
+for `m = n` and vanishes for `m > n`. -/
 theorem lintegral_ofReal_re_det_submatrix_finiteRankKernel [DecidableEq ι] [SigmaFinite μ]
-    (hφm : ∀ i, Measurable (φ i)) (hφ : ∀ i, MemLp (φ i) 2 μ)
-    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) (m : ℕ) :
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (hφ : ∀ i, MemLp (φ i) 2 μ)
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) :
     ∫⁻ y, ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det)
-        ∂(Measure.pi fun _ : Fin m ↦ μ) = (Fintype.card ι).descFactorial m := by
-  have h := lintegral_ofReal_re_det_submatrix_finiteRankKernel_append hφm hφ horth Fin.elim0 m
-  have hdet (y : Fin m → E) :
+        ∂(Measure.pi fun _ : κ ↦ μ) = (Fintype.card ι).descFactorial (Fintype.card κ) := by
+  set e := Fintype.equivFin κ
+  have h := lintegral_ofReal_re_det_submatrix_finiteRankKernel_append hφ horth Fin.elim0
+    (Fintype.card κ)
+  have hdet (y : Fin (Fintype.card κ) → E) :
       ((Matrix.of (finiteRankKernel φ)).submatrix (Fin.append Fin.elim0 y)
-        (Fin.append Fin.elim0 y)).det = ((Matrix.of (finiteRankKernel φ)).submatrix y y).det := by
-    rw [Fin.elim0_append, ← submatrix_submatrix]
-    exact det_submatrix_equiv_self (finCongr (Nat.zero_add m)) _
+        (Fin.append Fin.elim0 y)).det =
+        ((Matrix.of (finiteRankKernel φ)).submatrix (y ∘ e) (y ∘ e)).det := by
+    rw [Fin.elim0_append, ← submatrix_submatrix, ← submatrix_submatrix,
+      det_submatrix_equiv_self e]
+    exact det_submatrix_equiv_self (finCongr (Nat.zero_add _)) _
+  have hpc (y : Fin (Fintype.card κ) → E) :
+      MeasurableEquiv.piCongrLeft (fun _ ↦ E) e.symm y = y ∘ e := by
+    ext b
+    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
   simp_rw [hdet] at h
-  simpa using h
+  rw [← (measurePreserving_piCongrLeft (fun _ : κ ↦ μ) e.symm).lintegral_comp_emb
+    (MeasurableEquiv.measurableEmbedding _)]
+  simpa [hpc] using h
 
 end Gaudin
 
