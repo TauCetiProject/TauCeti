@@ -45,7 +45,8 @@ private def specializeInv : HalfSerre D c' →ₐ[S] S ⊗[R] HalfSerre D c :=
     rw [map_serreSumWithCoefficients, map_zero, serreSumWithCoefficients_algebraMap S] at h
     simpa only [hc, includeRight_apply] using h
 
-/-- Scalar extension of the Serre presentation maps the power coefficients along the algebra
+/-- The `S`-algebra equivalence `S ⊗[R] HalfSerre D c ≃ₐ[S] HalfSerre D c'` sending
+`a ⊗ θᵢ` to `a • θᵢ`, where the power coefficients `c'` are the images of `c` under the algebra
 map. The pointwise identity `hc` allows the target coefficients to be given in a different
 expression. -/
 def baseChangeEquiv : S ⊗[R] HalfSerre D c ≃ₐ[S] HalfSerre D c' :=

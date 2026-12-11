@@ -32,13 +32,17 @@ commutative ring.
 
 ## Main definitions
 
+* `TauCeti.SerrePresentation.gradedPiece D c ν`: the span of the words of multidegree `ν` in the
+  Serre presentation with power coefficients `c` over a commutative ring `R`.
 * `TauCeti.halfSerreGradedPiece D q ν`: the span of the words of multidegree `ν` in `T / I_S`.
 
 ## Main results
 
 * `TauCeti.iSup_halfSerreGradedPiece`: the pieces span `T / I_S`.
 * `TauCeti.isInternal_halfSerreGradedPiece`: they form an internal direct sum, for every `q`.
-* `TauCeti.SerrePresentation.gradedPiece` is finitely generated over the coefficient ring.
+* `TauCeti.SerrePresentation.isInternal_gradedPiece`: the pieces of the Serre presentation over
+  `R` form an internal direct sum.
+* Each `TauCeti.SerrePresentation.gradedPiece D c ν` is a finite `R`-module (instance).
 * `TauCeti.halfSerreGradedPiece_zero`, `TauCeti.finrank_halfSerreGradedPiece_zero`: the piece of
   degree `0` is `K · 1`, of dimension one.
 

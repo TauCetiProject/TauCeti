@@ -99,9 +99,8 @@ theorem serreSumWithCoefficients_algebraMap {R A : Type*} [CommRing R] (S : Type
     (D : CartanDatum ι X Y) (c : ℕ → R) (x : ι → A) (i j : ι) :
     serreSumWithCoefficients D c x i j =
       serreSumWithCoefficients D (fun n => algebraMap R S (c n)) x i j := by
-  have hs (r : R) (a : A) : r • a = (algebraMap R S r) • a := by
-    rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-  simp only [serreSumWithCoefficients_def, hs, map_pow, map_neg, map_one]
+  simp only [serreSumWithCoefficients_def, fun (r : R) (a : A) => (algebraMap_smul S r a).symm,
+    map_pow, map_neg, map_one]
 
 /-- The power coefficients of the quantum Serre relation whose first simple root is `i`. -/
 noncomputable abbrev serreCoefficients (D : CartanDatum ι X Y) (q : K) (i : ι) (n : ℕ) : K :=
