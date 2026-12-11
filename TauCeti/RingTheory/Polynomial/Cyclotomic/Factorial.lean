@@ -81,6 +81,8 @@ deeper digits of the factors do not enter.
   over a ring of characteristic zero, `Φ_d ^ k ∣ P_N ↔ d k ≤ N` and `Φ_d ∣ P_N ↔ d ≤ N`.
 * `TauCeti.eventually_dvd_factorialIndex`: every index of the full completion divides
   `(-1) ^ N P_N` for all large `N`.
+* `TauCeti.dvd_factorialIndex_iff`: a polynomial divides `(-1) ^ N P_N` exactly when it divides
+  `P_N`.
 * `Polynomial.sum_factorialDigit_mul_add_mul_factorialResidual`: the finite factorial expansion
   `g = ∑_{n < N} a_n P_n + P_N r_N`, with `Polynomial.degree_factorialDigit_le`: `deg a_n ≤ n`.
   Hence `Polynomial.factorialPoly_dvd_sub_sum_factorialDigit`: `P_N ∣ g - ∑_{n < N} a_n P_n`.
@@ -319,6 +321,11 @@ theorem factorialIndex_dvd_iff {N : ℕ} {p : R[X]} :
 theorem factorialIndex_dvd_factorialIndex {M N : ℕ} (h : M ≤ N) :
     (factorialIndex R M : R[X]) ∣ factorialIndex R N :=
   factorialIndex_dvd_iff.mpr ((factorialPoly_dvd_factorialPoly h).trans (dvd_mul_left _ _))
+
+/-- A polynomial divides the index `(-1) ^ N P_N` exactly when it divides `P_N`. -/
+theorem dvd_factorialIndex_iff {N : ℕ} {p : R[X]} :
+    p ∣ (factorialIndex R N : R[X]) ↔ p ∣ factorialPoly R N := by
+  rw [coe_factorialIndex, ((isUnit_neg_one (α := R[X])).pow N).dvd_mul_left]
 
 /-- Factorial cofinality for the full completion: every index divides `(-1) ^ N P_N` for all
 large `N`. -/
