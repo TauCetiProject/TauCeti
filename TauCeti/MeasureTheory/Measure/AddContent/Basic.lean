@@ -319,4 +319,29 @@ end Map
 
 end AddContent
 
+namespace AddContent
+
+/-- Negate the values of a real content on all subsets. -/
+def negContent (lam : AddContent ℝ (univ : Set (Set α))) : AddContent ℝ (univ : Set (Set α)) :=
+  isSetRing_univ.addContent_of_union (fun S => -lam S) (by simp) fun _ _ h => by
+    simpa only [neg_add] using congrArg Neg.neg
+      (addContent_union (m := lam) isSetRing_univ (mem_univ _) (mem_univ _) h)
+
+/-- The negated content evaluates to the negative of the original value. -/
+@[simp] theorem negContent_apply (lam : AddContent ℝ (univ : Set (Set α)))
+    (S : Set α) : negContent lam S = -lam S := by rfl
+
+/-- A nonnegative content has a small member in a sufficiently large disjoint family. -/
+theorem exists_lt_of_mass_lt_card_mul {α ι : Type*}
+    (m : AddContent ℝ (univ : Set (Set α))) (hm : ∀ A, 0 ≤ m A)
+    {A : ι → Set α} {s : Finset ι} (hdis : (s : Set ι).PairwiseDisjoint A)
+    {ε : ℝ} (h : m univ < s.card * ε) : ∃ i ∈ s, m (A i) < ε := by
+  have hadd := addContent_biUnion_eq (m := m) isSetRing_univ (fun _ _ => mem_univ _) hdis
+  have htotal := addContent_mono_of_nonneg (m := m) isSetRing_univ
+    (fun A _ => hm A) (mem_univ _) (mem_univ _) (subset_univ (⋃ i ∈ s, A i))
+  rw [hadd] at htotal
+  exact Finset.exists_lt_of_sum_lt (by simpa using htotal.trans_lt h)
+
+end AddContent
+
 end MeasureTheory
