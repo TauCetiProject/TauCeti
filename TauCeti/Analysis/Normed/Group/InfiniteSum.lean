@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
-import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Data.Finset.PairwiseDisjoint
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
-# Partial sums of a family with at most one nonzero term
+# Partial sums and disjoint blocks for infinite sums
 
 If a family `u` in a seminormed group has at most one nonzero term, then every finite partial sum
 is either the whole sum or zero, so it differs from `∑' i, u i` by at most `‖∑' i, u i‖ₑ`
@@ -32,12 +30,9 @@ space, has pairwise disjoint finite blocks whose sums all have norm at least som
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
 from the union of the previous ones, through Mathlib's `exists_seq_of_forall_finset_exists'`.
 For sequences, the blocks can be chosen in successive intervals with strictly increasing endpoints
-(`TauCeti.exists_strictMono_blocks_of_not_cauchySeq`). Their union supplies a subseries with
-non-Cauchy partial sums, so unconditional summability is equivalent to conditional summability of
-every subseries in its original order
-(`TauCeti.summable_iff_forall_summable_conditional_subseries`).
-The Cauchy criterion needs no completeness. This is the subseries test in Hytönen, van Neerven,
-Veraar and Weis, *Analysis in Banach Spaces I*, §4.1, pp. 269–272.
+(`TauCeti.exists_strictMono_blocks_of_not_cauchySeq`). The ordered block construction
+is used in the subseries test in Hytönen, van Neerven, Veraar and Weis,
+*Analysis in Banach Spaces I*, §4.1, pp. 269–272.
 -/
 
 public section
@@ -110,71 +105,7 @@ theorem exists_strictMono_blocks_of_not_cauchySeq {E : Type*} [SeminormedAddComm
       (∀ k, t k ⊆ Ico (n k) (n (k + 1))) ∧ ∀ k, ε ≤ ‖∑ i ∈ t k, x i‖ := by
   classical
   obtain ⟨ε, hε, ht⟩ := exists_le_norm_sum_of_not_cauchySeq hx
-  have hb (N : ℕ) : ∃ t : Finset ℕ, (∀ i ∈ t, N ≤ i) ∧ ε ≤ ‖∑ i ∈ t, x i‖ := by
-    obtain ⟨t, hdisj, hnorm⟩ := ht (range N)
-    exact ⟨t, fun i hi ↦ Nat.le_of_not_lt fun h ↦
-      Finset.disjoint_left.1 hdisj hi (mem_range.2 h), hnorm⟩
-  choose b hbn hbe using hb
-  let step (N : ℕ) := max (N + 1) ((b N).sup id + 1)
-  let n (k : ℕ) := step^[k] 0
-  have hn (k : ℕ) : n (k + 1) = step (n k) := Function.iterate_succ_apply' _ _ _
-  have hmono : StrictMono n := strictMono_nat_of_lt_succ fun k ↦ by
-    rw [hn]
-    exact lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
-  refine ⟨ε, hε, n, hmono, fun k ↦ b (n k), ?_, fun k ↦ hbe (n k)⟩
-  intro k i hi
-  rw [mem_Ico, hn]
-  exact ⟨hbn _ i hi, lt_of_le_of_lt (Finset.le_sup (f := id) hi)
-    (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _))⟩
-
-open Filter Finset
-open scoped Topology
-
-variable {E : Type*} [SeminormedAddCommGroup E] {x : ℕ → E}
-
-/-- Finite partial sums are Cauchy if and only if every subseries has Cauchy partial sums in
-the original order. This criterion does not require the ambient space to be complete. -/
-theorem cauchySeq_finset_iff_forall_cauchySeq_subseries :
-    (CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, x i) ↔
-      ∀ a : ℕ → Bool, CauchySeq fun n ↦ ∑ i ∈ range n, if a i then x i else 0 := by
-  classical
-  constructor
-  · intro hx a
-    -- Restricting the finite-tail criterion to a subfamily preserves its bound.
-    have htail := cauchySeq_finset_iff_vanishing_norm.1 hx
-    have hc : CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, if a i then x i else 0 := by
-      refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
-      obtain ⟨s, hs⟩ := htail ε hε
-      refine ⟨s, fun t ht ↦ ?_⟩
-      rw [← sum_filter]
-      exact hs _ (ht.mono_left (filter_subset _ _))
-    exact hc.comp_tendsto tendsto_finset_range
-  · intro h
-    by_contra hx
-    obtain ⟨ε, hε, n, hn, t, ht, hnorm⟩ := exists_strictMono_blocks_of_not_cauchySeq hx
-    have hdisj : Pairwise (Function.onFun Disjoint fun k ↦ Ico (n k) (n (k + 1))) := by
-      intro j k hjk
-      simpa only [Function.onFun, ← Finset.disjoint_coe, coe_Ico, Order.succ_eq_add_one] using
-        hn.monotone.pairwise_disjoint_on_Ico_succ hjk
-    let a (i : ℕ) : Bool := decide (∃ k, i ∈ t k)
-    have heq (k : ℕ) :
-        ∑ i ∈ Ico (n k) (n (k + 1)), (if a i then x i else 0) = ∑ i ∈ t k, x i := by
-      simp only [a, decide_eq_true_eq, ← sum_filter,
-        filter_exists_mem_eq_of_pairwise_disjoint hdisj ht k]
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (h a) ε hε
-    have hlarge : N ≤ n N := hn.id_le N
-    have hdist := hN (n (N + 1)) (hlarge.trans (hn.monotone (Nat.le_succ N))) (n N) hlarge
-    rw [dist_eq_norm, ← sum_Ico_eq_sub _ (hn.monotone (Nat.le_succ N)), heq] at hdist
-    exact (not_lt_of_ge (hnorm N)) hdist
-
-/-- Unconditional summability is equivalent to conditional summability of every subseries
-in the original order. -/
-theorem summable_iff_forall_summable_conditional_subseries [CompleteSpace E] :
-    Summable x ↔ ∀ a : ℕ → Bool,
-      Summable (fun i ↦ if a i then x i else 0) (SummationFilter.conditional ℕ) := by
-  simp only [summable_conditional_nat_iff]
-  rw [summable_iff_cauchySeq_finset, cauchySeq_finset_iff_forall_cauchySeq_subseries]
-  exact forall_congr' fun a ↦ ⟨cauchySeq_tendsto_of_complete,
-    fun ⟨_, hz⟩ ↦ hz.cauchySeq⟩
+  obtain ⟨n, hn, t, ht, hnorm⟩ := Finset.exists_strictMono_blocks_of_forall_exists_disjoint ht
+  exact ⟨ε, hε, n, hn, t, ht, hnorm⟩
 
 end TauCeti

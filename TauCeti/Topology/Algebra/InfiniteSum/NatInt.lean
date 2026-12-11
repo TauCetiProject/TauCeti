@@ -12,12 +12,14 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Order.Filter.AtTopBot.Interval
+import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.Data.Finset.PairwiseDisjoint
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
 
 /-!
-# Reindexing infinite sums between the integers and natural numbers
+# Reindexing infinite sums and subseries criteria
 
 This file supplements Mathlib's results on infinite sums over `ℕ` and `ℤ` with a reindexing
 lemma for an integer-indexed family whose support is bounded below, with reindexing lemmas for
@@ -27,6 +29,14 @@ integer-indexed sum, or of a product or sum indexed by the natural numbers, into
 consecutive terms. It also turns convergent series over `ℕ` into limits of the partial sums
 `∑_{a < j ≤ 0} f j` and `∑_{0 < j ≤ b} f j` of an integer-indexed family, and combines these into
 the two-sided partial sums `∑_{a < j ≤ b} f j`.
+
+In a uniform additive commutative group, finite partial sums are Cauchy exactly when every
+subseries has Cauchy partial sums in its original order
+(`TauCeti.cauchySeq_finset_iff_forall_cauchySeq_subseries`). With completeness, this gives the
+corresponding summability criterion (`TauCeti.summable_iff_forall_summable_conditional_subseries`).
+The converse selects finite blocks outside a fixed neighbourhood of zero, in successive intervals;
+their union is a subseries with non-Cauchy partial sums. This is the subseries test in Hytönen,
+van Neerven, Veraar and Weis, *Analysis in Banach Spaces I*, §4.1, pp. 269–272.
 
 ## Main results
 
@@ -140,6 +150,67 @@ theorem summable_conditional_nat_iff {α : Type*} [AddCommMonoid α] [Topologica
     {f : ℕ → α} : Summable f (SummationFilter.conditional ℕ) ↔
       ∃ a, Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
   exists_congr fun _ ↦ hasSum_conditional_nat_iff
+
+section Subseries
+
+open Filter Finset
+open scoped Topology Uniformity
+
+variable {E : Type*} [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E] {x : ℕ → E}
+
+/-- Finite partial sums are Cauchy if and only if every subseries has Cauchy partial sums in
+the original order. This criterion does not require the ambient space to be complete. -/
+theorem cauchySeq_finset_iff_forall_cauchySeq_subseries :
+    (CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, x i) ↔
+      ∀ a : ℕ → Bool, CauchySeq fun n ↦ ∑ i ∈ range n, if a i then x i else 0 := by
+  classical
+  constructor
+  · intro hx a
+    have htail := cauchySeq_finset_iff_sum_vanishing.1 hx
+    have hc : CauchySeq fun s : Finset ℕ ↦ ∑ i ∈ s, if a i then x i else 0 := by
+      refine cauchySeq_finset_iff_sum_vanishing.2 fun V hV ↦ ?_
+      obtain ⟨s, hs⟩ := htail V hV
+      refine ⟨s, fun t ht ↦ ?_⟩
+      rw [← sum_filter]
+      exact hs _ (ht.mono_left (filter_subset _ _))
+    exact hc.comp_tendsto tendsto_finset_range
+  · intro h
+    by_contra hx
+    rw [cauchySeq_finset_iff_sum_vanishing] at hx
+    push Not at hx
+    obtain ⟨V, hV, hblocks⟩ := hx
+    obtain ⟨n, hn, t, ht, hout⟩ := exists_strictMono_blocks_of_forall_exists_disjoint hblocks
+    have hdisj : Pairwise (Function.onFun Disjoint fun k ↦ Ico (n k) (n (k + 1))) := by
+      intro j k hjk
+      simpa only [Function.onFun, ← Finset.disjoint_coe, coe_Ico, Order.succ_eq_add_one] using
+        hn.monotone.pairwise_disjoint_on_Ico_succ hjk
+    let a (i : ℕ) : Bool := decide (∃ k, i ∈ t k)
+    have heq (k : ℕ) :
+        ∑ i ∈ Ico (n k) (n (k + 1)), (if a i then x i else 0) = ∑ i ∈ t k, x i := by
+      simp only [a, decide_eq_true_eq, ← sum_filter,
+        filter_exists_mem_eq_of_pairwise_disjoint hdisj ht k]
+    have hUV : {p : E × E | p.2 - p.1 ∈ V} ∈ 𝓤 E := by
+      rw [uniformity_eq_comap_nhds_zero]
+      exact preimage_mem_comap hV
+    obtain ⟨N, hN⟩ := cauchySeq_iff.1 (h a) _ hUV
+    have hlarge : N ≤ n N := hn.id_le N
+    have hmem := hN (n N) hlarge (n (N + 1))
+      (hlarge.trans (hn.monotone (Nat.le_succ N)))
+    simp only [Set.mem_ofPred_eq] at hmem
+    rw [← sum_Ico_eq_sub _ (hn.monotone (Nat.le_succ N)), heq] at hmem
+    exact hout N hmem
+
+/-- Unconditional summability is equivalent to conditional summability of every subseries
+in the original order in a complete uniform additive commutative group. -/
+theorem summable_iff_forall_summable_conditional_subseries [CompleteSpace E] :
+    Summable x ↔ ∀ a : ℕ → Bool,
+      Summable (fun i ↦ if a i then x i else 0) (SummationFilter.conditional ℕ) := by
+  simp only [summable_conditional_nat_iff]
+  rw [summable_iff_cauchySeq_finset, cauchySeq_finset_iff_forall_cauchySeq_subseries]
+  exact forall_congr' fun a ↦ ⟨cauchySeq_tendsto_of_complete,
+    fun ⟨_, hz⟩ ↦ hz.cauchySeq⟩
+
+end Subseries
 
 /-- A sum over the natural numbers greater than `n` is the sum of the family shifted by
 `n + 1`. -/

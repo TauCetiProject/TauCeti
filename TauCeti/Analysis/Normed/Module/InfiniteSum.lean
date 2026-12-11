@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Completion
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Sub.Unbundled.Basic
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.Basic
@@ -21,7 +22,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 public import TauCeti.Algebra.Order.Antidiag.Prod
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Data.Int.MulPred
-import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Bounded bilinear maps and infinite sums in normed and ultrametric modules
@@ -78,7 +79,8 @@ For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / �
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
 weights `1 / d ≤ 1 / √d`.
 
-In a complete real seminormed space, unconditional summability is equivalent to conditional
+In a complete uniform additive commutative group with a real module structure and continuous
+scalar multiplication by constants, unconditional summability is equivalent to conditional
 summability of every signed series in the original order
 (`TauCeti.summable_iff_forall_summable_conditional_signed`). Averaging a signed series with the
 original series recovers the corresponding subseries. This is the signed-series test in Hytönen,
@@ -92,11 +94,13 @@ namespace TauCeti
 open Filter
 open scoped BigOperators Topology
 
-/-- In a complete real seminormed space, unconditional summability is equivalent to conditional
+/-- In a complete uniform additive commutative group with a real module structure and continuous
+scalar multiplication by constants, unconditional summability is equivalent to conditional
 summability of every signed series in the original order. Complex spaces use restriction of
 scalars. -/
-theorem summable_iff_forall_summable_conditional_signed {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {x : ℕ → E} :
+theorem summable_iff_forall_summable_conditional_signed {E : Type*} [AddCommGroup E]
+    [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E] [Module ℝ E]
+    [ContinuousConstSMul ℝ E] {x : ℕ → E} :
     Summable x ↔ ∀ a : ℕ → Bool,
       Summable (fun i ↦ if a i then x i else -x i) (SummationFilter.conditional ℕ) := by
   classical
