@@ -164,7 +164,7 @@ private theorem exists_pos_mul_sum_sq_le_dotProduct_mulVec {Y : Matrix ι ι ℝ
     _ ≤ _ := h4
 
 /-- A positive definite real matrix is uniformly positive. -/
-private theorem PosDef.exists_pos_mul_sum_sq_le {Y : Matrix ι ι ℝ} (hY : Y.PosDef) :
+private theorem _root_.Matrix.PosDef.exists_pos_mul_sum_sq_le {Y : Matrix ι ι ℝ} (hY : Y.PosDef) :
     ∃ c > 0, ∀ x : ι → ℝ, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ (Y *ᵥ x) :=
   exists_pos_mul_sum_sq_le_dotProduct_mulVec fun x hx ↦ by
     simpa using hY.dotProduct_mulVec_pos hx
