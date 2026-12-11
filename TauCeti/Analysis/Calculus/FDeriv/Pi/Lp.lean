@@ -24,9 +24,9 @@ that factor. At a differentiability point, its derivative norm equals the norm o
 corresponding coordinate of the full gradient. The squared coordinate norms therefore add
 up to the squared norm of the full derivative, as required in product energy estimates.
 
-On Euclidean space, the second partial derivatives along the standard basis of a function read
-through the coordinates `WithLp.ofLp` are those of the function on `ι → ℝ`
-(`EuclideanSpace.iteratedFDeriv_two_comp_ofLp_apply_single`).
+On Euclidean space, the second derivative of a function read through the coordinates
+`WithLp.ofLp`, along two directions, is the second derivative of the function on `ι → ℝ` along
+the coordinates of these directions (`EuclideanSpace.iteratedFDeriv_two_comp_ofLp_apply`).
 -/
 
 public section
@@ -104,16 +104,14 @@ end PiLp
 
 namespace EuclideanSpace
 
-variable {ι F : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {ι F : Type*} [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The second partial derivatives along the standard basis of a function on Euclidean space,
-read through the coordinates `WithLp.ofLp`, are the second partial derivatives of the function on
-`ι → ℝ` along `Pi.single`. No differentiability is needed. -/
-theorem iteratedFDeriv_two_comp_ofLp_apply_single (f : (ι → ℝ) → F) (x : EuclideanSpace ℝ ι)
-    (i j : ι) :
-    iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) x
-      ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
-      fderiv ℝ (fderiv ℝ f) x.ofLp (Pi.single i 1) (Pi.single j 1) := by
+/-- The second derivative of a function on Euclidean space, read through the coordinates
+`WithLp.ofLp`, along two directions `v` and `w` is the second derivative of the function on
+`ι → ℝ` along `v.ofLp` and `w.ofLp`. No differentiability is needed. -/
+theorem iteratedFDeriv_two_comp_ofLp_apply (f : (ι → ℝ) → F) (x v w : EuclideanSpace ℝ ι) :
+    iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) x ![v, w] =
+      fderiv ℝ (fderiv ℝ f) x.ofLp v.ofLp w.ofLp := by
   have h := ContinuousLinearEquiv.iteratedFDeriv_comp_right
     (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)) f x 2
   rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
