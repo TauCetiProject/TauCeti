@@ -189,10 +189,12 @@ theorem refl_trans (e : Isoclinism G H) : (refl G).trans e = e :=
   ext_centralQuotient <| MulEquiv.ext fun _ ↦ rfl
 
 /-- An isoclinism composed with its inverse is the identity isoclinism. -/
+@[simp]
 theorem self_trans_symm (e : Isoclinism G H) : e.trans e.symm = refl G :=
   ext_centralQuotient <| by simp
 
 /-- The inverse of an isoclinism composed with the isoclinism is the identity isoclinism. -/
+@[simp]
 theorem symm_trans_self (e : Isoclinism G H) : e.symm.trans e = refl H :=
   ext_centralQuotient <| by simp
 
