@@ -48,10 +48,9 @@ For the averaged Taylor polynomial `Q^m = TauCeti.averagedTaylorPolynomialLp` on
   map on `W^{k,p}(Ω)` with range in the polynomial classes of degree at most `m`. It fixes them
   when `∫ φ = 1` (`TauCeti.Wkp.averagedTaylorPolynomialL_eq_self_of_mem_polynomialClasses`),
   leaves the seminorms of order above `m` of `u - Q^m u` equal to those of `u`
-  (`TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL`), commutes with lowering the
-  exponent (`TauCeti.Wkp.ofExponentLEL_averagedTaylorPolynomialL`, and
-  `TauCeti.Wkp.averagedTaylorPolynomialLp_value_ofExponentLEL` for the polynomial itself), and
-  commutes with weak directional derivatives, `∂_v (Q^{m+1} u) = Q^m (∂_v u)`
+  (`TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL`), commutes with lowering the exponent
+  (`TauCeti.Wkp.ofExponentLEL_averagedTaylorPolynomialL`), and commutes with weak directional
+  derivatives, `∂_v (Q^{m+1} u) = Q^m (∂_v u)`
   (`TauCeti.Wkp.lineDerivL_averagedTaylorPolynomialL`,
   `TauCeti.Wkp.iteratedLineDerivL_averagedTaylorPolynomialL`).
 
@@ -417,18 +416,6 @@ theorem averagedTaylorPolynomialLp_value_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
       (hφ.of_le (by exact_mod_cast j.isLt)) hsupp hφs x, value_toOrderL]
     ring
 
-/-- Lowering the integrability exponent of a Sobolev function does not change the averaged Taylor
-polynomial of its value. -/
-theorem averagedTaylorPolynomialLp_value_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    [IsFiniteMeasure (μ.restrict (Ω : Set (EuclideanSpace ℝ ι)))] (hpq : p ≤ q) (k m : ℕ)
-    (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ)
-    (u : Wkp μ Ω q k) :
-    averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp (value k (ofExponentLEL hpq k u)) =
-      averagedTaylorPolynomialLp (μ.restrict Ω) q m φ hφ hsupp (value k u) := by
-  ext x
-  simp only [averagedTaylorPolynomialLp_apply]
-  exact integral_congr_ae ((value_ofExponentLEL_ae hpq k u).mono fun y hy ↦ by simp only [hy])
-
 section Bounded
 
 variable (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
@@ -580,7 +567,7 @@ theorem ofExponentLEL_averagedTaylorPolynomialL {q : ℝ≥0∞} [Fact (1 ≤ q)
     value_averagedTaylorPolynomialL_ae hΩ k m φ hφ hsupp u,
     value_averagedTaylorPolynomialL_ae hΩ k m φ hφ hsupp (ofExponentLEL hpq k u)]
     with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, averagedTaylorPolynomialLp_value_ofExponentLEL]
+  rw [h₁, h₂, h₃, value_ofExponentLEL, averagedTaylorPolynomialLp_ofExponentLEL]
 
 /-- **Directional derivatives of the averaged Taylor polynomial** (Brenner–Scott,
 Proposition 4.1.17). If the `C^{m+1}` cutoff `φ` is supported in `Ω`, the weak derivative in the

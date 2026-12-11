@@ -42,8 +42,8 @@ Its extension to every Sobolev function, almost everywhere, is
 
 ## Main declarations
 
-* `TauCeti.representationKernel`: the kernel `k_ψ(x, z)`, jointly strongly measurable for continuous
-  `ψ` (`TauCeti.stronglyMeasurable_uncurry_representationKernel`).
+* `TauCeti.representationKernel`: the kernel `k_ψ(x, z)`, jointly strongly measurable for
+  measurable `ψ` (`TauCeti.stronglyMeasurable_uncurry_representationKernel`).
 * `TauCeti.representationKernel_eq_zero_of_forall_notMem_segment`: its support.
 * `TauCeti.abs_representationKernel_le`, `TauCeti.norm_representationKernel_smul_apply_le`: the
   bounds on the kernel and on the integrand of the formula.
@@ -84,9 +84,9 @@ theorem representationKernel_def (ψ : E → ℝ) (x z : E) :
       ∫ t in Ioc (0 : ℝ) 1, (t ^ (finrank ℝ E + 1))⁻¹ * ψ (x + t⁻¹ • (z - x)) :=
   (rfl)
 
-/-- The representation kernel of a continuous cutoff is jointly strongly measurable in `(x, z)`. -/
+/-- The representation kernel of a measurable cutoff is jointly strongly measurable in `(x, z)`. -/
 theorem stronglyMeasurable_uncurry_representationKernel [MeasurableSpace E] [BorelSpace E]
-    [SecondCountableTopology E] {ψ : E → ℝ} (hψ : Continuous ψ) :
+    [SecondCountableTopology E] {ψ : E → ℝ} (hψ : Measurable ψ) :
     StronglyMeasurable (uncurry (representationKernel ψ)) := by
   have hF : StronglyMeasurable fun q : (E × E) × ℝ ↦
       (q.2 ^ (finrank ℝ E + 1))⁻¹ * ψ (q.1.1 + q.2⁻¹ • (q.1.2 - q.1.1)) :=

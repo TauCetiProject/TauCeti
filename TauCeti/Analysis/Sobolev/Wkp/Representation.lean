@@ -68,7 +68,7 @@ private theorem kernelL_apply (x z : EuclideanSpace ℝ ι)
     kernelL ψ m x z G = (m ! : ℝ)⁻¹ * representationKernel ψ x z * fullContractL m (x - z) G :=
   (rfl)
 
-private theorem aestronglyMeasurable_kernelL (hψ : Continuous ψ)
+private theorem aestronglyMeasurable_kernelL (hψ : Measurable ψ)
     (ν : Measure (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) :
     AEStronglyMeasurable (uncurry (kernelL ψ m)) ν := by
   have hk := stronglyMeasurable_uncurry_representationKernel hψ
@@ -148,7 +148,7 @@ private theorem setIntegral_kernelL_ae_eq_of_ne_top
       finrank ℝ (EuclideanSpace ℝ ι) / finrank ℝ (EuclideanSpace ℝ ι)) := by positivity
   -- The representation operator `D^(m+1) u ↦ (x ↦ ∫_Ω K(x, z) D^(m+1) u(z) dz)` on `Lᵖ(Ω)`.
   set T := integralOperatorLpOfRieszBound (μ := μ) Ω.isOpen.measurableSet hb (kernelL ψ m) p
-    (aestronglyMeasurable_kernelL hψ.continuous _) (α := (m : ℝ) + 1) (by positivity) hC
+    (aestronglyMeasurable_kernelL hψ.continuous.measurable _) (α := (m : ℝ) + 1) (by positivity) hC
     (norm_kernelL_le hb hM hsΩ)
   have hT : ∀ g, ⇑(T g) =ᵐ[μ.restrict Ω] fun x ↦ ∫ z in Ω, kernelL ψ m x z (g z) ∂μ :=
     fun g ↦ coeFn_integralOperatorLpOfRieszBound g
@@ -204,7 +204,8 @@ theorem value_sub_averagedTaylorPolynomialLp_ae_eq_setIntegral_representationKer
   have h1p : (1 : ℝ≥0∞) ≤ p := Fact.out
   filter_upwards [setIntegral_kernelL_ae_eq_of_ne_top hb hψ hc hstar hψ1 ENNReal.one_ne_top
     (ofExponentLEL h1p (m + 1) u), value_ofExponentLEL_ae h1p (m + 1) u] with x h₁ h₂
-  rw [← h₂, ← averagedTaylorPolynomialLp_value_ofExponentLEL h1p, ← h₁, ← integral_const_mul]
+  rw [← h₂, ← averagedTaylorPolynomialLp_ofExponentLEL h1p, ← value_ofExponentLEL, ← h₁,
+    ← integral_const_mul]
   refine integral_congr_ae ?_
   filter_upwards [iteratedGradient_ofExponentLEL_ae h1p m u] with z hz
   rw [kernelL_apply, hz, mul_assoc]
