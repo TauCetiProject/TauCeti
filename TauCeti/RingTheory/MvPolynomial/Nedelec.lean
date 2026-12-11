@@ -100,7 +100,7 @@ variable {σ R} [Fintype σ]
 
 /-- A field lies in `S_n` if and only if its components are homogeneous of degree `n` and its
 product with the coordinate field vanishes. -/
-theorem mem_nedelecHomogeneous {n : ℕ} {v : σ → MvPolynomial σ R} :
+@[simp] theorem mem_nedelecHomogeneous {n : ℕ} {v : σ → MvPolynomial σ R} :
     v ∈ nedelecHomogeneous σ R n ↔ (∀ i, (v i).IsHomogeneous n) ∧ xDot v = 0 := by
   simp [nedelecHomogeneous, Submodule.mem_pi]
 
@@ -206,16 +206,10 @@ theorem finrank_nedelec_add (k : ℕ) :
 theorem finrank_nedelec (k : ℕ) :
     Module.finrank K (nedelec (Fin 3) K k) = (k + 1) * (k + 3) * (k + 4) / 2 := by
   have h := finrank_nedelec_add (σ := Fin 3) (K := K) k
-  have h3 : 6 * (k + 3).choose 3 = (k + 1) * (k + 2) * (k + 3) := by
-    have := Nat.descFactorial_eq_factorial_mul_choose (k + 3) 3
-    simp [Nat.descFactorial, Nat.factorial] at this
-    linarith
-  have h2 (m : ℕ) : 2 * (m + 2).choose 2 = (m + 1) * (m + 2) := by
-    have := Nat.descFactorial_eq_factorial_mul_choose (m + 2) 2
-    simp [Nat.descFactorial, Nat.factorial] at this
-    linarith
-  have h2a := h2 (k + 1)
-  have h2b := h2 (k + 2)
+  have h3 := Nat.six_mul_choose_three k
+  have h2a := Nat.two_mul_choose_two (k + 1 + 2)
+  have h2b := Nat.two_mul_choose_two (k + 2 + 2)
+  simp only [Nat.add_succ_sub_one] at h2a h2b
   rw [Fintype.card_fin, Nat.multichoose_three, Nat.multichoose_three] at h
   refine (Nat.div_eq_of_eq_mul_right two_pos ?_).symm
   zify at h h2a h2b h3 ⊢
@@ -269,11 +263,8 @@ theorem map_polyGradient_restrictTotalDegree_eq (k : ℕ) :
     exact (nsmul_eq_zero_iff_right (by omega)).1 h.symm
   refine ⟨Q, (mem_restrictTotalDegree _ _ _).2 ?_,
     funext fun i ↦ (polyGradient_apply Q i).trans (hQv i)⟩
-  rw [← sum_homogeneousComponent_of_totalDegree_le ((mem_restrictTotalDegree _ _ _).1 hQ),
-    Finset.sum_range_succ, htop, add_zero]
-  exact (mem_restrictTotalDegree _ _ _).1 (Submodule.sum_mem _ fun j hj ↦
-    (mem_restrictTotalDegree _ _ _).2 ((homogeneousComponent_isHomogeneous j Q).totalDegree_le.trans
-      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))))
+  exact totalDegree_le_of_homogeneousComponent_eq_zero
+    ((mem_restrictTotalDegree _ _ _).1 hQ) htop
 
 end RatAlgebra
 
@@ -298,19 +289,20 @@ theorem map_polyCurl_nedelec (k : ℕ) :
   rw [(map_polyDivergence_raviartThomas k).1, finrank_restrictTotalDegree,
     finrank_raviartThomas] at h3
   rw [Fintype.card_fin, Nat.multichoose_three, Nat.multichoose_three] at h4
-  rw [Fintype.card_fin, zero_add, Nat.choose_self] at h2
-  have hk : k + 3 - 1 = k + 2 := by omega
-  have h3' : 3 - 1 = 2 := by omega
-  rw [Fintype.card_fin, hk, h3'] at h3
-  -- Pascal's rule, three times.
-  have hp₁ : (k + 1 + 3).choose 3 = (k + 1 + 2).choose 2 + (k + 3).choose 3 :=
-    Nat.choose_succ_succ' (k + 3) 2
-  have hp₂ : (k + 2 + 2).choose 2 = (k + 3).choose 1 + (k + 1 + 2).choose 2 :=
-    Nat.choose_succ_succ' (k + 3) 1
-  have hp₃ : (k + 1 + 2).choose 2 = (k + 2).choose 1 + (k + 2).choose 2 :=
-    Nat.choose_succ_succ' (k + 2) 1
-  rw [Nat.choose_one_right] at hp₂ hp₃
-  omega
+  simp only [Fintype.card_fin, zero_add, Nat.choose_self,
+    Nat.add_succ_sub_one, Nat.reduceSub] at h2 h3
+  -- The alternating sum dim P_{k+1} - dim N_k + dim RT_k - dim P_k is 1.
+  -- Clear the binomial denominators to check this as a polynomial identity.
+  have hc := Nat.six_mul_choose_three k
+  have hcSucc := Nat.six_mul_choose_three (k + 1)
+  have hq := Nat.two_mul_choose_two (k + 2)
+  have hqSucc := Nat.two_mul_choose_two (k + 1 + 2)
+  have hqSuccSucc := Nat.two_mul_choose_two (k + 2 + 2)
+  simp only [Nat.add_succ_sub_one] at hq hqSucc hqSuccSucc
+  apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 6)
+  zify at h1 h2 h3 h4 hc hcSucc hq hqSucc hqSuccSucc ⊢
+  linear_combination 6 * (h1 - h2 - h3 + h4) - hcSucc + hc -
+    3 * hq - 3 * hqSuccSucc + 9 * hqSucc
 
 /-- **Exactness of the polynomial de Rham complex** `P_{k+1} → N_k → RT_k → P_k → 0` in three
 variables, under gradient, curl and divergence, over a field of characteristic zero; the kernel

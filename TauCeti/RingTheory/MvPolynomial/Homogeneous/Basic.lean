@@ -406,6 +406,16 @@ theorem sum_homogeneousComponent_of_totalDegree_le {φ : MvPolynomial σ R} {m :
   refine (Finset.sum_subset (Finset.range_subset_range.2 (by omega)) fun d _ hd ↦ ?_).symm
   exact homogeneousComponent_eq_zero d φ (by simpa using hd)
 
+/-- If the top homogeneous component of a polynomial of degree at most `n + 1` vanishes,
+then its degree is at most `n`. -/
+theorem totalDegree_le_of_homogeneousComponent_eq_zero {φ : MvPolynomial σ R} {n : ℕ}
+    (h : φ.totalDegree ≤ n + 1) (htop : homogeneousComponent (n + 1) φ = 0) :
+    φ.totalDegree ≤ n := by
+  rw [← sum_homogeneousComponent_of_totalDegree_le h, Finset.sum_range_succ, htop, add_zero]
+  exact totalDegree_finsetSum_le fun j hj ↦
+    (homogeneousComponent_isHomogeneous j φ).totalDegree_le.trans
+      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+
 /-- The degree-one component of a polynomial in finitely many variables is the linear form whose
 coefficient of `X i` is the coefficient of `X i` in the polynomial. -/
 theorem homogeneousComponent_one_eq_sum [Fintype σ] (φ : MvPolynomial σ R) :

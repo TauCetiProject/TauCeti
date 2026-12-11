@@ -286,6 +286,7 @@ theorem polyCurl_eq_zero_iff {v : Fin 3 → MvPolynomial (Fin 3) R} :
     have h0 := h' 0
     have h1 := h' 1
     have h2 := h' 2
+    simp only [Fin.isValue, Fin.reduceAdd] at h0 h1 h2
     fin_cases i <;> fin_cases j <;> first | rfl | assumption | (symm; assumption)
   · rw [polyCurl_apply, Pi.zero_apply, sub_eq_zero]
     exact h _ _
@@ -296,7 +297,8 @@ theorem polyCurl_eq_zero_iff {v : Fin 3 → MvPolynomial (Fin 3) R} :
   polyCurl_eq_zero_iff.2 fun i j ↦ pderiv_comm j i p
 
 /-- The divergence of a curl vanishes. -/
-theorem polyDivergence_polyCurl (v : Fin 3 → MvPolynomial (Fin 3) R) :
+-- Simplify the composition before polyDivergence_apply expands it into a sum.
+@[simp high] theorem polyDivergence_polyCurl (v : Fin 3 → MvPolynomial (Fin 3) R) :
     polyDivergence (polyCurl v) = 0 := by
   simp only [polyDivergence_apply, polyCurl_apply, Fin.sum_univ_three, map_sub, Fin.isValue,
     Fin.reduceAdd, zero_add]
