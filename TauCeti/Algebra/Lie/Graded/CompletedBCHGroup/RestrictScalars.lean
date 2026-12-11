@@ -96,15 +96,9 @@ theorem truncatedBCHRestrictScalarsEquiv_truncationMap {k l : ℕ} (h : k ≤ l)
 noncomputable def completedBCHRestrictScalarsEquiv :
     d.completedBCHGroup ℒᵣ ≃* d.completedBCHGroup ℒ :=
   CompletedGroup.congr (d.truncatedBCHRestrictScalarsEquiv ℒ)
-    (CompletedGroup.isCompatible_iff.2 fun k l h x => by
-      rw [bchTower_map, bchTower_map]
-      -- The tower objects are the BCH groups only up to unfolding, so the evaluation lemmas
-      -- `GrpCat.ofHom_apply` and `MulEquiv.coe_toMonoidHom` are applied as terms.
-      exact (GrpCat.ofHom_apply _ _).trans
-        ((congrArg _ (congrFun (MulEquiv.coe_toMonoidHom _) x)).trans
-          ((d.truncatedBCHRestrictScalarsEquiv_truncationMap ℒ h x).symm.trans
-            ((congrArg _ (GrpCat.ofHom_apply _ x).symm).trans
-              (congrFun (MulEquiv.coe_toMonoidHom _) _).symm))))
+    -- `MulEquiv.toMonoidHom` coerces to the same function as the equivalence (`rfl`).
+    (isCompatible_bchTower_iff.2 fun _ _ h x =>
+      (d.truncatedBCHRestrictScalarsEquiv_truncationMap ℒ h x).symm)
 
 /-- The completed comparison acts on each projection by the finite BCH equivalence. -/
 @[simp]

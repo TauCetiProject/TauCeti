@@ -57,6 +57,11 @@ theorem isCompatible_iff {ρ : ℕ →o ℕ} {f : ∀ k, F.obj (op (ρ k)) →* 
       G.map (homOfLE h).op (f l x) = f k (F.map (homOfLE (ρ.monotone h)).op x) :=
   Iff.rfl
 
+variable (F) in
+/-- The identity family with unchanged cutoffs is compatible. -/
+theorem IsCompatible.id : IsCompatible F F OrderHom.id fun k => MonoidHom.id (F.obj (op k)) :=
+  fun _ _ _ _ => rfl
+
 /-- Composing compatible families composes their reindexings in the order `ρ ∘ μ`. -/
 theorem IsCompatible.comp {ρ μ : ℕ →o ℕ} {f : ∀ k, F.obj (op (ρ k)) →* G.obj (op k)}
     {g : ∀ k, G.obj (op (μ k)) →* H.obj (op k)} (hf : IsCompatible F G ρ f)
@@ -112,7 +117,7 @@ end Map
 /-- The identity family with unchanged cutoffs induces the identity. -/
 @[simp]
 theorem map_id : map (F := F) (OrderHom.id : ℕ →o ℕ) (fun k => MonoidHom.id (F.obj (op k)))
-    (isCompatible_iff.2 fun _ _ _ _ => rfl) = MonoidHom.id _ := by
+    (IsCompatible.id F) = MonoidHom.id _ := by
   ext x k
   exact projection_map (F := F) (G := F) OrderHom.id _ _ k x
 

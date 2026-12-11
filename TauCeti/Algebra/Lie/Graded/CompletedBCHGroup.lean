@@ -109,10 +109,36 @@ theorem bchTower_obj (k : ℕᵒᵖ) :
 theorem bchTower_map {k l : ℕᵒᵖ} (f : k ⟶ l) :
     (d.bchTower ℒ).map f = GrpCat.ofHom (BCHGroup.truncationMap d ℒ (leOfHom f.unop)) := (rfl)
 
+/-- A transition of the tower acts on an element as the BCH map of the Lie truncation
+transition. -/
+theorem bchTower_map_apply {k l : ℕᵒᵖ} (f : k ⟶ l) (a : (d.bchTower ℒ).obj k) :
+    (d.bchTower ℒ).map f a = BCHGroup.truncationMap d ℒ (leOfHom f.unop) a := (rfl)
+
 /-- The transitions of the BCH tower are surjective. -/
 theorem bchTower_map_surjective {k l : ℕᵒᵖ} (f : k ⟶ l) :
     Function.Surjective ((d.bchTower ℒ).map f) :=
   BCHGroup.truncationMap_surjective d ℒ (leOfHom f.unop)
+
+section IsCompatible
+
+variable {d ℒ} {M R' L' : Type*} [AddCommMonoid M] [DecidableEq M] [CommRing R'] [LieRing L']
+  [LieAlgebra R' L'] [LieAlgebra ℚ L'] [SMul ℚ R'] [IsScalarTower ℚ R' L']
+  {e : PositiveDegrees M} {ℳ : M → Submodule R' L'} [GradedLieAlgebra ℳ] [IsPositiveGrading e ℳ]
+
+/-- A family of homomorphisms from the BCH groups of the truncations at cutoffs `ρ k` of one
+graded Lie algebra to those at cutoffs `k` of another is compatible with the two BCH towers
+exactly when it commutes with the BCH truncation maps. -/
+theorem isCompatible_bchTower_iff {ρ : ℕ →o ℕ}
+    {f : ∀ k, BCHGroup (d.truncatedLie ℒ (ρ k)) →* BCHGroup (e.truncatedLie ℳ k)} :
+    CompletedGroup.IsCompatible (d.bchTower ℒ) (e.bchTower ℳ) ρ f ↔
+      ∀ (k l : ℕ) (h : k ≤ l) (a : BCHGroup (d.truncatedLie ℒ (ρ l))),
+        BCHGroup.truncationMap e ℳ h (f l a) =
+          f k (BCHGroup.truncationMap d ℒ (ρ.monotone h) a) :=
+  CompletedGroup.isCompatible_iff.trans <| forall₄_congr fun _ _ _ _ => by
+    rw [bchTower_map_apply, bchTower_map_apply]
+    exact Iff.rfl
+
+end IsCompatible
 
 /-- The **completed BCH group** `G` of a positively graded Lie algebra over a rational algebra:
 the compatible families in the tower of BCH groups of its degree truncations. -/
@@ -268,12 +294,8 @@ noncomputable def completedMap (f : GradedLieHom T ℒ ℳ) :
   let φ (k : ℕ) : BCHGroup (d.truncatedLie ℒ (T.modulus k)) →* BCHGroup (e.truncatedLie ℳ k) :=
     BCHGroup.map ((f.truncatedMap k le_rfl).restrictScalars ℚ)
   CompletedGroup.map (F := d.bchTower ℒ) (G := e.bchTower ℳ) T.modulusHom φ
-    (CompletedGroup.isCompatible_iff.2 fun k l h a => by
-      rw [PositiveDegrees.bchTower_map, PositiveDegrees.bchTower_map]
-      -- The tower objects are the BCH groups only up to unfolding, so `GrpCat.ofHom_apply` is
-      -- applied as a term.
-      exact (GrpCat.ofHom_apply _ _).trans ((truncationMap_map_truncatedMap f h a).trans
-        (congrArg (φ k) (GrpCat.ofHom_apply _ a).symm)))
+    (PositiveDegrees.isCompatible_bchTower_iff.2 fun _ _ h a =>
+      truncationMap_map_truncatedMap f h a)
 
 /-- The order-`k` projection of `completedMap` is the BCH map of the truncated Lie map applied to
 the projection of order `T.modulus k`. -/
