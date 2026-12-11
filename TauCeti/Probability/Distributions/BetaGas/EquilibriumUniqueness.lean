@@ -87,7 +87,7 @@ theorem eq_of_isMinOn_logarithmicEnergy {V : ℝ → ℝ} {a : ℝ}
     rw [hρ]
     infer_instance
   have hEρ := logarithmicEnergy_eq_integral_sub ρ ha hVρ hρρ
-    (by rw [ProbabilityMeasure.toMeasure_prod]; exact Measure.ae_fst_ne_snd_prod _ _)
+    (ProbabilityMeasure.ae_fst_ne_snd_prod _ _)
   rw [ProbabilityMeasure.toMeasure_prod, hρ,
     integral_add_measure hVμ.smul_measure_nnreal hVν.smul_measure_nnreal,
     integral_smul_nnreal_measure, integral_smul_nnreal_measure] at hEρ
