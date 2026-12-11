@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Valuation extensions from valuative relations
@@ -44,6 +45,8 @@ the two valuative topologies.
 * `TauCeti.algebraMap_comp_algebraMap_integerRing`: the structure maps of the valuation rings and
   of the fields form a commuting square.
 * `TauCeti.algebraMap_integerRing_dvd_iff`: the map of valuation rings reflects divisibility.
+* `TauCeti.comap_map_algebraMap_integerRing`: every ideal of the valuation ring of `K` is the
+  contraction of its extension to the valuation ring of `L`.
 * `TauCeti.aroots_eq_map_roots_integerRing`: the roots in `L` of a monic polynomial over the
   valuation ring of `K` are its roots in the valuation ring of `L`.
 * `ValuativeExtension.valuation_algebraMap_le_one_iff` and
@@ -164,6 +167,20 @@ theorem algebraMap_integerRing_dvd_iff {x y : 𝒪ᵥ[K]} :
     ← RingHom.comp_apply, ← RingHom.comp_apply, ← IsScalarTower.algebraMap_eq]
   simp only [IsScalarTower.algebraMap_apply 𝒪ᵥ[K] K L]
   exact Valuation.HasExtension.val_map_le_iff (vR := valuation K) (vA := valuation L) _ _
+
+/-- **An ideal of `𝒪ᵥ[K]` is the contraction of its extension to `𝒪ᵥ[L]`**: an element of
+`𝒪ᵥ[K]` lying in `I 𝒪ᵥ[L]` lies in `I`. -/
+@[simp]
+theorem comap_map_algebraMap_integerRing (I : Ideal 𝒪ᵥ[K]) :
+    (I.map (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L])).comap (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L]) = I := by
+  refine le_antisymm (fun x hx ↦ ?_) Ideal.le_comap_map
+  -- divisibility in the valuation ring `𝒪ᵥ[L]` is total
+  have htotal (a : 𝒪ᵥ[L]) (b : 𝒪ᵥ[L]) : a ∣ b ∨ b ∣ a := by
+    simp only [(Valuation.integer.integers (valuation L)).dvd_iff_le]
+    exact le_total _ _
+  obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_exists_dvd_of_dvd_total _
+    (fun _ _ _ _ ↦ htotal _ _)).mp (Ideal.mem_comap.mp hx)
+  exact I.mem_of_dvd (algebraMap_integerRing_dvd_iff.mp hax) ha
 
 open Polynomial in
 variable (L) in
