@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Group.Completion
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Sub.Unbundled.Basic
-import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.Basic

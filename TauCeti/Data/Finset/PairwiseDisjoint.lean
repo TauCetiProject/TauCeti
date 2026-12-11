@@ -11,7 +11,10 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Order.Preorder.Finite
 
 /-!
-# Maximal pairwise disjoint subfamilies of a finite family of finite sets
+# Pairwise disjoint families of finite sets
+
+Filtering one member of a pairwise disjoint family by membership in the union of chosen subsets
+recovers its own chosen subset (`Finset.filter_exists_mem_eq_of_pairwise_disjoint`).
 
 A finite family of finite sets has a subfamily of pairwise disjoint members that is maximal:
 every member of the family that is disjoint from all members of the subfamily belongs to it
@@ -24,6 +27,23 @@ covering and pigeonhole arguments.
 public section
 
 namespace Finset
+
+/-- Filtering a member of a pairwise disjoint family by membership in the union of chosen
+subsets recovers its own chosen subset. -/
+theorem filter_exists_mem_eq_of_pairwise_disjoint {ι α : Type*} {s t : ι → Finset α}
+    (hs : Pairwise (Function.onFun Disjoint s)) (ht : ∀ j, t j ⊆ s j) (k : ι)
+    [DecidablePred fun i ↦ ∃ j, i ∈ t j] :
+    (s k).filter (fun i ↦ ∃ j, i ∈ t j) = t k := by
+  ext i
+  simp only [mem_filter]
+  constructor
+  · rintro ⟨hi, j, hij⟩
+    have hjk : j = k := by
+      by_contra hne
+      exact disjoint_left.1 (hs hne) (ht j hij) hi
+    simpa only [hjk] using hij
+  · intro hi
+    exact ⟨ht k hi, k, hi⟩
 
 variable {β : Type*} [DecidableEq β]
 

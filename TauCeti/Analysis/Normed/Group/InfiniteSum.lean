@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.Data.Finset.PairwiseDisjoint
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -147,27 +148,15 @@ theorem cauchySeq_finset_iff_forall_cauchySeq_subseries :
   · intro h
     by_contra hx
     obtain ⟨ε, hε, n, hn, t, ht, hnorm⟩ := exists_strictMono_blocks_of_not_cauchySeq hx
+    have hdisj : Pairwise (Function.onFun Disjoint fun k ↦ Ico (n k) (n (k + 1))) := by
+      intro j k hjk
+      simpa only [Function.onFun, ← Finset.disjoint_coe, coe_Ico, Order.succ_eq_add_one] using
+        hn.monotone.pairwise_disjoint_on_Ico_succ hjk
     let a (i : ℕ) : Bool := decide (∃ k, i ∈ t k)
     have heq (k : ℕ) :
         ∑ i ∈ Ico (n k) (n (k + 1)), (if a i then x i else 0) = ∑ i ∈ t k, x i := by
-      have hfilter : (Ico (n k) (n (k + 1))).filter (fun i ↦ a i) = t k := by
-        ext i
-        simp only [mem_filter, mem_Ico, a, decide_eq_true_eq]
-        constructor
-        · rintro ⟨⟨hlo, hhi⟩, j, hij⟩
-          have hj := mem_Ico.1 (ht j hij)
-          have : j = k := by
-            by_contra hne
-            have hdisj : Disjoint (Set.Ico (n j) (n (j + 1)))
-                (Set.Ico (n k) (n (k + 1))) := by
-              simpa only [Order.succ_eq_add_one] using
-                hn.monotone.pairwise_disjoint_on_Ico_succ hne
-            exact Set.disjoint_left.1 hdisj (Set.mem_Ico.mpr hj)
-              (Set.mem_Ico.mpr ⟨hlo, hhi⟩)
-          simpa [this] using hij
-        · intro hi
-          exact ⟨mem_Ico.1 (ht k hi), k, hi⟩
-      rw [← sum_filter, hfilter]
+      simp only [a, decide_eq_true_eq, ← sum_filter,
+        filter_exists_mem_eq_of_pairwise_disjoint hdisj ht k]
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (h a) ε hε
     have hlarge : N ≤ n N := hn.id_le N
     have hdist := hN (n (N + 1)) (hlarge.trans (hn.monotone (Nat.le_succ N))) (n N) hlarge
