@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # The weight submodule of a Kac–Moody module
 
@@ -20,7 +22,7 @@ duals, so this is the common carrier of the restricted dual constructions.
 * `TauCeti.KacMoody.weightSubmodule`: the sum of the weight spaces, as a Lie submodule.
 * `TauCeti.KacMoody.weightSubmoduleEquiv`: its identification with `⨁ μ, M_μ`.
 * `TauCeti.KacMoody.weightSpaceWeightSubmoduleEquiv`: its `μ`-weight space is `M_μ`.
-* `TauCeti.KacMoody.weightSubmoduleMap`: the restriction of a module homomorphism.
+* `LieModuleHom.kacMoodyWeightSubmoduleMap`: the restriction of a module homomorphism.
 
 ## References
 
@@ -39,20 +41,6 @@ variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I
   [LieModule K (PresentedLieAlgebra R) M]
   {N : Type*} [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
   [LieModule K (PresentedLieAlgebra R) N]
-
-/-- An injective homomorphism of `𝔤`-modules reflects membership in weight spaces. -/
-theorem _root_.LieModuleHom.apply_mem_kacMoodyWeightSpace_iff
-    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) (hf : Function.Injective f) {μ : Module.Dual K H}
-    {m : M} : f m ∈ weightSpace R N μ ↔ m ∈ weightSpace R M μ := by
-  refine ⟨fun hm => mem_weightSpace_iff.mpr fun x => hf ?_, f.apply_mem_kacMoodyWeightSpace⟩
-  rw [LieModuleHom.map_lie, mem_weightSpace_iff.mp hm, map_smul]
-
-/-- The weight spaces of a Lie submodule are the traces of the ambient weight spaces. -/
-@[simp]
-theorem _root_.LieSubmodule.coe_mem_kacMoodyWeightSpace_iff
-    (P : LieSubmodule K (PresentedLieAlgebra R) M) {μ : Module.Dual K H} {m : P} :
-    (m : M) ∈ weightSpace R M μ ↔ m ∈ weightSpace R P μ :=
-  P.incl.apply_mem_kacMoodyWeightSpace_iff Subtype.val_injective
 
 variable (R M)
 
@@ -120,16 +108,16 @@ theorem coe_weightSpaceWeightSubmoduleEquiv_symm (μ : Module.Dual K H)
 /-- The weight submodule is a weight module, even if `M` is not. -/
 theorem iSup_weightSpace_weightSubmodule_eq_top :
     ⨆ μ, weightSpace R (weightSubmodule R M) μ = ⊤ := by
-  have key (S : Submodule K M) (hS : S = ⨆ μ ∈ Set.univ, weightSpace R M μ) :
-      ⨆ μ, (weightSpace R M μ).comap S.subtype = ⊤ := by
-    subst hS
-    simpa using Submodule.biSup_comap_subtype_eq_top Set.univ (weightSpace R M)
-  simpa only [weightSpace_weightSubmodule] using key _ (by simp)
+  classical
+  simpa only [weightSpace_weightSubmodule] using
+    (DirectSum.isInternal_submodule_comap_subtype (iSupIndep_weightSpace R M)
+      (weightSubmodule_toSubmodule R M).symm).submodule_iSup_eq_top
 
 variable {R M}
 
 /-- A module homomorphism maps weight submodules into weight submodules. -/
-theorem apply_mem_weightSubmodule (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) {m : M}
+theorem _root_.LieModuleHom.apply_mem_kacMoodyWeightSubmodule
+    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) {m : M}
     (hm : m ∈ weightSubmodule R M) : f m ∈ weightSubmodule R N := by
   rw [mem_weightSubmodule_iff] at hm ⊢
   have h := Submodule.mem_map_of_mem (f := (f : M →ₗ[K] N)) hm
@@ -138,27 +126,31 @@ theorem apply_mem_weightSubmodule (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) 
     f.apply_mem_kacMoodyWeightSpace hm) h
 
 /-- The restriction of a module homomorphism to the weight submodules. -/
-noncomputable def weightSubmoduleMap (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) :
+noncomputable def _root_.LieModuleHom.kacMoodyWeightSubmoduleMap
+    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) :
     weightSubmodule R M →ₗ⁅K,PresentedLieAlgebra R⁆ weightSubmodule R N :=
   (f.comp (weightSubmodule R M).incl).codRestrict (weightSubmodule R N)
-    (fun m => apply_mem_weightSubmodule f m.property)
+    (fun m => LieModuleHom.apply_mem_kacMoodyWeightSubmodule f m.property)
 
 @[simp]
-theorem coe_weightSubmoduleMap (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
-    (m : weightSubmodule R M) : (weightSubmoduleMap f m : N) = f m := (rfl)
+theorem _root_.LieModuleHom.coe_kacMoodyWeightSubmoduleMap (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (m : weightSubmodule R M) : (LieModuleHom.kacMoodyWeightSubmoduleMap f m : N) = f m := (rfl)
 
 @[simp]
-theorem weightSubmoduleMap_id :
-    weightSubmoduleMap (LieModuleHom.id : M →ₗ⁅K,PresentedLieAlgebra R⁆ M) =
+theorem _root_.LieModuleHom.kacMoodyWeightSubmoduleMap_id :
+    LieModuleHom.kacMoodyWeightSubmoduleMap (LieModuleHom.id : M →ₗ⁅K,PresentedLieAlgebra R⁆ M) =
       LieModuleHom.id := by
   ext m
   simp
 
 @[simp]
-theorem weightSubmoduleMap_comp {P : Type*} [AddCommGroup P] [Module K P]
+theorem _root_.LieModuleHom.kacMoodyWeightSubmoduleMap_comp
+    {P : Type*} [AddCommGroup P] [Module K P]
     [LieRingModule (PresentedLieAlgebra R) P] [LieModule K (PresentedLieAlgebra R) P]
     (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) (g : N →ₗ⁅K,PresentedLieAlgebra R⁆ P) :
-    weightSubmoduleMap (g.comp f) = (weightSubmoduleMap g).comp (weightSubmoduleMap f) := by
+    LieModuleHom.kacMoodyWeightSubmoduleMap (g.comp f) =
+      (LieModuleHom.kacMoodyWeightSubmoduleMap g).comp
+        (LieModuleHom.kacMoodyWeightSubmoduleMap f) := by
   ext m
   simp
 

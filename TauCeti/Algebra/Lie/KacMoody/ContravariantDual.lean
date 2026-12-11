@@ -329,14 +329,14 @@ variable {N : Type*} [AddCommGroup N] [Module K N]
 the weight submodules. -/
 noncomputable def contravariantRestrictedDualMap (g : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) :
     contravariantRestrictedDual R N →ₗ⁅K,PresentedLieAlgebra R⁆ contravariantRestrictedDual R M :=
-  weightSubmoduleMap (ContravariantDual.map R M g)
+  LieModuleHom.kacMoodyWeightSubmoduleMap (ContravariantDual.map R M g)
 
 @[simp]
 theorem coe_contravariantRestrictedDualMap (g : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
     (f : contravariantRestrictedDual R N) :
     (contravariantRestrictedDualMap R M g f : ContravariantDual R M) =
       ContravariantDual.map R M g f :=
-  coe_weightSubmoduleMap _ f
+  LieModuleHom.coe_kacMoodyWeightSubmoduleMap _ f
 
 @[simp]
 theorem contravariantRestrictedDualMap_id :
