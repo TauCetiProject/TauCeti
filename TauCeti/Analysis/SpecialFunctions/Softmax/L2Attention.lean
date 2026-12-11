@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.SpecialFunctions.Softmax.GaussianWeights
 
@@ -222,8 +224,8 @@ theorem l2AttentionMeanDeriv_apply (W : Matrix d k ℝ) (X H : n → d → ℝ) 
           (X j - l2AttentionMean W X i) +
       (2 : ℝ) • ∑ j, (l2AttentionProbs W X i j * (H j ⬝ᵥ l2AttentionMatrix W *ᵥ (X i - X j))) •
           (X j - l2AttentionMean W X i) := by
-  unfold l2AttentionMeanDeriv
-  rfl
+  simp only [l2AttentionMeanDeriv, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
+    AddHom.coe_mk]
 
 /-- The derivative of the head `l2AttentionHead W` at `X`: row `i` of its value at `H` is row `i`
 of `l2AttentionMeanDeriv W X H` multiplied by `A` (`TauCeti.hasFDerivAt_l2AttentionHead`). -/
@@ -237,8 +239,7 @@ multiplied by `A`. -/
 @[simp]
 theorem l2AttentionHeadDeriv_apply (W : Matrix d k ℝ) (X H : n → d → ℝ) (i : n) :
     l2AttentionHeadDeriv W X H i = l2AttentionMeanDeriv W X H i ᵥ* l2AttentionMatrix W := by
-  unfold l2AttentionHeadDeriv
-  rfl
+  simp [l2AttentionHeadDeriv, -l2AttentionMeanDeriv_apply]
 
 /-- The continuous linear map assembling multi-head attention from the outputs `Y h` of its
 heads: row `i` of the result is the concatenation over `h` of the rows `(Y h)_iᵀ WV h`,
@@ -254,8 +255,10 @@ def multiHeadCombine [Fintype η] (WV : η → Matrix d k ℝ) (WO : Matrix (η 
 theorem multiHeadCombine_apply [Fintype η] (WV : η → Matrix d k ℝ) (WO : Matrix (η × k) e ℝ)
     (Y : η → n → d → ℝ) (i : n) :
     multiHeadCombine WV WO Y i = (fun p : η × k ↦ (Y p.1 i ᵥ* WV p.1) p.2) ᵥ* WO := by
-  unfold multiHeadCombine
-  rfl
+  simp only [multiHeadCombine, LinearMap.coe_toContinuousLinearMap', LinearMap.pi_apply,
+    LinearMap.comp_apply, vecMulLinear_apply]
+  refine congrArg (· ᵥ* WO) (funext fun p ↦ ?_)
+  simp only [LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply, vecMulLinear_apply]
 
 omit [Fintype n] in
 /-- The score `X ↦ -(x_i - x_j)ᵀ A (x_i - x_j)` is differentiable. -/
@@ -295,22 +298,6 @@ private theorem fderiv_l2AttentionScore_apply [Finite n] (W : Matrix d k ℝ) (X
   have h0 : (of fun _ _ ↦ 0 : Matrix d d ℝ) = 0 := of_zero
   simp [hD, h0]
 
-/-- In the `h_i` part of the derivative, the centre `c` of the scores can be replaced by the
-mean `μ`: `Σ_j p_j (uᵀ A (x_j - c)) (x_j - μ) = Σ_j p_j (uᵀ A (x_j - μ)) (x_j - μ)`. -/
-private theorem sum_mul_dotProduct_mulVec_sub_smul {p : n → ℝ} (hp : ∑ j, p j = 1)
-    (x : n → d → ℝ) (A : Matrix d d ℝ) (u c : d → ℝ) :
-    ∑ j, (p j * (u ⬝ᵥ A *ᵥ (x j - c))) • (x j - ∑ l, p l • x l) =
-      ∑ j, (p j * (u ⬝ᵥ A *ᵥ (x j - ∑ l, p l • x l))) • (x j - ∑ l, p l • x l) := by
-  have h : ∀ j, (p j * (u ⬝ᵥ A *ᵥ (x j - c))) • (x j - ∑ l, p l • x l) =
-      (p j * (u ⬝ᵥ A *ᵥ (x j - ∑ l, p l • x l))) • (x j - ∑ l, p l • x l) +
-        (u ⬝ᵥ A *ᵥ (∑ l, p l • x l - c)) • (p j • (x j - ∑ l, p l • x l)) := fun j ↦ by
-    rw [smul_smul, ← add_smul]
-    congr 1
-    simp only [mulVec_sub, dotProduct_sub]
-    ring
-  simp only [h, Finset.sum_add_distrib, ← Finset.smul_sum, sum_smul_sub_sum_smul hp, smul_zero,
-    add_zero]
-
 /-- **The derivative of the weighted mean in covariance form.** The weighted mean
 `l2AttentionMean W` has derivative `l2AttentionMeanDeriv W X` at `X`. -/
 theorem hasFDerivAt_l2AttentionMean (W : Matrix d k ℝ) (X : n → d → ℝ) :
@@ -329,7 +316,8 @@ theorem hasFDerivAt_l2AttentionMean (W : Matrix d k ℝ) (X : n → d → ℝ) :
       softmax (fun l ↦ -((X i - X l) ⬝ᵥ l2AttentionMatrix W *ᵥ (X i - X l))) j • X j)
     fun j _ ↦ ((hasFDerivAt_apply (𝕜 := ℝ) j _).comp X hP).fun_smul
       (hasFDerivAt_apply (𝕜 := ℝ) j X)
-  refine (hf ▸ h).congr_fderiv (ContinuousLinearMap.ext fun H ↦ ?_)
+  rw [hf]
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun H ↦ ?_)
   have hsum := sum_softmaxJacobian_mulVec_smul
     (softmax fun j ↦ -((X i - X j) ⬝ᵥ l2AttentionMatrix W *ᵥ (X i - X j)))
     (fun j ↦ -2 * ((X i - X j) ⬝ᵥ l2AttentionMatrix W *ᵥ (H i - H j))) X
@@ -340,9 +328,9 @@ theorem hasFDerivAt_l2AttentionMean (W : Matrix d k ℝ) (X : n → d → ℝ) :
     Function.comp_apply, ← l2AttentionProbs_eq_softmax, Finset.sum_add_distrib, hsum,
     l2AttentionMeanDeriv_apply, add_assoc]
   congr 1
-  have hcentre := sum_mul_dotProduct_mulVec_sub_smul (sum_l2AttentionProbs W X i) X
-    (l2AttentionMatrix W) (H i) (X i)
-  rw [← l2AttentionMean_def] at hcentre
+  have hcentre := sum_mul_map_sub_smul_sub_sum_smul (sum_l2AttentionProbs W X i) X
+    (toLinearMap₂' ℝ (l2AttentionMatrix W) (H i)) (X i)
+  simp only [toLinearMap₂'_apply', ← l2AttentionMean_def] at hcentre
   rw [← hcentre, Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [smul_smul, smul_smul, ← add_smul]

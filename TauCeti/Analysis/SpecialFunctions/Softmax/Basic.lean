@@ -125,14 +125,6 @@ theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
     Pi.smul_apply, op_smul_eq_mul]
   ring
 
-omit [DecidableEq ι] in
-/-- The weights of a probability vector centre the points at their mean:
-`∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`. -/
-theorem sum_smul_sub_sum_smul {M : Type*} [AddCommGroup M] [Module ℝ M] {p : ι → ℝ}
-    (hp : ∑ j, p j = 1) (x : ι → M) :
-    ∑ j, p j • (x j - ∑ l, p l • x l) = 0 := by
-  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hp, one_smul, sub_self]
-
 /-- Weighting vectors by the coordinates of `J w`, with `J = softmaxJacobian p`, centres them:
 `∑ j, (J w)_j • x_j = ∑ j, (p_j w_j) • (x_j - ∑ l, p_l • x_l)`. This is the form the chain rule
 through the softmax takes for maps that average vectors with softmax weights. -/
