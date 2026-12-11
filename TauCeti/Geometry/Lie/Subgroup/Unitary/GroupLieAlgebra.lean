@@ -26,8 +26,8 @@ Lie algebra and adjoint action with their concrete matrix formulas:
 * **Lie algebra**: by `MonoidHom.mvfderiv_lie`, the differential `dι₁` at the identity is a Lie
   algebra isomorphism from `GroupLieAlgebra IG G` onto `G.matrixLieAlgebra`
   (`ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`), built via `LieEquiv.ofInjective` and
-  `LieEquiv.ofEq`. Instantiating `GroupLieAlgebra.bracketCLM` supplies the continuous bilinear
-  bracket `ClosedSubgroup.groupLieAlgebraBracketCLM`.
+  `LieEquiv.ofEq`. The finite-dimensional model space supports the continuous bilinear bracket
+  `GroupLieAlgebra.bracketCLM`.
 * **Adjoint action**: by `MonoidHom.mvfderiv_adjointContinuousLinearMap`, under this isomorphism
   `Lie.adjointContinuousLinearMap g` is matrix conjugation `X ↦ g X g⋆`
   (`ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap`).
@@ -42,8 +42,6 @@ The matrix formulas for the left Maurer–Cartan form and its pullbacks live in
 * `ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`: the Lie algebra isomorphism
   `GroupLieAlgebra IG G ≃ₗ⁅ℝ⁆ G.matrixLieAlgebra` given by the differential of the matrix
   inclusion at `1`.
-* `ClosedSubgroup.groupLieAlgebraBracketCLM`: the Lie bracket on `GroupLieAlgebra IG G` as a
-  continuous bilinear map, instantiating `GroupLieAlgebra.bracketCLM`.
 
 ## Main results
 
@@ -89,6 +87,14 @@ private def groupLieAlgebraToMatrix (G : ClosedSubgroup (Matrix.unitaryGroup n �
 
 variable (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
 
+private theorem coe_groupLieAlgebraToMatrix :
+    (G.groupLieAlgebraToMatrix : GroupLieAlgebra
+        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G →
+        Matrix n n 𝕜) =
+      mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+        (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 :=
+  (rfl)
+
 /-- **The Lie algebra isomorphism `GroupLieAlgebra IG G ≃ₗ⁅ℝ⁆ G.matrixLieAlgebra`.** The
 differential at `1` of the matrix inclusion `G → Matrix n n 𝕜` identifies the tangent Lie algebra
 of `G` with `G.matrixLieAlgebra` and its commutator bracket. -/
@@ -97,24 +103,15 @@ def groupLieAlgebraEquivMatrixLieAlgebra :
         𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G ≃ₗ⁅ℝ⁆
       G.matrixLieAlgebra :=
   (LieEquiv.ofInjective (groupLieAlgebraToMatrix G) fun ξ η h ↦ by
-    have h' : mvfderiv
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 ξ =
-        mvfderiv
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 η := h
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply] at h'
-    exact injective_mfderiv_subtypeVal_subtypeVal G 1 h').trans <|
+    simp only [coe_groupLieAlgebraToMatrix, mvfderiv_apply_eq_mfderiv_apply] at h
+    exact injective_mfderiv_subtypeVal_subtypeVal G 1 h).trans <|
     LieEquiv.ofEq _ _ <| by
       have h1 : G.matrixTangentSpace 1 = G.matrixLieAlgebra.toSubmodule := matrixTangentSpace_one
-      have hrange :
-          ((groupLieAlgebraToMatrix G).range : Set (Matrix n n 𝕜)) =
-            ((mvfderiv
-              𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-              (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1).range :
-              Set (Matrix n n 𝕜)) := rfl
-      rw [hrange, G.range_mvfderiv_subtypeVal_subtypeVal 1, h1]
-      rfl
+      rw [LieHom.coe_range, coe_groupLieAlgebraToMatrix]
+      have hrange := congrArg (fun S : Submodule ℝ (Matrix n n 𝕜) ↦ (S : Set (Matrix n n 𝕜)))
+        (G.range_mvfderiv_subtypeVal_subtypeVal 1)
+      simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe, h1,
+        LieSubalgebra.coe_toSubmodule] using hrange
 
 /-- Under `groupLieAlgebraEquivMatrixLieAlgebra`, the matrix of `ξ` is the differential at `1` of
 the matrix inclusion applied to `ξ`. -/
@@ -127,29 +124,11 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_apply
         (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 ξ :=
   (rfl)
 
-/-- The Lie bracket on the model space of `G` as a continuous bilinear map, instantiating
-`GroupLieAlgebra.bracketCLM`. -/
-def groupLieAlgebraBracketCLM :
-    (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →L[ℝ]
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →L[ℝ]
-        (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
-  letI : FiniteDimensional ℝ
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
-    (embeddedLieSubgroupData G).finiteDimensional
-  GroupLieAlgebra.bracketCLM
-    𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G
-
-/-- `groupLieAlgebraBracketCLM` evaluates to the Lie bracket of `GroupLieAlgebra`. -/
-@[simp]
-theorem groupLieAlgebraBracketCLM_apply
-    (ξ η : GroupLieAlgebra
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G) :
-    G.groupLieAlgebraBracketCLM ξ η = ⁅ξ, η⁆ := by
-  let _ : FiniteDimensional ℝ
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
-    (embeddedLieSubgroupData G).finiteDimensional
-  exact GroupLieAlgebra.bracketCLM_apply
-    𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G ξ η
+/-- The canonical model space of a closed subgroup of the unitary group is finite-dimensional
+over `ℝ`. In particular, its tangent Lie bracket is `GroupLieAlgebra.bracketCLM`. -/
+instance finiteDimensional_modelSpace : FiniteDimensional ℝ
+    (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
+  (embeddedLieSubgroupData G).finiteDimensional
 
 /-! ### Adjoint representation in matrix coordinates -/
 

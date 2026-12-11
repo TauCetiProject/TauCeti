@@ -27,13 +27,13 @@ unit section `s₁` gives
 
 `s₁^* ((Φ_{u⁻¹})^* ω) = Ad(O) a + (O⁻¹)^* θ`
 
-(`mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm`),
+(`mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply`),
 which for a matrix group is `Ad(O) a - (dO) O⁻¹`.
 
 When `EG` is finite-dimensional and both `IB` and `IG` are boundaryless, specializing
 `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply` to the canonical
 Lie bracket `GroupLieAlgebra.bracketCLM IG G` shows that the local curvature transforms by `Ad(O)`
-(`mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm`).
+(`mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply`).
 
 ## Main definitions
 
@@ -46,10 +46,10 @@ Lie bracket `GroupLieAlgebra.bracketCLM IG G` shows that the local curvature tra
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_trivialGauge_homeomorph`: `Φ_u(b, g) = (b, O(b) g)`.
-* `mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm`:
+* `mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply`:
   the left gauge action of `trivialGauge hO` sends the local potential `a` to `Ad(O) a + (O⁻¹)^* θ`
   (specializing `IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`).
-* `mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm`:
+* `mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply`:
   for a finite-dimensional Lie algebra and boundaryless base and group models, the left gauge
   action of `trivialGauge hO` sends the local curvature `F_a` (computed with
   `GroupLieAlgebra.bracketCLM IG G`) to `Ad(O) F_a` (specializing
@@ -98,13 +98,7 @@ def trivialGauge {O : B → G} (hO : ContMDiff IB IG ∞ O) :
     refine ⟨((contMDiff_trivialFiberCoord.inv.mul
       (hO.comp (ManifoldTotalSpace.contMDiff_proj ∞ G (Bundle.Trivial B G) IB IG))).mul
         contMDiff_trivialFiberCoord), fun g x ↦ ?_⟩
-    have hcoord (y : ManifoldTotalSpace G (Bundle.Trivial B G)) :
-        (ManifoldTotalSpace.diffeomorphProd ∞ B G IB IG y).2 = trivialFiberCoord B G y := by
-      conv_lhs => rw [← ManifoldTotalSpace.homeomorph_proj_trivialFiberCoord y,
-        ManifoldTotalSpace.diffeomorphProd_homeomorph]
-    have hsmul : trivialFiberCoord B G (op g • x) = trivialFiberCoord B G x * g := by
-      simpa only [hcoord] using (snd_diffeomorphProd_op_smul (n := ∞) (IB := IB) (IG := IG) x g)
-    simp only [hsmul, proj_smul]
+    simp only [trivialFiberCoord_op_smul, proj_smul]
     group
 
 /-- Evaluating `trivialGauge hO` at `(b, g)` gives `g⁻¹ * O b * g`. -/
@@ -220,7 +214,7 @@ variable [IsManifold IB ∞ B]
 /-- **Left gauge action on local potentials**: pulling back `unitSectionConnectionForm a` along the
 inverse gauge automorphism `Φ_{u⁻¹}` (where `u = trivialGauge hO`) and restricting to the unit
 section yields `Ad(O) a + (O⁻¹)^* θ`. -/
-theorem mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm
+theorem mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply
     (a : SmoothForm IB B EG 1) {O : B → G} (hO : ContMDiff IB IG ∞ O) (b : B)
     (v : TangentSpace IB b) :
     (SmoothForm.mpullback (unitSection B G) (contMDiff_unitSection (IB := IB) (IF := IG))
@@ -261,7 +255,7 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm
 /-- **Left gauge action on local curvature**: for a finite-dimensional Lie algebra and boundaryless
 base and group models, the curvature (with `GroupLieAlgebra.bracketCLM IG G`) of
 `(Φ_{u⁻¹})^* (unitSectionConnectionForm a)` pulled back along `unitSection` is `Ad(O) F_a`. -/
-theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm
+theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply
     [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
     (a : SmoothForm IB B EG 1) {O : B → G} (hO : ContMDiff IB IG ∞ O) (b : B)
     (v w : TangentSpace IB b) :

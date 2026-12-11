@@ -55,8 +55,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
 /-- The Lie bracket of a finite-dimensional Lie group `G` as a continuous bilinear map on
 `GroupLieAlgebra I G`. -/
+-- Use the model-space type so differential forms share its normed-space instances directly.
 def bracketCLM :
-    GroupLieAlgebra I G →L[𝕜] GroupLieAlgebra I G →L[𝕜] GroupLieAlgebra I G :=
+    E →L[𝕜] E →L[𝕜] E :=
   letI : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
   (LieAlgebra.ad 𝕜 (GroupLieAlgebra I G)).toLinearMap.toContinuousBilinearMap
 
@@ -65,7 +66,9 @@ def bracketCLM :
 theorem bracketCLM_apply (ξ η : GroupLieAlgebra I G) :
     bracketCLM I G ξ η = ⁅ξ, η⁆ := by
   let _ : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
-  rw [bracketCLM, LinearMap.toContinuousBilinearMap_apply]
-  exact LieAlgebra.ad_apply 𝕜 (GroupLieAlgebra I G) ξ η
+  rw [bracketCLM]
+  exact (LinearMap.toContinuousBilinearMap_apply
+    (LieAlgebra.ad 𝕜 (GroupLieAlgebra I G)).toLinearMap ξ η).trans
+      (LieAlgebra.ad_apply 𝕜 (GroupLieAlgebra I G) ξ η)
 
 end GroupLieAlgebra
