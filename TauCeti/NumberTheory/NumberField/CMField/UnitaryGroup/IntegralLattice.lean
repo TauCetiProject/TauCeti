@@ -44,7 +44,7 @@ theorem isIntegral_map_archCoordsLinearMap {ζ : E} (hζ : IsPrimitiveRoot ζ 4)
   intro u hu v hv
   obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hv
-  obtain ⟨a, ha⟩ := hζ.exists_int_trace_eq_two_mul (hL x hx y hy)
+  obtain ⟨a, ha⟩ := hζ.exists_int_trace_eq_two_mul_of_four (hL x hx y hy)
   have heq : (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) : ℝ) = 2 * (a : ℝ) := by
     exact_mod_cast ha
   rw [V.trace_gram_eq_two_mul_inner_archCoords] at heq

@@ -24,7 +24,7 @@ namespace IsPrimitiveRoot
 
 /-- The trace of an algebraic integer in a characteristic-zero field containing a primitive
 fourth root of unity is twice a rational integer. In infinite degree the trace is zero. -/
-theorem exists_int_trace_eq_two_mul {K : Type*} [Field K] [CharZero K] {ζ x : K}
+theorem exists_int_trace_eq_two_mul_of_four {K : Type*} [Field K] [CharZero K] {ζ x : K}
     (hζ : IsPrimitiveRoot ζ 4) (hx : IsIntegral ℤ x) :
     ∃ a : ℤ, Algebra.trace ℚ K x = 2 * (a : ℚ) := by
   by_cases hK : Module.Finite ℚ K
