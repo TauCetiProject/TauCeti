@@ -63,45 +63,61 @@ theorem inv_unitT_mul_self (i : B) :
 
 variable (σ : R →+* R) (hc : σ c = -c)
 
+private theorem barLift_mul_self (hc : σ c = -c) (i : B) :
+    letI := Algebra.compHom (M.HeckeAlgebra c) σ
+    (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) * ↑(unitT M c i)⁻¹ =
+      c • (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) + 1 := by
+  have hself := inv_unitT_mul_self M c i
+  simp only [Algebra.smul_def] at hself
+  let := Algebra.compHom (M.HeckeAlgebra c) σ
+  simpa only [Algebra.smul_def, Algebra.compHom_algebraMap_apply, hc] using hself
+
+private theorem barLift_braid (i j : B) :
+    ((braidWord M i j).map (fun k => (↑(unitT M c k)⁻¹ : M.HeckeAlgebra c))).prod =
+      ((braidWord M j i).map (fun k => (↑(unitT M c k)⁻¹ : M.HeckeAlgebra c))).prod := by
+  simpa only [val_prod_map_inv_unitT, val_inv_unitT] using
+    congrArg (fun u : (M.HeckeAlgebra c)ˣ => (u : M.HeckeAlgebra c))
+      (prod_map_inv_unitT_braidWord M c i j)
+
 private def barLift :
     letI := Algebra.compHom (M.HeckeAlgebra c) σ
     @AlgHom R (M.HeckeAlgebra c) (M.HeckeAlgebra c) _ _ _
-      (M.instAlgebraHeckeAlgebra c) inferInstance := by
-  have hself := inv_unitT_mul_self M c
-  simp only [Algebra.smul_def] at hself
+      (M.instAlgebraHeckeAlgebra c) inferInstance :=
+  letI := Algebra.compHom (M.HeckeAlgebra c) σ
+  lift (M := M) (c := c) (fun i => (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c))
+    (barLift_mul_self M c σ hc) (barLift_braid M c)
+
+private theorem barLift_T (i : B) :
+    barLift M c σ hc (T M c i) = (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c) := by
+  -- The lift has the canonical source action and the coefficient-twisted target action.
   let := Algebra.compHom (M.HeckeAlgebra c) σ
-  exact lift (M := M) (c := c) (fun i => (↑(unitT M c i)⁻¹ : M.HeckeAlgebra c))
-    (fun i => by
-      simpa only [Algebra.smul_def, Algebra.compHom_algebraMap_apply, hc] using
-        hself i)
-    (fun i j => by
-      simpa only [val_prod_map_inv_unitT, val_inv_unitT] using
-        congrArg (fun u : (M.HeckeAlgebra c)ˣ => (u : M.HeckeAlgebra c))
-          (prod_map_inv_unitT_braidWord M c i j))
+  exact lift_T ..
 
 /-- The coefficient-twisted Hecke homomorphism sending each generator to its inverse.
 When `σ` is involutive, so is this map. -/
-def barHom : M.HeckeAlgebra c →+* M.HeckeAlgebra c := by
-  let := Algebra.compHom (M.HeckeAlgebra c) σ
-  exact @AlgHom.toRingHom R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
+def barHom : M.HeckeAlgebra c →+* M.HeckeAlgebra c :=
+  letI := Algebra.compHom (M.HeckeAlgebra c) σ
+  -- The source uses the canonical action; only the target uses the twisted action.
+  @AlgHom.toRingHom R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) inferInstance
     (barLift M c σ hc)
 
 private theorem barHom_apply (x : M.HeckeAlgebra c) :
-    barHom M c σ hc x = barLift M c σ hc x := rfl
+    barHom M c σ hc x = barLift M c σ hc x :=
+  -- Forgetting the twisted algebra structure preserves the underlying function by definition.
+  rfl
 
 /-- Bar sends a normalized generator to its inverse. -/
 @[simp]
 theorem barHom_T (i : B) : barHom M c σ hc (T M c i) = T M c i - algebraMap R _ c := by
-  let := Algebra.compHom (M.HeckeAlgebra c) σ
-  rw [barHom_apply, barLift, lift_T]
+  rw [barHom_apply, barLift_T]
   exact val_inv_unitT M c i
 
 /-- Bar acts on coefficients by `σ`. -/
 @[simp]
 theorem barHom_algebraMap (r : R) :
     barHom M c σ hc (algebraMap R (M.HeckeAlgebra c) r) = algebraMap R _ (σ r) := by
+  -- Install the lift's target action for AlgHom.commutes, retaining the canonical source action.
   let := Algebra.compHom (M.HeckeAlgebra c) σ
-  -- Keep the coefficient embedding in the source canonical despite the local target action.
   rw [barHom_apply]
   simpa only [Algebra.compHom_algebraMap_apply] using
     @AlgHom.commutes R _ _ _ _ _ (M.instAlgebraHeckeAlgebra c) this
