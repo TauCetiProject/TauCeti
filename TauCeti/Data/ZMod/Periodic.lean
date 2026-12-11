@@ -30,13 +30,14 @@ around, that is, for each `i < a` with `i ≡ k` (`ZMod.val_sub_natCast`).
 
 The multiples of a unit `d : ZMod N` exhaust `ZMod N`, so a function on `ZMod N` with a unit period
 is constant (`Function.Periodic.apply_eq_apply_zmod_of_isUnit`); over a prime `p` every nonzero
-period is a unit (`Function.Periodic.apply_eq_apply_zmod`). Consequently a function on `ZMod N`
-(`N ≠ 0`) with values in a torsion-free additive group is determined by its differences along a
-unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_eq`). Hence, when a
+period is a unit (`Function.Periodic.apply_eq_apply_zmod`). Hence, when a
 map `g` advances a family `u` indexed by `ZMod p` by one step, a single coincidence `u k = u l` with
 `k ≠ l` makes `u` constant (`Function.Semiconj.apply_eq_apply_of_collision_zmod_add_one`); for any
 `N ≠ 0`, so does a fixed point of `g` among the values
 (`Function.Semiconj.apply_eq_of_isFixedPt_zmod_add_one`).
+
+A function on `ZMod N` (`N ≠ 0`) with values in a torsion-free additive group is determined by its
+differences along a unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_eq`).
 
 ## Main results
 
@@ -173,8 +174,7 @@ theorem Periodic.apply_eq_apply_zmod {α : Type*} {p : ℕ} [Fact p.Prime] {u : 
 end Function
 
 /-- A function `c` on `ZMod N` (`N ≠ 0`) with values in a torsion-free additive group is determined
-by its differences `c (r + a) - c r` along a unit `a` and its total sum: the difference of two such
-functions has period `a`, so it is constant, and its sum `N` times that constant vanishes. -/
+by its differences `c (r + a) - c r` along a unit `a` and its total sum. -/
 theorem ZMod.eq_of_apply_add_sub_eq_of_sum_eq {M : Type*} [AddCommGroup M] [IsAddTorsionFree M]
     {N : ℕ} [NeZero N] {a : ZMod N} (ha : IsUnit a) {c c' : ZMod N → M}
     (h : ∀ r, c (r + a) - c r = c' (r + a) - c' r) (hsum : ∑ r, c r = ∑ r, c' r) : c = c' := by
