@@ -102,11 +102,15 @@ noncomputable def bsymbEquivPi
   let e := (bsymbEquivMulActionHom ρ).trans
     ((MulActionHom.equivPiFixedPoints c hcover hsep).trans
       (Equiv.piCongrRight fun i ↦ cuspFixedPointsEquivInvariants ρ (c i)))
-  have he : ⇑e = bsymbEval ρ c := by
-    funext ψ i
+  have heval : ⇑(MulActionHom.equivPiFixedPoints (Y := V) c hcover hsep) =
+      MulActionHom.evalFixedPoints c := by
+    funext f i
     apply Subtype.ext
-    exact (MulActionHom.coe_equivPiFixedPoints_apply c hcover hsep
-      (bsymbEquivMulActionHom ρ ψ) i).trans (bsymbEquivMulActionHom_apply ρ ψ (c i))
+    exact (MulActionHom.coe_equivPiFixedPoints_apply c hcover hsep f i).trans
+      (MulActionHom.coe_evalFixedPoints c f i).symm
+  have he : ⇑e = bsymbEval ρ c := by
+    simpa only [e, Equiv.coe_trans, heval, Function.comp_assoc]
+      using (bsymbEval_eq_evalFixedPoints ρ c).symm
   exact
     { toFun := bsymbEval ρ c
       invFun := e.symm
@@ -164,22 +168,30 @@ noncomputable def bsymbEquivDirectSum [Fintype ι] :
 
 @[simp]
 theorem coe_bsymbEquivDirectSum_apply [Fintype ι] (ψ : bsymb ρ) (i : ι) :
-    (bsymbEquivDirectSum ρ c hcover hsep ψ i : V) = ψ.val (c i) :=
-  (rfl)
+    (bsymbEquivDirectSum ρ c hcover hsep ψ i : V) = ψ.val (c i) := by
+  rw [bsymbEquivDirectSum, LinearEquiv.trans_apply]
+  have h := congrFun ((DirectSum.linearEquivFunOnFintype R ι _).apply_symm_apply
+    (bsymbEquivPi ρ c hcover hsep ψ)) i
+  simpa only [DirectSum.linearEquivFunOnFintype_apply, coe_bsymbEquivPi_apply]
+    using congrArg Subtype.val h
 
 /-- The inverse direct-sum description recovers the prescribed cusp values. -/
 @[simp]
 theorem bsymbEquivDirectSum_symm_apply [Fintype ι]
     (v : ⨁ i, invariants (ρ.comp (cuspStabilizer Γ (c i)).subtype)) (i : ι) :
-    ((bsymbEquivDirectSum ρ c hcover hsep).symm v).val (c i) = v i :=
-  bsymbEquivPi_symm_apply ρ c hcover hsep v i
+    ((bsymbEquivDirectSum ρ c hcover hsep).symm v).val (c i) = v i := by
+  simp only [bsymbEquivDirectSum, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+    LinearEquiv.trans_apply, bsymbEquivPi_symm_apply,
+    DirectSum.linearEquivFunOnFintype_apply]
 
 /-- The boundary symbol specified by a direct sum of invariants transports each cusp value by
 its coefficient action. -/
 theorem bsymbEquivDirectSum_symm_apply_smul [Fintype ι]
     (v : ⨁ i, invariants (ρ.comp (cuspStabilizer Γ (c i)).subtype)) (g : Γ) (i : ι) :
     ((bsymbEquivDirectSum ρ c hcover hsep).symm v).val (mapGL ℚ (g : SL(2, ℤ)) • c i) =
-      ρ g (v i) :=
-  bsymbEquivPi_symm_apply_smul ρ c hcover hsep v g i
+      ρ g (v i) := by
+  simp only [bsymbEquivDirectSum, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+    LinearEquiv.trans_apply, bsymbEquivPi_symm_apply_smul,
+    DirectSum.linearEquivFunOnFintype_apply]
 
 end TauCeti.ModularSymbol

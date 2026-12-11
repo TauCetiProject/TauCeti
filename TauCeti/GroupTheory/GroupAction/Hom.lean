@@ -388,7 +388,8 @@ theorem _root_.MulActionHom.exists_comp_eq_iff {Z : Type*} [MulAction G Z] (π :
     intro g q r h
     calc
       q = Quotient.mk'' (c q) := q.out_eq.symm
-      _ = Quotient.mk'' (c r) := Quotient.sound ⟨g⁻¹, inv_smul_eq_iff.mpr h.symm⟩
+      _ = Quotient.mk'' (c r) := Quotient.sound
+        (orbitRel_apply.mpr (mem_orbit_iff.mpr ⟨g⁻¹, inv_smul_eq_iff.mpr h.symm⟩))
       _ = r := r.out_eq
   obtain ⟨f', hf'⟩ := MulActionHom.evalFixedPoints_surjective c hcover hsep
     (fun q ↦ ⟨w (c q), fun g ↦ mem_stabilizer_iff.mp (hw (c q) g.property)⟩)
