@@ -97,7 +97,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
   monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
-  for `j < #s`.
+  for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
+  Lagrange basis invert the Vandermonde matrix of the nodes.
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
@@ -535,6 +536,17 @@ theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Fi
   have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (f := (X : K[X]) ^ j)
     hx (by simpa [degree_X_pow] using hj) t
   simpa [map_pow] using h
+
+/-- **The Lagrange coefficients invert the Vandermonde matrix.** For nodes distinct on `s` and
+`m < #s`, `∑ i ∈ s, (basis s x i).coeff n * x i ^ m` is `1` if `n = m` and `0` otherwise: these
+are the coefficients of `∑ i ∈ s, basis s x i * C (x i) ^ m = X ^ m`. -/
+theorem sum_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {m : ℕ} (hm : m < #s) (n : ℕ) :
+    ∑ i ∈ s, (Lagrange.basis s x i).coeff n * x i ^ m = if n = m then 1 else 0 := by
+  have h := congrArg (fun q : K[X] ↦ q.coeff n) (sum_aeval_basis_mul_algebraMap_pow hx X hm)
+  simp only [aeval_X_left_apply, algebraMap_eq, ← C_pow, finsetSum_coeff, coeff_mul_C,
+    coeff_X_pow] at h
+  exact h
 
 end Aeval
 
