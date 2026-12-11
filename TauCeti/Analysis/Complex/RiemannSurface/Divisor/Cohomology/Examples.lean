@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.MittagLeffler
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
+import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sphere.Twist
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 
 /-!
@@ -36,6 +37,12 @@ empty.
   divisor are a nonzero Mittag-Leffler distribution, and their obstruction
   `TauCeti.RiemannSurface.mittagLefflerConnecting` vanishes because `1/z` is a global meromorphic
   function realizing them.
+* **`ℙ¹`.** The structure sheaf has `(h⁰, h¹) = (1, 0)`, and the zero sheaf has `(0, 0)`. In
+  the six-term sequence of the point twist `𝒪(-P) → 𝒪`,
+  `0 → H⁰(𝒪(-P)) → H⁰(𝒪) → H⁰(ℂ_P) → H¹(𝒪(-P)) → H¹(𝒪) → H¹(ℂ_P) → 0`, the dimensions are
+  `0, 1, 1, 0, 0, 0`, and the map `H⁰(𝒪) → ℂ` sends the constant section `c` to `c`: in the
+  trivialization of `𝒪` by constants, evaluation at `P` is the identity. A divisor of degree `-2`
+  has `(h⁰, h¹) = (0, 1)` and `χ = -1 = -2 + 1`, and one of degree `-1` has `(0, 0)`.
 
 No compactness, connectedness or separation is used for the skyscraper and zero-sheaf
 statements.
@@ -165,6 +172,72 @@ example :
       mittagLefflerConnecting 0 (principalParts (0 : WeilDivisor (OnePoint ℂ)) coordinate⁻¹) =
         0 :=
   ⟨principalParts_coordinate_inv_ne_zero, mittagLefflerConnecting_principalParts _⟩
+
+/-- **`𝒪` on `ℙ¹` has `(h⁰, h¹) = (1, 0)`, and the zero sheaf has `(0, 0)`.** The global
+holomorphic functions on `ℙ¹` are the constants, and `H¹(ℙ¹, 𝒪) = 0`
+(`isZero_cechCohomology_one_holomorphicStructureSheafModules_sphere`). A presheaf whose sections
+are all zero has both groups zero. -/
+example :
+    Module.finrank ℂ ((cechCohomology (TopCat.of (OnePoint ℂ)) (ModuleCat.{0} ℂ) 0).obj
+        (holomorphicStructureSheafModules 𝓘(ℂ) (OnePoint ℂ)).obj) = 1 ∧
+      Module.finrank ℂ ((cechCohomology (TopCat.of (OnePoint ℂ)) (ModuleCat.{0} ℂ) 1).obj
+        (holomorphicStructureSheafModules 𝓘(ℂ) (OnePoint ℂ)).obj) = 0 ∧
+      Module.finrank ℂ ((cechCohomology (TopCat.of (OnePoint ℂ)) (ModuleCat.{0} ℂ) 0).obj
+        ((Functor.const _).obj (ModuleCat.of ℂ PUnit))) = 0 ∧
+      Module.finrank ℂ ((cechCohomology (TopCat.of (OnePoint ℂ)) (ModuleCat.{0} ℂ) 1).obj
+        ((Functor.const _).obj (ModuleCat.of ℂ PUnit))) = 0 :=
+  ⟨finrank_cechCohomology_zero_holomorphicStructureSheafModules,
+    ModuleCat.finrank_eq_zero_of_isZero
+      isZero_cechCohomology_one_holomorphicStructureSheafModules_sphere,
+    finrank_cechCohomology_of_isZero_sections _
+      (fun _ ↦ ModuleCat.isZero_of_subsingleton (ModuleCat.of ℂ PUnit)) 0,
+    finrank_cechCohomology_of_isZero_sections _
+      (fun _ ↦ ModuleCat.isZero_of_subsingleton (ModuleCat.of ℂ PUnit)) 1⟩
+
+open Classical in
+/-- **The sequence of `𝒪(-P) → 𝒪` on `ℙ¹` has dimensions `0, 1, 1, 0, 0, 0`.** These are the
+dimensions of `H⁰(𝒪(-P))`, `H⁰(𝒪)`, `H⁰(ℂ_P)`, `H¹(𝒪(-P))`, `H¹(𝒪)` and `H¹(ℂ_P)` in the
+six-term sequence of the point twist `𝒪(-P) → 𝒪(-P + P) = 𝒪`, whose maps are the inclusion,
+`pointTwistGlobalCoefficient`, `pointTwistConnecting` and `pointTwistCohomologyMap`. -/
+example (p : OnePoint ℂ) :
+    Module.finrank ℂ ((divisorSheaf (-WeilDivisor.ofPoint p)).obj.obj (op ⊤)) = 0 ∧
+      Module.finrank ℂ
+        ((divisorSheaf (-WeilDivisor.ofPoint p + WeilDivisor.ofPoint p)).obj.obj (op ⊤)) = 1 ∧
+      Module.finrank ℂ ((cechCohomology (TopCat.of (OnePoint ℂ)) (ModuleCat.{0} ℂ) 0).obj
+        (skyscraperSheaf (X := TopCat.of (OnePoint ℂ)) p (ModuleCat.of ℂ (ULift ℂ))).obj) = 1 ∧
+      Module.finrank ℂ (divisorCechCohomology (-WeilDivisor.ofPoint p) 1) = 0 ∧
+      Module.finrank ℂ
+        (divisorCechCohomology (-WeilDivisor.ofPoint p + WeilDivisor.ofPoint p) 1) = 0 ∧
+      Module.finrank ℂ ((cechCohomology (TopCat.of (OnePoint ℂ)) (ModuleCat.{0} ℂ) 1).obj
+        (skyscraperSheaf (X := TopCat.of (OnePoint ℂ)) p (ModuleCat.of ℂ (ULift ℂ))).obj) = 0 := by
+  refine ⟨?_, ?_, finrank_cechCohomology_zero_skyscraperSheaf p, by simp, by simp,
+    finrank_cechCohomology_succ_skyscraperSheaf p 0⟩ <;>
+  · rw [finrank_divisorSheaf_globalSections_sphere]
+    simp
+
+/-- **On `ℙ¹`, evaluation at `P` is the identity in the constant trivialization.** The map
+`H⁰(𝒪(-P + P)) → ℂ` of the point-twist sequence sends the constant section `c` to `c`. -/
+example (p : OnePoint ℂ) (c : ℂ) :
+    pointTwistGlobalCoefficient (-WeilDivisor.ofPoint p) p
+      ((divisorSheafSectionsEquiv _ ⊤).symm ⟨(fun _ : OnePoint ℂ ↦ c) ∘ Subtype.val,
+        comp_val_mem_divisorSections fun _ _ ↦
+          (isDivisorSectionAt_iff_of_eq_zero (by simp)).2 contMDiffAt_const⟩) = c := by
+  have h₁ : (WeilDivisor.ofPoint p) p = 1 := WeilDivisor.coeff_ofPoint_self p
+  rw [pointTwistGlobalCoefficient_eq_apply (by simp [h₁]), LinearEquiv.apply_symm_apply]
+  rfl
+
+/-- **`𝒪(-2)` on `ℙ¹` has `(h⁰, h¹) = (0, 1)` and `χ = -1 = -2 + 1`, and `𝒪(-1)` has `(0, 0)`.**
+Here `𝒪(-2) = 𝒪(-2P)` and `𝒪(-1) = 𝒪(-P)` for a point `P`. -/
+example (p : OnePoint ℂ) :
+    Module.finrank ℂ ((divisorSheaf ((-2 : ℤ) • WeilDivisor.ofPoint p)).obj.obj (op ⊤)) = 0 ∧
+      Module.finrank ℂ (divisorCechCohomology ((-2 : ℤ) • WeilDivisor.ofPoint p) 1) = 1 ∧
+      (Module.finrank ℂ ((divisorSheaf ((-2 : ℤ) • WeilDivisor.ofPoint p)).obj.obj (op ⊤)) : ℤ) -
+          Module.finrank ℂ (divisorCechCohomology ((-2 : ℤ) • WeilDivisor.ofPoint p) 1) = -1 ∧
+      WeilDivisor.degree ((-2 : ℤ) • WeilDivisor.ofPoint p) + 1 = -1 ∧
+      Module.finrank ℂ ((divisorSheaf (-WeilDivisor.ofPoint p)).obj.obj (op ⊤)) = 0 ∧
+      Module.finrank ℂ (divisorCechCohomology (-WeilDivisor.ofPoint p) 1) = 0 := by
+  rw [finrank_divisorSheaf_globalSections_sphere, finrank_divisorSheaf_globalSections_sphere]
+  simp
 
 end Sphere
 
