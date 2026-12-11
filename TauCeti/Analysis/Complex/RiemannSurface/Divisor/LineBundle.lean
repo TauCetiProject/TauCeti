@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization.Section
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
-import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Trivialization.Ratio
 
 /-!
@@ -100,11 +99,11 @@ of its fibre. -/
 private theorem sectionRatio_smul {t s : ∀ x, L x} {z : X} (hs : s z ≠ 0) :
     sectionRatio t s z • s z = t z := by
   have hz := mem_baseSet_trivializationAt ℂ L z
-  have hne : (trivializationAt ℂ L z ⟨z, s z⟩).2 ≠ 0 := by
-    simpa using ((trivializationAt ℂ L z).linearEquivAt ℂ z hz).map_ne_zero_iff.2 hs
+  have hne : (trivializationAt ℂ L z ⟨z, s z⟩).2 ≠ 0 :=
+    (Trivialization.snd_apply_ne_zero_iff ℂ _ hz).2 hs
   apply ((trivializationAt ℂ L z).linearEquivAt ℂ z hz).injective
-  rw [map_smul, Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_apply,
-    smul_eq_mul, sectionRatio, div_mul_cancel₀ _ hne]
+  rw [Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_apply,
+    Trivialization.snd_apply_mk_smul _ hz, smul_eq_mul, sectionRatio, div_mul_cancel₀ _ hne]
 
 /-- The product of a function `f` and a section `s`, read at `y` in the trivialization at `y`,
 with its removable singularity at `y` filled in. -/
@@ -139,19 +138,6 @@ private theorem eventually_contMDiffAt_extend
   filter_upwards [U.isOpen.mem_nhds hx] with y hy
   exact (contMDiff_mk_iff_extendSection _).1 (contMDiff t) ⟨y, hy⟩
 
-omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω ℂ L 𝓘(ℂ)] in
-/-- Two holomorphic sections over `U` which agree on a punctured neighbourhood of every point of
-`U` are equal. -/
-private theorem holomorphicSections_ext_nhdsNE
-    {t t' : (holomorphicSectionSheaf 𝓘(ℂ) ℂ L).obj.obj (op U)}
-    (h : ∀ x ∈ U, ∀ᶠ y in 𝓝[≠] x, extendSectionByZero ⇑t y = extendSectionByZero ⇑t' y) :
-    t = t' := by
-  have := ChartedSpace.perfectSpace (H := ℂ) (X := X)
-  refine ext fun z ↦ ?_
-  simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
-    ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt
-    ((contMDiff_mk_iff_extendSection _).1 (contMDiff t') z).continuousAt (h z z.property)
-
 /-- A section of `L` whose coordinate in the trivialization at `x` is meromorphic at `x` is
 holomorphic on a punctured neighbourhood of `x`. -/
 theorem eventually_contMDiffAt_mk_of_meromorphicAt {x : X}
@@ -173,8 +159,7 @@ theorem eventually_ne_zero_of_meromorphicOrderAt_ne_top {x : X}
   filter_upwards [hs.eventually_ne_zero ho, nhdsWithin_le_nhds
     ((trivializationAt ℂ L x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℂ L x))]
     with y hy hyb h
-  rw [h, ← Trivialization.linearEquivAt_apply (R := ℂ) _ _ hyb, map_zero] at hy
-  exact hy rfl
+  exact hy ((Trivialization.snd_apply_eq_zero_iff ℂ _ hyb).2 h)
 
 variable (hs : ∀ x, MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x)
   (hD : ∀ x, meromorphicOrderAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x = D x)
@@ -330,14 +315,15 @@ def holomorphicSectionsEquivDivisorSections (U : Opens X) :
     refine smul_left_injective ℂ hne ?_
     simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul] at hct ⊢
     rw [hct, mul_smul, ht, holomorphicSectionSheaf.smul_apply]
-  left_inv t := holomorphicSections_ext_nhdsNE fun x hx ↦ by
-    filter_upwards [multiplyValue_extend_eventuallyEq hs (divideSection hs hD t) hx,
-      toDivisorSection_sectionRatio_smul_eventuallyEq hs hD t hx,
-      nhdsWithin_le_nhds (U.isOpen.mem_nhds hx)] with y h₁ h₂ hyU
-    rw [extendSectionByZero_of_mem _ hyU, multiplySection_apply]
-    refine h₁.trans (Eq.trans ?_ h₂)
-    congr 1
-    exact Subtype.val_injective.extend_apply (divideSection hs hD t).val 0 ⟨y, hyU⟩
+  left_inv t := haveI := ChartedSpace.perfectSpace (H := ℂ) (X := X)
+    holomorphicSectionSheaf.ext_nhdsNE fun x hx ↦ by
+      filter_upwards [multiplyValue_extend_eventuallyEq hs (divideSection hs hD t) hx,
+        toDivisorSection_sectionRatio_smul_eventuallyEq hs hD t hx,
+        nhdsWithin_le_nhds (U.isOpen.mem_nhds hx)] with y h₁ h₂ hyU
+      rw [extendSectionByZero_of_mem _ hyU, multiplySection_apply]
+      refine h₁.trans (Eq.trans ?_ h₂)
+      congr 1
+      exact Subtype.val_injective.extend_apply (divideSection hs hD t).val 0 ⟨y, hyU⟩
   right_inv f := divisorSections_ext_nhdsNE fun x ↦ by
     filter_upwards [divideSection_smul_eventuallyEq hs hD (multiplySection hs hD f) x,
       multiplySection_eventuallyEq hs hD f x, eventually_apply_ne_zero hs hD x]

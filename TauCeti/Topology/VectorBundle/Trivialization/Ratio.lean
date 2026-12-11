@@ -12,9 +12,11 @@ public import TauCeti.Topology.VectorBundle.Trivialization
 
 A linear trivialization of a vector bundle with model fibre the scalar field `𝕜` reads each vector
 of a fibre as a scalar. Changing the trivialization multiplies these scalars in a fibre by one
-nonzero factor, the coordinate change at `1`. So the quotient of the coordinates of two vectors of
-a fibre does not depend on the trivialization (`Bundle.Trivialization.snd_div_snd_eq`): it is a
-function on the bundle, as for the quotient of two sections of a line bundle.
+nonzero factor, the scalar coordinate change
+(`Bundle.Trivialization.apply_coordChangeL_eq_scalarCoordChange_mul`). So the quotient of the
+coordinates of two vectors of a fibre does not depend on the trivialization
+(`Bundle.Trivialization.snd_div_snd_eq`): it is a function on the bundle, as for the quotient of
+two sections of a line bundle.
 -/
 
 public section
@@ -31,10 +33,11 @@ coordinates of two vectors of a fibre. -/
 theorem snd_div_snd_eq (e e' : Trivialization 𝕜 (π 𝕜 E)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜] {b : B}
     (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet) (v w : E b) :
     (e ⟨b, v⟩).2 / (e ⟨b, w⟩).2 = (e' ⟨b, v⟩).2 / (e' ⟨b, w⟩).2 := by
-  have h (a : 𝕜) : e.coordChangeL 𝕜 e' b a = a * e.coordChangeL 𝕜 e' b 1 := by
-    rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  rw [← e.coordChangeL_apply_snd 𝕜 e' (p := ⟨b, v⟩) hb hb',
-    ← e.coordChangeL_apply_snd 𝕜 e' (p := ⟨b, w⟩) hb hb', h, h (e ⟨b, w⟩).2,
-    mul_div_mul_right _ _ (by simp)]
+  -- the coordinates in `e'` are those in `e` times the scalar coordinate change
+  set q := ContinuousLinearEquiv.refl 𝕜 𝕜
+  have h (u : E b) : (e' ⟨b, u⟩).2 = e.scalarCoordChange e' q q b * (e ⟨b, u⟩).2 := by
+    rw [← e.coordChangeL_apply_snd 𝕜 e' (p := ⟨b, u⟩) hb hb']
+    exact e.apply_coordChangeL_eq_scalarCoordChange_mul e' q q b _
+  rw [h v, h w, mul_div_mul_left _ _ (e.scalarCoordChange_ne_zero e' q q b)]
 
 end Bundle.Trivialization

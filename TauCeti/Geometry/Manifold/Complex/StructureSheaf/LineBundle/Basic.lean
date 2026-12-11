@@ -66,8 +66,9 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
   `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
   set covered by the family.
-* `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`: over a base without isolated points,
-  sections over an open set that agree off one point are equal.
+* `TauCeti.holomorphicSectionSheaf.ext_nhdsNE`, `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`:
+  over a base without isolated points, sections over an open set that agree on a punctured
+  neighbourhood of every point, or off one point, are equal.
 * `Bundle.Trivialization.sectionEval_surjective`: in a holomorphic frame, sections over an open
   set in the frame domain take every value in each fibre.
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
@@ -240,6 +241,19 @@ theorem ext {U : (Opens (TopCat.of X))ᵒᵖ} {s t : (holomorphicSectionSheaf I 
 theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionSheaf I F V).obj.obj U) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
+
+/-- Over a base without isolated points, two sections of the sheaf over an open set whose
+extensions by zero agree on a punctured neighbourhood of every point of the set are equal: at each
+point both values are limits along the punctured neighbourhood
+(`Bundle.apply_eq_of_eventually_nhdsNE`). -/
+theorem ext_nhdsNE [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
+    {s t : (holomorphicSectionSheaf I F V).obj.obj U}
+    (h : ∀ x ∈ unop U, ∀ᶠ y in 𝓝[≠] x, extendSectionByZero ⇑s y = extendSectionByZero ⇑t y) :
+    s = t :=
+  ext fun z ↦ by
+    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt (h z z.property)
 
 /-- Over a base without isolated points, two sections of the sheaf over an open set that agree
 off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`; both
