@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.Specification
+import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz
 import Mathlib.Data.Finset.CastCard
 
@@ -21,10 +22,11 @@ coefficient `c_{ij}` of its Gibbsian specification is at most half the summed os
 the spin at `i` under the single-site kernel at `i` is the Boltzmann law of the energies
 `H_{i}(ω^s)` of the configurations `ω^s` equal to `ω` except for the spin `s` at `i`; changing `ω`
 at `j` moves each of these energies by at most `δ = ∑_{B ∋ i, j} δ(Φ_B)`, and a Boltzmann law moves
-by at most `δ / 2` in total variation when its energies move by at most `δ`
-(the imported `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le`). The imported identity
-`TauCeti.Specification.dobrushinCoeff_self` gives `c_{ii} = 0`, so summing over `j` counts each set
-`B ∋ i` once for each of its other `|B| - 1` sites
+by at most `tanh (δ / 2) ≤ δ / 2` in total variation when its energies move by at most `δ`
+(the imported `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le_tanh`), which gives the sharper bound
+`c_{ij} ≤ tanh (½ ∑_{B ∋ i, j} δ(Φ_B))` (`TauCeti.Potential.dobrushinCoeff_gibbsKernel_le_tanh`).
+The imported identity `TauCeti.Specification.dobrushinCoeff_self` gives `c_{ii} = 0`, so summing
+over `j` counts each set `B ∋ i` once for each of its other `|B| - 1` sites
 (`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`), provided the weighted oscillation
 series `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is summable.
 
@@ -38,6 +40,8 @@ on the full shift
 
 ## Main statements
 
+* `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le_tanh`:
+  `c_{ij} ≤ tanh (½ ∑_{B ∋ i, j} δ(Φ_B))`.
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`: `c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
 * `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`:
   `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, assuming the weighted oscillation series
@@ -80,12 +84,12 @@ section Dobrushin
 variable [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S] [Countable I]
   (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace S]
 
-/-- **Dobrushin's coefficient of the specification of a potential on the full shift**: `c_{ij}` is
-at most half
-the summed oscillations of the energies of the sets containing both `i` and `j`. -/
-theorem dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i j : I) :
+/-- **Dobrushin's coefficient of the specification of a potential on the full shift, sharp
+form**: `c_{ij}` is at most the hyperbolic tangent of half the summed oscillations of the energies
+of the sets containing both `i` and `j`. -/
+theorem dobrushinCoeff_gibbsKernel_le_tanh (hΦ : Φ.IsAbsSummable) (i j : I) :
     dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
-      ENNReal.ofReal ((1 / 2) * ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B) := by
+      ENNReal.ofReal (Real.tanh ((1 / 2) * ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B)) := by
   classical
   have := Fintype.ofFinite S
   refine dobrushinCoeff_le fun ω ω' hωω' A _ ↦ ?_
@@ -113,9 +117,19 @@ theorem dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i j : I) :
     gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ A.toFinset.measurableSet,
     gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ A.toFinset.measurableSet,
     ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ((abs_sum_exp_div_sub_sum_exp_div_le
-    (fun s ↦ abs_le.1 (hH s)) _).trans ?_)
-  linarith
+  refine ENNReal.ofReal_le_ofReal ((abs_sum_exp_div_sub_sum_exp_div_le_tanh
+    (fun s ↦ abs_le.1 (hH s)) _).trans_eq ?_)
+  congr 1
+  ring
+
+/-- **Dobrushin's coefficient of the specification of a potential on the full shift**: `c_{ij}` is
+at most half
+the summed oscillations of the energies of the sets containing both `i` and `j`. -/
+theorem dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i j : I) :
+    dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
+      ENNReal.ofReal ((1 / 2) * ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B) :=
+  (dobrushinCoeff_gibbsKernel_le_tanh Γ hΦ i j).trans <| ENNReal.ofReal_le_ofReal <|
+    Real.tanh_le_self <| mul_nonneg (by norm_num) <| tsum_nonneg fun _ ↦ Φ.osc_nonneg _
 
 /-- **Dobrushin's row sums for a potential on the full shift**:
 `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, since

@@ -18,6 +18,7 @@ import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -70,6 +71,9 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 
 * `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le` — finite Boltzmann event probabilities change
   by at most one quarter of the width of the changes in their log weights.
+* `Real.abs_sigmoid_sub_sigmoid_le_tanh`, `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le_tanh` —
+  the sharp forms: the sigmoid changes by at most `tanh (|x - y| / 4)`, and the Boltzmann event
+  probabilities by at most the hyperbolic tangent of that quarter width.
 * `TauCeti.norm_toContinuousLinearMap_toLin'_softmaxJacobian`: for a probability vector `p`, the
   sup-norm operator norm of `softmaxJacobian p` is the sup norm of `i ↦ 2 p_i (1 - p_i)`.
 * `TauCeti.norm_toContinuousLinearMap_toLin'_softmaxJacobian_le`: that operator norm is at most
@@ -94,8 +98,9 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 ## Implementation notes
 
 For a nonempty event with nonempty complement, its Boltzmann probability is the sigmoid of
-its log-odds. Log-sum-exp stability and the sigmoid's Lipschitz bound therefore control changes
-of these probabilities. The empty and full events are handled directly.
+its log-odds. Log-sum-exp stability and the modulus of continuity `tanh (|x - y| / 4)` of the
+sigmoid therefore control changes of these probabilities; the linear bound follows from
+`tanh t ≤ t`. The empty and full events are handled directly.
 
 ## References
 
@@ -114,23 +119,55 @@ noncomputable section
 
 namespace TauCeti
 
-/-- **Boltzmann probabilities under a change of energies.** If the changes `f s - g s` of
-log weights lie in `[l, u]`, the normalized exponential probabilities of every event differ
-by at most `(u - l) / 4`. In particular a symmetric bound `δ` gives `δ / 2`, while a common
-shift has no effect on the probabilities. -/
-theorem abs_sum_exp_div_sub_sum_exp_div_le {ι : Type*} [Fintype ι] [Nonempty ι] {f g : ι → ℝ}
-    {l u : ℝ} (h : ∀ s, l ≤ f s - g s ∧ f s - g s ≤ u) (A : Finset ι) :
+/-- **The sigmoid under a change of argument.** `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`,
+with equality when `x + y = 0`. Since `tanh t ≤ t` for `t ≥ 0`, this sharpens the Lipschitz
+bound `TauCeti.lipschitzWith_sigmoid`. -/
+theorem _root_.Real.abs_sigmoid_sub_sigmoid_le_tanh (x y : ℝ) :
+    |Real.sigmoid x - Real.sigmoid y| ≤ Real.tanh (|x - y| / 4) := by
+  wlog hxy : y ≤ x generalizing x y
+  · rw [abs_sub_comm, abs_sub_comm x]
+    exact this y x (le_of_not_ge hxy)
+  rw [abs_of_nonneg (sub_nonneg.2 (Real.sigmoid_le hxy)), abs_of_nonneg (sub_nonneg.2 hxy)]
+  -- With `a = exp (-x)` and `s = exp ((x - y) / 4)`, `exp (-y) = a s ^ 4` and
+  -- `tanh ((x - y) / 4) = (s ^ 2 - 1) / (s ^ 2 + 1)`.
+  have ha : 0 < Real.exp (-x) := Real.exp_pos _
+  have hs : 1 ≤ Real.exp ((x - y) / 4) := Real.one_le_exp (by linarith)
+  have hy : Real.exp (-y) = Real.exp (-x) * Real.exp ((x - y) / 4) ^ 4 := by
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]
+    congr 1
+    push_cast
+    ring
+  have ht : Real.tanh ((x - y) / 4) =
+      (Real.exp ((x - y) / 4) ^ 2 - 1) / (Real.exp ((x - y) / 4) ^ 2 + 1) := by
+    rw [Real.tanh_eq, Real.exp_neg]
+    field_simp
+  rw [Real.sigmoid_def, Real.sigmoid_def, hy, ht]
+  generalize Real.exp (-x) = a at ha ⊢
+  generalize Real.exp ((x - y) / 4) = s at hs ⊢
+  rw [inv_sub_inv (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
+  -- The difference of the two sides is `(s ^ 2 - 1) (a s ^ 2 - 1) ^ 2 ≥ 0`.
+  have h1 : 0 ≤ s ^ 2 - 1 := by nlinarith
+  nlinarith [mul_nonneg h1 (sq_nonneg (a * s ^ 2 - 1))]
+
+/-- **Boltzmann probabilities under a change of energies, sharp form.** If the changes
+`f s - g s` of log weights lie in `[l, u]`, the normalized exponential probabilities of every
+event differ by at most `tanh ((u - l) / 4)`. In particular a symmetric bound `δ` gives
+`tanh (δ / 2)`. Since `tanh t ≤ t` for `t ≥ 0`, this sharpens
+`TauCeti.abs_sum_exp_div_sub_sum_exp_div_le`. -/
+theorem abs_sum_exp_div_sub_sum_exp_div_le_tanh {ι : Type*} [Fintype ι] [Nonempty ι]
+    {f g : ι → ℝ} {l u : ℝ} (h : ∀ s, l ≤ f s - g s ∧ f s - g s ≤ u) (A : Finset ι) :
     |(∑ s ∈ A, Real.exp (f s)) / ∑ s, Real.exp (f s) -
-        (∑ s ∈ A, Real.exp (g s)) / ∑ s, Real.exp (g s)| ≤ (u - l) / 4 := by
+        (∑ s ∈ A, Real.exp (g s)) / ∑ s, Real.exp (g s)| ≤ Real.tanh ((u - l) / 4) := by
   classical
   have hlu : l ≤ u := (h (Classical.arbitrary ι)).1.trans (h (Classical.arbitrary ι)).2
+  have h₀ : 0 ≤ Real.tanh ((u - l) / 4) := Real.tanh_nonneg_iff.2 (by linarith)
   rcases A.eq_empty_or_nonempty with rfl | hA
-  · simpa using (by linarith : (0 : ℝ) ≤ (u - l) / 4)
+  · simpa using h₀
   rcases Aᶜ.eq_empty_or_nonempty with hAc | hAc
   · rw [(Finset.compl_eq_empty_iff A).1 hAc,
       div_self (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne',
       div_self (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne']
-    simpa using (by linarith : (0 : ℝ) ≤ (u - l) / 4)
+    simpa using h₀
   -- The Boltzmann probability of `A` is the sigmoid of the log-odds of `A`.
   have hσ (F : ι → ℝ) : (∑ s ∈ A, Real.exp (F s)) / ∑ s, Real.exp (F s) =
       Real.sigmoid (Real.log (∑ s ∈ A, Real.exp (F s)) - Real.log (∑ s ∈ Aᶜ, Real.exp (F s))) := by
@@ -141,11 +178,7 @@ theorem abs_sum_exp_div_sub_sum_exp_div_le {ι : Type*} [Fintype ι] [Nonempty �
     field_simp
     ring
   rw [hσ f, hσ g]
-  have hL := TauCeti.lipschitzWith_sigmoid.dist_le_mul
-    (Real.log (∑ s ∈ A, Real.exp (f s)) - Real.log (∑ s ∈ Aᶜ, Real.exp (f s)))
-    (Real.log (∑ s ∈ A, Real.exp (g s)) - Real.log (∑ s ∈ Aᶜ, Real.exp (g s)))
-  simp only [Real.dist_eq, NNReal.coe_inv, NNReal.coe_ofNat] at hL
-  refine hL.trans ?_
+  refine (Real.abs_sigmoid_sub_sigmoid_le_tanh _ _).trans (Real.tanh_strictMono.monotone ?_)
   have h₁ := A.log_sum_exp_sub_log_sum_exp_mem_Icc hA (fun s _ ↦ h s)
   have h₂ := Aᶜ.log_sum_exp_sub_log_sum_exp_mem_Icc hAc (fun s _ ↦ h s)
   have hdiff : |(Real.log (∑ s ∈ A, Real.exp (f s)) - Real.log (∑ s ∈ A, Real.exp (g s))) -
@@ -153,9 +186,18 @@ theorem abs_sum_exp_div_sub_sum_exp_div_le {ι : Type*} [Fintype ι] [Nonempty �
     rw [abs_le]
     constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
   rw [sub_sub_sub_comm]
-  calc
-    _ ≤ 4⁻¹ * (u - l) := mul_le_mul_of_nonneg_left hdiff (by norm_num)
-    _ = _ := by ring
+  exact div_le_div_of_nonneg_right hdiff (by norm_num)
+
+/-- **Boltzmann probabilities under a change of energies.** If the changes `f s - g s` of
+log weights lie in `[l, u]`, the normalized exponential probabilities of every event differ
+by at most `(u - l) / 4`. In particular a symmetric bound `δ` gives `δ / 2`, while a common
+shift has no effect on the probabilities. -/
+theorem abs_sum_exp_div_sub_sum_exp_div_le {ι : Type*} [Fintype ι] [Nonempty ι] {f g : ι → ℝ}
+    {l u : ℝ} (h : ∀ s, l ≤ f s - g s ∧ f s - g s ≤ u) (A : Finset ι) :
+    |(∑ s ∈ A, Real.exp (f s)) / ∑ s, Real.exp (f s) -
+        (∑ s ∈ A, Real.exp (g s)) / ∑ s, Real.exp (g s)| ≤ (u - l) / 4 :=
+  (abs_sum_exp_div_sub_sum_exp_div_le_tanh h A).trans <| Real.tanh_le_self <| by
+    linarith [(h (Classical.arbitrary ι)).1.trans (h (Classical.arbitrary ι)).2]
 
 open Matrix
 

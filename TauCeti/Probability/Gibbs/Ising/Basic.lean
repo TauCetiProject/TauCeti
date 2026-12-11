@@ -36,6 +36,8 @@ FKG and Holley inequalities of `TauCeti.Potential.gibbsDistribution`.
 ## Main results
 
 * `TauCeti.isAbsSummable_isingPotential`, `TauCeti.isSubmodular_isingPotential`.
+* `TauCeti.adj_and_eq_pair_of_isingPotential_ne_zero`: a set of nonzero energy containing two
+  distinct sites `i` and `j` is the nearest-neighbour pair `{i, j}`.
 * `TauCeti.isIsingGibbs_iff`: the Gibbs measures are the probability measures satisfying the
   integrated DLR equations for the Ising kernels.
 * `TauCeti.isingKernel_fkg`: the FKG inequality `E[f] E[g] ≤ E[f g]` for functions nondecreasing
@@ -163,6 +165,22 @@ theorem abs_sub_le_one_of_isingPotential_ne_zero {B : Finset (Site d)}
   · obtain rfl := mem_singleton.1 hx
     obtain rfl := mem_singleton.1 hy
     simp
+  · exact absurd h₀ hB
+
+/-- A set of sites containing two distinct sites `i` and `j` has nonzero Ising energy only if
+it is the nearest-neighbour pair `{i, j}`. -/
+theorem adj_and_eq_pair_of_isingPotential_ne_zero {B : Finset (Site d)}
+    (hB : isingPotential d β h B ≠ 0) {i j : Site d} (hij : i ≠ j) (hi : i ∈ B) (hj : j ∈ B) :
+    (latticeGraph d).Adj i j ∧ B = {i, j} := by
+  rcases exists_eq_pair_or_exists_eq_singleton_or_isingPotential_eq_zero d β h B with
+    ⟨a, b, rfl, hab⟩ | ⟨a, rfl⟩ | h₀
+  · simp only [mem_insert, mem_singleton] at hi hj
+    rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
+    · exact absurd rfl hij
+    · exact ⟨hab, rfl⟩
+    · exact ⟨hab.symm, pair_comm _ _⟩
+    · exact absurd rfl hij
+  · exact absurd ((mem_singleton.1 hi).trans (mem_singleton.1 hj).symm) hij
   · exact absurd h₀ hB
 
 variable (d β h) in
