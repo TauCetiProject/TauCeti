@@ -524,7 +524,7 @@ lemma eventually_nonsingular_toAffine_chartAtInfinity (hl₀ : l₀ ∈ L.lattic
         ![2 * (℘[L] z / ℘'[L] z), 1, 2 * (℘'[L] z)⁻¹] ∧
       Projective.Point.toAffine L.weierstrassCurve.toProjective
         ![2 * (℘[L] z / ℘'[L] z), 1, 2 * (℘'[L] z)⁻¹] = L.weierstrassPoint z := by
-  filter_upwards [eventually_nhdsWithin_iff.mp (L.eventually_derivWeierstrassP_ne_zero hl₀)]
+  filter_upwards [eventually_nhdsWithin_iff.mp (L.eventually_derivWeierstrassP_ne_zero l₀)]
     with z hz
   refine L.nonsingular_toAffine_chartAtInfinity ?_
   rcases eq_or_ne z l₀ with rfl | hne

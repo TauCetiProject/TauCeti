@@ -82,7 +82,7 @@ of order `3` at `0`, so it does not vanish near `0`. -/
 theorem eventually_codiscrete_derivWeierstrassP_ne_zero (L : PeriodPair) :
     ∀ᶠ z in codiscrete ℂ, L.derivWeierstrassP z ≠ 0 :=
   L.meromorphic_derivWeierstrassP.eventually_codiscrete_ne_zero
-    (L.eventually_derivWeierstrassP_ne_zero (zero_mem _))
+    (L.eventually_derivWeierstrassP_ne_zero 0)
 
 namespace IsEllipticFunction
 
