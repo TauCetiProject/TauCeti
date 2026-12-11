@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 public import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import Mathlib.Algebra.CharP.Frobenius
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 
