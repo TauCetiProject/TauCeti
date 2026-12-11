@@ -81,6 +81,7 @@ theorem continuous_of_continuous_toComplexEnd_apply {X : Type*} [TopologicalSpac
   · exact continuous_im.comp' h1 -- entry `(1, 0)`: `(L 1).im`
   · exact continuous_im.comp' hI -- entry `(1, 1)`: `(L I).im`
 
+/-- The coefficient `a` of `T z = a z + b conj z` depends continuously on `T`. -/
 theorem continuous_complexCoeff_toComplexEnd :
     Continuous fun T : GLPos (Fin 2) ℝ ↦ LinearMap.complexCoeff (toComplexEnd T) := by
   simp_rw [LinearMap.complexCoeff_def]
@@ -88,16 +89,22 @@ theorem continuous_complexCoeff_toComplexEnd :
   exact ((continuous_toComplexEnd_apply 1).sub
     (continuous_const.mul (continuous_toComplexEnd_apply I))).div_const 2
 
+/-- The coefficient `b` of `T z = a z + b conj z` depends continuously on `T`. -/
+theorem continuous_conjCoeff_toComplexEnd :
+    Continuous fun T : GLPos (Fin 2) ℝ ↦ LinearMap.conjCoeff (toComplexEnd T) := by
+  simp_rw [LinearMap.conjCoeff_def]
+  -- The combinators produce the same function up to beta reduction.
+  exact ((continuous_toComplexEnd_apply 1).add
+    (continuous_const.mul (continuous_toComplexEnd_apply I))).div_const 2
+
+/-- The Beltrami coefficient `b / a` of `T z = a z + b conj z` depends continuously on `T`. -/
 theorem continuous_beltramiCoeff_toComplexEnd :
     Continuous fun T : GLPos (Fin 2) ℝ ↦
       LinearMap.beltramiCoeff (toComplexEnd T) (det_toComplexEnd_pos T) := by
   refine continuous_induced_rng.2 ?_
-  simp_rw [Function.comp_def, LinearMap.beltramiCoeff_def, LinearMap.conjCoeff_def]
-  -- The combinators produce the same function up to beta reduction.
-  exact (((continuous_toComplexEnd_apply 1).add
-    (continuous_const.mul (continuous_toComplexEnd_apply I))).div_const 2).div
-      continuous_complexCoeff_toComplexEnd
-        fun T ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)
+  simp_rw [Function.comp_def, LinearMap.beltramiCoeff_def]
+  exact continuous_conjCoeff_toComplexEnd.div continuous_complexCoeff_toComplexEnd
+    fun T ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)
 
 /-- `GL⁺(2, ℝ)` through the coefficients `(a, μ)` of `T z = a (z + μ conj z)`: a homeomorphism
 onto `ℂ^× × 𝔻`. -/
@@ -105,24 +112,22 @@ def coeffHomeomorph : GLPos (Fin 2) ℝ ≃ₜ {z : ℂ // z ≠ 0} × Metric.ba
   toFun T := (⟨LinearMap.complexCoeff (toComplexEnd T),
       LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)⟩,
     LinearMap.beltramiCoeff _ (det_toComplexEnd_pos T))
-  invFun p := ofComplexEnd _ (TauCeti.det_lmul_mul_wirtingerPartsCLM_one_pos p.1.property p.2)
-  left_inv T := toComplexEnd_injective <| by
-    rw [toComplexEnd_ofComplexEnd, LinearMap.lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff]
-  right_inv p := Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
+  invFun p := ofComplexEnd _
+    (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property (mem_ball_zero_iff.1 p.2.property))
+  left_inv T := by simp
+  right_inv p := by simp
   continuous_toFun :=
     (continuous_complexCoeff_toComplexEnd.subtype_mk _).prodMk
       continuous_beltramiCoeff_toComplexEnd
-  continuous_invFun := continuous_of_continuous_toComplexEnd_apply
-    (by
-      simp only [toComplexEnd_ofComplexEnd, mul_apply_eq_comp, ContinuousLinearMap.coe_coe,
-        TauCeti.wirtingerPartsCLM_apply, smul_eq_mul,
-        Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', map_one]
-      fun_prop)
-    (by
-      simp only [toComplexEnd_ofComplexEnd, mul_apply_eq_comp, ContinuousLinearMap.coe_coe,
-        TauCeti.wirtingerPartsCLM_apply, smul_eq_mul,
-        Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', conj_I]
-      fun_prop)
+  continuous_invFun := by
+    -- The action of `(a, μ)` on `ℂ` is `z ↦ a z + a μ conj z`, continuous in `(a, μ)`.
+    have h (z : ℂ) : Continuous fun p : {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1 ↦
+        toComplexEnd (ofComplexEnd _ (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property
+          (mem_ball_zero_iff.1 p.2.property))) z := by
+      simp_rw [toComplexEnd_ofComplexEnd, LinearMap.mul_mul_wirtingerPartsCLM, mul_one,
+        ContinuousLinearMap.coe_coe]
+      exact (Continuous.wirtingerPartsCLM (by fun_prop) (by fun_prop)).clm_apply continuous_const
+    exact continuous_of_continuous_toComplexEnd_apply (h 1) (h I)
 
 @[simp]
 theorem coeffHomeomorph_apply (T : GLPos (Fin 2) ℝ) :
@@ -135,7 +140,8 @@ theorem coeffHomeomorph_apply (T : GLPos (Fin 2) ℝ) :
 @[simp]
 theorem coeffHomeomorph_symm_apply (p : {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1) :
     coeffHomeomorph.symm p =
-      ofComplexEnd _ (TauCeti.det_lmul_mul_wirtingerPartsCLM_one_pos p.1.property p.2) :=
+      ofComplexEnd _ (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property
+        (mem_ball_zero_iff.1 p.2.property)) :=
   (rfl)
 
 end Matrix.GLPos
@@ -182,9 +188,18 @@ theorem projContinuousHom_toMonoidHom : projContinuousHom.toMonoidHom = projHom 
 
 @[simp]
 theorem coe_projContinuousHom : ⇑projContinuousHom = proj :=
+  -- `projContinuousHom` has the underlying map of `projHom`, by definition.
   coe_projHom
 
 /-! ### The parametrization by `ℂ` and the unit disc -/
+
+/-- The matrix of `ofComplex λ * beltrami μ` has the coefficients `(exp (-iπλ), μ)`. -/
+theorem proj_ofComplex_mul_beltrami (l : ℂ) (μ : Metric.ball (0 : ℂ) 1) :
+    (ofComplex l * beltrami μ).proj =
+      Matrix.GLPos.coeffHomeomorph.symm (⟨exp (-(π : ℂ) * l * I), Complex.exp_ne_zero _⟩, μ) := by
+  refine Matrix.GLPos.toComplexEnd_injective ?_
+  rw [toComplexEnd_proj_ofComplex_mul_beltrami, Matrix.GLPos.coeffHomeomorph_symm_apply,
+    Matrix.GLPos.toComplexEnd_ofComplexEnd]
 
 /-- **Coordinates on the cover.** `(λ, μ) ↦ ofComplex λ * beltrami μ` is a homeomorphism from
 `ℂ × 𝔻` onto the cover. -/
@@ -193,10 +208,9 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
   continuous_toFun := by
     rw [Equiv.toFun_as_coe, funext coordEquiv_apply]
     refine isEmbedding_toProd.continuous_iff.2 (Continuous.prodMk ?_ ?_)
-    · refine Matrix.GLPos.continuous_of_continuous_toComplexEnd_apply ?_ ?_ <;>
-        simp only [toComplexEnd_proj_ofComplex_mul_beltrami, mul_apply_eq_comp,
-          ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, smul_eq_mul,
-          Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] <;> fun_prop
+    · simp_rw [proj_ofComplex_mul_beltrami]
+      exact Matrix.GLPos.coeffHomeomorph.symm.continuous.comp
+        ((Continuous.subtype_mk (by fun_prop) _).prodMk continuous_snd)
     · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
       simp only [Function.uncurry_def, phaseMap_mul, ofComplex_phaseMap, beltrami_phaseMap]
       -- By definition `(f * g) φ = f (g φ)` and `translate (ofAdd x) φ = x + φ`.
@@ -233,29 +247,22 @@ theorem coordHomeomorph_symm_apply (g : GL2PlusCover) : coordHomeomorph.symm g =
 /-- The embedding of `ℂ` is continuous. -/
 theorem continuous_ofComplex : Continuous ofComplex := by
   have h := coordHomeomorph.continuous.comp
-    (continuous_id.prodMk (continuous_const (y := (⟨0, Metric.mem_ball_self one_pos⟩ :
-      Metric.ball (0 : ℂ) 1))))
+    (continuous_id.prodMk (continuous_const (y := (0 : Metric.ball (0 : ℂ) 1))))
   simpa [Function.comp_def, coordHomeomorph_apply, beltrami_zero] using h
 
 /-! ### Topological properties -/
 
-/-- The product `ℂ × 𝔻`, as the open convex set `univ ×ˢ 𝔻` of `ℂ × ℂ`. -/
-private def discProdHomeomorph :
-    ↥((Set.univ : Set ℂ) ×ˢ Metric.ball (0 : ℂ) 1) ≃ₜ ℂ × Metric.ball (0 : ℂ) 1 :=
-  (Homeomorph.Set.prod (Set.univ : Set ℂ) (Metric.ball (0 : ℂ) 1)).trans
-    ((Homeomorph.Set.univ ℂ).prodCongr (Homeomorph.refl _))
-
-/-- The cover is locally equiconnected: it is homeomorphic to an open subset of `ℂ × ℂ`. -/
+/-- The cover is locally equiconnected: it embeds openly in `ℂ × ℂ`, as `ℂ × 𝔻`. -/
 instance instLocallyEquiconnectedSpace : LocallyEquiconnectedSpace GL2PlusCover :=
-  haveI := (isOpen_univ.prod (Metric.isOpen_ball (x := (0 : ℂ)) (ε := 1)))
-    |>.locallyEquiconnectedSpace (X := ℂ × ℂ)
-  (discProdHomeomorph.trans coordHomeomorph).locallyEquiconnectedSpace
+  ((IsOpenEmbedding.id.prodMap
+    (Metric.isOpen_ball (x := (0 : ℂ)) (ε := 1)).isOpenEmbedding_subtypeVal).comp
+      coordHomeomorph.symm.isOpenEmbedding).locallyEquiconnectedSpace
 
-/-- The cover is contractible: it is homeomorphic to a convex subset of `ℂ × ℂ`. -/
+/-- The cover is contractible: it is homeomorphic to `ℂ × 𝔻`, a product of convex sets. -/
 instance instContractibleSpace : ContractibleSpace GL2PlusCover :=
-  haveI := ((convex_univ : Convex ℝ (Set.univ : Set ℂ)).prod (convex_ball (0 : ℂ) 1))
-    |>.contractibleSpace ⟨(0, 0), Set.mem_univ _, Metric.mem_ball_self one_pos⟩
-  (discProdHomeomorph.trans coordHomeomorph).symm.contractibleSpace
+  haveI : ContractibleSpace (Metric.ball (0 : ℂ) 1) :=
+    (convex_ball (0 : ℂ) 1).contractibleSpace ⟨0, Metric.mem_ball_self one_pos⟩
+  coordHomeomorph.symm.contractibleSpace
 
 /-- The cover is simply connected. -/
 instance instSimplyConnectedSpace : SimplyConnectedSpace GL2PlusCover :=
@@ -279,15 +286,13 @@ theorem isCoveringMap_projHom : IsCoveringMap projHom := by
   funext g
   obtain ⟨p, rfl⟩ := coordHomeomorph.surjective g
   simp only [Function.comp_apply, Homeomorph.symm_apply_apply]
-  refine Matrix.GLPos.toComplexEnd_injective ?_
-  rw [coe_projHom, coordHomeomorph_apply, toComplexEnd_proj_ofComplex_mul_beltrami,
-    Matrix.GLPos.coeffHomeomorph_symm_apply, Matrix.GLPos.toComplexEnd_ofComplexEnd]
+  rw [coe_projHom, coordHomeomorph_apply, proj_ofComplex_mul_beltrami]
   simp [E]
 
 private theorem continuous_mul_gl2PlusCover :
     Continuous fun p : GL2PlusCover × GL2PlusCover ↦ p.1 * p.2 := by
   refine isEmbedding_toProd.continuous_iff.2 (Continuous.prodMk ?_ ?_)
-  -- Products are componentwise by definition (`proj_mul`, `phaseMap_mul`).
+  -- Products are componentwise, by definition.
   · exact (continuous_proj.comp continuous_fst).mul (continuous_proj.comp continuous_snd)
   · exact ContinuousMap.continuous_comp'.comp
       (((continuous_snd.comp isEmbedding_toProd.continuous).comp continuous_snd).prodMk

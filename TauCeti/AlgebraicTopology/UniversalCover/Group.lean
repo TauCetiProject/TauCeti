@@ -63,8 +63,8 @@ for every topological group `G`: conjugating a loop `γ` by a path `α` from `1`
   group `G`.
 * `TauCeti.UniversalCover.discreteTopology_ker_projHom`: its kernel is discrete.
 * `IsCoveringMap.continuous_inv_of_monoidHom`: a simply connected, locally path-connected group
-  with continuous multiplication that covers a topological group by a homomorphism has continuous
-  inversion.
+  with continuous multiplication that covers a group with continuous inversion by a homomorphism
+  has continuous inversion.
 * `IsCoveringMap.continuousMulEquivUniversalCover`: a simply connected covering group is
   continuously isomorphic to the universal covering group over the base.
 
@@ -338,10 +338,11 @@ namespace IsCoveringMap
 open TauCeti
 
 /-- A simply connected, locally path-connected group with continuous multiplication that covers a
-topological group by a homomorphism has continuous inversion: it is a topological group. -/
+group with continuous inversion by a homomorphism has continuous inversion: it is a topological
+group. -/
 theorem continuous_inv_of_monoidHom {E G : Type*} [Group E] [TopologicalSpace E]
     [ContinuousMul E] [SimplyConnectedSpace E] [LocallyPathConnectedSpace E] [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {p : E →* G} (hp : IsCoveringMap p) :
+    [TopologicalSpace G] [ContinuousInv G] {p : E →* G} (hp : IsCoveringMap p) :
     Continuous fun e : E ↦ e⁻¹ := by
   let f : C(E, G) := ⟨fun e ↦ (p e)⁻¹, hp.continuous.inv⟩
   obtain ⟨F, ⟨hF₀, hF⟩, -⟩ := hp.existsUnique_continuousMap_lifts f 1 1 (by simp [f])

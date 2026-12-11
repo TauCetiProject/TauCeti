@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Dynamics.Circle.RotationNumber.TranslationNumber
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
-import Mathlib.RingTheory.Complex
 import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Dynamics.Circle.RotationNumber.Displacement
@@ -47,7 +46,7 @@ integers. Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ
 * `TauCeti.IsPhaseLift.inv`: the inverse of a phase lift lifts a left inverse of the map.
 * `TauCeti.isPhaseLift_one_iff`: the phase lifts of the identity are the translations by even
   integers.
-* `TauCeti.isPhaseLift_lmul_exp`: multiplication by `exp (-iπλ)` has the phase lift
+* `TauCeti.isPhaseLift_mul_exp`: multiplication by `exp (-iπλ)` has the phase lift
   `φ ↦ φ - Re λ`.
 * `TauCeti.isPhaseLift_beltramiLift`: for `‖μ‖ < 1`, the map `z ↦ z + μ conj z` has the phase lift
   `φ ↦ φ + arg (1 + μ exp (-2πiφ)) / π`.
@@ -161,19 +160,14 @@ theorem mul (hL : IsPhaseLift L f) (hM : IsPhaseLift M g) : IsPhaseLift (L * M) 
           ring
 
 /-- The inverse of a phase lift of `L` is a phase lift of every left inverse `M` of `L`. -/
-theorem inv (h : IsPhaseLift L f) (hML : M * L = 1) :
-    IsPhaseLift M ↑h.isUnit.unit⁻¹ where
-  strictMono := (CircleDeg1Lift.toOrderIso h.isUnit.unit⁻¹).strictMono
+theorem inv {u : CircleDeg1Liftˣ} (h : IsPhaseLift L u) (hML : M * L = 1) :
+    IsPhaseLift M ↑u⁻¹ where
+  strictMono := (CircleDeg1Lift.toOrderIso u⁻¹).strictMono
   exists_pos_mul_exp ψ := by
-    obtain ⟨m, hm, hLφ⟩ := h.exists_pos_mul_exp ((h.isUnit.unit⁻¹ : CircleDeg1Liftˣ) ψ)
-    -- `f` applied to `f⁻¹ ψ` is `ψ`: the unit of `h.isUnit` has underlying lift `f`.
-    have key (u : CircleDeg1Liftˣ) (hu : (u : CircleDeg1Lift) = f) :
-        f ((u⁻¹ : CircleDeg1Liftˣ) ψ) = ψ := by
-      subst hu
-      exact CircleDeg1Lift.units_apply_inv_apply u ψ
-    rw [key _ h.isUnit.unit_spec] at hLφ
+    obtain ⟨m, hm, hLφ⟩ := h.exists_pos_mul_exp ((u⁻¹ : CircleDeg1Liftˣ) ψ)
+    rw [CircleDeg1Lift.units_apply_inv_apply] at hLφ
     refine ⟨m⁻¹, inv_pos.2 hm, ?_⟩
-    have hM : M (L (exp (↑(π * (h.isUnit.unit⁻¹ : CircleDeg1Liftˣ) ψ) * I))) =
+    have hM : M (L (exp (↑(π * (u⁻¹ : CircleDeg1Liftˣ) ψ) * I))) =
         M ((m : ℝ) • exp (↑(π * ψ) * I)) := by
       rw [hLφ, real_smul]
     rw [← mul_apply_eq_comp, hML, one_apply_eq_self, map_smul, real_smul] at hM
@@ -210,25 +204,22 @@ theorem isPhaseLift_one_iff {f : CircleDeg1Lift} :
     simp only [CircleDeg1Lift.translate_apply]
     linarith
   · rintro ⟨n, rfl⟩
-    refine ⟨CircleDeg1Lift.strictMono_translate _, fun φ ↦ ⟨1, one_pos, ?_⟩⟩
+    refine isPhaseLift_iff.2 fun φ ↦ ⟨1, one_pos, ?_⟩
     rw [CircleDeg1Lift.translate_apply, one_apply_eq_self, ofReal_one, one_mul,
       exp_eq_exp_iff_exists_int]
     exact ⟨-n, by push_cast; ring⟩
 
 /-- Multiplication by `exp (-iπλ)` has the phase lift `φ ↦ φ - Re λ`. -/
-theorem isPhaseLift_lmul_exp (l : ℂ) :
-    IsPhaseLift (Algebra.lmul ℝ ℂ (exp (-(π : ℂ) * l * I)))
-      (CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re))) where
-  strictMono := CircleDeg1Lift.strictMono_translate _
-  exists_pos_mul_exp φ := by
-    refine ⟨Real.exp (π * l.im), Real.exp_pos _, ?_⟩
-    rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', ofReal_exp, ← Complex.exp_add,
-      ← Complex.exp_add]
-    congr 1
-    apply Complex.ext
-    · simp
-    · simp
-      ring
+theorem isPhaseLift_mul_exp (l : ℂ) :
+    IsPhaseLift (LinearMap.mul ℝ ℂ (exp (-(π : ℂ) * l * I)))
+      (CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re))) := by
+  refine isPhaseLift_iff.2 fun φ ↦ ⟨Real.exp (π * l.im), Real.exp_pos _, ?_⟩
+  rw [LinearMap.mul_apply', ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
+  congr 1
+  apply Complex.ext
+  · simp
+  · simp
+    ring
 
 /-! ### Existence of phase lifts -/
 
@@ -281,8 +272,8 @@ theorem isPhaseLift_beltramiLift (μ : Metric.ball (0 : ℂ) 1) :
 theorem exists_isPhaseLift {L : ℂ →ₗ[ℝ] ℂ} (hL : 0 < L.det) :
     ∃ f : CircleDeg1Lift, IsPhaseLift L f := by
   obtain ⟨l, hl⟩ := exists_exp_neg_pi_mul_mul_I_eq (L.complexCoeff_ne_zero hL)
-  have h := (isPhaseLift_lmul_exp l).mul (isPhaseLift_beltramiLift (L.beltramiCoeff hL))
-  rw [hl, L.lmul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL] at h
+  have h := (isPhaseLift_mul_exp l).mul (isPhaseLift_beltramiLift (L.beltramiCoeff hL))
+  rw [hl, L.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff hL] at h
   exact ⟨_, h⟩
 
 end TauCeti
