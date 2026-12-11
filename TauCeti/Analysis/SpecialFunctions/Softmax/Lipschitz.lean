@@ -217,6 +217,16 @@ theorem norm_fderiv_softmax_le (z : ι → ℝ) :
   exact norm_toContinuousLinearMap_toLin'_softmaxJacobian_le (fun j ↦ (softmax_pos z j).le)
     (sum_softmax z)
 
+/-- If the scores `f` vanish outside `s`, then `∑ j, exp (f j)` is `card ι` plus the excesses
+`exp (f j) - 1` over `s`. -/
+private theorem sum_exp_eq_card_add_sum_exp_sub_one {f : ι → ℝ} (s : Finset ι)
+    (hf : ∀ j ∉ s, f j = 0) :
+    ∑ j, Real.exp (f j) = Fintype.card ι + ∑ j ∈ s, (Real.exp (f j) - 1) := by
+  rw [Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by
+      rw [hf j hj, Real.exp_zero, sub_self],
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
+  ring
+
 /-- With at least two coordinates, the `i`-th softmax coordinate at the point whose `i`-th score
 is `log (card ι - 1)` and whose other scores are `0` is `1/2`. -/
 private theorem softmax_single_log_self (hι : 2 ≤ Fintype.card ι) [DecidableEq ι] (i : ι) :
@@ -224,17 +234,11 @@ private theorem softmax_single_log_self (hι : 2 ≤ Fintype.card ι) [Decidable
   have hn : (0 : ℝ) < Fintype.card ι - 1 := by
     rw [sub_pos, Nat.one_lt_cast]
     omega
-  -- `exp (Pi.single i a j) - 1 = Pi.single i (exp a - 1) j`, so the denominator is
-  -- `(exp a - 1) + card ι = 2 (card ι - 1)`.
-  have hsum : ∑ j, Real.exp ((Pi.single i (Real.log (Fintype.card ι - 1)) : ι → ℝ) j) =
-      2 * (Fintype.card ι - 1) := by
-    have h (j : ι) : Real.exp ((Pi.single i (Real.log (Fintype.card ι - 1)) : ι → ℝ) j) =
-        (Pi.single i (Real.exp (Real.log (Fintype.card ι - 1)) - 1) : ι → ℝ) j + 1 := by
-      rw [← Pi.apply_single (fun _ (x : ℝ) ↦ Real.exp x - 1) (fun _ ↦ by simp), sub_add_cancel]
-    simp only [h, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ, ite_true,
-      Real.exp_log hn, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-    ring
-  rw [softmax_apply, hsum, Pi.single_eq_same, Real.exp_log hn]
+  -- the denominator is `card ι + (exp a - 1) = 2 (card ι - 1)`
+  rw [softmax_apply, sum_exp_eq_card_add_sum_exp_sub_one {i}
+      fun j hj ↦ Pi.single_eq_of_ne (Finset.notMem_singleton.1 hj) _,
+    Finset.sum_singleton, Pi.single_eq_same, Real.exp_log hn,
+    show (Fintype.card ι : ℝ) + (Fintype.card ι - 1 - 1) = 2 * (Fintype.card ι - 1) by ring]
   field_simp
 
 /-- **The constant `1/2` is attained.** With at least two coordinates, the derivative of the
@@ -295,33 +299,56 @@ private theorem posSemidef_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, 0 ≤ p
     (fun i _ ↦ mul_nonneg (hp i) (sq_nonneg _)) (fun i _ ↦ le_of_eq (by ring))
   rwa [hp1, one_mul] at h
 
+omit [Fintype ι] in
+/-- The weighted graph of the off-diagonal products `p_i p_j`: the matrix
+`vecMulVec p p - diagonal (p ^ 2)`. -/
+private def offDiagVecMulVec (p : ι → ℝ) : Matrix ι ι ℝ :=
+  vecMulVec p p - diagonal fun i ↦ p i ^ 2
+
+omit [Fintype ι] in
+/-- The entries of `offDiagVecMulVec p` are `0` on the diagonal and `p_i p_j` off it. -/
+private theorem offDiagVecMulVec_apply (p : ι → ℝ) (i j : ι) :
+    offDiagVecMulVec p i j = if i = j then 0 else p i * p j := by
+  by_cases hij : i = j
+  · subst hij
+    simp [offDiagVecMulVec, vecMulVec_apply, sq]
+  · simp [offDiagVecMulVec, vecMulVec_apply, hij]
+
+omit [Fintype ι] in
+/-- For a nonnegative vector `p`, `offDiagVecMulVec p` is a weighted graph. -/
+private theorem isWeightedGraph_offDiagVecMulVec {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i) :
+    IsWeightedGraph (offDiagVecMulVec p) :=
+  ⟨(isSymm_vecMulVec_self p).sub (isSymm_diagonal _), fun i j ↦ by
+    rw [offDiagVecMulVec_apply]
+    split_ifs
+    exacts [le_rfl, mul_nonneg (hp i) (hp j)]⟩
+
+/-- For a probability vector `p`, vertex `i` of `offDiagVecMulVec p` has degree `p_i (1 - p_i)`. -/
+private theorem degree_offDiagVecMulVec {p : ι → ℝ} (hp1 : ∑ i, p i = 1) :
+    WeightedGraph.degree (offDiagVecMulVec p) = fun i ↦ p i * (1 - p i) := by
+  funext i
+  rw [WeightedGraph.degree_def]
+  simp only [offDiagVecMulVec, Matrix.sub_apply, Matrix.vecMulVec_apply, Matrix.diagonal_apply,
+    Finset.sum_sub_distrib, ← Finset.mul_sum, hp1, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  ring
+
 /-- For a probability vector `p`, the gap between `2 ∑ i, p_i (1 - p_i) v_i ^ 2` and the quadratic
-form of `softmaxJacobian p` is the quadratic form of `D + W`, where `W = vecMulVec p p - diagonal
-(p ^ 2)` is the weighted graph of the off-diagonal products `p_i p_j` and `D` is the diagonal
-matrix of its degrees `p_i (1 - p_i)`. -/
+form of `softmaxJacobian p` is the quadratic form of `D + W`, where `W = offDiagVecMulVec p` is
+the weighted graph of the off-diagonal products `p_i p_j` and `D` is the diagonal matrix of its
+degrees `p_i (1 - p_i)`. -/
 private theorem two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct {p : ι → ℝ}
     (hp1 : ∑ i, p i = 1) (v : ι → ℝ) :
     2 * ∑ i, p i * (1 - p i) * v i ^ 2 - softmaxJacobian p *ᵥ v ⬝ᵥ v =
-      v ⬝ᵥ ((diagonal (WeightedGraph.degree (vecMulVec p p - diagonal fun i ↦ p i ^ 2)) +
-        (vecMulVec p p - diagonal fun i ↦ p i ^ 2)) *ᵥ v) := by
-  have hdeg : WeightedGraph.degree (vecMulVec p p - diagonal fun i ↦ p i ^ 2) =
-      fun i ↦ p i * (1 - p i) := by
-    funext i
-    rw [WeightedGraph.degree_def]
-    simp only [Matrix.sub_apply, Matrix.vecMulVec_apply, Matrix.diagonal_apply,
-      Finset.sum_sub_distrib, ← Finset.mul_sum, hp1, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    ring
-  have hM : diagonal (WeightedGraph.degree (vecMulVec p p - diagonal fun i ↦ p i ^ 2)) +
-      (vecMulVec p p - diagonal fun i ↦ p i ^ 2) =
+      v ⬝ᵥ ((diagonal (WeightedGraph.degree (offDiagVecMulVec p)) + offDiagVecMulVec p) *ᵥ v) := by
+  have hM : diagonal (WeightedGraph.degree (offDiagVecMulVec p)) + offDiagVecMulVec p =
       diagonal (fun i ↦ 2 * (p i * (1 - p i))) - softmaxJacobian p := by
     ext i j
-    rw [hdeg]
+    rw [degree_offDiagVecMulVec hp1, Matrix.add_apply, offDiagVecMulVec_apply]
     by_cases hij : i = j
     · subst hij
-      simp only [Matrix.add_apply, Matrix.sub_apply, diagonal_apply_eq, softmaxJacobian_apply,
-        vecMulVec_apply, ↓reduceIte]
+      simp only [Matrix.sub_apply, diagonal_apply_eq, softmaxJacobian_apply, ↓reduceIte]
       ring
-    · simp [softmaxJacobian_apply, vecMulVec_apply, hij]
+    · simp [softmaxJacobian_apply, hij]
   rw [hM, sub_mulVec, dotProduct_sub, dotProduct_comm v (softmaxJacobian p *ᵥ v)]
   congr 1
   simp only [dotProduct, mulVec_diagonal, Finset.mul_sum]
@@ -337,17 +364,7 @@ private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq 
     (h : softmaxJacobian p *ᵥ v ⬝ᵥ v = (∑ i, v i ^ 2) / 2) :
     (∀ i j, i ≠ j → v i + v j = 0) ∧ ∀ i, v i ≠ 0 → p i = 2⁻¹ := by
   have hgap := two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct hp1 v
-  set W : Matrix ι ι ℝ := vecMulVec p p - diagonal fun i ↦ p i ^ 2
-  have hWapply (i j : ι) : W i j = if i = j then 0 else p i * p j := by
-    by_cases hij : i = j
-    · subst hij
-      simp [W, vecMulVec_apply, sq]
-    · simp [W, vecMulVec_apply, hij]
-  have hW : IsWeightedGraph W :=
-    ⟨(isSymm_vecMulVec_self p).sub (isSymm_diagonal _), fun i j ↦ by
-      rw [hWapply]
-      split_ifs
-      exacts [le_rfl, (mul_pos (hp i) (hp j)).le]⟩
+  have hW := isWeightedGraph_offDiagVecMulVec fun i ↦ (hp i).le
   have hPSD := WeightedGraph.posSemidef_diagonal_degree_add hW
   have hdiag : (∑ i, v i ^ 2) / 2 - 2 * ∑ i, p i * (1 - p i) * v i ^ 2 =
       ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := by
@@ -357,14 +374,16 @@ private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq 
   rw [star_trivial] at hoff_nonneg
   have hdiag_nonneg : ∀ i, 0 ≤ (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := fun i ↦ by positivity
   have hdiag_sum := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hdiag_nonneg i
-  have hoff0 : v ⬝ᵥ ((diagonal (WeightedGraph.degree W) + W) *ᵥ v) = 0 := by linarith
+  have hoff0 : v ⬝ᵥ ((diagonal (WeightedGraph.degree (offDiagVecMulVec p)) +
+      offDiagVecMulVec p) *ᵥ v) = 0 := by linarith
   have hdiag0 : ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 = 0 := by linarith
   refine ⟨fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
   · -- `(D + W) v = 0`, so `v` adds to zero along every edge of the complete graph `W`
     have hker := (WeightedGraph.diagonal_degree_add_mulVec_eq_zero_iff hW
-      (fun i ↦ by simp [hWapply]) v).1 (hPSD.dotProduct_mulVec_zero_iff.1 (by rwa [star_trivial]))
+      (fun i ↦ by simp [offDiagVecMulVec_apply]) v).1
+      (hPSD.dotProduct_mulVec_zero_iff.1 (by rwa [star_trivial]))
     refine hker ((WeightedGraph.positiveGraph_adj_of_isSymm hW.symm).2 ⟨hij, ?_⟩)
-    simpa [hWapply, hij] using mul_pos (hp i) (hp j)
+    simpa [offDiagVecMulVec_apply, hij] using mul_pos (hp i) (hp j)
   · have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hdiag_nonneg i).1 hdiag0 i
       (Finset.mem_univ i)
     have h0' : (2 * p i - 1) ^ 2 * v i ^ 2 = 0 := by linarith
@@ -527,10 +546,8 @@ theorem norm_fderiv_softmaxL2_eq_inv_two_iff (x : EuclideanSpace ℝ ι) :
   rw [fderiv_softmaxL2, norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian_eq_inv_two_iff
     (softmax_pos _) (sum_softmax _)]
   refine and_congr_right fun hcard ↦ ?_
-  have hsoftmax : ∀ i j, softmax (WithLp.ofLp x) i = softmax (WithLp.ofLp x) j ↔ x i = x j :=
-    fun i j ↦ by
-      rw [softmax_apply, softmax_apply,
-        div_left_inj₀ (Finset.univ.sum_exp_pos Finset.univ_nonempty _).ne', Real.exp_eq_exp]
+  have hsoftmax (i j : ι) : softmax (WithLp.ofLp x) i = softmax (WithLp.ofLp x) j ↔ x i = x j :=
+    softmax_apply_eq_softmax_apply_iff _ i j
   constructor
   · intro hhalf
     obtain ⟨a, b, hab⟩ := Fintype.exists_pair_of_one_lt_card (by omega : 1 < Fintype.card ι)
@@ -559,24 +576,12 @@ theorem lipschitzWith_softmaxL2 : LipschitzWith 2⁻¹ (softmaxL2 (ι := ι)) :=
 private theorem softmax_single_add_single [DecidableEq ι] {a b : ι} (hab : a ≠ b) (T : ℝ) :
     softmax (Pi.single a T + Pi.single b T) a =
       (2 + ((Fintype.card ι : ℝ) - 2) * Real.exp (-T))⁻¹ := by
-  have h : ∀ j, Real.exp ((Pi.single a T : ι → ℝ) j + (Pi.single b T : ι → ℝ) j) =
-      1 + (Pi.single a (Real.exp T - 1) : ι → ℝ) j + (Pi.single b (Real.exp T - 1) : ι → ℝ) j :=
-    fun j ↦ by
-      by_cases hja : j = a
-      · subst hja
-        simp [hab]
-      · by_cases hjb : j = b
-        · subst hjb
-          simp [hja]
-        · simp [hja, hjb]
-  have hsum : ∑ j, Real.exp ((Pi.single a T + Pi.single b T : ι → ℝ) j) =
-      Fintype.card ι + 2 * (Real.exp T - 1) := by
-    simp only [Pi.add_apply, h, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ,
-      ite_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-    ring
-  have hnum : Real.exp ((Pi.single a T + Pi.single b T : ι → ℝ) a) = Real.exp T := by
-    simp [hab]
-  rw [softmax_apply, hsum, hnum, Real.exp_neg]
+  have ha : (Pi.single a T + Pi.single b T : ι → ℝ) a = T := by simp [hab]
+  have hb : (Pi.single a T + Pi.single b T : ι → ℝ) b = T := by simp [hab.symm]
+  rw [softmax_apply, sum_exp_eq_card_add_sum_exp_sub_one {a, b} fun j hj ↦ by
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
+      simp [hj.1, hj.2],
+    Finset.sum_pair hab, ha, hb, Real.exp_neg]
   have := Real.exp_pos T
   field_simp
   ring
@@ -595,8 +600,8 @@ theorem inv_two_le_of_lipschitzWith_softmaxL2 (hι : 2 ≤ Fintype.card ι) {K :
         WithLp.ofLp x = Pi.single a T + Pi.single b T :=
       ⟨WithLp.toLp 2 _, WithLp.ofLp_toLp _ _⟩
     have hx : softmax (WithLp.ofLp x) a = softmax (WithLp.ofLp x) b := by
-      simp only [hofLp, softmax_apply, Pi.add_apply, Pi.single_eq_same,
-        Pi.single_eq_of_ne' hab, Pi.single_eq_of_ne hab, add_zero, zero_add]
+      rw [softmax_apply_eq_softmax_apply_iff, hofLp]
+      simp [hab, hab.symm]
     rw [← softmax_single_add_single hab T, ← hofLp]
     calc softmax (WithLp.ofLp x) a
         ≤ ‖fderiv ℝ softmaxL2 x‖ := by
