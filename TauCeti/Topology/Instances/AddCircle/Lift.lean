@@ -21,9 +21,10 @@ A map `φ : AddCircle p → AddCircle q` between additive circles is studied thr
 `F : ℝ → ℝ` with `φ x = F x` for every real `x`. This file records the basic topological and
 algebraic properties of such lifts.
 
-A continuous lift makes `φ` continuous (`AddCircle.continuous_of_lift`, for any additive groups
-with topologies). For real circles with `q ≠ 0`, a continuous lift `F` with
-`F (x + p) = F x + d * q` and `d = ±1` is surjective (`Continuous.surjective_of_forall_add_eq_add`);
+A continuous lift makes `φ` continuous (`AddCircle.continuous_of_lift`, for commutative
+additive groups with topologies). For real circles with `q ≠ 0`, a continuous lift `F`
+with `F (x + p) = F x + d * q` and `d ≠ 0` is surjective
+(`Continuous.surjective_of_forall_add_eq_add`). For `d = ±1`,
 if in addition `F` is injective, then `φ` is bijective (`AddCircle.bijective_of_lift_of_degree`,
 and `AddCircle.bijective_of_lift` for degree one) and a homeomorphism
 (`AddCircle.homeomorphOfLiftOfDegree`, and `AddCircle.homeomorphOfLift` for degree one), with its
@@ -205,27 +206,17 @@ theorem _root_.Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse
     (φ : AddCircle p ≃ₜ AddCircle q) (hF : Continuous F) (hφ : ∀ x : ℝ, φ x = F x) :
     ∃ G : ℝ → ℝ, Continuous G ∧ (∀ y : ℝ, φ.symm y = G y) ∧
       Function.LeftInverse G F ∧ Function.RightInverse G F := by
-  obtain ⟨G₀, hG₀, hψ₀⟩ := exists_continuous_lift φ.symm.continuous
-  obtain ⟨k, hk⟩ := exists_int_forall_eq_add_mul_of_lift (T := p) (hG₀.comp hF) continuous_id
-    fun x ↦ by simp [← hψ₀, ← hφ]
-  simp only [Function.comp_apply, id_eq] at hk
-  let G : ℝ → ℝ := fun y ↦ G₀ y - k * p
-  have hG : Continuous G := by fun_prop
-  have hψ : ∀ y : ℝ, φ.symm y = G y := fun y ↦ by
-    simp [G, hψ₀, ← zsmul_eq_mul, coe_period]
-  have hGF : Function.LeftInverse G F := fun x ↦ by simp [G, hk]
-  obtain ⟨m, hm⟩ := exists_int_forall_eq_add_mul_of_lift (T := q) (hF.comp hG) continuous_id
-    fun y ↦ by simp [← hφ, ← hψ]
-  simp only [Function.comp_apply, id_eq] at hm
-  have hG_inj : Function.Injective G := fun y₁ y₂ hy ↦ by
-    have h₁ := hm y₁
-    have h₂ := hm y₂
-    rw [hy] at h₁
-    linarith
-  have hmq : m * q = 0 := by
-    have h0 : G (0 + m * q) = G 0 := by rw [← hm 0, hGF]
-    linarith [hG_inj h0]
-  exact ⟨G, hG, hψ, hGF, fun y ↦ by rw [hm, hmq, add_zero]⟩
+  -- Normalize the inverse lift at `F 0`. Both composites then agree with the identity
+  -- at one point, so uniqueness of lifts gives both inverse laws.
+  obtain ⟨G, ⟨hG₀, hG⟩, -⟩ := (isCoveringMap_coe p).existsUnique_continuousMap_lifts
+    ⟨fun y : ℝ ↦ φ.symm y, φ.symm.continuous.comp continuous_quotient_mk'⟩ (F 0) 0
+    (show ((0 : ℝ) : AddCircle p) = φ.symm (F 0) by rw [← hφ, φ.symm_apply_apply])
+  have hψ : ∀ y : ℝ, φ.symm y = G y := fun y ↦ (congr_fun hG y).symm
+  refine ⟨G, G.continuous, hψ, ?_, ?_⟩
+  · exact congr_fun ((isCoveringMap_coe p).eq_of_comp_eq (G.continuous.comp hF) continuous_id
+      (by ext x; simp [← hψ, ← hφ]) 0 hG₀)
+  · exact congr_fun ((isCoveringMap_coe q).eq_of_comp_eq (hF.comp G.continuous) continuous_id
+      (by ext y; simp [← hφ, ← hψ]) (F 0) (congrArg F hG₀))
 
 end Lifting
 
