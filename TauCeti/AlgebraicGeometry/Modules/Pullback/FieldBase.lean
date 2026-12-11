@@ -17,8 +17,9 @@ constants, in the sense that `b^♯ : K = Γ(Spec K, ⊤) → Γ(B, ⊤)` is sur
 proper geometrically integral `K`-scheme. For a quasi-coherent module `N` on `Spec K`, that is a
 `K`-vector space `W`, every global section of the pullback `b^* N` is the pullback of an element
 of `W` (`AlgebraicGeometry.Scheme.Hom.pullbackSections_surjective_of_appTop_surjective`). In
-other words `Γ(B, W ⊗_K 𝒪_B) = W ⊗_K Γ(B, 𝒪_B) = W`, with no finiteness hypothesis on `W` and no
-quasi-compactness hypothesis on `B`.
+other words the pullback map `W → Γ(B, b^* N)` is surjective, with no finiteness hypothesis on `W`
+and no quasi-compactness hypothesis on `B`. Only surjectivity is proved here: when `B` is empty the
+target is zero, so the map need not be injective.
 
 On an affine open `V` of `B` the sections of `b^* N` are `Γ(B, V) ⊗_K W`
 (`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE`), so a basis `(e_j)` of `W`
@@ -35,7 +36,8 @@ This is the input from the base needed to show that the higher direct images of 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2(e) (sections of a pullback over an
   affine open).
 * [The Stacks Project, Lemma 0BED](https://stacks.math.columbia.edu/tag/0BED), the Künneth formula
-  over a field, whose degree-zero case for `B` is this statement.
+  over a field for quasi-compact schemes, as related background; the statement here is not a case
+  of it, since `B` need not be quasi-compact.
 -/
 
 public section
