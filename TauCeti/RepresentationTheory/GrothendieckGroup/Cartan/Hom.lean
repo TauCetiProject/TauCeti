@@ -16,10 +16,9 @@ finite-dimensional algebra, put `D i = dim_k End_A(S i)`. The matrix `H` with en
 `TauCeti.cartanMatrix`. Thus the division-algebra dimension scales the row indexed by
 the source of Hom. In particular, `H = C` when all the simples are absolutely simple.
 
-The column convention `C i j = [P j : S i]` and the row convention
-`Cᵀ i j = [P i : S j]` are stated explicitly. The Hom description provides a way to
-compute Cartan entries without choosing composition series, while retaining the
-division-algebra correction over fields that do not split the simple modules.
+The Hom description provides a way to compute Cartan entries without choosing
+composition series, while retaining the division-algebra correction over fields that
+do not split the simple modules.
 
 ## References
 
@@ -46,17 +45,6 @@ variable (hPnoniso : Pairwise fun i j ↦ IsEmpty (↥(P i).obj ≃ₗ[A] ↥(P 
 variable (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
 variable (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[A] S j))
 variable (hSexhaustive : IsExhaustiveSimpleFamily S)
-
-/-- Transposing the column Cartan matrix gives the row convention: its `(i,j)` entry
-is the multiplicity of `S j` in `P i`. This identity needs only an Artinian ring. -/
-theorem cartanMatrix_transpose_eq_multiplicity :
-    (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive)ᵀ =
-      Matrix.of fun i j ↦ (jordanHolderMultiplicity A
-        (⟨(P i).obj, (ModuleCat.isFG_iff (P i).obj).mpr
-          (finiteProjectiveModules_iff.mp (P i).property).1⟩ : FGModuleCat.{u} A)
-        (S j) : ℤ) := by
-  ext i j
-  exact cartanMatrix_apply P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive j i
 
 variable (k : Type*) [Field k] [Algebra k A] [Module.Finite k A]
 variable {f : ∀ i, (P i).obj →ₗ[A] S i} (hf : ∀ i, IsProjectiveCover (f i))
