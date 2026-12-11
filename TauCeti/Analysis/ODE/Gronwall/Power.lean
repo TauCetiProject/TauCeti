@@ -325,14 +325,9 @@ theorem mul_sub_lt_of_sq_le_mul_hasDerivAt {φ φ' : ℝ → ℝ} {a b ν : ℝ}
       rw [Real.rpow_two]
       field_simp
       nlinarith [h _ (hrev' s hs)])
-  have hexp : (1 : ℝ) - 2 = -1 := by norm_num
-  have hle' : (φ b)⁻¹ - (φ a)⁻¹ ≤ -ν⁻¹ * (b - a) := by
-    simpa only [hexp, Real.rpow_neg_one, add_sub_cancel_right, add_sub_cancel_left,
-      div_neg, div_one, neg_sub_neg] using hle
-  have hb : 0 < (φ b)⁻¹ := inv_pos.2 (hpos b (right_mem_Icc.2 hab))
-  have hlt : (b - a) / ν < (φ a)⁻¹ := by
-    rw [div_eq_mul_inv]
-    linarith only [hle', hb]
-  exact (lt_inv_mul_iff₀ ha).1 ((div_lt_iff₀ hν).1 hlt)
+  norm_num [Real.rpow_neg_one] at hle
+  have hb := hpos b (right_mem_Icc.2 hab)
+  field_simp at hle
+  nlinarith [mul_pos hν ha]
 
 end TauCeti
