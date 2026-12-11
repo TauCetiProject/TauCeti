@@ -17,9 +17,12 @@ For `1 < p`, the radial Burkholder function is concave on every Hilbert-space li
 This concavity is the geometric input to sharp differential subordination estimates.
 
 Away from exponent two, the function is a positive multiple of a Mellin integral of
-Osękowski's radial kernel. The scalar integral representations include their exact
-normalizing factors and absolute integrability. At exponent two the function is the
-difference of squared norms.
+Osękowski's radial kernel. The representations `burkholderU_eq_mul_integral_of_lt_two`
+and `burkholderU_eq_mul_integral_of_gt_two` in
+`TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Integral` and the integrability lemma
+`integrableOn_rpow_mul_osekKernel_div` in
+`TauCeti.Analysis.SpecialFunctions.Integrals.Osekowski` supply the scalar input.
+At exponent two the function is the difference of squared norms.
 
 ## References
 
