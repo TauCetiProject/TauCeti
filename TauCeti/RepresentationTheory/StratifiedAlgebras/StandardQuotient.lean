@@ -43,13 +43,15 @@ universe u v w w'
 variable {R : Type u} [Ring R] {I : Type w} [LE I]
   (P : I → ModuleCat.{v} R) (i : I)
 
+-- Implicit reducibility identifies quotients by the standard kernel with the shared
+-- trace quotient in the types of the native quotient maps.
 /-- The sum of the traces in `P i` of the modules whose labels are not at most `i`. -/
-noncomputable abbrev standardKernel : Submodule R (P i) :=
+@[expose, implicit_reducible] noncomputable def standardKernel : Submodule R (P i) :=
   Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
 
 /-- The standard kernel is the family trace indexed by the excluded labels. -/
 theorem standardKernel_def :
-    standardKernel P i = Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i) :=
+    standardKernel P i = Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i) := by
   rfl
 
 /-- Every map from an excluded label has range contained in the standard kernel. -/
@@ -94,6 +96,28 @@ theorem standardKernel_le_ker_iff {N : ModuleCat.{v} R} (g : P i ⟶ N) :
   simpa only [standardKernel_def, Subtype.forall] using
     Module.traceFamily_le_ker_iff_comp_eq_zero (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N g
 
+/-- Every map into a target receiving no maps from excluded labels descends to the standard
+quotient. -/
+noncomputable def standardQuotientLift (N : ModuleCat.{v} R)
+    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    standardQuotient P i ⟶ N :=
+  Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
+    (fun j ↦ hN j j.property) g
+
+/-- The descended map recovers the original map on precomposition with the projection. -/
+@[reassoc (attr := simp)]
+theorem standardQuotientπ_lift (N : ModuleCat.{v} R)
+    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    standardQuotientπ P i ≫ standardQuotientLift P i N hN g = g := by
+  exact Module.traceQuotientπ_lift _ _ _ _ g
+
+/-- Maps into a target receiving no maps from excluded labels have unique descended maps. -/
+theorem existsUnique_standardQuotientπ_comp_eq (N : ModuleCat.{v} R)
+    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    ∃! f : standardQuotient P i ⟶ N, standardQuotientπ P i ≫ f = g :=
+  Module.existsUnique_traceQuotientπ_comp_eq (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
+    (fun j ↦ hN j j.property) g
+
 /-- Precomposition with the quotient projection identifies maps out of the standard quotient
 with maps out of `P i`, when the target receives no maps from the excluded labels. -/
 noncomputable def standardQuotientHomEquiv (N : ModuleCat.{v} R)
@@ -110,30 +134,12 @@ theorem standardQuotientHomEquiv_apply (N : ModuleCat.{v} R)
     standardQuotientHomEquiv P i N hN f = standardQuotientπ P i ≫ f := by
   exact Module.traceQuotientHomEquiv_apply _ _ _ _ f
 
-/-- The inverse universal map is the trace quotient lift for the excluded labels. -/
+/-- The inverse universal map sends a morphism to its lift from the standard quotient. -/
 @[simp]
 theorem standardQuotientHomEquiv_symm_apply (N : ModuleCat.{v} R)
     (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
-    (standardQuotientHomEquiv P i N hN).symm g =
-      Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
-        (fun j ↦ hN j j.property) g := by
+    (standardQuotientHomEquiv P i N hN).symm g = standardQuotientLift P i N hN g := by
   exact Module.traceQuotientHomEquiv_symm_apply _ _ _ _ g
-
-/-- The map supplied by the universal property factors the original map. -/
-@[reassoc (attr := simp)]
-theorem standardQuotientπ_lift (N : ModuleCat.{v} R)
-    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
-    standardQuotientπ P i ≫
-      Module.traceQuotientLift (fun j : {j // ¬j ≤ i} ↦ P j) (P i) N
-        (fun j ↦ hN j j.property) g = g := by
-  exact Module.traceQuotientπ_lift _ _ _ _ g
-
-/-- Precomposing the inverse universal map with the projection recovers the original map. -/
-@[reassoc]
-theorem standardQuotientπ_comp_homEquiv_symm (N : ModuleCat.{v} R)
-    (hN : ∀ j, ¬j ≤ i → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
-    standardQuotientπ P i ≫ (standardQuotientHomEquiv P i N hN).symm g = g := by
-  simp
 
 /-- An excluded projective module has no nonzero map to the standard quotient. Projectivity
 is required only of this excluded source, not of `P i` or the rest of the family. -/
@@ -152,10 +158,11 @@ noncomputable def standardQuotientIsoOfKerEq {N : ModuleCat.{v} R} (g : P i ⟶ 
 theorem standardQuotientIsoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]
     (hg : LinearMap.ker g.hom = standardKernel P i) :
     (standardQuotientIsoOfKerEq P i g hg).hom.hom = (standardKernel P i).liftQ g.hom hg.ge := by
-  unfold standardQuotientIsoOfKerEq
   apply Submodule.quot_hom_ext
   intro x
-  rfl
+  simp only [standardQuotientIsoOfKerEq, LinearEquiv.toModuleIso, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, Submodule.liftQ_apply]
 
 /-- The quotient recognition isomorphism commutes with the given surjection. -/
 @[reassoc (attr := simp)]
@@ -185,8 +192,11 @@ theorem standardQuotientIso_hom {P' : I → ModuleCat.{v} R}
     (e : ∀ j, P j ≅ P' j) (i : I) :
     (standardQuotientIso e i).hom.hom = (standardKernel P i).mapQ (standardKernel P' i)
       (e i).hom.hom (Submodule.map_le_iff_le_comap.1 (map_standardKernel e i).le) := by
-  unfold standardQuotientIso
-  rfl
+  apply LinearMap.ext
+  intro x
+  simpa only [standardQuotientIso, LinearEquiv.toModuleIso, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_toLinearMap, Iso.toLinearMap_toLinearEquiv] using
+    Submodule.Quotient.equiv_apply _ _ (e i).toLinearEquiv (map_standardKernel e i) x
 
 /-- The standard quotient comparison is induced by the selected isomorphism at the label. -/
 @[reassoc (attr := simp)]

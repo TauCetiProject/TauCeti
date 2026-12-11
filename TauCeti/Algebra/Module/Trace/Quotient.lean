@@ -80,6 +80,14 @@ noncomputable def traceQuotientMap (f : M ⟶ N) : traceQuotient P M ⟶ traceQu
     (traceFamily R (fun j ↦ ↥(P j)) N) f.hom
     (traceFamily_le_comap R (fun j ↦ ↥(P j)) M f.hom))
 
+/-- The underlying map on trace quotients is the native induced quotient map. -/
+@[simp]
+theorem traceQuotientMap_hom (f : M ⟶ N) :
+    (traceQuotientMap P f).hom = (traceFamily R (fun j ↦ ↥(P j)) M).mapQ
+      (traceFamily R (fun j ↦ ↥(P j)) N) f.hom
+      (traceFamily_le_comap R (fun j ↦ ↥(P j)) M f.hom) := by
+  rfl
+
 /-- The induced map commutes with the trace-quotient projections. -/
 @[reassoc (attr := simp)]
 theorem traceQuotientπ_map (f : M ⟶ N) :
@@ -100,8 +108,11 @@ theorem traceQuotientMap_comp {N' : ModuleCat.{v} R} (f : M ⟶ N) (g : N ⟶ N'
   apply (cancel_epi (traceQuotientπ P M)).1
   simp
 
+-- Implicit reducibility identifies the endpoints of functor maps and projection components
+-- with the native quotient objects during elaboration.
 /-- Quotienting by the traces of a fixed family is an endofunctor of the module category. -/
-noncomputable abbrev traceQuotientFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R where
+@[expose, implicit_reducible]
+noncomputable def traceQuotientFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R where
   obj := traceQuotient P
   map := traceQuotientMap P
   map_id _ := traceQuotientMap_id P
@@ -122,7 +133,7 @@ theorem traceQuotientFunctor_map (f : M ⟶ N) :
 /-- The trace-quotient functor is additive. -/
 instance : (traceQuotientFunctor P).Additive where
   map_add {X Y} {f g} := by
-    rw [traceQuotientFunctor_map]
+    change traceQuotientMap P (f + g) = traceQuotientMap P f + traceQuotientMap P g
     apply (cancel_epi (traceQuotientπ P X)).1
     simp only [Preadditive.comp_add, traceQuotientπ_map, Preadditive.add_comp]
 
@@ -139,11 +150,23 @@ theorem traceQuotientProjection_app (X : ModuleCat.{v} R) :
 
 variable (M N)
 
+/-- The family trace lies in the kernel of every map into a module orthogonal to the family. -/
+theorem traceFamily_le_ker_of_hom_eq_zero (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
+    traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom :=
+  (traceFamily_le_ker_iff_comp_eq_zero P M N g).2 fun j f ↦ hN j (f ≫ g)
+
 /-- Every map into a module receiving no maps from the family descends to the trace quotient. -/
 noncomputable def traceQuotientLift (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
     traceQuotient P M ⟶ N :=
   ModuleCat.ofHom ((traceFamily R (fun j ↦ ↥(P j)) M).liftQ g.hom
-    ((traceFamily_le_ker_iff_comp_eq_zero P M N g).2 fun j f ↦ hN j (f ≫ g)))
+    (traceFamily_le_ker_of_hom_eq_zero P M N hN g))
+
+/-- The underlying map of a trace-quotient lift is the native quotient lift. -/
+@[simp]
+theorem traceQuotientLift_hom (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
+    (traceQuotientLift P M N hN g).hom = (traceFamily R (fun j ↦ ↥(P j)) M).liftQ g.hom
+      (traceFamily_le_ker_of_hom_eq_zero P M N hN g) := by
+  rfl
 
 /-- The descended map recovers the original map on precomposition with the projection. -/
 @[reassoc (attr := simp)]
