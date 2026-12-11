@@ -73,11 +73,8 @@ theorem IsRegularOfDegree.adjSpectrum_compl [Nonempty V] {k : ℕ} (hG : G.IsReg
   have hcompl : Gᶜ.adjMatrix ℝ = B + vecMulVec 1 1 := by
     have h := eq_sub_of_add_eq' (G.one_add_adjMatrix_add_compl_adjMatrix_eq_of_one ℝ)
     rw [compl_adjMatrix_eq_adjMatrix_compl] at h
-    have hJ : vecMulVec (1 : V → ℝ) (1 : V → ℝ) = of 1 := by
-      ext i j
-      simp [vecMulVec_apply]
-    rw [h, hJ]
-    simp only [B]
+    rw [h, vecMulVec_one]
+    simp only [B, replicateCol, Pi.one_def]
     abel
   rw [adjSpectrum_eq_roots_charpoly, hcompl,
     roots_charpoly_add_vecMulVec_of_mulVec_eq_smul hu one_ne_zero, hroots,

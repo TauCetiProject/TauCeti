@@ -93,10 +93,9 @@ theorem roots_charpoly_add_vecMulVec_of_mulVec_eq_smul [IsDomain R] [DecidableEq
   have hc : c ∈ A.charpoly.roots := (mem_roots (charpoly_monic A).ne_zero).2
     (isRoot_charpoly_iff_exists_mulVec_eq_smul.2 ⟨u, hu0, hu⟩)
   have h := congrArg roots (charpoly_add_vecMulVec_of_mulVec_eq_smul hu v)
-  rw [roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (charpoly_monic _).ne_zero),
-    roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (charpoly_monic _).ne_zero), roots_X_sub_C,
-    roots_X_sub_C, Multiset.singleton_add, Multiset.singleton_add, ← Multiset.cons_erase hc,
-    Multiset.cons_swap] at h
+  simp only [roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (charpoly_monic _).ne_zero),
+    roots_X_sub_C, Multiset.singleton_add] at h
+  rw [← Multiset.cons_erase hc, Multiset.cons_swap] at h
   exact (Multiset.cons_inj_right c).mp h
 
 end Matrix

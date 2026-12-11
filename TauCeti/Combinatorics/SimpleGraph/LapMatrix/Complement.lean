@@ -52,12 +52,9 @@ private theorem lapEigenvalues_compl_castSucc {m : ℕ} (hm : Fintype.card V = m
     rw [Nat.cast_smul_eq_nsmul, nsmul_one, hsum]
     abel
   have hrank : (A - Gᶜ.lapMatrix ℝ).rank ≤ 1 := by
-    rw [hdiff]
-    have hone : (Matrix.of 1 : Matrix V V ℝ) = vecMulVec (1 : V → ℝ) (1 : V → ℝ) := by
-      ext v w
-      simp [Matrix.of_apply, Matrix.vecMulVec]
-    rw [hone]
-    exact Matrix.rank_vecMulVec_le _ _
+    have h := Matrix.rank_vecMulVec_le (1 : V → ℝ) (1 : V → ℝ)
+    rw [vecMulVec_one] at h
+    simpa only [hdiff, replicateCol, Pi.one_def] using h
   have hreflect (i : Fin (Fintype.card V)) : hA.eigenvalues₀ i = n - G.lapEigenvalues i.rev := by
     rw [hG.neg.eigenvalues₀_add_smul_one n hA, Pi.add_apply, hG.eigenvalues₀_neg,
       lapEigenvalues_def]
