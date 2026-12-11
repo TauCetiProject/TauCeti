@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.NumberTheory.Harmonic.Defs
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
+import TauCeti.Combinatorics.Enumerative.Stirling.Binomial
 
 /-!
 # Stirling numbers with two blocks or two cycles
@@ -22,16 +25,17 @@ counts bipartitions, and for the unsigned first kind it counts permutations with
 
 public section
 
+open Finset
+
 namespace Nat
 
 /-- The number of partitions of `n + 1` elements into two nonempty blocks. -/
 theorem stirlingSecond_succ_two (n : ℕ) : stirlingSecond (n + 1) 2 = 2 ^ n - 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [stirlingSecond_succ_succ _ 1, stirlingSecond_one_right, ih, pow_succ]
-    have := Nat.two_pow_pos n
-    omega
+  rw [stirlingSecond_succ_succ_eq_sum_choose n 1, sum_range_succ' _ n]
+  simp only [stirlingSecond_one_right, mul_one, stirlingSecond_zero_succ, mul_zero, add_zero]
+  have h := sum_range_choose n
+  rw [sum_range_succ' _ n, choose_zero_right] at h
+  omega
 
 /-- The number of permutations of `n + 1` elements with two cycles, expressed using the
 `n`-th harmonic number. -/
@@ -42,7 +46,8 @@ theorem stirlingFirst_succ_two (n : ℕ) :
   | succ n ih =>
     rw [stirlingFirst_succ_succ _ 1, stirlingFirst_one_right, factorial_succ, harmonic_succ]
     push_cast
-    rw [ih, mul_add, mul_assoc, mul_right_comm _ _ (_ : ℚ)⁻¹,
-      mul_inv_cancel₀ (by positivity), one_mul]
+    rw [ih]
+    have hn : (↑(n + 1) : ℚ) ≠ 0 := by positivity
+    field_simp [hn]
 
 end Nat
