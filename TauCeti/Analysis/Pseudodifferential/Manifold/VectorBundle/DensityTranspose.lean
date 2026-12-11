@@ -494,21 +494,11 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp_sub {m' r 
     (sectionPseudodifferentialCLM Q hQ).extendBundleDistributionCLM
         ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) - u =
       (sectionPseudodifferentialCLM _ hR).extendBundleDistributionCLM u := by
-  have h : sectionPseudodifferentialCLM _ hR + ContinuousLinearMap.id ℝ _ =
-      sectionPseudodifferentialCLM Q hQ ∘L sectionPseudodifferentialCLM P hP := by
-    rw [← sectionPseudodifferentialCLM_comp hQ hP, ← sectionPseudodifferentialCLM_id,
-      ← sectionPseudodifferentialCLM_add hR id_mem_sectionClassicalPseudodifferentialOperators
-        (by simpa using comp_mem_sectionClassicalPseudodifferentialOperators hQ hP)]
-    simp_rw [sub_add_cancel]
-  rw [sub_eq_iff_eq_add, ← ContinuousLinearMap.comp_apply,
-    ← ContinuousLinearMap.extendBundleDistributionCLM_comp
-      ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hQ⟩
-      ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩, ← h,
-    ContinuousLinearMap.extendBundleDistributionCLM_add
-      ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hR⟩
-      ⟨_, ContinuousLinearMap.isDensityTranspose_id⟩,
-    ContinuousLinearMap.extendBundleDistributionCLM_id, _root_.add_apply,
-    ContinuousLinearMap.id_apply]
+  rw [extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub
+      (comp_mem_sectionClassicalPseudodifferentialOperators hQ hP)
+      id_mem_sectionClassicalPseudodifferentialOperators hR,
+    extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hQ hP]
+  simp
 
 /-- **The kernel of the density transpose is the transposed kernel.** On a σ-compact manifold of
 positive dimension, the Schwartz kernel of the density transpose `Pᵗ` of a classical

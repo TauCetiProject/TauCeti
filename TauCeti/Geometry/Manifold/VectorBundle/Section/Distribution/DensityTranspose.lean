@@ -58,11 +58,9 @@ support to distributional sections of compact support
   density transposition reverses composition.
 * `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
   density transposition is compatible with differences.
-* `ContinuousLinearMap.IsDensityTranspose.add`: density transposition is additive.
 * `ContinuousLinearMap.extendBundleDistributionCLM`: the action `T ↦ T ∘ Aᵗ` of `A` on
-  distributional sections, compatible with composition, sums and differences
+  distributional sections, compatible with composition and differences
   (`ContinuousLinearMap.extendBundleDistributionCLM_comp`,
-  `ContinuousLinearMap.extendBundleDistributionCLM_add`,
   `ContinuousLinearMap.extendBundleDistributionCLM_sub`).
 * `ContinuousLinearMap.IsDensityTranspose.extendBundleDistributionCLM_ofSection`: when `A` has a
   density transpose, this action extends `A` from tests to distributional sections.
@@ -276,31 +274,6 @@ theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F 
       ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
     hA φ t, hA' φ t]
 
-variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] in
-/-- **Density transposition is additive.** If `B` is a density transpose of `A` and `B'` one of
-`A'`, then `B + B'` is a density transpose of `A + A'`. -/
-theorem IsDensityTranspose.add {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
-    {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
-    (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
-    (A + A').IsDensityTranspose (B + B') := fun φ t ↦ by
-  have hl : (fun y ↦ (B + B') φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
-      (fun y ↦ B φ y (t y)) + fun y ↦ B' φ y (t y) := by
-    funext y
-    rw [add_apply, BundleTest.add_apply, add_apply, Pi.add_apply]
-  have hr : (fun x ↦ φ x ((A + A') t x) : RoughDensity I M (Module.finrank ℝ E)) =
-      (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
-    funext x
-    rw [add_apply, BundleTest.add_apply, map_add, Pi.add_apply]
-  -- The pairings of dual-density tests with bundle tests are integrable, so the defining
-  -- identity of a density transpose is additive.
-  have ht := t.contMDiff.continuous.locallyIntegrableSection J
-  rw [hl, hr, integralDensity_add (ht.integrableDensity _) (ht.integrableDensity _),
-    integralDensity_add
-      ((A t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ)
-      ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
-    hA φ t, hA' φ t]
-
 end
 
 section Uniqueness
@@ -402,16 +375,6 @@ theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
       A.extendBundleDistributionCLM - A'.extendBundleDistributionCLM := by
   ext T φ
   simp [densityTranspose_sub hA hA']
-
-/-- **The action on distributional sections of a sum** is the sum of the actions, when both
-operators have density transposes. -/
-theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
-    (hA' : ∃ B, A'.IsDensityTranspose B) :
-    (A + A').extendBundleDistributionCLM =
-      A.extendBundleDistributionCLM + A'.extendBundleDistributionCLM := by
-  ext T φ
-  simp [(hA.choose_spec.isDensityTranspose_densityTranspose.add
-    hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq]
 
 end ofSection
 
