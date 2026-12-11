@@ -117,6 +117,12 @@ theorem coefficientDegree_symm (A : SymmetrizableDatum I) (i j : I) (p q : ℕ) 
     coefficientDegree A j i q p = coefficientDegree A i j p q := by
   rw [coefficientDegree_def, coefficientDegree_def, symmetrizer_mul_edgeDegree A j i, add_comm]
 
+/-- The leading monomial has the full doubled leading weight, so it misses no degree. -/
+@[simp]
+theorem coefficientDegree_edgeDegree_zero (A : SymmetrizableDatum I) (i j : I) :
+    coefficientDegree A i j (edgeDegree A i j) 0 = 0 := by
+  simp [coefficientDegree_def, mul_comm]
+
 /-- Ungraded Rouquier-style parameters for a fixed Cartan datum: off-diagonal units and bounded
 lower coefficients, symmetric under simultaneous exchange of colours and exponents.
 No homogeneity condition is imposed on the lower coefficients. -/

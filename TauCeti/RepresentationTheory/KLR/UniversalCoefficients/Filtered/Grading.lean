@@ -109,11 +109,13 @@ theorem mem_grading_iff_coeff (d : ℤ) (x : FilteredCoefficients A) :
 
 instance : SetLike.GradedMonoid (grading A) where
   one_mem := by
-    refine ⟨1, SetLike.GradedOne.one_mem, ?_⟩
-    simp only [AlgEquiv.toLinearMap_apply, map_one]
+    rw [grading, Submodule.mem_map_equiv, AlgEquiv.coe_symm_toLinearEquiv, map_one]
+    exact SetLike.GradedOne.one_mem
   mul_mem := by
-    rintro i j x y ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
-    exact ⟨a * b, SetLike.GradedMul.mul_mem ha hb, (AddMonoidAlgebra.curryAlgEquiv ℤ).map_mul a b⟩
+    intro i j x y hx hy
+    rw [grading, Submodule.mem_map_equiv, AlgEquiv.coe_symm_toLinearEquiv] at hx hy ⊢
+    rw [map_mul]
+    exact SetLike.GradedMul.mul_mem hx hy
 
 /-- The coefficient degree gives an actual direct-sum grading, not just a multiplicative
 family of submodules. -/
@@ -130,14 +132,10 @@ theorem single_monomial_mem_grading (u : LeadingIndex A →₀ ℤ)
     AddMonoidAlgebra.single u (MvPolynomial.monomial v z) ∈
       grading A (Finsupp.weight (fun a : FilteredLowerIndex A =>
         (a.val.coefficientDegree : ℤ)) v) := by
-  exact ⟨AddMonoidAlgebra.single (u, v) z,
-    by
-      -- The mapped-submodule witness is stated using set membership; expose its submodule.
-      change AddMonoidAlgebra.single (u, v) z ∈
-        AddMonoidAlgebra.gradeBy ℤ (monomialDegree A) _
-      rw [← monomialDegree_apply A u v]
-      exact AddMonoidAlgebra.single_mem_gradeBy (monomialDegree A) (u, v) z,
-    AddMonoidAlgebra.curryAlgEquiv_single (R := ℤ) u v z⟩
+  rw [grading, Submodule.mem_map_equiv, AlgEquiv.coe_symm_toLinearEquiv,
+    ← MvPolynomial.single_eq_monomial, AddMonoidAlgebra.curryAlgEquiv_symm_single,
+    ← monomialDegree_apply A u v]
+  exact AddMonoidAlgebra.single_mem_gradeBy (monomialDegree A) (u, v) z
 
 /-- Leading units have degree zero. -/
 theorem unit_mem_grading (a : LeadingIndex A) :

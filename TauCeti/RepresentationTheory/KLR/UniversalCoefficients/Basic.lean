@@ -192,8 +192,8 @@ theorem coe_unit (a : LeadingIndex D) :
 theorem coe_unit_inv (a : LeadingIndex D) :
     (↑((unit D a)⁻¹) : UniversalCoefficients D) =
       AddMonoidAlgebra.single (Finsupp.single a (-1)) 1 := by
-  rw [unit, ← MonoidHom.map_inv, MonoidHom.coe_toHomUnits, AddMonoidAlgebra.of_apply,
-    ← ofAdd_neg, toAdd_ofAdd, Finsupp.single_neg]
+  rw [unit, ← MonoidHom.map_inv, MonoidHom.coe_toHomUnits]
+  simp
 
 /-- The universal lower generator at a variable index. -/
 def lowerVar (a : LowerIndex D) : UniversalCoefficients D :=

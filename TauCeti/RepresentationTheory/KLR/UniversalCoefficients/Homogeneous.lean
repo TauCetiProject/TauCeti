@@ -63,6 +63,15 @@ theorem IsHomogeneous.isFiltered {a : LowerIndex A} (h : a.IsHomogeneous) : a.Is
   obtain ⟨a, rfl⟩ := lowerIndex_surjective A a
   exact (LowerIndex.isFiltered_lowerIndex a).mpr ((isHomogeneous_lowerIndex a).mp h).le
 
+/-- A filtered lower parameter has degree zero exactly when it is homogeneous; the
+strictly lower-weight parameters killed by homogeneous reduction have positive degree. -/
+theorem IsFiltered.coefficientDegree_eq_zero_iff {a : LowerIndex A} (h : a.IsFiltered) :
+    a.coefficientDegree = 0 ↔ a.IsHomogeneous := by
+  obtain ⟨a, rfl⟩ := lowerIndex_surjective A a
+  rw [isFiltered_lowerIndex] at h
+  rw [coefficientDegree_lowerIndex, coefficientDegree_def, isHomogeneous_lowerIndex]
+  omega
+
 end LowerIndex
 
 /-- The retained lower variables in the homogeneous specialization of the filtered ring. -/

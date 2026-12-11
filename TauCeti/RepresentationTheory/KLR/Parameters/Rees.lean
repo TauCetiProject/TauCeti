@@ -151,8 +151,9 @@ theorem Q_rees (i j : I) :
     · conv_rhs => rw [C_mul_X_pow_eq_monomial, weightHomogenization_monomial]
       simp only [Finsupp.weight_single, Matrix.cons_val_zero, smul_eq_mul]
       have hd : 2 * (A.symmetrizer i * edgeDegree A i j) -
-          edgeDegree A i j * (2 * A.symmetrizer i) = 0 :=
-        Nat.sub_eq_zero_of_le (le_of_eq (by ring))
+          edgeDegree A i j * (2 * A.symmetrizer i) = 0 := by
+        simpa only [coefficientDegree_eq, zero_mul, add_zero] using
+          coefficientDegree_edgeDegree_zero A i j
       simp [hd, ← map_pow, ← map_mul, C_mul_X_pow_eq_monomial]
     · apply Finset.sum_congr rfl
       intro p _
@@ -232,10 +233,8 @@ theorem braidPolynomial_rees (i j : I) :
     have ha' := Finset.mem_range.mp ha
     have ht := rees_braid_term (A := A) i j he (edgeDegree A i j) 0 a ha'
       (P.t i j h : k)
-    have hd : coefficientDegree A i j (edgeDegree A i j) 0 = 0 := by
-      simp [coefficientDegree_def]
-    simpa only [zero_mul, add_zero, hd, pow_zero, mul_one, rees_t, Units.coe_map,
-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using ht
+    simpa only [zero_mul, add_zero, coefficientDegree_edgeDegree_zero, pow_zero, mul_one, rees_t,
+      Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using ht
   · apply Finset.sum_congr rfl
     intro p _
     apply Finset.sum_congr rfl
