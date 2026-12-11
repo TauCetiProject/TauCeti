@@ -62,34 +62,9 @@ namespace TauCeti
 /-- Index equivalence `Fin (n + 1) ⊕ {i // i ≠ Fin.last n} ≃ Fin (2 * n + 1)`, placing
 eigenvalue indices at `0, …, n` and spectral chart weight indices at `n + 1, …, 2 * n`. -/
 private def spectralIndexEquiv (n : ℕ) :
-    Fin (n + 1) ⊕ {i : Fin (n + 1) // i ≠ Fin.last n} ≃ Fin (2 * n + 1) where
-  toFun
-    | .inl k => ⟨k.val, by omega⟩
-    | .inr j => ⟨n + 1 + j.val.val, by
-        have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-        omega⟩
-  invFun r :=
-    if h : r.val < n + 1 then .inl ⟨r.val, h⟩
-    else .inr ⟨⟨r.val - (n + 1), by omega⟩, fun heq => by
-      have hv := congrArg Fin.val heq; simp at hv; omega⟩
-  left_inv x := by
-    cases x with
-    | inl k =>
-        have hk : k.val < n + 1 := k.isLt
-        dsimp only
-        rw [dite_eq_left hk]
-    | inr j =>
-        have h : ¬(n + 1 + j.val.val < n + 1) := by omega
-        dsimp only
-        rw [dite_eq_right h]
-        congr 1; refine Subtype.ext (Fin.ext ?_); simp
-  right_inv r := by
-    by_cases h : r.val < n + 1
-    · dsimp only
-      rw [dite_eq_left h]
-    · dsimp only
-      rw [dite_eq_right h]
-      ext; simp; omega
+    Fin (n + 1) ⊕ {i : Fin (n + 1) // i ≠ Fin.last n} ≃ Fin (2 * n + 1) :=
+  (Equiv.sumCongr (Equiv.refl _) (finSuccAboveEquiv (Fin.last n)).symm).trans
+    (finSumFinEquiv.trans (finCongr (by omega)))
 
 /-- Volume-preserving measurable equivalence interleaving `(a, b)` into `Fin (2 * n + 1) → ℝ`. -/
 def jacobiCoordEquiv (n : ℕ) :
@@ -152,7 +127,10 @@ theorem jacobiCoordEquiv_symm_snd (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : F
 theorem spectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (k : Fin (n + 1)) :
     spectralCoordEquiv n (lam, q') ⟨k.val, by omega⟩ = lam k := by
-  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
+  have hindex : spectralIndexEquiv n (.inl k) = ⟨k.val, by omega⟩ := by
+    ext
+    simp [spectralIndexEquiv, finSumFinEquiv]
+  rw [← hindex]
   change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (spectralIndexEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (lam, q'))
     (spectralIndexEquiv n (.inl k)) = lam k
@@ -167,7 +145,13 @@ theorem spectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → ℝ)
         have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
         omega⟩ =
         q' j := by
-  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
+  have hindex : spectralIndexEquiv n (.inr j) =
+      ⟨n + 1 + j.val.val, by
+        have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
+        omega⟩ := by
+    ext
+    simp [spectralIndexEquiv, finSumFinEquiv, finSuccAboveEquiv_symm_apply_last]
+  rw [← hindex]
   change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (spectralIndexEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (lam, q'))
     (spectralIndexEquiv n (.inr j)) = q' j
@@ -318,6 +302,7 @@ theorem jacobiMomentMap_apply (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (
 
 /-- Evaluating the moment map on interleaved Jacobi coordinates gives the corresponding matrix
 moment. -/
+@[simp]
 theorem jacobiMomentMap_jacobiCoordEquiv_apply (n : ℕ) (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) (r : Fin (2 * n + 1)) :
     jacobiMomentMap n (jacobiCoordEquiv n (a, b)) r =
@@ -331,10 +316,19 @@ def spectralMomentMap (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 
   ∑ k : Fin (n + 1), dirichletChart (Fin.last n) p.2 k * p.1 k ^ (r.val + 1)
 
 /-- Coordinate formula for `spectralMomentMap`. -/
+@[simp]
 theorem spectralMomentMap_apply (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) :
     spectralMomentMap n y r =
       ∑ k : Fin (n + 1), dirichletChart (Fin.last n) ((spectralCoordEquiv n).symm y).2 k *
         ((spectralCoordEquiv n).symm y).1 k ^ (r.val + 1) := by rfl
+
+/-- Evaluating the spectral moment map on spectral coordinates gives the corresponding moment. -/
+@[simp]
+theorem spectralMomentMap_spectralCoordEquiv_apply (n : ℕ) (lam : Fin (n + 1) → ℝ)
+    (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r : Fin (2 * n + 1)) :
+    spectralMomentMap n (spectralCoordEquiv n (lam, q')) r =
+      ∑ k : Fin (n + 1), dirichletChart (Fin.last n) q' k * lam k ^ (r.val + 1) := by
+  simp only [spectralMomentMap_apply, MeasurableEquiv.symm_apply_apply]
 
 /-- The Jacobi and spectral moment maps commute with `jacobiSpectralChart` on `jacobiDomain n`. -/
 theorem spectralMomentMap_jacobiSpectralChart {n : ℕ} {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
