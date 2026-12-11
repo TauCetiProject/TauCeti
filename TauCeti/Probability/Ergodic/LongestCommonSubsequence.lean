@@ -172,16 +172,11 @@ theorem lcs_constant_bounds (ν : Measure α) [IsProbabilityMeasure ν] (a : α)
       ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ((((List.range n).map fun i ↦ g (ω i)).count a : ℕ) : ℝ) / n)
         atTop (𝓝 (ν {a}).toReal) := by
     classical
-    have hs : MeasurableSet (g ⁻¹' {a}) := hg.measurable (measurableSet_singleton a)
-    filter_upwards [strong_law_ae_infinitePi (ν.prod ν)
-      ((integrable_const (1 : ℝ)).indicator hs)] with ω hω
-    rw [integral_indicator_const _ hs, smul_eq_mul, mul_one,
-      hg.measureReal_preimage (measurableSet_singleton a).nullMeasurableSet] at hω
+    filter_upwards [ae_tendsto_card_filter_mem_div (ν.prod ν)
+      (hg.measurable (measurableSet_singleton a))] with ω hω
+    rw [hg.measureReal_preimage (measurableSet_singleton a).nullMeasurableSet] at hω
     refine hω.congr fun n ↦ ?_
-    rw [smul_eq_mul, inv_mul_eq_div]
-    congr 1
-    rw [List.range_eq_range', List.count_map_range', zero_add, Nat.Ico_zero_eq_range]
-    simp [Set.indicator_apply, Finset.sum_boole]
+    simp [List.count_map_range]
   obtain ⟨ω, hω, h1, h2⟩ := ((tendsto_lcsPrefix_div μ
     (Measure.ergodic_shift_infinitePi_const (ν.prod ν))).and
       ((hfreq Prod.fst measurePreserving_fst).and (hfreq Prod.snd measurePreserving_snd))).exists
