@@ -230,13 +230,8 @@ theorem orderedProdEval_symbol_weightedHomogeneousComponent (b : ∀ t, F (w t))
     {q : MvPolynomial (Fin m) R} {D : ℕ} (hq : q ∈ MvPolynomial.weightFiltration R w D) :
     orderedProdEval (fun t ↦ symbol F h1 (w t) (b t)) (weightedHomogeneousComponent w D q) =
       symbol F h1 D ⟨_, orderedProdEval_mem_of_mem_weightFiltration hF b hq⟩ := by
-  have hcast (d : Fin m →₀ ℕ) :
-      Finsupp.weight (fun t ↦ (w t : ℤ)) d = (Finsupp.weight w d : ℤ) :=
-    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w d
-  have hw : weightedHomogeneousComponent (fun t ↦ (w t : ℤ)) (D : ℤ) q =
-      weightedHomogeneousComponent w D q := by
-    ext d
-    simp only [coeff_weightedHomogeneousComponent, hcast, Nat.cast_inj]
+  have hw := MvPolynomial.weightedHomogeneousComponent_comp_weight w
+    (r := Nat.castAddMonoidHom ℤ) Nat.cast_injective D q
   rw [← hw]
   exact orderedProdEval_symbol_of_weight_le h1 hF b fun d hd ↦
     MvPolynomial.weight_natCast_le_of_mem_weightFiltration hq hd
