@@ -181,6 +181,34 @@ theorem _root_.IsPreconnected.subset_of_disjoint_frontier (hS : IsPreconnected S
   obtain ⟨p, hpS, hpf⟩ := hS.inter_frontier_nonempty hmeet (Set.not_subset.mp h)
   exact hdisj.le_bot ⟨hpS, hpf⟩
 
+/-- A preconnected set containing a point outside an open set avoids the open set entirely if
+their intersection misses a neighbourhood of its frontier. -/
+theorem _root_.IsPreconnected.disjoint_of_frontier_neighborhood {A U : Set X}
+    (hA : IsPreconnected A) (hV : IsOpen V) (hU : IsOpen U)
+    (hfront : frontier V ⊆ U) (havoid : Disjoint (A ∩ V) U) (hout : (A \ V).Nonempty) :
+    Disjoint A V := by
+  let W : Set A := Subtype.val ⁻¹' V
+  have hW : IsClosed W := by
+    have heq : (Subtype.val : A → X) ⁻¹' closure (A ∩ V) = W := by
+      ext x
+      constructor
+      · intro hx
+        have hxcl : (x : X) ∈ closure V := closure_mono inter_subset_right hx
+        by_contra hxV
+        exact disjoint_left.mp (havoid.closure_left hU) hx
+          (hfront ⟨hxcl, hV.interior_eq.symm ▸ hxV⟩)
+      · intro hx
+        exact subset_closure ⟨x.property, hx⟩
+    rw [← heq]
+    exact isClosed_closure.preimage continuous_subtypeVal
+  have hWc : IsClosed Wᶜ := (hV.preimage continuous_subtypeVal).isClosed_compl
+  let _ : PreconnectedSpace A := isPreconnected_iff_preconnectedSpace.mp hA
+  rcases isPreconnected_iff_subset_of_disjoint_closed.mp isPreconnected_univ W Wᶜ hW hWc
+      (by simp) (by simp) with hall | hnone
+  · obtain ⟨x, hxA, hxV⟩ := hout
+    exact (hxV (hall (mem_univ (⟨x, hxA⟩ : A)))).elim
+  · exact disjoint_left.mpr fun x hxA hxV ↦ hnone (mem_univ (⟨x, hxA⟩ : A)) hxV
+
 /-- **The connected component of a point in the complement of a set `F` stays inside any set
 containing the point whose frontier lies in `F`.** Otherwise the component, being preconnected,
 would meet both the set and its complement, hence its frontier, which lies in `F`. No hypothesis
