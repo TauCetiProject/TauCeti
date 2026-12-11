@@ -143,14 +143,14 @@ theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
     _ ≤ 2 / s ^ 2 * √2 := mul_le_mul_of_nonneg_left hexp (by positivity)
     _ = 32 * √2 * (c : ℝ) ^ 2 := by simp only [s]; field_simp; ring
 
-/-- For `0 < s ≤ 1/8`, `(1 - 2 s) ^ (-1/2) ≤ 1 + s + 3 s ^ 2 / 2 + 5 s ^ 3`: the expansion of
+/-- For `0 ≤ s ≤ 1/8`, `(1 - 2 s) ^ (-1/2) ≤ 1 + s + 3 s ^ 2 / 2 + 5 s ^ 3`: the expansion of
 `(1 - 2 s) ^ (-1/2)` to second order, with a cubic remainder. -/
-private theorem one_sub_two_mul_rpow_neg_half_le {s : ℝ} (hs0 : 0 < s) (hs : s ≤ 1 / 8) :
+private theorem one_sub_two_mul_rpow_neg_half_le {s : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ 1 / 8) :
     (1 - 2 * s) ^ (-1 / 2 : ℝ) ≤ 1 + s + 3 * s ^ 2 / 2 + 5 * s ^ 3 := by
   set p := 1 + s + 3 * s ^ 2 / 2 + 5 * s ^ 3
   have hp : 0 < p := by positivity
   have hrem : 0 ≤ s ^ 3 * (5 - 55 / 4 * s - 19 / 2 * s ^ 2 - 5 * s ^ 3 - 50 * s ^ 4) :=
-    mul_nonneg (by positivity) (by nlinarith [pow_pos hs0 2, pow_pos hs0 3, pow_pos hs0 4])
+    mul_nonneg (by positivity) (by nlinarith [pow_nonneg hs0 2, pow_nonneg hs0 3, pow_nonneg hs0 4])
   have hid : (1 - 2 * s) * p ^ 2 - 1 =
       s ^ 3 * (5 - 55 / 4 * s - 19 / 2 * s ^ 2 - 5 * s ^ 3 - 50 * s ^ 4) := by
     simp only [p]
@@ -188,7 +188,7 @@ theorem integral_pow_four_le_three [IsProbabilityMeasure μ] (h : HasSubgaussian
       integral_add (integrable_const 1) (hX2.const_mul s)
     rw [e1, e2, integral_const_mul, integral_const_mul, h2, integral_const, probReal_univ,
       one_smul] at hlow
-    have := (hlow.trans hexp).trans (one_sub_two_mul_rpow_neg_half_le hs0 hs)
+    have := (hlow.trans hexp).trans (one_sub_two_mul_rpow_neg_half_le hs0.le hs)
     have hs2 : 0 < s ^ 2 := by positivity
     nlinarith
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_

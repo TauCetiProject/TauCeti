@@ -30,9 +30,7 @@ standard entry laws: the standard Gaussian law, the Rademacher law and the spars
   laws are at most `(2m - 1)‼`, the even moments of the standard Gaussian law.
 * `TauCeti.Probability.IsJLEntryLaw.hasSubgaussianMGF_id`: each of the three laws is sub-Gaussian
   with variance proxy `1`.
-* `TauCeti.Probability.IsJLEntryLaw.integral_sq` and
-  `TauCeti.Probability.IsJLEntryLaw.integral_pow_four_le`: each of the three laws has second
-  moment `1` and fourth moment at most `3`.
+* `TauCeti.Probability.IsJLEntryLaw.integral_sq`: each of the three laws has second moment `1`.
 
 ## References
 
@@ -84,12 +82,6 @@ theorem IsJLEntryLaw.integral_sq {ν : Measure ℝ} (hν : IsJLEntryLaw ν) : �
   · simp [integral_sq_gaussianReal]
   · simp
   · simp
-
-/-- A Johnson-Lindenstrauss entry law has fourth moment at most `3`, the fourth moment of the
-standard Gaussian law. -/
-theorem IsJLEntryLaw.integral_pow_four_le {ν : Measure ℝ} (hν : IsJLEntryLaw ν) :
-    ∫ x, x ^ 4 ∂ν ≤ 3 := by
-  simpa [Nat.doubleFactorial] using hν.integral_pow_two_mul_le 2
 
 /-- A Johnson-Lindenstrauss entry law is sub-Gaussian with variance proxy `1`. -/
 theorem IsJLEntryLaw.hasSubgaussianMGF_id {ν : Measure ℝ} (hν : IsJLEntryLaw ν) :
