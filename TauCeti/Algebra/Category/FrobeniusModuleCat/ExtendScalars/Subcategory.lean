@@ -119,4 +119,87 @@ noncomputable def extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.co
 
 end Square
 
+section RingEquiv
+
+variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
+
+/-- If `e : R ≃+* S` intertwines `σ` and `τ`, then `e.symm` intertwines `τ` and `σ`. -/
+theorem ringEquiv_symm_intertwines (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    e.symm.toRingHom.comp τ = σ.comp e.symm.toRingHom := by
+  ext s
+  apply e.injective
+  have hs := RingHom.congr_fun h (e.symm s)
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    RingEquiv.apply_symm_apply] at hs ⊢
+  exact hs.symm
+
+/-- Scalar extension along an intertwining ring isomorphism is an equivalence of categories of
+linearized Frobenius modules. -/
+noncomputable def extendScalarsEquivalence (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    FrobeniusModuleCat σ ≌ FrobeniusModuleCat τ :=
+  let h' := ringEquiv_symm_intertwines e h
+  let hc₁ : e.symm.toRingHom.comp e.toRingHom = RingHom.id R := by ext x; simp
+  let hc₂ : e.toRingHom.comp e.symm.toRingHom = RingHom.id S := by ext x; simp
+  CategoryTheory.Equivalence.mk (extendScalars e.toRingHom h) (extendScalars e.symm.toRingHom h')
+    ((extendScalarsId (σ := σ) rfl).symm ≪≫
+      eqToIso (extendScalars_congr (f := RingHom.id R) (σ := σ) (σ' := σ)
+        (hf := rfl) (hg := RingHom.comp_intertwines h h') hc₁.symm) ≪≫
+      extendScalarsComp e.toRingHom h e.symm.toRingHom h' (RingHom.comp_intertwines h h'))
+    ((extendScalarsComp e.symm.toRingHom h' e.toRingHom h
+        (RingHom.comp_intertwines h' h)).symm ≪≫
+      eqToIso (extendScalars_congr (g := RingHom.id S) (σ := τ) (σ' := τ)
+        (hf := RingHom.comp_intertwines h' h) (hg := rfl) hc₂) ≪≫
+      extendScalarsId (σ := τ) rfl)
+
+/-- The forward functor of `extendScalarsEquivalence` is scalar extension along `e`. -/
+@[simp]
+theorem extendScalarsEquivalence_functor (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsEquivalence e h).functor = extendScalars e.toRingHom h :=
+  (rfl)
+
+/-- The inverse functor of `extendScalarsEquivalence` is scalar extension along `e.symm`. -/
+@[simp]
+theorem extendScalarsEquivalence_inverse (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsEquivalence e h).inverse =
+      extendScalars e.symm.toRingHom (ringEquiv_symm_intertwines e h) :=
+  (rfl)
+
+/-- Scalar extension along an intertwining ring isomorphism restricts to an equivalence on the
+finite projective subcategories. -/
+noncomputable def extendScalarsFiniteProjectiveEquivalence (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (isFiniteProjective σ).FullSubcategory ≌ (isFiniteProjective τ).FullSubcategory :=
+  let eqv := extendScalarsEquivalence e h
+  CategoryTheory.Equivalence.mk
+    (extendScalarsFiniteProjective e.toRingHom h)
+    (extendScalarsFiniteProjective e.symm.toRingHom (ringEquiv_symm_intertwines e h))
+    (NatIso.ofComponents (fun M ↦ (isFiniteProjective σ).isoMk (eqv.unitIso.app M.obj))
+      fun a ↦ ObjectProperty.hom_ext _ (eqv.unitIso.hom.naturality a.hom))
+    (NatIso.ofComponents (fun M ↦ (isFiniteProjective τ).isoMk (eqv.counitIso.app M.obj))
+      fun a ↦ ObjectProperty.hom_ext _ (eqv.counitIso.hom.naturality a.hom))
+
+/-- The forward functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
+extension along `e`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveEquivalence_functor (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsFiniteProjectiveEquivalence e h).functor =
+      extendScalarsFiniteProjective e.toRingHom h :=
+  (rfl)
+
+/-- The inverse functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
+extension along `e.symm`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveEquivalence_inverse (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsFiniteProjectiveEquivalence e h).inverse =
+      extendScalarsFiniteProjective e.symm.toRingHom (ringEquiv_symm_intertwines e h) :=
+  (rfl)
+
+end RingEquiv
+
 end TauCeti.FrobeniusModuleCat
