@@ -108,16 +108,14 @@ variable {V}
 theorem norm_sq_add_norm_sq_cfcSqrt_one_sub_star_mul_self (hV : ‖V‖ ≤ 1) (x : H) :
     ‖V x‖ ^ 2 + ‖CFC.sqrt (1 - star V * V) x‖ ^ 2 = ‖x‖ ^ 2 := by
   set D := CFC.sqrt (1 - star V * V)
-  have hD : D * D = 1 - star V * V :=
-    CFC.sqrt_mul_sqrt_self _ (CStarAlgebra.one_sub_star_mul_self_nonneg hV)
-  have hDs : adjoint D = D := by
-    rw [← star_eq_adjoint]; exact (CFC.sqrt_nonneg _).isSelfAdjoint.star_eq
   have hDx : ‖D x‖ ^ 2 = RCLike.re (inner ℂ ((D * D) x) x) := by
-    rw [apply_norm_sq_eq_inner_adjoint_left, hDs, mul_def]
+    rw [apply_norm_sq_eq_inner_adjoint_left, (CFC.sqrt_nonneg _).isSelfAdjoint.adjoint_eq,
+      mul_def]
   have hVx : ‖V x‖ ^ 2 = RCLike.re (inner ℂ ((star V * V) x) x) := by
     rw [apply_norm_sq_eq_inner_adjoint_left, star_eq_adjoint, mul_def]
-  rw [hDx, hVx, hD, sub_apply, one_apply_eq_self, inner_sub_left, map_sub, add_sub_cancel,
-    inner_self_eq_norm_sq]
+  rw [hDx, hVx, CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self hV]
+  simp only [sub_apply, one_apply_eq_self, inner_sub_left, map_sub, add_sub_cancel]
+  exact inner_self_eq_norm_sq x
 
 /-- For a contraction `V`, Egervary's dilation is an isometry. -/
 theorem norm_egervaryDilation_apply (hV : ‖V‖ ≤ 1) (x : PiLp 2 (fun _ : Fin (m + 2) => H)) :
@@ -128,8 +126,7 @@ theorem norm_egervaryDilation_apply (hV : ‖V‖ ≤ 1) (x : PiLp 2 (fun _ : Fi
   set b := x (Fin.last (m + 1))
   -- The two coordinates fed back form the Julia operator `[[V, D'], [D, -V⋆]]`, an isometry.
   have hVD : V * D = D' * V := CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self V
-  have hD' : adjoint D' = D' := by
-    rw [← star_eq_adjoint]; exact (CFC.sqrt_nonneg _).isSelfAdjoint.star_eq
+  have hD' : adjoint D' = D' := (CFC.sqrt_nonneg _).isSelfAdjoint.adjoint_eq
   have hcross : inner ℂ (V a) (D' b) = inner ℂ (D a) (star V b) := by
     rw [← hD', adjoint_inner_right, ← mul_apply_eq_comp, ← hVD, mul_apply_eq_comp, star_eq_adjoint,
       adjoint_inner_right]
@@ -149,18 +146,12 @@ theorem norm_egervaryDilation_apply (hV : ‖V‖ ≤ 1) (x : PiLp 2 (fun _ : Fi
   ring
 
 /-- For a contraction `V`, Egervary's dilation is surjective. -/
-theorem surjective_egervaryDilation (hV : ‖V‖ ≤ 1) :
+theorem egervaryDilation_surjective (hV : ‖V‖ ≤ 1) :
     Function.Surjective (egervaryDilation V m) := by
-  have hD' : CFC.sqrt (1 - V * star V) * CFC.sqrt (1 - V * star V) = 1 - V * star V := by
-    simpa using CFC.sqrt_mul_sqrt_self _ (CStarAlgebra.one_sub_star_mul_self_nonneg
-      (a := star V) (by rwa [norm_star]))
-  have hD : CFC.sqrt (1 - star V * V) * CFC.sqrt (1 - star V * V) = 1 - star V * V :=
-    CFC.sqrt_mul_sqrt_self _ (CStarAlgebra.one_sub_star_mul_self_nonneg hV)
+  have hD' := CStarAlgebra.cfcSqrt_one_sub_mul_star_self_mul_self hV
+  have hD := CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self hV
   have hVD := CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self V
-  have hDV : CFC.sqrt (1 - star V * V) * star V = star V * CFC.sqrt (1 - V * star V) := by
-    have h := congrArg star hVD
-    rwa [star_mul, star_mul, (CFC.sqrt_nonneg (1 - star V * V)).isSelfAdjoint.star_eq,
-      (CFC.sqrt_nonneg (1 - V * star V)).isSelfAdjoint.star_eq] at h
+  have hDV := CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_star V
   have hD'y (z : H) : CFC.sqrt (1 - V * star V) (CFC.sqrt (1 - V * star V) z) =
       z - V (star V z) := by
     simpa only [mul_apply_eq_comp, sub_apply, one_apply_eq_self] using congrArg (· z) hD'
@@ -192,7 +183,7 @@ theorem egervaryDilation_mem_unitary (hV : ‖V‖ ≤ 1) :
       PiLp 2 (fun _ : Fin (m + 2) => H)) := by
   let e := LinearIsometryEquiv.ofSurjective
     ⟨(egervaryDilation V m).toLinearMap, norm_egervaryDilation_apply m hV⟩
-    (surjective_egervaryDilation m hV)
+    (egervaryDilation_surjective m hV)
   convert (Unitary.linearIsometryEquiv.symm e).property
   ext x
   simp [e]
@@ -247,20 +238,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] {V : H →
 `‖p(V)‖ ≤ c` for every contraction `V` on a complex inner product space. -/
 theorem norm_aeval_le_of_forall_norm_eq_one (hV : ‖V‖ ≤ 1) (p : ℂ[X]) {c : ℝ}
     (hc : ∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ c) : ‖aeval V p‖ ≤ c := by
-  -- Pass to the Hilbert space completion, where `V` extends with the same norm.
-  have hpow (x : H) (n : ℕ) : (V.completion ^ n) (x : UniformSpace.Completion H) =
-      ((V ^ n) x : H) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, completion_apply_coe, pow_succ',
-        mul_apply_eq_comp]
-  have hp (q : ℂ[X]) (x : H) :
-      aeval V.completion q (x : UniformSpace.Completion H) = (aeval V q x : H) := by
-    induction q using Polynomial.induction_on' with
-    | add p q hp hq => simp [hp, hq, UniformSpace.Completion.coe_add]
-    | monomial n a => simp [Algebra.algebraMap_eq_smul_one, hpow, UniformSpace.Completion.coe_smul]
   have hc0 : 0 ≤ c := (norm_nonneg _).trans (hc 1 norm_one)
-  -- On the completion, `p(V)` is a compression of `p(U)` for Egervary's unitary dilation `U`.
+  -- On the Hilbert space completion, where `V` extends with the same norm, `p(V)` is a
+  -- compression of `p(U)` for Egervary's unitary dilation `U`.
   set U := egervaryDilation V.completion p.natDegree
   have hU : ‖aeval U p‖ ≤ c :=
     Unitary.norm_aeval_le ⟨_, egervaryDilation_mem_unitary p.natDegree
@@ -268,7 +248,7 @@ theorem norm_aeval_le_of_forall_norm_eq_one (hV : ‖V‖ ≤ 1) (p : ℂ[X]) {c
   refine opNorm_le_bound _ hc0 fun x => ?_
   let y : PiLp 2 (fun _ : Fin (p.natDegree + 2) => UniformSpace.Completion H) :=
     PiLp.single 2 0 (x : UniformSpace.Completion H)
-  rw [← UniformSpace.Completion.norm_coe, ← hp,
+  rw [← UniformSpace.Completion.norm_coe, ← aeval_completion_apply_coe,
     ← aeval_egervaryDilation_single_zero V.completion p.natDegree (Nat.le_succ _)]
   calc ‖aeval U p y 0‖ ≤ ‖aeval U p y‖ := PiLp.norm_apply_le _ _
     _ ≤ ‖aeval U p‖ * ‖y‖ := le_opNorm _ _

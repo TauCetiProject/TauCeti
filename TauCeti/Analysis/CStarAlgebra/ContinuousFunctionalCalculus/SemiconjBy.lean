@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 
 /-!
 # Intertwining self-adjoint elements through the real functional calculus
@@ -41,8 +42,12 @@ As `εₙ → 0`, `H_n → h` uniformly on the quasispectrum, so `y_n` converges
 * `TauCeti.mul_cfcₙ_star_mul_self`: `x g(x⋆x) = g(xx⋆) x`.
 * `TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`: `h(x⋆x)² = y⋆y` and `h(xx⋆)² = yy⋆`.
 * `SemiconjBy.cfcSqrt`: `x a = b x` for positive `a` and `b` gives `x √a = √b x`.
-* `CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self`: the defect operators are intertwined,
-  `x √(1 - x⋆x) = √(1 - xx⋆) x`.
+* `CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self`,
+  `CStarAlgebra.cfcSqrt_one_sub_mul_star_self_mul_self`: the defect operators of a contraction
+  square to `1 - x⋆x` and `1 - xx⋆`.
+* `CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self`,
+  `CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_star`: the defect operators are intertwined,
+  `x √(1 - x⋆x) = √(1 - xx⋆) x` and `√(1 - x⋆x) x⋆ = x⋆ √(1 - xx⋆)`.
 
 ## References
 
@@ -322,14 +327,26 @@ unital C⋆-algebra. When `‖x‖ ≤ 1` the two square roots are the defect op
 `x`; when `‖x‖ > 1` neither `1 - x⋆x` nor `1 - xx⋆` is positive and both sides are `0`. -/
 theorem CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self (x : A) :
     x * CFC.sqrt (1 - star x * x) = CFC.sqrt (1 - x * star x) * x := by
-  have key (y : A) : 0 ≤ 1 - star y * y ↔ ‖y‖ ≤ 1 := by
-    rw [sub_nonneg, ← CStarAlgebra.norm_le_one_iff_of_nonneg _ (star_mul_self_nonneg y),
-      CStarRing.norm_star_mul_self, ← sq, sq_le_one_iff₀ (norm_nonneg y)]
-  have key' : 0 ≤ 1 - x * star x ↔ ‖x‖ ≤ 1 := by simpa using key (star x)
   by_cases hx : ‖x‖ ≤ 1
-  · refine SemiconjBy.cfcSqrt ?_ ((key x).2 hx) (key'.2 hx)
+  · refine SemiconjBy.cfcSqrt ?_ (one_sub_star_mul_self_nonneg hx) (one_sub_mul_star_self_nonneg hx)
     simp only [SemiconjBy, mul_sub, sub_mul, mul_one, one_mul, mul_assoc]
-  · rw [CFC.sqrt_of_not_nonneg (mt (key x).1 hx), CFC.sqrt_of_not_nonneg (mt key'.1 hx),
-      mul_zero, zero_mul]
+  · rw [CFC.sqrt_of_not_nonneg (mt one_sub_star_mul_self_nonneg_iff.1 hx),
+      CFC.sqrt_of_not_nonneg (mt one_sub_mul_star_self_nonneg_iff.1 hx), mul_zero, zero_mul]
+
+/-- **The defect operators are intertwined**, starred form: `√(1 - x⋆x) x⋆ = x⋆ √(1 - xx⋆)` for
+every `x` of a unital C⋆-algebra. -/
+theorem CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_star (x : A) :
+    CFC.sqrt (1 - star x * x) * star x = star x * CFC.sqrt (1 - x * star x) := by
+  simpa only [star_star] using (mul_cfcSqrt_one_sub_star_mul_self (star x)).symm
+
+/-- The defect operator `√(1 - x⋆x)` of a contraction `x` squares to `1 - x⋆x`. -/
+theorem CStarAlgebra.cfcSqrt_one_sub_star_mul_self_mul_self {x : A} (hx : ‖x‖ ≤ 1) :
+    CFC.sqrt (1 - star x * x) * CFC.sqrt (1 - star x * x) = 1 - star x * x :=
+  CFC.sqrt_mul_sqrt_self _ (one_sub_star_mul_self_nonneg hx)
+
+/-- The defect operator `√(1 - xx⋆)` of a contraction `x` squares to `1 - xx⋆`. -/
+theorem CStarAlgebra.cfcSqrt_one_sub_mul_star_self_mul_self {x : A} (hx : ‖x‖ ≤ 1) :
+    CFC.sqrt (1 - x * star x) * CFC.sqrt (1 - x * star x) = 1 - x * star x :=
+  CFC.sqrt_mul_sqrt_self _ (one_sub_mul_star_self_nonneg hx)
 
 end Defect
