@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Specified adjunctions along locally fully faithful pseudofunctors
@@ -23,8 +24,9 @@ lifted adjunction along `F` agrees heterogeneously with `G.mapAdjunction`
 (`CategoryTheory.Pseudofunctor.liftAdjunction_heq_mapAdjunction`); the strict `2`-functor case
 is `CategoryTheory.StrictPseudofunctor.liftAdjunction_heq_mapAdjunction`. In a strictly
 commuting square of pseudofunctors `F₁.comp H = G.comp F₂` with locally fully faithful horizontal
-legs `F₁` and `F₂`, mapping an adjunction lifted along `F₁` by the vertical leg `G` agrees with
-lifting along `F₂` its image under the other vertical leg `H`
+legs `F₁` and `F₂`, given an adjunction `adj₁` in the codomain of `F₁`, mapping its lift along
+`F₁` by the vertical leg `G` agrees with lifting along `F₂` any adjunction of the required target
+type that is heterogeneously equal to `H.mapAdjunction adj₁`
 (`CategoryTheory.Pseudofunctor.mapAdjunction_liftAdjunction_of_comp_eq`).
 -/
 
@@ -129,20 +131,20 @@ equal to mapping it along `G`. -/
 theorem liftAdjunction_heq_mapAdjunction (G : C ⥤ᵖ B) (hFG : F.comp G = Pseudofunctor.id B)
     (adj : F.map f ⊣ F.map g) :
     HEq (F.liftAdjunction h adj) (G.mapAdjunction adj) := by
-  have h1 : G.mapAdjunction adj = (F.comp G).mapAdjunction (F.liftAdjunction h adj) := by
-    rw [Pseudofunctor.comp_mapAdjunction, F.mapAdjunction_liftAdjunction h adj]
-  have h2 : HEq ((F.comp G).mapAdjunction (F.liftAdjunction h adj))
-      ((Pseudofunctor.id B).mapAdjunction (F.liftAdjunction h adj)) :=
-    congr_arg_heq (fun K : B ⥤ᵖ B ↦ K.mapAdjunction (F.liftAdjunction h adj)) hFG
-  exact ((heq_of_eq h1).trans (h2.trans (heq_of_eq (Pseudofunctor.id_mapAdjunction _)))).symm
+  have hmap := mapAdjunction_mapAdjunction_heq_of_comp_eq
+    (hFG.trans (Pseudofunctor.id_comp (Pseudofunctor.id B)).symm) (F.liftAdjunction h adj)
+  rw [F.mapAdjunction_liftAdjunction h adj, Pseudofunctor.id_mapAdjunction,
+    Pseudofunctor.id_mapAdjunction] at hmap
+  exact hmap.symm
 
 end CategoryTheory.Pseudofunctor
 
 namespace CategoryTheory.Pseudofunctor
 
 /-- In a strictly commuting square of pseudofunctors `F₁.comp H = G.comp F₂` whose horizontal
-legs `F₁` and `F₂` are locally fully faithful, mapping an adjunction lifted along `F₁` by `G`
-agrees with lifting along `F₂` any adjunction heterogeneously equal to its image under `H`. -/
+legs `F₁` and `F₂` are locally fully faithful, given an adjunction `adj₁` in the codomain of
+`F₁`, mapping `F₁.liftAdjunction h₁ adj₁` by `G` agrees with lifting along `F₂` any adjunction
+of the required target type heterogeneously equal to `H.mapAdjunction adj₁`. -/
 theorem mapAdjunction_liftAdjunction_of_comp_eq
     {B₁ : Type u₁} [Bicategory.{w₁, v₁} B₁] {C₁ : Type u₂} [Bicategory.{w₂, v₂} C₁]
     {B₂ : Type u₃} [Bicategory.{w₃, v₃} B₂] {C₂ : Type u₄} [Bicategory.{w₄, v₄} C₂]
@@ -157,11 +159,9 @@ theorem mapAdjunction_liftAdjunction_of_comp_eq
   apply (F₂.adjunctionEquiv h₂).injective
   rw [adjunctionEquiv_apply, adjunctionEquiv_apply, F₂.mapAdjunction_liftAdjunction h₂ adj₂]
   apply eq_of_heq
-  refine (heq_of_eq (G.comp_mapAdjunction F₂ _).symm).trans ?_
-  refine (congr_arg_heq
-    (fun K : B₁ ⥤ᵖ C₂ ↦ K.mapAdjunction (F₁.liftAdjunction h₁ adj₁)) hsq.symm).trans ?_
-  rw [F₁.comp_mapAdjunction H, F₁.mapAdjunction_liftAdjunction h₁ adj₁]
-  exact hadj
+  have h := mapAdjunction_mapAdjunction_heq_of_comp_eq hsq (F₁.liftAdjunction h₁ adj₁)
+  rw [F₁.mapAdjunction_liftAdjunction h₁ adj₁] at h
+  exact h.symm.trans hadj
 
 end CategoryTheory.Pseudofunctor
 

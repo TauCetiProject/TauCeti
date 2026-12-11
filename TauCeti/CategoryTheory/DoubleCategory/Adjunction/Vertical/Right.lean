@@ -166,9 +166,18 @@ theorem mates_vertical_repPseudofunctor_comp_verticalGeneratorEvaluation :
         (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).toPseudofunctor =
       (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
         ((verticalRepresentation B).repPseudofunctor.comp
-          (verticalGeneratorEvaluation B).toPseudofunctor) :=
-  (representedMatesDoubleIso B).hom.vertical.repPseudofunctor_comp_of_comp_eq
+          (verticalGeneratorEvaluation B).toPseudofunctor) := by
+  have hhom :
+      (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.transpose.toStrictDoubleFunctor =
+        (matesDoubleIso B).hom.transpose := by
+    rw [ImplicitDoubleFunctor.transpose_toStrictDoubleFunctor]
+    exact congrArg StrictDoubleFunctor.transpose
+      ((representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
+        (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B)))
+  have h := (representedMatesDoubleIso B).hom.vertical.repPseudofunctor_comp_of_comp_eq
     (congrArg (·.toPseudofunctor) (mates_verticalGeneratorEvaluation B))
+  rw [hhom] at h
+  exact h
 
 /-- Inserting a reversed conjugate pair into `rightAdjointDoubleCategory` wraps its right
 component in the right and inverse left unitors. -/

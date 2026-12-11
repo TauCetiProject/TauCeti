@@ -156,9 +156,14 @@ theorem mates_horizontal_repPseudofunctor_comp_generatorEvaluation :
         (leftAdjointDoubleCategory.generatorEvaluation B).toPseudofunctor =
       (matesDoubleIso B).hom.mapHorizontalBicategory.toPseudofunctor.comp
         ((horizontalRepresentation B).repPseudofunctor.comp
-          (generatorEvaluation B).toPseudofunctor) :=
-  (representedMatesDoubleIso B).hom.horizontal.repPseudofunctor_comp_of_comp_eq
+          (generatorEvaluation B).toPseudofunctor) := by
+  have hhom : (representedMatesDoubleIso B).hom.toStrictDoubleFunctor = (matesDoubleIso B).hom :=
+    (representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
+      (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B))
+  have h := (representedMatesDoubleIso B).hom.horizontal.repPseudofunctor_comp_of_comp_eq
     (congrArg (·.toPseudofunctor) (mates_generatorEvaluation B))
+  rw [hhom] at h
+  exact h
 
 /-- The cell map of `generatorEvaluation` is horizontal globular evaluation on singleton
 paths. -/
