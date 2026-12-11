@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Dual
+public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Dual.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.TensorDual
 
 /-!
