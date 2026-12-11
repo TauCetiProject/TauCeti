@@ -20,6 +20,10 @@ element restricting to `1` at order one and to `0` at order six is an idempotent
 restrictions do not give the product: no element of `ℤ[q]^{1, 2}` restricts to `1` at order one and
 to `0` at order two. Finally, for an indexed union of parts with coprime cyclotomic polynomials
 across parts, which may overlap, the restrictions to the parts decompose the completion.
+
+The decomposition of `ℤ[q]^{1, 6}` along the comaximal classes `{1}` and `{6}` keeps every
+polynomial, such as `q`, `q ^ 2` and `1 - q`, in every class, and both of its factors are nonzero.
+Inside `{0, 1}`, over any ring, the completion along the class `{0}` of `0` is the zero ring.
 -/
 
 open Polynomial
@@ -100,5 +104,29 @@ example (R : Type*) [CommRing R] {I : Type*} (C : I → Set ℕ)
     comaximalEquiv_apply hcoprime (Set.subset_iUnion C) subset_rfl,
     (comaximalEquiv hcoprime (Set.subset_iUnion C) subset_rfl).continuous,
     (comaximalEquiv hcoprime (Set.subset_iUnion C) subset_rfl).symm.continuous⟩
+
+/-- Inside `{0, 1}`, over any ring, the completion along the comaximal class of `0`, which is `{0}`,
+is the zero ring. -/
+example (R : Type*) [CommRing R] :
+    Subsingleton
+      (CycloCompletion R (cycloComaximalClass R {0, 1} (Quotient.mk _ ⟨0, by simp⟩))) :=
+  subsingleton_of_subset_zero
+    (cycloComaximalClass_eq_singleton_zero (mem_cycloComaximalClass_mk _)).subset
+
+/-- The component decomposition of `ℤ[q]^{1, 6}` keeps every polynomial, for instance `q`, `q ^ 2`
+and `1 - q`, in every class. -/
+example (p : ℤ[X]) (c : Quotient (cycloComaximalSetoid ℤ {1, 6})) :
+    comaximalComponentEquiv ℤ {1, 6} (fromPoly ℤ _ p) c = fromPoly ℤ _ p := by
+  rw [comaximalComponentEquiv_apply, restrict_fromPoly]
+
+/-- Both factors of the component decomposition of `ℤ[q]^{1, 6}` are nonzero, and `ℤ[q]^{1, 6}` is
+not a domain. -/
+example : (∀ c, Nontrivial (CycloCompletion ℤ (cycloComaximalClass ℤ {1, 6} c))) ∧
+    ¬IsDomain (CycloCompletion ℤ {1, 6}) := by
+  refine ⟨fun c ↦ c.inductionOn fun ⟨n, hn⟩ ↦ nontrivial_of_pos (mem_cycloComaximalClass_mk hn) ?_,
+    not_isDomain_of_comaximal (pairwise_isCoprime_cyclotomic_cycloComaximalClass ℤ {1, 6})
+      cycloComaximalClass_subset (subset_iUnion_cycloComaximalClass ℤ {1, 6}) mk_one_ne_mk_six
+      (mem_cycloComaximalClass_mk _) one_pos (mem_cycloComaximalClass_mk _) (by norm_num)⟩
+  rcases hn with rfl | rfl <;> norm_num
 
 end TauCeti.Examples
