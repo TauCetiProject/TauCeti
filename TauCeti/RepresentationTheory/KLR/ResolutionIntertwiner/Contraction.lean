@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
 import TauCeti.Algebra.Polynomial.Semiconj
 import Mathlib.Algebra.Polynomial.Smeval
 import Mathlib.Algebra.Ring.Semiconj
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Contracting a crossing with a resolution intertwiner
@@ -53,7 +54,7 @@ theorem psi_mul_resolutionIntertwiner_mul_e_of_eq (r : Fin (n - 1)) (i : Fin n �
     (commute_y_e (P := P) (strandSucc r) i)).eq
   rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_left h, ← hs,
     ← mul_assoc, psi_mul_reflection h]
-  rw [neg_mul, mul_assoc, ← hc, ← mul_assoc, ← neg_mul, ← mul_neg, neg_sub]
+  convert congrArg (fun z => -(psi r * z)) hc.symm using 1 <;> noncomm_ring
 
 /-- On equal colours the crossing–intertwiner contraction is identity plus reflection. -/
 theorem psi_mul_resolutionIntertwiner_mul_e_eq_add_reflection (r : Fin (n - 1))
