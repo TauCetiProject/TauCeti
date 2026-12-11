@@ -28,7 +28,9 @@ later maps act first. So the value `F_T x` does not depend on `x`. Once `G_t` is
 The exactness theorem of Propp and Wilson: if `f` is a random mapping representation of a
 kernel `κ`, the noise is independent and identically distributed, and `T` is almost surely
 finite, then `F_T x` has law `π` for every invariant probability measure `π` of `κ`. Here
-`F_T x` is `backwardMap f u T.toNat x`, which is the junk value `x` on the event `T = ⊤`.
+`F_T x` is `backwardMap f u T.toNat x`, which is the junk value `x` on the event `T = ⊤`. Under
+the same hypotheses, without an invariant measure given in advance, the law of `F_T x` is itself
+invariant for `κ`. The tail of `T` is submultiplicative: `P (s + t < T) ≤ P (s < T) P (t < T)`.
 
 ## Main definitions
 
@@ -52,15 +54,21 @@ finite, then `F_T x` has law `π` for every invariant probability measure `π` o
 * `TauCeti.Probability.measurable_backwardCoalescenceTime`,
   `TauCeti.Probability.measurable_forwardCoalescenceTime`: on a countable state space with
   measurable singletons, the coalescence times depend measurably on the noise.
+* `TauCeti.Probability.measure_lt_backwardCoalescenceTime_add_le`,
+  `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_add_le`: the tail of the backward
+  coalescence time is submultiplicative.
 * `TauCeti.Probability.hasLaw_backwardMap_backwardCoalescenceTime`: the exactness theorem of
   Propp and Wilson.
+* `TauCeti.Probability.invariant_map_backwardMap_backwardCoalescenceTime`: the law of the value
+  at the backward coalescence time is invariant.
 
 ## References
 
 * J. G. Propp and D. B. Wilson, Exact sampling with coupled Markov chains and applications to
-  statistical mechanics, *Random Structures and Algorithms* 9 (1996), 223–252.
+  statistical mechanics, *Random Structures and Algorithms* 9 (1996), 223-252.
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
-  second edition, American Mathematical Society, 2017, §25.3.
+  second edition, American Mathematical Society, 2017, Chapter 25, written by J. G. Propp and
+  D. B. Wilson, §25.3.
 -/
 
 public section
