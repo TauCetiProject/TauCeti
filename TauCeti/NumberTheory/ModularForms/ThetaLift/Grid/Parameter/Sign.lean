@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Gap
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Basic
-import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
