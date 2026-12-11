@@ -27,7 +27,8 @@ The exact formulas here say that the `n`-th power of a principal unit `1 + x` wi
 `v x < v n` has distance `v n * v x` from one, so that powers whose exponent has valuation one
 preserve the distance of a principal unit from one (natural powers over any ring, integer powers
 over any division ring). Conversely, the distance of `x ^ n` from one bounds that of `x` once `x`
-is close enough to one. The formulas also compute differences of integer powers in a field after
+is close enough to one. When only `v x ≤ v n` is known, the same computation bounds that distance
+by `v n * v x`. The formulas also compute differences of integer powers in a field after
 translation by an element of smaller valuation. These give the displacement orders of explicit
 uniformizers in wildly ramified Artin--Schreier extensions.
 -/
@@ -88,6 +89,32 @@ theorem map_one_add_pow_sub_one_of_lt (v : Valuation R Γ₀) {x : R} {n : ℕ}
   have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := by
     simpa using v.map_add_eq_of_lt_left (hsum.trans_lt hx)
   rw [hgeom, map_mul, hs]
+
+/-- **A bound for the distance from one of a power of a principal unit.** If `v x ≤ v n`, raising
+`1 + x` to the `n`-th power multiplies its distance from one by at most `v n`. This is the
+non-strict companion of `Valuation.map_one_add_pow_sub_one_of_lt`. -/
+theorem map_one_add_pow_sub_one_le_of_le (v : Valuation R Γ₀) {x : R} {n : ℕ}
+    (hx : v x ≤ v (n : R)) : v ((1 + x) ^ n - 1) ≤ v (n : R) * v x := by
+  have ha : v (1 + x) ≤ 1 :=
+    (v.map_add _ _).trans (max_le v.map_one.le (hx.trans (v.map_natCast_le_one n)))
+  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation at most
+  -- one, so the geometric sum is congruent to `n` modulo `x`.
+  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
+    rw [← geom_sum_mul, add_sub_cancel_left]
+  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) ≤ v x := by
+    have hcast : (∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R) =
+        ∑ i ∈ Finset.range n, ((1 + x) ^ i - 1) := by
+      simp [Finset.sum_sub_distrib]
+    rw [hcast]
+    refine v.map_sum_le fun i _ ↦ ?_
+    rw [hgeom, map_mul]
+    exact mul_le_of_le_one_left' (v.map_sum_le fun j _ ↦ by rw [map_pow]; exact pow_le_one' ha j)
+  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) ≤ v (n : R) := by
+    have h := v.map_add ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) (n : R)
+    rw [sub_add_cancel] at h
+    exact h.trans (max_le (hsum.trans hx) le_rfl)
+  rw [hgeom, map_mul]
+  gcongr
 
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
