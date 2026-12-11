@@ -61,6 +61,13 @@ private theorem constantCoeff_lagrangeIterate (φ : R⟦X⟧) (n : ℕ) :
   | zero => simp [lagrangeIterate]
   | succ n => simp [lagrangeIterate_succ]
 
+-- One step of the Lagrange iteration raises the precision of a congruence by one.
+private theorem X_pow_succ_dvd_X_mul_subst_sub {φ f g : R⟦X⟧} {n : ℕ}
+    (hf : constantCoeff f = 0) (h : X ^ n ∣ f - g) :
+    X ^ (n + 1) ∣ X * φ.subst f - X * φ.subst g := by
+  rw [← mul_sub, pow_succ']
+  exact mul_dvd_mul_left X (X_pow_dvd_subst_sub_subst hf h φ)
+
 private theorem lagrangeIterate_stable (φ : R⟦X⟧) (n i j : ℕ) (hi : n ≤ i) (hj : n ≤ j) :
     X ^ n ∣ lagrangeIterate φ i - lagrangeIterate φ j := by
   induction n generalizing i j with
@@ -68,9 +75,9 @@ private theorem lagrangeIterate_stable (φ : R⟦X⟧) (n i j : ℕ) (hi : n ≤
   | succ n ih =>
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : i ≠ 0)
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : j ≠ 0)
-    rw [lagrangeIterate_succ, lagrangeIterate_succ, ← mul_sub, pow_succ']
-    exact mul_dvd_mul_left X (X_pow_dvd_subst_sub_subst
-      (constantCoeff_lagrangeIterate φ i) (ih i j (by omega) (by omega)) φ)
+    rw [lagrangeIterate_succ, lagrangeIterate_succ]
+    exact X_pow_succ_dvd_X_mul_subst_sub
+      (constantCoeff_lagrangeIterate φ i) (ih i j (by omega) (by omega))
 
 private theorem lagrangeSolution_approx (φ : R⟦X⟧) (n : ℕ) :
     X ^ n ∣ lagrangeSolution φ - lagrangeIterate φ n := by
@@ -93,9 +100,8 @@ theorem lagrangeSolution_eq (φ : R⟦X⟧) :
   cases n with
   | zero => simp [coeff_zero_eq_constantCoeff_apply]
   | succ n =>
-    have h := mul_dvd_mul_left X (X_pow_dvd_subst_sub_subst
-      (constantCoeff_lagrangeSolution φ) (lagrangeSolution_approx φ (n + 1)) φ)
-    rw [← pow_succ', mul_sub] at h
+    have h := X_pow_succ_dvd_X_mul_subst_sub (φ := φ)
+      (constantCoeff_lagrangeSolution φ) (lagrangeSolution_approx φ (n + 1))
     have hc := X_pow_dvd_iff.mp h (n + 1) (by omega)
     rw [map_sub, sub_eq_zero, ← lagrangeIterate_succ] at hc
     rw [coeff_lagrangeSolution_iterate]
@@ -113,8 +119,7 @@ theorem eq_lagrangeSolution {φ f : R⟦X⟧} (h : f = X * φ.subst f) :
     | succ n ih =>
       rw [lagrangeIterate_succ]
       conv_rhs => lhs; rw [h]
-      rw [← mul_sub, pow_succ']
-      exact mul_dvd_mul_left X (X_pow_dvd_subst_sub_subst hf ih φ)
+      exact X_pow_succ_dvd_X_mul_subst_sub hf ih
   ext n
   rw [coeff_lagrangeSolution_iterate]
   exact sub_eq_zero.mp (X_pow_dvd_iff.mp (hdvd (n + 1)) n (by omega))
