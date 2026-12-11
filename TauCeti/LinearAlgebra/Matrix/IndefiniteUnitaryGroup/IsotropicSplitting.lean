@@ -1057,6 +1057,29 @@ theorem shear_eq_unipotent {X : Matrix p p R} (hX : Xᴴ = -X) :
   · rw [shear_mul_l, unipotent_mul_l, hcorner]
     simp [sub_eq_add_neg]
 
+open scoped commutatorElement in
+/-- The commutator of two unipotents of a splitting is a shear along its isotropic frame.
+The shear parameter depends only on the two core displacements, not on their corners. -/
+theorem commutatorElement_unipotent (c d : Matrix n₀ p R) (b e : Matrix p p R) :
+    ⁅D.unipotent hj c b, D.unipotent hj d e⁆ =
+      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
+        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) := by
+  have hswap : D.unipotent hj c b * D.unipotent hj d e =
+      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
+        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) *
+        (D.unipotent hj d e * D.unipotent hj c b) := by
+    rw [D.shear_eq_unipotent hj]
+    simp only [unipotent_mul_unipotent, zero_add, add_zero, conjTranspose_zero,
+      Matrix.zero_mul, smul_zero, unipotent_eq_unipotent_iff]
+    refine ⟨add_comm c d, ?_⟩
+    have hcorner : -((j : R) • (dᴴ * A₀ * c - cᴴ * A₀ * d)) +
+        (e + (j : R) • (dᴴ * A₀ * c) + b) = b + (j : R) • (cᴴ * A₀ * d) + e := by
+      simp only [smul_sub, neg_sub]
+      abel
+    rw [hcorner]
+  simpa [commutatorElement_def, mul_assoc] using
+    congrArg (· * (D.unipotent hj d e * D.unipotent hj c b)⁻¹) hswap
+
 end IsotropicSplitting
 
 end TauCeti
