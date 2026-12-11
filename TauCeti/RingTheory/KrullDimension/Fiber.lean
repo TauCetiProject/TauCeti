@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.QuasiFinite.Basic
 import Mathlib.RingTheory.Artinian.Algebra
+import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Nakayama
+import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Quotient
@@ -74,6 +77,8 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   Noetherian local ring, preserves the Krull dimension.
 * `TauCeti.ringKrullDim_quotient_map_maximalIdeal_quotient`: dividing the base by an ideal `J`
   with `R ⧸ J` local does not change the closed fibre.
+* `TauCeti.ringKrullDim_eq_quotient_add_of_flat`: a flat local homomorphism with Noetherian
+  target preserves the drop in Krull dimension modulo an ideal.
 
 ## References
 
@@ -427,5 +432,35 @@ theorem ringKrullDim_quotient_map_maximalIdeal_quotient [IsLocalRing R] (J : Ide
   rw [← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective, Ideal.map_map, hcomp,
     ← Ideal.map_map]
   exact ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE (Ideal.map_mono hJ))
+
+open IsLocalRing in
+/-- A flat local homomorphism with Noetherian target preserves the drop in Krull dimension modulo
+a proper ideal: if `dim R = dim (R ⧸ K) + d`, then `dim S = dim (S ⧸ K S) + d`. -/
+theorem ringKrullDim_eq_quotient_add_of_flat [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing S]
+    [IsLocalHom (algebraMap R S)] [Module.Flat R S] {K : Ideal R} (hK : K ≠ ⊤)
+    {d : WithBot ℕ∞} (hdim : ringKrullDim R = ringKrullDim (R ⧸ K) + d) :
+    ringKrullDim S = ringKrullDim (S ⧸ K.map (algebraMap R S)) + d := by
+  have hKR : K ≤ maximalIdeal R := le_maximalIdeal hK
+  have hKS : K.map (algebraMap R S) ≤ maximalIdeal S :=
+    Ideal.map_le_iff_le_comap.mpr (hKR.trans (maximalIdeal_comap (algebraMap R S)).ge)
+  have : Nontrivial (R ⧸ K) := Ideal.Quotient.nontrivial_iff.mpr hK
+  have : Nontrivial (S ⧸ K.map (algebraMap R S)) :=
+    Ideal.Quotient.nontrivial_iff.mpr (ne_top_of_le_ne_top (maximalIdeal.isMaximal S).ne_top hKS)
+  have : IsLocalRing (R ⧸ K) := .of_surjective' _ Ideal.Quotient.mk_surjective
+  have : IsLocalRing (S ⧸ K.map (algebraMap R S)) := .of_surjective' _ Ideal.Quotient.mk_surjective
+  have : IsLocalHom (algebraMap (R ⧸ K) (S ⧸ K.map (algebraMap R S))) := by
+    have := IsLocalHom.of_surjective (Ideal.Quotient.mk (K.map (algebraMap R S)))
+      Ideal.Quotient.mk_surjective
+    refine ⟨fun x hx ↦ ?_⟩
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [Ideal.Quotient.algebraMap_quotient_map_quotient] at hx
+    exact (isUnit_of_map_unit ((Ideal.Quotient.mk _).comp (algebraMap R S)) a hx).map _
+  have : Module.Flat (R ⧸ K) (S ⧸ K.map (algebraMap R S)) :=
+    Module.Flat.of_linearEquiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S K).toLinearEquiv
+  have hR := ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R (S := S)
+  have hRK := ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+    (R ⧸ K) (S := S ⧸ K.map (algebraMap R S))
+  rw [ringKrullDim_quotient_map_maximalIdeal_quotient] at hRK
+  rw [hR, hdim, add_right_comm, ← hRK]
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
@@ -12,7 +13,12 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Product
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
+import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Quotient
 
@@ -48,10 +54,12 @@ empty (`SNCData.IsTransverse.support_eq_bot_of_comp_eq`).
   along it.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isStrictNormalCrossings_top`: the empty divisor is
   strict normal crossings.
-* `AlgebraicGeometry.Scheme.SNCData.IsTransverse.comap` and
+* `AlgebraicGeometry.Scheme.SNCData.IsTransverse.comap`,
+  `AlgebraicGeometry.Scheme.SNCData.IsTransverse.comap_of_smooth`, and
   `AlgebraicGeometry.Scheme.IdealSheafData.IsStrictNormalCrossings.comap`: the inverse image
-  `SNCData.comap` of a transverse datum along an open immersion is transverse, and that of a
-  strict normal crossings divisor is a strict normal crossings divisor.
+  `SNCData.comap` of a transverse datum along an open immersion (or smooth morphism, under local
+  Noetherianity along the divisor) is transverse, and that of a strict normal crossings divisor
+  along any smooth morphism is a strict normal crossings divisor.
 
 ## References
 
@@ -415,6 +423,46 @@ theorem IsTransverse.comap {C : Y.SNCData} (hC : C.IsTransverse) (f : X ⟶ Y)
       (asIso (f.stalkMap ((I.comap f).subschemeι y))).commRingCatIsoToRingEquiv, hg]
   exact hdim (g y)
 
+/-- **Transversality pulls back along smooth morphisms.** If the target has Noetherian local rings
+along the divisor, the inverse image of a transverse datum along a smooth morphism is
+transverse. -/
+theorem IsTransverse.comap_of_smooth {C : Y.SNCData} (hC : C.IsTransverse) (f : X ⟶ Y)
+    [Smooth f] (hnoeth : ∀ y ∈ C.divisor.support, IsNoetherianRing (Y.presheaf.stalk y)) :
+    (C.comap f).IsTransverse := by
+  refine (isTransverse_iff _).mpr fun J hJ ↦ ?_
+  rw [stratum_comap]
+  set I := C.stratum J
+  obtain ⟨_, hdim⟩ := (isTransverse_iff C).mp hC J hJ
+  let g := IdealSheafData.subschemeMap (I.comap f) I f (I.le_map_comap f)
+  have hgsnd : (I.comapIso f).hom ≫ pullback.snd _ _ = g := IdealSheafData.comapIso_hom_snd I f
+  have : Smooth g := by
+    rw [← hgsnd]
+    infer_instance
+  refine ⟨TauCeti.AlgebraicGeometry.IsRegular.of_smooth g, fun y ↦ ?_⟩
+  set x := (I.comap f).subschemeι y
+  have hfxI : f x ∈ I.support := by
+    rw [← SetLike.mem_coe, ← IdealSheafData.range_subschemeι]
+    exact ⟨g y, by rw [← Scheme.Hom.comp_apply, IdealSheafData.subschemeMap_subschemeι]; rfl⟩
+  obtain ⟨j, hj⟩ := hJ
+  have hfxD : f x ∈ C.divisor.support :=
+    C.mem_support_divisor.mpr ⟨j, ((C.support_stratum J).le.trans (biInf_le _ hj)) hfxI⟩
+  have : IsNoetherianRing (Y.presheaf.stalk (f x)) := hnoeth (f x) hfxD
+  have : IsNoetherianRing (X.presheaf.stalk x) :=
+    (f.isNoetherianRing_stalk_iff_of_flat_of_locallyOfFiniteType x).mp inferInstance
+  let := (f.stalkMap x).hom.toAlgebra
+  have := f.isLocalHom_stalkMap_toAlgebra x
+  have : Module.Flat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
+  have hK : I.stalkIdeal (f x) ≠ ⊤ := (I.mem_support_iff_stalkIdeal_ne_top (f x)).mp hfxI
+  have hY : ringKrullDim (Y.presheaf.stalk (f x)) =
+      ringKrullDim (Y.presheaf.stalk (f x) ⧸ I.stalkIdeal (f x)) + J.card := by
+    have heq : f x = I.subschemeι (g y) := by
+      rw [← Scheme.Hom.comp_apply, ← IdealSheafData.subschemeMap_subschemeι]; rfl
+    rw [heq, ringKrullDim_eq_of_ringEquiv (I.stalkQuotientStalkIdealEquiv (g y))]
+    exact hdim (g y)
+  have hX := TauCeti.ringKrullDim_eq_quotient_add_of_flat (S := X.presheaf.stalk x) hK hY
+  rw [RingHom.algebraMap_toAlgebra, ← IdealSheafData.stalkIdeal_comap] at hX
+  rw [hX, ringKrullDim_eq_of_ringEquiv ((I.comap f).stalkQuotientStalkIdealEquiv y)]
+
 end comap
 
 end SNCData
@@ -502,16 +550,18 @@ section comap
 
 variable {Y : Scheme.{u}}
 
-/-- **Strict normal crossings divisors restrict to open subschemes.** The inverse image of a strict
-normal crossings divisor along an open immersion is a strict normal crossings divisor. -/
+/-- **Strict normal crossings divisors pull back along smooth morphisms.** The inverse image of
+a strict normal crossings divisor along a smooth morphism (for instance an open immersion or an
+étale morphism) is a strict normal crossings divisor. -/
 theorem IsStrictNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsStrictNormalCrossings)
-    (f : X ⟶ Y) [IsOpenImmersion f] : (D.comap f).IsStrictNormalCrossings := by
+    (f : X ⟶ Y) [Smooth f] : (D.comap f).IsStrictNormalCrossings := by
   obtain ⟨C, rfl, hreg, hC⟩ := isStrictNormalCrossings_iff.mp hD
-  refine isStrictNormalCrossings_iff.mpr
-    ⟨C.comap f, (C.divisor_comap f).symm, fun x hx ↦ ?_, hC.comap f⟩
-  rw [support_comap] at hx
-  exact (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_iff_of_isOpenImmersion f x).mp
-    (hreg _ hx)
+  refine isStrictNormalCrossings_iff.mpr ⟨C.comap f, (C.divisor_comap f).symm, fun x hx ↦ ?_,
+    hC.comap_of_smooth f fun y hy ↦ have := hreg y hy; inferInstance⟩
+  rw [IdealSheafData.support_comap] at hx
+  exact mem_regularLocus.mp (f.mem_regularLocus_of_mem_smoothLocus
+    (f.smoothLocus_eq_top.symm ▸ TopologicalSpace.Opens.mem_top x)
+    (mem_regularLocus.mpr (hreg _ hx)))
 
 end comap
 
