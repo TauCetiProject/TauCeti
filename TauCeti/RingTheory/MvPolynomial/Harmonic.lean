@@ -8,10 +8,12 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import TauCeti.Algebra.MvPolynomial.Equiv
+public import TauCeti.Data.Nat.Choose.Monotone
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Harmonic polynomials and the Fischer decomposition
@@ -100,6 +102,15 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   `H_d` in at least three variables, after clearing denominators.
 * `MvPolynomial.finrank_harmonicSubmodule_succ`: the branching of dimensions
   `dim H_l(m + 1) = ∑_{k ≤ l} dim H_k(m)` for `m ≥ 1` variables.
+* `MvPolynomial.X_add_C_mul_X_pow_mem_harmonicSubmodule`: if `a ^ 2 = -1`, then
+  `(X₀ + a X₁)^l` is harmonic.
+* `MvPolynomial.harmonicSubmodule_fin_two_eq_span`: over a field of characteristic zero with
+  `a ^ 2 = -1`, `H_l` in two variables is spanned by `(X₀ + a X₁)^l` and `(X₀ - a X₁)^l`.
+* `MvPolynomial.finrank_harmonicSubmodule_of_card_eq_two`,
+  `MvPolynomial.finrank_harmonicSubmodule_pos` and
+  `MvPolynomial.strictMono_finrank_harmonicSubmodule`: `dim H_d = 2` in two variables for
+  `d ≠ 0`, `dim H_d > 0` in at least two variables, and `dim H_d` is strictly increasing in `d`
+  in at least three variables.
 
 ## References
 
@@ -447,6 +458,30 @@ theorem finrank_harmonicSubmodule_of_le_one [StrongRankCondition R] {d : ℕ} (h
   rw [harmonicSubmodule_eq_of_le_one hd, TauCeti.finrank_homogeneousSubmodule_eq_multichoose]
 
 end Harmonic
+
+/-- For a square root `a` of `-1`, the power `(X₀ + a X₁)^l` of the isotropic linear form
+`X₀ + a X₁` is a harmonic homogeneous polynomial of degree `l` in two variables. -/
+theorem X_add_C_mul_X_pow_mem_harmonicSubmodule {R : Type*} [CommRing R] {a : R}
+    (ha : a ^ 2 = -1) (l : ℕ) :
+    (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ l ∈ harmonicSubmodule (Fin 2) R l := by
+  have h0 (n : ℕ) : pderiv 0 ((X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ (n + 1)) =
+      C (n + 1 : R) * (X 0 + C a * X 1) ^ n := by
+    simp [Derivation.leibniz_pow, pderiv_X, nsmul_eq_mul, mul_comm]
+  have h1 (n : ℕ) : pderiv 1 ((X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ (n + 1)) =
+      C ((n + 1 : R) * a) * (X 0 + C a * X 1) ^ n := by
+    simp [Derivation.leibniz_pow, pderiv_X, nsmul_eq_mul, mul_comm, mul_assoc]
+  refine mem_harmonicSubmodule_iff.2 ⟨?_, ?_⟩
+  · simpa using ((isHomogeneous_X R (0 : Fin 2)).add (isHomogeneous_C_mul_X a (1 : Fin 2))).pow l
+  rw [laplacian_apply, Fin.sum_univ_two]
+  rcases l with _ | _ | k
+  · simp
+  · simp
+  · rw [h0, h1, pderiv_C_mul, pderiv_C_mul, h0, h1]
+    have ha' : (C (1 + a ^ 2) : MvPolynomial (Fin 2) R) = 0 := by rw [ha, add_neg_cancel, map_zero]
+    simp only [map_add, map_mul, map_pow, map_one, map_natCast, Nat.cast_add, Nat.cast_one]
+      at ha' ⊢
+    linear_combination ((k + 1 + 1) * (k + 1) * (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ k) *
+      ha'
 
 section Injective
 
@@ -845,6 +880,94 @@ theorem finrank_harmonicSubmodule_succ {m : ℕ} (hm : 1 ≤ m) (l : ℕ) :
       have h2 := Nat.multichoose_succ_succ n l
       omega
 
+omit [Nonempty σ] in
+/-- In two variables over a field of characteristic zero, the harmonic homogeneous polynomials of
+a positive degree form a plane: `dim H_d = 2` for `d ≠ 0`. -/
+theorem finrank_harmonicSubmodule_of_card_eq_two (hσ : Fintype.card σ = 2) {d : ℕ} (hd : d ≠ 0) :
+    Module.finrank K (harmonicSubmodule σ K d) = 2 := by
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd
+  rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hσ, Nat.multichoose_one,
+    Nat.multichoose_one]
+
+omit [CharZero K] [Nonempty σ] in
+/-- In at least two variables over a field, there are nonzero harmonic homogeneous polynomials
+of every degree: `0 < dim H_d`. -/
+theorem finrank_harmonicSubmodule_pos (hσ : 2 ≤ Fintype.card σ) (d : ℕ) :
+    0 < Module.finrank K (harmonicSubmodule σ K d) := by
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 2 := ⟨Fintype.card σ - 2, by omega⟩
+  rcases Nat.lt_or_ge d 2 with hd | hd
+  · rw [finrank_harmonicSubmodule_of_le_one (by omega), hm, Nat.multichoose_eq]
+    exact Nat.choose_pos (by omega)
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
+  -- Rank–nullity for the Laplacian from degree `e + 2` to degree `e`.
+  let f := (laplacian : MvPolynomial σ K →ₗ[K] MvPolynomial σ K).domRestrict
+    (homogeneousSubmodule σ K (e + 2))
+  have hrange : Module.finrank K (LinearMap.range f) ≤
+      Module.finrank K (homogeneousSubmodule σ K e) :=
+    Submodule.finrank_mono (LinearMap.range_le_iff_comap.2 <| eq_top_iff.2 fun p _ ↦
+      p.property.laplacian)
+  have hker : Module.finrank K (LinearMap.ker f) ≤
+      Module.finrank K (harmonicSubmodule σ K (e + 2)) := by
+    rw [LinearMap.ker_domRestrict, ← Submodule.finrank_map_subtype_eq,
+      Submodule.map_comap_subtype]
+    -- `harmonicSubmodule σ K (e + 2)` is `homogeneousSubmodule σ K (e + 2) ⊓ ker laplacian`.
+    rfl
+  have := f.finrank_range_add_finrank_ker
+  rw [TauCeti.finrank_homogeneousSubmodule_eq_multichoose, hm] at hrange this
+  have : (m + 2).multichoose e < (m + 2).multichoose (e + 2) :=
+    (Nat.multichoose_lt_multichoose_succ (by omega) e).trans
+      (Nat.multichoose_lt_multichoose_succ (by omega) (e + 1))
+  omega
+
+omit [Nonempty σ] in
+/-- In at least three variables over a field of characteristic zero, the dimension of the
+harmonic homogeneous polynomials of degree `d` is strictly increasing in `d`. -/
+theorem strictMono_finrank_harmonicSubmodule (hσ : 3 ≤ Fintype.card σ) :
+    StrictMono fun d ↦ Module.finrank K (harmonicSubmodule σ K d) := by
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 2 + 1 := ⟨Fintype.card σ - 3, by omega⟩
+  refine strictMono_nat_of_lt_succ fun d ↦ ?_
+  cases d with
+  | zero =>
+    rw [finrank_harmonicSubmodule_of_le_one zero_le_one, finrank_harmonicSubmodule_of_le_one
+      le_rfl, Nat.multichoose_zero_right, Nat.multichoose_one_right]
+    omega
+  | succ e =>
+    simp only [finrank_harmonicSubmodule_succ_eq_multichoose_add hm]
+    exact Nat.add_lt_add (Nat.multichoose_lt_multichoose_succ (by omega) (e + 1))
+      (Nat.multichoose_lt_multichoose_succ (by omega) e)
+
 end Fischer
+
+/-- Over a field of characteristic zero with a square root `a` of `-1`, the harmonic homogeneous
+polynomials of degree `l` in two variables are spanned by `(X₀ + a X₁)^l` and `(X₀ - a X₁)^l`.
+For `l = 0` both generators are `1`. -/
+theorem harmonicSubmodule_fin_two_eq_span
+    {K : Type*} [Field K] [CharZero K] {a : K} (ha : a ^ 2 = -1) (l : ℕ) :
+    harmonicSubmodule (Fin 2) K l =
+      Submodule.span K {(X 0 + C a * X 1) ^ l, (X 0 - C a * X 1) ^ l} := by
+  have hle : Submodule.span K {(X 0 + C a * X 1) ^ l, (X 0 - C a * X 1) ^ l} ≤
+      harmonicSubmodule (Fin 2) K l := by
+    refine Submodule.span_le.2 ?_
+    rintro p (rfl | rfl)
+    · exact X_add_C_mul_X_pow_mem_harmonicSubmodule ha l
+    · simpa only [map_neg, neg_mul, sub_eq_add_neg, SetLike.mem_coe] using
+        X_add_C_mul_X_pow_mem_harmonicSubmodule (by rw [neg_sq, ha] : (-a) ^ 2 = -1) l
+  refine (Submodule.eq_of_le_of_finrank_le hle ?_).symm
+  rcases eq_or_ne l 0 with rfl | hl
+  · rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Nat.multichoose_zero_right, pow_zero,
+      pow_zero, Set.pair_eq_singleton, finrank_span_singleton one_ne_zero]
+  rw [finrank_harmonicSubmodule_of_card_eq_two (Fintype.card_fin 2) hl,
+    ← Matrix.range_cons_cons_empty]
+  refine (finrank_span_eq_card (LinearIndependent.pair_iff.2 fun x y hxy ↦ ?_)).ge
+  -- Evaluate at the isotropic points `(1, a)` and `(1, -a)`, where one of the two forms vanishes.
+  have h1 := congrArg (eval ![1, a]) hxy
+  have h2 := congrArg (eval ![1, -a]) hxy
+  have ha1 : (1 : K) + a * a = 0 := by linear_combination ha
+  have ha2 : (1 : K) - a * a = 2 := by linear_combination -ha
+  simp only [smul_eq_C_mul, map_add, map_mul, map_pow, map_sub, eval_C, eval_X,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_zero, mul_neg,
+    sub_neg_eq_add, ← sub_eq_add_neg, ha1, ha2, zero_pow hl, mul_zero, zero_add, add_zero,
+    mul_eq_zero, pow_eq_zero_iff hl, OfNat.ofNat_ne_zero, or_false] at h1 h2
+  exact ⟨h2, h1⟩
 
 end MvPolynomial
