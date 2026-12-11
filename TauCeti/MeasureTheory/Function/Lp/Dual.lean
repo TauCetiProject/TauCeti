@@ -578,50 +578,6 @@ theorem ae_ge_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u 
   filter_upwards [this] with x hx
   simpa using hx
 
-omit [SigmaFinite μ] [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-open Filter NNReal in
-/-- **Weak-* convergence against strong convergence.** If `‖c n‖_p ≤ C`, `∫ c n ψ → ∫ c₀ ψ` for
-every `ψ ∈ Lᵠ`, and `v n → v₀` in `Lᵠ`, then `∫ c n v n → ∫ c₀ v₀`. -/
-theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} {c : ι → α → ℝ}
-    {C : ℝ≥0} (hc : ∀ n, eLpNorm (c n) p μ ≤ C) {c₀ : α → ℝ}
-    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, c n x * ψ x ∂μ) l
-      (nhds (∫ x, c₀ x * ψ x ∂μ)))
-    {v : ι → α → ℝ} (hv : ∀ n, MemLp (v n) q μ) {v₀ : α → ℝ} (hv₀ : MemLp v₀ q μ)
-    (hvlim : Tendsto (fun n => eLpNorm (v n - v₀) q μ) l (nhds 0)) :
-    Tendsto (fun n => ∫ x, c n x * v n x ∂μ) l (nhds (∫ x, c₀ x * v₀ x ∂μ)) := by
-  have hc' (n : ι) : MemLp (c n) p μ := memLp_iff.2 ((hc n).trans_lt ENNReal.coe_lt_top)
-  -- By Hölder's inequality, `|∫ c n (v n - v₀)| ≤ C ‖v n - v₀‖_q → 0`.
-  have hzero : Tendsto (fun n => ∫ x, c n x * (v n x - v₀ x) ∂μ) l (nhds 0) := by
-    have hbound (n : ι) :
-        ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖ ≤ C * (eLpNorm (v n - v₀) q μ).toReal := by
-      have hfin : eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ ≠ ∞ :=
-        ENNReal.mul_ne_top (hc' n).eLpNorm_ne_top ((hv n).sub hv₀).eLpNorm_ne_top
-      calc ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖
-          ≤ (eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ).toReal := by
-            rw [← toReal_eNorm]
-            exact ENNReal.toReal_mono hfin
-              (TauCeti.enorm_integral_mul_le (μ := μ) (u := c n) (v := v n - v₀))
-        _ ≤ C * (eLpNorm (v n - v₀) q μ).toReal := by
-            rw [ENNReal.toReal_mul]
-            gcongr
-            exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg
-              (by rw [ENNReal.ofReal_coe_nnreal]; exact hc n)
-    refine squeeze_zero_norm hbound ?_
-    simpa using ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hvlim).const_mul (C : ℝ)
-  -- The remaining term `∫ c n v₀` converges by weak-* convergence.
-  have hfix : Tendsto (fun n => ∫ x, c n x * v₀ x ∂μ) l (nhds (∫ x, c₀ x * v₀ x ∂μ)) := by
-    have hcongr (f : α → ℝ) : ∫ x, f x * hv₀.toLp v₀ x ∂μ = ∫ x, f x * v₀ x ∂μ :=
-      integral_congr_ae (hv₀.coeFn_toLp.mono fun x hx => by simp only [hx])
-    simpa only [hcongr] using hlim (hv₀.toLp v₀)
-  have hsum := hzero.add hfix
-  rw [zero_add] at hsum
-  refine hsum.congr fun n => ?_
-  have h₁ : Integrable (fun x => c n x * (v n x - v₀ x)) μ :=
-    memLp_one_iff_integrable.1 ((hc' n).fun_mul ((hv n).sub hv₀))
-  rw [← integral_add h₁ (memLp_one_iff_integrable.1 ((hc' n).fun_mul hv₀))]
-  congr 1 with x
-  ring
-
 omit [SigmaFinite μ] in
 open Filter NNReal in
 /-- **Weak-* convergence against strong convergence, for vector fields.** Let `E` be a real inner
@@ -644,6 +600,29 @@ theorem tendsto_integral_inner_of_tendsto {ι E : Type*} [NormedAddCommGroup E]
     rw [← map_sub]
     exact ((Λ n).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hΛnorm n) (norm_nonneg _))
   simpa only [hΛ, sub_add_cancel, zero_add] using hzero.add (hlim Ψ₀)
+
+omit [SigmaFinite μ] [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
+open Filter NNReal in
+/-- **Weak-* convergence against strong convergence.** If `‖c n‖_p ≤ C`, `∫ c n ψ → ∫ c₀ ψ` for
+every `ψ ∈ Lᵠ`, and `v n → v₀` in `Lᵠ`, then `∫ c n v n → ∫ c₀ v₀`. -/
+theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} {c : ι → α → ℝ}
+    {C : ℝ≥0} (hc : ∀ n, eLpNorm (c n) p μ ≤ C) {c₀ : α → ℝ}
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, c n x * ψ x ∂μ) l
+      (nhds (∫ x, c₀ x * ψ x ∂μ)))
+    {v : ι → α → ℝ} (hv : ∀ n, MemLp (v n) q μ) {v₀ : α → ℝ} (hv₀ : MemLp v₀ q μ)
+    (hvlim : Tendsto (fun n => eLpNorm (v n - v₀) q μ) l (nhds 0)) :
+    Tendsto (fun n => ∫ x, c n x * v n x ∂μ) l (nhds (∫ x, c₀ x * v₀ x ∂μ)) := by
+  -- This is the case `E = ℝ` of the theorem for vector fields, applied to `v n → v₀` in `Lᵠ`.
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  have hcongr {f : α → ℝ} {w : α → ℝ} (hw : MemLp w q μ) :
+      ∫ x, ⟪f x, hw.toLp w x⟫_ℝ ∂μ = ∫ x, f x * w x ∂μ :=
+    integral_congr_ae (hw.coeFn_toLp.mono fun x hx => by simp [hx, mul_comm])
+  have hinner (f : α → ℝ) (ψ : Lp ℝ q μ) : ∫ x, ⟪f x, ψ x⟫_ℝ ∂μ = ∫ x, f x * ψ x ∂μ := by
+    simp only [RCLike.inner_apply', conj_trivial]
+  simpa only [hcongr] using tendsto_integral_inner_of_tendsto (E := ℝ) hc
+    (fun ψ => by simpa only [hinner] using hlim ψ)
+    ((tendsto_Lp_iff_tendsto_eLpNorm'' v hv v₀ hv₀).2 hvlim)
 
 omit [SigmaFinite μ] [Fact (1 ≤ p)] in
 open Filter NNReal in
