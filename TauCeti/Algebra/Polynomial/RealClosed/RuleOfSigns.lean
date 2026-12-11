@@ -97,7 +97,6 @@ exactly one positive root, counted with multiplicity; in particular that root is
 theorem countP_pos_roots_eq_one_of_signVariations_eq_one {f : R[X]} (hf : f.signVariations = 1) :
     f.roots.countP (0 < ·) = 1 := by
   obtain ⟨k, hk⟩ := exists_signVariations_eq_countP_pos_add_two_mul f
-  have := roots_countP_pos_le_signVariations f
   omega
 
 end Polynomial
