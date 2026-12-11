@@ -55,6 +55,9 @@ homomorphism to `ℝ≥0ˣ`.
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ofAdicCompletion`: the same at a finite place.
 * `TauCeti.GlobalNumberFields.ideleNormMap_unitEmbedding`: the norm of a principal idele is the
   principal idele of the global norm.
+* `TauCeti.GlobalNumberFields.toFiniteIdele_ideleNormMap`,
+  `TauCeti.GlobalNumberFields.ideleNormMap_ofFiniteIdele`: the idele norm acts on finite
+  components by the finite adele norm.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ideleExtension`,
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ideleClassExtension`: the norm of an idele, or of
   an idele class, extended from `K` is its `[L : K]`-th power.
@@ -194,6 +197,27 @@ theorem ideleNormMap_unitEmbedding (x : Lˣ) :
       IdeleGroup.unitEmbedding (𝓞 K) K (Algebra.normUnits K x) := by
   apply Units.ext
   simp
+
+variable {K L} in
+/-- The finite component of the norm of an idele is the finite adele norm of its finite
+component. -/
+@[simp]
+theorem toFiniteIdele_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
+    IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) =
+      Units.map (finiteAdeleNorm K L) (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
+  apply Units.ext
+  simp
+
+variable {K L} in
+/-- The norm of an idele with trivial infinite components is the idele, with trivial infinite
+components, of the finite adele norm. -/
+@[simp]
+theorem ideleNormMap_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    ideleNormMap K L (IdeleGroup.ofFiniteIdele (𝓞 L) L a) =
+      IdeleGroup.ofFiniteIdele (𝓞 K) K (Units.map (finiteAdeleNorm K L) a) := by
+  apply Units.ext
+  -- The infinite component of the norm is the norm of `1`.
+  refine Prod.ext ?_ ?_ <;> simp
 
 /-- The norm of an idele extended from `K` is its `[L : K]`-th power. -/
 @[simp]
