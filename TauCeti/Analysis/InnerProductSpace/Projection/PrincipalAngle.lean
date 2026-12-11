@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT 5.6 High, OpenAI GPT-6
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+import TauCeti.Analysis.InnerProductSpace.Projection.Compression
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
@@ -477,20 +478,14 @@ private theorem eigenspace_sinThetaMap_one :
     eigenspace (LinearMap.adjoint (U.sinThetaMap V : E →ₗ[𝕜] E) ∘ₗ
         (U.sinThetaMap V : E →ₗ[𝕜] E)) 1 = U ⊓ Vᗮ := by
   ext x
-  rw [mem_eigenspace_sinThetaMap_iff U V one_ne_zero, sub_self, zero_smul, mem_inf,
-    ← starProjection_apply_eq_zero_iff]
-  refine and_congr_right fun hx ↦
-    ⟨fun h ↦ (inner_self_eq_zero (𝕜 := 𝕜)).1 ?_, fun h ↦ by rw [h, map_zero]⟩
-  -- `‖P_V x‖² = ⟪P_V x, x⟫ = ⟪P_V x, P_U x⟫ = ⟪P_U P_V x, x⟫ = 0`.
-  calc ⟪V.starProjection x, V.starProjection x⟫_𝕜
-      = ⟪V.starProjection (V.starProjection x), x⟫_𝕜 :=
-        (inner_starProjection_left_eq_right V _ _).symm
-    _ = ⟪V.starProjection x, U.starProjection x⟫_𝕜 := by
-        rw [starProjection_eq_self_iff.2 (V.starProjection_apply_mem x),
-          starProjection_eq_self_iff.2 hx]
-    _ = ⟪U.starProjection (V.starProjection x), x⟫_𝕜 :=
-        (inner_starProjection_left_eq_right U _ _).symm
-    _ = 0 := by rw [h, inner_zero_left]
+  rw [mem_eigenspace_sinThetaMap_iff U V one_ne_zero, sub_self, zero_smul, mem_inf]
+  refine and_congr_right fun hx ↦ ?_
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have hker := (isStarProjection_starProjection (U := U)).ker_mul_mul_inf_range
+    (ContinuousLinearMap.IsPositive.of_isStarProjection (isStarProjection_starProjection (U := V)))
+  rw [range_starProjection, ker_starProjection] at hker
+  simpa only [Submodule.mem_inf, and_iff_left hx, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+    _root_.mul_apply_eq_comp, starProjection_eq_self_iff.mpr hx] using SetLike.ext_iff.mp hker x
 
 /-- **Equal-rank symmetry of the principal sines.** For subspaces of the same dimension, the
 principal sines of `U` and `V` are those of `V` and `U`. -/

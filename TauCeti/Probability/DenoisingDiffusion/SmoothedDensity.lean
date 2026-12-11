@@ -15,6 +15,7 @@ public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -67,6 +68,7 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
+* `TauCeti.Probability.measurable_noisyScore`: the score is measurable.
 * `TauCeti.Probability.noisyScore_eq_inv_smul_gradient` and
   `TauCeti.Probability.noisyScore_eq_integral`: the score is `∇p / p`, explicitly
   `-(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`.
@@ -479,6 +481,12 @@ theorem noisyScore_eq_zero_of_not_isFiniteMeasure {R : ℝ}
     noisyScore μ₀ c s = 0 := by
   funext y
   simp [noisyScore_apply, smoothedDensity_eq_zero_of_not_isFiniteMeasure hR hμ]
+
+/-- The score is measurable, for every measure and every signal and noise level. -/
+@[fun_prop]
+theorem measurable_noisyScore (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) :
+    Measurable (noisyScore μ₀ c s) :=
+  measurable_gradient fun y ↦ Real.log (smoothedDensity μ₀ c s y)
 
 /-- **The score is `∇p / p`.** -/
 theorem noisyScore_eq_inv_smul_gradient [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)

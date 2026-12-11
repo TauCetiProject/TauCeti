@@ -147,7 +147,7 @@ noncomputable def relatorEval (r : R) : H2 G (ZMod p) →+ ZMod p where
   toFun x := Multiplicative.toAdd (Additive.toMul (h2DualEquiv hRc hR e htrivF htriv x)
     (r : R ⧸ (pLowerCentralStep p R).subgroupOf R))
   map_zero' := by simp
-  map_add' x y := by simp [toMul_add, ContinuousMonoidHom.mul_apply, toAdd_mul]
+  map_add' x y := by simp [toMul_add, toAdd_mul]
 
 /-- The defining equation of `TauCeti.freeProP.relatorEval`: the value at the class of `r` of the
 character of `R ⧸ Rᵖ[R, F]` attached to `x` by `TauCeti.h2DualEquiv`. -/

@@ -26,6 +26,7 @@ the semisimple quotient `∏ᵢ Mat_{nᵢ}(𝔽_{qᵢ})` of a finite ring.
 ## Main results
 
 * `Pi.isNilpotent_iff`: `x` is nilpotent iff every `x i` is.
+* `Prod.isNilpotent_iff`: the same for a product of two monoids with zero.
 * `Pi.natCard_isNilpotent`: the number of nilpotent elements of `∀ i, R i` is the product of the
   numbers of nilpotent elements of the `R i`.
 -/
@@ -55,3 +56,16 @@ theorem natCard_isNilpotent [Fintype ι] :
     (Equiv.subtypeEquivRight fun _ ↦ isNilpotent_iff).trans (Equiv.subtypePiEquivPi)
 
 end Pi
+
+namespace Prod
+
+variable {R S : Type*} [MonoidWithZero R] [MonoidWithZero S]
+
+/-- In a product of two monoids with zero, an element is nilpotent exactly when both of its
+components are. -/
+theorem isNilpotent_iff {x : R × S} : IsNilpotent x ↔ IsNilpotent x.1 ∧ IsNilpotent x.2 := by
+  refine ⟨fun ⟨n, hn⟩ ↦ ⟨⟨n, by simpa using congrArg Prod.fst hn⟩,
+    ⟨n, by simpa using congrArg Prod.snd hn⟩⟩, fun ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ ↦ ⟨m + n, ?_⟩⟩
+  ext <;> simp [pow_add, hm, hn]
+
+end Prod

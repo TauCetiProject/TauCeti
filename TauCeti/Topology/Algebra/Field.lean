@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Rat
 
 /-!
@@ -16,6 +17,8 @@ This file records basic facts about topological division rings and fields.
 
 * `DivisionRing.charZero_of_continuousSMul_rat`: a `T₁` topological division ring with
   continuous rational scalar multiplication has characteristic zero.
+* `Subfield.topologicalClosure_coe`: the topological closure of a subfield has the closure of the
+  subfield as its underlying set.
 -/
 
 public section
@@ -44,3 +47,14 @@ theorem charZero_of_continuousSMul_rat {𝕜 : Type*} [DivisionRing 𝕜] [Topol
     exact one_ne_zero htend
 
 end DivisionRing
+
+namespace Subfield
+
+/-- The topological closure of a subfield has the closure of the subfield as its underlying set. -/
+@[simp]
+theorem topologicalClosure_coe {α : Type*} [Field α] [TopologicalSpace α]
+    [IsTopologicalDivisionRing α] (s : Subfield α) :
+    (s.topologicalClosure : Set α) = _root_.closure (s : Set α) :=
+  rfl
+
+end Subfield

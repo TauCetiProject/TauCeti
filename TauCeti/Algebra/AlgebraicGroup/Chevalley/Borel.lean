@@ -140,6 +140,15 @@ end WeightBlocks
 theorem positivePoints_le_borelSubgroup : D.positivePoints A ≤ D.borelSubgroup A :=
   le_sup_left
 
+/-- **The positive subgroup is nontrivial** over a nontrivial ring: a valid Dynkin type has a
+simple root, and its root element with parameter one is not the identity. -/
+theorem positivePoints_ne_bot [Nontrivial A] : D.positivePoints A ≠ ⊥ := by
+  intro h
+  have hmem := D.rootSubgroupPoints_mem_positivePoints A
+    (simpleIndex_mem_posRoots (⟨0, rank_pos ht⟩ : Fin t.rank)) (Multiplicative.ofAdd 1)
+  rw [h, Subgroup.mem_bot] at hmem
+  exact D.rootSubgroupPoints_ofAdd_one_ne_one A _ hmem
+
 /-- The actual torus image is contained in the Borel-type subgroup. -/
 theorem range_torusPoints_le_borelSubgroup : (D.torusPoints A).range ≤ D.borelSubgroup A :=
   le_sup_right

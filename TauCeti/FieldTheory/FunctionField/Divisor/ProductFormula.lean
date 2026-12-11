@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 import TauCeti.Algebra.Group.Hom.Int
 import TauCeti.Data.Nat.MulSucc
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # The product formula for algebraic function fields
@@ -223,7 +224,7 @@ hypothesis is transcendence over `k`, not mere nonconstancy. -/
 theorem degree_zeros (hF : IsFunctionField k F) (z : Fˣ)
     (hz : ¬ IsAlgebraic k (z : F)) :
     degree (zeros hF z) = (Module.finrank k⟮(z : F)⟯ F : ℤ) := by
-  have hzinv : ¬IsAlgebraic k (z⁻¹ : F) := fun h ↦ hz (IsAlgebraic.inv_iff.mp h)
+  have hzinv : ¬IsAlgebraic k (z⁻¹ : F) := Transcendental.inv hz
   have hzinv' : ¬IsAlgebraic k ((z⁻¹ : Fˣ) : F) := by
     simpa only [Units.val_inv_eq_inv_val] using hzinv
   have h := degree_poles hF z⁻¹ hzinv'

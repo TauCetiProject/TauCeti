@@ -47,7 +47,8 @@ without an orientation and on manifolds with boundary.
   orientation.
 * `TauCeti.inChartAt_riemannianDensity`: in a chart, the coefficient of `ρ_g` is `√(det g)`.
 * `TauCeti.integral_riemannianVolume_eq_integralDensity`: `∫ f d(vol_g) = ∫ f ρ_g` for continuous
-  compactly supported `f`.
+  compactly supported `f`; for a smooth metric, with the smooth section `ρ_g`, this is
+  `TauCeti.integral_riemannianVolume_eq_integralDensity_riemannianDensitySection`.
 * `TauCeti.riemannianDensity_ne_zero`: `ρ_g` vanishes nowhere.
 * `TauCeti.contMDiff_riemannianDensity`: for a `C^n` metric, `ρ_g` is a `C^n` section of the
   density line `TauCeti.DensityBundle I M`.
@@ -247,5 +248,30 @@ theorem integral_riemannianVolume_eq_integralDensity {f : M → ℝ} (hf : Conti
   exact mul_comm _ _
 
 end Integral
+
+section SmoothIntegral
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+
+-- A smooth Riemannian metric is continuous.
+local instance instIsContinuousRiemannianBundleTangentSpaceVolumeDensity :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+
+/-- **The Riemannian volume is the measure of the Riemannian density section.** For a smooth
+metric, the integral of a continuous compactly supported function `f` against the Riemannian volume
+measure is the integral of the density `f ρ_g`, for the smooth section `ρ_g` of the density line
+given by the Riemannian density (`TauCeti.riemannianDensitySection`). -/
+theorem integral_riemannianVolume_eq_integralDensity_riemannianDensitySection {f : M → ℝ}
+    (hf : Continuous f) (hc : HasCompactSupport f) :
+    ∫ x, f x ∂riemannianVolume I M =
+      integralDensity (fun x ↦ f x • riemannianDensitySection I M x) := by
+  -- The Riemannian density section has degree `dim M`.
+  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
+  rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E) hf hc]
+  simp
+
+end SmoothIntegral
 
 end TauCeti

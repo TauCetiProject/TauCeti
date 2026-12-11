@@ -136,11 +136,7 @@ reduces a map modulo `I` and transports it along the marking of `Ê`
 noncomputable def completionHomEquiv (hI : I.FG) (C : Type*) [CommRing C] [Algebra B C]
     [IsAdicComplete (I.map (algebraMap B C)) C] :
     (L.completion →ₐ[B] C) ≃ (D →ₐ[B ⧸ I] (B ⧸ I) ⊗[B] C) :=
-  (Algebra.FormallyEtale.adicCompletionHomEquiv I hI).trans <|
-    (AlgEquiv.refl.arrowCongr
-      ((Algebra.TensorProduct.quotIdealMapEquivQuotTensor C I).restrictScalars B)).trans <|
-    (Algebra.TensorProduct.liftEquivRight B (B ⧸ I) L.carrier ((B ⧸ I) ⊗[B] C)).trans <|
-    L.marking.arrowCongr AlgEquiv.refl
+  (Algebra.FormallyEtale.adicCompletionHomEquiv I hI).trans (L.quotientHomEquiv C)
 
 /-- The bijection `completionHomEquiv` reduces a map modulo `I` and transports it along the
 marking of the completion. -/
@@ -148,11 +144,9 @@ marking of the completion. -/
 theorem completionHomEquiv_apply (hI : I.FG) (C : Type*) [CommRing C] [Algebra B C]
     [IsAdicComplete (I.map (algebraMap B C)) C] (h : L.completion →ₐ[B] C) :
     L.completionHomEquiv hI C h = (L.completionMarking hI).reduceMap AlgEquiv.refl h := by
-  ext d
-  obtain ⟨t, rfl⟩ := L.marking.surjective d
-  induction t using TensorProduct.inductionOn with
-  | tmul b x => simp [completionHomEquiv]
-  | add t t' ht ht' => simp only [map_add, ht, ht']
+  rw [completionHomEquiv, Equiv.trans_apply, Algebra.FormallyEtale.adicCompletionHomEquiv_apply,
+    quotientHomEquiv_mkₐ_comp, AlgEquiv.reduceMap_comp _ (L.completionMarking hI),
+    reduceMap_toAlgHom_completion, AlgHom.comp_id]
 
 /-- The map out of the completion corresponding to `φ : D → (B ⧸ I) ⊗[B] C` reduces to `φ`. -/
 @[simp]

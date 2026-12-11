@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 -- Apply the general étale kernel theorem using the construction of the Lang kernel.
 import all TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 

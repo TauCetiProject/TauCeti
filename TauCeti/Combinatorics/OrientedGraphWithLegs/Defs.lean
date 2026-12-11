@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Set.Operations
+public import TauCeti.Combinatorics.Graph.OfEndpoints
 
 /-!
 # Oriented graphs with legs
@@ -15,6 +16,8 @@ public import Mathlib.Data.Set.Operations
 relatively compact edge and one marked endpoint for each leg. The optional endpoints
 `src?` and `tgt?` give a uniform interface for both kinds of edge.
 `LocallyFiniteNonLoop` bounds the non-loop edges incident to each vertex.
+`compactGraph` forgets the legs and the orientation, giving a multigraph (`Graph`) on all
+vertices whose edges are the relatively compact edges.
 
 See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiques*, §1.1.
 -/
@@ -101,6 +104,27 @@ theorem locallyFiniteNonLoop_iff :
     G.LocallyFiniteNonLoop ↔
       ∀ v, {e | G.src? e ≠ G.tgt? e ∧ (G.src? e = some v ∨ G.tgt? e = some v)}.Finite :=
   Iff.rfl
+
+/-- The multigraph on all vertices whose edges are the relatively compact edges, each joining its
+origin and its end. Legs are discarded; loops and parallel edges remain distinct edges. -/
+def compactGraph : Graph G.Vertex G.Edge :=
+  Graph.ofEndpoints G.compactEdges G.src G.tgt
+
+@[simp]
+theorem vertexSet_compactGraph : G.compactGraph.vertexSet = Set.univ :=
+  Graph.vertexSet_ofEndpoints ..
+
+@[simp]
+theorem edgeSet_compactGraph : G.compactGraph.edgeSet = G.compactEdges :=
+  Graph.edgeSet_ofEndpoints ..
+
+/-- An edge of `compactGraph` joins `x` and `y` exactly when it is relatively compact and its
+origin and end are `x` and `y` in some order. -/
+@[simp]
+theorem compactGraph_isLink (e : G.Edge) (x y : G.Vertex) :
+    G.compactGraph.IsLink e x y ↔
+      ∃ he : e ∈ G.compactEdges, s(G.src ⟨e, he⟩, G.tgt ⟨e, he⟩) = s(x, y) :=
+  Graph.ofEndpoints_isLink ..
 
 end OrientedGraphWithLegs
 

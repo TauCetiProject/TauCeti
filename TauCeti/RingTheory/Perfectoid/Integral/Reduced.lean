@@ -52,6 +52,9 @@ is an isomorphism `A♭[t] ≅ A[π]` (`PreTilt.torsionByEquiv`); and relative F
 
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_pow_eq_of_mul_eq_zero`: if `t♯` is associated
   to a divisor `π` of `p`, every element killed by `π` is the `p`-th power of one killed by `π`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_pow_eq_of_mul_eq_zero_of_pow_dvd`: if `ϖ ^ p ∣ p`
+  and `A` is `ϖ`-adically complete, every element killed by `ϖ` is the `p`-th power of one killed by
+  `ϖ` and `p`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isReduced`: an integral perfectoid ring is reduced.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_quotient_torsionBy`: if `ϖ ^ p ∣ p` and `A` is
   `ϖ`-adically complete, then `A ⧸ A[ϖ]` is integral perfectoid.
@@ -93,6 +96,21 @@ theorem exists_pow_eq_of_mul_eq_zero [Fact ¬IsUnit (p : A)] {t : PreTilt A p} {
   refine ⟨τ.untilt, ?_, ?_⟩
   · rw [mul_right_comm, ← map_mul, hτ, PreTilt.untilt_zero, zero_mul]
   · rw [← map_pow, frobeniusEquiv_symm_pow_p]
+
+/-- **`ϖ`-torsion consists of `p`-th powers of `p`-torsion.** In an integral perfectoid ring `A`
+that is `ϖ`-adically complete with `ϖ ^ p ∣ p`, every element killed by `ϖ` is the `p`-th power of
+an element killed by both `ϖ` and `p`. -/
+theorem exists_pow_eq_of_mul_eq_zero_of_pow_dvd {ϖ : A} (hϖ : ϖ ^ p ∣ (p : A))
+    [IsAdicComplete (span {ϖ}) A] {w : A} (hw : ϖ * w = 0) :
+    ∃ v : A, ϖ * v = 0 ∧ (p : A) * v = 0 ∧ v ^ p = w := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact ⟨w, hw, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  have : Fact ¬IsUnit (p : A) := ⟨not_isUnit_natCast⟩
+  obtain ⟨t, -, ht⟩ := exists_associated_untilt hϖ
+  have hϖp : ϖ ∣ (p : A) := (dvd_pow_self ϖ hp.out.ne_zero).trans hϖ
+  obtain ⟨v, hv, rfl⟩ := exists_pow_eq_of_mul_eq_zero ht.symm hϖp hw
+  obtain ⟨d, hd⟩ := hϖp
+  exact ⟨v, hv, by rw [hd, mul_right_comm, hv, zero_mul], rfl⟩
 
 /-- **`A ⧸ A[p]` has no nonzero element with vanishing `p`-th power.** In an integral perfectoid
 ring, if `p` kills `x ^ p`, then `p` kills `x`. -/
@@ -191,15 +209,7 @@ theorem isIntegralPerfectoid_quotient_torsionBy {ϖ : A} (hϖ : ϖ ^ p ∣ (p : 
     have hmem : ϖ * (y ^ p - ϖ ^ p * c) = 0 := by
       rwa [← map_pow, ← map_pow, ← map_mul, ← sub_eq_zero, ← map_sub,
         Ideal.Quotient.eq_zero_iff_mem, Submodule.mem_torsionBy_self_iff] at hc
-    rcases subsingleton_or_nontrivial A with hA | hA
-    · exact ⟨0, Subsingleton.elim _ _⟩
-    have : Fact ¬IsUnit (p : A) := ⟨not_isUnit_natCast⟩
-    obtain ⟨t, -, ht⟩ := exists_associated_untilt hϖ
-    have hϖp : ϖ ∣ (p : A) := (dvd_pow_self ϖ hp.out.ne_zero).trans hϖ
-    obtain ⟨w, hw, hwy⟩ := exists_pow_eq_of_mul_eq_zero ht.symm hϖp hmem
-    have hpw : (p : A) * w = 0 := by
-      obtain ⟨d, hd⟩ := hϖp
-      rw [hd, mul_right_comm, hw, zero_mul]
+    obtain ⟨w, hw, hpw, hwy⟩ := exists_pow_eq_of_mul_eq_zero_of_pow_dvd hϖ hmem
     -- As `p` kills `w`, `(y - w) ^ p = y ^ p - w ^ p = ϖ ^ p c`, so `ϖ ∣ y - w`.
     obtain ⟨d, hd⟩ := (frobeniusModPow_injective_iff hϖ).mp
       (IsIntegralPerfectoid.frobeniusModPow_injective hϖ) (y - w)

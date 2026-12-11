@@ -5,24 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
-import Mathlib.FieldTheory.ChevalleyWarning
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.FieldTheory.IsCi.Finite
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
 # Isotropy and scalar representation of quadratic forms over finite fields
 
 Over any finite field `K` (of arbitrary characteristic, including characteristic two), every
-quadratic form on a vector space of dimension at least three is isotropic: pulling back to a
-three-dimensional coordinate subspace expresses the form as a homogeneous polynomial of total
-degree at most two in three variables with `0` as a root, so the Chevalley–Warning theorem gives
-at least `ringChar K ≥ 2` roots. Conversely, the norm form of a quadratic field extension of `K`
-defines an anisotropic quadratic form on `Fin 2 → K` in every characteristic.
+quadratic form on a vector space of dimension at least three is isotropic, because finite fields
+are `C₁` by the Chevalley–Warning theorem (`TauCeti.isCi_one_of_finite`). Conversely, the norm
+form of a quadratic field extension of `K` defines an anisotropic quadratic form on `Fin 2 → K` in
+every characteristic.
 
 Combining three-dimensional isotropy with the scalar-representation criterion for forms of trivial
 quadratic radical (`QuadraticMap.mem_unitValueSet_iff_not_anisotropic_prod_of_radical_eq_bot`)
@@ -31,6 +31,13 @@ space of dimension at least two over `K` represents every scalar in `K`, again i
 characteristic. Every diagonal binary form with unit weights `⟨a, b⟩` is likewise universal over
 `K`: in characteristic different from two it is nondegenerate, while in characteristic two every
 scalar is already a square.
+
+In characteristic two, isotropy also classifies the forms of odd regular rank. By the Witt
+decomposition a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ A` with `A`
+anisotropic; isotropy in dimension three bounds the dimension of `A` by two, parity makes it one,
+and since every scalar is a square, `A ≅ ⟨1⟩`. Splitting off the radical, any two forms with the
+same dimension and the same odd regular rank are isometric. When two is invertible the analogous
+statement holds only up to similarity.
 
 ## Main results
 
@@ -47,6 +54,11 @@ scalar is already a square.
 * `QuadraticForm.represents_weightedSumSquares_two_of_finite` and
   `QuadraticForm.unitValueSet_weightedSumSquares_two_of_finite`: every binary diagonal form with
   unit weights over a finite field represents every scalar.
+* `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo`: in
+  characteristic two, a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ ⟨1⟩`.
+* `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`: in characteristic two, two
+  forms of the same dimension, with radicals of the same dimension and regular parts of odd rank,
+  are isometric.
 
 ## References
 
@@ -54,46 +66,22 @@ scalar is already a square.
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields*, Chapter II, §3, Theorem 3.3 and
   Chapter XI, §6, Example 6.2 (2).
 * R. Elman, N. Karpenko, A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
-  Example 7.21 (characteristic-free isotropy and binary norm forms).
+  Example 7.21 (characteristic-free isotropy and binary norm forms) and Theorem 8.5 (Witt
+  decomposition in every characteristic).
 -/
 
 public section
 
-open MvPolynomial QuadraticMap
+open QuadraticMap
 
 namespace QuadraticForm
 
 /-- Every quadratic form on a vector space of dimension at least three over a finite field (of
-arbitrary characteristic) is isotropic, by the Chevalley–Warning theorem applied to the polynomial
-representation of a three-dimensional coordinate pullback. -/
+arbitrary characteristic) is isotropic. -/
 theorem not_anisotropic_of_finite
     {K W : Type*} [Field K] [Finite K] [AddCommGroup W] [Module K W]
-    (Q : QuadraticForm K W) (h : 3 ≤ Module.finrank K W) : ¬ Q.Anisotropic := by
-  classical
-  cases nonempty_fintype K
-  have : FiniteDimensional K W := Module.finite_of_finrank_pos (by omega)
-  intro hQ
-  let b := Module.finBasis K W
-  let f : (Fin 3 → K) →ₗ[K] W := Fintype.linearCombination K (b ∘ Fin.castLE h)
-  have hf : Function.Injective f :=
-    (b.linearIndependent.comp _ (Fin.castLE_injective h)).fintypeLinearCombination_injective
-  have hQ' : (Q.comp f).Anisotropic := hQ.comp f hf
-  let P : MvPolynomial (Fin 3) K := (Q.comp f).toMvPolynomial
-  have hdeg : P.totalDegree < Fintype.card (Fin 3) := by
-    simpa using Nat.lt_succ_of_le (Q.comp f).totalDegree_toMvPolynomial_le
-  have hdvd : ringChar K ∣ Fintype.card { x : Fin 3 → K // eval x P = 0 } :=
-    char_dvd_card_solutions (ringChar K) hdeg
-  have hzero : (0 : Fin 3 → K) ∈ { x : Fin 3 → K | eval x P = 0 } := by
-    simp [P]
-  have hpos : 0 < Fintype.card { x : Fin 3 → K // eval x P = 0 } :=
-    Fintype.card_pos_iff.mpr ⟨⟨0, hzero⟩⟩
-  have hp : 2 ≤ ringChar K := (CharP.char_is_prime K (ringChar K)).two_le
-  have hcard : 1 < Fintype.card { x : Fin 3 → K // eval x P = 0 } :=
-    Nat.lt_of_lt_of_le (by omega) (hp.trans (Nat.le_of_dvd hpos hdvd))
-  obtain ⟨⟨x, hx⟩, ⟨y, hy⟩, hne⟩ := Fintype.one_lt_card_iff.mp hcard
-  have hx0 : x = 0 := hQ' x (by simpa [P] using hx)
-  have hy0 : y = 0 := hQ' y (by simpa [P] using hy)
-  exact hne (Subtype.ext (hx0.trans hy0.symm))
+    (Q : QuadraticForm K W) (h : 3 ≤ Module.finrank K W) : ¬ Q.Anisotropic :=
+  (TauCeti.isCi_one_of_finite K).not_anisotropic Q (by omega)
 
 /-- Over every finite field `K` (of arbitrary characteristic), there exists an anisotropic
 quadratic form on `Fin 2 → K`, realized as the norm form `x₀² + Tr(θ) x₀ x₁ + N(θ) x₁²` of a
@@ -212,5 +200,69 @@ theorem unitValueSet_weightedSumSquares_two_of_finite
     unitValueSet (weightedSumSquares K ![(a : K), (b : K)]) = ⊤ :=
   eq_top_iff.mpr fun u _ ↦
     mem_unitValueSet.mpr (represents_weightedSumSquares_two_of_finite a b u)
+
+section CharTwo
+
+variable {K V V₁ V₂ : Type*} [Field K] [Finite K] [CharP K 2]
+  [AddCommGroup V] [Module K V] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
+
+/-- **Odd-dimensional forms over a finite field of characteristic two.** A quadratic form of
+dimension `2 * m + 1` with trivial radical is isometric to the orthogonal sum of `m` hyperbolic
+planes `[0, 0]` and the square `t ↦ t ^ 2` on a line. -/
+theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo [FiniteDimensional K V]
+    {Q : QuadraticForm K V} (hQ : Q.radical = ⊥) {m : ℕ}
+    (hdim : Module.finrank K V = 2 * m + 1) :
+    Q.Equivalent
+      ((QuadraticMap.pi fun _ : Fin m ↦ TauCeti.binaryQuadraticForm K 0 0).prod
+        (QuadraticMap.sq : QuadraticForm K K)) := by
+  obtain ⟨m', W, hW, e⟩ := Q.exists_equivalent_pi_binaryQuadraticForm_zero_prod hQ
+  -- An anisotropic form over a finite field has dimension at most two, so `W` is a line.
+  have hW₂ : Module.finrank K W ≤ 2 :=
+    not_lt.mp fun h ↦ not_anisotropic_of_finite _ h hW
+  have hdim' : Module.finrank K V = 2 * m' + Module.finrank K W := by
+    rw [e.some.toLinearEquiv.finrank_eq]
+    simp [Module.finrank_prod, Module.finrank_pi_fintype, mul_comm]
+  have hW₁ : Module.finrank K W = 1 := by omega
+  obtain rfl : m' = m := by omega
+  -- The line `W` represents a nonzero square, hence represents `1`.
+  obtain ⟨w, hw⟩ := Module.finrank_pos_iff_exists_ne_zero.mp (hW₁ ▸ Nat.one_pos :
+    0 < Module.finrank K W)
+  have hQw : Q.restrict W w ≠ 0 := fun h ↦ hw (hW w h)
+  obtain ⟨s, hs⟩ := isSquare_of_charTwo' (Q.restrict W w)
+  have hs₀ : s ≠ 0 := by
+    rintro rfl
+    exact hQw (by simpa using hs)
+  have hrep : ((1 : K) • QuadraticMap.sq : QuadraticForm K K).IsRepresentedBy (Q.restrict W) :=
+    (isRepresentedBy_smul_sq_iff _ one_ne_zero).mpr <|
+      (represents_iff _ _).mpr <| Set.mem_range.mpr ⟨s⁻¹ • w, by
+        rw [QuadraticMap.map_smul, hs, smul_eq_mul]
+        field_simp⟩
+  rw [one_smul] at hrep
+  exact e.trans ((QuadraticMap.Equivalent.refl _).prod
+    (hrep.equivalent_of_finrank_eq (by rw [Module.finrank_self, hW₁])).symm)
+
+/-- **Forms of odd regular rank over a finite field of characteristic two.** Two quadratic forms on
+spaces of the same dimension, whose radicals have the same dimension and whose regular parts have
+odd rank, are isometric: each is the zero form on its radical plus the normal form of
+`QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo`. When two is
+invertible the forms are only similar
+(`QuadraticForm.exists_units_smul_equivalent_of_finrank_radical_eq`). -/
+theorem equivalent_of_finrank_radical_eq_of_finite_of_charTwo [FiniteDimensional K V₁]
+    [FiniteDimensional K V₂] (Q₁ : QuadraticForm K V₁) (Q₂ : QuadraticForm K V₂)
+    (hdim : Module.finrank K V₁ = Module.finrank K V₂)
+    (hrad : Module.finrank K Q₁.radical = Module.finrank K Q₂.radical)
+    (hodd : Odd (Module.finrank K V₁ - Module.finrank K Q₁.radical)) : Q₁.Equivalent Q₂ := by
+  obtain ⟨m, hm⟩ := hodd
+  obtain ⟨C₁, hC₁⟩ := Q₁.radical.exists_isCompl
+  obtain ⟨C₂, hC₂⟩ := Q₂.radical.exists_isCompl
+  have h₁ := Submodule.finrank_add_eq_of_isCompl hC₁
+  have h₂ := Submodule.finrank_add_eq_of_isCompl hC₂
+  have e₁ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo
+    (Q₁.radical_restrict_eq_bot_of_isCompl_radical hC₁) (m := m) (by omega)
+  have e₂ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo
+    (Q₂.radical_restrict_eq_bot_of_isCompl_radical hC₂) (m := m) (by omega)
+  exact equivalent_of_isCompl_radical hC₁ hC₂ hrad (e₁.trans e₂.symm)
+
+end CharTwo
 
 end QuadraticForm

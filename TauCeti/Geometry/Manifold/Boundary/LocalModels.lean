@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
+import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Topology.Instances.Real.IcoScale
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
@@ -22,7 +24,8 @@ the counts of boundary points of compact one-dimensional manifolds from
 
 * the points with a half-open model are finitely many
   (`TauCeti.finite_of_forall_exists_homeomorph_Ico`) and, in a Hausdorff space, even in number
-  (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`);
+  (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`) and collared
+  (`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`);
 * if the remaining points are oriented by charts to `ℝ` with increasing transition maps, the
   points with a half-open model along which the orientation points outward are as many as those
   along which it points inward (`TauCeti.ncard_eq_ncard_of_forall_exists_homeomorph_Ico`).
@@ -271,6 +274,29 @@ theorem even_ncard_of_forall_exists_homeomorph_Ico [T2Space X] (hF : Module.finr
     Even B.ncard := by
   obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
   exact hC ▸ ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
+
+/-- **The endpoints of a compact Hausdorff space locally modelled on the half-line are collared.**
+Let `X` be compact and Hausdorff, and let `B` be a set of points of `X` such that
+
+* each `x ∈ B` has a neighbourhood `N` with a homeomorphism `[0, ε) ≃ₜ N` sending `0` to `x`, and
+* each `x ∉ B` has a neighbourhood homeomorphic to an open subset of a one-dimensional real
+  normed space `F`.
+
+Then the inclusion of `B` has a collar: an open embedding `B × [0, 1) → X` which is the inclusion
+at depth `0`. The local models make `X` a compact space modelled on the half-line whose boundary is
+`B` (`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq`), and the boundary of a
+compact manifold is collared (`TauCeti.isCollared_subtypeVal_boundary_of_compactSpace`). -/
+theorem isCollared_of_forall_exists_homeomorph_Ico [T2Space X] (hF : Module.finrank ℝ F = 1)
+    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hε⟩ : X) = x)
+    (hX : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N)) :
+    IsCollared ((↑) : B → X) := by
+  obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
+  -- Install the charted structure `C`, so that the boundary `(𝓡∂ 1).boundary` below elaborates.
+  let _ := C
+  have hcol : IsCollared ((↑) : (𝓡∂ 1).boundary X → X) :=
+    isCollared_subtypeVal_boundary_of_compactSpace (n := 0)
+  exact hC ▸ hcol
 
 /-- **A compact oriented space locally modelled on the half-line has as many outward as inward
 endpoints.** Let `X` be compact and Hausdorff, oriented away from two sets `Bₒ` and `Bᵢ` by a set

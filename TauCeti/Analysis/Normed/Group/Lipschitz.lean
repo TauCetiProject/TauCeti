@@ -88,7 +88,7 @@ theorem _root_.LipschitzWith.norm_comp {α F : Type*} [PseudoEMetricSpace α]
 theorem lipschitzWith_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
     LipschitzWith 1 fun x : E ↦ √(1 + ‖x‖ ^ 2) := by
   have h : LipschitzWith 1 fun t : ℝ ↦ √(1 + t ^ 2) :=
-    LipschitzWith.mk_one Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub
+    LipschitzWith.mk_one (Real.abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub zero_le_one)
   simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
 
 /-- The function `x ↦ (√(1 + ‖x‖²))⁻¹` on a seminormed group is continuous. -/

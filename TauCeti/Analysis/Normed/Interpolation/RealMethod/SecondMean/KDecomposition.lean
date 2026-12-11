@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Normed.Interpolation.Exponent
 import TauCeti.Analysis.SpecialFunctions.Log.Floor
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -501,8 +500,7 @@ theorem secondMean_le_twelve_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 
   have hle (n : ℤ) := hle₀ (Real.exp (s n)) (Real.exp_pos _)
   set u : ℝ → C.inter := fun t ↦ piece hab ⌊Real.log t⌋
   have hmeas : AEStronglyMeasurable u multHaar :=
-    ((StronglyMeasurable.of_discrete (f := piece hab)).comp_measurable
-      Real.measurable_log.floor).aestronglyMeasurable
+    (stronglyMeasurable_comp_floor_log (piece hab)).aestronglyMeasurable
   set S := ∑' n, ENNReal.ofReal (Real.exp (p.toReal * logWeight C θ x (s n)))
   have h₀ : C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (5 / 2 * Real.exp θ) * S ^ p₀.toReal⁻¹ := by
     rw [meanENormFst_def]

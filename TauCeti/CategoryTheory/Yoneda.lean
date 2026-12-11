@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Yoneda
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
 # Consequences of the Yoneda lemma
@@ -105,6 +106,14 @@ theorem isIso_iff_existsUnique_of_homEquiv {A' A : D} (f : A' ⟶ A) {X X' : D �
 end TauCeti.CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
+
+/-- A presheaf with exactly one element at each object is represented by a terminal object. -/
+noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w)
+    {Y : C} (hY : Limits.IsTerminal Y) [∀ T, Unique (F.obj T)] :
+    F.RepresentableBy Y where
+  homEquiv := Equiv.ofBijective (fun _ ↦ default)
+    ⟨fun _ _ _ ↦ hY.hom_ext _ _, fun x ↦ ⟨hY.from _, Subsingleton.elim _ x⟩⟩
+  homEquiv_comp _ _ := Subsingleton.elim _ _
 
 open Opposite
 

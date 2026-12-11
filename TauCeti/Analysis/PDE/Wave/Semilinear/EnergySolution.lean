@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Semilinear.PowerNonlinearity.Basic
 public import TauCeti.Analysis.PDE.Wave.Uniqueness
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 
 /-!
@@ -32,7 +33,7 @@ energy space `H¹ × L²` are pairs `(u, v)` of curves in `L²(E, ℂ)` on a tim
 
   `⟪φ, v(t)⟫ = ⟪φ, v(0)⟫ + ∫₀ᵗ (⟪Δφ, u(s)⟫ - m²⟪φ, u(s)⟫ - ∫ ⟪φ(x), N(u(s, x))⟫ dx) ds`,
 
-  where `N(z) = μ|z|^{p-1}z` is the power nonlinearity (`TauCeti.NLW.powerNonlinearity`).
+  where `N(z) = μ|z|^{p-1}z` is the power nonlinearity (`TauCeti.Semilinear.powerNonlinearity`).
 
 When the forcing `G(t) = -m²u(t) - μ|u(t)|^{p-1}u(t)` is a continuous curve in `L²`, the last
 condition says exactly that `u` is given by Duhamel's formula
@@ -55,8 +56,6 @@ propagator of `√(m² - Δ)`.
 
 ## Main declarations
 
-* `TauCeti.NLW.powerNonlinearity μ p`: the nonlinearity `z ↦ μ|z|^{p-1}z`, with
-  `|μ|z|^{p-1}z| = |μ||z|^p` (`TauCeti.NLW.norm_powerNonlinearity`).
 * `TauCeti.NLW.strichartzExponent E`: the exponent `2(d + 1)/(d - 2)`, which is `8` in dimension
   three (`TauCeti.NLW.strichartzExponent_eq_eight`).
 * `TauCeti.IsNLWSolution μ m p T u v`: `(u, v)` is an energy-class solution on `[0, T)`; it
@@ -86,36 +85,6 @@ namespace TauCeti
 
 namespace NLW
 
-/-! ### The power nonlinearity -/
-
-/-- The **power nonlinearity** `μ|z|^{p-1}z` of the semilinear wave equation. For `μ > 0` it is
-defocusing and for `μ < 0` focusing. -/
-def powerNonlinearity (μ p : ℝ) (z : ℂ) : ℂ :=
-  ((μ * ‖z‖ ^ (p - 1) : ℝ) : ℂ) * z
-
-theorem powerNonlinearity_def (μ p : ℝ) (z : ℂ) :
-    powerNonlinearity μ p z = ((μ * ‖z‖ ^ (p - 1) : ℝ) : ℂ) * z :=
-  (rfl)
-
-@[simp]
-theorem powerNonlinearity_zero (μ p : ℝ) : powerNonlinearity μ p 0 = 0 := by
-  simp [powerNonlinearity_def]
-
-/-- With vanishing coupling `μ = 0` the power nonlinearity vanishes. -/
-@[simp]
-theorem powerNonlinearity_zero_left (p : ℝ) (z : ℂ) : powerNonlinearity 0 p z = 0 := by
-  simp [powerNonlinearity_def]
-
-/-- `|μ|z|^{p-1}z| = |μ||z|^p`, for every power `p ≠ 0`. -/
-theorem norm_powerNonlinearity (μ : ℝ) {p : ℝ} (hp : p ≠ 0) (z : ℂ) :
-    ‖powerNonlinearity μ p z‖ = |μ| * ‖z‖ ^ p := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [Real.zero_rpow hp]
-  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-  simp [powerNonlinearity_def, Real.rpow_sub_one hz',
-    abs_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)]
-  field_simp
-
 /-! ### The space-time exponent of the energy class -/
 
 section Exponent
@@ -144,7 +113,7 @@ end Exponent
 
 end NLW
 
-open NLW
+open NLW Semilinear
 
 /-! ### Energy-class solutions -/
 
@@ -162,7 +131,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   `q = 2(d + 1)/(d - 2)` (`TauCeti.NLW.strichartzExponent`);
 * for every Schwartz function `φ` and `t ∈ [0, T)`,
   `⟪φ, v(t)⟫ = ⟪φ, v(0)⟫ + ∫₀ᵗ (⟪Δφ, u(s)⟫ - m²⟪φ, u(s)⟫ - ∫ ⟪φ(x), N(u(s, x))⟫ dx) ds`,
-  where `N(z) = μ|z|^{p-1}z` (`TauCeti.NLW.powerNonlinearity`).
+  where `N(z) = μ|z|^{p-1}z` (`TauCeti.Semilinear.powerNonlinearity`).
 
 The inner integral over `E` is a Bochner integral, which is `0` where `⟪φ, μ|u(s)|^{p-1}u(s)⟫` is
 not integrable. For `u(s) ∈ H¹` and powers `p` up to the energy-critical power `(d + 2)/(d - 2)`

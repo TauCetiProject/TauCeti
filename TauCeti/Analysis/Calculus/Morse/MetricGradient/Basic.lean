@@ -410,8 +410,9 @@ theorem IsNondegenerateCriticalPoint.exists_localStableGraph_neg_metricGradient
           MapsTo y (Ici 0) (closedBall 0 r) → Tendsto y atTop (𝓝 0)) := by
   obtain ⟨hV, hx, hA, P, hP, hAP, K, α, -, hα, hs, hu⟩ :=
     h.exists_projection_hasFDerivAt_neg_metricGradient hn hf hG hc hGx
-  obtain ⟨r, hr, ρ, hρ, g, C, hg⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, C, hg⟩ :=
     ContinuousLinearMap.exists_localStableGraph_of_contDiffAt _ P hs hu hα hP hAP hn hV hx hA
+      one_pos
   exact ⟨P, hP, ContinuousLinearMap.range_eq_stableSubspace_of_exponential_bounds
     (by exact_mod_cast hα) hP hAP hs hu, r, hr, ρ, hρ, g, C, by simpa only [Pi.neg_apply] using hg⟩
 
@@ -443,8 +444,9 @@ theorem IsNondegenerateCriticalPoint.exists_localUnstableGraph_neg_metricGradien
           MapsTo y (Iic 0) (closedBall 0 r) → Tendsto y atBot (𝓝 0)) := by
   obtain ⟨hV, hx, hA, P, hP, hAP, K, α, -, hα, hs, hu⟩ :=
     h.exists_projection_hasFDerivAt_neg_metricGradient hn hf hG hc hGx
-  obtain ⟨r, hr, ρ, hρ, g, C, hg⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, C, hg⟩ :=
     ContinuousLinearMap.exists_localUnstableGraph_of_contDiffAt _ P hs hu hα hP hAP hn hV hx hA
+      one_pos
   exact ⟨P, hP, ContinuousLinearMap.range_id_sub_eq_unstableSubspace_of_exponential_bounds
     (by exact_mod_cast hα) hP hAP hs hu, r, hr, ρ, hρ, g, C, by simpa only [Pi.neg_apply] using hg⟩
 

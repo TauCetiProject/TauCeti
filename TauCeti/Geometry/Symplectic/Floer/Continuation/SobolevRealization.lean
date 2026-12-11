@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 
 /-!
 # The linearized Floer operator of a continuation cylinder on `W^{1,2}`
@@ -32,7 +34,9 @@ proves that
   (`TauCeti.SymplecticForm.isClosed_range_floerSobolevOperator_continuationHomotopy`);
 * in a unitary trivialization, where `V` is a complex inner product space with
   `ω = Im ⟪·, ·⟫`, it is Fredholm for all families `J₋`, `J₊` of compatible almost complex
-  structures (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_continuationHomotopy`).
+  structures (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_continuationHomotopy`), of
+  index `CZ(H₊, x₊) - CZ(H₋, x₋)`
+  (`index_floerSobolevOperator_continuationHomotopy_eq_orbitConleyZehnderIndex_sub`).
 
 The first three are the cases `R = 1` of the corresponding statements for Floer data cylindrical
 near the ends in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization`, whose input is the
@@ -46,8 +50,12 @@ invertible end models, without the adjoint
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix`), and the deformation of the almost complex
 structures in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm` extends it to every compatible
 `J`; the continuation datum is cylindrical near the ends and compatible wherever `J₋` and `J₊` are
-(`TauCeti.Floer.compatible_continuationAlmostComplex`). The value of the index between different
-orbits remains open.
+(`TauCeti.Floer.compatible_continuationAlmostComplex`). Its index is the difference
+`CZ(H₊, x₊) - CZ(H₋, x₋)` of the Conley–Zehnder indices of the asymptotic orbits, by the index
+formula for data cylindrical near the ends
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`). So the
+index is zero, as for a rigid continuation cylinder, exactly when the two asymptotic orbits have
+the same Conley–Zehnder index.
 
 ## References
 
@@ -229,6 +237,55 @@ theorem isFredholm_floerSobolevOperator_continuationHomotopy (ω : SymplecticFor
         |>.toContinuousLinearMap)
       (fun _ _ ↦ 0) (continuationHomotopy Hm Hp) u).IsFredholm :=
   ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible hω
+    (isCylindricalNearEnds_continuationHomotopy h₀ hJm hJp (hHm.of_le (by norm_num))
+      (hHp.of_le (by norm_num)) u)
+    (contDiff_continuationAlmostComplex h₀ hJm hJp) contDiff_const
+    (contDiff_uncurry_continuationHomotopy (hHm.of_le (by norm_num)) (hHp.of_le (by norm_num)))
+    (fun _ _ ↦ compatible_continuationAlmostComplex h₀ (hJmc _ _) (hJpc _ _)) hu hXm hHm hHmper
+    hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp
+
+/-- **The index of the linearized Floer operator of a continuation cylinder.** Under the
+hypotheses of `TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_continuationHomotopy`, the
+realization `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer operator of the
+continuation datum from `H₋` to `H₊` has index `CZ(H₊, x₊) - CZ(H₋, x₋)`, the difference of the
+Conley–Zehnder indices of the asymptotic orbits
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex`). -/
+theorem index_floerSobolevOperator_continuationHomotopy_eq_orbitConleyZehnderIndex_sub
+    (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) {J₀ : AlmostComplexStructure F}
+    (h₀ : ω.Compatible J₀) {Jm Jp : ℝ → F → AlmostComplexStructure F}
+    {hJmt : ∀ t x, ω.Tames (Jm t x)} {hJpt : ∀ t x, ω.Tames (Jp t x)}
+    (hJm : ContDiff ℝ 1 fun p : ℝ × F ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJp : ContDiff ℝ 1 fun p : ℝ × F ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJmc : ∀ t x, ω.Compatible (Jm t x)) (hJpc : ∀ t x, ω.Compatible (Jp t x))
+    {Hm Hp : ℝ → F → ℝ} {Km Kp : ℝ≥0}
+    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (Function.uncurry Hm)) (hHmper : Function.Periodic Hm 1)
+    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (Function.uncurry Hp)) (hHpper : Function.Periodic Hp 1) {xm xp : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxmper : Function.Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hxpper : Function.Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : ContDiff ℝ 1 u)
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1)) :
+    ((ω.floerSobolevOperator 2
+      (fun w y ↦ (continuationAlmostComplex h₀ Jm Jp hJmt hJpt w y).toLinearMap
+        |>.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy Hm Hp) u).index : ℝ) =
+      ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
+        ω.orbitConleyZehnderIndex (hHm.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) :=
+  ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
     (isCylindricalNearEnds_continuationHomotopy h₀ hJm hJp (hHm.of_le (by norm_num))
       (hHp.of_le (by norm_num)) u)
     (contDiff_continuationAlmostComplex h₀ hJm hJp) contDiff_const

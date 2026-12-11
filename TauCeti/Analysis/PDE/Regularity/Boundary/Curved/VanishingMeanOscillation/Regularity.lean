@@ -5,67 +5,75 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
+public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.GlobalEstimate
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.PDE.DirichletProblem.Approximation
-import TauCeti.Analysis.PDE.Ellipticity.Mollification
-import TauCeti.Analysis.PDE.Ellipticity.Mollification.VanishingMeanOscillation
+import TauCeti.Analysis.InnerProductSpace.ReifenbergFlat
+import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
+import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Global `W^{1,p}` regularity on a `C¹` domain for coefficients of vanishing mean oscillation
 
 Let `2 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary
-(`Set.HasC1GraphBoundary`), and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic
-with constants `λ, Λ`, neither symmetric nor continuous, whose operators `a(x)` have vanishing mean
-oscillation. This file proves that every weak solution `u ∈ H¹₀(Ω)` of
+(`Set.HasC1GraphBoundary`), and let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly
+elliptic with constants `λ, Λ`, neither symmetric nor continuous. This file proves that every weak
+solution `u ∈ H¹₀(Ω)` of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `Ω`, `u = 0` on `∂Ω`,
 
-with `G ∈ Lᵖ(Ω)` has its gradient in `Lᵖ(Ω)`, with
+with `G ∈ Lᵖ(Ω)` has its gradient in `Lᵖ(Ω)`, with an estimate that depends on the coefficients only
+through `λ`, `Λ` and their VMO modulus. There are constants `C` and `δ > 0`, depending only on `n`,
+`p`, `λ` and `Λ`, and a radius `R > 0`, depending moreover on `Ω`, such that if the VMO modulus of
+the operators `a(x)` at the scale `r₀` is at most `δ`, then
 
-`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)) ‖G‖_{Lᵖ(Ω)}`
 
-for a constant `C` depending on `Ω`, `p`, `λ`, `Λ` and the coefficients, but not on `u` or `G`
-(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`). Nothing is
-assumed about the integrability of `∇u` beyond `L²`. This is the counterpart for coefficients of
-vanishing mean oscillation of the theorem for coefficients continuous up to the boundary,
-`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`, and
-the global counterpart of the interior regularity theorem
-`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO`. It is the regularity statement
-that a duality argument for the exponents `1 < p < 2` needs: there the adjoint problem, whose
-coefficient `aᵀ` again has vanishing mean oscillation, is solved in `H¹₀(Ω)` and its solution must
-be shown to have a gradient in the dual exponent.
+(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`). So one
+constant serves every coefficient field whose VMO modulus at a common scale `r₀` is below the
+threshold. Nothing is assumed about the integrability of `∇u` beyond `L²`: the membership
+`∇u ∈ Lᵖ(Ω)` is part of the conclusion. A coefficient field of vanishing mean oscillation has such a
+scale, so for each such field there is a constant `C` with `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`
+(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph`).
+
+This is the counterpart for coefficients of vanishing mean oscillation of the theorem for
+coefficients continuous up to the boundary,
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`, and the
+global counterpart of the interior regularity theorem
+`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le`. The exponents
+`1 < p ≤ 2` are treated in
+`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.LowerRange`.
 
 ## The argument
 
-* **The uniform a priori estimate.** For `u ∈ H¹₀(Ω)` with `∇u ∈ Lᵖ(Ω)`,
-  `‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ}` with a constant that does not depend on the coefficients beyond `λ`,
-  `Λ` and a radius `r₀` below which their mean oscillation is small
-  (`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph`).
-* **Mollified coefficients.** The mollifications `aₖ = ψₖ ⋆ a` at scales `r₀ / (k + 1)`
-  (`TauCeti.PDE.mollifiedCoeff`) are continuous and uniformly elliptic with the constants of `a`,
-  and by Sarason's estimate their mean oscillation is small below `r₀` once that of `a` is
-  (`TauCeti.PDE.exists_setAverage_norm_mollifiedCoeff_sub_le`). They converge to `a` almost
-  everywhere.
-* **Approximate solutions.** Let `uₖ ∈ H¹₀(Ω)` solve `-∂ᵢ(aₖⁱʲ ∂ⱼuₖ) = -div G`. By continuous
-  dependence on the coefficients `uₖ → u` in `H¹(Ω)`
-  (`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_tendsto`). Since `aₖ` is
-  continuous up to the boundary, `∇uₖ ∈ Lᵖ(Ω)`
-  (`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`), so
-  the estimate of the first step applies to `uₖ` with a constant independent of `k`.
-* **Passing to the limit.** Along a subsequence `∇uₖ → ∇u` almost everywhere, and Fatou's lemma
-  carries the uniform bound to `u`.
+The theorem of Byun and Wang on Reifenberg-flat domains
+(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`) gives the estimate with
+`C` and a flatness threshold `δ'`, both depending only on `n`, `p`, `λ` and `Λ`, for coefficients
+whose mean oscillation relative to `Ω` is at most `δ' λ` on every ball of radius at most the
+flatness scale. Put `δ = δ' λ`.
+
+* **Flatness.** A domain with `C¹` graph boundary and compact frontier is `(δ', R)`-Reifenberg flat
+  for some `R > 0` (`Set.HasC1GraphBoundary.exists_isReifenbergFlat`), hence `(δ', min r₀ R)`-flat.
+* **Oscillation.** On a ball of radius at most `r₀`, the average of `a` is a constant matrix,
+  elliptic with the constants of `a`, from which `a` deviates in mean by at most the VMO modulus of
+  `a` at the scale `r₀`
+  (`TauCeti.PDE.exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le`).
+  Restricting the deviation to `Ω` only decreases its average
+  (`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le`). Together
+  with flatness this is
+  `Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le`.
+* **The weak equation.** Tested against test functions, it holds against all of `H¹₀(Ω)` by density
+  (`TauCeti.PDE.forall_energyFormH1_restrictL_eq_inner`), which is the form the theorem of Byun and
+  Wang takes.
 
 ## References
 
+* S.-S. Byun, L. Wang, *Elliptic equations with BMO coefficients in Reifenberg domains*, Comm.
+  Pure Appl. Math. **57** (2004), 1283–1310, Theorem 1.5.
 * N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Comm. Partial
   Differential Equations **32** (2007), 453–475.
-* S.-S. Byun, L. Wang, *Elliptic equations with BMO coefficients in Reifenberg domains*, Comm.
-  Pure Appl. Math. **57** (2004), 1283–1310.
 * G. Di Fazio, *Lᵖ estimates for divergence form elliptic equations with discontinuous
   coefficients*, Boll. Un. Mat. Ital. A (7) **10** (1996), 409–420.
 -/
@@ -74,8 +82,8 @@ public section
 
 noncomputable section
 
-open Filter InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace Matrix
-open scoped ENNReal NNReal Distributions Gradient InnerProductSpace Topology
+open InnerProductSpace MeasureTheory Metric Set TopologicalSpace Matrix
+open scoped ENNReal NNReal Distributions Gradient InnerProductSpace
 
 namespace TauCeti
 
@@ -85,42 +93,102 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **Mollified coefficients with a common radius of small mean oscillation.** Let `a` be
-uniformly elliptic with constants `λ, Λ` on `ℝ^{n+1}`, with operators of vanishing mean oscillation.
-For every `δ > 0` there are a radius `r₀ > 0` and continuous coefficient fields `aₖ`, uniformly
-elliptic with the constants of `a` and converging to `a` almost everywhere, each within `δ` in mean
-of an elliptic constant matrix on every ball of radius at most `r₀`: the mollifications of `a` at
-the scales `r₀ / (k + 1)`, by Sarason's estimate. -/
-private theorem exists_pos_forall_setAverage_le_and_ae_tendsto_of_memVMO
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn univ a lam Lam) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ ak : ℕ → E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      (∀ k, AEStronglyMeasurable (ak k) volume) ∧ (∀ k, Continuous (ak k)) ∧
-      (∀ k, UniformlyEllipticOn univ (ak k) lam Lam) ∧
-      (∀ k (c : E) (r : ℝ), 0 < r → r ≤ r₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
-          ⨍ x in ball c r, ‖matrixBilinearForm (ak k x) - matrixBilinearForm A‖ ≤ δ) ∧
-      ∀ᵐ x, Tendsto (fun k => ak k x) atTop (𝓝 (a x)) := by
-  have ham : AEStronglyMeasurable a volume := Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  -- The VMO modulus of `a` is at most `δ / K` below `r₀`, with `K` the factor of Sarason's
-  -- estimate for mollifications.
-  set K : ℝ := 4 + 4 ^ (finrank ℝ E + 1) * 2 ^ finrank ℝ E
-  have hK : 0 < K := by positivity
-  obtain ⟨r₀, hr₀, hη⟩ :=
-    (memVMO_iff.1 hvmo).2 (ENNReal.ofReal (δ / K)) (ENNReal.ofReal_pos.2 (div_pos hδ hK))
-  set φ : ℕ → ContDiffBump (0 : E) := fun k => ContDiffBump.shrinking hr₀ k
-  have hφ2 (k : ℕ) : (φ k).rOut ≤ 2 * (φ k).rIn :=
-    (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr₀ k).le
-  refine ⟨r₀, hr₀, fun k => mollifiedCoeff (φ k) a,
-    fun k => aestronglyMeasurable_mollifiedCoeff ham hell (φ k),
-    fun k => continuous_mollifiedCoeff ham hell (φ k),
-    fun k => uniformlyEllipticOn_mollifiedCoeff ham hell (φ k), fun k c r hr hrr₀ => ?_,
-    ae_tendsto_mollifiedCoeff ham hell (ContDiffBump.tendsto_rOut_shrinking hr₀) hφ2⟩
-  exact (exists_setAverage_norm_mollifiedCoeff_sub_le ham hell (div_pos hδ hK).le hη (φ k) (hφ2 k)
-    (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr₀).imp fun _ hA =>
-      ⟨hA.1, hA.2.trans_eq (mul_div_cancel₀ δ hK.ne')⟩
+/-- On a set `Ω` of finite measure and for `ρ > 0`, the constant
+`C (1 + (|Ω| / |B(0, ρ)|)^(1/2))` of the estimates uniform in the VMO modulus is finite, so it is a
+constant `C' ∈ ℝ≥0`. This is how those estimates give one for a single coefficient field, at a
+scale `ρ` where its VMO modulus is small. -/
+theorem exists_coe_eq_mul_one_add_rpow (C : ℝ≥0) {Ω : Set E} (hΩ : volume Ω ≠ ⊤) {ρ : ℝ}
+    (hρ : 0 < ρ) : ∃ C' : ℝ≥0,
+      (C' : ℝ≥0∞) = C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)) := by
+  refine ⟨C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)).toNNReal, ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
+    ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+      (ENNReal.div_ne_top hΩ (measure_ball_pos volume _ hρ).ne')⟩)]
+
+/-- **A `C¹` domain with compact frontier and coefficients of small VMO modulus satisfy the
+hypotheses on Reifenberg-flat domains.** Let `Ω ⊆ ℝ^{n+1}` be a set with `C¹` graph boundary
+(`Set.HasC1GraphBoundary`) and compact frontier, for instance a bounded one, and let `δ > 0`.
+There is a radius `R > 0` with the following property. Let `a` be a measurable coefficient matrix
+on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)` have VMO modulus at
+most `η ≥ 0` at a scale `r₀`. Then `Ω` is `(δ, min r₀ R)`-Reifenberg flat, and on every ball `B`
+of radius at most `min r₀ R` some constant matrix `A_B`, uniformly elliptic on `Ω` with the
+constants of `a`, has `⨍_B 1_Ω ‖a - A_B‖ ≤ η`. These are the flatness and oscillation hypotheses of
+the theorems of Byun and Wang, such as
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. The radius `R` depends
+only on `Ω` and `δ`. -/
+theorem _root_.Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
+    {Ω : Set E} (hbdry : Ω.HasC1GraphBoundary) (hK : IsCompact (frontier Ω)) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∃ R : ℝ, 0 < R ∧ ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ η : ℝ},
+      AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam → 0 ≤ η →
+      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal η →
+      Ω.IsReifenbergFlat δ (min r₀ R) ∧
+        ∀ z ρ, 0 < ρ → ρ ≤ min r₀ R → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+          UniformlyEllipticOn Ω (fun _ => A) lam Lam ∧
+            ⨍ w in ball z ρ, Ω.indicator
+              (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ η := by
+  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hK hδ
+  exact ⟨R, hR, fun ham hell hη0 hη => ⟨hflat.mono le_rfl (min_le_right _ _),
+    fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham hell
+      hη0 hη Ω z ρ hρ (hρR.trans (min_le_left _ _))⟩⟩
+
+/-- **Global `W^{1,p}` regularity on a bounded `C¹` domain, uniformly in the VMO modulus of the
+coefficients.** Let `2 < p < ∞`. There are constants `C` and `δ > 0`, depending only on `n`, `p`,
+`λ` and `Λ`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph
+boundary (`Set.HasC1GraphBoundary`). Then there is a radius `R > 0` such that for every scale
+`r₀ > 0` and every measurable coefficient matrix `a` on `ℝ^{n+1}`, uniformly elliptic with constants
+`λ, Λ`, neither symmetric nor continuous, whose operators `a(x)` have VMO modulus at most `δ` at the
+scale `r₀`, every `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that is
+`∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test function `φ`, with `G ∈ Lᵖ(Ω)`, has `∇u ∈ Lᵖ(Ω)` and
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)) ‖G‖_{Lᵖ(Ω)}`.
+
+Nothing is assumed about the integrability of `∇u` beyond `L²`. The coefficients enter only
+through `λ`, `Λ` and the scale `r₀`, and `Ω` only through `R` and its measure. -/
+theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧ ∀ {Ω : Opens E}, Bornology.IsBounded (Ω : Set E) →
+      (Ω : Set E).HasC1GraphBoundary → ∃ R : ℝ, 0 < R ∧
+        ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ}, 0 < r₀ →
+          AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
+          vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ →
+          ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
+            (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+              ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+            MemLp G p (volume.restrict Ω) →
+            MemLp (W1p.gradient u) p (volume.restrict Ω) ∧
+              eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
+                C * (1 + (volume (Ω : Set E) / volume (ball (0 : E) (min r₀ R))) ^ (2⁻¹ : ℝ)) *
+                  eLpNorm G p (volume.restrict Ω) := by
+  -- Without `0 < λ` no coefficient field is uniformly elliptic.
+  rcases le_or_gt lam 0 with hlam | hlam
+  · exact ⟨0, 1, one_pos, fun _ _ => ⟨1, one_pos, fun _ _ hell => absurd hell.pos hlam.not_gt⟩⟩
+  obtain ⟨C, δ, hδ, hRF⟩ :=
+    exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat (n := n) hp hp_top (Lam := Lam)
+      hlam
+  refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
+  obtain ⟨R, hR, hRΩ⟩ :=
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
+  refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u G hu0 hu hGp => ?_⟩
+  obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
+  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
+    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
+  -- The weak equation holds against all of `H¹₀(Ω)`.
+  have hG2 : MemLp (fun x => G x - 0) 2 (volume.restrict Ω) := by
+    simpa only [sub_zero] using hGp.mono_exponent hp.le
+  have huΩ := forall_energyFormH1_restrictL_eq_inner le_rfl
+    (memLp_energyIntegrand_zero_zero_of_norm_le hell.upper_nonneg ham.restrict
+      fun x _ => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hu hG2
+  rw [W1p.restrictL_self] at huΩ
+  have hu' (v : W1p0 volume Ω 2) : energyFormH1 a 0 0 u (v : W1p volume Ω 2) =
+      ∫ x in Ω, ⟪G x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ := by
+    rw [huΩ v, L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [hG2.coeFn_toLp] with x hx
+    rw [hx, sub_zero]
+  -- The theorem of Byun and Wang at the scale `min r₀ R`.
+  exact hRF (u := ⟨u, hu0⟩) (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne hu'
+    (lt_min hr₀ hR) hflat hosc hGp
 
 /-- **Global `W^{1,p}` regularity on a bounded domain with `C¹` boundary for coefficients of
 vanishing mean oscillation.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
@@ -133,8 +201,10 @@ function `φ`, with `G ∈ Lᵖ(Ω)`, has `∇u ∈ Lᵖ(Ω)` and
 `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`.
 
 Nothing is assumed about the integrability of `∇u` beyond `L²`: the membership `∇u ∈ Lᵖ(Ω)` is
-part of the conclusion. The constant depends on `Ω`, `p`, `λ`, `Λ` and the coefficients, but not on
-`u` or `G`. For coefficients continuous up to the boundary this is
+part of the conclusion. The constant depends on `a` only through `λ`, `Λ` and a scale at which its
+VMO modulus is small, as made explicit in
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`. For
+coefficients continuous up to the boundary this is
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`. -/
 theorem exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph {p : ℝ≥0∞}
     (hp : 2 < p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
@@ -147,51 +217,16 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph {p : �
       MemLp G p (volume.restrict Ω) →
       MemLp (W1p.gradient u) p (volume.restrict Ω) ∧
         eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤ C * eLpNorm G p (volume.restrict Ω) := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  have ham : AEStronglyMeasurable a volume := Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  obtain ⟨δ, hδ, hunif⟩ :=
-    exists_eLpNorm_gradient_le_of_setAverage_le_of_contDiff_graph hp hp_top hΩ hbdry lam Lam
-  -- Mollified coefficients `aₖ → a`, of small mean oscillation below a common radius `r₀`.
-  obtain ⟨r₀, hr₀, ak, hakm, hakc, hellk, hosck, hlim⟩ :=
-    exists_pos_forall_setAverage_le_and_ae_tendsto_of_memVMO hvmo hell hδ
-  obtain ⟨C, hC⟩ := hunif hr₀
-  refine ⟨C, fun u G hu0 hu hGp => ?_⟩
-  -- The approximate solutions `uₖ ∈ H¹₀(Ω)`, with `uₖ → u` in `H¹(Ω)`.
-  have hG0 : MemLp (fun x => G x - 0) 2 (volume.restrict Ω) := by
-    simpa only [sub_zero] using hGp.mono_exponent hp.le
-  have huΩ := forall_energyFormH1_restrictL_eq_inner le_rfl
-    (memLp_energyIntegrand_zero_zero_of_norm_le hell.upper_nonneg ham.restrict
-      fun x _ => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hu hG0
-  rw [W1p.restrictL_self] at huΩ
-  obtain ⟨ρ, hρ⟩ := (isBounded_iff_subset_ball (0 : E)).1 hΩ
-  obtain ⟨uk, hukb, hukeq, hconv⟩ := exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_tendsto
-    ham hell hellk hakm hlim hρ tendsto_const_nhds huΩ
-  have hukw (k : ℕ) : uk k ∈ w1p0Submodule volume Ω 2 := by
-    simpa using add_mem (hukb k) hu0
-  have hukφ (k : ℕ) (ψ : 𝓓(Ω, ℝ)) : energyFormH1 (ak k) 0 0 (uk k)
-      (W1p.ofTestFunctionₗ volume Ω 2 ψ) = ∫ x in Ω, ⟪G x, ∇ (ψ : E → ℝ) x⟫_ℝ :=
-    (hukeq k ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩).trans
-      (inner_toLp_gradient_ofTestFunctionₗ hG0 ψ)
-  -- The coefficients `aₖ` are continuous, so `∇uₖ ∈ Lᵖ(Ω)`, and the uniform estimate applies.
-  have hbound (k : ℕ) : eLpNorm (W1p.gradient (uk k)) p (volume.restrict Ω) ≤
-      C * eLpNorm G p (volume.restrict Ω) := by
-    obtain ⟨_, hk⟩ := exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph
-      hp hp_top hΩ hbdry (hakm k).restrict (fun x _ => (hakc k).continuousWithinAt)
-      ((hellk k).mono_set (subset_univ _))
-    exact hC (hakm k) (hellk k) (hosck k) (uk k) G (hukw k) (hukφ k) hGp
-      (hk (uk k) G (hukw k) (hukφ k) hGp).1
-  -- Along a subsequence `∇uₖ → ∇u` almost everywhere; Fatou's lemma concludes.
-  have hgrad : Tendsto (fun k => W1p.gradient (uk k)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [Function.comp_def] using (W1p.gradient.continuous.tendsto _).comp hconv
-  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hgrad).exists_seq_tendsto_ae
-  have hle : eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
-      C * eLpNorm G p (volume.restrict Ω) :=
-    (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun j => Lp.aestronglyMeasurable _) _
-      (Lp.aestronglyMeasurable _) hae).trans
-      ((liminf_le_liminf (Eventually.of_forall fun j => hbound (ns j))).trans_eq (liminf_const _))
-  exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hGp.eLpNorm_lt_top), hle⟩
+  obtain ⟨C, δ, hδ, hunif⟩ :=
+    exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph (n := n) hp hp_top
+      lam Lam
+  obtain ⟨R, hR, hest⟩ := hunif hΩ hbdry
+  -- The VMO modulus of `a` falls below `δ` at some scale `r₀`.
+  obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
+  obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
+  refine ⟨C', fun u G hu0 hu hGp => ?_⟩
+  rw [hC']
+  exact hest hr₀ (aestronglyMeasurable_of_memBMO_toEuclideanCLM hvmo.memBMO) hell hη u G hu0 hu hGp
 
 end PDE
 

@@ -8,8 +8,13 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.KFunctional
 public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Calculus.BumpFunction.Rescale
+import TauCeti.Analysis.Convolution.Derivative
+import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
 import TauCeti.Analysis.Sobolev.GraphStep.Translation
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # The couple of `Lᵖ` and the first-order Sobolev space
@@ -42,10 +47,27 @@ of `f` by the `K`-functional at the length of the step,
 the continuous inclusion of the real interpolation space in the fractional Sobolev space,
 `TauCeti.FractionalSobolev.ofKMethod`.
 
+Conversely, for `p < ∞` the `K`-functional is bounded by the average translation modulus at the
+same scale: there is a constant `B` with
+
+`K(t, f) ≤ B (t ‖f‖ₚ + ⨍_{B(0, t)} ‖f(· + h) - f‖ₚ dh)`
+
+for all `t > 0` (`TauCeti.CompatibleCouple.exists_kFunctional_lpWeakDerivStep_le_setAverage`). The
+decomposition is given by mollification at scale `t`: both the mollification error and `t` times
+the derivative of the mollification are bounded by the average translation modulus
+(`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral`,
+`HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral`). This pointwise-in-`t` estimate
+does not by itself give the reverse inclusion of the fractional Sobolev space in the real
+interpolation space; it is the small-scale input to it. Integrated against the weight of the
+`K`-method it is compared with the fractional energy, while at large scales one uses
+`K(t, f) ≤ ‖f‖ₚ`.
+
 ## References
 
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223, Springer,
   1976, §3.1 (the `K`-functional).
+* R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren 303, Springer, 1993,
+  Chapter 6 (the `K`-functional of `(Lᵖ, W^{r,p})` and the modulus of smoothness).
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I*,
   Springer, 2016, Chapter 2 (Banach-valued fractional Sobolev spaces) and Appendix C (the real
   method).
@@ -55,8 +77,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
-open scoped ENNReal
+open MeasureTheory TopologicalSpace Metric Set ContinuousLinearMap
+open scoped Convolution ENNReal NNReal
 
 namespace TauCeti
 
@@ -157,6 +179,133 @@ theorem norm_translateLp_sub_le_kFunctional_lpWeakDerivStep [μ.IsAddHaarMeasure
   have hhu : 0 ≤ ‖h‖ * ‖u‖ := by positivity
   rw [div_le_iff₀' two_pos]
   linarith
+
+section Mollification
+
+variable [μ.IsAddHaarMeasure]
+
+/-- **Mollification at scale `t`.** Let `φ` be a smooth bump of outer radius less than `t`, such
+that its normalization and the derivative of its normalization are bounded by `c₀` and `c₁`.
+Mollifying `f ∈ Lᵖ` by `φ` gives an element `w` of `W^{1,p}` with `‖f - w‖ₚ ≤ c₀ A`,
+`‖w‖ₚ ≤ ‖f‖ₚ` and `‖Dw‖ₚ ≤ c₁ A`, where `A = ∫_{B(0, t)} ‖f(· + h) - f‖ₚ dh`. -/
+private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDiffBump (0 : E))
+    {t c₀ c₁ : ℝ} (ht : φ.rOut < t) (hc₀ : ∀ y, ‖φ.normed μ y‖ ≤ c₀)
+    (hc₁ : ∀ y, ‖fderiv ℝ (φ.normed μ) y‖ ≤ c₁) (f : Lp F p μ) :
+    ∃ w : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E)))),
+      ‖f - WeakDerivStep.topBaseL _ w‖ ≤
+          c₀ * (∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ).toReal ∧
+        ‖WeakDerivStep.prev _ w‖ ≤ ‖f‖ ∧
+        ‖WeakDerivStep.weakFDeriv _ w‖ ≤
+          c₁ * (∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ).toReal := by
+  set ρ := φ.normed μ
+  set A := ∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ
+  have hA : A ≠ ∞ := μ.setLIntegral_eNorm_translateLp_sub_ne_top measure_ball_lt_top.ne f
+  have hρc : HasCompactSupport ρ := φ.hasCompactSupport_normed
+  have hρ : ContDiff ℝ 1 ρ := φ.contDiff_normed
+  have hf : LocallyIntegrable f μ := (Lp.memLp f).locallyIntegrable Fact.out
+  have htsupp : tsupport ρ ⊆ ball 0 t := by
+    rw [φ.tsupport_normed_eq]
+    exact closedBall_subset_ball ht
+  set g := ρ ⋆[lsmul ℝ ℝ, μ] (f : E → F)
+  -- The mollification error and the derivative of the mollification are bounded by `A`.
+  have hval : eLpNorm (fun x ↦ g x - f x) p μ ≤ ENNReal.ofReal c₀ * A := by
+    have h := hρc.eLpNorm_convolution_sub_le_lintegral φ.continuous_normed (C := 1)
+      (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)) (fun a b ↦ by simp [norm_smul]) hf Fact.out hp
+    simp only [ρ, φ.integral_normed, lsmul_apply, one_smul, ENNReal.coe_one, one_mul] at h
+    exact h.trans (μ.lintegral_eNorm_mul_eLpNorm_sub_le measurableSet_ball
+      ((subset_tsupport _).trans htsupp) hc₀ f)
+  have hder : eLpNorm (fderiv ℝ g) p μ ≤ ENNReal.ofReal c₁ * A :=
+    (hρc.eLpNorm_fderiv_convolution_left_le_lintegral hρ hf Fact.out hp).trans
+      (μ.lintegral_eNorm_mul_eLpNorm_sub_le measurableSet_ball
+        ((support_fderiv_subset ℝ).trans htsupp) hc₁ f)
+  -- The mollification is the field of an element `w` of `W^{1,p}`.
+  have hρi : Integrable ρ μ := hρ.continuous.integrable_of_hasCompactSupport hρc
+  have hDg := hρc.fderiv_convolution_left (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) hρ hf
+  obtain ⟨w, hw, hwD⟩ := WeakDerivStep.exists_topBaseL_eq_convolutionLp hp hρc hρ f
+  have hA' (c : ℝ) : ENNReal.ofReal c * A ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hA
+  refine ⟨w, ?_, ?_, ?_⟩
+  · have hdiff : f - WeakDerivStep.topBaseL _ w =ᵐ[μ] -fun x ↦ g x - f x := by
+      rw [hw]
+      filter_upwards [Lp.coeFn_sub f (convolutionLp hp ρ μ f),
+        convolutionLp_ae_eq_convolution_coeFn hp hρi f] with x hx hwx
+      rw [hx, Pi.sub_apply, hwx, Pi.neg_apply, neg_sub]
+    rw [Lp.norm_def, eLpNorm_congr_ae hdiff, eLpNorm_neg]
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ((norm_nonneg _).trans (hc₀ 0))] using
+      ENNReal.toReal_mono (hA' _) hval
+  · have h := WeakDerivStep.norm_topBaseL _ w
+    rw [hw, ← normedBumpLp_eq_convolutionLp, ContinuousLinearMap.id_apply] at h
+    rw [← h]
+    simpa using (normedBumpLp hp φ μ).le_of_opNorm_le (norm_normedBumpLp_le_one hp φ) f
+  · rw [Lp.norm_def,
+      eLpNorm_congr_ae ((hwD.filter_mono ae_restrict_le).trans hDg.symm.eventuallyEq),
+      Measure.restrict_coe_opens_top]
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ((norm_nonneg _).trans (hc₁ 0))] using
+      ENNReal.toReal_mono (hA' _) hder
+
+/-- A decomposition `f = (f - w) + w` with `‖w‖ₚ ≤ ‖f‖ₚ` bounds the `K`-functional of
+`(Lᵖ, W^{1,p})` by `‖f - w‖ₚ + t ‖f‖ₚ + t ‖Dw‖ₚ`. -/
+private theorem kFunctional_lpWeakDerivStep_le_of_norm_prev_le {t a b : ℝ} (ht : 0 ≤ t)
+    (f : Lp F p μ)
+    (w : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E)))))
+    (hfw : ‖f - WeakDerivStep.topBaseL _ w‖ ≤ a) (hw : ‖WeakDerivStep.prev _ w‖ ≤ ‖f‖)
+    (hDw : t * ‖WeakDerivStep.weakFDeriv _ w‖ ≤ b) :
+    (lpWeakDerivStep F μ p).kFunctional t ((lpWeakDerivStep F μ p).fstToSum f) ≤
+      a + t * ‖f‖ + b := by
+  refine ((lpWeakDerivStep F μ p).kFunctional_le ht (x₀ := f - WeakDerivStep.topBaseL _ w) (x₁ := w)
+    (by rw [← fstToSum_topBaseL_lpWeakDerivStep, ← map_add, sub_add_cancel])).trans ?_
+  have := mul_le_mul_of_nonneg_left (WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv _ w) ht
+  nlinarith [mul_le_mul_of_nonneg_left hw ht]
+
+/-- **The `K`-functional is bounded by the average translation modulus.** On the whole space with
+an additive Haar measure and for `1 ≤ p < ∞`, there is a constant `B` such that for every
+`f ∈ Lᵖ(μ; F)` and every `t > 0`,
+
+`K(t, f) ≤ B (t ‖f‖ₚ + ⨍_{B(0, t)} ‖f(· + h) - f‖ₚ dh)`
+
+for the couple `(Lᵖ, W^{1,p})`. This is the converse of
+`TauCeti.CompatibleCouple.norm_translateLp_sub_le_kFunctional_lpWeakDerivStep`: mollifying `f` at
+scale `t` gives the decomposition. -/
+theorem exists_kFunctional_lpWeakDerivStep_le_setAverage (hp : p ≠ ∞) :
+    ∃ B : ℝ≥0, ∀ (f : Lp F p μ) {t : ℝ}, 0 < t →
+      (lpWeakDerivStep F μ p).kFunctional t ((lpWeakDerivStep F μ p).fstToSum f) ≤
+        B * (t * ‖f‖ + ⨍ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ ∂μ) := by
+  -- The mollifier at scale `t` is `ballBump 0 t`, of radii `t / 4` and `t / 2`. It is the
+  -- rescaling by `t` of `ψ = ballBump 0 1`, whose normalization has a bounded derivative.
+  let ψ : ContDiffBump (0 : E) := ballBump 0 one_pos
+  obtain ⟨M₁, hM₁⟩ := ((ψ.contDiff_normed (μ := μ) (n := 1)).continuous_fderiv
+    one_ne_zero).bounded_above_of_compact_support (ψ.hasCompactSupport_normed.fderiv ℝ)
+  have hM₁0 : 0 ≤ M₁ := (norm_nonneg _).trans (hM₁ 0)
+  obtain ⟨M₀, hM₀0, hM₀⟩ := exists_norm_normed_ballBump_le (E := E) μ
+  set V₁ := μ.real (ball (0 : E) 1) with hV₁_def
+  refine ⟨(1 + (M₀ + M₁) * V₁).toNNReal, fun f t ht ↦ ?_⟩
+  let φ : ContDiffBump (0 : E) := ballBump 0 ht
+  have hratio : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn := by
+    simp only [φ, ψ, ballBump_rIn, ballBump_rOut]
+    field_simp
+  have hc : ψ.rIn / φ.rIn = t⁻¹ := by
+    simp only [φ, ψ, ballBump_rIn]
+    field_simp
+  obtain ⟨w, hval, hprev, hder⟩ := exists_weakDerivStep_mollification hp φ
+    (by simp only [φ, ballBump_rOut]; linarith : φ.rOut < t) (hM₀ 0 ht)
+    (fun y ↦ hc ▸ φ.norm_fderiv_normed_le_of_rOut_div_rIn_eq ψ hratio hM₁ y) f
+  set Avg := ⨍ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ ∂μ with hAvg_def
+  have hAvg0 : 0 ≤ Avg := average_nonneg fun _ ↦ norm_nonneg _
+  rw [μ.toReal_setLIntegral_eNorm_translateLp_sub hp f ht, ← hAvg_def, ← hV₁_def] at hval hder
+  have ht0 : t ≠ 0 := ht.ne'
+  have hfw : ‖f - WeakDerivStep.topBaseL _ w‖ ≤ M₀ * V₁ * Avg :=
+    hval.trans_eq (by
+      rw [Real.rpow_neg ht.le, Real.rpow_natCast]
+      field_simp)
+  have hDw : t * ‖WeakDerivStep.weakFDeriv _ w‖ ≤ M₁ * V₁ * Avg :=
+    (mul_le_mul_of_nonneg_left hder ht.le).trans_eq (by
+      rw [inv_pow, pow_succ]
+      field_simp)
+  refine (kFunctional_lpWeakDerivStep_le_of_norm_prev_le ht.le f w hfw hprev hDw).trans ?_
+  rw [Real.coe_toNNReal _ (by positivity)]
+  have hV₁ : 0 ≤ V₁ := measureReal_nonneg
+  nlinarith [mul_nonneg (mul_nonneg (add_nonneg hM₀0 hM₁0) hV₁) (mul_nonneg ht.le (norm_nonneg f))]
+
+end Mollification
 
 end CompatibleCouple
 

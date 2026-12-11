@@ -16,7 +16,8 @@ import Mathlib.Algebra.Order.Interval.Finset.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Periodic
 import Mathlib.NumberTheory.AbelSummation
-import TauCeti.NumberTheory.DirichletCharacter.PartialSum
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Interval sums of Dirichlet characters
@@ -160,28 +161,19 @@ theorem intervalSum_neg (M : ℤ) (N : ℕ) :
 
 end CommSemiring
 
-section Domain
+section CancelMulZero
 
-variable {R : Type*} [CommRing R] [IsDomain R] {q : ℕ} {χ : DirichletCharacter R q}
+variable {R : Type*} [CommSemiring R] [IsCancelMulZero R] {q : ℕ} {χ : DirichletCharacter R q}
 
 /-- A nonprincipal character has interval sum `0` over every full period. -/
 theorem intervalSum_level_eq_zero (hχ : χ ≠ 1) (M : ℤ) : χ.intervalSum M q = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
+  obtain rfl | _ := eq_zero_or_neZero q
   · exact χ.intervalSum_zero M
-  have : NeZero q := ⟨hq⟩
-  -- Moving the interval one step to the right drops `χ (M + 1)` and adds `χ (M + q + 1)`, which
-  -- is the same value.
-  have hstep (M : ℤ) : χ.intervalSum (M + 1) q = χ.intervalSum M q := by
-    have h := (χ.intervalSum_succ M q).symm.trans (χ.intervalSum_succ' M q)
-    rw [ZMod.natCast_self, add_zero] at h
-    exact add_left_cancel (h.symm.trans (add_comm _ _))
-  have hconst (M : ℤ) : χ.intervalSum M q = χ.intervalSum (-1) q := by
-    induction M using Int.induction_on with
-    | zero => simpa using hstep (-1)
-    | succ M ih => rw [hstep, ih]
-    | pred M ih => rw [← ih, ← hstep (-M - 1), sub_add_cancel]
-  rw [hconst, intervalSum_eq_sum_range]
-  simpa using χ.sum_range_level_eq_zero hχ
+  rw [intervalSum_eq_sum_range,
+    ← ZMod.sum_val_eq_sum_range (fun k : ℕ ↦ χ ((M : ZMod q) + 1 + k))]
+  simpa only [ZMod.natCast_zmod_val, Equiv.coe_addLeft] using
+    (Equiv.sum_comp (Equiv.addLeft ((M : ZMod q) + 1)) χ).trans
+      (MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ)
 
 /-- For a nonprincipal character, adding a full period to the length does not change an
 interval sum. -/
@@ -196,7 +188,7 @@ theorem intervalSum_mod_level (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
   exact Function.Periodic.map_mod_nat (f := (χ.intervalSum M ·))
     (fun N ↦ intervalSum_add_level hχ M N) N
 
-end Domain
+end CancelMulZero
 
 section NormedField
 

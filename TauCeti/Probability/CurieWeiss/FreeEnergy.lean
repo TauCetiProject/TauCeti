@@ -53,8 +53,8 @@ restrict `m` to `[-1, 1]`.
 * S. Friedli and Y. Velenik, *Statistical mechanics of lattice systems: a concrete mathematical
   introduction*, Cambridge University Press, 2017, Chapter 2: Definition 2.4 and (2.5) for the
   free energy, (2.8), (2.12), (2.14) and (2.19) for the rate function, the mean-field equation and
-  the pressure, Theorem 2.8 for the pressure at zero field. Their Hamiltonian is ours with the
-  dimension parameter `d = 1 / 2`.
+  the pressure, Theorem 2.8 for the pressure in a field and its value at zero field. Their
+  Hamiltonian is ours with the dimension parameter `d = 1 / 2`.
 -/
 
 noncomputable section
@@ -250,6 +250,19 @@ theorem rateFunction_eq_zero_iff (β h : ℝ) {m : ℝ} (hm : m ∈ Icc (-1) 1) 
     linarith [le_pressure β h hx]
   · intro hmax
     linarith [le_pressure β h hm, pressure_le_iff.2 hmax]
+
+/-- The infimum of the rate function over a nonempty set `J ⊆ [-1, 1]` is the pressure minus the
+supremum of `h m - f_β(m)` over `J`. -/
+theorem sInf_rateFunction_image (β h : ℝ) {J : Set ℝ} (hJ : J ⊆ Icc (-1) 1) (hne : J.Nonempty) :
+    sInf (rateFunction β h '' J) =
+      pressure β h - sSup ((fun m ↦ h * m - freeEnergy β m) '' J) := by
+  have hbdd : BddAbove ((fun m ↦ h * m - freeEnergy β m) '' J) :=
+    (isCompact_Icc.bddAbove_image (by fun_prop)).mono (image_mono hJ)
+  have hanti : Antitone fun t : ℝ ↦ pressure β h - t := fun _ _ hst ↦ sub_le_sub_left hst _
+  rw [hanti.map_csSup_of_continuousAt (by fun_prop) (hne.image _) hbdd, image_image]
+  congr 2 with m
+  rw [rateFunction_def]
+  ring
 
 /-! ### The spontaneous magnetisation -/
 

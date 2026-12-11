@@ -33,7 +33,7 @@ open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
-variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+variable {α : Type*} {mα : MeasurableSpace α}
 
 /-- The measure obtained by weighting `μ` by `w` and normalizing its total mass.
 

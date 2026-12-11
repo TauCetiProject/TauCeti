@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.Absolute
 public import TauCeti.NumberTheory.Height.Naive
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.MahlerMeasure
 
 /-!

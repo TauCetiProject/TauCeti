@@ -54,12 +54,17 @@ This file also develops continuous and algebraic stability of `MeasureTheory.Ten
   (`MeasureTheory.tendsto_measure_le_enorm_mul`), such as square energies in probability.
 
 Convergence in measure transfers to an absolutely continuous finite measure, and is unchanged
-between equivalent finite measures. It can be localized: it suffices that on sets whose
-complements have small measure the functions agree with families converging in measure
+between equivalent finite measures. Conversely, one family converging in measure under two
+measures to limits that differ almost everywhere separates them: the measures are mutually
+singular (`MeasureTheory.TendstoInMeasure.mutuallySingular`). Convergence in measure can be
+localized: it suffices that on sets whose complements have small measure the functions agree
+with families converging in measure
 (`MeasureTheory.tendstoInMeasure_of_eqOn_of_tendsto_measure_compl`).
 
 ## Main results
 
+* `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
+  measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
@@ -447,6 +452,23 @@ theorem tendstoInMeasure_iff_of_mutuallyAbsolutelyContinuous {α E ι : Type*}
     (hμν : μ ≪ ν) (hνμ : ν ≪ μ) :
     TendstoInMeasure μ f l g ↔ TendstoInMeasure ν f l g :=
   ⟨fun h ↦ h.mono_ac hνμ, fun h ↦ h.mono_ac hμν⟩
+
+/-- A family that converges in measure to `g` under `μ` and to `h` under `ν`, along a countably
+generated filter, separates the two measures when `g` and `h` differ `μ`-almost everywhere: `μ`
+and `ν` are mutually singular. No measurability of the functions and no finiteness of the
+measures is required. The proof adapts the subsequence-extraction argument of Mathlib's
+`MeasureTheory.tendstoInMeasure_ae_unique` to two measures. -/
+theorem TendstoInMeasure.mutuallySingular {α ι E : Type*} {_ : MeasurableSpace α}
+    {μ ν : Measure α} [EMetricSpace E] {u : Filter ι} [NeBot u] [IsCountablyGenerated u]
+    {f : ι → α → E} {g h : α → E} (hμ : TendstoInMeasure μ f u g)
+    (hν : TendstoInMeasure ν f u h) (hgh : ∀ᵐ x ∂μ, g x ≠ h x) : μ ⟂ₘ ν := by
+  obtain ⟨ns, hns, hg⟩ := hμ.exists_seq_tendsto_ae'
+  obtain ⟨ms, hms, hh⟩ := (hν.comp hns).exists_seq_tendsto_ae'
+  -- Off a `μ`-null set the subsequence `f ∘ ns` tends to `g ≠ h`, and off a `ν`-null set its
+  -- further subsequence tends to `h`; no point lies outside both null sets.
+  refine .mk (ae_iff.1 (hgh.and hg)) (ae_iff.1 hh) fun x _ ↦ ?_
+  simp only [Set.mem_union, Set.mem_ofPred_eq]
+  exact not_and_or.1 fun ⟨⟨hne, hxg⟩, hxh⟩ ↦ hne (tendsto_nhds_unique (hxg.comp hms) hxh)
 
 /-- If the mean norms tend to zero, every positive norm tail has vanishing measure, even
 on varying measure spaces. Integrability of the norms is only needed eventually. -/

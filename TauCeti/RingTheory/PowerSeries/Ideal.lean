@@ -61,6 +61,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
   ideal `I`, the series in `I.map C` are those with all coefficients in `I`, and `I.map C` is prime
   when `I` is.
+* `PowerSeries.quotientMapCEquiv`: for a finitely generated ideal `I`, reducing coefficients
+  modulo `I` identifies `R⟦X⟧ ⧸ I.map C` with `(R ⧸ I)⟦X⟧`.
 * `PowerSeries.X_pow_mul_mem_map_C_iff`: for any ideal `I`, `X ^ k` is a nonzerodivisor modulo
   `I.map C`.
 * `PowerSeries.prime_C_iff`: `C r` is prime in `R⟦X⟧` if and only if `r` is prime in `R`.
@@ -211,6 +213,26 @@ theorem isPrime_map_C_of_fg {I : Ideal R} [I.IsPrime] (hI : I.FG) :
     (I.map (C : R →+* R⟦X⟧)).IsPrime := by
   rw [← Ideal.mk_ker (I := I), ← ker_map_of_fg _ (by rwa [Ideal.mk_ker])]
   exact RingHom.ker_isPrime _
+
+/-- For a finitely generated ideal `I`, reduction of coefficients modulo `I` identifies
+`R⟦X⟧ ⧸ I.map C` with `(R ⧸ I)⟦X⟧`, as the kernel of the coefficientwise reduction is
+`I.map C`. -/
+noncomputable def quotientMapCEquiv (I : Ideal R) (hI : I.FG) :
+    R⟦X⟧ ⧸ I.map C ≃+* (R ⧸ I)⟦X⟧ :=
+  (Ideal.quotEquivOfEq (by rw [ker_map_of_fg _ (by rwa [Ideal.mk_ker]), Ideal.mk_ker])).trans
+    (RingHom.quotientKerEquivOfSurjective (map_surjective _ Ideal.Quotient.mk_surjective))
+
+/-- `quotientMapCEquiv I hI` sends the class of a series to its reduction modulo `I`. -/
+@[simp]
+theorem quotientMapCEquiv_mk (I : Ideal R) (hI : I.FG) (f : R⟦X⟧) :
+    quotientMapCEquiv I hI (Ideal.Quotient.mk _ f) = map (Ideal.Quotient.mk _) f := by
+  simp [quotientMapCEquiv]
+
+/-- The inverse of `quotientMapCEquiv I hI` sends `X` to the class of `X`. -/
+@[simp]
+theorem quotientMapCEquiv_symm_X (I : Ideal R) (hI : I.FG) :
+    (quotientMapCEquiv I hI).symm X = Ideal.Quotient.mk _ X := by
+  rw [RingEquiv.symm_apply_eq, quotientMapCEquiv_mk, map_X]
 
 /-- A constant power series `C r` is a prime element of `R⟦X⟧` if and only if `r` is a prime
 element of `R`. -/

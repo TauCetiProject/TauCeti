@@ -61,6 +61,8 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
   charts with values in a normed space that are `C^n` with `C^n` inverses is `C^n`.
 * `OpenPartialHomeomorph.contMDiffAt_extend_symm`: the inverse of an extended chart `e.extend I`
   of the maximal atlas is `C^n` at every point of the interior of its target.
+* `ContMDiffAt.contDiffAt_comp_prodMap_extend_symm`: a `C^n` family of maps on `P × M`, depending
+  on a parameter in a normed space `P`, read in a chart of the maximal atlas, is `C^n`.
 * `OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset`: any open neighbourhood `U` of a
   point `x` contains the source of a chart of the maximal atlas at `x`, the preferred chart at `x`
   restricted to `U`; translating it gives a chart of the maximal atlas centred at `x`, with
@@ -234,6 +236,32 @@ theorem contMDiffAt_extend_symm [ChartedSpace H M] {n : ℕ∞ω}
   (contMDiffOn_extend_symm he).contMDiffAt (e.extend_target' (I := I) ▸ hy)
 
 end OpenPartialHomeomorph
+
+section Family
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+  {P F : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {n : ℕ∞ω} {e : OpenPartialHomeomorph M H} {f : P × M → F} {p : P} {x : M}
+
+/-- **A family of maps read in a chart.** On a manifold with a boundaryless model, let
+`f : P × M → F` be `C^n` at `(p, x)` and `e` a chart of the `C^n` maximal atlas whose source
+contains `x`. Then the family `(q, y) ↦ f (q, e⁻¹ y)`, read in the extended chart `e`, is `C^n` at
+`(p, e x)`. -/
+theorem ContMDiffAt.contDiffAt_comp_prodMap_extend_symm
+    (hf : ContMDiffAt (𝓘(𝕜, P).prod I) 𝓘(𝕜, F) n f (p, x))
+    (he : e ∈ IsManifold.maximalAtlas I n M) (hx : x ∈ e.source) :
+    ContDiffAt 𝕜 n (fun q : P × E ↦ f (q.1, (e.extend I).symm q.2)) (p, e.extend I x) := by
+  have hmem : e.extend I x ∈ (e.extend I).target :=
+    (e.extend I).map_source (by rwa [e.extend_source])
+  have hinv : ContMDiffAt 𝓘(𝕜, E) I n (e.extend I).symm (e.extend I x) :=
+    e.contMDiffAt_extend_symm he (e.isOpen_extend_target.mem_nhds hmem)
+  have hcomp := hf.comp_of_eq (contDiffAt_fst.contMDiffAt.prodMk
+    (hinv.comp (p, e.extend I x) contDiffAt_snd.contMDiffAt)) (by simp [e.left_inv hx])
+  exact contMDiffAt_iff_contDiffAt.mp hcomp
+
+end Family
 
 namespace OpenPartialHomeomorph
 

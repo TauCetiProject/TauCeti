@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 import TauCeti.NumberTheory.Chebyshev.ResidueClass
 
 /-!
@@ -100,6 +101,18 @@ theorem residueClass_smul_one_sub_quadraticChar_eq_primeWeight (n : ℕ) :
 /-- At modulus one the congruence condition on `primeWeight` is automatic. -/
 theorem primeWeight_one (n : ℕ) : primeWeight d 1 n = Λ n * (1 - (legendreSym d n : ℝ)) :=
   (primeWeight_def d 1 n).trans (ite_eq_left (Subsingleton.elim _ _))
+
+/-- For a kernel truncated at `A`, multiplication by `2 log p` recovers the terms of the
+Legendre-weighted von Mangoldt sum at the positive powers of `p` up to `A`, without any
+assumption on the original kernel beyond `A`. -/
+theorem two_mul_log_mul_localPrimeSum_ite_le_eq_sum_primeWeight {A p : ℕ} (hp : p.Prime)
+    (f : ℕ → ℝ) :
+    (2 * Real.log p) * localPrimeSum d p (fun n ↦ if n ≤ A then f n else 0) =
+      ∑ e ∈ Finset.Icc 1 (Nat.log p A), primeWeight d 1 (p ^ e) * f (p ^ e) := by
+  rw [two_mul_log_mul_localPrimeSum_eq_sum_Icc hp (N := A) (fun _ _ hA ↦ ite_eq_right hA.not_ge)]
+  refine Finset.sum_congr rfl fun e he ↦ ?_
+  have hA : A ≠ 0 := by rintro rfl; simp at he
+  rw [ite_eq_left (Nat.pow_le_of_le_log hA (Finset.mem_Icc.mp he).2), primeWeight_one]
 
 /-- The product `ψ χ_K` of a Dirichlet character `ψ` modulo `q` and the quadratic character
 `χ_K = (· / d)`, a Dirichlet character modulo `q d`. The second factor is Mathlib's quadratic

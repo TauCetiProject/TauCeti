@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Algebra.Subalgebra.Pi
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
@@ -42,6 +43,13 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
 `i` and `0` at `j`, and the product of these is the indicator `Pi.single i 1` of `i`
 (`Subalgebra.single_one_mem_of_separatesPoints`).
 
+## Product subalgebras
+
+A subalgebra of a finite product `∀ i, B i` is the product (`Subalgebra.pi`) of its coordinate
+projections exactly when it contains the coordinate idempotents `Pi.single i 1`
+(`Subalgebra.eq_pi_map_evalAlgHom_iff`). For instance the subring `{(a, b) ∈ ℤ² | a ≡ b mod 2}` of
+`ℚ²` is not a product of subrings of the factors, since it does not contain `(1, 0)`.
+
 ## Main results
 
 * `Subalgebra.isUnit_iff_forall_isUnit_apply_of_isIntegral`: an element of a subalgebra of an
@@ -55,9 +63,14 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
   `Subalgebra.supportedIdeal_empty`, and `Subalgebra.supportedIdeal_univ`.
 * `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
   `i` is the scalar action of evaluation at `i`.
+* `Subalgebra.exists_mem_supportedIdeal_singleton_apply_ne_zero`: over a domain, a subalgebra of
+  `ι → O` separating a point `x` of a finite `ι` from the others has an element vanishing off `x`
+  and not at `x`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
+* `Subalgebra.eq_pi_map_evalAlgHom_iff`: a subalgebra of a finite product is the product of its
+  coordinate projections exactly when it contains every `Pi.single i 1`.
 -/
 
 public section
@@ -195,6 +208,33 @@ theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
       at hy'
     exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
 
+variable [CommRing O] {A : Subalgebra O (X → O)} in
+/-- If `A` separates the point `x` of the finite type `X` from every other point, then some
+element of `A` vanishes off `x` but not at `x`. Over a field it can be scaled to the indicator of
+`x` (`Subalgebra.single_one_mem_of_separatesPoints`). -/
+theorem exists_mem_supportedIdeal_singleton_apply_ne_zero [Finite X] [IsDomain O] {x : X}
+    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    ∃ e ∈ A.supportedIdeal {x}, (e : X → O) x ≠ 0 := by
+  classical
+  have := Fintype.ofFinite X
+  choose f hfA hf using h
+  -- the product over `y ≠ x` of `f_y - f_y(y)`, which vanishes at every `y ≠ x`
+  let g (y : X) : A :=
+    if hy : y = x then 1 else ⟨f y hy, hfA y hy⟩ - algebraMap O A (f y hy y)
+  have hg (y z : X) (hy : y ≠ x) : (g y : X → O) z = f y hy z - f y hy y := by
+    simp [g, hy]
+  have hprod (z : X) : ((∏ y, g y : A) : X → O) z = ∏ y, (g y : X → O) z := by
+    rw [← Finset.prod_apply, ← SubmonoidClass.coe_finsetProd]
+  refine ⟨∏ y, g y, mem_supportedIdeal.mpr fun z hz ↦ ?_, ?_⟩
+  · rw [hprod]
+    exact Finset.prod_eq_zero (Finset.mem_univ z) (by rw [hg z z hz, sub_self])
+  · rw [hprod]
+    refine Finset.prod_ne_zero_iff.mpr fun y _ ↦ ?_
+    by_cases hy : y = x
+    · simp [g, hy]
+    · rw [hg y x hy]
+      exact sub_ne_zero.mpr (hf y hy)
+
 end SupportedIdeal
 
 section SeparatesPoints
@@ -205,29 +245,16 @@ variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 indicator function of each point. -/
 theorem single_one_mem_of_separatesPoints [DecidableEq ι]
     (h : (S : Set (ι → K)).SeparatesPoints) (i : ι) : Pi.single i (1 : K) ∈ S := by
-  have := Fintype.ofFinite ι
-  -- for each `j ≠ i`, a function in `S` that is `1` at `i` and `0` at `j`
-  have hfactor : ∀ j, ∃ g ∈ S, g i = 1 ∧ (i ≠ j → g j = 0) := by
-    intro j
-    by_cases hij : i = j
-    · exact ⟨1, S.one_mem, rfl, fun h => absurd hij h⟩
-    obtain ⟨f, hf, hfij⟩ := h hij
-    refine ⟨(f i - f j)⁻¹ • (f - algebraMap K _ (f j)),
-      S.smul_mem (S.sub_mem hf (S.algebraMap_mem _)) _, ?_, fun _ => ?_⟩ <;>
-    simp only [Pi.smul_apply, Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self,
-      RingHom.id_apply, smul_eq_mul, sub_self, mul_zero, inv_mul_cancel₀ (sub_ne_zero.mpr hfij)]
-  choose g hgS hgi hgj using hfactor
-  -- Lagrange interpolation: the indicator of `i` is the product of these functions
-  have hprod : Pi.single i 1 = ∏ j, g j := by
+  obtain ⟨e, he, hei⟩ := exists_mem_supportedIdeal_singleton_apply_ne_zero (x := i)
+    fun j hj ↦ h hj.symm
+  -- `e` vanishes off `i`, so scaling it by `(e i)⁻¹` gives the indicator of `i`
+  have hsingle : Pi.single i 1 = ((e : ι → K) i)⁻¹ • (e : ι → K) := by
     funext k
-    rw [Finset.prod_apply]
     by_cases hk : k = i
     · subst hk
-      rw [Pi.single_eq_same, eq_comm]
-      exact Finset.prod_eq_one fun j _ => hgi j
-    · rw [Pi.single_eq_of_ne hk, eq_comm]
-      exact Finset.prod_eq_zero (Finset.mem_univ k) (hgj k (Ne.symm hk))
-  exact hprod ▸ S.prod_mem fun j _ => hgS j
+      simp [inv_mul_cancel₀ hei]
+    · simp [Pi.single_eq_of_ne hk, mem_supportedIdeal.mp he k hk]
+  exact hsingle ▸ S.smul_mem e.property _
 
 /-- **Finite Stone–Weierstrass theorem.** A subalgebra of `ι → K` that separates the points of
 the finite type `ι` is `⊤`. -/
@@ -241,5 +268,31 @@ theorem eq_top_of_separatesPoints (h : (S : Set (ι → K)).SeparatesPoints) : S
   exact S.smul_mem (single_one_mem_of_separatesPoints h i) _
 
 end SeparatesPoints
+
+section Product
+
+variable {R ι : Type*} [CommSemiring R] [Finite ι] {B : ι → Type*} [∀ i, Semiring (B i)]
+  [∀ i, Algebra R (B i)]
+
+/-- **Product subalgebras of a finite product.** A subalgebra `S` of a finite product
+`∀ i, B i` is the product of its coordinate projections exactly when it contains the coordinate
+idempotents `Pi.single i 1`. -/
+theorem eq_pi_map_evalAlgHom_iff [DecidableEq ι] {S : Subalgebra R (∀ i, B i)} :
+    S = pi Set.univ (fun i ↦ S.map (Pi.evalAlgHom R B i)) ↔ ∀ i, Pi.single i 1 ∈ S := by
+  have := Fintype.ofFinite ι
+  refine ⟨fun h i ↦ h ▸ fun j _ ↦ ?_, fun h ↦ ?_⟩
+  · rcases eq_or_ne j i with rfl | hji
+    · exact ⟨1, S.one_mem, by simp⟩
+    · exact ⟨0, S.zero_mem, by simp [hji]⟩
+  refine le_antisymm (fun x hx i _ ↦ ⟨x, hx, rfl⟩) fun x hx ↦ ?_
+  choose y hy hyx using fun i ↦ hx i (Set.mem_univ i)
+  -- `x` agrees with `y i` at `i`, so it is the sum of the products `Pi.single i 1 * y i`
+  have hsum : x = ∑ i, Pi.single i 1 * y i := by
+    funext j
+    rw [Finset.sum_apply, Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij.symm]) (by simp)]
+    simp [← hyx j]
+  exact hsum ▸ S.sum_mem fun i _ ↦ S.mul_mem (h i) (hy i)
+
+end Product
 
 end Subalgebra

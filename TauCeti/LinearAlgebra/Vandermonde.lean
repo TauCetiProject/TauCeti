@@ -17,6 +17,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -442,15 +443,12 @@ private theorem det_vandermonde_eq_prod_range {R : Type*} [CommRing R] (m : ℕ)
         * ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l) := by
   classical
   have hIoi : ∀ i : Fin m, ∏ j ∈ Finset.Ioi i, (b j - b i)
-      = (-1) ^ (Finset.Ioi i).card * ∏ l ∈ Finset.Ico ((i : ℕ) + 1) m, (b i - b l) := by
+      = (-1) ^ (Finset.Ioi i).card * ∏ j ∈ Finset.Ioi i, (b i - b j) := by
     intro i
-    have hprod := Finset.prod_map (Finset.Ioi i) Fin.valEmbedding (fun l => b i - b l)
-    rw [Fin.map_valEmbedding_Ioi, ← Finset.Ico_add_one_left_eq_Ioo] at hprod
-    rw [hprod, ← Finset.prod_neg]
+    rw [← Finset.prod_neg]
     exact Finset.prod_congr rfl fun j _ => by simp
   rw [Matrix.det_vandermonde, Finset.prod_congr rfl fun i _ => hIoi i, Finset.prod_mul_distrib,
-    Finset.prod_pow_eq_pow_sum,
-    Fin.prod_univ_eq_prod_range (fun k : ℕ => ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l)) m]
+    Finset.prod_pow_eq_pow_sum, Fin.prod_prod_Ioi_eq_prod_range_prod_Ico m fun k l => b k - b l]
 
 /-- Unwinding a weighted lowering identity: if weighting by `g yᵢ` the Vandermonde determinants
 with one node `yᵢ` lowered by one, and summing over the nodes, gives `c` times the Vandermonde

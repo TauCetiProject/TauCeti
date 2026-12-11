@@ -51,6 +51,8 @@ chain rule for the gradient of a real profile composed with a real function.
   the gradient.
 * `TauCeti.hasGradientAt_inner_const_left` and `TauCeti.gradient_inner_const_left`: the functional
   `y ↦ ⟪v, y⟫_𝕜` has gradient `v`.
+* `TauCeti.eq_smul_of_hasGradientAt_of_lt_norm`: over `ℝ`, a function equal to `v ↦ t ⟪a, v⟫_ℝ`
+  wherever `‖v‖ ≥ C` has gradient `t a` at every `w` with `‖w‖ > C`.
 * `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
   `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
 * `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
@@ -71,6 +73,8 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.measurable_gradient`: the gradient of any function is measurable.
 * `TauCeti.gradient_apply_eq_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the `i`-th coordinate
   of the gradient `∇ f` is the partial derivative `∂ᵢ f`.
+* `TauCeti.gradient_comp_ofLp_apply`: for a function `f` on the sup-normed `ι → ℝ` read on
+  `EuclideanSpace ℝ ι` through `WithLp.ofLp`, the `i`-th coordinate of the gradient is `∂ᵢ f`.
 * `ContDiff.gradient_right`: over `ℝ`, where `toDual` is linear, the gradient of a `C^{m+1}`
   function is `Cᵐ`, and `ContDiff.continuous_gradient`: that of a `Cⁿ` function with `n ≠ 0` is
   continuous; `ContDiff.locallyLipschitz_neg_gradient`: the negative gradient field of a `C²`
@@ -168,6 +172,18 @@ theorem gradient_inner_const_left (v x : F) :
     ∇ (fun y : F => inner 𝕜 v y) x = v :=
   (hasGradientAt_inner_const_left v x).gradient
 
+/-- **The gradient far out.** If a real function `H` on a real inner product space equals
+`t ⟪a, v⟫_ℝ` wherever `‖v‖ ≥ C`, then at every `w` with `‖w‖ > C` its gradient is `t a`. -/
+theorem eq_smul_of_hasGradientAt_of_lt_norm {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] {H : F → ℝ} {a g w : F} {t C : ℝ}
+    (hH : ∀ v, C ≤ ‖v‖ → H v = t * ⟪a, v⟫_ℝ) (hg : HasGradientAt H g w) (hw : C < ‖w‖) :
+    g = t • a := by
+  have hlin : HasGradientAt (fun v ↦ t * ⟪a, v⟫_ℝ) (t • a) w := by
+    simpa only [real_inner_smul_left] using hasGradientAt_inner_const_left (𝕜 := ℝ) (t • a) w
+  have heq : H =ᶠ[𝓝 w] fun v ↦ t * ⟪a, v⟫_ℝ :=
+    Filter.mem_of_superset ((isOpen_lt continuous_const continuous_norm).mem_nhds hw)
+      fun v hv ↦ hH v hv.le
+  exact hg.unique (hlin.congr_of_eventuallyEq heq)
 /-- On `EuclideanSpace 𝕜 ι`, the coordinate function `y ↦ y i` has gradient `eᵢ` at every point
 `x`. -/
 theorem hasGradientAt_euclideanSpace_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
@@ -533,6 +549,18 @@ theorem gradient_apply_eq_fderiv_apply_single {ι : Type*} [Fintype ι] [Decidab
     ∇ f x i = fderiv ℝ f x (EuclideanSpace.single i 1) := by
   rw [← inner_gradient_left, EuclideanSpace.inner_single_right]
   simp
+
+/-- **The gradient in the coordinates of `ι → ℝ`**: for a real function `f` on the sup-normed
+space `ι → ℝ`, read on Euclidean space through `WithLp.ofLp`, the `i`-th coordinate of the
+gradient is the partial derivative of `f` in the direction `Pi.single i 1`. No differentiability
+is needed. -/
+theorem gradient_comp_ofLp_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (f : (ι → ℝ) → ℝ)
+    (x : EuclideanSpace ℝ ι) (i : ι) :
+    ∇ (fun y : EuclideanSpace ℝ ι => f y.ofLp) x i = fderiv ℝ f x.ofLp (Pi.single i 1) := by
+  have h := (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι => ℝ).comp_right_fderiv (f := f) (x := x)
+  rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
+  rw [gradient_apply_eq_fderiv_apply_single, h, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, PiLp.coe_continuousLinearEquiv, PiLp.ofLp_single]
 
 /-- The real coordinate of the gradient on the complex plane is the derivative in direction
 `1`. -/

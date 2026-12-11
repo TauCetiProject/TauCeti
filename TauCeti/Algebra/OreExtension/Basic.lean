@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Adjoin.Basic
+public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # Ore extensions by a skew derivation
@@ -122,16 +123,10 @@ theorem map_one (δ : SigmaDerivation σ) : δ 1 = 0 :=
 preserves that subalgebra. -/
 theorem apply_mem_adjoin (δ : SigmaDerivation σ) {s : Set R}
     (hσ : ∀ x ∈ s, σ x ∈ Algebra.adjoin k s) (hδ : ∀ x ∈ s, δ x ∈ Algebra.adjoin k s) {x : R}
-    (hx : x ∈ Algebra.adjoin k s) : δ x ∈ Algebra.adjoin k s := by
-  have hσ' : Algebra.adjoin k s ≤ (Algebra.adjoin k s).comap σ :=
-    Algebra.adjoin_le fun y hy => hσ y hy
-  induction hx using Algebra.adjoin_induction with
-  | mem y hy => exact hδ y hy
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | add y z _ _ hy hz => rw [map_add]; exact add_mem hy hz
-  | mul y z hy' _ hy hz =>
-    rw [leibniz]
-    exact add_mem (mul_mem (hσ' hy') hz) (mul_mem hy ‹_›)
+    (hx : x ∈ Algebra.adjoin k s) : δ x ∈ Algebra.adjoin k s :=
+  Subalgebra.apply_mem_of_adjoin_eq (Algebra.adjoin k s) δ.toLinearMap σ
+    (fun a b => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
+    (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy) rfl hδ hx
 
 end SigmaDerivation
 
@@ -467,6 +462,14 @@ theorem smul_eq_C_mul (a : R) (p : OreExtension σ δ) : a • p = C a * p := by
 /-- Left scalar multiplication by `R` associates with multiplication in `R[X; σ, δ]`. -/
 instance instIsScalarTowerSelf : IsScalarTower R (OreExtension σ δ) (OreExtension σ δ) where
   smul_assoc a p q := by rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_mul, smul_eq_mul, mul_assoc]
+
+/-- On a module over `R[X; σ, δ]` whose `R`-module structure is the restriction along `C`, the
+constants act through the `R`-module structure. -/
+@[simp]
+theorem C_smul {M : Type*} [AddCommMonoid M] [Module (OreExtension σ δ) M] [SMul R M]
+    [IsScalarTower R (OreExtension σ δ) M] (a : R) (m : M) :
+    (C a : OreExtension σ δ) • m = a • m := by
+  rw [← smul_one_smul (OreExtension σ δ) a m, smul_eq_C_mul, mul_one]
 
 @[simp]
 theorem coeff_C_mul (a : R) (p : OreExtension σ δ) (n : ℕ) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Analysis.ODE.InitialCondition
 import Mathlib.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 
 /-!
@@ -48,11 +49,14 @@ the initial condition, and the joint continuity required by `Flow` is
   segment from `x` to `x + t • c`, the time-`t` map translates `x` by `t • c`.
 * `TauCeti.lipschitzWith_flowOfLipschitz`, `TauCeti.norm_fderiv_flowOfLipschitz_le`: the time-`t`
   map is `exp (K |t|)`-Lipschitz, and its `fderiv` has norm at most `exp (K |t|)`.
-* `TauCeti.lipschitzWith_flowOfLipschitz_sub_id`, `TauCeti.norm_fderiv_flowOfLipschitz_sub_id_le`:
+* `TauCeti.norm_flowOfLipschitz_sub_sub_le`, `TauCeti.lipschitzWith_flowOfLipschitz_sub_id`,
+  `TauCeti.norm_fderiv_flowOfLipschitz_sub_id_le`:
   the displacement `x ↦ φₜ x - x` is `(exp (K |t|) - 1)`-Lipschitz, so the time-`t` map is within
   `exp (K |t|) - 1` of the identity in derivative. This is Grönwall's inequality for the difference
   of two orbits and their initial points.
 * `TauCeti.flowOfLipschitz_eq_add_integral`: orbits satisfy the integral equation.
+* `TauCeti.flowOfLipschitz_sub_sub_smul_isBigO`: the first-order expansion
+  `φₜ y = y + t • v y + O(t²)`, for a merely Lipschitz field.
 
 ## References
 
@@ -61,7 +65,7 @@ the initial condition, and the joint continuity required by `Flow` is
 
 public section
 
-open Filter Set Topology
+open Asymptotics Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
@@ -251,14 +255,13 @@ theorem norm_fderiv_flowOfLipschitz_le (hv : LipschitzWith K v) (x : E) (t : ℝ
   simpa [Real.coe_toNNReal _ (Real.exp_pos _).le] using
     norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_flowOfLipschitz hv t) (x₀ := x)
 
-/-- **The time-`t` map of the flow is close to the identity.** For a `K`-Lipschitz vector field,
-the displacement `x ↦ φₜ x - x` of the time-`t` map is `(exp (K |t|) - 1)`-Lipschitz. In
-particular it tends to a constant map in the Lipschitz sense as `K |t| → 0`. -/
-theorem lipschitzWith_flowOfLipschitz_sub_id (hv : LipschitzWith K v) (t : ℝ) :
-    LipschitzWith (Real.exp (K * |t|) - 1).toNNReal (fun x ↦ flowOfLipschitz v hv t x - x) := by
-  refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
-  rw [Real.coe_toNNReal _ (sub_nonneg.2 (Real.one_le_exp (by positivity))), dist_eq_norm,
-    dist_eq_norm, mul_comm]
+/-- **The displacements of two orbits are close.** For a `K`-Lipschitz vector field, the
+displacements `φₜ a - a` and `φₜ b - b` of the time-`t` map differ by at most
+`(exp (K |t|) - 1) ‖a - b‖`. -/
+theorem norm_flowOfLipschitz_sub_sub_le (hv : LipschitzWith K v) (t : ℝ) (a b : E) :
+    ‖(flowOfLipschitz v hv t a - a) - (flowOfLipschitz v hv t b - b)‖ ≤
+      (Real.exp (K * |t|) - 1) * ‖a - b‖ := by
+  rw [mul_comm]
   -- The difference `f s` of the two displacements has derivative `v (φₛ a) - v (φₛ b)`, bounded by
   -- `K ‖f s‖ + K ‖a - b‖` since `φₛ a - φₛ b = f s + (a - b)`; then apply Grönwall from time `0`.
   set f : ℝ → E := fun s ↦ (flowOfLipschitz v hv s a - a) - (flowOfLipschitz v hv s b - b)
@@ -278,6 +281,16 @@ theorem lipschitzWith_flowOfLipschitz_sub_id (hv : LipschitzWith K v) (t : ℝ) 
   · simp [hK, gronwallBound_K0]
   · simp only [gronwallBound_of_K_ne_0 hK, zero_mul, zero_add, mul_div_cancel_left₀ _ hK]
 
+/-- **The time-`t` map of the flow is close to the identity.** For a `K`-Lipschitz vector field,
+the displacement `x ↦ φₜ x - x` of the time-`t` map is `(exp (K |t|) - 1)`-Lipschitz. In
+particular it tends to a constant map in the Lipschitz sense as `K |t| → 0`. -/
+theorem lipschitzWith_flowOfLipschitz_sub_id (hv : LipschitzWith K v) (t : ℝ) :
+    LipschitzWith (Real.exp (K * |t|) - 1).toNNReal (fun x ↦ flowOfLipschitz v hv t x - x) :=
+  LipschitzWith.of_dist_le_mul fun a b ↦ by
+    rw [Real.coe_toNNReal _ (sub_nonneg.2 (Real.one_le_exp (by positivity))), dist_eq_norm,
+      dist_eq_norm]
+    exact norm_flowOfLipschitz_sub_sub_le hv t a b
+
 /-- **The derivative of the time-`t` map is close to the identity.** For a `K`-Lipschitz vector
 field, wherever the time-`t` map of the flow is differentiable (everywhere for a `C¹` field), its
 derivative differs from the identity by at most `exp (K |t|) - 1` in operator norm. -/
@@ -295,5 +308,18 @@ theorem norm_fderiv_flowOfLipschitz_sub_id_le (hv : LipschitzWith K v) {x : E} {
 theorem flowOfLipschitz_eq_add_integral (hv : LipschitzWith K v) (y : E) (t : ℝ) :
     flowOfLipschitz v hv t y = y + ∫ τ in (0 : ℝ)..t, v (flowOfLipschitz v hv τ y) := by
   simpa only [flowOfLipschitz_apply] using ODE.globalSolution_eq_integral v hv y t
+
+/-- **First-order expansion of the flow.** For a Lipschitz vector field `v`,
+`φₜ y = y + t • v y + O(t²)` as `t → 0`; no smoothness of `v` is needed, since the velocity
+`v (φₜ y)` of the orbit is Lipschitz in `t` near `0`. -/
+theorem flowOfLipschitz_sub_sub_smul_isBigO (hv : LipschitzWith K v) (y : E) :
+    (fun t ↦ flowOfLipschitz v hv t y - y - t • v y) =O[𝓝 0] fun t ↦ t ^ 2 := by
+  have hd := hasDerivAt_flowOfLipschitz hv y
+  have hw' : (fun t ↦ v (flowOfLipschitz v hv t y) - v (flowOfLipschitz v hv 0 y)) =O[𝓝 0]
+      fun t ↦ t - 0 :=
+    (isBigO_of_le' (c := K) (𝓝 0) fun t ↦ by
+      rw [← dist_eq_norm, ← dist_eq_norm]
+      exact hv.dist_le_mul _ _).trans (hd 0).isBigO_sub
+  simpa using isBigO_add_sub_sub_smul_sq (Eventually.of_forall hd) hw'
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Complex
 public import TauCeti.Algebra.Homology.ValueFilteredChainData
 
 /-!
@@ -13,12 +13,12 @@ public import TauCeti.Algebra.Homology.ValueFilteredChainData
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a pseudo-gradient adapted
 to `f`, `𝔬` orientations of the unstable manifolds and `L` a local coefficient system of
-`R`-modules on `M`. Suppose that the Morse boundary with coefficients in `L`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary`) squares to zero, so that it is the
-differential of the Morse complex with coefficients in `L`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`). This file filters that complex by
-critical values, as `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.Basic` does for scalar
-boundary coefficients.
+`R`-modules on `M`. When `X` is Morse–Smale, the Morse boundary with coefficients in `L`
+(`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary`) squares to zero and is the differential of
+the Morse complex with coefficients in `L`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex`). This file filters that
+complex by critical values, as `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.Basic` does
+for scalar boundary coefficients.
 
 * **The boundary lowers the critical value.** A trajectory from `p` to `q` has `f q < f p`, so the
   component `L(p) → L(q)` of the twisted boundary vanishes as soon as `f p ≤ f q`
@@ -26,11 +26,11 @@ boundary coefficients.
   Morse–Smale hypothesis.
 * **Value-filtered chain data.** So the twisted boundary, with the critical points valued by their
   critical values and graded by minus their Morse indices, is value-filtered chain data
-  (`TauCeti.IsAdaptedPseudoGradient.twistedMorseFilteredChainData`). Its complex with values in an
-  order-connected set `s` of reals (`TauCeti.ValueFilteredChainData.complexOn`) is the **Morse
-  complex with coefficients in `L` and values in `s`**, in the cohomological grading `C^{-n} = C_n`
-  of `twistedMorseComplex`. For `s = univ` it is the whole Morse complex with coefficients in `L`
-  (`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexOnUnivIso`).
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseFilteredChainData`). Its complex with
+  values in an order-connected set `s` of reals (`TauCeti.ValueFilteredChainData.complexOn`) is the
+  **Morse complex with coefficients in `L` and values in `s`**, in the cohomological grading
+  `C^{-n} = C_n` of `twistedMorseComplex`. For `s = univ` it is the whole Morse complex with
+  coefficients in `L` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexOnUnivIso`).
 * **Sublevels and bands.** For `a ≤ b`, the sequence `0 → C(Iic a) → C(Iic b) → C(Ioc a b) → 0` of
   the sublevel of `a`, the sublevel of `b` and the band between them is short exact
   (`TauCeti.ValueFilteredChainData.bandSequence_shortExact`).
@@ -45,8 +45,9 @@ homology with local coefficients is not part of this file.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `twistedMorseBoundaryMap_eq_zero_of_value_le`: the twisted boundary lowers the critical value.
-* `twistedMorseFilteredChainData`: the twisted boundary as value-filtered chain data.
-* `twistedMorseComplexOnUnivIso`: with all values, its complex is `twistedMorseComplex`.
+* `IsMorseSmale.twistedMorseFilteredChainData`: the twisted boundary as value-filtered chain data.
+* `IsMorseSmale.twistedMorseComplexOnUnivIso`: with all values, its complex is
+  `IsMorseSmale.twistedMorseComplex`.
 
 ## References
 
@@ -74,10 +75,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
-variable {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X}
-  {L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
+variable {hX : IsAdaptedPseudoGradient f X}
 
 /-! ### The twisted boundary lowers the critical value -/
+
+section Value
+
+variable {𝔬 : MorseOrientation f X} {L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
 
 /-- **A nonzero component of the twisted boundary lowers the critical value**: a trajectory from
 `p` to `q` has `f q < f p`. -/
@@ -114,17 +118,24 @@ theorem twistedMorseBoundary_apply_eq_zero_of_forall
   · rw [hc, map_zero]
   · rw [twistedMorseBoundaryMap_eq_zero_of_value_le (h p hc), LinearMap.zero_apply]
 
+end Value
+
 /-! ### Value-filtered chain data -/
 
-variable (hX 𝔬 L) in
-/-- **The twisted boundary as value-filtered chain data**, when it squares to zero: the critical
-points are valued by their critical values and graded by minus their Morse indices, and the twisted
-boundary lowers the critical value. Its complex with values in an order-connected set `s`
+namespace IsMorseSmale
+
+variable (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {𝔬 : MorseOrientation f X}
+  {L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
+
+variable (𝔬 L) in
+/-- **The twisted boundary as value-filtered chain data**: the critical points are valued by their
+critical values and graded by minus their Morse indices, and the twisted boundary, which squares to
+zero, lowers the critical value. Its complex with values in an order-connected set `s`
 (`TauCeti.ValueFilteredChainData.complexOn`) is the Morse complex with coefficients in `L` and
-values in `s`; for `s = univ` it is `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`
-(`twistedMorseComplexOnUnivIso`). -/
-def twistedMorseFilteredChainData
-    (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0) :
+values in `s`; for `s = univ` it is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex` (`twistedMorseComplexOnUnivIso`).
+-/
+def twistedMorseFilteredChainData :
     ValueFilteredChainData R
       (fun p : criticalPoints 𝓘(ℝ, E) f ↦ L.obj (FundamentalGroupoid.mk (p : M))) ℝ where
   value p := f p
@@ -132,40 +143,37 @@ def twistedMorseFilteredChainData
   d := hX.twistedMorseBoundary 𝔬 L hf
   isHomogeneous_d :=
     twistedMorseGrading_eq_piDegreePiece (E := E) f L ▸ isHomogeneous_twistedMorseBoundary hf
-  d_comp_d := hsq
+  d_comp_d := h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 L
   d_apply_eq_zero_of_forall _ _ h := twistedMorseBoundary_apply_eq_zero_of_forall hf h
-
-variable (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
 
 @[simp]
 theorem twistedMorseFilteredChainData_value (p : criticalPoints 𝓘(ℝ, E) f) :
-    (hX.twistedMorseFilteredChainData 𝔬 L hf hsq).value p = f p :=
+    (h.twistedMorseFilteredChainData hf 𝔬 L).value p = f p :=
   (rfl)
 
 @[simp]
 theorem twistedMorseFilteredChainData_degree (p : criticalPoints 𝓘(ℝ, E) f) :
-    (hX.twistedMorseFilteredChainData 𝔬 L hf hsq).degree p =
+    (h.twistedMorseFilteredChainData hf 𝔬 L).degree p =
       -(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
   (rfl)
 
 @[simp]
 theorem twistedMorseFilteredChainData_d :
-    (hX.twistedMorseFilteredChainData 𝔬 L hf hsq).d = hX.twistedMorseBoundary 𝔬 L hf :=
+    (h.twistedMorseFilteredChainData hf 𝔬 L).d = hX.twistedMorseBoundary 𝔬 L hf :=
   (rfl)
 
 /-- **The Morse complex with all critical values is the Morse complex with coefficients in `L`.**
 In each degree it is the identity on chains. -/
 def twistedMorseComplexOnUnivIso :
-    (hX.twistedMorseFilteredChainData 𝔬 L hf hsq).complexOn univ ≅
-      hX.twistedMorseComplex 𝔬 L hf hsq :=
+    (h.twistedMorseFilteredChainData hf 𝔬 L).complexOn univ ≅ h.twistedMorseComplex hf 𝔬 L :=
   HomologicalComplex.Hom.isoOfComponents (fun n ↦
-    (((hX.twistedMorseFilteredChainData 𝔬 L hf hsq).complexOnXEquiv univ n).trans
+    (((h.twistedMorseFilteredChainData hf 𝔬 L).complexOnXEquiv univ n).trans
       ((LinearEquiv.ofEq _ _ (by
         rw [ValueFilteredChainData.gradingOn_univ, twistedMorseGrading_eq_piDegreePiece]
-        rfl)).trans (twistedMorseComplexXEquiv hf hsq n).symm)).toModuleIso) <| by
+        rfl)).trans (h.twistedMorseComplexXEquiv hf 𝔬 L n).symm)).toModuleIso) <| by
     rintro i j (rfl : i + 1 = j)
     ext c
-    refine (twistedMorseComplexXEquiv hf hsq (i + 1)).injective (Subtype.ext ?_)
+    refine (h.twistedMorseComplexXEquiv hf 𝔬 L (i + 1)).injective (Subtype.ext ?_)
     simp [twistedMorseComplexXEquiv_d_of_add_one_eq,
       ValueFilteredChainData.complexOnXEquiv_d_of_add_one_eq]
 
@@ -173,22 +181,24 @@ def twistedMorseComplexOnUnivIso :
 coefficients in `L` sends a chain to the same chain. -/
 @[simp]
 theorem twistedMorseComplexXEquiv_twistedMorseComplexOnUnivIso_hom_f_apply (n : ℤ)
-    (c : ((hX.twistedMorseFilteredChainData 𝔬 L hf hsq).complexOn univ).X n) :
-    (twistedMorseComplexXEquiv hf hsq n ((twistedMorseComplexOnUnivIso hf hsq).hom.f n c) :
+    (c : ((h.twistedMorseFilteredChainData hf 𝔬 L).complexOn univ).X n) :
+    (h.twistedMorseComplexXEquiv hf 𝔬 L n ((h.twistedMorseComplexOnUnivIso hf).hom.f n c) :
         (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) =
-      (hX.twistedMorseFilteredChainData 𝔬 L hf hsq).complexOnXEquiv univ n c := by
+      (h.twistedMorseFilteredChainData hf 𝔬 L).complexOnXEquiv univ n c := by
   simp [twistedMorseComplexOnUnivIso]
 
 /-- The inverse identification of the Morse complex with coefficients in `L` with the Morse complex
 with all critical values sends a chain to the same chain. -/
 @[simp]
 theorem complexOnXEquiv_twistedMorseComplexOnUnivIso_inv_f_apply (n : ℤ)
-    (c : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) :
-    ((hX.twistedMorseFilteredChainData 𝔬 L hf hsq).complexOnXEquiv univ n
-        ((twistedMorseComplexOnUnivIso hf hsq).inv.f n c) :
+    (c : (h.twistedMorseComplex hf 𝔬 L).X n) :
+    ((h.twistedMorseFilteredChainData hf 𝔬 L).complexOnXEquiv univ n
+        ((h.twistedMorseComplexOnUnivIso hf).inv.f n c) :
         (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) =
-      twistedMorseComplexXEquiv hf hsq n c := by
+      h.twistedMorseComplexXEquiv hf 𝔬 L n c := by
   simp [twistedMorseComplexOnUnivIso]
+
+end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 

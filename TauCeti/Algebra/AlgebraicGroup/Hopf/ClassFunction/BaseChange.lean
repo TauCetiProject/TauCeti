@@ -30,6 +30,8 @@ equalizer of `R`-linear maps commutes with flat scalar extension (`AlgHom.tensor
   change as an equalizer of scalar-extended maps.
 * `TauCeti.HopfAlgebra.classFunctionsBaseChangeEquiv`: the isomorphism
   `S ⊗[R] C(H) ≃ C(S ⊗[R] H)` for flat `S`.
+* `BialgHom.classFunctionsMap_comp_classFunctionsBaseChangeEquiv`: naturality of the comparison
+  isomorphism under pullback of class functions.
 
 ## References
 
@@ -108,6 +110,19 @@ theorem coe_classFunctionsBaseChangeEquiv (z : S ⊗[R] classFunctions R H) :
   induction z with
   | tmul s f => exact coe_classFunctionsBaseChangeEquiv_tmul s f
   | add x y hx hy => simp only [map_add, Subalgebra.coe_add, hx, hy]
+
+/-- Pullback of class functions commutes with the flat base-change isomorphisms. -/
+theorem _root_.BialgHom.classFunctionsMap_comp_classFunctionsBaseChangeEquiv
+    {L : Type*} [CommRing L] [_root_.HopfAlgebra R L]
+    (φ : H →ₐc[R] L) :
+    (classFunctionsMap (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) φ)).comp
+        (classFunctionsBaseChangeEquiv R S H).toAlgHom =
+      (classFunctionsBaseChangeEquiv R S L).toAlgHom.comp
+        (Algebra.TensorProduct.lTensor S (classFunctionsMap φ)) := by
+  apply Algebra.TensorProduct.ext'
+  intro s f
+  apply Subtype.ext
+  simp [Algebra.TensorProduct.lTensor]
 
 end Ring
 

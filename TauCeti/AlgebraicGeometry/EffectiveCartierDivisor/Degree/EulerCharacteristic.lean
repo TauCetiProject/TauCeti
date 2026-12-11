@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
+import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
 # The Euler-characteristic degree of an effective Cartier divisor
@@ -229,13 +231,9 @@ theorem IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth
       (I.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have : ∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
-    fun x ↦ inferInstance
-  have hdim : topologicalKrullDim X = 1 :=
-    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
+  have hcurve := Scheme.IsCurveOver.of_smooth_of_connected k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
+  have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr (by exact_mod_cast hdim.le)

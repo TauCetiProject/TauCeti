@@ -19,7 +19,9 @@ neighbourhood of `a`, then `g b = f a` when both maps are continuous there and t
 Hausdorff. The points where a continuous map avoids finitely many continuously varying values
 form an open set; so if a continuous map `f` avoids at `x` the limits of finitely many converging
 values, it avoids the values themselves, eventually, on a whole neighbourhood of `x`, since the
-pairs `(c, y)` with `f y` off every `c i` form an open set.
+pairs `(c, y)` with `f y` off every `c i` form an open set. For the same reason, finitely many
+maps continuous at a point and taking pairwise distinct values there stay pairwise distinct near
+that point.
 
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
 of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
@@ -41,6 +43,8 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   a Hausdorff space and finitely many indices.
 * `TauCeti.exists_mem_nhds_eventually_subset_setOf_forall_ne`: if `f x` avoids the limits `c₀ i`
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
+* `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
+  pairwise distinct nearby.
 * `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
   a set `s` with compact closure to a set with compact closure.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
@@ -108,6 +112,20 @@ theorem exists_mem_nhds_eventually_subset_setOf_forall_ne {X Y ι α : Type*} [T
   have hmem : (c₀, x) ∈ {q : (ι → Y) × X | ∀ i, f q.2 ≠ q.1 i} := hx
   obtain ⟨U, hU, N, hN, hUN⟩ := mem_nhds_prod_iff.1 (hO.mem_nhds hmem)
   exact ⟨N, hN, (hc.eventually hU).mono fun n hn y hy ↦ hUN (Set.mk_mem_prod hn hy)⟩
+
+/-- **Branches through distinct points stay apart.** Maps `f w`, for `w` in a finite set `s`, into
+a Hausdorff space, continuous at `x` with `f w x = w`, are pairwise distinct near `x`. -/
+theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {s : Finset Y} {f : Y → X → Y} {x : X}
+    (hf : ∀ w ∈ s, f w x = w ∧ ContinuousAt (f w) x) :
+    ∀ᶠ z in 𝓝 x, Set.InjOn (fun w ↦ f w z) s := by
+  have h : ∀ᶠ z in 𝓝 x, ∀ w ∈ s, ∀ w' ∈ s, w ≠ w' → f w z ≠ f w' z :=
+    s.eventually_all.2 fun w hw ↦ s.eventually_all.2 fun w' hw' ↦ by
+      by_cases hww : w = w'
+      · exact Eventually.of_forall fun _ h ↦ absurd hww h
+      · exact (((hf w hw).2.ne_iff_eventually_ne (hf w' hw').2).1
+          (by rwa [(hf w hw).1, (hf w' hw').1])).mono fun _ h _ ↦ h
+  exact h.mono fun z hz w hw w' hw' he ↦ by_contra fun hne ↦ hz w hw w' hw' hne he
 
 end TauCeti
 

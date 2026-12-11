@@ -33,6 +33,8 @@ in the thermodynamic limit of mean-field spin models.
 * `TauCeti.exp_mul_binEntropy_div_le_choose`: `exp (n H(k / n)) / (n + 1) ≤ C(n, k)`.
 * `TauCeti.pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy`: for `p = k / n` with `k ≤ n`,
   `p ^ k (1 - p) ^ (n - k) = exp (-n H(p))`.
+* `TauCeti.div_pow_mul_div_sub_pow_le_two_pow`: the two-block coefficient
+  `(n / k) ^ k * (n / (n - k)) ^ (n - k)` is at most `2 ^ n` for `k ≤ n`.
 * `TauCeti.binomial_le_binomial_self`: for `p = k / n` with `k ≤ n`, the binomial probability
   `p ^ j (1 - p) ^ (n - j) C(n, j)` is largest at `j = k`.
 
@@ -67,6 +69,24 @@ theorem pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy {n k : ℕ} (hkn : k ≤ n
     field_simp
     ring
   rw [hH, exp_add, exp_natCast_mul, exp_natCast_mul, exp_log hp, exp_log hq]
+
+/-- The two-block coefficient `(n / k) ^ k * (n / (n - k)) ^ (n - k)` is at most `2 ^ n`.
+This is the reciprocal form of the binary-entropy bound `H(k / n) ≤ log 2`, including the
+endpoint cases `k = 0` and `k = n`. -/
+theorem div_pow_mul_div_sub_pow_le_two_pow {n k : ℕ} (hk : k ≤ n) :
+    ((n : ℝ) / k) ^ k * ((n : ℝ) / (n - k)) ^ (n - k) ≤ (2 : ℝ) ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [Nat.eq_zero_of_le_zero hk]
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+  calc
+    ((n : ℝ) / k) ^ k * ((n : ℝ) / (n - k)) ^ (n - k) =
+        (((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k))⁻¹ := by
+      simp [← inv_pow, inv_div, one_sub_div hn', mul_comm]
+    _ = exp (n * binEntropy ((k : ℝ) / n)) := by
+      rw [pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hk, exp_neg, inv_inv]
+    _ ≤ exp (n * log 2) :=
+      exp_le_exp.2 (mul_le_mul_of_nonneg_left binEntropy_le_log_two n.cast_nonneg)
+    _ = (2 : ℝ) ^ n := by rw [exp_natCast_mul, exp_log (by norm_num : (0 : ℝ) < 2)]
 
 /-- With `p = k / n`, the binomial probabilities `b_j = p ^ j (1 - p) ^ (n - j) C(n, j)` sum to `1`.
 -/

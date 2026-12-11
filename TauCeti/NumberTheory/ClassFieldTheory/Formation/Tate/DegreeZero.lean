@@ -43,11 +43,11 @@ theorem cupClass_degree_zero_eq_cupTrivialInt (F : Formation G) (L : NormalLayer
 /-- In degree zero, cup product with `u` sends the canonical trivial-coefficient class of `1`
 to `u` in Tate degree two. This fixes the orientation of the degree-zero Tate isomorphism. -/
 @[simp]
-theorem cupClass_trivialTateHZeroOne (F : Formation G) (L : NormalLayer G) (u : L.H F 2) :
-    cupClass F L u 0 (TauCeti.TateCohomology.trivialTateHZeroOne L.Gal) =
+theorem cupClass_trivialOne (F : Formation G) (L : NormalLayer G) (u : L.H F 2) :
+    cupClass F L u 0 (TauCeti.TateCohomology.trivialOne (k := ℤ) (G := L.Gal) ℤ) =
       (L.tateHIsoH F 2).inv u := by
   rw [cupClass_degree_zero_eq_cupTrivialInt]
-  exact TauCeti.TateCohomology.cupTrivialInt_trivialTateHZeroOne
+  exact TauCeti.TateCohomology.cupTrivialInt_trivialOne
     (L.rep F) ((L.tateHIsoH F 2).inv u)
 
 /-- Degree-zero case of Tate's cup-product criterion: if a degree-two class generates

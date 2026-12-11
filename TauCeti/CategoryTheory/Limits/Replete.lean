@@ -6,17 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import Mathlib.CategoryTheory.Abelian.Monomorphisms
-public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
-public import Mathlib.CategoryTheory.Limits.Shapes.SequentialProduct
-public import Mathlib.CategoryTheory.Limits.Types.Images
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
-public import TauCeti.CategoryTheory.Limits.Final
-public import TauCeti.CategoryTheory.Limits.Pi
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Pi
-public import TauCeti.CategoryTheory.Products.Basic
+import Mathlib.CategoryTheory.Abelian.Monomorphisms
+import Mathlib.CategoryTheory.Functor.OfSequence
+import Mathlib.CategoryTheory.Limits.Shapes.SequentialProduct
+import Mathlib.CategoryTheory.Limits.Types.Images
+import TauCeti.CategoryTheory.Limits.Final
+import TauCeti.CategoryTheory.Limits.Pi
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Pi
+import TauCeti.CategoryTheory.Products.Basic
 
 /-!
 # Replete categories
@@ -34,7 +33,9 @@ change. First, a morphism of towers `φ : F ⟶ G` induces an epimorphism `lim F
 (`TauCeti.IsReplete.epi_isLimitMap`, `TauCeti.IsReplete.epi_limMap`). Levelwise epimorphisms do
 not suffice, already for sets.
 Second, a countable product of epimorphisms is an epimorphism (`TauCeti.IsReplete.epi_pi_map`), so
-countable products are exact in a replete abelian category (`TauCeti.IsReplete.countableAB4Star`).
+countable product functors preserve epimorphisms
+(`TauCeti.IsReplete.preservesEpimorphisms_lim_discrete`) and countable products are exact in a
+replete abelian category (`TauCeti.IsReplete.countableAB4Star`).
 Light condensed sets and modules are replete, see `TauCeti.Condensed.Light.Replete`; sheaves with
 values in a concrete category over a replete topos form a replete category, see
 `TauCeti.CategoryTheory.Sites.Replete`.
@@ -55,6 +56,8 @@ values in a concrete category over a replete topos form a replete category, see
 * `TauCeti.IsReplete.epi_isLimitMap`, `TauCeti.IsReplete.epi_limMap`: the induced map of limits of
   a morphism of towers whose comparison maps are epimorphisms is an epimorphism.
 * `TauCeti.IsReplete.epi_pi_map`: a countable product of epimorphisms is an epimorphism.
+* `TauCeti.IsReplete.preservesEpimorphisms_lim_discrete`: countable product functors preserve
+  epimorphisms in a replete category in which epimorphisms are stable under base change.
 * `TauCeti.IsReplete.countableAB4Star`: a replete abelian category with countable products
   satisfies `CountableAB4Star`.
 * `TauCeti.isReplete_type`: the category of types is replete.
@@ -154,7 +157,8 @@ instance isReplete_pi {I : Type*} {D : I → Type*} [∀ i, Category (D i)] [∀
     (CategoryTheory.Pi.jointlyFaithful_eval D).jointlyReflectEpimorphisms
 
 /-- A Cartesian product of replete categories is replete. -/
-instance isReplete_prod {D : Type u'} [Category.{v'} D] [IsReplete C] [IsReplete D] :
+instance isReplete_prod {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+    [IsReplete C] [IsReplete D] :
     IsReplete (C × D) where
   epi_π_app_zero {_} hF {_} hc := (CategoryTheory.Prod.epi_iff _).2
     ⟨IsReplete.epi_π_app_zero (fun n ↦ ((CategoryTheory.Prod.epi_iff _).1 (hF n)).1)
@@ -168,7 +172,7 @@ variable {C}
 
 section Map
 
-variable [HasPullbacks C] {F G : ℕᵒᵖ ⥤ C} (φ : F ⟶ G) (cG : Cone G)
+variable {F G : ℕᵒᵖ ⥤ C} (φ : F ⟶ G) (cG : Cone G) [∀ n, HasPullback (cG.π.app ⟨n⟩) (φ.app ⟨n⟩)]
 
 /-- The map `lim G ×_{G (n + 1)} F (n + 1) ⟶ lim G ×_{G n} F n` induced by the transition map
 of `F`. -/
@@ -242,7 +246,8 @@ private lemma π_app_fst (s : Cone (pullbackTower φ cG)) (n : ℕ) :
 /-- The transition maps of the tower `lim G ×_{G n} F n` are base changes of the comparison maps
 `F (n + 1) ⟶ F n ×_{G n} G (n + 1)`, along the map
 `lim G ×_{G n} F n ⟶ F n ×_{G n} G (n + 1)` induced by the projection `lim G ⟶ G (n + 1)`. -/
-private lemma isPullback_map_succ (n : ℕ) :
+private lemma isPullback_map_succ (n : ℕ)
+    [HasPullback (φ.app ⟨n⟩) (G.map (homOfLE (Nat.le_succ n)).op)] :
     IsPullback (snd φ cG (n + 1)) ((pullbackTower φ cG).map (homOfLE (Nat.le_succ n)).op)
       (pullback.lift (F.map (homOfLE (Nat.le_succ n)).op) (φ.app ⟨n + 1⟩) (φ.naturality _))
       (pullback.lift (snd φ cG n) (fst φ cG n ≫ cG.π.app ⟨n + 1⟩) (by
@@ -296,14 +301,16 @@ private noncomputable def isLimitCone (hcF : IsLimit cF) :
 
 end pullbackTower
 
-variable {cG} (hcG : IsLimit cG) [(MorphismProperty.epimorphisms C).IsStableUnderBaseChange]
-  [IsReplete C]
+variable [(MorphismProperty.epimorphisms C).IsStableUnderBaseChange] [IsReplete C]
 
 /-- **Epimorphisms of inverse limits** (Bhatt–Scholze, Lemma 3.1.8). In a replete category in
 which epimorphisms are stable under base change, let `φ : F ⟶ G` be a morphism of towers such that
 `F 0 ⟶ G 0` and every comparison map `F (n + 1) ⟶ F n ×_{G n} G (n + 1)` are epimorphisms. Then
 the induced map `lim F ⟶ lim G` is an epimorphism. -/
-theorem epi_isLimitMap {cF : Cone F} (hcF : IsLimit cF) (h₀ : Epi (φ.app ⟨0⟩))
+theorem epi_isLimitMap {cG : Cone G} (hcG : IsLimit cG) {cF : Cone F} (hcF : IsLimit cF)
+    [∀ n, HasPullback (φ.app ⟨n⟩) (G.map (homOfLE (Nat.le_succ n)).op)]
+    [∀ n, HasPullback (cG.π.app ⟨n⟩) (φ.app ⟨n⟩)]
+    (h₀ : Epi (φ.app ⟨0⟩))
     (h : ∀ n, Epi (pullback.lift (F.map (homOfLE (Nat.le_succ n)).op) (φ.app ⟨n + 1⟩)
       (φ.naturality _))) :
     Epi (hcG.map cF φ) := by
@@ -317,16 +324,20 @@ theorem epi_isLimitMap {cF : Cone F} (hcF : IsLimit cF) (h₀ : Epi (φ.app ⟨0
   rw [← pullbackTower.lift_fst φ cG 0 (hcG.map cF φ) (cF.π.app ⟨0⟩) (IsLimit.map_π _ _ _ _)]
   exact epi_comp' hπ hfst
 
-omit hcG in
 /-- **Epimorphisms of inverse limits** (`limMap` form; Bhatt–Scholze, Lemma 3.1.8). In a replete
-category with pullbacks in which epimorphisms are stable under base change, if `φ : F ⟶ G` is a
-morphism of towers that have limits such that `F 0 ⟶ G 0` and every comparison map
-`F (n + 1) ⟶ F n ×_{G n} G (n + 1)` are epimorphisms, then `limMap φ : limit F ⟶ limit G` is an
-epimorphism. -/
-theorem epi_limMap [HasLimit F] [HasLimit G] (h₀ : Epi (φ.app ⟨0⟩))
+category in which epimorphisms are stable under base change, if `φ : F ⟶ G` is a morphism of
+towers that have limits (and the relevant pullbacks exist) such that `F 0 ⟶ G 0` and every
+comparison map `F (n + 1) ⟶ F n ×_{G n} G (n + 1)` are epimorphisms, then
+`limMap φ : limit F ⟶ limit G` is an epimorphism. -/
+theorem epi_limMap [HasLimit F] [HasLimit G]
+    [∀ n, HasPullback (φ.app ⟨n⟩) (G.map (homOfLE (Nat.le_succ n)).op)]
+    [∀ n, HasPullback (limit.π G ⟨n⟩) (φ.app ⟨n⟩)]
+    (h₀ : Epi (φ.app ⟨0⟩))
     (h : ∀ n, Epi (pullback.lift (F.map (homOfLE (Nat.le_succ n)).op) (φ.app ⟨n + 1⟩)
       (φ.naturality _))) :
     Epi (limMap φ) :=
+  have (n : ℕ) : HasPullback ((limit.cone G).π.app ⟨n⟩) (φ.app ⟨n⟩) :=
+    inferInstanceAs (HasPullback (limit.π G ⟨n⟩) (φ.app ⟨n⟩))
   epi_isLimitMap φ (limit.isLimit G) (limit.isLimit F) h₀ h
 
 end Map
@@ -351,7 +362,8 @@ private theorem epi_pi_map_nat {X Y : ℕ → C} (f : ∀ n, X n ⟶ Y n) [∀ n
     · by_cases h : m < n
       · simp only [h, ↓reduceDIte]
         infer_instance
-      · simp only [h, ↓reduceDIte, show ¬m < n + 1 by omega]
+      · have h' : ¬m < n + 1 := by omega
+        simp only [h, h', ↓reduceDIte]
         infer_instance
     · simp only [lt_irrefl, ↓reduceDIte, Nat.lt_succ_self, MorphismProperty.epimorphisms.iff]
       infer_instance
@@ -374,7 +386,7 @@ private theorem epi_pi_map_nat {X Y : ℕ → C} (f : ∀ n, X n ⟶ Y n) [∀ n
 /-- **Countable products of epimorphisms in a replete category** (Bhatt–Scholze, Proposition
 3.1.9). In a replete category with countable products, in which epimorphisms are stable under base
 change, a countable product of epimorphisms is an epimorphism. -/
-theorem epi_pi_map {α : Type} [Countable α] {X Y : α → C} (f : ∀ a, X a ⟶ Y a)
+theorem epi_pi_map {α : Type*} [Countable α] {X Y : α → C} (f : ∀ a, X a ⟶ Y a)
     [∀ a, Epi (f a)] : Epi (Limits.Pi.map f) := by
   rcases isEmpty_or_nonempty α with hα | hα
   · -- Both products are empty, and `∏ X ⟶ ∏ Y` has a section.
@@ -400,6 +412,23 @@ theorem epi_pi_map {α : Type} [Countable α] {X Y : α → C} (f : ∀ a, X a �
     infer_instance
   exact epi_of_epi (r X) _
 
+/-- In a replete category with countable products in which epimorphisms are stable under base
+change, the countable product functor `lim : (Discrete α ⥤ C) ⥤ C` preserves epimorphisms. -/
+instance preservesEpimorphisms_lim_discrete {α : Type*} [Countable α] :
+    (lim (J := Discrete α) (C := C)).PreservesEpimorphisms where
+  preserves {F G} φ _ := by
+    have : ∀ a, Epi (φ.app ⟨a⟩) :=
+      (CategoryTheory.Pi.epi_iff ((piEquivalenceFunctorDiscrete α C).inverse.map φ)).1
+        inferInstance
+    have hφ : lim.map φ =
+        (Pi.isoLimit F).inv ≫ Limits.Pi.map (fun a ↦ φ.app ⟨a⟩) ≫ (Pi.isoLimit G).hom := by
+      apply limit.hom_ext
+      rintro ⟨a⟩
+      simp
+    rw [hφ]
+    have := epi_pi_map fun a ↦ φ.app ⟨a⟩
+    infer_instance
+
 end Products
 
 /-- **Countable products are exact in a replete abelian category** (Bhatt–Scholze, Proposition
@@ -409,18 +438,7 @@ This generalizes Mathlib's proof of `CountableAB4Star` for light condensed modul
 abelian categories. -/
 instance countableAB4Star [Abelian C] [HasCountableProducts C] [IsReplete C] :
     CountableAB4Star C where
-  ofShape α _ := by
-    have : (lim : (Discrete α ⥤ C) ⥤ C).PreservesEpimorphisms := ⟨fun {F G} φ _ ↦ by
-      have : ∀ a, Epi (φ.app ⟨a⟩) := fun a ↦ (NatTrans.epi_iff_epi_app φ).1 inferInstance _
-      have hφ : lim.map φ =
-          (Pi.isoLimit F).inv ≫ Limits.Pi.map (fun a ↦ φ.app ⟨a⟩) ≫ (Pi.isoLimit G).hom := by
-        apply limit.hom_ext
-        rintro ⟨a⟩
-        simp
-      rw [hφ]
-      have := epi_pi_map fun a ↦ φ.app ⟨a⟩
-      infer_instance⟩
-    exact hasExactLimitsOfShape_of_preservesEpi C (Discrete α)
+  ofShape α _ := hasExactLimitsOfShape_of_preservesEpi C (Discrete α)
 
 end IsReplete
 

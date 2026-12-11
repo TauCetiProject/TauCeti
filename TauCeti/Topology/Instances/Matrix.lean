@@ -16,7 +16,6 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.Matrix
 public import Mathlib.Topology.Metrizable.Basic
-public import Mathlib.Topology.Order.Lattice
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
@@ -27,27 +26,28 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 /-!
 # Topological properties of matrices
 
-Mathlib gives `Matrix m n α` the product topology of `m → n → α`, so for finite index types it is
-pseudo-metrizable whenever `α` is. This makes metrizable-codomain results, such as measurability
+Mathlib gives `Matrix m n α` the product topology of `m → n → α`, so for countable index types it
+is pseudo-metrizable whenever `α` is. This makes metrizable-codomain results, such as measurability
 of pointwise limits of measurable maps, available for matrix-valued functions without choosing a
 matrix norm.
 
 Matrices with countably many rows and columns are second countable when their entries are, and
 matrices with finitely many rows and columns are σ-compact, respectively locally compact, when
-their entries are. Matrices over a compact space are compact.
+their entries are. Matrices over a compact space are compact, and matrices over a totally
+disconnected space are totally disconnected.
 
 Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, the action of
 `Mathlib.LinearAlgebra.Matrix.Action`; through the unit group, so does `GL n R`
 (`Units.continuousSMul`).
 
-Powers of the absolute Vandermonde determinant are continuous in the nodes
-(`TauCeti.continuous_abs_det_vandermonde_pow`). A matrix-valued function is continuous on a set
-when each of its entries is (`TauCeti.continuousOn_matrix`).
+A matrix-valued function is continuous on a set when each of its entries is
+(`TauCeti.continuousOn_matrix`). The Vandermonde matrix varies continuously with its nodes
+(`Continuous.matrix_vandermonde`).
 
-The same product topology gives entrywise control of a real matrix-valued map near a point of
-continuity, again without a matrix norm
-(`ContinuousAt.exists_ball_subset_forall_abs_sub_le`), and the product uniformity gives the
-uniform version for uniformly continuous maps (`UniformContinuous.exists_pos_forall_abs_sub_le`).
+The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
+space near a point of continuity, again without a matrix norm
+(`ContinuousAt.exists_ball_subset_forall_dist_lt`), and the product uniformity gives the
+uniform version for uniformly continuous maps (`UniformContinuous.exists_pos_forall_dist_lt`).
 
 Over a topological field, the inverse of a matrix-valued function that is continuous at a point
 with invertible value is continuous there (`ContinuousAt.matrix_inv`), and so are its entries
@@ -76,19 +76,21 @@ maps `ρ ρ' : Γ → M₂(A)`, such as continuous representations `Γ → GL₂
 `Units.val`, it suffices that the traces and determinants agree on the dense subset
 (`Matrix.charpoly_eq_of_dense_fin_two`).
 
-The Kronecker product of two continuously varying matrices is continuous in the product topology.
-In particular the ⋆-algebra homomorphisms `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B` are continuous. So are
-both partial traces of a continuously varying matrix on a product index.
+The Kronecker map (`Continuous.matrix_kroneckerMap`) and in particular the Kronecker product
+(`Continuous.matrix_kronecker`) of two continuously varying matrices are continuous in the product
+topology. In particular the ⋆-algebra homomorphisms `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B` are continuous.
+So are both partial traces of a continuously varying matrix on a product index.
 
 A matrix-valued function converges exactly when each of its entries does
 (`Matrix.tendsto_iff_tendsto_apply`), and exactly when its products with all column vectors do
-(`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, pointwise convergence of
-sesquilinear forms gives convergence of their Gram matrices in any pair of finite bases
-(`LinearMap.tendsto_toMatrix₂`). Square matrices tending to the identity are eventually invertible
-(`Matrix.eventually_det_ne_zero_of_tendsto_one`). The matrices with nonnegative diagonal form a
-closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with
-prescribed entries at the positions satisfying a predicate
-(`Matrix.isClosed_setOf_forall_apply_eq`).
+(`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, Gram matrices of sesquilinear forms in
+any pair of finite bases converge exactly when the forms converge on all pairs of basis vectors
+(`LinearMap.tendsto_toMatrix₂_iff`). Square matrices tending to a matrix with nonzero determinant
+eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`), and over an
+ordered ring the matrices close to the identity have `det (1 + Q) > 0`
+(`Matrix.eventually_det_one_add_pos`). The matrices with nonnegative diagonal form a closed set
+(`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with prescribed
+entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_forall_apply_eq`).
 
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
@@ -109,22 +111,15 @@ public section
 
 namespace TauCeti
 
-/-- The absolute Vandermonde determinant raised to a fixed natural power is continuous. -/
-theorem continuous_abs_det_vandermonde_pow {R : Type*} [CommRing R] [LinearOrder R]
-    [TopologicalSpace R] [IsTopologicalRing R] [ContinuousSup R] {n : ℕ} (k : ℕ) :
-    Continuous (fun d : Fin n → R ↦ |(Matrix.vandermonde d).det| ^ k) := by
-  have h : Continuous (Matrix.vandermonde : (Fin n → R) → Matrix (Fin n) (Fin n) R) :=
-    continuous_matrix fun i j ↦ by
-      simp only [Matrix.vandermonde_apply]
-      exact (continuous_apply i).pow (j : ℕ)
-  simp only [abs_eq_max_neg]
-  exact (h.matrix_det.sup h.matrix_det.neg).pow k
-
-/-- A space of matrices with finitely many rows and columns over a pseudo-metrizable space is
+/-- A space of matrices with countably many rows and columns over a pseudo-metrizable space is
 pseudo-metrizable. -/
-instance {m n α : Type*} [Finite m] [Finite n] [TopologicalSpace α]
+instance {m n α : Type*} [Countable m] [Countable n] [TopologicalSpace α]
     [TopologicalSpace.PseudoMetrizableSpace α] :
     TopologicalSpace.PseudoMetrizableSpace (Matrix m n α) :=
+  open scoped Uniformity in
+  let : UniformSpace α := TopologicalSpace.pseudoMetrizableSpaceUniformity α
+  have : (𝓤 α).IsCountablyGenerated :=
+    TopologicalSpace.pseudoMetrizableSpaceUniformity_countably_generated α
   -- The topology of `Matrix m n α` is by definition the product topology on `m → n → α`.
   inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (m → n → α))
 
@@ -149,6 +144,11 @@ instance {m n α : Type*} [Finite m] [Finite n] [TopologicalSpace α] [LocallyCo
 instance {m n α : Type*} [TopologicalSpace α] [CompactSpace α] :
     CompactSpace (Matrix m n α) :=
   inferInstanceAs (CompactSpace (m → n → α))
+
+/-- Matrices over a totally disconnected space form a totally disconnected space. -/
+instance {m n α : Type*} [TopologicalSpace α] [TotallyDisconnectedSpace α] :
+    TotallyDisconnectedSpace (Matrix m n α) :=
+  inferInstanceAs (TotallyDisconnectedSpace (m → n → α))
 
 /-- Square matrices act jointly continuously on column vectors by `Matrix.mulVec`. -/
 instance {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [TopologicalSpace R]
@@ -256,19 +256,16 @@ namespace ContinuousAt
 open Filter Metric
 open scoped Topology
 
-/-- If a real matrix-valued map `a` on a pseudo-metric space is continuous at `x`, then for every
+/-- If a matrix-valued map `a` between pseudo-metric spaces is continuous at `x`, then for every
 neighbourhood `s` of `x` and every `ε > 0` there is a ball `B(x, r) ⊆ s` on which every entry of
-`a` differs from its value at `x` by at most `ε`. -/
-theorem exists_ball_subset_forall_abs_sub_le {X m n : Type*} [PseudoMetricSpace X] [Finite m]
-    [Finite n] {a : X → Matrix m n ℝ} {x : X} (hcont : ContinuousAt a x) {s : Set X}
-    (hs : s ∈ 𝓝 x) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r : ℝ, 0 < r ∧ ball x r ⊆ s ∧ ∀ y ∈ ball x r, ∀ i j, |a y i j - a x i j| ≤ ε := by
-  have hev : ∀ᶠ y in 𝓝 x, y ∈ s ∧ ∀ i j, |a y i j - a x i j| ≤ ε := by
-    refine Eventually.and hs (eventually_all.2 fun i => eventually_all.2 fun j => ?_)
-    have hij : ContinuousAt (fun y => a y i j) x :=
-      (continuous_id.matrix_elem i j).continuousAt.comp hcont
-    filter_upwards [Metric.tendsto_nhds.1 hij ε hε] with y hy
-    exact (Real.dist_eq _ _ ▸ hy).le
+`a` stays within distance strictly less than `ε` of its value at `x`. -/
+theorem exists_ball_subset_forall_dist_lt {X α m n : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace α] [Finite m] [Finite n] {a : X → Matrix m n α} {x : X}
+    (hcont : ContinuousAt a x) {s : Set X} (hs : s ∈ 𝓝 x) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r : ℝ, 0 < r ∧ ball x r ⊆ s ∧ ∀ y ∈ ball x r, ∀ i j, dist (a y i j) (a x i j) < ε := by
+  have hev : ∀ᶠ y in 𝓝 x, y ∈ s ∧ ∀ i j, dist (a y i j) (a x i j) < ε :=
+    Eventually.and hs (eventually_all.2 fun i => eventually_all.2 fun j =>
+      Metric.tendsto_nhds.1 ((continuous_id.matrix_elem i j).continuousAt.comp hcont) ε hε)
   obtain ⟨r, hr, hrx⟩ := Metric.eventually_nhds_iff_ball.1 hev
   exact ⟨r, hr, fun y hy => (hrx y hy).1, fun y hy => (hrx y hy).2⟩
 
@@ -279,18 +276,16 @@ namespace UniformContinuous
 open Filter Metric
 open scoped Uniformity
 
-/-- If a real matrix-valued map `a` on a pseudo-metric space is uniformly continuous, then for every
-`ε > 0` there is `r > 0` such that every entry of `a` varies by at most `ε` between any two points
-at distance less than `r`. -/
-theorem exists_pos_forall_abs_sub_le {X m n : Type*} [PseudoMetricSpace X] [Finite m] [Finite n]
-    {a : X → Matrix m n ℝ} (ha : UniformContinuous a) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r : ℝ, 0 < r ∧ ∀ x y, dist x y < r → ∀ i j, |a x i j - a y i j| ≤ ε := by
-  have hev : ∀ᶠ z : X × X in 𝓤 X, ∀ i j, |a z.1 i j - a z.2 i j| ≤ ε := by
-    refine eventually_all.2 fun i => eventually_all.2 fun j => ?_
-    have hij : UniformContinuous fun x => a x i j := (Matrix.uniformContinuous _ _ _).1 ha i j
-    filter_upwards [hij (dist_mem_uniformity hε)] with z hz
-    rw [Set.mem_preimage, Set.mem_ofPred_eq, Real.dist_eq] at hz
-    exact hz.le
+/-- If a matrix-valued map `a` between pseudo-metric spaces is uniformly continuous, then for every
+`ε > 0` there is `r > 0` such that every entry of `a` varies by strictly less than `ε` between any
+two points at distance less than `r`. -/
+theorem exists_pos_forall_dist_lt {X α m n : Type*} [PseudoMetricSpace X] [PseudoMetricSpace α]
+    [Finite m] [Finite n] {a : X → Matrix m n α} (ha : UniformContinuous a) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ r : ℝ, 0 < r ∧ ∀ x y, dist x y < r → ∀ i j, dist (a x i j) (a y i j) < ε := by
+  have hev : ∀ᶠ z : X × X in 𝓤 X, ∀ i j, dist (a z.1 i j) (a z.2 i j) < ε :=
+    eventually_all.2 fun i => eventually_all.2 fun j =>
+      ((Matrix.uniformContinuous _ _ _).1 ha i j) (dist_mem_uniformity hε)
   obtain ⟨r, hr, hrz⟩ := uniformity_basis_dist.mem_iff.1 hev
   exact ⟨r, hr, fun x y hxy => @hrz (x, y) hxy⟩
 
@@ -303,6 +298,7 @@ variable {X n K : Type*} [TopologicalSpace X] [Fintype n] [DecidableEq n] [Field
 
 /-- The inverse of a matrix-valued function is continuous at every point where the function is
 continuous and its value is invertible. -/
+@[fun_prop]
 theorem ContinuousAt.matrix_inv (hA : ContinuousAt A x) (hdet : (A x).det ≠ 0) :
     ContinuousAt (fun y ↦ (A y)⁻¹) x :=
   (continuousAt_matrix_inv _ (by rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ hdet)).comp hA
@@ -316,6 +312,7 @@ theorem Continuous.matrix_inv (hA : Continuous A) (hdet : ∀ x, (A x).det ≠ 0
 
 /-- The entries of the inverse of a matrix-valued function are continuous at every point where the
 function is continuous and its value is invertible. -/
+@[fun_prop]
 theorem ContinuousAt.matrix_inv_apply (hA : ContinuousAt A x) (hdet : (A x).det ≠ 0) (k l : n) :
     ContinuousAt (fun y ↦ (A y)⁻¹ k l) x :=
   (continuous_apply_apply k l).continuousAt.comp (hA.matrix_inv hdet)
@@ -332,13 +329,11 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpac
 theorem continuous_charpoly_coeff (k : ℕ) :
     Continuous (fun A : Matrix n n R => A.charpoly.coeff k) := by
   have h : Continuous (fun A : Matrix n n R =>
-      MvPolynomial.eval (Function.uncurry A) ((charpoly.univ R n).coeff k)) :=
+      MvPolynomial.eval (Function.uncurry (of.symm A)) ((charpoly.univ R n).coeff k)) :=
     (MvPolynomial.continuous_eval (p := (charpoly.univ R n).coeff k)).comp
       (continuous_pi fun ij => continuous_id.matrix_elem ij.1 ij.2)
-  have hmatrix (A : Matrix n n R) : of (Function.curry (Function.uncurry A)) = A := by
-    ext i j
-    rfl
-  simpa only [MvPolynomial.eval, charpoly.univ_coeff_eval₂Hom, hmatrix] using h
+  simpa only [MvPolynomial.eval, charpoly.univ_coeff_eval₂Hom, Function.curry_uncurry,
+    Equiv.apply_symm_apply] using h
 
 /-- Every coefficient of the reversed characteristic polynomial `det (1 - X A)` is continuous for
 the entrywise matrix topology. -/
@@ -393,7 +388,26 @@ instance instIsOpenUnits : IsOpenUnits (Matrix n n R) where
 
 end Matrix
 
+/-- The Vandermonde matrix of a continuous family of nodes is continuous. -/
+@[continuity, fun_prop]
+theorem Continuous.matrix_vandermonde {X R : Type*} [TopologicalSpace X] [CommRing R]
+    [TopologicalSpace R] [ContinuousMul R] {n : ℕ} {v : X → Fin n → R} (hv : Continuous v) :
+    Continuous fun x ↦ Matrix.vandermonde (v x) :=
+  continuous_matrix fun i j ↦ by
+    simp only [Matrix.vandermonde_apply]
+    exact ((continuous_apply i).comp hv).pow (j : ℕ)
+
 open scoped Kronecker
+
+/-- The Kronecker map of two continuous matrix-valued functions under a jointly continuous
+combining function is continuous. -/
+@[continuity, fun_prop]
+theorem Continuous.matrix_kroneckerMap {X α β γ l m n p : Type*} [TopologicalSpace X]
+    [TopologicalSpace α] [TopologicalSpace β] [TopologicalSpace γ] {f : α → β → γ}
+    {A : X → Matrix l m α} {B : X → Matrix n p β}
+    (hA : Continuous A) (hB : Continuous B) (hf : Continuous fun p : α × β ↦ f p.1 p.2) :
+    Continuous (fun x ↦ Matrix.kroneckerMap f (A x) (B x)) :=
+  continuous_matrix fun i j ↦ hf.comp ((hA.matrix_elem i.1 j.1).prodMk (hB.matrix_elem i.2 j.2))
 
 /-- The Kronecker product of two continuous matrix-valued functions is continuous. -/
 @[continuity, fun_prop]
@@ -401,11 +415,8 @@ theorem Continuous.matrix_kronecker {X R l m n p : Type*} [TopologicalSpace X]
     [TopologicalSpace R] [Mul R] [ContinuousMul R]
     {A : X → Matrix l m R} {B : X → Matrix n p R}
     (hA : Continuous A) (hB : Continuous B) :
-    Continuous (fun x ↦ A x ⊗ₖ B x) := by
-  apply continuous_matrix
-  intro i j
-  simp only [Matrix.kroneckerMap_apply]
-  exact (hA.matrix_elem i.1 j.1).mul (hB.matrix_elem i.2 j.2)
+    Continuous (fun x ↦ A x ⊗ₖ B x) :=
+  hA.matrix_kroneckerMap hB continuous_mul
 
 section PartialTrace
 
@@ -434,24 +445,28 @@ end PartialTrace
 
 namespace Matrix
 
+section KroneckerStarAlgHom
+
 variable {R α m n : Type*} [CommSemiring R] [Semiring α] [StarRing α] [Algebra R α]
   [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [TopologicalSpace α]
 
+/-- Tensoring by the identity on the right (`A ↦ A ⊗ₖ 1`) is continuous for the entrywise matrix
+topology. -/
 @[continuity, fun_prop]
 theorem continuous_kroneckerOneStarAlgHom :
     Continuous (kroneckerOneStarAlgHom R (α := α) (m := m) n) :=
   (continuous_pi fun _ ↦ continuous_id).matrix_blockDiagonal.congr fun A ↦
     (kronecker_one A).symm.trans (kroneckerOneStarAlgHom_apply A).symm
 
+/-- Tensoring by the identity on the left (`B ↦ 1 ⊗ₖ B`) is continuous for the entrywise matrix
+topology. -/
 @[continuity, fun_prop]
 theorem continuous_oneKroneckerStarAlgHom :
     Continuous (oneKroneckerStarAlgHom R (α := α) (m := m) n) :=
   ((continuous_pi fun _ ↦ continuous_id).matrix_blockDiagonal.matrix_reindex _ _).congr fun B ↦
     (one_kronecker B).symm.trans (oneKroneckerStarAlgHom_apply B).symm
 
-end Matrix
-
-namespace Matrix
+end KroneckerStarAlgHom
 
 open Filter Topology in
 /-- Convergence of a matrix-valued function is entrywise convergence. -/
@@ -463,21 +478,28 @@ theorem tendsto_iff_tendsto_apply {α m n R : Type*} [TopologicalSpace R] {l : F
 open Filter Topology in
 /-- A matrix-valued function converges exactly when its products with every column vector do. -/
 theorem tendsto_iff_forall_tendsto_mulVec {α m n R : Type*} [Fintype n] [NonAssocSemiring R]
-    [TopologicalSpace R] [IsTopologicalSemiring R] {l : Filter α} {M : α → Matrix m n R}
-    {D : Matrix m n R} :
+    [TopologicalSpace R] [ContinuousAdd R] [SeparatelyContinuousMul R] {l : Filter α}
+    {M : α → Matrix m n R} {D : Matrix m n R} :
     Tendsto M l (𝓝 D) ↔ ∀ v, Tendsto (fun x ↦ M x *ᵥ v) l (𝓝 (D *ᵥ v)) := by
   classical
-  refine ⟨fun h v ↦ ((continuous_id.matrix_mulVec continuous_const).tendsto D).comp h,
-    fun h ↦ tendsto_iff_tendsto_apply.2 fun i j ↦ ?_⟩
-  simpa [mulVec_single_one] using tendsto_pi_nhds.1 (h (Pi.single j 1)) i
+  refine ⟨fun h v ↦ ?_, fun h ↦ tendsto_iff_tendsto_apply.2 fun i j ↦ ?_⟩
+  · have hmul : Continuous (fun A : Matrix m n R ↦ A *ᵥ v) :=
+      continuous_pi fun i ↦ continuous_finsetSum _ fun j _ ↦
+        (continuous_id.matrix_elem i j).mul_const (v j)
+    exact (hmul.tendsto D).comp h
+  · simpa [mulVec_single_one] using tendsto_pi_nhds.1 (h (Pi.single j 1)) i
 
 open Filter Topology in
-/-- Square matrices tending to the identity along a filter eventually have nonzero determinant. -/
-theorem eventually_det_ne_zero_of_tendsto_one {α n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T1Space R] [Nontrivial R]
-    {l : Filter α} {M : α → Matrix n n R} (hM : Tendsto M l (𝓝 1)) :
-    ∀ᶠ x in l, (M x).det ≠ 0 :=
-  (((continuous_id.matrix_det).tendsto 1).comp hM).eventually_ne (by simp)
+/-- Over a linearly ordered ring, the matrices `Q` close to the identity have `det (1 + Q) > 0`,
+since `det (1 + 1) = 2 ^ n`. -/
+theorem eventually_det_one_add_pos {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [ClosedIicTopology R] : ∀ᶠ Q in 𝓝 (1 : Matrix n n R), 0 < (1 + Q).det := by
+  have hpos : 0 < (1 + 1 : Matrix n n R).det := by
+    rw [← two_smul R (1 : Matrix n n R), det_smul, det_one, mul_one]
+    positivity
+  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually
+    (eventually_gt_nhds hpos)
 
 /-- The matrices with nonnegative diagonal form a closed set. -/
 theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero R] [Preorder R]
@@ -487,7 +509,7 @@ theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero 
 
 /-- **The matrices with prescribed entries at the positions satisfying `p` form a closed set**: the
 matrices `M` with `M i j = A i j` whenever `p i j`, over a T₁ space. -/
-theorem isClosed_setOf_forall_apply_eq {m n R : Type*} [TopologicalSpace R] [T1Space R]
+theorem isClosed_setOfPred_forall_apply_eq {m n R : Type*} [TopologicalSpace R] [T1Space R]
     (p : m → n → Prop) (A : Matrix m n R) :
     IsClosed {M : Matrix m n R | ∀ i j, p i j → M i j = A i j} := by
   simp only [Set.ofPred_forall]
@@ -496,20 +518,28 @@ theorem isClosed_setOf_forall_apply_eq {m n R : Type*} [TopologicalSpace R] [T1S
 
 end Matrix
 
+open Filter Topology in
+/-- Square matrices tending to a matrix with nonzero determinant along a filter eventually have
+nonzero determinant. -/
+theorem Filter.Tendsto.eventually_matrix_det_ne_zero {α n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T1Space R] {l : Filter α}
+    {M : α → Matrix n n R} {A : Matrix n n R} (hM : Tendsto M l (𝓝 A)) (hA : A.det ≠ 0) :
+    ∀ᶠ x in l, (M x).det ≠ 0 :=
+  ((continuous_id.matrix_det.tendsto A).comp hM).eventually_ne hA
+
 namespace LinearMap
 
 open Filter Topology in
-/-- Pointwise convergence of sesquilinear forms gives convergence of their Gram matrices in any
-pair of finite bases. -/
-theorem tendsto_toMatrix₂ {R M₁ M₂ N₂ n m α : Type*} [CommSemiring R] [AddCommMonoid M₁]
+/-- Gram matrices of sesquilinear forms in a pair of finite bases converge along a filter exactly
+when the forms converge on every pair of basis vectors. -/
+theorem tendsto_toMatrix₂_iff {R M₁ M₂ N₂ n m α : Type*} [CommSemiring R] [AddCommMonoid M₁]
     [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N₂] [Module R N₂]
     [TopologicalSpace N₂] {σ₁ σ₂ : R →+* R} [Fintype n] [Fintype m] [DecidableEq n]
     [DecidableEq m] (b₁ : Module.Basis n R M₁) (b₂ : Module.Basis m R M₂) {l : Filter α}
-    {B : α → M₁ →ₛₗ[σ₁] M₂ →ₛₗ[σ₂] N₂} {B₀ : M₁ →ₛₗ[σ₁] M₂ →ₛₗ[σ₂] N₂}
-    (hB : ∀ u v, Tendsto (fun a ↦ B a u v) l (𝓝 (B₀ u v))) :
-    Tendsto (fun a ↦ toMatrix₂ b₁ b₂ (B a)) l (𝓝 (toMatrix₂ b₁ b₂ B₀)) :=
-  Matrix.tendsto_iff_tendsto_apply.2 fun i j ↦ by
-    simpa only [toMatrix₂_apply] using hB (b₁ i) (b₂ j)
+    {B : α → M₁ →ₛₗ[σ₁] M₂ →ₛₗ[σ₂] N₂} {B₀ : M₁ →ₛₗ[σ₁] M₂ →ₛₗ[σ₂] N₂} :
+    Tendsto (fun a ↦ toMatrix₂ b₁ b₂ (B a)) l (𝓝 (toMatrix₂ b₁ b₂ B₀)) ↔
+      ∀ i j, Tendsto (fun a ↦ B a (b₁ i) (b₂ j)) l (𝓝 (B₀ (b₁ i) (b₂ j))) := by
+  simp only [Matrix.tendsto_iff_tendsto_apply, toMatrix₂_apply]
 
 end LinearMap
 

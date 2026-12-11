@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Group.Prod
 
 /-!
 # Convolution existence and continuous linear maps
@@ -84,6 +85,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   convolution of an `L^∞` function with an integrable kernel.
 * `MeasureTheory.MeasurePreserving.convolution_eq_integral_comp`: if a measure-preserving map
   `φ` carries `f` to `f₀`, then `(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
+* `MeasureTheory.AEStronglyMeasurable.convolution_fst`: the convolution `(x, ω) ↦ (f ⋆ u(·, ω)) x`
+  in the first variable of a function on a product is almost everywhere strongly measurable.
 * `MeasureTheory.convolution_eq_zero_of_not_completeSpace`: without completeness of the target
   every convolution is the zero function.
 * `MeasureTheory.ConvolutionExistsAt.distrib_sub`,
@@ -732,5 +735,23 @@ theorem convolution_lsmul_comp_neg_apply_zero (f : G → 𝕜) (g : G → F) :
   convolution_comp_neg_apply_zero _ f g
 
 end Reflection
+
+section Prod
+
+variable {𝕜 G Ω E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [NormedSpace ℝ F] [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
+  [MeasurableNeg G] [MeasurableSpace Ω] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+  {P : Measure Ω} [SFinite P]
+
+/-- The convolution in the first variable, `(x, ω) ↦ (f ⋆ u(·, ω)) x`, of an almost everywhere
+strongly measurable function `u` on a product `μ.prod P` with an almost everywhere strongly
+measurable kernel `f` is almost everywhere strongly measurable. -/
+theorem AEStronglyMeasurable.convolution_fst (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E}
+    (hf : AEStronglyMeasurable f μ) {u : G × Ω → E'} (hu : AEStronglyMeasurable u (μ.prod P)) :
+    AEStronglyMeasurable (fun z => (f ⋆[L, μ] fun x => u (x, z.2)) z.1) (μ.prod P) :=
+  (L.aestronglyMeasurable_comp₂ hf.comp_snd hu.comp_sub_fst_prod).integral_prod_right'
+
+end Prod
 
 end MeasureTheory

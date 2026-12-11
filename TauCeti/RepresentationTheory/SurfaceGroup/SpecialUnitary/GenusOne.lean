@@ -99,13 +99,7 @@ theorem nonempty_relationSet_of_pos (r : ℕ) (ζ : ℂ) (hζ : IsPrimitiveRoot 
       Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ :=
     Fin.cons (x₁ 0) (fun _ : Fin g' => (1, 1))
   refine ⟨⟨tuple, ?_⟩⟩
-  rw [mem_relationSet, commutatorProduct_apply]
-  have hprod : (List.ofFn fun j : Fin (g' + 1) => ⁅(tuple j).1, (tuple j).2⁆).prod =
-      ⁅(x₁ 0).1, (x₁ 0).2⁆ := by
-    rw [List.ofFn_succ, List.prod_cons]
-    simp [tuple, List.ofFn_const]
-  rw [hprod]
-  exact mem_relationSet_one_iff.mp hx₁
+  simpa [tuple, Prod.mk_one_one, ← Pi.one_def] using hx₁
 
 /-- At the coprime rank-two parameter `r = 2`, `ζ = -1`, `g = 1`, the concrete quaternion-group
 generators `(TauCeti.SU2.binaryDihedralRotation 2, TauCeti.SU2.weylElement⁻¹)` solve

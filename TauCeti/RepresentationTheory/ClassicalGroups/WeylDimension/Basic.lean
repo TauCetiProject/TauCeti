@@ -42,7 +42,6 @@ list.
 
 ## Main definitions
 
-* `TauCeti.DominantWeight.rhoShift`: the strictly decreasing sequence `λᵢ - i`.
 * `TauCeti.weylDimensionNumerator`: the product `∏_{i < j} (λᵢ - λⱼ + j - i)` of its differences.
 * `TauCeti.weylDimension`: the dimension predicted by the Weyl dimension formula.
 
@@ -70,41 +69,6 @@ namespace TauCeti
 open Finset
 
 variable {n : ℕ}
-
-namespace DominantWeight
-
-/-- The sequence `λᵢ - i` attached to a dominant weight `λ`.  It is the classical `λ + ρ` up to
-the constant `n`: the traditional normalization is `λᵢ + n - i`, and only the differences of the
-sequence are ever used. -/
-def rhoShift (l : DominantWeight n) (i : Fin n) : ℤ := l.val i - i
-
-/-- The defining equation of `TauCeti.DominantWeight.rhoShift`, its pointwise normal form. -/
-@[simp]
-theorem rhoShift_apply (l : DominantWeight n) (i : Fin n) : l.rhoShift i = l.val i - i := by
-  simp only [rhoShift]
-
-/-- Subtracting the staircase turns the weak decrease of a dominant weight into strict decrease.
-This is what makes every factor of `TauCeti.weylDimensionNumerator` positive. -/
-theorem rhoShift_strictAnti (l : DominantWeight n) : StrictAnti l.rhoShift := by
-  intro i j hij
-  have h : l.val j ≤ l.val i := l.antitone hij.le
-  have : (i : ℤ) < j := by exact_mod_cast hij
-  simp only [rhoShift_apply]
-  omega
-
-/-- The differences of `TauCeti.DominantWeight.rhoShift` are the factors of the Weyl dimension
-formula. -/
-theorem rhoShift_sub_rhoShift (l : DominantWeight n) (i j : Fin n) :
-    l.rhoShift i - l.rhoShift j = l.val i - l.val j + ((j : ℤ) - i) := by
-  simp only [rhoShift_apply]; ring
-
-/-- The determinant twist `λ ↦ λ + m·(1, …, 1)` shifts `TauCeti.DominantWeight.rhoShift` by `m`.
-Not a `simp` lemma: `TauCeti.DominantWeight.rhoShift_apply` already rewrites its left-hand side. -/
-theorem rhoShift_shift_apply (l : DominantWeight n) (m : ℤ) (i : Fin n) :
-    (l.shift m).rhoShift i = l.rhoShift i + m := by
-  simp only [rhoShift_apply, shift_apply]; ring
-
-end DominantWeight
 
 /-- Reversing the index of a doubly indexed family turns a product over the pairs `i < j` into the
 product over the same pairs of the transposed family.  The pair `(i, j)` with `i < j` is matched

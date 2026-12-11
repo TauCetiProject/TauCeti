@@ -42,6 +42,8 @@ premise.
 * `TauCeti.SequentCalculus.LKDerivation.exists_impL_inversion_left`,
   `TauCeti.SequentCalculus.LKDerivation.exists_impL_inversion_right`: inversion of left
   implication.
+* `TauCeti.SequentCalculus.LKDerivation.exists_image_not_inversion`: negations in the antecedent
+  move to the succedent.
 * `TauCeti.SequentCalculus.LKDerivation.exists_allR_inversion`: inversion of the right universal
   rule.
 * `TauCeti.SequentCalculus.LKDerivation.exists_cutRank_eq_zero_of_mem`: the identity lemma.
@@ -291,6 +293,27 @@ gives a derivation of `Γ ⇒ Δ, φ` of no greater height and cut rank. -/
 theorem exists_impL_inversion_left {φ ψ : L.Formula ℕ} (d : LKDerivation (insert (φ.imp ψ) Γ) Δ) :
     ∃ d' : LKDerivation Γ (insert φ Δ), d'.height ≤ d.height ∧ d'.cutRank ≤ d.cutRank :=
   exists_impL_inversion_left_aux d Γ rfl
+
+open Classical in
+/-- Negations move from the antecedent to the succedent: a derivation of
+`Γ, ¬δ₁, …, ¬δₘ ⇒ Δ` gives a derivation of `Γ ⇒ Δ, δ₁, …, δₘ` of no greater height and cut rank.
+This is inversion of left implication on each `¬δᵢ = δᵢ → ⊥`. -/
+theorem exists_image_not_inversion (Θ : Finset (L.Formula ℕ))
+    (d : LKDerivation (Γ ∪ Θ.image BoundedFormula.not) Δ) :
+    ∃ d' : LKDerivation Γ (Δ ∪ Θ), d'.height ≤ d.height ∧ d'.cutRank ≤ d.cutRank := by
+  induction Θ using Finset.induction_on generalizing Δ with
+  | empty =>
+    obtain ⟨d', h, c⟩ := d.exists_weaken (Γ' := Γ) (Δ' := Δ ∪ ∅) (by simp) (by simp)
+    exact ⟨d', h.le, c.le⟩
+  | insert δ Θ _ ih =>
+    obtain ⟨d₁, h₁, c₁⟩ := d.exists_weaken
+      (Γ' := insert (δ.imp ⊥) (Γ ∪ Θ.image BoundedFormula.not)) (Δ' := Δ)
+      (by rw [Finset.image_insert, Finset.union_insert]; exact subset_rfl) subset_rfl
+    obtain ⟨d₂, h₂, c₂⟩ := exists_impL_inversion_left d₁
+    obtain ⟨d₃, h₃, c₃⟩ := ih d₂
+    obtain ⟨d₄, h₄, c₄⟩ := d₃.exists_weaken (Γ' := Γ) (Δ' := Δ ∪ insert δ Θ) subset_rfl
+      (by rw [Finset.insert_union, Finset.union_insert])
+    exact ⟨d₄, by omega, by omega⟩
 
 open Classical in
 /-- Inversion of left implication towards its right premise, with the antecedent

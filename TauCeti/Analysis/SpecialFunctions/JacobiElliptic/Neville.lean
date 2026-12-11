@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 
 /-!
@@ -40,12 +41,20 @@ lowest terms, and its junk values are exactly at its poles.
 
 ## Main results
 
+* `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`, for every `τ`; for `0 < τ.im` this is the
+  complementary quarter period `K′(τ)`.
+
+* `TauCeti.jacobiSnTau_jacobiThetaThree_zero_sq_mul`,
+  `TauCeti.jacobiCnTau_jacobiThetaThree_zero_sq_mul`,
+  `TauCeti.jacobiDnTau_jacobiThetaThree_zero_sq_mul`: `sn`, `cn`, `dn` at `θ₃²(0|τ) ζ` as
+  quotients of theta functions at `ζ`.
 * `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`,
   also as the separate lemmas `TauCeti.nevilleTheta_s_zero`, `TauCeti.nevilleTheta_c_zero`,
   `TauCeti.nevilleTheta_d_zero`, `TauCeti.nevilleTheta_n_zero` and
   `TauCeti.hasDerivAt_nevilleTheta_s_zero`; hence `sn(0) = 0`, `cn(0) = dn(0) = 1`
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
+* `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
 * `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
   `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
@@ -159,6 +168,13 @@ theorem jacobiGlaisherTau_mul_swap (p q : JacobiLetter) (τ u : ℂ)
 /-- The defining equation of `K(τ)`. -/
 theorem jacobiK_def (τ : ℂ) : jacobiK τ = π / 2 * jacobiThetaThree 0 τ ^ 2 := (rfl)
 
+/-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)` for every `τ`. For `τ` in the upper
+half-plane, `-iτ K(τ)` is the complementary quarter period `K′(τ)` attached to `τ`, the quarter
+period `K` of the complementary modulus `k′`. -/
+theorem jacobiK_neg_inv (τ : ℂ) : jacobiK (-1 / τ) = -I * τ * jacobiK τ := by
+  rw [jacobiK_def, jacobiK_def, jacobiThetaThree_zero_neg_inv, mul_pow, one_div, cpow_ofNat_inv_pow]
+  ring
+
 /-! ### Values at the origin and holomorphy -/
 
 /-- The Neville thetas take the junk value `0` for `τ.im ≤ 0`. -/
@@ -202,6 +218,50 @@ theorem jacobiCnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiCnTau τ 0 = 1 := 
 @[simp]
 theorem jacobiDnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiDnTau τ 0 = 1 := by
   simp [jacobiGlaisherTau_def, hτ]
+
+/-! ### The Jacobian elliptic functions as quotients of theta functions -/
+
+/-- `sn(θ₃²(0|τ) ζ | τ) = θ₃(0|τ)/θ₂(0|τ) · θ₁(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.4). For `τ.im ≤ 0` both
+sides are `0`. -/
+theorem jacobiSnTau_jacobiThetaThree_zero_sq_mul (τ ζ : ℂ) :
+    jacobiSnTau τ (jacobiThetaThree 0 τ ^ 2 * ζ) =
+      jacobiThetaThree 0 τ / jacobiThetaTwo 0 τ * (jacobiThetaOne ζ τ / jacobiThetaFour ζ τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have h2 := jacobiThetaTwo_zero_ne_zero hτ
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  simp only [jacobiGlaisherTau_def, nevilleTheta_s, nevilleTheta_n]
+  rw [mul_div_cancel_left₀ ζ (pow_ne_zero 2 h3), deriv_jacobiThetaOne_zero]
+  field_simp
+
+/-- `cn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₂(0|τ) · θ₂(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.5). For `τ.im ≤ 0` both
+sides are `0`. -/
+theorem jacobiCnTau_jacobiThetaThree_zero_sq_mul (τ ζ : ℂ) :
+    jacobiCnTau τ (jacobiThetaThree 0 τ ^ 2 * ζ) =
+      jacobiThetaFour 0 τ / jacobiThetaTwo 0 τ * (jacobiThetaTwo ζ τ / jacobiThetaFour ζ τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have h2 := jacobiThetaTwo_zero_ne_zero hτ
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  simp only [jacobiGlaisherTau_def, nevilleTheta_c, nevilleTheta_n]
+  rw [mul_div_cancel_left₀ ζ (pow_ne_zero 2 h3)]
+  field_simp
+
+/-- `dn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₃(0|τ) · θ₃(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.6). For `τ.im ≤ 0` both
+sides are `0`. -/
+theorem jacobiDnTau_jacobiThetaThree_zero_sq_mul (τ ζ : ℂ) :
+    jacobiDnTau τ (jacobiThetaThree 0 τ ^ 2 * ζ) =
+      jacobiThetaFour 0 τ / jacobiThetaThree 0 τ *
+        (jacobiThetaThree ζ τ / jacobiThetaFour ζ τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  simp only [jacobiGlaisherTau_def, nevilleTheta_d, nevilleTheta_n]
+  rw [mul_div_cancel_left₀ ζ (pow_ne_zero 2 h3)]
+  field_simp
 
 /-- `θ_s′(0|τ) = 1` for `0 < τ.im`, so that `θ_s(u|τ) = u + O(u²)`. -/
 theorem hasDerivAt_nevilleTheta_s_zero {τ : ℂ} (hτ : 0 < τ.im) :
@@ -247,6 +307,16 @@ theorem differentiable_nevilleTheta (p : JacobiLetter) (τ : ℂ) :
     exact ((differentiable_jacobiThetaThree hτ).comp hζ).div_const _
   · simp only [funext (nevilleTheta_n τ)]
     exact ((differentiable_jacobiThetaFour hτ).comp hζ).div_const _
+
+/-- The quotient rule for `pq(·|τ) = θ_p/θ_q` at a point where `θ_q` does not vanish. -/
+theorem hasDerivAt_jacobiGlaisherTau (p q : JacobiLetter) {τ u : ℂ}
+    (hu : nevilleTheta q τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau p q τ)
+      ((deriv (nevilleTheta p τ) u * nevilleTheta q τ u -
+        nevilleTheta p τ u * deriv (nevilleTheta q τ) u) / nevilleTheta q τ u ^ 2) u := by
+  rw [funext (jacobiGlaisherTau_def p q τ)]
+  exact (differentiable_nevilleTheta p τ u).hasDerivAt.div
+    (differentiable_nevilleTheta q τ u).hasDerivAt hu
 
 /-! ### Zeros -/
 

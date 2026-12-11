@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PosDef
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Recognition
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Deletion
 
 /-!
 # Smith's theorem: connected graphs with index at most two
@@ -20,6 +21,10 @@ eigenvalue) `θ₁` is at most `2`:
 * `θ₁ = 2` exactly when the graph is the graph of a valid affine simply-laced diagram other than
   affine `A₁`: a cycle of affine type `A_n` with `n ≥ 2`, a tree of affine type `D_n` with
   `n ≥ 4`, or one of the affine types `E₆`, `E₇`, `E₈`. The diagram is then unique.
+
+The graphs of these affine diagrams are Smith's graphs. Every connected graph with `θ₁ ≤ 2` is
+an induced subgraph of one of them, and every connected graph with `θ₁ > 2` properly contains one
+of them, as a subgraph that need not be induced.
 
 Equivalently, for a connected graph, `θ₁ = 2` exactly when there is a nonzero natural weight `a`
 on the vertices with `∑_{j ∼ i} a j = 2 a i` at every vertex.
@@ -39,6 +44,10 @@ forms on connected graphs are the affine diagrams
 * `SimpleGraph.Connected.largestEigenvalue_eq_two_iff_exists_nat`: a connected graph has index `2`
   exactly when `2I - A` has a nonzero natural null vector.
 * `SimpleGraph.Connected.largestEigenvalue_eq_two_iff`: **Smith, part two**.
+* `SimpleGraph.Connected.exists_embedding_of_largestEigenvalue_le_two`: a connected graph with
+  `θ₁ ≤ 2` is an induced subgraph of the graph of a valid affine diagram other than affine `A₁`.
+* `SimpleGraph.Connected.exists_isContained_of_two_lt_largestEigenvalue`: a connected graph with
+  `θ₁ > 2` contains the graph of such a diagram with fewer vertices or fewer edges.
 
 ## References
 
@@ -54,7 +63,7 @@ public section
 
 namespace SimpleGraph
 
-open TauCeti
+open Finset TauCeti
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   [Nonempty V]
@@ -86,5 +95,43 @@ theorem Connected.largestEigenvalue_eq_two_iff (hG : G.Connected) :
       ∃! t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ≃g t.graph) := by
   rw [largestEigenvalue_eq_two_iff_posSemidef_and_det_eq_zero,
     hG.posSemidef_and_det_eq_zero_iff_existsUnique_affineDynkinType_iso ℝ]
+
+/-! ### Subgraphs and supergraphs of Smith's graphs -/
+
+/-- **Every connected graph with index `θ₁ ≤ 2` is an induced subgraph of a Smith graph**: it
+embeds into the graph of a valid graphical affine type, that is, into a cycle of affine type `A_n`
+with `n ≥ 2`, a tree of affine type `D_n` with `n ≥ 4`, or the graph of affine `E₆`, `E₇` or
+`E₈`. -/
+theorem Connected.exists_embedding_of_largestEigenvalue_le_two (hG : G.Connected)
+    (h : G.largestEigenvalue ≤ 2) :
+    ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ↪g t.graph) := by
+  obtain hlt | heq := h.lt_or_eq
+  · obtain ⟨s, hs, -, ⟨e⟩⟩ := hG.largestEigenvalue_lt_two_iff.mp hlt
+    obtain ⟨t, ht, hg, ⟨f⟩⟩ := DynkinType.exists_affineDynkinType_embedding hs
+    exact ⟨t, ht, hg, ⟨e.toEmbedding.trans f⟩⟩
+  · obtain ⟨t, ⟨ht, hg, ⟨e⟩⟩, -⟩ := hG.largestEigenvalue_eq_two_iff.mp heq
+    exact ⟨t, ht, hg, ⟨e.toEmbedding⟩⟩
+
+/-- **Every connected graph with index `θ₁ > 2` properly contains a Smith graph**: it contains a
+copy, not necessarily induced, of the graph of a valid graphical affine type, and that graph has
+fewer vertices or fewer edges than `G`. -/
+theorem Connected.exists_isContained_of_two_lt_largestEigenvalue (hG : G.Connected)
+    (h : 2 < G.largestEigenvalue) :
+    ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ t.graph ⊑ G ∧
+      (t.nodes < Fintype.card V ∨ #t.graph.edgeFinset < #G.edgeFinset) := by
+  -- By Smith's theorem, part one, `G` is not a Dynkin diagram, so it contains an affine diagram.
+  have hD : ¬ ∃ t : DynkinType, t.Valid ∧ Nonempty (G ≃g diagramGraph t.cartanMatrix) :=
+    fun hD ↦ h.not_gt (hG.largestEigenvalue_lt_two_iff.mpr
+      ((exists_valid_isSimplyLaced_dynkinType_iso_iff G).mpr hD))
+  obtain ⟨t, ht, hg, ⟨f⟩⟩ :=
+    hG.exists_isContained_affineDynkinType_of_not_exists_dynkinType_iso hD
+  refine ⟨t, ht, hg, ⟨f⟩, ?_⟩
+  -- A copy missing no vertex and no edge is an isomorphism, which part two excludes.
+  by_contra hcon
+  rw [not_or, not_lt, not_lt] at hcon
+  obtain ⟨e, -⟩ := f.exists_iso_of_card_le (by simpa using hcon.1) hcon.2
+  exact h.ne' (hG.largestEigenvalue_eq_two_iff.mpr
+    ⟨t, ⟨ht, hg, ⟨e.symm⟩⟩, fun t' ⟨ht', _, ⟨e'⟩⟩ ↦
+      AffineDynkinType.eq_of_graph_iso ht' ht (e'.symm.trans e.symm)⟩)
 
 end SimpleGraph

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.BaerSum
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Scalar
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 
 /-!

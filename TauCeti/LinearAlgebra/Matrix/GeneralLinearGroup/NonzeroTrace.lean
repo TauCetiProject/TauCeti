@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!

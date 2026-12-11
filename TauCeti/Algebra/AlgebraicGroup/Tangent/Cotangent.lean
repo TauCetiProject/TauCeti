@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.LinearAlgebra.Contraction
+public import Mathlib.RingTheory.Bialgebra.GroupLike
 import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Ideal.Cotangent
 import TauCeti.RingTheory.Ideal.IsAugmentation
@@ -32,6 +33,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `TauCeti.Bialgebra.CotangentSpace`: the augmentation ideal modulo its square.
 * `TauCeti.Bialgebra.cotangentMap`: the universal first-order displacement from
   the identity.
+* `TauCeti.Bialgebra.groupLikeCotangentHom`: the additive map `g ↦ [g - 1]` from group-like
+  elements to the cotangent space.
 * `Derivation.cotangentLinearEquiv`: the duality between the cotangent
   space and counit-valued derivations.
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
@@ -139,6 +142,32 @@ lemma cotangentMap_mul (a b : A) :
   simp only [Submodule.coe_add, Submodule.coe_smul_of_tower]
   rw [hsub]
   exact hmul
+
+/-- The cotangent class of a group-like element `g` is the class of `g - 1`. -/
+theorem cotangentMap_val_groupLike (g : GroupLike R A) :
+    cotangentMap R A g.val =
+      (AugmentationIdeal R A).toCotangent
+        ⟨g.val - 1, by simp [RingHom.mem_ker, g.isGroupLikeElem_val.counit_eq_one]⟩ := by
+  rw [cotangentMap_apply]
+  congr 2
+  rw [g.isGroupLikeElem_val.counit_eq_one, map_one]
+
+/-- The class `g ↦ [g - 1]` of a group-like element in the augmentation cotangent space. It is
+additive, because `gh - 1 = (g - 1)(h - 1) + (g - 1) + (h - 1)` and `(g - 1)(h - 1)` lies in the
+square of the augmentation ideal. -/
+noncomputable def groupLikeCotangentHom : Additive (GroupLike R A) →+ CotangentSpace R A where
+  toFun g := cotangentMap R A g.toMul.val
+  map_zero' := by simp
+  map_add' g h := by
+    simp only [toMul_add, GroupLike.val_mul, cotangentMap_mul,
+      g.toMul.isGroupLikeElem_val.counit_eq_one, h.toMul.isGroupLikeElem_val.counit_eq_one,
+      one_smul, add_comm]
+
+/-- `groupLikeCotangentHom` sends a group-like element to its cotangent class. -/
+@[simp]
+theorem groupLikeCotangentHom_apply (g : Additive (GroupLike R A)) :
+    groupLikeCotangentHom R A g = cotangentMap R A g.toMul.val :=
+  (rfl)
 
 /-- The preimage of the augmentation ideal of `K` under a bialgebra map `f : H → K` is the
 augmentation ideal of `H`, because `f` commutes with the counits. -/

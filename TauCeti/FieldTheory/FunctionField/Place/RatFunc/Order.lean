@@ -274,6 +274,23 @@ theorem ord_adicOfIrreducible_X_C_mul_X_zpow {c : k} (hc : c ≠ 0) (n : ℤ) :
   simpa [RatFunc.algebraMap_eq_C] using
     ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow hc n 0
 
+/-- At zero, a nonzero inverse-power term gives `a X ^ d + b / X ^ d` order `-d`. -/
+theorem ord_adicOfIrreducible_X_laurent (a : k) {b : k} (hb : b ≠ 0) (d : ℕ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord
+      (RatFunc.C a * RatFunc.X ^ d + RatFunc.C b * (RatFunc.X ^ d)⁻¹) = -(d : ℤ) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [← map_add, ← RatFunc.algebraMap_eq_C, ord_algebraMap]
+  have hr := ord_adicOfIrreducible_X_C_mul_X_zpow hb (-(d : ℤ))
+  rw [zpow_neg, zpow_natCast] at hr
+  rcases eq_or_ne a 0 with rfl | ha
+  · simpa using hr
+  have hl := ord_adicOfIrreducible_X_C_mul_X_zpow ha (d : ℤ)
+  rw [zpow_natCast] at hl
+  have hx := pow_ne_zero d (RatFunc.X_ne_zero (K := k))
+  rw [ord_add_eq_min_of_ord_ne _ (mul_ne_zero ((_root_.map_ne_zero RatFunc.C).mpr ha) hx)
+    (mul_ne_zero ((_root_.map_ne_zero RatFunc.C).mpr hb) (inv_ne_zero hx))
+    (by rw [hl, hr]; omega), hl, hr, min_eq_right (by omega)]
+
 /-- The order of `c X ^ a (X - 1) ^ b` at the place `X = 1` is `b`. -/
 theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (hc : c ≠ 0) (a b : ℤ) :

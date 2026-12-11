@@ -174,6 +174,15 @@ lemma cochainComplexXIso_hom_apply (n : ℕ) (c : (cochainComplex L).X n)
     (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     (cochainComplexXIso L n).hom c σ = cochainComplexEval L n σ c := (rfl)
 
+/-- The identification `TauCeti.LocalCoefficientSystem.cochainComplex_eq` of the cochain complex
+with the alternating coface map complex of its cosimplicial cochains preserves the value of a
+cochain on every simplex. -/
+-- Not `@[simp]`: simp first rewrites the left-hand side by `HomologicalComplex.eqToHom_f`.
+lemma cochainsEval_eqToHom_f (n : ℕ) (c : (cochainComplex L).X n)
+    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainsEval L σ ((eqToHom (cochainComplex_eq L)).f n c) = cochainComplexEval L n σ c :=
+  (rfl)
+
 /-- Cochains are determined by their values on every singular simplex. -/
 @[ext]
 lemma cochainComplex_ext {n : ℕ} {c d : (cochainComplex L).X n}

@@ -228,12 +228,6 @@ theorem lie_rootIntMatrix_inl_inr (i : Fin (n + 1)) :
     simp only [↓reduceIte, mul_one]
   · simp only [h, Ne.symm h, ↓reduceIte, mul_zero]
 
-private noncomputable abbrev rootOp (j : Fin (n + 1) ⊕ Fin (n + 1)) :=
-  kostantRootOperator
-    (TauCeti.typeBSimpleRootGeneratorFamily (K := ℚ))
-    (TauCeti.typeBSimpleCorootGenerator (K := ℚ)) (rep n) (lattice n).toAddSubgroup
-    (rep_kostantForm_mem_lattice n) j
-
 -- Compute the endpoint identities over ℚ, then restrict to the invariant lattice before
 -- reducing coefficients. In particular no division by two occurs in the value ring.
 private theorem rootIntMatrix_mul_mul_of_rep_eq (j k : Fin (n + 1) ⊕ Fin (n + 1))
@@ -270,11 +264,11 @@ theorem rootIntMatrix_inr_mul_inl_mul_inr (i : Fin (n + 1)) :
       (pow_two_rep_rootGenerator_eq_zero n (.inl i))
       (pow_two_rep_rootGenerator_eq_zero n (.inr i))).2
 
-private theorem rootOp_endpoint_projections_apply (i : Fin (n + 1))
+private theorem rootOperator_endpoint_projections_apply (i : Fin (n + 1))
     (a : Fin (dimension n)) :
-    (rootOp n (.inl i) * rootOp n (.inr i)) (latticeBasis n a) =
+    (rootOperator n (.inl i) * rootOperator n (.inr i)) (latticeBasis n a) =
         (if basisWeight n a i = 1 then latticeBasis n a else 0) ∧
-      (rootOp n (.inr i) * rootOp n (.inl i)) (latticeBasis n a) =
+      (rootOperator n (.inr i) * rootOperator n (.inl i)) (latticeBasis n a) =
         (if basisWeight n a i = -1 then latticeBasis n a else 0) :=
   kostantRootOperator_endpoint_projections_apply _ _ (rep n) _
     (rep_kostantForm_mem_lattice n) (isCartanWeightVector_latticeBasis n a)
@@ -290,7 +284,7 @@ theorem rootIntMatrix_inl_mul_inr (i : Fin (n + 1)) :
   apply (Module.Basis.toMatrix_eq_diagonal_iff _ _ _ _).2
   intro a
   simpa only [ite_smul, one_smul, zero_smul] using
-    (rootOp_endpoint_projections_apply n i a).1
+    (rootOperator_endpoint_projections_apply n i a).1
 
 /-- The integral product `FE` projects onto the basis vectors of simple-coroot weight `-1`. -/
 theorem rootIntMatrix_inr_mul_inl (i : Fin (n + 1)) :
@@ -300,7 +294,7 @@ theorem rootIntMatrix_inr_mul_inl (i : Fin (n + 1)) :
   apply (Module.Basis.toMatrix_eq_diagonal_iff _ _ _ _).2
   intro a
   simpa only [ite_smul, one_smul, zero_smul] using
-    (rootOp_endpoint_projections_apply n i a).2
+    (rootOperator_endpoint_projections_apply n i a).2
 
 /-- A numbered simple-coroot value of the spin weight torus acts by `u` and `u⁻¹` on
 its two integral root-string endpoint projections, over every commutative ring. -/

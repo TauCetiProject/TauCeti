@@ -43,7 +43,9 @@ the second with its two adjacent letters replaced (`List.prod_ofFn_eq_take_mul_m
 A monoid endomorphism fixing every letter of a word, or fixing the product of two adjacent
 letters and every other letter, fixes the product of the word (`List.map_prod_ofFn_of_forall`,
 `List.map_prod_ofFn_of_adjacent`). In a division monoid the inverse of a product is the product
-of the inverses in the reverse order (`List.inv_prod_ofFn`).
+of the inverses in the reverse order (`List.inv_prod_ofFn`), and in a monoid a product read
+backwards in the opposite monoid is the product in the reverse order
+(`List.op_prod_ofFn_unop_rev`).
 
 In a group, conjugating the first `j` letters of a word by `x` conjugates the product of those
 letters by `x` (`List.prod_take_ofFn_conj`, `List.prod_ofFn_conj`).
@@ -215,6 +217,17 @@ theorem inv_prod_ofFn {M : Type*} [DivisionMonoid M] :
     rw [List.ofFn_succ, List.ofFn_succ', List.concat_eq_append, List.prod_cons, List.prod_append,
       mul_inv_rev, inv_prod_ofFn]
     simp [Fin.rev_castSucc]
+
+/-- Reading `n` elements of `Mᵐᵒᵖ` backwards in `M` and multiplying them reverses the order of
+multiplication: `op (unop gₙ₋₁ ⋯ unop g₀) = g₀ ⋯ gₙ₋₁`. -/
+theorem op_prod_ofFn_unop_rev {M : Type*} [Monoid M] {n : ℕ} (g : Fin n → Mᵐᵒᵖ) :
+    MulOpposite.op (List.ofFn fun i ↦ (g i.rev).unop).prod = (List.ofFn g).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons, MulOpposite.op_mul, List.ofFn_succ', List.prod_concat]
+    simp only [Fin.rev_zero, Fin.rev_succ, MulOpposite.op_unop]
+    rw [ih (fun i ↦ g i.castSucc)]
 
 section Conj
 

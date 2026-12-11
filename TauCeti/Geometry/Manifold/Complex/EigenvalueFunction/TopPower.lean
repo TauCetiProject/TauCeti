@@ -15,6 +15,8 @@ import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 At a point of a Hermitian manifold, the top power of a (1,1)-form is the product of its
 relative eigenvalues times the metric's top power. Evaluate both powers on the real frame
 of a relative eigenbasis. Semipositivity of the form gives nonnegative relative eigenvalues.
+In particular, for a `C²` function `φ`, the top power of `χ + i ∂∂bar φ` is the product of the
+relative eigenvalues `λ_κ[χ + i ∂∂bar φ]` times the metric's top power.
 -/
 
 public section
@@ -78,5 +80,19 @@ theorem Compatible.wedgePow_eq_prod_relEigenvalueFunction_smul
     rw [ddbarHermitianForm_zero] at h
     exact h
   rw [hval α μ hαdiag, mul_comm]
+
+variable {χ : RoughForm 𝓘(ℝ, E) X ℝ 2} {φ : X → ℝ}
+
+/-- **The top power of `χ + i ∂∂bar φ`.** On a Hermitian manifold, where `χ` has type (1,1) and
+`φ` is `C²`, the top power of `χ_φ = χ + i ∂∂bar φ` is `(∏ᵢ λᵢ[χ_φ])·κ^n`, for the eigenvalues
+`λ[χ_φ] = λ_κ[χ + i ∂∂bar φ](x)`. -/
+theorem Compatible.wedgePow_add_ddbarForm_eq_prod_smul
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
+    (hχ : ∀ u v : E, χ x ![I • u, I • v] = χ x ![u, v])
+    (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x) :
+    ((χ + ddbarForm E φ) x).wedgePow (finrank ℂ E) =
+      (∏ i, relEigenvalueFunction E κ χ φ x i) • (κ.val x).wedgePow (finrank ℂ E) := by
+  rw [← relEigenvalueFunction_add_ddbarForm κ χ hφ]
+  exact hκ.wedgePow_eq_prod_relEigenvalueFunction_smul fun u v ↦ by simp [hχ]
 
 end TauCeti.SmoothTwoForm
