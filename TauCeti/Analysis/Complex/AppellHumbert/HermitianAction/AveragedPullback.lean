@@ -230,10 +230,15 @@ private theorem averagedPullback_star_apply (c : R) (e : V ≃L[ℂ] V)
       ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
           L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
         N (F c k.out) (s ∘ F (star c) ∘ e.symm) := by
+  have hfun : LinearMap.funLeft ℂ ℂ (F (star c) ∘ e.symm) s = s ∘ F (star c) ∘ e.symm :=
+    funext fun x ↦ LinearMap.funLeft_apply ℂ ℂ (F (star c) ∘ e.symm) s x
+  -- `averagedPullback_apply` cannot be used directly: its index type `(star (star c))⁻¹ L ⧸ L`
+  -- must first be rewritten by `star_star`, so unfold `averagedPullback` to the `finsum` form.
   have key : h.averagedPullback (star c) e s =
       (∑ᶠ k : ZLattice.comap ℂ L (F (star (star c)) : V →ₗ[ℂ] V) ⧸
           L.submoduleOf (ZLattice.comap ℂ L (F (star (star c)) : V →ₗ[ℂ] V)),
-        N (F (star (star c)) k.out)) (s ∘ F (star c) ∘ e.symm) := rfl
+        N (F (star (star c)) k.out)) (s ∘ F (star c) ∘ e.symm) := by
+    simp only [averagedPullback, LinearMap.comp_apply, hfun]
   rw [star_star] at key
   rw [key, finsum_eq_sum_of_fintype, LinearMap.sum_apply]
 
