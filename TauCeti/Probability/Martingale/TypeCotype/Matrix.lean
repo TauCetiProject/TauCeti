@@ -59,10 +59,32 @@ noncomputable def condDiff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
     (ν : Measure K) (F : Filtration ℕ mK) (g : K → E) (j : ℕ) (x : K) : E :=
   ν[g | F j] x - if j = 0 then 0 else ν[g | F (j - 1)] x
 
+section condDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Unfolding lemma for `TauCeti.condDiff`. -/
+theorem condDiff_def (g : K → E) (j : ℕ) (x : K) :
+    condDiff ν F g j x = ν[g | F j] x - if j = 0 then 0 else ν[g | F (j - 1)] x :=
+  (rfl)
+
+/-- The initial conditional difference is `E₀ g`. -/
+@[simp]
+theorem condDiff_zero (g : K → E) (x : K) : condDiff ν F g 0 x = ν[g | F 0] x := by
+  simp [condDiff_def]
+
+/-- The conditional difference of index `j + 1` is `E_{j+1} g - E_j g`. -/
+@[simp]
+theorem condDiff_succ (g : K → E) (j : ℕ) (x : K) :
+    condDiff ν F g (j + 1) x = ν[g | F (j + 1)] x - ν[g | F j] x := by
+  simp [condDiff_def]
+
 /-- The conditional differences of `g` are the differences of the martingale `j ↦ E_j g`. -/
-theorem condDiff_eq_jumpDiff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (g : K → E) (j : ℕ) (x : K) : condDiff ν F g j x = jumpDiff (fun i ↦ ν[g | F i]) j x := by
-  simp only [condDiff, jumpDiff_def]
+theorem condDiff_eq_jumpDiff (g : K → E) (j : ℕ) (x : K) :
+    condDiff ν F g j x = jumpDiff (fun i ↦ ν[g | F i]) j x := by
+  cases j <;> simp
+
+end condDiff
 
 /-- The matrix of the `j`-th conditional difference: `diffCoeff ν F j x y` is the value at `x` of
 the `j`-th conditional difference of the point mass at `y`. -/
@@ -70,13 +92,10 @@ noncomputable def diffCoeff [Fintype K] [DecidableEq K] (ν : Measure K)
     (F : Filtration ℕ mK) (j : ℕ) (x y : K) : ℝ :=
   condDiff ν F (fun z ↦ (Pi.single z (1 : ℝ) : K → ℝ)) j x y
 
-/-- The `L^q` seminorm for the counting measure of the first `n + 1` terms of a sequence. -/
-private theorem eLpNorm_count_fin_eq_sum_range {G : Type*} [NormedAddCommGroup G] (g : ℕ → G)
-    (n : ℕ) {q : ℝ} (hq : 0 < q) :
-    eLpNorm (fun j : Fin (n + 1) ↦ g j) (.ofReal q) Measure.count =
-      (∑ j ∈ range (n + 1), ‖g j‖ₑ ^ q) ^ (1 / q) := by
-  rw [eLpNorm_count_eq_tsum (by simpa using hq) ENNReal.ofReal_ne_top, tsum_fintype,
-    ENNReal.toReal_ofReal hq.le, Fin.sum_univ_eq_sum_range (fun j ↦ ‖g j‖ₑ ^ q)]
+/-- Unfolding lemma for `TauCeti.diffCoeff`. -/
+theorem diffCoeff_def [Fintype K] [DecidableEq K] (j : ℕ) (x y : K) :
+    diffCoeff ν F j x y = condDiff ν F (fun z ↦ (Pi.single z (1 : ℝ) : K → ℝ)) j x y :=
+  (rfl)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
@@ -90,7 +109,7 @@ theorem ae_sum_diffCoeff_smul_eq [DiscreteMeasurableSpace K] [Fintype K] [Decida
   intro j
   filter_upwards [condExp_ae_eq_sum_smul ν (F j) (g j),
     condExp_ae_eq_sum_smul ν (F (j - 1)) (g j)] with x h₁ h₂
-  simp only [diffCoeff, condDiff, h₁, h₂, Pi.sub_apply]
+  simp only [diffCoeff_def, condDiff_def, h₁, h₂, Pi.sub_apply]
   split_ifs
   · simp
   · simp [sub_smul, Finset.sum_sub_distrib]
@@ -106,7 +125,7 @@ theorem eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff [DiscreteMeasurableSpace K] [Finite
   rw [eLpNorm_prod_eq_eLpNorm_eLpNorm .of_discrete]
   congr 1
   funext x
-  rw [eLpNorm_count_fin_eq_sum_range (fun j ↦ jumpDiff f j x) n hq, jumpNorm_eq_sum_jumpTerm]
+  rw [eLpNorm_count_fin_eq_sum_range (fun j ↦ jumpDiff f j x) (n + 1) hq, jumpNorm_eq_sum_jumpTerm]
   simp only [jumpTerm_eq_enorm_jumpDiff]
 
 omit [CompleteSpace E] in
@@ -121,10 +140,9 @@ theorem _root_.MeasureTheory.Martingale.ae_condDiff_eq_jumpDiff {f : ℕ → K �
     · filter_upwards [hf.condExp_ae_eq hj] with x hx using fun _ ↦ hx
     · exact .of_forall fun _ h ↦ absurd h hj
   filter_upwards [h] with x hx j hj
-  simp only [condDiff, jumpDiff_def, hx j hj]
-  split_ifs
-  · rfl
-  · rw [hx (j - 1) (by omega)]
+  cases j with
+  | zero => simp [hx 0 hj]
+  | succ j => simp [hx (j + 1) hj, hx j (by omega)]
 
 /-- For a martingale on a finite space, each difference is its own conditional difference. -/
 theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasurableSpace K]
@@ -133,28 +151,26 @@ theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasura
     ∀ᵐ x ∂ν, ∀ j, condDiff ν F (jumpDiff f j) j x = jumpDiff f j x := by
   rw [ae_all_iff]
   intro j
-  have hm : StronglyMeasurable[F j] (jumpDiff f j) := by
-    rw [show jumpDiff f j = fun x ↦ f j x - if j = 0 then 0 else f (j - 1) x from
-      funext (jumpDiff_def f j)]
-    split_ifs
-    · simpa using hf.stronglyMeasurable j
-    · exact (hf.stronglyMeasurable j).sub ((hf.stronglyMeasurable (j - 1)).mono (F.mono (by omega)))
-  have hj := condExp_of_stronglyMeasurable (μ := ν) (F.le j) hm Integrable.of_finite
-  rcases Nat.eq_zero_or_pos j with rfl | hj0
-  · exact .of_forall fun x ↦ by simp [condDiff, hj]
-  -- `E_{j-1} (f j - f (j - 1)) = f (j - 1) - f (j - 1) = 0`.
-  have h₁ := hf.condExp_ae_eq (i := j - 1) (j := j) (by omega)
-  have h₂ : ν[f (j - 1) | F (j - 1)] = f (j - 1) :=
-    condExp_of_stronglyMeasurable (F.le _) (hf.stronglyMeasurable _) Integrable.of_finite
-  have h₃ := condExp_sub (m := F (j - 1)) (μ := ν) (Integrable.of_finite (f := f j))
-    (Integrable.of_finite (f := f (j - 1)))
-  have hd : jumpDiff f j = f j - f (j - 1) := by
-    funext x
-    simp [jumpDiff_def, hj0.ne']
-  rw [hd] at hj
-  filter_upwards [h₁, h₃] with x hx₁ hx₃
-  simp only [condDiff, hd, hj, hj0.ne', ite_false, hx₃, Pi.sub_apply, hx₁, h₂, sub_self,
-    sub_zero]
+  cases j with
+  | zero =>
+    have hd : jumpDiff f 0 = f 0 := funext (jumpDiff_zero f)
+    have h₀ := condExp_of_stronglyMeasurable (μ := ν) (F.le 0) (hf.stronglyMeasurable 0)
+      Integrable.of_finite
+    exact .of_forall fun x ↦ by simp [hd, h₀]
+  | succ j =>
+    have hd : jumpDiff f (j + 1) = f (j + 1) - f j := funext (jumpDiff_succ f j)
+    -- `E_{j+1}` fixes `f (j + 1) - f j`.
+    have hj := condExp_of_stronglyMeasurable (μ := ν) (F.le (j + 1))
+      ((hf.stronglyMeasurable (j + 1)).sub ((hf.stronglyMeasurable j).mono (F.mono j.le_succ)))
+      Integrable.of_finite
+    -- `E_j (f (j + 1) - f j) = f j - f j = 0`.
+    have h₁ := hf.condExp_ae_eq (i := j) (j := j + 1) j.le_succ
+    have h₂ : ν[f j | F j] = f j :=
+      condExp_of_stronglyMeasurable (F.le _) (hf.stronglyMeasurable _) Integrable.of_finite
+    have h₃ := condExp_sub (m := F j) (μ := ν) (Integrable.of_finite (f := f (j + 1)))
+      (Integrable.of_finite (f := f j))
+    filter_upwards [h₁, h₃] with x hx₁ hx₃
+    simp only [condDiff_succ, hd, hj, hx₃, Pi.sub_apply, hx₁, h₂, sub_self, sub_zero]
 
 /-- **The synthesis matrix under a type bound.** If `X` has martingale type `q` with outer
 exponent `q` and constant `C`, the matrix of `(u₀, …, uₙ) ↦ E₀ u₀ + ∑_{j ≥ 1} (E_j - E_{j-1}) u_j`
@@ -177,7 +193,7 @@ theorem MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le [DiscreteMeasurableSpa
     filter_upwards [ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) v] with x hx
     simp_rw [Fintype.sum_prod_type_right, ← hv, hx,
       Fin.sum_univ_eq_sum_range (fun j ↦ condDiff ν F (v j) j x), Finset.sum_range_succ',
-      condDiff]
+      condDiff_succ, condDiff_zero]
     simp [add_comm]
   -- The `ℓ^q` norm of the sequence `v` is the `L^q(count)` seminorm of `u` in the time variable.
   have hR : eLpNorm (fun x ↦ (∑' j, ‖v j x‖ₑ ^ q) ^ (1 / q)) (.ofReal q) ν =
@@ -191,7 +207,7 @@ theorem MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le [DiscreteMeasurableSpa
       have hj' : ¬j ≤ n := by simpa [Nat.lt_succ_iff] using hj
       simp [v, hj', hq0]
     simp only [← hv]
-    rw [eLpNorm_count_fin_eq_sum_range (fun j ↦ v j x) n hq0, tsum_eq_sum hvn]
+    rw [eLpNorm_count_fin_eq_sum_range (fun j ↦ v j x) (n + 1) hq0, tsum_eq_sum hvn]
   rw [eLpNorm_congr_ae hL.symm]
   refine hsyn.trans_eq ?_
   rw [hR, ENNReal.div_self (by simpa using hq.trans_lt' zero_lt_one) ENNReal.ofReal_ne_top,

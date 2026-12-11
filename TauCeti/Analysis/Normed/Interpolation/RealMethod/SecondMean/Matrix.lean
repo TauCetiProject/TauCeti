@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -143,15 +144,12 @@ private theorem eLpNorm_sum_smul_le_of_lt [SFinite ρ] [SFinite σ]
   have ha₁ : eLpNorm (fun i ↦ C.meanENormSnd θ p₁ (u i)) p₁ ρ ≤ ENNReal.ofReal N :=
     (eLpNorm_mono_eNorm .of_discrete fun i ↦ by simpa only [eNorm_eq_self] using hu₁ i).trans
       (eLpNorm_mul_div_rpow_le hN hr₁ hqr₁ hq₁ (fun i ↦ (hc i).le) hcN)
-  have h1θ : 0 ≤ 1 - θ := by linarith [hθ.out.2]
   calc _ ≤ _ := eLpNorm_sum_smul_le_of_isMeanRepresentation hp k h₀ h₁ y hu
     _ ≤ ((C₀ : ℝ≥0∞) * ENNReal.ofReal N) ^ (1 - θ) * ((C₁ : ℝ≥0∞) * ENNReal.ofReal N) ^ θ := by
       gcongr
-      exact hθ.out.1.le
-    _ = _ := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ h1θ, ENNReal.mul_rpow_of_nonneg _ _ hθ.out.1.le,
-        mul_mul_mul_comm, ← ENNReal.rpow_add _ _ (by simpa using hN) ENNReal.ofReal_ne_top,
-        sub_add_cancel, ENNReal.rpow_one]
+      · exact sub_nonneg.2 hθ.out.2.le
+      · exact hθ.out.1.le
+    _ = _ := ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.out.1.le hθ.out.2.le _ _ _
 
 /-- **Scalar matrices on `Lᵖ` of the second mean space.** Let `0 < θ < 1`, `1 ≤ p₀, p₁ ≤ ∞` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`, and let `ρ` and `σ` be measures on finite discrete spaces `ι` and

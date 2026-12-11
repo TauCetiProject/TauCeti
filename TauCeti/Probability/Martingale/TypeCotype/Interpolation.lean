@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 public import TauCeti.Probability.Martingale.TypeCotype
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Probability.Martingale.TypeCotype.Matrix
 import TauCeti.Probability.Martingale.TypeCotype.OnCover
@@ -62,29 +63,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-section Exponent
-
-variable {θ : ℝ} {p₀ p₁ p : ℝ≥0∞}
-
-/-- An interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁` with `0 < θ < 1` is finite when `p₀`
-is. -/
-private theorem ne_top_of_inv_eq (hθ : θ ∈ Set.Ioo 0 1) (hp₀ : p₀ ≠ ∞)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) : p ≠ ∞ :=
-  fun h ↦ hp₀ ((eq_top_iff_of_inv_eq hθ hp).1 h).1
-
-/-- An interpolated exponent of exponents `p₀, p₁ ≥ 1` with `p₀` finite has positive real part. -/
-private theorem toReal_pos_of_inv_eq (hθ : θ ∈ Set.Ioo 0 1) (h₀ : 1 ≤ p₀) (h₁ : 1 ≤ p₁)
-    (hp₀ : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    0 < p.toReal :=
-  ENNReal.toReal_pos (zero_lt_one.trans_le
-    (one_le_of_inv_eq h₀ h₁ (Set.Ioo_subset_Icc_self hθ) hp)).ne' (ne_top_of_inv_eq hθ hp₀ hp)
-
-/-- A finite exponent `r ≥ 1` has real part at least `1`. -/
-private theorem one_le_toReal_of_ne_top {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞) : 1 ≤ r.toReal := by
-  simpa using ENNReal.toReal_mono hr (Fact.out : 1 ≤ r)
-
-end Exponent
-
 section Interpolation
 
 variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [CompleteSpace X₀]
@@ -95,6 +73,42 @@ variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] 
   {K : Type} [Finite K] {mK : MeasurableSpace K} [DiscreteMeasurableSpace K]
   {ν : Measure K} [IsProbabilityMeasure ν] {F : Filtration ℕ mK}
 
+omit [Finite K] in
+/-- The synthesis matrix bound of `TauCeti.MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le`,
+stated at a finite exponent `r ≥ 1` of `ℝ≥0∞`. -/
+private theorem eLpNorm_sum_diffCoeff_smul_le_of_type [Fintype K] [DecidableEq K] {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hr : r ≠ ∞) {C : ℝ≥0} (h : MartingaleTypeBound X r.toReal r.toReal C) (n : ℕ)
+    (u : K × Fin (n + 1) → X) :
+    eLpNorm (fun x ↦ ∑ z, diffCoeff ν F z.2 x z.1 • u z) r ν ≤
+      ↑(2 * C) * eLpNorm u r (ν.prod Measure.count) := by
+  simpa only [ENNReal.ofReal_toReal hr] using
+    h.eLpNorm_sum_diffCoeff_smul_le ((ENNReal.dichotomy r).resolve_left hr) n u
+
+omit [Finite K] in
+/-- The difference matrix bound of `TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`,
+stated at a finite exponent `r ≥ 1` of `ℝ≥0∞`. -/
+private theorem eLpNorm_sum_diffCoeff_smul_le_of_cotype [Fintype K] [DecidableEq K] {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hr : r ≠ ∞) {C : ℝ≥0} (h : MartingaleCotypeBound X r.toReal r.toReal C) (n : ℕ)
+    (u : K → X) :
+    eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) r
+      (ν.prod Measure.count) ≤ C * eLpNorm u r ν := by
+  simpa only [ENNReal.ofReal_toReal hr] using
+    h.eLpNorm_sum_diffCoeff_smul_le ((ENNReal.dichotomy r).resolve_left hr) n u
+
+omit [CompleteSpace X₀] [CompleteSpace X₁] [IsProbabilityMeasure ν] in
+/-- At the interpolated exponent `p`, the `Lᵖ` seminorm of the jump norm is the `Lᵖ(ν ⊗ count)`
+seminorm of the differences. -/
+private theorem eLpNorm_jumpNorm_eq_of_inv_eq (hp₀' : p₀ ≠ ∞)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (f : ℕ → K → C.MeanSpace θ p₀ p₁) (n : ℕ) :
+    eLpNorm (jumpNorm f n p.toReal) p ν =
+      eLpNorm (fun z : K × Fin (n + 1) ↦ jumpDiff f z.2 z.1) p (ν.prod Measure.count) := by
+  simpa only [ENNReal.ofReal_toReal (ne_top_of_inv_eq hθ.out hp₀' hp)] using
+    eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff (ν := ν) f n (toReal_pos_of_inv_eq
+      (one_pos.trans_le hp₀.out).ne' (one_pos.trans_le hp₁.out).ne' hp₀' hθ.out hp)
+
 /-- Martingale type interpolates, tested on a finite discrete probability space. -/
 private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁' : p₁ ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {C₀ C₁ : ℝ≥0}
@@ -104,19 +118,11 @@ private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
     eLpNorm (f n) p ν ≤ ↑(2 * (C₀ ^ (1 - θ) * C₁ ^ θ)) * eLpNorm (jumpNorm f n p.toReal) p ν := by
   have := Fintype.ofFinite K
   classical
-  have hJ := eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff (ν := ν) f n
-    (toReal_pos_of_inv_eq hθ.out hp₀.out hp₁.out hp₀' hp)
-  rw [ENNReal.ofReal_toReal (ne_top_of_inv_eq hθ.out hp₀' hp)] at hJ
   -- The synthesis matrix applied to the differences, interpolated between the endpoints.
-  have h₀' (u : K × Fin (n + 1) → X₀) := h₀.eLpNorm_sum_diffCoeff_smul_le (ν := ν) (F := F)
-    (one_le_toReal_of_ne_top hp₀') n u
-  have h₁' (u : K × Fin (n + 1) → X₁) := h₁.eLpNorm_sum_diffCoeff_smul_le (ν := ν) (F := F)
-    (one_le_toReal_of_ne_top hp₁') n u
-  rw [ENNReal.ofReal_toReal hp₀'] at h₀'
-  rw [ENNReal.ofReal_toReal hp₁'] at h₁'
   have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν.prod Measure.count)
-    (σ := ν) hp (fun x (z : K × Fin (n + 1)) ↦ diffCoeff ν F z.2 x z.1) h₀' h₁'
-    (fun z ↦ jumpDiff f z.2 z.1)
+    (σ := ν) hp (fun x (z : K × Fin (n + 1)) ↦ diffCoeff ν F z.2 x z.1)
+    (eLpNorm_sum_diffCoeff_smul_le_of_type hp₀' h₀ n)
+    (eLpNorm_sum_diffCoeff_smul_le_of_type hp₁' h₁ n) (fun z ↦ jumpDiff f z.2 z.1)
   -- It sends the differences of the martingale to its terminal value.
   have hL : (fun x ↦ ∑ z : K × Fin (n + 1), diffCoeff ν F z.2 x z.1 • jumpDiff f z.2 z.1) =ᵐ[ν]
       f n := by
@@ -124,13 +130,13 @@ private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
       hf.ae_condDiff_jumpDiff_eq] with x h₁ h₂
     rw [Fintype.sum_prod_type_right]
     simp only [h₁, h₂, sum_jumpDiff]
-  rw [eLpNorm_congr_ae hL, ← hJ] at key
+  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq hp₀' hp] at key
   refine key.trans_eq ?_
   -- `(2 C₀) ^ (1 - θ) (2 C₁) ^ θ = 2 C₀ ^ (1 - θ) C₁ ^ θ`.
-  have h1θ : 0 ≤ 1 - θ := by linarith [hθ.out.2]
-  rw [← ENNReal.coe_rpow_of_nonneg _ h1θ, ← ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le,
-    ← ENNReal.coe_mul, NNReal.mul_rpow, NNReal.mul_rpow, mul_mul_mul_comm,
-    ← NNReal.rpow_add two_ne_zero, sub_add_cancel, NNReal.rpow_one]
+  rw [mul_comm 2 C₀, mul_comm 2 C₁, mul_comm 2 (C₀ ^ (1 - θ) * C₁ ^ θ)]
+  simp only [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 hθ.out.2.le),
+    ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
+  rw [ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.out.1.le hθ.out.2.le]
 
 /-- Martingale cotype interpolates, tested on a finite discrete probability space. -/
 private theorem eLpNorm_jumpNorm_le_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁' : p₁ ≠ ∞)
@@ -141,19 +147,11 @@ private theorem eLpNorm_jumpNorm_le_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
     eLpNorm (jumpNorm f n p.toReal) p ν ≤ ↑(C₀ ^ (1 - θ) * C₁ ^ θ) * eLpNorm (f n) p ν := by
   have := Fintype.ofFinite K
   classical
-  have hJ := eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff (ν := ν) f n
-    (toReal_pos_of_inv_eq hθ.out hp₀.out hp₁.out hp₀' hp)
-  rw [ENNReal.ofReal_toReal (ne_top_of_inv_eq hθ.out hp₀' hp)] at hJ
   -- The difference matrix applied to the terminal value, interpolated between the endpoints.
-  have h₀' (u : K → X₀) := h₀.eLpNorm_sum_diffCoeff_smul_le (ν := ν) (F := F)
-    (one_le_toReal_of_ne_top hp₀') n u
-  have h₁' (u : K → X₁) := h₁.eLpNorm_sum_diffCoeff_smul_le (ν := ν) (F := F)
-    (one_le_toReal_of_ne_top hp₁') n u
-  rw [ENNReal.ofReal_toReal hp₀'] at h₀'
-  rw [ENNReal.ofReal_toReal hp₁'] at h₁'
   have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν)
     (σ := ν.prod Measure.count) hp (fun (z : K × Fin (n + 1)) y ↦ diffCoeff ν F z.2 z.1 y)
-    h₀' h₁' (f n)
+    (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₀' h₀ n)
+    (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁' h₁ n) (f n)
   -- It sends the terminal value of the martingale to its differences.
   have hL : (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • f n y) =ᵐ[ν.prod
       Measure.count] fun z ↦ jumpDiff f z.2 z.1 := by
@@ -161,11 +159,10 @@ private theorem eLpNorm_jumpNorm_le_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
       (ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) fun _ ↦ f n),
       Measure.quasiMeasurePreserving_fst.ae (hf.ae_condDiff_eq_jumpDiff (n := n))] with z h₁ h₂
     rw [h₁ z.2, h₂ z.2 (Nat.lt_succ_iff.1 z.2.isLt)]
-  rw [eLpNorm_congr_ae hL, ← hJ] at key
+  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq hp₀' hp] at key
   refine key.trans_eq ?_
-  have h1θ : 0 ≤ 1 - θ := by linarith [hθ.out.2]
-  rw [← ENNReal.coe_rpow_of_nonneg _ h1θ, ← ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le,
-    ← ENNReal.coe_mul]
+  rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 hθ.out.2.le),
+    ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
 
 end Interpolation
 
