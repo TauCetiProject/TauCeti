@@ -111,10 +111,12 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- **Criticality for a subgroup.** Let a subgroup `T` of `G` carry a Lie group structure whose
-inclusion `ι` is differentiable at `1`, and let `L : 𝔱* → 𝔱` be symmetric. If `y` is a critical
-point of `‖μ‖² = ⟨μ, K μ⟩` with `K (μ y) = dι η` and `L (μ y ∘ dι) = η`, then `y` is a critical
-point of the norm square `⟨μ_T, L μ_T⟩` of the restricted moment map `μ_T = μ ∘ dι`. -/
+/-- **Criticality for a subgroup.** Let `μ` be an equivariant moment map for a nondegenerate
+two-form `σ`, and let `K : 𝔤* → 𝔤` be symmetric. Let a subgroup `T` of `G` carry a Lie group
+structure whose inclusion `ι` is differentiable at `1`, and let `L : 𝔱* → 𝔱` be symmetric. If
+`y` is a critical point of `‖μ‖² = ⟨μ, K μ⟩` with `K (μ y) = dι η` and `L (μ y ∘ dι) = η`, then
+`y` is a critical point of the norm square `⟨μ_T, L μ_T⟩` of the restricted moment map
+`μ_T = μ ∘ dι`. -/
 theorem mem_criticalPoints_momentNormSq_comp_subtype
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsNondegenerate)
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
